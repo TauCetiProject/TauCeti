@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.HalfDisc.FlatTrace
 public import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
+import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 
 /-!
 # Pullback of the flat trace under a change of source coordinates
@@ -21,8 +22,8 @@ pointwise boundary restriction, so the identity extends by density.
 
 ## Main declarations
 
-* `TauCeti.map_halfDiscFlatSegment_le_smul_of_tangential_deriv`: domination of the flat-segment
-  pushforward by a lower bound on the tangential derivative.
+* `TauCeti.map_euclideanHausdorffMeasure_restrict_halfDiscFlatSegment_le_smul_of_le_abs_deriv`:
+  domination of the flat-segment pushforward by a lower bound on the tangential derivative.
 * `TauCeti.W1p.halfDiscFlatTrace_compL_ae`: the flat trace of a Sobolev pullback is the pullback of
   the flat trace, for all finite `1 ≤ p < ∞`.
 -/
@@ -38,55 +39,88 @@ namespace TauCeti
 
 local notation "Plane" => WithLp 2 (ℝ × ℝ)
 
-/-- A differentiable injective tangential map with `c ≤ |g'|` pushes the flat-segment measure
-forward to at most `c⁻¹` times the target flat-segment measure. The endpoints of the source
-segment are null, so the hypotheses on the tangential map are only on the open interval. -/
-theorem map_halfDiscFlatSegment_le_smul_of_tangential_deriv {ρ r c : ℝ}
-    {Φ : Plane → Plane}
-    (hΦ : AEMeasurable Φ ((μHE[1] : Measure Plane).restrict (halfDiscFlatSegment ρ))) {g : ℝ → ℝ}
-    (hg : DifferentiableOn ℝ g (Ioo (-ρ) ρ)) (hinj : InjOn g (Ioo (-ρ) ρ))
+/-- On an open interval, a nowhere zero derivative gives differentiability and injectivity. -/
+private theorem differentiableOn_injOn_Ioo_of_deriv_ne_zero {g : ℝ → ℝ} {a b : ℝ}
+    (hderiv : ∀ t ∈ Ioo a b, deriv g t ≠ 0) :
+    DifferentiableOn ℝ g (Ioo a b) ∧ InjOn g (Ioo a b) := by
+  have hg : DifferentiableOn ℝ g (Ioo a b) := fun t ht =>
+    (differentiableAt_of_deriv_ne_zero (hderiv t ht)).differentiableWithinAt
+  have hne {x y : ℝ} (hx : x ∈ Ioo a b) (hy : y ∈ Ioo a b) (hxy : x < y) : g x ≠ g y := by
+    intro heq
+    have hsub : Icc x y ⊆ Ioo a b := fun _ hz => ⟨hx.1.trans_le hz.1, hz.2.trans_lt hy.2⟩
+    obtain ⟨t, ht, ht0⟩ := exists_deriv_eq_zero hxy (hg.continuousOn.mono hsub) heq
+    exact hderiv t (hsub ⟨ht.1.le, ht.2.le⟩) ht0
+  refine ⟨hg, fun x hx y hy hxy => ?_⟩
+  rcases lt_trichotomy x y with h | h | h
+  · exact (hne hx hy h hxy).elim
+  · exact h
+  · exact (hne hy hx h hxy.symm).elim
+
+/-- Suppose `Φ (0,t) = (0,g t)` and `g t ∈ [-r,r]` for `-ρ < t < ρ`. If the absolute derivative
+of `g` on this interval is bounded below by `c > 0`, the pushforward along `Φ` of the radius-`ρ`
+flat-segment measure is at most `c⁻¹` times the radius-`r` flat-segment measure. -/
+theorem map_euclideanHausdorffMeasure_restrict_halfDiscFlatSegment_le_smul_of_le_abs_deriv
+    {ρ r c : ℝ} {Φ : Plane → Plane} {g : ℝ → ℝ}
     (hmaps : MapsTo g (Ioo (-ρ) ρ) (Icc (-r) r)) (hc : 0 < c)
     (hderiv : ∀ t ∈ Ioo (-ρ) ρ, c ≤ |deriv g t|)
     (hflat : ∀ t ∈ Ioo (-ρ) ρ, Φ (WithLp.toLp 2 ((0 : ℝ), t)) =
       WithLp.toLp 2 ((0 : ℝ), g t)) :
     ((μHE[1] : Measure Plane).restrict (halfDiscFlatSegment ρ)).map Φ ≤
       (ENNReal.ofReal c)⁻¹ • (μHE[1] : Measure Plane).restrict (halfDiscFlatSegment r) := by
-  let ι : ℝ → Plane := fun t => WithLp.toLp 2 ((0 : ℝ), t)
-  have hι : Measurable ι :=
-    (WithLp.isometry_toLp_prodMk_left 2 (β := ℝ) (0 : ℝ)).continuous.measurable
+  obtain ⟨hg, hinj⟩ := differentiableOn_injOn_Ioo_of_deriv_ne_zero fun t ht =>
+    abs_pos.mp (hc.trans_le (hderiv t ht))
+  set ι : ℝ → Plane := fun t => WithLp.toLp 2 ((0 : ℝ), t) with hι_def
+  have hι : MeasurableEmbedding ι :=
+    (WithLp.isometry_toLp_prodMk_left 2 (β := ℝ) (0 : ℝ)).isClosedEmbedding.measurableEmbedding
   have hdet : ∀ t ∈ Ioo (-ρ) ρ, c ≤ |(fderiv ℝ g t).det| := by
     intro t ht
-    have hEq : deriv g t = (fderiv ℝ g t).det := by
-      rw [ContinuousLinearMap.det, LinearMap.det_ring]
-      rfl
-    rw [← hEq]
-    exact hderiv t ht
+    simpa only [← toSpanSingleton_deriv, ContinuousLinearMap.det_toSpanSingleton] using hderiv t ht
   have hmap := map_restrict_le_smul_restrict_of_differentiableOn (volume : Measure ℝ)
     isOpen_Ioo hg hinj hmaps hc hdet
+  have hgm : AEMeasurable g ((volume : Measure ℝ).restrict (Ioo (-ρ) ρ)) :=
+    hg.continuousOn.aemeasurable measurableSet_Ioo
   have heq : Φ ∘ ι =ᵐ[(volume : Measure ℝ).restrict (Ioo (-ρ) ρ)] ι ∘ g :=
     (ae_restrict_mem measurableSet_Ioo).mono hflat
-  have hΦ' : AEMeasurable Φ (((volume : Measure ℝ).restrict (Ioo (-ρ) ρ)).map ι) := by
-    rw [restrict_Ioo_eq_restrict_Icc, ← euclideanHausdorffMeasure_restrict_halfDiscFlatSegment]
-    exact hΦ
-  rw [euclideanHausdorffMeasure_restrict_halfDiscFlatSegment,
-    euclideanHausdorffMeasure_restrict_halfDiscFlatSegment, show
-      (fun t : ℝ => WithLp.toLp 2 ((0 : ℝ), t)) = ι from rfl, ← restrict_Ioo_eq_restrict_Icc,
-    hΦ'.map_map_of_aemeasurable hι.aemeasurable, Measure.map_congr heq,
-    ← AEMeasurable.map_map_of_aemeasurable hι.aemeasurable
-      (hg.continuousOn.aemeasurable measurableSet_Ioo), ← Measure.map_smul _ hι.aemeasurable]
-  exact Measure.map_mono hmap hι
+  have hΦ : AEMeasurable Φ (((volume : Measure ℝ).restrict (Ioo (-ρ) ρ)).map ι) :=
+    hι.aemeasurable_map_iff.2 ((hι.measurable.comp_aemeasurable hgm).congr heq.symm)
+  have hρ : (μHE[1] : Measure Plane).restrict (halfDiscFlatSegment ρ) =
+      ((volume : Measure ℝ).restrict (Ioo (-ρ) ρ)).map ι := by
+    rw [restrict_Ioo_eq_restrict_Icc, hι_def,
+      euclideanHausdorffMeasure_restrict_halfDiscFlatSegment]
+  have hsource : ((μHE[1] : Measure Plane).restrict (halfDiscFlatSegment ρ)).map Φ =
+      (((volume : Measure ℝ).restrict (Ioo (-ρ) ρ)).map g).map ι := by
+    rw [hρ, hΦ.map_map_of_aemeasurable hι.measurable.aemeasurable, Measure.map_congr heq]
+    exact (hι.measurable.aemeasurable.map_map_of_aemeasurable hgm).symm
+  have htarget : (ENNReal.ofReal c)⁻¹ • (μHE[1] : Measure Plane).restrict (halfDiscFlatSegment r) =
+      ((ENNReal.ofReal c)⁻¹ • (volume : Measure ℝ).restrict (Icc (-r) r)).map ι := by
+    rw [euclideanHausdorffMeasure_restrict_halfDiscFlatSegment, Measure.map_smul _
+      hι.measurable.aemeasurable, hι_def]
+  rw [hsource, htarget]
+  exact Measure.map_mono hmap hι.measurable
 
-/-- The flat trace of a Sobolev pullback is the precomposition of the original flat trace with
-the change of variables. Continuity up to the source boundary identifies the trace for smooth
-inputs. Domination of flat-segment measure makes precomposition on traces well defined and
-bounded for `1 ≤ p < ∞`. -/
+/-- Boundary measurability follows from continuity on the closed half-disc. The flat-segment
+measure is zero for nonpositive radius. -/
+private theorem aemeasurable_restrict_halfDiscFlatSegment_of_continuousOn
+    {ρ : ℝ} {Φ : Plane → Plane}
+    (hcont : ContinuousOn Φ (closure (halfDisc ρ : Set Plane))) :
+    AEMeasurable Φ ((μHE[1] : Measure Plane).restrict (halfDiscFlatSegment ρ)) := by
+  by_cases hρ : 0 < ρ
+  · exact (hcont.mono (halfDiscFlatSegment_subset_closure hρ)).aemeasurable
+      (measurableSet_halfDiscFlatSegment ρ)
+  · have hempty : Ioo (-ρ) ρ = ∅ := Ioo_eq_empty_of_le (by linarith [le_of_not_gt hρ])
+    rw [euclideanHausdorffMeasure_restrict_halfDiscFlatSegment, ← restrict_Ioo_eq_restrict_Icc,
+      hempty, Measure.restrict_empty, Measure.map_zero]
+    exact aemeasurable_zero_measure
+
+/-- A map continuous on the closure of the source half-disc and with bounded interior Sobolev
+pullback commutes with the flat trace for finite `1 ≤ p < ∞` if the pushforward of the source
+flat-segment measure is dominated by a finite multiple of the target flat-segment measure. -/
 theorem W1p.halfDiscFlatTrace_compL_ae {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
     {ρ r c L : ℝ} (Φ : Plane → Plane) (hΦ : DifferentiableOn ℝ Φ (halfDisc ρ))
     (hinj : InjOn Φ (halfDisc ρ)) (hmaps : MapsTo Φ (halfDisc ρ) (halfDisc r))
     (hL : ∀ x ∈ (halfDisc ρ : Set Plane), ‖fderiv ℝ Φ x‖ ≤ L) (hc : 0 < c)
     (hdet : ∀ x ∈ (halfDisc ρ : Set Plane), c ≤ |(fderiv ℝ Φ x).det|)
     (hcont : ContinuousOn Φ (closure (halfDisc ρ : Set Plane)))
-    (hm : AEMeasurable Φ ((μHE[1] : Measure Plane).restrict (halfDiscFlatSegment ρ)))
     {C : ℝ≥0∞} (hC : C ≠ ∞)
     (hσ : ((μHE[1] : Measure Plane).restrict (halfDiscFlatSegment ρ)).map Φ ≤
       C • (μHE[1] : Measure Plane).restrict (halfDiscFlatSegment r))
@@ -101,6 +135,8 @@ theorem W1p.halfDiscFlatTrace_compL_ae {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p
   have hmap : (ν ρ).map Φ ≤ C • ν r := by
     rw [hν ρ, hν r]
     exact hσ
+  have hm : AEMeasurable Φ (σ ρ) :=
+    aemeasurable_restrict_halfDiscFlatSegment_of_continuousOn hcont
   have hmν : AEMeasurable Φ (ν ρ) := (hν ρ).symm ▸ hm
   let B : Lp ℝ p (ν r) →L[ℝ] Lp ℝ p (ν ρ) := Lp.compOfMapLeSmul ℝ hmν hC hmap
   have hB (v : Lp ℝ p (ν r)) : B v =ᵐ[σ ρ] fun x => v (Φ x) :=
