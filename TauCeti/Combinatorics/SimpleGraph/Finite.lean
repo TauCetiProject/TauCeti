@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Operations
 public import Mathlib.Data.Finset.Interval
 import Mathlib.Data.Set.Finite.Lattice
 import TauCeti.Combinatorics.SimpleGraph.Basic
@@ -33,8 +34,13 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   edges share a vertex with an edge of a finite set of edges.
 * `SimpleGraph.edgeSet_fromEdgeSet_of_subset` — a set of edges of `G` is the edge set of the
   graph it generates.
-* `SimpleGraph.edgeFinset_symmDiff` — the edge finset of `G₁ ∆ G₂` is
-  `G₁.edgeFinset ∆ G₂.edgeFinset`.
+* `SimpleGraph.edgeFinset_edge_of_ne` — the edge finset of a single-edge graph
+  `SimpleGraph.edge u v` (`u ≠ v`).
+* `SimpleGraph.edgeFinset_inter_sym2_triple`, `SimpleGraph.card_edgeFinset_inter_sym2_triple`,
+  and `SimpleGraph.edgeFinset_inter_sym2_triple_subset` — edges of `G` spanned by a vertex triple
+  `{a, b, c}`.
+* `SimpleGraph.SymmDiff.edgeSetFintype` and `SimpleGraph.edgeFinset_symmDiff` — finite edge-set
+  instance and edge finset of `G₁ ∆ G₂`.
 * `SimpleGraph.degree_sup_of_disjoint` — degrees add over the union of edge-disjoint graphs.
 * `SimpleGraph.prod_filter_le_le_eq_prod_Icc_edgeFinset` and its additive version
   `SimpleGraph.sum_filter_le_le_eq_sum_Icc_edgeFinset` — a product (sum) over the graphs between
@@ -115,6 +121,57 @@ theorem edgeSet_fromEdgeSet_of_subset {G : SimpleGraph V} {s : Set (Sym2 V)}
     (hs : s ⊆ G.edgeSet) : (fromEdgeSet s).edgeSet = s := by
   rw [edgeSet_fromEdgeSet, sdiff_eq_left, Set.disjoint_left]
   exact fun e he ↦ not_isDiag_of_mem_edgeSet G (hs he)
+
+/-- The edge finset of a single-edge graph `SimpleGraph.edge u v` (`u ≠ v`) is `{s(u, v)}`. -/
+@[simp]
+theorem edgeFinset_edge_of_ne {u v : V} (huv : u ≠ v) [Fintype (edge u v).edgeSet] :
+    (edge u v).edgeFinset = {s(u, v)} :=
+  coe_injective <| by rw [coe_edgeFinset, Finset.coe_singleton, edgeSet_edge_of_ne huv]
+
+/-- The edges of `G` spanned by three vertices `a`, `b`, `c` are the candidate pairs among
+`{s(a, b), s(a, c), s(b, c)}` that belong to `G.edgeSet`. -/
+theorem edgeFinset_inter_sym2_triple [DecidableEq V] {G : SimpleGraph V} [Fintype G.edgeSet]
+    [DecidableRel G.Adj] (a b c : V) :
+    G.edgeFinset ∩ ({a, b, c} : Finset V).sym2 =
+      ({s(a, b), s(a, c), s(b, c)} : Finset (Sym2 V)).filter (· ∈ G.edgeSet) := by
+  ext e
+  induction e using Sym2.ind with
+  | _ x y =>
+    simp only [mem_inter, mem_edgeFinset, mem_sym2_iff, Sym2.mem_iff, mem_filter,
+      mem_insert, mem_singleton, mem_edgeSet, Sym2.eq_iff]
+    constructor
+    · rintro ⟨hxy, hx⟩
+      have hx' := hx x (Or.inl rfl)
+      have hy' := hx y (Or.inr rfl)
+      refine ⟨?_, hxy⟩
+      rcases hx' with rfl | rfl | rfl <;> rcases hy' with rfl | rfl | rfl <;> simp_all
+    · grind
+
+/-- The edges spanned by three distinct vertices are counted pair by pair. -/
+theorem card_edgeFinset_inter_sym2_triple [DecidableEq V] {G : SimpleGraph V} [Fintype G.edgeSet]
+    [DecidableRel G.Adj] {a b c : V} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    #(G.edgeFinset ∩ ({a, b, c} : Finset V).sym2) =
+      (if G.Adj a b then 1 else 0) + (if G.Adj a c then 1 else 0) +
+        (if G.Adj b c then 1 else 0) := by
+  rw [edgeFinset_inter_sym2_triple, card_filter, sum_insert, sum_insert, sum_singleton]
+  · simp [add_assoc]
+  · simp [hab, hbc.symm]
+  · simp [hbc, hab.symm, hac]
+
+/-- Every edge of `G` spanned by `{a, b, c}` is one of `s(a, b)`, `s(a, c)`, `s(b, c)`. -/
+theorem edgeFinset_inter_sym2_triple_subset [DecidableEq V] {G : SimpleGraph V}
+    [Fintype G.edgeSet] (a b c : V) :
+    G.edgeFinset ∩ ({a, b, c} : Finset V).sym2 ⊆ {s(a, b), s(a, c), s(b, c)} := by
+  classical
+  rw [edgeFinset_inter_sym2_triple]
+  exact filter_subset _ _
+
+/-- The edge set of `G₁ ∆ G₂` is finite whenever both `G₁.edgeSet` and `G₂.edgeSet` are finite. -/
+@[instance_reducible, expose]
+def SymmDiff.edgeSetFintype (G₁ G₂ : SimpleGraph V) [DecidableEq V]
+    [Fintype G₁.edgeSet] [Fintype G₂.edgeSet] : Fintype (G₁ ∆ G₂).edgeSet :=
+  Fintype.ofFinset (G₁.edgeFinset ∆ G₂.edgeFinset) fun e ↦ by
+    rw [mem_symmDiff, mem_edgeFinset, mem_edgeFinset, edgeSet_symmDiff, Set.mem_symmDiff]
 
 /-- The edge finset of `G₁ ∆ G₂` is the symmetric difference of their edge finsets. -/
 @[simp]

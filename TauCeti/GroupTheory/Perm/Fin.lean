@@ -54,6 +54,7 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
 * `TauCeti.sum_sign_smul_eq_sum_consFin`: reindex a signed permutation sum through ordered
   first-coordinate insertion, including dimension zero.
 * `Equiv.Perm.card_filter_val_lt`: a permutation of `Fin n` maps `min n m` indices below `m`.
+* `Equiv.Perm.isSwap_swap_zero_one_fin_two`: `Equiv.swap (0 : Fin 2) 1` is a transposition.
 * `Equiv.Perm.IsSwap.two_le`: if `Fin n` admits a transposition, then `2 ≤ n`.
 * `Fin.revPerm_mul_self`: reversing indices twice via `Fin.revPerm` is the identity.
 -/
@@ -234,6 +235,10 @@ theorem card_filter_val_lt {n m : ℕ} (σ : Perm (Fin n)) :
   (card_equiv σ fun _ => by simp).trans Fin.card_filter_val_lt
 
 end
+
+/-- The swap `(0 1)` on `Fin 2` is a transposition. -/
+theorem isSwap_swap_zero_one_fin_two : (Equiv.swap (0 : Fin 2) 1).IsSwap :=
+  swap_isSwap_iff.mpr Fin.zero_ne_one
 
 /-- If `Fin n` admits a transposition, then `2 ≤ n`. -/
 theorem IsSwap.two_le {n : ℕ} {τ : Perm (Fin n)} (hτ : τ.IsSwap) : 2 ≤ n := by
