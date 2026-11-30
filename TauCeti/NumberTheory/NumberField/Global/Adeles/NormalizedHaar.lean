@@ -201,17 +201,16 @@ private theorem finiteAdeleHaar_real_finiteAdelicIdeal_of_le_one
   have hI' : I = FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN0⟩ :=
     Units.ext (by rw [FractionalIdeal.coe_mk0, hN])
   rw [measureReal_def, hI', finiteAdeleHaar_finiteAdelicIdeal_mk0 hN0, FractionalIdeal.coe_mk0,
-    FractionalIdeal.coeIdeal_absNorm, ENNReal.toReal_inv, ENNReal.toReal_natCast]
-  push_cast
-  rfl
+    FractionalIdeal.coeIdeal_absNorm, ENNReal.toReal_inv, ENNReal.toReal_natCast, Rat.cast_natCast]
 
 /-- **The normalized volume of an adelic ideal**: `μ_f(I Ô) = N(I)⁻¹` for every nonzero
-fractional ideal `I`, where `N(I)` is its absolute norm. Write `d I = N` with `d ∈ 𝓞 K` nonzero
-and `N` integral; both sides are multiplicative in `I`, and they agree on integral ideals
-(`finiteAdeleHaar_finiteAdelicIdeal_mk0`). -/
+fractional ideal `I`, where `N(I)` is its absolute norm. -/
 theorem finiteAdeleHaar_real_finiteAdelicIdeal (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     (finiteAdeleHaar K).real (finiteAdelicIdeal I) =
       ((FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℚ) : ℝ)⁻¹ := by
+  -- With `d ∈ 𝓞 K` the denominator of `I`, the ideals `D = (d)` and `D I` are integral. Both
+  -- sides are multiplicative in the ideal and agree on integral ideals, so the claim for `I`
+  -- follows from the claims for `D` and `D I`.
   set d : K := algebraMap (𝓞 K) K (I : FractionalIdeal (𝓞 K)⁰ K).den
   have hd : d ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
     (I : FractionalIdeal (𝓞 K)⁰ K).den.property
@@ -226,16 +225,17 @@ theorem finiteAdeleHaar_real_finiteAdelicIdeal (I : (FractionalIdeal (𝓞 K)⁰
     exact FractionalIdeal.coeIdeal_le_one
   obtain ⟨t, rfl⟩ := toFractionalIdeal_surjective I
   obtain ⟨u, hu⟩ := toFractionalIdeal_surjective D
+  -- `μ_f(D I) = χ(u t)` and `μ_f(D) = χ(u)`, where `χ` is the Haar character.
   have h1 := finiteAdeleHaar_real_finiteAdelicIdeal_of_le_one hDI
+  rw [← hu, ← map_mul, finiteAdeleHaar_real_finiteAdelicIdeal_toFractionalIdeal] at h1
   have h2 := finiteAdeleHaar_real_finiteAdelicIdeal_of_le_one hD
-  rw [← hu, ← map_mul, finiteAdeleHaar_real_finiteAdelicIdeal_toFractionalIdeal, map_mul,
-    NNReal.coe_mul, map_mul, Units.val_mul, map_mul] at h1
   rw [← hu, finiteAdeleHaar_real_finiteAdelicIdeal_toFractionalIdeal] at h2
   rw [finiteAdeleHaar_real_finiteAdelicIdeal_toFractionalIdeal]
+  simp only [map_mul, NNReal.coe_mul, Units.val_mul, Rat.cast_mul, mul_inv] at h1
   have hN : ((FractionalIdeal.absNorm ((toFractionalIdeal u : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
       FractionalIdeal (𝓞 K)⁰ K) : ℚ) : ℝ) ≠ 0 := by
     exact_mod_cast FractionalIdeal.absNorm_eq_zero_iff.not.2 (toFractionalIdeal u).ne_zero
-  rw [h2, Rat.cast_mul, mul_inv] at h1
+  rw [h2] at h1
   exact mul_left_cancel₀ (inv_ne_zero hN) h1
 
 end AdelicIdeal
