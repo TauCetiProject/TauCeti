@@ -255,14 +255,10 @@ private theorem eventually_fiberMultiset_eq_of_charts (hf : MDifferentiable 𝓘
       ∑ᶠ x ∈ f ⁻¹' {y₀}, (nthRoots (localMultiplicity f x) (z - e' y₀)).map (e x).symm := by
   classical
   have hS : (f ⁻¹' {y₀}).Finite := finite_preimage_singleton_of_isProperMap hf hp hne y₀
-  -- Outside the chart domains the map misses `y₀`, and so, being closed, a whole neighbourhood of
-  -- `y₀`.
-  have hyK : y₀ ∉ f '' (⋃ x ∈ f ⁻¹' {y₀}, (e x).source)ᶜ := by
-    rintro ⟨x, hxK, hfx⟩
-    exact hxK (mem_iUnion₂.2 ⟨x, hfx, hxe x hfx⟩)
-  have hV₀ : (f '' (⋃ x ∈ f ⁻¹' {y₀}, (e x).source)ᶜ)ᶜ ∈ 𝓝 y₀ :=
-    (hp.isClosedMap _ (isOpen_biUnion fun x _ ↦ (e x).open_source).isClosed_compl
-      ).isOpen_compl.mem_nhds hyK
+  -- Since `f` is a closed map, the fibres near `y₀` stay inside the chart domains.
+  have hV₀ : ∀ᶠ y in 𝓝 y₀, ∀ x' ∈ f ⁻¹' {y}, x' ∈ ⋃ x ∈ f ⁻¹' {y₀}, (e x).source :=
+    hp.isClosedMap.eventually_nhds_fiber y₀ fun x hx ↦
+      (isOpen_biUnion fun x _ ↦ (e x).open_source).mem_nhds (mem_iUnion₂.2 ⟨x, hx, hxe x hx⟩)
   have hsymm : Tendsto e'.symm (𝓝 (e' y₀)) (𝓝 y₀) := by
     have h := (e'.continuousAt_symm (e'.map_source hy₀)).tendsto
     rwa [e'.left_inv hy₀] at h
@@ -271,10 +267,7 @@ private theorem eventually_fiberMultiset_eq_of_charts (hf : MDifferentiable 𝓘
   have hfib : f ⁻¹' {e'.symm z} = ⋃ x ∈ f ⁻¹' {y₀}, (f ⁻¹' {e'.symm z} ∩ (e x).source) := by
     ext x'
     refine ⟨fun hx' ↦ ?_, fun hx' ↦ ?_⟩
-    · have hx'U : x' ∈ ⋃ x ∈ f ⁻¹' {y₀}, (e x).source := by
-        by_contra h
-        exact hz ⟨x', h, hx'⟩
-      obtain ⟨x, hx, hx'U⟩ := mem_iUnion₂.1 hx'U
+    · obtain ⟨x, hx, hx'U⟩ := mem_iUnion₂.1 (hz x' hx')
       exact mem_iUnion₂.2 ⟨x, hx, hx', hx'U⟩
     · obtain ⟨x, -, hx'⟩ := mem_iUnion₂.1 hx'
       exact hx'.1

@@ -121,14 +121,10 @@ private theorem eventually_forall_mem_fiberSym {u : X → Z} (hu : Continuous u)
     (hVo : ∀ i, IsOpen (V i)) (hy₀ : ∀ a ∈ f.fiberSym hp u y₀, ∃ i, a ∈ V i) :
     ∀ᶠ y in 𝓝 y₀, ∀ a ∈ f.fiberSym hp u y, ∃ i, a ∈ V i := by
   have hU : IsOpen (u ⁻¹' ⋃ i, V i) := (isOpen_iUnion hVo).preimage hu
-  have hfy₀ : y₀ ∉ f '' (u ⁻¹' ⋃ i, V i)ᶜ := by
-    rintro ⟨x, hx, rfl⟩
-    exact hx (mem_iUnion.2 (hy₀ (u x) ((f.mem_fiberSym hp u).2 ⟨x, rfl, rfl⟩)))
-  filter_upwards [((hp.isClosedMap _ hU.isClosed_compl).isOpen_compl
-    ).mem_nhds hfy₀] with y hy a ha
+  filter_upwards [hp.isClosedMap.eventually_nhds_fiber y₀ fun x hx ↦ hU.mem_nhds
+    (mem_iUnion.2 (hy₀ (u x) ((f.mem_fiberSym hp u).2 ⟨x, hx, rfl⟩)))] with y hy a ha
   obtain ⟨x, rfl, rfl⟩ := (f.mem_fiberSym hp u).1 ha
-  by_contra h
-  exact hy ⟨x, fun hx ↦ h (mem_iUnion.1 hx), rfl⟩
+  exact mem_iUnion.1 (hy x rfl)
 
 variable [ChartedSpace ℂ Z] [IsManifold 𝓘(ℂ) 1 Z] {φ : ι → OpenPartialHomeomorph Z ℂ}
 

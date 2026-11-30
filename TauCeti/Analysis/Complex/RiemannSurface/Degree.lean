@@ -25,11 +25,11 @@ multiplicities, `TauCeti.RiemannSurface.fiberMultiplicitySum f y = ∑ᶠ x ∈ 
 localMultiplicity f x`. When `f` is proper, for instance when `X` is compact, every fibre is
 finite, and the fibre sum is a locally constant function of `y`: the local fibre count
 `exists_nhds_localMultiplicity_fiber_sum` gives, at each of the finitely many points of a fibre, a
-neighbourhood on which nearby fibres carry exactly the multiplicity of that point, while the image
-of the closed complement of these neighbourhoods, closed since `f` is a closed map, keeps nearby
-fibres from having any further points. Over a connected `Y` the fibre sum is therefore the same at
-every point, and this common value is the **degree** `TauCeti.RiemannSurface.degree f`. Proper maps
-with noncompact source occur as branched covers of a strip by a punctured surface, the setting of
+neighbourhood on which nearby fibres carry exactly the multiplicity of that point, while, since
+`f` is a closed map, nearby fibres stay inside these neighbourhoods and so have no further points.
+Over a connected `Y` the fibre sum is therefore the same at every point, and this common value is
+the **degree** `TauCeti.RiemannSurface.degree f`. Proper maps with noncompact source occur over
+the open strip as restrictions of branched covers of a strip by a punctured surface, the setting of
 the cylindrical formulation of Heegaard Floer homology. For a compact source, the degree dominates
 every local multiplicity and is multiplicative under composition of maps whose intermediate surface
 is connected; when `X` is nonempty (so that some fibre sum is nonzero) it is positive.
@@ -113,7 +113,7 @@ For a proper holomorphic `f`, for instance one on a compact Riemann surface, whi
 no point, this is a locally constant function of `y`
 (`TauCeti.RiemannSurface.eventually_fiberMultiplicitySum_eq_of_isProperMap`), and
 over a connected target it is the degree of `f`
-(`TauCeti.RiemannSurface.fiberMultiplicitySum_eq_degree`). -/
+(`TauCeti.RiemannSurface.fiberMultiplicitySum_eq_degree_of_isProperMap`). -/
 def fiberMultiplicitySum (f : X → Y) (y : Y) : ℕ := ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity f x
 
 theorem fiberMultiplicitySum_def (f : X → Y) (y : Y) :
@@ -257,8 +257,9 @@ theorem finite_preimage_singleton_of_isProperMap (hf : MDifferentiable 𝓘(ℂ)
 
 /-- **Local constancy of the fibre sum for a proper map.** For a proper holomorphic map which is
 constant near no point, the fibre sum of local multiplicities is the same at every point near `y`
-as at `y`. The source need not be compact: a branched cover of a strip by a punctured surface with
-compact fibres, as in the cylindrical formulation of Heegaard Floer homology, is proper. -/
+as at `y`. The source need not be compact: for example, the branched covers of a strip by a
+punctured surface in the cylindrical formulation of Heegaard Floer homology are proper, and over
+the open strip their restriction is a proper map of Riemann surfaces without boundary. -/
 theorem eventually_fiberMultiplicitySum_eq_of_isProperMap [T2Space X]
     (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hp : IsProperMap f)
     (hne : ∀ x, ¬ EventuallyConst f (𝓝 x)) (y : Y) :
@@ -276,25 +277,18 @@ theorem eventually_fiberMultiplicitySum_eq_of_isProperMap [T2Space X]
       (.of_forall fun z ↦ hf z) (hne x) ((hO x).2.mem_nhds (hO x).1)
     exact ⟨U, hU, hUO, V, hfx ▸ hV, fun y' hy' ↦ ⟨(hcount y' hy').2.1, (hcount y' hy').2.2⟩⟩
   choose! U hU hUO V hV hcount using hloc
-  -- Outside the interiors of the `U x` the map misses `y`, and so, being closed, a whole
-  -- neighbourhood of `y`.
-  have hyK : y ∉ f '' (⋃ x ∈ f ⁻¹' {y}, interior (U x))ᶜ := by
-    rintro ⟨x, hxK, hfx⟩
-    exact hxK (mem_iUnion₂.2 ⟨x, hfx, mem_interior_iff_mem_nhds.2 (hU x hfx)⟩)
-  have hV₀ : (f '' (⋃ x ∈ f ⁻¹' {y}, interior (U x))ᶜ)ᶜ ∈ 𝓝 y :=
-    (hp.isClosedMap _ (isOpen_biUnion fun x _ ↦ isOpen_interior).isClosed_compl
-      ).isOpen_compl.mem_nhds hyK
+  -- Since `f` is a closed map, the fibres near `y` stay inside the `U x`.
+  have hV₀ : ∀ᶠ y' in 𝓝 y, ∀ x' ∈ f ⁻¹' {y'}, x' ∈ ⋃ x ∈ f ⁻¹' {y}, U x :=
+    hp.isClosedMap.eventually_nhds_fiber y fun x hx ↦
+      Filter.mem_of_superset (hU x hx) fun _ h ↦ mem_iUnion₂.2 ⟨x, hx, h⟩
   filter_upwards [hV₀, (biInter_mem hS).2 hV] with y' hy'₀ hy'V
   have hy'V' : ∀ x ∈ f ⁻¹' {y}, y' ∈ V x := mem_iInter₂.1 hy'V
   -- The fibre of `y'` is the disjoint union of its pieces inside the `U x`.
   have hfib : f ⁻¹' {y'} = ⋃ x ∈ f ⁻¹' {y}, (f ⁻¹' {y'} ∩ U x) := by
     ext x'
     refine ⟨fun hx' ↦ ?_, fun hx' ↦ ?_⟩
-    · have hx'U : x' ∈ ⋃ x ∈ f ⁻¹' {y}, interior (U x) := by
-        by_contra h
-        exact hy'₀ ⟨x', h, hx'⟩
-      obtain ⟨x, hx, hx'U⟩ := mem_iUnion₂.1 hx'U
-      exact mem_iUnion₂.2 ⟨x, hx, hx', interior_subset hx'U⟩
+    · obtain ⟨x, hx, hx'U⟩ := mem_iUnion₂.1 (hy'₀ x' hx')
+      exact mem_iUnion₂.2 ⟨x, hx, hx', hx'U⟩
     · obtain ⟨x, -, hx'⟩ := mem_iUnion₂.1 hx'
       exact hx'.1
   have hdisj : (f ⁻¹' {y}).PairwiseDisjoint fun x ↦ f ⁻¹' {y'} ∩ U x :=
