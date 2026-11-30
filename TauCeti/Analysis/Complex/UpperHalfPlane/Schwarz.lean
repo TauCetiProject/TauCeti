@@ -13,13 +13,13 @@ import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 /-!
 # Schwarz lemma at the cusp
 
-For a holomorphic function `f : ℍ → ℂ` of period `h > 0` tending to `c : ℂ` along
-`UpperHalfPlane.atImInfty` and satisfying `‖f z - c‖ ≤ M` for all `z : ℍ`, passing to the cusp
-coordinate `q = exp (2πi τ / h)` defines a holomorphic function `UpperHalfPlane.cuspFunction h f`
-on the open unit disc sending `0` to `c` and mapping the disc into the closed ball of radius `M`
-around `c`. Applying the Schwarz lemma on the unit disc gives the exponential bound
-`‖f τ - c‖ ≤ M * Real.exp (-(2 * Real.pi * τ.im / h))`
+A periodic holomorphic function `f : ℍ → ℂ` of period `h > 0` that converges to a cusp value `c`
+at `i∞` and satisfies a global bound `‖f z - c‖ ≤ M` obeys the quantitative exponential decay
+bound `‖f τ - c‖ ≤ M * Real.exp (-(2 * Real.pi * τ.im / h))`
 (`TauCeti.UpperHalfPlane.norm_sub_le_mul_exp_of_periodic`).
+
+This upgrades qualitative decay at a cusp into an explicit rate in `τ.im`, and is used to bound
+values and locate peaks of automorphic functions away from cusps.
 
 ## Main results
 
