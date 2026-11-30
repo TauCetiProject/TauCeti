@@ -202,8 +202,7 @@ theorem exists_mapRange_eq_and_coefficientPairing_add_differential_sub_mem_preim
   refine ⟨∑ q ∈ s, single q (c' q),
     ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R
       (fiberVal (p := p) (zeroCellPoint C q : B)) (W' q),
-    Submodule.sum_mem _ fun q _ ↦ cubicalChainModuleLinearMap_mem_preimageSkeleton_zero (q := q)
-      (G := fun _ ↦ MooreLoopSpace B b) (g := fun q ↦ fiberVal (p := p) (zeroCellPoint C q : B))
+    Submodule.sum_mem _ fun q _ ↦ cubicalChainModuleLinearMap_mem_preimageSkeleton_zero
       Fiber.range_val.le _, ?_, ?_⟩
   · refine Finsupp.ext fun q ↦ ?_
     simp only [map_sum, mapRange.linearMap_apply, mapRange_single, Finset.sum_apply',

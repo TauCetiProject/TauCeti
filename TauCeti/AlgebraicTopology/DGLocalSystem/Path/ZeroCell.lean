@@ -79,9 +79,6 @@ theorem cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem_pathFrom
     cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) x ∈
       pathFromChainSkeleton b C H R 0 :=
   mem_pathFromChainSkeleton.2 <| cubicalChainModuleLinearMap_mem_preimageSkeleton_zero
-    (Z := fun q ↦ MoorePathBetween B b (zeroCellPoint C q))
-    (G := fun q ↦ MooreLoopSpace B (zeroCellPoint C q))
-    (g := fun q ↦ toMoorePathFrom b (zeroCellPoint C q : B))
     MoorePathBetween.range_toMoorePathFrom.le x
 
 /-- **Chains over distinct zero-cells are independent**: if a finite sum of chains over the fibres

@@ -88,24 +88,24 @@ theorem iSupIndep_cubicalChainModuleSupportedIn_preimage_zeroCellPoint (f : Y �
       cubicalChainModuleSupportedIn H R (f ⁻¹' {(zeroCellPoint C q : X)}) :=
   iSupIndep_cubicalChainModuleSupportedIn (pairwise_disjoint_preimage_zeroCellPoint f)
 
+/-- The chains of a space mapped into the preimage of the point of a zero-cell lie over the
+zero-skeleton. -/
+theorem cubicalChainModuleLinearMap_mem_preimageSkeleton_zero {f : C(Y, X)} {Z : Type u}
+    [TopologicalSpace Z] {G : Type*} {g : C(Z, Y)} {q : cell C 0}
+    (hgf : range g ⊆ f ⁻¹' {(zeroCellPoint C q : X)}) (x : cubicalChainModule Z G R) :
+    cubicalChainModuleLinearMap (G' := H) R g x ∈
+      cubicalChainModuleSupportedIn H R (preimageSkeleton C f 0) := by
+  rw [← g.comp_id, ← cubicalChainModuleLinearMap_linearMap (G' := H)]
+  exact cubicalChainModuleSupportedIn_mono (preimage_zeroCellPoint_subset_preimageSkeleton_zero f q)
+    (cubicalChainModuleLinearMap_mem_cubicalChainModuleSupportedIn (S := univ)
+      (fun z _ ↦ hgf ⟨z, rfl⟩) (by simp))
+
 section Embedding
 
 /-! ### Spaces embedded over the points of the zero-cells -/
 
 variable {f : C(Y, X)} {Z : cell C 0 → Type u} [∀ q, TopologicalSpace (Z q)] {G : cell C 0 → Type*}
   {g : ∀ q, C(Z q, Y)}
-
-/-- The chains of a space mapped into the preimage of the point of a zero-cell lie over the
-zero-skeleton. -/
-theorem cubicalChainModuleLinearMap_mem_preimageSkeleton_zero {q : cell C 0}
-    (hgf : range (g q) ⊆ f ⁻¹' {(zeroCellPoint C q : X)})
-    (x : cubicalChainModule (Z q) (G q) R) :
-    cubicalChainModuleLinearMap (G' := H) R (g q) x ∈
-      cubicalChainModuleSupportedIn H R (preimageSkeleton C f 0) := by
-  rw [← (g q).comp_id, ← cubicalChainModuleLinearMap_linearMap (G' := H)]
-  exact cubicalChainModuleSupportedIn_mono (preimage_zeroCellPoint_subset_preimageSkeleton_zero f q)
-    (cubicalChainModuleLinearMap_mem_cubicalChainModuleSupportedIn (S := univ)
-      (fun z _ ↦ hgf ⟨z, rfl⟩) (by simp))
 
 /-- **Push-forwards over distinct zero-cells are independent**: for spaces `Z q` embedded as the
 preimages of the points of the zero-cells, if a finite sum of push-forwards of chains of the `Z q`
