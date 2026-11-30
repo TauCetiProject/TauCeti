@@ -52,24 +52,22 @@ example (x : ℂ) :
   have hi : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℝ × ℝ) complexToPlane x Complex.I = (0, 1) :=
     congrArg (fun A : ℂ →L[ℝ] ℝ × ℝ ↦ A Complex.I) hderiv
   refine (complexToPlane.formPullback_apply secondCoordinate x Complex.I).trans ?_
-  refine (congrArg (secondCoordinate (complexToPlane x)) hi).trans ?_
-  have hread : (Complex.ofRealCLM.comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) (0, 1) = 1 := by
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd',
-      Complex.ofRealCLM_apply, Complex.ofReal_one]
-  exact hread
+  rw [hi]
+  -- `secondCoordinate` reads the second real coordinate of the plane tangent vector.
+  exact (by simp : (Complex.ofRealCLM.comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) ((0 : ℝ), (1 : ℝ)) = 1)
 
 example :
     IsRealCauchyRiemannOperator (V := pulledLine) ℂ complexJ
-        (complexToPlane.pullbackCauchyRiemannOperator planeJ.dbarFunction) ∧
+        (complexToPlane.operatorPullback planeJ.dbarFunction) ∧
       IsComplexLinearOperator (V := pulledLine) ℂ
-        (complexToPlane.pullbackCauchyRiemannOperator planeJ.dbarFunction) ∧
+        (complexToPlane.operatorPullback planeJ.dbarFunction) ∧
       Nonempty (ContMDiffCovariantDerivativeOn (V := pulledLine) ℂ ∞
-        (complexToPlane.pullbackCauchyRiemannOperator planeJ.dbarFunction) univ) :=
-  ⟨complexToPlane.isRealCauchyRiemannOperator_pullbackCauchyRiemannOperator
+        (complexToPlane.operatorPullback planeJ.dbarFunction) univ) :=
+  ⟨complexToPlane.isRealCauchyRiemannOperator_operatorPullback
       complexToPlane_pseudoholomorphic planeJ.isRealCauchyRiemannOperator_dbarFunction,
-    complexToPlane.isComplexLinearOperator_pullbackCauchyRiemannOperator
+    complexToPlane.isComplexLinearOperator_operatorPullback
       planeJ.isComplexLinearOperator_dbarFunction,
-    ⟨complexToPlane.contMDiffCovariantDerivativeOn_pullbackCauchyRiemannOperator (by simp)
+    ⟨complexToPlane.contMDiffCovariantDerivativeOn_operatorPullback (by simp)
       (planeJ.contMDiffCovariantDerivativeOn_dbarFunction le_rfl)⟩⟩
 
 end TauCeti.Examples.CauchyRiemannPullback

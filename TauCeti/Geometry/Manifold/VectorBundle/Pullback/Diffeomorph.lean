@@ -16,16 +16,82 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 /-!
 # Pullback of sections and tangent forms along a diffeomorphism
 
-A smooth diffeomorphism identifies dependent sections of a bundle with those of its
-pullback. Tangent forms pull back by precomposition with the tangent derivative.
-Pullback preserves regularity and gives real-linear equivalences of tangent form
-fields and their smooth sections.
+An equivalence `e : M ≃ N` identifies dependent sections of a family `V` over `N` with those of
+its pullback `e *ᵖ V` (`Equiv.sectionPullbackEquiv`), linearly over any scalar ring. Along a
+smooth diffeomorphism this identification preserves regularity of sections, and tangent forms
+pull back by precomposition with the tangent derivative. Pullback gives real-linear equivalences
+of smooth sections, of tangent form fields and of their smooth sections.
 -/
 
 public noncomputable section
 
 open Bundle TauCeti
 open scoped ContDiff Manifold
+
+namespace Equiv
+
+variable {M N : Type*} {V : N → Type*} (e : M ≃ N)
+
+/-- An equivalence of index types identifies dependent functions on the target with sections of
+the pulled-back family. -/
+def sectionPullbackEquiv : (∀ y, V y) ≃ (∀ x, ((e : M → N) *ᵖ V) x) :=
+  Equiv.piCongrLeft' V e.symm
+
+@[simp]
+theorem sectionPullbackEquiv_apply (σ : ∀ y, V y) (x : M) :
+    e.sectionPullbackEquiv σ x = σ (e x) := (rfl)
+
+@[simp]
+theorem sectionPullbackEquiv_symm_apply_image (σ : ∀ x, ((e : M → N) *ᵖ V) x) (x : M) :
+    e.sectionPullbackEquiv.symm σ (e x) = σ x :=
+  Equiv.piCongrLeft'_symm_apply_apply V e.symm σ x
+
+section Scalars
+
+variable (R : Type*) [Semiring R] [∀ y, AddCommMonoid (V y)] [∀ y, Module R (V y)]
+
+/-- Section pullback along an equivalence is linear on families of modules. -/
+def sectionPullbackLinearEquiv : (∀ y, V y) ≃ₗ[R] (∀ x, ((e : M → N) *ᵖ V) x) :=
+  LinearEquiv.piCongrLeft' R V e.symm
+
+@[simp]
+theorem sectionPullbackLinearEquiv_apply (σ : ∀ y, V y) :
+    e.sectionPullbackLinearEquiv R σ = e.sectionPullbackEquiv σ := (rfl)
+
+@[simp]
+theorem sectionPullbackLinearEquiv_symm_apply (σ : ∀ x, ((e : M → N) *ᵖ V) x) :
+    (e.sectionPullbackLinearEquiv R).symm σ = e.sectionPullbackEquiv.symm σ := (rfl)
+
+end Scalars
+
+/-- The inverse section pullback preserves addition. -/
+@[simp]
+theorem sectionPullbackEquiv_symm_add [∀ y, AddCommMonoid (V y)]
+    (σ σ' : ∀ x, ((e : M → N) *ᵖ V) x) :
+    e.sectionPullbackEquiv.symm (σ + σ') =
+      e.sectionPullbackEquiv.symm σ + e.sectionPullbackEquiv.symm σ' :=
+  (e.sectionPullbackLinearEquiv ℕ).symm.map_add σ σ'
+
+/-- The inverse section pullback commutes with multiplication by a constant scalar. -/
+@[simp]
+theorem sectionPullbackEquiv_symm_const_smul {R : Type*} [Semiring R] [∀ y, AddCommMonoid (V y)]
+    [∀ y, Module R (V y)] (c : R) (σ : ∀ x, ((e : M → N) *ᵖ V) x) :
+    e.sectionPullbackEquiv.symm (c • σ) = c • e.sectionPullbackEquiv.symm σ :=
+  (e.sectionPullbackLinearEquiv R).symm.map_smul c σ
+
+/-- The inverse section pullback transports a scalar function along `e.symm`. -/
+@[simp]
+theorem sectionPullbackEquiv_symm_smul {R : Type*} [Semiring R] [∀ y, AddCommMonoid (V y)]
+    [∀ y, Module R (V y)] (g : M → R) (σ : ∀ x, ((e : M → N) *ᵖ V) x) :
+    e.sectionPullbackEquiv.symm (g • σ) = (g ∘ e.symm) • e.sectionPullbackEquiv.symm σ := by
+  funext y
+  obtain ⟨x, rfl⟩ := e.surjective y
+  simp only [sectionPullbackEquiv_symm_apply_image, Pi.smul_apply', Function.comp_apply,
+    symm_apply_apply]
+  -- Both scalar actions at `x` are the action on the fibre `V (e x)`.
+  rfl
+
+end Equiv
 
 namespace Diffeomorph
 
@@ -42,73 +108,6 @@ variable {E E' H H' M N F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 local notation "PB" => ((φ : M → N) *ᵖ V)
 
-/-- Pullback along a diffeomorphism identifies dependent sections of the original and pullback
-bundles. -/
-def sectionPullbackEquiv : (∀ y, V y) ≃ (∀ x, PB x) :=
-  Equiv.piCongrLeft' V φ.toEquiv.symm
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, TopologicalSpace (V y)]
-  [∀ y, Nonempty (V y)] [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)] in
-@[simp]
-theorem sectionPullbackEquiv_apply (σ : ∀ y, V y) (x : M) :
-    φ.sectionPullbackEquiv σ x = σ (φ x) := (rfl)
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, TopologicalSpace (V y)]
-  [∀ y, Nonempty (V y)] [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)] in
-@[simp]
-theorem sectionPullbackEquiv_symm_apply_image (σ : ∀ x, PB x) (x : M) :
-    φ.sectionPullbackEquiv.symm σ (φ x) = σ x :=
-  Equiv.piCongrLeft'_symm_apply_apply V φ.toEquiv.symm σ x
-
-section SectionScalars
-
-variable (R : Type*) [Semiring R] [∀ y, Module R (V y)]
-
-/-- Pullback along a diffeomorphism is linear on sections of a module bundle. -/
-def sectionPullbackLinearEquiv : (∀ y, V y) ≃ₗ[R] (∀ x, PB x) :=
-  LinearEquiv.piCongrLeft' R V φ.toEquiv.symm
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)]
-  [∀ y, TopologicalSpace (V y)] [∀ y, Module ℝ (V y)] in
-@[simp]
-theorem sectionPullbackLinearEquiv_apply (σ : ∀ y, V y) :
-    φ.sectionPullbackLinearEquiv R σ = φ.sectionPullbackEquiv σ := (rfl)
-
-end SectionScalars
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, TopologicalSpace (V y)]
-  [∀ y, Nonempty (V y)] [∀ y, Module ℝ (V y)] in
-/-- The inverse section pullback preserves addition. -/
-@[simp]
-theorem sectionPullbackEquiv_symm_add (σ σ' : ∀ x, PB x) :
-    φ.sectionPullbackEquiv.symm (σ + σ') =
-      φ.sectionPullbackEquiv.symm σ + φ.sectionPullbackEquiv.symm σ' :=
-  (φ.sectionPullbackLinearEquiv ℤ).symm.map_add σ σ'
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, TopologicalSpace (V y)]
-  [∀ y, Nonempty (V y)] in
-/-- The inverse section pullback transports a real scalar function along `φ.symm`. -/
-@[simp]
-theorem sectionPullbackEquiv_symm_smul (g : M → ℝ) (σ : ∀ x, PB x) :
-    φ.sectionPullbackEquiv.symm (g • σ) = (g ∘ φ.symm) • φ.sectionPullbackEquiv.symm σ := by
-  apply funext
-  have h (x : M) : φ.sectionPullbackEquiv.symm (g • σ) (φ x) =
-      ((g ∘ φ.symm) • φ.sectionPullbackEquiv.symm σ) (φ x) := by
-    simp only [Pi.smul_apply', Function.comp_apply, Diffeomorph.symm_apply_apply,
-      sectionPullbackEquiv_symm_apply_image]
-    -- Both scalar actions at `x` use the original fibre over `φ x`.
-    rfl
-  exact φ.surjective.forall.2 h
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, TopologicalSpace (V y)]
-  [∀ y, Nonempty (V y)] [∀ y, Module ℝ (V y)] in
-/-- The inverse section pullback commutes with multiplication by a constant scalar. -/
-@[simp]
-theorem sectionPullbackEquiv_symm_const_smul {R : Type*} [Semiring R] [∀ y, Module R (V y)]
-    (c : R) (σ : ∀ x, PB x) :
-    φ.sectionPullbackEquiv.symm (c • σ) = c • φ.sectionPullbackEquiv.symm σ :=
-  (φ.sectionPullbackLinearEquiv R).symm.map_smul c σ
-
 section Sections
 
 variable {n : ℕ∞ω}
@@ -118,43 +117,50 @@ omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, AddCommGroup (V y)]
 /-- Smoothness of sections is equivalent to smoothness of their pullback by the diffeomorphism. -/
 theorem contMDiff_sectionPullbackEquiv_iff (hn : n ≤ ∞) (σ : ∀ y, V y) :
     ContMDiff I (I.prod 𝓘(ℝ, F)) n
-        (fun x ↦ TotalSpace.mk' F (E := PB) x (φ.sectionPullbackEquiv σ x)) ↔
+        (fun x ↦ TotalSpace.mk' F (E := PB) x (φ.toEquiv.sectionPullbackEquiv σ x)) ↔
       ContMDiff J (J.prod 𝓘(ℝ, F)) n (T% σ) :=
   (IsLocalDiffeomorph.contMDiff_section_iff_pullback (f := φ)
     φ.isLocalDiffeomorph φ.surjective hn).symm
 
-section ComplexSections
+section SmoothSections
 
-variable [∀ y, Module ℂ (V y)] [NormedSpace ℂ F] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
-  [IsScalarTower ℝ ℂ F] [∀ y, IsScalarTower ℝ ℂ (V y)]
+variable [VectorBundle ℝ F V]
 
-/-- Pullback of smooth sections along a diffeomorphism is a complex-linear equivalence onto
-the smooth sections of the actual pullback bundle. -/
+/-- Pullback of smooth sections along a diffeomorphism is a real-linear equivalence onto
+the smooth sections of the pullback bundle. -/
 def smoothSectionPullbackEquiv :
-    Cₛ^∞⟮J; F, V⟯ ≃ₗ[ℂ] Cₛ^∞⟮I; F, PB⟯ where
-  toFun σ := ⟨φ.sectionPullbackEquiv σ,
+    Cₛ^∞⟮J; F, V⟯ ≃ₗ[ℝ] Cₛ^∞⟮I; F, PB⟯ where
+  toFun σ := ⟨φ.toEquiv.sectionPullbackEquiv σ,
     (φ.contMDiff_sectionPullbackEquiv_iff le_rfl _).2 σ.contMDiff⟩
-  invFun σ := ⟨φ.sectionPullbackEquiv.symm σ, (φ.contMDiff_sectionPullbackEquiv_iff le_rfl _).1
-    (by simpa only [Equiv.apply_symm_apply] using σ.contMDiff)⟩
-  left_inv σ := ContMDiffSection.ext fun y ↦ congrFun (φ.sectionPullbackEquiv.symm_apply_apply _) y
-  right_inv σ := ContMDiffSection.ext fun x ↦ congrFun (φ.sectionPullbackEquiv.apply_symm_apply _) x
+  invFun σ := ⟨φ.toEquiv.sectionPullbackEquiv.symm σ,
+    (φ.contMDiff_sectionPullbackEquiv_iff le_rfl _).1
+      (by simpa only [Equiv.apply_symm_apply] using σ.contMDiff)⟩
+  left_inv σ := ContMDiffSection.ext fun y ↦
+    congrFun (φ.toEquiv.sectionPullbackEquiv.symm_apply_apply _) y
+  right_inv σ := ContMDiffSection.ext fun x ↦
+    congrFun (φ.toEquiv.sectionPullbackEquiv.apply_symm_apply _) x
   map_add' _ _ := ContMDiffSection.ext fun _ ↦ rfl
   map_smul' _ _ := ContMDiffSection.ext fun _ ↦ rfl
 
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, IsScalarTower ℝ ℂ (V y)]
-  [∀ y, Nonempty (V y)] in
+omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)] in
 @[simp]
 theorem smoothSectionPullbackEquiv_apply (σ : Cₛ^∞⟮J; F, V⟯) (x : M) :
     φ.smoothSectionPullbackEquiv σ x = σ (φ x) := (rfl)
 
-end ComplexSections
+omit [IsManifold I ∞ M] [IsManifold J ∞ N] in
+@[simp]
+theorem smoothSectionPullbackEquiv_symm_apply_image (σ : Cₛ^∞⟮I; F, PB⟯) (x : M) :
+    φ.smoothSectionPullbackEquiv.symm σ (φ x) = σ x :=
+  φ.toEquiv.sectionPullbackEquiv_symm_apply_image σ x
+
+end SmoothSections
 
 omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, AddCommGroup (V y)]
   [∀ y, Module ℝ (V y)] in
 /-- If a pulled-back section is differentiable at `x`, the original is differentiable at `φ x`. -/
 theorem mdifferentiableAt_of_sectionPullbackEquiv {σ : ∀ y, V y} {x : M}
     (hσ : MDifferentiableAt I (I.prod 𝓘(ℝ, F))
-      (fun y ↦ TotalSpace.mk' F (E := PB) y (φ.sectionPullbackEquiv σ y)) x) :
+      (fun y ↦ TotalSpace.mk' F (E := PB) y (φ.toEquiv.sectionPullbackEquiv σ y)) x) :
     MDifferentiableAt J (J.prod 𝓘(ℝ, F)) (T% σ) (φ x) := by
   have hl := (Pullback.contMDiff_lift (F := F) (E := V) φ φ.contMDiff).mdifferentiable (by simp)
   have h := (hl _).comp x hσ
@@ -167,7 +173,7 @@ corresponding original section at the image point. -/
 theorem mdifferentiableAt_sectionPullbackEquiv_symm {σ : ∀ x, PB x} {x : M}
     (hσ : MDifferentiableAt I (I.prod 𝓘(ℝ, F))
       (fun y ↦ TotalSpace.mk' F (E := PB) y (σ y)) x) :
-    MDifferentiableAt J (J.prod 𝓘(ℝ, F)) (T% (φ.sectionPullbackEquiv.symm σ)) (φ x) :=
+    MDifferentiableAt J (J.prod 𝓘(ℝ, F)) (T% (φ.toEquiv.sectionPullbackEquiv.symm σ)) (φ x) :=
   φ.mdifferentiableAt_of_sectionPullbackEquiv (by simpa only [Equiv.apply_symm_apply] using hσ)
 
 
@@ -190,6 +196,13 @@ theorem formPullback_apply (η : ∀ y, TangentSpace J y →L[ℝ] V y) (x : M)
     (v : TangentSpace I x) :
     φ.formPullback η x v = η (φ x) (mfderiv I J φ x v) :=
   (rfl)
+
+omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)]
+  [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] in
+/-- The pullback of a tangent form field at `x` depends only on the form at `φ x`. -/
+theorem formPullback_congr_apply {η θ : ∀ y, TangentSpace J y →L[ℝ] V y} {x : M}
+    (h : η (φ x) = θ (φ x)) : φ.formPullback η x = φ.formPullback θ x :=
+  congrArg (fun A ↦ A.comp (mfderiv I J φ x)) h
 
 private def tangentPrecompEquiv (x : M) :
     (TangentSpace J (φ x) →L[ℝ] V (φ x)) ≃ₗ[ℝ] (TangentSpace I x →L[ℝ] PB x) :=
@@ -259,8 +272,8 @@ section SmoothForms
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] {n : ℕ∞ω}
 
-/-- A tangent form field is of class `Cⁿ` exactly when its pullback is, provided the
-diffeomorphism is of class `Cⁿ⁺¹`. -/
+/-- A tangent form field is of class `Cⁿ` exactly when its pullback is, for any `n` with
+`n + 1 ≤ ∞`. -/
 theorem contMDiff_formPullback_iff (hn : n + 1 ≤ ∞)
     (η : ∀ y, TangentSpace J y →L[ℝ] V y) :
     ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n
@@ -315,6 +328,13 @@ theorem smoothFormPullbackEquiv_apply
     (η : Cₛ^∞⟮J; E' →L[ℝ] F, fun y ↦ TangentSpace J y →L[ℝ] V y⟯) (x : M) :
     φ.smoothFormPullbackEquiv η x = φ.formPullback η x :=
   congrFun (φ.formPullbackEquiv_apply η) x
+
+@[simp]
+theorem smoothFormPullbackEquiv_symm_apply_image
+    (η : Cₛ^∞⟮I; E →L[ℝ] F, fun x ↦ TangentSpace I x →L[ℝ] PB x⟯) (x : M) :
+    φ.smoothFormPullbackEquiv.symm η (φ x) =
+      (η x).comp ((φ.mfderivToContinuousLinearEquiv (by simp) x).symm : _ →L[ℝ] _) :=
+  φ.formPullbackEquiv_symm_apply_image η x
 
 end SmoothForms
 

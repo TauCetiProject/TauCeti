@@ -15,8 +15,8 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
 A smooth pseudoholomorphic diffeomorphism identifies sections and type `(0,1)` forms with
 coefficients in a vector bundle with those of its pullback bundle. These identifications
-transport real and complex linear Cauchy–Riemann operators, their regularity and their smooth
-kernels.
+transport real and complex linear Cauchy–Riemann operators, their regularity and the solutions
+of the Cauchy–Riemann equation.
 -/
 
 public noncomputable section
@@ -46,11 +46,6 @@ variable [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
 
 variable {j : SmoothAlmostComplexStructure I M} {j' : SmoothAlmostComplexStructure J N}
 
-private theorem differential_commutes (hφ : IsPseudoholomorphic j j' φ) (x : M)
-    (v : TangentSpace I x) :
-    mfderiv I J φ x (j x v) = j' (φ x) (mfderiv I J φ x v) :=
-  ((isPseudoholomorphic_iff.1 hφ) x).mfderiv_apply_commute v
-
 omit [∀ y, Nonempty (V y)] [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] in
 /-- A pseudoholomorphic diffeomorphism pulls a form of type `(0,1)` back to a form of the same
 type, and the form type can be checked after the pullback. -/
@@ -59,7 +54,7 @@ theorem isZeroOneForm_formPullback_iff (hφ : IsPseudoholomorphic j j' φ)
     j.IsZeroOneForm (φ.formPullback η x) ↔ j'.IsZeroOneForm (η (φ x)) := by
   rw [SmoothAlmostComplexStructure.isZeroOneForm_iff,
     SmoothAlmostComplexStructure.isZeroOneForm_iff]
-  simp only [formPullback_apply, φ.differential_commutes hφ x]
+  simp only [formPullback_apply, (hφ.isPseudoholomorphicAt x).mfderiv_apply_commute]
   refine ⟨fun h w ↦ ?_, fun h v ↦ h (mfderiv I J φ x v)⟩
   obtain ⟨v, rfl⟩ := (φ.isInvertible_mfderiv (x := x) (by simp)).surjective w
   exact h v
@@ -70,12 +65,12 @@ omit [∀ y, Nonempty (V y)] in
 theorem formPullback_dbarSMulRight (hφ : IsPseudoholomorphic j j' φ) (g : N → ℝ)
     (σ : ∀ y, V y) {x : M} (hg : MDifferentiableAt J 𝓘(ℝ, ℝ) g (φ x)) :
     φ.formPullback (j'.dbarSMulRight g σ) x =
-      j.dbarSMulRight (g ∘ φ) (φ.sectionPullbackEquiv σ) x := by
+      j.dbarSMulRight (g ∘ φ) (φ.toEquiv.sectionPullbackEquiv σ) x := by
   ext v
   have hcomp := mvfderiv_comp x hg (φ.contMDiff.mdifferentiableAt (by simp))
   simp only [formPullback_apply, SmoothAlmostComplexStructure.dbarSMulRight_apply,
-    hcomp, ContinuousLinearMap.comp_apply, φ.differential_commutes hφ,
-    sectionPullbackEquiv_apply]
+    hcomp, ContinuousLinearMap.comp_apply, (hφ.isPseudoholomorphicAt x).mfderiv_apply_commute,
+    Equiv.sectionPullbackEquiv_apply]
   -- The pullback coefficient fibre and its scalar action are those at `φ x`.
   rfl
 
@@ -106,6 +101,14 @@ theorem smoothZeroOneFormPullbackEquiv_apply (hφ : IsPseudoholomorphic j j' φ)
     (φ.smoothZeroOneFormPullbackEquiv hφ η).val x = φ.formPullback η.val x :=
   φ.smoothFormPullbackEquiv_apply η.val x
 
+/-- The inverse smooth form equivalence is the inverse smooth tangent-form pullback. -/
+@[simp]
+theorem smoothZeroOneFormPullbackEquiv_symm_apply (hφ : IsPseudoholomorphic j j' φ)
+    (η : {η : Cₛ^∞⟮I; E →L[ℝ] F, fun x ↦ TangentSpace I x →L[ℝ] PB x⟯ //
+      ∀ x, j.IsZeroOneForm (η x)}) :
+    ((φ.smoothZeroOneFormPullbackEquiv hφ).symm η).val = φ.smoothFormPullbackEquiv.symm η.val :=
+  (rfl)
+
 end SmoothForms
 
 end Forms
@@ -118,42 +121,56 @@ variable [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)]
 
 /-- Transport a section operator along a diffeomorphism by applying it to the original section
 and pulling back the resulting tangent form. -/
-def pullbackCauchyRiemannOperator
+def operatorPullback
     (D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y) (σ : ∀ x, PB x) :
     ∀ x, TangentSpace I x →L[ℝ] PB x :=
-  φ.formPullback (D (φ.sectionPullbackEquiv.symm σ))
+  φ.formPullback (D (φ.toEquiv.sectionPullbackEquiv.symm σ))
+
+omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)] [∀ y, Module ℂ (V y)]
+  [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] in
+theorem operatorPullback_def (D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y)
+    (σ : ∀ x, PB x) :
+    φ.operatorPullback D σ = φ.formPullback (D (φ.toEquiv.sectionPullbackEquiv.symm σ)) :=
+  (rfl)
+
+omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)] [∀ y, Module ℂ (V y)]
+  [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] in
+@[simp]
+theorem operatorPullback_apply (D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y)
+    (σ : ∀ x, PB x) (x : M) (v : TangentSpace I x) :
+    φ.operatorPullback D σ x v =
+      D (φ.toEquiv.sectionPullbackEquiv.symm σ) (φ x) (mfderiv I J φ x v) :=
+  φ.formPullback_apply _ x v
 
 omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)] [∀ y, Module ℂ (V y)]
   [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] in
 /-- Pullback of sections and forms intertwines the original operator and its transport. -/
 @[simp]
-theorem pullbackCauchyRiemannOperator_sectionPullbackEquiv
+theorem operatorPullback_sectionPullbackEquiv
     (D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y) (σ : ∀ y, V y) :
-    φ.pullbackCauchyRiemannOperator D (φ.sectionPullbackEquiv σ) = φ.formPullback (D σ) := by
-  simp only [pullbackCauchyRiemannOperator, Equiv.symm_apply_apply]
+    φ.operatorPullback D (φ.toEquiv.sectionPullbackEquiv σ) = φ.formPullback (D σ) := by
+  simp only [operatorPullback_def, Equiv.symm_apply_apply]
 
 omit [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)] [∀ y, Module ℂ (V y)] in
 /-- The original section satisfies its Cauchy–Riemann equation exactly when its pullback
 satisfies the transported equation. -/
-theorem pullbackCauchyRiemannOperator_sectionPullbackEquiv_eq_zero_iff
+theorem operatorPullback_sectionPullbackEquiv_eq_zero_iff
     (D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y) (σ : ∀ y, V y) :
-    φ.pullbackCauchyRiemannOperator D (φ.sectionPullbackEquiv σ) = 0 ↔ D σ = 0 := by
-  simp only [φ.pullbackCauchyRiemannOperator_sectionPullbackEquiv, formPullback_eq_zero_iff]
+    φ.operatorPullback D (φ.toEquiv.sectionPullbackEquiv σ) = 0 ↔ D σ = 0 := by
+  simp only [φ.operatorPullback_sectionPullbackEquiv, formPullback_eq_zero_iff]
 
 omit [VectorBundle ℝ F V] in
 /-- A pseudoholomorphic change of base preserves the Cauchy–Riemann Leibniz rule. -/
-theorem isRealCauchyRiemannOperator_pullbackCauchyRiemannOperator (hφ : IsPseudoholomorphic j j' φ)
+theorem isRealCauchyRiemannOperator_operatorPullback (hφ : IsPseudoholomorphic j j' φ)
     {D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y}
     (hD : IsRealCauchyRiemannOperator F j' D) :
-    IsRealCauchyRiemannOperator (V := PB) F j (φ.pullbackCauchyRiemannOperator D) where
+    IsRealCauchyRiemannOperator (V := PB) F j (φ.operatorPullback D) where
   isZeroOneForm σ x := (φ.isZeroOneForm_formPullback_iff hφ).2 (hD.isZeroOneForm _ _)
   add {σ σ' x} hσ hσ' := by
-    ext v
-    simp only [pullbackCauchyRiemannOperator, sectionPullbackEquiv_symm_add, formPullback_apply,
-      hD.add (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ)
-        (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ'), add_apply]
-    -- Both terms lie in the original coefficient fibre over `φ x`.
-    rfl
+    simp only [operatorPullback_def, Equiv.sectionPullbackEquiv_symm_add]
+    exact (φ.formPullback_congr_apply (hD.add (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ)
+      (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ'))).trans
+      (congrFun (φ.formPullback_add _ _) x)
   leibniz {σ g x} hσ hg := by
     have hg' : MDifferentiableAt I 𝓘(ℝ, ℝ) g (φ.symm (φ x)) := by
       rwa [φ.symm_apply_apply]
@@ -161,55 +178,65 @@ theorem isRealCauchyRiemannOperator_pullbackCauchyRiemannOperator (hφ : IsPseud
       hg'.comp (φ x) (φ.symm.contMDiff.mdifferentiableAt (by simp))
     have hgg : (g ∘ φ.symm) ∘ φ = g := funext fun y ↦ congrArg g (φ.symm_apply_apply y)
     have hd := φ.formPullback_dbarSMulRight hφ (g ∘ φ.symm)
-      (φ.sectionPullbackEquiv.symm σ) hτg
+      (φ.toEquiv.sectionPullbackEquiv.symm σ) hτg
     rw [hgg, Equiv.apply_symm_apply] at hd
+    have hs : φ.toEquiv.sectionPullbackEquiv.symm (g • σ) =
+        (g ∘ φ.symm) • φ.toEquiv.sectionPullbackEquiv.symm σ :=
+      Equiv.sectionPullbackEquiv_symm_smul _ g σ
     ext v
-    simp only [pullbackCauchyRiemannOperator, sectionPullbackEquiv_symm_smul, formPullback_apply,
+    simp only [operatorPullback_apply, hs,
       hD.leibniz (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ) hτg, add_apply,
       Function.comp_apply, Diffeomorph.symm_apply_apply]
+    -- `hd` identifies the `dbarSMulRight` term of the pulled-back section with the pullback of
+    -- the original one; the remaining scalar term acts on the fibre over `φ x` on both sides.
     rw [← hd, formPullback_apply]
-    simp only [_root_.smul_apply, formPullback_apply]
-    -- Pullback uses the original scalar action on that coefficient fibre.
+    simp only [_root_.smul_apply, operatorPullback_apply]
     rfl
+
+omit [VectorBundle ℝ F V] [IsManifold I ∞ M] [IsManifold J ∞ N] [∀ y, Nonempty (V y)]
+  [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] in
+/-- Pullback commutes with complex scalar multiplication of tangent forms. -/
+@[simp]
+theorem formPullback_complex_smul [∀ y, IsScalarTower ℝ ℂ (V y)] [∀ y, ContinuousSMul ℂ (V y)]
+    (c : ℂ) (η : ∀ y, TangentSpace J y →L[ℝ] V y) :
+    φ.formPullback (c • η) = c • φ.formPullback η := by
+  ext x v
+  simp only [formPullback_apply, Pi.smul_apply, _root_.smul_apply]
+  -- The complex action on the pullback fibre is the one on `V (φ x)`.
+  rfl
 
 omit [VectorBundle ℝ F V] [IsManifold I ∞ M] [IsManifold J ∞ N] in
 /-- A smooth diffeomorphism preserves the complex linearity of a section operator. -/
-theorem isComplexLinearOperator_pullbackCauchyRiemannOperator [∀ y, IsScalarTower ℝ ℂ (V y)]
+theorem isComplexLinearOperator_operatorPullback [∀ y, IsScalarTower ℝ ℂ (V y)]
     [∀ y, ContinuousSMul ℂ (V y)]
     {D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y}
     (hD : IsComplexLinearOperator F D) :
-    IsComplexLinearOperator (V := PB) F (φ.pullbackCauchyRiemannOperator D) where
+    IsComplexLinearOperator (V := PB) F (φ.operatorPullback D) where
   add {σ σ' x} hσ hσ' := by
-    ext v
-    simp only [pullbackCauchyRiemannOperator, sectionPullbackEquiv_symm_add, formPullback_apply,
-      hD.add (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ)
-        (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ'), add_apply]
-    -- Both sides use addition on the same coefficient fibre over `φ x`.
-    rfl
+    simp only [operatorPullback_def, Equiv.sectionPullbackEquiv_symm_add]
+    exact (φ.formPullback_congr_apply (hD.add (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ)
+      (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ'))).trans
+      (congrFun (φ.formPullback_add _ _) x)
   smul_const c {σ x} hσ := by
-    ext v
-    simp only [pullbackCauchyRiemannOperator, sectionPullbackEquiv_symm_const_smul,
-      formPullback_apply, hD.smul_const c (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ),
-      _root_.smul_apply]
-    -- Scalar multiplication is that of the original coefficient fibre over `φ x`.
-    rfl
+    simp only [operatorPullback_def, Equiv.sectionPullbackEquiv_symm_const_smul]
+    exact (φ.formPullback_congr_apply
+      (hD.smul_const c (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ))).trans
+      (congrFun (φ.formPullback_smul c _) x)
   complex_I_smul {σ x} hσ := by
-    ext v
-    simp only [pullbackCauchyRiemannOperator, sectionPullbackEquiv_symm_const_smul,
-      formPullback_apply, hD.complex_I_smul (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ),
-      _root_.smul_apply]
-    -- Scalar multiplication is that of the original coefficient fibre over `φ x`.
-    rfl
+    simp only [operatorPullback_def, Equiv.sectionPullbackEquiv_symm_const_smul]
+    exact (φ.formPullback_congr_apply
+      (hD.complex_I_smul (φ.mdifferentiableAt_sectionPullbackEquiv_symm hσ))).trans
+      (congrFun (φ.formPullback_complex_smul Complex.I _) x)
 
 omit [∀ y, Module ℂ (V y)] in
 /-- The transported operator takes sections of class C^(n + 1) to forms of class C^n. -/
-theorem contMDiffCovariantDerivativeOn_pullbackCauchyRiemannOperator [FiniteDimensional ℝ E]
+theorem contMDiffCovariantDerivativeOn_operatorPullback [FiniteDimensional ℝ E]
     [FiniteDimensional ℝ E'] {n : ℕ∞ω} (hn : n + 1 ≤ ∞)
     {D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y}
     (hD : ContMDiffCovariantDerivativeOn F n D univ) :
-    ContMDiffCovariantDerivativeOn (V := PB) F n (φ.pullbackCauchyRiemannOperator D) univ where
+    ContMDiffCovariantDerivativeOn (V := PB) F n (φ.operatorPullback D) univ where
   contMDiff {σ} hσ := by
-    have hσ' := (φ.contMDiff_sectionPullbackEquiv_iff hn (φ.sectionPullbackEquiv.symm σ)).1
+    have hσ' := (φ.contMDiff_sectionPullbackEquiv_iff hn (φ.toEquiv.sectionPullbackEquiv.symm σ)).1
       (by simpa only [Equiv.apply_symm_apply] using contMDiffOn_univ.1 hσ)
     exact contMDiffOn_univ.2 <| (φ.contMDiff_formPullback_iff hn _).2
       (contMDiffOn_univ.1 (hD.contMDiff hσ'.contMDiffOn))
