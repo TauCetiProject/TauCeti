@@ -73,7 +73,7 @@ theorem exists_sum_analyticOrderNatAt_LFunction_le_mul_log :
           ha.finite_setOf_mem_and_eq_zero_of_isCompact isPreconnected_univ (mem_univ (2 : ℂ))
             (LFunction_ne_zero_of_one_le_re χ (.inl h) (by norm_num))
             (isCompact_closedBall c 2) (subset_univ _)
-      · have hz := hA N χ hχ h c (by simp [c])
+      · have hz := hA N χ h c (by simp [c])
         simp only [c, mul_I_im, ofReal_re] at hz
         exact hz.trans (mul_le_mul_of_nonneg_right ((le_max_left A B).trans (le_max_right ..)) hlog)
   obtain ⟨hfin, hbound⟩ := hcount
