@@ -130,6 +130,12 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 section CoherentSigns
 
+/-- The juxtaposition of two domains with multiplicity zero at every basepoint has multiplicity zero
+at every basepoint. -/
+private theorem add_apply_basepoint_eq_zero {D E : Region → ℤ} (hD : ∀ z, D (H.basepoint z) = 0)
+    (hE : ∀ z, E (H.basepoint z) = 0) (z : Basepoint) : (D + E) (H.basepoint z) = 0 := by
+  rw [Pi.add_apply, hD z, hE z, add_zero]
+
 variable (H) in
 /-- A **coherent sign system** on the domains of a Heegaard diagram avoiding the basepoints: a sign
 `s(x, y, D) ∈ ℤˣ` for every domain `D` from `x` to `y` with multiplicity zero at every basepoint,
@@ -229,7 +235,7 @@ noncomputable def coboundary : (H.Generator → ℤˣ) →* H.CoherentSigns wher
   toFun g :=
     { sign x y D := if H.IsDomainBetween x y D ∧ ∀ z, D (H.basepoint z) = 0 then g x * g y else 1
       sign_add {x y w D E} hD hz hE hz' := by
-        rw [ite_eq_left ⟨hD.add hE, fun z => by simp [hz z, hz' z]⟩, ite_eq_left ⟨hD, hz⟩,
+        rw [ite_eq_left ⟨hD.add hE, add_apply_basepoint_eq_zero hz hz'⟩, ite_eq_left ⟨hD, hz⟩,
           ite_eq_left ⟨hE, hz'⟩, mul_assoc, ← mul_assoc (g y), Int.units_mul_self, one_mul]
       sign_eq_one h := ite_eq_right h }
   map_one' := CoherentSigns.ext (funext fun x => funext fun y => funext fun D => by simp)
@@ -262,9 +268,10 @@ def character (x : H.Generator) : H.CoherentSigns →* AddChar H.periodicDomains
     { toFun P := s.sign x x P
       map_zero_eq_one' := s.sign_zero x
       map_add_eq_mul' P Q :=
-        have hP := (isDomainBetween_self_iff (x := x)).mpr P.property
-        have hQ := (isDomainBetween_self_iff (x := x)).mpr Q.property
-        s.sign_add hP.1 hP.2 hQ.1 hQ.2 }
+        s.sign_add (isDomainBetween_of_mem_periodicDomains P.property x)
+          (basepoint_eq_zero_of_mem_periodicDomains P.property)
+          (isDomainBetween_of_mem_periodicDomains Q.property x)
+          (basepoint_eq_zero_of_mem_periodicDomains Q.property) }
   map_one' := AddChar.ext _ _ fun _ => rfl
   map_mul' _ _ := AddChar.ext _ _ fun _ => rfl
 
@@ -279,9 +286,9 @@ generator, so its sign `g(x) g(x)` is `1`. -/
 theorem character_coboundary (x : H.Generator) (g : H.Generator → ℤˣ) :
     character x (coboundary H g) = 1 := by
   refine AddChar.ext _ _ fun P => ?_
-  have hP := (isDomainBetween_self_iff (x := x)).mpr P.property
-  rw [character_apply, sign_coboundary_of_isDomainBetween g hP.1 hP.2, Int.units_mul_self,
-    one_apply]
+  rw [character_apply, sign_coboundary_of_isDomainBetween g
+    (isDomainBetween_of_mem_periodicDomains P.property x)
+    (basepoint_eq_zero_of_mem_periodicDomains P.property), Int.units_mul_self, one_apply]
 
 /-- The characters at two generators joined by a domain avoiding the basepoints agree: for a
 periodic domain `P` and a domain `D` from `x` to `y`, the domain `P + D = D + P` from `x` to `y`
@@ -289,10 +296,10 @@ has sign `s(x, x, P) s(x, y, D) = s(x, y, D) s(y, y, P)`. -/
 theorem character_eq_of_isDomainBetween (s : H.CoherentSigns) (hD : H.IsDomainBetween x y D)
     (hz : ∀ z, D (H.basepoint z) = 0) : character x s = character y s := by
   refine AddChar.ext _ _ fun P => ?_
-  have hx := (isDomainBetween_self_iff (x := x)).mpr P.property
-  have hy := (isDomainBetween_self_iff (x := y)).mpr P.property
-  have h := (s.sign_add hx.1 hx.2 hD hz).symm.trans
-    ((add_comm (P : Region → ℤ) D) ▸ s.sign_add hD hz hy.1 hy.2)
+  have hP := basepoint_eq_zero_of_mem_periodicDomains P.property
+  have h := (s.sign_add (isDomainBetween_of_mem_periodicDomains P.property x) hP hD hz).symm.trans
+    ((add_comm (P : Region → ℤ) D) ▸
+      s.sign_add hD hz (isDomainBetween_of_mem_periodicDomains P.property y) hP)
   rw [mul_comm] at h
   simpa only [character_apply] using mul_left_cancel h
 
@@ -306,11 +313,11 @@ theorem exists_eq_coboundary_of_character_eq_one (h : ∀ x, character x s = 1) 
   rw [sign_coboundary_of_isDomainBetween _ hD hz]
   have hb := r.base_eq_base hD hz
   have hl := ReferenceDomains.label_mem_periodicDomains (r := r) hD hz
-  have hl' := (isDomainBetween_self_iff (x := r.base x)).mpr hl
   have hy : H.IsDomainBetween (r.base x) y (r.domain y) := hb ▸ r.isDomainBetween_domain y
   -- The domain `D_x + D` from `x₀` to `y` is the label of `D` followed by `D_y`.
   have h₁ := s.sign_add (r.isDomainBetween_domain x) (r.domain_basepoint x) hD hz
-  have h₂ := s.sign_add hl'.1 hl'.2 hy (r.domain_basepoint y)
+  have h₂ := s.sign_add (isDomainBetween_of_mem_periodicDomains hl _)
+    (basepoint_eq_zero_of_mem_periodicDomains hl) hy (r.domain_basepoint y)
   have h₃ : s.sign (r.base x) (r.base x) (r.label x y D) = 1 := by
     simpa using congr($(h (r.base x)) ⟨_, hl⟩)
   rw [h₃, one_mul, ReferenceDomains.label_def, sub_add_cancel, h₁] at h₂
@@ -343,7 +350,7 @@ noncomputable def ofCharacter (r : H.ReferenceDomains) (ψ : AddChar H.periodicD
   sign x y D := if h : H.IsDomainBetween x y D ∧ ∀ z, D (H.basepoint z) = 0 then
     ψ ⟨r.label x y D, ReferenceDomains.label_mem_periodicDomains (r := r) h.1 h.2⟩ else 1
   sign_add {x y w D E} hD hz hE hz' := by
-    rw [dite_eq_left ⟨hD.add hE, fun z => by simp [hz z, hz' z]⟩, dite_eq_left ⟨hD, hz⟩,
+    rw [dite_eq_left ⟨hD.add hE, add_apply_basepoint_eq_zero hz hz'⟩, dite_eq_left ⟨hD, hz⟩,
       dite_eq_left ⟨hE, hz'⟩, ← AddChar.map_add_eq_mul]
     congr 1
     exact Subtype.ext ReferenceDomains.label_add.symm
@@ -364,8 +371,9 @@ periodic domain is its own label. -/
 theorem character_ofCharacter (r : H.ReferenceDomains) (ψ : AddChar H.periodicDomains ℤˣ)
     (x : H.Generator) : character x (ofCharacter r ψ) = ψ := by
   refine AddChar.ext _ _ fun P => ?_
-  have hP := (isDomainBetween_self_iff (x := x)).mpr P.property
-  rw [character_apply, sign_ofCharacter_of_isDomainBetween r ψ hP.1 hP.2]
+  rw [character_apply, sign_ofCharacter_of_isDomainBetween r ψ
+    (isDomainBetween_of_mem_periodicDomains P.property x)
+    (basepoint_eq_zero_of_mem_periodicDomains P.property)]
   congr 1
   exact Subtype.ext ReferenceDomains.label_self
 
@@ -400,6 +408,14 @@ theorem quotientRangeCoboundaryEquiv_mk (x : H.Generator)
     (s : H.CoherentSigns) :
     quotientRangeCoboundaryEquiv x hx (QuotientGroup.mk s) = character x s :=
   (rfl)
+
+/-- The inverse of the classification sends a character `ψ` to the class of its coherent sign
+system `ofCharacter r ψ`, for any reference domains `r`. -/
+theorem quotientRangeCoboundaryEquiv_symm_apply (x : H.Generator)
+    (hx : ∀ y, ∃ D, H.IsDomainBetween x y D ∧ ∀ z, D (H.basepoint z) = 0)
+    (r : H.ReferenceDomains) (ψ : AddChar H.periodicDomains ℤˣ) :
+    (quotientRangeCoboundaryEquiv x hx).symm ψ = QuotientGroup.mk (ofCharacter r ψ) := by
+  rw [MulEquiv.symm_apply_eq, quotientRangeCoboundaryEquiv_mk, character_ofCharacter]
 
 end CoherentSigns
 
@@ -462,8 +478,7 @@ theorem signedHatCoefficient_mul_coboundary (g : H.Generator → ℤˣ) :
     rw [signedHatCoefficient_eq_sum, signedHatCoefficient_eq_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun D _ => ?_
     have hD := mem_hatDomains_iff.mp D.property
-    rw [Pi.mul_apply, Pi.mul_apply, Pi.mul_apply, sign_coboundary_of_isDomainBetween g hD.1 hD.2.1,
-      Units.val_mul, mul_comm]
+    simp [sign_coboundary_of_isDomainBetween g hD.1 hD.2.1, mul_comm]
   · rw [signedHatCoefficient_of_infinite hinf, signedHatCoefficient_of_infinite hinf, mul_zero]
 
 variable (H) in
@@ -507,10 +522,7 @@ theorem signedHatDifferential_mul_coboundary (g : H.Generator → ℤˣ) :
     H.signedHatDifferential (ε * (coboundary H g).sign) χ =
       (Finsupp.signEquiv ℤ g).conj (H.signedHatDifferential ε χ) := by
   refine Finsupp.lhom_ext fun x a => Finsupp.ext fun y => ?_
-  rw [LinearEquiv.conj_apply_apply, Finsupp.signEquiv_symm, Finsupp.signEquiv_single,
-    Finsupp.signEquiv_apply, signedHatDifferential_single_apply,
-    signedHatDifferential_single_apply, signedHatCoefficient_mul_coboundary, Units.val_mul,
-    smul_eq_mul, smul_eq_mul]
+  simp [signedHatCoefficient_mul_coboundary]
   ring
 
 /-- The signed hat differential squares to zero after a gauge transformation of the signs exactly
