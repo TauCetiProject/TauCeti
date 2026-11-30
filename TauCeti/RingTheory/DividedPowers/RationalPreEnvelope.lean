@@ -11,6 +11,7 @@ import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.Tactic.FieldSimp
+import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # The rational divided power pre-envelope
@@ -46,9 +47,6 @@ semiring `S`, any `S`-algebra homomorphism `h : T →ₐ[S] B` into a `ℤ`-tors
   `TauCeti.rationalPDPreEnvelope.factorial_mul_dpowGen`,
   `TauCeti.rationalPDPreEnvelope.mul_dpowGen`: base cases, factorial identity, and multiplication
   law for `dpowGen`.
-* `TauCeti.rationalPDPreEnvelope.natCast_mul_tmul`,
-  `TauCeti.rationalPDPreEnvelope.factorial_mul_tmul_factorial_inv`: natural-number and factorial
-  cancellation in `A ⊗[ℤ] ℚ`.
 * `TauCeti.rationalPDPreEnvelope.le_iff`, `TauCeti.rationalPDPreEnvelope.induction`: inclusion
   criterion and induction principle for `rationalPDPreEnvelope T J`.
 * `TauCeti.rationalPDPreEnvelope.isTorsionFree_int`: `rationalPDPreEnvelope T J` is
@@ -126,24 +124,14 @@ theorem dpowGen_one {x : T} (hx : x ∈ J) :
     dpowGen hx 1 = algebraMap T (rationalPDPreEnvelope T J) x :=
   Subtype.ext (by simp [dpowGen, Algebra.TensorProduct.algebraMap_apply])
 
-/-- Multiplying a pure tensor `a ⊗ₜ[ℤ] q` in `A ⊗[ℤ] ℚ` by a natural number `k` multiplies the
-rational factor by `k`. -/
-theorem natCast_mul_tmul {A : Type*} [CommRing A] (k : ℕ) (a : A) (q : ℚ) :
-    (k : A ⊗[ℤ] ℚ) * (a ⊗ₜ[ℤ] q) = a ⊗ₜ[ℤ] ((k : ℚ) * q) := by
-  rw [← nsmul_eq_mul, ← TensorProduct.tmul_smul, nsmul_eq_mul]
-
-/-- Multiplying `a ⊗ₜ[ℤ] (n ! : ℚ)⁻¹` in `A ⊗[ℤ] ℚ` by `n !` yields `a ⊗ₜ[ℤ] 1`. -/
-theorem factorial_mul_tmul_factorial_inv {A : Type*} [CommRing A] (a : A) (n : ℕ) :
-    (n ! : A ⊗[ℤ] ℚ) * (a ⊗ₜ[ℤ] (n ! : ℚ)⁻¹) = a ⊗ₜ[ℤ] (1 : ℚ) := by
-  rw [natCast_mul_tmul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))]
-
 /-- Multiplying `dpowGen hx n` by `n !` recovers `(algebraMap T _ x) ^ n`. -/
 theorem factorial_mul_dpowGen {x : T} (hx : x ∈ J) (n : ℕ) :
     (n ! : rationalPDPreEnvelope T J) * dpowGen hx n =
       algebraMap T (rationalPDPreEnvelope T J) x ^ n :=
   Subtype.ext (by
     simpa [Algebra.TensorProduct.algebraMap_apply] using
-      factorial_mul_tmul_factorial_inv (x ^ n) n)
+      Algebra.TensorProduct.natCast_mul_tmul_natCast_inv (R := ℤ) (B := ℚ)
+        (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) (x ^ n))
 
 /-- The divided-power multiplication law:
 `dpowGen hx n * dpowGen hx m = (n + m).choose n * dpowGen hx (n + m)`. -/
@@ -155,7 +143,8 @@ theorem mul_dpowGen {x : T} (hx : x ∈ J) (n m : ℕ) :
     rw [Nat.cast_add_choose]
     field_simp [Nat.factorial_ne_zero]
   simpa [dpowGen, Algebra.TensorProduct.tmul_mul_tmul, pow_add, hq] using
-    (natCast_mul_tmul ((n + m).choose n) (x ^ (n + m)) ((n + m) ! : ℚ)⁻¹).symm
+    (Algebra.TensorProduct.natCast_mul_tmul (R := ℤ) ((n + m).choose n) (x ^ (n + m))
+      ((n + m) ! : ℚ)⁻¹).symm
 
 /-- A `T`-subalgebra of `T ⊗[ℤ] ℚ` contains `rationalPDPreEnvelope T J` if and only if it
 contains every divided-power generator `(x ^ n) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹` with `x ∈ J`. -/
@@ -170,6 +159,7 @@ theorem le_iff {K : Subalgebra T (T ⊗[ℤ] ℚ)} :
     exact h x hx n
 
 /-- Induction principle for elements of `rationalPDPreEnvelope T J`. -/
+@[elab_as_elim]
 theorem induction {p : rationalPDPreEnvelope T J → Prop}
     (dpowGen : ∀ {x : T} (hx : x ∈ J) (n : ℕ), p (dpowGen hx n))
     (algebraMap : ∀ t : T, p (algebraMap T (rationalPDPreEnvelope T J) t))
@@ -239,7 +229,9 @@ theorem AlgHom.map_mem_includeLeft_range_of_mem_rationalPDPreEnvelope
         rw [← map_natCast
             (Algebra.TensorProduct.includeLeft (R := ℤ) (S := ℤ) (A := B) (B := ℚ)) n !,
           Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-      simpa [mapQ, inclB, hc, hnat] using (factorial_mul_tmul_factorial_inv c n).symm
+      simpa [mapQ, inclB, hc, hnat] using
+        (Algebra.TensorProduct.natCast_mul_tmul_natCast_inv (R := ℤ) (B := ℚ)
+          (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) c).symm
   exact hle hy
 
 private lemma toIntAlgHom_mem_factorialDvdPowIdeal {S T B : Type*} [CommSemiring S] [CommRing T]
@@ -349,7 +341,8 @@ theorem AlgHom.nsmul_liftRationalPDPreEnvelope_dpowGen (h : T →ₐ[S] B)
   apply includeLeftInt_injective B
   rw [map_nsmul, h.includeLeft_liftRationalPDPreEnvelope hJ, nsmul_eq_mul]
   simpa [val_dpowGen, Algebra.TensorProduct.includeLeft_apply] using
-    factorial_mul_tmul_factorial_inv (h x ^ n) n
+    Algebra.TensorProduct.natCast_mul_tmul_natCast_inv (R := ℤ) (B := ℚ)
+      (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) (h x ^ n)
 
 /-- Any `S`-algebra lift of `h` to `rationalPDPreEnvelope T J` equals
 `AlgHom.liftRationalPDPreEnvelope`. -/

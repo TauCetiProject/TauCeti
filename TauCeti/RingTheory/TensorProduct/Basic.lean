@@ -77,6 +77,20 @@ theorem prod_tmul (s : Finset ι) (a : ι → A) (b : ι → B) :
   | empty => simp [one_def]
   | insert i s hi ih => simp [Finset.prod_insert hi, ih]
 
+/-- Multiplying a pure tensor `a ⊗ₜ[R] b` by a natural number `k` multiplies the right factor
+by `k`. -/
+theorem natCast_mul_tmul {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [Algebra R A] [Algebra R B] (k : ℕ) (a : A) (b : B) :
+    (k : A ⊗[R] B) * (a ⊗ₜ[R] b) = a ⊗ₜ[R] ((k : B) * b) := by
+  rw [← nsmul_eq_mul, ← TensorProduct.tmul_smul, nsmul_eq_mul]
+
+/-- Multiplying a pure tensor `a ⊗ₜ[R] (k : B)⁻¹` by `k` yields `a ⊗ₜ[R] 1` when `(k : B)` is
+nonzero in a division semiring `B`. -/
+theorem natCast_mul_tmul_natCast_inv {R A B : Type*} [CommSemiring R] [Semiring A]
+    [DivisionSemiring B] [Algebra R A] [Algebra R B] {k : ℕ} (hk : (k : B) ≠ 0) (a : A) :
+    (k : A ⊗[R] B) * (a ⊗ₜ[R] (k : B)⁻¹) = a ⊗ₜ[R] (1 : B) := by
+  rw [natCast_mul_tmul, mul_inv_cancel₀ hk]
+
 end Algebra.TensorProduct
 
 namespace TauCeti

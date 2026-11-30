@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope
 import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # One-variable basis of the rational divided power pre-envelope
@@ -65,39 +66,32 @@ private lemma mul_dpowGen_mem_span (u : I → T) (z : T) {y : rationalPDPreEnvel
     y * dpowGen (Set.mem_singleton z) m ∈ Submodule.span B (Set.range fun j : I × ℕ =>
       algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) *
         dpowGen (Set.mem_singleton z) j.snd) := by
-  refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ h₁ h₂ => by
-    rw [add_mul]; exact add_mem h₁ h₂) (fun r _ _ h => by
-    rw [Algebra.smul_def, mul_assoc, ← Algebra.smul_def]; exact Submodule.smul_mem _ r h) hy
-  rintro _ ⟨⟨a, n⟩, rfl⟩
-  have heq : algebraMap T (rationalPDPreEnvelope T {z}) (u a) *
-      dpowGen (Set.mem_singleton z) n * dpowGen (Set.mem_singleton z) m =
-      ((n + m).choose n : ℕ) • (algebraMap T (rationalPDPreEnvelope T {z}) (u a) *
-        dpowGen (Set.mem_singleton z) (n + m)) := by
-    rw [mul_assoc, mul_dpowGen, ← nsmul_eq_mul, mul_smul_comm]
-  rw [heq]
-  exact nsmul_mem (Submodule.subset_span (Set.mem_range_self (a, n + m))) _
+  let S : Submodule B (rationalPDPreEnvelope T {z}) := Submodule.span B (Set.range fun j : I × ℕ =>
+    algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) * dpowGen (Set.mem_singleton z) j.snd)
+  have hle : S ≤ S.comap (LinearMap.mulRight B (dpowGen (Set.mem_singleton z) m)) := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨⟨a, n⟩, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulRight_apply, mul_assoc, mul_dpowGen,
+      ← nsmul_eq_mul, mul_smul_comm]
+    exact nsmul_mem (Submodule.subset_span (Set.mem_range_self (a, n + m))) _
+  exact hle hy
 
 private lemma algebraMap_mem_span_mul_dpowGen (u : I → T) (z : T)
     (hspan : Submodule.span B (Set.range fun j : I × ℕ => u j.fst * z ^ j.snd) = ⊤) (t : T) :
     algebraMap T (rationalPDPreEnvelope T {z}) t ∈ Submodule.span B (Set.range fun j : I × ℕ =>
       algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) *
         dpowGen (Set.mem_singleton z) j.snd) := by
-  have ht : t ∈ Submodule.span B (Set.range fun j : I × ℕ => u j.fst * z ^ j.snd) := by
-    rw [hspan]; trivial
-  refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ h₁ h₂ => by
-    rw [RingHom.map_add]; exact add_mem h₁ h₂) (fun r x _ h => by
-    have hsmul : algebraMap T (rationalPDPreEnvelope T {z}) (r • x) =
-        r • algebraMap T (rationalPDPreEnvelope T {z}) x :=
-      map_smul (IsScalarTower.toAlgHom B T (rationalPDPreEnvelope T {z})) r x
-    rw [hsmul]; exact Submodule.smul_mem _ r h) ht
-  rintro _ ⟨⟨a, n⟩, rfl⟩
-  have hterm : algebraMap T (rationalPDPreEnvelope T {z}) (u a * z ^ n) =
-      n ! • (algebraMap T (rationalPDPreEnvelope T {z}) (u a) *
-        dpowGen (Set.mem_singleton z) n) := by
-    rw [map_mul, map_pow, ← factorial_mul_dpowGen (Set.mem_singleton z) n, ← nsmul_eq_mul,
-      mul_smul_comm]
-  rw [hterm]
-  exact nsmul_mem (Submodule.subset_span (Set.mem_range_self (a, n))) _
+  let S : Submodule B (rationalPDPreEnvelope T {z}) := Submodule.span B (Set.range fun j : I × ℕ =>
+    algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) * dpowGen (Set.mem_singleton z) j.snd)
+  have hle : Submodule.span B (Set.range fun j : I × ℕ => u j.fst * z ^ j.snd) ≤
+      S.comap (IsScalarTower.toAlgHom B T (rationalPDPreEnvelope T {z})).toLinearMap := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨⟨a, n⟩, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, AlgHom.toLinearMap_apply,
+      IsScalarTower.toAlgHom_apply, map_mul, map_pow,
+      ← factorial_mul_dpowGen (Set.mem_singleton z) n, ← nsmul_eq_mul, mul_smul_comm]
+    exact nsmul_mem (Submodule.subset_span (Set.mem_range_self (a, n))) _
+  exact hle (by rw [hspan]; trivial)
 
 /-- If `u_a * z ^ n` spans `T` over `B`, then
 `algebraMap T _ (u a) * dpowGen (Set.mem_singleton z) n` spans `rationalPDPreEnvelope T {z}` over
@@ -109,31 +103,32 @@ theorem span_mul_dpowGen_eq_top (u : I → T) (z : T)
         dpowGen (Set.mem_singleton z) j.snd) = ⊤ := by
   let S : Submodule B (rationalPDPreEnvelope T {z}) := Submodule.span B (Set.range fun j : I × ℕ =>
     algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) * dpowGen (Set.mem_singleton z) j.snd)
-  have h_mul_T : ∀ (t : T), ∀ y ∈ S,
-      algebraMap T (rationalPDPreEnvelope T {z}) t * y ∈ S := by
-    intro t y hy
-    refine Submodule.span_induction ?_ (by simp) (fun _ _ _ _ h₁ h₂ => by
-      rw [mul_add]; exact add_mem h₁ h₂) (fun r _ _ h => by
-      rw [Algebra.smul_def, mul_left_comm, ← Algebra.smul_def]; exact Submodule.smul_mem S r h) hy
+  have h_mul_T : ∀ (t : T), S ≤ S.comap (LinearMap.mulLeft B
+      (algebraMap T (rationalPDPreEnvelope T {z}) t)) := by
+    intro t
+    refine Submodule.span_le.mpr ?_
     rintro _ ⟨⟨a, n⟩, rfl⟩
-    rw [← mul_assoc, ← map_mul]
+    rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulLeft_apply, ← mul_assoc, ← map_mul]
     exact mul_dpowGen_mem_span u z (algebraMap_mem_span_mul_dpowGen u z hspan (t * u a)) n
   have h1 : (1 : rationalPDPreEnvelope T {z}) ∈ S := by
     simpa only [map_one] using algebraMap_mem_span_mul_dpowGen u z hspan 1
   refine Submodule.eq_top_iff'.mpr fun x => ?_
   have hmem : ∀ s ∈ S, s * x ∈ S := by
-    refine rationalPDPreEnvelope.induction (p := fun y => ∀ s ∈ S, s * y ∈ S) ?_ ?_ ?_ ?_ x
-    · intro x' hx' m s hs
-      rw [Set.mem_singleton_iff] at hx'
-      subst hx'
-      exact mul_dpowGen_mem_span u x' hs m
-    · intro t s hs
+    induction x using rationalPDPreEnvelope.induction with
+    | dpowGen hx' m =>
+      intro s hs
+      obtain rfl := Set.mem_singleton_iff.mp hx'
+      exact mul_dpowGen_mem_span u _ hs m
+    | algebraMap t =>
+      intro s hs
       rw [mul_comm]
-      exact h_mul_T t s hs
-    · intro a b iha ihb s hs
+      exact h_mul_T t hs
+    | add a b iha ihb =>
+      intro s hs
       rw [mul_add]
       exact add_mem (iha s hs) (ihb s hs)
-    · intro a b iha ihb s hs
+    | mul a b iha ihb =>
+      intro s hs
       rw [← mul_assoc]
       exact ihb _ (iha s hs)
   simpa only [one_mul] using hmem 1 h1
@@ -158,22 +153,16 @@ theorem linearIndependent_mul_dpowGen [Module.IsTorsionFree ℤ B]
     have hsingle : ∀ j ∈ s, f (g j • ((u j.fst * z ^ j.snd) ⊗ₜ[ℤ] (j.snd ! : ℚ)⁻¹)) =
         if j = i then g j ⊗ₜ[ℤ] (j.snd ! : ℚ)⁻¹ else 0 := by
       intro j _
-      rw [TensorProduct.smul_tmul']
-      have hmap : f ((g j • (u j.fst * z ^ j.snd)) ⊗ₜ[ℤ] (j.snd ! : ℚ)⁻¹) =
-          (b.coord i (g j • (u j.fst * z ^ j.snd))) ⊗ₜ[ℤ] (j.snd ! : ℚ)⁻¹ :=
-        TensorProduct.map_tmul ((b.coord i).restrictScalars ℤ) (LinearMap.id (R := ℤ) (M := ℚ))
-          (g j • (u j.fst * z ^ j.snd)) (j.snd ! : ℚ)⁻¹
-      rw [hmap, map_smul, ← hb, Module.Basis.coord_apply, Module.Basis.repr_self,
-        Finsupp.single_apply]
-      split_ifs with hji
-      · subst hji
-        simp
-      · simp
+      rw [TensorProduct.smul_tmul', ← hb]
+      refine (TensorProduct.map_tmul ((b.coord i).restrictScalars ℤ)
+        (LinearMap.id (R := ℤ) (M := ℚ)) (g j • b j) (j.snd ! : ℚ)⁻¹).trans ?_
+      by_cases hji : j = i <;> simp [hji]
     rw [map_sum, Finset.sum_congr rfl hsingle] at hcoord
     simp only [Finset.sum_ite_eq', hi, ↓reduceIte, map_zero, zero_mul] at hcoord
     have hcancel : (g i ⊗ₜ[ℤ] (i.snd ! : ℚ)⁻¹) * (i.snd ! : B ⊗[ℤ] ℚ) = g i ⊗ₜ[ℤ] (1 : ℚ) := by
       rw [mul_comm]
-      exact factorial_mul_tmul_factorial_inv (g i) i.snd
+      exact Algebra.TensorProduct.natCast_mul_tmul_natCast_inv (R := ℤ) (B := ℚ)
+        (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero i.snd)) (g i)
     simpa [Algebra.TensorProduct.includeLeft_apply, hcancel] using hcoord
   refine LinearIndependent.of_comp ((rationalPDPreEnvelope T {z}).val.restrictScalars B).toLinearMap
     ?_
