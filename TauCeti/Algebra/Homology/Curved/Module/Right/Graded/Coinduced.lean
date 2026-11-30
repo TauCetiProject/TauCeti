@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.Injective.Dimension
 public import TauCeti.Algebra.Category.GradedModuleCat.Coinduced
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Free
-public import TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Injective
+public import TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Injective.Basic
 
 /-!
 # Coinduced curved right modules from graded right modules

@@ -8,7 +8,10 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.OrthogonalLimits
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 public import TauCeti.Algebra.Category.GradedModuleCat.Injective
+public import TauCeti.Algebra.Homology.Curved.Module.Right.Cone.Exact
+public import TauCeti.Algebra.Homology.Curved.Module.Right.Cone.Triangulated
 public import TauCeti.Algebra.Homology.Curved.Module.Right.SecondKind
+public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
 
 /-!
 # Graded-injective curved modules and coacyclic objects
@@ -31,13 +34,13 @@ Closure under triangles and coproducts then gives the result for all coacyclic o
 * L. Positselski, *Differential graded Koszul duality: an introductory survey*, Bull. Lond. Math.
   Soc. **55** (2023), 1553–1640, Section 7.6 and Theorem 7.9(a).
 * The Tau Ceti contributors, `TauCeti.Algebra.Homology.Curved.Module.Right.Graded.Projective.Basic`,
-  for the dual grading-shift and orthogonal-localization pattern. The totalization contraction
-  here is constructed directly.
+  for the dual grading-shift, triangulated-closure, and orthogonal-localization pattern. The
+  totalization contraction here is constructed directly.
 -/
 
 public section
 
-open CategoryTheory CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits CategoryTheory.Pretriangulated ZeroObject
 
 namespace TauCeti.CurvedDGRightModuleCat
 
@@ -63,13 +66,76 @@ def gradedInjective :
     (X : DGHomotopyCategory R (CurvedDGRightModuleCat.{u, u, u} h)) :
     gradedInjective R h X ↔ Injective (toGradedModuleCat X.underlying) := Iff.rfl
 
+/-- A shift of a graded-injective curved right module is graded-injective. -/
+instance injective_toGradedModuleCat_shift (M : CurvedDGRightModuleCat.{u, u, u} h) (n : ℤ)
+    [Injective (toGradedModuleCat M)] :
+    Injective (toGradedModuleCat (M.shift n)) := by
+  have h0 : Injective ((forgetDifferential (h := h) ⋙ GradedModuleCat.shiftFunctor (-n)).obj
+      (ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M)) :=
+    GradedModuleCat.injective_shiftObj (toGradedModuleCat M) (-n)
+  have hShift : Injective ((closedShiftFunctor (h := h) n ⋙ forgetDifferential).obj
+      (ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M)) :=
+    Injective.of_iso
+      ((closedShiftFunctorCompForgetDifferentialIso (h := h) n).app
+        (ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M)).symm h0
+  rw [Functor.comp_obj, closedShiftFunctor_obj_of] at hShift
+  exact hShift
+
+/-- The mapping cone of a closed morphism between graded-injective curved right modules is
+graded-injective. -/
+instance injective_toGradedModuleCat_cone {M N : CurvedDGRightModuleCat.{u, u, u} h}
+    (f : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N)
+    [Injective (toGradedModuleCat M)] [Injective (toGradedModuleCat N)] :
+    Injective (toGradedModuleCat (cone f)) := by
+  have hiso : toGradedModuleCat N ⊞ toGradedModuleCat (M.shift 1) ≅
+      toGradedModuleCat (cone f) :=
+    biprod.mapIso (eqToIso (by simp [coneShortComplex_X₁]))
+        (eqToIso (by simp [coneShortComplex_X₃])) ≪≫
+      (coneGradedSplitting f).isoBinaryBiproduct.symm ≪≫
+      eqToIso (by simp [coneShortComplex_X₂])
+  exact Injective.of_iso hiso inferInstance
+
+/-- The zero curved module is graded-injective. -/
+instance : (gradedInjective R h).ContainsZero where
+  exists_zero :=
+    ⟨(dgClosedToHomotopy R).obj
+        (0 : ForgetEnrichment (CochainComplex (ModuleCat R) ℤ)
+          (CurvedDGRightModuleCat.{u, u, u} h)),
+      (dgClosedToHomotopy R).map_isZero (isZero_zero _),
+      (gradedInjective_iff _).2
+        ((forgetDifferential (h := h)).map_isZero (isZero_zero _)).injective⟩
+
 /-- Cohomological shifts preserve graded injectivity. -/
 instance : (gradedInjective R h).IsStableUnderShift ℤ where
   isStableUnderShiftBy n := ⟨fun X hX ↦ (gradedInjective_iff _).2 <|
-    have := (gradedInjective_iff X).1 hX
-    Injective.of_iso ((closedShiftFunctorCompForgetDifferentialIso (h := h) n).app
-      (ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) X.underlying)).symm
-      (GradedModuleCat.injective_shiftObj (toGradedModuleCat X.underlying) (-n))⟩
+    have : Injective (toGradedModuleCat X.underlying) := (gradedInjective_iff X).1 hX
+    injective_toGradedModuleCat_shift X.underlying n⟩
+
+/-- Mapping cones of morphisms between graded-injective curved modules are graded-injective up
+to homotopy equivalence. -/
+instance : (gradedInjective R h).IsTriangulatedClosed₃ where
+  ext₃' T hT h₁ h₂ := by
+    obtain ⟨f, hf⟩ := (dgClosedToHomotopy R).map_surjective
+      (X := ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) T.obj₁.underlying)
+      (Y := ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) T.obj₂.underlying)
+      (eqToHom (DGHomotopyCategory.of_underlying R T.obj₁) ≫ T.mor₁ ≫
+        eqToHom (DGHomotopyCategory.of_underlying R T.obj₂).symm)
+    have : Injective (toGradedModuleCat T.obj₁.underlying) := (gradedInjective_iff _).1 h₁
+    have : Injective (toGradedModuleCat T.obj₂.underlying) := (gradedInjective_iff _).1 h₂
+    have hcone : gradedInjective R h (DGHomotopyCategory.of R (cone f)) :=
+      (gradedInjective_iff _).2 (injective_toGradedModuleCat_cone f)
+    obtain ⟨e, _⟩ := exists_iso_of_arrow_iso (coneTriangle f) T
+      (coneTriangle_distinguished f) hT
+      (Arrow.isoMk (eqToIso (DGHomotopyCategory.of_underlying R T.obj₁))
+        (eqToIso (DGHomotopyCategory.of_underlying R T.obj₂))
+        (by dsimp; rw [hf]; simp))
+    exact ⟨DGHomotopyCategory.of R (cone f), hcone, ⟨(Triangle.π₃.mapIso e).symm⟩⟩
+
+/-- The graded-injective curved right modules form a triangulated subcategory of the curved
+homotopy category. -/
+instance instIsTriangulatedGradedInjective : (gradedInjective R h).IsTriangulated where
+  toIsTriangulatedClosed₂ := ObjectProperty.IsTriangulatedClosed₂.of_isTriangulatedClosed₃
 
 section Totalization
 
@@ -109,15 +175,17 @@ private theorem totalization_map_components
       (ℳ := K.grading) (ℳN := I.grading) (-2) := by
     rw [dgRightModuleCochains.mem_iff, LinearMap.isHomogeneous_def]
     intro p x hx
+    have hdeg : p + -2 + 1 + 1 = p := by omega
     exact closedHom_mem φ (p := p + -2) (x := ((x, 0), 0)) (by
-      rw [cone_grading, cone_grading, show p + -2 + 1 + 1 = p by omega]
+      rw [cone_grading, cone_grading, hdeg]
       exact ⟨⟨hx, Submodule.zero_mem _⟩, Submodule.zero_mem _⟩)
   have hb : b ∈ dgRightModuleCochains (R := R) (A := A)
       (ℳ := L.grading) (ℳN := I.grading) (-1) := by
     rw [dgRightModuleCochains.mem_iff, LinearMap.isHomogeneous_def]
     intro p x hx
+    have hdeg : p + -1 + 1 = p := by omega
     exact closedHom_mem φ (p := p + -1) (x := ((0, x), 0)) (by
-      rw [cone_grading, cone_grading, show p + -1 + 1 = p by omega]
+      rw [cone_grading, cone_grading, hdeg]
       exact ⟨⟨Submodule.zero_mem _, hx⟩, Submodule.zero_mem _⟩)
   refine ⟨⟨a, ha⟩, ⟨b, hb⟩, c, hsplit, fun x ↦ ?_, fun y ↦ ?_⟩
   · have hd := differential_closedHom φ ((x, 0), 0)
@@ -183,7 +251,8 @@ private theorem totalization_map_eq_zero
     dgRightModuleCochains.curvedDifferential
       (hM := L.isCurvedDGRightModule) (hN := I.isCurvedDGRightModule) (-2) e
   have hδe (x : L) : δe.val x = I.differential (e.val x) - e.val (L.differential x) := by
-    simpa only [show (-2 : ℤ).negOnePow = 1 from by decide, one_smul] using
+    have hpow : (-2 : ℤ).negOnePow = 1 := Int.negOnePow_even (-2) ⟨-1, rfl⟩
+    simpa only [hpow, one_smul] using
       (dgRightModuleCochains.curvedDifferential_apply
         (hM := L.isCurvedDGRightModule) (hN := I.isCurvedDGRightModule) (-2) e x)
   obtain ⟨v, hv⟩ := descend_cochain f g hfg hS (b + δe) (fun x ↦ by
@@ -248,6 +317,21 @@ theorem coacyclic_le_leftOrthogonal_gradedInjective :
     coacyclic R h ≤ (gradedInjective R h).leftOrthogonal :=
   coacyclic_le_iff.2 (totalizations_le_leftOrthogonal_gradedInjective R h)
 
+variable (R h) in
+/-- Graded-injective curved modules are right orthogonal to the coacyclic ones. -/
+theorem gradedInjective_le_rightOrthogonal_coacyclic :
+    gradedInjective R h ≤ (coacyclic R h).rightOrthogonal :=
+  (ObjectProperty.le_leftOrthogonal_iff_le_rightOrthogonal _ _).1
+    (coacyclic_le_leftOrthogonal_gradedInjective R h)
+
+/-- Every coacyclic graded-injective object of the curved homotopy category is zero. -/
+theorem isZero_of_coacyclic_of_gradedInjective
+    {X : DGHomotopyCategory R (CurvedDGRightModuleCat.{u, u, u} h)}
+    (hX : coacyclic R h X) (hI : gradedInjective R h X) :
+    IsZero X :=
+  (IsZero.iff_id_eq_zero X).mpr
+    (coacyclic_le_leftOrthogonal_gradedInjective R h X hX (𝟙 X) hI)
+
 /-- Localization to the coderived category is bijective on morphisms into a graded-injective
 curved module. -/
 theorem CoderivedCategory.map_bijective_of_gradedInjective
@@ -255,7 +339,6 @@ theorem CoderivedCategory.map_bijective_of_gradedInjective
     {I : DGHomotopyCategory R (CurvedDGRightModuleCat.{u, u, u} h)} (hI : gradedInjective R h I) :
     Function.Bijective ((CoderivedCategory.Q R h).map : (X ⟶ I) → _) :=
   ObjectProperty.rightOrthogonal.map_bijective_of_isTriangulated
-    ((ObjectProperty.le_leftOrthogonal_iff_le_rightOrthogonal _ _).1
-      (coacyclic_le_leftOrthogonal_gradedInjective R h) I hI) _ X
+    (gradedInjective_le_rightOrthogonal_coacyclic R h I hI) _ X
 
 end TauCeti.CurvedDGRightModuleCat
