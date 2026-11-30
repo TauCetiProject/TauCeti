@@ -36,6 +36,8 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
 * `Ideal.count_finprod_asIdeal_pow`: an ideal defined as a finite product `∏ᵥ 𝔭ᵥ ^ e v` has
   multiplicity `e v` at `v`. Mathlib's `FractionalIdeal.count_finprod` is the fractional-ideal form
   with integer exponents.
+* `Ideal.exists_prod_asIdeal_pow_eq`: a nonzero ideal is the product `∏_{𝔭 ∈ S} 𝔭 ^ e 𝔭` over
+  any `Finset` `S` of the height-one primes dividing it, with nonzero exponents.
 * `FractionalIdeal.hasFiniteMulSupport_zpow_count`: a family of powers indexed by the height one
   primes, with the multiplicities of a fixed fractional ideal as exponents, has finite
   multiplicative support. The bases are an arbitrary family in an arbitrary `DivInvMonoid`, since
@@ -171,6 +173,22 @@ theorem count_finprod_asIdeal_pow {e : HeightOneSpectrum R → ℕ}
     FractionalIdeal.coeIdeal_finprod (nonZeroDivisors R) (FractionRing R) le_rfl]
   simp_rw [FractionalIdeal.coeIdeal_pow, ← zpow_natCast]
   exact FractionalIdeal.count_finprod (FractionRing R) v _ hexp
+
+/-- **A nonzero ideal is the product of prime powers over the primes dividing it.** If `S` is the
+set of height-one primes dividing a nonzero ideal `I`, then `I = ∏_{𝔭 ∈ S} 𝔭 ^ e 𝔭` with every
+exponent nonzero. This is Mathlib's `Ideal.finprod_heightOneSpectrum_factorization` as a product
+over a prescribed `Finset` of primes. -/
+theorem exists_prod_asIdeal_pow_eq {I : Ideal R} (hI : I ≠ 0) {S : Finset (HeightOneSpectrum R)}
+    (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
+    ∃ e : HeightOneSpectrum R → ℕ, (∀ v ∈ S, e v ≠ 0) ∧ ∏ v ∈ S, v.asIdeal ^ e v = I := by
+  let e : HeightOneSpectrum R → ℕ := fun v ↦
+    (Associates.mk v.asIdeal).count (Associates.mk I).factors
+  have he (v : HeightOneSpectrum R) : e v ≠ 0 ↔ v ∈ S := by
+    rw [hS, Associates.count_ne_zero_iff_dvd hI v.irreducible]
+  refine ⟨e, fun v ↦ (he v).mpr, ?_⟩
+  rw [← finprod_eq_finsetProd_of_mulSupport_subset (fun v ↦ v.asIdeal ^ e v) fun v hv ↦
+    (he v).mp fun h ↦ hv (by simp [h])]
+  exact Ideal.finprod_heightOneSpectrum_factorization hI
 
 end Ideal
 

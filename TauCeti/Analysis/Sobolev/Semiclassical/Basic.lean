@@ -474,7 +474,9 @@ private theorem sq_pow_mul_lpNorm_iteratedFDeriv {g : E → F} {i : ℕ}
     (hm : MemLp (iteratedFDeriv ℝ i g) 2) (h : ℝ) :
     (h ^ i * lpNorm (iteratedFDeriv ℝ i g) 2 volume) ^ 2 =
       ∫ y, (h ^ i * ‖iteratedFDeriv ℝ i g y‖) ^ 2 := by
-  rw [mul_pow, lpNorm_two_sq_eq_integral_norm_sq hm.aestronglyMeasurable, ← integral_const_mul]
+  have h2 := lpNorm_natCast_pow_eq_integral_norm_pow hm.aestronglyMeasurable two_ne_zero
+  rw [Nat.cast_ofNat] at h2
+  rw [mul_pow, h2, ← integral_const_mul]
   simp only [mul_pow]
 
 /-- The weighted pointwise norm of a square-integrable derivative is square integrable. -/

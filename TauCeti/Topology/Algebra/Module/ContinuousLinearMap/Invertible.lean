@@ -40,9 +40,10 @@ completeness assumption; this is how invertibility of a derivative of a composit
 the factors.
 
 An endomorphism is invertible exactly when it is a unit of the endomorphism ring
-(`ContinuousLinearMap.isInvertible_iff_isUnit`). A map is invertible exactly when its negation is
-(`ContinuousLinearMap.isInvertible_neg_iff`), so a difference `f - g` is invertible exactly when
-`g - f` is (`ContinuousLinearMap.isInvertible_sub_comm`).
+(`ContinuousLinearMap.isInvertible_iff_isUnit`), and two invertible maps determine a transition
+unit (`ContinuousLinearMap.IsInvertible.transitionUnit`). A map is invertible exactly when its
+negation is (`ContinuousLinearMap.isInvertible_neg_iff`), so a difference `f - g` is invertible
+exactly when `g - f` is (`ContinuousLinearMap.isInvertible_sub_comm`).
 
 A map agreeing pointwise with an equality cast is invertible
 (`ContinuousLinearMap.isInvertible_of_eq_cast`), including zero modules.
@@ -52,8 +53,10 @@ exactly when both factors are, which is how block-diagonal second derivatives on
 are shown to be invertible. More generally, a map `M₁ × M₂ → M₁ × M₃` which preserves the first
 coordinate is block lower triangular, and it is invertible exactly when its diagonal block
 `M₂ → M₃` is. This is the shape of the differential of a fibre-preserving map between vector
-bundles over the same base, read in bundle charts. Two invertible maps on `M₁ × M₂` which agree
-on `M₁` have mutually inverse diagonal blocks `M₂ → M₂`
+bundles over the same base, read in bundle charts. Symmetrically, a map `M₁ × M₂ → M₃ × M₂` which
+preserves the second coordinate is invertible exactly when its diagonal block `M₁ → M₃` is
+(`ContinuousLinearMap.isInvertible_iff_of_snd_comp_eq`). Two invertible maps on `M₁ × M₂` which
+agree on `M₁` have mutually inverse diagonal blocks `M₂ → M₂`
 (`ContinuousLinearMap.IsInvertible.snd_comp_inverse_comp_inr_comp_snd_comp_inverse_comp_inr`).
 Pairing a map with the zero map into a one-point module does not change its invertibility
 (`ContinuousLinearMap.isInvertible_zero_prod_iff`).
@@ -104,6 +107,27 @@ theorem isInvertible_iff_isUnit {f : M →L[R] M} : f.IsInvertible ↔ IsUnit f 
     fun ⟨u, hu⟩ ↦ ⟨ContinuousLinearEquiv.unitsEquiv R M u, hu ▸ rfl⟩⟩
 
 end IsUnit
+
+section TransitionUnit
+
+variable {R E F : Type*} [Semiring R]
+  [TopologicalSpace E] [AddCommMonoid E] [Module R E]
+  [TopologicalSpace F] [AddCommMonoid F] [Module R F]
+
+/-- The transition automorphism `S.inverse ∘L T` in `(E →L[R] E)ˣ` between two invertible
+continuous linear maps `S, T : E →L[R] F`. -/
+noncomputable def IsInvertible.transitionUnit {S T : E →L[R] F}
+    (hS : S.IsInvertible) (hT : T.IsInvertible) : (E →L[R] E)ˣ :=
+  (isInvertible_iff_isUnit.1 (hS.inverse.comp hT)).unit
+
+/-- Coercing `hS.transitionUnit hT` to `E →L[R] E` gives `S.inverse ∘L T`. -/
+@[simp]
+theorem IsInvertible.val_transitionUnit {S T : E →L[R] F}
+    (hS : S.IsInvertible) (hT : T.IsInvertible) :
+    ((hS.transitionUnit hT : (E →L[R] E)ˣ) : E →L[R] E) = S.inverse ∘L T :=
+  IsUnit.unit_spec _
+
+end TransitionUnit
 
 section Sub
 
@@ -498,6 +522,23 @@ theorem isInvertible_iff_of_fst_comp_eq {T : M₁ × M₂ →L[R] M₁ × M₃}
       have hKp : K p.2 = (T (0, p.2)).2 := DFunLike.congr_fun hK p.2
       conv_rhs => rw [hp, map_add]
       simp [hKp, add_comm]
+
+/-- A continuous linear map `T : M₁ × M₂ → M₃ × M₂` which preserves the second coordinate is block
+upper triangular, `T (a, b) = (K a + C b, b)`, so it is invertible exactly when its diagonal block
+`K = fst ∘ T ∘ inl : M₁ → M₃` is. Swapping the factors reduces this to
+`ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq`. -/
+theorem isInvertible_iff_of_snd_comp_eq {T : M₁ × M₂ →L[R] M₃ × M₂}
+    (hT : snd R M₃ M₂ ∘L T = snd R M₁ M₂) :
+    T.IsInvertible ↔ (fst R M₃ M₂ ∘L T ∘L inl R M₁ M₂).IsInvertible := by
+  have hsnd (p : M₁ × M₂) : (T p).2 = p.2 := DFunLike.congr_fun hT p
+  have h := isInvertible_iff_of_fst_comp_eq
+    (T := (ContinuousLinearEquiv.prodComm R M₃ M₂ : M₃ × M₂ →L[R] M₂ × M₃) ∘L T ∘L
+      (ContinuousLinearEquiv.prodComm R M₂ M₁ : M₂ × M₁ →L[R] M₁ × M₂))
+    (ContinuousLinearMap.ext fun p ↦ by simp [hsnd])
+  rw [isInvertible_equiv_comp, isInvertible_comp_equiv] at h
+  rw [h]
+  -- Both diagonal blocks are `a ↦ (T (a, 0)).1`.
+  exact Iff.of_eq (congrArg _ (ContinuousLinearMap.ext fun a ↦ by simp))
 
 /-- Two invertible maps `d₀, d₁ : M₁ × M₂ → N` which agree on the first factor have mutually
 inverse diagonal blocks `snd ∘ d₀⁻¹ ∘ d₁ ∘ inr` and `snd ∘ d₁⁻¹ ∘ d₀ ∘ inr : M₂ → M₂`, since

@@ -225,7 +225,7 @@ theorem strictCohomologicalDimensionAt_absoluteGaloisGroup_eq_two_of_isUnit {ℓ
     [Fact ℓ.Prime] (hℓ : IsUnit (ℓ : K)) :
     strictCohomologicalDimensionAt.{0} ℓ (Field.absoluteGaloisGroup K) = 2 := by
   have hcd := cohomologicalDimensionAt_absoluteGaloisGroup_eq_two_of_isUnit hℓ
-  refine le_antisymm ((strictCohomologicalDimensionAt_le_iff_forall_openSubgroup Fact.out 2).2
+  refine le_antisymm ((strictCohomologicalDimensionAt_le_iff_forall_openSubgroup 2).2
     ⟨hcd.le, fun U ↦ primaryComponent_h3_int_eq_bot_of_isOpen hℓ U U.isOpen⟩) ?_
   rw [← hcd]
   exact cohomologicalDimensionAt_le_strictCohomologicalDimensionAt _ _

@@ -15,8 +15,9 @@ Basic constructors, simp, eigenvector, and intertwining lemmas for `LieHom`, `Li
 eigenvalue multiplication under brackets (`LieHom.map_lie_of_apply_eq_smul`), composition and
 cancellation of intertwining homomorphisms and equivalences (`LieHom.comp_intertwines`,
 `LieEquiv.symm_intertwines`, `LieEquiv.trans_intertwines`, `LinearEquiv.symm_lie_eq_of_lie_eq`),
-the transport `e ∘ θ ∘ e⁻¹` of an automorphism along an isomorphism (`LieEquiv.conj`), and the
-restriction of a Lie homomorphism to Lie subalgebras or Lie ideals it maps into each other
+the transport `e ∘ θ ∘ e⁻¹` of an automorphism along an isomorphism (`LieEquiv.conj`), the
+conjugate `φ ∘ τ ∘ φ⁻¹` of a semilinear map by a Lie automorphism (`LieEquiv.conjSemilinear`), and
+the restriction of a Lie homomorphism to Lie subalgebras or Lie ideals it maps into each other
 (`LieHom.restrict`, `LieHom.restrictIdeal`).
 -/
 
@@ -98,6 +99,23 @@ theorem symm_conj_conj (e : L ≃ₗ⁅R⁆ M) (θ : L ≃ₗ⁅R⁆ L) : e.symm
 theorem involutive_conj {e : L ≃ₗ⁅R⁆ M} {θ : L ≃ₗ⁅R⁆ L} (hθ : Function.Involutive θ) :
     Function.Involutive (e.conj θ) :=
   fun x ↦ by simp [hθ (e.symm x)]
+
+section ConjSemilinear
+
+variable {σ : R →+* R}
+
+/-- The conjugate `φ ∘ τ ∘ φ⁻¹` of a `σ`-semilinear map `τ` by a Lie automorphism `φ`, that is,
+Mathlib's semilinear `LinearEquiv.arrowCongr` of `φ` with itself applied to `τ`. -/
+def conjSemilinear (φ : M ≃ₗ⁅R⁆ M) (τ : M →ₛₗ[σ] M) : M →ₛₗ[σ] M :=
+  φ.toLinearEquiv.arrowCongr φ.toLinearEquiv τ
+
+/-- The conjugate `φ ∘ τ ∘ φ⁻¹` applied to `x` is `φ (τ (φ⁻¹ x))`. -/
+@[simp]
+theorem conjSemilinear_apply (φ : M ≃ₗ⁅R⁆ M) (τ : M →ₛₗ[σ] M) (x : M) :
+    φ.conjSemilinear τ x = φ (τ (φ.symm x)) :=
+  LinearEquiv.arrowCongr_apply _ _ τ x
+
+end ConjSemilinear
 
 end LieEquiv
 

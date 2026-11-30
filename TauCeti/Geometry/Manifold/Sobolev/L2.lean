@@ -318,6 +318,12 @@ theorem chartSobolevToLp_injective {s : ℝ} (hs : 0 ≤ s) :
   (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).injective.comp
     (chartSobolevInclusion_injective he ψ hs)
 
+/-- **The Rellich theorem in `L²`.** For `s > 0`, the inclusion `H^s(M) ⊆ L²(M, μ)` is a compact
+operator. -/
+theorem isCompactOperator_chartSobolevToLp {s : ℝ} (hs : 0 < s) :
+    IsCompactOperator (chartSobolevToLp μ he ψ hμ hψ hs.le) :=
+  (isCompactOperator_chartSobolevInclusion he ψ hs).clm_comp _
+
 /-- **Formal adjoints are adjoint in `L²`.** Let `Q` be a formal adjoint of `P` for `μ`:
 `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for all smooth `u`, `v`. If `A : H^s(M) → H^t(M)` and
 `B : H^{s'}(M) → H^{t'}(M)` are continuous extensions of `P` and `Q`, all four orders being

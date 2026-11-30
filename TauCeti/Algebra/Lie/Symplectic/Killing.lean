@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Lie.Semisimple.Lemmas
 public import TauCeti.Algebra.Lie.CartanInvolution.Basic
 public import TauCeti.Algebra.Lie.Symplectic.Cartan
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 import TauCeti.Algebra.Lie.BaseChange.Radical
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.SkewAdjoint.BaseChange
@@ -234,7 +234,8 @@ theorem killingForm_cartanInvolution_self_neg {K : Type*} [Field K] [LinearOrder
     [IsStrictOrderedRing K] {X : sp l K} (hX : X ≠ 0) :
     killingForm K (sp l K) X (cartanInvolution l K X) < 0 := by
   rw [killingForm_cartanInvolution_apply, neg_lt_zero]
-  have htrace := Matrix.trace_mul_transpose_self_pos (fun h ↦ hX (Subtype.ext h))
+  have htrace : 0 < ((X : Matrix (l ⊕ l) (l ⊕ l) K) * (X : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ).trace :=
+    Matrix.trace_mul_transpose_pos (fun h ↦ hX (Subtype.ext h))
   positivity
 
 /-- **`θ X = -Xᵀ` is a Cartan involution of `sp l K`** over an ordered field. -/

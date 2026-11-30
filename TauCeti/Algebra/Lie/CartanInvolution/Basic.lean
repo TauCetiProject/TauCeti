@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-import Mathlib.Algebra.Lie.Abelian
-import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Algebra.Lie.InvariantForm.Positive
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Killing.Perfect
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Cartan involutions
@@ -31,8 +30,9 @@ form: it is negative definite on `𝔨` and positive definite on `𝔭`. Consequ
 of `L` is nondegenerate, so a Lie algebra with a Cartan involution is finite-dimensional,
 semisimple, and perfect, with trivial centre; `𝔭` is the Killing-orthogonal complement of `𝔨`,
 so a Cartan involution is determined by `𝔨` (and commuting Cartan involutions agree); and `𝔨`
-carries the negative definite invariant form `-B|_𝔨`, so `𝔨` is reductive and is the direct sum
-of its centre and its derived algebra, the latter semisimple with negative definite Killing form.
+carries the negative definite invariant form `-B|_𝔨`, so that `𝔨` is reductive and is the direct
+sum of its centre and its derived algebra, the latter semisimple with negative definite Killing
+form.
 
 ## Main definitions
 
@@ -63,11 +63,11 @@ of its centre and its derived algebra, the latter semisimple with negative defin
 * `LieEquiv.IsCartanInvolution.conj`: the transport `e ∘ θ ∘ e⁻¹` of a Cartan involution along an
   isomorphism `e` is a Cartan involution.
 * `LieEquiv.IsCartanInvolution.isCompl_center_derivedSeries_fixedSubalgebra`,
-  `LieEquiv.IsCartanInvolution.isSemisimple_derivedSeries_fixedSubalgebra`,
   `LieEquiv.IsCartanInvolution.hasCentralRadical_fixedSubalgebra`,
+  `LieEquiv.IsCartanInvolution.isSemisimple_derivedSeries_fixedSubalgebra`,
   `LieEquiv.IsCartanInvolution.killingForm_derivedSeries_fixedSubalgebra_self_neg`: `𝔨` is
-  reductive and is the direct sum of its centre and its derived algebra, which is semisimple with
-  negative definite Killing form.
+  reductive and splits as the direct sum of its centre and its derived algebra, which is
+  semisimple with negative definite Killing form.
 
 ## References
 
@@ -138,43 +138,7 @@ theorem center_eq_bot (hθ : θ.IsCartanInvolution) : center K L = ⊥ := by
     neg_zero] at hpos
   exact lt_irrefl 0 hpos
 
-/-- The transport `e ∘ θ ∘ e⁻¹` of a Cartan involution along an isomorphism `e` is a Cartan
-involution. -/
-theorem conj {M : Type*} [LieRing M] [LieAlgebra K M] (hθ : θ.IsCartanInvolution)
-    (e : L ≃ₗ⁅K⁆ M) : (e.conj θ).IsCartanInvolution := by
-  refine ⟨involutive_conj hθ.involutive, fun y hy ↦ ?_⟩
-  have he : e.symm y ≠ 0 := fun h ↦ hy (by simpa using congrArg e h)
-  simpa only [LinearMap.BilinMap.toQuadraticMap_apply, twistedKillingForm_apply, conj_apply,
-    ← killingForm_of_equiv_apply e (e.symm y) (θ (e.symm y)), e.apply_symm_apply] using
-    hθ.twistedKillingForm_self_pos he
-
-/-- A nontrivial abelian Lie algebra has no Cartan involution, because a Lie algebra admitting
-a Cartan involution has trivial centre. -/
-theorem not_isLieAbelian [Nontrivial L] (hθ : θ.IsCartanInvolution) : ¬ IsLieAbelian L := by
-  intro _
-  obtain ⟨x, hx⟩ := exists_ne (0 : L)
-  have hx0 : x ∈ center K L :=
-    (LieModule.mem_maxTrivSubmodule K L L x).mpr fun y ↦ trivial_lie_zero L L y x
-  rw [hθ.center_eq_bot] at hx0
-  exact hx ((LieSubmodule.mem_bot x).mp hx0)
-
 end IsCartanInvolution
-
-/-- Conjugation by a Lie algebra equivalence preserves the Cartan involution property. -/
-@[simp]
-theorem isCartanInvolution_conj_iff {M : Type*} [LieRing M] [LieAlgebra K M]
-    (θ : L ≃ₗ⁅K⁆ L) (e : L ≃ₗ⁅K⁆ M) :
-    (e.conj θ).IsCartanInvolution ↔ θ.IsCartanInvolution :=
-  ⟨fun h ↦ by simpa only [symm_conj_conj] using h.conj e.symm, fun h ↦ h.conj e⟩
-
-/-- If `e : L ≃ₗ⁅K⁆ M` intertwines `θ` with `θ'` (`∀ x, θ' (e x) = e (θ x)`), then `θ'` is a
-Cartan involution whenever `θ` is. -/
-theorem IsCartanInvolution.of_intertwines {M : Type*} [LieRing M] [LieAlgebra K M] {θ : L ≃ₗ⁅K⁆ L}
-    (hθ : θ.IsCartanInvolution) (e : L ≃ₗ⁅K⁆ M) {θ' : M ≃ₗ⁅K⁆ M}
-    (h : ∀ x, θ' (e x) = e (θ x)) : θ'.IsCartanInvolution := by
-  have hconj : θ' = e.conj θ :=
-    LieEquiv.ext fun y ↦ by obtain ⟨x, rfl⟩ := e.surjective y; simp [h x]
-  rwa [hconj, isCartanInvolution_conj_iff]
 
 variable [IsStrictOrderedRing K]
 
@@ -194,6 +158,31 @@ theorem isCartanInvolution_refl_iff :
     (LieEquiv.refl : L ≃ₗ⁅K⁆ L).IsCartanInvolution ↔
       ∀ x : L, x ≠ 0 → killingForm K L x x < 0 := by
   simp [isCartanInvolution_iff, Function.Involutive]
+
+omit [IsStrictOrderedRing K] in
+/-- Transport of `IsCartanInvolution` along an intertwining Lie equivalence. -/
+theorem isCartanInvolution_iff_of_intertwine {L' : Type*} [LieRing L'] [LieAlgebra K L']
+    (e : L ≃ₗ⁅K⁆ L') {θ : L ≃ₗ⁅K⁆ L} {θ' : L' ≃ₗ⁅K⁆ L'} (h : ∀ x, θ' (e x) = e (θ x)) :
+    θ'.IsCartanInvolution ↔ θ.IsCartanInvolution := by
+  refine ⟨fun hθ' ↦ ⟨(e.toLinearEquiv.toEquiv.involutive_iff_of_intertwine h).mp hθ'.involutive,
+      fun x hx ↦ ?_⟩,
+    fun hθ ↦ ⟨(e.toLinearEquiv.toEquiv.involutive_iff_of_intertwine h).mpr hθ.involutive,
+      fun y hy ↦ ?_⟩⟩
+  · rw [LinearMap.BilinMap.toQuadraticMap_apply,
+      ← twistedKillingForm_map_map_of_intertwine e h x x]
+    exact hθ'.posDef_twistedKillingForm (e x) (by simpa using hx)
+  · obtain ⟨x, rfl⟩ := EquivLike.surjective e y
+    rw [LinearMap.BilinMap.toQuadraticMap_apply,
+      twistedKillingForm_map_map_of_intertwine e h x x]
+    exact hθ.posDef_twistedKillingForm x (fun hx0 ↦ hy (by rw [hx0, map_zero]))
+
+omit [IsStrictOrderedRing K] in
+/-- Conjugating a Lie automorphism by a Lie equivalence preserves the Cartan-involution
+property. -/
+theorem isCartanInvolution_conj {L' : Type*} [LieRing L'] [LieAlgebra K L']
+    (e : L ≃ₗ⁅K⁆ L') (θ : L ≃ₗ⁅K⁆ L) :
+    (e.conj θ).IsCartanInvolution ↔ θ.IsCartanInvolution :=
+  isCartanInvolution_iff_of_intertwine e fun x ↦ by simp
 
 namespace IsCartanInvolution
 
@@ -241,15 +230,25 @@ theorem posDef_killingForm_restrict (hθ : θ.IsCartanInvolution) {𝔞 : Submod
     (h𝔞 : 𝔞 ≤ θ.cartanP) : ((killingForm K L).restrict 𝔞).toQuadraticMap.PosDef :=
   (LinearMap.BilinForm.posDef_toQuadraticMap_iff _).mpr (hθ.killingForm_restrict_pos h𝔞)
 
-/-- A Lie algebra with a Cartan involution has nondegenerate Killing form. -/
-theorem isKilling (hθ : θ.IsCartanInvolution) : IsKilling K L := by
-  refine ⟨(LieSubmodule.toSubmodule_eq_bot _).mp <|
-    (LieIdeal.coe_killingCompl_top K L).trans (eq_bot_iff.mpr fun x hx ↦ ?_)⟩
-  by_contra hx₀
-  have := hθ.killingForm_apply_apply_neg hx₀
-  rw [LinearMap.mem_ker.mp hx, LinearMap.zero_apply] at this
-  exact this.false
+omit [IsStrictOrderedRing K] in
+/-- The twisted Killing form of a Cartan involution is nondegenerate, since it is positive
+definite. -/
+theorem nondegenerate_twistedKillingForm (hθ : θ.IsCartanInvolution) :
+    θ.twistedKillingForm.Nondegenerate :=
+  θ.twistedKillingForm.nondegenerate_of_anisotropic hθ.posDef_twistedKillingForm.anisotropic
 
+omit [IsStrictOrderedRing K] in
+/-- A Lie algebra with a Cartan involution has nondegenerate Killing form. -/
+theorem isKilling (hθ : θ.IsCartanInvolution) : IsKilling K L :=
+  (TauCeti.isKilling_iff_killingForm_nondegenerate K L).mpr
+    ⟨fun x hx ↦ hθ.nondegenerate_twistedKillingForm.1 x fun y ↦ by
+      rw [twistedKillingForm_apply, hx (θ y), neg_zero],
+    fun y hy ↦ by
+      have hsymm : θ.symm y = 0 := hθ.nondegenerate_twistedKillingForm.2 (θ.symm y) fun x ↦ by
+        rw [twistedKillingForm_apply, apply_symm_apply, hy x, neg_zero]
+      exact (θ.symm_apply_eq.mp hsymm).trans (map_zero θ)⟩
+
+omit [IsStrictOrderedRing K] in
 /-- A Lie algebra with a Cartan involution is finite-dimensional, since its Killing form is
 nondegenerate. -/
 theorem finiteDimensional (hθ : θ.IsCartanInvolution) : FiniteDimensional K L :=
@@ -262,31 +261,37 @@ theorem nondegenerate_killingForm_restrict (hθ : θ.IsCartanInvolution) {𝔞 :
   LinearMap.BilinForm.nondegenerate_of_anisotropic _ (hθ.posDef_killingForm_restrict h𝔞).anisotropic
 
 omit [IsStrictOrderedRing K] in
-/-- The twisted Killing form of a Cartan involution is nondegenerate, since it is positive
-definite. -/
-theorem nondegenerate_twistedKillingForm (hθ : θ.IsCartanInvolution) :
-    θ.twistedKillingForm.Nondegenerate :=
-  θ.twistedKillingForm.nondegenerate_of_anisotropic hθ.posDef_twistedKillingForm.anisotropic
-
 /-- A Lie algebra with a Cartan involution is semisimple. -/
 theorem isSemisimple (hθ : θ.IsCartanInvolution) : IsSemisimple K L :=
   have := hθ.isKilling
   have := hθ.finiteDimensional
   inferInstance
 
+omit [IsStrictOrderedRing K] in
 /-- A Lie algebra admitting a Cartan involution is perfect: `⁅L, L⁆ = L`. -/
 theorem derivedSeries_one_eq_top (hθ : θ.IsCartanInvolution) : derivedSeries K L 1 = ⊤ :=
   have := hθ.isKilling
   have := hθ.finiteDimensional
   TauCeti.derivedSeries_one_eq_top_of_isKilling K L
 
+/-- The Cartan decomposition `L = 𝔨 ⊕ 𝔭` for a Cartan involution. -/
+theorem isCompl_fixedSubalgebra_cartanP (hθ : θ.IsCartanInvolution) :
+    IsCompl θ.toLieHom.fixedSubalgebra.toSubmodule θ.cartanP :=
+  θ.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit hθ.involutive
+
+omit [IsStrictOrderedRing K] in
+/-- A nontrivial abelian Lie algebra has no Cartan involution: its Killing form vanishes. -/
+theorem not_isLieAbelian [Nontrivial L] (hθ : θ.IsCartanInvolution) : ¬ IsLieAbelian L :=
+  fun _ ↦
+  have := hθ.isSemisimple
+  not_subsingleton L (LieAlgebra.subsingleton_of_hasTrivialRadical_lie_abelian K L)
+
 /-- The `-1`-eigenspace `𝔭` of a Cartan involution is the Killing-orthogonal complement of its
 fixed subalgebra `𝔨`. -/
 theorem orthogonal_fixedSubalgebra_eq_cartanP (hθ : θ.IsCartanInvolution) :
     (killingForm K L).orthogonal θ.toLieHom.fixedSubalgebra.toSubmodule = θ.cartanP := by
   refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
-  · have hsup := (θ.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit
-      hθ.involutive).sup_eq_top
+  · have hsup := hθ.isCompl_fixedSubalgebra_cartanP.sup_eq_top
     obtain ⟨k, hk, p, hp, rfl⟩ := Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top (x := x))
     have hk' := (LieSubalgebra.mem_toSubmodule _).mp hk
     have hkk : killingForm K L k k = 0 := by
@@ -307,8 +312,7 @@ theorem eq_of_fixedSubalgebra_eq {θ' : L ≃ₗ⁅K⁆ L} (hθ : θ.IsCartanInv
     (h : θ.toLieHom.fixedSubalgebra = θ'.toLieHom.fixedSubalgebra) : θ = θ' := by
   have hp : θ.cartanP = θ'.cartanP := by
     rw [← hθ.orthogonal_fixedSubalgebra_eq_cartanP, ← hθ'.orthogonal_fixedSubalgebra_eq_cartanP, h]
-  exact LinearMap.ext_on_codisjoint
-    (θ.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit hθ.involutive).codisjoint
+  exact LinearMap.ext_on_codisjoint hθ.isCompl_fixedSubalgebra_cartanP.codisjoint
     (fun k hk ↦ (LieHom.mem_fixedSubalgebra.mp ((LieSubalgebra.mem_toSubmodule _).mp hk)).trans
       (LieHom.mem_fixedSubalgebra.mp (h ▸ (LieSubalgebra.mem_toSubmodule _).mp hk)).symm)
     fun p hp' ↦ (mem_cartanP.mp hp').trans (mem_cartanP.mp (hp ▸ hp')).symm
@@ -376,6 +380,13 @@ theorem cartanP_eq_bot_iff (hθ : θ.IsCartanInvolution) :
   · by_contra hx₀
     exact (hθ.killingForm_apply_self_pos_of_mem_cartanP hx hx₀).not_gt (h x hx₀)
 
+omit [IsStrictOrderedRing K] in
+variable {L' : Type*} [LieRing L'] [LieAlgebra K L'] in
+/-- The transport `e ∘ θ ∘ e⁻¹` of a Cartan involution along an isomorphism `e` is a Cartan
+involution. -/
+theorem conj (hθ : θ.IsCartanInvolution) (e : L ≃ₗ⁅K⁆ L') : (e.conj θ).IsCartanInvolution :=
+  (isCartanInvolution_conj e θ).mpr hθ
+
 /-! ### The fixed subalgebra `𝔨` -/
 
 private theorem posDef_negKillingFormFixed (hθ : θ.IsCartanInvolution) :
@@ -402,10 +413,9 @@ theorem isSemisimple_derivedSeries_fixedSubalgebra (hθ : θ.IsCartanInvolution)
     isSymm_negKillingFormFixed.isRefl (posDef_negKillingFormFixed hθ).anisotropic
     lieInvariant_negKillingFormFixed
 
-/-- The fixed subalgebra `𝔨` of a Cartan involution is reductive (its radical equals its
-centre). -/
+/-- The fixed subalgebra `𝔨` of a Cartan involution is reductive (`HasCentralRadical`). -/
 theorem hasCentralRadical_fixedSubalgebra (hθ : θ.IsCartanInvolution) :
-    HasCentralRadical K θ.toLieHom.fixedSubalgebra :=
+    LieAlgebra.HasCentralRadical K θ.toLieHom.fixedSubalgebra :=
   have := hθ.finiteDimensional
   (negKillingFormFixed θ).hasCentralRadical_of_anisotropic
     isSymm_negKillingFormFixed.isRefl (posDef_negKillingFormFixed hθ).anisotropic
