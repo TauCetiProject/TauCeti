@@ -21,7 +21,8 @@ that its value is then `-f(1)/f(0)`.
 
 The continuants `n ↦ Aₙ₋₁`, `n ↦ Bₙ₋₁` of `contFrac a b` are the solutions with initial values
 `(1, 0)`, `(0, 1)`, and the Casoratian identity is `TauCeti.casoratian_of_recurrence`; summing it
-gives `u(n)/f(n) - u(N)/f(N) = W ∑_{m = N}^{n - 1} (-1)^m a₁ ⋯ aₘ/(f(m) f(m + 1))` with
+gives, when `f` is nonzero throughout `[N, n]`,
+`u(n)/f(n) - u(N)/f(N) = W ∑_{m = N}^{n - 1} (-1)^m a₁ ⋯ aₘ/(f(m) f(m + 1))` with
 `W = f(0) u(1) - f(1) u(0)`, from which every result here follows. No hypothesis `aₙ ≠ 0` is
 needed.
 
@@ -36,8 +37,8 @@ needed.
   `TauCeti.isRecurrenceSolution_contFrac_contsAux_b`: the continuants solve the recurrence.
 * `TauCeti.IsRecurrenceSolution.exists_eq_smul_of_casoratian_eq_zero`: solutions with vanishing
   Casoratian are proportional.
-* `TauCeti.contFrac_convs_eq_of_eq_zero`: if `a_N = 0`, the convergents are constant from index
-  `N - 1` on.
+* `TauCeti.contFrac_convs_eq_of_eq_zero`: if `a_N = 0` and every denominator from index `N - 1`
+  on is nonzero, the convergents are constant from index `N - 1` on.
 * `TauCeti.isMinimalSolution_iff`: the reduction-of-order criterion for minimality.
 * `TauCeti.tendsto_convs_of_isMinimalSolution`: a minimal solution with `f(0) ≠ 0` gives the value
   `-f(1)/f(0)`.
@@ -68,7 +69,24 @@ variable {K : Type*}
 def IsRecurrenceSolution [Add K] [Mul K] (a b y : ℕ → K) : Prop :=
   ∀ n, 1 ≤ n → y (n + 1) = b n * y n + a n * y (n - 1)
 
-variable [Field K] {a b f u : ℕ → K}
+section CommSemiring
+
+variable [CommSemiring K] {a b f u : ℕ → K}
+
+/-- Linear combinations of solutions are solutions. -/
+theorem IsRecurrenceSolution.const_mul_add_const_mul (hf : IsRecurrenceSolution a b f)
+    (hu : IsRecurrenceSolution a b u) (c d : K) :
+    IsRecurrenceSolution a b fun n => c * f n + d * u n := fun n hn => by
+  change c * f (n + 1) + d * u (n + 1) =
+    b n * (c * f n + d * u n) + a n * (c * f (n - 1) + d * u (n - 1))
+  rw [hf n hn, hu n hn]
+  ring
+
+end CommSemiring
+
+section DivisionRing
+
+variable [DivisionRing K] {a b f : ℕ → K}
 
 /-- The numerator continuants `n ↦ Aₙ₋₁ = ((contFrac a b).contsAux n).a` solve the recurrence; their
 initial values are `(1, 0)`. -/
@@ -82,14 +100,22 @@ theorem isRecurrenceSolution_contFrac_contsAux_b (a b : ℕ → K) :
     IsRecurrenceSolution a b fun n => ((contFrac a b).contsAux n).b :=
   fun _ hn => contFrac_contsAux_b_recurrence a b hn
 
-/-- Linear combinations of solutions are solutions. -/
-theorem IsRecurrenceSolution.const_mul_add_const_mul (hf : IsRecurrenceSolution a b f)
-    (hu : IsRecurrenceSolution a b u) (c d : K) :
-    IsRecurrenceSolution a b fun n => c * f n + d * u n := fun n hn => by
-  change c * f (n + 1) + d * u (n + 1) =
-    b n * (c * f n + d * u n) + a n * (c * f (n - 1) + d * u (n - 1))
-  rw [hf n hn, hu n hn]
-  ring
+/-- A solution `f ≠ 0` has a solution with nonzero Casoratian against it: one of the continuant
+solutions. -/
+theorem IsRecurrenceSolution.exists_casoratian_ne_zero (hf : IsRecurrenceSolution a b f)
+    (hf0 : f ≠ 0) : ∃ u, IsRecurrenceSolution a b u ∧ f 0 * u 1 - f 1 * u 0 ≠ 0 := by
+  by_cases h0 : f 0 = 0
+  · refine ⟨_, isRecurrenceSolution_contFrac_contsAux_a a b, ?_⟩
+    have h1 : f 1 ≠ 0 := fun h1 => hf0 (funext fun n => by
+      rw [eq_contsAux_of_recurrence (fun k hk => hf k hk) n, h0, h1]; simp)
+    simpa [GenContFract.zeroth_contAux_eq_one_zero, GenContFract.first_contAux_eq_h_one] using h1
+  · exact ⟨_, isRecurrenceSolution_contFrac_contsAux_b a b,
+      by simpa [GenContFract.zeroth_contAux_eq_one_zero, GenContFract.first_contAux_eq_h_one]
+        using h0⟩
+
+end DivisionRing
+
+variable [Field K] {a b f u : ℕ → K}
 
 /-- Summing the Casoratian: if `f` vanishes nowhere on `[N, n]`, then
 `u(n)/f(n) - u(N)/f(N) = (f(0) u(1) - f(1) u(0)) ∑_{m = N}^{n - 1} (-1)^m a₁ ⋯ aₘ/(f(m) f(m + 1))`.
@@ -128,19 +154,6 @@ theorem IsRecurrenceSolution.exists_eq_smul_of_casoratian_eq_zero
     rw [Pi.smul_apply, smul_eq_mul, hue n, hfe n]
     field_simp
     linear_combination ((contFrac a b).contsAux n).b * h
-
-/-- A solution `f ≠ 0` has a solution with nonzero Casoratian against it: one of the continuant
-solutions. -/
-theorem IsRecurrenceSolution.exists_casoratian_ne_zero (hf : IsRecurrenceSolution a b f)
-    (hf0 : f ≠ 0) : ∃ u, IsRecurrenceSolution a b u ∧ f 0 * u 1 - f 1 * u 0 ≠ 0 := by
-  by_cases h0 : f 0 = 0
-  · refine ⟨_, isRecurrenceSolution_contFrac_contsAux_a a b, ?_⟩
-    have h1 : f 1 ≠ 0 := fun h1 => hf0 (funext fun n => by
-      rw [eq_contsAux_of_recurrence (fun k hk => hf k hk) n, h0, h1]; simp)
-    simpa [GenContFract.zeroth_contAux_eq_one_zero, GenContFract.first_contAux_eq_h_one] using h1
-  · exact ⟨_, isRecurrenceSolution_contFrac_contsAux_b a b,
-      by simpa [GenContFract.zeroth_contAux_eq_one_zero, GenContFract.first_contAux_eq_h_one]
-        using h0⟩
 
 /-- **Termination.** If `a_N = 0` for some `N ≥ 1` and the denominators `Bₙ` do not vanish for
 `n ≥ N - 1`, the convergents of `contFrac a b` are constant from index `N - 1`. -/
