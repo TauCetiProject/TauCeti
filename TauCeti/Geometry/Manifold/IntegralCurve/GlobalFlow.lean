@@ -229,7 +229,7 @@ is `C^n`. -/
 theorem contMDiff_globalFlow_apply {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
     (hvn : ContMDiff I I.tangent n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (t : ℝ) :
     ContMDiff I I n (globalFlow v (hvn.of_le (by exact_mod_cast hn)) hcomplete t) :=
-  Flow.contMDiff_apply_of_contMDiff_uncurry (contMDiff_globalFlow_uncurry hcomplete hn hvn) t
+  (contMDiff_globalFlow_uncurry hcomplete hn hvn).curry_right
 
 /-- **The flow preserves its generating field.** The differential of the time-`t` map of the flow
 of a complete `C¹` vector field `v` carries `v` at `x` to `v` at the image of `x`. -/
@@ -279,11 +279,9 @@ of times to the group of `C^n` self-diffeomorphisms, written additively as for
 `AddAction.toPermHom`: time `s + t` acts as time `s` after time `t`. -/
 noncomputable def globalFlowDiffeomorphHom {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
     (hvn : ContMDiff I I.tangent n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
-    ℝ →+ Additive (M ≃ₘ^n⟮I, I⟯ M) where
-  toFun t := Additive.ofMul (globalFlowDiffeomorph hcomplete hn hvn t)
-  -- On `M ≃ₘ^n⟮I, I⟯ M`, `1` is `Diffeomorph.refl` and `f * g` is `g.trans f`.
-  map_zero' := Additive.toMul.injective (Flow.toDiffeomorph_zero _)
-  map_add' s t := Additive.toMul.injective (Flow.toDiffeomorph_add _ s t)
+    ℝ →+ Additive (M ≃ₘ^n⟮I, I⟯ M) :=
+  (globalFlow v (hvn.of_le (by exact_mod_cast hn)) hcomplete).toDiffeomorphHom
+    (contMDiff_globalFlow_apply hcomplete hn hvn)
 
 omit hv in
 /-- The image of a time under `globalFlowDiffeomorphHom` is the time-`t` diffeomorphism. -/
@@ -292,7 +290,7 @@ theorem toMul_globalFlowDiffeomorphHom {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I
     (hvn : ContMDiff I I.tangent n (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (t : ℝ) :
     (globalFlowDiffeomorphHom hcomplete hn hvn t).toMul =
       globalFlowDiffeomorph hcomplete hn hvn t :=
-  (rfl)
+  Flow.toMul_toDiffeomorphHom _ t
 
 end TauCeti
 

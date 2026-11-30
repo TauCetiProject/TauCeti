@@ -595,7 +595,7 @@ theorem contMDiff_uncurry_flow :
 
 /-- Each time-`s` map of the suspension flow is `C^n`. -/
 theorem contMDiff_flow (s : ℝ) : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) n (flow φ s) :=
-  Flow.contMDiff_apply_of_contMDiff_uncurry (contMDiff_uncurry_flow φ) s
+  (contMDiff_uncurry_flow φ).curry_right
 
 /-- The time-`s` map of the suspension flow, as a `C^n` diffeomorphism of the mapping torus with
 inverse the time-`(-s)` map. -/
