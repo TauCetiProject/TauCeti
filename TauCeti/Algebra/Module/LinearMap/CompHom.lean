@@ -28,6 +28,10 @@ under the module structure `Module.compHom M ρ`, the element `a ∈ R` acts as 
 
 * `LinearMap.toLinearMapOfCompHom`: a `σ`-semilinear map into a module on which `R` acts through
   `σ`, as an `R`-linear map.
+* `LinearMap.toSemilinearMapOfCompHom`: the inverse conversion, viewing an `R`-linear map into a
+  module on which `R` acts through `σ` as a `σ`-semilinear map.
+* `LinearMap.semilinearEquivLinearOfCompHom`: the bundled `K`-linear equivalence
+  `(P →ₛₗ[σ] M) ≃ₗ[K] (P →ₗ[R] M)` for any commuting scalar action of `K`.
 
 ## Main results
 

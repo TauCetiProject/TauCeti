@@ -41,8 +41,6 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 ## Main declarations
 
 * `Module.Basis.semilinearMap`: the `σ`-semilinear map sending each `b k` to `b' k`.
-* `Module.Basis.semilinearMapEquivFun`: evaluating `σ`-semilinear maps on a basis gives a
-  `K`-linear equivalence `(M →ₛₗ[σ] M') ≃ₗ[K] (ι → M')` for any commuting scalar action of `K`.
 * `Module.Basis.repr_semilinearMap_apply`: its coordinates are the images of the coordinates under
   `σ`.
 * `Module.Basis.semilinearMap_comp_apply_of_toMatrix_eq`: it intertwines two linear maps whose
@@ -60,6 +58,8 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 * `LinearEquiv.finrank_eqₛₗ`: semilinear equivalences along ring isomorphisms preserve `finrank`.
 * `LinearMap.map_sum_smul_eq_of_eq_single`: a `σ`-semilinear map to `ι → S` sending a family to
   the standard basis applies `σ` to the coefficients of a linear combination of the family.
+* `Module.Basis.semilinearMapEquivFun`: evaluating `σ`-semilinear maps on a basis gives a
+  `K`-linear equivalence `(M →ₛₗ[σ] M') ≃ₗ[K] (ι → M')` for any commuting scalar action of `K`.
 
 ## References
 
