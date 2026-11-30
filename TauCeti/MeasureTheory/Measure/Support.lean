@@ -22,7 +22,8 @@ support.
 Finite sums have the union of their summands' supports, and finite products have the product
 of the supports of their factors. A measurable map that is
 continuous at a source support point sends that point into the support of the pushforward;
-global continuity is unnecessary for this inclusion.
+global continuity is unnecessary for this inclusion. In a hereditarily Lindelöf space two
+continuous functions agree almost everywhere exactly when they agree on the support.
 
 ## Main results
 
@@ -47,6 +48,8 @@ global continuity is unnecessary for this inclusion.
   the original support.
 * `MeasureTheory.Measure.support_map_homeomorph` — the support of a pushforward by a homeomorphism
   is the image of the original support.
+* `MeasureTheory.Measure.ae_eq_iff_eqOn_support` — in a hereditarily Lindelöf space, continuous
+  functions agree almost everywhere exactly when they agree on the support.
 -/
 
 public section
@@ -161,6 +164,17 @@ theorem support_comap_of_isOpenEmbedding {X Y : Type*} [TopologicalSpace X]
     have := h (f '' V) ((hf.isOpenMap V hV).mem_nhds (mem_image_of_mem f hxV))
     rw [← hf'.comap_apply] at this
     exact this.trans_le (measure_mono hVU)
+
+/-- In a hereditarily Lindelöf space, such as `ℝ`, two continuous functions to a Hausdorff space
+agree almost everywhere exactly when they agree on the support of the measure. -/
+theorem ae_eq_iff_eqOn_support {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [HereditarilyLindelofSpace X] [TopologicalSpace Y] [T2Space Y] (μ : Measure X) {f g : X → Y}
+    (hf : Continuous f) (hg : Continuous g) :
+    f =ᵐ[μ] g ↔ EqOn f g μ.support := by
+  refine ⟨fun h x hx ↦ by_contra fun hne ↦ ?_, fun h ↦ Filter.mem_of_superset support_mem_ae h⟩
+  -- the open set where `f` and `g` differ is a null neighbourhood of the support point `x`
+  exact ((mem_support_iff_forall x).mp hx _ ((isOpen_ne_fun hf hg).mem_nhds hne)).ne'
+    (ae_iff.mp h)
 
 variable {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y]
