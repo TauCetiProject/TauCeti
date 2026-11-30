@@ -12,7 +12,7 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.Homotopy.Relative.CellDimension
 
 /-!
-# Homotopy groups of Moore spaces
+# Homotopy groups of `Sⁿ⁺¹ ∪_f Dⁿ⁺²` (Moore spaces)
 
 Attaching an `(n + 2)`-cell to the sphere `Sⁿ⁺¹` along a map `f : Sⁿ⁺¹ → Sⁿ⁺¹` gives the space
 `X = Sⁿ⁺¹ ∪_f Dⁿ⁺²` (`TauCeti.sphereMappingCone f`), a CW complex with one cell in each of the
@@ -26,7 +26,7 @@ groups up to degree `n + 1`.
   at every base point (`TauCeti.subsingleton_homotopyGroup_sphereMappingCone`). In particular `X`
   is path connected (`TauCeti.pathConnectedSpace_sphereMappingCone`), and simply connected for
   `n ≥ 1` (`TauCeti.simplyConnectedSpace_sphereMappingCone`).
-* **The first nontrivial homotopy group.** For `n ≥ 1` the Hurewicz theorem identifies
+* **The homotopy group in degree `n + 1`.** For `n ≥ 1` the Hurewicz theorem identifies
   `π_{n+1}(X)` with `H_{n+1}(X; ℤ) ≅ ℤ/m`. Writing the sphere as `Sⁿ⁺²`, for `f : Sⁿ⁺² → Sⁿ⁺²` of
   integral degree `m`, this is `π_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³) ≅ ℤ/m`
   (`TauCeti.sphereMappingConeHomotopyGroupAddEquiv`).
@@ -81,7 +81,7 @@ variable {ι : Type u} [Fintype ι] {n : ℕ} (h : Fintype.card ι = n + 1 + 1)
   (f : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1 + 1))) 1, sphere (0 : EuclideanSpace ℝ ι) 1))
 
 include h in
-/-- **The Moore space `Sⁿ⁺¹ ∪_f Dⁿ⁺²` is `n`-connected.** For every map `f : Sⁿ⁺¹ → Sⁿ⁺¹`, the
+/-- **The mapping cone `Sⁿ⁺¹ ∪_f Dⁿ⁺²` is `n`-connected.** For every map `f : Sⁿ⁺¹ → Sⁿ⁺¹`, the
 homotopy group `πₖ(Sⁿ⁺¹ ∪_f Dⁿ⁺², x)` is trivial for `k ≤ n`, at every base point `x`: the CW
 complex `Sⁿ⁺¹ ∪_f Dⁿ⁺²` has a single `0`-cell and no cells in the dimensions `1, …, n`
 (`TauCeti.subsingleton_homotopyGroup_of_isEmpty_cell`). -/
@@ -94,7 +94,7 @@ theorem subsingleton_homotopyGroup_sphereMappingCone {k : ℕ} (hk : k ≤ n)
     (by simpa using hk) x
 
 include h in
-/-- **The Moore space `Sⁿ⁺¹ ∪_f Dⁿ⁺²` is path connected**, for every `n` and every map `f`: it has
+/-- **The mapping cone `Sⁿ⁺¹ ∪_f Dⁿ⁺²` is path connected**, for every `n` and every map `f`: it has
 a single `0`-cell. -/
 theorem pathConnectedSpace_sphereMappingCone : PathConnectedSpace (sphereMappingCone f) :=
   letI := sphereMappingConeCWComplex h f
@@ -102,7 +102,7 @@ theorem pathConnectedSpace_sphereMappingCone : PathConnectedSpace (sphereMapping
   pathConnectedSpace_of_unique_cell_zero _
 
 include h in
-/-- **The Moore space `Sⁿ⁺¹ ∪_f Dⁿ⁺²` is simply connected for `n ≥ 1`**, for every map `f`. -/
+/-- **The mapping cone `Sⁿ⁺¹ ∪_f Dⁿ⁺²` is simply connected for `n ≥ 1`**, for every map `f`. -/
 theorem simplyConnectedSpace_sphereMappingCone (hn : n ≠ 0) :
     SimplyConnectedSpace (sphereMappingCone f) := by
   have := pathConnectedSpace_sphereMappingCone h f
@@ -114,7 +114,7 @@ theorem simplyConnectedSpace_sphereMappingCone (hn : n ≠ 0) :
 
 end Connectivity
 
-/-! ### The first nontrivial homotopy group -/
+/-! ### The homotopy group `π_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³)` -/
 
 section Hurewicz
 
@@ -128,12 +128,13 @@ variable {ι : Type} [Fintype ι] {n : ℕ} (h : Fintype.card ι = n + 1 + 1 + 1
     m • (reducedSingularHomologySphereIso (ModuleCat.of ℤ ℤ) b).inv)
 
 include h in
-/-- **The first nontrivial homotopy group of a Moore space.** For `f : Sⁿ⁺² → Sⁿ⁺²` of degree
-`m`, in the sense that `f` sends the standard generator of `H_redₙ₊₂(Sⁿ⁺²; ℤ)` to `m` times the
-generator determined by the orthonormal basis `b`, `π_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³, x) ≅ ℤ/m` at every base
-point `x`. It is the Hurewicz isomorphism (`HomotopyGroup.hurewiczAddEquiv`) of the
-`(n + 1)`-connected space `Sⁿ⁺² ∪_f Dⁿ⁺³`, followed by `H_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³; ℤ) ≅ ℤ/m`
-(`TauCeti.sphereMappingConeSingularHomologyIntLinearEquiv`). -/
+/-- **`π_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³) ≅ ℤ/m`.** For `f : Sⁿ⁺² → Sⁿ⁺²` of degree `m`, in the sense that
+`f` sends the standard generator of `H_redₙ₊₂(Sⁿ⁺²; ℤ)` to `m` times the generator determined by
+the orthonormal basis `b`, `π_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³, x) ≅ ℤ/m` at every base point `x`. It is the
+Hurewicz isomorphism (`HomotopyGroup.hurewiczAddEquiv`) of the `(n + 1)`-connected space
+`Sⁿ⁺² ∪_f Dⁿ⁺³`, followed by `H_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³; ℤ) ≅ ℤ/m`
+(`TauCeti.sphereMappingConeSingularHomologyIntLinearEquiv`). For `|m| ≥ 2` this is the first
+nontrivial homotopy group of the Moore space `M(ℤ/m, n + 2)`. -/
 def sphereMappingConeHomotopyGroupAddEquiv (x : sphereMappingCone f) :
     Additive (π_ (n + 2) (sphereMappingCone f) x) ≃+ ZMod m.natAbs :=
   (HomotopyGroup.hurewiczAddEquiv fun _ hk ↦
@@ -169,11 +170,11 @@ variable {ι : Type u} [Fintype ι] {n : ℕ} (h : Fintype.card ι = n + 1 + 1 +
     m • (reducedSingularHomologySphereIso (ModuleCat.of k k) b).inv)
 
 include h e hf in
-/-- **The higher homotopy groups of a Moore space of odd order are uniquely two-divisible.** Let
-`f : Sⁿ⁺² → Sⁿ⁺²` have odd degree `m` with coefficients in a ring `k ≃+* ZMod 2`. Then
-`Sⁿ⁺² ∪_f Dⁿ⁺³` is simply connected and has the mod-two homology of a point, so by Serre's mod-two
-vanishing theorem every homotopy group `π_{j+2}(Sⁿ⁺² ∪_f Dⁿ⁺³, x)` is uniquely two-divisible. For
-`n = 0` and `f` of degree `3` this is the Moore space `M(ℤ/3, 2)`. -/
+/-- **The higher homotopy groups of `Sⁿ⁺² ∪_f Dⁿ⁺³` are uniquely two-divisible for `f` of odd
+degree.** Let `f : Sⁿ⁺² → Sⁿ⁺²` have odd degree `m` with coefficients in a ring
+`k ≃+* ZMod 2`. Then `Sⁿ⁺² ∪_f Dⁿ⁺³` is simply connected and has the mod-two homology of a point,
+so by Serre's mod-two vanishing theorem every homotopy group `π_{j+2}(Sⁿ⁺² ∪_f Dⁿ⁺³, x)` is
+uniquely two-divisible. For `n = 0` and `f` of degree `3` this is the Moore space `M(ℤ/3, 2)`. -/
 theorem isUniquelyTwoDivisible_homotopyGroup_sphereMappingCone (hm : Odd m)
     (x : sphereMappingCone f) (j : ℕ) :
     IsUniquelyTwoDivisible (Additive (π_ (j + 2) (sphereMappingCone f) x)) := by
