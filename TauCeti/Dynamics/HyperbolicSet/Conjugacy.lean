@@ -13,10 +13,21 @@ import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 /-!
 # Conjugacy of hyperbolic sets
 
-A `C¹` diffeomorphism conjugating two dynamical systems carries compact hyperbolic sets to compact
-hyperbolic sets. The derivative carries the stable and unstable spaces to the corresponding spaces
-of the conjugate map. The contraction rate stays fixed and the multiplicative constant is scaled
-by uniform bounds for the conjugacy and inverse derivatives on the two compact sets.
+A `C¹` diffeomorphism `h` conjugating two `C¹` diffeomorphisms carries hyperbolic splittings and
+compact hyperbolic sets of one to those of the other.
+
+## Main definitions
+
+* `TauCeti.HyperbolicSplitting.map`: the image of a hyperbolic splitting of `f` over `Λ` under a
+  conjugacy `h` from `f` to `g`, a hyperbolic splitting of `g` over `h '' Λ`. Its stable and
+  unstable subspaces are the images under `Dh` (`TauCeti.HyperbolicSplitting.stable_map`,
+  `TauCeti.HyperbolicSplitting.unstable_map`), its rate is unchanged, and its constant is scaled
+  by bounds for `‖Dh‖` on `Λ` and `‖D(h⁻¹)‖` on `h '' Λ`.
+
+## Main results
+
+* `TauCeti.IsHyperbolicSet.image_of_semiconj`: the image of a hyperbolic set under a conjugacy is
+  a hyperbolic set of the conjugate map.
 -/
 
 public section
@@ -43,44 +54,6 @@ private theorem map_mfderiv_map_mfderiv_of_semiconj {f : M → M} {g : N → N}
   ext v
   exact h.mfderiv_apply_mfderiv_of_comp_eventuallyEq (by simp) (.of_forall hc) v
 
-section Norm
-
-variable [RiemannianBundle (TangentSpace I : M → Type _)]
-  [RiemannianBundle (TangentSpace J : N → Type _)]
-
-/-- An estimate for one step through a conjugacy, using bounds for both conjugacy derivatives. -/
-private theorem norm_mfderiv_apply_le_of_semiconj {f : M → M} {g : N → N}
-    (hc : Semiconj h f g) {x : M} {v : TangentSpace I x} {A B C : ℝ}
-    (hforward : ‖mfderiv I J h (f x)‖ ≤ A)
-    (hbackward : ‖mfderiv J I h.symm (h x)‖ ≤ B)
-    (hv : ‖mfderiv I I f x v‖ ≤ C * ‖v‖) :
-    ‖mfderiv J J g (h x) (mfderiv I J h x v)‖ ≤ A * C * B * ‖mfderiv I J h x v‖ := by
-  by_cases hv0 : v = 0
-  · simp [hv0]
-  have hA : 0 ≤ A := (opNorm_nonneg _).trans hforward
-  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hv) (norm_pos_iff.mpr hv0)
-  have hx : h (f x) = g (h x) := hc x
-  have heq := h.mfderiv_apply_mfderiv_of_comp_eventuallyEq (by simp) (.of_forall hc) v
-  have hnorm :
-      ‖mfderiv J J g (h x) (mfderiv I J h x v)‖ = ‖mfderiv I J h (f x) (mfderiv I I f x v)‖ := by
-    rw [← hx]
-    exact congrArg (fun w : TangentSpace J (h (f x)) ↦ ‖w‖) heq
-  have hinverse : ‖v‖ ≤ B * ‖mfderiv I J h x v‖ := by
-    have hlen :=
-      congrArg (fun w : TangentSpace I (h.symm (h x)) ↦ ‖w‖)
-        (h.mfderiv_symm_apply_mfderiv_apply (by simp) x v)
-    have hbase := congrArg (fun y : M ↦ @norm (TangentSpace I y) inferInstance v)
-      (h.symm_apply_apply x)
-    exact (hlen.trans hbase).symm.le.trans (le_of_opNorm_le _ hbackward _)
-  rw [hnorm]
-  calc
-    _ ≤ A * ‖mfderiv I I f x v‖ := le_of_opNorm_le _ hforward _
-    _ ≤ A * (C * (B * ‖mfderiv I J h x v‖)) :=
-      mul_le_mul_of_nonneg_left (hv.trans (mul_le_mul_of_nonneg_left hinverse hC)) hA
-    _ = _ := by ring
-
-end Norm
-
 /-- A conjugacy sends a tangent subspace family on a set to its derivative image over the image
 set. -/
 private noncomputable def pushSubspace
@@ -92,6 +65,8 @@ private noncomputable def pushSubspace
 private theorem pushSubspace_apply_image
     (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M))) (x : Λ) :
     pushSubspace h V (h.toEquiv.image Λ x) = (V x).map (mfderiv I J h x).toLinearMap := by
+  -- Every tangent space `TangentSpace J z` is `F`, so a subspace of the tangent space at
+  -- `h z` is regarded as one at `h x`; this is intended, and `W x` is the right-hand side.
   let W (z : Λ) : Submodule ℝ (TangentSpace J (h x)) :=
     (V z).map (mfderiv I J h z).toLinearMap
   exact congrArg W ((h.toEquiv.image Λ).symm_apply_apply x)
@@ -111,12 +86,146 @@ private theorem map_pushSubspace {f : M → M} {g : N → N}
   exact (map_mfderiv_map_mfderiv_of_semiconj hc x (V x)).trans
     (congrArg (fun W ↦ W.map (mfderiv I J h (f x)).toLinearMap) (hV x))
 
+section Norm
+
+variable [RiemannianBundle (TangentSpace I : M → Type _)]
+  [RiemannianBundle (TangentSpace J : N → Type _)]
+
+/-- An estimate for one step through a conjugacy, using bounds for both conjugacy derivatives. -/
+private theorem norm_mfderiv_apply_le_of_semiconj {f : M → M} {g : N → N}
+    (hc : Semiconj h f g) {x : M} {v : TangentSpace I x} {A B C : ℝ}
+    (hforward : ‖mfderiv I J h (f x)‖ ≤ A)
+    (hbackward : ‖mfderiv J I h.symm (h x)‖ ≤ B)
+    (hv : ‖mfderiv I I f x v‖ ≤ C * ‖v‖) :
+    ‖mfderiv J J g (h x) (mfderiv I J h x v)‖ ≤ A * C * B * ‖mfderiv I J h x v‖ := by
+  by_cases hv0 : v = 0
+  · simp [hv0]
+  have hA : 0 ≤ A := (opNorm_nonneg _).trans hforward
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hv) (norm_pos_iff.mpr hv0)
+  have hx : h (f x) = g (h x) := hc x
+  have heq := h.mfderiv_apply_mfderiv_of_comp_eventuallyEq (by simp) (.of_forall hc) v
+  -- The tangent spaces at `h (f x)` and `g (h x)` are both `F`, so after rewriting the base
+  -- point the norm of `heq`'s two sides is taken in the same fibre; this is intended.
+  have hnorm :
+      ‖mfderiv J J g (h x) (mfderiv I J h x v)‖ = ‖mfderiv I J h (f x) (mfderiv I I f x v)‖ := by
+    rw [← hx]
+    exact congrArg (fun w : TangentSpace J (h (f x)) ↦ ‖w‖) heq
+  have hinverse : ‖v‖ ≤ B * ‖mfderiv I J h x v‖ := by
+    have hlen :=
+      congrArg (fun w : TangentSpace I (h.symm (h x)) ↦ ‖w‖)
+        (h.mfderiv_symm_apply_mfderiv_apply (by simp) x v)
+    -- Every `TangentSpace I y` is `E`, so the fixed vector `v` is measured in the fibre over a
+    -- varying base point `y`; transporting along `h.symm (h x) = x` gives the norm at `x`.
+    have hbase := congrArg (fun y : M ↦ @norm (TangentSpace I y) inferInstance v)
+      (h.symm_apply_apply x)
+    exact (hlen.trans hbase).symm.le.trans (le_of_opNorm_le _ hbackward _)
+  rw [hnorm]
+  calc
+    _ ≤ A * ‖mfderiv I I f x v‖ := le_of_opNorm_le _ hforward _
+    _ ≤ A * (C * (B * ‖mfderiv I J h x v‖)) :=
+      mul_le_mul_of_nonneg_left (hv.trans (mul_le_mul_of_nonneg_left hinverse hC)) hA
+    _ = _ := by ring
+
+/-- A derivative estimate on a subspace family transfers to its image under the conjugating
+derivative, scaled by bounds for both conjugacy derivatives. -/
+private theorem norm_mfderiv_le_of_mem_pushSubspace {a : M → M} {b : N → N}
+    (hab : Semiconj h a b) (ha : MapsTo a Λ Λ) {A B c : ℝ}
+    (hAB : ∀ x ∈ Λ, ‖mfderiv I J h x‖ ≤ A) (hBA : ∀ y ∈ h '' Λ, ‖mfderiv J I h.symm y‖ ≤ B)
+    (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M)))
+    (hV : ∀ x : Λ, ∀ v ∈ V x, ‖mfderiv I I a x v‖ ≤ c * ‖v‖)
+    (y : h '' Λ) (v : TangentSpace J (y : N)) (hv : v ∈ pushSubspace h V y) :
+    ‖mfderiv J J b y v‖ ≤ A * c * B * ‖v‖ := by
+  obtain ⟨x, rfl⟩ := (h.toEquiv.image Λ).surjective y
+  rw [pushSubspace_apply_image] at hv
+  obtain ⟨w, hw, rfl⟩ := hv
+  -- The point `h.toEquiv.image Λ x` of `h '' Λ` has value `h x` by definition.
+  exact norm_mfderiv_apply_le_of_semiconj hab (hAB (a x) (ha x.property))
+    (hBA (h x) (h.toEquiv.image Λ x).property) (hV x w hw)
+
+namespace HyperbolicSplitting
+
+variable {f : M ≃ₘ^1⟮I, I⟯ M} {g : N ≃ₘ^1⟮J, J⟯ N} {A B : ℝ}
+
+variable (h) in
+/-- The image of a hyperbolic splitting of `f` over `Λ` under a `C¹` diffeomorphism `h`
+conjugating `f` to `g`, a hyperbolic splitting of `g` over `h '' Λ`. Its subspaces are the images
+under `Dh`, the rate is unchanged, and the constant `C` becomes `A * C * B` for bounds `A` and `B`
+on `‖Dh‖` over `Λ` and on `‖D(h⁻¹)‖` over `h '' Λ`. -/
+noncomputable def map (S : HyperbolicSplitting I f Λ) (hc : Semiconj h f g)
+    (himage : ⇑f '' Λ = Λ) (hA : 0 < A) (hB : 0 < B)
+    (hAB : ∀ x ∈ Λ, ‖mfderiv I J h x‖ ≤ A) (hBA : ∀ y ∈ h '' Λ, ‖mfderiv J I h.symm y‖ ≤ B) :
+    HyperbolicSplitting J g (h '' Λ) where
+  C := A * S.C * B
+  rate := S.rate
+  stable := pushSubspace h S.stable
+  unstable := pushSubspace h S.unstable
+  mapsTo := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact ⟨f x, S.mapsTo hx, hc x⟩
+  C_pos := mul_pos (mul_pos hA S.C_pos) hB
+  rate_pos := S.rate_pos
+  rate_lt_one := S.rate_lt_one
+  isCompl y := by
+    obtain ⟨x, rfl⟩ := (h.toEquiv.image Λ).surjective y
+    rw [pushSubspace_apply_image, pushSubspace_apply_image,
+      ← h.mfderivToContinuousLinearEquiv_toLinearMap (by simp)]
+    exact Submodule.isCompl_map _ (S.isCompl x)
+  map_stable := map_pushSubspace hc S.mapsTo _ _ S.map_stable
+  map_unstable := map_pushSubspace hc S.mapsTo _ _ S.map_unstable
+  norm_stable_le y n v hv :=
+    (norm_mfderiv_le_of_mem_pushSubspace (hc.iterate_right n) (S.mapsTo.iterate n) hAB hBA
+      S.stable (fun x ↦ S.norm_stable_le x n) y v hv).trans_eq (by ring)
+  norm_unstable_le y n v hv := by
+    have hfsymm : MapsTo f.symm Λ Λ := by
+      rintro x hx
+      obtain ⟨a, ha, rfl⟩ := himage.symm ▸ hx
+      rwa [f.symm_apply_apply]
+    have hcsymm : Semiconj h f.symm g.symm := fun x ↦
+      g.injective (by simpa using (hc (f.symm x)).symm)
+    exact (norm_mfderiv_le_of_mem_pushSubspace (hcsymm.iterate_right n) (hfsymm.iterate n) hAB
+      hBA S.unstable (fun x ↦ S.norm_unstable_le x n) y v hv).trans_eq (by ring)
+
+section Map
+
+variable (S : HyperbolicSplitting I f Λ) (hc : Semiconj h f g)
+    (himage : ⇑f '' Λ = Λ) (hA : 0 < A) (hB : 0 < B)
+    (hAB : ∀ x ∈ Λ, ‖mfderiv I J h x‖ ≤ A) (hBA : ∀ y ∈ h '' Λ, ‖mfderiv J I h.symm y‖ ≤ B)
+
+@[simp]
+theorem map_C : (S.map h hc himage hA hB hAB hBA).C = A * S.C * B := by
+  unfold map; rfl
+
+@[simp]
+theorem map_rate : (S.map h hc himage hA hB hAB hBA).rate = S.rate := by
+  unfold map; rfl
+
+/-- The stable subspace of `S.map h hc himage hA hB hAB hBA` at `h x` is the image of the stable
+subspace of `S` at `x` under `Dh_x`. -/
+theorem stable_map (x : Λ) :
+    (S.map h hc himage hA hB hAB hBA).stable (h.toEquiv.image Λ x) =
+      (S.stable x).map (mfderiv I J h x).toLinearMap := by
+  unfold map; exact pushSubspace_apply_image _ x
+
+/-- The unstable subspace of `S.map h hc himage hA hB hAB hBA` at `h x` is the image of the
+unstable subspace of `S` at `x` under `Dh_x`. -/
+theorem unstable_map (x : Λ) :
+    (S.map h hc himage hA hB hAB hBA).unstable (h.toEquiv.image Λ x) =
+      (S.unstable x).map (mfderiv I J h x).toLinearMap := by
+  unfold map; exact pushSubspace_apply_image _ x
+
+end Map
+
+end HyperbolicSplitting
+
+end Norm
+
 variable [IsManifold I 1 M] [IsManifold J 1 N]
   [RiemannianBundle (TangentSpace I : M → Type _)]
   [RiemannianBundle (TangentSpace J : N → Type _)]
 
 /-- Conjugate `C¹` diffeomorphisms have conjugate hyperbolic sets, for any continuous Riemannian
-metric on the target. -/
+metric on the target. See `TauCeti.HyperbolicSplitting.map` for the image of a splitting, with its
+subspaces and constants. -/
 theorem IsHyperbolicSet.image_of_semiconj
     [IsContinuousRiemannianBundle F (TangentSpace J : N → Type _)]
     {f : M ≃ₘ^1⟮I, I⟯ M} {g : N ≃ₘ^1⟮J, J⟯ N}
@@ -127,50 +236,10 @@ theorem IsHyperbolicSet.image_of_semiconj
   have hK := hΛ.isCompact.image h.continuous
   have hginv : g '' (h '' Λ) = h '' Λ := by
     rw [Set.image_image, ← funext hc, ← Set.image_image, hΛ.image_eq]
-  have hmap := (mapsTo_iff_image_subset.mpr hginv.le : MapsTo g (h '' Λ) (h '' Λ))
-  have hfInv : MapsTo f.symm Λ Λ := by
-    intro x hx
-    obtain ⟨a, ha, e⟩ := hΛ.image_eq.symm ▸ hx
-    rw [← e, f.symm_apply_apply]
-    exact ha
-  have hcInv : Semiconj h f.symm g.symm := fun x ↦
-    g.injective (by simpa using (hc (f.symm x)).symm)
   obtain ⟨A, hA, hAB⟩ := hΛ.isCompact.exists_pos_bound_norm_mfderiv
     (fun x _ ↦ h.contMDiffAt (x := x))
   obtain ⟨B, hB, hBA⟩ := hK.exists_pos_bound_norm_mfderiv
     (fun y _ ↦ h.symm.contMDiffAt (x := y))
-  have hbound {a : M → M} {b : N → N} (hab : Semiconj h a b) (ha : MapsTo a Λ Λ)
-      (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M))) (n : ℕ)
-      (hV : ∀ x : Λ, ∀ v ∈ V x, ‖mfderiv I I a x v‖ ≤ S.C * S.rate ^ n * ‖v‖)
-      (y : h '' Λ) (v : TangentSpace J (y : N)) (hv : v ∈ pushSubspace h V y) :
-      ‖mfderiv J J b y v‖ ≤ (A * S.C * B) * S.rate ^ n * ‖v‖ := by
-    obtain ⟨x, rfl⟩ := (h.toEquiv.image Λ).surjective y
-    rw [pushSubspace_apply_image] at hv
-    change ∃ w ∈ V x, mfderiv I J h x w = v at hv
-    obtain ⟨w, hw, rfl⟩ := hv
-    change ‖mfderiv J J b (h x) (mfderiv I J h x w)‖ ≤
-      (A * S.C * B) * S.rate ^ n * ‖mfderiv I J h x w‖
-    have hnorm := norm_mfderiv_apply_le_of_semiconj hab (hAB (a x) (ha x.property))
-      (hBA (h x) (h.toEquiv.image Λ x).property) (hV x w hw)
-    simpa only [mul_assoc, mul_left_comm, mul_comm] using hnorm
-  refine IsHyperbolicSet.mk hK hginv
-    { C := A * S.C * B, rate := S.rate, stable := pushSubspace h S.stable,
-      unstable := pushSubspace h S.unstable, mapsTo := hmap,
-      C_pos := mul_pos (mul_pos hA S.C_pos) hB, rate_pos := S.rate_pos,
-      rate_lt_one := S.rate_lt_one, isCompl := ?_,
-      map_stable := map_pushSubspace hc S.mapsTo hmap _ S.map_stable,
-      map_unstable := map_pushSubspace hc S.mapsTo hmap _ S.map_unstable,
-      norm_stable_le := ?_, norm_unstable_le := ?_ }
-  · intro y
-    obtain ⟨x, rfl⟩ := (h.toEquiv.image Λ).surjective y
-    rw [pushSubspace_apply_image, pushSubspace_apply_image,
-      ← h.mfderivToContinuousLinearEquiv_toLinearMap (by simp)]
-    exact Submodule.isCompl_map _ (S.isCompl x)
-  · intro y n v hv
-    exact hbound (hc.iterate_right n) (S.mapsTo.iterate n) S.stable n
-      (fun x ↦ S.norm_stable_le x n) y v hv
-  · intro y n v hv
-    exact hbound (hcInv.iterate_right n) (hfInv.iterate n) S.unstable n
-      (fun x ↦ S.norm_unstable_le x n) y v hv
+  exact .mk hK hginv (S.map h hc hΛ.image_eq hA hB hAB hBA)
 
 end TauCeti
