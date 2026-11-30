@@ -40,6 +40,13 @@ noncomputable def realCyclotomicSubfield (h : m ∣ N) : IntermediateField ℚ L
   fixedField ((Subgroup.zpowers (-1 : (ZMod m)ˣ)).comap
     ((ZMod.unitsMap h).comp (galEquivZMod N L).toMonoidHom))
 
+/-- The real subfield of level `m ∣ N` is an abelian Galois extension of `ℚ`, as is every
+intermediate field of the abelian extension `L/ℚ`. In particular it is normal over `ℚ`. -/
+instance isAbelianGalois_realCyclotomicSubfield (h : m ∣ N) :
+    IsAbelianGalois ℚ (realCyclotomicSubfield (L := L) h) :=
+  have := _root_.IsCyclotomicExtension.isAbelianGalois {N} ℚ L
+  inferInstance
+
 /-- The fixing subgroup of the real subfield at level `m` is the preimage of `{±1}` under
 reduction of cyclotomic exponents from `N` to `m`. -/
 theorem fixingSubgroup_realCyclotomicSubfield (h : m ∣ N) :

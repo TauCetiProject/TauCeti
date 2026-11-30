@@ -46,6 +46,8 @@ restriction, and conjugation transport properties.
   embeddings of a normal extension all have the same image and differ by automorphisms.
 * `AlgHom.restrictNormalHom_surjective` and `AlgHom.ker_restrictNormalHom`: for a normal `K/F`
   restriction is surjective, and its kernel is the subgroup fixing the image of `f`.
+* `IntermediateField.restrictNormalHom_comp_fixingSubgroup_restrict_injective`: in a compositum
+  `L₁ ⊔ L₂` with `L₁/F` normal, restriction to `L₁` is injective on the subgroup fixing `L₂`.
 * `IntermediateField.fixingSubgroup_normal`: the fixing subgroup of a normal intermediate field is
   a normal subgroup.
 * `AlgHom.normal_fieldRange`: the image of a normal extension is normal.
@@ -137,6 +139,32 @@ theorem _root_.AlgHom.ker_restrictNormalHom (f : M →ₐ[F] K) [Normal F M] :
     f.restrictNormalHom.ker = f.fieldRange.fixingSubgroup := by
   ext σ
   simp [f.restrictNormalHom_eq_iff]
+
+open IntermediateField in
+/-- In the compositum `L₁ ⊔ L₂` of two intermediate fields, restriction to the normal factor
+`L₁` is injective on the subgroup fixing `L₂`: an automorphism fixing `L₂` is determined by its
+restriction to `L₁`. Neither normality of `L₂` nor disjointness of the fields is required.
+This is the fixing-subgroup form of the faithful relative restriction described by Mathlib's
+`IntermediateField.restrictRestrictAlgEquivMapHom`, using restriction along the inclusion
+without choosing an algebra structure on the compositum over either factor. -/
+theorem _root_.IntermediateField.restrictNormalHom_comp_fixingSubgroup_restrict_injective
+    {E : Type*} [Field E] [Algebra F E] (L₁ L₂ : IntermediateField F E) [Normal F L₁] :
+    Function.Injective ((inclusion (le_sup_left : L₁ ≤ L₁ ⊔ L₂)).restrictNormalHom.comp
+      (restrict (le_sup_right : L₂ ≤ L₁ ⊔ L₂)).fixingSubgroup.subtype) := by
+  let S := L₁ ⊔ L₂
+  let M' := restrict (le_sup_right : L₂ ≤ S)
+  let K' := restrict (le_sup_left : L₁ ≤ S)
+  let i : L₁ →ₐ[F] S := inclusion le_sup_left
+  have htop : K' ⊔ M' = ⊤ := by
+    apply lift_injective S
+    simp [K', M', S, lift_sup, lift_restrict, lift_top]
+  refine (injective_iff_map_eq_one (i.restrictNormalHom.comp M'.fixingSubgroup.subtype)).2
+    fun σ hσ ↦ Subtype.ext ?_
+  have hK : σ.val ∈ i.restrictNormalHom.ker := MonoidHom.mem_ker.mpr hσ
+  have hfix : σ.val ∈ (⊤ : IntermediateField F S).fixingSubgroup := by
+    rw [← htop, fixingSubgroup_sup]
+    exact ⟨i.ker_restrictNormalHom ▸ hK, σ.property⟩
+  simpa only [fixingSubgroup_top, Subgroup.mem_bot, Subgroup.coe_one] using hfix
 
 /-- **The fixing subgroup of a normal intermediate field is normal**, being the kernel of
 restriction. Neither separability nor normality of the ambient extension `K/F` is used. -/

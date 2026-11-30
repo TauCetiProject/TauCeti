@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.KroneckerWeber
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield.Basic
 
 /-!
 # The finite conductor of a real dyadic cyclotomic field
