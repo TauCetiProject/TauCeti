@@ -30,10 +30,10 @@ operators to `D`. This file supplies the reference and the path:
   `(0,1)`-forms (`TauCeti.isComplexLinearMap_torusCauchyRiemannSobolevL`), so its determinant line
   carries the complex orientation `TauCeti.IsComplexLinearMap.IsComplexPositiveDetLine`;
 * the realization of `D` differs from it by a compact operator
-  (`TauCeti.isCompactOperator_torusCauchyRiemannSobolevL_sub`), so the segment from the reference
-  to `D` is a path of Fredholm operators
-  (`TauCeti.isFredholm_torusCauchyRiemannSobolevL_add_smul_sub`), along which that complex
-  orientation can be transported (`TauCeti.detLineOrientationTransport`).
+  (`TauCeti.isCompactOperator_torusCauchyRiemannSobolevL_sub`). As the reference is Fredholm
+  (`TauCeti.isFredholm_torusCauchyRiemannSobolevL`), the segment from it to `D` is a path of
+  Fredholm operators (`ContinuousLinearMap.IsFredholm.joinedIn_of_isCompactOperator_sub`), along
+  which that complex orientation can be transported (`TauCeti.detLineOrientationTransport`).
 
 ## Main results
 
@@ -41,8 +41,6 @@ operators to `D`. This file supplies the reference and the path:
 * `TauCeti.isComplexLinearMap_torusCauchyRiemannSobolevL`: so is its realization.
 * `TauCeti.isCompactOperator_torusCauchyRiemannSobolevL_sub`: the realization of
   `∂bar + ν + μ conj` is that of `∂bar + ν` plus a compact operator.
-* `TauCeti.isFredholm_torusCauchyRiemannSobolevL_add_smul_sub`: the segment between the two
-  realizations consists of Fredholm operators.
 
 ## References
 
@@ -112,17 +110,6 @@ theorem isCompactOperator_torusCauchyRiemannSobolevL_sub (hp_top : p ≠ ⊤) :
       torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p) := by
   rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
   exact IsRealCauchyRiemannOperator.isCompactOperator_sobolevL_sub A _ _ _ _ volume hp_top
-
-/-- **The path from the reference.** For `1 < p < ∞`, every operator on the segment
-`D₀ + t (D - D₀)` from the realization `D₀` of `∂bar + ν` to the realization `D` of
-`∂bar + ν + μ conj` is Fredholm, so orientations of determinant lines can be transported along
-it (`TauCeti.detLineOrientationTransport`). -/
-theorem isFredholm_torusCauchyRiemannSobolevL_add_smul_sub (hp : 1 < p) (hp_top : p ≠ ⊤) (t : ℝ) :
-    (torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p +
-      t • (torusCauchyRiemannSobolevL A hν hμ p -
-        torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p)).IsFredholm :=
-  (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top).add_of_isCompactOperator
-    ((isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top).smul t)
 
 end Sobolev
 

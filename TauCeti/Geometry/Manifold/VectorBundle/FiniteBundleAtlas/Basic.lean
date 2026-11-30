@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import Mathlib.Topology.ShrinkingLemma
@@ -982,6 +983,29 @@ theorem chartSection_eq_zero {i : Fin A.n} {G : E → F} {x : M}
 end FiniteBundleAtlas
 
 end Linear
+
+section ComplexLinear
+
+variable {E : Type u} [TopologicalSpace E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {V : M → Type*}
+  [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℂ F V]
+
+namespace FiniteBundleAtlas
+
+variable (A : FiniteBundleAtlas E M F V)
+
+/-- The trivializations of a complex vector bundle are complex linear: on the image of chart `i`,
+the reading of `x ↦ c • s x` is `c` times the reading of `s`, for every complex scalar `c`. -/
+theorem coord_complex_smul (i : Fin A.n) (c : ℂ) (s : ∀ x, V x) {y : E} (hy : y ∈ A.image i) :
+    A.coord i (fun x ↦ c • s x) y = c • A.coord i s y := by
+  have h := A.dom_subset_baseSet i (A.symm_mem_dom hy)
+  rw [coord_def, coord_def, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℂ) h,
+    ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℂ) h, map_smul]
+
+end FiniteBundleAtlas
+
+end ComplexLinear
 
 section Smooth
 

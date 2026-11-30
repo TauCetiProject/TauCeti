@@ -348,6 +348,16 @@ theorem coord_tangentHom_apply (i : Fin A.n) (ω : ∀ x, TangentSpace 𝓘(ℝ,
   A.tangent.coord_hom_apply A.closure_dom_subset_baseSet i ω v
     (A.tangent.mem_image.2 (A.mem_image.1 hy))
 
+/-- For a complex vector bundle `V`, the reading of the one-form `x ↦ c • θ x` in chart `i` is `c`
+times the reading of `θ`, for every complex scalar `c`. -/
+theorem coord_tangentHom_complex_smul [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+    [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)]
+    [VectorBundle ℂ F V] (i : Fin A.n) (c : ℂ) (θ : ∀ x, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x)
+    (y : E) :
+    A.tangentHom.coord i (fun x ↦ c • θ x) y = c • A.tangentHom.coord i θ y := by
+  rw [coord_tangentHom, coord_tangentHom]
+  exact ContinuousLinearMap.inCoordinates_smul _ _
+
 /-- **Change of chart for one-forms.** On the overlap of charts `i` and `i'`, the reading in chart
 `i'` of a `V`-valued one-form is its reading in chart `i` at the transition point, precomposed with
 the derivative of the chart transition and followed by the coordinate change of `V`. -/
