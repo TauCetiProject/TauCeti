@@ -251,14 +251,9 @@ given modulus `𝔪`. -/
 theorem exists_classRep_idealsPrimeTo (𝔪 : Modulus K) :
     ∃ rep : ClassGroup (𝓞 K) → idealsPrimeTo 𝔪,
       ∀ c, ClassGroup.mk K (rep c : (FractionalIdeal (𝓞 K)⁰ K)ˣ) = c := by
-  classical
-  choose I hI using fun c : ClassGroup (𝓞 K) ↦ c.exists_mk0_eq_and_isCoprime 𝔪.finitePart_ne_bot
-  refine ⟨fun c ↦ ⟨FractionalIdeal.mk0 K (I c),
-    NumberFieldArithmetic.mk0_mem_idealsAway_iff_isPrimeTo.mpr
-      (Ideal.isPrimeTo_iff.mpr ⟨nonZeroDivisors.coe_ne_zero _, fun v hv hdvd ↦
-        v.isPrime.ne_top (top_le_iff.mp ((Ideal.isCoprime_iff_sup_eq.mp (hI c).2).symm.le.trans
-          (sup_le (Ideal.le_of_dvd hdvd) (Ideal.le_of_dvd ((𝔪.mem_support_iff v).mp hv)))))⟩)⟩,
-    fun c ↦ by rw [ClassGroup.mk_mk0, (hI c).1]⟩
+  choose r hr using rayClassToClassGroup_surjective 𝔪
+  choose I hI using fun c ↦ rayClassMk_surjective 𝔪 (r c)
+  exact ⟨I, fun c ↦ by rw [← rayClassToClassGroup_rayClassMk, hI, hr]⟩
 
 /-- The ray classes with trivial ordinary ideal class are exactly the principal ray classes.  This
 is exactness at `RayClassGroup m` in the ray-class exact sequence. -/

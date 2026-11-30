@@ -89,9 +89,7 @@ theorem heckeMellinKernel_eq_of_isUnitFundamentalDomain (χ : Grossencharacter K
 -- The centered change of variables first translates the surface domain.
 private theorem heckeMellinKernel_toPrincipalIdeal_mul_translate (χ : Grossencharacter K 𝔪)
     (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (a : primeToSubgroup χ.conductor)
-    (ha : toPrincipalIdeal (𝓞 K) K (a : Kˣ) ∈ idealsPrimeTo
-      ⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
-        χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩)
+    (ha : toPrincipalIdeal (𝓞 K) K (a : Kˣ) ∈ idealsPrimeTo χ.toHeckeCharacter.unitaryModulus)
     {D : Set (realSpace K)} (hD : IsUnitFundamentalDomain K D) {u : ℝ} (hu : 0 < u) :
     let z : realSpace K := fun w ↦ normAtPlace w (mixedEmbedding K (a : Kˣ)) ^ 2
     χ.heckeMellinKernel D (toPrincipalIdeal (𝓞 K) K (a : Kˣ) * J) u -
@@ -128,30 +126,23 @@ private theorem heckeMellinKernel_toPrincipalIdeal_mul_translate (χ : Grossench
       (g J)]
   ring
 
-/-- The finite conductor of `χ.toHeckeCharacter.unitaryPart` has the same prime support as
-`χ.conductor`. -/
+/-- The unitary modulus of `χ.toHeckeCharacter` has the same prime support as `χ.conductor`. -/
 theorem support_unitaryPart_eq_conductor (χ : Grossencharacter K 𝔪) :
-    (⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
-      χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩ : Modulus K).support =
-      χ.conductor.support := by
+    χ.toHeckeCharacter.unitaryModulus.support = χ.conductor.support := by
   ext v
-  simp only [Modulus.mem_support_iff, HeckeCharacter.finiteConductor_unitaryPart,
+  rw [HeckeCharacter.mem_support_unitaryModulus_iff, Modulus.mem_support_iff,
     χ.finitePart_conductor]
 
-/-- The group of fractional ideals prime to the finite conductor of
-`χ.toHeckeCharacter.unitaryPart` equals `idealsPrimeTo χ.conductor`. -/
+/-- The group of fractional ideals prime to `χ.toHeckeCharacter.unitaryModulus` equals
+`idealsPrimeTo χ.conductor`. -/
 theorem idealsPrimeTo_unitaryPart_eq_conductor (χ : Grossencharacter K 𝔪) :
-    idealsPrimeTo ⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
-      χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩ =
-      idealsPrimeTo χ.conductor := by
+    idealsPrimeTo χ.toHeckeCharacter.unitaryModulus = idealsPrimeTo χ.conductor := by
   simp only [idealsPrimeTo, χ.support_unitaryPart_eq_conductor]
 
-/-- A principal ideal `(a)` is prime to the finite conductor of `χ.toHeckeCharacter.unitaryPart`
-exactly when `a` is a unit at all primes dividing `χ.conductor`. -/
+/-- A principal ideal `(a)` is prime to `χ.toHeckeCharacter.unitaryModulus` exactly when `a` is a
+unit at all primes dividing `χ.conductor`. -/
 theorem toPrincipalIdeal_mem_idealsPrimeTo_unitaryPart_iff (χ : Grossencharacter K 𝔪) (a : Kˣ) :
-    toPrincipalIdeal (𝓞 K) K a ∈ idealsPrimeTo
-      ⟨χ.toHeckeCharacter.unitaryPart.finiteConductor,
-        χ.toHeckeCharacter.unitaryPart.finiteConductor_ne_bot, ∅⟩ ↔
+    toPrincipalIdeal (𝓞 K) K a ∈ idealsPrimeTo χ.toHeckeCharacter.unitaryModulus ↔
       a ∈ primeToSubgroup χ.conductor := by
   rw [χ.idealsPrimeTo_unitaryPart_eq_conductor, idealsPrimeTo]
   exact NumberFieldArithmetic.toPrincipalIdeal_mem_idealsAway_iff
