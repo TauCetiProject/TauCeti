@@ -214,16 +214,9 @@ private theorem natAbs_gluingCoord_zero {p q : ℤ} (hpq : IsCoprime p q)
       (FramedBoundaryTorus.torusCurveClass (F.gluing.trans h.exteriorFrontierHomeomorph) 1 0) =
         (F.gluingCoord 0, F.gluingCoord 1) := by
     rw [hclass, FramedBoundaryTorus.coord_torusCurveClass]
-  have hprim : IsPrimitive ((F.gluingCoord 0, F.gluingCoord 1) : ℤ × ℤ) :=
-    hcoord ▸ h.framedBoundaryTorus.coord.isPrimitive_iff.2
-      ((FramedBoundaryTorus.isPrimitive_torusCurveClass_iff _ 1 0).2 isCoprime_one_left)
-  have hval : slopeValue (F.gluingCoord 0, F.gluingCoord 1) = slopeValue (p, q) :=
-    calc slopeValue (F.gluingCoord 0, F.gluingCoord 1)
-        = h.framedBoundaryTorus.value (h.fillingSlope F.gluing) :=
-          ((congrArg _ (h.fillingSlope_def F.gluing)).trans
-            ((h.framedBoundaryTorus.value_mk _ _).trans (congrArg slopeValue hcoord))).symm
-      _ = slopeValue (p, q) := by rw [F.fillingSlope_gluing, hs]
-  rcases (slopeValue_eq_slopeValue_iff hprim (isPrimitive_prod_iff.2 hpq)).1 hval with h' | h'
+  rcases h.coord_torusCurveClass_eq_or_eq_neg_of_value_fillingSlope hpq
+      (by rw [F.fillingSlope_gluing, hs]) with h' | h' <;>
+    rw [hcoord] at h'
   · rw [Prod.mk.injEq] at h'
     rw [h'.1]
   · rw [Prod.neg_mk, Prod.mk.injEq] at h'
@@ -285,11 +278,11 @@ theorem firstHomologyEquivZModOfUnknot_singularHomologyMap_torusClass {p q : ℤ
           C(knotExterior (Φ := unknotSolidTorus), Y)).comp
         ((unknotExteriorHomeomorph.symm : C(SolidTorus, knotExterior (Φ := unknotSolidTorus))).comp
           SolidTorus.boundaryInclusionContinuousMap)).comp ContinuousMap.prodSwap := by
-    ext r
+    ext ⟨a, b⟩
     simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.prodSwap_apply]
     rw [← unknotExteriorHomeomorph.symm_apply_apply
-        (isSolidTorusNeighborhood_unknotSolidTorus.exteriorBoundaryInclusion r),
-      unknotExteriorHomeomorph_exteriorBoundaryInclusion, Prod.swap]
+        (isSolidTorusNeighborhood_unknotSolidTorus.exteriorBoundaryInclusion (a, b)),
+      unknotExteriorHomeomorph_exteriorBoundaryInclusion, Prod.swap_prod_mk]
   rw [hcomp, singularHomologyMap_comp, singularHomologyMap_prodSwap_torusClass,
     firstHomologyEquivZModOfUnknot, LinearEquiv.trans_apply]
   calc _ = (ZMod.ringEquivCongr (F.natAbs_gluingCoord_zero hpq hs)).toAddEquiv.toIntLinearEquiv

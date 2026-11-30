@@ -291,7 +291,7 @@ theorem singularHomologyMap_prodSwap_torusClass (p q : ℤ) :
   rw [ContinuousMap.singularHomologyMap_torusClass, torusClass_def]
   refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ ?_)
   rw [Path.map_coe, Function.comp_apply, torusCurve_apply, torusCurve_apply]
-  rfl
+  simp
 
 end TauCeti
 
