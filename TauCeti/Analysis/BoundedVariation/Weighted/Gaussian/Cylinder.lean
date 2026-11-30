@@ -42,21 +42,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-! ### Splitting along `K × Kᗮ` -/
 
-private theorem orthogonalProjectionOnto_coe_add (K : Submodule ℝ E) (x : K) (y : Kᗮ) :
-    K.orthogonalProjectionOnto ((x : E) + y) = x := by
-  rw [map_add, K.orthogonalProjectionOnto_mem_subspace_eq_self,
-    K.orthogonalProjectionOnto_apply_of_mem_orthogonal y.property, add_zero]
-
-private theorem orthogonalProjectionOnto_orthogonal_coe_add (K : Submodule ℝ E) (x : K)
-    (y : Kᗮ) : Kᗮ.orthogonalProjectionOnto ((x : E) + y) = y := by
-  rw [map_add, K.orthogonalProjectionOnto_orthogonal_apply_eq_zero x.property,
-    Kᗮ.orthogonalProjectionOnto_mem_subspace_eq_self, zero_add]
-
 private theorem indicator_preimage_orthogonalProjectionOnto_coe_add (K : Submodule ℝ E)
     (S : Set K) (x : K) (y : Kᗮ) :
     (K.orthogonalProjectionOnto ⁻¹' S).indicator (1 : E → ℝ) ((x : E) + y) =
       S.indicator 1 x := by
-  by_cases hx : x ∈ S <;> simp [hx, orthogonalProjectionOnto_coe_add]
+  by_cases hx : x ∈ S <;> simp [hx, K.orthogonalProjectionOnto_coe_add]
 
 private noncomputable def horizontalField (K : Submodule ℝ E) (X : E → E)
     (y : Kᗮ) (x : K) : K := K.orthogonalProjectionOnto (X ((x : E) + y))
@@ -175,11 +165,11 @@ private theorem integrable_gaussianDivergence_slices (K : Submodule ℝ E) {S : 
   · refine hmul <| (hAdd.integrable_comp_of_integrable
       (integrable_gaussianDivergence_orthogonal_part K hX hc)).congr (.of_forall fun p ↦ ?_)
     simp only [Function.comp_apply, gaussianDivergence_def, horizontalField_fderiv K (hD _),
-      traceCLM_apply, orthogonalProjectionOnto_coe_add, horizontalField]
+      traceCLM_apply, K.orthogonalProjectionOnto_coe_add, horizontalField]
   · refine hmul <| (hAdd.integrable_comp_of_integrable
       (integrable_gaussianDivergence_orthogonal_part Kᗮ hX hc)).congr (.of_forall fun p ↦ ?_)
     simp only [Function.comp_apply, gaussianDivergence_def, verticalField_fderiv K (hD _),
-      traceCLM_apply, orthogonalProjectionOnto_orthogonal_coe_add, verticalField]
+      traceCLM_apply, K.orthogonalProjectionOnto_orthogonal_coe_add, verticalField]
 
 private theorem ofReal_integral_gaussianDivergence_indicator_le {S : Set E} (hS : MeasurableSet S)
     {X : E → E} (hX : ContDiff ℝ 1 X) (hc : HasCompactSupport X) (hX1 : ∀ z, ‖X z‖ ≤ 1) :
@@ -269,15 +259,9 @@ private theorem liftedField_compact (K : Submodule ℝ E) {X : K → K} {χ : K�
     isClosed_closure ?_
   refine closure_minimal (fun z hz ↦ ?_) ?_
   · obtain ⟨⟨x, y⟩, rfl⟩ := e.surjective z
-    refine ⟨(x, y), ⟨subset_closure ?_, subset_closure ?_⟩, rfl⟩
-    · intro hx0
-      apply hz
-      simp [e, Submodule.coe_prodEquivOfIsCompl', liftedField, orthogonalProjectionOnto_coe_add,
-        orthogonalProjectionOnto_orthogonal_coe_add, hx0]
-    · intro hy0
-      apply hz
-      simp [e, Submodule.coe_prodEquivOfIsCompl', liftedField, orthogonalProjectionOnto_coe_add,
-        orthogonalProjectionOnto_orthogonal_coe_add, hy0]
+    refine ⟨(x, y), ⟨subset_closure ?_, subset_closure ?_⟩, rfl⟩ <;> intro h0 <;> apply hz <;>
+      simp [e, Submodule.coe_prodEquivOfIsCompl', liftedField, K.orthogonalProjectionOnto_coe_add,
+        K.orthogonalProjectionOnto_orthogonal_coe_add, h0]
   · exact ((hX.isCompact.prod hχ.isCompact).image e.continuous).isClosed
 
 private theorem integral_gaussianDivergence_liftedField (K : Submodule ℝ E) {S : Set K}
@@ -296,17 +280,17 @@ private theorem integral_gaussianDivergence_liftedField (K : Submodule ℝ E) {S
   obtain ⟨x, y⟩ := p
   have hhor : horizontalField K (liftedField K X χ) y = χ y • X := by
     funext a
-    simp [horizontalField, liftedField, orthogonalProjectionOnto_coe_add,
-      orthogonalProjectionOnto_orthogonal_coe_add]
+    simp [horizontalField, liftedField, K.orthogonalProjectionOnto_coe_add,
+      K.orthogonalProjectionOnto_orthogonal_coe_add]
   have hver : verticalField K (liftedField K X χ) x = 0 := by
     funext b
-    simp [verticalField, liftedField, orthogonalProjectionOnto_coe_add,
-      orthogonalProjectionOnto_orthogonal_coe_add,
+    simp [verticalField, liftedField, K.orthogonalProjectionOnto_coe_add,
+      K.orthogonalProjectionOnto_orthogonal_coe_add,
       K.orthogonalProjectionOnto_orthogonal_apply_eq_zero (X x).property]
   dsimp only [Function.comp_apply]
   rw [indicator_preimage_orthogonalProjectionOnto_coe_add,
     gaussianDivergence_orthogonal_split K (hY.differentiable one_ne_zero _),
-    hhor, hver, gaussianDivergence_const_smul (hX.differentiable one_ne_zero x)]
+    hhor, hver, gaussianDivergence_const_smul]
   simp [gaussianDivergence_def]
   ring
 

@@ -26,8 +26,10 @@ is `∫_A e^{−⟨y, v⟩ − ‖v‖² / 2} e^{−W(y)} dy` (`TauCeti.measureR
 
 The Gaussian divergence `div_γ X x = tr (DX x) − ⟪x, X x⟫` (`TauCeti.gaussianDivergence`) is the
 weighted divergence of the Gaussian weight written against `stdGaussian E`
-(`TauCeti.integral_gaussianDivergence_mul_eq`). Gaussian integration by parts: a `C¹` vector field
-with compact support has `∫ div_γ X dγ = 0` (`TauCeti.integral_gaussianDivergence_eq_zero`).
+(`TauCeti.integral_gaussianDivergence_mul_eq`); it is additive in differentiable fields
+(`TauCeti.gaussianDivergence_add`) and homogeneous (`TauCeti.gaussianDivergence_const_smul`).
+Gaussian integration by parts: a `C¹` vector field with compact support has `∫ div_γ X dγ = 0`
+(`TauCeti.integral_gaussianDivergence_eq_zero`).
 -/
 
 public section
@@ -96,10 +98,26 @@ theorem gaussianDivergence_def (X : E → E) (x : E) :
   (rfl)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The Gaussian divergence of the zero field vanishes. -/
+@[simp]
+theorem gaussianDivergence_zero : gaussianDivergence (0 : E → E) = 0 := by
+  funext x
+  simp [gaussianDivergence]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The Gaussian divergence of `X + Y` is the sum of those of `X` and `Y`. -/
+theorem gaussianDivergence_add {X Y : E → E} {x : E} (hX : DifferentiableAt ℝ X x)
+    (hY : DifferentiableAt ℝ Y x) :
+    gaussianDivergence (X + Y) x = gaussianDivergence X x + gaussianDivergence Y x := by
+  simp only [gaussianDivergence, fderiv_add hX hY, ContinuousLinearMap.toLinearMap_add, map_add,
+    Pi.add_apply, inner_add_right]
+  ring
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The Gaussian divergence of `c • X` is `c` times that of `X`. -/
-theorem gaussianDivergence_const_smul {X : E → E} {x : E} (hX : DifferentiableAt ℝ X x)
-    (c : ℝ) : gaussianDivergence (c • X) x = c * gaussianDivergence X x := by
-  simp [gaussianDivergence, fderiv_const_smul hX c, real_inner_smul_right, mul_sub]
+theorem gaussianDivergence_const_smul (X : E → E) (x : E) (c : ℝ) :
+    gaussianDivergence (c • X) x = c * gaussianDivergence X x := by
+  simp [gaussianDivergence, fderiv_const_smul_field, real_inner_smul_right, mul_sub]
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The Gaussian divergence of a `C¹` vector field is continuous. -/

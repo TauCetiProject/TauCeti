@@ -88,13 +88,9 @@ theorem trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_orthogonal
         trace 𝕜 Kᗮ ((Kᗮ.orthogonalProjectionOnto : E →ₗ[𝕜] Kᗮ) ∘ₗ T ∘ₗ Kᗮ.subtype) := by
   -- Conjugate by the splitting `K × Kᗮ ≃ E` and take the traces of the diagonal blocks.
   let e := K.prodEquivOfIsCompl Kᗮ K.isCompl_orthogonal
-  have he (v : E) : e.symm v = (K.orthogonalProjectionOnto v, Kᗮ.orthogonalProjectionOnto v) := by
-    obtain ⟨⟨x, y⟩, rfl⟩ := e.surjective v
-    simp [e, Submodule.coe_prodEquivOfIsCompl',
-      Submodule.orthogonalProjectionOnto_apply_of_mem_orthogonal y.property,
-      K.orthogonalProjectionOnto_orthogonal_apply_eq_zero x.property]
   rw [← trace_conj' T e.symm, trace_prod]
-  congr 2 <;> ext <;> simp [he, e, Submodule.coe_prodEquivOfIsCompl']
+  congr 2 <;> ext <;>
+    simp [e, K.prodEquivOfIsCompl_orthogonal_symm_apply, Submodule.coe_prodEquivOfIsCompl']
 
 /-- A condition on the diagonal sums `∑ᵢ ⟪wᵢ, T wᵢ⟫` of `T` along all orthonormal families of `k`
 vectors is the same condition on the traces of the compressions of `T` to all `k`-dimensional
