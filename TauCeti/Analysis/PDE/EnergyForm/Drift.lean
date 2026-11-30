@@ -69,16 +69,14 @@ divergence of `φ b`. -/
 private theorem energyFormH1_drift_ofTestFunctionₗ_eq_integral (hb : ContDiffOn ℝ ∞ b Omega)
     (u : W1p mu Omega 2) (φ : 𝓓(Omega, ℝ)) :
     energyFormH1 0 b 0 (W1p.ofTestFunctionₗ mu Omega 2 φ) u =
-      ∫ x in Omega,
-        (TestFunction.divergenceCLM (φ.smulOfContDiffOn Omega.isOpen φ.tsupport_subset hb) x •
-          W1p.value u x -
+      ∫ x in Omega, (TestFunction.divergenceCLM (smulTestField hb φ) x • W1p.value u x -
         φ x * LinearMap.trace ℝ (EuclideanSpace ℝ ι)
           (fderiv ℝ b x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι) * W1p.value u x) ∂mu := by
   rw [energyFormH1_def]
   refine integral_congr_ae (((jetField_ofTestFunctionₗ_ae (mu := mu) (p := 2) φ).and
     (ae_restrict_mem Omega.isOpen.measurableSet)).mono fun x hx ↦ ?_)
   dsimp only
-  rw [hx.1, TestFunction.divergenceCLM_smulOfContDiffOn Omega.isOpen φ φ.tsupport_subset hb hx.2]
+  rw [hx.1, divergenceCLM_smulTestField hb φ hx.2]
   simp only [Pi.zero_apply, energyIntegrand_apply, matrixBilinearForm_apply, Matrix.zero_mulVec,
     dotProduct_zero, driftForm_apply, jetField_apply, massForm_apply, smul_eq_mul,
     real_inner_comm (b x)]
@@ -91,9 +89,7 @@ private theorem energyFormH1_neg_ofTestFunctionₗ_eq_integral (hb : ContDiffOn 
     energyFormH1 0 (-b) (fun x ↦ -LinearMap.trace ℝ (EuclideanSpace ℝ ι)
         (fderiv ℝ b x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι)) u
         (W1p.ofTestFunctionₗ mu Omega 2 φ) =
-      ∫ x in Omega,
-        (-innerSL ℝ (W1p.gradient u x)
-          (φ.smulOfContDiffOn Omega.isOpen φ.tsupport_subset hb x) -
+      ∫ x in Omega, (-innerSL ℝ (W1p.gradient u x) (smulTestField hb φ x) -
         φ x * LinearMap.trace ℝ (EuclideanSpace ℝ ι)
           (fderiv ℝ b x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι) * W1p.value u x) ∂mu := by
   rw [energyFormH1_def]
@@ -102,7 +98,7 @@ private theorem energyFormH1_neg_ofTestFunctionₗ_eq_integral (hb : ContDiffOn 
   rw [hx]
   simp only [Pi.zero_apply, Pi.neg_apply, energyIntegrand_apply, matrixBilinearForm_apply,
     Matrix.zero_mulVec, dotProduct_zero, driftForm_apply, jetField_apply, massForm_apply,
-    innerSL_apply_apply, TestFunction.smulOfContDiffOn_apply, inner_neg_left, inner_smul_right,
+    innerSL_apply_apply, smulTestField_apply, inner_neg_left, inner_smul_right,
     real_inner_comm (b x)]
   ring
 
@@ -115,7 +111,7 @@ theorem energyFormH1_drift_ofTestFunctionₗ (hb : ContDiffOn ℝ ∞ b Omega) (
       energyFormH1 0 (-b) (fun x ↦ -LinearMap.trace ℝ (EuclideanSpace ℝ ι)
         (fderiv ℝ b x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι)) u
         (W1p.ofTestFunctionₗ mu Omega 2 φ) := by
-  set Φ := φ.smulOfContDiffOn Omega.isOpen φ.tsupport_subset hb
+  set Φ := smulTestField hb φ
   set tr : EuclideanSpace ℝ ι → ℝ := fun x ↦ LinearMap.trace ℝ (EuclideanSpace ℝ ι)
     (fderiv ℝ b x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι)
   have hu := W1p.hasWeakFDerivOn u

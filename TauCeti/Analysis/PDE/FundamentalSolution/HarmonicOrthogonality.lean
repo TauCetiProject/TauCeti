@@ -13,6 +13,7 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.LinearEquiv
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Convergence
@@ -162,11 +163,19 @@ private theorem eventuallyEq_zero_kernelPotentialOfSupport_of_notMem
   rw [← hcx.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv le_rfl m]
   let H : E → ℝ := fun y ↦ iteratedFDerivAlong ℝ (List.ofFn m) G (x₀ - y)
   have hH : HarmonicOnNhd H {x₀}ᶜ := hG.iteratedFDerivAlong_sub_right (List.ofFn m) x₀
-  rw [iteratedFDerivAlong_kernelPotentialOfSupport_of_notMem_tsupport T hχT hG hx₀χ (List.ofFn m),
-    zero_apply]
-  refine hT H _ (hH.mono (subset_compl_singleton_iff.2 hx₀)) ?_
+  let ψ : 𝓓(Ω, ℝ) :=
+    ⟨fun y ↦ χ y * H y,
+      (lsmul ℝ ℝ).flip.contDiff_of_tsupport_subset_right
+        ((hH.mono (subset_compl_singleton_iff.2 hx₀)).contDiffOn_of_isOpen Ω.isOpen)
+        χ.contDiff.contDiffOn Ω.isOpen χ.tsupport_subset,
+      χ.hasCompactSupport.mul_right,
+      (tsupport_smul_subset_left (χ : E → ℝ) H).trans χ.tsupport_subset⟩
+  rw [iteratedFDerivAlong_kernelPotentialOfSupport_eq T hχT hG hx₀χ (List.ofFn m)
+    (φ := ψ) (fun _ ↦ rfl), zero_apply]
+  refine hT H ψ (hH.mono (subset_compl_singleton_iff.2 hx₀)) ?_
   filter_upwards [hχ1] with y hy
-  simp [H, hy]
+  change χ y * H y = H y
+  simp [hy]
 
 /-- Outside a sufficiently large ball, if `T` vanishes on tests agreeing near `K` with harmonic
 functions on `Ω` and `G` admits exterior multipole approximation by globally harmonic functions,
@@ -195,17 +204,79 @@ private theorem exists_radius_kernelPotentialOfSupport_eq_zero {T : 𝓓'(Ω, �
   obtain ⟨P, hPharm, hPlim⟩ := hmp x hx0
   have hPsmooth (N : ℕ) : ContDiffOn ℝ ∞ (P N) {x}ᶜ :=
     HarmonicOnNhd.contDiffOn_of_isOpen (fun z _ ↦ hPharm N z) isOpen_compl_singleton
-  have htend := TestFunction.tendsto_smulOfContDiffOn χ isOpen_compl_singleton hχx hPsmooth
-    (hG.contDiffOn_sub_right x) fun k _ ↦
-      (hPlim k).mono (hχR₁.trans (closedBall_subset_closedBall (by linarith)))
-  have hzero (N : ℕ) :
-      T (χ.smulOfContDiffOn isOpen_compl_singleton hχx (hPsmooth N)) = 0 := by
-    refine hT (P N) _ (fun z _ ↦ hPharm N z) ?_
-    filter_upwards [hχ1] with y hy; simp [hy]
+  let mkTest (g : E → ℝ) (hg : ContDiffOn ℝ ∞ g {x}ᶜ) : 𝓓(Ω, ℝ) :=
+    ⟨fun y ↦ χ y * g y,
+      (lsmul ℝ ℝ).flip.contDiff_of_tsupport_subset_right hg χ.contDiff.contDiffOn
+        isOpen_compl_singleton hχx,
+      χ.hasCompactSupport.mul_right,
+      (tsupport_smul_subset_left (χ : E → ℝ) g).trans χ.tsupport_subset⟩
+  let Pφ (N : ℕ) : 𝓓(Ω, ℝ) := mkTest (P N) (hPsmooth N)
+  let Gφ : 𝓓(Ω, ℝ) := mkTest (fun y ↦ G (x - y)) (hG.contDiffOn_sub_right x)
+  have htend : Tendsto Pφ atTop (𝓝 Gφ) := by
+    refine TestFunction.tendsto_of_tendstoUniformly_iteratedFDeriv χ.hasCompactSupport
+      χ.tsupport_subset (fun N ↦ (tsupport_smul_subset_left (χ : E → ℝ) (P N)).trans Subset.rfl)
+      fun k _ ↦ ?_
+    have hχb (j : ℕ) : ∃ M : ℝ, 0 ≤ M ∧
+        (j ∈ Finset.range (k + 1) → ∀ y, ‖iteratedFDeriv ℝ j (χ : E → ℝ) y‖ ≤ M) := by
+      by_cases hj : j ∈ Finset.range (k + 1)
+      · obtain ⟨M, hM⟩ := (χ.hasCompactSupport.iteratedFDeriv j).exists_bound_of_continuous
+          (χ.contDiff.continuous_iteratedFDeriv (by simp))
+        exact ⟨max M 0, le_max_right _ _, fun _ y ↦ (hM y).trans (le_max_left _ _)⟩
+      · exact ⟨0, le_rfl, fun h ↦ absurd h hj⟩
+    choose M hM0 hM using hχb
+    set C : ℝ := ∑ j ∈ Finset.range (k + 1), (k.choose j : ℝ) * M j + 1
+    have hC : 0 < C := add_pos_of_nonneg_of_pos
+      (Finset.sum_nonneg fun j _ ↦ mul_nonneg (Nat.cast_nonneg _) (hM0 j)) zero_lt_one
+    rw [Metric.tendstoUniformly_iff]
+    intro ε hε
+    have hev : ∀ᶠ N in atTop, ∀ j ∈ Finset.range (k + 1), ∀ y ∈ tsupport (χ : E → ℝ),
+        ‖iteratedFDeriv ℝ (k - j) (P N) y -
+          iteratedFDeriv ℝ (k - j) (fun z ↦ G (x - z)) y‖ < ε / C := by
+      rw [Filter.eventually_all_finset]
+      intro j _
+      simpa [dist_eq_norm, norm_sub_rev] using
+        Metric.tendstoUniformlyOn_iff.1
+          ((hPlim (k - j)).mono (hχR₁.trans (closedBall_subset_closedBall (by linarith))))
+          (ε / C) (div_pos hε hC)
+    filter_upwards [hev] with N hN y
+    rw [dist_eq_norm, norm_sub_rev,
+      ← iteratedFDeriv_sub_apply ((Pφ N).contDiff.contDiffAt.of_le (by simp))
+        (Gφ.contDiff.contDiffAt.of_le (by simp))]
+    by_cases hy : y ∈ tsupport (χ : E → ℝ)
+    · have hsub : ((Pφ N : E → ℝ) - (Gφ : E → ℝ)) =
+          fun z ↦ χ z • (P N - fun w ↦ G (x - w)) z := by
+        ext z
+        change χ z * P N z - χ z * G (x - z) = χ z * (P N z - G (x - z))
+        rw [mul_sub]
+      have hle := TauCeti.norm_iteratedFDeriv_smul_le_of_isOpen isOpen_compl_singleton
+        χ.contDiff.contDiffOn ((hPsmooth N).sub (hG.contDiffOn_sub_right x)) (hχx hy)
+        (k := k) (by exact_mod_cast le_top)
+      rw [hsub]
+      refine (hle.trans ?_).trans_lt
+        ((mul_lt_mul_of_pos_right (lt_add_one _) (div_pos hε hC)).trans_eq
+          (mul_div_cancel₀ ε hC.ne'))
+      rw [Finset.sum_mul]
+      refine Finset.sum_le_sum fun j hj ↦ ?_
+      rw [← Pi.sub_def, iteratedFDeriv_sub_apply
+          (((hPsmooth N).contDiffAt (isOpen_compl_singleton.mem_nhds (hχx hy))).of_le (by simp))
+          (((hG.contDiffOn_sub_right x).contDiffAt
+            (isOpen_compl_singleton.mem_nhds (hχx hy))).of_le (by simp)),
+        mul_assoc, mul_assoc]
+      exact mul_le_mul_of_nonneg_left
+        (mul_le_mul (hM j hj y) (hN j hj y hy).le (norm_nonneg _) (hM0 j))
+        (Nat.cast_nonneg _)
+    · have h0 : ((Pφ N : E → ℝ) - (Gφ : E → ℝ)) =ᶠ[𝓝 y] 0 := by
+        filter_upwards [(isClosed_tsupport (χ : E → ℝ)).isOpen_compl.mem_nhds hy] with z hz
+        change χ z * P N z - χ z * G (x - z) = 0
+        simp [image_eq_zero_of_notMem_tsupport hz]
+      simp [(h0.iteratedFDeriv ℝ k).eq_of_nhds, hε]
+  have hzero (N : ℕ) : T (Pφ N) = 0 := by
+    refine hT (P N) (Pφ N) (fun z _ ↦ hPharm N z) ?_
+    filter_upwards [hχ1] with y hy
+    change χ y * P N y = P N y
+    simp [hy]
   rw [kernelPotentialOfSupport_eq_kernelPotentialPairing T hχT hG hxχ,
-    kernelPotentialPairing_eq T hG hxχ
-      (φ := χ.smulOfContDiffOn isOpen_compl_singleton hχx (hG.contDiffOn_sub_right x))
-      fun _ ↦ by simp]
+    kernelPotentialPairing_eq T hG hxχ (φ := Gφ) fun _ ↦ rfl]
   exact tendsto_nhds_unique (((T.continuous.tendsto _).comp htend).congr hzero) tendsto_const_nhds
 
 private theorem kernelPotentialOfSupport_eq_zero_of_isFilledIn_real {T : 𝓓'(Ω, ℝ)} {K : Set E}

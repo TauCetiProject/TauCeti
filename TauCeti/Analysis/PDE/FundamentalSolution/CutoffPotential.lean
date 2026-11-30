@@ -15,6 +15,7 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Deriv
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.Regularization
 import TauCeti.Analysis.Distribution.Support
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 
@@ -151,25 +152,27 @@ section KernelPotential
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E}
 
+private def kernelTest (χ : 𝓓(Ω, ℝ)) {x : E} (hx : x ∉ tsupport (χ : E → ℝ)) {g : E → ℝ}
+    (hg : ContDiffOn ℝ ∞ g {x}ᶜ) : 𝓓(Ω, ℝ) :=
+  ⟨fun y ↦ χ y * g y,
+    (lsmul ℝ ℝ).flip.contDiff_of_tsupport_subset_right hg χ.contDiff.contDiffOn
+      isOpen_compl_singleton (subset_compl_singleton_iff.2 hx),
+    χ.hasCompactSupport.mul_right,
+    (tsupport_smul_subset_left (χ : E → ℝ) g).trans χ.tsupport_subset⟩
+
+omit [FiniteDimensional ℝ E] in
+private theorem kernelTest_apply (χ : 𝓓(Ω, ℝ)) {x : E} (hx : x ∉ tsupport (χ : E → ℝ))
+    {g : E → ℝ} (hg : ContDiffOn ℝ ∞ g {x}ᶜ) (y : E) :
+    kernelTest χ hx hg y = χ y * g y := rfl
+
 /-- The pointwise off-support kernel potential `x ↦ T (y ↦ χ y • G (x - y))` for `x ∉ tsupport χ`,
 extended by `0` on `tsupport χ`. -/
 def kernelPotentialPairing (T : 𝓓'(Ω, F)) (χ : 𝓓(Ω, ℝ)) {G : E → ℝ}
     (hG : HarmonicOnNhd G {0}ᶜ) (x : E) : F :=
   open Classical in
   if hx : x ∉ tsupport (χ : E → ℝ) then
-    T (χ.smulOfContDiffOn isOpen_compl_singleton (subset_compl_singleton_iff.2 hx)
-      (hG.contDiffOn_sub_right x))
+    T (kernelTest χ hx (hG.contDiffOn_sub_right x))
   else 0
-
-/-- At `x ∉ tsupport χ`, `kernelPotentialPairing` evaluates `T` on the canonical cutoff product
-`χ.smulOfContDiffOn`. -/
-@[simp]
-theorem kernelPotentialPairing_of_notMem_tsupport (T : 𝓓'(Ω, F)) (χ : 𝓓(Ω, ℝ)) {G : E → ℝ}
-    (hG : HarmonicOnNhd G {0}ᶜ) {x : E} (hx : x ∉ tsupport (χ : E → ℝ)) :
-    T.kernelPotentialPairing χ hG x =
-      T (χ.smulOfContDiffOn isOpen_compl_singleton (subset_compl_singleton_iff.2 hx)
-        (hG.contDiffOn_sub_right x)) := by
-  simp [kernelPotentialPairing, hx]
 
 /-- At `x ∉ tsupport χ`, `kernelPotentialPairing` is `T` applied to any test function equal to
 `y ↦ χ y * G (x - y)`. -/
@@ -177,10 +180,10 @@ theorem kernelPotentialPairing_eq (T : 𝓓'(Ω, F)) {χ : 𝓓(Ω, ℝ)} {G : E
     (hG : HarmonicOnNhd G {0}ᶜ) {x : E} (hx : x ∉ tsupport (χ : E → ℝ)) {φ : 𝓓(Ω, ℝ)}
     (hφ : ∀ y, φ y = χ y * G (x - y)) :
     T.kernelPotentialPairing χ hG x = T φ := by
-  rw [kernelPotentialPairing_of_notMem_tsupport T χ hG hx]
+  rw [kernelPotentialPairing, dite_eq_left hx]
   congr 1
   ext y
-  rw [TestFunction.smulOfContDiffOn_apply, smul_eq_mul, hφ]
+  exact (hφ y).symm
 
 /-- On `tsupport χ`, `kernelPotentialPairing` takes the junk value `0`. -/
 @[simp]
@@ -279,15 +282,16 @@ private theorem exists_translatePairing_eqOn_of_disjoint (T : 𝓓'(Ω, F)) (χ 
         (T.kernelPotentialPairing χ hG) K := by
   obtain ⟨ρ, hρ⟩ := exists_kernelTestFunction_of_disjoint χ hG hK hdisj
   refine ⟨ρ, hρ, fun x hx ↦ ?_⟩
-  let ψ : 𝓓((⊤ : Opens E), ℝ) := ρ.translateOfMapsTo (mapsTo_univ (· + x) _)
-  rw [Distribution.translatePairing_eq _ (ρ.translateOfMapsTo_apply (mapsTo_univ (· + x) _)),
+  let ψ : 𝓓((⊤ : Opens E), ℝ) := TauCeti.translateTestFunction (mapsTo_univ (· + x) _) ρ
+  rw [Distribution.translatePairing_eq _
+      (TauCeti.translateTestFunction_apply (mapsTo_univ (· + x) _) ρ),
     cutoffCLM_apply, kernelPotentialPairing_eq T hG (Disjoint.notMem_of_mem_left hdisj hx)
       (φ := TestFunction.cutoffCLM χ.contDiff
         (inter_subset_left.trans χ.tsupport_subset) ψ) fun y ↦ by
       rw [TestFunction.cutoffCLM_apply, smul_eq_mul]
       by_cases hy : y ∈ tsupport (χ : E → ℝ)
       · have hρx : ρ (y - x) = G (x - y) := (hρ y hy x hx).self_of_nhds
-        rw [ρ.translateOfMapsTo_apply (mapsTo_univ (· + x) _) y, hρx]
+        rw [TauCeti.translateTestFunction_apply (mapsTo_univ (· + x) _) ρ y, hρx]
       · rw [image_eq_zero_of_notMem_tsupport hy, zero_mul, zero_mul]]
 
 /-- Around any point `x₀ ∉ tsupport χ`, `kernelPotentialPairing` locally agrees with a
@@ -323,26 +327,30 @@ theorem contDiffOn_kernelPotentialPairing (T : 𝓓'(Ω, F)) (χ : 𝓓(Ω, ℝ)
   exact (hc.congr_of_eventuallyEq hev).contDiffWithinAt
 
 /-- **Jet formula for the off-support kernel potential.** At `x₀ ∉ tsupport χ`, the iterated
-directional derivative of `T.kernelPotentialPairing χ hG` along `vs` evaluates `T` on the
-canonical cutoff product of `y ↦ (∂_{vs} G)(x₀ - y)`. -/
-theorem iteratedFDerivAlong_kernelPotentialPairing_of_notMem_tsupport (T : 𝓓'(Ω, F))
-    (χ : 𝓓(Ω, ℝ)) {G : E → ℝ} (hG : HarmonicOnNhd G {0}ᶜ) {x₀ : E}
-    (hx₀ : x₀ ∉ tsupport (χ : E → ℝ)) (vs : List E) :
-    iteratedFDerivAlong ℝ vs (T.kernelPotentialPairing χ hG) x₀ =
-      T (χ.smulOfContDiffOn isOpen_compl_singleton (subset_compl_singleton_iff.2 hx₀)
-        ((hG.iteratedFDerivAlong_sub_right vs x₀).contDiffOn_of_isOpen
-          isOpen_compl_singleton)) := by
+directional derivative of `T.kernelPotentialPairing χ hG` along `vs` is `T` applied to any test
+function on `Ω` agreeing with `y ↦ χ y * iteratedFDerivAlong ℝ vs G (x₀ - y)`. -/
+theorem iteratedFDerivAlong_kernelPotentialPairing_eq (T : 𝓓'(Ω, F)) {χ : 𝓓(Ω, ℝ)} {G : E → ℝ}
+    (hG : HarmonicOnNhd G {0}ᶜ) {x₀ : E} (hx₀ : x₀ ∉ tsupport (χ : E → ℝ)) (vs : List E)
+    {φ : 𝓓(Ω, ℝ)} (hφ : ∀ y, φ y = χ y * iteratedFDerivAlong ℝ vs G (x₀ - y)) :
+    iteratedFDerivAlong ℝ vs (T.kernelPotentialPairing χ hG) x₀ = T φ := by
   obtain ⟨ρ, hρ, hev⟩ :=
     exists_translatePairing_eventuallyEq_kernelPotentialPairing T χ hG hx₀
   let Tχ := cutoffCLM (Ω' := ⊤) χ.contDiff (inter_subset_left.trans χ.tsupport_subset) T
+  let ψ : 𝓓((⊤ : Opens E), ℝ) :=
+    TauCeti.translateTestFunction (mapsTo_univ (· + x₀) _) ((-1 : ℝ) ^ vs.length • ∂^{vs.get} ρ)
   rw [(hev.iteratedFDerivAlong vs).eq_of_nhds,
-    Tχ.iteratedFDerivAlong_translatePairing_of_mapsTo ρ (mapsTo_univ (· + x₀) _) vs,
+    Tχ.iteratedFDerivAlong_translatePairing_eq (mapsTo_univ (· + x₀) _) vs (φ := ψ) fun y ↦ by
+      rw [TauCeti.translateTestFunction_apply]
+      simpa only [List.ofFn_get] using
+        TestFunction.smul_neg_one_pow_iteratedLineDerivOp_sub_apply ρ vs.get y x₀,
     cutoffCLM_apply]
   congr 1
   ext y
-  rw [TestFunction.cutoffCLM_apply, TestFunction.smulOfContDiffOn_apply]
+  rw [TestFunction.cutoffCLM_apply, smul_eq_mul, hφ y]
   by_cases hy : y ∈ tsupport (χ : E → ℝ)
-  · simp only [TestFunction.translateIteratedFDerivAlong_apply, smul_eq_mul,
+  · congr 1
+    simp only [ψ, TauCeti.translateTestFunction_apply,
+      TestFunction.smul_neg_one_pow_iteratedLineDerivOp_sub_apply, List.ofFn_get,
       ((hρ y hy).iteratedFDerivAlong vs).eq_of_nhds, iteratedFDerivAlong_comp_sub]
   · simp [image_eq_zero_of_notMem_tsupport hy]
 
@@ -360,12 +368,12 @@ theorem harmonicOnNhd_kernelPotentialPairing (T : 𝓓'(Ω, F)) (χ : 𝓓(Ω, �
   have hcx : ContDiffAt ℝ 2 (T.kernelPotentialPairing χ hG) x :=
     (hsmooth.contDiffAt (hopen.mem_nhds hx)).of_le (by simp)
   let φ (i : Fin (Module.finrank ℝ E)) : 𝓓(Ω, ℝ) :=
-    χ.smulOfContDiffOn isOpen_compl_singleton (subset_compl_singleton_iff.2 hx)
-      ((hG.iteratedFDerivAlong_sub_right [b i, b i] x).contDiffOn_of_isOpen isOpen_compl_singleton)
+    kernelTest χ hx ((hG.iteratedFDerivAlong_sub_right [b i, b i] x).contDiffOn_of_isOpen
+      isOpen_compl_singleton)
   have hsum : ∑ i, φ i = 0 := by
     ext y
     rw [_root_.sum_apply, FunLike.coe_zero, Pi.zero_apply]
-    simp only [φ, TestFunction.smulOfContDiffOn_apply, smul_eq_mul, ← Finset.mul_sum]
+    simp only [φ, kernelTest_apply, ← Finset.mul_sum]
     by_cases hy : y ∈ tsupport (χ : E → ℝ)
     · have hxy : x - y ∈ ({0}ᶜ : Set E) := sub_ne_zero.2 fun h ↦ hx (h ▸ hy)
       have hGx : ContDiffAt ℝ 2 G (x - y) := (hG (x - y) hxy).1
@@ -376,7 +384,7 @@ theorem harmonicOnNhd_kernelPotentialPairing (T : 𝓓'(Ω, F)) (χ : 𝓓(Ω, �
       = ∑ i, iteratedFDerivAlong ℝ [b i, b i] (T.kernelPotentialPairing χ hG) x :=
         hcx.laplacian_eq_sum_iteratedFDerivAlong b
     _ = ∑ i, T (φ i) := Finset.sum_congr rfl fun i _ ↦
-        iteratedFDerivAlong_kernelPotentialPairing_of_notMem_tsupport T χ hG hx [b i, b i]
+        iteratedFDerivAlong_kernelPotentialPairing_eq T hG hx [b i, b i] fun _ ↦ rfl
     _ = 0 := by rw [← map_sum, hsum, map_zero]
 
 /-- **Integral representation of the distributional kernel potential.** On test functions `φ`
@@ -449,7 +457,7 @@ theorem kernelPotentialOfSupport_eq_kernelPotentialPairing (T : 𝓓'(Ω, F)) {�
     hex.choose_spec.2, not_false_eq_true]
   refine Distribution.map_eq_map_of_eventuallyEq T ?_
   filter_upwards [hex.choose_spec.1, hχ] with y h₁ h₂
-  simp [h₁, h₂]
+  simp [kernelTest_apply, h₁, h₂]
 
 /-- For any cutoff `χ : 𝓓(Ω, ℝ)` equal to `1` near `dsupport T` and any `x ∉ tsupport χ`,
 `T.kernelPotentialOfSupport hG` agrees with `T.kernelPotentialPairing χ hG` on a neighbourhood of
@@ -554,17 +562,16 @@ theorem contDiffOn_kernelPotentialOfSupport {T : 𝓓'(Ω, F)} (hc : IsCompact (
 
 /-- **Jet formula for the cutoff-free potential.** For a cutoff `χ` equal to `1` near `dsupport T`
 and `x₀ ∉ tsupport χ`, the iterated directional derivative of `T.kernelPotentialOfSupport hG`
-along `vs` evaluates `T` on the canonical cutoff product of `y ↦ (∂_{vs} G)(x₀ - y)`. -/
-theorem iteratedFDerivAlong_kernelPotentialOfSupport_of_notMem_tsupport (T : 𝓓'(Ω, F))
+along `vs` is `T` applied to any test function on `Ω` agreeing with
+`y ↦ χ y * iteratedFDerivAlong ℝ vs G (x₀ - y)`. -/
+theorem iteratedFDerivAlong_kernelPotentialOfSupport_eq (T : 𝓓'(Ω, F))
     {χ : 𝓓(Ω, ℝ)} (hχ : ∀ᶠ y in 𝓝ˢ (dsupport T), χ y = 1) {G : E → ℝ}
-    (hG : HarmonicOnNhd G {0}ᶜ) {x₀ : E} (hx₀ : x₀ ∉ tsupport (χ : E → ℝ)) (vs : List E) :
-    iteratedFDerivAlong ℝ vs (T.kernelPotentialOfSupport hG) x₀ =
-      T (χ.smulOfContDiffOn isOpen_compl_singleton (subset_compl_singleton_iff.2 hx₀)
-        ((hG.iteratedFDerivAlong_sub_right vs x₀).contDiffOn_of_isOpen
-          isOpen_compl_singleton)) := by
+    (hG : HarmonicOnNhd G {0}ᶜ) {x₀ : E} (hx₀ : x₀ ∉ tsupport (χ : E → ℝ)) (vs : List E)
+    {φ : 𝓓(Ω, ℝ)} (hφ : ∀ y, φ y = χ y * iteratedFDerivAlong ℝ vs G (x₀ - y)) :
+    iteratedFDerivAlong ℝ vs (T.kernelPotentialOfSupport hG) x₀ = T φ := by
   rw [((kernelPotentialOfSupport_eventuallyEq_kernelPotentialPairing T hχ hG
     hx₀).iteratedFDerivAlong vs).eq_of_nhds]
-  exact iteratedFDerivAlong_kernelPotentialPairing_of_notMem_tsupport T χ hG hx₀ vs
+  exact iteratedFDerivAlong_kernelPotentialPairing_eq T hG hx₀ vs hφ
 
 /-- **Harmonicity of the cutoff-free potential off `dsupport T`.** When `dsupport T` is a compact
 subset of `Ω`, `T.kernelPotentialOfSupport hG` is harmonic on `(dsupport T)ᶜ`. -/
