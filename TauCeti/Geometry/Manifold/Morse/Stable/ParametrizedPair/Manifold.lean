@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
 import Mathlib.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Normed.Module.Prod
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Chart
 
 /-!

@@ -12,6 +12,7 @@ import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -19,24 +20,20 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 Let `ψ` be a chart of the maximal `C^n` atlas of a manifold `M'` modelled on `E'`, and `P` a
 continuous linear map out of `E'`, for instance the projection onto a complement of the model
-subspace of a slice chart, so that `P ∘ ψ` are normal coordinates of a submanifold. Composed with
-a `C^n` map `F : N → M'`, the map `P ∘ ψ ∘ F` is `C^n` on the preimage of the source of `ψ`, with
-derivative `P ∘ dψ ∘ dF` (`TauCeti.contMDiffOn_and_hasMFDerivAt_chart_comp`).
-
-For a one-parameter family `Φ : 𝕜 → M → M'` of maps of a boundaryless manifold `M` modelled on
-`E`, jointly `C^n` with `n ≥ 1`, reading the point in the extended chart `χ` at `y₀` makes
-`(λ, u) ↦ P (ψ (Φ λ (χ⁻¹ u)))` a map on an open subset of `𝕜 × E`. It is `C^n` there, with
-Fréchet derivative `P ∘ dψ ∘ dΦ` at `(s₀, χ y₀)`
+subspace of a slice chart. For a one-parameter family `Φ : 𝕜 → M → M'` of maps of a boundaryless
+manifold `M` modelled on `E`, jointly `C^n` with `n ≥ 1`, reading the point in the extended chart
+`χ` at `y₀` makes `(λ, u) ↦ P (ψ (Φ λ (χ⁻¹ u)))` a map on an open subset of `𝕜 × E`. It is `C^n`
+there, with Fréchet derivative `P ∘ dψ ∘ dΦ` at `(s₀, χ y₀)`
 (`TauCeti.isOpen_and_contDiffOn_and_hasFDerivAt_chart_comp_extChartAt_symm`). This is the form in
 which the implicit function theorem of normed spaces applies to the equation `P (ψ (Φ λ y)) = 0`.
+It reduces to the unparametrized statement `TauCeti.contMDiffOn_and_hasMFDerivAt_chart_comp`
+for the map `P ∘ ψ ∘ uncurry Φ`.
 
 ## Main results
 
-* `TauCeti.contMDiffOn_and_hasMFDerivAt_chart_comp`: `P ∘ ψ ∘ F` is `C^n` on `F⁻¹ (source ψ)`,
-  with derivative `P ∘ dψ ∘ dF`.
-* `TauCeti.isOpen_and_contDiffOn_and_hasFDerivAt_chart_comp_extChartAt_symm`: the same map along a
-  one-parameter family, read in the extended chart of the source, is `C^n` on an open subset of
-  `𝕜 × E` with derivative `P ∘ dψ ∘ dΦ`.
+* `TauCeti.isOpen_and_contDiffOn_and_hasFDerivAt_chart_comp_extChartAt_symm`: `P ∘ ψ ∘ Φ`, read
+  in the extended chart of the source, is `C^n` on an open subset of `𝕜 × E` with derivative
+  `P ∘ dψ ∘ dΦ`.
 -/
 
 public section
@@ -50,24 +47,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M']
   {C : Type*} [NormedAddCommGroup C] [NormedSpace 𝕜 C] {n : ℕ∞ω}
-
-/-- **Normal coordinates along a map.** For a chart `ψ` of the maximal `C^n` atlas of `M'`, a
-continuous linear map `P` and a `C^n` map `F : N → M'` with `n ≥ 1`, the map `P ∘ ψ ∘ F` is `C^n`
-on the preimage of the source of `ψ`, with derivative `P ∘ dψ ∘ dF` at any point `z` of it. -/
-theorem contMDiffOn_and_hasMFDerivAt_chart_comp {EN : Type*} [NormedAddCommGroup EN]
-    [NormedSpace 𝕜 EN] {HN : Type*} [TopologicalSpace HN] {I : ModelWithCorners 𝕜 EN HN}
-    {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] (hn : 1 ≤ n) {F : N → M'}
-    (hF : ContMDiff I 𝓘(𝕜, E') n F) {ψ : OpenPartialHomeomorph M' E'}
-    (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E') n M') {z : N} (hzψ : F z ∈ ψ.source)
-    (P : E' →L[𝕜] C) :
-    ContMDiffOn I 𝓘(𝕜, C) n (fun w ↦ P (ψ (F w))) (F ⁻¹' ψ.source) ∧
-      HasMFDerivAt I 𝓘(𝕜, C) (fun w ↦ P (ψ (F w))) z
-        (P.comp ((mfderiv 𝓘(𝕜, E') 𝓘(𝕜, E') ψ (F z)).comp (mfderiv I 𝓘(𝕜, E') F z))) :=
-  ⟨P.contMDiff.comp_contMDiffOn ((contMDiffOn_of_mem_maximalAtlas hψ).comp hF.contMDiffOn
-      fun _ hw ↦ hw),
-    P.hasMFDerivAt.comp z ((mdifferentiableAt_of_mem_maximalAtlas
-      (IsManifold.maximalAtlas_subset_of_le hn hψ) hzψ).hasMFDerivAt.comp z
-      (hF.mdifferentiableAt (by positivity)).hasMFDerivAt)⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(𝕜, E) n M]
