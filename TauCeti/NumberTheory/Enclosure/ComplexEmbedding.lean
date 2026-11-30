@@ -7,14 +7,11 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
-public import Mathlib.RingTheory.PowerBasis
 public import TauCeti.NumberTheory.Enclosure.RootIsolation
-import Mathlib.FieldTheory.KummerPolynomial
-import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.RingTheory.PowerBasis
+import TauCeti.NumberTheory.Multiquadratic.Prime.Radicands
 
 /-!
 # Complex embeddings of a number field pinned by isolating boxes
@@ -53,6 +50,8 @@ when their roots are equal or complex conjugate.
 * `TauCeti.ComplexEmbeddingDatum.toRootIsolation`, `TauCeti.ComplexEmbeddingDatum.ofRootIsolation`:
   a datum is a root isolation of `pb.gen` by its minimal polynomial and a rectangle, and every root
   isolation of `pb.gen` by a rectangle is a datum.
+* `TauCeti.ComplexEmbeddingDatum.reEnclosure`, `TauCeti.ComplexEmbeddingDatum.imEnclosure`: the
+  sides of the rectangle as real enclosures of the real and imaginary parts of `σ_c pb.gen`.
 * `TauCeti.ComplexEmbeddingDatum.refine c k`: the datum whose rectangle is bisected `k` times.
 * `TauCeti.ComplexEmbeddingDatum.approx`, `TauCeti.ComplexEmbeddingDatum.errorBound`,
   `TauCeti.ComplexEmbeddingDatum.enclosure`: the approximation `Σ_j a_j w^j ∈ ℚ(i)` of `σ_c α` at
@@ -71,6 +70,8 @@ when their roots are equal or complex conjugate.
 * `TauCeti.ComplexEmbeddingDatum.mk_embedding_eq_mk_embedding_iff`: two data define the same
   infinite place exactly when their roots are equal or complex conjugate.
 * `TauCeti.ComplexEmbeddingDatum.embedding_apply`: `σ_c α = Σ_j a_j z^j`.
+* `TauCeti.ComplexEmbeddingDatum.exists_refine_length_le`: for every `n` a refinement pinning the
+  same embedding has both sides of width at most `2⁻ⁿ`.
 * `TauCeti.ComplexEmbeddingDatum.norm_embedding_sub_sum_le`: the error bound
   `|σ_c α - Σ_j a_j w^j| ≤ 2r · Σ_j j·|a_j|·M^(j-1)` for every rational square containing the
   rectangle.
@@ -110,21 +111,17 @@ structure ComplexEmbeddingDatum (pb : PowerBasis ℚ K) where
   /-- The interval containing the imaginary part of the root. -/
   im : NonemptyInterval ℚ
   /-- Exactly one complex root of the minimal polynomial of `pb.gen` lies in the rectangle. -/
-  existsUnique_root : ∃! w : ℂ, w ∈ Set.Icc (re.fst : ℝ) re.snd ×ℂ Set.Icc (im.fst : ℝ) im.snd ∧
+  existsUnique_root : ∃! w : ℂ, w ∈ (RationalRegion.box re im).toSet ∧
     aeval w (minpoly ℚ pb.gen) = 0
 
 namespace ComplexEmbeddingDatum
 
 variable {pb : PowerBasis ℚ K} (c c' : ComplexEmbeddingDatum pb)
 
-/-- The rectangle `{w : Re w ∈ re, Im w ∈ im}` of a datum. -/
-def box : Set ℂ :=
-  Set.Icc (c.re.fst : ℝ) c.re.snd ×ℂ Set.Icc (c.im.fst : ℝ) c.im.snd
-
-@[simp]
-theorem mem_box {w : ℂ} :
-    w ∈ c.box ↔ w.re ∈ Set.Icc (c.re.fst : ℝ) c.re.snd ∧ w.im ∈ Set.Icc (c.im.fst : ℝ) c.im.snd :=
-  mem_reProdIm
+/-- The rectangle `{w : Re w ∈ re, Im w ∈ im}` of a datum, as the rational region
+`RationalRegion.box c.re c.im`; membership is `RationalRegion.mem_toSet_box`. -/
+noncomputable def box : Set ℂ :=
+  (RationalRegion.box c.re c.im).toSet
 
 /-- The unique complex root of `minpoly ℚ pb.gen` in the rectangle of the datum. -/
 noncomputable def root : ℂ :=
@@ -153,14 +150,14 @@ theorem embedding_gen : c.embedding pb.gen = c.root :=
 
 /-- The embedding of a datum is the only one sending `pb.gen` into its rectangle. -/
 theorem eq_embedding_iff {σ : K →+* ℂ} : σ = c.embedding ↔ σ pb.gen ∈ c.box := by
-  refine ⟨fun h => h ▸ c.embedding_gen ▸ c.root_mem_box, fun h => pb.ringHom_ext ?_⟩
-  rw [embedding_gen]
-  exact c.eq_root_of_mem_box h (minpoly.aeval_algHom (f := σ.toRatAlgHom) (x := pb.gen))
+  refine ⟨fun h => h ▸ c.embedding_gen ▸ c.root_mem_box,
+    fun h => (RingHom.equivRatAlgHom K ℂ).injective (pb.algHom_ext ?_)⟩
+  simpa using c.eq_root_of_mem_box h (minpoly.aeval_algHom (f := σ.toRatAlgHom) (x := pb.gen))
 
 /-- Two data define the same embedding exactly when they have the same root. -/
 theorem embedding_eq_embedding_iff : c.embedding = c'.embedding ↔ c.root = c'.root :=
   ⟨fun h => by rw [← embedding_gen, h, embedding_gen],
-    fun h => pb.ringHom_ext <| by simp [h]⟩
+    fun h => (RingHom.equivRatAlgHom K ℂ).injective (pb.algHom_ext (by simp [h]))⟩
 
 /-- The image of `α` under the embedding of a datum, in terms of the power-basis coordinates
 `a_j` of `α` and the root `z` of the datum: `σ_c α = Σ_j a_j z^j`. -/
@@ -177,11 +174,11 @@ noncomputable def toRootIsolation : RootIsolation c.embedding pb.gen where
   aeval_poly := minpoly.aeval ℚ pb.gen
   region := .box c.re c.im
   mem_region := by
-    rw [embedding_gen, RationalRegion.mem_toSet_box, ← mem_box]
+    rw [embedding_gen]
     exact c.root_mem_box
   eq_of_mem_region w hw h := by
     rw [embedding_gen]
-    exact c.eq_root_of_mem_box (c.mem_box.mpr (RationalRegion.mem_toSet_box.mp hw)) h
+    exact c.eq_root_of_mem_box hw h
 
 @[simp]
 theorem toRootIsolation_poly : c.toRootIsolation.poly = minpoly ℚ pb.gen :=
@@ -190,6 +187,25 @@ theorem toRootIsolation_poly : c.toRootIsolation.poly = minpoly ℚ pb.gen :=
 @[simp]
 theorem toRootIsolation_region : c.toRootIsolation.region = .box c.re c.im :=
   (rfl)
+
+/-- The real enclosure of the real part of `σ_c pb.gen` by the real side `c.re` of the rectangle,
+the real part of `RootIsolation.toComplexEnclosureOfBox`. For a real datum
+(`TauCeti.ComplexEmbeddingDatum.isReal_embedding`) it encloses `σ_c pb.gen` itself. -/
+noncomputable def reEnclosure : RealEnclosure (c.embedding pb.gen).re :=
+  (c.toRootIsolation.toComplexEnclosureOfBox c.toRootIsolation_region).re
+
+@[simp]
+theorem reEnclosure_interval : c.reEnclosure.interval = c.re :=
+  c.toRootIsolation.toComplexEnclosureOfBox_re_interval _
+
+/-- The real enclosure of the imaginary part of `σ_c pb.gen` by the imaginary side `c.im` of the
+rectangle, the imaginary part of `RootIsolation.toComplexEnclosureOfBox`. -/
+noncomputable def imEnclosure : RealEnclosure (c.embedding pb.gen).im :=
+  (c.toRootIsolation.toComplexEnclosureOfBox c.toRootIsolation_region).im
+
+@[simp]
+theorem imEnclosure_interval : c.imEnclosure.interval = c.im :=
+  c.toRootIsolation.toComplexEnclosureOfBox_im_interval _
 
 /-- The datum given by a root isolation of `pb.gen` (by any squarefree polynomial) whose region is
 a rectangle `R × J`. Its embedding is the embedding of the isolation
@@ -201,8 +217,8 @@ def ofRootIsolation {σ : K →+* ℂ} (D : RootIsolation σ pb.gen) {R J : None
   existsUnique_root := by
     refine ⟨σ pb.gen, ⟨?_, minpoly.aeval_algHom (f := σ.toRatAlgHom) (x := pb.gen)⟩,
       fun w hw => D.eq_of_mem_region w ?_ ?_⟩
-    · exact mem_reProdIm.mpr (by simpa [h] using D.mem_region)
-    · simpa [h] using mem_reProdIm.mp hw.1
+    · exact h ▸ D.mem_region
+    · exact h ▸ hw.1
     · exact aeval_eq_zero_of_dvd_aeval_eq_zero (minpoly.dvd ℚ pb.gen D.aeval_poly) hw.2
 
 @[simp]
@@ -220,7 +236,7 @@ theorem embedding_ofRootIsolation {σ : K →+* ℂ} (D : RootIsolation σ pb.ge
     {R J : NonemptyInterval ℚ} (h : D.region = .box R J) :
     (ofRootIsolation D h).embedding = σ :=
   ((ofRootIsolation D h).eq_embedding_iff.mpr
-    ((ofRootIsolation D h).mem_box.mpr (by simpa [h] using D.mem_region))).symm
+    (show σ pb.gen ∈ (RationalRegion.box R J).toSet from h ▸ D.mem_region)).symm
 
 @[simp]
 theorem ofRootIsolation_toRootIsolation :
@@ -240,31 +256,31 @@ theorem exists_embedding_eq_of_pairwise_disjoint {ι : Type*} [Fintype ι]
     (c : ι → ComplexEmbeddingDatum pb) (hcard : finrank ℚ K ≤ Fintype.card ι)
     (hc : Pairwise fun i j => Disjoint (c i).box (c j).box) (σ : K →+* ℂ) :
     ∃ i, (c i).embedding = σ := by
-  have hinj : Function.Injective fun i => (c i).embedding := by
+  have hinj : Function.Injective fun i => RingHom.equivRatAlgHom K ℂ (c i).embedding := by
     intro i j h
     by_contra hij
-    have hroot := ((c i).embedding_eq_embedding_iff (c j)).mp h
+    have hroot :=
+      ((c i).embedding_eq_embedding_iff (c j)).mp ((RingHom.equivRatAlgHom K ℂ).injective h)
     exact Set.disjoint_left.mp (hc hij) (c i).root_mem_box (hroot ▸ (c j).root_mem_box)
-  -- `K` is a number field for the canonical `ℚ`-algebra structure, which is the given one.
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ K).injective
-  obtain rfl : ‹Algebra ℚ K› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
+  -- There are `[K : ℚ]` embeddings `K →ₐ[ℚ] ℂ`, as `ℂ` is algebraically closed.
   have : FiniteDimensional ℚ K := pb.finite
-  have : NumberField K := ⟨⟩
-  rw [← NumberField.Embeddings.card K ℂ] at hcard
-  exact ((Fintype.bijective_iff_injective_and_card _).mpr
-    ⟨hinj, le_antisymm (Fintype.card_le_of_injective _ hinj) hcard⟩).2 σ
+  obtain ⟨i, hi⟩ := (hinj.bijective_of_nat_card_le (by
+    rwa [Nat.card_eq_fintype_card, AlgHom.card, Nat.card_eq_fintype_card])).surjective
+      (RingHom.equivRatAlgHom K ℂ σ)
+  exact ⟨i, (RingHom.equivRatAlgHom K ℂ).injective hi⟩
 
 /-- **Real embeddings.** If the imaginary side of the rectangle is symmetric about `0`, that is
 `im = [-b, b]`, then the embedding of the datum is real. -/
 theorem isReal_embedding (h : c.im.fst = -c.im.snd) : ComplexEmbedding.IsReal c.embedding := by
   have hconj : conj c.root = c.root := by
     refine c.eq_root_of_mem_box ?_ ?_
-    · have hmem := c.mem_box.mp c.root_mem_box
-      refine c.mem_box.mpr ⟨by simpa using hmem.1, ?_⟩
+    · have hmem := RationalRegion.mem_toSet_box.mp c.root_mem_box
+      refine RationalRegion.mem_toSet_box.mpr ⟨by simpa using hmem.1, ?_⟩
       simp only [conj_im, Set.mem_Icc, h, Rat.cast_neg] at hmem ⊢
       constructor <;> linarith [hmem.2.1, hmem.2.2]
     · simpa using aeval_algHom_apply (starRingEnd ℂ).toRatAlgHom c.root (minpoly ℚ pb.gen)
-  exact ComplexEmbedding.isReal_iff.mpr (pb.ringHom_ext (by simpa using hconj))
+  exact ComplexEmbedding.isReal_iff.mpr
+    ((RingHom.equivRatAlgHom K ℂ).injective (pb.algHom_ext (by simpa using hconj)))
 
 /-- Two data define the same infinite place exactly when their roots are equal or complex
 conjugate. -/
@@ -272,7 +288,8 @@ theorem mk_embedding_eq_mk_embedding_iff :
     InfinitePlace.mk c.embedding = InfinitePlace.mk c'.embedding ↔
       c.root = c'.root ∨ conj c.root = c'.root := by
   rw [InfinitePlace.mk_eq_iff, embedding_eq_embedding_iff]
-  refine or_congr_right ⟨fun h => ?_, fun h => pb.ringHom_ext (by simpa using h)⟩
+  refine or_congr_right ⟨fun h => ?_,
+    fun h => (RingHom.equivRatAlgHom K ℂ).injective (pb.algHom_ext (by simpa using h))⟩
   simpa using congr($h pb.gen)
 
 /-- **Error bound.** If the rectangle of the datum lies in the square with rational center
@@ -285,7 +302,7 @@ theorem norm_embedding_sub_sum_le (α : K) {w₁ w₂ r : ℚ} (h₁ : w₁ - r 
         (j : ℚ) * |pb.basis.repr α j| * (|w₁| + |w₂| + 2 * r) ^ ((j : ℕ) - 1) : ℚ) : ℝ) := by
   set w : ℂ := w₁ + w₂ * I
   set M : ℝ := |(w₁ : ℝ)| + |(w₂ : ℝ)| + 2 * r
-  have hmem := c.mem_box.mp c.root_mem_box
+  have hmem := RationalRegion.mem_toSet_box.mp c.root_mem_box
   have h₁' : (w₁ - r : ℝ) ≤ c.re.fst := by exact_mod_cast h₁
   have h₂' : (c.re.snd : ℝ) ≤ w₁ + r := by exact_mod_cast h₂
   have h₃' : (w₂ - r : ℝ) ≤ c.im.fst := by exact_mod_cast h₃
@@ -361,6 +378,19 @@ theorem length_refine_re (k : ℕ) : (c.refine k).re.length = c.re.length / 2 ^ 
 @[simp]
 theorem length_refine_im (k : ℕ) : (c.refine k).im.length = c.im.length / 2 ^ k := by
   simp [refine_im]
+
+/-- **Refinements of every precision.** For every `n` some refinement of the datum, which pins the
+same embedding, has both sides of width at most `2⁻ⁿ`. -/
+theorem exists_refine_length_le (n : ℕ) :
+    ∃ k, (c.refine k).embedding = c.embedding ∧ (c.refine k).re.length ≤ (2 ^ n)⁻¹ ∧
+      (c.refine k).im.length ≤ (2 ^ n)⁻¹ := by
+  obtain ⟨k, hk⟩ := exists_div_pow_lt (max c.re.length c.im.length) one_lt_two
+    (by positivity : (0 : ℚ) < (2 ^ n)⁻¹)
+  refine ⟨k, c.embedding_refine k, ?_, ?_⟩
+  · rw [length_refine_re]
+    exact (div_le_div_of_nonneg_right (le_max_left _ _) (by positivity)).trans hk.le
+  · rw [length_refine_im]
+    exact (div_le_div_of_nonneg_right (le_max_right _ _) (by positivity)).trans hk.le
 
 /-! ### Enclosures of the embedded values -/
 
@@ -451,20 +481,11 @@ theorem snd_enclosure_im_interval (α : K) :
     (c.enclosure α).im.interval.snd = (c.approx α).im + c.errorBound α :=
   RealEnclosure.snd_ofAbsSubLe_interval _
 
-/-- Both intervals of the enclosure of `σ_c α` have width twice the error bound. -/
+/-- The width of the enclosure of `σ_c α`, the larger of the widths of its two intervals, is twice
+the error bound. -/
 theorem width_enclosure (α : K) : (c.enclosure α).width = 2 * c.errorBound α := by
   simp [ComplexEnclosure.width_def, NonemptyInterval.length]
   ring
-
-/-- The midpoint of an interval inside the interval `[a, b]` has absolute value at most
-`|a| + |b|`. -/
-private theorem abs_midpoint_le {J J' : NonemptyInterval ℚ} (h : J' ≤ J) :
-    |(J'.fst + J'.snd) / 2| ≤ |J.fst| + |J.snd| := by
-  obtain ⟨h₁, h₂⟩ := NonemptyInterval.le_def.mp h
-  have := J'.fst_le_snd
-  rw [abs_le]
-  constructor <;> linarith [neg_abs_le J.fst, le_abs_self J.snd, abs_nonneg J.fst,
-    abs_nonneg J.snd]
 
 /-- The error bound of a datum `c'` whose rectangle lies in the rectangle of `c` and whose radius
 is at most that of `c` is at most `2r' · Σ_j j·|a_j|·B^(j-1)`, where `r'` is the radius of `c'`
@@ -476,8 +497,8 @@ private theorem errorBound_le_of_le (α : K) (hre : c'.re ≤ c.re) (him : c'.im
   have hr' := c'.radius_nonneg
   have hM : |c'.center.re| + |c'.center.im| + 2 * c'.radius ≤
       |c.re.fst| + |c.re.snd| + |c.im.fst| + |c.im.snd| + 2 * c.radius := by
-    have := abs_midpoint_le hre
-    have := abs_midpoint_le him
+    have := c'.re.abs_fst_add_snd_div_two_le_of_le hre
+    have := c'.im.abs_fst_add_snd_div_two_le_of_le him
     simp only [re_center, im_center]
     linarith
   unfold errorBound
@@ -509,13 +530,8 @@ with `σ_c θ = √2` and `σ_c (1 + θ) = 1 + √2`. -/
 
 section Examples
 
-private theorem irreducible_X_sq_sub_two : Irreducible (X ^ 2 - C 2 : ℚ[X]) :=
-  irreducible_X_pow_sub_C_of_prime Nat.prime_two fun b hb => irrational_sqrt_two ⟨|b|, by
-    rw [Rat.cast_abs, ← Real.sqrt_sq_eq_abs]
-    exact_mod_cast congrArg Real.sqrt (by exact_mod_cast hb : ((b : ℝ) ^ 2 = 2))⟩
-
 private local instance : Fact (Irreducible (X ^ 2 - C 2 : ℚ[X])) :=
-  ⟨irreducible_X_sq_sub_two⟩
+  ⟨by simpa using Multiquadratic.irreducible_X_sq_sub_C_natCast_of_prime Nat.prime_two⟩
 
 /-- The power basis `1, θ` of `ℚ(√2) = ℚ[X]/(X² - 2)`. -/
 private noncomputable def pbSqrtTwo : PowerBasis ℚ (AdjoinRoot (X ^ 2 - C 2 : ℚ[X])) :=
@@ -530,7 +546,7 @@ private noncomputable def sqrtTwoDatum : ComplexEmbeddingDatum pbSqrtTwo where
   im := NonemptyInterval.pure 0
   existsUnique_root := by
     simp only [minpoly_pbSqrtTwo_gen, map_sub, map_pow, aeval_X, aeval_C, sub_eq_zero,
-      mem_reProdIm]
+      RationalRegion.mem_toSet_box]
     refine ⟨(√2 : ℝ), ⟨⟨?_, by simp [NonemptyInterval.pure]⟩, ?_⟩, fun w ⟨⟨hre, him⟩, h⟩ => ?_⟩
     · simp
     · rw [← ofReal_pow, Real.sq_sqrt zero_le_two]
@@ -547,7 +563,7 @@ example : sqrtTwoDatum.embedding pbSqrtTwo.gen = (√2 : ℝ) ∧
     ComplexEmbedding.IsReal sqrtTwoDatum.embedding := by
   have hroot : sqrtTwoDatum.root = (√2 : ℝ) := by
     refine (sqrtTwoDatum.eq_root_of_mem_box ?_ ?_).symm
-    · exact sqrtTwoDatum.mem_box.mpr ⟨by simp [sqrtTwoDatum],
+    · exact RationalRegion.mem_toSet_box.mpr ⟨by simp [sqrtTwoDatum],
         by simp [sqrtTwoDatum, NonemptyInterval.pure]⟩
     · simp [minpoly_pbSqrtTwo_gen, ← ofReal_pow]
   refine ⟨by rw [embedding_gen, hroot], by rw [map_add, map_one, embedding_gen, hroot], ?_⟩

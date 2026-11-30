@@ -33,6 +33,7 @@ An enclosure of width zero, on the other hand, determines the enclosed number
 ## Main definitions
 
 * `TauCeti.RealEnclosure t`: a rational interval containing the real number `t`.
+* `TauCeti.symmInterval a s hs`: the rational interval `[a - s, a + s]`.
 * `TauCeti.RealEnclosure.HasPrecision E n`: the interval of `E` has width at most `2⁻ⁿ`.
 * `TauCeti.RealEnclosure.bisect`, `TauCeti.RealEnclosure.refine`: the half of the interval that
   contains the enclosed number, and the enclosure obtained by bisecting `n` times.
@@ -93,6 +94,26 @@ theorem NonemptyInterval.reProdIm_Icc_ratCast_subset {R R' J J' : NonemptyInterv
     (Icc_ratCast_subset_Icc_ratCast hJ)
 
 namespace TauCeti
+
+/-- The rational interval `[a - s, a + s]` with centre `a` and radius `s ≥ 0`. -/
+def symmInterval (a s : ℚ) (hs : 0 ≤ s) : NonemptyInterval ℚ :=
+  ⟨(a - s, a + s), by dsimp only; linarith⟩
+
+@[simp]
+theorem fst_symmInterval (a s : ℚ) (hs : 0 ≤ s) : (symmInterval a s hs).fst = a - s :=
+  (rfl)
+
+@[simp]
+theorem snd_symmInterval (a s : ℚ) (hs : 0 ≤ s) : (symmInterval a s hs).snd = a + s :=
+  (rfl)
+
+/-- A real number lies between the endpoints of `[a - s, a + s]` exactly when its distance to `a`
+is at most `s`. -/
+theorem mem_Icc_symmInterval_iff {a s : ℚ} (hs : 0 ≤ s) {t : ℝ} :
+    t ∈ Set.Icc ((symmInterval a s hs).fst : ℝ) (symmInterval a s hs).snd ↔ |t - a| ≤ s := by
+  simp only [fst_symmInterval, snd_symmInterval, Set.mem_Icc, abs_sub_le_iff]
+  push_cast
+  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
 
 /-- A *real enclosure* of `t : ℝ`: a closed nonempty rational interval `[l, u]` with
 `l ≤ t ≤ u` in `ℝ`. Its error bound is the width `u - l` of the interval, which is
@@ -177,17 +198,9 @@ theorem ofLE_interval (E : RealEnclosure t) (J : NonemptyInterval ℚ) (h : E.in
 /-- The enclosure `[q - e, q + e]` of `t` given by a rational centre `q` and a rational error
 bound `e` with `|t - q| ≤ e`. -/
 def ofAbsSubLe {q e : ℚ} (h : |t - q| ≤ e) : RealEnclosure t where
-  interval := ⟨(q - e, q + e), by
-    dsimp only
-    linarith [Rat.cast_nonneg.mp ((abs_nonneg _).trans h)]⟩
-  fst_le := by
-    have := (abs_le.mp h).1
-    push_cast
-    linarith
-  le_snd := by
-    have := (abs_le.mp h).2
-    push_cast
-    linarith
+  interval := symmInterval q e (Rat.cast_nonneg.mp ((abs_nonneg _).trans h))
+  fst_le := ((mem_Icc_symmInterval_iff _).mpr h).1
+  le_snd := ((mem_Icc_symmInterval_iff _).mpr h).2
 
 @[simp]
 theorem fst_ofAbsSubLe_interval {q e : ℚ} (h : |t - q| ≤ e) :
