@@ -717,9 +717,9 @@ private theorem exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_
 
 /-! ### The range `1 < p ≤ 2` -/
 
-/-- **The duality bound.** Let `p` and `q` be Hölder conjugate, `κ > 0`, and let `w` and `η` be
-the value and gradient of an adjoint solution, with `‖η‖_{L^q} + √κ ‖w‖_{L^q} ≤ B`. Then Hölder's
-inequality gives `|∫ f w + ∫ ⟨G, η⟩| ≤ (‖G‖_{Lᵖ} + κ^{-1/2} ‖f‖_{Lᵖ}) B`. -/
+/-- **The duality bound.** Let `p` and `q` be Hölder conjugate, `κ > 0`, and let
+`w : ℝ^{n+1} → ℝ` and `η : ℝ^{n+1} → ℝ^{n+1}` be any fields with
+`‖η‖_{L^q} + √κ ‖w‖_{L^q} ≤ B`. Then `|∫ f w + ∫ ⟨G, η⟩| ≤ (‖G‖_{Lᵖ} + κ^{-1/2} ‖f‖_{Lᵖ}) B`. -/
 private theorem enorm_integral_mul_add_integral_inner_le_of_shift {p q : ℝ≥0∞}
     [p.HolderConjugate q] {κ : ℝ} (hκ : 0 < κ) {w f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     {η G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {B : ℝ≥0∞}
@@ -742,20 +742,19 @@ private theorem enorm_integral_mul_add_integral_inner_le_of_shift {p q : ℝ≥0
     _ = _ := by ring
 
 /-- **The duality step of Krylov's estimate.** Let `p` and `q` be Hölder conjugate, `κ > 0`, let
-`v : ℝ^{n+1} → ℝ` and `γ : ℝ^{n+1} → ℝ^{n+1}` be almost everywhere strongly measurable, the value
-and gradient of a solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G`, and let `C ≥ 0`. Suppose that for
-all data `g, H ∈ L² ∩ L^q` there are `w` and `η`, the value and gradient of a solution of the
-adjoint equation `-∂ᵢ((aᵀ)ⁱʲ ∂ⱼw) + κ w = g - div H`, with
+`v : ℝ^{n+1} → ℝ` and `γ : ℝ^{n+1} → ℝ^{n+1}` be any almost everywhere strongly measurable fields,
+let `f : ℝ^{n+1} → ℝ` and `G : ℝ^{n+1} → ℝ^{n+1}`, and let `C ≥ 0`. Suppose that for all
+`g, H ∈ L² ∩ L^q` there are fields `w : ℝ^{n+1} → ℝ` and `η : ℝ^{n+1} → ℝ^{n+1}` with
 
 `∫ g v + ∫ ⟨H, γ⟩ = ∫ f w + ∫ ⟨G, η⟩` and
 `‖η‖_{L^q} + √κ ‖w‖_{L^q} ≤ C (‖H‖_{L^q} + κ^{-1/2} ‖g‖_{L^q})`.
 
-Then `‖γ‖_{Lᵖ} + √κ ‖v‖_{Lᵖ} ≤ 2 C (‖G‖_{Lᵖ} + κ^{-1/2} ‖f‖_{Lᵖ})`: Hölder's inequality bounds
-the pairings of `γ` with `H` and of `√κ v` with `g`, and the bounded data of finite-measure
-support, which lie in `L² ∩ L^q`, norm `Lᵖ`
-(`AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le`). This is the argument of
-Di Fazio and of Auscher and Qafsaoui, which passes Krylov's estimate at the exponent `q` to the
-conjugate exponent `p`. -/
+Then `‖γ‖_{Lᵖ} + √κ ‖v‖_{Lᵖ} ≤ 2 C (‖G‖_{Lᵖ} + κ^{-1/2} ‖f‖_{Lᵖ})`.
+
+The intended application takes `v, γ` to be the value and gradient of a solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G`, and `w, η` those of a solution of the adjoint equation
+`-∂ᵢ((aᵀ)ⁱʲ ∂ⱼw) + κ w = g - div H`; this is then the argument of Di Fazio and of Auscher and
+Qafsaoui, which passes Krylov's estimate at the exponent `q` to the conjugate exponent `p`. -/
 theorem eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_exists_integral_eq {p q : ℝ≥0∞}
     [p.HolderConjugate q] {κ : ℝ} (hκ : 0 < κ) {v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     {γ G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}

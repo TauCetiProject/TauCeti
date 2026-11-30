@@ -33,6 +33,8 @@ following Mathlib style.
   measurable vector fields is measurable.
 * `memLp_top_matrixBilinearForm`: a measurable coefficient field bounded by `Λ` gives an
   essentially bounded field of bilinear forms.
+* `memLp_matrixBilinearForm_apply`: a measurable coefficient field bounded by `Λ` sends an `Lʳ`
+  vector field `ξ` to the `Lʳ` field of linear forms `x ↦ a(x)(ξ(x), ·)`.
 -/
 
 public section
@@ -136,6 +138,19 @@ lemma memLp_top_matrixBilinearForm {a : α → Matrix n n ℝ} {Lam : ℝ}
     MemLp (fun x => matrixBilinearForm (a x)) ⊤ μ :=
   memLp_top_of_bound (f := fun x => matrixBilinearForm (a x))
     (continuous_matrixBilinearForm.comp_aestronglyMeasurable ha) Lam hbd
+
+/-- An a.e. strongly measurable coefficient field whose bilinear forms are a.e. bounded by `Λ`
+sends an `Lʳ` vector field `ξ` to the `Lʳ` field of linear forms `x ↦ a(x)(ξ(x), ·)`. -/
+lemma memLp_matrixBilinearForm_apply {a : α → Matrix n n ℝ} {Lam : ℝ}
+    {ξ : α → EuclideanSpace ℝ n} {r : ENNReal} (ha : AEStronglyMeasurable a μ)
+    (hbd : ∀ᵐ x ∂μ, ‖matrixBilinearForm (a x)‖ ≤ Lam) (hξ : MemLp ξ r μ) :
+    MemLp (fun x => matrixBilinearForm (a x) (ξ x)) r μ := by
+  refine hξ.of_le_mul (c := Lam)
+    ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+      ((continuous_matrixBilinearForm.comp_aestronglyMeasurable ha).prodMk
+        hξ.aestronglyMeasurable)) ?_
+  filter_upwards [hbd] with x hx
+  exact (matrixBilinearForm (a x)).le_of_opNorm_le hx (ξ x)
 
 end PDE
 

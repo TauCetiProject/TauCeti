@@ -802,16 +802,10 @@ private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fac
   set μ := volume.restrict ((⊤ : Opens E) : Set E) with hμ
   -- The field of functionals `x ↦ ⟨·, a x ∇u x⟩`, in `Lᵖ`.
   have hgu : MemLp (W1p.gradient u : E → E) p μ := (W1p.memLp_gradient u).restrict _
-  have hM : MemLp (fun x => matrixBilinearForm (a x)ᵀ (W1p.gradient u x)) p μ := by
-    refine hgu.of_le_mul (c := Lam)
-      ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
-      ((continuous_matrixBilinearForm.comp_aestronglyMeasurable
-        ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha.restrict)).prodMk
-        hgu.aestronglyMeasurable)) (ae_of_all _ fun x => ?_)
-    refine ((matrixBilinearForm (a x)ᵀ).le_opNorm _).trans ?_
-    rw [norm_matrixBilinearForm_transpose]
-    gcongr
-    exact hbd x
+  have hM : MemLp (fun x => matrixBilinearForm (a x)ᵀ (W1p.gradient u x)) p μ :=
+    memLp_matrixBilinearForm_apply
+      ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha.restrict)
+      (ae_of_all _ fun x => (norm_matrixBilinearForm_transpose (a x)).trans_le (hbd x)) hgu
   have hκu : MemLp (fun x => κ * W1p.value u x) p μ := ((W1p.memLp_value u).const_mul κ).restrict _
   let Φ : W1p volume (⊤ : Opens E) q →L[ℝ] ℝ :=
     ((ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)).lpPairing μ p q (hM.toLp _)).comp W1p.gradientL +

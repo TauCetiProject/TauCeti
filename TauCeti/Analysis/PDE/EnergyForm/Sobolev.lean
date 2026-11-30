@@ -1227,14 +1227,11 @@ theorem continuous_energyFormIntegral_jetField_left {p q : ℝ≥0∞} [Fact (1 
   -- The field `x ↦ ⟨a(x) ·, ∇v(x)⟩` of linear functionals lies in `L^q(Ω)`.
   set G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] ℝ :=
     fun x => matrixBilinearForm (a x) (W1p.gradient v x)
-  have hG : MemLp G q (mu.restrict Omega) := by
-    refine (Lp.memLp (W1p.gradient v)).of_le_mul (c := Lam)
-      ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
-        ((continuous_matrixBilinearForm.comp_aestronglyMeasurable ha).prodMk
-          (Lp.aestronglyMeasurable _))) ?_
-    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    exact ((matrixBilinearForm (a x)).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right (h.opNorm_matrixBilinearForm_le hx) (norm_nonneg _))
+  have hG : MemLp G q (mu.restrict Omega) :=
+    memLp_matrixBilinearForm_apply ha
+      ((ae_restrict_mem Omega.isOpen.measurableSet).mono fun _ hx =>
+        h.opNorm_matrixBilinearForm_le hx)
+      (Lp.memLp (W1p.gradient v))
   -- Integration against it is a continuous linear functional of the gradient.
   set L := (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ ι →L[ℝ] ℝ)).lpPairing
     (mu.restrict Omega) q p (hG.toLp G)
