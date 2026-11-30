@@ -29,7 +29,9 @@ linear equivalence acts in the same way on its directional derivatives, again wi
 differentiability hypothesis (`TauCeti.lineDeriv_const_smul`, `TauCeti.lineDeriv_neg_left`,
 `ContinuousLinearEquiv.comp_lineDeriv`). Negation, composition with a continuous linear
 equivalence and multiplication by a nonzero constant do not change which restrictions to lines are
-differentiable; multiplication by `0` gives `0` on both sides.
+differentiable; multiplication by `0` gives `0` on both sides. Where directional derivatives
+exist, they add (`HasLineDerivAt.add`) and commute with every continuous linear map
+(`ContinuousLinearMap.comp_hasLineDerivAt`).
 
 A differentiable map that is affine near `0` along a line `s ↦ w + s • d` has the slope of that
 line as its derivative at `w` in the direction `d` (`DifferentiableAt.fderiv_apply_eq_of_add_smul`).
@@ -80,6 +82,23 @@ theorem _root_.HasDerivAt.hasLineDerivAt_of_add_smul {E : Type*} [AddCommGroup E
   unfold HasLineDerivAt
   rw [← add_zero c] at hg
   exact (hg.comp_const_add c 0).congr_of_eventuallyEq hf
+
+/-- The sum of two functions with directional derivatives `f'` and `g'` at `x` along `v` has
+directional derivative `f' + g'` there. -/
+@[to_fun]
+theorem _root_.HasLineDerivAt.add {E : Type*} [AddCommGroup E] [Module 𝕜 E] {f g : E → F}
+    {f' g' : F} {x v : E} (hf : HasLineDerivAt 𝕜 f f' x v) (hg : HasLineDerivAt 𝕜 g g' x v) :
+    HasLineDerivAt 𝕜 (f + g) (f' + g') x v :=
+  -- `HasLineDerivAt` is by definition the derivative at `0` of the restriction to the line.
+  HasDerivAt.fun_add hf hg
+
+/-- If `f` has directional derivative `f'` at `x` along `v`, then `L ∘ f`, for a continuous linear
+map `L`, has directional derivative `L f'` there. -/
+theorem _root_.ContinuousLinearMap.comp_hasLineDerivAt {E F' : Type*} [AddCommGroup E]
+    [Module 𝕜 E] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] (L : F →L[𝕜] F') {f : E → F} {f' : F}
+    {x v : E} (hf : HasLineDerivAt 𝕜 f f' x v) : HasLineDerivAt 𝕜 (L ∘ f) (L f') x v :=
+  -- `HasLineDerivAt` is by definition the derivative at `0` of the restriction to the line.
+  L.hasFDerivAt.comp_hasDerivAt (0 : 𝕜) hf
 
 /-- If `f` is differentiable at `x`, `f (x + t • v) = g (c + t)` for every scalar `t` near `0` and
 `g` has derivative `g'` at `c`, then the derivative of `f` at `x` sends `v` to `g'`. -/

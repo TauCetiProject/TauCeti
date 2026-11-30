@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Homogenize
 public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.MvPolynomial.L1Norm
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Basic
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 
 /-!

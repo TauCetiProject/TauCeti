@@ -21,6 +21,8 @@ import TauCeti.CategoryTheory.Adjunction.Representable
 
 This file develops basic properties of Mathlib's `CategoryTheory.Functor.sheafPullback`:
 
+* **Sheafified left Kan extensions**: `sheafifiedLeftKanExtensionHomEquiv` combines the two
+  universal properties and is natural in the receiving sheaf.
 * **Colimits and additivity**: `isLeftAdjoint_sheafPullback` and `sheafPullback_additive`.
 * **Functoriality**: mate transport yields `sheafPullbackId`, `sheafPullbackComp`,
   `sheafPullbackIso`, `sheafPullbackId'`, `sheafPullbackComp'`, and the coherence laws
@@ -73,6 +75,55 @@ instance sheafPullback_additive [Preadditive A] : (u.sheafPullback A J K).Additi
   (u.sheafAdjunctionContinuous A J K).left_adjoint_additive
 
 end Exactness
+
+section SheafifiedLeftKanExtension
+
+variable {C D A : Type*} [Category* C] [Category* D] [Category* A]
+variable (F : C ⥤ D) (J : GrothendieckTopology C) (K : GrothendieckTopology D)
+variable [F.IsContinuous J K] [HasWeakSheafify K A]
+variable (P : Sheaf J A) (G : Dᵒᵖ ⥤ A) (η : P.obj ⟶ F.op ⋙ G)
+variable [G.IsLeftKanExtension η]
+
+/-- The combined universal property of left Kan extension and sheafification. -/
+def sheafifiedLeftKanExtensionHomEquiv (Q : Sheaf K A) :
+    ((presheafToSheaf K A).obj G ⟶ Q) ≃ (P ⟶ (F.sheafPushforwardContinuous A J K).obj Q) :=
+  ((sheafificationAdjunction K A).homEquiv G Q).trans <|
+    (G.homEquivOfIsLeftKanExtension η Q.obj).trans
+      (Sheaf.homEquiv (X := P) (Y := (F.sheafPushforwardContinuous A J K).obj Q)).symm
+
+/-- On the underlying presheaves the equivalence restricts along the two units. -/
+@[simp]
+theorem sheafifiedLeftKanExtensionHomEquiv_apply_hom {Q : Sheaf K A}
+    (f : (presheafToSheaf K A).obj G ⟶ Q) :
+    (F.sheafifiedLeftKanExtensionHomEquiv J K P G η Q f).hom =
+      η ≫ whiskerLeft F.op (toSheafify K G ≫ f.hom) := by
+  unfold sheafifiedLeftKanExtensionHomEquiv
+  rfl
+
+/-- The combined universal property is natural in the receiving sheaf. -/
+@[reassoc]
+theorem sheafifiedLeftKanExtensionHomEquiv_naturality {Q Q' : Sheaf K A}
+    (f : (presheafToSheaf K A).obj G ⟶ Q) (g : Q ⟶ Q') :
+    F.sheafifiedLeftKanExtensionHomEquiv J K P G η Q' (f ≫ g) =
+      F.sheafifiedLeftKanExtensionHomEquiv J K P G η Q f ≫
+        (F.sheafPushforwardContinuous A J K).map g := by
+  ext : 1
+  simp only [ObjectProperty.FullSubcategory.comp_hom,
+    sheafifiedLeftKanExtensionHomEquiv_apply_hom]
+  apply NatTrans.ext
+  funext X
+  -- Evaluate the two composites of presheaf maps at the same source object.
+  change η.app X ≫ ((toSheafify K G).app (F.op.obj X) ≫
+      (f.hom.app (F.op.obj X) ≫ g.hom.app (F.op.obj X))) =
+    (η.app X ≫ (toSheafify K G).app (F.op.obj X) ≫ f.hom.app (F.op.obj X)) ≫
+      ((F.sheafPushforwardContinuous A J K).map g).hom.app X
+  have hg := Functor.sheafPushforwardContinuous_map_hom_app F A J K g X
+  let e := η.app X ≫ (toSheafify K G).app (F.op.obj X) ≫ f.hom.app (F.op.obj X)
+  calc
+    _ = e ≫ g.hom.app (F.op.obj X) := by simp only [e, Category.assoc]
+    _ = _ := congrArg (e ≫ ·) hg.symm
+
+end SheafifiedLeftKanExtension
 
 section Functoriality
 
