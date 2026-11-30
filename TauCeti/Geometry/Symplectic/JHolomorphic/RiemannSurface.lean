@@ -681,7 +681,7 @@ private theorem eventually_apply_eq_self_of_comp_eq (hu : ContMDiff 𝓘(ℝ, �
 connected Hausdorff Riemann surface, let `u` be a `C¹` pseudoholomorphic map into an almost complex
 manifold and `φ` a continuous self-map with `u ∘ φ = u`. If `φ` fixes a point at which `u` is
 immersed, then `φ` is the identity. -/
-theorem eq_id_of_comp_eq_of_isPseudoholomorphic [ConnectedSpace S] [T2Space S]
+theorem eq_id_of_comp_eq_of_isPseudoholomorphic [PreconnectedSpace S] [T2Space S]
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     {φ : S → S} (hφ : Continuous φ) (hφu : u ∘ φ = u) {z : S}
     (hz : mfderiv 𝓘(ℝ, ℂ) I u z ≠ 0) (hφz : φ z = z) : φ = id := by
@@ -711,26 +711,29 @@ theorem eq_id_of_comp_eq_of_isPseudoholomorphic [ConnectedSpace S] [T2Space S]
 
 /-- **Finitely many reparametrizations preserve a nonconstant closed curve.** On a compact
 connected Hausdorff Riemann surface, a nonconstant `C¹` pseudoholomorphic map `u` into an almost
-complex manifold satisfies `u ∘ φ = u` for only finitely many homeomorphisms `φ`: such a `φ` is
-determined by the image of one immersed point `z`, which lies in the finite fibre `u⁻¹(u z)`. -/
-theorem finite_setOf_comp_eq_of_isPseudoholomorphic [CompactSpace S] [ConnectedSpace S]
+complex manifold satisfies `u ∘ φ = u` for only finitely many homeomorphisms `φ`. -/
+theorem finite_setOf_comp_eq_of_isPseudoholomorphic [CompactSpace S] [PreconnectedSpace S]
     [T2Space S] (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     {φ : S ≃ₜ S | u ∘ φ = u}.Finite := by
+  -- Such a `φ` is determined by the image of one immersed point `z`, which lies in the finite
+  -- fibre `u⁻¹(u z)`.
+  have : Nonempty S := ⟨hne.choose⟩
   have := infinite_of_nontrivial_model (E := ℂ) (X := S)
   obtain ⟨z, hz⟩ :=
     (finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic hu hJu hne).infinite_compl.nonempty
   refine Set.Finite.of_finite_image (f := fun φ : S ≃ₜ S ↦ φ z)
     ((finite_preimage_singleton_of_isPseudoholomorphic hu hJu hne (u z)).subset ?_)
-    fun φ hφ ψ hψ h ↦ ?_
+    fun φ (hφ : u ∘ φ = u) ψ (hψ : u ∘ ψ = u) h ↦ ?_
   · rintro _ ⟨φ, hφ, rfl⟩
     exact congrFun hφ z
   -- `ψ⁻¹ ∘ φ` preserves `u` and fixes `z`, so it is the identity.
+  simp only at h
   have hψφ : u ∘ (ψ.symm ∘ φ) = u := funext fun x ↦
-    calc u (ψ.symm (φ x)) = u (ψ (ψ.symm (φ x))) := (congrFun (hψ : u ∘ ψ = u) _).symm
+    calc u (ψ.symm (φ x)) = u (ψ (ψ.symm (φ x))) := (congrFun hψ _).symm
       _ = u x := by rw [ψ.apply_symm_apply]; exact congrFun hφ x
   have hid := eq_id_of_comp_eq_of_isPseudoholomorphic hu hJu
-    (ψ.symm.continuous.comp φ.continuous) hψφ hz (by simp [show φ z = ψ z from h])
+    (ψ.symm.continuous.comp φ.continuous) hψφ hz (by simp [h])
   ext x
   simpa using congrArg ψ (congrFun hid x)
 

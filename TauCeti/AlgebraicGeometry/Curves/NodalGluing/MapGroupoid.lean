@@ -44,9 +44,9 @@ its special points (`AuxiliaryAut.finite_isotropy_iff_of_forall_apply_eq`). More
 isotropy group is finite as soon as, on every component, only finitely many diffeomorphisms fixing
 the special points intertwine the restriction of `u`
 (`AuxiliaryAut.finite_isotropy_of_forall_finite_setOf`). On a component where `u` is constant this
-is the pointed stability of the component; on a component where `u` is a nonconstant
-pseudoholomorphic curve it holds without any condition on the special points, which gives the
-stability theorem for prestable maps (`TauCeti.IsPrestableMap.finite_isotropy_iff`).
+is the pointed stability of the component; on a compact Hausdorff component where `u` is a
+nonconstant pseudoholomorphic curve it holds without any condition on the special points, which
+gives the stability theorem for prestable maps (`TauCeti.IsPrestableMap.finite_isotropy_iff`).
 
 The maps out of curves with `N` ordered and `R` auxiliary marks form the **map groupoid**
 `(AuxiliaryMarkedCurve.mapFunctor I n N R Y).Elements`: the category of elements of the functor
@@ -219,16 +219,17 @@ theorem finite_isotropy_of_forall_finite_fixingSubgroup [Finite ι] [Finite Flag
 
 /-- **Finite isotropy from the components.** For finitely many connected components, flag pairs
 and auxiliary labels, if on every component only finitely many diffeomorphisms fixing the special
-points intertwine the restriction of `u`, the isotropy group of `u` is finite. An isotropy element
-permutes the finitely many components, branches and auxiliary labels; one acting trivially on them
-restricts on each component to such a diffeomorphism, and is determined by these restrictions. -/
+points intertwine the restriction of `u`, the isotropy group of `u` is finite. -/
 theorem finite_isotropy_of_forall_finite_setOf [Finite ι] [Finite Flag] [Finite R]
     [∀ i, ConnectedSpace (X i)]
     (h : ∀ i, {φ : Diffeomorph.fixingSubgroup (I := I) (n := n) (m.specialPoints i) |
       ∀ x, u ⟨i, (φ : X i ≃ₘ^n⟮I, I⟯ X i) x⟩ = u ⟨i, x⟩}.Finite) :
     Finite (isotropy I n m u) := by
+  -- An isotropy element permutes the finitely many components, branches and auxiliary labels.
   -- The ordered isotropy elements acting trivially on components and branches embed in the
-  -- product of the componentwise sets.
+  -- product of the componentwise sets `S i`.
+  let S (i : ι) : Set (Diffeomorph.fixingSubgroup (I := I) (n := n) (m.specialPoints i)) :=
+    {φ | ∀ x, u ⟨i, (φ : X i ≃ₘ^n⟮I, I⟯ X i) x⟩ = u ⟨i, x⟩}
   let H : Subgroup (ordered I n m) := (isotropy I n m u).comap (ordered I n m).subtype
   let f := (combinatorialAction I n m).comp H.subtype
   have hf (e : f.ker) : e.val.val ∈ (combinatorialAction I n m).ker :=
@@ -237,9 +238,7 @@ theorem finite_isotropy_of_forall_finite_setOf [Finite ι] [Finite Flag] [Finite
   have hker : Finite f.ker := Finite.of_injective
     (fun e i ↦ (⟨kernelComponent I n m ⟨e.val.val, hf e⟩ i, fun x ↦ by
       rw [mk_kernelComponent_apply]
-      exact mem_isotropy_iff_forall.mp e.val.property ⟨i, x⟩⟩ : {φ : Diffeomorph.fixingSubgroup
-        (I := I) (n := n) (m.specialPoints i) |
-          ∀ x, u ⟨i, (φ : X i ≃ₘ^n⟮I, I⟯ X i) x⟩ = u ⟨i, x⟩}))
+      exact mem_isotropy_iff_forall.mp e.val.property ⟨i, x⟩⟩ : S i))
     fun e e' hee' ↦ by
       have := kernelComponent_injective (funext fun i ↦ congrArg Subtype.val (congrFun hee' i))
       exact Subtype.ext <| Subtype.ext <| Subtype.mk.inj this

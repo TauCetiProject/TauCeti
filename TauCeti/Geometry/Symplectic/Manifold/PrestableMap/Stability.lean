@@ -14,26 +14,28 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 
 Let `u` be a prestable map (`TauCeti.IsPrestableMap`) from a marked nodal curve, with finitely many
 compact connected Hausdorff normalization components `C i`, finitely many flag pairs and finitely
-many marks, to a finite-dimensional boundaryless manifold `X` with a smooth almost complex
-structure `J`. Its automorphisms are the automorphisms of the marked curve intertwining it, the
-isotropy group `TauCeti.NodalGluing.AuxiliaryAut.isotropy`. This file proves the **stability
+many auxiliary labels, to a finite-dimensional boundaryless manifold `X` with a smooth almost
+complex structure `J`. Its automorphisms are the automorphisms of the marked curve intertwining it,
+the isotropy group `TauCeti.NodalGluing.AuxiliaryAut.isotropy`. This file proves the **stability
 theorem** (`TauCeti.IsPrestableMap.finite_isotropy_iff`): the isotropy group of `u` is finite
-exactly when every component on which `u` is constant has finitely many biholomorphisms fixing its
-special points, that is, when every constant component is a stable pointed curve. Nothing is asked
-of the components on which `u` is not constant: a nonconstant unmarked sphere or torus is allowed.
-No taming form, compactness or Hausdorffness of `X`, and no genericity of `J` enters.
+exactly when every component on which `u` is constant has finitely many `C^n` diffeomorphisms
+(biholomorphisms when `n ≥ 1`) fixing its special points; for `n ≥ 1` this says that every
+constant component is a stable pointed curve. Nothing is asked of the components on which `u` is
+not constant: a nonconstant unmarked sphere or torus is allowed. No taming form, compactness or
+Hausdorffness of `X`, and no genericity of `J` enters.
 
-* **Constant components.** If the isotropy group is finite, every biholomorphism of a constant
-  component fixing its special points, extended by the identity, is an isotropy element, so there
-  are finitely many (`TauCeti.NodalGluing.AuxiliaryAut.finite_fixingSubgroup_of_finite_isotropy`).
+* **Constant components.** If the isotropy group is finite, every `C^n` diffeomorphism of a
+  constant component fixing its special points, extended by the identity, is an isotropy element,
+  so there are finitely many
+  (`TauCeti.NodalGluing.AuxiliaryAut.finite_fixingSubgroup_of_finite_isotropy`).
 * **Nonconstant components.** On a component `C i` where `u` is not constant, only finitely many
   homeomorphisms `φ` satisfy `u ∘ φ = u`
   (`TauCeti.finite_setOf_comp_eq_of_isPseudoholomorphic`): such a `φ` is determined by the image of
   one point `z` at which `u` is immersed, and that image lies in the finite fibre `u⁻¹(u z)`.
 * **Assembly.** An isotropy element permutes the finitely many components, branches and auxiliary
-  labels. One acting trivially on them restricts on every component to a biholomorphism fixing the
-  special points and intertwining `u`, and is determined by these restrictions; on each component
-  there are finitely many by the two previous points
+  labels. One acting trivially on them restricts on every component to a `C^n` diffeomorphism
+  fixing the special points and intertwining `u`, and is determined by these restrictions; on each
+  component there are finitely many by the two previous points
   (`TauCeti.NodalGluing.AuxiliaryAut.finite_isotropy_of_forall_finite_setOf`).
 
 Pardon stabilizes the nonconstant components by adding the preimages of finitely many transverse
@@ -74,8 +76,8 @@ namespace IsPrestableMap
 compact connected Hausdorff normalization components, finitely many flag pairs and finitely many
 auxiliary labels, to a finite-dimensional boundaryless manifold with a smooth almost complex
 structure, the automorphisms of the marked curve intertwining `u` form a finite group exactly when
-every component on which `u` is constant has finitely many automorphisms fixing its special
-points. -/
+every component on which `u` is constant has finitely many `C^n` diffeomorphisms fixing its
+special points. -/
 theorem finite_isotropy_iff [Finite ι] [Finite Flag] [Finite R] [∀ i, CompactSpace (C i)]
     [∀ i, ConnectedSpace (C i)] [∀ i, T2Space (C i)] (hu : IsPrestableMap J d u) :
     Finite (AuxiliaryAut.isotropy 𝓘(ℂ) n m u) ↔
