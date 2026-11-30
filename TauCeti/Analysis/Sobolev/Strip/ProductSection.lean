@@ -9,7 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Sobolev.Strip.Jet
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Sobolev.Cylinder
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -17,28 +18,33 @@ import TauCeti.MeasureTheory.Function.Lp.Iterated
 /-!
 # Pairings of sections of the strip with product sections
 
-Let `V` be a real inner product space and `η : ℝ × ℝ → V` a section of the trivial bundle over the
-strip `ℝ × [0, 1]`, square integrable for `TauCeti.StripSobolev.stripMeasure`. Its slice pairing
-with a path `ψ : ℝ → V` is the function `s ↦ ∫₀¹ ⟪ψ(t), η(s, t)⟫`. This file shows how slice
-pairings compute the pairings of `η` with product sections `φ(s) ψ(t)`, bounds their growth, and
-shows that the slice pairings with the members of a Hilbert basis of `L²((0, 1], V)` determine
-`η`. These are the steps of separation of variables by which an operator `∂s + B` on the strip,
-with `B` diagonalizable on the segments `{s} × [0, 1]`, is shown to have dense range. The
-corresponding statements on the cylinder, for complex inner product spaces and loops, are in
-`TauCeti.Analysis.Sobolev.Cylinder.Slice.Basic`.
+Let `𝕜` be `ℝ` or `ℂ`, `V` an inner product space over `𝕜` and `η : ℝ × ℝ → V` a section of the
+trivial bundle over the strip `ℝ × [0, 1]`, square integrable for
+`TauCeti.StripSobolev.stripMeasure`. Its slice pairing with a path `ψ : ℝ → V` is the function
+`s ↦ ∫₀¹ Re ⟪ψ(t), η(s, t)⟫`. This file shows how slice pairings compute the pairings of `η` with
+product sections `φ(s) ψ(t)`, bounds their growth, and shows for real `V` that the slice pairings
+with the members of a Hilbert basis of `L²((0, 1], V)` determine `η`. These are the steps of
+separation of variables by which an operator `∂s + B` on the strip or the cylinder, with `B`
+diagonalizable on the segments `{s} × [0, 1]`, is shown to have dense range. The statements
+specific to loops on the cylinder are in `TauCeti.Analysis.Sobolev.Cylinder.Slice.Basic`.
 
 ## Main results
 
-* `TauCeti.StripSobolev.integral_inner_smul_eq_integral_mul_slice`: Fubini's theorem for the
+* `TauCeti.StripSobolev.integrable_re_inner_smul`: the pairing of `η` with a product section
+  `φ(s) ψ(t)` is integrable on the strip.
+* `TauCeti.StripSobolev.integral_re_inner_smul_eq_integral_mul_slice`: Fubini's theorem for the
   pairing of `η` with a product section `φ(s) ψ(t)`.
-* `TauCeti.StripSobolev.locallyIntegrable_slice_inner`: the slice pairing with a continuous path is
-  locally integrable.
-* `TauCeti.StripSobolev.integral_abs_slice_inner_le`: the integral of the absolute value of the
+* `TauCeti.StripSobolev.integrableOn_slice_re_inner` and
+  `TauCeti.StripSobolev.locallyIntegrable_slice_re_inner`: the slice pairing with a continuous path
+  is locally integrable.
+* `TauCeti.StripSobolev.integral_abs_slice_re_inner_le`: the integral of the absolute value of the
   slice pairing over `[a, b]` is bounded by `((b - a) B² + ‖η‖²_{L²}) / 2` when `‖ψ‖ ≤ B` on
   `[0, 1]`.
-* `TauCeti.StripSobolev.ae_eq_zero_of_forall_slice_inner_ae_eq_zero`: if the slice pairings of `η`
-  with the members of a Hilbert basis of `L²((0, 1], V)` vanish almost everywhere, then `η`
-  vanishes almost everywhere.
+* `TauCeti.StripSobolev.ae_eq_zero_of_ae_ae_eq_zero`: Fubini's theorem for the zero set, a section
+  vanishing on almost every segment `{s} × [0, 1]` vanishes almost everywhere.
+* `TauCeti.StripSobolev.ae_eq_zero_of_forall_slice_inner_ae_eq_zero`: if the slice pairings of a
+  real `η` with the members of a Hilbert basis of `L²((0, 1], V)` vanish almost everywhere, then
+  `η` vanishes almost everywhere.
 -/
 
 public section
@@ -52,31 +58,43 @@ namespace TauCeti.StripSobolev
 
 local notation "μ₁" => (volume.restrict (Ioc (0 : ℝ) 1))
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {η : ℝ × ℝ → V}
+section RCLike
+
+variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] {η : ℝ × ℝ → V}
+
+/-- The pairing of `η` with a product section `φ(s) ψ(t)`, for `φ` continuous with compact support
+and `ψ` continuous, is integrable on the strip. -/
+theorem integrable_re_inner_smul [NormedSpace ℝ V] (hη : MemLp η 2 stripMeasure) {φ : ℝ → ℝ}
+    (hφ : Continuous φ) (hφc : HasCompactSupport φ) {ψ : ℝ → V} (hψ : Continuous ψ) :
+    Integrable (fun z ↦ RCLike.re (inner 𝕜 (φ z.1 • ψ z.2) (η z))) stripMeasure :=
+  ((CylinderSobolev.memLp_smul_of_hasCompactSupport hφ hφc hψ 2).integrable_inner
+    (𝕜 := 𝕜) hη).re
 
 /-- **Fubini for product sections.** Pairing `η` with `φ(s) ψ(t)` over the strip, for `φ`
 continuous with compact support and `ψ` continuous, integrates `φ` against the slice pairing
-`s ↦ ∫₀¹ ⟪ψ(t), η(s, t)⟫`. -/
-theorem integral_inner_smul_eq_integral_mul_slice (hη : MemLp η 2 stripMeasure) {φ : ℝ → ℝ}
-    (hφ : Continuous φ) (hφc : HasCompactSupport φ) {ψ : ℝ → V} (hψ : Continuous ψ) :
-    ∫ z, ⟪φ z.1 • ψ z.2, η z⟫ ∂stripMeasure =
-      ∫ s, φ s * ∫ t in Icc (0 : ℝ) 1, ⟪ψ t, η (s, t)⟫ := by
-  have hint : Integrable (fun z ↦ ⟪φ z.1 • ψ z.2, η z⟫) stripMeasure :=
-    (CylinderSobolev.memLp_smul_of_hasCompactSupport hφ hφc hψ 2).integrable_inner (𝕜 := ℝ) hη
+`s ↦ ∫₀¹ Re ⟪ψ(t), η(s, t)⟫`. -/
+theorem integral_re_inner_smul_eq_integral_mul_slice [NormedSpace ℝ V] [IsScalarTower ℝ 𝕜 V]
+    (hη : MemLp η 2 stripMeasure) {φ : ℝ → ℝ} (hφ : Continuous φ) (hφc : HasCompactSupport φ)
+    {ψ : ℝ → V} (hψ : Continuous ψ) :
+    ∫ z, RCLike.re (inner 𝕜 (φ z.1 • ψ z.2) (η z)) ∂stripMeasure =
+      ∫ s, φ s * ∫ t in Icc (0 : ℝ) 1, RCLike.re (inner 𝕜 (ψ t) (η (s, t))) := by
+  have hint := integrable_re_inner_smul (𝕜 := 𝕜) hη hφ hφc hψ
   rw [stripMeasure_eq_prod] at hint ⊢
   rw [integral_prod _ hint]
   refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
-  simp only [real_inner_smul_left]
+  have hre (r : ℝ) (x y : V) : RCLike.re (inner 𝕜 (r • x) y) = r * RCLike.re (inner 𝕜 x y) := by
+    rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), inner_smul_real_left, RCLike.smul_re]
+  simp only [hre]
   exact integral_const_mul _ _
 
-/-- The pairing `⟪ψ(t), η(s, t)⟫` with a path `ψ` bounded by `B` on `[0, 1]` is integrable on
+/-- The pairing `Re ⟪ψ(t), η(s, t)⟫` with a path `ψ` bounded by `B` on `[0, 1]` is integrable on
 `[a, b] × [0, 1]`, and bounded there by `(B² + ‖η‖²) / 2`. -/
-private theorem integrable_inner_prod_Icc (hη : MemLp η 2 stripMeasure) {ψ : ℝ → V}
+private theorem integrable_re_inner_prod_Icc (hη : MemLp η 2 stripMeasure) {ψ : ℝ → V}
     (hψ : Continuous ψ) {B : ℝ} (hB : ∀ t ∈ Icc (0 : ℝ) 1, ‖ψ t‖ ≤ B) (a b : ℝ) :
-    Integrable (fun z : ℝ × ℝ ↦ ⟪ψ z.2, η z⟫)
+    Integrable (fun z : ℝ × ℝ ↦ RCLike.re (inner 𝕜 (ψ z.2) (η z)))
         ((volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1))) ∧
       ∀ᵐ z ∂(volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1)),
-        ‖⟪ψ z.2, η z⟫‖ ≤ (B ^ 2 + ‖η z‖ ^ 2) / 2 := by
+        ‖RCLike.re (inner 𝕜 (ψ z.2) (η z))‖ ≤ (B ^ 2 + ‖η z‖ ^ 2) / 2 := by
   set μ : Measure (ℝ × ℝ) := (volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1))
   have hμ : μ ≤ stripMeasure := by
     rw [stripMeasure_eq_prod]
@@ -85,24 +103,32 @@ private theorem integrable_inner_prod_Icc (hη : MemLp η 2 stripMeasure) {ψ : 
     ((Measure.ae_prod_mem_iff_ae_ae_mem (MeasurableSet.univ.prod measurableSet_Icc)).2
       (ae_of_all _ fun _ ↦ (ae_restrict_mem measurableSet_Icc).mono fun _ ht ↦
         ⟨mem_univ _, ht⟩)).mono fun _ hz ↦ hz.2
-  have hbound : ∀ᵐ z ∂μ, ‖⟪ψ z.2, η z⟫‖ ≤ (B ^ 2 + ‖η z‖ ^ 2) / 2 := by
+  have hbound : ∀ᵐ z ∂μ, ‖RCLike.re (inner 𝕜 (ψ z.2) (η z))‖ ≤ (B ^ 2 + ‖η z‖ ^ 2) / 2 := by
     filter_upwards [hmem] with z hz
-    have h1 := norm_inner_le_norm (𝕜 := ℝ) (ψ z.2) (η z)
+    have h1 := (RCLike.norm_re_le_norm (inner 𝕜 (ψ z.2) (η z))).trans
+      (norm_inner_le_norm (𝕜 := 𝕜) (ψ z.2) (η z))
     have h2 : ‖ψ z.2‖ * ‖η z‖ ≤ B * ‖η z‖ := mul_le_mul_of_nonneg_right (hB _ hz) (norm_nonneg _)
     have h3 := two_mul_le_add_sq B ‖η z‖
     nlinarith
   have hη2 : Integrable (fun z ↦ ‖η z‖ ^ 2) stripMeasure :=
     (memLp_two_iff_integrable_sq_norm hη.aestronglyMeasurable).1 hη
   refine ⟨Integrable.mono' (((integrable_const _).add (hη2.mono_measure hμ)).div_const 2)
-    ((hψ.comp continuous_snd).aestronglyMeasurable.inner
-      (hη.aestronglyMeasurable.mono_measure hμ)) hbound, hbound⟩
+    ((hψ.comp continuous_snd).aestronglyMeasurable.inner (𝕜 := 𝕜)
+      (hη.aestronglyMeasurable.mono_measure hμ)).re hbound, hbound⟩
+
+/-- The slice pairing `s ↦ ∫₀¹ Re ⟪ψ(t), η(s, t)⟫` of `η` with a continuous `ψ` bounded on
+`[0, 1]` is integrable on every interval `[a, b]`. -/
+theorem integrableOn_slice_re_inner (hη : MemLp η 2 stripMeasure) {ψ : ℝ → V}
+    (hψ : Continuous ψ) {B : ℝ} (hB : ∀ t ∈ Icc (0 : ℝ) 1, ‖ψ t‖ ≤ B) (a b : ℝ) :
+    IntegrableOn (fun s ↦ ∫ t in Icc (0 : ℝ) 1, RCLike.re (inner 𝕜 (ψ t) (η (s, t)))) (Icc a b) :=
+  (integrable_re_inner_prod_Icc hη hψ hB a b).1.integral_prod_left
 
 /-- **Growth of the slice pairing.** If `‖ψ‖ ≤ B` on `[0, 1]` and `‖η‖²` is integrable on the
 strip, the integral over `[a, b]` of the absolute value of the slice pairing
-`s ↦ ∫₀¹ ⟪ψ(t), η(s, t)⟫` is at most `((b - a) B² + ∫ ‖η‖²) / 2`. -/
-theorem integral_abs_slice_inner_le (hη : MemLp η 2 stripMeasure) {ψ : ℝ → V}
+`s ↦ ∫₀¹ Re ⟪ψ(t), η(s, t)⟫` is at most `((b - a) B² + ∫ ‖η‖²) / 2`. -/
+theorem integral_abs_slice_re_inner_le (hη : MemLp η 2 stripMeasure) {ψ : ℝ → V}
     (hψ : Continuous ψ) {B : ℝ} (hB : ∀ t ∈ Icc (0 : ℝ) 1, ‖ψ t‖ ≤ B) {a b : ℝ} (hab : a ≤ b) :
-    ∫ s in Icc a b, |∫ t in Icc (0 : ℝ) 1, ⟪ψ t, η (s, t)⟫| ≤
+    ∫ s in Icc a b, |∫ t in Icc (0 : ℝ) 1, RCLike.re (inner 𝕜 (ψ t) (η (s, t)))| ≤
       ((b - a) * B ^ 2 + ∫ z, ‖η z‖ ^ 2 ∂stripMeasure) / 2 := by
   set μ : Measure (ℝ × ℝ) := (volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1))
   have hμ : μ ≤ stripMeasure := by
@@ -112,15 +138,15 @@ theorem integral_abs_slice_inner_le (hη : MemLp η 2 stripMeasure) {ψ : ℝ �
     simp [μ, Measure.real, ← univ_prod_univ, Measure.prod_prod, Real.volume_Icc, hab]
   have hη2 : Integrable (fun z ↦ ‖η z‖ ^ 2) stripMeasure :=
     (memLp_two_iff_integrable_sq_norm hη.aestronglyMeasurable).1 hη
-  obtain ⟨hg, hgG⟩ := integrable_inner_prod_Icc hη hψ hB a b
+  obtain ⟨hg, hgG⟩ := integrable_re_inner_prod_Icc (𝕜 := 𝕜) hη hψ hB a b
   have hG : Integrable (fun z : ℝ × ℝ ↦ (B ^ 2 + ‖η z‖ ^ 2) / 2) μ :=
     ((integrable_const _).add (hη2.mono_measure hμ)).div_const _
-  calc ∫ s in Icc a b, |∫ t in Icc (0 : ℝ) 1, ⟪ψ t, η (s, t)⟫|
-      ≤ ∫ s in Icc a b, ∫ t in Icc (0 : ℝ) 1, ‖⟪ψ t, η (s, t)⟫‖ :=
+  calc ∫ s in Icc a b, |∫ t in Icc (0 : ℝ) 1, RCLike.re (inner 𝕜 (ψ t) (η (s, t)))|
+      ≤ ∫ s in Icc a b, ∫ t in Icc (0 : ℝ) 1, ‖RCLike.re (inner 𝕜 (ψ t) (η (s, t)))‖ :=
         integral_mono hg.integral_prod_left.abs hg.norm.integral_prod_left fun s ↦ by
           rw [← Real.norm_eq_abs]
           exact norm_integral_le_integral_norm _
-    _ = ∫ z, ‖⟪ψ z.2, η z⟫‖ ∂μ := (integral_prod _ hg.norm).symm
+    _ = ∫ z, ‖RCLike.re (inner 𝕜 (ψ z.2) (η z))‖ ∂μ := (integral_prod _ hg.norm).symm
     _ ≤ ∫ z, (B ^ 2 + ‖η z‖ ^ 2) / 2 ∂μ := integral_mono_ae hg.norm hG hgG
     _ = ((b - a) * B ^ 2 + ∫ z, ‖η z‖ ^ 2 ∂μ) / 2 := by
         rw [integral_div, integral_add (integrable_const _) (hη2.mono_measure hμ),
@@ -129,20 +155,40 @@ theorem integral_abs_slice_inner_le (hη : MemLp η 2 stripMeasure) {ψ : ℝ �
         have := integral_mono_measure hμ (ae_of_all _ fun z ↦ by positivity) hη2
         linarith
 
-/-- The slice pairing `s ↦ ∫₀¹ ⟪ψ(t), η(s, t)⟫` of `η` with a continuous path `ψ` is locally
+/-- The slice pairing `s ↦ ∫₀¹ Re ⟪ψ(t), η(s, t)⟫` of `η` with a continuous path `ψ` is locally
 integrable. -/
-theorem locallyIntegrable_slice_inner (hη : MemLp η 2 stripMeasure) {ψ : ℝ → V}
+theorem locallyIntegrable_slice_re_inner (hη : MemLp η 2 stripMeasure) {ψ : ℝ → V}
     (hψ : Continuous ψ) :
-    LocallyIntegrable fun s ↦ ∫ t in Icc (0 : ℝ) 1, ⟪ψ t, η (s, t)⟫ := by
+    LocallyIntegrable fun s ↦ ∫ t in Icc (0 : ℝ) 1, RCLike.re (inner 𝕜 (ψ t) (η (s, t))) := by
   obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn hψ.continuousOn
   refine locallyIntegrable_iff.2 fun k hk ↦ ?_
   obtain ⟨R, hR⟩ := hk.isBounded.subset_closedBall 0
-  have h : IntegrableOn (fun s ↦ ∫ t in Icc (0 : ℝ) 1, ⟪ψ t, η (s, t)⟫) (Icc (-|R|) |R|) :=
-    (integrable_inner_prod_Icc hη hψ hB (-|R|) |R|).1.integral_prod_left
-  refine h.mono_set fun x hx ↦ ?_
+  refine (integrableOn_slice_re_inner hη hψ hB (-|R|) |R|).mono_set fun x hx ↦ ?_
   have := hR hx
   rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at this
   exact ⟨by linarith [neg_abs_le x, le_abs_self R], by linarith [le_abs_self x, le_abs_self R]⟩
+
+end RCLike
+
+/-- **Fubini for the zero set.** A section of the strip that vanishes almost everywhere on almost
+every segment `{s} × [0, 1]` vanishes almost everywhere on the strip. -/
+theorem ae_eq_zero_of_ae_ae_eq_zero {E : Type*} [NormedAddCommGroup E] {η : ℝ × ℝ → E}
+    (hη : AEStronglyMeasurable η stripMeasure)
+    (h : ∀ᵐ s, ∀ᵐ t ∂volume.restrict (Icc (0 : ℝ) 1), η (s, t) = 0) :
+    η =ᵐ[stripMeasure] 0 := by
+  rw [stripMeasure_eq_prod] at hη ⊢
+  -- Pass to a strongly measurable representative to apply Fubini's theorem to the zero set.
+  have h' : ∀ᵐ s, ∀ᵐ t ∂volume.restrict (Icc (0 : ℝ) 1), hη.mk η (s, t) = 0 := by
+    filter_upwards [Measure.ae_ae_of_ae_prod hη.ae_eq_mk, h] with s h1 h2
+    filter_upwards [h1, h2] with t ht1 ht2
+    rw [← ht1, ht2]
+  have hmeas : MeasurableSet {z : ℝ × ℝ | hη.mk η z = 0} :=
+    hη.stronglyMeasurable_mk.measurableSet_eq_fun stronglyMeasurable_const
+  filter_upwards [hη.ae_eq_mk, (Measure.ae_prod_mem_iff_ae_ae_mem hmeas).2 h'] with z h1 h2
+  rw [h1]
+  exact h2
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {η : ℝ × ℝ → V}
 
 /-- **Vanishing slice pairings force vanishing.** Let `b` be a Hilbert basis of
 `L²((0, 1], V)`. If the slice pairings `s ↦ ∫₀¹ ⟪b i (t), η(s, t)⟫` of `η` with all the `b i`
@@ -173,18 +219,8 @@ theorem ae_eq_zero_of_forall_slice_inner_ae_eq_zero [SecondCountableTopology V]
         _ = 0 := (setIntegral_congr_set Ioc_ae_eq_Icc).trans (by simpa using hsb i)
     filter_upwards [hs.coeFn_toLp, Lp.coeFn_zero V 2 μ₁] with t h1 h2
     rw [← h1, h0, h2, Pi.zero_apply]
-  -- Pass to a strongly measurable representative to apply Fubini's theorem to the zero set.
-  have hηη' : η =ᵐ[(volume : Measure ℝ).prod μ₁] hηp.aestronglyMeasurable.mk η :=
-    hηp.aestronglyMeasurable.ae_eq_mk
-  have h' : ∀ᵐ s, ∀ᵐ t ∂μ₁, hηp.aestronglyMeasurable.mk η (s, t) = 0 := by
-    filter_upwards [Measure.ae_ae_of_ae_prod hηη', hfin] with s h1 h2
-    filter_upwards [h1, h2] with t ht1 ht2
-    rw [← ht1, ht2]
-  have hmeas : MeasurableSet {z : ℝ × ℝ | hηp.aestronglyMeasurable.mk η z = 0} :=
-    hηp.aestronglyMeasurable.stronglyMeasurable_mk.measurableSet_eq_fun stronglyMeasurable_const
-  rw [stripMeasure_eq_prod, hν]
-  filter_upwards [hηη', (Measure.ae_prod_mem_iff_ae_ae_mem hmeas).2 h'] with z h1 h2
-  rw [h1]
-  exact h2
+  refine ae_eq_zero_of_ae_ae_eq_zero hη.aestronglyMeasurable ?_
+  rw [hν]
+  exact hfin
 
 end TauCeti.StripSobolev

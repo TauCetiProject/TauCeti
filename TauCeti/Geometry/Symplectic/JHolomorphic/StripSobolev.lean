@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.ODE.BoundaryValue.Eigenbasis
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.Sobolev.Strip.ProductSection
+import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -40,11 +41,11 @@ For transverse Lagrangian `L₀` and `L₁` it is moreover onto, hence an isomor
 (`TauCeti.StripSobolev.isInvertible_cauchyRiemann`). Its range has no orthogonal complement
 (`TauCeti.StripSobolev.eq_zero_of_forall_inner_cauchyRiemann_eq_zero`), by separation of
 variables: `J d/dt` on paths `[0, 1] → V` with boundary values in `L₀` and `L₁` has an orthonormal
-eigenbasis of smooth eigenfunctions with nonzero eigenvalues `λ`
-(`TauCeti.Analysis.ODE.BoundaryValue.Eigenbasis`); on the product section `φ(s) e(t)` the
-operator acts as `(φ' + λ φ) e`, so the pairing of an orthogonal section `η` with `e` on the
-segments `{s} × [0, 1]` solves `A' = λ A` weakly with bounded local integrals, and vanishes; and
-these pairings with a Hilbert basis determine `η`
+eigenbasis with nonzero eigenvalues `λ` (`TauCeti.Analysis.ODE.BoundaryValue.Eigenbasis`), whose
+members are smooth (`TauCeti.PathSobolev.exists_hasDerivAt_and_valueL_ae_eq_of_derivL_eq`); on the
+product section `φ(s) e(t)` the operator acts as `(φ' + λ φ) e`, so the pairing of an orthogonal
+section `η` with `e` on the segments `{s} × [0, 1]` solves `A' = λ A` weakly with bounded local
+integrals, and vanishes; and these pairings with a Hilbert basis determine `η`
 (`TauCeti.Analysis.Sobolev.Strip.ProductSection`).
 
 Adding a continuous zeroth-order term `A` that vanishes for `|s|` large, the operator
@@ -70,7 +71,7 @@ Lagrangian boundary conditions
 * `TauCeti.StripSobolev.finiteDimensional_ker_jetOperator_cauchyRiemannAddJetCoeff` and
   `TauCeti.StripSobolev.isClosed_range_jetOperator_cauchyRiemannAddJetCoeff`: its realization on
   `W^{1,2}` has finite-dimensional kernel and closed range.
-* `TauCeti.StripSobolev.surjective_cauchyRiemann` and
+* `TauCeti.StripSobolev.cauchyRiemann_surjective` and
   `TauCeti.StripSobolev.isInvertible_cauchyRiemann`: with transverse Lagrangian boundary subspaces
   the Cauchy--Riemann operator is onto, hence an isomorphism `W^{1,2} ≃ L²`.
 * `TauCeti.StripSobolev.isFredholm_and_index_eq_zero_jetOperator_cauchyRiemannAddJetCoeff`:
@@ -487,12 +488,12 @@ private theorem exists_hilbertBasis_hasDerivAt_eq_neg_smul (hg : ∀ v w, ω v (
         (b i : ℝ → V) =ᵐ[μ₁] e i := by
   set Jc : V →L[ℝ] V := LinearMap.toContinuousLinearMap J.toLinearMap
   have hJJ (v : V) : Jc (Jc v) = -v := J.apply_apply v
-  have hJinv : Jc.IsInvertible := ContinuousLinearMap.isInvertible_iff_bijective.2
-    ⟨fun a b hab ↦ by simpa [hJJ] using congrArg (fun v ↦ -Jc v) hab,
-      fun v ↦ ⟨-Jc v, by simp [hJJ]⟩⟩
+  have hJinv : Jc.IsInvertible := by
+    simpa using J.isInvertible_smul_id_add_smul (a := 0) (b := 1) (by norm_num)
   have hiso {L : Submodule ℝ V} (hL' : ω.IsLagrangian L) : ∀ u ∈ L, ∀ v ∈ L, ⟪Jc u, v⟫ = 0 :=
     fun u hu v hv ↦ by
-      rw [show Jc u = J u from rfl, SymplecticForm.inner_apply_left_eq_of_apply_apply_eq_inner hg]
+      rw [LinearMap.coe_toContinuousLinearMap',
+        SymplecticForm.inner_apply_left_eq_of_apply_apply_eq_inner hg]
       exact SymplecticForm.mem_orthogonal_iff.1
         (SymplecticForm.isIsotropic_iff_le.1 hL'.isIsotropic hv) u hu
   have hdim : Module.finrank ℝ L₀ + Module.finrank ℝ L₁ = Module.finrank ℝ V := by
@@ -568,10 +569,11 @@ private theorem slice_inner_ae_eq_zero_of_hasDerivAt {e : ℝ → V} {lam : ℝ}
   have hec : Continuous e := he2.continuous
   obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (0 : ℝ) 1)
     hec.continuousOn
-  refine (locallyIntegrable_slice_inner hη hec).ae_eq_zero_of_integral_deriv_add_mul_smul_eq_zero
+  refine (locallyIntegrable_slice_re_inner (𝕜 := ℝ) hη
+    hec).ae_eq_zero_of_integral_deriv_add_mul_smul_eq_zero
     hlam (M := (B ^ 2 + ∫ z, ‖(η : ℝ × ℝ → V) z‖ ^ 2 ∂stripMeasure) / 2)
     (fun n ↦ by
-      simpa [Real.norm_eq_abs] using integral_abs_slice_inner_le hη hec hB
+      simpa [Real.norm_eq_abs] using integral_abs_slice_re_inner_le (𝕜 := ℝ) hη hec hB
         (a := n) (b := n + 1) (by linarith))
     fun φ hφ hφc ↦ ?_
   -- Test the orthogonality against the product section `φ(s) e(t)`.
@@ -589,10 +591,10 @@ private theorem slice_inner_ae_eq_zero_of_hasDerivAt {e : ℝ → V} {lam : ℝ}
         (fderiv_smul_add_apply_fderiv_smul_of_hasDerivAt he (hφ.differentiable (by simp)) z))]
     at h0
   simp_rw [smul_eq_mul]
-  rw [← integral_inner_smul_eq_integral_mul_slice hη (φ := fun s ↦ deriv φ s + lam * φ s)
+  exact (integral_re_inner_smul_eq_integral_mul_slice (𝕜 := ℝ) hη
+    (φ := fun s ↦ deriv φ s + lam * φ s)
     ((hφ.continuous_deriv (by simp)).add (continuous_const.mul hφ.continuous))
-    (hφc.deriv.add (hφc.smul_left (f := fun _ ↦ lam))) hec]
-  exact h0
+    (hφc.deriv.add (hφc.smul_left (f := fun _ ↦ lam))) hec).symm.trans h0
 
 /-- **The Cauchy--Riemann operator of the strip has no cokernel.** Let `J` be compatible with `ω`
 in the inner product of `V`, and let `L₀`, `L₁` be transverse Lagrangian subspaces. If a square
@@ -631,7 +633,7 @@ conditions: with `J` compatible with `ω` in the inner product, every `f ∈ L²
 `∂s ξ + J ∂t ξ` for some `ξ` in the Sobolev space `W^{1,2}` of the strip with boundary values in
 `L₀` and `L₁`. The range is closed (`TauCeti.StripSobolev.isClosed_range_cauchyRiemann`) and has
 no orthogonal complement (`TauCeti.StripSobolev.eq_zero_of_forall_inner_cauchyRiemann_eq_zero`). -/
-theorem surjective_cauchyRiemann (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
+theorem cauchyRiemann_surjective (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) (hL : Disjoint L₀ L₁) :
     Function.Surjective (cauchyRiemann J L₀ L₁) := by
   set K := LinearMap.range (cauchyRiemann J L₀ L₁ : H1 L₀ L₁ →ₗ[ℝ] Lp V 2 stripMeasure)
@@ -656,7 +658,7 @@ theorem isInvertible_cauchyRiemann (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     (cauchyRiemann J L₀ L₁).IsInvertible :=
   ContinuousLinearMap.isInvertible_iff_bijective.2
     ⟨LinearMap.ker_eq_bot.1 (ker_cauchyRiemann_eq_bot hg hL₀.isIsotropic hL₁.isIsotropic hL),
-      surjective_cauchyRiemann hg hL₀ hL₁ hL⟩
+      cauchyRiemann_surjective hg hL₀ hL₁ hL⟩
 
 /-- The coefficient fields of `∂s + J ∂t + τ A` are Lipschitz in `τ` on the strip, with constant a
 bound `B` of `A` there. -/
@@ -678,19 +680,6 @@ private theorem dist_cauchyRiemannAddJetCoeff_smul_le {A : ℝ × ℝ → V →L
           (ContinuousLinearMap.norm_fst_le ℝ V (V × V)) (ContinuousLinearMap.opNorm_nonneg _)
           (mul_nonneg (abs_nonneg _) hB0)
     _ = |y - x| * B := mul_one _
-
-/-- A family of coefficient fields that is Lipschitz in its parameter on the strip depends
-continuously on it in `L^∞`. -/
-private theorem tendsto_eLpNorm_sub_of_dist_le {E : Type*} [NormedAddCommGroup E]
-    {M : ℝ → ℝ × ℝ → E} {x B : ℝ} {s : Set ℝ}
-    (hM : ∀ y, AEStronglyMeasurable (M y - M x) stripMeasure)
-    (h : ∀ y (z : ℝ × ℝ), z.2 ∈ Icc (0 : ℝ) 1 → dist (M y z) (M x z) ≤ |y - x| * B) :
-    Tendsto (fun y ↦ eLpNorm (M y - M x) ∞ stripMeasure) (𝓝[s] x) (𝓝 0) := by
-  have hc : Continuous fun y : ℝ ↦ |y - x| * B := by fun_prop
-  refine tendsto_eLpNorm_sub_of_forall_dist_lt (Eventually.of_forall hM) fun r hr ↦ ?_
-  filter_upwards [nhdsWithin_le_nhds ((hc.tendsto' x 0 (by simp)).eventually (Iio_mem_nhds hr))]
-    with y hy z hz
-  exact (h y z hz).trans_lt hy
 
 /-- **Compactly supported perturbations are Fredholm of index zero.** Let `J` be compatible with
 `ω` in the inner product of `V`, let `L₀`, `L₁` be transverse Lagrangian subspaces, and let `A` be
@@ -740,12 +729,11 @@ theorem isFredholm_and_index_eq_zero_jetOperator_cauchyRiemannAddJetCoeff
   have h0 : (jetOperator 2 stripMeasure (M 0)).comp (H1 L₀ L₁).subtypeL =
       cauchyRiemann J L₀ L₁ := by
     simp only [hM, zero_smul, cauchyRiemannAddJetCoeff_zero]
-    rfl
+    rw [cauchyRiemann]
   rw [h0] at hindex
   simp only [hM, one_smul] at hF hindex
-  refine ⟨hF, hindex.trans ?_⟩
-  simpa only [ContinuousLinearMap.index_def] using
-    LinearMap.index_of_bijective (isInvertible_cauchyRiemann hg hL₀ hL₁ hL).bijective
+  exact ⟨hF, hindex.trans (ContinuousLinearMap.index_eq_zero_of_bijective _
+    (isInvertible_cauchyRiemann hg hL₀ hL₁ hL).bijective)⟩
 
 end Surjective
 

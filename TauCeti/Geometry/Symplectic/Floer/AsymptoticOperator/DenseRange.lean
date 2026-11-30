@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Analysis.Sobolev.Cylinder.Slice.Basic
+import TauCeti.Analysis.Sobolev.Strip.ProductSection
 
 /-!
 # The stationary cylinder operator at a nondegenerate orbit has dense range
@@ -110,11 +111,12 @@ private theorem slice_re_inner_ae_eq_zero_of_hasDerivAt {S : ℝ → F →L[ℝ]
       fun y ↦ by simpa using he y
   have hbd (t : ℝ) : ‖e t‖ ≤ ‖e‖ := e.norm_coe_le_norm _
   have he' : Continuous fun t : ℝ ↦ e t := e.continuous.comp (AddCircle.continuous_mk' 1)
-  refine (locallyIntegrable_slice_re_inner hη e).ae_eq_zero_of_integral_deriv_add_mul_smul_eq_zero
+  refine (StripSobolev.locallyIntegrable_slice_re_inner (𝕜 := ℂ) hη
+    he').ae_eq_zero_of_integral_deriv_add_mul_smul_eq_zero
     hlam (M := (‖e‖ ^ 2 + ∫ z, ‖η z‖ ^ 2 ∂stripMeasure) / 2)
     (fun n ↦ by
-      simpa [Real.norm_eq_abs] using integral_abs_slice_re_inner_le hη he' hbd
-        (a := n) (b := n + 1) (by linarith))
+      simpa [Real.norm_eq_abs] using StripSobolev.integral_abs_slice_re_inner_le (𝕜 := ℂ) hη he'
+        (fun t _ ↦ hbd t) (a := n) (b := n + 1) (by linarith))
     fun φ hφ hφc ↦ ?_
   -- Test the orthogonality against the product section `φ(s) e(t)`.
   obtain ⟨R, -, hR⟩ := hφc.exists_pos_le_norm
@@ -127,10 +129,10 @@ private theorem slice_re_inner_ae_eq_zero_of_hasDerivAt {S : ℝ → F →L[ℝ]
   have h0 := h _ hξ
   simp_rw [stationaryCylinderOperator_smul_of_hasDerivAt heJ (hφ.differentiable (by simp))] at h0
   simp_rw [smul_eq_mul]
-  rw [← integral_re_inner_smul_eq_integral_mul_slice hη (φ := fun s ↦ deriv φ s + lam * φ s)
+  exact (StripSobolev.integral_re_inner_smul_eq_integral_mul_slice (𝕜 := ℂ) hη
+    (φ := fun s ↦ deriv φ s + lam * φ s)
     ((hφ.continuous_deriv (by simp)).add (continuous_const.mul hφ.continuous))
-    (hφc.deriv.add (hφc.smul_left (f := fun _ ↦ lam))) he']
-  exact h0
+    (hφc.deriv.add (hφc.smul_left (f := fun _ ↦ lam))) he').symm.trans h0
 
 /-- **The stationary cylinder operator at a nondegenerate orbit has dense range.** Let `S` be a
 loop of real-linear maps of `F`, of class `C¹` and infinitesimally symplectic for
