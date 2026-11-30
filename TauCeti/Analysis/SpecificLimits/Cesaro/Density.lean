@@ -95,8 +95,7 @@ private theorem hasNaturalDensity_iUnion_block_zero {B : ℕ → Set ℕ} (hBmon
   let K := max K₁ 1
   have hKpos : 0 < K := le_max_right K₁ 1
   have hKε : 1 / ((K : ℝ) + 1) < ε :=
-    (one_div_le_one_div_of_le (by positivity)
-      (by exact_mod_cast Nat.add_le_add_right (le_max_left K₁ 1) 1)).trans_lt hK₁
+    (Nat.one_div_le_one_div (le_max_left K₁ 1)).trans_lt hK₁
   refine ⟨M K, fun N hN ↦ ?_⟩
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
   obtain ⟨k, hklo, hkhi⟩ := hMstrict.exists_mem_Ico (hM0 ▸ Nat.zero_le N)
@@ -116,8 +115,7 @@ private theorem hasNaturalDensity_iUnion_block_zero {B : ℕ → Set ℕ} (hBmon
       ((Finset.range N).filter (· ∈ B k)).card / N :=
     div_le_div_of_nonneg_right (Nat.cast_le.mpr (Finset.card_le_card hsub)) (Nat.cast_nonneg _)
   have hkε : (1 : ℝ) / ((k : ℝ) + 1) < ε :=
-    (one_div_le_one_div_of_le (by positivity)
-      (by exact_mod_cast Nat.add_le_add_right hKk 1)).trans_lt hKε
+    (Nat.one_div_le_one_div hKk).trans_lt hKε
   exact hcard.trans_lt ((hMN (lt_of_lt_of_le hKpos hKk) N hklo).trans hkε)
 
 /-- **Koopman–von Neumann lemma (forward direction).** For a nonnegative sequence `a : ℕ → ℝ`
@@ -128,9 +126,7 @@ theorem exists_hasNaturalDensity_one_tendsto_of_tendsto_cesaro {a : ℕ → ℝ}
     ∃ J : Set ℕ, HasNaturalDensity J 1 ∧ Tendsto a (atTop ⊓ 𝓟 J) (𝓝 0) := by
   -- Superlevel sets `B k = {n | 1 / (k + 1) ≤ a n}` are monotone in `k` and have density `0`.
   let B : ℕ → Set ℕ := fun k ↦ {n | 1 / ((k : ℝ) + 1) ≤ a n}
-  have hBmono : Monotone B := fun j k hjk n hn ↦ by
-    have hle : (j : ℝ) + 1 ≤ (k : ℝ) + 1 := by exact_mod_cast Nat.add_le_add_right hjk 1
-    exact (one_div_le_one_div_of_le (by positivity) hle).trans hn
+  have hBmono : Monotone B := fun _ _ hjk _ hn ↦ (Nat.one_div_le_one_div (α := ℝ) hjk).trans hn
   obtain ⟨M, hM0, hMstrict, hMN⟩ := exists_strictMono_threshold_of_hasNaturalDensity_zero
     (hasNaturalDensity_superlevel_zero ha0 h)
   -- Excise `B k` on each block `[M k, M (k + 1))`.
@@ -149,9 +145,7 @@ theorem exists_hasNaturalDensity_one_tendsto_of_tendsto_cesaro {a : ℕ → ℝ}
   have hkj : k ≤ j := Nat.lt_succ_iff.mp (hMstrict.lt_iff_lt.mp (lt_of_le_of_lt hn hjhi))
   have hnot : n ∉ B j := fun hnj ↦ hnJ (Set.mem_iUnion.mpr ⟨j, hnj, hjlo, hjhi⟩)
   rw [Set.mem_ofPred_eq, not_le] at hnot
-  have hle : (k : ℝ) + 1 ≤ (j : ℝ) + 1 := by exact_mod_cast Nat.add_le_add_right hkj 1
-  have hjε : a n < ε :=
-    hnot.trans_le ((one_div_le_one_div_of_le (by positivity) hle).trans hk.le)
+  have hjε : a n < ε := hnot.trans_le ((Nat.one_div_le_one_div hkj).trans hk.le)
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (ha0 n)]
   exact hjε
 

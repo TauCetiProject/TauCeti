@@ -158,6 +158,28 @@ theorem birkhoffAverage_tendsto_metProjection (T : Ω → Ω)
   simpa only [U, Uᵢ, metProjection, hspace,
     Submodule.coe_orthogonalProjectionOnto_apply] using hU
 
+/-- Pairing a fixed `L²` vector on the left with the Birkhoff averages of the `L²` composition
+operator converges to pairing with the mean-ergodic projection. -/
+theorem tendsto_inner_birkhoffAverage_metProjection (T : Ω → Ω)
+    (hT : MeasurePreserving T μ μ) (F g : Lp E 2 μ) :
+    Tendsto (fun N : ℕ ↦
+        inner 𝕜 F (birkhoffAverage 𝕜
+          (Lp.compMeasurePreservingₗᵢ 𝕜 T hT).toContinuousLinearMap id N g))
+      atTop (𝓝 (inner 𝕜 F (metProjection (𝕜 := 𝕜) T hT g))) :=
+  ((continuous_const.inner continuous_id).tendsto _).comp
+    (birkhoffAverage_tendsto_metProjection (𝕜 := 𝕜) T hT g)
+
+/-- Pairing the Birkhoff averages of the `L²` composition operator on the left with a fixed `L²`
+vector converges to pairing the mean-ergodic projection with that vector. -/
+theorem tendsto_birkhoffAverage_inner_metProjection (T : Ω → Ω)
+    (hT : MeasurePreserving T μ μ) (g F : Lp E 2 μ) :
+    Tendsto (fun N : ℕ ↦
+        inner 𝕜 (birkhoffAverage 𝕜
+          (Lp.compMeasurePreservingₗᵢ 𝕜 T hT).toContinuousLinearMap id N g) F)
+      atTop (𝓝 (inner 𝕜 (metProjection (𝕜 := 𝕜) T hT g) F)) :=
+  ((continuous_id.inner continuous_const).tendsto _).comp
+    (birkhoffAverage_tendsto_metProjection (𝕜 := 𝕜) T hT g)
+
 omit [CompleteSpace E] in
 /-- Pairing a Birkhoff average with an `L²` vector fixed by every iterate of `U` recovers the
 original inner product when `0 < N`. -/
@@ -197,17 +219,15 @@ theorem tendsto_cesaro_measureReal_inter_of_ergodic {Ω : Type*} [MeasurableSpac
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
   · simp
   · have hS_birk :=
-      ((Continuous.inner continuous_const continuous_id :
-          Continuous fun f : Lp ℝ 2 μ ↦
-            inner ℝ (indicatorConstLp 2 hA (measure_ne_top μ A) (1 : ℝ)) f).tendsto _).comp
-        (birkhoffAverage_tendsto_metProjection (𝕜 := ℝ) T hT.toMeasurePreserving
-          (indicatorConstLp 2 hB (measure_ne_top μ B) (1 : ℝ)))
+      tendsto_inner_birkhoffAverage_metProjection (𝕜 := ℝ) T hT.toMeasurePreserving
+        (indicatorConstLp 2 hA (measure_ne_top μ A) (1 : ℝ))
+        (indicatorConstLp 2 hB (measure_ne_top μ B) (1 : ℝ))
     rw [metProjection_eq_const_integral (𝕜 := ℝ) hT] at hS_birk
     simp only [L2.inner_const_right, integral_indicatorConstLp, smul_eq_mul, mul_one,
       RCLike.inner_apply, conj_trivial] at hS_birk
     rw [mul_comm] at hS_birk
     refine hS_birk.congr fun N ↦ ?_
-    rw [Function.comp_apply, inner_birkhoffAverage_compMeasurePreserving hT.toMeasurePreserving]
+    rw [inner_birkhoffAverage_compMeasurePreserving hT.toMeasurePreserving]
     congr 1
     refine Finset.sum_congr rfl fun n _ ↦ ?_
     simp [Lp.indicatorConstLp_compMeasurePreserving, L2.inner_indicatorConstLp_indicatorConstLp]
