@@ -10,16 +10,20 @@ public import Mathlib.Analysis.Calculus.TangentCone.Real
 public import TauCeti.Topology.MetricSpace.RayCutTime
 
 /-!
-# The distance gradient at an actual minimizing endpoint
+# The gradient of distance to a set at a minimizing endpoint
 
-At an interior differentiability point of actual native distance to a set, every unit-speed
-minimizing terminal velocity is the native gradient. The minimizing identity at the final
-point implies the full prefix identity through the actual unit-Lipschitz curve. A one-sided
-chain rule and uniqueness of the interval derivative give the terminal pairing with the
-gradient, and the intrinsic Lipschitz gradient bound gives equality of the vectors.
+On a boundaryless Riemannian manifold, let `γ` be a `1`-Lipschitz curve on `[0, b]`, with
+`b > 0`, `γ 0 ∈ S`, and `Metric.infDist (γ b) S = b`. If `γ` is differentiable within this
+interval at `b` with unit terminal velocity, and distance to `S` is differentiable at `γ b`,
+then its gradient equals that terminal velocity.
 
-The main statement uses the native within-interval terminal velocity, so values of a metric
-segment outside its actual parameter interval remain irrelevant.
+This identity identifies the terminal directions of minimizing curves at differentiability
+points of set distance. It supplies the gradient identification used in cut-time and normal
+coverage arguments, and gives the unit-gradient identity needed for coarea applications.
+
+* `mgradient_infDist_eq_curveVelocityWithin_of_minimizing` uses the velocity within `[0, b]`.
+* `mgradient_infDist_eq_curveVelocity_of_minimizing` uses the ordinary velocity when `γ` is
+  differentiable at `b`.
 -/
 
 public section
@@ -29,16 +33,18 @@ open scoped ContDiff NNReal Manifold Topology
 namespace TauCeti.Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   {γ : ℝ → M} {S : Set M} {b : ℝ}
-/-- At a differentiability point of native distance to a set, its gradient equals the actual
-unit minimizing terminal velocity within the curve's closed parameter interval. -/
+/-- Let `γ` be `1`-Lipschitz on `[0, b]`, with `b > 0`, `γ 0 ∈ S`, and
+`Metric.infDist (γ b) S = b`. If `γ` is differentiable within `[0, b]` at `b` with unit terminal
+velocity, and distance to `S` is differentiable at `γ b`, then its gradient equals
+`curveVelocityWithin I γ (Icc 0 b) b`. -/
 theorem mgradient_infDist_eq_curveVelocityWithin_of_minimizing (hb : 0 < b)
     (hLip : LipschitzOnWith 1 γ (Icc 0 b)) (h0 : γ 0 ∈ S)
     (hmin : Metric.infDist (γ b) S = b)
-    (hγ : ContMDiffWithinAt 𝓘(ℝ) I 1 γ (Icc 0 b) b)
+    (hγ : MDifferentiableWithinAt 𝓘(ℝ) I γ (Icc 0 b) b)
     (hunit : ‖curveVelocityWithin I γ (Icc 0 b) b‖ = 1)
     (hd : MDifferentiableAt I 𝓘(ℝ) (fun x ↦ Metric.infDist x S) (γ b)) :
     mgradient I (fun x ↦ Metric.infDist x S) (γ b) = curveVelocityWithin I γ (Icc 0 b) b := by
@@ -48,7 +54,7 @@ theorem mgradient_infDist_eq_curveVelocityWithin_of_minimizing (hb : 0 < b)
   have hdg : HasDerivWithinAt (d ∘ γ)
       (mvfderiv I d (γ b) (curveVelocityWithin I γ (Icc 0 b) b)) (Icc 0 b) b :=
     hasDerivWithinAt_comp_curve hd
-      (hasMFDerivWithinAt_curveVelocityWithin (hγ.mdifferentiableWithinAt one_ne_zero))
+      (hasMFDerivWithinAt_curveVelocityWithin hγ)
   have hid : HasDerivWithinAt (d ∘ γ) 1 (Icc 0 b) b :=
     (hasDerivAt_id b).hasDerivWithinAt.congr hprefix hmin
   have hcoef : mvfderiv I d (γ b) (curveVelocityWithin I γ (Icc 0 b) b) = 1 :=
@@ -63,19 +69,21 @@ theorem mgradient_infDist_eq_curveVelocityWithin_of_minimizing (hb : 0 < b)
   rw [hinner, hunit, mul_one] at hcauchy
   exact (inner_eq_one_iff_of_norm_eq_one (le_antisymm hnorm hcauchy) hunit).1 hinner
 
-/-- The unrestricted terminal-velocity form for an actual curve smooth near its endpoint. -/
+/-- Let `γ` be `1`-Lipschitz on `[0, b]`, with `b > 0`, `γ 0 ∈ S`, and
+`Metric.infDist (γ b) S = b`. If `γ` is differentiable at `b` with unit velocity, and distance
+to `S` is differentiable at `γ b`, then its gradient equals `curveVelocity I γ b`. -/
 theorem mgradient_infDist_eq_curveVelocity_of_minimizing (hb : 0 < b)
     (hLip : LipschitzOnWith 1 γ (Icc 0 b)) (h0 : γ 0 ∈ S)
     (hmin : Metric.infDist (γ b) S = b)
-    (hγ : ContMDiffAt 𝓘(ℝ) I 1 γ b)
+    (hγ : MDifferentiableAt 𝓘(ℝ) I γ b)
     (hunit : ‖curveVelocity I γ b‖ = 1)
     (hd : MDifferentiableAt I 𝓘(ℝ) (fun x ↦ Metric.infDist x S) (γ b)) :
     mgradient I (fun x ↦ Metric.infDist x S) (γ b) = curveVelocity I γ b := by
   have hVel : curveVelocityWithin I γ (Icc 0 b) b = curveVelocity I γ b :=
     curveVelocityWithin_eq_of_hasMFDerivWithinAt
-      (hasMFDerivAt_curveVelocity (hγ.mdifferentiableAt one_ne_zero)).hasMFDerivWithinAt
+      (hasMFDerivAt_curveVelocity hγ).hasMFDerivWithinAt
       ((uniqueDiffOn_Icc hb) b (right_mem_Icc.mpr hb.le))
   exact (mgradient_infDist_eq_curveVelocityWithin_of_minimizing hb hLip h0 hmin
-    hγ.contMDiffWithinAt (by rwa [hVel]) hd).trans hVel
+    hγ.mdifferentiableWithinAt (by rwa [hVel]) hd).trans hVel
 
 end TauCeti.Manifold
