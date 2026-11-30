@@ -18,9 +18,9 @@ root of `p`. The middle map costs at most twice `divisorConstant` from the pairi
 congruence, apart from the separate term for the extra generators.
 
 For the split at `r = ⌈log_p m⌉`, where `m` is the number of lifts, the two terms after the
-prefactor `N a` are each at most `1 / (m p)` when `m > 1` and `m r² ≤ k`. The rank bounds
-of the one-sided prime-sum construction ensure this inequality. For a cycle with `2ℓ`
-letters, `3 * divisorConstant` is therefore at most `12 a ℓ / (m p)` at degree `a`.
+prefactor `N a` are each at most `1 / (m p)` when `m > 1` and `m r² ≤ k`. Under these
+conditions, a cycle with `2ℓ` letters has `3 * divisorConstant` at most `12 a ℓ / (m p)`
+at degree `a`.
 
 The normalization and estimate follow `New.FrobeniusCycle.divisorConstant` and
 `New.Data.three_mul_divisorConstant_le` in lsernau/grh-lean at
@@ -92,9 +92,9 @@ theorem three_mul_divisorConstant_le (T : FrobeniusCycle W R N) {k m : ℕ} (a :
       gcongr
     _ = _ := by ring
 
-/-- For ranks `m² ≤ 4x` and `x⁵ ≤ r₀`, with `x ≥ 2`, the source rank `r₀ + 1 - m`
-pays for the ceiling-log split. Thus the divisor estimate applies at the ranks of the
-one-sided prime-sum construction. -/
+/-- If `2 ≤ x`, `1 < m`, `m ^ 2 ≤ 4 * x` and `x ^ 5 ≤ r₀`, the source rank
+`k = r₀ + 1 - m` satisfies `m * (Nat.clog T.p m) ^ 2 ≤ k`, so the ceiling-log divisor
+bound applies at this rank. -/
 theorem three_mul_divisorConstant_le_of_rank_bounds (T : FrobeniusCycle W R N)
     {x m r₀ : ℕ} (a : ℕ) (hx : 2 ≤ x) (hm : 1 < m)
     (hmx : m ^ 2 ≤ 4 * x) (hrx : x ^ 5 ≤ r₀) :
