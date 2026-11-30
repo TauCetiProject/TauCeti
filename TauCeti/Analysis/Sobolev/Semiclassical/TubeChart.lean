@@ -192,7 +192,7 @@ private theorem memLp_iteratedFDeriv_comp_comp_normalDilation_and_lpNorm_le
         (fun i _ ↦ lpNorm_nonneg) (Finset.mem_range.2 (Nat.lt_succ_of_le (hi.trans hn))))
   rw [one_pow, ENNReal.ofReal_one, one_mul, ← heq] at hle
   have hmem : MemLp (iteratedFDeriv ℝ n ((f ∘ Φ) ∘ V.normalDilation h)) 2 :=
-    hle.trans_lt ENNReal.ofReal_lt_top
+    memLp_iff.2 (hle.trans_lt ENNReal.ofReal_lt_top)
   exact ⟨hmem, ENNReal.toReal_le_of_le_ofReal (mul_nonneg (by positivity) hM0) hle⟩
 
 /-- **Change of tube chart in the mixed norm, for fields supported in the chart domain.** Let
