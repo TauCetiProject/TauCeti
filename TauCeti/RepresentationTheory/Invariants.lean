@@ -133,10 +133,11 @@ first variable: its invariants are `Tor'ₙ(N, M^G)`.
   homomorphism gives the direct sum of the restrictions.
 * `Representation.map_subtype_invariants_subrepresentation`: the invariants of the restriction to
   a `G`-stable submodule `W` are `ρ.invariants ⊓ W`.
-* `Representation.invariantsSubrepresentation`: the invariants `V^G` as a subrepresentation;
-  it is `⊤` exactly when the action is trivial (`invariantsSubrepresentation_eq_top_iff`).
+* `Representation.invariantsSubrepresentation`: the invariants `V^G` as a subrepresentation, on
+  which `G` acts trivially (`instIsTrivialToRepresentationInvariantsSubrepresentation`); it is
+  `⊤` exactly when the action is trivial (`invariantsSubrepresentation_eq_top_iff`).
 * `Representation.exists_isIrreducible_mem_of_mem_invariants`: over a field, every nonzero
-  invariant vector spans an irreducible subrepresentation.
+  invariant vector lies in an irreducible subrepresentation.
 * `Representation.tmul_mem_invariants_tprod`: the tensor product of invariant vectors is
   invariant.
 * `Representation.finrank_invariants_tprod_of_comp`: invariant dimensions of tensor products may
@@ -383,6 +384,13 @@ theorem mem_invariantsSubrepresentation {v : V} :
     v ∈ ρ.invariantsSubrepresentation ↔ ∀ g, ρ g v = v :=
   Iff.rfl
 
+/-- The group acts trivially on the invariants subrepresentation. -/
+instance instIsTrivialToRepresentationInvariantsSubrepresentation :
+    ρ.invariantsSubrepresentation.toRepresentation.IsTrivial :=
+  ⟨fun g ↦ LinearMap.ext fun v ↦ Subtype.ext <| by
+    rw [Subrepresentation.coe_toRepresentation_apply, LinearMap.id_apply]
+    exact ρ.mem_invariantsSubrepresentation.1 (Subrepresentation.mem_toSubmodule.1 v.property) g⟩
+
 /-- The invariants are the whole representation exactly when the action is trivial. -/
 theorem invariantsSubrepresentation_eq_top_iff :
     ρ.invariantsSubrepresentation = ⊤ ↔ ρ = trivial k G V := by
@@ -396,8 +404,8 @@ theorem invariantsSubrepresentation_eq_top_iff :
 
 end Subrepresentation
 
-/-- **Invariant vectors span trivial lines.** Every nonzero invariant vector of a representation
-over a field lies in an irreducible subrepresentation, the line it spans. -/
+/-- **Invariant vectors lie in irreducible subrepresentations.** Every nonzero invariant vector of
+a representation over a field lies in some irreducible subrepresentation. -/
 theorem exists_isIrreducible_mem_of_mem_invariants {k G V : Type*} [Field k] [Group G]
     [AddCommGroup V] [Module k V] {ρ : Representation k G V} {v : V} (hv : v ∈ ρ.invariants)
     (hv0 : v ≠ 0) :

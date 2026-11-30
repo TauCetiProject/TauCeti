@@ -22,7 +22,7 @@ representation of a `p`-group. A nonzero such representation fixes a nonzero vec
 
 * every irreducible subrepresentation of `V` lies in the invariants `V^G`
   (`Subrepresentation.toSubmodule_le_invariants_of_forall_pow_expChar_pow_eq_one`);
-* every nonzero invariant vector spans an irreducible subrepresentation, a trivial line
+* every nonzero invariant vector lies in an irreducible subrepresentation
   (`Representation.exists_isIrreducible_mem_of_mem_invariants`), so `V^G` is the sum of the
   irreducible subrepresentations of `V`, its socle;
 * a semisimple such representation is trivial

@@ -275,7 +275,7 @@ theorem toRepresentation_pow_eq_one (S : Subrepresentation ρ) {g : G} {n : ℕ}
     (h : ρ g ^ n = 1) : S.toRepresentation g ^ n = 1 := by
   rw [← map_pow] at h ⊢
   ext v
-  exact congr($h v.val)
+  rw [coe_toRepresentation_apply, h, one_apply_eq_self, one_apply_eq_self]
 
 /-- A subrepresentation of a trivial representation is trivial. -/
 instance instIsTrivialToRepresentation [ρ.IsTrivial] (S : Subrepresentation ρ) :
