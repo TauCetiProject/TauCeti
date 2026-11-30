@@ -159,7 +159,7 @@ open Classical in
 /-- The restriction of a hyperbolic splitting over `Λ` to an invariant subset `Λ'`, with the same
 constants and the same subspaces at the points of `Λ'`. -/
 @[expose, simps]
-def mono (S : FlowHyperbolicSplitting I g Λ) (h : Λ' ⊆ Λ) (hinv : IsInvariant g Λ') :
+def restrict (S : FlowHyperbolicSplitting I g Λ) (h : Λ' ⊆ Λ) (hinv : IsInvariant g Λ') :
     FlowHyperbolicSplitting I g Λ' where
   C := S.C
   rate := S.rate
@@ -270,7 +270,7 @@ theorem IsFlowHyperbolicSet.subset (h : IsFlowHyperbolicSet I g Λ) (hcl : IsClo
     (hsub : Λ' ⊆ Λ) (hinv : IsInvariant g Λ') : IsFlowHyperbolicSet I g Λ' :=
   ⟨h.contMDiff, h.isCompact.of_isClosed_subset hcl hsub, hinv,
     fun _ hx ↦ h.generator_ne_zero (hsub hx),
-    ⟨h.nonempty_flowHyperbolicSplitting.some.mono hsub hinv⟩⟩
+    ⟨h.nonempty_flowHyperbolicSplitting.some.restrict hsub hinv⟩⟩
 
 variable (I g) in
 /-- The empty set is a hyperbolic set of every jointly `C¹` real flow. -/
