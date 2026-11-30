@@ -729,8 +729,8 @@ theorem continuousOn_floerEnergyDensity_of_continuousOn_inChartAt [I.Boundaryles
     (ω.continuousOn_hamiltonianVectorField_of_continuousOn_inChartAt hU hXt)
 
 omit [FiniteDimensional ℝ E] in
-/-- **Eventual local bounds on the energy densities over converging parameters are uniform bounds
-on compact sets.** Let `(K_{s,p}, K_{t,p})` be Hamiltonian perturbations depending on a parameter
+/-- **Eventual local bounds on the energy densities of a parametric family are uniform bounds on
+compact sets.** Let `(K_{s,p}, K_{t,p})` be Hamiltonian perturbations depending on a parameter
 `p`, whose Hamiltonian vector fields read in the chart at every point of `M` are continuous on `W`
 times the chart target, for a set `W ⊇ C × S` with `S` open. Let `uₙ` be `C¹` maps on `S` and
 `pₙ ∈ C`. If near every point of `S` the energy densities of `uₙ` for the data at `pₙ` are bounded
