@@ -8,10 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.Complex.HessianEquation
 public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.LinearEquiv
 import TauCeti.Analysis.PDE.FullyNonlinear.SpectralLinearization
 import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.Comparison
 import TauCeti.Geometry.Manifold.Complex.TwoFormHermitianForm.Continuity
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 import Mathlib.Topology.Order.Compact
 
 /-!
@@ -168,18 +170,20 @@ private noncomputable def chartMatrix (x₀ : X) (H : X → E → E → ℂ) (y 
   Matrix.of fun i j ↦ H y (tangentCoordChange 𝓘(ℂ, E) x₀ y y (Module.finBasis ℂ E i))
     (tangentCoordChange 𝓘(ℂ, E) x₀ y y (Module.finBasis ℂ E j))
 
-omit [FiniteDimensional ℂ E] in
-/-- On the source of the chart at `x₀`, the tangent coordinate change is a linear equivalence. -/
-private theorem exists_linearEquiv_tangentCoordChange {x₀ y : X}
-    (hy : y ∈ (chartAt E x₀).source) :
-    ∃ e : E ≃ₗ[ℂ] E, ∀ v, e v = tangentCoordChange 𝓘(ℂ, E) x₀ y y v := by
-  refine ⟨((trivializationAt E (TangentSpace 𝓘(ℂ, E)) x₀).coordChangeL ℂ
-    (trivializationAt E (TangentSpace 𝓘(ℂ, E)) y) y).toLinearEquiv, fun v ↦ ?_⟩
-  have hB : ((trivializationAt E (TangentSpace 𝓘(ℂ, E)) x₀).coordChangeL ℂ
-      (trivializationAt E (TangentSpace 𝓘(ℂ, E)) y) y : E →L[ℂ] E) =
-        tangentCoordChange 𝓘(ℂ, E) x₀ y y :=
-    (tangentBundleCore 𝓘(ℂ, E) X).trivializationAt_coordChangeL ⟨hy, mem_chart_source E y⟩
-  exact congrArg (fun L : E →L[ℂ] E ↦ L v) hB
+/-- On the source of the chart at `x₀`, the tangent coordinate change to the chart at `y` is a
+linear equivalence `e`. The coordinate matrix of `H` at `y` is then the matrix, in the basis
+`Module.finBasis ℂ E`, of any sesquilinear form agreeing with `H y`, pulled back along `e`. -/
+private theorem exists_toMatrix₂_eq_chartMatrix {x₀ y : X} (hy : y ∈ (chartAt E x₀).source) :
+    ∃ e : E ≃ₗ[ℂ] E, (∀ v, e v = tangentCoordChange 𝓘(ℂ, E) x₀ y y v) ∧
+      ∀ (H : X → E → E → ℂ) (s : E →ₗ⋆[ℂ] E →ₗ[ℂ] ℂ), (∀ u v, s u v = H y u v) →
+        LinearMap.toMatrix₂ (Module.finBasis ℂ E) (Module.finBasis ℂ E)
+          ((s.comp (e : E →ₗ[ℂ] E)).compl₂ (e : E →ₗ[ℂ] E)) = chartMatrix x₀ H y := by
+  obtain ⟨e, he⟩ : ∃ e : E ≃ₗ[ℂ] E, ∀ v, e v = tangentCoordChange 𝓘(ℂ, E) x₀ y y v :=
+    ⟨_, fun v ↦ congrArg (fun L : E →L[ℂ] E ↦ L v)
+      (TangentBundle.coordChangeL_trivializationAt_eq_tangentCoordChange hy (mem_chart_source E y))⟩
+  refine ⟨e, he, fun H s hs ↦ ?_⟩
+  ext i j
+  simp [chartMatrix, LinearMap.toMatrix₂_apply, he, hs]
 
 /-- The coordinate matrix of `H_{α + i ∂∂bar u}` is Hermitian where `α` has type (1,1) and `u` is
 `C²`. -/
@@ -196,14 +200,8 @@ private theorem posDef_chartMatrix_twoFormHermitianForm
     (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X)) {x₀ y : X}
     (hy : y ∈ (chartAt E x₀).source) :
     (chartMatrix x₀ (twoFormHermitianForm E κ.val) y).PosDef := by
-  obtain ⟨e, he⟩ := exists_linearEquiv_tangentCoordChange hy
-  let s := ((twoFormSesqForm E κ.val y (hκ.invariant.apply_I_smul_I_smul y)).comp
-    (e : E →ₗ[ℂ] E)).compl₂ (e : E →ₗ[ℂ] E)
-  have hs : LinearMap.toMatrix₂ (Module.finBasis ℂ E) (Module.finBasis ℂ E) s =
-      chartMatrix x₀ (twoFormHermitianForm E κ.val) y := by
-    ext i j
-    simp [s, chartMatrix, LinearMap.toMatrix₂_apply, he]
-  rw [← hs]
+  obtain ⟨e, -, he⟩ := exists_toMatrix₂_eq_chartMatrix hy
+  rw [← he _ (twoFormSesqForm E κ.val y (hκ.invariant.apply_I_smul_I_smul y)) fun _ _ ↦ by simp]
   refine (Module.finBasis ℂ E).posDef_toMatrix₂ (LinearMap.isSymm_def.mpr fun u v ↦ ?_)
     fun v hv ↦ ?_
   · exact LinearMap.isSymm_def.mp (hκ.invariant.isSymm_twoFormSesqForm y) _ _
@@ -229,18 +227,16 @@ private theorem relEigenvalueFunction_eq_chartMatrix
       (Matrix.relativeHermitianMatrix (chartMatrix x₀ (twoFormHermitianForm E κ.val) y)
         (chartHermitian hχ hφ x₀ y)).property.isHermitian.eigenvalues₀ ∘
         Fin.castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E)) := by
-  obtain ⟨e, he⟩ := exists_linearEquiv_tangentCoordChange hy
+  obtain ⟨e, he, hmat⟩ := exists_toMatrix₂_eq_chartMatrix hy
   let s := ((twoFormSesqForm E κ.val y (hκ.invariant.apply_I_smul_I_smul y)).comp
     (e : E →ₗ[ℂ] E)).compl₂ (e : E →ₗ[ℂ] E)
   let a := ((ddbarSesqForm E φ (hχ y)).comp (e : E →ₗ[ℂ] E)).compl₂ (e : E →ₗ[ℂ] E)
   have hs : LinearMap.toMatrix₂ (Module.finBasis ℂ E) (Module.finBasis ℂ E) s =
-      chartMatrix x₀ (twoFormHermitianForm E κ.val) y := by
-    ext i j
-    simp [s, chartMatrix, LinearMap.toMatrix₂_apply, he]
+      chartMatrix x₀ (twoFormHermitianForm E κ.val) y :=
+    hmat _ _ fun _ _ ↦ by simp
   have ha : LinearMap.toMatrix₂ (Module.finBasis ℂ E) (Module.finBasis ℂ E) a =
-      chartMatrix x₀ (ddbarHermitianForm E χ φ) y := by
-    ext i j
-    simp [a, chartMatrix, LinearMap.toMatrix₂_apply, he]
+      chartMatrix x₀ (ddbarHermitianForm E χ φ) y :=
+    hmat _ _ fun _ _ ↦ by simp
   have hasymm : a.IsSymm := LinearMap.isSymm_def.mpr fun u v ↦
     LinearMap.isSymm_def.mp (isSymm_ddbarSesqForm (hχ y) hφ.contMDiffAt) _ _
   have h := (Module.finBasis ℂ E).relEigenvalueVector_eq_relativeHermitianMatrix s a
@@ -291,17 +287,16 @@ private theorem chartMatrix_ddbarHermitianForm_sub {x₀ y : X} (hy : y ∈ (cha
     ddbarHermitianForm_def, smul_eq_mul, ← h, LinearMap.sub_apply]
   ring
 
-/-- Admissible pairs and convexity transfer along a cast of the index type `Fin m`. -/
-private theorem isAdmissiblePair_comp_castOrderIso {m n : ℕ} (h : m = n)
-    {Γ : Set (Fin m → ℝ)} {f : (Fin m → ℝ) → ℝ} (hf : IsAdmissiblePair Γ f)
+/-- The admissible pair and its convex cone, reindexed along the cast to the indices of the
+normalized coordinate spectrum; an instance of `TauCeti.IsAdmissiblePair.comp_equiv`. -/
+private theorem isAdmissiblePair_comp_castOrderIso (hf : IsAdmissiblePair Γ f)
     (hconv : Convex ℝ Γ) :
-    IsAdmissiblePair {μ : Fin n → ℝ | μ ∘ Fin.castOrderIso h ∈ Γ}
-        (fun μ ↦ f (μ ∘ Fin.castOrderIso h)) ∧
-      Convex ℝ {μ : Fin n → ℝ | μ ∘ Fin.castOrderIso h ∈ Γ} := by
-  subst h
-  have hid (μ : Fin m → ℝ) : μ ∘ Fin.castOrderIso rfl = μ := funext fun i ↦ by simp
-  simpa only [hid, Set.ofPred_mem_eq] using And.intro hf hconv
-
+    IsAdmissiblePair
+        {μ | μ ∘ Fin.castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E)) ∈ Γ}
+        (fun μ ↦ f (μ ∘ Fin.castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E)))) ∧
+      Convex ℝ {μ | μ ∘ Fin.castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E)) ∈ Γ} :=
+  ⟨hf.comp_equiv (Fin.castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E))).toEquiv,
+    hconv.linear_preimage (LinearMap.funLeft ℝ ℝ _)⟩
 
 /-- The linearization at `y` of the equation along the segment from `φ` to `ψ`, in the coordinates
 of the chart at `x₀`. -/
@@ -337,8 +332,7 @@ private theorem continuousOn_chartLinearization
     (hχ : ∀ (x : X) (u v : E), χ x ![I • u, I • v] = χ x ![u, v]) (x₀ : X) :
     ContinuousOn (chartLinearization κ Γ f hχ hφ.contMDiff hψ.contMDiff x₀)
       (chartAt E x₀).source := by
-  obtain ⟨hf', hconv'⟩ :=
-    isAdmissiblePair_comp_castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E)) hf hconv
+  obtain ⟨hf', hconv'⟩ := isAdmissiblePair_comp_castOrderIso hf hconv
   have hH (u : X → ℝ) (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) :
       ContinuousOn (chartHermitian hχ hu x₀) (chartAt E x₀).source :=
     Topology.IsInducing.subtypeVal.continuousOn_iff.mpr
@@ -359,8 +353,7 @@ private theorem chartLinearization_rankOne_pos
     0 < chartLinearization κ Γ f hχ hφ.contMDiff hψ.contMDiff x₀ y
       ⟨Matrix.vecMulVec v (star v),
         (Matrix.posSemidef_vecMulVec_self_star v).isHermitian.isSelfAdjoint⟩ := by
-  obtain ⟨hf', hconv'⟩ :=
-    isAdmissiblePair_comp_castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E)) hf hconv
+  obtain ⟨hf', hconv'⟩ := isAdmissiblePair_comp_castOrderIso hf hconv
   exact hf'.relativeSpectralLinearization_rankOne_pos hconv'
     (posDef_chartMatrix_twoFormHermitianForm hκ hy) (eigenvalues₀_chartHermitian_mem hκ hχ hφ hy)
     (eigenvalues₀_chartHermitian_mem hκ hχ hψ hy) hv
@@ -378,8 +371,7 @@ private theorem chartLinearization_leviFormMatrix
     chartLinearization κ Γ f hχ hφ.contMDiff hψ.contMDiff x₀ y
       (leviFormMatrix ((ψ - φ) ∘ (chartAt E x₀).symm) (chartAt E x₀ y)
         (Module.finBasis ℂ E) hcd) = 0 := by
-  obtain ⟨hf', hconv'⟩ :=
-    isAdmissiblePair_comp_castOrderIso (finrank_eq_card_basis (Module.finBasis ℂ E)) hf hconv
+  obtain ⟨hf', hconv'⟩ := isAdmissiblePair_comp_castOrderIso hf hconv
   have hdiff : chartHermitian hχ hψ.contMDiff x₀ y - chartHermitian hχ hφ.contMDiff x₀ y =
       (2 : ℝ) • leviFormMatrix ((ψ - φ) ∘ (chartAt E x₀).symm) (chartAt E x₀ y)
         (Module.finBasis ℂ E) hcd := by
@@ -402,9 +394,7 @@ private theorem chartLinearization_leviFormMatrix
 /-- **Local constancy at a maximum.** Let `φ` and `ψ` be admissible potentials, for an admissible
 pair with convex cone, a Hermitian metric `κ` and a continuous real (1,1)-form `χ`, such that `f`
 takes the same value on their eigenvalue functions near a local maximum `x₀` of `ψ - φ`. Then
-`ψ - φ` is constant near `x₀`. In the coordinates of a chart, `ψ - φ` satisfies a linear elliptic
-equation whose coefficient is the linearization of `f` along the segment between the two
-relative spectra, so the strong maximum principle applies. -/
+`ψ - φ` is constant near `x₀`. -/
 theorem IsAdmissiblePotential.eventually_sub_eq_of_isLocalMax
     (hφ : IsAdmissiblePotential κ χ Γ φ) (hψ : IsAdmissiblePotential κ χ Γ ψ)
     {x₀ : X} (heq : ∀ᶠ x in 𝓝 x₀,

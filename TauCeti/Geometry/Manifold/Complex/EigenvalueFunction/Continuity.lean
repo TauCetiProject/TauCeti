@@ -11,7 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.Continuity
 import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.LinearEquiv
 import TauCeti.Geometry.Manifold.Complex.LeviForm
 import TauCeti.Geometry.Manifold.Complex.TwoFormHermitianForm.Continuity
-import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 
 /-!
 # Continuity of the eigenvalue function on a Hermitian manifold
@@ -86,7 +86,7 @@ theorem Compatible.continuousAt_relEigenvalueFunction {κ : SmoothTwoForm 𝓘(�
     set e := (trivializationAt E (TangentSpace 𝓘(ℂ, E)) x₀).coordChangeL ℂ
       (trivializationAt E (TangentSpace 𝓘(ℂ, E)) x) x
     have hB : (e : E →L[ℂ] E) = B x :=
-      (tangentBundleCore 𝓘(ℂ, E) X).trivializationAt_coordChangeL ⟨hx, mem_chart_source E x⟩
+      TangentBundle.coordChangeL_trivializationAt_eq_tangentCoordChange hx (mem_chart_source E x)
     simpa only [ContinuousLinearEquiv.coe_toLinearEquiv, ← ContinuousLinearEquiv.coe_coe, hB] using
       relEigenvalueVector_comp_linearEquiv e.toLinearEquiv (twoFormHermitianForm E κ.val x)
         (ddbarHermitianForm E α φ x)

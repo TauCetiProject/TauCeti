@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Matrix.Realify
 import TauCeti.Topology.Algebra.Matrix.Realify
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 /-!
@@ -89,9 +90,9 @@ theorem _root_.Module.Basis.leviFormMatrix_comp_equivFunL_symm [DecidableEq ι]
   ext i j
   rw [Matrix.of_apply, Matrix.of_apply,
     leviForm_comp_apply hf b.equivFunL.symm.contDiff.contDiffAt, ContinuousLinearEquiv.fderiv,
-    ContinuousLinearEquiv.coe_coe,
-    show b.equivFunL.symm (Pi.single i 1) = b i from Basis.equivFun_symm_single b i,
-    show b.equivFunL.symm (Pi.single j 1) = b j from Basis.equivFun_symm_single b j]
+    ContinuousLinearEquiv.coe_coe]
+  simp only [b.equivFunL_symm_apply, Pi.single_apply, ite_smul, one_smul, zero_smul,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 /-- The real principal matrix attached to a real linear functional on complex Hermitian matrices.
 The factor of one quarter is kept outside the real matrix in the Levi contraction formula. -/
