@@ -322,13 +322,13 @@ theorem cauchySeq_of_eventually_dist_le_of_summable {α : Type*} [PseudoMetricSp
 
 /-- A nonnegative family, split into shells by `shell : α → ℕ`, is summable with total at most
 `∑' j, bound j` if the finite partial sums over each shell are at most `bound j` and `bound` is
-summable and nonnegative. -/
+summable. -/
 theorem summable_and_tsum_le_of_shell_bounds {α : Type*} (shell : α → ℕ)
     {w : α → ℝ} {bound : ℕ → ℝ} (hw : ∀ γ, 0 ≤ w γ) (hsum : Summable bound)
-    (hb : ∀ j, 0 ≤ bound j)
     (hshell : ∀ (t : Finset α) j, ∑ γ ∈ t with shell γ = j, w γ ≤ bound j) :
     Summable w ∧ (∑' γ, w γ) ≤ ∑' j, bound j := by
   classical
+  have hb (j : ℕ) : 0 ≤ bound j := by simpa using hshell ∅ j
   have hpartial (t : Finset α) : ∑ γ ∈ t, w γ ≤ ∑' j, bound j := by
     let J := t.image shell
     rw [← Finset.sum_fiberwise_of_maps_to (t := J) (fun γ hγ ↦ Finset.mem_image_of_mem shell hγ) w]

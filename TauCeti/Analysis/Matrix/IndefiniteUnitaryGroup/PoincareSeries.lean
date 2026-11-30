@@ -193,7 +193,7 @@ private theorem exists_uniform_coset_sum_le (p q F : Type*) [Fintype p] [Fintype
       _ = bound j := by
         rw [h₄]
         exact dyadic_growth_mul_decay A (B ^ s) ((4 : ℝ) ^ s) j d
-  exact summable_and_tsum_le_of_shell_bounds shell hw hsumBound (fun _ ↦ by positivity) hshell
+  exact summable_and_tsum_le_of_shell_bounds shell hw hsumBound hshell
 
 private theorem weight_eq_prod_originWeight (s : ℝ) (Z : F → IndefiniteUnitaryDomain p q)
     (G : F → U p q) (hG : ∀ k, G k • 0 = Z k) (g : F → U p q) :
