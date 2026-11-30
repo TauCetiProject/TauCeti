@@ -78,7 +78,6 @@ makes the pointwise orientations an orientation of the arcs of the one-dimension
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `surjective_pairComparison`: for a Morse–Smale pair the comparison map is onto.
 * `mem_ker_pairComparison_iff`: its kernel is the tangent space of the intersection.
 * `finrank_ker_pairComparison_add`, `finrank_ker_pairComparison`: where it is onto, its kernel has
   dimension `ind p - ind r`.
@@ -131,31 +130,6 @@ variable (hφp : ∀ y ∈ φp.toChart.source,
     φr.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φr.toChart y (X₁ y)) =
       fun i ↦ -(φr.weight i * φr.coord (φr.toChart y) i))
 include hφp hφr
-
-/-- **The comparison map of a Morse–Smale pair is onto.** At every point `y` of
-`W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, the comparison map `Vp → Vr` is surjective: every vector of `Vr` is
-the normal coordinates of a tangent vector at `y`, which splits along the transverse sum
-`T W^u_{X₀}(p) + T W^s_{X₁}(r)`, and the normal coordinates vanish on the second summand. -/
-theorem surjective_pairComparison (h : IsMorseSmalePair hX₀ hX₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    {y : M} (hy : y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) :
-    Surjective (hX₀.pairComparison hX₁ φp φr y) := by
-  intro w
-  obtain ⟨u, rfl⟩ := hX₁.surjective_stableNormal_of_mem hφr hy.2 w
-  -- Tangent vectors at `y` are read as vectors of the model space `E`.
-  obtain ⟨u', hu'⟩ : ∃ u' : E, u = u' := ⟨_, rfl⟩
-  have hu : u' ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet p) y) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet r) y) := by
-    rw [h.span_mtangentConeAt_sup_eq_top hy]
-    exact Submodule.mem_top
-  obtain ⟨u₁, hu₁, u₂, hu₂, hu₁₂⟩ := Submodule.mem_sup.1 hu
-  obtain ⟨v, hv⟩ := (Set.ext_iff.1 (hX₀.range_unstableFrame hφp hf₀ hy.1) u₁).2 hu₁
-  have hNu₂ : hX₁.stableNormal φr y u₂ = 0 := (stableNormal_eq_zero_iff hφr hy.2 u₂).2 hu₂
-  have hN : hX₁.stableNormal φr y u' = hX₁.stableNormal φr y u₁ := by
-    rw [← hu₁₂]
-    exact ((hX₁.stableNormal φr y).map_add u₁ u₂).trans (by rw [hNu₂, add_zero])
-  refine ⟨v, ?_⟩
-  rw [pairComparison_apply, hv]
-  exact hN.symm.trans (congrArg (hX₁.stableNormal φr y) hu'.symm)
 
 /-- **The kernel of the comparison map is the tangent space of the intersection.** For a
 Morse–Smale pair, at a point `y` of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, the unstable frame of `X₀` carries
