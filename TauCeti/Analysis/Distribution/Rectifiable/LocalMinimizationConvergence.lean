@@ -11,15 +11,17 @@ public import Mathlib.MeasureTheory.Integral.Layercake
 /-!
 # Local mass convergence against continuous tests
 
-Regional mass convergence for currents with locally finite mass gives convergence of their
-mass measures against continuous tests compactly supported in the comparison region. The
-layer-cake formula reduces this to convergence on the open superlevel sets of the test.
+With locally uniform mass bounds, regional mass convergence on open sets whose frontiers
+have zero limit mass gives convergence against compactly supported continuous tests. The
+layer-cake formula uses convergence at almost every superlevel set: only countably many
+levels can carry positive limit mass. This is an analytic prerequisite for the minimizing-limit
+comparison, independent of the geometric construction of integral splicings and fillings.
 -/
 
 public section
 
 open ContinuousLinearMap Filter MeasureTheory Set TestFunction Topology TopologicalSpace
-open scoped Distributions ENNReal Topology
+open scoped Distributions ENNReal NNReal Topology
 
 namespace Distribution
 
@@ -51,37 +53,54 @@ private theorem integral_eq_setIntegral_meas_lt_of_bound {X : Type*} [Measurable
   rw [he, measureReal_empty]
 
 omit [FiniteDimensional ℝ E] in
-private theorem tendsto_integral_massMeasure_of_nonneg {T : 𝒞[k]} {Tn : ℕ → 𝒞[k]}
+private theorem ae_tendsto_massMeasure_superlevel {T : 𝒞[k]} {Tn : ℕ → 𝒞[k]}
     (hT : HasLocallyFiniteMass T) (hTn : ∀ n, HasLocallyFiniteMass (Tn n)) {U : Set E}
     (hmass : ∀ W : Set E, IsOpen W → IsCompact (closure W) → closure W ⊆ U ∩ (Ω : Set E) →
+      massMeasure T ((Subtype.val : Ω → E) ⁻¹' frontier W) = 0 →
+      Tendsto (fun n ↦ localMass (Tn n) W) atTop (𝓝 (localMass T W)))
+    {f : E → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f)
+    (hfs : tsupport f ⊆ U ∩ (Ω : Set E)) :
+    ∀ᵐ t : ℝ ∂volume.restrict (Ioi 0),
+      Tendsto (fun n ↦ (massMeasure (Tn n)).real {x : Ω | t < f x}) atTop
+        (𝓝 ((massMeasure T).real {x : Ω | t < f x})) := by
+  have hlevels := (Measure.countable_meas_level_set_pos (μ := massMeasure T)
+    (hf.comp continuous_subtypeVal).measurable).ae_notMem (volume.restrict (Ioi 0))
+  filter_upwards [hlevels, ae_restrict_mem measurableSet_Ioi] with t ht htpos
+  let A : Set E := {x | t < f x}
+  have hAo : IsOpen A := isOpen_lt continuous_const hf
+  have hA : closure A ⊆ tsupport f :=
+    closure_minimal (fun x hx ↦ subset_tsupport f (ne_of_gt (htpos.trans hx))) isClosed_closure
+  have hnull : massMeasure T ((Subtype.val : Ω → E) ⁻¹' frontier A) = 0 := by
+    refine measure_mono_null (fun x hx ↦ ?_) (nonpos_iff_eq_zero.1 (not_lt.1 ht))
+    exact ((frontier_lt_subset_eq continuous_const hf) hx).symm
+  have hfinite : localMass T A ≠ ∞ :=
+    ne_top_of_le_ne_top
+      ((hasLocallyFiniteMass_iff_localMass_ne_top _).1 hT _ hfc
+        (hfs.trans inter_subset_right))
+      (localMass_mono (subset_closure.trans hA))
+  change Tendsto (fun n ↦
+    (massMeasure (Tn n) ((Subtype.val : Ω → E) ⁻¹' A)).toReal) atTop
+      (𝓝 ((massMeasure T ((Subtype.val : Ω → E) ⁻¹' A)).toReal))
+  simp only [massMeasure_preimage_coe hT hAo,
+    fun n ↦ massMeasure_preimage_coe (hTn n) hAo]
+  exact (ENNReal.tendsto_toReal hfinite).comp
+    (hmass A hAo (hfc.of_isClosed_subset isClosed_closure hA) (hA.trans hfs) hnull)
+
+omit [FiniteDimensional ℝ E] in
+private theorem tendsto_integral_massMeasure_of_nonneg {T : 𝒞[k]} {Tn : ℕ → 𝒞[k]}
+    (hT : HasLocallyFiniteMass T) (hTn : ∀ n, HasLocallyFiniteMass (Tn n)) {U : Set E}
+    (hbound : ∀ K : Set E, IsCompact K → K ⊆ U ∩ (Ω : Set E) →
+      ∃ C : ℝ≥0, ∀ n, localMass (Tn n) K ≤ C)
+    (hmass : ∀ W : Set E, IsOpen W → IsCompact (closure W) → closure W ⊆ U ∩ (Ω : Set E) →
+      massMeasure T ((Subtype.val : Ω → E) ⁻¹' frontier W) = 0 →
       Tendsto (fun n ↦ localMass (Tn n) W) atTop (𝓝 (localMass T W)))
     {f : E → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f)
     (hfs : tsupport f ⊆ U ∩ (Ω : Set E)) (hnn : ∀ x, 0 ≤ f x) :
     Tendsto (fun n ↦ ∫ x : Ω, f x ∂massMeasure (Tn n)) atTop
       (𝓝 (∫ x : Ω, f x ∂massMeasure T)) := by
-  let A : ℝ → Set E := fun t ↦ {x | t < f x}
-  have hAopen (t : ℝ) : IsOpen (A t) := isOpen_lt continuous_const hf
-  have hA (t : ℝ) (ht : 0 ≤ t) : closure (A t) ⊆ tsupport f :=
-    closure_minimal (fun x hx ↦ subset_tsupport f (ne_of_gt (ht.trans_lt hx))) isClosed_closure
-  have hF (S : 𝒞[k]) (hS : HasLocallyFiniteMass S) (t : ℝ) :
-      massMeasure S ((Subtype.val : Ω → E) ⁻¹' A t) = localMass S (A t) :=
-    massMeasure_preimage_coe hS (hAopen t)
-  have hfinite (S : 𝒞[k]) (hS : HasLocallyFiniteMass S) (t : ℝ) (ht : 0 ≤ t) :
-      localMass S (A t) ≠ ∞ :=
-    ne_top_of_le_ne_top
-      ((hasLocallyFiniteMass_iff_localMass_ne_top _).1 hS _ hfc
-        (hfs.trans inter_subset_right))
-      (localMass_mono (subset_closure.trans (hA t ht)))
-  have hlevels (t : ℝ) (ht : 0 ≤ t) :
-      Tendsto (fun n ↦ (massMeasure (Tn n)).real ((Subtype.val : Ω → E) ⁻¹' A t))
-        atTop (𝓝 ((massMeasure T).real ((Subtype.val : Ω → E) ⁻¹' A t))) := by
-    simp only [Measure.real, hF T hT, fun n ↦ hF (Tn n) (hTn n)]
-    exact (ENNReal.tendsto_toReal (hfinite T hT t ht)).comp
-      (hmass (A t) (hAopen t) (hfc.of_isClosed_subset isClosed_closure (hA t ht))
-        ((hA t ht).trans hfs))
-  obtain ⟨D, hD⟩ := (hlevels 0 le_rfl).bddAbove_range
+  obtain ⟨C, hC⟩ := hbound (tsupport f) hfc hfs
   obtain ⟨M, hM⟩ := hfc.exists_bound_of_continuous hf
-  let v : ℝ → Set Ω := fun t ↦ (Subtype.val : Ω → E) ⁻¹' A t
+  let v : ℝ → Set Ω := fun t ↦ {x | t < f x}
   have hcompact := hasCompactSupport_comp_coe hfc (hfs.trans inter_subset_right)
   have hlayer (S : 𝒞[k]) :
       (∫ x : Ω, f x ∂massMeasure S) = ∫ t in Ioc 0 M, (massMeasure S).real (v t) := by
@@ -91,26 +110,35 @@ private theorem tendsto_integral_massMeasure_of_nonneg {T : 𝒞[k]} {Tn : ℕ �
       (fun x ↦ (le_abs_self (f x)).trans (hM x))
   simp only [hlayer]
   refine tendsto_integral_of_dominated_convergence (μ := volume.restrict (Ioc 0 M))
-    (fun _ ↦ D) ?_ (integrable_const _) ?_ ?_
+    (fun _ ↦ (C : ℝ)) ?_ (integrable_const _) ?_ ?_
   · intro n
     have hmono : Antitone (fun t ↦ massMeasure (Tn n) (v t)) :=
       fun _ _ h ↦ measure_mono fun _ hx ↦ h.trans_lt hx
     exact (ENNReal.measurable_toReal.comp hmono.measurable).aestronglyMeasurable
   · intro n
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-    change ‖(massMeasure (Tn n) (v t)).toReal‖ ≤ D
-    rw [Real.norm_of_nonneg ENNReal.toReal_nonneg]
-    exact (ENNReal.toReal_mono (by rw [hF (Tn n) (hTn n) 0]; exact hfinite _ (hTn n) 0 le_rfl)
-      (measure_mono fun _ hx ↦ ht.1.trans hx)).trans (hD (mem_range_self n))
-  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-    exact hlevels t ht.1.le
+    have hA : {x : E | t < f x} ⊆ tsupport f :=
+      fun x hx ↦ subset_tsupport f (ne_of_gt (ht.1.trans hx))
+    have hb : massMeasure (Tn n) (v t) ≤ (C : ℝ≥0∞) := by
+      rw [show v t = (Subtype.val : Ω → E) ⁻¹' {x : E | t < f x} from rfl,
+        massMeasure_preimage_coe (hTn n) (isOpen_lt continuous_const hf)]
+      exact (localMass_mono hA).trans (hC n)
+    change ‖(massMeasure (Tn n) (v t)).toReal‖ ≤ (C : ℝ)
+    simpa only [Real.norm_of_nonneg ENNReal.toReal_nonneg, ENNReal.coe_toReal] using
+      ENNReal.toReal_mono ENNReal.coe_ne_top hb
+  · exact ae_restrict_of_ae_restrict_of_subset Ioc_subset_Ioi_self
+      (ae_tendsto_massMeasure_superlevel hT hTn hmass hf hfc hfs)
 
 omit [FiniteDimensional ℝ E] in
-/-- Convergence of local masses on all relatively compact open comparison regions gives
-convergence of the mass measures against continuous tests compactly supported there. -/
+/-- Locally uniform mass bounds and convergence on relatively compact open regions with
+zero limit mass on their frontiers give convergence against compactly supported continuous
+tests. No convergence is required on regions whose frontiers carry limit mass. -/
 theorem tendsto_integral_massMeasure_of_tendsto_localMass {T : 𝒞[k]} {Tn : ℕ → 𝒞[k]}
     (hT : HasLocallyFiniteMass T) (hTn : ∀ n, HasLocallyFiniteMass (Tn n)) {U : Set E}
+    (hbound : ∀ K : Set E, IsCompact K → K ⊆ U ∩ (Ω : Set E) →
+      ∃ C : ℝ≥0, ∀ n, localMass (Tn n) K ≤ C)
     (hmass : ∀ W : Set E, IsOpen W → IsCompact (closure W) → closure W ⊆ U ∩ (Ω : Set E) →
+      massMeasure T ((Subtype.val : Ω → E) ⁻¹' frontier W) = 0 →
       Tendsto (fun n ↦ localMass (Tn n) W) atTop (𝓝 (localMass T W)))
     {f : E → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f)
     (hfs : tsupport f ⊆ U ∩ (Ω : Set E)) :
@@ -128,9 +156,9 @@ theorem tendsto_integral_massMeasure_of_tendsto_localMass {T : 𝒞[k]} {Tn : �
   have hcneg := hfc.of_isClosed_subset isClosed_closure hneg
   have hcontpos : Continuous (fun x ↦ max (f x) 0) := hf.max continuous_const
   have hcontneg : Continuous (fun x ↦ max (-f x) 0) := hf.neg.max continuous_const
-  have htpos := tendsto_integral_massMeasure_of_nonneg hT hTn hmass hcontpos hcpos
+  have htpos := tendsto_integral_massMeasure_of_nonneg hT hTn hbound hmass hcontpos hcpos
     (hpos.trans hfs) (fun x ↦ le_max_right _ _)
-  have htneg := tendsto_integral_massMeasure_of_nonneg hT hTn hmass hcontneg hcneg
+  have htneg := tendsto_integral_massMeasure_of_nonneg hT hTn hbound hmass hcontneg hcneg
     (hneg.trans hfs) (fun x ↦ le_max_right _ _)
   have heq (S : 𝒞[k]) :
       (∫ x : Ω, f x ∂massMeasure S) =
@@ -147,29 +175,5 @@ theorem tendsto_integral_massMeasure_of_tendsto_localMass {T : 𝒞[k]} {Tn : �
     ext x
     exact (max_zero_sub_max_neg_zero_eq_self (f x)).symm
   simpa only [heq] using htpos.sub htneg
-
-/-- Supported integral recovery with small residual gives convergence of the mass measures
-against continuous tests compactly supported in the minimization region. -/
-theorem tendsto_integral_massMeasure_of_integral_recovery
-    {T : 𝒞[k]} {Tn : ℕ → 𝒞[k]} {U : Set E}
-    (hTn : ∀ i, IsLocallyMassMinimizingOn (Tn i) U) (hT : IsLocallyIntegral T)
-    (hweak : ∀ φ, Tendsto (fun i ↦ Tn i φ) atTop (𝓝 (T φ)))
-    (hrecovery : ∀ W : Set E, IsOpen W → IsCompact (closure W) →
-      closure W ⊆ U ∩ (Ω : Set E) →
-      ∃ (Q : ℕ → 𝒞[k + 1]) (R : ℕ → 𝒞[k]),
-        (∀ i, IsCompactlySupportedIntegralCurrent (Q i)) ∧ (∀ i, dsupport (Q i) ⊆ W) ∧
-        (∀ i, Tn i + Q i ∘L extDerivCLM = T + R i) ∧
-        Tendsto (fun i ↦ localMass (R i) W) atTop (𝓝 0))
-    {f : E → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f)
-    (hfs : tsupport f ⊆ U ∩ (Ω : Set E)) :
-    Tendsto (fun n ↦ ∫ x : Ω, f x ∂massMeasure (Tn n)) atTop
-      (𝓝 (∫ x : Ω, f x ∂massMeasure T)) := by
-  refine tendsto_integral_massMeasure_of_tendsto_localMass
-    hT.isIntegerRectifiable.hasLocallyFiniteMass
-    (fun n ↦ (hTn n).isLocallyIntegral.isIntegerRectifiable.hasLocallyFiniteMass) ?_ hf hfc hfs
-  intro W hWo hWc hW
-  obtain ⟨Q, R, hQ, hQW, hdecomp, hR⟩ := hrecovery W hWo hWc hW
-  exact tendsto_localMass_of_tendsto_apply_of_add_boundary_eq hTn hweak
-    hWo hWc hW hQ hQW hdecomp hR
 
 end Distribution

@@ -8,15 +8,12 @@ module
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral
 
 /-!
-# Local minimization and recovery of mass for integral currents
+# Local mass minimization for integral currents
 
 A locally integral current minimizes locally when compactly supported integral boundary
-perturbations cannot decrease its mass in the comparison region. In a weak limit, recovering
-the limit current up to a small-mass residual by such perturbations gives convergence of the
-local masses and passes minimization to the limit.
-
-The integral perturbations used in the comparison retain their support in the chosen open
-region. The construction of these perturbations by slicing and filling is geometric input.
+perturbations cannot decrease its mass in the comparison region. This file defines that
+comparison and proves restriction to smaller minimization regions, together with lower
+semicontinuity of regional mass under weak convergence.
 -/
 
 public section
@@ -68,65 +65,5 @@ theorem localMass_le_liminf_of_tendsto_apply {T : 𝒞[k]} {Tn : ℕ → 𝒞[k]
     _ ≤ liminf (fun S ↦ localMass S W) (map (fun i ↦ ⇑(Tn i)) atTop) :=
       liminf_le_liminf_of_le (tendsto_pi_nhds.2 hT)
     _ = _ := (liminf_comp _ _ _).symm
-
-/-- A recovery decomposition by integral boundary perturbations gives convergence of the mass
-on a comparison region. The residuals are required to tend to zero in local mass there. -/
-theorem tendsto_localMass_of_tendsto_apply_of_add_boundary_eq
-    {T : 𝒞[k]} {Tn : ℕ → 𝒞[k]} {U W : Set E}
-    (hTn : ∀ i, IsLocallyMassMinimizingOn (Tn i) U)
-    (hT : ∀ φ, Tendsto (fun i ↦ Tn i φ) atTop (𝓝 (T φ)))
-    (hWo : IsOpen W) (hWc : IsCompact (closure W)) (hW : closure W ⊆ U ∩ (Ω : Set E))
-    {Q : ℕ → 𝒞[k + 1]} {R : ℕ → 𝒞[k]}
-    (hQ : ∀ i, IsCompactlySupportedIntegralCurrent (Q i))
-    (hQW : ∀ i, dsupport (Q i) ⊆ W)
-    (hdecomp : ∀ i, Tn i + Q i ∘L extDerivCLM = T + R i)
-    (hR : Tendsto (fun i ↦ localMass (R i) W) atTop (𝓝 0)) :
-    Tendsto (fun i ↦ localMass (Tn i) W) atTop (𝓝 (localMass T W)) := by
-  have hupper (i : ℕ) : localMass (Tn i) W ≤ localMass T W + localMass (R i) W := by
-    calc
-      localMass (Tn i) W ≤ localMass (Tn i + Q i ∘L extDerivCLM) W :=
-        (hTn i).2 W hWo hWc hW (Q i) (hQ i) (hQW i)
-      _ ≤ localMass T W + localMass (R i) W := hdecomp i ▸ localMass_add_le
-  have ht : Tendsto (fun i ↦ localMass T W + localMass (R i) W) atTop
-      (𝓝 (localMass T W)) := by
-    simpa only [add_zero] using tendsto_const_nhds.add hR
-  refine tendsto_of_le_liminf_of_limsup_le (localMass_le_liminf_of_tendsto_apply W hT) ?_
-  rw [← ht.limsup_eq]
-  exact limsup_le_limsup (Eventually.of_forall hupper)
-
-/-- Once recovery decompositions have been obtained in the relatively compact comparison
-regions, weak convergence of local minimizers preserves minimization. -/
-theorem isLocallyMassMinimizingOn_of_tendsto_apply_of_integral_recovery
-    {T : 𝒞[k]} {Tn : ℕ → 𝒞[k]} {U : Set E}
-    (hTn : ∀ i, IsLocallyMassMinimizingOn (Tn i) U) (hT : IsLocallyIntegral T)
-    (hweak : ∀ φ, Tendsto (fun i ↦ Tn i φ) atTop (𝓝 (T φ)))
-    (hrecovery : ∀ W : Set E, IsOpen W → IsCompact (closure W) →
-      closure W ⊆ U ∩ (Ω : Set E) →
-      ∃ (Q : ℕ → 𝒞[k + 1]) (R : ℕ → 𝒞[k]),
-        (∀ i, IsCompactlySupportedIntegralCurrent (Q i)) ∧ (∀ i, dsupport (Q i) ⊆ W) ∧
-        (∀ i, Tn i + Q i ∘L extDerivCLM = T + R i) ∧
-        Tendsto (fun i ↦ localMass (R i) W) atTop (𝓝 0)) :
-    IsLocallyMassMinimizingOn T U := by
-  refine ⟨hT, fun W hWo hWc hW S hS hSW ↦ ?_⟩
-  obtain ⟨Q, R, hQ, hQW, hdecomp, hR⟩ := hrecovery W hWo hWc hW
-  have hmass := tendsto_localMass_of_tendsto_apply_of_add_boundary_eq hTn hweak
-    hWo hWc hW hQ hQW hdecomp hR
-  have hupper (i : ℕ) :
-      localMass (Tn i) W ≤ localMass (T + S ∘L extDerivCLM) W + localMass (R i) W := by
-    have hsupport : dsupport (Q i + S) ⊆ W := by
-      simpa only [FunLike.coe_add] using
-        (dsupport_add_subset (⇑(Q i)) ⇑S).trans (union_subset (hQW i) hSW)
-    calc
-      localMass (Tn i) W ≤ localMass (Tn i + (Q i + S) ∘L extDerivCLM) W :=
-        (hTn i).2 W hWo hWc hW (Q i + S) ((hQ i).add hS) hsupport
-      _ = localMass (T + S ∘L extDerivCLM + R i) W := by
-        rw [add_comp, ← add_assoc, hdecomp i]
-        congr 1
-        abel_nf
-      _ ≤ _ := localMass_add_le
-  have ht : Tendsto (fun i ↦ localMass (T + S ∘L extDerivCLM) W + localMass (R i) W)
-      atTop (𝓝 (localMass (T + S ∘L extDerivCLM) W)) := by
-    simpa only [add_zero] using tendsto_const_nhds.add hR
-  exact le_of_tendsto_of_tendsto hmass ht (Eventually.of_forall hupper)
 
 end Distribution
