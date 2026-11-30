@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import Mathlib.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -60,6 +61,9 @@ hence the general mean and variance, need no hypothesis on `v` at all.
   `charFun_logNormalMeasure_zero_var` — the boundary transforms;
 * `measurable_logNormalMeasure` — the family is measurable in its parameters, so it can be used as
   a kernel.
+* the corresponding results in `ProbabilityTheory.HasLaw` transfer the almost-sure carrier, cdf,
+  moments, exponential-integrability domains, and boundary transforms to random variables with a
+  log-normal law.
 
 ## Implementation
 
@@ -529,3 +533,130 @@ theorem measurable_logNormalMeasure :
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {m q t : ℝ} {v : ℝ≥0} {Ω : Type*} [MeasurableSpace Ω]
+  {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A random variable with a log-normal law is positive almost surely, including at zero
+log-variance. -/
+theorem ae_pos_logNormalMeasure (hX : HasLaw X (logNormalMeasure m v) P) :
+    ∀ᵐ ω ∂P, 0 < X ω :=
+  hX.ae (TauCeti.Probability.ae_pos_logNormalMeasure m v)
+
+/-- Every real power of a log-normal random variable is integrable. -/
+theorem integrable_rpow_logNormalMeasure
+    (hX : HasLaw X (logNormalMeasure m v) P) (q : ℝ) :
+    Integrable (fun ω ↦ X ω ^ q) P := by
+  simpa only [Function.comp_def] using
+    hX.integrable_comp (TauCeti.Probability.integrable_rpow_logNormalMeasure m v q)
+
+/-- The real-power moments of a log-normal random variable. -/
+theorem integral_rpow_logNormalMeasure
+    (hX : HasLaw X (logNormalMeasure m v) P) (q : ℝ) :
+    ∫ ω, X ω ^ q ∂P = Real.exp (q * m + q ^ 2 * (v : ℝ) / 2) := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ q), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_rpow_logNormalMeasure]
+
+/-- Every natural power of a log-normal random variable is integrable. -/
+theorem integrable_pow_logNormalMeasure
+    (hX : HasLaw X (logNormalMeasure m v) P) (n : ℕ) :
+    Integrable (fun ω ↦ X ω ^ n) P := by
+  simpa only [Real.rpow_natCast] using hX.integrable_rpow_logNormalMeasure (n : ℝ)
+
+/-- The natural moments of a log-normal random variable. -/
+theorem integral_pow_logNormalMeasure
+    (hX : HasLaw X (logNormalMeasure m v) P) (n : ℕ) :
+    ∫ ω, X ω ^ n ∂P =
+      Real.exp ((n : ℝ) * m + (n : ℝ) ^ 2 * (v : ℝ) / 2) := by
+  simpa only [Real.rpow_natCast] using hX.integral_rpow_logNormalMeasure (n : ℝ)
+
+/-- Every log-normal random variable is integrable. -/
+theorem integrable_logNormalMeasure (hX : HasLaw X (logNormalMeasure m v) P) :
+    Integrable X P := by
+  simpa only [pow_one] using hX.integrable_pow_logNormalMeasure 1
+
+/-- The expectation of a log-normal random variable is `exp (m + v / 2)`. -/
+theorem integral_logNormalMeasure (hX : HasLaw X (logNormalMeasure m v) P) :
+    ∫ ω, X ω ∂P = Real.exp (m + (v : ℝ) / 2) := by
+  rw [hX.integral_eq, TauCeti.Probability.integral_id_logNormalMeasure]
+
+/-- The variance of a log-normal random variable is
+`(exp v - 1) * exp (2 * m + v)`. -/
+theorem variance_logNormalMeasure (hX : HasLaw X (logNormalMeasure m v) P) :
+    variance X P = (Real.exp (v : ℝ) - 1) * Real.exp (2 * m + (v : ℝ)) := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_logNormalMeasure]
+
+/-- The cdf of a log-normal random variable with nonzero log-variance is the Gaussian
+error-function formula on the positive half-line and zero on the nonpositive half-line. -/
+theorem measureReal_le_logNormalMeasure
+    (hX : HasLaw X (logNormalMeasure m v) P) (hv : v ≠ 0) (x : ℝ) :
+    P.real {ω | X ω ≤ x} =
+      if x ≤ 0 then 0
+      else (1 + TauCeti.Real.erf ((Real.log x - m) / √(2 * (v : ℝ)))) / 2 := by
+  have : IsProbabilityMeasure (logNormalMeasure m v) := inferInstance
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, TauCeti.Probability.cdf_logNormalMeasure_eq m hv]
+
+/-- At zero log-variance, the cdf of a log-normal random variable is the unit step at `exp m`. -/
+theorem measureReal_le_logNormalMeasure_zero_var
+    (hX : HasLaw X (logNormalMeasure m 0) P) (x : ℝ) :
+    P.real {ω | X ω ≤ x} = if Real.exp m ≤ x then 1 else 0 := by
+  have : IsProbabilityMeasure (logNormalMeasure m 0) := inferInstance
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, TauCeti.Probability.cdf_logNormalMeasure_zero_var]
+
+/-- A log-normal random variable of nonzero log-variance has a finite exponential moment exactly
+at nonpositive rates. -/
+theorem integrable_exp_mul_logNormalMeasure_iff
+    (hX : HasLaw X (logNormalMeasure m v) P) (hv : v ≠ 0) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ t ≤ 0 := by
+  have hmem := Set.ext_iff.mp
+    (TauCeti.Probability.integrableExpSet_id_logNormalMeasure m hv) t
+  have hmeasure : Integrable (fun x : ℝ ↦ Real.exp (t * x)) (logNormalMeasure m v) ↔
+      t ≤ 0 := by
+    simpa only [integrableExpSet, Set.mem_ofPred_eq, id_eq, Set.mem_Iic] using hmem
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans hmeasure
+
+/-- The exact exponential-integrability domain of a log-normal random variable with nonzero
+log-variance is the nonpositive half-line. -/
+theorem integrableExpSet_logNormalMeasure
+    (hX : HasLaw X (logNormalMeasure m v) P) (hv : v ≠ 0) :
+    integrableExpSet X P = Set.Iic 0 :=
+  hX.integrableExpSet_eq.trans
+    (TauCeti.Probability.integrableExpSet_id_logNormalMeasure m hv)
+
+/-- At zero log-variance, every exponential moment of a log-normal random variable exists. -/
+theorem integrableExpSet_logNormalMeasure_zero_var
+    (hX : HasLaw X (logNormalMeasure m 0) P) :
+    integrableExpSet X P = Set.univ :=
+  hX.integrableExpSet_eq.trans
+    (TauCeti.Probability.integrableExpSet_id_logNormalMeasure_zero_var m)
+
+/-- At zero log-variance, the moment-generating function of a log-normal random variable is the
+moment-generating function of the constant `exp m`. -/
+theorem mgf_logNormalMeasure_zero_var
+    (hX : HasLaw X (logNormalMeasure m 0) P) (t : ℝ) :
+    mgf X P t = Real.exp (t * Real.exp m) := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_logNormalMeasure_zero_var]
+
+/-- At zero log-variance, the cumulant-generating function of a log-normal random variable is
+`t * exp m`. -/
+theorem cgf_logNormalMeasure_zero_var
+    (hX : HasLaw X (logNormalMeasure m 0) P) (t : ℝ) :
+    cgf X P t = t * Real.exp m := by
+  rw [cgf, hX.mgf_logNormalMeasure_zero_var, Real.log_exp]
+
+/-- At zero log-variance, the characteristic function of a log-normal random variable is that of
+the constant `exp m`. -/
+theorem charFun_map_logNormalMeasure_zero_var
+    (hX : HasLaw X (logNormalMeasure m 0) P) (t : ℝ) :
+    charFun (P.map X) t = Complex.exp (Complex.I * (t : ℂ) * Real.exp m) := by
+  rw [hX.map_eq, TauCeti.Probability.charFun_logNormalMeasure_zero_var]
+
+end ProbabilityTheory.HasLaw
