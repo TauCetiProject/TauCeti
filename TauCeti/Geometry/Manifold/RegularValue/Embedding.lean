@@ -54,10 +54,8 @@ theorem range_mfderiv_eq_ker_mfderiv_of_regularLevel (f : SmoothEmbedding I J m 
   let := regularLevelChartedSpace hφ₁ hreg hn
   have : IsManifold J 1 N := IsManifold.of_le hm
   obtain ⟨e, he⟩ := f.exists_diffeomorph_regularLevel hm hφ hreg hlevel hn
-  let ι : {y : N // φ y = c} → N := Subtype.val
-  have hcomp : ι ∘ e = f := funext he
-  rw [← hcomp, e.range_mfderiv_comp_diffeomorph (zero_lt_one.trans_le hm).ne' ι,
+  have hcomp : (Subtype.val : {y : N // φ y = c} → N) ∘ e = f := funext he
+  rw [← hcomp, e.range_mfderiv_comp_diffeomorph (zero_lt_one.trans_le hm).ne', Function.comp_apply,
     range_mfderiv_coe_regularLevel hφ₁ hreg hn]
-  rfl
 
 end TauCeti.SmoothEmbedding
