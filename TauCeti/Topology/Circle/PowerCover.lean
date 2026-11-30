@@ -41,10 +41,12 @@ map is `2ℤ`: the integers whose lift closes up.
 ## Main definitions
 
 * `Circle.powCover n`: the map `z ↦ zⁿ` of the circle, as a morphism of `TopCat`.
+* `Circle.powCoverFiberPointEquiv e`: `ℤ/n ≃ F`, `j ↦ e · e^{2πij/n}`.
 * `Circle.powCoverFiberEquiv e`: `ℤ/n ≃ π₀(F)`, `j ↦ [e · e^{2πij/n}]`.
 
 ## Main results
 
+* `Circle.natCard_preimage_powCover`: the fibres have `n` points.
 * `Circle.fibrationBoundary_powCover`: the boundary map is reduction modulo `n` of the degree.
 * `Circle.fibrationBoundary_powCover_eq_const_iff`: its kernel is `nℤ`.
 * `Circle.mem_range_homotopyGroupMap_powCover_iff`: the image of `π₁(S¹, e) → π₁(S¹, b)` is
@@ -106,25 +108,36 @@ instance : DiscreteTopology ((powCover n).fiber b) := by
   exact (hcov b).discreteTopology_fiber
 
 variable (b) in
-/-- **The path components of the fibre of `z ↦ zⁿ`.** Given a point `e` of the fibre over `b`, the
-path components of the fibre are the points `e · e^{2πij/n}`, `j ∈ ℤ/n`: the class of `j` is sent
-to the component of `e · ZMod.toCircle j`. -/
-def powCoverFiberEquiv (e : (powCover n).fiber b) : ZMod n ≃ π_ 0 ((powCover n).fiber b) e :=
-  .ofBijective (fun j ↦ HomotopyGroup.pi0EquivZerothHomotopy.symm
-      (.mk ⟨e * ZMod.toCircle j, mul_toCircle_mem_preimage_powCover e j⟩)) <| by
+/-- **The points of the fibre of `z ↦ zⁿ`.** Given a point `e` of the fibre over `b`, the points of
+the fibre are the points `e · e^{2πij/n}`, `j ∈ ℤ/n`: the class of `j` is sent to
+`e · ZMod.toCircle j`. -/
+def powCoverFiberPointEquiv (e : (powCover n).fiber b) : ZMod n ≃ (powCover n).fiber b :=
+  .ofBijective (fun j ↦ ⟨e * ZMod.toCircle j, mul_toCircle_mem_preimage_powCover e j⟩) <| by
     constructor
     · intro j k h
-      have h := ZerothHomotopy.mk_injective_of_totallyDisconnectedSpace
-        (HomotopyGroup.pi0EquivZerothHomotopy.symm.injective h)
       exact ZMod.injective_toCircle (mul_left_cancel (congrArg Subtype.val h))
-    · intro c
-      obtain ⟨w, hw⟩ := ZerothHomotopy.mk_surjective (HomotopyGroup.pi0EquivZerothHomotopy c)
+    · intro w
       obtain ⟨j, hj⟩ := ZMod.exists_toCircle_eq_of_pow_eq_one (n := n)
         (ζ := (e : Circle)⁻¹ * w) (by rw [mul_pow, inv_pow, coe_fiber_pow, coe_fiber_pow,
           inv_mul_cancel])
-      refine ⟨j, HomotopyGroup.pi0EquivZerothHomotopy.symm_apply_eq.2 (Eq.trans ?_ hw)⟩
-      congr 1
-      exact Subtype.ext (by simp [hj])
+      exact ⟨j, Subtype.ext (by simp [hj])⟩
+
+/-- **The fibres of the `n`-fold covering of the circle have `n` points.** -/
+theorem natCard_preimage_powCover (b : Circle) : Nat.card (powCover n ⁻¹' {b}) = n := by
+  obtain ⟨e, he⟩ := (isQuotientCoveringMap_npow n).surjective b
+  exact (Nat.card_congr (powCoverFiberPointEquiv b ⟨e, he⟩)).symm.trans (Nat.card_zmod n)
+
+variable (b) in
+/-- **The path components of the fibre of `z ↦ zⁿ`.** Given a point `e` of the fibre over `b`, the
+path components of the fibre are the points `e · e^{2πij/n}`, `j ∈ ℤ/n`
+(`Circle.powCoverFiberPointEquiv`): the class of `j` is sent to the component of
+`e · ZMod.toCircle j`. -/
+def powCoverFiberEquiv (e : (powCover n).fiber b) : ZMod n ≃ π_ 0 ((powCover n).fiber b) e :=
+  .ofBijective (fun j ↦ HomotopyGroup.pi0EquivZerothHomotopy.symm
+      (.mk (powCoverFiberPointEquiv b e j))) <|
+    HomotopyGroup.pi0EquivZerothHomotopy.symm.bijective.comp <| Function.Bijective.comp
+      ⟨ZerothHomotopy.mk_injective_of_totallyDisconnectedSpace, ZerothHomotopy.mk_surjective⟩
+      (powCoverFiberPointEquiv b e).bijective
 
 @[simp]
 theorem pi0EquivZerothHomotopy_powCoverFiberEquiv (e : (powCover n).fiber b) (j : ZMod n) :
