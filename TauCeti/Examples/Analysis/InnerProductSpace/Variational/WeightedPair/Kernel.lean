@@ -125,13 +125,10 @@ theorem poincarePair_formKernel : (poincarePair 𝕜).formKernel = 𝕜 ∙ e �
 /-- The image `j N` is `span e₀`. -/
 theorem poincarePair_formKernelImage : (poincarePair 𝕜).formKernelImage = 𝕜 ∙ e 𝕜 0 := by
   ext x
-  rw [CompactFormPair.mem_formKernelImage, Submodule.mem_span_singleton]
-  simp only [poincarePair_formKernel, Submodule.mem_span_singleton, poincarePair_inclusion]
-  constructor
-  · rintro ⟨_, ⟨c, rfl⟩, rfl⟩
-    exact ⟨c, by simp [e, j_single]⟩
-  · rintro ⟨c, rfl⟩
-    exact ⟨c • e 𝕜 0, ⟨c, rfl⟩, by simp [e, j_single]⟩
+  rw [CompactFormPair.mem_formKernelImage, poincarePair_formKernel, poincarePair_inclusion]
+  refine Submodule.mem_map.symm.trans ?_
+  rw [Submodule.map_span, Set.image_singleton]
+  simp [e, j_single]
 
 /-- `j u ⊥ j N` exactly when `u₀ = 0`. -/
 theorem mem_poincarePair_kernelOrthogonal_iff (u : L2 𝕜) :
