@@ -31,6 +31,9 @@ If only finitely many points of a set have values of `f` below some cutoff, then
 below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`). If this holds for every cutoff and
 for two functions `f` and `g`, it also holds for `f x + g y` on pairs
 (`Set.Finite.setOf_and_add_lt`).
+
+Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
+hold together at one point (`Set.Finite.exists_forall_of_forall_exists`).
 -/
 
 public section
@@ -74,6 +77,18 @@ theorem setOf_and_add_lt [AddCommGroup γ] [LinearOrder γ] [IsOrderedAddMonoid 
   have h₂ : m' ≤ g z.2 := hm' ⟨z.2, hq, rfl⟩
   exact ⟨⟨hp, lt_sub_iff_add_lt.2 ((add_le_add le_rfl h₂).trans_lt hC)⟩,
     ⟨hq, lt_sub_iff_add_lt'.2 ((add_le_add h₁ le_rfl).trans_lt hC)⟩⟩
+
+/-- If each of finitely many upward-closed predicates `p i` on a nonempty directed preorder holds
+somewhere, then they all hold at one common point. For instance, a bound for each of finitely many
+quantities gives one bound for all of them. Over a compact set, with witnesses valid near each
+point, the analogue is `IsCompact.exists_forall_of_forall_exists_eventually`. -/
+theorem exists_forall_of_forall_exists [Preorder β] [IsDirectedOrder β] [Nonempty β]
+    (hs : s.Finite) {p : α → β → Prop} (hp : ∀ i ∈ s, Monotone (p i))
+    (h : ∀ i ∈ s, ∃ b, p i b) : ∃ b, ∀ i ∈ s, p i b := by
+  choose! f hf using h
+  -- A common upper bound of the finitely many witnesses `f i` is a common witness.
+  obtain ⟨b, hb⟩ := (hs.image f).bddAbove
+  exact ⟨b, fun i hi ↦ hp i hi (hb (mem_image_of_mem f hi)) (hf i hi)⟩
 
 end Set.Finite
 
