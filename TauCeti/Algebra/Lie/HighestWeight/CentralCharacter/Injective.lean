@@ -54,6 +54,8 @@ algebraically closed field). Since the projection records the central characters
   characters.
 * `TauCeti.hcProjectionLinear_mem_wordFiltration_iff` and `TauCeti.hcProjectionLinear_injective`:
   the same for the linear Harish-Chandra projection.
+* `TauCeti.hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious`: the leading
+  term of the linear Harish-Chandra projection is the Chevalley restriction.
 
 ## References
 
@@ -181,6 +183,25 @@ theorem hcProjectionLinear_mem_wordFiltration_iff {n : ℕ} {z : Subalgebra.cent
       (z : U L) ∈ UniversalEnvelopingAlgebra.pbwFiltration K L n := by
   rw [hcProjectionLinear_apply, _root_.SymmetricAlgebra.translation_mem_wordFiltration_iff,
     hcProjection_mem_wordFiltration_iff]
+
+/-- **The leading term of the linear Harish-Chandra projection is the Chevalley restriction**: if
+the central element `z` is the PBW symmetrization of `p`, homogeneous of degree `n`, then
+`hcProjectionLinear b z` agrees with the restriction `TauCeti.lieCartanRestriction H p` up to
+degree strictly less than `n` in `S(H)`, since translation by `-ρ` only changes lower-degree terms
+(compare `TauCeti.hcProjection_sub_lieCartanRestriction_mem_wordFiltrationPrevious`). -/
+theorem hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious {n : ℕ}
+    (hn : IsUnit (n.factorial : K)) (p : homogeneousSubmodule K L n)
+    {z : Subalgebra.center K (U L)}
+    (hz : (z : U L) = UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization K L n hn p) :
+    hcProjectionLinear b z - lieCartanRestriction H p ∈
+      wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K H) n := by
+  have hzn : (z : U L) ∈ UniversalEnvelopingAlgebra.pbwFiltration K L n := by
+    rw [hz]
+    exact UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization_mem_pbwFiltration K L n hn p
+  rw [hcProjectionLinear_apply, ← sub_add_sub_cancel _ (hcProjection b z)]
+  exact add_mem (_root_.SymmetricAlgebra.translation_sub_self_mem_wordFiltrationPrevious _
+      (hcProjection_mem_wordFiltration b hzn))
+    (hcProjection_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn p hz)
 
 /-- **The linear Harish-Chandra projection is injective.** -/
 theorem hcProjectionLinear_injective : Function.Injective (hcProjectionLinear b) := by

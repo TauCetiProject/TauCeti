@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
-public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.LeadingTerm
+public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Injective
 
 /-!
 # Surjectivity of the Harish-Chandra projection
@@ -38,8 +38,6 @@ element is a Lie invariant; the resulting Harish-Chandra isomorphism
 
 ## Main results
 
-* `TauCeti.hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious`: the leading
-  term of the linear Harish-Chandra projection is the Chevalley restriction.
 * `TauCeti.exists_mem_pbwFiltration_hcProjectionLinear_eq`: a Weyl invariant of degree at most `n`
   is the linear Harish-Chandra projection of a central element of PBW degree at most `n`.
 * `TauCeti.range_hcProjectionLinear`: the linear Harish-Chandra projection is onto the Weyl
@@ -65,25 +63,6 @@ variable {K : Type u} {L : Type v} [Field K] [CharZero K] [IsAlgClosed K] [LieRi
   {H : LieSubalgebra K L} [H.IsCartanSubalgebra] (b : (IsKilling.rootSystem H).Base)
 
 local notation "U" => _root_.UniversalEnvelopingAlgebra K
-
-/-- **The leading term of the linear Harish-Chandra projection is the Chevalley restriction**: if
-the central element `z` is the PBW symmetrization of `p`, homogeneous of degree `n`, then
-`hcProjectionLinear b z` agrees with the restriction `TauCeti.lieCartanRestriction H p` up to
-degree strictly less than `n` in `S(H)`, since translation by `-ρ` only changes lower-degree terms
-(compare `TauCeti.hcProjection_sub_lieCartanRestriction_mem_wordFiltrationPrevious`). -/
-theorem hcProjectionLinear_sub_lieCartanRestriction_mem_wordFiltrationPrevious {n : ℕ}
-    (hn : IsUnit (n.factorial : K)) (p : homogeneousSubmodule K L n)
-    {z : Subalgebra.center K (U L)}
-    (hz : (z : U L) = UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization K L n hn p) :
-    hcProjectionLinear b z - lieCartanRestriction H p ∈
-      wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K H) n := by
-  have hzn : (z : U L) ∈ UniversalEnvelopingAlgebra.pbwFiltration K L n := by
-    rw [hz]
-    exact UniversalEnvelopingAlgebra.pbwHomogeneousSymmetrization_mem_pbwFiltration K L n hn p
-  rw [hcProjectionLinear_apply, ← sub_add_sub_cancel _ (hcProjection b z)]
-  exact add_mem (_root_.SymmetricAlgebra.translation_sub_self_mem_wordFiltrationPrevious _
-      (hcProjection_mem_wordFiltration b hzn))
-    (hcProjection_sub_lieCartanRestriction_mem_wordFiltrationPrevious b hn p hz)
 
 /-- **The leading term of a homogeneous Weyl invariant is attained.** A Weyl invariant `q`
 homogeneous of degree `n` agrees, up to degree strictly less than `n`, with the linear
