@@ -27,13 +27,6 @@ equivariant homomorphism, and covariantly functorial in its target, by postcompo
 is exact on the modules killed by a prime `p`, for every `N`: this is the algebra behind the dual
 of a short exact sequence of finite `𝔽_p[G]`-modules.
 
-The lemma `InternalHom.smul_eq_self_iff_eq_zero_of_smul_eq_neg`, derived from
-`InternalHom.smul_eq_self_iff`, gives the sign-action check in `ProfiniteCohomology/README.md` §0.2.
-Let `C₂` act by sign on the source `ZMod 3` and trivially on the target `ZMod 3`. If a target
-element `a : ZMod 3` satisfies `-a = a`, then `ZMod.neg_eq_self_iff` gives `a = 0` or
-`2 * a.val = 3`. The second case is impossible by parity. Applying the criterion to the generator
-shows that every globally fixed map is zero. Conversely, zero is globally fixed by `smul_zero`.
-
 ## Main definitions
 
 * `TauCeti.homAction`: the conjugation action of `G` on `M →+ N`, with the action laws
@@ -72,6 +65,9 @@ shows that every globally fixed map is zero. Conversely, zero is globally fixed 
   (`TauCeti.InternalHom.smul_eq_self_iff` on the carrier); so `φ` is fixed by all of `G` exactly
   when it is `G`-equivariant (`TauCeti.forall_homAction_eq_self_iff`, and
   `TauCeti.InternalHom.mem_fixedPoints_iff` on the carrier).
+* `TauCeti.InternalHom.smul_eq_self_iff_eq_zero_of_smul_eq_neg`: if `g` acts by negation on
+  `M` and trivially on `N`, and zero is the only self-negative element of `N`, then the only
+  internal hom fixed by `g` is zero.
 * `TauCeti.isOpen_setOfPred_homAction_eq_self`: for finite `M` and discrete `N` the set of group
   elements fixing a continuous `φ` is open. This is what the `ContinuousSMul G` instance on
   `TauCeti.InternalHom` rests on; with the discrete topology that carrier has by definition, it is
