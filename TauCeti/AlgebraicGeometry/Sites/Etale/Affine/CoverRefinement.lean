@@ -56,7 +56,7 @@ theorem exists_affineEtaleStageCover_le_of_mem_affineEtaleSourceTopology
   have {j k : I} (q : j ⟶ k) : IsAffineHom (D₀.map q) := isAffineHom_of_isAffine _
   let V₀ := S.affineEtaleSource.ι.obj V
   have : IsAffine V₀.left := V.property
-  have hFull := (ofArrows_affineEtale_map_mem_iff p g).mp hL
+  have hFull := (ofArrows_affineEtalePseudofunctor_map_mem_iff p g).mp hL
   -- Forgetting the affine structure sends the cone projections to their scheme morphisms.
   have hFull' : Sieve.ofArrows _ (fun l ↦ (c₀.π.app a.left).smallEtaleBaseChange.map
       (S.affineEtaleSource.ι.map (g l))) ∈ c₀.pt.smallEtaleTopology
@@ -69,7 +69,7 @@ theorem exists_affineEtaleStageCover_le_of_mem_affineEtaleSourceTopology
   let E₀ : PreZeroHypercover.{u} V := { I₀ := E.I₀, X := W, f := g }
   let E' := E₀.map Q
   refine ⟨Over.mk (q ≫ a.hom), Q.obj V, e', E', hfinite,
-    (ofArrows_affineEtale_map_mem_iff (D.map q) g).mpr hq, ?_⟩
+    (ofArrows_affineEtalePseudofunctor_map_mem_iff (D.map q) g).mpr hq, ?_⟩
   rw [PreZeroHypercover.sieve₀_le_iff]
   intro l
   have hl := hsub _ (Sieve.ofArrows_mk E.X E.f l)

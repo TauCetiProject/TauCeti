@@ -50,7 +50,7 @@ universe u
 
 /-- A base-changed affine-source family covers exactly when the corresponding base-changed
 family in the whole small étale site covers. -/
-theorem ofArrows_affineEtale_map_mem_iff {X Y : AffineScheme.{u}} (f : X ⟶ Y)
+theorem ofArrows_affineEtalePseudofunctor_map_mem_iff {X Y : AffineScheme.{u}} (f : X ⟶ Y)
     {V : Y.obj.AffineEtaleSource} {ι : Type*} {W : ι → Y.obj.AffineEtaleSource}
     (g : ∀ l, W l ⟶ V) :
     Sieve.ofArrows _ (fun l ↦ (affineEtalePseudofunctor.map f.op.toLoc).toFunctor.map (g l)) ∈

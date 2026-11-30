@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Sites.Hypercover.Zero
 
 import Mathlib.CategoryTheory.Sites.Sieves.Basic
 import Mathlib.CategoryTheory.Sites.Sieves.Presieve
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Pullbacks and pushforwards of `0`-hypercovers
@@ -78,7 +79,7 @@ lemma sieve₀_pushforward_hom {C : Type*} [Category* C] {X Y : C}
 
 /-- A sieve contains a pre-hypercover's zero sieve exactly when it contains its arrows. -/
 lemma sieve₀_le_iff {C : Type*} [Category* C] {X : C}
-    (E : PreZeroHypercover.{w} X) {R : Sieve X} : E.sieve₀ ≤ R ↔ ∀ i, R (E.f i) := by
-  rw [PreZeroHypercover.sieve₀, Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    (E : PreZeroHypercover.{w} X) {R : Sieve X} : E.sieve₀ ≤ R ↔ ∀ i, R (E.f i) :=
+  Sieve.ofArrows_le_iff
 
 end CategoryTheory.PreZeroHypercover
