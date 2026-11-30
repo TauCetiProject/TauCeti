@@ -189,17 +189,12 @@ theorem _root_.ContDiffOn.exists_bound_and_holderOnWith_iteratedFDeriv_of_isComp
   have hH (j : Fin (k + 1)) : ∃ H, HolderOnWith H α (iteratedFDeriv 𝕂 j f) K :=
     ContDiffOn.exists_holderOnWith_iteratedFDeriv
       (hf.of_le (by exact_mod_cast (by omega : (j : ℕ) + 1 ≤ k + 1))) hs hα hK hKs
-  have hM (j : Fin (k + 1)) : ∃ M, ∀ x ∈ K, ‖iteratedFDeriv 𝕂 j f x‖ ≤ M :=
-    hK.exists_bound_of_continuousOn ((ContinuousOn.continuousOn_iteratedFDeriv hf hs
-      (by exact_mod_cast (by omega : (j : ℕ) ≤ k + 1))).mono hKs)
+  obtain ⟨M, hM0, hM⟩ :=
+    (hf.of_le le_self_add).exists_nonneg_bound_iteratedFDeriv_of_isOpen hs hK hKs
   choose H hH using hH
-  choose M hM using hM
-  refine ⟨∑ j, (M j).toNNReal, ∑ j, H j, fun j hj x hx ↦ ?_, fun j hj ↦ ?_⟩
-  · refine (hM ⟨j, by omega⟩ x hx).trans ((Real.le_coe_toNNReal _).trans ?_)
-    exact_mod_cast Finset.single_le_sum (f := fun j ↦ (M j).toNNReal) (fun _ _ ↦ zero_le)
-      (Finset.mem_univ (⟨j, by omega⟩ : Fin (k + 1)))
-  · exact (hH ⟨j, by omega⟩).mono_const (Finset.single_le_sum (fun _ _ ↦ zero_le)
-      (Finset.mem_univ (⟨j, by omega⟩ : Fin (k + 1))))
+  refine ⟨⟨M, hM0⟩, ∑ j, H j, hM, fun j hj ↦ ?_⟩
+  exact (hH ⟨j, by omega⟩).mono_const (Finset.single_le_sum (fun _ _ ↦ zero_le)
+    (Finset.mem_univ (⟨j, by omega⟩ : Fin (k + 1))))
 
 /-- On a bounded convex open set, a `C^k` map whose `k`-th derivative is `α`-Hölder has bounded
 derivative fields of all orders at most `k`: the top one since a Hölder function is bounded on a
