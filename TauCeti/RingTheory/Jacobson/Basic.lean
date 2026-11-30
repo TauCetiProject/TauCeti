@@ -32,6 +32,7 @@ mechanism behind the left-right symmetry of the radical, proved in
   the Jacobson radical of a ring.
 * `TauCeti.Ring.isUnit_add_iff_of_mem_jacobson`: adding an element of the radical does not change
   whether an element is a unit.
+* `TauCeti.Ring.isUnit_one_sub_of_mem_jacobson`: `1 - x` is a unit for `x` in the radical.
 * `TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul`: an element all of whose left multiples
   are nilpotent lies in the radical.
 * `TauCeti.Ring.isLocalHom_mk_jacobson`: units lift modulo the Jacobson radical.
@@ -120,6 +121,11 @@ theorem isUnit_add_iff_of_mem_jacobson {a j : R} (hj : j ∈ Ring.jacobson R) :
     exact u.isUnit.mul (mem_jacobson_iff_isUnit_one_add_mul_left.1 hj _)
   refine ⟨fun h => ?_, key hj⟩
   simpa using key (neg_mem hj) h
+
+/-- `1 - x` is a unit for every `x` in the Jacobson radical. -/
+theorem isUnit_one_sub_of_mem_jacobson {x : R} (hx : x ∈ Ring.jacobson R) : IsUnit (1 - x) := by
+  rw [sub_eq_add_neg]
+  exact (isUnit_add_iff_of_mem_jacobson (neg_mem hx)).2 isUnit_one
 
 variable (R) in
 /-- The quotient of a nontrivial ring by its Jacobson radical is nontrivial, the radical being
