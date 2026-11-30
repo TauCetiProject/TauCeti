@@ -19,20 +19,21 @@ import TauCeti.Topology.MetricSpace.Antilipschitz
 /-!
 # Integer-rectifiable currents of bi-Lipschitz patches
 
-A measurable bi-Lipschitz patch `f : ℝᵏ → V` on a parameter set `s` of finite volume, in any
-codimension, defines an integer-rectifiable `k`-current acting on a test form `ω` by the
-pullback integral `∫ x in s, ω (f x) (Df(x) e₁, …, Df(x) eₖ)`. The current constructed is the
-frame current of the indicator of the image of the regular part of `s`, where `f` is
-differentiable with nonzero Jacobian, against a measurable orthonormal frame oriented by the
-derivative of `f`.
+A map `f : ℝᵏ → V`, Lipschitz on all of `ℝᵏ` and antilipschitz on a measurable parameter set
+`s` of finite volume, in any codimension, defines an integer-rectifiable `k`-current acting on a
+test form `ω` by the pullback integral `∫ x in s, ω (f x) (Df(x) e₁, …, Df(x) eₖ)`. The current
+constructed is the frame current of the indicator of the image of the regular part of `s`, where
+`f` is differentiable with nonzero Jacobian, against a measurable orthonormal frame oriented by
+the derivative of `f`.
 
 The construction first treats regular patches, those differentiable with injective derivative
 at every point of `s`. There the derivative orients the image: normalized Gram–Schmidt gives a
 measurable orthonormal frame on the image, with its orientation fixed by the derivative wedge,
 and the area formula transfers the integral of a test form on that frame to the parametrizing
-domain. The general bi-Lipschitz patch needs no differentiability or injective-derivative
-hypothesis: restricting to the points where the Jacobian is nonzero reduces it to a regular
-patch, and the discarded points contribute nothing to the pullback integral.
+domain. The general patch, globally Lipschitz and antilipschitz on `s`, needs no
+differentiability or injective-derivative hypothesis: restricting to the points where the
+Jacobian is nonzero reduces it to a regular patch, and the discarded points contribute nothing
+to the pullback integral.
 
 ## Main results
 
@@ -41,8 +42,8 @@ patch, and the discarded points contribute nothing to the pullback integral.
 * `Distribution.exists_isIntegerRectifiable_of_bilipschitz_of_injective_fderiv`: a regular
   bi-Lipschitz patch with image of finite Hausdorff measure defines an integer-rectifiable
   current acting by the pullback integral.
-* `Distribution.exists_isIntegerRectifiable_of_bilipschitz`: the same for any measurable
-  bi-Lipschitz patch of finite parameter volume.
+* `Distribution.exists_isIntegerRectifiable_of_bilipschitz`: the same for any `f` Lipschitz on
+  all of `ℝᵏ` and antilipschitz on a measurable `s` of finite volume.
 
 ## References
 
@@ -151,8 +152,9 @@ theorem exists_isIntegerRectifiable_of_bilipschitz_of_injective_fderiv {Ω : Ope
     simp only [finrank_euclideanSpace_fin] at ha
     exact ha.trans (setIntegral_congr_fun hs fun x hx ↦ ((hτ x hx).2 (ω (f x))).symm)
 
-/-- Integration over a measurable bi-Lipschitz patch of finite parameter volume gives an
-integer-rectifiable current. The derivative is used almost everywhere, as in the area formula. -/
+/-- For `f` Lipschitz on all of `ℝᵏ` and antilipschitz on a measurable `s` of finite volume,
+integration over the patch gives an integer-rectifiable current. The derivative is used almost
+everywhere, as in the area formula. -/
 theorem exists_isIntegerRectifiable_of_bilipschitz {Ω : Opens V} {f : D → V} {s : Set D}
     {K L : ℝ≥0} (hf : LipschitzWith K f) (hs : MeasurableSet s)
     (hi : AntilipschitzWith L (s.domRestrict f)) (hvol : volume s ≠ ∞) :
