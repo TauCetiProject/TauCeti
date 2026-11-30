@@ -24,6 +24,7 @@ import TauCeti.Data.ENat.Basic
 import TauCeti.RingTheory.Finiteness.Nakayama
 import TauCeti.RingTheory.KrullDimension.Regular
 import TauCeti.RingTheory.Localization.Module
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Basic depth of modules
@@ -78,6 +79,8 @@ The regular-sequence transfer lemmas for linear maps live in
   `R → T`, a finite `T`-module has the same depth over `R` as over `T`;
   `ModuleCat.depth_restrictScalars_of_surjective` is the same statement for
   `ModuleCat.restrictScalars` along a surjective ring homomorphism.
+* `IsLocalRing.depth_quotient_span_singleton_add_one_eq_depth`: quotienting a Noetherian local
+  ring by a nonzerodivisor in its maximal ideal lowers depth by exactly one.
 * `IsLocalRing.depth_eq_depth_of_bijective`: restriction along an isomorphism of local rings
   preserves depth, without finiteness or Noetherian hypotheses.
 * `RingEquiv.depth_self_eq`: isomorphic local rings have the same depth over
@@ -617,6 +620,22 @@ theorem _root_.ModuleCat.depth_restrictScalars_of_surjective {S T : Type*} [Comm
   let : Module S N := Module.compHom N f
   have : IsScalarTower S T N := ⟨fun s t m ↦ mul_smul (f s) t m⟩
   exact depth_eq_depth_of_surjective (R := S) (T := T) (M := N) hf
+
+/-- Quotienting a Noetherian local ring by a nonzerodivisor lowers its depth by exactly one.
+The local-ring instance on the quotient guarantees that the defining element is in the maximal
+ideal. Depth on each side is taken over the corresponding ring itself. -/
+theorem depth_quotient_span_singleton_add_one_eq_depth {R : Type*} [CommRing R]
+    [IsLocalRing R] [IsNoetherianRing R] {x : R} [IsLocalRing (R ⧸ Ideal.span {x})]
+    (reg : IsSMulRegular R x) :
+    depth (ModuleCat.of (R ⧸ Ideal.span {x}) (R ⧸ Ideal.span {x})) + 1 =
+      depth (ModuleCat.of R R) := by
+  have hI : Ideal.span {x} ≠ ⊤ := Ideal.Quotient.nontrivial_iff.mp
+    (inferInstance : Nontrivial (R ⧸ Ideal.span {x}))
+  have hx : x ∈ maximalIdeal R := le_maximalIdeal hI (Ideal.mem_span_singleton_self x)
+  have h := depth_quotSMulTop_succ_eq_depth reg hx
+  rwa [depth_eq_of_linearEquiv (QuotSMulTop.equivQuotSpanSingleton x),
+    depth_eq_depth_of_surjective (R := R)
+      (Ideal.Quotient.mk_surjective (I := Ideal.span {x}))] at h
 
 /-- Restriction of scalars along a bijective homomorphism of local rings preserves depth,
 without finiteness or Noetherian hypotheses. -/

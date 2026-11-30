@@ -251,19 +251,6 @@ private lemma exists_lift_restrictPuncturedQuotient_spec {f : A}
   rw [FiniteEtaleScheme.pullback_map_hom]
   exact hgv
 
-private lemma two_le_depth_of_quotient_span_singleton {f : A} (hreg : IsSMulRegular A f)
-    [IsLocalRing (A ⧸ Ideal.span {f})]
-    (hdepth₀ : 2 ≤ depth (ModuleCat.of (A ⧸ Ideal.span {f}) (A ⧸ Ideal.span {f}))) :
-    2 ≤ depth (ModuleCat.of A A) := by
-  have hI : Ideal.span {f} ≠ ⊤ := Ideal.Quotient.nontrivial_iff.mp
-    (inferInstance : Nontrivial (A ⧸ Ideal.span {f}))
-  have hf : f ∈ maximalIdeal A := le_maximalIdeal hI (Ideal.mem_span_singleton_self f)
-  have k := depth_quotSMulTop_succ_eq_depth hreg hf
-  rw [depth_eq_of_linearEquiv (QuotSMulTop.equivQuotSpanSingleton f),
-    depth_eq_depth_of_surjective (R := A)
-      (Ideal.Quotient.mk_surjective (I := Ideal.span {f}))] at k
-  exact hdepth₀.trans (le_self_add.trans_eq k)
-
 /-- A specified morphism on a punctured hypersurface lifts from an extending finite étale
 cover to any finite étale cover of the punctured spectrum, when the Noetherian local ring is
 complete along a regular defining element and the quotient has depth at least two. The lift
@@ -283,8 +270,10 @@ theorem restrictPuncturedQuotient_map_surjective_of_isAdicComplete {f : A}
   obtain ⟨B, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage (FiniteEtaleScheme.spec (.of A)) Y
   let e' := (restrictPunctured A).mapIso e
   let F := restrictPuncturedQuotient (Ideal.span {f})
+  have hdepth : 2 ≤ depth (ModuleCat.of A A) := hdepth₀.trans
+    (le_self_add.trans_eq (depth_quotient_span_singleton_add_one_eq_depth hreg))
   obtain ⟨g, hg⟩ := exists_lift_restrictPuncturedQuotient_spec hreg
-    (two_le_depth_of_quotient_span_singleton hreg hdepth₀) hdepth₀ B V (F.map e'.hom ≫ α)
+    hdepth hdepth₀ B V (F.map e'.hom ≫ α)
   refine ⟨e'.inv ≫ g, ?_⟩
   dsimp only
   rw [Functor.map_comp, hg, ← Category.assoc, ← Functor.map_comp,
@@ -308,9 +297,10 @@ private lemma nonempty_iso_restrictPunctured_of_iso_quotient {f : A}
   have hq : ((maximalIdeal A).map (algebraMap A (A ⧸ Ideal.span {f}))).radical =
       maximalIdeal (A ⧸ Ideal.span {f}) := radical_map_maximalIdeal_of_surjective
     (Ideal.Quotient.algebraMap_eq (Ideal.span {f}) ▸ Ideal.Quotient.mk_surjective)
+  have hdepth : 2 ≤ depth (ModuleCat.of A A) := hdepth₀.trans
+    (le_self_add.trans_eq (depth_quotient_span_singleton_add_one_eq_depth hreg))
   have : (restrictPuncturedQuotient (Ideal.span {f})).ReflectsIsomorphisms :=
-    pullbackPunctured_reflectsIsomorphisms hq
-      (two_le_depth_of_quotient_span_singleton hreg hdepth₀)
+    pullbackPunctured_reflectsIsomorphisms hq hdepth
       (dense_compl_singleton_closedPoint_iff.mp
         (dense_compl_singleton_closedPoint_of_one_le_depth (one_le_two.trans hdepth₀)))
   have : IsIso g := isIso_of_reflects_iso g (restrictPuncturedQuotient (Ideal.span {f}))

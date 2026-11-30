@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Etale.Purity
 public import TauCeti.RingTheory.RegularLocalRing.MiracleFlatness
-import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
 # Purity for two-dimensional regular local rings

@@ -63,7 +63,6 @@ variable {A : Type u} [CommRing A] [IsRegularLocalRing A]
 /-- **Purity for a two-dimensional regular local ring.** If `A` is a regular local ring of
 dimension two, every finite étale cover of the punctured spectrum of `A` extends to a finite étale
 scheme over `Spec A`. -/
-@[stacks 0BMA "(1) in dimension two"]
 private theorem purityHolds_of_ringKrullDim_eq_two (hdim : ringKrullDim A = 2) : PurityHolds A := by
   refine (purityHolds_iff_forall_etale hdim.ge).mpr fun B ↦ ?_
   obtain ⟨_, _, hnormal, het⟩ := (finiteNormalPuncturedEtale_iff A _).mp B.property
