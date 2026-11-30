@@ -214,7 +214,9 @@ theorem eq_mediant_iff_den_eq_of_mem_Ioo (h : y.num * x.den - x.num * y.den = 1)
       rw [hzden'] at hu1
       linear_combination hu1 - h
     exact mul_right_cancel₀ hb.ne' hmul
-  rw [mediant_def, ← Rat.num_div_den z, hnum, hzden, Int.cast_add, Nat.cast_add]
+  rw [mediant_def, ← Rat.num_div_den z, hnum, hzden]
+  push_cast
+  ring
 
 /-! ### Examples -/
 
