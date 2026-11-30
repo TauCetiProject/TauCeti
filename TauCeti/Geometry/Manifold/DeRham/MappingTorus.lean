@@ -137,6 +137,16 @@ theorem timePeriodHom_singularHomologyMap_mk (t : ℝ)
   rw [timePeriodHom_singularHomologyMap (contMDiff_mk φ t), mpullback_mk_timeForm]
   simp
 
+/-- **Classes of the fibre have time period zero.** `N` vanishes on the image of `H₁(M; ℤ)` under
+the inclusion `y ↦ [0, y]` of the fibre. -/
+@[simp]
+theorem timePeriodHom_singularHomologyMap_fiberInclusion
+    (c : ((singularChains ℤ).obj (TopCat.of M)).homology 1) :
+    timePeriodHom φ (ContinuousMap.singularHomologyMap ℤ 1 (fiberInclusion φ) c) = 0 := by
+  rw [show fiberInclusion φ = ⟨mk φ 0, (contMDiff_mk φ 0).continuous⟩ from
+    ContinuousMap.ext fun y ↦ fiberInclusion_apply y]
+  exact timePeriodHom_singularHomologyMap_mk φ 0 c
+
 /-- **The time period factors through the circle.** `N` is the period of the time form `dt₁` of
 `ℝ / ℤ` on the image of a class under the projection `p : Y_φ → ℝ / ℤ`. -/
 theorem timePeriodHom_eq_homologyPeriodHom_singularHomologyMap_proj
