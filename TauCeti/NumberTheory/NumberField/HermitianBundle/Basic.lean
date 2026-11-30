@@ -551,6 +551,9 @@ theorem symm_apply_apply (e : IsometryEquiv h h') (x : E) : e.symm (e x) = x :=
 theorem apply_symm_apply (e : IsometryEquiv h h') (x : F) : e (e.symm x) = x :=
   e.toLinearEquiv.apply_symm_apply x
 
+theorem symm_apply_eq (e : IsometryEquiv h h') {x : F} {y : E} : e.symm x = y ↔ x = e y :=
+  e.toLinearEquiv.symm_apply_eq
+
 @[simp]
 theorem trans_apply (e : IsometryEquiv h h') (e' : IsometryEquiv h' h'') (x : E) :
     e.trans e' x = e' (e x) := (rfl)
