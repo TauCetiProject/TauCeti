@@ -19,16 +19,13 @@ degree-one places (`TauCeti.hasDirichletDensity_compl_higherDegreePrimes`) with 
 any finite exceptional set shows that every nonempty open subset of `G_F` contains the geometric
 Frobenius of a Frobenius datum (`IsOpen.exists_frobeniusDatum_mem`).
 
-At the abstract level of `TauCeti.GaloisRep.mostFrobeniiOf`, this open-set hitting property implies
-that any predicate holding for the Frobenius element along the filter holds on a dense subset
-(`Filter.Eventually.dense_of_mostFrobeniiOf`). Specializing to `mostFrobenii F` yields
+Specializing the abstract density implication `Filter.Eventually.dense_of_mostFrobeniiOf` from
+`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii` to `mostFrobenii F` yields
 `Filter.Eventually.dense_of_mostFrobenii` and properness (`NeBot`) of the localized filter
 `mostFrobeniiAt F g` (`TauCeti.GaloisRep.instNeBotMostFrobeniiAt`).
 
 ## Main results
 
-* `Filter.Eventually.dense_of_mostFrobeniiOf`: abstract density implication for
-  `TauCeti.GaloisRep.mostFrobeniiOf`.
 * `IsOpen.exists_frobeniusDatum_mem`: every nonempty open subset of `G_F` contains the geometric
   Frobenius of a `FrobeniusDatum F` avoiding any finite set of places.
 * `Filter.Eventually.dense_of_mostFrobenii`: a property holding for most Frobenius data holds on a
@@ -57,22 +54,6 @@ noncomputable section
 
 open Filter Topology NumberField IsDedekindDomain
 open scoped Pointwise
-
-/-- If every nonempty open set in `G` is hit by `frob x` for some `x : D` whose `place x` satisfies
-any given cofinite predicate, then any property holding for `frob x` along
-`TauCeti.GaloisRep.mostFrobeniiOf place frob` holds on a dense subset of `G`. -/
-theorem Filter.Eventually.dense_of_mostFrobeniiOf {D P G : Type*} [TopologicalSpace G]
-    {place : D → P} {frob : D → G}
-    (h_hit : ∀ {O : Set G} {R : P → Prop}, IsOpen O → O.Nonempty →
-      (∀ᶠ w in cofinite, R w) → ∃ x : D, R (place x) ∧ frob x ∈ O)
-    {p : G → Prop} (h : ∀ᶠ x in TauCeti.GaloisRep.mostFrobeniiOf place frob, p (frob x)) :
-    Dense {s : G | p s} := by
-  refine dense_iff_inter_open.mpr fun V hV hV_ne ↦ ?_
-  obtain ⟨O, hOV, hO, hO_ne, h_cof⟩ := TauCeti.GaloisRep.mem_mostFrobeniiOf.mp h V hV hV_ne
-  obtain ⟨x, hx_good, hx_mem⟩ := h_hit hO hO_ne h_cof
-  exact ⟨frob x, hOV hx_mem, hx_good x rfl hx_mem⟩
-
-section NumberField
 
 variable {F : Type*} [Field F] [NumberField F]
 
@@ -121,5 +102,3 @@ instance instNeBotMostFrobenii : NeBot (mostFrobenii F) :=
   neBot_of_le (mostFrobeniiAt_le_mostFrobenii (1 : Field.absoluteGaloisGroup F))
 
 end TauCeti.GaloisRep
-
-end NumberField
