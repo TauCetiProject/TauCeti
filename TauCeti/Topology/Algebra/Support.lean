@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.ProjIcc
 
 /-!
 # Topological support of a translate
@@ -17,6 +19,9 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 
 ## Main results
 
+* `TauCeti.mulTSupport_comp_mul_right`: the topological multiplicative support of
+  `fun y => f (y * x)` is the preimage of that of `f` under `(· * x)`, with additive version
+  `TauCeti.tsupport_comp_add_right`.
 * `TauCeti.mulTSupport_comp_div_right`: the topological multiplicative support of
   `fun y => f (y / x)` is the preimage of that of `f` under `(· / x)`, with additive version
   `TauCeti.tsupport_comp_sub_right`.
@@ -36,8 +41,17 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.tsupport_subset_of_forall_notMem_eq_zero`: a function vanishing off a closed set `s`
   has topological support in `s`, with multiplicative version
   `TauCeti.mulTSupport_subset_of_forall_notMem_eq_one`.
+* `TauCeti.disjoint_tsupport_iff_eventuallyEq`: a set is disjoint from the topological support of
+  `f` exactly when `f` vanishes near it, with multiplicative version
+  `TauCeti.disjoint_mulTSupport_iff_eventuallyEq`.
 * `HasCompactSupport.comp_of_forall_mem_imp_mem`: a function of `Ψ y` that vanishes outside `T` is
   compactly supported when the preimage of `T` under `Ψ` lies in a compact set.
+* `HasCompactSupport.comp_subtypeVal`: the restriction of a compactly supported function to a set
+  containing its topological support is compactly supported.
+* `HasCompactSupport.comp_prodMk_right` and `HasCompactSupport.comp_prodMk_left`: the slices
+  `y ↦ f (x, y)` and `x ↦ f (x, y)` of a compactly supported function on a product are compactly
+  supported, with multiplicative versions `HasCompactMulSupport.comp_prodMk_right` and
+  `HasCompactMulSupport.comp_prodMk_left`.
 * `HasCompactSupport.of_tsupport_subset_ball`: in a proper space, a function whose topological
   support lies in a ball is compactly supported, with multiplicative version
   `HasCompactMulSupport.of_mulTSupport_subset_ball`.
@@ -55,6 +69,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.apply_sum_smul_eq_sum_sq_mul_of_notMem_tsupport`: a functional that depends only on
   the germ at `x` and is quadratic under scaling does not mix functions whose topological
   supports at `x` are disjoint.
+* `TauCeti.exists_continuous_abs_le_fun_smul_eq`: a continuous scalar function multiplying a
+  compactly supported function can be replaced by a globally bounded continuous one.
 -/
 
 public section
@@ -62,6 +78,14 @@ public section
 namespace TauCeti
 
 variable {X G : Type*} [TopologicalSpace X] [Group X] [SeparatelyContinuousMul X] [One G]
+
+/-- The topological multiplicative support of a right translate `fun y => f (y * x)` is the
+preimage of the topological multiplicative support under the translation. -/
+@[to_additive /-- The topological support of a translate `fun y => f (y + x)` is the preimage of
+the topological support under the translation. -/]
+theorem mulTSupport_comp_mul_right (f : X → G) (x : X) :
+    (mulTSupport fun y => f (y * x)) = (· * x) ⁻¹' mulTSupport f :=
+  mulTSupport_comp_eq_preimage f (Homeomorph.mulRight x)
 
 /-- The topological multiplicative support of a right translate is the preimage of the
 topological multiplicative support under the opposite translation. -/
@@ -97,6 +121,16 @@ end Prod
 theorem mulTSupport_subset_of_forall_notMem_eq_one {Y M : Type*} [TopologicalSpace Y] [One M]
     {f : Y → M} {s : Set Y} (hf : ∀ x ∉ s, f x = 1) (hs : IsClosed s) : mulTSupport f ⊆ s :=
   hs.closure_subset_iff.2 (Function.mulSupport_subset_iff'.2 hf)
+
+open scoped Topology in
+/-- A set `s` is disjoint from the topological multiplicative support of `f` exactly when `f` is
+equal to `1` near `s`. -/
+@[to_additive /-- A set `s` is disjoint from the topological support of `f` exactly when `f`
+vanishes near `s`. -/]
+theorem disjoint_mulTSupport_iff_eventuallyEq {Y M : Type*} [TopologicalSpace Y] [One M]
+    {f : Y → M} {s : Set Y} : Disjoint s (mulTSupport f) ↔ f =ᶠ[𝓝ˢ s] 1 := by
+  simp only [Set.disjoint_left, Filter.EventuallyEq, eventually_nhdsSet_iff_forall,
+    notMem_mulTSupport_iff_eventuallyEq]
 
 end TauCeti
 
@@ -167,6 +201,40 @@ theorem HasCompactSupport.comp_of_forall_mem_imp_mem {X Y Z : Type*} [Topologica
     (hΨK : ∀ y, Ψ y ∈ T → y ∈ K) {k : Y → Z}
     (hkz : ∀ z ∉ T, k z = 0) : HasCompactSupport fun y ↦ k (Ψ y) :=
   HasCompactSupport.intro hK fun y hy ↦ hkz _ fun h ↦ hy (hΨK y h)
+
+/-- The restriction of a function to a set `U` containing its support closure has compact support
+if the function does. -/
+theorem HasCompactSupport.comp_subtypeVal {X M : Type*} [TopologicalSpace X] [Zero M]
+    {f : X → M} {U : Set X} (hf : HasCompactSupport f) (h : tsupport f ⊆ U) :
+    HasCompactSupport (fun x : U ↦ f x) :=
+  HasCompactSupport.intro' (K := ((↑) : U → X) ⁻¹' tsupport f)
+    (Topology.IsInducing.subtypeVal.isCompact_preimage' hf (by simpa using h))
+    ((isClosed_tsupport f).preimage continuous_subtypeVal) fun x hx ↦
+      image_eq_zero_of_notMem_tsupport (x := (x : X)) hx
+
+/-- A slice `y ↦ f (x, y)` of a function with compact multiplicative support on a product has
+compact multiplicative support. -/
+@[to_additive HasCompactSupport.comp_prodMk_right /-- A slice `y ↦ f (x, y)` of a compactly
+supported function on a product is compactly supported. -/]
+theorem HasCompactMulSupport.comp_prodMk_right {X Y M : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [One M] {f : X × Y → M} (hf : HasCompactMulSupport f)
+    (x : X) : HasCompactMulSupport fun y ↦ f (x, y) :=
+  have hK : IsClosed (Prod.mk x ⁻¹' mulTSupport f) :=
+    (isClosed_mulTSupport f).preimage (.prodMk_right x)
+  .intro' ((hf.isCompact.image continuous_snd).of_isClosed_subset hK fun y hy ↦ ⟨(x, y), hy, rfl⟩)
+    hK fun _ hy ↦ image_eq_one_of_notMem_mulTSupport hy
+
+/-- A slice `x ↦ f (x, y)` of a function with compact multiplicative support on a product has
+compact multiplicative support. -/
+@[to_additive HasCompactSupport.comp_prodMk_left /-- A slice `x ↦ f (x, y)` of a compactly
+supported function on a product is compactly supported. -/]
+theorem HasCompactMulSupport.comp_prodMk_left {X Y M : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [One M] {f : X × Y → M} (hf : HasCompactMulSupport f)
+    (y : Y) : HasCompactMulSupport fun x ↦ f (x, y) :=
+  have hK : IsClosed ((·, y) ⁻¹' mulTSupport f) :=
+    (isClosed_mulTSupport f).preimage (.prodMk_left y)
+  .intro' ((hf.isCompact.image continuous_fst).of_isClosed_subset hK fun x hx ↦ ⟨(x, y), hx, rfl⟩)
+    hK fun _ hx ↦ image_eq_one_of_notMem_mulTSupport hx
 
 /-- In a proper space, a function whose topological multiplicative support lies in a ball has
 compact multiplicative support. -/
@@ -250,5 +318,28 @@ theorem apply_sum_smul_eq_sum_sq_mul_of_notMem_tsupport {X R M κ : Type*} [Topo
     refine hzero _ ((Filter.eventually_all.2 fun j ↦
       notMem_tsupport_iff_eventuallyEq.1 (hx j)).mono fun y hy ↦ ?_)
     simp [Finset.sum_apply, hy]
+
+/-- For a continuous real scalar function `g` and a function `f` with compact topological support,
+there exists a globally bounded continuous function `g'` (with `0 ≤ C` and `∀ x, |g' x| ≤ C`) such
+that `(fun x ↦ g' x • f x) = fun x ↦ g x • f x`, obtained by clamping `g` with `Set.projIcc`. -/
+theorem exists_continuous_abs_le_fun_smul_eq {X V : Type*} [TopologicalSpace X]
+    [AddCommMonoid V] [Module ℝ V] {f : X → V} (hf : IsCompact (tsupport f))
+    {g : X → ℝ} (hg : Continuous g) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∃ g' : X → ℝ, Continuous g' ∧ (∀ x, |g' x| ≤ C) ∧
+      (fun x ↦ g' x • f x) = fun x ↦ g x • f x := by
+  obtain ⟨C₁, hC₁⟩ := hf.bddAbove_image hg.continuousOn
+  obtain ⟨C₂, hC₂⟩ := hf.bddBelow_image hg.continuousOn
+  set C := max C₁ (max (-C₂) 0)
+  have hC0 : 0 ≤ C := (le_max_right _ _).trans (le_max_right _ _)
+  have hC : -C ≤ C := neg_le_self hC0
+  refine ⟨C, hC0, fun x ↦ Set.projIcc (-C) C hC (g x),
+    continuous_subtypeVal.comp (continuous_projIcc.comp hg),
+    fun x ↦ abs_le.2 (Set.projIcc (-C) C hC (g x)).property, funext fun x ↦ ?_⟩
+  by_cases hx : x ∈ tsupport f
+  · refine congrArg (· • f x) (congrArg Subtype.val (Set.projIcc_of_mem hC ⟨?_, ?_⟩))
+    · exact neg_le.1 ((le_max_left (-C₂) 0).trans (le_max_right _ _)) |>.trans
+        (hC₂ (Set.mem_image_of_mem _ hx))
+    · exact (hC₁ (Set.mem_image_of_mem _ hx)).trans (le_max_left _ _)
+  · simp [image_eq_zero_of_notMem_tsupport hx]
 
 end TauCeti

@@ -29,7 +29,10 @@ the map `H₀(X; L₂) ⟶ H₀(X; L₃)` is an epimorphism. The coefficient map
 on absolute and on relative twisted homology
 (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_neg`,
 `TopPair.twistedHomologyCoefficientMap_neg`), and on absolute twisted homology also with
-subtraction (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_sub`).
+subtraction (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_sub`). An isomorphism
+of local systems induces an isomorphism on absolute and on relative twisted homology
+(`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientIso`,
+`TopPair.twistedHomologyCoefficientIso`).
 
 These are sequences varying the coefficients on one space. They supply the geometric connecting
 maps needed to compare local-coefficient homology with algebraic homology theories, in particular
@@ -139,6 +142,26 @@ lemma twistedHomologyCoefficientMap_inv_hom_id
     twistedHomologyCoefficientMap e.inv k ≫ twistedHomologyCoefficientMap e.hom k = 𝟙 _ := by
   rw [← twistedHomologyCoefficientMap_comp, e.inv_hom_id, twistedHomologyCoefficientMap_id]
 
+/-- An isomorphism of local coefficient systems induces an isomorphism on twisted homology. -/
+def twistedHomologyCoefficientIso {L K : LocalCoefficientSystem.{u, v, max v w} R X}
+    (e : L ≅ K) (k : ℕ) :
+    twistedHomology L k ≅ twistedHomology K k :=
+  (HomologicalComplex.homologyFunctor _ _ k).mapIso (twistedChainComplexCoefficientIso e)
+
+@[simp]
+lemma twistedHomologyCoefficientIso_hom {L K : LocalCoefficientSystem.{u, v, max v w} R X}
+    (e : L ≅ K) (k : ℕ) :
+    (twistedHomologyCoefficientIso e k).hom = twistedHomologyCoefficientMap e.hom k := by
+  simp only [twistedHomologyCoefficientIso, Functor.mapIso_hom,
+    HomologicalComplex.homologyFunctor_map, twistedChainComplexCoefficientIso_hom]
+
+@[simp]
+lemma twistedHomologyCoefficientIso_inv {L K : LocalCoefficientSystem.{u, v, max v w} R X}
+    (e : L ≅ K) (k : ℕ) :
+    (twistedHomologyCoefficientIso e k).inv = twistedHomologyCoefficientMap e.inv k := by
+  simp only [twistedHomologyCoefficientIso, Functor.mapIso_inv,
+    HomologicalComplex.homologyFunctor_map, twistedChainComplexCoefficientIso_inv]
+
 variable (X) in
 /-- The inverse comparison with singular homology is natural in the coefficient module. -/
 @[reassoc]
@@ -176,6 +199,27 @@ lemma twistedHomologyCoefficientMap_neg
     P.twistedHomologyCoefficientMap (-η) k = -P.twistedHomologyCoefficientMap η k :=
   (congrArg (HomologicalComplex.homologyMap · k)
     (twistedChainComplexCoefficientMap_neg η)).trans (HomologicalComplex.homologyMap_neg _ k)
+
+/-- An isomorphism of local coefficient systems induces an isomorphism on relative twisted
+homology. -/
+def twistedHomologyCoefficientIso {L K : LocalCoefficientSystem.{u, v, max v w} R P.fst}
+    (e : L ≅ K) (k : ℕ) :
+    P.twistedHomology L k ≅ P.twistedHomology K k :=
+  (HomologicalComplex.homologyFunctor _ _ k).mapIso (P.twistedChainComplexCoefficientIso e)
+
+@[simp]
+lemma twistedHomologyCoefficientIso_hom {L K : LocalCoefficientSystem.{u, v, max v w} R P.fst}
+    (e : L ≅ K) (k : ℕ) :
+    (P.twistedHomologyCoefficientIso e k).hom = P.twistedHomologyCoefficientMap e.hom k := by
+  simp only [twistedHomologyCoefficientIso, Functor.mapIso_hom,
+    HomologicalComplex.homologyFunctor_map, twistedChainComplexCoefficientIso_hom]
+
+@[simp]
+lemma twistedHomologyCoefficientIso_inv {L K : LocalCoefficientSystem.{u, v, max v w} R P.fst}
+    (e : L ≅ K) (k : ℕ) :
+    (P.twistedHomologyCoefficientIso e k).inv = P.twistedHomologyCoefficientMap e.inv k := by
+  simp only [twistedHomologyCoefficientIso, Functor.mapIso_inv,
+    HomologicalComplex.homologyFunctor_map, twistedChainComplexCoefficientIso_inv]
 
 end TopPair
 
