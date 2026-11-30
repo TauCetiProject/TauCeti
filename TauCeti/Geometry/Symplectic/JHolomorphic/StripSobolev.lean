@@ -518,8 +518,8 @@ private theorem exists_hilbertBasis_hasDerivAt_eq_neg_smul (hg : ∀ v w, ω v (
   -- `J x' = λ x` in `L²` gives `x' = -λ J x`, so `x` is a classical solution of `e' = -λ J e`.
   have hd : PathSobolev.derivL L₀ L₁ (x i) =
       ((-lam i) • Jc).compLpL 2 μ₁ (PathSobolev.valueL L₀ L₁ (x i)) := by
-    rw [ContinuousLinearMap.comp_apply, PathSobolev.boundaryValueOperator_apply, map_zero,
-      zero_apply, sub_zero, ← hxb] at hxl
+    rw [ContinuousLinearMap.comp_apply, PathSobolev.boundaryValueOperator_zero_apply, ← hxb]
+      at hxl
     have hxl' := congrArg (fun y : Lp V 2 μ₁ ↦ (y : ℝ → V)) hxl
     refine Lp.ext ?_
     filter_upwards [Jc.coeFn_compLpL (p := 2) (PathSobolev.derivL L₀ L₁ (x i)),
@@ -711,11 +711,10 @@ theorem isFredholm_and_index_eq_zero_jetOperator_cauchyRiemannAddJetCoeff
   -- The coefficient fields depend on `τ` in `L^∞` with Lipschitz constant `B`.
   have hcont (x : ℝ) (_ : x ∈ Icc (0 : ℝ) 1) :
       Tendsto (fun y ↦ eLpNorm (M y - M x) ∞ stripMeasure) (𝓝[Icc 0 1] x) (𝓝 0) := by
-    have h := tendsto_eLpNorm_sub_of_dist_le (M := M) (x := x) (B := B) (s := Icc 0 1)
+    exact tendsto_eLpNorm_sub_of_dist_le (M := M) (x := x) (B := B) (s := Icc 0 1)
       (fun y ↦ ((hMm y).sub (hMm x)).aestronglyMeasurable) fun y z hz ↦ by
         rw [hM]
         exact dist_cauchyRiemannAddJetCoeff_smul_le hB0 hB x y hz
-    exact h
   obtain ⟨hF, hindex⟩ := isFredholm_and_index_eq_of_hasSemiFredholmEstimate (M := M)
     isPreconnected_Icc (fun τ _ ↦ hMm τ) hcont
     (fun τ _ ↦ by

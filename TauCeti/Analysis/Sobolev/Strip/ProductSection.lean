@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Sobolev.Strip.Jet
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
-import TauCeti.Analysis.Sobolev.Cylinder
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 
@@ -67,7 +66,7 @@ and `ψ` continuous, is integrable on the strip. -/
 theorem integrable_re_inner_smul [NormedSpace ℝ V] (hη : MemLp η 2 stripMeasure) {φ : ℝ → ℝ}
     (hφ : Continuous φ) (hφc : HasCompactSupport φ) {ψ : ℝ → V} (hψ : Continuous ψ) :
     Integrable (fun z ↦ RCLike.re (inner 𝕜 (φ z.1 • ψ z.2) (η z))) stripMeasure :=
-  ((CylinderSobolev.memLp_smul_of_hasCompactSupport hφ hφc hψ 2).integrable_inner
+  ((memLp_smul_of_hasCompactSupport hφ hφc hψ 2).integrable_inner
     (𝕜 := 𝕜) hη).re
 
 /-- **Fubini for product sections.** Pairing `η` with `φ(s) ψ(t)` over the strip, for `φ`
@@ -87,6 +86,16 @@ theorem integral_re_inner_smul_eq_integral_mul_slice [NormedSpace ℝ V] [IsScal
   simp only [hre]
   exact integral_const_mul _ _
 
+/-- The product of the restrictions of the volume to `[a, b]` and to `[0, 1]` lies below the strip
+measure, on which `‖η‖²` is integrable. -/
+private theorem prod_Icc_le_stripMeasure_and_integrable_sq_norm (hη : MemLp η 2 stripMeasure)
+    (a b : ℝ) :
+    (volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1)) ≤ stripMeasure ∧
+      Integrable (fun z ↦ ‖η z‖ ^ 2) stripMeasure := by
+  refine ⟨?_, (memLp_two_iff_integrable_sq_norm hη.aestronglyMeasurable).1 hη⟩
+  rw [stripMeasure_eq_prod]
+  exact Measure.prod_mono Measure.restrict_le_self le_rfl
+
 /-- The pairing `Re ⟪ψ(t), η(s, t)⟫` with a path `ψ` bounded by `B` on `[0, 1]` is integrable on
 `[a, b] × [0, 1]`, and bounded there by `(B² + ‖η‖²) / 2`. -/
 private theorem integrable_re_inner_prod_Icc (hη : MemLp η 2 stripMeasure) {ψ : ℝ → V}
@@ -96,9 +105,7 @@ private theorem integrable_re_inner_prod_Icc (hη : MemLp η 2 stripMeasure) {ψ
       ∀ᵐ z ∂(volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1)),
         ‖RCLike.re (inner 𝕜 (ψ z.2) (η z))‖ ≤ (B ^ 2 + ‖η z‖ ^ 2) / 2 := by
   set μ : Measure (ℝ × ℝ) := (volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1))
-  have hμ : μ ≤ stripMeasure := by
-    rw [stripMeasure_eq_prod]
-    exact Measure.prod_mono Measure.restrict_le_self le_rfl
+  obtain ⟨hμ, hη2⟩ := prod_Icc_le_stripMeasure_and_integrable_sq_norm hη a b
   have hmem : ∀ᵐ z ∂μ, z.2 ∈ Icc (0 : ℝ) 1 :=
     ((Measure.ae_prod_mem_iff_ae_ae_mem (MeasurableSet.univ.prod measurableSet_Icc)).2
       (ae_of_all _ fun _ ↦ (ae_restrict_mem measurableSet_Icc).mono fun _ ht ↦
@@ -110,8 +117,6 @@ private theorem integrable_re_inner_prod_Icc (hη : MemLp η 2 stripMeasure) {ψ
     have h2 : ‖ψ z.2‖ * ‖η z‖ ≤ B * ‖η z‖ := mul_le_mul_of_nonneg_right (hB _ hz) (norm_nonneg _)
     have h3 := two_mul_le_add_sq B ‖η z‖
     nlinarith
-  have hη2 : Integrable (fun z ↦ ‖η z‖ ^ 2) stripMeasure :=
-    (memLp_two_iff_integrable_sq_norm hη.aestronglyMeasurable).1 hη
   refine ⟨Integrable.mono' (((integrable_const _).add (hη2.mono_measure hμ)).div_const 2)
     ((hψ.comp continuous_snd).aestronglyMeasurable.inner (𝕜 := 𝕜)
       (hη.aestronglyMeasurable.mono_measure hμ)).re hbound, hbound⟩
@@ -131,13 +136,9 @@ theorem integral_abs_slice_re_inner_le (hη : MemLp η 2 stripMeasure) {ψ : ℝ
     ∫ s in Icc a b, |∫ t in Icc (0 : ℝ) 1, RCLike.re (inner 𝕜 (ψ t) (η (s, t)))| ≤
       ((b - a) * B ^ 2 + ∫ z, ‖η z‖ ^ 2 ∂stripMeasure) / 2 := by
   set μ : Measure (ℝ × ℝ) := (volume.restrict (Icc a b)).prod (volume.restrict (Icc (0 : ℝ) 1))
-  have hμ : μ ≤ stripMeasure := by
-    rw [stripMeasure_eq_prod]
-    exact Measure.prod_mono Measure.restrict_le_self le_rfl
+  obtain ⟨hμ, hη2⟩ := prod_Icc_le_stripMeasure_and_integrable_sq_norm hη a b
   have hμuniv : μ.real univ = b - a := by
     simp [μ, Measure.real, ← univ_prod_univ, Measure.prod_prod, Real.volume_Icc, hab]
-  have hη2 : Integrable (fun z ↦ ‖η z‖ ^ 2) stripMeasure :=
-    (memLp_two_iff_integrable_sq_norm hη.aestronglyMeasurable).1 hη
   obtain ⟨hg, hgG⟩ := integrable_re_inner_prod_Icc (𝕜 := 𝕜) hη hψ hB a b
   have hG : Integrable (fun z : ℝ × ℝ ↦ (B ^ 2 + ‖η z‖ ^ 2) / 2) μ :=
     ((integrable_const _).add (hη2.mono_measure hμ)).div_const _

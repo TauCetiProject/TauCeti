@@ -34,8 +34,9 @@ and its inverse followed by the value map `H1 F₀ F₁ → L²` is a compact (R
 `TauCeti.PathSobolev.isCompactOperator_valueL`), symmetric
 (`TauCeti.PathSobolev.inner_compLpL_comp_boundaryValueOperator_valueL`) and injective operator `K`
 on `L²`. The spectral theorem for compact self-adjoint operators
-(`ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`) gives a Hilbert basis of
-`L²((0, 1], X)` of eigenvectors of `K` with nonzero eigenvalues `μ`. They are the values of
+(`ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`, in the form
+`ContinuousLinearMap.exists_hilbertBasis_apply_eq_smul_of_isCompactOperator`) gives a Hilbert
+basis of `L²((0, 1], X)` of eigenvectors of `K` with nonzero eigenvalues `μ`. They are the values of
 elements of `H1 F₀ F₁`, which are eigenvectors of `B` with eigenvalues `λ = μ⁻¹`, and
 `|λ| ≥ (‖K‖ + 1)⁻¹`. For `A = 0` and `J² = -1` an eigenvector of `B` for `λ` solves
 `w' = -λ J w`, so when `F₀ ∩ F₁ = 0` and `dim F₀ + dim F₁ = dim X` it is a classical solution
@@ -91,38 +92,18 @@ theorem exists_hilbertBasis_compLpL_comp_boundaryValueOperator_eq_smul [FiniteDi
   set B : H1 F₀ F₁ →L[ℝ] Lp X 2 μ₁ := (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)
     with hBdef
   obtain ⟨e, he⟩ := (hJinv.compLpL 2 μ₁).comp hA
-  -- `R = B⁻¹`, and `K = R` followed by the value map is compact.
+  -- `R = B⁻¹`, and `R` followed by the value map is compact and symmetric.
   set R : Lp X 2 μ₁ →L[ℝ] H1 F₀ F₁ := (e.symm : Lp X 2 μ₁ →L[ℝ] H1 F₀ F₁) with hR
-  set K : Lp X 2 μ₁ →L[ℝ] Lp X 2 μ₁ := (valueL F₀ F₁).comp R with hK
   have hBR (y : Lp X 2 μ₁) : B (R y) = y := by
     rw [hBdef, ← he, hR]
     exact e.apply_symm_apply y
-  have hKc : IsCompactOperator K := isCompactOperator_valueL.comp_clm R
-  have hKs : (K : Lp X 2 μ₁ →ₗ[ℝ] Lp X 2 μ₁).IsSymmetric := fun y z ↦ by
-    have h := inner_compLpL_comp_boundaryValueOperator_valueL hJ hF₀ hF₁ hSymm (R y) (R z)
-    rw [← hBdef, hBR, hBR] at h
-    simpa [hK] using h.symm
-  have hKi : LinearMap.ker (K : Lp X 2 μ₁ →ₗ[ℝ] Lp X 2 μ₁) = ⊥ := by
-    refine LinearMap.ker_eq_bot'.2 fun y hy ↦ ?_
-    rw [← hBR y, show R y = 0 from valueL_injective (by simpa [hK] using hy), map_zero]
-  obtain ⟨s, b, nu, hb, hnu0, hev⟩ :=
-    ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero hKc hKs hKi
-  -- An eigenvector `y` of `K` for `μ ≠ 0` is the value of `μ⁻¹ R y`, an eigenvector of `B` for
-  -- `μ⁻¹`, and `|μ| ≤ ‖K‖` since `‖y‖ = 1`.
-  refine ⟨s, b, fun i ↦ (nu i)⁻¹ • R i, fun i ↦ (nu i)⁻¹, (‖K‖ + 1)⁻¹, by positivity,
-    fun i ↦ ⟨?_, ?_, ?_⟩⟩
-  · have h : K i = nu i • (i : Lp X 2 μ₁) := (hev i).apply_eq_smul
-    rw [hK, ContinuousLinearMap.comp_apply] at h
-    rw [hb, map_smul, h, smul_smul, inv_mul_cancel₀ (hnu0 i), one_smul]
-  · have h : K i = nu i • (i : Lp X 2 μ₁) := (hev i).apply_eq_smul
-    have hn : ‖(i : Lp X 2 μ₁)‖ = 1 := by
-      rw [← hb]
-      exact b.orthonormal.1 i
-    have hle : |nu i| ≤ ‖K‖ := by
-      simpa [h, norm_smul, hn] using K.le_opNorm i
-    rw [abs_inv]
-    exact inv_anti₀ (abs_pos.2 (hnu0 i)) (by linarith)
-  · rw [map_smul, hBR, hb]
+  obtain ⟨s, b, x, lam, c, hc, hx⟩ :=
+    ContinuousLinearMap.exists_hilbertBasis_apply_eq_smul_of_isCompactOperator B (valueL F₀ F₁) R
+      hBR valueL_injective (isCompactOperator_valueL.comp_clm R) fun y z ↦ by
+        have h := inner_compLpL_comp_boundaryValueOperator_valueL hJ hF₀ hF₁ hSymm (R y) (R z)
+        rw [← hBdef, hBR, hBR] at h
+        simpa using h.symm
+  exact ⟨s, b, x, lam, c, hc, hx⟩
 
 end PathSobolev
 

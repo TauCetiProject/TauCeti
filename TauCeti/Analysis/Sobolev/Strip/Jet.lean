@@ -43,9 +43,11 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   A section that is bounded on a box `[-R, R] × [0, 1]` and vanishes outside it lies in every `Lᵖ`
   of the strip (`TauCeti.StripSobolev.memLp_stripMeasure_of_bound_of_eq_zero`), in particular a
   continuous section vanishing for `|s|` large
-  (`TauCeti.StripSobolev.memLp_stripMeasure_of_continuous`); so does `z ↦ Y (t, u z) (δ z)` for
-  `δ` in `Lᵖ`, `u` continuous and `Y (t, x)` a continuous field vanishing for `x` outside a compact
-  set (`TauCeti.StripSobolev.memLp_apply_of_eventually_eq_zero`).
+  (`TauCeti.StripSobolev.memLp_stripMeasure_of_continuous`), such as a product section `φ(s) ψ(t)`
+  with `φ` compactly supported (`TauCeti.StripSobolev.memLp_smul_of_hasCompactSupport`); so does
+  `z ↦ Y (t, u z) (δ z)` for `δ` in `Lᵖ`, `u` continuous and `Y (t, x)` a continuous field
+  vanishing for `x` outside a compact set
+  (`TauCeti.StripSobolev.memLp_apply_of_eventually_eq_zero`).
 * The **jet** of a section is `TauCeti.StripSobolev.jet ξ = (ξ, ∂s ξ, ∂t ξ)`. It is continuous for
   `C¹` maps, linear on differentiable maps, vanishes where the section vanishes near a point,
   bounds each of its components (`TauCeti.StripSobolev.norm_le_norm_jet`,
@@ -259,6 +261,16 @@ theorem memLp_stripMeasure_of_continuous {u : ℝ × ℝ → V} (hu : Continuous
   obtain ⟨C, -, hC⟩ := exists_forall_mem_strip_norm_le hu hR
   exact memLp_stripMeasure_of_bound_of_eq_zero hu.aestronglyMeasurable
     (fun z hz ↦ hC z ⟨mem_univ _, hz.2⟩) hR p
+
+/-- A product section `φ(s) ψ(t)`, with `φ` continuous of compact support and `ψ` continuous,
+lies in every `Lᵖ` of the strip. -/
+theorem memLp_smul_of_hasCompactSupport {φ : ℝ → ℝ} (hφ : Continuous φ)
+    (hφc : HasCompactSupport φ) {ψ : ℝ → V} (hψ : Continuous ψ) (p : ℝ≥0∞) :
+    MemLp (fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2) p stripMeasure := by
+  obtain ⟨R, -, hR⟩ := hφc.exists_pos_le_norm
+  exact memLp_stripMeasure_of_continuous (u := fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2)
+    ((hφ.comp continuous_fst).smul (hψ.comp continuous_snd)) (R := R)
+    (fun z hz ↦ by rw [hR z.1 (by rw [Real.norm_eq_abs]; exact hz.le), zero_smul]) p
 
 omit [NormedSpace ℝ V] in
 /-- The variation `z ↦ Y (t, u z) (δ z)` of a continuous field `Y (t, x)` vanishing for `x` outside

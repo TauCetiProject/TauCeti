@@ -46,7 +46,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter Complex
-open TauCeti.StripSobolev (stripMeasure stripMeasure_eq_prod)
+open TauCeti.StripSobolev (memLp_smul_of_hasCompactSupport stripMeasure stripMeasure_eq_prod)
 
 namespace TauCeti.CylinderSobolev
 

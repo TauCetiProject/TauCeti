@@ -396,31 +396,16 @@ its derivative, by the fundamental theorem of calculus for weak derivatives, and
 extends continuously to `[0, 1]`, which is then extended constantly to the line. -/
 theorem exists_continuous_and_valueL_ae_eq (x : H1 F₀ F₁) :
     ∃ v : ℝ → X, Continuous v ∧ (valueL F₀ F₁ x : ℝ → X) =ᵐ[μ₁] v := by
-  have hmem : (1 / 2 : ℝ) ∈ Ioo 0 1 := ⟨by norm_num, by norm_num⟩
-  obtain ⟨c, hc⟩ := ((hasWeakLineDerivOn_derivL x).of_restrict measurableSet_Ioc
-    Ioo_subset_Ioc_self).exists_ae_eq_add_intervalIntegral hmem
-  have hint : IntervalIntegrable (derivL F₀ F₁ x : ℝ → X) volume 0 1 :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
-      ((Lp.memLp (derivL F₀ F₁ x)).integrable one_le_two)
-  set P : ℝ → X := fun t ↦ c + ∫ s in (1 / 2)..t, (derivL F₀ F₁ x : ℝ → X) s
-  have hPc : ContinuousOn P (Icc 0 1) := by
-    refine continuousOn_const.add ?_
-    have h12 : (1 / 2 : ℝ) ∈ uIcc 0 1 := by
-      rw [uIcc_of_le zero_le_one]
-      exact Ioo_subset_Icc_self hmem
-    have h := intervalIntegral.continuousOn_primitive_interval' hint h12
-    rwa [uIcc_of_le zero_le_one] at h
-  -- Extend `P` from `[0, 1]` to the line through the retraction `t ↦ max 0 (min t 1)`.
-  set q : ℝ → ℝ := fun t ↦ max 0 (min t 1) with hq
-  have hqI (t : ℝ) : q t ∈ Icc (0 : ℝ) 1 := ⟨le_max_left _ _, max_le zero_le_one (min_le_right _ _)⟩
-  have hqt {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : q t = t := by
-    simp [hq, min_eq_left ht.2, max_eq_right ht.1]
-  refine ⟨fun t ↦ P (q t),
-    hPc.comp_continuous (continuous_const.max (continuous_id.min continuous_const)) hqI, ?_⟩
+  have hint : IntegrableOn (derivL F₀ F₁ x : ℝ → X) (Ioc 0 1) :=
+    (Lp.memLp (derivL F₀ F₁ x)).integrable one_le_two
+  obtain ⟨v, hv, hxv⟩ := ((hasWeakLineDerivOn_derivL x).of_restrict measurableSet_Ioc
+    Ioo_subset_Ioc_self).exists_continuousOn_ae_eq (hint.mono_set Ioo_subset_Ioc_self)
+  -- Extend `v` from `[0, 1]` to the line through the projection onto `[0, 1]`.
+  refine ⟨fun t ↦ v (projIcc 0 1 zero_le_one t),
+    hv.comp_continuous (continuous_projIcc (h := zero_le_one)).subtypeVal fun t ↦ Subtype.mem _, ?_⟩
   refine (ae_restrict_congr_set Ioo_ae_eq_Ioc).1 ?_
-  filter_upwards [hc, ae_restrict_mem measurableSet_Ioo] with t ht htI
-  rw [ht]
-  exact congrArg P (hqt (Ioo_subset_Icc_self htI)).symm
+  filter_upwards [hxv, ae_restrict_mem measurableSet_Ioo] with t ht htI
+  rw [ht, projIcc_of_mem zero_le_one (Ioo_subset_Icc_self htI)]
 
 end WeakDeriv
 
@@ -437,6 +422,12 @@ theorem boundaryValueOperator_apply (A : Lp (X →L[ℝ] X) ∞ μ₁) (x : H1 F
     boundaryValueOperator F₀ F₁ A x =
       derivL F₀ F₁ x - Lp.operatorMultiplication 2 A (valueL F₀ F₁ x) :=
   (rfl)
+
+/-- The boundary value operator of the zero coefficient is the derivative `(w, w') ↦ w'`. -/
+@[simp]
+theorem boundaryValueOperator_zero_apply (x : H1 F₀ F₁) :
+    boundaryValueOperator F₀ F₁ 0 x = derivL F₀ F₁ x := by
+  rw [boundaryValueOperator_apply, map_zero, zero_apply, sub_zero]
 
 /-- On the jet of a classical path `w`, the boundary value operator of a coefficient represented by
 `S` is the class of `w' - S w`. -/
@@ -643,7 +634,7 @@ private theorem exists_eq_jetH1_of_derivL_ae_eq (hF : Disjoint F₀ F₁)
   refine ⟨⟨w, hwB⟩, fun t ↦ by simpa using hw t,
     (isInvertible_boundaryValueOperator_zero hF hdim).injective ?_⟩
   rw [boundaryValueOperator_jetH1_of_hasDerivAt (w := ⟨w, hwB⟩) (Lp.coeFn_zero ..)
-    continuous_const hf hw, boundaryValueOperator_apply, map_zero, zero_apply, sub_zero]
+    continuous_const hf hw, boundaryValueOperator_zero_apply]
   exact Lp.ext (hx.trans (MemLp.coeFn_toLp _).symm)
 
 /-- **Classical solutions in `H1`.** Let `F₀ ∩ F₁ = 0` with `dim F₀ + dim F₁ = dim X`, as for two
