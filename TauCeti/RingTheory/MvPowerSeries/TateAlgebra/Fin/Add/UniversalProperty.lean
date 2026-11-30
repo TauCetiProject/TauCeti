@@ -7,11 +7,16 @@ module
 
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.UniversalProperty
 
+import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Fin.Add.Basic
+
 /-!
 # Universal property formulas for finite-add splitting
 
 The two directions of `TauCeti.MvPowerSeries.restrictedFinAddEquiv` over a complete ultrametric
-normed commutative ring are evaluations. The formulas
+normed commutative ring are evaluations. At positive polyradii,
+`TauCeti.MvPowerSeries.restrictedFinAddEquiv_eq_restrictedEval₂OfPowBound` and
+`TauCeti.MvPowerSeries.restrictedFinAddEquiv_symm_eq_restrictedEval₂OfPowBound` use
+`RingHom.eq_restrictedEval₂OfPowBound`. At unit radii,
 `TauCeti.MvPowerSeries.restrictedFinAddEquiv_eq_restrictedLift` and
 `TauCeti.MvPowerSeries.restrictedFinAddEquiv_symm_eq_restrictedLift` follow from
 `TauCeti.MvPowerSeries.restrictedLift_unique`.
@@ -62,10 +67,6 @@ private theorem split_apply_X (i : Fin (k + m)) :
   · rw [Fin.addCases_left, restrictedFinAddEquiv_X_castAdd]
   · rw [Fin.addCases_right, restrictedFinAddEquiv_X_natAdd]
 
-private theorem split_symm_apply_X (j : Fin m) :
-    (split).symm ⟨X j, isRestricted_X (r ∘ Fin.natAdd k) j⟩ = flatArgs j :=
-  (split).symm_apply_eq.mpr (restrictedFinAddEquiv_X_natAdd (R := R) (r := r) j).symm
-
 variable [CompleteSpace R]
 
 /-- At positive polyradii, splitting is bounded-power evaluation at the inner variables
@@ -94,9 +95,9 @@ theorem restrictedFinAddEquiv_symm_eq_restrictedEval₂OfPowBound :
           exact (norm_restrictedFinAddFirstBlockAlgHom (R := R) (r := r) f).le)
         (by
           exact norm_prod_pow_X_image_le (split).symm.toRingHom
-            isometry_restrictedFinAddEquiv_symm split_symm_apply_X) := by
+            isometry_restrictedFinAddEquiv_symm restrictedFinAddEquiv_symm_X) := by
   refine RingHom.eq_restrictedEval₂OfPowBound _ _ _ _ _
-    isometry_restrictedFinAddEquiv_symm.continuous ?_ split_symm_apply_X
+    isometry_restrictedFinAddEquiv_symm.continuous ?_ restrictedFinAddEquiv_symm_X
   intro f
   exact (split).symm_apply_eq.mpr (restrictedFinAddEquiv_restrictedFinAddFirstBlockAlgHom f).symm
 
