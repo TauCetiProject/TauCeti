@@ -48,9 +48,6 @@ LinearMap.BilinMap.metricTrace ((ricci r).compLeft A)`.
   `TauCeti.FourTensor.ofBivectorEnd_antisymm_last`,
   `TauCeti.FourTensor.isBivectorSymmetric_ofBivectorEnd_iff`,
   `TauCeti.FourTensor.curvatureEndomorphism_ofBivectorEnd`,
-  `TauCeti.FourTensor.ofBivectorEnd_injective`, `TauCeti.FourTensor.ofBivectorEnd_inj`,
-  `TauCeti.FourTensor.ofBivectorEnd_eq_zero_iff`,
-  `TauCeti.FourTensor.mem_range_ofBivectorEnd_iff`,
   `TauCeti.FourTensor.IsBivectorSymmetric.ofBivectorEnd_curvatureEndomorphism`,
   `TauCeti.FourTensor.IsAlgebraicCurvature.ofBivectorEnd_curvatureEndomorphism`,
   `TauCeti.FourTensor.coe_bivectorSymmetricEquivSelfAdjoint`,
@@ -65,9 +62,6 @@ LinearMap.BilinMap.metricTrace ((ricci r).compLeft A)`.
   `TauCeti.FourTensor.curvatureEndomorphism_kulkarniNomizu`,
   `TauCeti.FourTensor.curvatureEndomorphism_kulkarniNomizu_innerₗ_comp`,
   `TauCeti.FourTensor.curvatureEndomorphism_constantCurvature`,
-  `TauCeti.FourTensor.ofBivectorEnd_one`,
-  `TauCeti.FourTensor.planeCurvature_eq_ofBivectorEnd`,
-  `TauCeti.FourTensor.curvatureEndomorphism_planeCurvature`,
   `TauCeti.FourTensor.ricci_eq_sum_inner_curvatureEndomorphism_of_antisymm`,
   `TauCeti.FourTensor.ricci_ofBivectorEnd`,
   `TauCeti.FourTensor.two_mul_trace_curvatureEndomorphism_comp_symmMap₂_id_of_antisymm`,
@@ -75,9 +69,8 @@ LinearMap.BilinMap.metricTrace ((ricci r).compLeft A)`.
   `TauCeti.FourTensor.scalar_ofBivectorEnd`,
   `ContinuousLinearMap.curvatureEndomorphism_compContinuousLinearMap`,
   `ContinuousLinearMap.inner_curvatureEndomorphism_compContinuousLinearMap`,
-  `ContinuousLinearMap.ofBivectorEnd_compContinuousLinearMap`,
-  `LinearIsometryEquiv.map_comp_curvatureEndomorphism_compContinuousLinearMap`, and
-  `LinearIsometryEquiv.ofBivectorEnd_compContinuousLinearMap`.
+  `ContinuousLinearMap.ofBivectorEnd_compContinuousLinearMap`, and
+  `LinearIsometryEquiv.map_comp_curvatureEndomorphism_compContinuousLinearMap`.
 
 ## References
 
@@ -222,32 +215,6 @@ theorem ofBivectorEnd_curvatureEndomorphism_of_antisymm {r : FourTensor V}
     ofBivectorEnd (curvatureEndomorphism r) = r := by
   refine ext_vec fun u v z w ↦ ?_
   rw [ofBivectorEnd_apply, inner_curvatureEndomorphism_ιMulti_of_antisymm h₁ h₂]
-
-/-- An endomorphism of `⋀[ℝ]^2 V` is uniquely determined by its four-tensor. -/
-theorem ofBivectorEnd_injective : Function.Injective (ofBivectorEnd (V := V)) :=
-  Function.LeftInverse.injective curvatureEndomorphism_ofBivectorEnd
-
-/-- Two endomorphisms of `⋀[ℝ]^2 V` induce the same four-tensor iff they are equal. -/
-@[simp]
-theorem ofBivectorEnd_inj {T₁ T₂ : Module.End ℝ (⋀[ℝ]^2 V)} :
-    ofBivectorEnd T₁ = ofBivectorEnd T₂ ↔ T₁ = T₂ :=
-  ofBivectorEnd_injective.eq_iff
-
-/-- The four-tensor of an endomorphism of `⋀[ℝ]^2 V` vanishes iff the endomorphism does. -/
-@[simp]
-theorem ofBivectorEnd_eq_zero_iff {T : Module.End ℝ (⋀[ℝ]^2 V)} :
-    ofBivectorEnd T = 0 ↔ T = 0 :=
-  map_eq_zero_iff ofBivectorEnd ofBivectorEnd_injective
-
-/-- A four-tensor lies in the range of `ofBivectorEnd` iff it is antisymmetric in its first
-and last pairs. -/
-theorem mem_range_ofBivectorEnd_iff {r : FourTensor V} :
-    r ∈ LinearMap.range (ofBivectorEnd (V := V)) ↔
-      (∀ u v z w, r ![u, v, z, w] = -r ![v, u, z, w]) ∧
-        (∀ u v z w, r ![u, v, z, w] = -r ![u, v, w, z]) := by
-  rw [ofBivectorEnd, LinearMap.range_comp_of_range_eq_top _
-    (LinearMap.range_eq_top.mpr TauCeti.bilinFormToEnd.symm.surjective),
-    mem_range_ofExteriorSquareBilin_iff]
 
 /-- On bivector-symmetric four-tensors, `ofBivectorEnd (curvatureEndomorphism r) = r`. -/
 @[simp]
@@ -443,34 +410,6 @@ theorem curvatureEndomorphism_kulkarniNomizu_innerₗ_comp (A B : Module.End ℝ
     rw [isAlgebraicCurvature_constantCurvature.inner_curvatureEndomorphism_ιMulti,
       LinearMap.id_apply, constantCurvature_apply, exteriorPower.inner_ιMulti_two]
 
-/-- The identity endomorphism of `⋀[ℝ]^2 V` maps to `constantCurvature V`. -/
-@[simp]
-theorem ofBivectorEnd_one :
-    ofBivectorEnd (1 : Module.End ℝ (⋀[ℝ]^2 V)) = constantCurvature V := by
-  simpa only [curvatureEndomorphism_constantCurvature, Module.End.one_eq_id] using
-    (isAlgebraicCurvature_constantCurvature (V := V)).ofBivectorEnd_curvatureEndomorphism
-
-/-- The rank-one plane curvature tensor `planeCurvature u v` is the four-tensor associated to
-the rank-one operator `(u ∧ v) ⊗ (u ∧ v)` on `⋀[ℝ]^2 V`. -/
-theorem planeCurvature_eq_ofBivectorEnd (u v : V) :
-    planeCurvature u v =
-      ofBivectorEnd
-        (InnerProductSpace.rankOne ℝ (exteriorPower.ιMulti ℝ 2 ![u, v])
-          (exteriorPower.ιMulti ℝ 2 ![u, v])).toLinearMap :=
-  ext_vec fun a b c d ↦ by
-    simp only [planeCurvature_apply, ofBivectorEnd_apply, ContinuousLinearMap.coe_coe,
-      InnerProductSpace.inner_left_rankOne_apply, exteriorPower.inner_ιMulti_two,
-      real_inner_comm a, real_inner_comm b, mul_comm ⟪b, u⟫]
-
-/-- The bivector endomorphism of `planeCurvature u v` is the rank-one operator
-`ξ ↦ ⟪u ∧ v, ξ⟫ • (u ∧ v)`. -/
-@[simp]
-theorem curvatureEndomorphism_planeCurvature (u v : V) :
-    curvatureEndomorphism (planeCurvature u v) =
-      (InnerProductSpace.rankOne ℝ (exteriorPower.ιMulti ℝ 2 ![u, v])
-        (exteriorPower.ιMulti ℝ 2 ![u, v])).toLinearMap := by
-  rw [planeCurvature_eq_ofBivectorEnd, curvatureEndomorphism_ofBivectorEnd]
-
 /-- In an orthonormal basis, the Ricci contraction of a pair-antisymmetric four-tensor is the
 sum of `curvatureEndomorphism r` pairings over `b i ∧ u` and `b i ∧ v`. -/
 theorem ricci_eq_sum_inner_curvatureEndomorphism_of_antisymm {ι : Type*} [Fintype ι]
@@ -620,22 +559,11 @@ theorem map_comp_curvatureEndomorphism_compContinuousLinearMap
   rw [e.toLinearIsometry.toContinuousLinearMap.curvatureEndomorphism_compContinuousLinearMap,
     LinearIsometry.toLinearMap_toContinuousLinearMap, e.toLinearIsometry_toLinearMap,
     e.adjoint_exteriorPower_map, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc]
-  -- Both `e.toLinearMap` and `e.symm.toLinearMap` unfold definitionally to
-  -- `e.toLinearEquiv.toLinearMap` and `e.toLinearEquiv.symm.toLinearMap`.
   have hcomp : exteriorPower.map 2 e.toLinearMap ∘ₗ exteriorPower.map 2 e.symm.toLinearMap =
-      LinearMap.id :=
-    LinearMap.ext (exteriorPower.map_map_symm e.toLinearEquiv)
+      LinearMap.id := by
+    rw [← e.exteriorPower_toLinearMap 2, ← e.symm.exteriorPower_toLinearMap 2,
+      ← e.exteriorPower_symm 2]
+    exact LinearMap.ext fun x ↦ by simp
   rw [hcomp, LinearMap.id_comp]
-
-/-- Pulling back `ofBivectorEnd T` along a linear isometric equivalence conjugates `T` by the
-induced exterior-square isometry. -/
-theorem ofBivectorEnd_compContinuousLinearMap (e : W ≃ₗᵢ[ℝ] V) (T : Module.End ℝ (⋀[ℝ]^2 V)) :
-    (ofBivectorEnd T).compContinuousLinearMap (fun _ ↦ e.toLinearIsometry.toContinuousLinearMap) =
-      ofBivectorEnd
-        ((exteriorPower.map 2 e.symm.toLinearMap) ∘ₗ T ∘ₗ
-          (exteriorPower.map 2 e.toLinearMap)) := by
-  rw [ContinuousLinearMap.ofBivectorEnd_compContinuousLinearMap,
-    LinearIsometry.toLinearMap_toContinuousLinearMap, e.toLinearIsometry_toLinearMap,
-    e.adjoint_exteriorPower_map]
 
 end LinearIsometryEquiv

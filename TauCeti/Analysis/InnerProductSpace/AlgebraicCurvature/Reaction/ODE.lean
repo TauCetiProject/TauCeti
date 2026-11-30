@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Cone
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
 public import TauCeti.Analysis.ODE.ConvexInvariance
+import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Sharp
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
 import TauCeti.Analysis.ODE.ExistUnique
 
 /-!
@@ -34,6 +38,13 @@ On the round line, with `n = dim V` and `I` the constant-curvature tensor of cur
 `κ₀ / (1 - 2 (n - 1) κ₀ (t - a)) • I`: it stays round, and for `n ≥ 2` and `κ₀ > 0` it blows up
 at time `a + 1 / (2 (n - 1) κ₀)`, the lifetime of the round sphere of curvature `κ₀`.
 
+Hamilton's positivity inequality for the sharp product (`R# ≥ 0` when `R ≥ 0`) implies `Q(R) ≥ 0`,
+so the nonnegative-curvature-operator cone `nonnegCurvatureOperatorCone V` is invariant under
+`R' = Q(R)`. More generally, the null-eigenvector inequality `⟪R# ω₁, ω₁⟫ + ⟪R# ω₂, ω₂⟫ ≥ 0` on
+orthonormal null pairs ensures that `Q(R)` lies in the positive tangent cone of the
+`2`-nonnegative-curvature-operator cone `twoNonnegCurvatureOperatorCone V`, which is therefore
+also invariant.
+
 ## Main definitions
 
 * `TauCeti.FourTensor.IsReactionInvariant`: a set of four-tensors is invariant under `R' = Q(R)`
@@ -56,6 +67,11 @@ at time `a + 1 / (2 (n - 1) κ₀)`, the lifetime of the round sphere of curvatu
   `2 (n - 1) κ₀ (b - a) < 1`.
 * `TauCeti.FourTensor.isReactionInvariant_setOf_smul_constantCurvature`: the nonnegative round ray
   is invariant.
+* `TauCeti.FourTensor.reactionTensor_mem_nonnegCurvatureOperatorCone` and
+  `TauCeti.FourTensor.isReactionInvariant_nonnegCurvatureOperatorCone`: the
+  nonnegative-curvature-operator cone is invariant.
+* `TauCeti.FourTensor.isReactionInvariant_twoNonnegCurvatureOperatorCone`: the
+  2-nonnegative-curvature-operator cone is invariant.
 
 ## References
 
@@ -68,7 +84,7 @@ at time `a + 1 / (2 (n - 1) κ₀)`, the lifetime of the round sphere of curvatu
 public section
 
 open Filter Metric Set
-open scoped NNReal Pointwise Topology
+open scoped NNReal Pointwise RealInnerProductSpace Topology
 
 noncomputable section
 
@@ -351,6 +367,182 @@ theorem isReactionInvariant_setOf_smul_constantCurvature :
     simp only [Module.finrank_zero_of_subsingleton, Nat.cast_zero]
     nlinarith [ht.1.trans ht.2]
   exact mul_sub_lt_one_of_hasDerivWithinAt_reactionTensor (ht.1.trans ht.2) hR hR' ha
+
+/-! ### Invariance of the curvature-operator cones -/
+
+/-- The positive tangent cone at any point is closed. -/
+private theorem isClosed_posTangentConeAt {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] (s : Set E) (x : E) : IsClosed (posTangentConeAt s x) := by
+  rw [posTangentConeAt, tangentConeAt_eq_biInter_closure]
+  exact isClosed_biInter fun _ _ ↦ isClosed_closure
+
+/-- If `f, g : α → ℝ` are continuous on a compact first-countable set `S`, `f ≥ 0` on `S`, and
+`g > 0` wherever `f = 0` on `S`, then `f + t * g ≥ 0` on `S` for some `t > 0`. -/
+private theorem exists_pos_add_mul_nonneg_of_continuousOn {α : Type*} [TopologicalSpace α]
+    [FirstCountableTopology α] {S : Set α} (hS : IsCompact S) {f g : α → ℝ}
+    (hf : ContinuousOn f S) (hg : ContinuousOn g S)
+    (hf₀ : ∀ a ∈ S, 0 ≤ f a) (hg₀ : ∀ a ∈ S, f a = 0 → 0 < g a) :
+    ∃ t : ℝ, 0 < t ∧ ∀ a ∈ S, 0 ≤ f a + t * g a := by
+  by_contra! hbad
+  have hneg (n : ℕ) : ∃ a ∈ S, f a + (n + 1 : ℝ)⁻¹ * g a < 0 := hbad _ (by positivity)
+  choose a haS haneg using hneg
+  obtain ⟨a₀, ha₀, u, hu_mono, hu_tend⟩ := hS.tendsto_subseq haS
+  have hu : Tendsto (fun k ↦ a (u k)) atTop (𝓝[S] a₀) :=
+    tendsto_nhdsWithin_iff.2 ⟨hu_tend, Eventually.of_forall fun k ↦ haS (u k)⟩
+  have hfu : Tendsto (fun k ↦ f (a (u k))) atTop (𝓝 (f a₀)) :=
+    (hf.continuousWithinAt ha₀).tendsto.comp hu
+  have hgu : Tendsto (fun k ↦ g (a (u k))) atTop (𝓝 (g a₀)) :=
+    (hg.continuousWithinAt ha₀).tendsto.comp hu
+  have hinv : Tendsto (fun k : ℕ ↦ ((u k + 1 : ℝ)⁻¹)) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp
+      ((tendsto_natCast_atTop_atTop.comp hu_mono.tendsto_atTop).atTop_add tendsto_const_nhds)
+  have hf0 : f a₀ = 0 := by
+    refine le_antisymm ?_ (hf₀ a₀ ha₀)
+    simpa using le_of_tendsto (hfu.add (hinv.mul hgu))
+      (Eventually.of_forall fun k ↦ (haneg (u k)).le)
+  have hgle : g a₀ ≤ 0 := le_of_tendsto hgu (Eventually.of_forall fun k ↦ by
+    have hk := haneg (u k)
+    have hfk := hf₀ _ (haS (u k))
+    have hposk : (0 : ℝ) < (u k + 1 : ℝ)⁻¹ := by positivity
+    nlinarith)
+  exact absurd (hg₀ a₀ ha₀ hf0) hgle.not_gt
+
+/-- If `C` is convex, `r ∈ C`, and `r + t • v ∈ C` for some `t > 0`, then `v` lies in the
+positive tangent cone of `C` at `r`. -/
+private theorem mem_posTangentConeAt_of_add_smul_mem {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {C : Set E} (hC : Convex ℝ C) {r v : E} (hr : r ∈ C) {t : ℝ} (ht : 0 < t)
+    (hmem : r + t • v ∈ C) : v ∈ posTangentConeAt C r := by
+  refine mem_tangentConeAt_of_seq (𝓝[>] (0 : ℝ)) (fun δ ↦ Real.toNNReal δ⁻¹) (fun δ ↦ δ • v)
+    (by simpa using ((tendsto_id : Tendsto id (𝓝 (0 : ℝ)) (𝓝 0)).mono_left
+      nhdsWithin_le_nhds).smul_const v) ?_ ?_
+  · filter_upwards [Ioo_mem_nhdsGT ht] with δ hδ
+    refine hC.segment_subset hr hmem ⟨1 - δ / t, δ / t, sub_nonneg.2 ((div_le_one ht).2 hδ.2.le),
+      div_nonneg hδ.1.le ht.le, sub_add_cancel _ _, ?_⟩
+    rw [smul_add, smul_smul, div_mul_cancel₀ _ ht.ne', ← add_assoc, ← add_smul, sub_add_cancel,
+      one_smul]
+  · refine tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono fun δ hδ ↦ ?_)
+    have hδpos : 0 < δ := mem_Ioi.1 hδ
+    dsimp only
+    rw [NNReal.smul_def, Real.coe_toNNReal _ (inv_pos.2 hδpos).le, smul_smul,
+      inv_mul_cancel₀ hδpos.ne', one_smul]
+
+/-- A closed convex cone `C` in `algebraicCurvatureSubmodule V` embeds as a closed convex set in
+`FourTensor V` and is invariant under `R' = Q(R)` once `reactionTensor r.val` lies in its
+positive tangent cone in `FourTensor V` at every `r ∈ C`. -/
+private theorem isReactionInvariant_image_of_forall_mem_posTangentConeAt
+    (C : ProperCone ℝ (algebraicCurvatureSubmodule V))
+    (hQ : ∀ r ∈ C, reactionTensor r.val ∈
+      posTangentConeAt (Subtype.val '' (C : Set (algebraicCurvatureSubmodule V))) r.val) :
+    IsReactionInvariant (Subtype.val '' (C : Set (algebraicCurvatureSubmodule V))) := by
+  have hConv : Convex ℝ (Subtype.val '' (C : Set (algebraicCurvatureSubmodule V))) :=
+    C.convex.linear_image (algebraicCurvatureSubmodule V).subtype
+  have hClosed : IsClosed (Subtype.val '' (C : Set (algebraicCurvatureSubmodule V))) :=
+    isClosed_algebraicCurvatureSubmodule.isClosedEmbedding_subtypeVal.isClosedMap _ C.isClosed
+  refine (isReactionInvariant_iff_forall_mem_posTangentConeAt hConv hClosed).2 ?_
+  rintro _ ⟨r, hr, rfl⟩
+  exact hQ r hr
+
+/-- If an algebraic curvature tensor `r` has nonnegative curvature operator, then so does its
+reaction tensor `Q(r)`. -/
+theorem reactionTensor_mem_nonnegCurvatureOperatorCone {r : algebraicCurvatureSubmodule V}
+    (hr : r ∈ nonnegCurvatureOperatorCone V) :
+    (⟨reactionTensor r.val, reactionTensor_mem r.val r.property⟩ :
+      algebraicCurvatureSubmodule V) ∈ nonnegCurvatureOperatorCone V := by
+  rw [mem_nonnegCurvatureOperatorCone] at hr ⊢
+  have hsymm := (mem_algebraicCurvatureSubmodule.mp r.property).isSymmetric_curvatureEndomorphism
+  have hBiv := (mem_algebraicCurvatureSubmodule.mp r.property).isBivectorSymmetric
+  intro ω
+  rw [hBiv.curvatureEndomorphism_reactionTensor, LinearMap.smul_apply, real_inner_smul_left,
+    LinearMap.add_apply, inner_add_left, mul_apply_eq_comp, hsymm _ _]
+  exact mul_nonneg (by norm_num)
+    (add_nonneg real_inner_self_nonneg (hsymm.inner_bivectorSharp_self_nonneg hr ω))
+
+/-- **Invariance of the nonnegative-curvature-operator cone.** Solutions of `R' = Q(R)` starting
+in the nonnegative-curvature-operator cone remain in it. -/
+theorem isReactionInvariant_nonnegCurvatureOperatorCone :
+    IsReactionInvariant
+      (Subtype.val '' (nonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))) := by
+  have hConv : Convex ℝ
+      (Subtype.val '' (nonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))) :=
+    (nonnegCurvatureOperatorCone V).convex.linear_image (algebraicCurvatureSubmodule V).subtype
+  refine isReactionInvariant_image_of_forall_mem_posTangentConeAt
+    (nonnegCurvatureOperatorCone V) fun r hr ↦
+      mem_posTangentConeAt_of_add_smul_mem hConv ⟨r, hr, rfl⟩ one_pos ?_
+  refine ⟨r + ⟨reactionTensor r.val, reactionTensor_mem r.val r.property⟩,
+    add_mem hr (reactionTensor_mem_nonnegCurvatureOperatorCone hr), ?_⟩
+  simp
+
+/-- For a `2`-nonnegative algebraic curvature tensor `r` and `ε > 0`, `Q(r) + ε I` points into the
+`2`-nonnegative cone from `r`. -/
+private theorem reactionTensor_add_smul_mem_posTangentConeAt_twoNonneg
+    {r : algebraicCurvatureSubmodule V} (hr : r ∈ twoNonnegCurvatureOperatorCone V)
+    {ε : ℝ} (hε : 0 < ε) : reactionTensor r.val + ε • constantCurvature V ∈
+      posTangentConeAt
+        (Subtype.val '' (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V)))
+        r.val := by
+  let q : algebraicCurvatureSubmodule V :=
+    ⟨reactionTensor r.val, reactionTensor_mem r.val r.property⟩
+  let roundSub : algebraicCurvatureSubmodule V :=
+    ⟨constantCurvature V,
+      mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature⟩
+  have hcont (s : FourTensor V) : ContinuousOn
+      (fun ω : Fin 2 → ⋀[ℝ]^2 V ↦
+        ⟪curvatureEndomorphism s (ω 0), ω 0⟫ + ⟪curvatureEndomorphism s (ω 1), ω 1⟫)
+      {ω | Orthonormal ℝ ω} := by
+    have hR : Continuous fun ω : ⋀[ℝ]^2 V ↦ ⟪curvatureEndomorphism s ω, ω⟫ :=
+      (LinearMap.continuous_of_finiteDimensional _).inner continuous_id
+    exact ((hR.comp (continuous_apply 0)).add (hR.comp (continuous_apply 1))).continuousOn
+  have hR := (mem_algebraicCurvatureSubmodule.mp r.property).isSymmetric_curvatureEndomorphism
+  have hBiv := (mem_algebraicCurvatureSubmodule.mp r.property).isBivectorSymmetric
+  have h2 := mem_twoNonnegCurvatureOperatorCone.mp hr
+  obtain ⟨t, ht, hmem⟩ := exists_pos_add_mul_nonneg_of_continuousOn
+    isCompact_setOfPred_orthonormal (hcont r.val) (hcont (q + ε • roundSub).val)
+    (fun ω hω ↦ h2 _ _ (hω.pair zero_ne_one)) fun ω hω hzero ↦ by
+      have hsharp := hR.inner_bivectorSharp_twoNonneg_add_nonneg h2 (hω.pair zero_ne_one) hzero
+      have hq : 0 ≤ ⟪curvatureEndomorphism q.val (ω 0), ω 0⟫ +
+          ⟪curvatureEndomorphism q.val (ω 1), ω 1⟫ := by
+        simp only [q, hBiv.curvatureEndomorphism_reactionTensor, LinearMap.smul_apply,
+          real_inner_smul_left, LinearMap.add_apply, inner_add_left, mul_apply_eq_comp]
+        rw [hR (curvatureEndomorphism r.val (ω 0)) _, hR (curvatureEndomorphism r.val (ω 1)) _]
+        nlinarith [real_inner_self_nonneg (x := curvatureEndomorphism r.val (ω 0)),
+          real_inner_self_nonneg (x := curvatureEndomorphism r.val (ω 1))]
+      have hround : ⟪curvatureEndomorphism roundSub.val (ω 0), ω 0⟫ +
+          ⟪curvatureEndomorphism roundSub.val (ω 1), ω 1⟫ = 2 := by
+        simp only [roundSub, curvatureEndomorphism_constantCurvature, LinearMap.id_apply,
+          real_inner_self_eq_norm_sq, hω.1 0, hω.1 1]
+        norm_num
+      simp only [Submodule.coe_add, Submodule.coe_smul, map_add, map_smul, LinearMap.add_apply,
+        LinearMap.smul_apply, inner_add_left, real_inner_smul_left]
+      nlinarith
+  have hConv : Convex ℝ
+      (Subtype.val '' (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))) :=
+    (twoNonnegCurvatureOperatorCone V).convex.linear_image (algebraicCurvatureSubmodule V).subtype
+  refine mem_posTangentConeAt_of_add_smul_mem hConv ⟨r, hr, rfl⟩ ht
+    ⟨r + t • (q + ε • roundSub), mem_twoNonnegCurvatureOperatorCone.mpr fun ω₁ ω₂ hω ↦ ?_, rfl⟩
+  have h := hmem ![ω₁, ω₂] hω
+  simp only [Submodule.coe_add, Submodule.coe_smul, map_add, map_smul, LinearMap.add_apply,
+    LinearMap.smul_apply, inner_add_left, real_inner_smul_left, Matrix.cons_val_zero,
+    Matrix.cons_val_one] at h ⊢
+  linarith
+
+/-- **Invariance of the 2-nonnegative-curvature-operator cone.** Solutions of `R' = Q(R)` starting
+in the 2-nonnegative-curvature-operator cone remain in it. -/
+theorem isReactionInvariant_twoNonnegCurvatureOperatorCone :
+    IsReactionInvariant
+      (Subtype.val ''
+        (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))) := by
+  refine isReactionInvariant_image_of_forall_mem_posTangentConeAt
+    (twoNonnegCurvatureOperatorCone V) fun r hr ↦ ?_
+  have hcont : Continuous fun ε : ℝ ↦ reactionTensor r.val + ε • constantCurvature V := by
+    fun_prop
+  have hlim : Tendsto (fun ε : ℝ ↦ reactionTensor r.val + ε • constantCurvature V)
+      (𝓝[>] 0) (𝓝 (reactionTensor r.val)) := by
+    simpa using (hcont.continuousWithinAt (s := Ioi 0) (x := 0)).tendsto
+  exact (isClosed_posTangentConeAt
+    (Subtype.val '' (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V)))
+    r.val).mem_of_tendsto hlim
+    (eventually_mem_nhdsWithin.mono fun ε hε ↦
+      reactionTensor_add_smul_mem_posTangentConeAt_twoNonneg hr (mem_Ioi.1 hε))
 
 end FourTensor
 
