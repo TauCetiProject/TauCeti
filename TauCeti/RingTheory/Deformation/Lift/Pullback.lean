@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.Deformation.Lift.Basic
 
+import TauCeti.RingTheory.Deformation.ArtinLocalAlg.GeneralLinearGroup
+
 /-!
 # Gluing lifts and strict classes over coefficient pullbacks
 
@@ -70,11 +72,12 @@ theorem Lift.existsUnique_map_pullback {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift �
     have hx := congrArg (fun t : Lift ρbar B ↦ t x) h
     rw [Lift.map_apply, Lift.map_apply] at hx
     exact hx
-  have hρ (x : G) :
-      (GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) (ρ x),
-        GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) (ρ x)) =
-      (ρ₁ x, ρ₂ x) := by
-    exact pullbackGL_symm_projections f g hg (pair x)
+  have hρ₁ (x : G) :
+      GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) (ρ x) =
+        ρ₁ x := map_pullbackFst_pullbackGLEquiv_symm f g hg (pair x)
+  have hρ₂ (x : G) :
+      GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) (ρ x) =
+        ρ₂ x := map_pullbackSnd_pullbackGLEquiv_symm f g hg (pair x)
   have hpair : IsLocallyConstant pair :=
     IsLocallyConstant.desc pair Subtype.val (ρ₁.isLocallyConstant.prodMk ρ₂.isLocallyConstant)
       Subtype.val_injective
@@ -82,11 +85,11 @@ theorem Lift.existsUnique_map_pullback {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift �
   let t : Lift ρbar P := ⟨ρ, hcont, MonoidHom.ext fun x ↦ by
     rw [MonoidHom.comp_apply, ← map_augmentation_map p₁ (ρ x)]
     exact congrArg (GeneralLinearGroup.map (A₁.augmentation : A₁.obj.left →+* k))
-      (congrArg Prod.fst (hρ x)) |>.trans (ρ₁.map_augmentation_apply x)⟩
+      (hρ₁ x) |>.trans (ρ₁.map_augmentation_apply x)⟩
   have ht₁ : t.map p₁ = ρ₁ := Lift.ext fun x ↦
-    (Lift.map_apply p₁ t x).trans (congrArg Prod.fst (hρ x))
+    (Lift.map_apply p₁ t x).trans (hρ₁ x)
   have ht₂ : t.map p₂ = ρ₂ := Lift.ext fun x ↦
-    (Lift.map_apply p₂ t x).trans (congrArg Prod.snd (hρ x))
+    (Lift.map_apply p₂ t x).trans (hρ₂ x)
   exact ⟨t, ⟨ht₁, ht₂⟩, fun σ hσ ↦
     Lift.eq_of_map_pullback_eq f g hg (hσ.1.trans ht₁.symm) (hσ.2.trans ht₂.symm)⟩
 

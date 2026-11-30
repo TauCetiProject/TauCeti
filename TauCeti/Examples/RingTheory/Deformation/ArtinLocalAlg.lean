@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.ZMod.LocalRing
-public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
+public import TauCeti.RingTheory.Deformation.ArtinLocalAlg.Basic
 public import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!

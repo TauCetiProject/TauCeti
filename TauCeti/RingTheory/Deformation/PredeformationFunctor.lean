@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
-public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
+public import TauCeti.RingTheory.Deformation.ArtinLocalAlg.Basic
 public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 import Mathlib.CategoryTheory.Limits.Yoneda

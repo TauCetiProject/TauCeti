@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback.Basic
-public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
+public import TauCeti.RingTheory.Deformation.ArtinLocalAlg.Basic
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.RingTheory.Deformation.ArtinLocalAlg.GeneralLinearGroup
 
 /-!
 # Strict kernels over Artinian coefficient algebras
@@ -18,10 +18,6 @@ The strict kernel `Γ̂ₙ(A)` consists of invertible matrices over an Artinian 
 `A` whose augmentation is the identity matrix. Coefficient morphisms induce homomorphisms of
 strict kernels, surjective coefficient morphisms induce surjections, and compatible strict-kernel
 elements glue uniquely over coefficient pullbacks.
-
-The coefficient pullback also inherits the general linear group's gluing equivalence from the
-underlying ring pullback. Its projection equations and extensionality result are shared by
-strict-kernel gluing and gluing representations.
 -/
 
 public section
@@ -134,31 +130,6 @@ local notation "P" => ArtinLocalAlg.pullback f g hg
 local notation "p₁" => pullbackFst f g hg
 local notation "p₂" => pullbackSnd f g hg
 
--- Record both inverse projections together using the public ring-level gluing equations.
-/-- A glued invertible matrix projects to the two matrices from which it was glued. -/
-theorem pullbackGL_symm_projections (a : _) :
-    (GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left)
-        ((RingHom.pullbackGLEquiv f.hom.left.hom.toRingHom
-          g.hom.left.hom.toRingHom n).symm a),
-      GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left)
-        ((RingHom.pullbackGLEquiv f.hom.left.hom.toRingHom
-          g.hom.left.hom.toRingHom n).symm a)) = (a.val.1, a.val.2) := by
-  rw [pullbackFst_toRingHom, pullbackSnd_toRingHom]
-  simpa only [GeneralLinearGroup.map] using
-    Prod.ext (RingHom.unitsMap_pullbackFst_pullbackGLEquiv_symm _ _ a)
-      (RingHom.unitsMap_pullbackSnd_pullbackGLEquiv_symm _ _ a)
-
-/-- The two coefficient projections jointly determine an invertible matrix. -/
-theorem pullbackGL_ext {a b : GL n (P).obj.left}
-    (h₁ : GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) a =
-      GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) b)
-    (h₂ : GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) a =
-      GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) b) : a = b := by
-  rw [pullbackFst_toRingHom] at h₁
-  rw [pullbackSnd_toRingHom] at h₂
-  simp only [GeneralLinearGroup.map] at h₁ h₂
-  exact RingHom.pullbackGL_ext _ _ h₁ h₂
-
 /-- Compatible matrices reducing to the identity glue uniquely to a matrix reducing to the
 identity. -/
 theorem existsUnique_strictKernelMap_pullback {a₁ : A₁.strictKernel n}
@@ -169,15 +140,10 @@ theorem existsUnique_strictKernelMap_pullback {a₁ : A₁.strictKernel n}
     simpa only [coe_strictKernelMap_apply] using congrArg Subtype.val h
   let e := RingHom.pullbackGLEquiv f.hom.left.hom.toRingHom g.hom.left.hom.toRingHom n
   let b : GL n (P).obj.left := e.symm ⟨(a₁.val, a₂.val), hab⟩
-  have hbproj :
-      (GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) b,
-        GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) b) =
-      (a₁.val, a₂.val) := by
-    exact pullbackGL_symm_projections f g hg ⟨(a₁.val, a₂.val), hab⟩
   have hb₁ : GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) b =
-      a₁.val := congrArg Prod.fst hbproj
+      a₁.val := map_pullbackFst_pullbackGLEquiv_symm f g hg ⟨(a₁.val, a₂.val), hab⟩
   have hb₂ : GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) b =
-      a₂.val := congrArg Prod.snd hbproj
+      a₂.val := map_pullbackSnd_pullbackGLEquiv_symm f g hg ⟨(a₁.val, a₂.val), hab⟩
   have hb : b ∈ (P).strictKernel n :=
     (map_mem_strictKernel_iff p₁).mp (hb₁.symm ▸ a₁.property)
   refine ⟨⟨b, hb⟩, ⟨Subtype.ext ((coe_strictKernelMap_apply p₁ _).trans hb₁),

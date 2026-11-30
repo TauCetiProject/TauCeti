@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.RingHom
-public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
+public import TauCeti.RingTheory.Deformation.ArtinLocalAlg.Basic
 public import TauCeti.RingTheory.Length
 public import TauCeti.RingTheory.LocalRing.Quotient
 import Mathlib.RingTheory.AdicCompletion.Noetherian

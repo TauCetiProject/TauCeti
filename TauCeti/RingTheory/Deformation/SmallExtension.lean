@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
 public import Mathlib.RingTheory.HopkinsLevitzki
-public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
+public import TauCeti.RingTheory.Deformation.ArtinLocalAlg.Basic
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 
