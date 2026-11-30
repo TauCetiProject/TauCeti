@@ -91,8 +91,9 @@ private theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent_of_lipsc
       ← smul_eq_mul] at h
   simp_rw [heq]
   exact setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul hs
-    hg.aestronglyMeasurable (hf.integrableOn_det_fderiv_smul_comp_of_bound hvol.ne
-      (hg.comp hf.continuous).aestronglyMeasurable (ae_of_all _ fun x ↦ hB (f x)))
+    hg.aestronglyMeasurable (hf.lipschitzOnWith.integrableOn_det_fderiv_smul_comp_of_bound
+      isOpen_univ (subset_univ _) hvol.ne (hg.comp hf.continuous).aestronglyMeasurable
+      (ae_of_all _ fun x ↦ hB (f x)))
 
 /-- **Signed multiplicity of a top-dimensional Lipschitz simplex.** For a map in equal Euclidean
 dimensions that is Lipschitz on the parameter simplex, the pushforward of the oriented parameter

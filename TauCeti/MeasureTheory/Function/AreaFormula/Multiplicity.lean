@@ -67,8 +67,10 @@ null-measurable set `s`, the weight `N⁺ - N⁻` counts only preimages in `s`; 
   finite-volume set, the signed fibre count of the set is integrable.
 * `TauCeti.signedFiberCount_union`, `TauCeti.signedFiberCount_apply_of_injOn`: additivity of the
   signed fibre count over disjoint sets, and its value on an injective sheet.
-* `TauCeti.measurable_encard_inter_preimage_singleton`: fibre counts over a set of regular points
-  are measurable.
+* `TauCeti.measurable_encard_inter_preimage_singleton`,
+  `TauCeti.aemeasurable_encard_inter_preimage_singleton`: fibre counts over a measurable,
+  respectively null-measurable, set of regular points are measurable, respectively almost
+  everywhere measurable.
 * `TauCeti.map_withDensity_abs_det_fderiv_eq_withDensity_encard`: on a set of regular points,
   `f` pushes `|det Df| dx` forward to the fibre-counting density.
 * `TauCeti.quasiMeasurePreserving_volume_restrict_of_det_fderiv_ne_zero`: on a set of regular
@@ -278,14 +280,6 @@ theorem lintegral_normDet_fderiv_eq_lintegral_encard (hf : LipschitzWith K f)
   simpa only [mul_one, ENNReal.tsum_set_one] using
     hf.lintegral_normDet_fderiv_mul_eq_lintegral_tsum hs (g := fun _ ↦ 1) measurable_const
 
-omit [FiniteDimensional ℝ V] [MeasurableSpace U] [BorelSpace U] [MeasurableSpace V]
-  [BorelSpace V] in
-/-- The geometric Jacobian of a `K`-Lipschitz map is bounded by `K ^ dim U`. -/
-theorem normDet_fderiv_le (hf : LipschitzWith K f) (x : U) :
-    (fderiv ℝ f x).normDet ≤ (K : ℝ) ^ finrank ℝ U :=
-  (fderiv ℝ f x).normDet_le_norm_pow.trans
-    (pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_le_of_lipschitz ℝ hf) _)
-
 end LipschitzWith
 
 namespace LocallyLipschitzOn
@@ -342,6 +336,15 @@ variable {F X V : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [Finit
   [MeasurableSpace F] [BorelSpace F] [EMetricSpace X] [MeasurableSpace X] [BorelSpace X]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
+
+omit [MeasurableSpace F] [BorelSpace F] [FiniteDimensional ℝ V] [MeasurableSpace V]
+  [BorelSpace V] in
+/-- The geometric Jacobian at `x` of a map that is `K`-Lipschitz on a neighbourhood of `x` is
+bounded by `K ^ dim F`. -/
+theorem normDet_fderiv_le {f : F → V} {U : Set F} {K : ℝ≥0} (hf : LipschitzOnWith K f U)
+    {x : F} (hU : U ∈ nhds x) : (fderiv ℝ f x).normDet ≤ (K : ℝ) ^ finrank ℝ F :=
+  (fderiv ℝ f x).normDet_le_norm_pow.trans
+    (pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_le_of_lipschitzOn ℝ hU hf) _)
 
 /-- **Weighted area comparison through a bi-Lipschitz coordinate.** Let `f` be Lipschitz on an
 open set `O` with values in a set `U` of an extended metric space, and let a coordinate `j` be
@@ -402,45 +405,10 @@ end LipschitzOnWith
 
 namespace TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → E}
-  {s : Set E}
+section NormedSpace
 
-omit [FiniteDimensional ℝ E] in
-/-- A map that is differentiable at every point of a measurable set `s` agrees on `s` with a
-measurable map. -/
-private theorem exists_measurable_eqOn_of_differentiableAt (hs : MeasurableSet s)
-    (hd : ∀ x ∈ s, DifferentiableAt ℝ f x) : ∃ f' : E → E, Measurable f' ∧ EqOn f f' s := by
-  classical
-  exact ⟨s.piecewise f 0, ContinuousOn.measurable_piecewise
-    (fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt) continuousOn_const hs,
-    fun x hx ↦ (piecewise_eq_of_mem _ _ _ hx).symm⟩
-
-/-- A map that is differentiable at every point of a null-measurable set `s` is almost everywhere
-measurable for every measure absolutely continuous with respect to the restriction of `volume` to
-`s`. -/
-private theorem aemeasurable_of_differentiableAt (hs : NullMeasurableSet s volume)
-    (hd : ∀ x ∈ s, DifferentiableAt ℝ f x) {μ : Measure E} (hμ : μ ≪ volume.restrict s) :
-    AEMeasurable f μ :=
-  (ContinuousOn.aemeasurable₀ (fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt) hs).mono_ac hμ
-
-/-- A null-measurable set `s` contains a measurable set `t` almost everywhere equal to it whose
-fibres of `f` agree with those of `s` at the points where `det Df` does not vanish, over almost
-every point: `f` is differentiable at these points, so it maps the null ones in `s \ t` to a null
-set. -/
-private theorem exists_measurableSet_subset_fiber_ae_eq (hs : NullMeasurableSet s volume) :
-    ∃ t ⊆ s, MeasurableSet t ∧ t =ᵐ[volume] s ∧ ∀ᵐ y,
-      t ∩ {x | (fderiv ℝ f x).det ≠ 0} ∩ f ⁻¹' {y} =
-        s ∩ {x | (fderiv ℝ f x).det ≠ 0} ∩ f ⁻¹' {y} := by
-  obtain ⟨t, hts, ht, hst⟩ := hs.exists_measurable_subset_ae_eq
-  refine ⟨t, hts, ht, hst, ?_⟩
-  have hnull : volume (f '' ((s \ t) ∩ {x | (fderiv ℝ f x).det ≠ 0})) = 0 :=
-    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
-      (fun x hx ↦ (differentiableAt_of_det_fderiv_ne_zero hx.2).differentiableWithinAt)
-      (measure_mono_null inter_subset_left (ae_eq_set.1 hst).2)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with y hy
-  refine Subset.antisymm (inter_subset_inter_left _ (inter_subset_inter_left _ hts)) ?_
-  refine fun x hx ↦ ⟨⟨by_contra fun hxt ↦ hy ⟨x, ⟨⟨hx.1.1, hxt⟩, hx.1.2⟩, hx.2⟩, hx.1.2⟩, hx.2⟩
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {f : E → E} {s : Set E}
 
 /-- The number of points of a fibre of `f` lying in a measurable set `s` of points where `det Df`
 does not vanish is a measurable function of the base point, with values in `ℕ∞`. -/
@@ -452,108 +420,6 @@ theorem measurable_encard_inter_preimage_singleton (hs : MeasurableSet s)
     (fun x hx ↦ ((fderiv ℝ f x).toContinuousLinearEquivOfDetNeZero (hdet x hx)).injective)
     (g := fun _ ↦ (1 : ℝ≥0∞)) measurable_const
 
-/-- On a null-measurable set `s` of points where `det Df` does not vanish, there is a measurable
-`t ⊆ s` with the same restricted volume and, over almost every point, the same fibres. -/
-private theorem exists_measurableSet_subset_fiber_ae_eq_of_det_ne_zero
-    (hs : NullMeasurableSet s volume) (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) :
-    ∃ t ⊆ s, MeasurableSet t ∧ volume.restrict t = volume.restrict s ∧
-      ∀ᵐ y, t ∩ f ⁻¹' {y} = s ∩ f ⁻¹' {y} := by
-  obtain ⟨t, hts, ht, hst, hfib⟩ := exists_measurableSet_subset_fiber_ae_eq (f := f) hs
-  rw [inter_eq_left.2 (show s ⊆ {x | (fderiv ℝ f x).det ≠ 0} from hdet),
-    inter_eq_left.2 (show t ⊆ {x | (fderiv ℝ f x).det ≠ 0} from fun x hx ↦ hdet x (hts hx))] at hfib
-  exact ⟨t, hts, ht, restrict_congr_set hst, hfib⟩
-
-/-- The fibre count of a null-measurable set of points where `det Df` does not vanish is almost
-everywhere measurable. -/
-private theorem aemeasurable_encard_inter_preimage_singleton (hs : NullMeasurableSet s volume)
-    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) :
-    AEMeasurable fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
-  obtain ⟨t, hts, ht, -, hfib⟩ := exists_measurableSet_subset_fiber_ae_eq_of_det_ne_zero hs hdet
-  exact (measurable_encard_inter_preimage_singleton ht fun x hx ↦ hdet x (hts hx)
-    ).aemeasurable.congr (hfib.mono fun y hy ↦ by simp only [hy])
-
-/-- **The pushforward of the Jacobian measure counts preimages.** On a null-measurable set `s` of
-points where `det Df` does not vanish, `f` pushes the measure `|det Df(x)| dx` on `s` forward to
-the measure with density `y ↦ #(s ∩ f⁻¹(y))`, an extended natural number. This is the
-non-injective form of `MeasureTheory.map_withDensity_abs_det_fderiv_eq_addHaar`. -/
-theorem map_withDensity_abs_det_fderiv_eq_withDensity_encard (hs : NullMeasurableSet s volume)
-    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) :
-    ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det|).map f =
-      volume.withDensity fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
-  -- Replace `s` by a measurable subset with the same restricted volume and almost the same fibres.
-  obtain ⟨t, hts, ht, hrt, hfib⟩ := exists_measurableSet_subset_fiber_ae_eq_of_det_ne_zero hs hdet
-  have hρ : (fun y ↦ ((t ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) =ᵐ[volume]
-      fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := hfib.mono fun y hy ↦ by simp only [hy]
-  rw [← hrt, ← withDensity_congr_ae hρ]
-  replace hdet (x : E) (hx : x ∈ t) := hdet x (hts hx)
-  have hd (x : E) (hx : x ∈ t) := differentiableAt_of_det_fderiv_ne_zero (hdet x hx)
-  -- `f` agrees on `t` with the measurable map `f'`, so it may be replaced by `f'` in the
-  -- pushforward of a measure concentrated on `t`.
-  obtain ⟨f', hf, hff'⟩ := exists_measurable_eqOn_of_differentiableAt ht hd
-  rw [Measure.map_congr ((withDensity_absolutelyContinuous _ _).ae_le
-    (ae_restrict_of_forall_mem ht hff'))]
-  ext B hB
-  have h := lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv ht hd
-    (fun x hx ↦ ((fderiv ℝ f x).toContinuousLinearEquivOfDetNeZero (hdet x hx)).injective)
-    ((measurable_one.indicator hB).comp hf)
-  rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at h
-  rw [map_apply hf hB, withDensity_apply _ (hf hB), withDensity_apply _ hB,
-    ← lintegral_indicator (hf hB), ← lintegral_indicator hB]
-  calc
-    _ = ∫⁻ x in t, ENNReal.ofReal (fderiv ℝ f x).normDet * (B.indicator 1 ∘ f') x := by
-      refine lintegral_congr fun x ↦ ?_
-      by_cases hx : f' x ∈ B <;>
-        simp [hx, LinearMap.normDet_eq_abs_det, indicator_of_mem, indicator_of_notMem]
-    _ = _ := h
-    _ = _ := by
-      refine lintegral_congr fun y ↦ ?_
-      have e : ∀ x : ↥(t ∩ f ⁻¹' {y}), (B.indicator (1 : E → ℝ≥0∞) ∘ f') x = B.indicator 1 y :=
-        fun x ↦ by rw [comp_apply, ← hff' x.property.1, x.property.2]
-      simp_rw [e, ENNReal.tsum_set_const]
-      by_cases hy : y ∈ B <;> simp [hy]
-
-/-- On a null-measurable set `s` of points where `det Df` does not vanish, `f` is
-quasi-measure-preserving from the restriction of `volume` to `s` to `volume`: it is almost
-everywhere measurable there and maps null sets to null sets, so almost-everywhere statements pull
-back along `f` (`MeasureTheory.Measure.QuasiMeasurePreserving.ae`). The map `f` need be neither
-measurable nor injective. -/
-theorem quasiMeasurePreserving_volume_restrict_of_det_fderiv_ne_zero
-    (hs : NullMeasurableSet s volume) (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) :
-    QuasiMeasurePreserving f (volume.restrict s) volume := by
-  have hd (x : E) (hx : x ∈ s) := differentiableAt_of_det_fderiv_ne_zero (hdet x hx)
-  have hJ : Measurable fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det| :=
-    ENNReal.measurable_ofReal.comp (continuous_abs.measurable.comp (measurable_det_fderiv ℝ f))
-  refine ⟨aemeasurable_of_differentiableAt hs hd .rfl, ((withDensity_absolutelyContinuous'
-    hJ.aemeasurable ((ae_restrict_mem₀ hs).mono fun x hx ↦ by simpa using hdet x hx)
-      ).map_of_aemeasurable
-        (aemeasurable_of_differentiableAt hs hd (withDensity_absolutelyContinuous _ _))).trans ?_⟩
-  rw [map_withDensity_abs_det_fderiv_eq_withDensity_encard hs hdet]
-  exact withDensity_absolutelyContinuous _ _
-
-/-- On a null-measurable set `s` of points where `det Df` does not vanish, if `|det Df| • g ∘ f`
-is integrable on `s`, then the integral of the fibre count of `s` times `‖g‖ₑ` is finite. -/
-private theorem lintegral_encard_mul_enorm_lt_top (hs : NullMeasurableSet s volume)
-    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) {g : E → F} (hg : AEStronglyMeasurable g volume)
-    (hint : IntegrableOn (fun x ↦ |(fderiv ℝ f x).det| • g (f x)) s) :
-    ∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) * ‖g y‖ₑ < ∞ := by
-  have hd (x : E) (hx : x ∈ s) := differentiableAt_of_det_fderiv_ne_zero (hdet x hx)
-  have hJ : Measurable fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det| :=
-    ENNReal.measurable_ofReal.comp (continuous_abs.measurable.comp (measurable_det_fderiv ℝ f))
-  -- `g` is integrable against the fibre-counting density, the pushforward of `|det Df| dx`.
-  have hg' := hg.mono_ac (withDensity_absolutelyContinuous volume
-    fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞))
-  have hgi : Integrable g (volume.withDensity fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) := by
-    rw [← map_withDensity_abs_det_fderiv_eq_withDensity_encard hs hdet] at hg' ⊢
-    rw [integrable_map_measure hg'
-        (aemeasurable_of_differentiableAt hs hd (withDensity_absolutelyContinuous _ _)),
-      integrable_withDensity_iff_integrable_smul' hJ
-        (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-    simp only [ENNReal.toReal_ofReal (abs_nonneg _), comp_apply]
-    exact hint
-  have hfi := hgi.hasFiniteIntegral
-  rwa [HasFiniteIntegral, lintegral_withDensity_eq_lintegral_mul₀
-    (aemeasurable_encard_inter_preimage_singleton hs hdet) hg.eNorm] at hfi
-
 /-- Finite cardinalities of fibers restricted to a measurable set of points where `det Df` does not
 vanish are measurable. -/
 theorem measurable_ncard_inter_preimage_singleton (hs : MeasurableSet s)
@@ -561,85 +427,6 @@ theorem measurable_ncard_inter_preimage_singleton (hs : MeasurableSet s)
     Measurable (fun y ↦ (s ∩ f ⁻¹' {y}).ncard) := by
   simpa only [ENat.toReal_toENNReal, Nat.floor_natCast, ← Set.ncard_def] using
     (measurable_encard_inter_preimage_singleton hs hdet).ennreal_toReal.nat_floor
-
-/-- **The area formula with multiplicity on a set of regular points.** If `det Df` does not vanish
-on a null-measurable set `s`, and almost every fibre of `f` over a point where `g` does not
-vanish meets `s` in a finite set, then
-`∫_s |det Df(x)| • g (f x) dx = ∫ #(s ∩ f⁻¹(y)) • g(y) dy`. The finiteness hypothesis holds when
-`|det Df| • g ∘ f` is integrable on `s`
-(`TauCeti.ae_finite_inter_preimage_singleton_of_integrableOn_abs_det_fderiv_smul`). -/
-theorem setIntegral_abs_det_fderiv_smul_comp_eq_integral_ncard_smul
-    (hs : NullMeasurableSet s volume)
-    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) {g : E → F} (hg : AEStronglyMeasurable g volume)
-    (hfin : ∀ᵐ y, g y ≠ 0 → (s ∩ f ⁻¹' {y}).Finite) :
-    ∫ x in s, |(fderiv ℝ f x).det| • g (f x) = ∫ y, ((s ∩ f ⁻¹' {y}).ncard : ℝ) • g y := by
-  have hd (x : E) (hx : x ∈ s) := differentiableAt_of_det_fderiv_ne_zero (hdet x hx)
-  have hJ : Measurable fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det| :=
-    ENNReal.measurable_ofReal.comp (continuous_abs.measurable.comp (measurable_det_fderiv ℝ f))
-  set ρ : E → ℝ≥0∞ := fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) with hρdef
-  have hρ : AEMeasurable ρ := aemeasurable_encard_inter_preimage_singleton hs hdet
-  have hg' := hg.mono_ac (withDensity_absolutelyContinuous volume ρ)
-  rw [← map_withDensity_abs_det_fderiv_eq_withDensity_encard hs hdet] at hg'
-  -- The fibres over the set `A` where the count is finite are finite, and `g` vanishes almost
-  -- everywhere off `A`.
-  set A := {y | ρ y < ∞}
-  have hA : NullMeasurableSet A volume := nullMeasurableSet_lt hρ aemeasurable_const
-  have hfinA {y : E} (hy : y ∈ A) : (s ∩ f ⁻¹' {y}).Finite :=
-    encard_lt_top_iff.1 (ENat.toENNReal_lt_top.1 hy.out)
-  have hgA : ∀ᵐ y, y ∉ A → g y = 0 := hfin.mono fun y hy hyA ↦ by_contra fun hgy ↦
-    hyA (show ρ y < ∞ by simpa [hρdef] using (hy hgy).encard_lt_top)
-  calc
-    -- Push `|det Df| dx` on `s` forward to the fibre-counting density.
-    _ = ∫ x, g (f x) ∂(volume.restrict s).withDensity
-          fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det| := by
-      rw [integral_withDensity_eq_integral_toReal_smul hJ
-        (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-      simp only [ENNReal.toReal_ofReal (abs_nonneg _)]
-    _ = ∫ y, g y ∂volume.withDensity ρ := by
-      rw [← map_withDensity_abs_det_fderiv_eq_withDensity_encard hs hdet,
-        integral_map (aemeasurable_of_differentiableAt hs hd (withDensity_absolutelyContinuous _ _))
-          hg']
-    -- Restrict to `A`, where the density is the finite fibre count.
-    _ = ∫ y in A, (ρ y).toReal • g y := by
-      rw [← setIntegral_eq_integral_of_ae_compl_eq_zero
-          ((withDensity_absolutelyContinuous _ _).ae_le hgA),
-        setIntegral_withDensity_eq_setIntegral_toReal_smul₀' _ hρ.restrict
-          (ae_restrict_mem₀ hA) _]
-    _ = ∫ y in A, ((s ∩ f ⁻¹' {y}).ncard : ℝ) • g y :=
-      setIntegral_congr_fun₀ hA fun y hy ↦ by simp [hρdef, ← (hfinA hy).cast_ncard_eq]
-    _ = _ := setIntegral_eq_integral_of_ae_compl_eq_zero (hgA.mono fun y hy hyA ↦ by
-      rw [hy hyA, smul_zero])
-
-/-- On a null-measurable set `s` of points where `det Df` does not vanish, if
-`|det Df(x)| • g (f x)` is integrable on `s`, then `y ↦ #(s ∩ f⁻¹(y)) • g(y)` is integrable. -/
-theorem integrable_ncard_smul_of_integrableOn_abs_det_fderiv_smul (hs : NullMeasurableSet s volume)
-    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) {g : E → F} (hg : AEStronglyMeasurable g volume)
-    (hint : IntegrableOn (fun x ↦ |(fderiv ℝ f x).det| • g (f x)) s) :
-    Integrable fun y ↦ ((s ∩ f ⁻¹' {y}).ncard : ℝ) • g y := by
-  -- The finite count is at most the extended count, so `#(s ∩ f⁻¹(y)) • g` is dominated by the
-  -- integrable `#(s ∩ f⁻¹(y)) * ‖g‖`, counted in `ℕ∞`.
-  have hn : AEMeasurable fun y ↦ ((s ∩ f ⁻¹' {y}).ncard : ℝ) := by
-    simpa only [ENat.toReal_toENNReal, ← Set.ncard_def] using
-      (aemeasurable_encard_inter_preimage_singleton hs hdet).ennreal_toReal
-  refine ⟨hn.aestronglyMeasurable.smul hg, lt_of_le_of_lt (lintegral_mono fun y ↦ ?_)
-      (lintegral_encard_mul_enorm_lt_top hs hdet hg hint)⟩
-  rw [eNorm_smul, Real.eNorm_natCast]
-  gcongr
-  exact ENat.toENNReal_le.2 (ENat.natCast_toNat_le_self _)
-
-/-- On a null-measurable set `s` of points where `det Df` does not vanish, if `|det Df| • g ∘ f`
-is integrable on `s`, then almost every fibre over a point where `g` does not vanish meets `s` in a
-finite set. -/
-theorem ae_finite_inter_preimage_singleton_of_integrableOn_abs_det_fderiv_smul
-    (hs : NullMeasurableSet s volume) (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0)
-    {g : E → F} (hg : AEStronglyMeasurable g volume)
-    (hint : IntegrableOn (fun x ↦ |(fderiv ℝ f x).det| • g (f x)) s) :
-    ∀ᵐ y, g y ≠ 0 → (s ∩ f ⁻¹' {y}).Finite := by
-  -- The integrand `#(s ∩ f⁻¹(y)) * ‖g y‖ₑ` has finite integral, so it is finite almost everywhere.
-  filter_upwards [ae_lt_top' ((aemeasurable_encard_inter_preimage_singleton hs hdet).mul
-    hg.eNorm) (lintegral_encard_mul_enorm_lt_top hs hdet hg hint).ne] with y hy hgy
-  exact encard_lt_top_iff.mp
-    (ENat.toENNReal_lt_top.1 (ENNReal.lt_top_of_mul_ne_top_left hy.ne (eNorm_ne_zero.2 hgy)))
 
 /-- The **signed fibre count** of `f` over `y` in `s`: the number of preimages of `y` in `s` at
 which `det Df` is positive minus the number at which it is negative. The derivative is the
@@ -722,21 +509,6 @@ theorem signedFiberCount_eq_of_regular_fiber_eq {t : Set E} {y : E}
   rw [signedFiberCount_def, signedFiberCount_def, hset (0 < ·) fun _ h ↦ h.ne',
     hset (· < 0) fun _ h ↦ h.ne]
 
-/-- If the points of `s` outside its interior form a null set, then two maps agreeing on `s` have
-almost everywhere the same signed fibre count of `s`: the counts can differ only over the images of
-the points of `s \ interior s` where a determinant is nonzero, and these images are null because
-the maps are differentiable there. -/
-theorem signedFiberCount_ae_eq_of_eqOn {g : E → E} (hfr : volume (s \ interior s) = 0)
-    (h : EqOn f g s) : signedFiberCount f s =ᵐ[volume] signedFiberCount g s := by
-  have hnull (φ : E → E) :
-      volume (φ '' ((s \ interior s) ∩ {x | (fderiv ℝ φ x).det ≠ 0})) = 0 :=
-    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
-      (fun x hx ↦ (differentiableAt_of_det_fderiv_ne_zero hx.2).differentiableWithinAt)
-      (measure_mono_null inter_subset_left hfr)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hnull f),
-    measure_eq_zero_iff_ae_notMem.1 (hnull g)] with y hyf hyg
-  exact signedFiberCount_eq_of_eqOn h hyf hyg
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The signed fibre count is additive over disjoint sets, at a point whose fibre in the union
 contains finitely many points where `det Df` does not vanish. -/
@@ -789,6 +561,246 @@ theorem measurable_signedFiberCount (hs : MeasurableSet s) : Measurable (signedF
   rw [funext (signedFiberCount_def f s)]
   exact (hcount (hs.inter (measurableSet_lt measurable_const hJ)) fun _ hx ↦ hx.2.out.ne').sub
     (hcount (hs.inter (measurableSet_lt hJ measurable_const)) fun _ hx ↦ hx.2.out.ne)
+
+end NormedSpace
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → E}
+  {s : Set E}
+
+omit [FiniteDimensional ℝ E] in
+/-- A map that is differentiable at every point of a measurable set `s` agrees on `s` with a
+measurable map. -/
+private theorem exists_measurable_eqOn_of_differentiableAt (hs : MeasurableSet s)
+    (hd : ∀ x ∈ s, DifferentiableAt ℝ f x) : ∃ f' : E → E, Measurable f' ∧ EqOn f f' s := by
+  classical
+  exact ⟨s.piecewise f 0, ContinuousOn.measurable_piecewise
+    (fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt) continuousOn_const hs,
+    fun x hx ↦ (piecewise_eq_of_mem _ _ _ hx).symm⟩
+
+/-- A map that is differentiable at every point of a null-measurable set `s` is almost everywhere
+measurable for every measure absolutely continuous with respect to the restriction of `volume` to
+`s`. -/
+private theorem aemeasurable_of_differentiableAt (hs : NullMeasurableSet s volume)
+    (hd : ∀ x ∈ s, DifferentiableAt ℝ f x) {μ : Measure E} (hμ : μ ≪ volume.restrict s) :
+    AEMeasurable f μ :=
+  (ContinuousOn.aemeasurable₀ (fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt) hs).mono_ac hμ
+
+/-- A null-measurable set `s` contains a measurable set `t` almost everywhere equal to it whose
+fibres of `f` agree with those of `s` at the points where `det Df` does not vanish, over almost
+every point: `f` is differentiable at these points, so it maps the null ones in `s \ t` to a null
+set. -/
+private theorem exists_measurableSet_subset_fiber_ae_eq (hs : NullMeasurableSet s volume) :
+    ∃ t ⊆ s, MeasurableSet t ∧ t =ᵐ[volume] s ∧ ∀ᵐ y,
+      t ∩ {x | (fderiv ℝ f x).det ≠ 0} ∩ f ⁻¹' {y} =
+        s ∩ {x | (fderiv ℝ f x).det ≠ 0} ∩ f ⁻¹' {y} := by
+  obtain ⟨t, hts, ht, hst⟩ := hs.exists_measurable_subset_ae_eq
+  refine ⟨t, hts, ht, hst, ?_⟩
+  have hnull : volume (f '' ((s \ t) ∩ {x | (fderiv ℝ f x).det ≠ 0})) = 0 :=
+    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
+      (fun x hx ↦ (differentiableAt_of_det_fderiv_ne_zero hx.2).differentiableWithinAt)
+      (measure_mono_null inter_subset_left (ae_eq_set.1 hst).2)
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with y hy
+  refine Subset.antisymm (inter_subset_inter_left _ (inter_subset_inter_left _ hts)) ?_
+  refine fun x hx ↦ ⟨⟨by_contra fun hxt ↦ hy ⟨x, ⟨⟨hx.1.1, hxt⟩, hx.1.2⟩, hx.2⟩, hx.1.2⟩, hx.2⟩
+
+/-- On a null-measurable set `s` of points where `det Df` does not vanish, there is a measurable
+`t ⊆ s` with the same restricted volume and, over almost every point, the same fibres. -/
+private theorem exists_measurableSet_subset_fiber_ae_eq_of_det_ne_zero
+    (hs : NullMeasurableSet s volume) (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) :
+    ∃ t ⊆ s, MeasurableSet t ∧ volume.restrict t = volume.restrict s ∧
+      ∀ᵐ y, t ∩ f ⁻¹' {y} = s ∩ f ⁻¹' {y} := by
+  obtain ⟨t, hts, ht, hst, hfib⟩ := exists_measurableSet_subset_fiber_ae_eq (f := f) hs
+  rw [inter_eq_left.2 (show s ⊆ {x | (fderiv ℝ f x).det ≠ 0} from hdet),
+    inter_eq_left.2 (show t ⊆ {x | (fderiv ℝ f x).det ≠ 0} from fun x hx ↦ hdet x (hts hx))] at hfib
+  exact ⟨t, hts, ht, restrict_congr_set hst, hfib⟩
+
+/-- The number of points of a fibre of `f` lying in a null-measurable set `s` of points where
+`det Df` does not vanish is an almost everywhere measurable function of the base point, with values
+in `ℕ∞`. It is the density of `TauCeti.map_withDensity_abs_det_fderiv_eq_withDensity_encard`. -/
+theorem aemeasurable_encard_inter_preimage_singleton (hs : NullMeasurableSet s volume)
+    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) :
+    AEMeasurable fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
+  obtain ⟨t, hts, ht, -, hfib⟩ := exists_measurableSet_subset_fiber_ae_eq_of_det_ne_zero hs hdet
+  exact (measurable_encard_inter_preimage_singleton ht fun x hx ↦ hdet x (hts hx)
+    ).aemeasurable.congr (hfib.mono fun y hy ↦ by simp only [hy])
+
+/-- **The pushforward of the Jacobian measure counts preimages.** On a null-measurable set `s` of
+points where `det Df` does not vanish, `f` pushes the measure `|det Df(x)| dx` on `s` forward to
+the measure with density `y ↦ #(s ∩ f⁻¹(y))`, an extended natural number. This is the
+non-injective form of `MeasureTheory.map_withDensity_abs_det_fderiv_eq_addHaar`. -/
+theorem map_withDensity_abs_det_fderiv_eq_withDensity_encard (hs : NullMeasurableSet s volume)
+    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) :
+    ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det|).map f =
+      volume.withDensity fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := by
+  -- Replace `s` by a measurable subset with the same restricted volume and almost the same fibres.
+  obtain ⟨t, hts, ht, hrt, hfib⟩ := exists_measurableSet_subset_fiber_ae_eq_of_det_ne_zero hs hdet
+  have hρ : (fun y ↦ ((t ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) =ᵐ[volume]
+      fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) := hfib.mono fun y hy ↦ by simp only [hy]
+  rw [← hrt, ← withDensity_congr_ae hρ]
+  replace hdet (x : E) (hx : x ∈ t) := hdet x (hts hx)
+  have hd (x : E) (hx : x ∈ t) := differentiableAt_of_det_fderiv_ne_zero (hdet x hx)
+  -- `f` agrees on `t` with the measurable map `f'`, so it may be replaced by `f'` in the
+  -- pushforward of a measure concentrated on `t`.
+  obtain ⟨f', hf, hff'⟩ := exists_measurable_eqOn_of_differentiableAt ht hd
+  rw [Measure.map_congr ((withDensity_absolutelyContinuous _ _).ae_le
+    (ae_restrict_of_forall_mem ht hff'))]
+  ext B hB
+  have h := lintegral_normDet_fderiv_mul_eq_lintegral_tsum_of_injective_fderiv ht hd
+    (fun x hx ↦ ((fderiv ℝ f x).toContinuousLinearEquivOfDetNeZero (hdet x hx)).injective)
+    ((measurable_one.indicator hB).comp hf)
+  rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at h
+  rw [map_apply hf hB, withDensity_apply _ (hf hB), withDensity_apply _ hB,
+    ← lintegral_indicator (hf hB), ← lintegral_indicator hB]
+  calc
+    _ = ∫⁻ x in t, ENNReal.ofReal (fderiv ℝ f x).normDet * (B.indicator 1 ∘ f') x := by
+      refine lintegral_congr fun x ↦ ?_
+      by_cases hx : f' x ∈ B <;>
+        simp [hx, LinearMap.normDet_eq_abs_det, indicator_of_mem, indicator_of_notMem]
+    _ = _ := h
+    _ = _ := by
+      refine lintegral_congr fun y ↦ ?_
+      have e : ∀ x : ↥(t ∩ f ⁻¹' {y}), (B.indicator (1 : E → ℝ≥0∞) ∘ f') x = B.indicator 1 y :=
+        fun x ↦ by rw [comp_apply, ← hff' x.property.1, x.property.2]
+      simp_rw [e, ENNReal.tsum_set_const]
+      by_cases hy : y ∈ B <;> simp [hy]
+
+/-- On a null-measurable set `s` of points where `det Df` does not vanish, `f` is
+quasi-measure-preserving from the restriction of `volume` to `s` to `volume`: it is almost
+everywhere measurable there, and the preimage under `f` of a `volume`-null set is null for the
+restriction of `volume` to `s`. So almost-everywhere statements on the target pull back along `f`
+(`MeasureTheory.Measure.QuasiMeasurePreserving.ae`). The map `f` need be neither measurable nor
+injective. -/
+theorem quasiMeasurePreserving_volume_restrict_of_det_fderiv_ne_zero
+    (hs : NullMeasurableSet s volume) (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) :
+    QuasiMeasurePreserving f (volume.restrict s) volume := by
+  have hd (x : E) (hx : x ∈ s) := differentiableAt_of_det_fderiv_ne_zero (hdet x hx)
+  have hJ : Measurable fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det| :=
+    ENNReal.measurable_ofReal.comp (continuous_abs.measurable.comp (measurable_det_fderiv ℝ f))
+  refine ⟨aemeasurable_of_differentiableAt hs hd .rfl, ((withDensity_absolutelyContinuous'
+    hJ.aemeasurable ((ae_restrict_mem₀ hs).mono fun x hx ↦ by simpa using hdet x hx)
+      ).map_of_aemeasurable
+        (aemeasurable_of_differentiableAt hs hd (withDensity_absolutelyContinuous _ _))).trans ?_⟩
+  rw [map_withDensity_abs_det_fderiv_eq_withDensity_encard hs hdet]
+  exact withDensity_absolutelyContinuous _ _
+
+/-- On a null-measurable set `s` of points where `det Df` does not vanish, if `|det Df| • g ∘ f`
+is integrable on `s`, then the integral of the fibre count of `s` times `‖g‖ₑ` is finite. -/
+private theorem lintegral_encard_mul_enorm_lt_top (hs : NullMeasurableSet s volume)
+    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) {g : E → F} (hg : AEStronglyMeasurable g volume)
+    (hint : IntegrableOn (fun x ↦ |(fderiv ℝ f x).det| • g (f x)) s) :
+    ∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) * ‖g y‖ₑ < ∞ := by
+  have hd (x : E) (hx : x ∈ s) := differentiableAt_of_det_fderiv_ne_zero (hdet x hx)
+  have hJ : Measurable fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det| :=
+    ENNReal.measurable_ofReal.comp (continuous_abs.measurable.comp (measurable_det_fderiv ℝ f))
+  -- `g` is integrable against the fibre-counting density, the pushforward of `|det Df| dx`.
+  have hg' := hg.mono_ac (withDensity_absolutelyContinuous volume
+    fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞))
+  have hgi : Integrable g (volume.withDensity fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞)) := by
+    rw [← map_withDensity_abs_det_fderiv_eq_withDensity_encard hs hdet] at hg' ⊢
+    rw [integrable_map_measure hg'
+        (aemeasurable_of_differentiableAt hs hd (withDensity_absolutelyContinuous _ _)),
+      integrable_withDensity_iff_integrable_smul' hJ
+        (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+    simp only [ENNReal.toReal_ofReal (abs_nonneg _), comp_apply]
+    exact hint
+  have hfi := hgi.hasFiniteIntegral
+  rwa [HasFiniteIntegral, lintegral_withDensity_eq_lintegral_mul₀
+    (aemeasurable_encard_inter_preimage_singleton hs hdet) hg.eNorm] at hfi
+
+/-- **The area formula with multiplicity on a set of regular points.** If `det Df` does not vanish
+on a null-measurable set `s`, and almost every fibre of `f` over a point where `g` does not
+vanish meets `s` in a finite set, then
+`∫_s |det Df(x)| • g (f x) dx = ∫ #(s ∩ f⁻¹(y)) • g(y) dy`. The finiteness hypothesis holds when
+`|det Df| • g ∘ f` is integrable on `s`
+(`TauCeti.ae_finite_inter_preimage_singleton_of_integrableOn_abs_det_fderiv_smul`). -/
+theorem setIntegral_abs_det_fderiv_smul_comp_eq_integral_ncard_smul
+    (hs : NullMeasurableSet s volume)
+    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) {g : E → F} (hg : AEStronglyMeasurable g volume)
+    (hfin : ∀ᵐ y, g y ≠ 0 → (s ∩ f ⁻¹' {y}).Finite) :
+    ∫ x in s, |(fderiv ℝ f x).det| • g (f x) = ∫ y, ((s ∩ f ⁻¹' {y}).ncard : ℝ) • g y := by
+  have hd (x : E) (hx : x ∈ s) := differentiableAt_of_det_fderiv_ne_zero (hdet x hx)
+  have hJ : Measurable fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det| :=
+    ENNReal.measurable_ofReal.comp (continuous_abs.measurable.comp (measurable_det_fderiv ℝ f))
+  set ρ : E → ℝ≥0∞ := fun y ↦ ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) with hρdef
+  have hρ : AEMeasurable ρ := aemeasurable_encard_inter_preimage_singleton hs hdet
+  have hg' := hg.mono_ac (withDensity_absolutelyContinuous volume ρ)
+  rw [← map_withDensity_abs_det_fderiv_eq_withDensity_encard hs hdet] at hg'
+  -- The fibres over the set `A` where the count is finite are finite, and `g` vanishes almost
+  -- everywhere off `A`.
+  set A := {y | ρ y < ∞}
+  have hA : NullMeasurableSet A volume := nullMeasurableSet_lt hρ aemeasurable_const
+  have hfinA {y : E} (hy : y ∈ A) : (s ∩ f ⁻¹' {y}).Finite :=
+    encard_lt_top_iff.1 (ENat.toENNReal_lt_top.1 hy.out)
+  have hgA : ∀ᵐ y, y ∉ A → g y = 0 := hfin.mono fun y hy hyA ↦ by_contra fun hgy ↦
+    hyA (show ρ y < ∞ by simpa [hρdef] using (hy hgy).encard_lt_top)
+  calc
+    -- Push `|det Df| dx` on `s` forward to the fibre-counting density.
+    _ = ∫ x, g (f x) ∂(volume.restrict s).withDensity
+          fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det| := by
+      rw [integral_withDensity_eq_integral_toReal_smul hJ
+        (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+      simp only [ENNReal.toReal_ofReal (abs_nonneg _)]
+    _ = ∫ y, g y ∂volume.withDensity ρ := by
+      rw [← map_withDensity_abs_det_fderiv_eq_withDensity_encard hs hdet,
+        integral_map (aemeasurable_of_differentiableAt hs hd (withDensity_absolutelyContinuous _ _))
+          hg']
+    -- Restrict to `A`, where the density is the finite fibre count.
+    _ = ∫ y in A, (ρ y).toReal • g y := by
+      rw [← setIntegral_eq_integral_of_ae_compl_eq_zero
+          ((withDensity_absolutelyContinuous _ _).ae_le hgA),
+        setIntegral_withDensity_eq_setIntegral_toReal_smul₀' _ hρ.restrict
+          (ae_restrict_mem₀ hA) _]
+    _ = ∫ y in A, ((s ∩ f ⁻¹' {y}).ncard : ℝ) • g y :=
+      setIntegral_congr_fun₀ hA fun y hy ↦ by simp [hρdef, ← (hfinA hy).cast_ncard_eq]
+    _ = _ := setIntegral_eq_integral_of_ae_compl_eq_zero (hgA.mono fun y hy hyA ↦ by
+      rw [hy hyA, smul_zero])
+
+/-- On a null-measurable set `s` of points where `det Df` does not vanish, if
+`|det Df(x)| • g (f x)` is integrable on `s`, then `y ↦ #(s ∩ f⁻¹(y)) • g(y)` is integrable. -/
+theorem integrable_ncard_smul_of_integrableOn_abs_det_fderiv_smul (hs : NullMeasurableSet s volume)
+    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) {g : E → F} (hg : AEStronglyMeasurable g volume)
+    (hint : IntegrableOn (fun x ↦ |(fderiv ℝ f x).det| • g (f x)) s) :
+    Integrable fun y ↦ ((s ∩ f ⁻¹' {y}).ncard : ℝ) • g y := by
+  -- The finite count is at most the extended count, so `#(s ∩ f⁻¹(y)) • g` is dominated by the
+  -- integrable `#(s ∩ f⁻¹(y)) * ‖g‖`, counted in `ℕ∞`.
+  have hn : AEMeasurable fun y ↦ ((s ∩ f ⁻¹' {y}).ncard : ℝ) := by
+    simpa only [ENat.toReal_toENNReal, ← Set.ncard_def] using
+      (aemeasurable_encard_inter_preimage_singleton hs hdet).ennreal_toReal
+  refine ⟨hn.aestronglyMeasurable.smul hg, lt_of_le_of_lt (lintegral_mono fun y ↦ ?_)
+      (lintegral_encard_mul_enorm_lt_top hs hdet hg hint)⟩
+  rw [eNorm_smul, Real.eNorm_natCast]
+  gcongr
+  exact ENat.toENNReal_le.2 (ENat.natCast_toNat_le_self _)
+
+/-- On a null-measurable set `s` of points where `det Df` does not vanish, if `|det Df| • g ∘ f`
+is integrable on `s`, then almost every fibre over a point where `g` does not vanish meets `s` in a
+finite set. -/
+theorem ae_finite_inter_preimage_singleton_of_integrableOn_abs_det_fderiv_smul
+    (hs : NullMeasurableSet s volume) (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0)
+    {g : E → F} (hg : AEStronglyMeasurable g volume)
+    (hint : IntegrableOn (fun x ↦ |(fderiv ℝ f x).det| • g (f x)) s) :
+    ∀ᵐ y, g y ≠ 0 → (s ∩ f ⁻¹' {y}).Finite := by
+  -- The integrand `#(s ∩ f⁻¹(y)) * ‖g y‖ₑ` has finite integral, so it is finite almost everywhere.
+  filter_upwards [ae_lt_top' ((aemeasurable_encard_inter_preimage_singleton hs hdet).mul
+    hg.eNorm) (lintegral_encard_mul_enorm_lt_top hs hdet hg hint).ne] with y hy hgy
+  exact encard_lt_top_iff.mp
+    (ENat.toENNReal_lt_top.1 (ENNReal.lt_top_of_mul_ne_top_left hy.ne (eNorm_ne_zero.2 hgy)))
+
+/-- If the points of `s` outside its interior form a null set, then two maps agreeing on `s` have
+almost everywhere the same signed fibre count of `s`: the counts can differ only over the images of
+the points of `s \ interior s` where a determinant is nonzero, and these images are null because
+the maps are differentiable there. -/
+theorem signedFiberCount_ae_eq_of_eqOn {g : E → E} (hfr : volume (s \ interior s) = 0)
+    (h : EqOn f g s) : signedFiberCount f s =ᵐ[volume] signedFiberCount g s := by
+  have hnull (φ : E → E) :
+      volume (φ '' ((s \ interior s) ∩ {x | (fderiv ℝ φ x).det ≠ 0})) = 0 :=
+    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero volume
+      (fun x hx ↦ (differentiableAt_of_det_fderiv_ne_zero hx.2).differentiableWithinAt)
+      (measure_mono_null inter_subset_left hfr)
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hnull f),
+    measure_eq_zero_iff_ae_notMem.1 (hnull g)] with y hyf hyg
+  exact signedFiberCount_eq_of_eqOn h hyf hyg
 
 /-- The signed fibre count over a null-measurable set is an almost everywhere measurable function of
 the base point. -/
@@ -864,9 +876,10 @@ theorem integrable_signedFiberCount_smul (hs : NullMeasurableSet s volume) {g : 
     Integrable fun y ↦ (signedFiberCount f s y : ℝ) • g y :=
   (setIntegral_eq_integral_signedFiberCount_smul_and_integrable hs hg hint).2
 
-/-- **The signed area formula on a null-measurable set.** Let `f : E → E` be any map and let
-`det Df(x) • g (f x)` be integrable on the null-measurable set `s`. Then its integral over `s` is
-the integral of `g` weighted by the signed fibre count of `s`. Neither measurability nor
+/-- **The signed area formula on a null-measurable set.** Let `f : E → E` be any map, let
+`g : E → F` be almost everywhere strongly measurable for `volume`, and let `det Df(x) • g (f x)` be
+integrable on the null-measurable set `s`. Then its integral over `s` is the integral of `g`
+weighted by the signed fibre count of `s`. Neither measurability nor
 differentiability of `f`, nor finiteness of fibres, is assumed: the totalized derivative vanishes
 where `f` is not differentiable. -/
 theorem setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul
@@ -875,10 +888,11 @@ theorem setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul
     ∫ x in s, (fderiv ℝ f x).det • g (f x) = ∫ y, (signedFiberCount f s y : ℝ) • g y :=
   (setIntegral_eq_integral_signedFiberCount_smul_and_integrable hs hg hint).1
 
-/-- **The signed area formula.** Let `f : E → E` be any map and let `det Df(x) • g (f x)` be
-integrable. Then its integral is the integral of `g` weighted by the signed fibre count of the
-whole space (`TauCeti.signedFiberCount_univ`): the number of preimages at which `det Df` is
-positive minus the number at which it is negative. Points with `det Df(x) = 0`, including the points
+/-- **The signed area formula.** Let `f : E → E` be any map, let `g : E → F` be almost everywhere
+strongly measurable for `volume`, and let `det Df(x) • g (f x)` be integrable. Then its integral
+is the integral of `g` weighted by the signed fibre count of the whole space
+(`TauCeti.signedFiberCount_univ`): the number of preimages at which `det Df` is positive minus the
+number at which it is negative. Points with `det Df(x) = 0`, including the points
 where `f` is not differentiable, contribute to neither side. -/
 theorem integral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul
     {g : E → F} (hg : AEStronglyMeasurable g volume)
@@ -890,34 +904,30 @@ theorem integral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul
 
 end TauCeti
 
-namespace LipschitzWith
+namespace LipschitzOnWith
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → E}
   {s : Set E} {K : ℝ≥0}
 
-/-- For a `K`-Lipschitz self-map and a weight `g` bounded along the image of the set `s` of finite
-volume, with `g ∘ f` almost everywhere strongly measurable on `s`, `det Df • g ∘ f` is integrable
-on `s`. -/
-theorem integrableOn_det_fderiv_smul_comp_of_bound (hf : LipschitzWith K f) (hs : volume s ≠ ⊤)
-    {g : E → F} (hg : AEStronglyMeasurable (fun x ↦ g (f x)) (volume.restrict s)) {B : ℝ}
+/-- For a self-map `K`-Lipschitz on an open set `U` containing the set `s` of finite volume, and a
+weight `g` bounded along the image of `s`, with `g ∘ f` almost everywhere strongly measurable on
+`s`, `det Df • g ∘ f` is integrable on `s`. -/
+theorem integrableOn_det_fderiv_smul_comp_of_bound {U : Set E} (hf : LipschitzOnWith K f U)
+    (hU : IsOpen U) (hsU : s ⊆ U) (hs : volume s ≠ ⊤) {g : E → F}
+    (hg : AEStronglyMeasurable (fun x ↦ g (f x)) (volume.restrict s)) {B : ℝ}
     (hB : ∀ᵐ x ∂volume.restrict s, ‖g (f x)‖ ≤ B) :
     IntegrableOn (fun x ↦ (fderiv ℝ f x).det • g (f x)) s := by
   have : IsFiniteMeasure (volume.restrict s) := isFiniteMeasure_restrict.2 hs
   refine Integrable.of_bound ((TauCeti.measurable_det_fderiv ℝ f).aestronglyMeasurable.smul hg)
-    ((K : ℝ) ^ finrank ℝ E * B) (hB.mono fun x hx ↦ ?_)
+    ((K : ℝ) ^ finrank ℝ E * B) ?_
+  filter_upwards [hB, ae_restrict_of_ae_restrict_of_subset hsU (ae_restrict_mem hU.measurableSet)]
+    with x hx hxU
   have hdet : |(fderiv ℝ f x).det| ≤ (K : ℝ) ^ finrank ℝ E := by
     rw [ContinuousLinearMap.det, ← LinearMap.normDet_eq_abs_det]
-    exact hf.normDet_fderiv_le x
+    exact hf.normDet_fderiv_le (hU.mem_nhds hxU)
   rw [norm_smul, Real.norm_eq_abs]
   exact mul_le_mul hdet hx (norm_nonneg _) (by positivity)
-
-end LipschitzWith
-
-namespace LipschitzOnWith
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {f g : E → E} {s : Set E} {K : ℝ≥0}
 
 /-- For a self-map Lipschitz on a null-measurable set `s` of finite volume, the signed fibre count
 of `s` is integrable: it is dominated by the number of points of the fibre in `s`, whose integral is
@@ -934,7 +944,8 @@ theorem integrable_signedFiberCount (hf : LipschitzOnWith K f s) (hs : NullMeasu
     rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume,
       ← hg.lintegral_normDet_fderiv_eq_lintegral_encard hs]
     refine ne_top_of_le_ne_top ?_
-      (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (hg.normDet_fderiv_le x))
+      (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (hg.lipschitzOnWith.normDet_fderiv_le
+        Filter.univ_mem))
     rw [setLIntegral_const]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hvol.ne
   refine (integrable_toReal_of_lintegral_ne_top hρ hlt).mono'
