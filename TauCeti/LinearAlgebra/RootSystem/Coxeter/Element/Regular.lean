@@ -13,8 +13,8 @@ public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 public import TauCeti.RepresentationTheory.BaseChange
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharZero.Infinite
+import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Plane
@@ -150,10 +150,7 @@ theorem exists_eigenvector_baseChange_weylGroupRootRep_of_isFiniteType
     hprim, fun j ↦ b.liftBaseChange_coroot'_sum_tmul_root j y ▸ hy_reg j, fun g hg ↦ ?_⟩
   obtain ⟨G, hG⟩ := b.exists_actsBy g
   rw [Representation.baseChange_apply, hG.baseChange_weylGroupRootRep_sum_tmul_root y] at hg
-  have hdet : (b.cartanMatrix.map (Int.castRingHom ℂ)).det ∈ nonZeroDivisors ℂ := by
-    rw [mem_nonZeroDivisors_iff_ne_zero, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-    simpa using hft.det_ne_zero
-  exact hy_stab g G hG (b.sum_tmul_root_injective ℂ hdet hg)
+  exact hy_stab g G hG (b.sum_tmul_root_injective ℂ (hft.det_map_mem_nonZeroDivisors ℂ) hg)
 
 /-- **Complexified weight-space regular primitive-root eigenvector**: for any finite, reduced,
 irreducible, crystallographic root pairing `P` over a char-0 domain `R` with `[Algebra R ℂ]`,
@@ -227,10 +224,8 @@ theorem exists_isRegularWeight_eigenvector_of_ringHom_of_isFiniteType [Nontrivia
       eq_bot_iff.mpr fun g hg ↦ ?_⟩
     obtain ⟨G, hG⟩ := b.exists_actsBy g
     rw [MulAction.mem_stabilizer_iff, hG.smul_sum_map_smul_root φ y] at hg
-    have hdet : (b.cartanMatrix.map (Int.castRingHom ℂ)).det ∈ nonZeroDivisors ℂ := by
-      rw [mem_nonZeroDivisors_iff_ne_zero, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-      simpa using hft.det_ne_zero
-    exact hy_stab g G hG (b.sum_map_smul_root_injective hdet φ φ.injective hg)
+    exact hy_stab g G hG
+      (b.sum_map_smul_root_injective (hft.det_map_mem_nonZeroDivisors ℂ) φ φ.injective hg)
   · have : IsEmpty ι := not_nonempty_iff.mp hne
     simpa [hc.eq_one_of_isEmpty, Complex.exp_two_pi_mul_I] using
       exists_isRegularWeight_eigenvector_isEmpty b hc
@@ -255,52 +250,6 @@ theorem exists_isRegularWeight_eigenvector_of_ringHom [P.IsIrreducible] (b : P.B
 
 section PrimitiveRoot
 
-private theorem exists_linearMap_ne_zero_of_forall_ne_zero (L : Type*) [Field L] [CharZero L]
-    [Algebra L ℂ] (S : Finset ℂ) (hS : ∀ x ∈ S, x ≠ 0) :
-    ∃ f : ℂ →ₗ[L] L, ∀ x ∈ S, f x ≠ 0 := by
-  classical
-  induction S using Finset.induction_on with
-  | empty => exact ⟨0, by simp⟩
-  | @insert s S _ ih =>
-    obtain ⟨f₀, hf₀⟩ := ih fun x hx ↦ hS x (Finset.mem_insert_of_mem hx)
-    have hs0 : s ≠ 0 := hS s (Finset.mem_insert_self s S)
-    let B := Module.Basis.ofVectorSpace L ℂ
-    have hex : ∃ i, B.repr s i ≠ 0 := by
-      by_contra! h
-      exact hs0 (B.repr.injective (Finsupp.ext fun i ↦ by simpa using h i))
-    obtain ⟨i₀, hi₀⟩ := hex
-    let g : ℂ →ₗ[L] L := B.coord i₀
-    let bad : Finset L := (insert s S).image fun x ↦ -f₀ x / g x
-    obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset bad
-    refine ⟨f₀ + t • g, fun x hx h ↦ ?_⟩
-    have h1 : f₀ x + t * g x = 0 := by simpa [LinearMap.add_apply, LinearMap.smul_apply] using h
-    have hgx : g x ≠ 0 := by
-      rcases Finset.mem_insert.mp hx with rfl | hxS
-      · exact hi₀
-      · intro h0
-        rw [h0, mul_zero, add_zero] at h1
-        exact hf₀ x hxS h1
-    have ht_eq : t = -f₀ x / g x := by field_simp [hgx]; linear_combination h1
-    rw [ht_eq] at ht
-    exact ht (Finset.mem_image_of_mem _ hx)
-
-private noncomputable def adjoinLiftAlgHom (K : Type*) [Field K] [CharZero K] {n : ℕ}
-    (hn : 0 < n) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ n) {μ : K} (hμ : IsPrimitiveRoot μ n) :
-    IntermediateField.adjoin ℚ ({ζ} : Set ℂ) →ₐ[ℚ] K :=
-  have hmp : minpoly ℚ ζ = minpoly ℚ μ :=
-    (Polynomial.cyclotomic_eq_minpoly_rat hζ hn).symm.trans
-      (Polynomial.cyclotomic_eq_minpoly_rat hμ hn)
-  have hζ_int : IsIntegral ℚ ζ := (hζ.isIntegral hn).tower_top
-  (AdjoinRoot.liftAlgHom (minpoly ℚ ζ) (Algebra.ofId ℚ K) μ (by
-    simpa [Polynomial.aeval_def, hmp] using minpoly.aeval ℚ μ)).comp
-    (IntermediateField.adjoinRootEquivAdjoin ℚ hζ_int).symm.toAlgHom
-
-private theorem adjoinLiftAlgHom_gen (K : Type*) [Field K] [CharZero K] {n : ℕ} (hn : 0 < n)
-    {ζ : ℂ} (hζ : IsPrimitiveRoot ζ n) {μ : K} (hμ : IsPrimitiveRoot μ n) :
-    adjoinLiftAlgHom K hn hζ hμ (IntermediateField.AdjoinSimple.gen ℚ ζ) = μ := by
-  rw [adjoinLiftAlgHom, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    IntermediateField.adjoinRootEquivAdjoin_symm_apply_gen, AdjoinRoot.liftAlgHom_root]
-
 variable [CharZero K]
 
 private theorem exists_adjoin_regular_eigenvector [Nonempty ι] (b : P.Base)
@@ -319,7 +268,6 @@ private theorem exists_adjoin_regular_eigenvector [Nonempty ι] (b : P.Base)
           g = 1) := by
   classical
   have := P.finite_weylGroup_of_base b
-  have := Fintype.ofFinite ι; have := Fintype.ofFinite P.weylGroup
   obtain ⟨y, -, hy_eig, hζ, hy_reg, hy_stab⟩ :=
     b.exists_eigenvector_exp_two_pi_I_div_orderOf_of_isFiniteType hft hconn hc hW
   set ζ := Complex.exp (2 * Real.pi * Complex.I / orderOf c)
@@ -335,12 +283,11 @@ private theorem exists_adjoin_regular_eigenvector [Nonempty ι] (b : P.Base)
     · simp [witness, hg]
     · simp only [witness, hg, ↓reduceDIte, Pi.sub_apply, sub_ne_zero]
       exact Classical.choose_spec (hG_ne hg)
-  let S : Finset ℂ := (Finset.univ.image fun j : ι ↦ b.corootEval ℂ j y) ∪
-    (Finset.univ.image fun g : P.weylGroup ↦ witness g)
-  obtain ⟨f, hf⟩ := exists_linearMap_ne_zero_of_forall_ne_zero L S fun x hx ↦ by
-    rcases Finset.mem_union.mp hx with h | h
-    · obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp h; exact hy_reg j
-    · obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp h; exact hwitness_ne g
+  let u_vec : ι ⊕ P.weylGroup → ℂ := Sum.elim (fun j ↦ b.corootEval ℂ j y) witness
+  obtain ⟨f, hf⟩ := Module.exists_dual_forall_apply_ne_zero (K := L) u_vec <| by
+    rintro (j | g)
+    · exact hy_reg j
+    · exact hwitness_ne g
   refine ⟨fun i ↦ f (y i), hζ, ?_, fun j ↦ ?_, fun g hGu ↦ ?_⟩
   · funext i
     have h1 : (W.map (Int.castRingHom L) *ᵥ fun i ↦ f (y i)) i =
@@ -351,15 +298,14 @@ private theorem exists_adjoin_regular_eigenvector [Nonempty ι] (b : P.Base)
     conv_lhs => rw [← IntermediateField.AdjoinSimple.coe_gen ℚ ζ, ← IntermediateField.smul_def]
     rw [map_smul, Pi.smul_apply]
   · rw [b.corootEval_comp_addMonoidHom f j y]
-    exact hf _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ j)))
+    exact hf (Sum.inl j)
   · by_contra hg
     have h0 : f (witness g) = 0 := by
       simp only [witness, hg, ↓reduceDIte, Pi.sub_apply, map_sub, mulVec, dotProduct,
         Matrix.map_apply, Int.coe_castRingHom, map_sum, ← zsmul_eq_mul, map_zsmul]
       have hi := congrFun hGu (Classical.choose (hG_ne hg))
       simpa [mulVec, dotProduct, ← zsmul_eq_mul] using sub_eq_zero.mpr hi
-    exact hf (witness g)
-      (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ g))) h0
+    exact hf (Sum.inr g) h0
 
 private theorem exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_nonempty
     [Nonempty ι] (b : P.Base) (hft : IsFiniteType b.cartanMatrix)
@@ -377,12 +323,16 @@ private theorem exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_nonempty
     exists_adjoin_regular_eigenvector b hft hconn hc hW hG_of
   let ζ := Complex.exp (2 * Real.pi * Complex.I / orderOf c)
   let L := IntermediateField.adjoin ℚ ({ζ} : Set ℂ)
-  let φ : L →+* K := (adjoinLiftAlgHom K (orderOf_pos c) hζ hμ).toRingHom
+  have hζ_int : IsIntegral ℚ ζ := (hζ.isIntegral (orderOf_pos c)).tower_top
+  have hμ_mem : μ ∈ (minpoly ℚ ζ).aroots K := Polynomial.mem_aroots.mpr
+    ⟨minpoly.ne_zero hζ_int, by
+      rw [← Polynomial.cyclotomic_eq_minpoly_rat hζ (orderOf_pos c),
+        Polynomial.cyclotomic_eq_minpoly_rat hμ (orderOf_pos c)]
+      exact minpoly.aeval ℚ μ⟩
+  let ψ : L →ₐ[ℚ] K := (IntermediateField.algHomAdjoinIntegralEquiv ℚ hζ_int).symm ⟨μ, hμ_mem⟩
+  let φ : L →+* K := ψ.toRingHom
   let v : M := ∑ i : b.support, φ (u i) • P.root i
   obtain ⟨j₀⟩ := ‹Nonempty ι›
-  have hdetL : (b.cartanMatrix.map (Int.castRingHom L)).det ∈ nonZeroDivisors L := by
-    rw [mem_nonZeroDivisors_iff_ne_zero, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-    simpa using hft.det_ne_zero
   refine ⟨v, fun hv0 ↦ (map_ne_zero φ).mpr (hu_reg j₀)
       ((b.coroot'_sum_map_smul_root φ j₀ u).symm.trans ((congrArg _ hv0).trans (map_zero _))),
     ?_, (P.isRegularWeight_iff v).mpr fun j ↦ by
@@ -391,10 +341,12 @@ private theorem exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_nonempty
   · rw [hW.smul_sum_map_smul_root φ u, hu_eig, Finset.smul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Pi.smul_apply, smul_eq_mul, map_mul]
-    simp only [φ, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-    rw [adjoinLiftAlgHom_gen, smul_smul]
+    simp only [φ, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, smul_smul]
+    rw [show ψ (IntermediateField.AdjoinSimple.gen ℚ _) = μ from
+      IntermediateField.algHomAdjoinIntegralEquiv_symm_apply_gen ℚ hζ_int ⟨μ, hμ_mem⟩]
   · rw [MulAction.mem_stabilizer_iff, (hG_of g).smul_sum_map_smul_root φ u] at hg
-    exact hu_stab g (b.sum_map_smul_root_injective hdetL φ φ.injective hg)
+    exact hu_stab g
+      (b.sum_map_smul_root_injective (hft.det_map_mem_nonZeroDivisors L) φ φ.injective hg)
 
 /-- **Steinberg's regular primitive-root eigenvector in `M` for any primitive root of unity**
 (Cartan-matrix form): for a base `b` of a finite crystallographic reduced root pairing over a

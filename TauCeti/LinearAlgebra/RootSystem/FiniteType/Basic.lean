@@ -708,6 +708,14 @@ theorem isUnit_map [Fintype B] [DecidableEq B] (h : IsFiniteType A) (F : Type*) 
     ← RingHom.map_det]
   exact Int.cast_ne_zero.mpr h.det_ne_zero
 
+/-- **The determinant of a finite-type matrix over any characteristic-zero ring without zero
+divisors is a non-zero divisor.** -/
+theorem det_map_mem_nonZeroDivisors [Fintype B] [DecidableEq B] (h : IsFiniteType A)
+    (S : Type*) [CommRing S] [NoZeroDivisors S] [CharZero S] :
+    (A.map (Int.castRingHom S)).det ∈ nonZeroDivisors S := by
+  rw [mem_nonZeroDivisors_iff_ne_zero, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+  simpa using h.det_ne_zero
+
 /-- **A finite-type matrix admits no nonzero subdominant vector.** Call a rational vector `x`
 *subdominant* for `A` when `xᵢ · (A x)ᵢ ≤ 0` at every index `i`; then `x = 0`.
 

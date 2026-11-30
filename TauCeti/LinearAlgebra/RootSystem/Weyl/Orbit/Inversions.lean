@@ -25,8 +25,6 @@ Consequently, for any finite-order element `w` fixing no nonzero vector in the i
 * `TauCeti.exists_lt_orderOf_weylGroupToPerm_pow_mem_inversions_of_isOfFinOrder`: for any
   finite-order Weyl-group element fixing no nonzero vector in the integral root span, every root
   orbit meets `inversions P b w` before `orderOf w` steps.
-* `TauCeti.exists_lt_orderOf_weylGroupToPerm_pow_mem_inversions`: specialization to any
-  fixed-point-free element of a finite root system.
 * `TauCeti.natCard_le_orderOf_mul_ncard_inversions`: root count bound `|Φ| ≤ orderOf w * #inv(w)`.
 
 ## References
@@ -132,17 +130,5 @@ theorem natCard_le_orderOf_mul_ncard_inversions [Finite ι] {w : P.weylGroup}
     exact (P.weylGroupToPerm (w ^ k j)).injective hjj'.2
   rw [← Nat.card_coe_set_eq, ← Nat.card_fin (orderOf w), ← Nat.card_prod]
   exact Nat.card_le_card_of_injective F hF
-
-variable [Finite ι] [P.IsRootSystem]
-
-/-- **Every orbit of a fixed-point-free Weyl-group element meets its inversion set.** If `w` fixes
-no nonzero vector, then for every root `j` some `w ^ k j` with `k < orderOf w` is a positive root
-that `w` sends to a negative root. -/
-theorem exists_lt_orderOf_weylGroupToPerm_pow_mem_inversions {w : P.weylGroup}
-    (hw : ∀ y : M, w • y = y → y = 0) (j : ι) :
-    ∃ k < orderOf w, P.weylGroupToPerm (w ^ k) j ∈ inversions P b w :=
-  letI := RootPairing.finite_weylGroup P
-  exists_lt_orderOf_weylGroupToPerm_pow_mem_inversions_of_isOfFinOrder b
-    (isOfFinOrder_of_finite w) (fun y _ hy ↦ hw y hy) j
 
 end TauCeti

@@ -33,9 +33,11 @@ reduced crystallographic finite root systems:
   `b` and the ordering `l` of its simple reflections.
 * **Exponent-sum formula**:
   `(classifiedDynkinType b).exponents.sum = (posRoots P b).ncard`, alongside the `HasCartanType`
-  identities using `coxeterNumber` and `degrees` (the `HasCartanType` and unconditional
-  `RootPairing.Base` `orderOf (wordProd P b l)` root-count formulas live in
-  `TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit`).
+  identities using `coxeterNumber` and `degrees` (the `HasCartanType` `wordProd` root-count
+  formulas and the unconditional `RootPairing.Base` element-level formulas
+  `natCard_eq_card_support_mul_orderOf`, `orderOf_eq_natCard_div_card_support`, and
+  `two_mul_ncard_posRoots_eq_card_support_mul_orderOf`, used via `isCoxeterElement_wordProd`,
+  live in `TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit`).
 * **Eigenvalues with multiplicity**: over `ℂ`, the root multiset of
   `(P.weylGroupRootRep (wordProd P b l)).charpoly` consists of `exp (2πi e / h)` as `e` runs over
   `(classifiedDynkinType b).exponents`.
