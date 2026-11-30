@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Mackey
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.RingTheory.Artinian.Module
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.FieldTheory.Finite.MinpolyOrbit
 import TauCeti.FieldTheory.Minpoly.Dvd
@@ -370,7 +371,7 @@ theorem eigenvalueSum_comp_algHom (σ : K →ₐ[k] K) (η : K → ℂ) :
     (eigenvalueSum K (η ∘ σ) : HallAlgebra k) = eigenvalueSum K η :=
   ext_ofEnd fun _ g ↦ by
     rw [eigenvalueSum_ofEnd, eigenvalueSum_ofEnd, ← Multiset.map_map,
-      TauCeti.FiniteField.map_aroots_algHom]
+      Polynomial.map_aroots_algHom]
 
 /-- Green's cuspidal function of `η ∘ σ` is that of `η`, for every `k`-algebra endomorphism `σ`
 of `K`. -/

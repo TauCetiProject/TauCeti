@@ -50,6 +50,9 @@ homomorphisms `g, g' : R →+* S` into a nontrivial commutative ring satisfy a n
 `g x ^ d * g' x ^ n = 1` on all nonzero elements (`RingHom.not_forall_map_pow_mul_map_pow_eq_one`),
 and that if `R` has no zero divisors then any subring containing all `a`-th powers (`0 < a`) is
 infinite (`Subring.infinite_of_pow_mem`).
+
+An `R`-algebra endomorphism of a domain `A` permutes the roots in `A` of every `p : R[X]`, with
+multiplicity (`Polynomial.map_aroots_algHom`).
 -/
 
 public section
@@ -322,5 +325,18 @@ coefficient of `p` vanishes and its linear coefficient does not. -/
 theorem rootMultiplicity_zero_eq_one_iff {R : Type*} [Ring R] {p : R[X]} :
     p.rootMultiplicity 0 = 1 ↔ p.coeff 0 = 0 ∧ p.coeff 1 ≠ 0 := by
   rw [rootMultiplicity_eq_natTrailingDegree', natTrailingDegree_eq_one_iff]
+
+/-- An `R`-algebra endomorphism `σ` of a domain `A` permutes the roots in `A` of every `p : R[X]`,
+with multiplicity. -/
+theorem map_aroots_algHom {R A : Type*} [CommRing R] [CommRing A] [IsDomain A] [Algebra R A]
+    (σ : A →ₐ[R] A) (p : R[X]) : (p.aroots A).map σ = p.aroots A := by
+  by_cases hp : p.map (algebraMap R A) = 0
+  · simp [aroots_def, hp]
+  -- The roots of `p` map into the roots of `σ p = p`, and there are as many of them.
+  have h_le : (p.aroots A).map σ ≤ p.aroots A := by
+    have h := map_roots_le (p := p.map (algebraMap R A)) (f := (σ : A →+* A))
+      (by rwa [Polynomial.map_map, AlgHom.comp_algebraMap])
+    rwa [Polynomial.map_map, AlgHom.comp_algebraMap] at h
+  exact Multiset.eq_of_le_of_card_le h_le (by simp)
 
 end Polynomial

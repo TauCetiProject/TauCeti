@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.Minpoly.Field
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import Mathlib.Data.Nat.ModEq
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # The Frobenius orbit of an element algebraic over a finite field
@@ -58,9 +59,9 @@ polynomial be irreducible.
   monic irreducible, exactly one `i < deg S` has `x = y ^ q ^ i` if `P = S`, and none otherwise.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
   `x ^ q ^ i`, `i < deg (P ^ j)`.
-* `TauCeti.FiniteField.map_aroots_algHom`, `TauCeti.FiniteField.map_aroots_pow_card`: a
-  `k`-algebra endomorphism of a domain `K`, in particular the `q`-th power map, permutes the roots
-  in `K` of every `p : k[X]`, with multiplicity.
+* `TauCeti.FiniteField.map_aroots_pow_card`: the `q`-th power map, a `k`-algebra endomorphism of
+  a domain `K`, permutes the roots in `K` of every `p : k[X]`, with multiplicity
+  (an instance of `Polynomial.map_aroots_algHom`).
 * `TauCeti.FiniteField.exists_algHom_units_eq`: a nonzero root in `K` of an irreducible `P` over
   `k` is the image of a unit of a finite field of degree `deg P` over `k` under a `k`-algebra map.
 
@@ -73,7 +74,8 @@ polynomial be irreducible.
   `New.root_pow_card_pow_eq_self_iff`, `New.root_pow_card_pow_eq_iff_modEq`,
   `New.aroots_eq_frobenius_orbit` and `New.aroots_pow_eq_frobenius_orbit`; and, from
   `src/Lib/LocalGL/Green/TauFunctions.lean`, `New.root_pow_card_pow_pred_eq_one` and
-  `New.aroots_map_frobenius_pow`, the latter stated here for any algebra endomorphism.
+  `New.aroots_map_frobenius_pow`, the latter generalized to any algebra endomorphism in
+  `Polynomial.map_aroots_algHom`.
 -/
 
 public section
@@ -238,33 +240,20 @@ end FrobeniusConjugates
 
 /-! ### Algebra endomorphisms permute roots
 
-A `k`-algebra endomorphism `σ` of a domain `K` sends the roots of `p : k[X]` in `K`, with
-multiplicity, into the roots of `σ p = p`, so it permutes them. For finite `k` this applies to the
-`q`-th power map. A nonzero root of an irreducible `P` comes from a unit of `k[X]/(P)`. -/
+A `k`-algebra endomorphism of a domain `K` permutes the roots in `K` of every `p : k[X]`, with
+multiplicity (`Polynomial.map_aroots_algHom`). For finite `k` this applies to the `q`-th power
+map. A nonzero root of an irreducible `P` comes from a unit of `k[X]/(P)`. -/
 
 section MapRoots
 
 variable {K : Type*} [CommRing K]
-
-/-- A `k`-algebra endomorphism `σ` of a domain `K` permutes the roots in `K` of every `p : k[X]`,
-with multiplicity. -/
-theorem map_aroots_algHom [IsDomain K] {k : Type*} [CommRing k] [Algebra k K] (σ : K →ₐ[k] K)
-    (p : k[X]) : (p.aroots K).map σ = p.aroots K := by
-  by_cases hp : p.map (algebraMap k K) = 0
-  · simp [aroots_def, hp]
-  -- The roots of `p` map into the roots of `σ p = p`, and there are as many of them.
-  have h_le : (p.aroots K).map σ ≤ p.aroots K := by
-    have h := map_roots_le (p := p.map (algebraMap k K)) (f := (σ : K →+* K))
-      (by rwa [Polynomial.map_map, AlgHom.comp_algebraMap])
-    rwa [Polynomial.map_map, AlgHom.comp_algebraMap] at h
-  exact Multiset.eq_of_le_of_card_le h_le (by simp)
 
 /-- For `k` finite with `q` elements, the `q`-th power map permutes the roots in `K` of every
 `p : k[X]`, with multiplicity. -/
 theorem map_aroots_pow_card [IsDomain K] {k : Type*} [Field k] [Fintype k] [Algebra k K]
     (p : k[X]) :
     (p.aroots K).map (· ^ Fintype.card k) = p.aroots K := by
-  rw [← _root_.FiniteField.coe_frobeniusAlgHom, map_aroots_algHom]
+  rw [← _root_.FiniteField.coe_frobeniusAlgHom, Polynomial.map_aroots_algHom]
 
 /-- A nonzero root `x ∈ K` of an irreducible `P` over a finite field `k` is the image of a unit `a`
 of a finite field `L ⊇ k` of degree `deg P` (namely `L = k[X]/(P)`) under a `k`-algebra map
