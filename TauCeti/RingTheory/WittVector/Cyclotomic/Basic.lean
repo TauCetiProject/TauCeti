@@ -37,8 +37,9 @@ In characteristic `p`, the geometric sum identity gives `φ(μ) = ξ' · μ`,
 `ξ'.coeff 0 = (ε - 1) ^ (p - 1)`. When `S` is also perfect of characteristic `p`,
 `μ = ξ · φ⁻¹(μ)`, `ξ.coeff 0 · (ε ^ (1 / p) - 1) = ε - 1`, and
 `ξ.coeff 0 = (ε ^ (1 / p) - 1) ^ (p - 1)`. Whenever `ε - 1 ∈ S⁰`, the zeroth coordinates of
-`μ`, `ξ'`, and `ξ` lie in `S⁰`; whenever `ε - 1` lies in the Jacobson radical of `S` (or is a
-nonunit), so do those of `ξ'` and `ξ`, making `ξ'` and `ξ` distinguished.
+`μ`, `ξ'`, and `ξ` lie in `S⁰`; whenever `ε - 1` is a nonunit, so are the zeroth coordinates of
+`ξ'` and `ξ`; and whenever `ε - 1` lies in the Jacobson radical of `S`, the zeroth coordinates of
+`ξ'` and `ξ` also lie in the Jacobson radical and `ξ'`, `ξ` are distinguished.
 
 ## Main definitions
 

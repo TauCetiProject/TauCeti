@@ -234,16 +234,8 @@ theorem span_cyclotomicMu_eq_of_geom_sum_eq_zero [TauCeti.Perfectoid.IsIntegralP
     (hε' : ∑ j ∈ Finset.range p,
       ((_root_.frobeniusEquiv (PreTilt V p) p).symm ε').untilt ^ j = 0) :
     span {cyclotomicMu p ε} = span {cyclotomicMu p ε'} := by
-  have hker :=
-    (TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineTheta_eq_span_iff_isDistinguished
-      (cyclotomicXi_mem_ker_fontaineTheta hε)).mpr
-        (isDistinguished_cyclotomicXi_of_untilt_eq_one
-          (PreTilt.untilt_eq_one_of_geom_sum_eq_zero hε))
-  have hker' :=
-    (TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineTheta_eq_span_iff_isDistinguished
-      (cyclotomicXi_mem_ker_fontaineTheta hε')).mpr
-        (isDistinguished_cyclotomicXi_of_untilt_eq_one
-          (PreTilt.untilt_eq_one_of_geom_sum_eq_zero hε'))
+  have hker := TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineTheta_eq_span_cyclotomicXi hε
+  have hker' := TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineTheta_eq_span_cyclotomicXi hε'
   exact span_cyclotomicMu_eq_of_span_cyclotomicXi_eq hv (hker.symm.trans hker')
 
 /-- **Independence of `(μ)` for rank `≤ 1` integral perfectoid valuation rings.** If `V` is
