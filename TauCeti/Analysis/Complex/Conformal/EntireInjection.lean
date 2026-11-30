@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Algebra.Polynomial.Degree.SmallDegree
-import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Complex.RemovableSingularity
+import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 
 /-!
@@ -116,20 +116,6 @@ private theorem tendsto_inv_sub_nhdsNE_zero (hf : Differentiable ℂ f) (hinj : 
   exact absurd (hinj ((hf.apply_eq_of_tendsto_cocompact 0 hlim).trans
     (hf.apply_eq_of_tendsto_cocompact 1 hlim).symm)) zero_ne_one
 
-/-- Near `z₀`, `‖φ w - φ z₀‖` is at least `‖φ'(z₀)‖ / 2 * ‖w - z₀‖`. -/
-private theorem eventually_norm_deriv_div_two_mul_norm_sub_le {𝕜 E : Type*}
-    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] (φ : 𝕜 → E) (z₀ : 𝕜) :
-    ∀ᶠ w in 𝓝 z₀, ‖_root_.deriv φ z₀‖ / 2 * ‖w - z₀‖ ≤ ‖φ w - φ z₀‖ := by
-  rcases eq_or_ne (_root_.deriv φ z₀) 0 with hd | hd
-  · exact .of_forall fun w ↦ by simp [hd]
-  have hc : ContinuousAt (dslope φ z₀) z₀ :=
-    continuousAt_dslope_same.2 (differentiableAt_of_deriv_ne_zero hd)
-  have hpos : 0 < ‖_root_.deriv φ z₀‖ := norm_pos_iff.2 hd
-  have hlt : ‖_root_.deriv φ z₀‖ / 2 < ‖dslope φ z₀ z₀‖ := by rw [dslope_same]; linarith
-  filter_upwards [hc.norm.eventually (lt_mem_nhds hlt)] with w hw
-  rw [← sub_smul_dslope φ z₀ w, norm_smul, mul_comm]
-  exact mul_le_mul_of_nonneg_left hw.le (norm_nonneg _)
-
 /-- **Injective entire functions are affine.** An injective holomorphic map `f : ℂ → ℂ` is
 `z ↦ a z + b` for some `a ≠ 0`. -/
 theorem exists_eq_mul_add_of_injective (hf : Differentiable ℂ f) (hinj : Injective f) :
@@ -159,7 +145,7 @@ theorem exists_eq_mul_add_of_injective (hf : Differentiable ℂ f) (hinj : Injec
   have hd : _root_.deriv φ 0 ≠ 0 :=
     TauCeti.deriv_ne_zero_of_injOn hdiff isOpen_ball hinjφ (mem_ball_self one_pos)
   -- Near `0`, `‖φ w‖` is at least half of `‖φ'(0)‖ ‖w‖`.
-  have hslope := eventually_norm_deriv_div_two_mul_norm_sub_le φ 0
+  have hslope := TauCeti.eventually_norm_deriv_div_two_mul_norm_sub_le φ 0
   simp only [sub_zero, hφ0] at hslope
   -- Hence `‖f z - f 0‖ ≤ 2 ‖z‖ / ‖φ'(0)‖` at infinity, so `f` has linear growth.
   have hO : f =O[cobounded ℂ] (· ^ 1) := by
