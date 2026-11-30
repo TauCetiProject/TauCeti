@@ -31,7 +31,8 @@ The map is characterized by its finite restrictions. Write
 absolute map with this projection is the finite Artin map of the layer `V ◁ G`
 (`abelianizationRestrict_absoluteArtinMap`), and no other homomorphism has this property
 (`eq_absoluteArtinMap_of_forall_abelianizationRestrict`). The finite abelian layers already
-separate points (`NormalLayer.eq_of_forall_abelianLayer_restrict_eq`). Every finite Artin map is
+separate points (`NormalLayer.eq_of_forall_isAbelianClassFieldLayer_abelianizationRestrict_eq`).
+Every finite Artin map is
 surjective,
 so the absolute map has dense image (`denseRange_absoluteArtinMap`). It need not be surjective:
 for a local field the source is `Kˣ` and the target is the abelianized absolute Galois group.
@@ -238,6 +239,28 @@ theorem NormalLayer.exists_abelianizationRestrict_eq_zero_iff
 
 end Quotient
 
+namespace NormalLayer
+
+/-- Elements of `G^ab` are determined by their projections to the finite abelian layers:
+each open normal subgroup of `G^ab` pulls back to an abelian layer of `G`. -/
+theorem eq_of_forall_isAbelianClassFieldLayer_abelianizationRestrict_eq
+    {x y : Additive (TopologicalAbelianization G)}
+    (h : ∀ V : OpenNormalSubgroup G, V.IsAbelianClassFieldLayer →
+      abelianizationRestrict V x = abelianizationRestrict V y) :
+    x = y := by
+  refine Additive.toMul.injective (eq_of_forall_mk_eq fun U ↦ ?_)
+  have hU : (comapAb U).IsAbelianClassFieldLayer := by
+    rw [OpenNormalSubgroup.isAbelianClassFieldLayer_iff_isMulCommutative,
+      Subgroup.Normal.quotient_commutative_iff_commutator_le]
+    intro g hg
+    have h : (g : TopologicalAbelianization G) = 1 :=
+      (QuotientGroup.eq_one_iff g).mpr (Subgroup.le_topologicalClosure _ hg)
+    exact mem_comapAb.mpr (h.symm ▸ U.toSubgroup.one_mem)
+  rw [← quotientOfAbelianizationGal_abelianizationRestrict,
+    ← quotientOfAbelianizationGal_abelianizationRestrict, ofMul_toMul, ofMul_toMul, h _ hU]
+
+end NormalLayer
+
 /-! ### The absolute Artin map -/
 
 namespace ClassFormation
@@ -336,31 +359,13 @@ theorem abelianizationRestrict_absoluteArtinMap (V : OpenNormalSubgroup G) (a : 
   rw [QuotientGroup.lift_mk, hρdef, MonoidHom.toAdditive_symm_apply_apply, ofMul_toMul] at key
   exact Additive.toMul.injective key
 
-/-- Elements of `G^ab` are determined by their projections to the finite abelian layers:
-each open normal subgroup of `G^ab` pulls back to an abelian layer of `G`. -/
-theorem _root_.TauCeti.ClassFieldTheory.NormalLayer.eq_of_forall_abelianLayer_restrict_eq
-    {x y : Additive (TopologicalAbelianization G)}
-    (h : ∀ V : OpenNormalSubgroup G, V.IsAbelianClassFieldLayer →
-      abelianizationRestrict V x = abelianizationRestrict V y) :
-    x = y := by
-  refine Additive.toMul.injective (eq_of_forall_mk_eq fun U ↦ ?_)
-  have hU : (comapAb U).IsAbelianClassFieldLayer := by
-    rw [OpenNormalSubgroup.isAbelianClassFieldLayer_iff_isMulCommutative,
-      Subgroup.Normal.quotient_commutative_iff_commutator_le]
-    intro g hg
-    have h : (g : TopologicalAbelianization G) = 1 :=
-      (QuotientGroup.eq_one_iff g).mpr (Subgroup.le_topologicalClosure _ hg)
-    exact mem_comapAb.mpr (h.symm ▸ U.toSubgroup.one_mem)
-  rw [← quotientOfAbelianizationGal_abelianizationRestrict,
-    ← quotientOfAbelianizationGal_abelianizationRestrict, ofMul_toMul, ofMul_toMul, h _ hU]
-
 /-- Elements of `G^ab` with the same projection to `(G/V)^ab` for every open normal subgroup `V`
 of `G` are equal. -/
 theorem _root_.TauCeti.ClassFieldTheory.NormalLayer.eq_of_forall_abelianizationRestrict_eq
     {x y : Additive (TopologicalAbelianization G)}
     (h : ∀ V : OpenNormalSubgroup G, abelianizationRestrict V x = abelianizationRestrict V y) :
     x = y :=
-  eq_of_forall_abelianLayer_restrict_eq fun V _ ↦ h V
+  eq_of_forall_isAbelianClassFieldLayer_abelianizationRestrict_eq fun V _ ↦ h V
 
 /-- Elements of `G^ab` with the same projection to `(G/V)^ab` for every open normal subgroup `V`
 of `G` contained in a fixed open normal subgroup `N` are equal: the layers below `N` are cofinal. -/
