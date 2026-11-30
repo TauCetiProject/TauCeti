@@ -455,51 +455,50 @@ end Boundary
 section Derivative
 
 variable (hS : ∀ t ∈ Icc (0 : ℝ) 1, φ t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1)
-  (hdet : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (φ t) p).det = 1)
+  (hdet : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (φ t) p).det ≠ 0)
 include hS hdet
 
-omit hS in
-/-- An area-preserving `φ_t` has a derivative of nonzero determinant at every point of the strip. -/
-private theorem det_fderiv_ne_zero {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) {p : ℝ × ℝ}
-    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : (fderiv ℝ (φ t) p).det ≠ 0 := by
-  rw [hdet t ht p hp]
-  exact one_ne_zero
-
-/-- An increment `φ_t ∘ φ_s⁻¹`, `s, t ∈ [0, 1]`, of an area-preserving path is differentiable at
-every point `q` of the strip, with derivative `Dφ_t(p) ∘ Dφ_s(p)⁻¹` for `p = φ_s⁻¹ q`. -/
+/-- An increment `φ_t ∘ φ_s⁻¹`, `s, t ∈ [0, 1]`, of a path with nonzero Jacobian determinant on
+the strip is differentiable at every point `q` of the strip, with derivative
+`Dφ_t(p) ∘ Dφ_s(p)⁻¹` for `p = φ_s⁻¹ q`. -/
 private theorem hasFDerivAt_comp_symm {s t : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (ht : t ∈ Icc (0 : ℝ) 1)
     {q : ℝ × ℝ} (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
     HasFDerivAt (φ t ∘ (φ s).symm)
       ((fderiv ℝ (φ t) ((φ s).symm q)).comp
         (((fderiv ℝ (φ s) ((φ s).symm q)).toContinuousLinearEquivOfDetNeZero
-          (det_fderiv_ne_zero hdet hs (symm_mem_strip hS hs hq))).symm : ℝ × ℝ →L[ℝ] ℝ × ℝ)) q :=
+          (hdet s hs _ (symm_mem_strip hS hs hq))).symm : ℝ × ℝ →L[ℝ] ℝ × ℝ)) q :=
   (differentiableAt_of_det_fderiv_ne_zero
-    (det_fderiv_ne_zero hdet ht (symm_mem_strip hS hs hq))).hasFDerivAt.comp q
-    ((φ s).hasFDerivAt_symm_of_det_fderiv_ne_zero
-      (det_fderiv_ne_zero hdet hs (symm_mem_strip hS hs hq)))
+    (hdet t ht _ (symm_mem_strip hS hs hq))).hasFDerivAt.comp q
+    ((φ s).hasFDerivAt_symm_of_det_fderiv_ne_zero (hdet s hs _ (symm_mem_strip hS hs hq)))
 
+omit hdet in
 /-- The factor `N_j = R_c⁻¹ ∘ φ_(t_(j+1)) ∘ φ_(t_j)⁻¹` of the twist chain has Jacobian
 determinant `1` at every point of the strip. -/
-private theorem det_fderiv_stripTwistChain_two_mul {j : ℕ} (hj : 2 * j < 2 * K) {q : ℝ × ℝ}
-    (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) : (fderiv ℝ (stripTwistChain φ c K (2 * j)) q).det = 1 := by
+private theorem det_fderiv_stripTwistChain_two_mul
+    (hdet : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (φ t) p).det = 1)
+    {j : ℕ} (hj : 2 * j < 2 * K) {q : ℝ × ℝ} (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
+    (fderiv ℝ (stripTwistChain φ c K (2 * j)) q).det = 1 := by
   obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hj
   have hp := symm_mem_strip hS hs hq
   rw [stripTwistChain_two_mul, det_fderiv_stripShear_symm_comp,
-    (hasFDerivAt_comp_symm hS hdet hs ht hq).fderiv]
+    (hasFDerivAt_comp_symm hS (fun t ht p hp ↦ by simp [hdet t ht p hp]) hs ht hq).fderiv]
   simp [ContinuousLinearMap.det_comp, hdet _ ht _ hp, hdet _ hs _ hp]
 
+omit hdet in
 /-- **The factors of the twist chain preserve area**: at every point of the strip each factor has
 Jacobian determinant `1`, when every `φ_t`, `t ∈ [0, 1]`, maps the strip onto itself and has
 Jacobian determinant `1` at its points. -/
-theorem det_fderiv_stripTwistChain {k : ℕ} (hk : k < 2 * K) {q : ℝ × ℝ}
-    (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) : (fderiv ℝ (stripTwistChain φ c K k) q).det = 1 := by
+theorem det_fderiv_stripTwistChain
+    (hdet : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (φ t) p).det = 1)
+    {k : ℕ} (hk : k < 2 * K) {q : ℝ × ℝ} (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
+    (fderiv ℝ (stripTwistChain φ c K k) q).det = 1 := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
   · exact det_fderiv_stripTwistChain_two_mul hS hdet hk hq
   · rw [stripTwistChain_two_mul_add_one, ContinuousLinearEquiv.fderiv, det_stripShear]
 
 /-- **The twist chain alternates negative and positive twist maps.** Let `t ↦ φ_t` be a path of
-homeomorphisms of the plane, each mapping the strip `ℝ × [0, 1]` onto itself, with Jacobian
-determinant `1` at the points of the strip, with derivatives `Dφ_t(p)` jointly continuous
+homeomorphisms of the plane, each mapping the strip `ℝ × [0, 1]` onto itself, with nonzero
+Jacobian determinant at the points of the strip, with derivatives `Dφ_t(p)` jointly continuous
 over the unit square and invariant under the deck translation `(x, y) ↦ (x + 1, y)`. Then for every
 twist `c > 0` there is `K > 0` such that on the strip the first component `X` of every one of
 the first `2K` factors of the twist chain of `φ` is strictly increasing in `x` along every line
@@ -517,7 +516,7 @@ theorem exists_pos_forall_strictMono_stripTwistChain
       (Odd k → ∀ x, StrictMonoOn (fun t ↦ (stripTwistChain φ c K k (x, t)).1) (Icc 0 1)) := by
   have hunit (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (p : ℝ × ℝ) (hp : p ∈ Icc (0 : ℝ) 1 ×ˢ Icc 0 1) :
       IsUnit (fderiv ℝ (φ t) p) := by
-    have hne := det_fderiv_ne_zero hdet ht ⟨mem_univ _, hp.2⟩
+    have hne := hdet t ht p ⟨mem_univ _, hp.2⟩
     exact ⟨((fderiv ℝ (φ t) p).toContinuousLinearEquivOfDetNeZero hne).toUnit,
       (fderiv ℝ (φ t) p).coe_toContinuousLinearEquivOfDetNeZero hne⟩
   obtain ⟨K, hK, htwist⟩ :=
