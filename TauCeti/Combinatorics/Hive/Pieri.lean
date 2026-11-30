@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Hive.GelfandTsetlin
+public import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.FirstColumn
 public import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.RowSubset
 
 /-!
@@ -267,17 +268,10 @@ theorem nonempty_fixedIntegerHive_productBoundary_iff_of_zero_le_le_one
 theorem hiveCount_productBoundary_of_zero_le_le_one (hμ : ∀ i, 0 ≤ μ.val i ∧ μ.val i ≤ 1) :
     hiveCount (productBoundary lam μ γ) =
       if (∀ i, lam.val i ≤ γ.val i ∧ γ.val i ≤ lam.val i + 1) ∧
-          ∑ i, γ.val i = ∑ i, lam.val i + ∑ i, μ.val i then 1 else 0 := by
+          ∑ i, γ.val i = ∑ i, lam.val i + ∑ i, μ.val i then 1 else 0 :=
   have := subsingleton_fixedIntegerHive_productBoundary_of_zero_le_le_one (lam := lam) (γ := γ) hμ
-  split_ifs with hc
-  · rw [← card_fixedIntegerHive]
-    have : Nonempty (FixedIntegerHive (productBoundary lam μ γ)) :=
-      (nonempty_fixedIntegerHive_productBoundary_iff_of_zero_le_le_one hμ).mpr hc
-    exact Fintype.card_eq_one_iff_nonempty_unique.mpr
-      ⟨uniqueOfSubsingleton (Classical.choice this)⟩
-  · rw [hiveCount_eq_zero_iff]
-    exact not_nonempty_iff.mp fun hne =>
-      hc ((nonempty_fixedIntegerHive_productBoundary_iff_of_zero_le_le_one hμ).mp hne)
+  hiveCount_eq_ite_of_subsingleton
+    (nonempty_fixedIntegerHive_productBoundary_iff_of_zero_le_le_one hμ)
 
 /-- **Vertical Pieri with `k = 0`**: the hive count of `(λ, 0, γ*)` is `1` for `γ = λ` and `0`
 otherwise. -/
@@ -313,47 +307,6 @@ open Finset
 
 variable {lam μ γ : DominantWeight n}
 
-/-- For a nonnegative vector `g`, the Gelfand–Tsetlin pattern whose only nonzero entries are the
-first entries `g₁ + ⋯ + gⱼ` of its rows `j`. -/
-private def firstColumnPattern (g : Fin n → ℤ) (hg : 0 ≤ g) : GTPattern n where
-  entry i j := if i = 0 ∧ j ≤ n then prefixSum j g else 0
-  zeros' := by
-    intro i j h
-    split_ifs with h'
-    · rw [show j = 0 by omega, prefixSum_zero]
-    · rfl
-  interlacing' := by
-    intro i j _ hj
-    have h₀ : 0 ≤ prefixSum j g := by simpa using monotone_prefixSum hg (Nat.zero_le j)
-    have h₁ : prefixSum j g ≤ prefixSum (j + 1) g := monotone_prefixSum hg (Nat.le_succ j)
-    rcases i with _ | i
-    · simp only [true_and, hj.le, Nat.succ_le_of_lt hj, ↓reduceIte]
-      exact ⟨h₁, by simpa using h₀⟩
-    · simp
-
-private theorem firstColumnPattern_apply (g : Fin n → ℤ) (hg : 0 ≤ g) (i j : ℕ) :
-    firstColumnPattern g hg i j = if i = 0 ∧ j ≤ n then prefixSum j g else 0 :=
-  (rfl)
-
-/-- In a pattern supported on its first column, the sum of the first `i` entries of row `j` is the
-first entry of row `j` once `i ≠ 0`. -/
-private theorem sum_range_eq_ite_of_forall_ne_zero {P : GTPattern n}
-    (hP : ∀ i j, i ≠ 0 → P i j = 0) (i j : ℕ) :
-    ∑ k ∈ range i, P k j = if i = 0 then 0 else P 0 j := by
-  split_ifs with hi
-  · simp [hi]
-  · exact sum_eq_single_of_mem 0 (by simpa using Nat.pos_of_ne_zero hi) fun k _ hk => hP k j hk
-
-/-- In a pattern supported on its first column with weight `γ - λ`, the first entry of row `j` is
-`(γ - λ)₁ + ⋯ + (γ - λ)ⱼ`. -/
-private theorem apply_zero_eq_prefixSum_of_forall_ne_zero {P : GTPattern n}
-    (hP : ∀ i j, i ≠ 0 → P i j = 0) {g : Fin n → ℤ} (hw : P.rowWeight = g) {j : ℕ} (hj : j ≤ n) :
-    P 0 j = prefixSum j g := by
-  rw [← hw, P.prefixSum_rowWeight hj, GTPattern.rowSum_def, sum_range_eq_ite_of_forall_ne_zero hP]
-  split_ifs with h
-  · simp [h]
-  · rfl
-
 /-- Over `λ`, a pattern supported on its first column with weight `γ - λ` completes to
 `λ₁ + ⋯ + λⱼ` in column `0` of row `j` of the product chart and to `γ₁ + ⋯ + γⱼ` in every other
 column. -/
@@ -361,38 +314,19 @@ private theorem gtCompletion_of_forall_ne_zero {P : GTPattern n}
     (hP : ∀ i j, i ≠ 0 → P i j = 0) (hw : P.rowWeight = γ.val - lam.val) (i : ℕ) {j : ℕ}
     (hj : j ≤ n) :
     gtCompletion lam P i j = if i = 0 then prefixSum j lam.val else prefixSum j γ.val := by
-  rw [gtCompletion_def, sum_range_eq_ite_of_forall_ne_zero hP,
-    apply_zero_eq_prefixSum_of_forall_ne_zero hP hw hj, prefixSum_sub]
+  rw [gtCompletion_def, GTPattern.sum_range_eq_ite_of_forall_ne_zero hP,
+    GTPattern.apply_zero_eq_prefixSum_of_forall_ne_zero hP hw hj, prefixSum_sub]
   split_ifs <;> abel
 
-private theorem firstColumnPattern_eq_zero (g : Fin n → ℤ) (hg : 0 ≤ g) (i j : ℕ) (hi : i ≠ 0) :
-    firstColumnPattern g hg i j = 0 := by
-  simp [firstColumnPattern_apply, hi]
-
-private theorem rowWeight_firstColumnPattern (g : Fin n → ℤ) (hg : 0 ≤ g) :
-    (firstColumnPattern g hg).rowWeight = g := by
-  funext r
-  obtain ⟨r, hr⟩ := r
-  rw [GTPattern.rowWeight_eq_rowSum_sub, GTPattern.rowSum_def, GTPattern.rowSum_def,
-    sum_range_eq_ite_of_forall_ne_zero (firstColumnPattern_eq_zero g hg),
-    sum_range_eq_ite_of_forall_ne_zero (firstColumnPattern_eq_zero g hg), firstColumnPattern_apply,
-    firstColumnPattern_apply, prefixSum_succ hr]
-  split_ifs <;> simp_all
-  omega
-
-private theorem topRow_firstColumnPattern (g : Fin n → ℤ) (hg : 0 ≤ g) :
-    (firstColumnPattern g hg).topRow = fun i : Fin n => if (i : ℕ) = 0 then ∑ r, g r else 0 := by
-  funext i
-  simp [GTPattern.topRow_apply, firstColumnPattern_apply, prefixSum_of_le]
-
-private theorem isGTCompletable_firstColumnPattern (hle : ∀ i, lam.val i ≤ γ.val i)
+private theorem isGTCompletable_firstColumn (hle : ∀ i, lam.val i ≤ γ.val i)
     (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) :
-    IsGTCompletable lam (firstColumnPattern (γ.val - lam.val) fun i => sub_nonneg.mpr (hle i)) := by
+    IsGTCompletable lam
+      (GTPattern.firstColumn (γ.val - lam.val) fun i => sub_nonneg.mpr (hle i)) := by
   rw [isGTCompletable_def]
   intro i j _ hj
   have hc (i : ℕ) {j : ℕ} (hj : j ≤ n) := gtCompletion_of_forall_ne_zero (lam := lam) (γ := γ)
-    (P := firstColumnPattern (γ.val - lam.val) fun i => sub_nonneg.mpr (hle i))
-    (firstColumnPattern_eq_zero _ _) (rowWeight_firstColumnPattern _ _) i hj
+    (P := GTPattern.firstColumn (γ.val - lam.val) fun i => sub_nonneg.mpr (hle i))
+    (GTPattern.firstColumn_eq_zero _ _) (GTPattern.rowWeight_firstColumn _ _) i hj
   rw [hc _ (by omega : j ≤ n), hc _ (by omega : j + 1 ≤ n), hc _ (by omega : j + 1 ≤ n), hc _ hj]
   have h₁ := prefixSum_succ (k := j) (by omega) lam.val
   have h₂ : prefixSum (j + 2) γ.val = prefixSum (j + 1) γ.val + γ.val ⟨j + 1, by omega⟩ :=
@@ -408,7 +342,7 @@ private theorem isGTCompletable_firstColumnPattern (hle : ∀ i, lam.val i ≤ �
 `(λ, μ, γ*)` for `μ = (|γ| - |λ|, 0, …, 0)` (`TauCeti.Hive.boundary_horizontalPieriHive`). -/
 def horizontalPieriHive (lam γ : DominantWeight n) (hle : ∀ i, lam.val i ≤ γ.val i)
     (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) : IntegerHive n :=
-  ofGTPattern lam _ (isGTCompletable_firstColumnPattern hle hgap)
+  ofGTPattern lam _ (isGTCompletable_firstColumn hle hgap)
 
 @[simp] theorem horizontalPieriHive_apply (hle : ∀ i, lam.val i ≤ γ.val i)
     (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) (p : Vertex n) :
@@ -416,7 +350,7 @@ def horizontalPieriHive (lam γ : DominantWeight n) (hle : ∀ i, lam.val i ≤ 
       if p.z = 0 then prefixSum (p.y + p.z) lam.val else prefixSum (p.y + p.z) γ.val := by
   have hp := p.sum_eq
   rw [horizontalPieriHive, ofGTPattern_apply, gtCompletion_of_forall_ne_zero
-    (firstColumnPattern_eq_zero _ _) (rowWeight_firstColumnPattern _ _) _ (Nat.sub_le n p.x),
+    (GTPattern.firstColumn_eq_zero _ _) (GTPattern.rowWeight_firstColumn _ _) _ (Nat.sub_le n p.x),
     show n - p.x = p.y + p.z by omega]
 
 /-- The side `A → B` of the horizontal Pieri hive of `λ ⊆ γ` is `λ`. -/
@@ -430,14 +364,14 @@ def horizontalPieriHive (lam γ : DominantWeight n) (hle : ∀ i, lam.val i ≤ 
     (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) :
     (horizontalPieriHive lam γ hle hgap).boundary 1 =
       fun i : Fin n => if (i : ℕ) = 0 then ∑ r, γ.val r - ∑ r, lam.val r else 0 := by
-  rw [horizontalPieriHive, boundary_ofGTPattern_one, topRow_firstColumnPattern]
+  rw [horizontalPieriHive, boundary_ofGTPattern_one, GTPattern.topRow_firstColumn]
   simp only [Pi.sub_apply, sum_sub_distrib]
 
 /-- The side `C → A` of the horizontal Pieri hive of `λ ⊆ γ` is the dual `γ*` of `γ`. -/
 @[simp] theorem boundary_horizontalPieriHive_two (hle : ∀ i, lam.val i ≤ γ.val i)
     (hgap : ∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) :
     (horizontalPieriHive lam γ hle hgap).boundary 2 = fun r => -γ.val r.rev := by
-  rw [horizontalPieriHive, boundary_ofGTPattern_two, rowWeight_firstColumnPattern]
+  rw [horizontalPieriHive, boundary_ofGTPattern_two, GTPattern.rowWeight_firstColumn]
   simp
 
 /-- The horizontal Pieri hive has boundary `(λ, μ, γ*)` for every weight `μ = (k, 0, …, 0)` with
@@ -447,8 +381,8 @@ theorem boundary_horizontalPieriHive (hle : ∀ i, lam.val i ≤ γ.val i)
     (hμ : ∀ i : Fin n, (i : ℕ) ≠ 0 → μ.val i = 0)
     (hsum : ∑ i, γ.val i = ∑ i, lam.val i + ∑ i, μ.val i) :
     (horizontalPieriHive lam γ hle hgap).boundary = productBoundary lam μ γ := by
-  refine boundary_ofGTPattern_eq_productBoundary ?_ (rowWeight_firstColumnPattern _ _) _
-  rw [topRow_firstColumnPattern]
+  refine boundary_ofGTPattern_eq_productBoundary ?_ (GTPattern.rowWeight_firstColumn _ _) _
+  rw [GTPattern.topRow_firstColumn]
   funext i
   split_ifs with hi
   · rw [sum_eq_single_of_mem i (mem_univ i) fun r _ hr => hμ r (by omega)] at hsum
@@ -465,7 +399,7 @@ private theorem toGTPattern_eq_zero_of_productBoundary {h : IntegerHive n}
   · have h₁ := h.toGTPattern.entry_le_topRow hij.1 hij.2
     have h₂ := h.toGTPattern.topRow_le_entry hij.1 hij.2
     rw [topRow_toGTPattern_of_productBoundary hb, hμ _ hi] at h₁
-    rw [topRow_toGTPattern_of_productBoundary hb, hμ _ (by simp; omega)] at h₂
+    rw [topRow_toGTPattern_of_productBoundary hb, hμ _ (by rw [Fin.val_mk]; omega)] at h₂
     omega
   · exact h.toGTPattern.entry_eq_zero (by omega)
 
@@ -543,17 +477,9 @@ theorem hiveCount_productBoundary_of_eq_zero (hμ₀ : μ.IsPolynomial)
     (hμ : ∀ i : Fin n, (i : ℕ) ≠ 0 → μ.val i = 0) :
     hiveCount (productBoundary lam μ γ) =
       if (∀ i, lam.val i ≤ γ.val i) ∧ (∀ i j : Fin n, i < j → γ.val j ≤ lam.val i) ∧
-          ∑ i, γ.val i = ∑ i, lam.val i + ∑ i, μ.val i then 1 else 0 := by
+          ∑ i, γ.val i = ∑ i, lam.val i + ∑ i, μ.val i then 1 else 0 :=
   have := subsingleton_fixedIntegerHive_productBoundary_of_eq_zero (lam := lam) (γ := γ) hμ
-  split_ifs with hc
-  · rw [← card_fixedIntegerHive]
-    have : Nonempty (FixedIntegerHive (productBoundary lam μ γ)) :=
-      (nonempty_fixedIntegerHive_productBoundary_iff_of_eq_zero hμ₀ hμ).mpr hc
-    exact Fintype.card_eq_one_iff_nonempty_unique.mpr
-      ⟨uniqueOfSubsingleton (Classical.choice this)⟩
-  · rw [hiveCount_eq_zero_iff]
-    exact not_nonempty_iff.mp fun hne =>
-      hc ((nonempty_fixedIntegerHive_productBoundary_iff_of_eq_zero hμ₀ hμ).mp hne)
+  hiveCount_eq_ite_of_subsingleton (nonempty_fixedIntegerHive_productBoundary_iff_of_eq_zero hμ₀ hμ)
 
 end HorizontalPieri
 
@@ -587,7 +513,7 @@ theorem hiveCount_two_det_std_two_zero :
   rw [hiveCount_productBoundary_of_zero_le_le_one (by decide)]; decide
 
 /-- Rank-`2` horizontal Pieri check `c^{(2, 0)}_{(0, 0), (2, 0)} = 1`. -/
-theorem hiveCount_two_triv_symSq_two_zero :
+theorem hiveCount_two_triv_sym_two_zero :
     hiveCount
       (productBoundary ⟨![0, 0], by decide⟩ ⟨![2, 0], by decide⟩ ⟨![2, 0], by decide⟩) = 1 := by
   rw [hiveCount_productBoundary_of_eq_zero ((DominantWeight.isPolynomial_def _).mpr (by decide))
@@ -597,7 +523,7 @@ theorem hiveCount_two_triv_symSq_two_zero :
 /-- Rank-`2` horizontal Pieri exclusion `c^{(1, 1)}_{(0, 0), (2, 0)} = 0`: `(1, 1)` contains
 `λ = (0, 0)` and has the right size, but `γ₂ = 1 > λ₁ = 0`, so `(1, 1) / (0, 0)` is not a horizontal
 strip (`Sym² ℂ²` does not contain the determinant). -/
-theorem hiveCount_two_triv_symSq_one_one :
+theorem hiveCount_two_triv_sym_one_one :
     hiveCount
       (productBoundary ⟨![0, 0], by decide⟩ ⟨![2, 0], by decide⟩ ⟨![1, 1], by decide⟩) = 0 := by
   rw [hiveCount_productBoundary_of_eq_zero ((DominantWeight.isPolynomial_def _).mpr (by decide))
@@ -605,7 +531,7 @@ theorem hiveCount_two_triv_symSq_one_one :
   decide
 
 /-- Rank-`2` horizontal Pieri check `c^{(2, 1)}_{(1, 0), (2, 0)} = 1`. -/
-theorem hiveCount_two_std_symSq_two_one :
+theorem hiveCount_two_std_sym_two_one :
     hiveCount
       (productBoundary ⟨![1, 0], by decide⟩ ⟨![2, 0], by decide⟩ ⟨![2, 1], by decide⟩) = 1 := by
   rw [hiveCount_productBoundary_of_eq_zero ((DominantWeight.isPolynomial_def _).mpr (by decide))
@@ -613,7 +539,7 @@ theorem hiveCount_two_std_symSq_two_one :
   decide
 
 /-- Rank-`2` horizontal Pieri check with a negative entry: `c^{(1, 0)}_{(0, -1), (2, 0)} = 1`. -/
-theorem hiveCount_two_dual_symSq_one_zero :
+theorem hiveCount_two_dual_sym_one_zero :
     hiveCount
       (productBoundary ⟨![0, -1], by decide⟩ ⟨![2, 0], by decide⟩ ⟨![1, 0], by decide⟩) = 1 := by
   rw [hiveCount_productBoundary_of_eq_zero ((DominantWeight.isPolynomial_def _).mpr (by decide))
