@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.FormKernel
+public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Kernel
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 
