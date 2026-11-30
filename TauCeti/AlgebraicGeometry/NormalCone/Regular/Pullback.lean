@@ -1,0 +1,131 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.NormalCone.Pullback
+public import TauCeti.AlgebraicGeometry.NormalCone.Regular.NormalBundle
+
+/-!
+# The normal cone of a base change inside the pulled-back normal bundle
+
+Let `i : X ⟶ Y` be a closed regular immersion of codimension `d`, with conormal sheaf `I/I²`, let
+`f : Y' ⟶ Y` be any morphism, and let `i' : X' ⟶ Y'` be the base change of `i` along `f`, with
+projection `g : X' ⟶ X`. The normal cone of `i` is the normal bundle `N = 𝕍((I/I²)^∨)`
+(`IsRegularImmersion.normalConeOverIsoTotalSpaceScheme`), and the normal cone of `i'` embeds in
+the base change of the normal cone of `i` (`Scheme.Hom.normalConeToPullback`). Since the total
+space of a vector bundle commutes with base change (`totalSpaceSchemeBaseChangeIso`), this gives
+the closed immersion
+
+`C_{X'} Y' ⟶ 𝕍(g^* (I/I²)^∨) = g^* N`
+
+over `X'`: the normal cone of the base change is a closed cone in the pulled-back normal bundle
+(Fulton, *Intersection Theory*, §6.1). This is the embedding along which the refined Gysin map
+of `i` specialises a class on `Y'`; no hypothesis on `f` is needed.
+
+## Main declarations
+
+* `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.normalConeToPullbackNormalBundle hi h`: for a
+  closed regular immersion `i` and a pullback square `h`, the morphism
+  `C_{X'} Y' ⟶ 𝕍(g^* (I/I²)^∨)`, a closed immersion
+  (`isClosedImmersion_normalConeToPullbackNormalBundle`) over `X'`
+  (`normalConeToPullbackNormalBundle_hom`).
+
+## References
+
+* W. Fulton, *Intersection Theory*, 2nd ed., §6.1.
+-/
+
+public section
+
+open CategoryTheory Limits
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Hom.IsRegularImmersion
+
+open TauCeti.AlgebraicGeometry
+
+noncomputable section
+
+variable {X Y X' Y' : Scheme.{u}} {i : X ⟶ Y} {i' : X' ⟶ Y'} {g : X' ⟶ X} {f : Y' ⟶ Y}
+  [IsClosedImmersion i] [IsClosedImmersion i'] {d : ℕ}
+
+/-- For a closed regular immersion `i`, the base change `X' ×_X C_X Y` of its normal cone along
+`g : X' ⟶ X` is the total space of the pulled-back dual conormal sheaf `g^* (I/I²)^∨`, as affine
+schemes over `X'`: the base change of `normalConeOverIsoTotalSpaceScheme`, followed by the
+compatibility of total spaces with base change. -/
+def pullbackNormalConeOverIsoTotalSpaceScheme (hi : i.IsRegularImmersion d) (g : X' ⟶ X) :
+    (baseChangeAffineSchemeOver g).obj i.normalConeOver ≅
+      (totalSpaceScheme X').obj
+        ((FiniteLocallyFreeSheaf.pullback g).obj (FiniteLocallyFreeSheaf.dual hi.conormal.obj)) :=
+  (baseChangeAffineSchemeOver g).mapIso hi.normalConeOverIsoTotalSpaceScheme ≪≫
+    ((totalSpaceSchemeBaseChangeIso g).app (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).symm
+
+/-- The identification of the base-changed normal cone with the pulled-back normal bundle is the
+base change of `normalConeOverIsoTotalSpaceScheme`, followed by the inverse of
+`totalSpaceSchemeBaseChangeIso`. -/
+theorem pullbackNormalConeOverIsoTotalSpaceScheme_def (hi : i.IsRegularImmersion d)
+    (g : X' ⟶ X) :
+    hi.pullbackNormalConeOverIsoTotalSpaceScheme g =
+      (baseChangeAffineSchemeOver g).mapIso hi.normalConeOverIsoTotalSpaceScheme ≪≫
+        ((totalSpaceSchemeBaseChangeIso g).app
+          (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).symm :=
+  (rfl)
+
+/-- **The normal cone of a base change lies in the pulled-back normal bundle.** For a closed
+regular immersion `i : X ⟶ Y` and a pullback square `h` exhibiting the closed immersion
+`i' : X' ⟶ Y'` as the base change of `i` along `f : Y' ⟶ Y`, with projection `g : X' ⟶ X`, the
+morphism `C_{X'} Y' ⟶ 𝕍(g^* (I/I²)^∨)` from the normal cone of `i'` to the pullback of the normal
+bundle of `i`: the closed immersion `C_{X'} Y' ⟶ X' ×_X C_X Y` (`normalConeToPullback`) followed
+by `pullbackNormalConeOverIsoTotalSpaceScheme`. It is a closed immersion
+(`isClosedImmersion_normalConeToPullbackNormalBundle`) over `X'`
+(`normalConeToPullbackNormalBundle_hom`). -/
+def normalConeToPullbackNormalBundle (hi : i.IsRegularImmersion d) (h : IsPullback i' g f i) :
+    i'.normalCone ⟶ ((totalSpaceScheme X').obj ((FiniteLocallyFreeSheaf.pullback g).obj
+      (FiniteLocallyFreeSheaf.dual hi.conormal.obj))).left :=
+  normalConeToPullback h ≫ (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom.left
+
+/-- The morphism from the normal cone of the base change to the pulled-back normal bundle is
+`normalConeToPullback` followed by `pullbackNormalConeOverIsoTotalSpaceScheme`. -/
+theorem normalConeToPullbackNormalBundle_def (hi : i.IsRegularImmersion d)
+    (h : IsPullback i' g f i) :
+    hi.normalConeToPullbackNormalBundle h =
+      normalConeToPullback h ≫ (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom.left :=
+  (rfl)
+
+/-- The morphism from the normal cone of the base change to the pulled-back normal bundle lies
+over `X'`. -/
+@[reassoc (attr := simp)]
+theorem normalConeToPullbackNormalBundle_hom (hi : i.IsRegularImmersion d)
+    (h : IsPullback i' g f i) :
+    hi.normalConeToPullbackNormalBundle h ≫ ((totalSpaceScheme X').obj
+        ((FiniteLocallyFreeSheaf.pullback g).obj
+          (FiniteLocallyFreeSheaf.dual hi.conormal.obj))).hom =
+      i'.normalConeToBase := by
+  have hw : (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom.left ≫ ((totalSpaceScheme X').obj
+      ((FiniteLocallyFreeSheaf.pullback g).obj
+        (FiniteLocallyFreeSheaf.dual hi.conormal.obj))).hom = pullback.snd _ _ :=
+    MorphismProperty.Over.w _
+  exact (Category.assoc _ _ _).trans ((congrArg _ hw).trans (normalConeToPullback_snd h))
+
+/-- **The normal cone of a base change is a closed cone in the pulled-back normal bundle**
+(Fulton, *Intersection Theory*, §6.1): for a closed regular immersion `i` and a pullback square of
+closed immersions, `C_{X'} Y' ⟶ 𝕍(g^* (I/I²)^∨)` is a closed immersion. -/
+instance isClosedImmersion_normalConeToPullbackNormalBundle (hi : i.IsRegularImmersion d)
+    (h : IsPullback i' g f i) :
+    IsClosedImmersion (hi.normalConeToPullbackNormalBundle h) := by
+  rw [normalConeToPullbackNormalBundle_def]
+  have : IsIso (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom.left :=
+    Functor.map_isIso (MorphismProperty.Comma.forget _ _ _ _ _ ⋙ Comma.fst _ _)
+      (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom
+  -- Instance search fails on the unfolded composite, so both factors are named.
+  have hI : IsClosedImmersion (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom.left :=
+    inferInstance
+  exact @IsClosedImmersion.comp _ _ _ _ _ inferInstance hI
+
+end
+
+end AlgebraicGeometry.Scheme.Hom.IsRegularImmersion
