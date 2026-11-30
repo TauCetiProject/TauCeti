@@ -273,6 +273,9 @@ theorem intTimePeriodHom_eq_zero_iff_mem_range [PathConnectedSpace M]
           (ContinuousMap.singularHomologyMap ℤ 1 (fiberInclusion φ) z) =
         (HomologicalComplex.homologyMap
           (fibreInclusionChainMap φ.toHomeomorph.symm (ModuleCat.of ℤ ℤ)) 1).hom z := by
+    -- After these rewrites the two sides agree by the closing `rfl` of `rw`:
+    -- `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the homology map of the
+    -- singular chain functor.
     rw [← ContinuousMap.singularHomologyMap_comp, homeomorphMappingTorus_comp_fiberInclusion,
       fibreInclusionChainMap_def]
   have hinj : Function.Injective (ContinuousMap.singularHomologyMap ℤ 1 ⟨e, e.continuous⟩) :=
