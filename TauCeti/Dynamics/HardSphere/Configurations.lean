@@ -49,6 +49,11 @@ theorem mem_openHardCoreSet_iff {Z : Fin N → X × V} :
     Z ∈ openHardCoreSet ε N ↔ Pairwise fun i j ↦ ε < dist (Z i).1 (Z j).1 := by
   rw [openHardCoreSet, mem_ofPred_eq]
 
+/-- Membership in the closed hard-core set depends only on positions. -/
+theorem mem_hardCoreSet_congr_fst {V' : Type*} {Z : Fin N → X × V} {Z' : Fin N → X × V'}
+    (h : ∀ i, (Z' i).1 = (Z i).1) : Z' ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N := by
+  simp only [mem_hardCoreSet_iff, h]
+
 /-- Strictly separated configurations are weakly separated. -/
 theorem openHardCoreSet_subset_hardCoreSet :
     (openHardCoreSet ε N : Set (Fin N → X × V)) ⊆ hardCoreSet ε N :=

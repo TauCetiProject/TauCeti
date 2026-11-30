@@ -65,8 +65,8 @@ def contactScatter (d : ℕ) [FlatPositionSpace d X] (ε : ℝ)
 /-- Scattering preserves and reflects membership in the closed hard-core set. -/
 theorem contactScatter_mem_hardCoreSet_iff (ε δ : ℝ)
     (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
-    contactScatter d ε Z ∈ hardCoreSet δ N ↔ Z ∈ hardCoreSet δ N := by
-  simp only [mem_hardCoreSet_iff, contactScatter_fst]
+    contactScatter d ε Z ∈ hardCoreSet δ N ↔ Z ∈ hardCoreSet δ N :=
+  mem_hardCoreSet_congr_fst (contactScatter_fst ε Z)
 
 theorem contactScatter_eq_of_not_isContactMatching {ε : ℝ}
     {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (h : ¬ IsContactMatching ε Z) :
@@ -171,8 +171,8 @@ theorem reversal_def (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) 
 /-- Time reversal preserves and reflects membership in the closed hard-core set. -/
 theorem reversal_mem_hardCoreSet_iff (ε δ : ℝ)
     (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
-    reversal d ε Z ∈ hardCoreSet δ N ↔ Z ∈ hardCoreSet δ N := by
-  simp only [mem_hardCoreSet_iff, reversal_fst]
+    reversal d ε Z ∈ hardCoreSet δ N ↔ Z ∈ hardCoreSet δ N :=
+  mem_hardCoreSet_congr_fst (reversal_fst ε Z)
 
 /-- Simultaneous contact scattering commutes with negation of all velocities. -/
 theorem contactScatter_negateVelocities (ε : ℝ)

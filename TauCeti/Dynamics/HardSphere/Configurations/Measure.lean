@@ -62,9 +62,8 @@ theorem restrict_hardCoreSet {f : (Fin N → X × V) → Fin N → X × V}
     (hpos : ∀ Z i, (f Z i).1 = (Z i).1) :
     MeasurePreserving f (volume.restrict (hardCoreSet ε N))
       (volume.restrict (hardCoreSet ε N)) := by
-  have hpre : f ⁻¹' hardCoreSet ε N = hardCoreSet ε N := by
-    ext Z
-    simp only [Set.mem_preimage, mem_hardCoreSet_iff, hpos]
+  have hpre : f ⁻¹' hardCoreSet ε N = hardCoreSet ε N :=
+    Set.ext fun Z ↦ mem_hardCoreSet_congr_fst (hpos Z)
   simpa only [hpre, volume_pi, Measure.volume_eq_prod X V] using
     hf.restrict_preimage (isClosed_hardCoreSet ε N).measurableSet
 
