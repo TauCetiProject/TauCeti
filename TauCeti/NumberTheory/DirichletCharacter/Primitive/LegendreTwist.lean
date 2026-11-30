@@ -89,6 +89,16 @@ theorem level_legendreTwist (ψ : PrimitiveDirichletCharacter) {p : ℕ} (hp : p
       legendreTwist_of (ψ.character.legendreTwist p) hp
     _ = ψ := by rw [htwist, of_changeLevel, of_character]
 
+/-- Twisting by the Legendre character of a fixed prime is an involution. -/
+theorem legendreTwist_involutive {p : ℕ} (hp : p.Prime) :
+    Function.Involutive (fun ψ : PrimitiveDirichletCharacter ↦ ψ.legendreTwist hp) :=
+  fun ψ ↦ ψ.legendreTwist_legendreTwist hp
+
+/-- Twisting by the Legendre character of a fixed prime is injective. -/
+theorem legendreTwist_injective {p : ℕ} (hp : p.Prime) :
+    Function.Injective (fun ψ : PrimitiveDirichletCharacter ↦ ψ.legendreTwist hp) :=
+  (legendreTwist_involutive hp).injective
+
 /-- On integers prime to the product level, the primitive twist evaluates as the product of
 the original character and the Legendre symbol. -/
 theorem legendreTwist_apply_natCast_of_coprime (ψ : PrimitiveDirichletCharacter) {p n : ℕ}
@@ -146,15 +156,14 @@ theorem card_adjoinLegendreTwists {S : Finset PrimitiveDirichletCharacter} {p : 
     (hp : p.Prime) (hp₂ : p ≠ 2) (hc : ∀ ψ ∈ S, (ψ.level : ℕ).Coprime p) :
     (S.adjoinLegendreTwists hp).card = 2 * S.card := by
   classical
-  have hinj : Function.Injective (fun ψ : PrimitiveDirichletCharacter ↦ ψ.legendreTwist hp) :=
-    Function.Involutive.injective (fun ψ ↦ ψ.legendreTwist_legendreTwist hp)
   have hdisj : Disjoint S (S.image (fun ψ ↦ ψ.legendreTwist hp)) := by
     refine Finset.disjoint_left.mpr fun χ hχ hmem ↦ ?_
     obtain ⟨ψ, hψ, rfl⟩ := mem_image.mp hmem
     exact (hp.coprime_iff_not_dvd.mp (hc _ hχ).symm) (by
       rw [ψ.level_legendreTwist hp hp₂ (hc ψ hψ)]
       exact dvd_mul_left _ _)
-  rw [adjoinLegendreTwists, card_union_of_disjoint hdisj, card_image_of_injective _ hinj, two_mul]
+  rw [adjoinLegendreTwists, card_union_of_disjoint hdisj, card_image_of_injective _
+    (PrimitiveDirichletCharacter.legendreTwist_injective hp), two_mul]
 
 /-- When the original conductors are at most `N`, every conductor of the enlarged family
 is at most `N * p`. A cutoff `F ≥ N * p` therefore works for the second selection. -/
