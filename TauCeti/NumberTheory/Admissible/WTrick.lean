@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Primorial
-public import TauCeti.NumberTheory.AdmissibleTuples
+public import TauCeti.NumberTheory.Admissible.Tuples
 import Mathlib.Data.Nat.ChineseRemainder
 import Mathlib.Tactic.IntervalCases
 import TauCeti.NumberTheory.Primorial
