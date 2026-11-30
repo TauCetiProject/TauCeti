@@ -27,7 +27,7 @@ If a family is equicontinuous on a set of indices belonging to a filter and its 
 lie eventually in a compact set, finitely many members of an open target cover suffice on
 one compact source neighbourhood. The selected target window depends only on the centre
 value. The neighbourhood may also be taken inside each corresponding source window
-(`TauCeti.exists_finite_target_windows_of_eventually_equicontinuousAt`).
+(`TauCeti.exists_finset_isCompact_mem_nhds_eventually_mapsTo_of_equicontinuousAt`).
 -/
 
 public section
@@ -62,7 +62,7 @@ and that its values at `x₀` eventually lie in a compact set `K`. From open tar
 covering `K`, choose finitely many and a single compact source neighbourhood `P`. For every
 eventual index the window selected by the centre value contains the image of all of `P`.
 The neighbourhood lies in the prescribed `Q` and in every selected source window `V i`. -/
-theorem exists_finite_target_windows_of_eventually_equicontinuousAt
+theorem exists_finset_isCompact_mem_nhds_eventually_mapsTo_of_equicontinuousAt
     {κ : Type*} [LocallyCompactSpace X] {l : Filter κ} {F : κ → X → α} {x₀ : X}
     (hF : ∃ s ∈ l, EquicontinuousAt (fun k : s ↦ F k) x₀)
     {Q : Set X} (hQ : Q ∈ 𝓝 x₀) {K : Set α} (hK : IsCompact K)
@@ -75,9 +75,7 @@ theorem exists_finite_target_windows_of_eventually_equicontinuousAt
   classical
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover W hW hcover
   have hfinite : K ⊆ ⋃ i : t, W i := by
-    intro y hy
-    obtain ⟨i, hit, hi⟩ := mem_iUnion₂.1 (ht hy)
-    exact mem_iUnion.2 ⟨⟨i, hit⟩, hi⟩
+    rwa [iUnion_subtype (· ∈ t) fun i ↦ W i]
   obtain ⟨U, hU, hLeb⟩ := lebesgue_number_lemma hK (fun i : t ↦ hW i) hfinite
   choose select hselect using fun y : K ↦ hLeb y y.property
   obtain ⟨s, hs, hEq⟩ := hF
