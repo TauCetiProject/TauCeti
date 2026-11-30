@@ -10,6 +10,7 @@ public import TauCeti.Algebra.BigOperators.Finset.Range
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
+public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.Data.Fin.Basic
@@ -92,6 +93,59 @@ theorem mk_pow_apply_out (O : Quotient (SameCycle.setoid σ)) (n : ℕ) :
 theorem existsUnique_sameCycle_out (x : α) :
     ∃! O : Quotient (SameCycle.setoid σ), σ.SameCycle O.out x :=
   ⟨⟦x⟧, σ.sameCycle_out_iff.mpr rfl, fun _ h ↦ (σ.sameCycle_out_iff.mp h).symm⟩
+
+/-- The quotient by the relation of belonging to the same cycle. -/
+abbrev CycleIndex := Quotient (SameCycle.setoid σ)
+
+/-- The points in the cycle indexed by the quotient class `q`. -/
+abbrev CycleCarrier (q : σ.CycleIndex) := {x : α // σ.SameCycle q.out x}
+
+/-- A permutation's underlying type is the disjoint union of its cycles. -/
+noncomputable def cycleSigmaEquiv : α ≃ (q : σ.CycleIndex) × σ.CycleCarrier q :=
+  (Equiv.sigmaFiberEquiv (Quotient.mk (SameCycle.setoid σ))).symm.trans
+    (Equiv.sigmaCongrRight fun _ ↦ Equiv.subtypeEquivRight
+      fun _ ↦ σ.sameCycle_out_iff.symm)
+
+/-- Forgetting a cycle index and its carrier proof recovers the underlying point. -/
+@[simp] theorem cycleSigmaEquiv_symm_apply (x : (q : σ.CycleIndex) × σ.CycleCarrier q) :
+    σ.cycleSigmaEquiv.symm x = x.2.val := (rfl)
+
+/-- The points in a periodic cycle are indexed by iterates below its minimal period. -/
+noncomputable def cycleIterateEquiv [Finite α] (a : α) (ha : 0 < minimalPeriod σ a) :
+    Fin (minimalPeriod σ a) ≃ {x : α // σ.SameCycle a x} :=
+  Equiv.ofBijective (fun i ↦ ⟨σ^[i] a, ⟨(i : ℤ), by simp [coe_pow]⟩⟩) (by
+    constructor
+    · intro i j h
+      exact Fin.ext ((iterate_eq_iterate_iff_of_lt_minimalPeriod i.isLt j.isLt).mp
+        (congrArg Subtype.val h))
+    · intro x
+      obtain ⟨i, hi⟩ := x.property.exists_nat_pow_eq
+      exact ⟨⟨i % minimalPeriod σ a, Nat.mod_lt _ ha⟩, Subtype.ext
+        ((iterate_mod_minimalPeriod_eq (f := σ) (x := a) (n := i)).trans
+          (by simpa only [coe_pow] using hi))⟩)
+
+/-- The coordinates in the cycle enumeration are given by iterates. -/
+theorem cycleIterateEquiv_apply_val [Finite α] (a : α) (ha : 0 < minimalPeriod σ a)
+    (i : Fin (minimalPeriod σ a)) : (σ.cycleIterateEquiv a ha i).val = σ^[i] a := (rfl)
+
+/-- Reindex a function on a permutation's underlying type by its cycles. -/
+noncomputable def cycleCoordinates {k V : Type*} [Semiring k] [AddCommMonoid V] [Module k V] :
+    (α → V) ≃ₗ[k] ((q : σ.CycleIndex) → σ.CycleCarrier q → V) :=
+  (LinearEquiv.piCongrLeft' k (fun _ : α ↦ V) σ.cycleSigmaEquiv).trans
+      (LinearEquiv.piCurry k (fun (q : σ.CycleIndex) (_ : σ.CycleCarrier q) ↦ V))
+
+/-- Evaluating in cycle coordinates is evaluation at the underlying point. -/
+@[simp] theorem cycleCoordinates_apply {k V : Type*} [Semiring k] [AddCommMonoid V] [Module k V]
+    (v : α → V) (q : σ.CycleIndex) (x : σ.CycleCarrier q) :
+    σ.cycleCoordinates (k := k) v q x = v x.val := (rfl)
+
+/-- Recover a function value by selecting the cycle containing the given point. -/
+theorem cycleCoordinates_symm_apply {k V : Type*} [Semiring k] [AddCommMonoid V] [Module k V]
+    (w : (q : σ.CycleIndex) → σ.CycleCarrier q → V)
+    (x : α) (q : σ.CycleIndex) (hq : σ.SameCycle q.out x) :
+    (σ.cycleCoordinates (k := k)).symm w x = w q ⟨x, hq⟩ := by
+  simpa using congrArg (fun r : (q : σ.CycleIndex) → σ.CycleCarrier q → V ↦ r q ⟨x, hq⟩)
+    ((σ.cycleCoordinates (k := k) (V := V)).apply_symm_apply w)
 
 variable {J : Type*} (rep : J → α) (hrep : ∀ x, ∃! j, σ.SameCycle (rep j) x)
 

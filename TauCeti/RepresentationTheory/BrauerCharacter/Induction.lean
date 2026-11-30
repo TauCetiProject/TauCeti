@@ -8,17 +8,16 @@ module
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
-import TauCeti.Algebra.GroupAction.CosetRepresentation
 import TauCeti.RepresentationTheory.BrauerCharacter.CycleTrace
 
 /-!
 # Brauer characters of induced representations
 
-At a regular element, the Brauer character of an induced representation can be computed from
+The Brauer character of an induced representation can be computed from
 the Brauer character of the original representation. The right-coset model gives a permutation
 of the coordinates. The lifted characteristic-root calculation keeps the fixed right cosets,
-which become the usual left-coset sum by inversion. In characteristic zero the coset sum
-equals the average of the conjugate values over the full finite group.
+which become the usual left-coset sum by inversion. When the subgroup order is invertible,
+the coset sum equals the average of the conjugate values over the full finite group.
 
 ## References
 
@@ -32,36 +31,7 @@ namespace TauCeti
 open CategoryTheory
 universe u v
 
-section
-variable {k : Type u} {G : Type v} [Field k] [Group G] {S : Subgroup G}
-
-private abbrev RightCosets (S : Subgroup G) := Quotient (QuotientGroup.rightRel S)
-
-private theorem rightCosetPerm_pow (S : Subgroup G) {g : G} {m : ℕ} (h : g ^ m = 1) :
-    S.rightCosetPerm g ^ m = 1 := by
-  have hp (n : ℕ) : S.rightCosetPerm g ^ n = S.rightCosetPerm (g ^ n) := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ, ih, pow_succ', Subgroup.rightCosetPerm_mul]
-  rw [hp, h, Subgroup.rightCosetPerm_one]
-
-private theorem rightCosetConj_mem_iff (S : Subgroup G) (g : G) (q : RightCosets S) :
-    q.out * g * q.out⁻¹ ∈ S ↔ Quotient.mk'' (q.out * g) = q := by
-  rw [← Quotient.out_eq' q, Quotient.eq'', QuotientGroup.rightRel_apply]
-  simp only [Quotient.out_eq', mul_inv_rev, ← mul_assoc]
-  exact ⟨fun h => by simpa [mul_assoc] using S.inv_mem h, fun h => by
-    simpa [mul_assoc] using S.inv_mem h⟩
-
-private theorem rightCosetFactor_eq_of_fixed (S : Subgroup G) (g : G) (q : RightCosets S)
-    (hfix : Quotient.mk'' (q.out * g) = q) :
-    TauCeti.Rep.rightCosetFactor (S := S) (q.out * g) =
-      ⟨q.out * g * q.out⁻¹, (rightCosetConj_mem_iff S g q).mpr hfix⟩ := by
-  apply Subtype.ext
-  have h := TauCeti.Rep.rightCosetFactor_mul_out (S := S) (q.out * g)
-  rw [hfix] at h
-  exact eq_mul_inv_of_mul_eq h
-
-end
+open TauCeti.Rep (RightCosets rightCosetConj_mem_iff rightCosetFactor_eq_of_fixed)
 
 section
 variable {k : Type u} {L : Type*} {G : Type v} [Field k] [Field L] [Group G] {S : Subgroup G}
@@ -79,10 +49,7 @@ private theorem brauerCharacter_rightCoset_term
         Function.indTerm (A.ρ.brauerCharacter p τ) g q.out⁻¹ := by
   classical
   dsimp only
-  have hq : S.rightCosetPerm g q = Quotient.mk'' (q.out * g) :=
-    (congrArg (S.rightCosetPerm g) (Quotient.out_eq' q).symm).trans
-      (S.rightCosetPerm_mk g q.out)
-  rw [hq, Function.indTerm_apply]
+  rw [S.rightCosetPerm_out, Function.indTerm_apply]
   simp only [inv_inv]
   by_cases hfix : Quotient.mk'' (q.out * g) = q
   · have hmem := (rightCosetConj_mem_iff S g q).mpr hfix
@@ -94,11 +61,14 @@ private theorem brauerCharacter_rightCoset_term
       Representation.brauerCharacter_of_coprime p τ _ (horder.symm ▸ hg)]
   · rw [ite_eq_right hfix, dite_eq_right (mt (rightCosetConj_mem_iff S g q).mp hfix)]
 
-/-- At a `p`-regular element of order dividing the order of the chosen primitive roots, the
-Brauer character of an induced representation is the induced class function of the Brauer
-character of the original representation. This coset formula applies to finite-index
-subgroups and does not require invertibility of the subgroup order. -/
-theorem ind_brauerCharacter_eq_indClassFun
+omit [S.FiniteIndex] [HasEnoughRootsOfUnity k m] in
+private theorem brauerCharacter_mem_classFunction
+    (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
+    (A : Rep.{u} k S) [FiniteDimensional k A] :
+    A.ρ.brauerCharacter p τ ∈ ClassFunction L S :=
+  ClassFunction.mem_iff.mpr (fun g h => A.ρ.brauerCharacter_conj p τ h g)
+
+private theorem ind_brauerCharacter_eq_indClassFun_of_coprime
     (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
     (A : Rep.{u} k S) [FiniteDimensional k A] {g : G}
     (hg : p.Coprime (orderOf g)) (hm : orderOf g ∣ m) :
@@ -113,13 +83,8 @@ theorem ind_brauerCharacter_eq_indClassFun
   let A' (q : RightCosets S) := A.ρ (TauCeti.Rep.rightCosetFactor (S := S) (q.out * g))
   have hgm := orderOf_dvd_iff_pow_eq_one.mp hm
   have hf (x : RightCosets S → A) (q : RightCosets S) :
-      f x q = A' q (x (S.rightCosetPerm g q)) := by
-    have hq : S.rightCosetPerm g q = Quotient.mk'' (q.out * g) :=
-      (congrArg (S.rightCosetPerm g) (Quotient.out_eq' q).symm).trans
-        (S.rightCosetPerm_mk g q.out)
-    rw [hq]
-    have he := congrFun (e.apply_symm_apply x) (Quotient.mk'' (q.out * g))
-    exact (TauCeti.Rep.indSubtypeEquivPi_ρ_apply A g (e.symm x) q).trans (congrArg (A' q) he)
+      f x q = A' q (x (S.rightCosetPerm g q)) :=
+    TauCeti.Rep.indSubtypeEquivPi_conj_ρ_apply A g x q
   have hpow : f ^ m = 1 := by
     let ρ' := e.conjRingEquiv.toMonoidHom.comp (Rep.ind S.subtype A).ρ
     -- The two conjugation equivalences have the same underlying map.
@@ -129,46 +94,51 @@ theorem ind_brauerCharacter_eq_indClassFun
   -- In the right-coset coordinates this is the lifted characteristic-root sum of `f`.
   change (f.charpoly.roots.map (rootsOfUnityLift τ)).sum = _
   rw [liftedRootsSum_eq_sum_fixed_of_weightedPerm τ (S.rightCosetPerm g)
-    (rightCosetPerm_pow S hgm) A' f hf hpow]
+    (by rw [← S.rightCosetPerm_pow, hgm, S.rightCosetPerm_one]) A' f hf hpow]
   let φ := A.ρ.brauerCharacter p τ
-  have hφ : φ ∈ ClassFunction L S :=
-    ClassFunction.mem_iff.mpr (fun g h => A.ρ.brauerCharacter_conj p τ h g)
   trans (∑ q : RightCosets S, Function.indTerm φ g q.out⁻¹)
   · apply Finset.sum_congr rfl
     intro q _
     have hterm := brauerCharacter_rightCoset_term p τ A hg q
     by_cases h : S.rightCosetPerm g q = q <;>
       simpa only [h, ite_true, ite_false, A', φ] using hterm
-  rw [Subgroup.indClassFun_apply]
-  apply Fintype.sum_equiv (QuotientGroup.quotientRightRelEquivQuotientLeftRel S)
-  intro q
-  rw [← Function.indTerm_apply]
-  refine Function.indTerm_eq_of_mk_eq _ hφ _ _ _ ?_
-  let eQ := QuotientGroup.quotientRightRelEquivQuotientLeftRel S
-  exact (QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply q).symm.trans
-    (Quotient.out_eq' (eQ q)).symm
+  exact S.sum_rightCosets_indTerm_eq_indClassFun
+    (brauerCharacter_mem_classFunction p τ A) g
 
-/-- The Brauer character of an induced representation at a `p`-regular element is the group
-sum of the conjugate character values divided by the order of the subgroup. The division
-takes place in the characteristic-zero coefficient field of the lifted character. -/
-theorem ind_brauerCharacter_eq_inv_mul_sum [Fintype G] [CharZero L]
+/-- The Brauer character of an induced representation is the induced class function of the
+original character at elements of order dividing the order of the chosen roots of unity.
+The coset formula applies to finite-index subgroups. -/
+theorem ind_brauerCharacter_eq_indClassFun
     (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
-    (A : Rep.{u} k S) [FiniteDimensional k A] {g : G}
-    (hg : p.Coprime (orderOf g)) (hm : orderOf g ∣ m) :
+    (A : Rep.{u} k S) [FiniteDimensional k A] {g : G} (hm : orderOf g ∣ m) :
     (Rep.ind S.subtype A).ρ.brauerCharacter p τ g =
-      let := Classical.decPred (· ∈ S)
-      (Nat.card S : L)⁻¹ * ∑ x : G, if h : x * g * x⁻¹ ∈ S then
-        A.ρ.brauerCharacter p τ (⟨x * g * x⁻¹, h⟩ : S) else 0 := by
+      S.indClassFun (A.ρ.brauerCharacter p τ) g := by
   classical
-  dsimp only
-  rw [ind_brauerCharacter_eq_indClassFun p τ A hg hm,
-    Subgroup.indClassFun_eq_natCard_inv_mul_sum S
-      (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
-      (ClassFunction.mem_iff.mpr (fun g h => A.ρ.brauerCharacter_conj p τ h g))]
-  congr 1
-  apply Fintype.sum_equiv (Equiv.inv G)
-  intro x
-  simp
+  by_cases hg : p.Coprime (orderOf g)
+  · exact ind_brauerCharacter_eq_indClassFun_of_coprime p τ A hg hm
+  · rw [Representation.brauerCharacter_of_not_coprime p τ _ hg, Subgroup.indClassFun_apply]
+    symm
+    refine Finset.sum_eq_zero fun q _ ↦ ?_
+    split_ifs with h
+    · have horder : orderOf (⟨q.out⁻¹ * g * q.out, h⟩ : S) = orderOf g :=
+        (Subgroup.orderOf_mk _ h).trans (by
+          simpa only [inv_inv] using ((SemiconjBy.conj_mk q.out⁻¹ g).orderOf_eq q.out⁻¹).symm)
+      exact Representation.brauerCharacter_of_not_coprime p τ _ (horder.symm ▸ hg)
+    · rfl
+
+open scoped Classical in
+/-- The Brauer character of an induced representation equals the sum of conjugate character
+values divided by the subgroup order, when that order is invertible. -/
+theorem ind_brauerCharacter_eq_inv_mul_sum [Fintype G]
+    (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
+    (A : Rep.{u} k S) [FiniteDimensional k A] {g : G} (hm : orderOf g ∣ m)
+    (hS : IsUnit (Nat.card S : L)) :
+    (Rep.ind S.subtype A).ρ.brauerCharacter p τ g =
+      (Nat.card S : L)⁻¹ * ∑ x : G, if h : x⁻¹ * g * x ∈ S then
+        A.ρ.brauerCharacter p τ (⟨x⁻¹ * g * x, h⟩ : S) else 0 := by
+  rw [ind_brauerCharacter_eq_indClassFun p τ A hm]
+  exact S.indClassFun_eq_natCard_inv_mul_sum hS
+    (brauerCharacter_mem_classFunction p τ A) g
 
 end
 

@@ -466,6 +466,27 @@ theorem exists_rootsOfUnity_isPrimitiveRoot_of_dvd {M : Type*} [CommMonoid M] {k
   exact ⟨⟨hζ.toRootsOfUnity, rootsOfUnity_le_of_dvd h hζ.toRootsOfUnity.property⟩,
     IsPrimitiveRoot.coe_units_iff.mp (by simpa using hζ)⟩
 
+/-- If `m` has a primitive root and `1 < d` divides `m`, some nontrivial `m`-th
+root of unity has `d`-th power one. -/
+theorem exists_nontrivial_rootsOfUnity_pow_eq_one {k : Type*} [CommMonoid k] {m d : ℕ}
+    {ζ : k} (hζ : IsPrimitiveRoot ζ m) (hm : 0 < m) (hdiv : d ∣ m) (hone : 1 < d) :
+    ∃ u : rootsOfUnity m k, u ≠ 1 ∧ (u : kˣ) ^ d = 1 := by
+  have hd := Nat.zero_lt_of_lt hone
+  have hroot : IsPrimitiveRoot (ζ ^ (m / d)) d := by
+    have he : m / (m / d) = d := Nat.div_div_self hdiv hm.ne'
+    simpa only [he] using
+      hζ.pow_of_dvd (Nat.div_pos (Nat.le_of_dvd hm hdiv) hd).ne' (Nat.div_dvd_of_dvd hdiv)
+  obtain ⟨u, hu⟩ := hroot.isUnit hd.ne'
+  have hprim : IsPrimitiveRoot (u : k) d := hu ▸ hroot
+  have hup : u ^ d = 1 := Units.ext (by simpa using hprim.pow_eq_one)
+  have hum : u ^ m = 1 :=
+    orderOf_dvd_iff_pow_eq_one.mp ((orderOf_dvd_of_pow_eq_one hup).trans hdiv)
+  refine ⟨⟨u, (mem_rootsOfUnity m u).mpr hum⟩, ?_, hup⟩
+  intro he
+  have h : (u : k) ^ 1 = 1 := by
+    simpa using congrArg (fun x : rootsOfUnity m k ↦ ((x : kˣ) : k)) he
+  exact (Nat.not_dvd_of_pos_of_lt Nat.one_pos hone) ((hprim.pow_eq_one_iff_dvd 1).mp h)
+
 /-- The power transition at a nonzero order is the identity. -/
 @[simp]
 theorem rootsOfUnityPowOfDvd_refl {M : Type*} [CommMonoid M] {n : ℕ} [NeZero n] :

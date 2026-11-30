@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RepresentationTheory.FiniteIndex
+public import TauCeti.Algebra.GroupAction.CosetRepresentation
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.RepresentationTheory.FDRep.Basic
 public import TauCeti.RepresentationTheory.Induction.Basic
@@ -96,6 +97,27 @@ theorem rightCosetFactor_mul_out (g : G) : (rightCosetFactor (S := S) g : G) *
         Quotient.out (Quotient.mk'' g :
           Quotient (QuotientGroup.rightRel S)) = g := by
   simp [rightCosetFactor]
+
+/-- Right cosets of a subgroup, as used by the finite-dimensional induction model. -/
+abbrev RightCosets (S : Subgroup G) := Quotient (QuotientGroup.rightRel S)
+
+/-- The conjugate lies in the subgroup exactly when the right coset is fixed. -/
+theorem rightCosetConj_mem_iff (S : Subgroup G) (g : G) (q : RightCosets S) :
+    q.out * g * q.out⁻¹ ∈ S ↔ Quotient.mk'' (q.out * g) = q := by
+  rw [← Quotient.out_eq' q, Quotient.eq'', QuotientGroup.rightRel_apply]
+  simp only [Quotient.out_eq', mul_inv_rev, ← mul_assoc]
+  exact ⟨fun h => by simpa [mul_assoc] using S.inv_mem h, fun h => by
+    simpa [mul_assoc] using S.inv_mem h⟩
+
+/-- At a fixed right coset the subgroup factor is the conjugated group element. -/
+theorem rightCosetFactor_eq_of_fixed (S : Subgroup G) (g : G) (q : RightCosets S)
+    (hfix : Quotient.mk'' (q.out * g) = q) :
+    rightCosetFactor (S := S) (q.out * g) =
+      ⟨q.out * g * q.out⁻¹, (rightCosetConj_mem_iff S g q).mpr hfix⟩ := by
+  apply Subtype.ext
+  have h := rightCosetFactor_mul_out (S := S) (q.out * g)
+  rw [hfix] at h
+  exact eq_mul_inv_of_mul_eq h
 
 /-- The right-coset factor of a chosen representative is trivial. -/
 @[simp]
@@ -259,6 +281,17 @@ theorem indSubtypeEquivPi_ρ_apply [S.FiniteIndex] (A : Rep.{max w u} k S) (g : 
         (indSubtypeEquivPi A x (Quotient.mk'' (q.out * g))) := by
   rw [indSubtypeEquivPi_apply, indSubtypeEquivPi_apply, Rep.hom_comm_apply]
   exact coindSubtypeEquivPi_ρ_apply A g _ q
+
+/-- Conjugating induction into its right-coset coordinates gives a weighted right translation. -/
+theorem indSubtypeEquivPi_conj_ρ_apply [S.FiniteIndex] (A : Rep.{max w u} k S) (g : G)
+    (x : RightCosets S → A) (q : RightCosets S) :
+    (indSubtypeEquivPi A).conj ((Rep.ind S.subtype A).ρ g) x q =
+      A.ρ (rightCosetFactor (S := S) (q.out * g)) (x (S.rightCosetPerm g q)) := by
+  let e := indSubtypeEquivPi A
+  rw [S.rightCosetPerm_out]
+  exact (indSubtypeEquivPi_ρ_apply A g (e.symm x) q).trans
+    (congrArg (A.ρ (rightCosetFactor (S := S) (q.out * g)))
+      (congrFun (e.apply_symm_apply x) (Quotient.mk'' (q.out * g))))
 
 /-- An induced morphism acts coordinatewise in the right-coset model of induction. -/
 theorem _root_.Rep.indSubtypeEquivPi_indMap [S.FiniteIndex]

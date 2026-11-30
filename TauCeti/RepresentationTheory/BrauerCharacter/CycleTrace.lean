@@ -11,6 +11,11 @@ import Mathlib.GroupTheory.Perm.Cycle.Basic
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
+import TauCeti.RingTheory.Polynomial.Roots
+
+import TauCeti.RingTheory.RootsOfUnity.Basic
+
 /-!
 # Lifted characteristic roots of a weighted coordinate permutation
 
@@ -82,42 +87,21 @@ private theorem exists_cycle_weight
   have hone : 1 < d := by
     apply lt_of_le_of_ne hd
     exact fun h ↦ ha ((minimalPeriod_eq_one_iff_isFixedPt.mp h.symm).eq)
-  have hroot : IsPrimitiveRoot (ζ ^ (m / d)) d := by
-    have he : m / (m / d) = d := Nat.div_div_self hdiv hm.ne'
-    simpa only [he] using
-      hζ.pow_of_dvd (Nat.div_pos (Nat.le_of_dvd hm hdiv) hd).ne' (Nat.div_dvd_of_dvd hdiv)
-  obtain ⟨u, hu⟩ := hroot.isUnit hd.ne'
-  have hprim : IsPrimitiveRoot (u : k) d := hu ▸ hroot
-  have hup : u ^ d = 1 := Units.ext (by simpa using hprim.pow_eq_one)
-  have hum : u ^ m = 1 :=
-    orderOf_dvd_iff_pow_eq_one.mp ((orderOf_dvd_of_pow_eq_one hup).trans hdiv)
-  let U : rootsOfUnity m k := ⟨u, (mem_rootsOfUnity m u).mpr hum⟩
-  have hUne : U ≠ 1 := by
-    intro h
-    have he : (u : k) ^ 1 = 1 := by
-      simpa [U] using congrArg (fun x : rootsOfUnity m k => ((x : kˣ) : k)) h
-    exact (Nat.not_dvd_of_pos_of_lt Nat.one_pos hone) ((hprim.pow_eq_one_iff_dvd 1).mp he)
-  have hidx (x : {x : α // p.SameCycle a x}) :
-      ∃ i : ℕ, i < d ∧ p^[i] a = x.val := by
-    obtain ⟨i, hi⟩ := x.property.exists_nat_pow_eq
-    exact ⟨i % d, Nat.mod_lt _ hd,
-      (iterate_mod_minimalPeriod_eq (f := p) (x := a) (n := i)).trans (by
-        simpa only [Equiv.Perm.coe_pow] using hi)⟩
-  let j (x : {x : α // p.SameCycle a x}) := (hidx x).choose
-  let w (x : {x : α // p.SameCycle a x}) := u ^ j x
+  obtain ⟨U, hUne, hup⟩ := exists_nontrivial_rootsOfUnity_pow_eq_one hζ hm hdiv hone
+  let e := p.cycleIterateEquiv a hd
+  let j (x : {x : α // p.SameCycle a x}) := (e.symm x).val
+  let w (x : {x : α // p.SameCycle a x}) := (U : kˣ) ^ j x
   refine ⟨U, w, hUne, ?_⟩
   intro x hx
-  have hlt (y) : j y < d := (hidx y).choose_spec.left
-  have heq (y : {x : α // p.SameCycle a x}) : p^[j y] a = y.val :=
-    (hidx y).choose_spec.right
+  have heq (y : {x : α // p.SameCycle a x}) : p^[j y] a = y.val := by
+    rw [← p.cycleIterateEquiv_apply_val a hd, e.apply_symm_apply]
   have hj : j ⟨p x, hx.apply_right⟩ = (j ⟨x, hx⟩ + 1) % d := by
-    apply (iterate_eq_iterate_iff_of_lt_minimalPeriod (hlt _) (Nat.mod_lt _ hd)).mp
+    apply (iterate_eq_iterate_iff_of_lt_minimalPeriod (e.symm _).isLt (Nat.mod_lt _ hd)).mp
     rw [heq, iterate_mod_minimalPeriod_eq, iterate_succ_apply', heq]
-  dsimp only [U, w]
+  dsimp only [w]
   rw [hj]
-  have hpow := congrArg (fun n : ℕ => u ^ n) (Nat.mod_add_div (j ⟨x, hx⟩ + 1) d)
-  rw [pow_add, pow_mul, hup, one_pow, mul_one, pow_succ'] at hpow
-  exact hpow
+  have hpow := congrArg (fun n : ℕ ↦ (U : kˣ) ^ n) (Nat.mod_add_div (j ⟨x, hx⟩ + 1) d)
+  simpa only [pow_add, pow_mul, hup, one_pow, mul_one, pow_succ'] using hpow
 
 private theorem brauerLiftedRootSum_cycle_eq_zero
     {k L V α : Type*} [Field k] [Field L] [AddCommGroup V] [Module k V]
@@ -140,65 +124,18 @@ private theorem brauerLiftedRootSum_cycle_eq_zero
   funext x
   simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm,
     LinearMap.smul_apply, Pi.smul_apply]
-  -- Both the coordinate equivalence and its inverse act by pointwise scalar multiplication.
-  change (w x)⁻¹ • f (e v) x = _
-  rw [hf, hf]
-  change (w x)⁻¹ • A x.val (w ⟨p x.val, x.property.apply_right⟩ •
-    v ⟨p x.val, x.property.apply_right⟩) = ((u : kˣ) : k) •
-      A x.val (v ⟨p x.val, x.property.apply_right⟩)
+  have he (v) (x) : e v x = w x • v x := by
+    simp [e, LinearEquiv.smulOfUnit]
+  have he' (v) (x) : e.symm v x = (w x)⁻¹ • v x := by
+    simp [e, LinearEquiv.smulOfUnit]
+  rw [he', hf, hf, he]
   rw [hw x.val x.property]
   simp only [Units.smul_def, Units.val_mul, map_smul, smul_smul]
   rw [mul_left_comm, ← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one]
 
-open scoped BigOperators Polynomial in
-private theorem sum_map_roots_prod
-    {k L α : Type*} [Field k] [AddCommMonoid L]
-    (s : Finset α) (f : α → k[X]) (hf : ∀ i ∈ s, f i ≠ 0) (lift : k → L) :
-    (((∏ i ∈ s, f i).roots).map lift).sum = ∑ i ∈ s, ((f i).roots.map lift).sum := by
-  rw [Polynomial.roots_prod _ _ (Finset.prod_ne_zero_iff.mpr hf),
-    Multiset.map_bind, Multiset.sum_bind]
-  rfl
 
-
-section
-variable {α k V : Type*} [Field k] [AddCommGroup V] [Module k V]
-
-private abbrev CycleIndex (p : Equiv.Perm α) := Quotient (Equiv.Perm.SameCycle.setoid p)
-
-private abbrev CycleCarrier (p : Equiv.Perm α) (q : CycleIndex p) :=
-  {x : α // p.SameCycle q.out x}
-
-private noncomputable def cycleSigmaEquiv (p : Equiv.Perm α) :
-    α ≃ (q : CycleIndex p) × CycleCarrier p q :=
-  let mk : α → CycleIndex p := Quotient.mk _
-  let e (q : CycleIndex p) : {x : α // mk x = q} ≃ CycleCarrier p q :=
-    Equiv.subtypeEquivRight (fun x => by
-      have he : mk q.out = q := Quotient.out_eq q
-      constructor
-      · intro hx
-        exact (Quotient.exact (hx.trans he.symm)).symm
-      · intro hx
-        exact (Quotient.sound (s := Equiv.Perm.SameCycle.setoid p) hx.symm).trans he)
-  ((Equiv.sigmaFiberEquiv mk).symm).trans (Equiv.sigmaCongrRight e)
-
-private noncomputable def cycleCoordinates (p : Equiv.Perm α) : (α → V) ≃ₗ[k]
-    ((q : CycleIndex p) → CycleCarrier p q → V) :=
-  (LinearEquiv.piCongrLeft' k (fun _ : α => V) (cycleSigmaEquiv p)).trans
-      (LinearEquiv.piCurry k (fun (q : CycleIndex p) (_ : CycleCarrier p q) => V))
-
-@[simp] private theorem cycleCoordinates_apply (p : Equiv.Perm α) (v : α → V)
-    (q : CycleIndex p) (x : CycleCarrier p q) :
-    cycleCoordinates (k := k) p v q x = v x.val := rfl
-
-private theorem cycleCoordinates_symm_apply (p : Equiv.Perm α)
-    (w : (q : CycleIndex p) → CycleCarrier p q → V)
-    (x : α) (q : CycleIndex p) (hq : p.SameCycle q.out x) :
-    (cycleCoordinates (k := k) p).symm w x = w q ⟨x,hq⟩ := by
-  have heq := congrArg (fun r : (q : CycleIndex p) → CycleCarrier p q → V => r q ⟨x, hq⟩)
-    ((cycleCoordinates (k := k) (V := V) p).apply_symm_apply w)
-  exact heq
-
-end
+open Equiv.Perm (CycleIndex CycleCarrier cycleCoordinates cycleCoordinates_apply
+  cycleCoordinates_symm_apply cycleSigmaEquiv)
 
 section
 variable {α k L V : Type*} [Field k] [Field L] [AddCommGroup V] [Module k V]
@@ -211,6 +148,11 @@ private def cycleBlock (p : Equiv.Perm α) (A : α → Module.End k V)
   map_smul' _ _ := funext fun x => map_smul (A x.val) _ _
 
 omit [FiniteDimensional k V] [Fintype α] in
+private theorem cycleBlock_apply (p : Equiv.Perm α) (A : α → Module.End k V)
+    (q : CycleIndex p) (v : CycleCarrier p q → V) (x : CycleCarrier p q) :
+    cycleBlock p A q v x = A x.val (v ⟨p x.val, x.property.apply_right⟩) := rfl
+
+omit [FiniteDimensional k V] [Fintype α] in
 private theorem cycleBlock_pow (p : Equiv.Perm α) (A : α → Module.End k V)
     (f : Module.End k (α → V)) (hf : ∀ v x, f v x = A x (v (p x)))
     {m : ℕ} (hpow : f ^ m = 1) (q : CycleIndex p) :
@@ -220,8 +162,7 @@ private theorem cycleBlock_pow (p : Equiv.Perm α) (A : α → Module.End k V)
   have hs : Function.Semiconj (fun v => e v q) f (cycleBlock p A q) := by
     intro v
     funext x
-    simpa only [e, cycleCoordinates_apply, cycleBlock, LinearMap.coe_mk, AddHom.coe_mk]
-      using hf v x.val
+    simpa only [e, cycleCoordinates_apply, cycleBlock_apply] using hf v x.val
   apply LinearMap.ext
   intro w
   let v := e.symm (fun r => if h : r = q then h ▸ w else 0)
@@ -245,18 +186,18 @@ private theorem rootSum_cycleBlock [DecidableEq α] (p : Equiv.Perm α)
       Subtype.ext (x.property.eq_of_left hq).symm
     let : Unique (CycleCarrier p q) := ⟨⟨x₀⟩, he⟩
     let e := LinearEquiv.funUnique (CycleCarrier p q) k V
+    have hx₀ : (default : CycleCarrier p q) = x₀ := rfl
     have hab : e.conj (cycleBlock p A q) = A q.out := by
       apply LinearMap.ext
       intro v
-      simp only [LinearEquiv.conj_apply_apply]
-      rfl
+      simp only [e, LinearEquiv.conj_apply_apply, LinearEquiv.funUnique_apply,
+        LinearEquiv.funUnique_symm_apply, AddEquiv.funUnique_symm_apply, cycleBlock_apply, hx₀, x₀]
     rw [← LinearEquiv.charpoly_conj e, hab]
     rw [Fintype.sum_unique]
-    have hx₀ : (default : CycleCarrier p q) = x₀ := rfl
     simp only [hx₀, x₀, hq, ite_true]
   · have hnone (x : CycleCarrier p q) : p x.val ≠ x.val :=
       fun h => hq (x.property.apply_eq_self_iff.mpr h)
-    rw [brauerLiftedRootSum_cycle_eq_zero τ p hp q.out hq A _ (fun _ _ => rfl) hpow]
+    rw [brauerLiftedRootSum_cycle_eq_zero τ p hp q.out hq A _ (cycleBlock_apply p A q) hpow]
     simp [hnone]
 
 /-- If a finite-order endomorphism of a space of functions acts by a coordinate permutation
@@ -278,14 +219,15 @@ theorem liftedRootsSum_eq_sum_fixed_of_weightedPerm [DecidableEq α]
     intro v
     funext q x
     rw [LinearEquiv.conj_apply_apply, cycleCoordinates_apply, hf,
-      cycleCoordinates_symm_apply p v (p x.val) q x.property.apply_right]
-    rfl
+      cycleCoordinates_symm_apply p v (p x.val) q x.property.apply_right,
+      LinearMap.coe_piMap, Pi.map_apply, cycleBlock_apply]
   rw [← LinearEquiv.charpoly_conj e, hconj, LinearMap.charpoly_piMap,
-    sum_map_roots_prod _ _ (fun i _ => (LinearMap.charpoly_monic _).ne_zero)]
+    Polynomial.sum_map_roots_prod _ _ (fun i _ => (LinearMap.charpoly_monic _).ne_zero)]
   simp_rw [rootSum_cycleBlock p A τ hp _ (cycleBlock_pow p A f hf hpow _)]
   let term (x : α) := if p x = x then ((A x).charpoly.roots.map (rootsOfUnityLift τ)).sum else 0
   rw [← Fintype.sum_sigma (fun z : Sigma (CycleCarrier p) => term z.snd.val)]
-  exact Fintype.sum_equiv (cycleSigmaEquiv p).symm _ _ (fun _ => rfl)
+  exact Fintype.sum_equiv (cycleSigmaEquiv p).symm _ _ fun _ ↦ by
+    simp only [Equiv.Perm.cycleSigmaEquiv_symm_apply, term]
 
 end
 

@@ -105,6 +105,17 @@ open Finset
 
 variable {F : Type*} [CommRing F] {E : Type*} [CommRing E] [IsDomain E] [Algebra F E] {f : F[X]}
 
+open scoped BigOperators Polynomial in
+/-- A mapped sum of roots of a finite product of nonzero polynomials splits over the factors. -/
+theorem sum_map_roots_prod
+    {k L α : Type*} [CommRing k] [IsDomain k] [AddCommMonoid L]
+    (s : Finset α) (f : α → k[X]) (hf : ∀ i ∈ s, f i ≠ 0) (lift : k → L) :
+    (((∏ i ∈ s, f i).roots).map lift).sum = ∑ i ∈ s, ((f i).roots.map lift).sum := by
+  rw [Polynomial.roots_prod _ _ (Finset.prod_ne_zero_iff.mpr hf),
+    Multiset.map_bind, Multiset.sum_bind]
+  rw [Finset.sum_eq_multiset_sum]
+
+
 /-- If the derivative is nonzero at every rational root, the rational root multiset has no
 repetitions. Unlike separability, this imposes no condition on roots in larger fields. -/
 theorem nodup_roots_of_forall_derivative_eval_ne_zero [IsDomain F]
