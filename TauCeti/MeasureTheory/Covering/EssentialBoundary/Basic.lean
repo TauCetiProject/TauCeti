@@ -253,6 +253,7 @@ theorem hasDensityAt_congr_nhds (hst : s =ᶠ[𝓝 x] t) :
   ⟨fun h => h.congr_nhds hst, fun h => h.congr_nhds hst.symm⟩
 
 /-- Intersecting a set with a neighborhood of `x` does not change its density at `x`. -/
+@[simp]
 theorem hasDensityAt_inter_of_mem_nhds {U : Set α} (hU : U ∈ 𝓝 x) :
     HasDensityAt μ (s ∩ U) x d ↔ HasDensityAt μ s x d :=
   hasDensityAt_congr_nhds
@@ -360,7 +361,7 @@ theorem essentialBoundary_congr_ae (h : s =ᵐ[μ] t) :
 /-- The essential exterior of the empty set is the whole space. -/
 @[simp]
 theorem essentialExterior_empty : essentialExterior μ ∅ = univ :=
-  eq_univ_of_forall fun _ => hasDensityAt_empty
+  eq_univ_of_forall fun _ => mem_essentialExterior.2 hasDensityAt_empty
 
 /-- The essential interior of the empty set is empty. -/
 @[simp]
@@ -374,16 +375,23 @@ theorem essentialBoundary_empty : essentialBoundary μ ∅ = ∅ := by
   simp [essentialBoundary_def]
 
 /-- Inside an open set `U`, the essential interior of `s ∩ U` agrees with that of `s`. -/
+@[simp]
 theorem inter_essentialInterior_inter_of_isOpen {U : Set α} (hU : IsOpen U) :
-    U ∩ essentialInterior μ (s ∩ U) = U ∩ essentialInterior μ s :=
-  ext fun _ => and_congr_right fun hx => hasDensityAt_inter_of_mem_nhds (hU.mem_nhds hx)
+    U ∩ essentialInterior μ (s ∩ U) = U ∩ essentialInterior μ s := by
+  ext x
+  simp only [mem_inter_iff, mem_essentialInterior]
+  exact and_congr_right fun hx => hasDensityAt_inter_of_mem_nhds (hU.mem_nhds hx)
 
 /-- Inside an open set `U`, the essential exterior of `s ∩ U` agrees with that of `s`. -/
+@[simp]
 theorem inter_essentialExterior_inter_of_isOpen {U : Set α} (hU : IsOpen U) :
-    U ∩ essentialExterior μ (s ∩ U) = U ∩ essentialExterior μ s :=
-  ext fun _ => and_congr_right fun hx => hasDensityAt_inter_of_mem_nhds (hU.mem_nhds hx)
+    U ∩ essentialExterior μ (s ∩ U) = U ∩ essentialExterior μ s := by
+  ext x
+  simp only [mem_inter_iff, mem_essentialExterior]
+  exact and_congr_right fun hx => hasDensityAt_inter_of_mem_nhds (hU.mem_nhds hx)
 
 /-- Inside an open set `U`, the essential boundary of `s ∩ U` agrees with that of `s`. -/
+@[simp]
 theorem inter_essentialBoundary_inter_of_isOpen {U : Set α} (hU : IsOpen U) :
     U ∩ essentialBoundary μ (s ∩ U) = U ∩ essentialBoundary μ s := by
   ext x
@@ -395,14 +403,18 @@ theorem inter_essentialBoundary_inter_of_isOpen {U : Set α} (hU : IsOpen U) :
 /-- Modifying a set on a `μ.restrict U`-null subset of an open set `U` does not change its
 essential interior inside `U`. -/
 theorem inter_essentialInterior_congr_ae {U : Set α} (hU : IsOpen U) (h : s =ᵐ[μ.restrict U] t) :
-    U ∩ essentialInterior μ s = U ∩ essentialInterior μ t :=
-  ext fun _ => and_congr_right fun hx => hasDensityAt_congr_ae_of_mem_nhds (hU.mem_nhds hx) h
+    U ∩ essentialInterior μ s = U ∩ essentialInterior μ t := by
+  ext x
+  simp only [mem_inter_iff, mem_essentialInterior]
+  exact and_congr_right fun hx => hasDensityAt_congr_ae_of_mem_nhds (hU.mem_nhds hx) h
 
 /-- Modifying a set on a `μ.restrict U`-null subset of an open set `U` does not change its
 essential exterior inside `U`. -/
 theorem inter_essentialExterior_congr_ae {U : Set α} (hU : IsOpen U) (h : s =ᵐ[μ.restrict U] t) :
-    U ∩ essentialExterior μ s = U ∩ essentialExterior μ t :=
-  ext fun _ => and_congr_right fun hx => hasDensityAt_congr_ae_of_mem_nhds (hU.mem_nhds hx) h
+    U ∩ essentialExterior μ s = U ∩ essentialExterior μ t := by
+  ext x
+  simp only [mem_inter_iff, mem_essentialExterior]
+  exact and_congr_right fun hx => hasDensityAt_congr_ae_of_mem_nhds (hU.mem_nhds hx) h
 
 /-- Modifying a set on a `μ.restrict U`-null subset of an open set `U` does not change its
 essential boundary inside `U`. -/
@@ -525,7 +537,8 @@ theorem essentialExterior_compl (hs : NullMeasurableSet s μ) :
 /-- The essential interior of the whole space is the whole space. -/
 @[simp]
 theorem essentialInterior_univ : essentialInterior μ univ = univ :=
-  eq_univ_of_forall fun x => hasDensityAt_univ (eventually_measure_closedBall_ne_zero_ne_top μ x)
+  eq_univ_of_forall fun x =>
+    mem_essentialInterior.2 (hasDensityAt_univ (eventually_measure_closedBall_ne_zero_ne_top μ x))
 
 /-- The essential exterior of the whole space is empty. -/
 @[simp]
@@ -610,7 +623,8 @@ radius around `x` have positive finite measure. -/
 theorem hasDensityAt_one_of_measure_compl_eq_zero
     (hx : ∀ᶠ r in 𝓝[>] 0, μ (closedBall x r) ≠ 0 ∧ μ (closedBall x r) ≠ ∞) (hs : μ sᶜ = 0) :
     HasDensityAt μ s x 1 :=
-  HasDensityAt.congr_ae (mem_essentialInterior_of_mem_interior hx (by simp))
+  HasDensityAt.congr_ae
+    (mem_essentialInterior.1 (mem_essentialInterior_of_mem_interior hx (by simp)))
     (ae_eq_univ.2 hs).symm
 
 section OpenPos

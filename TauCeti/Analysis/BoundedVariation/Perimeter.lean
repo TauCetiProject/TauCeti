@@ -44,7 +44,9 @@ the semicontinuity half of the direct method for perimeter problems.
   and `TauCeti.perimeter_iSup`: invariance under null modification inside `Ω` and locality, and
   monotonicity and inner continuity in `Ω`.
 * `TauCeti.perimeter_compl`, `TauCeti.perimeter_empty`, `TauCeti.perimeter_univ`,
-  `TauCeti.perimeter_of_subsingleton` and `TauCeti.perimeter_eq_addHaarScalarFactor_mul`.
+  `TauCeti.perimeter_of_subsingleton`, `TauCeti.perimeter_smul_measure`,
+  `TauCeti.perimeter_eq_addHaarScalarFactor_mul`, and
+  `TauCeti.perimeter_lt_addHaarScalarFactor_mul_iff`.
 * `TauCeti.perimeter_eq_zero_of_disjoint_frontier` and
   `TauCeti.perimeter_eq_of_frontier_inter_subset`: the perimeter is carried by the frontier.
 * `TauCeti.perimeter_diff_le_of_frontier_inter_subset`: cutting out an open neighborhood `G` of
@@ -66,7 +68,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory TopologicalSpace Filter TestFunction Set
-open scoped ENNReal Distributions Topology symmDiff
+open scoped ENNReal NNReal Distributions Topology symmDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] {μ : Measure E} {Ω Ω' : Opens E} {s t : Set E}
@@ -150,6 +152,12 @@ theorem perimeter_restrict_of_subset {t : Set E} (h : t ⊆ s) :
   exact setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
     simp [indicator_of_notMem (fun hxt => hx (h hxt))]
 
+/-- Scaling the measure by a nonnegative real scales the perimeter by the same factor. -/
+@[simp]
+theorem perimeter_smul_measure (c : ℝ≥0) :
+    perimeter (c • μ) Ω s = (c : ℝ≥0∞) * perimeter μ Ω s := by
+  rw [perimeter_def, perimeter_def, totalVariationOn_smul_measure]
+
 section Haar
 
 variable [BorelSpace E] [μ.IsAddHaarMeasure]
@@ -158,7 +166,17 @@ variable [BorelSpace E] [μ.IsAddHaarMeasure]
 theorem perimeter_eq_addHaarScalarFactor_mul (ν : Measure E) [ν.IsAddHaarMeasure] :
     perimeter μ Ω s = (Measure.addHaarScalarFactor μ ν : ℝ≥0∞) * perimeter ν Ω s := by
   conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul μ ν]
-  exact totalVariationOn_smul_measure _
+  exact perimeter_smul_measure _
+
+/-- Rescaling perimeter by `addHaarScalarFactor μ ν` turns a strict threshold comparison for `μ`
+into one for `ν`. -/
+theorem perimeter_lt_addHaarScalarFactor_mul_iff (ν : Measure E) [ν.IsAddHaarMeasure]
+    {a : ℝ≥0∞} :
+    perimeter μ Ω s < (Measure.addHaarScalarFactor μ ν : ℝ≥0∞) * a ↔ perimeter ν Ω s < a := by
+  have ha0 : (Measure.addHaarScalarFactor μ ν : ℝ≥0∞) ≠ 0 :=
+    ENNReal.coe_ne_zero.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ ν).ne'
+  rw [perimeter_eq_addHaarScalarFactor_mul ν]
+  exact ENNReal.mul_lt_mul_iff_right ha0 ENNReal.coe_ne_top
 
 /-- **Complements have the same perimeter**, against an additive Haar measure. No measurability
 of `s` is needed: the indicators of `s` and `sᶜ` differ by a constant up to sign. -/

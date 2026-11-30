@@ -267,29 +267,37 @@ satisfies `u ≤ f x + g x` near `a⁺` with `min (f x) (g x) → 0`, then `f` t
 `x → a⁺`. -/
 theorem ContinuousOn.tendsto_zero_or_tendsto_of_tendsto_min [OrderTopology α]
     [DenselyOrdered α] [AddCommGroup α] [IsOrderedAddMonoid α]
-    [ConditionallyCompleteLinearOrder X] [OrderTopology X] [DenselyOrdered X] [NoMaxOrder X]
+    [ConditionallyCompleteLinearOrder X] [OrderTopology X] [DenselyOrdered X]
     {f g : X → α} {a b : X} {u : α} (hf : ContinuousOn f (Ioo a b)) (hab : a < b)
     (hfu : ∀ᶠ x in 𝓝[>] a, f x ∈ Icc 0 u) (hsum : ∀ᶠ x in 𝓝[>] a, u ≤ f x + g x)
     (hmin : Tendsto (fun x => min (f x) (g x)) (𝓝[>] a) (𝓝 0)) :
     Tendsto f (𝓝[>] a) (𝓝 0) ∨ Tendsto f (𝓝[>] a) (𝓝 u) := by
   by_contra! hnot
-  -- Clamp `x ↦ min x m` (`a < m < b`) so `f'` is continuous on `Ioi a` and equals `f` near `a⁺`.
-  obtain ⟨m, ham, hmb⟩ := exists_between hab
-  let f' : X → α := fun x => f (min x m)
-  have hf'_cont : ContinuousOn f' (Ioi a) :=
-    hf.comp (continuous_id.min continuous_const).continuousOn
-      fun x hx => ⟨lt_min hx ham, (min_le_right _ _).trans_lt hmb⟩
-  have hf'_eq : f' =ᶠ[𝓝[>] a] f :=
-    eventually_of_mem (Ioo_mem_nhdsGT ham) fun x hx => congrArg f (min_eq_left hx.2.le)
-  have hf'_Icc : ∀ᶠ x in 𝓝[>] a, f' x ∈ Icc 0 u := by
-    filter_upwards [hfu, hf'_eq] with x hx heq
-    rwa [heq]
-  -- Since `f'` tends to neither `0` nor `u`, it visits `[c, d] ⊆ (0, u)` near `a⁺`.
-  obtain ⟨c, d, hc, hd, hfreq⟩ := hf'_cont.exists_frequently_mem_Icc_of_not_tendsto hf'_Icc
-    (fun h0 => hnot.1 (h0.congr' hf'_eq)) (fun h1 => hnot.2 (h1.congr' hf'_eq))
+  have hlu' : (0 : α) < u := by
+    by_contra! hu0
+    exact hnot.1 (tendsto_nhds_of_eventually_eq
+      (hfu.mono fun x hx => le_antisymm (hx.2.trans hu0) hx.1))
+  obtain ⟨p, hp0, hpu⟩ := exists_between hlu'
+  obtain ⟨q, hpq, hqu⟩ := exists_between hpu
+  have hfreq : ∃ c d, 0 < c ∧ d < u ∧ ∃ᶠ x in 𝓝[>] a, f x ∈ Icc c d := by
+    by_contra! H
+    obtain ⟨ε, hε, hεH⟩ := (nhdsGT_basis_of_exists_gt ⟨b, hab⟩).eventually_iff.1 (H p q hp0 hqu)
+    have hε' : a < min ε b := lt_min hε hab
+    rcases isPreconnected_Ioo.forall_le_or_forall_ge
+        (hf.mono (Ioo_subset_Ioo_right (min_le_right _ _))) hpq
+        (fun x hx hxpq => hεH ⟨hx.1, hx.2.trans_le (min_le_left _ _)⟩
+          (Ioo_subset_Icc_self hxpq)) with hle | hge
+    · refine hnot.1 (tendsto_order.2 ⟨fun y hy => hfu.mono fun x hx => hy.trans_le hx.1,
+        fun y hy => ?_⟩)
+      filter_upwards [H (min y p) q (lt_min hy hp0) hqu, Ioo_mem_nhdsGT hε'] with x hx hxε
+      exact lt_of_not_ge fun hyx => hx ⟨(min_le_left _ _).trans hyx, (hle x hxε).trans hpq.le⟩
+    · refine hnot.2 (tendsto_order.2 ⟨fun y hy => ?_,
+        fun y hy => hfu.mono fun x hx => hx.2.trans_lt hy⟩)
+      filter_upwards [H p (max y q) hp0 (max_lt hy hqu), Ioo_mem_nhdsGT hε'] with x hx hxε
+      exact lt_of_not_ge fun hxy => hx ⟨hpq.le.trans (hge x hxε), hxy.trans (le_max_left _ _)⟩
+  obtain ⟨c, d, hc, hd, hfreq⟩ := hfreq
   have hfreq_min : ∃ᶠ x in 𝓝[>] a, min c (u - d) ≤ min (f x) (g x) := by
-    refine (hfreq.and_eventually (hf'_eq.and hsum)).mono fun x ⟨hxf, heq, hxsum⟩ => ?_
-    rw [heq] at hxf
+    refine (hfreq.and_eventually hsum).mono fun x ⟨hxf, hxsum⟩ => ?_
     refine le_min ((min_le_left _ _).trans hxf.1) ((min_le_right _ _).trans ?_)
     exact sub_le_iff_le_add'.2 (hxsum.trans (add_le_add hxf.2 le_rfl))
   exact (lt_min hc (sub_pos.2 hd)).not_ge (ge_of_tendsto_of_frequently hmin hfreq_min)

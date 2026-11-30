@@ -165,21 +165,24 @@ theorem tendsto_totalVariationOn_ball_sdiff_singleton (hu : LocallyIntegrableOn 
       ⟨Metric.ball x r \ {x}, Metric.isOpen_ball.sdiff isClosed_singleton⟩ u) (𝓝[>] 0) (𝓝 0) := by
   obtain ⟨δ, hδ, hδΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
   set lam := variationMeasure μ Ω u
-  have hK : IsCompact (((↑) : Ω → E) ⁻¹' Metric.closedBall x δ) :=
-    Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_closedBall x δ)
-      (by rwa [Subtype.range_coe])
   let x' : Ω := ⟨x, hx⟩
-  have hfinB : ∃ R > 0, lam (Metric.ball x' R \ {x'}) ≠ ⊤ := by
-    refine ⟨δ, hδ, ne_top_of_le_ne_top (hK.measure_lt_top (μ := lam)).ne ?_⟩
-    exact measure_mono (sdiff_subset.trans (preimage_mono Metric.ball_subset_closedBall))
+  have hK : IsCompact (Metric.closedBall x' δ) := by
+    rw [← Subtype.preimage_closedBall x' δ]
+    exact Topology.IsInducing.subtypeVal.isCompact_preimage' (isCompact_closedBall x δ)
+      (by rwa [Subtype.range_coe])
+  have hfinB : ∃ R > 0, lam (Metric.ball x' R \ {x'}) ≠ ⊤ :=
+    ⟨δ, hδ, ne_top_of_le_ne_top (hK.measure_lt_top (μ := lam)).ne
+      (measure_mono (sdiff_subset.trans Metric.ball_subset_closedBall))⟩
   refine (tendsto_measure_ball_sdiff_singleton_nhdsGT_zero hfinB).congr'
     (eventually_of_mem (Ioo_mem_nhdsGT hδ) fun r ⟨_, hrδ⟩ => ?_)
   have hrΩ : Metric.ball x r \ {x} ⊆ Ω :=
     sdiff_subset.trans ((Metric.ball_subset_closedBall.trans
       (Metric.closedBall_subset_closedBall hrδ.le)).trans hδΩ)
   have hpre : Metric.ball x' r \ {x'} = ((↑) : Ω → E) ⁻¹' (Metric.ball x r \ {x}) := by
+    rw [preimage_sdiff, Subtype.preimage_ball x' r]
+    congr 1
     ext y
-    simp [x', Subtype.dist_eq, Subtype.ext_iff]
+    simp [x', Subtype.ext_iff]
   exact (congrArg lam hpre).trans <| by
     simpa only [Opens.coe_mk] using variationMeasure_preimage_coe hu hfin
       (U := ⟨Metric.ball x r \ {x}, Metric.isOpen_ball.sdiff isClosed_singleton⟩) hrΩ

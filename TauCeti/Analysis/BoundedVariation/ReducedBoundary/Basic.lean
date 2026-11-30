@@ -10,8 +10,6 @@ public import TauCeti.Analysis.BoundedVariation.PolarDecomposition
 public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.MeasureTheory.Covering.Besicovitch
@@ -135,7 +133,8 @@ theorem reducedBoundary_subset : reducedBoundary μ Ω s ⊆ Ω := fun _ hx => h
 @[simp]
 theorem reducedBoundary_eq_empty_of_subsingleton [Subsingleton E] :
     reducedBoundary μ Ω s = ∅ := by
-  refine eq_empty_of_forall_notMem fun _ ⟨_, ν, hν, _⟩ => ?_
+  refine eq_empty_of_forall_notMem fun _ hx => ?_
+  obtain ⟨_, ν, hν, _⟩ := mem_reducedBoundary.1 hx
   rw [Subsingleton.elim ν 0, norm_zero] at hν
   exact zero_ne_one hν
 
