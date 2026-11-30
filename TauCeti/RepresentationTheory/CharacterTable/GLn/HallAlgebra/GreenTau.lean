@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.MulChar.ThetaChar
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.FieldTheory.Finite.CharpolyMulLeft
 import TauCeti.FieldTheory.Finite.MinpolyOrbit
 
@@ -128,7 +130,7 @@ private theorem rankPart_greenCuspidal_thetaChar_pow (hP : Irreducible P) {x : K
     · simp [hz, ha, MulChar.map_zero]
     · rw [Module.finrank_fin_fun] at hz_fix
       have hz_pow : z ^ n = 1 :=
-        (mul_eq_right₀ hz).1 ((pow_sub_one_mul (card_pow_ne_zero _) z).trans hz_fix)
+        TauCeti.pow_sub_one_eq_one_of_pow_eq_self (card_pow_ne_zero _) hz hz_fix
       rw [T.thetaChar_pow_left hn hx_pow hz_pow, map_pow]
   · rfl
 
@@ -251,10 +253,14 @@ section Irreducible
 
 variable [DecidableEq k] {T : MulChar K ℂ} {P : k[X]}
 
-/-- The sign `(-1) ^ d` of `τ_P` cancels in inner products. -/
-private theorem conj_neg_one_pow_mul_neg_one_pow (d : ℕ) :
-    conj ((-1 : ℂ) ^ d) * (-1) ^ d = 1 := by
-  rw [map_pow, map_neg, map_one, ← mul_pow, neg_one_mul, neg_neg, one_pow]
+/-- The sign `(-1) ^ d` and the restriction to rank `d` in `τ_P = (-1) ^ d (C)|_d` do not change
+inner products in rank `d`. -/
+private theorem rankInner_neg_one_pow_smul_rankPart (d : ℕ) (F H : HallAlgebra k) :
+    rankInner d ((-1 : ℂ) ^ d • rankPart d F) ((-1 : ℂ) ^ d • rankPart d H) = rankInner d F H := by
+  have h_sign : conj ((-1 : ℂ) ^ d) * (-1) ^ d = 1 := by
+    rw [map_pow, map_neg, map_one, ← mul_pow, neg_one_mul, neg_neg, one_pow]
+  rw [rankInner_smul_left, rankInner_smul_right, rankInner_rankPart_left,
+    rankInner_rankPart_right, ite_eq_left rfl, ite_eq_left rfl, ← mul_assoc, h_sign, one_mul]
 
 attribute [local instance low] Fintype.ofFinite
 
@@ -284,7 +290,7 @@ theorem rankInner_greenTau (hT : Function.Injective T) (hP : Irreducible P) (hPm
       greenTau_apply_of_dim_ne T S (hc.trans_ne (Ne.symm hdeg))
   -- Write `x = φ a` for a unit `a` of `L`, and find a root `φ b` of `S` with `b ∈ Lˣ`.
   obtain ⟨L, _, _, _, φ, a, rfl, hd⟩ := TauCeti.FiniteField.exists_algHom_units_eq hP hx
-    fun h ↦ by simp [h, ← coeff_zero_eq_aeval_zero', hP0] at hx
+    (ne_zero_of_aeval_eq_zero_of_coeff_zero_ne_zero hP0 hx)
   have := Fact.mk hS
   obtain ⟨ψ⟩ : Nonempty (AdjoinRoot S →ₐ[k] L) :=
     FiniteField.nonempty_algHom_of_finrank_dvd (by
@@ -293,23 +299,22 @@ theorem rankInner_greenTau (hT : Function.Injective T) (hP : Irreducible P) (hPm
   have hy : aeval (φ (ψ (AdjoinRoot.root S))) S = 0 := by
     rw [aeval_algHom_apply, hw, map_zero]
   let b : Lˣ := Units.mk0 (ψ (AdjoinRoot.root S))
-    fun h ↦ by simp [h, ← coeff_zero_eq_aeval_zero', hS0] at hy
-  rw [greenTau_eq_units hP φ a hx hd, greenTau_eq_units hS φ b hy (hd.trans hdeg.symm), ← hd,
-    rankInner_smul_left, rankInner_smul_right, rankInner_rankPart_left,
-    rankInner_rankPart_right, ite_eq_left rfl, ite_eq_left rfl, ← mul_assoc,
-    conj_neg_one_pow_mul_neg_one_pow, one_mul, rankInner_greenCuspidal_thetaChar hT φ a b,
-    hd, ← hdeg]
-  -- `a = b ^ q ^ i` exactly when `φ a = φ b ^ q ^ i`.
-  have h_iff (i : ℕ) : a = b ^ Fintype.card k ^ i ↔ φ a = φ b ^ Fintype.card k ^ i := by
+    (ne_zero_of_aeval_eq_zero_of_coeff_zero_ne_zero hS0 hw)
+  -- Both `τ`s are written through `L`, where the signs and rank restrictions cancel, leaving the
+  -- pairing of Green's cuspidal functions computed by `rankInner_greenCuspidal_thetaChar`.
+  have h_pair : rankInner P.natDegree (greenTau T P) (greenTau T S) =
+      ∑ i ∈ Finset.range S.natDegree, if a = b ^ Fintype.card k ^ i then 1 else 0 := by
+    rw [greenTau_eq_units hP φ a hx hd, greenTau_eq_units hS φ b hy (hd.trans hdeg.symm), ← hd,
+      rankInner_neg_one_pow_smul_rankPart, rankInner_greenCuspidal_thetaChar hT φ a b, hd, hdeg]
+  -- `a = b ^ q ^ i` exactly when `φ a = φ b ^ q ^ i`, and these `i` are counted by
+  -- `card_filter_eq_pow_card_pow`.
+  have h_iff (i : ℕ) :
+      a = b ^ Fintype.card k ^ i ↔ φ a = φ (ψ (AdjoinRoot.root S)) ^ Fintype.card k ^ i := by
     rw [Units.ext_iff, Units.val_pow_eq_pow_val, ← φ.injective.eq_iff, map_pow, Units.val_mk0,
       AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-  simp_rw [h_iff]
-  rw [Finset.sum_boole]
-  convert congrArg (Nat.cast : ℕ → ℂ)
-    (TauCeti.FiniteField.card_filter_eq_pow_card_pow hP hPm hx hS hSm hy) using 1
-  · -- the two sides differ only in the decidability instance and in unfolding `b`
-    congr!
-  · split_ifs <;> simp
+  have h_count := TauCeti.FiniteField.card_filter_eq_pow_card_pow hP hPm hx hS hSm hy
+  rw [h_pair, Finset.sum_boole, Finset.filter_congr fun i _ ↦ h_iff i, h_count]
+  split_ifs <;> simp
 
 /-- **`τ_P` is orthogonal to `𝟙` if `P(1) ≠ 0`.** Let `T` be injective and `P` irreducible with
 `P(0) ≠ 0`, `P(1) ≠ 0` and a root in `K`. Then `⟨τ_P, 𝟙⟩_{deg P} = 0`. -/
@@ -318,7 +323,7 @@ theorem rankInner_greenTau_constOne (hT : Function.Injective T) (hP : Irreducibl
     rankInner P.natDegree (greenTau T P) constOne = 0 := by
   classical
   obtain ⟨L, _, _, _, φ, a, rfl, hd⟩ := TauCeti.FiniteField.exists_algHom_units_eq hP hx
-    fun h ↦ by simp [h, ← coeff_zero_eq_aeval_zero', hP0] at hx
+    (ne_zero_of_aeval_eq_zero_of_coeff_zero_ne_zero hP0 hx)
   -- The root `a` is not `1`, as `1` is not a root of `P`.
   have ha : a ≠ 1 := fun h ↦ hP1 (by
     rw [h, Units.val_one, map_one, ← map_one (algebraMap k K), aeval_algebraMap_apply,

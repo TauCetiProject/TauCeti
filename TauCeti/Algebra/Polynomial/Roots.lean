@@ -52,7 +52,9 @@ and that if `R` has no zero divisors then any subring containing all `a`-th powe
 infinite (`Subring.infinite_of_pow_mem`).
 
 An `R`-algebra endomorphism of a domain `A` permutes the roots in `A` of every `p : R[X]`, with
-multiplicity (`Polynomial.map_aroots_algHom`).
+multiplicity (`Polynomial.map_aroots_algHom`), and a root in a faithful `R`-algebra of a
+polynomial with nonzero constant coefficient is nonzero
+(`Polynomial.ne_zero_of_aeval_eq_zero_of_coeff_zero_ne_zero`).
 -/
 
 public section
@@ -338,5 +340,13 @@ theorem map_aroots_algHom {R A : Type*} [CommRing R] [CommRing A] [IsDomain A] [
       (by rwa [Polynomial.map_map, AlgHom.comp_algebraMap])
     rwa [Polynomial.map_map, AlgHom.comp_algebraMap] at h
   exact Multiset.eq_of_le_of_card_le h_le (by simp)
+
+/-- A root `x` in a faithful `R`-algebra of a polynomial `p` with nonzero constant coefficient is
+nonzero. -/
+theorem ne_zero_of_aeval_eq_zero_of_coeff_zero_ne_zero {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [FaithfulSMul R A] {p : R[X]} (hp : p.coeff 0 ≠ 0) {x : A}
+    (hx : aeval x p = 0) : x ≠ 0 := by
+  rintro rfl
+  exact hp (FaithfulSMul.algebraMap_injective R A (by rw [coeff_zero_eq_aeval_zero', hx, map_zero]))
 
 end Polynomial

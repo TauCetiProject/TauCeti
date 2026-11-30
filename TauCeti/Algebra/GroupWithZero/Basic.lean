@@ -14,8 +14,9 @@ import TauCeti.Algebra.Group.Coprime
 
 In a reduced commutative monoid with zero, powers can be cancelled from annihilation relations:
 if `a * b ^ k = 0`, then `a * b = 0`. In any monoid with zero, two elements that are each either
-`0` or an `n`-th root of unity are equal once they agree at a nonzero exponent coprime to `n`. In
-a group with zero, integer powers of an `n`-th root of unity depend only on the exponent modulo
+`0` or an `n`-th root of unity are equal once they agree at a nonzero exponent coprime to `n`, and
+with right cancellation a nonzero `z` with `z ^ n = z` is an `(n - 1)`-th root of unity. In a group
+with zero, integer powers of an `n`-th root of unity depend only on the exponent modulo
 `n`.
 
 ## Main results
@@ -24,6 +25,8 @@ a group with zero, integer powers of an `n`-th root of unity depend only on the 
   `a * b ^ k = 0` implies `a * b = 0`.
 * `TauCeti.eq_of_pow_eq_of_eq_zero_or_pow_eq_one`: in a monoid with zero, elements that are `0` or
   `n`-th roots of unity are determined by their `f`-th power for `f ≠ 0` coprime to `n`.
+* `TauCeti.pow_sub_one_eq_one_of_pow_eq_self`: in a monoid with zero and right cancellation, a
+  nonzero `z` with `z ^ n = z` for `n ≠ 0` is an `(n - 1)`-th root of unity.
 * `TauCeti.zpow_eq_zpow_of_modEq`: in a group with zero, if `η ^ n = 1` and `l ≡ m [ZMOD n]`,
   then `η ^ l = η ^ m`.
 -/
@@ -56,6 +59,12 @@ theorem eq_of_pow_eq_of_eq_zero_or_pow_eq_one {M : Type*} [MonoidWithZero M]
   · exact (hzero (hxy.symm.trans (zero_pow hf0)) hy).symm
   · exact hzero (hxy.trans (zero_pow hf0)) hx
   · exact eq_of_pow_eq_of_pow_eq_one hfn hxy hx hy
+
+/-- In a monoid with zero and right cancellation, a nonzero `z` with `z ^ n = z` for `n ≠ 0` is an
+`(n - 1)`-th root of unity. -/
+theorem pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [MonoidWithZero M] [IsRightCancelMulZero M]
+    {z : M} {n : ℕ} (hn : n ≠ 0) (hz : z ≠ 0) (h : z ^ n = z) : z ^ (n - 1) = 1 :=
+  (mul_eq_right₀ hz).1 ((pow_sub_one_mul hn z).trans h)
 
 /-- In a group with zero, powers of an `n`-th root of unity with exponents congruent modulo `n`
 agree. -/
