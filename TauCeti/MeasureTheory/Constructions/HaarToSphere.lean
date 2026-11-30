@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -229,8 +230,7 @@ theorem _root_.ContinuousOn.integral_toSphere_smul_uncurry {g : E → E → F} {
   have hmem : ∀ r ∈ Icc a R, ∀ u : sphere (0 : E) 1,
       (r • (u : E), (u : E)) ∈ (closedBall (0 : E) R \ ball 0 a) ×ˢ sphere (0 : E) 1 := by
     intro r hr u
-    have hn : ‖r • (u : E)‖ = r := by
-      rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg (ha.trans hr.1)]
+    have hn : ‖r • (u : E)‖ = r := norm_smul_of_mem_sphere (ha.trans hr.1) u
     exact ⟨⟨mem_closedBall_zero_iff.2 (hn.trans_le hr.2),
       fun h ↦ (mem_ball_zero_iff.1 h).not_ge (hn.symm ▸ hr.1)⟩, u.property⟩
   refine continuousOn_of_dominated (bound := fun _ ↦ C) (fun r hr ↦ ?_) (fun r hr ↦ ?_)
@@ -269,7 +269,7 @@ theorem setIntegral_ball_zero_eq_integral_Ioo {f : E → F} {R : ℝ}
     intro s hs
     have hs : 0 < s := hs
     have hmem : ∀ θ : sphere (0 : E) 1, s • (θ : E) ∈ ball (0 : E) R ↔ s < R := fun θ ↦ by
-      rw [mem_ball_zero_iff, norm_smul, norm_eq_of_mem_sphere θ, mul_one, Real.norm_of_nonneg hs.le]
+      rw [mem_ball_zero_iff, norm_smul_of_mem_sphere hs.le θ]
     by_cases hsR : s < R
     · rw [indicator_of_mem (mem_Iio.mpr hsR)]
       simp_rw [indicator_of_mem ((hmem _).mpr hsR)]
@@ -300,8 +300,7 @@ theorem setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo {f : E → F} {r 
           ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere) s := by
     intro s hs
     have hmem : ∀ θ : sphere (0 : E) 1, s • (θ : E) ∈ (closedBall (0 : E) r)ᶜ ↔ r < s := fun θ ↦ by
-      rw [mem_compl_iff, mem_closedBall_zero_iff, norm_smul, norm_eq_of_mem_sphere θ, mul_one,
-        Real.norm_of_nonneg hs.1.le, not_le]
+      rw [mem_compl_iff, mem_closedBall_zero_iff, norm_smul_of_mem_sphere hs.1.le θ, not_le]
     by_cases hrs : r < s
     · rw [indicator_of_mem (mem_Ioi.mpr hrs)]
       simp_rw [indicator_of_mem ((hmem _).mpr hrs)]

@@ -79,7 +79,9 @@ Let `dφ_w` be complex linear, so that it is multiplication by a complex number 
   structure and `φ` has period one in `t`, the form `η'` is `C^n` when the end structure, `u` and
   `η` are, and has period one
   (`TauCeti.Floer.contDiff_covectorPullback_of_eqOn`,
-  `TauCeti.Floer.covectorPullback_add_snd_of_periodic_snd`). For a holomorphic chart the norms of
+  `TauCeti.Floer.covectorPullback_add_snd_of_periodic_snd`). It depends on the map `u` only on
+  the support of `η` (`TauCeti.Floer.covectorPullback_congr_map_of_support`). For a holomorphic
+  chart the norms of
   `η'(w)` and `η (φ w)` agree up to the Jacobian and the factor `(1 + ‖J‖)²`
   (`TauCeti.Floer.det_mul_norm_sq_le_and_norm_covectorPullback_realChart_sq_le`).
 
@@ -159,6 +161,16 @@ theorem covectorPullback_eq_zero_of_apply_eq_zero (φ : ℝ × ℝ → ℝ × �
     (J : ℝ × ℝ → V → V →L[ℝ] V) (u : ℝ × ℝ → V) {η : ℝ × ℝ → V →L[ℝ] ℝ} {w : ℝ × ℝ}
     (h : η (φ w) = 0) : covectorPullback φ J u η w = 0 := by
   simp only [covectorPullback_apply, h, ContinuousLinearMap.zero_comp]
+
+/-- The pulled-back covector field depends on the map only on the support of the covector field. -/
+theorem covectorPullback_congr_map_of_support (φ : ℝ × ℝ → ℝ × ℝ) (J : ℝ × ℝ → V → V →L[ℝ] V)
+    {u u' : ℝ × ℝ → V} (η : ℝ × ℝ → V →L[ℝ] ℝ) (h : ∀ z ∈ support η, u z = u' z) :
+    covectorPullback φ J u η = covectorPullback φ J u' η := by
+  funext w
+  by_cases hw : φ w ∈ support η
+  · rw [covectorPullback_apply, covectorPullback_apply, h _ hw]
+  · rw [covectorPullback_eq_zero_of_apply_eq_zero _ _ _ (notMem_support.1 hw),
+      covectorPullback_eq_zero_of_apply_eq_zero _ _ _ (notMem_support.1 hw)]
 
 /-- The pulled-back covector field has period `c` in the second coordinate when `φ` has, as an end
 chart `(s, t) ↦ φ (s, t)` of a cylindrical end does for `c = 1`. -/

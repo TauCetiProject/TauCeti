@@ -132,10 +132,8 @@ lemma cotangentLiouvilleField_cotangentFiberNeg (x : V × StrongDual ℝ V) :
 lemma curryLeft_extDeriv_neg_cotangentLiouvilleForm (x : V × StrongDual ℝ V) :
     (extDeriv (-cotangentLiouvilleForm) x).curryLeft (cotangentLiouvilleField x) =
       -cotangentLiouvilleForm x := by
-  have h := extDeriv_smul (x := x) (-1 : ℝ) (cotangentLiouvilleForm (V := V))
-  rw [neg_one_smul, neg_one_smul] at h
   ext v
-  simp [h]
+  simp [extDeriv_neg]
 
 /-! ### Magnetic translation -/
 

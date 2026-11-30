@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.AtTopBot.Basic
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleScale
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Admissible.Scale
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DigitBox
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DigitBox.Asymptotic
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Scales
 
@@ -53,12 +53,13 @@ private theorem eq_clog_four_of_isLeast_two_pow {x e : ℕ}
   exact le_antisymm ((pow_le_pow_iff_right₀ (by decide : (1 : ℕ) < 2)).mp hef)
     ((Nat.clog_le_iff_le_pow (by decide)).mpr ((hmem e).mp hm.1.2))
 
-/-- For every sufficiently large integer `x`, the least dyadic chain length and least
-ternary target rank form an admissible scale with the prescribed separated cutoffs. In particular
-`b` is rounded to a multiple of `q₁ * x₁` for the tower determined by that chain length. The same
-tower satisfies the sparsity threshold and the search-modulus bound for the level primes.
+/-- For `0 < ε < 1 / 100` and every sufficiently large integer `x`, the least dyadic chain
+length and least ternary target rank form an admissible scale with the prescribed separated
+cutoffs. In particular, `b` is rounded to a multiple of `q₁ * x₁` for the tower determined by
+that chain length. The same tower satisfies the sparsity threshold and the search-modulus
+bound for the level primes.
 A fixed digit dimension `n` works at all sufficiently large cutoffs; at each cutoff the
-side length `H` fits modulo `2 ^ s` and its sphere-count lower bound, multiplied by `log b`,
+dyadic side length `H` fits modulo `2 ^ s` and its sphere-count lower bound, multiplied by `log b`,
 covers the tower degree. The real parameter `C` is the required lower bound for `log (log b)`. -/
 theorem eventually_exists_admissible_ranks_and_scales (P : Parameters) (C : ℝ) {ε : ℝ}
     (hε : 0 < ε) (hε' : ε < 1 / 100) :
@@ -76,7 +77,7 @@ theorem eventually_exists_admissible_ranks_and_scales (P : Parameters) (C : ℝ)
         (x : ℝ) ^ (ε / 6) - 1 ≤ log D.x₁ ∧
         (x : ℝ) ^ ε ≤ log D.b ∧ log D.b ≤ (x : ℝ) ^ ε + 1 ∧
         0 < H ∧ (2 * l₀ s * H) ^ n ≤ 2 ^ s ∧
-        (towerDeg s : ℝ) ≤ ((H : ℝ) ^ n / (n * H ^ 2)) * log D.b := by
+        (towerDeg s : ℝ) ≤ ((H : ℝ) ^ n / (n * H ^ 2)) * log D.b ∧ ∃ k : ℕ, H = 2 ^ k := by
   have hranks := eventually_exists_admissible_ranks P.q₀ P.d P.q₀_pos
   let q (x : ℕ) := P.q₁ (22 * Nat.clog 4 x)
   have hq : ∀ᶠ x : ℕ in atTop, (q x : ℝ) ≤ (x : ℝ) ^ (12 : ℝ) := by
@@ -100,7 +101,7 @@ theorem eventually_exists_admissible_ranks_and_scales (P : Parameters) (C : ℝ)
       Nat.mul_pos P.q₀_pos (by rw [l₀_def]; positivity)
     rw [q₁_def, towerDeg_def, ← mul_assoc]
     exact Nat.le_mul_of_pos_left _ hfactor
-  obtain ⟨H, hH, hfit, hcard⟩ := hdigit (22 * e) (b : ℝ) (by exact_mod_cast hlo)
+  obtain ⟨H, hH, hfit, hcard, hdyadic⟩ := hdigit (22 * e) (b : ℝ) (by exact_mod_cast hlo)
     (by exact_mod_cast hup.trans horder) hlogb
   let D : AdmissibleScale P C x :=
     { e := e, e' := e', x₁ := x₁, b := b
@@ -108,13 +109,13 @@ theorem eventually_exists_admissible_ranks_and_scales (P : Parameters) (C : ℝ)
       sqrt_le := by exact_mod_cast hm.1.2
       le_two_mul_sqrt := by exact_mod_cast hm'.le
       pow_five_le := hr.1.2, le_three_mul_pow_five := hr'.le
-      tower_le := by exact_mod_cast hlog
+      towerExponent_le := by exact_mod_cast hlog
       q₁_mul_x₁_dvd_b := hb.1.1
       le_log_log := hC, log_pow_le := h100
       first_pow_le := hxx₁, second_pow_le := hx₁b, log_second_pow_le := hlogpow }
   exact ⟨D, H, hm, hr, hm', hr', horder,
     by simpa only [q₂_def] using hq₂, by simpa only [l₀_def] using hsparse,
-    hex, hb, hlogx₁, hlogb, hlogb', hH, hfit, hcard⟩
+    hex, hb, hlogx₁, hlogb, hlogb', hH, hfit, hcard, hdyadic⟩
 
 /-- For `0 < ε < 1 / 100`, at each sufficiently large integer `x` the least dyadic and
 ternary ranks and the rounded cutoffs give an admissible scale and a family of units
@@ -143,7 +144,7 @@ theorem eventually_exists_admissible_sparse_labels (P : Parameters) (C : ℝ) {�
   obtain ⟨_, _, hscales⟩ := P.eventually_exists_admissible_ranks_and_scales C hε hε'
   filter_upwards [hscales] with x hx
   obtain ⟨D, H, hm, hr, hm', hr', hq₁, hq₂, hcutoff, hx₁, hleast, hlogx₁, hlogb, hlogb',
-    _, hfit, hbudget⟩ := hx
+    _, hfit, hbudget, _⟩ := hx
   obtain ⟨S, hcard, hSparse, hclass⟩ := P.exists_large_sparse_place_labels hfit hcutoff
   have hmcast : (2 : ℝ) ^ D.e < 2 * √(x : ℝ) := by
     simpa only [Nat.cast_pow, Nat.cast_ofNat] using hm'
