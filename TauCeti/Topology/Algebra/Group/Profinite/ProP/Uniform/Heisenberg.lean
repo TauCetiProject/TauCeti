@@ -192,7 +192,7 @@ theorem not_isPowerful_level_two_one : ¬ IsPowerful 2 (level 2 1).toSubgroup :=
   have hz := ((mem_level_iff 2 3).mp (Subgroup.mem_subgroupOf.mp <|
     hle ((isPowerful_two_iff.mp hpow) (_root_.commutator_def (level 2 1).toSubgroup ▸
       commutator_mem_commutator (mem_top a) (mem_top b))))).2.2
-  rw [Subgroup.coe_commutatorElement, commutatorElement_z_mk_fst_snd, ← sq] at hz
+  rw [Subgroup.coe_commutatorElement, commutatorElement_mk_x_mk_y_z, ← sq] at hz
   exact PadicInt.not_pow_p_succ_dvd_pow_p 2 hz
 
 /-- At `p = 2`, `HeisenbergGroup.level 2 1` is not uniform. -/
@@ -275,7 +275,7 @@ theorem exists_openSubgroup_not_isPowerful_and_not_isUniform_level (m : ℕ) :
         ((isPowerful_iff.mp hpow) (_root_.commutator_def U.toSubgroup ▸
           commutator_mem_commutator (mem_top a) (mem_top b))))).2.2
     rw [Subgroup.coe_commutatorElement, Subgroup.coe_commutatorElement,
-      commutatorElement_z_mk_fst_snd, ← pow_add, ← two_mul] at hz
+      commutatorElement_mk_x_mk_y_z, ← pow_add, ← two_mul] at hz
     exact PadicInt.not_pow_p_succ_dvd_pow_p (2 * m) hz
   exact ⟨U, hnotpow, fun hU ↦ hnotpow hU.isPowerful⟩
 

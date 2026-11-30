@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.PLowerCentralSeries
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.GroupTheory.Commutator
 import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 
@@ -23,6 +24,8 @@ in a finite powerful `p`-group every element of `λ_k(G)` is a `p ^ k`-th power.
 ## Main results
 
 * `Subgroup.powClosure`, `Subgroup.IsPowerfullyEmbedded`: power subgroups and powerful embedding.
+* `TauCeti.pow_ite_eq_ite_four`, `TauCeti.dvd_choose_two_ite_four`: arithmetic identities for the
+  powerful exponent `if p = 2 then 4 else p`.
 * `Subgroup.powClosure_le_of_dvd`: divisibility monotonicity for power subgroups.
 * `Subgroup.IsPowerfullyEmbedded.powClosure`: DDMS Theorem 2.7 (`N` powerfully embedded implies
   `N.powClosure p` powerfully embedded in a nilpotent group).
@@ -158,6 +161,30 @@ theorem isPowerfullyEmbedded_iff (p : ℕ) (N : Subgroup G) :
       N.Normal ∧ ⁅N, (⊤ : Subgroup G)⁆ ≤ N.powClosure (if p = 2 then 4 else p) :=
   (Iff.rfl)
 
+end Subgroup
+
+namespace TauCeti
+
+/-- The power `p ^ (if p = 2 then 2 else 1)` equals the exponent `if p = 2 then 4 else p` appearing
+in `Subgroup.IsPowerfullyEmbedded`. -/
+theorem pow_ite_eq_ite_four (p : ℕ) : p ^ (if p = 2 then 2 else 1) = if p = 2 then 4 else p := by
+  split_ifs with hp2
+  · subst hp2; decide
+  · exact pow_one p
+
+/-- For every prime `p`, `p` divides `(if p = 2 then 4 else p).choose 2`. -/
+theorem dvd_choose_two_ite_four {p : ℕ} (hp : p.Prime) :
+    p ∣ (if p = 2 then 4 else p).choose 2 := by
+  split_ifs with hp2
+  · subst hp2; decide
+  · exact Nat.dvd_choose_two_of_odd (hp.odd_of_ne_two hp2)
+
+end TauCeti
+
+namespace Subgroup
+
+variable {G : Type*} [Group G]
+
 namespace IsPowerfullyEmbedded
 
 variable {p : ℕ} {N : Subgroup G}
@@ -210,16 +237,9 @@ private theorem commutator_powClosure_eq_bot_of_odd (hp : Odd p) (hN : N.IsPower
         (commutator_comm ⊤ (N.powClosure p) ▸ commutator_mem_commutator (mem_top x) hz)
       have hxz_mem : ⁅x, z⁆ ∈ N.powClosure p :=
         commutatorElement_def x z ▸ mul_mem ((powClosure_normal N p).conj_mem z hz x) (inv_mem hz)
-      have hzx : (z * x) ^ p = z ^ p * x ^ p := by
-        have hmk := QuotientGroup.mk_mul_pow_eq_of_odd (N := (⊥ : Subgroup G)) hp
-          (mem_bot.mpr (commutatorElement_eq_one_iff_commute.mpr
-            (mem_center_iff.mp hxz_cent z).symm))
-          (mem_bot.mpr (commutatorElement_eq_one_iff_commute.mpr
-            (mem_center_iff.mp hxz_cent x).symm))
-          (mem_bot.mpr (hpow1 _ hxz_mem))
-        rw [← QuotientGroup.mk_pow, ← QuotientGroup.mk_pow, ← QuotientGroup.mk_pow,
-          ← QuotientGroup.mk_mul, QuotientGroup.eq] at hmk
-        exact inv_mul_eq_one.mp (mem_bot.mp hmk)
+      have hzx : (z * x) ^ p = z ^ p * x ^ p :=
+        Commute.mul_pow_eq_of_odd (mem_center_iff.mp hxz_cent z)
+          (mem_center_iff.mp hxz_cent x) hp (hpow1 _ hxz_mem)
       calc g * x ^ p * g⁻¹ = (z * x) ^ p := by
             rw [← conj_pow]; simp [z, commutatorElement_def, mul_assoc]
         _ = z ^ p * x ^ p := hzx

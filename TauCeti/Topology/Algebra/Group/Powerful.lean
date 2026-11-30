@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.Powerful
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries
-import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Closed power subgroups and powerful groups
@@ -54,8 +53,6 @@ separately where it is needed, as in `TauCeti.IsUniform`.
 * `TauCeti.commutator_le_closedPowerSubgroup_two`: the commutator subgroup always lies in `G²`.
 * `TauCeti.isPowerful_iff_isPowerfullyEmbedded_top`: equivalence with
   `Subgroup.IsPowerfullyEmbedded` on discrete groups.
-* `TauCeti.pow_ite_eq_ite_four`, `TauCeti.dvd_choose_two_ite_four`: arithmetic identities for the
-  powerful exponent `if p = 2 then 4 else p`.
 * `TauCeti.IsPowerful.closedPowerSubgroup_eq_pLowerCentralSeries_one`: in a powerful group,
   `Gᵖ = λ_1`.
 * `TauCeti.IsPowerful.of_surjective`, `TauCeti.IsPowerful.quotient`, `TauCeti.isPowerful_congr`,
@@ -285,20 +282,6 @@ variable {p G}
 theorem isPowerful_iff :
     IsPowerful p G ↔ commutator G ≤ closedPowerSubgroup (if p = 2 then 4 else p) G := by
   rw [IsPowerful]
-
-/-- The power `p ^ (if p = 2 then 2 else 1)` equals the exponent `if p = 2 then 4 else p` appearing
-in `TauCeti.IsPowerful`. -/
-theorem pow_ite_eq_ite_four (p : ℕ) : p ^ (if p = 2 then 2 else 1) = if p = 2 then 4 else p := by
-  split_ifs with hp2
-  · subst hp2; decide
-  · exact pow_one p
-
-/-- For every prime `p`, `p` divides `(if p = 2 then 4 else p).choose 2`. -/
-theorem dvd_choose_two_ite_four {p : ℕ} (hp : p.Prime) :
-    p ∣ (if p = 2 then 4 else p).choose 2 := by
-  split_ifs with hp2
-  · subst hp2; decide
-  · exact Nat.dvd_choose_two_of_odd (hp.odd_of_ne_two hp2)
 
 /-- On a discrete group, `IsPowerful p G` agrees with `(⊤ : Subgroup G).IsPowerfullyEmbedded p`. -/
 theorem isPowerful_iff_isPowerfullyEmbedded_top [DiscreteTopology G] :
