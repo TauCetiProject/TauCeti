@@ -371,8 +371,7 @@ theorem norm_parityTorsion
       (fun x ↦ by rw [d_towerVec_chosenBoundaryLift hd', coe_towerBoundaryBasis]),
     torsionBracket_towerBoundaryBasis hd' _ _ (h 1) (hD 1),
     torsionBracket_towerBoundaryBasis hd' _ _ (h 0) (hD 0)]
-  let N : L →*₀ F := { Algebra.norm F with map_zero' := Algebra.norm_zero }
-  exact (map_mul N _ _).trans (congrArg _ (map_inv₀ N _))
+  rw [map_mul, Algebra.norm_inv]
 
 end Periodic
 
@@ -423,18 +422,6 @@ private theorem toMatrix_matrixBaseChange_quotient (hβ' : ∀ a, β' a = algebr
 
 variable [IsArtinianRing QB] [IsReduced QB]
 
-/-- For `m > 0`, if distinct primes of `QB` lie over distinct primes of `QA` and `QB` is free over
-`QA` on `β'`, then the extension of a maximal ideal `p` of `QA` to `QB` is a maximal ideal, the
-unique prime of `QB` over `p`: it is proper, since `QB ⧸ p QB` has the basis `β'.quotient p` of
-size `m`. -/
-private theorem isMaximal_map_of_injective_comap (β' : Basis (Fin m) QA QB) (hm : 0 < m)
-    (hQ : Function.Injective (PrimeSpectrum.comap (algebraMap QA QB))) (p : MaximalSpectrum QA) :
-    (p.asIdeal.map (algebraMap QA QB)).IsMaximal :=
-  IsArtinianRing.isMaximal_map_of_injective_comap _ hQ fun h ↦
-    (β'.quotient p.asIdeal).ne_zero ⟨0, hm⟩ <| by
-      rw [Basis.quotient_apply, Ideal.Quotient.eq_zero_iff_mem, h]
-      trivial
-
 variable [IsArtinianRing QA] [IsReduced QA]
 
 variable {C : ChainComplex (ModuleCat B) ℤ} {n : ℤ → ℕ} {c : ∀ i, Basis (Fin (n i)) B (C.X i)}
@@ -467,7 +454,9 @@ theorem norm_componentwiseReidemeisterTorsion
     rw [reidemeisterTorsion_eq_one fun i ↦ mul_zero (n i), Algebra.norm_eq_matrix_det β',
       Matrix.det_isEmpty, map_one]
   have : Module.Free QA QB := .of_basis β'
-  have hJ := isMaximal_map_of_injective_comap β' hm hQ p
+  have : Nontrivial QA := (Ideal.Quotient.mk p.asIdeal).domain_nontrivial
+  have : Nontrivial QB := nontrivial_of_ne _ _ (β'.ne_zero ⟨0, hm⟩)
+  have hJ := IsArtinianRing.isMaximal_map_of_faithfullyFlat hQ p.asIdeal
   rw [← TauCeti.Algebra.norm_quotient_mk,
     mk_componentwiseReidemeisterTorsion C c _ ⟨_, hJ⟩]
   -- In the component over `p`, `D` is the restriction of scalars of the component of `C` over
@@ -504,7 +493,9 @@ theorem norm_componentwiseParityTorsion
     rw [parityTorsion_eq_one (mul_zero (n 0)) (mul_zero (n 1)), Algebra.norm_eq_matrix_det β',
       Matrix.det_isEmpty, map_one]
   have : Module.Free QA QB := .of_basis β'
-  have hJ := isMaximal_map_of_injective_comap β' hm hQ p
+  have : Nontrivial QA := (Ideal.Quotient.mk p.asIdeal).domain_nontrivial
+  have : Nontrivial QB := nontrivial_of_ne _ _ (β'.ne_zero ⟨0, hm⟩)
+  have hJ := IsArtinianRing.isMaximal_map_of_faithfullyFlat hQ p.asIdeal
   rw [← TauCeti.Algebra.norm_quotient_mk, mk_componentwiseParityTorsion C c _ ⟨_, hJ⟩]
   exact norm_parityTorsion fun i j ↦ toMatrix_matrixBaseChange_quotient hβ' p.asIdeal (hd i j)
 
