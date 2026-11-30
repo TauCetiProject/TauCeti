@@ -140,11 +140,11 @@ theorem stdGaussian_setOf_inner_eq_zero {ν : E} (hν : ν ≠ 0) :
     stdGaussian E {x | ⟪x, ν⟫ = 0} = 0 := by
   have : NullSingletonClass (gaussianReal 0 (‖ν‖₊ ^ 2)) :=
     nullSingletonClass_gaussianReal (pow_ne_zero 2 (nnNorm_ne_zero_iff.2 hν))
-  have h := map_inner_stdGaussian ν ▸
-    Measure.map_apply (μ := stdGaussian E) (f := fun x ↦ ⟪x, ν⟫) (by fun_prop)
-      (measurableSet_singleton 0)
-  rw [measure_singleton] at h
-  exact h.symm
+  have hset : {x : E | ⟪x, ν⟫ = 0} = (fun x ↦ ⟪x, ν⟫) ⁻¹' {0} := by
+    ext
+    simp
+  rw [hset, ← Measure.map_apply (by fun_prop) (measurableSet_singleton 0), map_inner_stdGaussian,
+    measure_singleton]
 
 /-- **Coordinates along an orthonormal family.** Under the standard Gaussian, the coordinates
 `⟪x, e i⟫` along an orthonormal family `e` are independent standard Gaussians: the vector of

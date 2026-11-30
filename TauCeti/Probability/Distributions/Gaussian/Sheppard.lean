@@ -85,10 +85,8 @@ private theorem Ioo_subset_setOf_cos_neg_and_cos_sub_nonneg_subset_Icc {θ : ℝ
 
 /-- The planar cone `x 0 < 0 ≤ a · x 0 + b · x 1` is measurable. -/
 private theorem measurableSet_euclideanSpace_fin_two_cone (a b : ℝ) :
-    MeasurableSet {x : EuclideanSpace ℝ (Fin 2) | x 0 < 0 ∧ 0 ≤ a * x 0 + b * x 1} :=
-  (measurableSet_lt (f := fun x : EuclideanSpace ℝ (Fin 2) ↦ x 0) (by fun_prop)
-    measurable_const).inter (measurableSet_le (g := fun x : EuclideanSpace ℝ (Fin 2) ↦
-      a * x 0 + b * x 1) measurable_const (by fun_prop))
+    MeasurableSet {x : EuclideanSpace ℝ (Fin 2) | x 0 < 0 ∧ 0 ≤ a * x 0 + b * x 1} := by
+  measurability
 
 /-- **The planar case.** The standard Gaussian measure of the planar cone
 `x 0 < 0 ≤ cos θ · x 0 + sin θ · x 1` is `θ / (2π)` for `0 ≤ θ ≤ π`. -/
@@ -177,8 +175,9 @@ theorem stdGaussian_sign_inner_ne {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1
     (stdGaussian_setOf_inner_eq_zero (norm_ne_zero_iff.1 (hv ▸ one_ne_zero)))
   have hA₂ : MeasurableSet A₂ := by measurability
   have hsub : A₁ ∪ A₂ ⊆ D := by
-    rintro g (⟨h₁, h₂⟩ | ⟨h₁, h₂⟩) <;> simp only [D, mem_ofPred_eq, sign_neg h₁] <;>
-      exact fun h ↦ h₂.not_gt (sign_eq_neg_one_iff.1 (by rw [h]))
+    rintro g (⟨h₁, h₂⟩ | ⟨h₁, h₂⟩) <;> simp only [D, mem_ofPred_eq, sign_neg h₁]
+    · exact fun h ↦ h₂.not_gt (sign_eq_neg_one_iff.1 h.symm)
+    · exact fun h ↦ h₂.not_gt (sign_eq_neg_one_iff.1 h)
   -- Off the null set `Z`, the two signs differ exactly when one inner product is negative and
   -- the other positive.
   have hsup : D ⊆ (A₁ ∪ A₂) ∪ Z := by
