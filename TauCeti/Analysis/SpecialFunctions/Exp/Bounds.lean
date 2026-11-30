@@ -54,7 +54,7 @@ is bounded on `x ≥ 0`.
 * `TauCeti.abs_exp_sub_one_le_mul_exp`: `|exp t - 1| ≤ a exp b` when `|t| ≤ a` and `|t| ≤ b`.
 * `TauCeti.exp_sub_one_sq_le_two_mul_sq_mul_cosh`: `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real
   `t`.
-* `Real.two_mul_exp_neg_three_pi_div_four_lt_one_div_four`: the numerical bound
+* `TauCeti.two_mul_exp_neg_three_pi_div_four_lt_one_div_four`: the numerical bound
   `2 exp (-3π/4) < 1/4`.
 * `TauCeti.fourteen_le_two_mul_exp_two_pi`: the numerical bound `14 ≤ 2 exp (2π)`.
 * `TauCeti.two_mul_exp_two_pi_mul_add_one_le`: `2 exp (2π s) + 1 ≤ 2 exp (2π (s + 1))` for
@@ -300,7 +300,7 @@ theorem exp_sub_one_sq_le_two_mul_sq_mul_cosh (t : ℝ) :
     _ = 2 * t ^ 2 * cosh (2 * t) := by ring
 
 /-- `2 exp (-3π/4)` is less than `1/4`, bounding the base of the Gaussian lattice tail estimate. -/
-theorem _root_.Real.two_mul_exp_neg_three_pi_div_four_lt_one_div_four :
+theorem two_mul_exp_neg_three_pi_div_four_lt_one_div_four :
     2 * exp (-3 * π / 4) < 1 / 4 := by
   have hlog : 3 * log 2 < 3 * π / 4 := by
     linarith [log_two_lt_d9, pi_gt_three]
