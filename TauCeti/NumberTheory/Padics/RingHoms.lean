@@ -43,7 +43,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   homomorphism, so a `p`-adic integer is a unit exactly when its residue modulo `p ^ n` is
   (`isUnit_map_iff`).
 * `PadicInt.dist_le_pow_iff_toZModPow_eq`: two `p`-adic integers lie within `p ^ (-n)` exactly
-  when they have the same truncation modulo `p ^ n`.
+  when they have the same truncation modulo `p ^ n`; `PadicInt.tendsto_of_forall_toZModPow_eq`:
+  a sequence agreeing with `a` modulo `p ^ k` at step `k` converges to `a`.
 * `PadicInt.continuous_toZModPow`, `PadicInt.continuous_toZMod`: truncation modulo `p ^ n` and
   reduction modulo `p` are continuous, `ZMod (p ^ n)` and `ZMod p` carrying the discrete
   topology.
@@ -111,8 +112,9 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   elements (`PadicInt.coe_unitsToZModPow_apply`); it is surjective, that is, every unit of
   `ZMod (p ^ n)` lifts to a unit of `ℤ_[p]` (`PadicInt.unitsToZModPow_surjective`),
   compatible with the reductions `ZMod.unitsMap` between levels
-  (`PadicInt.unitsMap_unitsToZModPow`), and trivial at level `0`
-  (`PadicInt.unitsToZModPow_zero_apply`).
+  (`PadicInt.unitsMap_unitsToZModPow`), trivial at level `0`
+  (`PadicInt.unitsToZModPow_zero_apply`), and determines convergence of sequences in `ℤ_[p]ˣ`
+  (`PadicInt.tendsto_of_forall_unitsToZModPow_eq`).
 * `PadicInt.finite_residueField`, `PadicInt.card_residueField`: the residue field of `ℤ_[p]` is
   finite of cardinality `p`.
 * `PadicInt.ringHom_eq_id`, `PadicInt.RingHom.unique`: the identity is the unique ring
@@ -166,6 +168,15 @@ theorem dist_le_pow_iff_toZModPow_eq (n : ℕ) {x y : ℤ_[p]} :
     dist x y ≤ (p : ℝ) ^ (-(n : ℤ)) ↔ toZModPow n x = toZModPow n y := by
   rw [dist_eq_norm, norm_le_pow_iff_mem_span_pow, ← ker_toZModPow, RingHom.mem_ker, map_sub,
     sub_eq_zero]
+
+/-- A sequence in `ℤ_[p]` agreeing with `a` modulo `p ^ k` at step `k` converges to `a`. -/
+theorem tendsto_of_forall_toZModPow_eq {f : ℕ → ℤ_[p]} {a : ℤ_[p]}
+    (h : ∀ k, toZModPow k (f k) = toZModPow k a) :
+    Filter.Tendsto f Filter.atTop (nhds a) := by
+  refine Metric.tendsto_atTop.mpr fun ε hε ↦ ?_
+  obtain ⟨j, hj⟩ := PadicInt.exists_pow_neg_lt p hε
+  refine ⟨j, fun k hjk ↦ ((dist_le_pow_iff_toZModPow_eq j).mpr ?_).trans_lt hj⟩
+  rw [← cast_toZModPow j k hjk, h k, cast_toZModPow j k hjk]
 
 /-- Truncation modulo `p ^ n` is continuous: its fibres are the closed balls of radius
 `p ^ (-n)`, which are open because the `p`-adic distance is ultrametric. -/
@@ -645,6 +656,17 @@ theorem unitsMap_unitsToZModPow {m n : ℕ} (h : p ^ m ∣ p ^ n) (u : ℤ_[p]ˣ
 theorem unitsToZModPow_zero_apply (u : ℤ_[p]ˣ) : unitsToZModPow 0 u = 1 := by
   have : Subsingleton (ZMod (p ^ 0)) := by rw [pow_zero]; infer_instance
   exact Subsingleton.elim _ _
+
+/-- A sequence in `ℤ_[p]ˣ` agreeing with `a` modulo `p ^ k` at step `k` converges to `a`. -/
+theorem tendsto_of_forall_unitsToZModPow_eq {f : ℕ → ℤ_[p]ˣ} {a : ℤ_[p]ˣ}
+    (h : ∀ k, unitsToZModPow k (f k) = unitsToZModPow k a) :
+    Filter.Tendsto f Filter.atTop (nhds a) := by
+  rw [Units.isInducing_embedProduct.tendsto_nhds_iff, Prod.tendsto_iff]
+  refine ⟨tendsto_of_forall_toZModPow_eq fun k ↦ ?_,
+    MulOpposite.continuous_op.continuousAt.tendsto.comp
+      (tendsto_of_forall_toZModPow_eq fun k ↦ ?_)⟩
+  · simp only [Function.comp_apply, Units.embedProduct_apply, ← coe_unitsToZModPow_apply, h k]
+  · simp only [← coe_unitsToZModPow_apply, map_inv, h k]
 
 /-- Every `p`-adically separated commutative ring admits at most one ring homomorphism from `ℤ_[p]`:
 any two ring homomorphisms agree modulo `p ^ n` because every `c : ℤ_[p]` is congruent modulo
