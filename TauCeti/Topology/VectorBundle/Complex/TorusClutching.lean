@@ -119,9 +119,6 @@ variable [TopologicalSpace X] [FiniteDimensional ℂ F]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
   [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)]
 
-/-- The finite-dimensional model fibre is complete, as `TauCeti.exists_continuous_frame` needs. -/
-private local instance : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
-
 /-! ### Torus frames -/
 
 /-- A **torus frame** of `E` along a map `u : I² → X` of the square: a family of complex-linear
