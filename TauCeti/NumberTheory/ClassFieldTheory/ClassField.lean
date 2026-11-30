@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.AbelianLayer
 import TauCeti.FieldTheory.Galois.ContinuousAction
+import TauCeti.NumberTheory.NumberField.FixedField
 
 /-!
 # The field cut out by an open normal subgroup of the absolute Galois group
@@ -145,7 +146,7 @@ instance isGalois_classField (V : OpenNormalSubgroup (AbsoluteGaloisGroup F)) :
 finite extension of `F`. -/
 instance numberField_classField [NumberField F] (V : OpenNormalSubgroup (AbsoluteGaloisGroup F)) :
     NumberField (classField F V) :=
-  .of_module_finite F _
+  OpenSubgroup.numberField_fixedPoints V.toOpenSubgroup
 
 /-- Cutting out the class field of `V` and then taking the open normal subgroup that fixes it
 recovers `V`. -/

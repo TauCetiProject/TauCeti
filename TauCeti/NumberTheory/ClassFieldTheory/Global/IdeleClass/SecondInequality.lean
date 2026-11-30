@@ -8,10 +8,10 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FirstInequality
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Kummer.Index
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.FieldTheory.Galois.ContinuousAction
 import TauCeti.NumberTheory.ClassFieldTheory.ClassField
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.CoprimeNorm
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.PrimeDegree
+import TauCeti.NumberTheory.NumberField.FixedField
 
 /-!
 # The second fundamental inequality
@@ -94,12 +94,10 @@ private theorem natCard_normQuotient_le_of_le_fixingSubgroup
     Nat.card (Lay.NormQuotient (globalFormation K)) ≤ p := by
   have hle : fixedField Lay.ground.toSubgroup ≤ fixedField Lay.top.toSubgroup :=
     fixedField_le (OpenSubgroup.toSubgroup_le.2 Lay.top_le_ground)
-  have : FiniteDimensional K (fixedField Lay.ground.toSubgroup) :=
-    OpenSubgroup.finiteDimensional_fixedPoints Lay.ground
-  have : FiniteDimensional K (fixedField Lay.top.toSubgroup) :=
-    OpenSubgroup.finiteDimensional_fixedPoints Lay.top
-  have : NumberField (fixedField Lay.ground.toSubgroup) := .of_module_finite K _
-  have : NumberField (fixedField Lay.top.toSubgroup) := .of_module_finite K _
+  have : NumberField (fixedField Lay.ground.toSubgroup) :=
+    OpenSubgroup.numberField_fixedPoints Lay.ground
+  have : NumberField (fixedField Lay.top.toSubgroup) :=
+    OpenSubgroup.numberField_fixedPoints Lay.top
   let := (IntermediateField.inclusion hle).toRingHom.toAlgebra
   have : IsScalarTower (fixedField Lay.ground.toSubgroup) (fixedField Lay.top.toSubgroup)
       (SeparableClosure K) := .of_algebraMap_eq fun _ ↦ rfl

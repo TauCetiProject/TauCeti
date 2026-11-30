@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.GroupTheory.GroupAction.Effective
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
@@ -207,13 +208,12 @@ the stabilizer of `x` is open. -/
 theorem isLocallyConstant_smul {G X : Type*} [Group G] [TopologicalSpace G]
     [ContinuousConstSMul G G] [MulAction G X] {x : X}
     (hx : IsOpen (MulAction.stabilizer G x : Set G)) :
-    IsLocallyConstant fun g : G ↦ g • x :=
-  (IsLocallyConstant.iff_exists_open _).2 fun g ↦
-    ⟨(g⁻¹ * ·) ⁻¹' (MulAction.stabilizer G x : Set G),
-      hx.preimage (continuous_const_smul g⁻¹),
-      by simp, fun g' hg' ↦ by
-        rw [Set.mem_preimage, SetLike.mem_coe, MulAction.mem_stabilizer_iff, mul_smul] at hg'
-        exact inv_smul_eq_iff.mp hg'⟩
+    IsLocallyConstant fun g : G ↦ g • x := by
+  refine isLocallyConstant_of_isOpen_rightTranslationStabilizer ?_
+  convert hx using 2
+  ext g
+  simp only [mem_rightTranslationStabilizer, MulAction.mem_stabilizer_iff]
+  exact ⟨fun h ↦ by simpa using h 1, fun h y ↦ by rw [mul_smul, h]⟩
 
 /-- In a compact group with continuous left multiplication, any point whose stabilizer is open has
 a finite orbit. -/

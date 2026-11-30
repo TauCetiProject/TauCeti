@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Profinite
-import Mathlib.FieldTheory.Galois.Infinite
-import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Periods
+import Mathlib.FieldTheory.Galois.Infinite
+import TauCeti.FieldTheory.Galois.ContinuousAction
+import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # CM class functions and their finite quotients
@@ -138,7 +139,7 @@ theorem mem_iff_exists_finiteGaloisIntermediateField [IsLeftCancelAdd k]
     let H : ClosedSubgroup Gal(L/F) := ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
     let K : FiniteGaloisIntermediateField F L :=
       { toIntermediateField := IntermediateField.fixedField U.toSubgroup
-        finiteDimensional := IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen }
+        finiteDimensional := Subgroup.finiteDimensional_fixedPoints_of_isOpen U.isOpen }
     have : FiniteDimensional F K := K.finiteDimensional
     let e : Gal(L/F) ⧸ U.toSubgroup ≃* Gal(K/F) := InfiniteGalois.normalAutEquivQuotient H
     have he (x : Gal(L/F)) : e x = AlgEquiv.restrictNormalHom K x :=

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.CharacterCarry
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.LayerInvariant
-import TauCeti.FieldTheory.Galois.ContinuousAction
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.PrimeDegree
@@ -18,6 +17,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.PrimeDegreeDecomposition
 import TauCeti.NumberTheory.Cyclotomic.FixingSubgroup
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.FixedField
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Conjugation
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -975,9 +975,8 @@ theorem exists_ideleSumLocalInv_eq_apply_absoluteGaloisGroupMap
   -- The fixed field `F` of the ground `U` of the layer, a number field with `G_F = U`.
   obtain ⟨F, _, hF⟩ : ∃ F : IntermediateField K (SeparableClosure K),
       NumberField F ∧ L.ground.toSubgroup = F.fixingSubgroup :=
-    ⟨_, have : FiniteDimensional K (IntermediateField.fixedField L.ground.toSubgroup) :=
-        OpenSubgroup.finiteDimensional_fixedPoints L.ground
-      NumberField.of_module_finite K _, toSubgroup_eq_fixingSubgroup_of_fixedField_eq rfl⟩
+    ⟨_, OpenSubgroup.numberField_fixedPoints L.ground,
+      toSubgroup_eq_fixingSubgroup_of_fixedField_eq rfl⟩
   -- On `F`, the embedding `τ` extends an embedding `τ'` of a completion `F_w` above `v`. The type
   -- ascription reads `τ'` with the ring structure of `K_vˢ` used in the statements below.
   obtain ⟨w, _, τ', hτ⟩ : ∃ (w : HeightOneSpectrum (𝓞 F)) (_ : w.asIdeal.LiesOver v.asIdeal)
