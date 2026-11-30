@@ -151,9 +151,16 @@ theorem zetaZeroMult_eq_analyticOrderNatAt_riemannZeta {z : ℂ} (hg : Gammaℝ 
     filter_upwards [eventually_ne_nhds h₀] with s hs
     simpa only [Pi.mul_apply, div_eq_mul_inv] using riemannZeta_def_of_ne_zero hs
   have hΛ := analyticAt_completedRiemannZeta h₀ h₁
-  rw [zetaZeroMult_def, meromorphic_completedRiemannZeta.meromorphicOn.divisor_eq_analyticOrderNatAt
-    hΛ (mem_univ z), Int.toNat_natCast, analyticOrderNatAt, analyticOrderNatAt,
-    analyticOrderAt_congr heq, analyticOrderAt_mul hΛ hG, hord, add_zero]
+  have hΛord : zetaZeroMult z = analyticOrderNatAt completedRiemannZeta z := by
+    simp only [zetaZeroMult_def,
+      meromorphic_completedRiemannZeta.meromorphicOn.divisor_eq_analyticOrderNatAt hΛ (mem_univ z),
+      Int.toNat_natCast]
+  have hζord : analyticOrderAt riemannZeta z = analyticOrderAt completedRiemannZeta z := by
+    calc
+      _ = analyticOrderAt (completedRiemannZeta * (fun s ↦ (Gammaℝ s)⁻¹)) z :=
+        analyticOrderAt_congr heq
+      _ = _ := by simp only [analyticOrderAt_mul hΛ hG, hord, add_zero]
+  simpa only [analyticOrderNatAt, hζord] using hΛord
 
 /-- Every point of positive zero multiplicity lies in the open critical strip `0 < Re ρ < 1`. -/
 theorem re_mem_Ioo_of_zetaZeroMult_ne_zero {ρ : ℂ} (hρ : zetaZeroMult ρ ≠ 0) :

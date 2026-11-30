@@ -29,14 +29,9 @@ theorem exists_sum_zetaZeroMult_le_of_abs_im_sub_le :
     ∃ C > (0 : ℝ), ∀ (t : ℝ) (s : Finset ℂ), (∀ z ∈ s, |z.im - t| ≤ 1) →
       (∑ z ∈ s, (zetaZeroMult z : ℝ)) ≤ C * Real.log (|t| + 2) := by
   classical
-  obtain ⟨C, hC⟩ := exists_finsum_analyticOrderAt_riemannZeta_le 2 4
-  refine ⟨|C| + 1, by positivity, fun t s hs ↦ ?_⟩
-  let c : ℂ := 2 + t * I
-  let A := riemannZetaZerosClosedBall c 4
-  have hc : c.im = t := by simp [c]
-  have hsum := hC c (by simp [c])
-  rw [finsum_subtype_riemannZeta_eq_sum c 4
-    (fun z ↦ ((analyticOrderAt riemannZeta z).toNat : ℝ)), hc] at hsum
+  obtain ⟨C, hC₀, hC⟩ := exists_sum_analyticOrderAt_riemannZetaZerosClosedBall_le 2 4
+  refine ⟨C, hC₀, fun t s hs ↦ ?_⟩
+  let A := riemannZetaZerosClosedBall (2 + t * I) 4
   have hsub : s.filter (fun z ↦ zetaZeroMult z ≠ 0) ⊆ A := by
     intro z hz
     obtain ⟨hz, hm⟩ := Finset.mem_filter.mp hz
@@ -53,10 +48,7 @@ theorem exists_sum_zetaZeroMult_le_of_abs_im_sub_le :
         (Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ by positivity)
       have hre := re_mem_Ioo_of_zetaZeroMult_ne_zero (Finset.mem_filter.mp hz).2
       exact_mod_cast zetaZeroMult_eq_analyticOrderNatAt_riemannZeta (Gammaℝ_ne_zero_of_re_pos hre.1)
-    _ ≤ C * Real.log (|t| + 2) := hsum
-    _ ≤ (|C| + 1) * Real.log (|t| + 2) :=
-      mul_le_mul_of_nonneg_right (by linarith [le_abs_self C])
-        (Real.log_nonneg (by linarith [abs_nonneg t]))
+    _ ≤ C * Real.log (|t| + 2) := hC t
 
 /-- The completed zeta multiplicities with absolute ordinate in `(T, T + 1]` have total
 at most a constant times `log (T + 2)`, uniformly for `T ≥ 0`. -/
