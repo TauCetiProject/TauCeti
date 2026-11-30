@@ -66,6 +66,8 @@ characteristic zero none of those numbers `c_{p^k}` is a root of unity: unlike t
 * `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_mul_one_sub_pow_of_not_dvd`:
   `c_m * (1 - ζ_m ^ p') = 1 - ζ_m` if `p` is a prime not dividing `m` (when `Φ_{mp}` is irreducible
   over `K`).
+* `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_eq_of_field_eq_bot`:
+  `c_m = Φ_{mp}(1)` when `K(ζ_m) = K` and `Φ_{mp}` is irreducible over `K`.
 * `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_one`: `c_1 = p` (for prime `p` with
   `Φ_p` irreducible over `K`).
 * `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_two`: `c_2 = 1` when `p` has an odd
@@ -173,17 +175,22 @@ theorem norm_extendedCyclotomicNumber (hirr : Irreducible (cyclotomic (m * p) K)
   rw [extendedCyclotomicNumber_def, Algebra.norm_norm,
     (T.isPrimitiveRoot_zeta K (m * p)).norm_one_sub_eq_eval_cyclotomic hirr]
 
+/-- **Value when `K(ζ_m) = K`**: `c_m = Φ_{mp}(1)`, when `Φ_{mp}` is irreducible over `K`. -/
+theorem extendedCyclotomicNumber_eq_of_field_eq_bot (hbot : T.field K m = ⊥)
+    (hirr : Irreducible (cyclotomic (m * p) K)) :
+    T.extendedCyclotomicNumber K p m =
+      algebraMap K (T.field K m) ((cyclotomic (m * p) K).eval 1) := by
+  have hfin : Module.finrank K (T.field K m) = 1 := finrank_eq_one_iff.2 hbot
+  have h : algebraMap K (T.field K m) (Algebra.norm K (T.extendedCyclotomicNumber K p m)) =
+      T.extendedCyclotomicNumber K p m :=
+    Algebra.algebraMap_norm_of_finrank_eq_one hfin _
+  rw [← h, T.norm_extendedCyclotomicNumber K m hirr]
+
 /-- **The conductor-one value** `c_1 = p`, for a prime `p` with `Φ_p` irreducible over `K`. -/
 theorem extendedCyclotomicNumber_one [Fact p.Prime] (hirr : Irreducible (cyclotomic p K)) :
     T.extendedCyclotomicNumber K p 1 = p := by
-  -- `K(ζ_1) = K`, so `c_1` is the image of its own norm down to `K`, which is `Φ_p(1) = p`.
-  obtain ⟨a, ha⟩ : (T.extendedCyclotomicNumber K p 1 : Ω) ∈ (⊥ : IntermediateField K Ω) :=
-    T.field_one K ▸ (T.extendedCyclotomicNumber K p 1).property
-  have hx : T.extendedCyclotomicNumber K p 1 = algebraMap K (T.field K 1) a := Subtype.ext ha.symm
-  have hnorm := T.norm_extendedCyclotomicNumber K 1 (by rwa [one_mul])
-  rw [one_mul, eval_one_cyclotomic_prime, hx, Algebra.norm_algebraMap,
-    finrank_eq_one_iff.2 (T.field_one K), pow_one] at hnorm
-  rw [hx, hnorm, map_natCast]
+  rw [T.extendedCyclotomicNumber_eq_of_field_eq_bot K 1 (T.field_one K) (by rwa [one_mul]),
+    one_mul, eval_one_cyclotomic_prime, map_natCast]
 
 /-- **The `p`-power cyclotomic numbers have norm `p`**: `N_{K(ζ_{p^k})/K}(c_{p^k}) = p` for every
 `k`, for a prime `p` with `Φ_{p^{k+1}}` irreducible over `K`. -/
@@ -213,19 +220,14 @@ theorem extendedCyclotomicNumber_two (hp : ∃ q : ℕ, q.Prime ∧ q ≠ 2 ∧ 
     (hirr : Irreducible (cyclotomic (2 * p) K)) :
     T.extendedCyclotomicNumber K p 2 = 1 := by
   obtain ⟨q₀, hq₀, hq₀2, hq₀p⟩ := hp
-  obtain ⟨a, ha⟩ : (T.extendedCyclotomicNumber K p 2 : Ω) ∈ (⊥ : IntermediateField K Ω) :=
-    T.field_two K ▸ (T.extendedCyclotomicNumber K p 2).property
-  have hx : T.extendedCyclotomicNumber K p 2 = algebraMap K (T.field K 2) a := Subtype.ext ha.symm
-  have hnorm := T.norm_extendedCyclotomicNumber K 2 hirr
   have hnp : ∀ {q : ℕ}, q.Prime → ∀ k : ℕ, q ^ k ≠ 2 * p := fun {q} hq k hk ↦ by
     have h2q : 2 = q := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hq).1
       (Nat.prime_two.dvd_of_dvd_pow (hk ▸ dvd_mul_right 2 p))
     have hq₀q : q₀ = q := (Nat.prime_dvd_prime_iff_eq hq₀ hq).1
       (hq₀.dvd_of_dvd_pow (hk ▸ dvd_mul_of_dvd_right hq₀p 2))
     exact hq₀2 (hq₀q.trans h2q.symm)
-  rw [eval_one_cyclotomic_not_prime_pow hnp, hx, Algebra.norm_algebraMap,
-    finrank_eq_one_iff.2 (T.field_two K), pow_one] at hnorm
-  rw [hx, hnorm, map_one]
+  rw [T.extendedCyclotomicNumber_eq_of_field_eq_bot K 2 (T.field_two K) hirr,
+    eval_one_cyclotomic_not_prime_pow hnp, map_one]
 
 section NormRelations
 
@@ -269,6 +271,18 @@ private theorem algebraMap_zeta_mul_eq_pow :
       Nat.mul_div_cancel_left _ (Nat.mul_pos (NeZero.pos m) (NeZero.pos p))]
   rw [T.algebraMap_zeta K ⟨ℓ, (Nat.mul_right_comm m p ℓ).symm⟩, hdiv]
 
+private theorem isPrimitiveRoot_zeta_mul_comm :
+    IsPrimitiveRoot (T.zeta K (m * ℓ * p)) (m * p * ℓ) := by
+  rw [Nat.mul_right_comm m p ℓ]
+  exact T.isPrimitiveRoot_zeta K (m * ℓ * p)
+
+omit [Field Ω] [Algebra K Ω] [NeZero p] [NeZero m] [NeZero ℓ] in
+private theorem irreducible_cyclotomic_mul_comm {m ℓ p : ℕ}
+    (hirr : Irreducible (cyclotomic (m * ℓ * p) K)) :
+    Irreducible (cyclotomic (m * p * ℓ) K) := by
+  rw [Nat.mul_right_comm m p ℓ]
+  exact hirr
+
 /-- **Auxiliary-prime norm relation when `ℓ ∣ mp`**: `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m`,
 provided `Φ_{mℓp}` is irreducible over `K`. This covers both the auxiliary-prime case `ℓ ∣ m` and
 the `p`-tower case `ℓ = p`. -/
@@ -277,13 +291,11 @@ theorem norm_extendedCyclotomicNumber_mul_of_dvd
     letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
     Algebra.norm (T.field K m) (T.extendedCyclotomicNumber K p (m * ℓ)) =
       T.extendedCyclotomicNumber K p m := by
-  have hζ : IsPrimitiveRoot (T.zeta K (m * ℓ * p)) (m * p * ℓ) := by
-    rw [Nat.mul_right_comm m p ℓ]; exact T.isPrimitiveRoot_zeta K (m * ℓ * p)
-  have hirr' : Irreducible (cyclotomic (m * p * ℓ) K) := by
-    rw [Nat.mul_right_comm m p ℓ]; exact hirr
-  simpa only [extendedCyclotomicNumber_def] using hζ.norm_norm_one_sub_of_dvd
-    (M := T.field K (m * p)) (N := T.field K (m * ℓ * p))
-    (K := T.field K m) (L := T.field K (m * ℓ)) hirr' (T.algebraMap_zeta_mul_eq_pow K m) h
+  simpa only [extendedCyclotomicNumber_def] using
+    (T.isPrimitiveRoot_zeta_mul_comm K m).norm_norm_one_sub_of_dvd
+      (M := T.field K (m * p)) (N := T.field K (m * ℓ * p))
+      (K := T.field K m) (L := T.field K (m * ℓ))
+      (irreducible_cyclotomic_mul_comm K hirr) (T.algebraMap_zeta_mul_eq_pow K m) h
 
 /-- **Auxiliary-prime norm relation for `c` when `ℓ` is prime to `mp`**:
 `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) * σ_ℓ⁻¹(c_m) = c_m` provided `Φ_{mℓp}` is irreducible over `K`
@@ -302,14 +314,11 @@ theorem norm_extendedCyclotomicNumber_mul_autEquivPow_symm_inv_apply [Fact ℓ.P
           (T.extendedCyclotomicNumber K p m) =
       T.extendedCyclotomicNumber K p m := by
   have := IsCyclotomicExtension.neZero' (m * ℓ * p) K (T.field K (m * ℓ * p))
-  have hζ : IsPrimitiveRoot (T.zeta K (m * ℓ * p)) (m * p * ℓ) := by
-    rw [Nat.mul_right_comm m p ℓ]; exact T.isPrimitiveRoot_zeta K (m * ℓ * p)
-  have hirr' : Irreducible (cyclotomic (m * p * ℓ) K) := by
-    rw [Nat.mul_right_comm m p ℓ]; exact hirr
   simpa only [extendedCyclotomicNumber_def] using
-    hζ.norm_norm_one_sub_mul_autEquivPow_symm_inv_apply
+    (T.isPrimitiveRoot_zeta_mul_comm K m).norm_norm_one_sub_mul_autEquivPow_symm_inv_apply
       (M := T.field K (m * p)) (N := T.field K (m * ℓ * p))
-      (K := T.field K m) (L := T.field K (m * ℓ)) hirr' (T.algebraMap_zeta_mul_eq_pow K m)
+      (K := T.field K m) (L := T.field K (m * ℓ))
+      (irreducible_cyclotomic_mul_comm K hirr) (T.algebraMap_zeta_mul_eq_pow K m)
       (TauCeti.irreducible_cyclotomic_of_dvd hirr (dvd_mul_of_dvd_left (dvd_mul_right m ℓ) p))
       (dvd_mul_right m p) hcop
 
