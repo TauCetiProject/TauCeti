@@ -61,7 +61,8 @@ parallel notion of Hölder continuity.
 * `TauCeti.HolderSpace.norm_le_norm_of_apply_comp`: an element whose values are those of `F` along
   a map `ι` with `edist (ι x) (ι y) ^ β ≤ edist x y ^ α` has norm at most `‖F‖`.
 * `TauCeti.HolderSpace.ofHolderOnWith`: promotes a `HolderOnWith` map (`0 < α`) on a compact set
-  to `HolderSpace`.
+  to `HolderSpace`; on a bounded set, `TauCeti.HolderSpace.exists_apply_eq_of_holderOnWith` gives
+  an element of `HolderSpace` with the same values.
 
 ## References
 
@@ -904,6 +905,18 @@ theorem norm_ofHolderOnWith_le (hα : 0 < α) {s : Set X} (hs : IsCompact s) {M 
     ‖ofHolderOnWith hα hs hf‖ ≤ M + K :=
   norm_le_of_norm_le_of_holderWith hM0 (fun x ↦ by simpa using hM x x.property) fun x y ↦ by
     simpa [Subtype.edist_eq] using hf x x.property y y.property
+
+/-- For `0 < α`, an `α`-Hölder map on a bounded set `s` is bounded there, so its restriction to
+`s` is an element of `HolderSpace α s Y`. Unlike `TauCeti.HolderSpace.ofHolderOnWith`, `s` need not
+be compact, as for an open domain. -/
+theorem exists_apply_eq_of_holderOnWith (hα : 0 < α) {s : Set X} (hs : Bornology.IsBounded s)
+    {K : ℝ≥0} {f : X → Y} (hf : HolderOnWith K α f s) :
+    ∃ g : HolderSpace α s Y, ∀ x : s, g x = f x := by
+  obtain ⟨C, hC⟩ := (hf.isBounded_image hs).exists_norm_le
+  refine ⟨ofBoundedContinuousFunction
+    (BoundedContinuousFunction.ofNormedAddCommGroup (s.domRestrict f)
+      ((hf.continuousOn hα).domRestrict) C fun x ↦ hC _ (Set.mem_image_of_mem f x.property))
+    (HolderWith.memHolder (C := K) (HolderWith.restrict_iff.2 hf)), fun x ↦ rfl⟩
 
 end ofHolderOnWith
 
