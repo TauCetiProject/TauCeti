@@ -149,6 +149,11 @@ end Points
 
 /-! ### Series identities -/
 
+/-- `[a b] = [a] ∘ [b]` as power series: `[a b](X) = [a]([b](X))`. -/
+theorem act_mul_toPowerSeries (a b : A) :
+    (ρ.act (a * b)).toPowerSeries = (ρ.act a).toPowerSeries.subst (ρ.act b).toPowerSeries := by
+  rw [ρ.act_mul, FormalGroupHom.comp_toPowerSeries]
+
 /-- `[0] = 0`. -/
 @[simp]
 theorem act_zero : (ρ.act 0).toPowerSeries = 0 := by

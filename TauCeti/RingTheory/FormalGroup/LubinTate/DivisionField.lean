@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.RingTheory.Polynomial.Distinguished
 import TauCeti.RingTheory.FormalGroup.Basic
 
 /-!
@@ -70,10 +71,10 @@ public section
 
 noncomputable section
 
-namespace TauCeti
-
 open Polynomial IsLocalRing
 open scoped IntermediateField
+
+namespace TauCeti
 
 /-- The binomial `X ^ q + π X` is a Lubin–Tate polynomial for `π` when `π` lies in the maximal
 ideal and `q ≥ 2`. -/
@@ -117,12 +118,6 @@ theorem aeval_zero_iterate (hf : IsLubinTatePolynomial π q f) (n : ℕ) :
     aeval (0 : B) (f.comp^[n] X) = 0 :=
   hf.aeval_iterate_eq_zero_of_le n.zero_le (aeval_X 0)
 
-/-- Every coefficient below `n` of a polynomial reducing to `X ^ n` lies in the maximal ideal. -/
-private theorem coeff_mem_maximalIdeal_of_map_residue_eq_X_pow {p : O[X]} {n i : ℕ}
-    (hp : p.map (residue O) = X ^ n) (hi : i < n) : p.coeff i ∈ maximalIdeal O := by
-  rw [← residue_eq_zero_iff, ← coeff_map, hp, coeff_X_pow]
-  simp [hi.ne]
-
 /-- A Lubin–Tate polynomial for a nonunit has degree at least `2`. -/
 theorem two_le (hπ : ¬IsUnit π) (hf : IsLubinTatePolynomial π q f) : 2 ≤ q := by
   have hq := hf.isLubinTateSeries.exponent_ne_zero
@@ -134,10 +129,9 @@ theorem two_le (hπ : ¬IsUnit π) (hf : IsLubinTatePolynomial π q f) : 2 ≤ q
 
 /-- The iterates of a Lubin–Tate polynomial are distinguished at the maximal ideal. -/
 theorem isDistinguishedAt_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) :
-    Polynomial.IsDistinguishedAt (f.comp^[m] X) (maximalIdeal O) where
-  monic := (hf.isMonicOfDegree_iterate m).monic
-  mem hi := coeff_mem_maximalIdeal_of_map_residue_eq_X_pow (hf.map_residue_iterate m)
-    (hi.trans_eq (hf.isMonicOfDegree_iterate m).natDegree_eq)
+    Polynomial.IsDistinguishedAt (f.comp^[m] X) (maximalIdeal O) :=
+  .of_monic_of_map_residue_eq_X_pow (hf.isMonicOfDegree_iterate m).monic
+    (by rw [hf.map_residue_iterate, (hf.isMonicOfDegree_iterate m).natDegree_eq])
 
 end Iterate
 
@@ -215,12 +209,6 @@ variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π :
 variable (hπ : Irreducible π) (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f)
 include hπ hf
 
-private theorem act_mul (a b : O) :
-    ((hf.isLubinTateSeries.formalModule hπ).act (a * b)).toPowerSeries =
-      ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries.subst
-        ((hf.isLubinTateSeries.formalModule hπ).act b).toPowerSeries := by
-  rw [FormalModule.act_mul, FormalGroupHom.comp_toPowerSeries]
-
 /-- `[π ^ k]_f` is the `k`-th iterate of `f`. -/
 theorem formalModule_act_pow (k : ℕ) :
     ((hf.isLubinTateSeries.formalModule hπ).act (π ^ k)).toPowerSeries =
@@ -231,8 +219,9 @@ theorem formalModule_act_pow (k : ℕ) :
     have hk : PowerSeries.HasSubst ((f.comp^[k] X : O[X]) : PowerSeries O) :=
       .of_constantCoeff_zero' (by
         simpa [coeff_zero_eq_eval_zero] using hf.aeval_zero_iterate (B := O) k)
-    rw [pow_succ', act_mul hπ hf, ih, IsLubinTateSeries.formalModule_act_uniformizer,
-      PowerSeries.subst_coe hk, Function.iterate_succ_apply', comp_eq_aeval]
+    rw [pow_succ', FormalModule.act_mul_toPowerSeries, ih,
+      IsLubinTateSeries.formalModule_act_uniformizer, PowerSeries.subst_coe hk,
+      Function.iterate_succ_apply', comp_eq_aeval]
     simpa [coeToPowerSeries.algHom_apply] using
       aeval_algHom_apply (coeToPowerSeries.algHom (R := O) O) (f.comp^[k] X) f
 
@@ -244,7 +233,7 @@ theorem aeval_aevalRoot_formalModule_act {s : B} (hs : aeval s (f.comp^[m] X) = 
       ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries) (f.comp^[m] X) = 0 := by
   set ρ := hf.isLubinTateSeries.formalModule hπ
   rw [Polynomial.IsDistinguishedAt.aeval_aevalRoot _ _ _ (ρ.act a).hasSubst,
-    ← formalModule_act_pow hπ hf, ← act_mul hπ hf, mul_comm, act_mul hπ hf,
+    ← formalModule_act_pow hπ hf, ← ρ.act_mul_toPowerSeries, mul_comm, ρ.act_mul_toPowerSeries,
     Polynomial.IsDistinguishedAt.aevalRoot_subst _ _ (ρ.act _).hasSubst (by
       rw [formalModule_act_pow hπ hf, Polynomial.IsDistinguishedAt.aevalRoot_coe, hs,
         hf.aeval_zero_iterate])]
@@ -259,7 +248,7 @@ theorem aevalRoot_formalModule_act_mul {s : B} (hs : aeval s (f.comp^[m] X) = 0)
         ((hf.isLubinTateSeries.formalModule hπ).act (a * b)).toPowerSeries =
       (hf.isDistinguishedAt_iterate m).aevalRoot (aeval_aevalRoot_formalModule_act hπ hf hs b)
         ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries := by
-  rw [act_mul hπ hf, Polynomial.IsDistinguishedAt.aevalRoot_subst _ _
+  rw [FormalModule.act_mul_toPowerSeries, Polynomial.IsDistinguishedAt.aevalRoot_subst _ _
     ((hf.isLubinTateSeries.formalModule hπ).act b).hasSubst]
 
 /-- If `t` is a root of the `m`-th iterate but not of the `(m - 1)`-st, then `[a]_f(t)` determines
