@@ -20,6 +20,12 @@ parameters where it carries meaning; total accessors such as `TowerData.kernel` 
 zero. The structure `TowerBounds` collects the support, periodicity, wave, Poisson, lift and
 block hypotheses under which the tower inequality in `TauCeti.Analysis.Fourier.LargeSieve.Tower`
 holds.
+
+## References
+
+* Levent Alpöge's `Formalism.FourierDecayAlt.TB.Data` in
+  `src/Formalism/HermitianCurvature/StatementTB.lean` at commit `40e56ba` of
+  <https://github.com/leanprover-community/riemann-hypothesis>.
 -/
 
 public section
@@ -377,10 +383,6 @@ noncomputable def blockPairing (ε : ℝ) {i j : ℕ} (hj : j < i) (w : W)
 def slice {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (t : Eˣ) : Matrix Y Y ℂ :=
   (D.kernel i).submatrix (fun p : Y => Point.snoc p hj t) (fun p : Y => Point.snoc p hj t)
 
-/-- Restrict a kernel to a finite set. -/
-def restrict {P : Type*} (M : Matrix P P ℂ) (Y : Finset P) : Matrix Y Y ℂ :=
-  M.submatrix Subtype.val Subtype.val
-
 /-- The pivots of a fixed coset in a given finite pivot set. -/
 noncomputable def cosetPivots (B : AddSubgroup E) (S : Finset Eˣ) (a : E ⧸ B) :
     Finset Eˣ :=
@@ -408,9 +410,6 @@ def blockKernel {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (S : Finset 
 theorem majorant_def (r : Fin f → ℝ) (x : E) :
     D.majorant r x = ∏ v, min 1 ((r v / D.absAt v x) ^ D.exponent) := (rfl)
 
-theorem restrict_eq_submatrix {P : Type*} (M : Matrix P P ℂ) (Y : Finset P) :
-    restrict M Y = M.submatrix Subtype.val Subtype.val := (rfl)
-
 theorem pairing_def (ε : ℝ) {i : ℕ} (w : W) (Y : Finset (Point Eˣ i)) (κ : Matrix Y Y ℂ) :
     D.pairing ε w Y κ = (∑ p, ∑ q, κ p q * D.gram ε i w p q).re / D.weight w := (rfl)
 
@@ -423,19 +422,18 @@ theorem blockKernel_eq_submatrix {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ
     D.blockKernel hj Y S = (D.kernel i).submatrix (fun p : Y × S => Point.snoc p.1 hj p.2)
       (fun p : Y × S => Point.snoc p.1 hj p.2) := (rfl)
 
-@[simp] theorem restrict_apply {P : Type*} (M : Matrix P P ℂ) (Y : Finset P) (p q : Y) :
-    restrict M Y p q = M p q := (rfl)
-
 theorem pairing_eq_hadamardPairing (ε : ℝ) {i : ℕ} (w : W) (Y : Finset (Point Eˣ i))
     (κ : Matrix Y Y ℂ) :
-    D.pairing ε w Y κ = Matrix.hadamardPairing (restrict (D.gram ε i w) Y) κ (D.weight w) := by
+    D.pairing ε w Y κ = Matrix.hadamardPairing ((D.gram ε i w).submatrix (↑) (↑)) κ
+      (D.weight w) := by
   rw [Matrix.hadamardPairing_def]
   rfl
 
 /-- The pairing with a positive semidefinite matrix is nonnegative when the restricted
 regularized Gram kernel is positive semidefinite. -/
 theorem pairing_nonneg {ε : ℝ} {i : ℕ} {w : W} {Y : Finset (Point Eˣ i)} {κ : Matrix Y Y ℂ}
-    (hG : (restrict (D.gram ε i w) Y).PosSemidef) (hκ : κ.PosSemidef) :
+    (hG : ((D.gram ε i w).submatrix (↑) (↑) : Matrix Y Y ℂ).PosSemidef)
+    (hκ : κ.PosSemidef) :
     0 ≤ D.pairing ε w Y κ := by
   rw [pairing_eq_hadamardPairing]
   exact Matrix.hadamardPairing_nonneg hG hκ (D.weight_pos w).le
@@ -498,13 +496,12 @@ structure TowerBounds {E W : Type*} [Field E] [Fintype W] {L f : ℕ}
   /-- The volume factor of each proper prefix of a block lies in `[0, separation ^ (-2 f)]`. -/
   volume_mem : ∀ b s, 1 ≤ b → 1 ≤ s → b + s ≤ L + 1 →
     D.volume b s ∈ Set.Icc (0 : ℝ) (D.separation ^ (2 * f))⁻¹
-  /-- The kernel at each level is positive semidefinite on every finite set of points. -/
-  kernel_pos : ∀ i ≤ L + 1, ∀ Y : Finset (Point Eˣ i), (restrict (D.kernel i) Y).PosSemidef
+  /-- The kernel at each level is positive semidefinite. -/
+  kernel_pos : ∀ i ≤ L + 1, (D.kernel i).PosSemidef
   /-- The kernel at level `0` is `1` at the empty point. -/
   kernel_zero : D.kernel 0 .nil .nil = 1
-  /-- The regularized Gram kernels at positive regularization are positive semidefinite on
-  every finite set of points. -/
-  gram_pos : ∀ ε > 0, ∀ i ≤ L + 1, ∀ w Y, (restrict (D.gram ε i w) Y).PosSemidef
+  /-- The Gram kernels at positive regularization are positive semidefinite. -/
+  gram_pos : ∀ ε > 0, ∀ i ≤ L + 1, ∀ w, (D.gram ε i w).PosSemidef
   /-- On two points whose prefixes have the same level `j` and whose final pivots are distinct,
   a nonzero kernel value requires that the final block is not a unit block at the top level and
   that the inverse pivots differ by an element of the support lattice of the block. -/
@@ -521,16 +518,16 @@ structure TowerBounds {E W : Type*} [Field E] [Fintype W] {L f : ℕ}
       ∀ {i j} (hj : j < i), i ≤ L + 1 →
       ∀ (Y : Finset (Point Eˣ j)), (∀ p ∈ Y, p.Fits (fun b s => Sg b s)) →
       (∀ t ∈ Sg (j + 1) (i - j),
-        (restrict (Th i j t) Y - D.slice hj Y t).PosSemidef) ∧
+        (((Th i j t).submatrix (↑) (↑) : Matrix Y Y ℂ) - D.slice hj Y t).PosSemidef) ∧
       (∀ t ∈ Sg (j + 1) (i - j), ∀ u ∈ Sg (j + 1) (i - j),
         QuotientAddGroup.mk (s := D.lattice (j + 1) (i - j)) (t : E) =
           QuotientAddGroup.mk (u : E) →
-        restrict (Th i j t) Y = restrict (Th i j u) Y) ∧
+        ((Th i j t).submatrix (↑) (↑) : Matrix Y Y ℂ) = (Th i j u).submatrix (↑) (↑)) ∧
       (∀ S ⊆ Sg (j + 1) (i - j),
         Set.InjOn (fun t : Eˣ => QuotientAddGroup.mk (s := D.lattice (j + 1) (i - j)) (t : E))
           (S : Set Eˣ) →
-        (((1 + D.error i : ℝ) : ℂ) • restrict (D.kernel j) Y -
-          ∑ t ∈ S, restrict (Th i j t) Y).PosSemidef)
+        (((1 + D.error i : ℝ) : ℂ) • ((D.kernel j).submatrix (↑) (↑) : Matrix Y Y ℂ) -
+          ∑ t ∈ S, ((Th i j t).submatrix (↑) (↑) : Matrix Y Y ℂ)).PosSemidef)
   /-- The wave bound: at a positive level, for a string within the letter budget, the zero
   Fourier coefficient of the pairing is the pairing itself, and each nonzero coefficient
   on the dual lattice is bounded by the wave majorant times the average pairing over one
