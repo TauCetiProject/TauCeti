@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Valuation.Discrete.Basic
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Integral.Basic
 import TauCeti.RingTheory.Valuation.Surjective

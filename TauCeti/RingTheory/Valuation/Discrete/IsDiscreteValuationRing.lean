@@ -24,9 +24,9 @@ It also compares the valuation of a discrete valuation ring `S` with that of a v
 whose valuation ring maps to `S` through a local homomorphism: the valuation of `S`, restricted
 along `K → Frac(S)`, is equivalent to the valuation of `K`.
 
-Finally, a surjective valuation into a linearly ordered commutative group with zero whose units
-form a nontrivial cyclic group (as for a normalized `ℤᵐ⁰`-valuation) is rank-one discrete, and
-over a field its valuation ring is a discrete valuation ring.
+Finally, the valuation ring of a surjective valuation from a field into a linearly ordered
+commutative group with zero is a discrete valuation ring once the units of the target form a
+nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
 
 ## Main results
 
@@ -41,10 +41,9 @@ over a field its valuation ring is a discrete valuation ring.
   when `ϖ ∣ r`, and `v r = 1` exactly when `ϖ ∤ r`.
 * `TauCeti.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom`: a discrete valuation ring
   dominating the valuation ring of `K` restricts to the valuation class of `K`.
-* `Valuation.IsRankOneDiscrete.of_surjective` and
-  `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`: a surjective valuation into a
-  linearly ordered commutative group with zero `Γ₀` with `Γ₀ˣ` nontrivial and cyclic is rank-one
-  discrete, and over a field its valuation ring is a discrete valuation ring.
+* `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`: for a surjective valuation
+  from a field into a linearly ordered commutative group with zero `Γ₀` with `Γ₀ˣ` nontrivial and
+  cyclic, the valuation ring is a discrete valuation ring.
 -/
 
 public section
@@ -143,14 +142,6 @@ theorem isEquiv_comap_valuation_maximalIdeal_of_isLocalHom
 end TauCeti
 
 namespace Valuation
-
-/-- A surjective valuation into a linearly ordered commutative group with zero whose units form a
-nontrivial cyclic group (such as `ℤᵐ⁰`) is rank-one discrete. -/
-theorem IsRankOneDiscrete.of_surjective {R Γ : Type*} [Ring R]
-    [LinearOrderedCommGroupWithZero Γ] [IsCyclic Γˣ] [Nontrivial Γˣ]
-    {v : Valuation R Γ} (hv : Function.Surjective v) : v.IsRankOneDiscrete :=
-  have := v.nontrivial_valueGroup_of_surjective hv
-  .mk' v
 
 variable {K : Type*} [Field K] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
 

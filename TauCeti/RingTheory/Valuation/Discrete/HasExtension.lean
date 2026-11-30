@@ -16,6 +16,7 @@ import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 import TauCeti.RingTheory.Valuation.Denominator
 import TauCeti.RingTheory.Valuation.Surjective
+import TauCeti.RingTheory.Valuation.ValueGroupTransport
 
 /-!
 # Extensions of rank-one discrete valuations and ramification scaling
