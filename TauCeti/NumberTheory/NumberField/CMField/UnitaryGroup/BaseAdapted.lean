@@ -82,6 +82,71 @@ end TauCeti.FramedHermitianSpace
 
 namespace TauCeti.IsotropicSplitting
 
+/-! ### Column reordering for composite splittings -/
+
+section CompColsEquiv
+
+variable (p q n₀ : Type*)
+
+/-- The reordering `((p ⊕ q) ⊕ (p ⊕ q)) ⊕ n₀ ≃ (p ⊕ p) ⊕ ((q ⊕ q) ⊕ n₀)` matching the columns of a
+composite splitting `D₁.comp D₂` along `p ⊕ q` with the columns of `D₁` followed by those of
+`D₂`. -/
+def compColsEquiv :
+    ((p ⊕ q) ⊕ (p ⊕ q)) ⊕ n₀ ≃ (p ⊕ p) ⊕ ((q ⊕ q) ⊕ n₀) :=
+  (Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans (Equiv.sumAssoc _ _ _)
+
+/-- `compColsEquiv` sends the `p`-component of the first summand to `inl (inl a)`. -/
+@[simp]
+theorem compColsEquiv_apply_inl_inl_inl (a : p) :
+    compColsEquiv p q n₀ (.inl (.inl (.inl a))) = .inl (.inl a) := (rfl)
+
+/-- `compColsEquiv` sends the `q`-component of the first summand to `inr (inl (inl b))`. -/
+@[simp]
+theorem compColsEquiv_apply_inl_inl_inr (b : q) :
+    compColsEquiv p q n₀ (.inl (.inl (.inr b))) = .inr (.inl (.inl b)) := (rfl)
+
+/-- `compColsEquiv` sends the `p`-component of the second summand to `inl (inr a)`. -/
+@[simp]
+theorem compColsEquiv_apply_inl_inr_inl (a : p) :
+    compColsEquiv p q n₀ (.inl (.inr (.inl a))) = .inl (.inr a) := (rfl)
+
+/-- `compColsEquiv` sends the `q`-component of the second summand to `inr (inl (inr b))`. -/
+@[simp]
+theorem compColsEquiv_apply_inl_inr_inr (b : q) :
+    compColsEquiv p q n₀ (.inl (.inr (.inr b))) = .inr (.inl (.inr b)) := (rfl)
+
+/-- `compColsEquiv` sends the base summand to `inr (inr c)`. -/
+@[simp]
+theorem compColsEquiv_apply_inr (c : n₀) :
+    compColsEquiv p q n₀ (.inr c) = .inr (.inr c) := (rfl)
+
+/-- `(compColsEquiv).symm` sends `inl (inl a)` back to `inl (inl (inl a))`. -/
+@[simp]
+theorem compColsEquiv_symm_apply_inl_inl (a : p) :
+    (compColsEquiv p q n₀).symm (.inl (.inl a)) = .inl (.inl (.inl a)) := (rfl)
+
+/-- `(compColsEquiv).symm` sends `inl (inr a)` back to `inl (inr (inl a))`. -/
+@[simp]
+theorem compColsEquiv_symm_apply_inl_inr (a : p) :
+    (compColsEquiv p q n₀).symm (.inl (.inr a)) = .inl (.inr (.inl a)) := (rfl)
+
+/-- `(compColsEquiv).symm` sends `inr (inl (inl b))` back to `inl (inl (inr b))`. -/
+@[simp]
+theorem compColsEquiv_symm_apply_inr_inl_inl (b : q) :
+    (compColsEquiv p q n₀).symm (.inr (.inl (.inl b))) = .inl (.inl (.inr b)) := (rfl)
+
+/-- `(compColsEquiv).symm` sends `inr (inl (inr b))` back to `inl (inr (inr b))`. -/
+@[simp]
+theorem compColsEquiv_symm_apply_inr_inl_inr (b : q) :
+    (compColsEquiv p q n₀).symm (.inr (.inl (.inr b))) = .inl (.inr (.inr b)) := (rfl)
+
+/-- `(compColsEquiv).symm` sends `inr (inr c)` back to `inr c`. -/
+@[simp]
+theorem compColsEquiv_symm_apply_inr_inr (c : n₀) :
+    (compColsEquiv p q n₀).symm (.inr (.inr c)) = .inr c := (rfl)
+
+end CompColsEquiv
+
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n₀ n₁ p q : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype n₁]
   [DecidableEq n₁] [Fintype p] [DecidableEq p] [Fintype q] [DecidableEq q]
@@ -98,13 +163,6 @@ variable {R : Type*} [CommRing R] [StarRing R]
 private def cols {B : Matrix n n R} {B₀ : Matrix n₀ n₀ R} (D : IsotropicSplitting B B₀ p) :
     Matrix n ((p ⊕ p) ⊕ n₀) R :=
   fromCols (fromCols D.l D.k) D.ι
-
-/-- The reordering `((p ⊕ q) ⊕ (p ⊕ q)) ⊕ n₀ ≃ (p ⊕ p) ⊕ ((q ⊕ q) ⊕ n₀)` matching the columns of a
-composite splitting `D₁.comp D₂` along `p ⊕ q` with the columns of `D₁` followed by those of
-`D₂`. -/
-@[expose] def compColsEquiv (p q n₀ : Type*) :
-    ((p ⊕ q) ⊕ (p ⊕ q)) ⊕ n₀ ≃ (p ⊕ p) ⊕ ((q ⊕ q) ⊕ n₀) :=
-  (Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans (Equiv.sumAssoc _ _ _)
 
 end Cols
 
@@ -240,7 +298,7 @@ private theorem cols_pullback_map_comp (D₁ : IsotropicSplitting A A₁ p)
   rw [hmul]
   funext i j
   rcases j with ((a | b) | (a | b)) | c <;>
-    simp [compColsEquiv, fromCols_map, mul_fromCols, Matrix.map_mul, Matrix.mul_assoc]
+    simp [fromCols_map, mul_fromCols, Matrix.map_mul, Matrix.mul_assoc]
 
 private theorem cols_pullback_map_hyperbolic [IsEmpty n₀] {x : GL (p ⊕ p) R} {B : Matrix _ _ R}
     {A' : Matrix (p ⊕ p) (p ⊕ p) E} (A₀ : Matrix n₀ n₀ E) (hA : A' = JD p E)
@@ -324,7 +382,7 @@ private theorem cols_pullback_map_splitOff {x₀' : GL ((q ⊕ q) ⊕ n₀) R} {
           (fromCols ((↑x⁻¹ : Matrix n n R) * (D.l.submatrix id Sum.inr).map f)
             ((↑x⁻¹ : Matrix n n R) * (D.k.submatrix id Sum.inr).map f))
           ((↑x⁻¹ : Matrix n n R) * D.ι.map f * (x₀ : Matrix n₀ n₀ R))) := by
-    ext i ((j | j) | ((j | j) | j)) : 2 <;> simp [compColsEquiv, Matrix.mul_apply]
+    ext i ((j | j) | ((j | j) | j)) : 2 <;> simp [Matrix.mul_apply]
   rw [hsplit]
   simp only [splitOff_ι, fromCols_map, mul_fromCols, coe_fromBlocksGL,
     fromCols_mul_fromBlocks, Matrix.mul_one, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_assoc]
