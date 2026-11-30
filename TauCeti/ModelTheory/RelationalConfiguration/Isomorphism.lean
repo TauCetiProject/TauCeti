@@ -70,6 +70,8 @@ itself (Mathlib's `MulAction.IsInvariantBlock` for the logic action), or it equa
   `TauCeti.RelationalConfiguration.isomorphismInvariant_iff_preimage_image_quotientMk` —
   isomorphism invariance is invariance under the logic action, and is equality with the
   saturation;
+* `TauCeti.RelationalConfiguration.IsomorphismInvariant.isFixedBlock` — every
+  isomorphism-invariant set is a fixed block of the logic action;
 * `TauCeti.RelationalConfiguration.IsomorphismInvariant.image` — a bijection of coding spaces
   that preserves and reflects isomorphism carries invariant sets to invariant sets;
 * `TauCeti.RelationalConfiguration.analyticSet_iUnion_smul` — on a countable carrier the
@@ -307,6 +309,11 @@ theorem isomorphismInvariant_iff_isInvariantBlock :
     exact hA (isoSetoid_perm_smul σ c) hc
   · obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 h
     exact hA σ (smul_mem_smul_set hc)
+
+/-- Every isomorphism-invariant set of configurations is a fixed block of the logic action. -/
+theorem IsomorphismInvariant.isFixedBlock (hA : IsomorphismInvariant A) :
+    MulAction.IsFixedBlock (Equiv.Perm V) A :=
+  MulAction.isInvariantBlock_iff_isFixedBlock.1 (isomorphismInvariant_iff_isInvariantBlock.1 hA)
 
 /-- The saturation of a set under isomorphism is the union of its images under the logic
 action. -/

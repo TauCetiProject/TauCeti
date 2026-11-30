@@ -196,9 +196,7 @@ theorem realize_sentenceInf_relabel {ι : Type uι} (e : α ≃ β) (c : Relatio
     (φ : L.SentenceInf ι) :
     @SentenceInf.Realize L ι φ β (relabel e c).toStructure ↔
       @SentenceInf.Realize L ι φ α c.toStructure := by
-  rw [toStructure_relabel]
-  let := c.toStructure
-  let := e.inducedStructure (L := L)
-  exact (StrongHomClass.realize_sentenceInf e.inducedStructureEquiv φ).symm
+  rw [relabel_eq_encodeVia]
+  exact @Equiv.realize_encodeVia L α β c.toStructure _ ι e φ
 
 end TauCeti.RelationalConfiguration

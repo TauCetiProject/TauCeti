@@ -30,8 +30,9 @@ conjunction and disjunction, and quantification over the countable carrier prese
 In particular model classes of `L_{ω₁ω}` sentences are Borel, hence standard Borel subspaces when
 the language has countably many relation symbols. The satisfaction set of a formula depends only on
 the free-variable support of the formula and transforms equivariantly under carrier relabelling and
-the logic action. Model classes are fixed blocks of the logic action, measurable for the invariant
-σ-algebra on countable carriers, and closed under isomorphism across carriers.
+the logic action. Model classes are fixed blocks of the logic action, closed under isomorphism
+across carriers, and, for sentences with countable branching (in particular `L_{ω₁ω}`), measurable
+for the invariant σ-algebra on countable carriers.
 
 This is the easy direction of the López–Escobar theorem, which conversely presents every
 isomorphism-invariant Borel set of configurations on `ℕ` as a model class; see Gao, *Invariant
@@ -218,12 +219,10 @@ theorem image_relabel_setOf_realize {W : Type w'} (e : V ≃ W) {α : Type*} {n 
           @BoundedFormulaInf.Realize L ι α V c.toStructure n φ v xs} =
       {c : RelationalConfiguration L W |
         @BoundedFormulaInf.Realize L ι α W c.toStructure n φ (e ∘ v) (e ∘ xs)} := by
+  rw [(relabel e).image_eq_preimage_symm, relabel_symm]
   ext c
-  refine ⟨?_, fun hc => ⟨relabel e.symm c, ?_, relabel_relabel_symm e c⟩⟩
-  · rintro ⟨d, hd, rfl⟩
-    exact (realize_relabel e d φ v xs).2 hd
-  · rw [Set.mem_ofPred_eq, ← realize_relabel e (relabel e.symm c) φ v xs, relabel_relabel_symm]
-    exact hc
+  simpa only [Set.mem_preimage, Set.mem_ofPred_eq, ← Function.comp_assoc,
+    Equiv.symm_comp_self, Function.id_comp] using realize_relabel e.symm c φ (e ∘ v) (e ∘ xs)
 
 /-- **Equivariance of satisfaction.** The logic action of a permutation `σ` transforms the
 realization set of an infinitary formula by composing the free and bound valuations with `σ`. -/
@@ -242,25 +241,10 @@ onto its model class on `W`. -/
 @[simp]
 theorem image_relabel_modelsOf {W : Type w'} (e : V ≃ W) (φ : L.SentenceInf ι) :
     relabel e '' modelsOf (V := V) φ = modelsOf (V := W) φ := by
-  ext c
-  refine ⟨?_, fun hc => ⟨relabel e.symm c, ?_, relabel_relabel_symm e c⟩⟩
-  · rintro ⟨d, hd, rfl⟩
-    exact mem_modelsOf.2 ((realize_sentenceInf_relabel e d φ).2 hd)
-  · rw [mem_modelsOf, ← realize_sentenceInf_relabel e (relabel e.symm c) φ, relabel_relabel_symm]
-    exact hc
-
-/-- Every permutation of the carrier fixes the model class of every infinitary sentence. -/
-@[simp]
-theorem smul_modelsOf (σ : Equiv.Perm V) (φ : L.SentenceInf ι) :
-    σ • modelsOf (V := V) φ = modelsOf (V := V) φ := by
-  rw [← Set.image_smul]
-  simpa only [← relabel_perm] using image_relabel_modelsOf σ φ
-
-/-- Model classes of infinitary sentences are fixed blocks of the logic action, on any carrier and
-for any branching index. -/
-theorem isFixedBlock_modelsOf (φ : L.SentenceInf ι) :
-    MulAction.IsFixedBlock (Equiv.Perm V) (modelsOf (V := V) φ) :=
-  fun σ => smul_modelsOf σ φ
+  simpa only [modelsOf, SentenceInf.realize_def, FormulaInf.realize_def,
+    Subsingleton.elim (e ∘ Empty.elim) Empty.elim,
+    Subsingleton.elim (e ∘ default) default] using
+    image_relabel_setOf_realize e φ Empty.elim default
 
 /-! ### Borelness and invariance -/
 
@@ -304,14 +288,6 @@ theorem measurableSet_modelsOf [Countable ι] [Countable V] (φ : L.SentenceInf 
   simpa only [modelsOf, SentenceInf.realize_def, FormulaInf.realize_def] using
     measurableSet_setOf_realize (V := V) φ Empty.elim default
 
-/-- On a countable carrier, the model class of an infinitary sentence with countable branching is
-measurable for the invariant σ-algebra of the logic action. -/
-theorem measurableSet_iInf_invariants_modelsOf [Countable ι] [Countable V] (φ : L.SentenceInf ι) :
-    MeasurableSet[⨅ σ : Equiv.Perm V,
-        MeasurableSpace.invariants (fun c : RelationalConfiguration L V => σ • c)]
-      (modelsOf (V := V) φ) :=
-  TauCeti.measurableSet_iInf_invariants_iff.2 ⟨measurableSet_modelsOf φ, isFixedBlock_modelsOf φ⟩
-
 /-- In a language with countably many relation symbols of each arity, a model class on a countable
 carrier is a standard Borel space. -/
 instance standardBorelSpace_modelsOf [∀ n, Countable (L.Relations n)] [Countable ι] [Countable V]
@@ -346,6 +322,26 @@ theorem isomorphismInvariant_modelsOf (φ : L.SentenceInf ι) :
   isomorphismInvariant_iff.2 fun _ _ h hc => by
     obtain ⟨e⟩ := isoSetoid_apply.1 h
     exact (e.mem_modelsOf_iff φ).1 hc
+
+/-- Model classes of infinitary sentences are fixed blocks of the logic action, on any carrier and
+for any branching index. -/
+theorem isFixedBlock_modelsOf (φ : L.SentenceInf ι) :
+    MulAction.IsFixedBlock (Equiv.Perm V) (modelsOf (V := V) φ) :=
+  (isomorphismInvariant_modelsOf φ).isFixedBlock
+
+/-- Every permutation of the carrier fixes the model class of every infinitary sentence. -/
+@[simp]
+theorem smul_modelsOf (σ : Equiv.Perm V) (φ : L.SentenceInf ι) :
+    σ • modelsOf (V := V) φ = modelsOf (V := V) φ :=
+  isFixedBlock_modelsOf φ σ
+
+/-- On a countable carrier, the model class of an infinitary sentence with countable branching is
+measurable for the invariant σ-algebra of the logic action. -/
+theorem measurableSet_iInf_invariants_modelsOf [Countable ι] [Countable V] (φ : L.SentenceInf ι) :
+    MeasurableSet[⨅ σ : Equiv.Perm V,
+        MeasurableSpace.invariants (fun c : RelationalConfiguration L V => σ • c)]
+      (modelsOf (V := V) φ) :=
+  TauCeti.measurableSet_iInf_invariants_iff.2 ⟨measurableSet_modelsOf φ, isFixedBlock_modelsOf φ⟩
 
 variable (V) in
 /-- Isomorphism of decoded structures, restricted to the configurations on `V` that decode to
