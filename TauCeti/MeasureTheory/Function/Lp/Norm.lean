@@ -58,6 +58,9 @@ bounds.
 * `MeasureTheory.MemLp.norm_toLp_sq`: the same for the class of a square-integrable function.
 * `MeasureTheory.integral_norm_sq_eq_toReal_eLpNorm_sq`: the integral of the squared pointwise
   norm of any a.e. strongly measurable function is its squared `L²` seminorm, as a real number.
+* `MeasureTheory.integral_norm_sq_eq_toReal_lintegral_enorm` and
+  `MeasureTheory.integral_sq_eq_toReal_lintegral_enorm`: the integral of `‖f‖²` (and `f²` for
+  real-valued `f`) is the real part of `∫⁻ ‖f‖ₑ²` for any a.e. strongly measurable function.
 * `MeasureTheory.MemLp.eLpNorm_two_eq_ofReal_sqrt_integral`: the `L²` seminorm of a
   square-integrable function is the square root of the integral of its squared norm.
 * `MeasureTheory.tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub`: L² convergence implies
@@ -128,6 +131,8 @@ bounds.
   sum of their norms.
 * `MeasureTheory.Lp.norm_le_mul_norm_of_ae_eq_smul`: multiplying an `Lᵖ` class by a function
   bounded by `C` multiplies its norm by at most `C`.
+* `MeasureTheory.eLpNorm_smul_const`: the `Lᵖ` seminorm of `t ↦ f t • x`, for a scalar function `f`
+  and a fixed vector `x`, is `‖f‖_p ‖x‖`.
 * `MeasureTheory.Lp.eLpNorm_smul_add_le` and `MeasureTheory.Lp.eLpNorm_smul_neg`: for any weight
   `w`, the weighted seminorm `‖w g‖_p` of `g ∈ Lᵖ` is subadditive for `1 ≤ p` and invariant under
   negation.
@@ -552,6 +557,21 @@ theorem integral_norm_sq_eq_toReal_eLpNorm_sq {alpha F : Type*} [MeasurableSpace
   refine lintegral_congr fun x ↦ ?_
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
+/-- The integral of the squared pointwise norm of an a.e. strongly measurable function is the
+real part of the lower integral of its squared extended norm. -/
+theorem integral_norm_sq_eq_toReal_lintegral_enorm {alpha F : Type*} [MeasurableSpace alpha]
+    {m : Measure alpha} [SeminormedAddGroup F] {f : alpha → F} (hf : AEStronglyMeasurable f m) :
+    ∫ x, ‖f x‖ ^ 2 ∂m = (∫⁻ x, ‖f x‖ₑ ^ 2 ∂m).toReal := by
+  rw [integral_norm_sq_eq_toReal_eLpNorm_sq hf, ← ENNReal.toReal_pow,
+    TauCeti.eLpNorm_two_sq_eq_lintegral hf]
+
+/-- The integral of the square of an a.e. strongly measurable real-valued function is the real
+part of the lower integral of its squared extended norm. -/
+theorem integral_sq_eq_toReal_lintegral_enorm {alpha : Type*} [MeasurableSpace alpha]
+    {m : Measure alpha} {f : alpha → ℝ} (hf : AEStronglyMeasurable f m) :
+    ∫ x, f x ^ 2 ∂m = (∫⁻ x, ‖f x‖ₑ ^ 2 ∂m).toReal := by
+  simpa only [Real.norm_eq_abs, sq_abs] using integral_norm_sq_eq_toReal_lintegral_enorm hf
+
 /-- L² convergence implies convergence of the integral of the squared norm, for any measure
 and any normed additive group of values. -/
 theorem tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub {α F ι : Type*}
@@ -849,6 +869,20 @@ theorem Lp.norm_le_mul_norm_of_ae_eq_smul {𝕜 : Type*} [SeminormedAddGroup �
   filter_upwards [hv, hC] with x hx hCx
   rw [hx]
   exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hCx (norm_nonneg _))
+
+/-- The `Lᵖ` seminorm of `t ↦ f t • x`, for a scalar function `f` and a fixed vector `x`, is the
+`Lᵖ` seminorm of `f` times `‖x‖`. -/
+theorem eLpNorm_smul_const {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedSpace 𝕜 F] (f : X → 𝕜) (x : F) (p : ℝ≥0∞) (μ : Measure X) :
+    eLpNorm (fun t ↦ f t • x) p μ = eLpNorm f p μ * ‖x‖ₑ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  by_cases hf : AEStronglyMeasurable f μ
+  · rw [eLpNorm_congr_norm_ae (g := ‖x‖ • fun t ↦ ‖f t‖) (hf.smul_const x)
+      (hf.norm.const_smul ‖x‖) (.of_forall fun t ↦ by simp [norm_smul, mul_comm]),
+      eLpNorm_const_smul, eLpNorm_norm f hf, eNorm_norm, mul_comm]
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf, eLpNorm_of_not_aestronglyMeasurable
+      (mt (aestronglyMeasurable_smul_const_iff hx).1 hf), ENNReal.top_mul (eNorm_ne_zero.2 hx)]
 
 /-- **Weighted seminorms are subadditive on `Lᵖ`.** For any weight `w` and `1 ≤ p`, the classes
 `g, h ∈ Lᵖ` satisfy `‖w (g + h)‖_p ≤ ‖w g‖_p + ‖w h‖_p`, where either side may be infinite. -/
