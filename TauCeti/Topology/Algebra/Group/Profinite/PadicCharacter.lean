@@ -14,21 +14,20 @@ import Mathlib.RingTheory.ZMod.UnitsCyclic
 import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 import Mathlib.Topology.Algebra.Monoid.Defs
 import TauCeti.RingTheory.ZMod.UnitsTwoPow
-import TauCeti.Topology.Algebra.Group.Profinite.Basic
 
 /-!
-# Procyclic images of `ℓ`-adic characters of compact and profinite groups
+# Procyclic images of `ℓ`-adic characters of compact groups
 
-A continuous character `κ : Γ →* ℤ_[ℓ]ˣ` of a compact topological group `Γ` whose values lie in
-`1 + 4ℤ_ℓ` (an automatic condition for odd `ℓ`, and the exclusion of `-1` for `ℓ = 2`) has
-procyclic image: there is an element `γ : Γ` such that every open subgroup containing `γ` and
-`κ.ker` is all of `Γ` (`TauCeti.exists_procyclic_generator`).
+A continuous character `κ : Γ →* ℤ_[ℓ]ˣ` of a compact group `Γ` whose image avoids `-1` when
+`ℓ = 2` has procyclic image: there is an element `γ : Γ` such that every open subgroup containing
+`γ` and `κ.ker` is all of `Γ` (`TauCeti.exists_procyclic_generator`).
 
-When `Γ` is profinite, `γ` generates `Γ` modulo `κ.ker` in the closed-subgroup sense
+In fact, `γ` generates `Γ` modulo `κ.ker` in the closed-subgroup sense
 (`MonoidHom.IsGeneratorModKer`, `TauCeti.exists_isGeneratorModKer`): every closed subgroup
 containing `γ` and `κ.ker` is `⊤`, every element factors as `h * q` with `h ∈ κ.ker` and
-`q ∈ (Subgroup.zpowers γ).topologicalClosure`, and `(κ γ ^ a : ℤ_[ℓ]) - 1` divides
-`(κ g ^ a : ℤ_[ℓ]) - 1` for every `a : ℕ` and `g : Γ`.
+`q ∈ (Subgroup.zpowers γ).topologicalClosure` (when `Γ` is a compact topological group with closed
+`κ.ker`), and `(κ γ ^ a : ℤ_[ℓ]) - 1` divides `(κ g ^ a : ℤ_[ℓ]) - 1` for every `a : ℕ` and
+`g : Γ`.
 
 This is used in Selmer-module and Galois-representation arguments to control the image of an
 `ℓ`-adic character by a single topological generator modulo its kernel.
@@ -40,15 +39,15 @@ This is used in Selmer-module and Galois-representation arguments to control the
 
 ## Main results
 
-* `TauCeti.exists_isCyclic_range_toZModPow`: a continuous character `κ : Γ →* ℤ_[ℓ]ˣ` with values
-  in `1 + 4ℤ_ℓ` admits a continuous character `μ` with `μ.ker ≤ κ.ker` whose image modulo every
+* `TauCeti.exists_isCyclic_range_toZModPow`: a continuous character `κ : Γ →* ℤ_[ℓ]ˣ` avoiding `-1`
+  when `ℓ = 2` admits a continuous character `μ` with `μ.ker ≤ κ.ker` whose image modulo every
   `ℓ ^ (k + 2)` is cyclic.
 * `TauCeti.exists_procyclic_generator`: a continuous character `κ : Γ →* ℤ_[ℓ]ˣ` of a compact
-  group `Γ` with values in `1 + 4ℤ_ℓ` has procyclic image.
+  group `Γ` avoiding `-1` when `ℓ = 2` has procyclic image.
 * `MonoidHom.IsGeneratorModKer.inv`, `MonoidHom.IsGeneratorModKer.exists_mul_eq`,
   `MonoidHom.IsGeneratorModKer.pow_sub_one_dvd`: closure under inversion, factorization modulo the
   kernel, and divisibility of `(κ g ^ a) - 1` by `(κ γ ^ a) - 1`.
-* `TauCeti.exists_isGeneratorModKer`: existence of a generator modulo `κ.ker` for a profinite
+* `TauCeti.exists_isGeneratorModKer`: existence of a generator modulo `κ.ker` for a compact
   group `Γ`.
 
 ## Provenance
@@ -57,7 +56,7 @@ Adapted from `New.Selmer.exists_isCyclic_range_toZModPow`, `New.Selmer.exists_pr
 `MonoidHom.IsGeneratorModKer`, and `New.Selmer.exists_isGeneratorModKer` in
 `src/Lib/General/Topology.lean` of `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
 Copyright 2026 Anthropic, PBC), expressed over TauCeti's `TauCeti.ZMod.unitsTwoPowEquiv` and
-Mathlib's `ZMod.isCyclic_units_of_prime_pow` and `ProfiniteGrp.closedSubgroup_eq_sInf_open`.
+Mathlib's `ZMod.isCyclic_units_of_prime_pow`.
 -/
 
 public section
@@ -119,12 +118,12 @@ end MonoidHom.IsGeneratorModKer
 
 namespace TauCeti
 
-/-- A continuous character `κ : Γ →* ℤ_[ℓ]ˣ` with values in `1 + 4ℤ_ℓ` admits a continuous
-character `μ` with `μ.ker ≤ κ.ker` whose image modulo every `ℓ ^ (k + 2)` is cyclic: `κ` itself
-for odd `ℓ`, and `κ ^ 2` for `ℓ = 2`. -/
+/-- A continuous character `κ : Γ →* ℤ_[ℓ]ˣ` whose image avoids `-1` when `ℓ = 2` admits a
+continuous character `μ` with `μ.ker ≤ κ.ker` whose image modulo every `ℓ ^ (k + 2)` is cyclic:
+`κ` itself for odd `ℓ`, and `κ ^ 2` for `ℓ = 2`. -/
 theorem exists_isCyclic_range_toZModPow {ℓ : ℕ} {Γ : Type*} [Fact ℓ.Prime] [Group Γ]
     [TopologicalSpace Γ] (κ : Γ →* ℤ_[ℓ]ˣ) (hκ : Continuous κ)
-    (hκ_four : ∀ g : Γ, 4 ∣ (κ g : ℤ_[ℓ]) - 1) :
+    (hκ_neg : ℓ = 2 → ∀ g : Γ, κ g ≠ -1) :
     ∃ μ : Γ →* ℤ_[ℓ]ˣ,
       (∀ k : ℕ, IsCyclic ((Units.map
         (toZModPow (k + 2) : ℤ_[ℓ] →+* ZMod (ℓ ^ (k + 2))).toMonoidHom).comp μ).range) ∧
@@ -154,31 +153,24 @@ theorem exists_isCyclic_range_toZModPow {ℓ : ℕ} {Γ : Type*} [Fact ℓ.Prime
     rw [hsq, TauCeti.ZMod.unitsTwoPowEquiv_symm_apply]
     simp only [ZMod.val_zero, pow_zero, one_mul]
     exact Subgroup.pow_mem _ (Subgroup.mem_zpowers _) _
-  · -- `κ g ^ 2 = 1` gives `κ g = ±1`, and `4 ∣ (-1) - 1` is impossible in `ℤ_[2]`.
+  · -- `κ g ^ 2 = 1` gives `κ g = ±1`, and `hκ_neg` rules out `-1`.
     have hsq : (κ g : ℤ_[2]) ^ 2 = 1 := by
       have h1 : (κ ^ 2) g = 1 := MonoidHom.mem_ker.mp hg
       have h2 := congrArg Units.val h1
       simpa only [MonoidHom.pow_apply, Units.val_pow_eq_pow_val, Units.val_one] using h2
-    have hnot : ¬(4 : ℤ_[2]) ∣ (-1 : ℤ_[2]) - 1 := by
-      intro ⟨c, hc⟩
-      have hmod := congrArg (toZModPow 2) hc
-      simp only [map_sub, map_neg, map_one, map_mul, map_ofNat] at hmod
-      have h4 : (4 : ZMod (2 ^ 2)) = 0 := by decide
-      rw [h4, zero_mul] at hmod
-      exact (by decide : (-1 : ZMod (2 ^ 2)) - 1 ≠ 0) hmod
-    have hne : (κ g : ℤ_[2]) ≠ -1 := fun h ↦ hnot (by simpa only [h] using hκ_four g)
+    have hne : (κ g : ℤ_[2]) ≠ -1 := fun h ↦ hκ_neg rfl g (Units.ext (by simpa using h))
     exact Units.val_eq_one.mp ((sq_eq_one_iff.mp hsq).resolve_right hne)
 
 /-- **Procyclic image of an `ℓ`-adic character of a compact group.** A continuous homomorphism
-`κ : Γ →* ℤ_[ℓ]ˣ` from a compact group `Γ` with values in `1 + 4ℤ_ℓ` admits `γ : Γ` such that
-every open subgroup of `Γ` containing `γ` and `κ.ker` is all of `Γ`. -/
+`κ : Γ →* ℤ_[ℓ]ˣ` from a compact group `Γ` whose image avoids `-1` when `ℓ = 2` admits `γ : Γ`
+such that every open subgroup of `Γ` containing `γ` and `κ.ker` is all of `Γ`. -/
 theorem exists_procyclic_generator {ℓ : ℕ} {Γ : Type*} [Fact ℓ.Prime] [Group Γ]
     [TopologicalSpace Γ] [CompactSpace Γ] (κ : Γ →* ℤ_[ℓ]ˣ) (hκ : Continuous κ)
-    (hκ_four : ∀ g : Γ, 4 ∣ (κ g : ℤ_[ℓ]) - 1) :
+    (hκ_neg : ℓ = 2 → ∀ g : Γ, κ g ≠ -1) :
     ∃ γ : Γ, ∀ S : Subgroup Γ, κ.ker ≤ S → IsOpen (S : Set Γ) → γ ∈ S → ∀ g : Γ, g ∈ S := by
   let red (k : ℕ) : ℤ_[ℓ]ˣ →* (ZMod (ℓ ^ (k + 2)))ˣ :=
     Units.map (toZModPow (k + 2) : ℤ_[ℓ] →+* ZMod (ℓ ^ (k + 2))).toMonoidHom
-  obtain ⟨μ, hμ_cyc, hμ_cont, hμ_ker⟩ := exists_isCyclic_range_toZModPow κ hκ hκ_four
+  obtain ⟨μ, hμ_cyc, hμ_cont, hμ_ker⟩ := exists_isCyclic_range_toZModPow κ hκ hκ_neg
   have hexists_gen (k : ℕ) : ∃ γ : Γ, ∀ g : Γ,
       ∃ n : ℤ, (red k).comp μ γ ^ n = (red k).comp μ g := by
     obtain ⟨⟨_, γ, rfl⟩, hγ⟩ := (hμ_cyc k).exists_generator
@@ -205,18 +197,52 @@ theorem exists_procyclic_generator {ℓ : ℕ} {Γ : Type*} [Fact ℓ.Prime] [Gr
   have hmem : (γ k ^ n)⁻¹ * g ∈ S := hker_le (by simp [-MonoidHom.coe_comp, hn])
   simpa using S.mul_mem (S.zpow_mem hγS n) hmem
 
-/-- **Existence of a generator modulo the kernel of an `ℓ`-adic character of a profinite group.** -/
+/-- **Existence of a generator modulo the kernel of an `ℓ`-adic character of a compact group.**
+A continuous character `κ : Γ →* ℤ_[ℓ]ˣ` from a compact group `Γ` whose image avoids `-1` when
+`ℓ = 2` admits `γ : Γ` such that every closed subgroup containing `γ` and `κ.ker` is `⊤`. -/
 theorem exists_isGeneratorModKer {ℓ : ℕ} {Γ : Type*} [Fact ℓ.Prime] [Group Γ]
-    [TopologicalSpace Γ] [IsTopologicalGroup Γ] [CompactSpace Γ] [TotallyDisconnectedSpace Γ]
-    {κ : Γ →* ℤ_[ℓ]ˣ} (hκ : Continuous κ) (hκ_four : ∀ g : Γ, 4 ∣ (κ g : ℤ_[ℓ]) - 1) :
+    [TopologicalSpace Γ] [CompactSpace Γ] {κ : Γ →* ℤ_[ℓ]ˣ} (hκ : Continuous κ)
+    (hκ_neg : ℓ = 2 → ∀ g : Γ, κ g ≠ -1) :
     ∃ γ : Γ, κ.IsGeneratorModKer γ := by
-  obtain ⟨γ, hγ⟩ := exists_procyclic_generator κ hκ hκ_four
-  have : T1Space Γ := ⟨fun x ↦ by
-    rw [← connectedComponent_eq_singleton]; exact isClosed_connectedComponent⟩
-  refine ⟨γ, fun S hS_closed hS_ker hγS ↦ ?_⟩
-  have hinf : S = sInf {N : Subgroup Γ | IsOpen (N : Set Γ) ∧ S ≤ N} :=
-    ProfiniteGrp.closedSubgroup_eq_sInf_open ⟨S, hS_closed⟩
-  rw [hinf, sInf_eq_top]
-  exact fun N ⟨hN_open, hSN⟩ ↦ (eq_top_iff' N).mpr (hγ N (hS_ker.trans hSN) hN_open (hSN hγS))
+  obtain ⟨γ, hγ⟩ := exists_procyclic_generator κ hκ hκ_neg
+  refine ⟨γ, fun S hS_closed hS_ker hγS ↦ (eq_top_iff' S).mpr fun g ↦ ?_⟩
+  let red (k : ℕ) : ℤ_[ℓ]ˣ →* (ZMod (ℓ ^ k))ˣ :=
+    Units.map (toZModPow k : ℤ_[ℓ] →+* ZMod (ℓ ^ k)).toMonoidHom
+  have hexists_s (k : ℕ) : ∃ s ∈ S, toZModPow k (κ s : ℤ_[ℓ]) = toZModPow k (κ g : ℤ_[ℓ]) := by
+    let U : Subgroup Γ := (S.map ((red k).comp κ)).comap ((red k).comp κ)
+    have hU_open : IsOpen (U : Set Γ) := isOpen_iff_forall_mem_open.mpr fun x hx ↦ by
+      refine ⟨(Units.val ∘ κ) ⁻¹' Metric.ball (κ x : ℤ_[ℓ]) ((ℓ : ℝ) ^ (-(k : ℤ))), fun z hz ↦ ?_,
+        Metric.isOpen_ball.preimage (Units.continuous_val.comp hκ),
+        Metric.mem_ball_self (zpow_pos (by exact_mod_cast (Fact.out : ℓ.Prime).pos) _)⟩
+      have hmem : (κ z : ℤ_[ℓ]) - (κ x : ℤ_[ℓ]) ∈ RingHom.ker (toZModPow k) := by
+        rw [PadicInt.ker_toZModPow, ← PadicInt.norm_le_pow_iff_mem_span_pow, ← dist_eq_norm]
+        exact (Metric.mem_ball.mp hz).le
+      rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hmem
+      obtain ⟨s, hs, hseq⟩ := hx
+      exact ⟨s, hs, hseq.trans (Units.ext hmem.symm)⟩
+    have hSU : S ≤ U := fun x hx ↦ ⟨x, hx, rfl⟩
+    obtain ⟨s, hs, hseq⟩ := hγ U (hS_ker.trans hSU) hU_open (hSU hγS) g
+    exact ⟨s, hs, congrArg Units.val hseq⟩
+  choose s hs_mem hs_eq using hexists_s
+  have : CompactSpace S := isCompact_iff_compactSpace.mp hS_closed.isCompact
+  obtain ⟨s₀, hs₀⟩ : ∃ s₀ : S, ClusterPt s₀ (atTop.map (fun k ↦ (⟨s k, hs_mem k⟩ : S))) :=
+    exists_clusterPt_of_compactSpace _
+  have hcluster : ClusterPt (κ s₀ : ℤ_[ℓ]) (atTop.map (fun k ↦ (κ (s k) : ℤ_[ℓ]))) := by
+    simpa [Filter.map_map, Function.comp_def] using
+      hs₀.map (Units.continuous_val.comp (hκ.comp continuous_subtypeVal)).continuousAt tendsto_map
+  have htend : Tendsto (fun k ↦ (κ (s k) : ℤ_[ℓ])) atTop (nhds (κ g : ℤ_[ℓ])) := by
+    rw [Metric.tendsto_atTop]
+    intro ε hε
+    have hlt1 : (ℓ : ℝ)⁻¹ < 1 :=
+      inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : ℓ.Prime).one_lt)
+    obtain ⟨j, hj⟩ := exists_pow_lt_of_lt_one hε hlt1
+    refine ⟨j, fun k hjk ↦ ?_⟩
+    have hmem : (κ (s k) : ℤ_[ℓ]) - (κ g : ℤ_[ℓ]) ∈ RingHom.ker (toZModPow j) := by
+      simp [← PadicInt.cast_toZModPow j k hjk, hs_eq k]
+    rw [PadicInt.ker_toZModPow, ← PadicInt.norm_le_pow_iff_mem_span_pow, ← dist_eq_norm] at hmem
+    exact hmem.trans_lt (by simpa [zpow_neg, inv_pow] using hj)
+  have hκ_eq : κ (s₀ : Γ) = κ g := Units.ext (eq_of_nhds_neBot (hcluster.mono htend))
+  have hker : (s₀ : Γ)⁻¹ * g ∈ S := hS_ker (by simp [hκ_eq])
+  simpa using S.mul_mem s₀.property hker
 
 end TauCeti
