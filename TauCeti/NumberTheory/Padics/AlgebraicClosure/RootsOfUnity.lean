@@ -33,7 +33,7 @@ Specializing the general local-field unramified-extension results in
   (`exists_lt_forall_apply_eq_pow_prime_pow_of_pow_eq_one`).
 * For any `m` not divisible by `p`, every `ℚ_p`-automorphism `σ` of `PadicAlgCl p` admits a
   single exponent `j : ℕ` such that `σ ζ = ζ ^ p ^ j` for all `m`-th roots of unity `ζ`
-  (`exists_forall_apply_eq_pow_prime_pow`).
+  (`exists_forall_apply_eq_pow_prime_pow_of_pow_eq_one`).
 * For any `k : ℕ` and any `ζ : PadicAlgCl p` with `ζ ^ (p ^ k - 1) = 1`, the degree of `ζ` over
   `ℚ_p` divides `k` (`natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one`).
 
@@ -44,7 +44,7 @@ Specializing the general local-field unramified-extension results in
 * `TauCeti.PadicAlgCl.exists_lt_forall_apply_eq_pow_prime_pow_of_pow_eq_one`: for `k ≠ 0`, every
   `σ ∈ Gal(PadicAlgCl p / ℚ_[p])` acts on all `(p ^ k - 1)`-th roots of unity as `ζ ↦ ζ ^ p ^ j`
   for a single `j < k`.
-* `TauCeti.PadicAlgCl.exists_forall_apply_eq_pow_prime_pow`: for `¬ p ∣ m`, every
+* `TauCeti.PadicAlgCl.exists_forall_apply_eq_pow_prime_pow_of_pow_eq_one`: for `¬ p ∣ m`, every
   `σ ∈ Gal(PadicAlgCl p / ℚ_[p])` acts on all `m`-th roots of unity as `ζ ↦ ζ ^ p ^ j` for a
   single `j : ℕ`.
 * `TauCeti.PadicAlgCl.natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one`: if
@@ -96,7 +96,7 @@ theorem exists_lt_forall_apply_eq_pow_prime_pow_of_pow_eq_one {k : ℕ} (hk : k 
 
 /-- Every `ℚ_p`-automorphism of `PadicAlgCl p` acts on all `m`-th roots of unity (`¬ p ∣ m`) as
 `ζ ↦ ζ ^ p ^ j` for a single `j : ℕ`. -/
-theorem exists_forall_apply_eq_pow_prime_pow (hm : ¬ p ∣ m)
+theorem exists_forall_apply_eq_pow_prime_pow_of_pow_eq_one (hm : ¬ p ∣ m)
     (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
     ∃ j : ℕ, ∀ ζ : PadicAlgCl p, ζ ^ m = 1 → σ ζ = ζ ^ p ^ j := by
   obtain ⟨j, hact⟩ := exists_forall_apply_eq_pow_natCard_pow_of_pow_eq_one (K := ℚ_[p])

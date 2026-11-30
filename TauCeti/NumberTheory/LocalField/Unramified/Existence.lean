@@ -511,8 +511,7 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
       apply Subtype.ext
       simp only [RingHom.algebraMap_toAlgebra, inc, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
         IntermediateField.coe_inclusion, eL]
-      -- `IntermediateField.equivMapOfInjective` acts on underlying values as `ι`.
-      rfl
+      exact Subalgebra.coe_equivMapOfInjective_apply L.toSubalgebra ι ι.injective ⟨x, hxL⟩
     have hval := congrArg Subtype.val (AlgHom.liftNormal_commutes φ M (eL ⟨x, hxL⟩))
     rw [harg, ← AlgEquiv.ofBijective_apply (f := φ.liftNormal M)
       (hf := AlgHom.normal_bijective K M M _)] at hval
