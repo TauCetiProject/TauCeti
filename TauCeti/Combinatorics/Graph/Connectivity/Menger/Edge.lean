@@ -153,11 +153,15 @@ theorem exists_paths_setEdgeSeparator_card_eq [Finite V(G)] [Finite E(G)] {A B :
     exact disjoint_left.1 hAB (by simpa [A'] using hvA) (by simpa [B'] using hvB)
   obtain ⟨f, S, hS, hval⟩ := SetFlow.exists_val_eq_arrowSum (Q := G.BidirectedHom)
     (cap := (1 : Assignment G.BidirectedHom ℤ)) hAB' fun _ _ _ ↦ zero_le_one
+  -- Cancel cycles without changing the flow value, then decompose into arrow-disjoint unit paths.
   obtain ⟨g, hg, hgval, -⟩ := f.exists_isAcyclic
   obtain ⟨k, a, b, P, hk, ha, hb, hP, hint, hone, hdisj⟩ :=
     g.exists_paths_card_eq_val fun _ _ e ↦ g.le_cap e
+  -- The acyclic assignment cannot support opposite orientations of one edge, so the trimmed
+  -- arrow-disjoint paths are also edge-disjoint in the multigraph.
   have hPdisj : Pairwise fun i j ↦ (P i).toGraphWalk.edges.Disjoint (P j).toGraphWalk.edges :=
     pairwise_disjoint_edges_toGraphWalk hg hone hdisj
+  -- The edges underlying the cut arrows separate the terminal sets.
   let C : Finset (Σ x y, G.BidirectedHom x y) := {e | e.1 ∈ S ∧ e.2.1 ∈ Sᶜ}
   refine ⟨k, fun i ↦ a i, fun i ↦ b i, fun i ↦ (P i).toGraphWalk,
     C.image fun e ↦ e.2.2.val, fun i ↦ by simpa [A'] using ha i,
