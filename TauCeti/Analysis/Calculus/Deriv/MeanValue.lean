@@ -16,8 +16,12 @@ for derivatives within `interior D` at each interior point
 (`HasDerivWithinAt f (f' x) (interior D) x`). When the function has a derivative (`HasDerivAt`)
 at every point of `D`, both hypotheses follow, and `TauCeti.monotoneOn_of_hasDerivAt_nonneg`
 packages this common special case; as in Mathlib, the derivative need only be nonnegative on
-`interior D`. A map preserving a hyperplane and with positive transverse derivative is treated
-by applying a strict monotonicity argument along the transverse segment.
+`interior D`.
+
+If a map sends the hyperplane `ρ = 0` into `σ = 0` and has positive derivative `σ (Df v)` in a
+direction `v` with `ρ v = 1`, then on an open convex set containing the transverse segment from
+a point to its projection on the hyperplane it sends `ρ ≥ 0` to `σ ≥ 0` and `ρ = 0` to `σ = 0`,
+in both directions (`TauCeti.transverse_nonneg_and_eq_zero_iff_of_mem_convex`).
 -/
 
 public section
@@ -38,9 +42,10 @@ theorem monotoneOn_of_hasDerivAt_nonneg {D : Set ℝ} (hD : Convex ℝ D) {f f' 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- A differentiable map preserving the two zero sets and having positive transverse
-derivative sends a point to the same side, provided the point and its transverse projection
-lie in the open convex set. -/
+/-- Let `f` be differentiable on an open convex set `s`, send the zero set of `ρ` in `s` into
+the zero set of `σ`, and have positive transverse derivative `σ (Df v)` on `s`, where
+`ρ v = 1`. If `x` and its projection `x - ρ x • v` lie in `s`, then `σ (f x) ≥ 0` exactly
+when `ρ x ≥ 0`, and `σ (f x) = 0` exactly when `ρ x = 0`. -/
 theorem transverse_nonneg_and_eq_zero_iff_of_mem_convex
     {ρ : E →L[ℝ] ℝ} {σ : F →L[ℝ] ℝ} {v x : E} (hv : ρ v = 1)
     {s : Set E} (hs : IsOpen s) (hconv : Convex ℝ s)

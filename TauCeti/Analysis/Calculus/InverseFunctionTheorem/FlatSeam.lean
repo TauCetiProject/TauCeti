@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Family
+public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
-import TauCeti.Topology.OpenPartialHomeomorph.Restriction
 
 /-!
 # Common inverse charts at a flat seam
@@ -15,7 +15,8 @@ import TauCeti.Topology.OpenPartialHomeomorph.Restriction
 A family of maps preserving a flat seam and converging in `Cⁿ` has a common inverse
 neighbourhood on the closed side of the seam, provided the limit derivative is invertible
 and its transverse component is positive. The ambient inverse jets converge on one common
-target across the seam. Restriction gives homeomorphisms onto the exact common half-target.
+target across the seam. Side preservation is stated with `OpenPartialHomeomorph.IsImage`, so
+`IsImage.symm_apply_mem_iff` gives it for the inverses on their targets.
 -/
 
 public section
@@ -72,8 +73,10 @@ private theorem exists_common_open_flatSeam_preserved {ι : Type*} {l : Filter �
 
 /-- The inverse function theorem on the closed side of a flat seam. A common ambient source
 preserves both the seam and the closed side, and one open target around the limit image admits
-all eventual inverses. On the common target the inverse jets converge through order `n`, and
-each inverse preserves both the seam and the closed side there. -/
+all eventual inverses, and on the common target the inverse jets converge through order `n`.
+The limit chart and each eventual chart map the closed side `0 ≤ ρ` onto the closed side
+`0 ≤ σ` and the seam `ρ = 0` onto the seam `σ = 0`, in the sense of
+`OpenPartialHomeomorph.IsImage`. -/
 theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [CompleteSpace E]
     {ι : Type*} {l : Filter ι} {n : ℕ∞}
     {ρ : E →L[ℝ] ℝ} {σ : F →L[ℝ] ℝ} {v x₀ : E} (hv : ρ v = 1)
@@ -88,12 +91,11 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [Complet
     ∃ (e₀ : OpenPartialHomeomorph E F) (e : ι → OpenPartialHomeomorph E F) (T : Set F),
       IsOpen T ∧ Φ₀ x₀ ∈ T ∧ σ (Φ₀ x₀) = 0 ∧ ⇑e₀ = Φ₀ ∧ x₀ ∈ e₀.source ∧ e₀.source ⊆ s ∧
       T ⊆ e₀.target ∧ ContDiffOn ℝ n e₀.symm e₀.target ∧
-      (∀ x ∈ e₀.source, (0 ≤ σ (e₀ x) ↔ 0 ≤ ρ x) ∧ (σ (e₀ x) = 0 ↔ ρ x = 0)) ∧
-      (∀ y ∈ T, (0 ≤ ρ (e₀.symm y) ↔ 0 ≤ σ y) ∧ (ρ (e₀.symm y) = 0 ↔ σ y = 0)) ∧
+      e₀.IsImage {x | 0 ≤ ρ x} {y | 0 ≤ σ y} ∧ e₀.IsImage {x | ρ x = 0} {y | σ y = 0} ∧
       (∀ᶠ i in l, ⇑(e i) = Φ i ∧ (e i).source = e₀.source ∧ T ⊆ (e i).target ∧
         Φ i x₀ ∈ T ∧ ContDiffOn ℝ n (e i).symm (e i).target ∧
-        (∀ x ∈ (e i).source, (0 ≤ σ (e i x) ↔ 0 ≤ ρ x) ∧ (σ (e i x) = 0 ↔ ρ x = 0)) ∧
-        ∀ y ∈ T, (0 ≤ ρ ((e i).symm y) ↔ 0 ≤ σ y) ∧ (ρ ((e i).symm y) = 0 ↔ σ y = 0)) ∧
+        (e i).IsImage {x | 0 ≤ ρ x} {y | 0 ≤ σ y} ∧
+        (e i).IsImage {x | ρ x = 0} {y | σ y = 0}) ∧
       ∀ y ∈ T, TendstoContDiffAt ℝ n (fun i => ⇑(e i).symm) e₀.symm l y := by
   obtain ⟨U, hU, hxU, hUs, hs₀, hsF⟩ :=
     exists_common_open_flatSeam_preserved hv hs hx₀ hρ₀ hn hΦ hΦ₀ hseam hseam₀
@@ -101,18 +103,10 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [Complet
   obtain ⟨e₀, e, T, hT, hy₀, he₀, hxE, hEU, hT₀, hc₀, hE, hInv⟩ :=
     exists_openPartialHomeomorph_tendstoContDiffAt_symm hU hxU hn
       (hΦ.mono fun _ hi => hi.mono hUs) (hΦ₀.mono hUs) (fun x hx => hconv x (hUs hx)) hinv
-  have hback (q : OpenPartialHomeomorph E F) (hTq : T ⊆ q.target)
-      (hq : ∀ x ∈ q.source, (0 ≤ σ (q x) ↔ 0 ≤ ρ x) ∧ (σ (q x) = 0 ↔ ρ x = 0)) :
-      ∀ y ∈ T, (0 ≤ ρ (q.symm y) ↔ 0 ≤ σ y) ∧ (ρ (q.symm y) = 0 ↔ σ y = 0) := by
-    intro y hy
-    exact ⟨q.symm_mem_iff_of_image_mem_iff (P := {x | 0 ≤ ρ x}) (Q := {y | 0 ≤ σ y})
-        (fun x hx => (hq x hx).1) (hTq hy),
-      q.symm_mem_iff_of_image_mem_iff (P := {x | ρ x = 0}) (Q := {y | σ y = 0})
-        (fun x hx => (hq x hx).2) (hTq hy)⟩
   have hf₀ : ∀ x ∈ e₀.source, (0 ≤ σ (e₀ x) ↔ 0 ≤ ρ x) ∧ (σ (e₀ x) = 0 ↔ ρ x = 0) :=
     fun x hx => by rw [show e₀ x = Φ₀ x from congrFun he₀ x]; exact hs₀ x (hEU hx)
   refine ⟨e₀, e, T, hT, hy₀, hseam₀ x₀ hx₀ hρ₀, he₀, hxE, hEU.trans hUs, hT₀,
-    hc₀, hf₀, hback e₀ hT₀ hf₀, ?_, hInv⟩
+    hc₀, fun x hx => (hf₀ x hx).1, fun x hx => (hf₀ x hx).2, ?_, hInv⟩
   have hcentres : ∀ᶠ i in l, Φ i x₀ ∈ T :=
     ((hconv x₀ hx₀).tendsto.comp (tendsto_id.prodMk tendsto_const_nhds)).eventually
       (hT.mem_nhds hy₀)
@@ -120,6 +114,6 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [Complet
   have hfi : ∀ x ∈ (e i).source,
       (0 ≤ σ (e i x) ↔ 0 ≤ ρ x) ∧ (σ (e i x) = 0 ↔ ρ x = 0) :=
     fun x hx => by rw [show e i x = Φ i x from congrFun hei x]; exact hi x (hEU (his ▸ hx))
-  exact ⟨hei, his, hiT, hi₀, hic, hfi, hback (e i) hiT hfi⟩
+  exact ⟨hei, his, hiT, hi₀, hic, fun x hx => (hfi x hx).1, fun x hx => (hfi x hx).2⟩
 
 end TauCeti
