@@ -42,6 +42,9 @@ boundaries of solid tori `D² × S¹`.
   class of the straight loop of `n` corresponds to `n`.
 * `TauCeti.loopClass_eq_loopClass_torusLoop_of_lift`: a loop at `0` lifting to a path in `ι → ℝ`
   from `0` to `fun i ↦ n i * p i` is homologous to the straight loop of `n`.
+* `TauCeti.loopClass_trans_symm_eq_loopClass_torusLoop`: the image of the segment from `0` to `u`
+  followed by the image of the segment from `0` to `t` run backwards is homologous to the straight
+  loop of `k` when `u - t = fun i ↦ k i * p i`.
 * `TauCeti.torusFirstHomologyEquiv_homologyMap_smulVecHom`: naturality in integer matrices.
 * `TauCeti.circleProdFirstHomologyEquiv`, `TauCeti.circleProdFirstHomologyEquiv_torusCurve`: the
   isomorphism `H₁(Y; ℤ) ≃ₗ[ℤ] ℤ²` of a space parametrized by `S¹ × S¹`, sending the class of the
@@ -120,6 +123,34 @@ theorem loopClass_eq_loopClass_torusLoop_of_lift (R : Type) [Ring R] {n : ι →
     simp [π, S, Path.segment_apply, AffineMap.lineMap_apply_module, zsmul_eq_mul]
   rw [e₁, e₂]
   exact pathChain_sub_mem_boundaries₁_of_homotopy R hhom.some
+
+variable {p} in
+/-- **A loop made of two straight segments.** The loop of the torus `∀ i, AddCircle (p i)` that runs
+from `0` to `x` along the image `q'` of the segment from `0` to `u` and comes back along the image
+`q` of the segment from `0` to `t` is homologous to the straight loop `TauCeti.torusLoop p k` when
+`u - t = fun i ↦ k i * p i`: it lifts to the path in `ι → ℝ` from `0` to `u` and on to `u - t`. -/
+theorem loopClass_trans_symm_eq_loopClass_torusLoop (R : Type) [Ring R]
+    {x : ∀ i, AddCircle (p i)} (q q' : Path 0 x) {t u : ι → ℝ} {k : ι → ℤ}
+    (hq : ∀ s : unitInterval, q s = fun i ↦ ((s * t i : ℝ) : AddCircle (p i)))
+    (hq' : ∀ s : unitInterval, q' s = fun i ↦ ((s * u i : ℝ) : AddCircle (p i)))
+    (hk : u - t = fun i ↦ (k i : ℝ) * p i) :
+    loopClass R (X := TopCat.of (∀ i, AddCircle (p i))) (q'.trans q.symm) =
+      loopClass R (torusLoop p k) := by
+  refine loopClass_eq_loopClass_torusLoop_of_lift R
+    (((Path.segment 0 u).trans (Path.segment u (u - t))).cast rfl hk.symm) fun s ↦ ?_
+  ext i
+  simp only [Path.cast_coe, Path.trans_apply, Path.symm_apply, Function.comp_apply]
+  split_ifs
+  · simp [hq', Path.segment_apply, AffineMap.lineMap_apply_module]
+  · -- the two points differ by `u - t = p k`
+    simp only [hq, Path.segment_apply, AffineMap.lineMap_apply_module,
+      unitInterval.coe_symm_eq, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+    rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
+    refine ⟨-k i, ?_⟩
+    have hki := congrFun hk i
+    rw [Pi.sub_apply] at hki
+    rw [zsmul_eq_mul, Int.cast_neg]
+    linear_combination hki
 
 /-- **The first homology of a torus is natural in integer matrices.** Under the identifications
 `H₁(Tⁱ; ℤ) ≅ ℤⁱ` of `TauCeti.torusFirstHomologyEquiv`, the map induced on first homology by the

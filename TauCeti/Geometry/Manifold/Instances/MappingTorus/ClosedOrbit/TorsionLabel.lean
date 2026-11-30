@@ -46,7 +46,7 @@ The formula comes from the comparison of two closed orbits of the same period
 the image `q` of the segment from `0` to `t` and the image `φᵈ ∘ q` of the segment from `0` to
 `Aᵈ t`. The loop `φᵈ ∘ q` followed by `q` backwards lifts to a path in `ι → ℝ` from `0` to
 `Aᵈ t - t = -p v`, so it is homologous to the straight loop winding `-v i` times around the `i`-th
-circle (`TauCeti.loopClass_eq_loopClass_torusLoop_of_lift`).
+circle (`TauCeti.loopClass_trans_symm_eq_loopClass_torusLoop`).
 
 ## Main definitions
 
@@ -85,32 +85,6 @@ open Matrix
 variable {n : ℕ∞ω} {d : ℕ} {p : ℝ} [Fact (0 < p)] {ι : Type} [Fintype ι] [DecidableEq ι]
   {A : GL ι ℤ} {φ : (ι → AddCircle p) ≃ₘ^n⟮ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ),
     ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)⟯ (ι → AddCircle p)}
-
-omit [Fact (0 < p)] [Fintype ι] [DecidableEq ι] in
-/-- The loop that runs from `0` to `[u]` along the image of a segment and comes back along the image
-of the segment from `0` to `[t]` is homologous to the straight loop `torusLoop p k`, when
-`u - t = p k`: it lifts to the path in `ι → ℝ` from `0` to `u` and on to `u - t = p k`. -/
-private theorem loopClass_trans_symm_eq_torusLoop {x : ι → AddCircle p} (q q' : Path 0 x)
-    {t u : ι → ℝ} {k : ι → ℤ} (hq : ∀ s : unitInterval, q s = fun i ↦ ((s * t i : ℝ) : AddCircle p))
-    (hq' : ∀ s : unitInterval, q' s = fun i ↦ ((s * u i : ℝ) : AddCircle p))
-    (hk : u - t = fun i ↦ (k i : ℝ) * p) :
-    loopClass ℤ (X := TopCat.of (ι → AddCircle p)) (q'.trans q.symm) =
-      loopClass ℤ (torusLoop (fun _ : ι ↦ p) k) := by
-  refine loopClass_eq_loopClass_torusLoop_of_lift ℤ
-    (((Path.segment 0 u).trans (Path.segment u (u - t))).cast rfl hk.symm) fun s ↦ ?_
-  ext i
-  simp only [Path.cast_coe, Path.trans_apply, Path.symm_apply, Function.comp_apply]
-  split_ifs
-  · simp [hq', Path.segment_apply, AffineMap.lineMap_apply_module]
-  · -- the two points differ by `u - t = p k`
-    simp only [hq, Path.segment_apply, AffineMap.lineMap_apply_module,
-      unitInterval.coe_symm_eq, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
-    rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
-    refine ⟨-k i, ?_⟩
-    have hki := congrFun hk i
-    rw [Pi.sub_apply] at hki
-    rw [zsmul_eq_mul, Int.cast_neg]
-    linear_combination hki
 
 /-- **The closed orbit through `[t]` relative to the closed orbit through `0`.** If `[t]` is a point
 of period `d` of `x ↦ A • x` with `(1 - Aᵈ) t = p v`, the class of its closed orbit minus that of
@@ -161,7 +135,8 @@ theorem closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero_of_mulVec_eq
     rw [hq, hq', h]
   rw [closedOrbitHomologyClass_sub_closedOrbitHomologyClass hx h0 q q' hqq, ← map_neg, ← map_neg,
     torusFirstHomologyEquiv_symm_apply,
-    loopClass_trans_symm_eq_torusLoop (k := -v) q q' hq hq' (by rw [hBt]; ext i; simp)]
+    loopClass_trans_symm_eq_loopClass_torusLoop ℤ (k := -v) q q' hq hq'
+      (by rw [hBt]; ext i; simp)]
 
 /-- The inclusion of the fibre does not distinguish the class `A v` of `H₁(ι → AddCircle p; ℤ) = ℤⁱ`
 from the class `v`: it is homotopic to its composite with `φ`, which acts on `H₁` by `A`. -/
@@ -173,13 +148,10 @@ theorem singularHomologyMap_fiberInclusion_torusFirstHomologyEquiv_symm_mulVec
       ContinuousMap.singularHomologyMap ℤ 1 (fiberInclusion φ)
         ((torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ (Fact.out : 0 < p).ne').symm v) := by
   set e := torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ (Fact.out : 0 < p).ne'
-  have hφA : (⟨φ, φ.continuous⟩ : C(ι → AddCircle p, ι → AddCircle p)) =
-      (A : Matrix ι ι ℤ).smulVecHom (AddCircle p) :=
-    ContinuousMap.ext fun y ↦
-      (congrFun hφ y).trans (AddCircle.generalLinearGroup_smul_eq_smulVecHom p A y)
   have hA : e.symm ((A : Matrix ι ι ℤ) *ᵥ v) =
       ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩ (e.symm v) := by
-    rw [LinearEquiv.symm_apply_eq, hφA]
+    rw [LinearEquiv.symm_apply_eq,
+      AddCircle.continuousMap_eq_smulVecHom (f := ⟨φ, φ.continuous⟩) hφ]
     have := torusFirstHomologyEquiv_homologyMap_smulVecHom (A : Matrix ι ι ℤ)
       (Fact.out : 0 < p).ne' (e.symm v)
     rw [LinearEquiv.apply_symm_apply] at this
@@ -237,12 +209,9 @@ theorem fiberCokernelHom_injective (hφ : ⇑φ = fun y ↦ A • y) :
   obtain ⟨z, hz⟩ := hker
   -- `ψ` is `y ↦ A⁻¹ • y`, which acts on `H₁` of the torus by the matrix `A⁻¹`
   have hψ : (⟨ψ, ψ.continuous⟩ : C(ι → AddCircle p, ι → AddCircle p)) =
-      ((A⁻¹ : GL ι ℤ) : Matrix ι ι ℤ).smulVecHom (AddCircle p) := by
-    refine ContinuousMap.ext fun y ↦ ?_
-    rw [ContinuousMap.coe_mk, ContinuousMap.coe_ofClass,
-      ← AddCircle.generalLinearGroup_smul_eq_smulVecHom]
-    refine (Homeomorph.symm_apply_eq _).2 ?_
-    simp [hφ]
+      ((A⁻¹ : GL ι ℤ) : Matrix ι ι ℤ).smulVecHom (AddCircle p) :=
+    AddCircle.continuousMap_eq_smulVecHom <| funext fun y ↦
+      (Homeomorph.symm_apply_eq _).2 (by simp [hφ])
   have hψz : e ((HomologicalComplex.homologyMap
       (MappingTorus.monodromyChainMap ψ (ModuleCat.of ℤ ℤ)) 1).hom z) =
         ((A⁻¹ : GL ι ℤ) : Matrix ι ι ℤ) *ᵥ e z := by
