@@ -96,20 +96,22 @@ namespace Lp
 
 /-! ### The pointwise tensor -/
 
+variable (𝕜) in
 /-- The pointwise tensor `(x, y) ↦ F x ⊗ G y` of `F : L²(μ; V)` and `G : L²(ν; W)`, as a vector of
-`L²(μ ⊗ ν; V ⊗[𝕜] W)`. -/
+`L²(μ ⊗ ν; V ⊗[𝕜] W)`. The scalar field is explicit, as in `TensorProduct.tmul`, since `F` and `G`
+do not determine it. -/
 noncomputable def prodTmul (F : Lp V 2 μ) (G : Lp W 2 ν) : Lp (V ⊗[𝕜] W) 2 (μ.prod ν) :=
   ((Lp.memLp F).tmul_prod (Lp.memLp G)).toLp _
 
-/-- The `Lp` representative of `prodTmul F G` is the pointwise tensor of the representatives. -/
+/-- The `Lp` representative of `prodTmul 𝕜 F G` is the pointwise tensor of the representatives. -/
 theorem coeFn_prodTmul (F : Lp V 2 μ) (G : Lp W 2 ν) :
-    ⇑(prodTmul (𝕜 := 𝕜) F G) =ᵐ[μ.prod ν] fun p : α × β ↦ F p.1 ⊗ₜ[𝕜] G p.2 :=
+    ⇑(prodTmul 𝕜 F G) =ᵐ[μ.prod ν] fun p : α × β ↦ F p.1 ⊗ₜ[𝕜] G p.2 :=
   MemLp.coeFn_toLp _
 
 /-- The norm of a pointwise tensor is at most the product of the norms of its factors, without
 finiteness assumptions on either measure. -/
 theorem norm_prodTmul_le (F : Lp V 2 μ) (G : Lp W 2 ν) :
-    ‖prodTmul (𝕜 := 𝕜) F G‖ ≤ ‖F‖ * ‖G‖ := by
+    ‖prodTmul 𝕜 F G‖ ≤ ‖F‖ * ‖G‖ := by
   rw [Lp.norm_def, ← eLpNorm_norm _ (Lp.aestronglyMeasurable _),
     eLpNorm_congr_ae (g := fun p : α × β ↦ ‖F p.1‖ * ‖G p.2‖)
       (by filter_upwards [coeFn_prodTmul (𝕜 := 𝕜) F G] with p hp; simp [hp])]
@@ -120,57 +122,57 @@ theorem norm_prodTmul_le (F : Lp V 2 μ) (G : Lp W 2 ν) :
 
 /-- The pointwise tensor is additive in its first argument. -/
 theorem prodTmul_add_left (F₁ F₂ : Lp V 2 μ) (G : Lp W 2 ν) :
-    prodTmul (𝕜 := 𝕜) (F₁ + F₂) G = prodTmul F₁ G + prodTmul F₂ G := by
+    prodTmul 𝕜 (F₁ + F₂) G = prodTmul 𝕜 F₁ G + prodTmul 𝕜 F₂ G := by
   rw [Lp.ext_iff]
   filter_upwards [coeFn_prodTmul (𝕜 := 𝕜) (F₁ + F₂) G, coeFn_prodTmul (𝕜 := 𝕜) F₁ G,
-    coeFn_prodTmul (𝕜 := 𝕜) F₂ G, Lp.coeFn_add (prodTmul (𝕜 := 𝕜) F₁ G) (prodTmul F₂ G),
+    coeFn_prodTmul (𝕜 := 𝕜) F₂ G, Lp.coeFn_add (prodTmul 𝕜 F₁ G) (prodTmul 𝕜 F₂ G),
     (Measure.quasiMeasurePreserving_fst (β := β) (ν := ν)).tendsto_ae.eventually
       (Lp.coeFn_add F₁ F₂)] with p h h₁ h₂ hadd hF
   simp only [h, hadd, Pi.add_apply, h₁, h₂, hF, TensorProduct.add_tmul]
 
 /-- The pointwise tensor is additive in its second argument. -/
 theorem prodTmul_add_right (F : Lp V 2 μ) (G₁ G₂ : Lp W 2 ν) :
-    prodTmul (𝕜 := 𝕜) F (G₁ + G₂) = prodTmul F G₁ + prodTmul F G₂ := by
+    prodTmul 𝕜 F (G₁ + G₂) = prodTmul 𝕜 F G₁ + prodTmul 𝕜 F G₂ := by
   rw [Lp.ext_iff]
   filter_upwards [coeFn_prodTmul (𝕜 := 𝕜) F (G₁ + G₂), coeFn_prodTmul (𝕜 := 𝕜) F G₁,
-    coeFn_prodTmul (𝕜 := 𝕜) F G₂, Lp.coeFn_add (prodTmul (𝕜 := 𝕜) F G₁) (prodTmul F G₂),
+    coeFn_prodTmul (𝕜 := 𝕜) F G₂, Lp.coeFn_add (prodTmul 𝕜 F G₁) (prodTmul 𝕜 F G₂),
     (Measure.quasiMeasurePreserving_snd (α := α) (μ := μ)).tendsto_ae.eventually
       (Lp.coeFn_add G₁ G₂)] with p h h₁ h₂ hadd hG
   simp only [h, hadd, Pi.add_apply, h₁, h₂, hG, TensorProduct.tmul_add]
 
 /-- The pointwise tensor is homogeneous in its first argument. -/
 theorem prodTmul_smul_left (c : 𝕜) (F : Lp V 2 μ) (G : Lp W 2 ν) :
-    prodTmul (𝕜 := 𝕜) (c • F) G = c • prodTmul F G := by
+    prodTmul 𝕜 (c • F) G = c • prodTmul 𝕜 F G := by
   rw [Lp.ext_iff]
   filter_upwards [coeFn_prodTmul (𝕜 := 𝕜) (c • F) G, coeFn_prodTmul (𝕜 := 𝕜) F G,
-    Lp.coeFn_smul c (prodTmul (𝕜 := 𝕜) F G),
+    Lp.coeFn_smul c (prodTmul 𝕜 F G),
     (Measure.quasiMeasurePreserving_fst (β := β) (ν := ν)).tendsto_ae.eventually
       (Lp.coeFn_smul c F)] with p h h₁ hsmul hF
   simp only [h, hsmul, Pi.smul_apply, h₁, hF, TensorProduct.smul_tmul']
 
 /-- The pointwise tensor is homogeneous in its second argument. -/
 theorem prodTmul_smul_right (c : 𝕜) (F : Lp V 2 μ) (G : Lp W 2 ν) :
-    prodTmul (𝕜 := 𝕜) F (c • G) = c • prodTmul F G := by
+    prodTmul 𝕜 F (c • G) = c • prodTmul 𝕜 F G := by
   rw [Lp.ext_iff]
   filter_upwards [coeFn_prodTmul (𝕜 := 𝕜) F (c • G), coeFn_prodTmul (𝕜 := 𝕜) F G,
-    Lp.coeFn_smul c (prodTmul (𝕜 := 𝕜) F G),
+    Lp.coeFn_smul c (prodTmul 𝕜 F G),
     (Measure.quasiMeasurePreserving_snd (α := α) (μ := μ)).tendsto_ae.eventually
       (Lp.coeFn_smul c G)] with p h h₁ hsmul hG
   simp only [h, hsmul, Pi.smul_apply, h₁, hG, TensorProduct.tmul_smul]
 
-/-- **The pointwise tensor as a bounded bilinear map.** `prodTmulL F G = prodTmul F G`, packaged
+/-- **The pointwise tensor as a bounded bilinear map.** `prodTmulL F G = prodTmul 𝕜 F G`, packaged
 so that either factor can be fixed. Its operator norm is at most `1`; neither measure needs to be
 s-finite. -/
 noncomputable def prodTmulL : Lp V 2 μ →L[𝕜] Lp W 2 ν →L[𝕜] Lp (V ⊗[𝕜] W) 2 (μ.prod ν) :=
   LinearMap.mkContinuous₂
-    (LinearMap.mk₂ 𝕜 prodTmul prodTmul_add_left prodTmul_smul_left prodTmul_add_right
+    (LinearMap.mk₂ 𝕜 (prodTmul 𝕜) prodTmul_add_left prodTmul_smul_left prodTmul_add_right
       prodTmul_smul_right)
     1 fun F G ↦ by simpa using norm_prodTmul_le F G
 
 /-- Applying the bilinear map `prodTmulL` gives the pointwise tensor. -/
 @[simp]
 theorem prodTmulL_apply (F : Lp V 2 μ) (G : Lp W 2 ν) :
-    prodTmulL (𝕜 := 𝕜) F G = prodTmul F G :=
+    prodTmulL (𝕜 := 𝕜) F G = prodTmul 𝕜 F G :=
   LinearMap.mkContinuous₂_apply _ _ _ _
 
 /-- The bilinear map `prodTmulL` has operator norm at most one. -/
@@ -186,7 +188,7 @@ noncomputable def tensorProdTmul :
 /-- On an elementary tensor, `tensorProdTmul` is the pointwise tensor. -/
 @[simp]
 theorem tensorProdTmul_tmul (F : Lp V 2 μ) (G : Lp W 2 ν) :
-    tensorProdTmul (F ⊗ₜ[𝕜] G) = prodTmul F G := by
+    tensorProdTmul (F ⊗ₜ[𝕜] G) = prodTmul 𝕜 F G := by
   simp [tensorProdTmul]
 
 /-- Testing against the pointwise tensor of `φ • v` and `ψ • w` reads the coordinate of a vector
@@ -194,7 +196,7 @@ of `L²(μ ⊗ ν; V ⊗[𝕜] W)` along `v ⊗ w`: it is the scalar inner produ
 of `φ` and `ψ` with `p ↦ ⟪v ⊗ w, h p⟫`. -/
 private theorem inner_prodTmul_toSpanSingleton (φ : Lp 𝕜 2 μ) (ψ : Lp 𝕜 2 ν) (v : V) (w : W)
     (h : Lp (V ⊗[𝕜] W) 2 (μ.prod ν)) :
-    inner 𝕜 (prodTmul ((ContinuousLinearMap.toSpanSingleton 𝕜 v).compLp φ)
+    inner 𝕜 (prodTmul 𝕜 ((ContinuousLinearMap.toSpanSingleton 𝕜 v).compLp φ)
         ((ContinuousLinearMap.toSpanSingleton 𝕜 w).compLp ψ)) h =
       inner 𝕜 (prodMul φ ψ) ((innerSL 𝕜 (v ⊗ₜ[𝕜] w)).compLp h) := by
   rw [L2.inner_def, L2.inner_def]
@@ -207,9 +209,8 @@ private theorem inner_prodTmul_toSpanSingleton (φ : Lp 𝕜 2 μ) (ψ : Lp 𝕜
     (Measure.quasiMeasurePreserving_snd (α := α) (μ := μ)).tendsto_ae.eventually
       (ContinuousLinearMap.coeFn_compLp (ContinuousLinearMap.toSpanSingleton 𝕜 w) ψ)]
     with p hT hM hh hφ hψ
-  rw [hT, hM, hh, hφ, hψ, ContinuousLinearMap.toSpanSingleton_apply,
-    ContinuousLinearMap.toSpanSingleton_apply, TensorProduct.smul_tmul_smul, inner_smul_left,
-    innerSL_apply_apply, RCLike.inner_apply, mul_comm]
+  rw [hT, hM, hh, hφ, hψ]
+  simp [← TensorProduct.smul_tmul', inner_smul_left, RCLike.inner_apply, mul_comm, mul_left_comm]
 
 section SFinite
 
@@ -219,7 +220,7 @@ variable [SFinite μ] [SFinite ν]
 tensors in `L²(μ ⊗ ν; V ⊗[𝕜] W)` is the product of the inner products of the factors. -/
 @[simp]
 theorem inner_prodTmul (F₁ F₂ : Lp V 2 μ) (G₁ G₂ : Lp W 2 ν) :
-    inner 𝕜 (prodTmul (𝕜 := 𝕜) F₁ G₁) (prodTmul F₂ G₂) = inner 𝕜 F₁ F₂ * inner 𝕜 G₁ G₂ := by
+    inner 𝕜 (prodTmul 𝕜 F₁ G₁) (prodTmul 𝕜 F₂ G₂) = inner 𝕜 F₁ F₂ * inner 𝕜 G₁ G₂ := by
   rw [L2.inner_def, L2.inner_def, L2.inner_def, ← integral_prod_mul]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_prodTmul (𝕜 := 𝕜) F₁ G₁, coeFn_prodTmul (𝕜 := 𝕜) F₂ G₂] with p h₁ h₂
@@ -228,10 +229,10 @@ theorem inner_prodTmul (F₁ F₂ : Lp V 2 μ) (G₁ G₂ : Lp W 2 ν) :
 /-- The pointwise tensor is norm-multiplicative. -/
 @[simp]
 theorem norm_prodTmul (F : Lp V 2 μ) (G : Lp W 2 ν) :
-    ‖prodTmul (𝕜 := 𝕜) F G‖ = ‖F‖ * ‖G‖ := by
+    ‖prodTmul 𝕜 F G‖ = ‖F‖ * ‖G‖ := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), mul_pow]
   exact_mod_cast (by simpa only [inner_self_eq_norm_sq_to_K] using inner_prodTmul (𝕜 := 𝕜) F F G G :
-    ((‖prodTmul (𝕜 := 𝕜) F G‖ : ℝ) : 𝕜) ^ 2 = ((‖F‖ : ℝ) : 𝕜) ^ 2 * ((‖G‖ : ℝ) : 𝕜) ^ 2)
+    ((‖prodTmul 𝕜 F G‖ : ℝ) : 𝕜) ^ 2 = ((‖F‖ : ℝ) : 𝕜) ^ 2 * ((‖G‖ : ℝ) : 𝕜) ^ 2)
 
 /-! ### The isometry on the algebraic tensor product -/
 
@@ -260,6 +261,17 @@ theorem coe_tensorProdTmulₗᵢ :
       tensorProdTmul := by
   rw [tensorProdTmulₗᵢ, LinearMap.coe_isometryOfInner]
 
+/-- `tensorProdTmul` preserves norms. -/
+@[simp]
+theorem norm_tensorProdTmul (x : Lp V 2 μ ⊗[𝕜] Lp W 2 ν) : ‖tensorProdTmul x‖ = ‖x‖ := by
+  simpa using tensorProdTmulₗᵢ.norm_map x
+
+/-- `tensorProdTmul` is injective. -/
+theorem tensorProdTmul_injective :
+    Function.Injective
+      (tensorProdTmul : Lp V 2 μ ⊗[𝕜] Lp W 2 ν → Lp (V ⊗[𝕜] W) 2 (μ.prod ν)) := by
+  simpa using (tensorProdTmulₗᵢ (𝕜 := 𝕜) (V := V) (W := W) (μ := μ) (ν := ν)).injective
+
 end SFinite
 
 variable [FiniteDimensional 𝕜 V] [FiniteDimensional 𝕜 W] [SigmaFinite μ] [SigmaFinite ν]
@@ -270,7 +282,7 @@ variable [FiniteDimensional 𝕜 V] [FiniteDimensional 𝕜 W] [SigmaFinite μ] 
 vector of `L²(μ ⊗ ν; V ⊗[𝕜] W)` orthogonal to every pointwise tensor `(x, y) ↦ F x ⊗ G y` is
 zero. -/
 theorem eq_zero_of_forall_inner_prodTmul {h : Lp (V ⊗[𝕜] W) 2 (μ.prod ν)}
-    (hh : ∀ (F : Lp V 2 μ) (G : Lp W 2 ν), inner 𝕜 (prodTmul F G) h = 0) : h = 0 := by
+    (hh : ∀ (F : Lp V 2 μ) (G : Lp W 2 ν), inner 𝕜 (prodTmul 𝕜 F G) h = 0) : h = 0 := by
   let b := (stdOrthonormalBasis 𝕜 V).tensorProduct (stdOrthonormalBasis 𝕜 W)
   -- Each coordinate `p ↦ ⟪b k, h p⟫` is orthogonal to the dense pointwise products, so it is `0`.
   have hcoord (k) : (innerSL 𝕜 (b k)).compLp h = 0 := by
@@ -307,26 +319,14 @@ theorem denseRange_tensorProdTmul :
     Submodule.dense_iff_topologicalClosure_eq_top.2
       (Submodule.topologicalClosure_eq_top_iff.2 hbot)
 
-/-- The extension of `tensorProdTmulₗᵢ` to the completion is onto: its range is complete, hence
-closed, and contains the dense range of `tensorProdTmul`. -/
-private theorem surjective_fromCompletion_tensorProdTmulₗᵢ :
-    Function.Surjective (tensorProdTmulₗᵢ.fromCompletion :
-      Completion (Lp V 2 μ ⊗[𝕜] Lp W 2 ν) →ₗᵢ[𝕜] Lp (V ⊗[𝕜] W) 2 (μ.prod ν)) := by
-  set f := (tensorProdTmulₗᵢ :
-    Lp V 2 μ ⊗[𝕜] Lp W 2 ν →ₗᵢ[𝕜] Lp (V ⊗[𝕜] W) 2 (μ.prod ν)).fromCompletion
-  have hclosed : IsClosed (Set.range f) := f.isometry.isUniformInducing.isComplete_range.isClosed
-  intro h
-  refine closure_minimal ?_ hclosed (denseRange_tensorProdTmul h)
-  rintro _ ⟨x, rfl⟩
-  exact ⟨x, (tensorProdTmulₗᵢ.fromCompletion_apply_coe x).trans (by rw [coe_tensorProdTmulₗᵢ])⟩
-
 /-- **Vector-valued `L²` of a product measure is the completed Hilbert tensor product.** For
 finite-dimensional `V` and `W` and σ-finite `μ` and `ν`, the unitary from the completion of
 `L²(μ; V) ⊗[𝕜] L²(ν; W)` onto `L²(μ ⊗ ν; V ⊗[𝕜] W)` sending `f ⊗ g` to the pointwise tensor
 `(x, y) ↦ f x ⊗ g y`. -/
 noncomputable def completedTensorProdTmulEquiv :
     Completion (Lp V 2 μ ⊗[𝕜] Lp W 2 ν) ≃ₗᵢ[𝕜] Lp (V ⊗[𝕜] W) 2 (μ.prod ν) :=
-  LinearIsometryEquiv.ofSurjective _ surjective_fromCompletion_tensorProdTmulₗᵢ
+  LinearIsometryEquiv.ofSurjective _ <| tensorProdTmulₗᵢ.fromCompletion_surjective_of_denseRange <|
+    coe_tensorProdTmulₗᵢ (𝕜 := 𝕜) (V := V) (W := W) (μ := μ) (ν := ν) ▸ denseRange_tensorProdTmul
 
 /-- On the algebraic tensor product, `completedTensorProdTmulEquiv` is `tensorProdTmul`. -/
 @[simp]
@@ -337,7 +337,7 @@ theorem completedTensorProdTmulEquiv_coe (x : Lp V 2 μ ⊗[𝕜] Lp W 2 ν) :
 /-- `completedTensorProdTmulEquiv` sends `f ⊗ g` to the pointwise tensor `(x, y) ↦ f x ⊗ g y`. -/
 theorem completedTensorProdTmulEquiv_coe_tmul (F : Lp V 2 μ) (G : Lp W 2 ν) :
     completedTensorProdTmulEquiv ((F ⊗ₜ[𝕜] G : Lp V 2 μ ⊗[𝕜] Lp W 2 ν) :
-      Completion (Lp V 2 μ ⊗[𝕜] Lp W 2 ν)) = prodTmul F G := by
+      Completion (Lp V 2 μ ⊗[𝕜] Lp W 2 ν)) = prodTmul 𝕜 F G := by
   simp
 
 /-- The image of `f ⊗ g` under `completedTensorProdTmulEquiv` is represented almost everywhere
@@ -352,7 +352,7 @@ theorem coeFn_completedTensorProdTmulEquiv_coe_tmul (F : Lp V 2 μ) (G : Lp W 2 
 `(x, y) ↦ f x ⊗ g y` to `f ⊗ g`. -/
 @[simp]
 theorem completedTensorProdTmulEquiv_symm_prodTmul (F : Lp V 2 μ) (G : Lp W 2 ν) :
-    completedTensorProdTmulEquiv.symm (prodTmul F G) =
+    completedTensorProdTmulEquiv.symm (prodTmul 𝕜 F G) =
       ((F ⊗ₜ[𝕜] G : Lp V 2 μ ⊗[𝕜] Lp W 2 ν) : Completion (Lp V 2 μ ⊗[𝕜] Lp W 2 ν)) := by
   rw [LinearIsometryEquiv.symm_apply_eq, completedTensorProdTmulEquiv_coe_tmul]
 
@@ -364,7 +364,7 @@ theorem eq_completedTensorProdTmulEquiv_iff
     T = completedTensorProdTmulEquiv.toContinuousLinearEquiv.toContinuousLinearMap ↔
       ∀ (F : Lp V 2 μ) (G : Lp W 2 ν),
         T ((F ⊗ₜ[𝕜] G : Lp V 2 μ ⊗[𝕜] Lp W 2 ν) : Completion (Lp V 2 μ ⊗[𝕜] Lp W 2 ν)) =
-          prodTmul F G := by
+          prodTmul 𝕜 F G := by
   refine ⟨fun h F G ↦ by simp [h], fun h ↦ ?_⟩
   -- Both maps extend `tensorProdTmul` from the algebraic tensor product to its completion.
   refine (ContinuousLinearMap.fromCompletion_unique _ T fun x ↦ ?_).symm
@@ -395,7 +395,7 @@ noncomputable def prodTmul (b₁ : HilbertBasis ι₁ 𝕜 (Lp V 2 μ))
 factor vectors. -/
 @[simp]
 theorem prodTmul_apply (b₁ : HilbertBasis ι₁ 𝕜 (Lp V 2 μ)) (b₂ : HilbertBasis ι₂ 𝕜 (Lp W 2 ν))
-    (ij : ι₁ × ι₂) : b₁.prodTmul b₂ ij = MeasureTheory.Lp.prodTmul (b₁ ij.1) (b₂ ij.2) := by
+    (ij : ι₁ × ι₂) : b₁.prodTmul b₂ ij = MeasureTheory.Lp.prodTmul 𝕜 (b₁ ij.1) (b₂ ij.2) := by
   rw [prodTmul, mapₗᵢ_apply, tensorProduct_apply', completedTensorProdTmulEquiv_coe_tmul]
 
 /-- The vector of `HilbertBasis.prodTmul` at `(i, j)` is represented almost everywhere by the
