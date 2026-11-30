@@ -68,6 +68,8 @@ theorem conjWirtingerDeriv_comp_symm_of_mem_maximalAtlas_apply
     isPseudoholomorphicAt_ofComplexManifold_iff.2 hsymm
   rw [← dbarFunction_ofComplexManifold_self_apply,
     dbarFunction_comp_of_isPseudoholomorphicAt hhol hf]
+  -- The `show` moves `v : E` into the type synonym `TangentSpace 𝓘(ℝ, E) z`, so that
+  -- `comp_apply` elaborates at the tangent space of the chart target.
   exact ContinuousLinearMap.comp_apply _ _ (show TangentSpace 𝓘(ℝ, E) z from v)
 
 /-- In the preferred inverse holomorphic chart, the native Cauchy–Riemann derivative has the
