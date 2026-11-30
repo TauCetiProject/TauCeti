@@ -528,41 +528,31 @@ variable (G) in
 /-- **Evaluation of the contractible free loops of a topological group is a homotopy equivalence
 when its contractible loops at `1` form a contractible space.** If `Ω₀G` is contractible, then
 evaluation at `1 ∈ S¹` is a homotopy equivalence `𝓛₀G ≃ₕ G`, with homotopy inverse the constant
-loops `i_G : G → 𝓛₀G`. -/
+loops `i_G : G → 𝓛₀G`. It is the splitting `𝓛₀G ≃ₜ G × Ω₀G`
+(`TauCeti.contractibleLoopsGroupHomeomorph`) followed by the projection collapsing the contractible
+factor onto the slice of the constant loop (`ContinuousMap.HomotopyEquiv.prodContractibleAt`). -/
 def contractibleLoopsGroupHomotopyEquiv [ContractibleSpace (pathComponent (Path.refl (1 : G)))] :
-    ContinuousMap.HomotopyEquiv (contractibleLoops G) G where
-  toFun := basepointContractibleLoop
-  invFun := constContractibleLoop
-  left_inv := by
-    -- evaluation is `𝓛₀G ≃ₜ G × Ω₀G ≃ₕ G`, collapsing the contractible factor, and the constant
-    -- loops are a right inverse of it, hence a homotopy inverse
-    let e := (contractibleLoopsGroupHomeomorph G).symm.toHomotopyEquiv.trans
-      (ContinuousMap.HomotopyEquiv.prodContractible G (pathComponent (Path.refl (1 : G))))
-    have he : e.toFun = basepointContractibleLoop := by
-      ext f
-      simp only [e, ContinuousMap.HomotopyEquiv.trans_apply,
-        ContinuousMap.HomotopyEquiv.prodContractible_toFun, ContinuousMap.fst_apply,
-        Homeomorph.coe_toHomotopyEquiv, contractibleLoopsGroupHomeomorph_symm_fst,
-        basepointContractibleLoop_apply]
-    refine ContinuousMap.Homotopic.comp_homotopic_id_of_comp_homotopic_id ?_ (he ▸ e.left_inv)
-    rw [basepointContractibleLoop_comp_constContractibleLoop]
-  right_inv := by
-    rw [basepointContractibleLoop_comp_constContractibleLoop]
+    ContinuousMap.HomotopyEquiv (contractibleLoops G) G :=
+  (contractibleLoopsGroupHomeomorph G).symm.toHomotopyEquiv.trans
+    (ContinuousMap.HomotopyEquiv.prodContractibleAt G
+      ⟨Path.refl 1, mem_pathComponent_self _⟩).symm
 
 /-- `TauCeti.contractibleLoopsGroupHomotopyEquiv` is evaluation at `1 ∈ S¹`. -/
 @[simp]
 theorem contractibleLoopsGroupHomotopyEquiv_apply
     [ContractibleSpace (pathComponent (Path.refl (1 : G)))] (f : contractibleLoops G) :
-    contractibleLoopsGroupHomotopyEquiv G f = (f : C(Circle, G)) 1 :=
-  basepointContractibleLoop_apply f
+    contractibleLoopsGroupHomotopyEquiv G f = (f : C(Circle, G)) 1 := by
+  simp only [contractibleLoopsGroupHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
+    Homeomorph.coe_toHomotopyEquiv, ContinuousMap.HomotopyEquiv.prodContractibleAt_symm_apply,
+    contractibleLoopsGroupHomeomorph_symm_fst]
 
 /-- The homotopy inverse of `TauCeti.contractibleLoopsGroupHomotopyEquiv` is the inclusion of the
 constant loops. -/
 @[simp]
 theorem contractibleLoopsGroupHomotopyEquiv_symm_apply
     [ContractibleSpace (pathComponent (Path.refl (1 : G)))] (g : G) :
-    (contractibleLoopsGroupHomotopyEquiv G).symm g = constContractibleLoop g :=
-  (rfl)
+    (contractibleLoopsGroupHomotopyEquiv G).symm g = constContractibleLoop g := by
+  simp [contractibleLoopsGroupHomotopyEquiv]
 
 end TopologicalGroup
 

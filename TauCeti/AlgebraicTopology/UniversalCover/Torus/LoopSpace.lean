@@ -17,7 +17,7 @@ public import TauCeti.Topology.PathSpace.Moore.Homotopy
 public import Mathlib.Topology.Homotopy.Affine
 
 /-!
-# Higher loop spaces of tori are contractible
+# Contractible loop spaces of tori: `Ω₀Tⁿ`, `Ω^ N Tⁿ` and `Ω²Tⁿ`
 
 Let `L` be a discrete additive subgroup of a real topological vector space `E`, for instance a
 lattice `ℤⁿ ⊆ ℝⁿ`, so that the orbit space `E / L = AddAction.orbitRel.Quotient L E` is a torus
@@ -42,10 +42,11 @@ the double Moore loop map of the covering `E → E / L` is a homeomorphism
 (`TauCeti.MooreLoopSpace.contractibleSpace_of_homotopicRel`). The single Moore loop space of a
 torus is not contractible: its path components are the elements of `π₁`.
 
-Its path component of the constant loop is contractible. The covering `E → E / L` identifies the
-contractible loops `Ω₀(E / L)` at `[e]` with the loops of `E` at `e`
+In the fixed-interval loop space `Ω (E / L) x`, the path component `Ω₀(E / L)` of the constant
+loop is contractible (`AddSubgroup.contractibleSpace_pathComponent_refl_orbitRelQuotient`). The
+covering `E → E / L` identifies these contractible loops at `[e]` with the loops of `E` at `e`
 (`IsCoveringMap.loopSpaceHomeomorph`), which contract along straight lines
-(`AddSubgroup.contractibleSpace_pathComponent_refl_orbitRelQuotient`). The same holds for the torus
+(`GenLoop.contractibleSpace_loopSpace_of_module`). The same holds for the torus
 `(S¹)^ι = ι → Circle`, `ι` finite, covered by `ℝ^ι` through `t ↦ (exp (t i))ᵢ`
 (`Circle.contractibleSpace_pathComponent_refl_pi`), and for the circle itself. Since
 `(S¹)^ι` is a topological group, its contractible free loops split as `𝓛₀Tʳ ≅ Tʳ × Ω₀Tʳ`
