@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Density
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 
 /-!
 # Checks for the Riemannian density
@@ -14,11 +15,12 @@ DifferentialGeometry roadmap §12.4. On flat `ℝⁿ` the volume density, which 
 is at each tangent space, has value `1` on the standard basis, and on the plane it has value
 `|ad - bc|` on the pair `(a, b), (c, d)`. On any Riemannian manifold the Riemannian density has
 value `|det T|` on the image `T ∘ e` of an orthonormal basis `e` of a tangent space, and in
-dimension two it vanishes on a dependent pair `(v, 2v)`.
+dimension two it vanishes on a dependent pair `(v, 2v)`. On a Euclidean space the integral of
+`f ρ_g` for a continuous compactly supported `f` is the Lebesgue integral `∫ f dx`.
 -/
 
-open Bundle Module
-open scoped Manifold
+open Bundle MeasureTheory Module
+open scoped ContDiff Manifold
 
 namespace TauCeti.Examples.RiemannianDensity
 
@@ -34,6 +36,15 @@ example [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 2)) = 2)] (a b c d : ℝ) :
     OrthonormalBasis.coe_toBasis, volumeDensity_apply_orthonormal, mul_one,
     Basis.det_apply, Matrix.det_fin_two]
   simp [Basis.toMatrix_apply, mul_comm b c]
+
+/-- On a Euclidean space the integral of `f ρ_g` is the Lebesgue integral of `f`. -/
+example {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    [MeasurableSpace V] [BorelSpace V] {m : ℕ} [Fact (finrank ℝ V = m)] {f : V → ℝ}
+    (hf : Continuous f) (hc : HasCompactSupport f) :
+    integralDensity (fun x ↦ f x • riemannianDensity 𝓘(ℝ, V) V m x) = ∫ x, f x := by
+  have : IsContinuousRiemannianBundle V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, V)) (n := ∞)
+  rw [← integral_riemannianVolume_eq_integralDensity hf hc, riemannianVolume_eq_volume]
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {G : Type*} [TopologicalSpace G] {I : ModelWithCorners ℝ F G}
