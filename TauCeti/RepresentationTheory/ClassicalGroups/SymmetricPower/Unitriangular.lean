@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Irreducible
+public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
 public import TauCeti.RingTheory.MvPolynomial.PolynomialOperator
 import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.PolynomialFamily
+import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Polynomial
+import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
@@ -33,6 +36,15 @@ This differs from the simplicity of the binary forms as rational representations
 group `SL₂` in `TauCeti.SpecialLinear.isAtom_binaryForms`, which tests stability on the universal
 unitriangular points over `K[t]`.
 
+The same unitriangular matrices show that the binary forms of degree `d` are **absolutely**
+irreducible: an operator commuting with the action carries `xᵈ`, the only form fixed by the upper
+family up to scalars, to a multiple `c xᵈ`, and the forms on which it acts by `c` are a stable
+subspace containing `xᵈ`, hence everything. So the equivariant endomorphisms are the scalars, and
+by Jacobson density the images of the group span all endomorphisms of the forms, equivalently of
+the symmetric power `Symᵈ(K²)`. Over a field of characteristic zero this applies to every group
+containing infinitely many unitriangular matrices of each kind, such as an open subgroup of
+`SL₂(ℤ_p)` acting through `ℤ_p → K`.
+
 The proof expands the action of `!![1, t; 0, 1]` on a form `f` as a polynomial in `t` with
 coefficients in the forms. Its values at `d + 1` points lie in a stable subspace `W`, so its
 coefficients do (`TauCeti.mem_of_forall_sum_range_pow_smul_mem`); the coefficient of `tʲ`, for `j`
@@ -54,6 +66,11 @@ of `!![1, 0; t, 1]` on `xᵈ = e_0` in the same way gives `(d choose k) e_k ∈ 
   representation of any group whose image in `GL₂(K)` contains both unitriangular families.
 * `TauCeti.isIrreducible_polynomialRep_comp_map`: the forms of degree `d` are an irreducible
   representation of `GL₂(R)` acting through `R →+* K`, when `d !` is nonzero in `K`.
+* `TauCeti.algebraMap_intertwiningMap_polynomialRep_comp_surjective`: under the hypotheses of
+  `TauCeti.isIrreducible_polynomialRep_comp`, the equivariant endomorphisms of the forms of degree
+  `d` are the scalars.
+* `TauCeti.span_range_symPowerRep_comp_eq_top`: consequently the images of the group span all
+  endomorphisms of `Symᵈ(K²)`: the symmetric power is absolutely irreducible.
 
 ## References
 
@@ -248,5 +265,72 @@ theorem isIrreducible_polynomialRep_comp_map {R : Type*} [CommRing R] (f : R →
     (fun i ↦ ⟨transvectionUnit (i := 1) (j := 0) (by decide) (i : R), by simp⟩)
   rw [← Nat.choose_mul_factorial_mul_factorial hn, Nat.cast_mul, Nat.cast_mul, h, zero_mul,
     zero_mul]
+
+/-- **The equivariant endomorphisms of the binary forms are the scalars.** Under the hypotheses of
+`TauCeti.isIrreducible_polynomialRep_comp` (every `d choose n` nonzero in `K`, and the image of
+`φ` containing `!![1, t; 0, 1]` and `!![1, 0; t, 1]` for `d + 1` distinct values of `t`), every
+endomorphism of the forms of degree `d` commuting with the action of `G` is a scalar. With
+irreducibility this makes the forms an absolutely irreducible representation of `G`. -/
+theorem algebraMap_intertwiningMap_polynomialRep_comp_surjective {G : Type*} [Monoid G]
+    (φ : G →* GL (Fin 2) K) (hd : ∀ n ≤ d, (d.choose n : K) ≠ 0) {x : Fin (d + 1) → K}
+    (hx : Function.Injective x)
+    (hu : ∀ i, ∃ g, (φ g : Matrix (Fin 2) (Fin 2) K) = transvection 0 1 (x i))
+    (hl : ∀ i, ∃ g, (φ g : Matrix (Fin 2) (Fin 2) K) = transvection 1 0 (x i)) :
+    Function.Surjective (algebraMap K (Representation.IntertwiningMap
+      ((polynomialRep (Fin 2) K d).comp φ) ((polynomialRep (Fin 2) K d).comp φ))) := by
+  intro T
+  let ρ := (polynomialRep (Fin 2) K d).comp φ
+  have hT (g : G) (f) : T (ρ g f) = ρ g (T f) := T.isIntertwining _ _ g f
+  let e : homogeneousSubmodule (Fin 2) K d := ⟨X 0 ^ d, isHomogeneous_X_pow 0 d⟩
+  -- `T xᵈ` is fixed by the upper unitriangular matrices, as `xᵈ` is, so it is a multiple `c xᵈ`.
+  obtain ⟨c, hc⟩ := exists_eq_smul_X_zero_pow_of_polynomialAction_transvection_eq hx
+    (T e).property fun i ↦ by
+      obtain ⟨g, hg⟩ := hu i
+      have he : ρ g e = e := Subtype.ext <| by simp [ρ, hg, e, transvection, Matrix.one_apply]
+      rw [← hg, ← coe_polynomialRep_apply]
+      exact congrArg Subtype.val ((hT g e).symm.trans (congrArg T he))
+  refine ⟨c, ?_⟩
+  -- The forms on which `T` acts by `c` are a stable subspace containing `xᵈ`, hence all forms.
+  set W := (LinearMap.ker (T.toLinearMap - c • LinearMap.id)).map
+    (homogeneousSubmodule (Fin 2) K d).subtype
+  have hstable {t : Matrix (Fin 2) (Fin 2) K} (ht : ∃ g, (φ g : Matrix (Fin 2) (Fin 2) K) = t)
+      (f : MvPolynomial (Fin 2) K) (hf : f ∈ W) : polynomialAction t f ∈ W := by
+    obtain ⟨g, rfl⟩ := ht
+    obtain ⟨q, hq, rfl⟩ := Submodule.mem_map.mp hf
+    refine Submodule.mem_map.mpr ⟨ρ g q, ?_, by simp [ρ]⟩
+    simp only [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply,
+      sub_eq_zero, Representation.IntertwiningMap.toLinearMap_apply] at hq ⊢
+    rw [hT, hq, map_smul]
+  have hle := homogeneousSubmodule_le_of_polynomialAction_transvection_mem hd hx
+    (fun i ↦ hstable (hu i)) (fun i ↦ hstable (hl i)) (isHomogeneous_X_pow 0 d)
+    (pow_ne_zero d (X_ne_zero 0)) (Submodule.mem_map.mpr ⟨e, ?_, rfl⟩)
+  · refine Representation.IntertwiningMap.ext (LinearMap.ext fun q ↦ ?_)
+    obtain ⟨q', hq', hqq⟩ := Submodule.mem_map.mp (hle q.property)
+    rw [Subtype.ext hqq, LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero] at hq'
+    simpa [Algebra.algebraMap_eq_smul_one] using hq'.symm
+  · rw [LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero]
+    exact Subtype.ext (by simpa [e] using hc)
+
+/-- **The symmetric powers of `K²` are absolutely irreducible under enough unitriangular
+matrices.** Let every `d choose n` be nonzero in the field `K`, and let `φ : G →* GL₂(K)` have
+image containing `!![1, t; 0, 1]` and `!![1, 0; t, 1]` for `d + 1` distinct values `t = x i`.
+Then the operators by which `G` acts on `Symᵈ(K²)` span all its `K`-linear endomorphisms. -/
+theorem span_range_symPowerRep_comp_eq_top {K : Type} [Field K] {G : Type*} [Monoid G]
+    (φ : G →* GL (Fin 2) K) (hd : ∀ n ≤ d, (d.choose n : K) ≠ 0) {x : Fin (d + 1) → K}
+    (hx : Function.Injective x)
+    (hu : ∀ i, ∃ g, (φ g : Matrix (Fin 2) (Fin 2) K) = transvection 0 1 (x i))
+    (hl : ∀ i, ∃ g, (φ g : Matrix (Fin 2) (Fin 2) K) = transvection 1 0 (x i)) :
+    Submodule.span K (Set.range ((symPowerRep K 2 d).comp φ)) = ⊤ := by
+  -- Transport the statement for the binary forms along `Symᵈ(K²) ≃ K[x, y]_d`.
+  let e : Representation.Equiv ((symPowerRep K 2 d).comp φ)
+      ((polynomialRep (Fin 2) K d).comp φ) :=
+    .mk (symPowerRepEquivPolynomialRep K 2 d).toLinearEquiv fun g ↦
+      (symPowerRepEquivPolynomialRep K 2 d).isIntertwining' (φ g)
+  have : FiniteDimensional K (homogeneousSubmodule (Fin 2) K d) :=
+    Module.finite_of_finrank_pos (by rw [finrank_homogeneousSubmodule_fin_two]; omega)
+  exact e.span_range_eq_top_iff.mpr
+    (Representation.span_range_eq_top_of_algebraMap_intertwiningMap_surjective
+      (isIrreducible_polynomialRep_comp φ hd hx hu hl)
+      (algebraMap_intertwiningMap_polynomialRep_comp_surjective φ hd hx hu hl))
 
 end TauCeti

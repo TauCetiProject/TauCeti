@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.LinearAlgebra.PiTensorProduct.DFinsupp
 public import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # The tensor product of hom modules is the hom module of the tensor products
@@ -49,6 +50,10 @@ power of the endomorphism algebra.
 * `PiTensorProduct.piTensorHomMap_bijective`: bijectivity for finite projective source modules.
 * `PiTensorProduct.piTensorHomEquiv_tprod_comp_tprod`: the equivalence turns the factorwise
   composition of two pure tensors of linear maps into the composition of their images.
+* `PiTensorProduct.span_image_pi_map_eq_top`: consequently the factorwise maps `⨂ᵢ fᵢ`, with each
+  `fᵢ` drawn from a spanning set of `Mᵢ →ₗ Nᵢ`, span `⨂ᵢ Mᵢ →ₗ ⨂ᵢ Nᵢ`. For endomorphisms this
+  says that a tensor product of representations whose images span the endomorphisms has the same
+  property.
 
 ## References
 
@@ -182,6 +187,26 @@ theorem piTensorHomEquiv_tprod_comp_tprod (f : ∀ i, N i →ₗ[R] P i) (g : �
   simp [map_comp]
 
 end Comp
+
+/-- **The factorwise maps span the linear maps between the tensor products.** If the linear maps
+in `s i` span `Mᵢ →ₗ Nᵢ` for every `i`, the index type is finite and every `Mᵢ` is finite
+projective, then the maps `⨂ᵢ fᵢ` with every `fᵢ ∈ s i` span `⨂ᵢ Mᵢ →ₗ ⨂ᵢ Nᵢ`. -/
+theorem span_image_pi_map_eq_top {s : ∀ i, Set (M i →ₗ[R] N i)}
+    (hs : ∀ i, Submodule.span R (s i) = ⊤) :
+    Submodule.span R ((fun f : ∀ i, M i →ₗ[R] N i ↦ map f) '' Set.univ.pi s) = ⊤ := by
+  -- The pure tensors of the `fᵢ ∈ s i` span `⨂ᵢ (Mᵢ →ₗ Nᵢ)`, which the comparison equivalence
+  -- carries onto the maps `⨂ᵢ fᵢ`.
+  have htprod : Submodule.span R (tprod R '' Set.univ.pi s) = ⊤ := by
+    refine eq_top_iff.mpr (span_tprod_eq_top (R := R) (s := fun i ↦ M i →ₗ[R] N i) ▸
+      Submodule.span_le.mpr ?_)
+    rintro _ ⟨f, rfl⟩
+    exact (tprod R).map_mem_span_image_pi s fun i ↦ hs i ▸ Submodule.mem_top
+  have himage : (fun f : ∀ i, M i →ₗ[R] N i ↦ map f) '' Set.univ.pi s =
+      piTensorHomEquiv R M N '' (tprod R '' Set.univ.pi s) := by
+    rw [Set.image_image]
+    simp
+  rw [himage, ← LinearEquiv.coe_toLinearMap, Submodule.span_image, htprod, Submodule.map_top,
+    LinearEquiv.range]
 
 end Bijective
 
