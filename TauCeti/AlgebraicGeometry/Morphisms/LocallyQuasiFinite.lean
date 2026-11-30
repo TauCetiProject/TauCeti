@@ -128,11 +128,12 @@ instance Scheme.Hom.finite_residueField {X Y : Scheme.{u}} (f : X ⟶ Y)
   (f.quasiFiniteAt x).finite_residueField
 
 /-- A quasi-compact scheme with a separated, locally quasi-finite morphism locally of finite type
-to an affine scheme is quasi-affine. By Zariski's main theorem the morphism factors through an
-immersion into its normalization, which is affine because it is integral over an affine scheme. -/
+to an affine scheme is quasi-affine (a consequence of Zariski's main theorem). -/
 theorem Scheme.IsQuasiAffine.of_locallyQuasiFinite {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffine Y]
     [CompactSpace X] [IsSeparated f] [LocallyOfFiniteType f] [LocallyQuasiFinite f] :
     X.IsQuasiAffine := by
+  -- By Zariski's main theorem `f` factors through an immersion into its normalization, which is
+  -- affine because it is integral over the affine scheme `Y`.
   have : QuasiCompact f := quasiCompact_of_compactSpace f
   have : IsAffine f.normalization := isAffine_of_isAffineHom f.fromNormalization
   exact Scheme.IsQuasiAffine.of_isImmersion f.toNormalization
