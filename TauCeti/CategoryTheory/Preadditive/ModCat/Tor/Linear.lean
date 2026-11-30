@@ -192,6 +192,41 @@ def linearTensorHomologyForgetIso (n : ℕ) (G : ModCat.{w} Cᵒᵖ) :
     Functor.isoWhiskerRight
       (Functor.mapHomologicalComplexCompIso ((linearTensorForgetIso S).app G) _) _
 
+/-- The comparison between scalar-linear and additive tensor homology commutes with the
+homology maps induced by a right-module morphism. -/
+@[reassoc]
+theorem linearTensorHomologyForgetIso_hom_naturality (n : ℕ)
+    {G G' : ModCat.{w} Cᵒᵖ} (g : G ⟶ G') (K : ChainComplex (ModCat.{w} C) ℕ) :
+    (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}).map
+        (HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex ((linearTensor S).map g) _).app K) n) ≫
+      (linearTensorHomologyForgetIso S n G').hom.app K =
+    (linearTensorHomologyForgetIso S n G).hom.app K ≫
+      HomologicalComplex.homologyMap
+        ((NatTrans.mapHomologicalComplex (tensor.map g) _).app K) n := by
+  let U := forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}
+  have : Limits.PreservesFiniteColimits U := ⟨fun _ _ _ ↦ inferInstance⟩
+  let c := ComplexShape.down ℕ
+  let α := (NatTrans.mapHomologicalComplex ((linearTensor S).map g) c).app K
+  let β := (NatTrans.mapHomologicalComplex (tensor.map g) c).app K
+  let e := U.mapHomologicalComplexCompHomologyFunctorIso c n
+  let i := (Functor.mapHomologicalComplexCompIso ((linearTensorForgetIso S).app G) c).hom.app K
+  let i' := (Functor.mapHomologicalComplexCompIso ((linearTensorForgetIso S).app G') c).hom.app K
+  have h : (U.mapHomologicalComplex c).map α ≫ i' = i ≫ β := by
+    apply HomologicalComplex.Hom.ext
+    funext j
+    exact NatTrans.congr_app ((linearTensorForgetIso S).hom.naturality g) (K.X j)
+  have hH := congrArg (fun k ↦ HomologicalComplex.homologyMap k n) h
+  simp only [HomologicalComplex.homologyMap_comp] at hH
+  have he : U.map (HomologicalComplex.homologyMap α n) ≫ e.inv.app _ =
+      e.inv.app _ ≫ HomologicalComplex.homologyMap ((U.mapHomologicalComplex c).map α) n :=
+    e.inv.naturality α
+  -- Expose the two homology comparisons to use naturality of the first and the chain square.
+  change U.map (HomologicalComplex.homologyMap α n) ≫
+      (e.inv.app _ ≫ HomologicalComplex.homologyMap i' n) =
+    (e.inv.app _ ≫ HomologicalComplex.homologyMap i n) ≫ HomologicalComplex.homologyMap β n
+  simp only [Category.assoc, reassoc_of% he, hH]
+
 /-- A projective resolution of the left module computes scalar-linear Tor by the homology
 of its scalar-linear tensor complex. -/
 def linearTorIsoHomology (n : ℕ) (G : ModCat.{w} Cᵒᵖ) {F : ModCat.{w} C}
@@ -276,38 +311,6 @@ theorem linearTorIsoHomology_hom_naturality (n : ℕ) (G : ModCat.{w} Cᵒᵖ)
       (forget₂_map_linearTorIsoHomology_hom_comp_assoc S n G P m').symm
     _ = _ := (congrArg (_ ≫ ·) (d.hom.naturality φ).symm).trans (Category.assoc _ _ _).symm
 
-private theorem linearTensorHomologyForgetIso_naturality (n : ℕ)
-    {G G' : ModCat.{w} Cᵒᵖ} (g : G ⟶ G') (K : ChainComplex (ModCat.{w} C) ℕ) :
-    (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}).map
-        (HomologicalComplex.homologyMap
-          ((NatTrans.mapHomologicalComplex ((linearTensor S).map g) _).app K) n) ≫
-      (linearTensorHomologyForgetIso S n G').hom.app K =
-    (linearTensorHomologyForgetIso S n G).hom.app K ≫
-      HomologicalComplex.homologyMap
-        ((NatTrans.mapHomologicalComplex (tensor.map g) _).app K) n := by
-  let U := forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}
-  have : Limits.PreservesFiniteColimits U := ⟨fun _ _ _ ↦ inferInstance⟩
-  let c := ComplexShape.down ℕ
-  let α := (NatTrans.mapHomologicalComplex ((linearTensor S).map g) c).app K
-  let β := (NatTrans.mapHomologicalComplex (tensor.map g) c).app K
-  let e := U.mapHomologicalComplexCompHomologyFunctorIso c n
-  let i := (Functor.mapHomologicalComplexCompIso ((linearTensorForgetIso S).app G) c).hom.app K
-  let i' := (Functor.mapHomologicalComplexCompIso ((linearTensorForgetIso S).app G') c).hom.app K
-  have h : (U.mapHomologicalComplex c).map α ≫ i' = i ≫ β := by
-    apply HomologicalComplex.Hom.ext
-    funext j
-    exact NatTrans.congr_app ((linearTensorForgetIso S).hom.naturality g) (K.X j)
-  have hH := congrArg (fun k ↦ HomologicalComplex.homologyMap k n) h
-  simp only [HomologicalComplex.homologyMap_comp] at hH
-  have he : U.map (HomologicalComplex.homologyMap α n) ≫ e.inv.app _ =
-      e.inv.app _ ≫ HomologicalComplex.homologyMap ((U.mapHomologicalComplex c).map α) n :=
-    e.inv.naturality α
-  -- Expose the two homology comparisons to use naturality of the first and the chain square.
-  change U.map (HomologicalComplex.homologyMap α n) ≫
-      (e.inv.app _ ≫ HomologicalComplex.homologyMap i' n) =
-    (e.inv.app _ ≫ HomologicalComplex.homologyMap i n) ≫ HomologicalComplex.homologyMap β n
-  simp only [Category.assoc, reassoc_of% he, hH]
-
 /-- The linear Tor comparison intertwines a right-module map with the homology map
 of the induced map of tensor complexes for a fixed projective resolution. -/
 @[reassoc]
@@ -337,7 +340,7 @@ theorem linearTor_map_app_comp_linearTorIsoHomology_hom (n : ℕ)
     _ = U.map (linearTorIsoHomology S n G P).hom ≫ d.hom.app P.complex ≫ m :=
       (forget₂_map_linearTorIsoHomology_hom_comp_assoc S n G P m).symm
     _ = _ := (congrArg (_ ≫ ·)
-      (linearTensorHomologyForgetIso_naturality S n g P.complex).symm).trans
+      (linearTensorHomologyForgetIso_hom_naturality S n g P.complex).symm).trans
         (Category.assoc _ _ _).symm
 
 end CommRing
