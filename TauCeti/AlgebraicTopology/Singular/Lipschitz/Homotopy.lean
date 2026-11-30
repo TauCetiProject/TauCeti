@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.HomotopyInvariance
 public import Mathlib.Topology.Homotopy.TopCat.ToSSet
-import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
+import TauCeti.Topology.EMetricSpace.Lipschitz.Compact
 import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 
 /-!
@@ -152,20 +152,22 @@ end
 
 section LocallyLipschitz
 
-variable {X Y : Type u} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+variable {X Y : Type u} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
   {Kf Kg : ℝ≥0} {f₀ f₁ : X → Y}
   {hf₀ : LipschitzWith Kf f₀} {hf₁ : LipschitzWith Kg f₁}
 
 /-- A locally Lipschitz homotopy between Lipschitz maps restricts to the native Lipschitz
 singular subcomplexes. For each simplex it suffices to control the homotopy on the compact
-product of its range and the time interval. -/
+preconnected product of its range and the time interval. -/
 def Homotopy.lipschitzSingularSubcomplexHomotopyOfLocallyLipschitz
     (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
     (hH : LocallyLipschitz H) :
     SSet.Homotopy (hf₀.lipschitzSingularSubcomplexMap) (hf₁.lipschitzSingularSubcomplexMap) :=
-  H.lipschitzSingularSubcomplexHomotopyOfSimplexBounds fun _ σ ↦
-    hH.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
-      (isCompact_univ.prod (isCompact_range ((of X).toSSetObjEquiv _ σ).continuous))
+  H.lipschitzSingularSubcomplexHomotopyOfSimplexBounds fun _ σ ↦ by
+    let s := (of X).toSSetObjEquiv _ σ
+    exact hH.locallyLipschitzOn.exists_lipschitzOnWith_of_compact_isPreconnected
+      (isCompact_univ.prod (isCompact_range s.continuous))
+      (isPreconnected_univ.prod (isPreconnected_range s.continuous))
 
 /-- A locally Lipschitz homotopy between Lipschitz maps induces a chain homotopy. -/
 def Homotopy.lipschitzSingularChainHomotopyOfLocallyLipschitz

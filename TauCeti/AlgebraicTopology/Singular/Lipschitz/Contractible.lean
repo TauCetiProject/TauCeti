@@ -63,7 +63,7 @@ theorem ι_comp_lipschitzSingularSubcomplexConst {X : Type u} [PseudoEMetricSpac
 
 /-- A locally Lipschitz contraction makes the inclusion of integral Lipschitz chains
 a chain homotopy equivalence, with inverse induced by the constant map. -/
-def lipschitzSingularChainHomotopyEquivOfContraction {X : Type u} [PseudoMetricSpace X]
+def lipschitzSingularChainHomotopyEquivOfContraction {X : Type u} [PseudoEMetricSpace X]
     (x : X) (H : Homotopy (𝟙 (of X)) (ofHom (ContinuousMap.const X x))) (hH : LocallyLipschitz H) :
     _root_.HomotopyEquiv (lipschitzSingularChainComplex X)
       (((singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj
@@ -99,7 +99,7 @@ def lipschitzSingularChainHomotopyEquivOfContraction {X : Type u} [PseudoMetricS
 /-- The inclusion of Lipschitz into ordinary singular chains is a quasi-isomorphism
 on a space with a locally Lipschitz contraction. -/
 theorem quasiIso_lipschitzSingularChainInclusion_of_contraction
-    {X : Type u} [PseudoMetricSpace X] (x : X)
+    {X : Type u} [PseudoEMetricSpace X] (x : X)
     (H : Homotopy (𝟙 (of X)) (ofHom (ContinuousMap.const X x))) (hH : LocallyLipschitz H) :
     QuasiIso (lipschitzSingularChainInclusion X) :=
   (lipschitzSingularChainHomotopyEquivOfContraction x H hH).quasiIso_hom
