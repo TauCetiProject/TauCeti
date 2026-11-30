@@ -44,11 +44,23 @@ theorem LinearMap.exists_comp_comp_eq_self {R M N : Type*} [Ring R] [AddCommGrou
 
 /-- A linear map `ι : V → N` lifts through a linear map `f : M → N` out of a semisimple module on
 the subspace `(range f).comap ι` of the vectors that `ι` sends into the range of `f`. This applies
-in particular to linear maps of vector spaces over a division ring. -/
+in particular to linear maps of vector spaces over a division ring.
+
+This packages Mathlib's `IsSemisimpleModule.lifting_property`, applied to the surjection
+`f.rangeRestrict : M → range f` and to the corestriction of `ι` to `range f` on that subspace. -/
 theorem LinearMap.exists_comp_eq_comp_subtype_comap_range {R M N V : Type*} [Ring R]
     [AddCommGroup M] [Module R M] [IsSemisimpleModule R M] [AddCommGroup N] [Module R N]
     [AddCommGroup V] [Module R V] (f : M →ₗ[R] N) (ι : V →ₗ[R] N) :
     ∃ A : (range f).comap ι →ₗ[R] M, f ∘ₗ A = ι ∘ₗ ((range f).comap ι).subtype := by
-  obtain ⟨A, hA⟩ := IsSemisimpleModule.lifting_property f.rangeRestrict f.surjective_rangeRestrict
-    ((ι ∘ₗ ((range f).comap ι).subtype).codRestrict _ fun φ ↦ φ.property)
-  exact ⟨A, ext fun φ ↦ congr(($(LinearMap.congr_fun hA φ) : N))⟩
+  let W := (range f).comap ι
+  -- `ι` on `W`, corestricted to `range f`; projecting back to `N` recovers `ι` on `W`.
+  let ιW : W →ₗ[R] range f := (ι ∘ₗ W.subtype).codRestrict _ fun φ ↦ φ.property
+  have hιW : (range f).subtype ∘ₗ ιW = ι ∘ₗ W.subtype := subtype_comp_codRestrict _ _ _
+  -- Lift `ιW` through the surjection `f.rangeRestrict`, which splits since `M` is semisimple.
+  obtain ⟨A, hA⟩ : ∃ A : W →ₗ[R] M, f.rangeRestrict ∘ₗ A = ιW :=
+    IsSemisimpleModule.lifting_property f.rangeRestrict f.surjective_rangeRestrict ιW
+  refine ⟨A, ?_⟩
+  calc f ∘ₗ A = (range f).subtype ∘ₗ (f.rangeRestrict ∘ₗ A) := by
+        rw [← comp_assoc, f.subtype_comp_rangeRestrict]
+    _ = (range f).subtype ∘ₗ ιW := by rw [hA]
+    _ = ι ∘ₗ W.subtype := hιW
