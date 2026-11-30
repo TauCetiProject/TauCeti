@@ -38,6 +38,8 @@ from `⌊N / p⌋!`. For example `f_2(6) = 15`, while `6! = 2 ^ 4 * 45`.
 * `Nat.Prime.coprime_pFreeFactorial`: for a prime `p`, `p` is coprime to `pFreeFactorial p N`.
 * `Nat.pFreeFactorial_self`: `pFreeFactorial p p = (p - 1)!`.
 * `ZMod.natCast_pFreeFactorial_self`: for a prime `p`, `pFreeFactorial p p = -1` in `ZMod p`.
+* `Nat.pFreeFactorial_add_of_dvd`: if `p ∣ M`, then `f_p(M + K)` is `f_p(M)` times the product of
+  the `M + j` with `1 ≤ j ≤ K` and `¬p ∣ j`.
 
 ## References
 
@@ -87,6 +89,20 @@ theorem pFreeFactorial_succ_of_dvd (h : p ∣ N + 1) :
 theorem pFreeFactorial_succ_of_not_dvd (h : ¬p ∣ N + 1) :
     pFreeFactorial p (N + 1) = pFreeFactorial p N * (N + 1) := by
   rw [pFreeFactorial_succ, ite_eq_right h]
+
+/-- **The block product of the `p`-free factorial.** If `p ∣ M`, the factors of `f_p(M + K)`
+above `M` are the `M + j` with `1 ≤ j ≤ K` and `¬p ∣ j`. -/
+theorem pFreeFactorial_add_of_dvd {M : ℕ} (hM : p ∣ M) (K : ℕ) :
+    pFreeFactorial p (M + K) =
+      pFreeFactorial p M * ∏ j ∈ (Icc 1 K).filter (fun j ↦ ¬p ∣ j), (M + j) := by
+  induction K with
+  | zero => simp
+  | succ K ih =>
+    rw [← add_assoc, pFreeFactorial_succ, ih, prod_filter, prod_filter,
+      prod_Icc_succ_top (Nat.le_add_left 1 K), add_assoc]
+    by_cases h : p ∣ K + 1
+    · simp [h, (Nat.dvd_add_right hM).2 h]
+    · simp [h, (Nat.dvd_add_right hM).not.2 h, mul_assoc]
 
 /-- The `p`-free factorial is positive. -/
 theorem pFreeFactorial_pos (p N : ℕ) : 0 < pFreeFactorial p N :=
