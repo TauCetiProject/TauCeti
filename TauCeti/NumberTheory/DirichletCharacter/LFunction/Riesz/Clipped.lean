@@ -30,7 +30,7 @@ public section
 open Filter Finset Real TauCeti
 open scoped ArithmeticFunction.vonMangoldt
 
-namespace DirichletCharacter
+namespace TauCeti.DirichletCharacter
 
 /-- Let `2b + Kd < 1/2 + τ` with `0 ≤ 1/2 + τ`. For all large `Y`, uniformly in the character
 `χ`, the truncation index `N`, the scale `y ∈ [Y, Y^K]` with `⌊y⌋₊ ≤ N` and the height `Q` with
@@ -50,4 +50,4 @@ theorem eventually_norm_rieszSum_add_mul_logDeriv_le_of_sum_min {C K b d τ : �
   (eventually_norm_rieszSum_add_mul_le_of_sum_min hgap hτ).mono
     fun _ hY _ _ χ _ _ _ ↦ hY (fun n ↦ χ n * Λ n) (logDeriv χ.LFunction 1)
 
-end DirichletCharacter
+end TauCeti.DirichletCharacter
