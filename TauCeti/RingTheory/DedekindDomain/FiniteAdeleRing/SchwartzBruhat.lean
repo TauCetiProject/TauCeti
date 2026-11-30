@@ -368,8 +368,11 @@ theorem isSchwartzBruhatAbove_scaledIntegralBox [Finite ι]
   -- The scaled indicator is the box indicator precomposed with `x ↦ t⁻¹ • x`.
   have heq : (scaledIntegralBox (K := K) (ι := ι) S t : Set (ι → FiniteAdeleRing R K)).indicator
       (fun _ ↦ (1 : ℂ)) = fun x ↦ ((integralBox (K := K) (ι := ι) S).toAddSubgroup :
-        Set (ι → FiniteAdeleRing R K)).indicator (fun _ ↦ 1) (t⁻¹ • x) :=
-    rfl
+        Set (ι → FiniteAdeleRing R K)).indicator (fun _ ↦ 1) (t⁻¹ • x) := by
+    funext x
+    classical
+    simp only [Set.indicator_apply, SetLike.mem_coe, OpenAddSubgroup.mem_toAddSubgroup,
+      mem_scaledIntegralBox]
   rw [heq]
   refine ⟨hB.isLocallyConstant.comp_continuous (continuous_const_smul _), fun x ↦ ?_, ?_⟩
   · rw [← projectPlaces_smul, hB.project_eq]
