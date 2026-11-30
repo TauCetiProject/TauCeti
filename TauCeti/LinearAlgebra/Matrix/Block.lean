@@ -179,61 +179,28 @@ public theorem submatrix_blockDiagonal_same {n o R : Type*} [Zero R] [DecidableE
   simp [blockDiagonal_apply]
 
 /-- Blockwise decomposition of the finitely supported quadratic form of `Matrix.blockDiagonal M`:
-a quadratic form in `Matrix.blockDiagonal M` splits as the sum over active block indices `k` of
-the quadratic form of `M k` on the `k`-th fiber `x.comapDomain (·, k)`. -/
+a quadratic form in `Matrix.blockDiagonal M` splits via `Finsupp.curry` as the sum over blocks
+of the quadratic form of `M k` on the `k`-th curried fiber. -/
 public theorem blockDiagonal_finsupp_sum {n o R : Type*} [NonUnitalNonAssocSemiring R]
     [Star R] [DecidableEq o] (M : o → Matrix n n R) (x : n × o →₀ R) :
     (x.sum fun ⟨i, k⟩ xi ↦ x.sum fun ⟨j, k'⟩ xj ↦
         star xi * blockDiagonal M (i, k) (j, k') * xj) =
-      ∑ k ∈ x.support.image Prod.snd,
-        let xk : n →₀ R :=
-          x.comapDomain (·, k) (Function.Injective.injOn fun _ _ h ↦ (Prod.ext_iff.1 h).1)
-        xk.sum fun i xi ↦ xk.sum fun j xj ↦ star xi * M k i j * xj := by
+      (x.equivMapDomain (Equiv.prodComm n o)).curry.sum
+        (fun k y ↦ y.sum fun i yi ↦ y.sum fun j yj ↦ star yi * M k i j * yj) := by
   classical
-  let xk (k : o) : n →₀ R :=
-    x.comapDomain (·, k) (Function.Injective.injOn fun _ _ h ↦ (Prod.ext_iff.1 h).1)
-  have hxk_term (k : o) :
-      ((xk k).sum fun i xi ↦ (xk k).sum fun j xj ↦ star xi * M k i j * xj) =
-        ∑ p ∈ x.support with p.2 = k, ∑ q ∈ x.support with q.2 = k,
-          star (x p) * M k p.1 q.1 * x q := by
-    have hinner (i : n) :
-        ((xk k).sum fun j xj ↦ star (xk k i) * M k i j * xj) =
-          ∑ q ∈ x.support with q.2 = k, star (x (i, k)) * M k i q.1 * x q := by
-      rw [Finsupp.sum]
-      refine Finset.sum_bij (fun j _ ↦ (j, k)) (fun j hj ↦ ?_)
-        (fun _ _ _ _ h' ↦ (Prod.ext_iff.1 h').1) (fun q hq ↦ ?_) (fun j _ ↦ rfl)
-      · simpa [xk] using hj
-      · simp only [Finset.mem_filter, Finsupp.mem_support_iff, ne_eq] at hq
-        have hqk : (q.1, k) = q := Prod.ext rfl hq.2.symm
-        exact ⟨q.1, by simpa [xk, hqk] using hq.1, hqk⟩
-    rw [Finsupp.sum]
-    refine Finset.sum_bij (fun i _ ↦ (i, k)) (fun i hi ↦ ?_)
-      (fun _ _ _ _ h' ↦ (Prod.ext_iff.1 h').1) (fun p hp ↦ ?_) (fun i _ ↦ hinner i)
-    · simpa [xk] using hi
-    · simp only [Finset.mem_filter, Finsupp.mem_support_iff, ne_eq] at hp
-      have hpk : (p.1, k) = p := Prod.ext rfl hp.2.symm
-      exact ⟨p.1, by simpa [xk, hpk] using hp.1, hpk⟩
-  conv_lhs => rw [Finsupp.sum]
-  rw [← Finset.sum_fiberwise_of_maps_to (t := x.support.image Prod.snd)
-    (g := Prod.snd) (fun _ hp ↦ Finset.mem_image_of_mem _ hp)]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  dsimp only
-  rw [hxk_term k]
-  refine Finset.sum_congr rfl fun ⟨i, k'⟩ hp ↦ ?_
-  have hpk : k' = k := (Finset.mem_filter.1 hp).2
-  subst hpk
-  dsimp only [Finsupp.sum]
-  rw [← Finset.sum_filter_add_sum_filter_not x.support (fun q ↦ q.2 = k')]
-  have hzero : (∑ q ∈ x.support with ¬q.2 = k',
-      star (x (i, k')) * blockDiagonal M (i, k') (q.1, q.2) * x q) = 0 :=
-    Finset.sum_eq_zero fun ⟨j, k''⟩ hq ↦ by
-      have hqk : k' ≠ k'' := Ne.symm (Finset.mem_filter.1 hq).2
-      simp [blockDiagonal_apply, hqk]
-  rw [hzero, add_zero]
-  refine Finset.sum_congr rfl fun ⟨j, k''⟩ hq ↦ ?_
-  have hqk : k'' = k' := (Finset.mem_filter.1 hq).2
-  subst hqk
-  simp [blockDiagonal_apply]
+  let y := x.equivMapDomain (Equiv.prodComm n o)
+  have hxy :
+      (x.sum fun ⟨i, k⟩ xi ↦ x.sum fun ⟨j, k'⟩ xj ↦
+          star xi * blockDiagonal M (i, k) (j, k') * xj) =
+        y.sum fun ⟨k, i⟩ xi ↦ y.sum fun ⟨k', j⟩ xj ↦
+          star xi * blockDiagonal M (i, k) (j, k') * xj := by
+    simp [y, Finsupp.sum_equivMapDomain]
+  rw [hxy, ← Finsupp.uncurry_curry y]
+  simp only [Finsupp.sum_uncurry_index]
+  refine Finsupp.sum_congr fun k hk ↦ Finsupp.sum_congr fun i _ ↦ ?_
+  have hk_mem : k ∈ y.curry.support := hk
+  simp [blockDiagonal_apply, mul_ite, ite_mul, Finsupp.sum, Finset.sum_ite_irrel,
+    -Finsupp.support_curry, hk_mem]
 
 /-- Restricting to a square block commutes with any entrywise map. -/
 @[simp]

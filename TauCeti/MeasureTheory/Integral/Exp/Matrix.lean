@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.Trace.Basic
 import TauCeti.Analysis.Normed.Algebra.Basic
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.MeasureTheory.Integral.Matrix
 import TauCeti.MeasureTheory.Integral.PosSemidef
 
@@ -163,17 +164,18 @@ theorem IsHermitian.integral_re_trace_exp_add_le [IsProbabilityMeasure P]
     TauCeti.continuous_re_trace.comp_continuousOn <|
       (NormedSpace.exp_continuous (𝔸 := Matrix n n 𝕜)).comp_continuousOn <|
         continuousOn_const.add (Matrix.contDiffOn_cfc_log (𝕜 := 𝕜) (n := n) (k := 0)).continuousOn
+  -- Phase 1: ε-regularisation — measurability and uniform bound on `g (Y ω + ε • 1)`.
+  let S (ε : ℝ) : Set (Matrix n n 𝕜) := Set.Ici (ε • (1 : Matrix n n 𝕜))
+  have hS_sub {ε : ℝ} (hε0 : 0 < ε) : S ε ⊆ {A : Matrix n n 𝕜 | A.PosDef} :=
+    fun _ hA ↦ (PosDef.one.smul hε0).of_le hA
   have hg_aesm (ε : ℝ) (hε0 : 0 < ε) :
       AEStronglyMeasurable (fun ω ↦ g (Y ω + ε • (1 : Matrix n n 𝕜))) P := by
-    let S : Set (Matrix n n 𝕜) := Set.Ici (ε • (1 : Matrix n n 𝕜))
-    have hS_sub : S ⊆ {A : Matrix n n 𝕜 | A.PosDef} :=
-      fun _ hA ↦ (PosDef.one.smul hε0).of_le hA
-    have hp_meas : Measurable (S.piecewise g 0) :=
-      (hg_cont.mono hS_sub).measurable_piecewise continuousOn_const isClosed_Ici.measurableSet
+    have hp_meas : Measurable ((S ε).piecewise g 0) :=
+      (hg_cont.mono (hS_sub hε0)).measurable_piecewise continuousOn_const isClosed_Ici.measurableSet
     have hYε_meas : AEMeasurable (fun ω ↦ Y ω + ε • (1 : Matrix n n 𝕜)) P :=
       (continuous_id.add continuous_const).measurable.comp_aemeasurable hY_meas
     refine (hp_meas.comp_aemeasurable hYε_meas).aestronglyMeasurable.congr ?_
-    refine hY_bounds.mono fun ω ⟨hP, _⟩ ↦ Set.piecewise_eq_of_mem S g 0 ?_
+    refine hY_bounds.mono fun ω ⟨hP, _⟩ ↦ Set.piecewise_eq_of_mem (S ε) g 0 ?_
     simpa [S] using add_le_add_right hP.posSemidef.nonneg (ε • (1 : Matrix n n 𝕜))
   have hg_bound (ε : ℝ) (hε0 : 0 < ε) (hε1 : ε < 1) :
       ∀ᵐ ω ∂P, ‖g (Y ω + ε • (1 : Matrix n n 𝕜))‖ ≤
@@ -189,15 +191,11 @@ theorem IsHermitian.integral_re_trace_exp_add_le [IsProbabilityMeasure P]
     have hexp_pos : 0 < Real.exp M + 1 := by positivity
     have hherm_c : (Real.log (Real.exp M + 1) • (1 : Matrix n n 𝕜)).IsHermitian :=
       Matrix.isHermitian_one.smul (IsSelfAdjoint.all _)
-    have hexp_c : NormedSpace.exp (Real.log (Real.exp M + 1) • (1 : Matrix n n 𝕜)) =
-        (Real.exp M + 1) • (1 : Matrix n n 𝕜) := by
-      rw [← Algebra.algebraMap_eq_smul_one, ← Algebra.algebraMap_eq_smul_one,
-        ← NormedSpace.algebraMap_exp_comm, ← Real.exp_eq_exp_ℝ, Real.exp_log hexp_pos]
     have hlog_U : cfc Real.log (Y ω + ε • (1 : Matrix n n 𝕜)) ≤
         Real.log (Real.exp M + 1) • (1 : Matrix n n 𝕜) := by
       have hcmp := hYε_pos.cfc_log_le_cfc_log
         (B := NormedSpace.exp (Real.log (Real.exp M + 1) • (1 : Matrix n n 𝕜)))
-        (hexp_c.symm ▸ hYε_le)
+        (by rwa [NormedSpace.exp_real_smul_one, Real.exp_log hexp_pos])
       rwa [hherm_c.cfc_log_exp] at hcmp
     have hlog_le : H + cfc Real.log (Y ω + ε • (1 : Matrix n n 𝕜)) ≤
         (‖H‖ + Real.log (Real.exp M + 1)) • (1 : Matrix n n 𝕜) :=
@@ -207,24 +205,23 @@ theorem IsHermitian.integral_re_trace_exp_add_le [IsProbabilityMeasure P]
         (Y ω + ε • (1 : Matrix n n 𝕜))).isHermitian).re_trace_exp_nonneg
     rw [Real.norm_of_nonneg h_nn]
     exact TauCeti.re_trace_exp_le_card_mul_exp hlog_le
+  -- Phase 2: Jensen's inequality on `S ε` for each `ε ∈ (0, 1)`.
   have hstep (ε : ℝ) (hε0 : 0 < ε) (hε1 : ε < 1) :
       ∫ ω, g (Y ω + ε • (1 : Matrix n n 𝕜)) ∂P ≤
         g ((Matrix.of fun i j ↦ ∫ ω, Y ω i j ∂P) + ε • (1 : Matrix n n 𝕜)) := by
-    let S : Set (Matrix n n 𝕜) := Set.Ici (ε • (1 : Matrix n n 𝕜))
-    have hS_sub : S ⊆ {A : Matrix n n 𝕜 | A.PosDef} :=
-      fun _ hA ↦ (PosDef.one.smul hε0).of_le hA
-    have hS_conv : Convex ℝ S := fun _ h₁ _ h₂ _ _ ha hb hab ↦ by
+    have hS_conv : Convex ℝ (S ε) := fun _ h₁ _ h₂ _ _ ha hb hab ↦ by
       simpa [S, ← add_smul, hab] using add_le_add
         (smul_le_smul_of_nonneg_left (Set.mem_Ici.1 h₁) ha)
         (smul_le_smul_of_nonneg_left (Set.mem_Ici.1 h₂) hb)
-    have hYε_mem : ∀ᵐ ω ∂P, Y ω + ε • (1 : Matrix n n 𝕜) ∈ S :=
+    have hYε_mem : ∀ᵐ ω ∂P, Y ω + ε • (1 : Matrix n n 𝕜) ∈ S ε :=
       hY_bounds.mono fun _ ⟨hP, _⟩ ↦
         by simpa [S] using add_le_add_right hP.posSemidef.nonneg (ε • (1 : Matrix n n 𝕜))
     have hYε_int : Integrable (fun ω ↦ Y ω + ε • (1 : Matrix n n 𝕜)) P :=
       hY_int.add (integrable_const _)
-    have hjensen := (hH.concaveOn_re_trace_exp_add_cfc_log.subset hS_sub hS_conv).le_map_integral
-      (hg_cont.mono hS_sub) isClosed_Ici hYε_mem hYε_int
-      (Integrable.of_bound (hg_aesm ε hε0) _ (hg_bound ε hε0 hε1))
+    have hjensen :=
+      (hH.concaveOn_re_trace_exp_add_cfc_log.subset (hS_sub hε0) hS_conv).le_map_integral
+        (hg_cont.mono (hS_sub hε0)) isClosed_Ici hYε_mem hYε_int
+        (Integrable.of_bound (hg_aesm ε hε0) _ (hg_bound ε hε0 hε1))
     have hYε_int_eq : ∫ ω, Y ω + ε • (1 : Matrix n n 𝕜) ∂P =
         (Matrix.of fun i j ↦ ∫ ω, Y ω i j ∂P) + ε • (1 : Matrix n n 𝕜) := by
       rw [hYε_int.integral_l2Op_matrix_eq_of,
@@ -232,6 +229,7 @@ theorem IsHermitian.integral_re_trace_exp_add_le [IsProbabilityMeasure P]
           (fun i j ↦ integrable_const ((ε • (1 : Matrix n n 𝕜)) i j)),
         Matrix.of_integral_const]
     rwa [hYε_int_eq] at hjensen
+  -- Phase 3: pass to the limit `ε → 0⁺` via dominated convergence.
   have htend_g {A : Matrix n n 𝕜} (hA : A.PosDef) :
       Tendsto (fun ε : ℝ ↦ g (A + ε • (1 : Matrix n n 𝕜))) (𝓝[>] 0) (𝓝 (g A)) := by
     have hmap : Tendsto (fun ε : ℝ ↦ A + ε • (1 : Matrix n n 𝕜))

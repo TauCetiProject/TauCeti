@@ -17,6 +17,7 @@ import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.StrongSubadditivity
 import TauCeti.Analysis.Matrix.Trace.Basic
 import TauCeti.Analysis.Normed.Algebra.Basic
+import TauCeti.Analysis.Normed.Algebra.Exponential
 
 /-!
 # Trace inequalities for the matrix exponential: Lieb's concavity and Golden–Thompson
@@ -113,12 +114,10 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 theorem re_trace_exp_le_card_mul_exp {A : Matrix n n 𝕜} {c : ℝ}
     (hle : A ≤ c • (1 : Matrix n n 𝕜)) :
     RCLike.re (NormedSpace.exp A).trace ≤ (Fintype.card n : ℝ) * Real.exp c := by
+  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   refine ((Matrix.isHermitian_one.smul (IsSelfAdjoint.all c)).re_trace_exp_le_of_le hle).trans_eq ?_
-  have hexp : NormedSpace.exp (c • (1 : Matrix n n 𝕜)) = Real.exp c • (1 : Matrix n n 𝕜) := by
-    let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-    rw [← Algebra.algebraMap_eq_smul_one, ← Algebra.algebraMap_eq_smul_one,
-      ← NormedSpace.algebraMap_exp_comm, ← Real.exp_eq_exp_ℝ]
-  rw [hexp, Matrix.trace_smul, Matrix.trace_one, RCLike.smul_re, RCLike.natCast_re, mul_comm]
+  rw [NormedSpace.exp_real_smul_one, Matrix.trace_smul, Matrix.trace_one, RCLike.smul_re,
+    RCLike.natCast_re, mul_comm]
 
 end TauCeti
 

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Order
 import TauCeti.MeasureTheory.Integral.Exp.Matrix
 import TauCeti.MeasureTheory.Integral.Matrix
 import TauCeti.MeasureTheory.Integral.PosSemidef
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Matrix Bernstein inequalities
@@ -75,7 +76,7 @@ theorem cfc_log_integral_exp_smul_le [IsProbabilityMeasure P]
   have hθX_upper : ∀ᵐ ω ∂P, θ • X ω ≤ (θ * L) • (1 : Matrix n n 𝕜) :=
     hupper.mono fun _ h ↦ (smul_le_smul_of_nonneg_left h hθ).trans_eq (smul_smul _ _ _)
   have hXsq_apply_int := hmeas.integrable_mul_self_apply hsq
-  have hE_le := TauCeti.integral_le_integral_of_ae_le hpt
+  have hE_le := TauCeti.matrix_of_integral_mono_ae hpt
     (hθX_meas.integrable_exp_apply_of_ae_le_smul_one hθX_upper)
     fun i j ↦ ((integrable_const ((1 : Matrix n n 𝕜) i j)).add
       ((hX_apply_int i j).smul θ)).add ((hXsq_apply_int i j).smul c)
@@ -199,7 +200,7 @@ theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_le
   rcases ht.eq_or_lt with rfl | ht
   · simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, neg_zero,
       mul_zero, add_zero, Real.exp_zero, mul_one]
-    exact measureReal_le_one.trans (by exact_mod_cast Fintype.card_pos (α := n))
+    exact measureReal_le_card (n := n) _
   -- Degenerate case `v = 0`: each `X k` (`k ∈ s`) is a.e. zero, so the tail probability is `0`.
   rcases (norm_nonneg V).eq_or_lt with hv | hv
   · have hherm : ∀ k ∈ s, ∀ᵐ ω ∂P, (X k ω).IsHermitian :=

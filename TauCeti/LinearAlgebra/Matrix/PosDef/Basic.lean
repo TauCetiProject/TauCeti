@@ -144,17 +144,15 @@ theorem _root_.Matrix.posDef_blockDiagonal_iff {o R : Type*} [Ring R] [PartialOr
     rwa [_root_.Matrix.submatrix_blockDiagonal_same] at hsub
   · exact _root_.Matrix.isHermitian_blockDiagonal_iff.2 fun k ↦ (h k).isHermitian
   · classical
-    rw [_root_.Matrix.blockDiagonal_finsupp_sum]
-    let xk (k : o) : n →₀ R :=
-      x.comapDomain (·, k) (Function.Injective.injOn fun _ _ h' ↦ (Prod.ext_iff.1 h').1)
-    obtain ⟨p₀, hp₀⟩ := Finsupp.support_nonempty_iff.2 hx
-    have hxk₀ : xk p₀.2 ≠ 0 := by
-      intro h0
-      have : xk p₀.2 p₀.1 = 0 := by rw [h0]; rfl
-      exact Finsupp.mem_support_iff.1 hp₀ (by simpa [xk] using this)
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_image_of_mem Prod.snd hp₀)]
-    exact add_pos_of_pos_of_nonneg ((h p₀.2).2 hxk₀)
-      (Finset.sum_nonneg fun k _ ↦ (h k).posSemidef.2 (xk k))
+    let c := (x.equivMapDomain (Equiv.prodComm n o)).curry
+    have hc : c ≠ 0 := fun h0 ↦ hx <| by
+      ext ⟨i, k⟩
+      have hk0 : c k i = 0 := by rw [h0]; rfl
+      simpa [c] using hk0
+    obtain ⟨k₀, hk₀⟩ := Finsupp.support_nonempty_iff.2 hc
+    rw [_root_.Matrix.blockDiagonal_finsupp_sum, Finsupp.sum, ← Finset.add_sum_erase _ _ hk₀]
+    exact add_pos_of_pos_of_nonneg ((h k₀).2 (Finsupp.mem_support_iff.1 hk₀))
+      (Finset.sum_nonneg fun k _ ↦ (h k).posSemidef.2 _)
 
 /-- A block-diagonal matrix whose diagonal blocks are positive definite is positive definite. -/
 theorem _root_.Matrix.PosDef.blockDiagonal {o R : Type*} [Ring R] [PartialOrder R] [StarRing R]

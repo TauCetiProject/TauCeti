@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Kronecker products of symmetric and positive definite matrices
@@ -53,23 +55,25 @@ theorem finsupp_sum_one_kronecker [NonAssocSemiring R] [Star R] [DecidableEq m]
     (A : Matrix n n R) (x : m × n →₀ R) :
     (x.sum fun i xi => x.sum fun j xj => star xi * ((1 : Matrix m m R) ⊗ₖ A) i j * xj) =
       x.curry.sum (fun _ y => y.sum fun i yi => y.sum fun j yj => star yi * A i j * yj) := by
-  rw [← Finsupp.uncurry_curry x]
-  simp only [Finsupp.sum_uncurry_index, Finsupp.curry_uncurry]
-  refine Finsupp.sum_congr fun i hi => Finsupp.sum_congr fun a _ => ?_
-  simp [Matrix.one_apply, mul_ite, ite_mul, Finsupp.sum, Finset.sum_ite_irrel,
-    -Finsupp.support_curry, Finsupp.mem_support_iff.mp hi]
+  let y := x.equivMapDomain (Equiv.prodComm m n)
+  have hxy :
+      (x.sum fun i xi => x.sum fun j xj => star xi * ((1 : Matrix m m R) ⊗ₖ A) i j * xj) =
+        y.sum fun ⟨i, k⟩ xi => y.sum fun ⟨j, k'⟩ xj =>
+          star xi * blockDiagonal (fun _ : m => A) (i, k) (j, k') * xj := by
+    rw [Matrix.one_kronecker]
+    simp [y, Finsupp.sum_equivMapDomain]
+  rw [hxy, blockDiagonal_finsupp_sum]
+  have hy : y.equivMapDomain (Equiv.prodComm n m) = x := by
+    ext ⟨k, i⟩
+    simp [y]
+  rw [hy]
 
 /-- If `A` is positive definite, then so is the block-diagonal matrix `1 ⊗ₖ A`. -/
 theorem PosDef.one_kronecker [Ring R] [PartialOrder R] [StarRing R]
     [IsOrderedAddMonoid R] [DecidableEq m] {A : Matrix n n R}
     (hA : A.PosDef) : ((1 : Matrix m m R) ⊗ₖ A).PosDef := by
-  refine ⟨?_, fun x hx => ?_⟩
-  · rw [Matrix.one_kronecker, isHermitian_reindex_iff, isHermitian_blockDiagonal_iff]
-    exact fun _ => hA.isHermitian
-  -- Group the test vector by blocks; each nonzero block contributes a positive term.
-  have hc : x.curry ≠ 0 := by
-    simpa only [Finsupp.coe_curryAddEquiv] using Finsupp.curryAddEquiv.map_ne_zero_iff.2 hx
-  rw [finsupp_sum_one_kronecker]
-  exact Finsupp.sum_pos (fun i hi => hA.2 (Finsupp.mem_support_iff.mp hi)) hc
+  rw [Matrix.one_kronecker]
+  exact ((posDef_blockDiagonal_iff fun _ : m => A).2 fun _ => hA).submatrix
+    (Equiv.prodComm n m).symm.injective
 
 end Matrix

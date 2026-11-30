@@ -13,7 +13,6 @@ import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.Trace.Basic
 import TauCeti.Analysis.Normed.Algebra.Basic
-import TauCeti.MeasureTheory.Integral.PosSemidef
 import TauCeti.Probability.Independence.Basic
 
 /-!
@@ -29,6 +28,10 @@ matrix CGF and master upper and lower eigenvalue tail bounds.
 
 ## Main results
 
+* `TauCeti.ae_isHermitian_finsetSum`, `TauCeti.ae_posSemidef_finsetSum`,
+  `TauCeti.exists_ae_finsetSum_le_smul_one`, and
+  `TauCeti.ae_sum_eq_zero_of_ae_posSemidef_of_ae_le_zero`: almost-everywhere properties of finite
+  matrix sums.
 * `ProbabilityTheory.iIndepFun.integral_re_trace_exp_add_sum_le`: subadditivity of the matrix CGF
   for independent random matrices bounded above in Loewner order (Tropp 2012, Lemma 3.4).
 * `ProbabilityTheory.iIndepFun.measureReal_sSup_spectrum_sum_ge_le` and
@@ -45,6 +48,48 @@ public section
 
 open MeasureTheory ProbabilityTheory Matrix Filter
 open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator Topology
+
+namespace TauCeti
+
+/-- A finite sum of a.e. Hermitian random matrices is a.e. Hermitian. -/
+theorem ae_isHermitian_finsetSum {Ω ι n R : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [AddCommMonoid R] [StarAddMonoid R] {s : Finset ι} {X : ι → Ω → Matrix n n R}
+    (hherm : ∀ k ∈ s, ∀ᵐ ω ∂P, (X k ω).IsHermitian) :
+    ∀ᵐ ω ∂P, (∑ k ∈ s, X k ω).IsHermitian :=
+  (Filter.eventually_all_finset s).2 hherm |>.mono fun _ hω ↦
+    (isSelfAdjoint_sum s fun k hk ↦ (hω k hk).isSelfAdjoint).isHermitian
+
+/-- A finite sum of a.e. positive semidefinite random matrices is a.e. positive semidefinite. -/
+theorem ae_posSemidef_finsetSum {Ω ι n R : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R] {s : Finset ι}
+    {X : ι → Ω → Matrix n n R} (hpsd : ∀ k ∈ s, ∀ᵐ ω ∂P, (X k ω).PosSemidef) :
+    ∀ᵐ ω ∂P, (∑ k ∈ s, X k ω).PosSemidef :=
+  (Filter.eventually_all_finset s).2 hpsd |>.mono fun _ hω ↦ Matrix.posSemidef_sum s hω
+
+/-- A finite sum of random matrices each bounded above almost everywhere by a scalar multiple of
+the identity is itself bounded above almost everywhere by a scalar multiple of the identity. -/
+theorem exists_ae_finsetSum_le_smul_one {Ω ι n 𝕜 : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [RCLike 𝕜] [DecidableEq n] {s : Finset ι} {X : ι → Ω → Matrix n n 𝕜}
+    (hupper : ∀ k ∈ s, ∃ M : ℝ, ∀ᵐ ω ∂P, X k ω ≤ M • (1 : Matrix n n 𝕜)) :
+    ∃ M : ℝ, ∀ᵐ ω ∂P, ∑ k ∈ s, X k ω ≤ M • (1 : Matrix n n 𝕜) := by
+  classical
+  choose M hM using hupper
+  refine ⟨∑ k ∈ s.attach, M k.val k.property,
+    ((Filter.eventually_all_finset s.attach).2 fun k _ ↦ hM k.val k.property).mono fun ω hω ↦ ?_⟩
+  rw [Finset.sum_smul, ← Finset.sum_attach s (fun k ↦ X k ω)]
+  exact Finset.sum_le_sum fun k hk ↦ hω k hk
+
+/-- A finite family of a.e. positive semidefinite, a.e. nonpositive random matrices has zero sum
+almost everywhere. -/
+theorem ae_sum_eq_zero_of_ae_posSemidef_of_ae_le_zero {Ω ι n 𝕜 : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [RCLike 𝕜] {s : Finset ι}
+    {Y : ι → Ω → Matrix n n 𝕜} (hpsd : ∀ k ∈ s, ∀ᵐ ω ∂P, (Y k ω).PosSemidef)
+    (hupper : ∀ k ∈ s, ∀ᵐ ω ∂P, Y k ω ≤ 0) :
+    ∀ᵐ ω ∂P, ∑ k ∈ s, Y k ω = 0 :=
+  ((ae_ball_iff s.countable_toSet).2 fun k hk ↦ (hpsd k hk).and (hupper k hk)).mono fun _ hω ↦
+    Finset.sum_eq_zero fun k hk ↦ le_antisymm (hω k hk).2 (hω k hk).1.nonneg
+
+end TauCeti
 
 /-! ### Subadditivity of matrix CGF and master Laplace tail bounds -/
 

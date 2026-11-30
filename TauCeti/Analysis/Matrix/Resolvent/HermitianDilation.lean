@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Analysis.Matrix.HermitianDilation
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
 
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -12,8 +13,8 @@ import Mathlib.LinearAlgebra.Matrix.SchurComplement
 /-!
 # The resolvent of a Hermitian dilation
 
-For a rectangular matrix `A`, the resolvent of the Hermitian block matrix
-`D = [[0, Aᴴ], [A, 0]]` has diagonal blocks `z (AᴴA - z² I)⁻¹` and
+For a rectangular matrix `A`, the resolvent of the Hermitian dilation
+`D = A.hermitianDilation = [[0, Aᴴ], [A, 0]]` has diagonal blocks `z (AᴴA - z² I)⁻¹` and
 `z (AAᴴ - z² I)⁻¹`. Its off-diagonal blocks use the same two Gram resolvents.
 This identity lets the resolvent method for singular values work with a matrix linear
 in the entries of `A`.
@@ -30,28 +31,22 @@ noncomputable section
 
 namespace Matrix
 
-/-- The block dilation with off-diagonal blocks `Aᴴ` and `A` is Hermitian. -/
-@[simp]
-theorem isHermitian_fromBlocks_zero_conjTranspose {m n α : Type*} [AddMonoid α] [StarAddMonoid α]
-    (A : Matrix m n α) : (fromBlocks 0 Aᴴ A 0).IsHermitian :=
-  isHermitian_zero.fromBlocks (conjTranspose_conjTranspose A) isHermitian_zero
-
 variable {m n 𝕜 : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [RCLike 𝕜]
 
 /-- The resolvent of the Hermitian dilation of a rectangular matrix, expressed in terms of the
 resolvents of its two Gram matrices. -/
-theorem inv_fromBlocks_zero_conjTranspose_sub_smul_one (A : Matrix m n 𝕜) {z : 𝕜}
+theorem inv_hermitianDilation_sub_smul_one (A : Matrix m n 𝕜) {z : 𝕜}
     (hz : RCLike.im z ≠ 0) :
     let P := (Aᴴ * A - z ^ 2 • 1)⁻¹
     let Q := (A * Aᴴ - z ^ 2 • 1)⁻¹
-    (fromBlocks 0 Aᴴ A 0 - z • 1)⁻¹ = fromBlocks (z • P) (Aᴴ * Q) (A * P) (z • Q) := by
+    (A.hermitianDilation - z • 1)⁻¹ = fromBlocks (z • P) (Aᴴ * Q) (A * P) (z • Q) := by
   dsimp only
-  let D := fromBlocks 0 Aᴴ A 0
+  let D := A.hermitianDilation
   let P := Aᴴ * A - z ^ 2 • 1
   let Q := A * Aᴴ - z ^ 2 • 1
-  have hd : D.IsHermitian := isHermitian_fromBlocks_zero_conjTranspose A
+  have hd : D.IsHermitian := isHermitian_hermitianDilation A
   have hblock (w : 𝕜) : D + w • 1 = fromBlocks (w • 1) Aᴴ A (w • 1) := by
-    simp [D, ← fromBlocks_one, fromBlocks_smul, fromBlocks_add]
+    simp [D, hermitianDilation_def, ← fromBlocks_one, fromBlocks_smul, fromBlocks_add]
   have hminus : D - z • 1 = fromBlocks (-z • 1) Aᴴ A (-z • 1) := by
     rw [sub_eq_add_neg, ← neg_smul, hblock]
   have hfactor : (D - z • 1) * (D + z • 1) = fromBlocks P 0 0 Q := by

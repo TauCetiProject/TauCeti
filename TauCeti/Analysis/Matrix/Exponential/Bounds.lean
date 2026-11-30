@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
-import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.Normed.Algebra.Basic
@@ -23,8 +22,6 @@ Deterministic order and operator-norm bounds for the matrix exponential `exp A` 
 scalar field `𝕜` (`ℝ` or `ℂ`):
 
 * `Matrix.IsHermitian.one_add_le_exp`: `1 + A ≤ exp A` for Hermitian `A`.
-* `Matrix.IsHermitian.exp_neg_smul_one_le_exp_and_exp_le_exp_smul_one`: two-sided scalar Loewner
-  bounds for `exp A` from `‖A‖ ≤ M`.
 * `TauCeti.exp_le_exp_smul_one`: `exp A ≤ exp M • 1` from the one-sided bound `A ≤ M • 1`.
 * `TauCeti.l2_opNorm_exp_le_exp_of_le`: `‖exp A‖ ≤ exp M` from `‖A‖ ≤ M`.
 * `TauCeti.exp_smul_le_one_add_add_mul_self`: deterministic operator Bernstein bound from
@@ -55,25 +52,6 @@ theorem IsHermitian.one_add_le_exp {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
   have h1A : (1 : Matrix n n 𝕜) + A = cfc (fun x : ℝ ↦ 1 + x) A := by
     simpa only [one_smul, one_mul] using hA.smul_one_add_smul_eq_cfc 1 1
   exact h1A ▸ cfc_mono fun x _ ↦ by linarith [Real.add_one_le_exp x]
-
-/-- For a Hermitian matrix with `‖A‖ ≤ M`, `exp (-M) • 1 ≤ exp A ≤ exp M • 1` in the Loewner
-order. -/
-theorem IsHermitian.exp_neg_smul_one_le_exp_and_exp_le_exp_smul_one {A : Matrix n n 𝕜}
-    (hA : A.IsHermitian) {M : ℝ} (hbdd : ‖A‖ ≤ M) :
-    Real.exp (-M) • (1 : Matrix n n 𝕜) ≤ exp A ∧
-      exp A ≤ Real.exp M • (1 : Matrix n n 𝕜) := by
-  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
-  have hspec (x : ℝ) (hx : x ∈ spectrum ℝ A) : -M ≤ x ∧ x ≤ M := by
-    rw [hA.spectrum_real_eq_range_eigenvalues] at hx
-    obtain ⟨i, rfl⟩ := hx
-    have h := norm_le_pi_norm hA.eigenvalues i
-    rw [Real.norm_eq_abs, ← hA.l2_opNorm_eq_norm_eigenvalues] at h
-    exact abs_le.1 (h.trans hbdd)
-  have hconst (r : ℝ) : r • (1 : Matrix n n 𝕜) = cfc (fun _ : ℝ ↦ r) A := by
-    rw [← Algebra.algebraMap_eq_smul_one, cfc_const r A hA.isSelfAdjoint]
-  rw [← CFC.real_exp_eq_normedSpace_exp hA.isSelfAdjoint, hconst, hconst]
-  exact ⟨cfc_mono fun x hx ↦ Real.exp_le_exp.2 (hspec x hx).1,
-    cfc_mono fun x hx ↦ Real.exp_le_exp.2 (hspec x hx).2⟩
 
 end Matrix
 

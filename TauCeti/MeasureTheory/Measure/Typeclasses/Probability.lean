@@ -34,6 +34,8 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
 * `MeasureTheory.not_isProbabilityMeasure_zero`
 * `Finset.norm_prod_measureReal_le_one`: a finite product of real masses of a zero-or-probability
   measure has norm at most one.
+* `MeasureTheory.measureReal_le_card`: the real measure of any set is at most `Fintype.card n`
+  for a nonempty finite type `n`.
 
 ## Source
 
@@ -54,6 +56,13 @@ law. -/
 theorem not_isProbabilityMeasure_zero {α : Type*} [MeasurableSpace α] :
     ¬ IsProbabilityMeasure (0 : Measure α) :=
   fun _ ↦ IsProbabilityMeasure.ne_zero (0 : Measure α) rfl
+
+/-- On a nonempty finite type `n`, the real measure of any set under a zero-or-probability
+measure is at most `Fintype.card n`. -/
+theorem measureReal_le_card {α n : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsZeroOrProbabilityMeasure μ] [Fintype n] [Nonempty n] (s : Set α) :
+    μ.real s ≤ (Fintype.card n : ℝ) :=
+  measureReal_le_one.trans (by exact_mod_cast Fintype.card_pos (α := n))
 
 end MeasureTheory
 

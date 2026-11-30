@@ -16,6 +16,7 @@ import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.MeasureTheory.Integral.Exp.Matrix
 import TauCeti.MeasureTheory.Integral.Matrix
 import TauCeti.MeasureTheory.Integral.PosSemidef
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Matrix Chernoff inequalities
@@ -90,7 +91,7 @@ theorem cfc_log_integral_exp_smul_le_of_posSemidef [IsProbabilityMeasure P]
     (hpsd.and hY_bdd).mono fun _ ⟨hP, hbdd⟩ ↦
       (hP.1.smul (IsSelfAdjoint.all θ)).le_smul_one_of_l2_opNorm_le <| by
         simpa only [norm_smul, Real.norm_eq_abs] using mul_le_mul_of_nonneg_left hbdd (abs_nonneg θ)
-  have hE_le := TauCeti.integral_le_integral_of_ae_le hpt
+  have hE_le := TauCeti.matrix_of_integral_mono_ae hpt
     (hθY_meas.integrable_exp_apply_of_ae_le_smul_one hθY_upper)
     fun i j ↦ (integrable_const ((1 : Matrix n n 𝕜) i j)).add ((hY_apply_int i j).smul c)
   have hE_rhs : (Matrix.of fun i j ↦ ∫ ω, ((1 : Matrix n n 𝕜) + c • Y ω) i j ∂P) =
@@ -112,6 +113,15 @@ section PositiveBound
 
 variable {Ω 𝕜 n ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] [Fintype n] [DecidableEq n]
+
+/-- Common Chernoff exponent identity for upper (`x = δ, y = 1 + δ`) and lower
+(`x = -δ, y = 1 - δ`) tails when `0 < y`. -/
+private theorem chernoff_exponent_eq {x y μ L : ℝ} (hy : 0 < y) :
+    Real.exp ((-Real.log y / L) * (y * μ) + (x / L) * μ) = (Real.exp x / y ^ y) ^ (μ / L) := by
+  rw [Real.rpow_def_of_pos (div_pos (Real.exp_pos x) (Real.rpow_pos_of_pos hy y)),
+    Real.log_div (Real.exp_pos x).ne' (Real.rpow_pos_of_pos hy y).ne',
+    Real.log_exp, Real.log_rpow hy]
+  congr 1; ring
 
 /-- Common CGF trace bound for independent bounded PSD matrices: given
 `((exp (θ * L) - 1) / L) • ∑ E[Y k] ≤ b • 1`, we have
@@ -157,7 +167,7 @@ theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_posSemidef
   let := hindep.isProbabilityMeasure
   rcases hδ.eq_or_lt with rfl | hδ
   · simp only [add_zero, Real.exp_zero, Real.one_rpow, div_one, mul_one]
-    exact measureReal_le_one.trans (by exact_mod_cast Fintype.card_pos (α := n))
+    exact measureReal_le_card (n := n) _
   have h1δ : 0 < 1 + δ := by linarith
   set θ : ℝ := Real.log (1 + δ) / L
   have hlap := hindep.measureReal_sSup_spectrum_sum_ge_le hmeas
@@ -173,9 +183,7 @@ theorem iIndepFun.measureReal_sSup_spectrum_sum_ge_le_of_posSemidef
         (by rw [smul_smul, div_mul_eq_mul_div]))
   have hrhs_eq : Real.exp (-θ * ((1 + δ) * μ_max) + δ * μ_max / L) =
       (Real.exp δ / (1 + δ) ^ (1 + δ)) ^ (μ_max / L) := by
-    rw [Real.rpow_def_of_pos (div_pos (Real.exp_pos δ) (Real.rpow_pos_of_pos h1δ _)),
-      Real.log_div (Real.exp_pos δ).ne' (Real.rpow_pos_of_pos h1δ _).ne',
-      Real.log_exp, Real.log_rpow h1δ]
+    rw [← chernoff_exponent_eq (x := δ) (μ := μ_max) (L := L) h1δ]
     congr 1; dsimp only [θ]; ring
   calc
     P.real {ω | (1 + δ) * μ_max ≤ sSup (spectrum ℝ (∑ k ∈ s, Y k ω))}
@@ -237,7 +245,7 @@ theorem iIndepFun.measureReal_sInf_spectrum_sum_le_le_of_posSemidef
   let := hindep.isProbabilityMeasure
   rcases hδ0.eq_or_lt with rfl | hδ0
   · simp only [sub_zero, neg_zero, Real.exp_zero, Real.one_rpow, div_one, mul_one]
-    exact measureReal_le_one.trans (by exact_mod_cast Fintype.card_pos (α := n))
+    exact measureReal_le_card (n := n) _
   -- Common Laplace + Chernoff-CGF upper bound valid for every `θ > 0` and every `t : ℝ`.
   have hparam (θ : ℝ) (hθ : 0 < θ) (t : ℝ) :
       P.real {ω | sInf (spectrum ℝ (∑ k ∈ s, Y k ω)) ≤ t} ≤
@@ -277,10 +285,7 @@ theorem iIndepFun.measureReal_sInf_spectrum_sum_le_le_of_posSemidef
     rw [hnegθL, Real.exp_log h1δ]; ring
   have hrhs_eq : Real.exp (θ * ((1 - δ) * μ_min) + ((Real.exp (-θ * L) - 1) / L) * μ_min) =
       (Real.exp (-δ) / (1 - δ) ^ (1 - δ)) ^ (μ_min / L) := by
-    rw [hexpθL, Real.rpow_def_of_pos (div_pos (Real.exp_pos _) (Real.rpow_pos_of_pos h1δ _)),
-      Real.log_div (Real.exp_pos _).ne' (Real.rpow_pos_of_pos h1δ _).ne',
-      Real.log_exp, Real.log_rpow h1δ]
-    congr 1; dsimp only [θ]; ring
+    rw [hexpθL, ← chernoff_exponent_eq (x := -δ) (μ := μ_min) (L := L) h1δ]
   rwa [hrhs_eq] at hstep
 
 end PositiveBound

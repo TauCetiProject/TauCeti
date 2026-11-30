@@ -8,13 +8,12 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.MeasureTheory.Integral.Matrix
 
 /-!
 # Integrals of positive-semidefinite and ordered matrices
 
 Entrywise integrals of almost everywhere positive-semidefinite, Hermitian, and Loewner-ordered
-families of real or complex matrices, together with almost-everywhere finite-sum order properties.
+families of real or complex matrices.
 
 ## Main results
 
@@ -25,12 +24,9 @@ families of real or complex matrices, together with almost-everywhere finite-sum
   definite.
 * `TauCeti.isHermitian_integral_of_ae_isHermitian`: entrywise expectation preserves the Hermitian
   property.
-* `TauCeti.integral_le_integral_of_ae_le`: entrywise expectation is monotone in the Loewner order.
+* `TauCeti.matrix_of_integral_mono_ae`: entrywise expectation is monotone in the Loewner order.
 * `TauCeti.nonneg_of_integral_eq_zero_of_ae_le_smul_one`: an upper scalar bound `L • 1` on a
   zero-mean random matrix forces `0 ≤ L`.
-* `TauCeti.ae_isHermitian_finsetSum`, `TauCeti.ae_posSemidef_finsetSum`,
-  `TauCeti.exists_ae_finsetSum_le_smul_one`, and
-  `TauCeti.ae_sum_eq_zero_of_ae_posSemidef_of_ae_le_zero`: a.e. properties of finite matrix sums.
 -/
 
 public section
@@ -123,7 +119,7 @@ theorem isHermitian_integral_of_ae_isHermitian {Ω 𝕜 n : Type*} [MeasurableSp
   simpa [conjTranspose_apply, RCLike.star_def] using congrFun (congrFun hω i) j
 
 /-- Entrywise expectation is monotone in the Loewner order. -/
-theorem integral_le_integral_of_ae_le {Ω 𝕜 n : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+theorem matrix_of_integral_mono_ae {Ω 𝕜 n : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [RCLike 𝕜] [Finite n] {F G : Ω → Matrix n n 𝕜} (hle : ∀ᵐ ω ∂P, F ω ≤ G ω)
     (hF : ∀ i j, Integrable (fun ω ↦ F ω i j) P)
     (hG : ∀ i j, Integrable (fun ω ↦ G ω i j) P) :
@@ -151,46 +147,8 @@ theorem nonneg_of_integral_eq_zero_of_ae_le_smul_one {Ω 𝕜 n : Type*} [Measur
     ext i j; simp
   have hle : (0 : Matrix n n 𝕜) ≤ L • (1 : Matrix n n 𝕜) := by
     rw [h0, hL_int]
-    exact integral_le_integral_of_ae_le hupper hX fun _ _ ↦ integrable_const _
+    exact matrix_of_integral_mono_ae hupper hX fun _ _ ↦ integrable_const _
   simpa [RCLike.smul_re] using
     (RCLike.nonneg_iff.1 ((Matrix.le_iff.1 hle).diag_nonneg (i := Classical.arbitrary n))).1
-
-/-- A finite sum of a.e. Hermitian random matrices is a.e. Hermitian. -/
-theorem ae_isHermitian_finsetSum {Ω ι n R : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [AddCommMonoid R] [StarAddMonoid R] {s : Finset ι} {X : ι → Ω → Matrix n n R}
-    (hherm : ∀ k ∈ s, ∀ᵐ ω ∂P, (X k ω).IsHermitian) :
-    ∀ᵐ ω ∂P, (∑ k ∈ s, X k ω).IsHermitian :=
-  (Filter.eventually_all_finset s).2 hherm |>.mono fun _ hω ↦
-    (isSelfAdjoint_sum s fun k hk ↦ (hω k hk).isSelfAdjoint).isHermitian
-
-/-- A finite sum of a.e. positive semidefinite random matrices is a.e. positive semidefinite. -/
-theorem ae_posSemidef_finsetSum {Ω ι n R : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [Ring R] [PartialOrder R] [StarRing R] [AddLeftMono R] {s : Finset ι}
-    {X : ι → Ω → Matrix n n R} (hpsd : ∀ k ∈ s, ∀ᵐ ω ∂P, (X k ω).PosSemidef) :
-    ∀ᵐ ω ∂P, (∑ k ∈ s, X k ω).PosSemidef :=
-  (Filter.eventually_all_finset s).2 hpsd |>.mono fun _ hω ↦ Matrix.posSemidef_sum s hω
-
-/-- A finite sum of random matrices each bounded above almost everywhere by a scalar multiple of
-the identity is itself bounded above almost everywhere by a scalar multiple of the identity. -/
-theorem exists_ae_finsetSum_le_smul_one {Ω ι n 𝕜 : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [RCLike 𝕜] [DecidableEq n] {s : Finset ι} {X : ι → Ω → Matrix n n 𝕜}
-    (hupper : ∀ k ∈ s, ∃ M : ℝ, ∀ᵐ ω ∂P, X k ω ≤ M • (1 : Matrix n n 𝕜)) :
-    ∃ M : ℝ, ∀ᵐ ω ∂P, ∑ k ∈ s, X k ω ≤ M • (1 : Matrix n n 𝕜) := by
-  classical
-  choose M hM using hupper
-  refine ⟨∑ k ∈ s.attach, M k.val k.property,
-    ((Filter.eventually_all_finset s.attach).2 fun k _ ↦ hM k.val k.property).mono fun ω hω ↦ ?_⟩
-  rw [Finset.sum_smul, ← Finset.sum_attach s (fun k ↦ X k ω)]
-  exact Finset.sum_le_sum fun k hk ↦ hω k hk
-
-/-- A finite family of a.e. positive semidefinite, a.e. nonpositive random matrices has zero sum
-almost everywhere. -/
-theorem ae_sum_eq_zero_of_ae_posSemidef_of_ae_le_zero {Ω ι n 𝕜 : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [RCLike 𝕜] {s : Finset ι}
-    {Y : ι → Ω → Matrix n n 𝕜} (hpsd : ∀ k ∈ s, ∀ᵐ ω ∂P, (Y k ω).PosSemidef)
-    (hupper : ∀ k ∈ s, ∀ᵐ ω ∂P, Y k ω ≤ 0) :
-    ∀ᵐ ω ∂P, ∑ k ∈ s, Y k ω = 0 :=
-  ((ae_ball_iff s.countable_toSet).2 fun k hk ↦ (hpsd k hk).and (hupper k hk)).mono fun _ hω ↦
-    Finset.sum_eq_zero fun k hk ↦ le_antisymm (hω k hk).2 (hω k hk).1.nonneg
 
 end TauCeti

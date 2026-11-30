@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Basic
 public import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 public import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.InnerProductSpace.HermitianDilation.Norm
-import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -131,8 +130,9 @@ theorem hermitianDilation_sum {ι : Type*} [AddCommMonoid α] [StarAddMonoid α]
 /-- The Hermitian dilation of any rectangular matrix is Hermitian. -/
 @[simp]
 theorem isHermitian_hermitianDilation [AddMonoid α] [StarAddMonoid α] (A : Matrix m p α) :
-    A.hermitianDilation.IsHermitian :=
-  isHermitian_fromBlocks_zero_conjTranspose A
+    A.hermitianDilation.IsHermitian := by
+  rw [hermitianDilation_def]
+  exact isHermitian_zero.fromBlocks (conjTranspose_conjTranspose A) isHermitian_zero
 
 /-- The Hermitian dilation map `A ↦ A.hermitianDilation` is continuous. -/
 @[continuity, fun_prop]
