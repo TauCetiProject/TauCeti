@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.SquareZero.Quotient
 public import TauCeti.LinearAlgebra.LinearMap.Range
-import Mathlib.Algebra.CharP.Two
+import TauCeti.Algebra.CharP.Two
 
 /-!
 # Mapping cones and cokernels of differential modules
@@ -351,8 +351,8 @@ variable (e) in
 theorem fst_comp_mappingCone [CharP S 2] (f : M →ₗ[S] N) :
     fst S M N ∘ₗ mappingCone d e f = d ∘ₗ fst S M N := by
   refine LinearMap.ext fun x => ?_
-  rw [comp_apply, mappingCone_apply, fst_apply, comp_apply, fst_apply, ← neg_one_smul S,
-    CharTwo.neg_eq, one_smul]
+  rw [comp_apply, mappingCone_apply, fst_apply, comp_apply, fst_apply,
+    TauCeti.neg_eq_self_of_charTwo S]
 
 variable (f : M →ₗ[S] N) (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0) (hf : f ∘ₗ d = e ∘ₗ f)
 
@@ -391,7 +391,6 @@ theorem exact_homologyMap_inr_homologyMap_fst [CharP S 2] :
         (inr_comp_eq_mappingCone_comp_inr d f))
       (homologyMap (fst S M N) (mappingCone_comp_self f hd he hf) hd
         (fst_comp_mappingCone e f)) := by
-  have hneg (x : M) : -x = x := by rw [← neg_one_smul S, CharTwo.neg_eq, one_smul]
   intro c
   obtain ⟨⟨⟨m, n⟩, hmn⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ c
   have hmn' := hmn
@@ -406,13 +405,13 @@ theorem exact_homologyMap_inr_homologyMap_fst [CharP S 2] :
     refine ⟨Submodule.Quotient.mk ⟨n + f a, hn⟩, ?_⟩
     rw [homologyMap_mk, Submodule.Quotient.eq, mem_boundariesInKer]
     refine ⟨(a, 0), Prod.ext ?_ ?_⟩
-    · simp [ha', hneg]
+    · simp [ha', TauCeti.neg_eq_self_of_charTwo S]
     · simp
   · rintro ⟨c, hc⟩
     obtain ⟨⟨b, hb⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ c
     rw [homologyMap_mk, Submodule.Quotient.eq, mem_boundariesInKer] at hc
     obtain ⟨⟨a₁, a₂⟩, ha⟩ := hc
-    exact ⟨a₁, by simpa [hneg] using congr($ha.1)⟩
+    exact ⟨a₁, by simpa [TauCeti.neg_eq_self_of_charTwo S] using congr($ha.1)⟩
 
 /-- **Exactness of the triangle of a mapping cone at `M`**, over a ring of characteristic two. A
 class of `M` is sent to zero in the homology of `N` exactly when it is the first component of a
@@ -429,7 +428,7 @@ theorem exact_homologyMap_fst_homologyMap [CharP S 2] :
     refine ⟨Submodule.Quotient.mk ⟨(m, -c), ?_⟩, ?_⟩
     · simp [mem_ker.mp hm, hc]
     · rw [homologyMap_mk]
-      rfl
+      congr 1
   · rintro ⟨c, hc⟩
     obtain ⟨⟨⟨a, b⟩, hab⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ c
     rw [homologyMap_mk, Submodule.Quotient.eq, mem_boundariesInKer] at hc

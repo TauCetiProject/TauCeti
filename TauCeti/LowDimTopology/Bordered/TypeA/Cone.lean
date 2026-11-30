@@ -101,31 +101,6 @@ section Differential
 
 variable [DecidableEq X] [DecidableEq X'] {K : ℕ}
 
-/-- The operations of the matrix module of `X` along `δ` vanish from arity `K` on when those of the
-matrix module of `X ⊕ X'` along `fromBlocks δ F 0 δ'` do: they are its components on `X`. -/
-private theorem matrixAct_coeff_eq_zero
-    (hK : ∀ n, K ≤ n →
-      (Mm.matrixAct (X ⊕ X') n fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) = 0)
-    {n : ℕ} (hn : K ≤ n) : (Mm.matrixAct X n fun _ => N.coeff) = 0 := by
-  refine LinearMap.ext fun φ => funext fun z => ?_
-  have h := Mm.matrixAct_apply_inl (n := n) (fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff)
-    (fun _ _ _ => by simp) (Sum.elim φ 0) z
-  simp only [Matrix.toBlocks_fromBlocks₁₁, Sum.elim_comp_inl, hK n hn] at h
-  simpa using h.symm
-
-/-- The operations of the matrix module of `X'` along `δ'` vanish from arity `K` on when those of
-the matrix module of `X ⊕ X'` along `fromBlocks δ F 0 δ'` do: they are its components on `X'`, on
-row vectors supported on `X'`. -/
-private theorem matrixAct_coeff_eq_zero'
-    (hK : ∀ n, K ≤ n →
-      (Mm.matrixAct (X ⊕ X') n fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) = 0)
-    {n : ℕ} (hn : K ≤ n) : (Mm.matrixAct X' n fun _ => N'.coeff) = 0 := by
-  refine LinearMap.ext fun ψ => funext fun z => ?_
-  have h := Mm.matrixAct_sumElim_zero_apply_inr (n := n)
-    (fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) (fun _ _ _ => by simp) ψ z
-  simp only [Matrix.toBlocks_fromBlocks₂₂, hK n hn] at h
-  simpa using h.symm
-
 /-- **The box tensor differential of a mapping cone.** When the operations of the matrix module of
 `X ⊕ X'` along `fromBlocks δ F 0 δ'` vanish from some arity on, the box tensor differential of the
 mapping cone of `F` sends the row vector `Sum.elim a b` to `Sum.elim (∂ a) (T_F a + ∂' b)`. -/
@@ -136,37 +111,15 @@ theorem typeABoxDifferential_cone_sumElim
     (cone N N' F hF hF').typeABoxDifferential Mm (Sum.elim a b) =
       Sum.elim (N.typeABoxDifferential Mm a)
         (typeABoxMap N N' Mm F a + N'.typeABoxDifferential Mm b) := by
-  have hC : ∀ n, K ≤ n → ((Mm.matrix (X ⊕ X')).act n
-      fun _ => (cone N N' F hF hF').coeff) = 0 := fun n hn => by
-    rw [UngradedAInfinityRightModule.matrix_act, cone_coeff]
-    exact hK n hn
+  have hC : ∀ n, K ≤ n →
+      ((Mm.matrix (X ⊕ X')).act n fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) = 0 :=
+    fun n hn => by rw [UngradedAInfinityRightModule.matrix_act]; exact hK n hn
   funext w
   rcases w with z | z
-  · -- On `X`, the paths stay in `X`, along `δ`.
-    rw [typeABoxDifferential_def, UngradedAInfinityRightModule.twistedDifferential_eq_sum _ hC,
-      Sum.elim_inl, typeABoxDifferential_def,
-      UngradedAInfinityRightModule.twistedDifferential_eq_sum (K := K) _ fun n hn => by
-        rw [UngradedAInfinityRightModule.matrix_act]
-        exact matrixAct_coeff_eq_zero hK hn]
-    simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act,
-      cone_coeff]
-    refine sum_congr rfl fun n _ => ?_
-    rw [Mm.matrixAct_apply_inl _ (fun _ _ _ => by simp)]
-    simp only [Matrix.toBlocks_fromBlocks₁₁, Sum.elim_comp_inl]
-  · -- On `X'`, the row vector splits into its parts supported on `X` and on `X'`.
-    have hab : Sum.elim a b = Sum.elim a (0 : X' → M) + Sum.elim (0 : X → M) b := by
-      funext w
-      cases w <;> simp
-    rw [hab, map_add, Pi.add_apply, typeABoxDifferential_def, cone_coeff, ← typeABoxMap_apply,
-      Sum.elim_inr, Pi.add_apply, typeABoxDifferential_def,
-      UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (by simpa using hC),
-      UngradedAInfinityRightModule.twistedDifferential_eq_sum (K := K) _ fun n hn => by
-        rw [UngradedAInfinityRightModule.matrix_act]
-        exact matrixAct_coeff_eq_zero' hK hn]
-    simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
-    refine congrArg _ (sum_congr rfl fun n _ => ?_)
-    rw [Mm.matrixAct_sumElim_zero_apply_inr _ (fun _ _ _ => by simp)]
-    simp only [Matrix.toBlocks_fromBlocks₂₂]
+  · rw [typeABoxDifferential_def, cone_coeff, twistedDifferential_fromBlocks_apply_inl hC,
+      Sum.elim_comp_inl, Sum.elim_inl]
+  · rw [typeABoxDifferential_def, cone_coeff, twistedDifferential_fromBlocks_apply_inr hC,
+      Sum.elim_inr, Pi.add_apply]
 
 /-- **The box tensor differential of a mapping cone, for a bounded module.** If the operations
 `m_{k+1}` of `M` vanish for `k ≥ K`, the box tensor differential of the mapping cone of `F` sends
@@ -274,7 +227,7 @@ theorem typeABoxTensorConeEquiv_comp_typeABoxTensorDifferential :
   · simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
       coe_typeABoxTensorConeEquiv_apply_fst, coe_typeABoxTensorDifferential_apply,
       LinearMap.mappingCone_apply, Submodule.coe_neg]
-    rw [h, Sum.elim_comp_inl, ← neg_one_smul R, CharTwo.neg_eq, one_smul]
+    rw [h, Sum.elim_comp_inl, neg_eq_self_of_charTwo R]
   · simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
       coe_typeABoxTensorConeEquiv_apply_snd, coe_typeABoxTensorDifferential_apply,
       LinearMap.mappingCone_apply, Submodule.coe_add, coe_typeABoxTensorMap_apply]

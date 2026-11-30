@@ -123,7 +123,7 @@ theorem exists_typeABoxTensorMap_comp_typeABoxTensorMap_sub_id (hP : P ∈ morph
   simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply,
     Submodule.coe_sub, Submodule.coe_add, coe_typeABoxTensorMap_apply,
     coe_typeABoxTensorDifferential_apply, LinearMap.coe_restrict_apply]
-  rw [sub_eq_add_neg, ← neg_one_smul R (φ : X → M), CharTwo.neg_eq, one_smul, h]
+  rw [sub_eq_add_neg, neg_eq_self_of_charTwo R (φ : X → M), h]
 
 variable (N N' Mm) in
 /-- **Homotopy equivalent type `D` structures have isomorphic box tensor homologies.** For a
