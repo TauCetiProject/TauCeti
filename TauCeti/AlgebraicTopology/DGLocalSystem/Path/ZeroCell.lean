@@ -34,7 +34,8 @@ the filtration.
 The chains over the zero-skeleton split over the zero-cells. A cube of paths ending in the
 zero-skeleton ends at a single zero-cell, since the cube is connected and the zero-skeleton is
 discrete; so these chains are the sums of chains over the fibres `P_{b→x_q} B` of the end point
-map (`TauCeti.restrictScalars_pathFromChainSkeleton_zero`), and the sum is direct, since the
+map (`TauCeti.restrictScalars_pathFromChainSkeleton` with
+`TauCeti.cubicalChainModuleSupportedIn_preimageSkeleton_zero`), and the sum is direct, since the
 fibres are disjoint
 (`TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_eq_zero`).
 Over the fibre of a single zero-cell, appending `τ_q` is a quasi-isomorphism
@@ -43,8 +44,6 @@ Over the fibre of a single zero-cell, appending `τ_q` is a quasi-isomorphism
 
 ## Main results
 
-* `TauCeti.restrictScalars_pathFromChainSkeleton_zero`: the chains over the zero-skeleton are the
-  sums of chains over the fibres of the zero-cells.
 * `TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_eq_zero`:
   chains over distinct fibres are independent.
 * `TauCeti.exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFromChainSkeleton`:
@@ -84,16 +83,6 @@ theorem cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem_pathFrom
     (G := fun q ↦ MooreLoopSpace B (zeroCellPoint C q))
     (g := fun q ↦ toMoorePathFrom b (zeroCellPoint C q : B))
     MoorePathBetween.range_toMoorePathFrom.le x
-
-variable (b C H R) in
-/-- **The chains over the zero-skeleton split over the zero-cells**: over the ground ring, they
-are the sums of the chains supported in the fibres of the end point map over the zero-cells. -/
-theorem restrictScalars_pathFromChainSkeleton_zero :
-    (pathFromChainSkeleton b C H R 0).restrictScalars R =
-      ⨆ q : cell C 0, cubicalChainModuleSupportedIn H R
-        (MoorePathFrom.endpoint B b ⁻¹' {(zeroCellPoint C q : B)}) := by
-  rw [restrictScalars_pathFromChainSkeleton]
-  exact cubicalChainModuleSupportedIn_preimageSkeleton_zero C H R _
 
 /-- **Chains over distinct zero-cells are independent**: if a finite sum of chains over the fibres
 of distinct zero-cells vanishes, every term vanishes. -/
