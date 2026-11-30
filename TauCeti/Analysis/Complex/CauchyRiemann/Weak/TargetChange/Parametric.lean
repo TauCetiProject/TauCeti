@@ -44,6 +44,13 @@ def pullbackCauchyRiemannTerm (e : OpenPartialHomeomorph (ℝ × W) (ℝ × V))
     (η : ℂ → V → V) (z : ℂ) (w : W) : W :=
   (fderiv ℝ e.symm (e (z.re, w)) (1, η z (e (z.re, w)).2)).2
 
+/-- The transformed forcing is the spatial component of the inverse derivative applied to
+unit parameter velocity and the original forcing. -/
+theorem pullbackCauchyRiemannTerm_def (e : OpenPartialHomeomorph (ℝ × W) (ℝ × V))
+    (η : ℂ → V → V) (z : ℂ) (w : W) :
+    e.pullbackCauchyRiemannTerm η z w =
+      (fderiv ℝ e.symm (e (z.re, w)) (1, η z (e (z.re, w)).2)).2 := (rfl)
+
 /-- The inhomogeneous term in real-parameter coordinates loses at most one derivative. The
 regularity set can meet the boundary of the half-plane. -/
 theorem contDiffOn_pullbackCauchyRiemannTerm {ℓ n : ℕ∞ω} {S : Set (ℂ × W)} {T : Set (ℂ × V)}
@@ -84,11 +91,12 @@ theorem contDiffOn_pullbackEnd_slice_re {ℓ n : ℕ∞ω}
   refine ((hfs.comp he' (e.mapsTo.comp hS)).clm_comp
     (hJ'.clm_comp (hf.comp hre.contDiffOn hS))).congr ?_
   intro q hq
-  rw [pullbackEnd_def, slice_apply,
-    show (⇑(e.slice hfst q.1.re).symm : V → W) = (fun v ↦ (e.symm (q.1.re, v)).2) from
-      funext (slice_symm_apply e hfst q.1.re),
-    show (⇑(e.slice hfst q.1.re) : W → V) = (fun w ↦ (e (q.1.re, w)).2) from
-      funext (slice_apply e hfst q.1.re)]
+  -- Apply the slice formulas as equalities of functions under the Fréchet derivative.
+  have hslice : (e.slice hfst q.1.re : W → V) = fun w ↦ (e (q.1.re, w)).2 :=
+    funext (slice_apply e hfst q.1.re)
+  have hsliceSymm : ((e.slice hfst q.1.re).symm : V → W) = fun v ↦ (e.symm (q.1.re, v)).2 :=
+    funext (slice_symm_apply e hfst q.1.re)
+  rw [pullbackEnd_def, slice_apply, hsliceSymm, hslice]
   have hqf : (e (q.1.re, q.2)).1 = q.1.re := hfst _ (hS hq)
   simp only [Function.comp_apply, hqf]
 
@@ -119,6 +127,7 @@ theorem IsWeakCauchyRiemannOn.slice_symm_comp_re [CompleteSpace W]
       ∀ v, fderiv ℝ Φ q v = (fderiv ℝ e.symm (L q) (L v)).2 := by
     intro v
     have hs := (hes.differentiableOn one_ne_zero).differentiableAt (e.open_target.mem_nhds hq)
+    -- Write the graph chart as a composition to use the derivative chain rule.
     change fderiv ℝ (fun x ↦ ((e.symm ∘ L) x).2) q v = _
     rw [((hs.hasFDerivAt.comp q L.hasFDerivAt).snd).fderiv, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd']
@@ -147,11 +156,12 @@ theorem IsWeakCauchyRiemannOn.slice_symm_comp_re [CompleteSpace W]
   · refine (ae_restrict_iff' measurableSet_interior).2 (.of_forall fun z hz ↦ ?_)
     have hz' := hu z (interior_subset hz)
     have heσ : e (z.re, Φ (z, u z)) = (z.re, u z) := by
+      -- At the graph point, L replaces the complex coordinate with its real part.
       change e (z.re, (e.symm (z.re, u z)).2) = _
       have hf : (e.symm (z.re, u z)).1 = z.re := e.fst_symm_of_fst_eq hfst hz'
       have hp : (z.re, (e.symm (z.re, u z)).2) = e.symm (z.re, u z) := Prod.ext hf.symm rfl
       rw [hp, e.right_inv hz']
-    rw [OpenPartialHomeomorph.pullbackCauchyRiemannTerm, heσ, hd hz', hd hz', hd hz']
+    rw [OpenPartialHomeomorph.pullbackCauchyRiemannTerm_def, heσ, hd hz', hd hz', hd hz']
     simp only [L, ContinuousLinearMap.coe_prodMap', Prod.map_apply, reCLM_apply,
       ContinuousLinearMap.id_apply, one_re, I_re, Prod.mk_zero_zero, map_zero,
       Prod.snd_zero, add_zero]
