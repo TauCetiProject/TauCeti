@@ -58,13 +58,6 @@ theorem sum_comp_of_eq_finsum_setOf_level_dvd {q : ℕ} [NeZero q] {A : Type*} [
     (w : PrimitiveDirichletCharacter → A) :
     ∑ χ : DirichletCharacter ℂ q, w (of χ) =
       ∑ᶠ ψ ∈ {ψ : PrimitiveDirichletCharacter | (ψ.level : ℕ) ∣ q}, w ψ := by
-  classical
-  let i : DirichletCharacter ℂ q ↪ PrimitiveDirichletCharacter := ⟨of, of_injective⟩
-  have hmem (ψ : PrimitiveDirichletCharacter) : ψ ∈ Finset.univ.map i ↔ (ψ.level : ℕ) ∣ q := by
-    simpa [i] using Set.ext_iff.mp (range_of_eq_setOf_level_dvd q) ψ
-  calc
-    _ = ∑ ψ ∈ Finset.univ.map i, w ψ := (Finset.sum_map _ _ _).symm
-    _ = _ := (finsum_mem_eq_sum_of_subset w
-      (fun ψ h ↦ (hmem ψ).2 h.1) (fun ψ h ↦ (hmem ψ).1 h)).symm
+  rw [← range_of_eq_setOf_level_dvd q, finsum_mem_range of_injective, finsum_eq_sum_of_fintype]
 
 end TauCeti.PrimitiveDirichletCharacter
