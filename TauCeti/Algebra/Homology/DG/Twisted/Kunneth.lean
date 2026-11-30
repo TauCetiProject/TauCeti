@@ -43,11 +43,12 @@ deduces the Künneth formula for the cohomology of the twisted complex over a fi
   (`TauCeti.TwistingCocycle.twistedCochainComplexHomologyKunnethIso`).
 
 For the Barraud–Cornea cocycle of a Morse function and the DG local system of a trivial
-fibration `Y × F → Y`, on which the loops act trivially, this is the Künneth formula for DG Morse
-homology: `H(Y; C_*(F)) ≅ H(C_*(F)) ⊗ H(k ⊗ ⟨Crit f⟩)`
-(`TauCeti.Geometry.Manifold.Morse.DG.TrivialFibration`). For a Morse–Smale pseudo-gradient and a
-chain system giving every trajectory the coefficient `1`, the second factor is the homology of the
-complex of the augmented counts of trajectories.
+fibration `Y × F → Y`, pulled back along `θ : M → Y` to the manifold `M` of the Morse function, on
+which the loops act trivially, this is the Künneth formula for DG Morse homology:
+`H(M; C_*(F)) ≅ H(C_*(F)) ⊗ H(k ⊗ ⟨Crit f⟩)`
+(`TauCeti.Geometry.Manifold.Morse.DG.TrivialFibration`).
+For a Morse–Smale pseudo-gradient and a chain system giving every trajectory the coefficient `1`,
+the second factor is the homology of the complex of the augmented counts of trajectories.
 
 ## Main definitions
 

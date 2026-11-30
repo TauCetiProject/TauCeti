@@ -34,9 +34,10 @@ with coefficients in its DG local system only sees the classical counts of traje
   `ZMod 2` it is the coefficient of the Morse boundary
   (`IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`). The free complex
   `R ⊗ ⟨Crit f⟩` of the augmented cocycle is its twisted complex with coefficients in `R`, whose
-  differential has these entries. So for a Morse–Smale pseudo-gradient and such a chain system, it
-  is the complex of the counts of trajectories, and over `ZMod 2` the mod-two Morse complex of
-  `f`.
+  differential has these entries. So for a Morse–Smale pseudo-gradient and such a chain system, the
+  matrix entries of its differential between critical points of consecutive index are the counts
+  of trajectories, and over `ZMod 2` the coefficients of the mod-two Morse boundary of `f`. No
+  comparison of this complex with `IsMorseSmale.morseComplex` is made here.
 * **The Künneth formula.** With coefficients acted on trivially the twisted complex is the tensor
   product of the coefficients with that free complex
   (`TauCeti.TwistingCocycle.twistedCochainComplexTensorIso`). So over a field `k` the cohomology of
@@ -49,11 +50,12 @@ The declarations cited without the `TauCeti.` prefix are in the namespace
 `TauCeti.IsAdaptedPseudoGradient`. The twisting of the Barraud–Cornea cocycle is invisible for the
 DG local system of a trivial fibration, unlike for the path-loop fibration, where the loops act on
 their own chains: DG Morse homology then only sees the homology of the fibre and that of the free
-complex `k ⊗ ⟨Crit f⟩` of the augmented cocycle, which for a Morse–Smale pseudo-gradient over
-`ZMod 2` and a chain system giving every trajectory the coefficient `1` is the mod-two Morse
-homology of `f` (`IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`). The
-identification of the latter with the singular homology of `M`, which would give
-`H_*(M) ⊗ H_*(F)`, is not made here.
+complex `k ⊗ ⟨Crit f⟩` of the augmented cocycle. For a Morse–Smale pseudo-gradient over `ZMod 2`
+and a chain system giving every trajectory the coefficient `1`, the matrix entries of its
+differential between critical points of consecutive index are the coefficients of the mod-two
+Morse boundary of `f` (`IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`). Neither
+the comparison of this complex with `IsMorseSmale.morseComplex` nor the identification of its
+homology with the singular homology of `M`, which would give `H_*(M) ⊗ H_*(F)`, is made here.
 
 ## Main definitions
 
@@ -249,8 +251,9 @@ theorem map_trivialAction_barraudCorneaCocycle_m (h : hX.IsMorseSmale)
 
 /-- **Modulo two the augmented Barraud–Cornea cocycle is the Morse boundary**: between consecutive
 indices, for a chain system giving every trajectory the coefficient `1`, the augmentation of the
-entry at `(x, y)` is the coefficient of `y` in the mod-two Morse boundary of `x`. So the free
-complex `𝔽₂ ⊗ ⟨Crit f⟩` of the augmented cocycle is the mod-two Morse complex. -/
+entry at `(x, y)` is the coefficient of `y` in the mod-two Morse boundary of `x`. So between
+consecutive indices the matrix entries of the differential of the free complex `𝔽₂ ⊗ ⟨Crit f⟩` of
+the augmented cocycle are the coefficients of the mod-two Morse boundary. -/
 theorem map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff
     {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) (h : hX.IsMorseSmale)
