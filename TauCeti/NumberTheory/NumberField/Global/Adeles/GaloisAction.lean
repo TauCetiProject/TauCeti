@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
+import Mathlib.Algebra.Algebra.Hom.Rat
+import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -239,25 +241,6 @@ theorem finiteAdeleEquiv_trans (M : Type*) [Field M] [NumberField M]
   ext a : 1
   exact RingHom.congr_fun (finiteMap_comp K L M e f) a
 
-/-- Transport of finite adeles along a power of a field automorphism is the corresponding power of
-the transport equivalence. -/
-theorem finiteAdeleEquiv_pow (σ : K ≃+* K) (i : ℕ) :
-    finiteAdeleEquiv K K (σ ^ i) = (finiteAdeleEquiv K K σ) ^ i := by
-  induction i with
-  | zero => exact finiteAdeleEquiv_refl K
-  | succ i ih =>
-    rw [pow_succ', pow_succ', ← ih]
-    exact (finiteAdeleEquiv_trans K K K (σ ^ i) σ).symm
-
-/-- Iterating `finiteAdeleEquiv K K σ` `i` times equals transport along `σ ^ i`. -/
-theorem finiteAdeleEquiv_iterate_apply (σ : K ≃+* K) (i : ℕ) (a : FiniteAdeleRing (𝓞 K) K) :
-    (finiteAdeleEquiv K K σ)^[i] a = finiteAdeleEquiv K K (σ ^ i) a := by
-  induction i with
-  | zero => exact (RingEquiv.congr_fun (finiteAdeleEquiv_refl K) a).symm
-  | succ i ih =>
-    rw [Function.iterate_succ_apply', ih, pow_succ']
-    exact RingEquiv.congr_fun (finiteAdeleEquiv_trans K K K (σ ^ i) σ) a
-
 variable {K L} in
 /-- Transport of finite adeles along a field isomorphism carries integral finite adeles to
 integral finite adeles. -/
@@ -401,6 +384,16 @@ automorphism. -/
 theorem finiteAdeleGaloisAction_apply (σ : L ≃ₐ[K] L) (a : FiniteAdeleRing (𝓞 L) L) :
     finiteAdeleGaloisAction K L σ a = finiteAdeleEquiv L L σ.toRingEquiv a :=
   (rfl)
+
+/-- Transport of finite adeles along a power of a field automorphism is the corresponding power of
+the transport equivalence. Adapted from `New.adeleMap_gal_pow` in
+`grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+@[simp]
+theorem finiteAdeleEquiv_pow (σ : L ≃+* L) (i : ℕ) :
+    finiteAdeleEquiv L L (σ ^ i) = (finiteAdeleEquiv L L σ) ^ i := by
+  rw [← RingEquiv.toRingEquiv_toRatAlgEquiv σ, ← AlgEquiv.toRingEquiv_pow]
+  exact map_pow (finiteAdeleGaloisAction ℚ L) σ.toRatAlgEquiv i
 
 /-- The Galois action on finite adeles extends the action on the diagonally embedded number
 field. -/

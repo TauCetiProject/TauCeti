@@ -8,174 +8,146 @@ module
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 import Mathlib.Algebra.Algebra.Hom.Rat
-import TauCeti.Algebra.Group.Hom.TwistedNorm
-import TauCeti.NumberTheory.NumberField.AlgEquiv
-import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
-import TauCeti.RingTheory.Hilbert90.TameLevel
+import Mathlib.Algebra.Field.Shrink
+import Mathlib.FieldTheory.Fixed
+import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
+import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
 # Hilbert's Theorem 90 for finite ideles along a single automorphism
 
-Let `L` be a number field, `σ : L ≃+* L` a ring automorphism of `L` (necessarily of finite order),
-and `u` a finite adele of `L` with `∏ i ∈ Finset.range (orderOf σ), σ^i u = 1`. Then `u * σ c = c`
-for some invertible finite adele `c`.
+Let `L` be a number field, `σ : L ≃+* L` a ring automorphism of `L`, and `u` a finite adele of `L`
+whose norm `∏ i ∈ Finset.range (orderOf σ), σ^i u` is `1`. Then `u * σ c = c` for some invertible
+finite adele `c` (`RingEquiv.exists_isUnit_mul_finiteAdeleEquiv_eq`, and its specialization
+`AlgEquiv.exists_isUnit_mul_finiteAdeleGaloisAction_eq` for `σ : L ≃ₐ[K] L`).
+
+The proof reduces to `Type` via `Shrink.ringEquiv`, observes that `u` is a unit from the `i = 0`
+factor of the norm product, lifts to the full idele group over the fixed field of `σ`, applies
+cyclic idele Hilbert 90 (`TauCeti.GlobalNumberFields.ideleNormMap_eq_one_iff_exists_div_smul`),
+and projects back to the finite ideles.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.exists_dvd_dvd_mul_finiteAdeleEquiv_eq`: two solutions of
-  `u * σ x = x` in the finite adeles admit a common divisor solving the same equation.
-* `TauCeti.GlobalNumberFields.span_mul_finiteAdeleEquiv_fixed_eq_top`: when the twisted norm of
-  `u` along `σ` is `1`, the solutions of `u * σ x = x` span the finite adeles over `L`.
-* `TauCeti.GlobalNumberFields.exists_isUnit_mul_finiteAdeleEquiv_eq`: Hilbert's Theorem 90 for
-  finite ideles of a number field along a single ring automorphism.
-* `TauCeti.GlobalNumberFields.exists_isUnit_mul_finiteAdeleGaloisAction_eq`: specialization for
-  `σ : L ≃ₐ[K] L` via `finiteAdeleGaloisAction`.
+* `RingEquiv.exists_isUnit_mul_finiteAdeleEquiv_eq`: Hilbert's Theorem 90 for finite ideles of a
+  number field along a single ring automorphism.
+* `AlgEquiv.exists_isUnit_mul_finiteAdeleGaloisAction_eq`: specialization for an algebra
+  automorphism `σ : L ≃ₐ[K] L` acting via `finiteAdeleGaloisAction`.
 
 ## Provenance
 
-Adapted from `New.exists_dvd_dvd_mul_adeleMap_eq` and `New.hilbert90_finite_idele` in
-`src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` of `grh-lean`
+Adapted from `New.hilbert90_finite_idele` in
+`grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
 
-open NumberField IsDedekindDomain Valued
+open NumberField IsDedekindDomain TauCeti.GlobalNumberFields
+open scoped AdeleGaloisAction
 
-namespace TauCeti.GlobalNumberFields
+namespace RingEquiv
 
-variable {L : Type*} [Field L] [NumberField L]
-
-/-- Two finite adeles `a` and `b` solving `u * σ x = x` admit a common divisor `c` solving
-`u * σ c = c`, obtained placewise by taking the coordinate of larger valuation. -/
-theorem exists_dvd_dvd_mul_finiteAdeleEquiv_eq (σ : L ≃+* L)
-    {u a b : FiniteAdeleRing (𝓞 L) L}
-    (ha : u * finiteAdeleEquiv L L σ a = a) (hb : u * finiteAdeleEquiv L L σ b = b) :
-    ∃ c : FiniteAdeleRing (𝓞 L) L, c ∣ a ∧ c ∣ b ∧ u * finiteAdeleEquiv L L σ c = c := by
-  classical
-  let S : Set (HeightOneSpectrum (𝓞 L)) := {w | v (b w) ≤ v (a w)}
-  let c : FiniteAdeleRing (𝓞 L) L := b + FiniteAdeleRing.indicatorOne S * (a - b)
-  have hc_apply (w : HeightOneSpectrum (𝓞 L)) :
-      c w = if v (b w) ≤ v (a w) then a w else b w := by
-    simp only [c, S, FiniteAdeleRing.add_apply, FiniteAdeleRing.mul_apply,
-      FiniteAdeleRing.sub_apply, FiniteAdeleRing.indicatorOne_apply, Set.mem_ofPred_eq]
-    by_cases hle : v (b w) ≤ v (a w) <;> simp [hle]
-  have hdvd {x : FiniteAdeleRing (𝓞 L) L} (hx : ∀ w, v (x w) ≤ v (c w)) : c ∣ x := by
-    let y : FiniteAdeleRing (𝓞 L) L :=
-      ⟨fun w ↦ if c w = 0 then 0 else x w / c w, Filter.Eventually.of_forall fun w ↦ by
-        by_cases hw : c w = 0
-        · simp [hw]
-        · simp only [hw, ↓reduceIte, SetLike.mem_coe, HeightOneSpectrum.mem_adicCompletionIntegers,
-            map_div₀]
-          exact div_le_one_of_le₀ (hx w) zero_le⟩
-    have hy_apply (w : HeightOneSpectrum (𝓞 L)) : y w = if c w = 0 then 0 else x w / c w := rfl
-    refine ⟨y, FiniteAdeleRing.ext L fun w ↦ ?_⟩
-    rw [FiniteAdeleRing.mul_apply, hy_apply]
-    by_cases hw : c w = 0
-    · have hxw := hx w; rw [hw, map_zero, nonpos_iff_eq_zero, map_eq_zero] at hxw
-      simp [hxw, hw]
-    · simp [hw, mul_div_cancel₀ _ hw]
-  refine ⟨c,
-    hdvd fun w ↦ by rw [hc_apply]; split_ifs with h <;> [exact le_rfl; exact le_of_not_ge h],
-    hdvd fun w ↦ by rw [hc_apply]; split_ifs with h <;> [exact h; exact le_rfl],
-    FiniteAdeleRing.ext L fun w' ↦ ?_⟩
-  obtain ⟨w, rfl⟩ :=
-    (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ)).surjective w'
-  set ew := HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ) w
-  have haw : u ew * finiteAdeleEquiv L L σ a ew = a ew := by
-    rw [← FiniteAdeleRing.mul_apply, ha]
-  have hbw : u ew * finiteAdeleEquiv L L σ b ew = b ew := by
-    rw [← FiniteAdeleRing.mul_apply, hb]
-  rw [FiniteAdeleRing.mul_apply]
-  by_cases hu : u ew = 0
-  · simp [hc_apply, hu, (by rw [← haw, hu, zero_mul] : a ew = 0),
-      (by rw [← hbw, hu, zero_mul] : b ew = 0)]
-  · rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr σ
-      (σ.valuation_equivOfRingEquiv w)] at haw hbw ⊢
-    have hle : v (b ew) ≤ v (a ew) ↔ v (b w) ≤ v (a w) := by
-      rw [← haw, ← hbw, map_mul, map_mul, HeightOneSpectrum.valued_adicCompletionCongr,
-        HeightOneSpectrum.valued_adicCompletionCongr]
-      exact mul_le_mul_iff_right₀ (pos_iff_ne_zero.mpr ((map_ne_zero _).mpr hu))
-    rw [hc_apply ew, hc_apply w, if_congr hle rfl rfl]; split_ifs <;> assumption
-
-/-- When the twisted norm of a finite adele `u` along `σ : L ≃+* L` is `1`, the solutions of
-`u * σ x = x` span the finite adele ring over `L`. -/
-theorem span_mul_finiteAdeleEquiv_fixed_eq_top (σ : L ≃+* L) {u : FiniteAdeleRing (𝓞 L) L}
-    (hu : ∏ i ∈ Finset.range (orderOf σ), finiteAdeleEquiv L L (σ ^ i) u = 1) :
-    Submodule.span L {x : FiniteAdeleRing (𝓞 L) L | u * finiteAdeleEquiv L L σ x = x} = ⊤ := by
-  let τ : FiniteAdeleRing (𝓞 L) L →ₛₗ[(σ.toRatAlgEquiv : L →+* L)] FiniteAdeleRing (𝓞 L) L :=
-    { toFun x := u * finiteAdeleEquiv L L σ x
-      map_add' x y := by rw [map_add, mul_add]
-      map_smul' a x := by
-        simp only [Algebra.smul_def, map_mul, finiteAdeleEquiv_algebraMap, RingHom.coe_coe,
-          RingEquiv.coe_toRatAlgEquiv, mul_left_comm] }
-  have hpow (n : ℕ) : (σ.toRatAlgEquiv ^ n).toRingEquiv = σ ^ n := by
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      rw [pow_succ', pow_succ']; ext x; exact congrArg σ (RingEquiv.congr_fun ih x)
-  have hord : orderOf σ.toRatAlgEquiv = orderOf σ :=
-    orderOf_eq_orderOf_iff.mpr fun n ↦ by
-      rw [← AlgEquiv.toRingEquiv_injective.eq_iff, hpow n]; rfl
-  have hτ_iter (x : FiniteAdeleRing (𝓞 L) L) : τ^[orderOf σ.toRatAlgEquiv] x = x := by
-    have h1 := MonoidHom.iterate_mul_map_eq_twistedNorm_mul
-      (finiteAdeleEquiv L L σ : FiniteAdeleRing (𝓞 L) L →* _) u (orderOf σ) x
-    rw [MonoidHom.twistedNorm_eq_prod_iterate] at h1
-    simp only [MonoidHom.coe_ofClass, finiteAdeleEquiv_iterate_apply, hu, one_mul,
-      pow_orderOf_eq_one] at h1
-    rw [hord]
-    exact h1.trans (RingEquiv.congr_fun (finiteAdeleEquiv_refl L) x)
-  -- Descent at the zero prime of the field `L`: some nonzero `r ∈ L` scales every vector into the
-  -- `L`-span of the fixed points of `τ`, and dividing by `r` gives the full space.
-  have htame := σ.toRatAlgEquiv.isTameAtLevel_orderOf (isOfFinOrder_of_finite _)
-  obtain ⟨r, hr, hspan⟩ := htame.exists_smul_mem_span_fixedPoints τ hτ_iter ⊥ (by simp)
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  have hr0 : r ≠ 0 := Ideal.mem_bot.not.mp hr
-  simpa [Function.fixedPoints, Function.IsFixedPt, τ, smul_smul, hr0] using
-    Submodule.smul_mem _ r⁻¹ (hspan x)
-
-/-- **Hilbert's Theorem 90 for finite ideles along a single automorphism.** If
-`∏ i ∈ Finset.range (orderOf σ), finiteAdeleEquiv L L (σ ^ i) u = 1`, then `u * σ c = c` for some
-invertible finite adele `c`. -/
-theorem exists_isUnit_mul_finiteAdeleEquiv_eq (σ : L ≃+* L) {u : FiniteAdeleRing (𝓞 L) L}
+/-- Universe-`0` case of `exists_isUnit_mul_finiteAdeleEquiv_eq`, proved via cyclic idele
+Hilbert 90 over the fixed field of `σ`. -/
+private theorem exists_isUnit_mul_finiteAdeleEquiv_eq_zero {L : Type} [Field L] [NumberField L]
+    (σ : L ≃+* L) {u : FiniteAdeleRing (𝓞 L) L}
     (hu : ∏ i ∈ Finset.range (orderOf σ), finiteAdeleEquiv L L (σ ^ i) u = 1) :
     ∃ c : FiniteAdeleRing (𝓞 L) L, IsUnit c ∧ u * finiteAdeleEquiv L L σ c = c := by
-  have h1 : (1 : FiniteAdeleRing (𝓞 L) L) ∈
-      Submodule.span L {x | u * finiteAdeleEquiv L L σ x = x} := by
-    rw [span_mul_finiteAdeleEquiv_fixed_eq_top σ hu]; trivial
-  have hdiv (x : FiniteAdeleRing (𝓞 L) L)
-      (hx : x ∈ Submodule.span L {y | u * finiteAdeleEquiv L L σ y = y}) :
-      ∃ c : FiniteAdeleRing (𝓞 L) L, c ∣ x ∧ u * finiteAdeleEquiv L L σ c = c := by
-    induction hx using Submodule.span_induction with
-    | mem c hc => exact ⟨c, dvd_rfl, hc⟩
-    | zero => exact ⟨0, dvd_rfl, by simp⟩
-    | add _ _ _ _ hx hy =>
-      obtain ⟨a, had, ha⟩ := hx; obtain ⟨b, hbd, hb⟩ := hy
-      obtain ⟨c, hca, hcb, hc⟩ := exists_dvd_dvd_mul_finiteAdeleEquiv_eq σ ha hb
-      exact ⟨c, dvd_add (hca.trans had) (hcb.trans hbd), hc⟩
-    | smul r _ _ hx =>
-      obtain ⟨c, hcd, hc⟩ := hx
-      exact ⟨c, by rw [Algebra.smul_def]; exact dvd_mul_of_dvd_right hcd _, hc⟩
-  obtain ⟨c, hcd, hc⟩ := hdiv 1 h1; exact ⟨c, isUnit_of_dvd_one hcd, hc⟩
+  classical
+  have hord_rat : orderOf σ = orderOf σ.toRatAlgEquiv := by
+    rw [← AlgEquiv.orderOf_toRingEquiv σ.toRatAlgEquiv, RingEquiv.toRingEquiv_toRatAlgEquiv]
+  have hu_unit : IsUnit u := isUnit_of_dvd_one <| by
+    rw [← hu]; convert Finset.dvd_prod_of_mem _
+      (Finset.mem_range.mpr (hord_rat ▸ (isOfFinOrder_of_finite σ.toRatAlgEquiv).orderOf_pos))
+    exact (RingEquiv.congr_fun (finiteAdeleEquiv_refl L) u).symm
+  let H : Subgroup (L ≃ₐ[ℚ] L) := Subgroup.zpowers σ.toRatAlgEquiv
+  let K : IntermediateField ℚ L := IntermediateField.fixedField H
+  have : NumberField K := NumberField.of_intermediateField K
+  have : IsGalois K L := IsGalois.of_fixed_field L H
+  let g : L ≃ₐ[K] L := AlgEquiv.ofRingEquiv (f := σ) fun x ↦
+    x.property ⟨σ.toRatAlgEquiv, Subgroup.mem_zpowers _⟩
+  have hg_eq : g.toRingEquiv = σ := rfl
+  have hg : ∀ τ : L ≃ₐ[K] L, τ ∈ Subgroup.zpowers g := fun τ ↦ by
+    have hτ : τ.restrictScalars ℚ ∈ H :=
+      (IntermediateField.fixingSubgroup_fixedField H) ▸ fun x ↦ τ.commutes x
+    obtain ⟨n, hn⟩ := hτ; refine ⟨n, AlgEquiv.restrictScalars_injective ℚ ?_⟩
+    have hg_rat : AlgEquiv.restrictScalarsHom ℚ g = σ.toRatAlgEquiv := rfl
+    rw [← AlgEquiv.restrictScalarsHom_apply, map_zpow, hg_rat]; exact hn
+  let x : IdeleGroup (𝓞 L) L := IdeleGroup.ofFiniteIdele (𝓞 L) L hu_unit.unit
+  have hx : ideleNormMap K L x = 1 := by
+    apply ideleExtension_injective K L; rw [ideleExtension_ideleNormMap, map_one]
+    let eG : Fin (orderOf g) ≃ Gal(L/K) := (finEquivZPowers (isOfFinOrder_of_finite g)).trans
+      (Equiv.ofBijective Subtype.val ⟨Subtype.val_injective, fun τ ↦ ⟨⟨τ, hg τ⟩, rfl⟩⟩)
+    rw [← Fintype.prod_equiv eG (fun i : Fin (orderOf g) ↦ (g ^ (i : ℕ)) • x) _
+        (fun _ ↦ idele_smul_def _ _),
+      Fin.prod_univ_eq_prod_range (fun i ↦ (g ^ i) • x)]
+    have hstep (i : ℕ) : (g ^ i) • x = IdeleGroup.ofFiniteIdele (𝓞 L) L
+        (Units.map (finiteAdeleGaloisAction K L (g ^ i) : _ →* _) hu_unit.unit) :=
+      (ofFiniteIdele_map_finiteAdeleGaloisAction (g ^ i) hu_unit.unit).symm
+    simp_rw [hstep, ← map_prod]
+    have hprod : ∏ i ∈ Finset.range (orderOf g), Units.map (finiteAdeleGaloisAction K L (g ^ i) :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) hu_unit.unit = 1 := Units.ext <| by
+      rw [← Units.coeHom_apply, map_prod (Units.coeHom (FiniteAdeleRing (𝓞 L) L))]
+      simpa only [Units.coeHom_apply, Units.coe_map, MonoidHom.coe_ofClass,
+        finiteAdeleGaloisAction_apply, AlgEquiv.toRingEquiv_pow, hg_eq,
+        (AlgEquiv.orderOf_toRingEquiv g).symm, IsUnit.unit_spec, Units.val_one] using hu
+    rw [hprod, map_one]
+  obtain ⟨y, hy⟩ := (ideleNormMap_eq_one_iff_exists_div_smul hg x).mp hx
+  have hy' := congrArg (IdeleGroup.toFiniteIdele (𝓞 L) L) hy
+  simp only [x, map_div, toFiniteIdele_smul, IdeleGroup.toFiniteIdele_ofFiniteIdele] at hy'
+  refine ⟨IdeleGroup.toFiniteIdele (𝓞 L) L y, (IdeleGroup.toFiniteIdele (𝓞 L) L y).isUnit, ?_⟩
+  simpa only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply,
+    hg_eq, IsUnit.unit_spec] using congrArg Units.val (eq_mul_of_div_eq hy').symm
 
-/-- Specialization of `exists_isUnit_mul_finiteAdeleEquiv_eq` to `σ : L ≃ₐ[K] L` acting via
-`finiteAdeleGaloisAction`. -/
-theorem exists_isUnit_mul_finiteAdeleGaloisAction_eq {K : Type*} [Field K] [Algebra K L]
-    (σ : L ≃ₐ[K] L) {u : FiniteAdeleRing (𝓞 L) L}
+/-- **Hilbert's Theorem 90 for finite ideles along a single automorphism.** If `L` is a number
+field, `σ : L ≃+* L`, and `∏ i ∈ Finset.range (orderOf σ), finiteAdeleEquiv L L (σ ^ i) u = 1`,
+then `u * σ c = c` for some invertible finite adele `c`. -/
+theorem exists_isUnit_mul_finiteAdeleEquiv_eq {L : Type*} [Field L] [NumberField L]
+    (σ : L ≃+* L) {u : FiniteAdeleRing (𝓞 L) L}
+    (hu : ∏ i ∈ Finset.range (orderOf σ), finiteAdeleEquiv L L (σ ^ i) u = 1) :
+    ∃ c : FiniteAdeleRing (𝓞 L) L, IsUnit c ∧ u * finiteAdeleEquiv L L σ c = c := by
+  have : Small.{0} L := Module.Finite.small.{0} ℚ L
+  let L₀ : Type := Shrink.{0} L; let e : L₀ ≃+* L := Shrink.ringEquiv L
+  have : NumberField L₀ := .of_ringEquiv L L₀ e.symm
+  let σ₀ : L₀ ≃+* L₀ := (e.trans σ).trans e.symm
+  let u₀ : FiniteAdeleRing (𝓞 L₀) L₀ := finiteAdeleEquiv L L₀ e.symm u
+  have hσ₀_pow (i : ℕ) : (e.trans (σ ^ i)).trans e.symm = σ₀ ^ i := by
+    induction i with
+    | zero => ext x; simp
+    | succ i ih => rw [pow_succ', pow_succ', ← ih]; ext x; simp [σ₀]
+  have hord : orderOf σ₀ = orderOf σ := orderOf_eq_orderOf_iff.mpr fun n ↦ by
+    rw [← hσ₀_pow n]; constructor <;> intro h <;> ext x
+    · simpa [RingEquiv.trans_apply] using congrArg e (RingEquiv.congr_fun h (e.symm x))
+    · simpa [RingEquiv.trans_apply] using congrArg e.symm (RingEquiv.congr_fun h (e x))
+  have hu₀ : ∏ i ∈ Finset.range (orderOf σ₀), finiteAdeleEquiv L₀ L₀ (σ₀ ^ i) u₀ = 1 := by
+    rw [hord, ← map_one (finiteAdeleEquiv L L₀ e.symm), ← hu, map_prod]
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    simp only [u₀, ← hσ₀_pow i, ← finiteAdeleEquiv_trans, RingEquiv.trans_apply,
+      ← finiteAdeleEquiv_symm, RingEquiv.apply_symm_apply]
+  obtain ⟨c₀, hc₀_unit, hc₀⟩ := exists_isUnit_mul_finiteAdeleEquiv_eq_zero σ₀ hu₀
+  refine ⟨finiteAdeleEquiv L₀ L e c₀, hc₀_unit.map (finiteAdeleEquiv L₀ L e), ?_⟩
+  have hmap := congrArg (finiteAdeleEquiv L₀ L e) hc₀
+  rw [map_mul] at hmap
+  simpa only [u₀, σ₀, ← finiteAdeleEquiv_trans, RingEquiv.trans_apply, ← finiteAdeleEquiv_symm,
+    RingEquiv.apply_symm_apply] using hmap
+
+end RingEquiv
+
+namespace AlgEquiv
+
+/-- Specialization of `RingEquiv.exists_isUnit_mul_finiteAdeleEquiv_eq` to `σ : L ≃ₐ[K] L` acting
+via `finiteAdeleGaloisAction`. -/
+theorem exists_isUnit_mul_finiteAdeleGaloisAction_eq {K L : Type*} [Field K] [Field L]
+    [NumberField L] [Algebra K L] (σ : L ≃ₐ[K] L) {u : FiniteAdeleRing (𝓞 L) L}
     (hu : ∏ i ∈ Finset.range (orderOf σ), finiteAdeleGaloisAction K L (σ ^ i) u = 1) :
     ∃ c : FiniteAdeleRing (𝓞 L) L, IsUnit c ∧ u * finiteAdeleGaloisAction K L σ c = c := by
-  have hpow (i : ℕ) : (σ ^ i).toRingEquiv = σ.toRingEquiv ^ i := by
-    induction i with
-    | zero => rfl
-    | succ i ih =>
-      rw [pow_succ', pow_succ']; ext x; exact congrArg σ (RingEquiv.congr_fun ih x)
-  have hord : orderOf σ.toRingEquiv = orderOf σ :=
-    orderOf_eq_orderOf_iff.mpr fun n ↦ by
-      rw [← hpow n, ← AlgEquiv.toRingEquiv_injective.eq_iff]; rfl
   simpa only [finiteAdeleGaloisAction_apply] using
-    exists_isUnit_mul_finiteAdeleEquiv_eq σ.toRingEquiv (u := u) (by
-      rw [hord]; refine Eq.trans (Finset.prod_congr rfl fun i _ ↦ ?_) hu
-      rw [finiteAdeleGaloisAction_apply, hpow i])
+    σ.toRingEquiv.exists_isUnit_mul_finiteAdeleEquiv_eq (u := u) (by
+      simpa only [AlgEquiv.orderOf_toRingEquiv, ← AlgEquiv.toRingEquiv_pow,
+        ← finiteAdeleGaloisAction_apply] using hu)
 
-end TauCeti.GlobalNumberFields
+end AlgEquiv
