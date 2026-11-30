@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Ambient
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
+public import TauCeti.Analysis.Calculus.ContDiff.FaaDiBruno
+public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 public import TauCeti.Analysis.Calculus.TangentCone.Basic
 
@@ -23,9 +25,9 @@ identity near the boundary.
 The key step is that the derivatives of `u` within `Dⁿ`, read in the ambient coordinates of `E`,
 depend continuously on `u` and the point jointly, up to the boundary sphere
 (`ContMDiffMap.tendsto_iteratedFDerivWithin_extend_closedBall`). The charts of `Dⁿ` are
-restrictions of inversions of `E`, which are analytic near the ball, so the ambient reading of `u`
-near a point is its reading in a chart, composed with an analytic map, and the Faà di Bruno formula
-applies.
+restrictions of inversions of `E`: each preferred chart extends analytically to an open
+neighbourhood in `E` of its chart source. So the ambient reading of `u` near a point is its reading
+in a chart, composed with an analytic map, and the Faà di Bruno formula applies.
 
 The topology convention follows M. Hirsch, *Differential Topology*, GTM 33, Chapter 2, §1.
 -/
@@ -51,7 +53,7 @@ private theorem exists_extend_eq_comp_extChartAt (y₀ : closedBall (0 : E) 1) :
         κ y ∈ (extChartAt (𝓡∂ n) y₀).target ∧ ∀ (u : closedBall (0 : E) 1 → F) (e : E → F),
           extend Subtype.val u e y = (u ∘ (extChartAt (𝓡∂ n) y₀).symm) (κ y) := by
   obtain ⟨κ, O, hO, hκ, hpre, heq⟩ :=
-    TauCeti.exists_contDiffOn_comp_coe_eq_extChartAt_closedBall (n := n) y₀
+    TauCeti.exists_contDiffOn_and_eqOn_comp_coe_extChartAt_closedBall (n := n) y₀
   have hy₀ : (y₀ : E) ∈ O := (Set.ext_iff.mp hpre y₀).mpr (mem_extChartAt_source y₀)
   refine ⟨O, hO, hy₀, κ, hκ, fun y ⟨hy, hyO⟩ ↦ ?_⟩
   -- The point `⟨y, hy⟩` lies in the chart source, and the chart reads it as `κ y`.
@@ -90,32 +92,6 @@ private theorem iteratedFDerivWithin_extend_closedBall_eq {O : Set E} (hO : IsOp
     |>.mono_of_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds (hO.mem_nhds hy.2)))
     (uniqueDiffOn_extChartAt_target _) (TauCeti.uniqueDiffOn_closedBall 0 one_pos) hy.1
     (mem_of_superset hnhds fun z hz ↦ (hrep z hz).1) hk
-
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] in
-/-- Off the open unit ball, the map of `E` equal to `u` on the closed unit ball and to `e` outside
-agrees with `e` near every point, provided `u` agrees with `e` near the boundary sphere. -/
-theorem _root_.TauCeti.extend_closedBall_eventuallyEq_of_one_le_norm
-    {u : closedBall (0 : E) 1 → F} {e : E → F}
-    (hu : ∀ᶠ x in 𝓝ˢ ((𝓡∂ n).boundary (closedBall (0 : E) 1)), u x = e x) {y : E}
-    (hy : 1 ≤ ‖y‖) : extend Subtype.val u e =ᶠ[𝓝 y] e := by
-  have hout (z : E) (hz : z ∉ closedBall (0 : E) 1) : extend Subtype.val u e z = e z :=
-    extend_apply' u e z fun ⟨a, ha⟩ ↦ hz (ha ▸ a.property)
-  rcases hy.lt_or_eq with hy | hy
-  · filter_upwards [isClosed_closedBall.isOpen_compl.mem_nhds
-      (mem_compl (by rw [mem_closedBall_zero_iff]; exact not_le.mpr hy))] with z hz
-    exact hout z hz
-  -- At a point of the boundary sphere, `u` agrees with `e` on a neighbourhood in the ball.
-  have hy' : y ∈ closedBall (0 : E) 1 := by simp [hy.symm]
-  have hb : (⟨y, hy'⟩ : closedBall (0 : E) 1) ∈ (𝓡∂ n).boundary (closedBall (0 : E) 1) := by
-    rw [TauCeti.boundary_closedBall]
-    simp [hy.symm]
-  have h := eventually_nhdsWithin_iff.mp ((eventually_nhds_subtype_iff _ _ (fun z ↦
-    ∀ hz : z ∈ closedBall (0 : E) 1, u ⟨z, hz⟩ = e z)).mp
-      ((hu.filter_mono (nhds_le_nhdsSet hb)).mono fun x hx _ ↦ hx))
-  filter_upwards [h] with z hz
-  by_cases hzB : z ∈ closedBall (0 : E) 1
-  · exact (Subtype.val_injective.extend_apply u e ⟨z, hzB⟩).trans (hz hzB hzB)
-  · exact hout z hzB
 
 /-- **Ambient derivatives of maps on the closed ball are continuous up to the boundary.** The
 derivatives within the closed unit ball of the ambient reading `Function.extend Subtype.val u e` of

@@ -86,6 +86,11 @@ allowing the entire path or loop to be read in one stereographic chart.
 * `TauCeti.chartAt_sphere`: the preferred chart at `v` is `stereographic' n (-v)`.
 * `TauCeti.extChartAt_sphere`: the same identification for the preferred extended chart.
 * `TauCeti.extChartAt_sphere_apply_self`: the preferred extended chart at `v` sends `v` to `0`.
+* `TauCeti.extChartAt_sphere_source`, `TauCeti.extChartAt_sphere_target`: the preferred extended
+  chart at `v` is defined off `-v` and onto the whole model space.
+* `TauCeti.exists_contDiffOn_and_eqOn_comp_coe_extChartAt_sphere`: the preferred extended chart at
+  `v` agrees on its source with a map of the ambient space analytic on an open set whose trace on
+  the sphere is the chart source.
 * `TauCeti.extChartAt_sphere_apply_neg`: its total extension also sends the pole `-v` to `0`.
 * `TauCeti.stereographic'_apply_self`: the total stereographic projection sends its pole to `0`.
 * `TauCeti.isSmoothEmbedding_stereographic'_symm`: the inverse of a stereographic chart is a
@@ -291,6 +296,74 @@ theorem isSmoothEmbedding_stereographic'_symm (v : sphere (0 : E) 1) {k : ℕ∞
     (IsManifold.subset_maximalAtlas ⟨v, rfl⟩)
     (fun u _ ↦ (stereographic' n v).map_target (by simp)) fun u _ ↦ ?_
   simp
+
+/-- The preferred extended chart of the sphere at `v` is defined on the sphere minus `-v`. -/
+theorem extChartAt_sphere_source (v : sphere (0 : E) 1) :
+    (extChartAt (𝓡 n) v).source = {-v}ᶜ := by
+  rw [extChartAt_sphere]
+  exact stereographic'_source (-v)
+
+/-- The preferred extended chart of the sphere has the whole model space as target. -/
+theorem extChartAt_sphere_target (v : sphere (0 : E) 1) :
+    (extChartAt (𝓡 n) v).target = univ := by
+  rw [extChartAt_sphere]
+  exact stereographic'_target (-v)
+
+/-- As a function, the preferred extended chart of the sphere at `v` is stereographic projection
+from `-v`. -/
+theorem coe_extChartAt_sphere (v : sphere (0 : E) 1) :
+    ⇑(extChartAt (𝓡 n) v) = stereographic' n (-v) := by
+  rw [extChartAt_sphere, OpenPartialHomeomorph.coe_toPartialEquiv]
+
+/-- As a function, the inverse of the preferred extended chart of the sphere at `v` is the inverse
+of stereographic projection from `-v`. -/
+theorem coe_extChartAt_sphere_symm (v : sphere (0 : E) 1) :
+    ⇑(extChartAt (𝓡 n) v).symm = (stereographic' n (-v)).symm := by
+  rw [extChartAt_sphere, OpenPartialHomeomorph.coe_toPartialEquiv_symm]
+
+/-- The inverse of the preferred extended chart of the sphere at `v` never meets `-v`. -/
+theorem extChartAt_sphere_symm_ne (v : sphere (0 : E) 1) (w : EuclideanSpace ℝ (Fin n)) :
+    (extChartAt (𝓡 n) v).symm w ≠ -v := by
+  have h := (extChartAt (𝓡 n) v).map_target (x := w) (by rw [extChartAt_sphere_target]; trivial)
+  rwa [extChartAt_sphere_source] at h
+
+/-- Away from `-v`, the preferred extended chart of the sphere at `v` is undone by its inverse. -/
+theorem extChartAt_sphere_symm_apply {v x : sphere (0 : E) 1} (hx : x ≠ -v) :
+    (extChartAt (𝓡 n) v).symm (extChartAt (𝓡 n) v x) = x :=
+  (extChartAt (𝓡 n) v).left_inv (by rw [extChartAt_sphere_source]; exact hx)
+
+/-- The preferred extended chart of the sphere at `v` undoes its inverse everywhere. -/
+theorem extChartAt_sphere_apply_symm (v : sphere (0 : E) 1) (w : EuclideanSpace ℝ (Fin n)) :
+    extChartAt (𝓡 n) v ((extChartAt (𝓡 n) v).symm w) = w :=
+  (extChartAt (𝓡 n) v).right_inv (by rw [extChartAt_sphere_target]; trivial)
+
+/-- The inverse of the preferred extended chart of the sphere at `v` is smooth on the whole model
+space. -/
+theorem contMDiff_extChartAt_sphere_symm (v : sphere (0 : E) 1) {k : ℕ∞ω} :
+    ContMDiff (𝓡 n) (𝓡 n) k (extChartAt (𝓡 n) v).symm := by
+  rw [coe_extChartAt_sphere_symm]
+  exact (isSmoothEmbedding_stereographic'_symm (-v)).contMDiff
+
+/-- The preferred chart of the unit sphere at `v`, stereographic projection from `-v`, agrees on
+its source with a map of `E` which is analytic on an open set whose trace on the sphere is the
+chart source. -/
+theorem exists_contDiffOn_and_eqOn_comp_coe_extChartAt_sphere (v : sphere (0 : E) 1) :
+    ∃ κ : E → EuclideanSpace ℝ (Fin n), ∃ W : Set E, IsOpen W ∧ ContDiffOn ℝ ω κ W ∧
+      ((↑) : sphere (0 : E) 1 → E) ⁻¹' W = (extChartAt (𝓡 n) v).source ∧
+      EqOn (κ ∘ (↑)) (extChartAt (𝓡 n) v) (extChartAt (𝓡 n) v).source := by
+  set u : E := ((-v : sphere (0 : E) 1) : E)
+  let U := (OrthonormalBasis.fromOrthogonalSpanSingleton (𝕜 := ℝ) n
+    (ne_zero_of_mem_unit_sphere (-v))).repr
+  refine ⟨fun z ↦ U (stereoToFun u z), {z | innerSL ℝ u z ≠ 1},
+    isOpen_ne_fun (innerSL ℝ u).continuous continuous_const,
+    U.contDiff.comp_contDiffOn contDiffOn_stereoToFun, ?_, fun x _ ↦ ?_⟩
+  · ext x
+    simp only [mem_preimage, mem_ofPred_eq, innerSL_apply_apply, extChartAt_sphere_source,
+      mem_compl_iff, mem_singleton_iff, ne_eq, sphere_ext_iff, u, real_inner_comm]
+  · simp only [Function.comp_apply, extChartAt_sphere,
+      OpenPartialHomeomorph.coe_toPartialEquiv, stereographic', OpenPartialHomeomorph.trans_apply,
+      stereographic_apply, Homeomorph.toOpenPartialHomeomorph_apply,
+      LinearIsometryEquiv.coe_toHomeomorph, stereoToFun_apply, innerSL_apply_apply, U, u]
 
 /-- Read in the ambient space, the inverse of the stereographic chart `stereographic' n v` is the
 inverse `stereoInvFunAux v` of stereographic projection, precomposed with the linear isometry of

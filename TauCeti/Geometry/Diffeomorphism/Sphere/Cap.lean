@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Diffeomorphism.Disc
-public import TauCeti.Geometry.Diffeomorphism.Group
+public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.ClosedBall
+public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Topology
 public import TauCeti.Geometry.Manifold.Diffeomorph.Extend
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ClosedBall
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Ambient
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Restriction
+public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Data.Set.Function
-import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 
 /-!
 # Diffeomorphisms of the sphere fixed near a cap are diffeomorphisms of the disc fixed near the
@@ -22,14 +22,15 @@ Let `p` be a point of the unit sphere `Sⁿ` of an `(n + 1)`-dimensional real in
 `-1 < c < 1`. The closed cap `C = {x | c ≤ ⟪p, x⟫}` about `p` and the complementary closed cap
 `{x | ⟪p, x⟫ ≤ c}` share the boundary sphere `⟪p, x⟫ = c`. Stereographic projection from `p`
 carries the complementary cap onto the closed ball of radius `TauCeti.sphereCapRadius c` of
-`ℝⁿ`, and a dilation carries that onto the closed unit ball `Dⁿ`.
+`ℝⁿ` (`TauCeti.inner_stereographic'_symm_le_iff`), and a dilation carries that onto the closed unit
+ball `Dⁿ`.
 
 Conjugating by this identification turns a diffeomorphism of `Sⁿ` equal to the identity on a
 neighbourhood of `C` into a diffeomorphism of `Dⁿ` equal to the identity on a neighbourhood of the
 boundary sphere `∂Dⁿ`; conversely such a diffeomorphism of `Dⁿ` extends by the identity to `ℝⁿ`
-and then, through the stereographic chart, to `Sⁿ`. This file shows that this is a group
-isomorphism and a homeomorphism for the weak Whitney topologies, for every smoothness exponent
-(`TauCeti.sphereCapDiscContinuousMulEquiv`).
+(`TauCeti.closedBallExtendDiffeomorph`) and then, through the stereographic chart, to `Sⁿ`. This
+file shows that this is a group isomorphism and a homeomorphism for the weak Whitney topologies,
+for every smoothness exponent (`TauCeti.sphereCapDiscContinuousMulEquiv`).
 
 The group on the disc side is the group of Smale's theorem on the disc; through this
 identification, that theorem applies to the diffeomorphisms of the sphere which are the identity
@@ -45,16 +46,12 @@ sphere.
 
 ## Main definitions
 
-* `TauCeti.sphereCapRadius c`: the radius `2 √((1 + c) / (1 - c))` of the stereographic image of
-  the cap `{x | ⟪p, x⟫ ≤ c}`.
 * `TauCeti.sphereCapDiscContinuousMulEquiv m p hc₁ hc₂`: the group isomorphism and homeomorphism
   between the diffeomorphisms of `Sⁿ` equal to the identity near `{x | c ≤ ⟪p, x⟫}` and the
   diffeomorphisms of `Dⁿ` equal to the identity near `∂Dⁿ`.
 
 ## Main results
 
-* `TauCeti.inner_stereographic'_symm`: inverse stereographic projection from `p` sends `w` to a
-  point at height `(‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4)` along `p`.
 * `TauCeti.coe_sphereCapDiscContinuousMulEquiv_apply`: on the disc, the isomorphism reads a
   diffeomorphism `f` of the sphere through stereographic projection and the dilation.
 * `TauCeti.sphereCapDiscContinuousMulEquiv_symm_apply_stereographic'_symm`: its inverse extends a
@@ -77,122 +74,46 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {n : ℕ}
   [Fact (Module.finrank ℝ V = n + 1)]
 
-/-! ### Caps in stereographic coordinates -/
+/-! ### Caps in the stereographic chart from `p` -/
 
-/-- The preferred chart of the sphere at `-p` is stereographic projection from `p`; its source is
-the sphere minus `p`. -/
+/-- Stereographic projection from `p`, the preferred chart of the sphere at `-p`, is defined off
+`p`. -/
 private theorem extChartAt_neg_source (p : sphere (0 : V) 1) :
     (extChartAt (𝓡 n) (-p)).source = {p}ᶜ := by
-  rw [extChartAt_sphere, neg_neg]
-  exact stereographic'_source p
-
-/-- The preferred chart of the sphere at `-p` has the whole model space as target. -/
-private theorem extChartAt_neg_target (p : sphere (0 : V) 1) :
-    (extChartAt (𝓡 n) (-p)).target = univ := by
-  rw [extChartAt_sphere, neg_neg]
-  exact stereographic'_target p
-
-private theorem coe_extChartAt_neg (p : sphere (0 : V) 1) :
-    ⇑(extChartAt (𝓡 n) (-p)) = stereographic' n p := by
-  rw [extChartAt_sphere, neg_neg, OpenPartialHomeomorph.coe_toPartialEquiv]
+  rw [extChartAt_sphere_source, neg_neg]
 
 private theorem coe_extChartAt_neg_symm (p : sphere (0 : V) 1) :
     ⇑(extChartAt (𝓡 n) (-p)).symm = (stereographic' n p).symm := by
-  rw [extChartAt_sphere, neg_neg, OpenPartialHomeomorph.coe_toPartialEquiv_symm]
-
-/-- Inverse stereographic projection from `p` sends `w` to the point of the sphere at height
-`(‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4)` along `p`. -/
-theorem inner_stereographic'_symm (p : sphere (0 : V) 1) (w : EuclideanSpace ℝ (Fin n)) :
-    ⟪(p : V), ((stereographic' n p).symm w : V)⟫_ℝ = (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) := by
-  have h := congrFun (sphereHeight_comp_extChartAt_symm (n := n) (-p)) w
-  rw [comp_apply, sphereHeight_apply, extChartAt_sphere, neg_neg, coe_neg_sphere, inner_neg_right,
-    real_inner_comm, stereographicHeight_apply] at h
-  change -⟪(p : V), ((stereographic' n p).symm w : V)⟫_ℝ = _ at h
-  rw [← neg_neg ⟪(p : V), ((stereographic' n p).symm w : V)⟫_ℝ, h]
-  ring
-
-/-- The radius `2 √((1 + c) / (1 - c))` of the image under stereographic projection from `p` of the
-closed cap `{x | ⟪p, x⟫ ≤ c}` of the sphere. -/
-noncomputable def sphereCapRadius (c : ℝ) : ℝ :=
-  2 * √((1 + c) / (1 - c))
-
-variable {c : ℝ}
-
-/-- The stereographic radius of a cap with `-1 < c < 1` is positive. -/
-theorem sphereCapRadius_pos (hc₁ : -1 < c) (hc₂ : c < 1) : 0 < sphereCapRadius c :=
-  mul_pos two_pos (Real.sqrt_pos.mpr (div_pos (by linarith) (by linarith)))
-
-/-- A point `w` of the model space has `‖w‖ ≤ sphereCapRadius c` exactly when
-`(‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) ≤ c`. -/
-private theorem norm_le_sphereCapRadius_iff (hc₁ : -1 < c) (hc₂ : c < 1)
-    (w : EuclideanSpace ℝ (Fin n)) :
-    ‖w‖ ≤ sphereCapRadius c ↔ (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) ≤ c := by
-  have h2 : √(4 * (1 + c) / (1 - c)) = sphereCapRadius c := by
-    rw [mul_div_assoc, Real.sqrt_mul zero_le_four, show (4 : ℝ) = 2 ^ 2 by norm_num,
-      Real.sqrt_sq zero_le_two, sphereCapRadius]
-  rw [← h2, ← neg_stereographicHeight_le_iff hc₁.le hc₂ w, stereographicHeight_apply, ← neg_div,
-    neg_sub]
-
-/-- A point `w` of the model space has `sphereCapRadius c < ‖w‖` exactly when
-`c < (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4)`. -/
-private theorem sphereCapRadius_lt_norm_iff (hc₁ : -1 < c) (hc₂ : c < 1)
-    (w : EuclideanSpace ℝ (Fin n)) :
-    sphereCapRadius c < ‖w‖ ↔ c < (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) := by
-  rw [← not_le, norm_le_sphereCapRadius_iff hc₁ hc₂, not_le]
-
-/-- A point `w` of the model space has `‖w‖ < sphereCapRadius c` exactly when
-`(‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) < c`. -/
-private theorem norm_lt_sphereCapRadius_iff (hc₂ : c < 1) (w : EuclideanSpace ℝ (Fin n)) :
-    ‖w‖ < sphereCapRadius c ↔ (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) < c := by
-  have h4 : 0 < ‖w‖ ^ 2 + 4 := by positivity
-  have h1c : 0 < 1 - c := by linarith
-  rw [div_lt_iff₀ h4, sphereCapRadius, ← div_lt_iff₀' two_pos,
-    Real.lt_sqrt (by positivity), lt_div_iff₀ h1c]
-  constructor <;> intro h <;> nlinarith
-
-/-- Inverse stereographic projection from `p`, as the inverse of the preferred chart at `-p`, sends
-`w` to the point of the sphere at height `(‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4)` along `p`. -/
-private theorem inner_extChartAt_neg_symm (p : sphere (0 : V) 1) (w : EuclideanSpace ℝ (Fin n)) :
-    ⟪(p : V), ((extChartAt (𝓡 n) (-p)).symm w : V)⟫_ℝ = (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) := by
-  rw [extChartAt_sphere, neg_neg]
-  exact inner_stereographic'_symm p w
-
-/-- A point of the sphere lies in the complementary cap `⟪p, x⟫ ≤ c` exactly when its stereographic
-image lies in the closed ball of radius `sphereCapRadius c`. -/
-private theorem inner_extChartAt_neg_symm_le_iff (hc₁ : -1 < c) (hc₂ : c < 1)
-    (p : sphere (0 : V) 1) (w : EuclideanSpace ℝ (Fin n)) :
-    ⟪(p : V), ((extChartAt (𝓡 n) (-p)).symm w : V)⟫_ℝ ≤ c ↔ ‖w‖ ≤ sphereCapRadius c := by
-  rw [inner_extChartAt_neg_symm, norm_le_sphereCapRadius_iff hc₁ hc₂]
-
-/-- A point of the sphere lies in the open cap `c < ⟪p, x⟫` minus `p` exactly when its stereographic
-image lies outside the closed ball of radius `sphereCapRadius c`. -/
-private theorem lt_inner_extChartAt_neg_symm_iff (hc₁ : -1 < c) (hc₂ : c < 1)
-    (p : sphere (0 : V) 1) (w : EuclideanSpace ℝ (Fin n)) :
-    c < ⟪(p : V), ((extChartAt (𝓡 n) (-p)).symm w : V)⟫_ℝ ↔ sphereCapRadius c < ‖w‖ := by
-  rw [inner_extChartAt_neg_symm, sphereCapRadius_lt_norm_iff hc₁ hc₂]
-
-/-- A point of the sphere lies in the cap `c ≤ ⟪p, x⟫` exactly when its stereographic image lies
-outside the open ball of radius `sphereCapRadius c`. -/
-private theorem le_inner_extChartAt_neg_symm_iff (hc₂ : c < 1)
-    (p : sphere (0 : V) 1) (w : EuclideanSpace ℝ (Fin n)) :
-    c ≤ ⟪(p : V), ((extChartAt (𝓡 n) (-p)).symm w : V)⟫_ℝ ↔ sphereCapRadius c ≤ ‖w‖ := by
-  rw [inner_extChartAt_neg_symm, ← not_lt, ← not_lt, norm_lt_sphereCapRadius_iff hc₂]
+  rw [coe_extChartAt_sphere_symm, neg_neg]
 
 /-- The inverse of stereographic projection from `p` never meets `p`. -/
 private theorem extChartAt_neg_symm_ne (p : sphere (0 : V) 1) (w : EuclideanSpace ℝ (Fin n)) :
     (extChartAt (𝓡 n) (-p)).symm w ≠ p := by
-  have h := (extChartAt (𝓡 n) (-p)).map_target (x := w) (by rw [extChartAt_neg_target]; trivial)
-  rwa [extChartAt_neg_source] at h
+  simpa only [neg_neg] using extChartAt_sphere_symm_ne (n := n) (-p) w
 
 /-- Away from `p`, stereographic projection from `p` is undone by its inverse. -/
 private theorem extChartAt_neg_symm_apply {p x : sphere (0 : V) 1} (hx : x ≠ p) :
     (extChartAt (𝓡 n) (-p)).symm (extChartAt (𝓡 n) (-p) x) = x :=
-  (extChartAt (𝓡 n) (-p)).left_inv (by rw [extChartAt_neg_source]; exact hx)
+  extChartAt_sphere_symm_apply (by rwa [neg_neg])
 
-/-- Stereographic projection from `p` undoes its inverse. -/
-private theorem extChartAt_neg_apply_symm (p : sphere (0 : V) 1) (w : EuclideanSpace ℝ (Fin n)) :
-    extChartAt (𝓡 n) (-p) ((extChartAt (𝓡 n) (-p)).symm w) = w :=
-  (extChartAt (𝓡 n) (-p)).right_inv (by rw [extChartAt_neg_target]; trivial)
+variable {c : ℝ}
+
+/-- The dilation by `sphereCapRadius c` maps the closed unit ball into the closed ball of radius
+`sphereCapRadius c`. -/
+private theorem norm_sphereCapRadius_smul_le {y : EuclideanSpace ℝ (Fin n)}
+    (hy : y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
+    ‖sphereCapRadius c • y‖ ≤ sphereCapRadius c := by
+  rw [norm_smul, Real.norm_of_nonneg (sphereCapRadius_nonneg c)]
+  exact mul_le_of_le_one_right (sphereCapRadius_nonneg c) (mem_closedBall_zero_iff.mp hy)
+
+/-- Points of the closed unit ball come, through the dilation and inverse stereographic projection
+from `p`, from points of the complementary cap. -/
+private theorem extChartAt_neg_symm_smul_mem (hc₁ : -1 ≤ c) (hc₂ : c < 1)
+    {p : sphere (0 : V) 1} {y : EuclideanSpace ℝ (Fin n)}
+    (hy : y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
+    ⟪(p : V), ((extChartAt (𝓡 n) (-p)).symm (sphereCapRadius c • y) : V)⟫_ℝ ≤ c := by
+  rw [coe_extChartAt_neg_symm, inner_stereographic'_symm_le_iff hc₁ hc₂]
+  exact norm_sphereCapRadius_smul_le hy
 
 /-! ### Diffeomorphisms equal to the identity near the cap -/
 
@@ -216,120 +137,14 @@ private theorem inner_apply_le {p : sphere (0 : V) 1}
     (fun y (hy : ¬⟪(p : V), y⟫_ℝ ≤ c) ↦ Diffeomorph.apply_eq_of_mem_fixingSubgroup
       (Diffeomorph.nhdsFixingSubgroup_le_fixingSubgroup _ hf) (not_le.mp hy).le) hx
 
-/-! ### Extension by the identity from the closed ball -/
-
-/-- The map of `ℝⁿ` equal to `y ↦ r • g (r⁻¹ • y)` on the closed ball of radius `r` and to the
-identity outside, for a self-map `g` of the closed unit ball. -/
-private noncomputable def ballExtend (r : ℝ)
-    (g : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 → closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)
-    (y : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin n) :=
-  r • extend Subtype.val (fun x ↦ (g x : EuclideanSpace ℝ (Fin n))) id (r⁻¹ • y)
-
-variable {r : ℝ}
-  {g g' : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 → closedBall (0 : EuclideanSpace ℝ (Fin n)) 1}
-
-private theorem norm_inv_smul_le_one (hr : 0 < r) {y : EuclideanSpace ℝ (Fin n)} (hy : ‖y‖ ≤ r) :
-    r⁻¹ • y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 := by
-  rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le)]
-  exact inv_mul_le_one_of_le₀ hy hr.le
-
-private theorem ballExtend_of_norm_le (hr : 0 < r) {y : EuclideanSpace ℝ (Fin n)} (hy : ‖y‖ ≤ r) :
-    ballExtend r g y = r • (g ⟨r⁻¹ • y, norm_inv_smul_le_one hr hy⟩ : EuclideanSpace ℝ (Fin n)) :=
-  congrArg (r • ·) (Subtype.val_injective.extend_apply _ id ⟨r⁻¹ • y, _⟩)
-
-private theorem ballExtend_of_lt_norm (hr : 0 < r) {y : EuclideanSpace ℝ (Fin n)} (hy : r < ‖y‖) :
-    ballExtend r g y = y := by
-  have hnot : ¬∃ a : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1, (a : _) = r⁻¹ • y := by
-    rintro ⟨a, ha⟩
-    have := mem_closedBall_zero_iff.mp (ha ▸ a.property)
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le), inv_mul_le_iff₀ hr, mul_one]
-      at this
-    exact this.not_gt hy
-  rw [ballExtend, extend_apply' _ _ _ hnot, id, smul_inv_smul₀ hr.ne']
-
-private theorem norm_ballExtend_le (hr : 0 < r) {y : EuclideanSpace ℝ (Fin n)} (hy : ‖y‖ ≤ r) :
-    ‖ballExtend r g y‖ ≤ r := by
-  rw [ballExtend_of_norm_le hr hy, norm_smul, Real.norm_of_nonneg hr.le]
-  exact mul_le_of_le_one_right hr.le (mem_closedBall_zero_iff.mp (g _).property)
-
-/-- Extension by the identity is compatible with composition. -/
-private theorem ballExtend_ballExtend (hr : 0 < r) (y : EuclideanSpace ℝ (Fin n)) :
-    ballExtend r g (ballExtend r g' y) = ballExtend r (g ∘ g') y := by
-  rcases le_or_gt ‖y‖ r with hy | hy
-  · have hpt : (⟨r⁻¹ • ballExtend r g' y, norm_inv_smul_le_one hr (norm_ballExtend_le hr hy)⟩ :
-        closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) = g' ⟨r⁻¹ • y, norm_inv_smul_le_one hr hy⟩ :=
-      Subtype.ext (by rw [Subtype.coe_mk, ballExtend_of_norm_le hr hy, inv_smul_smul₀ hr.ne'])
-    rw [ballExtend_of_norm_le (g := g) (y := ballExtend r g' y) hr (norm_ballExtend_le hr hy),
-      hpt, ballExtend_of_norm_le (g := g ∘ g') hr hy, Function.comp_apply]
-  · rw [ballExtend_of_lt_norm hr hy, ballExtend_of_lt_norm hr hy, ballExtend_of_lt_norm hr hy]
-
-private theorem ballExtend_id (hr : 0 < r) (y : EuclideanSpace ℝ (Fin n)) :
-    ballExtend r id y = y := by
-  rcases le_or_gt ‖y‖ r with hy | hy
-  · rw [ballExtend_of_norm_le hr hy, id, smul_inv_smul₀ hr.ne']
-  · exact ballExtend_of_lt_norm hr hy
+/-- A diffeomorphism equal to the identity near the cap moves no point other than `p` to `p`. -/
+private theorem apply_ne_self_of_ne (hc₂ : c < 1) {p : sphere (0 : V) 1}
+    {f : Diff (𝓡 n) (sphere (0 : V) 1) m}
+    (hf : f ∈ Diffeomorph.nhdsFixingSubgroup {x : sphere (0 : V) 1 | c ≤ ⟪(p : V), x⟫_ℝ})
+    {x : sphere (0 : V) 1} (hx : x ≠ p) : f x ≠ p := fun h ↦
+  hx (f.injective (h.trans (apply_self_of_mem hc₂ hf).symm))
 
 variable [NeZero n] {g : Diff (𝓡∂ n) (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) m}
-
-/-- The inclusion of the closed ball, composed with a diffeomorphism of the ball. -/
-private theorem coe_subtypeValClosedBall_comp :
-    ⇑(ContMDiffMap.subtypeValClosedBall.comp g.toContMDiffMap) =
-      fun x ↦ (g x : EuclideanSpace ℝ (Fin n)) := by
-  ext x
-  simp
-
-/-- A diffeomorphism of the closed ball equal to the identity near the boundary sphere agrees with
-the identity near the boundary sphere, read in the ambient space. -/
-private theorem eventually_coe_apply_eq (hg : g ∈ Diffeomorph.nhdsFixingSubgroup
-      ((𝓡∂ n).boundary (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1))) :
-    ∀ᶠ x in 𝓝ˢ ((𝓡∂ n).boundary (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)),
-      (ContMDiffMap.subtypeValClosedBall.comp g.toContMDiffMap) x =
-        id (x : EuclideanSpace ℝ (Fin n)) :=
-  (Diffeomorph.mem_nhdsFixingSubgroup_iff.mp hg).mono fun x hx ↦ by simp [hx]
-
-private theorem contDiff_ballExtend (hg : g ∈ Diffeomorph.nhdsFixingSubgroup
-      ((𝓡∂ n).boundary (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1))) :
-    ContDiff ℝ m (ballExtend r g) := by
-  have h := ContMDiffMap.contDiff_extend_closedBall _ contDiff_id (eventually_coe_apply_eq hg)
-  rw [coe_subtypeValClosedBall_comp] at h
-  exact (h.comp (contDiff_id.const_smul r⁻¹)).const_smul r
-
-/-- Outside the open ball of radius `r`, the extension of a diffeomorphism equal to the identity
-near the boundary sphere agrees with the identity near every point. -/
-private theorem ballExtend_eventuallyEq_id (hr : 0 < r) (hg : g ∈ Diffeomorph.nhdsFixingSubgroup
-      ((𝓡∂ n).boundary (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)))
-    {y : EuclideanSpace ℝ (Fin n)} (hy : r ≤ ‖y‖) : ballExtend r g =ᶠ[𝓝 y] id := by
-  have h := extend_closedBall_eventuallyEq_of_one_le_norm (eventually_coe_apply_eq hg)
-    (y := r⁻¹ • y) (by
-      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le)]
-      exact (one_le_inv_mul₀ hr).mpr hy)
-  filter_upwards [(continuous_const_smul r⁻¹).continuousAt.eventually h] with z hz
-  rw [coe_subtypeValClosedBall_comp] at hz
-  rw [ballExtend, hz, id, id, smul_inv_smul₀ hr.ne']
-
-/-- The extension by the identity of a diffeomorphism `g` of the closed unit ball equal to the
-identity near the boundary sphere, rescaled to the ball of radius `r`. -/
-private noncomputable def ballExtendDiffeomorph (hr : 0 < r)
-    (hg : g ∈ Diffeomorph.nhdsFixingSubgroup
-      ((𝓡∂ n).boundary (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1))) :
-    EuclideanSpace ℝ (Fin n) ≃ₘ^m⟮𝓘(ℝ, EuclideanSpace ℝ (Fin n)), 𝓘(ℝ, EuclideanSpace ℝ (Fin n))⟯
-      EuclideanSpace ℝ (Fin n) where
-  toFun := ballExtend r g
-  invFun := ballExtend r g.symm
-  left_inv y := by
-    rw [ballExtend_ballExtend hr, show ⇑g.symm ∘ ⇑g = id from funext g.symm_apply_apply,
-      ballExtend_id hr]
-  right_inv y := by
-    rw [ballExtend_ballExtend hr, show ⇑g ∘ ⇑g.symm = id from funext g.apply_symm_apply,
-      ballExtend_id hr]
-  contMDiff_toFun := (contDiff_ballExtend hg).contMDiff
-  contMDiff_invFun := (contDiff_ballExtend (g := g⁻¹) (inv_mem hg)).contMDiff
-
-private theorem coe_ballExtendDiffeomorph (hr : 0 < r)
-    (hg : g ∈ Diffeomorph.nhdsFixingSubgroup
-      ((𝓡∂ n).boundary (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1))) :
-    ⇑(ballExtendDiffeomorph hr hg) = ballExtend r g :=
-  rfl
 
 /-! ### The two directions -/
 
@@ -340,12 +155,12 @@ private noncomputable def capExtend (hc₁ : -1 < c) (hc₂ : c < 1) (p : sphere
     (hg : g ∈ Diffeomorph.nhdsFixingSubgroup
       ((𝓡∂ n).boundary (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1))) :
     Diff (𝓡 n) (sphere (0 : V) 1) m :=
-  (ballExtendDiffeomorph (sphereCapRadius_pos hc₁ hc₂) hg).chartExtend (I := 𝓡 n) (-p)
+  (closedBallExtendDiffeomorph (sphereCapRadius_pos hc₁ hc₂) hg).chartExtend (I := 𝓡 n) (-p)
     (isCompact_closedBall 0 (sphereCapRadius c))
-    (by rw [extChartAt_neg_target, interior_univ]; exact subset_univ _)
+    (by rw [extChartAt_sphere_target, interior_univ]; exact subset_univ _)
     fun _ hy ↦ by
-      rw [coe_ballExtendDiffeomorph]
-      exact ballExtend_of_lt_norm (sphereCapRadius_pos hc₁ hc₂) (by simpa using hy)
+      rw [coe_closedBallExtendDiffeomorph]
+      exact closedBallExtend_of_lt_norm (sphereCapRadius_pos hc₁ hc₂) (by simpa using hy)
 
 variable {p : sphere (0 : V) 1}
 
@@ -356,9 +171,9 @@ private theorem capExtend_apply_of_ne (hc₁ : -1 < c) (hc₂ : c < 1)
       ((𝓡∂ n).boundary (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)))
     {x : sphere (0 : V) 1} (hx : x ≠ p) :
     capExtend hc₁ hc₂ p hg x = (extChartAt (𝓡 n) (-p)).symm
-      (ballExtend (sphereCapRadius c) g (extChartAt (𝓡 n) (-p) x)) := by
+      (closedBallExtend (sphereCapRadius c) g (extChartAt (𝓡 n) (-p) x)) := by
   rw [capExtend, Diffeomorph.coe_chartExtend,
-    chartExtend_of_mem (by rw [extChartAt_neg_source]; exact hx), coe_ballExtendDiffeomorph]
+    chartExtend_of_mem (by rw [extChartAt_neg_source]; exact hx), coe_closedBallExtendDiffeomorph]
 
 /-- The extension of `g` to the sphere fixes `p`. -/
 private theorem capExtend_apply_self (hc₁ : -1 < c) (hc₂ : c < 1)
@@ -373,7 +188,6 @@ private theorem capExtend_mem (hc₁ : -1 < c) (hc₂ : c < 1) (hg : g ∈ Diffe
       ((𝓡∂ n).boundary (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1))) :
     capExtend hc₁ hc₂ p hg ∈
       Diffeomorph.nhdsFixingSubgroup {x : sphere (0 : V) 1 | c ≤ ⟪(p : V), x⟫_ℝ} := by
-  set σ := extChartAt (𝓡 n) (-p)
   have hρ := sphereCapRadius_pos hc₁ hc₂
   refine Diffeomorph.mem_nhdsFixingSubgroup_iff.mpr (eventually_nhdsSet_iff_forall.mpr
     fun x hx ↦ ?_)
@@ -385,19 +199,22 @@ private theorem capExtend_mem (hc₁ : -1 < c) (hc₂ : c < 1) (hg : g ∈ Diffe
     filter_upwards [hO.mem_nhds (by simpa [real_inner_self_eq_norm_sq] using hc₂)] with y hy
     by_cases hyx : y = x
     · rw [hyx, capExtend_apply_self hc₁ hc₂]
-    have hy' : sphereCapRadius c < ‖σ y‖ := by
-      rw [← lt_inner_extChartAt_neg_symm_iff hc₁ hc₂ x (σ y), extChartAt_neg_symm_apply hyx]
+    have hy' : sphereCapRadius c < ‖extChartAt (𝓡 n) (-x) y‖ := by
+      rw [← lt_inner_stereographic'_symm_iff hc₁.le hc₂ x, ← coe_extChartAt_neg_symm,
+        extChartAt_neg_symm_apply hyx]
       exact hy
-    rw [capExtend_apply_of_ne hc₁ hc₂ hg hyx, ballExtend_of_lt_norm hρ hy',
+    rw [capExtend_apply_of_ne hc₁ hc₂ hg hyx, closedBallExtend_of_lt_norm hρ hy',
       extChartAt_neg_symm_apply hyx]
   · -- Elsewhere on the cap, the extension of `g` to `ℝⁿ` is the identity near the chart image.
-    have hxσ : sphereCapRadius c ≤ ‖σ x‖ := by
-      rw [← le_inner_extChartAt_neg_symm_iff hc₂ p (σ x), extChartAt_neg_symm_apply hxp]
+    have hxσ : sphereCapRadius c ≤ ‖extChartAt (𝓡 n) (-p) x‖ := by
+      rw [← le_inner_stereographic'_symm_iff hc₂ p, ← coe_extChartAt_neg_symm,
+        extChartAt_neg_symm_apply hxp]
       exact hx
     have hsrc : {p}ᶜ ∈ 𝓝 x := isOpen_compl_singleton.mem_nhds hxp
-    have hcont : ContinuousAt σ x :=
+    have hcont : ContinuousAt (extChartAt (𝓡 n) (-p)) x :=
       (continuousOn_extChartAt (-p)).continuousAt (by rwa [extChartAt_neg_source])
-    filter_upwards [hsrc, hcont.eventually (ballExtend_eventuallyEq_id hρ hg hxσ)] with y hy hy'
+    filter_upwards [hsrc, hcont.eventually (closedBallExtend_eventuallyEq_id hρ hg hxσ)]
+      with y hy hy'
     rw [capExtend_apply_of_ne hc₁ hc₂ hg hy, hy', id, extChartAt_neg_symm_apply hy]
 
 /-! ### Restriction to the complementary cap -/
@@ -410,23 +227,28 @@ private noncomputable def capRestrictFun (c : ℝ) (p : sphere (0 : V) 1)
   (sphereCapRadius c)⁻¹ • extChartAt (𝓡 n) (-p)
     (f ((extChartAt (𝓡 n) (-p)).symm (sphereCapRadius c • y)))
 
-omit [NeZero n] in
-/-- Points of the closed unit ball come from points of the complementary cap other than `p`. -/
-private theorem extChartAt_neg_symm_smul_mem (hc₁ : -1 < c) (hc₂ : c < 1)
-    {y : EuclideanSpace ℝ (Fin n)} (hy : y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    ⟪(p : V), ((extChartAt (𝓡 n) (-p)).symm (sphereCapRadius c • y) : V)⟫_ℝ ≤ c := by
-  rw [inner_extChartAt_neg_symm_le_iff hc₁ hc₂, norm_smul,
-    Real.norm_of_nonneg (sphereCapRadius_pos hc₁ hc₂).le]
-  exact mul_le_of_le_one_right (sphereCapRadius_pos hc₁ hc₂).le (mem_closedBall_zero_iff.mp hy)
+/-- The inclusion of the closed unit ball as the complementary cap `⟪p, x⟫ ≤ c` of the sphere: the
+dilation by `sphereCapRadius c` followed by inverse stereographic projection from `p`. -/
+private noncomputable def capInclusion (c : ℝ) (p : sphere (0 : V) 1) :
+    C^m⟮𝓡∂ n, closedBall (0 : EuclideanSpace ℝ (Fin n)) 1; 𝓡 n, sphere (0 : V) 1⟯ :=
+  ⟨fun y : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
+      (extChartAt (𝓡 n) (-p)).symm (sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n))),
+    (contMDiff_extChartAt_sphere_symm (-p)).comp
+      ((contMDiff_const (I' := 𝓘(ℝ)) (c := sphereCapRadius c)).smul
+        contMDiff_subtypeVal_closedBall)⟩
+
+private theorem coe_capInclusion (c : ℝ) (p : sphere (0 : V) 1) :
+    ⇑(capInclusion (m := m) (n := n) c p) = fun y : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
+      (extChartAt (𝓡 n) (-p)).symm (sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n))) :=
+  rfl
+
+private theorem capInclusion_apply (c : ℝ) (p : sphere (0 : V) 1)
+    (y : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
+    capInclusion (m := m) c p y =
+      (extChartAt (𝓡 n) (-p)).symm (sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n))) :=
+  rfl
 
 variable {f f' : Diff (𝓡 n) (sphere (0 : V) 1) m}
-
-omit [NeZero n] in
-/-- A diffeomorphism equal to the identity near the cap moves no point other than `p` to `p`. -/
-private theorem apply_ne_self_of_ne (hc₂ : c < 1)
-    (hf : f ∈ Diffeomorph.nhdsFixingSubgroup {x : sphere (0 : V) 1 | c ≤ ⟪(p : V), x⟫_ℝ})
-    {x : sphere (0 : V) 1} (hx : x ≠ p) : f x ≠ p := fun h ↦
-  hx (f.injective (h.trans (apply_self_of_mem hc₂ hf).symm))
 
 omit [NeZero n] in
 private theorem capRestrictFun_mem (hc₁ : -1 < c) (hc₂ : c < 1)
@@ -437,8 +259,9 @@ private theorem capRestrictFun_mem (hc₁ : -1 < c) (hc₂ : c < 1)
   have hρ := sphereCapRadius_pos hc₁ hc₂
   have hfx := apply_ne_self_of_ne hc₂ hf (extChartAt_neg_symm_ne p (sphereCapRadius c • y))
   have hle : ‖extChartAt (𝓡 n) (-p) (f x)‖ ≤ sphereCapRadius c := by
-    rw [← inner_extChartAt_neg_symm_le_iff hc₁ hc₂ p, extChartAt_neg_symm_apply hfx]
-    exact inner_apply_le hf (extChartAt_neg_symm_smul_mem hc₁ hc₂ hy)
+    rw [← inner_stereographic'_symm_le_iff hc₁.le hc₂ p, ← coe_extChartAt_neg_symm,
+      extChartAt_neg_symm_apply hfx]
+    exact inner_apply_le hf (extChartAt_neg_symm_smul_mem hc₁.le hc₂ hy)
   rw [mem_closedBall_zero_iff, capRestrictFun, norm_smul,
     Real.norm_of_nonneg (inv_nonneg.mpr hρ.le)]
   exact inv_mul_le_one_of_le₀ hle hρ.le
@@ -456,7 +279,7 @@ private theorem capRestrictFun_capRestrictFun (hc₁ : -1 < c) (hc₂ : c < 1)
 omit [NeZero n] in
 private theorem capRestrictFun_id (hc₁ : -1 < c) (hc₂ : c < 1) (y : EuclideanSpace ℝ (Fin n)) :
     capRestrictFun c p (id : sphere (0 : V) 1 → sphere (0 : V) 1) y = y := by
-  rw [capRestrictFun, id, extChartAt_neg_apply_symm,
+  rw [capRestrictFun, id, extChartAt_sphere_apply_symm,
     inv_smul_smul₀ (sphereCapRadius_pos hc₁ hc₂).ne']
 
 /-- Read on the closed unit ball, a diffeomorphism of the sphere equal to the identity near the
@@ -466,11 +289,8 @@ private theorem contMDiff_capRestrictFun (hc₂ : c < 1)
     ContMDiff (𝓡∂ n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) m
       fun y : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
         capRestrictFun c p f (y : EuclideanSpace ℝ (Fin n)) := by
-  have h₁ : ContMDiff (𝓡∂ n) (𝓡 n) m fun y : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
-      (extChartAt (𝓡 n) (-p)).symm (sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n))) :=
-    (coe_extChartAt_neg_symm (n := n) p ▸ (isSmoothEmbedding_stereographic'_symm p).contMDiff).comp
-      ((contMDiff_const (I' := 𝓘(ℝ)) (c := sphereCapRadius c)).smul
-        contMDiff_subtypeVal_closedBall)
+  have h₁ := ContMDiffMap.contMDiff (capInclusion (m := m) (n := n) c p)
+  rw [coe_capInclusion] at h₁
   intro y
   have hfy := apply_ne_self_of_ne hc₂ hf
     (extChartAt_neg_symm_ne p (sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n))))
@@ -488,12 +308,12 @@ private noncomputable def capRestrict (hc₁ : -1 < c) (hc₂ : c < 1) (p : sphe
   invFun y := ⟨capRestrictFun c p ⇑(f⁻¹) y, capRestrictFun_mem hc₁ hc₂ (inv_mem hf) y.property⟩
   left_inv y := Subtype.ext <| by
     rw [Subtype.coe_mk, Subtype.coe_mk, capRestrictFun_capRestrictFun hc₁ hc₂ hf,
-      Diffeomorph.coe_inv, show ⇑f.symm ∘ ⇑f = id from funext f.symm_apply_apply,
-      capRestrictFun_id hc₁ hc₂]
+      Diffeomorph.coe_inv, ← Diffeomorph.coe_trans, Diffeomorph.self_trans_symm,
+      Diffeomorph.coe_refl, capRestrictFun_id hc₁ hc₂]
   right_inv y := Subtype.ext <| by
     rw [Subtype.coe_mk, Subtype.coe_mk, capRestrictFun_capRestrictFun hc₁ hc₂ (inv_mem hf),
-      Diffeomorph.coe_inv, show ⇑f ∘ ⇑f.symm = id from funext f.apply_symm_apply,
-      capRestrictFun_id hc₁ hc₂]
+      Diffeomorph.coe_inv, ← Diffeomorph.coe_trans, Diffeomorph.symm_trans_self,
+      Diffeomorph.coe_refl, capRestrictFun_id hc₁ hc₂]
   contMDiff_toFun := contMDiff_iff_comp_subtypeVal_closedBall.mpr
     (contMDiff_capRestrictFun hc₂ hf)
   contMDiff_invFun := contMDiff_iff_comp_subtypeVal_closedBall.mpr
@@ -514,20 +334,15 @@ private theorem capRestrict_mem (hc₁ : -1 < c) (hc₂ : c < 1)
     fun y hy ↦ ?_)
   rw [boundary_closedBall (n := n), mem_preimage, mem_sphere_zero_iff_norm] at hy
   -- The point of the sphere over `y` lies on the boundary of the cap, where `f` is the identity.
-  set j : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 → sphere (0 : V) 1 :=
-    fun y ↦ (extChartAt (𝓡 n) (-p)).symm (sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n)))
-  have hj : Continuous j := ((coe_extChartAt_neg_symm (n := n) p ▸
-    (isSmoothEmbedding_stereographic'_symm (k := m) p).contMDiff).comp
-      ((contMDiff_const (I' := 𝓘(ℝ)) (c := sphereCapRadius c)).smul
-        (contMDiff_subtypeVal_closedBall (n := n)))).continuous
-  have hjC : c ≤ ⟪(p : V), (j y : V)⟫_ℝ := by
-    rw [le_inner_extChartAt_neg_symm_iff hc₂, norm_smul, Real.norm_of_nonneg hρ.le, hy, mul_one]
+  have hjC : c ≤ ⟪(p : V), (capInclusion (m := m) c p y : V)⟫_ℝ := by
+    rw [capInclusion_apply, coe_extChartAt_neg_symm, le_inner_stereographic'_symm_iff hc₂,
+      norm_smul, Real.norm_of_nonneg hρ.le, hy, mul_one]
   have hf' := (Diffeomorph.mem_nhdsFixingSubgroup_iff.mp hf).filter_mono (nhds_le_nhdsSet hjC)
-  filter_upwards [hj.continuousAt.eventually hf'] with z hz
+  filter_upwards [(map_continuous (capInclusion (m := m) (n := n) c p)).continuousAt.eventually hf']
+    with z hz
   refine Subtype.ext ?_
-  rw [coe_capRestrict_apply hc₁ hc₂, capRestrictFun]
-  change _ • extChartAt (𝓡 n) (-p) (f (j z)) = _
-  rw [hz, extChartAt_neg_apply_symm, inv_smul_smul₀ hρ.ne']
+  rw [coe_capRestrict_apply hc₁ hc₂, capRestrictFun, ← capInclusion_apply (m := m), hz,
+    capInclusion_apply, extChartAt_sphere_apply_symm, inv_smul_smul₀ hρ.ne']
 
 /-! ### The isomorphism -/
 
@@ -549,25 +364,23 @@ private noncomputable def sphereCapDiscMulEquiv (hc₁ : -1 < c) (hc₂ : c < 1)
     · rw [hx, capExtend_apply_self (V := V) (n := n) hc₁ hc₂, apply_self_of_mem hc₂ f.property]
     rw [capExtend_apply_of_ne (V := V) (n := n) hc₁ hc₂ _ hx]
     rcases le_or_gt ‖extChartAt (𝓡 n) (-p) x‖ (sphereCapRadius c) with hxρ | hxρ
-    · rw [ballExtend_of_norm_le hρ hxρ, coe_capRestrict_apply hc₁ hc₂, capRestrictFun,
+    · rw [closedBallExtend_of_norm_le hρ hxρ, coe_capRestrict_apply hc₁ hc₂, capRestrictFun,
         smul_inv_smul₀ hρ.ne', smul_inv_smul₀ hρ.ne', extChartAt_neg_symm_apply hx,
         extChartAt_neg_symm_apply (apply_ne_self_of_ne hc₂ f.property hx)]
-    · rw [ballExtend_of_lt_norm hρ hxρ, extChartAt_neg_symm_apply hx]
+    · rw [closedBallExtend_of_lt_norm hρ hxρ, extChartAt_neg_symm_apply hx]
       refine (Diffeomorph.apply_eq_of_mem_fixingSubgroup
         (Diffeomorph.nhdsFixingSubgroup_le_fixingSubgroup _ f.property) ?_).symm
-      rw [mem_ofPred_eq, ← extChartAt_neg_symm_apply (n := n) hx]
-      exact ((lt_inner_extChartAt_neg_symm_iff hc₁ hc₂ p _).mpr hxρ).le
+      rw [mem_ofPred_eq, ← extChartAt_neg_symm_apply (n := n) hx, coe_extChartAt_neg_symm]
+      exact ((lt_inner_stereographic'_symm_iff hc₁.le hc₂ p _).mpr hxρ).le
   right_inv g := by
     have hρ := sphereCapRadius_pos hc₁ hc₂
     refine Subtype.ext (Diffeomorph.ext fun y ↦ Subtype.ext ?_)
     dsimp only
-    have hy : ‖sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n))‖ ≤ sphereCapRadius c := by
-      rw [norm_smul, Real.norm_of_nonneg hρ.le]
-      exact mul_le_of_le_one_right hρ.le (mem_closedBall_zero_iff.mp y.property)
     rw [coe_capRestrict_apply hc₁ hc₂, capRestrictFun,
       capExtend_apply_of_ne (V := V) (n := n) hc₁ hc₂ _ (extChartAt_neg_symm_ne p _),
-      extChartAt_neg_apply_symm,
-      extChartAt_neg_apply_symm, ballExtend_of_norm_le hρ hy, inv_smul_smul₀ hρ.ne']
+      extChartAt_sphere_apply_symm, extChartAt_sphere_apply_symm,
+      closedBallExtend_of_norm_le hρ (norm_sphereCapRadius_smul_le y.property),
+      inv_smul_smul₀ hρ.ne']
     congr 2
     exact Subtype.ext (inv_smul_smul₀ hρ.ne' _)
   map_mul' f f' := by
@@ -577,6 +390,8 @@ private noncomputable def sphereCapDiscMulEquiv (hc₁ : -1 < c) (hc₂ : c < 1)
 
 /-! ### Continuity -/
 
+-- The weak Whitney topology on diffeomorphisms needs a compact sphere, hence a finite-dimensional
+-- ambient space; instance search cannot derive this from `Fact (finrank ℝ V = n + 1)`.
 variable [FiniteDimensional ℝ V]
 
 /-- Restricting to the complementary cap is continuous: read in the ambient space of the disc, it is
@@ -588,27 +403,22 @@ private theorem continuous_capRestrict (hc₁ : -1 < c) (hc₂ : c < 1) (p : sph
   rw [Diffeomorph.continuous_weakWhitney_iff,
     ContMDiffMap.isEmbedding_subtypeValClosedBall_comp.continuous_iff]
   -- Stereographic projection from `p` is the restriction of a map `κ` of `V`, analytic on `W`.
-  obtain ⟨κ, W, hW, hκ, hpre, heq⟩ := exists_contDiffOn_comp_coe_eq_extChartAt_sphere (n := n) (-p)
-  -- The fixed inclusion of the closed ball as the complementary cap.
-  let J : C^m⟮𝓡∂ n, closedBall (0 : EuclideanSpace ℝ (Fin n)) 1; 𝓡 n, sphere (0 : V) 1⟯ :=
-    ⟨fun y ↦ (extChartAt (𝓡 n) (-p)).symm (sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n))),
-      (coe_extChartAt_neg_symm (n := n) p ▸
-        (isSmoothEmbedding_stereographic'_symm p).contMDiff).comp
-          ((contMDiff_const (I' := 𝓘(ℝ)) (c := sphereCapRadius c)).smul
-            (contMDiff_subtypeVal_closedBall (n := n)))⟩
+  obtain ⟨κ, W, hW, hκ, hpre, heq⟩ :=
+    exists_contDiffOn_and_eqOn_comp_coe_extChartAt_sphere (n := n) (-p)
   have hf : Continuous fun f : Diffeomorph.nhdsFixingSubgroup (I := 𝓡 n) (n := m)
       {x : sphere (0 : V) 1 | c ≤ ⟪(p : V), x⟫_ℝ} ↦
         (f : Diff (𝓡 n) (sphere (0 : V) 1) m).toContMDiffMap :=
     Diffeomorph.continuous_toContMDiffMap.comp continuous_subtypeVal
   have hh := (ContMDiffMap.continuous_postcomp_manifoldWeakWhitney coeSphereMap).comp
     (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
-      (hf.prodMk (continuous_const (y := J))))
+      (hf.prodMk (continuous_const (y := capInclusion c p))))
   -- The values avoid `p`, the pole of the projection.
   have hmem (f : Diffeomorph.nhdsFixingSubgroup (I := 𝓡 n) (n := m)
       {x : sphere (0 : V) 1 | c ≤ ⟪(p : V), x⟫_ℝ})
       (y : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) :
-      (f : Diff (𝓡 n) (sphere (0 : V) 1) m) (J y) ∈ (extChartAt (𝓡 n) (-p)).source := by
-    rw [extChartAt_neg_source]
+      (f : Diff (𝓡 n) (sphere (0 : V) 1) m) (capInclusion (m := m) c p y) ∈
+        (extChartAt (𝓡 n) (-p)).source := by
+    rw [extChartAt_neg_source, capInclusion_apply]
     exact apply_ne_self_of_ne hc₂ f.property (extChartAt_neg_symm_ne p _)
   refine ContMDiffMap.continuous_of_coe_eq_comp (κ := fun z : V ↦ (sphereCapRadius c)⁻¹ • κ z) hW
     ((hκ.of_le le_top).const_smul _) hh (fun f y ↦ ?_) fun f ↦ ?_
@@ -618,6 +428,7 @@ private theorem continuous_capRestrict (hc₁ : -1 < c) (hc₂ : c < 1) (p : sph
     simp only [Function.comp_apply, ContMDiffMap.comp_apply,
       ContMDiffMap.subtypeValClosedBall_apply, Diffeomorph.coe_toContMDiffMap,
       coe_capRestrict_apply hc₁ hc₂, capRestrictFun, coeSphereMap_apply]
+    rw [← capInclusion_apply (m := m)]
     exact congrArg _ (heq (hmem f y)).symm
 
 omit [FiniteDimensional ℝ V] in
@@ -632,9 +443,8 @@ private theorem continuous_restrict_capExtend_compl (hc₁ : -1 < c) (hc₂ : c 
         ⟨{p}ᶜ, isOpen_compl_singleton⟩ := by
   let A : C^m⟮𝓘(ℝ, EuclideanSpace ℝ (Fin n)), EuclideanSpace ℝ (Fin n); 𝓘(ℝ, V), V⟯ :=
     ⟨fun w ↦ ((extChartAt (𝓡 n) (-p)).symm (sphereCapRadius c • w) : V),
-      contMDiff_coe_sphere.comp ((coe_extChartAt_neg_symm (n := n) p ▸
-        (isSmoothEmbedding_stereographic'_symm p).contMDiff).comp
-          (contDiff_id.const_smul _).contMDiff)⟩
+      contMDiff_coe_sphere.comp ((contMDiff_extChartAt_sphere_symm (-p)).comp
+        (contDiff_id.const_smul _).contMDiff)⟩
   let B : C^m⟮𝓡 n, (⟨{p}ᶜ, isOpen_compl_singleton⟩ : TopologicalSpace.Opens (sphere (0 : V) 1));
       𝓘(ℝ, EuclideanSpace ℝ (Fin n)), EuclideanSpace ℝ (Fin n)⟯ :=
     ⟨fun x ↦ (sphereCapRadius c)⁻¹ • extChartAt (𝓡 n) (-p) x, fun x ↦
@@ -650,11 +460,12 @@ private theorem continuous_restrict_capExtend_compl (hc₁ : -1 < c) (hc₂ : c 
     ⟨extend Subtype.val ⇑(ContMDiffMap.subtypeValClosedBall.comp
         (g : Diff (𝓡∂ n) (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) m).toContMDiffMap) id,
       (ContMDiffMap.contDiff_extend_closedBall _ contDiff_id
-        (eventually_coe_apply_eq g.property)).contMDiff⟩
+        (eventually_subtypeValClosedBall_comp_eq_of_mem_nhdsFixingSubgroup g.property)).contMDiff⟩
   have hExt : Continuous Ext := ContMDiffMap.continuous_extend_closedBall
     ((ContMDiffMap.continuous_postcomp_manifoldWeakWhitney _).comp
       (Diffeomorph.continuous_toContMDiffMap.comp continuous_subtypeVal)) contDiff_id
-    (fun g ↦ eventually_coe_apply_eq g.property) fun _ ↦ rfl
+    (fun g ↦ eventually_subtypeValClosedBall_comp_eq_of_mem_nhdsFixingSubgroup g.property)
+    fun _ ↦ rfl
   refine ((ContMDiffMap.continuous_postcomp_manifoldWeakWhitney A).comp
     ((ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
       (continuous_id.prodMk (continuous_const (y := B)))).comp hExt)).congr fun g ↦
@@ -663,7 +474,8 @@ private theorem continuous_restrict_capExtend_compl (hc₁ : -1 < c) (hc₂ : c 
   simp only [Function.comp_apply, ContMDiffMap.comp_apply, ContMDiffMap.restrict_apply,
     coeSphereMap_apply, Diffeomorph.coe_toContMDiffMap,
     capExtend_apply_of_ne hc₁ hc₂ g.property hx]
-  simp only [A, Ext, ContMDiffMap.coeFn_mk, coe_subtypeValClosedBall_comp, ballExtend]
+  simp only [A, Ext, ContMDiffMap.coeFn_mk, ContMDiffMap.coe_subtypeValClosedBall_comp,
+    Diffeomorph.coe_toContMDiffMap, closedBallExtend_def]
   rfl
 
 /-- Extending from the disc is continuous: away from `p` by
@@ -717,6 +529,16 @@ noncomputable def sphereCapDiscContinuousMulEquiv (m : ℕ∞ω) (p : sphere (0 
     continuous_toFun := (continuous_capRestrict hc₁ hc₂ p).subtype_mk _
     continuous_invFun := (continuous_capExtend hc₁ hc₂ p).subtype_mk _ }
 
+/-- The isomorphism `TauCeti.sphereCapDiscContinuousMulEquiv` is, by definition, restriction to
+the complementary cap. -/
+private theorem coe_sphereCapDiscContinuousMulEquiv (p : sphere (0 : V) 1) (hc₁ : -1 < c)
+    (hc₂ : c < 1) (f : Diffeomorph.nhdsFixingSubgroup (I := 𝓡 n) (n := m)
+      {x : sphere (0 : V) 1 | c ≤ ⟪(p : V), x⟫_ℝ}) :
+    (sphereCapDiscContinuousMulEquiv m p hc₁ hc₂ f :
+        Diff (𝓡∂ n) (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) m) =
+      capRestrict hc₁ hc₂ p f.property :=
+  rfl
+
 /-- The isomorphism `TauCeti.sphereCapDiscContinuousMulEquiv` reads a diffeomorphism `f` of the
 sphere on the closed unit ball through the dilation by `sphereCapRadius c` and stereographic
 projection from `p`. -/
@@ -731,13 +553,14 @@ theorem coe_sphereCapDiscContinuousMulEquiv_apply (p : sphere (0 : V) 1) (hc₁ 
       (sphereCapRadius c)⁻¹ • stereographic' n p
         ((f : Diff (𝓡 n) (sphere (0 : V) 1) m)
           ((stereographic' n p).symm (sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n))))) := by
-  rw [← coe_extChartAt_neg, ← coe_extChartAt_neg_symm]
-  rfl
+  rw [coe_sphereCapDiscContinuousMulEquiv, coe_capRestrict_apply, capRestrictFun,
+    coe_extChartAt_sphere, coe_extChartAt_neg_symm, neg_neg]
 
 /-- The inverse of `TauCeti.sphereCapDiscContinuousMulEquiv` extends a diffeomorphism `g` of the
 closed unit ball: on the complementary cap, read through stereographic projection from `p` and the
 dilation by `sphereCapRadius c`, it is `g`. On the cap `{x | c ≤ ⟪p, x⟫}` it is the identity, as
 every element of its target. -/
+@[simp]
 theorem sphereCapDiscContinuousMulEquiv_symm_apply_stereographic'_symm (p : sphere (0 : V) 1)
     (hc₁ : -1 < c) (hc₂ : c < 1) (g : Diffeomorph.nhdsFixingSubgroup (I := 𝓡∂ n) (n := m)
       ((𝓡∂ n).boundary (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)))
@@ -747,14 +570,15 @@ theorem sphereCapDiscContinuousMulEquiv_symm_apply_stereographic'_symm (p : sphe
       (stereographic' n p).symm (sphereCapRadius c •
         ((g : Diff (𝓡∂ n) (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) m) y :
           EuclideanSpace ℝ (Fin n))) := by
-  have hρ := sphereCapRadius_pos hc₁ hc₂
-  have hy : ‖sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n))‖ ≤ sphereCapRadius c := by
-    rw [norm_smul, Real.norm_of_nonneg hρ.le]
-    exact mul_le_of_le_one_right hρ.le (mem_closedBall_zero_iff.mp y.property)
-  rw [← coe_extChartAt_neg_symm]
-  change capExtend hc₁ hc₂ p g.property _ = _
-  rw [capExtend_apply_of_ne hc₁ hc₂ _ (extChartAt_neg_symm_ne p _), extChartAt_neg_apply_symm,
-    ballExtend_of_norm_le hρ hy]
-  simp only [inv_smul_smul₀ hρ.ne', Subtype.coe_eta]
+  set e := sphereCapDiscContinuousMulEquiv (n := n) m p hc₁ hc₂
+  set F : Diff (𝓡 n) (sphere (0 : V) 1) m := ↑(e.symm g)
+  -- Read `g = e (e.symm g)` through the forward formula and undo the dilation and projection.
+  have h := coe_sphereCapDiscContinuousMulEquiv_apply p hc₁ hc₂ (e.symm g) y
+  rw [ContinuousMulEquiv.apply_symm_apply] at h
+  have hsrc : F ((stereographic' n p).symm (sphereCapRadius c • (y : EuclideanSpace ℝ (Fin n)))) ∈
+      (stereographic' n p).source := by
+    rw [stereographic'_source, ← coe_extChartAt_neg_symm]
+    exact apply_ne_self_of_ne hc₂ (e.symm g).property (extChartAt_neg_symm_ne p _)
+  rw [h, smul_inv_smul₀ (sphereCapRadius_pos hc₁ hc₂).ne', (stereographic' n p).left_inv hsrc]
 
 end TauCeti

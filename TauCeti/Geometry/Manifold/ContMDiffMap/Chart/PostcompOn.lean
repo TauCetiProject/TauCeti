@@ -24,7 +24,7 @@ postcomposition with `κ` (`ContMDiffMap.continuous_of_coe_eq_comp`). And if a `
 `ι : N → F` turns every preferred chart of `N` into such a partial map, namely `extChartAt J y`
 agrees on its source with `κ ∘ ι` for a map `κ` which is `C^n` on an open set `W` with
 `ι ⁻¹' W` equal to that source, then the weak Whitney topology on the maps into `N` is the one
-induced by postcomposition with `ι` (`ContMDiffMap.isInducing_comp_of_extChartAt_eq_comp`). This
+induced by postcomposition with `ι` (`ContMDiffMap.isInducing_comp_of_eqOn_comp_extChartAt`). This
 applies to the inclusions of the unit sphere and of the closed unit ball into their ambient
 spaces, whose charts are restrictions of stereographic projections and of inversions.
 
@@ -147,11 +147,11 @@ variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
   {G' : Type*} [TopologicalSpace G'] {J : ModelWithCorners 𝕜 F' G'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G' N] [IsManifold J n N]
 
-/-- **Maps into `N` embed in vector-valued maps through `ι`** when every preferred chart of `N`
-factors through `ι`: for each `y : N` there is a map `κ`, `C^n` on an open set `W` whose preimage
-under `ι` is the chart source, with `κ ∘ ι` equal to the extended chart at `y` on its source.
-Then the weak Whitney topology on `C^n` maps into `N` is induced by postcomposition with `ι`. -/
-theorem isInducing_comp_of_extChartAt_eq_comp (ι : C^n⟮J, N; 𝓘(𝕜, F), F⟯)
+/-- **Postcomposition with `ι` induces the weak Whitney topology on maps into `N`** when every
+preferred chart of `N` factors through `ι` on its source: for each `y : N` there is a map `κ`,
+`C^n` on an open set `W` whose preimage under `ι` is the chart source, with `κ ∘ ι` equal to the
+extended chart at `y` on its source. -/
+theorem isInducing_comp_of_eqOn_comp_extChartAt (ι : C^n⟮J, N; 𝓘(𝕜, F), F⟯)
     (hι : ∀ y : N, ∃ κ : F → F', ∃ W : Set F, IsOpen W ∧ ContDiffOn 𝕜 n κ W ∧
       ι ⁻¹' W = (extChartAt J y).source ∧ EqOn (κ ∘ ι) (extChartAt J y) (extChartAt J y).source) :
     IsInducing fun f : C^n⟮I, M; J, N⟯ ↦ ι.comp f := by

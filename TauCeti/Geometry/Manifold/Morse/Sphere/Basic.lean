@@ -47,10 +47,19 @@ multiple of `x`.
   `TauCeti.neg_stereographicHeight_le_iff` and `TauCeti.neg_stereographicHeight_eq_iff`
   describing the sublevels `{w | -stereographicHeight w ≤ a}` and levels for `-1 ≤ a < 1` of its
   negation, the height read in the chart centred at the south pole, as closed balls and spheres.
+* `TauCeti.sphereCapRadius c`: the radius `2 √((1 + c) / (1 - c))` of the stereographic image of
+  the cap `{x | ⟪p, x⟫ ≤ c}`, with `TauCeti.norm_le_sphereCapRadius_iff`,
+  `TauCeti.sphereCapRadius_lt_norm_iff` and `TauCeti.norm_lt_sphereCapRadius_iff` comparing it with
+  the norm of a chart coordinate.
 * `TauCeti.sphereHeight`: the height function on the unit sphere in the direction of a unit vector.
 * `TauCeti.sphereHeight_unitSphereEquiv`: a linear isometry fixing `v` preserves the height.
 * `TauCeti.sphereHeight_comp_extChartAt_symm`: in the preferred chart at the north pole it is
   `stereographicHeight`.
+* `TauCeti.inner_stereographic'_symm`: inverse stereographic projection from `p` sends `w` to a
+  point at height `(‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4)` along `p`; so
+  (`TauCeti.inner_stereographic'_symm_le_iff`, `TauCeti.lt_inner_stereographic'_symm_iff`,
+  `TauCeti.le_inner_stereographic'_symm_iff`) the caps `{x | ⟪p, x⟫ ≤ c}` and their complements
+  are read in it as balls of radius `TauCeti.sphereCapRadius c` and their complements.
 * `TauCeti.stereographic_symm_image_closedBall` and `TauCeti.stereographic_symm_image_sphere`: for
   `-1 ≤ a < 1`, in the stereographic coordinates from the north pole the polar cap `{h ≤ a}` and
   the parallel `{h = a}` are a closed round ball and its boundary sphere about the origin.
@@ -136,6 +145,51 @@ theorem neg_stereographicHeight_eq_iff {a : ℝ} (ha : -1 ≤ a) (ha' : a < 1) (
   have h4 : 0 < ‖w‖ ^ 2 + 4 := by positivity
   rw [stereographicHeight_apply, ← neg_div, div_eq_iff h4.ne', eq_comm (a := ‖w‖),
     Real.sqrt_eq_iff_eq_sq (div_nonneg (by linarith) h1.le) (norm_nonneg w), div_eq_iff h1.ne']
+  constructor <;> intro h <;> nlinarith
+
+/-- The radius `2 √((1 + c) / (1 - c))` of the image of the closed cap `{x | ⟪p, x⟫ ≤ c}` of the
+unit sphere under stereographic projection from `p` (`TauCeti.inner_stereographic'_symm_le_iff`).
+-/
+def sphereCapRadius (c : ℝ) : ℝ :=
+  2 * √((1 + c) / (1 - c))
+
+theorem sphereCapRadius_def (c : ℝ) : sphereCapRadius c = 2 * √((1 + c) / (1 - c)) :=
+  (rfl)
+
+/-- The stereographic radius of a cap is nonnegative. -/
+theorem sphereCapRadius_nonneg (c : ℝ) : 0 ≤ sphereCapRadius c := by
+  rw [sphereCapRadius_def]
+  positivity
+
+/-- The stereographic radius of a cap with `-1 < c < 1` is positive. -/
+theorem sphereCapRadius_pos {c : ℝ} (hc₁ : -1 < c) (hc₂ : c < 1) : 0 < sphereCapRadius c := by
+  rw [sphereCapRadius_def]
+  exact mul_pos two_pos (Real.sqrt_pos.mpr (div_pos (by linarith) (by linarith)))
+
+/-- For `-1 ≤ c < 1`, a point `w` has `‖w‖ ≤ sphereCapRadius c` exactly when
+`(‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) ≤ c`. -/
+theorem norm_le_sphereCapRadius_iff {c : ℝ} (hc₁ : -1 ≤ c) (hc₂ : c < 1) (w : F) :
+    ‖w‖ ≤ sphereCapRadius c ↔ (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) ≤ c := by
+  have h : √(4 * (1 + c) / (1 - c)) = sphereCapRadius c := by
+    rw [sphereCapRadius_def, mul_div_assoc, Real.sqrt_mul zero_le_four,
+      (Real.sqrt_eq_iff_mul_self_eq_of_pos two_pos).mpr (by norm_num : (2 : ℝ) * 2 = 4)]
+  rw [← h, ← neg_stereographicHeight_le_iff hc₁ hc₂ w, stereographicHeight_apply, ← neg_div,
+    neg_sub]
+
+/-- For `-1 ≤ c < 1`, a point `w` has `sphereCapRadius c < ‖w‖` exactly when
+`c < (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4)`. -/
+theorem sphereCapRadius_lt_norm_iff {c : ℝ} (hc₁ : -1 ≤ c) (hc₂ : c < 1) (w : F) :
+    sphereCapRadius c < ‖w‖ ↔ c < (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) := by
+  rw [← not_le, norm_le_sphereCapRadius_iff hc₁ hc₂, not_le]
+
+/-- For `c < 1`, a point `w` has `‖w‖ < sphereCapRadius c` exactly when
+`(‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) < c`. -/
+theorem norm_lt_sphereCapRadius_iff {c : ℝ} (hc₂ : c < 1) (w : F) :
+    ‖w‖ < sphereCapRadius c ↔ (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) < c := by
+  have h4 : 0 < ‖w‖ ^ 2 + 4 := by positivity
+  have h1c : 0 < 1 - c := by linarith
+  rw [div_lt_iff₀ h4, sphereCapRadius_def, ← div_lt_iff₀' two_pos,
+    Real.lt_sqrt (by positivity), lt_div_iff₀ h1c]
   constructor <;> intro h <;> nlinarith
 
 variable [InnerProductSpace ℝ F]
@@ -448,6 +502,42 @@ theorem sphereHeight_comp_chartAt_symm (v : sphere (0 : E) 1) :
 theorem sphereHeight_comp_extChartAt_symm (v : sphere (0 : E) 1) :
     sphereHeight v ∘ (extChartAt (𝓡 n) v).symm = stereographicHeight := by
   rw [extChartAt_coe_symm, modelWithCornersSelf_coe_symm, comp_id, sphereHeight_comp_chartAt_symm]
+
+/-- Inverse stereographic projection from `p` sends `w` to the point of the sphere at height
+`(‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4)` along `p`. -/
+theorem inner_stereographic'_symm (p : sphere (0 : E) 1) (w : EuclideanSpace ℝ (Fin n)) :
+    ⟪(p : E), ((stereographic' n p).symm w : E)⟫_ℝ = (‖w‖ ^ 2 - 4) / (‖w‖ ^ 2 + 4) := by
+  have h := congrFun (sphereHeight_comp_extChartAt_symm (n := n) (-p)) w
+  rw [comp_apply, coe_extChartAt_sphere_symm, neg_neg, sphereHeight_apply, coe_neg_sphere,
+    inner_neg_right, real_inner_comm, stereographicHeight_apply] at h
+  rw [← neg_neg ⟪(p : E), ((stereographic' n p).symm w : E)⟫_ℝ, h]
+  ring
+
+variable {c : ℝ}
+
+/-- For `-1 ≤ c < 1`, a point of the sphere lies in the closed cap `⟪p, x⟫ ≤ c` exactly when its
+image under stereographic projection from `p` lies in the closed ball of radius
+`sphereCapRadius c`. -/
+theorem inner_stereographic'_symm_le_iff (hc₁ : -1 ≤ c) (hc₂ : c < 1) (p : sphere (0 : E) 1)
+    (w : EuclideanSpace ℝ (Fin n)) :
+    ⟪(p : E), ((stereographic' n p).symm w : E)⟫_ℝ ≤ c ↔ ‖w‖ ≤ sphereCapRadius c := by
+  rw [inner_stereographic'_symm, norm_le_sphereCapRadius_iff hc₁ hc₂]
+
+/-- For `-1 ≤ c < 1`, a point of the sphere other than `p` lies in the open cap `c < ⟪p, x⟫`
+exactly when its image under stereographic projection from `p` lies outside the closed ball of
+radius `sphereCapRadius c`. -/
+theorem lt_inner_stereographic'_symm_iff (hc₁ : -1 ≤ c) (hc₂ : c < 1) (p : sphere (0 : E) 1)
+    (w : EuclideanSpace ℝ (Fin n)) :
+    c < ⟪(p : E), ((stereographic' n p).symm w : E)⟫_ℝ ↔ sphereCapRadius c < ‖w‖ := by
+  rw [← not_le, inner_stereographic'_symm_le_iff hc₁ hc₂, not_le]
+
+/-- For `c < 1`, a point of the sphere other than `p` lies in the closed cap `c ≤ ⟪p, x⟫` exactly
+when its image under stereographic projection from `p` lies outside the open ball of radius
+`sphereCapRadius c`. -/
+theorem le_inner_stereographic'_symm_iff (hc₂ : c < 1) (p : sphere (0 : E) 1)
+    (w : EuclideanSpace ℝ (Fin n)) :
+    c ≤ ⟪(p : E), ((stereographic' n p).symm w : E)⟫_ℝ ↔ sphereCapRadius c ≤ ‖w‖ := by
+  rw [inner_stereographic'_symm, ← not_lt, ← not_lt, norm_lt_sphereCapRadius_iff hc₂]
 
 omit [Fact (finrank ℝ E = n + 1)] in
 /-- Under the stereographic projection from the north pole `v`, the height function in the

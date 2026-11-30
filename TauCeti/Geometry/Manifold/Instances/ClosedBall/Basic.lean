@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Euclidean.Inversion
 public import TauCeti.Geometry.Manifold.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Immersion.Basic
 public import TauCeti.Geometry.Manifold.Orientation.OrientedAtlas
+public import TauCeti.Topology.ContinuousOn.Extension
 import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!
@@ -44,10 +45,18 @@ isometry, hence analytic, so the ball is an analytic manifold.
   of an `n`-dimensional real inner product space is an analytic manifold modelled on
   `EuclideanHalfSpace n`.
 * `TauCeti.boundary_closedBall`: its manifold boundary is the unit sphere.
+* `TauCeti.extend_closedBall_eventuallyEq_of_one_le_norm`: a function on the ball agreeing with a
+  function `e` of `E` near the boundary sphere glues with `e` to a function equal to `e` near every
+  point off the open ball.
 * `TauCeti.isInteriorPoint_closedBall_iff`: its interior points are those of norm less than `1`.
 * `TauCeti.isOrientedAtlas_closedBall`: in dimension at least two, the charts attached
   to the isometries `φ` of one orientation class forming an oriented atlas.
 * `TauCeti.contMDiff_subtypeVal_closedBall`: the inclusion into `E` is analytic.
+* `ContMDiffMap.subtypeValClosedBall`: the inclusion into `E`, as a bundled `C^m` map, with
+  `ContMDiffMap.coe_subtypeValClosedBall_comp` reading its composite with a ball-valued map in `E`.
+* `TauCeti.exists_contDiffOn_and_eqOn_comp_coe_extChartAt_closedBall`: every preferred chart of the
+  ball agrees on its source with a map of `E` analytic on an open set whose trace on the ball is the
+  chart source.
 * `TauCeti.contMDiffWithinAt_iff_comp_subtypeVal_closedBall` and its pointwise, setwise and
   global versions: a map into the ball is `C^k` exactly when it is `C^k` as a map into `E`.
 * `LinearIsometry.isSmoothEmbedding_unitClosedBallMap`: a linear isometry `F →ₗᵢ[ℝ] E` restricts
@@ -319,6 +328,17 @@ theorem boundary_closedBall :
   ext x
   exact isBoundaryPoint_closedBall_iff.trans mem_sphere_zero_iff_norm.symm
 
+/-- Off the open unit ball, the map of `E` equal to `u` on the closed unit ball and to `e` outside
+agrees with `e` near every point, provided `u` agrees with `e` near the boundary sphere. -/
+theorem extend_closedBall_eventuallyEq_of_one_le_norm {Y : Type*}
+    {u : closedBall (0 : E) 1 → Y} {e : E → Y}
+    (hu : ∀ᶠ x in 𝓝ˢ ((𝓡∂ n).boundary (closedBall (0 : E) 1)), u x = e x) {y : E}
+    (hy : 1 ≤ ‖y‖) : extend Subtype.val u e =ᶠ[𝓝 y] e := by
+  rw [boundary_closedBall, ← frontier_closedBall (0 : E) one_ne_zero] at hu
+  refine isClosed_closedBall.extend_subtypeVal_eventuallyEq_of_notMem_interior hu ?_
+  rw [interior_closedBall (0 : E) one_ne_zero, mem_ball_zero_iff, not_lt]
+  exact hy
+
 /-! ### Smooth maps to and from the closed ball -/
 
 /-- The inclusion of the closed unit ball into `E` is analytic. -/
@@ -337,6 +357,44 @@ theorem contMDiff_subtypeVal_closedBall {k : ℕ∞ω} :
     simp [h, modelWithCornersEuclideanHalfSpace_symm_apply_of_le hz]
   · rw [range_modelWithCornersEuclideanHalfSpace]
     exact hmem
+
+/-- The inclusion of the closed unit ball into `E`, as a `C^m` map on the ball with its structure of
+manifold with boundary. -/
+def _root_.ContMDiffMap.subtypeValClosedBall {m : ℕ∞ω} :
+    C^m⟮𝓡∂ n, closedBall (0 : E) 1; 𝓘(ℝ, E), E⟯ :=
+  ⟨Subtype.val, contMDiff_subtypeVal_closedBall⟩
+
+/-- The inclusion of the closed unit ball is the coercion. -/
+@[simp]
+theorem _root_.ContMDiffMap.subtypeValClosedBall_apply {m : ℕ∞ω} (x : closedBall (0 : E) 1) :
+    ContMDiffMap.subtypeValClosedBall (m := m) (n := n) x = (x : E) :=
+  (rfl)
+
+/-- Composed with the inclusion of the closed unit ball, a ball-valued `C^m` map is read in `E`. -/
+theorem _root_.ContMDiffMap.coe_subtypeValClosedBall_comp {E' H' M : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace M] [ChartedSpace H' M] {m : ℕ∞ω}
+    (f : C^m⟮I, M; 𝓡∂ n, closedBall (0 : E) 1⟯) :
+    ⇑(ContMDiffMap.subtypeValClosedBall.comp f) = fun x ↦ (f x : E) :=
+  (rfl)
+
+/-- The preferred chart of the closed unit ball at `y`, an inversion of `E` composed with a linear
+isometry, agrees on its source with a map of `E` which is analytic on an open set whose trace on
+the ball is the chart source. -/
+theorem exists_contDiffOn_and_eqOn_comp_coe_extChartAt_closedBall (y : closedBall (0 : E) 1) :
+    ∃ κ : E → EuclideanSpace ℝ (Fin n), ∃ W : Set E, IsOpen W ∧ ContDiffOn ℝ ω κ W ∧
+      ((↑) : closedBall (0 : E) 1 → E) ⁻¹' W = (extChartAt (𝓡∂ n) y).source ∧
+      EqOn (κ ∘ (↑)) (extChartAt (𝓡∂ n) y) (extChartAt (𝓡∂ n) y).source := by
+  obtain ⟨φ, -, hchart⟩ := exists_chartAt_closedBall_eq (n := n) y
+  refine ⟨fun z ↦ inversion (-EuclideanSpace.single 0 1) √2 (φ z),
+    {z | φ z ≠ -EuclideanSpace.single 0 1}, isOpen_ne_fun φ.continuous continuous_const,
+    fun z hz ↦ ((contDiffAt_inversion hz).comp z φ.contDiff.contDiffAt).contDiffWithinAt,
+    ?_, fun x hx ↦ ?_⟩
+  · ext x
+    simp [hchart]
+  · rw [extChartAt_source, hchart, closedBallChart_source] at hx
+    rw [extChartAt_coe, hchart, Function.comp_apply, Function.comp_apply,
+      modelWithCornersEuclideanHalfSpace_apply, closedBallChart_apply_val φ hx]
 
 /-! ### Orientability -/
 
