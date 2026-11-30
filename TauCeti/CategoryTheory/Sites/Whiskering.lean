@@ -6,19 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.GlobalSections
-public import TauCeti.CategoryTheory.Sites.Preadditive
 
-public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Sites.Whiskering
 
 /-!
-# The functor induced on sheaves: additivity and global sections
-
-An additive functor `F : A ⥤ B` between preadditive categories induces an additive functor
-`sheafCompose J F : Sheaf J A ⥤ Sheaf J B` (`CategoryTheory.additive_sheafCompose`, from
-`TauCeti.CategoryTheory.Sites.Preadditive`), since morphisms of sheaves are added sectionwise. For
-instance, forgetting the module structure of a sheaf of `R`-modules sectionwise is additive, so it
-acts on complexes of sheaves.
+# The functor induced on sheaves: global sections and sheaves of types
 
 On a site with a terminal object, applying any functor `F` to global sections agrees with taking
 global sections of the sheaf `sheafCompose J F` (`CategoryTheory.Sheaf.ΓCompIsoSheafComposeCompΓ`),
