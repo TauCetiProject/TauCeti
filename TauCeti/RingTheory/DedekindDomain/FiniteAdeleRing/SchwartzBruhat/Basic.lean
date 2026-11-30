@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Topology.Instances.Complex
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.CosetDecomposition
 public import TauCeti.Topology.LocallyConstant.CompactSupport
@@ -41,11 +42,21 @@ lemma (`IsCompact.lebesgue_number_lemma_nhds_zero`). Points of `t B_S` project o
 times integral vectors (`exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox`), so for each
 prescribed neighbourhood of zero one can choose an integral `t` whose scaled box projects into it.
 
+Cutting off a function whose `S`-projected support is contained in a compact set (in particular, any
+Schwartz–Bruhat function above `S`) to the complementary integral box `integralBox Sᶜ` produces a
+compactly supported function on the whole adelic vector space whenever the local integer rings
+outside `S` are compact (`hasCompactSupport_indicator_integralBox_compl`). The two
+complementary boxes `integralBox S` and `integralBox Sᶜ` intersect in the integral lattice
+`piIntegralAdeles R K ι` (`coe_integralBox_inter_coe_integralBox_compl`), and `projectPlaces S`
+maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`).
+
 The definitions, expansion and criterion follow `New.IsSchwartzBruhat`, `New.integralBox`,
-`New.IsSchwartzBruhat.eq_sum_cosetIndicator` and `New.IsSchwartzBruhat.mem_of_cosets` in
-[ShortProof], grh-lean
-(https://github.com/lsernau/grh-lean), commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-`src/Lib/Weil/MixedModel/SchwartzBruhat.lean` (Apache 2.0). No source code is copied.
+`New.IsSchwartzBruhat.eq_sum_cosetIndicator` and `New.IsSchwartzBruhat.mem_of_cosets`, while the
+complementary-box lemmas (`coe_integralBox_inter_coe_integralBox_compl`,
+`projectPlaces_mem_integralBox_compl`, and `hasCompactSupport_indicator_integralBox_compl`) follow
+`New.integralBox_compl_inter`, in [ShortProof], grh-lean (https://github.com/lsernau/grh-lean),
+commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+`grh/src/Lib/Weil/MixedModel/SchwartzBruhat.lean` (Apache 2.0). No source code is copied.
 -/
 
 public section
@@ -83,11 +94,122 @@ def integralBox (S : Set (HeightOneSpectrum R)) : OpenAddSubgroup (ι → Finite
 theorem mem_integralBox_iff (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K) :
     x ∈ integralBox S ↔ ∀ i, projectPlaces S x i ∈ integralAdeles R K := (Iff.rfl)
 
-/-- Projecting does not change membership in the integral box. -/
+/-- Membership in `integralBox S` means every coordinate is integral at every place in `S`. -/
+theorem mem_integralBox_iff_forall_mem (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) :
+    x ∈ integralBox S ↔ ∀ i, ∀ v ∈ S, x i v ∈ v.adicCompletionIntegers K := by
+  classical
+  simp only [mem_integralBox_iff, mem_integralAdeles, projectPlaces_apply]
+  refine forall_congr' fun i ↦ ⟨fun h v hv ↦ by simpa [hv] using h v, fun h v ↦ ?_⟩
+  by_cases hv : v ∈ S
+  · simpa [hv] using h v hv
+  · simp [hv]
+
+/-- The integral box over the empty set of places is the whole space. -/
 @[simp]
+theorem coe_integralBox_empty :
+    (integralBox (K := K) (ι := ι) (∅ : Set (HeightOneSpectrum R)) :
+      Set (ι → FiniteAdeleRing R K)) = Set.univ := by
+  ext x
+  simp [mem_integralBox_iff_forall_mem]
+
+/-- Every vector lies in the integral box over the empty set of places. -/
+@[simp]
+theorem mem_integralBox_empty (x : ι → FiniteAdeleRing R K) :
+    x ∈ integralBox (∅ : Set (HeightOneSpectrum R)) := by
+  simp [mem_integralBox_iff_forall_mem]
+
+/-- The integral box over all finite places is the integral lattice `piIntegralAdeles`. -/
+@[simp]
+theorem coe_integralBox_univ :
+    (integralBox (K := K) (ι := ι) (Set.univ : Set (HeightOneSpectrum R)) :
+      Set (ι → FiniteAdeleRing R K)) = (piIntegralAdeles R K ι : Set _) := by
+  ext x
+  simp [mem_integralBox_iff, mem_piIntegralAdeles, projectPlaces_eq_smul]
+
+/-- Membership in the integral box over all places is membership in `piIntegralAdeles`. -/
+@[simp]
+theorem mem_integralBox_univ (x : ι → FiniteAdeleRing R K) :
+    x ∈ integralBox (Set.univ : Set (HeightOneSpectrum R)) ↔ x ∈ piIntegralAdeles R K ι := by
+  simp [mem_integralBox_iff, mem_piIntegralAdeles, projectPlaces_eq_smul]
+
+/-- Projecting onto `S` lands in `integralBox T` if and only if the vector lies in
+`integralBox (S ∩ T)`. -/
+@[simp]
+theorem projectPlaces_mem_integralBox_iff_mem_integralBox_inter
+    (S T : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K) :
+    projectPlaces S x ∈ integralBox T ↔ x ∈ integralBox (S ∩ T) := by
+  simp only [mem_integralBox_iff, projectPlaces_eq_smul, smul_smul, indicatorOne_mul_indicatorOne,
+    Set.inter_comm]
+
+/-- Projecting does not change membership in the integral box. -/
 theorem projectPlaces_mem_integralBox (S : Set (HeightOneSpectrum R))
     (x : ι → FiniteAdeleRing R K) : projectPlaces S x ∈ integralBox S ↔ x ∈ integralBox S := by
-  simp only [mem_integralBox_iff, projectPlaces_projectPlaces]
+  simp
+
+/-- Projecting onto `S` lands in the integral box of the complementary places `Sᶜ`. -/
+theorem projectPlaces_mem_integralBox_compl (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) : projectPlaces S x ∈ integralBox Sᶜ := by
+  simp
+
+/-- The intersection of the integral boxes at `S` and `T` is the integral box at `S ∪ T`. -/
+@[simp]
+theorem coe_integralBox_inter_coe_integralBox (S T : Set (HeightOneSpectrum R)) :
+    (integralBox (K := K) (ι := ι) S : Set _) ∩ (integralBox (K := K) (ι := ι) T : Set _) =
+      (integralBox (K := K) (ι := ι) (S ∪ T) : Set (ι → FiniteAdeleRing R K)) := by
+  ext x
+  simp only [Set.mem_inter_iff, SetLike.mem_coe, mem_integralBox_iff_forall_mem,
+    Set.forall_mem_union, forall_and]
+
+/-- The two complementary integral boxes intersect in the integral lattice `piIntegralAdeles`. -/
+theorem coe_integralBox_inter_coe_integralBox_compl (S : Set (HeightOneSpectrum R)) :
+    (integralBox (K := K) (ι := ι) S : Set _) ∩ integralBox (K := K) (ι := ι) Sᶜ =
+      (piIntegralAdeles R K ι : Set (ι → FiniteAdeleRing R K)) := by
+  simp
+
+/-- A vector lies in `integralBox S` if and only if its `S`-projection lies in the integral
+lattice `piIntegralAdeles`. -/
+theorem mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) :
+    x ∈ integralBox S ↔ projectPlaces S x ∈ piIntegralAdeles R K ι := by
+  simp [mem_integralBox_iff, mem_piIntegralAdeles]
+
+omit [Finite ι] in
+/-- The image of the integral lattice under `projectPlaces T` is compact as soon as the local
+integer rings at places in `T` are compact. -/
+theorem isCompact_projectPlaces_piIntegralAdeles (T : Set (HeightOneSpectrum R))
+    [∀ v : T, CompactSpace (v.val.adicCompletionIntegers K)] :
+    IsCompact (projectPlaces T '' (piIntegralAdeles R K ι : Set (ι → FiniteAdeleRing R K))) := by
+  classical
+  let extPlace : (∀ v : T, v.val.adicCompletionIntegers K) →
+      (∀ v : HeightOneSpectrum R, v.adicCompletionIntegers K) :=
+    fun a v ↦ if hv : v ∈ T then a ⟨v, hv⟩ else 0
+  have hext : Continuous extPlace := continuous_pi fun v ↦ by
+    by_cases hv : v ∈ T
+    · simpa [extPlace, hv] using continuous_apply (⟨v, hv⟩ : T)
+    · simpa [extPlace, hv] using continuous_const
+  let φ : (ι → ∀ v : T, v.val.adicCompletionIntegers K) → (ι → FiniteAdeleRing R K) :=
+    fun a i ↦ integralEmbedding (R := R) (K := K) (extPlace (a i))
+  have hφ : Continuous φ := continuous_pi fun i ↦
+    (continuous_integralEmbedding (R := R) (K := K)).comp (hext.comp (continuous_apply i))
+  have hrange : Set.range φ =
+      projectPlaces T '' (piIntegralAdeles R K ι : Set (ι → FiniteAdeleRing R K)) := by
+    ext x
+    constructor
+    · rintro ⟨a, rfl⟩
+      refine ⟨φ a, mem_piIntegralAdeles.mpr fun i ↦ ?_, ?_⟩
+      · exact (range_integralEmbedding (R := R) (K := K)).subset ⟨extPlace (a i), rfl⟩
+      · ext i v
+        simp only [projectPlaces_apply, φ, integralEmbedding_apply, extPlace]
+        by_cases hv : v ∈ T <;> simp [hv]
+    · rintro ⟨y, hy, rfl⟩
+      refine ⟨fun i v ↦ ⟨y i v.val, (mem_integralAdeles.mp (mem_piIntegralAdeles.mp hy i)) v.val⟩,
+        ?_⟩
+      ext i v
+      simp only [φ, projectPlaces_apply, integralEmbedding_apply, extPlace]
+      by_cases hv : v ∈ T <;> simp [hv]
+  rw [← hrange]
+  exact isCompact_range hφ
 
 /-- The kernel of the projection is contained in the integral box. -/
 theorem mem_integralBox_of_projectPlaces_eq_zero {S : Set (HeightOneSpectrum R)}
@@ -317,10 +439,9 @@ theorem mem_of_indicator_scaledIntegralBox_sub_mem [Finite ι] (hf : IsSchwartzB
 end IsSchwartzBruhatAbove
 
 /-- The indicator of the integral box is Schwartz–Bruhat above `S`, provided the local integer
-rings are compact. It is nonzero even when `S` is empty. -/
-theorem isSchwartzBruhatAbove_integralBox [Finite ι]
-    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
-    (S : Set (HeightOneSpectrum R)) :
+rings at places in `S` are compact. It is nonzero even when `S` is empty. -/
+theorem isSchwartzBruhatAbove_integralBox [Finite ι] (S : Set (HeightOneSpectrum R))
+    [∀ v : S, CompactSpace (v.val.adicCompletionIntegers K)] :
     IsSchwartzBruhatAbove S
       (((integralBox (K := K) (ι := ι) S).toAddSubgroup :
         Set (ι → FiniteAdeleRing R K)).indicator (fun _ ↦ (1 : ℂ))) := by
@@ -335,26 +456,76 @@ theorem isSchwartzBruhatAbove_integralBox [Finite ι]
     congr 1
     exact propext (projectPlaces_mem_integralBox S x)
   have heq : projectPlaces S '' support f =
-      projectPlaces S '' (Set.univ.pi fun _ : ι ↦ (integralAdeles R K : Set _)) := by
+      projectPlaces S '' (piIntegralAdeles R K ι : Set (ι → FiniteAdeleRing R K)) := by
     ext x
     constructor
     · rintro ⟨y, hy, rfl⟩
       have hy' : y ∈ integralBox S := by simpa [f, mem_support] using hy
-      exact ⟨projectPlaces S y, fun i _ ↦ hy' i, projectPlaces_projectPlaces S y⟩
+      exact ⟨projectPlaces S y,
+        (mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles S y).mp hy',
+        projectPlaces_projectPlaces S y⟩
     · rintro ⟨y, hy, rfl⟩
       refine ⟨y, ?_, rfl⟩
       have hy' : y ∈ integralBox S := by
+        rw [mem_integralBox_iff]
         intro i
-        rw [mem_integralAdeles]
-        intro v
-        by_cases hv : v ∈ S
-        · simpa [hv] using (mem_integralAdeles.1 (hy i (mem_univ i))) v
-        · simp [hv]
+        rw [projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul]
+        exact (integralAdeles R K).mul_mem (indicatorOne_mem_integralAdeles S)
+          (mem_piIntegralAdeles.mp hy i)
       simp [f, hy']
   refine ⟨hl, hp, ?_⟩
   rw [heq]
-  exact (isCompact_univ_pi fun _ : ι ↦ isCompact_integralAdeles (R := R) (K := K)).image
-    (continuous_projectPlaces S)
+  exact isCompact_projectPlaces_piIntegralAdeles S
+
+/-- Cutting any function whose projected support on `S` is contained in a compact set `C` to the
+integral box outside `S` gives a compactly supported function on the whole adelic vector space,
+when the local integer rings outside `S` are compact. -/
+theorem hasCompactSupport_indicator_integralBox_compl [Finite ι]
+    {E : Type*} [Zero E] {S : Set (HeightOneSpectrum R)}
+    [∀ v : (Sᶜ : Set (HeightOneSpectrum R)), CompactSpace (v.val.adicCompletionIntegers K)]
+    {f : (ι → FiniteAdeleRing R K) → E} {C : Set (ι → FiniteAdeleRing R K)} (hC : IsCompact C)
+    (hsupp : projectPlaces S '' support f ⊆ C) :
+    HasCompactSupport ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator f) := by
+  refine HasCompactSupport.of_support_subset_isCompact
+    (hC.add (isCompact_projectPlaces_piIntegralAdeles Sᶜ)) fun x hx ↦ ?_
+  rw [support_indicator] at hx
+  refine Set.mem_add.mpr ⟨projectPlaces S x, hsupp ⟨x, hx.2, rfl⟩, projectPlaces Sᶜ x,
+    ⟨projectPlaces Sᶜ x,
+      (mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles Sᶜ x).mp hx.1,
+      projectPlaces_projectPlaces Sᶜ x⟩, ?_⟩
+  simp only [projectPlaces_eq_smul, ← one_sub_indicatorOne, smul_add_one_sub_smul]
+
+namespace IsSchwartzBruhatAbove
+
+/-- Cutting a Schwartz–Bruhat function above `S` to the integral box outside `S` gives a locally
+constant function on the whole adelic vector space. -/
+theorem isLocallyConstant_indicator_integralBox_compl [Finite ι]
+    {S : Set (HeightOneSpectrum R)} {f : (ι → FiniteAdeleRing R K) → ℂ}
+    (hf : IsSchwartzBruhatAbove S f) :
+    IsLocallyConstant ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator f) :=
+  (LocallyConstant.indicator ⟨f, hf.isLocallyConstant⟩
+    (integralBox (K := K) (ι := ι) Sᶜ).isClopen).isLocallyConstant
+
+/-- Cutting a Schwartz–Bruhat function above `S` to the integral box outside `S` gives a continuous
+function on the whole adelic vector space. -/
+theorem continuous_indicator_integralBox_compl [Finite ι]
+    {S : Set (HeightOneSpectrum R)} {f : (ι → FiniteAdeleRing R K) → ℂ}
+    (hf : IsSchwartzBruhatAbove S f) :
+    Continuous ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator f) :=
+  hf.isLocallyConstant_indicator_integralBox_compl.continuous
+
+/-- Cutting a Schwartz–Bruhat function above `S` to the integral box outside `S` gives a
+compactly supported function on the whole adelic vector space, when the local integer rings outside
+`S` are compact. -/
+theorem hasCompactSupport_indicator_integralBox_compl [Finite ι]
+    {S : Set (HeightOneSpectrum R)}
+    [∀ v : (Sᶜ : Set (HeightOneSpectrum R)), CompactSpace (v.val.adicCompletionIntegers K)]
+    {f : (ι → FiniteAdeleRing R K) → ℂ} (hf : IsSchwartzBruhatAbove S f) :
+    HasCompactSupport ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator f) :=
+  FiniteAdeleRing.hasCompactSupport_indicator_integralBox_compl hf.isCompact_image_support
+    Set.Subset.rfl
+
+end IsSchwartzBruhatAbove
 
 /-- The indicator of a scaled box `t B_S` is Schwartz–Bruhat above `S`, provided the local
 integer rings are compact: its projected support is the image under `t` of that of the box. -/
