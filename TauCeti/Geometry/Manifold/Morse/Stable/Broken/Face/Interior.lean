@@ -29,8 +29,8 @@ critical points `z` of the interiors of the faces: the concatenations at `z` of 
 trajectory from `x` to `z` and an unbroken trajectory from `z` to `y`. In every index difference:
 
 * it is open in the boundary
-  (`IsMorseSmale.isOpen_morseBrokenTrajectorySpaceFaceInterior`), as a finite union
-  of the open interiors of the faces
+  (`IsMorseSmale.isOpen_morseBrokenTrajectorySpaceFaceInterior`), as the union of the
+  open interiors of the faces
   (`IsMorseSmale.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl`);
 * it is the disjoint union over `z` of the products of the spaces of unbroken trajectories from
   `x` to `z` and from `z` to `y`
@@ -102,20 +102,51 @@ variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 
 /-! ### The once-broken trajectories as a disjoint union -/
 
 include h hf hc hdense in
+/-- Concatenation at the critical point of the summand is an open embedding of the disjoint union
+over `z` of the products of the spaces of unbroken trajectories from `x` to `z` and from `z` to `y`
+into the boundary of `L(x, y)`, with range the once-broken trajectories. -/
+private theorem exists_isOpenEmbedding_sigma_compl_prod_compl [Countable ι]
+    (x y : criticalPoints 𝓘(ℝ, E) f) :
+    ∃ F : (Σ z : criticalPoints 𝓘(ℝ, E) f, ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
+        ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ) →
+      hX.morseBrokenTrajectorySpaceBoundary c x y,
+      IsOpenEmbedding F ∧ range F = hX.morseBrokenTrajectorySpaceFaceInterior hc x y ∧
+        ∀ r, (F r : hX.morseBrokenTrajectorySpace c x y) =
+          hX.morseBrokenTrajectorySpaceComp hc x r.1 y (r.2.1, r.2.2) := by
+  have hopen (z : criticalPoints 𝓘(ℝ, E) f) :=
+    h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense x z y
+  refine ⟨fun r ↦ ⟨hX.morseBrokenTrajectorySpaceComp hc x r.1 y (r.2.1, r.2.2),
+    hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense x r.1 y
+      _⟩, .of_continuous_injective_isOpenMap (continuous_sigma fun z ↦ (hopen z).continuous)
+      ?_ (isOpenMap_sigma.2 fun z ↦ (hopen z).isOpenMap), ?_, fun r ↦ rfl⟩
+  · -- Two concatenations of unbroken trajectories that agree break at the same point, and there
+    -- concatenation is injective.
+    rintro ⟨z, r⟩ ⟨z', r'⟩ hrr'
+    have hval : hX.morseBrokenTrajectorySpaceComp hc x z y (r.1, r.2) =
+        hX.morseBrokenTrajectorySpaceComp hc x z' y (r'.1, r'.2) := congrArg Subtype.val hrr'
+    obtain rfl : z = z' := by
+      by_contra hzz'
+      exact disjoint_left.1 (hX.disjoint_range_morseBrokenTrajectorySpaceComp_image hc hdense
+        (Ne.symm hzz')) ⟨_, hval.symm⟩ ⟨(r.1, r.2), ⟨r.1.property, r.2.property⟩, rfl⟩
+    obtain rfl : r = r' := (hopen z).injective (Subtype.ext hval)
+    rfl
+  · ext w
+    rw [mem_morseBrokenTrajectorySpaceFaceInterior]
+    refine ⟨?_, ?_⟩
+    · rintro ⟨⟨z, r⟩, rfl⟩
+      exact ⟨z, r.1, r.2, r.1.property, r.2.property, rfl⟩
+    · rintro ⟨z, a, b, ha, hb, hab⟩
+      exact ⟨⟨z, ⟨a, ha⟩, ⟨b, hb⟩⟩, Subtype.ext hab⟩
+
+include h hf hc hdense in
 /-- **The once-broken trajectories are open in the boundary.** The concatenations at some critical
 point `z` of two unbroken trajectories form an open subset of the boundary of `L(x, y)`: they are
 the union of the interiors of the faces, each of which is open. -/
 theorem isOpen_morseBrokenTrajectorySpaceFaceInterior [Countable ι]
     (x y : criticalPoints 𝓘(ℝ, E) f) :
     IsOpen (hX.morseBrokenTrajectorySpaceFaceInterior hc x y) := by
-  refine isOpen_iff_forall_mem_open.2 fun w hw ↦ ?_
-  obtain ⟨z, a, b, ha, hb, hab⟩ := (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).1 hw
-  -- `w` lies in the open interior of the face at `z`.
-  have hopen := h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense x z y
-  refine ⟨_, ?_, hopen.isOpen_range, ⟨(⟨a, ha⟩, ⟨b, hb⟩), Subtype.ext hab⟩⟩
-  rintro _ ⟨r, rfl⟩
-  exact (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).2
-    ⟨z, r.1, r.2, r.1.property, r.2.property, rfl⟩
+  obtain ⟨F, hF, hrange, -⟩ := h.exists_isOpenEmbedding_sigma_compl_prod_compl hf hc hdense x y
+  exact hrange ▸ hF.isOpen_range
 
 include h hf hc hdense in
 /-- **The once-broken trajectories form a disjoint union of products.** The concatenations at
@@ -130,39 +161,8 @@ theorem exists_homeomorph_sigma_morseBrokenTrajectorySpaceFaceInterior
       ∀ r, (((Φ r : hX.morseBrokenTrajectorySpaceBoundary c x y) :
           hX.morseBrokenTrajectorySpace c x y)) =
         hX.morseBrokenTrajectorySpaceComp hc x r.1 y (r.2.1, r.2.2) := by
-  -- Concatenation at the critical point of the summand, into the boundary.
-  set F : (Σ z : criticalPoints 𝓘(ℝ, E) f, ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
-      ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ) →
-      hX.morseBrokenTrajectorySpaceBoundary c x y := fun r ↦
-    ⟨hX.morseBrokenTrajectorySpaceComp hc x r.1 y (r.2.1, r.2.2),
-      hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense x r.1 y
-        _⟩
-  have hopen (z : criticalPoints 𝓘(ℝ, E) f) :=
-    h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense x z y
-  -- Two concatenations of unbroken trajectories that agree break at the same point, and there
-  -- concatenation is injective.
-  have hinj : Function.Injective F := by
-    rintro ⟨z, r⟩ ⟨z', r'⟩ hrr'
-    have hval : hX.morseBrokenTrajectorySpaceComp hc x z y (r.1, r.2) =
-        hX.morseBrokenTrajectorySpaceComp hc x z' y (r'.1, r'.2) := congrArg Subtype.val hrr'
-    obtain rfl : z = z' := by
-      by_contra hzz'
-      exact disjoint_left.1 (hX.disjoint_range_morseBrokenTrajectorySpaceComp_image hc hdense
-        (Ne.symm hzz')) ⟨_, hval.symm⟩ ⟨(r.1, r.2), ⟨r.1.property, r.2.property⟩, rfl⟩
-    obtain rfl : r = r' := (hopen z).injective (Subtype.ext hval)
-    rfl
-  have hF : IsOpenEmbedding F :=
-    .of_continuous_injective_isOpenMap (continuous_sigma fun z ↦ (hopen z).continuous) hinj
-      (isOpenMap_sigma.2 fun z ↦ (hopen z).isOpenMap)
-  have hrange : range F = hX.morseBrokenTrajectorySpaceFaceInterior hc x y := by
-    ext w
-    rw [mem_morseBrokenTrajectorySpaceFaceInterior]
-    refine ⟨?_, ?_⟩
-    · rintro ⟨⟨z, r⟩, rfl⟩
-      exact ⟨z, r.1, r.2, r.1.property, r.2.property, rfl⟩
-    · rintro ⟨z, a, b, ha, hb, hab⟩
-      exact ⟨⟨z, ⟨a, ha⟩, ⟨b, hb⟩⟩, Subtype.ext hab⟩
-  exact ⟨hF.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange), fun r ↦ rfl⟩
+  obtain ⟨F, hF, hrange, hFr⟩ := h.exists_isOpenEmbedding_sigma_compl_prod_compl hf hc hdense x y
+  exact ⟨hF.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange), hFr⟩
 
 /-! ### Charts -/
 
@@ -246,18 +246,11 @@ theorem finite_compl_morseBrokenTrajectorySpaceFaceInterior [Countable ι]
           hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense
             x z y _⟩ : hX.morseBrokenTrajectorySpaceBoundary c x y)) '' univ
   refine Set.Finite.subset (s := S) (finite_iUnion fun z ↦ finite_iUnion fun hz ↦ ?_) ?_
-  · -- Both factors are finite: rigid trajectories, and a compact discrete boundary.
+  · -- Both factors are finite: rigid trajectories, and a boundary in index difference two.
     have h₁ : Finite (hX.morseBrokenTrajectorySpace c x z) :=
       (h.finite_morseBrokenTrajectorySpace hf (hcrit x) (hcrit z) hz.1).to_subtype
-    have : CompactSpace (hX.morseBrokenTrajectorySpace c z y) :=
-      h.compactSpace_morseBrokenTrajectorySpace hf hc z y
-    have : CompactSpace (hX.morseBrokenTrajectorySpaceBoundary c z y) :=
-      isCompact_iff_compactSpace.1
-        (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense z y).isCompact
-    have : DiscreteTopology (hX.morseBrokenTrajectorySpaceBoundary c z y) :=
-      h.discreteTopology_morseBrokenTrajectorySpaceBoundary hc hf hdense hz.2.le
     have h₂ : Finite (hX.morseBrokenTrajectorySpaceBoundary c z y) :=
-      finite_of_compact_of_discrete
+      (h.finite_morseBrokenTrajectorySpaceBoundary hc hf hdense hz.2.le).to_subtype
     exact Set.finite_univ.image _
   -- A point that is not broken exactly once breaks first at `z` and again after `z`.
   intro w hw

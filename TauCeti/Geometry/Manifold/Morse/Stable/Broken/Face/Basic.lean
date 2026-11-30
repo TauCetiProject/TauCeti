@@ -70,7 +70,8 @@ collar are understood in index difference at most two. There:
   trajectory is unbroken;
 * when `ind x ≤ ind y + 2`, every broken trajectory breaks once, into two unbroken trajectories
   (`IsMorseSmale.exists_morseBrokenTrajectorySpaceComp_eq_of_le_add_two`), and the boundary is
-  discrete (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpaceBoundary`);
+  discrete (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpaceBoundary`) and finite
+  (`IsMorseSmale.finite_morseBrokenTrajectorySpaceBoundary`);
 * the boundary is collared in index difference two
   (`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`, in
   `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar`).
@@ -102,6 +103,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   most two, a broken trajectory breaks once, into two unbroken trajectories.
 * `IsMorseSmale.discreteTopology_morseBrokenTrajectorySpaceBoundary`: the broken trajectories form
   a discrete space in index difference at most two.
+* `IsMorseSmale.finite_morseBrokenTrajectorySpaceBoundary`: there are finitely many of them in
+  index difference at most two.
 
 ## References
 
@@ -419,6 +422,18 @@ theorem discreteTopology_morseBrokenTrajectorySpaceBoundary [Countable ι]
   convert hopen.isOpenMap {(⟨a, ha⟩, ⟨b, hb⟩)} (isOpen_discrete _)
   rw [image_singleton]
   exact congrArg singleton (Subtype.ext hw.symm)
+
+include h hf hc hdense in
+/-- **In index difference at most two, there are finitely many broken trajectories.** The
+boundary of `L(x, y)` is closed in the compact space `L(x, y)` and discrete
+(`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpaceBoundary`). -/
+theorem finite_morseBrokenTrajectorySpaceBoundary [Countable ι]
+    {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 2) :
+    (hX.morseBrokenTrajectorySpaceBoundary c x y).Finite := by
+  have := h.compactSpace_morseBrokenTrajectorySpace hf hc x y
+  exact (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isCompact.finite
+    ⟨h.discreteTopology_morseBrokenTrajectorySpaceBoundary hc hf hdense hxy⟩
 
 include h hf hc hdense in
 /-- **The interiors of the faces are dense in the boundary.** A broken trajectory is the
