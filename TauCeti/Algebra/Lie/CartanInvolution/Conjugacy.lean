@@ -14,6 +14,7 @@ import TauCeti.Algebra.Lie.Automorphism.Spectral
 import TauCeti.Algebra.Lie.CartanInvolution.Spectral
 import TauCeti.Analysis.InnerProductSpace.Spectral.Relative
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Conjugacy of Cartan involutions over `ℝ`
@@ -88,9 +89,10 @@ private theorem exists_pos_eigenbasis_trans_sq {θ θ' : L ≃ₗ⁅ℝ⁆ L}
     simp only [P, trans_apply, hω_symm_form]
   have hP_pos_form {x : L} (hx : x ≠ 0) : 0 < θ.twistedKillingForm (P x) x := by
     have hωne : ω x ≠ 0 := fun h ↦ hx (by simpa using congrArg ω.symm h)
-    simpa only [P, trans_apply, hω_symm_form] using hθ.twistedKillingForm_pos hωne
+    simpa only [P, trans_apply, hω_symm_form, LinearMap.BilinMap.toQuadraticMap_apply] using
+      hθ.posDef_twistedKillingForm (ω x) hωne
   obtain ⟨e, he⟩ := LinearMap.BilinForm.exists_linearEquiv_euclideanSpace_apply_apply
-    hθ.isSymm_twistedKillingForm (fun v hv ↦ hθ.twistedKillingForm_pos hv)
+    hθ.isSymm_twistedKillingForm (fun v hv ↦ hθ.posDef_twistedKillingForm v hv)
   let P_E :
       EuclideanSpace ℝ (Fin (finrank ℝ L)) →ₗ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ L)) :=
     e.symm.conj (P : L →ₗ[ℝ] L)
@@ -142,8 +144,8 @@ private theorem rpowLieEquiv_apply_involutive {ι : Type*} [Fintype ι] [Decidab
     (g₁ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s)))
     (g₂ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ (-s))))
     (φ := (θ : L →ₗ[ℝ] L)) (c₁ := fun i ↦ lam i ^ s) (c₂ := fun i ↦ lam i ^ (-s)) hB
-    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
-    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
+    (Matrix.toLin_diagonal_apply_basis B B _)
+    (Matrix.toLin_diagonal_apply_basis B B _)
     (·⁻¹) (fun i ↦ trans_sq_apply_involutive hθ hθ' (hlam i).ne' (hB i))
     fun i j hj ↦ by rw [hj, Real.inv_rpow (hlam i).le, Real.rpow_neg (hlam i).le]
   simpa only [rpowLieEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
@@ -162,8 +164,8 @@ private theorem rpowLieEquiv_comm_trans {ι : Type*} [Fintype ι] [DecidableEq �
     (g₂ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s)))
     (φ := ((θ.trans θ' : L ≃ₗ⁅ℝ⁆ L) : L →ₗ[ℝ] L))
     (c₁ := fun i ↦ lam i ^ s) (c₂ := fun i ↦ lam i ^ s) hB
-    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
-    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
+    (Matrix.toLin_diagonal_apply_basis B B _)
+    (Matrix.toLin_diagonal_apply_basis B B _)
     id
     (fun i ↦ by
       simp only [LinearEquiv.coe_coe, coe_toLinearEquiv]
@@ -229,21 +231,19 @@ private theorem logLieDerivation_apply_involutive {ι : Type*} [Fintype ι] [Dec
   have h := B.comp_eq_comp_of_apply_basis
     (f := (((θ.trans θ').trans (θ.trans θ') : L ≃ₗ⁅ℝ⁆ L) : L →ₗ[ℝ] L))
     (g₁ := Matrix.toLin B B (Matrix.diagonal (Real.log ∘ lam)))
-    (g₂ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ -Real.log (lam i))))
+    (g₂ := Matrix.toLin B B (Matrix.diagonal (-(Real.log ∘ lam))))
     (φ := (θ : L →ₗ[ℝ] L))
-    (c₁ := Real.log ∘ lam) (c₂ := fun i ↦ -Real.log (lam i)) hB
-    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
-    (fun i ↦ by simp [Matrix.toLin_self, Matrix.diagonal_apply])
+    (c₁ := Real.log ∘ lam) (c₂ := -(Real.log ∘ lam)) hB
+    (Matrix.toLin_diagonal_apply_basis B B _)
+    (Matrix.toLin_diagonal_apply_basis B B _)
     (·⁻¹)
     (fun i ↦ trans_sq_apply_involutive hθ hθ' (eigenvalue_ne_zero_of_apply_basis B (hB i))
       (hB i))
-    fun i j hj ↦ by simp only [Function.comp_apply, hj, Real.log_inv]
-  have hneg : Matrix.toLin B B (Matrix.diagonal (fun i ↦ -Real.log (lam i))) =
+    fun i j hj ↦ by simp only [Pi.neg_apply, Function.comp_apply, hj, Real.log_inv]
+  have hneg : Matrix.toLin B B (Matrix.diagonal (-(Real.log ∘ lam))) =
       -Matrix.toLin B B (Matrix.diagonal (Real.log ∘ lam)) := by
-    rw [← map_neg]
-    congr 1
-    ext i j
-    by_cases hij : i = j <;> simp [hij]
+    rw [← map_neg, Matrix.diagonal_neg]
+    rfl
   rw [hneg, LinearMap.comp_neg] at h
   simpa only [logLieDerivation_apply, LinearMap.comp_apply, LinearMap.neg_apply,
     LinearEquiv.coe_coe, coe_toLinearEquiv] using congr($h y)

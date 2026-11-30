@@ -267,9 +267,8 @@ theorem not_isCartanInvolution_refl [Nonempty l] {K : Type*} [Field K] [LinearOr
     simp [H, Hmat, Matrix.fromBlocks_transpose]
   have hpos : 0 < killingForm K (sp l K) H H :=
     isCartanInvolution_cartanInvolution.killingForm_apply_self_pos_of_mem_cartanP hHp hHne
-  have hneg : killingForm K (sp l K) H H < 0 := by
-    simpa only [LinearMap.BilinMap.toQuadraticMap_apply, LieEquiv.twistedKillingForm_refl,
-      LinearMap.neg_apply, neg_pos] using hrefl.posDef_twistedKillingForm H hHne
+  have hneg : killingForm K (sp l K) H H < 0 :=
+    LieEquiv.isCartanInvolution_refl_iff.mp hrefl H hHne
   exact lt_asymm hpos hneg
 
 end LieAlgebra.Symplectic
