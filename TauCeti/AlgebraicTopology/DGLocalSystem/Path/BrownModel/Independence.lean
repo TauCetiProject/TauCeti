@@ -35,10 +35,12 @@ namespace `TauCeti.BrownModel`).
 
 Brown's theorem holds for Brown's model of a CW complex
 (`TauCeti.exists_coefficientDifferential_eq_and_brownModel_fibrationComparison_add_eq`). Hence it
-holds for every Brown model of a space carrying a CW structure through `b`
+holds for every Brown model at `b`, whenever `B` has a CW subcomplex `C` containing the path
+component of `b` and the end points of the Moore-path replacement of `p` lie in `C`
 (`TauCeti.BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq`), whatever
-its generators, even when they are not the cells of a CW structure: the twisted complex of every
-Brown model with coefficients in `C_*(F'_b)` computes the homology of `E`.
+the generators of the model, even when they are not the cells of `C`: the twisted complex of every
+Brown model with coefficients in `C_*(F'_b)` computes the homology of `E'`, which is homotopy
+equivalent to `E`.
 
 ## Main results
 
@@ -48,7 +50,8 @@ Brown model with coefficients in `C_*(F'_b)` computes the homology of `E`.
   the fibration comparison of a Brown model is a quasi-isomorphism when that of another Brown model
   at the same point is.
 * `TauCeti.BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq`: Brown's
-  theorem for every Brown model of a space with a CW structure through the base point.
+  theorem for every Brown model, when a CW subcomplex contains the path component of the base
+  point and the end points of the Moore-path replacement.
 
 ## References
 
@@ -75,7 +78,7 @@ variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] {b : B} {H : T
 
 /-- **The fibration comparisons of two Brown models are chain homotopic.** For Brown models `M`
 and `M'` at `b` and a map `p : E → B`, there are a homology `η` between their cocycles and a map
-`K`, of degree `-1`, from the coefficient vectors of `M` to the chains on the total space of the
+`K` from the coefficient vectors of `M` to the chains on the total space of the
 Moore-path replacement of `p`, such that `Ψ_M - Ψ_{M'} ∘ Φ = ∂ K + K D`, where `Φ` is the
 continuation map of `η` on coefficients in the DG local system of `p` and `D` the twisted
 differential of `M`. -/
@@ -123,24 +126,14 @@ theorem exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_brow
   -- `Ψ_M` is homotopic to `Ψ_{M'} ∘ Φ`, and `Φ` is a homotopy equivalence.
   refine exists_differential_eq_and_add_eq_of_homotopy (f₂ := M'.fibrationComparison p ∘ₗ
       η.ν.coefficientMap) hK (fun u w hu hw ↦ ?_) u w hu hw
-  have hP (x : P →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R) := by
-    have h := η.homP.coefficientHomotopy_differential hF x
-    simp only [RowFiniteContinuationCocycle.coefficientMap_comp,
-      RowFiniteContinuationCocycle.coefficientMap_refl, LinearMap.comp_apply,
-      LinearMap.id_apply] at h
-    exact h.symm
-  have hQ (y : Q →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R) := by
-    have h := η.homQ.coefficientHomotopy_differential hF y
-    simp only [RowFiniteContinuationCocycle.coefficientMap_comp,
-      RowFiniteContinuationCocycle.coefficientMap_refl, LinearMap.comp_apply,
-      LinearMap.id_apply] at h
-    exact h.symm
   exact exists_differential_eq_and_comp_add_eq
     (fun x ↦ (η.ν.coefficientMap_differential hF x).symm)
     (M'.fibrationComparison_coefficientDifferential p)
     (exists_differential_eq_and_add_eq_of_homotopyInverse
       (fun x ↦ (η.ν.coefficientMap_differential hF x).symm)
-      (fun y ↦ (η.ν'.coefficientMap_differential hF y).symm) hP hQ)
+      (fun y ↦ (η.ν'.coefficientMap_differential hF y).symm)
+      (fun x ↦ (η.homP_coefficientHomotopy_differential hF x).symm)
+      (fun y ↦ (η.homQ_coefficientHomotopy_differential hF y).symm))
     hM' u w hu hw
 
 end BrownModel

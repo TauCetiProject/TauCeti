@@ -235,8 +235,10 @@ theorem coefficientPairing_sub_coefficientPairing
       have hdσ : cubicalChainModuleDifferential X G R σ ∈ cubicalChainModuleGrading X G R (q + 1) :=
         by simpa [add_comm] using
           (cubicalChainModuleDifferential_isHomogeneous X G R).map_mem σ.property
-      have hq : (q.negOnePow : ℤ) * q.negOnePow = 1 := by
-        rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
+      -- The parity of `q` cancels: `(-1)^q (-1)^{q + n} = (-1)^n`.
+      have hqn (n : ℤ) : (q.negOnePow : ℤ) * (q + n).negOnePow = n.negOnePow := by
+        simp [Int.negOnePow_add, ← mul_assoc]
+      have hq : (q.negOnePow : ℤ) * q.negOnePow = 1 := by simp
       -- The twisting part: `(-1)^q (-1)^{q + |a|} f_*(a σ × k_y) = (-1)^{|a|} f_*(σ × a k_y)`.
       have htw : coefficientPairing k f (Finsupp.mapRange.linearMap
           ((InternalGrading.ofDecomposition (cubicalChainModuleGrading X G R)).koszulTwist 1)
@@ -253,9 +255,7 @@ theorem coefficientPairing_sub_coefficientPairing
           koszulTwist_one_eq_negOnePow_smul (op_smul_mem_of_mem_graded ha σ.property),
           koszulTwist_one_eq_negOnePow_smul ha]
         simp only [Units.smul_def, map_zsmul, LinearMap.smul_apply, smul_smul]
-        rw [cubicalChainPairing_op_smul_left _ hf, ← Units.val_mul, ← Int.negOnePow_add,
-          show q + (q + (ind y - ind x + 1)) = 2 * q + (ind y - ind x + 1) by ring,
-          Int.negOnePow_add, Int.negOnePow_two_mul, one_mul, smul_assoc, map_zsmul]
+        rw [cubicalChainPairing_op_smul_left _ hf, hqn, smul_assoc, map_zsmul]
       rw [m.coefficientDifferential_single _ x σ.property, map_add, map_add, htw]
       simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single,
         coefficientPairing_single]
