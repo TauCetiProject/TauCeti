@@ -280,6 +280,21 @@ theorem derivSignRight_eq_signRight (p : R[X]) (a : R) :
   rw [signRight_mul, signRight_X_sub_C_pow, one_mul,
     signRight_of_eval_ne_zero (eval_divByMonic_pow_rootMultiplicity_ne_zero a hp)]
 
+omit [IsStrictOrderedRing R] in
+/-- The right-hand sign of `1` is `1`. -/
+@[simp]
+theorem signRight_one [ZeroLEOneClass R] [NeZero (1 : R)] (a : R) :
+    signRight a (1 : R[X]) = 1 := by
+  rw [← C_1, signRight_C, sign_pos zero_lt_one]
+
+/-- Powers raise the right-hand sign to the same power, with the convention `0^0 = 1`. -/
+@[simp]
+theorem signRight_pow (a : R) (p : R[X]) (n : ℕ) :
+    signRight a (p ^ n) = signRight a p ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ, signRight_mul, ih]
+
 /-- The left-hand sign vanishes exactly when the polynomial is zero. -/
 @[simp]
 theorem derivSignLeft_eq_zero_iff (p : R[X]) (a : R) : p.derivSignLeft a = 0 ↔ p = 0 := by
