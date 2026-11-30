@@ -35,8 +35,8 @@ corresponds to `(n+1) eₙ` here: it has energy `(n+1)²` and `‖j·‖ = 1`.
 * `TauCeti.Examples.WeightedPair.not_isClosed_toWeakSpace_unitConstraint_top`: `S_H` is not weakly
   closed.
 * `TauCeti.Examples.WeightedPair.form_e_zero` and `TauCeti.Examples.WeightedPair.form_two_e_one`:
-  the Euler–Lagrange equations `a(e₀, v) = 1 · ⟪j e₀, j v⟫` for every `v` and
-  `a(2 e₁, v) = 4 ⟪j (2 e₁), j v⟫` for `j v ⊥ e₀`.
+  the Euler–Lagrange equations `a(e₀, v) = v₀ = 1 · ⟪j e₀, j v⟫` for every `v` and
+  `a(2 e₁, v) = 2 v₁ = 4 ⟪j (2 e₁), j v⟫` for `j v ⊥ e₀`.
 -/
 
 public section
@@ -249,14 +249,16 @@ theorem form_e_zero (v : L2 𝕜) :
     (weightedPair 𝕜).form_apply_eq_mul_inner_of_isMinOn e_zero_mem_unitConstraint_top
       isMinOn_energy_unitConstraint_top Submodule.mem_top⟩
 
-/-- **The equation at `2 e₁` with `W = {e₀}ᗮ`**: `a(2 e₁, v) = 4 ⟪j (2 e₁), j v⟫` for every `v`
-with `v₀ = 0`. -/
+/-- **The equation at `2 e₁` with `W = {e₀}ᗮ`**: `a(2 e₁, v) = 2 v₁ = q(2 e₁) ⟪j (2 e₁), j v⟫` for
+every `v` with `v₀ = 0`, where `q(2 e₁) = 4`. -/
 theorem form_two_e_one {v : L2 𝕜} (hv : v 0 = 0) :
-    (weightedPair 𝕜).form ((2 : 𝕜) • e 𝕜 1) v =
-      ((weightedPair 𝕜).energy ((2 : 𝕜) • e 𝕜 1) : 𝕜) *
-        ⟪(weightedPair 𝕜).inclusion ((2 : 𝕜) • e 𝕜 1), (weightedPair 𝕜).inclusion v⟫_𝕜 :=
-  (weightedPair 𝕜).form_apply_eq_mul_inner_of_isMinOn two_e_one_mem_unitConstraint_orthogonal
-    isMinOn_energy_unitConstraint_orthogonal
-    (by rw [weightedPair_inclusion, j_mem_orthogonal_iff]; exact hv)
+    (weightedPair 𝕜).form ((2 : 𝕜) • e 𝕜 1) v = 2 * v 1 ∧
+      (weightedPair 𝕜).form ((2 : 𝕜) • e 𝕜 1) v =
+        ((weightedPair 𝕜).energy ((2 : 𝕜) • e 𝕜 1) : 𝕜) *
+          ⟪(weightedPair 𝕜).inclusion ((2 : 𝕜) • e 𝕜 1), (weightedPair 𝕜).inclusion v⟫_𝕜 :=
+  ⟨by simp [lp.inner_single_left, map_ofNat],
+    (weightedPair 𝕜).form_apply_eq_mul_inner_of_isMinOn two_e_one_mem_unitConstraint_orthogonal
+      isMinOn_energy_unitConstraint_orthogonal
+      (by rw [weightedPair_inclusion, j_mem_orthogonal_iff]; exact hv)⟩
 
 end TauCeti.Examples.WeightedPair
