@@ -147,20 +147,6 @@ variable (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
   (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
   (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s : ℝ)
 
-omit [CompactSpace M] in
-include hP hR hm hψ hρψ in
-/-- The extension of `P + R` to `H^s(M; E) → H^{s - m}(M; F)` is that of `P` plus that of `R`,
-which is compact since `R` has order `m' < m`. -/
-private theorem sectionChartSobolevExtension_add_eq_and_isCompactOperator :
-    sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (P + R) s (s - m) =
-        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) +
-          sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' R s (s - m) ∧
-      IsCompactOperator (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' R s
-        (s - m)) :=
-  ⟨LinearMap.rangeClosureExtension_add (exists_norm_sectionChartReading_apply_le hP hψ hρψ le_rfl)
-      (exists_norm_sectionChartReading_apply_le hR hψ hρψ (by linarith)),
-    isCompactOperator_sectionChartSobolevExtension_of_mem hR hψ hρψ (by linarith)⟩
-
 include hP hPe hR hm hψ hρψ hφ hχφ
 
 /-- **Perturbations of lower order keep the Fredholm property.** On a compact manifold, if
@@ -170,11 +156,9 @@ to a Fredholm operator `H^s(M; E) → H^{s - m}(M; F)`. -/
 theorem IsSectionClassicalElliptic.isFredholm_sectionChartSobolevExtension_add_of_mem :
     (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (P + R) s
       (s - m)).IsFredholm := by
-  obtain ⟨h, hK⟩ := sectionChartSobolevExtension_add_eq_and_isCompactOperator (he' := he')
-    (φ := φ) (t' := t') (hχ := hχ) (b' := b') (t := t) (hρ := hρ) (b := b) hP hR hm hψ hρψ s
-  rw [h]
+  rw [sectionChartSobolevExtension_add_of_mem hP hR hψ hρψ le_rfl (by linarith)]
   exact (hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s).add_of_isCompactOperator
-    hK
+    (isCompactOperator_sectionChartSobolevExtension_of_mem hR hψ hρψ (by linarith))
 
 /-- **Perturbations of lower order keep the index.** On a compact manifold, if `P : Γ(E) → Γ(F)` is
 an elliptic classical pseudodifferential operator of order `m` and `R : Γ(E) → Γ(F)` a classical
@@ -183,11 +167,10 @@ pseudodifferential operator of order `m' < m`, then the extensions of `P + R` an
 theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_add_of_mem :
     (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (P + R) s (s - m)).index =
       (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).index := by
-  obtain ⟨h, hK⟩ := sectionChartSobolevExtension_add_eq_and_isCompactOperator (he' := he')
-    (φ := φ) (t' := t') (hχ := hχ) (b' := b') (t := t) (hρ := hρ) (b := b) hP hR hm hψ hρψ s
-  rw [h]
+  rw [sectionChartSobolevExtension_add_of_mem hP hR hψ hρψ le_rfl (by linarith)]
   exact ContinuousLinearMap.index_add_of_isCompactOperator
-    (hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s) hK
+    (hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s)
+    (isCompactOperator_sectionChartSobolevExtension_of_mem hR hψ hρψ (by linarith))
 
 end Perturbation
 
@@ -336,9 +319,11 @@ theorem isLocallyConstant_index_sectionChartSobolevExtension_sum_smul {Y N : Typ
   have hext : ∀ y, sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b'
       (∑ k, f k y • A k) s (s - m) =
         ∑ k, f k y • sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' (A k) s
-          (s - m) := fun y ↦
-    LinearMap.rangeClosureExtension_eq _ fun u ↦ by
-      simp [sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (hA _) hψ hρψ le_rfl]
+          (s - m) := fun y ↦ by
+    rw [sectionChartSobolevExtension_sum_of_mem _
+      (fun k _ ↦ Submodule.smul_mem _ _ (hA k)) hψ hρψ le_rfl]
+    exact Finset.sum_congr rfl fun k _ ↦
+      sectionChartSobolevExtension_smul_of_mem _ (hA k) hψ hρψ le_rfl
   have hmem : ∀ y, ∑ k, f k y • A k ∈ sectionClassicalPseudodifferentialOperators m := fun y ↦
     Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (hA k)
   simp_rw [hext]
