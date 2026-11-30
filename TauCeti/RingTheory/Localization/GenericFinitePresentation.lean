@@ -54,15 +54,15 @@ theorem exists_bijective_awayMap_of_torsion_ker {R T S : Type*}
     infer_instance
   let lT := (IsScalarTower.toAlgHom R T Tₐ).toLinearMap
   let lS := (IsScalarTower.toAlgHom R S Sₐ).toLinearMap
+  let q := IsLocalization.Away.mapₐ Tₐ Sₐ π (algebraMap R T a)
+  have hmap : IsLocalizedModule.map (.powers a) lT lS π.toLinearMap = q.toLinearMap := by
+    apply IsLocalizedModule.linearMap_ext (.powers a) lT lS
+    rw [IsLocalizedModule.map_comp]
+    refine LinearMap.ext fun t ↦ ?_
+    simp [q, lT, lS]
   have h := (IsLocalizedModule.map_injective_iff_localizedModuleMap_injective lT lS).mpr hinj
-  apply IsLocalization.injective_of_map_algebraMap_zero (S := Tₐ)
-    (M := .powers (algebraMap R T a)) (IsLocalization.Away.mapₐ Tₐ Sₐ π _).toRingHom
-  intro t ht
-  apply (injective_iff_map_eq_zero _).mp h
-  have hlT : lT t = algebraMap T Tₐ t := IsScalarTower.toAlgHom_apply R T Tₐ t
-  rw [← hlT, IsLocalizedModule.map_apply]
-  simpa only [lS, AlgHom.toLinearMap_apply, IsScalarTower.toAlgHom_apply, AlgHom.toRingHom_eq_coe,
-    AlgHom.coe_toRingHom, IsLocalization.Away.mapₐ_apply, IsLocalization.Away.map_eq] using ht
+  rw [hmap] at h
+  simpa only [AlgHom.coe_toLinearMap, q, Localization.awayMapₐ] using h
 
 end AlgHom
 
@@ -77,15 +77,10 @@ theorem exists_finitePresentation_away_of_finiteType {R S : Type*}
   obtain ⟨n, φ, hφ⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp
     (inferInstance : Algebra.FiniteType R S)
   let P := MvPolynomial (Fin n) R
-  -- View the ideal of relations as a submodule of a free module of rank one.
-  let e := LinearEquiv.funUnique Unit P P
-  let K : Submodule P P := RingHom.ker φ.toRingHom
-  obtain ⟨s, hs, hrel⟩ := (K.comap e.toLinearMap).exists_finset_smul_mem_span_of_isDomain
-  let I : Ideal P := Ideal.span (↑(s.image e) : Set P)
-  have hI : I ≤ K :=
-    Ideal.span_le.mpr (by
-      rw [Finset.coe_image]
-      exact Set.image_subset_iff.mpr hs)
+  let K : Ideal P := RingHom.ker φ.toRingHom
+  obtain ⟨s, hs, hrel⟩ := K.exists_finset_smul_mem_span_of_isDomain
+  let I : Ideal P := Ideal.span (s : Set P)
+  have hI : I ≤ K := Ideal.span_le.mpr hs
   have hIker (x : P) (hx : x ∈ I) : φ x = 0 :=
     RingHom.mem_ker.mp (hI hx)
   let T := P ⧸ I
@@ -95,26 +90,15 @@ theorem exists_finitePresentation_away_of_finiteType {R S : Type*}
   have hπ : Function.Surjective π := by
     rw [hcoe]
     exact Ideal.Quotient.lift_surjective_of_surjective I hIker hφ
-  have : Algebra.FinitePresentation R T := Algebra.FinitePresentation.quotient ⟨s.image e, rfl⟩
+  have : Algebra.FinitePresentation R T := Algebra.FinitePresentation.quotient ⟨s, rfl⟩
   have htorsion (t : T) (ht : π t = 0) : ∃ b : R, b ≠ 0 ∧ b • t = 0 := by
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective t
     have hx : x ∈ K := RingHom.mem_ker.mpr (by
       rw [hcoe, Ideal.Quotient.lift_mk] at ht
       exact ht)
-    have hxe : e.symm x ∈ K.comap e.toLinearMap := by
-      rw [Submodule.mem_comap, LinearEquiv.coe_coe, e.apply_symm_apply]
-      exact hx
-    obtain ⟨b, hb, hbx⟩ := hrel (e.symm x) hxe
-    have hm := Submodule.mem_map_of_mem hbx (f := e.toLinearMap)
-    rw [Submodule.map_span, ← Finset.coe_image] at hm
-    have he : e (b • e.symm x) = b • x := by
-      rw [← LinearEquiv.coe_coe, LinearMap.map_smul_of_tower,
-        LinearEquiv.coe_coe, e.apply_symm_apply]
-    have hbxI : b • x ∈ I := by
-      simpa only [LinearEquiv.coe_coe, he] using hm
-    have hz := (Ideal.Quotient.eq_zero_iff_mem).mpr hbxI
-    exact ⟨b, nonZeroDivisors.ne_zero hb, by
-      simpa only [← Ideal.Quotient.mkₐ_eq_mk R I, map_smul] using hz⟩
+    obtain ⟨b, hb, hbxI⟩ := hrel x hx
+    have hz : Ideal.Quotient.mk I (b • x) = 0 := (Ideal.Quotient.eq_zero_iff_mem).mpr hbxI
+    exact ⟨b, hb, by simpa only [← Ideal.Quotient.mkₐ_eq_mk R I, map_smul] using hz⟩
   obtain ⟨a, ha₀, hmap⟩ := π.exists_bijective_awayMap_of_torsion_ker hπ htorsion
   refine ⟨a, ha₀, ?_⟩
   rw [← π.commutes a]

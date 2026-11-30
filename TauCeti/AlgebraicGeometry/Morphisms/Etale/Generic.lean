@@ -54,7 +54,8 @@ theorem etaleAt_genericPoint_iff_isSeparable_functionField [LocallyOfFiniteType 
     simpa only [map_zero] using (f.appLE_injective_of_isDominant U V hVU).ne ha
   let r := algebraMap Γ(Y, U) Γ(X, V) a
   have hr : r ∉ (hV.primeIdealOf ⟨_, hxV⟩).asIdeal := by
-    rw [hV.primeIdealOf_genericPoint, genericPoint_eq_bot_of_affine]
+    rw [hV.primeIdealOf_genericPoint, genericPoint_eq_bot_of_affine, PrimeSpectrum.asIdeal_bot,
+      Ideal.mem_bot]
     exact haV
   obtain ⟨W, hxW, _⟩ := HasRingHomProperty.exists_ι_comp_of_away @LocallyOfFinitePresentation
     hU hV hVU hxV r hr (RingHom.finitePresentation_algebraMap.mpr hfp)
