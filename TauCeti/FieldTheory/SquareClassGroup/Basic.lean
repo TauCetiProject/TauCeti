@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Even
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+import TauCeti.Data.ZMod.Two
 
 /-!
 # The square-class group `Kˣ ⧸ (Kˣ)²`
@@ -112,8 +113,6 @@ theorem squareClass_pow (u : Kˣ) (n : ℕ) : squareClass (u ^ n) = n • square
 theorem squareClass_sq_mul (w u : Kˣ) : squareClass (w ^ 2 * u) = squareClass u :=
   (squareClass_eq_iff_isSquare_mul _ _).mpr ⟨w * u, by rw [sq]; ac_rfl⟩
 
-private theorem zmod_two_eq_zero_or_one : ∀ t : ZMod 2, t = 0 ∨ t = 1 := by decide
-
 /-- A `ZMod 2`-linear combination of square classes is the class of the corresponding subset
 product (the subset where the coefficient is `1`). -/
 private theorem sum_smul_squareClass {ι : Type*} (S : Finset ι)
@@ -121,7 +120,7 @@ private theorem sum_smul_squareClass {ι : Type*} (S : Finset ι)
     ∑ i ∈ S, g i • squareClass (d i) = squareClass (∏ i ∈ S with g i = 1, d i) := by
   rw [squareClass_prod, Finset.sum_filter]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rcases zmod_two_eq_zero_or_one (g i) with h | h
+  rcases ZMod.eq_zero_or_eq_one (g i) with h | h
   · rw [h, zero_smul]; exact (ite_eq_right (by decide)).symm
   · rw [h, one_smul]; exact (ite_eq_left rfl).symm
 
@@ -144,7 +143,7 @@ theorem linearIndependent_squareClass_iff {ι : Type*} (d : ι → Kˣ) :
     constructor
     · use i
       rw [hS, Finset.mem_filter]
-      exact ⟨hi, (zmod_two_eq_zero_or_one (g i)).resolve_left hgi⟩
+      exact ⟨hi, (ZMod.eq_zero_or_eq_one (g i)).resolve_left hgi⟩
     · rwa [← squareClass_eq_zero_iff, ← sum_smul_squareClass]
   · -- A nonempty square subset product would give a nontrivial linear dependence.
     intro ⟨S, ⟨_, _⟩, _⟩
