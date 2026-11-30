@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev
 import TauCeti.Analysis.Convex.Segment
-import TauCeti.Analysis.Fredholm.ContinuousFamily
-import TauCeti.Analysis.Fredholm.SemiFredholm
 
 /-!
 # The index along the capped exchange family does not depend on the map over the core
@@ -49,8 +47,9 @@ coefficient field. The coefficient fields do not depend on `ν` off `K` and are 
 in `(ν, z)` over `K`, so the operators `D_{u_ν}` depend continuously on `ν` in the operator norm
 (`TauCeti.SymplecticForm.continuous_floerConformalSobolevOperator_add_projIcc_smul_sub`), and along
 a continuous family of operators with finite-dimensional kernel and closed range the Fredholm
-property and the index are constant (`Continuous.isFredholm_iff_of_preconnectedSpace`,
-`Continuous.index_eq_of_preconnectedSpace`).
+property and the index are constant
+(`isFredholm_iff_and_index_eq_floerConformalSobolevOperator_add_projIcc_smul_sub`, in the same
+namespace).
 
 The target is a symplectic vector space.
 
@@ -330,17 +329,12 @@ private theorem isFredholm_iff_and_index_eq_of_cappedExchange_map (ω : Symplect
   -- The operators form a continuous family from `u` at `ν = 0` to `u'` at `ν = 1`, with
   -- finite-dimensional kernels and closed ranges.
   have hρ := isWeight_cappedCylindricalWeight
-  have hT := ω.continuous_floerConformalSobolevOperator_add_projIcc_smul_sub
+  exact ω.isFredholm_iff_and_index_eq_floerConformalSobolevOperator_add_projIcc_smul_sub
     hρ.isOpen.measurableSet hK (fun z hz ↦ hJ z (hKU hz)) (fun z hz y _ ↦ hK₀ 1 z hz y)
     (fun z hz y _ ↦ hK₀ Complex.I z hz y) (fun z hz ↦ hu z (hKU hz)) hu'
     (fun z hz ↦ hρ.continuousOn.continuousAt (hρ.isOpen.mem_nhds (hKU hz)))
-    (fun z hz ↦ hρ.pos z (hKU hz)) hu'u fun ν ↦ (hfam ν).2.2
-  have hFred := hT.isFredholm_iff_of_preconnectedSpace (fun ν ↦ (hfam ν).1) fun ν ↦ (hfam ν).2.1
-  have h0 : u + (projIcc 0 1 zero_le_one (0 : ℝ) : ℝ) • (u' - u) = u := by simp
-  have h1 : u + (projIcc 0 1 zero_le_one (1 : ℝ) : ℝ) • (u' - u) = u' := by simp
-  refine ⟨by simpa only [h0, h1] using hFred 1 0, fun h ↦ ?_⟩
-  have := hT.index_eq_of_preconnectedSpace (fun ν ↦ (hFred ν 0).2 (by rwa [h0])) 1 0
-  rwa [h0, h1] at this
+    (fun z hz ↦ hρ.pos z (hKU hz)) hu'u (fun ν ↦ (hfam ν).2.2) (fun ν ↦ (hfam ν).1)
+    fun ν ↦ (hfam ν).2.1
 
 /-- **The Fredholm property along the capped exchange family does not depend on the map over the
 core.** Let `(J, K_c)` satisfy the hypotheses of the semi-Fredholm theorems of the member

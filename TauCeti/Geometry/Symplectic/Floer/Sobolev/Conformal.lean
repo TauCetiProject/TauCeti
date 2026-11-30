@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Fredholm.ContinuousFamily
+import TauCeti.Analysis.Fredholm.SemiFredholm
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
@@ -75,7 +77,9 @@ it is continuous jointly in `μ` and the domain point
 (`continuousAt_floerConformalJetCoeff_add_smul_sub`). So when `u'` agrees with `u` near every
 point off a compact set, the realizations along the members of the segment depend continuously on
 the parameter in operator norm (`continuous_floerConformalSobolevOperator_add_projIcc_smul_sub`),
-which compares the operators along two maps.
+which compares the operators along two maps: when every member has finite-dimensional kernel and
+closed range, the realization along `u'` is Fredholm exactly when that along `u` is, with the same
+index (`isFredholm_iff_and_index_eq_floerConformalSobolevOperator_add_projIcc_smul_sub`).
 Translating the data by `v` changes the coefficient field only through the point at which the
 weight is read (`TauCeti.SymplecticForm.floerConformalJetCoeff_comp_add_right`), so at `w` with
 `w + v = z` it differs from the coefficient field at `z` by at most `|1 - √ρ(z) / √ρ(w)|` times
@@ -767,5 +771,46 @@ theorem ae_snd_eq_zero_of_mem_H1_of_ae_add_eq_zero (ω : SymplecticForm V)
   have hc0 : (x z).2.2 = 0 := h₀.positive.anisotropic _ (by simpa using hz)
   rw [hc0, map_zero, add_zero] at hz'
   exact Prod.ext hz' hc0
+
+end TauCeti.SymplecticForm
+
+namespace TauCeti.SymplecticForm
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The Fredholm property and the index along a segment of maps.** Under the hypotheses of
+`continuous_floerConformalSobolevOperator_add_projIcc_smul_sub`, let the realizations
+`D : W^{1,2}_0(U, V) → L²(U, V)` along every member `u + c(ν) (u' - u)` of the segment from `u`
+to `u'` have finite-dimensional kernel and closed range. Then `D_{u'}` is Fredholm exactly when
+`D_u` is, and then the two have the same index: the realizations form a continuous family over the
+connected parameter line. -/
+theorem isFredholm_iff_and_index_eq_floerConformalSobolevOperator_add_projIcc_smul_sub
+    (ω : SymplecticForm V) {U K : Set (ℝ × ℝ)} (hU : MeasurableSet U) (hK : IsCompact K)
+    {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {u u' : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 1 (uncurry J) (z, y))
+    (hKs : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 2 (uncurry Ks) (z, y))
+    (hKt : ∀ z ∈ K, ∀ y ∈ segment ℝ (u z) (u' z), ContDiffAt ℝ 2 (uncurry Kt) (z, y))
+    (hu : ∀ z ∈ K, ContDiffAt ℝ 1 u z) (hu' : ∀ z ∈ K, ContDiffAt ℝ 1 u' z)
+    (hρ : ∀ z ∈ K, ContinuousAt ρ z) (hρp : ∀ z ∈ K, 0 < ρ z)
+    (hu'u : ∀ z ∈ U, z ∉ K → u' =ᶠ[𝓝 z] u)
+    (hM : ∀ ν : ℝ, MemLp (ω.floerConformalJetCoeff ρ J Ks Kt
+      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u))) ∞ (volume.restrict U))
+    (hker : ∀ ν : ℝ, FiniteDimensional ℝ (ω.floerConformalSobolevOperator U ρ J Ks Kt
+      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u))).ker)
+    (hrange : ∀ ν : ℝ, IsClosed ((ω.floerConformalSobolevOperator U ρ J Ks Kt
+      (u + (projIcc 0 1 zero_le_one ν : ℝ) • (u' - u))).range : Set (Lp V 2 (volume.restrict U)))) :
+    ((ω.floerConformalSobolevOperator U ρ J Ks Kt u').IsFredholm ↔
+      (ω.floerConformalSobolevOperator U ρ J Ks Kt u).IsFredholm) ∧
+    ((ω.floerConformalSobolevOperator U ρ J Ks Kt u).IsFredholm →
+      (ω.floerConformalSobolevOperator U ρ J Ks Kt u').index =
+        (ω.floerConformalSobolevOperator U ρ J Ks Kt u).index) := by
+  have hT := ω.continuous_floerConformalSobolevOperator_add_projIcc_smul_sub hU hK hJ hKs hKt hu
+    hu' hρ hρp hu'u hM
+  have hFred := hT.isFredholm_iff_of_preconnectedSpace hker hrange
+  have h0 : u + (projIcc 0 1 zero_le_one (0 : ℝ) : ℝ) • (u' - u) = u := by simp
+  have h1 : u + (projIcc 0 1 zero_le_one (1 : ℝ) : ℝ) • (u' - u) = u' := by simp
+  refine ⟨by simpa only [h0, h1] using hFred 1 0, fun h ↦ ?_⟩
+  have := hT.index_eq_of_preconnectedSpace (fun ν ↦ (hFred ν 0).2 (by rwa [h0])) 1 0
+  rwa [h0, h1] at this
 
 end TauCeti.SymplecticForm
