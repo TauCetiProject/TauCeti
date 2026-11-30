@@ -34,8 +34,7 @@ theorem sign_addRight_one (n : ℕ) [NeZero n] :
     Equiv.Perm.sign (Equiv.addRight (1 : ZMod n)) = (-1) ^ (n - 1) := by
   have h : (ZMod.finEquiv n).toEquiv.permCongr (finRotate n) = Equiv.addRight 1 := by
     ext i
-    rw [Equiv.permCongr_apply, finRotate_apply, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
-      map_add, map_one, ← RingEquiv.coe_toEquiv, Equiv.apply_symm_apply, Equiv.coe_addRight]
+    simp [Equiv.permCongr_apply, finRotate_apply]
   rw [← h, Equiv.Perm.sign_permCongr, sign_finRotate]
 
 end ZMod

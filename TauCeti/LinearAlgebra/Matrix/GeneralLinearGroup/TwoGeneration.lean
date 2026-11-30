@@ -60,49 +60,49 @@ namespace TauCeti
 
 section Cycle
 
-variable {k : Type*} [CommRing k] {m : ℕ}
+variable {k : Type*} [CommRing k] {n : ℕ} [NeZero n]
 
 /-- The **twisted cyclic matrix** `diag(t) · P`, where `P` is the permutation matrix of the shift
 `i ↦ i + 1` of indices. It is written with the inverse shift `i ↦ i - 1`, so that conjugating by
 its permutation matrix moves the indices of a transvection to `(i + 1, j + 1)`. -/
-noncomputable def cycleGL (t : ZMod (m + 2) → kˣ) : GL (ZMod (m + 2)) k :=
-  diagGL t * (permutationGL (k := k) (Equiv.addRight (1 : ZMod (m + 2))).symm)⁻¹
+noncomputable def cycleGL (t : ZMod n → kˣ) : GL (ZMod n) k :=
+  diagGL t * (permutationGL (k := k) (Equiv.addRight (1 : ZMod n)).symm)⁻¹
 
 /-- The twisted cyclic matrix is the diagonal matrix of `t` times the inverse of the permutation
 matrix of the inverse shift `i ↦ i - 1`. -/
-theorem cycleGL_def (t : ZMod (m + 2) → kˣ) :
-    cycleGL t = diagGL t * (permutationGL (k := k) (Equiv.addRight (1 : ZMod (m + 2))).symm)⁻¹ :=
+theorem cycleGL_def (t : ZMod n → kˣ) :
+    cycleGL t = diagGL t * (permutationGL (k := k) (Equiv.addRight (1 : ZMod n)).symm)⁻¹ :=
   (rfl)
 
 /-- The entries of the twisted cyclic matrix: the `(i, j)` entry is `t i` when `i = j + 1` and `0`
 otherwise. -/
 @[simp]
-theorem coe_cycleGL_apply (t : ZMod (m + 2) → kˣ) (i j : ZMod (m + 2)) :
-    (cycleGL t : Matrix (ZMod (m + 2)) (ZMod (m + 2)) k) i j =
+theorem coe_cycleGL_apply (t : ZMod n → kˣ) (i j : ZMod n) :
+    (cycleGL t : Matrix (ZMod n) (ZMod n) k) i j =
       if i = j + 1 then (t i : k) else 0 := by
   rw [cycleGL_def, ← map_inv, coe_mul_permutationGL_apply, diagGL_coe, Matrix.diagonal_apply]
   simp
 
 /-- Conjugation by the twisted cyclic matrix shifts the indices of a transvection by one and
 rescales its parameter by the ratio of the diagonal entries. -/
-theorem cycleGL_mul_transvectionUnit_mul_inv (t : ZMod (m + 2) → kˣ) {i j : ZMod (m + 2)}
+theorem cycleGL_mul_transvectionUnit_mul_inv (t : ZMod n → kˣ) {i j : ZMod n}
     (hij : i ≠ j) (hij' : i + 1 ≠ j + 1) (c : k) :
     cycleGL t * transvectionUnit hij c * (cycleGL t)⁻¹ =
       transvectionUnit hij' ((t (i + 1) : k) * c * ((t (j + 1))⁻¹ : kˣ)) := by
   have hP := (permutationGL_inv_mul_transvectionUnit_mul_permutationGL (A := k)
-    (Equiv.addRight (1 : ZMod (m + 2))).symm hij c).trans
+    (Equiv.addRight (1 : ZMod n)).symm hij c).trans
       (transvectionUnit_congr _ hij' (by simp) (by simp) c)
   rw [cycleGL_def, _root_.mul_inv_rev, inv_inv, ← diagGL_mul_transvectionUnit_mul_inv hij', ← hP]
   group
 
 /-- The determinant of the twisted cyclic matrix is the product of its diagonal entries times
-`(-1) ^ (m + 1)`, the sign of the shift (`ZMod.sign_addRight_one`). -/
+`(-1) ^ (n - 1)`, the sign of the shift (`ZMod.sign_addRight_one`). -/
 @[simp]
-theorem det_cycleGL (t : ZMod (m + 2) → kˣ) :
-    GeneralLinearGroup.det (cycleGL t) = (∏ i, t i) * (-1) ^ (m + 1) := by
+theorem det_cycleGL (t : ZMod n → kˣ) :
+    GeneralLinearGroup.det (cycleGL t) = (∏ i, t i) * (-1) ^ (n - 1) := by
   rw [cycleGL_def, map_mul, map_inv, det_diagGL, det_permutationGL, Equiv.Perm.sign_symm,
-    ZMod.sign_addRight_one, show m + 2 - 1 = m + 1 by omega, map_pow, ← inv_pow]
-  simp
+    ZMod.sign_addRight_one]
+  simp [← inv_pow]
 
 end Cycle
 
@@ -132,8 +132,7 @@ private theorem transvectionUnit_add_one_mem (hY : cycleGL t ∈ H) {i j : ZMod 
     (((t (i + 1))⁻¹ : (ZMod p)ˣ) * d * (t (j + 1) : ZMod p))
   have hd : (t (i + 1) : ZMod p) * (((t (i + 1))⁻¹ : (ZMod p)ˣ) * d * (t (j + 1) : ZMod p)) *
       (((t (j + 1))⁻¹ : (ZMod p)ˣ) : ZMod p) = d := by
-    simp only [← mul_assoc, Units.mul_inv, one_mul]
-    rw [mul_assoc, Units.mul_inv, mul_one]
+    simp only [← mul_assoc, Units.mul_inv, one_mul, Units.mul_inv_cancel_right]
   rw [hd] at h
   rw [← h]
   exact H.mul_mem (H.mul_mem hY (hmem _)) (H.inv_mem hY)
@@ -181,11 +180,7 @@ private theorem transvectionUnit_zero_mem_of_cycleGL_mem
       rw [← h, ZMod.val_zero] at hfval
       omega
     have hfe : f ≠ e := by
-      rw [hef]
-      intro h
-      have := congrArg (fun x ↦ x - f) h
-      simp only [sub_self, add_sub_cancel_left] at this
-      exact ZMod.zero_ne_one' m this
+      simpa [hef] using (ZMod.zero_ne_one' m).symm
     have hfe' : f = 0 + ((l + 1 : ℕ) : ZMod (m + 2)) := by rw [zero_add]
     have hstep : transvectionUnit hfe 1 ∈ H := by
       have hne : (0 : ZMod (m + 2)) + ((l + 1 : ℕ) : ZMod (m + 2)) ≠
@@ -231,7 +226,7 @@ theorem closure_transvectionUnit_cycleGL_eq_top {ω : (ZMod p)ˣ}
     Subgroup.subset_closure (Set.mem_insert _ _)
   have hY : cycleGL t ∈ H := Subgroup.subset_closure (Set.mem_insert_of_mem _ rfl)
   have hdetY : GeneralLinearGroup.det (cycleGL t) = ω := by
-    rw [det_cycleGL, ht, mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, mul_one]
+    simp [ht, mul_assoc, ← pow_add, ← two_mul, pow_mul]
   have hE : GeneralLinearGroup.det.ker ≤ H := by
     rw [← elementarySubgroup_eq_ker_det_of_euclideanDomain, elementarySubgroup_le_iff]
     exact fun i j hij d ↦ transvectionUnit_mem_of_cycleGL_mem H hX hY hij d
