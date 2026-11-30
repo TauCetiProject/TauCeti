@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Biclique partitions and the Graham–Pollak inequality
@@ -22,9 +23,9 @@ writes the adjacency matrix as `A = ∑ k, (a k b kᵀ + b k a kᵀ)`, so the qu
 `x ↦ 2 ∑ k, (∑ v ∈ X k, x v) (∑ v ∈ Y k, x v)`. This form vanishes on the subspace where every
 sum `∑ v ∈ X k, x v` vanishes, a subspace of codimension at most the number of bicliques. Hence
 the number of bicliques is at least the number of positive and at least the number of negative
-adjacency eigenvalues. Since the complete graph `Kₙ` has `n - 1` negative eigenvalues, this
-contains the Graham–Pollak theorem that the edges of `Kₙ` cannot be partitioned into fewer than
-`n - 1` complete bipartite graphs.
+adjacency eigenvalues. Together with the fact that the complete graph `Kₙ` has `n - 1` negative
+eigenvalues, which is not formalised here, this implies the Graham–Pollak theorem that the edges
+of `Kₙ` cannot be partitioned into fewer than `n - 1` complete bipartite graphs.
 
 ## Main definitions
 
@@ -35,7 +36,7 @@ contains the Graham–Pollak theorem that the edges of `Kₙ` cannot be partitio
 
 * `SimpleGraph.IsBicliquePartition.adjMatrix_eq_sum`: the adjacency matrix is the sum of the
   adjacency matrices `a k b kᵀ + b k a kᵀ` of the bicliques;
-* `SimpleGraph.IsBicliquePartition.dotProduct_adjMatrix_mulVec`: the quadratic form of the
+* `SimpleGraph.IsBicliquePartition.dotProduct_mulVec_adjMatrix_self`: the quadratic form of the
   adjacency matrix in terms of the sums over the sides of the bicliques;
 * `SimpleGraph.IsBicliquePartition.card_le`: the number of bicliques is at least the number of
   positive and at least the number of negative adjacency eigenvalues.
@@ -108,7 +109,7 @@ theorem adjMatrix_eq_sum [Fintype ι] [DecidableRel G.Adj] (h : G.IsBicliquePart
 
 /-- **The quadratic form of a biclique partition.** For a biclique partition of `G`, the quadratic
 form of the adjacency matrix is `x ↦ 2 ∑ k, (∑ v ∈ X k, x v) (∑ v ∈ Y k, x v)`. -/
-theorem dotProduct_adjMatrix_mulVec [Fintype V] [Fintype ι] [DecidableRel G.Adj]
+theorem dotProduct_mulVec_adjMatrix_self [Fintype V] [Fintype ι] [DecidableRel G.Adj]
     (h : G.IsBicliquePartition X Y) {R : Type*} [CommSemiring R] (x : V → R) :
     x ⬝ᵥ G.adjMatrix R *ᵥ x = 2 * ∑ k, (∑ v ∈ X k, x v) * ∑ v ∈ Y k, x v := by
   classical
@@ -136,7 +137,7 @@ theorem card_le [Fintype V] [DecidableEq V] [Fintype ι] [DecidableRel G.Adj]
     have hX (k : ι) : ∑ v ∈ X k, x v = 0 := by
       have := congrFun (LinearMap.mem_ker.1 hx) k
       simpa [M, mulVec, dotProduct, Set.indicator_apply, Finset.sum_ite_mem] using this
-    simp [h.dotProduct_adjMatrix_mulVec, hX]
+    simp [h.dotProduct_mulVec_adjMatrix_self, hX]
   -- This kernel has codimension at most the number of bicliques.
   have hW : Fintype.card V ≤ Fintype.card ι + finrank ℝ (LinearMap.ker M.mulVecLin) := by
     have := LinearMap.finrank_range_add_finrank_ker M.mulVecLin
@@ -145,12 +146,11 @@ theorem card_le [Fintype V] [DecidableEq V] [Fintype ι] [DecidableRel G.Adj]
     rw [finrank_fintype_fun_eq_card] at this
     omega
   -- The counts of positive and negative eigenvalues do not depend on the indexing.
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
   have hcard (p : ℝ → Prop) [DecidablePred p] :
       #{i | p (G.adjEigenvalues i)} = Fintype.card {i // p (hA.eigenvalues i)} := by
     rw [← Fintype.card_subtype]
-    exact Fintype.card_congr (e.subtypeEquiv fun i => by
-      simp [adjEigenvalues_def, Matrix.IsHermitian.eigenvalues, e])
+    exact Fintype.card_congr ((Fintype.equivOfCardEq (Fintype.card_fin _)).subtypeEquiv fun i => by
+      rw [Matrix.IsHermitian.eigenvalues_apply_equivOfCardEq, adjEigenvalues_def])
   have hpos := hA.card_pos_eigenvalues_add_finrank_le (W := LinearMap.ker M.mulVecLin)
     fun x hx => by simp [hform x hx]
   have hneg := hA.card_neg_eigenvalues_add_finrank_le (W := LinearMap.ker M.mulVecLin)
