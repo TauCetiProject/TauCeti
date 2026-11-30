@@ -79,7 +79,8 @@ theorem measureReal_infDist_row_span_shifted_ginibreComplex_lt_le
   have hrow : HasLaw (fun ω ↦ X ω i) (Measure.pi fun _ ↦ properComplexGaussianScalar) P :=
     hasLaw_pi_iff.mpr
       ⟨hind.precomp (g := fun j ↦ (i, j)) (fun _ _ h ↦ congrArg Prod.snd h), hentry i⟩
-  have htail := hrow.measureReal_infDist_add_smul_lt_le U (D i) a t hs
+  have htail :=
+    hrow.measureReal_infDist_add_smul_lt_le_of_pi_properComplexGaussianScalar U (D i) a t hs
   refine htail.trans ?_
   gcongr
   exact le_add_of_nonneg_right hs

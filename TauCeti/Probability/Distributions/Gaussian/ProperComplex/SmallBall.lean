@@ -142,7 +142,7 @@ open TauCeti.Probability
 
 /-- The gamma Chernoff bound for the distance of a shifted, scaled standard complex Gaussian
 vector to a fixed complex subspace. The distance threshold scales with the Gaussian coefficient. -/
-theorem measureReal_infDist_add_smul_lt_le
+theorem measureReal_infDist_add_smul_lt_le_of_pi_properComplexGaussianScalar
     {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω} {Y : Ω → ι → ℂ}
     (hY : HasLaw Y (Measure.pi fun _ ↦ properComplexGaussianScalar) P)
     (U : Submodule ℂ (EuclideanSpace ℂ ι)) (u : ι → ℂ) (a : ℂ) (t : ℝ) {s : ℝ} (hs : 0 ≤ s) :
