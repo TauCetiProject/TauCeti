@@ -38,14 +38,14 @@ construction of the Levi-Civita connection for an indefinite metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric`: a symmetric nondegenerate tangent bilinear
   form of class `C^k`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofLE`: the same metric read at a lower
-  regularity, with `ofLE_self` and `ofLE_ofLE`.
+  regularity, with `ofLE_refl` and `ofLE_ofLE`.
 * `TauCeti.Manifold.tangentBilinFormInCoordinates`: a tangent bilinear form read in a
   tangent-bundle trivialization, with its symmetry and nondegeneracy on the base set.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.inCoordinates`: the metric read in a
   tangent-bundle trivialization, with its symmetry, nondegeneracy and regularity on the base set.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.chartMetric`: the metric read in the chart at a
   point, a field of symmetric nondegenerate bilinear forms on the chart target, of class `C^k`
-  there.
+  there for `k ≤ ∞`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.flat`: its fibrewise flat musical equivalence,
   for a finite-dimensional model space.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.sharp`: the inverse musical equivalence, for a
@@ -153,7 +153,7 @@ theorem ofLE_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {l : �
 
 /-- Lowering the regularity of a metric of class `C^k` to `C^k` gives the same metric. -/
 @[simp]
-theorem ofLE_self (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) (hkk : k ≤ k) :
+theorem ofLE_refl (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) (hkk : k ≤ k) :
     g.ofLE hkk = g :=
   ext fun _ _ _ ↦ rfl
 
