@@ -131,28 +131,30 @@ theorem exists_equiv_norm_inv_pow_apply_le_of_one_lt_aroots (f : End ℝ E)
     (norm_nonneg x)
 
 /-- **Uniform expansion of a power.** If all the complex characteristic roots of `f` are
-expanding, some positive power of `f` at least doubles every norm. -/
-theorem exists_two_mul_norm_le_norm_pow_apply_of_one_lt_aroots (f : End ℝ E)
-    (hf : ∀ z ∈ f.charpoly.aroots ℂ, 1 < ‖z‖) :
-    ∃ N : ℕ, 0 < N ∧ ∀ x : E, 2 * ‖x‖ ≤ ‖(f ^ N) x‖ := by
+expanding, then for every `c`, some positive power of `f` multiplies every norm by at least `c`. -/
+theorem exists_mul_norm_le_norm_pow_apply_of_one_lt_aroots (f : End ℝ E)
+    (hf : ∀ z ∈ f.charpoly.aroots ℂ, 1 < ‖z‖) (c : ℝ) :
+    ∃ N : ℕ, 0 < N ∧ ∀ x : E, c * ‖x‖ ≤ ‖(f ^ N) x‖ := by
   obtain ⟨e, rfl, C, r, hC, hr0, hr1, h⟩ :=
     f.exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots hf
-  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (show 0 < 1 / (2 * C) by positivity) hr1
-  have hinv (k : ℕ) (x : E) : ((e.symm : End ℝ E) ^ k) (((e : End ℝ E) ^ k) x) = x := by
-    induction k generalizing x with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ (e.symm : End ℝ E), pow_succ' (e : End ℝ E), mul_apply_eq_comp,
-        mul_apply_eq_comp]
-      simpa using ih x
+  set c' := max c 1
+  have hc' : 0 < c' := lt_max_of_lt_right one_pos
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (show 0 < 1 / (c' * C) by positivity) hr1
   refine ⟨n + 1, n.succ_pos, fun x ↦ ?_⟩
   have hle := h (n + 1) (((e : End ℝ E) ^ (n + 1)) x)
+  have hinv : (⇑(e.symm : End ℝ E))^[n + 1] ((⇑(e : End ℝ E))^[n + 1] x) = x :=
+    Function.LeftInverse.iterate (fun y ↦ e.symm_apply_apply y) (n + 1) x
+  simp only [pow_apply_eq_iterate] at hle ⊢
   rw [hinv] at hle
   have hrn : r ^ (n + 1) ≤ r ^ n := pow_le_pow_of_le_one hr0.le hr1.le n.le_succ
-  have hCr : C * r ^ (n + 1) ≤ 1 / 2 := by
-    calc C * r ^ (n + 1) ≤ C * (1 / (2 * C)) := by gcongr; exact hrn.trans hn.le
-      _ = 1 / 2 := by field_simp
-  have := norm_nonneg (((e : End ℝ E) ^ (n + 1)) x)
-  nlinarith
+  have hCr : C * r ^ (n + 1) ≤ 1 / c' := by
+    calc C * r ^ (n + 1) ≤ C * (1 / (c' * C)) := by gcongr; exact hrn.trans hn.le
+      _ = 1 / c' := by field_simp
+  have := norm_nonneg ((⇑(e : End ℝ E))^[n + 1] x)
+  have hcx : c * ‖x‖ ≤ c' * ‖x‖ := mul_le_mul_of_nonneg_right (le_max_left c 1) (norm_nonneg x)
+  have hx : ‖x‖ ≤ 1 / c' * ‖(⇑(e : End ℝ E))^[n + 1] x‖ :=
+    hle.trans (mul_le_mul_of_nonneg_right hCr this)
+  rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ hc', mul_comm] at hx
+  exact hcx.trans hx
 
 end LinearMap

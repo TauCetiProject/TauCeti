@@ -42,16 +42,10 @@ example : ∃ δ > 0, IsPositivelyExpansive (toralEndomorphism !![(2 : ℤ), 0; 
 /-- **Check.** The toral endomorphism of `!![2, 0; 0, 2]` is not injective: it sends `([1/2], 0)`
 and `0` to `0`. -/
 example : ¬ Function.Injective (toralEndomorphism !![(2 : ℤ), 0; 0, 2]) := by
-  intro h
-  have hx : toralEndomorphism !![(2 : ℤ), 0; 0, 2] ![((1 / 2 : ℝ) : UnitAddCircle), 0] =
-      toralEndomorphism !![(2 : ℤ), 0; 0, 2] 0 := by
-    ext k
-    fin_cases k <;> norm_num [Fin.sum_univ_two, ← AddCircle.coe_zsmul]
-  -- `[1/2] = 0` would give an integer `n` with `n = 1/2`, so `2 * n = 1`.
-  obtain ⟨n, hn⟩ := (AddCircle.coe_eq_zero_iff _).1 (congr_fun (h hx) 0)
-  have h2 : 2 * n = 1 := by
-    rw [zsmul_one] at hn
-    exact_mod_cast show (2 * n : ℝ) = 1 by rw [hn]; norm_num
-  omega
+  have hmul : !![(2 : ℤ), 0; 0, 2] = !![1, 0; 0, 2] * !![2, 0; 0, 1] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  rw [hmul, toralEndomorphism_mul]
+  exact fun h ↦ not_injective_toralEndomorphism_two_zero_zero_one (Function.Injective.of_comp h)
 
 end TauCeti.ToralExpansiveExamples

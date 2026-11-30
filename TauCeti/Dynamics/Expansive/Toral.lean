@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Dynamics.Expansive
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 import TauCeti.Analysis.Normed.Operator.SpectralPower
 
 /-!
@@ -18,8 +19,8 @@ Let `A` be an integer matrix all of whose complex eigenvalues have modulus `> 1`
 Then the toral endomorphism `TauCeti.toralEndomorphism A` of `UnitAddTorus ι = (ℝ / ℤ)^ι`, with
 its sup metric, is positively expansive (`TauCeti.isPositivelyExpansive_toralEndomorphism`).
 
-By `LinearMap.exists_two_mul_norm_le_norm_pow_apply_of_one_lt_aroots`, some power `B = A^N` of
-the real matrix at least doubles every sup norm. Choose `δ > 0` with `‖B‖ δ < 1/2`. If two points
+By `LinearMap.exists_mul_norm_le_norm_pow_apply_of_one_lt_aroots`, some power `B = A^N` of the
+real matrix at least doubles every sup norm. Choose `δ > 0` with `‖B‖ δ < 1/2`. If two points
 stayed `δ`-close at all times, their difference `d` would lift to a vector `v` with `‖v‖ = ‖d‖`
 and coordinates in `[-1/2, 1/2]`. Inductively `‖Bᵏ v‖ ≤ δ`: since `‖Bᵏ⁺¹ v‖ < 1/2`, the sup norm
 of `Bᵏ⁺¹ v` is the torus norm of its image `Tᴺ⁽ᵏ⁺¹⁾ d`, which is at most `δ`. But
@@ -27,12 +28,6 @@ of `Bᵏ⁺¹ v` is the torus norm of its image `Tᴺ⁽ᵏ⁺¹⁾ d`, which is
 
 ## Main results
 
-* `UnitAddTorus.norm_coe_pi_of_abs_le`: on vectors with coordinates in `[-1/2, 1/2]`,
-  the quotient map to the torus preserves the sup norm.
-* `UnitAddTorus.exists_coe_pi_eq`: every point of the torus lifts to such a vector of
-  the same norm.
-* `TauCeti.eq_zero_of_forall_norm_toralEndomorphism_iterate_le`: the key step, for a power of
-  the matrix that doubles norms.
 * `TauCeti.isPositivelyExpansive_toralEndomorphism`: expanding toral endomorphisms are positively
   expansive.
 -/
@@ -41,54 +36,13 @@ public section
 
 open Matrix Polynomial
 
-namespace UnitAddTorus
-
-variable {ι : Type*} [Fintype ι]
-
-/-- On vectors with coordinates in `[-1/2, 1/2]`, the quotient map `ℝ^ι → (ℝ / ℤ)^ι` preserves
-the sup norm. -/
-theorem norm_coe_pi_of_abs_le {t : ι → ℝ} (ht : ∀ i, |t i| ≤ 1 / 2) :
-    ‖(fun i ↦ (t i : UnitAddCircle) : UnitAddTorus ι)‖ = ‖t‖ := by
-  have hi (i : ι) : ‖(t i : UnitAddCircle)‖ = ‖t i‖ := by
-    rw [Real.norm_eq_abs]
-    exact (AddCircle.norm_coe_eq_abs_iff 1 one_ne_zero).2 (by simpa using ht i)
-  refine le_antisymm ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_)
-    ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_)
-  · exact (hi i).trans_le (norm_le_pi_norm t i)
-  · exact (hi i).symm.trans_le (norm_le_pi_norm (fun i ↦ (t i : UnitAddCircle)) i)
-
-/-- Every point of the torus `(ℝ / ℤ)^ι` is the image of a vector with coordinates in
-`[-1/2, 1/2]` and the same sup norm. -/
-theorem exists_coe_pi_eq (d : UnitAddTorus ι) :
-    ∃ t : ι → ℝ, (fun i ↦ (t i : UnitAddCircle)) = d ∧ (∀ i, |t i| ≤ 1 / 2) ∧ ‖t‖ = ‖d‖ := by
-  choose s hs using fun i ↦ QuotientAddGroup.mk_surjective (d i)
-  have hround (x : ℝ) : ((x - round x : ℝ) : UnitAddCircle) = x := by
-    rw [AddCircle.coe_sub, sub_eq_self, AddCircle.coe_eq_zero_iff]
-    exact ⟨round x, by simp⟩
-  have hcoe : (fun i ↦ ((s i - round (s i) : ℝ) : UnitAddCircle)) = d :=
-    funext fun i ↦ (hround (s i)).trans (hs i)
-  have habs (i : ι) : |s i - round (s i)| ≤ 1 / 2 := abs_sub_round (s i)
-  exact ⟨_, hcoe, habs, by rw [← norm_coe_pi_of_abs_le habs, hcoe]⟩
-
-end UnitAddTorus
-
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The toral endomorphism of `A` intertwines the real matrix action with the quotient map, for
-all iterates. -/
-theorem toralEndomorphism_iterate_coe_pi (A : Matrix ι ι ℤ) (n : ℕ) (t : ι → ℝ) :
-    (toralEndomorphism A)^[n] (fun i ↦ (t i : UnitAddCircle)) =
-      fun k ↦ ((((A.map ((↑) : ℤ → ℝ)).toLin' ^ n) t k : ℝ) : UnitAddCircle) := by
-  have hsemi : Function.Semiconj (fun t : ι → ℝ ↦ fun i ↦ (t i : UnitAddCircle))
-      (A.map ((↑) : ℤ → ℝ)).toLin' (toralEndomorphism A) := fun t ↦ by
-    rw [toLin'_apply, toralEndomorphism_coe_pi]
-  rw [← hsemi.iterate_right n t, FunLike.coe_pow_eq_iterate]
-
 /-- If a power `B = A^N` of the real matrix at least doubles every sup norm and `‖B‖ δ < 1/2`,
 then the only point of the torus whose forward orbit stays in the `δ`-ball around `0` is `0`. -/
-theorem eq_zero_of_forall_norm_toralEndomorphism_iterate_le (A : Matrix ι ι ℤ) {N : ℕ}
+private theorem eq_zero_of_forall_norm_toralEndomorphism_iterate_le (A : Matrix ι ι ℤ) {N : ℕ}
     (hdouble : ∀ v, 2 * ‖v‖ ≤ ‖((A.map ((↑) : ℤ → ℝ)).toLin' ^ N) v‖) {δ : ℝ}
     (hKδ : ‖LinearMap.toContinuousLinearMap ((A.map ((↑) : ℤ → ℝ)).toLin' ^ N)‖ * δ < 1 / 2)
     {d : UnitAddTorus ι} (hd : ∀ n, ‖(toralEndomorphism A)^[n] d‖ ≤ δ) : d = 0 := by
@@ -136,8 +90,8 @@ theorem isPositivelyExpansive_toralEndomorphism (A : Matrix ι ι ℤ)
     (hA : ∀ z ∈ (A.map ((↑) : ℤ → ℝ)).charpoly.aroots ℂ, 1 < ‖z‖) :
     ∃ δ > 0, IsPositivelyExpansive (toralEndomorphism A) δ := by
   obtain ⟨N, -, hdouble⟩ :=
-    (A.map ((↑) : ℤ → ℝ)).toLin'.exists_two_mul_norm_le_norm_pow_apply_of_one_lt_aroots
-      (by rwa [charpoly_toLin'])
+    (A.map ((↑) : ℤ → ℝ)).toLin'.exists_mul_norm_le_norm_pow_apply_of_one_lt_aroots
+      (by rwa [charpoly_toLin']) 2
   set K := ‖LinearMap.toContinuousLinearMap ((A.map ((↑) : ℤ → ℝ)).toLin' ^ N)‖
   have hK0 : 0 ≤ K := norm_nonneg _
   refine ⟨1 / (4 * (K + 1)), by positivity, isPositivelyExpansive_iff.2 fun x y hxy ↦ ?_⟩
