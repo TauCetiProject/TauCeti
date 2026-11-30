@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Dynamics.Ergodic.AddCircleAdd
 public import TauCeti.Dynamics.Ergodic.WeakMixing
-public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Basic
+public import TauCeti.Examples.Dynamics.Ergodic.FairBit
 public import TauCeti.MeasureTheory.Measure.AddCircle
-public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.NaturalDensity
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 
 /-!
@@ -44,8 +43,6 @@ open scoped ENNReal Topology
 
 namespace TauCeti.Examples.WeakMixing.Map
 
-open TauCeti.MeasureEntropyExamples
-
 /-! ### 1. Swap on two equiprobable points -/
 
 /-- The swap `Bool.not` is ergodic for the fair bit measure on `Bool`. -/
@@ -54,11 +51,11 @@ theorem ergodic_not_fairBit : Ergodic Bool.not fairBit := by
   have hmem : ∀ x, x ∈ s ↔ (!x) ∈ s := fun x ↦ by rw [← Set.mem_preimage, hs]
   by_cases ht : true ∈ s
   · have hf : false ∈ s := by simpa using (hmem true).mp ht
-    rw [show s = univ by ext b; cases b <;> simp [ht, hf]]
-    exact eventuallyEmptyOrUniv_iff'.mpr (.inr .rfl)
+    have hs_eq : s = univ := Set.eq_univ_of_forall fun b ↦ by cases b <;> assumption
+    exact eventuallyEmptyOrUniv_iff'.mpr (.inr (hs_eq ▸ .rfl))
   · have hf : false ∉ s := fun hf ↦ ht (by simpa using (hmem false).mp hf)
-    rw [show s = ∅ by ext b; cases b <;> simp [ht, hf]]
-    exact eventuallyEmptyOrUniv_iff'.mpr (.inl .rfl)
+    have hs_eq : s = ∅ := Set.eq_empty_of_forall_notMem fun b ↦ by cases b <;> assumption
+    exact eventuallyEmptyOrUniv_iff'.mpr (.inl (hs_eq ▸ .rfl))
 
 /-- For `A = B = {true}`, the two-point swap has correlation `1 / 2` at even times and `0` at odd
 times, so its Cesàro distance from `1 / 4` stays `1 / 4`. -/
@@ -78,8 +75,7 @@ theorem abs_sub_not_fairBit (n : ℕ) :
       funext b
       rw [Function.iterate_add_apply]
       simp [h2k]
-    rw [hiter, show ({true} : Set Bool) ∩ Bool.not ⁻¹' {true} = ∅ by ext b; cases b <;> simp,
-      measureReal_empty]
+    rw [hiter, Set.singleton_inter_eq_empty.mpr (by simp), measureReal_empty]
     norm_num
 
 /-- **The two-point swap is not weakly mixing** (`A = B = {true}`); see `ergodic_not_fairBit` for

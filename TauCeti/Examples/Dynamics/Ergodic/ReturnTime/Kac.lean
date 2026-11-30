@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.ReturnTime
-public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Basic
+public import TauCeti.Examples.Dynamics.Ergodic.FairBit
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.Probability.ConditionalProbability
 import Mathlib.MeasureTheory.Measure.Count
@@ -35,8 +35,6 @@ open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal
 
 namespace TauCeti.Examples.Kac
-
-open MeasureEntropyExamples
 
 /-- **Check.** On a probability singleton, under the identity every point returns to `univ` at
 time `1`, and the integral of the return time over `univ` is `1`. -/

@@ -34,7 +34,7 @@ generator theorem (`TauCeti.MeasureEntropyExamples.measureEntropy_fairBernoulli`
 
 public section
 
-open MeasureTheory Real TauCeti TauCeti.Probability
+open MeasureTheory Real TauCeti TauCeti.Examples TauCeti.Probability
 open scoped ENNReal
 
 namespace TauCeti.MeasureEntropyExamples

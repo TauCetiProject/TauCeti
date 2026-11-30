@@ -13,6 +13,8 @@ import Mathlib.Analysis.InnerProductSpace.MeanErgodic
 import Mathlib.Dynamics.Ergodic.Function
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Probability.Ergodic.BirkhoffLp
 
 /-!
 # Mean ergodic projection for measure-preserving maps
@@ -25,12 +27,10 @@ The main theorem, `birkhoffAverage_tendsto_metProjection`, says that the Birkhof
 composition operator converge in `L²` to this projection. It specializes Mathlib's von Neumann
 mean ergodic theorem
 `ContinuousLinearMap.tendsto_birkhoffAverage_orthogonalProjection` to the `L²` composition
-isometry, whose inner products with Birkhoff averages expand as Cesàro sums of correlations
-(`inner_birkhoffAverage_compMeasurePreserving`), and pairing with an invariant vector recovers the
-original inner product (`inner_birkhoffAverage_eq_of_fixed`). When `T` is
-ergodic on a probability space, `metProjection_eq_const_integral` identifies the projection with
-the constant class of the integral, giving Cesàro convergence of correlations
-`tendsto_cesaro_measureReal_inter_of_ergodic`.
+isometry. When `T` is ergodic on a probability space, `metProjection_eq_const_integral` identifies
+the projection with the constant class of the integral, giving the Cesàro correlation
+characterization of ergodicity (`ergodic_iff_tendsto_cesaro_measureReal_inter` and
+`tendsto_cesaro_measureReal_inter_of_ergodic`).
 -/
 
 public section
@@ -123,21 +123,6 @@ theorem metProjection_eq_const_integral [NormedSpace ℝ E] [IsProbabilityMeasur
   rw [sub_eq_zero] at hc_eq
   exact hp_const.trans (congrArg (Lp.const 2 μ) hc_eq.symm)
 
-omit [CompleteSpace E] in
-/-- The inner product with a Birkhoff average of the `L²` composition operator is the Cesàro sum
-of the iterated correlations. -/
-theorem inner_birkhoffAverage_compMeasurePreserving {Φ : Ω → Ω} (hΦ : MeasurePreserving Φ μ μ)
-    (F G : Lp E 2 μ) (N : ℕ) :
-    inner 𝕜 F (birkhoffAverage 𝕜
-        (Lp.compMeasurePreservingₗᵢ 𝕜 Φ hΦ).toContinuousLinearMap id N G) =
-      (N : 𝕜)⁻¹ * ∑ n ∈ Finset.range N,
-        inner 𝕜 F (Lp.compMeasurePreserving (Φ^[n]) (hΦ.iterate n) G) := by
-  simp only [birkhoffAverage, birkhoffSum, id_eq, inner_smul_right, inner_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [LinearIsometry.coe_toContinuousLinearMap, Lp.coe_compMeasurePreservingₗᵢ,
-    Lp.compMeasurePreserving_iterate]
-
 /-- The Birkhoff averages of the `L²` composition operator converge to the mean-ergodic
 projection onto its fixed space. -/
 theorem birkhoffAverage_tendsto_metProjection (T : Ω → Ω)
@@ -180,31 +165,6 @@ theorem tendsto_birkhoffAverage_inner_metProjection (T : Ω → Ω)
   ((continuous_id.inner continuous_const).tendsto _).comp
     (birkhoffAverage_tendsto_metProjection (𝕜 := 𝕜) T hT g)
 
-omit [CompleteSpace E] in
-/-- Pairing a Birkhoff average with an `L²` vector fixed by every iterate of `U` recovers the
-original inner product when `0 < N`. -/
-theorem inner_birkhoffAverage_eq_of_fixed {U : Ω → Ω} (hU : MeasurePreserving U μ μ)
-    (g F : Lp E 2 μ)
-    (hUF : ∀ n : ℕ, Lp.compMeasurePreserving (U^[n]) (hU.iterate n) F = F) {N : ℕ}
-    (hN : 0 < N) :
-    inner 𝕜 (birkhoffAverage 𝕜
-        (Lp.compMeasurePreservingₗᵢ 𝕜 U hU).toContinuousLinearMap id N g) F =
-      inner 𝕜 g F := by
-  simp only [birkhoffAverage, birkhoffSum, id_eq, inner_smul_left, sum_inner, map_inv₀,
-    map_natCast]
-  have hterm : ∀ n ∈ Finset.range N,
-      inner 𝕜 (((Lp.compMeasurePreservingₗᵢ 𝕜 U hU).toContinuousLinearMap^[n]) g) F =
-        inner 𝕜 g F := fun n _ ↦ by
-    rw [LinearIsometry.coe_toContinuousLinearMap, Lp.coe_compMeasurePreservingₗᵢ,
-      Lp.compMeasurePreserving_iterate]
-    calc
-      inner 𝕜 (Lp.compMeasurePreserving (U^[n]) (hU.iterate n) g) F
-          = inner 𝕜 (Lp.compMeasurePreserving (U^[n]) (hU.iterate n) g)
-              (Lp.compMeasurePreserving (U^[n]) (hU.iterate n) F) := by rw [hUF n]
-      _ = inner 𝕜 g F := Lp.inner_compMeasurePreserving (hU.iterate n) g F
-  rw [Finset.sum_congr rfl hterm]
-  exact cesaro_const (inner 𝕜 g F) hN
-
 end Probability
 
 namespace Probability
@@ -230,7 +190,28 @@ theorem tendsto_cesaro_measureReal_inter_of_ergodic {Ω : Type*} [MeasurableSpac
     rw [inner_birkhoffAverage_compMeasurePreserving hT.toMeasurePreserving]
     congr 1
     refine Finset.sum_congr rfl fun n _ ↦ ?_
-    simp [Lp.indicatorConstLp_compMeasurePreserving, L2.inner_indicatorConstLp_indicatorConstLp]
+    simp [Lp.indicatorConstLp_compMeasurePreserving,
+      L2.real_inner_indicatorConstLp_one_indicatorConstLp_one]
+
+/-- For a measure-preserving transformation on a zero-or-probability space, ergodicity is
+equivalent to Cesàro convergence of `μ.real (A ∩ T^[n] ⁻¹' B)` to `μ.real A * μ.real B` for all
+measurable sets `A` and `B`. -/
+theorem ergodic_iff_tendsto_cesaro_measureReal_inter {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsZeroOrProbabilityMeasure μ] {T : Ω → Ω} (hT : MeasurePreserving T μ μ) :
+    Ergodic T μ ↔
+      ∀ ⦃A B : Set Ω⦄, MeasurableSet A → MeasurableSet B →
+        Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, μ.real (A ∩ T^[n] ⁻¹' B))
+          atTop (𝓝 (μ.real A * μ.real B)) := by
+  refine ⟨fun h _ _ hA hB ↦ tendsto_cesaro_measureReal_inter_of_ergodic h hA hB, fun h ↦ ?_⟩
+  refine Ergodic.of_preimage_eq hT fun s hs hsinv ↦ ?_
+  have hconst : ∀ n : ℕ, μ.real (s ∩ T^[n] ⁻¹' s) = μ.real s := fun n ↦ by
+    rw [Function.IsFixedPt.preimage_iterate hsinv n, Set.inter_self]
+  have hlim : Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ _n ∈ Finset.range N, μ.real s)
+      atTop (𝓝 (μ.real s * μ.real s)) := by
+    simpa only [hconst] using h hs hs
+  have hsq : μ.real s * μ.real s = μ.real s :=
+    tendsto_nhds_unique hlim (tendsto_cesaro_const _)
+  exact μ.eventuallyEmptyOrUniv_of_measureReal_sq_eq hs.nullMeasurableSet hsq
 
 end Probability
 

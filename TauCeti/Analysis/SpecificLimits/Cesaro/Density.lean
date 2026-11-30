@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.NaturalDensity
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Data.Finset.Card
 import TauCeti.Order.Monotone.Basic
 
 /-!
@@ -53,19 +50,21 @@ private theorem hasNaturalDensity_superlevel_zero {a : ℕ → ℝ} (ha0 : ∀ n
   refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr (Nat.cast_nonneg _))
   rw [Finset.card_filter, Nat.cast_sum, Finset.mul_sum]
   refine Finset.sum_le_sum fun n _ ↦ ?_
-  by_cases hn : 1 / ((k : ℝ) + 1) ≤ a n
-  · simp only [Set.mem_ofPred_eq, hn, ↓reduceIte, Nat.cast_one]
+  split_ifs with hn
+  · rw [Set.mem_ofPred_eq] at hn
     have hpos : (0 : ℝ) < (k : ℝ) + 1 := by positivity
     calc
-      (1 : ℝ) = ((k : ℝ) + 1) * (1 / ((k : ℝ) + 1)) := by field_simp [hpos.ne']
+      ((1 : ℕ) : ℝ) = ((k : ℝ) + 1) * (1 / ((k : ℝ) + 1)) := by
+        norm_num
+        field_simp [hpos.ne']
       _ ≤ ((k : ℝ) + 1) * a n := mul_le_mul_of_nonneg_left hn hpos.le
-  · simp only [Set.mem_ofPred_eq, hn, ↓reduceIte, Nat.cast_zero]
+  · simp only [Nat.cast_zero]
     exact mul_nonneg (by positivity) (ha0 n)
 
 open Classical in
 private theorem exists_strictMono_threshold_of_hasNaturalDensity_zero {B : ℕ → Set ℕ}
     (hB : ∀ k : ℕ, HasNaturalDensity (B k) 0) :
-    ∃ M : ℕ → ℕ, M 0 = 0 ∧ StrictMono M ∧
+    ∃ M : ℕ → ℕ, StrictMono M ∧
       ∀ {k : ℕ}, 0 < k → ∀ N ≥ M k,
         ((Finset.range N).filter (· ∈ B k)).card / (N : ℝ) < 1 / ((k : ℝ) + 1) := by
   have hN0 : ∀ k : ℕ, ∃ N₀ : ℕ, ∀ N ≥ N₀,
@@ -76,7 +75,7 @@ private theorem exists_strictMono_threshold_of_hasNaturalDensity_zero {B : ℕ �
         rwa [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at this
   choose N₀ hN₀ using hN0
   let M : ℕ → ℕ := Nat.rec 0 fun k mk ↦ max (mk + 1) (N₀ (k + 1))
-  refine ⟨M, rfl, strictMono_nat_of_lt_succ fun k ↦
+  refine ⟨M, strictMono_nat_of_lt_succ fun k ↦
     Nat.lt_of_lt_of_le (Nat.lt_succ_self (M k)) (le_max_left _ _), ?_⟩
   rintro (_ | k) hk N hN
   · exact absurd hk (lt_irrefl 0)
@@ -84,7 +83,7 @@ private theorem exists_strictMono_threshold_of_hasNaturalDensity_zero {B : ℕ �
 
 open Classical in
 private theorem hasNaturalDensity_iUnion_block_zero {B : ℕ → Set ℕ} (hBmono : Monotone B)
-    {M : ℕ → ℕ} (hM0 : M 0 = 0) (hMstrict : StrictMono M)
+    {M : ℕ → ℕ} (hMstrict : StrictMono M)
     (hMN : ∀ {k : ℕ}, 0 < k → ∀ N ≥ M k,
       ((Finset.range N).filter (· ∈ B k)).card / (N : ℝ) < 1 / ((k : ℝ) + 1)) :
     HasNaturalDensity (⋃ k : ℕ, B k ∩ Set.Ico (M k) (M (k + 1))) 0 := by
@@ -98,7 +97,7 @@ private theorem hasNaturalDensity_iUnion_block_zero {B : ℕ → Set ℕ} (hBmon
     (Nat.one_div_le_one_div (le_max_left K₁ 1)).trans_lt hK₁
   refine ⟨M K, fun N hN ↦ ?_⟩
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
-  obtain ⟨k, hklo, hkhi⟩ := hMstrict.exists_mem_Ico (hM0 ▸ Nat.zero_le N)
+  obtain ⟨k, hklo, hkhi⟩ := hMstrict.exists_mem_Ico ((hMstrict.monotone (Nat.zero_le K)).trans hN)
   have hKk : K ≤ k := by
     by_contra hlt
     exact absurd hN (not_le.mpr (lt_of_lt_of_le hkhi
@@ -127,13 +126,13 @@ theorem exists_hasNaturalDensity_one_tendsto_of_tendsto_cesaro {a : ℕ → ℝ}
   -- Superlevel sets `B k = {n | 1 / (k + 1) ≤ a n}` are monotone in `k` and have density `0`.
   let B : ℕ → Set ℕ := fun k ↦ {n | 1 / ((k : ℝ) + 1) ≤ a n}
   have hBmono : Monotone B := fun _ _ hjk _ hn ↦ (Nat.one_div_le_one_div (α := ℝ) hjk).trans hn
-  obtain ⟨M, hM0, hMstrict, hMN⟩ := exists_strictMono_threshold_of_hasNaturalDensity_zero
+  obtain ⟨M, hMstrict, hMN⟩ := exists_strictMono_threshold_of_hasNaturalDensity_zero
     (hasNaturalDensity_superlevel_zero ha0 h)
   -- Excise `B k` on each block `[M k, M (k + 1))`.
   let Bad : Set ℕ := ⋃ k : ℕ, B k ∩ Set.Ico (M k) (M (k + 1))
   let J : Set ℕ := Badᶜ
   have hBad : HasNaturalDensity Bad 0 :=
-    hasNaturalDensity_iUnion_block_zero hBmono hM0 hMstrict hMN
+    hasNaturalDensity_iUnion_block_zero hBmono hMstrict hMN
   have hJ : HasNaturalDensity J 1 := by simpa only [J, sub_zero] using hBad.compl
   refine ⟨J, hJ, ?_⟩
   rw [Metric.tendsto_nhds]
@@ -141,7 +140,7 @@ theorem exists_hasNaturalDensity_one_tendsto_of_tendsto_cesaro {a : ℕ → ℝ}
   rw [Filter.eventually_inf_principal, Filter.eventually_atTop]
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
   refine ⟨M k, fun n hn hnJ ↦ ?_⟩
-  obtain ⟨j, hjlo, hjhi⟩ := hMstrict.exists_mem_Ico (hM0 ▸ Nat.zero_le n)
+  obtain ⟨j, hjlo, hjhi⟩ := hMstrict.exists_mem_Ico ((hMstrict.monotone (Nat.zero_le k)).trans hn)
   have hkj : k ≤ j := Nat.lt_succ_iff.mp (hMstrict.lt_iff_lt.mp (lt_of_le_of_lt hn hjhi))
   have hnot : n ∉ B j := fun hnj ↦ hnJ (Set.mem_iUnion.mpr ⟨j, hnj, hjlo, hjhi⟩)
   rw [Set.mem_ofPred_eq, not_le] at hnot
@@ -156,14 +155,11 @@ private theorem cesaro_sum_le_of_eventually_lt {a : ℕ → ℝ} {C ε : ℝ} (h
       (N : ℝ) * ε + (M : ℝ) * C + C * ((Finset.range N).filter (· ∈ Jᶜ)).card := by
   have hpt : ∀ n : ℕ, a n ≤ ε + ((if n < M then C else 0) + (if n ∈ Jᶜ then C else 0)) := by
     intro n
-    have hJc : 0 ≤ if n ∈ Jᶜ then C else 0 := by split_ifs <;> first | exact hC0 | exact le_rfl
-    by_cases hnM : n < M
-    · simp only [hnM, ↓reduceIte]; linarith [haC n]
-    · by_cases hnJ : n ∈ J
-      · simp only [hnM, ↓reduceIte, Set.mem_compl_iff, hnJ, not_true_eq_false, add_zero]
-        exact (hM n (not_lt.mp hnM) hnJ).le
-      · simp only [hnM, ↓reduceIte, Set.mem_compl_iff, hnJ, not_false_eq_true, zero_add]
-        linarith [haC n]
+    split_ifs with hnM _ hnJ
+    · linarith [haC n, hC0]
+    · linarith [haC n, hC0]
+    · linarith [haC n, hC0]
+    · linarith [hM n (not_lt.mp hnM) (Set.notMem_compl_iff.mp hnJ)]
   calc
     ∑ n ∈ Finset.range N, a n
         ≤ ∑ n ∈ Finset.range N, (ε + ((if n < M then C else 0) + (if n ∈ Jᶜ then C else 0))) :=

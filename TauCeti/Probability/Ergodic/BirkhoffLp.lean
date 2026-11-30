@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.BirkhoffSum.Average
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Dynamics.BirkhoffSum.Average
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
@@ -22,7 +26,9 @@ coercion `⇑g`. For another representative `f =ᵐ[μ] ⇑g`, compose with Math
 `QuasiMeasurePreserving.birkhoffAverage_ae_eq_of_ae_eq`.
 
 It also collects the `Lᵖ` (`1 ≤ p`) and `L¹` contractivity properties of pointwise Birkhoff
-averages under a measure-preserving map `T`.
+averages under a measure-preserving map `T`, together with the finite-horizon `L²` pairing
+identities `TauCeti.Probability.inner_birkhoffAverage_compMeasurePreserving` and
+`TauCeti.Probability.inner_birkhoffAverage_eq_of_fixed`.
 
 ## Main results
 
@@ -35,7 +41,10 @@ averages under a measure-preserving map `T`.
   boundedly on the target;
 * `MeasureTheory.MeasurePreserving.eLpNorm_birkhoffAverage_le` and
   `MeasureTheory.MeasurePreserving.integral_norm_birkhoffAverage_le` — `Lᵖ` (`1 ≤ p`) and `L¹`
-  contractivity of Birkhoff averaging.
+  contractivity of Birkhoff averaging;
+* `TauCeti.Probability.inner_birkhoffAverage_compMeasurePreserving` and
+  `TauCeti.Probability.inner_birkhoffAverage_eq_of_fixed` — inner products of `L²` Birkhoff
+  averages as Cesàro sums of correlations, and invariance when paired with a fixed vector.
 -/
 
 public section
@@ -113,3 +122,51 @@ theorem integral_norm_birkhoffAverage_le (hT : MeasurePreserving T μ μ)
   hf.integral_norm_le_integral_norm_of_eLpNorm_one_le (hT.eLpNorm_birkhoffAverage_le le_rfl f n)
 
 end MeasureTheory.MeasurePreserving
+
+namespace TauCeti.Probability
+
+open MeasureTheory
+
+variable {Ω 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {μ : Measure Ω}
+
+/-- The inner product with a Birkhoff average of the `L²` composition operator is the Cesàro sum
+of the iterated correlations. -/
+theorem inner_birkhoffAverage_compMeasurePreserving {Φ : Ω → Ω} (hΦ : MeasurePreserving Φ μ μ)
+    (F G : Lp E 2 μ) (N : ℕ) :
+    inner 𝕜 F (birkhoffAverage 𝕜
+        (Lp.compMeasurePreservingₗᵢ 𝕜 Φ hΦ).toContinuousLinearMap id N G) =
+      (N : 𝕜)⁻¹ * ∑ n ∈ Finset.range N,
+        inner 𝕜 F (Lp.compMeasurePreserving (Φ^[n]) (hΦ.iterate n) G) := by
+  simp only [birkhoffAverage, birkhoffSum, id_eq, inner_smul_right, inner_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [LinearIsometry.coe_toContinuousLinearMap, Lp.coe_compMeasurePreservingₗᵢ,
+    Lp.compMeasurePreserving_iterate]
+
+/-- Pairing a Birkhoff average with an `L²` vector fixed by `U` recovers the original inner
+product when `0 < N`. -/
+theorem inner_birkhoffAverage_eq_of_fixed {U : Ω → Ω} (hU : MeasurePreserving U μ μ)
+    (g F : Lp E 2 μ) (hUF : Lp.compMeasurePreserving U hU F = F) {N : ℕ} (hN : 0 < N) :
+    inner 𝕜 (birkhoffAverage 𝕜
+        (Lp.compMeasurePreservingₗᵢ 𝕜 U hU).toContinuousLinearMap id N g) F =
+      inner 𝕜 g F := by
+  have hUFn : ∀ n : ℕ, Lp.compMeasurePreserving (U^[n]) (hU.iterate n) F = F := fun n ↦ by
+    rw [← Lp.compMeasurePreserving_iterate hU n]
+    exact Function.IsFixedPt.iterate hUF n
+  simp only [birkhoffAverage, birkhoffSum, id_eq, inner_smul_left, sum_inner, map_inv₀,
+    map_natCast]
+  have hterm : ∀ n ∈ Finset.range N,
+      inner 𝕜 (((Lp.compMeasurePreservingₗᵢ 𝕜 U hU).toContinuousLinearMap^[n]) g) F =
+        inner 𝕜 g F := fun n _ ↦ by
+    rw [LinearIsometry.coe_toContinuousLinearMap, Lp.coe_compMeasurePreservingₗᵢ,
+      Lp.compMeasurePreserving_iterate]
+    calc
+      inner 𝕜 (Lp.compMeasurePreserving (U^[n]) (hU.iterate n) g) F
+          = inner 𝕜 (Lp.compMeasurePreserving (U^[n]) (hU.iterate n) g)
+              (Lp.compMeasurePreserving (U^[n]) (hU.iterate n) F) := by rw [hUFn n]
+      _ = inner 𝕜 g F := Lp.inner_compMeasurePreserving (hU.iterate n) g F
+  rw [Finset.sum_congr rfl hterm]
+  exact TauCeti.cesaro_const (inner 𝕜 g F) hN
+
+end TauCeti.Probability

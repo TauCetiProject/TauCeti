@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
-import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Cesàro means

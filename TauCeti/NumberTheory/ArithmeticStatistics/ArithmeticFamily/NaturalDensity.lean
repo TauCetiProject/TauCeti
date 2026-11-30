@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Density
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Data.Finset.Card
 
 /-!
 # Natural density on `ℕ`

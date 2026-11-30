@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
+public import TauCeti.Examples.Dynamics.Ergodic.FairBit
 public import TauCeti.InformationTheory.PartitionEntropy.Finite
 public import Mathlib.MeasureTheory.Measure.Prod
-public import Mathlib.MeasureTheory.Measure.Count
 
 /-!
 # Worked examples: partition entropy and Kolmogorov–Sinai entropy
@@ -30,21 +30,10 @@ These examples check the conventions of `TauCeti.countablePartitionEntropy`,
 
 public section
 
-open MeasureTheory Real TauCeti
+open MeasureTheory Real TauCeti TauCeti.Examples
 open scoped ENNReal
 
 namespace TauCeti.MeasureEntropyExamples
-
-/-- The fair bit: the uniform probability on `Bool`. -/
-noncomputable abbrev fairBit : Measure Bool := (2 : ℝ≥0∞)⁻¹ • Measure.count
-
-theorem fairBit_real_singleton (b : Bool) : fairBit.real {b} = 1 / 2 := by
-  simp [Measure.real]
-
-instance instIsProbabilityMeasureFairBit : IsProbabilityMeasure fairBit :=
-  ⟨by
-    rw [smul_apply, Measure.count_univ]
-    simp [ENNReal.inv_mul_cancel]⟩
 
 /-- Two independent fair bits: the uniform probability on `Bool × Bool`. -/
 noncomputable abbrev twoBits : Measure (Bool × Bool) := fairBit.prod fairBit
@@ -125,12 +114,6 @@ example : measureEntropy fairBit id = 0 :=
 example (T : Bool → Bool) :
     measureEntropy (Measure.dirac true) T = 0 ∧ measureEntropy (0 : Measure Bool) T = 0 :=
   ⟨measureEntropy_dirac true T, measureEntropy_zero_measure T⟩
-
-/-- The two-point flip preserves the fair bit. -/
-theorem measurePreserving_not_fairBit : MeasurePreserving not fairBit fairBit := by
-  refine ⟨measurable_of_finite _, Measure.ext_iff_singleton.mpr fun b ↦ ?_⟩
-  rw [Measure.map_apply (measurable_of_finite _) (measurableSet_singleton b)]
-  cases b <;> simp [Set.preimage]
 
 /-- The two-point flip has entropy `0`: it squares to the identity. -/
 theorem measureEntropy_not_fairBit : measureEntropy fairBit not = 0 :=

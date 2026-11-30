@@ -5,19 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Dynamics.Ergodic.Action.Mixing
-public import TauCeti.Dynamics.Ergodic.Factor
+public import TauCeti.Dynamics.Ergodic.IsomorphicModNull
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.NaturalDensity
 import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Analysis.InnerProductSpace.L2.Star
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Analysis.SpecificLimits.Cesaro.Density
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Probability.Ergodic.BirkhoffLp
 import TauCeti.Probability.Ergodic.MeanErgodic
 
 /-!
@@ -31,27 +32,34 @@ On a probability space `[IsProbabilityMeasure μ]`, this file establishes the st
 equivalence for a measure-preserving map `T`:
 
 1. `TauCeti.WeakMixing T μ` (`Ergodic (Prod.map T T) (μ.prod μ)`);
-2. Cesàro decay of the absolute correlations,
+2. for every pair of measurable sets `A` and `B`, Cesàro decay of the absolute centered
+   correlations,
    `N⁻¹ ∑ n < N, |μ.real (A ∩ T^[n] ⁻¹' B) - μ.real A * μ.real B| → 0`
    (`TauCeti.weakMixing_iff_tendsto_cesaro`);
-3. Cesàro decay of the squared correlations,
+3. for every pair of measurable sets `A` and `B`, Cesàro decay of the squared centered
+   correlations,
    `N⁻¹ ∑ n < N, (μ.real (A ∩ T^[n] ⁻¹' B) - μ.real A * μ.real B) ^ 2 → 0`
    (`TauCeti.weakMixing_iff_tendsto_cesaro_sq`);
-4. convergence `μ.real (A ∩ T^[n] ⁻¹' B) → μ.real A * μ.real B` along a set `J ⊆ ℕ` of natural
-   density `1` (`TauCeti.weakMixing_iff_exists_hasNaturalDensity_one_tendsto`);
+4. for every pair of measurable sets `A` and `B`, convergence
+   `μ.real (A ∩ T^[n] ⁻¹' B) → μ.real A * μ.real B` along a set `J ⊆ ℕ` (which may depend on `A`
+   and `B`) of natural density `1` (`TauCeti.weakMixing_iff_exists_hasNaturalDensity_one_tendsto`);
 5. `Ergodic (Prod.map T S) (μ.prod ν)` for every ergodic probability system `(Y, ν, S)` with `Y`
    in the same universe as `X` (`TauCeti.weakMixing_iff_forall_ergodic_prodMap`); the forward
-   implication holds across arbitrary universes (`TauCeti.WeakMixing.ergodic_prodMap_of_ergodic`).
+   implication holds for probability systems across arbitrary universes
+   (`TauCeti.WeakMixing.ergodic_prodMap_of_ergodic`).
 
-It also connects `WeakMixing T μ` to Tau Ceti's action formulation
+It also connects `WeakMixing T μ` on a zero-or-probability space to Tau Ceti's action formulation
 `TauCeti.WeakMixingSMul (IterateMulAct T) X μ`
 (`TauCeti.weakMixing_iff_weakMixingSMul_iterateMulAct`), proves that weak mixing implies
-ergodicity (`TauCeti.WeakMixing.ergodic`), that strong mixing implies weak mixing
+ergodicity on an s-finite space (`TauCeti.WeakMixing.ergodic`), that strong mixing of a
+probability-preserving map implies weak mixing
 (`TauCeti.WeakMixing.of_mixingAlong_iterateMulAct` and
 `TauCeti.WeakMixing.of_tendsto_measureReal_inter`), that weak mixing passes to positive iterates
-(`TauCeti.WeakMixing.iterate`), products (`TauCeti.WeakMixing.prodMap`), and factors
-(`TauCeti.IsFactorMap.weakMixing`), and is invariant under measure-preserving measurable
-conjugacy (`MeasureTheory.MeasurePreserving.weakMixing_conjugate_iff`).
+(`TauCeti.WeakMixing.iterate`) and products (`TauCeti.WeakMixing.prodMap`) of
+probability-preserving maps, and to factors from an s-finite source whose target map is measurable
+(`TauCeti.IsFactorMap.weakMixing`), and is invariant under measure-preserving measurable conjugacy
+(`MeasureTheory.MeasurePreserving.weakMixing_conjugate_iff`) and isomorphism mod 0
+(`TauCeti.IsIsomorphicModNull.weakMixing_iff`).
 
 ## Main definitions
 
@@ -59,14 +67,16 @@ conjugacy (`MeasureTheory.MeasurePreserving.weakMixing_conjugate_iff`).
 
 ## Main results
 
-* `TauCeti.WeakMixing.tendsto_cesaro_norm_inner_sq` and
-  `TauCeti.WeakMixing.tendsto_cesaro_norm_inner`: `L²` Cesàro decay of centered correlations.
+* `TauCeti.WeakMixing.tendsto_cesaro_norm_inner_sq`,
+  `TauCeti.WeakMixing.tendsto_cesaro_norm_inner`, and `TauCeti.WeakMixing.tendsto_cesaro_abs_sub`:
+  `L²` and set Cesàro decay of centered correlations on a probability space.
 * `TauCeti.weakMixing_iff_tendsto_cesaro`, `TauCeti.weakMixing_iff_tendsto_cesaro_sq`,
   `TauCeti.weakMixing_iff_exists_hasNaturalDensity_one_tendsto`, and
   `TauCeti.weakMixing_iff_forall_ergodic_prodMap`: the five-way characterization of weak mixing.
 * `TauCeti.WeakMixing.ergodic_prodMap_of_ergodic`: the multiplier property across universes.
 * `TauCeti.WeakMixing.ergodic`, `TauCeti.WeakMixing.of_tendsto_measureReal_inter`,
-  `TauCeti.WeakMixing.iterate`, `TauCeti.WeakMixing.prodMap`, `TauCeti.IsFactorMap.weakMixing`.
+  `TauCeti.WeakMixing.iterate`, `TauCeti.WeakMixing.prodMap`, `TauCeti.IsFactorMap.weakMixing`,
+  `TauCeti.IsIsomorphicModNull.weakMixing_iff`.
 
 ## References
 
@@ -180,7 +190,9 @@ theorem weakMixing_iff_weakMixingSMul_iterateMulAct [IsZeroOrProbabilityMeasure 
     rw [hmap]
     exact (Function.IsFixedPt.preimage_iterate hinv n.val).eventuallyEqSet
 
-/-- **Strong mixing (action form) implies weak mixing.** -/
+/-- **Strong mixing (action form) implies weak mixing.** If `T` preserves a probability measure
+`μ` and the `IterateMulAct T` action is strongly mixing along `atTop`, then `T` is weakly
+mixing. -/
 theorem WeakMixing.of_mixingAlong_iterateMulAct [IsProbabilityMeasure μ]
     (hT : MeasurePreserving T μ μ)
     (h : MixingAlong (IterateMulAct T) X μ (map IterateMulAct.mk atTop)) :
@@ -209,11 +221,28 @@ section Factor
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
   {T : X → X} {S : Y → Y} {π : X → Y}
 
-/-- Weak mixing passes to factors whose target transformation is measurable. -/
+/-- Weak mixing passes from an s-finite source system to factors whose target transformation is
+measurable. -/
 theorem IsFactorMap.weakMixing [SFinite μ] (hπ : IsFactorMap π T S μ ν)
     (hT : WeakMixing T μ) (hS : Measurable S) : WeakMixing S ν where
   toMeasurePreserving := hπ.measurePreserving_target hT.toMeasurePreserving hS
   ergodic_prodMap := (hπ.prodMap hπ).ergodic hT.ergodic_prodMap (hS.prodMap hS)
+
+/-- Weak mixing is invariant under isomorphism mod 0 of systems given by measurable maps. -/
+theorem IsIsomorphicModNull.weakMixing_iff (h : IsIsomorphicModNull T μ S ν)
+    (hT : Measurable T) (hS : Measurable S) : WeakMixing T μ ↔ WeakMixing S ν :=
+  (isIsomorphicModNull_iff_nonempty.mp h).elim fun e ↦ by
+    by_cases hμ : SFinite μ
+    · have hν : SFinite ν := e.measurePreserving_toFun.map_eq ▸ inferInstance
+      exact ⟨fun hT_wm ↦ e.isFactorMap.weakMixing hT_wm hS,
+        fun hS_wm ↦ e.isFactorMap_invFun.weakMixing hS_wm hT⟩
+    · have hν : ¬ SFinite ν := fun _ ↦ hμ (e.measurePreserving_invFun.map_eq ▸ inferInstance)
+      have hμ0 : μ.prod μ = 0 := Measure.prod_eq_zero_of_not_sfinite hμ
+      have hν0 : ν.prod ν = 0 := Measure.prod_eq_zero_of_not_sfinite hν
+      exact ⟨fun hT_wm ↦ ⟨e.isFactorMap.measurePreserving_target hT_wm.toMeasurePreserving hS,
+          ergodic_prodMap_of_prod_eq_zero hS hν0⟩,
+        fun hS_wm ↦ ⟨e.isFactorMap_invFun.measurePreserving_target hS_wm.toMeasurePreserving hT,
+          ergodic_prodMap_of_prod_eq_zero hT hμ0⟩⟩
 
 end Factor
 
@@ -266,28 +295,6 @@ section WeakMixingL2
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ] {T : X → X}
 
-private theorem inner_prodMul_self_star {𝕜 : Type*} [RCLike 𝕜] (hT : MeasurePreserving T μ μ)
-    (f g : Lp 𝕜 2 μ) (n : ℕ) :
-    ((‖⟪g, Lp.compMeasurePreserving (T^[n]) (hT.iterate n) f⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) =
-      ⟪Lp.prodMul g (star g),
-        Lp.compMeasurePreserving ((Prod.map T T)^[n]) ((hT.prod hT).iterate n)
-          (Lp.prodMul f (star f))⟫_𝕜 := by
-  let Uₙf := Lp.compMeasurePreserving (T^[n]) (hT.iterate n) f
-  have hprod : Lp.prodMul Uₙf (star Uₙf) =
-      Lp.compMeasurePreserving ((Prod.map T T)^[n]) ((hT.prod hT).iterate n)
-        (Lp.prodMul f (star f)) := by
-    have h₁ := Lp.prodMul_compMeasurePreserving (hT.iterate n) (hT.iterate n) f (star f)
-    rw [← Lp.star_compMeasurePreserving] at h₁
-    refine h₁.trans (Lp.ext ?_)
-    filter_upwards [Lp.coeFn_compMeasurePreserving (Lp.prodMul f (star f))
-        ((hT.iterate n).prod (hT.iterate n)),
-      Lp.coeFn_compMeasurePreserving (Lp.prodMul f (star f)) ((hT.prod hT).iterate n)]
-      with p hp₁ hp₂
-    rw [hp₁, hp₂, Function.comp_apply, Function.comp_apply, Prod.map_iterate]
-  rw [← hprod, Lp.inner_prodMul, Lp.inner_star_star]
-  conv_rhs => rw [← inner_conj_symm Uₙf g, RCLike.mul_conj]
-  exact RCLike.ofReal_pow _ 2
-
 /-- **`L²` Cesàro decay of squared centered correlations (1 ⇒ 3, `L²` form).** For a weakly
 mixing probability-preserving map `T` and any `f g ∈ L²(μ)`, the Cesàro means of
 `‖⟪g, Uⁿ f⟫ - (∫ f) conj (∫ g)‖²` converge to `0`. -/
@@ -325,7 +332,19 @@ theorem WeakMixing.tendsto_cesaro_norm_inner_sq {𝕜 : Type*} [RCLike 𝕜] (hT
       RCLike.ofReal_sum]
     congr 1
     refine Finset.sum_congr rfl fun n _ ↦ ?_
-    rw [← inner_prodMul_self_star hT.toMeasurePreserving f₀ g n, hcorr n]
+    have hcongr :
+        Lp.compMeasurePreserving (Prod.map (T^[n]) (T^[n]))
+            ((hT.toMeasurePreserving.iterate n).prod (hT.toMeasurePreserving.iterate n))
+            (Lp.prodMul f₀ (star f₀)) =
+          Lp.compMeasurePreserving ((Prod.map T T)^[n]) (hTT.iterate n)
+            (Lp.prodMul f₀ (star f₀)) :=
+      DFunLike.congr_fun
+        (Lp.compMeasurePreserving_congr
+          ((hT.toMeasurePreserving.iterate n).prod (hT.toMeasurePreserving.iterate n))
+          (hTT.iterate n) (Filter.Eventually.of_forall fun p ↦ by simp [Prod.map_iterate]))
+        _
+    rw [← hcorr n, ← Lp.inner_prodMul_self_star, Lp.star_compMeasurePreserving,
+      Lp.prodMul_compMeasurePreserving, hcongr]
   simpa only [Function.comp_def, RCLike.ofReal_re, RCLike.zero_re] using
     (RCLike.continuous_re.tendsto (0 : 𝕜)).comp hscalar
 
@@ -339,7 +358,9 @@ theorem WeakMixing.tendsto_cesaro_norm_inner {𝕜 : Type*} [RCLike 𝕜] (hT : 
   tendsto_cesaro_of_tendsto_cesaro_sq (fun _ ↦ norm_nonneg _)
     (hT.tendsto_cesaro_norm_inner_sq f g)
 
-/-- **Weak mixing implies Cesàro decay of set correlations (1 ⇒ 2).** -/
+/-- **Weak mixing implies Cesàro decay of set correlations (1 ⇒ 2).** On a probability space,
+for every pair of measurable sets `A, B`, the Cesàro means of the absolute centered correlations
+`|μ.real (A ∩ T^[n] ⁻¹' B) - μ.real A * μ.real B|` converge to `0`. -/
 theorem WeakMixing.tendsto_cesaro_abs_sub (hT : WeakMixing T μ) {A B : Set X}
     (hA : MeasurableSet A) (hB : MeasurableSet B) :
     Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ *
@@ -350,10 +371,10 @@ theorem WeakMixing.tendsto_cesaro_abs_sub (hT : WeakMixing T μ) {A B : Set X}
   refine h.congr fun N ↦ ?_
   congr 1
   refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [Lp.indicatorConstLp_compMeasurePreserving, L2.inner_indicatorConstLp_indicatorConstLp,
+  rw [Lp.indicatorConstLp_compMeasurePreserving,
+    L2.real_inner_indicatorConstLp_one_indicatorConstLp_one,
     integral_indicatorConstLp, integral_indicatorConstLp]
-  simp only [RCLike.inner_apply, conj_trivial, smul_eq_mul, one_mul, mul_one, Real.norm_eq_abs,
-    mul_comm (μ.real B)]
+  simp only [conj_trivial, smul_eq_mul, one_mul, mul_one, Real.norm_eq_abs, mul_comm (μ.real B)]
 
 end WeakMixingL2
 
@@ -385,7 +406,8 @@ private theorem metProjection_indicatorConstLp_prod {X Y : Type*} [MeasurableSpa
       inner ℝ (rectL2 hC hD)
         (Lp.compMeasurePreserving ((Prod.map T S)^[n]) (hTS.iterate n) (rectL2 hA hB)) =
         μ.real (C ∩ T^[n] ⁻¹' A) * ν.real (D ∩ S^[n] ⁻¹' B) := fun n ↦ by
-    rw [Lp.indicatorConstLp_compMeasurePreserving, L2.inner_indicatorConstLp_indicatorConstLp]
+    rw [Lp.indicatorConstLp_compMeasurePreserving,
+      L2.real_inner_indicatorConstLp_one_indicatorConstLp_one]
     simp [Prod.map_iterate, Set.preimage_prod_map_prod, prod_inter_prod, measureReal_prod_prod]
   have hmul := tendsto_cesaro_mul_of_tendsto_cesaro_abs_sub (C := 1)
     (fun _ ↦ (abs_of_nonneg measureReal_nonneg).trans_le measureReal_le_one) (hT_ces hC hA)
@@ -417,40 +439,41 @@ private theorem ergodic_prodMap_of_tendsto_cesaro {X Y : Type*} [MeasurableSpace
   let hTS := hT.prod hS.toMeasurePreserving
   refine Ergodic.of_preimage_eq hTS fun s hs hsinv ↦ ?_
   let F : Lp ℝ 2 (μ.prod ν) := indicatorConstLp 2 hs (measure_ne_top _ _) (1 : ℝ)
-  have hUF : ∀ n : ℕ,
-      Lp.compMeasurePreserving ((Prod.map T S)^[n]) (hTS.iterate n) F = F := fun n ↦ by
+  have hUF : Lp.compMeasurePreserving (Prod.map T S) hTS F = F := by
     rw [Lp.indicatorConstLp_compMeasurePreserving]
     congr 1
-    exact Function.IsFixedPt.preimage_iterate hsinv n
+  have hF_mem : F ∈ TauCeti.Probability.fixedSpace (𝕜 := ℝ) (Prod.map T S) hTS :=
+    (TauCeti.Probability.mem_fixedSpace_iff hTS F).mpr hUF
   have hF_const : F = Lp.const 2 (μ.prod ν) ((μ.prod ν).real s) := by
     rw [← sub_eq_zero]
     refine Lp.eq_zero_of_forall_inner_indicatorConstLp_prod _ fun A B hA hB ↦ ?_
     let rect : Lp ℝ 2 (μ.prod ν) :=
       indicatorConstLp 2 (hA.prod hB) (measure_ne_top (μ.prod ν) _) (1 : ℝ)
-    have hlim_birk : Tendsto (fun N : ℕ ↦ inner ℝ (birkhoffAverage ℝ
-          (Lp.compMeasurePreservingₗᵢ ℝ (Prod.map T S) hTS).toContinuousLinearMap id N rect) F)
-        atTop (𝓝 (inner ℝ (Lp.const 2 (μ.prod ν) (μ.real A * ν.real B)) F)) := by
-      rw [← metProjection_indicatorConstLp_prod hT hT_ces hS hA hB]
-      exact TauCeti.Probability.tendsto_birkhoffAverage_inner_metProjection (𝕜 := ℝ)
-        (Prod.map T S) hTS rect F
-    have hlim_const : Tendsto (fun N : ℕ ↦ inner ℝ (birkhoffAverage ℝ
-          (Lp.compMeasurePreservingₗᵢ ℝ (Prod.map T S) hTS).toContinuousLinearMap id N rect) F)
-        atTop (𝓝 (inner ℝ rect F)) :=
-      tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨1, fun N hN ↦
-        (TauCeti.Probability.inner_birkhoffAverage_eq_of_fixed hTS rect F hUF hN).symm⟩)
-    rw [inner_sub_right, tendsto_nhds_unique hlim_const hlim_birk]
-    simp [F, L2.inner_const_left, L2.inner_const_right, integral_indicatorConstLp,
-      measureReal_prod_prod]
+    have hpair : inner ℝ rect F =
+        inner ℝ (Lp.const 2 (μ.prod ν) (μ.real A * ν.real B)) F := by
+      have horth : inner ℝ F
+          (rect - TauCeti.Probability.metProjection (𝕜 := ℝ) (Prod.map T S) hTS rect) = 0 :=
+        (Submodule.mem_orthogonal _ _).mp
+          (TauCeti.Probability.sub_metProjection_mem_orthogonal (𝕜 := ℝ) (Prod.map T S) hTS rect)
+          F hF_mem
+      rw [inner_sub_right, sub_eq_zero,
+        metProjection_indicatorConstLp_prod hT hT_ces hS hA hB] at horth
+      rw [real_inner_comm, horth, real_inner_comm]
+    rw [inner_sub_right, hpair]
+    simp only [F, L2.inner_const_left, L2.inner_const_right, integral_indicatorConstLp,
+      measureReal_prod_prod, RCLike.inner_apply, conj_trivial, smul_eq_mul, mul_one]
+    ring
   have hnorm_sq : (μ.prod ν).real s * (μ.prod ν).real s = (μ.prod ν).real s := by
     have hself : inner ℝ F F = inner ℝ F (Lp.const 2 (μ.prod ν) ((μ.prod ν).real s)) := by
       conv_rhs => rw [← hF_const]
     rw [L2.inner_const_right, integral_indicatorConstLp, smul_eq_mul, mul_one,
-      L2.inner_indicatorConstLp_indicatorConstLp, inter_self] at hself
+      L2.real_inner_indicatorConstLp_one_indicatorConstLp_one, inter_self] at hself
     simpa [RCLike.inner_apply, pow_two] using hself.symm
   exact (μ.prod ν).eventuallyEmptyOrUniv_of_measureReal_sq_eq hs.nullMeasurableSet hnorm_sq
 
-/-- **The multiplier property of weak mixing (1 ⇒ 5).** If `T` is weakly mixing on `(X, μ)` and
-`S` is ergodic on a probability space `(Y, ν)`, then `Prod.map T S` is ergodic for `μ.prod ν`. -/
+/-- **The multiplier property of weak mixing (1 ⇒ 5).** If `T` is weakly mixing on a probability
+space `(X, μ)` and `S` is ergodic on a probability space `(Y, ν)`, then `Prod.map T S` is ergodic
+for `μ.prod ν`. -/
 theorem WeakMixing.ergodic_prodMap_of_ergodic {X : Type*} [MeasurableSpace X] {μ : Measure X}
     [IsProbabilityMeasure μ] {T : X → X} (hT : WeakMixing T μ) {Y : Type*} [MeasurableSpace Y]
     {ν : Measure Y} [IsProbabilityMeasure ν] {S : Y → Y} (hS : Ergodic S ν) :
@@ -459,25 +482,6 @@ theorem WeakMixing.ergodic_prodMap_of_ergodic {X : Type*} [MeasurableSpace X] {�
     (fun _ _ hA hB ↦ hT.tendsto_cesaro_abs_sub hA hB) hS
 
 end Multiplier
-
-private theorem ergodic_of_tendsto_cesaro {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    [IsProbabilityMeasure μ] {T : X → X} (hT : MeasurePreserving T μ μ)
-    (h : ∀ ⦃A B : Set X⦄, MeasurableSet A → MeasurableSet B →
-      Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ *
-          ∑ n ∈ Finset.range N, |μ.real (A ∩ T^[n] ⁻¹' B) - μ.real A * μ.real B|)
-        atTop (𝓝 0)) :
-    Ergodic T μ := by
-  refine Ergodic.of_preimage_eq hT fun s hs hsinv ↦ ?_
-  have hconst : ∀ n : ℕ, |μ.real (s ∩ T^[n] ⁻¹' s) - μ.real s * μ.real s| =
-      |μ.real s - μ.real s * μ.real s| := fun n ↦ by
-    rw [Function.IsFixedPt.preimage_iterate hsinv n, inter_self]
-  have hlim : Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ *
-      ∑ _n ∈ Finset.range N, |μ.real s - μ.real s * μ.real s|) atTop (𝓝 0) := by
-    simpa only [hconst] using h hs hs
-  have hsq : μ.real s * μ.real s = μ.real s :=
-    (sub_eq_zero.mp (abs_eq_zero.mp
-      (tendsto_nhds_unique (tendsto_cesaro_const _) hlim))).symm
-  exact μ.eventuallyEmptyOrUniv_of_measureReal_sq_eq hs.nullMeasurableSet hsq
 
 /-! ### Five-way equivalence and closure properties -/
 
@@ -493,8 +497,14 @@ theorem weakMixing_iff_tendsto_cesaro (hT : MeasurePreserving T μ μ) :
       Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ *
           ∑ n ∈ Finset.range N, |μ.real (A ∩ T^[n] ⁻¹' B) - μ.real A * μ.real B|)
         atTop (𝓝 0) :=
-  ⟨fun h _ _ hA hB ↦ h.tendsto_cesaro_abs_sub hA hB,
-    fun h ↦ ⟨hT, ergodic_prodMap_of_tendsto_cesaro hT h (ergodic_of_tendsto_cesaro hT h)⟩⟩
+  ⟨fun h _ _ hA hB ↦ h.tendsto_cesaro_abs_sub hA hB, fun h ↦ by
+    have hT_erg : Ergodic T μ :=
+      (TauCeti.Probability.ergodic_iff_tendsto_cesaro_measureReal_inter hT).mpr
+        fun _ _ hA hB ↦ by
+          simpa only [mul_one] using tendsto_cesaro_mul_of_tendsto_cesaro_abs_sub
+            (c₂ := fun _ ↦ (1 : ℝ)) (C := 1) (fun _ ↦ by simp) (h hA hB)
+            (tendsto_cesaro_const 1)
+    exact ⟨hT, ergodic_prodMap_of_tendsto_cesaro hT h hT_erg⟩⟩
 
 /-- **Squared Cesàro characterization of weak mixing (1 ⇔ 3).** A probability-preserving map `T`
 is weakly mixing if and only if for all measurable sets `A, B`, the Cesàro means of
@@ -552,22 +562,27 @@ theorem WeakMixing.iterate (hT : WeakMixing T μ) {k : ℕ} (hk : 0 < k) : WeakM
 
 end Equivalences
 
-/-- **Multiplier characterization of weak mixing (1 ⇔ 5).** On a probability space, a measurable
-map `T : X → X` (with `X : Type u`) is weakly mixing if and only if `Prod.map T S` is ergodic on
+/-- **Multiplier characterization of weak mixing (1 ⇔ 5).** On a probability space, a map
+`T : X → X` (with `X : Type u`) is weakly mixing if and only if `Prod.map T S` is ergodic on
 `(X × Y, μ.prod ν)` for every ergodic system `S` on every probability space `(Y, ν)` in the same
 universe `u`. See `TauCeti.WeakMixing.ergodic_prodMap_of_ergodic` for the forward implication across
 arbitrary universes. -/
 theorem weakMixing_iff_forall_ergodic_prodMap {X : Type u} [MeasurableSpace X] {μ : Measure X}
-    [IsProbabilityMeasure μ] {T : X → X} (hTm : Measurable T) :
+    [IsProbabilityMeasure μ] {T : X → X} :
     WeakMixing T μ ↔
       ∀ (Y : Type u) [MeasurableSpace Y] (ν : Measure Y) [IsProbabilityMeasure ν] (S : Y → Y),
         Ergodic S ν → Ergodic (Prod.map T S) (μ.prod ν) := by
   refine ⟨fun hT _ _ _ _ _ hS ↦ hT.ergodic_prodMap_of_ergodic hS, fun h ↦ ?_⟩
   have hunit : Ergodic (id : PUnit.{u + 1} → PUnit.{u + 1}) (Measure.dirac PUnit.unit) :=
     (WeakMixing.of_subsingleton (MeasurePreserving.id (Measure.dirac PUnit.unit))).ergodic
+  have hprod : Ergodic (Prod.map T (id : PUnit.{u + 1} → PUnit.{u + 1}))
+      (μ.prod (Measure.dirac PUnit.unit)) :=
+    h PUnit.{u + 1} (Measure.dirac PUnit.unit) id hunit
+  have hTm : Measurable T :=
+    measurable_fst.comp (hprod.toMeasurePreserving.measurable.comp
+      (measurable_id.prodMk (measurable_const (a := PUnit.unit))))
   have hT_erg : Ergodic T μ :=
-    (IsFactorMap.fst T (id : PUnit.{u + 1} → PUnit.{u + 1})).ergodic
-      (h PUnit.{u + 1} (Measure.dirac PUnit.unit) id hunit) hTm
+    (IsFactorMap.fst T (id : PUnit.{u + 1} → PUnit.{u + 1})).ergodic hprod hTm
   exact ⟨hT_erg.toMeasurePreserving, h X μ T hT_erg⟩
 
 section ProdMap
@@ -593,8 +608,24 @@ theorem WeakMixing.prodMap {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
       (μ.prod (ν.prod (μ.prod ν))) ((μ.prod ν).prod (μ.prod ν)) :=
     (measurePreserving_prodAssoc μ ν (μ.prod ν)).symm
   have hπ := he₃.comp (he₂.comp he₁)
+  have hπ_apply : ∀ p : X × (X × (Y × Y)),
+      (MeasurableEquiv.prodAssoc (α := X) (β := Y) (γ := X × Y)).symm
+        (Prod.map id (Prod.swap : (X × Y) × Y → Y × (X × Y))
+          (Prod.map id (MeasurableEquiv.prodAssoc (α := X) (β := Y) (γ := Y)).symm p)) =
+        ((p.1, p.2.2.2), (p.2.1, p.2.2.1)) := by
+    rintro ⟨x₁, x₂, y₁, y₂⟩
+    simp [MeasurableEquiv.prodAssoc, Prod.map_apply]
+  have hsemiconj :
+      Semiconj
+        ((MeasurableEquiv.prodAssoc (α := X) (β := Y) (γ := X × Y)).symm ∘
+          Prod.map id (Prod.swap : (X × Y) × Y → Y × (X × Y)) ∘
+          Prod.map id (MeasurableEquiv.prodAssoc (α := X) (β := Y) (γ := Y)).symm)
+        (Prod.map T (Prod.map T (Prod.map S S)))
+        (Prod.map (Prod.map T S) (Prod.map T S)) := by
+    intro p
+    simp only [Function.comp_apply, hπ_apply, Prod.map_fst, Prod.map_snd, Prod.map_apply]
   refine ⟨hT.toMeasurePreserving.prod hS.toMeasurePreserving,
-    (IsFactorMap.of_semiconj hπ fun _ ↦ rfl).ergodic hTTSS
+    (IsFactorMap.of_semiconj hπ hsemiconj).ergodic hTTSS
       ((hT.measurable.prodMap hS.measurable).prodMap (hT.measurable.prodMap hS.measurable))⟩
 
 end ProdMap

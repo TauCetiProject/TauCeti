@@ -69,6 +69,7 @@ theorem star_eq_self_of_ae_eq_ofReal [RCLike 𝕜] {f : Lp 𝕜 p μ} {u : α �
   simp [h₁, h₂]
 
 /-- Pointwise `star` commutes with precomposition by a measure-preserving map on `Lᵖ`. -/
+@[simp]
 theorem star_compMeasurePreserving {β : Type*} {mβ : MeasurableSpace β} {ν : Measure β}
     {f : α → β} (hf : MeasurePreserving f μ ν) (u : Lp R p ν) :
     star (Lp.compMeasurePreserving f hf u) = Lp.compMeasurePreserving f hf (star u) := by

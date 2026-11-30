@@ -64,6 +64,7 @@ theorem coeFn_sub_const (f : Lp F p μ) (c : F) :
 
 /-- Composing a constant `Lᵖ` class with a measure-preserving map yields the constant `Lᵖ`
 class. -/
+@[simp]
 theorem compMeasurePreserving_const {β : Type*} [MeasurableSpace β] {ν : Measure β}
     [IsFiniteMeasure ν] {f : α → β} (hf : MeasurePreserving f μ ν) (c : F) :
     Lp.compMeasurePreserving f hf (Lp.const p ν c) = Lp.const p μ c := by
