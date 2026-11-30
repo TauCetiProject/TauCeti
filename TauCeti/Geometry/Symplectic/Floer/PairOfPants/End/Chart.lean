@@ -1319,13 +1319,9 @@ theorem endBandCoord_positiveEndChart (q : Puncture) {ζ : ℝ × ℝ} (hζ : ζ
 of the end removed. -/
 theorem image_positiveEndChart_univ_prod_Ico (q : Puncture) :
     positiveEndChart q '' ((univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1) =
-      {z | Complex.equivRealProdCLM.symm z ≠ q.endCenter} := by
-  ext z
-  constructor
-  · rintro ⟨ζ, -, rfl⟩
-    exact equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ
-  · intro hz
-    exact ⟨_, endBandCoord_mem q z, positiveEndChart_endBandCoord q hz⟩
+      {z | Complex.equivRealProdCLM.symm z ≠ q.endCenter} := Set.ext fun z ↦
+  ⟨fun ⟨ζ, _, hζ⟩ ↦ hζ ▸ equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ,
+    fun hz ↦ ⟨_, endBandCoord_mem q z, positiveEndChart_endBandCoord q hz⟩⟩
 
 /-- Every point of `S` lies in the truncation `S_T` or, for some end `q`, in the image under the
 positive end chart `φ'_q` of the band `(T, ∞) × [0, 1)`. -/
