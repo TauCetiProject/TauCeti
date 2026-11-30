@@ -24,8 +24,10 @@ exponent pairs `{a₁, a₂}`, `{b₁, b₂}`, `{c₁, c₂}` subject to Fuchs's
 the sums running cyclically over the three singular points. If `u` solves the hypergeometric
 equation (DLMF 15.10.1) with `a = a₁ + b₁ + c₁`, `b = a₁ + b₁ + c₂`, `c = 1 + a₁ − a₂`, then
 `w(z) = ((z − α)/(z − γ))^{a₁} ((z − β)/(z − γ))^{b₁} u(ζ)`, with the Möbius variable
-`ζ = (z − α)(β − γ)/((z − γ)(β − α))`, solves Riemann's equation (DLMF 15.11.7), and every
-solution of Riemann's equation arises in this way when `α, β, γ` are distinct.
+`ζ = (z − α)(β − γ)/((z − γ)(β − α))`, solves Riemann's equation (DLMF 15.11.7). Conversely,
+for distinct `α, β, γ`, every solution of Riemann's equation on an open set `U` on which
+`(z − α)/(z − γ)` and `(z − β)/(z − γ)` lie in the slit plane, so that the principal powers are
+analytic, arises in this way on `U` (`TauCeti.riemannEquation_iff_hypergeometricEquation`).
 
 The Möbius variable is the cross-ratio `crossRatio z β α γ`.
 
@@ -265,26 +267,6 @@ private theorem riemannPrefactor_mul_cpow_neg {α β γ a₁ b₁ z : ℂ}
   rw [cpow_neg, cpow_neg, ← mul_assoc, ← mul_inv, mul_inv_cancel₀ (riemannPrefactor_ne_zero hA hB),
     one_mul]
 
-/-- The Möbius variable `ζ = (z − α)(β − γ)/((z − γ)(β − α))` of DLMF 15.11.7 is inverted by
-`s ↦ (α (β − γ) − s γ (β − α))/((β − γ) − s (β − α))`, whose denominator does not vanish at `ζ`,
-for distinct `α, β, γ` and `z ≠ γ`. -/
-private theorem moebiusVariable_inverse {α β γ z : ℂ} (hαβ : α ≠ β) (hβγ : β ≠ γ) (hαγ : α ≠ γ)
-    (hz : z - γ ≠ 0) :
-    (β - γ) - (z - α) * (β - γ) / ((z - γ) * (β - α)) * (β - α) ≠ 0 ∧
-      (α * (β - γ) - (z - α) * (β - γ) / ((z - γ) * (β - α)) * γ * (β - α)) /
-        ((β - γ) - (z - α) * (β - γ) / ((z - γ) * (β - α)) * (β - α)) = z := by
-  have hβα : β - α ≠ 0 := sub_ne_zero.mpr hαβ.symm
-  have hβγ' : β - γ ≠ 0 := sub_ne_zero.mpr hβγ
-  have hαγ' : α - γ ≠ 0 := sub_ne_zero.mpr hαγ
-  have hd : (β - γ) - (z - α) * (β - γ) / ((z - γ) * (β - α)) * (β - α) =
-      (β - γ) * (α - γ) / (z - γ) := by
-    field_simp
-    ring
-  refine ⟨hd ▸ div_ne_zero (mul_ne_zero hβγ' hαγ') hz, ?_⟩
-  rw [div_eq_iff (hd ▸ div_ne_zero (mul_ne_zero hβγ' hαγ') hz)]
-  field_simp
-  ring
-
 /-- **DLMF 15.11.7**, from a solution `w` of Riemann's equation to a solution `u` of the
 hypergeometric equation: `u` is `w` divided by the prefactor, composed with the inverse of the
 Möbius variable. -/
@@ -315,8 +297,10 @@ private theorem exists_hypergeometricEquation_of_riemannEquation {α β γ a₁ 
   obtain ⟨Z, hZdef⟩ : ∃ Z : ℂ → ℂ,
       Z = fun s => (α * (β - γ) - s * γ * (β - α)) / ((β - γ) - s * (β - α)) := ⟨_, rfl⟩
   have hZ (z : ℂ) (hz : z ∈ U) : Z ((z - α) * (β - γ) / ((z - γ) * (β - α))) = z := by
+    have h := crossRatio_first_inverse (sub_ne_zero.mp (hne z hz).2.2) hαβ.symm hβγ hαγ
+    rw [crossRatio_def] at h
     rw [hZdef]
-    exact (moebiusVariable_inverse hαβ hβγ hαγ (hne z hz).2.2).2
+    exact h
   obtain ⟨u, hudef⟩ : ∃ u : ℂ → ℂ, u = fun s =>
       ((Z s - α) / (Z s - γ)) ^ (-a₁) * ((Z s - β) / (Z s - γ)) ^ (-b₁) * w (Z s) := ⟨_, rfl⟩
   have hu (z : ℂ) (hz : z ∈ U) : u ((z - α) * (β - γ) / ((z - γ) * (β - α))) =
@@ -324,11 +308,13 @@ private theorem exists_hypergeometricEquation_of_riemannEquation {α β γ a₁ 
     rw [hudef]
     simp only [hZ z hz]
   have hua (z : ℂ) (hz : z ∈ U) : AnalyticAt ℂ u ((z - α) * (β - γ) / ((z - γ) * (β - α))) := by
+    have hd := sub_sub_crossRatio_mul_sub (sub_ne_zero.mp (hne z hz).2.2) hαβ.symm
+    rw [crossRatio_def] at hd
     have hZa : AnalyticAt ℂ Z ((z - α) * (β - γ) / ((z - γ) * (β - α))) := by
       rw [hZdef]
       exact (analyticAt_const.sub ((analyticAt_id.mul analyticAt_const).mul
         analyticAt_const)).div (analyticAt_const.sub (analyticAt_id.mul analyticAt_const))
-        (moebiusVariable_inverse hαβ hβγ hαγ (hne z hz).2.2).1
+        (hd ▸ div_ne_zero (mul_ne_zero (sub_ne_zero.mpr hβγ) (sub_ne_zero.mpr hαγ)) (hne z hz).2.2)
     rw [hudef]
     exact ((analyticAt_riemannPrefactor (hUs z hz).1 (hUs z hz).2).comp_of_eq hZa
       (hZ z hz)).mul ((hwa z hz).comp_of_eq hZa (hZ z hz))
