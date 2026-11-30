@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.RandomMatrix.Compressible
 public import TauCeti.Probability.RandomMatrix.InvertibilityViaDistance
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
-import TauCeti.Probability.RandomMatrix.ColumnDistance
+import TauCeti.Probability.RandomMatrix.ColumnDistance.Basic
 
 /-!
 # Reduction for the least singular value
