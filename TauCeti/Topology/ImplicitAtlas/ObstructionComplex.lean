@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Embedding.Restriction.Shift
-public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.InvariantChains
 public import TauCeti.SetTheory.Cardinal.Finite
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Basic
@@ -100,60 +98,6 @@ theorem obstructionComplex_def (B : Finset A) :
     obstructionComplex ρ k B =
       (invariantChainsFunctor ρ k B (finrank ℝ ((α : B) → E α))).obj (obstructionPair ρ B) :=
   (rfl)
-
-/-! ### Reindexing the invariant chains -/
-
-/-- **Reindexing the invariant chains.** The invariant chains of a pair in the cochain degrees
-`n' - •` are the native shift by `-d` of the invariant chains in the degrees `n - •`, when
-`n + d = n'`, naturally in the pair: both have the invariant chains of dimension `n' - q` in degree
-`q`, and the comparison multiplies degree `q` by `(-1)^(d (q - d))`, which is `+1` in degree `d`.
-For the obstruction pair and `n = m_B` this is the comparison `T_B ≅ B_B[-d]` of the target
-`T_B^q = C_(d + m_B - q)(E_B, E_B ∖ 0; o_(E_B)^∨)^(Γ_B)` of the global obstruction trace with the
-shifted obstruction complex. -/
-def invariantChainsFunctorReindexIso (B : Finset A) {n n' : ℤ} (d : ℤ) (h : n + d = n') :
-    invariantChainsFunctor ρ k B n' ≅
-      invariantChainsFunctor ρ k B n ⋙ CategoryTheory.shiftFunctor (CochainComplex _ ℤ) (-d) :=
-  d.negOnePow • Functor.isoWhiskerLeft
-    (TopPair.diagonalChainActionFunctor (partialVirtualCoefficients ρ k B) ⋙ lim)
-    (CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift (ModuleCat.{u} k) (-d)
-      (by rw [← h, add_neg_cancel_right]))
-
-/-- The reindexing of the invariant chains of a pair `P` is `(-1)^d` times the comparison of the
-two readings of its invariant chains in shifted cochain degrees
-(`CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift`). -/
-theorem invariantChainsFunctorReindexIso_hom_app (B : Finset A) {n n' : ℤ} (d : ℤ)
-    (h : n + d = n') (P : SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}) :
-    (invariantChainsFunctorReindexIso ρ k B d h).hom.app P =
-      d.negOnePow • (CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift (ModuleCat.{u} k) (-d)
-        (by rw [← h, add_neg_cancel_right])).hom.app
-          (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) P)) :=
-  (rfl)
-
-/-- In the degree `q = n' - i`, the reindexing of the invariant chains of a pair `P` is
-`(-1)^(d (q - d))` times the composite of the identifications of both terms with the invariant
-chains of dimension `i`. -/
-theorem invariantChainsFunctorReindexIso_hom_app_f (B : Finset A) {n n' : ℤ} (d : ℤ)
-    (h : n + d = n') (P : SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}) {i : ℕ} {q : ℤ}
-    (hq : (ComplexShape.embeddingUpIntLE n').f i = q)
-    (hq' : (ComplexShape.embeddingUpIntLE n).f i = q + -d) :
-    ((invariantChainsFunctorReindexIso ρ k B d h).hom.app P).f q =
-      (d * (q - d)).negOnePow •
-        (((limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) P)).extendXIso
-            _ hq).hom ≫
-          ((limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) P)).extendXIso
-            _ hq').inv) := by
-  -- The signs differ by `(-1)^(d (d + 1)) = 1`.
-  have hsign : (d * (q - d)).negOnePow = d.negOnePow * (q * -d).negOnePow := by
-    rw [← Int.negOnePow_add, Int.negOnePow_eq_iff,
-      show d * (q - d) - (d + q * -d) = 2 * (d * q) - d * (d + 1) by ring]
-    exact (even_two_mul _).sub (Int.even_mul_succ_self d)
-  rw [invariantChainsFunctorReindexIso_hom_app, Units.smul_def, HomologicalComplex.zsmul_f_apply,
-    CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift_hom_app_f _ _ _ _ hq hq', hsign]
-  simp only [mul_smul, Units.smul_def]
-  -- Both sides now agree, but the left one is typed with the values of `invariantChainsFunctor`
-  -- and the right one with the extensions of the invariant chains, which they are by definition
-  -- (`invariantChainsFunctor_obj`).
-  rfl
 
 variable {k} [∀ α, Finite (Γ α)] (hΓ : ∀ α, IsUnit (Nat.card (Γ α) : k))
 
@@ -277,38 +221,14 @@ theorem homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair (B 
         _ =
       (d * q').negOnePow • ((invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B n' hq).hom ≫
         (invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B n hq').inv) := by
-  -- The signs differ by `(-1)^(d (d + 1)) = 1`.
-  have hsign : d.negOnePow * (q * -d).negOnePow = (d * q').negOnePow := by
-    rw [← Int.negOnePow_add, Int.negOnePow_eq_iff,
-      show d + q * -d - d * q' = d * (d + 1) - 2 * (d * q) by rw [← hqq']; ring]
-    exact (Int.even_mul_succ_self d).sub (even_two_mul _)
-  -- The statement for the extensions of the invariant chains along `embeddingUpIntLE n'` and
-  -- `embeddingUpIntLE n`, which are the values of `invariantChainsFunctor` by definition
-  -- (`invariantChainsFunctor_obj`).
-  have key : HomologicalComplex.homologyMap ((d.negOnePow : ℤ) •
-        (CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift (ModuleCat.{u} k) (-d)
-          (by rw [← h, add_neg_cancel_right])).hom.app
-            (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B)
-              (obstructionPair ρ B)))) q ≫
-        ((HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) 0).shiftIso (-d) q q'
-          hqq').hom.app (((ComplexShape.embeddingUpIntLE n).extendFunctor _).obj
-            (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B)
-              (obstructionPair ρ B)))) =
-      (d * q').negOnePow •
-        (((limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B)
-            (obstructionPair ρ B))).extendHomologyIso _ hq).hom ≫
-          ((limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B)
-            (obstructionPair ρ B))).extendHomologyIso _ hq').inv) := by
-    rw [HomologicalComplex.homologyMap_smul, Linear.smul_comp,
-      CochainComplex.homologyMap_extendFunctorEmbeddingUpIntLEIsoShift _ _ _ _ hq hq', ← hsign,
-      mul_smul, Units.smul_def, Units.smul_def]
-  rw [invariantChainsFunctorReindexIso_hom_app, Units.smul_def]
-  refine key.trans (congrArg _ ?_)
+  rw [homologyMap_invariantChainsFunctorReindexIso_hom_app ρ k B d h _
+    (i := finrank ℝ ((α : B) → E α)) hq hq' hqq']
+  congr 1
   -- Both identifications with the top local homology pass through the same identification of
   -- the homology of the invariant chains in degree `m_B`. They are stated for the values of
   -- `invariantChainsFunctor`, which are by definition the extensions of the invariant chains
-  -- (`invariantChainsFunctor_obj`); `change` restates them on the extensions, as in `key`, so
-  -- that the composite is typed on one side only and the identifications cancel.
+  -- (`invariantChainsFunctor_obj`); `change` restates them on the extensions, so that the
+  -- composite is typed on one side only and the identifications cancel.
   change _ = (HomologicalComplex.extendHomologyIso _ _ hq ≪≫
       Representation.limitComplZeroPairChainsHomologyIso _ _).hom ≫
     (HomologicalComplex.extendHomologyIso _ _ hq' ≪≫
