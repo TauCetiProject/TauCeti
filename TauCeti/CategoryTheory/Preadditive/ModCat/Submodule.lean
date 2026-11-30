@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Subobject.Lattice
 public import Mathlib.Order.CompactlyGenerated.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
+import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 
 /-!
 # Submodules of a module over a preadditive category
@@ -72,8 +73,8 @@ module has a maximal proper subobject.
   `TauCeti.ModCat.Submodule.isCompactElement_range_sigma_yoneda`: the range of a map from a
   coproduct of representable modules is the join of cyclic submodules, compact when the
   coproduct is finite.
-* `TauCeti.ModCat.Submodule.isCompactElement_top`: if `M` is a quotient of a finite sum of
-  representable functors, then `⊤` is compact in the submodule lattice of `M`.
+* `TauCeti.ModCat.Submodule.isCompactElement_top`: if `M` is finitely generated, then `⊤` is
+  compact in the submodule lattice of `M`.
 * `TauCeti.ModCat.exists_isCoatom_of_isFinitelyGeneratedFunctor`: a nonzero finitely generated
   module has a maximal proper subobject.
 
@@ -510,26 +511,17 @@ example (M : ModCat.{w} C) : IsModularLattice (Subobject M) := inferInstance
 
 namespace Submodule
 
-variable {M : ModCat.{v} C} {J : Type*} {Y : J → C}
-  [HasCoproduct fun j ↦ preadditiveYoneda.obj (Y j)]
+variable {M : ModCat.{v} C}
 
-/-- An epimorphism onto `M` from a finite sum of representable functors gives an epimorphism from
-the coproduct of the representable modules, through the comparison of the two coproducts. -/
-theorem exists_epi_sigma_yoneda [Finite J] (p : (∐ fun j ↦ preadditiveYoneda.obj (Y j)) ⟶ M.obj)
-    [Epi p] : ∃ q : (∐ fun j ↦ (ModCat.yoneda C).obj (Y j)) ⟶ M, Epi q := by
-  let e := asIso (sigmaComparison (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
-    ((ModCat.yoneda C).obj ∘ Y))
-  let q : (∐ fun j ↦ (ModCat.yoneda C).obj (Y j)) ⟶ M := ObjectProperty.homMk (e.inv ≫ p)
-  exact ⟨q, ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_map_iff_epi q).1 (epi_comp _ _)⟩
-
-/-- **The whole module is compact** in the submodule lattice of a finitely generated module: an
-epimorphism `p : ∐ (-, Yⱼ) ⟶ M` from a finite sum makes `⊤` the range of a map from a finite
-coproduct of representable modules. -/
-theorem isCompactElement_top [Finite J] (p : (∐ fun j ↦ preadditiveYoneda.obj (Y j)) ⟶ M.obj)
-    [Epi p] : IsCompactElement (⊤ : Submodule M) := by
-  obtain ⟨q, hq⟩ := exists_epi_sigma_yoneda p
-  rw [← (range_eq_top_iff q).2 hq]
-  exact isCompactElement_range_sigma_yoneda Y q
+/-- **The whole module is compact** in the submodule lattice of a finitely generated module: a
+finitely generated module is a quotient of a finite coproduct of representable modules
+(`isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree`), so `⊤` is the range of a map from one. -/
+theorem isCompactElement_top (hM : IsFinitelyGeneratedFunctor M.obj) :
+    IsCompactElement (⊤ : Submodule M) := by
+  obtain ⟨P, hP, q, hq⟩ := isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.1 hM
+  obtain ⟨n, Y, ⟨e⟩⟩ := isFiniteFree_def.1 hP
+  rw [← (range_eq_top_iff (e.inv ≫ q)).2 (epi_comp _ _)]
+  exact isCompactElement_range_sigma_yoneda Y _
 
 end Submodule
 
@@ -539,8 +531,7 @@ is coatomic since `⊤` is compact (`Submodule.isCompactElement_top`, then Zorn'
 theorem exists_isCoatom_of_isFinitelyGeneratedFunctor (M : ModCat.{v} C)
     (hM : IsFinitelyGeneratedFunctor M.obj) (h0 : ¬ IsZero M) :
     ∃ N : Subobject M, IsCoatom N := by
-  obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hM
-  have := CompleteLattice.coatomic_of_top_compact (Submodule.isCompactElement_top p)
+  have := CompleteLattice.coatomic_of_top_compact (Submodule.isCompactElement_top hM)
   obtain h | ⟨N, hN, -⟩ := eq_top_or_exists_le_coatom (⊥ : Submodule M)
   · have : Nontrivial (Subobject M) := Subobject.nontrivial_of_not_isZero h0
     have : Nontrivial (Submodule M) := (Submodule.orderIsoSubobject M).toEquiv.nontrivial

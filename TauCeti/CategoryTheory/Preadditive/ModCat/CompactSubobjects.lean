@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
+import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 import TauCeti.Order.CompactlyGenerated
 
 /-!
@@ -86,16 +87,13 @@ theorem isCompactElement_iff_isFinitelyGeneratedFunctor (S : Submodule M) :
       exact (congrArg (fun y ↦ spanSingleton (S.ι.hom.app _ y))
         (yonedaHomEquiv.apply_symm_apply (x i))).trans
           (congrArg spanSingleton (S.ι_hom_app_apply _ (x i)))
-    have : Epi p.hom := ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_map_iff_epi p).2
-      ((S.range_comp_ι_eq_iff p).1 h)
-    let e := asIso (sigmaComparison (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
-      ((ModCat.yoneda C).obj ∘ fun i ↦ (Y i).unop))
-    exact isFinitelyGeneratedFunctor_def.2 ⟨n, fun i ↦ (Y i).unop, e.hom ≫ p.hom, epi_comp _ _⟩
+    exact isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.2
+      ⟨_, isFiniteFree_coproduct_yoneda _, p, (S.range_comp_ι_eq_iff p).1 h⟩
   · intro hS
-    obtain ⟨n, Y, p, hp⟩ := isFinitelyGeneratedFunctor_def.1 hS
-    obtain ⟨q, hq⟩ := exists_epi_sigma_yoneda (M := S.toModCat) p
-    rw [← (S.range_comp_ι_eq_iff q).2 hq]
-    exact isCompactElement_range_sigma_yoneda Y (q ≫ S.ι)
+    obtain ⟨P, hP, p, hp⟩ := isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.1 hS
+    obtain ⟨n, Y, ⟨e⟩⟩ := isFiniteFree_def.1 hP
+    rw [← (S.range_comp_ι_eq_iff (e.inv ≫ p)).2 (epi_comp _ _)]
+    exact isCompactElement_range_sigma_yoneda Y _
 
 end
 
