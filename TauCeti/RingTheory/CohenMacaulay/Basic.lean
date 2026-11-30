@@ -139,6 +139,7 @@ theorem isCohenMacaulay_iff_isCohenMacaulay_of_surjective {M : Type w} [AddCommG
     [Module R M] [Module T M] [IsScalarTower R T M] [Module.Finite T M] [Small.{w} R]
     [Small.{w} T] (hsurj : Function.Surjective (algebraMap R T)) :
     IsCohenMacaulay R M ↔ IsCohenMacaulay T M := by
+  have : IsNoetherianRing T := isNoetherianRing_of_surjective R T (algebraMap R T) hsurj
   rw [isCohenMacaulay_iff, isCohenMacaulay_iff, depth_eq_depth_of_surjective hsurj,
     supportDim_eq_of_surjective hsurj]
 
