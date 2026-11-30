@@ -26,7 +26,8 @@ integral, bounds for the integral of the reciprocal of a function bounded below 
 constant, the bound `∫_s ψ² ≤ K² |B|` for a function bounded by `K` and supported in a closed
 ball `B`, the bound `∫ ‖f‖ ≤ K |s|` for a function bounded by `K` on a set `s` of finite measure
 and vanishing off it, the integral of `Φ x (f₀ x)` for an almost everywhere zero
-extension `f₀` of `f` from `s` and an integrand `Φ` vanishing at `0`, the pairing
+extension `f₀` of `f` from `s` and an integrand `Φ` vanishing at `0`, the identity
+`∫ 1_s • f = ∫_s f` for a measurable set `s`, the pairing
 `∫ h φ = ∫_B (φ - c) h` of a function `h` of integral zero vanishing off `B`, and that a
 continuous square-integrable function `h` with `∫ conj (h x) * h x = 0` vanishes, against a
 measure positive on nonempty open sets.
@@ -59,6 +60,7 @@ their `L¹` distance.
   finite measure and vanishing off it has `∫ ‖f‖ ≤ K |s|`.
 * `TauCeti.integral_eq_setIntegral_of_ae_eq_indicator`: if `f₀` is almost everywhere the zero
   extension `1_s f` and `Φ x 0 = 0`, then `∫ Φ x (f₀ x) = ∫_s Φ x (f x)`.
+* `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
 * `TauCeti.integral_mul_eq_setIntegral_sub_mul`: if `h` vanishes off `B` and has integral zero,
   then `∫ h φ = ∫_B (φ - c) h` for every constant `c`.
 * `TauCeti.setIntegral_le_setIntegral_add_setIntegral`: if nonnegative `f` and `g` agree off a
@@ -306,6 +308,14 @@ theorem integral_eq_setIntegral_of_ae_eq_indicator {X E G : Type*} [MeasurableSp
   rw [← integral_indicator₀ hs]
   refine integral_congr_ae (h.mono fun x hx => ?_)
   by_cases hx' : x ∈ s <;> simp [hx, hx', hΦ]
+
+/-- Integrating against the indicator of a measurable set is integrating over that set:
+`∫ 1_s • f = ∫_s f`. -/
+theorem integral_indicator_one_smul {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure α} {f : α → E} {s : Set α} (hs : MeasurableSet s) :
+    ∫ x, s.indicator (fun _ ↦ (1 : ℝ)) x • f x ∂μ = ∫ x in s, f x ∂μ := by
+  simp_rw [← indicator_smul_apply_left, one_smul]
+  exact integral_indicator hs
 
 /-- If `h` vanishes off `B` and has integral zero, its pairing with `φ` only sees `φ - c` on `B`,
 for any constant `c`: `∫ h φ = ∫_B (φ - c) h`. -/

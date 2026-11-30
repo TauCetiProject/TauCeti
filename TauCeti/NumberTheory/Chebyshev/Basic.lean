@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Chebyshev
+import TauCeti.NumberTheory.LcmUpto
 
 /-!
 # Basic helpers for Chebyshev's `θ` and `ψ`
@@ -26,6 +27,9 @@ integers, respectively the primes, of the interval `(y, x]`.
   bound on `θ` or `ψ` from `[2, ∞)` to `[0, ∞)`.
 * `Chebyshev.psi_sub_psi_eq_sum_Ioc`, `Chebyshev.theta_sub_theta_eq_sum_Ioc`: for `y ≤ x`, the
   differences `ψ(x) - ψ(y)` and `θ(x) - θ(y)` as sums over the integers and primes of `(y, x]`.
+* `Chebyshev.psi_le_mul_log_four`: the unconditional bound `ψ x ≤ x log 4` for `x ≥ 0`. It
+  follows Mathlib's `Chebyshev.theta_le_log4_mul_x`, with `Nat.lcmUpto_le_four_pow` in place of
+  `primorial_le_four_pow`.
 -/
 
 public section
@@ -71,5 +75,16 @@ theorem theta_sub_theta_eq_sum_Ioc {y x : ℝ} (hyx : y ≤ x) :
     θ x - θ y = ∑ p ∈ (Ioc ⌊y⌋₊ ⌊x⌋₊).filter Nat.Prime, log p := by
   rw [theta, theta, sum_filter, sum_filter, sum_filter,
     ← sum_Ioc_consecutive _ (Nat.zero_le _) (Nat.floor_mono hyx), add_sub_cancel_left]
+
+/-- Chebyshev's bound for the second Chebyshev function: `ψ x ≤ x log 4` for every real
+cutoff `x ≥ 0`. -/
+theorem psi_le_mul_log_four {x : ℝ} (hx : 0 ≤ x) : ψ x ≤ x * Real.log 4 := by
+  rw [psi_eq_psi_coe_floor, psi_eq_log_lcmUpto]
+  calc
+    _ ≤ Real.log ((4 : ℝ) ^ ⌊x⌋₊) := Real.log_le_log
+      (Nat.cast_pos.mpr (Nat.lcmUpto_pos _)) (by exact_mod_cast Nat.lcmUpto_le_four_pow ⌊x⌋₊)
+    _ = (⌊x⌋₊ : ℝ) * Real.log 4 := Real.log_pow ..
+    _ ≤ x * Real.log 4 := mul_le_mul_of_nonneg_right (Nat.floor_le hx)
+      (Real.log_nonneg (by norm_num))
 
 end Chebyshev

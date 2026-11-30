@@ -57,8 +57,9 @@ and, since the rows of an invertible matrix are unimodular, it gives every such 
 * `Module.IsUnimodular.ringHom_comp`: applying a ring homomorphism to the coordinates preserves
   unimodularity, and `RingEquiv.isUnimodular_comp_iff`: applying a ring isomorphism leaves it
   unchanged.
-* `TauCeti.Module.isUnimodular_pi_prod_iff`: a coordinate vector over a product `R × S` is
-  unimodular exactly when both of its components are.
+* `TauCeti.Module.isUnimodular_pi_prod_iff`, `TauCeti.Module.isUnimodular_pi_pi_iff`: a
+  coordinate vector over a product `R × S`, or over a product `∀ j, R j` of a family, is
+  unimodular exactly when each of its components is.
 * `TauCeti.forall_mul_eq_mul_iff_exists_units`: two coordinate families generating the unit ideal
   are unit multiples of one another exactly when their `2 × 2` minors vanish.
 * `LinearMap.kerProdEquivOfApplyEqOne`: if a linear functional `f` takes the value `1` at `v`, then
@@ -279,6 +280,16 @@ theorem TauCeti.Module.isUnimodular_pi_prod_iff {R S ι : Type*} [Semiring R] [S
   obtain ⟨b₂, hb₂⟩ := isUnimodular_pi_iff.mp h₂
   exact isUnimodular_pi_iff.mpr ⟨fun i ↦ (b₁ i, b₂ i), Prod.ext (by simpa [Prod.fst_sum] using hb₁)
     (by simpa [Prod.snd_sum] using hb₂)⟩
+
+/-- A coordinate vector over a product of a family of semirings is unimodular exactly when each of
+its components is. -/
+theorem TauCeti.Module.isUnimodular_pi_pi_iff {ι J : Type*} {R : J → Type*}
+    [∀ j, Semiring (R j)] [Finite ι] {v : ι → ∀ j, R j} :
+    Module.IsUnimodular (∀ j, R j) v ↔ ∀ j, Module.IsUnimodular (R j) fun i ↦ v i j := by
+  refine ⟨fun h j ↦ h.ringHom_comp (Pi.evalRingHom R j), fun h ↦ ?_⟩
+  have := Fintype.ofFinite ι
+  choose b hb using fun j ↦ isUnimodular_pi_iff.mp (h j)
+  exact isUnimodular_pi_iff.mpr ⟨fun i j ↦ b j i, funext fun j ↦ by simpa using hb j⟩
 
 namespace TauCeti
 
