@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Algebra.Lie.IndefiniteUnitary.Cartan
 import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
 # Restricted roots of `𝔰𝔲(1, n)`
@@ -129,30 +130,44 @@ theorem rankOneSuRestrictedRoot_eq_coord :
         (LinearEquiv.ofEq _ _ rankOneSuCartan_eq_span).toLinearMap :=
   (rfl)
 
+/-- `H` as an element of `ℝ ∙ H` is `H` as an element of `𝔞`, transported along
+`rankOneSuCartan_eq_span`. -/
+private theorem ofEq_rankOneSuCartanElement :
+    LinearEquiv.ofEq _ _ rankOneSuCartan_eq_span (rankOneSuCartanElement (r := r)) =
+      ⟨rankOneSuElement r, mem_span_singleton_self _⟩ :=
+  Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)
+
 /-- `λ(H) = 1`. -/
 @[simp]
 theorem rankOneSuRestrictedRoot_rankOneSuCartanElement :
-    rankOneSuRestrictedRoot r rankOneSuCartanElement = 1 :=
-  LinearEquiv.coord_self ℝ _ _ rankOneSuElement_ne_zero
+    rankOneSuRestrictedRoot r rankOneSuCartanElement = 1 := by
+  rw [rankOneSuRestrictedRoot_eq_coord, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearEquiv.coe_coe, ofEq_rankOneSuCartanElement, LinearEquiv.coord_self]
 
 /-- Every element of `𝔞` is `λ(x) H`. -/
 theorem eq_rankOneSuRestrictedRoot_smul (x : rankOneSuCartan r) :
-    x = rankOneSuRestrictedRoot r x • rankOneSuCartanElement :=
-  Subtype.ext (LinearEquiv.coord_apply_smul ℝ _ _ rankOneSuElement_ne_zero x).symm
+    x = rankOneSuRestrictedRoot r x • rankOneSuCartanElement := by
+  refine Subtype.ext ?_
+  rw [SetLike.val_smul, coe_rankOneSuCartanElement, rankOneSuRestrictedRoot_eq_coord,
+    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.coord_apply_smul,
+    LinearEquiv.coe_ofEq_apply]
+
+/-- `𝔞` is spanned by `H`. -/
+theorem span_rankOneSuCartanElement :
+    span ℝ {(rankOneSuCartanElement : rankOneSuCartan r)} = ⊤ :=
+  eq_top_iff'.2 fun x ↦ mem_span_singleton.2 ⟨_, (eq_rankOneSuRestrictedRoot_smul x).symm⟩
 
 /-- A functional on `𝔞` is `μ(H) λ`. -/
 theorem eq_apply_smul_rankOneSuRestrictedRoot (μ : Dual ℝ (rankOneSuCartan r)) :
     μ = μ rankOneSuCartanElement • rankOneSuRestrictedRoot r :=
-  LinearMap.ext fun x ↦ by
-    rw [LinearMap.smul_apply, smul_eq_mul, mul_comm]
-    conv_lhs => rw [eq_rankOneSuRestrictedRoot_smul x]
-    rw [map_smul, smul_eq_mul]
+  Dual.eq_apply_smul_of_apply_eq_one span_rankOneSuCartanElement
+    rankOneSuRestrictedRoot_rankOneSuCartanElement μ
 
 /-- A functional on `𝔞` is `c λ` exactly when `μ(H) = c`. -/
 theorem eq_smul_rankOneSuRestrictedRoot_iff (μ : Dual ℝ (rankOneSuCartan r)) (c : ℝ) :
-    μ = c • rankOneSuRestrictedRoot r ↔ μ rankOneSuCartanElement = c := by
-  refine ⟨fun h ↦ by simp [h], fun h ↦ ?_⟩
-  rw [eq_apply_smul_rankOneSuRestrictedRoot μ, h]
+    μ = c • rankOneSuRestrictedRoot r ↔ μ rankOneSuCartanElement = c :=
+  Dual.eq_smul_iff_of_apply_eq_one span_rankOneSuCartanElement
+    rankOneSuRestrictedRoot_rankOneSuCartanElement μ c
 
 /-- Membership in `𝔤_μ` is the single eigenvector equation `[H, X] = μ(H) X`. -/
 theorem mem_restrictedRootSpace_rankOneSuCartan_iff {μ : Dual ℝ (rankOneSuCartan r)}
@@ -617,9 +632,9 @@ theorem mem_restrictedRoots_rankOneSuCartan_iff [Nonempty r] {μ : Dual ℝ (ran
   · rcases h with h | h
     · rw [restrictedRootSpace_rankOneSuCartan_of_mul_self_eq_one h,
         LinearMap.range_eq_bot] at h0
-      have h1 := rankOneSuRootMap_injective (r := r) _
-        ((congrArg (· (fun _ ↦ (1 : ℂ))) h0).trans (map_zero _).symm)
-      simpa using congrFun h1 (Classical.arbitrary r)
+      have h1 := LinearMap.congr_fun h0 (fun _ ↦ (1 : ℂ))
+      rw [LinearMap.zero_apply, ← map_zero (rankOneSuRootMap r _)] at h1
+      simpa using congrFun (rankOneSuRootMap_injective _ h1) (Classical.arbitrary r)
     · rw [restrictedRootSpace_rankOneSuCartan_of_mul_self_eq_four h, span_singleton_eq_bot] at h0
       exact rankOneSuDoubleRootVector_ne_zero _ h0
 
