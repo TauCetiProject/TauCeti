@@ -22,9 +22,10 @@ kind for compact-interval extensions of continuous paths, reparametrizations, `S
 * `Continuous.exists_forall_mem_Icc_norm_sub_apply_le_of_ae`: almost everywhere bounds on
   bounded windows pass to every time of every compact interval for a continuous path.
 * `TauCeti.exists_forall_mem_Icc_norm_comp_sub_apply_le`,
-  `TauCeti.exists_forall_mem_Icc_norm_IccExtend_sub_apply_le`, and
+  `TauCeti.exists_forall_mem_Icc_norm_IccExtend_sub_apply_le`,
+  `TauCeti.exists_ae_norm_sub_apply_le_of_exists_forall_mem_Icc`, and
   `TauCeti.exists_norm_sub_apply_le`: bounds for continuous reparametrizations, `Set.IccExtend`,
-  and single times.
+  almost-everywhere conversion on `Ioo`, and single times.
 * `TauCeti.norm_smoothSegmentPath_sub_apply_le` and
   `TauCeti.exists_ae_norm_smoothSegmentPath_sub_apply_le`: bounds for the smooth segment path
   `TauCeti.smoothSegmentPath`.
@@ -80,6 +81,13 @@ theorem exists_forall_mem_Icc_norm_IccExtend_sub_apply_le {B B' : D →L[𝕜] H
   simpa only [IccExtend_apply, Set.domRestrict_apply, coe_projIcc] using
     exists_forall_mem_Icc_norm_comp_sub_apply_le hb hB'
       (by fun_prop : Continuous fun s : ℝ ↦ max a (min b s)) T
+
+/-- A bound through `ι` on a compact interval `Icc a b` gives the corresponding almost-everywhere
+bound on `Ioo a b`. -/
+theorem exists_ae_norm_sub_apply_le_of_exists_forall_mem_Icc {μ : Measure ℝ} {B' : D →L[𝕜] H}
+    {a b : ℝ} (h : ∃ c, ∀ s ∈ Icc a b, ∀ x, ‖(A s - B') x‖ ≤ c * ‖ι x‖) :
+    ∃ c, ∀ᵐ s ∂μ, s ∈ Ioo a b → ∀ x, ‖(A s - B') x‖ ≤ c * ‖ι x‖ :=
+  h.imp fun _ hc ↦ ae_of_all _ fun s hs ↦ hc s (Ioo_subset_Icc_self hs)
 
 /-- A bound through `ι` of `A r - B` on compact intervals gives one at each single time. -/
 theorem exists_norm_sub_apply_le {B : D →L[𝕜] H}

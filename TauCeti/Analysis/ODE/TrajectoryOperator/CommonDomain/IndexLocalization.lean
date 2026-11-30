@@ -102,9 +102,9 @@ theorem index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible
   have hFred (t : ℝ) : (familyDomainTrajectoryOperator (p := 2) ι ((hm t).toLp _)).IsFredholm :=
     isFredholm_familyDomainTrajectoryOperator hι hSymmbot hBbot (hSymm t) (hInv t)
       (hm t).coeFn_toLp (hbot.comp_min_atBot t) (tendsto_comp_min_atTop t)
-      fun T ↦ (TauCeti.exists_forall_mem_Icc_norm_comp_sub_apply_le hb
-        (TauCeti.exists_norm_sub_apply_le hb t) (by fun_prop) T).imp fun _ hc ↦
-          ae_of_all _ fun s hs ↦ hc s (Ioo_subset_Icc_self hs)
+      fun T ↦ TauCeti.exists_ae_norm_sub_apply_le_of_exists_forall_mem_Icc
+        (TauCeti.exists_forall_mem_Icc_norm_comp_sub_apply_le hb
+          (TauCeti.exists_norm_sub_apply_le hb t) (by fun_prop) T)
   have hD := continuous_familyDomainTrajectoryOperator (mu := volume) (Omega := ⊤) (p := 2) ι
   have hFredbot : (familyDomainTrajectoryOperator (p := 2) ι
       ((memLp_top_const (μ := μ₀) Bbot).toLp _)).IsFredholm := by
@@ -154,13 +154,13 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
   have hM := hm (φ := fun s ↦ max s a) (by fun_prop)
   have hR := hm (φ := fun s ↦ max s b) (by fun_prop)
   have hmax (t T : ℝ) :=
-    (TauCeti.exists_forall_mem_Icc_norm_comp_sub_apply_le hb (B' := Btop)
-      ⟨0, fun x ↦ by simp⟩ (by fun_prop : Continuous fun s : ℝ ↦ max s t) T).imp fun _ hc ↦
-        ae_of_all (volume : Measure ℝ) fun s hs ↦ hc s (Ioo_subset_Icc_self hs)
+    TauCeti.exists_ae_norm_sub_apply_le_of_exists_forall_mem_Icc (μ := (volume : Measure ℝ))
+      (TauCeti.exists_forall_mem_Icc_norm_comp_sub_apply_le hb (B' := Btop)
+        ⟨0, fun x ↦ by simp⟩ (by fun_prop : Continuous fun s : ℝ ↦ max s t) T)
   have hminA (T : ℝ) :=
-    (TauCeti.exists_forall_mem_Icc_norm_comp_sub_apply_le hb (hpt a)
-      (by fun_prop : Continuous fun s : ℝ ↦ min s a) T).imp fun _ hc ↦
-        ae_of_all (volume : Measure ℝ) fun s hs ↦ hc s (Ioo_subset_Icc_self hs)
+    TauCeti.exists_ae_norm_sub_apply_le_of_exists_forall_mem_Icc (μ := (volume : Measure ℝ))
+      (TauCeti.exists_forall_mem_Icc_norm_comp_sub_apply_le hb (hpt a)
+        (by fun_prop : Continuous fun s : ℝ ↦ min s a) T)
   -- The outer pieces have no crossings.
   have hL₀ : (familyDomainTrajectoryOperator (p := 2) ι (hL.toLp _)).index = 0 :=
     index_familyDomainTrajectoryOperator_eq_zero_of_forall_isInvertible hι (by fun_prop)
@@ -182,8 +182,8 @@ theorem index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend (hι : IsComp
       (hInv b right_notMem_Ioo) hSymmtop hBtop (hpt b) hAL'
       (TauCeti.tendsto_IccExtend_domRestrict_atBot hab A)
       (TauCeti.tendsto_IccExtend_domRestrict_atTop hab A)
-      (fun T ↦ (TauCeti.exists_forall_mem_Icc_norm_IccExtend_sub_apply_le hb (hpt b) hab T).imp
-        fun _ hc ↦ ae_of_all _ fun s hs ↦ hc s (Ioo_subset_Icc_self hs))
+      (fun T ↦ TauCeti.exists_ae_norm_sub_apply_le_of_exists_forall_mem_Icc
+        (TauCeti.exists_forall_mem_Icc_norm_IccExtend_sub_apply_le hb (hpt b) hab T))
       hR.coeFn_toLp (tendsto_comp_max_atBot b) (htop.comp_max_atTop b) (hmax b) hM.coeFn_toLp
       (tendsto_comp_max_atBot a) (htop.comp_max_atTop a) (hmax a),
     hR₀, add_zero]

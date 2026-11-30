@@ -254,7 +254,7 @@ theorem index_familyDomainTrajectoryOperator_smoothSegmentPathLp_eq_domainSpectr
     have hbIcc := right_mem_Icc.2 hab
     rw [hψ hbIcc (c := 0) (by simpa only [zero_smul, sub_zero] using hb),
       staircaseDefect_zero hι (hSymm b hbIcc) (h₀ b hbIcc)]
-  change modelIndex ι (A a) (A b) = domainSpectralFlow ι A a b
+  rw [← modelIndex]
   linarith [hconst, hψa, hψb]
 
 end Helpers
@@ -296,9 +296,9 @@ private theorem index_familyDomainTrajectoryOperator_eq_modelIndex (hι : IsComp
     hι (hSymm a) (hInv a left_notMem_Ioo) (hSymm b) (hInv b right_notMem_Ioo) hm.coeFn_toLp
     (TauCeti.tendsto_IccExtend_domRestrict_atBot hab A)
     (TauCeti.tendsto_IccExtend_domRestrict_atTop hab A)
-    (fun T ↦ (TauCeti.exists_forall_mem_Icc_norm_IccExtend_sub_apply_le hb
-      (TauCeti.exists_norm_sub_apply_le hb b) hab T).imp fun _ hc ↦
-        ae_of_all _ fun s hs ↦ hc s (Ioo_subset_Icc_self hs)) hba
+    (fun T ↦ TauCeti.exists_ae_norm_sub_apply_le_of_exists_forall_mem_Icc
+      (TauCeti.exists_forall_mem_Icc_norm_IccExtend_sub_apply_le hb
+        (TauCeti.exists_norm_sub_apply_le hb b) hab T)) hba
 
 /-- **The Robbin–Salamon index formula over a compactly embedded domain.** Let `ι : D →L[ℝ] H` be a
 compact operator from a Banach space into a real Hilbert space, and let `A : ℝ → D →L[ℝ] H` be a
