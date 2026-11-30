@@ -37,8 +37,9 @@ pass to `R ⧸ (Q ∩ R + (a)) → (S ⧸ Q) ⧸ (a)`. Krull's principal ideal t
 lowers `ht P` by exactly one, while `ht p` drops by at least one because `Q ∩ R + (a)` lies in no
 minimal prime of `R`. In general, `P` is minimal over `pS` plus `ht (P ⧸ pS)` further elements.
 Under going down the reverse inequality also holds, again without `R` Noetherian, since going down
-bounds `ht p` by `ht P`. Along a quasi-finite algebra, comparable primes over the same prime are
-equal, so `ht P ≤ ht p` with no Noetherian hypothesis at all.
+bounds `ht p` by `ht P`. The proofs of both bounds follow those of Mathlib's
+`Ideal.height_le_height_add_of_liesOver` and
+`Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown`.
 
 A chain of primes of `S ⧸ pS` ending at the image of `P` consists of primes lying over `p`, so its
 length is bounded by the Krull dimension of the set-theoretic fibre of `Spec S → Spec R` over `p`.
@@ -56,12 +57,6 @@ Mathlib's `PrimeSpectrum.preimageOrderIsoFiber` identifies that fibre with `Spec
   prime `P` lying over `p` is at most the Krull dimension of the fibre over `p`.
 * `Ideal.height_le_height_add_ringKrullDim_fiber`: the height of an ideal `P` lying over `p` is
   at most the height of `p` plus the Krull dimension of the fibre over `p`.
-* `Ideal.height_le_height_under_of_quasiFinite`: along a quasi-finite algebra, the height of an
-  ideal `P` is at most the height of `P ∩ R`.
-* `Ideal.height_eq_height_under_of_quasiFinite`: along a quasi-finite algebra satisfying going
-  down, for instance an étale algebra, the height of an ideal `P` equals the height of `P ∩ R`.
-* `Ideal.ringKrullDim_localization_atPrime_eq_height_under`: under the same hypotheses, the
-  localization of `S` at a prime `P` has Krull dimension the height of the prime below `P`.
 * `Ideal.ringKrullDim_localization_atPrime_quotient_map_eq_zero`: for a quasi-finite algebra and
   a prime `P` over `p`, the fibre `S_P ⧸ p S_P` of the local ring `S_P` has Krull dimension zero.
 * `TauCeti.ringKrullDim_le_ringKrullDim_add_of_ringKrullDim_fiber_le`: the Krull dimension of `S`
@@ -84,6 +79,8 @@ Mathlib's `PrimeSpectrum.preimageOrderIsoFiber` identifies that fibre with `Spec
 
 * [Stacks Project, Tag 00OM](https://stacks.math.columbia.edu/tag/00OM)
 * [Stacks Project, Tag 00ON](https://stacks.math.columbia.edu/tag/00ON)
+* H. Matsumura, *Commutative Algebra*, 13.B Theorem 19 (2), as cited by Mathlib's
+  `Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown`.
 -/
 
 public section
@@ -197,7 +194,12 @@ theorem height_le_height_of_mem_minimalPrimes_map [IsNoetherianRing S] (p : Idea
 
 /-- Let `S` be a Noetherian `R`-algebra. The height of a prime `P` of `S` lying over `p` is at most
 the height of `p` plus the height of the image of `P` in `S ⧸ p S`. Unlike Mathlib's
-`Ideal.height_le_height_add_of_liesOver`, the ring `R` need not be Noetherian. -/
+`Ideal.height_le_height_add_of_liesOver`, the ring `R` need not be Noetherian.
+
+The proof follows Mathlib's `Ideal.height_le_height_add_of_liesOver`, lifting to `P` a set of
+`ht (P ⧸ p S)` elements over which the image of `P` is minimal. Mathlib's bound for the remaining
+`ht p` generators of a `p`-primary ideal, which needs `R` Noetherian, is replaced by
+`Ideal.height_le_height_of_mem_minimalPrimes_map`. -/
 @[stacks 00OM]
 theorem height_le_height_add_height_map_quotientMk [IsNoetherianRing S] (p : Ideal R)
     (P : Ideal S) [P.IsPrime] [P.LiesOver p] :
@@ -234,9 +236,14 @@ theorem height_le_height_add_height_map_quotientMk [IsNoetherianRing S] (p : Ide
           (map_quotientMk_mem_minimalPrimes_map hmin)
 
 /-- Let `S` be a Noetherian `R`-algebra satisfying going down. The height of a prime `P` of `S`
-lying over `p` is the height of `p` plus the height of the image of `P` in `S ⧸ p S`. Unlike
-Mathlib's `Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown`, the ring `R` need not be
-Noetherian. -/
+lying over `p` is the height of `p` plus the height of the image of `P` in `S ⧸ p S`
+(Matsumura, *Commutative Algebra*, 13.B Theorem 19 (2), for Noetherian `R`). Unlike Mathlib's
+`Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown`, the ring `R` need not be Noetherian.
+
+The proof is adapted from that of Mathlib's
+`Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown`. The only change is that going down,
+through `Ideal.height_under_le_height_of_hasGoingDown`, supplies the finiteness of `ht p`, which
+Mathlib obtains from `R` being Noetherian. -/
 @[stacks 00ON]
 theorem height_eq_height_add_height_map_quotientMk_of_hasGoingDown [IsNoetherianRing S]
     [Algebra.HasGoingDown R S] (p : Ideal R) (P : Ideal S) [P.IsPrime] [P.LiesOver p] :
@@ -286,42 +293,6 @@ theorem height_le_height_add_ringKrullDim_fiber [IsNoetherianRing S] (p : Ideal 
   rw [WithBot.coe_add]
   gcongr
   exact height_map_quotientMk_le_ringKrullDim_fiber p Q
-
-/-- Along a quasi-finite `R`-algebra `S`, the height of an ideal `P` of `S` is at most the height of
-`P ∩ R`: comparable primes of `S` lying over the same prime are equal. -/
-theorem height_le_height_under_of_quasiFinite [Algebra.QuasiFinite R S] (P : Ideal S) :
-    P.height ≤ (P.under R).height := by
-  have hmono : StrictMono (PrimeSpectrum.comap (algebraMap R S)) := fun Q Q' h ↦
-    lt_of_le_of_ne (fun _ hx ↦ h.le hx) fun heq ↦ h.ne <| PrimeSpectrum.ext <|
-      Algebra.QuasiFinite.eq_of_le_of_under_eq (R := R) _ _ h.le congr(($heq).asIdeal)
-  -- Each minimal prime `q` over `P ∩ R` is `Q ∩ R` for a minimal prime `Q` over `P`.
-  rw [(P.under R).height_eq_inf_minimalPrimes]
-  refine le_iInf₂ fun q hq ↦ ?_
-  obtain ⟨Q, hQ, rfl⟩ := exists_minimalPrimes_comap_eq (algebraMap R S) q hq
-  have := hQ.1.1
-  refine (height_mono hQ.1.2).trans ?_
-  rw [(⟨Q, ‹_›⟩ : PrimeSpectrum S).height_eq_orderHeight,
-    (⟨Q.under R, inferInstance⟩ : PrimeSpectrum R).height_eq_orderHeight]
-  exact Order.height_le_height_apply_of_strictMono _ hmono ⟨Q, ‹_›⟩
-
-/-- Let `S` be an `R`-algebra which is quasi-finite and satisfies going down, for instance a flat
-quasi-finite algebra. Then the height of an ideal `P` of `S` is the height of `P ∩ R`. -/
-@[stacks 00ON]
-theorem height_eq_height_under_of_quasiFinite [Algebra.HasGoingDown R S]
-    [Algebra.QuasiFinite R S] (P : Ideal S) :
-    P.height = (P.under R).height :=
-  (height_le_height_under_of_quasiFinite P).antisymm
-    (height_under_le_height_of_hasGoingDown P)
-
-variable (R) in
-/-- Let `S` be an `R`-algebra which is quasi-finite and satisfies going down, for instance a finite
-torsion-free algebra over a Noetherian integrally closed domain. Then the localization of `S` at a
-prime `P` has Krull dimension the height of the prime of `R` below `P`. -/
-theorem ringKrullDim_localization_atPrime_eq_height_under [Algebra.HasGoingDown R S]
-    [Algebra.QuasiFinite R S] (P : Ideal S) [P.IsPrime] :
-    ringKrullDim (Localization.AtPrime P) = (P.under R).height := by
-  rw [IsLocalization.AtPrime.ringKrullDim_eq_height P,
-    height_eq_height_under_of_quasiFinite (R := R)]
 
 /-- Let `S` be a quasi-finite `R`-algebra and `P` a prime of `S` lying over `p`. The fibre
 `S_P ⧸ p S_P` of the local ring `S_P` over `p` has Krull dimension zero. -/

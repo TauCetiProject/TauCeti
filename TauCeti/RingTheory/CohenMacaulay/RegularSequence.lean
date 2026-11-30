@@ -15,6 +15,7 @@ import TauCeti.RingTheory.IntegralClosure.GoingDown
 import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.KrullDimension.Module
 import TauCeti.RingTheory.LocalRing.Quotient
+import TauCeti.RingTheory.QuasiFinite.Height
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!

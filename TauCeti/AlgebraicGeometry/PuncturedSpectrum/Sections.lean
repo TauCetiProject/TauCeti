@@ -15,8 +15,8 @@ import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.CohenMacaulay.Normal
 import TauCeti.RingTheory.Depth.WeaklyRegular
 import TauCeti.RingTheory.IntegralClosure.GoingDown
-import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.Localization.Module
+import TauCeti.RingTheory.QuasiFinite.Height
 
 /-!
 # Sections of `Spec B` over the preimage of a punctured spectrum
