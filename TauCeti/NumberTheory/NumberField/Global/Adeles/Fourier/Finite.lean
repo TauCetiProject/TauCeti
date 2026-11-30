@@ -11,8 +11,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CosetExpansion
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
 public import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 

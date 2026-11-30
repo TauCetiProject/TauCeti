@@ -111,12 +111,46 @@ def adeleSchwartzBruhat : Submodule ℂ (𝔸[K] → ℂ) :=
     IsCompact (L : Set 𝔸f) ∧ f = adeleTensor K φ fun x ↦ (L : Set 𝔸f).indicator 1 (x - a)}
 
 open scoped Classical in
+variable (K) in
+/-- `S(𝔸_K)` is the `ℂ`-span of the pure tensors `φ ⊗ 1_{a + L}`. -/
+theorem adeleSchwartzBruhat_def :
+    adeleSchwartzBruhat K = Submodule.span ℂ {f | ∃ (φ : 𝓢(mixedSpace K, ℂ))
+      (L : OpenAddSubgroup 𝔸f) (a : 𝔸f),
+      IsCompact (L : Set 𝔸f) ∧ f = adeleTensor K φ fun x ↦ (L : Set 𝔸f).indicator 1 (x - a)} :=
+  (rfl)
+
+open scoped Classical in
 /-- The pure tensor of a Schwartz function and the indicator of a coset of a compact open
 subgroup is Schwartz–Bruhat. -/
 theorem adeleTensor_indicator_mem_adeleSchwartzBruhat (φ : 𝓢(mixedSpace K, ℂ))
     {L : OpenAddSubgroup 𝔸f} (hL : IsCompact (L : Set 𝔸f)) (a : 𝔸f) :
-    adeleTensor K φ (fun x ↦ (L : Set 𝔸f).indicator 1 (x - a)) ∈ adeleSchwartzBruhat K :=
-  Submodule.subset_span ⟨φ, L, a, hL, rfl⟩
+    adeleTensor K φ (fun x ↦ (L : Set 𝔸f).indicator 1 (x - a)) ∈ adeleSchwartzBruhat K := by
+  rw [adeleSchwartzBruhat_def]
+  exact Submodule.subset_span ⟨φ, L, a, hL, rfl⟩
+
+open scoped Classical in
+/-- **Induction on `S(𝔸_K)`.** A property of Schwartz–Bruhat functions holds for all of them if it
+holds for the generators `φ ⊗ 1_{a + L}` and is stable under `0`, sums and scalar multiples. -/
+@[elab_as_elim]
+theorem adeleSchwartzBruhat_induction
+    {motive : (f : 𝔸[K] → ℂ) → f ∈ adeleSchwartzBruhat K → Prop}
+    (tensor : ∀ (φ : 𝓢(mixedSpace K, ℂ)) (L : OpenAddSubgroup 𝔸f) (a : 𝔸f)
+      (hL : IsCompact (L : Set 𝔸f)),
+      motive (adeleTensor K φ fun x ↦ (L : Set 𝔸f).indicator 1 (x - a))
+        (adeleTensor_indicator_mem_adeleSchwartzBruhat φ hL a))
+    (zero : motive 0 (zero_mem _))
+    (add : ∀ f g (hf : f ∈ adeleSchwartzBruhat K) (hg : g ∈ adeleSchwartzBruhat K),
+      motive f hf → motive g hg → motive (f + g) (add_mem hf hg))
+    (smul : ∀ (c : ℂ) f (hf : f ∈ adeleSchwartzBruhat K),
+      motive f hf → motive (c • f) (Submodule.smul_mem _ c hf))
+    {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) : motive f hf := by
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨φ, L, a, hL, rfl⟩ := hf
+    exact tensor φ L a hL
+  | zero => exact zero
+  | add f g hf hg hFf hFg => exact add f g hf hg hFf hFg
+  | smul c f hf hFf => exact smul c f hf hFf
 
 open scoped Classical in
 /-- **Pure tensors with a test function are Schwartz–Bruhat.** For `φ` Schwartz on the mixed space
@@ -151,8 +185,9 @@ span the adelic Schwartz–Bruhat space. -/
 theorem adeleSchwartzBruhat_eq_span :
     adeleSchwartzBruhat K = Submodule.span ℂ {f | ∃ (φ : 𝓢(mixedSpace K, ℂ)) (g : 𝔸f → ℂ),
       IsLocallyConstant g ∧ HasCompactSupport g ∧ f = adeleTensor K φ g} := by
-  refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
-  · rintro _ ⟨φ, L, a, hL, rfl⟩
+  refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
+  · rw [adeleSchwartzBruhat_def, Submodule.span_le]
+    rintro _ ⟨φ, L, a, hL, rfl⟩
     exact Submodule.subset_span ⟨φ, _, L.isLocallyConstant_indicator_sub a,
       hL.hasCompactSupport_indicator_sub 1 a, rfl⟩
   · rintro _ ⟨φ, g, hg, hgc, rfl⟩
@@ -200,9 +235,8 @@ open scoped Classical in
 /-- Adelic Schwartz–Bruhat functions are integrable for the normalized Haar measure. -/
 theorem integrable_of_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) :
     Integrable f (adeleHaar K) := by
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨φ, L, a, hL, rfl⟩ := hf
+  induction hf using adeleSchwartzBruhat_induction with
+  | tensor φ L a hL =>
     rw [adeleHaar_def]
     exact (integrable_comp_continuousAddEquivMixedSpace φ).mul_prod
       ((L.isLocallyConstant_indicator_sub a).continuous.integrable_of_hasCompactSupport
@@ -216,12 +250,11 @@ private theorem continuous_mul_adeleRing :
     Continuous fun p : 𝔸[K] × 𝔸[K] ↦ LinearMap.mul 𝔸[K] 𝔸[K] p.1 p.2 :=
   continuous_mul
 
-/-- The adelic transform is additive on Schwartz–Bruhat functions. -/
-theorem adeleFourier_add {f g : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K)
-    (hg : g ∈ adeleSchwartzBruhat K) :
+/-- The adelic transform is additive on integrable functions. -/
+theorem adeleFourier_add {f g : 𝔸[K] → ℂ} (hf : Integrable f (adeleHaar K))
+    (hg : Integrable g (adeleHaar K)) :
     adeleFourier K (f + g) = adeleFourier K f + adeleFourier K g :=
-  VectorFourier.fourierIntegral_add continuous_adeleAddChar continuous_mul_adeleRing
-    (integrable_of_mem_adeleSchwartzBruhat hf) (integrable_of_mem_adeleSchwartzBruhat hg)
+  VectorFourier.fourierIntegral_add continuous_adeleAddChar continuous_mul_adeleRing hf hg
 
 /-- The adelic transform is `ℂ`-homogeneous. -/
 theorem adeleFourier_smul (c : ℂ) (f : 𝔸[K] → ℂ) :
@@ -239,23 +272,26 @@ open scoped Classical in
 locally constant with compact support. -/
 theorem adeleFourier_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) :
     adeleFourier K f ∈ adeleSchwartzBruhat K := by
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨φ, L, a, hL, rfl⟩ := hf
+  induction hf using adeleSchwartzBruhat_induction with
+  | tensor φ L a hL =>
     rw [adeleFourier_adeleTensor]
     exact adeleTensor_mem_adeleSchwartzBruhat _
       (isLocallyConstant_finiteAdeleFourier (hL.hasCompactSupport_indicator_sub 1 a))
       (hasCompactSupport_finiteAdeleFourier (L.isLocallyConstant_indicator_sub a)
         (hL.hasCompactSupport_indicator_sub 1 a))
   | zero => simp
-  | add f g hf hg hFf hFg => rw [adeleFourier_add hf hg]; exact add_mem hFf hFg
+  | add f g hf hg hFf hFg =>
+    rw [adeleFourier_add (integrable_of_mem_adeleSchwartzBruhat hf)
+      (integrable_of_mem_adeleSchwartzBruhat hg)]
+    exact add_mem hFf hFg
   | smul c f _ hFf => rw [adeleFourier_smul]; exact Submodule.smul_mem _ c hFf
 
 variable (K) in
 /-- **The adelic Fourier transform on `S(𝔸_K)`**, as a `ℂ`-linear endomorphism. -/
 def adeleSchwartzBruhatFourier : adeleSchwartzBruhat K →ₗ[ℂ] adeleSchwartzBruhat K where
   toFun f := ⟨adeleFourier K f, adeleFourier_mem_adeleSchwartzBruhat f.property⟩
-  map_add' f g := Subtype.ext (adeleFourier_add f.property g.property)
+  map_add' f g := Subtype.ext (adeleFourier_add (integrable_of_mem_adeleSchwartzBruhat f.property)
+    (integrable_of_mem_adeleSchwartzBruhat g.property))
   map_smul' c f := Subtype.ext (adeleFourier_smul (K := K) c (f : 𝔸[K] → ℂ))
 
 @[simp]
@@ -270,9 +306,8 @@ open scoped Classical in
 `μ_f(𝔇⁻¹ Ô) = |d_K|` (`finiteAdeleFourier_finiteAdeleFourier`). -/
 theorem adeleFourier_adeleFourier {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) (x : 𝔸[K]) :
     adeleFourier K (adeleFourier K f) x = |(discr K : ℝ)| • f (-x) := by
-  induction hf using Submodule.span_induction generalizing x with
-  | mem f hf =>
-    obtain ⟨φ, L, a, hL, rfl⟩ := hf
+  induction hf using adeleSchwartzBruhat_induction generalizing x with
+  | tensor φ L a hL =>
     rw [adeleFourier_adeleTensor, adeleFourier_adeleTensor, adeleTensor_apply,
       mixedSchwartzFourier_mixedSchwartzFourier, finiteAdeleFourier_finiteAdeleFourier
         (L.isLocallyConstant_indicator_sub a) (hL.hasCompactSupport_indicator_sub 1 a),
@@ -281,8 +316,11 @@ theorem adeleFourier_adeleFourier {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwart
     ring
   | zero => simp
   | add f g hf hg hFf hFg =>
-    rw [adeleFourier_add hf hg, adeleFourier_add (adeleFourier_mem_adeleSchwartzBruhat hf)
-      (adeleFourier_mem_adeleSchwartzBruhat hg), Pi.add_apply, hFf, hFg, Pi.add_apply, smul_add]
+    have hFf' := integrable_of_mem_adeleSchwartzBruhat (adeleFourier_mem_adeleSchwartzBruhat hf)
+    have hFg' := integrable_of_mem_adeleSchwartzBruhat (adeleFourier_mem_adeleSchwartzBruhat hg)
+    rw [adeleFourier_add (integrable_of_mem_adeleSchwartzBruhat hf)
+        (integrable_of_mem_adeleSchwartzBruhat hg), adeleFourier_add hFf' hFg',
+      Pi.add_apply, hFf, hFg, Pi.add_apply, smul_add]
   | smul c f _ hFf =>
     rw [adeleFourier_smul, adeleFourier_smul, Pi.smul_apply, hFf, Pi.smul_apply, smul_comm]
 
@@ -290,9 +328,8 @@ open scoped Classical in
 /-- `S(𝔸_K)` is stable under `f ↦ (x ↦ f (-x))`: `φ ⊗ 1_{a + L}` goes to `φ (-·) ⊗ 1_{-a + L}`. -/
 theorem comp_neg_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) :
     (fun x ↦ f (-x)) ∈ adeleSchwartzBruhat K := by
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨φ, L, a, hL, rfl⟩ := hf
+  induction hf using adeleSchwartzBruhat_induction with
+  | tensor φ L a hL =>
     convert adeleTensor_indicator_mem_adeleSchwartzBruhat
       (compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.neg ℝ) φ) hL (-a) using 1
     ext x
