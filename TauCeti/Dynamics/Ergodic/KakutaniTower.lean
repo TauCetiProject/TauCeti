@@ -42,7 +42,7 @@ is `S`: `inducedMap (kakutaniTowerMap S h) kakutaniTowerBase (y, 0) = (S y, 0)`
 * `TauCeti.positiveReturnTime_kakutaniTowerMap`, `TauCeti.inducedMap_kakutaniTowerMap`.
 * `TauCeti.kakutaniTowerMeasure_apply`: the tower measure of a measurable set, level by level.
 * `TauCeti.measurePreserving_kakutaniTowerMap`,
-  `TauCeti.measurePreserving_kakutaniTowerNormalizedMeasure`.
+  `TauCeti.measurePreserving_kakutaniTowerMap_normalizedMeasure`.
 * `TauCeti.kakutaniTowerMeasure_univ`,
   `TauCeti.isProbabilityMeasure_kakutaniTowerNormalizedMeasure`.
 -/
@@ -275,7 +275,7 @@ theorem isProbabilityMeasure_kakutaniTowerNormalizedMeasure (hh : Measurable fun
     ENNReal.inv_mul_cancel h₀ h_top]
 
 /-- **The tower map preserves the normalized tower measure.** -/
-theorem measurePreserving_kakutaniTowerNormalizedMeasure (hS : MeasurePreserving S ν ν)
+theorem measurePreserving_kakutaniTowerMap_normalizedMeasure (hS : MeasurePreserving S ν ν)
     (hh : Measurable fun y ↦ (h y : ℕ)) :
     MeasurePreserving (kakutaniTowerMap S h) (kakutaniTowerNormalizedMeasure ν h)
       (kakutaniTowerNormalizedMeasure ν h) :=
