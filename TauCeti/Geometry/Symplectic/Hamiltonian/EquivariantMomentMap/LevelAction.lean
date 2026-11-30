@@ -181,6 +181,15 @@ theorem orbitRel_levelSubMulAction_iff (h : σ.IsEquivariantMomentMap μ)
     h.mem_stabilizer_coadjointRepresentation_of_apply_eq (h.mem_levelSubMulAction.1 hy)
       (h.mem_levelSubMulAction.1 hgy)
 
+/-- **Fibres of the reduced-space projection.** Two points of the level `μ⁻¹(c)` have the same
+image in `μ⁻¹(c) / G_c` exactly when some element of `G` carries the second to the first. -/
+theorem quotientMk_eq_quotientMk_iff_levelSubMulAction (h : σ.IsEquivariantMomentMap μ)
+    (z z' : h.levelSubMulAction c) :
+    Quotient.mk (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+        (h.levelSubMulAction c)) z = Quotient.mk _ z' ↔ ∃ g : G, g • (z' : M) = z := by
+  rw [Quotient.eq, h.orbitRel_levelSubMulAction_iff, MulAction.orbitRel_apply,
+    MulAction.mem_orbit_iff]
+
 /-! ### Freeness -/
 
 /-- **Stabilizers on the level.** The stabilizer in `G_c` of a point `z` of the level `μ⁻¹(c)` is
