@@ -117,8 +117,7 @@ variable (A B n)
 along the differential-symbol presentation. It sends `c • dv₀ ∧ ⋯ ∧ dvₙ₋₁` to
 `dc ∧ dv₀ ∧ ⋯ ∧ dvₙ₋₁` (`d_elementary`); it is `A`-linear, but not `B`-linear in general. -/
 noncomputable def d : Forms A B n →ₗ[A] Forms A B (n + 1) :=
-  (symbolRelations A B n).liftQ (freeDifferential A B n) freeDifferential_relations ∘ₗ
-    (symbolQuotientEquiv A B n).symm.toLinearMap
+  liftSymbols (freeDifferential A B n) freeDifferential_relations
 
 variable {A B n}
 
@@ -128,9 +127,7 @@ variable {A B n}
 theorem d_elementary (c : B) (v : Fin n → B) :
     d A B n (elementary A c v) =
       ιMulti B (n + 1) (Fin.cons (D A B c) fun i => D A B (v i)) := by
-  rw [← symbolMap_sym, ← symbolQuotientEquiv_mk]
-  simp only [d, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
-    Submodule.liftQ_apply, freeDifferential_sym]
+  rw [d, liftSymbols_elementary, freeDifferential_sym]
 
 /-- `d` composed with the evaluation of symbols is the free differential. -/
 theorem d_comp_symbolMap : d A B n ∘ₗ symbolMap A B n = freeDifferential A B n :=

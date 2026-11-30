@@ -22,13 +22,16 @@ universal property of `Ω[A⁄R]`, `Derivation.liftKaehlerDifferential`.
 
 The lift is read off from the differential-symbol presentation
 `TauCeti.DeRham.symbolQuotientEquiv` of `⋀[A]^n Ω[A⁄R]` as an `R`-module: the map
-`[c; v] ↦ c • f v` on symbols kills the six relation families, so it descends to an `R`-linear
-map on forms, which is `A`-linear as one checks on the elementary forms `c • da₁ ∧ ⋯ ∧ daₙ`.
+`[c; v] ↦ c • f v` on symbols kills the six relation families, so it descends
+(`TauCeti.DeRham.liftSymbols`) to an `R`-linear map on forms, which is `A`-linear as one checks
+on the elementary forms `c • da₁ ∧ ⋯ ∧ daₙ`.
 
 ## Main results
 
 * `KaehlerDifferential.alternatingMap_ext`: `A`-alternating maps on `Ω[A⁄R]` are determined by
   their values on differentials.
+* `KaehlerDifferential.alternatingMultiderivation_update_algebraMap`: an alternating
+  multiderivation vanishes when one of its arguments is a constant.
 * `KaehlerDifferential.liftExteriorPower`, `KaehlerDifferential.liftExteriorPower_ιMulti_D`: the
   `A`-linear map on `⋀[A]^n Ω[A⁄R]` induced by an alternating multiderivation, with
   `KaehlerDifferential.exteriorPower_hom_ext`.
@@ -66,14 +69,20 @@ open TauCeti.DeRham
 
 variable [Module R M]
 
+/-- An alternating multiderivation vanishes when one of its arguments is `1`. -/
+theorem alternatingMultiderivation_update_one {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
+    (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
+      f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x))
+    (a : Fin n → A) (i : Fin n) : f (update a i 1) = 0 := by
+  simpa only [mul_one, one_smul, left_eq_add] using hf a i 1 1
+
 /-- An alternating multiderivation vanishes when one of its arguments is a constant. -/
-private theorem update_algebraMap_eq_zero {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
+theorem alternatingMultiderivation_update_algebraMap {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
     (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
       f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x))
     (a : Fin n → A) (i : Fin n) (r : R) : f (update a i (algebraMap R A r)) = 0 := by
-  have h1 : f (update a i 1) = 0 := by
-    simpa only [mul_one, one_smul, left_eq_add] using hf a i 1 1
-  rw [Algebra.algebraMap_eq_smul_one, f.map_update_smul, h1, smul_zero]
+  rw [Algebra.algebraMap_eq_smul_one, f.map_update_smul,
+    alternatingMultiderivation_update_one f hf, smul_zero]
 
 /-- The `R`-linear map on differential symbols `[c; v] ↦ c • f v`. -/
 private def symbolLift {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M) : Symbols R A n →ₗ[R] M :=
@@ -97,24 +106,8 @@ private theorem symbolRelations_le_ker_symbolLift {n : ℕ} (f : A [⋀^Fin n]�
   · rw [smul_assoc, sub_self]
   · rw [f.map_update_add, smul_add, sub_sub, sub_self]
   · rw [hf, smul_add, mul_smul, mul_smul, sub_sub, sub_self]
-  · rw [update_algebraMap_eq_zero f hf, smul_zero]
+  · rw [alternatingMultiderivation_update_algebraMap f hf, smul_zero]
   · rw [f.map_eq_zero_of_eq v hv hij, smul_zero]
-
-/-- The `R`-linear map on `⋀[A]^n Ω[A⁄R]` sending `c • da₁ ∧ ⋯ ∧ daₙ` to `c • f (a₁, …, aₙ)`,
-induced from the differential-symbol presentation. -/
-private def formsLift {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
-    (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
-      f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x)) :
-    Forms R A n →ₗ[R] M :=
-  (symbolRelations R A n).liftQ (symbolLift f) (symbolRelations_le_ker_symbolLift f hf) ∘ₗ
-    (symbolQuotientEquiv R A n).symm.toLinearMap
-
-private theorem formsLift_elementary {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
-    (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
-      f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x))
-    (c : A) (v : Fin n → A) : formsLift f hf (elementary R c v) = c • f v := by
-  rw [formsLift, LinearMap.comp_apply, ← symbolMap_sym, ← symbolQuotientEquiv_mk,
-    LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, Submodule.liftQ_apply, symbolLift_sym]
 
 /-- The `A`-linear map `⋀[A]^n Ω[A⁄R] →ₗ[A] M` induced by an alternating multiderivation `f`,
 sending `da₁ ∧ ⋯ ∧ daₙ` to `f (a₁, …, aₙ)`. -/
@@ -122,7 +115,7 @@ noncomputable def liftExteriorPower {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
     (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
       f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x)) :
     ⋀[A]^n (Ω[A⁄R]) →ₗ[A] M where
-  toFun := formsLift f hf
+  toFun := liftSymbols (symbolLift f) (symbolRelations_le_ker_symbolLift f hf)
   map_add' := map_add _
   map_smul' x ω := by
     induction ω using induction_elementary with
@@ -131,7 +124,8 @@ noncomputable def liftExteriorPower {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
     | elem c v =>
       rw [show x • elementary R c v = elementary R (x * c) v by
           rw [elementary_def, elementary_def, smul_smul],
-        formsLift_elementary, formsLift_elementary, mul_smul, RingHom.id_apply]
+        liftSymbols_elementary, liftSymbols_elementary, symbolLift_sym, symbolLift_sym, mul_smul,
+        RingHom.id_apply]
 
 /-- The induced map on exterior powers sends a wedge of differentials to the value of `f`. -/
 @[simp]
@@ -141,7 +135,8 @@ theorem liftExteriorPower_ιMulti_D {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
     liftExteriorPower f hf (exteriorPower.ιMulti A n (D R A ∘ a)) = f a := by
   rw [show exteriorPower.ιMulti A n (D R A ∘ a) = elementary R 1 a by
     rw [elementary_def, one_smul]; rfl]
-  exact (formsLift_elementary f hf 1 a).trans (one_smul A _)
+  exact (liftSymbols_elementary (symbolLift f) (symbolRelations_le_ker_symbolLift f hf) 1 a).trans
+    ((symbolLift_sym f 1 a).trans (one_smul A _))
 
 /-- The `A`-alternating map on `Ω[A⁄R]` lifting an alternating multiderivation `f`, so that
 `liftAlternating f hf (da₁, …, daₙ) = f (a₁, …, aₙ)`. -/

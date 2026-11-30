@@ -106,19 +106,17 @@ theorem hkrAntisymmetrization_smul_ιMulti (n : ℕ) (a₀ : A) (a : Fin n → A
 @[simp]
 theorem hkrHomologyProjection_hkrAntisymmetrization (n : ℕ) (ω : ⋀[A]^n (Ω[A⁄R])) :
     hkrHomologyProjection R A n (hkrAntisymmetrization R A n ω) = n.factorial • ω := by
+  -- `ε_n` is linear for the zeroth-factor module structure, which is not a global instance.
+  let := zerothFactorHomologyModule R A n
   induction ω using TauCeti.DeRham.induction_elementary with
-  | zero =>
-    rw [show hkrAntisymmetrization R A n 0 = 0 from
-      letI := zerothFactorHomologyModule R A n; map_zero _, map_zero, smul_zero]
-  | add ω η hω hη =>
-    rw [show hkrAntisymmetrization R A n (ω + η) = _ from
-      letI := zerothFactorHomologyModule R A n; map_add _ ω η, map_add, hω, hη, smul_add]
+  | zero => rw [map_zero, map_zero, smul_zero]
+  | add ω η hω hη => rw [map_add, map_add, hω, hη, smul_add]
   | elem a₀ a =>
     rw [TauCeti.DeRham.elementary_def, hkrAntisymmetrization_smul_ιMulti,
       hkrHomologyProjection_antisymmetrizedClass]
 
-/-- When `n!` is a unit in `A`, the antisymmetrization map `ε_n` is injective, with retraction
-`(n!)⁻¹ π_n`. -/
+/-- When `n!` is a unit in `A`, the antisymmetrization map `ε_n` is injective, since
+`π_n ∘ ε_n = n!` (`hkrHomologyProjection_hkrAntisymmetrization`). -/
 theorem hkrAntisymmetrization_injective {n : ℕ} (h : IsUnit (n.factorial : A)) :
     Injective (hkrAntisymmetrization R A n) := by
   intro ω η hωη
@@ -139,6 +137,7 @@ theorem hkrAntisymmetrization_zero (a₀ : A) :
     hkrAntisymmetrization R A 0 (exteriorPower.zeroEquiv A (Ω[A⁄R]) |>.symm a₀) =
       antisymmetrizedClass R A 0 a₀ Fin.elim0 := by
   rw [← hkrAntisymmetrization_smul_ιMulti]
-  congr 1
+  refine congrArg _ ((LinearEquiv.symm_apply_eq _).2 ?_)
+  rw [map_smul, exteriorPower.zeroEquiv_ιMulti, smul_eq_mul, mul_one]
 
 end TauCeti.normalizedHochschildChains
