@@ -75,7 +75,7 @@ noncomputable def uliftToAtlasNatIso :
         W.fiberContinuousLinearEquiv_ulift x
       simp only [Functor.comp_map, FiniteRankAtlas.fiberMap_comp, LinearMap.comp_apply,
         fiberMap_uliftToAtlasIso_hom, LinearMap.id_apply, toAtlasFunctor_map,
-        fiberMap_toAtlasMap, ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply,
+        fiberMap_toAtlasMap, ContinuousLinearEquiv.linearEquivArrowCongr_toLinearEquiv_apply,
         hV, hW, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_trans_apply,
         fiberMap_uliftFunctor_map_apply]
       -- `simp` cannot match `ulift_apply`/`ulift_symm_apply` across `DFunLike` instances at

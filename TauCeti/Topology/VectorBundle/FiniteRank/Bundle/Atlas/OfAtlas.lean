@@ -115,7 +115,8 @@ section ToBundleFunctor
 variable [∀ (A : FiniteRankAtlas 𝕜 X) (x : X), Small.{w} (A.Fiber x)]
 
 /-- Continuity on total spaces of an atlas morphism transported to `toBundle` via `Shrink`. -/
-theorem continuous_toBundleMap {A D : FiniteRankAtlas 𝕜 X} (f : A ⟶ D) :
+theorem continuous_totalSpaceMap_toBundleFunctor_map
+    {A D : FiniteRankAtlas 𝕜 X} (f : A ⟶ D) :
     Continuous fun p : TotalSpace Unit (A.toBundle : FiniteRankBundle.{w} 𝕜 X).Fiber ↦
       (⟨p.proj, (LinearEquiv.arrowCongr
         (Shrink.continuousLinearEquiv 𝕜 (A.Fiber p.proj)).symm.toLinearEquiv
@@ -126,7 +127,8 @@ theorem continuous_toBundleMap {A D : FiniteRankAtlas 𝕜 X} (f : A ⟶ D) :
     D.toBundleHomeomorph.symm.continuous
     A.toBundleHomeomorph_apply D.toBundleHomeomorph_symm_apply
     (fun p ↦ by
-      rw [ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply, ContinuousLinearEquiv.symm_symm])
+      rw [ContinuousLinearEquiv.linearEquivArrowCongr_toLinearEquiv_apply,
+        ContinuousLinearEquiv.symm_symm])
     f.continuous_totalSpaceMap
 
 variable (𝕜 X) in
@@ -143,7 +145,7 @@ whenever every coordinate fibre is `Small.{w}`. On morphisms, each coordinate fi
         (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x)).symm.toLinearEquiv
         (Shrink.continuousLinearEquiv 𝕜 (D.Fiber x)).symm.toLinearEquiv
         (f.fiberMap x)
-      continuous_totalSpaceMap := continuous_toBundleMap f }
+      continuous_totalSpaceMap := continuous_totalSpaceMap_toBundleFunctor_map f }
   map_id A := FiniteRankBundle.hom_ext fun x ↦ LinearMap.ext fun v ↦ by simp
   map_comp {A B D} f g := FiniteRankBundle.hom_ext fun x ↦
     LinearEquiv.arrowCongr_comp
@@ -163,7 +165,8 @@ element conjugates `f.fiberMap x` by `Shrink.continuousLinearEquiv` and its inve
       (Shrink.continuousLinearEquiv 𝕜 (D.Fiber x)).symm
         (f.fiberMap x (Shrink.continuousLinearEquiv 𝕜 (A.Fiber x) u)) := by
   dsimp only [toBundleFunctor]
-  rw [ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply, ContinuousLinearEquiv.symm_symm]
+  rw [ContinuousLinearEquiv.linearEquivArrowCongr_toLinearEquiv_apply,
+    ContinuousLinearEquiv.symm_symm]
 
 instance : (toBundleFunctor.{w} 𝕜 X).Additive where
   map_add {_ _ f g} := FiniteRankBundle.hom_ext fun x ↦

@@ -111,7 +111,7 @@ noncomputable def toAtlasMap (f : E ⟶ F) : E.toAtlas ⟶ F.toAtlas where
   continuous_totalSpaceMap :=
     continuous_totalSpace_conj E.toAtlasHomeomorph.symm.continuous
       F.toAtlasHomeomorph.continuous E.toAtlasHomeomorph_symm_apply F.toAtlasHomeomorph_apply
-      (fun p ↦ ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply
+      (fun p ↦ ContinuousLinearEquiv.linearEquivArrowCongr_toLinearEquiv_apply
         (E.fiberContinuousLinearEquiv p.proj) (F.fiberContinuousLinearEquiv p.proj)
         (f.fiberMap p.proj) p.snd)
       f.continuous_totalSpaceMap
@@ -126,7 +126,7 @@ noncomputable def toAtlasMap (f : E ⟶ F) : E.toAtlas ⟶ F.toAtlas where
 theorem fiberMap_toAtlasMap_apply (f : E ⟶ F) (x : X) (v : E.toAtlas.Fiber x) :
     (toAtlasMap E f).fiberMap x v =
       F.fiberContinuousLinearEquiv x (f.fiberMap x ((E.fiberContinuousLinearEquiv x).symm v)) :=
-  ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply
+  ContinuousLinearEquiv.linearEquivArrowCongr_toLinearEquiv_apply
     (E.fiberContinuousLinearEquiv x) (F.fiberContinuousLinearEquiv x) (f.fiberMap x) v
 
 /-- A map of atlases of genuine bundles, read back through the preferred charts, as a bundle
@@ -138,7 +138,7 @@ noncomputable def ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) : E ⟶ F where
   continuous_totalSpaceMap :=
     continuous_totalSpace_conj E.toAtlasHomeomorph.continuous
       F.toAtlasHomeomorph.symm.continuous E.toAtlasHomeomorph_apply F.toAtlasHomeomorph_symm_apply
-      (fun p ↦ ContinuousLinearEquiv.arrowCongr_toLinearEquiv_symm_apply
+      (fun p ↦ ContinuousLinearEquiv.linearEquivArrowCongr_toLinearEquiv_symm_apply
         (E.fiberContinuousLinearEquiv p.proj) (F.fiberContinuousLinearEquiv p.proj)
         (g.fiberMap p.proj) p.snd)
       g.continuous_totalSpaceMap
@@ -152,7 +152,7 @@ noncomputable def ofAtlasMap (g : E.toAtlas ⟶ F.toAtlas) : E ⟶ F where
 theorem fiberMap_ofAtlasMap_apply (g : E.toAtlas ⟶ F.toAtlas) (x : X) (v : E.Fiber x) :
     (ofAtlasMap E g).fiberMap x v =
       (F.fiberContinuousLinearEquiv x).symm (g.fiberMap x (E.fiberContinuousLinearEquiv x v)) :=
-  ContinuousLinearEquiv.arrowCongr_toLinearEquiv_symm_apply
+  ContinuousLinearEquiv.linearEquivArrowCongr_toLinearEquiv_symm_apply
     (E.fiberContinuousLinearEquiv x) (F.fiberContinuousLinearEquiv x) (g.fiberMap x) v
 
 @[simp] theorem toAtlasMap_id : toAtlasMap E (𝟙 E) = 𝟙 E.toAtlas :=

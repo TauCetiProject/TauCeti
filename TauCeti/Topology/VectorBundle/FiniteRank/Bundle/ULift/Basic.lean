@@ -100,7 +100,8 @@ noncomputable def uliftTotalSpaceHomeomorph :
 end ULift
 
 /-- Continuity on total spaces of a bundle morphism lifted along `ULift`. -/
-theorem continuous_uliftMap {V W : FiniteRankBundle.{w} 𝕜 X} (f : V ⟶ W) :
+theorem continuous_totalSpaceMap_uliftFunctor_map
+    {V W : FiniteRankBundle.{w} 𝕜 X} (f : V ⟶ W) :
     Continuous fun p : TotalSpace Unit (V.ulift : FiniteRankBundle.{max w w'} 𝕜 X).Fiber ↦
       (⟨p.proj, (LinearEquiv.arrowCongr
         (ContinuousLinearEquiv.ulift :
@@ -113,8 +114,9 @@ theorem continuous_uliftMap {V W : FiniteRankBundle.{w} 𝕜 X} (f : V ⟶ W) :
     W.uliftTotalSpaceHomeomorph.symm.continuous
     V.uliftTotalSpaceHomeomorph_apply W.uliftTotalSpaceHomeomorph_symm_apply
     (fun p ↦ by
-      rw [ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply, ContinuousLinearEquiv.symm_symm,
-        ContinuousLinearEquiv.ulift_symm_apply, ContinuousLinearEquiv.ulift_apply])
+      rw [ContinuousLinearEquiv.linearEquivArrowCongr_toLinearEquiv_apply,
+        ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.ulift_symm_apply,
+        ContinuousLinearEquiv.ulift_apply])
     f.continuous_totalSpaceMap
 
 variable (𝕜 X) in
@@ -130,7 +132,7 @@ On morphisms, `(uliftFunctor 𝕜 X).map f` acts on each lifted fibre by applyin
         (ContinuousLinearEquiv.ulift : ULift.{w'} (V.Fiber x) ≃L[𝕜] V.Fiber x).symm.toLinearEquiv
         (ContinuousLinearEquiv.ulift : ULift.{w'} (W.Fiber x) ≃L[𝕜] W.Fiber x).symm.toLinearEquiv
         (f.fiberMap x)
-      continuous_totalSpaceMap := continuous_uliftMap f }
+      continuous_totalSpaceMap := continuous_totalSpaceMap_uliftFunctor_map f }
   map_id V := hom_ext fun x ↦ LinearMap.ext fun v ↦ by simp
   map_comp {V W Z} f g := hom_ext fun x ↦
     LinearEquiv.arrowCongr_comp
@@ -151,8 +153,9 @@ applies `ULift.down`, then `f.fiberMap x`, then `ULift.up`. -/
     (v : ((uliftFunctor.{w, w'} 𝕜 X).obj V).Fiber x) :
     ((uliftFunctor.{w, w'} 𝕜 X).map f).fiberMap x v = ULift.up (f.fiberMap x v.down) := by
   dsimp only [uliftFunctor]
-  rw [ContinuousLinearEquiv.arrowCongr_toLinearEquiv_apply, ContinuousLinearEquiv.symm_symm,
-    ContinuousLinearEquiv.ulift_symm_apply, ContinuousLinearEquiv.ulift_apply]
+  rw [ContinuousLinearEquiv.linearEquivArrowCongr_toLinearEquiv_apply,
+    ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.ulift_symm_apply,
+    ContinuousLinearEquiv.ulift_apply]
 
 instance : (uliftFunctor.{w, w'} 𝕜 X).Additive where
   map_add {_ _ f g} := hom_ext fun x ↦
