@@ -107,6 +107,8 @@ identity on every component, and the argument above runs on the component `ℓ v
 * `TauCeti.Symbol.characteristicSet_add_inclusion`,
   `TauCeti.Symbol.characteristicSet_eq_of_isSmoothing_sub`: adding a symbol of lower order, or a
   smoothing symbol, does not change the characteristic set.
+* `TauCeti.Symbol.isEllipticOn_of_coefficient_eq_id`: a symbol of order `0` equal to the identity
+  on a set is elliptic there.
 * `TauCeti.Symbol.subset_union_characteristicSet`,
   `TauCeti.Symbol.sdiff_characteristicSet_eq_of_subset`: from inclusions `S ∩ (U × Γ) ⊆ S'` on the
   conic regions where `a` is elliptic to `S ⊆ S' ∪ Char(a)`, and to `S' \ Char(a) = S \ Char(a)`
@@ -198,6 +200,15 @@ theorem IsEllipticAbove.characteristicSet_eq_empty {a : Symbol n V W m} {R : ℝ
   eq_empty_iff_forall_notMem.2 fun _ hp ↦ hp.2 ⟨univ, univ_mem, univ, isOpen_univ, mem_univ _,
     fun _ _ _ _ ↦ mem_univ _, R, (isEllipticAbove_iff_isEllipticOn.1 ha).mono fun _ hq ↦ hq.2.2⟩
 
+/-- A symbol of order `0` that is the identity on a set `S` is elliptic on `S`. -/
+theorem isEllipticOn_of_coefficient_eq_id {c : Symbol n V V 0}
+    {S : Set (CoordinateSpace n × CoordinateSpace n)}
+    (hc : ∀ p ∈ S, c.coefficient p = ContinuousLinearMap.id ℂ V) : c.IsEllipticOn S :=
+  isEllipticOn_iff.2 fun _ _ ↦ ⟨1, fun p hp _ ↦ by
+    rw [hc p hp, ContinuousLinearMap.inverse_id]
+    exact ⟨⟨ContinuousLinearEquiv.refl ℂ V, rfl⟩, by
+      simpa using ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := V)⟩⟩
+
 /-- A symbol of order `0` that is the identity at large frequencies over a neighbourhood of `x₀`
 and an open cone containing `ξ₀` is not characteristic at `(x₀, ξ₀)`. -/
 theorem notMem_characteristicSet_of_eq_id {c : Symbol n V V 0} {x₀ ξ₀ : CoordinateSpace n}
@@ -205,10 +216,8 @@ theorem notMem_characteristicSet_of_eq_id {c : Symbol n V V 0} {x₀ ξ₀ : Coo
     (hcone : ∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) {R : ℝ}
     (hcΓ : ∀ x ∈ U, ∀ ξ ∈ Γ, R ≤ ‖ξ‖ → c.coefficient (x, ξ) = ContinuousLinearMap.id ℂ V) :
     (x₀, ξ₀) ∉ c.characteristicSet := fun h ↦
-  h.2 ⟨U, hU, Γ, hΓ, hξ₀, hcone, R, isEllipticOn_iff.2 fun _ _ ↦ ⟨1, fun p hp _ ↦ by
-    rw [hcΓ p.1 hp.1 p.2 hp.2.1 hp.2.2, ContinuousLinearMap.inverse_id]
-    exact ⟨⟨ContinuousLinearEquiv.refl ℂ V, rfl⟩, by
-      simpa using ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := V)⟩⟩⟩
+  h.2 ⟨U, hU, Γ, hΓ, hξ₀, hcone, R,
+    isEllipticOn_of_coefficient_eq_id fun p hp ↦ hcΓ p.1 hp.1 p.2 hp.2.1 hp.2.2⟩
 
 /-- A symbol elliptic in a conic neighbourhood of `(x₀, ξ₀)` stays elliptic there, at larger
 frequencies, after adding a symbol of lower order: over a compact ball of positions the

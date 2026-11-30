@@ -32,6 +32,19 @@ converse inclusion off the characteristic set (Hörmander III, §18.1):
 * `TauCeti.BundleTest.waveFrontSet_subset_waveFrontSet_sectionPseudodifferentialDualCLM_union`:
   `WF(T) ⊆ WF(T ∘ P) ∪ Char(P) ∪ -Char(P)`.
 
+The same holds on the Sobolev scale, where the transpose loses at most `m` orders of microlocal
+regularity (`TauCeti.BundleTest.IsMicrolocallySobolevAt.sectionPseudodifferentialDualCLM`) and off
+the characteristic set gains them back:
+
+* `TauCeti.BundleTest.IsMicrolocallySobolevAt.of_sectionPseudodifferentialDualCLM_of_notMem`: if
+  `T ∘ P` is microlocally `H^s` at a nonzero covector `ξ` and neither `ξ` nor `-ξ` lies in
+  `Char(P)`, then `T` is microlocally `H^{s + m}` at `ξ`;
+* `sobolevWaveFrontSet_subset_sobolevWaveFrontSet_sectionPseudodifferentialDualCLM_union`, in the
+  namespace `TauCeti.BundleTest`: `WF_{s + m}(T) ⊆ WF_s(T ∘ P) ∪ Char(P) ∪ -Char(P)`, for every
+  real `s`.
+
+No a priori regularity of `T` is assumed in either form.
+
 The reflected characteristic set cannot be omitted. `T` is a real functional on complex sections,
 so its wave front set is symmetric (`TauCeti.BundleTest.mk_neg_mem_waveFrontSet_iff`), while the
 characteristic set of a pseudodifferential operator need not be. On the trivial line bundle over
@@ -61,7 +74,10 @@ the components of `Op(a*) U`, for the adjoint symbol `a*` (`TauCeti.Symbol.prope
 the chart components of `T ∘ P`. Microlocal elliptic regularity of systems for real parts,
 `TauCeti.Symbol.isMicrolocallySmoothAt_re_inner_of_quantizeDistribution`, then applies, since the
 characteristic set of `a*` is that of `a`, which is the characteristic set of `P` read in the chart
-(`TauCeti.mk_mem_sectionClassicalCharacteristicSet_iff_mem_characteristicSet`).
+(`TauCeti.mk_mem_sectionClassicalCharacteristicSet_iff_mem_characteristicSet`). The Sobolev
+statements run the same chart argument with its Sobolev form,
+`TauCeti.Symbol.isMicrolocallySobolevAt_re_inner_of_quantizeDistribution`; there the transpose of
+`(1 - ρ) T` is microlocally `H^s` at `ξ` because `(1 - ρ) T` is microlocally `H^{s + m}` there.
 
 ## References
 
@@ -70,6 +86,8 @@ characteristic set of `a*` is that of `a`, which is the characteristic set of `P
   and microlocal elliptic regularity).
 * M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture I, §7
   (`WF(u) ⊆ WF(Pu) ∪ Char(P)`).
+* L. Hörmander, *Lectures on Nonlinear Hyperbolic Differential Equations*, Springer, 1997,
+  §11.1 (the `H^s` wave front set).
 -/
 
 public section
@@ -323,27 +341,51 @@ private theorem notMem_characteristicSet_properAdjoint_map
 
 end ChartSymbol
 
-/-- **Microlocal elliptic regularity in a chart.** Let `c` be a chart at `x` over which `E` and
-`F` are trivial, and `ρ` a smooth function with compact support in the chart source not vanishing
-at `x`. If the transpose of `ρ T` is microlocally smooth at a nonzero covector `ξ` at `x`, and
-neither `ξ` nor `-ξ` is characteristic for `P`, then `ρ T` is microlocally smooth at `ξ`. -/
-private theorem isMicrolocallySmoothAt_smulLeftDualCLM_of_sectionPseudodifferentialDualCLM
-    [SigmaCompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+/-- **The transpose of `ρ T` in a chart, read through the adjoint chart symbol.** Let `c` be a
+chart at `x` over which `E` and `F` are trivial, `ρ` a smooth function with compact support in the
+chart source not vanishing at `x`, and `ξ` a covector at `x` such that neither `ξ` nor `-ξ` is
+characteristic for `P`, read in the chart as `η`. After identifying the model fibres with Euclidean
+spaces `V'` and `W'`, there are a `W'`-valued distribution `U` on `ℝⁿ`, a symbol `b` with values in
+`W' →L[ℂ] V'` whose quantization has kernel supported near the diagonal, and an open neighbourhood
+`B` of `c x` in the chart target such that:
+
+* neither `(c x, η)` nor `(c x, -η)` is a characteristic point of `b`;
+* over `B`, the real part of every component of `Op(b) U` is a chart component of the transpose of
+  `ρ T`;
+* over the chart target, every chart component of `ρ T` is the real part of a component of `U`. -/
+private theorem exists_chartComponent_eq_re_inner [SigmaCompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     {c : OpenPartialHomeomorph M (CoordinateSpace n)}
     (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {tE : Trivialization V (π V E)} [MemTrivializationAtlas tE] (hcE : c.source ⊆ tE.baseSet)
     {tF : Trivialization W (π W F)} [MemTrivializationAtlas tF] (hcF : c.source ⊆ tF.baseSet)
     {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρc : IsCompact (tsupport ρ))
     (hρ : tsupport ρ ⊆ c.source) {x : M} (hρx : ρ x ≠ 0)
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ}
-    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
     (hPξ : TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m P)
-    (hPξ' : TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet m P)
-    (h : IsMicrolocallySmoothAt (sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T)) x ξ) :
-    IsMicrolocallySmoothAt (smulLeftDualCLM ρ T) x ξ := by
+    (hPξ' : TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet m P) :
+    ∃ (R : ℝ) (b : Symbol n (EuclideanSpace ℂ (Fin (Module.finrank ℂ W)))
+        (EuclideanSpace ℂ (Fin (Module.finrank ℂ V))) m) (hb : b.HasNearDiagonalKernel R)
+      (U : 𝓓'((⊤ : Opens (CoordinateSpace n)), EuclideanSpace ℂ (Fin (Module.finrank ℂ W))))
+      (B : Opens (CoordinateSpace n)), B ≤ ⟨c.target, c.open_target⟩ ∧ c x ∈ B ∧
+      (c x, (toDual ℝ (CoordinateSpace n)).symm
+        (ξ ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x))) ∉
+          b.characteristicSet ∧
+      (c x, -(toDual ℝ (CoordinateSpace n)).symm
+        (ξ ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x))) ∉
+          b.characteristicSet ∧
+      (∀ v, ∃ v₀ : V, (Distribution.restrictCLM (Distribution.mapCLM (ofRealCLM ∘L reCLM)
+          (Distribution.mapCLM ((innerSL ℂ v).restrictScalars ℝ)
+            (Symbol.quantizeDistribution hb U))) : 𝓓'(B, ℂ)) =
+        Distribution.restrictCLM (tE.chartComponent c (contMDiffOn_of_mem_maximalAtlas hc) hcE
+          (sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T)) v₀)) ∧
+      ∀ w : W, ∃ w', (Distribution.restrictCLM (Distribution.mapCLM (ofRealCLM ∘L reCLM)
+          (Distribution.mapCLM ((innerSL ℂ w').restrictScalars ℝ) U)) :
+            𝓓'(⟨c.target, c.open_target⟩, ℂ)) =
+        tF.chartComponent c (contMDiffOn_of_mem_maximalAtlas hc) hcF (smulLeftDualCLM ρ T) w := by
   have hxc : x ∈ c.source := hρ (subset_tsupport _ hρx)
   have hcd := contMDiffOn_of_mem_maximalAtlas hc
-  have hcs := contMDiffOn_symm_of_mem_maximalAtlas hc
   -- Cutoffs `Θ = 1` over the support of `ρ`, and `χ = 1` on a neighbourhood `B` of `c x`.
   obtain ⟨Θ, hΘ1⟩ := c.exists_testFunction_forall_mem_eq_one hρc hρ
   have hΘs : tsupport Θ ∩ (⊤ : Opens (CoordinateSpace n)) ⊆ c.target :=
@@ -368,29 +410,116 @@ private theorem isMicrolocallySmoothAt_smulLeftDualCLM_of_sectionPseudodifferent
     (ClassicalSymbol.toSymbol_map Φ a).symm ▸ hR.map _ _ hΦ
   have hb : ((a.map Φ).properAdjoint ha').toSymbol.HasNearDiagonalKernel (R + 1) :=
     (ClassicalSymbol.toSymbol_properAdjoint _ ha').symm ▸ ha'.properAdjoint (lt_add_one R)
-  -- `ρ T` as a vector-valued distribution `U` in the chart; microlocal elliptic regularity for
-  -- the real parts of the components of `U` and of `Op(b) U`, which near `c x` are the
-  -- components of the transpose of `ρ T`.
+  -- `ρ T` as a vector-valued distribution `U` in the chart.
   obtain ⟨U, hU, hUg⟩ := exists_re_inner_eq_and_re_innerPairing_eq eW hcd hcF Θ.contDiff hΘs
     (smulLeftDualCLM ρ T)
-  have hreg := Symbol.isMicrolocallySmoothAt_re_inner_of_quantizeDistribution hb U
-    ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hcd hcs hxc).not.2 hξ)
-    (notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hPξ)
-    (fun h ↦ notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hPξ' <| by
+  refine ⟨R + 1, _, hb, U, B, hBt, hyB,
+    notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hPξ,
+    fun h ↦ notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hPξ' <| by
       rw [← map_neg] at h
       exact ContinuousLinearMap.neg_comp ξ
-        (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x)) ▸ h)
-    fun v ↦ by
-      rw [← Distribution.isMicrolocallySmoothAt_restrictCLM_iff (Ω' := B) le_top hyB,
-        restrictCLM_re_inner_quantizeDistribution_eq hP hcF ha hΘs hρ hΘ1 T hBt hB1 hΦ ha' hb
-          hUg v, Distribution.isMicrolocallySmoothAt_restrictCLM_iff hBt hyB]
-      exact (isMicrolocallySmoothAt_iff _ hcd hcs hcE hxc ξ).1 h _
-  -- The components of `ρ T` in the chart are the real parts of those of `U`.
+        (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x)) ▸ h,
+    fun v ↦ ⟨eV.symm v,
+      restrictCLM_re_inner_quantizeDistribution_eq hP hcF ha hΘs hρ hΘ1 T hBt hB1 hΦ ha' hb hUg v⟩,
+    fun w ↦ ⟨eW w, ?_⟩⟩
+  rw [hU, eW.symm_apply_apply, restrictCLM_cutoffCLM_chartComponent_smulLeftDualCLM hcd hcF
+    Θ.contDiff hΘs hΘ1]
+
+/-- **Microlocal elliptic regularity in a chart.** Let `c` be a chart at `x` over which `E` and
+`F` are trivial, and `ρ` a smooth function with compact support in the chart source not vanishing
+at `x`. If the transpose of `ρ T` is microlocally smooth at a nonzero covector `ξ` at `x`, and
+neither `ξ` nor `-ξ` is characteristic for `P`, then `ρ T` is microlocally smooth at `ξ`. -/
+private theorem isMicrolocallySmoothAt_smulLeftDualCLM_of_sectionPseudodifferentialDualCLM
+    [SigmaCompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {tE : Trivialization V (π V E)} [MemTrivializationAtlas tE] (hcE : c.source ⊆ tE.baseSet)
+    {tF : Trivialization W (π W F)} [MemTrivializationAtlas tF] (hcF : c.source ⊆ tF.baseSet)
+    {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρc : IsCompact (tsupport ρ))
+    (hρ : tsupport ρ ⊆ c.source) {x : M} (hρx : ρ x ≠ 0)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (hPξ : TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m P)
+    (hPξ' : TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet m P)
+    (h : IsMicrolocallySmoothAt (sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T)) x ξ) :
+    IsMicrolocallySmoothAt (smulLeftDualCLM ρ T) x ξ := by
+  have hxc : x ∈ c.source := hρ (subset_tsupport _ hρx)
+  have hcd := contMDiffOn_of_mem_maximalAtlas hc
+  have hcs := contMDiffOn_symm_of_mem_maximalAtlas hc
+  obtain ⟨R, b, hb, U, B, hBt, hyB, hbξ, hbξ', hY, hU⟩ :=
+    exists_chartComponent_eq_re_inner hP hc hcE hcF hρc hρ hρx T hPξ hPξ'
+  -- Microlocal elliptic regularity for the real parts of the components of `U` and of `Op(b) U`,
+  -- which are the chart components of `ρ T` and, near `c x`, of its transpose.
+  have hreg := Symbol.isMicrolocallySmoothAt_re_inner_of_quantizeDistribution hb U
+    ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hcd hcs hxc).not.2 hξ)
+    hbξ hbξ' fun v ↦ by
+      obtain ⟨v₀, hv₀⟩ := hY v
+      rw [← Distribution.isMicrolocallySmoothAt_restrictCLM_iff (Ω' := B) le_top hyB, hv₀,
+        Distribution.isMicrolocallySmoothAt_restrictCLM_iff hBt hyB]
+      exact (isMicrolocallySmoothAt_iff _ hcd hcs hcE hxc ξ).1 h v₀
   refine (isMicrolocallySmoothAt_iff _ hcd hcs hcF hxc ξ).2 fun w ↦ ?_
-  have hw := hreg (eW w)
-  rwa [hU, eW.symm_apply_apply, ← Distribution.isMicrolocallySmoothAt_restrictCLM_iff
-    (Ω' := ⟨c.target, c.open_target⟩) le_top (c.map_source hxc),
-    restrictCLM_cutoffCLM_chartComponent_smulLeftDualCLM hcd hcF Θ.contDiff hΘs hΘ1] at hw
+  obtain ⟨w', hw'⟩ := hU w
+  rw [← hw', Distribution.isMicrolocallySmoothAt_restrictCLM_iff le_top (c.map_source hxc)]
+  exact hreg w'
+
+/-- **Microlocal Sobolev elliptic regularity in a chart.** Let `c` be a chart at `x` over which
+`E` and `F` are trivial, and `ρ` a smooth function with compact support in the chart source not
+vanishing at `x`. If the transpose of `ρ T` is microlocally `H^s` at a nonzero covector `ξ` at
+`x`, and neither `ξ` nor `-ξ` is characteristic for `P`, then `ρ T` is microlocally `H^{s + m}` at
+`ξ`. -/
+private theorem isMicrolocallySobolevAt_smulLeftDualCLM_of_sectionPseudodifferentialDualCLM
+    [SigmaCompactSpace M] (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {tE : Trivialization V (π V E)} [MemTrivializationAtlas tE] (hcE : c.source ⊆ tE.baseSet)
+    {tF : Trivialization W (π W F)} [MemTrivializationAtlas tF] (hcF : c.source ⊆ tF.baseSet)
+    {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρc : IsCompact (tsupport ρ))
+    (hρ : tsupport ρ ⊆ c.source) {x : M} (hρx : ρ x ≠ 0)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (hPξ : TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m P)
+    (hPξ' : TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet m P) {s : ℝ}
+    (h : IsMicrolocallySobolevAt s
+      (sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T)) x ξ) :
+    IsMicrolocallySobolevAt (s + m) (smulLeftDualCLM ρ T) x ξ := by
+  have hxc : x ∈ c.source := hρ (subset_tsupport _ hρx)
+  have hcd := contMDiffOn_of_mem_maximalAtlas hc
+  have hcs := contMDiffOn_symm_of_mem_maximalAtlas hc
+  obtain ⟨R, b, hb, U, B, hBt, hyB, hbξ, hbξ', hY, hU⟩ :=
+    exists_chartComponent_eq_re_inner hP hc hcE hcF hρc hρ hρx T hPξ hPξ'
+  -- Microlocal Sobolev elliptic regularity for the real parts of the components of `U` and of
+  -- `Op(b) U`, which are the chart components of `ρ T` and, near `c x`, of its transpose.
+  have hreg := Symbol.isMicrolocallySobolevAt_re_inner_of_quantizeDistribution hb U
+    ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hcd hcs hxc).not.2 hξ)
+    hbξ hbξ' (s := s) fun v ↦ by
+      obtain ⟨v₀, hv₀⟩ := hY v
+      rw [← Distribution.isMicrolocallySobolevAt_restrictCLM_iff (Ω' := B) le_top hyB, hv₀,
+        Distribution.isMicrolocallySobolevAt_restrictCLM_iff hBt hyB]
+      exact (isMicrolocallySobolevAt_iff _ hcd hcs hcE hxc ξ).1 h v₀
+  refine (isMicrolocallySobolevAt_iff _ hcd hcs hcF hxc ξ).2 fun w ↦ ?_
+  obtain ⟨w', hw'⟩ := hU w
+  rw [← hw', Distribution.isMicrolocallySobolevAt_restrictCLM_iff le_top (c.map_source hxc)]
+  exact hreg w'
+
+omit [FiniteDimensional ℂ W] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [VectorBundle ℂ W F] in
+/-- A smooth function `ρ` with compact support in an open set `O ∋ x`, equal to `1` near `x`: then
+`ρ T` and `T` differ by `(1 - ρ) T`, and `x` lies outside the support of `1 - ρ`. -/
+private theorem exists_smulLeftDualCLM_eq_sub {O : Set M} (hO : IsOpen O) {x : M} (hx : x ∈ O)
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) :
+    ∃ ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯, IsCompact (tsupport ρ) ∧ tsupport ρ ⊆ O ∧
+      ρ x ≠ 0 ∧ x ∉ tsupport ⇑(1 - ρ) ∧ smulLeftDualCLM ρ T = T - smulLeftDualCLM (1 - ρ) T := by
+  obtain ⟨ρ, hρ, hρ1, hρc, hρs, -⟩ :=
+    isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset 𝓘(ℝ, CoordinateSpace n) hO
+      (singleton_subset_iff.2 hx)
+  rw [nhdsSet_singleton] at hρ1
+  let ρ' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ := ⟨ρ, hρ⟩
+  refine ⟨ρ', hρc.isCompact, hρs, by simp [ρ', hρ1.self_of_nhds],
+    notMem_tsupport_iff_eventuallyEq.2 (hρ1.mono fun y hy ↦ ?_), ?_⟩
+  · rw [ContMDiffMap.coe_sub]
+    simp [ρ', hy]
+  · rw [eq_sub_iff_add_eq, ← _root_.add_apply, ← smulLeftDualCLM_add, add_sub_cancel,
+      smulLeftDualCLM_one]
 
 /-- **Microlocal elliptic regularity for pseudodifferential operators between bundles**
 (Hörmander III, §18.1). Let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator and `ξ` a
@@ -406,34 +535,22 @@ theorem IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM_of_notMem
     (hPξ' : TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet m P)
     (h : IsMicrolocallySmoothAt (BundleTest.sectionPseudodifferentialDualCLM P hP T) x ξ) :
     IsMicrolocallySmoothAt T x ξ := by
-  -- A chart `c` at `x` over which both bundles are trivial.
+  -- A chart `c` at `x` over which both bundles are trivial, and a cutoff `ρ` equal to `1` near `x`
+  -- with compact support in the chart source.
   obtain ⟨c, hc, hxc, hcE, hcF⟩ :=
     exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
-  -- A cutoff `ρ` equal to `1` near `x`, with compact support in the chart source.
-  obtain ⟨ρ, hρ, hρ1, hρc, hρs, -⟩ :=
-    isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset 𝓘(ℝ, CoordinateSpace n)
-      c.open_source (singleton_subset_iff.2 hxc)
-  rw [nhdsSet_singleton] at hρ1
-  let ρ' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ := ⟨ρ, hρ⟩
-  have hρx : ρ' x ≠ 0 := by simp [ρ', hρ1.self_of_nhds]
+  obtain ⟨ρ, hρc, hρs, hρx, hx1, hT⟩ := exists_smulLeftDualCLM_eq_sub c.open_source hxc T
   -- `(1 - ρ) T` vanishes near `x`, so its transpose is microlocally smooth at `ξ`, and so is the
   -- transpose of `ρ T = T - (1 - ρ) T`.
-  have hx1 : x ∉ tsupport ⇑(1 - ρ') :=
-    notMem_tsupport_iff_eventuallyEq.2 (hρ1.mono fun y hy ↦ by
-      rw [ContMDiffMap.coe_sub]
-      simp [ρ', hy])
-  have hT : BundleTest.smulLeftDualCLM ρ' T = T - BundleTest.smulLeftDualCLM (1 - ρ') T := by
-    rw [eq_sub_iff_add_eq, ← _root_.add_apply, ← smulLeftDualCLM_add, add_sub_cancel,
-      smulLeftDualCLM_one]
   have h' : IsMicrolocallySmoothAt
-      (BundleTest.sectionPseudodifferentialDualCLM P hP (BundleTest.smulLeftDualCLM ρ' T))
+      (BundleTest.sectionPseudodifferentialDualCLM P hP (BundleTest.smulLeftDualCLM ρ T))
       x ξ := by
     rw [hT, map_sub, sub_eq_add_neg, ← neg_one_smul ℝ]
     exact h.add (((isMicrolocallySmoothAt_smulLeftDualCLM_of_notMem_tsupport T hx1 ξ)
       |>.sectionPseudodifferentialDualCLM hP hξ).smul (-1))
   rw [← isMicrolocallySmoothAt_smulLeftDualCLM_iff hρx]
   exact isMicrolocallySmoothAt_smulLeftDualCLM_of_sectionPseudodifferentialDualCLM hP hc hcE hcF
-    hρc.isCompact hρs hρx hξ hPξ hPξ' h'
+    hρc hρs hρx hξ hPξ hPξ' h'
 
 /-- **Microlocal elliptic regularity for pseudodifferential operators between bundles**
 (Hörmander III, §18.1). For a classical pseudodifferential operator `P : Γ(E) → Γ(F)` and a real
@@ -454,6 +571,60 @@ theorem waveFrontSet_subset_waveFrontSet_sectionPseudodifferentialDualCLM_union
   obtain ⟨⟨hWF, hc⟩, hc'⟩ := hmem
   exact hpT (IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM_of_notMem hP hp0 hc
     hc' (not_not.1 fun h ↦ hWF (mem_waveFrontSet_iff.2 ⟨hp0, h⟩)))
+
+/-- **Microlocal Sobolev elliptic regularity for pseudodifferential operators between bundles**
+(Hörmander III, §18.1). Let `P : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order
+`m` and `ξ` a nonzero covector at `x` such that neither `ξ` nor `-ξ` is characteristic for `P`. If
+the transpose `T ∘ P` of a functional `T` on the bundle tests of `F` is microlocally `H^s` at `ξ`,
+then `T` is microlocally `H^{s + m}` at `ξ`. No a priori regularity of `T` is assumed. -/
+theorem IsMicrolocallySobolevAt.of_sectionPseudodifferentialDualCLM_of_notMem
+    [SigmaCompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    (hPξ : TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m P)
+    (hPξ' : TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet m P) {s : ℝ}
+    (h : IsMicrolocallySobolevAt s (BundleTest.sectionPseudodifferentialDualCLM P hP T) x ξ) :
+    IsMicrolocallySobolevAt (s + m) T x ξ := by
+  -- A chart `c` at `x` over which both bundles are trivial, and a cutoff `ρ` equal to `1` near `x`
+  -- with compact support in the chart source.
+  obtain ⟨c, hc, hxc, hcE, hcF⟩ :=
+    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
+  obtain ⟨ρ, hρc, hρs, hρx, hx1, hT⟩ := exists_smulLeftDualCLM_eq_sub c.open_source hxc T
+  -- `(1 - ρ) T` vanishes near `x`, so its transpose is microlocally `H^s` at `ξ`, and so is the
+  -- transpose of `ρ T = T - (1 - ρ) T`.
+  have h' : IsMicrolocallySobolevAt s
+      (BundleTest.sectionPseudodifferentialDualCLM P hP (BundleTest.smulLeftDualCLM ρ T))
+      x ξ := by
+    have h₁ := (isMicrolocallySobolevAt_smulLeftDualCLM_of_notMem_tsupport (s + m) T hx1 ξ)
+      |>.sectionPseudodifferentialDualCLM hP hξ
+    rw [add_sub_cancel_right] at h₁
+    rw [hT, map_sub, sub_eq_add_neg, ← neg_one_smul ℝ]
+    exact h.add (h₁.smul (-1))
+  rw [← isMicrolocallySobolevAt_smulLeftDualCLM_iff hρx]
+  exact isMicrolocallySobolevAt_smulLeftDualCLM_of_sectionPseudodifferentialDualCLM hP hc hcE hcF
+    hρc hρs hρx hξ hPξ hPξ' h'
+
+/-- **Microlocal Sobolev elliptic regularity for pseudodifferential operators between bundles**
+(Hörmander III, §18.1). For a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`,
+a real functional `T` on the bundle tests of `F` and every real `s`,
+`WF_{s + m}(T) ⊆ WF_s(T ∘ P) ∪ Char(P) ∪ -Char(P)`, where `-Char(P)` consists of the covectors
+`ξ` with `-ξ ∈ Char(P)`. -/
+theorem sobolevWaveFrontSet_subset_sobolevWaveFrontSet_sectionPseudodifferentialDualCLM_union
+    [SigmaCompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (s : ℝ)
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) :
+    sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s + m) T ⊆
+      sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s (sectionPseudodifferentialDualCLM P hP T) ∪
+        sectionClassicalCharacteristicSet m P ∪
+          {p | TotalSpace.mk p.proj (-p.snd) ∈ sectionClassicalCharacteristicSet m P} := by
+  intro p hp
+  obtain ⟨hp0, hpT⟩ := mem_sobolevWaveFrontSet_iff.1 hp
+  by_contra hmem
+  simp only [mem_union, not_or] at hmem
+  obtain ⟨⟨hWF, hc⟩, hc'⟩ := hmem
+  exact hpT (IsMicrolocallySobolevAt.of_sectionPseudodifferentialDualCLM_of_notMem hP hp0 hc
+    hc' (not_not.1 fun h ↦ hWF (mem_sobolevWaveFrontSet_iff.2 ⟨hp0, h⟩)))
 
 end BundleTest
 
