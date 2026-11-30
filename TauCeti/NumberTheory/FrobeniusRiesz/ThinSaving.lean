@@ -43,22 +43,14 @@ private theorem rpow_div_two_rpow_eq_mul_rpow {x : ℝ} (hx : 0 ≤ x) (a r : �
   rw [div_rpow (rpow_nonneg hx a) zero_le_two, ← rpow_mul hx, div_rpow zero_le_one zero_le_two,
     one_rpow, one_div_mul_eq_div]
 
--- A little-o bound against a power of `x`, read as an eventual inequality.
-private theorem eventually_le_mul_rpow_of_isLittleO {f : ℝ → ℝ} {p C : ℝ}
-    (h : f =o[atTop] fun x : ℝ ↦ x ^ p) (hC : 0 < C) :
-    ∀ᶠ x : ℝ in atTop, f x ≤ C * x ^ p := by
-  filter_upwards [h.bound hC, eventually_ge_atTop (0 : ℝ)] with x hx hx₀
-  rw [norm_of_nonneg (rpow_nonneg hx₀ p)] at hx
-  exact (le_norm_self _).trans hx
-
 -- The exponent margin is `31ε/150 - ε/5 = ε/150`.
 private theorem eventually_mul_rpow_mul_log_sq_le_log_rpow_of_thin_cutoff_le {ε : ℝ}
     (hε : 0 < ε) (A : ℝ) :
     ∀ᶠ x : ℝ in atTop, ∀ y ≥ exp (x ^ (ε / 3)) / 3,
       A * x ^ (ε / 5) * log x ^ 2 ≤ log y ^ (31 / 50 : ℝ) := by
-  have h := eventually_le_mul_rpow_of_isLittleO
-    ((isLittleO_log_rpow_rpow_atTop 2 (show 0 < ε / 150 by positivity)).const_mul_left A)
-    (rpow_pos_of_pos (by norm_num : (0 : ℝ) < 1 / 2) (31 / 50))
+  have h := ((isLittleO_log_rpow_rpow_atTop 2 (show 0 < ε / 150 by positivity)).const_mul_left
+    A).eventually_le_mul (rpow_pos_of_pos (by norm_num : (0 : ℝ) < 1 / 2) (31 / 50))
+    ((eventually_ge_atTop 0).mono fun x hx ↦ rpow_nonneg hx _)
   filter_upwards [h, eventually_ge_atTop (0 : ℝ),
     eventually_half_rpow_le_log_of_thin_cutoff_le hε] with x hs hx hlog y hy
   rw [rpow_two] at hs
@@ -77,8 +69,8 @@ private theorem eventually_mul_rpow_le_mul_log_rpow_of_thin_cutoff_le {ε c : �
     ∀ᶠ x : ℝ in atTop, ∀ y ≥ exp (x ^ (ε / 3)) / 3,
       D * x ^ (ε / 8) ≤ c * log y ^ (19 / 50 : ℝ) := by
   have hC : 0 < c * (1 / 2 : ℝ) ^ (19 / 50 : ℝ) := by positivity
-  have h := eventually_le_mul_rpow_of_isLittleO ((isLittleO_rpow_rpow_atTop
-    (show ε / 8 < ε / 3 * (19 / 50) by linarith)).const_mul_left D) hC
+  have h := ((isLittleO_rpow_rpow_atTop (show ε / 8 < ε / 3 * (19 / 50) by linarith)).const_mul_left
+    D).eventually_le_mul hC ((eventually_ge_atTop 0).mono fun x hx ↦ rpow_nonneg hx _)
   filter_upwards [h, eventually_ge_atTop (0 : ℝ),
     eventually_half_rpow_le_log_of_thin_cutoff_le hε] with x hs hx hlog y hy
   calc
