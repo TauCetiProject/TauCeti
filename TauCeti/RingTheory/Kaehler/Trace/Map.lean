@@ -96,10 +96,10 @@ lemma liftKaehlerDifferential_traceDerivation_map {ι : Type*}
         (IsScalarTower.algebraMap_apply R R' B' r)) hb μ.toAddMonoidHom
       (fun r m ↦ μ.map_smulₛₗ r m) hD a c
   | zero => simp
-  | add x y _ _ hx hy => simp only [map_add, PrecompLinearMap.add_apply, hx, hy]
+  | add x y _ _ hx hy => simp only [map_add, PrecompModuleLinearMap.add_apply, hx, hy]
   | smul a x _ hx =>
-    rw [LinearMap.map_smul, LinearMap.map_smul, PrecompLinearMap.smul_apply,
-      ← algebraMap_smul B' a, LinearMap.map_smul, PrecompLinearMap.smul_apply,
+    rw [LinearMap.map_smul, LinearMap.map_smul, PrecompModuleLinearMap.smul_apply,
+      ← algebraMap_smul B' a, LinearMap.map_smul, PrecompModuleLinearMap.smul_apply,
       Algebra.smul_def, Algebra.algebraMap_self, RingHom.id_apply, ← map_mul, smul_eq_mul]
     exact hx (a * c)
 
@@ -181,10 +181,10 @@ lemma liftKaehlerDifferential_traceDerivation_compDer
     obtain ⟨a, rfl⟩ := hx
     simp only [liftKaehlerDifferential_comp_D, traceDerivation_apply, traceDeriv_compDer]
   | zero => simp
-  | add x y _ _ hx hy => simp only [map_add, PrecompLinearMap.add_apply, hx, hy]
+  | add x y _ _ hx hy => simp only [map_add, PrecompModuleLinearMap.add_apply, hx, hy]
   | smul a x _ hx =>
-    rw [LinearMap.map_smul, LinearMap.map_smul, PrecompLinearMap.smul_apply,
-      PrecompLinearMap.smul_apply]
+    rw [LinearMap.map_smul, LinearMap.map_smul, PrecompModuleLinearMap.smul_apply,
+      PrecompModuleLinearMap.smul_apply]
     exact hx (a * c)
 
 /-- The trace on differentials commutes with postcomposition by a linear coefficient map. -/

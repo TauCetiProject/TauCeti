@@ -88,12 +88,13 @@ theorem liftKaehlerDifferential_traceDerivation_eq_trace_mul (ω : Ω[B⁄k]) (c
     (traceDerivation (B := B) D).liftKaehlerDifferential ω c =
       Algebra.trace R B (c * D'.liftKaehlerDifferential ω) := by
   have h : (traceDerivation (B := B) D).liftKaehlerDifferential =
-      LinearMap.toSpanSingleton B _ (PrecompLinearMap.ofLinearMap (Algebra.trace R B)) ∘ₗ
+      LinearMap.toSpanSingleton B _
+          (PrecompModuleLinearMap.ofLinearMap (B := B) (Algebra.trace R B)) ∘ₗ
         D'.liftKaehlerDifferential :=
     Derivation.liftKaehlerDifferential_unique _ _ <| Derivation.ext fun a ↦
-      PrecompLinearMap.ext fun b ↦ by
-        simp [traceDeriv_eq_trace_mul D D' hD, PrecompLinearMap.ofLinearMap_apply, mul_comm]
-  simpa [PrecompLinearMap.ofLinearMap_apply, mul_comm] using congr($h ω c)
+      PrecompModuleLinearMap.ext fun b ↦ by
+        simp [traceDeriv_eq_trace_mul D D' hD, PrecompModuleLinearMap.ofLinearMap_apply, mul_comm]
+  simpa [PrecompModuleLinearMap.ofLinearMap_apply, mul_comm] using congr($h ω c)
 
 include hD in
 /-- **Factorization of the trace of differentials.** If `D'` extends `D : R → R` along a finite

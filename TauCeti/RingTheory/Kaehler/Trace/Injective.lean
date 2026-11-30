@@ -55,9 +55,9 @@ theorem injective_liftKaehlerDifferential_traceDerivation [IsDomain R] [IsDomain
   rw [liftKaehlerDifferential_comp_D, traceDerivation_algebraMap] at hval
   apply htrace
   ext c
-  have hc := congrArg (fun ψ : PrecompLinearMap R B M ↦ ψ c) hval
-  simp only [PrecompLinearMap.ofLinearMap_apply, LinearMap.smulRight_apply,
-    PrecompLinearMap.zero_apply, LinearMap.zero_apply] at hc ⊢
+  have hc := congrArg (fun ψ : PrecompModuleLinearMap R B B M ↦ ψ c) hval
+  simp only [PrecompModuleLinearMap.ofLinearMap_apply, LinearMap.smulRight_apply,
+    PrecompModuleLinearMap.zero_apply, LinearMap.zero_apply] at hc ⊢
   exact (smul_eq_zero.mp hc).resolve_right ht
 
 end Derivation

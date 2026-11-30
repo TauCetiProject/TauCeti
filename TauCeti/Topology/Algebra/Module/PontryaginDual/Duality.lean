@@ -489,6 +489,15 @@ variable {R : Type u} {E : Type v}
 variable (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1)
 include hE
 
+omit [TopologicalSpace E] [DiscreteTopology E] [ContinuousSMul R E] in
+/-- Over a compact totally disconnected commutative local topological ring `R` and an injective
+cogenerator `E` with `length_R(Hom_R(R ⧸ 𝔪, E)) = 1`, the `I`-torsion in `E` is finite for every
+open ideal `I` of `R`. -/
+theorem finite_torsionBySet_of_isOpen {I : Ideal R} (hI : IsOpen (I : Set R)) :
+    Finite (Submodule.torsionBySet R E (I : Set R)) := by
+  have : Finite (R ⧸ I) := AddSubgroup.quotient_finite_of_isOpen I.toAddSubgroup hI
+  exact (isFiniteLength_torsionBySet hE I isFiniteLength_of_finiteUnderlying).finite
+
 section SingleDiscrete
 
 variable {M : Type w} [AddCommGroup M] [Module R M] [TopologicalSpace M] [DiscreteTopology M]

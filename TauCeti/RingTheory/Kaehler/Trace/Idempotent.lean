@@ -88,12 +88,12 @@ lemma liftKaehlerDifferential_traceDerivation_mul_idempotent (he : IsIdempotentE
       traceDeriv_mul_idempotent D he]
     rw [Ideal.Quotient.algebraMap_eq]
   | zero => simp
-  | add x y _ _ hx hy => simp only [map_add, PrecompLinearMap.add_apply, hx, hy]
+  | add x y _ _ hx hy => simp only [map_add, PrecompModuleLinearMap.add_apply, hx, hy]
   | smul b x _ hx =>
-    rw [LinearMap.map_smul, LinearMap.map_smul, PrecompLinearMap.smul_apply, smul_eq_mul,
+    rw [LinearMap.map_smul, LinearMap.map_smul, PrecompModuleLinearMap.smul_apply, smul_eq_mul,
       mul_left_comm, hx,
       ← algebraMap_smul (B ⧸ Ideal.span {1 - e}) b, LinearMap.map_smul,
-      PrecompLinearMap.smul_apply, smul_eq_mul, Ideal.Quotient.algebraMap_eq, map_mul]
+      PrecompModuleLinearMap.smul_apply, smul_eq_mul, Ideal.Quotient.algebraMap_eq, map_mul]
 
 /-- **Duality for the trace of differentials can be checked on factors.** If every maximal ideal
 of `B` avoids an idempotent `e` such that `B ⧸ (1 - e)` and `B ⧸ (e)` are free over `R` and the
@@ -117,11 +117,11 @@ theorem bijective_liftKaehlerDifferential_traceDerivation_of_isIdempotentElem
     have h0 : KaehlerDifferential.map k k B (B ⧸ Ideal.span {1 - e}) ω = 0 := by
       apply hΨ.1
       rw [map_zero]
-      refine PrecompLinearMap.ext fun c ↦ ?_
+      refine PrecompModuleLinearMap.ext fun c ↦ ?_
       obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective c
       rw [← liftKaehlerDifferential_traceDerivation_mul_idempotent D he]
-      simpa only [PrecompLinearMap.zero_apply] using
-        congrArg (fun φ : PrecompLinearMap R B M ↦ φ (e * c)) hω
+      simpa only [PrecompModuleLinearMap.zero_apply] using
+        congrArg (fun φ : PrecompModuleLinearMap R B B M ↦ φ (e * c)) hω
     obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalizedModule.eq_zero_iff (Submonoid.powers e)
       (KaehlerDifferential.map k k B (B ⧸ Ideal.span {1 - e}))).1 h0
     rw [Submodule.mem_bot, ← he.pow_succ_eq n, pow_succ', mul_smul]
@@ -142,22 +142,22 @@ theorem bijective_liftKaehlerDifferential_traceDerivation_of_isIdempotentElem
         LinearEquiv.coe_coe, AlgEquiv.coe_symm_toLinearEquiv] using
         AlgEquiv.prodQuotientOfIsIdempotentElem_symm_mk_zero (R := R) he c
     obtain ⟨ω₁, hω₁⟩ := hΨ.2
-      (PrecompLinearMap.ofLinearMap (PrecompLinearMap.toLinearMap φ ∘ₗ σ))
+      (PrecompModuleLinearMap.ofLinearMap (PrecompModuleLinearMap.toLinearMap φ ∘ₗ σ))
     obtain ⟨ω, rfl⟩ := KaehlerDifferential.map_surjective_of_surjective k k B
       (B ⧸ Ideal.span {1 - e}) Ideal.Quotient.mk_surjective ω₁
-    refine ⟨e • ω, PrecompLinearMap.ext fun c ↦ ?_⟩
+    refine ⟨e • ω, PrecompModuleLinearMap.ext fun c ↦ ?_⟩
     calc
-      Ψ (e • ω) c = (e • Ψ ω : PrecompLinearMap R B M) c :=
-        congrArg (fun φ : PrecompLinearMap R B M ↦ φ c) (Ψ.map_smul e ω)
-      _ = Ψ ω (e * c) := by rw [PrecompLinearMap.smul_apply, smul_eq_mul]
+      Ψ (e • ω) c = (e • Ψ ω : PrecompModuleLinearMap R B B M) c :=
+        congrArg (fun φ : PrecompModuleLinearMap R B B M ↦ φ c) (Ψ.map_smul e ω)
+      _ = Ψ ω (e * c) := by rw [PrecompModuleLinearMap.smul_apply, smul_eq_mul]
       _ = (traceDerivation (B := B ⧸ Ideal.span {1 - e}) D).liftKaehlerDifferential
           (KaehlerDifferential.map k k B (B ⧸ Ideal.span {1 - e}) ω)
           (Ideal.Quotient.mk _ c) :=
         liftKaehlerDifferential_traceDerivation_mul_idempotent D he ω c
       _ = φ (e * c) := by
-        rw [hω₁, PrecompLinearMap.ofLinearMap_apply, LinearMap.comp_apply,
-          PrecompLinearMap.toLinearMap_apply, hσ]
-      _ = (e • φ : PrecompLinearMap R B M) c := by
-        rw [PrecompLinearMap.smul_apply, smul_eq_mul]
+        rw [hω₁, PrecompModuleLinearMap.ofLinearMap_apply, LinearMap.comp_apply,
+          PrecompModuleLinearMap.toLinearMap_apply, hσ]
+      _ = (e • φ : PrecompModuleLinearMap R B B M) c := by
+        rw [PrecompModuleLinearMap.smul_apply, smul_eq_mul]
 
 end Derivation

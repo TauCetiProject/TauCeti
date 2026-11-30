@@ -259,37 +259,38 @@ lemma traceDeriv_smul_left (x : k) (a c : B) :
     rw [D.map_smul, smul_comm]
 
 /-- The trace derivation `a ↦ (c ↦ Tr(C · D(A)))` of `B` into `Hom_R(B, M)`. -/
-noncomputable def traceDerivation : Derivation k B (PrecompLinearMap R B M) :=
+noncomputable def traceDerivation : Derivation k B (PrecompModuleLinearMap R B B M) :=
   Derivation.mk'
-    { toFun a := PrecompLinearMap.ofLinearMap
+    { toFun a := PrecompModuleLinearMap.ofLinearMap
         { toFun := traceDeriv D a
           map_add' := traceDeriv_add_right D a
           map_smul' := traceDeriv_smul_right D a }
-      map_add' a a' := PrecompLinearMap.ext fun c ↦ by
-        simpa only [PrecompLinearMap.add_apply, PrecompLinearMap.ofLinearMap_apply,
+      map_add' a a' := PrecompModuleLinearMap.ext fun c ↦ by
+        simpa only [PrecompModuleLinearMap.add_apply, PrecompModuleLinearMap.ofLinearMap_apply,
           LinearMap.coe_mk, AddHom.coe_mk] using traceDeriv_add_left D a a' c
-      map_smul' x a := PrecompLinearMap.ext fun c ↦ by
-        simp only [PrecompLinearMap.smul_apply, PrecompLinearMap.ofLinearMap_apply,
-          LinearMap.coe_mk, AddHom.coe_mk, RingHom.id_apply]
+      map_smul' x a := PrecompModuleLinearMap.ext fun c ↦ by
+        simp only [PrecompModuleLinearMap.algebra_smul_apply, algebraMap_smul,
+          PrecompModuleLinearMap.ofLinearMap_apply, LinearMap.coe_mk, AddHom.coe_mk,
+          RingHom.id_apply]
         rw [traceDeriv_smul_left, ← algebraMap_smul R x c, traceDeriv_smul_right,
           algebraMap_smul] }
-    fun a b ↦ PrecompLinearMap.ext fun c ↦ by
-      simp only [PrecompLinearMap.add_apply, PrecompLinearMap.smul_apply,
-        PrecompLinearMap.ofLinearMap_apply, LinearMap.coe_mk, AddHom.coe_mk, smul_eq_mul]
+    fun a b ↦ PrecompModuleLinearMap.ext fun c ↦ by
+      simp only [PrecompModuleLinearMap.add_apply, PrecompModuleLinearMap.smul_apply,
+        PrecompModuleLinearMap.ofLinearMap_apply, LinearMap.coe_mk, AddHom.coe_mk, smul_eq_mul]
       rw [traceDeriv_mul, mul_comm c a]
 
 @[simp]
 lemma traceDerivation_apply (a c : B) : traceDerivation (B := B) D a c = traceDeriv D a c := by
-  simp [traceDerivation, Derivation.mk', PrecompLinearMap.ofLinearMap_apply]
+  simp [traceDerivation, Derivation.mk', PrecompModuleLinearMap.ofLinearMap_apply]
 
 /-- On base-ring elements the trace derivation sends `c` to `trace c • D r`. -/
 lemma traceDerivation_algebraMap (r : R) :
     traceDerivation (B := B) D (algebraMap R B r) =
-      PrecompLinearMap.ofLinearMap ((Algebra.trace R B).smulRight (D r)) := by
-  apply PrecompLinearMap.ext
+      PrecompModuleLinearMap.ofLinearMap ((Algebra.trace R B).smulRight (D r)) := by
+  apply PrecompModuleLinearMap.ext
   intro c
   simp only [traceDerivation_apply, traceDeriv_algebraMap,
-    PrecompLinearMap.ofLinearMap_apply, LinearMap.smulRight_apply]
+    PrecompModuleLinearMap.ofLinearMap_apply, LinearMap.smulRight_apply]
 
 end Derivation
 
@@ -304,18 +305,18 @@ variable {k R B M : Type*} [CommRing k] [CommRing R] [CommRing B] [Algebra k R] 
 /-- The **trace of differentials** `Ω_{B/k} → M`, `c da ↦ Tr(C · D(A))`, for `B` finite free
 over `R` and a `k`-derivation `D : R → M`. -/
 noncomputable def traceLin : Ω[B⁄k] →ₗ[R] M :=
-  PrecompLinearMap.eval 1 ∘ₗ
+  PrecompModuleLinearMap.eval 1 ∘ₗ
     ((traceDerivation (B := B) D).liftKaehlerDifferential).restrictScalars R
 
 /-- The trace is evaluation of the lifted derivation at the unit. -/
 lemma traceLin_apply (ω : Ω[B⁄k]) :
     traceLin D ω = (traceDerivation (B := B) D).liftKaehlerDifferential ω 1 := by
   simp only [traceLin, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    PrecompLinearMap.eval_apply]
+    PrecompModuleLinearMap.eval_apply]
 
 lemma traceLin_smul (ω : Ω[B⁄k]) (c : B) :
     traceLin D (c • ω) = (traceDerivation (B := B) D).liftKaehlerDifferential ω c := by
-  rw [traceLin_apply, LinearMap.map_smul, PrecompLinearMap.smul_apply, smul_eq_mul, mul_one]
+  rw [traceLin_apply, LinearMap.map_smul, PrecompModuleLinearMap.smul_apply, smul_eq_mul, mul_one]
 
 /-- `traceLin D (c • da) = Tr(C · D(A))`. -/
 @[simp]

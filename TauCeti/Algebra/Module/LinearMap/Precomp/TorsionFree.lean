@@ -19,13 +19,13 @@ argument of the map; the usual scalar action on values does not give this statem
 
 public section
 
-namespace TauCeti.Algebra.PrecompLinearMap
+namespace TauCeti.Algebra.PrecompModuleLinearMap
 
 /-- Precomposition duals of algebraic domain extensions inherit torsion-freeness from the
 coefficient module. This scalar action is on the argument, rather than on the values. -/
 instance {R B M : Type*} [CommRing R] [IsDomain R] [CommRing B] [IsDomain B]
     [Algebra R B] [Algebra.IsAlgebraic R B] [AddCommGroup M] [Module R M]
-    [Module.IsTorsionFree R M] : Module.IsTorsionFree B (PrecompLinearMap R B M) := by
+    [Module.IsTorsionFree R M] : Module.IsTorsionFree B (PrecompModuleLinearMap R B B M) := by
   rw [Module.isTorsionFree_iff_smul_eq_zero]
   intro x φ h
   by_cases hx : x = 0
@@ -35,16 +35,16 @@ instance {R B M : Type*} [CommRing R] [IsDomain R] [CommRing B] [IsDomain B]
     (Algebra.IsAlgebraic.isAlgebraic (R := R) x)
   obtain ⟨r, hr, hr0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
   obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp (Ideal.mem_comap.mp hr)
-  apply PrecompLinearMap.ext
+  apply PrecompModuleLinearMap.ext
   intro c
-  rw [PrecompLinearMap.zero_apply]
+  rw [PrecompModuleLinearMap.zero_apply]
   have he : r • φ c = 0 := by
-    have hz := congrArg (fun ψ : PrecompLinearMap R B M ↦ ψ (y • c)) h
+    have hz := congrArg (fun ψ : PrecompModuleLinearMap R B B M ↦ ψ (y • c)) h
     have hr : r • φ c = φ ((x * y) • c) := by
       rw [mul_comm x y, hy, algebraMap_smul, φ.linearMap.map_smul]
     rw [hr]
-    simpa only [PrecompLinearMap.smul_apply, PrecompLinearMap.zero_apply,
-      smul_smul] using hz
+    simpa only [PrecompModuleLinearMap.algebra_smul_apply, Algebra.algebraMap_self,
+      RingHom.id_apply, PrecompModuleLinearMap.zero_apply, smul_smul] using hz
   exact (smul_eq_zero.mp he).resolve_left hr0
 
-end TauCeti.Algebra.PrecompLinearMap
+end TauCeti.Algebra.PrecompModuleLinearMap

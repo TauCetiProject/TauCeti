@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Algebra.Ring.Compact
-public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 import Mathlib.RingTheory.Filtration
 import Mathlib.Topology.Algebra.Module.Compact
 import TauCeti.RingTheory.Length
@@ -35,8 +34,7 @@ residue field, being constant on the open cosets of the maximal ideal.
 
 We also record that in a compact totally disconnected commutative local topological ring, the
 maximal ideal is open (`TauCeti.isOpen_maximalIdeal_of_compact`), so a module over it has finite
-length if and only if it has a finite underlying set (`TauCeti.isFiniteLength_iff_finite`), and
-open-ideal torsion in an injective cogenerator is finite (`TauCeti.finite_torsionBySet_of_isOpen`).
+length if and only if it has a finite underlying set (`TauCeti.isFiniteLength_iff_finite`).
 
 ## Main results
 
@@ -48,8 +46,6 @@ open-ideal torsion in an injective cogenerator is finite (`TauCeti.finite_torsio
   topological ring, the maximal ideal is open.
 * `IsFiniteLength.finite` and `TauCeti.isFiniteLength_iff_finite`: over such a ring, a module has
   finite length if and only if it has a finite underlying set.
-* `TauCeti.finite_torsionBySet_of_isOpen`: over such a ring, open-ideal torsion in an injective
-  cogenerator `E` with `length_R(Hom_R(R ⧸ 𝔪, E)) = 1` is finite.
 -/
 
 public section
@@ -122,17 +118,6 @@ length if and only if it has a finite underlying set. -/
 theorem isFiniteLength_iff_finite {M : Type*} [AddCommGroup M] [Module R M] :
     IsFiniteLength R M ↔ Finite M :=
   ⟨IsFiniteLength.finite, fun _ ↦ isFiniteLength_of_finiteUnderlying⟩
-
-/-- Over a compact totally disconnected commutative local topological ring `R` and an injective
-cogenerator `E` with `length_R(Hom_R(R ⧸ 𝔪, E)) = 1`, the `I`-torsion in `E` is finite for every
-open ideal `I` of `R`. -/
-theorem finite_torsionBySet_of_isOpen {E : Type v} [AddCommGroup E] [Module R E]
-    [Module.Injective R E] [Small.{v} R]
-    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1)
-    {I : Ideal R} (hI : IsOpen (I : Set R)) :
-    Finite (Submodule.torsionBySet R E (I : Set R)) := by
-  have : Finite (R ⧸ I) := AddSubgroup.quotient_finite_of_isOpen I.toAddSubgroup hI
-  exact (isFiniteLength_torsionBySet hE I isFiniteLength_of_finiteUnderlying).finite
 
 end CompactLocal
 
