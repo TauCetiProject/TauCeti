@@ -145,7 +145,7 @@ noncomputable def descentUnit : 𝟭 (ModuleCat.{u} ℝ) ≅ complexification �
       left_inv := realPart_one_tmul W
       right_inv x := by
         apply Subtype.ext
-        obtain ⟨w, hw⟩ := (tmulConj_eq_self_iff W x.val).mp (mem_realPoints.mp x.property)
+        obtain ⟨w, hw⟩ := (tmulConj_eq_self_iff W x.val).mp (map_coe_realPoints x)
         simp [hw] }) (by intros; ext w; apply Subtype.ext; simp [LinearMap.baseChange_tmul])
 
 @[simp]
