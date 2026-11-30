@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.NumberField.CMField
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Inertia
 import TauCeti.NumberTheory.RamificationInertia.Splitting
-import TauCeti.RingTheory.Ideal.Pointwise
 
 /-!
 # Splitting in a CM extension from splitting in a CM subfield
@@ -50,14 +49,8 @@ theorem ncard_primesOver_eq_two_of_splitsIn_cmSubfield
   have hq : IsCMField.complexConj K • q ≠ q := fun h ↦ by
     have := (IsCMField.inertiaDeg_eq_two_iff_complexConj_smul_eq q he.2).2 h
     simp [hf.2] at this
-  have hconj (x : 𝓞 K) :
-      algebraMap (𝓞 K) (𝓞 E) (IsCMField.complexConj K • x) =
-        IsCMField.complexConj E • algebraMap (𝓞 K) (𝓞 E) x := by
-    apply FaithfulSMul.algebraMap_injective (𝓞 E) E
-    simp only [algebraMap_smul_eq_apply, ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 E) E,
-      IsScalarTower.algebraMap_apply (𝓞 K) K E, IsCMField.complexConj_algebraMap]
   have hQ : IsCMField.complexConj E • Q ≠ Q := fun h ↦
-    hq ((Ideal.under_smul_eq_smul_under hconj Q).symm.trans (congrArg (Ideal.under (𝓞 K)) h))
+    hq ((IsCMField.under_complexConj_smul Q).symm.trans (congrArg (Ideal.under (𝓞 K)) h))
   have hcard : Nat.card (E ≃ₐ[maximalRealSubfield E] E) = 2 :=
     (IsGalois.card_aut_eq_finrank _ _).trans (Algebra.IsQuadraticExtension.finrank_eq_two _ _)
   rw [← hcard, ncard_primesOver_eq_natCard_iff_stabilizer_eq_bot _ w Q]
