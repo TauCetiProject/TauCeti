@@ -115,8 +115,9 @@ theorem ker_flip_compl₂_subtype_ker_compl₂_subtype_zmod [Finite N] (he : Fun
     (e.flip.compl₂ (e.compl₂ H.subtype).ker.subtype).ker = H := by
   have := TauCeti.hasEnoughRootsOfUnity_multiplicative_zmod_exponent hN
   ext y
-  rw [mem_ker_compl₂_subtype_iff,
-    show y ∈ H ↔ Multiplicative.ofAdd y ∈ H.toSubgroup from Iff.rfl,
+  have hyH : y ∈ H ↔ Multiplicative.ofAdd y ∈ H.toSubgroup := by
+    rw [Multiplicative.mem_toSubgroup, toAdd_ofAdd]
+  rw [mem_ker_compl₂_subtype_iff, hyH,
     ← CommGroup.forall_monoidHom_apply_eq_one_iff (Multiplicative (ZMod n)) H.toSubgroup,
     (AddMonoidHom.toMultiplicativeUnits.surjective.comp he.2).forall]
   refine forall_congr' fun x ↦ ?_
