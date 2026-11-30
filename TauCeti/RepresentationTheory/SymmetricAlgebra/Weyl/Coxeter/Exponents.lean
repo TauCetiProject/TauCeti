@@ -497,6 +497,8 @@ theorem exists_degree_eq_orderOf_wordProd_of_bijective_aeval_weylGroupRootRep_du
     (a := orderOf (wordProd P b l) - 1) (by omega) hcop
   exact ⟨i, by omega⟩
 
+-- `[Module.Finite K M]` is needed to elaborate `LinearMap.charpoly` in the statement;
+-- `b : P.Base` does not provide it as a typeclass instance.
 /-- **Characteristic polynomial of a Coxeter element from basic invariant degrees.** Over any
 characteristic-zero field `K` and any primitive `h`-th root of unity `ζ : K` where
 `h = orderOf (wordProd P b l)`, the characteristic polynomial of
@@ -529,13 +531,13 @@ theorem charpoly_weylGroupRootRep_wordProd_eq_prod [Module.Finite K M] (b : P.Ba
   have hprodC : p.map (algebraMap ℚ ℂ) = ∏ i : κ, (X - C (ω ^ (d i - 1))) := by
     dsimp only [p]
     dsimp only [PC, bC] at hcharC
-    rw [b.charpoly_weylGroupRootRep_wordProd_rootPairingBaseChange_rationalModel ℂ l, hcharC,
+    rw [← b.charpoly_weylGroupRootRep_wordProd_rootPairingBaseChange_rationalModel ℂ l, hcharC,
       Finset.prod_eq_multiset_prod, Finset.prod_eq_multiset_prod]
     have hmap := congrArg (Multiset.map (fun m ↦ X - C (ω ^ (m - 1)))) hmult
     simp only [Multiset.map_map, Function.comp_def] at hmap
     exact congrArg Multiset.prod hmap.symm
   dsimp only [p] at hprodC
-  rw [← b.charpoly_weylGroupRootRep_wordProd_eq_map_rat l]
+  rw [b.charpoly_weylGroupRootRep_wordProd_eq_map_rat l]
   exact hω.map_eq_prod_of_map_eq_prod hh_pos hζ hprodC
 
 end ExponentsAndEigenvalues

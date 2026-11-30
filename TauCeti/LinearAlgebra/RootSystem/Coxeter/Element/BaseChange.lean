@@ -67,19 +67,19 @@ the weight space of the base-changed rational model equals the rational reflecti
 characteristic polynomial with coefficients mapped into `S`. -/
 theorem charpoly_weylGroupRootRep_wordProd_rootPairingBaseChange_rationalModel [DecidableEq ι]
     (b : P.Base) (S : Type*) [CommRing S] [IsDomain S] [Algebra ℚ S] (l : List b.support) :
-    (((l.map (reflMatrix b.cartanMatrix)).prod.map (Int.castRingHom ℚ)).charpoly).map
-        (algebraMap ℚ S) =
-      ((rootPairingBaseChange S b.rationalModel b.rationalModel_toLinearMap).weylGroupRootRep
+    ((rootPairingBaseChange S b.rationalModel b.rationalModel_toLinearMap).weylGroupRootRep
         (wordProd (rootPairingBaseChange S b.rationalModel b.rationalModel_toLinearMap)
           (rootPairingBaseChangeBase S b.rationalModel b.rationalModel_toLinearMap
             b.rationalModelBase)
-          (l.map (b.supportEquivRootPairingBaseChangeRationalModel S).symm))).charpoly := by
+          (l.map (b.supportEquivRootPairingBaseChangeRationalModel S).symm))).charpoly =
+      (((l.map (reflMatrix b.cartanMatrix)).prod.map (Int.castRingHom ℚ)).charpoly).map
+        (algebraMap ℚ S) := by
   classical
   have := algebraRat.charZero S
   let bS := rootPairingBaseChangeBase S b.rationalModel b.rationalModel_toLinearMap
     b.rationalModelBase
   let e := b.supportEquivRootPairingBaseChangeRationalModel S
-  rw [← bS.charpoly_weylGroupRootRep_wordProd_eq_map_rat (l.map e.symm)]
+  rw [bS.charpoly_weylGroupRootRep_wordProd_eq_map_rat (l.map e.symm)]
   congr 1
   have hcast :
       (Matrix.reindexAlgEquiv ℤ ℤ e.symm
@@ -89,6 +89,6 @@ theorem charpoly_weylGroupRootRep_wordProd_rootPairingBaseChange_rationalModel [
     ext i j; simp
   rw [b.cartanMatrix_rootPairingBaseChangeBase_rationalModel_eq_submatrix S,
     Matrix.prod_map_reflMatrix_submatrix b.cartanMatrix e l, hcast]
-  exact (Matrix.charpoly_reindex e.symm _).symm
+  exact Matrix.charpoly_reindex e.symm _
 
 end RootPairing.Base

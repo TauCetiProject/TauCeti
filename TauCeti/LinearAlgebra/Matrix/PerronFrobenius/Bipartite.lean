@@ -16,15 +16,15 @@ and two bipartite involutive-style matrices `M₁, M₂` satisfying
 * `(M₂ *ᵥ z) i = if col i = false then -z i + ∑ j, if col j = true then A i j * z j else 0 else z i`
 
 any `ω`-eigenvector `z` of `M₁ * M₂` (`ω ≠ 0`) is a `(1 + ω) ^ 2 / ω`-eigenvector of `A * A`
-(`Matrix.mulVec_sq_of_bipartite_mulVec_eq_smul`). When `A` is entrywise nonnegative over `ℝ` and
-admits a strictly positive `r`-eigenvector `a`, applying `Matrix.norm_le_of_mulVec_le_smul` to
-`A * A` yields the spectral bound `‖(1 + ω) ^ 2 / ω‖ ≤ r ^ 2`
+(`Matrix.mul_self_mulVec_of_bipartite_mulVec_eq_smul`). When `A` is entrywise nonnegative over
+`ℝ` and admits a strictly positive `r`-eigenvector `a`, applying `Matrix.norm_le_of_mulVec_le_smul`
+to `A * A` yields the spectral bound `‖(1 + ω) ^ 2 / ω‖ ≤ r ^ 2`
 (`Matrix.norm_one_add_sq_div_le_sq_of_mulVec_eq_smul`).
 
 ## Main results
 
-* `Matrix.mulVec_sq_of_bipartite_mulVec_eq_smul`: reduces a bipartite `M₁ * M₂`-eigenvector to an
-  `(A * A)`-eigenvector over any field.
+* `Matrix.mul_self_mulVec_of_bipartite_mulVec_eq_smul`: reduces a bipartite `M₁ * M₂`-eigenvector
+  to an `(A * A)`-eigenvector over any field.
 * `Matrix.norm_one_add_sq_div_le_sq_of_mulVec_eq_smul`: Perron–Frobenius upper bound on
   `‖(1 + ω) ^ 2 / ω‖` for an eigenvalue `ω` of `M₁ * M₂`.
 -/
@@ -38,7 +38,7 @@ namespace Matrix
 /-- For a square matrix `A` vanishing on same-colour entries and bipartite matrices `M₁, M₂` acting
 on each colour class by `-1` plus the off-colour `A`-sum, any `ω`-eigenvector `z` of `M₁ * M₂`
 (`ω ≠ 0`) is a `(1 + ω) ^ 2 / ω`-eigenvector of `A * A`. -/
-theorem mulVec_sq_of_bipartite_mulVec_eq_smul {n S : Type*} [Fintype n] [Field S]
+theorem mul_self_mulVec_of_bipartite_mulVec_eq_smul {n S : Type*} [Fintype n] [Field S]
     (A : Matrix n n S) {M₁ M₂ : Matrix n n S} {col : n → Bool}
     (hA_same : ∀ i j, col i = col j → A i j = 0)
     (hM₁_mul : ∀ (z : n → S) (i : n), (M₁ *ᵥ z) i = if col i = true then
@@ -129,7 +129,7 @@ theorem norm_one_add_sq_div_le_sq_of_mulVec_eq_smul {n : Type*} [Fintype n]
         -z i + ∑ j : n, (if col j = true then (A i j : ℂ) * z j else 0) else z i)
     {ω : ℂ} {z : n → ℂ} (hω : ω ≠ 0) (hz : z ≠ 0) (heig : (M₁ * M₂) *ᵥ z = ω • z) :
     ‖(1 + ω) ^ 2 / ω‖ ≤ r ^ 2 := by
-  have hA2_eig := mulVec_sq_of_bipartite_mulVec_eq_smul (A.map Complex.ofRealHom)
+  have hA2_eig := mul_self_mulVec_of_bipartite_mulVec_eq_smul (A.map Complex.ofRealHom)
     (fun i j h ↦ by simp [hA_same i j h]) (by simpa using hM₁_mul) (by simpa using hM₂_mul)
     hω heig
   -- `Matrix.map_mul` requires a `RingHom` (`Complex.ofRealHom`), whose coercion is defeq to

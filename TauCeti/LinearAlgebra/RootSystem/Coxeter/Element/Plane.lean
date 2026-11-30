@@ -96,8 +96,8 @@ private noncomputable def coloringBaseChangeRat
   SimpleGraph.Coloring.mk
     (fun i ↦ col (b.supportEquivRootPairingBaseChangeRationalModel ℂ i)) fun {i j} hadj ↦ by
     rw [graph_coxeterMatrixOfBase, diagramGraph_adj] at hadj
-    have h1 := b.cartanMatrix_rootPairingBaseChangeRationalModel ℂ i j
-    have h2 := b.cartanMatrix_rootPairingBaseChangeRationalModel ℂ j i
+    have h1 := b.cartanMatrix_rootPairingBaseChangeBase_rationalModel ℂ i j
+    have h2 := b.cartanMatrix_rootPairingBaseChangeBase_rationalModel ℂ j i
     exact col.valid (by
       rw [graph_coxeterMatrixOfBase, diagramGraph_adj]
       exact ⟨(b.supportEquivRootPairingBaseChangeRationalModel ℂ).injective.ne hadj.1,
@@ -349,7 +349,7 @@ private lemma two_sub_eq_two_mul_cos_pi_div_orderOf_bipartiteCoxeterElement
   have hyC0 : ∀ i, 0 < yC i := fun i ↦ hy0 (eCB i)
   have hyC (j : bC.support) : ∑ i : bC.support, yC i * PC.pairingIn ℤ i j = κ * yC j := by
     have hpair (i : bC.support) : PC.pairingIn ℤ i j = P.pairingIn ℤ (eCB i) (eCB j) :=
-      b.cartanMatrix_rootPairingBaseChangeRationalModel ℂ i j
+      b.cartanMatrix_rootPairingBaseChangeBase_rationalModel ℂ i j
     simp_rw [yC, hpair]
     exact (Fintype.sum_equiv eCB _ _ fun _ ↦ rfl).trans (hy (eCB j))
   have hcolC_word :=
@@ -370,7 +370,7 @@ private lemma two_sub_eq_two_mul_cos_pi_div_orderOf_bipartiteCoxeterElement
       (PC.weylGroupRootRep ((weylCoxeterSystem PC bC).bipartiteCoxeterElement colC)).charpoly := by
     dsimp only [p]
     rw [hcolC_word,
-      ← b.charpoly_weylGroupRootRep_wordProd_rootPairingBaseChange_rationalModel ℂ (l₁ ++ l₂),
+      b.charpoly_weylGroupRootRep_wordProd_rootPairingBaseChange_rationalModel ℂ (l₁ ++ l₂),
       hW_word]
   have hζinv_root : (p.map (algebraMap ℚ ℂ)).IsRoot ζ⁻¹ := by
     rw [hp_PC, ← Module.End.hasEigenvalue_iff_isRoot_charpoly]

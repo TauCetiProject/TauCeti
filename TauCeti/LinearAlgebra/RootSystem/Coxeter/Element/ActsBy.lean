@@ -243,8 +243,8 @@ polynomial of `W` over `ℚ`, coefficients mapped into `R`. -/
 theorem ActsBy.charpoly_weylGroupRootRep_eq_map_rat [Algebra ℚ R] [Module.Free R M]
     [Module.Finite R M] {b : P.Base} {w : P.weylGroup} {W : Matrix b.support b.support ℤ}
     (h : ActsBy b w W) :
-    (W.map (Int.castRingHom ℚ)).charpoly.map (algebraMap ℚ R) =
-      (P.weylGroupRootRep w).charpoly := by
+    (P.weylGroupRootRep w).charpoly =
+      (W.map (Int.castRingHom ℚ)).charpoly.map (algebraMap ℚ R) := by
   rw [h.charpoly_weylGroupRootRep, Matrix.charpoly_map, Polynomial.map_map]
   congr 1; exact RingHom.ext_int _ _
 
@@ -253,9 +253,9 @@ the characteristic polynomial of the corresponding product of reflection matrice
 coefficients mapped into `R`. -/
 theorem charpoly_weylGroupRootRep_wordProd_eq_map_rat [Algebra ℚ R] [Module.Free R M]
     [Module.Finite R M] (b : P.Base) (l : List b.support) :
-    (((l.map (reflMatrix b.cartanMatrix)).prod.map (Int.castRingHom ℚ)).charpoly).map
-        (algebraMap ℚ R) =
-      (P.weylGroupRootRep (wordProd P b l)).charpoly :=
+    (P.weylGroupRootRep (wordProd P b l)).charpoly =
+      (((l.map (reflMatrix b.cartanMatrix)).prod.map (Int.castRingHom ℚ)).charpoly).map
+        (algebraMap ℚ R) :=
   (b.actsBy_wordProd l).charpoly_weylGroupRootRep_eq_map_rat
 
 end RootSystem

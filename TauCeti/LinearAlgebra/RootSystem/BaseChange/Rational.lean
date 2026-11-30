@@ -306,7 +306,7 @@ theorem coe_supportEquivRootPairingBaseChangeRationalModel
 
 /-- Base change of `b.rationalModel` to a `ℚ`-algebra domain preserves the Cartan matrix of
 `b`. -/
-theorem cartanMatrix_rootPairingBaseChangeRationalModel
+theorem cartanMatrix_rootPairingBaseChangeBase_rationalModel
     (i j : (rootPairingBaseChangeBase S b.rationalModel b.rationalModel_toLinearMap
       b.rationalModelBase).support) :
     (rootPairingBaseChangeBase S b.rationalModel b.rationalModel_toLinearMap
@@ -324,7 +324,7 @@ theorem cartanMatrix_rootPairingBaseChangeBase_rationalModel_eq_submatrix :
       b.cartanMatrix.submatrix (b.supportEquivRootPairingBaseChangeRationalModel S)
         (b.supportEquivRootPairingBaseChangeRationalModel S) := by
   ext i j
-  exact b.cartanMatrix_rootPairingBaseChangeRationalModel S i j
+  exact b.cartanMatrix_rootPairingBaseChangeBase_rationalModel S i j
 
 /-- For a finite reduced irreducible crystallographic root system `P` over a characteristic-zero
 domain `R`, irreducibility transfers to the base change of `b.rationalModel` to any
@@ -335,7 +335,7 @@ instance isIrreducible_rootPairingBaseChange_rationalModel {S : Type*} [Field S]
   b.isIrreducible_of_cartanMatrix_equiv
     (rootPairingBaseChangeBase S b.rationalModel b.rationalModel_toLinearMap b.rationalModelBase)
     (b.supportEquivRootPairingBaseChangeRationalModel S)
-    (b.cartanMatrix_rootPairingBaseChangeRationalModel S)
+    (b.cartanMatrix_rootPairingBaseChangeBase_rationalModel S)
 
 end BaseChange
 
