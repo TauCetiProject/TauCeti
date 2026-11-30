@@ -59,8 +59,8 @@ namespace TauCeti
 
 /-- A measure `μ` on `ℂ` is a *Bergman measure* for the open set `U` if it is concentrated on `U`
 and, on each compact subset of `U`, Lebesgue measure is at most a finite multiple of `μ`. Under
-these hypotheses the classes in `L²(μ)` with a holomorphic representative on `U` form a Banach
-space with continuous point evaluations. -/
+these hypotheses the classes in `L²(μ)` with a holomorphic representative on `U` have continuous
+point evaluations and, for complete `F`, form a Banach space. -/
 class IsBergmanMeasure (U : Opens ℂ) (μ : Measure ℂ) : Prop where
   /-- The measure is concentrated on `U`. -/
   ae_mem : ∀ᵐ x ∂μ, x ∈ U

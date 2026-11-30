@@ -19,8 +19,8 @@ for every real `α`, the weighted Bergman space
 `weightedBergmanSpace F upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure α)` of holomorphic
 functions square integrable for `y ^ α dx dy` is a Banach space
 (`TauCeti.WeightedBergmanSpace.instCompleteSpace`) with continuous point evaluations
-(`TauCeti.WeightedBergmanSpace.evalCLM`). These spaces carry the holomorphic discrete series of
-`PSL₂(ℝ)`.
+(`TauCeti.WeightedBergmanSpace.evalCLM`). For suitable `α` these are the spaces on which the
+holomorphic discrete series of `PSL₂(ℝ)` is realised, once the action is defined.
 
 ## References
 
@@ -36,8 +36,21 @@ open scoped ENNReal
 namespace TauCeti
 
 /-- The weighted area measure `y ^ α dx dy` on the upper half-plane, for a real exponent `α`. -/
-@[expose] def upperHalfPlaneWeightedMeasure (α : ℝ) : Measure ℂ :=
+def upperHalfPlaneWeightedMeasure (α : ℝ) : Measure ℂ :=
   weightedAreaMeasure upperHalfPlaneOpens fun z ↦ z.im ^ α
+
+/-- The measure `y ^ α dx dy` on the upper half-plane is the weighted area measure on the
+half-plane with weight `y ^ α`. -/
+theorem upperHalfPlaneWeightedMeasure_eq (α : ℝ) :
+    upperHalfPlaneWeightedMeasure α = weightedAreaMeasure upperHalfPlaneOpens fun z ↦ z.im ^ α :=
+  (rfl)
+
+/-- The `y ^ α dx dy` measure of a measurable set `A` is the integral of `y ^ α` over the part of
+`A` in the upper half-plane. -/
+theorem upperHalfPlaneWeightedMeasure_apply (α : ℝ) {A : Set ℂ} (hA : MeasurableSet A) :
+    upperHalfPlaneWeightedMeasure α A =
+      ∫⁻ z in A ∩ UpperHalfPlane.upperHalfPlaneSet, ENNReal.ofReal (z.im ^ α) := by
+  rw [upperHalfPlaneWeightedMeasure_eq, weightedAreaMeasure_apply hA, coe_upperHalfPlaneOpens]
 
 /-- The measure `y ^ α dx dy` on the upper half-plane is a Bergman measure for the
 upper half-plane. -/
