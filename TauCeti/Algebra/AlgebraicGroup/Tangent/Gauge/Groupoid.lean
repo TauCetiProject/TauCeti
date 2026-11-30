@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
 
 /-!
@@ -194,9 +194,10 @@ theorem coe_stabilizerMulEquivAut_symm_apply
 groupoid exactly when one is a gauge transform of the other. -/
 theorem isIsomorphic_objEquiv_iff {A A' : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
     IsIsomorphic (objEquiv (H := H) D A) (objEquiv D A') ↔
-      ∃ g : WithConv (H →ₐ[R] B), D.pointGauge g A = A' := by
-  rw [Groupoid.isIsomorphic_iff_nonempty_hom]
-  exact ⟨fun ⟨f⟩ => ⟨_, (homEquiv f).property⟩, fun ⟨g, hg⟩ => ⟨homMk g hg⟩⟩
+      ∃ g : WithConv (H →ₐ[R] B), D.pointGauge g A = A' :=
+  letI := D.pointGaugeMulAction (H := H)
+  Groupoid.isIsomorphic_iff_nonempty_hom.trans <| ActionCategory.nonempty_hom_iff.trans <| by
+    simp only [D.pointGauge_smul_def]
 
 section Map
 
@@ -239,7 +240,7 @@ theorem map_id :
       𝟭 (D.GaugeGroupoid H) := by
   refine CategoryTheory.Functor.ext (fun a => ?_) (h_map := fun a b f => hom_ext ?_)
   · obtain ⟨A, rfl⟩ := (objEquiv D).surjective a
-    rw [map_obj_objEquiv, mapValue_id, LinearMap.id_apply, Functor.id_obj]
+    simp [mapValue_id]
   · simp
 
 /-- Base change is compatible with composition of algebra maps. -/
@@ -248,8 +249,7 @@ theorem map_comp (ψ : C →ₐ[R] E) (D'' : Derivation R E E) (hψ : ∀ c, D''
       map (ψ.comp φ) D'' (fun b => by rw [AlgHom.comp_apply, hψ, hφ, AlgHom.comp_apply]) := by
   refine CategoryTheory.Functor.ext (fun a => ?_) (h_map := fun a b f => hom_ext ?_)
   · obtain ⟨A, rfl⟩ := (objEquiv D).surjective a
-    rw [Functor.comp_obj, map_obj_objEquiv, map_obj_objEquiv, map_obj_objEquiv, mapValue_comp,
-      LinearMap.comp_apply]
+    simp [mapValue_comp]
   · simp [AlgHom.mapValue_apply, AlgHom.comp_assoc]
 
 /-- Base change along an injective algebra map is faithful. -/

@@ -471,13 +471,10 @@ variable (k R : Type*) [CommRing k] [CommRing R] [Algebra k R]
 It is `R`-linear, so it kills the coefficients `R`. -/
 noncomputable def relativeLaurentSeriesDerivation : Derivation k R⸨X⸩ R⸨X⸩ where
   toLinearMap := (_root_.LaurentSeries.derivative R).restrictScalars k
-  map_one_eq_zero' := by
-    rw [LinearMap.coe_restrictScalars, _root_.LaurentSeries.derivative_eq_zero_iff]
-    intro n
-    by_cases hn : n = 0 <;> simp [hn, HahnSeries.coeff_one]
-  leibniz' f g := by
-    simp only [LinearMap.coe_restrictScalars, _root_.LaurentSeries.derivative_mul, smul_eq_mul]
-    ring
+  -- `laurentSeriesDerivation R` uses the default `R`-algebra structure on `R⸨X⸩`, not the local
+  -- coefficientwise one, so its `Algebra` argument is left to unification.
+  map_one_eq_zero' := @Derivation.map_one_eq_zero _ _ _ _ _ _ (_) _ _ (laurentSeriesDerivation R)
+  leibniz' := @Derivation.leibniz _ _ _ _ _ _ (_) _ _ (laurentSeriesDerivation R)
 
 /-- The relative derivative is the coefficientwise derivative. -/
 @[simp]

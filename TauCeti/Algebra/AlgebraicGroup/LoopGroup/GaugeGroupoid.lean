@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Groupoid.Grpd.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.GaugeGroupoid
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 
 /-!
@@ -121,6 +121,12 @@ section Stabilizer
 
 variable {k H} (R : Type w) [CommRing R] [Algebra k R]
 
+/-- The inclusion of constants `R → R⸨t⸩` is injective: under the coefficientwise algebra
+structure it is `HahnSeries.C`. -/
+private lemma toAlgHom_laurentSeries_injective :
+    Function.Injective (IsScalarTower.toAlgHom k R R⸨X⸩) :=
+  fun _ _ h => HahnSeries.C_injective h
+
 /-- **Horizontal loops are constant** in the absence of additive torsion, for instance over a
 `ℚ`-algebra, nonreduced ones included: the gauge stabilizer of the trivial connection `d` on the
 punctured disc over `R` is the group `G(R)` of constant loops. -/
@@ -128,14 +134,11 @@ theorem pointGaugeStabilizer_relativeLaurentSeriesDerivation_zero [IsAddTorsionF
     (relativeLaurentSeriesDerivation k R).pointGaugeStabilizer (H := H) 0 =
       (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom k R R⸨X⸩)).range := by
   ext g
-  -- Under the coefficientwise algebra structure, the inclusion of constants is `HahnSeries.C`.
   rw [Derivation.mem_pointGaugeStabilizer_zero_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
-    AlgHom.mem_mrange_mapValue_iff fun _ _ h => HahnSeries.C_injective h, LinearMap.ext_iff]
-  refine forall_congr' fun h => ?_
-  rw [LinearMap.comp_apply, LinearMap.zero_apply, Derivation.coeFn_coe,
-    relativeLaurentSeriesDerivation_apply, _root_.LaurentSeries.derivative_eq_zero_iff_exists_C]
-  simp only [AlgHom.mem_range, IsScalarTower.coe_toAlgHom', HahnSeries.algebraMap_apply,
-    Algebra.algebraMap_self, RingHom.id_apply, AlgHom.toLinearMap_apply]
+    AlgHom.mem_mrange_mapValue_iff (toAlgHom_laurentSeries_injective R), LinearMap.ext_iff]
+  exact forall_congr' fun h => by
+    simpa [HahnSeries.algebraMap_apply] using
+      _root_.LaurentSeries.derivative_eq_zero_iff_exists_C (f := g.ofConv h)
 
 /-- **The automorphisms of the trivial connection** `d` on the punctured disc over a ring `R`
 without additive torsion are the constant loops: the automorphism group of `d` in the gauge
@@ -143,9 +146,8 @@ groupoid is `G(R)`. -/
 noncomputable def constantLoopMulEquivAutZero [IsAddTorsionFree R] :
     WithConv (H →ₐ[k] R) ≃*
       Aut (Derivation.GaugeGroupoid.objEquiv (H := H) (relativeLaurentSeriesDerivation k R) 0) :=
-  -- Under the coefficientwise algebra structure, the inclusion of constants is `HahnSeries.C`.
-  ((MonoidHom.ofInjective (AlgHom.mapValue_injective (R := k) (H := H)
-      fun _ _ h => HahnSeries.C_injective h)).trans
+  ((MonoidHom.ofInjective
+      (AlgHom.mapValue_injective (R := k) (H := H) (toAlgHom_laurentSeries_injective R))).trans
     (MulEquiv.subgroupCongr
       (pointGaugeStabilizer_relativeLaurentSeriesDerivation_zero R).symm)).trans
     (Derivation.GaugeGroupoid.stabilizerMulEquivAut _ 0)
@@ -157,6 +159,14 @@ theorem gauge_constantLoopMulEquivAutZero_hom [IsAddTorsionFree R] (g : WithConv
     Derivation.GaugeGroupoid.gauge (constantLoopMulEquivAutZero R g).asIso.hom =
       AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) g := by
   simp [constantLoopMulEquivAutZero, MonoidHom.ofInjective_apply]
+
+/-- The point of `G(R)` behind an automorphism `e` of the trivial connection is the constant loop
+labelling `e`. -/
+theorem mapValue_constantLoopMulEquivAutZero_symm_apply [IsAddTorsionFree R]
+    (e : Aut (Derivation.GaugeGroupoid.objEquiv (H := H) (relativeLaurentSeriesDerivation k R) 0)) :
+    AlgHom.mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) ((constantLoopMulEquivAutZero R).symm e) =
+      Derivation.GaugeGroupoid.gauge e.asIso.hom := by
+  rw [← gauge_constantLoopMulEquivAutZero_hom, MulEquiv.apply_symm_apply]
 
 end Stabilizer
 
