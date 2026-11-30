@@ -236,7 +236,6 @@ def continuousOrthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSpace k] 
   continuous_toFun := continuous_orthogonalBlockSucc k n
 
 /-- Evaluating `TauCeti.continuousOrthogonalBlockSucc` agrees with `TauCeti.orthogonalBlockSucc`. -/
-@[simp]
 theorem continuousOrthogonalBlockSucc_apply (k : Type*) [CommRing k] [TopologicalSpace k] (n : ℕ)
     (A : _root_.Matrix.orthogonalGroup (Fin n) k) :
     continuousOrthogonalBlockSucc k n A = orthogonalBlockSucc k n A := (rfl)
@@ -272,7 +271,6 @@ def continuousSpecialOrthogonalBlockSucc (k : Type*) [CommRing k] [TopologicalSp
 
 /-- Evaluating `TauCeti.continuousSpecialOrthogonalBlockSucc` agrees with
 `TauCeti.specialOrthogonalBlockSucc`. -/
-@[simp]
 theorem continuousSpecialOrthogonalBlockSucc_apply (k : Type*) [CommRing k] [TopologicalSpace k]
     (n : ℕ) (A : _root_.Matrix.specialOrthogonalGroup (Fin n) k) :
     continuousSpecialOrthogonalBlockSucc k n A = specialOrthogonalBlockSucc k n A := (rfl)

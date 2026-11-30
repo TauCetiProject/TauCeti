@@ -151,7 +151,8 @@ private lemma homotopyGroup_toOrthogonalGroup_blockSucc_sq (n : ℕ) (N : Type*)
       (continuousOrthogonalBlockSucc ℝ (n + 1)).toContinuousMap.comp
         ⟨_root_.Matrix.specialOrthogonalGroup.toOrthogonalGroup,
           _root_.Matrix.specialOrthogonalGroup.continuous_toOrthogonalGroup⟩ :=
-    ContinuousMap.ext fun A ↦ Subtype.ext <| by simp
+    ContinuousMap.ext fun A ↦ Subtype.ext <| by
+      simp [continuousSpecialOrthogonalBlockSucc_apply, continuousOrthogonalBlockSucc_apply]
   exact (HomotopyGroup.map_comp_map _
       (map_one _root_.Matrix.specialOrthogonalGroup.toOrthogonalGroup) _
       (map_one (continuousSpecialOrthogonalBlockSucc ℝ (n + 1)))).trans
@@ -178,7 +179,7 @@ theorem isNConnected_orthogonalBlockSucc (n : ℕ) :
     | zero =>
       refine HomotopyGroup.map_injective_of_isEmpty_of_joined f.toContinuousMap rfl fun a b hab ↦ ?_
       rw [TauCeti.Matrix.joined_orthogonalGroup_iff_det_eq] at hab ⊢
-      simpa [f] using hab
+      simpa [f, continuousOrthogonalBlockSucc_apply] using hab
     | succ m =>
       refine HomotopyGroup.injective_map_of_one f (Fin (m + 1)) ?_ x
       have hinjSO := (HomotopyGroup.injective_map_congr rfl rfl
