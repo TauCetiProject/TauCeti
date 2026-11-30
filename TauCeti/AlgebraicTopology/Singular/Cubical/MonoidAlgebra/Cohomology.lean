@@ -282,9 +282,8 @@ theorem op_cubicalChainPoint_smul_cubicalChainModuleCohomologyEquiv (g : G) (f :
   congr 1
   refine Subtype.ext ?_
   -- The cycles of the chain algebra act on the cycles of the module through their chains.
-  change MulOpposite.op (cubicalChainPoint G R g) • cubicalChainModuleLof Y G R n _ =
-    cubicalChainModuleLof Y G R n _
-  rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply]
+  simp only [Submodule.coe_smul_of_tower, IsDGAlgebra.cycles_op_smul_def,
+    HomologicalComplex.moduleCat_iCycles_cyclesMap_apply]
   exact key _
 
 /-- The cohomology of the DG module of cubical chains vanishes in degree `-n` when the cubical
