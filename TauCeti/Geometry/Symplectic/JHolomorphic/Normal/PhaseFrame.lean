@@ -71,7 +71,6 @@ of the frame.
 * `TauCeti.twistedKernelFrameEquiv`: the change of frame on twisted kernels.
 * `TauCeti.linearPhase c`: the phase `z ↦ exp (2π i c z)` of a real linear form `c`.
 * `TauCeti.phaseKernelEquiv`: a twisted kernel in the phase frame of its sign character.
-* `TauCeti.contDiffCauchyRiemannKernel ν μ`: the `C¹` solutions of `∂bar v + ν v + μ conj v = 0`.
 * `TauCeti.phaseContDiffKernelEquiv`: the phase frame on `C¹` twisted solutions.
 
 ## Main results
@@ -347,45 +346,9 @@ theorem signTwisted_inf_cauchyRiemannKernel_eq_bot_iff
 
 end Phase
 
-/-! ### `C¹` solutions -/
+/-! ### `C¹` solutions in the phase frame -/
 
 section ContDiff
-
-/-- The **`C¹` solutions of the normal Cauchy–Riemann equation**
-`∂bar v + ν v + μ conj v = 0` on the plane: the continuously differentiable elements of
-`TauCeti.cauchyRiemannKernel ν μ`. Lifts of sections of the trivial line over a torus `ℂ ⧸ Λ` in the
-kernel of a Fredholm realization of the operator are exactly its `Λ`-periodic elements
-(`TauCeti.kerTorusCauchyRiemannSobolevLEquiv`). -/
-def contDiffCauchyRiemannKernel (ν μ : ℂ → ℂ) : Submodule ℝ (ℂ → ℂ) where
-  carrier := {v | v ∈ cauchyRiemannKernel ν μ ∧ ContDiff ℝ 1 v}
-  add_mem' hv hw := ⟨add_mem hv.1 hw.1, hv.2.add hw.2⟩
-  zero_mem' := ⟨zero_mem _, contDiff_zero_fun⟩
-  smul_mem' c _ hv := ⟨Submodule.smul_mem _ c hv.1, hv.2.const_smul c⟩
-
-variable {ν μ v : ℂ → ℂ}
-
-@[simp]
-theorem mem_contDiffCauchyRiemannKernel :
-    v ∈ contDiffCauchyRiemannKernel ν μ ↔ v ∈ cauchyRiemannKernel ν μ ∧ ContDiff ℝ 1 v :=
-  Iff.rfl
-
-/-- **Translation invariance.** If the coefficients `ν` and `μ` are invariant under the
-translation by `a`, then so are the `C¹` solutions of `D`. -/
-theorem translate_mem_contDiffCauchyRiemannKernel {a : ℂ} (hν : ∀ z, ν (z + a) = ν z)
-    (hμ : ∀ z, μ (z + a) = μ z) (hv : v ∈ contDiffCauchyRiemannKernel ν μ) :
-    (fun z ↦ v (z + a)) ∈ contDiffCauchyRiemannKernel ν μ :=
-  ⟨translate_mem_cauchyRiemannKernel hν hμ hv.1, hv.2.comp (contDiff_id.add contDiff_const)⟩
-
-/-- The `C¹` solutions of an operator whose coefficients are lifted from `ℂ ⧸ Λ` are invariant
-under the translations by `Λ`. -/
-theorem translate_mem_contDiffCauchyRiemannKernel_quotientMk {Λ : AddSubgroup ℂ}
-    (ν μ : ℂ ⧸ Λ → ℂ) (g : Λ) {v : ℂ → ℂ}
-    (hv : v ∈ contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z)) :
-    (fun z ↦ v (z + Λ.subtype g)) ∈
-      contDiffCauchyRiemannKernel (fun z : ℂ ↦ ν z) (fun z : ℂ ↦ μ z) :=
-  translate_mem_contDiffCauchyRiemannKernel
-    (fun z ↦ by rw [AddSubgroup.coe_subtype, QuotientAddGroup.mk_add_of_mem z g.property])
-    (fun z ↦ by rw [AddSubgroup.coe_subtype, QuotientAddGroup.mk_add_of_mem z g.property]) hv
 
 variable {G : Type*} [AddCommGroup G] {j : G →+ ℂ} {χ : G →+ ZMod 2} (c : ℂ →L[ℝ] ℝ)
 
