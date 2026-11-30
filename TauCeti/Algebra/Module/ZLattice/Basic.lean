@@ -54,8 +54,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
   tiled by the lattice translates of a bounded convex cell of arbitrarily large measure.
 * `Module.Basis.mem_span_basisFun_iff`: a point of `ℝ^ι` lies in the standard lattice `ℤ^ι`
   exactly when it is the coordinate vector of an element of `Λ` in a `ℤ`-basis of `Λ`.
-* `Module.Basis.ofZLatticeBasis_restrictScalars_piBasisFun`: the real basis of the standard
-  lattice `ℤ^ι` given by its standard `ℤ`-basis is the standard basis of `ι → ℝ`.
+* `Module.Basis.ofZLatticeBasis_restrictScalars`: the real basis of the lattice `span ℤ (range b)`
+  given by its `ℤ`-basis `b.restrictScalars ℤ` is `b`.
 * `TauCeti.summable_pi_int_iff_summable_span`: for a finite index type `d`, summability over
   the integer vectors `d → ℤ` is summability over the standard lattice `ℤ^d ⊆ ℝ^d`.
 * `ZLattice.exists_basis_span_eq`: a full lattice is the `ℤ`-span of a basis of the ambient space.
@@ -211,12 +211,13 @@ theorem _root_.Module.Basis.mem_span_basisFun_iff [Finite ι] {Λ : Type*} [AddC
   · rintro ⟨l, rfl⟩ i
     simp
 
-/-- The real basis of the standard lattice `ℤ^ι` determined by its standard `ℤ`-basis is the
-standard basis of `ι → ℝ`. -/
+/-- The real basis of the lattice `span ℤ (range b)` determined by its `ℤ`-basis
+`b.restrictScalars ℤ` is `b`; for `b = Pi.basisFun ℝ ι`, the real basis of the standard lattice
+`ℤ^ι` given by its standard `ℤ`-basis is the standard basis of `ι → ℝ`. -/
 @[simp]
-theorem _root_.Module.Basis.ofZLatticeBasis_restrictScalars_piBasisFun [Fintype ι] :
-    ((Pi.basisFun ℝ ι).restrictScalars ℤ).ofZLatticeBasis ℝ
-        (Submodule.span ℤ (range (Pi.basisFun ℝ ι))) = Pi.basisFun ℝ ι :=
+theorem _root_.Module.Basis.ofZLatticeBasis_restrictScalars [Finite ι] [FiniteDimensional ℝ E]
+    (b : Basis ι ℝ E) :
+    (b.restrictScalars ℤ).ofZLatticeBasis ℝ (Submodule.span ℤ (range b)) = b :=
   Basis.eq_of_apply_eq fun i ↦ by
     rw [Basis.ofZLatticeBasis_apply, Basis.restrictScalars_apply]
 
