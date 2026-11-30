@@ -29,8 +29,8 @@ families realizing a compact element.
   family meet in the supremum over the intersection of their index predicates.
 * `OrderIso.isCompactElement` and `OrderIso.isCompactElement_iff`: an order isomorphism of
   preorders preserves and reflects compactness of elements.
-* `OrderIso.isCompactlyGenerated`: an order isomorphism of preorders transfers compact
-  generation.
+* `OrderIso.isCompactlyGenerated` and `OrderIso.isCompactlyGenerated_iff`: an order isomorphism
+  of preorders transfers compact generation in both directions.
 * `IsCompactElement.exists_fin_iSup_eq_of_sSup_eq`: a compact element that is the supremum of a set
   is the supremum of an irredundant finite family of its members.
 -/
@@ -61,6 +61,11 @@ theorem OrderIso.isCompactlyGenerated {α β : Type*} [Preorder α] [Preorder β
     · rintro _ ⟨a, ha, rfl⟩
       exact f.isCompactElement (hs a ha)
     · simpa only [f.apply_symm_apply] using f.isLUB_image'.2 hlub
+
+/-- Order-isomorphic preorders are compactly generated together. -/
+theorem OrderIso.isCompactlyGenerated_iff {α β : Type*} [Preorder α] [Preorder β] (f : α ≃o β) :
+    IsCompactlyGenerated α ↔ IsCompactlyGenerated β :=
+  ⟨fun _ ↦ f.isCompactlyGenerated, fun _ ↦ f.symm.isCompactlyGenerated⟩
 
 /-- An independent family whose supremum is a compact element has only finitely many nonzero
 members. -/

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
-import Mathlib.Order.Bounds.OrderIso
 import TauCeti.Order.CompactlyGenerated
 
 /-!
@@ -85,13 +84,13 @@ theorem isCompactElement_iff_isFinitelyGeneratedFunctor (S : Submodule M) :
       (inferInstance : (∐ fun i ↦ preadditiveYoneda.obj (Y i).unop).Additive)⟩
     let p : A ⟶ S.toModCat := ObjectProperty.homMk (Sigma.desc α)
     have hgen (i : Fin n) : (Sigma.ι (fun j ↦ preadditiveYoneda.obj (Y j).unop) i ≫
-        p.hom ≫ S.ι.hom).app (op (Y i).unop) (𝟙 (Y i).unop) = (x i).val := by
-      rw [ObjectProperty.homMk_hom, Sigma.ι_comp_desc_assoc, NatTrans.comp_app]
+        (p ≫ S.ι).hom).app (op (Y i).unop) (𝟙 (Y i).unop) = (x i).val := by
+      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
+        Sigma.ι_comp_desc_assoc, NatTrans.comp_app]
       exact (CategoryTheory.comp_apply _ _ _).trans
         ((S.ι_hom_app_apply _ _).trans (congrArg Subtype.val (hα i)))
-    have h : range (p ≫ S.ι) = S := by
-      rw [← S.homMk_hom_comp_ι p]
-      exact (range_sigma_preadditiveYoneda (fun i ↦ (Y i).unop) (p.hom ≫ S.ι.hom)).trans
+    have h : range (p ≫ S.ι) = S :=
+      (range_sigma_preadditiveYoneda (fun i ↦ (Y i).unop) (p ≫ S.ι)).trans
         ((iSup_congr fun i ↦ congrArg spanSingleton (hgen i)).trans hx)
     have hp : Epi p := (S.range_comp_ι_eq_iff p).1 h
     exact isFinitelyGeneratedFunctor_def.2
@@ -104,8 +103,8 @@ theorem isCompactElement_iff_isFinitelyGeneratedFunctor (S : Submodule M) :
     let q : A ⟶ S.toModCat := ObjectProperty.homMk p
     have hq : Epi q := ((additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι.epi_map_iff_epi q).1 hp
     have h : range (q ≫ S.ι) = S := (S.range_comp_ι_eq_iff q).2 hq
-    rw [← h, ← S.homMk_hom_comp_ι q, range_sigma_preadditiveYoneda]
-    exact IsCompactElement.iSup fun _ ↦ isCompactElement_spanSingleton _
+    rw [← h]
+    exact isCompactElement_range_sigma_preadditiveYoneda (q ≫ S.ι)
 
 end
 
