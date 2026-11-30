@@ -123,12 +123,35 @@ theorem exists_coe_eq_of_tsupport_subset {G : Type*} [NormedAddCommGroup G] [Nor
 /-- **A test function times a function `C^n` on `Ω` is a test function.** If `g` is `C^n` on
 `Ω`, with no condition off `Ω`, and `φ ∈ 𝓓^{n}(Ω, F)`, then `x ↦ g x • φ x` is again a `C^n` test
 function on `Ω`: it is `C^n` on `Ω`, which contains the support of `φ`. The multiplier may take
-values in any normed `ℝ`-algebra `R` acting boundedly on `F`, such as `ℂ` acting on a complex
-test function. -/
-theorem exists_coe_eq_smul_of_contDiffOn {R : Type*} [NormedRing R] [NormedAlgebra ℝ R]
-    [Module R F] [IsBoundedSMul R F] [IsScalarTower ℝ R F] {g : E → R}
-    (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) : ∃ ψ : 𝓓^{n}(Ω, F), ⇑ψ = fun x => g x • φ x :=
-  ⟨⟨fun x => g x • φ x, (lsmul ℝ R : R →L[ℝ] F →L[ℝ] F).contDiff_of_tsupport_subset_right hg
+values in any normed ring `R` that is a real normed space and acts continuously on `F`, such as
+`ℂ` acting on a complex test function. No compatibility between the real structures and the
+action, and no bound on its norm, is assumed: the action is biadditive and continuous, hence
+real-bilinear (`map_real_smul`) and bounded. -/
+theorem exists_coe_eq_smul_of_contDiffOn {R : Type*} [NormedRing R] [NormedSpace ℝ R]
+    [Module R F] [ContinuousSMul R F] {g : E → R}
+    (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) : ∃ ψ : 𝓓^{n}(Ω, F), ⇑ψ = fun x => g x • φ x := by
+  let L : R →ₗ[ℝ] F →ₗ[ℝ] F := LinearMap.mk₂ ℝ (· • ·) add_smul
+    (fun c r x ↦ map_real_smul ((smulAddHom R F).flip x) (continuous_id.smul continuous_const) c r)
+    smul_add (fun c r x ↦ map_real_smul (smulAddHom R F r) (continuous_const_smul r) c x)
+  -- Continuity at `(0, 0)` bounds the action on a ball, and bilinearity spreads the bound.
+  obtain ⟨δ, hδ, hsmul⟩ := Metric.continuousAt_iff.1
+    ((continuous_smul (M := R) (X := F)).continuousAt (x := (0, 0))) 1 one_pos
+  have hball (r : R) (x : F) (hr : ‖r‖ < δ) (hx : ‖x‖ < δ) : ‖r • x‖ < 1 := by
+    simpa using hsmul (x := (r, x)) (by simpa [Prod.dist_eq] using ⟨hr, hx⟩)
+  have hshell {a : ℝ} (ha : δ / ‖(2 : ℝ)‖ ≤ a) : 1 ≤ 2 / δ * a := by
+    rw [Real.norm_two] at ha
+    rw [div_mul_eq_mul_div, le_div_iff₀ hδ]
+    linarith
+  have hleft (r : R) (hr : ‖r‖ < δ) (x : F) : ‖r • x‖ ≤ 2 / δ * ‖x‖ :=
+    (L r).bound_of_shell hδ (c := (2 : ℝ)) (by simp) (fun x hx₁ hx₂ ↦
+      (hball r x hr hx₂).le.trans (hshell hx₁)) x
+  have hbound (r : R) (x : F) : ‖r • x‖ ≤ 4 / δ ^ 2 * ‖r‖ * ‖x‖ := by
+    refine ((L.flip x).bound_of_shell hδ (c := (2 : ℝ)) (C := 2 / δ * ‖x‖ * (2 / δ)) (by simp)
+      (fun r hr₁ hr₂ ↦ ?_) r).trans_eq (by ring)
+    calc ‖r • x‖ ≤ 2 / δ * ‖x‖ * 1 := (hleft r hr₂ x).trans_eq (mul_one _).symm
+      _ ≤ 2 / δ * ‖x‖ * (2 / δ * ‖r‖) := by gcongr; exact hshell hr₁
+      _ = 2 / δ * ‖x‖ * (2 / δ) * ‖r‖ := by ring
+  exact ⟨⟨fun x => g x • φ x, (L.mkContinuous₂ _ hbound).contDiff_of_tsupport_subset_right hg
       φ.contDiff.contDiffOn Ω.isOpen φ.tsupport_subset, φ.hasCompactSupport.smul_left,
     (tsupport_smul_subset_right _ _).trans φ.tsupport_subset⟩, rfl⟩
 
