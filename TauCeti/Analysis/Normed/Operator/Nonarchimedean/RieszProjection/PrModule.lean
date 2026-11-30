@@ -22,10 +22,10 @@ a row-compact `u` is that of its extension
 `h` of `H_u` gives a Riesz projection of `u` at `a` of order `h`
 (`ContinuousLinearMap.IsPrCompact.exists_isRieszProjection`), and it is unique
 (`ContinuousLinearMap.IsSpectralProjection.unique`). Its range is the generalised eigenspace
-`ker (1 - a • u) ^ h` (`ContinuousLinearMap.IsSpectralProjection.range_eq_ker`). A Riesz projection
-of a row-compact operator is row compact (`ContinuousLinearMap.IsRieszProjection.isPrCompact`), so
-the generalised eigenspace is finitely generated and projective
-(`ContinuousLinearMap.IsRieszProjection.finite_ker_pow_of_isPrCompact`,
+`ker (1 - a • u) ^ h` (`ContinuousLinearMap.IsSpectralProjection.range_eq_ker_pow`). A Riesz
+projection of a row-compact operator is row compact
+(`ContinuousLinearMap.IsRieszProjection.isPrCompact`), so the generalised eigenspace is finitely
+generated and projective (`ContinuousLinearMap.IsRieszProjection.finite_ker_pow_of_isPrCompact`,
 `ContinuousLinearMap.IsRieszProjection.projective_ker_pow_of_isPrCompact`). As on model spaces, the
 coefficient ring may have nilpotents and the eigenspace need not be free. Its rank at every
 prime is the order of the good zero; over a field this is its dimension. The rank comparison
@@ -111,7 +111,7 @@ endomorphism of a module with property (Pr) is finitely generated. -/
 theorem IsRieszProjection.finite_ker_pow_of_isPrCompact (hE : IsRieszProjection u a h E)
     (hu : u.IsPrCompact) {n : ℕ} (hn : h ≤ n) :
     Module.Finite R (LinearMap.ker (((1 - a • u) ^ n : M →L[R] M) : M →ₗ[R] M)) := by
-  rw [← (hE.toIsSpectralProjection.of_le hn).range_eq_ker]
+  rw [← (hE.toIsSpectralProjection.of_le hn).range_eq_ker_pow]
   exact (hE.isPrCompact hu).finite_range_of_isIdempotentElem
     hE.toIsSpectralProjection.isIdempotentElem
 
@@ -120,7 +120,7 @@ endomorphism of a module with property (Pr) is projective over the coefficient r
 theorem IsRieszProjection.projective_ker_pow_of_isPrCompact (hE : IsRieszProjection u a h E)
     (hu : u.IsPrCompact) {n : ℕ} (hn : h ≤ n) :
     Module.Projective R (LinearMap.ker (((1 - a • u) ^ n : M →L[R] M) : M →ₗ[R] M)) := by
-  rw [← (hE.toIsSpectralProjection.of_le hn).range_eq_ker]
+  rw [← (hE.toIsSpectralProjection.of_le hn).range_eq_ker_pow]
   exact (hE.isPrCompact hu).projective_range_of_isIdempotentElem
     hE.toIsSpectralProjection.isIdempotentElem
 
@@ -163,7 +163,7 @@ theorem IsPrCompact.rankAtStalk_ker_pow (hu : u.IsPrCompact)
     let : AddCommGroup (LinearMap.ker (((1 - a • i.comp (u.comp r)) ^ n :
         C₀(J, R) →L[R] C₀(J, R)) : C₀(J, R) →ₗ[R] C₀(J, R))) := inferInstance
     exact Module.rankAtStalk_eq_of_equiv heq.symm
-  rw [hker, hF.toIsSpectralProjection.ker_pow_eq hn, ← hF.toIsSpectralProjection.range_eq_ker]
+  rw [hker, hF.toIsSpectralProjection.ker_pow_eq hn, ← hF.toIsSpectralProjection.range_eq_ker_pow]
   exact hF.rankAtStalk_range hv hH p
 
 /-- The range of any Riesz projection at a good Fredholm zero on a module with property
@@ -172,7 +172,7 @@ theorem IsRieszProjection.rankAtStalk_range_of_isPrCompact [IsBoundedSMul R M]
     (hE : IsRieszProjection u a h E) (hu : u.IsPrCompact)
     (hH : u.charPowerSeries.IsGoodZero a h) (p : PrimeSpectrum R) :
     Module.rankAtStalk (R := R) E.range p = h := by
-  rw [hE.toIsSpectralProjection.range_eq_ker]
+  rw [hE.toIsSpectralProjection.range_eq_ker_pow]
   exact hu.rankAtStalk_ker_pow hH le_rfl p
 
 end Ring
@@ -197,7 +197,7 @@ to the order of the good Fredholm zero. This includes order zero. -/
 theorem IsRieszProjection.finrank_range_of_isPrCompact [IsBoundedSMul K M]
     (hE : IsRieszProjection u a h E) (hu : u.IsPrCompact)
     (hH : u.charPowerSeries.IsGoodZero a h) : Module.finrank K E.range = h := by
-  rw [hE.toIsSpectralProjection.range_eq_ker]
+  rw [hE.toIsSpectralProjection.range_eq_ker_pow]
   exact hu.finrank_ker_pow hH le_rfl
 
 /-- **Algebraic multiplicities are orders of Fredholm zeros.** Over a complete ultrametric field,

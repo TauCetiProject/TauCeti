@@ -224,7 +224,7 @@ theorem finrank_ker_pow (hE : IsRieszProjection u a h E) (hu : u.IsRowCompact)
     (hH : u.matrixCoeff.charPowerSeries.IsGoodZero a h) {n : ℕ} (hn : h ≤ n) :
     Module.finrank K (LinearMap.ker (((1 - a • u) ^ n : C₀(I, K) →L[K] C₀(I, K)) :
       Module.End K C₀(I, K))) = h := by
-  rw [hE.toIsSpectralProjection.ker_pow_eq hn, ← hE.toIsSpectralProjection.range_eq_ker]
+  rw [hE.toIsSpectralProjection.ker_pow_eq hn, ← hE.toIsSpectralProjection.range_eq_ker_pow]
   exact hE.finrank_range hu hH
 
 end Field

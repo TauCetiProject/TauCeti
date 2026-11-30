@@ -27,8 +27,8 @@ idempotent `E`, commuting with `u` and an operator-norm limit of polynomials in 
 limit of polynomials in `u`, with `C w = w C = 1 - E` and `E w = w E = 0` — that is, a spectral
 projection (`ContinuousLinearMap.IsSpectralProjection`) of `u` for `C = 1 - a • u` of order `h`.
 Thus `E` splits `C₀(I, R)` into the generalised eigenspace `range E = ker C ^ h`
-(`ContinuousLinearMap.IsSpectralProjection.range_eq_ker`), on which `C` is nilpotent, and a stable
-complement `range (1 - E)` on which `C` is invertible. Such a splitting is unique
+(`ContinuousLinearMap.IsSpectralProjection.range_eq_ker_pow`), on which `C` is nilpotent, and a
+stable complement `range (1 - E)` on which `C` is invertible. Such a splitting is unique
 (`ContinuousLinearMap.IsSpectralProjection.unique`); at order `0` it is `E = 0`. The definition and
 these algebraic consequences make sense for an endomorphism of any seminormed module with a
 bounded scalar action, and are stated in that generality; only the construction below uses the
@@ -146,10 +146,10 @@ theorem maxGenEigenspace_eq_range (hE : IsRieszProjection u a h E) {μ : R} (hμ
     (hunit.pow _).smul_eq_zero]
   refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun hx ↦ ⟨h, ?_⟩⟩
   · -- The kernels of the powers of `1 - a • u` stabilise in the range of `E`.
-    rw [(hE.toIsSpectralProjection.of_le (le_max_right k h)).range_eq_ker, LinearMap.mem_ker,
+    rw [(hE.toIsSpectralProjection.of_le (le_max_right k h)).range_eq_ker_pow, LinearMap.mem_ker,
       toLinearMap_pow]
     exact Module.End.pow_map_zero_of_le (le_max_left k h) hk
-  · rw [hE.toIsSpectralProjection.range_eq_ker, LinearMap.mem_ker, toLinearMap_pow] at hx
+  · rw [hE.toIsSpectralProjection.range_eq_ker_pow, LinearMap.mem_ker, toLinearMap_pow] at hx
     exact hx
 
 end IsRieszProjection

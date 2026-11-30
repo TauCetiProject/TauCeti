@@ -56,7 +56,7 @@ properties depend only on this structure:
 
 ## Main results
 
-* `ContinuousLinearMap.IsSpectralProjection.range_eq_ker`,
+* `ContinuousLinearMap.IsSpectralProjection.range_eq_ker_pow`,
   `ContinuousLinearMap.IsSpectralProjection.range_pow_eq_ker`,
   `ContinuousLinearMap.IsSpectralProjection.isTopCompl_ker_range_pow`,
   `ContinuousLinearMap.IsSpectralProjection.range_eq_ker_spectral`,
@@ -282,7 +282,7 @@ theorem spectral_apply_inverse (hE : IsSpectralProjection u C h E) {x : M} (hx :
     congr($(hE.spectral_mul_inverse) x)
 
 /-- **The range of a spectral projection is `ker (C ^ h)`.** -/
-theorem range_eq_ker (hE : IsSpectralProjection u C h E) :
+theorem range_eq_ker_pow (hE : IsSpectralProjection u C h E) :
     LinearMap.range (E : M →ₗ[R] M) = LinearMap.ker ((C ^ h : M →L[R] M) : M →ₗ[R] M) := by
   have hCw : Commute C hE.inverse := hE.spectral_mul_inverse.trans hE.inverse_mul_spectral.symm
   have h1 := hE.isIdempotentElem.one_sub_eq_pow_mul_pow (A := M →L[R] M) hE.pow_mul_eq_zero
@@ -303,7 +303,7 @@ theorem range_eq_ker (hE : IsSpectralProjection u C h E) :
 theorem ker_pow_eq (hE : IsSpectralProjection u C h E) (hn : h ≤ n) :
     LinearMap.ker ((C ^ n : M →L[R] M) : M →ₗ[R] M) =
       LinearMap.ker ((C ^ h : M →L[R] M) : M →ₗ[R] M) := by
-  rw [← (hE.of_le hn).range_eq_ker, hE.range_eq_ker]
+  rw [← (hE.of_le hn).range_eq_ker_pow, hE.range_eq_ker_pow]
 
 /-- The range of every sufficiently large power of `C` is the kernel of its spectral projection. -/
 theorem range_pow_eq_ker (hE : IsSpectralProjection u C h E) (hn : h ≤ n) :
@@ -332,7 +332,7 @@ theorem range_pow_eq (hE : IsSpectralProjection u C h E) (hn : h ≤ n) :
 theorem isTopCompl_ker_range_pow (hE : IsSpectralProjection u C h E) (hn : h ≤ n) :
     (LinearMap.ker ((C ^ n : M →L[R] M) : M →ₗ[R] M)).IsTopCompl
       (LinearMap.range ((C ^ n : M →L[R] M) : M →ₗ[R] M)) := by
-  rw [← (hE.of_le hn).range_eq_ker, hE.range_pow_eq_ker hn]
+  rw [← (hE.of_le hn).range_eq_ker_pow, hE.range_pow_eq_ker hn]
   exact ContinuousLinearMap.IsIdempotentElem.isTopCompl hE.isIdempotentElem
 
 /-- For an order-one spectral projection, `C * E = 0`. -/
@@ -342,7 +342,7 @@ theorem spectral_mul_eq_zero (hE : IsSpectralProjection u C 1 E) : C * E = 0 := 
 /-- **The range of an order-one spectral projection is `ker C`.** -/
 theorem range_eq_ker_spectral (hE : IsSpectralProjection u C 1 E) :
     LinearMap.range (E : M →ₗ[R] M) = LinearMap.ker (C : M →ₗ[R] M) := by
-  simpa only [pow_one] using hE.range_eq_ker
+  simpa only [pow_one] using hE.range_eq_ker_pow
 
 /-- **The range of `C` for an order-one spectral projection is `ker E`.** -/
 theorem range_spectral_eq_ker (hE : IsSpectralProjection u C 1 E) :
@@ -430,9 +430,9 @@ theorem semiconj (hE : IsSpectralProjection u C h E) (hF : IsSpectralProjection 
   have hfixed : F (f (E x)) = f (E x) := by
     apply (LinearMap.IsIdempotentElem.mem_range_iff
       (ContinuousLinearMap.IsIdempotentElem.toLinearMap hF.isIdempotentElem)).mp
-    rw [hFn.range_eq_ker]
+    rw [hFn.range_eq_ker_pow]
     have hx_ker : E x ∈ LinearMap.ker ((C ^ n : M →L[R] M) : M →ₗ[R] M) := by
-      rw [← hEn.range_eq_ker]
+      rw [← hEn.range_eq_ker_pow]
       exact ⟨x, rfl⟩
     exact LinearMap.map_mem_ker_of_comp_eq f hcomp hx_ker
   have hzero : F (f (x - E x)) = 0 := by

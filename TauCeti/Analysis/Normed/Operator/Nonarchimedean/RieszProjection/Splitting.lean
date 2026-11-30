@@ -14,7 +14,7 @@ public import Mathlib.Topology.Algebra.Module.Complement
 
 For a Riesz projection `E` of `u` at `a` with nilpotence bound `h`, put `C = 1 - a • u`. The
 spectral-projection API identifies `range E = ker (C ^ n)` and `ker E = range (C ^ n)` for every
-`n ≥ h` as topological complements (`ContinuousLinearMap.IsSpectralProjection.range_eq_ker`,
+`n ≥ h` as topological complements (`ContinuousLinearMap.IsSpectralProjection.range_eq_ker_pow`,
 `ContinuousLinearMap.IsSpectralProjection.range_pow_eq_ker`,
 `ContinuousLinearMap.IsSpectralProjection.isTopCompl_ker_range_pow`).
 
@@ -54,7 +54,7 @@ variable [CompleteSpace R]
 theorem finite_ker_pow (hE : IsRieszProjection u a h E) (hu : u.IsRowCompact) (hn : h ≤ n) :
     Module.Finite R (LinearMap.ker (((1 - a • u) ^ n : C₀(I, R) →L[R] C₀(I, R)) :
       C₀(I, R) →ₗ[R] C₀(I, R))) := by
-  rw [← (hE.toIsSpectralProjection.of_le hn).range_eq_ker]
+  rw [← (hE.toIsSpectralProjection.of_le hn).range_eq_ker_pow]
   exact (hE.isRowCompact hu).finite_range_of_isIdempotentElem
     hE.toIsSpectralProjection.isIdempotentElem
 
@@ -63,7 +63,7 @@ coefficient ring. No Noetherian hypothesis is needed. -/
 theorem projective_ker_pow (hE : IsRieszProjection u a h E) (hu : u.IsRowCompact) (hn : h ≤ n) :
     Module.Projective R (LinearMap.ker (((1 - a • u) ^ n : C₀(I, R) →L[R] C₀(I, R)) :
       C₀(I, R) →ₗ[R] C₀(I, R))) := by
-  rw [← (hE.toIsSpectralProjection.of_le hn).range_eq_ker]
+  rw [← (hE.toIsSpectralProjection.of_le hn).range_eq_ker_pow]
   exact (hE.isRowCompact hu).projective_range_of_isIdempotentElem
     hE.toIsSpectralProjection.isIdempotentElem
 

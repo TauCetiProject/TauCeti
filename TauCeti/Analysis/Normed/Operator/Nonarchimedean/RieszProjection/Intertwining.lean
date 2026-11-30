@@ -36,26 +36,26 @@ assuming that the coefficient ring is a field.
 
 public section
 
-open scoped ZeroAtInfty TauCeti.RingOpNorm
+open scoped TauCeti.RingOpNorm
 
 namespace ContinuousLinearMap.IsRieszProjection
 
-variable {I R : Type*} [TopologicalSpace I]
-  [NormedCommRing R] [TauCeti.NormedRing.IsTate R]
-  {u E : C₀(I, R) →L[R] C₀(I, R)} {a : R} {h : ℕ}
+variable {R M : Type*} [SeminormedCommRing R] [TauCeti.NormedRing.IsTate R]
+  [SeminormedAddCommGroup M] [Module R M] [IsBoundedSMul R M]
+  {u E : M →L[R] M} {a : R} {h : ℕ}
 
 /-- A bounded operator commuting with `u` commutes with every Riesz projector of `u`. -/
 theorem commute_of_commute (hE : IsRieszProjection u a h E)
-    {w : C₀(I, R) →L[R] C₀(I, R)} (hw : Commute w u) : Commute w E :=
+    {w : M →L[R] M} (hw : Commute w u) : Commute w E :=
   hE.toIsSpectralProjection.commute_of_commute
-    (Commute.one_sub_smul_right (A := C₀(I, R) →L[R] C₀(I, R)) hw a)
+    (Commute.one_sub_smul_right (A := M →L[R] M) hw a)
 
 /-- A bounded operator commuting with `u` commutes with the complementary inverse of any
 Riesz projector of `u`. -/
 theorem commute_inverse_of_commute (hE : IsRieszProjection u a h E)
-    {w : C₀(I, R) →L[R] C₀(I, R)} (hw : Commute w u) :
+    {w : M →L[R] M} (hw : Commute w u) :
     Commute w hE.toIsSpectralProjection.inverse :=
   hE.toIsSpectralProjection.commute_inverse_of_commute
-    (Commute.one_sub_smul_right (A := C₀(I, R) →L[R] C₀(I, R)) hw a)
+    (Commute.one_sub_smul_right (A := M →L[R] M) hw a)
 
 end ContinuousLinearMap.IsRieszProjection
