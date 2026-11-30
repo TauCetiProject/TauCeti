@@ -28,33 +28,34 @@ chart.
 
 The example is the Euclidean concentrating bump
 (`TauCeti.Wkp.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_iteratedFDeriv_sub`): test functions
-`u_j` in the unit ball of `W^{n,1}` of a small ball, whose values are pairwise uniformly separated.
-Read in chart `i` and multiplied by a nonzero vector `b` of the model fibre, they are the chart data
-of elements `w_j` of `W^{n,1}(V)` vanishing off a fixed closed subset of the domain of chart `i`.
-Extension by zero from that chart is a continuous linear map
-(`TauCeti.SobolevSection.extendByZeroL`), so the `w_j` are bounded in `W^{n,1}(V)`, while their
-chart readings `u_j b` stay uniformly separated
-(`TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_sub`). Consequently no continuous linear
-map from `W^{n,1}(V)` to bounded continuous functions that reads the chart data of chart `i` on an
-open set is a compact operator
-(`TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL`).
+`u_j` in the unit ball of `W^{n+l,1}` of a small ball, whose `l`-th derivatives are pairwise
+uniformly separated. Read in chart `i` and multiplied by a unit vector `b` of the model fibre, they
+are the chart data of elements `w_j` of `W^{n+l,1}(V)` vanishing off a fixed closed subset of the
+domain of chart `i`. Extension by zero from that chart is a continuous linear map
+(`TauCeti.SobolevSection.extendByZeroL`), so the `w_j` are bounded in `W^{n+l,1}(V)`, while the
+`l`-th derivatives of their chart readings `u_j b` stay uniformly separated
+(`TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub_of_hasExtensionByZero`).
+At `l = 0`, no continuous linear map from `W^{n,1}(V)` to bounded continuous functions that reads
+the chart data of chart `i` on an open set is a compact operator
+(`TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL_of_hasExtensionByZero`).
 
-Both statements assume that extension by zero from one chart is available at order `n`
+Both statements assume that extension by zero from one chart is available at the order in question
 (`TauCeti.SobolevSection.HasExtensionByZero`). Over surfaces it is, for bundles and manifolds of
-class `C²` (`TauCeti.SobolevSection.hasExtensionByZero`), so on a compact surface the critical
+class `C^{2+l}` (`TauCeti.SobolevSection.hasExtensionByZero`), so on a compact surface the critical
 embedding `W^{2,1}(V) → C⁰` is not compact
-(`TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_sub_of_two_le`,
-`TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL_of_two_le`).
+(`TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub`,
+`TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL`).
 
 ## Main results
 
-* `TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_sub`: a bounded sequence in `W^{n,1}(V)`
-  whose chart readings are continuous and pairwise uniformly separated on a given open set.
-* `TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL`: the critical map
-  `W^{n,1}(V) → C⁰`, read in a chart, is not compact.
-* `TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_sub_of_two_le`,
-  `TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL_of_two_le`: the same over
-  surfaces, without assumption.
+* `TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub_of_hasExtensionByZero`:
+  a bounded sequence in `W^{n+l,1}(V)` whose chart readings are smooth and have pairwise uniformly
+  separated `l`-th derivatives on a given open set.
+* `TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL_of_hasExtensionByZero`: the
+  critical map `W^{n,1}(V) → C⁰`, read in a chart, is not compact.
+* `TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub`,
+  `TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL`: the same over surfaces,
+  without the extension-by-zero assumption.
 
 ## References
 
@@ -86,39 +87,6 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
 
 /-! ### Extension by zero of a reading in one chart -/
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [NormedSpace ℝ F] [FiniteDimensional ℝ F] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [VectorBundle ℝ F V] in
-/-- The points of the closure of the domain of chart `i` that chart `i` reads in a closed set `K`
-form a closed set. -/
-private theorem isClosed_closure_dom_inter_preimage (i : Fin A.n) {K : Set E} (hK : IsClosed K) :
-    IsClosed (closure (A.dom i) ∩ A.chart i ⁻¹' K) :=
-  ((A.chart i).continuousOn.mono (A.closure_dom_subset_source i)).preimage_isClosed_of_isClosed
-    isClosed_closure hK
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [NormedSpace ℝ F] [FiniteDimensional ℝ F] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [VectorBundle ℝ F V] in
-/-- For `K` inside the image of chart `i`, the points of the closure of the domain read in `K` lie
-in the domain itself, since the chart is injective on its source. -/
-private theorem closure_dom_inter_preimage_subset_dom {i : Fin A.n} {K : Set E}
-    (hKi : K ⊆ A.image i) : closure (A.dom i) ∩ A.chart i ⁻¹' K ⊆ A.dom i := by
-  rintro x ⟨hx, hxK⟩
-  obtain ⟨x', hx', hxx'⟩ := A.mem_image.1 (hKi hxK)
-  rwa [← (A.chart i).injOn (A.dom_subset_chart_source i hx') (A.closure_dom_subset_source i hx)
-    hxx']
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [NormedSpace ℝ F] [FiniteDimensional ℝ F] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [VectorBundle ℝ F V] in
-/-- The inverse chart takes the points of `K ⊆ A.image i` to points read in `K`. -/
-private theorem symm_mem_closure_dom_inter_preimage {i : Fin A.n} {K : Set E}
-    (hKi : K ⊆ A.image i) {y : E} (hy : y ∈ K) :
-    (A.chart i).symm y ∈ closure (A.dom i) ∩ A.chart i ⁻¹' K := by
-  obtain ⟨x, hx, rfl⟩ := A.mem_image.1 (hKi hy)
-  rw [mem_inter_iff, mem_preimage, (A.chart i).left_inv (A.dom_subset_chart_source i hx)]
-  exact ⟨subset_closure hx, hy⟩
-
 variable (μ p k) in
 /-- The chart-`i` tuple of the reading `y ↦ ψ y • b` of a test function `ψ` on the chart image
 times a vector `b` of the model fibre: its components are the test functions `bₘ ψ`, for the
@@ -145,7 +113,7 @@ private theorem chartTuple_mem_chartAeZeroOff {i : Fin A.n} {K : Set E} (hKi : K
   mem_chartAeZeroOff.2 fun m ↦ by
     filter_upwards [value_chartTuple_ae (μ := μ) (p := p) (k := k) i b ψ m] with y hy hyL
     rw [hy, image_eq_zero_of_notMem_tsupport fun hyψ ↦
-      hyL (symm_mem_closure_dom_inter_preimage hKi (hψK hyψ)), mul_zero]
+      hyL (A.symm_mem_closure_dom_inter_preimage hKi (hψK hyψ)), mul_zero]
 
 omit [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
 /-- The tuple of `ψ • b` has norm at most `∑ₘ |bₘ| ‖ψ‖_{W^{k,p}}`. -/
@@ -189,8 +157,8 @@ theorem exists_forall_norm_le_and_chartValueL_ae_eq (h : HasExtensionByZero A μ
         ‖w‖ ≤ C * ‖Wkp.ofTestFunctionₗ (mu := μ) (p := p) k ψ‖ ∧
         A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] fun y ↦ ψ y • b := by
   set L := closure (A.dom i) ∩ A.chart i ⁻¹' K
-  set T := extendByZeroL h (isClosed_closure_dom_inter_preimage i hK)
-    (closure_dom_inter_preimage_subset_dom hKi)
+  set T := extendByZeroL h (A.isClosed_closure_dom_inter_preimage i hK)
+    (A.closure_dom_inter_preimage_subset_dom hKi)
   refine ⟨‖T‖ * ∑ m, ‖(finBasis ℝ F).repr b m‖, by positivity, fun ψ hψK ↦
     ⟨T ⟨_, chartTuple_mem_chartAeZeroOff (p := p) (k := k) hKi b hψK⟩, ?_,
       chartValueL_ae_eq_of_eq_chartTuple b ψ (extendByZeroL_apply_self _ _ _ _)⟩⟩
@@ -202,39 +170,55 @@ theorem exists_forall_norm_le_and_chartValueL_ae_eq (h : HasExtensionByZero A μ
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F]
   [IsManifold 𝓘(ℝ, E) 1 M] in
-/-- The separation of the Euclidean concentrating bumps, read in the values: if the values of two
-functions supported in a set `K` are a distance at least `c > 0` apart at some point, then that
-point lies in `K`, and their products with a vector `b` are a distance at least `c ‖b‖` apart
-there. -/
-private theorem exists_mem_and_le_norm_smul_sub {u u' : E → ℝ} {K : Set E}
-    (hu : tsupport u ⊆ K) (hu' : tsupport u' ⊆ K) {c : ℝ} (hc : 0 < c) (b : F) {x : E}
-    (hx : c ≤ ‖iteratedFDeriv ℝ 0 u x - iteratedFDeriv ℝ 0 u' x‖) :
-    x ∈ K ∧ c * ‖b‖ ≤ ‖u x • b - u' x • b‖ := by
-  have hx' : c ≤ ‖u x - u' x‖ := by
-    rwa [iteratedFDeriv_zero_eq_comp, iteratedFDeriv_zero_eq_comp, Function.comp_apply,
-      Function.comp_apply, ← map_sub, LinearIsometryEquiv.norm_map] at hx
-  refine ⟨by_contra fun hxK ↦ ?_, by
-    rw [← sub_smul, norm_smul]
-    exact mul_le_mul_of_nonneg_right hx' (norm_nonneg b)⟩
-  rw [image_eq_zero_of_notMem_tsupport fun h ↦ hxK (hu h),
-    image_eq_zero_of_notMem_tsupport fun h ↦ hxK (hu' h), sub_zero, norm_zero] at hx'
-  exact hx'.not_gt hc
+/-- Multiplying two functions by a unit vector `b` of the model fibre does not change the distance
+between their `l`-th derivatives. -/
+private theorem norm_iteratedFDeriv_smul_const_sub {l : ℕ} {u u' : E → ℝ} (hu : ContDiff ℝ l u)
+    (hu' : ContDiff ℝ l u') {b : F} (hb : ‖b‖ = 1) (x : E) :
+    ‖iteratedFDeriv ℝ l (fun y ↦ u y • b) x - iteratedFDeriv ℝ l (fun y ↦ u' y • b) x‖ =
+      ‖iteratedFDeriv ℝ l u x - iteratedFDeriv ℝ l u' x‖ := by
+  set e := LinearIsometry.toSpanSingleton ℝ F hb
+  have he : (fun y ↦ u y • b) - (fun y ↦ u' y • b) = e ∘ (u - u') := by
+    ext y
+    simp [e, sub_smul]
+  have hsmul {v : E → ℝ} (hv : ContDiff ℝ l v) : ContDiff ℝ l fun y ↦ v y • b :=
+    hv.smul contDiff_const
+  rw [← iteratedFDeriv_sub_apply (hsmul hu).contDiffAt (hsmul hu').contDiffAt,
+    ← iteratedFDeriv_sub_apply hu.contDiffAt hu'.contDiffAt, he]
+  exact e.norm_iteratedFDeriv_comp_left (hu.sub hu').contDiffAt le_rfl
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F]
+  [IsManifold 𝓘(ℝ, E) 1 M] in
+/-- The separation of the Euclidean concentrating bumps, read in a chart: if the `l`-th
+derivatives of two functions supported in a set `K` are a distance at least `c > 0` apart at some
+point, then that point lies in `K`, and the `l`-th derivatives of their products with a unit
+vector `b` are a distance at least `c` apart there. -/
+private theorem mem_and_le_norm_iteratedFDeriv_smul_sub {l : ℕ} {u u' : E → ℝ}
+    (hu : ContDiff ℝ l u) (hu' : ContDiff ℝ l u') {K : Set E} (huK : tsupport u ⊆ K)
+    (huK' : tsupport u' ⊆ K) {c : ℝ} (hc : 0 < c) {b : F} (hb : ‖b‖ = 1) {x : E}
+    (hx : c ≤ ‖iteratedFDeriv ℝ l u x - iteratedFDeriv ℝ l u' x‖) :
+    x ∈ K ∧ c ≤ ‖iteratedFDeriv ℝ l (fun y ↦ u y • b) x -
+      iteratedFDeriv ℝ l (fun y ↦ u' y • b) x‖ := by
+  refine ⟨by_contra fun hxK ↦ ?_, by rwa [norm_iteratedFDeriv_smul_const_sub hu hu' hb]⟩
+  rw [image_eq_zero_of_notMem_tsupport fun h ↦ hxK (huK (tsupport_iteratedFDeriv_subset l h)),
+    image_eq_zero_of_notMem_tsupport fun h ↦ hxK (huK' (tsupport_iteratedFDeriv_subset l h)),
+    sub_zero, norm_zero] at hx
+  exact hx.not_gt hc
 
 /-- **Concentrating bumps in Sobolev sections.** Let `M` have dimension `n ≥ 1` and `V` a nonzero
-model fibre, and assume extension by zero from one chart at order `n`. For every nonempty open set
-`U` inside the image of a chart `i` there are a bounded sequence `w_j` in `W^{n,1}(V)` and a
-constant `c > 0` such that the chart-`i` readings of the `w_j` are continuous functions `g_j`,
-any two of which are at distance at least `c` at some point of `U`. So the critical embedding of
-`W^{n,1}(V)` into continuous sections maps a bounded set to a set that is not relatively compact
-for the uniform norm. -/
-theorem exists_seq_norm_le_and_le_norm_sub [Nontrivial E] [Nontrivial F]
-    (h : HasExtensionByZero A μ 1 (finrank ℝ E)) (i : Fin A.n) {U : Set E} (hU : IsOpen U)
-    (hUi : U ⊆ A.image i) (hUne : U.Nonempty) :
-    ∃ (w : ℕ → SobolevSection A μ 1 (finrank ℝ E)) (g : ℕ → E → F) (C c : ℝ), 0 < c ∧
-      (∀ j, ‖w j‖ ≤ C) ∧ (∀ j, Continuous (g j)) ∧
-      (∀ j, A.sectionChartData.chartValueL μ 1 (finrank ℝ E) i (w j)
+model fibre, let `l` be an order of differentiation, and assume extension by zero from one chart at
+order `n + l`. For every nonempty open set `U` inside the image of a chart `i` there are a bounded
+sequence `w_j` in `W^{n+l,1}(V)` and a constant `c > 0` such that the chart-`i` readings of the
+`w_j` are smooth functions `g_j`, the `l`-th derivatives of any two of which are at distance at
+least `c` at some point of `U`. So the critical embedding of `W^{n+l,1}(V)` into `C^l` sections
+maps a bounded set to a set that is not relatively compact. -/
+theorem exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub_of_hasExtensionByZero [Nontrivial E]
+    [Nontrivial F] (l : ℕ) (h : HasExtensionByZero A μ 1 (finrank ℝ E + l)) (i : Fin A.n)
+    {U : Set E} (hU : IsOpen U) (hUi : U ⊆ A.image i) (hUne : U.Nonempty) :
+    ∃ (w : ℕ → SobolevSection A μ 1 (finrank ℝ E + l)) (g : ℕ → E → F) (C c : ℝ), 0 < c ∧
+      (∀ j, ‖w j‖ ≤ C) ∧ (∀ j, ContDiff ℝ ∞ (g j)) ∧
+      (∀ j, A.sectionChartData.chartValueL μ 1 (finrank ℝ E + l) i (w j)
         =ᵐ[μ.restrict (A.image i)] g j) ∧
-      ∀ j j', j ≠ j' → ∃ y ∈ U, c ≤ ‖g j y - g j' y‖ := by
+      ∀ j j', j ≠ j' → ∃ y ∈ U, c ≤ ‖iteratedFDeriv ℝ l (g j) y - iteratedFDeriv ℝ l (g j') y‖ := by
   -- A closed ball `K` in `U`, and the Euclidean concentrating bumps `u j` on its interior `B`.
   obtain ⟨y₀, hy₀⟩ := hUne
   obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU y₀ hy₀
@@ -243,25 +227,27 @@ theorem exists_seq_norm_le_and_le_norm_sub [Nontrivial E] [Nontrivial F]
   let B : Opens E := ⟨ball y₀ (ε / 2), isOpen_ball⟩
   have hBi : B ≤ A.image i := ball_subset_closedBall.trans (hKU.trans hUi)
   have hsuppK (φ : 𝓓(B, ℝ)) : tsupport φ ⊆ K := φ.tsupport_subset.trans ball_subset_closedBall
+  have hcd (φ : 𝓓(B, ℝ)) : ContDiff ℝ l φ := φ.contDiff.of_le (by exact_mod_cast le_top)
   obtain ⟨u, c, hc, hu, hsep⟩ :=
     Wkp.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_iteratedFDeriv_sub (mu := μ) (Omega := B)
-      ⟨y₀, mem_ball_self (half_pos hε)⟩ 0
-  -- The bumps, read in chart `i` and multiplied by a nonzero vector `b`, extend by zero.
-  obtain ⟨b, hb⟩ := exists_ne (0 : F)
+      ⟨y₀, mem_ball_self (half_pos hε)⟩ l
+  -- The bumps, read in chart `i` and multiplied by a unit vector `b`, extend by zero.
+  obtain ⟨b, hb⟩ := exists_norm_eq F zero_le_one
   obtain ⟨C, hC0, hC⟩ := exists_forall_norm_le_and_chartValueL_ae_eq h isClosed_closedBall
     (hKU.trans hUi) b
   have hψ (j : ℕ) : ⇑(TestFunction.monoCLM ℝ (u j) : 𝓓(A.image i, ℝ)) = u j :=
     TestFunction.coe_monoCLM_of_le le_rfl hBi (u j)
   choose w hw hwg using fun j ↦ hC (TestFunction.monoCLM ℝ (u j)) (by rw [hψ]; exact hsuppK _)
-  refine ⟨w, fun j y ↦ u j y • b, C, c * ‖b‖, mul_pos hc (norm_pos_iff.2 hb), fun j ↦ ?_,
-    fun j ↦ (u j).continuous.smul continuous_const, fun j ↦ by simpa only [hψ] using hwg j,
+  refine ⟨w, fun j y ↦ u j y • b, C, c, hc, fun j ↦ ?_,
+    fun j ↦ (u j).contDiff.smul contDiff_const, fun j ↦ by simpa only [hψ] using hwg j,
     fun j j' hjj' ↦ ?_⟩
-  · -- The extension by zero preserves the bound `‖u j‖_{W^{n,1}} ≤ 1`.
+  · -- The extension by zero preserves the bound `‖u j‖_{W^{n+l,1}} ≤ 1`.
     refine (hw j).trans (mul_le_of_le_one_right hC0 ?_)
     rw [Wkp.norm_ofTestFunctionₗ_monoCLM hBi]
     exact hu j
   · obtain ⟨x, hx⟩ := hsep j j' hjj'
-    obtain ⟨hxK, hxc⟩ := exists_mem_and_le_norm_smul_sub (hsuppK (u j)) (hsuppK (u j')) hc b hx
+    obtain ⟨hxK, hxc⟩ := mem_and_le_norm_iteratedFDeriv_smul_sub (hcd (u j)) (hcd (u j'))
+      (hsuppK (u j)) (hsuppK (u j')) hc hb hx
     exact ⟨x, hKU hxK, hxc⟩
 
 /-- **The critical embedding `W^{n,1}(V) → C⁰` is not compact.** Let `M` have dimension `n ≥ 1`
@@ -269,21 +255,26 @@ and `V` a nonzero model fibre, and assume extension by zero from one chart at or
 nonempty open set `U` inside the image of a chart `i`, no continuous linear map from `W^{n,1}(V)`
 to bounded continuous functions that agrees on `U` with the chart-`i` data of every element is a
 compact operator. -/
-theorem not_isCompactOperator_of_ae_eq_chartValueL [Nontrivial E] [Nontrivial F]
-    (h : HasExtensionByZero A μ 1 (finrank ℝ E)) {i : Fin A.n} {U : Set E} (hU : IsOpen U)
-    (hUi : U ⊆ A.image i) (hUne : U.Nonempty)
+theorem not_isCompactOperator_of_ae_eq_chartValueL_of_hasExtensionByZero [Nontrivial E]
+    [Nontrivial F] (h : HasExtensionByZero A μ 1 (finrank ℝ E)) {i : Fin A.n} {U : Set E}
+    (hU : IsOpen U) (hUi : U ⊆ A.image i) (hUne : U.Nonempty)
     (T : SobolevSection A μ 1 (finrank ℝ E) →L[ℝ] E →ᵇ F)
     (hT : ∀ w, (T w : E → F) =ᵐ[μ.restrict U]
       A.sectionChartData.chartValueL μ 1 (finrank ℝ E) i w) :
     ¬ IsCompactOperator T := by
   intro hK
-  obtain ⟨w, g, C, c, hc, hw, hg, hwg, hsep⟩ := exists_seq_norm_le_and_le_norm_sub h i hU hUi hUne
+  obtain ⟨w, g, C, c, hc, hw, hg, hwg, hsep⟩ :=
+    exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub_of_hasExtensionByZero 0 h i hU hUi hUne
   obtain ⟨j, j', hjj', hlt⟩ := hK.exists_dist_lt_of_norm_le hw hc
   obtain ⟨y, hyU, hy⟩ := hsep j j' hjj'.ne
+  -- At order `0` the separation of the derivatives is the separation of the values.
+  have hg0 (j : ℕ) : ContDiff ℝ 0 (g j) := (hg j).of_le (by exact_mod_cast le_top)
+  rw [← iteratedFDeriv_sub_apply (hg0 j).contDiffAt (hg0 j').contDiffAt, norm_iteratedFDeriv_zero,
+    Pi.sub_apply] at hy
   -- On `U`, the continuous functions `T (w j)` and `g j` agree almost everywhere, hence everywhere.
   have hTg (j : ℕ) : EqOn (T (w j)) (g j) U :=
     Measure.eqOn_open_of_ae_eq ((hT (w j)).trans (ae_restrict_of_ae_restrict_of_subset hUi (hwg j)))
-      hU (T (w j)).continuous.continuousOn (hg j).continuousOn
+      hU (T (w j)).continuous.continuousOn (hg j).continuous.continuousOn
   have hdist := BoundedContinuousFunction.dist_coe_le_dist (f := T (w j)) (g := T (w j')) y
   rw [hTg j hyU, hTg j' hyU, dist_eq_norm] at hdist
   exact (hy.trans hdist).not_gt hlt
@@ -298,39 +289,42 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
   {A : FiniteBundleAtlas ℂ M F V} {n : WithTop ℕ∞} [IsManifold 𝓘(ℝ, ℂ) n M]
   [ContMDiffVectorBundle n F V 𝓘(ℝ, ℂ)]
 
-/-- Over a `C²` surface, extension by zero from one chart holds at the critical order `2`. -/
-private theorem hasExtensionByZero_finrank (hn : 2 ≤ n) :
-    HasExtensionByZero A volume 1 (finrank ℝ ℂ) :=
-  hasExtensionByZero (zero_lt_two.trans_le hn).ne'
+/-- Over a `C^{2+l}` surface, extension by zero from one chart holds at the order `2 + l`. -/
+private theorem hasExtensionByZero_finrank_add {l : ℕ} (hn : 2 + (l : WithTop ℕ∞) ≤ n) :
+    HasExtensionByZero A volume 1 (finrank ℝ ℂ + l) :=
+  hasExtensionByZero (zero_lt_two.trans_le (le_self_add.trans hn)).ne'
     (by rw [Complex.finrank_real_complex]; exact_mod_cast hn)
 
-/-- **Concentrating bumps in Sobolev sections over a surface.** For a `C²` bundle with nonzero
-model fibre over a compact `C²` surface, and a nonempty open set `U` inside the image of a chart
-`i`, there are a bounded sequence `w_j` in `W^{2,1}(V)` and a constant `c > 0` such that the
-chart-`i` readings of the `w_j` are continuous functions any two of which are at distance at least
-`c` at some point of `U`. -/
-theorem exists_seq_norm_le_and_le_norm_sub_of_two_le [Nontrivial F] (hn : 2 ≤ n) (i : Fin A.n)
-    {U : Set ℂ} (hU : IsOpen U) (hUi : U ⊆ A.image i) (hUne : U.Nonempty) :
-    ∃ (w : ℕ → SobolevSection A volume 1 (finrank ℝ ℂ)) (g : ℕ → ℂ → F) (C c : ℝ), 0 < c ∧
-      (∀ j, ‖w j‖ ≤ C) ∧ (∀ j, Continuous (g j)) ∧
-      (∀ j, A.sectionChartData.chartValueL volume 1 (finrank ℝ ℂ) i (w j)
+/-- **Concentrating bumps in Sobolev sections over a surface.** For a `C^{2+l}` bundle with nonzero
+model fibre over a compact `C^{2+l}` surface, and a nonempty open set `U` inside the image of a
+chart `i`, there are a bounded sequence `w_j` in `W^{2+l,1}(V)` and a constant `c > 0` such that
+the chart-`i` readings of the `w_j` are smooth functions, the `l`-th derivatives of any two of which
+are at distance at least `c` at some point of `U`. -/
+theorem exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub [Nontrivial F] (l : ℕ)
+    (hn : 2 + (l : WithTop ℕ∞) ≤ n) (i : Fin A.n) {U : Set ℂ} (hU : IsOpen U)
+    (hUi : U ⊆ A.image i) (hUne : U.Nonempty) :
+    ∃ (w : ℕ → SobolevSection A volume 1 (finrank ℝ ℂ + l)) (g : ℕ → ℂ → F) (C c : ℝ), 0 < c ∧
+      (∀ j, ‖w j‖ ≤ C) ∧ (∀ j, ContDiff ℝ ∞ (g j)) ∧
+      (∀ j, A.sectionChartData.chartValueL volume 1 (finrank ℝ ℂ + l) i (w j)
         =ᵐ[volume.restrict (A.image i)] g j) ∧
-      ∀ j j', j ≠ j' → ∃ y ∈ U, c ≤ ‖g j y - g j' y‖ :=
-  have : IsManifold 𝓘(ℝ, ℂ) 1 M := IsManifold.of_le (one_le_two.trans hn)
-  exists_seq_norm_le_and_le_norm_sub (hasExtensionByZero_finrank hn) i hU hUi hUne
+      ∀ j j', j ≠ j' → ∃ y ∈ U, c ≤ ‖iteratedFDeriv ℝ l (g j) y - iteratedFDeriv ℝ l (g j') y‖ :=
+  have : IsManifold 𝓘(ℝ, ℂ) 1 M := IsManifold.of_le (one_le_two.trans (le_self_add.trans hn))
+  exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub_of_hasExtensionByZero l
+    (hasExtensionByZero_finrank_add hn) i hU hUi hUne
 
 /-- **The critical embedding `W^{2,1}(V) → C⁰` over a surface is not compact.** For a `C²` bundle
 with nonzero model fibre over a compact `C²` surface, and a nonempty open set `U` inside the image
 of a chart `i`, no continuous linear map from `W^{2,1}(V)` to bounded continuous functions that
 agrees on `U` with the chart-`i` data of every element is a compact operator. -/
-theorem not_isCompactOperator_of_ae_eq_chartValueL_of_two_le [Nontrivial F] (hn : 2 ≤ n)
+theorem not_isCompactOperator_of_ae_eq_chartValueL [Nontrivial F] (hn : 2 ≤ n)
     {i : Fin A.n} {U : Set ℂ} (hU : IsOpen U) (hUi : U ⊆ A.image i) (hUne : U.Nonempty)
     (T : SobolevSection A volume 1 (finrank ℝ ℂ) →L[ℝ] ℂ →ᵇ F)
     (hT : ∀ w, (T w : ℂ → F) =ᵐ[volume.restrict U]
       A.sectionChartData.chartValueL volume 1 (finrank ℝ ℂ) i w) :
     ¬ IsCompactOperator T :=
   have : IsManifold 𝓘(ℝ, ℂ) 1 M := IsManifold.of_le (one_le_two.trans hn)
-  not_isCompactOperator_of_ae_eq_chartValueL (hasExtensionByZero_finrank hn) hU hUi hUne T hT
+  not_isCompactOperator_of_ae_eq_chartValueL_of_hasExtensionByZero
+    (hasExtensionByZero_finrank_add (l := 0) (by simpa using hn)) hU hUi hUne T hT
 
 end Planar
 
