@@ -28,7 +28,8 @@ summable over `K`, and
 The constant `|d_K|^(1/2)` is the covolume of `K` in `𝔸_K` for the normalized measure, although
 that volume is not computed here: it appears through the covolumes of ideal lattices. For the
 self-dual measure `|d_K|^(-1/2) μ_𝔸`, whose transform is `f̂ = |d_K|^(-1/2) 𝓕 f`, the
-identity reads `∑_{γ ∈ K} f (γ) = ∑_{γ ∈ K} f̂ (γ)` (`tsum_algebraMap_eq_tsum_adeleFourier`).
+identity reads `∑_{γ ∈ K} f (γ) = ∑_{γ ∈ K} f̂ (γ)`
+(`tsum_algebraMap_eq_tsum_inv_sqrt_abs_discr_mul_adeleFourier`).
 
 The proof reduces to generators. Both sides are linear in `f`, and a generator `φ ⊗ 1_{a + L}`
 is a finite combination of tensors `φ ⊗ 1_{b + I Ô}` with `I` a fractional ideal and, by the
@@ -49,8 +50,9 @@ and Mathlib's `NumberField.mixedEmbedding.covolume_idealLattice`.
   `TauCeti.GlobalNumberFields.summable_adeleFourier_algebraMap`: summability over `K`.
 * `TauCeti.GlobalNumberFields.tsum_adeleFourier_algebraMap`: Poisson summation,
   `∑_{γ ∈ K} 𝓕 f (γ) = |d_K|^(1/2) ∑_{γ ∈ K} f (γ)`.
-* `TauCeti.GlobalNumberFields.tsum_algebraMap_eq_tsum_adeleFourier`: the same identity in the
-  self-dual normalization, `∑_{γ ∈ K} f (γ) = ∑_{γ ∈ K} |d_K|^(-1/2) 𝓕 f (γ)`.
+* `TauCeti.GlobalNumberFields.tsum_algebraMap_eq_tsum_inv_sqrt_abs_discr_mul_adeleFourier`: the
+  same identity in the self-dual normalization,
+  `∑_{γ ∈ K} f (γ) = ∑_{γ ∈ K} |d_K|^(-1/2) 𝓕 f (γ)`.
 
 ## References
 
@@ -74,8 +76,6 @@ namespace TauCeti.GlobalNumberFields
 variable {K : Type*} [Field K] [NumberField K]
 
 local notation "𝔸f" => FiniteAdeleRing (𝓞 K) K
-
-local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
 
 /-- The inverse different `𝔇⁻¹ = FractionalIdeal.dual ℤ ℚ 1` of `K`, as a unit. -/
 local notation "𝔇⁻¹" => Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K))
@@ -370,7 +370,8 @@ theorem tsum_adeleFourier_algebraMap {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchw
 /-- **Poisson summation in the self-dual normalization.** For the self-dual measure
 `|d_K|^(-1/2) μ_𝔸` the transform is `f̂ = |d_K|^(-1/2) 𝓕 f`, and
 `∑_{γ ∈ K} f (γ) = ∑_{γ ∈ K} f̂ (γ)`. -/
-theorem tsum_algebraMap_eq_tsum_adeleFourier {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) :
+theorem tsum_algebraMap_eq_tsum_inv_sqrt_abs_discr_mul_adeleFourier {f : 𝔸[K] → ℂ}
+    (hf : f ∈ adeleSchwartzBruhat K) :
     ∑' γ : K, f (algebraMap K 𝔸[K] γ) =
       ∑' γ : K, (√|(discr K : ℝ)| : ℂ)⁻¹ * adeleFourier K f (algebraMap K 𝔸[K] γ) := by
   rw [tsum_mul_left, tsum_adeleFourier_algebraMap hf,
