@@ -35,13 +35,15 @@ The two bases span the same module, related by an invertible matrix `P`, `η c =
 the arrows into and out of the `η c` are written in the basis `ξ` through `P` and `P⁻¹`.
 
 This file constructs this type `D` structure from such data (`TauCeti.SimplifiedKnotComplex`),
-over any commutative ring. Its structure equation `δ * δ = 0` holds because the only nonzero
-products of chords of the torus algebra are `ρ₁ ρ₂ = ρ₁₂`, `ρ₂ ρ₃ = ρ₂₃` and
-`ρ₁ ρ₂₃ = ρ₁₂ ρ₃ = ρ₁₂₃`. The chord `ρ₁` only leads to `κ₀` and `μ₀`, out of which no coefficient
-leads; a coefficient `ρ₂` into some `η t`, or `ρ₁₂` into `η₀`, followed by a coefficient `ρ₃` out of
-some `η s` contributes `(P P⁻¹) t s = 0`, because no horizontal arrow ends where another starts and
-none starts or ends at `η₀`. So the construction needs these conditions on the horizontal arrows and
-none on the vertical ones.
+over any commutative ring. The data are abstract: they record arrows, a change of basis and an
+integer `τ`, but not a differential, and nothing requires them to be the simplified bases of the
+knot Floer complex of an actual knot or `τ` to be its invariant `τ(K)`. The structure equation
+`δ * δ = 0` holds because the only nonzero products of chords of the torus algebra are
+`ρ₁ ρ₂ = ρ₁₂`, `ρ₂ ρ₃ = ρ₂₃` and `ρ₁ ρ₂₃ = ρ₁₂ ρ₃ = ρ₁₂₃`. The chord `ρ₁` only leads to `κ₀` and
+`μ₀`, out of which no coefficient leads; a coefficient `ρ₂` into some `η t`, or `ρ₁₂` into `η₀`,
+followed by a coefficient `ρ₃` out of some `η s` contributes `(P P⁻¹) t s = 0`, because no
+horizontal arrow ends where another starts and none starts or ends at `η₀`. So the construction
+needs these conditions on the horizontal arrows and none on the vertical ones.
 
 When the two bases coincide, the coefficients increase a height function, so the type `D`
 structure is bounded and can be paired with any type `A` module, unless `2τ ≤ n` and `ξ₀ = η₀`.
@@ -56,11 +58,12 @@ defined by holomorphic curves is not part of this file.
 
 ## Main definitions
 
-* `TauCeti.SimplifiedKnotComplex`: the vertical and horizontal arrows of a knot Floer complex, the
-  change of basis between its simplified bases and the invariant `τ`.
-* `TauCeti.SimplifiedKnotComplex.typeD`: the type `D` structure of the complement with framing
-  `n`, on the generators `TauCeti.SimplifiedKnotComplex.Gen`.
-* `TauCeti.SimplifiedKnotComplex.unknot`: the knot Floer complex of the unknot.
+* `TauCeti.SimplifiedKnotComplex`: abstract simplified arrow data, the vertical and horizontal
+  arrows, a change of basis between the two bases and an integer parameter `τ`, of the shape of a
+  knot Floer complex in simplified bases.
+* `TauCeti.SimplifiedKnotComplex.typeD`: the type `D` structure with framing `n` built from these
+  data, on the generators `TauCeti.SimplifiedKnotComplex.Gen`.
+* `TauCeti.SimplifiedKnotComplex.unknot`: the data of the knot Floer complex of the unknot.
 
 ## Main results
 
@@ -92,12 +95,17 @@ namespace TauCeti
 
 open PointedMatchedCircle StrandsAlgebra
 
-/-- **A knot Floer complex in simplified bases**, as the data from which the type `D` structure
-of a knot complement is built (`TauCeti.SimplifiedKnotComplex.typeD`): a basis `ξ` indexed by `G`,
-the vertical arrows `ξ s → ξ t` indexed by `V` and the horizontal arrows `η s → η t` indexed by
-`H`, with their lengths, the unpaired elements `ξ₀` and `η₀`, the change of basis from `η` to `ξ`
-and the invariant `τ`. Only the conditions on the horizontal arrows that the structure equation of
-the type `D` structure uses are imposed. -/
+/-- **Simplified arrow data with an integer parameter `τ`**, of the shape of a knot Floer complex in
+simplified bases, from which the type `D` structure of a knot complement is built
+(`TauCeti.SimplifiedKnotComplex.typeD`): a basis `ξ` indexed by `G`, the vertical arrows
+`ξ s → ξ t` indexed by `V` and the horizontal arrows `η s → η t` indexed by `H`, with their
+lengths, the elements `ξ₀` and `η₀`, the change of basis from `η` to `ξ` and an integer `τ`.
+
+The data are abstract: only the conditions on the horizontal arrows that the structure equation of
+the type `D` structure uses are imposed. There is no differential, vertical arrows may share
+endpoints or have length `0`, `ξ₀` may be an endpoint of a vertical arrow, and `τ` is any integer;
+that the data are the simplified bases of the knot Floer complex `CFK⁻(K)` of a knot `K` and that
+`τ = τ(K)` is not encoded. -/
 structure SimplifiedKnotComplex (R : Type*) [CommRing R] (G V H : Type*) [Fintype G]
     [DecidableEq G] where
   /-- The change of basis: the horizontally simplified basis is `η c = ∑ b, basisChange c b • ξ b`
@@ -115,13 +123,14 @@ structure SimplifiedKnotComplex (R : Type*) [CommRing R] (G V H : Type*) [Fintyp
   horizTarget : H → G
   /-- The length of each horizontal arrow. -/
   horizLength : H → ℕ
-  /-- The element `ξ₀` of the vertically simplified basis, left unpaired by the vertical arrows,
-  at which the unstable chain starts. -/
+  /-- The element `ξ₀` of the basis `ξ` at which the unstable chain starts; for a knot Floer
+  complex, the element left unpaired by the vertical arrows. -/
   vertUnpaired : G
-  /-- The element `η₀` of the horizontally simplified basis, left unpaired by the horizontal
-  arrows, at which the unstable chain ends. -/
+  /-- The element `η₀` of the basis `η` at which the unstable chain ends, left unpaired by the
+  horizontal arrows. -/
   horizUnpaired : G
-  /-- The invariant `τ` of the knot. -/
+  /-- An integer parameter `τ`, which determines the unstable chain; for the knot Floer complex of
+  a knot `K` it is meant to be the invariant `τ(K)`, which is not encoded. -/
   tau : ℤ
   /-- No horizontal arrow ends where a horizontal arrow starts. -/
   horizTarget_ne_horizSource (h h' : H) : horizTarget h ≠ horizSource h'
@@ -267,9 +276,11 @@ private theorem mat₂_mul_mat₃ : mat₂ C n * mat₃ C n = 0 := by
     · simp only [mat₂, mat₃, Matrix.of_apply]
       split_ifs <;> first | omega | simp
 
-/-- **The type `D` structure of the complement of the knot with framing `n`**, over the torus
-algebra: the knot complex at `ι₀` and the chains at `ι₁`, with the coefficients of Lipshitz, Ozsváth
-and Thurston described in the module docstring and computed by the `typeD_coeff_*` lemmas. -/
+/-- **The type `D` structure with framing `n` of the arrow data**, over the torus algebra: the basis
+`ξ` at `ι₀` and the chains at `ι₁`, with the coefficients of Lipshitz, Ozsváth and Thurston
+described in the module docstring and computed by the `typeD_coeff_*` lemmas. When the data are
+the simplified bases of `CFK⁻(K)` and `τ = τ(K)`, this is their type `D` structure of the
+complement of `K`. -/
 def typeD : TypeDStructure (matchedSummandDifferential R genusOne.pair 1)
     (oneStrandIdem R genusOne.pair) (C.Gen n) where
   idem := Sum.elim (fun _ ↦ Set.rangeFactorization genusOne.pair 0)
@@ -465,8 +476,9 @@ theorem typeD_coeff_unstableChain_horizChain (j : Fin (n - 2 * C.tau).natAbs) (h
 
 open scoped Classical in
 /-- A height function on the generators which the coefficients increase when the two simplified
-bases coincide: the horizontal chains come first, then the knot complex with `η₀` last, then the
-vertical chains and the unstable chain. -/
+bases coincide. In increasing order: the sources of the horizontal arrows, the horizontal chains,
+the other generators of the basis `ξ`, the unstable chain when `2τ < n`, `η₀`, and last the
+vertical chains and the unstable chain when `n < 2τ`. -/
 private def height : C.Gen n → ℕ
   | .inl a => if a ∈ Set.range C.horizSource then 0
       else if a = C.horizUnpaired then Finset.univ.sup C.horizLength + (n - 2 * C.tau).natAbs + 2
@@ -579,8 +591,8 @@ theorem isBounded_typeD (hP : C.basisChange = 1)
 /-! ### The unknot -/
 
 variable (R) in
-/-- **The unknot**: its knot Floer complex has a single generator, which is both `ξ₀` and `η₀`,
-no arrows, and `τ = 0`. -/
+/-- **The unknot**: the arrow data of its knot Floer complex, with a single generator, which is both
+`ξ₀` and `η₀`, no arrows, and `τ = 0`, the invariant `τ` of the unknot. -/
 def unknot : SimplifiedKnotComplex R Unit Empty Empty where
   basisChange := 1
   vertSource := Empty.elim
@@ -653,19 +665,6 @@ theorem exists_reindex_typeD_unknot_zero_eq_torusRho₁₂TypeD :
   refine ⟨f.symm, TypeDStructure.ext (funext fun x ↦ ?_) (Matrix.ext fun x y ↦ ?_)⟩
   · simp [f]
   · simp [f]
-
-omit [DecidableEq V] [Fintype V] [DecidableEq H] [Fintype H] in
-/-- A tensor product of chords of the torus algebra is nonzero over a nontrivial ring: the tensor
-product of the chord coordinates takes the value `1` on it. -/
-private theorem tprod_ne_zero_of_forall_eq_oneStrandChord [Nontrivial R] {k : ℕ}
-    (c : Fin k → matchedSummand R genusOne.pair 1)
-    (hc : ∀ t, ∃ u v : Fin 4, ∃ huv : u < v, c t = oneStrandChord R genusOne.pair huv) :
-    PiTensorProduct.tprod R c ≠ 0 := by
-  choose u v huv hc using hc
-  intro h0
-  have := congrArg (PiTensorProduct.dualDistrib (PiTensorProduct.tprod R fun t ↦
-    oneStrandChordCoord R genusOne.pair (huv t))) h0
-  simp [PiTensorProduct.dualDistrib_apply, hc] at this
 
 variable (R) in
 /-- The cycle of generators of the unknot complement with framing `n + 1`: the `i`-th generator is
@@ -750,7 +749,7 @@ theorem not_isBounded_typeD_unknot [Nontrivial R] (n : ℕ) :
     ¬((unknot R).typeD (n + 1)).IsBounded :=
   TypeDStructure.not_isBounded_of_forall_coeff_eq_zero_of_tprod_ne_zero _ (unknotCycle R n)
     (fun i _ ↦ coeff_unknotCycle_eq_zero n i) fun _ ↦
-      tprod_ne_zero_of_forall_eq_oneStrandChord _ fun t ↦ by
+      tprod_ne_zero_of_forall_eq_oneStrandChord _ _ fun t ↦ by
         simpa using exists_coeff_unknotCycle_eq_oneStrandChord n t
 
 end SimplifiedKnotComplex
