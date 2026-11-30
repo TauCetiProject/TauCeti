@@ -51,20 +51,14 @@ theorem mem_fixedPoints_subgroup_iff {n : ℕ} (v : Vec n) :
     v ∈ FixedPoints.subgroup A₅ (Vec n) ↔ ∀ i, v i = v 0 := by
   rw [FixedPoints.mem_subgroup]
   refine ⟨fun h ↦ ?_, fun h σ ↦ ?_⟩
-  · let c₁ : Perm (Fin 5) := swap 0 1 * swap 1 2
-    let c₂ : Perm (Fin 5) := swap 2 3 * swap 3 4
-    have hc₁ : c₁ ∈ alternatingGroup (Fin 5) := Perm.mem_alternatingGroup.2 (by decide)
-    have hc₂ : c₂ ∈ alternatingGroup (Fin 5) := Perm.mem_alternatingGroup.2 (by decide)
-    have e₁ (i : Fin 5) : v (c₁⁻¹ i) = v i := congrFun (h ⟨c₁, hc₁⟩) i
-    have e₂ (i : Fin 5) : v (c₂⁻¹ i) = v i := congrFun (h ⟨c₂, hc₂⟩) i
-    have h1 := e₁ 1
-    have h2 := e₁ 2
-    have h3 := e₂ 3
-    have h4 := e₂ 4
-    rw [show c₁⁻¹ 1 = 0 by decide] at h1
-    rw [show c₁⁻¹ 2 = 1 by decide] at h2
-    rw [show c₂⁻¹ 3 = 2 by decide] at h3
-    rw [show c₂⁻¹ 4 = 3 by decide] at h4
+  · have e (σ : A₅) (i j : Fin 5) (hij : σ⁻¹ • i = j) : v j = v i := by
+      rw [← hij, ← arrowAction_smul_apply σ v, h σ]
+    let c₁ : A₅ := ⟨swap 0 1 * swap 1 2, Perm.mem_alternatingGroup.2 (by decide)⟩
+    let c₂ : A₅ := ⟨swap 2 3 * swap 3 4, Perm.mem_alternatingGroup.2 (by decide)⟩
+    have h1 := e c₁ 1 0 (by decide)
+    have h2 := e c₁ 2 1 (by decide)
+    have h3 := e c₂ 3 2 (by decide)
+    have h4 := e c₂ 4 3 (by decide)
     intro i
     fin_cases i
     · rfl
@@ -104,10 +98,8 @@ theorem smul_mem_sumZero {n : ℕ} (σ : A₅) {v : Vec n} (hv : v ∈ sumZero n
 
 /-- Every coset of `H` is `A₅`-invariant: `g⁻¹ (σ • g) ∈ H`. -/
 theorem inv_mul_smul_mem_sumZero {n : ℕ} (σ : A₅) (g : Vec n) : g⁻¹ * (σ • g) ∈ sumZero n := by
-  rw [mem_sumZero]
-  simp only [Pi.mul_apply, Pi.inv_apply, arrowAction_smul_apply, toAdd_mul, toAdd_inv]
-  rw [Finset.sum_add_distrib, (MulAction.bijective σ⁻¹).sum_comp fun i ↦ (g i).toAdd,
-    Finset.sum_neg_distrib, neg_add_cancel]
+  simp [arrowAction_smul_apply, Finset.sum_add_distrib,
+    (MulAction.bijective σ⁻¹).sum_comp fun i ↦ (g i).toAdd]
 
 /-! ### Over `𝔽₇`: `|A₅| = 60` is coprime to `|𝔽₇⁵| = 7⁵` -/
 
@@ -154,12 +146,8 @@ example (g : Vec 7) : ∃ c ∈ FixedPoints.subgroup A₅ (Vec 7), g⁻¹ * c �
 /-- **The constant vector in the coset `{∑ v_i = c}` has entries `3 c = c / 5`.** -/
 example (g : Vec 7) :
     g⁻¹ * (fun _ ↦ Multiplicative.ofAdd (3 * ∑ i, (g i).toAdd)) ∈ sumZero 7 := by
-  rw [mem_sumZero]
-  simp only [Pi.mul_apply, Pi.inv_apply, toAdd_mul, toAdd_inv, toAdd_ofAdd]
-  rw [Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul]
+  simp [Finset.sum_add_distrib]
   have h14 : (14 : ZMod 7) = 0 := by decide
-  push_cast
   linear_combination (∑ j, (g j).toAdd) * h14
 
 /-! ### Over `𝔽₅`, where `5` divides `|A₅|` -/
@@ -171,13 +159,8 @@ example : ¬ ∃ c ∈ FixedPoints.subgroup A₅ (Vec 5),
     (Pi.mulSingle 0 (Multiplicative.ofAdd 1) : Vec 5)⁻¹ * c ∈ sumZero 5 := by
   rintro ⟨c, hc, h⟩
   rw [mem_fixedPoints_subgroup_iff] at hc
-  rw [mem_sumZero] at h
-  simp only [Pi.mul_apply, Pi.inv_apply, toAdd_mul, toAdd_inv, hc] at h
-  rw [Finset.sum_add_distrib, Finset.sum_neg_distrib, ← toAdd_prod, Finset.prod_pi_mulSingle',
-    ite_eq_left (Finset.mem_univ 0), toAdd_ofAdd, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat] at h
-  -- the coordinates of the constant vector sum to `5 c = 0` in `𝔽₅`, leaving `-1 = 0`
-  rw [show (5 : ZMod 5) = 0 from rfl, zero_mul, add_zero, neg_eq_zero] at h
-  exact absurd h (by decide)
+  -- the coordinates of the constant vector sum to `5 c = 0` in `𝔽₅`, leaving `1 = 0`
+  simp [Finset.sum_add_distrib, Pi.mulSingle_apply, apply_ite Multiplicative.toAdd, hc,
+    show (5 : ZMod 5) = 0 by decide, show (1 : ZMod 5) ≠ 0 by decide] at h
 
 end TauCeti.Examples.GroupTheory.CoprimeActionAlternating
