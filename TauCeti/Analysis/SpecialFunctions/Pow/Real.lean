@@ -121,7 +121,8 @@ with the corresponding integral of `q`-th powers.
 
 ## Main results
 
-* `Real.sum_mul_rpow_pos`: positivity of finite weighted real-power sums on positive-weight support.
+* `Real.sum_mul_rpow_nonneg` and `Real.sum_mul_rpow_pos`: nonnegativity and positivity of
+  finite weighted real-power sums on positive-weight support.
 
 * `Real.inv_sqrt_eq_rpow`: `(√x)⁻¹ = x ^ (-1 / 2)` for every real `x`.
 * `Real.inv_sqrt_pow_eq_rpow`: `(√t)⁻¹ ^ n = t ^ (-n/2)` for `0 ≤ t`.
@@ -216,6 +217,16 @@ public section
 open Filter Topology Asymptotics
 
 namespace Real
+
+/-- A finite weighted sum of real powers is nonnegative when the weights are nonnegative
+and the entries at positive weights are nonnegative. -/
+theorem sum_mul_rpow_nonneg {ι : Type*} (s : Finset ι) {w x : ι → ℝ}
+    (hw : ∀ i ∈ s, 0 ≤ w i) (hx : ∀ i ∈ s, 0 < w i → 0 ≤ x i) (r : ℝ) :
+    0 ≤ ∑ i ∈ s, w i * x i ^ r := by
+  apply Finset.sum_nonneg
+  intro i hi
+  exact mul_nonneg_iff_pos_imp_nonneg.mpr
+    ⟨fun hwi ↦ rpow_nonneg (hx i hi hwi) r, fun _ ↦ hw i hi⟩
 
 /-- A finite weighted sum of real powers is positive when the weights are nonnegative with
 positive total mass and the entries at positive weights are positive. -/
