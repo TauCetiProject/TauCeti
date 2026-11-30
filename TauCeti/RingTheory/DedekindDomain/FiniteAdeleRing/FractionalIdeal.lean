@@ -131,6 +131,7 @@ theorem closure_image_algebraMap_fractionalIdeal (I : (FractionalIdeal R⁰ K)ˣ
 /-- **Local membership in an adelic ideal.** The finite adele supported at the single place `v`
 with `v`-component `x` lies in `I Ô` exactly when `x` lies in the `v`-adic completion of `I`, that
 is, when `Valued.v x ≤ exp (-ord_v I)`. -/
+@[simp]
 theorem single_mem_finiteAdelicIdeal_iff (I : (FractionalIdeal R⁰ K)ˣ) (v : HeightOneSpectrum R)
     (x : v.adicCompletion K) :
     single K v x ∈ finiteAdelicIdeal I ↔

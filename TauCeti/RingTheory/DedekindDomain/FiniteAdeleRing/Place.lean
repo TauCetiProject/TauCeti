@@ -233,6 +233,7 @@ theorem single_mul (v : HeightOneSpectrum R) (x : v.adicCompletion K) (a : Finit
 /-- A finite sum of finite adeles supported at single places: the sum over `u ∈ S` of the finite
 adeles supported at `u` with component `x u` has the component `x w` at `w ∈ S` and `0`
 elsewhere. -/
+@[simp]
 theorem sum_single_apply [DecidableEq (HeightOneSpectrum R)]
     (x : ∀ v : HeightOneSpectrum R, v.adicCompletion K) (S : Finset (HeightOneSpectrum R))
     (w : HeightOneSpectrum R) :

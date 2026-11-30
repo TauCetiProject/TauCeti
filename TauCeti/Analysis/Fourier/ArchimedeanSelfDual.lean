@@ -110,6 +110,7 @@ def complexTraceChar : AddChar ℂ Circle :=
   Real.fourierChar.compAddMonoidHom (Algebra.trace ℝ ℂ).toAddMonoidHom
 
 /-- `ψ_ℂ(z) = exp (2πi · 2 Re z)`. -/
+@[simp]
 theorem complexTraceChar_apply (z : ℂ) : complexTraceChar z = 𝐞 (2 * z.re) := by
   rw [complexTraceChar, AddChar.compAddMonoidHom_apply, LinearMap.toAddMonoidHom_coe,
     Algebra.trace_complex_apply]
