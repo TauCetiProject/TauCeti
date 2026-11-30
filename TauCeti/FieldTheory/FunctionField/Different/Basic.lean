@@ -259,11 +259,9 @@ theorem isSeparable_quotient_centerIntegralClosure_iff :
       refine Ideal.Quotient.ringHom_ext (RingHom.ext fun r ↦ ?_)
       simp only [RingHom.coe_comp, Function.comp_apply, RingEquiv.toRingHom_eq_coe,
         RingHom.coe_coe, Ideal.quotEquivOfEq_mk, Ideal.Quotient.algebraMap_mk_of_liesOver]
-    rw [show e₀.toRingHom =
-          ((P'.restrict k F).quotientRingEquivResidueField _).toRingHom.comp
-            (Ideal.quotEquivOfEq hcmO).toRingHom from rfl,
-      ← RingHom.comp_assoc, hcomm, RingHom.comp_assoc, hquot, ← RingHom.comp_assoc]
-    rfl
+    dsimp only [e₀, e]
+    rw [RingEquiv.toRingHom_trans', RingEquiv.toRingHom_trans', ← RingHom.comp_assoc, hcomm,
+      RingHom.comp_assoc, hquot, ← RingHom.comp_assoc]
   exact Algebra.IsSeparable.iff_of_equiv_equiv e₀ e he
 
 /-- **The different exponent `d(P' ∣ P)`** of a place `P'` of `F' / k'` over the place

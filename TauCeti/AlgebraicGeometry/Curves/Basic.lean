@@ -58,6 +58,16 @@ theorem IsCurveOver.isFunctionField [X.IsCurveOver k] :
   exact (TauCeti.AlgebraicGeometry.isFunctionField_functionField_iff k).2
     (IsCurveOver.topologicalKrullDim_eq_one k)
 
+variable (k) in
+/-- **The function-field extension between two curves over `k` is finite-dimensional** whenever
+`Y.functionField` acts on `X.functionField` over `k`. -/
+theorem IsCurveOver.finiteDimensional_functionField {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [X.IsCurveOver k] [Y.IsCurveOver k] [Algebra Y.functionField X.functionField]
+    [IsScalarTower k Y.functionField X.functionField] :
+    FiniteDimensional Y.functionField X.functionField :=
+  (IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
+    (IsCurveOver.isFunctionField (k := k))
+
 /-- Every point of a curve has coheight at most one. -/
 theorem IsCurveOver.coheight_le_one [X.IsCurveOver k] (x : X) : Order.coheight x ≤ 1 := by
   exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim x).trans

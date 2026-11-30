@@ -71,52 +71,39 @@ section Extension
 variable [Algebra F F']
 
 private theorem isSeparable_residueField_toPlace_of_functionFieldMap
-    [IsScalarTower k F F']
+    [IsScalarTower k F F'] [FiniteDimensional F F']
     {hxt : Transcendental k x} {hx't : Transcendental k x'}
-    [Algebra (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField]
-    [IsScalarTower k (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField]
-    (f : twoChartModel hF' hx' ⟶ twoChartModel hF hx) [IsDominant f]
-    (halg : ∀ a : (twoChartModel hF hx).functionField,
-      algebraMap (twoChartModel hF hx).functionField
-        (twoChartModel hF' hx').functionField a = f.functionFieldMap a)
+    (f : twoChartModel hF' hx' ⟶ twoChartModel hF hx) [f.IsOver (Spec (.of k))] [IsDominant f]
     (hfmap : ∀ z : F,
       functionFieldEquiv hx't (f.functionFieldMap ((functionFieldEquiv hxt).symm z)) =
-        algebraMap F F' z) :
-    haveI : FiniteDimensional F F' := hF.finiteDimensional_of_isFunctionField hF'
-    haveI := isCurveOver (hF := hF) (hx := hx) hxt
-    haveI := isCurveOver (hF := hF') (hx := hx') hx't
-    haveI : FiniteDimensional (twoChartModel hF hx).functionField
+        algebraMap F F' z)
+    (hsep : ∀ P' : Place k F', Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField) :
+    let _ : Algebra (twoChartModel hF hx).functionField (twoChartModel hF' hx').functionField :=
+      f.functionFieldMap.hom.toAlgebra
+    let _ : IsScalarTower k (twoChartModel hF hx).functionField
         (twoChartModel hF' hx').functionField :=
-      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-        (Scheme.IsCurveOver.isFunctionField (k := k))
-    haveI : Algebra.IsIntegral (twoChartModel hF hx).functionField
+      .of_algebraMap_eq fun c ↦ (f.functionFieldMap_algebraMap k c).symm
+    let _ := isCurveOver (hF := hF) (hx := hx) hxt
+    let _ := isCurveOver (hF := hF') (hx := hx') hx't
+    let _ : FiniteDimensional (twoChartModel hF hx).functionField
+        (twoChartModel hF' hx').functionField :=
+      Scheme.IsCurveOver.finiteDimensional_functionField k
+    let _ : Algebra.IsIntegral (twoChartModel hF hx).functionField
         (twoChartModel hF' hx').functionField := Algebra.IsIntegral.of_finite _ _
-    (∀ P' : Place k F', Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField) →
     ∀ p : CodimensionOnePoint (twoChartModel hF' hx'),
       Algebra.IsSeparable
         (((twoChartModel hF' hx').toPlace (k := k) (p : _)).restrict k
           (twoChartModel hF hx).functionField).ResidueField
-        ((twoChartModel hF' hx').toPlace (k := k) (p : _)).ResidueField := fun hsep p ↦ by
-  have := hF.finiteDimensional_of_isFunctionField hF'
+        ((twoChartModel hF' hx').toPlace (k := k) (p : _)).ResidueField := by
+  intro _ _ _ _ _ _ p
   let P' := (twoChartModel hF' hx').toPlace (k := k) (p : _)
-  have : Algebra.IsIntegral (twoChartModel hF hx).functionField
-      (twoChartModel hF' hx').functionField := by
-    have := isCurveOver (hF := hF) (hx := hx) hxt
-    have := isCurveOver (hF := hF') (hx := hx') hx't
-    have : FiniteDimensional (twoChartModel hF hx).functionField
-        (twoChartModel hF' hx').functionField :=
-      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-        (Scheme.IsCurveOver.isFunctionField (k := k))
-    exact Algebra.IsIntegral.of_finite _ _
   have hsepP' : Algebra.IsSeparable ((P'.map (functionFieldEquiv hx't)).restrict k F).ResidueField
       (P'.map (functionFieldEquiv hx't)).ResidueField := by
     rw [← equivPlace_apply hx't p]
     exact hsep (equivPlace hx't p)
   exact (Place.isSeparable_residueField_map (functionFieldEquiv hx't)
     (functionFieldEquiv hxt).toRingEquiv
-    (fun a ↦ by
-      rw [halg a]
-      exact functionFieldEquiv_algebraMap_eq hF hF' hx hx' f hfmap a)
+    (fun a ↦ functionFieldEquiv_algebraMap_eq hF hF' hx hx' f hfmap a)
     P').mp hsepP'
 
 variable [Algebra.IsSeparable F F']
@@ -174,8 +161,7 @@ theorem equivDivisor_toWeilDivisor_ramificationCartierDivisor_of_functionFieldMa
   have : Mono (cotangentMap k f) := mono_cotangentMap_of_eq hF hF' hx hx' f hfmap
   rw [equivDivisor_eq_trans hx't, AddEquiv.trans_apply,
     equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor k f (fun _ ↦ rfl)
-      (isSeparable_residueField_toPlace_of_functionFieldMap hF hF' hx hx' f
-        (fun _ ↦ rfl) hfmap hsep),
+      (isSeparable_residueField_toPlace_of_functionFieldMap hF hF' hx hx' f hfmap hsep),
     Divisor.domCongr_mapEquiv_different (Scheme.IsCurveOver.isFunctionField (k := k)) hF
       (functionFieldEquiv hxt) (functionFieldEquiv hx't)
       (fun a ↦ functionFieldEquiv_algebraMap_eq hF hF' hx hx' f hfmap a)]

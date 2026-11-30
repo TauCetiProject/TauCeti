@@ -113,36 +113,18 @@ theorem residueField_comm_equivOfRingEquiv [Algebra k K] [Algebra k' K']
         (integersEquivRestrictOfRingEquiv σ τ h σK hK Q)).toRingHom =
       (IsLocalRing.ResidueField.mapEquiv (integersEquivOfRingEquiv σ τ h Q)).toRingHom.comp
         (algebraMap (Q.restrict k K).ResidueField Q.ResidueField) := by
-  have hring :
-      (algebraMap ((equivOfRingEquiv σ τ h Q).restrict k' K').integers
-          (equivOfRingEquiv σ τ h Q).integers).comp
-        (integersEquivRestrictOfRingEquiv σ τ h σK hK Q : _ →+* _) =
-      (integersEquivOfRingEquiv σ τ h Q : _ →+* _).comp
-        (algebraMap (Q.restrict k K).integers Q.integers) := by
-    ext x
+  have hring : ∀ x : (Q.restrict k K).integers,
+      algebraMap ((equivOfRingEquiv σ τ h Q).restrict k' K').integers
+          (equivOfRingEquiv σ τ h Q).integers
+        (integersEquivRestrictOfRingEquiv σ τ h σK hK Q x) =
+      integersEquivOfRingEquiv σ τ h Q (algebraMap (Q.restrict k K).integers Q.integers x) := by
+    intro x
+    ext
     simp [hK]
-  have halg₁ :
-      algebraMap ((equivOfRingEquiv σ τ h Q).restrict k' K').ResidueField
-          (equivOfRingEquiv σ τ h Q).ResidueField =
-        IsLocalRing.ResidueField.map (algebraMap _ _) :=
-    Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
-  have halg₂ :
-      algebraMap (Q.restrict k K).ResidueField Q.ResidueField =
-        IsLocalRing.ResidueField.map (algebraMap _ _) :=
-    Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl)
-  have he₁ :
-      (IsLocalRing.ResidueField.mapEquiv
-          (integersEquivRestrictOfRingEquiv σ τ h σK hK Q)).toRingHom =
-        IsLocalRing.ResidueField.map
-          (integersEquivRestrictOfRingEquiv σ τ h σK hK Q : _ →+* _) :=
-    rfl
-  have he₂ :
-      (IsLocalRing.ResidueField.mapEquiv (integersEquivOfRingEquiv σ τ h Q)).toRingHom =
-        IsLocalRing.ResidueField.map (integersEquivOfRingEquiv σ τ h Q : _ →+* _) :=
-    rfl
-  rw [halg₁, halg₂, he₁, he₂, ← IsLocalRing.ResidueField.map_comp,
-    ← IsLocalRing.ResidueField.map_comp]
-  simp only [hring]
+  ext x
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective x
+  simp [IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue,
+    IsLocalRing.ResidueField.algebraMap_residue, hring]
 
 include hK in
 /-- **The relative degree is invariant under a commutative square of semilinear isomorphisms**:

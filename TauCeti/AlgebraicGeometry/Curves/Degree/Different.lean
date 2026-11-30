@@ -212,8 +212,7 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor
     haveI := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
     haveI : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
     haveI : FiniteDimensional Y.functionField X.functionField :=
-      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-        (Scheme.IsCurveOver.isFunctionField (k := k))
+      Scheme.IsCurveOver.finiteDimensional_functionField k
     SchemeWeilDivisor.equivFunctionFieldDivisor
         (Scheme.IsCurveOver.valuativeCriterion_existence k X)
         (Scheme.IsCurveOver.coheight_le_one (k := k))
@@ -224,8 +223,7 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor
   have := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
   have := mono_cotangentMap_of_functionFieldMap k f hmap
   have : FiniteDimensional Y.functionField X.functionField :=
-    (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-      (Scheme.IsCurveOver.isFunctionField (k := k))
+    Scheme.IsCurveOver.finiteDimensional_functionField k
   ext P
   obtain ⟨x, rfl⟩ :=
     (CodimensionOnePoint.equivPlace (k := k)
@@ -294,8 +292,7 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different
         (X.toPlace (k := k) (x : X)).ResidueField) :
     haveI : (cokernel (cotangentMap k f)).IsFiniteType := by infer_instance
     haveI : FiniteDimensional Y.functionField X.functionField :=
-      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-        (Scheme.IsCurveOver.isFunctionField (k := k))
+      Scheme.IsCurveOver.finiteDimensional_functionField k
     (((ramificationIdealSheaf k f).subschemeι ≫ X ↘ Spec (.of k)).finrank default : ℤ) =
       Divisor.degree (Divisor.different k X.functionField
         (Scheme.IsCurveOver.isFunctionField (k := k) (X := Y))) := by
@@ -326,8 +323,7 @@ theorem eulerDegree_relativeDifferentials_eq_finrank_mul_add_degree_different
       Algebra.IsSeparable ((X.toPlace (k := k) (x : X)).restrict k Y.functionField).ResidueField
         (X.toPlace (k := k) (x : X)).ResidueField) :
     haveI : FiniteDimensional Y.functionField X.functionField :=
-      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-        (Scheme.IsCurveOver.isFunctionField (k := k))
+      Scheme.IsCurveOver.finiteDimensional_functionField k
     InvertibleSheaf.eulerDegree k ⟨X.relativeDifferentials k, inferInstance⟩ =
       Module.finrank Y.functionField X.functionField *
         InvertibleSheaf.eulerDegree k ⟨Y.relativeDifferentials k, inferInstance⟩ +
@@ -335,8 +331,7 @@ theorem eulerDegree_relativeDifferentials_eq_finrank_mul_add_degree_different
           (Scheme.IsCurveOver.isFunctionField (k := k) (X := Y))) := by
   have : IsFinite f := Scheme.IsCurveOver.isFinite_of_isDominant k f
   have : FiniteDimensional Y.functionField X.functionField :=
-    (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-      (Scheme.IsCurveOver.isFunctionField (k := k))
+    Scheme.IsCurveOver.finiteDimensional_functionField k
   have : ∀ y : Y, ValuationRing (Y.presheaf.stalk y) :=
     Scheme.IsCurveOver.valuationRing_stalk k Y
   have : Flat f := f.flat_of_isDominant_of_valuationRing
@@ -379,8 +374,7 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor_of_pe
     haveI := isInvertible_relativeDifferentials (X := Y) k
     haveI : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
     haveI : FiniteDimensional Y.functionField X.functionField :=
-      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-        (Scheme.IsCurveOver.isFunctionField (k := k))
+      Scheme.IsCurveOver.finiteDimensional_functionField k
     SchemeWeilDivisor.equivFunctionFieldDivisor
         (Scheme.IsCurveOver.valuativeCriterion_existence k X)
         (Scheme.IsCurveOver.coheight_le_one (k := k))
@@ -395,8 +389,7 @@ theorem equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor_of_pe
   have := isInvertible_relativeDifferentials (X := Y) k
   have : Mono (cotangentMap k f) := mono_cotangentMap_of_functionFieldMap k f hmap
   have : FiniteDimensional Y.functionField X.functionField :=
-    (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-      (Scheme.IsCurveOver.isFunctionField (k := k))
+    Scheme.IsCurveOver.finiteDimensional_functionField k
   have : Algebra.IsIntegral Y.functionField X.functionField :=
     Algebra.IsIntegral.of_finite Y.functionField X.functionField
   exact equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor k f hmap
@@ -412,8 +405,7 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different_of_perfectField
       algebraMap Y.functionField X.functionField z = f.functionFieldMap z) :
     haveI : (cokernel (cotangentMap k f)).IsFiniteType := by infer_instance
     haveI : FiniteDimensional Y.functionField X.functionField :=
-      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-        (Scheme.IsCurveOver.isFunctionField (k := k))
+      Scheme.IsCurveOver.finiteDimensional_functionField k
     (((ramificationIdealSheaf k f).subschemeι ≫ X ↘ Spec (.of k)).finrank default : ℤ) =
       Divisor.degree (Divisor.different k X.functionField
         (Scheme.IsCurveOver.isFunctionField (k := k) (X := Y))) := by
@@ -422,8 +414,7 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different_of_perfectField
   have := isInvertible_relativeDifferentials (X := X) k
   have := isInvertible_relativeDifferentials (X := Y) k
   have : FiniteDimensional Y.functionField X.functionField :=
-    (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-      (Scheme.IsCurveOver.isFunctionField (k := k))
+    Scheme.IsCurveOver.finiteDimensional_functionField k
   have : Algebra.IsIntegral Y.functionField X.functionField :=
     Algebra.IsIntegral.of_finite Y.functionField X.functionField
   exact finrank_ramificationIdealSheaf_eq_degree_different k f hmap
@@ -443,8 +434,7 @@ theorem eulerDegree_relativeDifferentials_eq_finrank_mul_add_degree_different_of
     haveI := Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField k X
     haveI := Scheme.IsCurveOver.smoothOfRelativeDimension_one_of_perfectField k Y
     haveI : FiniteDimensional Y.functionField X.functionField :=
-      (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-        (Scheme.IsCurveOver.isFunctionField (k := k))
+      Scheme.IsCurveOver.finiteDimensional_functionField k
     InvertibleSheaf.eulerDegree k
         ⟨X.relativeDifferentials k, isInvertible_relativeDifferentials (X := X) k⟩ =
       Module.finrank Y.functionField X.functionField *
@@ -457,8 +447,7 @@ theorem eulerDegree_relativeDifferentials_eq_finrank_mul_add_degree_different_of
   have := isInvertible_relativeDifferentials (X := X) k
   have := isInvertible_relativeDifferentials (X := Y) k
   have : FiniteDimensional Y.functionField X.functionField :=
-    (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
-      (Scheme.IsCurveOver.isFunctionField (k := k))
+    Scheme.IsCurveOver.finiteDimensional_functionField k
   have : Algebra.IsIntegral Y.functionField X.functionField :=
     Algebra.IsIntegral.of_finite Y.functionField X.functionField
   exact eulerDegree_relativeDifferentials_eq_finrank_mul_add_degree_different k f hmap
