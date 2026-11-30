@@ -83,7 +83,7 @@ theorem norm_deriv_comp_le_mul_norm_curveVelocity (hf : LipschitzWith C f)
     (hf.comp_lipschitzOnWith hγLip)
   simpa only [NNReal.coe_mul, Real.coe_toNNReal d hdpos.le] using hb
 
-variable [I.Boundaryless] {x : M}
+variable [BoundarylessManifold I M] {x : M}
 
 /-- The differential of a `C`-Lipschitz map on a boundaryless Riemannian manifold has operator
 norm at most `C` at every point (it is `0` where the map is not differentiable). -/
