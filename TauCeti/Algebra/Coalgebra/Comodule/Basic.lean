@@ -293,6 +293,7 @@ theorem map_coact_apply (f : Hom R C M N) (m : M) :
   LinearMap.congr_fun (map_coact_eq f) m
 
 /-- A comodule morphism commutes with taking a coaction component. -/
+@[simp]
 theorem map_coactComponent (f : Hom R C M N) (φ : C →ₗ[R] R) (m : M) :
     f (coactComponent φ m) = coactComponent φ (f m) := by
   rw [coactComponent_apply, coactComponent_apply, ← f.map_coact_apply]
