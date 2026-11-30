@@ -103,14 +103,14 @@ theorem comp_rightRegular_smul {p q : ℕ} (α : Ext M N p) (x : Ext N (ModuleCa
 regular coefficients. -/
 def rightRegularPrecomp {p : ℕ} (α : Ext M N p) {q : ℕ} (h : p + n = q) :
     Ext N (ModuleCat.of Aᵐᵒᵖ A) n →ₗ[A] Ext M (ModuleCat.of Aᵐᵒᵖ A) q where
-  __ := α.precomp (ModuleCat.of Aᵐᵒᵖ A) h
-  map_smul' a x := α.comp_rightRegular_smul x h a
+  __ := α.precompEnd (ModuleCat.of Aᵐᵒᵖ A) h
+  map_smul' a x := (α.precompEnd (ModuleCat.of Aᵐᵒᵖ A) h).map_smul (ModuleCat.leftMulEnd a) x
 
 /-- Left-linear precomposition is Yoneda composition. -/
 @[simp]
 theorem rightRegularPrecomp_apply {p : ℕ} (α : Ext M N p) {q : ℕ} (h : p + n = q)
     (x : Ext N (ModuleCat.of Aᵐᵒᵖ A) n) : α.rightRegularPrecomp h x = α.comp x h :=
-  (rfl)
+  α.precompEnd_apply _ h x
 
 end CategoryTheory.Abelian.Ext
 
@@ -181,15 +181,16 @@ theorem quotRangeEquivRightRegularExt_mk [Projective S.X₂] (f : S.X₁ →ₗ[
 def rightRegularExtSuccEquiv [Projective S.X₂] (n : ℕ) :
     Ext S.X₁ (ModuleCat.of Aᵐᵒᵖ A) (n + 1) ≃ₗ[A]
       Ext S.X₃ (ModuleCat.of Aᵐᵒᵖ A) (n + 2) :=
-  LinearEquiv.ofBijective (hS.extClass.rightRegularPrecomp (show 1 + (n + 1) = n + 2 by lia))
-    (precomp_extClass_bijective hS _ n)
+  { TauCeti.precompExtClassEquiv hS (ModuleCat.of Aᵐᵒᵖ A) n with
+    map_smul' a x := (TauCeti.precompExtClassEquiv hS (ModuleCat.of Aᵐᵒᵖ A) n).map_smul
+      (ModuleCat.leftMulEnd a) x }
 
 /-- The dimension shift is Yoneda composition with the presentation's extension class. -/
 @[simp]
 theorem rightRegularExtSuccEquiv_apply [Projective S.X₂] (n : ℕ)
     (x : Ext S.X₁ (ModuleCat.of Aᵐᵒᵖ A) (n + 1)) :
     rightRegularExtSuccEquiv hS n x = hS.extClass.comp x (by lia) :=
-  (rfl)
+  TauCeti.precompExtClassEquiv_apply hS _ n x
 
 end CategoryTheory.ShortComplex.ShortExact
 
