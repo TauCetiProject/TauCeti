@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Sobolev.LocalMap.Bordered.Atlas
-import TauCeti.Analysis.Sobolev.Local.Locality
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Sobolev.ChartTransition
 
@@ -45,30 +44,16 @@ theorem MemWkpLocMapOnBordered.memWkpLocMapOn_preimage_of_one_le {s : Set X}
     (hu : MemWkpLocMapOnBordered I p k u s) (hp : 1 ≤ p)
     (hs : IsOpen ((↑) ⁻¹' s : Set (borderedInterior X))) :
     MemWkpLocMapOn I p k (u ∘ (↑)) ((↑) ⁻¹' s : Set (borderedInterior X)) := by
-  have hc : ContinuousOn (u ∘ (↑)) ((↑) ⁻¹' s : Set (borderedInterior X)) :=
-    hu.continuousOn.comp continuous_subtypeVal.continuousOn (mapsTo_preimage _ _)
-  refine memWkpLocMapOn_iff.2 ⟨hc, fun φ hφ ψ hψ ↦ ?_⟩
-  have hopen (x : borderedInterior X) :
-      IsOpen ((chartAt ℂ x).target ∩ (chartAt ℂ x).symm ⁻¹'
-        ((↑) ⁻¹' s ∩ (u ∘ (↑)) ⁻¹' ψ.source)) :=
+  refine hu.memWkpLocMapOn_preimage_of_chartTransition ?_
+  intro hc φ hφ ψ hψ x
+  have hopen : IsOpen ((chartAt ℂ x).target ∩ (chartAt ℂ x).symm ⁻¹'
+      ((↑) ⁻¹' s ∩ (u ∘ (↑)) ⁻¹' ψ.source)) :=
     (chartAt ℂ x).isOpen_inter_preimage_symm (hc.isOpen_inter_preimage hs ψ.open_source)
-  refine memWkpLoc_iff_locally.2 fun z hz ↦ ?_
-  let x := φ.symm z
-  have hN : IsOpen (φ.target ∩ φ.symm ⁻¹' (chartAt ℂ x).source) :=
-    φ.isOpen_inter_preimage_symm (chartAt ℂ x).open_source
-  refine ⟨_, inter_mem_nhdsWithin _ (hN.mem_nhds ⟨hz.1, mem_chart_source ℂ x⟩), ?_⟩
   have hφR := IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero ∞ one_ne_zero hφ
   have hxR := IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero ∞ one_ne_zero
     (IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℂ)) (n := 1) x)
-  refine (((hu.memWkpLoc_chartAt_borderedInterior x hψ).comp_symm_trans_of_mem_maximalAtlas_of_le
-    hφR hxR (hopen x) (Or.inr hp) (by simp) (by exact_mod_cast le_top)).mono ?_).congr
-    fun w hw ↦ ?_
-  · intro w hw
-    refine ⟨hw.2, (chartAt ℂ x).map_source hw.2.2, ?_⟩
-    rw [mem_preimage, OpenPartialHomeomorph.coe_trans, Function.comp_apply,
-      (chartAt ℂ x).left_inv hw.2.2]
-    exact hw.1.2
-  · simp only [Function.comp_apply, (chartAt ℂ x).left_inv hw.2.2]
+  exact (hu.memWkpLoc_chartAt_borderedInterior x hψ).comp_symm_trans_of_mem_maximalAtlas_of_le
+    hφR hxR hopen (Or.inr hp) (by simp) (by exact_mod_cast le_top)
 
 /-- On an open subset of the interior, the bordered and interior local Sobolev classes agree
 for every order and every `1 ≤ p`. -/

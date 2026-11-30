@@ -229,13 +229,19 @@ theorem MemWkpLocMapOnBordered.memWkpLoc_chartAt_borderedInterior
 
 variable [CompleteSpace F]
 
-/-- On the interior, a local Sobolev map up to the boundary on a set `s` is a local Sobolev map of
-the Riemann surface `borderedInterior X` on the part of `s` in the interior, with the same order
-`k ≤ 1` and exponent. In the preferred charts the coordinate expressions of the interior
-are those up to the boundary, restricted to the open upper half-plane; any other holomorphic chart
-of the interior is reached by a change of holomorphic chart. -/
-theorem MemWkpLocMapOnBordered.memWkpLocMapOn_preimage (hu : MemWkpLocMapOnBordered I p k u s)
-    (hk : k ≤ 1) :
+/-- To restrict a bordered Sobolev map to the interior, it suffices to transport each
+preferred coordinate expression to overlapping interior charts. The chart localization and
+agreement of the readings on the overlap are independent of the transport estimate. -/
+theorem MemWkpLocMapOnBordered.memWkpLocMapOn_preimage_of_chartTransition
+    (hu : MemWkpLocMapOnBordered I p k u s)
+    (hChange : ContinuousOn (u ∘ (↑)) ((↑) ⁻¹' s : Set (borderedInterior X)) →
+      ∀ {φ : OpenPartialHomeomorph (borderedInterior X) ℂ},
+      φ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 (borderedInterior X) →
+      ∀ {ψ : OpenPartialHomeomorph M H}, ψ ∈ IsManifold.maximalAtlas I ∞ M →
+      ∀ x : borderedInterior X, let c := chartAt ℂ x
+        MemWkpLoc p ((φ.symm.trans c).source ∩ (φ.symm.trans c) ⁻¹'
+          (c.target ∩ c.symm ⁻¹' ((↑) ⁻¹' s ∩ (u ∘ (↑)) ⁻¹' ψ.source))) k
+          (fun z ↦ (ψ.extend I ∘ (u ∘ (↑)) ∘ c.symm) (c (φ.symm z)))) :
     MemWkpLocMapOn I p k (u ∘ (↑)) ((↑) ⁻¹' s : Set (borderedInterior X)) := by
   have hc : ContinuousOn (u ∘ (↑)) ((↑) ⁻¹' s : Set (borderedInterior X)) :=
     hu.continuousOn.comp continuous_subtypeVal.continuousOn (mapsTo_preimage _ _)
@@ -246,16 +252,28 @@ theorem MemWkpLocMapOnBordered.memWkpLocMapOn_preimage (hu : MemWkpLocMapOnBorde
   have hN : IsOpen (φ.target ∩ φ.symm ⁻¹' (chartAt ℂ x).source) :=
     φ.isOpen_inter_preimage_symm (chartAt ℂ x).open_source
   refine ⟨_, inter_mem_nhdsWithin _ (hN.mem_nhds ⟨hz.1, mem_chart_source ℂ x⟩), ?_⟩
-  refine (((hu.memWkpLoc_chartAt_borderedInterior x hψ).comp_symm_trans_of_mem_maximalAtlas hk
-    (IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero hφ)
-    (IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero
-      (IsManifold.chart_mem_maximalAtlas x))).mono ?_).congr fun w hw ↦ ?_
+  refine ((hChange hc hφ hψ x).mono ?_).congr fun w hw ↦ ?_
   · intro w hw
     refine ⟨hw.2, (chartAt ℂ x).map_source hw.2.2, ?_⟩
     rw [mem_preimage, OpenPartialHomeomorph.coe_trans, Function.comp_apply,
       (chartAt ℂ x).left_inv hw.2.2]
     exact hw.1.2
   · simp only [Function.comp_apply, (chartAt ℂ x).left_inv hw.2.2]
+
+/-- On the interior, a local Sobolev map up to the boundary on a set `s` is a local Sobolev map of
+the Riemann surface `borderedInterior X` on the part of `s` in the interior, with the same order
+`k ≤ 1` and exponent. In the preferred charts the coordinate expressions of the interior
+are those up to the boundary, restricted to the open upper half-plane; any other holomorphic chart
+of the interior is reached by a change of holomorphic chart. -/
+theorem MemWkpLocMapOnBordered.memWkpLocMapOn_preimage (hu : MemWkpLocMapOnBordered I p k u s)
+    (hk : k ≤ 1) :
+    MemWkpLocMapOn I p k (u ∘ (↑)) ((↑) ⁻¹' s : Set (borderedInterior X)) := by
+  refine hu.memWkpLocMapOn_preimage_of_chartTransition ?_
+  intro _ φ hφ ψ hψ x
+  exact (hu.memWkpLoc_chartAt_borderedInterior x hψ).comp_symm_trans_of_mem_maximalAtlas hk
+    (IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero hφ)
+    (IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero
+      (IsManifold.chart_mem_maximalAtlas x))
 
 /-- On an open subset `s` of the interior of a Riemann surface with boundary, a map is a local
 Sobolev map up to the boundary on `s` exactly when it is a local Sobolev map of the Riemann
