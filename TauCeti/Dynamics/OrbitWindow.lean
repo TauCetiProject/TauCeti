@@ -21,8 +21,10 @@ an observable along it, and the *orbit entourage*
 `TauCeti.orbitEntourage F U = {(x, y) | ∀ g ∈ F, (g • x, g • y) ∈ U}` asks two orbits to stay
 `U`-close along it. These need no amenability.
 
-Window sums and entourages turn unions of windows into sums and intersections, and for a monoid
-action, translating the window on the right by `h` is evaluating at `h • x`. For the action of
+Window sums turn disjoint unions of windows into sums, entourages turn unions of windows into
+intersections, and for a monoid action, translating the window on the right by `h` is evaluating
+at `h • x` (for window sums, when `(· * h)` is injective on the window, as it is for
+`IterateMulAct T`). For the action of
 `IterateMulAct T` (`n • x = T^[n] x`) and the window `{0, …, n - 1}`
 (`TauCeti.iterateWindow T n`), they are Mathlib's `birkhoffSum` and `Dynamics.dynEntourage`, and
 the orbit label reads `ξ (T^[k] x)` at `k < n`. Reindexed along
