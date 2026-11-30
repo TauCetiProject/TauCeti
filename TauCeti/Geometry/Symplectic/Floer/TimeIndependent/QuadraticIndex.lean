@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Neck
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Algebra.Order.Floor.Period
 import TauCeti.Analysis.Normed.Operator.RotationLoop
-import TauCeti.Analysis.Real.Pi.FloorDiv
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Analysis.Sobolev.Cylinder.Frame
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
@@ -380,8 +380,8 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_lt {c
       ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd)
   have em := hCZ cm
   have ep := hCZ cp
-  rw [ceil_div_two_div_pi hcm, div_div] at em
-  rw [ceil_div_two_div_pi hcp, div_div] at ep
+  rw [div_div, ceil_div_eq_floor_div_add_one two_pi_pos.ne' hcm] at em
+  rw [div_div, ceil_div_eq_floor_div_add_one two_pi_pos.ne' hcp] at ep
   have key : ((scalarCauchyRiemannOperator F (smoothSegmentPath cm cp)).index : ℝ) =
       ((2 * finrank ℂ F * (⌊cm / (2 * π)⌋ - ⌊cp / (2 * π)⌋) : ℤ) : ℝ) := by
     push_cast at em ep ⊢
@@ -414,8 +414,8 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_sub_l
     (cp - 2 * π * k) k
   simp only [sub_add_cancel] at h
   rw [h, index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_lt
-    (e cm ▸ add_two_pi_mul_intCast_ne hcm (-k)) (e cp ▸ add_two_pi_mul_intCast_ne hcp (-k)) hcm'
-    hcp', e, e, floor_add_two_pi_mul_intCast_div, floor_add_two_pi_mul_intCast_div]
+    (e cm ▸ add_mul_intCast_ne hcm (-k)) (e cp ▸ add_mul_intCast_ne hcp (-k)) hcm'
+    hcp', e, e, floor_add_mul_intCast_div two_pi_pos.ne', floor_add_mul_intCast_div two_pi_pos.ne']
   ring
 
 /-- A rate `c` that is not a multiple of `2π`, with `⌊c / 2π⌋ ∈ {k - 1, k}`, satisfies
@@ -423,7 +423,7 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_sub_l
 private theorem abs_sub_two_pi_mul_lt {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * π * k) {k : ℤ}
     (hk : ⌊c / (2 * π)⌋ = k ∨ ⌊c / (2 * π)⌋ = k - 1) :
     |c - 2 * π * k| < 2 * π := by
-  obtain ⟨h₁, h₂⟩ := mem_Ioo_floor_div_two_pi hc
+  obtain ⟨h₁, h₂⟩ := mem_Ioo_mul_floor_div two_pi_pos hc
   rw [abs_sub_lt_iff]
   rcases hk with hk | hk <;> rw [hk] at h₁ h₂ <;> push_cast at h₁ h₂ <;> constructor <;> linarith
 
@@ -449,6 +449,7 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_pi {c : ℝ}
     (hc : ∀ k : ℤ, c ≠ 2 * π * k) :
     (scalarCauchyRiemannOperator F (smoothSegmentPath π c)).index =
       2 * finrank ℂ F * (⌊π / (2 * π)⌋ - ⌊c / (2 * π)⌋) := by
+  have hπ : ∀ k : ℤ, π ≠ 2 * π * k := self_ne_two_mul_self_mul_intCast pi_ne_zero
   suffices ∀ k : ℤ, ∀ c : ℝ, (∀ j : ℤ, c ≠ 2 * π * j) → ⌊c / (2 * π)⌋ = k →
       (scalarCauchyRiemannOperator F (smoothSegmentPath π c)).index =
         2 * finrank ℂ F * (⌊π / (2 * π)⌋ - ⌊c / (2 * π)⌋) from this _ c hc rfl
@@ -456,22 +457,22 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_pi {c : ℝ}
   refine Int.induction_on k ?_ (fun i ih c hc hk ↦ ?_) (fun i ih c hc hk ↦ ?_)
   · -- Both `π` and `c` lie in the window `(-2π, 2π)`.
     intro c hc hk
-    refine index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_lt pi_ne_two_pi_mul hc ?_ ?_
+    refine index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_lt hπ hc ?_ ?_
     · rw [abs_of_pos pi_pos]
       linarith [pi_pos]
     · simpa using abs_sub_two_pi_mul_lt hc (k := 0) (.inl hk)
   · -- Catenate at `c - 2π`, which lies in the window `(2π i, 2π (i + 1))`.
-    have hc' := add_two_pi_mul_intCast_ne hc (-1)
+    have hc' := add_mul_intCast_ne hc (-1)
     have hk' : ⌊(c + 2 * π * ((-1 : ℤ) : ℝ)) / (2 * π)⌋ = i := by
-      rw [floor_add_two_pi_mul_intCast_div, hk]; ring
-    rw [index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add_of_floor pi_ne_two_pi_mul hc' hc
+      rw [floor_add_mul_intCast_div two_pi_pos.ne', hk]; ring
+    rw [index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add_of_floor hπ hc' hc
       (i + 1) (.inr (by omega)) (.inl (by omega)), ih _ hc' hk']
     ring
   · -- Catenate at `c + 2π`, which lies in the window `(-2π i, 2π (-i + 1))`.
-    have hc' := add_two_pi_mul_intCast_ne hc 1
+    have hc' := add_mul_intCast_ne hc 1
     have hk' : ⌊(c + 2 * π * ((1 : ℤ) : ℝ)) / (2 * π)⌋ = -i := by
-      rw [floor_add_two_pi_mul_intCast_div, hk]; ring
-    rw [index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add_of_floor pi_ne_two_pi_mul hc' hc
+      rw [floor_add_mul_intCast_div two_pi_pos.ne', hk]; ring
+    rw [index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add_of_floor hπ hc' hc
       (-i) (.inl hk') (.inr (by omega)), ih _ hc' hk']
     ring
 
@@ -481,7 +482,7 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath {cm cp : ℝ
     (scalarCauchyRiemannOperator F (smoothSegmentPath cm cp)).index =
       2 * finrank ℂ F * (⌊cm / (2 * π)⌋ - ⌊cp / (2 * π)⌋) := by
   have h := index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add (F := F)
-    pi_ne_two_pi_mul hcm hcp
+    (self_ne_two_mul_self_mul_intCast pi_ne_zero) hcm hcp
   rw [index_scalarCauchyRiemannOperator_smoothSegmentPath_pi hcm,
     index_scalarCauchyRiemannOperator_smoothSegmentPath_pi hcp] at h
   linear_combination -h
@@ -552,7 +553,8 @@ theorem index_floerSobolevOperator_div_two_mul_norm_sq_eq_orbitConleyZehnderInde
           (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) := by
   rw [index_floerSobolevOperator_div_two_mul_norm_sq hcm hcp hcyl hJ hKs hKt hJc hu hum hδm hup
     hδp, orbitConleyZehnderIndex_mul_norm_sq, orbitConleyZehnderIndex_mul_norm_sq,
-    ceil_div_two_div_pi hcm, ceil_div_two_div_pi hcp, div_div, div_div]
+    div_div, div_div, ceil_div_eq_floor_div_add_one two_pi_pos.ne' hcm,
+    ceil_div_eq_floor_div_add_one two_pi_pos.ne' hcp]
   push_cast
   ring
 
