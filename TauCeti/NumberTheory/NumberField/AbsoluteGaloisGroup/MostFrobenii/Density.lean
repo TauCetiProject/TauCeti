@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 
@@ -20,7 +20,7 @@ any finite exceptional set shows that every nonempty open subset of `G_F` contai
 Frobenius of a Frobenius datum (`IsOpen.exists_frobeniusDatum_mem`).
 
 Specializing the abstract density implication `Filter.Eventually.dense_of_mostFrobeniiOf` from
-`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii` to `mostFrobenii F` yields
+`TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Basic` to `mostFrobenii F` yields
 `Filter.Eventually.dense_of_mostFrobenii` and properness (`NeBot`) of the localized filter
 `mostFrobeniiAt F g` (`TauCeti.GaloisRep.instNeBotMostFrobeniiAt`).
 
@@ -32,6 +32,8 @@ Specializing the abstract density implication `Filter.Eventually.dense_of_mostFr
   dense subset of `G_F`.
 * `TauCeti.GaloisRep.instNeBotMostFrobeniiAt`, `TauCeti.GaloisRep.instNeBotMostFrobenii`: the
   filters `mostFrobeniiAt F g` and `mostFrobenii F` are proper (`NeBot`).
+* `TauCeti.GaloisRep.eq_of_mostFrobenii_approx`: uniqueness of limits for two locally continuous
+  maps approximating the same place-indexed family along `mostFrobenii F`.
 
 ## References
 
@@ -100,5 +102,24 @@ instance instNeBotMostFrobeniiAt (g : Field.absoluteGaloisGroup F) :
 /-- The filter `mostFrobenii F` is proper (`NeBot`). -/
 instance instNeBotMostFrobenii : NeBot (mostFrobenii F) :=
   neBot_of_le (mostFrobeniiAt_le_mostFrobenii (1 : Field.absoluteGaloisGroup F))
+
+/-- Over a number field `F`, two maps into a Hausdorff topological additive group that are
+continuous at `x` and `x'` and approximate the same place-indexed family `a` in every neighborhood
+of `0` along `mostFrobenii F` agree whenever `j x = j' x'` and `j`, `j'` send neighborhoods of
+`x`, `x'` to neighborhoods of `j x`, `j' x'`. -/
+theorem eq_of_mostFrobenii_approx {H H' α : Type*} [TopologicalSpace H] [TopologicalSpace H']
+    [AddGroup α] [TopologicalSpace α] [IsTopologicalAddGroup α] [T2Space α]
+    {j : H → Field.absoluteGaloisGroup F} {j' : H' → Field.absoluteGaloisGroup F}
+    {x : H} {x' : H'} (hj : ∀ s ∈ 𝓝 x, j '' s ∈ 𝓝 (j x))
+    (hj' : ∀ s ∈ 𝓝 x', j' '' s ∈ 𝓝 (j' x'))
+    {c : H → α} (hc : ContinuousAt c x) {c' : H' → α} (hc' : ContinuousAt c' x')
+    {a : HeightOneSpectrum (𝓞 F) → α}
+    (h : ∀ U ∈ 𝓝 (0 : α), ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
+      ∀ z : H, j z = y.frob → c z - a y.place ∈ U)
+    (h' : ∀ U ∈ 𝓝 (0 : α), ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
+      ∀ z : H', j' z = y.frob → c' z - a y.place ∈ U)
+    (hxx' : j x = j' x') : c x = c' x' :=
+  tendsto_nhds_unique (tendsto_mostFrobeniiAt_of_approx hj hc h)
+    (hxx' ▸ tendsto_mostFrobeniiAt_of_approx hj' hc' h')
 
 end TauCeti.GaloisRep
