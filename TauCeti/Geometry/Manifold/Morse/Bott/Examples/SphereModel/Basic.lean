@@ -826,6 +826,13 @@ noncomputable def fourComponentSphereCycleZero :
     Subtype.ext (eq_zero_of_mem_totalDegree_coordinateGrading_of_neg (Subtype.property _)
       (by norm_num))⟩
 
+/-- The cycle `TauCeti.BottChainData.fourComponentSphereCycleZero` is the point class of `C₀`. -/
+@[simp]
+theorem val_fourComponentSphereCycleZero :
+    (fourComponentSphereCycleZero R : (fourComponentSphereComplex R).X 0).val =
+      Pi.single lowCircle (Pi.single 0 1) :=
+  (rfl)
+
 variable (R) in
 /-- The sum of the coefficients of the point classes of `C₀` and of `N` of a chain of total degree
 `0` of the four-component model. -/

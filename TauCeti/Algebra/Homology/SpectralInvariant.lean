@@ -341,6 +341,14 @@ theorem le_spectralInvariant_of_eq_bot (hI : Monotone I) {a : ℝ} (h : I a = �
     (a : EReal) ≤ spectralInvariant I σ :=
   le_spectralInvariant_of_notMem hI fun hσa ↦ hσ ((Submodule.mem_bot R).mp (h ▸ hσa))
 
+/-- The spectral invariant of a nonzero element is a level `c` at which it is represented, if the
+family vanishes at every level below `c`. -/
+theorem spectralInvariant_eq_of_mem_of_forall_lt_eq_bot {c : ℝ} (hσc : σ ∈ I c)
+    (h : ∀ a < c, I a = ⊥) (hσ : σ ≠ 0) : spectralInvariant I σ = c := by
+  refine le_antisymm (spectralInvariant_le_of_mem hσc) (le_spectralInvariant_iff.2 fun a ha ↦ ?_)
+  by_contra hac
+  exact hσ ((Submodule.mem_bot R).mp (h a (EReal.coe_lt_coe_iff.1 (not_le.1 hac)) ▸ ha))
+
 /-- **Spectrality for a closed set**, for an increasing filtration and an element which is not
 represented at some level and is represented at another: its spectral invariant is a real number
 in `S`. -/
