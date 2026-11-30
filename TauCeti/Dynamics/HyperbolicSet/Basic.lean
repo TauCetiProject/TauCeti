@@ -116,6 +116,14 @@ def IsAnosov [IsManifold I 1 M] (f : M ≃ₘ^1⟮I, I⟯ M) : Prop :=
 
 variable {I}
 
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+/-- A family of subspaces of the tangent spaces at the points of a set `Λ` takes equal values at
+equal base points. -/
+theorem tangentSubspace_congr {Λ : Set M} (P : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M)))
+    {x y : Λ} (h : (x : M) = y) : P x = P y := by
+  obtain rfl : x = y := Subtype.ext h
+  rfl
+
 namespace HyperbolicSplitting
 
 variable {f : M ≃ₘ^1⟮I, I⟯ M} {Λ Λ' : Set M}
@@ -150,6 +158,16 @@ def mono (S : HyperbolicSplitting I f Λ) (h : Λ' ⊆ Λ) (hf : MapsTo f Λ' Λ
   map_unstable x := S.map_unstable (inclusion h x)
   norm_stable_le x := S.norm_stable_le (inclusion h x)
   norm_unstable_le x := S.norm_unstable_le (inclusion h x)
+
+/-- Stable subspaces of a hyperbolic splitting at equal base points agree. -/
+theorem stable_congr (S : HyperbolicSplitting I f Λ) {x y : Λ} (h : (x : M) = y) :
+    S.stable x = S.stable y :=
+  tangentSubspace_congr S.stable h
+
+/-- Unstable subspaces of a hyperbolic splitting at equal base points agree. -/
+theorem unstable_congr (S : HyperbolicSplitting I f Λ) {x y : Λ} (h : (x : M) = y) :
+    S.unstable x = S.unstable y :=
+  tangentSubspace_congr S.unstable h
 
 variable (I f) in
 /-- The trivial hyperbolic splitting over the empty set, with zero subspaces, `C = 1` and
