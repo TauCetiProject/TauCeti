@@ -36,7 +36,7 @@ of a self-map of the sphere (`TauCeti.exists_reducedSingularHomologyFunctor_map_
   Example 2.40 (Moore spaces).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
