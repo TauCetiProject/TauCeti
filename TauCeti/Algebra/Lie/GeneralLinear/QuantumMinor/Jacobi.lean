@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Alternating
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Centrality
+import TauCeti.Algebra.Polynomial.HasUniqueDiv
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Polynomial
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Row
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Polynomial
@@ -173,12 +174,9 @@ private theorem vecMul_injective_quantumMinor_polynomial (E : Matrix ι ι A) (v
   funext j
   simpa only [Function.comp_apply, σ.symm_apply_apply] using congrFun (hP hxy) (σ j)
 
-/-- Quantum Jacobi identity in oriented tuple form. Move the two row labels to be deleted to
-the end (`r`, `s`), and move the first column label to be deleted to the end of the column
-tuple `C`. The other deleted column is `p`. If `p` is the last position, the two columns
-coincide and the answer is zero; otherwise the answer is the full determinant times the
-minor with both rows and both columns deleted. The tuple order absorbs the orientation signs. -/
-theorem quantumMinor_jacobi [HasUniqueDiv A]
+-- Both cases of the quantum Jacobi identity at once: the deleted column `p` is either an
+-- interior position (`Fin.snoc` at `j.castSucc`) or the last one, where the answer is zero.
+private theorem quantumMinor_jacobi_snoc [HasUniqueDiv A]
     (E : Matrix ι ι A) (hE : E.HasMatrixUnitLieRelations)
     (u : K) (a : Fin n → ι) (r s : ι) (σ : Equiv.Perm (Fin (n + 2))) (p : Fin (n + 2)) :
     let R : Fin (n + 2) → ι := Fin.snoc (Fin.snoc a r) s
@@ -192,8 +190,6 @@ theorem quantumMinor_jacobi [HasUniqueDiv A]
   dsimp only
   by_cases hR : Function.Injective (Fin.snoc (Fin.snoc a r) s : Fin (n + 2) → ι)
   · let F : Matrix ι ι A[X] := E.map Polynomial.C + diagonal (fun _ ↦ X)
-    let coeffs : A[X] ≃+ (ℕ →₀ A) := AddMonoidAlgebra.coeffAddEquiv
-    let : HasUniqueDiv A[X] := coeffs.injective.hasUniqueDiv coeffs.toAddMonoidHom
     have hF : F.HasMatrixUnitLieRelations := hE.map_C_add_diagonal_X
     have hT := E.vecMul_injective_quantumMinor_polynomial (u + 1)
       (Fin.snoc (Fin.snoc a r) s) hR σ
@@ -226,5 +222,41 @@ theorem quantumMinor_jacobi [HasUniqueDiv A]
       rcases h with hr | hs
       · simp [E.quantumMinor_eq_zero_of_not_injective_left _ _ _ hr]
       · simp [E.quantumMinor_eq_zero_of_not_injective_left _ _ _ hs]
+
+/-- Quantum Jacobi identity in oriented tuple form. Move the two row labels to be deleted to
+the end (`r`, `s`) of the row tuple `R = Fin.snoc (Fin.snoc a r) s`, and move the first column
+label to be deleted to the end of the column tuple `C = R ∘ σ`. If the other deleted column is
+at an interior position `j.castSucc`, the alternating sum of products of minors is the full
+determinant times the minor with both rows and both columns deleted. The tuple order absorbs
+the orientation signs. See `quantumMinor_jacobi_last` for the case where the two deleted columns
+coincide. -/
+theorem quantumMinor_jacobi [HasUniqueDiv A]
+    (E : Matrix ι ι A) (hE : E.HasMatrixUnitLieRelations)
+    (u : K) (a : Fin n → ι) (r s : ι) (σ : Equiv.Perm (Fin (n + 2))) (j : Fin (n + 1)) :
+    E.quantumMinor (u + 1) (Fin.snoc a r) (Fin.init (Fin.snoc (Fin.snoc a r) s ∘ σ)) *
+        E.quantumMinor u (Fin.snoc a s) (j.castSucc.removeNth (Fin.snoc (Fin.snoc a r) s ∘ σ)) -
+      E.quantumMinor (u + 1) (Fin.snoc a s) (Fin.init (Fin.snoc (Fin.snoc a r) s ∘ σ)) *
+        E.quantumMinor u (Fin.snoc a r) (j.castSucc.removeNth (Fin.snoc (Fin.snoc a r) s ∘ σ)) =
+      E.quantumMinor (u + 1) (Fin.snoc (Fin.snoc a r) s) (Fin.snoc (Fin.snoc a r) s ∘ σ) *
+        E.quantumMinor u a (j.removeNth (Fin.init (Fin.snoc (Fin.snoc a r) s ∘ σ))) := by
+  have h := E.quantumMinor_jacobi_snoc hE u a r s σ j.castSucc
+  dsimp only at h
+  rwa [Fin.snoc_castSucc] at h
+
+/-- The degenerate case of the quantum Jacobi identity (`quantumMinor_jacobi`): if the second
+deleted column is the last position of `C = R ∘ σ`, it coincides with the first one and the
+alternating sum of products of minors vanishes. -/
+theorem quantumMinor_jacobi_last [HasUniqueDiv A]
+    (E : Matrix ι ι A) (hE : E.HasMatrixUnitLieRelations)
+    (u : K) (a : Fin n → ι) (r s : ι) (σ : Equiv.Perm (Fin (n + 2))) :
+    E.quantumMinor (u + 1) (Fin.snoc a r) (Fin.init (Fin.snoc (Fin.snoc a r) s ∘ σ)) *
+        E.quantumMinor u (Fin.snoc a s)
+          ((Fin.last (n + 1)).removeNth (Fin.snoc (Fin.snoc a r) s ∘ σ)) -
+      E.quantumMinor (u + 1) (Fin.snoc a s) (Fin.init (Fin.snoc (Fin.snoc a r) s ∘ σ)) *
+        E.quantumMinor u (Fin.snoc a r)
+          ((Fin.last (n + 1)).removeNth (Fin.snoc (Fin.snoc a r) s ∘ σ)) = 0 := by
+  have h := E.quantumMinor_jacobi_snoc hE u a r s σ (Fin.last (n + 1))
+  dsimp only at h
+  rwa [Fin.snoc_last] at h
 
 end Matrix
