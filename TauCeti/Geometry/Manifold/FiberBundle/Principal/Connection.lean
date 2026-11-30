@@ -187,15 +187,22 @@ variable [PrincipalBundle G P]
 
 variable (G P) in
 /-- The base point of a point of the charted total space. -/
-private abbrev proj (x : ManifoldTotalSpace G P) : B :=
+abbrev proj (x : ManifoldTotalSpace G P) : B :=
   ((ManifoldTotalSpace.homeomorph G P).symm x).proj
 
 omit [TopologicalSpace B] [TopologicalSpace G] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
   [PrincipalBundle G P] in
 /-- The right action preserves base points. -/
-private theorem proj_op_smul (g : G) (x : ManifoldTotalSpace G P) :
+theorem proj_op_smul (g : G) (x : ManifoldTotalSpace G P) :
     proj G P (op g • x) = proj G P x := by
   rw [proj, ManifoldTotalSpace.homeomorph_symm_smul]
+
+omit [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P] in
+/-- The base point depends differentiably on the point of the total space. -/
+theorem mdifferentiableAt_proj (x : ManifoldTotalSpace G P) :
+    MDifferentiableAt (IB.prod IG) IB (proj G P) x :=
+  (ManifoldTotalSpace.contMDiff_proj 1 G P IB IG x).mdifferentiableAt one_ne_zero
 
 omit [PrincipalBundle G P] in
 /-- **Gluing connection forms with a partition of unity.** Let `ρ` be a smooth partition of unity
@@ -207,11 +214,10 @@ theorem isConnectionForm_of_apply_eq_sum_finsupport_smul {ι : Type*}
     {ρ : SmoothPartitionOfUnity ι IB B univ}
     {ψ : ι → RoughForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-    (hA : ∀ x, A.val x = ∑ k ∈ ρ.finsupport ((ManifoldTotalSpace.homeomorph G P).symm x).proj,
-      ρ k ((ManifoldTotalSpace.homeomorph G P).symm x).proj • ψ k x)
-    (hrep : ∀ k x, ((ManifoldTotalSpace.homeomorph G P).symm x).proj ∈ tsupport (ρ k) →
+    (hA : ∀ x, A.val x = ∑ k ∈ ρ.finsupport (proj G P x), ρ k (proj G P x) • ψ k x)
+    (hrep : ∀ k x, proj G P x ∈ tsupport (ρ k) →
       ∀ ξ : GroupLieAlgebra IG G, ψ k x ![rightFundamentalVectorField (IB.prod IG) ξ x] = ξ)
-    (heqv : ∀ k x, ((ManifoldTotalSpace.homeomorph G P).symm x).proj ∈ tsupport (ρ k) →
+    (heqv : ∀ k x, proj G P x ∈ tsupport (ρ k) →
       ∀ (g : G) (v : TangentSpace (IB.prod IG) x),
         ψ k (op g • x) ![mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v] =
           Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (ψ k x ![v])) :
@@ -226,9 +232,8 @@ theorem isConnectionForm_of_apply_eq_sum_finsupport_smul {ι : Type*}
   · rw [hA, ContinuousAlternatingMap.sum_apply]
     simp only [ContinuousAlternatingMap.smul_apply]
     exact ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ _) fun k hk ↦ hrep k x (hmem hk) ξ
-  · have hproj : ((ManifoldTotalSpace.homeomorph G P).symm (op g • x)).proj = proj G P x :=
-      proj_op_smul g x
-    rw [hA, hA, hproj, ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.sum_apply]
+  · rw [hA, hA, proj_op_smul, ContinuousAlternatingMap.sum_apply,
+      ContinuousAlternatingMap.sum_apply]
     -- The adjoint action is read as a linear map of the model space, where the sum lives.
     refine (Finset.sum_congr rfl fun k hk ↦ ?_).trans
       (map_sum (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm

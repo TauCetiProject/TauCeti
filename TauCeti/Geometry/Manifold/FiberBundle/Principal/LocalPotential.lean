@@ -236,7 +236,7 @@ omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 smooth. -/
 private theorem contMDiffAt_relCoord (hU : IsOpen U)
     (hσ : ContMDiffOn IB (IB.prod IG) ∞ (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ b⟩) U)
-    {x : ManifoldTotalSpace G P} (hx : ((ManifoldTotalSpace.homeomorph G P).symm x).proj ∈ U) :
+    {x : ManifoldTotalSpace G P} (hx : proj G P x ∈ U) :
     ContMDiffAt (IB.prod IG) IG ∞ (relCoord σ) x :=
   (contMDiffOn_division_section hσ).contMDiffAt
     ((hU.preimage (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous).mem_nhds hx)
@@ -250,8 +250,7 @@ private def localConnectionForm (σ : ∀ b, P b) (a : RoughForm IB B EG 1) :
       (RoughForm.ofFunction (IB.prod IG) fun x ↦
         -- `GroupLieAlgebra IG G` reduces to the model `EG`; the ascription exposes it.
         show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) (relCoord σ x)⁻¹)
-      (mpullback (IB.prod IG) IB
-        (fun x : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm x).proj) a) +
+      (mpullback (IB.prod IG) IB (proj G P) a) +
     mpullback (IB.prod IG) IG (relCoord σ) (leftMaurerCartanForm IG G).val
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B]
@@ -261,9 +260,7 @@ private theorem localConnectionForm_apply_sub (a : RoughForm IB B EG 1)
     localConnectionForm IG σ a x ![v] -
         mpullback (F := EG) (IB.prod IG) IG (relCoord σ) (leftMaurerCartanForm IG G).val x ![v] =
       Lie.adjointContinuousLinearMap (I := IG) (relCoord σ x)⁻¹
-        (mpullback (F := EG) (IB.prod IG) IB
-          (fun y : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm y).proj) a x
-          ![v]) := by
+        (mpullback (F := EG) (IB.prod IG) IB (proj G P) a x ![v]) := by
   rw [localConnectionForm, Pi.add_apply, ContinuousAlternatingMap.add_apply, add_sub_cancel_right,
     RoughForm.wedgeWith_apply_zero_left, RoughForm.ofFunction_apply,
     ContinuousLinearMap.id_apply]
@@ -277,7 +274,7 @@ private theorem contMDiffAt_localConnectionForm (hU : IsOpen U)
     {a : RoughForm IB B EG 1}
     (ha : ContMDiffOn IB (IB.prod 𝓘(ℝ, EB [⋀^Fin 1]→L[ℝ] EG)) ∞
       (fun b ↦ TotalSpace.mk' (EB [⋀^Fin 1]→L[ℝ] EG) b (a b)) U)
-    {x : ManifoldTotalSpace G P} (hxU : ((ManifoldTotalSpace.homeomorph G P).symm x).proj ∈ U) :
+    {x : ManifoldTotalSpace G P} (hxU : proj G P x ∈ U) :
     ContMDiffAt (IB.prod IG) ((IB.prod IG).prod 𝓘(ℝ, (EB × EG) [⋀^Fin 1]→L[ℝ] EG)) ∞
       (fun y ↦ TotalSpace.mk' ((EB × EG) [⋀^Fin 1]→L[ℝ] EG) y (localConnectionForm IG σ a y))
       x := by
@@ -286,8 +283,8 @@ private theorem contMDiffAt_localConnectionForm (hU : IsOpen U)
       (fun y ↦ show EG →L[ℝ] EG from Lie.adjointContinuousLinearMap (I := IG) (relCoord σ y)⁻¹) x :=
     (Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G) _).comp x hrel.inv
   have hpot := ContMDiffAt.mpullback_form (I := IB.prod IG) (I' := IB) (x := x)
-    (f := fun y : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm y).proj)
-    (ha.contMDiffAt (hU.mem_nhds hxU)) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG x)
+    (f := proj G P) (ha.contMDiffAt (hU.mem_nhds hxU))
+    (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG x)
     (by simp)
   have hθ := ((leftMaurerCartanForm IG G).contMDiff (relCoord σ x)).mpullback_form hrel
     (by simp)
@@ -304,8 +301,9 @@ private theorem localConnectionForm_apply_rightFundamentalVectorField (a : Rough
   rw [eq_add_of_sub_eq h, mpullback_apply_one, mpullback_apply_one,
     mfderiv_proj_rightFundamentalVectorField,
     mfderiv_rightFundamentalVectorField_of_apply_op_smul hd (relCoord_op_smul σ x),
-    leftMaurerCartanForm_apply_mulInvariantVectorField, ← Matrix.zero_empty,
-    Matrix.cons_zero_zero, ContinuousAlternatingMap.map_zero]
+    leftMaurerCartanForm_apply_mulInvariantVectorField,
+    -- `dπ` kills the fundamental vector field, so the potential is evaluated on the zero vector.
+    ContinuousAlternatingMap.map_coord_zero _ (m := ![0]) 0 rfl]
   -- The adjoint operator is read as a linear map of the model space, where the values live.
   have key (L : EG →L[ℝ] EG) (X : EG) : L 0 + X = X := by rw [map_zero, zero_add]
   exact key _ ξ
@@ -324,23 +322,13 @@ private theorem localConnectionForm_apply_mfderiv_op_smul (a : RoughForm IB B EG
   have h₂ := localConnectionForm_apply_sub (σ := σ) a x v
   have hsmul : MDifferentiableAt (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x :=
     (contMDiff_const_smul (I := IB.prod IG) (n := 1) (op g) x).mdifferentiableAt one_ne_zero
-  have hπ (y : ManifoldTotalSpace G P) : MDifferentiableAt (IB.prod IG) IB
-      (fun y : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm y).proj) y :=
-    (ManifoldTotalSpace.contMDiff_proj 1 G P IB IG y).mdifferentiableAt one_ne_zero
   -- The base point is invariant under the action, so the potential term is pulled back along the
   -- same projection.
-  have hproj : (fun y : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm y).proj)
-      ∘ (fun y ↦ op g • y) =
-      fun y : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm y).proj :=
-    funext fun y ↦ by simp
-  have hpot := mpullback_comp_at (F := EG) hsmul (hπ _) a
-  rw [hproj] at hpot
-  have hpot' : mpullback (F := EG) (IB.prod IG) IB
-        (fun y : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm y).proj) a
+  have hpot := mpullback_comp_at (F := EG) hsmul (mdifferentiableAt_proj _) a
+  rw [show proj G P ∘ (fun y ↦ op g • y) = proj G P from funext (proj_op_smul g)] at hpot
+  have hpot' : mpullback (F := EG) (IB.prod IG) IB (proj G P) a
         (op g • x) ![mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v] =
-      mpullback (F := EG) (IB.prod IG) IB
-        (fun y : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm y).proj) a x
-        ![v] := by
+      mpullback (F := EG) (IB.prod IG) IB (proj G P) a x ![v] := by
     rw [← mpullback_apply_one (fun y ↦ op g • y), ← hpot]
   have hθ : mpullback (F := EG) (IB.prod IG) IG (relCoord σ) (leftMaurerCartanForm IG G).val
         (op g • x) ![mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v] =
@@ -381,20 +369,16 @@ private theorem localConnectionForm_apply_mfderiv_of_sub_eq (hU : IsOpen U)
   have hs'b : MDifferentiableAt IB (IB.prod IG) s' b :=
     (hσ'.contMDiffAt (hU'.mem_nhds hbU')).mdifferentiableAt (by simp)
   have hrel : MDifferentiableAt (IB.prod IG) IG (relCoord σ) (s' b) :=
-    (contMDiffAt_relCoord hU hσ (by simpa [s'] using hbU)).mdifferentiableAt (by simp)
-  have hπ : MDifferentiableAt (IB.prod IG) IB
-      (fun y : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm y).proj)
-      (s' b) :=
-    (ManifoldTotalSpace.contMDiff_proj 1 G P IB IG _).mdifferentiableAt one_ne_zero
+    (contMDiffAt_relCoord hU hσ (by simpa [s', proj] using hbU)).mdifferentiableAt (by simp)
   -- Along `σ'`, the relative fibre coordinate is the division map from `σ` to `σ'`, so `σ'` is
   -- `σ` translated by it.
   have hcomp : relCoord σ ∘ s' = fun y ↦ division G (σ y) (σ' y) :=
     funext fun y ↦ relCoord_homeomorph σ y (σ' y)
-  have hsπ : (fun y : ManifoldTotalSpace G P ↦ ((ManifoldTotalSpace.homeomorph G P).symm y).proj)
-      ∘ s' = id :=
-    funext fun y ↦ by simp [s']
+  have hsπ : proj G P ∘ s' = id :=
+    funext fun y ↦ by simp [s', proj]
   have h := localConnectionForm_apply_sub (σ := σ) a (s' b) (mfderiv IB (IB.prod IG) s' b v)
-  rw [eq_add_of_sub_eq h, ← mpullback_apply_one s', ← mpullback_comp_at hs'b hπ, hsπ,
+  rw [eq_add_of_sub_eq h, ← mpullback_apply_one s',
+    ← mpullback_comp_at hs'b (mdifferentiableAt_proj _), hsπ,
     mpullback_id, ← mpullback_apply_one s', ← mpullback_comp_at hs'b hrel, hcomp,
     relCoord_homeomorph]
   have hg : MDifferentiableAt IB IG (fun y ↦ division G (σ y) (σ' y)) b := by
@@ -413,8 +397,7 @@ variable (IG) in
 `ρ` on the base. -/
 private def gluedForm (ρ : SmoothPartitionOfUnity ι IB B) (σ : ι → ∀ b, P b)
     (a : ι → RoughForm IB B EG 1) : RoughForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 :=
-  fun x ↦ ∑ i ∈ ρ.finsupport ((ManifoldTotalSpace.homeomorph G P).symm x).proj,
-    ρ i ((ManifoldTotalSpace.homeomorph G P).symm x).proj • localConnectionForm IG (σ i) (a i) x
+  fun x ↦ ∑ i ∈ ρ.finsupport (proj G P x), ρ i (proj G P x) • localConnectionForm IG (σ i) (a i) x
 
 /-- The glued form is a connection form, given sections `σ i` smooth over the open sets `U i`. -/
 private theorem isConnectionForm_gluedForm (hU : ∀ i, IsOpen (U i))
@@ -422,14 +405,13 @@ private theorem isConnectionForm_gluedForm (hU : ∀ i, IsOpen (U i))
       (fun b ↦ ManifoldTotalSpace.homeomorph G P ⟨b, σ i b⟩) (U i))
     (hρ : ρ.IsSubordinate U) {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
     (hA : A.val = gluedForm IG ρ σ a) : IsConnectionForm A := by
-  have hrel {i : ι} {x : ManifoldTotalSpace G P}
-      (hx : ((ManifoldTotalSpace.homeomorph G P).symm x).proj ∈ tsupport (ρ i)) :
+  have hrel {i : ι} {x : ManifoldTotalSpace G P} (hx : proj G P x ∈ tsupport (ρ i)) :
       MDifferentiableAt (IB.prod IG) IG (relCoord (σ i)) x :=
     (contMDiffAt_relCoord (hU i) (hσ i) (hρ i hx)).mdifferentiableAt (by simp)
   refine isConnectionForm_of_apply_eq_sum_finsupport_smul (congrFun hA)
     (fun i x hx ξ ↦ localConnectionForm_apply_rightFundamentalVectorField _ (hrel hx) ξ)
     fun i x hx g v ↦ localConnectionForm_apply_mfderiv_op_smul _ g (hrel hx) (hrel ?_) v
-  rwa [ManifoldTotalSpace.homeomorph_symm_smul]
+  rwa [proj_op_smul]
 
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- The local potentials of the glued form are the prescribed ones. -/
@@ -443,9 +425,8 @@ private theorem mpullback_gluedForm (hU : ∀ i, IsOpen (U i))
     (hρ : ρ.IsSubordinate U) {j : ι} {b : B} (hb : b ∈ U j) (v : TangentSpace IB b) :
     mpullback (F := EG) IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, σ j y⟩)
       (gluedForm IG ρ σ a) b ![v] = a j b ![v] := by
-  have hproj : ((ManifoldTotalSpace.homeomorph G P).symm
-      (ManifoldTotalSpace.homeomorph G P ⟨b, σ j b⟩)).proj = b := by
-    rw [Homeomorph.symm_apply_apply]
+  have hproj : proj G P (ManifoldTotalSpace.homeomorph G P ⟨b, σ j b⟩) = b := by
+    rw [proj, Homeomorph.symm_apply_apply]
   rw [mpullback_apply_one, gluedForm, hproj, ContinuousAlternatingMap.sum_apply]
   simp only [ContinuousAlternatingMap.smul_apply]
   refine ρ.sum_finsupport_smul_eq_of_forall_eq (mem_univ _) fun i hi ↦ ?_
@@ -499,7 +480,7 @@ theorem existsUnique_isConnectionForm_mpullback_eq [FiniteDimensional ℝ EB] [T
     fun A' ⟨hA', hpull'⟩ ↦ ?_⟩
   -- Over each point the two connection forms have the same local potential along some `σ i`.
   refine SmoothBundleForm.ext_eval₁ fun x w ↦ ?_
-  obtain ⟨i, hi⟩ := hcov ((ManifoldTotalSpace.homeomorph G P).symm x).proj
+  obtain ⟨i, hi⟩ := hcov (proj G P x)
   rw [hA'.apply_eq_of_mpullback_apply_eq hA
     (((hσ i).contMDiffAt ((hU i).mem_nhds hi)).mdifferentiableAt (by simp))
     (.of_forall fun y ↦ by simp)
