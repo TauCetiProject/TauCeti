@@ -74,14 +74,15 @@ maps `F_0, F_1, …` with `F_(2j) = N_j = R_c⁻¹ ∘ φ_(t_(j+1)) ∘ φ_(t_j)
 `F_(2K-1) ∘ ⋯ ∘ F_0` is exactly `φ_1 ∘ φ_0⁻¹`
 (`TauCeti.stripTwistChain_orbit_two_mul_self`). When every `φ_t`, `t ∈ [0, 1]`, maps the strip
 `ℝ × [0, 1]` and each of its boundary lines onto itself, commutes with the deck translation and has
-Jacobian determinant `1` on the strip, so do all `2K` factors
-(`TauCeti.stripTwistChain_mem_strip`, `TauCeti.stripTwistChain_apply_snd`,
+Jacobian determinant `1` on the strip, each of the `2K` factors maps the strip and each of its
+boundary lines into itself, commutes with the deck translation on the strip and has Jacobian
+determinant `1` there (`TauCeti.stripTwistChain_mem_strip`, `TauCeti.stripTwistChain_apply_snd`,
 `TauCeti.stripTwistChain_add_fst`, `TauCeti.det_fderiv_stripTwistChain`). If moreover the
 derivatives `Dφ_t(p)` are jointly continuous over the unit square and invariant under the deck
-translation, then for every twist `c > 0` there is `K > 0` such that the factors are alternately
-negative and positive twist maps: the first component of every factor is strictly increasing in
-`x` along each line `y = t`, and in `y ∈ [0, 1]` it is strictly decreasing for the factors `N_j`
-and strictly increasing for `R_c`
+translation, then for every twist `c > 0` there is `K > 0` such that the `2K` factors are
+alternately negative and positive twist maps: the first component of each of them is strictly
+increasing in `x` along each line `y = t`, and in `y ∈ [0, 1]` it is strictly decreasing for the
+factors `N_j` and strictly increasing for `R_c`
 (`TauCeti.exists_pos_forall_strictMono_stripTwistChain`). These are the monotonicity hypotheses of
 the closing defect of broken orbits of a chain of strip maps
 (`TauCeti.stripClosingDefect_lt_stripClosingDefect`).
@@ -500,10 +501,10 @@ theorem det_fderiv_stripTwistChain {k : ℕ} (hk : k < 2 * K) {q : ℝ × ℝ}
 homeomorphisms of the plane, each mapping the strip `ℝ × [0, 1]` onto itself, with Jacobian
 determinant `1` at the points of the strip, with derivatives `Dφ_t(p)` jointly continuous
 over the unit square and invariant under the deck translation `(x, y) ↦ (x + 1, y)`. Then for every
-twist `c > 0` there is `K > 0` such that on the strip the first component `X` of every factor of
-the twist chain of `φ` is strictly increasing in `x` along every line `y = t`, `t ∈ [0, 1]`, and in
-`y ∈ [0, 1]` it is strictly decreasing for the factors `N_j` of even index and strictly increasing
-for the shears `R_c` of odd index. -/
+twist `c > 0` there is `K > 0` such that on the strip the first component `X` of every one of
+the first `2K` factors of the twist chain of `φ` is strictly increasing in `x` along every line
+`y = t`, `t ∈ [0, 1]`, and in `y ∈ [0, 1]` it is strictly decreasing for the factors `N_j` of even
+index and strictly increasing for the shears `R_c` of odd index. -/
 theorem exists_pos_forall_strictMono_stripTwistChain
     (hD : ContinuousOn (fun q : ℝ × ℝ × ℝ ↦ fderiv ℝ (φ q.1) q.2)
       (Icc 0 1 ×ˢ (Icc 0 1 ×ˢ Icc 0 1)))
