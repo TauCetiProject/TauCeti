@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Pushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
+import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
 
 /-!
 # External tensor products of distribution densities on manifolds
@@ -350,14 +350,13 @@ theorem tensorProduct_swapCLM {A' : Type*} [NormedCommRing A'] [NormedAlgebra �
     (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] A')
     (Φ : BundleTest (J.prod I) ℝ (Trivial (N × M) ℝ)) :
     tensorProduct S T (swapCLM Φ) = tensorProduct T S Φ := by
-  -- Both sides are functionals on the tests on `N × M` which agree on tensor products. The
+  -- `T ⊠ S` is the kernel of the transpose of `(φ, ψ) ↦ S φ * T ψ`, whose kernel is `S ⊠ T`. The
   -- functionals `→L_c[ℝ]` of compact convergence are a type synonym of `→L[ℝ]`, read as such by
-  -- `TauCeti.BundleTest.ext_tensor` as in `TauCeti.BundleTest.eq_tensorProduct_iff`.
-  have h : (tensorProduct S T : BundleTest (I.prod J) ℝ (Trivial (M × N) ℝ) →L[ℝ] A').comp
-      swapCLM = (tensorProduct T S : BundleTest (J.prod I) ℝ (Trivial (N × M) ℝ) →L[ℝ] A') :=
-    ext_tensor fun ψ φ ↦ (congrArg (tensorProduct S T) (swapCLM_tensor ψ φ)).trans <|
-      (tensorProduct_tensor S T φ ψ).trans <|
-        (mul_comm _ _).trans (tensorProduct_tensor T S ψ φ).symm
-  exact DFunLike.congr_fun h Φ
+  -- `TauCeti.BundleTest.eq_comp_swapCLM_of_tensor` as in `TauCeti.BundleTest.eq_tensorProduct_iff`.
+  have h := eq_comp_swapCLM_of_tensor (B := fun φ ψ ↦ S φ * T ψ)
+    (K := (tensorProduct S T : BundleTest (I.prod J) ℝ (Trivial (M × N) ℝ) →L[ℝ] A'))
+    (K' := (tensorProduct T S : BundleTest (J.prod I) ℝ (Trivial (N × M) ℝ) →L[ℝ] A'))
+    (tensorProduct_tensor S T) fun ψ φ ↦ (tensorProduct_tensor T S ψ φ).trans (mul_comm _ _)
+  exact (DFunLike.congr_fun h Φ).symm
 
 end TauCeti.BundleTest
