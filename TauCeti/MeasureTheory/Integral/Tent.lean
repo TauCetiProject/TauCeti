@@ -80,9 +80,9 @@ theorem mul_measureReal_closedBall_le_integral_max_sub_dist (y : X) (t : ℝ) :
     (setIntegral_le_integral (integrable_max_sub_dist y t) (ae_of_all _ fun _ ↦ le_max_right _ _))
 
 omit [ProperSpace X] [OpensMeasurableSpace X] in
-/-- On a product of pseudo-metric spaces, the product of the tents of heights `r ≤ t` about `x₀`
-and `y₀` integrates, against any measure `ν`, to at most `r t` times the measure of the closed ball
-of radius `t` about `(x₀, y₀)`. -/
+/-- On a product of pseudo-metric spaces, for `0 ≤ r ≤ t`, the product of the tents of heights
+`r` and `t` about `x₀` and `y₀` integrates, against any measure `ν` giving finite mass to the
+closed ball of radius `t` about `(x₀, y₀)`, to at most `r t` times the measure of that ball. -/
 theorem integral_max_sub_dist_mul_max_sub_dist_le {Y : Type*} [PseudoMetricSpace Y]
     [MeasurableSpace Y] [OpensMeasurableSpace (X × Y)] (ν : Measure (X × Y)) (x₀ : X) (y₀ : Y)
     {r t : ℝ} (hr : 0 ≤ r) (hrt : r ≤ t) (hK : ν (closedBall (x₀, y₀) t) ≠ ⊤) :
