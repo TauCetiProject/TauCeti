@@ -42,6 +42,8 @@ theorem completion (hI : IsItoIntegral ℱ P W H I) :
   exists_approx t := by
     obtain ⟨n, τ, a, hτ, ha, henergy, hgains⟩ := hI.exists_approx t
     exact ⟨n, τ, a, hτ, fun k j hj ↦ by
+      -- `(ℱ.monoAmbient h) t` is `ℱ t` and `NullMeasurableSpace Ω P` is `Ω` definitionally,
+      -- which `simp [Filtration.monoAmbient_apply]` cannot rewrite at implicit transparency.
       change StronglyMeasurable[ℱ (τ k j)] (a k j)
       exact ha k j hj,
       fun ε hε ↦ (henergy ε hε).congr fun _ ↦ Measure.completion_apply _ _,

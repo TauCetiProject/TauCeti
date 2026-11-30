@@ -190,7 +190,8 @@ private theorem exists_martingale_sq_sub_ae_eq (hW : IsFilteredPreBrownianReal �
   refine ⟨Z, hZ, hIZ, hZmem, martingale_of_tendsto_eLpNorm_one
     (X := fun k t ω ↦ (h.elem k).integral W t ω ^ 2 - B k t ω)
     (fun k ↦ by
-      simpa only [B, ElementaryIntegrand.integral, ElementaryIntegrand.toProcess,
+      simpa only [B, ElementaryIntegrand.integral_eq_simpleGains,
+        ElementaryIntegrand.toProcess_eq_simpleHolding,
         ← Finance.integral_sq_simpleHolding_timeMeasure (h.strictMonoOn_dates k).monotoneOn] using
         hW.martingale_sq_simpleGains_sub (h.strictMonoOn_dates k).monotoneOn
           (h.elem k).measurable_positions fun j hj ↦ (h.elem k).memLp_positions j hj)
@@ -202,7 +203,7 @@ private theorem exists_martingale_sq_sub_ae_eq (hW : IsFilteredPreBrownianReal �
       tendsto_eLpNorm_norm_sq_sub (hZmem t) (h.tendsto_eLpNorm_integral_sub (hZL t))
   have henergy_lim : Tendsto (fun k ↦ eLpNorm
       (fun ω ↦ B k t ω - ∫ s, H s ω ^ 2 ∂timeMeasure t) 1 P) atTop (𝓝 0) := by
-    simpa only [B, ElementaryIntegrand.toProcess, Real.norm_eq_abs, sq_abs] using
+    simpa only [B, ElementaryIntegrand.toProcess_eq_simpleHolding, Real.norm_eq_abs, sq_abs] using
       TauCeti.tendsto_eLpNorm_integral_norm_sq_sub (hH.memLp_timeMeasure t) (h.tendsto_holding t)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa only [zero_add] using hsq_lim.add henergy_lim) (fun _ ↦ zero_le) fun k ↦ ?_

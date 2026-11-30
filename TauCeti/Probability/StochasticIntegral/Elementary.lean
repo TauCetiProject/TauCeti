@@ -120,15 +120,23 @@ theorem memLp_positions {P : Measure Ω} [IsFiniteMeasure P] {p : ℝ≥0∞} (j
 
 /-- The predictable process represented by the bounded positions and their half-open
 trading intervals. It vanishes outside the finite grid. -/
-@[expose]
 def toProcess : ℝ≥0 → Ω → ℝ :=
   Finance.simpleHolding K.dates K.n K.positions
 
+/-- Defining equation for `ElementaryIntegrand.toProcess` in terms of `Finance.simpleHolding`. -/
+theorem toProcess_eq_simpleHolding :
+    K.toProcess = Finance.simpleHolding K.dates K.n K.positions := by
+  rw [toProcess]
+
 /-- The elementary integral against an arbitrary real process `X`, with terminal partial
 intervals truncated at the evaluation time. -/
-@[expose]
 def integral (X : ℝ≥0 → Ω → ℝ) : ℝ≥0 → Ω → ℝ :=
   Finance.simpleGains K.dates K.n K.positions X
+
+/-- Defining equation for `ElementaryIntegrand.integral` in terms of `Finance.simpleGains`. -/
+theorem integral_eq_simpleGains (X : ℝ≥0 → Ω → ℝ) :
+    K.integral X = Finance.simpleGains K.dates K.n K.positions X := by
+  rw [integral]
 
 /-- Presentations whose represented holdings agree `TauCeti.nnvolume`-almost everywhere along a
 sample path have identical elementary integrals at every time against any integrator. -/
@@ -227,7 +235,7 @@ theorem toProcess_def (t : ℝ≥0) (ω : Ω) :
   rw [toProcess, Finance.simpleHolding_def, ← Fin.sum_univ_eq_sum_range]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [← K.dates_coe i.castSucc, ← K.dates_coe i.succ, ← K.positions_coe i]
-  rfl
+  simp only [Fin.val_castSucc, Fin.val_succ]
 
 /-- Finite-sum formula for the elementary integral. -/
 theorem integral_def (X : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) :
@@ -236,7 +244,7 @@ theorem integral_def (X : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) :
   rw [integral, Finance.simpleGains_def, ← Fin.sum_univ_eq_sum_range]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [← K.dates_coe i.castSucc, ← K.dates_coe i.succ, ← K.positions_coe i]
-  rfl
+  simp only [Fin.val_castSucc, Fin.val_succ]
 
 /-- The predictable process of `ofTotal` equals `Finance.simpleHolding τ n a`. -/
 @[simp]
@@ -371,14 +379,14 @@ instance : Zero (ElementaryIntegrand ℱ) where
 
 /-- The empty presentation has zero intervals. -/
 @[simp]
-theorem n_zero : (0 : ElementaryIntegrand ℱ).n = 0 := by
-  simp [OfNat.ofNat, Zero.zero]
+theorem n_zero : (0 : ElementaryIntegrand ℱ).n = 0 :=
+  rfl
 
 /-- All grid points of the empty presentation are zero. -/
 @[simp]
 theorem grid_zero (i : Fin ((0 : ElementaryIntegrand ℱ).n + 1)) :
-    (0 : ElementaryIntegrand ℱ).grid i = 0 := by
-  simp [OfNat.ofNat, Zero.zero]
+    (0 : ElementaryIntegrand ℱ).grid i = 0 :=
+  rfl
 
 /-- All extended grid dates of the empty presentation are zero. -/
 theorem dates_zero (j : ℕ) : (0 : ElementaryIntegrand ℱ).dates j = 0 := by
@@ -416,24 +424,27 @@ instance : SMul ℝ (ElementaryIntegrand ℱ) where
 
 /-- Scaling preserves the number of intervals. -/
 @[simp]
-theorem n_smul (c : ℝ) : (c • K).n = K.n := by
-  simp [HSMul.hSMul, SMul.smul]
+theorem n_smul (c : ℝ) : (c • K).n = K.n :=
+  rfl
 
 /-- Scaling preserves the extended grid dates. -/
 @[simp]
 theorem dates_smul (c : ℝ) : (c • K).dates = K.dates := by
   ext j
-  simp [dates, HSMul.hSMul, SMul.smul]
+  simp only [dates, n_smul]
+  rfl
 
 /-- Scaling scales all extended positions. -/
 @[simp]
 theorem positions_smul (c : ℝ) : (c • K).positions = c • K.positions := by
   ext j ω
+  simp only [Pi.smul_apply, smul_eq_mul]
   by_cases hj : j < K.n
-  · simp only [positions, HSMul.hSMul, SMul.smul, hj, dite_true]
+  · rw [(c • K).positions_of_lt (by simpa [n_smul] using hj), K.positions_of_lt hj]
     rfl
-  · simp only [positions, HSMul.hSMul, SMul.smul, hj, dite_false]
-    exact (mul_zero c).symm
+  · rw [(c • K).positions_of_ge (by simpa [n_smul] using not_lt.mp hj),
+      K.positions_of_ge (not_lt.mp hj)]
+    simp
 
 /-- Scaling the presentation scales its represented process. -/
 @[simp]

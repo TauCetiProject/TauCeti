@@ -289,22 +289,36 @@ private theorem tendsto_measure_compl_goodEvent [IsFiniteMeasure P]
 private theorem exists_simpleHolding_stage_approx
     {Hseq U : ℕ → ℝ≥0 → Ω → ℝ}
     (hU : ∀ n, IsItoIntegral ℱ P W (Hseq n) (U n)) {t : ℝ≥0}
-    {G : ℕ → Set Ω} (hG_lim : Tendsto (fun m ↦ P (G m)ᶜ) atTop (𝓝 0)) (k : ℕ) :
-    ∃ m n σ a,
+    {G : ℕ → Set Ω} (hG_lim : Tendsto (fun m ↦ P (G m)ᶜ) atTop (𝓝 0)) :
+    ∃ (m n : ℕ → ℕ) (σ : ℕ → ℕ → ℝ≥0) (a : ℕ → ℕ → Ω → ℝ),
+      (∀ k, MonotoneOn (σ k) (Iic (n k))) ∧
+      (∀ k j, j < n k → StronglyMeasurable[ℱ (σ k j)] (a k j)) ∧
+      Tendsto (fun k : ℕ ↦ P (G (m k))ᶜ) atTop (𝓝 0) ∧
+      Tendsto (fun k : ℕ ↦ P {ω | ((k : ℝ≥0∞) + 1)⁻¹ ≤
+        ∫⁻ s, ‖Finance.simpleHolding (σ k) (n k) (a k) s ω - Hseq (m k) s ω‖ₑ ^ 2
+          ∂timeMeasure t}) atTop (𝓝 0) ∧
+      Tendsto (fun k : ℕ ↦ P {ω | ((k : ℝ≥0∞) + 1)⁻¹ ≤
+        edist (Finance.simpleGains (σ k) (n k) (a k) W t ω) (U (m k) t ω)}) atTop (𝓝 0) := by
+  have hstep (k : ℕ) : ∃ m n σ a,
       MonotoneOn σ (Iic n) ∧ (∀ j < n, StronglyMeasurable[ℱ (σ j)] (a j)) ∧
-      P (G m)ᶜ < ((k : ℝ≥0∞) + 1)⁻¹ / 2 ∧
+      P (G m)ᶜ < ((k : ℝ≥0∞) + 1)⁻¹ ∧
       P {ω | ((k : ℝ≥0∞) + 1)⁻¹ ≤ ∫⁻ s, ‖Finance.simpleHolding σ n a s ω - Hseq m s ω‖ₑ ^ 2
-          ∂timeMeasure t} < ((k : ℝ≥0∞) + 1)⁻¹ / 2 ∧
+          ∂timeMeasure t} < ((k : ℝ≥0∞) + 1)⁻¹ ∧
       P {ω | ((k : ℝ≥0∞) + 1)⁻¹ ≤ edist (Finance.simpleGains σ n a W t ω) (U m t ω)} <
-        ((k : ℝ≥0∞) + 1)⁻¹ / 2 := by
-  have hδ : 0 < ((k : ℝ≥0∞) + 1)⁻¹ := ENNReal.inv_pos.mpr (by simp)
-  have hhalf : 0 < ((k : ℝ≥0∞) + 1)⁻¹ / 2 := ENNReal.div_pos hδ.ne' (by norm_num)
-  obtain ⟨m, hm⟩ := (hG_lim.eventually (gt_mem_nhds hhalf)).exists
-  obtain ⟨n', σ', a', hσ', ha', hE', hM'⟩ := (hU m).exists_approx t
-  obtain ⟨j, hj1, hj2⟩ :=
-    (((hE' _ hδ).eventually (gt_mem_nhds hhalf)).and
-      ((hM' _ hδ).eventually (gt_mem_nhds hhalf))).exists
-  exact ⟨m, n' j, σ' j, a' j, hσ' j, ha' j, hm, hj1, hj2⟩
+        ((k : ℝ≥0∞) + 1)⁻¹ := by
+    have hδ : 0 < ((k : ℝ≥0∞) + 1)⁻¹ := ENNReal.inv_pos.mpr (by simp)
+    obtain ⟨m, hm⟩ := (hG_lim.eventually (gt_mem_nhds hδ)).exists
+    obtain ⟨n', σ', a', hσ', ha', hE', hM'⟩ := (hU m).exists_approx t
+    obtain ⟨j, hj1, hj2⟩ :=
+      (((hE' _ hδ).eventually (gt_mem_nhds hδ)).and
+        ((hM' _ hδ).eventually (gt_mem_nhds hδ))).exists
+    exact ⟨m, n' j, σ' j, a' j, hσ' j, ha' j, hm, hj1, hj2⟩
+  choose m n σ a hσ ha hGm hEk hMk using hstep
+  have hsqueeze {f : ℕ → ℝ≥0∞} (hf : ∀ k, f k < ((k : ℝ≥0∞) + 1)⁻¹) :
+      Tendsto f atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (ENNReal.tendsto_inv_natCast_add_nhds_zero 1) (fun _ ↦ zero_le) fun k ↦ (hf k).le
+  exact ⟨m, n, σ, a, hσ, ha, hsqueeze hGm, hsqueeze hEk, hsqueeze hMk⟩
 
 /-- If `I` is almost surely continuous and, along measurable random times `τ n → ⊤` almost surely,
 each stopped slice `stoppedProcess I (τ n) t` agrees almost surely at each time `t` with an Itô
@@ -326,26 +340,11 @@ theorem IsItoIntegral.of_stoppedProcess [IsFiniteMeasure P]
   have hdiff_meas (m : ℕ) : Measurable (fun p : ℝ≥0 × Ω ↦ Hseq m p.1 p.2 - H p.1 p.2) :=
     (((hU m).isStronglyPredictable.sub hH).mono ℱ.predictable_le_prod).measurable
   have hG_lim := tendsto_measure_compl_goodEvent hτ_meas hdiff_meas hτ hHeq t
-  choose m n σ a hσ ha hGm hEk hMk using exists_simpleHolding_stage_approx hU hG_lim
-  let rate (k : ℕ) : ℝ≥0∞ := ((k : ℝ≥0∞) + 1)⁻¹
-  have hinv : Tendsto rate atTop (𝓝 0) :=
+  obtain ⟨m, n, σ, a, hσ, ha, hGm', hEk', hMk'⟩ := exists_simpleHolding_stage_approx hU hG_lim
+  have hinv : Tendsto (fun k : ℕ ↦ ((k : ℝ≥0∞) + 1)⁻¹) atTop (𝓝 0) :=
     ENNReal.tendsto_inv_natCast_add_nhds_zero 1
-  have hinv_half : Tendsto (fun k ↦ rate k / 2) atTop (𝓝 0) := by
-    simpa only [div_eq_mul_inv, zero_mul] using
-      ENNReal.Tendsto.mul_const hinv (Or.inr (by norm_num))
-  have hGm' : Tendsto (fun k ↦ P (goodEvent τ Hseq H t (m k))ᶜ) atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hinv_half
-      (fun _ ↦ zero_le) fun k ↦ (hGm k).le
-  have hEk' : Tendsto (fun k ↦ P {ω | rate k ≤
-      ∫⁻ s, ‖Finance.simpleHolding (σ k) (n k) (a k) s ω - Hseq (m k) s ω‖ₑ ^ 2 ∂timeMeasure t})
-      atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hinv_half
-      (fun _ ↦ zero_le) fun k ↦ (hEk k).le
-  have hMk' : Tendsto (fun k ↦ P {ω | rate k ≤
-      edist (Finance.simpleGains (σ k) (n k) (a k) W t ω) (U (m k) t ω)}) atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hinv_half
-      (fun _ ↦ zero_le) fun k ↦ (hMk k).le
-  refine ⟨n, σ, a, hσ, ha, fun ε hε ↦ ?_, ?_⟩
+  refine ⟨n, σ, a, hσ, ha, fun ε hε ↦ ?_, fun ε hε ↦ ?_⟩
+  -- Energy branch: on `goodEvent`, `Hseq (m k)` agrees `timeMeasure t`-a.e. with `H`.
   · refine MeasureTheory.tendsto_measure_le_of_eventually_le
       ((hinv.eventually (gt_mem_nhds hε)).mono fun _ h ↦ h.le) hGm' hEk'
       (.of_forall fun k ω hω ↦ ?_)
@@ -357,27 +356,20 @@ theorem IsItoIntegral.of_stoppedProcess [IsFiniteMeasure P]
           ((hU (m k)).isStronglyPredictable.sub hH)).aemeasurable).mpr
         hGω.2
     exact (lintegral_congr_ae (hHeq_ae.mono fun _ hs ↦ by dsimp only at hs ⊢; rw [hs])).le
+  -- Gains branch: outside `N ∪ (goodEvent τ Hseq H t (m k))ᶜ`, `U (m k) t` agrees with `I t`.
   · let N : Set Ω := {ω | ¬ ∀ j, MeasureTheory.stoppedProcess I (τ j) t ω = U j t ω}
-    have hN : P N = 0 := ae_iff.mp ((ae_all_iff.mpr fun j ↦ hstop j t).mono fun ω hω j ↦ hω j)
-    refine TauCeti.tendstoInMeasure_of_tendsto_measure_rate_lt_edist hinv ?_
-    refine MeasureTheory.tendsto_measure_of_subset_biUnion_finset (Finset.univ : Finset (Fin 3))
-      (A := fun j k ↦ match j with
-        | 0 => N
-        | 1 => (goodEvent τ Hseq H t (m k))ᶜ
-        | 2 => {ω | rate k ≤ edist (Finance.simpleGains (σ k) (n k) (a k) W t ω) (U (m k) t ω)})
-      (fun j _ ↦ match j with
-        | 0 => by simp [hN]
-        | 1 => hGm'
-        | 2 => hMk')
-      (.of_forall fun k ω (hω : rate k < _) ↦ ?_)
-    by_cases hωN : ω ∈ N
-    · exact Set.mem_biUnion (Finset.mem_univ (0 : Fin 3)) hωN
-    · by_cases hωG : ω ∈ goodEvent τ Hseq H t (m k)
-      · refine Set.mem_biUnion (Finset.mem_univ (2 : Fin 3)) ?_
-        have h1 : MeasureTheory.stoppedProcess I (τ (m k)) t ω = U (m k) t ω :=
-          (not_not.mp hωN) (m k)
-        rw [MeasureTheory.stoppedProcess_eq_of_le hωG.1.le] at h1
-        exact hω.le.trans_eq (by rw [h1])
-      · exact Set.mem_biUnion (Finset.mem_univ (1 : Fin 3)) hωG
+    have hN : P N = 0 := ae_iff.mp ((ae_all_iff.mpr fun j ↦ hstop j t).mono fun _ hω j ↦ hω j)
+    have hB : Tendsto (fun k ↦ P (N ∪ (goodEvent τ Hseq H t (m k))ᶜ)) atTop (𝓝 0) :=
+      tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hGm' (fun _ ↦ zero_le)
+        fun k ↦ (measure_union_le _ _).trans_eq (by rw [hN, zero_add])
+    refine MeasureTheory.tendsto_measure_le_of_eventually_le
+      ((hinv.eventually (gt_mem_nhds hε)).mono fun _ h ↦ h.le) hB hMk'
+      (.of_forall fun k ω hω ↦ ?_)
+    have hωN : ∀ j, MeasureTheory.stoppedProcess I (τ j) t ω = U j t ω :=
+      not_not.mp fun h ↦ hω (Or.inl h)
+    have hωG : ω ∈ goodEvent τ Hseq H t (m k) := not_not.mp fun h ↦ hω (Or.inr h)
+    have h1 := hωN (m k)
+    rw [MeasureTheory.stoppedProcess_eq_of_le hωG.1.le] at h1
+    exact le_of_eq (congrArg (edist (Finance.simpleGains (σ k) (n k) (a k) W t ω)) h1)
 
 end TauCeti.Probability
