@@ -36,8 +36,8 @@ theorem finite_of_isArtinianRing (R : Type*) [CommRing R] [IsArtinianRing R]
   rw [hn, Ideal.zero_eq_bot] at this
   exact Finite.of_equiv _ (RingEquiv.quotientBot R).toEquiv
 
-/-- An Artinian commutative local ring with finite residue field is finite.
-This specializes `TauCeti.finite_of_isArtinianRing` using the unique maximal ideal. -/
+/-- An Artinian commutative local ring with finite residue field is finite,
+the local case of `TauCeti.finite_of_isArtinianRing`. -/
 theorem IsLocalRing.finite_of_isArtinianRing (R : Type*) [CommRing R] [IsLocalRing R]
     [IsArtinianRing R] [Finite (IsLocalRing.ResidueField R)] : Finite R := by
   apply TauCeti.finite_of_isArtinianRing

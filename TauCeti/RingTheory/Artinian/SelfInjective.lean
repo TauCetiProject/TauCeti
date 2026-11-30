@@ -16,10 +16,9 @@ annihilator. Consequently, when the ring is noetherian, annihilation reverses an
 the order on all ideals. The ascending chain condition therefore gives the descending
 chain condition.
 
-For a local ring with finite residue field, `TauCeti.IsLocalRing.finite_of_isArtinianRing`
-then proves that the ring is finite.
-Thus finite coefficient duality applies to noetherian self-injective local rings with
-finite residue field, without an additional finiteness assumption on the ring.
+Combined with `TauCeti.IsLocalRing.finite_of_isArtinianRing` in
+`TauCeti.RingTheory.Artinian.Cardinality`, this shows that a noetherian self-injective
+commutative local ring with finite residue field is finite.
 
 The double-annihilator theorem in `TauCeti.Algebra.Module.Injective.SelfInjective` uses the
 Ikeda--Nakayama annihilator criterion for self-injective rings.
