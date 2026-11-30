@@ -8,9 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Star.Unitary
 public import TauCeti.Algebra.Group.Hom.TwistedNorm
-import TauCeti.Algebra.Star.Unitary
-import Mathlib.Algebra.Star.UnitaryStarAlgAut
-import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.Algebra.Star.Aeval
 import Mathlib.Tactic.Group
 
 /-!
@@ -23,9 +21,9 @@ relation `a * z(x)ᴴ = z(x)` of base change for definite unitary groups.
 
 ## Main results
 
-* `Polynomial.IsRootQuotient`: the relation `a * star (aeval x z) = aeval x z`.
-* `Polynomial.commute_star_aeval_aeval`: if `x` is normal, `star (aeval x z)` commutes with
-  `aeval x w`.
+* `Polynomial.IsRootQuotient`: the relation `a * star (aeval x z) = aeval x z`, with
+  characterisation `Polynomial.isRootQuotient_iff`.
+* `Polynomial.isRootQuotient_one_one`: `1` is a root quotient of `1` at every `x`.
 * `Polynomial.IsRootQuotient.mul`: at a normal `x`, root quotients of `z` and `w` multiply to a
   root quotient of `z * w`.
 * `Polynomial.IsRootQuotient.eq_of_isUnit`: if `aeval x z` is a unit, root quotients of `z` at `x`
@@ -63,13 +61,14 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [StarRing A]
 def IsRootQuotient (z : R[X]) (x a : A) : Prop :=
   a * star (aeval x z) = aeval x z
 
-/-- At a normal element `x`, the adjoint of `aeval x z` commutes with `aeval x w`. -/
-theorem commute_star_aeval_aeval (x : A) [IsStarNormal x] (z w : R[X]) :
-    Commute (star (aeval x z)) (aeval x w) := by
-  have h : Commute (star x) (aeval x z) := Algebra.commute_of_mem_adjoin_singleton_of_commute
-    (aeval_mem_adjoin_singleton R x) (star_comm_self' x)
-  have h' : Commute (star (aeval x z)) x := by simpa using h.star_star.symm
-  exact Algebra.commute_of_mem_adjoin_singleton_of_commute (aeval_mem_adjoin_singleton R x) h'
+/-- `a` is a root quotient of `z` at `x` if and only if `a * star (aeval x z) = aeval x z`. -/
+theorem isRootQuotient_iff {z : R[X]} {x a : A} :
+    IsRootQuotient z x a ↔ a * star (aeval x z) = aeval x z :=
+  Iff.rfl
+
+/-- `1` is a root quotient of the constant polynomial `1` at every `x`. -/
+@[simp] theorem isRootQuotient_one_one (x : A) : IsRootQuotient (1 : R[X]) x 1 := by
+  simp [isRootQuotient_iff]
 
 namespace IsRootQuotient
 
@@ -79,7 +78,7 @@ variable {x a b : A} {z w : R[X]}
 `w`, then `a * b` is a root quotient of `z * w`. -/
 theorem mul [IsStarNormal x] (ha : IsRootQuotient z x a) (hb : IsRootQuotient w x b) :
     IsRootQuotient (z * w) x (a * b) := by
-  unfold IsRootQuotient at *
+  rw [isRootQuotient_iff] at *
   rw [map_mul, star_mul, ← mul_assoc, mul_assoc a, hb, mul_assoc,
     ← (commute_star_aeval_aeval x z w).eq, ← mul_assoc, ha]
 
@@ -96,24 +95,13 @@ theorem existsUnique_isRootQuotient {x : A} [IsStarNormal x] {z : R[X]}
     (hz : IsUnit (aeval x z)) : ∃! a : unitary A, IsRootQuotient z x (a : A) := by
   obtain ⟨u, hu⟩ := hz
   have hcomm : Commute (star (u : A)) u := hu ▸ commute_star_aeval_aeval x z z
-  have hmem : ((u * (star u)⁻¹ : Aˣ) : A) ∈ unitary A := by
-    refine Units.mem_unitary_iff_star_eq_inv.mpr ?_
-    have h : star (u : A) * ↑u⁻¹ = ↑u⁻¹ * star (u : A) := hcomm.units_inv_right.eq
-    simpa [mul_inv_rev] using h.symm
-  refine ⟨⟨_, hmem⟩, ?_, fun b hb ↦ Subtype.ext ?_⟩
-  · simp only [IsRootQuotient, ← hu]
+  have hmem : (u * ↑(star u)⁻¹ : A) ∈ unitary A :=
+    (Units.mul_inv_mem_unitary u (star u)).2 (Units.ext (by simpa using hcomm.eq))
+  have hroot : IsRootQuotient z x (u * ↑(star u)⁻¹ : A) := by
+    simp only [isRootQuotient_iff, ← hu]
     simp [mul_assoc, ← star_mul]
-  · refine IsRootQuotient.eq_of_isUnit (hu ▸ u.isUnit) hb ?_
-    simp only [IsRootQuotient, ← hu]
-    simp [mul_assoc, ← star_mul]
-
-/-- If `x * c = c * y` for a unitary `c`, then `aeval x z = c * aeval y z * star c`. -/
-theorem aeval_eq_mul_mul_star_of_mul_eq_mul {x y : A} {c : unitary A} (hc : x * c = c * y)
-    (z : R[X]) : aeval x z = c * aeval y z * star (c : A) := by
-  have hx : x = Unitary.conjStarAlgAut R A c y := by
-    simp [← hc, mul_assoc]
-  rw [hx, aeval_algHom_apply (Unitary.conjStarAlgAut R A c)]
-  rfl
+  exact ⟨⟨_, hmem⟩, hroot, fun b hb ↦
+    Subtype.ext (IsRootQuotient.eq_of_isUnit (hu ▸ u.isUnit) hb hroot)⟩
 
 namespace IsRootQuotient
 
@@ -123,7 +111,7 @@ variable {x y a : A} {z : R[X]}
 quotients of `z` at `x`. -/
 theorem conj {c : unitary A} (hc : x * c = c * y) (ha : IsRootQuotient z y a) :
     IsRootQuotient z x (c * a * star (c : A)) := by
-  unfold IsRootQuotient at *
+  rw [isRootQuotient_iff] at *
   rw [aeval_eq_mul_mul_star_of_mul_eq_mul hc]
   simp only [star_mul, star_star, ← mul_assoc]
   rw [mul_assoc (_ * a), Unitary.coe_star_mul_self, mul_one, mul_assoc _ a, ha]
@@ -135,7 +123,7 @@ carries root quotients of `z` at `x` to root quotients of `z.map φ` at `τ x`. 
 theorem map {φ : R →+* T} {τ : A →+* B} (hτ : (algebraMap T B).comp φ = τ.comp (algebraMap R A))
     (hτ_star : ∀ y, τ (star y) = star (τ y)) (ha : IsRootQuotient z x a) :
     IsRootQuotient (z.map φ) (τ x) (τ a) := by
-  unfold IsRootQuotient at *
+  rw [isRootQuotient_iff] at *
   rw [← map_aeval_eq_aeval_map hτ, ← hτ_star, ← map_mul, ha]
 
 end IsRootQuotient
@@ -160,7 +148,7 @@ theorem IsRootQuotient.isUnit_and_isRootQuotient_twistedNorm {z : R[X]} {γ a c 
           (MonoidHom.twistedNorm (Unitary.map ⟨τ, hτ_star⟩).toMonoidHom q (a⁻¹ * c))⁻¹ :
             unitary A) : A) := by
   induction q with
-  | zero => simp [IsRootQuotient]
+  | zero => simp
   | succ q ih =>
     obtain ⟨ih_unit, ih_root⟩ := ih
     set w := MonoidHom.twistedNorm (mapRingHom σ : R[X] →* R[X]) q z
@@ -168,20 +156,21 @@ theorem IsRootQuotient.isUnit_and_isRootQuotient_twistedNorm {z : R[X]} {γ a c 
       rw [aeval_eq_mul_mul_star_of_mul_eq_mul hc, map_aeval_eq_aeval_map hτ]
     have h_succ : MonoidHom.twistedNorm (mapRingHom σ : R[X] →* R[X]) (q + 1) z =
         w.map σ * z := by
-      rw [MonoidHom.twistedNorm_succ, mul_comm]
-      rfl
+      rw [MonoidHom.twistedNorm_succ, mul_comm, MonoidHom.coe_ofClass, coe_mapRingHom]
     rw [h_succ, map_mul, hw]
     refine ⟨((Unitary.isUnit_coe.mul (ih_unit.map τ)).mul ?_).mul hz, ?_⟩
-    · exact (Unitary.isUnit_coe (U := star c))
+    · rw [← Unitary.coe_star]
+      exact Unitary.isUnit_coe
     have h := ((ih_root.map hτ hτ_star).conj hc).mul ha
-    convert h using 1
     set T := (Unitary.map (⟨τ, hτ_star⟩ : A →⋆* A)).toMonoidHom
     have hg : T.twistedNorm (q + 1) c * (T.twistedNorm (q + 1) (a⁻¹ * c))⁻¹ =
         c * T (T.twistedNorm q c * (T.twistedNorm q (a⁻¹ * c))⁻¹) * star c * a := by
       simp only [MonoidHom.twistedNorm_succ, map_mul, map_inv, Unitary.star_eq_inv]
       group
     rw [hg]
-    rfl
+    simp only [Submonoid.coe_mul, Unitary.coe_star, T, StarMonoidHom.coe_toMonoidHom,
+      Unitary.coe_map, StarMonoidHom.coe_mk, MonoidHom.coe_ofClass]
+    exact h
 
 include hτ in
 /-- Let `τ` be a ring endomorphism of `A` commuting with `star` and acting on scalars through
