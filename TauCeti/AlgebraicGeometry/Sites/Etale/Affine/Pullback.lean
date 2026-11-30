@@ -37,7 +37,7 @@ variable (A : Type*) [Category* A]
 variable [(X.affineEtaleSource.ι.sheafPushforwardContinuous A X.affineEtaleSourceTopology
   X.smallEtaleTopology).IsEquivalence]
 variable [(Y.affineEtaleSource.ι.sheafPushforwardContinuous A Y.affineEtaleSourceTopology
-  Y.smallEtaleTopology).IsEquivalence]
+  Y.smallEtaleTopology).IsRightAdjoint]
 variable [(f.smallEtalePushforward A).IsRightAdjoint]
 
 /-- The square of small étale and affine-source sheaf inverse images commutes up to
