@@ -388,8 +388,10 @@ section Step
 
 variable {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
-/-- The `Lᵖ` norm of the divergence datum `ζ G + v a ∇ζ` of a cutoff, for `|ζ| ≤ 1` and
-`‖∇ζ‖ ≤ L`. -/
+/-- On a measurable set `V`, the divergence datum `ζ G + v (a ∇ζ)` cut off to `V` satisfies
+`‖1_V (ζ G + v (a ∇ζ))‖_{Lᵖ} ≤ ‖G‖_{Lᵖ(V)} + Λ L ‖v‖_{Lᵖ(V)}`, for a cutoff `ζ` with
+`|ζ| ≤ 1` and `‖∇ζ‖ ≤ L`, and a coefficient field `a` whose bilinear forms have norm at most
+`Λ`. -/
 theorem eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ha : AEStronglyMeasurable a volume) {Lam : ℝ}
@@ -421,7 +423,10 @@ theorem eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le
     gcongr
     exact (norm_toEuclideanCLM_apply_le _ _).trans (by gcongr; exacts [hbd y, hgradL y])
 
-/-- The `L^q` norm of the scalar forcing `⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫` of a cutoff, for `‖∇ζ‖ ≤ L`. -/
+/-- On a measurable set `V`, the scalar forcing `⟪G, ∇ζ⟫ - ⟪∇ζ, a g⟫` cut off to `V` satisfies
+`‖1_V (⟪G, ∇ζ⟫ - ⟪∇ζ, a g⟫)‖_{L^q} ≤ L ‖G‖_{L^q(V)} + Λ L ‖g‖_{L^q(V)}`, for any vector
+fields `G` and `g`, a function `ζ` with `‖∇ζ‖ ≤ L`, and a coefficient field `a` whose bilinear
+forms have norm at most `Λ`. -/
 theorem eLpNorm_indicator_inner_sub_matrixBilinearForm_le
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ha : AEStronglyMeasurable a volume) {Lam : ℝ}
