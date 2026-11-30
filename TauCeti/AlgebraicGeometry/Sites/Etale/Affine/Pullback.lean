@@ -67,6 +67,68 @@ noncomputable def affineEtaleSourceExtendPushforwardIso :
       Functor.isoWhiskerRight h.symm _ ≪≫ Functor.associator _ _ _ ≪≫
       Functor.isoWhiskerLeft p EY.counitIso ≪≫ Functor.rightUnitor _)
 
+/-- On sections over an affine-source étale `Y`-object `U`, `affineEtaleSourceExtendPushforwardIso`
+is the dense-subsite comparison of `Y` at `U`, followed by that of `X` at the base change of `U`
+and restriction along `affineEtaleSourceBaseChangeCompιIso`. -/
+@[simp]
+theorem affineEtaleSourceExtendPushforwardIso_hom_app_hom_app
+    (G : Sheaf X.affineEtaleSourceTopology A) (U : Y.AffineEtaleSource) :
+    ((f.affineEtaleSourceExtendPushforwardIso A).hom.app G).hom.app (op U.obj) =
+      ((eY).unitIso.inv.app ((q).obj G)).hom.app (op U) ≫
+        ((eX).unitIso.hom.app G).hom.app (op (f.affineEtaleSourceBaseChange.obj U)) ≫
+          ((eX).functor.obj G).obj.map (f.affineEtaleSourceBaseChangeCompιIso.inv.app U).op := by
+  -- Sections over `U.obj` are sections of the restriction to affine sources over `U`, where the
+  -- triangle identity of the equivalence `eY` removes its unit and counit.
+  have key {Q Q' : Sheaf Y.affineEtaleSourceTopology A} {P P' : Sheaf Y.smallEtaleTopology A}
+      (a : Q ⟶ Q') (b : Q' ⟶ (eY).inverse.obj P) (c : P ⟶ P') :
+      ((eY).functor.map a ≫ (eY).functor.map b ≫ (eY).counitIso.hom.app P ≫ c).hom.app
+          (op U.obj) =
+        ((eY).unitIso.inv.app Q ≫ a ≫ b ≫ (eY).inverse.map c).hom.app (op U) :=
+    congr_arg (fun φ => φ.hom.app (op U))
+      (by simp : (eY).inverse.map ((eY).functor.map a ≫ (eY).functor.map b ≫
+        (eY).counitIso.hom.app P ≫ c) = _)
+  simp only [affineEtaleSourceExtendPushforwardIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app, Functor.leftUnitor_inv_app, Functor.associator_hom_app,
+    Functor.associator_inv_app, Functor.rightUnitor_hom_app, Functor.comp_map, Category.id_comp]
+  rw [key]
+  simp only [Functor.comp_obj, ObjectProperty.ι_obj, Functor.id_obj,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    Functor.sheafPushforwardContinuous_map_hom_app, Functor.op_obj]
+  -- The remaining restriction is `𝟙 ≫ _ ≫ 𝟙` only after unfolding, out of reach of `simp`.
+  congr 2
+  refine (Category.comp_id _).trans ?_
+  refine (Category.id_comp _).trans ?_
+  exact Category.comp_id _
+
+/-- On sections over an affine-source étale `Y`-object `U`, the inverse of
+`affineEtaleSourceExtendPushforwardIso` is restriction along `affineEtaleSourceBaseChangeCompιIso`,
+followed by the dense-subsite comparisons of `X` and `Y`. -/
+@[simp]
+theorem affineEtaleSourceExtendPushforwardIso_inv_app_hom_app
+    (G : Sheaf X.affineEtaleSourceTopology A) (U : Y.AffineEtaleSource) :
+    ((f.affineEtaleSourceExtendPushforwardIso A).inv.app G).hom.app (op U.obj) =
+      ((eX).functor.obj G).obj.map (f.affineEtaleSourceBaseChangeCompιIso.hom.app U).op ≫
+        ((eX).unitIso.inv.app G).hom.app (op (f.affineEtaleSourceBaseChange.obj U)) ≫
+          ((eY).unitIso.hom.app ((q).obj G)).hom.app (op U) := by
+  -- Invert the section of the `hom` component computed above, one factor at a time.
+  refine Iso.inv_ext (f := (sheafToPresheaf _ A ⋙
+    (CategoryTheory.evaluation _ A).obj (op U.obj)).mapIso
+      ((f.affineEtaleSourceExtendPushforwardIso A).app G)) ?_
+  have hY := ((sheafToPresheaf _ A ⋙ (CategoryTheory.evaluation _ A).obj (op U)).mapIso
+    ((eY).unitIso.app ((q).obj G))).inv_hom_id
+  have hX := ((sheafToPresheaf _ A ⋙ (CategoryTheory.evaluation _ A).obj
+    (op (f.affineEtaleSourceBaseChange.obj U))).mapIso ((eX).unitIso.app G)).hom_inv_id
+  have hm : ((eX).functor.obj G).obj.map (f.affineEtaleSourceBaseChangeCompιIso.inv.app U).op ≫
+      ((eX).functor.obj G).obj.map (f.affineEtaleSourceBaseChangeCompιIso.hom.app U).op = 𝟙 _ := by
+    simp [← Functor.map_comp, ← op_comp]
+  have cancel {P₀ P₁ P₂ P₃ : A} (x : P₀ ⟶ P₁) (x' : P₁ ⟶ P₀) (y : P₁ ⟶ P₂) (y' : P₂ ⟶ P₁)
+      (z : P₂ ⟶ P₃) (z' : P₃ ⟶ P₂) (hx : x ≫ x' = 𝟙 _) (hy : y ≫ y' = 𝟙 _) (hz : z ≫ z' = 𝟙 _) :
+      (x ≫ y ≫ z) ≫ z' ≫ y' ≫ x' = 𝟙 _ := by
+    simp [reassoc_of% hz, reassoc_of% hy, hx]
+  exact (congrArg (· ≫ _) (f.affineEtaleSourceExtendPushforwardIso_hom_app_hom_app A G U)).trans
+    (cancel _ _ _ _ _ _ hY hX hm)
+
 variable [(f.affineEtaleSourceBaseChange.sheafPushforwardContinuous A
   Y.affineEtaleSourceTopology X.affineEtaleSourceTopology).IsRightAdjoint]
 variable [(f.smallEtalePushforward A).IsRightAdjoint]
