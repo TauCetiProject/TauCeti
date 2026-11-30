@@ -126,19 +126,16 @@ theorem chainMap_f_apply (f : A →ₐ[R] A') (n : ℕ) (x : (chainComplex R A).
 /-- The identity homomorphism induces the identity chain map. -/
 @[simp]
 theorem chainMap_id : chainMap (AlgHom.id R A) = 𝟙 (chainComplex R A) := by
-  apply HomologicalComplex.Hom.ext
-  funext n
-  rw [← cancel_mono (chainComplexXIso R A n).hom, chainMap_f, map_id, ModuleCat.ofHom_id,
-    Category.comp_id, HomologicalComplex.id_f, Category.id_comp]
+  ext n : 1
+  rw [← cancel_mono (chainComplexXIso R A n).hom]
+  simp [chainMap_f]
 
 /-- The induced chain maps compose. -/
 theorem chainMap_comp (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') :
     chainMap (g.comp f) = chainMap f ≫ chainMap g := by
-  apply HomologicalComplex.Hom.ext
-  funext n
-  rw [← cancel_mono (chainComplexXIso R A'' n).hom, chainMap_f, HomologicalComplex.comp_f,
-    Category.assoc, chainMap_f, ← Category.assoc, chainMap_f, Category.assoc, map_comp,
-    ModuleCat.ofHom_comp]
+  ext n : 1
+  rw [← cancel_mono (chainComplexXIso R A'' n).hom]
+  simp [chainMap_f, reassoc_of% chainMap_f, map_comp]
 
 /-- The map on normalized Hochschild homology induced by `f`. -/
 def homologyMap (f : A →ₐ[R] A') (n : ℕ) :
