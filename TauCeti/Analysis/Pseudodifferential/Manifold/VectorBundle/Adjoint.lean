@@ -107,7 +107,8 @@ so it is a classical pseudodifferential operator of order `m` by the first part 
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint`: a properly
   supported formal adjoint of a classical pseudodifferential operator of order `m` between vector
   bundles is a classical pseudodifferential operator of order `m`.
-* `TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint`: its principal symbol is
+* `TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint`,
+  `TauCeti.adjoint_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint`: its principal symbol is
   the adjoint of the principal symbol of `P`.
 * `TauCeti.isSymmetric_sectionClassicalPrincipalSymbol_of_isFormalAdjoint`: a formally
   self-adjoint operator has symmetric principal symbols.
@@ -422,6 +423,28 @@ theorem inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint
   -- The real inner products are the real parts of the complex pairings.
   simpa [extendRCLike_innerₗ_apply] using (congrArg Complex.re h).symm
 
+/-- **The principal symbol of a formal adjoint is the adjoint operator.** Under the hypotheses of
+`TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint`, the principal symbol
+`σ_m(Q)(x, ξ)`, as a real operator between the finite-dimensional fibres, is the adjoint of
+`σ_m(P)(x, ξ)`. -/
+theorem adjoint_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) [FiniteDimensional ℝ (E x)]
+    [FiniteDimensional ℝ (F x)] :
+    ContinuousLinearMap.adjoint (LinearMap.toContinuousLinearMap
+        ((sectionClassicalPrincipalSymbol m P x ξ).restrictScalars ℝ)) =
+      LinearMap.toContinuousLinearMap
+        ((sectionClassicalPrincipalSymbol m Q x ξ).restrictScalars ℝ) := by
+  refine ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun w u ↦ ?_).symm
+  simpa [real_inner_comm] using
+    (inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint hμ hE hF hP hQ hPQ x ξ u w).symm
+
 /-- **Formally self-adjoint operators have symmetric principal symbols.** If a classical
 pseudodifferential operator `R : Γ(E) → Γ(E)` of order `m` is its own formal adjoint, for fibre
 inner products invariant under multiplication by `i` and a measure `μ` with a smooth positive
@@ -453,10 +476,8 @@ private theorem IsSectionClassicalEllipticAt.of_isFormalAdjoint
     (hPx : IsSectionClassicalEllipticAt m P x) : IsSectionClassicalEllipticAt m Q x := by
   refine isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ ?_
   have hA := isSectionClassicalEllipticAt_iff.1 hPx ξ hξ
-  have := ((trivializationAt V E x).continuousLinearEquivAt ℂ x
-    (FiberBundle.mem_baseSet_trivializationAt V E x)).toLinearEquiv.symm.finiteDimensional
-  have := ((trivializationAt W F x).continuousLinearEquivAt ℂ x
-    (FiberBundle.mem_baseSet_trivializationAt W F x)).toLinearEquiv.symm.finiteDimensional
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have := VectorBundle.finiteDimensional ℂ W F x
   -- `σ_m(Q)(x, ξ)` is injective because `σ_m(P)(x, ξ)` is surjective, and the fibres have the
   -- same dimension because `σ_m(P)(x, ξ)` is bijective.
   have hinj : Function.Injective (sectionClassicalPrincipalSymbol m Q x ξ) := by

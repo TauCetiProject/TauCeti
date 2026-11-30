@@ -14,7 +14,8 @@ public import Mathlib.Topology.VectorBundle.FiniteDimensional
 For a vector bundle `E` with finite-dimensional model fibre `F` and finitely many base points
 `x : ι → B`, the product `Π i, E (x i)` of the fibres is finite-dimensional
 (`VectorBundle.finiteDimensional_pi`), of dimension `Nat.card ι * finrank R F`
-(`VectorBundle.finrank_pi`).
+(`VectorBundle.finrank_pi`). Its fibres are also finite-dimensional over any field over which `R`
+is finite-dimensional (`VectorBundle.finiteDimensional_restrictScalars`).
 
 A bijective linear map between the fibres `E x → E' x` of two vector bundles forces their model
 fibres to have the same rank (`TauCeti.finrank_eq_of_bijective_fiber`), and if the zero map
@@ -37,6 +38,15 @@ variable (R : Type*) {B : Type*} (F : Type*) (E : B → Type*)
   [FiniteDimensional R F]
 
 include F
+
+/-- The fibres of a finite-rank vector bundle over `R` are finite-dimensional over any field `R'`
+over which `R` is finite-dimensional, for instance the fibres of a complex vector bundle of finite
+rank over `ℝ`. -/
+protected theorem finiteDimensional_restrictScalars (R' : Type*) [Field R'] [Algebra R' R]
+    [FiniteDimensional R' R] [(x : B) → Module R' (E x)] [∀ x, IsScalarTower R' R (E x)]
+    (x : B) : FiniteDimensional R' (E x) :=
+  have := VectorBundle.finiteDimensional R F E x
+  Module.Finite.trans R (E x)
 
 /-- The product of the fibres of a finite-rank vector bundle at finitely many points is
 finite-dimensional. -/

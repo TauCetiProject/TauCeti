@@ -38,7 +38,9 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame`).
 For a locally finite measure that is positive on open sets of a Hausdorff σ-compact manifold, the
 pairing `∫ ⟪s, u⟫ dμ` with compactly supported smooth sections `s` separates smooth sections
 (`ContMDiffSection.eq_zero_of_forall_integral_inner_eq_zero`): pairing `u` with `φ u` for compactly
-supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` vanishes.
+supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` vanishes. In
+particular a compactly supported section `s` with `∫ ⟪s, s⟫ dμ = 0` vanishes
+(`ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero`).
 
 ## Main results
 
@@ -49,6 +51,8 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
   has compact support, is integrable; `ContMDiff.integrable_inner_bundle` is its form for sections
   given as functions; `ContMDiffSection.integrable_complexInnerSection` is its form for the complex
   pairing.
+* `ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero`: a compactly supported section with
+  `∫ ⟪s, s⟫ dμ = 0` vanishes.
 * `ContMDiffSection.eq_zero_of_forall_integral_inner_eq_zero`: the fundamental lemma for sections,
   a smooth section pairing to zero with every compactly supported smooth section vanishes.
 * `ContMDiffSection.sum_complexInnerSection_smul_eq`: the expansion `u = ∑ₖ ⟪s k, u⟫_ℂ • s k` of a
@@ -131,6 +135,16 @@ theorem _root_.ContMDiff.integrable_inner_bundle [MeasurableSpace M] [OpensMeasu
     Integrable (fun x ↦ ⟪s x, t x⟫) μ :=
   integrable_inner (s := ⟨s, hs⟩) (t := ⟨t, ht⟩)
     (by simpa only [tsupport_def, coeFn_mk] using h)
+
+/-- A compactly supported section `s` of a continuous Riemannian bundle with `∫ ⟪s, s⟫ dμ = 0`
+vanishes, for a measure finite on compact sets and positive on nonempty open sets. -/
+theorem eq_zero_of_integral_inner_self_eq_zero [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] {s : Cₛ^n⟮I; F, V⟯}
+    (hs : IsCompact s.tsupport) (h : ∫ x, ⟪s x, s x⟫ ∂μ = 0) : s = 0 := by
+  have h0 := (integral_eq_zero_iff_of_nonneg (fun x ↦ real_inner_self_nonneg)
+    (integrable_inner (μ := μ) (Or.inl hs))).1 h
+  have hs0 := ((continuous_inner s s).ae_eq_iff_eq μ continuous_zero).1 h0
+  exact ext fun x ↦ inner_self_eq_zero.1 (congr_fun hs0 x)
 
 /-- **The fundamental lemma for sections.** For a locally finite measure that is positive on open
 sets of a Hausdorff σ-compact manifold, a smooth section of a continuous Riemannian bundle that

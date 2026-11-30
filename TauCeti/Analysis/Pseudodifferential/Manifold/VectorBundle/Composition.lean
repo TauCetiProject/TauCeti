@@ -53,6 +53,9 @@ contribute to the principal symbol at `x`.
   `g` on either side multiplies its principal symbol at `x` by `g(x)`.
 * `TauCeti.sectionClassicalPrincipalSymbol_comp`: the principal symbol of a composition is the
   composition of the principal symbols.
+* `TauCeti.sectionClassicalPrincipalSymbol_comp_eq_zero_of_mem_sub_one`: the principal symbols of
+  two operators whose composition has lower order, such as consecutive operators of a complex,
+  compose to zero.
 * `TauCeti.IsSectionClassicalEllipticAt.comp`, `TauCeti.IsSectionClassicalElliptic.comp`: a
   composition of elliptic operators is elliptic.
 * `TauCeti.sectionClassicalPrincipalSymbol_comp_eq_id_of_comp_sub_id_mem`: if `Q ∘ P - 1` has
@@ -310,6 +313,18 @@ theorem sectionClassicalPrincipalSymbol_comp
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   push_cast
   ring
+
+/-- **Symbols of a complex.** If `R ∘ P` has order `m' + m - 1`, for instance if `R ∘ P = 0` as
+for two consecutive operators of a complex, then the principal symbols also compose to zero:
+`σ_{m'}(R)(x, ξ) ∘ σ_m(P)(x, ξ) = 0`. -/
+theorem sectionClassicalPrincipalSymbol_comp_eq_zero_of_mem_sub_one
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hRP : R ∘ₗ P ∈ sectionClassicalPseudodifferentialOperators (m' + m - 1)) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m' R x ξ ∘ₗ sectionClassicalPrincipalSymbol m P x ξ = 0 := by
+  rw [← sectionClassicalPrincipalSymbol_comp hR hP,
+    sectionClassicalPrincipalSymbol_eq_zero_of_mem_sub_one hRP]
 
 /-! ### Ellipticity -/
 
