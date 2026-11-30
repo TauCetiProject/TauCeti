@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Gluing Floer cylinders broken at an orbit
@@ -169,10 +170,8 @@ private theorem exists_mem_range_ae_floer_add_iff (ω : SymplecticForm V) {q : �
   -- The zeros of `c + S` are the weak solutions.
   have hiff := add_floerSection_eq_zero_iff (fst_ae_eq_continuousValue hq hqt) hJz.continuous
     hGz.continuous hw.aestronglyMeasurable hwB (fun z y ↦ hJC z.2 y)
-    (fun z ↦ lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJd z y).differentiableAt)
-      fun y ↦ NNReal.coe_le_coe.1 (hJ'K z.2 y))
-    (fun z ↦ lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hGd z y).differentiableAt)
-      fun y ↦ NNReal.coe_le_coe.1 (hG'K z y)) hc η
+    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJd z) (hJ'K z.2))
+    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGd z) (hG'K z)) hc η
   simp only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] at hiff
   rw [← hiff]
   refine ⟨fun hη ↦ eq_of_add_floerSection_eq_zero (J' := fun z y ↦ fderiv ℝ (J z.2) y)
