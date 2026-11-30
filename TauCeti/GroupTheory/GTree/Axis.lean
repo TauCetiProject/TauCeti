@@ -18,7 +18,8 @@ Let `g` act on a tree without inversions, with translation length `ℓ(g) = min_
 elliptic element it is the set of fixed vertices. For a hyperbolic element it is the *axis*: a
 geodesic line `c : ℤ → V`, with `d(c m, c n) = |m - n|`, on which `g` acts as the translation
 `g • c n = c (n + ℓ(g))`. The axis is the only geodesic line invariant under `g`, it is contained
-in every nonempty convex set of vertices invariant under `g`, and every vertex `v` satisfies
+in every nonempty convex set of vertices invariant under `g`, so that it is the convex hull of the
+orbit of any of its vertices under the powers of `g`, and every vertex `v` satisfies
 `d(v, g v) = ℓ(g) + 2 d(v, axis)`.
 
 The argument follows Serre. At a vertex `x` moved by `ℓ(g)`, the geodesic from `x` to `g • x`
@@ -48,6 +49,8 @@ nonzero power of a hyperbolic element has the same axis.
   geodesic line translated by the translation length.
 * `TauCeti.GTree.IsHyperbolic.axis_subset`, `TauCeti.GTree.IsHyperbolic.range_eq_axis`: the axis
   lies in every nonempty convex invariant set, and it is the unique invariant geodesic line.
+* `TauCeti.GTree.IsHyperbolic.orbitHull_zpowers_eq_axis`: the axis is the convex hull of the orbit
+  of any of its vertices under the powers of `g`.
 * `TauCeti.GTree.axis_eq_range_of_smul_eq_add`, `TauCeti.GTree.isHyperbolic_of_smul_eq_add`: a
   geodesic line translated by `g` by a nonzero amount `t` is the axis of `g`, which is then
   hyperbolic; `TauCeti.GTree.translationLength_eq_natAbs_of_smul_eq_add`: `ℓ(g) = |t|` for every
@@ -438,6 +441,16 @@ theorem IsHyperbolic.range_eq_axis {g : G} (hg : T.IsHyperbolic g) {c : ℤ → 
     hinv (Set.range_nonempty c)
   rw [← hr] at hsub ⊢
   exact (range_eq_of_range_subset_of_dist_eq_natAbs hc₀ hc hsub).symm
+
+/-- The axis of a hyperbolic element `g` is the convex hull of the orbit of any of its vertices
+under the powers of `g`. -/
+theorem IsHyperbolic.orbitHull_zpowers_eq_axis {g : G} (hg : T.IsHyperbolic g) {x : T.V}
+    (hx : x ∈ T.axis g) : T.orbitHull (Subgroup.zpowers g) x = T.axis g := by
+  refine Set.Subset.antisymm (orbitHull_subset (T.isConvex_axis g) fun h hh => ?_)
+    (hg.axis_subset (isConvex_orbitHull T _ x)
+      (fun _ => smul_mem_orbitHull_iff (Subgroup.mem_zpowers g)) (orbitHull_nonempty T _ x))
+  obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hh
+  exact (zpow_smul_mem_axis_iff n).mpr hx
 
 /-! ### Displacement and the distance to the characteristic set -/
 
