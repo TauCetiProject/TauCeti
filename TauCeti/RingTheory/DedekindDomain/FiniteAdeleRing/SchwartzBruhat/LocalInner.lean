@@ -21,11 +21,11 @@ Schrödinger model.
 A Schwartz–Bruhat function above `S` need not have compact support on the whole finite adele
 space. When the local integer rings outside `S` are compact, restricting it to the box
 `integralBox Sᶜ` of vectors integral outside `S` has compact support
-(`IsSchwartzBruhatAbove.hasCompactSupport_indicator_integralBox_compl_places`).
+(`IsSchwartzBruhatAbove.hasCompactSupport_indicator_integralBox_compl`).
 Consequently, for any measure with open sets measurable (in particular any Borel measure),
 multiplying a Schwartz–Bruhat function by a function locally integrable on `integralBox Sᶜ` gives
 an integrable function on `integralBox Sᶜ`
-(`IsSchwartzBruhatAbove.integrableOn_integralBox_compl_places_mul_left`), and when the measure is
+(`IsSchwartzBruhatAbove.integrableOn_integralBox_compl_mul_left`), and when the measure is
 finite on compact sets every Schwartz–Bruhat function, its squared norm, and every pairing
 integrand `conj f * g` of two Schwartz–Bruhat functions are integrable on `integralBox Sᶜ`.
 
@@ -70,7 +70,7 @@ variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
 /-- For compact local integer rings outside `S` and a measure with open sets measurable (e.g. a
 Borel measure), multiplying a Schwartz–Bruhat function above `S` on the left by a function locally
 integrable on `integralBox Sᶜ` gives an integrable function on `integralBox Sᶜ`. -/
-theorem integrableOn_integralBox_compl_places_mul_left (hg : IsSchwartzBruhatAbove S g)
+theorem integrableOn_integralBox_compl_mul_left (hg : IsSchwartzBruhatAbove S g)
     {μ : Measure (ι → FiniteAdeleRing R K)}
     (hf : LocallyIntegrableOn f (integralBox (K := K) (ι := ι) Sᶜ : Set _) μ) :
     IntegrableOn (fun x ↦ f x * g x) (integralBox (K := K) (ι := ι) Sᶜ : Set _) μ := by
@@ -80,8 +80,8 @@ theorem integrableOn_integralBox_compl_places_mul_left (hg : IsSchwartzBruhatAbo
   have h : Integrable
       (fun x ↦ f x • (integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator g x) μ :=
     hf.integrable_smul_right_of_hasCompactSupport
-      hg.continuous_indicator_integralBox_compl_places.continuousOn
-      hg.hasCompactSupport_indicator_integralBox_compl_places htsupp
+      hg.continuous_indicator_integralBox_compl.continuousOn
+      hg.hasCompactSupport_indicator_integralBox_compl htsupp
   have h' : Integrable
       ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator fun x ↦ f x * g x) μ := by
     have heq : ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator fun x ↦ f x * g x) =
@@ -94,44 +94,44 @@ theorem integrableOn_integralBox_compl_places_mul_left (hg : IsSchwartzBruhatAbo
 /-- For compact local integer rings outside `S` and a measure with open sets measurable that is
 finite on compact sets (e.g. a Borel measure finite on compact sets), every Schwartz–Bruhat
 function above `S` is integrable on the complementary integral box `integralBox Sᶜ`. -/
-theorem integrableOn_integralBox_compl_places (hf : IsSchwartzBruhatAbove S f)
+theorem integrableOn_integralBox_compl (hf : IsSchwartzBruhatAbove S f)
     (μ : Measure (ι → FiniteAdeleRing R K)) [IsFiniteMeasureOnCompacts μ] :
     IntegrableOn f (integralBox (K := K) (ι := ι) Sᶜ : Set _) μ :=
   (integrable_indicator_iff (integralBox (K := K) (ι := ι) Sᶜ).isOpen.measurableSet).mp <|
-    hf.continuous_indicator_integralBox_compl_places.integrable_of_hasCompactSupport
-      hf.hasCompactSupport_indicator_integralBox_compl_places
+    hf.continuous_indicator_integralBox_compl.integrable_of_hasCompactSupport
+      hf.hasCompactSupport_indicator_integralBox_compl
 
 /-- For compact local integer rings outside `S` and a measure with open sets measurable (e.g. a
 Borel measure), pairing a function locally integrable on `integralBox Sᶜ` on the left with a
 Schwartz–Bruhat function above `S` on the right gives an integrable pairing integrand `conj f * g`
 on `integralBox Sᶜ`. -/
-theorem integrableOn_integralBox_compl_places_conj_mul (hg : IsSchwartzBruhatAbove S g)
+theorem integrableOn_integralBox_compl_conj_mul (hg : IsSchwartzBruhatAbove S g)
     {μ : Measure (ι → FiniteAdeleRing R K)}
     (hf : LocallyIntegrableOn f (integralBox (K := K) (ι := ι) Sᶜ : Set _) μ) :
     IntegrableOn (fun x ↦ conj (f x) * g x) (integralBox (K := K) (ι := ι) Sᶜ : Set _) μ :=
-  hg.integrableOn_integralBox_compl_places_mul_left
+  hg.integrableOn_integralBox_compl_mul_left
     (Complex.conjCLE.toContinuousLinearMap.locallyIntegrableOn_comp hf)
 
 /-- For compact local integer rings outside `S` and a measure with open sets measurable that is
 finite on compact sets, pairing two Schwartz–Bruhat functions above `S` gives an integrable pairing
 integrand `conj f * g` on `integralBox Sᶜ`. -/
-theorem integrableOn_integralBox_compl_places_conj_mul_of_isSchwartzBruhatAbove
+theorem integrableOn_integralBox_compl_conj_mul_of_isSchwartzBruhatAbove
     (hf : IsSchwartzBruhatAbove S f) (hg : IsSchwartzBruhatAbove S g)
     (μ : Measure (ι → FiniteAdeleRing R K)) [IsFiniteMeasureOnCompacts μ] :
     IntegrableOn (fun x ↦ conj (f x) * g x) (integralBox (K := K) (ι := ι) Sᶜ : Set _) μ :=
-  hg.integrableOn_integralBox_compl_places_conj_mul
-    (hf.integrableOn_integralBox_compl_places μ).locallyIntegrableOn
+  hg.integrableOn_integralBox_compl_conj_mul
+    (hf.integrableOn_integralBox_compl μ).locallyIntegrableOn
 
 /-- For compact local integer rings outside `S` and a measure with open sets measurable that is
 finite on compact sets, the squared norm of a Schwartz–Bruhat function above `S` is integrable on
 `integralBox Sᶜ`. -/
-theorem integrableOn_integralBox_compl_places_norm_sq (hf : IsSchwartzBruhatAbove S f)
+theorem integrableOn_integralBox_compl_norm_sq (hf : IsSchwartzBruhatAbove S f)
     (μ : Measure (ι → FiniteAdeleRing R K)) [IsFiniteMeasureOnCompacts μ] :
     IntegrableOn (fun x ↦ ‖f x‖ ^ 2) (integralBox (K := K) (ι := ι) Sᶜ : Set _) μ := by
   have h : IntegrableOn (fun x ↦ ((‖f x‖ ^ 2 : ℝ) : ℂ))
       (integralBox (K := K) (ι := ι) Sᶜ : Set _) μ := by
     simpa only [Complex.conj_mul', ← Complex.ofReal_pow] using
-      hf.integrableOn_integralBox_compl_places_conj_mul_of_isSchwartzBruhatAbove hf μ
+      hf.integrableOn_integralBox_compl_conj_mul_of_isSchwartzBruhatAbove hf μ
   exact (IntegrableOn.iff_ofReal (f := fun x ↦ ‖f x‖ ^ 2)).mpr h
 
 end IsSchwartzBruhatAbove
@@ -360,8 +360,8 @@ theorem localInner_self_re_pos [μ.IsOpenPosMeasure] (hf : IsSchwartzBruhatAbove
     (hne : f ≠ 0) : 0 < (localInner S μ f f).re := by
   obtain ⟨x, hx⟩ := Function.ne_iff.mp hne
   exact localInner_self_re_pos_of_continuous S μ hf.isLocallyConstant.continuous.continuousOn
-    (hf.integrableOn_integralBox_compl_places_norm_sq μ)
-    ⟨projectPlaces S x, projectPlaces_mem_integralBox_compl_places S x, by
+    (hf.integrableOn_integralBox_compl_norm_sq μ)
+    ⟨projectPlaces S x, projectPlaces_mem_integralBox_compl S x, by
       simpa only [hf.project_eq, Pi.zero_apply] using hx⟩
 
 /-- On Schwartz–Bruhat functions above `S`, the local squared norm vanishes exactly at `f = 0`

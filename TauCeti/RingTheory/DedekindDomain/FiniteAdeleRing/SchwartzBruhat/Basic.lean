@@ -32,15 +32,15 @@ again Schwartz–Bruhat above `S` (`IsSchwartzBruhatAbove.comp_add`,
 Cutting off a function whose `S`-projected support is contained in a compact set (in particular, any
 Schwartz–Bruhat function above `S`) to the complementary integral box `integralBox Sᶜ` produces a
 compactly supported function on the whole adelic vector space whenever the local integer rings
-outside `S` are compact (`hasCompactSupport_indicator_integralBox_compl_places`). The two
+outside `S` are compact (`hasCompactSupport_indicator_integralBox_compl`). The two
 complementary boxes `integralBox S` and `integralBox Sᶜ` intersect in the integral lattice
 `piIntegralAdeles R K ι` (`coe_integralBox_inter_coe_integralBox_compl`), and `projectPlaces S`
-maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl_places`).
+maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`).
 
 The definitions and expansion follow `New.IsSchwartzBruhat`, `New.integralBox`, and
 `New.IsSchwartzBruhat.eq_sum_cosetIndicator`, while the complementary-box lemmas
-(`coe_integralBox_inter_coe_integralBox_compl`, `projectPlaces_mem_integralBox_compl_places`, and
-`hasCompactSupport_indicator_integralBox_compl_places`) follow `New.integralBox_compl_inter`, in
+(`coe_integralBox_inter_coe_integralBox_compl`, `projectPlaces_mem_integralBox_compl`, and
+`hasCompactSupport_indicator_integralBox_compl`) follow `New.integralBox_compl_inter`, in
 [ShortProof], grh-lean (https://github.com/lsernau/grh-lean), commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, `grh/src/Lib/Weil/MixedModel/SchwartzBruhat.lean`
 (Apache 2.0). No source code is copied.
@@ -135,7 +135,7 @@ theorem projectPlaces_mem_integralBox (S : Set (HeightOneSpectrum R))
   simp
 
 /-- Projecting onto `S` lands in the integral box of the complementary places `Sᶜ`. -/
-theorem projectPlaces_mem_integralBox_compl_places (S : Set (HeightOneSpectrum R))
+theorem projectPlaces_mem_integralBox_compl (S : Set (HeightOneSpectrum R))
     (x : ι → FiniteAdeleRing R K) : projectPlaces S x ∈ integralBox Sᶜ := by
   simp
 
@@ -390,7 +390,7 @@ theorem isSchwartzBruhatAbove_integralBox [Finite ι] (S : Set (HeightOneSpectru
 /-- Cutting any function whose projected support on `S` is contained in a compact set `C` to the
 integral box outside `S` gives a compactly supported function on the whole adelic vector space,
 when the local integer rings outside `S` are compact. -/
-theorem hasCompactSupport_indicator_integralBox_compl_places [Finite ι]
+theorem hasCompactSupport_indicator_integralBox_compl [Finite ι]
     {E : Type*} [Zero E] {S : Set (HeightOneSpectrum R)}
     [∀ v : (Sᶜ : Set (HeightOneSpectrum R)), CompactSpace (v.val.adicCompletionIntegers K)]
     {f : (ι → FiniteAdeleRing R K) → E} {C : Set (ι → FiniteAdeleRing R K)} (hC : IsCompact C)
@@ -409,7 +409,7 @@ namespace IsSchwartzBruhatAbove
 
 /-- Cutting a Schwartz–Bruhat function above `S` to the integral box outside `S` gives a locally
 constant function on the whole adelic vector space. -/
-theorem isLocallyConstant_indicator_integralBox_compl_places [Finite ι]
+theorem isLocallyConstant_indicator_integralBox_compl [Finite ι]
     {S : Set (HeightOneSpectrum R)} {f : (ι → FiniteAdeleRing R K) → ℂ}
     (hf : IsSchwartzBruhatAbove S f) :
     IsLocallyConstant ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator f) :=
@@ -418,21 +418,21 @@ theorem isLocallyConstant_indicator_integralBox_compl_places [Finite ι]
 
 /-- Cutting a Schwartz–Bruhat function above `S` to the integral box outside `S` gives a continuous
 function on the whole adelic vector space. -/
-theorem continuous_indicator_integralBox_compl_places [Finite ι]
+theorem continuous_indicator_integralBox_compl [Finite ι]
     {S : Set (HeightOneSpectrum R)} {f : (ι → FiniteAdeleRing R K) → ℂ}
     (hf : IsSchwartzBruhatAbove S f) :
     Continuous ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator f) :=
-  hf.isLocallyConstant_indicator_integralBox_compl_places.continuous
+  hf.isLocallyConstant_indicator_integralBox_compl.continuous
 
 /-- Cutting a Schwartz–Bruhat function above `S` to the integral box outside `S` gives a
 compactly supported function on the whole adelic vector space, when the local integer rings outside
 `S` are compact. -/
-theorem hasCompactSupport_indicator_integralBox_compl_places [Finite ι]
+theorem hasCompactSupport_indicator_integralBox_compl [Finite ι]
     {S : Set (HeightOneSpectrum R)}
     [∀ v : (Sᶜ : Set (HeightOneSpectrum R)), CompactSpace (v.val.adicCompletionIntegers K)]
     {f : (ι → FiniteAdeleRing R K) → ℂ} (hf : IsSchwartzBruhatAbove S f) :
     HasCompactSupport ((integralBox (K := K) (ι := ι) Sᶜ : Set _).indicator f) :=
-  FiniteAdeleRing.hasCompactSupport_indicator_integralBox_compl_places hf.isCompact_image_support
+  FiniteAdeleRing.hasCompactSupport_indicator_integralBox_compl hf.isCompact_image_support
     Set.Subset.rfl
 
 end IsSchwartzBruhatAbove
