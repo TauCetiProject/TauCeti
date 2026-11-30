@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
-import Mathlib.Algebra.Lie.OfAssociative
-import Mathlib.LinearAlgebra.Basis.Bilinear
 import TauCeti.Algebra.Lie.EigenbasisScale
 import TauCeti.LinearAlgebra.Eigenspace.Scale
 
@@ -18,9 +16,9 @@ import TauCeti.LinearAlgebra.Eigenspace.Scale
 
 For a Lie algebra automorphism `P : L ≃ₗ⁅ℝ⁆ L` diagonal in a basis `b` with strictly positive
 eigenvalues `lam i > 0`, extending `lam i ^ s` and `Real.log (lam i)` linearly via
-`Module.Basis.scale` defines a one-parameter group of Lie automorphisms (`LieEquiv.rpow`) and a
-Lie derivation (`LieEquiv.logDerivation`) independent of the eigenbasis and satisfying
-`(log P) (σ y) = -σ ((log P) y)` whenever `σ` conjugates `P` to `P⁻¹`.
+`Module.Basis.scaleLieEquiv` and `Module.Basis.scale` defines a one-parameter group of Lie
+automorphisms (`LieEquiv.rpow`) and a Lie derivation (`LieEquiv.logDerivation`) independent of the
+eigenbasis and satisfying `(log P) (σ y) = -σ ((log P) y)` whenever `σ` conjugates `P` to `P⁻¹`.
 
 ## Main definitions and results
 
@@ -49,24 +47,16 @@ variable (P : L ≃ₗ⁅ℝ⁆ L) (b : Module.Basis ι ℝ L) {lam : ι → ℝ
 `b` by strictly positive eigenvalues `lam i > 0`, then extending `b i ↦ lam i ^ s • b i` linearly
 yields a Lie algebra automorphism `P.rpow b hb hlam s`. -/
 noncomputable def rpow (s : ℝ) : L ≃ₗ⁅ℝ⁆ L :=
-  have hw (i : ι) : IsUnit (algebraMap ℝ ℝ |lam i| ^ s) :=
-    (Real.rpow_pos_of_pos (abs_pos.mpr (hlam i).ne') s).ne'.isUnit
-  { b.equiv (b.isUnitSMul hw) (Equiv.refl ι) with
-    map_lie' {x y} := by
-      simpa only [LinearEquiv.toFun_eq_coe, b.equiv_isUnitSMul_apply lam (fun t ↦ |t| ^ s) hw]
-        using b.scale_lie lam (fun i ↦ by simpa using hb i) P.map_lie (fun t ↦ |t| ^ s)
-          (fun a c ↦ by rw [abs_mul, Real.mul_rpow (abs_nonneg a) (abs_nonneg c)]) x y }
-
-private theorem rpow_apply (s : ℝ) (x : L) :
-    P.rpow b hb hlam s x = b.scale lam (fun t ↦ |t| ^ s) x :=
-  b.equiv_isUnitSMul_apply lam (fun t ↦ |t| ^ s) _ x
+  b.scaleLieEquiv lam (fun i ↦ by simpa using hb i) P.map_lie (fun t ↦ |t| ^ s)
+    (fun a c ↦ by rw [abs_mul, Real.mul_rpow (abs_nonneg a) (abs_nonneg c)])
+    fun i ↦ (Real.rpow_pos_of_pos (abs_pos.mpr (hlam i).ne') s).ne'.isUnit
 
 /-- On each eigenbasis vector `b i`, `P.rpow b hb hlam s` acts by `lam i ^ s`. -/
 @[simp]
 theorem rpow_apply_basis (s : ℝ) (i : ι) :
     P.rpow b hb hlam s (b i) = lam i ^ s • b i := by
-  rw [rpow_apply, b.scale_apply_basis, Algebra.algebraMap_self, RingHom.id_apply,
-    abs_of_pos (hlam i)]
+  rw [rpow, Module.Basis.scaleLieEquiv_apply, b.scale_apply_basis, Algebra.algebraMap_self,
+    RingHom.id_apply, abs_of_pos (hlam i)]
 
 /-- On every `μ`-eigenvector of `P`, `P.rpow b hb hlam s` acts by `μ ^ s`. -/
 theorem rpow_apply_of_eigenvector (s : ℝ) {v : L} {μ : ℝ} (hv : P v = μ • v) :
@@ -77,9 +67,9 @@ theorem rpow_apply_of_eigenvector (s : ℝ) {v : L} {μ : ℝ} (hv : P v = μ �
     have hμpos : 0 < μ :=
       b.eq_of_apply_eq_smul_of_repr_ne_zero (f := (P : L →ₗ[ℝ] L)) hb hv
         (by simpa using hi) ▸ hlam i
-    rw [rpow_apply, b.scale_apply_of_eigenvector lam (N := (P : L →ₗ[ℝ] L))
-      (fun j ↦ by simp [hb j]) (fun t ↦ |t| ^ s) (by simpa using hv)]
-    simp [abs_of_pos hμpos]
+    rw [rpow, b.scaleLieEquiv_apply_of_eigenvector lam (fun j ↦ by simp [hb j]) P.map_lie
+      (fun t ↦ |t| ^ s) _ _ (by simpa using hv),
+      Algebra.algebraMap_self, RingHom.id_apply, abs_of_pos hμpos]
 
 /-- The zeroth power `P^0` is the identity automorphism. -/
 @[simp]
