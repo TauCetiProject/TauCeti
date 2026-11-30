@@ -43,10 +43,9 @@ pseudodifferential operator on a manifold, a finite sum of chart quantizations
 
 ## Main declarations
 
-* `TauCeti.Symbol.transposeDistribution`: the transpose `T ↦ T ∘ Op(a)` on distributions, with
-  `TauCeti.Symbol.transposeDistribution_apply` and its complex-linear extension
-  `TauCeti.Symbol.complexPairing_transposeDistribution`; it is complex-linear
-  (`TauCeti.Symbol.transposeDistribution_smul`).
+* `TauCeti.Symbol.transposeDistribution`: the transpose `T ↦ T ∘ Op(a)` on distributions, a
+  complex-linear map, with `TauCeti.Symbol.transposeDistribution_apply` and its complex-linear
+  extension `TauCeti.Symbol.complexPairing_transposeDistribution`.
 * `TauCeti.Symbol.waveFrontSet_transposeDistribution_subset`: the transpose does not enlarge the
   wave front set.
 * `TauCeti.Symbol.waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul`: neither does the
@@ -79,12 +78,18 @@ variable {n : ℕ} {m R : ℝ} {a : Symbol n ℂ ℂ m}
 /-- The **transpose** of a properly supported operator `Op(a)` on distributions: `T` is sent to
 `φ ↦ T (Op(a) φ)` (`TauCeti.Symbol.transposeDistribution_apply`). It is defined as the complex
 conjugate of the action `TauCeti.Symbol.quantizeDistribution` of the adjoint symbol
-`TauCeti.Symbol.properAdjoint` on the conjugate of `T`. -/
+`TauCeti.Symbol.properAdjoint` on the conjugate of `T`; conjugating twice makes it
+complex-linear. -/
 def transposeDistribution (ha : a.HasNearDiagonalKernel R) :
-    𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ) →L[ℝ] 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ) :=
-  mapCLM conjCLE.toContinuousLinearMap ∘L
+    𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ) →L[ℂ] 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ) where
+  toFun := mapCLM conjCLE.toContinuousLinearMap ∘L
     (quantizeDistribution (ha.properAdjoint (lt_add_one R))).restrictScalars ℝ ∘L
       mapCLM conjCLE.toContinuousLinearMap
+  map_add' := map_add _
+  map_smul' c T := by
+    ext φ
+    simp [quantizeDistribution_apply, complexPairing_mapCLM_conjCLE, complexPairing_smul]
+  cont := ContinuousLinearMap.continuous _
 
 /-- The transpose is the conjugate of the action of the adjoint symbol on the conjugate. -/
 theorem transposeDistribution_def (ha : a.HasNearDiagonalKernel R)
@@ -119,14 +124,6 @@ theorem complexPairing_transposeDistribution (ha : a.HasNearDiagonalKernel R)
   conv_rhs => rw [← TestFunction.postcompCLM_re_add_I_smul_im ψ]
   rw [map_add, map_smul, map_add, map_smul, complexPairing_apply, transposeDistribution_apply,
     transposeDistribution_apply, smul_eq_mul]
-
-/-- The transpose is complex-linear. -/
-@[simp]
-theorem transposeDistribution_smul (ha : a.HasNearDiagonalKernel R) (c : ℂ)
-    (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
-    transposeDistribution ha (c • T) = c • transposeDistribution ha T := by
-  ext φ
-  simp [complexPairing_smul]
 
 /-- **The transpose does not enlarge the wave front set**: `WF(φ ↦ T (Op(a) φ)) ⊆ WF(T)`. -/
 theorem waveFrontSet_transposeDistribution_subset (ha : a.HasNearDiagonalKernel R)
