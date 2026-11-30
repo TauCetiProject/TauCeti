@@ -191,7 +191,7 @@ theorem torusClassHom_symm_ofMul_map_symmHomeomorph (γ : SeamedPath φ)
         ((sectionFamily φ ℓ).comp ContinuousMap.prodSwap)).comp
           ((Homeomorph.neg UnitAddCircle : C(UnitAddCircle, UnitAddCircle)).prodMap
             (ContinuousMap.id UnitAddCircle)) := by
-    rw [sectionFamily_comp_symmHomeomorph]
+    rw [sectionFamily_symmHomeomorph_comp]
     ext ⟨t, s⟩
     simp
   have hmap := torusClassHom_ofMul_mk_eq_singularHomologyMap φ.symm _ _ hℓ'

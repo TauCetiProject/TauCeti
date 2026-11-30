@@ -24,7 +24,7 @@ homeomorphism together with the reflection of the circle: the section of the rev
 is the image of the section of the path at `-θ`
 (`TauCeti.SeamedPath.sectionHomeomorph_symmHomeomorph_apply`). So a family of seamed paths and its
 reversal sweep out the same set, related by the homeomorphism, with the circle coordinate reversed
-(`TauCeti.SeamedPath.sectionFamily_comp_symmHomeomorph`). This is how the Floer data of a
+(`TauCeti.SeamedPath.sectionFamily_symmHomeomorph_comp`). This is how the Floer data of a
 symplectomorphism are compared with those of its inverse: the torus swept out by a loop of
 reversed seamed paths is the image of the torus swept out by the loop, with the opposite
 orientation.
@@ -39,7 +39,7 @@ orientation.
 * `TauCeti.MappingTorus.proj_symmHomeomorph`: it covers the reflection of the circle.
 * `TauCeti.SeamedPath.sectionHomeomorph_symmHomeomorph_apply`: the section of a reversed seamed
   path is the image of the section of the path, read backwards.
-* `TauCeti.SeamedPath.sectionFamily_comp_symmHomeomorph`: the same for families of seamed paths.
+* `TauCeti.SeamedPath.sectionFamily_symmHomeomorph_comp`: the same for families of seamed paths.
 
 ## References
 
@@ -139,7 +139,7 @@ variable {K : Type*} [TopologicalSpace K]
 /-- **The family of sections of reversed seamed paths.** For a family `ℓ` of `φ`-seamed paths, the
 family of sections of the reversed `φ⁻¹`-seamed paths is the image under `Y_φ ≃ₜ Y_{φ⁻¹}` of the
 family of sections of `ℓ`, with the circle coordinate reversed: `(k, θ) ↦ s_k (-θ)`. -/
-theorem sectionFamily_comp_symmHomeomorph (ℓ : C(K, SeamedPath φ)) :
+theorem sectionFamily_symmHomeomorph_comp (ℓ : C(K, SeamedPath φ)) :
     sectionFamily φ.symm ((SeamedPath.symmHomeomorph φ : C(SeamedPath φ, SeamedPath φ.symm)).comp
         ℓ) =
       (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm)).comp
