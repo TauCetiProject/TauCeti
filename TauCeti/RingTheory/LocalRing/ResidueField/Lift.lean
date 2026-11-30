@@ -15,10 +15,11 @@ import Mathlib.RingTheory.LocalRing.Quotient
 /-!
 # Lifting separable minimal polynomials from the residue field of a local ring
 
-For a local ring `R` and a separable element `α` over `ResidueField R`, the minimal polynomial of
-`α` lifts to a monic polynomial over `R` whose reduction has `α` as a simple root. When `S` is a
-local `R`-algebra with separable residue extension, every element `a : S` is therefore a simple root
-of a polynomial over `R` modulo `maximalIdeal S`.
+For a local ring `R`, a nontrivial commutative `ResidueField R`-algebra `Ω`, and an element
+`α : Ω` separable over `ResidueField R`, the minimal polynomial of `α` lifts to a monic polynomial
+over `R` whose reduction has `α` as a simple root. When `S` is a local `R`-algebra and `a : S` has
+residue class separable over `ResidueField R`, `a` is therefore a simple root of a polynomial over
+`R` modulo `maximalIdeal S`.
 
 ## Main results
 
@@ -40,7 +41,8 @@ namespace TauCeti.IsLocalRing
 ring `R` gives a monic polynomial `p : R[X]` reducing to `minpoly (ResidueField R) α` whose
 reduction has `α` as a simple root. -/
 theorem exists_monic_lifts_minpoly_of_isSeparable {R Ω : Type*} [CommRing R] [IsLocalRing R]
-    [Field Ω] [Algebra (ResidueField R) Ω] (α : Ω) (hsep : IsSeparable (ResidueField R) α) :
+    [CommRing Ω] [Nontrivial Ω] [Algebra (ResidueField R) Ω] (α : Ω)
+    (hsep : IsSeparable (ResidueField R) α) :
     ∃ p : R[X], p.Monic ∧ p.map (residue R) = minpoly (ResidueField R) α ∧
       aeval α (p.map (residue R)) = 0 ∧ aeval α ((derivative p).map (residue R)) ≠ 0 := by
   obtain ⟨p, hp, -, hmonic⟩ := lifts_and_natDegree_eq_and_monic
@@ -68,11 +70,11 @@ theorem residue_comp_algebraMap :
 /-- **A residue class separable over `R` is a simple root of a polynomial over `R`**: some
 `g : R[X]` has `g(a) ∈ 𝓂(S)` and `g'(a)` a unit.
 This is the input for Newton-style lifts and Taylor expansion at `a`. -/
-theorem exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative
-    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] (a : S) :
+theorem exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative (a : S)
+    (hsep : IsSeparable (ResidueField R) (residue S a)) :
     ∃ g : R[X], aeval a g ∈ maximalIdeal S ∧ IsUnit (aeval a (derivative g)) := by
   obtain ⟨g, -, -, hroot, hderiv⟩ := exists_monic_lifts_minpoly_of_isSeparable
-    (R := R) (residue S a) (Algebra.IsSeparable.isSeparable _ _)
+    (R := R) (residue S a) hsep
   refine ⟨g, ?_, ?_⟩
   · rwa [← residue_eq_zero_iff, map_aeval_eq_aeval_map residue_comp_algebraMap]
   · rwa [← residue_ne_zero_iff_isUnit, map_aeval_eq_aeval_map residue_comp_algebraMap]

@@ -49,9 +49,9 @@ transfers the congruence from `π` to the class. Without separability this fails
 `σ π - π = π ^ (n + 2) c_σ` for `σ ∈ G_{n+1}`, the residue of `c_σ` gives a homomorphism
 `G_{n+1} →* Multiplicative k`, which depends on `π`. Their kernels contain `G_1` and `G_{n+2}`,
 with equality for a separable residue extension, so they induce embeddings `G_0 / G_1 → kˣ` and
-`G_{n+1} / G_{n+2} → k`. Consequently a finite `G_0 / G_1` is cyclic of order prime to the residue
-characteristic, and for a faithful action with finite `G_0` in residue characteristic `p`, the
-group `G_1` is the unique Sylow `p`-subgroup of `G_0`.
+`G_{n+1} / G_{n+2} → k`. Consequently, for a separable residue extension, a finite `G_0 / G_1` is
+cyclic of order prime to the residue characteristic, and for a faithful action with finite `G_0` in
+prime residue characteristic `p`, the group `G_1` is the unique Sylow `p`-subgroup of `G_0`.
 
 ## Main definitions
 
@@ -86,10 +86,12 @@ group `G_1` is the unique Sylow `p`-subgroup of `G_0`.
   local ring with finite `G_0`.
 * `TauCeti.IsLocalRing.ramificationGroup_eq_bot_of_charZero` and
   `TauCeti.IsLocalRing.ramificationGroup_eq_bot_of_not_dvd_card_ramificationGroup_zero`:
-  positive-depth vanishing over a local ring, in residue characteristic zero and when the residue
+  positive-depth vanishing over a local ring, in residue characteristic zero when `G_i` is finite
+  and `⨅ j, G_j = ⊥`, and for a faithful action on a Noetherian local ring when the residue
   characteristic does not divide `#G_0`.
-* `TauCeti.IsLocalRing.eq_ramificationGroupOneSylow_of_not_dvd_index`: `G_1` is the only Sylow
-  `p`-subgroup of `G_0` when `p ∤ [G_0 : G_1]`.
+* `TauCeti.IsLocalRing.eq_ramificationGroupOneSylow_of_not_dvd_index`: for a faithful action on a
+  Noetherian local ring `S` in prime residue characteristic `p` with finite inertia `G_0` and
+  `p ∤ [G_0 : G_1]`, `G_1` is the only Sylow `p`-subgroup of `G_0`.
 * `TauCeti.IsLocalRing.mem_ramificationGroup_natCast_iff_smul_sub_mem`: for a separable residue
   extension, membership of `σ ∈ G_0` in `G_n` is decided at a generator of the maximal ideal, and
   `TauCeti.IsLocalRing.lowerIndex_eq_addVal_smul_sub` computes the lower index there.
@@ -109,18 +111,21 @@ group `G_1` is the unique Sylow `p`-subgroup of `G_0`.
   `TauCeti.IsLocalRing.isCyclic_ramificationGroup_zero_of_ramificationGroup_one_eq_bot`,
   `TauCeti.IsLocalRing.isCyclic_ramificationGroup_zero_of_charZero`,
   `TauCeti.IsLocalRing.card_ramificationGroupGraded_zero_dvd_card_residueField_sub_one`, and
-  `TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`: a finite `G_0 / G_1` is
-  cyclic of order prime to the residue characteristic (dividing `Nat.card k - 1`, i.e., `#k - 1`
-  when `k` is finite), and finite `G_0` is cyclic when `G_1 = ⊥` or in residue characteristic
-  zero.
+  `TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`: over a discrete valuation ring `S`
+  with a separable residue extension over `R`, a finite `G_0 / G_1` is cyclic of order prime to the
+  residue characteristic (dividing `Nat.card k - 1`, i.e., `#k - 1` when `k` is finite), a finite
+  `G_0` is cyclic when `G_1 = ⊥`, and for a faithful action in residue characteristic zero a finite
+  `G_0` is cyclic.
 * `TauCeti.IsLocalRing.eq_ramificationGroupOneSylow`,
   `TauCeti.IsLocalRing.natCard_ramificationGroup_one`, and
   `TauCeti.IsLocalRing.ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero`:
-  `G_1` is the only Sylow `p`-subgroup of `G_0`, of order the `p`-part of `#G_0`, and is trivial
-  exactly when `p ∤ #G_0`.
+  over a discrete valuation ring `S` with a faithful action, a separable residue extension over `R`,
+  prime residue characteristic `p`, and finite inertia `G_0`, `G_1` is the only Sylow `p`-subgroup
+  of `G_0`, of order the `p`-part of `#G_0`, and is trivial exactly when `p ∤ #G_0`.
 * `ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero_of_finite_residueField`
-  (in `TauCeti.IsLocalRing`): the same criterion `G_1 = ⊥ ↔ ¬ p ∣ #G_0` without assuming `G_0`
-  is finite, under `[Finite (ResidueField S)]`.
+  (in `TauCeti.IsLocalRing`): under the same discrete valuation ring, faithful action, separable
+  residue extension, and prime residue characteristic hypotheses, the criterion
+  `G_1 = ⊥ ↔ ¬ p ∣ #G_0` without assuming `G_0` is finite, when `ResidueField S` is finite.
 
 ## References
 
@@ -586,6 +591,7 @@ private theorem mem_ramificationGroup_succ_of_smul_sub_mem {π : S}
   rw [mem_ramificationGroup_natCast_iff] at hσ ⊢
   intro x
   obtain ⟨g, hval, hder⟩ := exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative (R := R) x
+    (Algebra.IsSeparable.isSeparable _ _)
   -- Taylor expansion of `g` at `x` in the direction `d = σ x - x`.
   obtain ⟨c, hc⟩ := binomExpansion (g.map (algebraMap R S)) x (σ • x - x)
   rw [add_sub_cancel, derivative_map] at hc
@@ -627,6 +633,7 @@ theorem smul_sub_mem_of_mem_ramificationGroup_zero_of_forall_mem_maximalIdeal {I
     (hσ : σ ∈ ramificationGroup G S 0) (hm : ∀ y ∈ maximalIdeal S, σ • y - y ∈ I) (x : S) :
     σ • x - x ∈ I := by
   obtain ⟨g, hval, hder⟩ := exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative (R := R) x
+    (Algebra.IsSeparable.isSeparable _ _)
   set f : S[X] := g.map (algebraMap R S)
   set d : S := σ • x - x
   obtain ⟨k, hk⟩ := binomExpansion f x d

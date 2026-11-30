@@ -159,6 +159,7 @@ theorem exists_adjoin_eq_top_of_span_eq_maximalIdeal
   obtain ⟨a, rfl⟩ := residue_surjective (R := S) α
   -- `g` has a simple root at `a` modulo the maximal ideal, so a Newton step applies.
   obtain ⟨g, hval, hder⟩ := exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative (R := R) a
+    (Algebra.IsSeparable.isSeparable _ _)
   rw [aeval_def, ← eval_map] at hval
   rw [aeval_def, ← eval_map, ← derivative_map] at hder
   obtain ⟨β, hβa, hβ⟩ := exists_span_eval_eq_maximalIdeal hπ hval hder
