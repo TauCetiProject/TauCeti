@@ -92,6 +92,10 @@ along every linear isometric embedding.
   analogues for the other four cones: the round ray lies in each interior.
 * `TauCeti.FourTensor.nonempty_interior_nonnegCurvatureOperatorCone` and its analogues for the
   other four cones: each cone has nonempty interior.
+* `TauCeti.FourTensor.planeCurvature_mem_nonnegCurvatureOperatorCone` and
+  `TauCeti.FourTensor.planeCurvature_add_planeCurvature_mem_frontier_nonnegCurvatureOperatorCone`:
+  the curvature tensor of `S² × ℝⁿ⁻²` has nonnegative curvature operator, and that of `S² × S²`
+  lies on the boundary of the cone.
 * `TauCeti.FourTensor.comap_algebraicCurvaturePullback_eq_of_comp_eq_id`: a cone is invariant under
   pullback along an invertible map once pullback along the map and along its inverse preserve it.
 
@@ -352,6 +356,17 @@ theorem constantCurvature_mem_nonnegCurvatureOperatorCone :
       isAlgebraicCurvature_constantCurvature⟩ :
       algebraicCurvatureSubmodule V) ∈ nonnegCurvatureOperatorCone V :=
   mem_nonnegCurvatureOperatorCone.mpr fun _ ↦ by simp
+
+/-- The plane curvature tensor `planeCurvature u v`, the curvature tensor of `S² × ℝⁿ⁻²` for an
+orthonormal pair `u, v`, has nonnegative curvature operator: the operator is
+`ω ↦ ⟪u ∧ v, ω⟫ • (u ∧ v)`. -/
+theorem planeCurvature_mem_nonnegCurvatureOperatorCone (u v : V) :
+    (⟨planeCurvature u v, mem_algebraicCurvatureSubmodule.mpr
+      (isAlgebraicCurvature_planeCurvature u v)⟩ :
+      algebraicCurvatureSubmodule V) ∈ nonnegCurvatureOperatorCone V :=
+  mem_nonnegCurvatureOperatorCone.mpr fun ω ↦ by
+    rw [inner_curvatureEndomorphism_planeCurvature]
+    exact sq_nonneg _
 
 /-- The nonnegative-curvature-operator cone is salient: it contains no line through the origin. An
 algebraic curvature tensor whose curvature operator has vanishing quadratic form is zero, since the
@@ -706,6 +721,34 @@ theorem smul_constantCurvature_mem_interior_nonnegScalarCone {κ : ℝ} (hκ : 0
       interior (nonnegScalarCone V : Set (algebraicCurvatureSubmodule V)) :=
   interior_mono nonnegRicciCone_le_nonnegScalarCone
     (smul_constantCurvature_mem_interior_nonnegRicciCone hκ)
+
+/-- **The product of two round spheres lies on the boundary of the cone of nonnegative curvature
+operators.** For an orthonormal four-frame `f`, the curvature tensor
+`planeCurvature (f 0) (f 1) + planeCurvature (f 2) (f 3)` of `S² × S²` has nonnegative curvature
+operator, but the operator vanishes on the mixed bivector `f 0 ∧ f 2`, so the tensor is not in the
+interior of the cone. -/
+theorem planeCurvature_add_planeCurvature_mem_frontier_nonnegCurvatureOperatorCone
+    {f : Fin 4 → V} (hf : Orthonormal ℝ f) :
+    (⟨planeCurvature (f 0) (f 1) + planeCurvature (f 2) (f 3),
+      (algebraicCurvatureSubmodule V).add_mem
+        (mem_algebraicCurvatureSubmodule.mpr (isAlgebraicCurvature_planeCurvature _ _))
+        (mem_algebraicCurvatureSubmodule.mpr (isAlgebraicCurvature_planeCurvature _ _))⟩ :
+      algebraicCurvatureSubmodule V) ∈
+      frontier (nonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V)) := by
+  rw [(nonnegCurvatureOperatorCone V).isClosed.frontier_eq]
+  refine ⟨add_mem (planeCurvature_mem_nonnegCurvatureOperatorCone (f 0) (f 1))
+    (planeCurvature_mem_nonnegCurvatureOperatorCone (f 2) (f 3)), fun hint ↦ ?_⟩
+  have hself :
+      ⟪exteriorPower.ιMulti ℝ 2 ![f 0, f 2], exteriorPower.ιMulti ℝ 2 ![f 0, f 2]⟫ = 1 := by
+    rw [exteriorPower.inner_ιMulti_two]
+    simp [orthonormal_iff_ite.mp hf, hf.1]
+  have hne : exteriorPower.ιMulti ℝ 2 ![f 0, f 2] ≠ 0 := fun h0 ↦ by
+    rw [h0, inner_zero_left] at hself
+    exact zero_ne_one hself
+  have := mem_interior_nonnegCurvatureOperatorCone.mp hint _ hne
+  simp only [map_add, LinearMap.add_apply, inner_add_left,
+    inner_curvatureEndomorphism_planeCurvature, exteriorPower.inner_ιMulti_two] at this
+  simp [orthonormal_iff_ite.mp hf] at this
 
 /-- The nonnegative-curvature-operator cone has nonempty interior. -/
 theorem nonempty_interior_nonnegCurvatureOperatorCone :
