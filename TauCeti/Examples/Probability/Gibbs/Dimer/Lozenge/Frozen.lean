@@ -141,6 +141,10 @@ theorem not_isLozengeGibbs_two_smul_dirac_frozen :
 def frozenAverage : Measure (TriEdge → Bool) :=
   (3 : ℝ≥0∞)⁻¹ • (Measure.dirac (frozen 0) + Measure.dirac (frozen 1) + Measure.dirac (frozen 2))
 
+theorem frozenAverage_def : frozenAverage = (3 : ℝ≥0∞)⁻¹ •
+    (Measure.dirac (frozen 0) + Measure.dirac (frozen 1) + Measure.dirac (frozen 2)) :=
+  (rfl)
+
 /-- `(δ_{M₁} + δ_{M₂} + δ_{M₃}) / 3` is an invariant lozenge Gibbs measure. -/
 theorem frozenAverage_mem_lozengeGibbsInvariant : frozenAverage ∈ lozengeGibbsInvariant := by
   have hprob : IsProbabilityMeasure frozenAverage := ⟨by
