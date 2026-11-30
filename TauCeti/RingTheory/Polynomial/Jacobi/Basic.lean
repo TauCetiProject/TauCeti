@@ -109,11 +109,6 @@ theorem jacobiCoeff_zero_snd (α β : R) (i : ℕ) :
     jacobiCoeff α β i 0 = ((1 : ℚ) / i.factorial) • (ascPochhammer R i).smeval (β + 1) := by
   rw [jacobiCoeff_swap, jacobiCoeff_zero_fst]
 
-/-- The coefficient of the constant polynomial `P₀^{(α,β)} = 1`. It is not a `simp` lemma, since
-`simp` proves it from `Polynomial.jacobiCoeff_zero_snd`. -/
-theorem jacobiCoeff_zero_zero (α β : R) : jacobiCoeff α β 0 0 = 1 := by
-  simp [jacobiCoeff_def]
-
 /-- Raising the second index of `Polynomial.jacobiCoeff` by one: the coefficient at the parameters
 `(α + 1, β + 1)` and the indices `(i, k)`, times `α + 1 + i`, is `k + 1` times the coefficient at
 the parameters `(α, β)` and the indices `(i, k + 1)`. This is the rising factorial identity
