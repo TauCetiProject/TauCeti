@@ -32,10 +32,11 @@ subgroups.
 
 The model space being the Lie algebra pins the dimension of `K`.  The differential at `1` of the
 inclusion, from the Lie algebra of `K` *as a Lie group* to that of `G`, is injective
-(`TauCeti.Lie.EmbeddedLieSubgroupData.injective_groupLieAlgebraMap_subtype`).  The identification
-of its image with `lieSubalgebraOfSubgroup K` is not proved here in general; for a stabilizer
-`G_x`, `TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer` shows that the image is the
-isotropy algebra `𝔤_x`.
+(`TauCeti.Lie.EmbeddedLieSubgroupData.injective_groupLieAlgebraMap_subtype`).  Its image is
+`lieSubalgebraOfSubgroup K`, read in the tangent space at `1`, for every finite-dimensional model
+of `K` (`TauCeti.Lie.EmbeddedLieSubgroupData.range_groupLieAlgebraMap_subtype`, proved in
+`TauCeti.Geometry.Lie.Subgroup.Differential` from
+`TauCeti.Lie.EmbeddedLieSubgroupData.range_lieMapSubtypeVal_eq`).
 
 ## Main definitions and results
 

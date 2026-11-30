@@ -320,8 +320,6 @@ theorem exists_isConvexChart (h : σ.IsMomentMap (InfinitesimalAction.fundamenta
   have hL : Injective L := d.injective_groupLieAlgebraMap_subtype
   have hrange : L.range = ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule :=
     Lie.range_groupLieAlgebraMap_subtype_stabilizer d
-      (Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I := I) (I' := I')
-        (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) x)
   have hiso (ξ) (hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x) :
       ∃ η, L η = ξ := by
     rwa [← LieSubalgebra.mem_toSubmodule, ← hrange, LinearMap.mem_range] at hξ

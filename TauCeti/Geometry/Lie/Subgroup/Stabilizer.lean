@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.Subgroup.OneParameter
 public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 
+import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 
@@ -154,47 +155,30 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer [CompleteSpace E']
   exact (e.toLinearEquiv.ofSubmodules _ _
     (Submodule.map_comap_eq_of_surjective e.surjective _)).finrank_eq
 
-omit [T2Space G] [T2Space M] [BoundarylessManifold I' M] in
-/-- **The differential of the inclusion of the stabilizer.** For any charts on the stabilizer `G_x`
-in which the inclusion `G_x → G` is differentiable at `1`, its differential at `1` takes the Lie
-algebra of `G_x` into the isotropy algebra `𝔤_x`, since `G_x` fixes `x`. -/
-theorem groupLieAlgebraMap_subtype_stabilizer_mem_isotropy [CompleteSpace E'] {x : M}
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [ChartedSpace F (MulAction.stabilizer G x)]
-    (hφ : MDifferentiableAt 𝓘(ℝ, F) I (MulAction.stabilizer G x).subtype 1)
-    (η : GroupLieAlgebra 𝓘(ℝ, F) (MulAction.stabilizer G x)) :
-    (MulAction.stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I η ∈
-      (InfinitesimalAction.fundamental I G I' M).isotropy x := by
-  have hconst : (fun h : MulAction.stabilizer G x ↦ h • x) = fun _ ↦ x :=
-    funext fun h ↦ MulAction.mem_stabilizer_iff.1 h.property
-  rw [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply,
-    MonoidHom.fundamentalVectorField_groupLieAlgebraMap _ hφ (fun _ _ ↦ rfl),
-    fundamentalVectorField_apply, hconst, mfderiv_const]
-  -- The goal `0 η = 0` evaluates the zero map into `T_x M`, typed as a map into `T_{1 • x} M`.
-  -- Both are the model space of `M`, but this blocks `zero_apply` and `simp`, so the goal is
-  -- closed by evaluating the zero map by definition.
-  rfl
-
-omit [T2Space G] [T2Space M] [BoundarylessManifold I' M] in
-/-- **The Lie algebra of the stabilizer maps onto the isotropy algebra.** For an embedded Lie
-subgroup structure on the stabilizer `G_x` modelled on a space of the dimension of `𝔤_x`, such as
-the one given by the closed-subgroup theorem, the differential at `1` of the inclusion `G_x → G`
-maps the Lie algebra of `G_x` onto `𝔤_x`. -/
+omit [T2Space G] in
+/-- **The Lie algebra of the stabilizer maps onto the isotropy algebra.** For any embedded Lie
+subgroup structure on the stabilizer `G_x` with a finite-dimensional model, such as the one given
+by the closed-subgroup theorem, the differential at `1` of the inclusion `G_x → G` maps the Lie
+algebra of `G_x` onto `𝔤_x`. -/
 theorem range_groupLieAlgebraMap_subtype_stabilizer [CompleteSpace E'] {x : M} {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (d : EmbeddedLieSubgroupData I (MulAction.stabilizer G x) F)
-    (hdim : Module.finrank ℝ F =
-      Module.finrank ℝ ((InfinitesimalAction.fundamental I G I' M).isotropy x)) :
+    (d : EmbeddedLieSubgroupData I (MulAction.stabilizer G x) F) :
     let _ := d.chartedSpace
     ((MulAction.stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).range =
       ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule := by
-  let _ := d.chartedSpace
-  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hφ : MDifferentiableAt 𝓘(ℝ, F) I (MulAction.stabilizer G x).subtype 1 :=
-    (d.contMDiff_subtypeVal 1).mdifferentiableAt (by simp)
-  refine Submodule.eq_of_le_of_finrank_eq ?_
-    ((LinearMap.finrank_range_of_inj d.injective_groupLieAlgebraMap_subtype).trans hdim)
-  rintro _ ⟨η, rfl⟩
-  exact groupLieAlgebraMap_subtype_stabilizer_mem_isotropy hφ η
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := d.finiteDimensional
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  have hrange := d.range_groupLieAlgebraMap_subtype
+  dsimp only at hrange ⊢
+  rw [hrange, lieSubalgebraOfSubgroup_stabilizer (I' := I') BoundarylessManifold.isInteriorPoint x]
+  -- Pushing forward along the Lie equivalence `e` undoes pulling back along it.
+  ext ξ
+  rw [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map]
+  refine ⟨fun ⟨_, hy, h⟩ ↦ h ▸ hy, fun hξ ↦ ⟨e.symm ξ, ?_, ?_⟩⟩
+  · rwa [LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom, e.apply_symm_apply]
+  · rw [LieEquiv.coe_toLieHom, e.apply_symm_apply]
 
 /-- **Locally free points.** The stabilizer of `x` is discrete exactly when the isotropy algebra
 `𝔤_x` is trivial, that is, when `ξ ↦ ξ_M(x)` is injective
