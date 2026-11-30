@@ -17,10 +17,10 @@ import TauCeti.Algebra.Field.Basic
 This file specialises the Segal--Sugawara Virasoro modes `sugawaraVirasoro` and central charge
 `sugawaraCentralCharge` to invariant bilinear forms `κ₀` satisfying `κ_L = (2 d) • κ₀` with `d ≠ 0`
 at the affine level `Φ = -(k • κ₀)` and central value `a = 1`, over any field `K` with `2 ≠ 0`.
-In particular, for a simple Lie algebra over a field of characteristic zero with Killing-form
-normalisation `κ_L = 2 h^∨ κ₀` in terms of the dual Coxeter number `h^∨`
-(`RootPairing.Base.dualCoxeterNumber`), this yields the totalised formulas (which equal `0` at
-`k + h^∨ = 0`):
+In particular, for a simple Lie algebra over a field of characteristic zero equipped with a
+Cartan subalgebra `H` whose adjoint action is triangularizable and a base `bp` of its root system,
+taking `d = h^∨` (the dual Coxeter number, `RootPairing.Base.dualCoxeterNumber`, with
+`κ_L = 2 h^∨ κ₀`) yields the totalised formulas (which equal `0` at `k + h^∨ = 0`):
 
 * `Lₘ = (2 (k + h^∨))⁻¹ ∑ᵢ :bᵢ b^i:_m` in every `κ₀`-dual basis;
 * `c_{Vir} = k · dim L / (k + h^∨)`, giving the Virasoro central charge away from the critical
@@ -108,9 +108,10 @@ variable [CharZero K] [LieAlgebra.IsSimple K L] {H : LieSubalgebra K L}
   [H.IsCartanSubalgebra] [LieModule.IsTriangularizable K H L]
   (bp : (LieAlgebra.IsKilling.rootSystem H).Base)
 
-/-- **For a simple Lie algebra in characteristic zero, the Segal--Sugawara Virasoro modes in any
-`κ₀`-dual basis are `(2 (k + h^∨))⁻¹ • ∑ᵢ :bᵢ b^i:_m`**, where `h^∨` is the dual Coxeter number
-and `κ_L = 2 h^∨ κ₀` (totalised to `0` at `k + h^∨ = 0`). -/
+/-- **For a simple Lie algebra in characteristic zero with a Cartan subalgebra `H` whose adjoint
+action is triangularizable and a base `bp` of its root system, the Segal--Sugawara Virasoro modes
+in any `κ₀`-dual basis are `(2 (k + h^∨))⁻¹ • ∑ᵢ :bᵢ b^i:_m`**, where `h^∨` is the dual Coxeter
+number and `κ_L = 2 h^∨ κ₀` (totalised to `0` at `k + h^∨ = 0`). -/
 theorem sugawaraVirasoro_eq_sum_dualBasis_of_dualCoxeterNumber {κ₀ : LinearMap.BilinForm K L}
     (hκ₀nd : κ₀.Nondegenerate)
     (hκ₀ : killingForm K L = (2 * (bp.dualCoxeterNumber : K)) • κ₀) (k : K)
@@ -120,9 +121,10 @@ theorem sugawaraVirasoro_eq_sum_dualBasis_of_dualCoxeterNumber {κ₀ : LinearMa
         ∑ i, normalOrderedMode Φ hΦ hΦs 1 m (b i) (κ₀.dualBasis hκ₀nd b i) :=
   sugawaraVirasoro_eq_sum_dualBasis hκ₀nd bp.cast_dualCoxeterNumber_ne_zero hκ₀ k b m
 
-/-- **For a simple Lie algebra in characteristic zero, the Sugawara central charge scalar at level
-`k` is `k · dim L / (k + h^∨)`**, where `h^∨` is the dual Coxeter number (totalised to `0` at
-`k + h^∨ = 0`, and equal to the Virasoro central charge when `Φ = (-k / (2 h^∨)) • κ_L` and
+/-- **For a simple Lie algebra in characteristic zero with a Cartan subalgebra `H` whose adjoint
+action is triangularizable and a base `bp` of its root system, the Sugawara central charge scalar
+at level `k` is `k · dim L / (k + h^∨)`**, where `h^∨` is the dual Coxeter number (totalised to
+`0` at `k + h^∨ = 0`, and equal to the Virasoro central charge when `Φ = (-k / (2 h^∨)) • κ_L` and
 `k + h^∨ ≠ 0`). -/
 theorem sugawaraCentralCharge_of_dualCoxeterNumber (k : K) :
     sugawaraCentralCharge K L 1 (-k / (2 * (bp.dualCoxeterNumber : K))) =

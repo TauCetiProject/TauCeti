@@ -49,8 +49,9 @@ so the sum vanishes in `S²(L)`.
 * `TauCeti.map_killingSymmetricEquiv_lieInvariants`: it carries the invariants `S(L)^L` onto the
   invariant polynomial functions `S(L*)^L`.
 * `TauCeti.symmetricCasimir_eq_sum`, `TauCeti.symmetricCasimir_mem_homogeneousSubmodule`,
-  `TauCeti.lift_killingForm_symmetricCasimir`, `TauCeti.symmetricCasimir_ne_zero`: basis
-  independence, degree-two homogeneity, Killing evaluation, and nonvanishing of `symmetricCasimir`.
+  `TauCeti.symmetricCasimir_mem_lieInvariants`, `TauCeti.lift_killingForm_symmetricCasimir`,
+  `TauCeti.symmetricCasimir_ne_zero`: basis independence, degree-two homogeneity, adjoint
+  invariance, Killing evaluation, and nonvanishing of `symmetricCasimir`.
 
 ## References
 
@@ -151,6 +152,19 @@ theorem symmetricCasimir_mem_homogeneousSubmodule :
   simpa using SetLike.mul_mem_graded
     (ι_mem_homogeneousSubmodule K L (Module.finBasis K L i))
     (ι_mem_homogeneousSubmodule K L (killingDualBasis (Module.finBasis K L) i))
+
+/-- **The quadratic symmetric Casimir is adjoint-invariant**: `⁅x, symmetricCasimir K L⁆ = 0` for
+every `x : L`. -/
+theorem symmetricCasimir_mem_lieInvariants :
+    symmetricCasimir K L ∈ lieInvariants K L L := by
+  refine mem_lieInvariants.2 fun x ↦ ?_
+  rw [symmetricCasimir_eq_sum (Module.finBasis K L), map_sum]
+  simp_rw [Derivation.leibniz, lieModuleDerivation_ι, smul_eq_mul, Finset.sum_add_distrib,
+    mul_comm (ι K L (killingDualBasis (Module.finBasis K L) _))]
+  rw [add_comm]
+  simpa using sum_apply_lie_killingDualBasis_add_eq_zero
+    (((LinearMap.mul K (SymmetricAlgebra K L)).comp (ι K L)).compl₂ (ι K L))
+    (Module.finBasis K L) x
 
 /-- **Evaluating the quadratic symmetric Casimir at `κ(v, ·)` gives `κ(v, v)`.** -/
 @[simp]

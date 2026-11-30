@@ -57,12 +57,15 @@ relations when `2 ≠ 0` and `3 ≠ 0`).
 
 The general construction and current commutator above need no characteristic or algebraic-closure
 hypothesis. In `TauCeti.Algebra.Lie.Current.Sugawara.Normalization`, when `2 ≠ 0` and
-`κ_L = 2 h^∨ κ₀` with `h^∨ ≠ 0` (in particular, for a simple Lie algebra in characteristic zero
-where `h^∨` is the dual Coxeter number), specialising `Φ = -(k • κ₀)` (`(-k / (2 h^∨)) • κ_L`)
-and `a = 1` gives the `κ₀`-dual-basis formula `Lₘ = (2 (k + h^∨))⁻¹ ∑ᵢ :bᵢ b^i:_m`
-(`TauCeti.CurrentAlgebra.sugawaraVirasoro_eq_sum_dualBasis_of_dualCoxeterNumber`) and the scalar
-`c_{Vir} = k · dim L / (k + h^∨)`
-(`TauCeti.CurrentAlgebra.sugawaraCentralCharge_of_dualCoxeterNumber`).
+`κ_L = (2 d) • κ₀` with `d ≠ 0`, specialising `Φ = -(k • κ₀)` (`(-k / (2 d)) • κ_L`) and `a = 1`
+gives the `κ₀`-dual-basis formula `Lₘ = (2 (k + d))⁻¹ ∑ᵢ :bᵢ b^i:_m`
+(`TauCeti.CurrentAlgebra.sugawaraVirasoro_eq_sum_dualBasis`) and the scalar
+`c_{Vir} = k · dim L / (k + d)` (`TauCeti.CurrentAlgebra.sugawaraCentralCharge_neg_div_two_mul`).
+Over characteristic zero for a simple Lie algebra `L` equipped with a Cartan subalgebra `H` whose
+adjoint action is triangularizable and a base `bp` of its root system, taking `d = h^∨` (the dual
+Coxeter number, `RootPairing.Base.dualCoxeterNumber`, with `κ_L = 2 h^∨ κ₀`) gives the
+specialisations `TauCeti.CurrentAlgebra.sugawaraVirasoro_eq_sum_dualBasis_of_dualCoxeterNumber` and
+`TauCeti.CurrentAlgebra.sugawaraCentralCharge_of_dualCoxeterNumber`.
 
 The homothety `t ↦ u t` scales `Sₙ` by `u ^ n` at every central value
 (`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_homothety_sugawaraMode`). The finite

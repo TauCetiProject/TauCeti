@@ -47,8 +47,8 @@ relations
 `[Lₘ, Lₙ] = (m - n) L_{m+n} + δ_{m+n, 0} ((m ^ 3 - m) / 12) c_{Vir}`
 
 with central charge `c_{Vir} = -(2 a c) / (1 - 2 a c) · dim L`
-(`TauCeti.CurrentAlgebra.sugawaraCentralCharge`), reducing to `0 = 0` at `1 - 2 a c = 0` and giving
-the nontrivial Virasoro algebra away from the critical level (`1 - 2 a c ≠ 0`).
+(`TauCeti.CurrentAlgebra.sugawaraCentralCharge`); the modes satisfy these commutation relations at
+every level, reducing to `0 = 0` at `1 - 2 a c = 0`.
 
 ## Main results
 

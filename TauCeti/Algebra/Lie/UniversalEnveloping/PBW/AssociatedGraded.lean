@@ -40,6 +40,8 @@ here.
   `pbwFiltration R L k` to `PBWGradedPiece R L k`.
 * `TauCeti.UniversalEnvelopingAlgebra.pbwGradedPieceMk_eq_zero_iff`: a filtered element maps to
   zero in `PBWGradedPiece R L k` iff it lies in `pbwFiltrationPrevious R L k`.
+* `TauCeti.UniversalEnvelopingAlgebra.pbwGradedPieceMk_surjective`: every class in
+  `PBWGradedPiece R L k` is represented by an element of `pbwFiltration R L k`.
 * `TauCeti.UniversalEnvelopingAlgebra.PBWAssociatedGraded`: the direct sum of the PBW graded
   pieces.
 * `TauCeti.UniversalEnvelopingAlgebra.pbwGradedGenerator`: the degree-one class of the canonical
@@ -108,6 +110,12 @@ element lies in the preceding PBW filtration step. -/
 theorem pbwGradedPieceMk_eq_zero_iff {k : ℕ} (x : pbwFiltration R L k) :
     pbwGradedPieceMk R L k x = 0 ↔ (x : U) ∈ pbwFiltrationPrevious R L k := by
   rw [pbwGradedPieceMk_apply, gradedPiece_mk_eq_zero_iff, pbwFiltrationPrevious_def]
+
+/-- Every degree-`k` PBW graded class is represented by an element of the `k`-th PBW filtration
+step. -/
+theorem pbwGradedPieceMk_surjective (k : ℕ) :
+    Function.Surjective (pbwGradedPieceMk R L k) :=
+  (Submodule.mkQ_surjective _).comp (LinearEquiv.surjective _)
 
 /-- The associated graded of the PBW filtration of `U(L)`. -/
 abbrev PBWAssociatedGraded (R : Type u) (L : Type v) [CommRing R] [LieRing L]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Killing
+public import Mathlib.Algebra.Lie.TensorProduct
 public import Mathlib.LinearAlgebra.Coevaluation
 public import TauCeti.Algebra.Lie.Dual
 public import TauCeti.Algebra.Lie.Killing.DualBasis
@@ -36,6 +37,8 @@ form, with its evaluation lemmas, and constructs the canonical Killing Casimir t
   `killingDualBasis b i`.
 * `TauCeti.killingCasimirTensor_eq_sum`: `killingCasimirTensor K L = ∑ᵢ bᵢ ⊗ b'ᵢ` in any finite
   basis `b` and its Killing-dual basis `b'`.
+* `TauCeti.lie_killingCasimirTensor_eq_zero`: `killingCasimirTensor K L` is invariant under the
+  diagonal adjoint action of `L`.
 
 ## References
 
@@ -107,5 +110,13 @@ theorem killingCasimirTensor_eq_sum {ι : Type*} [DecidableEq ι] [Fintype ι]
       congrArg (_ ⊗ₜ[K] ·) (killingDuality_symm_coord (Basis.ofVectorSpace K L) i)
   · exact (TensorProduct.mk K L L).sum_apply_dualBasis_eq
       (IsKilling.killingForm_nondegenerate K L) (Basis.ofVectorSpace K L) b
+
+/-- **The Killing Casimir tensor is invariant under the diagonal adjoint action.** -/
+@[simp]
+theorem lie_killingCasimirTensor_eq_zero (z : L) : ⁅z, killingCasimirTensor K L⁆ = 0 := by
+  rw [killingCasimirTensor_eq_sum (Module.finBasis K L), lie_sum]
+  simp_rw [TensorProduct.LieModule.lie_tmul_right, Finset.sum_add_distrib]
+  exact sum_apply_lie_killingDualBasis_add_eq_zero (TensorProduct.mk K L L)
+    (Module.finBasis K L) z
 
 end TauCeti
