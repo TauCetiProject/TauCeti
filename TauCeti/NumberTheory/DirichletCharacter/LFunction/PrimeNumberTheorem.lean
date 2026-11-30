@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
+import Mathlib.MeasureTheory.Function.Floor
+import Mathlib.NumberTheory.AbelSummation
 import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Tail
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.PrimeNumberTransfer
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.Remainder
 import TauCeti.NumberTheory.LSeries.SmoothedSum.ZeroFreeRegion
 
@@ -20,6 +24,9 @@ otherwise. The pole-cleared logarithmic derivative supplies Ingham's transfer th
 width proportional to `1 / (log (|Im s| + 3))^25`; this yields an error of size
 `x exp (-c (log x)^(1/26))`, and in particular saves every fixed power of `log x`.
 
+For a nonprincipal character, dividing the first Riesz remainder identity by `x` shows that the
+logarithmic sum `∑_{1 ≤ n ≤ x} χ(n) Λ(n) / n` converges to `-(L′/L)(1, χ)` as `x → ∞`.
+
 The logarithmic-derivative input is the fixed-character region of
 `grh/src/Lib/Analytic/PrimeNumberTheorem/ZeroFreeRegion.lean` of lsernau/grh-lean at `72fead1`.
 The transfer follows the classical zero-free-region route (Ingham, *The Distribution of Prime
@@ -29,8 +36,8 @@ Numbers*, Chapter II), as used for `ζ` in
 
 public section
 
-open Complex Set
-open scoped ArithmeticFunction.vonMangoldt
+open Complex Filter MeasureTheory Set
+open scoped ArithmeticFunction.vonMangoldt Topology
 
 namespace DirichletCharacter
 
@@ -107,5 +114,66 @@ theorem exists_norm_sum_mul_vonMangoldt_sub_le_div_log_pow {N : ℕ} [NeZero N]
     _ = C * x * (Real.log x ^ k * Real.exp (-c * Real.log x ^ (1 / 26 : ℝ))) := by ac_rfl
     _ ≤ C * x * D := mul_le_mul_of_nonneg_left hb (by positivity)
     _ = _ := by ring
+
+/-- For a nonprincipal Dirichlet character `χ` of positive level, the logarithmic twisted von
+Mangoldt sum `∑_{1 ≤ n ≤ x} χ(n) Λ(n) / n` converges to `-(L′/L)(1, χ)` as `x → ∞`. -/
+theorem tendsto_sum_mul_vonMangoldt_div {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
+    (hχ : χ ≠ 1) :
+    Tendsto (fun x : ℝ ↦ ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊, χ n * (Λ n : ℂ) / n) atTop
+      (𝓝 (-logDeriv χ.LFunction 1)) := by
+  obtain ⟨C, _, hC⟩ := χ.exists_norm_sum_mul_vonMangoldt_sub_le_div_log_pow 2
+  simp only [hχ, ↓reduceIte, sub_zero] at hC
+  let c : ℕ → ℂ := fun n ↦ χ n * (Λ n : ℂ)
+  let S : ℝ → ℂ := fun t ↦ ∑ n ∈ Finset.Icc 1 ⌊t⌋₊, c n
+  have hsmall : IntegrableOn (fun t : ℝ ↦ S t / (t : ℂ) ^ 2) (Ioc 1 3) := by
+    have hc : ContinuousOn (fun t : ℝ ↦ (t : ℂ)⁻¹ ^ 2) (Icc (1 : ℝ) 3) :=
+      (continuous_ofReal.continuousOn.inv₀ fun t (ht : t ∈ Icc (1 : ℝ) 3) ↦
+        ofReal_ne_zero.mpr (zero_lt_one.trans_le ht.1).ne').pow 2
+    have hmul := (integrableOn_mul_sum_Icc (m := 1) c zero_le_one hc.integrableOn_Icc).mono_set
+      Ioc_subset_Icc_self
+    refine hmul.congr_fun (fun t _ ↦ ?_) measurableSet_Ioc
+    simp only [S, div_eq_inv_mul, inv_pow]
+  have hlarge : IntegrableOn (fun t : ℝ ↦ S t / (t : ℂ) ^ 2) (Ioi 3) := by
+    have hSmeas : AEStronglyMeasurable S (volume.restrict (Ioi 3)) :=
+      ((measurable_of_countable (fun m : ℕ ↦ ∑ n ∈ Finset.Icc 1 m, c n)).comp
+        Nat.measurable_floor).aestronglyMeasurable
+    have hbound := TauCeti.integrableOn_Ioi_inv_sq_smul_of_log_rpow (x := 3) (b := 1) (C := C)
+      (by norm_num) zero_lt_one hSmeas fun t ht ↦ ?_
+    · refine hbound.congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
+      dsimp only
+      rw [Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_pow, div_eq_inv_mul, mul_comm]
+    · have hexp : (-1 - 1 : ℝ) = -((2 : ℕ) : ℝ) := by norm_num
+      rw [hexp, Real.rpow_neg (Real.log_pos (by linarith [mem_Ioi.1 ht])).le, Real.rpow_natCast,
+        ← div_eq_mul_inv]
+      exact hC t (mem_Ioi.1 ht).le
+  have hint : IntegrableOn (fun t : ℝ ↦ S t / (t : ℂ) ^ 2) (Ioi 1) := by
+    rw [← Ioc_union_Ioi_eq_Ioi (by norm_num : (1 : ℝ) ≤ 3)]
+    exact hsmall.union hlarge
+  have hSdiv : Tendsto (fun x : ℝ ↦ S x / (x : ℂ)) atTop (𝓝 0) := by
+    refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
+    refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
+      ((tendsto_const_nhds (x := C)).div_atTop
+        ((tendsto_pow_atTop (two_ne_zero)).comp Real.tendsto_log_atTop))
+    filter_upwards [eventually_ge_atTop (3 : ℝ)] with x hx
+    have hx₀ : 0 < x := by linarith
+    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hx₀.le, div_le_iff₀ hx₀]
+    exact (hC x hx).trans_eq (by dsimp; ring)
+  have htail : Tendsto (fun x : ℝ ↦ ∫ t in Ioi x, S t / (t : ℂ) ^ 2) atTop (𝓝 0) :=
+    tendsto_integral_Ioi_zero (f := fun t : ℝ ↦ S t / (t : ℂ) ^ 2) tendsto_id
+  have hlim := (hSdiv.sub htail).sub_const (logDeriv χ.LFunction 1)
+  simp only [sub_self, zero_sub] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_ge_atTop (1 : ℝ)] with x hx
+  have hx₀ : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by linarith)
+  have hriesz : TauCeti.rieszSum c x =
+      (x : ℂ) * (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, c n / n) - S x := by
+    simp only [TauCeti.rieszSum_def, S, mul_sub, mul_one, Finset.sum_sub_distrib, Finset.mul_sum,
+      mul_div_left_comm]
+  have htr := χ.rieszSum_add_mul_logDeriv_eq_neg_mul_integral hχ hint hx
+  rw [hriesz] at htr
+  rw [← Finset.Icc_add_one_left_eq_Ioc, zero_add]
+  dsimp only [c, S] at htr ⊢
+  field_simp [hx₀]
+  linear_combination -htr
 
 end DirichletCharacter
