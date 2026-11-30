@@ -358,35 +358,27 @@ theorem twist_add (i j : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
 /-- `χ(σ) ^ (n • i)` is the `n`-th power of `χ(σ) ^ i`. -/
 theorem twist_nsmul (n : ℕ) (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (n • i) σ = twist i σ ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [succ_nsmul, twist_add, ih, pow_succ]
+  simp only [twist, nsmul_eq_mul, zpow_mul', zpow_natCast, Units.val_pow_eq_pow_val,
+    PadicInt.coe_pow, map_pow]
 
 /-- `χ(σ) ^ (∑ a, f a)` is the product of the `χ(σ) ^ f a`. -/
 theorem twist_sum {α : Type*} (s : Finset α) (f : α → ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) :
     twist (∑ a ∈ s, f a) σ = ∏ a ∈ s, twist (f a) σ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.prod_insert ha, twist_add, ih]
+  -- `zpowersHom` turns the sum of exponents into a product of powers.
+  have h := map_prod (zpowersHom (ℤ_[p])ˣ (cyclotomicCharacter (PadicAlgCl p) p σ))
+    (fun a ↦ Multiplicative.ofAdd (f a)) s
+  simp only [← ofAdd_sum, zpowersHom_apply, toAdd_ofAdd] at h
+  simp only [twist, h, Units.coe_prod, ← PadicInt.Coe.ringHom_apply, map_prod]
 
-/-- The identity automorphism over a subfield `K` is not twisted. -/
+/-- The identity automorphism is not twisted. -/
 @[simp]
-theorem twist_algEquiv_one {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ) :
-    twist i (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p).toRingEquiv = 1 := by
-  have h := twist_algEquiv_mul i (1 : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 1
-  rw [mul_one] at h
-  exact (mul_eq_left₀ (twist_ne_zero _ _)).mp h.symm
+theorem twist_one (i : ℤ) : twist i (1 : PadicAlgCl p ≃+* PadicAlgCl p) = 1 := by
+  simp only [twist, map_one, one_zpow, Units.val_one, PadicInt.coe_one]
 
-/-- The inverse of an automorphism over a subfield `K` is twisted by the opposite power. -/
-theorem twist_algEquiv_inv {K : Type*} [Field K] [Algebra K (PadicAlgCl p)] (i : ℤ)
-    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
-    twist i σ⁻¹.toRingEquiv = twist (-i) σ.toRingEquiv := by
-  have h := twist_algEquiv_mul i σ⁻¹ σ
-  rw [inv_mul_cancel, twist_algEquiv_one] at h
-  have h' := twist_add i (-i) σ.toRingEquiv
-  rw [add_neg_cancel, twist_zero] at h'
-  rw [eq_inv_of_mul_eq_one_left h.symm, eq_inv_of_mul_eq_one_right h'.symm]
+/-- The inverse of an automorphism is twisted by the opposite power. -/
+@[simp]
+theorem twist_inv (i : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p) : twist i σ⁻¹ = twist (-i) σ := by
+  simp only [twist, map_inv, inv_zpow', zpow_neg]
 
 /-- `χ(σ) ^ u y = χ(σ) ^ v x` exactly when `χ(σ) ^ (u - v) y = x`. -/
 private theorem twist_mul_eq_twist_mul_iff (u v : ℤ) (σ : PadicAlgCl p ≃+* PadicAlgCl p)

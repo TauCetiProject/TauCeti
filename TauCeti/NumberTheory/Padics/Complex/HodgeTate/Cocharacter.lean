@@ -21,30 +21,33 @@ the ring of Laurent polynomials `ℂ_p[T, T⁻¹]`. Equivalently, every weighted
 of `F`, for the weights `κ`, vanishes at `x`.
 
 In other words, a polynomial relation between the coordinates that holds along the twisted Galois
-action near `1` also holds along the torus `T ↦ (T ^ κ i)_i`. This is a statement for finitely
-many points of `ℂ_p` in the spirit of the theorem of Serre and Sen that the Hodge–Tate cocharacter
-of a Hodge–Tate representation lies in the Zariski closure of the image of Galois; it concerns
-arbitrary points of `ℂ_p`, not representations.
+action near `1` also holds along the torus orbit `T ↦ (T ^ κ i · x i)_i` of `x`. The coordinate
+family `x` is arbitrary, and each polynomial relation involves only finitely many coordinates. This
+is in the spirit of the theorem of Serre and Sen that the Hodge–Tate cocharacter of a Hodge–Tate
+representation lies in the Zariski closure of the image of Galois; it concerns arbitrary points of
+`ℂ_p`, not representations.
 
 ## Main results
 
-* `PadicComplex.eval_weightedHomogeneousComponent_eq_zero_of_eventually_eval_eq_zero`: if `F`
+* `PadicComplex.eval_weightedHomogeneousComponent_eq_zero_of_eventually_eval_twist_eq_zero`: if
+  `F`
   vanishes at the twisted translates of `x` near `1`, every weighted homogeneous component of `F`
   for the weights `κ` vanishes at `x`.
-* `PadicComplex.aeval_C_mul_T_eq_zero_of_eventually_eval_eq_zero`: under the same hypothesis,
+* `PadicComplex.aeval_C_mul_T_eq_zero_of_eventually_eval_twist_eq_zero`: under the same hypothesis,
   `F` vanishes at `(T ^ κ i · x i)_i` in `ℂ_p[T, T⁻¹]`.
 
 ## Implementation notes
 
 The proof indexes by the monomials `d` of `F`, with weights `u d = ∑ i, d i * κ i` and values
 `y d = x ^ d`. The coefficient vectors `b` with `∑ d, b d · χ(g) ^ (-u d) · g(y d) = 0` for all
-`g` near `1` form a subspace of `ℂ_p ^ (support F)` that is stable under the twisted action
+`g` near `1` form a subspace of `ℂ_p ^ (support F)`: the kernel of the linear map sending `b` to
+the germ at `1` of `g ↦ ∑ d, b d · χ(g) ^ (-u d) · g(y d)`. It is stable under the twisted action
 `b ↦ (χ(h) ^ u d · h(b d))_d` for `h` near `1`, and it contains the coefficient vector of `F`.
 By Hodge–Tate elimination
 (`PadicComplex.eq_span_of_forall_eventually_cyclotomicCharacter_zpow_mul_smul_mem`) it is
-spanned by vectors of a single weight `w` that are fixed near `1`. For such a vector `a` the
-relation reads `χ(g) ^ (-w) · g(∑ d, a d · y d) = 0`, so `∑ d, a d · y d = 0`, and this is the
-vanishing of every weighted homogeneous component at `x`.
+spanned by vectors of a single weight. For such a vector `a` the relation at `g = 1` reads
+`∑ d, a d · y d = 0`, and as `a` has a single weight this is the vanishing of every weighted
+homogeneous component at `x`.
 
 ## References
 
@@ -53,9 +56,11 @@ vanishing of every weighted homogeneous component at `x`.
 * S. Sen, *Lie algebras of Galois groups arising from Hodge–Tate modules*, Ann. of Math. 97
   (1973), 160–170.
 
-The statement follows `New.Period.aeval_cocharacter_eq_zero`
-(`src/Lib/GaloisRep/Main/CuspidalTypes.lean`) of grh-lean
-(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+The statement and the proof strategy follow `New.Period.aeval_cocharacter_eq_zero`
+(`grh/src/Lib/GaloisRep/Main/CuspidalTypes.lean`) of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC): index the
+relation by the monomials of `F`, apply Hodge–Tate elimination to the space of coefficient vectors
+of vanishing relations, and evaluate the relations of a single weight at `g = 1`.
 -/
 
 public section
@@ -96,12 +101,14 @@ private theorem eventually_eventually_dotProduct_twist_smul_eq_zero {s : Type*} 
     ∀ᶠ h in 𝓝 (1 : G_p), ∀ᶠ g in 𝓝 (1 : G_p),
       ((fun d ↦ twist (u d) h.toRingEquiv * h • b d) ⬝ᵥ
         fun d ↦ twist (-u d) g.toRingEquiv * g • y d) = 0 := by
+  -- The underlying ring automorphism of `h⁻¹` is the inverse of that of `h`.
+  have hinv (h : G_p) : (h⁻¹).toRingEquiv = h.toRingEquiv⁻¹ := rfl
   have htrans (h g : G_p) :
       ((fun d ↦ twist (u d) h.toRingEquiv * h • b d) ⬝ᵥ
           fun d ↦ twist (-u d) g.toRingEquiv * g • y d) =
         h • (b ⬝ᵥ fun d ↦ twist (-u d) (h⁻¹ * g).toRingEquiv * (h⁻¹ * g) • y d) := by
     simp only [dotProduct, Finset.smul_sum, smul_mul', smul_twist, smul_smul, mul_inv_cancel_left,
-      twist_algEquiv_mul, twist_algEquiv_inv, neg_neg]
+      twist_algEquiv_mul, hinv, twist_inv, neg_neg]
     exact Finset.sum_congr rfl fun d _ ↦ by ring
   have ht : Tendsto (fun q : G_p × G_p ↦ q.1⁻¹ * q.2) (𝓝 1 ×ˢ 𝓝 1) (𝓝 1) := by
     rw [← nhds_prod_eq]
@@ -110,28 +117,14 @@ private theorem eventually_eventually_dotProduct_twist_smul_eq_zero {s : Type*} 
   filter_upwards [hh] with g hg
   rw [htrans, hg, smul_zero]
 
-/-- Let `a` be a coefficient vector of a single weight `w` (`a d = 0` unless `u d = w`) fixed by
-all `g` near `1`. If the combination of the twisted values `χ(g) ^ (-u d) · g(y d)` with
-coefficients `a` vanishes for all `g` near `1`, then the combination of the `y d` of every weight
-`m` with coefficients `a` vanishes. -/
-private theorem dotProduct_ite_eq_zero_of_single_weight {s : Type*} [Fintype s] (u : s → ℤ)
-    (y a : s → ℂ_[p]) {w : ℤ} (hw : ∀ d, u d ≠ w → a d = 0)
-    (ha : ∀ᶠ g in 𝓝 (1 : G_p), (a ⬝ᵥ fun d ↦ twist (-u d) g.toRingEquiv * g • y d) = 0)
-    (hfix : ∀ᶠ g in 𝓝 (1 : G_p), g • a = a) (m : ℤ) :
+/-- Let `a` be a coefficient vector of a single weight `w` (`a d = 0` unless `u d = w`). If the
+combination of the `y d` with coefficients `a` vanishes, then so does its part of every weight
+`m`. -/
+private theorem dotProduct_ite_eq_zero_of_single_weight {R s Λ : Type*}
+    [NonUnitalNonAssocSemiring R] [Fintype s] [DecidableEq Λ] (u : s → Λ) (y a : s → R) {w : Λ}
+    (hw : ∀ d, u d ≠ w → a d = 0) (hy : a ⬝ᵥ y = 0) (m : Λ) :
     (a ⬝ᵥ fun d ↦ if u d = m then y d else 0) = 0 := by
-  -- At some `g`, the twisted combination is `χ(g) ^ (-w) · g(a ⬝ᵥ y)`, so `a ⬝ᵥ y = 0`.
-  have hy : a ⬝ᵥ y = 0 := by
-    obtain ⟨g, hg, hga⟩ := (ha.and hfix).exists
-    have hv : (a ⬝ᵥ fun d ↦ twist (-u d) g.toRingEquiv * g • y d) =
-        twist (-w) g.toRingEquiv * g • (a ⬝ᵥ y) := by
-      simp only [dotProduct, Finset.smul_sum, Finset.mul_sum, smul_mul']
-      refine Finset.sum_congr rfl fun d _ ↦ ?_
-      by_cases hd : u d = w
-      · rw [show g • a d = a d from congrFun hga d, hd]
-        ring
-      · simp [hw d hd]
-    rw [hv] at hg
-    simpa [twist_ne_zero, smul_eq_zero_iff_eq] using hg
+  simp only [dotProduct] at hy ⊢
   -- Only the weight `w` contributes.
   by_cases hm : m = w
   · subst hm
@@ -149,57 +142,67 @@ private theorem dotProduct_ite_eq_zero_of_single_weight {s : Type*} [Fintype s] 
 the polynomial `F` vanishes at `(χ(g) ^ (-κ i) · g(x i))_i` for every `g` near `1` in
 `Gal(PadicAlgCl p / ℚ_p)`, then every weighted homogeneous component of `F` for the weights `κ`
 vanishes at `x`. -/
-theorem eval_weightedHomogeneousComponent_eq_zero_of_eventually_eval_eq_zero
+theorem eval_weightedHomogeneousComponent_eq_zero_of_eventually_eval_twist_eq_zero
     (hF : ∀ᶠ g in 𝓝 (1 : G_p), eval (fun i ↦ twist (-κ i) g.toRingEquiv * g • x i) F = 0)
     (n : ℤ) : eval x (weightedHomogeneousComponent κ n F) = 0 := by
   classical
   -- Index by the monomials `d` of `F`, with weights `u d` and values `y d = x ^ d`.
   let u : F.support → ℤ := fun d ↦ Finsupp.weight κ (d : ι →₀ ℕ)
   let y : F.support → ℂ_[p] := fun d ↦ eval x (monomial (d : ι →₀ ℕ) 1)
-  -- `W`: the coefficient vectors whose combination vanishes at the twisted translates near `1`.
-  let W : Submodule ℂ_[p] (F.support → ℂ_[p]) :=
-    { carrier := {b | ∀ᶠ g in 𝓝 (1 : G_p),
-        (b ⬝ᵥ fun d ↦ twist (-u d) g.toRingEquiv * g • y d) = 0}
-      add_mem' := fun {a b} ha hb ↦ by
-        filter_upwards [ha, hb] with g hag hbg
-        rw [add_dotProduct, hag, hbg, add_zero]
-      zero_mem' := by simp
-      smul_mem' := fun c b hb ↦ by
-        filter_upwards [hb] with g hg
-        rw [smul_dotProduct, hg, smul_zero] }
-  -- `K`: the coefficient vectors whose combination vanishes at `x` in every weight.
-  let K : Submodule ℂ_[p] (F.support → ℂ_[p]) :=
-    { carrier := {b | ∀ m, (b ⬝ᵥ fun d ↦ if u d = m then y d else 0) = 0}
-      add_mem' := fun {a b} ha hb m ↦ by rw [add_dotProduct, ha, hb, add_zero]
-      zero_mem' := by simp
-      smul_mem' := fun c b hb m ↦ by rw [smul_dotProduct, hb, smul_zero] }
+  -- `t d g`: the twisted value of `y d` at `g`.
+  let t : F.support → G_p → ℂ_[p] := fun d g ↦ twist (-u d) g.toRingEquiv * g • y d
+  -- `W`: the coefficient vectors whose combination of the `t d` vanishes near `1`, the kernel of
+  -- the map to germs at `1`.
+  let W : Submodule ℂ_[p] (F.support → ℂ_[p]) := LinearMap.ker <|
+    Fintype.linearCombination ℂ_[p] fun d ↦ (t d : Germ (𝓝 (1 : G_p)) ℂ_[p])
+  have hW (b : F.support → ℂ_[p]) : b ∈ W ↔ ∀ᶠ g in 𝓝 (1 : G_p), (b ⬝ᵥ fun d ↦ t d g) = 0 := by
+    have hsum : ∑ d, b d • (t d : Germ (𝓝 (1 : G_p)) ℂ_[p]) = ↑(∑ d, b d • t d) := by
+      simp only [← Germ.coe_smul]
+      exact (map_sum (Germ.coeAddHom (𝓝 (1 : G_p)) : (G_p → ℂ_[p]) →+ _) _ _).symm
+    rw [LinearMap.mem_ker, Fintype.linearCombination_apply, hsum, ← Germ.coe_zero, Germ.coe_eq]
+    simp only [EventuallyEq, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply,
+      dotProduct]
   -- `W` is stable under the twisted action near `1`, so by Hodge–Tate elimination it is spanned
-  -- by vectors of a single weight fixed near `1`; these lie in `K`, so `W ≤ K`.
-  have hWK : W ≤ K := by
+  -- by vectors of a single weight. These evaluate to `0` at `1`, so their parts of every weight
+  -- `m` vanish.
+  have hWK (m : ℤ) : W ≤ LinearMap.ker ((dotProductBilin ℂ_[p] ℂ_[p]).flip
+      fun d ↦ if u d = m then y d else 0) := by
     rw [eq_span_of_forall_eventually_cyclotomicCharacter_zpow_mul_smul_mem (u := u) (W := W)
       le_rfl fun b hb ↦ by
         simp only [← twist_def]
-        exact eventually_eventually_dotProduct_twist_smul_eq_zero u y b hb]
-    exact Submodule.span_le.mpr fun a ⟨haW, hfix, k, _, ha⟩ ↦
-      dotProduct_ite_eq_zero_of_single_weight u y a (w := u k) (fun d hd ↦ (ha d).2.2 hd) haW
-        hfix
-  -- The coefficient vector of `F` lies in `W`, hence in `K`.
+        filter_upwards [eventually_eventually_dotProduct_twist_smul_eq_zero u y b
+          ((hW b).mp hb)] with h hh
+        exact (hW _).mpr hh]
+    refine Submodule.span_le.mpr fun a ⟨haW, _, k, _, ha⟩ ↦ ?_
+    simp only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.flip_apply,
+      dotProductBilin_apply_apply]
+    refine dotProduct_ite_eq_zero_of_single_weight u y a (w := u k) (fun d hd ↦ (ha d).2.2 hd)
+      ?_ m
+    -- The identity automorphism of `PadicAlgCl p` over `ℚ_p` is the identity ring automorphism.
+    have hone : (1 : G_p).toRingEquiv = 1 := rfl
+    simpa [t, hone] using ((hW a).mp haW).self_of_nhds
+  -- The coefficient vector of `F` lies in `W`.
   have hc : (fun d : F.support ↦ F.coeff (d : ι →₀ ℕ)) ∈ W := by
+    refine (hW _).mpr ?_
     filter_upwards [hF] with g hg
-    rwa [eval_twist_eq_sum] at hg
+    simpa only [dotProduct, eval_twist_eq_sum] using hg
+  have hn := hWK n hc
+  simp only [LinearMap.mem_ker, LinearMap.flip_apply, dotProductBilin_apply_apply,
+    dotProduct] at hn
   rw [weightedHomogeneousComponent_apply, map_sum, Finset.sum_filter, ← Finset.sum_coe_sort]
-  refine Eq.trans (Finset.sum_congr rfl fun d _ ↦ ?_) (hWK hc n)
+  refine Eq.trans (Finset.sum_congr rfl fun d _ ↦ ?_) hn
   simp only [y, u]
   split_ifs <;> simp [eval_monomial]
 
 /-- **The Hodge–Tate cocharacter in coordinates.** Let `x i ∈ ℂ_p` and `κ i ∈ ℤ`. If the
 polynomial `F` vanishes at `(χ(g) ^ (-κ i) · g(x i))_i` for every `g` near `1` in
 `Gal(PadicAlgCl p / ℚ_p)`, then `F` vanishes at `(T ^ κ i · x i)_i` in `ℂ_p[T, T⁻¹]`. -/
-theorem aeval_C_mul_T_eq_zero_of_eventually_eval_eq_zero
+theorem aeval_C_mul_T_eq_zero_of_eventually_eval_twist_eq_zero
     (hF : ∀ᶠ g in 𝓝 (1 : G_p), eval (fun i ↦ twist (-κ i) g.toRingEquiv * g • x i) F = 0) :
     aeval (fun i ↦ (LaurentPolynomial.C (x i) * LaurentPolynomial.T (κ i) :
       LaurentPolynomial ℂ_[p])) F = 0 :=
-  (aeval_C_mul_T_eq_zero_iff κ x F).mpr fun n ↦
-    eval_weightedHomogeneousComponent_eq_zero_of_eventually_eval_eq_zero hF n
+  (aeval_C_mul_T_eq_zero_iff κ x F).mpr fun n ↦ by
+    simpa only [MvPolynomial.aeval_eq_eval] using
+      eval_weightedHomogeneousComponent_eq_zero_of_eventually_eval_twist_eq_zero hF n
 
 end PadicComplex
