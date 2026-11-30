@@ -70,18 +70,13 @@ private theorem ramified_coord_bound {k : Type*} [Field k] {a b : k}
       Module.Basis.coord_apply, _root_.QuaternionAlgebra.coe_basisOneIJK_repr,
       QuaternionAlgebra.re_map, QuaternionAlgebra.imI_map, QuaternionAlgebra.imJ_map,
       QuaternionAlgebra.imK_map]
-    fin_cases i <;> rfl
+    fin_cases i <;> simp only [Matrix.cons_val_zero', Matrix.cons_val_succ']
   rw [← hcoord]
   calc
     ‖e y i‖ ≤ Real.sqrt (1 / d i) := norm_le (hd i) hterm
     _ ≤ ∑ j, Real.sqrt (1 / d j) :=
       Finset.single_le_sum (fun j _ => Real.sqrt_nonneg (1 / d j)) (Finset.mem_univ i)
-    _ = _ := by
-      rw [Fin.sum_univ_four]
-      -- Expose the weight at index zero so `div_one` can simplify its square root.
-      change Real.sqrt (1 / (1 : ℝ)) + _ + _ + _ = _
-      rw [div_one, Real.sqrt_one]
-      rfl
+    _ = _ := by simp only [Fin.sum_univ_four, d, Matrix.cons_val, div_one, Real.sqrt_one]
 
 variable {k : Type*} [Field k] {a b : k} (S : RealSplitting k a b)
 
