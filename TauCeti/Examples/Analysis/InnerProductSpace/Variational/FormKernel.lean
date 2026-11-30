@@ -65,35 +65,50 @@ theorem idPair_form : (idPair a ha ω hω).form = a :=
 
 end idPair
 
-/-! ### `diag(1, -1)` -/
+/-! ### Diagonal forms -/
 
-/-- The form `a(u, v) = ⟪u, diag(1, -1) v⟫ = conj(u₁) v₁ - conj(u₂) v₂` on `𝕜²`. -/
-def diagOneNegOneForm : EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜 :=
-  ContinuousLinearMap.toSesqForm (Matrix.toEuclideanCLM (𝕜 := 𝕜) (Matrix.diagonal ![1, -1]))
+/-- The diagonal form `a(u, v) = ⟪u, diag(d₁, d₂) v⟫ = d₁ conj(u₁) v₁ + d₂ conj(u₂) v₂` on `𝕜²`,
+for real `d₁, d₂`. -/
+def diagForm (d : Fin 2 → ℝ) :
+    EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜 :=
+  ContinuousLinearMap.toSesqForm
+    (Matrix.toEuclideanCLM (𝕜 := 𝕜) (Matrix.diagonal fun i ↦ (d i : 𝕜)))
 
-/-- The values of the form `diag(1, -1)`. -/
+/-- The values of the diagonal form `diag(d₁, d₂)`. -/
 @[simp]
-theorem diagOneNegOneForm_apply (u v : EuclideanSpace 𝕜 (Fin 2)) :
-    diagOneNegOneForm u v = conj (u 0) * v 0 - conj (u 1) * v 1 := by
-  simp [diagOneNegOneForm, PiLp.inner_apply, Fin.sum_univ_two, Matrix.mulVec_diagonal, mul_comm]
+theorem diagForm_apply (d : Fin 2 → ℝ) (u v : EuclideanSpace 𝕜 (Fin 2)) :
+    diagForm d u v = d 0 * (conj (u 0) * v 0) + d 1 * (conj (u 1) * v 1) := by
+  simp [diagForm, PiLp.inner_apply, Fin.sum_univ_two, Matrix.mulVec_diagonal, mul_comm]
   ring
+
+/-- The diagonal form `diag(d₁, d₂)` with real entries is Hermitian. -/
+theorem diagForm_hermitian (d : Fin 2 → ℝ) (u v : EuclideanSpace 𝕜 (Fin 2)) :
+    diagForm d u v = star (diagForm d v u) := by
+  simp only [diagForm_apply]
+  simp [mul_comm]
+
+/-- The quadratic form of `diag(d₁, d₂)` is `d₁ |u₁|² + d₂ |u₂|²`. -/
+theorem re_diagForm_self (d : Fin 2 → ℝ) (u : EuclideanSpace 𝕜 (Fin 2)) :
+    re (diagForm d u u) = d 0 * ‖u 0‖ ^ 2 + d 1 * ‖u 1‖ ^ 2 := by
+  simp only [diagForm_apply, RCLike.conj_mul]
+  norm_cast
+
+/-! ### `diag(1, -1)` -/
 
 /-- The compact form pair `(id, diag(1, -1))` on `𝕜²`, with shift `ω = 2`. -/
 def diagOneNegOnePair :
     CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin 2)) (EuclideanSpace 𝕜 (Fin 2)) :=
-  idPair diagOneNegOneForm
-    (fun u v ↦ by simp only [diagOneNegOneForm_apply]; simp [mul_comm]) 2 fun u ↦ by
-      simp only [diagOneNegOneForm_apply, map_sub, RCLike.conj_mul, EuclideanSpace.norm_sq_eq,
-        Fin.sum_univ_two]
-      norm_cast
-      nlinarith [sq_nonneg ‖u 0‖, sq_nonneg ‖u 1‖]
+  idPair (diagForm ![1, -1]) (diagForm_hermitian _) 2 fun u ↦ by
+    rw [re_diagForm_self, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+    nlinarith [sq_nonneg ‖u 0‖, sq_nonneg ‖u 1‖]
 
 /-- The energy of `diag(1, -1)` is `|u₁|² - |u₂|²`. -/
 theorem energy_diagOneNegOnePair (u : EuclideanSpace 𝕜 (Fin 2)) :
     diagOneNegOnePair.energy u = ‖u 0‖ ^ 2 - ‖u 1‖ ^ 2 := by
-  rw [CompactFormPair.energy_def, diagOneNegOnePair, idPair_form]
-  simp only [diagOneNegOneForm_apply, map_sub, RCLike.conj_mul]
-  norm_cast
+  rw [CompactFormPair.energy_def, diagOneNegOnePair, idPair_form, re_diagForm_self]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  ring
 
 /-- The energy of `diag(1, -1)` is not nonnegative: `q(e₂) = -1`. -/
 example : diagOneNegOnePair.energy (EuclideanSpace.single (1 : Fin 2) (1 : 𝕜)) = -1 := by

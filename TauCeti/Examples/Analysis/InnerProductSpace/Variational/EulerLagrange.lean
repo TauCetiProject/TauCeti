@@ -8,7 +8,6 @@ module
 public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.FormKernel
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
-import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 
 /-!
@@ -21,19 +20,18 @@ import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
   (`TauCeti.EulerLagrangeExamples.not_denseRange_lineInclusion`).
 * **The pair `(id, diag(1, 2))` on `𝕜²`**, with energy `q(u) = |u₀|² + 2 |u₁|²`. On the unit sphere
   `S_H` the minimum `1` is attained at `e₀`
-  (`TauCeti.EulerLagrangeExamples.isMinOn_energy_diagOneTwoPair`), which satisfies the
+  (`TauCeti.EulerLagrangeExamples.isMinOn_energy_e_zero`), which satisfies the
   Euler–Lagrange equation `a(e₀, v) = q(e₀) ⟪e₀, v⟫` for every `v`
   (`TauCeti.EulerLagrangeExamples.form_e_zero_diagOneTwoPair`). The unit vector
-  `u = (1, 1)/√2` has `q(u) = 3/2`, is not a minimizer, and fails the equation at `e₁`:
-  `a(u, e₁) = 2/√2 ≠ (3/2) ⟪u, e₁⟫ = 3/(2√2)`
-  (`TauCeti.EulerLagrangeExamples.form_u_e_one_ne_diagOneTwoPair`).
+  `u = (1, 1)/√2` (`TauCeti.EulerLagrangeExamples.invSqrtTwoVec`) has `q(u) = 3/2`, is not a
+  minimizer, and fails the equation at `e₁`: `a(u, e₁) = 2/√2 ≠ (3/2) ⟪u, e₁⟫ = 3/(2√2)`
+  (`TauCeti.EulerLagrangeExamples.form_invSqrtTwoVec_e_one_ne_diagOneTwoPair`).
 -/
 
 public section
 
 noncomputable section
 
-open RCLike ComplexConjugate
 open scoped lp InnerProductSpace
 
 namespace TauCeti.EulerLagrangeExamples
@@ -88,34 +86,18 @@ theorem not_denseRange_lineInclusion : ¬ DenseRange (lineInclusion (𝕜 := �
 
 /-! ### The pair `(id, diag(1, 2))` on `𝕜²` -/
 
-/-- The form `a(u, v) = ⟪u, diag(1, 2) v⟫ = conj(u₀) v₀ + 2 conj(u₁) v₁` on `𝕜²`. -/
-def diagOneTwoForm : EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜 :=
-  ContinuousLinearMap.toSesqForm (Matrix.toEuclideanCLM (𝕜 := 𝕜) (Matrix.diagonal ![1, 2]))
-
-/-- The values of the form `diag(1, 2)`. -/
-@[simp]
-theorem diagOneTwoForm_apply (u v : EuclideanSpace 𝕜 (Fin 2)) :
-    diagOneTwoForm u v = conj (u 0) * v 0 + 2 * (conj (u 1) * v 1) := by
-  simp [diagOneTwoForm, PiLp.inner_apply, Fin.sum_univ_two, Matrix.mulVec_diagonal, mul_comm]
-  ring
-
-/-- The quadratic form of `diag(1, 2)` is `|u₀|² + 2 |u₁|²`. -/
-theorem re_diagOneTwoForm_self (u : EuclideanSpace 𝕜 (Fin 2)) :
-    re (diagOneTwoForm u u) = ‖u 0‖ ^ 2 + 2 * ‖u 1‖ ^ 2 := by
-  simp only [diagOneTwoForm_apply, RCLike.conj_mul]
-  norm_cast
-
 /-- The compact form pair `(id, diag(1, 2))` on `𝕜²`, with shift `ω = 0`. -/
 def diagOneTwoPair : CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin 2)) (EuclideanSpace 𝕜 (Fin 2)) :=
-  idPair diagOneTwoForm
-    (fun u v ↦ by simp only [diagOneTwoForm_apply]; simp [mul_comm]) 0 fun u ↦ by
-      rw [re_diagOneTwoForm_self, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-      nlinarith [sq_nonneg ‖u 0‖, sq_nonneg ‖u 1‖]
+  idPair (diagForm ![1, 2]) (diagForm_hermitian _) 0 fun u ↦ by
+    rw [re_diagForm_self, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+    nlinarith [sq_nonneg ‖u 0‖, sq_nonneg ‖u 1‖]
 
 /-- The energy of `diag(1, 2)` is `|u₀|² + 2 |u₁|²`. -/
 theorem energy_diagOneTwoPair (u : EuclideanSpace 𝕜 (Fin 2)) :
     diagOneTwoPair.energy u = ‖u 0‖ ^ 2 + 2 * ‖u 1‖ ^ 2 := by
-  rw [CompactFormPair.energy_def, diagOneTwoPair, idPair_form, re_diagOneTwoForm_self]
+  rw [CompactFormPair.energy_def, diagOneTwoPair, idPair_form, re_diagForm_self]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, one_mul]
 
 /-- The coordinate vector `e₀` of `𝕜²`. -/
 abbrev e₀ : EuclideanSpace 𝕜 (Fin 2) := EuclideanSpace.single 0 1
@@ -129,15 +111,15 @@ theorem e_zero_mem_unitConstraint : (e₀ : EuclideanSpace 𝕜 (Fin 2)) ∈
   simp [diagOneTwoPair]
 
 /-- **`e₀` minimizes the energy on `S_H`**: `q(u) = |u₀|² + 2 |u₁|² ≥ ‖u‖² = 1 = q(e₀)`. -/
-theorem isMinOn_energy_diagOneTwoPair :
+theorem isMinOn_energy_e_zero :
     IsMinOn (diagOneTwoPair (𝕜 := 𝕜)).energy ((diagOneTwoPair (𝕜 := 𝕜)).unitConstraint ⊤) e₀ := by
   intro u hu
   have h1 := (CompactFormPair.mem_unitConstraint.1 hu).2
   simp only [diagOneTwoPair, idPair_inclusion, ContinuousLinearMap.id_apply] at h1
   have hn := EuclideanSpace.norm_sq_eq u
   rw [Fin.sum_univ_two, h1] at hn
-  simp only [Set.mem_ofPred_eq, energy_diagOneTwoPair]
-  simp
+  have he₀ : (diagOneTwoPair (𝕜 := 𝕜)).energy e₀ = 1 := by simp [energy_diagOneTwoPair]
+  rw [Set.mem_ofPred_eq, he₀, energy_diagOneTwoPair]
   nlinarith [sq_nonneg ‖u 1‖]
 
 /-- **The Euler–Lagrange equation at `e₀`**: `a(e₀, v) = q(e₀) ⟪e₀, v⟫` for every `v`, including
@@ -146,63 +128,68 @@ theorem form_e_zero_diagOneTwoPair (v : EuclideanSpace 𝕜 (Fin 2)) :
     diagOneTwoPair.form e₀ v = ((diagOneTwoPair (𝕜 := 𝕜)).energy e₀ : 𝕜) *
       ⟪diagOneTwoPair.inclusion e₀, diagOneTwoPair.inclusion v⟫_𝕜 :=
   diagOneTwoPair.form_apply_eq_mul_inner_of_isMinOn e_zero_mem_unitConstraint
-    isMinOn_energy_diagOneTwoPair Submodule.mem_top
+    isMinOn_energy_e_zero Submodule.mem_top
 
-/-- The unit vector `u = (1, 1)/√2`. -/
-def u : EuclideanSpace 𝕜 (Fin 2) :=
-  !₂[((Real.sqrt 2)⁻¹ : ℝ), ((Real.sqrt 2)⁻¹ : ℝ)]
+/-- The unit vector `(1, 1)/√2` of `𝕜²`. -/
+def invSqrtTwoVec : EuclideanSpace 𝕜 (Fin 2) :=
+  !₂[((√2)⁻¹ : ℝ), ((√2)⁻¹ : ℝ)]
 
-/-- `‖(1/√2)‖² = 1/2`. -/
-private theorem norm_inv_sqrt_two_sq : ‖(((Real.sqrt 2)⁻¹ : ℝ) : 𝕜)‖ ^ 2 = 1 / 2 := by
-  rw [RCLike.norm_ofReal, sq_abs, inv_pow, Real.sq_sqrt zero_le_two, one_div]
+/-- Both coordinates of `(1, 1)/√2` are `1/√2`. -/
+@[simp]
+theorem invSqrtTwoVec_apply (i : Fin 2) :
+    (invSqrtTwoVec : EuclideanSpace 𝕜 (Fin 2)) i = ((√2)⁻¹ : ℝ) := by
+  fin_cases i <;> rfl
 
-/-- `u = (1, 1)/√2` has energy `q(u) = 3/2`. -/
-theorem energy_u : (diagOneTwoPair (𝕜 := 𝕜)).energy u = 3 / 2 := by
-  rw [energy_diagOneTwoPair]
-  simp only [u, PiLp.toLp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-  rw [norm_inv_sqrt_two_sq]
+/-- Both coordinates of `(1, 1)/√2` have `|1/√2|² = 1/2`. -/
+theorem norm_invSqrtTwoVec_apply_sq (i : Fin 2) :
+    ‖(invSqrtTwoVec : EuclideanSpace 𝕜 (Fin 2)) i‖ ^ 2 = 1 / 2 := by
+  rw [invSqrtTwoVec_apply, RCLike.norm_ofReal, sq_abs, inv_pow, Real.sq_sqrt zero_le_two,
+    one_div]
+
+/-- `(1, 1)/√2` has energy `q = 3/2`. -/
+theorem energy_invSqrtTwoVec : (diagOneTwoPair (𝕜 := 𝕜)).energy invSqrtTwoVec = 3 / 2 := by
+  rw [energy_diagOneTwoPair, norm_invSqrtTwoVec_apply_sq, norm_invSqrtTwoVec_apply_sq]
   norm_num
 
-/-- `u = (1, 1)/√2` lies on the unit sphere `S_H`. -/
-theorem u_mem_unitConstraint : (u : EuclideanSpace 𝕜 (Fin 2)) ∈
+/-- `(1, 1)/√2` lies on the unit sphere `S_H`. -/
+theorem invSqrtTwoVec_mem_unitConstraint : (invSqrtTwoVec : EuclideanSpace 𝕜 (Fin 2)) ∈
     (diagOneTwoPair (𝕜 := 𝕜)).unitConstraint ⊤ := by
   refine CompactFormPair.mem_unitConstraint.2 ⟨Submodule.mem_top, ?_⟩
   simp only [diagOneTwoPair, idPair_inclusion, ContinuousLinearMap.id_apply]
-  have h2 : ‖(u : EuclideanSpace 𝕜 (Fin 2))‖ ^ 2 = 1 := by
-    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-    simp only [u, PiLp.toLp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-    rw [norm_inv_sqrt_two_sq]
-    norm_num
-  have h0 := norm_nonneg (u : EuclideanSpace 𝕜 (Fin 2))
-  exact le_antisymm (by nlinarith) (by nlinarith)
+  refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 ?_
+  rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, norm_invSqrtTwoVec_apply_sq,
+    norm_invSqrtTwoVec_apply_sq]
+  norm_num
 
-/-- `u = (1, 1)/√2` does not minimize the energy on `S_H`: `q(e₀) = 1 < 3/2 = q(u)`. -/
-theorem not_isMinOn_energy_u :
-    ¬ IsMinOn (diagOneTwoPair (𝕜 := 𝕜)).energy ((diagOneTwoPair (𝕜 := 𝕜)).unitConstraint ⊤) u := by
+/-- `(1, 1)/√2` does not minimize the energy on `S_H`: `q(e₀) = 1 < 3/2 = q((1, 1)/√2)`. -/
+theorem not_isMinOn_energy_invSqrtTwoVec :
+    ¬ IsMinOn (diagOneTwoPair (𝕜 := 𝕜)).energy ((diagOneTwoPair (𝕜 := 𝕜)).unitConstraint ⊤)
+      invSqrtTwoVec := by
   intro h
-  have h1 : (diagOneTwoPair (𝕜 := 𝕜)).energy u ≤ (diagOneTwoPair (𝕜 := 𝕜)).energy e₀ :=
+  have h1 : (diagOneTwoPair (𝕜 := 𝕜)).energy invSqrtTwoVec ≤
+      (diagOneTwoPair (𝕜 := 𝕜)).energy e₀ :=
     h e_zero_mem_unitConstraint
-  rw [energy_u, energy_diagOneTwoPair] at h1
-  simp at h1
+  rw [energy_invSqrtTwoVec, energy_diagOneTwoPair] at h1
   norm_num at h1
 
-/-- **`u = (1, 1)/√2` fails the Euler–Lagrange equation at `e₁`**:
-`a(u, e₁) = 2/√2`, while `q(u) ⟪u, e₁⟫ = 3/(2√2)`. -/
-theorem form_u_e_one_ne_diagOneTwoPair :
-    (diagOneTwoPair (𝕜 := 𝕜)).form u e₁ ≠ ((diagOneTwoPair (𝕜 := 𝕜)).energy u : 𝕜) *
-      ⟪(diagOneTwoPair (𝕜 := 𝕜)).inclusion u, (diagOneTwoPair (𝕜 := 𝕜)).inclusion e₁⟫_𝕜 := by
-  rw [energy_u]
+/-- **`(1, 1)/√2` fails the Euler–Lagrange equation at `e₁`**:
+`a((1, 1)/√2, e₁) = 2/√2`, while `q((1, 1)/√2) ⟪(1, 1)/√2, e₁⟫ = 3/(2√2)`. -/
+theorem form_invSqrtTwoVec_e_one_ne_diagOneTwoPair :
+    (diagOneTwoPair (𝕜 := 𝕜)).form invSqrtTwoVec e₁ ≠
+      ((diagOneTwoPair (𝕜 := 𝕜)).energy invSqrtTwoVec : 𝕜) *
+        ⟪(diagOneTwoPair (𝕜 := 𝕜)).inclusion invSqrtTwoVec,
+          (diagOneTwoPair (𝕜 := 𝕜)).inclusion e₁⟫_𝕜 := by
+  rw [energy_invSqrtTwoVec]
   simp only [diagOneTwoPair, idPair_form, idPair_inclusion, ContinuousLinearMap.id_apply,
-    diagOneTwoForm_apply, EuclideanSpace.inner_single_right]
+    diagForm_apply, EuclideanSpace.inner_single_right, invSqrtTwoVec_apply, RCLike.conj_ofReal]
   have he0 : (e₁ : EuclideanSpace 𝕜 (Fin 2)) 0 = 0 := by simp [e₁]
   have he1 : (e₁ : EuclideanSpace 𝕜 (Fin 2)) 1 = 1 := by simp [e₁]
-  simp only [u, PiLp.toLp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, he0, he1,
-    RCLike.conj_ofReal]
-  have hs : (((Real.sqrt 2)⁻¹ : ℝ) : 𝕜) ≠ 0 := by
+  have hs : (((√2)⁻¹ : ℝ) : 𝕜) ≠ 0 := by
     exact_mod_cast inv_ne_zero (Real.sqrt_ne_zero'.2 two_pos)
+  rw [he0, he1]
   intro h
   apply hs
-  have h2 : ((2 : 𝕜) - 3 / 2) * (((Real.sqrt 2)⁻¹ : ℝ) : 𝕜) = 0 := by
+  have h2 : ((2 : 𝕜) - 3 / 2) * (((√2)⁻¹ : ℝ) : 𝕜) = 0 := by
     push_cast at h ⊢
     linear_combination h
   rcases mul_eq_zero.1 h2 with h3 | h3

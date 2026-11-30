@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
-public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 
 /-!
@@ -22,7 +20,8 @@ Compact maps, for the compact injective diagonal map `j = diag(1/(n + 1))` (`j`,
 * `‖j eₙ‖ = 1/(n + 1) → 0` (`norm_j_single`, `tendsto_norm_j_single`);
 * the unbounded sequence `uₙ = (n + 1) eₙ` has `‖j uₙ‖ = 1` (`norm_smul_single`,
   `norm_j_smul_single`);
-* the identity of `ℓ²` is not compact (`not_isCompactOperator_id`).
+* the identity of `ℓ²` is not compact: this is
+  `TauCeti.EulerLagrangeExamples.not_isCompactOperator_id (𝕜 := ℝ)`.
 
 Minimization:
 
@@ -85,11 +84,6 @@ theorem norm_smul_single (n : ℕ) : ‖((n : ℝ) + 1) • e n‖ = n + 1 := by
 theorem norm_j_smul_single (n : ℕ) : ‖j (((n : ℝ) + 1) • e n)‖ = 1 := by
   rw [map_smul, norm_smul, norm_j_single, Real.norm_eq_abs, abs_of_pos (by positivity)]
   field_simp
-
-/-- The identity of `ℓ²` is not compact. -/
-theorem not_isCompactOperator_id : ¬ IsCompactOperator (ContinuousLinearMap.id ℝ L2) :=
-  fun h ↦ (HilbertBasis.ofRepr (LinearIsometryEquiv.refl ℝ L2)).infinite_iff_not_finiteDimensional.1
-    inferInstance (.of_isCompactOperator_id h)
 
 /-! ### Minimization -/
 
