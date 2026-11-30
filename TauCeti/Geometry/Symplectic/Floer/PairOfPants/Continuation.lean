@@ -399,6 +399,36 @@ theorem contDiffAt_uncurry_pairOfPantsContinuationPerturbation {n : ℕ∞}
     ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
       contDiff_snd).contDiffAt).clm_apply contDiffAt_const
 
+/-- **The perturbation along a family of neck positions.** For neck positions `L p` depending on a
+parameter `p` of a normed space `P`, `Cⁿ` at `p`, the components of the perturbation in the real
+coordinates of `S` are `Cⁿ` jointly in the parameter, the domain point and the target point, for
+`Cⁿ` inner and outer Hamiltonians. Moving the neck positions along a path gives the one-parameter
+families of pairs of pants that compare continuation maps with pair-of-pants products. -/
+theorem contDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp {n : ℕ∞}
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContDiff ℝ n (uncurry (G q))) (hHs : ∀ q, ContDiff ℝ n (uncurry (H q)))
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {L : P → Puncture → ℝ} {p : P}
+    (hL : ContDiffAt ℝ n L p) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : V) (v : ℂ) :
+    ContDiffAt ℝ n
+      (uncurry fun (r : P × (ℝ × ℝ)) x ↦
+        pairOfPantsContinuationPerturbation G H (L r.1) (Complex.equivRealProdCLM.symm r.2) x v)
+      ((p, z), x) := by
+  -- The perturbation is jointly smooth in the neck positions, the domain point and the target.
+  have h := contMDiffAt_pairOfPantsContinuationPerturbation (I := 𝓘(ℝ, V)) hG hH
+    (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hGs q).contMDiff)
+    (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) (L p)
+    ⟨_, mem_thricePuncturedSphereReal_iff.1 hz⟩ x
+  -- The parameter map `((p, z), x) ↦ (L p, z, x)` is smooth into the product of the models.
+  have hg : ContMDiffAt 𝓘(ℝ, (P × (ℝ × ℝ)) × V) (𝓘(ℝ, Puncture → ℝ).prod (𝓘(ℝ, ℂ).prod 𝓘(ℝ, V))) n
+      (fun r : (P × (ℝ × ℝ)) × V ↦ (L r.1.1, Complex.equivRealProdCLM.symm r.1.2, r.2))
+      ((p, z), x) :=
+    (hL.comp _ contDiffAt_fst.fst).contMDiffAt.prodMk
+      ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst.snd).contMDiff.contMDiffAt.prodMk
+        contDiff_snd.contMDiff.contMDiffAt)
+  exact ((h.comp (f := fun r : (P × (ℝ × ℝ)) × V ↦
+    (L r.1.1, Complex.equivRealProdCLM.symm r.1.2, r.2)) ((p, z), x) hg).contDiffAt).clm_apply
+      contDiffAt_const
+
 end RealCoordinates
 
 end Floer
