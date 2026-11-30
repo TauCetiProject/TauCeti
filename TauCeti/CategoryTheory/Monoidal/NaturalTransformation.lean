@@ -33,11 +33,12 @@ Bundled strong monoidal functors `TauCeti.MonoidalFunctor C D`, with the monoida
 transformations as morphisms, embed fully faithfully into `LaxMonoidalFunctor C D`
 (`TauCeti.MonoidalFunctor.fullyFaithfulForget`), and admit precomposition by any strong monoidal
 functor (`TauCeti.MonoidalFunctor.precomp` with computation rules `precomp_obj` and
-`precomp_map_hom_hom`). Their isomorphisms are the monoidal natural isomorphisms, so the core of
-this category is the groupoid of strong monoidal functors in which universal properties of free
-monoidal categories are stated. The category structure, induced from `LaxMonoidalFunctor C D`,
-and its forgetful-functor API follow Mathlib's bundled lax braided functors
-`CategoryTheory.LaxBraidedFunctor` (`Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean`).
+`precomp_map_hom_hom`, functoriality `precompNatIso`, and unit/composition isomorphisms
+`precompIdIso` and `precompCompIso`). Their isomorphisms are the monoidal natural isomorphisms,
+so the core of this category is the groupoid of strong monoidal functors in which universal
+properties of free monoidal categories are stated. The category structure, induced from
+`LaxMonoidalFunctor C D`, and its forgetful-functor API follow Mathlib's bundled lax braided
+functors `CategoryTheory.LaxBraidedFunctor` (`Mathlib/CategoryTheory/Monoidal/Braided/Basic.lean`).
 -/
 
 public section
@@ -267,6 +268,65 @@ underlying natural transformation. -/
 @[simp]
 theorem precomp_map_hom_hom (F : C ⥤ D) [F.Monoidal] {G H : MonoidalFunctor D E} (α : G ⟶ H) :
     ((precomp F).map α).hom.hom = Functor.whiskerLeft F α.hom.hom :=
+  (rfl)
+
+/-- A monoidal natural isomorphism between strong monoidal functors induces a natural isomorphism
+between the corresponding precomposition functors. -/
+def precompNatIso {F₁ F₂ : C ⥤ D} [F₁.Monoidal] [F₂.Monoidal] (e : F₁ ≅ F₂)
+    [NatTrans.IsMonoidal e.hom] :
+    precomp (E := E) F₁ ≅ precomp (E := E) F₂ :=
+  NatIso.ofComponents
+    (fun G ↦ @isoMk _ _ _ _ _ _ (.of _) (.of _) (Functor.isoWhiskerRight e G.toFunctor)
+      (by simp only [Functor.isoWhiskerRight_hom]; exact NatTrans.IsMonoidal.whiskerRight e.hom))
+    fun {G H} α ↦ hom_ext (NatTrans.ext (funext fun X ↦ by
+      change (Functor.whiskerLeft F₁ α.hom.hom ≫
+          Functor.whiskerRight e.hom H.toFunctor).app X =
+        (Functor.whiskerRight e.hom G.toFunctor ≫
+          Functor.whiskerLeft F₂ α.hom.hom).app X
+      simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+      exact (α.hom.hom.naturality (e.hom.app X)).symm))
+
+@[simp]
+theorem precompNatIso_hom_app_hom_hom {F₁ F₂ : C ⥤ D} [F₁.Monoidal] [F₂.Monoidal] (e : F₁ ≅ F₂)
+    [NatTrans.IsMonoidal e.hom] (G : MonoidalFunctor D E) :
+    ((precompNatIso (E := E) e).hom.app G).hom.hom = Functor.whiskerRight e.hom G.toFunctor :=
+  (rfl)
+
+/-- Precomposition by the identity functor is naturally isomorphic to the identity functor. -/
+def precompIdIso : precomp (E := E) (𝟭 D) ≅ 𝟭 (MonoidalFunctor D E) :=
+  NatIso.ofComponents
+    (fun G ↦ @isoMk _ _ _ _ _ _ (.of _) G (Functor.leftUnitor G.toFunctor)
+      (inferInstanceAs (NatTrans.IsMonoidal (Functor.leftUnitor G.toFunctor).hom)))
+    fun {G H} α ↦ hom_ext (NatTrans.ext (funext fun X ↦ by
+      change (Functor.whiskerLeft (𝟭 D) α.hom.hom ≫ (Functor.leftUnitor H.toFunctor).hom).app X =
+        ((Functor.leftUnitor G.toFunctor).hom ≫ α.hom.hom).app X
+      simp))
+
+@[simp]
+theorem precompIdIso_hom_app_hom_hom (G : MonoidalFunctor D E) :
+    (precompIdIso (D := D) (E := E).hom.app G).hom.hom = (Functor.leftUnitor G.toFunctor).hom :=
+  (rfl)
+
+/-- Precomposition by a composite functor is naturally isomorphic to the composite of the
+precomposition functors in contravariant order. -/
+def precompCompIso {B : Type u₄} [Category.{v₄} B] [MonoidalCategory B]
+    (F : B ⥤ C) [F.Monoidal] (G : C ⥤ D) [G.Monoidal] :
+    precomp (E := E) (F ⋙ G) ≅ precomp G ⋙ precomp F :=
+  NatIso.ofComponents
+    (fun H ↦ @isoMk _ _ _ _ _ _ (.of _) (.of _) (Functor.associator F G H.toFunctor)
+      (inferInstanceAs (NatTrans.IsMonoidal (Functor.associator F G H.toFunctor).hom)))
+    fun {H₁ H₂} α ↦ hom_ext (NatTrans.ext (funext fun X ↦ by
+      change (Functor.whiskerLeft (F ⋙ G) α.hom.hom ≫
+          (Functor.associator F G H₂.toFunctor).hom).app X =
+        ((Functor.associator F G H₁.toFunctor).hom ≫
+          Functor.whiskerLeft F (Functor.whiskerLeft G α.hom.hom)).app X
+      simp))
+
+@[simp]
+theorem precompCompIso_hom_app_hom_hom {B : Type u₄} [Category.{v₄} B] [MonoidalCategory B]
+    (F : B ⥤ C) [F.Monoidal] (G : C ⥤ D) [G.Monoidal] (H : MonoidalFunctor D E) :
+    ((precompCompIso (E := E) F G).hom.app H).hom.hom =
+      (Functor.associator F G H.toFunctor).hom :=
   (rfl)
 
 end Precomp

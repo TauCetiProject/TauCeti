@@ -69,10 +69,10 @@ def comp {S : TensorSignature.{u₁, v₁}} {T : TensorSignature.{u₂, v₂}}
   obj := ψ.obj ∘ φ.obj
   coupon := ψ.coupon ∘ φ.coupon
   src_coupon g := by
-    rw [Function.comp_apply, ψ.src_coupon, φ.src_coupon, projectObj_projectObj_of_comp]
+    rw [Function.comp_apply, ψ.src_coupon, φ.src_coupon, projectObj_projectObj]
     rfl
   tgt_coupon g := by
-    rw [Function.comp_apply, ψ.tgt_coupon, φ.tgt_coupon, projectObj_projectObj_of_comp]
+    rw [Function.comp_apply, ψ.tgt_coupon, φ.tgt_coupon, projectObj_projectObj]
     rfl
 
 @[simp]
@@ -114,7 +114,8 @@ private lemma invOfEquiv_word {S : TensorSignature.{u₁, v₁}} {T : TensorSign
         projectObj_congr (fun a ↦ congrArg FreeMonoidalCategory.of
           ((eo.symm_apply_apply a).symm.trans (congrArg eo.symm (ho a)))) w₁
     _ = projectObj (.of ∘ eo.symm) w₂ := by
-        rw [hw, projectObj_projectObj_of_comp]
+        rw [hw, projectObj_projectObj]
+        rfl
 
 /-- Construct the inverse morphism of a tensor-signature morphism whose object and coupon maps are
 given by equivalences. -/

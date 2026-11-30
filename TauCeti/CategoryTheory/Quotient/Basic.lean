@@ -23,6 +23,9 @@ natural isomorphism (`functor r ⋙ F ≅ G`).
   natural isomorphism holds under the exact same condition.
 * `CategoryTheory.Quotient.natIso_ext`: natural isomorphisms out of `Quotient r` are determined by
   their components on objects in the image of `Quotient.functor r`.
+* `CategoryTheory.Quotient.exists_hom_app_eqToHom`: a natural isomorphism out of `Quotient r` whose
+  hom-components on objects in the image of `Quotient.functor r` are `eqToHom`s has every
+  hom-component an `eqToHom`.
 -/
 
 public section
@@ -57,5 +60,14 @@ theorem natIso_ext {r : HomRel C} {F G : Quotient r ⥤ D} {e₁ e₂ : F ≅ G}
     (h : ∀ X : C, e₁.hom.app ((functor r).obj X) = e₂.hom.app ((functor r).obj X)) :
     e₁ = e₂ :=
   Iso.ext <| Quotient.natTrans_ext e₁.hom e₂.hom <| NatTrans.ext <| funext h
+
+/-- A natural isomorphism between functors out of a quotient category whose hom-components on
+objects in the image of `Quotient.functor r` are `eqToHom`s has every hom-component an
+`eqToHom`. -/
+theorem exists_hom_app_eqToHom {r : HomRel C} {F G : Quotient r ⥤ D} {e : F ≅ G}
+    {objEq : ∀ X : C, F.obj ((functor r).obj X) = G.obj ((functor r).obj X)}
+    (h : ∀ X : C, e.hom.app ((functor r).obj X) = eqToHom (objEq X)) :
+    ∀ X : Quotient r, ∃ p, e.hom.app X = eqToHom p
+  | ⟨X⟩ => ⟨objEq X, h X⟩
 
 end CategoryTheory.Quotient

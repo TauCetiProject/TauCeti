@@ -707,18 +707,64 @@ theorem projectObj_pullbackObj (σ : Substitution S T) (fo : T.Obj → D)
     projectObj (σ.pullbackObj fo) X = projectObj fo (projectObj σ.obj X).as :=
   (FreeMonoidal.projectObj_projectObj fo σ.obj X).symm
 
+variable (D) in
+/-- Pull back interpretations of `T` in `D` and their isomorphisms along a substitution
+`σ : Substitution S T`, via extension to strong monoidal functors, precomposition by
+`σ.toFunctor`, and restriction. -/
+@[expose] def pullback (σ : Substitution S T) : Interpretation T D ⥤ Interpretation S D :=
+  Interpretation.extension T D ⋙ (MonoidalFunctor.precomp σ.toFunctor).core ⋙
+    Interpretation.restriction S D
+
 /-- Pull back a coupon interpretation `(fo, fc)` of `T` in `D` along a substitution
 `σ : Substitution S T` by interpreting each replacing expression `σ.coupon g` via
 `FreeMonoidal.lift fo fc`. -/
-def pullbackCoupon (σ : Substitution S T) (fo : T.Obj → D)
+@[expose] def pullbackCoupon (σ : Substitution S T) (fo : T.Obj → D)
     (fc : ∀ h : T.Coupon, projectObj fo (T.src h) ⟶ projectObj fo (T.tgt h))
     (g : S.Coupon) :
     projectObj (σ.pullbackObj fo) (S.src g) ⟶ projectObj (σ.pullbackObj fo) (S.tgt g) :=
-  eqToHom (σ.projectObj_pullbackObj fo (S.src g)) ≫
-    (FreeMonoidal.lift fo fc).map
-      (FreeMonoidal.homMk (X := projectObj σ.obj (S.src g))
-        (Y := projectObj σ.obj (S.tgt g)) (σ.coupon g)) ≫
-      eqToHom (σ.projectObj_pullbackObj fo (S.tgt g)).symm
+  ((σ.pullback D).obj ⟨fo, fc⟩).coupon g
+
+private theorem mapWordIso_comp_lift (σ : Substitution S T) (fo : T.Obj → D)
+    (fc : ∀ h : T.Coupon, projectObj fo (T.src h) ⟶ projectObj fo (T.tgt h))
+    (X : FreeMonoidalCategory S.Obj) :
+    (FreeMonoidal.mapWordIso (σ.toFunctor ⋙ FreeMonoidal.lift fo fc) X).hom =
+      eqToHom (σ.projectObj_pullbackObj fo X).symm := by
+  have key (W : FreeMonoidalCategory S.Obj) :
+      (FreeMonoidal.mapWordIso (σ.toFunctor ⋙ FreeMonoidal.lift fo fc) W).hom =
+        eqToHom (show (σ.toFunctor ⋙ FreeMonoidal.lift fo fc).obj ⟨W⟩ =
+            projectObj
+              (fun a ↦ (σ.toFunctor ⋙ FreeMonoidal.lift fo fc).obj (FreeMonoidal.of a)) W from
+          (σ.projectObj_pullbackObj fo W).symm) := by
+    induction W with
+    | of a =>
+      rw [FreeMonoidal.mapWordIso_of, Iso.refl_hom]
+      exact (eqToHom_refl (σ.pullbackObj fo a) _).symm
+    | unit =>
+      refine (FreeMonoidal.mapWordIso_tensorUnit_hom _).trans ?_
+      rw [Functor.OplaxMonoidal.comp_η, toFunctor_η, lift_η]
+      -- `(lift fo fc).obj (σ.toFunctor.obj (𝟙_ S.FreeMonoidal))` is
+      -- `(lift fo fc).obj (𝟙_ T.FreeMonoidal)` and `𝟙_ D` definitionally.
+      change (FreeMonoidal.lift fo fc).map (𝟙 (𝟙_ T.FreeMonoidal)) ≫ 𝟙 (𝟙_ D) = _
+      rw [CategoryTheory.Functor.map_id]
+      change 𝟙 (𝟙_ D) ≫ 𝟙 (𝟙_ D) = _
+      rw [Category.comp_id]
+      exact (eqToHom_refl (𝟙_ D) _).symm
+    | tensor W₁ W₂ ih₁ ih₂ =>
+      refine (FreeMonoidal.mapWordIso_tensor_hom _ W₁ W₂).trans ?_
+      rw [ih₁, ih₂, TauCeti.eqToHom_tensorHom_eqToHom, Functor.OplaxMonoidal.comp_δ,
+        toFunctor_δ, lift_δ]
+      -- `(lift fo fc).obj (σ.toFunctor.obj ⟨W₁ ⊗ W₂⟩)` and
+      -- `projectObj fo (projectObj σ.obj W₁).as ⊗ projectObj fo (projectObj σ.obj W₂).as`
+      -- match definitionally, so `map_id`, `comp_id`, and `id_comp` apply after `change`.
+      change ((FreeMonoidal.lift fo fc).map (𝟙 (projectObj σ.obj W₁ ⊗ projectObj σ.obj W₂)) ≫
+        𝟙 (projectObj fo (projectObj σ.obj W₁).as ⊗ projectObj fo (projectObj σ.obj W₂).as)) ≫
+        eqToHom _ = _
+      rw [CategoryTheory.Functor.map_id]
+      change (𝟙 (projectObj fo (projectObj σ.obj W₁).as ⊗
+          projectObj fo (projectObj σ.obj W₂).as) ≫ 𝟙 _) ≫ eqToHom _ = _
+      rw [Category.comp_id, Category.id_comp]
+      rfl
+  exact key X
 
 /-- Unfolding formula for `Substitution.pullbackCoupon` in terms of `FreeMonoidal.lift`,
 `FreeMonoidal.homMk`, and `eqToHom`. -/
@@ -730,7 +776,39 @@ theorem pullbackCoupon_def (σ : Substitution S T) (fo : T.Obj → D)
         (FreeMonoidal.lift fo fc).map
           (FreeMonoidal.homMk (X := projectObj σ.obj (S.src g))
             (Y := projectObj σ.obj (S.tgt g)) (σ.coupon g)) ≫
-          eqToHom (σ.projectObj_pullbackObj fo (S.tgt g)).symm := (rfl)
+          eqToHom (σ.projectObj_pullbackObj fo (S.tgt g)).symm := by
+  change (FreeMonoidal.mapWordIso (σ.toFunctor ⋙ FreeMonoidal.lift fo fc) (S.src g)).inv ≫
+      (FreeMonoidal.lift fo fc).map (σ.toFunctor.map (FreeMonoidal.coupon g)) ≫
+      (FreeMonoidal.mapWordIso (σ.toFunctor ⋙ FreeMonoidal.lift fo fc) (S.tgt g)).hom = _
+  have hinv : (FreeMonoidal.mapWordIso (σ.toFunctor ⋙ FreeMonoidal.lift fo fc) (S.src g)).inv =
+      eqToHom (σ.projectObj_pullbackObj fo (S.src g)) :=
+    (congrArg Iso.inv (Iso.ext (by
+      exact (mapWordIso_comp_lift σ fo fc (S.src g)).trans (eqToIso.hom _).symm))).trans
+      (eqToIso.inv _)
+  rw [hinv, mapWordIso_comp_lift, toFunctor_map_coupon]
+  -- `⟨S.src g⟩.as` is `S.src g` and `σ.toFunctor.obj ⟨X⟩` is `projectObj σ.obj X`
+  -- definitionally, so the `eqToHom` endpoints match by proof irrelevance.
+  rfl
+
+@[simp] theorem pullback_obj_obj (σ : Substitution S T) (I : Interpretation T D) :
+    ((σ.pullback D).obj I).obj = σ.pullbackObj I.obj := (rfl)
+@[simp] theorem pullback_obj_coupon (σ : Substitution S T) (I : Interpretation T D) :
+    ((σ.pullback D).obj I).coupon = σ.pullbackCoupon I.obj I.coupon := (rfl)
+@[simp] theorem pullback_map_iso (σ : Substitution S T) {I J : Interpretation T D} (α : I ⟶ J)
+    (a : S.Obj) : ((σ.pullback D).map α).iso a = projectObjIso α.iso (σ.obj a).as :=
+  Iso.ext (Interpretation.extension_map_iso_hom_hom_hom_app α (σ.obj a))
+
+variable (D) in
+/-- Naturality of extension under pullback: precomposing `Interpretation.extension` with
+`σ.toFunctor` is naturally isomorphic to pulling back interpretations along `σ` and extending. -/
+def extensionPullbackIso (σ : Substitution S T) :
+    Interpretation.extension T D ⋙ (MonoidalFunctor.precomp σ.toFunctor).core ≅
+      σ.pullback D ⋙ Interpretation.extension S D :=
+  NatIso.ofComponents
+    (fun I ↦ (Interpretation.counitIso S D).symm.app
+      ((MonoidalFunctor.precomp σ.toFunctor).core.obj ((Interpretation.extension T D).obj I)))
+    fun α ↦ (Interpretation.counitIso S D).symm.hom.naturality
+      ((MonoidalFunctor.precomp σ.toFunctor).core.map ((Interpretation.extension T D).map α))
 
 /-- Change-of-signature compatibility: precomposing `FreeMonoidal.lift fo fc` with `σ.toFunctor`
 is monoidally naturally isomorphic to `FreeMonoidal.lift` of the pulled-back interpretation
@@ -739,116 +817,39 @@ def toFunctorCompLiftIso (σ : Substitution S T) (fo : T.Obj → D)
     (fc : ∀ h : T.Coupon, projectObj fo (T.src h) ⟶ projectObj fo (T.tgt h)) :
     σ.toFunctor ⋙ FreeMonoidal.lift fo fc ≅
       FreeMonoidal.lift (σ.pullbackObj fo) (σ.pullbackCoupon fo fc) :=
-  have hobj : ∀ X, (σ.toFunctor ⋙ FreeMonoidal.lift fo fc).obj X =
-      (FreeMonoidal.lift (σ.pullbackObj fo) (σ.pullbackCoupon fo fc)).obj X :=
-    fun X ↦ (σ.projectObj_pullbackObj fo X.as).symm
-  monoidalNatIsoOfEqObj hobj
-    (by simp only [Functor.comp_obj, toFunctor_obj, tensorUnit_as, projectObj_tensorUnit,
-          lift_obj_tensorUnit, Functor.OplaxMonoidal.comp_η, toFunctor_η,
-          CategoryTheory.Functor.map_id, lift_η, Category.comp_id, lift_ε]
-        exact (eqToHom_refl _ _).symm)
-    (fun _ _ ↦ by
-        simp only [Functor.comp_obj, toFunctor_obj, tensorObj_as, projectObj_tensorObj,
-          lift_obj_tensor, Functor.OplaxMonoidal.comp_δ, toFunctor_δ,
-          CategoryTheory.Functor.map_id, lift_δ, Category.comp_id, lift_μ, Category.id_comp]
-        exact TauCeti.eqToHom_tensorHom_eqToHom _ _)
-    (fun g ↦ by
-        symm
-        rw [eqToHom_comp_iff, lift_map_coupon, pullbackCoupon_def, Functor.comp_map,
-          toFunctor_map_coupon]
-        -- `⟨S.src g⟩.as` is `S.src g` and `σ.toFunctor.obj ⟨X⟩` is `projectObj σ.obj X`
-        -- definitionally, so both sides match up to proof irrelevance of `eqToHom`.
-        rfl)
+  MonoidalFunctor.toFunctorIso ((σ.extensionPullbackIso D).hom.app ⟨fo, fc⟩).iso
 
 instance (σ : Substitution S T) (fo : T.Obj → D)
     (fc : ∀ h : T.Coupon, projectObj fo (T.src h) ⟶ projectObj fo (T.tgt h)) :
     NatTrans.IsMonoidal (σ.toFunctorCompLiftIso fo fc).hom :=
-  monoidalNatIsoOfEqObj_hom_isMonoidal _ _ _ _
+  inferInstanceAs (NatTrans.IsMonoidal
+    (MonoidalFunctor.toFunctorIso ((σ.extensionPullbackIso D).hom.app ⟨fo, fc⟩).iso).hom)
 
 @[simp] theorem toFunctorCompLiftIso_hom_app (σ : Substitution S T) (fo : T.Obj → D)
     (fc : ∀ h : T.Coupon, projectObj fo (T.src h) ⟶ projectObj fo (T.tgt h))
     (X : S.FreeMonoidal) :
     (σ.toFunctorCompLiftIso fo fc).hom.app X =
-      eqToHom (σ.projectObj_pullbackObj fo X.as).symm := monoidalNatIsoOfEqObj_hom_app _ _ _ _ X
+      eqToHom (σ.projectObj_pullbackObj fo X.as).symm := by
+  change (((Interpretation.counitIso S D).inv.app _).iso.hom.hom.hom.app X) = _
+  rw [Interpretation.counitIso_inv_app_iso, Iso.symm_hom,
+    Interpretation.counitIso_hom_app_iso_inv_hom_hom_app]
+  -- `((MonoidalFunctor.precomp σ.toFunctor).core.obj
+  -- ((Interpretation.extension T D).obj ⟨fo, fc⟩)).of.toFunctor` is `σ.toFunctor ⋙ lift fo fc`.
+  change (FreeMonoidal.mapWordIso (σ.toFunctor ⋙ FreeMonoidal.lift fo fc) X.as).hom = _
+  rw [mapWordIso_comp_lift]
 
 @[simp] theorem toFunctorCompLiftIso_inv_app (σ : Substitution S T) (fo : T.Obj → D)
     (fc : ∀ h : T.Coupon, projectObj fo (T.src h) ⟶ projectObj fo (T.tgt h))
     (X : S.FreeMonoidal) :
     (σ.toFunctorCompLiftIso fo fc).inv.app X =
-      eqToHom (σ.projectObj_pullbackObj fo X.as) := monoidalNatIsoOfEqObj_inv_app _ _ _ _ X
+      eqToHom (σ.projectObj_pullbackObj fo X.as) :=
+  NatIso.inv_app_eqToHom _ _ (toFunctorCompLiftIso_hom_app σ fo fc X)
 
-private theorem projectObjIso_pullbackObj (σ : Substitution S T) {I J : Interpretation T D}
-    (α : I ⟶ J) (X : FreeMonoidalCategory S.Obj) :
-    projectObjIso (f := σ.pullbackObj I.obj) (g := σ.pullbackObj J.obj)
-        (fun a ↦ projectObjIso α.iso (σ.obj a).as) X =
-      eqToIso (σ.projectObj_pullbackObj I.obj X) ≪≫
-        projectObjIso α.iso (projectObj σ.obj X).as ≪≫
-        eqToIso (σ.projectObj_pullbackObj J.obj X).symm := by
-  ext
-  refine (congrArg Iso.hom
-    (FreeMonoidalCategory.projectObjIso_projectObj α.iso (fun a ↦ (σ.obj a).as) X)).trans ?_
-  simp only [Iso.trans_hom, eqToIso.hom]
-  rw [FreeMonoidalCategory.projectObjIso_congr_word α.iso (FreeMonoidal.as_projectObj σ.obj X).symm]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
-  -- The `eqToHom` endpoints match by proof irrelevance and `σ.projectObj_pullbackObj` defeq.
-  rfl
-
-variable (D) in
-/-- Pull back interpretations of `T` in `D` and their isomorphisms along a substitution
-`σ : Substitution S T`. -/
-@[expose] def pullback (σ : Substitution S T) : Interpretation T D ⥤ Interpretation S D where
-  obj I := ⟨σ.pullbackObj I.obj, σ.pullbackCoupon I.obj I.coupon⟩
-  map {I J} α :=
-    { iso a := projectObjIso α.iso (σ.obj a).as
-      comm g := by
-        have hp (X : FreeMonoidalCategory S.Obj) :
-            (projectObjIso (f := σ.pullbackObj I.obj) (g := σ.pullbackObj J.obj)
-                (fun a ↦ projectObjIso α.iso (σ.obj a).as) X).hom =
-              eqToHom (σ.projectObj_pullbackObj I.obj X) ≫
-                (projectObjIso α.iso (projectObj σ.obj X).as).hom ≫
-                eqToHom (σ.projectObj_pullbackObj J.obj X).symm := by
-          simpa only [Iso.trans_hom, eqToIso.hom] using
-            congrArg Iso.hom (projectObjIso_pullbackObj σ α X)
-        let mI : projectObj I.obj (projectObj σ.obj (S.src g)).as ⟶
-            projectObj I.obj (projectObj σ.obj (S.tgt g)).as :=
-          (FreeMonoidal.lift I.obj I.coupon).map (FreeMonoidal.homMk (σ.coupon g))
-        let mJ : projectObj J.obj (projectObj σ.obj (S.src g)).as ⟶
-            projectObj J.obj (projectObj σ.obj (S.tgt g)).as :=
-          (FreeMonoidal.lift J.obj J.coupon).map (FreeMonoidal.homMk (σ.coupon g))
-        have hnat : mI ≫ (projectObjIso α.iso (projectObj σ.obj (S.tgt g)).as).hom =
-            (projectObjIso α.iso (projectObj σ.obj (S.src g)).as).hom ≫ mJ := by
-          have h := ((Interpretation.extension T D).map α).iso.hom.hom.hom.naturality
-            (FreeMonoidal.homMk (X := projectObj σ.obj (S.src g))
-              (Y := projectObj σ.obj (S.tgt g)) (σ.coupon g))
-          rw [Interpretation.extension_map_iso_hom_hom_hom_app,
-            Interpretation.extension_map_iso_hom_hom_hom_app] at h
-          exact h
-        have hl : σ.pullbackCoupon I.obj I.coupon g =
-            eqToHom (σ.projectObj_pullbackObj I.obj (S.src g)) ≫ mI ≫
-              eqToHom (σ.projectObj_pullbackObj I.obj (S.tgt g)).symm :=
-          σ.pullbackCoupon_def I.obj I.coupon g
-        have hr : σ.pullbackCoupon J.obj J.coupon g =
-            eqToHom (σ.projectObj_pullbackObj J.obj (S.src g)) ≫ mJ ≫
-              eqToHom (σ.projectObj_pullbackObj J.obj (S.tgt g)).symm :=
-          σ.pullbackCoupon_def J.obj J.coupon g
-        refine (congrArg₂ (· ≫ ·) hl (hp (S.tgt g))).trans
-          (Eq.trans ?_ (congrArg₂ (· ≫ ·) (hp (S.src g)) hr).symm)
-        simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-        rw [reassoc_of% hnat] }
-  map_id I := Interpretation.hom_ext fun a ↦
-    (congrArg (fun e ↦ (projectObjIso e (σ.obj a).as).hom) (funext (Interpretation.id_iso I))).trans
-      (congrArg Iso.hom (projectObjIso_refl (σ.obj a).as))
-  map_comp α β := Interpretation.hom_ext fun a ↦
-    (congrArg (fun e ↦ (projectObjIso e (σ.obj a).as).hom)
-      (funext (Interpretation.comp_iso α β))).trans
-      (congrArg Iso.hom (projectObjIso_trans _ _ (σ.obj a).as))
-
-@[simp] theorem pullback_obj_obj (σ : Substitution S T) (I : Interpretation T D) :
-    ((σ.pullback D).obj I).obj = σ.pullbackObj I.obj := (rfl)
-@[simp] theorem pullback_obj_coupon (σ : Substitution S T) (I : Interpretation T D) :
-    ((σ.pullback D).obj I).coupon = σ.pullbackCoupon I.obj I.coupon := (rfl)
-@[simp] theorem pullback_map_iso (σ : Substitution S T) {I J : Interpretation T D} (α : I ⟶ J)
-    (a : S.Obj) : ((σ.pullback D).map α).iso a = projectObjIso α.iso (σ.obj a).as := (rfl)
+@[simp] theorem extensionPullbackIso_hom_app_iso_hom_hom_hom (σ : Substitution S T)
+    (I : Interpretation T D) :
+    ((σ.extensionPullbackIso D).hom.app I).iso.hom.hom.hom =
+      (σ.toFunctorCompLiftIso I.obj I.coupon).hom :=
+  (rfl)
 
 /-- Naturality of `Substitution.toFunctorCompLiftIso` in `I : Interpretation T D`: whiskering the
 extension of an interpretation isomorphism `α : I ⟶ J` with `σ.toFunctor` commutes with
@@ -859,62 +860,19 @@ theorem toFunctorCompLiftIso_natural (σ : Substitution S T) {I J : Interpretati
         (σ.toFunctorCompLiftIso J.obj J.coupon).hom =
       (σ.toFunctorCompLiftIso I.obj I.coupon).hom ≫
         ((Interpretation.extension S D).map ((σ.pullback D).map α)).iso.hom.hom.hom := by
-  ext X
-  have hp := congrArg Iso.hom (projectObjIso_pullbackObj σ α X.as)
-  simp only [Iso.trans_hom, eqToIso.hom] at hp
-  have h1 := (Interpretation.extension_map_iso_hom_hom_hom_app α (σ.toFunctor.obj X)).trans
-    (FreeMonoidalCategory.projectObjIso_congr_word α.iso
-      (congrArg FreeMonoidal.as (σ.toFunctor_obj X)))
-  have h2 := toFunctorCompLiftIso_hom_app σ J.obj J.coupon X
-  have h3 := toFunctorCompLiftIso_hom_app σ I.obj I.coupon X
-  have h4 := ((Interpretation.extension_map_iso_hom_hom_hom_app ((σ.pullback D).map α) X).trans
-    (congrArg (fun e ↦ (projectObjIso e X.as).hom)
-      (funext (pullback_map_iso σ α)))).trans hp
-  exact (congrArg₂ (· ≫ ·) h1 h2).trans <|
-    (TauCeti.eqToHom_conj_comp_eqToHom _ _ _ _ _ _ _).trans (congrArg₂ (· ≫ ·) h3 h4).symm
-
-variable (D) in
-/-- Naturality of extension under pullback: precomposing `Interpretation.extension` with
-`σ.toFunctor` is naturally isomorphic to pulling back interpretations along `σ` and extending. -/
-def extensionPullbackIso (σ : Substitution S T) :
-    Interpretation.extension T D ⋙ (MonoidalFunctor.precomp σ.toFunctor).core ≅
-      σ.pullback D ⋙ Interpretation.extension S D :=
-  NatIso.ofComponents
-    (fun I ↦ (Groupoid.isoEquivHom _ _).symm
-      ⟨@MonoidalFunctor.isoMk _ _ _ _ _ _ (.of _) (.of _) (σ.toFunctorCompLiftIso I.obj I.coupon)
-        (inferInstanceAs (NatTrans.IsMonoidal (σ.toFunctorCompLiftIso I.obj I.coupon).hom))⟩)
-    fun α ↦ by
-      refine Core.hom_ext <| MonoidalFunctor.hom_ext ?_
-      simp only [coreCategory_comp_iso, Iso.trans_hom, MonoidalFunctor.comp_hom,
-        LaxMonoidalFunctor.comp_hom, Functor.comp_map, Functor.core_map_iso_hom,
-        MonoidalFunctor.precomp_map_hom_hom]
-      exact toFunctorCompLiftIso_natural σ α
-
-@[simp] theorem extensionPullbackIso_hom_app_iso_hom_hom_hom (σ : Substitution S T)
-    (I : Interpretation T D) :
-    ((σ.extensionPullbackIso D).hom.app I).iso.hom.hom.hom =
-      (σ.toFunctorCompLiftIso I.obj I.coupon).hom :=
-  congrArg (fun k : (Interpretation.extension T D ⋙
+  have h := congrArg (fun k : (Interpretation.extension T D ⋙
       (MonoidalFunctor.precomp σ.toFunctor).core).obj I ⟶
-      (σ.pullback D ⋙ Interpretation.extension S D).obj I ↦ k.iso.hom.hom.hom)
-    ((NatIso.ofComponents_hom_app _ _ I).trans (Groupoid.isoEquivHom_symm_apply_hom _ _ _))
+      (σ.pullback D ⋙ Interpretation.extension S D).obj J ↦ k.iso.hom.hom.hom)
+    ((σ.extensionPullbackIso D).hom.naturality α)
+  simp only [coreCategory_comp_iso, Iso.trans_hom, MonoidalFunctor.comp_hom,
+    LaxMonoidalFunctor.comp_hom, Functor.comp_map, Functor.core_map_iso_hom,
+    MonoidalFunctor.precomp_map_hom_hom, extensionPullbackIso_hom_app_iso_hom_hom_hom] at h
+  exact h
 
 /-- Pulling back a generator-object assignment along `Substitution.id S` returns the same
 assignment. -/
 theorem pullback_id_obj (fo : S.Obj → D) : (id S).pullbackObj fo = fo :=
   funext fun a ↦ by simp [pullbackObj, FreeMonoidal.of_as]
-
-private lemma pullback_comm_of_eq {fo fo' : S.Obj → D}
-    {fc : ∀ g : S.Coupon, projectObj fo (S.src g) ⟶ projectObj fo (S.tgt g)}
-    {fc' : ∀ g : S.Coupon, projectObj fo' (S.src g) ⟶ projectObj fo' (S.tgt g)}
-    (h : fo' = fo)
-    (hfc : ∀ g, fc' g = eqToHom (projectObj_congr (congrFun h) (S.src g)) ≫ fc g ≫
-      eqToHom (projectObj_congr (congrFun h) (S.tgt g)).symm)
-    (g : S.Coupon) :
-    fc' g ≫ (projectObjIso (fun a ↦ eqToIso (congrFun h a)) (S.tgt g)).hom =
-      (projectObjIso (fun a ↦ eqToIso (congrFun h a)) (S.src g)).hom ≫ fc g := by
-  rw [hfc, projectObjIso_eqToIso, projectObjIso_eqToIso, eqToIso.hom, eqToIso.hom]
-  simp
 
 private lemma toFunctorCompLiftIso_id_rhs_hom_app (fo : S.Obj → D)
     (fc : ∀ g : S.Coupon, projectObj fo (S.src g) ⟶ projectObj fo (S.tgt g))
@@ -945,35 +903,65 @@ private lemma toFunctorCompLiftIso_id_rhs_hom_app (fo : S.Obj → D)
       exact eqToHom_trans _ _)
     g
 
-private theorem pullbackIdIso_naturality {I J : Interpretation S D} (α : I ⟶ J) (a : S.Obj) :
-    (projectObjIso α.iso ((id S).obj a).as).hom ≫
-        eqToHom (congrFun (pullback_id_obj J.obj) a) =
-      eqToHom (congrFun (pullback_id_obj I.obj) a) ≫ (α.iso a).hom := by
-  have hword := projectObjIso_congr_word α.iso
-    ((congrArg FreeMonoidal.as (congrFun id_obj a)).trans (FreeMonoidal.of_as a))
-  rw [projectObjIso_of] at hword
-  rw [hword]
-  have h : eqToHom (congrFun (pullback_id_obj I.obj) a) ≫
-      eqToHom (rfl : I.obj a = I.obj a) ≫ (α.iso a).hom ≫ eqToHom (rfl : J.obj a = J.obj a) =
-      eqToHom (congrFun (pullback_id_obj I.obj) a) ≫ (α.iso a).hom := by simp
-  exact (TauCeti.eqToHom_conj_comp_eqToHom _ _ _ _
-    (congrFun (pullback_id_obj I.obj) a) rfl rfl).trans h
+private theorem iso_core_hom_app_iso {C' D' : Type*} [Category* C'] [Category* D']
+    {F G : C' ⥤ D'} (α : F ≅ G) (x : Core C') :
+    (α.core.hom.app x).iso = α.app x.of :=
+  (rfl)
+
+private def pullbackIdIsoAux (S : TensorSignature.{u₁, v₁}) :
+    Interpretation.extension S D ⋙ (MonoidalFunctor.precomp (id S).toFunctor).core ⋙
+        Interpretation.restriction S D ≅ 𝟭 (Interpretation S D) :=
+  Functor.isoWhiskerLeft (Interpretation.extension S D)
+    (Functor.isoWhiskerRight
+      ((MonoidalFunctor.precompNatIso (E := D) (toFunctorIdIso S)).core ≪≫
+        (MonoidalFunctor.precompIdIso (D := S.FreeMonoidal) (E := D)).core)
+      (Interpretation.restriction S D) ≪≫
+      Functor.leftUnitor (Interpretation.restriction S D)) ≪≫
+    (Interpretation.unitIso S D).symm
 
 variable (D) in
 /-- Pulling back interpretations along `Substitution.id S` is naturally isomorphic to the identity
 functor on `Interpretation S D`. -/
 def pullbackIdIso : (id S).pullback D ≅ 𝟭 (Interpretation S D) :=
-  NatIso.ofComponents
-    (fun I ↦ (Groupoid.isoEquivHom _ _).symm
-      { iso a := eqToIso (congrFun (pullback_id_obj I.obj) a)
-        comm g := pullback_comm_of_eq (pullback_id_obj I.obj)
-          (pullbackCoupon_id I.obj I.coupon) g })
-    fun α ↦ Interpretation.hom_ext fun a ↦ pullbackIdIso_naturality α a
+  pullbackIdIsoAux S
+
+private theorem interpretation_comp_iso_hom {S' : TensorSignature.{u₁, v₁}}
+    {I J K : Interpretation S' D} (f : I ⟶ J) (g : J ⟶ K) (a : S'.Obj) :
+    ((f ≫ g).iso a).hom = (f.iso a).hom ≫ (g.iso a).hom :=
+  (rfl)
+
+private theorem restriction_map_iso_hom {S' : TensorSignature.{u₁, v₁}}
+    {F G : Core (MonoidalFunctor S'.FreeMonoidal D)} (α : F ⟶ G) (a : S'.Obj) :
+    (((Interpretation.restriction S' D).map α).iso a).hom =
+      α.iso.hom.hom.hom.app (FreeMonoidal.of a) :=
+  (rfl)
+
+private theorem monoidal_comp_hom_hom_app {C' D' : Type*} [Category* C'] [Category* D']
+    [MonoidalCategory C'] [MonoidalCategory D'] {F G H : MonoidalFunctor C' D'}
+    (α : F ⟶ G) (β : G ⟶ H) (X : C') :
+    (α ≫ β).hom.hom.app X = α.hom.hom.app X ≫ β.hom.hom.app X :=
+  (rfl)
+
+private theorem coreComp_hom_app_iso {C' D' E' : Type*} [Category* C'] [Category* D']
+    [Category* E'] (F : C' ⥤ D') (G : D' ⥤ E') (x : Core C') :
+    ((Functor.coreComp F G).hom.app x).iso = Iso.refl (G.obj (F.obj x.of)) :=
+  (rfl)
 
 @[simp] theorem pullbackIdIso_hom_app_iso (I : Interpretation S D) (a : S.Obj) :
-    ((pullbackIdIso D).hom.app I).iso a = eqToIso (congrFun (pullback_id_obj I.obj) a) :=
-  congrArg (fun k : ((id S).pullback D).obj I ⟶ (𝟭 (Interpretation S D)).obj I ↦ k.iso a)
-    ((NatIso.ofComponents_hom_app _ _ I).trans (Groupoid.isoEquivHom_symm_apply_hom _ _ _))
+    ((pullbackIdIso D).hom.app I).iso a = eqToIso (congrFun (pullback_id_obj I.obj) a) := by
+  ext
+  change (((pullbackIdIsoAux (D := D) S).hom.app I).iso a).hom = _
+  simp only [pullbackIdIsoAux, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, Functor.leftUnitor_hom_app, interpretation_comp_iso_hom,
+    restriction_map_iso_hom, coreCategory_comp_iso, iso_core_hom_app_iso, Iso.app_hom,
+    monoidal_comp_hom_hom_app, MonoidalFunctor.precompNatIso_hom_app_hom_hom,
+    MonoidalFunctor.precompIdIso_hom_app_hom_hom, toFunctorIdIso_hom_app,
+    Interpretation.id_iso, Interpretation.unitIso_inv_app_iso, Iso.refl_hom, eqToHom_map]
+  change ((eqToHom (congrFun (pullback_id_obj I.obj) a) ≫ 𝟙 (I.obj a)) ≫ 𝟙 (I.obj a)) ≫
+      𝟙 (I.obj a) = _
+  rw [Category.comp_id, Category.comp_id, Category.comp_id]
+  exact (eqToIso.hom (congrFun (pullback_id_obj I.obj) a)).symm
 
 /-- Pulling back a generator-object assignment along `σ.comp τ` agrees with pulling back along
 `τ` and then along `σ`. -/
@@ -1024,21 +1012,26 @@ agrees with pulling back along `τ` and then along `σ`, up to `eqToHom` transpo
       exact eqToHom_trans _ _)
     g
 
-private theorem pullbackCompIso_naturality {U : TensorSignature.{u₄, v₄}}
-    (σ : Substitution S T) (τ : Substitution T U) {I J : Interpretation U D} (α : I ⟶ J)
-    (a : S.Obj) :
-    (projectObjIso α.iso ((σ.comp τ).obj a).as).hom ≫
-        eqToHom (congrFun (comp_pullbackObj σ τ J.obj) a) =
-      eqToHom (congrFun (comp_pullbackObj σ τ I.obj) a) ≫
-        (projectObjIso ((τ.pullback D).map α).iso (σ.obj a).as).hom := by
-  have hp := congrArg Iso.hom (projectObjIso_pullbackObj τ α (σ.obj a).as)
-  simp only [Iso.trans_hom, eqToIso.hom] at hp
-  have hL := congrArg (· ≫ eqToHom (congrFun (comp_pullbackObj σ τ J.obj) a))
-    (projectObjIso_congr_word α.iso (congrArg FreeMonoidal.as (comp_obj σ τ a)))
-  have hR := congrArg (eqToHom (congrFun (comp_pullbackObj σ τ I.obj) a) ≫ ·)
-    ((congrArg (fun e ↦ (projectObjIso e (σ.obj a).as).hom)
-      (funext (pullback_map_iso τ α))).trans hp)
-  exact hL.trans <| (TauCeti.eqToHom_conj_comp_eqToHom _ _ _ _ _ _ _).trans hR.symm
+private def pullbackCompIsoAux {U : TensorSignature.{u₄, v₄}} (σ : Substitution S T)
+    (τ : Substitution T U) :
+    Interpretation.extension U D ⋙ (MonoidalFunctor.precomp (σ.comp τ).toFunctor).core ⋙
+        Interpretation.restriction S D ≅
+      (Interpretation.extension U D ⋙ (MonoidalFunctor.precomp τ.toFunctor).core ⋙
+        Interpretation.restriction T D) ⋙
+      (Interpretation.extension T D ⋙ (MonoidalFunctor.precomp σ.toFunctor).core ⋙
+        Interpretation.restriction S D) :=
+  Functor.isoWhiskerLeft (Interpretation.extension U D)
+    (Functor.isoWhiskerRight
+      ((MonoidalFunctor.precompNatIso (E := D) (toFunctorCompIso σ τ)).core ≪≫
+        (MonoidalFunctor.precompCompIso (E := D) σ.toFunctor τ.toFunctor).core ≪≫
+        Functor.coreComp _ _)
+      (Interpretation.restriction S D) ≪≫
+      Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft (MonoidalFunctor.precomp τ.toFunctor).core
+        ((Functor.leftUnitor _).symm ≪≫
+          Functor.isoWhiskerRight (Interpretation.counitIso T D).symm _ ≪≫
+          Functor.associator _ _ _)) ≪≫
+    (Functor.associator _ _ _).symm
 
 variable (D) in
 /-- Pulling back interpretations along `σ.comp τ` is naturally isomorphic to pulling back along
@@ -1046,20 +1039,35 @@ variable (D) in
 def pullbackCompIso {U : TensorSignature.{u₄, v₄}} (σ : Substitution S T)
     (τ : Substitution T U) :
     (σ.comp τ).pullback D ≅ τ.pullback D ⋙ σ.pullback D :=
-  NatIso.ofComponents
-    (fun I ↦ (Groupoid.isoEquivHom _ _).symm
-      { iso a := eqToIso (congrFun (comp_pullbackObj σ τ I.obj) a)
-        comm g := pullback_comm_of_eq (comp_pullbackObj σ τ I.obj)
-          (pullbackCoupon_comp σ τ I.obj I.coupon) g })
-    fun α ↦ Interpretation.hom_ext fun a ↦ pullbackCompIso_naturality σ τ α a
+  pullbackCompIsoAux σ τ
 
 @[simp] theorem pullbackCompIso_hom_app_iso {U : TensorSignature.{u₄, v₄}} (σ : Substitution S T)
     (τ : Substitution T U) (I : Interpretation U D) (a : S.Obj) :
     ((pullbackCompIso D σ τ).hom.app I).iso a =
-      eqToIso (congrFun (comp_pullbackObj σ τ I.obj) a) :=
-  congrArg (fun k : ((σ.comp τ).pullback D).obj I ⟶ (τ.pullback D ⋙ σ.pullback D).obj I ↦
-      k.iso a)
-    ((NatIso.ofComponents_hom_app _ _ I).trans (Groupoid.isoEquivHom_symm_apply_hom _ _ _))
+      eqToIso (congrFun (comp_pullbackObj σ τ I.obj) a) := by
+  ext
+  change (((pullbackCompIsoAux (D := D) σ τ).hom.app I).iso a).hom = _
+  simp only [pullbackCompIsoAux, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, Functor.associator_hom_app, Functor.associator_inv_app,
+    Functor.leftUnitor_inv_app, Functor.comp_map, interpretation_comp_iso_hom,
+    restriction_map_iso_hom, coreCategory_comp_iso, iso_core_hom_app_iso, coreComp_hom_app_iso,
+    Iso.refl_hom, Iso.app_hom, monoidal_comp_hom_hom_app, MonoidalFunctor.id_hom,
+    LaxMonoidalFunctor.id_hom, NatTrans.id_app, MonoidalFunctor.precompNatIso_hom_app_hom_hom,
+    MonoidalFunctor.precompCompIso_hom_app_hom_hom, Functor.core_map_iso_hom,
+    MonoidalFunctor.precomp_map_hom_hom, Interpretation.id_iso,
+    Interpretation.counitIso_inv_app_iso, Interpretation.counitIso_hom_app_iso_inv_hom_hom_app,
+    toFunctorCompIso_hom_app, eqToHom_map]
+  change ((eqToHom (congrArg (FreeMonoidal.lift I.obj I.coupon).obj
+        (toFunctor_comp_obj σ τ (of a))) ≫ 𝟙 _ ≫ 𝟙 _) ≫
+      (𝟙 _ ≫ 𝟙 _ ≫
+        (FreeMonoidal.mapWordIso (τ.toFunctor ⋙ FreeMonoidal.lift I.obj I.coupon)
+          (σ.obj a).as).hom ≫ 𝟙 _)) ≫ 𝟙 _ = _
+  rw [mapWordIso_comp_lift]
+  simp only [Category.id_comp, Category.comp_id]
+  change eqToHom _ ≫ eqToHom _ ≫ 𝟙 _ = _
+  rw [Category.comp_id]
+  exact (eqToHom_trans _ _).trans (eqToIso.hom (congrFun (comp_pullbackObj σ τ I.obj) a)).symm
 
 private theorem pullback_eqToIso_hom_app_iso {σ₁ σ₂ : Substitution S T} (h : σ₁ = σ₂)
     (I : Interpretation T D) (a : S.Obj) :

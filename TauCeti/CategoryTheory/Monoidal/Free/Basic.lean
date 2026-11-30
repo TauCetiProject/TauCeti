@@ -31,8 +31,7 @@ words for letters when the target is another free monoidal category).
   identically on every tensor word.
 * `CategoryTheory.FreeMonoidalCategory.projectObj_of`: interpreting a word by its own letters
   recovers the word.
-* `CategoryTheory.FreeMonoidalCategory.projectObj_projectObj` and
-  `CategoryTheory.FreeMonoidalCategory.projectObj_projectObj_of_comp`: interpreting a word after
+* `CategoryTheory.FreeMonoidalCategory.projectObj_projectObj`: interpreting a word after
   replacing its letters by words agrees with interpreting directly along the evaluated generator
   map, without requiring strictness of `D`.
 -/
@@ -115,11 +114,6 @@ theorem projectObj_projectObj (f : C' → D) (h : C → FreeMonoidalCategory C')
   | of a => rfl
   | unit => rfl
   | tensor X Y hX hY => exact congrArg₂ (· ⊗ ·) hX hY
-
-/-- Evaluating after renaming generators by `h : C → C'` agrees with precomposing `f` with `h`. -/
-theorem projectObj_projectObj_of_comp (f : C' → D) (h : C → C') (X : FreeMonoidalCategory C) :
-    projectObj f (projectObj (.of ∘ h) X) = projectObj (f ∘ h) X :=
-  projectObj_projectObj f (.of ∘ h) X
 
 end ProjectObj
 
