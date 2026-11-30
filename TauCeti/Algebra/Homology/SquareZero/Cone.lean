@@ -398,7 +398,7 @@ theorem exact_homologyMap_inr_homologyMap_fst [CharP S 2] :
   rw [homologyMap_mk, Submodule.Quotient.mk_eq_zero, mem_boundariesInKer]
   constructor
   · rintro ⟨a, ha⟩
-    have ha' : d a = m := ha
+    have ha' : d a = m := by simpa using ha
     have hn : n + f a ∈ ker e := by
       rw [mem_ker, map_add, ← comp_apply e f, ← hf, comp_apply, ha', add_comm]
       exact hmn'.2
@@ -428,13 +428,13 @@ theorem exact_homologyMap_fst_homologyMap [CharP S 2] :
     refine ⟨Submodule.Quotient.mk ⟨(m, -c), ?_⟩, ?_⟩
     · simp [mem_ker.mp hm, hc]
     · rw [homologyMap_mk]
-      congr 1
+      exact congrArg _ (Subtype.ext (fst_apply _))
   · rintro ⟨c, hc⟩
     obtain ⟨⟨⟨a, b⟩, hab⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ c
     rw [homologyMap_mk, Submodule.Quotient.eq, mem_boundariesInKer] at hc
     obtain ⟨u, hu⟩ := hc
     simp only [mem_ker, mappingCone_apply, Prod.mk_eq_zero, neg_eq_zero] at hab
-    have hu' : d u = a - m := hu
+    have hu' : d u = a - m := by simpa using hu
     refine ⟨-b - f u, ?_⟩
     rw [map_sub, map_neg, ← comp_apply e f, ← hf, comp_apply, hu', map_sub,
       eq_neg_of_add_eq_zero_left hab.2]
