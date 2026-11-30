@@ -42,7 +42,9 @@ base set (`TauCeti.continuousOn_inCoordinates`).
 Real-linear Hom bundles, and more generally Hom bundles over a normed field extension, carry
 the larger scalar field on their values whenever the target bundle does.
 `Bundle.ContinuousLinearMap.vectorBundleOfNormedAlgebra` registers this structure on the existing
-Hom atlas; the source bundle needs only the smaller field.
+Hom atlas; the source bundle needs only the smaller field. Restricting scalars from `𝕝` to `𝕜`
+commutes with the Hom-bundle coordinate change `continuousLinearMapCoordChange`
+(`Bundle.Pretrivialization.restrictScalars_continuousLinearMapCoordChange_apply`).
 
 For two vector bundle cores, a section of Mathlib's Hom bundle between them is continuous
 exactly when it is continuous in every pair of a source chart and a target chart, on their

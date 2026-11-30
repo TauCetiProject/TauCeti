@@ -14,9 +14,24 @@ import TauCeti.Topology.VectorBundle.Hom
 /-!
 # Smooth complex Hom bundles over a real base
 
-Let both complex bundles have smooth real coordinate changes. A transition on complex-linear
-maps is the restriction of the corresponding transition on real-linear maps. The complex-linear
-part recovers the complex transition smoothly in the original complex Hom topology and atlas.
+Let `V₁` and `V₂` be complex vector bundles over a real manifold whose real structures (with
+compatible scalar towers) are `C^n` vector bundles. Then the bundle `x ↦ V₁ x →L[ℂ] V₂ x` of
+complex-linear maps, with its real structure obtained by restricting scalars, is a `C^n` vector
+bundle in its usual Hom atlas (`ContMDiffVectorBundle.continuousLinearMap_restrictScalars`).
+
+Mathlib's smooth Hom bundle requires the fibre maps to be linear over the base field, so it only
+covers real-linear maps here. This file handles complex-linear maps over a real base, with no
+finite-dimensionality assumption on the model fibres; for example it makes the complex dual of a
+smooth complex bundle a smooth vector bundle over the real base.
+
+## Main results
+
+* `ContMDiffVectorBundle.continuousLinearMap_restrictScalars`: the complex Hom bundle over a real
+  base has `C^n` real coordinate changes.
+
+The proof writes each complex Hom transition as the complex-linear part
+(`ContinuousLinearMap.complexLinearPartL`) of the real Hom transition applied to the scalar
+restriction of its argument.
 -/
 
 public noncomputable section
@@ -71,8 +86,10 @@ theorem continuousLinearMap_restrictScalars :
   intro b hb
   let t := e₁.continuousLinearMap (RingHom.id ℂ) e₂
   let t' := e₁'.continuousLinearMap (RingHom.id ℂ) e₂'
-  -- The atlas witnesses above enumerate pretrivializations. Use their named Hom
-  -- trivializations here, so the coordinate-change lemmas match the two charts.
+  -- The atlas membership unpacks each chart as the raw
+  -- `VectorPrebundle.trivializationOfMemPretrivializationAtlas`, which is the body of Mathlib's
+  -- `Trivialization.continuousLinearMap`. Mathlib states no unfolding lemma for that definition,
+  -- and every coordinate-change lemma used below is stated for the named form, so we refold it.
   change (t.coordChangeL ℝ t' b : P →L[ℝ] P) =
     p.comp ((continuousLinearMapCoordChange (RingHom.id ℝ) e₁ e₁' e₂ e₂' b).comp i)
   rw [← Trivialization.restrictScalars_coordChangeL ℝ ℂ t t']
