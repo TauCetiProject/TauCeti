@@ -152,7 +152,8 @@ ordinary failed-build path. Reviews on the current head and staging tests still 
 ## Depending on Tau Ceti
 
 Pin a tagged commit: a toolchain tag such as `v4.36.0`, or a nightly snapshot tag
-`main-YYYY-MM-DD`. Those are the commits that get a clean-build Lake cache, and the only TauCeti pins
+`main-YYYY-MM-DD`, never an untagged commit of `main`, which is not yet security-audited. Tagged
+commits are security-audited, get a clean-build Lake cache, and are the only TauCeti pins
 [Palomar](https://palomar-registry.org) accepts. See [docs/toolchain-tags.md](docs/toolchain-tags.md#which-commits-to-pin).
 
 ## Mathlib dependency
