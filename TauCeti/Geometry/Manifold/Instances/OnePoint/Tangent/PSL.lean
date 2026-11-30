@@ -99,7 +99,8 @@ private theorem pslFundamentalMap_injective : Injective pslFundamentalMap := by
   rw [hv] at h
   simp only [ZeroMemClass.coe_zero, Pi.zero_apply] at h
   refine dΦ.injective (e.injective (h.trans ?_))
-  rw [map_zero, map_zero, Pi.zero_def]
+  rw [map_zero, map_zero]
+  exact Pi.zero_def.symm
 
 /-- The Lie algebra of the actual analytic Möbius group identifies with the native holomorphic
 vector fields by taking the fundamental field of each Lie-algebra vector. -/
@@ -116,12 +117,15 @@ theorem coe_pslLieEquivHolomorphicVectorFields (v : GroupLieAlgebra IG G) :
       fun x ↦ fundamentalVectorField IC v x := by
   simp only [pslLieEquivHolomorphicVectorFields, LinearMap.linearEquivOfInjective_apply,
     pslFundamentalMap, LinearMap.coe_mk, AddHom.coe_mk]
+  -- The two sides differ only in reading `TangentSpace 𝓘(ℂ) x` as `ℂ`.
+  rfl
 
 /-- The equivalence takes precisely the differential at the identity of the actual action. -/
 theorem pslLieEquivHolomorphicVectorFields_apply (v : GroupLieAlgebra IG G) (x : Sphere) :
     (pslLieEquivHolomorphicVectorFields v : Sphere → ℂ) x =
-      mfderiv IG IC (fun g : G ↦ g • x) 1 v := by
-  rw [coe_pslLieEquivHolomorphicVectorFields, fundamentalVectorField_apply]
+      mfderiv IG IC (fun g : G ↦ g • x) 1 v :=
+  (congrFun (coe_pslLieEquivHolomorphicVectorFields v) x).trans
+    (fundamentalVectorField_apply (I' := IC) v x)
 
 /-- The holomorphic fundamental fields of the left action carry the opposite Lie bracket. -/
 theorem mlieBracket_pslLieEquivHolomorphicVectorFields (v w : GroupLieAlgebra IG G) :
