@@ -865,6 +865,7 @@ theorem not_isBounded_of_coeff_eq_zero_of_coeff_ne_zero [IsDomain R] [Module.Pro
 `p` to one that does not, then between generators satisfying `p` the iterates `δᵏ` of the
 restriction `N.restrict p hp` are those of `N`: a path of `N` which leaves the generators
 satisfying `p` carries a zero coefficient. -/
+@[simp]
 theorem iteratedCoeff_restrict {p : X → Prop} [DecidablePred p]
     (hp : ∀ x y, p x → ¬p y → N.coeff x y = 0) (k : ℕ) (x z : {x // p x}) :
     (N.restrict p hp).iteratedCoeff k x z = N.iteratedCoeff k x z := by
