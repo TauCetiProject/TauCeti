@@ -94,7 +94,8 @@ private theorem derivativeAtOneL_apply (X : ℂ →L[ℝ] ℂ →L[ℝ] F) :
   rw [← algebraMap_smul ℂ (2 : ℝ), smul_smul]
   norm_num
 
--- Synthesizing this normed group exceeds the default instance budget, so it is supplied once here.
+/-- The operator-norm group on `ℂ →L[ℝ] ℂ →L[ℝ] F`, supplied once here because synthesizing it
+exceeds the default instance budget. -/
 local instance instNormedAddCommGroupCLMCLMAdjoint : NormedAddCommGroup (ℂ →L[ℝ] ℂ →L[ℝ] F) :=
   ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
 
