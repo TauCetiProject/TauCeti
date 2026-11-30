@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 import TauCeti.LinearAlgebra.LinearMap.Coprod
-import TauCeti.Topology.Algebra.ProperAction.TransverseSlice
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.ProperAction
 
 /-!
 # Transverse slices of Lie group actions
@@ -166,18 +166,43 @@ theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω} [Lie
     ∃ U : Set S, IsOpen U ∧ s₀ ∈ U ∧
       InjOn (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U) ∧
       IsLocalDiffeomorphOn (I.prod J) I' n (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U) := by
-  have hσ : ContinuousAt σ s₀ := by
-    have hcomp : ContinuousAt (fun s : S ↦ (1 : G) • σ s) s₀ :=
-      h.contMDiffAt.continuousAt.comp_of_eq
-        (continuous_const.prodMk continuous_id).continuousAt rfl
-    simpa [one_smul] using hcomp
-  obtain ⟨N, hN, hinjN⟩ := h.exists_mem_nhds_injOn
-  obtain ⟨V, hV, hinjV⟩ := ProperSMul.exists_mem_nhds_injOn_smul_slice hσ hfree hN hinjN
-  obtain ⟨U, hU_sub, hU_open, hs₀U⟩ :=
-    mem_nhds_iff.1 (inter_mem h.eventually_forall_smul_slice hV)
-  exact ⟨U, hU_open, hs₀U, hinjV.mono (prod_mono_right fun _ hu ↦ (hU_sub hu).2),
-    fun ⟨⟨g, _⟩, _, hu⟩ ↦ (hU_sub hu).1 g⟩
-
+  let : MulAction G (G × S) :=
+    { smul := fun g p ↦ (g * p.1, p.2)
+      one_smul := fun p ↦ Prod.ext (one_mul p.1) rfl
+      mul_smul := fun g g' p ↦ Prod.ext (mul_assoc g g' p.1) rfl }
+  have hsmul (g : G) (p : G × S) : g • p = (g * p.1, p.2) := rfl
+  have := continuousMul_of_contMDiffMul I n (G := G)
+  have : ContMDiffConstSMul I' n G M := ContMDiffSMul.contMDiffConstSMul I
+  let : ContinuousSMul G (G × S) :=
+    ⟨(continuous_fst.mul continuous_snd.fst).prodMk continuous_snd.snd⟩
+  let : ContMDiffConstSMul (I.prod J) n G (G × S) :=
+    ⟨fun g ↦ (contMDiff_const.mul contMDiff_fst).prodMk contMDiff_snd⟩
+  let f : G × S → M := fun p ↦ p.1 • σ p.2
+  have hequiv (g : G) (p : G × S) : f (g • p) = g • f p := by
+    simp only [hsmul, f, mul_smul]
+  have hstab : MulAction.stabilizer G (f (1, s₀)) ≤ MulAction.stabilizer G ((1 : G), s₀) := by
+    have hf : f (1, s₀) = σ s₀ := one_smul _ _
+    rw [hf, hfree]
+    exact bot_le
+  obtain ⟨T, V, e, hsT, -, hT, -, he⟩ :=
+    h.exists_diffeomorph_opens_of_le_stabilizer hequiv hstab
+  let U := (fun s : S ↦ ((1 : G), s)) ⁻¹' (T : Set (G × S))
+  have hU : IsOpen U := T.isOpen.preimage (continuous_const.prodMk continuous_id)
+  have hsub : (univ ×ˢ U : Set (G × S)) ⊆ T := by
+    rintro ⟨g, s⟩ ⟨-, hs⟩
+    have hg : g • ((1 : G), s) ∈ (T : Set (G × S)) := hT g hs
+    simpa only [hsmul, mul_one] using hg
+  refine ⟨U, hU, hsT, ?_, ?_⟩
+  · intro p hp q hq hpq
+    exact congrArg Subtype.val (e.injective (Subtype.ext
+      ((he ⟨p, hsub hp⟩).trans (hpq.trans (he ⟨q, hsub hq⟩).symm))))
+  · intro p
+    let u : T := ⟨p, hsub p.property⟩
+    have heq : f ∘ ((↑) : T → G × S) = ((↑) : V → M) ∘ e :=
+      funext fun t ↦ (he t).symm
+    refine (TauCeti.isLocalDiffeomorph_subtype_val u).comp_iff_right.mp ?_
+    rw [heq]
+    exact (e.isLocalDiffeomorph u).comp (hg := TauCeti.isLocalDiffeomorph_subtype_val (e u))
 end Differential
 
 section Real

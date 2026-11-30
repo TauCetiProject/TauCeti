@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Covering.BalancedProduct.RightTranslation
 public import TauCeti.Topology.Algebra.ProperAction.Orbit
+import TauCeti.Topology.Algebra.ProperAction.Injectivity
 
 /-!
 # Injectivity of the slice map after shrinking, by properness
@@ -72,27 +73,25 @@ theorem exists_mem_nhds_injOn_liftRightTranslation {z₀ : Z} (hz₀ : ∀ k : K
     have hc : ContinuousAt (fun p : Z × K ↦ p.2 • p.1) (z₀, k) :=
       (continuous_snd.smul continuous_fst).continuousAt
     exact hc.preimage_mem_nhds (by simpa [hz₀ k] using hV₀)
-  -- `O K` is a neighbourhood of the stabilizer, so properness gives a neighbourhood `W` of `ι z₀`
-  -- moved to meet itself only by elements of `O K`.
   have hOK : O * (K : Set G) ∈ 𝓝ˢ (MulAction.stabilizer G (ι z₀) : Set G) := by
     rw [← hK]
     exact subset_interior_iff_mem_nhdsSet.mp fun k hk ↦
       subset_interior_mul_left ⟨1, mem_interior_iff_mem_nhds.mpr hO, k, hk, one_mul k⟩
-  obtain ⟨W, hW, hWsub⟩ := ProperSMul.mem_nhdsSet_stabilizer_iff.mp hOK
-  refine ⟨{z | ∀ k ∈ (univ : Set K), k • z ∈ V₀} ∩ ι ⁻¹' W,
-    inter_mem hV₁ (hι.preimage_mem_nhds hW), ?_⟩
-  rintro _ ⟨g, z, ⟨hz, hzW⟩, rfl⟩ _ ⟨g', z', ⟨hz', hzW'⟩, rfl⟩ heq
-  rw [liftRightTranslation_mk, liftRightTranslation_mk] at heq
-  have hh : (g'⁻¹ * g) • ι z = ι z' := by rw [mul_smul, heq, inv_smul_smul]
-  obtain ⟨o, ho, k, hk, hok⟩ := hWsub ⟨ι z', by rw [← hh]; exact smul_mem_smul_set hzW, hzW'⟩
-  beta_reduce at hok
-  have h₁ : mk K (K.toRightTranslation (g'⁻¹ * g)) z ∈ U := by
-    rw [← hok, ← Subgroup.coe_mk K k hk, mk_toRightTranslation_mul]
-    exact hOV (Set.mk_mem_prod ho (hz ⟨k, hk⟩ (mem_univ _)))
-  have h₂ : mk K (K.toRightTranslation 1) z' ∈ U :=
-    hOV (Set.mk_mem_prod (mem_of_mem_nhds hO) (by simpa using hz' 1 (mem_univ _)))
-  have h := hinj h₁ h₂ (by rw [liftRightTranslation_mk, liftRightTranslation_mk, one_smul, hh])
-  have h' := congrArg (g' • ·) h
-  simpa only [smul_mk_toRightTranslation, mul_inv_cancel_left, mul_one] using h'
+  let W := mk K (K.toRightTranslation 1) '' {z | ∀ k ∈ (univ : Set K), k • z ∈ V₀}
+  have hOW : (O * (K : Set G)) • W ⊆ U := by
+    refine Set.smul_subset_iff.mpr fun a ha y hy ↦ ?_
+    obtain ⟨o, ho, k, hk, rfl⟩ := Set.mem_mul.mp ha
+    obtain ⟨z, hz, rfl⟩ := hy
+    rw [smul_mk_toRightTranslation, mul_one, ← Subgroup.coe_mk K k hk, mk_toRightTranslation_mul]
+    exact hOV (mk_mem_prod ho (hz ⟨k, hk⟩ (mem_univ _)))
+  obtain ⟨B, hB, hinjB⟩ := ProperSMul.exists_mem_nhds_injOn_smul_inter_preimage
+    (liftRightTranslation_smul ι) hOK hOW hinj
+  refine ⟨_, inter_mem hV₁ (hι.preimage_mem_nhds hB), hinjB.mono ?_⟩
+  rintro _ ⟨g, z, ⟨hz, hzB⟩, rfl⟩
+  refine mem_smul.mpr
+    ⟨g, mem_univ _, mk K (K.toRightTranslation 1) z, ⟨mem_image_of_mem _ hz, ?_⟩, ?_⟩
+  · rw [mem_preimage, liftRightTranslation_mk_one]
+    exact hzB
+  · rw [smul_mk_toRightTranslation, mul_one]
 
 end TauCeti.BalancedProduct

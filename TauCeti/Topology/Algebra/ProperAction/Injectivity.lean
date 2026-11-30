@@ -11,9 +11,10 @@ import TauCeti.Topology.Algebra.ProperAction.Orbit
 /-!
 # Injectivity near an orbit of a proper action
 
+For a jointly continuous source action and a proper target action,
 `ProperSMul.exists_isOpen_injOn_smul_of_le_stabilizer` promotes local injectivity of an
-equivariant map to injectivity on an invariant open neighbourhood of an orbit, provided the
-map preserves the stabilizer at the chosen point. The transporter control
+equivariant map continuous at the chosen point to injectivity on an invariant open neighbourhood
+of its orbit, provided every element fixing the image fixes the point. The transporter control
 `ProperSMul.mem_nhdsSet_stabilizer_iff` lets one apply local injectivity to points in the tube.
 
 ## References
@@ -45,18 +46,23 @@ theorem exists_mem_nhds_injOn_smul_inter_preimage {G Y X : Type*} [Group G]
   have h1 : (1 : G) ∈ V :=
     mem_of_mem_nhds ((mem_nhdsSet_iff_forall.mp hV) _ (Subgroup.one_mem _))
   refine ⟨B, hB, ?_⟩
-  rintro _ ⟨g, -, z, hz, rfl⟩ _ ⟨g', -, z', hz', rfl⟩ heq
+  intro a ha b hb heq
+  obtain ⟨g, -, z, hz, rfl⟩ := mem_smul.mp ha
+  obtain ⟨g', -, z', hz', rfl⟩ := mem_smul.mp hb
   rw [hequiv, hequiv] at heq
   have h : (g'⁻¹ * g) • f z = f z' := by rw [mul_smul, heq, inv_smul_smul]
   have hgV : g'⁻¹ * g ∈ V := hmove ⟨f z', h ▸ smul_mem_smul_set hz.2, hz'.2⟩
-  have hz'N : z' ∈ N := hVW ⟨1, h1, z', hz'.1, one_smul _ _⟩
+  have hz'N : z' ∈ N := hVW (mem_smul.mpr ⟨1, h1, z', hz'.1, one_smul _ _⟩)
   have hz_eq : (g'⁻¹ * g) • z = z' :=
     hinj (hVW (smul_mem_smul hgV hz.1)) hz'N ((hequiv _ _).trans h)
   simpa only [← mul_smul, mul_inv_cancel_left] using congrArg (g' • ·) hz_eq
 
-/-- If an equivariant map into a proper action is continuous at `y` and injective on a
-neighbourhood `N` of `y`, and preserves the stabilizer there, a smaller open neighbourhood
-of `y` has an injective saturation. -/
+/-- For a jointly continuous source action and a proper target action, an equivariant map
+continuous at `y` and injective on a neighbourhood `N` of `y` is injective on the saturation
+of a smaller open neighbourhood if every element fixing `f y` fixes `y`. -/
+@[to_additive /-- For a jointly continuous additive source action and a proper target action,
+an equivariant map continuous at `y` and injective on a neighbourhood of `y` is injective on
+the saturation of a smaller open neighbourhood if every element fixing `f y` fixes `y`. -/]
 theorem exists_isOpen_injOn_smul_of_le_stabilizer {G Y X : Type*} [Group G]
     [TopologicalSpace G] [TopologicalSpace Y] [TopologicalSpace X]
     [MulAction G Y] [MulAction G X] [ContinuousSMul G Y] [ProperSMul G X]
@@ -76,9 +82,8 @@ theorem exists_isOpen_injOn_smul_of_le_stabilizer {G Y X : Type*} [Group G]
   obtain ⟨V, W, hV, hW, hKV, hyW, hVW⟩ := generalized_tube_lemma
     (isCompact_stabilizer (f y)) isCompact_singleton
     (isOpen_interior.preimage continuous_smul) hprod
-  have hVWN : V • W ⊆ N := by
-    rintro _ ⟨g, hg, z, hz, rfl⟩
-    exact interior_subset (hVW (mk_mem_prod hg hz))
+  have hVWN : V • W ⊆ N :=
+    Set.smul_subset_iff.mpr fun g hg z hz ↦ interior_subset (hVW (mk_mem_prod hg hz))
   obtain ⟨B, hB, hinjB⟩ := exists_mem_nhds_injOn_smul_inter_preimage hequiv
     (hV.mem_nhdsSet.mpr hKV) hVWN hinj
   obtain ⟨U, hU, hopen, hy⟩ := mem_nhds_iff.mp

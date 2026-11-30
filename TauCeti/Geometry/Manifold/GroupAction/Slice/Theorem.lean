@@ -48,10 +48,10 @@ diffeomorphism on all of `G ×_K Z`.
 * `TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation_of_surjective_one` and
   `TauCeti.BalancedProduct.isLocalDiffeomorph_liftRightTranslation`: the descended action map is a
   local diffeomorphism along the orbit of `[1, z]`, and everywhere when this holds for every `z`.
-
-* `TauCeti.BalancedProduct.exists_diffeomorph_liftRightTranslation`: for a proper action with
-  `K` the stabilizer of `ι z₀` fixing `z₀`, extend the local diffeomorphism at `[1, z₀]` to an
-  invariant open tube about its orbit using
+* `TauCeti.BalancedProduct.exists_diffeomorph_liftRightTranslation`: for a proper target action and
+  `K` containing the stabilizer of `ι z₀` and those stabilizer elements fixing `z₀`, extend the
+  local diffeomorphism at `[1, z₀]` to an invariant open tube determined by a smaller invariant
+  slice neighbourhood, using
   `IsLocalDiffeomorphAt.exists_diffeomorph_opens_of_le_stabilizer`.
 
 ## References
@@ -201,8 +201,9 @@ theorem isLocalDiffeomorph_liftRightTranslation (hι : ContMDiff IZ IM ∞ ι)
 
 omit [IsManifold IM ∞ M] [ContMDiffSMul I IM ∞ G M] in
 /-- For a proper target action, a slice map that is a `C^n` local diffeomorphism at `[1, z₀]`
-restricts to a diffeomorphism of invariant open tubes if the stabilizer of `ι z₀` lies in `K`
-and its elements fix `z₀`. -/
+restricts to a `C^n` diffeomorphism of invariant open tubes if `n ≤ ∞`, target translations are
+`C^n`, and the stabilizer of `ι z₀` lies in `K` and fixes `z₀`. The source tube consists of
+the classes `[g, z]` with `z` in a smaller `K`-invariant open neighbourhood of `z₀`. -/
 theorem exists_diffeomorph_liftRightTranslation {n : ℕ∞ω}
     [ContMDiffConstSMul IM n G M] [ProperSMul G M] {z₀ : Z}
     (hn : n ≤ ∞) (hK : MulAction.stabilizer G (ι z₀) ≤ K)
@@ -220,7 +221,10 @@ theorem exists_diffeomorph_liftRightTranslation {n : ℕ∞ω}
         𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM U inferInstance
         (@TopologicalSpace.Opens.instChartedSpace _ (BalancedProduct K K.RightTranslation Z)
           inferInstance inferInstance (rightTranslationChartedSpace K Z I IZ F) U)
-        V inferInstance inferInstance n),
+        V inferInstance inferInstance n) (W : Set Z),
+      IsOpen W ∧ z₀ ∈ W ∧ (∀ k : K, MapsTo (k • ·) W W) ∧
+        (U : Set (BalancedProduct K K.RightTranslation Z)) =
+          {y | ∃ g, ∃ z ∈ W, y = mk K (K.toRightTranslation g) z} ∧
       mk K (K.toRightTranslation 1) z₀ ∈ U ∧ ι z₀ ∈ V ∧
         (∀ (g : G), MapsTo (g • ·) (U : Set (BalancedProduct K K.RightTranslation Z)) U) ∧
         (∀ (g : G), MapsTo (g • ·) (V : Set M) V) ∧
@@ -238,8 +242,33 @@ theorem exists_diffeomorph_liftRightTranslation {n : ℕ∞ω}
       MulAction.stabilizer G (mk K (K.toRightTranslation 1) z₀) := by
     intro g hg
     rw [liftRightTranslation_mk_one] at hg
-    exact mem_stabilizer_mk_toRightTranslation_one_of_smul_eq (hz₀ ⟨g, hK hg⟩ hg)
-  simpa only [liftRightTranslation_mk_one] using
+    rw [stabilizer_mk_toRightTranslation_one]
+    exact Subgroup.mem_map.mpr ⟨⟨g, hK hg⟩, MulAction.mem_stabilizer_iff.mpr (hz₀ _ hg), rfl⟩
+  obtain ⟨U, V, e, hzU, hzV, hUinv, hVinv, he⟩ :=
     hloc.exists_diffeomorph_opens_of_le_stabilizer (liftRightTranslation_smul ι) hstab
+  let W := mk K (K.toRightTranslation 1) ⁻¹' (U : Set (BalancedProduct K K.RightTranslation Z))
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have := ContMDiffSMul.continuousSMul
+    (I := 𝓘(ℝ, F)) (I' := IZ) (G := K) (M := Z) ∞
+  have hW : IsOpen W :=
+    U.isOpen.preimage ((isOpenQuotientMap_mk_toRightTranslation (K := K) (Z := Z)).continuous.comp
+      (continuous_const.prodMk continuous_id))
+  refine ⟨U, V, e, W, hW, hzU, ?_, ?_, hzU, ?_, hUinv, hVinv, he⟩
+  · intro k z hz
+    have h : (k : G) • mk K (K.toRightTranslation 1) z ∈ U := hUinv (k : G) hz
+    rwa [← mk_toRightTranslation_one_smul] at h
+  · ext y
+    induction y using induction_on_toRightTranslation with
+    | h g z =>
+      constructor
+      · intro hy
+        refine ⟨g, z, ?_, rfl⟩
+        have h : g⁻¹ • mk K (K.toRightTranslation g) z ∈ U := hUinv g⁻¹ hy
+        rwa [smul_mk_toRightTranslation, inv_mul_cancel] at h
+      · rintro ⟨a, w, hw, heq⟩
+        have h : a • mk K (K.toRightTranslation 1) w ∈ U := hUinv a hw
+        rw [smul_mk_toRightTranslation, mul_one] at h
+        exact heq.symm ▸ h
+  · simpa only [liftRightTranslation_mk_one] using hzV
 
 end TauCeti.BalancedProduct

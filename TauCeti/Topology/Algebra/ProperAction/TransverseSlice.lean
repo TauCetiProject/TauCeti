@@ -79,19 +79,21 @@ theorem exists_mem_nhds_injOn_smul_slice {S : Type*} [TopologicalSpace S] {σ : 
     { smul := fun g p ↦ (g * p.1, p.2)
       one_smul := fun p ↦ Prod.ext (one_mul p.1) rfl
       mul_smul := fun g g' p ↦ Prod.ext (mul_assoc g g' p.1) rfl }
-  have hequiv (g : G) (p : G × S) : (g • p).1 • σ (g • p).2 = g • (p.1 • σ p.2) :=
-    mul_smul g p.1 (σ p.2)
+  have hsmul (g : G) (p : G × S) : g • p = (g * p.1, p.2) := rfl
+  have hequiv (g : G) (p : G × S) : (g • p).1 • σ (g • p).2 = g • (p.1 • σ p.2) := by
+    rw [hsmul]
+    exact mul_smul g p.1 (σ p.2)
   have hVN : V • ({1} ×ˢ U₁ : Set (G × S)) ⊆ N := by
-    rintro _ ⟨g, hg, ⟨a, s⟩, ⟨ha, hs⟩, rfl⟩
+    refine Set.smul_subset_iff.mpr fun g hg ⟨a, s⟩ ⟨ha, hs⟩ ↦ ?_
     obtain rfl := mem_singleton_iff.mp ha
-    have hg1 : g * (1 : G) ∈ V := by rwa [mul_one]
-    exact hVU ⟨hg1, hs⟩
+    rw [hsmul, Prod.fst, Prod.snd, mul_one]
+    exact hVU (mk_mem_prod hg hs)
   obtain ⟨B, hB, hinjB⟩ := exists_mem_nhds_injOn_smul_inter_preimage hequiv hV' hVN hinj
   refine ⟨U₁ ∩ σ ⁻¹' B, inter_mem hU₁ (hσ hB), hinjB.mono ?_⟩
   rintro ⟨g, s⟩ ⟨-, hs, hsB⟩
   have hsB' : (1 : G) • σ s ∈ B := by rw [one_smul]; exact hsB
-  exact ⟨g, mem_univ _, (1, s), ⟨⟨mem_singleton _, hs⟩, hsB'⟩,
-    Prod.ext (mul_one g) rfl⟩
+  refine mem_smul.mpr ⟨g, mem_univ _, (1, s), ⟨mk_mem_prod (mem_singleton _) hs, hsB'⟩, ?_⟩
+  rw [hsmul, Prod.fst, Prod.snd, mul_one]
 
 /-- **Slices cut out by a gauge condition chart the orbit space.** Let `G` act properly on `X`, let
 `x` be a point of trivial stabilizer, and let `S` be a set, the slice. Suppose that near `x` every
