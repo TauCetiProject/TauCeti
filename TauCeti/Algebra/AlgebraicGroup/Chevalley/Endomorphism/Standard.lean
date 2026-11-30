@@ -21,8 +21,10 @@ An endomorphism `F` of `D.points A` is **standard** (`D.IsStandard F`) if it act
 a root subgroup, and **based** (`D.IsBased F`) if it is standard and maps positive root
 subgroups onto positive ones; for standard `F` this is equivalent to
 `(D.borelSubgroup A).map F ≤ D.borelSubgroup A`
-(`isBased_iff_isStandard_and_map_borelSubgroup_le`). Over a perfect ring, `D.frobenius p k A` is
-based (`isBased_frobenius`). Over an infinite field `K`, `hF : D.IsStandard F` has a unique
+(`isBased_iff_isStandard_and_map_borelSubgroup_le`). When `iterateFrobenius A p k` is surjective
+(in particular over a perfect ring), `D.frobenius p k A` is based
+(`isBased_frobenius_of_surjective`, `isBased_frobenius`). Over an infinite field `K`,
+`hF : D.IsStandard F` has a unique
 character map `hF.characterMap`, root permutation `hF.rootPerm` with positive proportionality
 (`IsStandard.exists_pos_nsmul_characterMap_coordinateRoot`) and root-permutation rigidity
 (`IsStandard.rootPerm_eq_of_isCharacterMap`), and additive root-parameter maps `hF.rootParamHom`
@@ -208,14 +210,24 @@ theorem isBased_iff_isStandard_and_map_borelSubgroup_le (D : ChevalleyDatum t ht
         (hB ⟨_, D.positivePoints_le_borelSubgroup A
           (D.rootSubgroupPoints_mem_positivePoints A hα u), hx⟩))⟩⟩
 
-/-- **Over any perfect ring of exponential characteristic `p`, Frobenius is based.** -/
-@[simp] theorem isBased_frobenius (D : ChevalleyDatum t ht) (p k : ℕ) [ExpChar A p]
-    [PerfectRing A p] : D.IsBased (D.frobenius p k A) :=
+/-- **Frobenius is a based endomorphism whenever `iterateFrobenius A p k` is surjective.** -/
+theorem isBased_frobenius_of_surjective (D : ChevalleyDatum t ht) (p k : ℕ) [ExpChar A p]
+    (hsurj : Function.Surjective (iterateFrobenius A p k)) : D.IsBased (D.frobenius p k A) :=
   ⟨⟨⟨(p ^ k : ℕ) • 1, fun _ _ h => nsmul_right_injective (pow_ne_zero k (expChar_ne_zero A p))
       (by simpa only [LinearMap.smul_apply, one_apply_eq_self] using h),
       D.isCharacterMap_frobenius p k A⟩,
-      fun α => ⟨α, D.map_range_rootSubgroupPoints_frobenius p k A α⟩⟩,
-    fun α hα => ⟨α, hα, D.map_range_rootSubgroupPoints_frobenius p k A α⟩⟩
+      fun α => ⟨α, D.map_range_rootSubgroupPoints_frobenius_of_surjective p k A hsurj α⟩⟩,
+    fun α hα => ⟨α, hα, D.map_range_rootSubgroupPoints_frobenius_of_surjective p k A hsurj α⟩⟩
+
+/-- **Frobenius is a standard endomorphism whenever `iterateFrobenius A p k` is surjective.** -/
+theorem isStandard_frobenius_of_surjective (D : ChevalleyDatum t ht) (p k : ℕ) [ExpChar A p]
+    (hsurj : Function.Surjective (iterateFrobenius A p k)) : D.IsStandard (D.frobenius p k A) :=
+  (D.isBased_frobenius_of_surjective p k hsurj).isStandard
+
+/-- **Over any perfect ring of exponential characteristic `p`, Frobenius is based.** -/
+@[simp] theorem isBased_frobenius (D : ChevalleyDatum t ht) (p k : ℕ) [ExpChar A p]
+    [PerfectRing A p] : D.IsBased (D.frobenius p k A) :=
+  D.isBased_frobenius_of_surjective p k (bijective_iterateFrobenius A p k).surjective
 
 /-- Over any perfect ring of exponential characteristic `p`, Frobenius is standard. -/
 @[simp] theorem isStandard_frobenius (D : ChevalleyDatum t ht) (p k : ℕ) [ExpChar A p]

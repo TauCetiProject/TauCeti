@@ -16,8 +16,10 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.RankOne
 `D.weylFrobenius i p k A` composes `D.frobenius p k A` with conjugation by
 `n_i = D.weylElement (t.simpleIndex ht i) A 1`. Its character map is
 `(p ^ k : ℕ) • D.simpleReflectionCharacterMap i` (`isCharacterMap_weylFrobenius`); it is standard
-over every perfect ring (`isStandard_weylFrobenius`), and neither it nor simple Weyl conjugation is
-based over any nontrivial ring (`not_isBased_weylFrobenius`, `not_isBased_conj_weylElement`). Its
+whenever `iterateFrobenius A p k` is surjective (`isStandard_weylFrobenius_of_surjective`), in
+particular over every perfect ring (`isStandard_weylFrobenius`), and neither it nor simple Weyl
+conjugation is based over any nontrivial ring (`not_isBased_weylFrobenius`,
+`not_isBased_conj_weylElement`). Its
 square is `Int(α_i^∨(-1)) ∘ D.frobenius p (k + k) A` (`weylFrobenius_comp_weylFrobenius`), which
 equals `D.frobenius p (k + k) A` whenever all simple roots pair evenly with `α_i^∨`
 (`weylFrobenius_comp_weylFrobenius_of_forall_even`, and in rank one
@@ -182,10 +184,18 @@ theorem isCharacterMap_weylFrobenius_of_rank_eq_one (hr : t.rank = 1) :
   rw [weylFrobenius_def, ← Subgroup.map_map, D.map_range_rootSubgroupPoints_frobenius p k A γ,
     D.map_range_rootSubgroupPoints_conj_weylElement]
 
+/-- **`D.weylFrobenius` is standard whenever `iterateFrobenius A p k` is surjective.** -/
+theorem isStandard_weylFrobenius_of_surjective
+    (hsurj : Function.Surjective (iterateFrobenius A p k)) :
+    D.IsStandard (D.weylFrobenius i p k A) := by
+  rw [D.weylFrobenius_def i p k A]
+  exact (D.isStandard_conj_weylElement i A).comp
+    (D.isStandard_frobenius_of_surjective p k hsurj)
+
 /-- **Over any perfect ring of exponential characteristic `p`, `D.weylFrobenius` is standard.** -/
 @[simp] theorem isStandard_weylFrobenius [PerfectRing A p] :
     D.IsStandard (D.weylFrobenius i p k A) :=
-  (D.isStandard_conj_weylElement i A).comp (D.isStandard_frobenius p k)
+  D.isStandard_weylFrobenius_of_surjective i p k A (bijective_iterateFrobenius A p k).surjective
 
 section Field
 variable {D} {K : Type v} [Field K] [Infinite K] [ExpChar K p] [PerfectRing K p]

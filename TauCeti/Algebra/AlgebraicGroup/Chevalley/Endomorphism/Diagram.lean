@@ -38,19 +38,6 @@ open Multiplicative
 
 universe v
 
-private theorem map_range_rootSubgroupPoints_chevalleyGraphAut {t : DynkinType} (ht : t.Valid)
-    {σ : Equiv.Perm (Fin t.rank)} (hσ : σ ∈ t.diagramSymmetry) (A : Type v) [CommRing A]
-    (α : Fin t.numRoots) :
-    ((t.scChevalleyDatum ht).rootSubgroupPoints α A).range.map
-        (t.chevalleyGraphAut ht hσ A).toMonoidHom =
-      ((t.scChevalleyDatum ht).rootSubgroupPoints (t.diagramRootPerm ht hσ α) A).range :=
-  (t.scChevalleyDatum ht).map_range_rootSubgroupPoints_of_comp_eq
-    (f := AddMonoidHom.mulLeft
-      ((Int.castRingHom A) (t.chevalleyDiagramSign ht hσ α)))
-    (Units.map (Int.castRingHom A).toMonoidHom
-      (t.chevalleyDiagramSign ht hσ α)).mulLeft_bijective.surjective
-    fun u => by simp
-
 /-- Every pinned graph automorphism of `scChevalleyDatum` is a based endomorphism over every
 commutative ring. -/
 theorem isBased_chevalleyGraphAut {t : DynkinType} (ht : t.Valid)
@@ -66,10 +53,10 @@ theorem isBased_chevalleyGraphAut {t : DynkinType} (ht : t.Valid)
       ⟨⟨(t.diagramAut ht hσ)⁻¹.toHom.weightMap, hinj,
           t.isCharacterMap_chevalleyGraphAut ht hσ A⟩, fun α =>
         ⟨t.diagramRootPerm ht hσ α,
-          map_range_rootSubgroupPoints_chevalleyGraphAut ht hσ A α⟩⟩,
+          t.map_range_rootSubgroupPoints_chevalleyGraphAut ht hσ A α⟩⟩,
       fun α hα => ⟨t.diagramRootPerm ht hσ α,
         by simpa only [mem_posRoots, isPos_diagramRootPerm_iff] using hα,
-        map_range_rootSubgroupPoints_chevalleyGraphAut ht hσ A α⟩⟩
+        t.map_range_rootSubgroupPoints_chevalleyGraphAut ht hσ A α⟩⟩
 
 /-- Every pinned graph automorphism of `scChevalleyDatum` is a standard endomorphism over every
 commutative ring. -/
@@ -96,7 +83,7 @@ automorphism's weight map. -/
 @[simp] theorem rootPerm_chevalleyGraphAut :
     (t.isStandard_chevalleyGraphAut ht hσ K).rootPerm = t.diagramRootPerm ht hσ :=
   Equiv.ext fun α => (t.isStandard_chevalleyGraphAut ht hσ K).rootPerm_eq_of_map_range
-    (map_range_rootSubgroupPoints_chevalleyGraphAut ht hσ K α)
+    (t.map_range_rootSubgroupPoints_chevalleyGraphAut ht hσ K α)
 
 /-- Over an infinite field with divisible units, the scaling unit of `chevalleyGraphAut` on
 the `α`-root subgroup is the diagram sign `t.chevalleyDiagramSign ht hσ α`. -/

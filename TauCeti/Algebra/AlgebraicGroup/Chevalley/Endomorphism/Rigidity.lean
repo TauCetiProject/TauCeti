@@ -169,18 +169,6 @@ theorem IsStandard.exists_torusPoints_eq_conj_comp_on_rootTorusSubgroup {K : Typ
   simpa only [f₁, f₂, MonoidHom.comp_apply, Subgroup.coe_subtype, MulEquiv.coe_toMonoidHom,
     MulAut.conj_apply] using DFunLike.congr_fun hhom ⟨x, hx⟩
 
-/-- **Rigidity of standard endomorphisms up to the torus** (character-map form). -/
-theorem exists_torusPoints_eq_conj_comp_on_rootTorusSubgroup (D : ChevalleyDatum t ht)
-    {K : Type v} [Field K] [Infinite K] [RootableBy Kˣ ℕ]
-    {F F' : D.points K →* D.points K} {φ : Module.End ℤ (Fin t.rank → ℤ)}
-    (hF : D.IsStandard F) (hF' : D.IsStandard F')
-    (hFφ : IsCharacterMap (D.torusPoints K) F φ) (hF'φ : IsCharacterMap (D.torusPoints K) F' φ) :
-    ∃ s : Fin t.rank → Kˣ, ∀ x ∈ D.rootTorusSubgroup K,
-      F x = D.torusPoints K s * F' x * (D.torusPoints K s)⁻¹ :=
-  hF.exists_torusPoints_eq_conj_comp_on_rootTorusSubgroup hF'
-    ((hF.characterMap_eq_of_isCharacterMap hFφ).trans
-      (hF'.characterMap_eq_of_isCharacterMap hF'φ).symm)
-
 /-- **Torus conjugacy of standard endomorphisms with the same character map.** If `F` and `F'` are
 standard endomorphisms with equal character map `φ` over an infinite field with divisible units,
 and `1 - φ` is injective, then `F` and `F'` are conjugate on `D.rootTorusSubgroup K` by a torus
@@ -196,22 +184,6 @@ theorem IsStandard.exists_torusPoints_conjugate_on_rootTorusSubgroup {K : Type v
   obtain ⟨u, hu⟩ := hF'.isCharacterMap.exists_eq_mul_inv (hφ ▸ h1φ) s
   exact ⟨u, fun x hx => by rw [hs x hx, hu, map_mul, map_mul, map_inv]; group⟩
 
-/-- **Torus conjugacy of standard endomorphisms with a common character map.** -/
-theorem exists_torusPoints_conjugate_on_rootTorusSubgroup (D : ChevalleyDatum t ht)
-    {K : Type v} [Field K] [Infinite K] [RootableBy Kˣ ℕ]
-    {F F' : D.points K →* D.points K} {φ : Module.End ℤ (Fin t.rank → ℤ)}
-    (hF : D.IsStandard F) (hF' : D.IsStandard F')
-    (hFφ : IsCharacterMap (D.torusPoints K) F φ) (hF'φ : IsCharacterMap (D.torusPoints K) F' φ)
-    (h1φ : Function.Injective ⇑(1 - φ)) :
-    ∃ u : Fin t.rank → Kˣ, ∀ x ∈ D.rootTorusSubgroup K,
-      F x = D.torusPoints K u * F' ((D.torusPoints K u)⁻¹ * x * D.torusPoints K u) *
-        (D.torusPoints K u)⁻¹ := by
-  have heq : hF.characterMap = hF'.characterMap :=
-    (hF.characterMap_eq_of_isCharacterMap hFφ).trans
-      (hF'.characterMap_eq_of_isCharacterMap hF'φ).symm
-  exact hF.exists_torusPoints_conjugate_on_rootTorusSubgroup hF' heq
-    (by rwa [hF.characterMap_eq_of_isCharacterMap hFφ])
-
 /-- **Torus conjugacy when a power of the character map is a scalar other than `1`.**
 Covers both Frobenius-type Steinberg character maps (`m = q > 1`) and negative scalings
 (`m = -q`). Injectivity of `1 - φ` follows from `φ ^ n = m • 1` with `m ≠ 1`. -/
@@ -223,19 +195,6 @@ theorem IsStandard.exists_torusPoints_conjugate_on_rootTorusSubgroup_of_pow_eq_s
       F x = D.torusPoints K u * F' ((D.torusPoints K u)⁻¹ * x * D.torusPoints K u) *
         (D.torusPoints K u)⁻¹ :=
   hF.exists_torusPoints_conjugate_on_rootTorusSubgroup hF' hφ
-    (injective_one_sub_of_pow_eq_smul_one hpow hm1)
-
-/-- **Torus conjugacy when a power of a common character map is a scalar other than `1`.** -/
-theorem exists_torusPoints_conjugate_on_rootTorusSubgroup_of_pow_eq_smul_one
-    (D : ChevalleyDatum t ht) {K : Type v} [Field K] [Infinite K] [RootableBy Kˣ ℕ]
-    {F F' : D.points K →* D.points K} {φ : Module.End ℤ (Fin t.rank → ℤ)}
-    (hF : D.IsStandard F) (hF' : D.IsStandard F')
-    (hFφ : IsCharacterMap (D.torusPoints K) F φ) (hF'φ : IsCharacterMap (D.torusPoints K) F' φ)
-    {n : ℕ} {m : ℤ} (hm1 : m ≠ 1) (hpow : φ ^ n = m • 1) :
-    ∃ u : Fin t.rank → Kˣ, ∀ x ∈ D.rootTorusSubgroup K,
-      F x = D.torusPoints K u * F' ((D.torusPoints K u)⁻¹ * x * D.torusPoints K u) *
-        (D.torusPoints K u)⁻¹ :=
-  D.exists_torusPoints_conjugate_on_rootTorusSubgroup hF hF' hFφ hF'φ
     (injective_one_sub_of_pow_eq_smul_one hpow hm1)
 
 /-- **Torus conjugacy in positive characteristic `p` when `φ ^ n = (p ^ r) • 1` with `r > 0`.**
@@ -250,19 +209,6 @@ theorem IsStandard.exists_torusPoints_conjugate_on_rootTorusSubgroup_of_charP {K
       F x = D.torusPoints K u * F' ((D.torusPoints K u)⁻¹ * x * D.torusPoints K u) *
         (D.torusPoints K u)⁻¹ :=
   hF.exists_torusPoints_conjugate_on_rootTorusSubgroup_of_pow_eq_smul_one hF' hφ
-    (Nat.cast_ne_one.mpr (pow_ne_one_of_charP K p hr)) (by rwa [Nat.cast_smul_eq_nsmul])
-
-/-- **Torus conjugacy in positive characteristic `p` (common character map form).** -/
-theorem exists_torusPoints_conjugate_on_rootTorusSubgroup_of_charP (D : ChevalleyDatum t ht)
-    {K : Type v} [Field K] [Infinite K] [RootableBy Kˣ ℕ] (p : ℕ) [CharP K p]
-    {F F' : D.points K →* D.points K} {φ : Module.End ℤ (Fin t.rank → ℤ)}
-    (hF : D.IsStandard F) (hF' : D.IsStandard F')
-    (hFφ : IsCharacterMap (D.torusPoints K) F φ) (hF'φ : IsCharacterMap (D.torusPoints K) F' φ)
-    {n r : ℕ} (hr : 0 < r) (hpow : φ ^ n = (p ^ r : ℕ) • 1) :
-    ∃ u : Fin t.rank → Kˣ, ∀ x ∈ D.rootTorusSubgroup K,
-      F x = D.torusPoints K u * F' ((D.torusPoints K u)⁻¹ * x * D.torusPoints K u) *
-        (D.torusPoints K u)⁻¹ :=
-  D.exists_torusPoints_conjugate_on_rootTorusSubgroup_of_pow_eq_smul_one hF hF' hFφ hF'φ
     (Nat.cast_ne_one.mpr (pow_ne_one_of_charP K p hr)) (by rwa [Nat.cast_smul_eq_nsmul])
 
 end TauCeti.DynkinType.ChevalleyDatum

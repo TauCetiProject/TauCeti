@@ -102,15 +102,22 @@ theorem isCharacterMap_frobenius :
     D.frobenius p k A (D.weylElement γ A s) = D.weylElement γ A (s ^ p ^ k) :=
   Subtype.ext (by rw [coe_frobenius, map_weylElement, map_iterateFrobenius_unit_eq_pow])
 
+/-- When `iterateFrobenius A p k` is surjective, Frobenius maps each root subgroup onto itself. -/
+theorem map_range_rootSubgroupPoints_frobenius_of_surjective
+    (hsurj : Function.Surjective (iterateFrobenius A p k)) (γ : Fin t.numRoots) :
+    (D.rootSubgroupPoints γ A).range.map (D.frobenius p k A) =
+      (D.rootSubgroupPoints γ A).range :=
+  D.map_range_rootSubgroupPoints_of_comp_eq
+    (f := (iterateFrobenius A p k).toAddMonoidHom) hsurj
+    (D.frobenius_rootSubgroupPoints p k A γ)
+
 /-- Over a perfect ring of exponential characteristic `p`, Frobenius maps each root subgroup onto
 itself. -/
 @[simp] theorem map_range_rootSubgroupPoints_frobenius [PerfectRing A p] (γ : Fin t.numRoots) :
     (D.rootSubgroupPoints γ A).range.map (D.frobenius p k A) =
       (D.rootSubgroupPoints γ A).range :=
-  D.map_range_rootSubgroupPoints_of_comp_eq
-    (f := (iterateFrobenius A p k).toAddMonoidHom)
-    (bijective_iterateFrobenius A p k).surjective
-    (D.frobenius_rootSubgroupPoints p k A γ)
+  D.map_range_rootSubgroupPoints_frobenius_of_surjective p k A
+    (bijective_iterateFrobenius A p k).surjective γ
 
 /-- The zeroth Frobenius is the identity on the point group. -/
 @[simp]

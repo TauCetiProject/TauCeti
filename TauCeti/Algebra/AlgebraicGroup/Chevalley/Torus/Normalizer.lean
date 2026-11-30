@@ -181,24 +181,6 @@ end BruhatNormalizer
 
 /-! ## Rank-one normalizer criterion -/
 
-private theorem torusPoints_mul_rootSubgroupPoints (γ : Fin t.numRoots) (A : Type v) [CommRing A]
-    (s : Fin t.rank → Aˣ) (u : A) :
-    D.torusPoints A s * D.rootSubgroupPoints γ A (ofAdd u) =
-      D.rootSubgroupPoints γ A (ofAdd ((torusCharacter s (D.coordinateRoot γ) : A) * u)) *
-        D.torusPoints A s :=
-  mul_inv_eq_iff_eq_mul.mp (D.torusPoints_conj_rootSubgroupPoints γ A s u)
-
-private theorem rootSubgroupPoints_mul_torusPoints (γ : Fin t.numRoots) (A : Type v) [CommRing A]
-    (s : Fin t.rank → Aˣ) (u : A) :
-    D.rootSubgroupPoints γ A (ofAdd u) * D.torusPoints A s =
-      D.torusPoints A s *
-        D.rootSubgroupPoints γ A
-          (ofAdd (((torusCharacter s (D.coordinateRoot γ))⁻¹ : Aˣ) * u)) := by
-  have hc := D.torusPoints_mul_rootSubgroupPoints γ A s
-    (((torusCharacter s (D.coordinateRoot γ))⁻¹ : Aˣ) * u)
-  rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul] at hc
-  exact hc.symm
-
 /-- Over an infinite field, any element in opposite-root–torus–root form normalizing the actual
 torus has trivial outer root parameters. -/
 theorem eq_zero_of_opposite_mul_torus_mul_mem_normalizer

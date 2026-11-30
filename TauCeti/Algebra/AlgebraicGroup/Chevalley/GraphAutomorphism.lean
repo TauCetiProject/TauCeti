@@ -166,6 +166,21 @@ theorem chevalleyGraphAut_rootSubgroupPoints (hσ : σ ∈ t.diagramSymmetry)
   exact hg.trans (h.trans
     ((t.scChevalleyDatum ht).coe_rootSubgroupPoints _ A _).symm)
 
+/-- The pinned graph automorphism maps each root subgroup onto its diagram image. -/
+@[simp]
+theorem map_range_rootSubgroupPoints_chevalleyGraphAut (hσ : σ ∈ t.diagramSymmetry)
+    (A : Type v) [CommRing A] (α : Fin t.numRoots) :
+    ((t.scChevalleyDatum ht).rootSubgroupPoints α A).range.map
+        (t.chevalleyGraphAut ht hσ A :
+          (t.scChevalleyDatum ht).points A →* (t.scChevalleyDatum ht).points A) =
+      ((t.scChevalleyDatum ht).rootSubgroupPoints (t.diagramRootPerm ht hσ α) A).range :=
+  (t.scChevalleyDatum ht).map_range_rootSubgroupPoints_of_comp_eq
+    (f := AddMonoidHom.mulLeft
+      ((Int.castRingHom A) (t.chevalleyDiagramSign ht hσ α)))
+    (Units.map (Int.castRingHom A).toMonoidHom
+      (t.chevalleyDiagramSign ht hσ α)).mulLeft_bijective.surjective
+    fun u => by simp
+
 /-- Positive simple-root parameters are unchanged by the pinned graph action. -/
 -- Apply the pinning formula before the general-root formula introduces its signed index.
 @[simp high]
