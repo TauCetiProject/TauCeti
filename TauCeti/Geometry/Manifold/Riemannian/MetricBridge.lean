@@ -30,9 +30,12 @@ This is the chart-level estimate needed when transferring vector-valued variatio
 interval-integral estimate
 `eNorm_sub_le_lintegral_derivWithin_Icc_of_contDiffOn_Icc` and the chain rule for `mfderivWithin`.
 
-The pairwise bound develops the local metric comparison in
-`eventually_enorm_apply_extChartAt_sub_le`. It uses the ball displacement estimate, which comes
-from the path-length comparison `enorm_sub_le_mul_pathELength`.
+The pairwise model-coordinate bound composes the tangent-space bound
+`exists_open_lipschitzOnWith_extChartAt_tangentSpace`, which comes from
+`exists_open_enorm_apply_extChartAt_sub_le`, with the identification of the central tangent fibre
+with the model space. A `C¹` coordinate change moves it to other points of the chart source.
+Separately, the ball displacement estimate `norm_sub_le_mul_dist_of_mem_ball` comes from the
+path-length comparison `enorm_sub_le_mul_pathELength`.
 The interval-integral estimate and the local-coordinate differential argument follow the
 corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lean`.
 
