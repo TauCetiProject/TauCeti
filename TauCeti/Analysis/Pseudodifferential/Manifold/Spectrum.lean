@@ -229,9 +229,29 @@ theorem northcott_norm_of_orthonormal_toLp (hm : 0 ≤ m)
     (hPu : ∀ k, P (u k) = lam k • u k) :
     Northcott fun k ↦ ‖lam k‖ :=
   h.northcott_norm_of_orthonormal hu fun k ↦
-    ⟨toLp_mem_domain_chartSobolevRealization hμ hc ψ hψ P hm (u k), by
-      rw [chartSobolevRealization_toLp hμ hc ψ hψ P hm hP, hPu, ← ContMDiffMap.toL2_apply,
-        map_smul, ContMDiffMap.toL2_apply]⟩
+    ⟨toLp_mem_domain_chartSobolevRealization hμ hc ψ hψ P hm (u k),
+      chartSobolevRealization_toLp_of_eq_smul hμ hc ψ hψ P hm hP (hPu k)⟩
+
+include hμ in
+/-- A chart partition of `M` in which the realization of a formally self-adjoint elliptic
+operator of positive order is self-adjoint with compact resolvent. -/
+private theorem IsClassicalElliptic.exists_chartSobolevRealization [NeZero n] {P}
+    (hPe : IsClassicalElliptic m P) (hm : 0 < m)
+    (hPP : ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (P v x) ∂μ) :
+    ∃ (N : ℕ) (c : Fin N → OpenPartialHomeomorph M (CoordinateSpace n))
+      (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (ψ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ))
+      (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1),
+      IsSelfAdjoint (chartSobolevRealization hμ hc ψ hψ P hm.le) ∧
+        (chartSobolevRealization hμ hc ψ hψ P hm.le).HasCompactResolvent := by
+  obtain ⟨N, x, ρ, hρ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
+    (E := CoordinateSpace n) (M := M)
+  have hx (i : Fin N) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n))
+    (n := ∞) (x i)
+  have hρ' (y : M) := hρ y (mem_univ y)
+  exact ⟨N, _, hx, ρ, hρ', hPe.isSelfAdjoint_chartSobolevRealization hμ hx ρ hρ' hm.le hPP,
+    hPe.hasCompactResolvent_chartSobolevRealization hμ hx ρ hρ' hm hPP⟩
 
 include hμ in
 /-- **The eigenfunction basis of a self-adjoint elliptic operator.** On a compact manifold
@@ -248,26 +268,18 @@ theorem IsClassicalElliptic.exists_hilbertBasis_toLp_eq [NeZero n] {P}
       (∀ k, b k = ContinuousMap.toLp 2 μ ℂ (u k : C(M, ℂ)) ∧ P (u k) = (lam k : ℂ) • u k) ∧
         Northcott fun k ↦ |lam k| := by
   -- A chart partition of `M`, defining the realization of `P` in `L²(M, μ)`.
-  obtain ⟨N, x, ρ, hρ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
-    (E := CoordinateSpace n) (M := M)
-  have hx (i : Fin N) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n))
-    (n := ∞) (x i)
-  have hρ' (y : M) := hρ y (mem_univ y)
+  obtain ⟨N, c, hc, ψ, hψ, hA, hK⟩ := hPe.exists_chartSobolevRealization hμ hm hPP
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
-  have hK := hPe.hasCompactResolvent_chartSobolevRealization hμ hx ρ hρ' hm hPP
   -- Its eigenbasis consists of smooth eigenfunctions.
-  obtain ⟨κ, b, lam, hb⟩ :=
-    (hPe.isSelfAdjoint_chartSobolevRealization hμ hx ρ hρ' hm.le
-      hPP).exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hK
+  obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hK
   choose hbk hbP using hb
   choose u hPu hu using fun k ↦
-    hPe.exists_toLp_eq_of_chartSobolevRealization_eq_smul hμ hx ρ hρ' hm (f := ⟨b k, hbk k⟩)
+    hPe.exists_toLp_eq_of_chartSobolevRealization_eq_smul hμ hc ψ hψ hm (f := ⟨b k, hbk k⟩)
       (hbP k)
   have hub : (fun k ↦ ContinuousMap.toLp 2 μ ℂ (u k : C(M, ℂ))) = b := funext hu
   refine ⟨κ, b, u, lam, fun k ↦ ⟨(hu k).symm, hPu k⟩, ?_⟩
   simpa only [Complex.norm_real, Real.norm_eq_abs] using
-    northcott_norm_of_orthonormal_toLp hμ hx ρ hρ' P hm.le hP hK (hub ▸ b.orthonormal) hPu
-
+    northcott_norm_of_orthonormal_toLp hμ hc ψ hψ P hm.le hP hK (hub ▸ b.orthonormal) hPu
 
 include hμ in
 /-- **The eigenvalues of a self-adjoint elliptic operator are discrete.** On a compact manifold
@@ -282,23 +294,17 @@ theorem IsClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul [NeZero n]
     (hs : Bornology.IsBounded s) :
     (s ∩ {z | ∃ u, u ≠ 0 ∧ P u = z • u}).Finite := by
   -- A chart partition of `M`, defining the realization of `P` in `L²(M, μ)`.
-  obtain ⟨N, x, ρ, hρ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
-    (E := CoordinateSpace n) (M := M)
-  have hx (i : Fin N) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n))
-    (n := ∞) (x i)
-  have hρ' (y : M) := hρ y (mem_univ y)
+  obtain ⟨N, c, hc, ψ, hψ, hA, -⟩ := hPe.exists_chartSobolevRealization hμ hm hPP
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   -- Its spectrum is discrete, and contains every eigenvalue of `P`.
-  refine (finite_inter_spectrum_chartSobolevRealization hμ hx ρ hρ' P hm
-    ⟨_, (hPe.isSelfAdjoint_chartSobolevRealization hμ hx ρ hρ' hm.le hPP).I_mem_resolventSet⟩
-    hs).subset ?_
+  refine (finite_inter_spectrum_chartSobolevRealization hμ hc ψ hψ P hm
+    ⟨_, hA.I_mem_resolventSet⟩ hs).subset ?_
   rintro z ⟨hzs, u, hu, hPu⟩
   refine ⟨hzs, (LinearPMap.mem_spectrum_iff _ z).2 fun hz ↦ hu (ContMDiffMap.toL2_injective μ ?_)⟩
   have h := LinearPMap.eq_zero_of_apply_eq_smul hz
-    ⟨_, toLp_mem_domain_chartSobolevRealization hμ hx ρ hρ' P hm.le u⟩ <| by
-      rw [chartSobolevRealization_toLp hμ hx ρ hρ' P hm.le hP, hPu, ← ContMDiffMap.toL2_apply,
-        map_smul, ContMDiffMap.toL2_apply]
+    ⟨_, toLp_mem_domain_chartSobolevRealization hμ hc ψ hψ P hm.le u⟩
+    (chartSobolevRealization_toLp_of_eq_smul hμ hc ψ hψ P hm.le hP hPu)
   rw [map_zero, ContMDiffMap.toL2_apply]
   simpa using congrArg Subtype.val h
 
