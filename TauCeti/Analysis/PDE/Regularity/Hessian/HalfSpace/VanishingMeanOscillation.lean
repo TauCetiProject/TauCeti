@@ -44,10 +44,9 @@ on every such ball of radius `R ≤ r₀`
 
 It is the boundary counterpart of the interior estimate
 `TauCeti.PDE.exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le`. Together they are the
-local estimates behind the global `W^{2,p}` estimate for the Dirichlet problem with coefficients of
-vanishing mean oscillation on a domain whose boundary is flattened in charts; there the gradient
-term is absorbed globally by an interpolation inequality, which is why it is kept on the right
-here.
+local ingredients for a global `W^{2,p}` estimate for the Dirichlet problem with coefficients of
+vanishing mean oscillation on a domain whose boundary is flattened in charts, where the gradient
+term would be absorbed by an interpolation inequality; this is why it is kept on the right here.
 
 ## The argument
 
@@ -108,8 +107,8 @@ private theorem exists_wkp_two_of_inter_ball_eq {p : ℝ≥0∞} [Fact (1 ≤ p)
           (Wkp.iteratedGradient 1 w : E → E →L[ℝ] E) := by
   set B : Opens E := ⟨ball x₀ R, isOpen_ball⟩
   set V : Opens E := Omega ⊓ B
-  have hBc : (B : Set E) = ball x₀ R := rfl
-  have hVB : (V : Set E) = (Omega : Set E) ∩ ball x₀ R := rfl
+  have hBc : (B : Set E) = ball x₀ R := Opens.coe_mk
+  have hVB : (V : Set E) = (Omega : Set E) ∩ ball x₀ R := by rw [Opens.coe_inf, hBc]
   have hVm : MeasurableSet (V : Set E) := V.isOpen.measurableSet
   have : IsFiniteMeasure (volume.restrict (V : Set E)) :=
     isFiniteMeasure_restrict.2 ((measure_mono inter_subset_right).trans_lt measure_ball_lt_top).ne
@@ -132,24 +131,18 @@ private theorem exists_wkp_two_of_inter_ball_eq {p : ℝ≥0∞} [Fact (1 ≤ p)
     filter_upwards [W1p.value_restrictL_ae (inf_le_left : V ≤ Omega) (Wkp.firstOrder 1 w), hw₂]
       with x h1 h2
     rw [h1, h2, Wkp.value_firstOrder]
-  -- Extend `w₂` by zero from `V` to `H`.
-  have hHK : (H : Set E) ∩ K ⊆ V := fun x hx => by
-    rw [hVB, hΩH]
-    exact ⟨hx.1, hKB hx.2⟩
+  -- Extend `w₂` by zero from `V` to `H`: inside `B`, which contains `K`, `V` agrees with `H`.
   have hVH : (V : Set E) ∩ B = (H : Set E) ∩ B := by
     rw [hVB, hBc, inter_assoc, inter_self, hΩH]
-  obtain ⟨W, hW⟩ := Wkp.exists_value_ae_eq_indicator_of_isClosed (V := H) hK.isClosed hHK 2 w₂
-    hw₂K
-  refine ⟨W, W1p.mem_w1p0Submodule_of_inter_eq_of_isCompact hVH hK hKB hw₂0
-    (by simpa only [Wkp.value_firstOrder] using hw₂K)
-    (by simpa only [Wkp.value_firstOrder] using hW), ?_⟩
+  obtain ⟨W, hW0, -, hWD⟩ :=
+    Wkp.exists_value_ae_eq_indicator_of_inter_eq_of_isCompact hVH hK hKB hw₂0 hw₂K
+  refine ⟨W, hW0, ?_⟩
   -- The weak Hessian of `W` is the extension by zero of that of `w₂`, which is `D²w` on `V`.
   have hD₂ : (Wkp.iteratedGradient 1 w₂ : E → E →L[ℝ] E) =ᵐ[volume.restrict (V : Set E)]
       Wkp.iteratedGradient 1 w :=
     (Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 (Wkp.value_ofExponentLEL_ae hp 2 w₁)).trans
       (Wkp.iteratedGradient_restrictL_ae (inf_le_left : V ≤ Omega) 1 w)
-  filter_upwards [Wkp.iteratedGradient_ae_eq_indicator_of_isClosed hK.isClosed hHK 1 hw₂K hW,
-    ae_restrict_of_ae ((ae_restrict_iff' hVm).1 hD₂)] with x h1 h2
+  filter_upwards [hWD, ae_restrict_of_ae ((ae_restrict_iff' hVm).1 hD₂)] with x h1 h2
   rw [h1, ← hVB]
   by_cases hx : x ∈ (V : Set E)
   · rw [indicator_of_mem hx, indicator_of_mem hx, h2 hx]
@@ -531,7 +524,7 @@ theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_memVMO {p : ℝ≥0∞} 
   -- The VMO modulus is below `δ` on `(0, r₁)`.
   obtain ⟨r₁, hr₁, hsub⟩ := (mem_nhdsGT_iff_exists_Ioo_subset).1
     (hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ)))
-  have hr₁' : 0 < r₁ := hr₁
+  have hr₁' : 0 < r₁ := Set.mem_Ioi.1 hr₁
   refine ⟨r₁ / 32, by positivity, fun {x₀ R} hRr {H ν c₀} hν hH {Omega} hΩH u hu0 f heq => ?_⟩
   rcases le_or_gt R 0 with hR0 | hR0
   · simp only [ball_eq_empty.2 hR0, ball_eq_empty.2 (by linarith : R / 2 ≤ 0), inter_empty,
