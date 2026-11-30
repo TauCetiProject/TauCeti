@@ -50,9 +50,9 @@ Additional helpers convert `eLpNorm` estimates into bounds for the Bochner `L¹`
 * `MeasureTheory.integral_norm_lt_of_eLpNorm_one_lt_ofReal` — transfers
   `eLpNorm f 1 μ < ENNReal.ofReal η` to `∫ x, ‖f x‖ ∂μ < η` with no extra hypotheses.
 
-The square root of a nonnegative integrable function belongs to `L²`
-(`Integrable.memLp_two_sqrt`), and its norm is the square root of the integral
-(`MeasureTheory.lpNorm_two_sqrt_eq_sqrt_integral`).
+The square root of an integrable real function belongs to `L²`
+(`Integrable.memLp_two_sqrt`), and for a nonnegative function its norm is the square root of
+the integral (`MeasureTheory.lpNorm_two_sqrt_eq_sqrt_integral`).
 -/
 
 public section
@@ -191,12 +191,11 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
 
-/-- The pointwise square root of an integrable nonnegative function lies in `L²`. -/
-theorem Integrable.memLp_two_sqrt {f : α → ℝ} (hf : Integrable f μ)
-    (h₀ : ∀ᵐ x ∂μ, 0 ≤ f x) : MemLp (fun x ↦ √(f x)) 2 μ := by
+/-- The pointwise square root of an integrable real function lies in `L²`. -/
+theorem Integrable.memLp_two_sqrt {f : α → ℝ} (hf : Integrable f μ) :
+    MemLp (fun x ↦ √(f x)) 2 μ := by
   have hm := Real.continuous_sqrt.comp_aestronglyMeasurable hf.aestronglyMeasurable
-  have hsq : (fun x ↦ (√(f x)) ^ 2) =ᵐ[μ] f := h₀.mono fun _ hx ↦ Real.sq_sqrt hx
-  exact (memLp_two_iff_integrable_sq hm).2 (hf.congr hsq.symm)
+  exact (memLp_two_iff_integrable_sq hm).2 (by simpa only [Real.sq_sqrt'] using hf.pos_part)
 
 /-- The `L²` norm of the square root of a nonnegative function is the square root of its
 integral. -/

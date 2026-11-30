@@ -45,8 +45,8 @@ theorem integrable_log_norm_one_add_mul
     (hLa : Integrable (fun x ↦ logDefect(a x)) μ)
     (hLb : Integrable (fun x ↦ logDefect(b x)) μ) :
     Integrable (fun x ↦ Real.log ‖1 + a x * b x‖) μ := by
-  have hMa := hLa.memLp_two_sqrt (ha.mono fun _ ↦ logDefect_nonneg)
-  have hMb := hLb.memLp_two_sqrt (hb.mono fun _ ↦ logDefect_nonneg)
+  have hMa := hLa.memLp_two_sqrt
+  have hMb := hLb.memLp_two_sqrt
   have hdom := hMa.integrable_mul hMb
   have hbound := ha.and hb |>.mono fun x hx ↦
     abs_log_norm_one_add_mul_le_sqrt_mul_sqrt hx.1 hx.2
@@ -58,7 +58,6 @@ theorem integrable_log_norm_one_add_mul
 /-- The integral of the absolute logarithmic cross term is at most the geometric mean of the
 integrals of the two logarithmic defects. -/
 theorem integral_abs_log_norm_one_add_mul_le
-    (hab : AEStronglyMeasurable (fun x ↦ a x * b x) μ)
     (ha : ∀ᵐ x ∂μ, ‖a x‖ < 1) (hb : ∀ᵐ x ∂μ, ‖b x‖ < 1)
     (hLa : Integrable (fun x ↦ logDefect(a x)) μ)
     (hLb : Integrable (fun x ↦ logDefect(b x)) μ) :
@@ -66,15 +65,14 @@ theorem integral_abs_log_norm_one_add_mul_le
       √(∫ x, logDefect(a x) ∂μ) * √(∫ x, logDefect(b x) ∂μ) := by
   have hnonnegA := ha.mono fun _ ↦ logDefect_nonneg
   have hnonnegB := hb.mono fun _ ↦ logDefect_nonneg
-  have hMa := hLa.memLp_two_sqrt hnonnegA
-  have hMb := hLb.memLp_two_sqrt hnonnegB
+  have hMa := hLa.memLp_two_sqrt
+  have hMb := hLb.memLp_two_sqrt
   have hNa := lpNorm_two_sqrt_eq_sqrt_integral hLa.aestronglyMeasurable hnonnegA
   have hNb := lpNorm_two_sqrt_eq_sqrt_integral hLb.aestronglyMeasurable hnonnegB
   have hdom := hMa.integrable_mul hMb
   have hbound := ha.and hb |>.mono fun x hx ↦
     abs_log_norm_one_add_mul_le_sqrt_mul_sqrt hx.1 hx.2
-  have hi := integrable_log_norm_one_add_mul hab ha hb hLa hLb
-  refine (integral_mono_ae hi.abs hdom hbound).trans ?_
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ abs_nonneg _) hdom hbound).trans ?_
   have h := hMa.integral_norm_mul_norm_le_lpNorm_mul_lpNorm hMb
   simpa only [Real.norm_of_nonneg (Real.sqrt_nonneg _), Pi.mul_apply, hNa, hNb] using h
 

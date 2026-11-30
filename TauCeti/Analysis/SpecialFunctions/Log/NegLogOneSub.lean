@@ -54,7 +54,8 @@ of two elements in the open unit ball.
   is at most `√(-log (1 - a²)) * √(-log (1 - b²))`.
 * `abs_log_norm_one_add_le_neg_log_one_sub_norm` and
   `abs_log_norm_one_add_mul_le_sqrt_mul_sqrt`: bounds for `|log ‖1 + w‖|`
-  in a seminormed ring with `‖1‖ = 1`, including the product bound for `w = a * b`.
+  in a seminormed additive group with a unit-norm `1`, and the product bound for `w = a * b`
+  in a seminormed ring with `‖1‖ = 1`.
 
 ## References
 
@@ -306,12 +307,13 @@ theorem neg_log_one_sub_mul_le_sqrt_mul_sqrt {a b : ℝ}
 end Real
 
 /-- For `‖w‖ < 1`, the absolute logarithm `|log ‖1 + w‖|` is at most `-log (1 - ‖w‖)`. -/
-theorem abs_log_norm_one_add_le_neg_log_one_sub_norm {R : Type*} [SeminormedRing R]
-    [NormOneClass R] {w : R} (hw : ‖w‖ < 1) :
+theorem abs_log_norm_one_add_le_neg_log_one_sub_norm {R : Type*} [SeminormedAddGroup R]
+    [One R] [NormOneClass R] {w : R} (hw : ‖w‖ < 1) :
     |Real.log ‖1 + w‖| ≤ -Real.log (1 - ‖w‖) := by
   have hlo : 1 - ‖w‖ ≤ ‖1 + w‖ := by
-    have h := norm_sub_norm_le (1 : R) (-w)
-    simpa only [norm_one, norm_neg, sub_neg_eq_add] using h
+    have h := norm_le_add_norm_add (1 : R) w
+    rw [norm_one] at h
+    linarith
   have hhi : ‖1 + w‖ ≤ (1 - ‖w‖)⁻¹ := by
     refine (norm_add_le _ _).trans ?_
     rw [norm_one, ← one_div, le_div_iff₀ (sub_pos.mpr hw)]

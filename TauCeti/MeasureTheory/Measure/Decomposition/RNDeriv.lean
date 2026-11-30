@@ -68,7 +68,7 @@ theorem ofReal_toReal_rnDeriv (μ ν : Measure α) [SigmaFinite μ] :
 whatever the reference measure `ν`: its square integrates to at most the mass of `μ`. -/
 theorem memLp_two_sqrt_toReal_rnDeriv (μ ν : Measure α) [IsFiniteMeasure μ] :
     MemLp (fun x ↦ √(μ.rnDeriv ν x).toReal) 2 ν :=
-  integrable_toReal_rnDeriv.memLp_two_sqrt (ae_of_all _ fun _ ↦ ENNReal.toReal_nonneg)
+  integrable_toReal_rnDeriv.memLp_two_sqrt
 
 /-- The geometric mean `√(dμ/dκ · dν/dκ)` of the densities of finite measures `μ` and `ν` is
 integrable, whatever the reference measure `κ`. -/
