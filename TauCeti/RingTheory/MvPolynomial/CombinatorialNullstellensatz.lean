@@ -139,13 +139,11 @@ private lemma eval_weightedBasis_eq_zero {κ : ι → ℕ} {g : ι → MvPolynom
   obtain ⟨u, hu, he⟩ := h
   classical
   have hfactor : aeval x (aeval (fun i ↦ X i ^ κ i - g i) (monomial γ (1 : K))) = 0 := by
-    rw [comp_aeval_apply]
-    refine aeval_eq_zero _ _ fun δ hδ ↦ ?_
-    have hδγ : γ = δ := by
-      by_contra hne
-      exact hδ (by simp only [coeff_monomial, ite_eq_right hne])
-    subst δ
-    exact ⟨u, hu, by simp only [map_sub, map_pow, aeval_X, aeval_eq_eval, he, sub_self]⟩
+    have hprod : (∏ i ∈ γ.support, aeval x (X i ^ κ i - g i) ^ γ i) = 0 :=
+      Finset.prod_eq_zero hu (by
+        simp only [map_sub, map_pow, aeval_X, aeval_eq_eval, he, sub_self,
+          zero_pow (Finsupp.mem_support_iff.mp hu)])
+    rw [comp_aeval_apply, aeval_monomial, Finsupp.prod, hprod, mul_zero]
   rw [← aeval_eq_eval, weightedBasis, map_mul, hfactor, mul_zero]
 
 end CommRing
@@ -164,10 +162,8 @@ private theorem fintypeCard_le_prod_of_eval_eq_pow [Field K] [Fintype ι] [Finty
     simp only [E, LinearMap.pi_apply, AlgHom.toLinearMap_apply, aeval_eq_eval]
   have hE : Function.Surjective E := by
     intro y
-    obtain ⟨p, hp⟩ := exists_forall_coeff_taylor_eq hz {0} (fun q ↦ y q.1)
-    refine ⟨p, funext fun t ↦ (hE_eval p t).trans ?_⟩
-    simpa only [← constantCoeff_eq, constantCoeff_taylor] using
-      hp t ⟨0, Finset.mem_singleton_self 0⟩
+    obtain ⟨p, hp⟩ := MvPolynomial.exists_forall_eval_eq hz y
+    exact ⟨p, funext fun t ↦ (hE_eval p t).trans (hp t)⟩
   have hmem (p : MvPolynomial ι K) : E p ∈ span K (Set.range v) :=
     Submodule.mem_comap.mp (TauCeti.mem_of_forall_weightedBasis_mem hκ hg_weight (p := p) <|
       fun _ _ β γ hβ _ ↦ Submodule.mem_comap.mpr <| by
