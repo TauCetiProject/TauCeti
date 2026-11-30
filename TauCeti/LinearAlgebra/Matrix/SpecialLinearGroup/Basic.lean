@@ -74,6 +74,12 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.toGL_mem_ker_map_iff`, `Matrix.SpecialLinearGroup.kerMapToGL`:
   `toGL` identifies the kernel of base change on `SL(ι, -)` with its preimage of the kernel of
   base change on `GL ι`, and restricts to a homomorphism between these kernels.
+* `Matrix.SpecialLinearGroup.ker_map_quotientMk_bot` and
+  `Matrix.SpecialLinearGroup.ker_map_quotientMk_top`: the kernels at the zero and unit ideals are
+  trivial and full, respectively.
+* `RingEquiv.map_specialLinearGroup_ker_map_quotientMk`: a ring isomorphism carries the kernel
+  at `I` to the kernel at `I.map e`. The induced isomorphism on special linear groups over the
+  quotient rings is `Matrix.SpecialLinearGroup.mapEquiv` of Mathlib's `Ideal.quotientEquiv`.
 * `Matrix.SpecialLinearGroup.map_injective` and `Matrix.SpecialLinearGroup.mem_range_map_iff`:
   along an injective ring hom, base change is injective and its range is described entrywise.
 * `Matrix.SpecialLinearGroup.map_neg`, `Matrix.SpecialLinearGroup.map_neg_one`, and
@@ -829,30 +835,25 @@ theorem ker_map_quotientMk_mono {ι : Type*} [Fintype ι] [DecidableEq ι] {A : 
     (map (n := ι) (Ideal.Quotient.mk I)).ker ≤ (map (Ideal.Quotient.mk J)).ker :=
   ker_map_mono (by rwa [Ideal.mk_ker, Ideal.mk_ker])
 
-end Matrix.SpecialLinearGroup
-
 section Congruence
-
-open Matrix.SpecialLinearGroup
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 
 /-- Reduction of special linear matrices modulo the zero ideal has trivial kernel. -/
-@[simp] theorem TauCeti.ker_specialLinearGroup_map_quotientMk_bot :
+@[simp] theorem ker_map_quotientMk_bot :
     (map (n := n) (Ideal.Quotient.mk (⊥ : Ideal R))).ker = ⊥ :=
   MonoidHom.ker_eq_bot _ (map_injective
     ((Ideal.Quotient.mk_bijective_iff_eq_bot (⊥ : Ideal R)).2 rfl).1)
 
 /-- Every special linear matrix reduces to the identity modulo the unit ideal. -/
-@[simp] theorem TauCeti.ker_specialLinearGroup_map_quotientMk_top :
+@[simp] theorem ker_map_quotientMk_top :
     (map (n := n) (Ideal.Quotient.mk (⊤ : Ideal R))).ker = ⊤ := by
   ext A
   simp only [mem_ker_map_quotientMk_iff, Submodule.mem_top, implies_true, Subgroup.mem_top]
 
-/-- A ring isomorphism sends the special linear reduction kernel at `I` to the kernel at the
-image ideal. On the special linear groups over the quotient rings, this uses
-`Matrix.SpecialLinearGroup.mapEquiv` applied to Mathlib's `Ideal.quotientEquiv`. -/
-@[simp] theorem RingEquiv.map_specialLinearGroup_ker_map_quotientMk {S : Type*} [CommRing S]
+/-- A ring isomorphism `e` carries the kernel of special linear reduction modulo `I` to the
+kernel of reduction modulo `I.map e`. -/
+@[simp] theorem _root_.RingEquiv.map_specialLinearGroup_ker_map_quotientMk {S : Type*} [CommRing S]
     (e : R ≃+* S) (I : Ideal R) :
     ((map (n := n) (Ideal.Quotient.mk I)).ker).map (map (e : R →+* S)) =
       (map (n := n) (Ideal.Quotient.mk (I.map e))).ker := by
@@ -868,3 +869,5 @@ image ideal. On the special linear groups over the quotient rings, this uses
     MonoidHom.ker_mulEquiv_comp] using congrArg MonoidHom.ker hcomm
 
 end Congruence
+
+end Matrix.SpecialLinearGroup

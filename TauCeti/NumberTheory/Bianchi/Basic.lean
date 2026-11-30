@@ -112,12 +112,6 @@ theorem bianchiMap_mem_bianchiGamma_iff (I : Ideal (𝓞 F)) (A : SL(2, 𝓞 F))
     bianchiMap F ι A ∈ bianchiGamma F ι I ↔
       Matrix.SpecialLinearGroup.map (Ideal.Quotient.mk I) A = 1 ∨
         Matrix.SpecialLinearGroup.map (Ideal.Quotient.mk I) A = -1 := by
-  have hneg (B : SL(2, 𝓞 F)) :
-      Matrix.SpecialLinearGroup.map (Ideal.Quotient.mk I) (-B) =
-        -Matrix.SpecialLinearGroup.map (Ideal.Quotient.mk I) B := by
-    apply Subtype.ext
-    simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.SpecialLinearGroup.map_apply_coe]
-    exact Matrix.map_neg _ (map_neg _) _
   rw [← Subgroup.mem_comap, bianchiGamma_def, Subgroup.comap_map_eq, ker_bianchiMap,
     Subgroup.mem_sup_of_normal_right]
   constructor
@@ -125,12 +119,12 @@ theorem bianchiMap_mem_bianchiGamma_iff (I : Ideal (𝓞 F)) (A : SL(2, 𝓞 F))
     rw [MonoidHom.mem_ker] at hB
     rcases Matrix.SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one.mp hC with rfl | rfl
     · exact Or.inl (by rwa [mul_one])
-    · exact Or.inr (by rw [mul_neg_one, hneg, hB])
+    · exact Or.inr (by rw [mul_neg_one, Matrix.SpecialLinearGroup.map_neg, hB])
   · rintro (h | h)
     · exact ⟨A, h, 1, Subgroup.one_mem _, mul_one _⟩
     · refine ⟨-A, ?_, -1, Matrix.SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one.mpr
         (.inr rfl), ?_⟩
-      · rw [MonoidHom.mem_ker, hneg, h, neg_neg]
+      · rw [MonoidHom.mem_ker, Matrix.SpecialLinearGroup.map_neg, h, neg_neg]
       · rw [mul_neg_one, neg_neg]
 
 /-- The principal congruence subgroup is normal in its Bianchi group. -/
@@ -147,11 +141,12 @@ theorem bianchiGamma_mono : Monotone (bianchiGamma F ι) := by
 
 /-- The principal congruence subgroup at the zero ideal is trivial. -/
 @[simp] theorem bianchiGamma_bot : bianchiGamma F ι ⊥ = ⊥ := by
-  rw [bianchiGamma_def, ker_specialLinearGroup_map_quotientMk_bot, Subgroup.map_bot]
+  rw [bianchiGamma_def, Matrix.SpecialLinearGroup.ker_map_quotientMk_bot, Subgroup.map_bot]
 
 /-- At the unit ideal every integral matrix satisfies the congruence condition. -/
 @[simp] theorem bianchiGamma_top : bianchiGamma F ι ⊤ = bianchi F ι := by
-  rw [bianchiGamma_def, ker_specialLinearGroup_map_quotientMk_top, Subgroup.map_top, bianchi_def]
+  rw [bianchiGamma_def, Matrix.SpecialLinearGroup.ker_map_quotientMk_top, Subgroup.map_top,
+    bianchi_def]
 
 section ChangeOfField
 
@@ -171,10 +166,8 @@ theorem bianchi_comp_ringEquiv (e : K ≃+* F) :
     bianchi K (ι.comp e.toRingHom) = bianchi F ι := by
   rw [bianchi_def, bianchi_def, bianchiMap_comp_ringHom]
   apply MonoidHom.range_comp_of_surjective
-  let E := Matrix.SpecialLinearGroup.mapEquiv (Fin 2) (RingOfIntegers.mapRingEquiv e)
-  have hE : Function.Surjective E.toMonoidHom := by
-    simpa only [MulEquiv.coe_toMonoidHom] using E.surjective
-  exact hE
+  -- The forward map of this equivalence is scalar extension along `RingOfIntegers.mapRingHom e`.
+  exact (Matrix.SpecialLinearGroup.mapEquiv (Fin 2) (RingOfIntegers.mapRingEquiv e)).surjective
 
 /-- For `e : K ≃+* F`, the congruence subgroup at `I` for the embedding `ι.comp e.toRingHom`
 equals the one for `ι` at the ideal mapped along `RingOfIntegers.mapRingEquiv e`.
