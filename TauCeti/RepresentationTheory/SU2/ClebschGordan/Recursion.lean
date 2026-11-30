@@ -281,6 +281,14 @@ private theorem clebschGordanPrefactor_succ_right_eq {d₁ d₂ d i₁ i₂ i : 
 
 /-! ### The terms of the recursions through Racah's sum -/
 
+/-- The square-root step shared by the terms of the recursions: `√x √y √P' = n √P` for natural
+numbers `x`, `y`, `n` with `x y P' = n² P`. -/
+private theorem sqrt_mul_sqrt_mul_sqrt_of_mul_eq {x y n : ℕ} {P P' : ℝ}
+    (h : (x : ℝ) * y * P' = (n : ℝ) ^ 2 * P) :
+    Real.sqrt x * Real.sqrt y * Real.sqrt P' = n * Real.sqrt P := by
+  rw [← Real.sqrt_mul (Nat.cast_nonneg _), ← Real.sqrt_mul (by positivity), h,
+    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Nat.cast_nonneg _)]
+
 /-- The first term on the right of the lowering recursion, times `√((i + 1)(d - i))`. -/
 private theorem sqrt_mul_sqrt_mul_clebschGordan_succ_left {d₁ d₂ d i₁ i₂ i : ℕ}
     (h : IsTriad d₁ d₂ d) (h₁ : i₁ ≤ d₁) (h₂ : i₂ ≤ d₂) (hi : i < d)
@@ -296,14 +304,10 @@ private theorem sqrt_mul_sqrt_mul_clebschGordan_succ_left {d₁ d₂ d i₁ i₂
     push_cast at hP
     rw [clebschGordan_eq_sqrt_mul_racahSum h h₁ h₂ hi (by omega) (a := (d₁ : ℝ) - i₁ - 1)
       (c := (i₁ : ℝ) - ((d₁ + d₂ - d) / 2 : ℕ) + 1) (by push_cast; ring) rfl (by push_cast; ring)
-      rfl, ← mul_assoc, ← mul_assoc, ← Real.sqrt_mul (Nat.cast_nonneg _),
-      ← Real.sqrt_mul (by positivity),
-      show (((i + 1) * (d - i) : ℕ) : ℝ) * (((i₁ + 1) * (d₁ - i₁) : ℕ) : ℝ) *
-          clebschGordanPrefactor d₁ d₂ d (i₁ + 1) i₂ (i + 1) =
-        (((i₁ + 1) * (i + 1) : ℕ) : ℝ) ^ 2 * clebschGordanPrefactor d₁ d₂ d i₁ i₂ i by
-        push_cast
-        linear_combination ((i₁ : ℝ) + 1) * ((i : ℝ) + 1) * hP,
-      Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Nat.cast_nonneg _)]
+      rfl, ← mul_assoc, ← mul_assoc]
+    congr 1
+    exact sqrt_mul_sqrt_mul_sqrt_of_mul_eq (by
+      push_cast; linear_combination ((i₁ : ℝ) + 1) * ((i : ℝ) + 1) * hP)
   · rw [racahSum_eq_zero fun z _ ↦ Or.inl ⟨z, by ring⟩]
     simp
 
@@ -322,14 +326,10 @@ private theorem sqrt_mul_sqrt_mul_clebschGordan_succ_right {d₁ d₂ d i₁ i�
     push_cast at hP
     rw [clebschGordan_eq_sqrt_mul_racahSum h h₁ h₂ hi (by omega) (b := (i₂ : ℝ) + 1)
       (e := (d₂ : ℝ) - i₂ - ((d₁ + d₂ - d) / 2 : ℕ) - 1) rfl (by push_cast; ring) rfl
-      (by push_cast; ring), ← mul_assoc, ← mul_assoc, ← Real.sqrt_mul (Nat.cast_nonneg _),
-      ← Real.sqrt_mul (by positivity),
-      show (((i + 1) * (d - i) : ℕ) : ℝ) * (((i₂ + 1) * (d₂ - i₂) : ℕ) : ℝ) *
-          clebschGordanPrefactor d₁ d₂ d i₁ (i₂ + 1) (i + 1) =
-        (((i₂ + 1) * (i + 1) : ℕ) : ℝ) ^ 2 * clebschGordanPrefactor d₁ d₂ d i₁ i₂ i by
-        push_cast
-        linear_combination ((i₂ : ℝ) + 1) * ((i : ℝ) + 1) * hP,
-      Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Nat.cast_nonneg _)]
+      (by push_cast; ring), ← mul_assoc, ← mul_assoc]
+    congr 1
+    exact sqrt_mul_sqrt_mul_sqrt_of_mul_eq (by
+      push_cast; linear_combination ((i₂ : ℝ) + 1) * ((i : ℝ) + 1) * hP)
   · rw [racahSum_eq_zero fun z hz ↦ Or.inr ⟨(d₁ + i₂ - d) / 2 - z, by
       rw [Nat.cast_sub hz]; ring⟩]
     simp
@@ -352,14 +352,10 @@ private theorem sqrt_mul_sqrt_mul_clebschGordan_succ_succ {d₁ d₂ d i₁ i₂
     rw [clebschGordan_eq_sqrt_mul_racahSum h h₁ h₂ hi (by omega) (a := (d₁ : ℝ) - i₁ - 1)
       (b := (i₂ : ℝ) + 1) (c := (i₁ : ℝ) + 1 - ((d₁ + d₂ - d) / 2 : ℕ))
       (e := (d₂ : ℝ) - i₂ - 1 - ((d₁ + d₂ - d) / 2 : ℕ)) (by push_cast; ring) (by push_cast; ring)
-      (by push_cast; ring) (by push_cast; ring), ← mul_assoc, ← mul_assoc,
-      ← Real.sqrt_mul (Nat.cast_nonneg _), ← Real.sqrt_mul (by positivity),
-      show (((i₂ + 1) * (d₂ - i₂) : ℕ) : ℝ) * (((i + 1) * (d - i) : ℕ) : ℝ) *
-          clebschGordanPrefactor d₁ d₂ d (i₁ + 1) (i₂ + 1) (i + 1) =
-        (((i₂ + 1) * (i + 1) : ℕ) : ℝ) ^ 2 * clebschGordanPrefactor d₁ d₂ d (i₁ + 1) i₂ i by
-        push_cast
-        linear_combination ((i₂ : ℝ) + 1) * ((i : ℝ) + 1) * hP,
-      Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Nat.cast_nonneg _)]
+      (by push_cast; ring) (by push_cast; ring), ← mul_assoc, ← mul_assoc]
+    congr 1
+    exact sqrt_mul_sqrt_mul_sqrt_of_mul_eq (by
+      push_cast; linear_combination ((i₂ : ℝ) + 1) * ((i : ℝ) + 1) * hP)
   · -- At the top index `i = d` the parameters satisfy `a + e = -1`, so every summand vanishes.
     obtain ⟨hle, -, -, hev⟩ := isTriad_iff.1 h
     rw [Nat.even_iff] at hev
@@ -392,14 +388,10 @@ private theorem sqrt_mul_sqrt_mul_clebschGordan_succ_right_left {d₁ d₂ d i�
   rw [clebschGordan_eq_sqrt_mul_racahSum h h₁.le h₂ hi (by omega) (a := (d₁ : ℝ) - i₁ - 1 + 1)
       (b := (i₂ : ℝ) + 1) (c := (i₁ : ℝ) + 1 - ((d₁ + d₂ - d) / 2 : ℕ) - 1)
       (e := (d₂ : ℝ) - i₂ - 1 - ((d₁ + d₂ - d) / 2 : ℕ)) (by ring) (by push_cast; ring)
-      (by ring) (by push_cast; ring), ← mul_assoc, ← mul_assoc,
-    ← Real.sqrt_mul (Nat.cast_nonneg _), ← Real.sqrt_mul (by positivity),
-    show (((i₂ + 1) * (d₂ - i₂) : ℕ) : ℝ) * (((i₁ + 1) * (d₁ - i₁) : ℕ) : ℝ) *
-        clebschGordanPrefactor d₁ d₂ d i₁ (i₂ + 1) i =
-      (((d₁ - i₁) * (i₂ + 1) : ℕ) : ℝ) ^ 2 * clebschGordanPrefactor d₁ d₂ d (i₁ + 1) i₂ i by
-      push_cast
-      linear_combination ((d₁ - i₁ : ℕ) : ℝ) * ((i₂ : ℝ) + 1) * hP,
-    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Nat.cast_nonneg _)]
+      (by ring) (by push_cast; ring), ← mul_assoc, ← mul_assoc]
+  congr 1
+  exact sqrt_mul_sqrt_mul_sqrt_of_mul_eq (by
+    push_cast; linear_combination ((d₁ - i₁ : ℕ) : ℝ) * ((i₂ : ℝ) + 1) * hP)
 
 /-! ### The recursions -/
 
