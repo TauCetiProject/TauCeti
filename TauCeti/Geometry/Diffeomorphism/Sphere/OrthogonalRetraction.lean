@@ -159,6 +159,13 @@ private theorem coe_frameGL (hm : 1 ≤ m)
     (frameGL p hm f : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) = frameMatrix p f :=
   (isUnit_frameMatrix p hm f).unit_spec
 
+/-- The `j`-th column of `TauCeti.frameGL p hm f` is the `j`-th frame vector of `f`. -/
+private theorem coe_frameGL_mulVec_single (hm : 1 ≤ m)
+    (f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m) (j : Fin (n + 1)) :
+    (frameGL p hm f : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) *ᵥ Pi.single j 1 =
+      (sphereFrame p f j).ofLp := by
+  rw [mulVec_single_one, coe_frameGL, col_frameMatrix]
+
 private theorem continuous_frameGL (hm : 1 ≤ m) : Continuous (frameGL (m := m) p hm) := by
   refine IsOpenUnits.isOpenEmbedding_unitsVal.isEmbedding.isInducing.continuous_iff.mpr
     (continuous_matrix fun i j ↦ ?_)
@@ -480,8 +487,9 @@ private theorem frameGL_eq_mul_frameFactor
     (f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m) :
     (frameGL p hm f : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
       frameMatrix p id * (frameFactor p hm f : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) := by
-  rw [← Diffeomorph.coe_one (I := 𝓡 n) (n := m), ← coe_frameGL p hm 1, ← Units.val_mul, frameFactor,
-    mul_inv_cancel_left]
+  have h1 : (frameGL p hm 1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) = frameMatrix p id := by
+    rw [coe_frameGL, Diffeomorph.coe_one]
+  rw [← h1, ← Units.val_mul, frameFactor, mul_inv_cancel_left]
 
 /-- The frame of `f` in terms of the frame of the identity and the triangular factor. -/
 private theorem sphereFrame_eq_sum_frameFactor
@@ -518,42 +526,22 @@ private theorem frameFactor_zero_apply
     simpa [hfp] using inner_sphereFrame_zero_succ p
       (f.contMDiff.mdifferentiableAt (zero_lt_one.trans_le hm).ne') k
 
-/-- The segment `AffineMap.lineMap b 1 t` from an upper triangular matrix `b` to `1` stays upper
-triangular. -/
-private theorem isUpperTriangular_lineMap {b : GL (Fin (n + 1)) ℝ}
-    (hb : b ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ) (t : unitInterval) :
-    (AffineMap.lineMap (b : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 1 (t : ℝ)).IsUpperTriangular :=
-  fun i j hij ↦ by
-    have hne : i ≠ j := (ne_of_lt hij).symm
-    simp [AffineMap.lineMap_apply_module, (PosUpperTriangularGroup.mem_iff.mp hb).1 hij,
-      Matrix.one_apply_ne hne]
+/-- The entries of the segment `AffineMap.lineMap b 1 t` from a matrix `b` to `1`. -/
+private theorem lineMap_one_apply (b : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (t : ℝ)
+    (i j : Fin (n + 1)) :
+    AffineMap.lineMap b 1 t i j =
+      (1 - t) * b i j + t * (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j := by
+  simp only [AffineMap.lineMap_apply_module, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
 
-private theorem lineMap_apply_self_pos {b : GL (Fin (n + 1)) ℝ}
-    (hb : b ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ) (t : unitInterval) (i : Fin (n + 1)) :
-    0 < AffineMap.lineMap (b : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 1 (t : ℝ) i i := by
-  have h := (convex_Ioi (𝕜 := ℝ) (0 : ℝ)).lineMap_mem
-    ((PosUpperTriangularGroup.mem_iff.mp hb).2 i) (Set.mem_Ioi.mpr one_pos) t.property
-  simpa only [AffineMap.lineMap_apply_module, Matrix.add_apply, Matrix.smul_apply,
-    Matrix.one_apply_eq, smul_eq_mul, mul_one, Set.mem_Ioi] using h
-
-/-- The segment from a positive upper triangular matrix `b` to `1`, as an invertible matrix. -/
-private noncomputable def segmentGL {b : GL (Fin (n + 1)) ℝ}
-    (hb : b ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ) (t : unitInterval) : GL (Fin (n + 1)) ℝ :=
-  GeneralLinearGroup.mkOfDetNeZero _ <| (isUpperTriangular_lineMap hb t).det_ne_zero_iff.mpr
-    fun i ↦ (lineMap_apply_self_pos hb t i).ne'
-
-private theorem coe_segmentGL {b : GL (Fin (n + 1)) ℝ}
-    (hb : b ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ) (t : unitInterval) :
-    (segmentGL hb t : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
-      AffineMap.lineMap (b : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 1 (t : ℝ) :=
-  (rfl)
-
-/-- The segment from a positive upper triangular matrix to `1` stays positive upper triangular. -/
-private theorem segmentGL_mem {b : GL (Fin (n + 1)) ℝ}
-    (hb : b ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ) (t : unitInterval) :
-    segmentGL hb t ∈ posUpperTriangularGroup (Fin (n + 1)) ℝ :=
-  PosUpperTriangularGroup.mem_iff.mpr
-    ⟨isUpperTriangular_lineMap hb t, lineMap_apply_self_pos hb t⟩
+/-- The segment from the triangular factor of `f` to `1`, as a matrix. -/
+private theorem coe_lineMap_frameFactor
+    (x : unitInterval × {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
+      diffSphereToOrthogonal p hm f = 1}) :
+    (PosUpperTriangularGroup.lineMap (frameFactor_mem p hm x.snd.property) (one_mem _)
+        x.fst.property : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
+      AffineMap.lineMap (frameFactor p hm x.snd : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 1
+        (x.fst : ℝ) := by
+  rw [PosUpperTriangularGroup.coe_lineMap, Units.val_one]
 
 /-- The invertible matrix of the linear map moving the frame of `f` along the segment to the frame
 of the identity: `frame(id) * segment * frame(f)⁻¹`. -/
@@ -561,8 +549,8 @@ private noncomputable def deformGL
     (x : unitInterval × {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
       diffSphereToOrthogonal p hm f = 1}) :
     GL (Fin (n + 1)) ℝ :=
-  frameGL p hm 1 * segmentGL (frameFactor_mem p hm x.snd.property) x.fst *
-    (frameGL p hm x.snd)⁻¹
+  frameGL p hm 1 * PosUpperTriangularGroup.lineMap (frameFactor_mem p hm x.snd.property)
+    (one_mem _) x.fst.property * (frameGL p hm x.snd)⁻¹
 
 /-- The linear automorphism of `ℝⁿ⁺¹` of `TauCeti.deformGL`. -/
 private noncomputable def deformCLE
@@ -588,10 +576,16 @@ private theorem deformCLE_sphereFrame
       ∑ i, AffineMap.lineMap (frameFactor p hm x.snd : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 1
         (x.fst : ℝ) i j • sphereFrame p id i := by
   apply WithLp.ofLp_injective
-  rw [ofLp_deformCLE_apply, ← col_frameMatrix, ← coe_frameGL p hm, ← mulVec_single_one,
-    mulVec_mulVec, ← Units.val_mul, deformGL, inv_mul_cancel_right, Units.val_mul,
-    coe_frameGL p hm 1, Diffeomorph.coe_one, coe_segmentGL, ← mulVec_mulVec, mulVec_single_one,
-    frameMatrix_mulVec]
+  -- Apply `deformGL * frameGL f = frameGL id * segment` to the `j`-th standard basis vector: the
+  -- left side gives `deformGL` of the `j`-th frame vector of `f`, the right side the combination of
+  -- the frame of the identity with coefficients the `j`-th column of the segment.
+  have hmat : (deformGL p hm x * frameGL p hm x.snd : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) =
+      frameMatrix p id * AffineMap.lineMap
+        (frameFactor p hm x.snd : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 1 (x.fst : ℝ) := by
+    rw [← Units.val_mul, deformGL, inv_mul_cancel_right, Units.val_mul, coe_frameGL,
+      Diffeomorph.coe_one, coe_lineMap_frameFactor]
+  rw [ofLp_deformCLE_apply, ← coe_frameGL_mulVec_single p hm, mulVec_mulVec, hmat,
+    ← mulVec_mulVec, mulVec_single_one, frameMatrix_mulVec]
   simp only [Matrix.col_apply]
 
 /-- The deformation of the fibre at a time `t` and a diffeomorphism `f`: `f` followed by the
@@ -616,13 +610,14 @@ private theorem continuous_deform : Continuous (deform (n := n) (m := m) p hm) :
   have hseg : Continuous fun x : unitInterval ×
       {f : Diff (𝓡 n) (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) m //
         diffSphereToOrthogonal p hm f = 1} ↦
-      segmentGL (frameFactor_mem p hm x.snd.property) x.fst := by
+      PosUpperTriangularGroup.lineMap (frameFactor_mem p hm x.snd.property) (one_mem _)
+        x.fst.property := by
     refine IsOpenUnits.isOpenEmbedding_unitsVal.isEmbedding.isInducing.continuous_iff.mpr ?_
     have h := AffineMap.lineMap_continuous_uncurry (R := ℝ)
       (P := Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) |>.comp
         (hb.prodMk ((continuous_const (y := (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ))).prodMk
           (continuous_subtypeVal.comp continuous_fst)))
-    exact h.congr fun x ↦ (coe_segmentGL _ _).symm
+    exact h.congr fun x ↦ (coe_lineMap_frameFactor p hm x).symm
   have hcle : Continuous fun x ↦ (deformCLE (n := n) (m := m) p hm x :
       EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) := by
     have hA : Continuous (deformGL (n := n) (m := m) p hm) :=
@@ -640,14 +635,15 @@ private theorem sphereFrame_deform
     sphereFrame p (deform p hm x) j =
       ∑ i, AffineMap.lineMap (frameFactor p hm x.snd : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 1
         (x.fst : ℝ) i j • sphereFrame p id i := by
-  have hS := isUpperTriangular_lineMap (frameFactor_mem p hm x.snd.property) x.fst
+  have hS := (PosUpperTriangularGroup.mem_iff.mp (PosUpperTriangularGroup.lineMap_mem
+    (frameFactor_mem p hm x.snd.property) (one_mem _) x.fst.property)).1
+  rw [coe_lineMap_frameFactor] at hS
   -- The first row of the segment matrix is that of the identity matrix.
   have hrow (j : Fin (n + 1)) :
       AffineMap.lineMap (frameFactor p hm x.snd : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) 1
         (x.fst : ℝ) 0 j = if j = 0 then 1 else 0 := by
-    simp only [AffineMap.lineMap_apply_module, Matrix.add_apply, Matrix.smul_apply,
-      frameFactor_zero_apply p hm x.snd.property, Matrix.one_apply,
-      eq_comm (a := (0 : Fin (n + 1))), smul_eq_mul]
+    simp only [lineMap_one_apply, frameFactor_zero_apply p hm x.snd.property, Matrix.one_apply,
+      eq_comm (a := (0 : Fin (n + 1)))]
     split_ifs <;> ring
   -- The automorphism fixes `p`, the first vector of the frame of `x.snd`.
   have hp : deformCLE p hm x (x.snd.val p) = p := by
@@ -669,7 +665,9 @@ private theorem deform_mem
       diffSphereToOrthogonal p hm f = 1}) :
     diffSphereToOrthogonal p hm (deform p hm x) = 1 :=
   (diffSphereToOrthogonal_eq_one_iff p hm _).mpr
-    ⟨_, segmentGL_mem (frameFactor_mem p hm x.snd.property) x.fst, sphereFrame_deform p hm x⟩
+    ⟨_, PosUpperTriangularGroup.lineMap_mem (frameFactor_mem p hm x.snd.property) (one_mem _)
+      x.fst.property, fun j ↦ by
+        rw [sphereFrame_deform, coe_lineMap_frameFactor]⟩
 
 /-- The deformation does not move `f` when the segment is the triangular factor of `f`. -/
 private theorem deform_eq_self
@@ -679,8 +677,9 @@ private theorem deform_eq_self
       (x.fst : ℝ) = frameFactor p hm x.snd) :
     deform p hm x = x.snd := by
   have hmat : deformGL p hm x = 1 := by
-    rw [deformGL, show segmentGL (frameFactor_mem p hm x.snd.property) x.fst =
-      frameFactor p hm x.snd from Units.ext (hx ▸ coe_segmentGL _ _), frameFactor,
+    rw [deformGL, show PosUpperTriangularGroup.lineMap (frameFactor_mem p hm x.snd.property)
+      (one_mem _) x.fst.property = frameFactor p hm x.snd from
+      Units.ext ((coe_lineMap_frameFactor p hm x).trans hx), frameFactor,
       mul_inv_cancel_left, mul_inv_cancel]
   refine Diffeomorph.ext fun y ↦ Subtype.ext ?_
   have hy : deformCLE p hm x (x.snd.val y) = x.snd.val y :=
@@ -772,8 +771,7 @@ theorem sphereFrame_diffSphereFrameDeformation_apply (t : unitInterval)
   funext j
   rw [coe_diffSphereFrameDeformation_apply, sphereFrame_deform, Pi.add_apply, Pi.smul_apply,
     Pi.smul_apply, sphereFrame_eq_sum_frameFactor p hm f j, Finset.smul_sum]
-  simp [AffineMap.lineMap_apply_module, add_smul, Finset.sum_add_distrib, mul_smul,
-    Matrix.one_apply]
+  simp [lineMap_one_apply, add_smul, Finset.sum_add_distrib, mul_smul, Matrix.one_apply]
 
 /-- **The fibre of the orthogonal retraction is homotopy equivalent to the diffeomorphisms with the
 frame of the identity.** The inclusion of the diffeomorphisms whose frame at `p` is that of the

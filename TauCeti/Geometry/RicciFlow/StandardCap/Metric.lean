@@ -10,6 +10,7 @@ public import TauCeti.Geometry.RicciFlow.StandardCap.PuncturedMetric
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSqrt
+import TauCeti.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Riemannian.Coercive

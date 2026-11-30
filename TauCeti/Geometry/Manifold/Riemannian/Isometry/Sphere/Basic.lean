@@ -9,6 +9,7 @@ import TauCeti.Analysis.InnerProductSpace.Reflection
 public import TauCeti.Geometry.Diffeomorphism.Sphere
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+import TauCeti.Geometry.Manifold.Instances.Sphere
 
 /-!
 # Linear isometries act on the round sphere by Riemannian isometries

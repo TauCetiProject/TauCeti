@@ -22,6 +22,8 @@ nonnegative real part give an equivalent characterization inside the general lin
 * `TauCeti.posUpperTriangularGroup`: the positive real diagonal upper-triangular subgroup.
 * `TauCeti.PosUpperTriangularGroup.mem_iff`: membership by triangularity and positive diagonal.
 * `TauCeti.PosUpperTriangularGroup.mem_iff_nonneg`: membership with nonnegative real diagonal.
+* `TauCeti.PosUpperTriangularGroup.lineMap`, `TauCeti.PosUpperTriangularGroup.lineMap_mem`: the
+  segment between two positive upper-triangular matrices stays in the group.
 * `TauCeti.posUpperTriangularGroup_le_upperTriangularGroup`: inclusion in the upper-triangular
   group.
 * `TauCeti.upperUnitriangularGroup_le_posUpperTriangularGroup`: inclusion of the unipotent
@@ -89,6 +91,45 @@ theorem mem_iff_nonneg {g : GL ι 𝕜} :
     refine ⟨htri, fun i ↦ (hpos i).lt_of_ne ?_⟩
     simpa only [UpperTriangularGroup.diag_apply_val] using
       (Units.ne_zero (UpperTriangularGroup.diag x i)).symm
+
+/-- The segment `AffineMap.lineMap b c t`, `t ∈ [0, 1]`, between two positive upper-triangular
+matrices is upper triangular with positive real diagonal entries. -/
+private theorem lineMap_aux {b c : GL ι 𝕜} (hb : b ∈ posUpperTriangularGroup ι 𝕜)
+    (hc : c ∈ posUpperTriangularGroup ι 𝕜) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    (AffineMap.lineMap (b : Matrix ι ι 𝕜) c t).IsUpperTriangular ∧
+      ∀ i, 0 < AffineMap.lineMap (b : Matrix ι ι 𝕜) c t i i := by
+  obtain ⟨hbt, hbd⟩ := mem_iff.mp hb
+  obtain ⟨hct, hcd⟩ := mem_iff.mp hc
+  simp only [AffineMap.lineMap_apply_module, Matrix.add_apply, Matrix.smul_apply]
+  refine ⟨fun i j hij ↦ by simp [hbt hij, hct hij], fun i ↦ ?_⟩
+  -- Both diagonal entries are positive reals, and so is their convex combination.
+  obtain ⟨x, hx, hxb⟩ := RCLike.pos_iff_exists_ofReal.mp (hbd i)
+  obtain ⟨y, hy, hyc⟩ := RCLike.pos_iff_exists_ofReal.mp (hcd i)
+  have h := (convex_Ioi (0 : ℝ)).lineMap_mem hx hy ht
+  rw [AffineMap.lineMap_apply_module, Set.mem_Ioi, smul_eq_mul, smul_eq_mul] at h
+  rw [← hxb, ← hyc, RCLike.real_smul_ofReal, RCLike.real_smul_ofReal]
+  exact_mod_cast h
+
+/-- The point at parameter `t ∈ [0, 1]` of the segment `AffineMap.lineMap b c t` between two
+positive upper-triangular matrices `b` and `c`, as an invertible matrix. It lies in the positive
+upper-triangular group (`TauCeti.PosUpperTriangularGroup.lineMap_mem`). -/
+def lineMap {b c : GL ι 𝕜} (hb : b ∈ posUpperTriangularGroup ι 𝕜)
+    (hc : c ∈ posUpperTriangularGroup ι 𝕜) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) : GL ι 𝕜 :=
+  GeneralLinearGroup.mkOfDetNeZero _ <|
+    (lineMap_aux hb hc ht).1.det_ne_zero_iff.mpr fun i ↦ ((lineMap_aux hb hc ht).2 i).ne'
+
+@[simp]
+theorem coe_lineMap {b c : GL ι 𝕜} (hb : b ∈ posUpperTriangularGroup ι 𝕜)
+    (hc : c ∈ posUpperTriangularGroup ι 𝕜) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    (lineMap hb hc ht : Matrix ι ι 𝕜) = AffineMap.lineMap (b : Matrix ι ι 𝕜) c t :=
+  (rfl)
+
+/-- The segment between two positive upper-triangular matrices stays in the positive
+upper-triangular group. -/
+theorem lineMap_mem {b c : GL ι 𝕜} (hb : b ∈ posUpperTriangularGroup ι 𝕜)
+    (hc : c ∈ posUpperTriangularGroup ι 𝕜) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    lineMap hb hc ht ∈ posUpperTriangularGroup ι 𝕜 :=
+  mem_iff.mpr (lineMap_aux hb hc ht)
 
 end PosUpperTriangularGroup
 

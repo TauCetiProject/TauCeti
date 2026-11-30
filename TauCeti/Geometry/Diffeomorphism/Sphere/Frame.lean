@@ -94,13 +94,16 @@ theorem sphereFrame_unitSphereNormalizeDiffeomorph_comp
     rw [sphereFrame_succ, hfun, sphereFrame_succ]
     exact mvfderiv_comp_apply_of_differentiableAt
       (g := fun x ↦ (f x : EuclideanSpace ℝ (Fin (n + 1)))) (hN.comp _ e.differentiableAt) hg _
-  -- Normalisation is the radial stretch with exponent `-1`.
-  have hstretch : (NormedSpace.normalize : EuclideanSpace ℝ (Fin (n + 1)) → _) =
-      fun y ↦ ‖y‖ ^ ((0 : ℝ) - 1) • y :=
-    funext fun y ↦ by rw [zero_sub, Real.rpow_neg_one, NormedSpace.normalize]
-  rw [hchain, fderiv_comp _ hN e.differentiableAt, ContinuousLinearMap.comp_apply, e.fderiv,
-    ContinuousLinearEquiv.coe_coe, hstretch,
-    fderiv_norm_rpow_smul_self_apply_of_inner_eq_zero 0 hne (horth k), hnorm, Real.one_rpow,
-    one_smul, Function.comp_apply]
+  -- The derivative of the normalisation at the unit vector `e (f p)` fixes the vectors orthogonal
+  -- to it, since normalisation is the radial stretch with exponent `-1`.
+  have hfix (w : EuclideanSpace ℝ (Fin (n + 1))) (hw : ⟪e (f p), w⟫_ℝ = 0) :
+      fderiv ℝ NormedSpace.normalize (e (f p)) w = w := by
+    have hstretch : (NormedSpace.normalize : EuclideanSpace ℝ (Fin (n + 1)) → _) =
+        fun y ↦ ‖y‖ ^ ((0 : ℝ) - 1) • y :=
+      funext fun y ↦ by rw [zero_sub, Real.rpow_neg_one, NormedSpace.normalize]
+    rw [hstretch, fderiv_norm_rpow_smul_self_apply_of_inner_eq_zero 0 hne hw, hnorm,
+      Real.one_rpow, one_smul]
+  rw [hchain, fderiv_comp _ hN e.differentiableAt]
+  simpa [e.fderiv] using hfix _ (horth k)
 
 end TauCeti
