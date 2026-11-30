@@ -69,7 +69,7 @@ theorem exists_isTransgressionLift_of_discreteTopology {c : Z1 N M}
   exact exists_isTransgressionLift_of_section (fun q : G ⧸ N => q.out) (fun q => q.out_eq')
     continuous_of_discreteTopology c.property continuous_of_discreteTopology hF
 
-variable [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)]
+attribute [local instance] TauCeti.continuousSMul_quotient_fixedPoints_of_discreteTopology
 
 /-- **The transgression of a discrete group** `tg : H¹(N, M)^{G ⧸ N} → H²(G ⧸ N, M ^ N)`: lift a
 representative cocycle to `G` through a set-theoretic section, differentiate, and descend to

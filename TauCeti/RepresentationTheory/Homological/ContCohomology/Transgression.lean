@@ -126,8 +126,11 @@ every section and every choice is continuous
 
 Profiniteness and closedness of `N` are genuine hypotheses for producing a continuous section in a
 non-discrete group: such a section does not exist for an arbitrary topological group (the circle
-`ℝ ⧸ ℤ` has none). Total disconnectedness is used only to produce the section; the construction
-for a given section needs only compactness of `G` and `N`.
+`ℝ ⧸ ℤ` has none). Total disconnectedness is used only to produce the section. Besides producing
+the section, compactness is used only to choose the conjugation primitives `F` continuously
+(`TauCeti.ContCohomology.exists_continuous_smul_conj_sub_eq_d0`). Given a continuous section and a
+continuous `F`, no compactness is needed
+(`TauCeti.ContCohomology.exists_isTransgressionLift_of_section`).
 
 ## References
 
