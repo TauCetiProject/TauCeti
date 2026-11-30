@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Tuple.Take
 public import Mathlib.Topology.Homotopy.HomotopyGroup
 public import TauCeti.Geometry.Symplectic.Annulus.Block
 public import TauCeti.Geometry.Symplectic.Annulus.Block.Face
@@ -32,7 +31,8 @@ describes the same compact set of configurations in two coordinate systems.
   deformation onto the circle of diagonal roots lives here.
 
 This file identifies the two. The positions `x_0, …, x_(n-1)` of the broken orbit form the
-configuration `TauCeti.stripBrokenOrbitConfig F n x y : ℤ/n → ℝ`, and the map
+configuration `TauCeti.stripBrokenOrbitConfig F n x y : ℤ/n → ℝ` of
+`TauCeti.Geometry.Symplectic.Annulus.ClosingDefect`, and the map
 
 `(x mod 1, v, u) ↦ [x_0, …, x_(n-1)]`
 
@@ -53,12 +53,13 @@ generates `F_k` in the convention `y = -∂₁ S_k(x, X)`, this momentum is `-�
 
 Composing with the deformation of the closing block, the block of configurations is fibre homotopy
 equivalent over `(ℝ / ℤ) × [0, 1]^(n ∖ P)` to its base
-(`TauCeti.quotientCyclicBlockFiberHomotopyEquiv`), through the projection recording the starting
-point and the negative momenta (`TauCeti.quotientCyclicBlockProj`), whose first component is the
-circle coordinate `q_0 mod 1` of the diagonal quotient (`TauCeti.quotientCyclicBlockProj_fst`).
-The exit set is the preimage of `(ℝ / ℤ) × ∂[0, 1]^(n ∖ P)` under that projection
-(`TauCeti.quotientCyclicBlockProj_mem_iff`), so restricting over this subset of the base gives a
-homotopy equivalence of pairs
+(`TauCeti.annulusQuotientCyclicBlockFiberHomotopyEquiv`), through the projection recording the
+starting point and the negative momenta (`TauCeti.annulusQuotientCyclicBlockProj`), whose first
+component is the circle coordinate `q_0 mod 1` of the diagonal quotient
+(`TauCeti.annulusQuotientCyclicBlockProj_fst`). The exit set is the preimage of
+`(ℝ / ℤ) × ∂[0, 1]^(n ∖ P)` under that projection
+(`TauCeti.annulusQuotientCyclicBlockProj_mem_iff`), so restricting over this subset of the base
+gives a homotopy equivalence of pairs
 
 `(K, L) ≃ ((ℝ / ℤ) × [0, 1]^(n ∖ P), (ℝ / ℤ) × ∂[0, 1]^(n ∖ P))`
 
@@ -67,26 +68,27 @@ negative gradient flow and `L` its exit set.
 
 ## Main definitions
 
-* `TauCeti.stripBrokenOrbitConfig F n x y`: the positions of the broken orbit as a configuration.
 * `TauCeti.annulusClosingBlockHomeomorph`: the homeomorphism from the closing block onto the block
   of configurations.
-* `TauCeti.quotientCyclicBlockProj`: the projection of the block of configurations to the starting
-  point and the negative momenta.
-* `TauCeti.quotientCyclicBlockFiberHomotopyEquiv`: the fibre homotopy equivalence of the block of
-  configurations with its base.
+* `TauCeti.annulusQuotientCyclicBlockProj`: the projection of the block of configurations to the
+  starting point and the negative momenta.
+* `TauCeti.annulusQuotientCyclicBlockFiberHomotopyEquiv`: the fibre homotopy equivalence of the
+  block of configurations with its base.
 
 ## Main results
 
 * `TauCeti.stripBrokenOrbitConfig_mem_cyclicBlock`,
-  `TauCeti.stripBrokenOrbitConfig_eq_of_forall_fst_apply_eq`: closing broken orbits are block
-  configurations, and every block configuration arises this way.
+  `TauCeti.exists_forall_fst_apply_eq_of_mem_cyclicBlock`: closing broken orbits are block
+  configurations, and every block configuration has momenta, so arises this way
+  (`TauCeti.stripBrokenOrbitConfig_eq_of_forall_fst_apply_eq`).
 * `TauCeti.coe_annulusClosingBlockHomeomorph_apply`,
   `TauCeti.annulusClosingBlockHomeomorph_symm_apply_mk`: the homeomorphism and its inverse.
 * `TauCeti.annulusClosingBlockHomeomorph_apply_mem_iff`,
   `TauCeti.exists_stripGeneratingSource_snd_mem_iff_annulusClosingBlockHomeomorph_symm_mem`: it
   carries the exit set onto the faces of the cube of negative momenta.
-* `TauCeti.quotientCyclicBlockProj_fst`, `TauCeti.quotientCyclicBlockProj_mem_iff`: the projection
-  commutes with the projections to the circle, and the exit set is the preimage of the faces.
+* `TauCeti.annulusQuotientCyclicBlockProj_fst`, `TauCeti.annulusQuotientCyclicBlockProj_mem_iff`:
+  the projection commutes with the projections to the circle, and the exit set is the preimage of
+  the faces.
 
 ## References
 
@@ -101,106 +103,6 @@ open Set Function unitInterval
 namespace TauCeti
 
 variable {F : ℕ → ℝ × ℝ → ℝ × ℝ} {n : ℕ} [NeZero n]
-
-/-! ### The positions of a broken orbit -/
-
-variable (F n) in
-/-- The positions `x_0, …, x_(n-1)` of the broken orbit of the chain `F 0, …, F (n - 1)` starting
-at `x` with incoming momenta `y`, as a configuration indexed by `ℤ/n`: its value at `k` is the
-position `x_k` after the first `k` steps. -/
-def stripBrokenOrbitConfig (x : ℝ) (y : Fin n → ℝ) : ZMod n → ℝ :=
-  fun k ↦ stripBrokenOrbitEnd F k.val x (Fin.take k.val (ZMod.val_lt k).le y)
-
-omit [NeZero n] in
-/-- Taking the first `m` momenta only depends on `m`. -/
-private theorem stripBrokenOrbitEnd_take_congr {x : ℝ} {y : Fin n → ℝ} {m m' : ℕ} (h : m = m')
-    (hm : m ≤ n) (hm' : m' ≤ n) :
-    stripBrokenOrbitEnd F m x (Fin.take m hm y) = stripBrokenOrbitEnd F m' x (Fin.take m' hm' y) :=
-  by subst h; rfl
-
-omit [NeZero n] in
-/-- One more step of a broken orbit. -/
-private theorem stripBrokenOrbitEnd_take_succ {x : ℝ} {y : Fin n → ℝ} {k : ℕ} (hk : k < n) :
-    stripBrokenOrbitEnd F (k + 1) x (Fin.take (k + 1) hk y) =
-      (F k (stripBrokenOrbitEnd F k x (Fin.take k hk.le y), y ⟨k, hk⟩)).1 := by
-  rw [stripBrokenOrbitEnd_succ]
-  rfl
-
-/-- The position `x_k`, `k < n`, of a broken orbit is the end of its first `k` steps. -/
-theorem stripBrokenOrbitConfig_natCast {x : ℝ} {y : Fin n → ℝ} {k : ℕ} (hk : k < n) :
-    stripBrokenOrbitConfig F n x y k = stripBrokenOrbitEnd F k x (Fin.take k hk.le y) :=
-  stripBrokenOrbitEnd_take_congr (ZMod.val_cast_of_lt hk) _ _
-
-/-- A broken orbit starts at its starting position. -/
-@[simp]
-theorem stripBrokenOrbitConfig_zero (x : ℝ) (y : Fin n → ℝ) :
-    stripBrokenOrbitConfig F n x y 0 = x := by
-  simpa using stripBrokenOrbitConfig_natCast (F := F) (x := x) (y := y) (k := 0) n.pos_of_neZero
-
-/-- **The chain equations of a closing broken orbit.** If the broken orbit starting at `x` with
-momenta `y` closes up, its positions satisfy `X_k(x_k, y_k) = x_(k+1)` for every `k ∈ ℤ/n`,
-including the closing step `X_(n-1)(x_(n-1), y_(n-1)) = x_0`. -/
-theorem fst_apply_stripBrokenOrbitConfig {x : ℝ} {y : Fin n → ℝ}
-    (h₀ : stripClosingDefect F n x y = 0) (k : Fin n) :
-    (F k (stripBrokenOrbitConfig F n x y k, y k)).1 = stripBrokenOrbitConfig F n x y (k + 1) := by
-  rw [stripBrokenOrbitConfig_natCast k.isLt, ← stripBrokenOrbitEnd_take_succ k.isLt]
-  rcases (Nat.succ_le_of_lt k.isLt).lt_or_eq with hlt | heq
-  · rw [← Nat.cast_succ, stripBrokenOrbitConfig_natCast hlt]
-  · rw [← Nat.cast_succ, heq, ZMod.natCast_self, stripBrokenOrbitConfig_zero,
-      stripBrokenOrbitEnd_take_congr heq _ le_rfl, Fin.take_eq_self, ← sub_eq_zero]
-    rwa [stripClosingDefect_def] at h₀
-
-omit [NeZero n] in
-/-- The positions of the broken orbit of the momenta of a configuration are its positions. -/
-private theorem stripBrokenOrbitEnd_take_eq_of_forall_fst_apply_eq {q : ZMod n → ℝ}
-    {y : ZMod n → ℝ} (hy : ∀ k : ZMod n, (F k.val (q k, y k)).1 = q (k + 1)) :
-    ∀ k (hk : k ≤ n), stripBrokenOrbitEnd F k (q 0) (Fin.take k hk fun k ↦ y k) = q k
-  | 0, _ => by simp
-  | k + 1, hk => by
-    rw [stripBrokenOrbitEnd_take_succ hk,
-      stripBrokenOrbitEnd_take_eq_of_forall_fst_apply_eq hy k (Nat.le_of_succ_le hk),
-      Nat.cast_succ, ← hy, ZMod.val_cast_of_lt hk]
-
-/-- **Block configurations are broken orbits.** If `y : ℤ/n → ℝ` are momenta of the configuration
-`q`, `X_k(q_k, y_k) = q_(k+1)` for every `k`, then `q` is the configuration of the broken orbit
-starting at `q_0` with these momenta. -/
-theorem stripBrokenOrbitConfig_eq_of_forall_fst_apply_eq {q : ZMod n → ℝ} {y : ZMod n → ℝ}
-    (hy : ∀ k : ZMod n, (F k.val (q k, y k)).1 = q (k + 1)) :
-    stripBrokenOrbitConfig F n (q 0) (fun k ↦ y k) = q := by
-  funext k
-  rw [← ZMod.natCast_zmod_val k, stripBrokenOrbitConfig_natCast (ZMod.val_lt k),
-    stripBrokenOrbitEnd_take_eq_of_forall_fst_apply_eq hy _ (ZMod.val_lt k).le]
-
-omit [NeZero n] in
-/-- The broken orbit of the momenta of a configuration closes up. -/
-theorem stripClosingDefect_eq_zero_of_forall_fst_apply_eq {q : ZMod n → ℝ} {y : ZMod n → ℝ}
-    (hy : ∀ k : ZMod n, (F k.val (q k, y k)).1 = q (k + 1)) :
-    stripClosingDefect F n (q 0) (fun k ↦ y k) = 0 := by
-  rw [stripClosingDefect_def, ← Fin.take_eq_self (fun k : Fin n ↦ y k),
-    stripBrokenOrbitEnd_take_eq_of_forall_fst_apply_eq hy n le_rfl, ZMod.natCast_self, sub_self]
-
-/-- **Deck translations of broken orbits.** If every factor commutes with the translation by `a`
-in the position, at the heights in `J`, then translating the starting position of a broken orbit
-with momenta in `J` translates all its positions. -/
-theorem stripBrokenOrbitConfig_add {J : Set ℝ} {a : ℝ}
-    (hF : ∀ k < n, ∀ x, ∀ t ∈ J, (F k (x + a, t)).1 = (F k (x, t)).1 + a) {x : ℝ}
-    {y : Fin n → ℝ} (hy : ∀ i, y i ∈ J) (k : ZMod n) :
-    stripBrokenOrbitConfig F n (x + a) y k = stripBrokenOrbitConfig F n x y k + a :=
-  stripBrokenOrbitEnd_add (fun j hj ↦ hF j (hj.trans (ZMod.val_lt k))) fun _ ↦ hy _
-
-/-- The positions of a broken orbit are jointly continuous in the starting position and the
-momenta in `J`, when the first component of every factor is continuous on the strip `ℝ × J`. -/
-theorem continuousOn_stripBrokenOrbitConfig {J : Set ℝ}
-    (hc : ∀ k < n, ContinuousOn (fun q ↦ (F k q).1) (univ ×ˢ J)) :
-    ContinuousOn (fun p : ℝ × (Fin n → ℝ) ↦ stripBrokenOrbitConfig F n p.1 p.2)
-      (univ ×ˢ univ.pi fun _ ↦ J) := by
-  refine continuousOn_pi.2 fun k ↦ ?_
-  have h := (contDiffOn_stripBrokenOrbitEnd (m := 0) (n := k.val) (J := J) (F := F)
-    fun j hj ↦ contDiffOn_zero.2 (hc j (hj.trans (ZMod.val_lt k)))).continuousOn
-  have ht : Continuous fun y : Fin n → ℝ ↦ Fin.take k.val (ZMod.val_lt k).le y :=
-    continuous_pi fun i ↦ continuous_apply (Fin.castLE _ i)
-  exact h.comp (continuous_fst.prodMk (ht.comp continuous_snd)).continuousOn
-    fun p hp ↦ ⟨trivial, fun i _ ↦ hp.2 _ trivial⟩
 
 /-! ### The block of configurations and the closing block -/
 
@@ -270,9 +172,7 @@ private theorem mk_stripBrokenOrbitConfig_equivIco_coe
       stripBrokenOrbitConfig F n x y := by
   have hx : (AddCircle.equivIco 1 0 (x : AddCircle (1 : ℝ)) : ℝ) = x + (-⌊x⌋ : ℤ) := by
     rw [AddCircle.coe_equivIco_mk_apply, div_one, mul_one, Int.fract, Int.cast_neg, sub_eq_add_neg]
-  rw [QuotientAddGroup.eq, AddSubgroup.mem_zmultiples_iff]
-  refine ⟨⌊x⌋, funext fun k ↦ ?_⟩
-  simp only [Pi.add_apply, Pi.neg_apply, Pi.smul_apply, Pi.one_apply]
+  refine mk_eq_mk_iff_exists_forall_eq_add_intCast.2 ⟨⌊x⌋, fun k ↦ ?_⟩
   rw [hx, stripBrokenOrbitConfig_add (fst_apply_add_intCast hF _) hy]
   push_cast
   ring
@@ -347,19 +247,6 @@ private theorem closingBlockConfig_mem (p : cubeLevelSet (annulusClosingDefect F
   coe_mem_quotientCyclicBlock (stripBrokenOrbitConfig_mem_cyclicBlock (stripInputs_mem_Icc _ _)
     (stripClosingDefect_eq_zero_of_mem_cubeLevelSet p.property))
 
-omit [NeZero n] in
-/-- Two configurations with the same class modulo the diagonal integers differ by an integer
-translation. -/
-private theorem exists_forall_eq_add_intCast_of_mk_eq {q q' : ZMod n → ℝ}
-    (h : (q : (ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ)) = q') :
-    ∃ m : ℤ, ∀ k, q' k = q k + m := by
-  obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq.1 h)
-  refine ⟨m, fun k ↦ ?_⟩
-  have := congrFun hm k
-  simp only [Pi.smul_apply, Pi.one_apply, zsmul_eq_mul, mul_one, Pi.add_apply,
-    Pi.neg_apply] at this
-  linarith
-
 private theorem injective_closingBlockConfig
     (hF : ∀ k < n, ∀ x, ∀ t ∈ Icc (0 : ℝ) 1, (F k (x + 1, t)).1 = (F k (x, t)).1 + 1)
     (hinj : ∀ k < n, ∀ x, InjOn (fun t ↦ (F k (x, t)).1) (Icc 0 1)) :
@@ -373,7 +260,7 @@ private theorem injective_closingBlockConfig
   have h₀' : stripClosingDefect F n x' (stripInputs P u' v') = 0 :=
     stripClosingDefect_eq_zero_of_mem_cubeLevelSet hp'
   -- Equal classes of configurations differ by an integer translation `m`.
-  obtain ⟨m, hm⟩ := exists_forall_eq_add_intCast_of_mk_eq hpp'
+  obtain ⟨m, hm⟩ := mk_eq_mk_iff_exists_forall_eq_add_intCast.1 hpp'
   -- The starting points agree modulo `1`.
   have hθ : θ = θ' := by
     have h0 := hm 0
@@ -431,15 +318,8 @@ noncomputable def annulusClosingBlockHomeomorph
     cubeLevelSet (annulusClosingDefect F n P) ≃ₜ
       quotientCyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1) :=
   haveI : CompactSpace (cubeLevelSet (annulusClosingDefect F n P)) :=
-    isCompact_iff_compactSpace.1 <| IsClosed.isCompact <| by
-      have h : cubeLevelSet (annulusClosingDefect F n P) =
-          uncurry (annulusClosingDefect F n P) ⁻¹' {0} := by
-        ext ⟨a, b⟩
-        simp
-      rw [h]
-      exact isClosed_singleton.preimage (continuous_uncurry_annulusClosingDefect hc hF)
-  haveI : T2Space ((ZMod n → ℝ) ⧸ AddSubgroup.zmultiples (1 : ZMod n → ℝ)) :=
-    (diagonalQuotientDiffeomorph (0 : ZMod n) 0).toHomeomorph.isEmbedding.t2Space
+    isCompact_iff_compactSpace.1 <|
+      isCompact_cubeLevelSet (continuous_uncurry_annulusClosingDefect hc hF)
   Continuous.homeoOfEquivCompactToT2
     (f := Equiv.ofBijective _ (bijective_closingBlockConfig hF hinj)) <| by
       exact ((continuous_closingBlockConfig hc hF).comp continuous_subtypeVal).subtype_mk _
@@ -456,6 +336,7 @@ theorem coe_annulusClosingBlockHomeomorph_apply (p : cubeLevelSet (annulusClosin
     (annulusClosingBlockHomeomorph P hc hF hinj p : (ZMod n → ℝ) ⧸ AddSubgroup.zmultiples 1) =
       stripBrokenOrbitConfig F n (AddCircle.equivIco 1 0 p.val.1.1)
         (stripInputs P p.val.2 p.val.1.2) :=
+  -- Unfolds `Continuous.homeoOfEquivCompactToT2`, `Equiv.ofBijective` and `closingBlockConfig`.
   (rfl)
 
 /-- The homeomorphism sends the point `(x mod 1, v, u)` of the closing block to the class of the
@@ -500,7 +381,7 @@ theorem annulusClosingBlockHomeomorph_apply_mem_iff
   set c := stripBrokenOrbitConfig F n (AddCircle.equivIco 1 0 θ) (stripInputs P u v)
   constructor
   · rintro ⟨q, ⟨k, hkP, ⟨a, t⟩, ht, hedge⟩, hqc⟩
-    obtain ⟨m, hm⟩ := exists_forall_eq_add_intCast_of_mk_eq hqc
+    obtain ⟨m, hm⟩ := mk_eq_mk_iff_exists_forall_eq_add_intCast.1 hqc
     have hc' (i : ZMod n) : q i = c i + -m := by rw [hm]; ring
     simp only [stripTwistCoord_apply, Prod.mk.injEq] at hedge
     obtain ⟨rfl, hedge⟩ := hedge
@@ -548,7 +429,7 @@ theorem exists_stripGeneratingSource_snd_mem_iff_annulusClosingBlockHomeomorph_s
     exact mem_image_of_mem _ ⟨k, hkP, (hedge k).2 hk⟩
   · -- A representative `q'` with an edge on a boundary curve differs from `q` by an integer `m`.
     rintro ⟨q', ⟨k, hkP, ⟨a, t⟩, ht, hq'k⟩, hq'q⟩
-    obtain ⟨m, hqq'⟩ := exists_forall_eq_add_intCast_of_mk_eq hq'q
+    obtain ⟨m, hqq'⟩ := mk_eq_mk_iff_exists_forall_eq_add_intCast.1 hq'q
     simp only [stripTwistCoord_apply, Prod.mk.injEq] at hq'k
     refine ⟨k, hkP, (hedge k).1 ⟨(a + m, t), ht, ?_⟩⟩
     rw [stripTwistCoord_apply, hqq', hqq', ← hq'k.1, ← hq'k.2,
@@ -567,7 +448,7 @@ variable (hc : ∀ k < n, ContinuousOn (fun q ↦ (F k q).1) (univ ×ˢ Icc 0 1)
 variable (P) in
 /-- The projection of the block of configurations to `(ℝ / ℤ) × [0, 1]^(n ∖ P)`, recording the
 starting point `q_0 mod 1` and the momenta of the negative factors. -/
-noncomputable def quotientCyclicBlockProj :
+noncomputable def annulusQuotientCyclicBlockProj :
     C(quotientCyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1),
       AddCircle (1 : ℝ) × ({i : Fin n // (i : ℕ) ∉ P} → I)) :=
   (cubeLevelSetProj (annulusClosingDefect F n P)).comp
@@ -575,44 +456,46 @@ noncomputable def quotientCyclicBlockProj :
 
 /-- The projection reads the starting point and the negative momenta off the inverse
 homeomorphism. -/
-theorem quotientCyclicBlockProj_apply
+theorem annulusQuotientCyclicBlockProj_apply
     (c : quotientCyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) :
-    quotientCyclicBlockProj P hc hF hinj c =
+    annulusQuotientCyclicBlockProj P hc hF hinj c =
       ((annulusClosingBlockHomeomorph P hc hF hinj).symm c).val.1 := by
-  rw [quotientCyclicBlockProj, ContinuousMap.comp_apply, cubeLevelSetProj_apply]
+  rw [annulusQuotientCyclicBlockProj, ContinuousMap.comp_apply, cubeLevelSetProj_apply]
+  -- The coercion of the inverse homeomorphism to a continuous map applies it.
   rfl
 
 /-- The projection of the class of a block configuration with momenta `y` is its starting point
 `q_0 mod 1` together with the momenta of the negative factors. -/
-theorem quotientCyclicBlockProj_apply_coe {q : ZMod n → ℝ}
+theorem annulusQuotientCyclicBlockProj_apply_coe {q : ZMod n → ℝ}
     (hq : q ∈ cyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1))
     {y : ZMod n → I} (hy : ∀ k, (F k.val (q k, y k)).1 = q (k + 1)) :
-    quotientCyclicBlockProj P hc hF hinj ⟨q, coe_mem_quotientCyclicBlock hq⟩ =
+    annulusQuotientCyclicBlockProj P hc hF hinj ⟨q, coe_mem_quotientCyclicBlock hq⟩ =
       ((q 0 : AddCircle (1 : ℝ)), fun i : {i : Fin n // (i : ℕ) ∉ P} ↦ y (i : Fin n)) := by
-  rw [quotientCyclicBlockProj_apply, annulusClosingBlockHomeomorph_symm_apply_mk hc hF hinj hq hy]
+  rw [annulusQuotientCyclicBlockProj_apply,
+    annulusClosingBlockHomeomorph_symm_apply_mk hc hF hinj hq hy]
 
 /-- **The projection commutes with the projections to the circle.** The first component of the
 projection of a class is its circle coordinate `q_0 mod 1` in the diagonal quotient. -/
-theorem quotientCyclicBlockProj_fst
+theorem annulusQuotientCyclicBlockProj_fst
     (c : quotientCyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) :
-    (quotientCyclicBlockProj P hc hF hinj c).1 = (diagonalQuotientAddEquiv 0 c.val).1 := by
+    (annulusQuotientCyclicBlockProj P hc hF hinj c).1 = (diagonalQuotientAddEquiv 0 c.val).1 := by
   obtain ⟨c, hc'⟩ := c
   rw [quotientCyclicBlock_def] at hc'
   obtain ⟨q, hq, rfl⟩ := hc'
   obtain ⟨y, hy⟩ := exists_forall_fst_apply_eq_of_mem_cyclicBlock hq
-  rw [quotientCyclicBlockProj_apply_coe hc hF hinj hq hy, diagonalQuotientAddEquiv_coe,
+  rw [annulusQuotientCyclicBlockProj_apply_coe hc hF hinj hq hy, diagonalQuotientAddEquiv_coe,
     diagonalCoordinates_apply]
 
 /-- **The exit set is the preimage of the faces.** A class of the block lies over
 `(ℝ / ℤ) × ∂[0, 1]^(n ∖ P)` under the projection exactly when it has a representative with the
 momentum of some negative factor on a face. -/
-theorem quotientCyclicBlockProj_mem_iff
+theorem annulusQuotientCyclicBlockProj_mem_iff
     (c : quotientCyclicBlock fun k : ZMod n ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) :
-    quotientCyclicBlockProj P hc hF hinj c ∈ univ ×ˢ Cube.boundary _ ↔
+    annulusQuotientCyclicBlockProj P hc hF hinj c ∈ univ ×ˢ Cube.boundary _ ↔
       c.val ∈ QuotientAddGroup.mk '' {q | ∃ k : ZMod n, k.val ∉ P ∧
         (q k, q (k + 1)) ∈ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' {0, 1})} := by
   obtain ⟨p, rfl⟩ := (annulusClosingBlockHomeomorph P hc hF hinj).surjective c
-  rw [annulusClosingBlockHomeomorph_apply_mem_iff, quotientCyclicBlockProj_apply,
+  rw [annulusClosingBlockHomeomorph_apply_mem_iff, annulusQuotientCyclicBlockProj_apply,
     Homeomorph.symm_apply_apply, mem_prod, and_iff_right (mem_univ _)]
 
 variable (hx : ∀ k < n, ∀ t ∈ Icc (0 : ℝ) 1, StrictMono fun x ↦ (F k (x, t)).1)
@@ -627,11 +510,11 @@ the lower boundary line to the left and the upper one to the right, the block of
 fibre homotopy equivalent over `(ℝ / ℤ) × [0, 1]^(n ∖ P)` to its base, through the projection
 recording the starting point and the negative momenta. Restricted over
 `(ℝ / ℤ) × ∂[0, 1]^(n ∖ P)`, whose preimage is the exit set
-(`TauCeti.quotientCyclicBlockProj_mem_iff`), it is a homotopy equivalence of pairs commuting with
-the projections to the circle. -/
-noncomputable def quotientCyclicBlockFiberHomotopyEquiv :
+(`TauCeti.annulusQuotientCyclicBlockProj_mem_iff`), it is a homotopy equivalence of pairs commuting
+with the projections to the circle. -/
+noncomputable def annulusQuotientCyclicBlockFiberHomotopyEquiv :
     FiberHomotopyEquiv
-      (quotientCyclicBlockProj P hc hF fun k hk x ↦
+      (annulusQuotientCyclicBlockProj P hc hF fun k hk x ↦
         (em (k ∈ P)).elim (fun h ↦ (hP k hk h x).injOn) fun h ↦ (hN k hk h x).injOn)
       (ContinuousMap.id (AddCircle (1 : ℝ) × ({i : Fin n // (i : ℕ) ∉ P} → I))) :=
   (FiberHomotopyEquiv.ofHomeomorph (annulusClosingBlockHomeomorph P hc hF _).symm rfl).trans
@@ -639,24 +522,27 @@ noncomputable def quotientCyclicBlockFiberHomotopyEquiv :
 
 /-- The forward map of the fibre homotopy equivalence of the block is its projection. -/
 @[simp]
-theorem quotientCyclicBlockFiberHomotopyEquiv_toFun :
-    (quotientCyclicBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).toFun =
-      quotientCyclicBlockProj P hc hF fun k hk x ↦
+theorem annulusQuotientCyclicBlockFiberHomotopyEquiv_toFun :
+    (annulusQuotientCyclicBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).toFun =
+      annulusQuotientCyclicBlockProj P hc hF fun k hk x ↦
         (em (k ∈ P)).elim (fun h ↦ (hP k hk h x).injOn) fun h ↦ (hN k hk h x).injOn := by
-  rw [quotientCyclicBlockFiberHomotopyEquiv, FiberHomotopyEquiv.trans_toFun,
+  rw [annulusQuotientCyclicBlockFiberHomotopyEquiv, FiberHomotopyEquiv.trans_toFun,
     FiberHomotopyEquiv.ofHomeomorph_toFun, annulusClosingBlockFiberHomotopyEquiv_toFun]
+  -- Both sides compose `cubeLevelSetProj` with the inverse homeomorphism, by definition of
+  -- `annulusQuotientCyclicBlockProj`.
   rfl
 
 /-- The inverse map of the fibre homotopy equivalence of the block sends `(x mod 1, v)` to the
 class of the configuration of the broken orbit through the diagonal root `t(x, v) · 1`. -/
-theorem quotientCyclicBlockFiberHomotopyEquiv_invFun_apply
+theorem annulusQuotientCyclicBlockFiberHomotopyEquiv_invFun_apply
     (b : AddCircle (1 : ℝ) × ({i : Fin n // (i : ℕ) ∉ P} → I)) :
-    (quotientCyclicBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).invFun b =
+    (annulusQuotientCyclicBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).invFun b =
       annulusClosingBlockHomeomorph P hc hF
         (fun k hk x ↦ (em (k ∈ P)).elim (fun h ↦ (hP k hk h x).injOn) fun h ↦ (hN k hk h x).injOn)
         ((annulusClosingBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁).invFun b) := by
-  rw [quotientCyclicBlockFiberHomotopyEquiv, FiberHomotopyEquiv.trans_invFun,
+  rw [annulusQuotientCyclicBlockFiberHomotopyEquiv, FiberHomotopyEquiv.trans_invFun,
     FiberHomotopyEquiv.ofHomeomorph_invFun]
+  -- `ContinuousMap.comp_apply` and the coercion of the homeomorphism to a continuous map.
   rfl
 
 end Deformation

@@ -28,8 +28,8 @@ file describes the momenta of configurations on such a line `y = c`.
   (`TauCeti.IsStripGenerating.stripGeneratingTarget_snd_eq`). If moreover `F` is injective and
   maps the line onto itself, the converse holds: `y = c` exactly when `Y = c`
   (`TauCeti.IsStripGenerating.stripGeneratingSource_snd_eq_iff`). When `F` is injective in the
-  momentum on the strip `ℝ × [0, 1]`, a pair of positions has its input momentum in a set
-  `C ⊆ [0, 1]` exactly when it lies on the curves `{(x, X(x, c)) | c ∈ C}`
+  momentum on a strip `ℝ × J`, a pair of positions has its input momentum in a set `C ⊆ J`
+  exactly when it lies on the curves `{(x, X(x, c)) | c ∈ C}`
   (`TauCeti.IsStripGenerating.mem_image_stripTwistCoord_iff`).
 * **Full runs are boundary orbits.** If every momentum of a configuration is `c`, then `q` is the
   orbit of `(q_0, c)` along the line, `F_i(q_i, c) = (q_(i+1), c)`
@@ -107,14 +107,14 @@ theorem stripGeneratingSource_snd_eq_iff (h : IsStripGenerating S F D W) (hx : x
     exact Prod.ext (by rw [stripGeneratingTarget_fst, hsX]) (by rw [hY, hc])
   rw [hinj (h.stripGeneratingSource_mem hx) hs hF]
 
-/-- **The momentum of a pair of positions.** Let `S` generate `G` on the strip `ℝ × [0, 1]` over
-`W`, in the convention `y = -∂₁ S(x, X)`, and let `y ↦ X(x, y)` be injective on `[0, 1]`. Then a
-pair of positions `z ∈ W` lies on the curves `{(x, X(x, c)) | c ∈ C}` for a set `C ⊆ [0, 1]` of
-momenta exactly when its momentum `-∂₁ S(z)` lies in `C`. -/
-theorem mem_image_stripTwistCoord_iff {G : ℝ × ℝ → ℝ × ℝ}
-    (h : IsStripGenerating S G (Prod.snd ⁻¹' Icc 0 1) W)
-    (hinj : ∀ x, InjOn (fun t ↦ (G (x, t)).1) (Icc 0 1)) {z : ℝ × ℝ} (hz : z ∈ W) {C : Set ℝ}
-    (hC : C ⊆ Icc 0 1) :
+/-- **The momentum of a pair of positions.** Let `S` generate `G` on the strip `ℝ × J` over `W`,
+in the convention `y = -∂₁ S(x, X)`, and let `y ↦ X(x, y)` be injective on `J`. Then a pair of
+positions `z ∈ W` lies on the curves `{(x, X(x, c)) | c ∈ C}` for a set `C ⊆ J` of momenta exactly
+when its momentum `-∂₁ S(z)` lies in `C`. -/
+theorem mem_image_stripTwistCoord_iff {G : ℝ × ℝ → ℝ × ℝ} {J : Set ℝ}
+    (h : IsStripGenerating S G (Prod.snd ⁻¹' J) W)
+    (hinj : ∀ x, InjOn (fun t ↦ (G (x, t)).1) J) {z : ℝ × ℝ} (hz : z ∈ W) {C : Set ℝ}
+    (hC : C ⊆ J) :
     z ∈ stripTwistCoord G '' (Prod.snd ⁻¹' C) ↔ (stripGeneratingSource S z).2 ∈ C := by
   obtain ⟨⟨x, t⟩, ht, rfl⟩ := h.surjOn hz
   rw [stripGeneratingSource_eq_of_hasFDerivAt (h.hasFDerivAt _ ht)]
