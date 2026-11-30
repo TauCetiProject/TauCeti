@@ -126,8 +126,9 @@ theorem inner_add_smul_self_right (a u : F) (t : ℝ) :
     inner ℝ (a + t • u) u = inner ℝ a u + t * ‖u‖ ^ 2 := by
   rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
 
-/-- A nonzero real inner product forces the second vector to be nonzero. -/
-theorem right_ne_zero_of_inner_ne_zero {a u : F} (h : inner ℝ a u ≠ 0) : u ≠ 0 := by
+/-- A nonzero inner product forces the second vector to be nonzero. -/
+theorem right_ne_zero_of_inner_ne_zero {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] {a u : E} (h : inner 𝕜 a u ≠ 0) : u ≠ 0 := by
   rintro rfl
   simp at h
 
