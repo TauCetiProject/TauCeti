@@ -198,7 +198,9 @@ theorem im_inner_weightedEllipsoidToSphere_one_one (hε : 0 < ε) (v w : ℂ × 
   -- `Im ⟪v, w⟫_ℂ` of `ℂ²` is the sum of the area forms `Im (conj vᵢ wᵢ)` of the two factors.
   simp only [hL, SymplecticForm.prod_apply, stdComplexSymplecticForm_eq_im_conj_mul,
     PiLp.inner_apply, Fin.sum_univ_two, RCLike.inner_apply]
-  simp [Complex.mul_im]
+  simp only [PiLp.smul_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+    Complex.real_smul, map_mul, Complex.conj_ofReal, Complex.add_im, Complex.mul_im,
+    Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
   ring
 
 section ReducedForm
