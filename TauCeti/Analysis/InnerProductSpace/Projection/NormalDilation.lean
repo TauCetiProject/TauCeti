@@ -162,6 +162,11 @@ theorem normalDilationEquiv_apply {t : ℝ} (ht : t ≠ 0) (x : E) :
     V.normalDilationEquiv ht x = V.normalDilation t x :=
   (rfl)
 
+/-- For `t ≠ 0` the normal dilation by `t` is surjective. -/
+theorem normalDilation_surjective {t : ℝ} (ht : t ≠ 0) :
+    Function.Surjective (V.normalDilation t) :=
+  (V.normalDilationEquiv ht).surjective
+
 /-- The inverse of the normal dilation by `t ≠ 0` is the normal dilation by `t⁻¹`. -/
 @[simp]
 theorem normalDilationEquiv_symm {t : ℝ} (ht : t ≠ 0) :

@@ -294,7 +294,9 @@ theorem uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le (hη : ContDiff ℝ 
           V.uniformlyLocalMixedSemiclassicalSobolevNorm j h χ f :=
   V.uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le_of_tsupport_subset hη hηR hηB hχ hχc hχ1
     hf hh hΦ' hK.lipschitzOnWith (fun x _ ↦ hconj x)
-    ((subset_univ _).trans (V.normalDilation_image_top hh.ne').superset) hb
+    (by
+      rw [Opens.coe_top, image_univ_of_surjective (V.normalDilation_surjective hh.ne')]
+      exact subset_univ _) hb
 
 /-- **Equivalence of the uniformly local mixed norms under a change of tube chart.** Let `Ψ` be a
 right inverse of a map `Φ` (`Φ (Ψ y) = y`), read in the rescaled normal coordinate
