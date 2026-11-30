@@ -155,7 +155,7 @@ theorem pathAlmostComplex_pathHamiltonian_eq_pairOfPants_endData {J₀ : AlmostC
       hJeq hJeq' hz ((max_le hR₁ hR₁').trans hzR)
     obtain ⟨hs, ht⟩ := hK q z hz (hR₁.trans hzR)
     obtain ⟨hs', ht'⟩ := hK' q z hz (hR₁'.trans hzR)
-    exact ⟨funext fun y ↦ pathAlmostComplex_of_eq h₀ σ (congrFun hJz y),
+    exact ⟨pathAlmostComplex_eq_of_eqOn h₀ (Set.eqOn_singleton.2 hJz) σ rfl,
       pathHamiltonian_of_eq σ (hs.trans hs'.symm), pathHamiltonian_of_eq σ (ht.trans ht'.symm)⟩
   refine ⟨fun q ζ hζ ↦ ?_, fun q z hz hzR ↦ ?_, fun q z hz hzR ↦ ?_⟩
   · have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := q) (hR.trans_le hζ)
