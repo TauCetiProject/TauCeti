@@ -32,10 +32,6 @@ the standard conventions require.
   sum of the inner products pulled back from the two factors.
 * `TauCeti.stdSymplecticForm_smul`: acting on both factors by the same isometry of `V` fixing
   the origin, such as a rotation of a complex inner product space, preserves `ω₀`.
-* `TauCeti.stdSymplecticForm_prodMap`: a product map `(x, z) ↦ (P x, Q z)` with
-  `⟪P x, Q z⟫ = ⟪x, z⟫` preserves `ω₀`.
-* `TauCeti.stdSymplecticForm_add_smul`: if `id + N` preserves `ω₀` and `N` takes values in
-  `0 × V`, then so do the shears `id + t N`.
 
 The conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Section 2.1, where `(ℝ^{2n}, ω₀, J₀)` is the standard compatible model.
@@ -143,26 +139,5 @@ theorem stdSymplecticForm_smul {M : Type*} [SMulZeroClass M V] [IsIsometricSMul 
     real_inner_map_map_of_dist_map_eq (s := Set.univ) (g := (g • ·)) trivial (smul_zero g)
       (fun z _ w _ ↦ dist_smul g z w) trivial trivial
   simp only [stdSymplecticForm_apply, Prod.smul_fst, Prod.smul_snd, h]
-
-/-- A product map `(x, z) ↦ (P x, Q z)` with `⟪P x, Q z⟫ = ⟪x, z⟫` preserves the standard
-symplectic form; for instance `Q = P'†` with `P' ∘ P = id`. -/
-theorem stdSymplecticForm_prodMap {P Q : V → V} (hPQ : ∀ x z, ⟪P x, Q z⟫_ℝ = ⟪x, z⟫_ℝ)
-    (v w : V × V) :
-    stdSymplecticForm (Prod.map P Q v) (Prod.map P Q w) = stdSymplecticForm v w := by
-  have hQP (x z : V) : ⟪Q z, P x⟫_ℝ = ⟪z, x⟫_ℝ := by rw [real_inner_comm, hPQ, real_inner_comm]
-  simp only [stdSymplecticForm_apply, Prod.map_fst, Prod.map_snd, hPQ, hQP]
-
-/-- **Symplectic shears.** If `id + N` preserves the standard symplectic form of `V × V` and `N`
-takes values in `0 × V`, then so does `id + t N` for every `t`. -/
-theorem stdSymplecticForm_add_smul {N : V × V → V × V} (hN : ∀ v, (N v).1 = 0)
-    (hω : ∀ v w, stdSymplecticForm (v + N v) (w + N w) = stdSymplecticForm v w) (t : ℝ)
-    (v w : V × V) :
-    stdSymplecticForm (v + t • N v) (w + t • N w) = stdSymplecticForm v w := by
-  have h := hω v w
-  simp only [stdSymplecticForm_apply, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
-    hN, smul_zero, add_zero, inner_add_left, inner_add_right, inner_smul_left,
-    inner_smul_right] at h ⊢
-  simp only [RCLike.conj_to_real]
-  linear_combination t * h
 
 end TauCeti

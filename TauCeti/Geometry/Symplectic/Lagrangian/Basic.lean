@@ -74,8 +74,7 @@ dimension count but no isotropic/Lagrangian vocabulary, which this file supplies
 * `TauCeti.SymplecticForm.isLagrangian_bot_iff` and `isLagrangian_top_iff`: the zero subspace, or
   the whole space, is Lagrangian exactly when the ambient space is zero.
 * `TauCeti.SymplecticForm.isLagrangian_prod_top_bot` and `isLagrangian_prod_bot_top`: the two
-  coordinate factors of the standard model `V × V` are Lagrangian, and `isLagrangian_range_inr`
-  states the second for the range of `LinearMap.inr`.
+  coordinate factors of the standard model `V × V` are Lagrangian.
 
 The conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Section 2.3.
@@ -521,16 +520,6 @@ lemma isLagrangian_prod_bot_top :
   · have hy1 : y.1 = 0 := (Submodule.mem_bot ℝ).1 (Submodule.mem_prod.1 hy).1
     have hx1 : x.1 = 0 := (Submodule.mem_bot ℝ).1 h.1
     simp [hy1, hx1]
-
-/-- The coordinate subspace `0 × V`, the range of `LinearMap.inr`, is Lagrangian for the standard
-symplectic form. -/
-lemma isLagrangian_range_inr :
-    (stdSymplecticForm (V := V)).IsLagrangian (LinearMap.range (LinearMap.inr ℝ V V)) := by
-  have h0V : LinearMap.range (LinearMap.inr ℝ V V) = (⊥ : Submodule ℝ V).prod ⊤ := by
-    ext ⟨a, b⟩
-    simp [eq_comm]
-  rw [h0V]
-  exact isLagrangian_prod_bot_top
 
 end StandardModel
 
