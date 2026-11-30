@@ -39,10 +39,9 @@ theorem etaleAt_genericPoint_iff_isSeparable_functionField [LocallyOfFiniteType 
   rw [← f.formallyUnramified_stalkMap_genericPoint_iff_isSeparable_functionField]
   refine ⟨fun ⟨U, hxU, _⟩ ↦ f.formallyUnramified_stalkMap_of_isOpenImmersion_comp
     U.ι ⟨genericPoint X, hxU⟩, fun hfu ↦ ?_⟩
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f (genericPoint X))) isOpen_univ
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (U.is_open'.preimage f.continuous)
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset
+    (TopologicalSpace.Opens.mem_top (f (genericPoint X)))
+  obtain ⟨V, hV, hxV, hVU⟩ := exists_isAffineOpen_mem_and_subset (f.mem_preimage.mpr hxU)
   have : Nonempty U := ⟨⟨_, hxU⟩⟩
   have : Nonempty V := ⟨⟨_, hxV⟩⟩
   have := f.finiteType_appLE hU hV hVU
