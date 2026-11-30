@@ -514,8 +514,8 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
     (AlgEquiv.ext_iff.mp hτ (φ₀ ⟨x, hxL⟩)).trans
       (frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self hf hpow j)
   have hval := congrArg Subtype.val (h1.symm.trans h2)
-  simp only [ψ₀, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hφ_val, ← map_pow] at hval
-  rw [← IntermediateField.algebraMap_apply, AlgEquiv.restrictNormal_commutes] at hval
+  simp only [ψ₀, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hφ_val, AlgEquiv.restrictNormal_apply,
+    ← map_pow] at hval
   exact ι.injective hval
 
 variable {K Ω} in
