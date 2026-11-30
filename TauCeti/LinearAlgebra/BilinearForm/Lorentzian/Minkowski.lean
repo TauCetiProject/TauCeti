@@ -84,7 +84,9 @@ theorem minkowskiForm_apply_self (v : ℝ × E) : minkowskiForm E v v = -v.1 ^ 2
 
 /-- The Minkowski form is symmetric. -/
 theorem isSymm_minkowskiForm : (minkowskiForm E).IsSymm :=
-  ⟨lorentzForm_comm⟩
+  ⟨fun v w ↦ by
+    rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply,
+      ContinuousLinearMap.toBilinForm_apply, lorentzForm_comm]⟩
 
 /-- The Minkowski form of a finite-dimensional inner product space is Lorentzian: the time
 direction `(1, 0)` has square `-1` and the form is the inner product on its orthogonal complement
