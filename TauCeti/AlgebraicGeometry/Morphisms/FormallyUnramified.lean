@@ -23,7 +23,7 @@ A morphism locally of finite type is formally unramified exactly when its residu
 are formally unramified. Thus relative unramifiedness can be established by calculations over
 fields, even over a nonreduced or nonnoetherian base and without flatness.
 
-The affine case uses `Algebra.FormallyUnramified.of_formallyUnramified_baseChange_field`.
+The affine case uses `Algebra.FormallyUnramified.of_formallyUnramified_fiber`.
 The passage between arbitrary field-valued points and residue-field fibres uses Mathlib's
 factorization of a field-valued point through the residue field of its image.
 
@@ -116,20 +116,20 @@ theorem Scheme.Hom.formallyUnramified_of_formallyUnramified_baseChange_field
   algebraize [φ.hom]
   rw [HasRingHomProperty.Spec_iff (P := @FormallyUnramified),
     ← RingHom.algebraMap_toAlgebra φ.hom, RingHom.formallyUnramified_algebraMap]
-  refine Algebra.FormallyUnramified.of_formallyUnramified_baseChange_field fun K _ _ ↦ ?_
-  have hK := h K (Spec.map (CommRingCat.ofHom (algebraMap R K)))
+  refine Algebra.FormallyUnramified.of_formallyUnramified_fiber fun p _ ↦ ?_
+  have hK := h p.ResidueField (Spec.map (CommRingCat.ofHom (algebraMap R p.ResidueField)))
   have hφ : φ = CommRingCat.ofHom (algebraMap R S) := by
     ext
     simp [RingHom.algebraMap_toAlgebra]
-  rw [hφ, ← pullbackSpecIso_hom_snd R S K] at hK
+  rw [hφ, ← pullbackSpecIso_hom_snd R S p.ResidueField] at hK
   have hmap := (MorphismProperty.cancel_left_of_respectsIso (P := @FormallyUnramified.{u})
-    (pullbackSpecIso R S K).hom _).mp hK
-  let : Algebra K (S ⊗[R] K) := Algebra.TensorProduct.rightAlgebra
+    (pullbackSpecIso R S p.ResidueField).hom _).mp hK
+  let : Algebra p.ResidueField (S ⊗[R] p.ResidueField) := Algebra.TensorProduct.rightAlgebra
   rw [HasRingHomProperty.Spec_iff (P := @FormallyUnramified),
     CommRingCat.hom_ofHom, ← Algebra.TensorProduct.algebraMap_eq_includeRight,
     RingHom.formallyUnramified_algebraMap] at hmap
-  let e : S ⊗[R] K ≃ₐ[K] K ⊗[R] S :=
-    { __ := Algebra.TensorProduct.comm R S K, commutes' _ := by
+  let e : S ⊗[R] p.ResidueField ≃ₐ[p.ResidueField] p.Fiber S :=
+    { __ := Algebra.TensorProduct.comm R S p.ResidueField, commutes' _ := by
         simp [Algebra.TensorProduct.algebraMap_eq_includeRight] }
   exact Algebra.FormallyUnramified.of_equiv e
 

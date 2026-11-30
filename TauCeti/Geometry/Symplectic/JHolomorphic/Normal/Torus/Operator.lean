@@ -62,8 +62,10 @@ compact (`TauCeti.FiniteBundleAtlas.nonempty`), for instance when `Λ` is a full
   `χ`, when the normal operator has no nonzero solution twisted by `χ`
   (`TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_signTwisted`).
 
-The index itself, which is `0` by the Riemann–Roch theorem for the trivial line over a torus, and
-the determinant lines of these realizations are not computed here. For the square torus, modelled
+The index itself is `0`, by the Riemann–Roch theorem for the trivial line over a torus, for every
+full lattice (`TauCeti.index_torusCauchyRiemannSobolevL_eq_zero` in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Index`); the determinant lines of these
+realizations are not computed here. For the square torus, modelled
 as the product of two circles, the kernel and cokernel of `∂bar` on smooth sections are computed by
 Fourier series in `TauCeti.UnitAddTorus.finrank_ker_sub_finrank_cokernel_cauchyRiemannOperatorₗ`.
 
