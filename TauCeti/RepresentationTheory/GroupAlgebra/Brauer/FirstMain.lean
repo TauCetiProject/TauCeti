@@ -38,7 +38,8 @@ of the inverse with `Br_D`, come from Brauer's formula `Br_D(e_B) = ∑_{b^G = B
   block of `k[N_G(D)]` with defect group `D` inducing `B`;
   `TauCeti.IsBlockIdempotent.isInducedBlock_iff_brauerCorrespondent_eq` characterizes it.
 * `TauCeti.brauerCorrespondence`: Brauer's first main theorem, the bijection `B ↦ Br_D(e_B)`,
-  with `TauCeti.coe_brauerCorrespondence_apply`, `TauCeti.brauerCorrespondence_apply_eq_iff` and
+  with `TauCeti.coe_brauerCorrespondence_apply`, `TauCeti.brauerCorrespondence_apply_eq_iff`,
+  `TauCeti.brauerCorrespondence_apply_eq_iff_brauerCorrespondent_mul_ne_zero` and
   `TauCeti.brauerCorrespondence_symm_apply_eq_iff`.
 
 ## References
@@ -400,6 +401,25 @@ theorem brauerCorrespondence_symm_apply_eq_iff
       IsInducedBlock k (Subgroup.normalizer (D : Set G)).subtype
         (Subgroup.normalizer (D : Set G)).subtype_injective b B := by
   rw [Equiv.symm_apply_eq, eq_comm, brauerCorrespondence_apply_eq_iff]
+
+/-- The Brauer correspondent of `B` is the block `b` with defect group `D` such that
+`Br_D(e_B) e_b ≠ 0`. -/
+theorem brauerCorrespondence_apply_eq_iff_brauerCorrespondent_mul_ne_zero
+    {B : {B : Subalgebra.center k (MonoidAlgebra k G) //
+        IsBlockIdempotent B ∧ IsDefectGroup k p (B : MonoidAlgebra k G) D}}
+    {b : {b : Subalgebra.center k (MonoidAlgebra k (Subgroup.normalizer (D : Set G))) //
+        IsBlockIdempotent b ∧ IsDefectGroup k p (b : MonoidAlgebra k (Subgroup.normalizer
+          (D : Set G))) (D.subgroupOf (Subgroup.normalizer (D : Set G)))}} :
+    brauerCorrespondence k p D B = b ↔
+      brauerCorrespondent (Subgroup.centralizer_le_normalizer (D : Set G))
+          (B : MonoidAlgebra k G) * (b : MonoidAlgebra k (Subgroup.normalizer (D : Set G))) ≠
+        0 := by
+  rw [← coe_brauerCorrespondence_apply]
+  refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext <| (brauerCorrespondence k p D B).property.1
+    |>.eq_of_commute_of_mul_ne_zero b.property.1 (Commute.all _ _) fun h0 ↦ h ?_⟩
+  · rw [h, ← Subalgebra.coe_mul, b.property.1.isIdempotentElem.eq]
+    exact_mod_cast b.property.1.ne_zero
+  · rw [← Subalgebra.coe_mul, h0, ZeroMemClass.coe_zero]
 
 end Correspondence
 
