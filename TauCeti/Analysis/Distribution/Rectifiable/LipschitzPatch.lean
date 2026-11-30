@@ -7,13 +7,11 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.NormDet
 public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Calculus.FDeriv.OrientedFrame
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
-import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
-import TauCeti.MeasureTheory.Function.SpecialFunctions.GramSchmidt
 import TauCeti.Topology.MetricSpace.Antilipschitz
 
 /-!
@@ -28,17 +26,15 @@ the derivative of `f`.
 
 The construction first treats regular patches, those differentiable with injective derivative
 at every point of `s`. There the derivative orients the image: normalized Gram–Schmidt gives a
-measurable orthonormal frame on the image, with its orientation fixed by the derivative wedge,
-and the area formula transfers the integral of a test form on that frame to the parametrizing
-domain. The general patch, globally Lipschitz and antilipschitz on `s`, needs no
-differentiability or injective-derivative hypothesis: restricting to the points where the
-Jacobian is nonzero reduces it to a regular patch, and the discarded points contribute nothing
-to the pullback integral.
+measurable orthonormal frame on the image, with its orientation fixed by the derivative wedge
+(`TauCeti.exists_measurable_oriented_frame_of_continuousOn`), and the area formula transfers
+the integral of a test form on that frame to the parametrizing domain. The general patch,
+globally Lipschitz and antilipschitz on `s`, needs no differentiability or injective-derivative
+hypothesis: restricting to the points where the Jacobian is nonzero reduces it to a regular
+patch, and the discarded points contribute nothing to the pullback integral.
 
 ## Main results
 
-* `Distribution.exists_measurable_oriented_frame_of_continuousOn`: a measurable orthonormal
-  frame on the image of a regular patch, with the derivative's span and orientation.
 * `Distribution.exists_isIntegerRectifiable_of_bilipschitz_of_injective_fderiv`: a regular
   bi-Lipschitz patch with image of finite Hausdorff measure defines an integer-rectifiable
   current acting by the pullback integral.
@@ -64,45 +60,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   [MeasurableSpace V] [BorelSpace V] {k : ℕ}
 
 local notation "D" => EuclideanSpace ℝ (Fin k)
-
-/-- An injective continuous parametrization with injective derivatives has a measurable oriented
-orthonormal frame on its image. The frame pairs with test forms via the derivative and its
-Jacobian, in any ambient dimension. -/
-theorem exists_measurable_oriented_frame_of_continuousOn {f : D → V} {s : Set D}
-    (hf : ContinuousOn f s) (hs : MeasurableSet s) (hi : InjOn f s)
-    (hD : ∀ x ∈ s, Injective (fderiv ℝ f x)) :
-    ∃ τ : V → Fin k → V, Measurable τ ∧
-      (∀ y ∈ f '' s, Orthonormal ℝ (τ y)) ∧
-      ∀ x ∈ s, Submodule.span ℝ (range (τ (f x))) = (fderiv ℝ f x).range ∧
-        ∀ ω : V [⋀^Fin k]→L[ℝ] ℝ,
-          ω (fderiv ℝ f x ∘ EuclideanSpace.basisFun (Fin k) ℝ) =
-            (fderiv ℝ f x).normDet * ω (τ (f x)) := by
-  let b := EuclideanSpace.basisFun (Fin k) ℝ
-  let v (i : Fin k) (x : D) := fderiv ℝ f x (b i)
-  let A (x : s) := InnerProductSpace.gramSchmidtNormed ℝ (fun i ↦ v i x)
-  have hm (i : Fin k) : Measurable (v i) :=
-    measurable_fderiv_apply_const ℝ f (b i)
-  have hA : Measurable A := by
-    refine Measurable.of_eval fun i ↦ ?_
-    exact (Measurable.gramSchmidtNormed hm i).comp measurable_subtypeVal
-  have he := hf.measurableEmbedding hs hi
-  obtain ⟨τ, hτm, hτ⟩ := he.exists_measurable_extend hA (fun _ ↦ ⟨0⟩)
-  have hτ_at (x : D) (hx : x ∈ s) : τ (f x) = A ⟨x, hx⟩ :=
-    congrFun hτ ⟨x, hx⟩
-  have hA_at (x : D) (hx : x ∈ s) :
-      A ⟨x, hx⟩ = InnerProductSpace.gramSchmidtNormed ℝ (⇑(fderiv ℝ f x) ∘ b) := rfl
-  refine ⟨τ, hτm, ?_, ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩
-    rw [hτ_at x hx]
-    exact InnerProductSpace.gramSchmidtNormed_orthonormal
-      (b.toBasis.linearIndependent.map_injOn (fderiv ℝ f x).toLinearMap (hD x hx).injOn)
-  · intro x hx
-    rw [hτ_at x hx, hA_at x hx]
-    refine ⟨?_, fun ω ↦
-      ω.apply_comp_orthonormalBasis_eq_normDet_mul_gramSchmidtNormed (fderiv ℝ f x).toLinearMap b⟩
-    rw [InnerProductSpace.span_gramSchmidtNormed_range, InnerProductSpace.span_gramSchmidt]
-    simpa only [OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe] using
-      (b.toBasis.range_eq_span_comp (fderiv ℝ f x).toLinearMap).symm
 
 /-- Integration over one regular bi-Lipschitz patch of finite Hausdorff measure defines an
 integer-rectifiable current. Its evaluation is the integral of the pulled-back test form
