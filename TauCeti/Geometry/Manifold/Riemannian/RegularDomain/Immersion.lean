@@ -56,38 +56,6 @@ namespace TauCeti
 
 open TauCeti.Manifold
 
-section Composite
-
-variable {n : ℕ} {M : Type*} [TopologicalSpace M]
-  [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {j : M → N}
-
-/-- The boundary of `M` mapped into `N` by `j` is `C²`: `j ∘ ι` is `C²` for a `C²` map `j`. -/
-theorem contMDiff_comp_subtypeVal_boundary [IsManifold (𝓡∂ (n + 1)) 2 M]
-    (hj : ContMDiff (𝓡∂ (n + 1)) J 2 j) :
-    ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J 2
-      (j ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) :=
-  hj.comp (isImmersion_subtypeVal_boundary (n := n) (k := 2) M).contMDiff
-
-/-- The differential of `j ∘ ι` at a boundary point is `dj ∘ dι`. -/
-theorem mfderiv_comp_subtypeVal_boundary [IsManifold (𝓡∂ (n + 1)) 1 M]
-    {q : (𝓡∂ (n + 1)).boundary M} (hj : MDifferentiableAt (𝓡∂ (n + 1)) J j q)
-    (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-    mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J
-        (j ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) q u =
-      mfderiv (𝓡∂ (n + 1)) J j q
-        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u) := by
-  have hι : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-      (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q :=
-    ((isImmersion_subtypeVal_boundary (n := n) (k := 1) M).contMDiff q).mdifferentiableAt
-      one_ne_zero
-  rw [mfderiv_comp q hj hι, ContinuousLinearMap.comp_apply]
-
-end Composite
-
 section Isometry
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M]
@@ -118,13 +86,17 @@ theorem IsBoundaryDefiningFunctionOn.immersionSecondFundamentalFormAt_comp_subty
   have := isManifold_boundary (n := n) (k := 2) M
   have : IsManifold (𝓡∂ (n + 1)) 1 M := IsManifold.of_le (n := 2) (by norm_num)
   have hj1 : MDifferentiableAt (𝓡∂ (n + 1)) J j q := hj.mdifferentiableAt q
+  have hι : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+      (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q :=
+    ((isImmersion_subtypeVal_boundary (n := n) (k := 1) M).contMDiff q).mdifferentiableAt
+      one_ne_zero
   have hg : ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J 2
       (j ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) q :=
-    contMDiff_comp_subtypeVal_boundary (hj.contMDiff.of_le (by simp)) q
+    (hj.contMDiff.of_le (by simp)).comp_subtypeVal_boundary q
   have hinj : Function.Injective (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) J
       (j ∘ (Subtype.val : (𝓡∂ (n + 1)).boundary M → M)) q) := by
     intro u₁ u₂ h
-    rw [mfderiv_comp_subtypeVal_boundary hj1, mfderiv_comp_subtypeVal_boundary hj1] at h
+    rw [mfderiv_comp_apply q hj1 hι, mfderiv_comp_apply q hj1 hι] at h
     exact injective_mfderiv_subtypeVal_boundary q
       ((hj.isInvertible_mfderiv q).injective h)
   have hF : finrank ℝ F = n + 1 := by
@@ -142,8 +114,7 @@ theorem IsBoundaryDefiningFunctionOn.immersionSecondFundamentalFormAt_comp_subty
   rw [immersionSecondFundamentalFormAt_eq_smul_mgradient hg hline hρ hlevel hne,
     hρU.mfderiv_inwardUnitNormal_of_comp hj hqU (hρ.mdifferentiableAt (by norm_num)),
     hρU.boundarySecondFundamentalForm_apply_of_comp hj hqU hρ, smul_smul,
-    mfderiv_comp_subtypeVal_boundary hj1, mfderiv_comp_subtypeVal_boundary hj1,
-    Function.comp_apply]
+    mfderiv_comp_apply q hj1 hι, mfderiv_comp_apply q hj1 hι, Function.comp_apply]
   congr 1
   field_simp
 
