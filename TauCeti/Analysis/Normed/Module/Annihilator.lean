@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.HahnBanach
-public import Mathlib.Analysis.LocallyConvex.WithSeminorms
+public import TauCeti.Analysis.LocallyConvex.Bipolar
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.Topology.Algebra.Module.Orthogonal
-import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
@@ -38,7 +37,7 @@ application, `ContinuousLinearMap.surjective_smul_add_apply_iff` decides when th
 Over the real or complex field, a weak sum of a subfamily lies in the closed linear span of the
 family (`TauCeti.mem_topologicalClosure_span_range_of_forall_hasSum_indicator`).
 
-The double-annihilator identity uses `RCLike.geometric_hahn_banach_closed_point`.
+The double-annihilator identity follows from `AbsConvex.bipolar_eq_closure`.
 The distance formula instead uses `exists_dual_vector''`, the norming-functional form of
 Hahn–Banach, on the seminormed quotient. Both results apply to nonclosed subspaces.
 
@@ -70,20 +69,6 @@ theorem isClosed_orthogonalBilin_topDualPairing_flip (S : Submodule 𝕜 E) :
     IsClosed (S.orthogonalBilin (topDualPairing 𝕜 E).flip : Set (StrongDual 𝕜 E)) :=
   S.isClosed_orthogonalBilin _ fun x _ ↦ (ContinuousLinearMap.apply 𝕜 𝕜 x).continuous
 
-/-- Passing to norm closure does not change the continuous annihilator. -/
-@[simp]
-theorem orthogonalBilin_topologicalClosure_topDualPairing_flip (S : Submodule 𝕜 E) :
-    S.topologicalClosure.orthogonalBilin (topDualPairing 𝕜 E).flip =
-      S.orthogonalBilin (topDualPairing 𝕜 E).flip := by
-  apply le_antisymm (Submodule.orthogonalBilin_le S.le_topologicalClosure)
-  intro f hf
-  simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply] at hf ⊢
-  intro x hx
-  have hker : S ≤ LinearMap.ker (f : E →ₗ[𝕜] 𝕜) := fun y hy => by
-    simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using hf y hy
-  simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using
-    S.topologicalClosure_minimal hker f.isClosed_ker hx
-
 /-- A finite-dimensional subspace of the strong dual is the continuous annihilator of its
 preannihilator: the continuous form of `Subspace.dualCoannihilator_dualAnnihilator_eq`. -/
 @[simp]
@@ -100,40 +85,6 @@ theorem orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensio
   rw [Subspace.dualCoannihilator_dualAnnihilator_eq] at hW
   obtain ⟨g, hg, hgψ⟩ := hW
   rwa [← ContinuousLinearMap.coe_injective hgψ]
-
-/-- Over real or complex scalars, the preannihilator of the continuous annihilator of `S`
-is its closure in a polynormable space. -/
-@[simp]
-theorem orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
-    {𝕜 V : Type*} [NormedField 𝕜] [IsRCLikeNormedField 𝕜] [AddCommGroup V]
-    [TopologicalSpace V] [ContinuousAdd V] [Module 𝕜 V] [PolynormableSpace 𝕜 V]
-    (S : Submodule 𝕜 V) :
-    (S.orthogonalBilin (topDualPairing 𝕜 V).flip).orthogonalBilin (topDualPairing 𝕜 V) =
-      S.topologicalClosure := by
-  apply le_antisymm
-  · let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-    let : Module ℝ V := Module.restrictScalars ℝ 𝕜 V
-    let : IsScalarTower ℝ 𝕜 V := IsScalarTower.restrictScalars ℝ 𝕜 V
-    let : IsTopologicalAddGroup V := PolynormableSpace.isTopologicalAddGroup 𝕜 V
-    let : LocallyConvexSpace ℝ V := (PolynormableSpace.withSeminorms 𝕜 V).toLocallyConvexSpace
-    intro x hx
-    by_contra h
-    obtain ⟨f, u, hfu, hfx⟩ := RCLike.geometric_hahn_banach_closed_point (𝕜 := 𝕜)
-      (S.topologicalClosure.restrictScalars ℝ).convex S.isClosed_topologicalClosure h
-    have hfa : f ∈ S.orthogonalBilin (topDualPairing 𝕜 V).flip := by
-      simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply]
-      intro y hy
-      by_contra hn
-      have hm := hfu _ (S.le_topologicalClosure (S.smul_mem (((u + 1 : ℝ) : 𝕜) / f y) hy))
-      rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hn, RCLike.ofReal_re] at hm
-      linarith
-    have hzero : f x = 0 := hx f hfa
-    exact (lt_irrefl (RCLike.re (0 : 𝕜))) (by
-      simpa only [hzero, map_zero] using (hfu 0 S.topologicalClosure.zero_mem).trans hfx)
-  · refine S.topologicalClosure_minimal ?_ (Submodule.isClosed_orthogonalBilin _ _
-      fun f _ ↦ f.continuous)
-    simpa only [LinearMap.flip_flip] using
-      S.le_orthogonalBilin_flip_orthogonalBilin (B := (topDualPairing 𝕜 V).flip)
 
 section RCLike
 

@@ -122,9 +122,10 @@ polynormable double-annihilator identity
 theorem topologicalClosure_range_eq_orthogonalBilin_ker_precomp
     [NormedField 𝕜] [IsRCLikeNormedField 𝕜]
     [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
-    [AddCommGroup F] [TopologicalSpace F] [ContinuousAdd F] [Module 𝕜 F]
+    [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F]
     [PolynormableSpace 𝕜 F] (T : E →L[𝕜] F) :
-    T.range.topologicalClosure =
+    @Submodule.topologicalClosure 𝕜 F _ _ _ _ _
+      (PolynormableSpace.isTopologicalAddGroup 𝕜 F).toContinuousAdd T.range =
       (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).ker.orthogonalBilin
         (topDualPairing 𝕜 F) := by
   rw [T.ker_precomp_eq_orthogonalBilin_range]
