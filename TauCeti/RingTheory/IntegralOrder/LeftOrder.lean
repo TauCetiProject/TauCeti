@@ -116,7 +116,9 @@ of `M` with the `R`-algebra structure added. -/
 @[simp]
 theorem toSubring_leftOrder (M : Submodule R E) :
     M.leftOrder.toSubring = M.toAddSubgroup.multiplierRing E :=
-  SetLike.ext fun _ => (AddSubgroup.mem_multiplierRing (R := E) (W := M.toAddSubgroup)).symm
+  SetLike.ext fun _ => by
+    simp only [Subalgebra.mem_toSubring, mem_leftOrder_iff, AddSubgroup.mem_multiplierRing,
+      Submodule.mem_toAddSubgroup, smul_eq_mul]
 
 end Ring
 

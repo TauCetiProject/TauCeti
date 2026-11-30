@@ -38,6 +38,31 @@ open scoped Pointwise
 
 namespace TauCeti
 
+/-- If products of generators lie in their additive closure, then that additive closure is
+closed under multiplication. Only the two distributive laws are needed: the additive group need not
+be commutative, and `0 * x = 0` and `(-x) * y = -(x * y)` follow from distributivity. -/
+theorem _root_.AddSubgroup.mul_mem_closure_of_mul_mem {R : Type*} [AddGroup R] [Mul R]
+    [LeftDistribClass R] [RightDistribClass R] {s : Set R}
+    (hs : ∀ x ∈ s, ∀ y ∈ s, x * y ∈ AddSubgroup.closure s) {x y : R}
+    (hx : x ∈ AddSubgroup.closure s) (hy : y ∈ AddSubgroup.closure s) :
+    x * y ∈ AddSubgroup.closure s := by
+  have zero_mul' (a : R) : 0 * a = 0 := by
+    simpa using (add_mul (0 : R) 0 a).symm
+  have mul_zero' (a : R) : a * 0 = 0 := by
+    simpa using (mul_add a (0 : R) 0).symm
+  have neg_mul' (a b : R) : -a * b = -(a * b) :=
+    eq_neg_of_add_eq_zero_left (by rw [← add_mul, neg_add_cancel, zero_mul'])
+  have mul_neg' (a b : R) : a * -b = -(a * b) :=
+    eq_neg_of_add_eq_zero_left (by rw [← mul_add, neg_add_cancel, mul_zero'])
+  induction hx, hy using AddSubgroup.closure_induction₂ with
+  | mem x y hx hy => exact hs x hx y hy
+  | zero_left => simpa only [zero_mul'] using zero_mem _
+  | zero_right => simpa only [mul_zero'] using zero_mem _
+  | add_left _ _ _ _ _ _ hx hy => simpa only [add_mul] using add_mem hx hy
+  | add_right _ _ _ _ _ _ hx hy => simpa only [mul_add] using add_mem hx hy
+  | neg_left _ _ _ _ hx => simpa only [neg_mul'] using neg_mem hx
+  | neg_right _ _ _ _ hx => simpa only [mul_neg'] using neg_mem hx
+
 variable {R : Type*} [NonUnitalNonAssocRing R]
 
 /-- The product of two additive closures is the additive closure of the pairwise products.
@@ -51,21 +76,6 @@ theorem _root_.AddSubgroup.closure_mul_closure (S T : Set R) :
     AddSubmonoid.closure_union, AddSubmonoid.closure_neg,
     AddSubmonoid.sup_mul, AddSubmonoid.mul_sup, AddSubmonoid.closure_mul_closure,
     neg_mul, mul_neg, AddSubmonoid.neg_sup, neg_neg, sup_idem, sup_comm]
-
-/-- If products of generators lie in their additive closure, then that additive closure is
-closed under multiplication. -/
-theorem _root_.AddSubgroup.mul_mem_closure_of_mul_mem {s : Set R}
-    (hs : ∀ x ∈ s, ∀ y ∈ s, x * y ∈ AddSubgroup.closure s) {x y : R}
-    (hx : x ∈ AddSubgroup.closure s) (hy : y ∈ AddSubgroup.closure s) :
-    x * y ∈ AddSubgroup.closure s := by
-  induction hx, hy using AddSubgroup.closure_induction₂ with
-  | mem x y hx hy => exact hs x hx y hy
-  | zero_left => simp
-  | zero_right => simp
-  | add_left _ _ _ _ _ _ hx hy => simpa [add_mul] using AddSubgroup.add_mem _ hx hy
-  | add_right _ _ _ _ _ _ hx hy => simpa [mul_add] using AddSubgroup.add_mem _ hx hy
-  | neg_left _ _ _ _ hx => simpa [neg_mul] using AddSubgroup.neg_mem _ hx
-  | neg_right _ _ _ _ hx => simpa [mul_neg] using AddSubgroup.neg_mem _ hx
 
 /-- If the additive closure of a set contains one and products of generators lie in that closure,
 then it is the underlying additive subgroup of the subring closure of the set. -/
