@@ -417,6 +417,28 @@ theorem betaArcBoundary_eq_zero_iff (c : Point → ℤ) :
     H.betaArcBoundary c = 0 ↔ ∃ b : Fin n → ℤ, ∀ p, c p = b (H.beta p) := by
   simpa [funext_iff] using H.betaNext.forall_comp_symm_sub_eq_zero_iff H.betaNext_isCycleOn c
 
+/-- Summation by parts along the oriented `α`-curves: twice the pairing of the boundary of a
+`1`-chain `c` on the `α`-arcs with `c` itself is minus the sum of the squares of the coefficients
+of that boundary. -/
+theorem two_mul_sum_alphaArcBoundary_mul_self [Fintype Point] (c : Point → ℤ) :
+    2 * ∑ q, H.alphaArcBoundary c q * c q = -∑ q, H.alphaArcBoundary c q ^ 2 := by
+  rw [Finset.mul_sum, eq_neg_iff_add_eq_zero, ← Finset.sum_add_distrib]
+  calc _ = ∑ q, (c (H.alphaNext.symm q) ^ 2 - c q ^ 2) :=
+        Finset.sum_congr rfl fun q _ => by rw [alphaArcBoundary_apply]; ring
+    _ = 0 := by
+      rw [Finset.sum_sub_distrib, Equiv.sum_comp H.alphaNext.symm fun q => c q ^ 2, sub_self]
+
+/-- Summation by parts along the oriented `β`-curves: twice the pairing of the boundary of a
+`1`-chain `c` on the `β`-arcs with `c` itself is minus the sum of the squares of the coefficients
+of that boundary. -/
+theorem two_mul_sum_betaArcBoundary_mul_self [Fintype Point] (c : Point → ℤ) :
+    2 * ∑ q, H.betaArcBoundary c q * c q = -∑ q, H.betaArcBoundary c q ^ 2 := by
+  rw [Finset.mul_sum, eq_neg_iff_add_eq_zero, ← Finset.sum_add_distrib]
+  calc _ = ∑ q, (c (H.betaNext.symm q) ^ 2 - c q ^ 2) :=
+        Finset.sum_congr rfl fun q _ => by rw [betaArcBoundary_apply]; ring
+    _ = 0 := by
+      rw [Finset.sum_sub_distrib, Equiv.sum_comp H.betaNext.symm fun q => c q ^ 2, sub_self]
+
 end Boundary
 
 section Domain

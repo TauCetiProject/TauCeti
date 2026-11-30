@@ -39,8 +39,10 @@ periodic domain has Maslov index zero
 Maslov index of a periodic domain is the evaluation of `c₁` of the spin^c structure of the
 generator (not formalized here), so this is the case of torsion spin^c structures, the case in
 which Ozsváth and Szabó grade the generators by integers. The grading is
-`ℚ`-valued here because the combinatorial Maslov index is a rational number; the Maslov component
-of a knot grading is an integer-valued example
+`ℚ`-valued here because the combinatorial Maslov index is defined in `ℚ`, although its value on
+every domain is an integer
+(`TauCeti.HeegaardRegionSystem.IsDomainBetween.exists_maslovIndex_eq_intCast`); the Maslov
+component of a knot grading is an integer-valued example
 (`TauCeti.HeegaardRegionSystem.IsKnotGrading.isMaslovGrading`). When a periodic domain has nonzero
 Maslov index there is no Maslov grading, as for the genus-one diagram of `S¹ × S²` with its
 basepoint in a bigon, where two domains from one generator to the other give `μ(D) - 2 n_z(D)`
@@ -58,9 +60,9 @@ domains to a generator `x₀` it exists modulo the periodic Maslov indices at `x
 from `x₀` to itself satisfies the normalization of the relative grading, as in a singly pointed
 diagram (`maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_of_subsingleton`)
 (`TauCeti.HeegaardRegionSystem.exists_coe_sub_eq_of_maslovIndex_sub_two_mul_sum_mem` with
-`Λ` these indices), the multiples of some `d ≥ 0`: this is the relative `ℤ / d(s)` grading of
-Ozsváth and Szabó for a non-torsion spin^c structure `s` (the identification of `d` with the
-divisibility of `c₁(s)` is not formalized here). Modulo `Λ = ⊥` it is a Maslov grading
+`Λ` these indices), the multiples of a natural number `d`: this is the relative `ℤ / d(s)`
+grading of Ozsváth and Szabó for a non-torsion spin^c structure `s` (the identification of `d`
+with the divisibility of `c₁(s)` is not formalized here). Modulo `Λ = ⊥` it is a Maslov grading
 (`isMaslovGradingMod_bot_iff`).
 
 A grading `gr` of the generators grades the chain groups over `𝔽₂ = ZMod 2`:
@@ -229,7 +231,7 @@ whose differences are given by every domain modulo `Λ`,
 classes of the values `gr(x)` in `ℚ ⧸ Λ` matter (`IsMaslovGradingMod.of_coe_eq`). For `Λ = ⊥` this
 is a Maslov grading (`TauCeti.HeegaardRegionSystem.isMaslovGradingMod_bot_iff`). For `Λ` the
 periodic Maslov indices, the multiples of the combinatorial divisibility `d`
-(`exists_nonneg_periodicMaslovIndices_eq_zmultiples`), it is the relative `ℤ / d` grading of
+(`exists_periodicMaslovIndices_eq_zmultiples_natCast`), it is the relative `ℤ / d` grading of
 Ozsváth and Szabó in a non-torsion spin^c sector, which exists on a class of generators joined by
 domains when every domain from a generator of the class to itself satisfies the normalization of
 the relative grading, as in a singly pointed diagram
@@ -474,8 +476,8 @@ joined by domains to `x₀` carry a grading `gr` with `gr(x) - gr(y) ≡ μ(D) -
 `Λ` for every domain `D` from `x` to `y`. When every generator is joined to `x₀`, `gr` is a Maslov
 grading modulo `Λ`.
 
-For `Λ` the periodic Maslov indices at `x₀`, the multiples of some `d ≥ 0`
-(`exists_nonneg_periodicMaslovIndices_eq_zmultiples`), the hypothesis is the normalization of the
+For `Λ` the periodic Maslov indices at `x₀`, the multiples of some natural number `d`
+(`exists_periodicMaslovIndices_eq_zmultiples_natCast`), the hypothesis is the normalization of the
 relative grading at `x₀`, and `gr` is the relative `ℤ / d` grading. On a geometric diagram the
 generators joined to `x₀` are those of one spin^c structure `s` and `d = d(s)` is the
 divisibility of `c₁(s)` (not formalized here). -/
