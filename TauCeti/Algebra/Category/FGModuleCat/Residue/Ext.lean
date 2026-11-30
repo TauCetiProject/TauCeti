@@ -63,7 +63,7 @@ private theorem range_leftComp_residueExtension_f :
   refine LinearMap.range_eq_bot.mpr (LinearMap.ext fun t ↦ ?_)
   have ht : (residueExtension hm hε hε₀).f ≫ t =
       ((residueExtension hm hε hε₀).f ≫ eqToHom hobj) ≫ eqToHom hobj.symm ≫ t := by
-    simp
+    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   rw [Linear.leftComp_apply, LinearMap.zero_apply, ht, residueExtension_f]
   exact residueSequence_f_comp_eq_zero hm hε _
 
@@ -99,6 +99,18 @@ theorem residueExt1Equiv_one :
   rw [residueExt1Equiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, h1,
     Submodule.quotEquivOfEqBot_symm_apply, Extension.homQuotientEquivExt1OfIsProjective_mk,
     Ext1.pushout_id]
+
+/-- The inverse identification sends the pushout of the residue extension along an endomorphism
+`v` to the value of `v` at `1`. -/
+@[simp]
+theorem residueExt1Equiv_symm_mk_pushout (v : residueFG R ⟶ residueFG R) :
+    letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+    (residueExt1Equiv hm hε hε₀).symm ((Ext1.mk (residueExtension hm hε hε₀)).pushout v) =
+      residueEndEquiv R v := by
+  have := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
+  rw [LinearEquiv.symm_apply_eq, residueExt1Equiv, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, Submodule.quotEquivOfEqBot_symm_apply,
+    Extension.homQuotientEquivExt1OfIsProjective_mk]
 
 /-- The class of a scalar is sent to the corresponding multiple of the residue extension. -/
 @[simp]

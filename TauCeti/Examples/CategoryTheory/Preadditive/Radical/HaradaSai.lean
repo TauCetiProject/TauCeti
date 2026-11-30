@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FGModuleCat.HaradaSai
-public import TauCeti.Examples.CategoryTheory.Exact.AlmostSplit
+public import Mathlib.RingTheory.DualNumber
+public import TauCeti.Algebra.Category.FGModuleCat.Residue.AlmostSplit
+import TauCeti.Data.ZMod.LocalRing
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Category.FGModuleCat.End
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
@@ -132,6 +134,6 @@ theorem jacobsonRadicalIdeal_pow_three_eq_bot_and_sq_ne_bot_zmod (p : ℕ) [Fact
       jacobsonRadicalIdeal (FGModuleCat.{0} (ZMod (p ^ 2))) ^ 2 ≠ ⊥ :=
   jacobsonRadicalIdeal_pow_three_eq_bot_and_sq_ne_bot (ZMod.maximalIdeal_prime_pow_eq_span p 2)
     (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
-    (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
+    (ZMod.natCast_ne_zero_sq_of_prime p)
 
 end TauCeti

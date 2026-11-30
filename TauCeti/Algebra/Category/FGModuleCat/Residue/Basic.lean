@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Basic
 public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.Algebra.Category.FGModuleCat.End
+import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
 # The residue sequence of a local ring with principal square-zero maximal ideal
@@ -65,12 +66,8 @@ the end terms in the extension-class criterion for almost-split sequences. -/
 instance : IsLocalRing (End (residueFG R)) := by
   have : IsSimpleModule R (R ⧸ maximalIdeal R) :=
     isSimpleModule_iff_isCoatom.mpr Ideal.IsMaximal.out
-  have : IsLocalRing (Module.End R (R ⧸ maximalIdeal R)) :=
-    .of_isUnit_or_isUnit_one_sub_self fun a ↦ (LinearMap.bijective_or_eq_zero a).elim
-      (fun h ↦ .inl ((Module.End.isUnit_iff a).mpr h)) fun h ↦ .inr (by simp [h])
-  -- `(residueFG R).obj` is `ModuleCat.of R (R ⧸ maximalIdeal R)`, whose carrier is
-  -- `R ⧸ maximalIdeal R` by definition.
-  exact FGModuleCat.isLocalRing_end_iff.mpr ‹IsLocalRing (Module.End R (R ⧸ maximalIdeal R))›
+  -- The endomorphisms of the simple module form a division ring, hence a local ring.
+  exact FGModuleCat.isLocalRing_end_iff.mpr inferInstance
 
 /-- The short complex `R/𝔪 ⟶ R ⟶ R/𝔪` of finitely generated modules, whose first map is
 multiplication by a generator `ε` of the maximal ideal with `ε * ε = 0` and whose second map is the
@@ -138,7 +135,7 @@ theorem residueExtension_obj (hm : maximalIdeal R = .span {ε}) (hε : ε * ε =
 
 /-- The inflation of the residue extension is multiplication by `ε`, after transport along
 `residueExtension_obj`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem residueExtension_f (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) (hε₀ : ε ≠ 0) :
     letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
     (residueExtension hm hε hε₀).f ≫ eqToHom (residueExtension_obj hm hε hε₀) =
@@ -148,7 +145,7 @@ theorem residueExtension_f (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0
 
 /-- The deflation of the residue extension is the quotient map, after transport along
 `residueExtension_obj`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem residueExtension_g (hm : maximalIdeal R = .span {ε}) (hε : ε * ε = 0) (hε₀ : ε ≠ 0) :
     letI := TauCeti.IsLocalRing.isNoetherianRing_of_isNilpotent hm ⟨2, (sq ε).trans hε⟩
     eqToHom (residueExtension_obj hm hε hε₀).symm ≫ (residueExtension hm hε hε₀).g =
@@ -164,6 +161,8 @@ theorem residueSequence_f_comp_eq_zero (hm : maximalIdeal R = .span {ε}) (hε :
   have ht : t.hom.hom (residueMul hm hε 1) = 0 := by
     rw [residueMul_one, ← mul_one ε, ← smul_eq_mul, map_smul,
       smul_residue_eq_zero_of_mem_maximalIdeal (hm ▸ Ideal.mem_span_singleton_self ε)]
+  -- Composition and the zero morphism of `FGModuleCat` act on underlying linear maps, and
+  -- `residueMul` is the first map of the residue sequence.
   exact ht
 
 variable (R) in
@@ -180,6 +179,17 @@ at `1`. -/
 theorem residueEndEquiv_apply (v : residueFG R ⟶ residueFG R) :
     residueEndEquiv R v = v.hom.hom 1 :=
   (rfl)
+
+/-- The endomorphism of the residue field recovered from a scalar `x` is multiplication by `x`. -/
+@[simp]
+theorem residueEndEquiv_symm_apply_apply (x y : R ⧸ maximalIdeal R) :
+    ((residueEndEquiv R).symm x).hom.hom y = y * x := by
+  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective y
+  have hr : Ideal.Quotient.mk (maximalIdeal R) r = r • (1 : R ⧸ maximalIdeal R) := by
+    rw [Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq]
+  have h1 : ((residueEndEquiv R).symm x).hom.hom 1 = x := by
+    rw [← residueEndEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [hr, map_smul, h1, smul_mul_assoc, one_mul]
 
 end Residue
 
