@@ -5,136 +5,66 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Unitization
 public import TauCeti.Analysis.CStarAlgebra.Exponential
 public import TauCeti.Analysis.CStarAlgebra.Projection.Equivalence
 public import TauCeti.Topology.Algebra.Star.StarProjection
-import TauCeti.Analysis.CStarAlgebra.Unitary.Connected
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Block.Norm
 
 /-!
-# Stabilization, unitization descent, and paths for projection equivalence
+# Stabilization and paths for projection equivalence
 
-Stabilization and unitization results for Murray–von Neumann equivalence
-(`TauCeti.Analysis.CStarAlgebra.Projection.Equivalence`) on `CStarMatrix`:
+Stabilization results for `CStarMatrix.MurrayVonNeumannEquiv`
+(`TauCeti.Analysis.CStarAlgebra.Projection.Equivalence`; descent from `Unitization R A` for a
+commutative star semiring `R` acting compatibly on `A` is in
+`TauCeti.Analysis.CStarAlgebra.Projection.Unitization`):
+* over `[Ring A] [StarRing A]`, the self-adjoint unitary `stabilizedConjUnitary` sending
+  `blockSum p 0` to `blockSum 0 q` (`exists_isSelfAdjoint_unitary_conj_blockSum_eq`,
+  `isUnitarilyEquivalent_blockSum`);
+* over a star-ordered unital C⋆-algebra, `stabilizedConjUnitaryPath`,
+  `expUnitary_conj_blockSum_eq_stabilizedProjRot`, and `exists_joined_one_unitary_conj_blockSum_eq`;
+* over `[NonUnitalCStarAlgebra A]`, `stabilizedProjPath` (`joined_blockSum`,
+  `isHomotopicProjection_blockSum`, `Matrix.IsMurrayVonNeumannEquivalent.exists_path_fromBlocks`).
 
-* over any non-unital star semiring (`[NonUnitalSemiring A] [StarRing A]`), rectangular unitization
-  descent (`IsStarProjection.murrayVonNeumannEquiv_of_conj_unitization`);
-* over any unital star ring (`[Ring A] [StarRing A]`), the self-adjoint unitary
-  `stabilizedConjUnitary` sending `blockSum p 0` to `blockSum 0 q`
-  (`exists_isSelfAdjoint_unitary_conj_blockSum_eq`, `isUnitarilyEquivalent_blockSum`);
-* over a star-ordered unital C⋆-algebra, the exponential unitary path `stabilizedConjUnitaryPath`
-  (built from `selfAdjoint.expUnitaryPath`) and conjugation formula
-  `expUnitary_conj_blockSum_eq_stabilizedProjRot`, together with unitary path connectedness in
-  `exists_joined_one_unitary_conj_blockSum_eq` (over any unital C⋆-algebra);
-* over any (possibly non-unital) C⋆-algebra, the unit-free projection path `stabilizedProjPath`
-  from `blockSum p 0` to `blockSum 0 q`, giving `joined_blockSum` and
-  `isHomotopicProjection_blockSum`.
-
-## Main definitions and statements
-
-* `IsStarProjection.murrayVonNeumannEquiv_of_conj_unitization`,
-  `IsStarProjection.murrayVonNeumannEquiv_of_unitary_conj_unitization`.
-* `CStarMatrix.IsPartialIsometry.stabilizedConjUnitary`, `stabilizedNegProj`, `stabilizedProjRot`,
-  `stabilizedConjUnitaryPath`, `stabilizedConjUnitaryPath_conj`,
-  `expUnitary_conj_blockSum_eq_stabilizedProjRot`, `stabilizedProjPath`.
-* `CStarMatrix.MurrayVonNeumannEquiv.exists_isSelfAdjoint_unitary_conj_blockSum_eq`,
-  `CStarMatrix.MurrayVonNeumannEquiv.isUnitarilyEquivalent_blockSum`,
-  `CStarMatrix.MurrayVonNeumannEquiv.exists_joined_one_unitary_conj_blockSum_eq`,
-  `CStarMatrix.MurrayVonNeumannEquiv.joined_blockSum`,
-  `CStarMatrix.MurrayVonNeumannEquiv.isHomotopicProjection_blockSum`.
-
-## References
-
-* B. Blackadar, *K-Theory for Operator Algebras*, 2nd ed., §4.6 and §5.1.
+Main constructors: `CStarMatrix.stabilizedNegProj`, `CStarMatrix.stabilizedProjRot`; plus
+`CStarMatrix.IsPartialIsometry.stabilizedConjUnitary`, `stabilizedConjUnitaryPath`,
+`stabilizedConjUnitaryPath_conj`, `expUnitary_conj_blockSum_eq_stabilizedProjRot`,
+`stabilizedProjPath`. Reference: Blackadar, *K-Theory for Operator Algebras*, 2nd ed., §4.6, §5.1.
 -/
 
 public section
 
 noncomputable section
-
 open scoped Matrix ComplexOrder
-
 namespace CStarMatrix
 variable {k l m n o R A : Type*}
 
-section
-variable [Fintype m] [Fintype n] {p : CStarMatrix m m A} {q : CStarMatrix n n A}
-/-- Rectangular unitization descent: if `u : CStarMatrix n m (Unitization R A)` satisfies
-`uᴴ * u * p.map ι = p.map ι` and `u * p.map ι * uᴴ = q.map ι` for projections `p, q` over `A`,
-then `p ∼ q`. -/
-theorem _root_.IsStarProjection.murrayVonNeumannEquiv_of_conj_unitization
-    [NonUnitalSemiring A] [StarRing A] {p : CStarMatrix m m A} (hp : IsStarProjection p)
-    (R : Type*) [CommSemiring R] [StarRing R] [Module R A] [IsScalarTower R A A]
-    [SMulCommClass R A A] [StarModule R A] {q : CStarMatrix n n A}
-    (u : CStarMatrix n m (Unitization R A))
-    (hu_init : u.conjTranspose * u * p.map (Unitization.inrNonUnitalStarAlgHom R A) =
-      p.map (Unitization.inrNonUnitalStarAlgHom R A))
-    (hu_conj : u * p.map (Unitization.inrNonUnitalStarAlgHom R A) * u.conjTranspose =
-      q.map (Unitization.inrNonUnitalStarAlgHom R A)) : p.MurrayVonNeumannEquiv q := by
-  let ι := Unitization.inrNonUnitalStarAlgHom R A
-  let w : CStarMatrix n m (Unitization R A) := u * p.map ι
-  let v : CStarMatrix n m A := ofMatrix fun i j => (w i j).snd
-  have hv_map : v.map ι = w := CStarMatrix.ext fun i j => Unitization.ext (by
-    simp only [map_apply, ι, Unitization.inrNonUnitalStarAlgHom_apply, Unitization.fst_inr]
-    dsimp only [w]; rw [mul_apply, ← Unitization.fstHom_apply, map_sum]
-    exact (Finset.sum_eq_zero fun k _ => by simp [ι, Unitization.fst_mul]).symm) rfl
-  have hpι : IsStarProjection (p.map ι) := by rw [← mapₙₐ_eq_map]; exact hp.map (mapₙₐ ι)
-  have hv : v.IsPartialIsometry := by
-    rw [isPartialIsometry_iff]
-    exact CStarMatrix.map_injective (f := ⇑ι) Unitization.inr_injective <| by
-      simpa only [map_mul, map_conjTranspose, hv_map, ι, w] using
-        (IsPartialIsometry.mul_of_conjTranspose_mul_self_mul_eq_of_isStarProjection
-          hu_init hpι).mul_conjTranspose_mul_self
-  have hvp : v.conjTranspose * v = p :=
-    CStarMatrix.map_injective (f := ⇑ι) Unitization.inr_injective <| by
-      simpa only [map_mul, map_conjTranspose, hv_map, ι, w] using
-        hpι.conjTranspose_mul_self_mul_of_conjTranspose_mul_self_mul_eq hu_init
-  have hvq : v * v.conjTranspose = q :=
-    CStarMatrix.map_injective (f := ⇑ι) Unitization.inr_injective <| by
-      simpa only [map_mul, map_conjTranspose, hv_map, ι, w] using
-        (self_mul_conjTranspose_mul_of_isStarProjection u hpι).trans hu_conj
-  exact hvp ▸ hvq ▸ hv.murrayVonNeumannEquiv
-/-- Unitary conjugacy over `Unitization R A` between projections from `A` gives `p ∼ q`. -/
-theorem _root_.IsStarProjection.murrayVonNeumannEquiv_of_unitary_conj_unitization
-    [DecidableEq n] [NonUnitalSemiring A] [StarRing A] {p q : CStarMatrix n n A}
-    (hp : IsStarProjection p) (R : Type*) [CommSemiring R] [StarRing R] [Module R A]
-    [IsScalarTower R A A] [SMulCommClass R A A] [StarModule R A]
-    (u : unitary (CStarMatrix n n (Unitization R A)))
-    (hu : (u : CStarMatrix n n (Unitization R A)) * p.map (Unitization.inrNonUnitalStarAlgHom R A) *
-        star (u : CStarMatrix n n (Unitization R A)) =
-      q.map (Unitization.inrNonUnitalStarAlgHom R A)) : p.MurrayVonNeumannEquiv q :=
-  hp.murrayVonNeumannEquiv_of_conj_unitization R (u : CStarMatrix n n (Unitization R A))
-    (by rw [← star_eq_conjTranspose, Unitary.coe_star_mul_self, CStarMatrix.one_mul])
-    (by rwa [← star_eq_conjTranspose])
-end
-
 namespace IsPartialIsometry
+private theorem ofMatrix_symm_mul_conjTranspose_self [Fintype n] [NonUnitalNonAssocSemiring A]
+    [Star A] {v : CStarMatrix n m A} {p : CStarMatrix m m A} (hp : v.conjTranspose * v = p) :
+    (ofMatrix.symm v)ᴴ * ofMatrix.symm v = ofMatrix.symm p := by
+  simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose] using congrArg ofMatrix.symm hp
+private theorem ofMatrix_symm_self_mul_conjTranspose [Fintype m] [NonUnitalNonAssocSemiring A]
+    [Star A] {v : CStarMatrix n m A} {q : CStarMatrix n n A} (hq : v * v.conjTranspose = q) :
+    ofMatrix.symm v * (ofMatrix.symm v)ᴴ = ofMatrix.symm q := by
+  simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose] using congrArg ofMatrix.symm hq
+private theorem ofMatrix_symm_mul_conjTranspose_mul_self [Fintype m] [Fintype n]
+    [NonUnitalNonAssocSemiring A] [Star A] {v : CStarMatrix n m A} (hv : v.IsPartialIsometry) :
+    ofMatrix.symm v * (ofMatrix.symm v)ᴴ * ofMatrix.symm v = ofMatrix.symm v := by
+  simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose] using
+    congrArg ofMatrix.symm hv.mul_conjTranspose_mul_self
+section
 variable [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [Ring A] [StarRing A]
   {v : CStarMatrix n m A} {p : CStarMatrix m m A} {q : CStarMatrix n n A}
   (hv : v.IsPartialIsometry) (hp : v.conjTranspose * v = p) (hq : v * v.conjTranspose = q)
 include hv hp hq
-private theorem stabilizedConjUnitary_matrix_spec :
-    IsSelfAdjoint (Matrix.fromBlocks (1 - ofMatrix.symm p) (ofMatrix.symm v)ᴴ
-      (ofMatrix.symm v) (1 - ofMatrix.symm q)) ∧
-    Matrix.fromBlocks (1 - ofMatrix.symm p) (ofMatrix.symm v)ᴴ
-      (ofMatrix.symm v) (1 - ofMatrix.symm q) ∈ unitary _ ∧
-    Matrix.fromBlocks (1 - ofMatrix.symm p) (ofMatrix.symm v)ᴴ
-        (ofMatrix.symm v) (1 - ofMatrix.symm q) * Matrix.fromBlocks (ofMatrix.symm p) 0 0 0 *
-        star (Matrix.fromBlocks (1 - ofMatrix.symm p) (ofMatrix.symm v)ᴴ
-          (ofMatrix.symm v) (1 - ofMatrix.symm q)) = Matrix.fromBlocks 0 0 0 (ofMatrix.symm q) :=
-  Matrix.fromBlocks_one_sub_isSelfAdjoint_mem_unitary_mul_fromBlocks_mul_star
-    (by simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose] using
-      congrArg ofMatrix.symm hv.mul_conjTranspose_mul_self)
-    (by simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose] using
-      congrArg ofMatrix.symm hp)
-    (by simpa only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose] using
-      congrArg ofMatrix.symm hq)
 /-- Self-adjoint unitary `fromBlocks (1 - p) vᴴ v (1 - q)` sending `p ⊕ 0` to `0 ⊕ q`. -/
 def stabilizedConjUnitary : unitary (CStarMatrix (m ⊕ n) (m ⊕ n) A) :=
-  ⟨fromBlocks (1 - p) v.conjTranspose v (1 - q),
-    ofMatrix_symm_mem_unitary_iff.mp <| by
-      simpa only [ofMatrix_symm_fromBlocks, ofMatrix_symm_sub, ofMatrix_symm_one,
-        ofMatrix_symm_conjTranspose] using (hv.stabilizedConjUnitary_matrix_spec hp hq).2.1⟩
+  ⟨fromBlocks (1 - p) v.conjTranspose v (1 - q), ofMatrix_symm_mem_unitary_iff.mp <| by
+    simpa only [ofMatrix_symm_fromBlocks, ofMatrix_symm_sub, ofMatrix_symm_one,
+      ofMatrix_symm_conjTranspose] using Matrix.fromBlocks_one_sub_mem_unitary_of_mul_eq
+        (ofMatrix_symm_mul_conjTranspose_mul_self hv)
+        (ofMatrix_symm_mul_conjTranspose_self hp)
+        (ofMatrix_symm_self_mul_conjTranspose hq)⟩
 @[simp] theorem coe_stabilizedConjUnitary : ((hv.stabilizedConjUnitary hp hq : unitary _) :
     CStarMatrix (m ⊕ n) (m ⊕ n) A) = fromBlocks (1 - p) v.conjTranspose v (1 - q) := (rfl)
 /-- The stabilized conjugating unitary `stabilizedConjUnitary` is self-adjoint. -/
@@ -143,7 +73,9 @@ theorem isSelfAdjoint_stabilizedConjUnitary :
   isSelfAdjoint_ofMatrix_symm_iff.mp <| by
     simpa only [coe_stabilizedConjUnitary, ofMatrix_symm_fromBlocks, ofMatrix_symm_sub,
       ofMatrix_symm_one, ofMatrix_symm_conjTranspose] using
-      (hv.stabilizedConjUnitary_matrix_spec hp hq).1
+      Matrix.isSelfAdjoint_fromBlocks_one_sub_of_mul_eq
+        (ofMatrix_symm_mul_conjTranspose_self hp)
+        (ofMatrix_symm_self_mul_conjTranspose hq)
 /-- `stabilizedConjUnitary` conjugates `blockSum p 0` to `blockSum 0 q`. -/
 theorem stabilizedConjUnitary_conj :
     (hv.stabilizedConjUnitary hp hq : CStarMatrix (m ⊕ n) (m ⊕ n) A) * blockSum p 0 *
@@ -152,27 +84,26 @@ theorem stabilizedConjUnitary_conj :
     simpa only [coe_stabilizedConjUnitary, ofMatrix_symm_mul, ofMatrix_symm_star,
       ofMatrix_symm_fromBlocks, ofMatrix_symm_blockSum, ofMatrix_symm_sub, ofMatrix_symm_one,
       ofMatrix_symm_zero, ofMatrix_symm_conjTranspose, ← Matrix.star_eq_conjTranspose] using
-      (hv.stabilizedConjUnitary_matrix_spec hp hq).2.2
+      Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_star_of_mul_eq
+        (ofMatrix_symm_mul_conjTranspose_mul_self hv)
+        (ofMatrix_symm_mul_conjTranspose_self hp)
+        (ofMatrix_symm_self_mul_conjTranspose hq)
+end
 end IsPartialIsometry
 
 section
 variable (v : CStarMatrix n m A) (p : CStarMatrix m m A) (q : CStarMatrix n n A)
-/-- Unit-free `(2⁻¹ : ℝ) • fromBlocks p (-v.conjTranspose) (-v) q`, formed using only
-`[Neg A] [Star A] [SMul ℝ A]`. When `v` is a partial isometry with initial projection
-`p = v.conjTranspose * v` and final projection `q = v * v.conjTranspose` over a unital star ring
-with real scalar action, this equals `(2⁻¹ : ℝ) • (1 - w)` for
-`w = hv.stabilizedConjUnitary hp hq`; over a non-unital star ring with compatible real module
-hypotheses (`Module ℝ A`, `IsScalarTower ℝ A A`, `SMulCommClass ℝ A A`, `StarModule ℝ A`), it is
-a star projection (`isStarProjection_stabilizedNegProj`). -/
+/-- Unit-free `(2⁻¹ : ℝ) • fromBlocks p (-v.conjTranspose) (-v) q`, defined with
+`[Neg A] [Star A] [SMul ℝ A]`. Over a unital star ring with real action it equals
+`(2⁻¹ : ℝ) • (1 - stabilizedConjUnitary)`; under real star-algebra scalar hypotheses it is a
+star projection (`isStarProjection_stabilizedNegProj`). -/
 def stabilizedNegProj [Neg A] [Star A] [SMul ℝ A] : CStarMatrix (m ⊕ n) (m ⊕ n) A :=
   (2⁻¹ : ℝ) • fromBlocks p (-v.conjTranspose) (-v) q
 theorem stabilizedNegProj_def [Neg A] [Star A] [SMul ℝ A] :
     stabilizedNegProj v p q = (2⁻¹ : ℝ) • fromBlocks p (-v.conjTranspose) (-v) q := (rfl)
 /-- Unit-free rotation curve
-`fromBlocks ((c ^ 2) • p) ((I * s * c) • vᴴ) ((-I * s * c) • v) ((s ^ 2) • q)` with
-`c = cos (π * t / 2)` and `s = sin (π * t / 2)`. Under
-`[Zero A] [Star A] [MulActionWithZero ℂ A]`, it starts at `blockSum p 0`
-(`stabilizedProjRot_zero`) and ends at `blockSum 0 q` (`stabilizedProjRot_one`). -/
+`fromBlocks ((c ^ 2) • p) ((I * s * c) • vᴴ) ((-I * s * c) • v) ((s ^ 2) • q)`
+(`c = cos (π * t / 2)`, `s = sin (π * t / 2)`), joining `blockSum p 0` to `blockSum 0 q`. -/
 def stabilizedProjRot [Star A] [SMul ℂ A] (t : ℝ) : CStarMatrix (m ⊕ n) (m ⊕ n) A :=
   let c : ℂ := ↑(Real.cos (Real.pi * t / 2)); let s : ℂ := ↑(Real.sin (Real.pi * t / 2))
   fromBlocks ((c ^ 2) • p) ((Complex.I * s * c) • v.conjTranspose)
@@ -187,31 +118,29 @@ private def stabilizedProjRotRows [SMul ℂ A] (t : ℝ) : CStarMatrix (m ⊕ n)
   fromRows ((Real.cos (Real.pi * t / 2) : ℂ) • p) ((-Complex.I * ↑(Real.sin (Real.pi * t / 2))) • v)
 @[simp] theorem stabilizedProjRot_zero [Zero A] [Star A] [MulActionWithZero ℂ A] :
     stabilizedProjRot v p q 0 = blockSum p 0 := by
-  ext i j; rcases i with i | i <;> rcases j with j | j <;> simp [stabilizedProjRot]
+  ext (_ | _) (_ | _) <;> simp [stabilizedProjRot]
 @[simp] theorem stabilizedProjRot_one [Zero A] [Star A] [MulActionWithZero ℂ A] :
     stabilizedProjRot v p q 1 = blockSum 0 q := by
-  ext i j; rcases i with i | i <;> rcases j with j | j <;> simp [stabilizedProjRot]
+  ext (_ | _) (_ | _) <;> simp [stabilizedProjRot]
 /-- Midpoint value of `stabilizedProjRot v p q` at `t = 1 / 2`. -/
 theorem stabilizedProjRot_half [Star A] [SMul ℂ A] : stabilizedProjRot v p q (1 / 2) =
     fromBlocks ((2⁻¹ : ℂ) • p) ((Complex.I / 2) • v.conjTranspose)
       ((-Complex.I / 2) • v) ((2⁻¹ : ℂ) • q) := by
-  have hθ : Real.pi * (1 / 2) / 2 = Real.pi / 4 := by ring
+  have hs : (Real.sin (Real.pi / 4) : ℂ) = Real.cos (Real.pi / 4) := by
+    rw [Real.sin_pi_div_four, Real.cos_pi_div_four]
   have hc2 : (Real.cos (Real.pi / 4) : ℂ) ^ 2 = 2⁻¹ := by
     rw [Real.cos_pi_div_four, ← Complex.ofReal_pow, div_pow, Real.sq_sqrt (by norm_num)]; norm_num
-  rw [stabilizedProjRot_def, hθ]
-  refine fromBlocks_inj.mpr ⟨?_, ?_, ?_, ?_⟩
-  · rw [hc2]
-  · simp only [Real.sin_pi_div_four, ← Real.cos_pi_div_four, mul_assoc, ← sq, hc2, ← div_eq_mul_inv]
-  · simp only [Real.sin_pi_div_four, ← Real.cos_pi_div_four, mul_assoc, ← sq, hc2, ← div_eq_mul_inv]
-  · rw [Real.sin_pi_div_four, ← Real.cos_pi_div_four, hc2]
+  rw [stabilizedProjRot_def, show Real.pi * (1 / 2) / 2 = Real.pi / 4 by ring, hs, hc2]
+  refine fromBlocks_inj.mpr ⟨rfl, ?_, ?_, rfl⟩ <;>
+    · congr 1; rw [mul_assoc, ← sq, hc2]; ring
 /-- `stabilizedProjRot v p q` is continuous on `ℝ` for any (possibly non-unital) C⋆-algebra `A`. -/
 @[fun_prop] theorem continuous_stabilizedProjRot [NonUnitalCStarAlgebra A] :
     Continuous (stabilizedProjRot v p q) := by unfold stabilizedProjRot; fun_prop
 end
 
 namespace IsPartialIsometry
-variable [Fintype m] [Fintype n] {v : CStarMatrix n m A} {p : CStarMatrix m m A}
-  {q : CStarMatrix n n A}
+variable [Fintype m] [Fintype n] {v : CStarMatrix n m A}
+  {p : CStarMatrix m m A} {q : CStarMatrix n n A}
 /-- Over a unital star-ring with real scalar action, `stabilizedNegProj` is
 `2⁻¹ • (1 - stabilizedConjUnitary)`. -/
 theorem stabilizedNegProj_eq_half_one_sub [DecidableEq m] [DecidableEq n] [Ring A] [StarRing A]
@@ -222,26 +151,25 @@ theorem stabilizedNegProj_eq_half_one_sub [DecidableEq m] [DecidableEq n] [Ring 
 /-- `stabilizedNegProj v p q` is a star projection when `v` is a partial isometry with initial
 projection `p = v.conjTranspose * v` and final projection `q = v * v.conjTranspose`, assuming
 compatible real star-algebra scalar hypotheses (`Module ℝ A`, `IsScalarTower ℝ A A`,
-`SMulCommClass ℝ A A`, `StarModule ℝ A`) rather than the bare `[SMul ℝ A]` of the definition. -/
+`SMulCommClass ℝ A A`, `StarModule ℝ A`) rather than bare `[SMul ℝ A]`. -/
 theorem isStarProjection_stabilizedNegProj [NonUnitalRing A] [StarRing A] [Module ℝ A]
     [IsScalarTower ℝ A A] [SMulCommClass ℝ A A] [StarModule ℝ A] (hv : v.IsPartialIsometry)
     (hp : v.conjTranspose * v = p) (hq : v * v.conjTranspose = q) :
     IsStarProjection (stabilizedNegProj v p q) := by
   have hp_proj : IsStarProjection p := hp ▸ hv.isStarProjection_conjTranspose_mul_self
   have hq_proj : IsStarProjection q := hq ▸ hv.isStarProjection_mul_conjTranspose_self
-  refine ⟨?_, by simp [isSelfAdjoint_iff, stabilizedNegProj_def,
-    hp_proj.isSelfAdjoint.star_eq, hq_proj.isSelfAdjoint.star_eq]⟩
+  refine ⟨?_, by simp [isSelfAdjoint_iff, stabilizedNegProj_def, hp_proj.isSelfAdjoint.star_eq,
+    hq_proj.isSelfAdjoint.star_eq]⟩
   rw [IsIdempotentElem, stabilizedNegProj_def, CStarMatrix.smul_mul_smul, fromBlocks_mul]
   simp only [CStarMatrix.neg_mul, CStarMatrix.mul_neg, neg_neg, hp_proj.isIdempotentElem.eq,
     hq_proj.isIdempotentElem.eq, hp, hq, hv.mul_eq_self_of_conjTranspose_mul_self_eq hp,
     hv.mul_conjTranspose_eq_of_conjTranspose_mul_self_eq hp,
     hv.mul_eq_self_of_mul_conjTranspose_self_eq hq,
-    hv.conjTranspose_mul_eq_of_mul_conjTranspose_self_eq hq,
-    ← two_smul ℝ, fromBlocks_smul, smul_neg, smul_smul]; norm_num
+    hv.conjTranspose_mul_eq_of_mul_conjTranspose_self_eq hq, ← two_smul ℝ, fromBlocks_smul,
+    smul_neg, smul_smul]; norm_num
 private theorem stabilizedNegProj_mul_fromRows_zero [NonUnitalRing A] [StarRing A] [Module ℝ A]
     [IsScalarTower ℝ A A] (hv : v.IsPartialIsometry) (hp : v.conjTranspose * v = p) :
-    stabilizedNegProj v p q * fromRows p (0 : CStarMatrix n m A) =
-      (2⁻¹ : ℝ) • fromRows p (-v) := by
+    stabilizedNegProj v p q * fromRows p (0 : CStarMatrix n m A) = (2⁻¹ : ℝ) • fromRows p (-v) := by
   have hp_idem : p * p = p := (hp ▸ hv.isStarProjection_conjTranspose_mul_self).isIdempotentElem.eq
   rw [stabilizedNegProj_def, CStarMatrix.smul_mul, fromBlocks_mul_fromRows, CStarMatrix.mul_zero,
     _root_.add_zero, CStarMatrix.neg_mul, CStarMatrix.mul_zero, _root_.add_zero, hp_idem,
@@ -256,16 +184,13 @@ private theorem stabilizedProjRotRows_mul_conjTranspose (hq : v * v.conjTranspos
   have hp_proj : IsStarProjection p := hp ▸ hv.isStarProjection_conjTranspose_mul_self
   rw [stabilizedProjRotRows, fromRows_mul_conjTranspose_fromRows, stabilizedProjRot_def]
   refine fromBlocks_inj.mpr ⟨?_, ?_, ?_, ?_⟩
-  · simp only [conjTranspose_smul, hp_proj.isSelfAdjoint.conjTranspose_eq,
-      Complex.star_def, Complex.conj_ofReal, CStarMatrix.smul_mul_smul,
-      hp_proj.isIdempotentElem.eq]
-    congr 1; ring
+  · simp only [conjTranspose_smul, hp_proj.isSelfAdjoint.conjTranspose_eq, Complex.star_def,
+      Complex.conj_ofReal, CStarMatrix.smul_mul_smul, hp_proj.isIdempotentElem.eq]; congr 1; ring
   · simp only [conjTranspose_smul, star_mul, star_neg, Complex.star_def, Complex.conj_ofReal,
       Complex.conj_I, neg_neg, CStarMatrix.smul_mul_smul,
-      hv.mul_conjTranspose_eq_of_conjTranspose_mul_self_eq hp]
-    congr 1; ring
-  · simp only [conjTranspose_smul, hp_proj.isSelfAdjoint.conjTranspose_eq,
-      Complex.star_def, Complex.conj_ofReal, CStarMatrix.smul_mul_smul,
+      hv.mul_conjTranspose_eq_of_conjTranspose_mul_self_eq hp]; congr 1; ring
+  · simp only [conjTranspose_smul, hp_proj.isSelfAdjoint.conjTranspose_eq, Complex.star_def,
+      Complex.conj_ofReal, CStarMatrix.smul_mul_smul,
       hv.mul_eq_self_of_conjTranspose_mul_self_eq hp]
   · simp only [conjTranspose_smul, star_mul, star_neg, Complex.star_def, Complex.conj_ofReal,
       Complex.conj_I, neg_neg, CStarMatrix.smul_mul_smul, hq]
@@ -304,8 +229,7 @@ private theorem expUnitary_smul_stabilizedNegProj_mul_fromRows (t : ℝ) :
   set c : ℂ := ↑(Real.cos (Real.pi * t / 2)); set s : ℂ := ↑(Real.sin (Real.pi * t / 2))
   set z : ℂ := c + s * Complex.I; have hcs : c ^ 2 + s ^ 2 = 1 := by simp [c, s]
   set α : ℂ := (Complex.exp (↑(t * Real.pi) * Complex.I) - 1) * 2⁻¹
-  -- Write `exp (i π t) = z ^ 2` with `z = exp (i π t / 2) = c + i s`, so `1 + α = z c` and
-  -- `-α = z (-i s)`.
+  -- Write `exp (i π t) = z ^ 2` (`z = c + i s`), giving `1 + α = z * c` and `-α = z * (-i * s)`.
   have harg : (↑(t * Real.pi) * Complex.I : ℂ) = ((Real.pi * t / 2 : ℝ) : ℂ) * Complex.I +
       ((Real.pi * t / 2 : ℝ) : ℂ) * Complex.I := by push_cast; ring
   have hα : α = (z ^ 2 - 1) * 2⁻¹ := by
@@ -314,32 +238,23 @@ private theorem expUnitary_smul_stabilizedNegProj_mul_fromRows (t : ℝ) :
     rw [hα]; linear_combination -((1 : ℂ) / 2) * hcs + (s ^ 2 / 2) * Complex.I_sq
   have hnα : -α = z * (-Complex.I * s) := by
     rw [hα]; linear_combination -((1 : ℂ) / 2) * hcs + (s ^ 2 / 2) * Complex.I_sq
-  have hcoe : ((selfAdjoint.expUnitary ((t * Real.pi) • ⟨stabilizedNegProj v p q,
-      (hv.isStarProjection_stabilizedNegProj hp hq).isSelfAdjoint⟩) : unitary _) :
-      CStarMatrix (m ⊕ n) (m ⊕ n) A) =
-      1 + (Complex.exp (↑(t * Real.pi) * Complex.I) - 1) • stabilizedNegProj v p q :=
-    (hv.isStarProjection_stabilizedNegProj hp hq).coe_expUnitary_smul (t * Real.pi)
   have hcast : (2⁻¹ : ℝ) • fromRows p (-v) = ((2⁻¹ : ℝ) : ℂ) • fromRows p (-v) :=
     ext fun _ _ => (Complex.coe_smul _ _).symm
   have hα_mul : (Complex.exp (↑(t * Real.pi) * Complex.I) - 1) * ((2⁻¹ : ℝ) : ℂ) = α := by
     rw [Complex.ofReal_inv, Complex.ofReal_ofNat]
-  calc
-    ((selfAdjoint.expUnitary ((t * Real.pi) • ⟨stabilizedNegProj v p q,
+  calc ((selfAdjoint.expUnitary ((t * Real.pi) • ⟨stabilizedNegProj v p q,
         (hv.isStarProjection_stabilizedNegProj hp hq).isSelfAdjoint⟩) : unitary _) :
         CStarMatrix (m ⊕ n) (m ⊕ n) A) * fromRows p (0 : CStarMatrix n m A)
-        = (1 + (Complex.exp (↑(t * Real.pi) * Complex.I) - 1) • stabilizedNegProj v p q) *
-            fromRows p 0 := by rw [hcoe]
-      _ = fromRows p 0 + (Complex.exp (↑(t * Real.pi) * Complex.I) - 1) •
-            ((2⁻¹ : ℝ) • fromRows p (-v)) := by
-          rw [CStarMatrix.add_mul, CStarMatrix.one_mul, CStarMatrix.smul_mul,
-            hv.stabilizedNegProj_mul_fromRows_zero hp]
-      _ = fromRows ((1 + α) • p) ((-α) • v) := by
-          rw [hcast, smul_smul, hα_mul, fromRows_smul, smul_neg, ← neg_smul,
-            fromRows_add, _root_.zero_add]
-          congr 1
-          rw [add_smul, one_smul]
-      _ = z • stabilizedProjRotRows v p t := by
-          rw [h1α, hnα, stabilizedProjRotRows, fromRows_smul, smul_smul, smul_smul]
+      = (1 + (Complex.exp (↑(t * Real.pi) * Complex.I) - 1) • stabilizedNegProj v p q) *
+          fromRows p 0 := congrArg (· * fromRows p 0)
+            ((hv.isStarProjection_stabilizedNegProj hp hq).coe_expUnitary_smul (t * Real.pi))
+    _ = fromRows p 0 + (Complex.exp (↑(t * Real.pi) * Complex.I) - 1) •
+          ((2⁻¹ : ℝ) • fromRows p (-v)) := by rw [CStarMatrix.add_mul, CStarMatrix.one_mul,
+            CStarMatrix.smul_mul, hv.stabilizedNegProj_mul_fromRows_zero hp]
+    _ = fromRows ((1 + α) • p) ((-α) • v) := by rw [hcast, smul_smul, hα_mul, fromRows_smul,
+          smul_neg, ← neg_smul, fromRows_add, _root_.zero_add]; congr 1; rw [add_smul, one_smul]
+    _ = z • stabilizedProjRotRows v p t := by
+        rw [h1α, hnα, stabilizedProjRotRows, fromRows_smul, smul_smul, smul_smul]
 /-- Over a star-ordered unital C⋆-algebra, `selfAdjoint.expUnitary` with generator
 `(t * π) • stabilizedNegProj v p q` conjugates `blockSum p 0` to `stabilizedProjRot v p q t`. -/
 theorem expUnitary_conj_blockSum_eq_stabilizedProjRot (t : ℝ) :
@@ -353,22 +268,19 @@ theorem expUnitary_conj_blockSum_eq_stabilizedProjRot (t : ℝ) :
   have hzz : z * star z = 1 := by
     rw [Complex.star_def, Complex.mul_conj, hz, Complex.normSq_add_mul_I]; simp
   have hp_proj : IsStarProjection p := hp ▸ hv.isStarProjection_conjTranspose_mul_self
-  -- Factor `blockSum p 0 = F * Fᴴ` so `U * blockSum p 0 * Uᴴ = (U * F) * (U * F)ᴴ`.
   rw [star_eq_conjTranspose, ← hp_proj.fromRows_zero_mul_conjTranspose_fromRows_zero,
     ← mul_assoc_rectangular, mul_assoc_rectangular (_ * fromRows p 0), ← conjTranspose_mul,
     hv.expUnitary_smul_stabilizedNegProj_mul_fromRows hp hq t, conjTranspose_smul,
     CStarMatrix.smul_mul_smul, hzz, one_smul, hv.stabilizedProjRotRows_mul_conjTranspose hp hq t]
 /-- Continuous path `t ↦ expUnitary ((t * π) • stabilizedNegProj v p q)` from `1` to
-`stabilizedConjUnitary` over a star-ordered unital C⋆-algebra, built from
-`selfAdjoint.expUnitaryPath`. -/
+`stabilizedConjUnitary` over a star-ordered unital C⋆-algebra (`selfAdjoint.expUnitaryPath`). -/
 def stabilizedConjUnitaryPath :
     Path (1 : unitary (CStarMatrix (m ⊕ n) (m ⊕ n) A)) (hv.stabilizedConjUnitary hp hq) :=
   (selfAdjoint.expUnitaryPath (Real.pi • ⟨stabilizedNegProj v p q,
-    (hv.isStarProjection_stabilizedNegProj hp hq).isSelfAdjoint⟩)).cast rfl (by
-    refine (Unitary.expUnitary_pi_smul_half_one_sub (hv.stabilizedConjUnitary hp hq)
-      (hv.isSelfAdjoint_stabilizedConjUnitary hp hq)).symm.trans ?_
-    exact congrArg selfAdjoint.expUnitary
-      (congrArg (Real.pi • ·) (Subtype.ext (hv.stabilizedNegProj_eq_half_one_sub hp hq).symm)))
+    (hv.isStarProjection_stabilizedNegProj hp hq).isSelfAdjoint⟩)).cast rfl <|
+    (Unitary.expUnitary_pi_smul_half_one_sub (hv.stabilizedConjUnitary hp hq)
+      (hv.isSelfAdjoint_stabilizedConjUnitary hp hq)).symm.trans <| congrArg selfAdjoint.expUnitary
+        (congrArg (Real.pi • ·) (Subtype.ext (hv.stabilizedNegProj_eq_half_one_sub hp hq).symm))
 /-- Pointwise exponential evaluation of `stabilizedConjUnitaryPath`. -/
 @[simp low] theorem stabilizedConjUnitaryPath_apply (t : unitInterval) :
     hv.stabilizedConjUnitaryPath hp hq t =
@@ -405,9 +317,8 @@ end IsPartialIsometry
 
 section
 variable [Fintype m] [Fintype n] {p : CStarMatrix m m A} {q : CStarMatrix n n A}
-/-- Over a unital star ring, Murray–von Neumann equivalent projections `p` and `q` become
-conjugate by a self-adjoint unitary after stabilization, sending `blockSum p 0` to
-`blockSum 0 q`. -/
+/-- Over a unital star ring, Murray–von Neumann equivalent projections `p` and `q` become conjugate
+by a self-adjoint unitary after stabilization, sending `blockSum p 0` to `blockSum 0 q`. -/
 theorem MurrayVonNeumannEquiv.exists_isSelfAdjoint_unitary_conj_blockSum_eq
     [DecidableEq m] [DecidableEq n] [Ring A] [StarRing A] (h : p.MurrayVonNeumannEquiv q) :
     ∃ w : unitary (CStarMatrix (m ⊕ n) (m ⊕ n) A),
@@ -456,3 +367,18 @@ theorem MurrayVonNeumannEquiv.isHomotopicProjection_blockSum [NonUnitalCStarAlge
     (isStarProjection_blockSum_iff.mpr ⟨.zero _, h.isStarProjection_right⟩)).mpr h.joined_blockSum
 end
 end CStarMatrix
+
+/-- **Equivalent projections are homotopic after stabilization.** Murray–von Neumann equivalent
+matrix projections `p` and `q` over any (possibly non-unital) C⋆-algebra are joined by a
+continuous path of projections from `p ⊕ 0` to `0 ⊕ q`. -/
+theorem Matrix.IsMurrayVonNeumannEquivalent.exists_path_fromBlocks {A : Type*}
+    [NonUnitalCStarAlgebra A] {m n : Type*} [Fintype m] [Fintype n] {p : Matrix m m A}
+    {q : Matrix n n A} (h : Matrix.IsMurrayVonNeumannEquivalent p q) :
+    ∃ γ : Path (Matrix.fromBlocks p 0 0 0) (Matrix.fromBlocks 0 0 0 q),
+      ∀ t, IsStarProjection (γ t) := by
+  have h' : (CStarMatrix.ofMatrix p).MurrayVonNeumannEquiv (CStarMatrix.ofMatrix q) :=
+    CStarMatrix.murrayVonNeumannEquiv_iff_matrix.mpr (by simpa using h)
+  let γ := h'.joined_blockSum.somePath
+  refine ⟨(γ.map (CStarMatrix.continuous_ofMatrix_symm.comp continuous_subtypeVal)).cast
+    (by simp [CStarMatrix.ofMatrix_symm_blockSum]) (by simp [CStarMatrix.ofMatrix_symm_blockSum]),
+    fun t ↦ CStarMatrix.isStarProjection_ofMatrix_symm_iff.mpr (γ t).prop⟩

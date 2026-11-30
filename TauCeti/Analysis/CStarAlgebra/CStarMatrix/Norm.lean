@@ -12,22 +12,11 @@ import TauCeti.Analysis.CStarAlgebra.Module.AdjointPair
 /-!
 # Operator-norm laws and continuity for rectangular `CStarMatrix`
 
-Within the `CStarMatrix` module split, choose `Norm` to connect rectangular operator-norm
-estimates with entrywise continuity, `Map` for change of coefficients and index types, and
-`Block` for block-matrix direct sums and amplification used in stabilization.
-
-This file establishes operator-norm identities for rectangular C⋆-matrices via Hilbert C⋆-module
-adjoint pairs (`‖M * N‖ ≤ ‖M‖ * ‖N‖`, `‖Mᴴ‖ = ‖M‖`, `‖M * Mᴴ‖ = ‖Mᴴ * M‖ = ‖M‖ ^ 2`,
-`norm_reindexₐ`, `norm_reindexₗ`, `norm_single`) and entrywise continuity (`continuous_ofMatrix`,
-`continuous_ofMatrix_symm`, `continuous_iff`).
-
-## Main declarations
-
-* `CStarMatrix.toCLM_mul`, `CStarMatrix.norm_mul_le`,
-  `CStarMatrix.isAdjointPair_toCLM_conjTranspose`, `CStarMatrix.norm_conjTranspose`,
-  `CStarMatrix.norm_self_mul_conjTranspose`, `CStarMatrix.norm_conjTranspose_mul_self`,
-  `CStarMatrix.norm_reindexₐ`, `CStarMatrix.norm_reindexₗ`, `CStarMatrix.norm_single`,
-  `CStarMatrix.continuous_iff`.
+Within the `CStarMatrix` module split, choose `Map` for coefficients and reindexing, `Norm` for
+operator-norm estimates (`toCLM_mul`, `norm_mul_le`, `isAdjointPair_toCLM_conjTranspose`,
+`norm_conjTranspose`, `norm_self_mul_conjTranspose`, `norm_conjTranspose_mul_self`, `norm_reindexₐ`,
+`norm_reindexₗ`, `norm_single`) and entrywise continuity (`continuous_ofMatrix`,
+`continuous_ofMatrix_symm`, `continuous_iff`), and `Block` for block direct sums and amplification.
 
 ## References
 
@@ -49,13 +38,12 @@ theorem toCLM_mul [Fintype l] [Fintype m] (M : CStarMatrix l m A) (N : CStarMatr
     toCLM (M * N) = (toCLM N).comp (toCLM M) := by
   refine ContinuousLinearMap.ext fun v => ?_
   simp only [ContinuousLinearMap.comp_apply, toCLM_apply]
-  exact congrArg (WithCStarModule.equiv A (n → A)).symm
-    (Matrix.vecMul_vecMul (WithCStarModule.equiv A (l → A) v) (ofMatrix.symm M)
-      (ofMatrix.symm N)).symm
+  exact congrArg (WithCStarModule.equiv A (n → A)).symm (Matrix.vecMul_vecMul
+    (WithCStarModule.equiv A (l → A) v) (ofMatrix.symm M) (ofMatrix.symm N)).symm
 variable [PartialOrder A] [StarOrderedRing A]
 /-- Rectangular submultiplicativity of the `CStarMatrix` operator norm. -/
-theorem norm_mul_le [Fintype l] [Fintype m] [Fintype n]
-    (M : CStarMatrix l m A) (N : CStarMatrix m n A) : ‖M * N‖ ≤ ‖M‖ * ‖N‖ := by
+theorem norm_mul_le [Fintype l] [Fintype m] [Fintype n] (M : CStarMatrix l m A)
+    (N : CStarMatrix m n A) : ‖M * N‖ ≤ ‖M‖ * ‖N‖ := by
   rw [norm_def, norm_def, norm_def, toCLM_mul, mul_comm]; exact (toCLM N).opNorm_comp_le (toCLM M)
 section
 variable [Fintype m] [Fintype n]
@@ -76,8 +64,7 @@ theorem isAdjointPair_toCLM_conjTranspose (M : CStarMatrix m n A) :
 /-- Rectangular C⋆-identity `‖M.conjTranspose * M‖ = ‖M‖ ^ 2`. -/
 @[simp] theorem norm_conjTranspose_mul_self (M : CStarMatrix m n A) :
     ‖M.conjTranspose * M‖ = ‖M‖ ^ 2 := by simpa using norm_self_mul_conjTranspose M.conjTranspose
-/-- Simultaneous row and column relabeling by an equivalence preserves the square matrix operator
-norm. -/
+/-- Simultaneous row and column relabeling preserves the square matrix operator norm. -/
 @[simp] theorem norm_reindexₐ [Semiring R] [Module R A] (e : m ≃ n) (M : CStarMatrix m m A) :
     ‖reindexₐ R A e M‖ = ‖M‖ :=
   (by ext; simp : reindexₐ R A e M = reindexₐ ℂ A e M) ▸ StarAlgEquiv.norm_map (reindexₐ ℂ A e) M
@@ -92,9 +79,8 @@ norm. -/
     ‖ofMatrix (Matrix.single i j a)‖ = ‖a‖ :=
   (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
     have hmul : (ofMatrix (Matrix.single i j a)).conjTranspose * ofMatrix (Matrix.single i j a) =
-        singleNonUnitalStarAlgHom ℂ j (star a * a) :=
-      ofMatrix.symm.injective <| by
-        simp only [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose, Equiv.symm_apply_apply,
+        singleNonUnitalStarAlgHom ℂ j (star a * a) := ofMatrix.symm.injective <| by simp only
+          [ofMatrix_symm_mul, ofMatrix_symm_conjTranspose, Equiv.symm_apply_apply,
           Matrix.conjTranspose_single, Matrix.single_mul_single_same,
           singleNonUnitalStarAlgHom_apply]
     rw [← norm_conjTranspose_mul_self, hmul, NonUnitalStarAlgHom.norm_map
@@ -117,9 +103,8 @@ variable {m n X A : Type*} [TopologicalSpace X] [NonUnitalCStarAlgebra A]
 theorem continuous_iff {f : X → CStarMatrix m n A} :
     Continuous f ↔ ∀ i j, Continuous fun x => f x i j :=
   ⟨fun hf i j => by
-     simpa [ofMatrix_symm_apply] using (continuous_ofMatrix_symm.comp hf).matrix_elem i j,
+    simpa [ofMatrix_symm_apply] using (continuous_ofMatrix_symm.comp hf).matrix_elem i j,
    fun hf => (funext fun x => (ofMatrix.apply_symm_apply (f x)).symm) ▸ continuous_ofMatrix.comp
      (continuous_matrix fun i j => by simpa [ofMatrix_symm_apply] using hf i j)⟩
 end Continuity
-
 end CStarMatrix

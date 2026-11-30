@@ -18,7 +18,6 @@ import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Star.Projection.Pair
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Basic
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.InvSqrtOneSub
-import TauCeti.Analysis.CStarAlgebra.Projection.Stabilization
 
 /-!
 # Nearby and homotopic projections
@@ -36,9 +35,8 @@ mutually unitarily equivalent, through unitaries joined to `1`. In a C⋆-algebr
 applying this in the unitization shows that nearby projections, and the values of a continuous
 family of projections, are Murray–von Neumann equivalent. For matrices over a C⋆-algebra this says
 that matrix projections joined by a path of matrix projections are Murray–von Neumann equivalent,
-so they have the same class in the projection monoid `V(A)`. Conversely, over any C⋆-algebra,
-possibly without unit, equivalent matrix projections `p` and `q` are joined by a path of
-projections after stabilization, from `p ⊕ 0` to `0 ⊕ q`.
+so they have the same class in the projection monoid `V(A)` (the converse stabilization path lives
+in `TauCeti.Analysis.CStarAlgebra.Projection.Stabilization`).
 
 ## Main statements
 
@@ -60,9 +58,6 @@ projections after stabilization, from `p ⊕ 0` to `0 ⊕ q`.
   `TauCeti.IsHomotopicProjection.isMurrayVonNeumannEquivalent`,
   `TauCeti.IsHomotopicProjection.murrayVonNeumannEquiv`: homotopic star projections are unitarily
   equivalent in a unital C⋆-algebra and Murray–von Neumann equivalent in matrix C⋆-algebras.
-* `Matrix.IsMurrayVonNeumannEquivalent.exists_path_fromBlocks`: over any C⋆-algebra, possibly
-  without unit, equivalent matrix projections `p` and `q` are joined by a path of projections from
-  `p ⊕ 0` to `0 ⊕ q`.
 
 ## References
 
@@ -300,25 +295,9 @@ theorem IsHomotopicProjection.murrayVonNeumannEquiv {A : Type*} [NonUnitalCStarA
     p.MurrayVonNeumannEquiv q := by
   let γ := h.joined.somePath
   refine CStarMatrix.murrayVonNeumannEquiv_iff_matrix.mpr ?_
-  simpa only [Function.comp_apply, γ.source, γ.target] using
-    (CStarMatrix.continuous_ofMatrix_symm.comp
+  simpa only [Function.comp_apply, CStarMatrix.ofMatrixL_symm_apply, γ.source, γ.target] using
+    (CStarMatrix.ofMatrixL.symm.continuous.comp
       (continuous_subtypeVal.comp γ.continuous)).isMurrayVonNeumannEquivalent
       (fun t ↦ CStarMatrix.isStarProjection_ofMatrix_symm_iff.mpr (γ t).prop) 0 1
 
 end TauCeti
-
-/-- **Equivalent projections are homotopic after stabilization.** Murray–von Neumann equivalent
-matrix projections `p` and `q` over any (possibly non-unital) C⋆-algebra are joined by a
-continuous path of projections from `p ⊕ 0` to `0 ⊕ q`. -/
-theorem Matrix.IsMurrayVonNeumannEquivalent.exists_path_fromBlocks {A : Type*}
-    [NonUnitalCStarAlgebra A] {m n : Type*} [Fintype m] [Fintype n] {p : Matrix m m A}
-    {q : Matrix n n A} (h : Matrix.IsMurrayVonNeumannEquivalent p q) :
-    ∃ γ : Path (Matrix.fromBlocks p 0 0 0) (Matrix.fromBlocks 0 0 0 q),
-      ∀ t, IsStarProjection (γ t) := by
-  have h' : (CStarMatrix.ofMatrix p).MurrayVonNeumannEquiv (CStarMatrix.ofMatrix q) :=
-    CStarMatrix.murrayVonNeumannEquiv_iff_matrix.mpr (by simpa using h)
-  let γ := h'.joined_blockSum.somePath
-  refine ⟨(γ.map (CStarMatrix.continuous_ofMatrix_symm.comp continuous_subtypeVal)).cast
-    (by simp [CStarMatrix.ofMatrix_symm_blockSum])
-    (by simp [CStarMatrix.ofMatrix_symm_blockSum]), fun t ↦ ?_⟩
-  exact CStarMatrix.isStarProjection_ofMatrix_symm_iff.mpr (γ t).prop

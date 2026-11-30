@@ -6,38 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Star.PartialIsometry
-public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Block
+public import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Block.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix.Norm
 
 /-!
 # Rectangular partial isometries on `CStarMatrix`
 
 Rectangular partial isometries (`v * v.conjTranspose * v = v`) on `CStarMatrix m n A`,
-characterized via initial and final star projections, proper-star idempotency criteria,
-compatibility with `blockSum`, `fromRows`, `reindexₗ`, `reindexₐ`, `map`, and `amplify`, and
-C⋆-algebra operator-norm bounds (`‖v‖ ≤ 1`, and `‖v‖ = 1` when `v ≠ 0`).
+characterized via initial/final star projections, proper-star idempotency, compatibility with
+`blockSum`, `fromRows`, `reindexₗ`, `reindexₐ`, `map`, `amplify`, and operator-norm bounds
+(`‖v‖ ≤ 1`, and `‖v‖ = 1` when `v ≠ 0`).
 
-## Main definitions and statements
-
-* `CStarMatrix.IsPartialIsometry`: predicate `v * v.conjTranspose * v = v`.
-* `CStarMatrix.isPartialIsometry_iff_starMul`: coincidence with `TauCeti.IsPartialIsometry` on
-  square matrices.
-* `CStarMatrix.IsPartialIsometry.isStarProjection_conjTranspose_mul_self`,
-  `CStarMatrix.IsPartialIsometry.isStarProjection_mul_conjTranspose_self`: initial and final
-  projections of a rectangular partial isometry.
-* `CStarMatrix.IsPartialIsometry.of_conjTranspose_mul_self_eq_one`,
-  `CStarMatrix.IsPartialIsometry.of_mul_conjTranspose_self_eq_one`: rectangular isometries and
-  coisometries are partial isometries (square unitaries, projections, and `1` use
-  `TauCeti.IsPartialIsometry` via `isPartialIsometry_iff_starMul`).
-* `CStarMatrix.isPartialIsometry_iff_isStarProjection_conjTranspose_mul_self`,
-  `CStarMatrix.isPartialIsometry_iff_isStarProjection_mul_conjTranspose_self`: proper-star
-  characterizations.
-* `CStarMatrix.IsPartialIsometry.norm_le_one`, `CStarMatrix.IsPartialIsometry.norm_eq_one`:
-  operator-norm bounds over a C⋆-algebra.
-
-## References
-
-* B. Blackadar, *K-Theory for Operator Algebras*, 2nd ed., §4.6 and §5.1.
+Main declarations: `CStarMatrix.IsPartialIsometry`, `isPartialIsometry_iff_starMul` (relating to
+`TauCeti.IsPartialIsometry`), `IsPartialIsometry.isStarProjection_conjTranspose_mul_self`,
+`IsPartialIsometry.isStarProjection_mul_conjTranspose_self`, `of_conjTranspose_mul_self_eq_one`,
+`of_mul_conjTranspose_self_eq_one` (unitaries/projections/`1` use `TauCeti.IsPartialIsometry`),
+`isPartialIsometry_iff_isStarProjection_conjTranspose_mul_self`,
+`isPartialIsometry_iff_isStarProjection_mul_conjTranspose_self`, `IsPartialIsometry.norm_le_one`,
+`IsPartialIsometry.norm_eq_one`.
+Ref: Blackadar, *K-Theory for Operator Algebras*, 2nd ed., §4.6, §5.1.
 -/
 
 public section
@@ -123,8 +111,9 @@ variable [NonUnitalRing A] [StarRing A] [PartialOrder A] [StarOrderedRing A] [Is
   {v : CStarMatrix m n A}
 /-- Over a proper-star ordered ring, `v` is a partial isometry if `vᴴ * v` is idempotent. -/
 theorem of_isIdempotentElem_conjTranspose_mul_self (h : IsIdempotentElem (v.conjTranspose * v)) :
-    v.IsPartialIsometry := by rw [isPartialIsometry_iff, mul_assoc_rectangular,
-  CStarMatrix.mul_eq_self_of_conjTranspose_mul_eq v h rfl]
+    v.IsPartialIsometry := by
+  rw [isPartialIsometry_iff, mul_assoc_rectangular,
+    CStarMatrix.mul_eq_self_of_conjTranspose_mul_eq v h rfl]
 /-- Over a proper-star ordered ring, `v` is a partial isometry if `v * vᴴ` is idempotent. -/
 theorem of_isIdempotentElem_mul_conjTranspose_self (h : IsIdempotentElem (v * v.conjTranspose)) :
     v.IsPartialIsometry := by
@@ -161,6 +150,26 @@ theorem _root_.IsStarProjection.isPartialIsometry_fromRows_of_mul_eq_zero [Finty
     (fromRows p₁ p₂).IsPartialIsometry := by
   rw [isPartialIsometry_iff, hp₁.fromRows_mul_conjTranspose_fromRows_eq_blockSum hp₂ h₁₂,
     blockSum_mul_fromRows, hp₁.isIdempotentElem.eq, hp₂.isIdempotentElem.eq]
+/-- Right-multiplying `M` by a star projection `p` gives `(M * p) * (M * p)ᴴ = M * p * Mᴴ`. -/
+theorem self_mul_conjTranspose_mul_of_isStarProjection [Fintype n] [NonUnitalSemiring A]
+    [StarRing A] (M : CStarMatrix m n A) {p : CStarMatrix n n A} (hp : IsStarProjection p) :
+    (M * p) * (M * p).conjTranspose = M * p * M.conjTranspose := by
+  rw [conjTranspose_mul, hp.isSelfAdjoint.conjTranspose_eq, mul_assoc_rectangular,
+    ← mul_assoc_rectangular p, hp.isIdempotentElem.eq, mul_assoc_rectangular]
+/-- If `uᴴ * u` acts as the identity on the range of a star projection `p`, then
+`(u * p)ᴴ * (u * p) = p`. -/
+theorem _root_.IsStarProjection.conjTranspose_mul_self_mul_of_conjTranspose_mul_self_mul_eq
+    [Fintype m] [Fintype n] [NonUnitalSemiring A] [StarRing A] {p : CStarMatrix n n A}
+    (hp : IsStarProjection p) {u : CStarMatrix m n A} (hu : u.conjTranspose * u * p = p) :
+    (u * p).conjTranspose * (u * p) = p := by
+  rw [conjTranspose_mul, hp.isSelfAdjoint.conjTranspose_eq, mul_assoc_rectangular,
+    ← mul_assoc_rectangular u.conjTranspose, hu, hp.isIdempotentElem.eq]
+/-- Initial projection of `u * p` for an isometry `u` (`uᴴ * u = 1`) and star projection `p`. -/
+theorem _root_.IsStarProjection.conjTranspose_mul_self_mul_of_conjTranspose_mul_self_eq_one
+    [Fintype m] [Fintype n] [DecidableEq n] [Semiring A] [StarRing A] {p : CStarMatrix n n A}
+    (hp : IsStarProjection p) {u : CStarMatrix m n A} (hu : u.conjTranspose * u = 1) :
+    (u * p).conjTranspose * (u * p) = p :=
+  hp.conjTranspose_mul_self_mul_of_conjTranspose_mul_self_mul_eq (by rw [hu, CStarMatrix.one_mul])
 /-- If `uᴴ * u` acts as the identity on the range of a star projection `p`, then `u * p` is a
 partial isometry. -/
 theorem IsPartialIsometry.mul_of_conjTranspose_mul_self_mul_eq_of_isStarProjection
@@ -176,7 +185,6 @@ theorem IsPartialIsometry.mul_of_conjTranspose_mul_self_eq_one_of_isStarProjecti
     {u : CStarMatrix m n A} (hu : u.conjTranspose * u = 1) (hp : IsStarProjection p) :
     (u * p).IsPartialIsometry :=
   mul_of_conjTranspose_mul_self_mul_eq_of_isStarProjection (by rw [hu, CStarMatrix.one_mul]) hp
-
 section
 variable [Fintype k] [Fintype l] [Fintype m] [Fintype n] [Fintype o]
 /-- A rectangular `CStarMatrix` is a partial isometry iff its conjugate transpose is. -/
