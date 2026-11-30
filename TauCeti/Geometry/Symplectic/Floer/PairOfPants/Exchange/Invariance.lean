@@ -69,7 +69,13 @@ ends and its loops converge uniformly along them, with slice defects tending to 
 on the ends every member of the path of data between two sets of data read along any map
 `ι : ℝ × ℝ → Z` is the end data
 (`TauCeti.SymplecticForm.pathAlmostComplex_pathHamiltonian_eq_recentered_endData`). For `c = 0`
-these are the corresponding steps for the pair-of-pants data.
+these are the corresponding steps for the pair-of-pants data: a pair-of-pants hypothesis beyond the
+height `R` of every end gives the matching hypotheses at `c = 0` beyond the height `max R 1`
+(`TauCeti.Floer.forall_positiveEndChart_eq_recentered_zero`,
+`TauCeti.Floer.forall_eq_and_eq_recentered_zero`,
+`TauCeti.Floer.forall_positiveEndCoord_recentered_zero`,
+`TauCeti.Floer.tendstoUniformlyOn_positiveEndChart_recentered_zero`,
+`TauCeti.Floer.tendstoUniformlyOn_sliceDefect_recentered_zero`).
 
 ## References
 
@@ -88,6 +94,78 @@ noncomputable section
 open Set Function Filter MeasureTheory TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal NNReal Manifold
+
+/-! ### Pair-of-pants end hypotheses are recentred end hypotheses at `c = 0`
+
+A hypothesis on all three ends beyond the height `R` gives the matching hypotheses of the
+input-exchange family at `c = 0` beyond the positive height `max R 1`: on the input ends, and on
+the output end read in the end chart `φ'_∞ + (0, 0)`. -/
+
+namespace TauCeti.Floer
+
+/-- A function on the plane equal to end data `g_q(t)` beyond the height `R` of every positive end
+chart `φ'_q` is equal to them beyond the height `max R 1` on the input ends and on the output end
+read in the end chart `φ'_∞ + (0, 0)` recentred at `0`. -/
+theorem forall_positiveEndChart_eq_recentered_zero {β : Type*} {f : ℝ × ℝ → β}
+    {g : Puncture → ℝ → β} {R : ℝ}
+    (h : ∀ q (ζ : ℝ × ℝ), R ≤ ζ.1 → f (positiveEndChart q ζ) = g q ζ.2) :
+    (∀ q, q ≠ inf → ∀ ζ : ℝ × ℝ, max R 1 ≤ ζ.1 → f (positiveEndChart q ζ) = g q ζ.2) ∧
+      ∀ ζ : ℝ × ℝ, max R 1 ≤ ζ.1 → f (positiveEndChart inf ζ + (0, 0)) = g inf ζ.2 :=
+  ⟨fun q _ ζ hζ ↦ h q ζ (le_of_max_le_left hζ), fun ζ hζ ↦ by
+    simpa only [Prod.mk_zero_zero, add_zero] using h inf ζ (le_of_max_le_left hζ)⟩
+
+/-- A property of the points of `S` beyond the height `R` of every end holds beyond the height
+`max R 1` on the input ends and, on the output end, at every point `z + (0, 0)` with `z` beyond the
+height `max R 1`; such a point `z` lies in `S`. -/
+theorem forall_positiveEndCoord_recentered_zero {P : ℝ × ℝ → Prop} {R : ℝ}
+    (h : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 → P z) :
+    (∀ q, q ≠ inf → ∀ z ∈ thricePuncturedSphereReal, max R 1 ≤ (positiveEndCoord q z).1 → P z) ∧
+      ∀ z : ℝ × ℝ, max R 1 ≤ (positiveEndCoord inf z).1 → P (z + (0, 0)) :=
+  ⟨fun q _ z hz hzR ↦ h q z hz (le_of_max_le_left hzR), fun z hzR ↦ by
+    simpa only [Prod.mk_zero_zero, add_zero] using h inf z
+      (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord
+        (one_pos.trans_le (le_of_max_le_right hzR)))
+      (le_of_max_le_left hzR)⟩
+
+/-- Two functions on the plane equal to the functions `Φ_s`, `Φ_t` at the points of `S` beyond the
+height `R` of every end are equal to them beyond the height `max R 1` on the input ends and, on the
+output end, at `z + (0, 0)` equal to them at every `z` beyond the height `max R 1`. -/
+theorem forall_eq_and_eq_recentered_zero {β : Type*} {Ks Kt Φs Φt : ℝ × ℝ → β} {R : ℝ}
+    (h : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      Ks z = Φs z ∧ Kt z = Φt z) :
+    (∀ q, q ≠ inf → ∀ z ∈ thricePuncturedSphereReal, max R 1 ≤ (positiveEndCoord q z).1 →
+      Ks z = Φs z ∧ Kt z = Φt z) ∧
+      ∀ z : ℝ × ℝ, max R 1 ≤ (positiveEndCoord inf z).1 →
+        Ks (z + (0, 0)) = Φs z ∧ Kt (z + (0, 0)) = Φt z := by
+  refine ⟨(forall_positiveEndCoord_recentered_zero h).1, fun z hzR ↦ ?_⟩
+  simpa only [Prod.mk_zero_zero, add_zero] using (forall_positiveEndCoord_recentered_zero h).2 z hzR
+
+/-- If the loops of a map in the positive end chart `φ'_q` of every end converge uniformly to `x_q`,
+then so do they on the input ends and, on the output end, in the end chart `φ'_∞ + (0, 0)`. -/
+theorem tendstoUniformlyOn_positiveEndChart_recentered_zero {β : Type*} [UniformSpace β]
+    {u : ℝ × ℝ → β} {x : Puncture → ℝ → β}
+    (h : ∀ q, TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) (x q) atTop
+      (Icc 0 1)) :
+    (∀ q, q ≠ inf →
+      TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) (x q) atTop (Icc 0 1)) ∧
+      TendstoUniformlyOn (fun s t ↦ u (positiveEndChart inf (s, t) + (0, 0))) (x inf) atTop
+        (Icc 0 1) :=
+  ⟨fun q _ ↦ h q, by simpa only [Prod.mk_zero_zero, add_zero] using h inf⟩
+
+/-- If the slice defects of a map read in the positive end chart `φ'_q` of every end, for vector
+fields `X_q`, tend uniformly to zero, then so do they on the input ends and, on the output end, read
+in the end chart `φ'_∞ + (0, 0)`. -/
+theorem tendstoUniformlyOn_sliceDefect_recentered_zero {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {X : Puncture → ℝ → V → V} {u : ℝ × ℝ → V}
+    (h : ∀ q, TendstoUniformlyOn (fun s t ↦ sliceDefect (X q) (u ∘ positiveEndChart q) (s, t)) 0
+      atTop (Icc 0 1)) :
+    (∀ q, q ≠ inf → TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (X q) (u ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1)) ∧
+      TendstoUniformlyOn (fun s t ↦ sliceDefect (X inf)
+        (fun ζ ↦ u (positiveEndChart inf ζ + (0, 0))) (s, t)) 0 atTop (Icc 0 1) :=
+  ⟨fun q _ ↦ h q, by simpa only [Prod.mk_zero_zero, add_zero, Function.comp_def] using h inf⟩
+
+end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 

@@ -667,8 +667,7 @@ theorem fderiv_endChart_apply (q : Puncture) (z v : ℝ × ℝ) :
 theorem isComplexLinearMap_fderiv_endChart (q : Puncture) (z : ℝ × ℝ) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product ℝ)
       (fderiv ℝ (endChart q) z : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
-  rw [isComplexLinearMap_iff_apply]
-  intro v
+  refine (isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ ?_
   simp only [ContinuousLinearMap.coe_coe, fderiv_endChart_apply,
     AlmostComplexStructure.product_apply]
   apply Prod.ext <;>
@@ -759,11 +758,9 @@ theorem perturbationPullback_endChart_stdComplexLineReal_of_le {X : Type*}
 /-- The end chart is injective on every band `ℝ × [t₀, t₀ + 1)` of angular width one: two points
 with the same image differ by an integer multiple of `i`. -/
 theorem injOn_endChart_univ_prod_Ico (q : Puncture) (t₀ : ℝ) :
-    InjOn (endChart q) (univ ×ˢ Ico t₀ (t₀ + 1)) := by
-  intro a ha b hb hab
-  have h := q.injOn_cylindricalEndLift t₀ (by simpa using ha.2) (by simpa using hb.2)
-    (Complex.equivRealProdCLM.injective hab)
-  exact Complex.equivRealProdCLM.symm.injective h
+    InjOn (endChart q) (univ ×ˢ Ico t₀ (t₀ + 1)) := fun _ ha _ hb hab ↦
+  Complex.equivRealProdCLM.symm.injective <| q.injOn_cylindricalEndLift t₀ (by simpa using ha.2)
+    (by simpa using hb.2) (Complex.equivRealProdCLM.injective hab)
 
 /-- The end lift is injective on the strip `endStrip q`, whose angular coordinate ranges over one
 period. -/
@@ -901,8 +898,7 @@ theorem det_fderiv_endChart (q : Puncture) (z : ℝ × ℝ) :
 /-- The three end strips have disjoint images. -/
 theorem pairwise_disjoint_image_endChart :
     Pairwise (Disjoint on fun q ↦ endChart q '' endStrip q) := by
-  intro q r hqr
-  refine Set.disjoint_left.2 ?_
+  refine fun q r hqr ↦ Set.disjoint_left.2 ?_
   rintro z ⟨ζ, hζ, rfl⟩ ⟨ζ', hζ', h⟩
   rw [endChart_apply, endChart_apply] at h
   refine cylindricalEndLift_ne_cylindricalEndLift hqr ?_ ?_
@@ -1024,8 +1020,7 @@ theorem isComplexLinearMap_fderiv_positiveEndChart (q : Puncture) (z : ℝ × �
       (fderiv ℝ (positiveEndChart q) z : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
   have h := (isComplexLinearMap_iff_apply _ _ _).1 (isComplexLinearMap_fderiv_endChart q
     (q.endSign • z))
-  rw [isComplexLinearMap_iff_apply]
-  intro v
+  refine (isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ ?_
   simp only [ContinuousLinearMap.coe_coe, fderiv_positiveEndChart_apply] at h ⊢
   rw [h, map_smul]
 
@@ -1322,30 +1317,24 @@ theorem endBandCoord_positiveEndChart (q : Puncture) {ζ : ℝ × ℝ} (hζ : ζ
 of the end removed. -/
 theorem image_positiveEndChart_univ_prod_Ico (q : Puncture) :
     positiveEndChart q '' ((univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1) =
-      {z | Complex.equivRealProdCLM.symm z ≠ q.endCenter} := by
-  ext z
-  constructor
-  · rintro ⟨ζ, -, rfl⟩
-    exact equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ
-  · intro hz
-    exact ⟨_, endBandCoord_mem q z, positiveEndChart_endBandCoord q hz⟩
+      {z | Complex.equivRealProdCLM.symm z ≠ q.endCenter} := Set.ext fun z ↦
+  ⟨fun ⟨ζ, _, hζ⟩ ↦ hζ ▸ equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ,
+    fun hz ↦ ⟨_, endBandCoord_mem q z, positiveEndChart_endBandCoord q hz⟩⟩
 
 /-- Every point of `S` lies in the truncation `S_T` or, for some end `q`, in the image under the
 positive end chart `φ'_q` of the band `(T, ∞) × [0, 1)`. -/
 theorem subset_preimage_truncation_union_iUnion_image_positiveEndChart (T : ℝ) :
     thricePuncturedSphereReal ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation T ∪
       ⋃ q, positiveEndChart q '' (Ioi T ×ˢ Ico 0 1) := by
-  intro z hz
-  by_cases hzT : Complex.equivRealProdCLM.symm z ∈ truncation T
-  · exact Or.inl hzT
+  refine fun z hz ↦ (mem_union _ _ _).2 <| or_iff_not_imp_left.2 fun hzT ↦ ?_
   obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
   set ζ := positiveEndCoord q z
   -- Move the angular coordinate into `[0, 1)` by an integer shift.
   have hper : Periodic (fun t ↦ positiveEndChart q (ζ.1, t)) 1 := positiveEndChart_add_one q ζ.1
   have h := hper.sub_int_mul_eq (x := ζ.2) ⌊ζ.2⌋
   rw [mul_one, ← Int.fract] at h
-  refine Or.inr (mem_iUnion.2 ⟨q, (ζ.1, Int.fract ζ.2),
-    ⟨hq, Int.fract_nonneg _, Int.fract_lt_one _⟩, h.trans ?_⟩)
+  refine mem_iUnion.2 ⟨q, (ζ.1, Int.fract ζ.2), ⟨hq, Int.fract_nonneg _, Int.fract_lt_one _⟩,
+    h.trans ?_⟩
   exact positiveEndChart_positiveEndCoord q
     (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
 
