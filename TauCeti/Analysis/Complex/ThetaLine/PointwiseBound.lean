@@ -33,15 +33,6 @@ modulus over a fundamental domain of `Λ` (the unnormalized integral over the qu
 The mass can be computed over any fundamental domain (`TauCeti.gaussianThetaMass_eq_setIntegral`)
 or on the quotient (`TauCeti.gaussianThetaMass_eq_integral`).
 
-## References
-
-The proof combines the Gaussian-weighted sub-mean inequality
-`TauCeti.norm_sq_mul_exp_neg_mul_measureReal_ball_le`, which rests on the ball sub-mean inequality
-`TauCeti.mul_le_setIntegral_ball_of_laplacian_nonneg`, with the comparison of integrals over a
-set with disjoint translates and over a fundamental domain,
-`MeasureTheory.IsAddFundamentalDomain.setLIntegral_le_of_pairwise_aedisjoint`, Mathlib's
-fundamental parallelepiped `ZLattice.isAddFundamentalDomain`, and the even-dimensional ball volume
-`TauCeti.volume_real_ball_of_finrank_eq_two_mul`.
 -/
 
 public section

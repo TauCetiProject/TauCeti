@@ -73,9 +73,8 @@ theorem sum_relEigenvalues_two_smul_leviForm {n : ℕ} (hn : finrank ℂ E = n)
   rw [← Finset.mul_sum, sum_re_leviForm_apply_self]
   ring
 
-/-- **The squared norm of a holomorphic map is subharmonic**: for `g` complex `C²` at `x` with
-values in a complex inner product space, `Δ ‖g‖² x ≥ 0`, since each diagonal entry of the Levi
-form of `‖g‖²` is the squared norm `‖g'(x) v‖²`. -/
+/-- **The squared norm of a holomorphic map has nonnegative Laplacian.** For `g` complex `C²` at
+`x` with values in a complex inner product space, `0 ≤ Δ ‖g‖² x`. -/
 theorem laplacian_norm_sq_nonneg {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
     {g : E → V} (hg : ContDiffAt ℂ 2 g x) : 0 ≤ Δ (fun y ↦ ‖g y‖ ^ 2) x := by
   have h := sum_re_leviForm_apply_self (f := fun y ↦ ‖g y‖ ^ 2) (x := x) (stdOrthonormalBasis ℂ E)
