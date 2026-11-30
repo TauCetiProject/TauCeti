@@ -92,9 +92,13 @@ noncomputable def schurWeylPairDecomposition :
         (schurWeylDecomposition m d).symm (DirectSum.lof ℂ _ _ ν (b ⊗ₜ[ℂ] y)) := by
   refine (congrArg _ ?_).trans ((schurWeylPairDecomposition n m d).symm_apply_apply _)
   rw [schurWeylPairDecomposition]
-  erw [Representation.Equiv.trans_apply, Representation.Equiv.trans_apply, directSumCompEquiv_apply,
-    Representation.Equiv.res_apply, Representation.Equiv.trans_apply,
-    Representation.Equiv.externalTensor_tmul, Representation.Equiv.apply_symm_apply,
+  -- `Representation.Equiv.res` gives the first factor the domain
+  -- `((permTensorPowerRep ℂ n d).externalTensor (permTensorPowerRep ℂ m d)).comp _`, which is the
+  -- unfolding of `permTensorPowerPairRep ℂ n m d` used in the statement; `erw` matches the two
+  -- spellings for this one step, after which every rewrite is syntactic.
+  erw [Representation.Equiv.trans_apply]
+  simp only [Representation.Equiv.trans_apply, directSumCompEquiv_apply,
+    Representation.Equiv.res_apply, Representation.Equiv.externalTensor_tmul,
     Representation.Equiv.apply_symm_apply, externalTensorDirectSum_lof_tmul_lof,
     directSumEquivCongr_lof, Representation.Equiv.mk_apply,
     TensorProduct.tensorTensorTensorComm_tmul]
