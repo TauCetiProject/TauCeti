@@ -78,6 +78,9 @@ in charts are Mathlib's `TestFunction.integralAgainstBilinCLM`, the map underlyi
   `TauCeti.BundleDistribution.ofSection_zero`, `TauCeti.BundleDistribution.ofSection_add` and
   `TauCeti.BundleDistribution.ofSection_smul`; it only depends on the readings almost everywhere
   (`TauCeti.BundleDistribution.ofSection_congr_ae`).
+* `TauCeti.trivializationAt_scalarDensity_apply_one`, `TauCeti.coordChangeL_scalarDensity_apply`:
+  the preferred frames of the scalar dual densities `ℝ →L |Λ|` read a dual density through its value
+  at `1`, and change by the absolute determinant of the chart transition.
 * `TauCeti.integralDensity_chartTestCLM`: the pairing with a test extended through a restriction
   of a preferred chart.
 * `TauCeti.chartDistributionCLM_ofSection_apply_apply`: the local representative.
@@ -132,6 +135,41 @@ theorem RoughDensity.inChartAt_pairing (φ : (x : M) → W x →L[ℝ] DensityBu
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     ContinuousLinearEquiv.symm_apply_apply]
   rw [Trivialization.continuousLinearEquivAt_apply]
+
+/-- In the preferred frame at `α`, a scalar dual density `L : ℝ →L |Λ|` at a point of the chart
+domain is read through its value `L 1`, read in the preferred frame of the density line. -/
+theorem trivializationAt_scalarDensity_apply_one {α x : M} (hα : x ∈ (extChartAt I α).source)
+    (L : Trivial M ℝ x →L[ℝ] DensityBundle I M x) :
+    (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α
+      ⟨x, L⟩).2 1 = (trivializationAt ℝ (DensityBundle I M) α ⟨x, L 1⟩).2 := by
+  classical
+  -- The paired densities in a chart only see the value of the section at the point.
+  let φ : (y : M) → Trivial M ℝ y →L[ℝ] DensityBundle I M y := Pi.single x L
+  have h := RoughDensity.inChartAt_pairing (G := ℝ) (W := Trivial M ℝ) φ (fun _ ↦ (1 : ℝ)) α
+    ((extChartAt I α).map_source hα) (by simp)
+  rw [RoughDensity.inChartAt_finBasis_eq_trivializationAt _ α ((extChartAt I α).map_source hα),
+    (extChartAt I α).left_inv hα] at h
+  simpa [φ] using h.symm
+
+/-- The preferred frames of the scalar dual densities at `α` and `β` differ by the absolute
+determinant of the derivative of the chart transition `ext_β ∘ ext_α⁻¹`. -/
+theorem coordChangeL_scalarDensity_apply {α β x : M}
+    (hα : x ∈ (extChartAt I α).source) (hβ : x ∈ (extChartAt I β).source) (w : ℝ →L[ℝ] ℝ) :
+    (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) β).coordChangeL
+      ℝ (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α) x w =
+      |(fderivWithin ℝ (extChartAt I β ∘ (extChartAt I α).symm) (range I)
+        (extChartAt I α x)).det| • w := by
+  have hb (γ : M) (hγ : x ∈ (extChartAt I γ).source) : x ∈ (trivializationAt (ℝ →L[ℝ] ℝ)
+      (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) γ).baseSet := by
+    rw [hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
+      Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
+    exact ⟨by simp, by rwa [← extChartAt_source (I := I)]⟩
+  ext
+  rw [Trivialization.coordChangeL_apply _ _ ⟨hb β hβ, hb α hα⟩,
+    trivializationAt_scalarDensity_apply_one hα,
+    DensityBundle.trivializationAt_apply_eq_abs_det_mul hα hβ,
+    ← trivializationAt_scalarDensity_apply_one hβ, Trivialization.apply_mk_symm _ (hb β hβ)]
+  simp
 
 section Measure
 
