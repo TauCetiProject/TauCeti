@@ -51,10 +51,9 @@ unitary frame (`J_t = i`) it is an isomorphism onto `L²(ℝ × S¹, V)`, has de
   injective with closed range (`TauCeti.Floer.injective_stationarySobolevOperator`,
   `TauCeti.Floer.isClosed_range_stationarySobolevOperator`).
 * **Onto in a unitary frame.** Let `F` be a finite-dimensional complex inner product space with
-  `J_t = i` and `S_t` a `C¹` loop, infinitesimally symplectic for `Im ⟪·, ·⟫`. An element of `L²`
-  orthogonal to the range of `D` is orthogonal to `D ξ` for every test section, so it vanishes by
-  `TauCeti.Floer.ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero`: the
-  range is dense (`TauCeti.Floer.denseRange_stationarySobolevOperator_ofComplexModule`). Since
+  `J_t = i` and `S_t` a `C¹` loop, infinitesimally symplectic for `Im ⟪·, ·⟫`. The range of `D` is
+  dense (`TauCeti.Floer.denseRange_stationarySobolevOperator_ofComplexModule`), the case `p = 2`
+  of the dense range theorem on `W^{1,p}` below. Since
   `Im ⟪·, ·⟫` is a symplectic form compatible with `i`, the range is also closed, so `D` is
   bijective (`TauCeti.Floer.bijective_stationarySobolevOperator_ofComplexModule`), and by the open
   mapping theorem it is an isomorphism of Banach spaces (`TauCeti.Floer.stationarySobolevEquiv`).
@@ -329,43 +328,70 @@ section Unitary
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
+/-- **The stationary cylinder operator at a nondegenerate orbit has dense range on `W^{1,p}`.**
+Let `F` be a finite-dimensional complex inner product space, with `J_t = i`, and let `S` be a `C¹`
+loop of real-linear maps of `F`, infinitesimally symplectic for `Im ⟪·, ·⟫`, with
+`det (1 - Ψ(1)) ≠ 0` for the return map `Ψ(1)` of `ζ' = S_t ζ`. Then for every `1 < p < ∞` the
+realization `D : W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)` of `D ξ = ∂s ξ + i (∂t ξ - S_t ξ)` has dense
+range: a functional on `Lᵖ` annihilating it is integration against a section in the conjugate
+`Lᵠ`, which vanishes by
+`TauCeti.Floer.ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero`. -/
+theorem denseRange_jetOperator_stationaryJetCoeff_comp_subtypeL
+    {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hS₁ : ContDiff ℝ 1 fun t : ℝ ↦ S t)
+    (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0)
+    (hdet : LinearMap.det ((1 - dysonSeriesLeft (fun t : ℝ ↦ S t) 1 : F →L[ℝ] F) :
+      F →ₗ[ℝ] F) ≠ 0)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) :
+    DenseRange ((jetOperator p stripMeasure (stationaryJetCoeff
+      (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ S t)).comp
+        (W1p F p).subtypeL) := by
+  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  set D := (jetOperator p stripMeasure (stationaryJetCoeff
+    (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ S t)).comp (W1p F p).subtypeL
+  have hM := memLp_stationaryJetCoeff (J := fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+    continuous_const hS₁.continuous
+  have hnd := (CircleSobolev.isInvertible_loopOperator_iff 1 S).1
+    ((CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero 1 S).2 (by simpa using hdet))
+  -- Every continuous functional `Λ` annihilating the range of `D` vanishes.
+  have hcl : (LinearMap.range (D : W1p F p →ₗ[ℝ] Lp F p stripMeasure)).topologicalClosure = ⊤ := by
+    refine Submodule.eq_top_iff'.2 fun f ↦ ?_
+    rw [Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero]
+    intro Λ hΛ
+    -- `Λ` is integration of `Re ⟪·, η⟫` against a section `η` in `Lᵠ` for the conjugate
+    -- exponent `q`.
+    have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+    have : p.conjExponent.HolderConjugate p := (ENNReal.HolderConjugate.conjExponent hp.le).symm
+    obtain ⟨η, hη, hηΛ⟩ := Lp.exists_memLp_forall_integral_re_inner_eq (p := p.conjExponent) hp
+      hp_top Λ
+    have h0 := ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero hS₁ hS
+      hnd Fact.out hη fun ξ hξ ↦ by
+        rw [← hΛ _ (LinearMap.mem_range_self _ (toW1p p ⟨ξ, hξ⟩)), ← hηΛ]
+        refine integral_congr_ae ?_
+        filter_upwards [coeFn_jetOperator hM ((toW1p p ⟨ξ, hξ⟩ : W1p F p) :
+          Lp (F × F × F) p stripMeasure), StripSobolev.coeFn_jetLp p ⟨ξ, hξ⟩] with z h₁ h₂
+        simp only [StripSobolev.coe_toJetClosure, h₂] at h₁
+        simp only [D, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+          Submodule.subtypeL_apply, StripSobolev.coe_toJetClosure, h₁, stationaryJetCoeff_jet]
+    rw [← hηΛ]
+    exact integral_eq_zero_of_ae (h0.mono fun z hz ↦ by simp [hz])
+  have hK := Submodule.dense_iff_topologicalClosure_eq_top.2 hcl
+  rwa [LinearMap.coe_range] at hK
+
 /-- **The stationary cylinder operator at a nondegenerate orbit has dense range in a unitary
 frame.** Let `F` be a finite-dimensional complex inner product space, with `J_t = i`, and let `S`
 be a `C¹` loop of real-linear maps of `F`, infinitesimally symplectic for `Im ⟪·, ·⟫`, with
 `det (1 - Ψ(1)) ≠ 0` for the return map `Ψ(1)` of `ζ' = S_t ζ`. Then the realization
-`D : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of `D ξ = ∂s ξ + i (∂t ξ - S_t ξ)` has dense range. -/
+`D : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of `D ξ = ∂s ξ + i (∂t ξ - S_t ξ)` has dense range. This
+is the case `p = 2` of `TauCeti.Floer.denseRange_jetOperator_stationaryJetCoeff_comp_subtypeL`. -/
 theorem denseRange_stationarySobolevOperator_ofComplexModule
     {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hS₁ : ContDiff ℝ 1 fun t : ℝ ↦ S t)
     (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0)
     (hdet : LinearMap.det ((1 - dysonSeriesLeft (fun t : ℝ ↦ S t) 1 : F →L[ℝ] F) :
       F →ₗ[ℝ] F) ≠ 0) :
     DenseRange (stationarySobolevOperator
-      (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ S t) := by
-  set D := stationarySobolevOperator (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-    fun t : ℝ ↦ S t
-  have hSc : Continuous fun t : ℝ ↦ S t := hS₁.continuous
-  -- In the real Hilbert space `L²`, the orthogonal complement of the range is trivial.
-  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-  set K : Submodule ℝ (Lp F 2 stripMeasure) :=
-    LinearMap.range (D : H1 F →ₗ[ℝ] Lp F 2 stripMeasure)
-  have hperp : Kᗮ = ⊥ := by
-    refine (Submodule.eq_bot_iff _).2 fun η hη ↦ (Lp.eq_zero_iff_ae_eq_zero).2
-      (ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero hS₁ hS
-        ((CircleSobolev.isInvertible_loopOperator_iff 1 S).1
-          ((CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero 1 S).2 (by simpa using hdet)))
-        one_le_two (Lp.memLp η) fun ξ hξ ↦ ?_)
-    -- `η` is orthogonal to `D ξ` for every test section `ξ`.
-    have h₀ := (Submodule.mem_orthogonal K η).1 hη
-      (D ⟨jetLp 2 (testSection F) ⟨ξ, hξ⟩, jetLp_mem_jetClosure _⟩) (LinearMap.mem_range_self _ _)
-    rw [MeasureTheory.L2.inner_def] at h₀
-    rw [← h₀]
-    refine integral_congr_ae ?_
-    filter_upwards [stationarySobolevOperator_jetLp_ae_eq continuous_const hSc ⟨ξ, hξ⟩] with z hz
-    rw [hz, real_inner_eq_re_inner, RCLike.re_to_complex]
-  have hK : Dense (K : Set (Lp F 2 stripMeasure)) :=
-    Submodule.dense_iff_topologicalClosure_eq_top.2
-      (Submodule.topologicalClosure_eq_top_iff.2 hperp)
-  rwa [LinearMap.coe_range] at hK
+      (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ S t) :=
+  denseRange_jetOperator_stationaryJetCoeff_comp_subtypeL hS₁ hS hdet ENNReal.one_lt_two
+    ENNReal.ofNat_ne_top
 
 /-- **The stationary cylinder operator at a nondegenerate orbit is bijective in a unitary frame.**
 Under the hypotheses of `TauCeti.Floer.denseRange_stationarySobolevOperator_ofComplexModule`, the
@@ -528,55 +554,6 @@ theorem exists_forall_norm_le_mul_norm_jetOperator_stationaryJetCoeff_comp_subty
     refine (mul_le_of_le_one_left (norm_nonneg _) (opNorm_le_bound _ zero_le_one fun v ↦ ?_)).trans
       ((hK z.2 hz.2).trans (Real.le_coe_toNNReal K))
     simp [J₀, AlmostComplexStructure.ofComplexModule_apply, norm_smul]
-
-/-- **The stationary cylinder operator at a nondegenerate orbit has dense range on `W^{1,p}`.**
-Let `F` be a finite-dimensional complex inner product space, with `J_t = i`, and let `S` be a `C¹`
-loop of real-linear maps of `F`, infinitesimally symplectic for `Im ⟪·, ·⟫`, with
-`det (1 - Ψ(1)) ≠ 0` for the return map `Ψ(1)` of `ζ' = S_t ζ`. Then for every `1 < p < ∞` the
-realization `D : W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)` of `D ξ = ∂s ξ + i (∂t ξ - S_t ξ)` has dense
-range: a functional on `Lᵖ` annihilating it is integration against a section in the conjugate
-`Lᵠ`, which vanishes by
-`TauCeti.Floer.ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero`. -/
-theorem denseRange_jetOperator_stationaryJetCoeff_comp_subtypeL
-    {S : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hS₁ : ContDiff ℝ 1 fun t : ℝ ↦ S t)
-    (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0)
-    (hdet : LinearMap.det ((1 - dysonSeriesLeft (fun t : ℝ ↦ S t) 1 : F →L[ℝ] F) :
-      F →ₗ[ℝ] F) ≠ 0)
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) :
-    DenseRange ((jetOperator p stripMeasure (stationaryJetCoeff
-      (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ S t)).comp
-        (W1p F p).subtypeL) := by
-  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-  set D := (jetOperator p stripMeasure (stationaryJetCoeff
-    (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ S t)).comp (W1p F p).subtypeL
-  have hM := memLp_stationaryJetCoeff (J := fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-    continuous_const hS₁.continuous
-  have hnd := (CircleSobolev.isInvertible_loopOperator_iff 1 S).1
-    ((CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero 1 S).2 (by simpa using hdet))
-  -- Every continuous functional `Λ` annihilating the range of `D` vanishes.
-  have hcl : (LinearMap.range (D : W1p F p →ₗ[ℝ] Lp F p stripMeasure)).topologicalClosure = ⊤ := by
-    refine Submodule.eq_top_iff'.2 fun f ↦ ?_
-    rw [Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero]
-    intro Λ hΛ
-    -- `Λ` is integration of `Re ⟪·, η⟫` against a section `η` in `Lᵠ` for the conjugate
-    -- exponent `q`.
-    have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-    have : p.conjExponent.HolderConjugate p := (ENNReal.HolderConjugate.conjExponent hp.le).symm
-    obtain ⟨η, hη, hηΛ⟩ := Lp.exists_memLp_forall_integral_re_inner_eq (p := p.conjExponent) hp
-      hp_top Λ
-    have h0 := ae_eq_zero_of_forall_integral_re_inner_stationaryCylinderOperator_eq_zero hS₁ hS
-      hnd Fact.out hη fun ξ hξ ↦ by
-        rw [← hΛ _ (LinearMap.mem_range_self _ (toW1p p ⟨ξ, hξ⟩)), ← hηΛ]
-        refine integral_congr_ae ?_
-        filter_upwards [coeFn_jetOperator hM ((toW1p p ⟨ξ, hξ⟩ : W1p F p) :
-          Lp (F × F × F) p stripMeasure), StripSobolev.coeFn_jetLp p ⟨ξ, hξ⟩] with z h₁ h₂
-        simp only [StripSobolev.coe_toJetClosure, h₂] at h₁
-        simp only [D, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-          Submodule.subtypeL_apply, StripSobolev.coe_toJetClosure, h₁, stationaryJetCoeff_jet]
-    rw [← hηΛ]
-    exact integral_eq_zero_of_ae (h0.mono fun z hz ↦ by simp [hz])
-  have hK := Submodule.dense_iff_topologicalClosure_eq_top.2 hcl
-  rwa [LinearMap.coe_range] at hK
 
 /-- **The stationary cylinder operator at a nondegenerate orbit is invertible on `W^{1,p}`.**
 Under the hypotheses of `TauCeti.Floer.denseRange_jetOperator_stationaryJetCoeff_comp_subtypeL`,
