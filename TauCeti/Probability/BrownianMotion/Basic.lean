@@ -8,10 +8,9 @@ module
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Probability.Independence.Basic
-import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Probability.BrownianMotion.Vector.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.HasLaw
-import TauCeti.Probability.Independence.Pi
 
 /-!
 # Basic properties of real Brownian motion
@@ -42,7 +41,7 @@ properties and closure properties of standard real pre-Brownian and Brownian mot
 public section
 
 open MeasureTheory
-open scoped Nat NNReal
+open scoped Nat NNReal Matrix
 
 namespace ProbabilityTheory
 
@@ -65,49 +64,45 @@ theorem IsPreBrownianReal.integral_pow_two_mul_sub {B : ℝ≥0 → Ω → ℝ} 
   simp only [sub_zero, coe_nndist] at hm
   simpa only [Function.comp_apply, Pi.sub_apply, mul_comm] using h.trans hm
 
+private lemma iIndepFun_fin_two_of_indepFun {B₁ B₂ : ℝ≥0 → Ω → ℝ} [IsProbabilityMeasure P]
+    (hind : IndepFun (fun ω t ↦ B₁ t ω) (fun ω t ↦ B₂ t ω) P) :
+    iIndepFun (fun (i : Fin 2) ω t ↦ ![B₁, B₂] i t ω) P :=
+  (iIndepFun_iff _ _ _).2 fun s f hf ↦ by
+    rcases (by decide : ∀ t : Finset (Fin 2), (t = ∅ ∨ t = {0} ∨ t = {1}) ∨ t = {0, 1}) s with
+      h | rfl
+    · rcases h with rfl | rfl | rfl <;> simp
+    · rw [Finset.set_biInter_insert, Finset.set_biInter_singleton, Finset.prod_pair (by decide)]
+      exact (Indep_iff ..).1 ((IndepFun_iff_Indep ..).1 hind) _ _
+        (hf 0 (by simp)) (hf 1 (by simp))
+
 /-- An orthogonal linear combination `t ↦ a * B₁ t + b * B₂ t` (`a ^ 2 + b ^ 2 = 1`) of two
 independent real pre-Brownian motions is a real pre-Brownian motion. -/
 theorem IsPreBrownianReal.const_mul_add_const_mul_of_indepFun {B₁ B₂ : ℝ≥0 → Ω → ℝ}
     (hB₁ : IsPreBrownianReal B₁ P) (hB₂ : IsPreBrownianReal B₂ P)
     (hind : IndepFun (fun ω t ↦ B₁ t ω) (fun ω t ↦ B₂ t ω) P) {a b : ℝ} (hab : a ^ 2 + b ^ 2 = 1) :
     IsPreBrownianReal (fun t ω ↦ a * B₁ t ω + b * B₂ t ω) P := by
-  have : IsProbabilityMeasure P := (hB₁.hasLaw_eval 0).isProbabilityMeasure
-  refine HasIndepIncrements.isPreBrownianReal_of_hasLaw (fun t ↦ ?_) (fun n g hg ↦ ?_)
-  · have h1 := gaussianReal_const_mul (hB₁.hasLaw_eval t) a
-    have h2 := gaussianReal_const_mul (hB₂.hasLaw_eval t) b
-    have hvar : NNReal.mk (a ^ 2) (sq_nonneg a) * t + NNReal.mk (b ^ 2) (sq_nonneg b) * t = t := by
-      ext; push_cast; rw [← add_mul, hab, one_mul]
-    refine ⟨h1.aemeasurable.add h2.aemeasurable, by
-      simpa only [Pi.add_def, Pi.mul_apply, mul_zero, add_zero, Function.comp_def, hvar] using
-        gaussianReal_add_gaussianReal_of_indepFun
-          (hind.comp (by fun_prop : Measurable fun f : ℝ≥0 → ℝ ↦ a * f t)
-            (by fun_prop : Measurable fun f : ℝ≥0 → ℝ ↦ b * f t)) h1 h2⟩
-  · let Δ (c : Bool) (k : Fin n) (ω : Ω) : ℝ := _root_.cond c
-      (B₂ (g k.succ) ω - B₂ (g k.castSucc) ω) (B₁ (g k.succ) ω - B₁ (g k.castSucc) ω)
-    have hm : Measurable (fun (f : ℝ≥0 → ℝ) (k : Fin n) ↦ f (g k.succ) - f (g k.castSucc)) :=
-      measurable_pi_iff.2 fun _ ↦ (measurable_pi_apply _).sub (measurable_pi_apply _)
-    have hbool : iIndepFun (fun c ω k ↦ Δ c k ω) P := (iIndepFun_iff _ _ _).2 fun s f hf ↦ by
-      rcases (by decide : ∀ t : Finset Bool, (t = ∅ ∨ t = {false} ∨ t = {true}) ∨
-          t = {false, true}) s with h | rfl
-      · rcases h with rfl | rfl | rfl <;> simp
-      · rw [Finset.set_biInter_insert, Finset.set_biInter_singleton, Finset.prod_pair (by decide)]
-        exact (Indep_iff ..).1 ((IndepFun_iff_Indep ..).1 (hind.comp hm hm)) _ _
-          (hf false (by simp)) (hf true (by simp))
-    convert (iIndepFun.swap (X := Δ) hbool
-      (fun | false => hB₁.hasIndepIncrements n g hg | true => hB₂.hasIndepIncrements n g hg)
-      (fun | false, _ => (hB₁.hasLaw_eval _).aemeasurable.sub (hB₁.hasLaw_eval _).aemeasurable
-           | true, _ => (hB₂.hasLaw_eval _).aemeasurable.sub (hB₂.hasLaw_eval _).aemeasurable)
-      ).comp (fun _ (f : Bool → ℝ) ↦ a * f false + b * f true) (fun _ ↦ by fun_prop) using 1
-    ext _ _; simp only [Δ, Function.comp_apply, Bool.cond_false, Bool.cond_true]; ring
+  have := (hB₁.hasLaw_eval 0).isProbabilityMeasure
+  let A : Matrix (Fin 1) (Fin 2) ℝ := !![a, b]
+  have hA : A * Aᵀ = 1 := by
+    ext i j; fin_cases i; fin_cases j; simpa [A, Matrix.mul_apply, sq] using hab
+  have hvec : TauCeti.Probability.IsPreBrownianVector ![B₁, B₂] P :=
+    ⟨Fin.forall_fin_two.2 ⟨hB₁, hB₂⟩, iIndepFun_fin_two_of_indepFun hind⟩
+  convert (hvec.mulVec_of_mul_transpose_eq_one hA).isPreBrownianReal 0 using 1
+  ext t ω; simp [A, Matrix.mulVec, dotProduct]
 
 /-- An orthogonal linear combination `t ↦ a * B₁ t + b * B₂ t` (`a ^ 2 + b ^ 2 = 1`) of two
 independent real Brownian motions is a real Brownian motion. -/
 theorem IsBrownianReal.const_mul_add_const_mul_of_indepFun {B₁ B₂ : ℝ≥0 → Ω → ℝ}
     (hB₁ : IsBrownianReal B₁ P) (hB₂ : IsBrownianReal B₂ P)
     (hind : IndepFun (fun ω t ↦ B₁ t ω) (fun ω t ↦ B₂ t ω) P) {a b : ℝ} (hab : a ^ 2 + b ^ 2 = 1) :
-    IsBrownianReal (fun t ω ↦ a * B₁ t ω + b * B₂ t ω) P :=
-  ⟨hB₁.toIsPreBrownianReal.const_mul_add_const_mul_of_indepFun hB₂.toIsPreBrownianReal hind hab,
-    (hB₁.cont.mp <| hB₂.cont.mono fun _ h₂ h₁ ↦
-      (continuous_const.mul h₁).add (continuous_const.mul h₂))⟩
+    IsBrownianReal (fun t ω ↦ a * B₁ t ω + b * B₂ t ω) P := by
+  have := (hB₁.hasLaw_eval 0).isProbabilityMeasure
+  let A : Matrix (Fin 1) (Fin 2) ℝ := !![a, b]
+  have hA : A * Aᵀ = 1 := by
+    ext i j; fin_cases i; fin_cases j; simpa [A, Matrix.mul_apply, sq] using hab
+  have hvec : TauCeti.Probability.IsBrownianVector ![B₁, B₂] P :=
+    .of_isBrownianReal (Fin.forall_fin_two.2 ⟨hB₁, hB₂⟩) (iIndepFun_fin_two_of_indepFun hind)
+  convert (hvec.mulVec_of_mul_transpose_eq_one hA).isBrownianReal 0 using 1
+  ext t ω; simp [A, Matrix.mulVec, dotProduct]
 
 end ProbabilityTheory

@@ -10,8 +10,8 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Algebra.Order.AddGroupWithTop
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.Order.WithBot
 import TauCeti.Probability.Martingale.ContinuousStopping
@@ -172,8 +172,9 @@ private lemma martingale_exp_predictable {N : ℝ≥0 → Ω → ℝ} {c : ℝ}
     (hN_loc : Locally (fun U ↦ Martingale U ℱ P) ℱ N P)
     (hQN_loc : Locally (fun U ↦ Martingale U ℱ P) ℱ (fun t ω ↦ N t ω ^ 2 - c * (t : ℝ)) P)
     (hNc : ∀ᵐ ω ∂P, Continuous (N · ω)) (α : ℝ) : Martingale (expLoc N c α) ℱ P := by
-  have hZa : StronglyAdapted ℱ (expLoc N c α) :=
-    fun t ↦ (hNp.isStronglyProgressive.stronglyAdapted t).exp_I_mul_add α _
+  have hZa : StronglyAdapted ℱ (expLoc N c α) := fun t ↦ by
+    have := (hNp.isStronglyProgressive.stronglyAdapted t).measurable
+    fun_prop
   by_cases hP : P = 0; · subst hP; exact ⟨hZa, fun _ _ _ ↦ by simp [Filter.EventuallyEq]⟩
   have hQNp : IsStronglyPredictable ℱ (fun t ω ↦ N t ω ^ 2 - c * (t : ℝ)) := by
     simp_rw [sq]; exact (hNp.mul hNp).sub (ℱ.isStronglyPredictable_const_mul_coe c)
@@ -208,8 +209,9 @@ theorem martingale_exp_I_mul_sub_initialValue_add {M : ℝ≥0 → Ω → ℝ} {
   obtain ⟨N, hNp, hN0, hNM, hNc, hNl, hQN⟩ := exists_predictable_centered_linProc hM hQ hcont
   refine (martingale_exp_predictable hNp hN0 hNl hQN hNc α).congr (fun t ↦ ?_)
     (fun t ↦ hNM.mono fun _ hω ↦ by simp [expLoc, hω t])
-  simpa only [Pi.sub_apply, Complex.ofReal_sub] using
-    ((hA.stronglyAdapted t).sub ((hA.stronglyAdapted 0).mono (ℱ.mono bot_le))).exp_I_mul_add α _
+  have := hA t
+  have : Measurable[ℱ t] (M 0) := (hA 0).mono (ℱ.mono bot_le) le_rfl
+  fun_prop
 
 /-- **Set-integral characteristic-function identity for increments.**
 Without assuming literal adaptation of `M`, if `M` is an almost-surely continuous local martingale
@@ -226,7 +228,8 @@ theorem setIntegral_exp_I_mul_sub {M : ℝ≥0 → Ω → ℝ} {c : ℝ}
   have hZ := martingale_exp_predictable hNp hN0 hNl hQN hNc α; let b := -(α ^ 2 * c * (t : ℝ) / 2)
   let W : Ω → ℂ := A.indicator fun ω ↦ exp (I * ((-α : ℝ) : ℂ) * (N s ω : ℂ) + (b : ℂ))
   have hWm : StronglyMeasurable[ℱ s] W :=
-    ((hNp.isStronglyProgressive.stronglyAdapted s).exp_I_mul_add ((-α : ℝ) : ℂ) b).indicator hA
+    (by have := (hNp.isStronglyProgressive.stronglyAdapted s).measurable; fun_prop :
+      StronglyMeasurable[ℱ s] _).indicator hA
   have hW_bd : ∀ᵐ ω ∂P, ‖W ω‖ ≤ Real.exp b := ae_of_all P fun ω ↦ by
     by_cases hω : ω ∈ A <;> simp [W, hω, Complex.norm_exp, (Real.exp_pos _).le]
   have hpull := condExp_stronglyMeasurable_bilin_of_bound (.mul ℝ ℂ) (ℱ.le s) hWm
@@ -256,10 +259,12 @@ theorem condExp_exp_I_mul_sub {M : ℝ≥0 → Ω → ℝ} {c : ℝ}
     (hcont : ∀ᵐ ω ∂P, Continuous (M · ω)) (α : ℝ) {s t : ℝ≥0} (hst : s ≤ t) :
     P[fun ω ↦ exp (I * α * (M t ω - M s ω)) | ℱ s] =ᵐ[P]
       fun _ ↦ exp (-((α ^ 2 * c * ((t : ℝ) - s) / 2 : ℝ) : ℂ)) := by
+  have hm := (hM.aestronglyMeasurable_sub (fun _ h ↦ h.stronglyAdapted) s t).aemeasurable
+  have : IsFiniteMeasure (P.map (fun ω ↦ M t ω - M s ω)) := Measure.isFiniteMeasure_map P _
   refine (TauCeti.MeasureTheory.condExp_ae_eq_const_iff (ℱ.le s) (by
-      convert (hM.aestronglyMeasurable_sub (fun _ h ↦ h.stronglyAdapted) s t).aemeasurable
-        |>.integrable_exp_inner_mul_I α using 1
-      ext ω; rw [TauCeti.exp_inner_mul_I_real, Complex.ofReal_sub]) _).2 fun A hA _ ↦ ?_
+      convert (TauCeti.integrable_exp_inner_mul_I (μ := P.map _) α).comp_aemeasurable hm using 1
+      ext ω; dsimp only [Function.comp_apply]
+      rw [TauCeti.exp_inner_mul_I_real, Complex.ofReal_sub]) _).2 fun A hA _ ↦ ?_
   rw [Measure.real, Complex.real_smul, setIntegral_exp_I_mul_sub hM hQ hcont α hst hA]
 
 end ProbabilityTheory.Locally

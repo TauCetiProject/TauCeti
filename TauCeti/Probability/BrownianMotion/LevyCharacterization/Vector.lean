@@ -20,9 +20,9 @@ import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Independence.Process.Basic
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Basic
-import TauCeti.Probability.BrownianMotion.Basic
 import TauCeti.Probability.BrownianMotion.LevyCharacterization.Basic
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Independence.CharacteristicFunction
@@ -44,8 +44,7 @@ Gaussian increment laws (unconditional and conditional expectations of measurabl
 pathwise coordinate independence, coordinate vector Brownian law (`IsBrownianVector`, unadapted
 and adapted filtered forms), strongly predictable indistinguishable vector Brownian versions
 (arbitrary index coordinatewise and countable-index jointly predictable `Pi` versions), and the
-converse cross-product martingale (`ProbabilityTheory.IsBrownianReal.martingale_mul_of_indepFun`)
-and vector increment independence theorems for independent Brownian local martingales.
+converse vector increment independence theorem for independent Brownian local martingales.
 
 ## References
 
@@ -63,29 +62,6 @@ open Complex Filter MeasureTheory ProbabilityTheory Set
 open scoped NNReal ENNReal RealInnerProductSpace
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
-
-namespace ProbabilityTheory.IsBrownianReal
-
-/-- **Cross-product martingale property for independent Brownian local martingales.**
-If `B₁` and `B₂` are independent real Brownian motions that are adapted local martingales on `ℱ`,
-then their product `t ↦ B₁ t * B₂ t` is a true `ℱ`-martingale. -/
-theorem martingale_mul_of_indepFun {B₁ B₂ : ℝ≥0 → Ω → ℝ}
-    (hB₁ : IsBrownianReal B₁ P) (hB₂ : IsBrownianReal B₂ P)
-    (hind : IndepFun (fun ω t ↦ B₁ t ω) (fun ω t ↦ B₂ t ω) P)
-    (hA₁ : Adapted ℱ B₁) (hA₂ : Adapted ℱ B₂) (hloc₁ : Locally (fun Y ↦ Martingale Y ℱ P) ℱ B₁ P)
-    (hloc₂ : Locally (fun Y ↦ Martingale Y ℱ P) ℱ B₂ P) :
-    Martingale (fun t ω ↦ B₁ t ω * B₂ t ω) ℱ P := by
-  have hQW := (hB₁.const_mul_add_const_mul_of_indepFun hB₂ hind (a := 1 / √2) (b := 1 / √2)
-      (by simp; norm_num)) |>.martingale_sq_sub_of_locally_martingale
-      (fun t ↦ (measurable_const.mul (hA₁ t)).add (measurable_const.mul (hA₂ t))) (.of_prop <| by
-        convert ((hB₁.martingale_of_locally_martingale hA₁ hloc₁).smul (1 / √2)).add
-          ((hB₂.martingale_of_locally_martingale hA₂ hloc₂).smul _))
-  convert (hQW.sub ((hB₁.martingale_sq_sub_of_locally_martingale hA₁ hloc₁).smul (1 / 2))).sub
-    ((hB₂.martingale_sq_sub_of_locally_martingale hA₂ hloc₂).smul (1 / 2)) using 1
-  ext t ω; simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ← mul_add, mul_pow, div_pow,
-    one_pow, Real.sq_sqrt zero_le_two]; ring
-
-end ProbabilityTheory.IsBrownianReal
 
 namespace TauCeti.Probability
 
@@ -146,14 +122,26 @@ theorem condExp_exp_I_mul_sum_sub_of_locally_martingale [IsFiniteMeasure P] {ι 
     P[fun ω ↦ exp (I * ∑ i, v i * (M i t ω - M i s ω)) | ℱ s] =ᵐ[P]
       fun _ ↦ exp (-((∑ i, ∑ j, v i * v j * C i j) * ((t : ℝ) - s) / 2 : ℝ)) := by
   let e := MeasurableEquiv.toLp 2 (ι → ℝ)
+  have hm : AEMeasurable (fun ω ↦ e (fun i ↦ M i t ω - M i s ω)) P :=
+    e.measurable.comp_aemeasurable (aemeasurable_pi_iff.2 fun i ↦
+      ((hM i).aestronglyMeasurable_sub (fun _ h ↦ h.stronglyAdapted) s t).aemeasurable)
+  have : IsFiniteMeasure (P.map fun ω ↦ e (fun i ↦ M i t ω - M i s ω)) :=
+    Measure.isFiniteMeasure_map P _
   have hint : Integrable (fun ω ↦ exp (I * ∑ i, v i * (M i t ω - M i s ω))) P := by
-    convert (e.measurable.comp_aemeasurable (aemeasurable_pi_iff.2 fun i ↦
-      ((hM i).aestronglyMeasurable_sub (fun _ h ↦ h.stronglyAdapted) s t).aemeasurable))
-      |>.integrable_exp_inner_mul_I (e v) using 1
+    convert (TauCeti.integrable_exp_inner_mul_I (μ := P.map _) (e v)).comp_aemeasurable hm using 1
     ext ω; exact (TauCeti.exp_inner_toLp_mul_I (fun i ↦ M i t ω - M i s ω) (e v)).symm
   exact (TauCeti.MeasureTheory.condExp_ae_eq_const_iff (ℱ.le s) hint _).2 fun A hA _ ↦ by
     rw [Measure.real, Complex.real_smul,
       setIntegral_exp_I_mul_sum_sub_of_locally_martingale hM hQ hcont v hst hA]
+
+private lemma indep_comap_pi_of_forall_finset [IsZeroOrProbabilityMeasure P] {ι : Type*}
+    {m : MeasurableSpace Ω} (hm : m ≤ mΩ) {X : ι → Ω → ℝ} (hX : ∀ i, AEMeasurable (X i) P)
+    (hfin : ∀ S : Finset ι, Indep (.comap (fun ω (i : S) ↦ X i ω) inferInstance) m P) :
+    Indep (.comap (fun ω i ↦ X i ω) inferInstance) m P := by
+  simpa only [IndepFun_iff_Indep (mγ := m), @MeasurableSpace.comap_id _ m] using
+    @IndepFun.process_indepFun₀ ι Ω mΩ P (fun _ ↦ ℝ) Ω (fun _ ↦ inferInstance) m X id hX
+      (@Measurable.aemeasurable Ω Ω mΩ m id P fun _ hA ↦ hm _ hA) (fun S ↦ by
+        simpa only [IndepFun_iff_Indep (mγ := m), @MeasurableSpace.comap_id _ m] using hfin S) _
 
 /-- **Joint increment independence from the past for vector continuous local martingales.**
 If `M : ι → ℝ≥0 → Ω → ℝ` is a family of almost-surely continuous local martingales on `ℱ`
@@ -166,20 +154,16 @@ theorem indep_comap_sub_pi_of_locally_martingale [IsZeroOrProbabilityMeasure P] 
     (hcont : ∀ i, ∀ᵐ ω ∂P, Continuous (M i · ω)) {s t : ℝ≥0} (hst : s ≤ t) :
     Indep (.comap (fun ω i ↦ M i t ω - M i s ω) inferInstance) (ℱ s) P := by
   have hmeas i := ((hM i).aestronglyMeasurable_sub (fun _ h ↦ h.stronglyAdapted) s t).aemeasurable
-  simpa only [IndepFun_iff_Indep, @MeasurableSpace.comap_id _ (ℱ s)] using
-    @IndepFun.process_indepFun₀ ι Ω mΩ P (fun _ ↦ ℝ) Ω (fun _ ↦ inferInstance) (ℱ s)
-      (fun i ω ↦ M i t ω - M i s ω) id hmeas
-      (@Measurable.aemeasurable Ω Ω mΩ (ℱ s) id P fun _ hA ↦ ℱ.le s _ hA) (fun S ↦ by
-        rw [IndepFun_iff_Indep (mγ := ℱ s), @MeasurableSpace.comap_id _ (ℱ s)]
-        let e := MeasurableEquiv.toLp 2 (S → ℝ)
-        rw [← e.measurableEmbedding.comap_eq, MeasurableSpace.comap_comp]
-        refine indep_comap_of_setIntegral_exp_inner_mul_I (ℱ.le s)
-          (e.measurable.comp_aemeasurable (aemeasurable_pi_iff.2 fun i ↦ hmeas i))
-          (φ := fun v : EuclideanSpace ℝ S ↦
-            exp (-((∑ i : S, ∑ j : S, v i * v j * C i j) * ((t : ℝ) - s) / 2 : ℝ))) fun v _ hA ↦ by
-          simp_rw [e, Function.comp_apply, TauCeti.exp_inner_toLp_mul_I]
-          exact setIntegral_exp_I_mul_sum_sub_of_locally_martingale (fun i : S ↦ hM i)
-            (fun i j ↦ hQ i j) (fun i ↦ hcont i) (fun i ↦ v i) hst hA) _
+  refine indep_comap_pi_of_forall_finset (ℱ.le s) hmeas fun S ↦ ?_
+  let e := MeasurableEquiv.toLp 2 (S → ℝ)
+  rw [← e.measurableEmbedding.comap_eq, MeasurableSpace.comap_comp]
+  refine indep_comap_of_setIntegral_exp_inner_mul_I (ℱ.le s)
+    (e.measurable.comp_aemeasurable (aemeasurable_pi_iff.2 fun i ↦ hmeas i))
+    (φ := fun v : EuclideanSpace ℝ S ↦
+      exp (-((∑ i : S, ∑ j : S, v i * v j * C i j) * ((t : ℝ) - s) / 2 : ℝ))) fun v _ hA ↦ by
+    simp_rw [e, Function.comp_apply, TauCeti.exp_inner_toLp_mul_I]
+    exact setIntegral_exp_I_mul_sum_sub_of_locally_martingale (fun i : S ↦ hM i)
+      (fun i j ↦ hQ i j) (fun i ↦ hcont i) (fun i ↦ v i) hst hA
 
 /-- **Product Gaussian increment law under orthogonal vector Lévy hypotheses.**
 If `M : ι → ℝ≥0 → Ω → ℝ` is a finite family of almost-surely continuous local martingales on `ℱ`
@@ -413,17 +397,17 @@ theorem isBrownianVector_and_isFilteredPreBrownianReal_of_locally_martingale
     exists_isStronglyPredictable_indist_isBrownianVector_of_locally_martingale hM hQ h0 hcont
   refine ⟨hBW.congr_indist hWM,
     fun i ↦ (hFB i).congr (hA i) fun t ↦ (hWM i).mono fun _ hω ↦ hω t, fun s t hst ↦ ?_⟩
-  simpa only [IndepFun_iff_Indep, @MeasurableSpace.comap_id _ (ℱ s)] using
-    @IndepFun.process_indepFun₀ ι Ω mΩ P (fun _ ↦ ℝ) Ω (fun _ ↦ inferInstance) (ℱ s)
-      (fun i ω ↦ M i t ω - M i s ω) id
-      (fun i ↦ ((hM i).aestronglyMeasurable_sub (fun _ h ↦ h.stronglyAdapted) s t).aemeasurable)
-      (@Measurable.aemeasurable Ω Ω mΩ (ℱ s) id P fun _ hE ↦ ℱ.le s _ hE) fun S ↦
-      ((IndepFun_iff_Indep (mγ := ℱ s) (fun ω (i : S) ↦ W i.val t ω - W i.val s ω) id P).2
-          ((@MeasurableSpace.comap_id _ (ℱ s)).symm ▸ indep_of_indep_of_le_left (hind s t hst)
-            ((measurable_pi_iff.2 fun i : S ↦ measurable_pi_apply i.val).comp
-              (comap_measurable (fun ω i ↦ W i t ω - W i s ω))).comap_le)).congr
-        ((ae_all_iff.2 fun i : S ↦ hWM i).mono fun _ hω ↦ funext fun i ↦ by
-          simp [hω i t, hω i s]) .rfl
+  refine indep_comap_pi_of_forall_finset (ℱ.le s)
+    (fun i ↦ ((hM i).aestronglyMeasurable_sub (fun _ h ↦ h.stronglyAdapted) s t).aemeasurable)
+    fun S ↦ ?_
+  have hW_fin : Indep (.comap (fun ω (i : S) ↦ W i.val t ω - W i.val s ω) inferInstance)
+      (ℱ s) P :=
+    indep_of_indep_of_le_left (hind s t hst)
+      ((measurable_pi_iff.2 fun i : S ↦ measurable_pi_apply i.val).comp
+        (comap_measurable (fun ω i ↦ W i t ω - W i s ω))).comap_le
+  rw [← @MeasurableSpace.comap_id _ (ℱ s), ← IndepFun_iff_Indep (mγ := ℱ s)] at hW_fin ⊢
+  exact hW_fin.congr ((ae_all_iff.2 fun i : S ↦ hWM i).mono fun _ hω ↦ funext fun i ↦ by
+    simp [hω i t, hω i s]) .rfl
 
 /-- **Filtered vector Brownian-law corollary.**
 If `B : ι → ℝ≥0 → Ω → ℝ` is a family of mutually independent real Brownian motions that

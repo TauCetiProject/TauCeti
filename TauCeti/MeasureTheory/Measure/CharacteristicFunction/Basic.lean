@@ -8,15 +8,17 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import Mathlib.Probability.HasLaw
 
 /-!
 # Basic characteristic-function identities
 
 Complements Mathlib's `Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic` with scaling of
 `MeasureTheory.charFun` by an `ℝ≥0∞` measure factor, pushforward integral evaluation for an
-a.e.-measurable random variable, integrability of the characteristic integrand against any finite
-measure, the real-line characteristic integrand identity `TauCeti.exp_inner_mul_I_real`, and the
-finite-dimensional Euclidean `L²` characteristic integrand identity `TauCeti.exp_inner_toLp_mul_I`.
+a.e.-measurable random variable, law identification from characteristic integrals
+(`ProbabilityTheory.hasLaw_of_forall_integral_exp_inner_mul_I`), the real-line characteristic
+integrand identity `TauCeti.exp_inner_mul_I_real`, and the finite-dimensional Euclidean `L²`
+characteristic integrand identity `TauCeti.exp_inner_toLp_mul_I`.
 -/
 
 public section
@@ -42,6 +44,19 @@ theorem charFun_map_eq_integral {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : 
 
 end MeasureTheory
 
+/-- A random variable in a complete second-countable real inner product space has law `μ`
+whenever its characteristic integral matches `charFun μ` everywhere. -/
+theorem ProbabilityTheory.hasLaw_of_forall_integral_exp_inner_mul_I {Ω E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [CompleteSpace E] [SecondCountableTopology E] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    [IsFiniteMeasure P] {μ : Measure E} [IsFiniteMeasure μ] {X : Ω → E} (hX : AEMeasurable X P)
+    (h : ∀ t : E, ∫ ω, exp ((⟪X ω, t⟫ : ℂ) * I) ∂P = charFun μ t) : HasLaw X μ P where
+  aemeasurable := hX
+  map_eq := by
+    have : IsFiniteMeasure (P.map X) := Measure.isFiniteMeasure_map P X
+    exact Measure.ext_of_charFun (funext fun t ↦ by
+      rw [MeasureTheory.charFun_map_eq_integral hX t, h t])
+
 /-- On `ℝ`, the characteristic integrand `exp (⟪x, t⟫ * I)` equals `exp (I * t * x)`. -/
 theorem TauCeti.exp_inner_mul_I_real (x t : ℝ) :
     exp ((⟪x, t⟫ : ℂ) * I) = exp (I * (t : ℂ) * (x : ℂ)) := by
@@ -54,12 +69,3 @@ theorem TauCeti.exp_inner_toLp_mul_I {κ : Type*} [Fintype κ] (x : κ → ℝ)
     exp ((⟪MeasurableEquiv.toLp 2 (κ → ℝ) x, v⟫ : ℂ) * I) = exp (I * ∑ i, v i * x i) := by
   simp only [MeasurableEquiv.toLp_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
   congr 1; push_cast; ring
-
-/-- The characteristic integrand `ω ↦ exp (⟪X ω, t⟫ * I)` of an a.e.-measurable random variable
-is integrable with respect to any finite measure. -/
-theorem AEMeasurable.integrable_exp_inner_mul_I {Ω E : Type*} {mΩ : MeasurableSpace Ω}
-    {μ : Measure Ω} [IsFiniteMeasure μ] [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] {X : Ω → E} (hX : AEMeasurable X μ) (t : E) :
-    Integrable (fun ω ↦ exp ((⟪X ω, t⟫ : ℂ) * I)) μ := (integrable_const (1 : ℝ)).mono'
-  ((by fun_prop : Continuous fun x : E ↦ exp ((⟪x, t⟫ : ℂ) * I)).measurable.comp_aemeasurable
-    hX).aestronglyMeasurable (ae_of_all μ fun _ ↦ by rw [Complex.norm_exp_ofReal_mul_I])

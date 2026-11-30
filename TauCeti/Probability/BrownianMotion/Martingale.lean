@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Probability.BrownianMotion.Basic
 import TauCeti.Probability.BrownianMotion.QuadraticVariation.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Martingale.Basic
@@ -28,9 +29,11 @@ martingales on that filtration. The compensated square has every finite `Lᵖ` m
 without a filtration. The conditional second moment of an increment is its elapsed time, and
 `E[B_t² | F_s] = B_s² + (t - s)` for `s ≤ t`. Moreover, any real Brownian motion that is adapted
 to a filtration `ℱ` and is a native local martingale on `ℱ` is already a true `ℱ`-martingale
-(`ProbabilityTheory.IsBrownianReal.martingale_of_locally_martingale`), and its compensated
+(`ProbabilityTheory.IsBrownianReal.martingale_of_locally_martingale`), its compensated
 square `B_t² - t` is also a true `ℱ`-martingale
-(`ProbabilityTheory.IsBrownianReal.martingale_sq_sub_of_locally_martingale`).
+(`ProbabilityTheory.IsBrownianReal.martingale_sq_sub_of_locally_martingale`), and the product
+`B₁ * B₂` of two independent Brownian local martingales is a true `ℱ`-martingale
+(`ProbabilityTheory.IsBrownianReal.martingale_mul_of_indepFun`).
 
 These identities are the elementary square decomposition behind Brownian quadratic variation.
 Only finite-dimensional Brownian laws, adaptation and independence from the filtration's past
@@ -190,5 +193,24 @@ theorem martingale_sq_sub_of_locally_martingale (hB : IsBrownianReal B P) (hA : 
   simp only [integral_sub (hI2 _) (hI2 _), integral_sub (integrable_const _).integrableOn
     (integrable_const _).integrableOn, integral_sub (hI2 _)
     (integrable_const _).integrableOn] at hzero ⊢; linarith
+
+/-- **Cross-product martingale property for independent Brownian local martingales.**
+If `B₁` and `B₂` are independent real Brownian motions that are adapted local martingales on `ℱ`,
+then their product `t ↦ B₁ t * B₂ t` is a true `ℱ`-martingale. -/
+theorem martingale_mul_of_indepFun {B₁ B₂ : ℝ≥0 → Ω → ℝ}
+    (hB₁ : IsBrownianReal B₁ P) (hB₂ : IsBrownianReal B₂ P)
+    (hind : IndepFun (fun ω t ↦ B₁ t ω) (fun ω t ↦ B₂ t ω) P)
+    (hA₁ : Adapted ℱ B₁) (hA₂ : Adapted ℱ B₂) (hloc₁ : Locally (fun Y ↦ Martingale Y ℱ P) ℱ B₁ P)
+    (hloc₂ : Locally (fun Y ↦ Martingale Y ℱ P) ℱ B₂ P) :
+    Martingale (fun t ω ↦ B₁ t ω * B₂ t ω) ℱ P := by
+  have hQW := (hB₁.const_mul_add_const_mul_of_indepFun hB₂ hind (a := 1 / √2) (b := 1 / √2)
+      (by simp; norm_num)) |>.martingale_sq_sub_of_locally_martingale
+      (fun t ↦ (measurable_const.mul (hA₁ t)).add (measurable_const.mul (hA₂ t))) (.of_prop <| by
+        convert ((hB₁.martingale_of_locally_martingale hA₁ hloc₁).smul (1 / √2)).add
+          ((hB₂.martingale_of_locally_martingale hA₂ hloc₂).smul _))
+  convert (hQW.sub ((hB₁.martingale_sq_sub_of_locally_martingale hA₁ hloc₁).smul (1 / 2))).sub
+    ((hB₂.martingale_sq_sub_of_locally_martingale hA₂ hloc₂).smul (1 / 2)) using 1
+  ext t ω; simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, ← mul_add, mul_pow, div_pow,
+    one_pow, Real.sq_sqrt zero_le_two]; ring
 
 end ProbabilityTheory.IsBrownianReal

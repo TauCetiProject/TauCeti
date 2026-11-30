@@ -228,10 +228,10 @@ theorem exp_I_mul_add_of_bounded {X A : ℝ≥0 → Ω → ℝ} {R c : ℝ}
   have hA_adapt : StronglyAdapted ℱ A := hX.stronglyAdapted.of_sq_sub hQ.stronglyAdapted
   have hA_step' u v (huv : u ≤ v) := (hA_step u v huv).mono fun _ hω ↦ And.intro hω.1 <| hω.2.trans
     (mul_le_mul_of_nonneg_right (le_max_left c 0) (sub_nonneg.2 (NNReal.coe_le_coe.2 huv)))
-  have hZ_adapt : StronglyAdapted ℱ (expProc X A α) := fun u ↦
-    Complex.continuous_exp.comp_stronglyMeasurable <| (stronglyMeasurable_const.mul <|
-      Complex.continuous_ofReal.comp_stronglyMeasurable (hX.stronglyAdapted u)).add <|
-      Complex.continuous_ofReal.comp_stronglyMeasurable (stronglyMeasurable_const.mul (hA_adapt u))
+  have hZ_adapt : StronglyAdapted ℱ (expProc X A α) := fun u ↦ by
+    have := (hX.stronglyAdapted u).measurable
+    have := (hA_adapt u).measurable
+    fun_prop
   have hZ_int u : Integrable (expProc X A α u) P := (integrable_const _).mono'
     ((hZ_adapt u).mono (ℱ.le u)).aestronglyMeasurable (ae_norm_expProc_le (X := X) hA0 hA_step' α u)
   rw [hZ_adapt.martingale_iff_setIntegral_eq hZ_int]; intro s t hst E hE

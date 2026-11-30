@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.ConditionalExpectation
-public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Independence.CharacteristicFunction
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Esseen
@@ -71,16 +71,6 @@ variable {Ω E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measur
   [BorelSpace E] [CompleteSpace E] [SecondCountableTopology E] {m mΩ : MeasurableSpace Ω}
   {P : Measure Ω}
 
-/-- A random variable in a complete second-countable real inner product space has law `μ`
-whenever its characteristic integral matches `charFun μ` everywhere. -/
-theorem hasLaw_of_forall_integral_exp_inner_mul_I [IsFiniteMeasure P] {μ : Measure E}
-    [IsFiniteMeasure μ] {X : Ω → E} (hX : AEMeasurable X P)
-    (h : ∀ t : E, ∫ ω, exp ((⟪X ω, t⟫ : ℂ) * I) ∂P = charFun μ t) : HasLaw X μ P where
-  aemeasurable := hX
-  map_eq := by
-    have : IsFiniteMeasure (P.map X) := Measure.isFiniteMeasure_map P X
-    exact Measure.ext_of_charFun (funext fun t ↦ by rw [charFun_map_eq_integral hX t, h t])
-
 /-- A random variable in a complete second-countable real inner product space is independent
 of a sub-sigma-algebra `m` if and only if its characteristic integral over every event `A ∈ m`
 factors as `(P A).toReal * charFun (P.map X) t`. -/
@@ -126,8 +116,11 @@ almost surely equals its unconditional characteristic function. -/
 theorem indep_comap_iff_forall_condExp_exp_inner_mul_I [IsZeroOrProbabilityMeasure P] (hm : m ≤ mΩ)
     {X : Ω → E} (hX : AEMeasurable X P) : Indep (.comap X inferInstance) m P ↔
       ∀ t : E, P[fun ω ↦ exp ((⟪X ω, t⟫ : ℂ) * I) | m] =ᵐ[P] fun _ ↦ charFun (P.map X) t := by
+  have : IsFiniteMeasure (P.map X) := Measure.isFiniteMeasure_map P X
+  have hint (t : E) : Integrable (fun ω ↦ exp ((⟪X ω, t⟫ : ℂ) * I)) P :=
+    (TauCeti.integrable_exp_inner_mul_I (μ := P.map X) t).comp_aemeasurable hX
   simp only [indep_comap_iff_forall_setIntegral_exp_inner_mul_I hm hX,
-    TauCeti.MeasureTheory.condExp_ae_eq_const_iff hm (hX.integrable_exp_inner_mul_I _),
+    TauCeti.MeasureTheory.condExp_ae_eq_const_iff hm (hint _),
     Measure.real, Complex.real_smul, measure_lt_top, true_implies]
 
 /-- If the conditional characteristic function of `X` given `m` is almost surely equal to a
@@ -137,9 +130,12 @@ theorem indep_comap_of_condExp_exp_inner_mul_I [IsZeroOrProbabilityMeasure P] (h
     (h : ∀ t : E, P[fun ω ↦ exp ((⟪X ω, t⟫ : ℂ) * I) | m] =ᵐ[P] fun _ ↦ φ t) :
     Indep (.comap X inferInstance) m P :=
   indep_comap_of_setIntegral_exp_inner_mul_I hm hX fun t A hA ↦ by
+    have : IsFiniteMeasure (P.map X) := Measure.isFiniteMeasure_map P X
+    have hint : Integrable (fun ω ↦ exp ((⟪X ω, t⟫ : ℂ) * I)) P :=
+      (TauCeti.integrable_exp_inner_mul_I (μ := P.map X) t).comp_aemeasurable hX
     simpa only [Measure.real, Complex.real_smul] using
-      (TauCeti.MeasureTheory.condExp_ae_eq_const_iff hm
-        (hX.integrable_exp_inner_mul_I t) (φ t)).1 (h t) A hA (measure_lt_top _ _)
+      (TauCeti.MeasureTheory.condExp_ae_eq_const_iff hm hint (φ t)).1 (h t) A hA
+        (measure_lt_top _ _)
 
 end Conditional
 

@@ -82,6 +82,34 @@ theorem martingale_sub {X Y : ℝ≥0 → Ω → E} (hX : Locally (fun U ↦ Mar
 
 end ProbabilityTheory.Locally
 
+private lemma isStronglyProgressive_finset_sum {κ Ω E : Type*} {mΩ : MeasurableSpace Ω}
+    [NormedAddCommGroup E] {ℱ : Filtration ℝ≥0 mΩ} (s : Finset κ) {X : κ → ℝ≥0 → Ω → E}
+    (hprog : ∀ k ∈ s, IsStronglyProgressive ℱ (X k)) :
+    IsStronglyProgressive ℱ (fun t ω ↦ ∑ k ∈ s, X k t ω) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty]; exact fun _ ↦ stronglyMeasurable_const
+  | insert a s ha ih =>
+    simp_rw [Finset.sum_insert ha]
+    intro T
+    exact (hprog a (Finset.mem_insert_self a s) T).add
+      (ih (fun k hk ↦ hprog k (Finset.mem_insert_of_mem hk)) T)
+
+private lemma ae_isRightContinuous_finset_sum {κ Ω E : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [NormedAddCommGroup E] (s : Finset κ) {X : κ → ℝ≥0 → Ω → E}
+    (hrc : ∀ k ∈ s, ∀ᵐ ω ∂P, IsRightContinuous (fun t ↦ X k t ω)) :
+    ∀ᵐ ω ∂P, IsRightContinuous (fun t ↦ ∑ k ∈ s, X k t ω) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact ae_of_all P fun _ ↦ continuous_const.isRightContinuous
+  | insert a s ha ih =>
+    simp_rw [Finset.sum_insert ha]
+    exact (hrc a (Finset.mem_insert_self a s)).mp
+      ((ih fun k hk ↦ hrc k (Finset.mem_insert_of_mem hk)).mono fun _ hs ha' t ↦
+        (ha' t).add (hs t))
+
 /-- A finite sum of strongly progressive, almost-surely right-continuous native local martingales
 on a finite measure space is a native local martingale. -/
 theorem Finset.locally_martingale_sum {κ Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
@@ -90,19 +118,17 @@ theorem Finset.locally_martingale_sum {κ Ω E : Type*} {mΩ : MeasurableSpace �
     (hloc : ∀ k ∈ s, Locally (fun U ↦ Martingale U ℱ P) ℱ (X k) P)
     (hprog : ∀ k ∈ s, IsStronglyProgressive ℱ (X k))
     (hrc : ∀ k ∈ s, ∀ᵐ ω ∂P, IsRightContinuous (fun t ↦ X k t ω)) :
-    Locally (fun U ↦ Martingale U ℱ P) ℱ (fun t ω ↦ ∑ k ∈ s, X k t ω) P := by classical
-  exact (show IsStronglyProgressive ℱ (fun t ω ↦ ∑ k ∈ s, X k t ω) ∧
-      (∀ᵐ ω ∂P, IsRightContinuous (fun t ↦ ∑ k ∈ s, X k t ω)) ∧
-      Locally (fun U ↦ Martingale U ℱ P) ℱ (fun t ω ↦ ∑ k ∈ s, X k t ω) P from by
-    induction s using Finset.induction_on with
-    | empty => simp only [Finset.sum_empty]; exact ⟨fun _ ↦ stronglyMeasurable_const,
-        ae_of_all P fun _ ↦ continuous_const.isRightContinuous,
-        Locally.of_prop (martingale_zero E ℱ P)⟩
-    | @insert a s ha ih =>
-      obtain ⟨hsp, hsc, hsl⟩ := ih (fun k hk ↦ hloc k (Finset.mem_insert_of_mem hk))
+    Locally (fun U ↦ Martingale U ℱ P) ℱ (fun t ω ↦ ∑ k ∈ s, X k t ω) P := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.sum_empty]; exact Locally.of_prop (martingale_zero E ℱ P)
+  | insert a s ha ih =>
+    simp_rw [Finset.sum_insert ha]
+    exact (hloc a (Finset.mem_insert_self a s)).martingale_add
+      (ih (fun k hk ↦ hloc k (Finset.mem_insert_of_mem hk))
         (fun k hk ↦ hprog k (Finset.mem_insert_of_mem hk))
-        (fun k hk ↦ hrc k (Finset.mem_insert_of_mem hk))
-      have hap := hprog a (Finset.mem_insert_self a s)
-      have hac := hrc a (Finset.mem_insert_self a s); simp_rw [Finset.sum_insert ha]
-      exact ⟨fun T ↦ (hap T).add (hsp T), hac.mp (hsc.mono fun _ hs' ha' t ↦ (ha' t).add (hs' t)),
-        (hloc a (Finset.mem_insert_self a s)).martingale_add hsl hap hsp hac hsc⟩).2.2
+        (fun k hk ↦ hrc k (Finset.mem_insert_of_mem hk)))
+      (hprog a (Finset.mem_insert_self a s))
+      (isStronglyProgressive_finset_sum s fun k hk ↦ hprog k (Finset.mem_insert_of_mem hk))
+      (hrc a (Finset.mem_insert_self a s))
+      (ae_isRightContinuous_finset_sum s fun k hk ↦ hrc k (Finset.mem_insert_of_mem hk))
