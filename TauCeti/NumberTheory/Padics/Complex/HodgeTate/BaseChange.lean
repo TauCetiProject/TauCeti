@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Extension of scalars for Hodge–Tate maps and jumps
@@ -82,14 +83,7 @@ noncomputable def hodgeTateMaps.baseChangeEquiv [RingHomCompTriple (algebraMap R
         map_add' := F₀.map_add
         map_smul' := fun r x ↦ by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra] }
     ⟨F, by
-      have hspan : Submodule.span R' (Set.range h) = ⊤ := by
-        rw [eq_top_iff]
-        intro y _
-        exact hbc.inductionOn y
-          (fun x ↦ Submodule.subset_span ⟨x, rfl⟩)
-          (fun r _ hz ↦ Submodule.smul_mem _ r hz)
-          (fun _ _ h₁ h₂ ↦ Submodule.add_mem _ h₁ h₂)
-      refine mem_hodgeTateMaps_of_span hspan hγ' ?_
+      refine mem_hodgeTateMaps_of_span hbc.span_range_eq_top hγ' ?_
       rintro _ ⟨x, rfl⟩
       filter_upwards [hh x, (mem_hodgeTateMaps.mp f.property) x] with g h_eq hw
       have hFx : F (h x) = f.val x := hbc.lift_eq f₀ x
