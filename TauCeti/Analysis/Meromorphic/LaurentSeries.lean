@@ -40,7 +40,7 @@ nonnegative coefficients are the Taylor coefficients of the regular part.
 * `TauCeti.meromorphicGerms.coeff_laurentSeries_mul_eq_sum`: each coefficient of a product is a
   finite convolution over the interval determined by lower bounds on the germ orders.
 * `TauCeti.meromorphicGerms.coeff_principalPart_mul`: the negative coefficients of a product
-  are finite convolutions with limits determined by the orders of the germs.
+  are finite convolutions with limits determined by lower bounds on the germ orders.
 * `TauCeti.meromorphicGerms.laurentSeries_injective`: a meromorphic germ is determined by its
   Laurent expansion.
 * `TauCeti.meromorphicGerms.laurentSeries_evalInvSub`: the expansion of a polynomial in
