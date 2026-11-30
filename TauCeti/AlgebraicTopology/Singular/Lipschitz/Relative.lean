@@ -66,15 +66,14 @@ theorem lipschitzSingularChainSubtypeInclusion_comp_inclusion :
 /-- A subspace includes into ambient Lipschitz singular chains by a monomorphism. -/
 instance mono_lipschitzSingularChainSubtypeInclusion :
     Mono (lipschitzSingularChainSubtypeInclusion A) := by
-  let R := ModuleCat.of ℤ (ULift.{u} ℤ)
-  let S := (ordinaryPair A).singularChainComplexShortComplex R
-  have h : S.ShortExact := (ordinaryPair A).shortExact_singularChainComplexShortComplex R
-  have hmono : Mono (lipschitzSingularChainInclusion A ≫ S.f) :=
-    mono_comp' inferInstance h.mono_f
-  have hfac : lipschitzSingularChainSubtypeInclusion A ≫ lipschitzSingularChainInclusion X =
-      lipschitzSingularChainInclusion A ≫ S.f :=
-    lipschitzSingularChainSubtypeInclusion_comp_inclusion A
-  exact @mono_of_mono_fac _ _ _ _ _ _ _ _ hmono hfac
+  have : Mono (lipschitzSingularChainSubtypeInclusion A ≫ lipschitzSingularChainInclusion X) := by
+    rw [lipschitzSingularChainSubtypeInclusion_comp_inclusion,
+      TopPair.ofSubset_singularChainComplexShortComplex_f, ← TopPair.ofSubset_map]
+    -- The second monomorphism is passed by name: the codomain of
+    -- `lipschitzSingularChainInclusion A` is written with `TopCat.of` rather than the subspace of
+    -- the pair, so instance search does not find it.
+    exact mono_comp' inferInstance (TopPair.mono_singularChainComplexFunctor_obj_map_map _ _)
+  exact mono_of_mono _ (lipschitzSingularChainInclusion X)
 
 /-- The comparison from relative Lipschitz singular chains to relative singular chains. -/
 def relativeLipschitzSingularChainInclusion :
@@ -106,10 +105,6 @@ theorem quasiIso_relativeLipschitzSingularChainInclusion
     QuasiIso (relativeLipschitzSingularChainInclusion A) := by
   let f := ((AlgebraicTopology.singularChainComplexFunctor _).obj
     (ModuleCat.of ℤ (ULift.{u} ℤ))).map (ordinaryPair A).map
-  have : Mono f := by
-    have h := ((ordinaryPair A).shortExact_singularChainComplexShortComplex
-      (ModuleCat.of ℤ (ULift.{u} ℤ))).mono_f
-    rwa [TopPair.ofSubset_singularChainComplexShortComplex_f, ← TopPair.ofSubset_map] at h
   -- The absolute comparisons are passed explicitly: their codomains are written with
   -- `TopCat.of` rather than the fields of the pair, so instance search does not find them.
   have := @HomologicalComplex.quasiIso_cokernel_map _ _ _ _ _ _ _ _ _

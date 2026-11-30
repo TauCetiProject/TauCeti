@@ -425,6 +425,12 @@ lemma shortExact_singularChainComplexShortComplex :
     (P.singularChainComplexShortComplex R).ShortExact :=
   (toSSetPair.obj P).shortExact_chainComplexShortComplex R
 
+/-- The inclusion of the subspace of a pair induces a monomorphism of singular chains. -/
+instance mono_singularChainComplexFunctor_obj_map_map :
+    Mono (((AlgebraicTopology.singularChainComplexFunctor A).obj R).map P.map) := by
+  rw [TauCeti.singularChainComplexFunctor_obj_map, ← toSSetPair_obj_hom]
+  exact (P.shortExact_singularChainComplexShortComplex R).mono_f
+
 /-- The cokernel of the map of singular chains induced by the inclusion of the subspace of a pair
 `P` is the relative singular chain complex of `P`. The isomorphism is induced by the quotient map
 (`TopPair.π_cokernelSingularChainComplexIso_hom`). -/
