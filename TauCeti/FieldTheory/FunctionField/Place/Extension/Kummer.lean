@@ -530,20 +530,22 @@ theorem exists_finset_card_eq_forall_exists_restrict_eq_valuation_sub_lt_one
     ∃ s : Finset k, s.card = φ.natDegree ∧ ∀ a ∈ s, ∃ P' : Place k' F',
       P'.restrict k F = P ∧ P'.valuation (y - algebraMap k F' a) < 1 := by
   classical
-  -- Move the reduction of `φ` to `k` along the residue field `F_P ≃ k`.
+  set ψ := φ.map (P.rationalEval (P.isRational_iff_degree_eq_one.mpr hdeg)).toRingHom
   set e := P.residueFieldEquivOfDegreeEqOne hdeg
-  set ψ := (φ.map (IsLocalRing.residue P.integers)).map (e.symm : P.ResidueField →+* k)
+  have hψ : ψ = (φ.map (IsLocalRing.residue P.integers)).map (e.symm : P.ResidueField →+* k) := by
+    rw [Polynomial.map_map]
+    exact congrArg (fun f : P.integers →+* k ↦ φ.map f)
+      (RingHom.ext fun z ↦ P.rationalEval_apply _ z)
   have hmonic : φ.Monic := monic_of_map_eq_minpoly hmin
-  have hψdeg : ψ.natDegree = φ.natDegree := by
-    rw [(hmonic.map _).natDegree_map, hmonic.natDegree_map]
+  have hψdeg : ψ.natDegree = φ.natDegree := hmonic.natDegree_map _
   refine ⟨ψ.roots.toFinset, ?_, fun a ha ↦ ?_⟩
-  · rw [Multiset.toFinset_card_of_nodup (nodup_roots hsep.map),
-      splits_iff_card_roots.mp (hsplit.map _), hψdeg]
+  · rw [← hψdeg, hψ, Multiset.toFinset_card_of_nodup (nodup_roots hsep.map),
+      splits_iff_card_roots.mp (hsplit.map _)]
   -- Each root `a` gives the factor `X - a` of the reduction, and Kummer's theorem a place.
   have hroot :
       (φ.map (IsLocalRing.residue P.integers)).IsRoot (algebraMap k P.ResidueField a) := by
     have h := isRoot_of_mem_roots (Multiset.mem_toFinset.mp ha)
-    rw [← e.symm_apply_apply a] at h
+    rw [hψ, ← e.symm_apply_apply a] at h
     rw [← residueFieldEquivOfDegreeEqOne_apply P hdeg]
     exact (isRoot_map_iff (f := (e.symm : P.ResidueField →+* k)) e.symm.injective).mp h
   have hgmap : (X - C (algebraMap k P.integers a)).map (IsLocalRing.residue P.integers) =

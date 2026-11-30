@@ -760,7 +760,7 @@ noncomputable def rationalEval (hP : P.IsRational) : P.integers →ₐ[k] k :=
 
 /-- Computing `rationalEval` at `z` reduces `z` modulo the maximal ideal, then identifies
 the residue with a constant via `residueFieldEquivOfDegreeEqOne` (Stichtenoth, Remark 1.1.17). -/
-@[simp]
+-- Not `@[simp]`: keep evaluation abstract so the algebra map and vanishing rules can fire.
 theorem rationalEval_apply (hP : P.IsRational) (z : P.integers) :
     P.rationalEval hP z =
       (P.residueFieldEquivOfDegreeEqOne (P.isRational_iff_degree_eq_one.mp hP)).symm
@@ -769,9 +769,8 @@ theorem rationalEval_apply (hP : P.IsRational) (z : P.integers) :
     IsScalarTower.toAlgHom_apply, IsLocalRing.ResidueField.algebraMap_eq]
 
 /-- Evaluation at a rational place `P` vanishes exactly when the valuation is less than `1`
-(Stichtenoth, Remark 1.1.17).
-Simplify the equality to zero before `rationalEval_apply` expands its left-hand side. -/
-@[simp↓]
+(Stichtenoth, Remark 1.1.17). -/
+@[simp]
 theorem rationalEval_eq_zero_iff (hP : P.IsRational) (z : P.integers) :
     P.rationalEval hP z = 0 ↔ P.valuation (z : F) < 1 := by
   have hdeg : P.degree = 1 := P.isRational_iff_degree_eq_one.mp hP
