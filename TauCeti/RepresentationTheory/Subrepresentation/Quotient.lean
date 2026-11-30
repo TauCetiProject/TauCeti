@@ -27,6 +27,8 @@ complement.
 
 * `Subrepresentation.quotientEquivOfIsCompl`: the quotient by a subrepresentation is equivalent to
   any complementary subrepresentation.
+* `Subrepresentation.quotientEquivOfToSubmoduleEq`: two subrepresentations with equal underlying
+  submodules have equivalent quotient representations.
 -/
 
 public section
@@ -80,5 +82,21 @@ theorem sub_quotientEquivOfIsCompl_apply_mk_mem {ρ₁ ρ₂ : Subrepresentation
     x - (quotientEquivOfIsCompl h (Submodule.Quotient.mk x) : W) ∈ ρ₁ := by
   rw [← mem_toSubmodule, ← Submodule.Quotient.eq, ← quotientEquivOfIsCompl_symm_apply h,
     Representation.Equiv.symm_apply_apply]
+
+/-- Two subrepresentations with equal underlying submodules have equivalent quotient
+representations. -/
+def quotientEquivOfToSubmoduleEq {ρ₁ ρ₂ : Subrepresentation ρ}
+    (h : ρ₁.toSubmodule = ρ₂.toSubmodule) :
+    ρ₁.quotient.Equiv ρ₂.quotient :=
+  Representation.Equiv.mk (Submodule.quotEquivOfEq ρ₁.toSubmodule ρ₂.toSubmodule h) fun _ ↦
+    LinearMap.ext fun x ↦ by
+      obtain ⟨v, rfl⟩ := ρ₁.toSubmodule.mkQ_surjective x
+      rfl
+
+@[simp]
+theorem quotientEquivOfToSubmoduleEq_mk {ρ₁ ρ₂ : Subrepresentation ρ}
+    (h : ρ₁.toSubmodule = ρ₂.toSubmodule) (v : W) :
+    quotientEquivOfToSubmoduleEq h (Submodule.Quotient.mk v) = Submodule.Quotient.mk v :=
+  (rfl)
 
 end Subrepresentation

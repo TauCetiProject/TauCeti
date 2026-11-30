@@ -54,6 +54,9 @@ representation with projective group-algebra module is a retract of Mathlib's fr
   product of their modules.
 * `Representation.linearEquivAsModuleComp`: an isomorphism onto `ρ.asModule` restricts
   along `f : H →* G` to an isomorphism onto `(ρ.comp f).asModule`.
+* `Representation.compAsModuleSemilinear`, `Representation.compAsModuleSemilinear_bijective`:
+  the canonical bijective `MonoidAlgebra.mapDomainRingHom k f`-semilinear identification
+  `(ρ.comp f).asModule →ₛₗ ρ.asModule`.
 * `TauCeti.fdRepIsoOfAsModuleLinearEquiv`: over a commutative ring, and for module-finite carriers,
   such an isomorphism of modules is an isomorphism of the objects of `FDRep k G` that the
   representations name.
@@ -330,6 +333,39 @@ theorem _root_.Representation.linearEquivAsModuleComp_symm_apply (f : H →* G)
     (e : Q ≃ₗ[k[G]] ρ.asModule) (v : V) :
     (_root_.Representation.linearEquivAsModuleComp ρ f hQ e).symm v = e.symm v :=
   (rfl)
+
+/-- **The canonical semilinear identification between `(ρ.comp f).asModule` and `ρ.asModule`** over
+`MonoidAlgebra.mapDomainRingHom k f`. -/
+noncomputable def _root_.Representation.compAsModuleSemilinear (f : H →* G)
+    (ρ : _root_.Representation k G V) :
+    _root_.Representation.asModule (ρ.comp f) →ₛₗ[MonoidAlgebra.mapDomainRingHom k f]
+      ρ.asModule where
+  toFun x := ρ.asModuleEquiv.symm ((_root_.Representation.asModuleEquiv (ρ.comp f)) x)
+  map_add' _ _ := by simp only [LinearEquiv.map_add]
+  map_smul' a x := by
+    apply ρ.asModuleEquiv.injective
+    simp only [_root_.Representation.asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply,
+      _root_.Representation.asAlgebraHom_def, MonoidAlgebra.mapDomainRingHom_apply]
+    exact (congrArg (fun T : Module.End k V ↦
+      T (_root_.Representation.asModuleEquiv (ρ.comp f) x))
+      (MonoidAlgebra.lift_mapDomain ρ f a)).symm
+
+@[simp]
+theorem _root_.Representation.compAsModuleSemilinear_apply (f : H →* G)
+    (ρ : _root_.Representation k G V) (x : _root_.Representation.asModule (ρ.comp f)) :
+    _root_.Representation.compAsModuleSemilinear f ρ x =
+      ρ.asModuleEquiv.symm ((_root_.Representation.asModuleEquiv (ρ.comp f)) x) :=
+  (rfl)
+
+/-- `Representation.compAsModuleSemilinear f ρ` is always bijective. -/
+theorem _root_.Representation.compAsModuleSemilinear_bijective (f : H →* G)
+    (ρ : _root_.Representation k G V) :
+    Function.Bijective (_root_.Representation.compAsModuleSemilinear f ρ) :=
+  ⟨fun _a _b h ↦ (_root_.Representation.asModuleEquiv (ρ.comp f)).injective
+      (ρ.asModuleEquiv.symm.injective h),
+    fun y ↦ ⟨(_root_.Representation.asModuleEquiv (ρ.comp f)).symm (ρ.asModuleEquiv y), by
+      simp only [_root_.Representation.compAsModuleSemilinear_apply, LinearEquiv.apply_symm_apply,
+        LinearEquiv.symm_apply_apply]⟩⟩
 
 end Representation
 

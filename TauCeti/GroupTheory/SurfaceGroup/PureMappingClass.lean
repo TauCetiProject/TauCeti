@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Automorphism.ConjClasses
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
+import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.CSA
 import TauCeti.GroupTheory.FreeGroup.CSA
 import TauCeti.GroupTheory.SurfaceGroup.Boundary
@@ -32,6 +33,10 @@ peripheral elements are nontrivial. Hence no element of the pure group sends `p�
 
 * `TauCeti.SurfaceGroup.Orientable.pureMappingClassAut`: the algebraic pure mapping class group
   of `S⁺(g, m)`.
+* `TauCeti.SurfaceGroup.Orientable.annulusInversion`: the inversion automorphism of the annulus
+  group `S⁺(0, 2) ≅ ℤ`.
+* `TauCeti.SurfaceGroup.Orientable.handleTransvectionAut`: the Dehn/handle transvection
+  automorphism of `S⁺(g, 0)` sending `a₀ ↦ b₀ ^ m * a₀` and fixing all other standard generators.
 
 ## Main results
 
@@ -143,6 +148,67 @@ theorem annulusInversion_not_mem_pureMappingClassAut :
     annulusInversion ∉ pureMappingClassAut 0 2 := fun h ↦
   not_isConj_apply_peripheral_inv (by decide) h 0 (by
     rw [annulusInversion_peripheral])
+
+/-! ### Handle transvections on closed orientable surface groups -/
+
+private def handleTransvectionHom (g : ℕ) (hg : 0 < g) (m : ℤ) :
+    Orientable g 0 →* Orientable g 0 :=
+  lift
+    (fun i ↦ if i = ⟨0, hg⟩ then (b g 0 i) ^ m * a g 0 i else a g 0 i)
+    (b g 0)
+    Fin.elim0
+    (by
+      have hcomm :
+          (fun i : Fin g ↦
+            ((if i = ⟨0, hg⟩ then (b g 0 i) ^ m * a g 0 i else a g 0 i)⁻¹ *
+              (b g 0 i)⁻¹ *
+              (if i = ⟨0, hg⟩ then (b g 0 i) ^ m * a g 0 i else a g 0 i) * b g 0 i)) =
+          (fun i : Fin g ↦ (a g 0 i)⁻¹ * (b g 0 i)⁻¹ * a g 0 i * b g 0 i) := by
+        ext i
+        split_ifs
+        · group
+        · rfl
+      rw [orientableWord_def, hcomm]
+      have hrel := orientableWord_a_b_peripheral g 0
+      simpa [orientableWord_def] using hrel)
+
+private theorem handleTransvectionHom_comp_neg (g : ℕ) (hg : 0 < g) (m : ℤ) :
+    (handleTransvectionHom g hg m).comp (handleTransvectionHom g hg (-m)) =
+      MonoidHom.id (Orientable g 0) := by
+  ext i
+  · rw [MonoidHom.comp_apply, MonoidHom.id_apply]
+    dsimp only [handleTransvectionHom]
+    rw [lift_a]
+    split_ifs with h
+    · rw [map_mul, map_zpow, lift_a, lift_b]
+      simp only [h, ↓reduceIte]
+      group
+    · rw [lift_a]
+      simp [h]
+  · simp [handleTransvectionHom]
+  · exact i.elim0
+
+/-- **Dehn/handle transvection automorphism of `Orientable g 0`**: sends `a₀ ↦ b₀ ^ m * a₀` and
+fixes all other standard generators. -/
+def handleTransvectionAut (g : ℕ) (hg : 0 < g) (m : ℤ) : MulAut (Orientable g 0) :=
+  MonoidHom.toMulEquiv (handleTransvectionHom g hg m) (handleTransvectionHom g hg (-m))
+    (by simpa [neg_neg] using handleTransvectionHom_comp_neg g hg (-m))
+    (handleTransvectionHom_comp_neg g hg m)
+
+@[simp]
+theorem handleTransvectionAut_a_self (g : ℕ) (hg : 0 < g) (m : ℤ) :
+    handleTransvectionAut g hg m (a g 0 ⟨0, hg⟩) = (b g 0 ⟨0, hg⟩) ^ m * a g 0 ⟨0, hg⟩ := by
+  simp [handleTransvectionAut, handleTransvectionHom]
+
+@[simp]
+theorem handleTransvectionAut_a_ne {g : ℕ} {hg : 0 < g} (m : ℤ) {i : Fin g} (hi : i ≠ ⟨0, hg⟩) :
+    handleTransvectionAut g hg m (a g 0 i) = a g 0 i := by
+  simp [handleTransvectionAut, handleTransvectionHom, hi]
+
+@[simp]
+theorem handleTransvectionAut_b (g : ℕ) (hg : 0 < g) (m : ℤ) (i : Fin g) :
+    handleTransvectionAut g hg m (b g 0 i) = b g 0 i := by
+  simp [handleTransvectionAut, handleTransvectionHom]
 
 end Orientable
 

@@ -121,6 +121,7 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.toRepresentation_apply`
 * `Subrepresentation.coe_toRepresentation_apply`
 * `Subrepresentation.instIsTrivialToRepresentation`
+* `Subrepresentation.equivOfToSubmoduleEq`
 * `Representation.IntertwiningMap.eq_zero_iff_range_eq_bot`
 * `Representation.IntertwiningMap.surjective_iff_range_eq_top`
 * `Subrepresentation.subtype`
@@ -140,6 +141,9 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.asModuleEquivAsSubmodule`
 * `Subrepresentation.intertwiningMapEquivLinearMapAsSubmodule`
 * `Subrepresentation.mem_iSup_asSubmodule_iff`
+* `Subrepresentation.asSubmodule_le_asSubmodule`, `Subrepresentation.asSubmodule_injective`,
+  `Subrepresentation.asSubmodule_bot`, `Subrepresentation.asSubmodule_top`,
+  `Subrepresentation.asSubmodule_eq_bot_iff`, `Subrepresentation.asSubmodule_eq_top_iff`
 * `Subrepresentation.isSimpleModule_asSubmodule_iff`
 * `Subrepresentation.equivProdOfIsCompl`
 * `Subrepresentation.isIntertwiningMap_projectionOnto`
@@ -274,6 +278,19 @@ instance instIsTrivialToRepresentation [ρ.IsTrivial] (S : Subrepresentation ρ)
     S.toRepresentation.IsTrivial :=
   ⟨fun g ↦ LinearMap.ext fun v ↦ Subtype.ext <| by
     rw [coe_toRepresentation_apply, ρ.isTrivial_apply, LinearMap.id_apply]⟩
+
+/-- Two subrepresentations with equal underlying submodules carry equivalent representations. -/
+def equivOfToSubmoduleEq (S₁ S₂ : Subrepresentation ρ) (h : S₁.toSubmodule = S₂.toSubmodule) :
+    S₁.toRepresentation.Equiv S₂.toRepresentation :=
+  Representation.Equiv.mk (LinearEquiv.ofEq S₁.toSubmodule S₂.toSubmodule h) fun _ ↦ by
+    ext x
+    rfl
+
+@[simp]
+theorem coe_equivOfToSubmoduleEq_apply (S₁ S₂ : Subrepresentation ρ)
+    (h : S₁.toSubmodule = S₂.toSubmodule) (x : S₁.toSubmodule) :
+    ((equivOfToSubmoduleEq S₁ S₂ h x : S₂.toSubmodule) : W) = x :=
+  (rfl)
 
 /-- An intertwining map is zero exactly when its range is the bottom subrepresentation. -/
 theorem _root_.Representation.IntertwiningMap.eq_zero_iff_range_eq_bot
@@ -486,6 +503,35 @@ theorem mem_iSup_asSubmodule_iff {ι : Sort*} {σ : ι → Subrepresentation ρ}
   -- `ρ.asModule` is a type synonym for `W` and each `(σ i).asSubmodule` is built from
   -- `(σ i).toSubmodule`, so restricting its scalars to `A` gives back `(σ i).toSubmodule`.
   rfl
+
+/-- One subrepresentation is contained in another iff the `A[G]`-submodule it carries is. -/
+@[simp]
+theorem asSubmodule_le_asSubmodule {ρ₁ ρ₂ : Subrepresentation ρ} :
+    ρ₁.asSubmodule ≤ ρ₂.asSubmodule ↔ ρ₁ ≤ ρ₂ := Iff.rfl
+
+/-- Passing to the associated `A[G]`-submodule is injective. -/
+theorem asSubmodule_injective : Function.Injective (asSubmodule (ρ := ρ)) :=
+  subrepresentationSubmoduleOrderIso.injective
+
+/-- The bottom subrepresentation carries the bottom `A[G]`-submodule. -/
+@[simp]
+theorem asSubmodule_bot : (⊥ : Subrepresentation ρ).asSubmodule = ⊥ :=
+  subrepresentationSubmoduleOrderIso.map_bot
+
+/-- The top subrepresentation carries the top `A[G]`-submodule. -/
+@[simp]
+theorem asSubmodule_top : (⊤ : Subrepresentation ρ).asSubmodule = ⊤ :=
+  subrepresentationSubmoduleOrderIso.map_top
+
+/-- A subrepresentation has `⊥` as its `A[G]`-submodule if and only if it is `⊥`. -/
+@[simp]
+theorem asSubmodule_eq_bot_iff {σ : Subrepresentation ρ} : σ.asSubmodule = ⊥ ↔ σ = ⊥ := by
+  rw [← asSubmodule_bot (ρ := ρ), asSubmodule_injective.eq_iff]
+
+/-- A subrepresentation has `⊤` as its `A[G]`-submodule if and only if it is `⊤`. -/
+@[simp]
+theorem asSubmodule_eq_top_iff {σ : Subrepresentation ρ} : σ.asSubmodule = ⊤ ↔ σ = ⊤ := by
+  rw [← asSubmodule_top (ρ := ρ), asSubmodule_injective.eq_iff]
 
 end AsSubmoduleEquiv
 

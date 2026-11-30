@@ -111,16 +111,6 @@ theorem _root_.LinearEquiv.comap_socle {N : Type*} [AddCommGroup N] [Module R N]
     (socle R N).comap (e : M →ₗ[R] N) = socle R M :=
   LinearMap.comap_socle_of_bijective (e : M →ₗ[R] N) e.bijective
 
-/-- Pulling back an `S`-module structure along a surjective ring homomorphism preserves the socle:
-a vector lies in the `R`-socle if and only if it lies in the `S`-socle. -/
-theorem _root_.RingHom.mem_socle_iff_of_surjective [Module S M]
-    (σ : R →+* S) (hσ : Function.Surjective σ) (h : ∀ (r : R) (m : M), σ r • m = r • m)
-    (x : M) : x ∈ socle R M ↔ x ∈ socle S M := by
-  have : RingHomSurjective σ := ⟨hσ⟩
-  let f : M →ₛₗ[σ] M := ⟨⟨id, fun _ _ ↦ rfl⟩, fun r m ↦ (h r m).symm⟩
-  have hf := LinearMap.comap_socle_of_bijective f Function.bijective_id
-  simpa [f] using SetLike.ext_iff.mp hf.symm x
-
 end SocleFunctoriality
 
 /-! ### The socle filtration -/
@@ -194,9 +184,8 @@ instance isSemisimpleModule_socleFiltration_quotient (n : ℕ) :
   have hker : LinearMap.ker q =
       Submodule.comap (socleFiltration R M (n + 1)).subtype (socleFiltration R M n) := by
     ext x
-    rw [LinearMap.mem_ker, Submodule.mem_comap, Subtype.ext_iff]
-    change (socleFiltration R M n).mkQ (x : M) = 0 ↔ (x : M) ∈ socleFiltration R M n
-    rw [← LinearMap.mem_ker, Submodule.ker_mkQ]
+    rw [LinearMap.mem_ker, Subtype.ext_iff]
+    exact Submodule.Quotient.mk_eq_zero _
   have heqv : (↥(socleFiltration R M (n + 1)) ⧸
       Submodule.comap (socleFiltration R M (n + 1)).subtype (socleFiltration R M n)) ≃ₗ[R]
       ↥(socle R (M ⧸ socleFiltration R M n)) :=
@@ -233,7 +222,7 @@ theorem _root_.LinearMap.map_socleFiltration_of_bijective {S N : Type*} [Ring S]
       rw [← Submodule.mem_comap, Submodule.comap_map_eq_of_injective hf.1]
     rw [hmem, socleFiltration_succ, socleFiltration_succ, Submodule.mem_comap,
       Submodule.mem_comap, ← LinearMap.comap_socle_of_bijective fq hfq_bij, Submodule.mem_comap]
-    rfl
+    simp only [fq, Submodule.mkQ_apply, Submodule.mapQ_apply]
 
 /-- The preimage of every step of the socle filtration under a bijective semilinear map over a
 surjective ring homomorphism is the corresponding step of the domain's filtration. -/
@@ -267,6 +256,13 @@ theorem _root_.RingHom.mem_socleFiltration_iff_of_surjective {S : Type*} [Ring S
   let f : M →ₛₗ[σ] M := ⟨⟨id, fun _ _ ↦ rfl⟩, fun r m ↦ (h r m).symm⟩
   have hf := LinearMap.comap_socleFiltration_of_bijective f Function.bijective_id n
   simpa [f] using SetLike.ext_iff.mp hf.symm x
+
+/-- Pulling back an `S`-module structure along a surjective ring homomorphism preserves the socle:
+a vector lies in the `R`-socle if and only if it lies in the `S`-socle. -/
+theorem _root_.RingHom.mem_socle_iff_of_surjective {S : Type*} [Ring S] [Module S M]
+    (σ : R →+* S) (hσ : Function.Surjective σ) (h : ∀ (r : R) (m : M), σ r • m = r • m)
+    (x : M) : x ∈ socle R M ↔ x ∈ socle S M := by
+  simpa only [socleFiltration_one] using RingHom.mem_socleFiltration_iff_of_surjective σ hσ h 1 x
 
 /-- For a semisimple module, every positive step of the socle filtration is `⊤`. -/
 theorem socleFiltration_eq_top_of_isSemisimpleModule [IsSemisimpleModule R M] {n : ℕ}
@@ -318,10 +314,8 @@ theorem socleFiltration_finrank_eq_top (k : Type*) [Field k] [Algebra k R]
         Submodule.eq_top_of_finrank_eq
           (le_antisymm (Submodule.finrank_le
             ((socleFiltration R M (Module.finrank k M)).restrictScalars k)) hle)
-      exact Submodule.eq_top_iff'.mpr fun x ↦ by
-        change x ∈ (socleFiltration R M (Module.finrank k M)).restrictScalars k
-        rw [htop]
-        trivial
+      exact Submodule.eq_top_iff'.mpr fun x ↦
+        (Submodule.restrictScalars_mem k _ x).mp (htop ▸ Submodule.mem_top)
   intro n
   induction n with
   | zero => exact Or.inr (Nat.zero_le _)

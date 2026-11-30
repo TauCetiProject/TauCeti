@@ -26,6 +26,12 @@ Inner automorphisms act trivially, so the action factors through the outer autom
 * `TauCeti.HasFiniteConjugacyOrbitUnder`: finiteness of the orbit of a class under pullback.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_finiteIndex`: the orbit-stabilizer criterion.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_outer`: the equivalent condition on the outer orbit.
+* `MulEquiv.hasFiniteConjugacyOrbitUnder_comp_iff`: postcomposition by a multiplicative equivalence
+  preserves and reflects finite conjugacy orbits.
+* `TauCeti.hasFiniteConjugacyOrbitUnder_of_forall_conjugacyClass_eq`: homomorphisms whose conjugacy
+  class is fixed by every automorphism in `H` have finite (singleton) orbit.
+* `TauCeti.HasFiniteConjugacyOrbitUnder.finite_range_ker_comp`: homomorphisms with finite conjugacy
+  orbit have only finitely many distinct pullback kernels.
 
 ## References
 
@@ -123,6 +129,16 @@ theorem transport (h : HasFiniteConjugacyOrbitUnder H ρ) (e : G ≃* G') :
 
 end HasFiniteConjugacyOrbitUnder
 
+/-- Postcomposition by a multiplicative equivalence preserves and reflects finite conjugacy
+orbits. -/
+theorem _root_.MulEquiv.hasFiniteConjugacyOrbitUnder_comp_iff (e : K ≃* K') (ρ : G →* K) :
+    HasFiniteConjugacyOrbitUnder H (e.toMonoidHom.comp ρ) ↔ HasFiniteConjugacyOrbitUnder H ρ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp e.toMonoidHom⟩
+  have hcomp : e.symm.toMonoidHom.comp (e.toMonoidHom.comp ρ) = ρ := by
+    ext x
+    simp
+  simpa only [hcomp] using h.comp e.symm.toMonoidHom
+
 /-- Pullback along a source isomorphism preserves and reflects finiteness of conjugacy orbits
 after transporting the automorphism subgroup. -/
 theorem hasFiniteConjugacyOrbitUnder_transport_iff (e : G ≃* G') :
@@ -157,6 +173,15 @@ theorem hasFiniteConjugacyOrbitUnder_one (H : Subgroup (MulAut G)) :
   rw [HasFiniteConjugacyOrbitUnder, ConjugacyClass.orbit_conjugacyClass_one]
   exact Set.finite_singleton _
 
+/-- A homomorphism whose conjugacy class is fixed by every automorphism in `H` has finite
+(in fact singleton) conjugacy orbit under `H`. -/
+theorem hasFiniteConjugacyOrbitUnder_of_forall_conjugacyClass_eq
+    (h : ∀ φ ∈ H, (ρ.comp φ.toMonoidHom).conjugacyClass = ρ.conjugacyClass) :
+    HasFiniteConjugacyOrbitUnder H ρ :=
+  hasFiniteConjugacyOrbitUnder_iff_exists_finite.mpr
+    ⟨{ρ}, Set.finite_singleton ρ, fun φ hφ ↦
+      ⟨ρ, rfl, MonoidHom.conjugacyClass_eq_iff.mp (h φ hφ)⟩⟩
+
 /-- A homomorphism from a finitely generated monoid with finite image has finite conjugacy orbit. -/
 theorem hasFiniteConjugacyOrbitUnder_of_finite_range [Monoid.FG G] [Finite (MonoidHom.mrange ρ)] :
     HasFiniteConjugacyOrbitUnder H ρ := by
@@ -186,6 +211,21 @@ theorem sup_inner (h : HasFiniteConjugacyOrbitUnder H ρ) :
   refine ⟨⟨ψ, hψ⟩, ?_⟩
   dsimp only
   rw [Subgroup.smul_def, Subgroup.smul_def, ← hm, mul_smul, ConjugacyClass.conj_smul]
+
+/-- If `ρ : G →* K` has finite conjugacy orbit under `H`, then the pullbacks `ρ ∘ φ` (`φ ∈ H`)
+have only finitely many distinct kernels. -/
+theorem finite_range_ker_comp (h : HasFiniteConjugacyOrbitUnder H ρ) :
+    (Set.range fun φ : H ↦ (ρ.comp φ.val.toMonoidHom).ker).Finite := by
+  obtain ⟨S, hS, hcover⟩ := hasFiniteConjugacyOrbitUnder_iff_exists_finite.mp h
+  refine (hS.image MonoidHom.ker).subset ?_
+  rintro _ ⟨⟨φ, hφ⟩, rfl⟩
+  obtain ⟨σ, hσ, k, hk⟩ := hcover φ hφ
+  refine ⟨σ, hσ, ?_⟩
+  ext x
+  have hx := DFunLike.congr_fun hk x
+  simp only [MonoidHom.mem_ker, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulAut.conj_apply] at hx ⊢
+  rw [hx, mul_inv_eq_one, mul_eq_left, eq_comm]
 
 end HasFiniteConjugacyOrbitUnder
 

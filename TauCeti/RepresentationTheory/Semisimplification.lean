@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.OfModule
 public import TauCeti.RingTheory.CompositionSeries.Semisimplification.Charpoly
+import Mathlib.Algebra.Algebra.Pi
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -37,6 +38,8 @@ and determinant on `V^ss` as on `V`.
 * `Representation.nonempty_equiv_semisimplification_semisimplification`: `(V^ss)^ss ≅ V^ss`.
 * `Representation.nonempty_equiv_semisimplification_of_equiv`: equivalent representations have
   equivalent semisimplifications.
+* `Representation.nonempty_equiv_semisimplification_comp`: `(ρ.semisimplification).comp φ ≅
+  (ρ.comp φ).semisimplification` for every `φ : MulAut G`.
 * `Representation.nonempty_equiv_semisimplification_prod_of_exact`: for a short exact sequence
   `0 → U → V → X → 0` of representations, `V^ss ≅ U^ss ⊕ X^ss`.
 * `Subrepresentation.nonempty_equiv_semisimplification_prod_quotient`: for a subrepresentation
@@ -190,6 +193,196 @@ theorem nonempty_equiv_semisimplification_prod_of_exact (f : IntertwiningMap σ 
         (σ.semisimplification.prodAsModuleEquiv τ.semisimplification).symm))⟩
 
 end Exact
+
+section Comp
+
+private theorem mapDomainRingHom_algebraMap (f : G →* G) (c : k) :
+    MonoidAlgebra.mapDomainRingHom k f (algebraMap k k[G] c) = algebraMap k k[G] c := by
+  simp [MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.coe_algebraMap]
+
+private theorem mapDomainRingHom_single (f : G →* G) (g : G) (c : k) :
+    MonoidAlgebra.mapDomainRingHom k f (MonoidAlgebra.single g c) =
+      MonoidAlgebra.single (f g) c := by
+  simp [MonoidAlgebra.mapDomainRingHom_apply]
+
+private noncomputable def mapSeriesFactorSub
+    {M₁ M₂ : Type*} [AddCommGroup M₁] [Module k[G] M₁]
+    [AddCommGroup M₂] [Module k[G] M₂]
+    {σ : k[G] →+* k[G]} [RingHomSurjective σ]
+    (f : M₁ →ₛₗ[σ] M₂) (hf : Function.Injective f)
+    (s : CompositionSeries (Submodule k[G] M₁)) (i : Fin s.length) :
+    ↥(s i.succ) →ₛₗ[σ]
+      ↥((TauCeti.mapCompositionSeriesOfInjective f hf s)
+        (i.cast (TauCeti.mapCompositionSeriesOfInjective_length f hf s).symm).succ) :=
+  (f.comp (s i.succ).subtype).codRestrict _ fun x ↦ by
+    rw [TauCeti.mapCompositionSeriesOfInjective_apply]
+    exact Submodule.mem_map_of_mem x.property
+
+@[simp]
+private theorem coe_mapSeriesFactorSub_apply
+    {M₁ M₂ : Type*} [AddCommGroup M₁] [Module k[G] M₁]
+    [AddCommGroup M₂] [Module k[G] M₂]
+    {σ : k[G] →+* k[G]} [RingHomSurjective σ]
+    (f : M₁ →ₛₗ[σ] M₂) (hf : Function.Injective f)
+    (s : CompositionSeries (Submodule k[G] M₁)) (i : Fin s.length)
+    (x : ↥(s i.succ)) :
+    (mapSeriesFactorSub f hf s i x : M₂) = f x.val :=
+  rfl
+
+private theorem map_mem_mapCompositionSeries_castSucc_iff
+    {M₁ M₂ : Type*} [AddCommGroup M₁] [Module k[G] M₁]
+    [AddCommGroup M₂] [Module k[G] M₂]
+    {σ : k[G] →+* k[G]} [RingHomSurjective σ]
+    (f : M₁ →ₛₗ[σ] M₂) (hf : Function.Injective f)
+    (s : CompositionSeries (Submodule k[G] M₁)) (i : Fin s.length) (x : M₁) :
+    f x ∈ (TauCeti.mapCompositionSeriesOfInjective f hf s)
+        (i.cast (TauCeti.mapCompositionSeriesOfInjective_length f hf s).symm).castSucc ↔
+      x ∈ s i.castSucc := by
+  rw [TauCeti.mapCompositionSeriesOfInjective_apply, Submodule.mem_map]
+  exact ⟨fun ⟨d, hd, hfd⟩ ↦ hf hfd ▸ hd, fun hx ↦ ⟨x, hx, rfl⟩⟩
+
+private noncomputable def mapSeriesFactorSemilinear
+    {M₁ M₂ : Type*} [AddCommGroup M₁] [Module k[G] M₁]
+    [AddCommGroup M₂] [Module k[G] M₂]
+    {σ : k[G] →+* k[G]} [RingHomSurjective σ]
+    (f : M₁ →ₛₗ[σ] M₂) (hf : Function.Injective f)
+    (s : CompositionSeries (Submodule k[G] M₁)) (i : Fin s.length) :
+    let t := TauCeti.mapCompositionSeriesOfInjective f hf s
+    let j : Fin t.length := i.cast (TauCeti.mapCompositionSeriesOfInjective_length f hf s).symm
+    (↥(s i.succ) ⧸ Submodule.comap (s i.succ).subtype (s i.castSucc)) →ₛₗ[σ]
+      (↥(t j.succ) ⧸ Submodule.comap (t j.succ).subtype (t j.castSucc)) :=
+  (Submodule.comap (s i.succ).subtype (s i.castSucc)).mapQ _ (mapSeriesFactorSub f hf s i)
+    fun x hx ↦ by
+      rw [Submodule.mem_comap] at hx
+      simpa only [Submodule.mem_comap, Submodule.coe_subtype, coe_mapSeriesFactorSub_apply] using
+        (map_mem_mapCompositionSeries_castSucc_iff f hf s i x.val).mpr hx
+
+private theorem mapSeriesFactorSemilinear_bijective
+    {M₁ M₂ : Type*} [AddCommGroup M₁] [Module k[G] M₁]
+    [AddCommGroup M₂] [Module k[G] M₂]
+    {σ : k[G] →+* k[G]} [RingHomSurjective σ]
+    (f : M₁ →ₛₗ[σ] M₂) (hf : Function.Bijective f)
+    (s : CompositionSeries (Submodule k[G] M₁)) (i : Fin s.length) :
+    Function.Bijective (mapSeriesFactorSemilinear f hf.1 s i) := by
+  let t := TauCeti.mapCompositionSeriesOfInjective f hf.1 s
+  let j : Fin t.length := i.cast (TauCeti.mapCompositionSeriesOfInjective_length f hf.1 s).symm
+  refine ⟨fun x y h ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨x₀, rfl⟩ := (Submodule.comap (s i.succ).subtype (s i.castSucc)).mkQ_surjective x
+    obtain ⟨y₀, rfl⟩ := (Submodule.comap (s i.succ).subtype (s i.castSucc)).mkQ_surjective y
+    have h' : (Submodule.comap (t j.succ).subtype (t j.castSucc)).mkQ
+        (mapSeriesFactorSub f hf.1 s i x₀) =
+        (Submodule.comap (t j.succ).subtype (t j.castSucc)).mkQ
+        (mapSeriesFactorSub f hf.1 s i y₀) := by
+      simpa only [mapSeriesFactorSemilinear, Submodule.mkQ_apply, Submodule.mapQ_apply] using h
+    simp only [Submodule.mkQ_apply, Submodule.Quotient.eq, Submodule.mem_comap,
+      Submodule.coe_subtype, ← map_sub, coe_mapSeriesFactorSub_apply] at h' ⊢
+    exact (map_mem_mapCompositionSeries_castSucc_iff f hf.1 s i (x₀.val - y₀.val)).mp h'
+  · obtain ⟨y₀, rfl⟩ := (Submodule.comap (t j.succ).subtype (t j.castSucc)).mkQ_surjective y
+    have hj : j.succ.cast
+        (congrArg (· + 1) (TauCeti.mapCompositionSeriesOfInjective_length f hf.1 s)) = i.succ :=
+      Fin.ext rfl
+    have hy₀ : y₀.val ∈ (s i.succ).map f := by
+      simpa only [t, j, TauCeti.mapCompositionSeriesOfInjective_apply, hj] using y₀.property
+    obtain ⟨x₀, hx₀, hfx₀⟩ := Submodule.mem_map.mp hy₀
+    refine ⟨(Submodule.comap (s i.succ).subtype (s i.castSucc)).mkQ ⟨x₀, hx₀⟩, ?_⟩
+    exact congrArg (Submodule.comap (t j.succ).subtype (t j.castSucc)).mkQ (Subtype.ext hfx₀)
+
+private noncomputable def mapSeriesFactorLinearEquiv
+    {M₁ M₂ : Type*} [AddCommGroup M₁] [Module k[G] M₁] [Module k M₁] [IsScalarTower k k[G] M₁]
+    [AddCommGroup M₂] [Module k[G] M₂] [Module k M₂] [IsScalarTower k k[G] M₂]
+    {σ : k[G] →+* k[G]} [RingHomSurjective σ]
+    (hσk : ∀ c : k, σ (algebraMap k k[G] c) = algebraMap k k[G] c)
+    (f : M₁ →ₛₗ[σ] M₂) (hf : Function.Bijective f)
+    (s : CompositionSeries (Submodule k[G] M₁)) (i : Fin s.length) :
+    let t := TauCeti.mapCompositionSeriesOfInjective f hf.1 s
+    let j : Fin t.length := i.cast (TauCeti.mapCompositionSeriesOfInjective_length f hf.1 s).symm
+    (↥(s i.succ) ⧸ Submodule.comap (s i.succ).subtype (s i.castSucc)) ≃ₗ[k]
+      (↥(t j.succ) ⧸ Submodule.comap (t j.succ).subtype (t j.castSucc)) :=
+  let q := mapSeriesFactorSemilinear f hf.1 s i
+  LinearEquiv.ofBijective
+    { toFun := q
+      map_add' := q.map_add
+      map_smul' := fun c x ↦ by
+        simp only [RingHom.id_apply]
+        rw [← algebraMap_smul k[G] c x, q.map_smulₛₗ, hσk c, algebraMap_smul k[G] c (q x)] }
+    (mapSeriesFactorSemilinear_bijective f hf s i)
+
+private theorem seriesSemisimplification_piCongr_smul
+    {M₁ M₂ : Type*} [AddCommGroup M₁] [Module k[G] M₁] [Module k M₁] [IsScalarTower k k[G] M₁]
+    [AddCommGroup M₂] [Module k[G] M₂] [Module k M₂] [IsScalarTower k k[G] M₂]
+    {σ : k[G] →+* k[G]} [RingHomSurjective σ]
+    (hσk : ∀ c : k, σ (algebraMap k k[G] c) = algebraMap k k[G] c)
+    (f : M₁ →ₛₗ[σ] M₂) (hf : Function.Bijective f)
+    (s : CompositionSeries (Submodule k[G] M₁))
+    (a : k[G]) (x : TauCeti.seriesSemisimplification s) :
+    let t := TauCeti.mapCompositionSeriesOfInjective f hf.1 s
+    let hlen : t.length = s.length := TauCeti.mapCompositionSeriesOfInjective_length f hf.1 s
+    let ψ (i : Fin s.length) := mapSeriesFactorLinearEquiv hσk f hf s i
+    let F (j : Fin t.length) := ↥(t j.succ) ⧸ Submodule.comap (t j.succ).subtype (t j.castSucc)
+    let Ψ : TauCeti.seriesSemisimplification s ≃ₗ[k] TauCeti.seriesSemisimplification t :=
+      (LinearEquiv.piCongrRight ψ).trans (LinearEquiv.piCongrLeft' k F (finCongr hlen)).symm
+    Ψ (a • x) = σ a • Ψ x := by
+  intro t hlen ψ F Ψ
+  let eL := LinearEquiv.piCongrLeft' k F (finCongr hlen)
+  apply eL.injective
+  have he1 : eL (Ψ (a • x)) = LinearEquiv.piCongrRight ψ (a • x) := eL.apply_symm_apply _
+  have he2 : eL (σ a • Ψ x) = σ a • LinearEquiv.piCongrRight ψ x := by
+    ext i
+    have hx : Ψ x ((finCongr hlen).symm i) = ψ i (x i) :=
+      congrFun (eL.apply_symm_apply (LinearEquiv.piCongrRight ψ x)) i
+    rw [LinearEquiv.piCongrLeft'_apply, Pi.smul_apply, hx]
+    rfl
+  rw [he1, he2]
+  ext i
+  exact (mapSeriesFactorSemilinear f hf.1 s i).map_smulₛₗ a (x i)
+
+/-- **Pullback commutes with semisimplification.** For any automorphism `φ : MulAut G` and
+finite-dimensional representation `ρ`, `(ρ.semisimplification).comp φ` is equivalent to
+`(ρ.comp φ).semisimplification`. -/
+theorem nonempty_equiv_semisimplification_comp (ρ : Representation k G V) (φ : MulAut G) :
+    Nonempty (Representation.Equiv (ρ.semisimplification.comp φ.toMonoidHom)
+      (Representation.semisimplification (ρ.comp φ.toMonoidHom))) := by
+  let σ : k[G] →+* k[G] := MonoidAlgebra.mapDomainRingHom k φ.toMonoidHom
+  have : RingHomSurjective σ :=
+    ⟨fun y ↦ by simpa [σ] using MonoidAlgebra.mapDomain_surjective φ.surjective y⟩
+  let ρφ : Representation k G V := ρ.comp φ.toMonoidHom
+  let f := Representation.compAsModuleSemilinear φ.toMonoidHom ρ
+  have hf_bij : Function.Bijective f := Representation.compAsModuleSemilinear_bijective _ _
+  -- Step 1: Choose a composition series `s` of `ρφ.asModule` and push it forward along `f`.
+  obtain ⟨s, hs_bot, hs_top⟩ := exists_compositionSeries_of_isNoetherian_isArtinian
+    k[G] ρφ.asModule
+  let t := TauCeti.mapCompositionSeriesOfInjective f hf_bij.1 s
+  have ht_bot : t.head = ⊥ := by
+    rw [TauCeti.head_mapCompositionSeriesOfInjective f hf_bij.1 s, hs_bot, Submodule.map_bot]
+  have ht_top : t.last = ⊤ := by
+    rw [TauCeti.last_mapCompositionSeriesOfInjective f hf_bij.1 s, hs_top, Submodule.map_top,
+      LinearMap.range_eq_top.mpr hf_bij.2]
+  -- Step 2: Identify both semisimplifications with the direct sums of graded factors.
+  obtain ⟨e₁⟩ := TauCeti.nonempty_linearEquiv_seriesSemisimplification s hs_bot hs_top
+  obtain ⟨e₂⟩ := TauCeti.nonempty_linearEquiv_seriesSemisimplification t ht_bot ht_top
+  -- Step 3: Assemble the factorwise `k`-linear equivalences and verify `G`-equivariance.
+  let hlen : t.length = s.length := TauCeti.mapCompositionSeriesOfInjective_length f hf_bij.1 s
+  let ψ (i : Fin s.length) :=
+    mapSeriesFactorLinearEquiv (mapDomainRingHom_algebraMap φ.toMonoidHom) f hf_bij s i
+  let F (j : Fin t.length) := ↥(t j.succ) ⧸ Submodule.comap (t j.succ).subtype (t j.castSucc)
+  let Ψ : TauCeti.seriesSemisimplification s ≃ₗ[k] TauCeti.seriesSemisimplification t :=
+    (LinearEquiv.piCongrRight ψ).trans (LinearEquiv.piCongrLeft' k F (finCongr hlen)).symm
+  let Φ : TauCeti.semisimplification k[G] ρφ.asModule ≃ₗ[k]
+      TauCeti.semisimplification k[G] ρ.asModule :=
+    (e₁.symm.restrictScalars k).trans (Ψ.trans (e₂.restrictScalars k))
+  refine ⟨(Representation.Equiv.mk Φ fun g ↦ ?_).symm⟩
+  ext x
+  simp only [Φ, LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, semisimplification_apply, LinearMap.comp_apply]
+  have h1 := e₁.symm.map_smul (MonoidAlgebra.single g (1 : k)) x
+  have h2 := e₂.map_smul (MonoidAlgebra.single (φ g) (1 : k)) (Ψ (e₁.symm x))
+  have hsmul := seriesSemisimplification_piCongr_smul (mapDomainRingHom_algebraMap φ.toMonoidHom)
+    f hf_bij s (MonoidAlgebra.single g (1 : k)) (e₁.symm x)
+  rw [mapDomainRingHom_single, MulEquiv.coe_toMonoidHom] at hsmul
+  rw [h1]
+  exact (congrArg e₂ hsmul).trans h2
+
+end Comp
 
 end Representation
 
