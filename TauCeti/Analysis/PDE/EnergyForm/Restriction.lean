@@ -436,6 +436,26 @@ theorem energyFormH1_restrictL_eq_setIntegral_of_eqOn {a a' : EuclideanSpace ℝ
   rw [energyFormH1_congr_ae (ae_restrict_of_forall_mem U.isOpen.measurableSet haa') .rfl .rfl]
   exact energyFormH1_restrictL_eq_setIntegral hU hu v
 
+/-- Restrict a weak solution to an open subdomain where the principal coefficients agree.
+The restricted scalar L² forcing has norm at most the norm of the original forcing. -/
+theorem exists_forcing_restrictL_and_norm_le_of_eqOn {W : Opens (EuclideanSpace ℝ ι)}
+    {a a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ} (hW : W ≤ Omega) (haa' : EqOn a' a W)
+    {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+      ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) :
+    ∃ f' : Lp ℝ 2 (mu.restrict W), ‖f'‖ ≤ ‖f‖ ∧
+      ∀ v : W1p0 mu W 2, energyFormH1 a' b c (W1p.restrictL hW u) (v : W1p mu W 2) =
+        ∫ x in W, f' x * W1p.value (v : W1p mu W 2) x ∂mu := by
+  have hμ : mu.restrict W ≤ mu.restrict Omega :=
+    Measure.restrict_mono (SetLike.coe_subset_coe.mpr hW) le_rfl
+  have hf := (Lp.memLp f).mono_measure hμ
+  refine ⟨hf.toLp f, ?_, fun v => ?_⟩
+  · rw [Lp.norm_toLp, Lp.norm_def _]
+    exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) (eLpNorm_mono_measure _ hμ)
+  · rw [energyFormH1_restrictL_eq_setIntegral_of_eqOn hW haa' hu v]
+    exact integral_congr_ae (hf.coeFn_toLp.mono fun x hx => congrArg (· * _) hx.symm)
+
 /-- If `a'` agrees with `a` on an open `U ≤ Ω`, is essentially bounded on `U`, `b, c ∈ L∞(Ω)`, and
 `u ∈ H¹(Ω)` solves the equation with coefficients `a, b, c` and right-hand side `f`, then the
 restriction of `u` to `U` solves the equation with principal part `a'` and no lower-order terms,

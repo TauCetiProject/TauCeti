@@ -1388,6 +1388,16 @@ theorem norm_inv_matrixBilinearForm_self_le {X : Type*} [DecidableEq n] {a : X �
   rw [Real.norm_eq_abs, abs_inv, abs_of_pos (hm.trans_le hcm)]
   exact inv_anti₀ hm hcm
 
+/-- Extend each matrix entry with the same Lipschitz bound as the original bilinear forms. -/
+theorem exists_lipschitzWith_entries_eqOn {X : Type*} [PseudoMetricSpace X]
+    {a : X → Matrix n n ℝ} {K : ℝ≥0} {S : Set X}
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) S) :
+    ∃ g : n → n → X → ℝ, (∀ i j, LipschitzWith K (g i j)) ∧
+      ∀ i j, EqOn (g i j) (fun x => a x i j) S := by
+  choose g hgL hgS using fun i j =>
+    (lipschitzOnWith_apply_apply_of_matrixBilinearForm hK i j).extend_real
+  exact ⟨g, hgL, fun i j x hx => (hgS i j hx).symm⟩
+
 /-- **A field that is Lipschitz on a set extends to a Lipschitz field on the whole space.** If
 `x ↦ a x` is Lipschitz on `S` in the operator norm of its bilinear forms, then `a` agrees on `S`
 with a field `abar` on the whole space whose bilinear forms are Lipschitz, with some constant
@@ -1397,15 +1407,11 @@ theorem exists_lipschitzWith_matrixBilinearForm_eqOn {X : Type*} [PseudoMetricSp
     (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) S) :
     ∃ (abar : X → Matrix n n ℝ) (K' : ℝ≥0), EqOn abar a S ∧
       LipschitzWith K' (fun x => matrixBilinearForm (abar x)) := by
-  classical
-  -- Extend the entries of `a` from `S` to Lipschitz functions on the whole space.
-  choose g hgL hgS using fun i j =>
-    (lipschitzOnWith_apply_apply_of_matrixBilinearForm hK i j).extend_real
-  have habar : EqOn (fun x => Matrix.of fun i j => g i j x) a S := fun x hx =>
-    Matrix.ext fun i j => (hgS i j hx).symm
-  -- The bilinear forms of `ā` are Lipschitz, with the sum of the entrywise constants.
-  exact ⟨_, _, habar, lipschitzWith_matrixBilinearForm_of_forall (a := fun x => Matrix.of
-    fun i j => g i j x) hgL⟩
+  obtain ⟨g, hgL, hgS⟩ := exists_lipschitzWith_entries_eqOn hK
+  refine ⟨fun x => Matrix.of fun i j => g i j x, (∑ _i : n, ∑ _j : n, K), ?_, ?_⟩
+  · exact fun x hx => Matrix.ext fun i j => hgS i j hx
+  · exact lipschitzWith_matrixBilinearForm_of_forall (a := fun x => Matrix.of
+      fun i j => g i j x) hgL
 
 /-- The conormal component of a gradient, for a possibly variable coefficient field, is
 supported where the function is. -/

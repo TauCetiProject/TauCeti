@@ -78,53 +78,110 @@ namespace PDE
 variable {ι : Type*} [Fintype ι] {Omega : Opens (EuclideanSpace ℝ ι)}
   {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
 
-/-- **Blending a Lipschitz field with a constant one by a smooth cutoff is bounded and Lipschitz.**
-If `x ↦ matrixBilinearForm (abar x)` is Lipschitz and `χ` is a `C¹` compactly supported weight with
-values in `[0, 1]`, then the bilinear forms of `χ abar + (1 - χ) c` are Lipschitz and bounded, for
-every constant matrix `c`. -/
-private theorem exists_lipschitzWith_and_norm_le_matrixBilinearForm_smul_add_one_sub_smul
-    {L : ℝ≥0} {abar : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    (hLbar : LipschitzWith L (fun x => matrixBilinearForm (abar x)))
-    {χ : EuclideanSpace ℝ ι → ℝ} (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ)
-    (hχI : ∀ x, χ x ∈ Icc (0 : ℝ) 1) (c : Matrix ι ι ℝ) :
-    ∃ (K' : ℝ≥0) (M : ℝ),
-      LipschitzWith K' (fun x => matrixBilinearForm (χ x • abar x + (1 - χ x) • c)) ∧
-        ∀ x, ‖matrixBilinearForm (χ x • abar x + (1 - χ x) • c)‖ ≤ M := by
+/-- Extending the entries of a Lipschitz matrix field gives an extension whose bilinear form has
+Lipschitz bound given by summing the original constant over the entries. -/
+theorem exists_lipschitzWith_sum_matrixBilinearForm_eqOn {X : Type*} [PseudoMetricSpace X]
+    {a : X → Matrix ι ι ℝ} {K : ℝ≥0} {S : Set X}
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) S) :
+    ∃ abar : X → Matrix ι ι ℝ, EqOn abar a S ∧
+      LipschitzWith (∑ _i : ι, ∑ _j : ι, K) (fun x => matrixBilinearForm (abar x)) := by
+  obtain ⟨g, hgL, hgS⟩ := exists_lipschitzWith_entries_eqOn hK
+  refine ⟨fun x => Matrix.of fun i j => g i j x, ?_, ?_⟩
+  · exact fun x hx => Matrix.ext fun i j => hgS i j hx
+  · exact lipschitzWith_matrixBilinearForm_of_forall (a := fun x => Matrix.of
+      fun i j => g i j x) hgL
+
+/-- Entrywise Lipschitz extension and clamping give a global bound on the bilinear-form norm.
+The Lipschitz bound is the sum of the entrywise constants. -/
+theorem exists_bounded_lipschitzWith_matrixBilinearForm_eqOn {X : Type*} [PseudoMetricSpace X]
+    {a : X → Matrix ι ι ℝ} {S : Set X} {K : ℝ≥0} {Lam : ℝ} (hM₀ : 0 ≤ Lam)
+    (hM : ∀ x ∈ S, ∀ i j, |a x i j| ≤ Lam)
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) S) :
+    ∃ abar : X → Matrix ι ι ℝ, EqOn abar a S ∧
+      (∀ x, ‖matrixBilinearForm (abar x)‖ ≤ (Fintype.card ι : ℝ) ^ 2 * Lam) ∧
+      LipschitzWith (∑ _i : ι, ∑ _j : ι, K) (fun x => matrixBilinearForm (abar x)) := by
+  classical
+  obtain ⟨g, hgL, hgS⟩ := exists_lipschitzWith_entries_eqOn hK
+  let g' (i j : ι) (x : X) := min (max (g i j x) (-Lam)) Lam
+  refine ⟨fun x => Matrix.of fun i j => g' i j x, ?_, ?_, ?_⟩
+  · intro x hx
+    ext i j
+    obtain ⟨hl, hu⟩ := abs_le.mp (hM x hx i j)
+    simp only [Matrix.of_apply, g']
+    rw [hgS i j hx, max_eq_left hl, min_eq_left hu]
+  · intro x
+    refine (norm_matrixBilinearForm_le_sum_abs _).trans ?_
+    calc
+      _ ≤ ∑ _i : ι, ∑ _j : ι, Lam := Finset.sum_le_sum fun i _ =>
+        Finset.sum_le_sum fun j _ =>
+          abs_le.mpr ⟨le_min (le_max_right _ _) (by linarith), min_le_right _ _⟩
+      _ = _ := by
+        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        ring
+  · exact lipschitzWith_matrixBilinearForm_of_forall
+      (a := fun x => Matrix.of fun i j => g' i j x)
+      fun i j => ((hgL i j).max_const (-Lam)).min_const Lam
+
+private theorem matrixBilinearForm_cutoff_blend
+    (a c : Matrix ι ι ℝ) (t : ℝ) :
+    matrixBilinearForm (t • a + (1 - t) • c) =
+      matrixBilinearForm c + t • (matrixBilinearForm a + -matrixBilinearForm c) := by
+  ext η ξ
+  simp only [matrixBilinearForm_add_apply, matrixBilinearForm_smul_apply, add_apply,
+    FunLike.coe_smul, FunLike.coe_neg, Pi.smul_apply, Pi.neg_apply, smul_eq_mul]
+  ring
+
+/-- A cutoff blend with a constant matrix has explicit bounds in the bilinear-form norm,
+in terms of the Lipschitz constants and a bound on the difference on the cutoff support. -/
+theorem lipschitzWith_and_norm_le_matrixBilinearForm_cutoff_blend
+    {K L B : ℝ≥0} {abar : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    (hK : LipschitzWith K (fun x => matrixBilinearForm (abar x)))
+    {χ : EuclideanSpace ℝ ι → ℝ} (hL : LipschitzWith L χ)
+    (hχI : ∀ x, χ x ∈ Icc (0 : ℝ) 1) (c : Matrix ι ι ℝ)
+    (hB : ∀ x ∈ tsupport χ, ‖matrixBilinearForm (abar x) + -matrixBilinearForm c‖ ≤ B) :
+    LipschitzWith (K + B * L)
+        (fun x => matrixBilinearForm (χ x • abar x + (1 - χ x) • c)) ∧
+      ∀ x, ‖matrixBilinearForm (χ x • abar x + (1 - χ x) • c)‖ ≤ ‖matrixBilinearForm c‖ + B := by
+  let C := matrixBilinearForm c
+  let F := fun x => matrixBilinearForm (abar x) + -C
+  have hF := hK.add (LipschitzWith.const (-C))
   have hχ0 : ∀ x ∉ tsupport χ, χ x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport hx
-  obtain ⟨C0, hC0⟩ : ∃ C0, matrixBilinearForm c = C0 := ⟨_, rfl⟩
-  -- On the compact set `tsupport χ`, `F = B(ā) - C0` is Lipschitz and bounded.
-  set F := fun x => matrixBilinearForm (abar x) + -C0
-  have hF : LipschitzWith (_ + 0) F := hLbar.add (LipschitzWith.const (-C0))
-  obtain ⟨B, hB⟩ := hχc.bddAbove_image (Continuous.norm
-    (E := EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) hF.continuous).continuousOn
-  have hFb : ∀ x ∈ tsupport χ, ‖F x‖ ≤ B.toNNReal := fun x hx =>
-    (hB ⟨x, hx, rfl⟩).trans (Real.le_coe_toNNReal _)
-  obtain ⟨Lχ, hLχ⟩ := hχ.lipschitzWith_of_hasCompactSupport hχc (by simp)
-  have hχF := (holderWith_one.2 hLχ).smul_of_eq_zero (holderOnWith_one.2 hF.lipschitzOnWith)
-    (Mc := 1) (fun x => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (hχI x).1, NNReal.coe_one]
-      exact (hχI x).2) hFb hχ0
-  -- The bilinear forms of `χ ā + (1 - χ) λ I` are `C0 + χ F`.
-  have hBform : (fun x => matrixBilinearForm (χ x • abar x + (1 - χ x) • c)) =
-      fun x => C0 + χ x • F x := by
-    ext x η ξ
-    simp only [F, ← hC0, matrixBilinearForm_add_apply, matrixBilinearForm_smul_apply, add_apply,
-      FunLike.coe_smul, FunLike.coe_neg, Pi.smul_apply, Pi.neg_apply, smul_eq_mul]
-    ring
-  obtain ⟨K', hK'⟩ : ∃ K', LipschitzWith K' fun x =>
-      matrixBilinearForm (χ x • abar x + (1 - χ x) • c) :=
-    ⟨_, by rw [hBform]; exact (LipschitzWith.const C0).add (holderWith_one.1 hχF)⟩
-  refine ⟨K', ‖C0‖ + B.toNNReal, hK', fun x => ?_⟩
-  rw [show matrixBilinearForm (χ x • abar x + (1 - χ x) • c) = C0 + χ x • F x from
-    congrFun hBform x]
-  have hχFx : ‖χ x • F x‖ ≤ B.toNNReal := by
-    refine (ContinuousLinearMap.opNorm_smul_le (χ x) (F x)).trans ?_
-    by_cases hx : x ∈ tsupport χ
-    · rw [Real.norm_eq_abs, abs_of_nonneg (hχI x).1]
-      exact (mul_le_of_le_one_left (norm_nonneg (F x)) (hχI x).2).trans (hFb x hx)
-    · rw [hχ0 x hx, norm_zero, zero_mul]
-      exact NNReal.coe_nonneg _
-  linarith [norm_add_le C0 (χ x • F x)]
+  have hχabs (x) : ‖χ x‖ ≤ 1 := by
+    simpa only [Real.norm_eq_abs, abs_of_nonneg (hχI x).1] using (hχI x).2
+  have hχF := (holderWith_one.2 hL).smul_of_eq_zero (holderOnWith_one.2 hF.lipschitzOnWith)
+    (Mc := 1) (by simpa only [NNReal.coe_one] using hχabs) hB hχ0
+  have hform : (fun x => matrixBilinearForm (χ x • abar x + (1 - χ x) • c)) =
+      fun x => C + χ x • F x := funext fun x => matrixBilinearForm_cutoff_blend (abar x) c (χ x)
+  rw [hform]
+  refine ⟨?_, fun x => ?_⟩
+  · simpa only [zero_add, add_zero, one_mul] using
+      (LipschitzWith.const C).add (holderWith_one.1 hχF)
+  · rw [congrFun hform x]
+    have hscaled : ‖χ x • F x‖ ≤ (B : ℝ) := by
+      refine (ContinuousLinearMap.opNorm_smul_le (χ x) (F x)).trans ?_
+      by_cases hx : x ∈ tsupport χ
+      · exact (mul_le_of_le_one_left (norm_nonneg (F x)) (hχabs x)).trans (hB x hx)
+      · rw [hχ0 x hx, norm_zero, zero_mul]
+        exact B.coe_nonneg
+    exact (norm_add_le C (χ x • F x)).trans (add_le_add le_rfl hscaled)
+
+/-- Blending with the constant elliptic matrix preserves the original ellipticity constants
+where the support of the cutoff lies in the original coefficient domain. -/
+theorem UniformlyEllipticOn.cutoff_blend [DecidableEq ι] {lam Lam : ℝ}
+    {S T : Set (EuclideanSpace ℝ ι)} (ha : UniformlyEllipticOn S a lam Lam)
+    {χ : EuclideanSpace ℝ ι → ℝ} (hχI : ∀ x, χ x ∈ Icc 0 1) (hχs : tsupport χ ∩ T ⊆ S) :
+    UniformlyEllipticOn T (fun x => χ x • a x + (1 - χ x) • (lam • 1)) lam Lam := by
+  classical
+  have hT := ha.smul_add_one_sub_smul
+    (uniformlyEllipticOn_const_smul_one univ ha.pos le_rfl ha.le)
+    (χ := fun x => if x ∈ T then χ x else 0)
+    (fun x => by split_ifs <;> simp [hχI x])
+    (fun x hx => by
+      split_ifs with hxT
+      · exact image_eq_zero_of_notMem_tsupport fun h => hx (hχs ⟨h, hxT⟩)
+      · rfl)
+  refine (hT.mono_set (subset_univ T)).congr fun x hx => ?_
+  simp only [hx, ite_true]
 
 /-- **Blending a uniformly elliptic field with `λ I` by a cutoff that is one near `C`.** Let `a`
 be uniformly elliptic on `S` with constants `λ, Λ`, and let `T ∩ U ⊆ S`. If `χ` takes values in
@@ -139,22 +196,63 @@ private theorem exists_uniformlyEllipticOn_smul_add_one_sub_smul [DecidableEq ι
         ∀ x ∈ W, χ x = 1 := by
   classical
   have hχI : ∀ x, χ x ∈ Icc (0 : ℝ) 1 := fun x => hχr (mem_range_self x)
-  have hχ0 : ∀ x ∉ tsupport χ, χ x = 0 := fun x hx => image_eq_zero_of_notMem_tsupport hx
   refine ⟨⟨interior (χ ⁻¹' {1}), isOpen_interior⟩, hχ1, fun x hx => ?_, ?_,
     fun x hx => interior_subset hx⟩
   · have hχx : χ x = 1 := interior_subset hx
     exact hχs (subset_tsupport _ (by simp [hχx]))
-  · -- On `T`, the weight vanishes off `S`, since `T ∩ U ⊆ S` and `tsupport χ ⊆ U`.
-    have hT := ha.smul_add_one_sub_smul
-      (uniformlyEllipticOn_const_smul_one univ ha.pos le_rfl ha.le)
-      (χ := fun x => if x ∈ T then χ x else 0)
-      (fun x => by split_ifs <;> simp [hχI x])
-      (fun x hx => by
-        split_ifs with hxT
-        · exact hχ0 x fun h => hx (hTU ⟨hxT, hχs h⟩)
-        · rfl)
-    refine (hT.mono_set (subset_univ T)).congr fun x hx => ?_
-    simp only [hx, ite_true]
+  · exact ha.cutoff_blend hχI fun _ hx => hTU ⟨hx.2, hχs hx.1⟩
+
+/-- A uniformly elliptic Lipschitz matrix field extends across a cutoff, with uniform global
+norm and Lipschitz bounds fixed before the coefficient field is chosen. The extension has the
+same ellipticity constants on the prescribed target set and agrees wherever the cutoff is one. -/
+theorem exists_bounded_lipschitzWith_extension_of_cutoff [DecidableEq ι] {lam Lam : ℝ}
+    {K : ℝ≥0} {T : Set (EuclideanSpace ℝ ι)}
+    {S : Set (EuclideanSpace ℝ ι)} {χ : EuclideanSpace ℝ ι → ℝ} {L : ℝ≥0}
+    (hχI : ∀ x, χ x ∈ Icc (0 : ℝ) 1) (hL : LipschitzWith L χ)
+    (hχs : tsupport χ ∩ T ⊆ S) (hlam : 0 < lam) (hLam : lam ≤ Lam) :
+    ∃ K' : ℝ≥0, ∃ M : ℝ, 0 ≤ M ∧
+      ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ},
+        UniformlyEllipticOn S a lam Lam →
+        LipschitzOnWith K (fun x => matrixBilinearForm (a x)) S →
+        ∃ a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ, UniformlyEllipticOn T a' lam Lam ∧
+          (∀ x, ‖matrixBilinearForm (a' x)‖ ≤ M) ∧
+          LipschitzWith K' (fun x => matrixBilinearForm (a' x)) ∧
+          EqOn a' a (S ∩ χ ⁻¹' {1}) := by
+  classical
+  let B : ℝ := (Fintype.card ι : ℝ) ^ 2 * Lam + lam
+  have hLam₀ : 0 ≤ Lam := hlam.le.trans hLam
+  have hB : 0 ≤ B := by dsimp [B]; positivity
+  refine ⟨(∑ _i : ι, ∑ _j : ι, K) + B.toNNReal * L, lam + B, add_nonneg hlam.le hB, ?_⟩
+  intro a ha hK
+  have hentry (x) (hx : x ∈ S) (i j : ι) : |a x i j| ≤ Lam := by
+    have h := (matrixBilinearForm (a x)).le_opNorm₂
+      (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
+    simp only [matrixBilinearForm_apply, PiLp.ofLp_single, Matrix.mulVec_single_one,
+      single_one_dotProduct, PiLp.norm_single, norm_one, mul_one, Real.norm_eq_abs] at h
+    exact h.trans (ha.opNorm_matrixBilinearForm_le hx)
+  obtain ⟨abar, hab, hMbar, hKbar⟩ := exists_bounded_lipschitzWith_matrixBilinearForm_eqOn
+    hLam₀ hentry hK
+  let C := matrixBilinearForm (lam • (1 : Matrix ι ι ℝ))
+  let a' := fun x => χ x • abar x + (1 - χ x) • (lam • 1)
+  have hC : ‖C‖ ≤ lam :=
+    (uniformlyEllipticOn_const_smul_one univ hlam le_rfl le_rfl
+      (n := ι) (X := EuclideanSpace ℝ ι)).opNorm_matrixBilinearForm_le (mem_univ 0)
+  have hCneg : ‖-C‖ ≤ lam := (ContinuousLinearMap.opNorm_neg C).trans_le hC
+  have hF (x) (_ : x ∈ tsupport χ) : ‖matrixBilinearForm (abar x) + -C‖ ≤ B.toNNReal := by
+    calc
+      ‖matrixBilinearForm (abar x) + -C‖ ≤ ‖matrixBilinearForm (abar x)‖ + ‖-C‖ :=
+        norm_add_le (matrixBilinearForm (abar x)) (-C)
+      _ ≤ B := add_le_add (hMbar x) hCneg
+      _ ≤ B.toNNReal := Real.le_coe_toNNReal B
+  obtain ⟨hLip, hnorm⟩ := lipschitzWith_and_norm_le_matrixBilinearForm_cutoff_blend
+    hKbar hL hχI (lam • 1) hF
+  refine ⟨a', (ha.congr hab).cutoff_blend hχI hχs, ?_, hLip, ?_⟩
+  · intro x
+    rw [Real.coe_toNNReal B hB] at hnorm
+    exact (hnorm x).trans (add_le_add hC le_rfl)
+  · intro x hx
+    have hχ1 : χ x = 1 := hx.2
+    simp [a', hχ1, hab hx.1]
 
 /-- **A uniformly elliptic field, Lipschitz up to part of the boundary, agrees near a compact set
 with a Lipschitz field on the whole space.** Let `a` be uniformly elliptic on a set `S` with
@@ -166,8 +264,8 @@ constants, that agrees with `a` on `S ∩ W` for an open `W` with `C ⊆ W ⊆ U
 Here `C` need not lie in `S`: typically `S = Ω ∩ U` for a domain `Ω` and a half-space `T` with
 `Ω ∩ U = T ∩ U`, and `C` meets the flat part of `∂Ω`. One may take
 `a' = χ ā + (1 - χ) λ I`, where `ā` extends `a` from `S` entrywise by McShane's extension
-(`LipschitzOnWith.extend_real`) and `χ` is a smooth cutoff equal to one near `C` and supported
-in `U`. -/
+(`LipschitzOnWith.extend_real`) followed by clamping at the original coefficient bound.
+The smooth cutoff `χ` equals one near `C` and is supported in `U`. -/
 theorem UniformlyEllipticOn.exists_lipschitzWith_eqOn_inter [DecidableEq ι] {lam Lam : ℝ}
     {K : ℝ≥0} {S T C : Set (EuclideanSpace ℝ ι)} {U : Opens (EuclideanSpace ℝ ι)}
     (ha : UniformlyEllipticOn S a lam Lam)
@@ -177,15 +275,16 @@ theorem UniformlyEllipticOn.exists_lipschitzWith_eqOn_inter [DecidableEq ι] {la
       ∃ W : Opens (EuclideanSpace ℝ ι), C ⊆ W ∧ W ≤ U ∧ UniformlyEllipticOn T a' lam Lam ∧
         LipschitzWith K' (fun x => matrixBilinearForm (a' x)) ∧
           (∀ x, ‖matrixBilinearForm (a' x)‖ ≤ M) ∧ EqOn a' a (S ∩ W) := by
-  classical
-  obtain ⟨abar, _, habar, hLbar⟩ := exists_lipschitzWith_matrixBilinearForm_eqOn hK
   obtain ⟨χ, hχ, hχr, hχ1, hχc, hχs⟩ := hC.exists_contDiff_cutoff U.isOpen hCU
-  obtain ⟨W, hCW, hWU, hT, hW1⟩ :=
-    exists_uniformlyEllipticOn_smul_add_one_sub_smul (ha.congr habar) hTU hχr hχ1 hχs
-  obtain ⟨K', M, hK', hM⟩ :=
-    exists_lipschitzWith_and_norm_le_matrixBilinearForm_smul_add_one_sub_smul hLbar
-    (hχ.of_le (by simp)) hχc (fun x => hχr (mem_range_self x)) (lam • 1)
-  exact ⟨_, K', M, W, hCW, hWU, hT, hK', hM, fun x hx => by simp [hW1 x hx.2, habar hx.1]⟩
+  obtain ⟨L, hL⟩ := (hχ.of_le (m := 1) (by simp)).lipschitzWith_of_hasCompactSupport hχc (by simp)
+  obtain ⟨K', M, -, hext⟩ := exists_bounded_lipschitzWith_extension_of_cutoff (K := K)
+    (fun x => hχr (mem_range_self x)) hL (fun _ hx => hTU ⟨hx.2, hχs hx.1⟩) ha.pos ha.le
+  obtain ⟨a', hT, hM, hK', heq⟩ := hext ha hK
+  let W : Opens (EuclideanSpace ℝ ι) := ⟨interior (χ ⁻¹' {1}), isOpen_interior⟩
+  refine ⟨a', K', M, W, hχ1, fun x hx => ?_, hT, hK', hM, fun x hx => ?_⟩
+  · have hχx : χ x = 1 := interior_subset hx
+    exact hχs (subset_tsupport χ (by simp [hχx]))
+  · exact heq ⟨hx.1, interior_subset hx.2⟩
 
 /-- **A locally Lipschitz uniformly elliptic field agrees near a compact set with a Lipschitz
 uniformly elliptic field on the whole space.** Let `a` be uniformly elliptic on `Ω` with
