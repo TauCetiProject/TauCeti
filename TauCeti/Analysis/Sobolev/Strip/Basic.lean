@@ -105,6 +105,13 @@ theorem ae_stripMeasure_of_ae_fst {p : ℝ → Prop} (h : ∀ᵐ s, p s) :
   rw [stripMeasure_eq_prod]
   exact ae_of_ae_fst h
 
+/-- The integral over the strip of a function of `s` alone is its integral over the line. -/
+theorem lintegral_comp_fst_stripMeasure {h : ℝ → ℝ≥0∞} (hh : Measurable h) :
+    ∫⁻ z, h z.1 ∂stripMeasure = ∫⁻ s, h s := by
+  rw [stripMeasure_eq_prod, lintegral_prod (fun z : ℝ × ℝ ↦ h z.1)
+    (hh.comp measurable_fst).aemeasurable]
+  simp
+
 /-- Almost every slice `t ↦ f (s, t)` of a square integrable section on the strip is integrable
 on `[0, 1]`. -/
 theorem ae_integrable_slice {E : Type*} [NormedAddCommGroup E] {f : ℝ × ℝ → E}
