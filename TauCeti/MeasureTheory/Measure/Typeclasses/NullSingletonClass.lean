@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.AbsolutelyContinuous
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
@@ -12,11 +14,12 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 This file records closure of `MeasureTheory.NullSingletonClass` under the zero measure, finite
 addition, and scalar multiplication, characterizes when sums and scaled measures have null
-singletons, shows that Dirac measures never have null singletons and that an almost everywhere
-measurable map with countable fibres, in particular an injective measurable map, preserves null
-singletons, and proves that removing countably many inputs changes the image of an arbitrary map
-only on a null set. Dually, a map injective on a set meets a countable set at a null set of points
-of that set.
+singletons, shows that Dirac measures never have null singletons, that measures without atoms on
+spaces with measurable singletons have null singletons, that null singletons pass to absolutely
+continuous measures, and that an almost everywhere measurable map with countable fibres, in
+particular an injective measurable map, preserves null singletons, and proves that removing
+countably many inputs changes the image of an arbitrary map only on a null set. Dually, a map
+injective on a set meets a countable set at a null set of points of that set.
 
 On a metric space any bounded set of diameter zero is a subsingleton and therefore has zero
 restricted measure (`MeasureTheory.Measure.restrict_eq_zero_of_diam_eq_zero`).
@@ -78,6 +81,22 @@ theorem not_nullSingletonClass_dirac (a : α) :
 theorem nullSingletonClass_smul_dirac_iff {c : ℝ≥0∞} {a : α} :
     NullSingletonClass (c • Measure.dirac a) ↔ c = 0 := by
   simp [nullSingletonClass_smul_iff]
+
+/-- A measure without atoms on a space with measurable singletons has null singletons: a singleton
+of positive mass would be an atom.
+
+This is not a global instance: as one, the search for `NoAtoms μ` it starts made the synthesis of
+`NullSingletonClass` time out across the library (in the `measure_singleton` simp lemma). -/
+theorem NoAtoms.nullSingletonClass [MeasurableSingletonClass α] {μ : Measure α} [NoAtoms μ] :
+    NullSingletonClass μ :=
+  ⟨fun _ ↦ nonpos_iff_eq_zero.1 <| not_lt.1 fun hx ↦
+    NoAtoms.not_isAtom _ (Measure.isAtom_singleton_iff.2 hx)⟩
+
+/-- Null singletons pass to every measure absolutely continuous with respect to a measure with null
+singletons. -/
+theorem NullSingletonClass.of_absolutelyContinuous {μ ν : Measure α} [NullSingletonClass μ]
+    (h : ν ≪ μ) : NullSingletonClass ν :=
+  ⟨fun x ↦ h (measure_singleton x)⟩
 
 /-- An almost everywhere measurable map with countable fibres into a space whose singletons are
 measurable sends a measure with null singletons to a measure with null singletons: each singleton
