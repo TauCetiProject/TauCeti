@@ -192,11 +192,11 @@ variable (S : HyperbolicSplitting I f Λ) (hc : Semiconj h f g)
     (hAB : ∀ x ∈ Λ, ‖mfderiv I J h x‖ ≤ A) (hBA : ∀ y ∈ h '' Λ, ‖mfderiv J I h.symm y‖ ≤ B)
 
 @[simp]
-theorem map_C : (S.map h hc himage hA hB hAB hBA).C = A * S.C * B := by
+theorem C_map : (S.map h hc himage hA hB hAB hBA).C = A * S.C * B := by
   unfold map; rfl
 
 @[simp]
-theorem map_rate : (S.map h hc himage hA hB hAB hBA).rate = S.rate := by
+theorem rate_map : (S.map h hc himage hA hB hAB hBA).rate = S.rate := by
   unfold map; rfl
 
 /-- The stable subspace of `S.map h hc himage hA hB hAB hBA` at `h x` is the image of the stable
