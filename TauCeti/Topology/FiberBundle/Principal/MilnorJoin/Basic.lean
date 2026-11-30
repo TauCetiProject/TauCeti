@@ -24,9 +24,9 @@ with the weak simplicial topology and left group action on `universalGSpace G`.
 * `TauCeti.MilnorTotalSpace`, `weight`, `coordSet`, `label`, `ofFinsetCoord`, `map`,
   `continuous_iff`, `coneAtFreshIndexHomotopy`, `weight_coneAtFreshIndexHomotopy`,
   `label_coneAtFreshIndexHomotopy_self`, `label_coneAtFreshIndexHomotopy_of_ne`,
-  `instPathConnectedSpaceMilnorTotalSpace`, `instT2Space`: strong-topology join,
+  `instT2Space`: strong-topology join,
   coordinates `(t_i, g_i)`, finite-support coordinate constructor, universal continuity criterion,
-  fresh-index cone homotopy, path-connectedness, and Hausdorffness.
+  fresh-index cone homotopy, and Hausdorffness.
 * `TauCeti.MilnorTotalSpace.instContinuousSMul`, `instIsCancelSMulOp`,
   `TauCeti.weakToMilnorTotalSpace`, `MilnorTotalSpace.map_basepoint`,
   `MilnorTotalSpace.map_op_smul`,
@@ -554,22 +554,6 @@ retains the original vertex label `label i (g x)`. -/
     (weight_conePt N a g hg (s, x) i ▸ mem_coordSet_iff.mp h)
 
 end Cone
-
-/-- `MilnorTotalSpace G` is path-connected whenever `G` is nonempty: any two points join to a
-vertex at an index beyond both of their finite supports. -/
-instance instPathConnectedSpaceMilnorTotalSpace [Nonempty G] :
-    PathConnectedSpace (MilnorTotalSpace G) where
-  nonempty := inferInstance
-  joined p q := by
-    obtain ⟨a⟩ := ‹Nonempty G›
-    obtain ⟨N₁, hN₁⟩ := exists_forall_le_weight_eq_zero p
-    obtain ⟨N₂, hN₂⟩ := exists_forall_le_weight_eq_zero q
-    let N := max N₁ N₂
-    have hp : weight N p = 0 := hN₁ N (le_max_left N₁ N₂)
-    have hq : weight N q = 0 := hN₂ N (le_max_right N₁ N₂)
-    exact ⟨((coneAtFreshIndexHomotopy N a (ContinuousMap.const Unit p) fun _ ↦ hp).evalAt ()).trans
-      ((coneAtFreshIndexHomotopy N a (ContinuousMap.const Unit q) fun _ ↦ hq).evalAt ()).symm⟩
-
 
 instance instT2Space [T2Space G] : T2Space (MilnorTotalSpace G) :=
   t2Space_iff_disjoint_nhds.mpr fun p q hpq ↦ by
