@@ -115,7 +115,7 @@ theorem norm_LFunction_one_le_one_add_log (hχ : χ ≠ 1) :
     refine (norm_integral_le_integral_norm _).trans ?_
     rw [setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ hnorm (zero_lt_one.trans ht.1)]
     simpa only [one_mul] using
-      TauCeti.LSeries.setIntegral_Ioc_norm_sum_mul_rpow_le_mul_log _ (fun k ↦ χ.norm_le_one k) hN
+      TauCeti.LSeries.setIntegral_Ioc_norm_sum_mul_rpow_le_mul_log _ (fun k _ ↦ χ.norm_le_one k) hN
   have hhigh : ‖∫ t in Set.Ioi (N : ℝ), f t‖ ≤ 1 := by
     have h := TauCeti.norm_integral_mul_cpow_le_of_bound hN0
       (fun t _ ↦ χ.norm_sum_Icc_le_level hχ ⌊t⌋₊) (s := 1) (by simp)
