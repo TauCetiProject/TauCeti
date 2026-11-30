@@ -31,8 +31,10 @@ every closed compact subset of the range is exactly such an image
 (`IsOpenMap.exists_isCompact_image_eq`). This is how a compactness statement about a quotient, such
 as a group modulo a kernel, is pulled back to the group.
 
-Joint limits of a moving parameter and a family of maps give fixed compact coordinate ranges on
-one open product neighbourhood (`TauCeti.exists_isCompact_mapsTo_prod_of_tendsto`).
+If a family `g i` converges jointly to `a₀` near `z` along a filter `l`, and a family `f i`
+converges jointly to `q` near `a₀`, then there is one open neighbourhood `O` of `z` and compact
+neighbourhoods `B` of `a₀` and `C` of `q` such that, for all `i` eventually along `l`, `g i` maps
+`O` into `B` and `f i ∘ g i` maps `O` into `C` (`TauCeti.exists_isCompact_mapsTo_of_tendsto`).
 
 A continuous injection out of a weakly locally compact space into a Hausdorff space is a
 topological embedding on an open neighbourhood of any compact set
@@ -123,42 +125,28 @@ theorem exists_pos_setOf_lt_subset_and_isCompact {X : Type*} [TopologicalSpace X
         rintro _ ⟨a, ha, rfl⟩
         exact hσq a ha x⟩
 
-/-- Joint limits of a moving parameter and a family of maps give a common open product
-neighbourhood on which the original and transformed readings lie in fixed compact sets.
-Both compact sets are neighbourhoods of the limiting coordinates, within the prescribed
-neighbourhoods `S` and `T`. -/
-theorem exists_isCompact_mapsTo_prod_of_tendsto
-    {κ X Y P E F : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace P]
-    [TopologicalSpace E] [LocallyCompactSpace (P × E)] [TopologicalSpace F] [LocallyCompactSpace F]
-    {l : Filter κ} {a : X} {b : Y} {p : P} {q : F}
-    (ζ : κ → X → P) (χ : Y → E) (f : κ → P × E → F)
-    (hζ : Tendsto (fun x : κ × X ↦ ζ x.1 x.2) (l ×ˢ 𝓝 a) (𝓝 p))
-    (hχ : ContinuousAt χ b)
-    {S : Set (P × E)} (hS : S ∈ 𝓝 (p, χ b))
-    {T : Set F} (hT : T ∈ 𝓝 q)
-    (hf : Tendsto (fun x : κ × (P × E) ↦ f x.1 x.2) (l ×ˢ 𝓝 (p, χ b)) (𝓝 q)) :
-    ∃ (O : Set X) (W : Set Y) (B : Set (P × E)) (C : Set F),
-      IsOpen O ∧ a ∈ O ∧ IsOpen W ∧ b ∈ W ∧ IsCompact B ∧ B ∈ 𝓝 (p, χ b) ∧ B ⊆ S ∧
-      IsCompact C ∧ C ∈ 𝓝 q ∧ C ⊆ T ∧
-      ∀ᶠ i in l, MapsTo (fun v : X × Y ↦ (ζ i v.1, χ v.2)) (O ×ˢ W) B ∧
-        MapsTo (fun v : X × Y ↦ f i (ζ i v.1, χ v.2)) (O ×ˢ W) C := by
+/-- Let `g i : Z → A` converge jointly to `a₀` at `z` and `f i : A → F` converge jointly to `q`
+at `a₀`, along the filter `l` on the indices. Then there are an open `O ∋ z` and compact
+neighbourhoods `B ⊆ S` of `a₀` and `C ⊆ T` of `q` such that, for all `i` eventually along `l`,
+`g i` maps `O` into `B` and `f i ∘ g i` maps `O` into `C`. -/
+theorem exists_isCompact_mapsTo_of_tendsto {κ Z A F : Type*} [TopologicalSpace Z]
+    [TopologicalSpace A] [LocallyCompactSpace A] [TopologicalSpace F] [LocallyCompactSpace F]
+    {l : Filter κ} {z : Z} {a₀ : A} {q : F} (g : κ → Z → A) (f : κ → A → F)
+    (hg : Tendsto (fun x : κ × Z ↦ g x.1 x.2) (l ×ˢ 𝓝 z) (𝓝 a₀))
+    (hf : Tendsto (fun x : κ × A ↦ f x.1 x.2) (l ×ˢ 𝓝 a₀) (𝓝 q))
+    {S : Set A} (hS : S ∈ 𝓝 a₀) {T : Set F} (hT : T ∈ 𝓝 q) :
+    ∃ (O : Set Z) (B : Set A) (C : Set F), IsOpen O ∧ z ∈ O ∧
+      IsCompact B ∧ B ∈ 𝓝 a₀ ∧ B ⊆ S ∧ IsCompact C ∧ C ∈ 𝓝 q ∧ C ⊆ T ∧
+      ∀ᶠ i in l, MapsTo (g i) O B ∧ MapsTo (f i ∘ g i) O C := by
   obtain ⟨C, ⟨hCn, hC⟩, hCT⟩ := (compact_basis_nhds q).mem_iff.1 hT
-  obtain ⟨A, hA, D, hD, hAD⟩ := mem_prod_iff.1 (hf hCn)
-  obtain ⟨B, ⟨hBn, hB⟩, hBSD⟩ := (compact_basis_nhds (p, χ b)).mem_iff.1 (inter_mem hS hD)
-  have hBS := hBSD.trans inter_subset_left
-  have hBprod : B ∈ 𝓝 p ×ˢ 𝓝 (χ b) := by rwa [← nhds_prod_eq]
-  obtain ⟨U, hU, V, hV, hUV⟩ := mem_prod_iff.1 hBprod
-  obtain ⟨J, hJ, O', hO', hJO⟩ := mem_prod_iff.1 (hζ hU)
-  obtain ⟨O, hOO, hOo, haO⟩ := mem_nhds_iff.1 hO'
-  have hχV : χ ⁻¹' V ∈ 𝓝 b := hχ hV
-  obtain ⟨W, hWV, hWo, hbW⟩ := mem_nhds_iff.1 hχV
-  refine ⟨O, W, B, C, hOo, haO, hWo, hbW, hB, hBn, hBS, hC, hCn, hCT, ?_⟩
-  filter_upwards [hA, hJ] with i hiA hiJ
-  have hMap : MapsTo (fun v : X × Y ↦ (ζ i v.1, χ v.2)) (O ×ˢ W) B := by
-    intro v hv
-    have hFirst : ζ i v.1 ∈ U := hJO (mk_mem_prod hiJ (hOO hv.1))
-    exact hUV (mk_mem_prod hFirst (hWV hv.2))
-  exact ⟨hMap, fun v hv ↦ hAD (mk_mem_prod hiA (hBSD (hMap hv)).2)⟩
+  obtain ⟨I, hI, D, hD, hID⟩ := mem_prod_iff.1 (hf hCn)
+  obtain ⟨B, ⟨hBn, hB⟩, hBSD⟩ := (compact_basis_nhds a₀).mem_iff.1 (inter_mem hS hD)
+  obtain ⟨J, hJ, O', hO', hJO⟩ := mem_prod_iff.1 (hg hBn)
+  obtain ⟨O, hOO, hOo, hzO⟩ := mem_nhds_iff.1 hO'
+  refine ⟨O, B, C, hOo, hzO, hB, hBn, hBSD.trans inter_subset_left, hC, hCn, hCT, ?_⟩
+  filter_upwards [hI, hJ] with i hiI hiJ
+  have hMap : MapsTo (g i) O B := fun v hv ↦ hJO (mk_mem_prod hiJ (hOO hv))
+  exact ⟨hMap, fun v hv ↦ hID (mk_mem_prod hiI (hBSD (hMap hv)).2)⟩
 
 end TauCeti
 
