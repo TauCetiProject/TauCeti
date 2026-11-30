@@ -334,18 +334,16 @@ theorem toDistr_postcomp_quantizeSobolev_smulLeft (b : Module.Basis ι ℂ V)
       ((smulLeft ψ.contDiff a).map (entryMap ℓ (b j))).coefficient (x, ξ) =
         ψ x • (a.map (entryMap ℓ (b j))).coefficient (x, ξ) := by
     simp [coefficient_smulLeft]
-  have h := congrArg (fun L ↦ (L u).toDistr) (postcomp_comp_quantizeSobolev hp b ℓ r)
-  simp only [ContinuousLinearMap.comp_apply, _root_.sum_apply] at h
-  rw [h, mapCLM_quantizeDistribution_eq_sum ha b ℓ, Distribution.cutoffTempered_sum,
-    ← BesselPotentialSpace.toDistrCLM_apply, map_sum]
+  rw [BesselPotentialSpace.toDistr_postcomp, postcomp_toDistr_quantizeSobolev hp b ℓ u,
+    mapCLM_quantizeDistribution_eq_sum ha b ℓ, Distribution.cutoffTempered_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [BesselPotentialSpace.toDistrCLM_apply, toDistr_quantizeSobolev, hu j,
+  rw [← BesselPotentialSpace.toDistr_postcomp, hu j,
     quantizeTempered_cutoffTempered (ha.map ℓ _ (entryMap_apply ℓ (b j)))
       (hp.map _).isUniform (hpa j) hχ]
 
 /-- If the coordinates of `u ∈ H^r(ℝⁿ; V)` in a basis are the cut-off components `χ (c_j ∘ T)`,
 and `χ = 1` on the support of `φ`, then the coordinates of `φ u` are `φ (c_j ∘ T)`. -/
-private theorem postcomp_smulLeftCLM_toDistr (b : Module.Basis ι ℂ V)
+theorem postcomp_smulLeftCLM_toDistr (b : Module.Basis ι ℂ V)
     (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) {φ χ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)}
     (hχ : ∀ x ∈ tsupport φ, χ x = 1) {r : ℝ} (u : H^{r}(CoordinateSpace n, V))
     (hu : ∀ j, (BesselPotentialSpace.postcomp _ r 2 (b.coord j).toContinuousLinearMap u).toDistr =
