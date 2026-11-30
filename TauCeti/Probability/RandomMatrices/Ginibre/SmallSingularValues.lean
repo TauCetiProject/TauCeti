@@ -13,7 +13,7 @@ import TauCeti.Analysis.Matrix.SpectralMeasure.LogarithmicTail
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.SmallBall
-import TauCeti.Probability.RandomMatrix.ColumnDistance
+import TauCeti.Probability.RandomMatrix.ColumnDistance.Basic
 import Mathlib.Analysis.PSeries
 
 /-!
