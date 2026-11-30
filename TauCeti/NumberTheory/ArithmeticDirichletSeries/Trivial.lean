@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.NormCoeff
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Weight
 public import Mathlib.Algebra.CharZero.Infinite
@@ -54,6 +55,12 @@ Unlike an `ArithmeticFunction`, this function has value `1` at zero, contributed
 ideal. -/
 noncomputable def dedekindZetaCoeff (n : ℕ) : ℕ :=
   Nat.card {I : _root_.Ideal (𝓞 K) // _root_.Ideal.absNorm I = n}
+
+/-- `dedekindZetaCoeff K n` is the cardinality of the set of integral ideals of absolute norm
+`n`. -/
+theorem dedekindZetaCoeff_eq_ncard (n : ℕ) :
+    dedekindZetaCoeff K n = {I : _root_.Ideal (𝓞 K) | _root_.Ideal.absNorm I = n}.ncard := by
+  rw [dedekindZetaCoeff, Set.ncard_ofPred]
 
 /-- The zero ideal is the unique integral ideal of absolute norm zero. -/
 @[simp]
@@ -123,6 +130,20 @@ theorem normCoeff_one_apply (n : ℕ) :
 /-- The norm coefficients of the trivial ideal arithmetic function are nonnegative. -/
 theorem normCoeff_one_nonneg : 0 ≤ (normCoeff K (1 : IdealArithmeticFunction K) : ℕ → ℂ) :=
   normCoeff_nonneg K fun _ ↦ zero_le_one
+
+/-- The number of nonzero ideals of norm at most `x` is the partial sum of the coefficients
+`dedekindZetaCoeff K n` over `1 ≤ n ≤ x`. -/
+theorem card_idealsLE_eq_sum_Icc_dedekindZetaCoeff (x : ℝ) :
+    (idealsLE K x).card = ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, dedekindZetaCoeff K n := by
+  have h := idealSummatory_eq_sum_Icc_normCoeff K (1 : IdealArithmeticFunction K) x
+  rw [idealSummatory_apply] at h
+  simp only [Pi.one_apply, Finset.sum_const, nsmul_eq_mul, mul_one] at h
+  have hcast : ((idealsLE K x).card : ℂ) =
+      ((∑ n ∈ Finset.Icc 1 ⌊x⌋₊, dedekindZetaCoeff K n : ℕ) : ℂ) := by
+    rw [h, Nat.cast_sum]
+    refine Finset.sum_congr rfl fun n hn ↦ ?_
+    rw [normCoeff_one_apply, ite_eq_right (Nat.one_le_iff_ne_zero.mp (Finset.mem_Icc.mp hn).1)]
+  exact_mod_cast hcast
 
 /-- The trivial unitary ideal weight has the Dedekind zeta coefficients away from zero. -/
 theorem normCoeff_toIdealArithmeticFunction_one_apply (n : ℕ) :
