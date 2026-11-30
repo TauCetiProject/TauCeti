@@ -94,8 +94,9 @@ theorem sum_eLpNorm_indicator_le {α ι F : Type*} [MeasurableSpace α] [Topolog
 
 /-- **Disjoint supports.** For `0 < p < ∞`, the `p`-th powers of `Lᵖ` seminorms add over two
 functions with disjoint supports. -/
-theorem eLpNorm_add_rpow_of_disjoint {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
-    {μ : Measure α} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) {f g : α → E}
+theorem eLpNorm_add_rpow_of_disjoint {α E : Type*} [MeasurableSpace α] [TopologicalSpace E]
+    [ESeminormedAddMonoid E] [ContinuousAdd E] {μ : Measure α} {p : ℝ≥0∞} (hp0 : p ≠ 0)
+    (hp : p ≠ ∞) {f g : α → E}
     (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
     (hfg : Disjoint (Function.support f) (Function.support g)) :
     eLpNorm (f + g) p μ ^ p.toReal = eLpNorm f p μ ^ p.toReal + eLpNorm g p μ ^ p.toReal := by

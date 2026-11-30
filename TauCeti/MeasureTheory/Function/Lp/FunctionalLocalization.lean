@@ -30,13 +30,8 @@ The hypothesis `p > 1` is needed: for counting measure on an uncountable set `I`
 
 ## Implementation notes
 
-The set is found by maximizing the norm `‖Φ ∘ 1_s‖` of the restriction of `Φ` over the measurable
-sets `s` with `μ.restrict s` σ-finite; a countable union of almost maximizing sets attains the
-supremum. For a disjoint measurable set `t`, `Lᵖ(s ∪ t)` is the `ℓᵖ` sum of `Lᵖ(s)` and `Lᵖ(t)`,
-so for `x` almost norming on `s`, `y` supported in `t` and small `τ > 0` the test vector
-`(1 - τᵖ) x + τ y` has norm at most one, and it gains `τ ‖Φ y‖` against a loss of order `τᵖ`.
-Since `p > 1`, `Φ` therefore vanishes on every function supported off a maximizing set. Every
-function in `Lᵖ` vanishes off a σ-finite set, since `p < ∞`.
+The carrying set maximizes the norm `‖Φ ∘ 1_s‖` over the measurable sets `s` with `μ.restrict s`
+σ-finite.
 
 ## References
 
@@ -54,21 +49,6 @@ namespace TauCeti
 
 variable {𝕜 S X : Type*} [RCLike 𝕜] [MeasurableSpace S] {μ : Measure S}
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- The restriction of a measure to a countable union of sets with σ-finite restrictions is
-σ-finite. -/
-private theorem sigmaFinite_restrict_iUnion_of_forall {s : ℕ → Set S}
-    (hs : ∀ n, SigmaFinite (μ.restrict (s n))) : SigmaFinite (μ.restrict (⋃ n, s n)) := by
-  -- Cover each `s n` by its intersections with the spanning sets of `μ.restrict (s n)`.
-  have hcover : ⋃ n, s n = ⋃ k : ℕ × ℕ, spanningSets (μ.restrict (s k.1)) k.2 ∩ s k.1 :=
-    Subset.antisymm
-      (iUnion_subset fun n x hx ↦ mem_iUnion.2
-        ⟨(n, spanningSetsIndex (μ.restrict (s n)) x), mem_spanningSetsIndex _ x, hx⟩)
-      (iUnion_subset fun k ↦ inter_subset_right.trans (subset_iUnion s k.1))
-  rw [hcover]
-  exact μ.sigmaFinite_restrict_iUnion _ fun k ↦ by
-    rw [← Measure.restrict_apply (measurableSet_spanningSets _ _)]
-    exact measure_spanningSets_lt_top _ _
 
 /-- **Lower bound on a disjoint union.** Let `s` and `t` be disjoint measurable sets and let
 `σ, τ ≥ 0` with `σᵖ + τᵖ ≤ 1`. For `x` and `y` in the unit ball of `Lᵖ`, the norm of the
@@ -102,12 +82,9 @@ private theorem add_le_norm_comp_indicatorMultiplication_union (hp : p ≠ ∞)
     by_contra h
     exact (Real.one_lt_rpow (not_le.1 h) hp0).not_ge hpow
   have hMu : Lp.indicatorMultiplication 𝕜 p (hs.union ht) u = u := by
-    simp only [u, map_add]
-    congr 1
-    · exact DFunLike.congr_fun (Lp.indicatorMultiplication_comp_indicatorMultiplication_of_subset
-        hs _ subset_union_left) _
-    · exact DFunLike.congr_fun (Lp.indicatorMultiplication_comp_indicatorMultiplication_of_subset
-        ht _ subset_union_right) _
+    simp only [u, Ms, Mt, map_add, ← comp_apply (Lp.indicatorMultiplication 𝕜 p (hs.union ht)),
+      Lp.indicatorMultiplication_comp_indicatorMultiplication, union_inter_cancel_left,
+      union_inter_cancel_right]
   have hΦu : Φ u = ((σ * ‖Φ (Ms x)‖ + τ * ‖Φ (Mt y)‖ : ℝ) : 𝕜) := by
     simp only [u, map_add, map_smul, smul_eq_mul, mul_assoc, ← hc₁x, ← hc₂y]
     push_cast
@@ -126,7 +103,7 @@ private theorem norm_comp_indicatorMultiplication_lt_union (hp1 : 1 < p) (hp : p
     (hst : Disjoint s t) {g : Lp X p μ} (hg : Φ (Lp.indicatorMultiplication 𝕜 p ht g) ≠ 0) :
     ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p hs‖ <
       ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p (hs.union ht)‖ := by
-  set a := ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p hs‖
+  set a := ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p hs‖ with ha
   -- The normalization `y` of `g`, with `b = ‖Φ (1_t y)‖ > 0`.
   have hg0 : g ≠ 0 := by rintro rfl; simp at hg
   set y := (‖g‖⁻¹ : 𝕜) • g
@@ -158,29 +135,16 @@ private theorem norm_comp_indicatorMultiplication_lt_union (hp1 : 1 < p) (hp : p
     rw [hτp, mul_left_comm]
     exact mul_lt_mul_of_pos_left hτ hτ0
   -- An almost norming vector `x` for the restriction of `Φ` to `s`.
-  obtain ⟨x, hx1, hx⟩ := (Φ ∘L Lp.indicatorMultiplication 𝕜 p hs).exists_lt_apply_of_lt_opNorm
-    (show a - τ * b / 4 < a by nlinarith)
+  have hthr : a - τ * b / 4 < ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p hs‖ := by
+    rw [← ha]
+    nlinarith
+  obtain ⟨x, hx1, hx⟩ := (Φ ∘L Lp.indicatorMultiplication 𝕜 p hs).exists_lt_apply_of_lt_opNorm hthr
   rw [comp_apply] at hx
   have key := add_le_norm_comp_indicatorMultiplication_union hp Φ hs ht hst hσ0.le hτ0.le
     (by linarith) hx1.le hy
   have hgain : σ * (a - τ * b / 4) ≤ σ * ‖Φ (Lp.indicatorMultiplication 𝕜 p hs x)‖ := by gcongr
   have hσb : σ * (τ * b / 4) ≤ τ * b / 4 := mul_le_of_le_one_left (by positivity) hσ1
   nlinarith
-
-/-- A function vanishing off `t` is the sum of its parts in `s` and in `t \ s`. -/
-private theorem eq_indicatorMultiplication_add_indicatorMultiplication_sdiff {s t : Set S}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) {f : Lp X p μ} (hft : ∀ x ∈ tᶜ, f x = 0) :
-    f = Lp.indicatorMultiplication 𝕜 p hs f + Lp.indicatorMultiplication 𝕜 p (ht.diff hs) f := by
-  refine Lp.ext ?_
-  filter_upwards [Lp.coeFn_add (Lp.indicatorMultiplication 𝕜 p hs f)
-    (Lp.indicatorMultiplication 𝕜 p (ht.diff hs) f), Lp.indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
-    Lp.indicatorMultiplication_ae (𝕜 := 𝕜) (ht.diff hs) f] with x h h₀ h₁
-  rw [h, Pi.add_apply, h₀, h₁]
-  by_cases hx : x ∈ s
-  · simp [hx]
-  · by_cases hxt : x ∈ t
-    · simp [hx, hxt]
-    · simp [hx, hxt, hft x hxt]
 
 /-- **Functionals on `Lᵖ` live on σ-finite sets.** For `1 < p < ∞` and an arbitrary measure `μ`,
 every bounded linear functional `Φ` on `Lᵖ(μ; X)` is carried by a measurable set `s` on which `μ`
@@ -202,7 +166,7 @@ theorem exists_sigmaFinite_comp_indicatorMultiplication_eq (hp1 : 1 < p) (hp : p
   obtain ⟨r, -, hr, hrV⟩ := exists_seq_tendsto_sSup hVne hVbdd
   choose s hs hσ hsr using hrV
   have hs₀ : MeasurableSet (⋃ n, s n) := .iUnion hs
-  have hσ₀ := sigmaFinite_restrict_iUnion_of_forall hσ
+  have hσ₀ : SigmaFinite (μ.restrict (⋃ n, s n)) := inferInstance
   have hmax : ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p hs₀‖ = sSup V :=
     le_antisymm (le_csSup hVbdd ⟨_, hs₀, hσ₀, rfl⟩) <| le_of_tendsto' hr fun n ↦
       hsr n ▸ Lp.norm_comp_indicatorMultiplication_le_of_subset (hs n) hs₀ (subset_iUnion s n) Φ
@@ -218,7 +182,8 @@ theorem exists_sigmaFinite_comp_indicatorMultiplication_eq (hp1 : 1 < p) (hp : p
     have hlt := norm_comp_indicatorMultiplication_lt_union hp1 hp Φ hs₀ htd disjoint_sdiff_right h
     exact hlt.not_ge (hmax ▸ le_csSup hVbdd ⟨_, hs₀.union htd, inferInstance, rfl⟩)
   rw [comp_apply]
-  conv_rhs => rw [eq_indicatorMultiplication_add_indicatorMultiplication_sdiff (𝕜 := 𝕜) hs₀ ht hft]
+  conv_rhs => rw [← Lp.indicatorMultiplication_add_indicatorMultiplication_diff (𝕜 := 𝕜) hs₀ ht
+    (ae_of_all _ hft)]
   rw [map_add, hzero, add_zero]
 
 /-- **Duality of Bochner spaces reduces to σ-finite measures.** Let `1 < p < ∞` and let `q` be

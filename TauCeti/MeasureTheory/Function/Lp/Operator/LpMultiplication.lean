@@ -41,7 +41,9 @@ Multiplication by the indicator of a measurable set `s` is the operator
 `MeasureTheory.Lp.indicatorMultiplication 𝕜 p hs` on `Lp E p μ`, built from the class of `1_s` in
 scalar `L∞`. It acts as `f ↦ 1_s f` almost everywhere (`indicatorMultiplication_ae`,
 `indicatorMultiplication_eq_iff`), it is the identity for `univ`, zero for `∅` and composes by
-intersection (`indicatorMultiplication_comp_indicatorMultiplication`), it is a contraction
+intersection (`indicatorMultiplication_comp_indicatorMultiplication`), a function vanishing off
+`t` splits as `1_s f + 1_{t \ s} f`
+(`indicatorMultiplication_add_indicatorMultiplication_diff`), it is a contraction
 (`norm_indicatorMultiplication_le`), so restricting an operator to a smaller set does not
 increase its norm (`norm_comp_indicatorMultiplication_le_of_subset`), the `Lʳ` seminorm of
 `1_s f` is that of `f` on `s` (`eLpNorm_indicatorMultiplication`), the `p`-th powers of the
@@ -271,15 +273,21 @@ theorem indicatorMultiplication_comp_indicatorMultiplication {t : Set α} (hs : 
   rw [hst, ← Set.indicator_indicator]
   by_cases hxs : x ∈ s <;> simp [hxs, hx]
 
-/-- Multiplying `1_s f` by the indicator of a larger set `t ⊇ s` does not change it. -/
-theorem indicatorMultiplication_comp_indicatorMultiplication_of_subset {t : Set α}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) (hst : s ⊆ t) :
-    indicatorMultiplication 𝕜 p ht ∘L indicatorMultiplication 𝕜 p hs =
-      (indicatorMultiplication 𝕜 p hs : Lp E p μ →L[𝕜] Lp E p μ) := by
-  rw [indicatorMultiplication_comp_indicatorMultiplication]
-  ext1 f
-  rw [indicatorMultiplication_eq_iff, Set.inter_eq_right.2 hst]
-  exact (indicatorMultiplication_ae hs f).symm
+/-- If `f` vanishes almost everywhere off `t`, then `f` is the sum of its parts `1_s f` in `s` and
+`1_{t \ s} f` in `t \ s`. -/
+theorem indicatorMultiplication_add_indicatorMultiplication_diff {t : Set α}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) {f : Lp E p μ} (hft : ∀ᵐ x ∂μ, x ∉ t → f x = 0) :
+    indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p (ht.diff hs) f = f := by
+  refine Lp.ext ?_
+  filter_upwards [Lp.coeFn_add (indicatorMultiplication 𝕜 p hs f)
+    (indicatorMultiplication 𝕜 p (ht.diff hs) f), indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
+    indicatorMultiplication_ae (𝕜 := 𝕜) (ht.diff hs) f, hft] with x h h₀ h₁ hx₀
+  rw [h, Pi.add_apply, h₀, h₁]
+  by_cases hx : x ∈ s
+  · simp [hx]
+  · by_cases hxt : x ∈ t
+    · simp [hx, hxt]
+    · simp [hx, hxt, hx₀ hxt]
 
 /-- Applying `indicatorMultiplication` does not increase the `Lᵖ` norm. -/
 theorem norm_indicatorMultiplication_apply_le (hs : MeasurableSet s) (f : Lp E p μ) :
@@ -300,7 +308,10 @@ theorem norm_comp_indicatorMultiplication_le_of_subset {F : Type*} [SeminormedAd
     [NormedSpace 𝕜 F] {t : Set α} (hs : MeasurableSet s) (ht : MeasurableSet t) (hst : s ⊆ t)
     (T : Lp E p μ →L[𝕜] F) :
     ‖T ∘L indicatorMultiplication 𝕜 p hs‖ ≤ ‖T ∘L indicatorMultiplication 𝕜 p ht‖ := by
-  rw [← indicatorMultiplication_comp_indicatorMultiplication_of_subset hs ht hst, ← comp_assoc]
+  have hts : indicatorMultiplication 𝕜 p ht ∘L indicatorMultiplication 𝕜 p hs =
+      (indicatorMultiplication 𝕜 p hs : Lp E p μ →L[𝕜] Lp E p μ) := by
+    simp only [indicatorMultiplication_comp_indicatorMultiplication, Set.inter_eq_right.2 hst]
+  rw [← hts, ← comp_assoc]
   exact (opNorm_comp_le _ _).trans
     (mul_le_of_le_one_right (norm_nonneg _) (norm_indicatorMultiplication_le hs))
 
