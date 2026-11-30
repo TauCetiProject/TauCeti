@@ -257,11 +257,7 @@ theorem coordChange_canonicalCore (b : Basis (Fin (finrank 𝕜 E)) 𝕜 E) {x�
     (canonicalCore I b M).core.coordChange x₀ x₁ x =
       LinearMap.det (tangentCoordChange I x₁ x₀ x : E →ₗ[𝕜] E) •
         ContinuousLinearMap.id 𝕜 (Fin (canonicalCore I b M).rank → 𝕜) := by
-  suffices h : (FiniteRankBundleCore.ofLinearEquiv b.canonicalModelCoords
-      (CanonicalBundle I M)).core.coordChange x₀ x₁ x =
-      LinearMap.det (tangentCoordChange I x₁ x₀ x : E →ₗ[𝕜] E) •
-        ContinuousLinearMap.id 𝕜 (Fin 1 → 𝕜) from h
-  rw [FiniteRankBundleCore.coordChange_ofLinearEquiv]
+  rw [canonicalCore, FiniteRankBundleCore.coordChange_ofLinearEquiv]
   ext (u : Fin 1 → 𝕜) (i : Fin 1)
   have hb₀ : x ∈ (trivializationAt (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜)
       (CanonicalBundle I M) x₀).baseSet := by simpa using hx₀
@@ -271,6 +267,8 @@ theorem coordChange_canonicalCore (b : Basis (Fin (finrank 𝕜 E)) 𝕜 E) {x�
     CanonicalBundle.trivializationAt_apply_snd_basis_eq_det_mul hx₀ hx₁ _ b,
     Trivialization.apply_mk_symm _ hb₀, Basis.canonicalModelCoords_symm_apply]
   obtain rfl : i = 0 := Subsingleton.elim i 0
+  -- `(ofLinearEquiv _ _).rank` reduces definitionally to `1` (`rank_ofLinearEquiv`).
+  dsimp only [FiniteRankBundleCore.ofLinearEquiv]
   simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, b.continuousDet_apply, b.det_self,
     mul_one, smul_apply, ContinuousLinearMap.id_apply, Pi.smul_apply]
 
@@ -328,17 +326,19 @@ noncomputable def canonicalCoreTotalSpaceDiffeomorph (I : ModelWithCorners 𝕜 
     canonicalCoreTotalSpaceDiffeomorph I b M k p =
       ⟨p.proj, p.snd ⟨0, (rank_canonicalCore (I := I) (M := M) b) ▸ Nat.zero_lt_one⟩ •
         CanonicalBundle.coordForm I p.proj b p.proj⟩ := by
-  let F := E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜
-  refine (FiniteRankBundleCore.ofLinearEquivTotalSpaceDiffeomorph_apply b.canonicalModelCoords
-    (CanonicalBundle I M) (I := I) (n := k) p).trans <|
-    congrArg (TotalSpace.mk' F p.proj) <|
-      (FiniteRankBundleCore.ofLinearEquivFiberEquiv_apply b.canonicalModelCoords
-        (CanonicalBundle I M) p.proj p.snd).trans <|
-      (congrArg (VectorBundle.continuousLinearEquivAt 𝕜 F (CanonicalBundle I M) p.proj).symm
-        (Basis.canonicalModelCoords_symm_apply b p.snd)).trans ?_
-  rw [map_smul, CanonicalBundle.continuousLinearEquivAt_symm_continuousDet]
-  exact congrArg (· • CanonicalBundle.coordForm I p.proj b p.proj)
-    (congrArg p.snd (Subsingleton.elim (0 : Fin 1) _))
+  -- Unfold `canonicalCore`, `Fiber`, and `ofLinearEquiv` rank so `ofLinearEquiv` lemmas match.
+  dsimp +instances only [canonicalCore] at p ⊢
+  simp only [canonicalCoreTotalSpaceDiffeomorph,
+    FiniteRankBundleCore.ofLinearEquivTotalSpaceDiffeomorph_apply]
+  rcases p with ⟨x, u⟩
+  dsimp only [VectorBundleCore.Fiber, FiberBundleCore.Fiber, FiniteRankBundleCore.ofLinearEquiv]
+    at u
+  congr 1
+  rw [FiniteRankBundleCore.ofLinearEquivFiberEquiv_apply, Basis.canonicalModelCoords_symm_apply,
+    ← CanonicalBundle.trivializationAt_apply_snd_smul_coordForm (I := I) (b := b)
+      (mem_chart_source H x),
+    Trivialization.symm_apply_apply_mk _ (mem_baseSet_trivializationAt _ _ x)]
+  simp
 /-- `(canonicalCoreTotalSpaceDiffeomorph I b M k).symm` evaluates `p.snd` on
 `(trivializationAt E (TangentSpace I) p.proj).symmL 𝕜 p.proj (b i)`. -/
 @[simp] theorem canonicalCoreTotalSpaceDiffeomorph_symm_apply (b : Basis (Fin (finrank 𝕜 E)) 𝕜 E)
@@ -656,6 +656,7 @@ theorem cotangentDetBundleCanonicalEquiv_ofLinearEquivDetFiberEquiv
           Basis.dualCoords_equivFunL_symm_apply]
       simp [Pi.single_apply, Matrix.one_apply, eq_comm]
     rw [hmat, Matrix.det_one, mul_one]
+    -- `cotangentCore I b M` is definitionally `ofLinearEquiv b.equivFunL.dualCoords V`.
     dsimp only [V, cotangentCore]
     rfl
   refine (CanonicalBundle.eq_smul_coordForm (b := b) (mem_chart_source H x) _).trans ?_

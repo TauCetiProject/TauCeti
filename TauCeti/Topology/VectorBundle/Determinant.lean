@@ -932,12 +932,8 @@ theorem localTriv_ofLinearEquivDetHomeomorph_symm (b : B)
     ((ofLinearEquivDetHomeomorph E e).symm q)
     (by simpa only [ofLinearEquivDetHomeomorph_symm_apply] using hq)
   rw [Homeomorph.apply_symm_apply] at htriv
-  have hmul := congrArg ((ofLinearEquivDetScale e)⁻¹ * ·) htriv
-  rw [inv_mul_cancel_left₀ (ofLinearEquivDetScale_ne_zero e)] at hmul
-  have hsymm := congrArg
-    (FiniteRankBundleCore.detScalarEquiv (FiniteRankBundleCore.ofLinearEquiv e E)).symm hmul
-  rw [ContinuousLinearEquiv.symm_apply_apply] at hsymm
-  exact hsymm.symm
+  exact ((FiniteRankBundleCore.detScalarEquiv _).eq_symm_apply).mpr
+    ((inv_mul_eq_iff_eq_mul₀ (ofLinearEquivDetScale_ne_zero e)).mpr htriv).symm
 /-- Total-space commutation of `ofLinearEquivDetHomeomorph` with `ofLinearEquivChangeIso`. -/
 theorem ofLinearEquivDetHomeomorph_changeIso_hom {e₁ e₂ : F ≃L[𝕜] (Fin r → 𝕜)}
     (p : (FiniteRankBundleCore.ofLinearEquiv e₁ E).det.core.TotalSpace) :

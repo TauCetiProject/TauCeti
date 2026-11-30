@@ -145,15 +145,10 @@ private theorem fiberMap_exteriorPower_top_zero {r : ℕ} {A D : FiniteRankBundl
       exteriorPowerTopScalar D hD (((exteriorPower 𝕜 B r).map f).fiberMap x w) =
         (normalizedFiberMap f hA hD x).det * exteriorPowerTopScalar A hA w)
     (fun _ _ f w ↦ ?_) hA hD f w
-  let w' : Fin (r.choose r) → 𝕜 := w
-  refine (congrFun (DFunLike.congr_fun ((fiberMap_exteriorPower_map r f x).trans
-      (ContinuousLinearMap.exteriorPowerCoords_self (f.fiberMap x))) w') _).trans ?_
-  refine (congrFun (smul_apply (ContinuousLinearMap.id 𝕜 (Fin (r.choose r) → 𝕜))
-    (f.fiberMap x).det w') _).trans ?_
-  refine (congrArg (fun u : Fin (r.choose r) → 𝕜 ↦ u _)
-    (congrArg ((f.fiberMap x).det • ·) (ContinuousLinearMap.id_apply w'))).trans ?_
-  refine (Pi.smul_apply (f.fiberMap x).det w' _).trans ?_
-  rw [smul_eq_mul, normalizedFiberMap_eq_of_heq f rfl rfl x _ HEq.rfl]
+  simp [exteriorPowerTopScalar, fiberMap_exteriorPower_map,
+    ContinuousLinearMap.exteriorPowerCoords_self,
+    normalizedFiberMap_eq_of_heq f rfl rfl x _ HEq.rfl]
+  -- Resolves the `Fin (r.choose r)` vs `Fin ((exteriorPower 𝕜 B r).obj _).rank` index cast.
   rfl
 
 /-- On scalar coordinates, `detMap r f hA hD` multiplies by `(normalizedFiberMap f hA hD x).det`. -/
@@ -284,12 +279,15 @@ theorem dualDetIso_def (A : FiniteRankBundleCore 𝕜 B) :
 theorem detScalarEquiv_fiberMap_dualDetIso_hom (A : FiniteRankBundleCore 𝕜 B) (x : B)
     (u : Fin A.dual.det.rank → 𝕜) :
     detScalarEquiv A ((dualDetIso A).hom.fiberMap x u) = detScalarEquiv A.dual u := by
-  rw [dualDetIso_def, fiberMap_constIso_hom]; exact ((detScalarEquiv A).apply_symm_apply _ : _)
+  rw [dualDetIso_def, fiberMap_constIso_hom]
+  -- `A.det.dual.rank = A.det.rank` definitionally (`rank_dual`).
+  exact ((detScalarEquiv A).apply_symm_apply _ : _)
 /-- The inverse map of `dualDetIso` preserves scalar coordinates. -/
 theorem detScalarEquiv_fiberMap_dualDetIso_inv (A : FiniteRankBundleCore 𝕜 B) (x : B)
     (u : Fin A.det.dual.rank → 𝕜) :
     detScalarEquiv A.dual ((dualDetIso A).inv.fiberMap x u) = detScalarEquiv A u := by
   rw [dualDetIso_def, fiberMap_constIso_inv]
+  -- `A.det.dual.rank = A.det.rank` definitionally (`rank_dual`).
   exact ((detScalarEquiv A.dual).apply_symm_apply _ : _)
 
 omit [CompleteSpace 𝕜] in

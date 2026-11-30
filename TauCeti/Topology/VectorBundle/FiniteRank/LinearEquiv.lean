@@ -62,6 +62,7 @@ noncomputable def ofLinearEquivChangeIso : ofLinearEquiv e₁ V ≅ ofLinearEqui
   Iso.ext <| hom_ext fun x ↦ by
     rw [Iso.refl_hom, fiberMap_id, fiberMap_ofLinearEquivChangeIso_hom,
       ContinuousLinearEquiv.symm_trans_self, ContinuousLinearEquiv.coe_refl]
+    -- `(ofLinearEquiv e₁ V).rank` reduces definitionally to `r₁` (`rank_ofLinearEquiv`).
     dsimp only [ofLinearEquiv]
 /-- Inverting a coordinate-change isomorphism reverses the two coordinate equivalences. -/
 @[simp] theorem ofLinearEquivChangeIso_symm :
