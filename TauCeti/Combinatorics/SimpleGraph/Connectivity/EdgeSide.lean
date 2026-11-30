@@ -284,9 +284,10 @@ theorem Reachable.exists_adj_mem_edgeSide {r z : V} (h : G.Reachable r z) (hz : 
     obtain ⟨y, hy, hay⟩ := ih ha
     exact ⟨y, hy, (hab.mem_edgeSide_iff_of_ne ha hz).mp hay⟩
 
-/-- **Nested edge sides do not cross.** In a preconnected graph, let `s(a, b)` and `s(c, d)` be
-distinct edges such that `c` lies on the side of `a` and `a` on the side of `c`. Then the sides
-`G.edgeSide a b` and `G.edgeSide c d` do not cross; in the proof, their union is every vertex. -/
+/-- **Edge sides facing each other do not cross.** In a preconnected graph, let `s(a, b)` and
+`s(c, d)` be distinct edges such that `c` lies on the side of `a` and `a` on the side of `c`.
+Under these hypotheses the two sides cover all of `V`, so `G.edgeSide a b` and `G.edgeSide c d`
+do not cross. -/
 theorem Preconnected.not_crosses_edgeSide_of_mem (hG : G.Preconnected) {a b c d : V}
     (hab : G.Adj a b) (hcd : G.Adj c d) (hne : s(a, b) ≠ s(c, d)) (hc : c ∈ G.edgeSide a b)
     (ha : a ∈ G.edgeSide c d) : ¬(G.edgeSide a b).Crosses (G.edgeSide c d) := by
