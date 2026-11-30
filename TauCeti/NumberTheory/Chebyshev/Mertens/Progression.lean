@@ -11,8 +11,10 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.NumberTheory.Chebyshev.LogPsiAP
 import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Tail
+import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.Chebyshev.Mertens.WeightedTail
 import TauCeti.NumberTheory.Chebyshev.PrimeNumberTheorem
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.PrimeNumberTheorem
 
 /-!
@@ -36,8 +38,8 @@ Subtracting this identity from the Abel summation formula
 `  -∫_{x}^{∞} (ψ(t; q, a) - t / φ(q)) / t² dt`
 
 and the corresponding weighted tail bound. Expanding `logPsiAP` by Dirichlet characters,
-splitting off the principal character (whose non-unit correction tends to
-`∑_{p ∣ q} log p / (p - 1)` by `Chebyshev.tendsto_sum_logPsiAP_not_isUnit`), and applying
+splitting off the principal character (whose limit is
+`DirichletCharacter.tendsto_sum_one_mul_vonMangoldt_div_sub_log`), and applying
 `DirichletCharacter.tendsto_sum_mul_vonMangoldt_div` to each nonprincipal character establishes
 Ramaré's closed form:
 
@@ -54,7 +56,6 @@ For non-unit classes, `Chebyshev.tendsto_logPsiAP_sub_log_div_atBot_of_not_isUni
 
 * `Chebyshev.integrableOn_psiAP_sub_div_totient_div_sq`: weighted integrability of the
   progression error above any `y > 0`.
-* `Chebyshev.tendsto_psiAP_div`: `ψ(x; q, a) / x → φ(q)⁻¹` for reduced residue classes.
 * `Chebyshev.mertensProgressionConstant_eq_inv_totient_add_integral`,
   `Chebyshev.tendsto_logPsiAP_sub_log_div_totient`: existence and integral representation of
   `C(q, a)`.
@@ -106,58 +107,23 @@ theorem integrableOn_psiAP_sub_div_totient_div_sq {q : ℕ} {a : ZMod q} (ha : I
     have hmeas : AEStronglyMeasurable (fun t : ℝ ↦ psiAP q a t - t / q.totient)
         (volume.restrict (Ioi 3)) :=
       ((psiAP_mono q a).measurable.sub (measurable_id.div_const _)).aestronglyMeasurable
-    have hbound := TauCeti.integrableOn_Ioi_inv_sq_smul_of_log_rpow (x := 3) (b := 1) (C := C)
-      (by norm_num) zero_lt_one hmeas fun t ht ↦ ?_
-    · refine hbound.congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
-      dsimp only
-      rw [smul_eq_mul, inv_mul_eq_div]
-    · have hexp : (-1 - 1 : ℝ) = -((2 : ℕ) : ℝ) := by norm_num
-      rw [Real.norm_eq_abs, hexp,
-        Real.rpow_neg (Real.log_pos (by linarith [mem_Ioi.1 ht])).le, Real.rpow_natCast,
-        ← div_eq_mul_inv]
-      exact hC a ha t (mem_Ioi.1 ht).le
+    have hbound := TauCeti.integrableOn_Ioi_inv_sq_smul_of_log_pow (n := 0) (x := 3) (C := C)
+      (by norm_num) hmeas fun t ht ↦ hC a ha t (mem_Ioi.1 ht).le
+    refine hbound.congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
+    dsimp only
+    rw [smul_eq_mul, inv_mul_eq_div]
   rcases le_or_gt 3 y with hy3 | hy3
   · exact hlarge.mono_set (Ioi_subset_Ioi hy3)
-  · have hsmall : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2)
-        (Ioc y 3) := by
-      have hc : ContinuousOn (fun t : ℝ ↦ (t ^ 2)⁻¹) (Icc y 3) :=
-        ((continuous_id.pow 2).continuousOn).inv₀ fun t (ht : t ∈ Icc y 3) ↦
-          pow_ne_zero 2 (hy.trans_le ht.1).ne'
-      have hmeas : AEStronglyMeasurable (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2)
-          (volume.restrict (Ioc y 3)) :=
-        (((psiAP_mono q a).measurable.sub (measurable_id.div_const _)).div
-          (measurable_id.pow_const 2)).aestronglyMeasurable
-      refine (hc.integrableOn_Icc.mono_set Ioc_subset_Icc_self |>.const_mul
-        (psiAP q a 3 + 3 / q.totient)).mono' hmeas
-          (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ ?_)
-      have ht₀ : 0 < t := hy.trans ht.1
-      have hsub : |psiAP q a t - t / q.totient| ≤ psiAP q a 3 + 3 / q.totient := by
-        refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-        · rw [abs_of_nonneg (psiAP_nonneg q a t)]
-          exact psiAP_mono q a ht.2
-        · rw [abs_of_nonneg (div_nonneg ht₀.le (Nat.cast_nonneg _))]
-          exact div_le_div_of_nonneg_right ht.2 (Nat.cast_nonneg _)
-      rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (sq_nonneg t), div_eq_mul_inv]
-      exact mul_le_mul_of_nonneg_right hsub (inv_nonneg.mpr (sq_nonneg t))
+  · have hc : ContinuousOn (fun t : ℝ ↦ (t ^ 2)⁻¹) (uIcc y 3) :=
+      (continuousOn_id.pow 2).inv₀ fun t ht ↦
+        pow_ne_zero 2 (ordConnected_Ioi.uIcc_subset hy (by norm_num) ht).ne'
+    have hsmall : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - t / q.totient) / t ^ 2) (Ioc y 3) := by
+      refine (intervalIntegrable_iff_integrableOn_Ioc_of_le hy3.le).1 ?_
+      simpa only [div_eq_mul_inv] using
+        ((psiAP_mono q a).intervalIntegrable.sub
+          (Continuous.intervalIntegrable (by fun_prop) y 3)).mul_continuousOn hc
     rw [← Ioc_union_Ioi_eq_Ioi hy3.le]
     exact hsmall.union hlarge
-
-/-- The prime number theorem in arithmetic progressions in ratio form: for a reduced residue
-class `a` modulo `q`, `ψ(x; q, a) / x → φ(q)⁻¹` as `x → ∞`. -/
-theorem tendsto_psiAP_div {q : ℕ} {a : ZMod q} (ha : IsUnit a) :
-    Tendsto (fun x : ℝ ↦ psiAP q a x / x) atTop (𝓝 (q.totient : ℝ)⁻¹) := by
-  obtain ⟨C, _, hC⟩ := exists_abs_psiAP_sub_div_totient_le_div_log_pow q 1
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
-    ((tendsto_const_nhds (x := C)).div_atTop Real.tendsto_log_atTop)
-  filter_upwards [eventually_ge_atTop (3 : ℝ)] with x hx
-  have hx₀ : 0 < x := by linarith
-  have hE := hC a ha x hx
-  rw [pow_one] at hE
-  have hsub : psiAP q a x / x - (q.totient : ℝ)⁻¹ = (psiAP q a x - x / q.totient) / x := by
-    field_simp
-  rw [Real.norm_eq_abs, hsub, abs_div, abs_of_pos hx₀, div_le_iff₀ hx₀]
-  exact hE.trans_eq (by ring)
 
 private theorem tendsto_logPsiAP_sub_log_div_totient_add_integral {q : ℕ} {a : ZMod q}
     (ha : IsUnit a) :
@@ -240,82 +206,54 @@ theorem abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le_of_inv_log_sq
     |logPsiAP q a x - Real.log x / q.totient - mertensProgressionConstant q a| ≤
       |psiAP q a x - x / q.totient| / x + η / (q.totient * Real.log x) := by
   have hx₀ : 0 < x := zero_lt_one.trans hx
-  have hεint : IntegrableOn (fun t : ℝ ↦ (η / Real.log t ^ 2) / t) (Ioi x) := by
-    have h : IntegrableOn (fun t : ℝ ↦ η * (t⁻¹ * Real.log t ^ (-2 : ℝ))) (Ioi x) :=
-      (TauCeti.integrableOn_Ioi_inv_mul_log_rpow hx (b := -2) (by norm_num)).const_mul η
-    refine h.congr_fun (fun t ht ↦ ?_) measurableSet_Ioi
-    dsimp only
-    have hlogt : 0 < Real.log t := Real.log_pos (hx.trans ht)
-    rw [Real.rpow_neg hlogt.le, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-    ring
-  have hE' : ∀ t ∈ Ioi x, |psiAP q a t - t / q.totient| ≤ (η / Real.log t ^ 2) * t / q.totient :=
-    fun t ht ↦ (hE t ht).trans_eq (by ring)
-  refine (abs_logPsiAP_sub_log_div_sub_mertensProgressionConstant_le ha hx₀ hεint hE').trans_eq ?_
-  have hint : ∫ t in Ioi x, (η / Real.log t ^ 2) / t = η / Real.log x := by
-    have heq : (∫ t in Ioi x, (η / Real.log t ^ 2) / t) =
-        η * ∫ t in Ioi x, t⁻¹ * Real.log t ^ (-2 : ℝ) := by
-      rw [← integral_const_mul]
-      refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-      have hlogt : 0 < Real.log t := Real.log_pos (hx.trans ht)
-      rw [Real.rpow_neg hlogt.le, show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-      ring
-    rw [heq, TauCeti.integral_Ioi_inv_mul_log_rpow hx (b := -2) (by norm_num)]
-    have hexp : (-2 + 1 : ℝ) = -1 := by norm_num
-    rw [hexp, Real.rpow_neg_one]
-    ring
-  rw [hint]
-  ring
+  have htr := logPsiAP_sub_log_div_sub_mertensProgressionConstant_sub_eq ha hx₀
+  have htail : |∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| ≤
+      η / (q.totient * Real.log x) := by
+    have hnorm := TauCeti.norm_integral_Ioi_inv_sq_smul_le_of_log_rpow
+      (f := fun t ↦ psiAP q a t - t / q.totient) hx zero_lt_one (C := η / q.totient) fun t ht ↦ ?_
+    · rw [Real.rpow_neg_one, div_one] at hnorm
+      simpa only [smul_eq_mul, inv_mul_eq_div, Real.norm_eq_abs, div_eq_mul_inv] using
+        hnorm.trans_eq (by ring)
+    · have hexp : (-1 - 1 : ℝ) = -((2 : ℕ) : ℝ) := by norm_num
+      rw [hexp, Real.rpow_neg (Real.log_pos (hx.trans ht)).le, Real.rpow_natCast, Real.norm_eq_abs]
+      exact (hE t ht).trans_eq (by ring)
+  calc
+    |logPsiAP q a x - Real.log x / q.totient - mertensProgressionConstant q a|
+      = |(psiAP q a x - x / q.totient) / x -
+          ∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| := by
+          congr 1; linarith
+    _ ≤ |(psiAP q a x - x / q.totient) / x| +
+          |∫ t in Ioi x, (psiAP q a t - t / q.totient) / t ^ 2| := abs_sub _ _
+    _ ≤ |psiAP q a x - x / q.totient| / x + η / (q.totient * Real.log x) := by
+          rw [abs_div, abs_of_pos hx₀]
+          gcongr
 
 /-! ### Ramaré's closed form -/
 
-private theorem starRingEnd_apply_eq_apply_inv {q : ℕ} (χ : DirichletCharacter ℂ q)
-    {a : ZMod q} (ha : IsUnit a) :
-    starRingEnd ℂ (χ a) = χ a⁻¹ := by
-  rw [← RCLike.star_def, MulChar.star_apply', MulChar.inv_apply_eq_inv']
-  refine inv_eq_of_mul_eq_one_right ?_
-  rw [← map_mul, ZMod.mul_inv_of_unit a ha, map_one]
-
-private theorem sum_one_mul_vonMangoldt_div_eq (q : ℕ) [NeZero q] (x : ℝ) :
-    (∑ n ∈ Ioc 0 ⌊x⌋₊, (1 : DirichletCharacter ℂ q) n * (Λ n : ℂ) / n) =
-      (((∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n / n) -
-        ∑ a : ZMod q with ¬IsUnit a, logPsiAP q a x : ℝ) : ℂ) := by
-  have hnot : ∑ a : ZMod q with ¬IsUnit a, logPsiAP q a x =
-      ∑ n ∈ Ioc 0 ⌊x⌋₊ with ¬IsUnit ((n : ℕ) : ZMod q), Λ n / n := by
-    simp_rw [logPsiAP_def]
-    rw [sum_fiberwise_eq_sum_filter]
-    simp only [mem_filter, Finset.mem_univ, true_and]
-  have hsplit : ∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n / n =
-      (∑ n ∈ Ioc 0 ⌊x⌋₊ with IsUnit ((n : ℕ) : ZMod q), Λ n / n) +
-        ∑ n ∈ Ioc 0 ⌊x⌋₊ with ¬IsUnit ((n : ℕ) : ZMod q), Λ n / n :=
-    (sum_filter_add_sum_filter_not (Ioc 0 ⌊x⌋₊) (fun n ↦ IsUnit ((n : ℕ) : ZMod q))
-      (fun n ↦ Λ n / n)).symm
-  have hreal : (∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n / n) - ∑ a : ZMod q with ¬IsUnit a, logPsiAP q a x =
-      ∑ n ∈ Ioc 0 ⌊x⌋₊, if IsUnit ((n : ℕ) : ZMod q) then Λ n / n else 0 := by
-    rw [hnot, hsplit, add_sub_cancel_right, sum_filter]
-  rw [hreal, Complex.ofReal_sum]
-  refine sum_congr rfl fun n _ ↦ ?_
-  by_cases hn : IsUnit ((n : ℕ) : ZMod q)
-  · simp [hn, MulChar.one_apply hn]
-  · simp [hn, MulChar.map_nonunit _ hn]
-
-private theorem tendsto_sum_one_mul_vonMangoldt_div_sub_log (q : ℕ) [NeZero q] :
-    Tendsto (fun x : ℝ ↦
-        (∑ n ∈ Ioc 0 ⌊x⌋₊, (1 : DirichletCharacter ℂ q) n * (Λ n : ℂ) / n) - (Real.log x : ℂ))
-      atTop
-      (𝓝 (-(Real.eulerMascheroniConstant : ℂ) -
-        ∑ p ∈ q.primeFactors, (Real.log p / ((p : ℝ) - 1) : ℂ))) := by
-  have hreal : Tendsto (fun x : ℝ ↦
-      ((∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n / n) - Real.log x) -
-        ∑ a : ZMod q with ¬IsUnit a, logPsiAP q a x) atTop
-      (𝓝 (-Real.eulerMascheroniConstant - ∑ p ∈ q.primeFactors, Real.log p / (p - 1))) :=
-    tendsto_sum_vonMangoldt_div_sub_log.sub (tendsto_sum_logPsiAP_not_isUnit q)
-  have hcomp := (Complex.continuous_ofReal.tendsto _).comp hreal
-  simp only [Complex.ofReal_sub, Complex.ofReal_neg, Complex.ofReal_sum, Complex.ofReal_div,
-    Complex.ofReal_natCast, Complex.ofReal_one] at hcomp
-  refine hcomp.congr fun x ↦ ?_
-  dsimp only [Function.comp_apply]
-  rw [sum_one_mul_vonMangoldt_div_eq]
-  push_cast
+open Classical in
+private theorem ofReal_logPsiAP_sub_log_div_eq {q : ℕ} [NeZero q] {a : ZMod q} (ha : IsUnit a)
+    (x : ℝ) :
+    ((logPsiAP q a x - Real.log x / q.totient : ℝ) : ℂ) =
+      (q.totient : ℂ)⁻¹ *
+        (((1 : DirichletCharacter ℂ q) a⁻¹ *
+          ((∑ n ∈ Ioc 0 ⌊x⌋₊, (1 : DirichletCharacter ℂ q) n * (Λ n : ℂ) / n) -
+            (Real.log x : ℂ))) +
+          ∑ χ : DirichletCharacter ℂ q with χ ≠ 1,
+            χ a⁻¹ * ∑ n ∈ Ioc 0 ⌊x⌋₊, χ n * (Λ n : ℂ) / n) := by
+  have h1 : (1 : DirichletCharacter ℂ q) a⁻¹ = 1 :=
+    MulChar.one_apply (IsUnit.of_mul_eq_one a (ZMod.inv_mul_of_unit a ha))
+  have hsplit : ∑ χ : DirichletCharacter ℂ q,
+        χ a⁻¹ * ∑ n ∈ Ioc 0 ⌊x⌋₊, χ n * (Λ n : ℂ) / n =
+      (1 : DirichletCharacter ℂ q) a⁻¹ *
+          ∑ n ∈ Ioc 0 ⌊x⌋₊, (1 : DirichletCharacter ℂ q) n * (Λ n : ℂ) / n +
+        ∑ χ : DirichletCharacter ℂ q with χ ≠ 1,
+          χ a⁻¹ * ∑ n ∈ Ioc 0 ⌊x⌋₊, χ n * (Λ n : ℂ) / n := by
+    rw [← sum_filter_add_sum_filter_not (Finset.univ : Finset (DirichletCharacter ℂ q)) (· = 1)]
+    congr 1
+    rw [Finset.filter_eq' _ (1 : DirichletCharacter ℂ q),
+      ite_eq_left_of_eq_true _ _ (eq_true (Finset.mem_univ _)), sum_singleton]
+  rw [Complex.ofReal_sub, Complex.ofReal_div, Complex.ofReal_natCast, logPsiAP_eq_sum_char ha x,
+    hsplit, h1]
   ring
 
 open Classical in
@@ -328,11 +266,13 @@ theorem ofReal_mertensProgressionConstant_eq {q : ℕ} [NeZero q] {a : ZMod q} (
         ∑ p ∈ q.primeFactors, (Real.log p / ((p : ℝ) - 1) : ℂ) +
         ∑ χ : DirichletCharacter ℂ q with χ ≠ 1,
           starRingEnd ℂ (χ a) * logDeriv χ.LFunction 1) := by
+  -- Limit of the normalized progression sum.
   have hleft : Tendsto (fun x : ℝ ↦ ((logPsiAP q a x - Real.log x / q.totient : ℝ) : ℂ)) atTop
       (𝓝 (mertensProgressionConstant q a : ℂ)) :=
     (Complex.continuous_ofReal.tendsto _).comp (tendsto_logPsiAP_sub_log_div_totient ha)
   have h1 : (1 : DirichletCharacter ℂ q) a⁻¹ = 1 :=
     MulChar.one_apply (IsUnit.of_mul_eq_one a (ZMod.inv_mul_of_unit a ha))
+  -- Combine the principal and nonprincipal character limits.
   have hterm : Tendsto (fun x : ℝ ↦
       ((1 : DirichletCharacter ℂ q) a⁻¹ *
         ((∑ n ∈ Ioc 0 ⌊x⌋₊, (1 : DirichletCharacter ℂ q) n * (Λ n : ℂ) / n) - (Real.log x : ℂ))) +
@@ -341,37 +281,20 @@ theorem ofReal_mertensProgressionConstant_eq {q : ℕ} [NeZero q] {a : ZMod q} (
       (𝓝 ((1 : ℂ) * (-(Real.eulerMascheroniConstant : ℂ) -
         ∑ p ∈ q.primeFactors, (Real.log p / ((p : ℝ) - 1) : ℂ)) +
         ∑ χ : DirichletCharacter ℂ q with χ ≠ 1, χ a⁻¹ * (-logDeriv χ.LFunction 1))) := by
-    refine ((tendsto_const_nhds.mul (tendsto_sum_one_mul_vonMangoldt_div_sub_log q)).congr
+    refine ((tendsto_const_nhds.mul
+      (DirichletCharacter.tendsto_sum_one_mul_vonMangoldt_div_sub_log q)).congr
       fun x ↦ by rw [h1]).add ?_
     refine tendsto_finsetSum _ fun χ hχ ↦ ?_
     exact tendsto_const_nhds.mul (χ.tendsto_sum_mul_vonMangoldt_div (mem_filter.mp hχ).2)
-  have hright := hterm.const_mul (q.totient : ℂ)⁻¹
-  have hident (x : ℝ) : (q.totient : ℂ)⁻¹ *
-      (((1 : DirichletCharacter ℂ q) a⁻¹ *
-        ((∑ n ∈ Ioc 0 ⌊x⌋₊, (1 : DirichletCharacter ℂ q) n * (Λ n : ℂ) / n) - (Real.log x : ℂ))) +
-        ∑ χ : DirichletCharacter ℂ q with χ ≠ 1,
-          χ a⁻¹ * ∑ n ∈ Ioc 0 ⌊x⌋₊, χ n * (Λ n : ℂ) / n) =
-      ((logPsiAP q a x - Real.log x / q.totient : ℝ) : ℂ) := by
-    have hsplit : ∑ χ : DirichletCharacter ℂ q,
-          χ a⁻¹ * ∑ n ∈ Ioc 0 ⌊x⌋₊, χ n * (Λ n : ℂ) / n =
-        (1 : DirichletCharacter ℂ q) a⁻¹ *
-            ∑ n ∈ Ioc 0 ⌊x⌋₊, (1 : DirichletCharacter ℂ q) n * (Λ n : ℂ) / n +
-          ∑ χ : DirichletCharacter ℂ q with χ ≠ 1,
-            χ a⁻¹ * ∑ n ∈ Ioc 0 ⌊x⌋₊, χ n * (Λ n : ℂ) / n := by
-      rw [← sum_filter_add_sum_filter_not (Finset.univ : Finset (DirichletCharacter ℂ q)) (· = 1)]
-      congr 1
-      rw [Finset.filter_eq' _ (1 : DirichletCharacter ℂ q),
-        ite_eq_left_of_eq_true _ _ (eq_true (Finset.mem_univ _)), sum_singleton]
-    rw [Complex.ofReal_sub, Complex.ofReal_div, Complex.ofReal_natCast, logPsiAP_eq_sum_char ha x,
-      hsplit, h1]
-    ring
-  have heq := tendsto_nhds_unique hleft (hright.congr hident)
+  -- Equate limits via the character expansion and rewrite `χ a⁻¹` as `conj (χ a)`.
+  have heq := tendsto_nhds_unique hleft
+    ((hterm.const_mul (q.totient : ℂ)⁻¹).congr fun x ↦ (ofReal_logPsiAP_sub_log_div_eq ha x).symm)
   rw [heq]
   have hconj : ∑ χ : DirichletCharacter ℂ q with χ ≠ 1, χ a⁻¹ * (-logDeriv χ.LFunction 1) =
       -∑ χ : DirichletCharacter ℂ q with χ ≠ 1, starRingEnd ℂ (χ a) * logDeriv χ.LFunction 1 := by
     rw [← sum_neg_distrib]
     refine sum_congr rfl fun χ _ ↦ ?_
-    rw [starRingEnd_apply_eq_apply_inv χ ha]
+    rw [← RCLike.star_def, MulChar.star_apply', χ.inv_apply_of_isUnit ha]
     ring
   rw [hconj]
   ring
@@ -392,8 +315,8 @@ theorem mertensProgressionConstant_eq {q : ℕ} [NeZero q] {a : ZMod q} (ha : Is
           ∑ p ∈ q.primeFactors, (Real.log p / ((p : ℝ) - 1) : ℂ) =
         (((Real.eulerMascheroniConstant +
           ∑ p ∈ q.primeFactors, Real.log p / (p - 1) : ℝ) : ℂ)) := by
-    push_cast
-    rfl
+    simp only [Complex.ofReal_add, Complex.ofReal_sum, Complex.ofReal_div, Complex.ofReal_sub,
+      Complex.ofReal_natCast, Complex.ofReal_one]
   rw [Complex.ofReal_re, hcast, Complex.re_ofReal_mul, Complex.add_re, hsumcast, Complex.ofReal_re,
     Complex.re_sum] at h
   exact h
@@ -413,13 +336,7 @@ theorem sum_mertensProgressionConstant_isUnit (q : ℕ) [NeZero q] :
       (𝓝 (-Real.eulerMascheroniConstant - ∑ p ∈ q.primeFactors, Real.log p / (p - 1))) :=
     tendsto_sum_vonMangoldt_div_sub_log.sub (tendsto_sum_logPsiAP_not_isUnit q)
   have hcard : (#(Finset.univ.filter (fun a : ZMod q ↦ IsUnit a)) : ℝ) = q.totient := by
-    let e : ↥(Finset.univ.filter (fun a : ZMod q ↦ IsUnit a)) ≃ (ZMod q)ˣ :=
-      { toFun := fun a ↦ (Finset.mem_filter.mp a.property).2.unit
-        invFun := fun u ↦ ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.isUnit⟩⟩
-        left_inv := fun a ↦ Subtype.ext (Finset.mem_filter.mp a.property).2.unit_spec
-        right_inv := fun u ↦ Units.ext rfl }
-    rw [← ZMod.card_units_eq_totient q, ← Fintype.card_coe]
-    exact_mod_cast Fintype.card_congr e
+    exact_mod_cast ZMod.card_filter_isUnit q
   have hφ : (q.totient : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.totient_pos.mpr (NeZero.pos q)).ne'
   have hident (x : ℝ) :
       ∑ a : ZMod q with IsUnit a, (logPsiAP q a x - Real.log x / q.totient) =
@@ -469,50 +386,40 @@ theorem mertensProgressionConstant_four_one_add_three :
   norm_num at h
   exact h
 
+open Classical in
+private theorem level_four_ne_one_facts {χ : DirichletCharacter ℂ 4} (hχ : χ ≠ 1) :
+    (Finset.univ.filter fun χ' : DirichletCharacter ℂ 4 ↦ χ' ≠ 1) = {χ} ∧ χ 3 = -1 := by
+  have hcard : Fintype.card (DirichletCharacter ℂ 4) = 2 := by
+    rw [← Nat.card_eq_fintype_card,
+      DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity ℂ 4]
+    decide
+  have hsub : (Finset.univ.filter fun χ' : DirichletCharacter ℂ 4 ↦ χ' ≠ 1).card = 1 := by
+    rw [Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, hcard]
+  obtain ⟨χ', hχ'⟩ := Finset.card_eq_one.mp hsub
+  have hmem : χ ∈ ({χ'} : Finset (DirichletCharacter ℂ 4)) :=
+    hχ' ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hχ⟩
+  have hfilt : (Finset.univ.filter fun χ' : DirichletCharacter ℂ 4 ↦ χ' ≠ 1) = {χ} := by
+    rw [← Finset.mem_singleton.mp hmem] at hχ'
+    exact hχ'
+  have hsq : χ (3 : ZMod 4) ^ 2 = 1 := by
+    rw [← map_pow, show (3 : ZMod 4) ^ 2 = 1 by decide, map_one]
+  have hne : χ 3 ≠ 1 := fun h3 ↦
+    hχ (DirichletCharacter.ext_of_level_four (by rw [h3, MulChar.one_apply (by decide)]))
+  exact ⟨hfilt, (sq_eq_one_iff.mp hsq).resolve_left hne⟩
+
+open Classical in
 /-- For the unique nontrivial Dirichlet character `χ` modulo `4`, the difference `C(4, 3) - C(4, 1)`
 equals `(L′/L)(1, χ)`. -/
 theorem ofReal_mertensProgressionConstant_four_three_sub_one
     {χ : DirichletCharacter ℂ 4} (hχ : χ ≠ 1) :
     (mertensProgressionConstant 4 3 - mertensProgressionConstant 4 1 : ℂ) =
       logDeriv χ.LFunction 1 := by
-  classical
-  have hcard : Fintype.card (DirichletCharacter ℂ 4) = 2 := by
-    rw [← Nat.card_eq_fintype_card,
-      DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity ℂ 4]
-    decide
-  have hfilt : (Finset.univ.filter fun χ' : DirichletCharacter ℂ 4 ↦ χ' ≠ 1) = {χ} := by
-    have hsub : (Finset.univ.filter fun χ' : DirichletCharacter ℂ 4 ↦ χ' ≠ 1).card = 1 := by
-      have hfl : (Finset.univ.filter fun χ' : DirichletCharacter ℂ 4 ↦ χ' ≠ 1) =
-          Finset.univ.erase (1 : DirichletCharacter ℂ 4) :=
-        Finset.filter_ne' _ _
-      rw [hfl, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, hcard]
-    obtain ⟨χ', hχ'⟩ := Finset.card_eq_one.mp hsub
-    have hmem : χ ∈ ({χ'} : Finset (DirichletCharacter ℂ 4)) := by
-      rw [← hχ', Finset.mem_filter]
-      exact ⟨Finset.mem_univ _, hχ⟩
-    rw [← Finset.mem_singleton.mp hmem] at hχ'
-    exact hχ'
-  have hsq : χ ((3 : ZMod 4)) ^ 2 = 1 := by
-    rw [← map_pow]
-    have h3 : ((3 : ZMod 4) ^ 2) = 1 := by decide
-    rw [h3, map_one]
-  have hne : χ 3 ≠ 1 := by
-    intro h3
-    apply hχ
-    ext a
-    have ha : (a : ZMod 4) = 1 ∨ (a : ZMod 4) = 3 :=
-      (by decide : ∀ b : ZMod 4, IsUnit b → b = 1 ∨ b = 3) (a : ZMod 4) a.isUnit
-    rcases ha with ha | ha <;> rw [ha, MulChar.one_apply (by decide)]
-    · exact map_one χ
-    · exact h3
-  have hχ3 : χ 3 = -1 := (sq_eq_one_iff.mp hsq).resolve_left hne
+  obtain ⟨hfilt, hχ3⟩ := level_four_ne_one_facts hχ
   have hC1 := ofReal_mertensProgressionConstant_eq (q := 4) (a := 1) isUnit_one
   have hC3 := ofReal_mertensProgressionConstant_eq (q := 4) (a := 3) (by decide)
   rw [hfilt, sum_singleton, map_one, map_one] at hC1
   rw [hfilt, sum_singleton, hχ3, map_neg, map_one] at hC3
-  have hφ : (Nat.totient 4 : ℂ) = 2 := by
-    rw [show Nat.totient 4 = 2 by decide]
-    norm_num
+  have hφ : (Nat.totient 4 : ℂ) = 2 := by norm_num [show Nat.totient 4 = 2 by decide]
   rw [hC3, hC1, hφ]
   ring
 

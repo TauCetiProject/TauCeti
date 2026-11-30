@@ -106,4 +106,17 @@ theorem eventually_norm_integral_Ioi_inv_sq_smul_le_inv_log_pow {E : Type*}
     rw [hexp, Real.rpow_neg hlog₀.le, Real.rpow_natCast, pow_succ, mul_inv_rev, ← mul_assoc]
     exact mul_le_of_le_one_left (by positivity) ((div_le_one hlog₀).mpr hlog)
 
+/-- A measurable summatory error saving `n + 2` powers of `log t` is integrable against `dt/t²`
+above any cutoff `x > 1` where the bound holds. -/
+theorem integrableOn_Ioi_inv_sq_smul_of_log_pow {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {x C : ℝ} {n : ℕ}
+    (hx : 1 < x) (hf : AEStronglyMeasurable f (volume.restrict (Ioi x)))
+    (h : ∀ t ∈ Ioi x, ‖f t‖ ≤ C * t / Real.log t ^ (n + 2)) :
+    IntegrableOn (fun t ↦ (t ^ 2)⁻¹ • f t) (Ioi x) := by
+  refine integrableOn_Ioi_inv_sq_smul_of_log_rpow hx (b := (n : ℝ) + 1) (C := C) (by positivity) hf
+    fun t ht ↦ ?_
+  have hexp : -((n : ℝ) + 1) - 1 = -((n + 2 : ℕ) : ℝ) := by push_cast; ring
+  rw [hexp, Real.rpow_neg (Real.log_pos (hx.trans ht)).le, Real.rpow_natCast, ← div_eq_mul_inv]
+  exact h t ht
+
 end TauCeti

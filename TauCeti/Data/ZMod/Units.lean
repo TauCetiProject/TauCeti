@@ -103,6 +103,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.mul_val_inv_modEq_one` — for `m` coprime to `n`, `(m⁻¹ : ZMod n).val` is an inverse of
   `m` modulo `n`, as a `Nat.ModEq`. Its consumer is the distribution relation for `1 - ζ` in
   `TauCeti/NumberTheory/Cyclotomic/DistributionRelation.lean`.
+* `ZMod.card_filter_isUnit` — for `q ≠ 0`, the unit filter in `ZMod q` has cardinality
+  `q.totient`.
 -/
 
 public section
@@ -395,3 +397,14 @@ theorem ZMod.unitsMap_eq_of_zpow_of_unitsMap_eq {p m n : ℕ} (hp : 1 < p)
   have hkj : k = (p ^ n).totient * j + 1 := by omega
   rw [hra, map_zpow, hkj, zpow_add_one, zpow_mul, zpow_natCast, ZMod.pow_totient, one_zpow,
     one_mul]
+
+/-- The number of units in `ZMod q` (for `q ≠ 0`) equals Euler's totient `q.totient`. -/
+theorem ZMod.card_filter_isUnit (q : ℕ) [NeZero q] [DecidablePred (IsUnit : ZMod q → Prop)] :
+    (Finset.univ.filter (IsUnit : ZMod q → Prop)).card = q.totient := by
+  rw [← ZMod.card_units_eq_totient q, ← Finset.card_univ]
+  exact (Finset.card_bij (s := (Finset.univ : Finset (ZMod q)ˣ))
+    (t := Finset.univ.filter (IsUnit : ZMod q → Prop))
+    (fun u _ ↦ (u : ZMod q))
+    (fun u _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.isUnit⟩)
+    (fun _ _ _ _ h ↦ Units.ext h)
+    (fun a ha ↦ ⟨(Finset.mem_filter.mp ha).2.unit, Finset.mem_univ _, rfl⟩)).symm

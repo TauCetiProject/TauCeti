@@ -12,15 +12,17 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.PrimeNumberTheorem
 # The prime number theorem in fixed arithmetic progressions
 
 In a reduced residue class modulo a fixed `q`, the von Mangoldt sum `ψ(x; q, a)` has main
-term `x / φ(q)` with an error saving every prescribed power of `log x`. The constants may
+term `x / φ(q)` with an error saving every prescribed power of `log x`
+(`Chebyshev.exists_abs_psiAP_sub_div_totient_le_div_log_pow`), and in particular
+`ψ(x; q, a) / x → φ(q)⁻¹` (`Chebyshev.tendsto_psiAP_div`). The constants may
 be taken simultaneously over all reduced classes of `q`. Orthogonality expresses the sum
 in terms of the fixed-character prime number theorem.
 -/
 
 public section
 
-open Finset
-open scoped ArithmeticFunction.vonMangoldt
+open Filter Finset
+open scoped ArithmeticFunction.vonMangoldt Topology
 
 namespace Chebyshev
 
@@ -78,5 +80,22 @@ theorem exists_abs_psiAP_sub_div_totient_le_div_log_pow (q k : ℕ) :
       exact ((norm_mul _ _).le.trans
         (mul_le_of_le_one_left (norm_nonneg _) (χ.norm_le_one _))).trans (hC χ x hx)
     _ = _ := by rw [← Finset.sum_div, ← Finset.sum_mul]; ring
+
+/-- The prime number theorem in arithmetic progressions in ratio form: for a reduced residue
+class `a` modulo `q`, `ψ(x; q, a) / x → φ(q)⁻¹` as `x → ∞`. -/
+theorem tendsto_psiAP_div {q : ℕ} {a : ZMod q} (ha : IsUnit a) :
+    Tendsto (fun x : ℝ ↦ psiAP q a x / x) atTop (𝓝 (q.totient : ℝ)⁻¹) := by
+  obtain ⟨C, _, hC⟩ := exists_abs_psiAP_sub_div_totient_le_div_log_pow q 1
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
+    ((tendsto_const_nhds (x := C)).div_atTop Real.tendsto_log_atTop)
+  filter_upwards [eventually_ge_atTop (3 : ℝ)] with x hx
+  have hx₀ : 0 < x := by linarith
+  have hE := hC a ha x hx
+  rw [pow_one] at hE
+  have hsub : psiAP q a x / x - (q.totient : ℝ)⁻¹ = (psiAP q a x - x / q.totient) / x := by
+    field_simp
+  rw [Real.norm_eq_abs, hsub, abs_div, abs_of_pos hx₀, div_le_iff₀ hx₀]
+  exact hE.trans_eq (by ring)
 
 end Chebyshev

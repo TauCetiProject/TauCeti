@@ -106,6 +106,7 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   coefficients against every pair of character multiplicities.
 * `DirichletCharacter.ne_one_of_mul_eq_one_right`: if `χ ≠ 1` and `χ.mul ψ = 1` for `ψ` of nonzero
   level, then `ψ ≠ 1`.
+* `DirichletCharacter.inv_apply_of_isUnit`: at a unit `a` modulo `q`, `χ⁻¹ a = χ a⁻¹`.
 
 ## Provenance
 
@@ -721,5 +722,12 @@ theorem ne_one_of_mul_eq_one_right {R : Type*} [CommMonoidWithZero R] {M N : ℕ
   · have : NeZero (M.lcm N) := ⟨Nat.lcm_ne_zero hM (NeZero.ne N)⟩
     rw [DirichletCharacter.mul, map_one, mul_one, changeLevel_eq_one_iff] at hχψ
     exact hχ hχψ
+
+/-- For a unit `a` modulo `q`, the inverse character evaluates at `a` to `χ a⁻¹`. -/
+theorem inv_apply_of_isUnit {R : Type*} [CommMonoidWithZero R] {q : ℕ}
+    (χ : DirichletCharacter R q) {a : ZMod q} (ha : IsUnit a) :
+    χ⁻¹ a = χ a⁻¹ := by
+  rcases ha with ⟨u, rfl⟩
+  rw [MulChar.inv_apply_coe, ZMod.inv_coe_unit]
 
 end DirichletCharacter
