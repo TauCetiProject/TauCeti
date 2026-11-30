@@ -9,10 +9,12 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import Mathlib.RingTheory.Valuation.Basic
 import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.RootsOfUnity.Endomorphism
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Additive characters
@@ -34,6 +36,8 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
   integers.
 * `MonoidHom.compAddChar_eq_pow`: if `ψ ^ n = 1` and `σ` sends a primitive `n`-th root of unity
   `ζ` to `ζ ^ c`, then `σ ∘ ψ = ψ ^ c`.
+* `Valuation.map_addChar_eq_one`: the values of an additive character of a finite group have
+  valuation `1` for every valuation of the coefficients.
 -/
 
 public section
@@ -101,3 +105,12 @@ theorem MonoidHom.compAddChar_eq_pow {A S : Type*} [AddMonoid A] [CommRing S] [I
   ext x
   rw [MonoidHom.coe_compAddChar, Function.comp_apply, _root_.pow_apply]
   exact hζ.map_eq_pow σ hσ <| by rw [← _root_.pow_apply, hψ, _root_.one_apply]
+
+/-- The values of an additive character of a finite additive group are roots of unity, so they
+have valuation `1` for every valuation of the coefficients. -/
+theorem Valuation.map_addChar_eq_one {A R Γ₀ : Type*} [AddGroup A] [Finite A] [Ring R]
+    [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) (ψ : AddChar A R) (a : A) :
+    v (ψ a) = 1 := by
+  have := Fintype.ofFinite A
+  refine v.map_eq_one_of_pow_eq_one (n := Fintype.card A) Fintype.card_ne_zero ?_
+  rw [← AddChar.map_nsmul_eq_pow, card_nsmul_eq_zero, AddChar.map_zero_eq_one]

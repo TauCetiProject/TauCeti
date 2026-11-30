@@ -9,9 +9,11 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.SModEq.Basic
 public import Mathlib.NumberTheory.GaussSum
 public import Mathlib.RingTheory.Trace.Defs
+public import Mathlib.RingTheory.Valuation.Basic
 import Mathlib.Algebra.CharP.Quotient
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Gauss sums over finite fields and finite rings
@@ -55,6 +57,7 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
 * `TauCeti.norm_gaussSum_of_mul_gaussSum_inv_eq`: `‖g(χ, ψ)‖ = √n` when
   `g(χ, ψ) g(χ⁻¹, ψ⁻¹) = n`.
 * `TauCeti.norm_gaussSum`: `‖g(χ, ψ)‖ = √#F`.
+* `MulChar.norm_gaussSum_inv`: `‖g(χ⁻¹, ψ)‖ = ‖g(χ, ψ)‖` for complex characters of a finite ring.
 * `TauCeti.gaussSum_ne_zero`: `g(χ, ψ) ≠ 0` for every `χ` when `ψ` is primitive and `#F ≠ 0` in
   the coefficients.
 * `TauCeti.sum_prod_eq_prod_gaussSum`, `TauCeti.sum_prod_neg_eq_prod_gaussSum`: a sum over `A^ι`
@@ -84,6 +87,11 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
   unit.
 * `MulChar.gaussSum_pow_eq_sum`: `g(χ, ψ) ^ k = ∑_{x : Fin k → R} χ (∏ xᵢ) ψ (∑ xᵢ)`.
 * `MulChar.gaussSum_pow_char_left`: `g(χ ^ p, ψ) = g(χ, ψ)` when `ψ (x ^ p) = ψ x`.
+* `Valuation.map_gaussSum_le_one`, `Valuation.map_gaussSum_eq_one`: a Gauss sum has valuation at
+  most `1` for every valuation of the coefficients, and valuation `1`, that is, it is a unit, when
+  the valuation is trivial on the characteristic `p` of the finite field and `ψ` is primitive.
+* `Valuation.map_gaussSum_mul_div_sub_one_lt_one`: if `η` is congruent to `1` at such a
+  valuation, then so is `g(χ η, ψ) / g(χ, ψ)`.
 
 ## References
 
@@ -113,6 +121,16 @@ then `‖g(χ, ψ)‖ = √#F`. -/
 theorem norm_gaussSum {χ : MulChar F ℂ} (hχ : χ ≠ 1) {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive) :
     ‖gaussSum χ ψ‖ = √(Fintype.card F) :=
   norm_gaussSum_of_mul_gaussSum_inv_eq (gaussSum_mul_gaussSum_eq_card hχ hψ)
+
+/-- **Inverting the multiplicative character preserves the absolute value of a complex Gauss
+sum.** For characters of a finite ring with values in `ℂ`, `‖g(χ⁻¹, ψ)‖ = ‖g(χ, ψ)‖`, as
+`g(χ⁻¹, ψ) = χ (-1) · conj g(χ, ψ)` and `χ (-1) = ±1`. Mathlib's
+`DirichletCharacter.norm_gaussSum_inv` is the case of Dirichlet characters. -/
+theorem _root_.MulChar.norm_gaussSum_inv {R : Type*} [CommRing R] [Fintype R] (χ : MulChar R ℂ)
+    (ψ : AddChar R ℂ) : ‖gaussSum χ⁻¹ ψ‖ = ‖gaussSum χ ψ‖ := by
+  have h : ‖χ (-1)‖ = 1 :=
+    Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, neg_one_sq, map_one]) two_ne_zero
+  rw [gaussSum_inv_eq_conj, norm_mul, h, one_mul, Complex.norm_conj]
 
 /-- **Gauss sums with a primitive additive character do not vanish.** Over a finite field `F`,
 if `ψ` is primitive and `#F` is nonzero in the domain `R` of values, then `g(χ, ψ) ≠ 0` for every
@@ -373,3 +391,62 @@ theorem gaussSum_pow_char_left {R : Type*} [CommRing R] {p : ℕ} [CharP F p]
   simp [frobenius_def, hψ, MulChar.pow_apply' χ (Fact.out : p.Prime).ne_zero]
 
 end MulChar
+
+namespace Valuation
+
+section Ring
+
+variable {R' Γ₀ : Type*} [CommRing R'] [LinearOrderedCommMonoidWithZero Γ₀]
+  (v : Valuation R' Γ₀)
+
+/-- A Gauss sum over a finite ring has valuation at most `1` for every valuation of the
+coefficients. -/
+theorem map_gaussSum_le_one {R : Type*} [CommRing R] [Fintype R] (χ : MulChar R R')
+    (ψ : AddChar R R') : v (gaussSum χ ψ) ≤ 1 :=
+  v.map_sum_le fun a _ ↦ by
+    rw [map_mul, v.map_addChar_eq_one, mul_one]
+    exact v.map_mulChar_le_one χ a
+
+variable {F : Type*} [Field F] [Fintype F]
+
+/-- **Gauss sums are units away from the characteristic.** For a primitive additive character
+`ψ` of a finite field `F` and a valuation `v` with `v p = 1`, `p` the characteristic of `F`, every
+Gauss sum `g(χ, ψ)` has valuation `1`: both factors of `g(χ, ψ) g(χ⁻¹, ψ⁻¹) = #F` have
+valuation at most `1`. -/
+theorem map_gaussSum_eq_one [IsDomain R'] (hv : v (ringChar F : R') = 1) (χ : MulChar F R')
+    {ψ : AddChar F R'} (hψ : ψ.IsPrimitive) : v (gaussSum χ ψ) = 1 := by
+  rcases eq_or_ne χ 1 with rfl | hχ
+  · rw [gaussSum_one_left (by simpa using hψ one_ne_zero), map_neg, map_one]
+  obtain ⟨n, -, hn⟩ := FiniteField.card F (ringChar F)
+  have h := congrArg v (gaussSum_mul_gaussSum_eq_card hχ hψ)
+  rw [map_mul, hn, Nat.cast_pow, map_pow, hv, one_pow] at h
+  exact le_antisymm (v.map_gaussSum_le_one χ ψ)
+    (h ▸ mul_le_of_le_one_right' (v.map_gaussSum_le_one χ⁻¹ ψ⁻¹))
+
+end Ring
+
+section Field
+
+variable {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
+  {F : Type*} [Field F] [Fintype F]
+
+/-- Changing `χ` by a character `η` that is congruent to `1` at `v` on the units changes the
+Gauss sum by a factor congruent to `1` at `v`, when `v p = 1` for the characteristic `p`. -/
+theorem map_gaussSum_mul_div_sub_one_lt_one (hv : v (ringChar F : K) = 1) (χ : MulChar F K)
+    {η : MulChar F K} (hη : ∀ a : Fˣ, v (η a - 1) < 1) {ψ : AddChar F K}
+    (hψ : ψ.IsPrimitive) : v (gaussSum (χ * η) ψ / gaussSum χ ψ - 1) < 1 := by
+  have hg : v (gaussSum χ ψ) = 1 := v.map_gaussSum_eq_one hv χ hψ
+  have hg0 : gaussSum χ ψ ≠ 0 := by rintro h; simp [h] at hg
+  have hdiff : gaussSum (χ * η) ψ - gaussSum χ ψ = ∑ a, χ a * (η a - 1) * ψ a := by
+    simp only [gaussSum, ← Finset.sum_sub_distrib, MulChar.coeToFun_mul, Pi.mul_apply]
+    exact Finset.sum_congr rfl fun _ _ ↦ by ring
+  rw [div_sub_one hg0, map_div₀, hg, div_one, hdiff]
+  refine v.map_sum_lt one_ne_zero fun a _ ↦ ?_
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp [MulChar.map_zero]
+  · rw [map_mul, map_mul, v.map_addChar_eq_one, mul_one, ← Units.val_mk0 ha]
+    exact (mul_le_of_le_one_left' (v.map_mulChar_le_one χ _)).trans_lt (hη _)
+
+end Field
+
+end Valuation
