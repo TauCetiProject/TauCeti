@@ -86,21 +86,6 @@ section Cutoff
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- On the whole space, the shifted energy form of `w ∈ H¹` against a test function `φ` is
-`∫ ⟨∇φ, a ∇w⟩ + κ w φ`. -/
-theorem energyFormH1_ofTestFunctionₗ_eq_integral
-    (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (κ : ℝ) (w : W1p volume (⊤ : Opens E) 2)
-    (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    energyFormH1 a 0 (fun _ => κ) w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-      ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x) (W1p.gradient w x) +
-        κ * W1p.value w x * φ x) := by
-  rw [energyFormH1_def]
-  simp only [Opens.coe_top, Measure.restrict_univ]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.value_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ,
-    W1p.gradient_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ] with x h1 h2
-  simp [energyIntegrand_apply, jetField_apply, massForm_apply, h1, h2]
-
 /-- A function vanishes, together with its gradient, off its topological support. -/
 private theorem eq_zero_and_gradient_eq_zero_of_notMem_tsupport {ψ : E → ℝ} {x : E}
     (hx : x ∉ tsupport ψ) : ψ x = 0 ∧ ∇ ψ x = 0 :=

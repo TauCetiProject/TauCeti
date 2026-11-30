@@ -697,7 +697,7 @@ private theorem integral_matrixBilinearForm_gradient_mul_eq
 So `ζ (u - m)` solves an equation of the same form, with divergence datum `ζ G + (u - m) a ∇ζ` and
 the additional scalar datum `⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫`, which is supported where `∇ζ` is. The first
 integrand on the right is integrable. -/
-theorem integral_matrixBilinearForm_cutoff_eq
+private theorem integral_matrixBilinearForm_cutoff_eq
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
     (ha : AEStronglyMeasurable a volume) (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
     (hLam : 0 ≤ Lam)
