@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
 import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Cone
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 /-!
 # Orbit-sum realizations of a root-pairing automorphism
@@ -308,14 +309,6 @@ variable {ι R M N : Type*} [CommRing R] [IsDomain R] [CharZero R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] {b : P.Base} {σ : P.Aut} (F : P.OrbitSumRealization b σ)
 
-private lemma ne_of_pairing_eq_neg_one {ι R M N : Type*} [CommRing R] [CharZero R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    {P : RootPairing ι R M N} {σ : P.Aut} {r : ι} (hneg : P.pairing (σ.indexEquiv r) r = -1) :
-    σ.indexEquiv r ≠ r := fun h ↦ by
-  have h2 : (2 : R) = -1 := by simpa [h] using hneg
-  exact absurd (Nat.cast_eq_zero.mp (show ((3 : ℕ) : R) = 0 by
-    rw [Nat.cast_ofNat]; linear_combination h2)) (by decide)
-
 /-- In any orbit-sum realization over a characteristic-zero domain, for an adjacent period-two
 orbit (`σ² r = r` and `P.pairing (σ.indexEquiv r) r = -1`), the folded coroot of
 `P.orbitSum σ r` is `2 • (P.coroot' r)` restricted to `LinearMap.fixedSubmodule σ.weightMap`. -/
@@ -326,7 +319,7 @@ theorem coroot_orbitSum_of_pairing_eq_neg_one {r : ι}
       (2 : R) • (P.coroot' r).comp (LinearMap.fixedSubmodule σ.weightMap).subtype := by
   have : Module.IsReflexive R (LinearMap.fixedSubmodule σ.weightMap) :=
     .of_isPerfPair F.pairing.toLinearMap
-  have hne : σ.indexEquiv r ≠ r := ne_of_pairing_eq_neg_one hneg
+  have hne : σ.indexEquiv r ≠ r := P.ne_of_pairing_ne_two (by rw [hneg]; norm_num)
   have hneg' : P.pairing r (σ.indexEquiv r) = -1 :=
     (σ.pairing_indexEquiv_comm_of_apply_apply hinv).trans hneg
   set u : P.foldedIndices σ := ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩
@@ -387,7 +380,7 @@ theorem coe_reflection_orbitSum_of_pairing_eq_neg_one {r : ι}
     (hneg : P.pairing (σ.indexEquiv r) r = -1) (x : LinearMap.fixedSubmodule σ.weightMap) :
     (F.pairing.reflection ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩ x : M) =
       P.reflection r (P.reflection (σ.indexEquiv r) (P.reflection r (x : M))) := by
-  have hne : σ.indexEquiv r ≠ r := ne_of_pairing_eq_neg_one hneg
+  have hne : σ.indexEquiv r ≠ r := P.ne_of_pairing_ne_two (by rw [hneg]; norm_num)
   have hneg' : P.pairing r (σ.indexEquiv r) = -1 :=
     (σ.pairing_indexEquiv_comm_of_apply_apply hinv).trans hneg
   rw [reflection_apply, Submodule.coe_sub, Submodule.coe_smul, F.coe_root]

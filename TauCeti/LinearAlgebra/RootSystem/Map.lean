@@ -111,6 +111,13 @@ noncomputable def mapDual : RootPairing ι₂ R M₂ (Module.Dual R M₂) :=
 instance [P.IsRootSystem] : (P.mapDual e f).IsRootSystem :=
   inferInstanceAs (P.map e f (P.flip.toPerfPair.trans f.symm.dualMap)).IsRootSystem
 
+instance [P.IsReduced] : (P.mapDual e f).IsReduced :=
+  inferInstanceAs (P.map e f (P.flip.toPerfPair.trans f.symm.dualMap)).IsReduced
+
+instance (S : Type*) [CommRing S] [Algebra S R] [P.IsValuedIn S] :
+    (P.mapDual e f).IsValuedIn S :=
+  inferInstanceAs ((P.map e f (P.flip.toPerfPair.trans f.symm.dualMap)).IsValuedIn S)
+
 @[simp] theorem mapDual_toLinearMap : (P.mapDual e f).toLinearMap = Module.Dual.eval R M₂ := by
   ext x φ; simp [mapDual, RootPairing.map]
 theorem mapDual_toLinearMap_apply (x : M₂) (φ : Module.Dual R M₂) :
