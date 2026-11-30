@@ -18,6 +18,12 @@ and a commutative monoid `G`, a homomorphism `(ℤ/Nℤ)² →* G` is determined
 `(1, 0)` and `(0, 1)`, both killed by `N`. The groups `ℤ/Nℤ` and `(ℤ/Nℤ)²` are written
 multiplicatively, as `Multiplicative (ZMod N)` and `Multiplicative (ZMod N × ZMod N)`.
 
+Two injectivity criteria close the file. A homomorphism out of `(ℤ/3ℤ)²` is injective when four
+representatives of its nonzero elements up to sign avoid the kernel. In an additive commutative
+group, an element of order `2` and an element of order `4` whose double is a different element
+of order `2` generate a copy of `ℤ/2ℤ × ℤ/4ℤ`; this is how a subgroup `ℤ/2ℤ × ℤ/4ℤ` of the points
+of an elliptic curve is exhibited from a point of order `4` and an independent point of order `2`.
+
 ## Main definitions
 
 * `TauCeti.zmodLift`: the homomorphism `Multiplicative (ZMod N) →* G` sending `ofAdd 1` to `g`
@@ -41,6 +47,9 @@ multiplicatively, as `Multiplicative (ZMod N)` and `Multiplicative (ZMod N × ZM
   `g ^ a.val * h ^ b.val`.
 * `TauCeti.injective_zmod_three_prod_iff`: a homomorphism `(ℤ/3ℤ)² →* G` is injective exactly when
   `(1, 0)`, `(0, 1)`, `(1, 1)` and `(-1, 1)` are not in its kernel.
+* `TauCeti.exists_injective_zmod_two_prod_zmod_four`: in an additive commutative group, an element
+  `T` of order `2` and an element `Q` of order `4` with `T ≠ 2 • Q` are the images of `(1, 0)` and
+  `(0, 1)` under an injective homomorphism `ℤ/2ℤ × ℤ/4ℤ →+ G`.
 -/
 
 public section
@@ -216,5 +225,38 @@ theorem injective_zmod_three_prod_iff {G : Type*} [MulOneClass G]
   all_goals first
     | contradiction
     | rw [ofAdd_neg, ← MonoidHom.mem_ker, inv_mem_iff, MonoidHom.mem_ker] at hz; contradiction
+
+/-- **A copy of `ℤ/2ℤ × ℤ/4ℤ`.** In an additive commutative group, let `T` be killed by `2` and `Q`
+by `4`, with `T ≠ 0`, `2 • Q ≠ 0` and `T ≠ 2 • Q`. Then the homomorphism `ℤ/2ℤ × ℤ/4ℤ →+ G` sending
+`(1, 0)` to `T` and `(0, 1)` to `Q` is injective, so `T` and `Q` generate a subgroup of order
+`8`. -/
+theorem exists_injective_zmod_two_prod_zmod_four {G : Type*} [AddCommGroup G] {T Q : G}
+    (hT : 2 • T = 0) (hQ : 4 • Q = 0) (hT₀ : T ≠ 0) (hQ₂ : 2 • Q ≠ 0) (hTQ : T ≠ 2 • Q) :
+    ∃ f : ZMod 2 × ZMod 4 →+ G, Function.Injective f ∧ f (1, 0) = T ∧ f (0, 1) = Q := by
+  let f : ZMod 2 × ZMod 4 →+ G :=
+    (ZMod.lift 2 ⟨zmultiplesHom G T, by rw [zmultiplesHom_apply, natCast_zsmul, hT]⟩).coprod
+      (ZMod.lift 4 ⟨zmultiplesHom G Q, by rw [zmultiplesHom_apply, natCast_zsmul, hQ]⟩)
+  have h₁ : f (1, 0) = T := by
+    simpa [f, AddMonoidHom.coprod_apply] using ZMod.lift_coe 2 ⟨zmultiplesHom G T, _⟩ 1
+  have h₂ : f (0, 1) = Q := by
+    simpa [f, AddMonoidHom.coprod_apply] using ZMod.lift_coe 4 ⟨zmultiplesHom G Q, _⟩ 1
+  refine ⟨f, (injective_iff_map_eq_zero f).mpr fun p hp ↦ ?_, h₁, h₂⟩
+  -- `T + Q = 0` would give `2 • Q = -(2 • T) = 0`.
+  have hTQ' : T + Q ≠ 0 := fun h ↦ hQ₂ (by
+    rw [← neg_eq_of_add_eq_zero_right h, smul_neg, hT, neg_zero])
+  have hQ' : (2 • Q : G) = -(2 • Q) := by
+    rw [eq_neg_iff_add_eq_zero, ← add_nsmul, hQ]
+  have hp' : ∀ p : ZMod 2 × ZMod 4, p = 0 ∨ p = (1, 0) ∨ p = (0, 1) ∨ p = 2 • (0, 1) ∨
+      p = -(0, 1) ∨ p = (1, 0) + (0, 1) ∨ p = (1, 0) + 2 • (0, 1) ∨ p = (1, 0) - (0, 1) := by
+    decide
+  rcases hp' p with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [map_add, map_sub, map_nsmul, map_neg, h₁, h₂, neg_eq_zero] at hp ⊢
+  · exact absurd hp hT₀
+  · exact absurd hp (fun h ↦ hQ₂ (by rw [h, smul_zero]))
+  · exact absurd hp hQ₂
+  · exact absurd hp (fun h ↦ hQ₂ (by rw [h, smul_zero]))
+  · exact absurd hp hTQ'
+  · exact absurd (eq_neg_of_add_eq_zero_left hp) (by rwa [← hQ'])
+  · exact absurd hp (fun h ↦ hQ₂ (by rw [← sub_eq_zero.mp h, hT]))
 
 end TauCeti

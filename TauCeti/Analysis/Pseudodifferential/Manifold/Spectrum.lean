@@ -43,7 +43,8 @@ eigenvalues.
   resolvent set and it has compact resolvent
   (`TauCeti.IsClassicalElliptic.hasCompactResolvent_chartSobolevRealization`).
 * **Eigenfunctions are smooth.** If `P` is elliptic of order `m > 0` and `x ∈ H^s(M)` satisfies
-  `P x = z x` for some `z ∈ ℂ`, in any Sobolev order `s`, then `x` is a smooth function
+  `P x = z x` in `H^r(M)` for some `z ∈ ℂ`, in any Sobolev orders with `r + m ≤ s`, then `x` is a
+  smooth function
   (`TauCeti.IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtension_eq_smul`).
   Elliptic regularity on the Sobolev scale
   (`TauCeti.IsClassicalElliptic.exists_chartSobolevInclusion_eq`) turns `x ∈ H^t(M)` into
@@ -157,17 +158,27 @@ theorem IsClassicalElliptic.hasCompactResolvent_chartSobolevRealization [NeZero 
 omit [MeasurableSpace M] [BorelSpace M] in
 include hψ in
 /-- **Eigenfunctions of an elliptic operator are smooth.** On a compact manifold, let `P` be an
-elliptic classical pseudodifferential operator of order `m > 0`, and let `r + m = s`. If
+elliptic classical pseudodifferential operator of order `m > 0`, and let `r + m ≤ s`. If
 `x ∈ H^s(M)` satisfies `P x = z x` in `H^r(M)` for some `z ∈ ℂ`, then `x` is a smooth function `u`
 with `P u = z u`. -/
 theorem IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtension_eq_smul {P}
-    (hPe : IsClassicalElliptic m P) (hm : 0 < m) {r s : ℝ} (hrs : r + m = s) {z : ℂ}
+    (hPe : IsClassicalElliptic m P) (hm : 0 < m) {r s : ℝ} (hrs : r + m ≤ s) {z : ℂ}
     {x : chartSobolevSpace hc ψ s}
     (hx : chartSobolevExtension hc ψ hc ψ P s r x =
       z • chartSobolevInclusion hc ψ (by linarith) x) :
     ∃ u, P u = z • u ∧ toChartSobolevSpace hc ψ s u = x := by
-  obtain rfl : r = s - m := by linarith
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  -- The equation `P x = z x` already holds in `H^{s - m}(M)`.
+  replace hx : chartSobolevExtension hc ψ hc ψ P s (s - m) x =
+      z • chartSobolevInclusion hc ψ (sub_le_self s hm.le) x := by
+    have hr : r ≤ s - m := by linarith
+    refine chartSobolevInclusion_injective hc ψ hr ?_
+    have h := DFunLike.congr_fun
+      (chartSobolevExtension_comp_chartSobolevInclusion_eq_chartSobolevInclusion_comp_of_mem
+        (hc' := hc) (φ := ψ) hP hψ le_rfl hr hr le_rfl) x
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, chartSobolevInclusion_self,
+      one_apply_eq_self, hx] at h
+    rw [← h, map_smul, chartSobolevInclusion_chartSobolevInclusion_apply]
   -- `x` lies in every `H^{s + k m}(M)`.
   have hxk (k : ℕ) : ∃ y : chartSobolevSpace hc ψ (s + k * m),
       chartSobolevInclusion hc ψ
@@ -207,7 +218,7 @@ theorem IsClassicalElliptic.exists_toLp_eq_of_chartSobolevRealization_eq_smul {P
   rw [chartSobolevRealization_apply hμ hc ψ hψ P hm.le hx, ← hx, chartSobolevToLp_apply,
     ← map_smul] at hf
   obtain ⟨u, hPu, rfl⟩ := hPe.exists_toChartSobolevSpace_eq_of_chartSobolevExtension_eq_smul hc ψ
-    hψ hm (zero_add m) ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).injective hf)
+    hψ hm (zero_add m).le ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).injective hf)
   exact ⟨u, hPu, by rw [← hx, chartSobolevToLp_toChartSobolevSpace]⟩
 
 /-! ### The eigenbasis -/
