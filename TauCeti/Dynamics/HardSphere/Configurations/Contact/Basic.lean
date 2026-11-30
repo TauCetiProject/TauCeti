@@ -111,7 +111,7 @@ theorem isContactMatching_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X �
   exact Set.pairwise_empty _
 
 /-- A particle in a contact matching has at most one partner. -/
-theorem contact_partner_unique {ε : ℝ} {Z : Fin N → X × V}
+theorem IsContactMatching.partner_unique {ε : ℝ} {Z : Fin N → X × V}
     (hm : IsContactMatching ε Z) {i j k : Fin N}
     (hj : s(i, j) ∈ contactPairs ε Z) (hk : s(i, k) ∈ contactPairs ε Z) : j = k := by
   have hp : (s(i, j) : Sym2 (Fin N)) = s(i, k) := by
@@ -123,13 +123,13 @@ theorem contact_partner_unique {ε : ℝ} {Z : Fin N → X × V}
   · exact h₂.trans h₁
 
 /-- Contact matching is equivalent to uniqueness of each particle's contact partner. -/
-theorem contactMatching_iff_partner_unique {ε : ℝ}
+theorem isContactMatching_iff_partner_unique {ε : ℝ}
     {Z : Fin N → X × V} :
     IsContactMatching ε Z ↔ ∀ i j k : Fin N, s(i, j) ∈ contactPairs ε Z →
       s(i, k) ∈ contactPairs ε Z → j = k := by
   constructor
   · intro hm i j k
-    exact contact_partner_unique hm
+    exact hm.partner_unique
   · intro h
     apply (isContactMatching_iff ε Z).mpr
     intro p hp q hq hpq i hp_i hq_i
@@ -141,7 +141,7 @@ theorem contactMatching_iff_partner_unique {ε : ℝ}
 @[simp]
 theorem isContactMatching_comp (ε : ℝ) (Z : Fin N → X × V) (e : Equiv.Perm (Fin N)) :
     IsContactMatching ε (Z ∘ e) ↔ IsContactMatching ε Z := by
-  rw [contactMatching_iff_partner_unique, contactMatching_iff_partner_unique]
+  rw [isContactMatching_iff_partner_unique, isContactMatching_iff_partner_unique]
   constructor
   · intro h i j k hj hk
     obtain ⟨i, rfl⟩ := e.surjective i

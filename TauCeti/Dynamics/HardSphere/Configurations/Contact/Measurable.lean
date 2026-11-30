@@ -52,7 +52,7 @@ theorem measurableSet_isContactMatching (ε : ℝ) :
         s(i, k) ∈ contactPairs ε Z → j = k} := by
     ext Z
     simpa only [Set.mem_iInter, Set.mem_ofPred_eq] using
-      (contactMatching_iff_partner_unique (Z := Z) (ε := ε))
+      (isContactMatching_iff_partner_unique (Z := Z) (ε := ε))
   rw [hset]
   exact MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun j ↦
     MeasurableSet.iInter fun k ↦ h i j k

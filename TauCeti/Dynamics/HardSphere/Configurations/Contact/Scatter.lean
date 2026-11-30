@@ -83,7 +83,7 @@ theorem contactScatter_snd_of_partner {ε : ℝ} {Z : Fin N → X × EuclideanSp
   classical
   simp only [contactScatter, hm, ite_true]
   rw [Finset.sum_eq_single j (fun k _ hkj ↦ ite_eq_right (fun hk ↦
-    hkj (contact_partner_unique hm hk hj))) (by simp), ite_eq_left hj]
+    hkj (hm.partner_unique hk hj))) (by simp), ite_eq_left hj]
   abel
 
 /-- The two velocities at a matched contact agree with the oriented pair scattering rule. -/
@@ -385,24 +385,14 @@ theorem measurePreserving_reversal (ε : ℝ) :
 /-- Scattering preserves the phase volume restricted to closed hard-core configurations. -/
 theorem measurePreserving_contactScatter_hardCoreSet (ε : ℝ) :
     MeasurePreserving (contactScatter (X := X) (N := N) d ε)
-      (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) := by
-  have hpre : contactScatter (X := X) d ε ⁻¹' hardCoreSet ε N = hardCoreSet ε N := by
-    ext Z
-    simp only [mem_preimage, mem_hardCoreSet_iff, contactScatter_fst]
-  simpa only [hpre, volume_pi, Measure.volume_eq_prod X (EuclideanSpace ℝ (Fin d))] using
-    (measurePreserving_contactScatter (d := d) (X := X) (N := N) ε).restrict_preimage
-      (isClosed_hardCoreSet ε N).measurableSet
+      (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) :=
+  (measurePreserving_contactScatter ε).restrict_hardCoreSet (contactScatter_fst ε)
 
 /-- Time reversal preserves the phase volume restricted to closed hard-core configurations. -/
 theorem measurePreserving_reversal_hardCoreSet (ε : ℝ) :
     MeasurePreserving (reversal (X := X) (N := N) d ε)
-      (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) := by
-  have hpre : reversal (X := X) d ε ⁻¹' hardCoreSet ε N = hardCoreSet ε N := by
-    ext Z
-    simp only [mem_preimage, mem_hardCoreSet_iff, reversal_fst]
-  simpa only [hpre, volume_pi, Measure.volume_eq_prod X (EuclideanSpace ℝ (Fin d))] using
-    (measurePreserving_reversal (d := d) (X := X) (N := N) ε).restrict_preimage
-      (isClosed_hardCoreSet ε N).measurableSet
+      (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) :=
+  (measurePreserving_reversal ε).restrict_hardCoreSet (reversal_fst ε)
 
 end
 

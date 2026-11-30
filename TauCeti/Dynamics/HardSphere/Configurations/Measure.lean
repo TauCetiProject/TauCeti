@@ -14,6 +14,8 @@ public import Mathlib.MeasureTheory.Group.Measure
 
 Permuting the labels preserves product volume and either hard-core condition,
 so it preserves the restriction of product volume to each configuration set.
+Any volume-preserving phase map fixing every position likewise preserves the restriction to the
+closed hard-core set, and negating velocities preserves product volume.
 -/
 
 public section
@@ -43,6 +45,30 @@ theorem measurePreserving_relabel_openHardCoreSet (e : Equiv.Perm (Fin N)) :
     (comp_mem_openHardCoreSet_iff e.symm)
 
 end HardSphere
+
+namespace MeasureTheory.MeasurePreserving
+
+open _root_.HardSphere
+
+variable {X V : Type*} [MeasureSpace X] [MeasureSpace V] {ε : ℝ} {N : ℕ}
+  [PseudoMetricSpace X] [TopologicalSpace V] [OpensMeasurableSpace (Fin N → X × V)]
+
+/-- A volume-preserving phase map that fixes every position preserves the product measure
+restricted to the closed hard-core set. -/
+theorem restrict_hardCoreSet {f : (Fin N → X × V) → Fin N → X × V}
+    (hf : MeasurePreserving f
+      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod (volume : Measure V))
+      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod (volume : Measure V)))
+    (hpos : ∀ Z i, (f Z i).1 = (Z i).1) :
+    MeasurePreserving f (volume.restrict (hardCoreSet ε N))
+      (volume.restrict (hardCoreSet ε N)) := by
+  have hpre : f ⁻¹' hardCoreSet ε N = hardCoreSet ε N := by
+    ext Z
+    simp only [Set.mem_preimage, mem_hardCoreSet_iff, hpos]
+  simpa only [hpre, volume_pi, Measure.volume_eq_prod X V] using
+    hf.restrict_preimage (isClosed_hardCoreSet ε N).measurableSet
+
+end MeasureTheory.MeasurePreserving
 
 
 namespace TauCeti.HardSphere
