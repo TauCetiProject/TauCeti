@@ -109,8 +109,8 @@ theorem jacobiCoeff_zero_snd (α β : R) (i : ℕ) :
     jacobiCoeff α β i 0 = ((1 : ℚ) / i.factorial) • (ascPochhammer R i).smeval (β + 1) := by
   rw [jacobiCoeff_swap, jacobiCoeff_zero_fst]
 
-/-- The coefficient of the constant polynomial `P₀^{(α,β)} = 1`. -/
-@[simp]
+/-- The coefficient of the constant polynomial `P₀^{(α,β)} = 1`. It is not a `simp` lemma, since
+`simp` proves it from `Polynomial.jacobiCoeff_zero_snd`. -/
 theorem jacobiCoeff_zero_zero (α β : R) : jacobiCoeff α β 0 0 = 1 := by
   simp [jacobiCoeff_def]
 
