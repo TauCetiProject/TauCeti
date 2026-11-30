@@ -19,7 +19,8 @@ transvections. The proof clears denominators to apply Mathlib's diagonal-transve
 over the fraction field.
 
 The file also records the action `Matrix.toLin'_transvection_single` of a transvection on the
-standard basis vectors, and `Matrix.exists_map_diagonal_mul_transvection_mul_diagonal`, which
+standard basis vectors, and
+`TauCeti.exists_map_diagonal_mul_transvection_mul_diagonal_eq_smul_transvection`, which
 writes a scalar multiple of a transvection over a field `K` with entry `x / t` as the image of a
 transvection over `A` with entry `x` between two diagonal matrices with nonzero entries.
 -/
@@ -40,12 +41,18 @@ theorem toLin'_transvection_single {n A : Type*} [Fintype n] [DecidableEq n] [Co
     simp [transvection, Matrix.single_apply, Matrix.one_apply, h, Pi.single_apply]
   all_goals grind
 
+end Matrix
+
+namespace TauCeti
+
+open Matrix
+
 /-- Up to the scalar `t`, the transvection over a field `K` with entry `x / t` is the image of a
 transvection over `A` with entry `x`, multiplied on both sides by diagonal matrices with nonzero
 entries. -/
-theorem exists_map_diagonal_mul_transvection_mul_diagonal {A K ι : Type*} [CommRing A]
-    [Field K] [Algebra A K] [Fintype ι] [DecidableEq ι] {i j : ι} (hij : i ≠ j) (x : A) {t : A}
-    (ht : algebraMap A K t ≠ 0) :
+theorem exists_map_diagonal_mul_transvection_mul_diagonal_eq_smul_transvection {A K ι : Type*}
+    [CommRing A] [Field K] [Algebra A K] [Fintype ι] [DecidableEq ι] {i j : ι} (hij : i ≠ j)
+    (x : A) {t : A} (ht : algebraMap A K t ≠ 0) :
     ∃ u v : ι → A, (∀ k, u k ≠ 0) ∧ (∀ k, v k ≠ 0) ∧
       (diagonal u * transvection i j x * diagonal v).map (algebraMap A K) =
         algebraMap A K t • transvection i j (algebraMap A K x / algebraMap A K t) := by
@@ -66,6 +73,10 @@ theorem exists_map_diagonal_mul_transvection_mul_diagonal {A K ι : Type*} [Comm
     · obtain ⟨rfl, rfl⟩ := h
       simp [hab, mul_div_cancel₀ _ ht]
     · simp [hab, h]
+
+end TauCeti
+
+namespace Matrix
 
 section Rigidity
 
@@ -104,7 +115,8 @@ theorem eq_zero_of_map_mul_of_diagonal_of_transvection {G : Type*}
   have hgood_transvec : ∀ (i j : ι), i ≠ j → ∀ c : K, Good (transvection i j c) := by
     intro i j hij c
     obtain ⟨x, t, ht, rfl⟩ := IsFractionRing.div_surjective (A := A) c
-    obtain ⟨u, v, hu, hv, huv⟩ := exists_map_diagonal_mul_transvection_mul_diagonal (K := K) hij x
+    obtain ⟨u, v, hu, hv, huv⟩ :=
+      TauCeti.exists_map_diagonal_mul_transvection_mul_diagonal_eq_smul_transvection (K := K) hij x
       (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors ht)
     have hT : (transvection i j x).det ≠ 0 := by
       rw [det_transvection_of_ne _ _ hij]; exact one_ne_zero
