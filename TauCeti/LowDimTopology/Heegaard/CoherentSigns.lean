@@ -407,8 +407,10 @@ noncomputable def quotientRangeCoboundaryEquiv (x : H.Generator)
 theorem quotientRangeCoboundaryEquiv_mk (x : H.Generator)
     (hx : ∀ y, ∃ D, H.IsDomainBetween x y D ∧ ∀ z, D (H.basepoint z) = 0)
     (s : H.CoherentSigns) :
-    quotientRangeCoboundaryEquiv x hx (QuotientGroup.mk s) = character x s :=
-  (rfl)
+    quotientRangeCoboundaryEquiv x hx (QuotientGroup.mk s) = character x s := by
+  rw [quotientRangeCoboundaryEquiv, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+    QuotientGroup.quotientKerEquivOfSurjective, QuotientGroup.quotientKerEquivOfRightInverse_apply,
+    QuotientGroup.kerLift_mk]
 
 /-- The inverse of the classification sends a character `ψ` to the class of its coherent sign
 system `ofCharacter r ψ`, for any reference domains `r`. -/
