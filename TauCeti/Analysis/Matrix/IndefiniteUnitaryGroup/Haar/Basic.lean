@@ -14,7 +14,6 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import TauCeti.MeasureTheory.Measure.Haar.ZeroLocus
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
 import Mathlib.MeasureTheory.Group.LIntegral
-import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 
 /-!
 # The Cayley measure is a Haar measure on the unitary group of a Hermitian form
@@ -66,8 +65,6 @@ entries; measures and statements use the topology of entries.
   Cayley measure is invariant under left multiplication, inversion and right multiplication;
   invariance under inversion only needs `μ` to be invariant under negation.
 * `Matrix.unitaryGroupOf.isHaarMeasure_cayleyMeasure`: it is a Haar measure.
-* `Matrix.unitaryGroupOf.measurePreserving_mul_left_volume`: for invertible `A`, left
-  multiplication by an element of `U(A)` preserves Lebesgue measure on matrices.
 
 ## Provenance
 
@@ -543,25 +540,6 @@ theorem isHaarMeasure_cayleyMeasure (hA : A.IsHermitian) (hA' : IsUnit A) :
         _ < ∞ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hK₀.measure_lt_top
 
 end Invariance
-
-/-- **`U(A)` preserves Lebesgue measure on matrices**: for invertible `A`, left multiplication by
-an element of the unitary group of `A` preserves the product Lebesgue measure on `Matrix n κ ℂ`,
-since its determinant has absolute value one. -/
-theorem measurePreserving_mul_left_volume {κ : Type*} [Fintype κ] {A : Matrix n n ℂ}
-    (hA' : IsUnit A) (g : unitaryGroupOf A) :
-    MeasurePreserving (fun Y : Matrix n κ ℂ ↦ ((g : GL n ℂ) : Matrix n n ℂ) * Y) := by
-  classical
-  have hmeas : Measurable fun Y : Matrix n κ ℂ ↦ ((g : GL n ℂ) : Matrix n n ℂ) * Y :=
-    (continuous_const.matrix_mul continuous_id).measurable
-  have hg : ‖((g : GL n ℂ) : Matrix n n ℂ).det‖ₑ = 1 := by
-    rw [← ofReal_norm, CStarRing.norm_of_mem_unitary
-      (det_mem_unitary_of_mem_unitaryGroupOf hA' g.property), ENNReal.ofReal_one]
-  refine ⟨hmeas, Measure.ext_of_lintegral _ fun K hK ↦ ?_⟩
-  rw [lintegral_map hK hmeas]
-  have h := lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul
-    ((isUnit_iff_isUnit_det _).1 (g : GL n ℂ).isUnit).ne_zero (det_one (n := κ) (R := ℂ) ▸
-      one_ne_zero) K
-  simpa [hg] using h.symm
 
 end unitaryGroupOf
 end Matrix
