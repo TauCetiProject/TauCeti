@@ -1,0 +1,104 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
+public import Mathlib.Topology.Algebra.Module.Equiv.Prod
+
+/-!
+# Reindexing the weight model
+
+The weight model `ℂ^ι = EuclideanSpace ℝ ι × EuclideanSpace ℝ ι` of a torus action at a fixed
+point (`TauCeti.weightRotation`, `TauCeti.weightMomentMap`) depends on its index set only up to
+relabelling. For an equivalence `e : ι ≃ κ`, the coordinate permutation
+`TauCeti.weightReindex e : ℂ^ι ≃ ℂ^κ` sends the coordinate `z_i` to the coordinate `e i`. It
+preserves the standard symplectic form and the squared radius `‖q‖² + ‖p‖²`, and it carries the
+weight model with weights `α` to the weight model with the relabelled weights `α ∘ e.symm`: it
+intertwines the rotations by the angles `θ` and `θ ∘ e.symm`, and the moment maps of `α` and of
+`α ∘ e.symm`.
+
+This is how two weight normal forms with the same weights, listed in different orders, are
+compared.
+
+## Main definitions
+
+* `TauCeti.weightReindex e`: the coordinate permutation `ℂ^ι ≃ ℂ^κ` along `e : ι ≃ κ`.
+
+## Main results
+
+* `TauCeti.stdSymplecticForm_weightReindex`: it preserves the standard symplectic form.
+* `TauCeti.norm_fst_sq_add_norm_snd_sq_weightReindex`: it preserves the squared radius.
+* `TauCeti.weightReindex_weightRotation`: it intertwines the rotations by `θ` and `θ ∘ e.symm`.
+* `TauCeti.weightMomentMap_weightReindex`: it intertwines the moment maps of `α` and
+  `α ∘ e.symm`.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+variable {ι κ : Type*} {𝔱 : Type*} [NormedAddCommGroup 𝔱] [NormedSpace ℝ 𝔱]
+
+/-- **Reindexing the weight model.** The coordinate permutation `ℂ^ι ≃ ℂ^κ` along `e : ι ≃ κ`,
+sending the coordinate `z_i = (q_i, p_i)` of a point to the coordinate `e i` of its image. -/
+def weightReindex [Fintype ι] [Fintype κ] (e : ι ≃ κ) :
+    (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ≃L[ℝ] EuclideanSpace ℝ κ × EuclideanSpace ℝ κ :=
+  (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).toContinuousLinearEquiv.prodCongr
+    (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e).toContinuousLinearEquiv
+
+variable [Fintype ι] [Fintype κ] (e : ι ≃ κ)
+
+/-- The coordinate `k` of the first component of the reindexed point is the coordinate
+`e.symm k` of the original point. -/
+@[simp]
+theorem weightReindex_apply_fst (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (k : κ) :
+    (weightReindex e x).1 k = x.1 (e.symm k) := by
+  simp [weightReindex, LinearIsometryEquiv.piLpCongrLeft_apply]
+
+/-- The coordinate `k` of the second component of the reindexed point is the coordinate
+`e.symm k` of the original point. -/
+@[simp]
+theorem weightReindex_apply_snd (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (k : κ) :
+    (weightReindex e x).2 k = x.2 (e.symm k) := by
+  simp [weightReindex, LinearIsometryEquiv.piLpCongrLeft_apply]
+
+/-- The inverse of the reindexing along `e` is the reindexing along `e.symm`. -/
+@[simp]
+theorem weightReindex_symm : (weightReindex e).symm = weightReindex e.symm := by
+  ext x k <;> simp [weightReindex, LinearIsometryEquiv.piLpCongrLeft_symm,
+    LinearIsometryEquiv.piLpCongrLeft_apply]
+
+/-- **Reindexing preserves the standard symplectic form.** -/
+theorem stdSymplecticForm_weightReindex (x y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    stdSymplecticForm (weightReindex e x) (weightReindex e y) = stdSymplecticForm x y := by
+  simp only [stdSymplecticForm_apply, weightReindex, ContinuousLinearEquiv.prodCongr_apply,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.inner_map_map]
+
+/-- **Reindexing preserves the squared radius** `‖q‖² + ‖p‖²`. -/
+@[simp]
+theorem norm_fst_sq_add_norm_snd_sq_weightReindex (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    ‖(weightReindex e x).1‖ ^ 2 + ‖(weightReindex e x).2‖ ^ 2 = ‖x.1‖ ^ 2 + ‖x.2‖ ^ 2 := by
+  simp only [weightReindex, ContinuousLinearEquiv.prodCongr_apply,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map]
+
+/-- **Reindexing intertwines the rotations**: rotating the coordinate `z_i` by the angle `θ i`
+and then reindexing along `e` is rotating the coordinate `e i` of the reindexed point by the same
+angle. -/
+theorem weightReindex_weightRotation (θ : ι → ℝ) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightReindex e (weightRotation θ x) = weightRotation (θ ∘ e.symm) (weightReindex e x) := by
+  ext k <;> simp
+
+/-- **Reindexing intertwines the moment maps**: the moment map of the relabelled weights
+`α ∘ e.symm` at the reindexed point is the moment map of `α` at the original point. -/
+theorem weightMomentMap_weightReindex (α : ι → StrongDual ℝ 𝔱)
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightMomentMap (α ∘ e.symm) (weightReindex e x) = weightMomentMap α x := by
+  rw [weightMomentMap_def, weightMomentMap_def]
+  exact (Fintype.sum_equiv e.symm _ _ fun k ↦ by simp)
+
+end TauCeti

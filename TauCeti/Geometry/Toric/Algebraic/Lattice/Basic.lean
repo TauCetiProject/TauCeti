@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Basis.NonnegRepr
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import Mathlib.Topology.DiscreteSubset
@@ -87,6 +88,9 @@ forcing the integral and real ranks to agree.
 * `TauCeti.Toric.IsIntegralLattice.isZLattice_weightLattice`: the weight lattice is discrete,
   hence a `ZLattice` in Mathlib's sense, with `ℤ`-basis
   `TauCeti.Toric.IsIntegralLattice.weightLatticeBasis` given by the dual basis.
+* `TauCeti.Toric.IsIntegralLattice.exists_equiv_apply_eq_of_eventually_forall_le_iff`: the
+  simplicial cone `{y | ⟨y, i(b k)⟩ ≤ ⟨v, i(b k)⟩ for all k}` of a `ℤ`-basis `b`, near its apex
+  `v`, determines the basis up to reindexing.
 
 ## Implementation notes
 
@@ -630,6 +634,54 @@ theorem isZLattice_weightLattice :
   refine ⟨?_⟩
   rw [← h.span_dualBasis (Module.Free.chooseBasis ℤ N)]
   exact ZSpan.span_top _
+
+/-- The dual basis of `b` reads off the coordinates in `b` of a lattice vector. -/
+theorem dualBasis_apply_apply_eq_repr (b : Basis κ ℤ N) (j : κ) (m : N) :
+    h.dualBasis b j (i m) = b.repr m j := by
+  have := Fintype.ofFinite κ
+  classical
+  conv_lhs => rw [← b.sum_repr m, map_sum, map_sum]
+  simp only [map_zsmul, dualBasis_apply_apply, zsmul_eq_mul, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+
+open Filter Topology in
+include h in
+/-- If near `v` the simplicial cone of `b` lies in that of `b'`, then every vector of `b'` has
+nonnegative coordinates in `b`: the points `v - t • δ_k` of the cone of `b`, for the dual basis
+`δ` of `b` and small `t > 0`, lie in the cone of `b'`. -/
+private theorem repr_nonneg_of_eventually_forall_le_imp {κ' : Type*} (b : Basis κ ℤ N)
+    (b' : Basis κ' ℤ N) {v : StrongDual ℝ V}
+    (hv : ∀ᶠ y in 𝓝 v, (∀ k, y (i (b k)) ≤ v (i (b k))) → ∀ l, y (i (b' l)) ≤ v (i (b' l)))
+    (l : κ') (k : κ) : 0 ≤ b.repr (b' l) k := by
+  classical
+  have hlim : Tendsto (fun t : ℝ ↦ v - t • h.dualBasis b k) (𝓝[>] 0) (𝓝 v) := by
+    have hc : Continuous fun t : ℝ ↦ v - t • h.dualBasis b k := by fun_prop
+    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  obtain ⟨t, ht, ht0⟩ := ((hlim.eventually hv).and self_mem_nhdsWithin).exists
+  have h1 := ht (fun k' ↦ ?_) l
+  · simp only [sub_apply, smul_apply, smul_eq_mul,
+      dualBasis_apply_apply_eq_repr, sub_le_self_iff] at h1
+    exact_mod_cast nonneg_of_mul_nonneg_right h1 (Set.mem_Ioi.1 ht0)
+  · simp only [sub_apply, smul_apply, smul_eq_mul,
+      dualBasis_apply_apply, sub_le_self_iff]
+    split_ifs
+    · exact mul_nonneg (Set.mem_Ioi.1 ht0).le zero_le_one
+    · rw [mul_zero]
+
+open Filter Topology in
+include h in
+/-- **The cone of a smooth vertex determines its lattice basis.** If near a point `v` of `V*` the
+simplicial cones `{y | ⟨y, i(b k)⟩ ≤ ⟨v, i(b k)⟩ for all k}` and
+`{y | ⟨y, i(b' l)⟩ ≤ ⟨v, i(b' l)⟩ for all l}` of two `ℤ`-bases `b` and `b'` of the lattice agree,
+then `b` and `b'` consist of the same vectors: `b' (e k) = b k` for an equivalence `e` of their
+index sets. -/
+theorem exists_equiv_apply_eq_of_eventually_forall_le_iff {κ' : Type*} [Finite κ']
+    (b : Basis κ ℤ N) (b' : Basis κ' ℤ N) {v : StrongDual ℝ V}
+    (hv : ∀ᶠ y in 𝓝 v, (∀ k, y (i (b k)) ≤ v (i (b k))) ↔ ∀ l, y (i (b' l)) ≤ v (i (b' l))) :
+    ∃ e : κ ≃ κ', ∀ k, b' (e k) = b k :=
+  Basis.exists_equiv_apply_eq_of_repr_nonneg b b'
+    (repr_nonneg_of_eventually_forall_le_imp h b b' (hv.mono fun _ hy ↦ hy.1))
+    (repr_nonneg_of_eventually_forall_le_imp h b' b (hv.mono fun _ hy ↦ hy.2))
 
 end IsIntegralLattice
 
