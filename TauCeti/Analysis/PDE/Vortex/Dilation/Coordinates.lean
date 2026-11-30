@@ -51,8 +51,6 @@ the physical coordinate `y`, the dilation by `t = √(2r)`, are compared in the 
 
 ## Main declarations
 
-* `TauCeti.Vortex.SobolevFieldSpace.reference`: the reference field `x_m` as a continuous field of
-  `A_m^s`, with coordinates `0`.
 * `TauCeti.Vortex.SobolevFieldSpace.dilate`: the dilation of a continuous field of `A_m^s`.
 * `TauCeti.Vortex.SobolevFieldSpace.subRef_dilate`: its coordinates.
 * `TauCeti.Vortex.SobolevFieldSpace.norm_subRef_dilate_sub_subRef_dilate_sq_le`,
@@ -78,41 +76,14 @@ namespace SobolevFieldSpace
 
 variable {f : ContDiffBump (0 : ℝ)} {m : ℕ} {s t t' : ℝ}
 
-/-! ### The reference field -/
-
-variable (f m s) in
-/-- **The reference field `x_m` as a continuous field of `A_m^s`**, the base point of the
-coordinates of `A_m^s` (`SobolevFieldSpace.subRef_reference`). -/
-def reference : SobolevFieldSpace f m s :=
-  ⟨referenceField f m, referenceField_mem_framedFieldSpace f m s,
-    (contDiff_referenceField f m).continuous⟩
-
-@[simp]
-theorem coe_reference : ⇑(reference f m s) = referenceField f m :=
-  (rfl)
-
-/-- The coordinates of the reference field vanish. -/
-@[simp]
-theorem subRef_reference (h : 0 ≤ s) (j : Fin 4) : subRef (reference f m s) j = 0 := by
-  rw [subRef_eq_iff h, map_zero, toLp_zero]
-  exact (Lp.coeFn_zero ℂ 2 (volume : Measure ℂ)).trans (.of_forall fun z ↦ by simp)
-
 /-! ### Dilation of the continuous fields -/
 
 /-- **Dilation of the continuous fields of `A_m^s`.** For `t > 0`, the pullback `dilateField t x`
 of a continuous field `x` of `A_m^s` by `z ↦ t • z`, which multiplies the connection components
 by `t`, is a continuous field of `A_m^s`. -/
 def dilate (ht : 0 < t) (x : SobolevFieldSpace f m s) : SobolevFieldSpace f m s :=
-  ⟨dilateField t x, dilateField_mem_framedFieldSpace ht x.mem_framedFieldSpace, by
-    have hc (i : Fin 4) : Continuous fun z ↦ x (t • z) i :=
-      ((EuclideanSpace.proj i).continuous.comp x.continuous).comp (continuous_const_smul t)
-    have hc' (i : Fin 4) : Continuous fun z ↦ t * x (t • z) i := continuous_const.mul (hc i)
-    refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
-    fin_cases i
-    · simpa using hc' 0
-    · simpa using hc' 1
-    · simpa using hc 2
-    · simpa using hc 3⟩
+  ⟨dilateField t x, dilateField_mem_framedFieldSpace ht x.mem_framedFieldSpace,
+    x.continuous.dilateField t⟩
 
 @[simp]
 theorem coe_dilate (ht : 0 < t) (x : SobolevFieldSpace f m s) : ⇑(dilate ht x) = dilateField t x :=
@@ -167,6 +138,17 @@ theorem subRef_dilate_sub_subRef_dilate (h : 0 ≤ s) (ht : 0 < t) (x y : Sobole
         ENNReal.ofNat_ne_top s ht.ne' (subRef x j - subRef y j) := by
   rw [subRef_dilate h ht x, subRef_dilate h ht y, map_sub, smul_sub, add_sub_add_right_eq_sub]
 
+/-- **The norm of a dilated difference of coordinates.** For `s ≥ 0` and `t > 0`, the squared
+`H^s` norm of the difference of the coordinates `j` of two dilated fields is `c_j²` times that of
+the dilate of the difference of their coordinates, with `c_j = ![t, t, 1, 1] j`. -/
+theorem norm_subRef_dilate_sub_subRef_dilate_sq (h : 0 ≤ s) (ht : 0 < t)
+    (x y : SobolevFieldSpace f m s) (j : Fin 4) :
+    ‖subRef (dilate ht x) j - subRef (dilate ht y) j‖ ^ 2 =
+      ![t, t, 1, 1] j ^ 2 * ‖BesselPotentialSpace.dilate ℂ ENNReal.one_lt_two
+        ENNReal.ofNat_ne_top s ht.ne' (subRef x j - subRef y j)‖ ^ 2 := by
+  rw [subRef_dilate_sub_subRef_dilate h ht, norm_smul, mul_pow, Complex.norm_real,
+    Real.norm_eq_abs, sq_abs]
+
 /-- **Upper norm factor of a dilation.** For `s ≥ 0` and `t > 0`, the coordinates `j` of two
 dilated fields satisfy
 `‖x(t •)ⱼ - y(t •)ⱼ‖²_{H^s} ≤ c_j² t⁻² max 1 (t^(2s)) ‖xⱼ - yⱼ‖²_{H^s}`, with
@@ -175,12 +157,10 @@ theorem norm_subRef_dilate_sub_subRef_dilate_sq_le (h : 0 ≤ s) (ht : 0 < t)
     (x y : SobolevFieldSpace f m s) (j : Fin 4) :
     ‖subRef (dilate ht x) j - subRef (dilate ht y) j‖ ^ 2 ≤
       ![t, t, 1, 1] j ^ 2 * (t ^ 2)⁻¹ * max 1 (t ^ (2 * s)) * ‖subRef x j - subRef y j‖ ^ 2 := by
-  have hD := norm_dilate_sq_le (E := ℂ) (F := ℂ) (hp := ENNReal.one_lt_two)
-    (hp_top := ENNReal.ofNat_ne_top) (hc := ht.ne') (subRef x j - subRef y j)
-  rw [Complex.finrank_real_complex, abs_of_pos (pow_pos ht 2), abs_of_pos ht] at hD
-  rw [subRef_dilate_sub_subRef_dilate h ht, norm_smul, mul_pow, Complex.norm_real,
-    Real.norm_eq_abs, sq_abs, mul_assoc (_ ^ 2), mul_assoc (_ ^ 2)]
+  rw [norm_subRef_dilate_sub_subRef_dilate_sq h ht, mul_assoc (_ ^ 2), mul_assoc (_ ^ 2)]
   gcongr
+  simpa [abs_of_pos ht] using norm_dilate_sq_le (E := ℂ) (F := ℂ) (hp := ENNReal.one_lt_two)
+    (hp_top := ENNReal.ofNat_ne_top) (hc := ht.ne') (subRef x j - subRef y j)
 
 /-- **Lower norm factor of a dilation.** For `s ≥ 0` and `t > 0`, the coordinates `j` of two
 dilated fields satisfy
@@ -190,12 +170,11 @@ theorem le_norm_subRef_dilate_sub_subRef_dilate_sq (h : 0 ≤ s) (ht : 0 < t)
     (x y : SobolevFieldSpace f m s) (j : Fin 4) :
     ![t, t, 1, 1] j ^ 2 * (t ^ 2)⁻¹ * min 1 (t ^ (2 * s)) * ‖subRef x j - subRef y j‖ ^ 2 ≤
       ‖subRef (dilate ht x) j - subRef (dilate ht y) j‖ ^ 2 := by
-  have hD := min_mul_norm_sq_le_norm_dilate_sq (E := ℂ) (F := ℂ) (hp := ENNReal.one_lt_two)
-    (hp_top := ENNReal.ofNat_ne_top) (hc := ht.ne') (subRef x j - subRef y j)
-  rw [Complex.finrank_real_complex, abs_of_pos (pow_pos ht 2), abs_of_pos ht] at hD
-  rw [subRef_dilate_sub_subRef_dilate h ht, norm_smul, mul_pow, Complex.norm_real,
-    Real.norm_eq_abs, sq_abs, mul_assoc (_ ^ 2), mul_assoc (_ ^ 2)]
+  rw [norm_subRef_dilate_sub_subRef_dilate_sq h ht, mul_assoc (_ ^ 2), mul_assoc (_ ^ 2)]
   gcongr
+  simpa [abs_of_pos ht] using min_mul_norm_sq_le_norm_dilate_sq (E := ℂ) (F := ℂ)
+    (hp := ENNReal.one_lt_two) (hp_top := ENNReal.ofNat_ne_top) (hc := ht.ne')
+    (subRef x j - subRef y j)
 
 /-! ### The dilation as a homeomorphism -/
 

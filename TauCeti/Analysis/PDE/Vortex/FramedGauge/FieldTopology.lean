@@ -65,6 +65,8 @@ The continuity of the gauge action on `A_m^k` and the resulting Hausdorff quotie
   (`TauCeti.Vortex.SobolevFieldSpace.toZeroAtInfty_subRef_apply`).
 * `TauCeti.Vortex.SobolevFieldSpace.toFramedFieldSpace`: a continuous field as an element of
   `A_m^s`.
+* `TauCeti.Vortex.SobolevFieldSpace.reference`: the reference field `x_m` as a continuous field of
+  `A_m^s`, with coordinates `0` (`TauCeti.Vortex.SobolevFieldSpace.subRef_reference`).
 * `TauCeti.Vortex.SobolevFieldSpace.congrOrder`: the identity of fields between `A_m^s` and
   `A_m^s'` for equal orders `s = s'`, as a homeomorphism.
 
@@ -226,6 +228,30 @@ theorem subRef_eq_iff (h : 0 ≤ s) (x : SobolevFieldSpace f m s) (j : Fin 4) (e
   refine ⟨fun hxe ↦ hxe ▸ coeFn_toLp_inclusion_subRef h x j, fun he ↦ ?_⟩
   rw [subRef_eq_toBesselPotentialSpace x j (memSobolev_inclusionLp h e) (by rwa [← toLp_inclusion])]
   exact toBesselPotentialSpace_memSobolev_inclusionLp h e
+
+variable (f m s) in
+/-- **The reference field `x_m` as a continuous field of `A_m^s`**, the base point of the
+coordinates of `A_m^s` (`SobolevFieldSpace.subRef_reference`). -/
+def reference : SobolevFieldSpace f m s :=
+  ⟨referenceField f m, referenceField_mem_framedFieldSpace f m s,
+    (contDiff_referenceField f m).continuous⟩
+
+@[simp]
+theorem coe_reference : ⇑(reference f m s) = referenceField f m :=
+  (rfl)
+
+/-- As an element of `A_m^s`, the reference field is `x_m`. -/
+@[simp]
+theorem toFramedFieldSpace_reference :
+    (reference f m s).toFramedFieldSpace =
+      ⟨referenceField f m, referenceField_mem_framedFieldSpace f m s⟩ :=
+  (rfl)
+
+/-- The coordinates of the reference field vanish. -/
+@[simp]
+theorem subRef_reference (h : 0 ≤ s) (j : Fin 4) : subRef (reference f m s) j = 0 := by
+  rw [subRef_eq_iff h, map_zero, toLp_zero]
+  exact (Lp.coeFn_zero ℂ 2 (volume : Measure ℂ)).trans (.of_forall fun z ↦ by simp)
 
 /-- For `s ≥ 0`, a continuous field of `A_m^s` is determined by the coordinates of `x - x_m` in
 `H^s(ℂ)`. -/
