@@ -19,7 +19,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Mul
 /-!
 # Derivative of a matrix resolvent
 
-For a matrix family `A` differentiable at `x), the Fréchet derivative of the resolvent is
+For a matrix family `A` differentiable at `x`, the Fréchet derivative of the resolvent is
 `v ↦ -R * A' v * R`, where `R = (A x - z • 1)⁻¹` and the shifted matrix is invertible at
 `x`. For Hermitian `A` and `B`, the resolvent of `A + t • B` at a nonreal shift has
 derivative `-R * B * R` along the real parameter `t`.

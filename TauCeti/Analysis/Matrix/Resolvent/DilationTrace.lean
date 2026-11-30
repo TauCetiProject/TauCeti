@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Analysis.Matrix.Trace.Normalized
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.Polynomial.Eval.Defs
+import TauCeti.Algebra.Lie.Orthogonal.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
 import TauCeti.Data.Matrix.Block
@@ -62,17 +63,18 @@ theorem isHermitian_hermitianDilationCLM {n m K : Type*} [Fintype n] [Fintype m]
 
 variable {n m 𝕜 : Type*} [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m] [CommRing 𝕜]
 
+open LieAlgebra.Orthogonal in
 /-- The resolvents at opposite shifts of an off-diagonal block matrix differ by a sign and
 conjugation by the diagonal sign matrix, using the totalized inverse at singular shifts. -/
 theorem inv_fromBlocks_zero_add_smul_one (A : Matrix n m 𝕜) (B : Matrix m n 𝕜) (w : 𝕜) :
     (fromBlocks 0 A B 0 + w • 1)⁻¹ =
       -(fromBlocks 1 0 0 (-1) * (fromBlocks 0 A B 0 - w • 1)⁻¹ * fromBlocks 1 0 0 (-1)) := by
-  let J := fromBlocks (1 : Matrix n n 𝕜) 0 0 (-1 : Matrix m m 𝕜)
+  let J := indefiniteDiagonal n m 𝕜
   let H := fromBlocks 0 A B 0
-  have hJ : J * J = 1 := by simp [J, fromBlocks_multiply, fromBlocks_one]
-  have hJinv : J⁻¹ = J := inv_eq_left_inv hJ
+  have hJ : J * J = 1 := indefiniteDiagonal_mul_indefiniteDiagonal
+  have hJinv : J⁻¹ = J := inv_indefiniteDiagonal
   have hH : J * H * J = -H := by
-    simp [J, H, fromBlocks_multiply, fromBlocks_neg]
+    simp [J, H, indefiniteDiagonal_eq_fromBlocks, fromBlocks_multiply, fromBlocks_neg]
   have hS : J * (H - w • 1) * J = -(H + w • 1) := by
     calc
       _ = J * H * J - w • (J * J) := by
@@ -82,7 +84,7 @@ theorem inv_fromBlocks_zero_add_smul_one (A : Matrix n m 𝕜) (B : Matrix m n �
   rw [mul_inv_rev, mul_inv_rev, hJinv, ← Matrix.mul_assoc] at h
   have hneg : (-1 : Matrix (n ⊕ m) (n ⊕ m) 𝕜)⁻¹ = -1 := inv_eq_left_inv (by simp)
   rw [← neg_one_mul (H + w • 1), mul_inv_rev, hneg, Matrix.mul_neg, Matrix.mul_one] at h
-  simpa using congrArg Neg.neg h.symm
+  simpa [J, indefiniteDiagonal_eq_fromBlocks] using congrArg Neg.neg h.symm
 
 /-- The diagonal blocks of the resolvent of an off-diagonal matrix with square blocks
 have equal traces. This includes singular shifts, where the nonsingular inverse is zero. -/
@@ -120,7 +122,18 @@ theorem trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq
   dsimp only
   rw [inv_def, toBlocks₁₁_smul, toBlocks₂₂_smul, trace_smul, trace_smul, h]
 
-open Complex in
+/-- The trace of an off-diagonal block resolvent with square blocks is twice the trace of its
+upper-left block, including singular shifts under the totalized inverse. -/
+theorem trace_inv_fromBlocks_zero_sub_smul_one_eq_two_mul (A B : Matrix n n 𝕜) (w : 𝕜) :
+    let R := (fromBlocks 0 A B 0 - w • 1)⁻¹
+    R.trace = 2 * R.toBlocks₁₁.trace := by
+  intro R
+  calc
+    R.trace = R.toBlocks₁₁.trace + R.toBlocks₂₂.trace := by
+      conv_lhs => rw [← fromBlocks_toBlocks R, trace_fromBlocks]
+    _ = _ := by rw [← trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq A B w, two_mul]
+
+open Complex LieAlgebra.Orthogonal in
 /-- At a purely imaginary shift the trace of the Hermitian dilation resolvent is purely
 imaginary, with the totalized inverse at singular shifts. -/
 @[simp]
@@ -130,15 +143,15 @@ theorem re_trace_inv_fromBlocks_zero_conjTranspose_sub_smul_one
   let H := fromBlocks 0 A Aᴴ 0
   let w := (η : ℂ) * I
   let R := (H - w • 1)⁻¹
-  let J := fromBlocks (1 : Matrix n n ℂ) 0 0 (-1 : Matrix m m ℂ)
+  let J := indefiniteDiagonal n m ℂ
   have hH : Hᴴ = H := by
     simpa only [H, hermitianDilationCLM_apply] using (isHermitian_hermitianDilationCLM A).eq
   have hw : conj w = -w := by simp [w]
-  have hJ : J * J = 1 := by simp [J, fromBlocks_multiply, fromBlocks_one]
+  have hJ : J * J = 1 := indefiniteDiagonal_mul_indefiniteDiagonal
   have hR : Rᴴ = -(J * R * J) := by
     simp only [R, conjTranspose_nonsing_inv, conjTranspose_sub, conjTranspose_smul, hH,
       conjTranspose_one, ← starRingEnd_apply, hw, neg_smul, sub_neg_eq_add]
-    exact inv_fromBlocks_zero_add_smul_one A Aᴴ w
+    simpa only [J, indefiniteDiagonal_eq_fromBlocks] using inv_fromBlocks_zero_add_smul_one A Aᴴ w
   have h := congrArg (fun M : Matrix (n ⊕ m) (n ⊕ m) ℂ ↦ M.trace.re) hR
   rw [trace_conjTranspose, trace_neg, trace_mul_cycle, hJ, Matrix.one_mul] at h
   simp only [Complex.star_def, Complex.conj_re, Complex.neg_re] at h
@@ -196,9 +209,8 @@ theorem normalizedTraceCLM_inv_fromBlocks_zero_sub_smul_one_eq (A B : Matrix n n
     let R := (fromBlocks 0 A B 0 - w • 1)⁻¹
     normalizedTraceCLM R = normalizedTraceCLM R.toBlocks₁₁ := by
   intro R
-  have htrace : R.trace = R.toBlocks₁₁.trace + R.toBlocks₂₂.trace := by
-    conv_lhs => rw [← fromBlocks_toBlocks R, trace_fromBlocks]
-  rw [← trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq A B w, ← two_mul] at htrace
+  have htrace : R.trace = 2 * R.toBlocks₁₁.trace :=
+    trace_inv_fromBlocks_zero_sub_smul_one_eq_two_mul A B w
   rw [normalizedTraceCLM_apply, normalizedTraceCLM_apply, htrace, Fintype.card_sum,
     Nat.cast_add, ← two_mul]
   by_cases hn : (Fintype.card n : K) = 0

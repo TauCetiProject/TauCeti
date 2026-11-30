@@ -447,10 +447,8 @@ theorem mul_integral_ginibreComplex_dilationResolvent_eq {n : ℕ}
       Continuous.integrable_trace_smul_inv_sub_smul_one (by fun_prop)
         (isHermitian_ginibreDilation D a) (by simpa using hw)
     refine (ht.fun_smul (2 : ℂ)⁻¹).congr (.of_forall fun G ↦ ?_)
-    have htrace : (R G).trace = 2 * (R G).toBlocks₁₁.trace := by
-      have hblocks : (R G).toBlocks₁₁.trace = (R G).toBlocks₂₂.trace :=
-        trace_toBlocks₁₁_inv_fromBlocks_zero_sub_smul_one_eq _ _ w
-      conv_lhs => rw [← fromBlocks_toBlocks (R G), trace_fromBlocks, ← hblocks, ← two_mul]
+    have htrace : (R G).trace = 2 * (R G).toBlocks₁₁.trace :=
+      trace_inv_fromBlocks_zero_sub_smul_one_eq_two_mul _ _ w
     simp only [C, htrace, smul_smul, inv_mul_cancel_left₀ (two_ne_zero : (2 : ℂ) ≠ 0)]
   have hsum : (∫ G, N G * R G ∂P) = -((a : ℂ) ^ 2) • ∫ G, C G ∂P := by
     ext i k

@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Matrix.Resolvent.Basic
+public import TauCeti.Analysis.Matrix.Trace.Normalized
 
 import TauCeti.Topology.Instances.Matrix
 
@@ -14,6 +15,7 @@ import TauCeti.Topology.Instances.Matrix
 
 The normalized resolvent trace is continuous along continuous matrix families wherever
 the shifted matrices are invertible. This includes Hermitian families at nonreal parameters.
+Over an `RCLike` field, it is the bundled normalized trace applied to the resolvent.
 -/
 
 public section
@@ -29,6 +31,12 @@ noncomputable def normalizedResolventTrace {n 𝕜 : Type*} [Fintype n] [Decidab
 theorem normalizedResolventTrace_def {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [Field 𝕜]
     (A : Matrix n n 𝕜) (z : 𝕜) :
     A.normalizedResolventTrace z = (Fintype.card n : 𝕜)⁻¹ * (A - z • 1)⁻¹.trace := (rfl)
+
+/-- The normalized resolvent trace is the bundled normalized trace of the shifted inverse. -/
+theorem normalizedResolventTrace_eq_normalizedTraceCLM {n 𝕜 : Type*} [Fintype n]
+    [DecidableEq n] [RCLike 𝕜] (A : Matrix n n 𝕜) (z : 𝕜) :
+    A.normalizedResolventTrace z = normalizedTraceCLM (A - z • 1)⁻¹ := by
+  rw [normalizedResolventTrace_def, normalizedTraceCLM_apply]
 
 /-- For a matrix indexed by a sum, the normalizing dimension is the sum of the two
 index cardinalities. -/
