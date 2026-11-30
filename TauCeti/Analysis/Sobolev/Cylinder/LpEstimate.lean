@@ -193,10 +193,7 @@ private theorem exists_setLIntegral_jet_le {p : ℝ≥0} (hp : 1 < p) :
     (ENNReal.rpow_ne_top_of_nonneg (by linarith) (by simp)) hA) (by simp), fun ξ hξ hper c ↦ ?_⟩
   -- The translate `u` of `ξ`, read on `ℂ`.
   set u : ℂ → F := ξ ∘ translateChart c
-  have hu : ContDiff ℝ 1 u := hξ.comp <| by
-    rw [show (translateChart c : ℂ → ℝ × ℝ) = fun w ↦ equivRealProdCLM w + ((c, 0) : ℝ × ℝ) from
-      funext fun w ↦ by simp]
-    exact equivRealProdCLM.contDiff.add contDiff_const
+  have hu : ContDiff ℝ 1 u := hξ.comp (contDiff_translateChart c)
   have hd₁ (w : ℂ) := fderiv_comp_translateChart_one ξ c w
   have hd₂ (w : ℂ) := fderiv_comp_translateChart_I ξ c w
   simp only [translateChart_apply] at hd₁ hd₂

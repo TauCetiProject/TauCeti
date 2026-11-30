@@ -208,6 +208,18 @@ theorem translateChart_symm_apply (c : ℝ) (z : ℝ × ℝ) :
   rw [Homeomorph.symm_apply_eq]
   simp [translateChart]
 
+/-- The real part of the inverse of the translated chart at `z` is `z.1 - c`. -/
+@[simp]
+theorem translateChart_symm_apply_re (c : ℝ) (z : ℝ × ℝ) :
+    ((translateChart c).symm z).re = z.1 - c := by
+  simp [translateChart_symm_apply]
+
+/-- The imaginary part of the inverse of the translated chart at `z` is `z.2`. -/
+@[simp]
+theorem translateChart_symm_apply_im (c : ℝ) (z : ℝ × ℝ) :
+    ((translateChart c).symm z).im = z.2 := by
+  simp [translateChart_symm_apply]
+
 /-- The translated chart `w ↦ (w.re + c, w.im)` preserves Lebesgue measure. -/
 theorem measurePreserving_translateChart (c : ℝ) :
     MeasurePreserving (translateChart c) volume volume := by

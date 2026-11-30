@@ -52,8 +52,11 @@ annihilating an operator on compactly supported test maps. This file passes betw
   jet of the periodization of `ξ` (`TauCeti.integral_eq_setIntegral_tsum_add_zsmul`).
 
 * **Complex coordinates.** Reading the plane in the complex coordinate `w` through the translated
-  chart `w ↦ (w.re + c, w.im)` (`TauCeti.translateChart`), the derivatives of a map along `1` and
-  `I` are its partial derivatives `∂s` and `∂t` (`TauCeti.fderiv_comp_translateChart_one`,
+  chart `w ↦ (w.re + c, w.im)` (`TauCeti.translateChart`), which is smooth with smooth inverse
+  (`TauCeti.contDiff_translateChart`, `TauCeti.contDiff_translateChart_symm`), the derivative of a
+  map along `v` is its derivative along `(v.re, v.im)`
+  (`TauCeti.fderiv_comp_translateChart_apply`); in particular its derivatives along `1` and `I`
+  are its partial derivatives `∂s` and `∂t` (`TauCeti.fderiv_comp_translateChart_one`,
   `TauCeti.fderiv_comp_translateChart_I`).
 
 For the linearized Floer operator along a Floer cylinder this says that a cokernel element of the
@@ -269,22 +272,38 @@ private theorem comp_translateChart_eq {X : Type*} (ξ : ℝ × ℝ → X) (c : 
     ξ ∘ translateChart c = (fun z ↦ ξ (z + ((c, 0) : ℝ × ℝ))) ∘ equivRealProdCLM :=
   funext fun w ↦ by simp
 
+/-- The translated chart `w ↦ (w.re + c, w.im)` is smooth. -/
+theorem contDiff_translateChart (c : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (translateChart c) := by
+  rw [← Function.id_comp (translateChart c), comp_translateChart_eq]
+  exact (contDiff_id.add contDiff_const).comp equivRealProdCLM.contDiff
+
+/-- The inverse `z ↦ (z.1 - c) + z.2 i` of the translated chart is smooth. -/
+theorem contDiff_translateChart_symm (c : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (translateChart c).symm := by
+  rw [funext (translateChart_symm_apply c)]
+  exact equivRealProdCLM.symm.contDiff.comp (contDiff_id.sub contDiff_const)
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- In the translated chart `w ↦ (w.re + c, w.im)`, the derivative of `ξ` along `v` is the
+derivative of `ξ` along `(v.re, v.im)`. -/
+theorem fderiv_comp_translateChart_apply (ξ : ℝ × ℝ → E) (c : ℝ) (w v : ℂ) :
+    fderiv ℝ (ξ ∘ translateChart c) w v = fderiv ℝ ξ (translateChart c w) (v.re, v.im) := by
+  rw [comp_translateChart_eq, ContinuousLinearEquiv.comp_right_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, fderiv_comp_add_right]
+  simp
 
 /-- In the translated chart `w ↦ (w.re + c, w.im)`, the derivative of `ξ` along `1` is its partial
 derivative `∂s ξ`. -/
 theorem fderiv_comp_translateChart_one (ξ : ℝ × ℝ → E) (c : ℝ) (w : ℂ) :
     fderiv ℝ (ξ ∘ translateChart c) w 1 = fderiv ℝ ξ (translateChart c w) (1, 0) := by
-  rw [comp_translateChart_eq, ContinuousLinearEquiv.comp_right_fderiv,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, fderiv_comp_add_right]
-  simp
+  simp [fderiv_comp_translateChart_apply]
 
 /-- In the translated chart `w ↦ (w.re + c, w.im)`, the derivative of `ξ` along `I` is its partial
 derivative `∂t ξ`. -/
 theorem fderiv_comp_translateChart_I (ξ : ℝ × ℝ → E) (c : ℝ) (w : ℂ) :
     fderiv ℝ (ξ ∘ translateChart c) w I = fderiv ℝ ξ (translateChart c w) (0, 1) := by
-  rw [comp_translateChart_eq, ContinuousLinearEquiv.comp_right_fderiv,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, fderiv_comp_add_right]
-  simp
+  simp [fderiv_comp_translateChart_apply]
 
 end TauCeti

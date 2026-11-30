@@ -75,9 +75,8 @@ along `1` and `I`. -/
 private theorem jet_comp_translateChart_symm (φ : ℂ → V) (c : ℝ) (w : ℂ) :
     jet (φ ∘ (translateChart c).symm) (translateChart c w) =
       (φ w, fderiv ℝ φ w 1, fderiv ℝ φ w I) := by
-  rw [jet_apply, ← fderiv_comp_translateChart_one, ← fderiv_comp_translateChart_I,
-    Function.comp_assoc, Homeomorph.symm_comp_self, Function.comp_id, Function.comp_apply,
-    Homeomorph.symm_apply_apply]
+  rw [jet_apply, ← fderiv_comp_translateChart_one, ← fderiv_comp_translateChart_I]
+  simp [Function.comp_assoc, -translateChart_apply]
 
 /-- The formal adjoint of `∂s + J₀ᵀ ∂t - B_tᵀ` is `-(∂s + J₀ ∂t + B_t)`, the operator `D` of
 `TauCeti.firstOrderJetCoeff` with the sign reversed. -/
@@ -122,11 +121,7 @@ private theorem isWeakCRSolution_comp_translateChart {J₀ : V →L[ℝ] V} {B :
   have hφ := φ.contDiff
   -- The test function `φ`, read on the plane, is a compactly supported smooth map `ψ`.
   set ψ : ℝ × ℝ → V := (φ : ℂ → V) ∘ (translateChart c).symm
-  have hψ : ContDiff ℝ 2 ψ := by
-    have hs : ContDiff ℝ 2 (translateChart c).symm := by
-      rw [funext (translateChart_symm_apply c)]
-      exact equivRealProdCLM.symm.contDiff.comp (contDiff_id.sub contDiff_const)
-    exact (hφ.of_le (by simp)).comp hs
+  have hψ : ContDiff ℝ 2 ψ := (hφ.of_le (by simp)).comp (contDiff_translateChart_symm c)
   have hpt (w : ℂ) : ⟪crFormalAdjoint (fun _ ↦ ContinuousLinearMap.adjoint J₀)
       (fderiv ℝ fun _ : ℂ ↦ ContinuousLinearMap.adjoint J₀)
       (fun w ↦ -ContinuousLinearMap.adjoint (B w.im)) φ w, (g ∘ translateChart c) w⟫_ℝ =
