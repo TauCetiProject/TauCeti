@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.Cartan.Closed.Basic
 public import TauCeti.Topology.Algebra.Group.CartanLift
 public import TauCeti.Topology.Instances.Matrix.LocallyConvex
 public import Mathlib.Analysis.Convex.Contractible
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.Group.Covering
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -40,13 +39,14 @@ a closed transpose-stable matrix group `H`, the matrix-cover models of real redu
 general mechanism is `TauCeti.cartanLiftHomeomorph` and `TauCeti.cartanLiftInvolution`, and
 `Matrix.GeneralLinearGroup.coverCartanHomeomorph` is the case `H = GL(n, 𝕜)`.
 
+The Cartan decomposition of `H` with its compact factor `K_H` the subgroup
+`(unitarySubgroup (GL n 𝕜)).subgroupOf H` of `H` is `Subgroup.subgroupOfCartanHomeomorphOfIsClosed`,
+and the Cartan involution `h ↦ (hᴴ)⁻¹` of `H` is `Subgroup.restrictStarInv`.
+
 ## Main definitions
 
-* `Subgroup.subgroupOfCartanHomeomorphOfIsClosed`: the Cartan decomposition `K_H × 𝔭_H ≃ₜ H` of
-  `H` with its compact factor `K_H` the subgroup `(unitarySubgroup (GL n 𝕜)).subgroupOf H` of `H`.
 * `Subgroup.coverExpOfIsClosed`: the lift of `X ↦ exp X` along a covering homomorphism.
 * `Subgroup.coverCartanHomeomorphOfIsClosed`: the lifted Cartan decomposition.
-* `Subgroup.restrictStarInv`: the Cartan involution `h ↦ (hᴴ)⁻¹` of `H`.
 * `Subgroup.coverCartanInvolutionOfIsClosed`: the lifted Cartan involution.
 
 ## Main results
@@ -75,99 +75,6 @@ namespace Subgroup
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] {H : Subgroup (GL n 𝕜)}
   (hH : IsClosed (H : Set (GL n 𝕜))) (hstar : ∀ g ∈ H, star g ∈ H)
   (hfin : Finite (ConnectedComponents H))
-
-/-! ### The Cartan decomposition of `H` with a subgroup of `H` as compact factor -/
-
-/-- The unitary elements of `H`, a subgroup of `H`, are homeomorphic to the unitary part `K_H` of
-`H`, a subgroup of the unitary group, keeping the underlying matrices. -/
-private def unitarySubgroupOfHomeomorph :
-    (unitarySubgroup (GL n 𝕜)).subgroupOf H ≃ₜ H.unitaryPart where
-  toFun k := ⟨⟨(((k : H) : GL n 𝕜) : Matrix n n 𝕜),
-      TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 (mem_subgroupOf.1 k.property)⟩,
-    mem_unitaryPart.2 (by
-      convert ((k : H)).property using 1
-      exact Units.ext rfl)⟩
-  invFun u := ⟨⟨Unitary.toUnits (u : unitaryGroup n 𝕜), mem_unitaryPart.1 u.property⟩,
-    mem_subgroupOf.2
-      (TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (u : unitaryGroup n 𝕜).property)⟩
-  left_inv _ := Subtype.ext (Subtype.ext (Units.ext rfl))
-  right_inv _ := Subtype.ext (Subtype.ext rfl)
-  continuous_toFun := ((Units.continuous_val.comp
-    (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _).subtype_mk _
-  continuous_invFun :=
-    ((Unitary.continuous_toUnits.comp continuous_subtypeVal).subtype_mk _).subtype_mk _
-
-/-- `unitarySubgroupOfHomeomorph` keeps the underlying matrix. -/
-@[simp]
-private theorem coe_unitarySubgroupOfHomeomorph_apply
-    (k : (unitarySubgroup (GL n 𝕜)).subgroupOf H) :
-    ((unitarySubgroupOfHomeomorph k : unitaryGroup n 𝕜) : Matrix n n 𝕜) =
-      (((k : H) : GL n 𝕜) : Matrix n n 𝕜) := by
-  simp [unitarySubgroupOfHomeomorph]
-
-variable (H) in
-/-- **The Cartan decomposition of a closed matrix group, with compact factor a subgroup of `H`.**
-For `H` closed, stable under the conjugate transpose and with finitely many connected components,
-`(k, X) ↦ k * exp X` is a homeomorphism from the product of the unitary elements
-`K_H = (unitarySubgroup (GL n 𝕜)).subgroupOf H` of `H` and the Hermitian part `𝔭_H` of the Lie
-algebra of `H` onto `H`. It is `Subgroup.cartanHomeomorphOfIsClosed` with `K_H` viewed in `H`. -/
-def subgroupOfCartanHomeomorphOfIsClosed :
-    (unitarySubgroup (GL n 𝕜)).subgroupOf H × H.hermitianLieSubmodule ≃ₜ H :=
-  (unitarySubgroupOfHomeomorph.prodCongr (Homeomorph.refl _)).trans
-    (H.cartanHomeomorphOfIsClosed hH hstar hfin)
-
-/-- The Cartan decomposition of `H` sends `(k, X)` to `k * exp X`. -/
-@[simp]
-theorem val_subgroupOfCartanHomeomorphOfIsClosed_apply
-    (p : (unitarySubgroup (GL n 𝕜)).subgroupOf H × H.hermitianLieSubmodule) :
-    ((H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin p : GL n 𝕜) : Matrix n n 𝕜) =
-      (((p.1 : H) : GL n 𝕜) : Matrix n n 𝕜) * NormedSpace.exp (p.2 : Matrix n n 𝕜) := by
-  simp [subgroupOfCartanHomeomorphOfIsClosed]
-
-/-- The Cartan decomposition of `H` is `k` times its value at `(1, X)`. -/
-theorem subgroupOfCartanHomeomorphOfIsClosed_apply_eq_mul
-    (p : (unitarySubgroup (GL n 𝕜)).subgroupOf H × H.hermitianLieSubmodule) :
-    H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin p =
-      p.1 * H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, p.2) := by
-  refine Subtype.ext (Units.ext ?_)
-  simp
-
-variable (H) in
-/-- The Cartan involution `h ↦ (hᴴ)⁻¹` of a subgroup `H` of `GL n 𝕜` stable under the conjugate
-transpose. -/
-def restrictStarInv : H →* H :=
-  ((TauCeti.starInv (GL n 𝕜)).toMonoidHom.comp H.subtype).codRestrict H
-    fun h ↦ by
-      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, TauCeti.starInv_apply]
-      exact H.inv_mem (hstar h h.property)
-
-/-- The Cartan involution of `H` sends `h` to `(hᴴ)⁻¹`. -/
-@[simp]
-theorem coe_restrictStarInv_apply (h : H) :
-    (H.restrictStarInv hstar h : GL n 𝕜) = (star (h : GL n 𝕜))⁻¹ :=
-  TauCeti.starInv_apply _
-
-/-- The Cartan involution of `H` sends `k * exp X` to `k * (exp X)⁻¹`. -/
-theorem restrictStarInv_mul_subgroupOfCartanHomeomorphOfIsClosed
-    (k : (unitarySubgroup (GL n 𝕜)).subgroupOf H) (X : H.hermitianLieSubmodule) :
-    H.restrictStarInv hstar (k * H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, X)) =
-      k * (H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, X))⁻¹ := by
-  have hk : TauCeti.starInv (GL n 𝕜) ((k : H) : GL n 𝕜) = (k : H) :=
-    (TauCeti.mem_unitarySubgroup_iff_starInv_eq _).1 (mem_subgroupOf.1 k.property)
-  have he : star ((H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, X) : H) : GL n 𝕜) =
-      (H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, X) : H) := by
-    refine Units.ext ?_
-    simp only [Units.coe_star, val_subgroupOfCartanHomeomorphOfIsClosed_apply, OneMemClass.coe_one,
-      Units.val_one, one_mul]
-    exact (Matrix.IsHermitian.exp (mem_hermitianLieSubmodule.1 X.property).1).eq
-  refine Subtype.ext ?_
-  rw [coe_restrictStarInv_apply, ← TauCeti.starInv_apply, coe_mul, map_mul, hk,
-    TauCeti.starInv_apply, he, coe_mul, coe_inv]
-
-/-- The fixed points of the Cartan involution of `H` are its unitary elements. -/
-theorem mem_unitarySubgroup_subgroupOf_of_restrictStarInv_eq {h : H}
-    (hh : H.restrictStarInv hstar h = h) : h ∈ (unitarySubgroup (GL n 𝕜)).subgroupOf H :=
-  mem_subgroupOf.2 ((TauCeti.mem_unitarySubgroup_iff_starInv_eq _).2 (congrArg Subtype.val hh))
 
 /-! ### Lifting along a covering homomorphism -/
 
@@ -266,7 +173,7 @@ def coverCartanInvolutionOfIsClosed : G ≃* G :=
     (subgroupOfCartanHomeomorphOfIsClosed_apply_eq_mul hH hstar hfin)
     (map_coverExpOfIsClosed hH hstar hfin hcov) hcov.continuous
     (continuous_coverExpOfIsClosed hH hstar hfin hcov) (coverExpOfIsClosed_zero hH hstar hfin hcov)
-    (H.restrictStarInv hstar)
+    (H.restrictStarInv hstar).toMonoidHom
     (restrictStarInv_mul_subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin)
 
 /-- The lifted Cartan involution sends `k * exp~ X` to `k * (exp~ X)⁻¹`, for `k` over `K_H`. -/
@@ -330,7 +237,7 @@ theorem coverCartanInvolutionOfIsClosed_eq_self_iff (g : G) :
       g ∈ ((unitarySubgroup (GL n 𝕜)).subgroupOf H).comap π :=
   haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   TauCeti.cartanLiftInvolution_eq_self_iff _ _ _ _ _ _ _
-    (fun _ hh ↦ mem_unitarySubgroup_subgroupOf_of_restrictStarInv_eq hstar hh) g
+    (fun h hh ↦ (restrictStarInv_eq_self_iff hstar h).1 hh) g
 
 /-- **Uniqueness of the lifted Cartan involution.** A continuous map `G → G` lifting
 `h ↦ (hᴴ)⁻¹` that fixes `π⁻¹(K_H)` pointwise is `coverCartanInvolutionOfIsClosed`. -/
