@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.NSMul.Basic
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Coboundary
-import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.RingTheory.FormalGroup.Hom.Defect
 import TauCeti.RingTheory.FormalGroup.Obstruction
 import TauCeti.RingTheory.MvPowerSeries.Order
@@ -500,10 +499,11 @@ theorem sum_smul_eq_homDefect_𝔾ₐ_iff (hp : p.Prime)
     Function.Injective.extend_apply (fun _ _ h ↦ Fin.ext (Nat.succ.inj h)) _ 0 j
   have hsum : ∑ j : Fin (h - 1), c j • Γ j =
       ∑ i ∈ Finset.Ioo 0 h, a i • unitNorm Γ hu i := by
-    rw [Finset.sum_Ioo_zero_eq_sum_fin]
+    rw [← Finset.Ico_succ_left_eq_Ioo, Order.succ_eq_add_one, Nat.zero_add,
+      Finset.sum_Ico_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [ha_val j, unitNorm_succ, smul_smul, mul_assoc, mul_comm (u j), (hu j).val_inv_mul,
-      mul_one]
+    rw [Nat.add_comm 1, ha_val j, unitNorm_succ, smul_smul, mul_assoc, mul_comm (u j),
+      (hu j).val_inv_mul, mul_one]
   have ha (i : ℕ) (hi₀ : 0 < i) (hih : i < h) : a i = 0 :=
     F.eq_zero_of_sum_smul_eq_homDefect_𝔾ₐ hp hF (Φ := unitNorm Γ hu)
       (fun _ hk₀ hkh ↦ le_order_unitNorm hu hΓ_ord hk₀ hkh)
@@ -544,9 +544,10 @@ theorem IsSymmetricCocycle.existsUnique_sum_smul_add_homDefect_𝔾ₐ (hp : p.P
     hΦ₀
   let c (j : Fin (h - 1)) : R := a (j.val + 1) * ↑(hu j).unit⁻¹
   have hsum : ∑ i ∈ Finset.Ioo 0 h, a i • unitNorm Γ hu i = ∑ j : Fin (h - 1), c j • Γ j := by
-    rw [Finset.sum_Ioo_zero_eq_sum_fin]
+    rw [← Finset.Ico_succ_left_eq_Ioo, Order.succ_eq_add_one, Nat.zero_add,
+      Finset.sum_Ico_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [unitNorm_succ, smul_smul]
+    rw [Nat.add_comm 1, unitNorm_succ, smul_smul]
   rw [hsum] at hΦeq
   have hex : ∃ g, PowerSeries.constantCoeff g = 0 ∧ Φ = ∑ j, c j • Γ j + F.homDefect 𝔾ₐ g :=
     ⟨g, hg₀, hΦeq⟩

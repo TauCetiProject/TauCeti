@@ -115,14 +115,6 @@ private theorem le_order_universalShiftSeries (n : ℕ+) :
   have hd0 := coeff_of_lt_order (hd.trans_le hord)
   exact DualNumber.eps_mul_algebraMap_injective (by simpa [coeff_smul, smul_eq_mul] using hd0)
 
-private theorem map_lazardCocycle_coe {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (m : ℕ) :
-    MvPowerSeries.map f (TauCeti.lazardCocycle m R : MvPowerSeries (Fin 2) R) =
-      (TauCeti.lazardCocycle m S : MvPowerSeries (Fin 2) S) := by
-  ext d
-  rw [coeff_map, MvPolynomial.coeff_coe, MvPolynomial.coeff_coe, ← TauCeti.map_lazardCocycle f,
-    MvPolynomial.coeff_map]
-
 private theorem homogeneousComponent_universalShiftSeries (n : ℕ+) :
     homogeneousComponent ((n : ℕ) + 1) (universalShiftSeries n) =
       ↑(TauCeti.lazardCocycle ((n : ℕ) + 1) LazardRing) := by
@@ -131,10 +123,16 @@ private theorem homogeneousComponent_universalShiftSeries (n : ℕ+) :
     fun m hm ↦ by simp [shiftGeneratorHom_apply_generator, hm.ne]
   rw [← smul_eps_map_universalShiftSeries, shiftGeneratorHom_apply_generator] at hcomp
   simp only [ite_true, add_sub_cancel_left] at hcomp
-  refine MvPowerSeries.smul_map_injective DualNumber.eps_mul_algebraMap_injective ?_
-  dsimp only
-  rw [map_homogeneousComponent, ← _root_.map_smul, hcomp, MvPolynomial.coe_smul,
-    ← map_lazardCocycle_coe (algebraMap LazardRing (DualNumber LazardRing))]
+  have h1 : (DualNumber.eps : DualNumber LazardRing) •
+      MvPowerSeries.map (algebraMap LazardRing (DualNumber LazardRing))
+        (homogeneousComponent ((n : ℕ) + 1) (universalShiftSeries n)) =
+      (DualNumber.eps : DualNumber LazardRing) •
+        MvPowerSeries.map (algebraMap LazardRing (DualNumber LazardRing))
+          (TauCeti.lazardCocycle ((n : ℕ) + 1) LazardRing : MvPowerSeries (Fin 2) LazardRing) := by
+    rw [map_homogeneousComponent, ← _root_.map_smul, hcomp, MvPolynomial.coe_smul,
+      ← map_lazardCocycle_coe (algebraMap LazardRing (DualNumber LazardRing))]
+  exact (DualNumber.eps_mul_algebraMap_injective (R := LazardRing)).comp_left
+    (α := Fin 2 →₀ ℕ) h1
 
 private noncomputable def universalLubinTateCocycle (n : ℕ+) :
     MvPowerSeries (Fin 2) LazardRing :=

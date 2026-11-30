@@ -204,13 +204,12 @@ theorem basisComp_eq_map_of_eq_sum_smul [CommSemiring A] [Semiring k] {π : A �
     [Fintype ι] (b : Module.Basis ι k I) {f : MvPowerSeries σ A} (hf : ∀ d, coeff d f ∈ I)
     (gA : ι → MvPowerSeries σ A) (hsum : f = ∑ j, (b j : A) • gA j) (i : ι) :
     basisComp b hf i = MvPowerSeries.map π (gA i) := by
-  classical
   ext d
   have hmem : (⟨coeff d f, hf d⟩ : I) = ∑ j, π (coeff d (gA j)) • b j := Subtype.ext <| by
     rw [Subtype.coe_mk, hsum, map_sum, Submodule.coe_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [coeff_smul, mul_comm, hsmul]
-  rw [coeff_basisComp, coeff_map, hmem, map_sum]
-  simp [Module.Basis.coord_apply, b.repr_self, Finsupp.single_apply]
+  rw [coeff_basisComp, coeff_map, hmem, Module.Basis.coord_apply]
+  exact congrFun (b.repr_sum_self (fun j ↦ π (coeff d (gA j)))) i
 
 /-- Linear independence of `b` descends to `MvPowerSeries.map π`: an equality
 `∑ j, (b j : A) • gA j = ∑ j, (b j : A) • hA j` forces `map π (gA i) = map π (hA i)` for every
@@ -257,17 +256,6 @@ theorem basisComp_subst {τ : Type*} [CommRing A] [CommRing k] {π : A →+* k}
   conv_lhs => rw [eq_sum_smul_liftOfSurjective hπ hsmul b hf]
   rw [← coe_substAlgHom ha, map_sum]
   exact Finset.sum_congr rfl fun j _ ↦ map_smul (substAlgHom ha) (b j : A) _
-
-/-- A two-entry specialization of `basisComp_subst`, rewriting the substituted pair directly. -/
-theorem basisComp_subst_finTwo {τ A k ι : Type*} [CommRing A] [CommRing k] [Finite ι]
-    {π : A →+* k} (hπ : Function.Surjective π) {I : Ideal A} [Module k I]
-    (hsmul : ∀ (a : A) (y : I), ((π a • y : I) : A) = a * y.val)
-    (b : Module.Basis ι k I) {f : MvPowerSeries (Fin 2) A} (hf : ∀ d, coeff d f ∈ I)
-    {x y : MvPowerSeries τ A} (hxy : HasSubst ![x, y]) (i : ι) :
-    basisComp b (coeff_subst_mem_of_coeff_mem hxy hf) i =
-      (basisComp b hf i).subst ![x.map π, y.map π] := by
-  rw [basisComp_subst hπ hsmul b hf hxy i, ← Function.comp_def (MvPowerSeries.map π),
-    Matrix.comp_vec2]
 
 end Basis
 

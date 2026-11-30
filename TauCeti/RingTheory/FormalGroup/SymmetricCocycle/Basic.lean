@@ -10,6 +10,7 @@ public import Mathlib.Algebra.GCDMonoid.Nat
 public import Mathlib.Data.Nat.Choose.Lucas
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import Mathlib.RingTheory.MvPowerSeries.Basic
 -- Proof-only: coefficients of `(X + Y)ⁿ` and of differences.
 import Mathlib.Algebra.MvPolynomial.Coeff
 import Mathlib.Algebra.MvPolynomial.CommRing
@@ -368,6 +369,16 @@ theorem coeff_single_add_single_lazardCocycle {n i : ℕ} (hi : 0 < i) (hin : i 
 theorem map_lazardCocycle (φ : R →+* S) (n : ℕ) :
     MvPolynomial.map φ (lazardCocycle n R) = lazardCocycle n S := by
   simp [lazardCocycle, map_monomial]
+
+/-- `C_n`, viewed as a multivariate power series, is compatible with every change of
+coefficients. -/
+@[simp]
+theorem map_lazardCocycle_coe (φ : R →+* S) (n : ℕ) :
+    MvPowerSeries.map φ (lazardCocycle n R : MvPowerSeries (Fin 2) R) =
+      (lazardCocycle n S : MvPowerSeries (Fin 2) S) := by
+  ext d
+  rw [MvPowerSeries.coeff_map, MvPolynomial.coeff_coe, MvPolynomial.coeff_coe,
+    ← map_lazardCocycle φ, MvPolynomial.coeff_map]
 
 /-- `C_0 = C_1 = 0`. -/
 theorem lazardCocycle_eq_zero_of_lt_two {n : ℕ} (hn : n < 2) : lazardCocycle n R = 0 := by

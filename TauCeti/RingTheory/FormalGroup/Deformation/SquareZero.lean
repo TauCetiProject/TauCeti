@@ -20,6 +20,7 @@ import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.DualNumber
 import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.Algebra.Module.Torsion.ScalarAction
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.RingTheory.FormalGroup.Deformation.Lifting
 import TauCeti.RingTheory.FormalGroup.Rigidity
 import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Height
@@ -369,7 +370,8 @@ private theorem isSymmetricCocycle_basisComp (hπ_A : Function.Surjective π_A)
   refine ⟨?_, ?_⟩
   · have h := basisComp_congr b (hf₁ := coeff_subst_mem_of_coeff_mem .X_X hΦI) (hf₂ := hΦI)
       hΦ.subst_swap i
-    simpa only [basisComp_subst_finTwo hπ_A hsmul b hΦI .X_X i, map_X] using h
+    simpa only [basisComp_subst hπ_A hsmul b hΦI .X_X i,
+      ← Function.comp_def (MvPowerSeries.map π_A), Matrix.comp_vec2, map_X] using h
   · have hs1 : HasSubst ![(X 0 : MvPowerSeries (Fin 3) A), X 1] := .X_X
     have hs2 : HasSubst ![F.formalGroup.toPowerSeries.subst
         ![(X 0 : MvPowerSeries (Fin 3) A), X 1], X 2] :=
@@ -386,12 +388,10 @@ private theorem isSymmetricCocycle_basisComp (hπ_A : Function.Surjective π_A)
     have h := basisComp_congr b (hf₁ := hadd hs1 hs2) (hf₂ := hadd hs3 hs4)
       hΦ.subst_add_subst_eq i
     rw [basisComp_add b (hsub hs1) (hsub hs2), basisComp_add b (hsub hs3) (hsub hs4),
-      basisComp_subst_finTwo hπ_A hsmul b hΦI hs1 i,
-      basisComp_subst_finTwo hπ_A hsmul b hΦI hs2 i,
-      basisComp_subst_finTwo hπ_A hsmul b hΦI hs3 i,
-      basisComp_subst_finTwo hπ_A hsmul b hΦI hs4 i] at h
-    simpa only [map_subst_finTwo π_A hs1, map_subst_finTwo π_A hs4, map_X,
-      ← FormalGroup.map_toPowerSeries, F.map_eq] using h
+      basisComp_subst hπ_A hsmul b hΦI hs1 i, basisComp_subst hπ_A hsmul b hΦI hs2 i,
+      basisComp_subst hπ_A hsmul b hΦI hs3 i, basisComp_subst hπ_A hsmul b hΦI hs4 i] at h
+    simpa only [← Function.comp_def (MvPowerSeries.map π_A), Matrix.comp_vec2,
+      map_subst hs1, map_subst hs4, map_X, ← FormalGroup.map_toPowerSeries, F.map_eq] using h
 
 end IdealBasis
 

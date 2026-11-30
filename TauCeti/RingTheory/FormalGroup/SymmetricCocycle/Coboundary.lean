@@ -138,12 +138,16 @@ theorem sub (hΦ : F.IsSymmetricCocycle Φ) (hΨ : F.IsSymmetricCocycle Ψ) :
 /-- Base change preserves symmetric 2-cocycles. -/
 theorem map {S : Type*} [CommRing S] (hΦ : F.IsSymmetricCocycle Φ) (φ : R →+* S) :
     (F.map φ).IsSymmetricCocycle (Φ.map φ) where
-  subst_swap := by rw [← map_subst_X_one_X_zero, hΦ.subst_swap]
+  subst_swap := by
+    have h := congrArg (MvPowerSeries.map φ) hΦ.subst_swap
+    simpa only [map_subst .X_X, ← Function.comp_def (MvPowerSeries.map φ), Matrix.comp_vec2,
+      map_X] using h
   subst_add_subst_eq := by
     have h := congrArg (MvPowerSeries.map φ) hΦ.subst_add_subst_eq
-    simpa only [map_add, map_subst_finTwo φ .X_X,
-      map_subst_finTwo φ (.cons_subst_zero_left (0 : Fin 3) 1 2 F.zero_constantCoeff),
-      map_subst_finTwo φ (.cons_subst_zero_right (0 : Fin 3) 1 2 F.zero_constantCoeff),
+    simpa only [map_add, map_subst .X_X,
+      map_subst (.cons_subst_zero_left (0 : Fin 3) 1 2 F.zero_constantCoeff),
+      map_subst (.cons_subst_zero_right (0 : Fin 3) 1 2 F.zero_constantCoeff),
+      ← Function.comp_def (MvPowerSeries.map φ), Matrix.comp_vec2,
       map_X, ← FormalGroup.map_toPowerSeries] using h
 
 /-- If `r ↦ c * φ r` is injective, then `c • Φ.map φ` being a symmetric 2-cocycle of `F.map φ`
@@ -151,16 +155,22 @@ implies that `Φ` is a symmetric 2-cocycle of `F`. -/
 theorem of_smul_map_injective {S : Type*} [CommRing S] {φ : R →+* S} {c : S}
     (h : Function.Injective fun r : R ↦ c * φ r)
     (hΦ : (F.map φ).IsSymmetricCocycle (c • Φ.map φ)) : F.IsSymmetricCocycle Φ := by
-  refine ⟨MvPowerSeries.smul_map_injective h ?_, MvPowerSeries.smul_map_injective h ?_⟩
-  · dsimp only
-    rw [map_subst_X_one_X_zero, ← subst_smul .X_X, hΦ.subst_swap]
-  · simpa only [map_add, smul_add, map_subst_finTwo φ .X_X,
-      map_subst_finTwo φ (.cons_subst_zero_left (0 : Fin 3) 1 2 F.zero_constantCoeff),
-      map_subst_finTwo φ (.cons_subst_zero_right (0 : Fin 3) 1 2 F.zero_constantCoeff),
+  have h1 : c • (Φ.subst ![X 1, X 0]).map φ = c • Φ.map φ := by
+    rw [map_subst .X_X, ← Function.comp_def (MvPowerSeries.map φ), Matrix.comp_vec2,
+      map_X, map_X, ← subst_smul .X_X, hΦ.subst_swap]
+  have h2 : c • (Φ.subst ![(X 0 : MvPowerSeries (Fin 3) R), X 1] +
+      Φ.subst ![F.toPowerSeries.subst ![(X 0 : MvPowerSeries (Fin 3) R), X 1], X 2]).map φ =
+      c • (Φ.subst ![X 0, F.toPowerSeries.subst ![(X 1 : MvPowerSeries (Fin 3) R), X 2]] +
+        Φ.subst ![(X 1 : MvPowerSeries (Fin 3) R), X 2]).map φ := by
+    simpa only [map_add, smul_add, map_subst .X_X,
+      map_subst (.cons_subst_zero_left (0 : Fin 3) 1 2 F.zero_constantCoeff),
+      map_subst (.cons_subst_zero_right (0 : Fin 3) 1 2 F.zero_constantCoeff),
+      ← Function.comp_def (MvPowerSeries.map φ), Matrix.comp_vec2,
       map_X, ← FormalGroup.map_toPowerSeries, ← subst_smul (.X_X (R := S)),
       ← subst_smul (.cons_subst_zero_left (0 : Fin 3) 1 2 (F.map φ).zero_constantCoeff),
       ← subst_smul (.cons_subst_zero_right (0 : Fin 3) 1 2 (F.map φ).zero_constantCoeff)] using
       hΦ.subst_add_subst_eq
+  exact ⟨h.comp_left (α := Fin 2 →₀ ℕ) h1, h.comp_left (α := Fin 3 →₀ ℕ) h2⟩
 
 /-- Setting `X = 0` in a symmetric 2-cocycle collapses it to its constant term:
 `Φ(0, T) = Φ(0, 0)`. -/

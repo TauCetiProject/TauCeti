@@ -30,9 +30,8 @@ algebraic operations on `MvPowerSeries`;
 `MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient.
 `MvPowerSeries.liftOfSurjective` lifts a multivariate power series coefficientwise along a
 surjective map, `MvPowerSeries.coeff_map_mul_mem` shows that left multiplication by a scalar power
-series preserves membership of coefficients in a submodule, `MvPowerSeries.map_smul_ringHom`
-shows coefficientwise base change commutes with scalar multiplication, and
-`MvPowerSeries.smul_map_injective` provides injectivity of `U ↦ c • U.map φ`.
+series preserves membership of coefficients in a submodule, and `MvPowerSeries.map_smul_ringHom`
+shows coefficientwise base change commutes with scalar multiplication.
 -/
 
 public section
@@ -185,14 +184,5 @@ theorem map_smul_ringHom {σ R S : Type*} [Semiring R] [Semiring S] (φ : R →+
     (f : MvPowerSeries σ R) :
     MvPowerSeries.map φ (r • f) = φ r • MvPowerSeries.map φ f := by
   rw [smul_eq_C_mul, map_mul, map_C, ← smul_eq_C_mul]
-
-/-- If `r ↦ c * φ r` is injective, then `U ↦ c • U.map φ` is injective on multivariate power
-series. -/
-theorem smul_map_injective {σ R S : Type*} [Semiring R] [Semiring S] {φ : R →+* S} {c : S}
-    (h : Function.Injective fun r : R ↦ c * φ r) :
-    Function.Injective fun U : MvPowerSeries σ R ↦ c • U.map φ := fun _ _ heq ↦ by
-  classical
-  ext d
-  exact h (by simpa [coeff_smul, smul_eq_mul] using congrArg (coeff d) heq)
 
 end MvPowerSeries
