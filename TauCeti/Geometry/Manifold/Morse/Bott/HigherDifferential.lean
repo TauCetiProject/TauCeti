@@ -84,34 +84,6 @@ variable {R : Type*} [Ring R] {ι : Type*} {M : ι → Type*} [∀ C, AddCommGro
 
 variable {a : ℤ → ℝ} (ha : Monotone a)
 
-/-! ### Stages with the same components -/
-
-/-- **Two stages with the same components agree.** If no critical component has value in
-`Ioc (a i) (a j)`, the stages `a i ≤ a j` of the critical-value filtration are equal. -/
-theorem filtration_eq_of_forall_notMem_Ioc {i j : ℤ} (hij : a i ≤ a j)
-    (h : ∀ C, v C ∉ Ioc (a i) (a j)) :
-    B.filtration v hv hboundary hpushforward a i = B.filtration v hv hboundary hpushforward a j :=
-  le_antisymm (B.filtration_mono v hv hboundary hpushforward hij) <| by
-    rw [filtration_eq_mk, filtration_eq_mk]
-    refine Subobject.mk_le_mk_of_comm (restrictionMap (B.chainComplexOnInclusion _
-      (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Iic (a j))) hboundary
-      hpushforward (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Iic (a i)))
-      (fun C hC ↦ not_lt.1 fun h' ↦ h C ⟨h', hC⟩)
-      (fun _ _ _ hD hD' ↦ absurd (le_trans (mem_Iic.1 hD) hij) hD'))
-      ComplexShape.embeddingUpIntDownInt) ?_
-    rw [filtrationι_def, filtrationι_def, ← restrictionMap_comp,
-      chainComplexOnInclusion_comp_chainComplexOnι]
-
-/-- If no critical component has value in `Ioc (a i) (a j)`, the transition map from the stage
-`a i` to the stage `a j` of the functor of the filtration is an isomorphism. -/
-theorem isIso_filtrationFunctor_map {i j : ℤ} (hij : i ≤ j)
-    (h : ∀ C, v C ∉ Ioc (a i) (a j)) :
-    IsIso ((CochainComplex.filtrationFunctor _
-      (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij)) :=
-  CochainComplex.isIso_filtrationFunctor_map_of_eq _ _ (eIntHomOfLE hij) (by
-    rw [CochainComplex.filtrationEInt_coe, CochainComplex.filtrationEInt_coe]
-    exact B.filtration_eq_of_forall_notMem_Ioc v hv hboundary hpushforward (ha hij) h)
-
 /-! ### The pages through representatives -/
 
 /-- **Representatives of the pages of the critical-value spectral sequence.** On page `r ≥ 2`,
