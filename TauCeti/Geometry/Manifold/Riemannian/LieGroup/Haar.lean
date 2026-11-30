@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
 # Riemannian volume on a Lie group is Haar for a left-invariant metric

@@ -11,9 +11,10 @@ public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Homogeneous
-import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Section
+import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
 # Left-invariant Riemannian metrics on Lie groups
@@ -244,8 +245,6 @@ end Construction
 
 section Existence
 
-open scoped InnerProductSpace
-
 variable {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   [FiniteDimensional ℝ E] [IsManifold I 1 G] {m n : ℕ∞ω} [LieGroup I n G]
 
@@ -255,18 +254,12 @@ theorem exists_leftInvariantMetric (hmn : m + 1 ≤ n) :
     ∃ g : ContMDiffRiemannianMetric I m E (fun x : G ↦ TangentSpace I x),
       ∀ (h x : G) (u v : TangentSpace I x),
         g.inner (h * x) (mfderiv I I (h * ·) x u) (mfderiv I I (h * ·) x v) = g.inner x u v := by
-  let e := toEuclidean (E := TangentSpace I (1 : G))
-  -- The bilinear composition requires the fibre's uniform structure to be normable.
-  -- Its model-space instance applies because TangentSpace I 1 has the structure of E.
-  let : IsNormableSpace ℝ (TangentSpace I (1 : G)) := inferInstanceAs (IsNormableSpace ℝ E)
-  let b : TangentSpace I (1 : G) →L[ℝ] TangentSpace I (1 : G) →L[ℝ] ℝ :=
-    (innerSL ℝ).bilinearComp e.toContinuousLinearMap e.toContinuousLinearMap
-  have hsymm (v w : TangentSpace I (1 : G)) : b v w = b w v := by
-    simp only [b, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply]
-    exact real_inner_comm _ _
+  obtain ⟨Q, hQ⟩ := exists_posDef_quadraticForm ℝ (TangentSpace I (1 : G))
+  let b := (QuadraticMap.associated Q).toContinuousBilinearMap
+  have hsymm (v w : TangentSpace I (1 : G)) : b v w = b w v :=
+    QuadraticMap.associated_isSymm ℝ Q v w
   have hpos (v : TangentSpace I (1 : G)) (hv : v ≠ 0) : 0 < b v v := by
-    simp only [b, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply]
-    exact real_inner_self_pos.2 ((map_ne_zero_iff e e.injective).2 hv)
+    simpa [b, QuadraticMap.associated_eq_self_apply] using hQ v hv
   exact ⟨leftInvariantMetric hmn b hsymm hpos,
     leftInvariantMetric_inner_mfderiv_mul_left hmn b hsymm hpos⟩
 
