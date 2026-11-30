@@ -28,7 +28,6 @@ heights when one image lies locally on one side of the other.
 * `TauCeti.exists_isGraphPresentation_of_isInteriorPoint`: the local graph presentation of a
   map out of a manifold at an interior point with bijective horizontal derivative, inside a
   given open set on which the map is smooth.
-* `TauCeti.exists_isGraphPresentation_of_bijective`: the same on a boundaryless manifold.
 * `TauCeti.exists_common_isGraphPresentation_le_of_isInteriorPoint`: an ordered common graph
   presentation for two maps that touch at interior points.
 -/
@@ -100,19 +99,6 @@ theorem exists_isGraphPresentation_of_isInteriorPoint {Φ : N → WithLp 2 (E ×
       exact hk.1
   · rw [← congrFun hpr_def y, hloc.localInverse_left_inv hy.1.1]
     exact (WithLp.sndL_apply 2 ℝ E ℝ (Φ y)).symm
-
-/-- **Local graph presentation on a boundaryless manifold.** A map which is `C^n`, `1 ≤ n`,
-on an open set and has bijective horizontal derivative at a point of that set presents a graph
-on a smaller open neighbourhood, with `C^n` height over an open base. -/
-theorem exists_isGraphPresentation_of_bijective [BoundarylessManifold J N]
-    {Φ : N → WithLp 2 (E × ℝ)} {U : Set N} {y₀ : N}
-    (hn : 1 ≤ n) (hU : IsOpen U) (hy₀U : y₀ ∈ U)
-    (hΦ : ContMDiffOn J 𝓘(ℝ, WithLp 2 (E × ℝ)) n Φ U)
-    (hbij : Bijective fun v : TangentSpace J y₀ ↦ (WithLp.ofLp (mvfderiv J Φ y₀ v)).1) :
-    ∃ V ⊆ U, IsOpen V ∧ y₀ ∈ V ∧ ∃ D : Set E, IsOpen D ∧ ∃ u : E → ℝ,
-      ContDiffOn ℝ n u D ∧ IsGraphPresentation Φ V D u :=
-  exists_isGraphPresentation_of_isInteriorPoint hn hU hy₀U hΦ
-    BoundarylessManifold.isInteriorPoint hbij
 
 end Single
 
