@@ -40,9 +40,9 @@ element or a Cauchy sequence of `A j` may be placed in the `j`-th coordinate.
 * `AdicCompletion.map_inl_map_fst_add_map_inr_map_snd`: an element of the completion of a binary
   product `M × N` is the sum of the images of its completed components.
 * `TauCeti.exists_forall_sub_mem_pow`: an `I`-adically Cauchy sequence of coordinate families over
-  a precomplete ring, with consecutive terms congruent modulo `I ^ m`, has a limit;
-  `SModEq.ideal_smul_top_iff_sub_mem` reads `I`-adic congruence in the ring as membership of the
-  difference.
+  a precomplete ring, with consecutive terms congruent modulo `I ^ m`, has a limit. Its proof reads
+  `I`-adic congruence in the ring as membership of the difference with
+  `SModEq.ideal_smul_top_iff_sub_mem` from `TauCeti.LinearAlgebra.SModEq.Basic`.
 * `TauCeti.exists_forall_pow_dvd_sub`: the special case of a principal ideal `(π)`, stated with
   divisibility by `π ^ m`.
 * `TauCeti.eq_zero_of_forall_pow_dvd`: over a Hausdorff ring, a coordinate family divisible by every
