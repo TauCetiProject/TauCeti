@@ -60,6 +60,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   on the weight space is the identity.
 * `RootPairing.weylGroup.ext` says two Weyl-group elements agreeing on the weight space are
   equal.
+* `RootPairing.weylGroup_eq_bot_of_isEmpty` and `RootPairing.weylGroup.eq_one_of_isEmpty` record
+  that the Weyl group is trivial on an empty root index type.
 * `RootPairing.weylGroupRootRep_apply`, `RootPairing.weylGroupRootRep_ofIdx_apply`,
   `RootPairing.weylGroupRootRep_injective`, and `RootPairing.ker_weylGroupRootRep` identify the
   action of `P.weylGroupRootRep` with scalar multiplication and record its faithfulness.
@@ -403,6 +405,17 @@ theorem weylGroup.ext
   rw [← mul_inv_eq_one]
   refine weylGroup.eq_one_of_smul_eq_self fun x ↦ ?_
   rw [mul_smul, h, smul_inv_smul]
+
+variable {P} in
+/-- On an empty root index type, the Weyl group is trivial. -/
+theorem weylGroup_eq_bot_of_isEmpty [IsEmpty ι] : P.weylGroup = ⊥ := by
+  rw [RootPairing.weylGroup, Set.range_eq_empty (RootPairing.Equiv.reflection P),
+    Subgroup.closure_empty]
+
+variable {P} in
+/-- On an empty root index type, every element of the Weyl group is `1`. -/
+theorem weylGroup.eq_one_of_isEmpty [IsEmpty ι] (w : P.weylGroup) : w = 1 :=
+  Subtype.ext (Subgroup.mem_bot.mp (by rw [← P.weylGroup_eq_bot_of_isEmpty]; exact w.property))
 
 /-- The weight-space representation `P.weylGroupRootRep` acts by the Weyl-group scalar
 multiplication on `M`. -/

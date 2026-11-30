@@ -133,6 +133,9 @@ Around any `w₀ : ℂ` whose real part avoids a closed real set `s` (in particu
 open disc `Metric.ball w₀ δ` keeps `w.re ∉ s` and preserves which side of `w.re` each `y ∈ s`
 lies on (`Complex.exists_ball_re_notMem_and_lt_iff`,
 `Complex.exists_ball_re_add_ne_neg_natCast_and_lt_iff`).
+
+Composing the real-to-complex coercion with the integer cast into `ℝ` agrees with the integer cast
+into `ℂ` (`Complex.ofReal_comp_intCast`).
 -/
 
 public section
@@ -776,6 +779,12 @@ theorem exists_ball_re_add_ne_neg_natCast_and_lt_iff (w₀ : ℂ) {σ : ℝ}
   have h := (hav w hw).2 (-(k : ℝ) - σ) ⟨k, by ring⟩
   simp only [sub_re, neg_re, natCast_re]
   exact ⟨fun _ => by linarith [h.1 (by linarith)], fun _ => by linarith [h.2 (by linarith)]⟩
+
+/-- Scalar extension along `ℝ → ℂ` turns the real cast of integers into the complex cast. -/
+@[simp]
+theorem ofReal_comp_intCast :
+    Complex.ofReal ∘ (fun z : ℤ ↦ (z : ℝ)) = (fun z : ℤ ↦ (z : ℂ)) :=
+  funext Complex.ofReal_intCast
 
 end Complex
 

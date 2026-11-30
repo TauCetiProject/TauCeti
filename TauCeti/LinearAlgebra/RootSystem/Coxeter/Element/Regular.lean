@@ -324,7 +324,6 @@ private theorem exists_adjoin_regular_eigenvector [Nonempty ι] (b : P.Base)
     b.exists_eigenvector_exp_two_pi_I_div_orderOf_of_isFiniteType hft hconn hc hW
   set ζ := Complex.exp (2 * Real.pi * Complex.I / orderOf c)
   set L := IntermediateField.adjoin ℚ ({ζ} : Set ℂ)
-  let ζ_L : L := IntermediateField.AdjoinSimple.gen ℚ ζ
   have hG_ne {g : P.weylGroup} (hg : g ≠ 1) :
       ∃ i : b.support, ((G_of g).map (Int.castRingHom ℂ) *ᵥ y) i ≠ y i :=
     Function.ne_iff.mp fun h ↦ hg (hy_stab g (G_of g) (hG_of g) h)
@@ -349,7 +348,8 @@ private theorem exists_adjoin_regular_eigenvector [Nonempty ι] (b : P.Base)
       simp only [mulVec, dotProduct, Matrix.map_apply, Int.coe_castRingHom, map_sum,
         ← zsmul_eq_mul, map_zsmul]
     rw [h1, hy_eig, Pi.smul_apply]
-    change f (ζ_L • y i) = ζ_L * f (y i); rw [map_smul, smul_eq_mul]
+    conv_lhs => rw [← IntermediateField.AdjoinSimple.coe_gen ℚ ζ, ← IntermediateField.smul_def]
+    rw [map_smul, Pi.smul_apply]
   · rw [b.corootEval_comp_addMonoidHom f j y]
     exact hf _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ j)))
   · by_contra hg
@@ -377,7 +377,6 @@ private theorem exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_nonempty
     exists_adjoin_regular_eigenvector b hft hconn hc hW hG_of
   let ζ := Complex.exp (2 * Real.pi * Complex.I / orderOf c)
   let L := IntermediateField.adjoin ℚ ({ζ} : Set ℂ)
-  let ζ_L : L := IntermediateField.AdjoinSimple.gen ℚ ζ
   let φ : L →+* K := (adjoinLiftAlgHom K (orderOf_pos c) hζ hμ).toRingHom
   let v : M := ∑ i : b.support, φ (u i) • P.root i
   obtain ⟨j₀⟩ := ‹Nonempty ι›
@@ -392,7 +391,7 @@ private theorem exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_nonempty
   · rw [hW.smul_sum_map_smul_root φ u, hu_eig, Finset.smul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Pi.smul_apply, smul_eq_mul, map_mul]
-    change (adjoinLiftAlgHom K (orderOf_pos c) hζ hμ ζ_L * φ (u k)) • P.root k = _
+    simp only [φ, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
     rw [adjoinLiftAlgHom_gen, smul_smul]
   · rw [MulAction.mem_stabilizer_iff, (hG_of g).smul_sum_map_smul_root φ u] at hg
     exact hu_stab g (b.sum_map_smul_root_injective hdetL φ φ.injective hg)

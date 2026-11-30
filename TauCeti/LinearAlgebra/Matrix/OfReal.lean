@@ -94,12 +94,6 @@ theorem map_ofReal_mulVec [Fintype n] (X : Matrix m n ℝ) (z : n → ℝ) :
     X.map ((↑) : ℝ → ℂ) *ᵥ (fun i ↦ (z i : ℂ)) = fun i ↦ ((X *ᵥ z) i : ℂ) :=
   funext fun i ↦ (RingHom.map_mulVec Complex.ofRealHom X z i).symm
 
-/-- Scalar extension along `ℝ → ℂ` turns the real cast of integers into the complex cast. -/
-@[simp]
-theorem _root_.Complex.ofReal_comp_intCast :
-    Complex.ofReal ∘ (fun z : ℤ ↦ (z : ℝ)) = (fun z : ℤ ↦ (z : ℂ)) :=
-  funext Complex.ofReal_intCast
-
 /-- Scalar extension along `ℝ → ℂ` turns the real image of an integer matrix into its complex
 image. -/
 theorem map_intCast_ofReal (A : Matrix m n ℤ) :
