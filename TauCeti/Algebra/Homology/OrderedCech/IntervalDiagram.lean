@@ -751,7 +751,7 @@ of chain complexes induces a chain map `Tot A ⟶ c.pt`, the augmentation of the
 (`HomologicalComplex₂.totalAugmentation`) by the map of column `0` given by the legs of `c`. On the
 summand `A[s, s]` of a one-vertex flag `s` it is the leg of `c` at `[s, s]`
 (`IntervalDiagram.flagComplexι_f_ιTotal_totalDesc_f`), and it vanishes on the summands of the flags
-with at least two vertices (`HomologicalComplex₂.ιTotal_totalAugmentation_f_succ`). -/
+with at least two vertices (`IntervalDiagram.ιTotal_totalDesc_f_succ`). -/
 def totalDesc (c : Cocone A) : A.total ⟶ c.pt :=
   HomologicalComplex₂.totalAugmentation A.flagComplex (flagComplexDescCocone c)
     (flagComplex_d_flagComplexDescCocone c)
@@ -767,6 +767,16 @@ lemma flagComplexι_f_ιTotal_totalDesc_f (c : Cocone A) {s : Finset (LinearExte
       (c.ι.app (op (flagInterval hs))).f q := by
   rw [totalDesc, HomologicalComplex₂.ιTotal_totalAugmentation_f_zero,
     ← HomologicalComplex.comp_f, flagComplexι_flagComplexDescCocone]
+
+/-- The map from the total to the point of a cocone vanishes on the columns `p + 1` of the flag
+complex, the summands of the flags with at least two vertices. -/
+@[reassoc (attr := simp)]
+lemma ιTotal_totalDesc_f_succ (c : Cocone A) (p q n : ℕ)
+    (h : ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)
+      (p + 1, q) = n) :
+    HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) (p + 1) q n h ≫
+        (totalDesc c).f n = 0 :=
+  HomologicalComplex₂.ιTotal_totalAugmentation_f_succ _ _ _ p q n h
 
 /-- On a poset with a greatest element, the map from the total to the point of a cocone restricts
 on the top value `A[⊤, ⊤]` to the leg of the cocone. -/
