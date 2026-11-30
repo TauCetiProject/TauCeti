@@ -43,6 +43,8 @@ dense, `ℤ̂` is commutative. The identification of the maximal pro-`p` quotien
 * `TauCeti.zHat.hom_ext`, `TauCeti.zHat.existsUnique_lift`: the universal property of `ℤ̂`.
 * `TauCeti.zHat.exists_hom_gen_mul`: if `n ↦ a ^ n` and `n ↦ b ^ n` extend continuously to `ℤ̂`
   in a commutative monoid, then so does `n ↦ (a * b) ^ n`.
+* `TauCeti.zHat.exists_hom_gen_map`: if `n ↦ a ^ n` extends continuously to `ℤ̂`, then so does
+  `n ↦ f a ^ n` for a continuous homomorphism `f`.
 * `TauCeti.zHat.denseRange_ofInt`, `TauCeti.zHat.denseRange_zpow_gen`,
   `TauCeti.zHat.topologicalClosure_zpowers_gen`,
   `TauCeti.zHat.topologicalClosure_closure_gen`, and the `IsMulCommutative zHat` instance: the
@@ -173,6 +175,14 @@ theorem exists_hom_gen_mul {N : Type v} [CommMonoid N] [TopologicalSpace N] [Con
   obtain ⟨ψa, rfl⟩ := ha
   obtain ⟨ψb, rfl⟩ := hb
   exact ⟨ψa * ψb, ContinuousMonoidHom.mul_apply ψa ψb gen⟩
+
+/-- If `n ↦ a ^ n` extends to a continuous homomorphism `ℤ̂ → M`, then for a continuous
+homomorphism `f : M → N`, `n ↦ f a ^ n` extends to `ℤ̂ → N`, as the composite with `f`. -/
+theorem exists_hom_gen_map {M : Type v} {N : Type w} [Monoid M] [TopologicalSpace M] [Monoid N]
+    [TopologicalSpace N] (f : M →ₜ* N) {a : M} (ha : ∃ ψ : zHat.{u} →ₜ* M, ψ gen = a) :
+    ∃ ψ : zHat.{u} →ₜ* N, ψ gen = f a := by
+  obtain ⟨ψ, rfl⟩ := ha
+  exact ⟨f.comp ψ, ContinuousMonoidHom.comp_toFun f ψ gen⟩
 
 section Lift
 

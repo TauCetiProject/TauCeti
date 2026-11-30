@@ -43,13 +43,10 @@ example (ℓ : ℕ) [Fact ℓ.Prime] (hℓ : ℓ.Coprime (ringChar (𝓀[K]))) :
         unramifiedCharacter K u hu = continuousLocalCyclotomicCharacter ℓ K := by
   have hχ (σ) (hσ : σ ∈ inertiaSubgroup K) : continuousLocalCyclotomicCharacter ℓ K σ = 1 := by
     simpa using localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ hσ
-  obtain ⟨ψ, hψ⟩ := exists_eq_comp_unramifiedZHatHom _ hχ
-  have hu : ∃ ψ : zHat.{u} →ₜ* ℤ_[ℓ]ˣ,
-      ψ zHat.gen = continuousLocalCyclotomicCharacter ℓ K (arithFrobLift K) :=
-    ⟨ψ, by rw [hψ, ContinuousMonoidHom.comp_toFun, unramifiedZHatHom_arithFrobLift]⟩
-  refine ⟨_, hu, ?_,
-    (eq_unramifiedCharacter _ hu _ hχ (isArithFrobeniusLift_arithFrobLift K) rfl).symm⟩
-  rw [continuousLocalCyclotomicCharacter_apply]
+  obtain ⟨u, hu, h⟩ := exists_eq_unramifiedCharacter_iff.2 hχ
+  refine ⟨u, hu, ?_, h.symm⟩
+  rw [← unramifiedCharacter_apply_arithFrobLift (K := K) u hu, ← h,
+    continuousLocalCyclotomicCharacter_apply]
   exact (isArithFrobeniusLift_arithFrobLift K).coe_localCyclotomicCharacter ℓ hℓ
 
 end One
@@ -73,9 +70,7 @@ example (hp : (p : ℚ_[p]) ≠ 0) :
   obtain ⟨C, hC⟩ := (isCompact_range hcont).isBounded.bddAbove
   -- The norms of the powers of `ψ g⁻¹ = p⁻¹` are unbounded.
   have h1 : 1 < ‖((ψ zHat.gen⁻¹ : ℚ_[p]ˣ) : ℚ_[p])‖ := by
-    rw [map_inv, hχσ, Units.val_inv_eq_inv_val, Units.val_mk0, norm_inv, Padic.norm_p,
-      inv_inv]
-    exact_mod_cast (Fact.out : p.Prime).one_lt
+    simpa [hχσ, Padic.norm_p] using (Fact.out : p.Prime).one_lt
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt C h1
   refine hn.not_ge (le_trans (le_of_eq ?_) (hC ⟨zHat.gen⁻¹ ^ n, rfl⟩))
   beta_reduce

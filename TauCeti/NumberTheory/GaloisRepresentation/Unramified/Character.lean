@@ -43,7 +43,8 @@ The geometric variant is `σ ↦ λ(α)(σ⁻¹)`, which sends every arithmetic 
   `λ(1) = 1` and `λ(αβ) = λ(α) λ(β)`; `TauCeti.zHat.exists_hom_gen_mul` supplies the hypothesis
   for `αβ`.
 * `TauCeti.GaloisRep.comp_unramifiedCharacter`: coefficient change along a continuous
-  homomorphism `f : M → N` sends `λ(α)` to `λ(f α)`.
+  homomorphism `f : M → N` sends `λ(α)` to `λ(f α)`; `TauCeti.zHat.exists_hom_gen_map` supplies
+  the hypothesis for `f α`.
 
 ## References
 
@@ -168,12 +169,13 @@ theorem unramifiedCharacter_mul {N : Type v} [CommMonoid N] [TopologicalSpace N]
     (isArithFrobeniusLift_arithFrobLift K) (by simp)).symm
 
 /-- **Coefficient change**: a continuous homomorphism `f : M → N` to a Hausdorff monoid sends
-`λ(α)` to `λ(f α)`. -/
+`λ(α)` to `λ(f α)`; `zHat.exists_hom_gen_map` supplies the hypothesis for `f α`. -/
+@[simp]
 theorem comp_unramifiedCharacter {N : Type w} [Monoid N] [TopologicalSpace N] [T2Space N]
-    (f : M →ₜ* N) (α : M) (hα : ∃ ψ : zHat.{u} →ₜ* M, ψ zHat.gen = α)
-    (hfα : ∃ ψ : zHat.{u} →ₜ* N, ψ zHat.gen = f α) :
-    f.comp (unramifiedCharacter K α hα) = unramifiedCharacter K (f α) hfα :=
-  eq_unramifiedCharacter (f α) hfα _
+    (f : M →ₜ* N) (α : M) (hα : ∃ ψ : zHat.{u} →ₜ* M, ψ zHat.gen = α) :
+    f.comp (unramifiedCharacter K α hα) =
+      unramifiedCharacter K (f α) (zHat.exists_hom_gen_map f hα) :=
+  eq_unramifiedCharacter (f α) _ _
     (fun _ hσ ↦ by
       rw [ContinuousMonoidHom.comp_toFun,
         unramifiedCharacter_apply_of_mem_inertiaSubgroup α hα hσ, map_one])
