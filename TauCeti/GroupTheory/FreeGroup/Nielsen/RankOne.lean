@@ -20,7 +20,8 @@ identity, and there are no transvections.
 
 The proof transports Mathlib's classification of the automorphisms of `ℤ`
 (`Int.addEquiv_eq_refl_or_neg`, `Int.card_fintype_addEquiv`) along
-`FreeGroup.mulEquivIntOfUnique`, `MulAut.congr` and `MulAutMultiplicative`.
+`FreeGroup.mulEquivIntOfUnique` and `MulAut.congr`, passing between `ℤ` and `Multiplicative ℤ`
+with `AddEquiv.toMultiplicative` and `MulAutMultiplicative` respectively.
 
 ## Main results
 
@@ -47,23 +48,18 @@ theorem eq_one_or_eq_invertAut_of_unique [DecidableEq α] (φ : MulAut (FreeGrou
     φ = 1 ∨ φ = invertAut default := by
   have hx : mulEquivIntOfUnique (of (default : α)) = .ofAdd 1 := by
     simp [mulEquivIntOfUnique, equivIntOfUnique]
-  let e := (MulAut.congr (mulEquivIntOfUnique (α := α))).trans (MulAutMultiplicative ℤ)
-  -- `(e φ).toAdd 1` unfolds to `mulEquivIntOfUnique (φ (mulEquivIntOfUnique.symm (ofAdd 1)))`.
-  rcases Int.addEquiv_eq_refl_or_neg (e φ).toAdd with h | h
+  let f := AddEquiv.toMultiplicative.symm (MulAut.congr (mulEquivIntOfUnique (α := α)) φ)
+  have key : mulEquivIntOfUnique (φ (of default)) = .ofAdd (f 1) := by
+    simp [f, ← hx]
+  rcases Int.addEquiv_eq_refl_or_neg f with h | h <;> rw [h] at key
   · refine Or.inl ?_
     ext a
     rw [Subsingleton.elim a default]
-    have h1 : mulEquivIntOfUnique (φ (mulEquivIntOfUnique.symm (.ofAdd 1))) = .ofAdd 1 :=
-      congr($h 1)
-    rw [← hx, MulEquiv.symm_apply_apply] at h1
-    exact mulEquivIntOfUnique.injective h1
+    exact mulEquivIntOfUnique.injective (key.trans hx.symm)
   · refine Or.inr ?_
     ext a
-    rw [Subsingleton.elim a default]
-    have h1 : mulEquivIntOfUnique (φ (mulEquivIntOfUnique.symm (.ofAdd 1))) = .ofAdd (-1) :=
-      congr($h 1)
-    rw [← hx, MulEquiv.symm_apply_apply] at h1
-    exact mulEquivIntOfUnique.injective (by simpa [hx] using h1)
+    rw [Subsingleton.elim a default, invertAut_of_self]
+    exact mulEquivIntOfUnique.injective (by simp [key, hx])
 
 /-- **Nielsen generation in rank one.** The inversion of the basis element generates the
 automorphism group of the free group on a one-element type. -/
