@@ -71,8 +71,8 @@ def time (R : Type*) [Zero R] [One R] : Fin 3 → R := ![0, 0, 1]
 
 variable [Ring R]
 
-/-- The basis of exponent vectors ordered as speed, action, and mass, constructed using
-Mathlib's right-multiplication equivalence `Matrix.toLinearEquivRight'OfInv`. -/
+/-- The basis of exponent vectors ordered as speed, action, and mass.
+See `unitBasis_repr_apply` for its coordinate formula. -/
 noncomputable def unitBasis : Basis (Fin 3) R (Fin 3 → R) :=
   let A := Matrix.of ![speed R, action R, mass R]
   let B : Matrix (Fin 3) (Fin 3) R := !![0, 0, 1; -1, 1, -1; -2, 1, -1]
@@ -95,7 +95,9 @@ variable {R}
 private theorem unitBasis_apply_eq_row (i : Fin 3) :
     unitBasis R i = ![speed R, action R, mass R] i := by
   rw [unitBasis, Basis.coe_ofEquivFun]
-  exact Matrix.single_one_vecMul i (Matrix.of ![speed R, action R, mass R])
+  ext j
+  simp only [Matrix.toLinearEquivRight'OfInv_symm_apply, Matrix.toLinearMapRight'_apply,
+    Matrix.single_one_vecMul, Matrix.row_of]
 
 /-- The first basis vector is the dimension of speed. -/
 @[simp] theorem unitBasis_zero : unitBasis R 0 = speed R :=
@@ -203,7 +205,7 @@ theorem massDimension_surjective : Function.Surjective (massDimension R) := by
 
 /-- The quotient by the dimensions of speed and action is identified with the coefficient
 ring by the mass dimension. Take `R = ℤ` for integral exponents and `R = ℚ` for rational
-exponents. The identification uses Mathlib's `LinearMap.quotKerEquivOfSurjective`. -/
+exponents. See `quotientEquiv_mk` for its value on a representative. -/
 noncomputable def quotientEquiv (R : Type*) [Ring R] :
     ((Fin 3 → R) ⧸ unitRelations R) ≃ₗ[R] R :=
   (Submodule.quotEquivOfEq _ _ ker_massDimension.symm).trans
