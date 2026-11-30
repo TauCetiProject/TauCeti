@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.DifferentialForm.NullDirection
-public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Submersion
@@ -219,10 +218,9 @@ theorem isBasic (hσ : σ.IsClosed) (hf : IsSubmersion I I' ∞ f)
       (tangentSpaceCast I' (f a) (f b) (mfderiv I I' f a (u i)))
     refine (hab (hb.trans ha.symm) u m fun i ↦ ?_).trans
       (hbc (hc.trans hb.symm) m u' fun i ↦ ?_)
-    · rw [hm i]
-      rfl
-    · rw [hm i, hu i]
-      rfl
-  · exact (hab hba.symm u' u fun i ↦ by rw [hu i]; rfl).symm
+    · rw [hm i, tangentSpaceCast_trans (ha.trans hb.symm) (hb.trans ha.symm), tangentSpaceCast_self]
+    · rw [hm i, hu i, tangentSpaceCast_trans (hc.trans ha.symm) (ha.trans hb.symm)]
+  · exact (hab hba.symm u' u fun i ↦ by
+      rw [hu i, tangentSpaceCast_trans hba hba.symm, tangentSpaceCast_self]).symm
 
 end TauCeti.SmoothForm.IsClosed

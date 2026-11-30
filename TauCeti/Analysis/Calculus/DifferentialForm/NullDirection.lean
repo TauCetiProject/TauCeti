@@ -7,17 +7,19 @@ module
 
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.DifferentialForm.Const
+import TauCeti.Analysis.Calculus.DifferentialForm.LieDeriv
 
 /-!
 # Closed differential forms are constant along their null directions
 
-Let `ω` be a differential form of positive degree on a real normed space `E`. A vector `w` is a
+Let `ω` be a differential form of positive degree on a normed space `E`. A vector `w` is a
 *null direction* of `ω` at `y` when `ω_y(w, v₁, …, vₖ) = 0` for all `vᵢ`. If `w` is a null
 direction of `ω` at every point near `x` and `dω_x = 0`, then `ω` does not change to first order
 in the direction `w`: `Dω_x(w) = 0` (`TauCeti.fderiv_apply_eq_zero_of_extDeriv_eq_zero`).
-Indeed, evaluating `dω_x` on `(w, v₁, …, vₖ)` gives `Dω_x(w)(v₁, …, vₖ)` plus terms
-`± D(ω(w, …))_x(vᵢ)` which differentiate functions vanishing near `x`. This is the flat form of
-Cartan's formula `L_w ω = ι_w dω + d ι_w ω`.
+Indeed, for the constant vector field `w`, Cartan's formula `L_w ω = ι_w dω + d ι_w ω`
+(`TauCeti.lieDerivForm_eq_curryLeft_extDeriv_add`) has left side `Dω_x(w)`, the term `ι_w dω`
+vanishes at `x`, and `ι_w ω` vanishes near `x`, so its exterior derivative vanishes at `x`.
 
 Integrating along segments: if `ω` is closed on an open convex set `s`, and every vector of a
 subspace `K` is a null direction of `ω` at every point of `s`, then `ω` takes the same value at
@@ -46,36 +48,32 @@ public section
 open Set Filter
 open scoped Topology
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {k : ℕ} {ω : E → E [⋀^Fin (k + 1)]→L[ℝ] F}
-
 namespace TauCeti
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {k : ℕ}
 
 /-- **A closed form does not change along its null directions.** If `w` is a null direction of
 the differential form `ω` at every point near `x`, that is `ω_y(w, v₁, …) = 0`, and the exterior
 derivative of `ω` vanishes at `x`, then the derivative of `ω` at `x` in the direction `w` is
 zero. -/
-theorem fderiv_apply_eq_zero_of_extDeriv_eq_zero {x w : E} (hω : DifferentiableAt ℝ ω x)
-    (hd : extDeriv ω x = 0) (hw : ∀ᶠ y in 𝓝 x, ∀ v : Fin k → E, ω y (Fin.cons w v) = 0) :
-    fderiv ℝ ω x w = 0 := by
-  ext v
-  have h := congrArg (· (Fin.cons w v : Fin (k + 2) → E)) hd
-  simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at h
-  rw [extDeriv_apply hω, Fin.sum_univ_succ] at h
-  -- Every term but the first differentiates a function vanishing near `x`.
-  have hzero (j : Fin (k + 1)) :
-      fderiv ℝ (fun y ↦ ω y (Fin.removeNth j.succ (Fin.cons w v : Fin (k + 2) → E))) x = 0 := by
-    have hloc : (fun y ↦ ω y (Fin.removeNth j.succ (Fin.cons w v : Fin (k + 2) → E))) =ᶠ[𝓝 x]
-        fun _ ↦ (0 : F) := by
-      filter_upwards [hw] with y hy
-      rw [show Fin.removeNth j.succ (Fin.cons w v : Fin (k + 2) → E) =
-        Fin.cons w (Fin.removeNth j v) from Fin.cons_comp_succ_succAbove w v j, hy]
-    rw [hloc.fderiv_eq, fderiv_const_apply]
-  simp only [hzero, zero_apply, smul_zero, Finset.sum_const_zero, add_zero,
-    Fin.val_zero, pow_zero, one_smul, Fin.removeNth_zero, Fin.tail_cons, Fin.cons_zero] at h
-  rwa [fderiv_continuousAlternatingMap_apply_const_apply hω] at h
+theorem fderiv_apply_eq_zero_of_extDeriv_eq_zero {ω : E → E [⋀^Fin (k + 1)]→L[𝕜] F} {x w : E}
+    (hω : DifferentiableAt 𝕜 ω x) (hd : extDeriv ω x = 0)
+    (hw : ∀ᶠ y in 𝓝 x, ∀ v : Fin k → E, ω y (Fin.cons w v) = 0) :
+    fderiv 𝕜 ω x w = 0 := by
+  -- Cartan's formula for the constant vector field `w`; `ι_w ω` vanishes near `x`.
+  have hloc : (fun y ↦ (ω y).curryLeft w) =ᶠ[𝓝 x] fun _ ↦ 0 := by
+    filter_upwards [hw] with y hy
+    ext v
+    exact hy v
+  have h := lieDerivForm_eq_curryLeft_extDeriv_add (V := fun _ ↦ w) hω (differentiableAt_const w)
+  rw [hloc.extDeriv_eq, ContinuousAlternatingMap.extDeriv_const, hd] at h
+  simpa [lieDerivForm_def] using h
 
 end TauCeti
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {k : ℕ} {ω : E → E [⋀^Fin (k + 1)]→L[ℝ] F}
 
 /-- **A closed form is constant along a subspace of null directions.** Let `ω` be a differential
 form, differentiable and closed on an open convex set `s`, such that every vector of a subspace `K`
