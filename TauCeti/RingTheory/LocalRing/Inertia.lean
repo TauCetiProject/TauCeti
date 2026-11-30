@@ -22,7 +22,7 @@ and residue field `k`. This file records general propagation criteria for Mathli
 * `TauCeti.IsLocalRing.mem_inertia_of_forall_mem_of_pow_mem`: congruence modulo `I` propagates
   from an ideal `J` to `S` when `σ ∈ J.inertia G` moves `J` into `I` and some power `σ ^ m` with
   `m` nonzero in `k` lies in `I.inertia G` (using
-  `TauCeti.Ideal.smul_pow_sub_sub_nsmul_mem_of_inertia` from
+  `TauCeti.Ideal.pow_smul_sub_sub_nsmul_mem_of_inertia` from
   `TauCeti/RingTheory/Ideal/Inertia.lean`).
 * `TauCeti.IsLocalRing.mem_inertia_of_forall_mem_maximalIdeal`: when `G` fixes a local subring
   `R` with separable residue extension `k / ResidueField R`, congruence modulo `I` propagates from
@@ -60,7 +60,7 @@ theorem mem_inertia_of_forall_mem_of_pow_mem {I J : Ideal S} {σ : G}
     σ ∈ I.inertia G := by
   rw [Ideal.mem_inertia] at hpow ⊢
   intro x
-  have hrem := TauCeti.Ideal.smul_pow_sub_sub_nsmul_mem_of_inertia hσ hJ m x
+  have hrem := TauCeti.Ideal.pow_smul_sub_sub_nsmul_mem_of_inertia hσ hJ m x
   have hu : IsUnit (m : S) := by
     rwa [← residue_ne_zero_iff_isUnit, map_natCast]
   refine (Ideal.unit_mul_mem_iff_mem _ hu).mp ?_

@@ -63,10 +63,11 @@ lives in `TauCeti/RingTheory/DiscreteValuationRing/RamificationGroup.lean`.
 ## Main results
 
 * `TauCeti.IsLocalRing.ker_ramificationGroupToMaximalIdealGraded`,
-  `TauCeti.IsLocalRing.ramificationGroupGradedToMaximalIdealGraded_injective`, and
-  `TauCeti.IsLocalRing.instIsMulCommutativeRamificationGroupGradedNatCastSucc`: over any
+  `TauCeti.IsLocalRing.ramificationGroupGradedToMaximalIdealGraded_injective`,
+  `TauCeti.IsLocalRing.isMulCommutative_ramificationGroupGraded_of_pos`, and
+  `TauCeti.IsLocalRing.instIsMulCommutativeRamificationGroupGradedNatCastAddOne`: over any
   commutative local ring, the positive-depth graded piece `G_{n+1} / G_{n+2}` embeds into
-  `S → 𝔪 ^ (n + 2) ⧸ 𝔪 • ⊤` and is commutative.
+  `S → 𝔪 ^ (n + 2) ⧸ 𝔪 • ⊤` and `G_i / G_{i+1}` is commutative for `i > 0`.
 * `TauCeti.IsLocalRing.pow_mem_ramificationGroup_of_charP` and
   `TauCeti.IsLocalRing.isPGroup_ramificationGroupGraded`: in residue characteristic `p`, the
   `p`-th power of an element of `G_i` lies in `G_{i+1}` for `i ≥ 1`, so `G_i / G_{i+1}` is a
@@ -151,7 +152,7 @@ theorem pow_mem_ramificationGroup_of_charP (p : ℕ) [CharP (ResidueField S) p] 
     rw [nsmul_eq_mul, pow_succ']
     exact Ideal.mul_mem_mul hp (mem_ramificationGroup_natCast_iff.mp hσ x)
   have hrem : σ ^ p • x - x - p • (σ • x - x) ∈ maximalIdeal S ^ (n + 3) :=
-    TauCeti.Ideal.smul_pow_sub_sub_nsmul_mem_of_inertia
+    TauCeti.Ideal.pow_smul_sub_sub_nsmul_mem_of_inertia
       (Ideal.mem_inertia.mpr (mem_ramificationGroup_natCast_iff.mp hσ))
       (fun _ hy ↦ Ideal.pow_le_pow_right (by omega)
         (smul_sub_mem_maximalIdeal_pow_of_mem_ramificationGroup hσ hy))
@@ -259,13 +260,27 @@ theorem ramificationGroupGradedToMaximalIdealGraded_injective (n : ℕ) :
   (QuotientGroup.injective_lift_iff _ _ _).2
     (ker_ramificationGroupToMaximalIdealGraded G S n).symm
 
+/-- Every positive-depth ramification quotient `G_i / G_{i+1}` (`i > 0`) of a commutative local
+ring is commutative. -/
+theorem isMulCommutative_ramificationGroupGraded_of_pos {i : ℤ} (hi : 0 < i) :
+    IsMulCommutative (RamificationGroupGraded G S i) := by
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, i = (n : ℤ) + 1 := ⟨(i - 1).toNat, by omega⟩
+  exact IsMulCommutative.of_comm fun a b ↦
+    ramificationGroupGradedToMaximalIdealGraded_injective G S n (by rw [map_mul, map_mul, mul_comm])
+
+/-- Every positive-depth ramification quotient `G_i / G_{i+1}` (`Fact (0 < i)`) of a commutative
+local ring is commutative. -/
+instance instIsMulCommutativeRamificationGroupGradedOfFactPos {G : Type*} [Group G]
+    {S : Type*} [CommRing S] [IsLocalRing S] [MulSemiringAction G S] {i : ℤ} [Fact (0 < i)] :
+    IsMulCommutative (RamificationGroupGraded G S i) :=
+  isMulCommutative_ramificationGroupGraded_of_pos Fact.out
+
 /-- Every positive-depth ramification quotient `G_{n+1} / G_{n+2}` of a commutative local ring is
 commutative. -/
-instance instIsMulCommutativeRamificationGroupGradedNatCastSucc {G : Type*} [Group G]
+instance instIsMulCommutativeRamificationGroupGradedNatCastAddOne {G : Type*} [Group G]
     {S : Type*} [CommRing S] [IsLocalRing S] [MulSemiringAction G S] (n : ℕ) :
     IsMulCommutative (RamificationGroupGraded G S ((n : ℤ) + 1)) :=
-  IsMulCommutative.of_comm fun a b ↦
-    ramificationGroupGradedToMaximalIdealGraded_injective G S n (by rw [map_mul, map_mul, mul_comm])
+  isMulCommutative_ramificationGroupGraded_of_pos (by omega)
 
 /-- **In residue characteristic `p` the positive-depth graded pieces `G_i / G_{i+1}` are
 `p`-groups**: every element has order dividing `p`, by

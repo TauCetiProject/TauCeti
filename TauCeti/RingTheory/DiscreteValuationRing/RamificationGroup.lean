@@ -86,8 +86,10 @@ cyclic of order prime to `p` and dividing `#k - 1` when finite, and `G_0` acts t
   `unitFiltrationGradedZeroEquivResidueFieldUnits_ramificationGroupGradedToUnitFiltrationGraded`,
   and
 unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ramificationGroupGradedToUnitFiltrationGraded
-  (in `TauCeti.IsDiscreteValuationRing`): compatibility of `θ_i` with
-  `TauCeti.IsLocalRing.tameCharacter`, `TauCeti.IsLocalRing.tameCharacterGraded`, and
+  (in `TauCeti.IsDiscreteValuationRing`), together with
+  `TauCeti.IsLocalRing.toAdd_ramificationGroupToResidueField`: compatibility of `θ_i` with
+  `TauCeti.IsLocalRing.tameCharacter`, `TauCeti.IsLocalRing.tameCharacterGraded`,
+  `TauCeti.IsLocalRing.ramificationGroupToResidueField`, and
   `TauCeti.IsLocalRing.ramificationGroupGradedToResidueField`.
 * `TauCeti.IsDiscreteValuationRing.ker_ramificationGroupToUnitFiltrationGraded`,
   `TauCeti.IsDiscreteValuationRing.ramificationGroupGradedToUnitFiltrationGraded_injective`,
@@ -326,29 +328,56 @@ noncomputable def tameCharacter : ramificationGroup G S 0 →* (ResidueField S)�
     (TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded 0
       (_root_.IsDiscreteValuationRing.exists_irreducible S).choose_spec)
 
+end DiscreteValuationRing
+
+end TauCeti.IsLocalRing
+
+namespace TauCeti.IsDiscreteValuationRing
+
+/-- Composing `ramificationGroupToUnitFiltrationGraded 0 hϖ` with
+`unitFiltrationGradedZeroEquivResidueFieldUnits` recovers `TauCeti.IsLocalRing.tameCharacter`. -/
+theorem unitFiltrationGradedZeroEquivResidueFieldUnits_ramificationGroupToUnitFiltrationGraded
+    {G : Type*} [Group G] {B : Type*} [CommRing B] [IsDomain B]
+    [_root_.IsDiscreteValuationRing B] [MulSemiringAction G B]
+    {ϖ : B} (hϖ : Irreducible ϖ) (σ : ramificationGroup G B 0) :
+    unitFiltrationGradedZeroEquivResidueFieldUnits B
+        (ramificationGroupToUnitFiltrationGraded 0 hϖ σ) =
+      TauCeti.IsLocalRing.tameCharacter G B σ := by
+  rw [TauCeti.IsLocalRing.tameCharacter, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ramificationGroupToUnitFiltrationGraded_eq_of_irreducible 0 hϖ _]
+
+end TauCeti.IsDiscreteValuationRing
+
+namespace TauCeti.IsLocalRing
+
+section DiscreteValuationRing
+
+variable {G : Type*} [Group G] {S : Type*} [CommRing S] [IsDomain S] [IsDiscreteValuationRing S]
+  [MulSemiringAction G S]
+
+open TauCeti.IsDiscreteValuationRing
+  (unitFiltrationGradedZeroEquivResidueFieldUnits_ramificationGroupToUnitFiltrationGraded) in
 /-- **The tame character at a uniformizer**: if `σ π = π c` for a uniformizer `π`, then the tame
 character of `σ` is the residue of `c`. In particular it does not depend on the uniformizer. -/
 theorem coe_tameCharacter_of_smul_eq_mul {π c : S} (hπ : Irreducible π)
     {σ : ramificationGroup G S 0} (hc : (σ : G) • π = π * c) :
     (tameCharacter G S σ : ResidueField S) = residue S c := by
-  rw [tameCharacter, MonoidHom.comp_apply,
-    TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded_eq_of_irreducible
-      0 _ hπ,
+  rw [← unitFiltrationGradedZeroEquivResidueFieldUnits_ramificationGroupToUnitFiltrationGraded hπ,
     TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded_apply,
-    MulEquiv.coe_toMonoidHom, coe_unitFiltrationGradedZeroEquivResidueFieldUnits_mk]
+    coe_unitFiltrationGradedZeroEquivResidueFieldUnits_mk]
   congr 1
   exact mul_left_cancel₀ hπ.ne_zero
     ((TauCeti.IsDiscreteValuationRing.mul_coe_uniformizerRatio 0 hπ σ).trans hc)
 
+open TauCeti.IsDiscreteValuationRing
+  (unitFiltrationGradedZeroEquivResidueFieldUnits_ramificationGroupToUnitFiltrationGraded) in
 /-- The tame character of `σ` is trivial exactly when `σ π ≡ π` modulo `𝔪 ^ 2`, for any
 uniformizer `π`. -/
 theorem tameCharacter_eq_one_iff_smul_sub_mem {π : S} (hπ : Irreducible π)
     {σ : ramificationGroup G S 0} :
     tameCharacter G S σ = 1 ↔ (σ : G) • π - π ∈ maximalIdeal S ^ 2 := by
-  rw [tameCharacter, MonoidHom.comp_apply,
-    TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded_eq_of_irreducible
-      0 _ hπ,
-    MulEquiv.coe_toMonoidHom, MulEquiv.map_eq_one_iff, ← MonoidHom.mem_ker,
+  rw [← unitFiltrationGradedZeroEquivResidueFieldUnits_ramificationGroupToUnitFiltrationGraded hπ,
+    MulEquiv.map_eq_one_iff, ← MonoidHom.mem_ker,
     TauCeti.IsDiscreteValuationRing.mem_ker_ramificationGroupToUnitFiltrationGraded_iff hπ]
 
 /-- The tame character is trivial on the first ramification group. -/
@@ -485,6 +514,18 @@ noncomputable def ramificationGroupToResidueField {π : S} (hπ : Irreducible π
       n π hπ).toMultiplicativeRight.toMonoidHom.comp
     (TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded (n + 1) hπ)
 
+/-- Evaluating `ramificationGroupToResidueField` in the additive residue field factors through
+`ramificationGroupToUnitFiltrationGraded` and
+`unitFiltrationGradedSuccEquivResidueFieldOfUniformizer`. -/
+theorem toAdd_ramificationGroupToResidueField {π : S} (hπ : Irreducible π) (n : ℕ)
+    (σ : ramificationGroup G S ((n : ℤ) + 1)) :
+    (ramificationGroupToResidueField hπ n σ).toAdd =
+      TauCeti.IsDiscreteValuationRing.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer
+        n π hπ (Additive.ofMul
+          (TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded
+            (n + 1) hπ σ)) :=
+  (rfl)
+
 /-- The positive-depth homomorphism at an element `σ` with `σ π - π = π ^ (n + 2) c` is the residue
 of `c`. -/
 theorem ramificationGroupToResidueField_apply_of_smul_sub_eq {π : S} (hπ : Irreducible π) {n : ℕ}
@@ -495,8 +536,8 @@ theorem ramificationGroupToResidueField_apply_of_smul_sub_eq {π : S} (hπ : Irr
     apply mul_left_cancel₀ hπ.ne_zero
     rw [mul_sub, mul_one, TauCeti.IsDiscreteValuationRing.mul_coe_uniformizerRatio, hc]
     ring
-  rw [ramificationGroupToResidueField, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    AddEquiv.toMultiplicativeRight_apply_apply,
+  rw [← ofAdd_toAdd (ramificationGroupToResidueField hπ n σ),
+    toAdd_ramificationGroupToResidueField,
     TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded_apply,
     IsDiscreteValuationRing.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_eq_residue
       n π hπ _ c h1]
@@ -531,8 +572,8 @@ theorem toAdd_ramificationGroupToResidueField_eq_symm_ramificationGroupToMaximal
 theorem ramificationGroupToResidueField_eq_one_iff {π : S} (hπ : Irreducible π) {n : ℕ}
     {σ : ramificationGroup G S ((n : ℤ) + 1)} :
     ramificationGroupToResidueField hπ n σ = 1 ↔ (σ : G) • π - π ∈ maximalIdeal S ^ (n + 3) := by
-  rw [ramificationGroupToResidueField, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulEquiv.map_eq_one_iff, ← MonoidHom.mem_ker,
+  rw [← toAdd_eq_zero, toAdd_ramificationGroupToResidueField,
+    map_eq_zero_iff _ (AddEquiv.injective _), ofMul_eq_zero, ← MonoidHom.mem_ker,
     TauCeti.IsDiscreteValuationRing.mem_ker_ramificationGroupToUnitFiltrationGraded_iff hπ]
 
 /-- **Changing the uniformizer** in the positive-depth homomorphism: if `π' = π a`, then the
@@ -544,10 +585,7 @@ theorem toAdd_ramificationGroupToResidueField_of_mul_eq {π π' a : S} (hπ : Ir
   have ha' : (TauCeti.uniformizerChangeUnit π π' hπ hπ' : S) = a :=
     mul_left_cancel₀ hπ.ne_zero
       ((TauCeti.mul_uniformizerChangeUnit π π' hπ hπ').trans ha.symm)
-  rw [ramificationGroupToResidueField, ramificationGroupToResidueField,
-    MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulEquiv.coe_toMonoidHom, AddEquiv.toMultiplicativeRight_apply_apply,
-    AddEquiv.toMultiplicativeRight_apply_apply, toAdd_ofAdd, toAdd_ofAdd,
+  rw [toAdd_ramificationGroupToResidueField, toAdd_ramificationGroupToResidueField,
     TauCeti.IsDiscreteValuationRing.ramificationGroupToUnitFiltrationGraded_eq_of_irreducible
       (n + 1) hπ hπ',
     TauCeti.IsDiscreteValuationRing.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_change
@@ -775,16 +813,6 @@ variable {G : Type*} [Group G] {B : Type*} [CommRing B] [IsDomain B]
 
 /-! ### Compatibility with the local-ring tame character and residue coordinates -/
 
-/-- Composing `ramificationGroupToUnitFiltrationGraded 0 hϖ` with
-`unitFiltrationGradedZeroEquivResidueFieldUnits` recovers `TauCeti.IsLocalRing.tameCharacter`. -/
-theorem unitFiltrationGradedZeroEquivResidueFieldUnits_ramificationGroupToUnitFiltrationGraded
-    {ϖ : B} (hϖ : Irreducible ϖ) (σ : ramificationGroup G B 0) :
-    unitFiltrationGradedZeroEquivResidueFieldUnits B
-        (ramificationGroupToUnitFiltrationGraded 0 hϖ σ) =
-      TauCeti.IsLocalRing.tameCharacter G B σ := by
-  rw [TauCeti.IsLocalRing.tameCharacter, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    ramificationGroupToUnitFiltrationGraded_eq_of_irreducible 0 hϖ _]
-
 /-- Composing `ramificationGroupGradedToUnitFiltrationGraded 0 hϖ` with
 `unitFiltrationGradedZeroEquivResidueFieldUnits` recovers
 `TauCeti.IsLocalRing.tameCharacterGraded`. -/
@@ -794,8 +822,12 @@ theorem
     unitFiltrationGradedZeroEquivResidueFieldUnits B
         (ramificationGroupGradedToUnitFiltrationGraded 0 hϖ τ) =
       TauCeti.IsLocalRing.tameCharacterGraded G B τ := by
-  rw [TauCeti.IsLocalRing.tameCharacterGraded, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    ramificationGroupGradedToUnitFiltrationGraded_eq_of_irreducible 0 hϖ _]
+  induction τ using QuotientGroup.induction_on with
+  | _ σ =>
+    rw [TauCeti.IsLocalRing.tameCharacterGraded_mk,
+      ramificationGroupGradedToUnitFiltrationGraded_mk,
+      ← ramificationGroupToUnitFiltrationGraded_apply,
+      unitFiltrationGradedZeroEquivResidueFieldUnits_ramificationGroupToUnitFiltrationGraded hϖ σ]
 
 /-- Composing `ramificationGroupGradedToUnitFiltrationGraded (n + 1) hπ` with the uniformizer
 coordinate `unitFiltrationGradedSuccEquivResidueFieldOfUniformizer n π hπ` recovers
@@ -873,8 +905,9 @@ include A
 
 /-- The tame quotient `G_0 / G_1` is commutative when the residue extension over `A` is
 separable: it embeds into `UnitFiltrationGraded B 0`, a quotient of `Bˣ`. (At positive depth
-`i = n + 1`, commutativity holds without `A` or DVR hypotheses via
-`TauCeti.IsLocalRing.instIsMulCommutativeRamificationGroupGradedNatCastSucc`.) -/
+`i > 0`, commutativity holds without `A` or DVR hypotheses via
+`TauCeti.IsLocalRing.isMulCommutative_ramificationGroupGraded_of_pos` and
+`TauCeti.IsLocalRing.instIsMulCommutativeRamificationGroupGradedNatCastAddOne`.) -/
 theorem isMulCommutative_ramificationGroupGraded_zero
     [Algebra.IsSeparable (ResidueField A) (ResidueField B)] :
     IsMulCommutative (RamificationGroupGraded G B (0 : ℤ)) := by

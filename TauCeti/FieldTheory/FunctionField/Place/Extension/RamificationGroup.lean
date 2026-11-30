@@ -198,17 +198,28 @@ section Residue
 
 variable (F) (P : Place k F') {t : F'}
 
+private noncomputable def integralUniformizer {t : F'} (ht : P.ord t = 1) : P.integers :=
+  ⟨t, P.mem_integers_iff_ord_nonneg.mpr (ht ▸ zero_le_one)⟩
+
+private theorem irreducible_integralUniformizer {t : F'} (ht : P.ord t = 1) :
+    Irreducible (integralUniformizer P ht) :=
+  P.irreducible_of_isUniformizer (P.isUniformizer_iff_ord_eq_one.mpr ht)
+
+private theorem mem_localRing_ramificationGroup_of_mem {i : ℕ}
+    {σ : P.integers.decompositionSubgroup F} (hσ : σ ∈ ramificationGroup F P (i + 1)) :
+    σ ∈ IsLocalRing.ramificationGroup (P.integers.decompositionSubgroup F) P.integers
+      ((i : ℤ) + 1) := by
+  rwa [← Nat.cast_succ, ← ramificationGroup_def]
+
 private noncomputable def ramificationResiduePost (ht : P.ord t = 1) (i : ℕ) :
     Multiplicative (P.integers →
       ↥(IsLocalRing.maximalIdeal P.integers ^ (i + 2)) ⧸
         (IsLocalRing.maximalIdeal P.integers • ⊤ :
           Submodule P.integers ↥(IsLocalRing.maximalIdeal P.integers ^ (i + 2)))) ≃*
       Multiplicative (P.integers → P.ResidueField) :=
-  let π : P.integers := ⟨t, P.mem_integers_iff_ord_nonneg.mpr (ht ▸ zero_le_one)⟩
-  let hπ : Irreducible π :=
-    P.irreducible_of_isUniformizer (P.isUniformizer_iff_ord_eq_one.mpr ht)
   (AddEquiv.piCongrRight fun _ ↦
-    (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ (i + 2)).symm.toAddEquiv
+    (residueFieldEquivMaximalIdealGradedOfUniformizer
+      (integralUniformizer P ht) (irreducible_integralUniformizer P ht) (i + 2)).symm.toAddEquiv
   ).toMultiplicative
 
 /-- **The ramification residue** (Stichtenoth, Proposition 3.8.5): for a uniformizer `t` at `P`,
@@ -225,14 +236,12 @@ noncomputable def ramificationResidueHom (ht : P.ord t = 1) (i : ℕ) :
 
 private theorem toAdd_ramificationResidueHom_eq (ht : P.ord t = 1) (i : ℕ)
     (g : ramificationGroup F P (i + 1)) (x : P.integers) :
-    let π : P.integers := ⟨t, P.mem_integers_iff_ord_nonneg.mpr (ht ▸ zero_le_one)⟩
-    let hπ : Irreducible π :=
-      P.irreducible_of_isUniformizer (P.isUniformizer_iff_ord_eq_one.mpr ht)
     Multiplicative.toAdd (ramificationResidueHom F P ht i g) x =
-      (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ (i + 2)).symm
+      (residueFieldEquivMaximalIdealGradedOfUniformizer
+          (integralUniformizer P ht) (irreducible_integralUniformizer P ht) (i + 2)).symm
         (Submodule.Quotient.mk ⟨(g : P.integers.decompositionSubgroup F) • x - x,
           IsLocalRing.mem_ramificationGroup_add_one_iff.mp
-            (Nat.cast_succ (R := ℤ) i ▸ ramificationGroup_def F P (i + 1) ▸ g.property) x⟩) := by
+            (mem_localRing_ramificationGroup_of_mem F P g.property) x⟩) := by
   simp only [ramificationResidueHom, ramificationResiduePost, MonoidHom.comp_apply,
     MulEquiv.coe_toMonoidHom, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd,
     AddEquiv.piCongrRight_apply, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
@@ -248,11 +257,11 @@ theorem toAdd_ramificationResidueHom_apply (ht : P.ord t = 1) (i : ℕ)
     Multiplicative.toAdd (ramificationResidueHom F P ht i g) x =
       IsLocalRing.residue P.integers y := by
   have ht0 : t ≠ 0 := fun h0 ↦ by simp [h0, ord_zero] at ht
-  let π : P.integers := ⟨t, P.mem_integers_iff_ord_nonneg.mpr (ht ▸ zero_le_one)⟩
-  have hsub : (g : P.integers.decompositionSubgroup F) • x - x = y * π ^ (i + 2) :=
+  have hsub :
+      (g : P.integers.decompositionSubgroup F) • x - x = y * integralUniformizer P ht ^ (i + 2) :=
     Subtype.ext <| by
       simp only [AddSubgroupClass.coe_sub, ValuationSubring.coe_decompositionSubgroup_smul,
-        MulMemClass.coe_mul, SubmonoidClass.coe_pow, hy, π]
+        MulMemClass.coe_mul, SubmonoidClass.coe_pow, hy, integralUniformizer]
       field_simp
   rw [toAdd_ramificationResidueHom_eq, LinearEquiv.symm_apply_eq,
     residueFieldEquivMaximalIdealGradedOfUniformizer_mk]
