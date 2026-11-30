@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Basic
 public import TauCeti.Probability.MarkovChain.Period
 import TauCeti.Probability.MarkovChain.Convergence
@@ -31,7 +32,8 @@ zero. It is therefore an irreducible aperiodic chain without an invariant probab
 `((lazyIntegerWalk ^ n) ∘ₘ ν) {y}` tends to zero for every initial probability `ν` and every `y`
 (`TauCeti.Probability.tendsto_lazyIntegerWalk_pow_comp_apply_singleton`). The time-`n` laws are
 probability measures, so this pointwise decay is not convergence in total variation to the zero
-measure.
+measure: their total variation distance to it is always one
+(`TauCeti.Probability.tvDist_lazyIntegerWalk_pow_comp_zero`).
 
 ## References
 
@@ -69,10 +71,8 @@ theorem lazyIntegerWalk_apply_eq_map_binomial (x : ℤ) :
   rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
   simp only [Measure.map_smul _ AEMeasurable.of_discrete,
     Measure.map_dirac' Measurable.of_discrete]
-  norm_num
-  rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_div_of_pos (by norm_num)]
-  simp only [ENNReal.ofReal_one, ENNReal.ofReal_ofNat, one_div, lazyIntegerWalk_apply,
-    add_assoc, show x + 2 - 1 = x + 1 by ring]
+  norm_num [ENNReal.ofReal_div_of_pos, lazyIntegerWalk_apply, add_assoc,
+    show x + 2 - 1 = x + 1 by ring]
 
 instance : IsMarkovKernel lazyIntegerWalk :=
   ⟨fun x => by rw [lazyIntegerWalk_apply_eq_map_binomial]; infer_instance⟩
@@ -104,13 +104,11 @@ theorem lazyIntegerWalk_apply_eq_add_integerWalk (x : ℤ) :
     ext; simp
   have hq : unitInterval.toNNReal (unitInterval.symm ⟨1 / 2, by norm_num, by norm_num⟩) =
       2⁻¹ := by
-    ext; simp; norm_num
+    ext; norm_num
   have h4 : (2 : ℝ≥0∞)⁻¹ * 2⁻¹ = 4⁻¹ := by
     rw [← ENNReal.mul_inv (by simp) (by simp)]; norm_num
-  rw [lazyIntegerWalk_apply, integerWalk_apply, bernoulliMeasure_def, hp, hq,
-    ENNReal.smul_def, ENNReal.smul_def, smul_add, smul_smul, smul_smul]
-  push_cast
-  rw [h4]
+  simp only [lazyIntegerWalk_apply, integerWalk_apply, bernoulliMeasure_def, hp, hq,
+    ENNReal.smul_def, ENNReal.coe_inv two_ne_zero, ENNReal.coe_ofNat, smul_add, smul_smul, h4]
   abel
 
 /-- After `n` steps from `x`, the position of the lazy walk is distributed as `x + B - n`, where
@@ -154,20 +152,25 @@ theorem lazyIntegerWalk_pow_apply_singleton (n k : ℕ) (x : ℤ) :
   congr 1
   rcases le_or_gt k (2 * n) with hk | hk
   · dsimp only
-    rw [mul_assoc, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← pow_add,
-      Nat.add_sub_cancel' hk, pow_mul, div_eq_mul_inv ((2 * n).choose k : ℝ), ← inv_pow]
-    norm_num
+    rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, mul_assoc, ← pow_add, Nat.add_sub_cancel' hk,
+      one_div_pow, pow_mul]
+    norm_num [div_eq_mul_inv]
   · simp [Nat.choose_eq_zero_of_lt hk]
 
-/-- In `n` steps the lazy walk moves by at most `n` to the left. -/
-theorem lazyIntegerWalk_pow_apply_singleton_eq_zero (n : ℕ) {x y : ℤ} (hy : y < x - n) :
+/-- A state not of the form `x + k - n`, with `0 ≤ k ≤ 2 * n`, has zero transition mass: in `n`
+steps the lazy walk moves by at most `n` in either direction. -/
+theorem lazyIntegerWalk_pow_apply_singleton_eq_zero (n : ℕ) (x y : ℤ)
+    (hy : ¬ ∃ k : ℕ, k ≤ 2 * n ∧ y = x + k - n) :
     (lazyIntegerWalk ^ n) x {y} = 0 := by
   rw [lazyIntegerWalk_pow_apply, Measure.map_apply Measurable.of_discrete
-    (measurableSet_singleton _)]
-  convert measure_empty (μ := binomial (2 * n) ⟨1 / 2, by norm_num, by norm_num⟩)
-  ext j
-  simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false, iff_false]
-  omega
+    (measurableSet_singleton y)]
+  apply measure_mono_null (t := {k : ℕ | 2 * n < k})
+  · intro k hk
+    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hk
+    exact lt_of_not_ge fun hkn => hy ⟨k, hkn, hk.symm⟩
+  · have h := ae_le_of_hasLaw_binomial
+      (HasLaw.id (μ := binomial (2 * n) ⟨1 / 2, by norm_num, by norm_num⟩))
+    simpa only [ae_iff, Set.compl_ofPred, id_eq, not_le] using h
 
 /-- The lazy walk is irreducible: it reaches `y` from `x` in `|y - x|` steps. -/
 instance : Kernel.IsIrreducible Measure.count lazyIntegerWalk := by
@@ -225,5 +228,12 @@ theorem tendsto_lazyIntegerWalk_pow_comp_apply_singleton (ν : Measure ℤ) [IsP
   lazyIntegerWalk.tendsto_pow_comp_apply_singleton_of_not_exists_invariant
     lazyIntegerWalk_isAperiodic
     (fun ⟨π, _, hπ⟩ => lazyIntegerWalk_not_invariant_of_isProbabilityMeasure π hπ) ν y
+
+/-- The time-`n` laws of the lazy walk stay at total variation distance one from the zero measure,
+so the pointwise decay of `tendsto_lazyIntegerWalk_pow_comp_apply_singleton` is not convergence
+in total variation. -/
+theorem tvDist_lazyIntegerWalk_pow_comp_zero (ν : Measure ℤ) [IsProbabilityMeasure ν] (n : ℕ) :
+    tvDist ((lazyIntegerWalk ^ n) ∘ₘ ν) 0 = 1 := by
+  simp [tvDist_zero_right]
 
 end TauCeti.Probability
