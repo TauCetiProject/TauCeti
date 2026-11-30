@@ -13,7 +13,9 @@ import Mathlib.Dynamics.FixedPoints.Basic
 
 This file records the elementary path-space API for iterating the one-sided shift
 `TauCeti.Probability.shift`: the shift-invariant σ-algebra on path space is built on them, as are
-comparisons of finite-dimensional path laws after discarding an initial block.
+comparisons of finite-dimensional path laws after discarding an initial block. Under the action
+of the iterates of the shift, `n` reindexes coordinates by `k ↦ k + n`
+(`iterateMulAct_shift_smul_eq_comp`).
 
 It also records how *shift-fixed sets* behave under time reindexing:
 `preimage_reindex_eq_of_preimage_shift_eq_of_eventually_add` shows that a reindexing which is
@@ -58,6 +60,15 @@ theorem shift_iterate_eq_reindex (n : ℕ) :
     (shift α)^[n] = fun x : ℕ → α => fun k => x (k + n) := by
   funext x k
   simp
+
+omit [MeasurableSpace α] in
+/-- Under the action of the iterates of the one-sided shift, `n` reindexes coordinates by
+`k ↦ k + n`. -/
+theorem iterateMulAct_shift_smul_eq_comp (n : IterateMulAct (shift α)) (x : ℕ → α) :
+    n • x = x ∘ fun k => k + n.val := by
+  obtain ⟨n⟩ := n
+  ext k
+  simp only [IterateMulAct.mk_smul, shift_iterate_apply, Function.comp_apply]
 
 /-- Every iterate of the one-sided path-space shift is measurable. -/
 theorem measurable_shift_iterate (n : ℕ) : Measurable ((shift α)^[n]) :=

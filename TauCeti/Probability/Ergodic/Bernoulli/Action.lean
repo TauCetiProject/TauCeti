@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.Tail.InfinitePi
 public import TauCeti.Probability.Process.Tail.ProperAction
 public import Mathlib.Dynamics.Ergodic.Action.Basic
+import TauCeti.Algebra.Group.Action.End
 import TauCeti.Probability.Ergodic.Bernoulli.Mixing
 import TauCeti.Probability.ProductMeasure
 
@@ -94,7 +95,7 @@ theorem ergodicSMul_arrowAction_infinitePi_const
     letI := arrowAction (G := Γ) (A := ι) (B := S)
     ErgodicSMul Γ (ι → S) (Measure.infinitePi fun _ => ν) := by
   let := arrowAction (G := Γ) (A := ι) (B := S)
-  have : MeasurableConstSMul Γ (ι → S) := measurableConstSMul_of_smul_apply arrowAction_smul
+  have : MeasurableConstSMul Γ (ι → S) := measurableConstSMul_of_smul_apply arrowAction_smul_apply
   exact (weakMixingSMul_arrowAction_infinitePi_const hmove).ergodicSMul
 
 /-- **Bernoulli product measures are ergodic under proper actions.** If an infinite group `Γ` acts
