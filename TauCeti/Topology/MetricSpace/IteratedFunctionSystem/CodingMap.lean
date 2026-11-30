@@ -19,9 +19,10 @@ Let `F : TauCeti.IFS ι X` be an iterated function system with a finite index ty
 discrete topology, so that the space `ℕ → ι` of sequences of indices, with the product topology, is
 compact. A *coding map* of `F` (`TauCeti.IFS.IsCodingMap`) is a continuous map
 `π : (ℕ → ι) → X` with `π ω = F (ω 0) (π (σ ω))` for every sequence `ω`, where
-`σ ω = fun n ↦ ω (n + 1)` is the shifted sequence. Iterating the equation,
-`π ω = f_(ω|n) (π (σⁿ ω))`, where `ω|n` is the word `[ω 0, …, ω (n - 1)]` and `f_w` is
-`F.wordMap w` (`TauCeti.IFS.IsCodingMap.apply_eq_wordMap`).
+`σ ω = fun n ↦ ω (n + 1)` is the shifted sequence; equivalently, `π ∘ Stream'.cons i = F i ∘ π`
+for every index `i` (`TauCeti.IFS.IsCodingMap.apply_cons`, `TauCeti.IFS.IsCodingMap.comp_cons`).
+Iterating the equation, `π ω = f_(ω|n) (π (σⁿ ω))`, where `ω|n` is the word
+`[ω 0, …, ω (n - 1)]` and `f_w` is `F.wordMap w` (`TauCeti.IFS.IsCodingMap.apply_eq_wordMap`).
 
 The main results are these.
 
@@ -109,10 +110,14 @@ theorem apply_eq_wordMap (hπ : F.IsCodingMap π) (ω : ℕ → ι) (n : ℕ) :
     simp [add_assoc]
 
 /-- A coding map sends the sequence `i` followed by `η` to `F i (π η)`. -/
-private theorem apply_cons (hπ : F.IsCodingMap π) (i : ι) (η : ℕ → ι) :
+theorem apply_cons (hπ : F.IsCodingMap π) (i : ι) (η : ℕ → ι) :
     π (Stream'.cons i η) = F i (π η) :=
   -- `Stream'.cons i η` has first term `i` and shift `η` by definition
   hπ.apply_eq _
+
+/-- The coding equation in composition form: `π ∘ Stream'.cons i = F i ∘ π`. -/
+theorem comp_cons (hπ : F.IsCodingMap π) (i : ι) : π ∘ Stream'.cons i = F i ∘ π :=
+  funext (hπ.apply_cons i)
 
 /-- The range of a coding map is invariant under the system. -/
 theorem iUnion_image_range (hπ : F.IsCodingMap π) : ⋃ i, F i '' range π = range π := by
