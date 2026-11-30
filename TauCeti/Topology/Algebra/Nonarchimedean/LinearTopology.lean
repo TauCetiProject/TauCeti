@@ -19,9 +19,11 @@ So `M` is a nonarchimedean additive group, and a linearly topologized ring is a 
 ring. A ring that is linearly topologized on both sides, with continuous translations, is a
 topological ring, because open ideals absorb multiplication.
 
-These are theorems rather than instances: Tau Ceti has the converse instance
-`TauCeti.NonarchimedeanAddGroup.isLinearTopology` over a compact ring, and the two together would
-form an instance loop.
+These are theorems rather than instances, because each would form an instance loop. The
+topological group and topological ring results assume continuous translations, which their own
+conclusions supply, since `IsTopologicalAddGroup M` gives `ContinuousConstVAdd M M`. The
+nonarchimedean results would loop with Tau Ceti's converse instance
+`TauCeti.NonarchimedeanAddGroup.isLinearTopology` over a compact ring.
 
 ## Main results
 
