@@ -271,22 +271,6 @@ lemma boundariesSubobject_eq_preimage_fromPage (s : ℤ) (hs : r₀ ≤ s) (r : 
       (E.pagePresentation pq s hs).preimage ((E.fromPage s hs).boundariesSubobject pq r hsr) :=
   congrArg SubquotientPresentation.B (E.pagePresentation_eq_comp_fromPage pq s hs r hsr)
 
-/-- Seen in `(E.page s).X pq`, the rebased cycles at page `r ≥ s` are the image of `Z_r(pq)` under
-the page-`s` presentation. -/
-lemma fromPage_cyclesSubobject_eq_image (s : ℤ) (hs : r₀ ≤ s) (r : ℤ) (hsr : s ≤ r) :
-    (E.fromPage s hs).cyclesSubobject pq r hsr =
-      (E.pagePresentation pq s hs).image (E.cyclesSubobject pq r (hs.trans hsr)) := by
-  rw [E.cyclesSubobject_eq_preimage_fromPage pq s hs r hsr,
-    SubquotientPresentation.image_preimage]
-
-/-- Seen in `(E.page s).X pq`, the rebased boundaries at page `r ≥ s` are the image of `B_r(pq)`
-under the page-`s` presentation. -/
-lemma fromPage_boundariesSubobject_eq_image (s : ℤ) (hs : r₀ ≤ s) (r : ℤ) (hsr : s ≤ r) :
-    (E.fromPage s hs).boundariesSubobject pq r hsr =
-      (E.pagePresentation pq s hs).image (E.boundariesSubobject pq r (hs.trans hsr)) := by
-  rw [E.boundariesSubobject_eq_preimage_fromPage pq s hs r hsr,
-    SubquotientPresentation.image_preimage]
-
 /-- Under the order isomorphism of the page-`s` presentation, the rebased cycles at page `r ≥ s`
 correspond to `Z_r(pq)` in `[B_s(pq), Z_s(pq)]`. -/
 lemma orderIso_fromPage_cyclesSubobject (s : ℤ) (hs : r₀ ≤ s) (r : ℤ) (hsr : s ≤ r) :

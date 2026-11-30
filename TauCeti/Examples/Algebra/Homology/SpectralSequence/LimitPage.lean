@@ -18,8 +18,8 @@ and limit pages:
 
 1. **Graded spectral sequence with zero differentials** (`TauCeti.Examples.LimitPage.graded`):
    a spectral sequence in any abelian category `C` with constant objects `X pq` and zero
-   differentials degenerates at `r₀`, satisfies `Z_∞ = ⊤` and `B_∞ = ⊥`, and has canonical
-   isomorphisms `X pq ≅ limitPage pq`; when `X = 0`, its limit pages vanish.
+   differentials degenerates at `r₀`, satisfies `Z_∞ = ⊤` and `B_∞ = ⊥`, and has
+   `X pq` isomorphic to `limitPage pq`; when `X = 0`, its limit pages vanish.
 2. **A two-term `ℤ`-module spectral sequence `E₂^{0,1} = ℤ →(×2) E₂^{2,0} = ℤ`**
    (`TauCeti.Examples.LimitPage.timesTwoPage2`): does not stabilize at `(0, 1)` or `(2, 0)` on
    page `2`, does not degenerate at page `2`, degenerates at page `3`, has vanishing limit page at
@@ -72,8 +72,7 @@ lemma infiniteBoundaries_graded (X : κ → C) (pq : κ) :
     ((degeneratesAt_graded c r₀ X).stabilisesAt pq)]
   exact SpectralSequence.boundariesSubobject_self _ _
 
-/-- For a zero-differential spectral sequence, every object `X pq` is canonically isomorphic to
-`E_∞(pq)`. -/
+/-- For a zero-differential spectral sequence, every object `X pq` is isomorphic to `E_∞(pq)`. -/
 example (X : κ → C) (pq : κ) : Nonempty (X pq ≅ (graded c r₀ X).limitPage pq) :=
   ⟨((graded c r₀ X).limitPageIsoPageX pq r₀ le_rfl
     ((degeneratesAt_graded c r₀ X).stabilisesAt pq)).symm⟩
@@ -125,6 +124,9 @@ private abbrev page2 : HomologicalComplex (ModuleCat ℤ) (cohShape 2) :=
 private def page3Obj (pq : ℕ × ℕ) : ModuleCat ℤ :=
   if pq = (2, 0) then targetCok else 0
 
+private lemma isZero_page3Obj {pq : ℕ × ℕ} (h : pq ≠ (2, 0)) : IsZero (page3Obj pq) := by
+  simpa [page3Obj, h] using isZero_zero _
+
 private def page2HomologyIso (pq : ℕ × ℕ) : page2.homology pq ≅ page3Obj pq :=
   if h2 : pq = (2, 0) then
     eqToIso (by rw [h2]) ≪≫
@@ -136,10 +138,10 @@ private def page2HomologyIso (pq : ℕ × ℕ) : page2.homology pq ≅ page3Obj 
       IsZero.iso
         ((isZero_kernel_of_mono mulTwo).of_iso
           (HomologicalComplex.doubleHomologyIso₀ pair_ne (limit.isLimit _)))
-        (by dsimp only [page3Obj]; rw [ite_eq_right h2]; exact isZero_zero _))
+        (isZero_page3Obj h2))
   else
     IsZero.iso (HomologicalComplex.isZero_double_homology mulTwo cohShape_rel_two pq h1 h2)
-      (by dsimp only [page3Obj]; rw [ite_eq_right h2]; exact isZero_zero _)
+      (isZero_page3Obj h2)
 
 private def timesTwoPage (r : ℤ) : HomologicalComplex (ModuleCat ℤ) (cohShape r) :=
   if hr : r = 2 then hr ▸ page2 else HomologicalComplex.graded (cohShape r) page3Obj
@@ -228,9 +230,7 @@ lemma isZero_limitPage_timesTwoPage2_zero_one : IsZero (timesTwoPage2.limitPage 
   have hst := degeneratesAt_timesTwoPage2_three.stabilisesAt (0, 1)
   have h3 : IsZero ((timesTwoPage2.page 3 (by norm_num)).X (0, 1)) := by
     rw [timesTwoPage2_page, timesTwoPage_of_ne (by norm_num)]
-    dsimp only [HomologicalComplex.graded_X, page3Obj]
-    rw [ite_eq_right (by decide)]
-    exact isZero_zero _
+    exact isZero_page3Obj pair_ne
   exact h3.of_iso (timesTwoPage2.limitPageIsoPageX (0, 1) 3 (by norm_num) hst)
 
 /-- At `(2, 0)`, the limit page of `timesTwoPage2` is isomorphic to `cokernel (×2)`. -/
@@ -247,9 +247,7 @@ lemma not_isZero_limitPage_timesTwoPage2_two_zero :
   let φ : freeZ ⟶ ModuleCat.of ℤ (ZMod 2) := ModuleCat.ofHom (Algebra.linearMap ℤ (ZMod 2))
   have hφ : mulTwo ≫ φ = 0 := by
     ext
-    simp only [Linear.smul_comp, Category.id_comp, ModuleCat.hom_smul, LinearMap.smul_apply,
-      nsmul_eq_mul, Nat.cast_ofNat, ModuleCat.hom_zero, LinearMap.zero_apply]
-    decide
+    simp [mulTwo, φ, (by decide : (2 : ZMod 2) = 0)]
   have hzero : φ = 0 := by
     calc φ = cokernel.π mulTwo ≫ cokernel.desc mulTwo φ hφ := (cokernel.π_desc _ _ _).symm
       _ = 0 ≫ cokernel.desc mulTwo φ hφ := by rw [hzCok.eq_of_tgt (cokernel.π mulTwo) 0]

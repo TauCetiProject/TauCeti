@@ -151,65 +151,39 @@ theorem limitPagePresentation_Z : (E.limitPagePresentation pq).Z = E.infiniteCyc
 
 /-- The canonical projection `Z_∞(pq) ⟶ E_∞(pq)` out of the infinite cycle subobject. -/
 noncomputable def limitPageπ : (E.infiniteCycles pq : C) ⟶ E.limitPage pq :=
-  (Subobject.isoOfEq _ _ (E.limitPagePresentation_Z pq).symm).hom ≫
-    (E.limitPagePresentation pq).π
+  cokernel.π (Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
+    (E.infiniteBoundaries_le_infiniteCycles pq))
 
 @[reassoc]
 theorem limitPageπ_eq :
     E.limitPageπ pq =
       Subobject.ofLE _ _ (E.limitPagePresentation_Z pq).ge ≫ (E.limitPagePresentation pq).π := by
-  rw [limitPageπ, Subobject.isoOfEq_hom]
+  dsimp only [limitPageπ, limitPage, limitPagePresentation, SubquotientPresentation.quotient]
+  rw [Subobject.ofLE_refl, Category.id_comp, ← SubquotientPresentation.cokernel_π_iso_hom,
+    Iso.refl_hom, Category.comp_id]
 
-instance : Epi (E.limitPageπ pq) := by
-  rw [limitPageπ]
-  infer_instance
-
-private theorem ofLE_infiniteBoundaries_comp_isoOfEq_hom :
-    Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
-        (E.infiniteBoundaries_le_infiniteCycles pq) ≫
-      (Subobject.isoOfEq (E.infiniteCycles pq) (E.limitPagePresentation pq).Z
-        (E.limitPagePresentation_Z pq).symm).hom =
-      (Subobject.isoOfEq (E.infiniteBoundaries pq) (E.limitPagePresentation pq).B
-          (E.limitPagePresentation_B pq).symm).hom ≫
-        Subobject.ofLE (E.limitPagePresentation pq).B (E.limitPagePresentation pq).Z
-          (E.limitPagePresentation pq).le := by
-  simp only [Subobject.isoOfEq_hom, Subobject.ofLE_comp_ofLE]
+instance : Epi (E.limitPageπ pq) :=
+  inferInstanceAs (Epi (cokernel.π _))
 
 @[reassoc (attr := simp)]
 theorem ofLE_limitPageπ :
     Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
-        (E.infiniteBoundaries_le_infiniteCycles pq) ≫ E.limitPageπ pq = 0 := by
-  rw [limitPageπ, reassoc_of% E.ofLE_infiniteBoundaries_comp_isoOfEq_hom,
-    SubquotientPresentation.ofLE_π, comp_zero]
+        (E.infiniteBoundaries_le_infiniteCycles pq) ≫ E.limitPageπ pq = 0 :=
+  cokernel.condition _
 
 /-- Descend a morphism out of `Z_∞(pq)` that vanishes on `B_∞(pq)` to `E_∞(pq)`. -/
 noncomputable def limitPageDesc {Y : C} (f : (E.infiniteCycles pq : C) ⟶ Y)
     (hf : Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
         (E.infiniteBoundaries_le_infiniteCycles pq) ≫ f = 0) :
     E.limitPage pq ⟶ Y :=
-  (E.limitPagePresentation pq).desc
-    ((Subobject.isoOfEq _ _ (E.limitPagePresentation_Z pq).symm).inv ≫ f)
-    (by
-      have h :
-          Subobject.ofLE (E.limitPagePresentation pq).B (E.limitPagePresentation pq).Z
-              (E.limitPagePresentation pq).le ≫
-            (Subobject.isoOfEq (E.infiniteCycles pq) (E.limitPagePresentation pq).Z
-              (E.limitPagePresentation_Z pq).symm).inv =
-            (Subobject.isoOfEq (E.infiniteBoundaries pq) (E.limitPagePresentation pq).B
-                (E.limitPagePresentation_B pq).symm).inv ≫
-              Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
-                (E.infiniteBoundaries_le_infiniteCycles pq) := by
-        rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp,
-          E.ofLE_infiniteBoundaries_comp_isoOfEq_hom]
-      rw [reassoc_of% h, hf, comp_zero])
+  cokernel.desc _ f hf
 
 @[reassoc (attr := simp)]
 theorem limitPageπ_desc {Y : C} (f : (E.infiniteCycles pq : C) ⟶ Y)
     (hf : Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
         (E.infiniteBoundaries_le_infiniteCycles pq) ≫ f = 0) :
-    E.limitPageπ pq ≫ E.limitPageDesc pq f hf = f := by
-  rw [limitPageπ, Category.assoc, limitPageDesc, SubquotientPresentation.π_desc,
-    Iso.hom_inv_id_assoc]
+    E.limitPageπ pq ≫ E.limitPageDesc pq f hf = f :=
+  cokernel.π_desc _ f hf
 
 /-- Morphisms out of `E.limitPage pq` are determined by precomposition with `E.limitPageπ pq`. -/
 @[ext]
@@ -227,10 +201,7 @@ theorem limitPageDesc_limitPageπ :
 /-- `E.limitPageπ pq` is a cokernel of the inclusion `B_∞(pq) ⟶ Z_∞(pq)`. -/
 noncomputable def limitPageIsCokernel :
     IsColimit (CokernelCofork.ofπ (E.limitPageπ pq) (E.ofLE_limitPageπ pq)) :=
-  CokernelCofork.IsColimit.ofπ _ _
-    (fun f hf ↦ E.limitPageDesc pq f hf)
-    (fun f hf ↦ E.limitPageπ_desc pq f hf)
-    (fun f hf m hm ↦ E.limitPage_hom_ext pq (by rw [hm, E.limitPageπ_desc]))
+  cokernelIsCokernel _
 
 /-- The limit page `E_∞(pq)` vanishes if and only if `B_∞(pq) = Z_∞(pq)`. -/
 theorem isZero_limitPage_iff_infiniteBoundaries_eq_infiniteCycles :
