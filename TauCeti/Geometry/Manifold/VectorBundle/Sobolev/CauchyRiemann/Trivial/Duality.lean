@@ -8,11 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HolomorphicOneForm
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
-import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
-import TauCeti.Analysis.Complex.Inner
+import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
-import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.AdjointKernel
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Adjoint.Kernel
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Duality
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
@@ -34,10 +34,6 @@ namespace TauCeti.RiemannSurface
 open SmoothAlmostComplexStructure
 
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) ∞ X]
-
-private theorem real_inner_I_smul (u v : ℂ) : ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫ := by
-  rw [smul_eq_mul, smul_eq_mul, Complex.real_inner_I_mul_left, ← mul_assoc,
-    Complex.I_mul_I, neg_one_mul, inner_neg_right, _root_.neg_neg]
 
 section FormalAdjoint
 
@@ -68,26 +64,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 local instance instCoefficientRealInnerProductSpace : InnerProductSpace ℝ F :=
   InnerProductSpace.complexToReal
 
-/-- The constant fibre metric on a trivial Hermitian bundle. -/
-private def trivialFibreMetric :
-    ContMDiffRiemannianMetric 𝓘(ℝ, ℂ) ∞ F (Trivial X F) :=
-  { inner := fun _ ↦ innerSL ℝ
-    symm := fun _ u v ↦ real_inner_comm v u
-    pos := fun _ _ hz ↦ real_inner_self_pos.2 hz
-    isVonNBounded := fun _ ↦ by
-      refine (NormedSpace.isVonNBounded_of_isBounded ℝ
-        (Metric.isBounded_ball (x := (0 : F)) (r := 1))).subset ?_
-      intro z hz
-      rw [Metric.mem_ball, dist_zero_right]
-      change inner ℝ z z < 1 at hz
-      rw [real_inner_self_eq_norm_sq] at hz
-      nlinarith [norm_nonneg z]
-    contMDiff := fun x ↦ by
-      simp only [contMDiffAt_section_iff]
-      convert! contMDiffAt_const (c := innerSL ℝ)
-      ext v w
-      simp [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates] }
-
 variable [T2Space X] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   (A : FiniteBundleAtlas ℂ X F (Trivial X F))
 
@@ -96,7 +72,6 @@ private theorem finrank_quotient_range_sobolevL_dbarFunction_eq_trivialModel
     (g : ContMDiffRiemannianMetric 𝓘(ℝ, ℂ) ∞ ℂ (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x))
     (hg : ∀ x u v, g.inner x (ofComplexManifold ℂ X x u) (ofComplexManifold ℂ X x v) =
       g.inner x u v)
-    (hI : ∀ u v : F, ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
     (S : Submodule ℝ (Π x : X, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] F))
     (hS : letI : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
         ⟨g.toRiemannianMetric⟩
@@ -118,12 +93,13 @@ private theorem finrank_quotient_range_sobolevL_dbarFunction_eq_trivialModel
   let j := ofComplexManifold ℂ X
   let : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) := ⟨g.toRiemannianMetric⟩
   let := Bundle.instIsContMDiffRiemannianBundle g
-  let gV := trivialFibreMetric (X := X) (F := F)
+  let gV := Trivial.contMDiffRiemannianMetric 𝓘(ℝ, ℂ) ∞ X F
   let : RiemannianBundle (Trivial X F) := ⟨gV.toRiemannianMetric⟩
   let := Bundle.instIsContMDiffRiemannianBundle gV
   have hD := j.isRealCauchyRiemannOperator_dbarFunction (F := F)
   have hDs := j.contMDiffCovariantDerivativeOn_dbarFunction (F := F) le_rfl
-  have hInner (x : X) (u v : F) : gV.inner x u v = ⟪u, v⟫ := innerSL_apply_apply ℝ u v
+  have hInner (x : X) (u v : F) : gV.inner x u v = ⟪u, v⟫ :=
+    Trivial.contMDiffRiemannianMetric_inner_apply 𝓘(ℝ, ℂ) ∞ X F x u v
   have hcov := (gV.isMetricCompatible_iff_inner (by simp) (CovariantDerivative.trivial F)).2
     (by
       intro x Y σ τ _ hσ hτ
@@ -131,7 +107,7 @@ private theorem finrank_quotient_range_sobolevL_dbarFunction_eq_trivialModel
         (Trivial.mdifferentiableAt_section_iff.1 hσ) (Trivial.mdifferentiableAt_section_iff.1 hτ)
         (Y x))
   have hI' (x : X) (u v : F) : gV.inner x (Complex.I • u) (Complex.I • v) = gV.inner x u v := by
-    rw [hInner, hInner, hI]
+    rw [hInner, hInner, real_inner_smul_smul, Complex.norm_I, one_pow, one_mul]
   exact hD.finrank_quotient_range_sobolevL_eq_finrank_of_difference_eq_zero A hDs
     (CovariantDerivative.trivial F) hp hp_top hcov hg hI'
     (j.dbarFunction_difference_trivial_eq_zero (F := F)) S hS
@@ -156,7 +132,7 @@ theorem finrank_quotient_range_sobolevL_dbarFunction
   let : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) := ⟨g.toRiemannianMetric⟩
   let := Bundle.instIsContMDiffRiemannianBundle g
   exact finrank_quotient_range_sobolevL_dbarFunction_eq_trivialModel A hp hp_top g hg
-    real_inner_I_smul (antiholomorphicZeroOneForms X)
+    (antiholomorphicZeroOneForms X)
     (mem_antiholomorphicZeroOneForms_iff_formalAdjoint_trivial hg)
 
 end TauCeti.RiemannSurface

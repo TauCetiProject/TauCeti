@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.HolomorphicOneForm.Closed
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Adjoint
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Adjoint.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -74,10 +74,13 @@ private theorem hom_trivial_apply_almostComplex {x : M}
   simp only [hsx, trivial_apply] at hbase hcomp
   have hF : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ η y (s y)) x :=
     Trivial.mdifferentiableAt_section_iff.1 (hη.clm_bundle_apply hs)
-  change cov.hom (trivial ℂ) η x u (j.toEndomorphism x w) =
-    -Complex.I • cov.hom (trivial ℂ) η x u w
-  rw [hcomp, hbase, hJs, hAnti, show (fun y ↦ η y (j y (s y))) = _ from funext fun y ↦
-    hAnti y (s y), mvfderiv_const_smul hF, smul_apply, smul_sub]
+  have hApply (y : M) (v : TangentSpace I y) : j.toEndomorphism y v = j y v := (rfl)
+  have hAntiSection : (fun y ↦ η y (j y (s y))) = fun y ↦ -Complex.I • η y (s y) :=
+    funext fun y ↦ hAnti y (s y)
+  -- Name the statement's local Levi-Civita connection by the proof's `cov`.
+  change cov.hom (trivial ℂ) η x u (j x w) = -Complex.I • cov.hom (trivial ℂ) η x u w
+  rw [← hApply x w, hcomp, hbase, hJs, hAnti, hAntiSection, mvfderiv_const_smul hF,
+    smul_apply, smul_sub]
 
 include hdim hJ hη01 in
 /-- A smooth complex-valued `(0,1)`-form on a Hermitian surface lies in the pointwise kernel
@@ -112,6 +115,7 @@ theorem formalAdjoint_dbarFunction_eq_zero_iff_mextDeriv_eq_zero
   rw [j.formalAdjoint_dbarFunction, CovariantDerivative.formalAdjoint_eq_sum _ _ _ _ b,
     Fin.sum_univ_two, neg_eq_zero, cov.mextDeriv_ofSubsingleton_eq_zero_iff ht
       ((hη x).mdifferentiableAt (by simp))]
+  -- The trace and closedness formulas now use the same bilinear map, abbreviated by `B`.
   change B (b 0) (b 0) + B (b 1) (b 1) = 0 ↔ ∀ u v, B u v = B v u
   have hcross : B (b 0) (b 0) + B (b 1) (b 1) = 0 ↔ B (b 0) (b 1) = B (b 1) (b 0) := by
     rw [hb01, hb11, neg_smul, ← sub_eq_add_neg, sub_eq_zero]

@@ -38,6 +38,7 @@ private theorem ofSubsingleton_conjZeroOne (ω : OneForm X) :
   ext x v
   rw [RoughForm.mapCoeff_apply, OneForm.toRoughForm_apply,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply, OneForm.conjZeroOne_apply]
+  -- The continuous-linear conjugation map and the star ring endomorphism have the same action.
   rfl
 
 /-- An antiholomorphic `(0,1)`-form is a smooth section of the bundle of real linear maps. -/
@@ -68,12 +69,8 @@ theorem mem_antiholomorphicZeroOneForms_iff_closed
     exact (conjCovector_apply (E := ℂ) (ω x) (v : ℂ)).symm.trans
       (DFunLike.congr_fun (hω x) (v : ℂ))
   subst η
+  intro α
   let L : ℂ →L[ℝ] ℂ := Complex.conjCLE
-  let α : RoughForm 𝓘(ℝ, ℂ) X ℂ 1 := fun x ↦
-    ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace 𝓘(ℝ, ℂ) x) ℂ (0 : Fin 1)
-      (ω.conjZeroOne x)
-  change ω.conjZeroOne ∈ antiholomorphicZeroOneForms X ↔
-    IsSmoothForm 𝓘(ℝ, ℂ) 1 α ∧ mextDeriv α = 0
   have hα : α = ω.toRoughForm.mapCoeff L := ofSubsingleton_conjZeroOne ω
   constructor
   · intro hmem

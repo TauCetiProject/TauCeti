@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Kernel
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.TrivialDuality
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Trivial.Duality
 
 /-!
 # Index of the Cauchy–Riemann operator on complex functions
@@ -52,12 +52,10 @@ theorem finrank_ker_sobolevL_dbarFunction (hp : 1 < p) :
   let c := ContMDiffSection.trivialConst (F := ℂ) 𝓘(ℝ, ℂ) X 1
   have hc (z : ℂ) : c z ∈ K := by
     apply (hD.ofContMDiffSection_mem_ker_sobolevL_iff A hDs hp _).2
-    change ∀ x, j.dbarFunction (fun y ↦ c z y) x = 0
-    have hconst : (fun y ↦ c z y) = fun _ ↦ z := by
-      funext y
-      exact ContMDiffSection.trivialConst_apply (I := 𝓘(ℝ, ℂ)) (n := 1) z y
-    rw [hconst]
-    exact j.dbarFunction_const z
+    intro x
+    -- The scalar realization uses the operator `j.dbarFunction` on the underlying function.
+    change j.dbarFunction (fun y ↦ c z y) x = 0
+    simpa only [c, ContMDiffSection.trivialConst_apply] using j.dbarFunction_const z x
   let cK := c.codRestrict K hc
   have hcK : Function.Bijective cK := by
     refine ⟨fun _ _ h ↦ ContMDiffSection.trivialConst_injective
@@ -68,6 +66,7 @@ theorem finrank_ker_sobolevL_dbarFunction (hp : 1 < p) :
     have hs := (ContMDiffSection.trivialEquiv s.val).contMDiff.mdifferentiable (by simp)
     obtain ⟨z, hz⟩ := exists_eq_const_of_dbarFunction_eq_zero hs hs0
     refine ⟨z, Subtype.ext (ContMDiffSection.ext fun x ↦ ?_)⟩
+    -- The codomain restriction changes only the membership proof stored with `c z`.
     change c z x = s.val x
     simpa only [c, ContMDiffSection.trivialConst_apply, Function.const_apply,
       ContMDiffSection.coe_trivialEquiv] using (congrFun hz x).symm
@@ -80,7 +79,7 @@ theorem finrank_ker_sobolevL_dbarFunction (hp : 1 < p) :
 end Kernel
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) ∞ X]
-  [T2Space X] [CompactSpace X] [ConnectedSpace X]
+  [T2Space X] [ConnectedSpace X]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
   (A : FiniteBundleAtlas ℂ X ℂ (Trivial X ℂ))
 
@@ -88,9 +87,11 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(�
 functions, from `W^{1,p}` to the `L^p`-space of `(0,1)`-forms for `1 < p < ∞`, equals the Euler
 characteristic. -/
 theorem index_sobolevL_dbarFunction_eq_eulerChar (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    letI := A.compactSpace
     ((ofComplexManifold ℂ X).isRealCauchyRiemannOperator_dbarFunction.sobolevL A
       ((ofComplexManifold ℂ X).contMDiffCovariantDerivativeOn_dbarFunction le_rfl) volume p).index =
       eulerChar X := by
+  let := A.compactSpace
   have hEuler : eulerChar X = 2 - (finrank ℝ (antiholomorphicZeroOneForms X) : ℤ) := by
     rw [finrank_antiholomorphicZeroOneForms, finrank_holomorphicOneForms_eq_genus,
       eulerChar_eq_two_sub_two_mul_genus]
@@ -98,6 +99,7 @@ theorem index_sobolevL_dbarFunction_eq_eulerChar (hp : 1 < p) (hp_top : p ≠ �
   rw [ContinuousLinearMap.index_eq_finrank_sub, finrank_ker_sobolevL_dbarFunction A hp,
     finrank_quotient_range_sobolevL_dbarFunction A hp hp_top, hEuler]
   norm_num1
+  -- The remaining natural-number cast of two is definitionally the integer literal two.
   rfl
 
 end TauCeti.RiemannSurface
