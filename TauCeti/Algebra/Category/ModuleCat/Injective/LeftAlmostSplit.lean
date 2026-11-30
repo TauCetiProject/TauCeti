@@ -17,8 +17,9 @@ import TauCeti.Algebra.Module.Injective.Envelope.Indecomposable
 /-!
 # The left almost split map out of an indecomposable injective module
 
-An injective module `N` with a local endomorphism ring is uniform: any two nonzero submodules meet
-nontrivially (`TauCeti.IsIndecomposableModule.isEssential_of_ne_bot`). If `N` is Artinian, it
+An indecomposable injective module `N` is uniform: every nonzero submodule is essential
+(`TauCeti.IsIndecomposableModule.isEssential_of_ne_bot`), so any two nonzero submodules meet
+nontrivially. If `N` is Artinian, it
 therefore has a smallest nonzero submodule `S`, which is simple, and the quotient map `N ⟶ N ⧸ S`
 is left almost split (`TauCeti.exists_isAtom_isLeftAlmostSplit_ofHom_mkQ`). A morphism out of `N`
 that is not a split monomorphism is not injective, so its kernel contains `S`.
