@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Order.Interval.Finset.Fin
+public import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.Basic
 
 /-!
 # The integral branching coefficient for general linear groups
@@ -79,13 +80,13 @@ end API
 /-- For interlacing weights, the branching integer is nonzero and bounded in absolute value
 by `(λ₀ - λₘ + m - 1)^(m * D₁)`, where `D₁` is the sum of the sizes of the defect sets. -/
 theorem branchingInteger_ne_zero_and_abs_le (m : ℕ) (lam : Fin (m + 1) → ℤ) (sigma : Fin m → ℤ)
-    (hinterlace : ∀ i : Fin m, sigma i ≤ lam i.castSucc ∧ lam i.succ ≤ sigma i) :
+    (hinterlace : Interlaces lam sigma) :
     branchingInteger m lam sigma ≠ 0 ∧
       |branchingInteger m lam sigma| ≤
         (lam 0 - lam (Fin.last m) + (m : ℤ) - 1) ^
           (m * ∑ i : Fin m, (interlacingDefectSet m lam sigma i).card) := by
   have hlam : Antitone lam :=
-    Fin.antitone_iff_succ_le.mpr fun i ↦ (hinterlace i).2.trans (hinterlace i).1
+    Fin.antitone_iff_succ_le.mpr fun i ↦ (hinterlace.succ_le i).trans (hinterlace.le_castSucc i)
   constructor
   · rw [branchingInteger_def]
     refine prod_ne_zero_iff.mpr fun i _ ↦ prod_ne_zero_iff.mpr fun v hv ↦
@@ -93,12 +94,12 @@ theorem branchingInteger_ne_zero_and_abs_le (m : ℕ) (lam : Fin (m + 1) → ℤ
     obtain ⟨hvLow, hvHigh⟩ := mem_Icc.mp (mem_Icc_of_mem_interlacingDefectSet hv)
     rcases lt_trichotomy j i with hji | rfl | hij
     · have h : v ≤ sigma j :=
-        hvHigh.trans ((hlam (Fin.succ_le_castSucc_iff.mpr hji)).trans (hinterlace j).2)
+        hvHigh.trans ((hlam (Fin.succ_le_castSucc_iff.mpr hji)).trans (hinterlace.succ_le j))
       omega
     · have h : v ≠ sigma j := (mem_interlacingDefectSet.mp hv).1
       omega
     · have h : sigma j ≤ v :=
-        (hinterlace j).1.trans ((hlam (Fin.succ_le_castSucc_iff.mpr hij)).trans hvLow)
+        (hinterlace.le_castSucc j).trans ((hlam (Fin.succ_le_castSucc_iff.mpr hij)).trans hvLow)
       omega
   · rw [branchingInteger_def]
     simp only [abs_prod]
@@ -115,8 +116,8 @@ theorem branchingInteger_ne_zero_and_abs_le (m : ℕ) (lam : Fin (m + 1) → ℤ
         obtain ⟨hvLow, hvHigh⟩ := mem_Icc.mp (mem_Icc_of_mem_interlacingDefectSet hv)
         have hvMin := (hlam (Fin.le_last i.succ)).trans hvLow
         have hvMax := hvHigh.trans (hlam (Fin.zero_le i.castSucc))
-        have hsMin := (hlam (Fin.le_last j.succ)).trans (hinterlace j).2
-        have hsMax := (hinterlace j).1.trans (hlam (Fin.zero_le j.castSucc))
+        have hsMin := (hlam (Fin.le_last j.succ)).trans (hinterlace.succ_le j)
+        have hsMax := (hinterlace.le_castSucc j).trans (hlam (Fin.zero_le j.castSucc))
         have hi := i.isLt
         have hj := j.isLt
         rw [hbound]
