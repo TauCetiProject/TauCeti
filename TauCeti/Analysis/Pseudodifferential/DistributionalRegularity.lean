@@ -1351,7 +1351,7 @@ private theorem eq_sum_of_forall_mem_differentialOperators
     ⟨φ, contMDiff_iff_contDiff.2 φ.contDiff⟩
   -- The test functions `D i j φ` on `Ω`.
   choose ψ hψ using fun i ↦ TestFunction.exists_coe_eq_of_tsupport_subset
-    (φ := φ) (contMDiff_iff_contDiff.1 (D i j f).contMDiff)
+    (φ := φ) (contMDiff_iff_contDiff.1 (D i j f).contMDiff).contDiffOn
     (TauCeti.tsupport_differentialOperators_apply_subset (hD i j) f)
   rw [hR j φ ψ f rfl hψ, sum_apply]
   exact Finset.sum_congr rfl fun i _ ↦ (hR' (i, j) φ (ψ i) f rfl (hψ i)).symm

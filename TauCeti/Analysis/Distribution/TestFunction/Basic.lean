@@ -215,7 +215,8 @@ theorem postcompCLM_postcompCLM_toSpanSingleton {𝕜 : Type*} [NontriviallyNorm
 
 /-- The composite `ψ ∘ f` of a test function on `Ω` with a proper map `f : D → E` that is `C^n` on
 `f ⁻¹' Ω`, as a test function on any open set `Ω'` containing `f ⁻¹' Ω`. Off `f ⁻¹' Ω` the
-composite vanishes near every point, so `f` needs no regularity there. -/
+composite vanishes near every point, so `f` need not be differentiable there; it is still
+continuous everywhere, since it is proper. -/
 noncomputable def compOfIsProperMap {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
     {Ω' : Opens D} (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω))
     (hfp : IsProperMap f) (hΩ : f ⁻¹' Ω ⊆ Ω') : 𝓓^{n}(Ω', F) :=
@@ -244,9 +245,9 @@ theorem tsupport_compOfIsProperMap_subset {D : Type*} [NormedAddCommGroup D] [No
 
 /-- The composite with the identity is the test function itself. -/
 @[simp]
-theorem compOfIsProperMap_id (ψ : 𝓓^{n}(Ω, F)) (hΩ : (id : E → E) ⁻¹' Ω ⊆ Ω) :
-    ψ.compOfIsProperMap contDiffOn_id isProperMap_id hΩ = ψ :=
-  DFunLike.coe_injective (ψ.compOfIsProperMap_apply contDiffOn_id isProperMap_id hΩ)
+theorem compOfIsProperMap_id (ψ : 𝓓^{n}(Ω, F)) :
+    ψ.compOfIsProperMap contDiffOn_id isProperMap_id subset_rfl = ψ :=
+  DFunLike.coe_injective (ψ.compOfIsProperMap_apply contDiffOn_id isProperMap_id subset_rfl)
 
 /-- Composing with `f` and then with `g` is composing with `f ∘ g`. -/
 theorem compOfIsProperMap_compOfIsProperMap {D D' : Type*} [NormedAddCommGroup D]
@@ -308,15 +309,16 @@ theorem tsupport_compOfIsClosedEmbedding_subset {D : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ D] (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω))
     (hfe : IsClosedEmbedding f) :
     tsupport (ψ.compOfIsClosedEmbedding hf hfe) ⊆ f ⁻¹' tsupport ψ := by
-  rw [compOfIsClosedEmbedding_apply]
-  exact tsupport_comp_subset_preimage (ψ : E → F) hfe.continuous
+  rw [compOfIsClosedEmbedding_apply,
+    ← ψ.compOfIsProperMap_apply hf hfe.isProperMap (Ω' := ⊤) fun _ _ => trivial]
+  exact ψ.tsupport_compOfIsProperMap_subset hf hfe.isProperMap _
 
 /-- The pullback along the identity is the test function itself; the open sets agree
 definitionally (`Opens.comap_id`). -/
 @[simp]
 theorem compOfIsClosedEmbedding_id (ψ : 𝓓^{n}(Ω, F)) :
     ψ.compOfIsClosedEmbedding contDiffOn_id IsClosedEmbedding.id = ψ :=
-  ψ.compOfIsProperMap_id _
+  ψ.compOfIsProperMap_id
 
 /-- Pulling back along `f` and then along `g` is pulling back along `f ∘ g`; the open sets agree
 definitionally (`Opens.comap_comp`). -/
@@ -372,9 +374,11 @@ theorem lineTestFunction_apply (ψ : 𝓓^{n}(Ω, F)) (y e : E) (he : e ≠ 0) :
 `y + t • e ∈ tsupport ψ`. -/
 theorem tsupport_lineTestFunction_subset (ψ : 𝓓^{n}(Ω, F)) (y e : E) (he : e ≠ 0) :
     tsupport (ψ.lineTestFunction y e he) ⊆ (fun t : ℝ => y + t • e) ⁻¹' tsupport ψ := by
-  rw [lineTestFunction_apply]
-  exact tsupport_comp_subset_preimage (ψ : E → F)
-    (TauCeti.isClosedEmbedding_add_smul_left y he).continuous
+  rw [lineTestFunction_apply, ← Function.comp_def,
+    ← ψ.compOfIsClosedEmbedding_apply (f := fun t : ℝ => y + t • e)
+      (contDiff_const.add (contDiff_id.smul contDiff_const)).contDiffOn
+      (TauCeti.isClosedEmbedding_add_smul_left y he)]
+  exact ψ.tsupport_compOfIsClosedEmbedding_subset _ _
 
 /-- Restricting the zero test function to a line gives zero. -/
 @[simp]
