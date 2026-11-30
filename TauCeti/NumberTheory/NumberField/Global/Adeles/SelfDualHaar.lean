@@ -162,6 +162,14 @@ theorem adeleSelfDualHaar_def :
     adeleSelfDualHaar K = (infiniteAdeleHaar K).prod (finiteAdeleSelfDualHaar K) :=
   (rfl)
 
+/-- `adeleSelfDualHaar` on a box `s × t` is the product of the masses of its two factors. -/
+@[simp]
+theorem adeleSelfDualHaar_prod (s : Set (InfiniteAdeleRing K))
+    (t : Set (FiniteAdeleRing (𝓞 K) K)) :
+    adeleSelfDualHaar K (s ×ˢ t) = infiniteAdeleHaar K s * finiteAdeleSelfDualHaar K t := by
+  rw [adeleSelfDualHaar_def]
+  exact prod_prod s t
+
 instance isAddHaarMeasure_adeleSelfDualHaar : (adeleSelfDualHaar K).IsAddHaarMeasure :=
   inferInstanceAs <| ((infiniteAdeleHaar K).prod (finiteAdeleSelfDualHaar K)).IsAddHaarMeasure
 
@@ -175,7 +183,7 @@ open scoped Classical in
 /-- `adeleSelfDualHaar` is the product of Lebesgue measure on the mixed space, transported to
 `K_∞`, with `2^{r₂} |d_K|^(-1/2) μ_f`; this is the form in which
 `measure_adeleFundamentalDomain_eq_one` computes the mass of `F × Ô`. -/
-theorem adeleSelfDualHaar_eq_prod_volume :
+private theorem adeleSelfDualHaar_eq_prod_volume :
     adeleSelfDualHaar K =
       ((volume : Measure (mixedEmbedding.mixedSpace K)).map
         (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm).prod
