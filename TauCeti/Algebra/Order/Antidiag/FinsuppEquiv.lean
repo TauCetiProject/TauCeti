@@ -22,11 +22,13 @@ For `0 < N`, these tuples label the cells of side `1 / N` of the unit cube that 
 simplex, which is how the count enters Mahler's reduction in Diophantine approximation.
 
 In addition, `Finset.card_finsuppAntidiag_le_pow` bounds `#(s.finsuppAntidiag n) ≤ (#s) ^ n` via
-`Nat.multichoose_le_pow`.
+`Nat.multichoose_le_pow`, and `Finset.single_mem_finsuppAntidiag` gives the element
+`Finsupp.single i n` of `s.finsuppAntidiag n` for `i ∈ s`.
 
 ## Main results
 
 * `Finset.card_finsuppAntidiag_le_pow`: `#(s.finsuppAntidiag n) ≤ (#s) ^ n`.
+* `Finset.single_mem_finsuppAntidiag`: `Finsupp.single i n ∈ s.finsuppAntidiag n` for `i ∈ s`.
 * `TauCeti.finite_setOf_sum_le`: the tuples with `∑ a, c a ≤ N` form a finite set.
 * `TauCeti.ncard_setOf_sum_le`: there are `(N + card A).choose (card A)` of them.
 -/
@@ -41,6 +43,14 @@ theorem card_finsuppAntidiag_le_pow {σ : Type*} [DecidableEq σ] (s : Finset σ
     #(s.finsuppAntidiag n) ≤ (#s) ^ n := by
   rw [card_finsuppAntidiag_nat_eq_multichoose]
   exact Nat.multichoose_le_pow (#s) n
+
+/-- For `i ∈ s`, the function `Finsupp.single i n` is supported in `s` with sum `n`, so it lies in
+`s.finsuppAntidiag n`. -/
+theorem single_mem_finsuppAntidiag {ι μ : Type*} [DecidableEq ι] [AddCommMonoid μ]
+    [HasAntidiagonal μ] [DecidableEq μ] {s : Finset ι} {i : ι} (hi : i ∈ s) (n : μ) :
+    Finsupp.single i n ∈ s.finsuppAntidiag n :=
+  mem_finsuppAntidiag.2
+    ⟨by simp [Finsupp.single_apply, hi], Finsupp.support_single_subset.trans (by simpa using hi)⟩
 
 end Finset
 

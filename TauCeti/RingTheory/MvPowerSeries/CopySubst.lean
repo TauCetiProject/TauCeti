@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 public import TauCeti.Order.Filter.TendstoCofinite
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Analysis.Normed.Ring.Basic
@@ -44,9 +45,10 @@ in independent copies `z_c` of the variables becomes, under the linear change of
 `z_c = ∑ k, A c k • z'_k`, the product `∏ c, copySubst (A c) G_c` in the copies `z'_k`. Its
 coefficients are sums of products of coefficients of the factors `copySubst (A c) G_c`, each of
 which the formula above expresses through a coefficient of `G_c`. If the `A c k` have norm at
-most `1` in an ultrametric seminormed commutative ring, the ultrametric inequality selects one
-term: a large coefficient of `∏ c, copySubst (A c) G_c` at `γ` gives exponents `α_c` adding up to
-`γ.mapDomain Prod.fst` whose coefficients of the `G_c` have a product at least as large.
+most `1` in an ultrametric seminormed commutative ring and the product is nonempty, the ultrametric
+inequality selects one term: a lower bound on the norm of the coefficient of
+`∏ c, copySubst (A c) G_c` at `γ` is a lower bound on the product of the norms of coefficients of
+the `G_c` at exponents `α_c` adding up to `γ.mapDomain Prod.fst`.
 
 ## Main definitions and results
 
@@ -69,10 +71,10 @@ term: a large coefficient of `∏ c, copySubst (A c) G_c` at `γ` gives exponent
   set of variables and
   coefficients `a_k` of norm at most `1`,
   `‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖`.
-* `MvPowerSeries.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst`: under the same
-  hypotheses, a lower bound on a coefficient of a nonempty product of substitutions of copies is a
-  lower bound on a product of coefficients of the factors, at exponents adding up to
-  `γ.mapDomain Prod.fst`.
+* `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst`: under the same
+  hypotheses, for a nonempty finite product of substitutions of copies, a lower bound on the norm
+  of its coefficient at `γ` is a lower bound on the product of the norms of coefficients of the
+  original series at exponents adding up to `γ.mapDomain Prod.fst`.
 
 ## References
 
@@ -91,7 +93,7 @@ term: a large coefficient of `∏ c, copySubst (A c) G_c` at `γ` gives exponent
   `MvPowerSeries.coeff_prod_sum_smul_X_pow` (over every commutative semiring), `copySubst_rename`
   and `killCompl_prodMap_copySubst` are new, and so is the form of `coeff_copySubst` for any set of
   variables.
-* `exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst` is the selection step of
+* `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst` is the selection step of
   `New.CMLattice.leastValLE_of_copySubst` in the same file, stated there over `ℂ_[p]` for products
   of `H_c Θ` with `Θ` a product of theta functions; here it holds for any series over every
   ultrametric seminormed commutative ring.
@@ -428,39 +430,32 @@ theorem norm_coeff_copySubst_le {R : Type*} [SeminormedCommRing R] [IsUltrametri
         (prod_le_one₀ (fun _ _ ↦ by positivity) fun y _ ↦ pow_le_one₀ (norm_nonneg _) (ha y.2))
 
 
+end MvPowerSeries
+
+namespace TauCeti
+
+open MvPowerSeries Finset
+
+variable {σ K : Type*} [Fintype K]
+
 open scoped NNReal in
 /-- **Selecting one coefficient of a product of copies.** Over an ultrametric seminormed
-commutative ring, if the coefficients `a i k` have norm at most `1`, a lower bound `r` on the norm
-of the coefficient of `z ^ γ` in a nonempty product `∏ i ∈ t, F_i (∑ a_ik z_k)` gives exponents
-`α i` that add up to `γ.mapDomain Prod.fst` with `r ≤ ∏ i ∈ t, ‖coeff (α i) (F i)‖₊`. The variables
-may be infinite, and `‖1‖ = 1` is not needed. -/
+commutative ring, let the coefficients `a i k` have norm at most `1`. For a nonempty finite product
+`∏ i ∈ t, F_i (∑ a_ik z_k)`, a lower bound `r` on the norm of its coefficient at `γ` is a lower
+bound on the product of the norms of coefficients of the original series at exponents `α i` that
+add up to `γ.mapDomain Prod.fst`. The variables may be infinite, and `‖1‖ = 1` is not needed. -/
 theorem exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst {R ι : Type*}
     [SeminormedCommRing R] [IsUltrametricDist R] (F : ι → MvPowerSeries σ R) {t : Finset ι}
     (ht : t.Nonempty) (a : ι → K → R) (ha : ∀ i ∈ t, ∀ k, ‖a i k‖₊ ≤ 1) {γ : σ × K →₀ ℕ}
     {r : ℝ≥0} (h : r ≤ ‖coeff γ (∏ i ∈ t, copySubst (a i) (F i))‖₊) :
     ∃ α : ι → σ →₀ ℕ, ∑ i ∈ t, α i = γ.mapDomain Prod.fst ∧
       r ≤ ∏ i ∈ t, ‖coeff (α i) (F i)‖₊ := by
-  classical
-  obtain ⟨i₀, hi₀⟩ := ht
-  -- The antidiagonal is nonempty: it contains `single i₀ γ`.
-  have hA : (finsuppAntidiag t γ).Nonempty := ⟨Finsupp.single i₀ γ, mem_finsuppAntidiag.2
-    ⟨by simp [Finsupp.single_apply, hi₀], Finsupp.support_single_subset.trans (by simpa using hi₀)⟩⟩
-  -- One term of the sum that gives the coefficient of the product is as large as the sum.
-  rw [coeff_prod] at h
-  obtain ⟨β, hβ, h_max⟩ := IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty hA
-    fun β ↦ ∏ i ∈ t, coeff (β i) (copySubst (a i) (F i))
-  have h_sum : ∑ i ∈ t, β i = γ := (mem_finsuppAntidiag.1 hβ).1
-  -- Each factor of that term is bounded by `norm_coeff_copySubst_le`.
-  have h_le (i : ι) (hi : i ∈ t) :
-      ‖coeff (β i) (copySubst (a i) (F i))‖ ≤ ‖coeff ((β i).mapDomain Prod.fst) (F i)‖ :=
+  obtain ⟨β, h_sum, h_le⟩ := exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod _ ht h
+  -- Each selected coefficient of a substitution of copies is bounded by `norm_coeff_copySubst_le`.
+  have h_factor (i : ι) (hi : i ∈ t) :
+      ‖coeff (β i) (copySubst (a i) (F i))‖₊ ≤ ‖coeff ((β i).mapDomain Prod.fst) (F i)‖₊ :=
     norm_coeff_copySubst_le (fun k ↦ by simpa using NNReal.coe_le_coe.2 (ha i hi k)) _ _
-  have h_prod : ‖∏ i ∈ t, coeff (β i) (copySubst (a i) (F i))‖ ≤
-      ∏ i ∈ t, ‖coeff ((β i).mapDomain Prod.fst) (F i)‖ :=
-    (TauCeti.norm_prod_le_prod_norm_of_nonempty ⟨i₀, hi₀⟩ _).trans
-      (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) h_le)
-  refine ⟨fun i ↦ (β i).mapDomain Prod.fst, by rw [← Finsupp.mapDomain_finsetSum, h_sum], ?_⟩
-  rw [← NNReal.coe_le_coe] at h ⊢
-  simp only [NNReal.coe_prod, coe_nnNorm] at h ⊢
-  exact h.trans (h_max.trans h_prod)
+  refine ⟨fun i ↦ (β i).mapDomain Prod.fst, ?_, h_le.trans (prod_le_prod h_factor)⟩
+  rw [← Finsupp.mapDomain_finsetSum, h_sum]
 
-end MvPowerSeries
+end TauCeti
