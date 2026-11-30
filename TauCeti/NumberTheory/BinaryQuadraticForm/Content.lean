@@ -281,8 +281,7 @@ theorem discrim_eq_content_sq_mul (f : BinaryQuadraticForm ℤ) :
     f.discrim = (f.content : ℤ) ^ 2 * f.primPart.discrim := by
   rw [← discrim_smul', natCast_zsmul, content_smul_primPart]
 
-/-- A form of fundamental discriminant is primitive: its discriminant is the square of its content
-times the discriminant of its primitive part, which is again `0` or `1` modulo four. -/
+/-- A form of fundamental discriminant is primitive. -/
 theorem isPrimitive_of_isFundamentalDiscr {f : BinaryQuadraticForm ℤ}
     (hf : Int.IsFundamentalDiscr f.discrim) : f.IsPrimitive :=
   hf.eq_one_of_eq_sq_mul f.discrim_eq_content_sq_mul f.primPart.discrim_emod_four_eq_zero_or_one

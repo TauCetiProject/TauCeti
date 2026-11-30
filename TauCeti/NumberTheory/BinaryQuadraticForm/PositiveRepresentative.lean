@@ -61,22 +61,26 @@ theorem exists_isCoprime_eval_pos (f : BinaryQuadraticForm ℤ) (hD : 0 < f.disc
   exact pos_of_mul_pos_right hval (sq_nonneg _)
 
 /-- An indefinite integral form representing an integer coprime to a nonzero `M` also represents a
-positive integer coprime to `M`. Moving the argument by a large multiple of `M` along a vector with
-positive value keeps the value in its residue class modulo `M` and makes it positive. -/
+positive integer coprime to `M`. -/
 theorem exists_eval_pos_and_isCoprime (f : BinaryQuadraticForm ℤ) (hD : 0 < f.discrim) {M : ℤ}
     (hM : M ≠ 0) {x y : ℤ} (hxy : IsCoprime (f.eval x y) M) :
     ∃ u v : ℤ, 0 < f.eval u v ∧ IsCoprime (f.eval u v) M := by
+  -- Move `(x, y)` by `N = M k` times a vector `(p, q)` with `Q(p, q) ≥ 1`: the value stays in its
+  -- residue class modulo `M`, and is positive once `k` is large.
   obtain ⟨p, q, -, hpq⟩ := exists_isCoprime_eval_pos f hD
   set L := 2 * f.a * x * p + f.b * (x * q + y * p) + 2 * f.c * y * q
-  obtain ⟨k, hk⟩ : ∃ k, k = |f.eval x y| + |L| + 1 := ⟨_, rfl⟩
+  set k := |f.eval x y| + |L| + 1
   have hexp (N : ℤ) :
       f.eval (x + N * p) (y + N * q) = f.eval x y + N * L + N * N * f.eval p q := by
     simp only [L, eval_def]
     ring
   refine ⟨x + M * k * p, y + M * k * q, ?_, ?_⟩
-  · have hkN : k ≤ |M * k| := by
-      rw [abs_mul, abs_of_pos (by rw [hk]; positivity : 0 < k)]
-      exact le_mul_of_one_le_left (by rw [hk]; positivity) (Int.one_le_abs hM)
+  · -- With `A = |M k| ≥ k`, the value is at least `A² - A |L| - |f x y|`, and
+    -- `A² ≥ A k = A (|f x y| + |L| + 1)`, so it is at least `(A - 1) |f x y| + A > 0`.
+    have hk1 : 1 ≤ k := by linarith [abs_nonneg (f.eval x y), abs_nonneg L]
+    have hkN : k ≤ |M * k| := by
+      rw [abs_mul, abs_of_pos (by omega : 0 < k)]
+      exact le_mul_of_one_le_left (by omega) (Int.one_le_abs hM)
     have hNL : -(|M * k| * |L|) ≤ M * k * L := by
       rw [← abs_mul]
       exact neg_abs_le _
@@ -84,13 +88,11 @@ theorem exists_eval_pos_and_isCoprime (f : BinaryQuadraticForm ℤ) (hD : 0 < f.
       rw [abs_mul_abs_self]
       exact le_mul_of_one_le_right (mul_self_nonneg _) hpq
     have hN1 : |f.eval x y| ≤ |M * k| * |f.eval x y| :=
-      le_mul_of_one_le_left (abs_nonneg _) (by linarith [abs_nonneg (f.eval x y), abs_nonneg L])
-    have hAk := mul_le_mul_of_nonneg_left hkN (abs_nonneg (M * k))
-    obtain ⟨A, hA⟩ : ∃ A, A = |M * k| := ⟨_, rfl⟩
-    rw [← hA] at hkN hNL hNN hN1 hAk
-    rw [hk, mul_add, mul_add, mul_one] at hAk
+      le_mul_of_one_le_left (abs_nonneg _) (by omega)
+    have hAk : |M * k| * (|f.eval x y| + |L| + 1) ≤ |M * k| * |M * k| :=
+      mul_le_mul_of_nonneg_left hkN (abs_nonneg _)
     rw [hexp]
-    linarith [neg_abs_le (f.eval x y), abs_nonneg L, abs_nonneg (f.eval x y)]
+    linarith [neg_abs_le (f.eval x y)]
   · rw [hexp, show f.eval x y + M * k * L + M * k * (M * k) * f.eval p q =
       f.eval x y + M * (k * L + k * (M * k) * f.eval p q) by ring]
     exact hxy.add_mul_left_left _
