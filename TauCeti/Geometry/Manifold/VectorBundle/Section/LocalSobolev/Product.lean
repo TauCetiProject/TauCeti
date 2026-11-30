@@ -93,18 +93,25 @@ private theorem exists_chart_subset_baseSet (x : M) :
   let t₂ := trivializationAt (G₂ →L[ℝ] ℝ) (fun x ↦ W₂ x →L[ℝ] DensityBundle I M x) x
   let c := c₀.restrOpen (t'.baseSet ∩ t₂.baseSet) (t'.open_baseSet.inter t₂.open_baseSet)
   have hcsrc : c.source = c₀.source ∩ (t'.baseSet ∩ t₂.baseSet) := c₀.restrOpen_source _ _
+  have hcoe : ⇑c = c₀ := c₀.coe_restrOpen _
+  have hcoe' : ⇑c.symm = c₀.symm := c₀.coe_restrOpen_symm _
   have hsrc : c.source ⊆ c₀.source := hcsrc ▸ inter_subset_left
   have htgt : c.target ⊆ c₀.target := fun z hz ↦ by
-    have h : c₀ (c.symm z) = z := c.right_inv hz
+    have h : c (c.symm z) = z := c.right_inv hz
+    rw [hcoe] at h
     exact h ▸ c₀.map_source (hsrc (c.map_target hz))
-  have hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source := (contMDiffOn_baseSetChart _ x).mono hsrc
-  have hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target :=
-    (contMDiffOn_baseSetChart_symm _ x).mono htgt
+  have hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source := by
+    rw [hcoe]
+    exact (contMDiffOn_baseSetChart _ x).mono hsrc
+  have hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target := by
+    rw [hcoe']
+    exact (contMDiffOn_baseSetChart_symm _ x).mono htgt
   have hct := hsrc.trans (baseSetChart_source_subset _ x)
   have hct' : c.source ⊆ t'.baseSet := hcsrc ▸ fun _ hy ↦ hy.2.1
   have hct₂ : c.source ⊆ t₂.baseSet := hcsrc ▸ fun _ hy ↦ hy.2.2
-  have hcα : ∀ y ∈ c.source, c y = extChartAt I x y := fun y hy ↦
-    eqOn_baseSetChart_extChartAt _ x (hsrc hy)
+  have hcα : ∀ y ∈ c.source, c y = extChartAt I x y := fun y hy ↦ by
+    rw [hcoe]
+    exact eqOn_baseSetChart_extChartAt _ x (hsrc hy)
   have hx : x ∈ c.source := hcsrc ▸ ⟨mem_baseSetChart_source _ x,
     FiberBundle.mem_baseSet_trivializationAt' x, FiberBundle.mem_baseSet_trivializationAt' x⟩
   exact ⟨c, hc, hcs, hct, hct', hct₂, hcα, hx⟩
