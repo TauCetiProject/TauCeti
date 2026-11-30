@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.TotallyPositive
 public import TauCeti.NumberTheory.Padics.WeightSpace.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Prod
 
 /-!
 # Hilbert weight spaces and the inverse norm convention
@@ -42,11 +41,11 @@ to `w(x) ^ 2 * t(N_p(x))⁻¹`. On an algebraic pair `(a_σ, v)` over a splittin
 `ℤ_p`-algebra field `E` of characteristic zero, the resulting geometric exponents are `2 * a_σ - v`
 (`TauCeti.HilbertModular.inverseNormPullback_coprod_algebraic`).
 
-For an integer `N > 2` and a global unit `η ∈ (𝓞 K)ˣ` with `η ≡ 1 (mod N 𝓞 K)`, the integral norm
+For an integer `N > 2` and a global unit `η ∈ (𝓞 K)ˣ` with `η ≡ 1 (mod N 𝓞 K)`, the unit norm
 `N_{K/ℚ}(η)` is `1` without any total-positivity assumption
-(`TauCeti.NumberField.Units.norm_ringOfIntegers_eq_one_of_mem_principalUnitGroup`). Consequently
-the central factor `t(N_p(x))` vanishes both on global congruence units and on their topological
-closure in `O_pˣ`
+(`TauCeti.NumberField.Units.normUnits_ringOfIntegers_eq_one_of_mem_principalUnitGroup`).
+Consequently the central factor `t(N_p(x))` is trivial (equals `1`) both on global congruence units
+and on their topological closure in `O_pˣ`
 (`PadicIntegralAlgebra.topologicalClosure_map_principalUnitGroup_le_ker_normUnitsHom`),
 reducing `inverseNormPullback` on that closure to `w ^ 2`.
 
@@ -193,7 +192,7 @@ theorem inverseNormPullback_coprod_globalUnitInclusion (w : GeometricWeight K p 
       w (PadicIntegralAlgebra.globalUnitInclusion K p η) ^ 2 *
         (t (Units.map (Int.castRingHom ℤ_[p] : ℤ →* ℤ_[p])
           (TauCeti.Algebra.normUnits ℤ η)))⁻¹ := by
-  rw [inverseNormPullback_coprod_apply, PadicIntegralAlgebra.normUnits_unitsMap_algebraMap]
+  rw [inverseNormPullback_coprod_apply, PadicIntegralAlgebra.normUnits_globalUnitInclusion]
 
 /-- On a global unit of norm `1`, the central factor cancels and the pullback of `(w, t)`
 evaluates to `w(1 ⊗ η) ^ 2`. -/
@@ -243,15 +242,14 @@ section AlgebraicWeights
 section EmbeddingChar
 
 variable (K : Type*) [Field K] (p : ℕ) [Fact p.Prime] (E : Type*) [CommRing E] [TopologicalSpace E]
-  [IsTopologicalAddGroup E] [Algebra ℤ_[p] E] [ContinuousSMul ℤ_[p] E]
+  [ContinuousAdd E] [Algebra ℤ_[p] E] [ContinuousSMul ℤ_[p] E]
 
 /-- The continuous character `O_pˣ →ₜ* Eˣ` attached to a ring homomorphism `σ : K →+* E` via
 `a ⊗ y ↦ a · σ(y)`. Continuity follows from the `ℤ_p`-module topology on `O_p`. -/
 noncomputable def embeddingChar (σ : K →+* E) : GeometricWeight K p E :=
   let φ := PadicIntegralAlgebra.liftEquiv K p E (σ.comp (algebraMap (𝓞 K) K))
-  { toMonoidHom := Units.map (φ : PadicIntegralAlgebra K p →* E)
-    continuous_toFun :=
-      Continuous.units_map _ (IsModuleTopology.continuous_of_linearMap φ.toLinearMap) }
+  ContinuousMonoidHom.unitsMap
+    ⟨(φ : PadicIntegralAlgebra K p →* E), IsModuleTopology.continuous_of_linearMap φ.toLinearMap⟩
 
 variable {K p E} in
 @[simp]
@@ -259,7 +257,7 @@ theorem coe_embeddingChar_apply (σ : K →+* E) (x : (PadicIntegralAlgebra K p)
     (embeddingChar K p E σ x : E) =
       PadicIntegralAlgebra.liftEquiv K p E (σ.comp (algebraMap (𝓞 K) K))
         (x : PadicIntegralAlgebra K p) :=
-  (rfl)
+  ContinuousMonoidHom.coe_unitsMap_apply _ x
 
 variable {K p E} in
 theorem coe_embeddingChar_globalUnitInclusion (σ : K →+* E) (u : (𝓞 K)ˣ) :

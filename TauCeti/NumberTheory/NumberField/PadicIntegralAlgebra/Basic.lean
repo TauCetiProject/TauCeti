@@ -54,7 +54,7 @@ continuous (`IsModuleTopology.continuous_of_linearMap`), and the powers of `p` t
 The norm of `O_p` is `Algebra.norm ℤ_p`, the determinant of multiplication, and the norm on units
 is `TauCeti.Algebra.normUnits ℤ_p`. On the image of the ring of integers the norm is the global
 norm: `N(1 ⊗ x) = N_{K/ℚ}(x)`, also on global units
-(`TauCeti.NumberField.PadicIntegralAlgebra.normUnits_unitsMap_algebraMap`). The inclusion
+(`TauCeti.NumberField.PadicIntegralAlgebra.normUnits_globalUnitInclusion`). The inclusion
 `𝓞 K → O_p`, `x ↦ 1 ⊗ x`, is injective, so a global unit other than `1` stays different from `1`
 in `O_p`, even when its norm is `1`.
 
@@ -92,7 +92,7 @@ Being compact, they form a basis of neighbourhoods of `1`; in particular `u ^ p 
 * `TauCeti.NumberField.PadicIntegralAlgebra.tendsto_prime_pow_atTop_nhds_zero`: `pⁿ → 0` in
   `O_p`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.norm_algebraMap_ringOfIntegers`,
-  `TauCeti.NumberField.PadicIntegralAlgebra.normUnits_unitsMap_algebraMap`: the norm of `1 ⊗ x`
+  `TauCeti.NumberField.PadicIntegralAlgebra.normUnits_globalUnitInclusion`: the norm of `1 ⊗ x`
   is the global norm of `x`, for integers and for units.
 * `TauCeti.NumberField.PadicIntegralAlgebra.algebraMap_norm_eq_prod_embeddings`: over a splitting
   field of characteristic zero, the norm is the product over all embeddings of `K`.
@@ -301,7 +301,7 @@ theorem norm_algebraMap_ringOfIntegers (x : 𝓞 K) :
 /-- **The norm of a global unit.** The image of a unit `u` of `𝓞 K` in `O_pˣ` has norm `N(u)`,
 which is `±1`, read in `ℤ_pˣ`. -/
 @[simp]
-theorem normUnits_unitsMap_algebraMap (u : (𝓞 K)ˣ) :
+theorem normUnits_globalUnitInclusion (u : (𝓞 K)ˣ) :
     TauCeti.Algebra.normUnits ℤ_[p] (globalUnitInclusion K p u) =
       Units.map (Int.castRingHom ℤ_[p] : ℤ →* ℤ_[p]) (TauCeti.Algebra.normUnits ℤ u) :=
   Units.ext <| by simp
@@ -317,7 +317,7 @@ trivial. -/
 theorem normUnitsHom_globalUnitInclusion_eq_one_of_mem_principalUnitGroup {N : ℕ} (hN : 2 < N)
     {η : (𝓞 K)ˣ} (hη : η ∈ (Ideal.span {(N : 𝓞 K)}).principalUnitGroup) :
     normUnitsHom K p (globalUnitInclusion K p η) = 1 := by
-  rw [normUnitsHom_apply, normUnits_unitsMap_algebraMap,
+  rw [normUnitsHom_apply, normUnits_globalUnitInclusion,
     TauCeti.NumberField.Units.normUnits_ringOfIntegers_eq_one_of_mem_principalUnitGroup hN hη,
     map_one]
 

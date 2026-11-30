@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 import TauCeti.Topology.Algebra.Group.Units
 
 /-!
@@ -418,14 +419,15 @@ variable (E : Type*) [CommRing E] [TopologicalSpace E] [ContinuousMul E]
 
 /-- The algebraic weight `y ↦ y ^ v` on `ℤ_pˣ` with values in `Eˣ`. -/
 noncomputable def algebraic (v : ℤ) : WeightSpace p E :=
-  (⟨Units.map (algebraMap ℤ_[p] E : ℤ_[p] →* E),
-    Continuous.units_map _ (continuous_algebraMap ℤ_[p] E)⟩ : WeightSpace p E) ^ v
+  (ContinuousMonoidHom.unitsMap
+    ⟨(algebraMap ℤ_[p] E : ℤ_[p] →* E), continuous_algebraMap ℤ_[p] E⟩) ^ v
 
 @[simp]
 theorem algebraic_apply (v : ℤ) (y : ℤ_[p]ˣ) :
     algebraic E v y = Units.map (algebraMap ℤ_[p] E : ℤ_[p] →* E) y ^ v := by
   rw [algebraic, ContinuousMonoidHom.zpow_apply]
   congr 1
+  exact Units.ext (by simp)
 
 @[simp]
 theorem algebraic_zero : (algebraic E 0 : WeightSpace p E) = 1 :=
@@ -448,13 +450,12 @@ theorem algebraic_eq_inclusion_zpow (K : Type*) [SeminormedCommRing K] [NormedAl
     [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] ℚ_[p] K] (v : ℤ) :
     haveI : ContinuousSMul ℤ_[p] K := IsScalarTower.continuousSMul ℚ_[p]
     (algebraic (p := p) K v : WeightSpace p K) = inclusion (p := p) K ^ v := by
-  have hmap : algebraMap ℤ_[p] K = padicIntAlgebraMap p K := by
-    ext a
-    rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] K, PadicInt.algebraMap_apply,
-      padicIntAlgebraMap_apply]
   refine ContinuousMonoidHom.ext fun x ↦ ?_
-  rw [algebraic_apply, ContinuousMonoidHom.zpow_apply, hmap]
-  rfl
+  rw [algebraic_apply, ContinuousMonoidHom.zpow_apply]
+  congr 1
+  refine Units.ext ?_
+  simp [coe_inclusion_apply, padicIntAlgebraMap_apply,
+    IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] K]
 
 section Construction
 

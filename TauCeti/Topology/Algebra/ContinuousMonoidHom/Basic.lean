@@ -266,11 +266,19 @@ theorem _root_.ContinuousMonoidHom.ker_inv {A E : Type*} [Group A] [TopologicalS
 /-- Evaluation at a point `a : A` as a monoid homomorphism `(A →ₜ* E) →* E`. -/
 @[to_additive /-- Evaluation at a point `a : A` as an additive monoid homomorphism
 `(A →ₜ+ E) →+ E`. -/]
-private def _root_.ContinuousMonoidHom.evalMonoidHom {A E : Type*} [Monoid A] [TopologicalSpace A]
+def _root_.ContinuousMonoidHom.evalMonoidHom {A E : Type*} [Monoid A] [TopologicalSpace A]
     [CommMonoid E] [TopologicalSpace E] [ContinuousMul E] (a : A) : (A →ₜ* E) →* E where
   toFun g := g a
   map_one' := by simp [ContinuousMonoidHom.one_toFun]
   map_mul' g h := ContinuousMonoidHom.mul_apply g h a
+
+/-- Evaluation at a point `a : A` sends `f` to `f a`. -/
+@[to_additive (attr := simp) /-- Evaluation at a point `a : A` sends `f` to `f a`. -/]
+theorem _root_.ContinuousMonoidHom.evalMonoidHom_apply {A E : Type*} [Monoid A]
+    [TopologicalSpace A] [CommMonoid E] [TopologicalSpace E] [ContinuousMul E]
+    (a : A) (f : A →ₜ* E) :
+    ContinuousMonoidHom.evalMonoidHom a f = f a :=
+  (rfl)
 
 /-- Integer powers of continuous homomorphisms into a commutative topological group are computed
 pointwise. -/

@@ -11,12 +11,10 @@ public import Mathlib.Topology.Algebra.Monoid
 /-!
 # Continuous homomorphisms out of a product
 
-Mathlib defines `ContinuousMonoidHom.fst`, `ContinuousMonoidHom.snd`, `ContinuousMonoidHom.coprod`,
-`ContinuousMonoidHom.inl`, and `ContinuousMonoidHom.inr`, mirroring the monoid-homomorphism API in
-`Mathlib.Algebra.Group.Prod`, but does not record the underlying monoid homomorphisms of `fst`/`snd`
-or state the restriction, uniqueness, and composition laws for `coprod` or package the universal
-property as a multiplicative equivalence. This file supplies those lemmas and the isomorphism
-`(A →ₜ* E) × (B →ₜ* E) ≃* ((A × B) →ₜ* E)` (with additive counterparts).
+This file provides coercion lemmas for `ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`,
+restriction, uniqueness, and composition laws for `ContinuousMonoidHom.coprod`, and the
+multiplicative equivalence `(A →ₜ* E) × (B →ₜ* E) ≃* ((A × B) →ₜ* E)` (with additive
+counterparts).
 
 ## Main definitions
 
@@ -31,6 +29,7 @@ property as a multiplicative equivalence. This file supplies those lemmas and th
   `f.coprod g` to either factor recovers `f` and `g`.
 * `ContinuousMonoidHom.coprod_unique`: a continuous homomorphism out of `A × B` is uniquely
   reconstructed from its restrictions along `inl` and `inr`.
+* `ContinuousMonoidHom.coprod_inl_inr`: the coproduct of `inl` and `inr` is the identity.
 * `ContinuousMonoidHom.comp_coprod`: postcomposition distributes over `coprod`.
 -/
 
