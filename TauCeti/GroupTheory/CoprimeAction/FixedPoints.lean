@@ -99,8 +99,8 @@ theorem exists_forall_inr_smul_inl_smul_eq_of_coprime
   obtain ⟨K, hKM, hK⟩ := Subgroup.exists_isComplement'_le_of_sup_eq_top hcop' hsup
   -- That complement is a conjugate of the image of `S` by an element of the image of `X`.
   obtain ⟨n, ⟨hn, -⟩, rfl⟩ := isComplement'_ker_rightHom_range_inr.exists_mem_inf_conj_smul_eq_of_le
-    (hsolv.symm.imp (fun (_ : Group.IsSolvable X) => isSolvable_ker_rightHom)
-      fun (_ : Group.IsSolvable S) => isSolvable_quotient_ker_rightHom)
+    (hsolv.symm.imp (fun (_ : Group.IsSolvable X) => inferInstance)
+      fun (_ : Group.IsSolvable S) => inferInstance)
     hcop' hK le_top le_top
   rw [← range_inl_eq_ker_rightHom] at hn
   obtain ⟨z, rfl⟩ := hn
@@ -135,8 +135,8 @@ theorem exists_forall_apply_eq_and_inl_smul_eq_of_coprime
       group
     rw [mem_stabilizer_iff, hg, mul_smul, mul_smul, hx s, inv_smul_smul]
   obtain ⟨n, ⟨hn, hnM⟩, hconj⟩ := hQ.exists_mem_inf_conj_smul_eq_of_le
-    (hsolv.symm.imp (fun (_ : Group.IsSolvable X) => isSolvable_ker_rightHom)
-      fun (_ : Group.IsSolvable S) => isSolvable_quotient_ker_rightHom)
+    (hsolv.symm.imp (fun (_ : Group.IsSolvable X) => inferInstance)
+      fun (_ : Group.IsSolvable S) => inferInstance)
     (coprime_card_index_ker_rightHom hcop) (hQ.conj_smul _) hQM hQ'M
   rw [← range_inl_eq_ker_rightHom] at hn
   obtain ⟨y, rfl⟩ := hn

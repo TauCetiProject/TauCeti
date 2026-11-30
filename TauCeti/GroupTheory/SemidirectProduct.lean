@@ -257,13 +257,13 @@ theorem coprime_card_index_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : 
   exact hcop.symm
 
 /-- The kernel of `SemidirectProduct.rightHom` is solvable if the normal factor is. -/
-theorem isSolvable_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+instance isSolvable_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
     [Group.IsSolvable N] : Group.IsSolvable (rightHom : N ⋊[φ] Q →* Q).ker :=
   Group.isSolvable_of_surjective (f := mulEquivKerRightHom.toMonoidHom) (MulEquiv.surjective _)
 
 /-- The quotient by the kernel of `SemidirectProduct.rightHom` is solvable if the acting group
 is. -/
-theorem isSolvable_quotient_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+instance isSolvable_quotient_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
     [Group.IsSolvable Q] : Group.IsSolvable ((N ⋊[φ] Q) ⧸ (rightHom : N ⋊[φ] Q →* Q).ker) :=
   Group.isSolvable_of_surjective
     (f := (QuotientGroup.quotientKerEquivOfSurjective _ rightHom_surjective).symm.toMonoidHom)
