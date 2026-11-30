@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.InductiveLimit.Basic
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Exact.QuotientNorm
+import TauCeti.Algebra.Star.Subalgebra
 
 /-!
 # Exactness passes to inductive limits with injective connecting maps
@@ -24,12 +25,12 @@ distance to the image of `L ⊗min J` form a closed set. It contains the image o
 `A i ⊗min B`: the map `A i ⊗min B → L ⊗min B` is isometric, since `φ i` is injective
 (`TauCeti.MinTensorProduct.norm_map`), and it sends the image of `A i ⊗min J` into that of
 `L ⊗min J`, so exactness of `A i` gives the inequality that is not automatic. These images are
-directed, since `φ i` factors through `φ k` when its range lies in that of `φ k`, and their union
-is dense, so the set is everything. For inductive limits the maps are the canonical maps
-`TauCeti.CStarInductiveLimit.of`, injective by `TauCeti.CStarInductiveLimit.of_injective`, and the
-density of the images of the `A i ⊗min B`
-(`TauCeti.CStarInductiveLimit.dense_iUnion_range_minTensorProductMap`) holds for every directed
-system.
+directed, since `φ i` factors through `φ k` when its range lies in that of `φ k`
+(`NonUnitalStarAlgHom.exists_comp_eq_of_range_le`), and their union is dense, so the set is
+everything. For inductive limits the maps are the canonical maps `TauCeti.CStarInductiveLimit.of`,
+injective by `TauCeti.CStarInductiveLimit.of_injective`, and the density of the images of the
+`A i ⊗min B` (`TauCeti.CStarInductiveLimit.dense_iUnion_range_minTensorProductMap`) holds for every
+directed system.
 
 ## Main statements
 
@@ -111,14 +112,9 @@ theorem CStarAlgebra.isExact_of_dense_iUnion_range (φ : ∀ i, A i →⋆ₙₐ
   have : Nonempty ι := ⟨i₀⟩
   have hle {i k : ι} (h : (φ i).range ≤ (φ k).range) :
       (MinTensorProduct.map (φ i) (NonUnitalStarAlgHom.id ℂ B)).range ≤
-        (MinTensorProduct.map (φ k) (NonUnitalStarAlgHom.id ℂ B)).range := by
-    let e := StarAlgEquiv.ofInjective' (φ k) (hφ k)
-    let c := (φ i).codRestrict (φ k).range fun x ↦ h ((φ i).mem_range_self x)
-    let g : A i →⋆ₙₐ[ℂ] A k := (NonUnitalStarAlgHom.ofClass e.symm).comp c
-    have hg : (φ k).comp g = φ i := NonUnitalStarAlgHom.ext fun x ↦ by
-      rw [NonUnitalStarAlgHom.comp_apply, ← StarAlgEquiv.ofInjective'_apply (φ k) (hφ k)]
-      simp [g, e, c]
-    exact range_map_le_of_comp_eq hg (NonUnitalStarAlgHom.comp_id _)
+        (MinTensorProduct.map (φ k) (NonUnitalStarAlgHom.id ℂ B)).range :=
+    have ⟨_, hg⟩ := NonUnitalStarAlgHom.exists_comp_eq_of_range_le (hφ k) h
+    range_map_le_of_comp_eq hg (NonUnitalStarAlgHom.comp_id _)
   have hdirB : Directed (· ≤ ·)
       fun i ↦ (MinTensorProduct.map (φ i) (NonUnitalStarAlgHom.id ℂ B)).range :=
     fun i j ↦ (hdir i j).imp fun _ ⟨hik, hjk⟩ ↦ ⟨hle hik, hle hjk⟩
