@@ -77,7 +77,8 @@ def normalizedTraceBimoduleEquiv :
     (by
       rw [coe_gnsProductStarAlgHom]
       exact gnsProductNonUnitalStarAlgHom_bijective _ normalizedTraceMap_mul_comm
-        eq_zero_of_normalizedTraceMap_star_mul_self_eq_zero (mulLeftRight_bijective n))
+        (fun _ h ↦ normalizedTrace_star_mul_self_eq_zero_iff.1 (by simpa using h))
+        (mulLeftRight_bijective n))
 
 variable {n}
 
