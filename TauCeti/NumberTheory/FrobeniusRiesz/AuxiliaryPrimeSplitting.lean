@@ -18,17 +18,19 @@ import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 # Splitting above a prime `d ≡ 7 mod 16` in cyclotomic CM fields
 
 Let `E` be a CM subfield of a cyclotomic field of level `N`, let `q ≡ 3 mod 4` be a prime and
-let `d` be a prime with `d ≡ 7 mod 16` and `q ∣ d + 1`, where `16 q ∣ N`. If the fixing group of
-`E` reduces to squares modulo `q` and to signs modulo `16`, then every prime of `E` above `d` lies
-over a prime of the maximal real subfield `E⁺` that splits into exactly two primes of `E`
+let `d` be a prime with `d ≡ 7 mod 16` that is a quadratic nonresidue modulo `q` (for example
+`q ∣ d + 1`), where `16 q ∣ N`. If the fixing group of `E` reduces to squares modulo `q` and to
+signs modulo `16`, then every prime of `E` above `d` lies over a prime of the maximal real
+subfield `E⁺` that splits into exactly two primes of `E`
 (`Ideal.ncard_primesOver_eq_two_of_auxiliary_congruences`).
 
 The proof shows that complex conjugation lies in no Frobenius coset at `d`
-(`MonoidHom.map_neg_one_notMem_frobeniusCoset_of_quadraticChar`). Since `d ≡ -1 mod q`, the odd
-quadratic character modulo `q` forces the Frobenius exponent of complex conjugation to be odd.
-Since `d ≡ 7 mod 16`, the residue of `d` modulo `16` is an involution other than `±1`, which
-excludes every odd exponent. These arguments take place on the prime-to-`d` part of the
-cyclotomic modulus, so they apply even when `d` ramifies in the ambient cyclotomic field.
+(`MonoidHom.map_neg_one_notMem_frobeniusCoset_of_quadraticChar`). Since `d` and `-1` are both
+nonresidues modulo `q`, the quadratic character modulo `q` forces the Frobenius exponent of
+complex conjugation to be odd. Since `d ≡ 7 mod 16`, the residue of `d` modulo `16` is an
+involution other than `±1`, which excludes every odd exponent. These arguments take place on the
+prime-to-`d` part of the cyclotomic modulus, so they apply even when `d` ramifies in the ambient
+cyclotomic field.
 
 For the cyclotomic description of Frobenius, see Washington, *Introduction to Cyclotomic
 Fields*, Chapter 2.
@@ -87,7 +89,8 @@ open scoped NumberField Pointwise
 
 namespace Ideal
 
-/-- Let `d` be a prime with `d ≡ 7 mod 16`, and let `q ≡ 3 mod 4` be a prime dividing `d + 1`.
+/-- Let `d` be a prime with `d ≡ 7 mod 16`, and let `q ≡ 3 mod 4` be a prime modulo which `d` is
+a quadratic nonresidue (for example a prime dividing `d + 1`).
 A CM subfield `E` of a cyclotomic field splits above its maximal real subfield at every prime
 `P` above `d` (the prime of `E⁺` below `P` has exactly two primes of `E` above it) if the fixing
 group of `E` reduces to signs modulo `16` and to squares modulo `q`. The criterion works at any
@@ -97,7 +100,7 @@ theorem ncard_primesOver_eq_two_of_auxiliary_congruences {N q d : ℕ} [NeZero N
     (E : IntermediateField ℚ L) [IsCMField E]
     (P : Ideal (𝓞 E)) [P.IsPrime] [P.LiesOver (Ideal.span {(d : ℤ)})]
     (hd : d.Prime) (hqN : q ∣ N) (h16N : 16 ∣ N) (hq4 : q % 4 = 3) (hd16 : d % 16 = 7)
-    (hqd : q ∣ d + 1)
+    (hqd : quadraticChar (ZMod q) (d : ZMod q) = -1)
     (hχ : ∀ σ ∈ E.fixingSubgroup,
       quadraticChar (ZMod q) (ZMod.unitsMap hqN (galEquivZMod N L σ) : ZMod q) = 1)
     (hsign : ∀ σ ∈ E.fixingSubgroup,
@@ -109,7 +112,8 @@ theorem ncard_primesOver_eq_two_of_auxiliary_congruences {N q d : ℕ} [NeZero N
   let f := r.comp (galEquivZMod N L).symm.toMonoidHom
   have hq : q ∣ ordCompl[d] N := Nat.dvd_ordCompl_of_dvd_not_dvd hqN fun h ↦ by
     have hdq : d = q := (Nat.dvd_prime (Fact.out : q.Prime)).mp h |>.resolve_left hd.ne_one
-    exact hd.not_dvd_one ((Nat.dvd_add_iff_right (dvd_refl d)).mpr (hdq.symm ▸ hqd))
+    subst hdq
+    simp at hqd
   have h16 : 16 ∣ ordCompl[d] N := Nat.dvd_ordCompl_of_dvd_not_dvd h16N fun h ↦ by
     have h2 : d ∣ 2 := hd.dvd_of_dvd_pow (n := 4) (by norm_num [h])
     have : d = 2 := (Nat.dvd_prime Nat.prime_two).mp h2 |>.resolve_left hd.ne_one
@@ -117,9 +121,6 @@ theorem ncard_primesOver_eq_two_of_auxiliary_congruences {N q d : ℕ} [NeZero N
   have hodd : quadraticChar (ZMod q) (-1) = -1 :=
     (quadraticChar_neg_one (by rw [ZMod.ringChar_zmod_n]; omega)).trans
       (by simpa only [ZMod.card] using ZMod.χ₄_nat_three_mod_four hq4)
-  have hdq : (d : ZMod q) = -1 := by
-    have hz : (↑(d + 1) : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff _ _).2 hqd
-    exact eq_neg_of_add_eq_zero_left (by simpa using hz)
   have hdm : (d : ZMod 16) = 7 := (ZMod.natCast_eq_natCast_iff' d 7 16).2 hd16
   have hker (u : (ZMod N)ˣ) (hu : u ∈ f.ker) :
       (galEquivZMod N L).symm u ∈ E.fixingSubgroup := by
@@ -145,7 +146,7 @@ theorem ncard_primesOver_eq_two_of_auxiliary_congruences {N q d : ℕ} [NeZero N
     rw [← Q.over_def P, MulAction.mem_stabilizer_iff, AlgEquiv.restrictScalars_smul_ideal]
     exact MulAction.mem_stabilizer_iff.mp h
   obtain ⟨i, hi⟩ := Q.exists_mem_frobeniusCoset_of_mem_stabilizer (N := N) hd E hstab
-  exact f.map_neg_one_notMem_frobeniusCoset_of_quadraticChar hd hq h16 hodd (hdq ▸ hodd)
+  exact f.map_neg_one_notMem_frobeniusCoset_of_quadraticChar hd hq h16 hodd hqd
     (hdm ▸ by decide) (hdm ▸ by decide) (hdm ▸ by decide)
     (fun u hu ↦ by simpa using hχ _ (hker u hu))
     (fun u hu ↦ by simpa using hsign _ (hker u hu)) i (hconj ▸ hi)
