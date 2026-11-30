@@ -73,7 +73,9 @@ abbrev CotangentSpace := (AugmentationIdeal R A).Cotangent
 noncomputable def cotangentMap : A →ₗ[R] CotangentSpace R A :=
   ((AugmentationIdeal R A).toCotangent.restrictScalars R).comp
     (((LinearEquiv.ofEq (RingHom.ker (_root_.Bialgebra.counitAlgHom R A))
-      (AugmentationIdeal R A) rfl).restrictScalars R).toLinearMap.comp
+      (AugmentationIdeal R A)
+      (RingHom.ker_coe_toRingHom (_root_.Bialgebra.counitAlgHom R A)).symm).restrictScalars
+        R).toLinearMap.comp
       (_root_.Bialgebra.counitAlgHom R A).augmentationProjection)
 
 /-- The cotangent map is the class of the displacement from the counit. -/
@@ -117,22 +119,19 @@ lemma cotangentMap_mul (a b : A) :
       counit (R := R) a • cotangentMap R A b +
         counit (R := R) b • cotangentMap R A a := by
   let ε := _root_.Bialgebra.counitAlgHom R A
-  let π := ε.augmentationProjection
-  rw [cotangentMap_apply, cotangentMap_apply, cotangentMap_apply, ← LinearMap.map_smul_of_tower,
-    ← LinearMap.map_smul_of_tower, ← map_add, (AugmentationIdeal R A).toCotangent_eq, pow_two]
-  have hmul : (π a : A) * (π b : A) ∈ AugmentationIdeal R A * AugmentationIdeal R A :=
-    Ideal.mul_mem_mul (π a).prop (π b).prop
-  have heq : a * b - algebraMap R A (counit (R := R) (a * b)) -
+  have hmul : (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) ∈
+      AugmentationIdeal R A ^ 2 :=
+    pow_two (AugmentationIdeal R A) ▸
+      Ideal.mul_mem_mul (ε.augmentationProjection a).prop (ε.augmentationProjection b).prop
+  have hsub : a * b - algebraMap R A (counit (R := R) (a * b)) -
       (counit (R := R) a • (b - algebraMap R A (counit (R := R) b)) +
         counit (R := R) b • (a - algebraMap R A (counit (R := R) a))) =
-      (π a : A) * (π b : A) := by
-    have h := congrArg Subtype.val (ε.augmentationProjection_mul a b)
-    simp only [ε, AlgHom.coe_augmentationProjection, Submodule.coe_add,
-      Submodule.coe_smul_of_tower, smul_eq_mul, _root_.Bialgebra.counitAlgHom_apply] at h
-    rw [h]
-    simp only [π, ε, AlgHom.coe_augmentationProjection, _root_.Bialgebra.counitAlgHom_apply]
-    abel
-  exact heq ▸ hmul
+      (ε.augmentationProjection a : A) * (ε.augmentationProjection b : A) := by
+    have h := sub_eq_iff_eq_add'.mpr (Subtype.ext_iff.mp (ε.augmentationProjection_mul a b))
+    simpa only [ε, AlgHom.coe_augmentationProjection, Submodule.coe_add,
+      Submodule.coe_smul_of_tower, smul_eq_mul, _root_.Bialgebra.counitAlgHom_apply] using h
+  rw [cotangentMap_apply, cotangentMap_apply, cotangentMap_apply]
+  exact (AugmentationIdeal R A).toCotangent_eq.mpr (hsub ▸ hmul)
 
 /-- The preimage of the augmentation ideal of `K` under a bialgebra map `f : H → K` is the
 augmentation ideal of `H`, because `f` commutes with the counits. -/

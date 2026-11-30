@@ -31,9 +31,11 @@ nonzero points of `M` (`TauCeti.Module.Dual.injective_eval_iff`), and over any i
 this holds for every finitely generated torsion-free `R`-module
 (`TauCeti.Module.Dual.injective_eval_of_finite`), obtained by clearing denominators of a
 `FractionRing R`-linear functional on the localized module across a finite generating set.
-Combined with base change to `k`, the same separation property pulls any nonzero `S`-linear
-functional `M →ₗ[S] FractionRing k` along a ring homomorphism `f : S →+* k` back to a nonzero
-`f`-semilinear functional `M →ₛₗ[f] k` (`RingHom.exists_semilinearMap_ne_zero_of_fractionRing`).
+Combined with base change to `k`, the same separation property shows that along a ring
+homomorphism `f : S →+* k`, the existence of a nonzero `((algebraMap k (FractionRing k)).comp f)`-
+semilinear functional `M →ₛₗ[(algebraMap k (FractionRing k)).comp f] FractionRing k` implies the
+existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
+(`RingHom.exists_semilinearMap_ne_zero_of_fractionRing`).
 
 ## Main declarations
 
@@ -43,9 +45,9 @@ functional `M →ₗ[S] FractionRing k` along a ring homomorphism `f : S →+* k
   generated torsion-free `R`-module has injective double-dual evaluation.
 * `TauCeti.Module.Dual.surjective_eval_iff_finiteDimensional`: over a field, double-dual evaluation
   is surjective exactly in finite dimension.
-* `RingHom.exists_semilinearMap_ne_zero_of_fractionRing`: pulling back a nonzero `S`-linear
-  functional into `FractionRing k` along `f : S →+* k` to a nonzero `f`-semilinear functional
-  into `k`.
+* `RingHom.exists_semilinearMap_ne_zero_of_fractionRing`: for `f : S →+* k` into an integral domain
+  `k`, the existence of a nonzero `((algebraMap k (FractionRing k)).comp f)`-semilinear functional
+  into `FractionRing k` implies the existence of a nonzero `f`-semilinear functional into `k`.
 * `TauCeti.Module.Dual.evalHomEquiv`: precomposition with evaluation is a linear equivalence on maps
   to a reflexive target, provided the dual of the source is reflexive.
 -/
@@ -174,19 +176,14 @@ end TauCeti.Module.Dual
 namespace RingHom
 
 /-- Given a ring homomorphism `f : S →+* k` into an integral domain `k` and a nonzero
-`S`-linear functional `M →ₗ[S] FractionRing k` on a finite `S`-module `M`, there is a nonzero
-`f`-semilinear functional `M →ₛₗ[f] k`. -/
+`((algebraMap k (FractionRing k)).comp f)`-semilinear functional on a finite `S`-module `M`, there
+exists a nonzero `f`-semilinear functional `M →ₛₗ[f] k`. -/
 theorem exists_semilinearMap_ne_zero_of_fractionRing {S k : Type*} [CommRing S] [CommRing k]
     [IsDomain k] (f : S →+* k) {M : Type*} [AddCommGroup M] [Module S M] [Module.Finite S M]
-    (l : letI : Algebra S (FractionRing k) := ((algebraMap k (FractionRing k)).comp f).toAlgebra
-      M →ₗ[S] FractionRing k)
-    (hl : l ≠ 0) :
+    (l : M →ₛₗ[(algebraMap k (FractionRing k)).comp f] FractionRing k) (hl : l ≠ 0) :
     ∃ l₀ : M →ₛₗ[f] k, l₀ ≠ 0 := by
-  have hl_smul (s : S) (m : M) : l (s • m) = algebraMap k (FractionRing k) (f s) * l m := by
-    simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
-  -- `LinearMap.liftBaseChange k` needs `Algebra S (FractionRing k)` to come from
-  -- `Algebra S k := f.toAlgebra` via `Localization.algebra'`, which is not defeq to the
-  -- `toAlgebra` instance in the signature; rebuild `l` as `l'` over that tower instance.
+  -- `LinearMap.liftBaseChange k` needs an `S`-linear map over the local `Algebra S k :=
+  -- f.toAlgebra` tower; package `l` as an `S`-linear map `l'` over `Localization.algebra'`.
   let : Algebra S k := f.toAlgebra
   have hs1 (s : S) : s • (1 : k) = f s := by
     rw [Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra]
@@ -195,7 +192,8 @@ theorem exists_semilinearMap_ne_zero_of_fractionRing {S k : Type*} [CommRing S] 
   let l' : M →ₗ[S] FractionRing k :=
     { toFun := l
       map_add' := map_add l
-      map_smul' s m := by rw [hl_smul, RingHom.id_apply, hsmul] }
+      map_smul' s m := by
+        rw [l.map_smulₛₗ, RingHom.comp_apply, RingHom.id_apply, hsmul, smul_eq_mul] }
   let L : TensorProduct S k M →ₗ[k] FractionRing k := l'.liftBaseChange k
   let R : Submodule k (FractionRing k) := LinearMap.range L
   have : Module.Finite k R := Module.Finite.range L

@@ -186,6 +186,10 @@ private lemma algebraMap_apply_eq_of_comp (ho : (Algebra.ofId V k).comp x = o) (
     o (algebraMap V S (x s)) = o s := by
   rw [AlgHom.commutes, ← ho, AlgHom.comp_apply, Algebra.ofId_apply]
 
+private lemma apply_eq_zero_of_mem_ker (ho : (Algebra.ofId V k).comp x = o) {s : S}
+    (hs : s ∈ RingHom.ker x) : o s = 0 := by
+  rw [← algebraMap_apply_eq_of_comp ho s, RingHom.mem_ker.mp hs, map_zero, map_zero]
+
 private noncomputable def tangentDerivation (ho : (Algebra.ofId V k).comp x = o)
     (l : RingHom.ker x →ₛₗ[(o : S →+* k)] k) :
     letI : Algebra S k := (o : S →+* k).toAlgebra
@@ -204,9 +208,8 @@ private noncomputable def tangentDerivation (ho : (Algebra.ofId V k).comp x = o)
     map_one_eq_zero' := by
       rw [hf, AlgHom.augmentationProjection_one, map_zero]
     leibniz' a b := by
-      have hker : o (x.augmentationProjection a : S) = 0 := by
-        rw [← algebraMap_apply_eq_of_comp ho,
-          RingHom.mem_ker.mp (x.augmentationProjection a).property, map_zero, map_zero]
+      have hker : o (x.augmentationProjection a : S) = 0 :=
+        apply_eq_zero_of_mem_ker ho (x.augmentationProjection a).property
       simp only [hf, x.augmentationProjection_mul, map_add, ← algebraMap_smul S (x a),
         ← algebraMap_smul S (x b), l.map_smulₛₗ, RingHom.coe_coe,
         algebraMap_apply_eq_of_comp ho, hker, smul_eq_mul, zero_mul, add_zero,
@@ -288,9 +291,8 @@ private noncomputable def tangentDualLiftInv (ho : (Algebra.ofId V k).comp x = o
   toFun s := (w.val (s : S)).snd
   map_add' a b := by simp
   map_smul' r a := by
-    have ha_fst : (w.val (a : S)).fst = 0 := by
-      rw [w.property a, ← algebraMap_apply_eq_of_comp ho a, RingHom.mem_ker.mp a.property,
-        map_zero, map_zero]
+    have ha_fst : (w.val (a : S)).fst = 0 :=
+      (w.property a).trans (apply_eq_zero_of_mem_ker ho a.property)
     have hmul := congrArg TrivSqZeroExt.snd (w.val.map_mul r (a : S))
     simp [w.property r, ha_fst] at hmul ⊢
 
@@ -356,8 +358,7 @@ theorem le_ker_tangentDualLift (ho : (Algebra.ofId V k).comp x = o) {I : Ideal S
     (hl : ∀ s (hs : s ∈ I), l ⟨s, hI hs⟩ = 0) :
     I ≤ RingHom.ker (tangentDualLift ho l) := by
   intro s hs
-  have hos : o s = 0 := by
-    rw [← algebraMap_apply_eq_of_comp ho s, RingHom.mem_ker.mp (hI hs), map_zero, map_zero]
+  have hos : o s = 0 := apply_eq_zero_of_mem_ker ho (hI hs)
   rw [RingHom.mem_ker]
   ext
   · simp [hos]

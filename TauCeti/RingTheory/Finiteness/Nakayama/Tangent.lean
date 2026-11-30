@@ -77,7 +77,12 @@ private theorem exists_mem_colon_and_apply_ne_zero_of_tangent_of_isDomain {V S k
   have : Nontrivial (M →ₗ[S] K) :=
     (LinearMap.liftBaseChangeEquiv K).nontrivial_congr.2 ((Module.nontrivial_dual_iff K).2 hnt)
   obtain ⟨l, hl⟩ := exists_ne (0 : M →ₗ[S] K)
-  obtain ⟨l₀, hl₀⟩ := o.toRingHom.exists_semilinearMap_ne_zero_of_fractionRing l hl
+  let l' : M →ₛₗ[(algebraMap k K).comp o.toRingHom] K :=
+    { toFun := l
+      map_add' := map_add l
+      map_smul' s m := by simp [Algebra.smul_def, h_alg] }
+  have hl' : l' ≠ 0 := fun h ↦ hl (LinearMap.ext fun m ↦ DFunLike.congr_fun h m)
+  obtain ⟨l₀, hl₀⟩ := o.toRingHom.exists_semilinearMap_ne_zero_of_fractionRing l' hl'
   let g := (I.mkQ : S →ₗ[S] S ⧸ I).domRestrict (RingHom.ker x)
   let q : RingHom.ker x →ₗ[S] M :=
     (LinearEquiv.ofEq g.range M (LinearMap.range_domRestrict (RingHom.ker x) _)).toLinearMap.comp
