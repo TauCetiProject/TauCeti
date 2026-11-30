@@ -148,6 +148,14 @@ noncomputable def equivToSubalgebra (D : ℤ) (hD : D % 4 = 0 ∨ D % 4 = 1) :
     QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D ≃ₐ[ℤ] toSubalgebra D hD :=
   AlgEquiv.ofInjective (lift D hD) (lift_injective D hD)
 
+/-- An integral model of discriminant `D` has the same unit count as the embedded order. -/
+theorem card_units_eq_card_units_toSubalgebra {a b D : ℤ} (hd : discr a b = D) :
+    Nat.card (QuadraticAlgebra ℤ a b)ˣ =
+      Nat.card (toSubalgebra D (hd ▸ discr_emod_four_eq_zero_or_one a b))ˣ := by
+  have hD : D % 4 = 0 ∨ D % 4 = 1 := hd ▸ discr_emod_four_eq_zero_or_one a b
+  obtain ⟨e⟩ := nonempty_algEquiv_int_iff.mpr (hd.trans (parameter_discr D hD).symm)
+  exact Nat.card_congr (Units.mapEquiv (e.trans (equivToSubalgebra D hD)).toMulEquiv).toEquiv
+
 /-- The integral-model equivalence preserves its image in the quadratic algebra. -/
 @[simp] theorem coe_equivToSubalgebra_apply (D : ℤ)
     (hD : D % 4 = 0 ∨ D % 4 = 1) (z : QuadraticAlgebra ℤ ((D - D ^ 2) / 4) D) :
