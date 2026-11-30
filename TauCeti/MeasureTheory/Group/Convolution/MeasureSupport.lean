@@ -45,20 +45,35 @@ theorem ae_mem_mconv_of_ae_mem {S T C : Set M} (hC : MeasurableSet C) (hST : S *
   · rw [mconv, Measure.prod_eq_zero_of_not_sfinite hν, Measure.map_zero]
     simp
 
-variable {A : Type*} [AddMonoid A] [MeasurableSpace A] [MeasurableAdd₂ A]
-
-/-- Every convolution power concentrates on a measurable set containing zero and closed
-under addition, provided the original measure concentrates there. -/
-theorem ae_mem_convolutionPower_of_ae_mem {μ : Measure A} {C : Set A}
-    (hC : MeasurableSet C) (h0 : 0 ∈ C) (hadd : C + C ⊆ C)
-    (hμ : ∀ᵐ x ∂μ, x ∈ C) (n : ℕ) : ∀ᵐ x ∂μ.convolutionPower n, x ∈ C := by
+omit [SFinite ν] in
+/-- If `μ` concentrates on `S` and a sequence of measurable sets `C n` satisfies `1 ∈ C 0` and
+`C n * S ⊆ C (n + 1)`, then `μ.mconvPow n` concentrates on `C n`. -/
+@[to_additive ae_mem_convolutionPower_of_add_subset /-- If `μ` concentrates on `S` and a sequence
+of measurable sets `C n` satisfies `0 ∈ C 0` and `C n + S ⊆ C (n + 1)`, then
+`μ.convolutionPower n` concentrates on `C n`. -/]
+theorem ae_mem_mconvPow_of_mul_subset {μ : Measure M} {C : ℕ → Set M} {S : Set M}
+    (hC : ∀ n, MeasurableSet (C n)) (h1 : 1 ∈ C 0) (hmul : ∀ n, C n * S ⊆ C (n + 1))
+    (hS : ∀ᵐ x ∂μ, x ∈ S) (n : ℕ) : ∀ᵐ x ∂μ.mconvPow n, x ∈ C n := by
   induction n with
   | zero =>
-    rw [convolutionPower_zero]
-    exact (ae_dirac_iff hC).2 h0
+    rw [mconvPow_zero]
+    exact (ae_dirac_iff (hC 0)).2 h1
   | succ n ih =>
-    rw [convolutionPower_succ]
-    exact ae_mem_conv_of_ae_mem hC hadd ih hμ
+    rw [mconvPow_succ]
+    exact ae_mem_mconv_of_ae_mem (hC (n + 1)) (hmul n) ih hS
+
+omit [SFinite ν] in
+/-- Every multiplicative convolution power concentrates on a measurable set containing one and
+closed under multiplication, provided the original measure concentrates there. -/
+@[to_additive ae_mem_convolutionPower_of_ae_mem /-- Every convolution power concentrates on a
+measurable set containing zero and closed under addition, provided the original measure concentrates
+there. -/]
+theorem ae_mem_mconvPow_of_ae_mem {μ : Measure M} {C : Set M}
+    (hC : MeasurableSet C) (h1 : 1 ∈ C) (hmul : C * C ⊆ C)
+    (hμ : ∀ᵐ x ∂μ, x ∈ C) (n : ℕ) : ∀ᵐ x ∂μ.mconvPow n, x ∈ C :=
+  ae_mem_mconvPow_of_mul_subset (fun _ ↦ hC) h1 (fun _ ↦ hmul) hμ n
+
+variable {A : Type*} [AddMonoid A] [MeasurableSpace A] [MeasurableAdd₂ A]
 
 variable [TopologicalSpace M] [ContinuousMul M] [OpensMeasurableSpace M]
 

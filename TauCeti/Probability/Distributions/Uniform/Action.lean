@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Basic
+public import Mathlib.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Uniform laws from finite transitive actions
@@ -15,6 +17,10 @@ A uniformly chosen element of a finite group sends any fixed point of a transiti
 uniformly distributed point. No measurable-action hypothesis is needed: finiteness and measurable
 singletons make the maps measurable. This identifies sampling by a random symmetry with uniform
 sampling on the space on which it acts.
+
+We also record left- and right-translation invariance of `Measure.uniformOfFinset Finset.univ` on
+a finite group, together with the bound `(Measure.uniformOfFinset Finset.univ).real (g • K) ≤ 1 / 2`
+for any coset of a proper subgroup `K ≠ ⊤`.
 -/
 
 public section
@@ -22,7 +28,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal
+open scoped ENNReal Pointwise
 
 namespace TauCeti.Probability
 
@@ -73,3 +79,53 @@ theorem map_smul_uniformOn_univ {G α : Type*} [Group G] [Finite G]
   rw [hmass, hatom, uniformOn_univ, Measure.count_singleton, one_div]
 
 end TauCeti.Probability
+
+namespace MeasureTheory.Measure
+
+section FiniteGroup
+
+variable {G : Type*} [Group G] [Fintype G] [MeasurableSpace G] [MeasurableSingletonClass G]
+
+/-- Left multiplication preserves the uniform probability measure on a finite group. -/
+@[to_additive /-- Left addition preserves the uniform probability measure on a finite additive
+group. -/]
+theorem map_mul_left_uniformOfFinset (x : G) :
+    (Measure.uniformOfFinset (Finset.univ : Finset G)).map (x * ·) =
+      Measure.uniformOfFinset Finset.univ := by
+  rw [← Finset.uniformOn_coe_finset_eq_uniformOfFinset, Finset.coe_univ]
+  exact (Equiv.mulLeft x).map_uniformOn_univ
+
+/-- Right multiplication preserves the uniform probability measure on a finite group. -/
+@[to_additive /-- Right addition preserves the uniform probability measure on a finite additive
+group. -/]
+theorem map_mul_right_uniformOfFinset (x : G) :
+    (Measure.uniformOfFinset (Finset.univ : Finset G)).map (· * x) =
+      Measure.uniformOfFinset Finset.univ := by
+  rw [← Finset.uniformOn_coe_finset_eq_uniformOfFinset, Finset.coe_univ]
+  exact (Equiv.mulRight x).map_uniformOn_univ
+
+@[to_additive]
+instance isMulLeftInvariant_uniformOfFinset_univ :
+    (Measure.uniformOfFinset (Finset.univ : Finset G)).IsMulLeftInvariant :=
+  ⟨map_mul_left_uniformOfFinset⟩
+
+@[to_additive]
+instance isMulRightInvariant_uniformOfFinset_univ :
+    (Measure.uniformOfFinset (Finset.univ : Finset G)).IsMulRightInvariant :=
+  ⟨map_mul_right_uniformOfFinset⟩
+
+/-- On a finite group with measurable singletons, every left coset of a proper subgroup has mass
+at most `1 / 2` under the uniform probability measure. -/
+@[to_additive /-- On a finite additive group with measurable singletons, every coset of a proper
+additive subgroup has mass at most `1 / 2` under the uniform probability measure. -/]
+theorem uniformOfFinset_univ_real_smul_coe_le_half (K : Subgroup G) (hK : K ≠ ⊤) (g : G) :
+    (Measure.uniformOfFinset (Finset.univ : Finset G)).real (g • (K : Set G)) ≤ 1 / 2 := by
+  rw [measureReal_def, MeasureTheory.measure_smul _ g (K : Set G),
+    K.measure_eq_inv_index (Set.to_countable _).measurableSet,
+    ENNReal.toReal_inv, ENNReal.toReal_natCast, inv_eq_one_div]
+  have hidx : (2 : ℝ) ≤ K.index := by exact_mod_cast Subgroup.one_lt_index_of_ne_top hK
+  exact one_div_le_one_div_of_le (by norm_num) hidx
+
+end FiniteGroup
+
+end MeasureTheory.Measure

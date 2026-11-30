@@ -13,7 +13,8 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 /-!
 # Convolution powers of measures
 
-This file defines the additive convolution powers of a measure on a measurable additive monoid.
+This file defines the multiplicative (`Measure.mconvPow`) and additive (`Measure.convolutionPower`)
+convolution powers of a measure on a measurable monoid, via `@[to_additive]`.
 It records their algebraic, measure-theoretic, measurability, and integration properties, the
 distributivity of convolution over countable sums (`conv_sum`), the bound of the mass of `Iic t`
 under a convolution in a canonically ordered monoid (`conv_Iic_le`), the compatibility of
@@ -31,120 +32,157 @@ open scoped ENNReal MeasureTheory
 
 namespace MeasureTheory.Measure
 
-variable {α : Type*} [MeasurableSpace α] [AddMonoid α]
+section Monoid
 
-/-- The `n`-fold additive convolution of a measure.  The zeroth power is the point mass at zero. -/
-def convolutionPower (μ : Measure α) : ℕ → Measure α
-  | 0 => Measure.dirac 0
-  | n + 1 => convolutionPower μ n ∗ μ
+variable {α : Type*} [MeasurableSpace α] [Monoid α]
 
-/-- The zeroth convolution power is the point mass at zero. -/
-@[simp]
-theorem convolutionPower_zero (μ : Measure α) : μ.convolutionPower 0 = Measure.dirac 0 := (rfl)
+/-- The `n`-fold multiplicative convolution of a measure.  The zeroth power is the point mass at
+one. -/
+@[to_additive convolutionPower /-- The `n`-fold additive convolution of a measure.  The zeroth
+power is the point mass at zero. -/]
+def mconvPow (μ : Measure α) : ℕ → Measure α
+  | 0 => Measure.dirac 1
+  | n + 1 => mconvPow μ n ∗ₘ μ
 
-/-- A successor convolution power appends one copy of the measure. -/
-@[simp]
-theorem convolutionPower_succ (μ : Measure α) (n : ℕ) :
-    μ.convolutionPower (n + 1) = μ.convolutionPower n ∗ μ := (rfl)
+/-- The zeroth multiplicative convolution power is the point mass at one. -/
+@[to_additive (attr := simp) convolutionPower_zero /-- The zeroth convolution power is the point
+mass at zero. -/]
+theorem mconvPow_zero (μ : Measure α) : μ.mconvPow 0 = Measure.dirac 1 := (rfl)
 
-/-- Convolution powers of an s-finite measure are s-finite. -/
-instance sfinite_convolutionPower (μ : Measure α) [SFinite μ] (n : ℕ) :
-    SFinite (μ.convolutionPower n) := by
+/-- A successor multiplicative convolution power appends one copy of the measure. -/
+@[to_additive (attr := simp) convolutionPower_succ /-- A successor convolution power appends one
+copy of the measure. -/]
+theorem mconvPow_succ (μ : Measure α) (n : ℕ) :
+    μ.mconvPow (n + 1) = μ.mconvPow n ∗ₘ μ := (rfl)
+
+/-- Multiplicative convolution powers of an s-finite measure are s-finite. -/
+@[to_additive sfinite_convolutionPower /-- Convolution powers of an s-finite measure are
+s-finite. -/]
+instance sfinite_mconvPow (μ : Measure α) [SFinite μ] (n : ℕ) :
+    SFinite (μ.mconvPow n) := by
   induction n with
-  | zero => simp only [convolutionPower_zero]; infer_instance
-  | succ n ih => simp only [convolutionPower_succ]; infer_instance
+  | zero => simp only [mconvPow_zero]; infer_instance
+  | succ n ih => simp only [mconvPow_succ]; infer_instance
 
-/-- Convolution powers of a finite measure are finite. -/
-instance isFiniteMeasure_convolutionPower (μ : Measure α) [IsFiniteMeasure μ] (n : ℕ) :
-    IsFiniteMeasure (μ.convolutionPower n) := by
+/-- Multiplicative convolution powers of a finite measure are finite. -/
+@[to_additive isFiniteMeasure_convolutionPower /-- Convolution powers of a finite measure are
+finite. -/]
+instance isFiniteMeasure_mconvPow (μ : Measure α) [IsFiniteMeasure μ] (n : ℕ) :
+    IsFiniteMeasure (μ.mconvPow n) := by
   induction n with
-  | zero => simp only [convolutionPower_zero]; infer_instance
-  | succ n ih => simp only [convolutionPower_succ]; infer_instance
+  | zero => simp only [mconvPow_zero]; infer_instance
+  | succ n ih => simp only [mconvPow_succ]; infer_instance
 
-variable [MeasurableAdd₂ α]
+variable [MeasurableMul₂ α]
 
-/-- The first convolution power is the original measure. -/
-theorem convolutionPower_one (μ : Measure α) [SFinite μ] : μ.convolutionPower 1 = μ := by
-  rw [convolutionPower_succ, convolutionPower_zero, dirac_zero_conv]
+/-- The first multiplicative convolution power is the original measure. -/
+@[to_additive convolutionPower_one /-- The first convolution power is the original measure. -/]
+theorem mconvPow_one (μ : Measure α) [SFinite μ] : μ.mconvPow 1 = μ := by
+  rw [mconvPow_succ, mconvPow_zero, dirac_one_mconv]
 
-/-- Every positive convolution power of an absolutely continuous measure is absolutely
-continuous with respect to the same left-translation-invariant measure. -/
-theorem convolutionPower_succ_absolutelyContinuous {μ ν : Measure α} [SFinite μ]
-    [IsAddLeftInvariant ν] (h : μ ≪ ν) (n : ℕ) :
-    μ.convolutionPower (n + 1) ≪ ν := by
-  rw [convolutionPower_succ]
-  exact conv_absolutelyContinuous h
+/-- Every positive multiplicative convolution power of an absolutely continuous measure is
+absolutely continuous with respect to the same left-translation-invariant measure. -/
+@[to_additive convolutionPower_succ_absolutelyContinuous /-- Every positive convolution power of an
+absolutely continuous measure is absolutely continuous with respect to the same
+left-translation-invariant measure. -/]
+theorem mconvPow_succ_absolutelyContinuous {μ ν : Measure α} [SFinite μ]
+    [IsMulLeftInvariant ν] (h : μ ≪ ν) (n : ℕ) :
+    μ.mconvPow (n + 1) ≪ ν := by
+  rw [mconvPow_succ]
+  exact mconv_absolutelyContinuous h
 
-/-- Convolution powers turn addition of exponents into convolution. -/
-theorem convolutionPower_add (μ : Measure α) [SFinite μ] (m n : ℕ) :
-    μ.convolutionPower (m + n) = μ.convolutionPower m ∗ μ.convolutionPower n := by
+/-- Multiplicative convolution powers turn addition of exponents into convolution. -/
+@[to_additive convolutionPower_add /-- Convolution powers turn addition of exponents into
+convolution. -/]
+theorem mconvPow_add (μ : Measure α) [SFinite μ] (m n : ℕ) :
+    μ.mconvPow (m + n) = μ.mconvPow m ∗ₘ μ.mconvPow n := by
   induction n with
   | zero => simp
   | succ n ih =>
-      rw [Nat.add_succ, convolutionPower_succ, convolutionPower_succ, ih, conv_assoc]
+      rw [Nat.add_succ, mconvPow_succ, mconvPow_succ, ih, mconv_assoc]
 
-/-- Convolution powers also satisfy the recursion `μ^{∗(n + 1)} = μ ∗ μ^{∗n}`. -/
-theorem convolutionPower_succ' (μ : Measure α) [SFinite μ] (n : ℕ) :
-    μ.convolutionPower (n + 1) = μ ∗ μ.convolutionPower n := by
-  rw [Nat.add_comm, convolutionPower_add, convolutionPower_one]
+/-- Multiplicative convolution powers also satisfy the recursion `μ^{∗ₘ(n + 1)} = μ ∗ₘ μ^{∗ₘn}`. -/
+@[to_additive convolutionPower_succ' /-- Convolution powers also satisfy the recursion
+`μ^{∗(n + 1)} = μ ∗ μ^{∗n}`. -/]
+theorem mconvPow_succ' (μ : Measure α) [SFinite μ] (n : ℕ) :
+    μ.mconvPow (n + 1) = μ ∗ₘ μ.mconvPow n := by
+  rw [Nat.add_comm, mconvPow_add, mconvPow_one]
 
-/-- Every convolution power of a probability measure is a probability measure. -/
-instance isProbabilityMeasure_convolutionPower (μ : Measure α) [IsProbabilityMeasure μ]
-    (n : ℕ) : IsProbabilityMeasure (μ.convolutionPower n) := by
+/-- Every multiplicative convolution power of a probability measure is a probability measure. -/
+@[to_additive isProbabilityMeasure_convolutionPower /-- Every convolution power of a probability
+measure is a probability measure. -/]
+instance isProbabilityMeasure_mconvPow (μ : Measure α) [IsProbabilityMeasure μ]
+    (n : ℕ) : IsProbabilityMeasure (μ.mconvPow n) := by
   induction n with
-  | zero => simp only [convolutionPower_zero]; infer_instance
-  | succ n ih => simp only [convolutionPower_succ]; infer_instance
+  | zero => simp only [mconvPow_zero]; infer_instance
+  | succ n ih => simp only [mconvPow_succ]; infer_instance
 
-/-- On probability measures, each fixed convolution power depends measurably on the measure. -/
-@[fun_prop]
-theorem measurable_convolutionPower (n : ℕ) :
-    Measurable fun μ : ProbabilityMeasure α => (μ : Measure α).convolutionPower n := by
+/-- On probability measures, each fixed multiplicative convolution power depends measurably on the
+measure. -/
+@[to_additive (attr := fun_prop) measurable_convolutionPower /-- On probability measures, each fixed
+convolution power depends measurably on the measure. -/]
+theorem measurable_mconvPow (n : ℕ) :
+    Measurable fun μ : ProbabilityMeasure α => (μ : Measure α).mconvPow n := by
   induction n with
-  | zero => simpa only [convolutionPower_zero] using
-      (measurable_const : Measurable fun _ : ProbabilityMeasure α => Measure.dirac (0 : α))
+  | zero => simpa only [mconvPow_zero] using
+      (measurable_const : Measurable fun _ : ProbabilityMeasure α => Measure.dirac (1 : α))
   | succ n ih =>
       have hpow : Measurable fun μ : ProbabilityMeasure α =>
-          (⟨(μ : Measure α).convolutionPower n, inferInstance⟩ : ProbabilityMeasure α) :=
+          (⟨(μ : Measure α).mconvPow n, inferInstance⟩ : ProbabilityMeasure α) :=
         ih.subtype_mk
       have hprod : Measurable fun μ : ProbabilityMeasure α =>
-          ((μ : Measure α).convolutionPower n).prod (μ : Measure α) :=
+          ((μ : Measure α).mconvPow n).prod (μ : Measure α) :=
         ProbabilityMeasure.measurable_fun_prod.comp (hpow.prodMk measurable_id)
-      simp only [convolutionPower_succ, Measure.conv]
-      convert (Measure.measurable_map _ measurable_add).comp hprod using 1
+      simp only [mconvPow_succ, Measure.mconv]
+      convert (Measure.measurable_map _ measurable_mul).comp hprod using 1
       rfl
 
-/-- Convolution powers of a point mass add its atom repeatedly. -/
-theorem convolutionPower_dirac (x : α) (n : ℕ) :
-    (Measure.dirac x).convolutionPower n = Measure.dirac (n • x) := by
+/-- Multiplicative convolution powers of a point mass multiply its atom repeatedly. -/
+@[to_additive convolutionPower_dirac /-- Convolution powers of a point mass add its atom
+repeatedly. -/]
+theorem mconvPow_dirac (x : α) (n : ℕ) :
+    (Measure.dirac x).mconvPow n = Measure.dirac (x ^ n) := by
   induction n with
   | zero => simp
-  | succ n ih => simp [ih, succ_nsmul]
+  | succ n ih => rw [mconvPow_succ, ih, dirac_mconv_dirac, pow_succ]
 
-/-- Every convolution power of the point mass at zero is again concentrated at zero. -/
-@[simp]
-theorem convolutionPower_dirac_zero (n : ℕ) :
-    (Measure.dirac (0 : α)).convolutionPower n = Measure.dirac 0 := by
-  simpa using convolutionPower_dirac (α := α) 0 n
+/-- Every multiplicative convolution power of the point mass at one is again concentrated at
+one. -/
+@[to_additive (attr := simp) convolutionPower_dirac_zero /-- Every convolution power of the point
+mass at zero is again concentrated at zero. -/]
+theorem mconvPow_dirac_one (n : ℕ) :
+    (Measure.dirac (1 : α)).mconvPow n = Measure.dirac 1 := by
+  simpa using mconvPow_dirac (α := α) 1 n
 
-/-- A measurable additive homomorphism transports convolution powers to convolution powers of the
-pushforward measure. -/
-theorem map_convolutionPower {β : Type*} [MeasurableSpace β] [AddMonoid β]
-    [MeasurableAdd₂ β] (μ : Measure α) [SFinite μ] (f : α →+ β) (hf : Measurable f)
+/-- A measurable monoid homomorphism transports multiplicative convolution powers to multiplicative
+convolution powers of the pushforward measure. -/
+@[to_additive map_convolutionPower /-- A measurable additive homomorphism transports convolution
+powers to convolution powers of the pushforward measure. -/]
+theorem map_mconvPow {β : Type*} [MeasurableSpace β] [Monoid β]
+    [MeasurableMul₂ β] (μ : Measure α) [SFinite μ] (f : α →* β) (hf : Measurable f)
     (n : ℕ) :
-    (μ.convolutionPower n).map f = (μ.map f).convolutionPower n := by
+    (μ.mconvPow n).map f = (μ.map f).mconvPow n := by
   induction n with
   | zero => simp [Measure.map_dirac' hf]
   | succ n ih =>
-      rw [convolutionPower_succ, convolutionPower_succ,
-        map_conv_addMonoidHom f hf, ih]
+      rw [mconvPow_succ, mconvPow_succ,
+        map_mconv_monoidHom f hf, ih]
 
-/-- Integration against a successor convolution power is iterated integration against the
-preceding power and one further copy of the measure. -/
-theorem lintegral_convolutionPower_succ (μ : Measure α) [SFinite μ] (n : ℕ)
+/-- Integration against a successor multiplicative convolution power is iterated integration against
+the preceding power and one further copy of the measure. -/
+@[to_additive lintegral_convolutionPower_succ /-- Integration against a successor convolution power
+is iterated integration against the preceding power and one further copy of the measure. -/]
+theorem lintegral_mconvPow_succ (μ : Measure α) [SFinite μ] (n : ℕ)
     (f : α → ℝ≥0∞) (hf : Measurable f) :
-    ∫⁻ z, f z ∂μ.convolutionPower (n + 1) =
-      ∫⁻ x, ∫⁻ y, f (x + y) ∂μ ∂μ.convolutionPower n := by
-  rw [convolutionPower_succ, lintegral_conv hf]
+    ∫⁻ z, f z ∂μ.mconvPow (n + 1) =
+      ∫⁻ x, ∫⁻ y, f (x * y) ∂μ ∂μ.mconvPow n := by
+  rw [mconvPow_succ, lintegral_mconv hf]
+
+end Monoid
+
+section AddMonoid
+
+variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α]
 
 /-- Convolution on the left distributes over countable sums of s-finite measures. -/
 theorem conv_sum {ι : Type*} [Countable ι] (μ : Measure α) (ν : ι → Measure α)
@@ -227,6 +265,8 @@ theorem compProd_conv_compProd {A B : Type*} [AddMonoid A] [AddMonoid B] [Measur
   have h := Measurable.lintegral_kernel_prod_right (κ := K.comap Prod.snd measurable_snd)
     (f := fun (p : B × A) b' => f ((a, p.1) + (p.2, b'))) (by fun_prop)
   simpa only [Kernel.comap_apply, Function.uncurry_def] using h
+
+end AddMonoid
 
 section CharFun
 

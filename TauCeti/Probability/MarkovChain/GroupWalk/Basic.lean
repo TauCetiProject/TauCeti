@@ -7,25 +7,27 @@ module
 
 public import Mathlib.MeasureTheory.Group.MeasurableEquiv
 public import TauCeti.MeasureTheory.Group.Convolution.MulPower
-public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+public import TauCeti.Probability.Distributions.Uniform.Action
 public import TauCeti.Probability.MarkovChain.Mixing
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
+import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
 # Multiplicative random walks on monoids and finite groups
 
 For an s-finite step law `μ` on a measurable monoid `M`, `Measure.multiplicativeWalk μ` is the
 Markov transition kernel sending `x` to `x * ξ` with `ξ` of law `μ`. Its `t`-step transitions are
-the left-translated multiplicative convolution powers `(μ.mconvPow t).map (x * ·)`.
+the left-translated multiplicative convolution powers `(μ.mconvPow t).map (x * ·)`. The additive
+counterparts `Measure.additiveWalk` and its basic API are generated via `@[to_additive]`.
 
 When `G` is a finite group with measurable singletons, the uniform probability measure
-`Measure.uniformOfFinset Finset.univ` is both left- and right-translation invariant, hence
-stationary for `μ.multiplicativeWalk`. Because left translation preserves both total variation and
-the uniform law, the total variation distance from `(μ.multiplicativeWalk ^ t) x` to the uniform
-law does not depend on the starting point `x`, and the worst-case distance to stationarity
-`tvToStationary` equals `tvDist (μ.mconvPow t) (Measure.uniformOfFinset Finset.univ) / 2`.
+`Measure.uniformOfFinset Finset.univ` is stationary for `μ.multiplicativeWalk`. Because left
+translation preserves both total variation and the uniform law, the total variation distance from
+`(μ.multiplicativeWalk ^ t) x` to the uniform law does not depend on the starting point `x`, and
+the worst-case distance to stationarity `tvToStationary` equals
+`tvDist (μ.mconvPow t) (Measure.uniformOfFinset Finset.univ) / 2`.
 
 ## References
 
@@ -50,34 +52,42 @@ variable {M : Type*} [MeasurableSpace M] [Monoid M] [MeasurableMul₂ M]
 
 /-- The transition kernel on `M` that multiplies the current state on the right by an independent
 increment with s-finite law `μ`. -/
+@[to_additive additiveWalk /-- The transition kernel that adds an independent increment with
+s-finite law `μ`. -/]
 def multiplicativeWalk (μ : Measure M) : Kernel M M :=
   (Kernel.id ×ₖ Kernel.const M μ).map (fun p ↦ p.1 * p.2)
 
 /-- The transition measure from `a` under `multiplicativeWalk μ` is `μ` translated on the left by
 `a`. -/
-@[simp]
+@[to_additive (attr := simp) additiveWalk_apply /-- The transition measure from `a` is the
+increment law translated by `a`. -/]
 theorem multiplicativeWalk_apply (μ : Measure M) [SFinite μ] (a : M) :
     multiplicativeWalk μ a = μ.map (fun b ↦ a * b) := by
   rw [multiplicativeWalk, Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.id_apply,
     Kernel.const_apply, Measure.dirac_prod, Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
+  simp only [Function.comp_def]
 
+@[to_additive instIsSFiniteKernelAdditiveWalk]
 instance (μ : Measure M) : IsSFiniteKernel (multiplicativeWalk μ) := by
   unfold multiplicativeWalk
   infer_instance
 
+@[to_additive instIsMarkovKernelAdditiveWalkOfIsProbabilityMeasure]
 instance (μ : Measure M) [IsProbabilityMeasure μ] : IsMarkovKernel (multiplicativeWalk μ) :=
   ⟨fun a ↦ by rw [multiplicativeWalk_apply]; infer_instance⟩
 
 /-- Evaluating a multiplicative random-walk transition on a measurable set pulls it back along
 left multiplication. -/
+@[to_additive additiveWalk_apply' /-- Evaluating a random-walk transition is evaluating the
+increment law on a preimage. -/]
 theorem multiplicativeWalk_apply' (μ : Measure M) [SFinite μ] (a : M) {s : Set M}
     (hs : MeasurableSet s) :
     multiplicativeWalk μ a s = μ ((fun b ↦ a * b) ⁻¹' s) := by
   rw [multiplicativeWalk_apply, Measure.map_apply (by fun_prop) hs]
 
 /-- The point mass at one induces the identity transition kernel. -/
-@[simp]
+@[to_additive (attr := simp) additiveWalk_dirac_zero /-- The zero increment gives the identity
+transition. -/]
 theorem multiplicativeWalk_dirac_one :
     multiplicativeWalk (Measure.dirac (1 : M)) = Kernel.id := by
   ext a : 1
@@ -85,12 +95,16 @@ theorem multiplicativeWalk_dirac_one :
 
 /-- Integrating a nonnegative measurable function against one step of `multiplicativeWalk μ`
 shifts its argument by left multiplication. -/
+@[to_additive lintegral_additiveWalk /-- Integrating a test function against a random-walk step
+translates its argument. -/]
 theorem lintegral_multiplicativeWalk (μ : Measure M) [SFinite μ] (a : M)
     {f : M → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ b, f b ∂multiplicativeWalk μ a = ∫⁻ b, f (a * b) ∂μ := by
   rw [multiplicativeWalk_apply, MeasureTheory.lintegral_map hf (by fun_prop)]
 
 /-- Composing two multiplicative random walks corresponds to convolving their step laws. -/
+@[to_additive additiveWalk_comp /-- Successive independent increments combine by convolution of
+their laws. -/]
 theorem multiplicativeWalk_comp (μ ν : Measure M) [SFinite μ] [SFinite ν] :
     multiplicativeWalk ν ∘ₖ multiplicativeWalk μ = multiplicativeWalk (μ ∗ₘ ν) := by
   ext a : 1
@@ -100,18 +114,24 @@ theorem multiplicativeWalk_comp (μ ν : Measure M) [SFinite μ] [SFinite ν] :
   rw [lintegral_multiplicativeWalk μ a (by fun_prop), Measure.lintegral_mconv (by fun_prop)]
   simp only [mul_assoc]
 
+attribute [local to_additive_dont_translate] ProbabilityTheory.Kernel
+
 /-- The `n`-th power of a multiplicative random walk is the random walk driven by the `n`-th
 multiplicative convolution power. -/
+@[to_additive additiveWalk_pow /-- Kernel powers of a random walk use convolution powers of the
+increment law. -/]
 theorem multiplicativeWalk_pow (μ : Measure M) [SFinite μ] (n : ℕ) :
     multiplicativeWalk μ ^ n = multiplicativeWalk (μ.mconvPow n) := by
   induction n with
-  | zero => rw [mconvPow_zero, multiplicativeWalk_dirac_one]; rfl
+  | zero => rw [mconvPow_zero, multiplicativeWalk_dirac_one, pow_zero, Kernel.one_def]
   | succ n ih =>
     rw [Kernel.pow_add, pow_one, ih, multiplicativeWalk_comp, mconvPow_succ']
 
 /-- Pushing a measure forward by one step of `multiplicativeWalk μ` convolves it with `μ` on the
 right. -/
-theorem comp_multiplicativeWalk_eq (μ π : Measure M) [SFinite μ] :
+@[to_additive additiveWalk_comp_eq_conv /-- Pushing a measure forward by one step of
+`additiveWalk μ` convolves it with `μ` on the right. -/]
+theorem multiplicativeWalk_comp_eq_mconv (μ π : Measure M) [SFinite μ] :
     μ.multiplicativeWalk ∘ₘ π = π ∗ₘ μ := by
   refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
   rw [Measure.lintegral_bind (Kernel.aemeasurable _) hf.aemeasurable, Measure.lintegral_mconv hf]
@@ -119,38 +139,39 @@ theorem comp_multiplicativeWalk_eq (μ π : Measure M) [SFinite μ] :
 
 /-- Every s-finite right-invariant measure is stationary for `multiplicativeWalk μ` when `μ` is a
 probability measure. -/
+@[to_additive invariant_additiveWalk_of_isAddRightInvariant /-- Every s-finite additive
+right-invariant measure is stationary for `additiveWalk μ` when `μ` is a probability measure. -/]
 theorem invariant_multiplicativeWalk_of_isMulRightInvariant (μ π : Measure M)
     [IsProbabilityMeasure μ] [SFinite π] [π.IsMulRightInvariant] :
     μ.multiplicativeWalk.Invariant π := by
-  rw [Kernel.Invariant, comp_multiplicativeWalk_eq, mconv_eq_self_of_isMulRightInvariant]
+  rw [Kernel.Invariant, multiplicativeWalk_comp_eq_mconv, mconv_eq_self_of_isMulRightInvariant]
 
 end Monoid
+
+section Group
+
+variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
+
+/-- The one-step transition mass from `x` to `y` under `multiplicativeWalk μ` is `μ {x⁻¹ * y}`. -/
+theorem multiplicativeWalk_apply_singleton (μ : Measure G) [SFinite μ] (x y : G) :
+    μ.multiplicativeWalk x {y} = μ {x⁻¹ * y} := by
+  rw [multiplicativeWalk_apply, ← MeasurableEquiv.coe_mulLeft x,
+    (MeasurableEquiv.mulLeft x).map_apply]
+  congr 1
+  ext b
+  simp [eq_inv_mul_iff_mul_eq]
+
+/-- The `n`-step transition mass from `x` to `y` under `multiplicativeWalk μ` is
+`μ.mconvPow n {x⁻¹ * y}`. -/
+theorem multiplicativeWalk_pow_apply_singleton (μ : Measure G) [SFinite μ] (n : ℕ) (x y : G) :
+    (μ.multiplicativeWalk ^ n) x {y} = μ.mconvPow n {x⁻¹ * y} := by
+  rw [multiplicativeWalk_pow, multiplicativeWalk_apply_singleton]
+
+end Group
 
 section FiniteGroup
 
 variable {G : Type*} [Group G] [Fintype G] [MeasurableSpace G] [MeasurableSingletonClass G]
-
-/-- Left multiplication preserves the uniform probability measure on a finite group. -/
-theorem map_mul_left_uniformOfFinset (x : G) :
-    (Measure.uniformOfFinset (Finset.univ : Finset G)).map (x * ·) =
-      Measure.uniformOfFinset Finset.univ := by
-  rw [← Finset.uniformOn_coe_finset_eq_uniformOfFinset, Finset.coe_univ]
-  exact (Equiv.mulLeft x).map_uniformOn_univ
-
-/-- Right multiplication preserves the uniform probability measure on a finite group. -/
-theorem map_mul_right_uniformOfFinset (x : G) :
-    (Measure.uniformOfFinset (Finset.univ : Finset G)).map (· * x) =
-      Measure.uniformOfFinset Finset.univ := by
-  rw [← Finset.uniformOn_coe_finset_eq_uniformOfFinset, Finset.coe_univ]
-  exact (Equiv.mulRight x).map_uniformOn_univ
-
-instance isMulLeftInvariant_uniformOfFinset_univ :
-    (Measure.uniformOfFinset (Finset.univ : Finset G)).IsMulLeftInvariant :=
-  ⟨map_mul_left_uniformOfFinset⟩
-
-instance isMulRightInvariant_uniformOfFinset_univ :
-    (Measure.uniformOfFinset (Finset.univ : Finset G)).IsMulRightInvariant :=
-  ⟨map_mul_right_uniformOfFinset⟩
 
 /-- The uniform measure on a finite group is invariant for every multiplicative random walk driven
 by a probability measure. -/

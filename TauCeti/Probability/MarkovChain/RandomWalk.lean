@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.MarkovChain.GroupWalk.Basic
 public import TauCeti.Probability.MarkovChain.Simulation
-public import TauCeti.MeasureTheory.Group.Convolution.Power
 
 /-!
 # Additive random walks as Markov chains
 
-For an s-finite increment law `μ`, `Measure.additiveWalk μ` adds a fresh increment
-with law `μ` to the current state.
+For an s-finite increment law `μ`, `Measure.additiveWalk μ` (generated via `@[to_additive]` from
+`Measure.multiplicativeWalk` in `TauCeti.Probability.MarkovChain.GroupWalk.Basic`) adds a fresh
+increment with law `μ` to the current state.
 Partial sums of independent increments with common law `μ` have the corresponding
 Markov-chain path law, on any measurable sample space. No cancellation, topology,
 or countability of the state space is needed.
@@ -34,60 +35,6 @@ open scoped ENNReal
 namespace MeasureTheory.Measure
 
 variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α]
-
-/-- The transition kernel that adds an independent increment with s-finite law `μ`. -/
-def additiveWalk (μ : Measure α) : Kernel α α :=
-  (Kernel.id ×ₖ Kernel.const α μ).map (fun p => p.1 + p.2)
-
-/-- The transition measure from `a` is the increment law translated by `a`. -/
-@[simp] theorem additiveWalk_apply (μ : Measure α) [SFinite μ] (a : α) :
-    additiveWalk μ a = μ.map (fun b => a + b) := by
-  rw [additiveWalk, Kernel.map_apply _ (by fun_prop), Kernel.prod_apply, Kernel.id_apply,
-    Kernel.const_apply,
-    Measure.dirac_prod, Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
-
-instance (μ : Measure α) : IsSFiniteKernel (additiveWalk μ) := by
-  unfold additiveWalk
-  infer_instance
-
-instance (μ : Measure α) [IsProbabilityMeasure μ] : IsMarkovKernel (additiveWalk μ) :=
-  ⟨fun a => by rw [additiveWalk_apply]; infer_instance⟩
-
-/-- Evaluating a random-walk transition is evaluating the increment law on a preimage. -/
-theorem additiveWalk_apply' (μ : Measure α) [SFinite μ] (a : α) {s : Set α} (hs : MeasurableSet s) :
-    additiveWalk μ a s = μ ((fun b => a + b) ⁻¹' s) := by
-  rw [additiveWalk_apply, Measure.map_apply (by fun_prop) hs]
-
-/-- The zero increment gives the identity transition. -/
-@[simp] theorem additiveWalk_dirac_zero : additiveWalk (Measure.dirac (0 : α)) = Kernel.id := by
-  ext a : 1
-  simp [Kernel.id_apply, Measure.map_dirac' (by fun_prop : Measurable (fun b : α => a + b))]
-
-/-- Integrating a test function against a random-walk step translates its argument. -/
-theorem lintegral_additiveWalk (μ : Measure α) [SFinite μ] (a : α)
-    {f : α → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ b, f b ∂additiveWalk μ a = ∫⁻ b, f (a + b) ∂μ := by
-  rw [additiveWalk_apply, MeasureTheory.lintegral_map hf (by fun_prop)]
-
-/-- Successive independent increments combine by convolution of their laws. -/
-theorem additiveWalk_comp (μ ν : Measure α) [SFinite μ] [SFinite ν] :
-    additiveWalk ν ∘ₖ additiveWalk μ = additiveWalk (μ ∗ ν) := by
-  ext a : 1
-  apply Measure.ext_of_lintegral
-  intro f hf
-  rw [Kernel.comp_apply, Measure.lintegral_bind (Kernel.aemeasurable _) hf.aemeasurable]
-  simp_rw [lintegral_additiveWalk _ _ hf]
-  rw [lintegral_additiveWalk μ a (by fun_prop), Measure.lintegral_conv (by fun_prop)]
-  simp only [add_assoc]
-
-/-- Kernel powers of a random walk use convolution powers of the increment law. -/
-theorem additiveWalk_pow (μ : Measure α) [SFinite μ] (n : ℕ) :
-    additiveWalk μ ^ n = additiveWalk (μ.convolutionPower n) := by
-  induction n with
-  | zero => rw [Measure.convolutionPower_zero, additiveWalk_dirac_zero]; rfl
-  | succ n ih =>
-    rw [Kernel.pow_add, pow_one, ih, additiveWalk_comp, Measure.convolutionPower_succ']
 
 /-- A walk with natural-valued increments cannot decrease its state; its singleton
 transition weights are shifted increment masses. -/
