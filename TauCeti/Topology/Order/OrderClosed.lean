@@ -236,8 +236,7 @@ theorem frontier_iInter_lt_subset {X α ι : Type*} [TopologicalSpace X] [Linear
   intro x hx
   rw [(isOpen_iInter_of_finite fun j ↦ isOpen_lt (hf j) (hg j)).frontier_eq] at hx
   have hle (j : ι) : f j x ≤ g j x :=
-    closure_minimal (fun y hy ↦ (Set.mem_iInter.1 hy j : f j y < g j y).le)
-      (isClosed_le (hf j) (hg j)) hx.1
+    closure_lt_subset_le (hf j) (hg j) (closure_mono (Set.iInter_subset _ j) hx.1)
   have hn : ¬ ∀ j, f j x < g j x := fun h ↦ hx.2 (Set.mem_iInter.2 h)
   push Not at hn
   obtain ⟨j, hj⟩ := hn

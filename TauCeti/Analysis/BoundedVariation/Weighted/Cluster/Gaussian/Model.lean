@@ -9,13 +9,14 @@ public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Basic
 public import TauCeti.Geometry.Euclidean.SimplexTangent
 import TauCeti.Analysis.BoundedVariation.Weighted.Frontier
 import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Topology.Order.OrderClosed
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
 # Canonical Gaussian model clusters
 
-On the tangent space `simplexTangent q` of the probability simplex, the canonical model cell
+On the tangent space `simplexTangent (Fin q)` of the probability simplex, the canonical model cell
 `TauCeti.modelCell q i` is the set of points whose strictly largest coordinate is the `i`-th one.
 Its translate `x + Ω^i` with apex `x` (`TauCeti.translatedModelCell`, equal to the pointwise
 translate `x +ᵥ modelCell q i` by `TauCeti.translatedModelCell_eq_vadd`) is an open convex
@@ -44,25 +45,26 @@ open scoped ENNReal RealInnerProductSpace
 namespace TauCeti
 
 /-- The canonical model cell indexed by its strictly largest coordinate. -/
-def modelCell (q : ℕ) (i : Fin q) : Set (simplexTangent q) :=
+def modelCell (q : ℕ) (i : Fin q) : Set (simplexTangent (Fin q)) :=
   {z | ∀ j, j ≠ i → (z : EuclideanSpace ℝ (Fin q)) j < z.val i}
 
 @[simp]
-theorem mem_modelCell {q : ℕ} {i : Fin q} {z : simplexTangent q} :
+theorem mem_modelCell {q : ℕ} {i : Fin q} {z : simplexTangent (Fin q)} :
     z ∈ modelCell q i ↔ ∀ j, j ≠ i → z.val j < z.val i :=
   (Iff.rfl)
 
 /-- The model cell with apex `x`. -/
-def translatedModelCell {q : ℕ} (x : simplexTangent q) (i : Fin q) : Set (simplexTangent q) :=
+def translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
+    Set (simplexTangent (Fin q)) :=
   {z | z - x ∈ modelCell q i}
 
 @[simp]
-theorem mem_translatedModelCell {q : ℕ} {x z : simplexTangent q} {i : Fin q} :
+theorem mem_translatedModelCell {q : ℕ} {x z : simplexTangent (Fin q)} {i : Fin q} :
     z ∈ translatedModelCell x i ↔ z - x ∈ modelCell q i :=
   (Iff.rfl)
 
 /-- The model cell with apex `x` is the pointwise translate of the model cell by `x`. -/
-theorem translatedModelCell_eq_vadd {q : ℕ} (x : simplexTangent q) (i : Fin q) :
+theorem translatedModelCell_eq_vadd {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
     translatedModelCell x i = x +ᵥ modelCell q i := by
   ext z
   rw [mem_vadd_set_iff_neg_vadd_mem, mem_translatedModelCell, vadd_eq_add, neg_add_eq_sub]
@@ -74,7 +76,7 @@ theorem translatedModelCell_zero {q : ℕ} (i : Fin q) :
   simp only [mem_translatedModelCell, sub_zero]
 
 /-- The difference of coordinate unit vectors pointing from cell `i` to cell `j`. -/
-def modelCellNormal {q : ℕ} (i j : Fin q) : simplexTangent q :=
+def modelCellNormal {q : ℕ} (i j : Fin q) : simplexTangent (Fin q) :=
   ⟨EuclideanSpace.single j 1 - EuclideanSpace.single i 1, by
     simp [PiLp.sub_apply, Finset.sum_sub_distrib]⟩
 
@@ -87,31 +89,34 @@ theorem coe_modelCellNormal {q : ℕ} (i j : Fin q) :
 theorem modelCellNormal_ne_zero {q : ℕ} {i j : Fin q} (hij : j ≠ i) :
     modelCellNormal i j ≠ 0 := by
   intro h
-  have hval := congrArg (fun z : simplexTangent q ↦ z.val j) h
+  have hval := congrArg (fun z : simplexTangent (Fin q) ↦ z.val j) h
   simp [modelCellNormal, PiLp.sub_apply, hij] at hval
 
-theorem inner_modelCellNormal {q : ℕ} (z : simplexTangent q) (i j : Fin q) :
+theorem inner_modelCellNormal {q : ℕ} (z : simplexTangent (Fin q)) (i j : Fin q) :
     ⟪z, modelCellNormal i j⟫ = z.val j - z.val i := by
   simp [modelCellNormal, Submodule.coe_inner, inner_sub_right, EuclideanSpace.inner_single_right]
 
 /-- A translated model cell is the finite intersection of the open affine half-spaces
 `{z | ⟪z, e_j - e_i⟫ < ⟪x, e_j - e_i⟫}`, one for each index `j ≠ i`. -/
-theorem translatedModelCell_eq_iInter {q : ℕ} (x : simplexTangent q) (i : Fin q) :
+theorem translatedModelCell_eq_iInter {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
     translatedModelCell x i = ⋂ j : {j : Fin q // j ≠ i},
       {z | ⟪z, modelCellNormal i j.val⟫ < ⟪x, modelCellNormal i j.val⟫} := by
-  ext z
-  simp only [translatedModelCell, modelCell, mem_ofPred_eq, mem_iInter, Subtype.forall,
-    inner_modelCellNormal, Submodule.coe_sub, PiLp.sub_apply]
-  exact forall_congr' fun j ↦ forall_congr' fun _ ↦ by constructor <;> intro h <;> linarith
+  have h0 : modelCell q i =
+      ⋂ j : {j : Fin q // j ≠ i}, {z | ⟪z, modelCellNormal i j.val⟫ < 0} := by
+    ext z
+    simp only [mem_modelCell, mem_iInter, mem_ofPred_eq, Subtype.forall, inner_modelCellNormal,
+      sub_neg]
+  rw [translatedModelCell_eq_vadd, h0, vadd_set_iInter]
+  simp_rw [vadd_setOf_inner_lt, zero_add]
 
 /-- Translated model cells are open. -/
-theorem isOpen_translatedModelCell {q : ℕ} (x : simplexTangent q) (i : Fin q) :
+theorem isOpen_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
     IsOpen (translatedModelCell x i) := by
   rw [translatedModelCell_eq_iInter]
   exact isOpen_iInter_of_finite fun _ ↦ isOpen_lt (by fun_prop) continuous_const
 
 /-- Translated model cells are convex. -/
-theorem convex_translatedModelCell {q : ℕ} (x : simplexTangent q) (i : Fin q) :
+theorem convex_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
     Convex ℝ (translatedModelCell x i) := by
   rw [translatedModelCell_eq_iInter]
   refine convex_iInter fun j ↦ ?_
@@ -120,15 +125,15 @@ theorem convex_translatedModelCell {q : ℕ} (x : simplexTangent q) (i : Fin q) 
     using convex_halfSpace_lt (innerSL ℝ (modelCellNormal i j.val)).toLinearMap.isLinear
       ⟪x, modelCellNormal i j.val⟫
 
-private theorem pairwise_disjoint_translatedModelCell {q : ℕ} (x : simplexTangent q) :
+private theorem pairwise_disjoint_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) :
     Pairwise fun i j : Fin q ↦ Disjoint (translatedModelCell x i) (translatedModelCell x j) := by
   intro i j hij
   exact disjoint_left.2 fun z hi hj ↦
     (not_lt_of_ge ((hi j hij.symm).le)) (hj i hij)
 
 private theorem volume_compl_iUnion_translatedModelCell {q : ℕ} (hq : 0 < q)
-    (x : simplexTangent q) : volume (⋃ i, translatedModelCell x i)ᶜ = 0 := by
-  let H (i : Fin q) (j : {j : Fin q // j ≠ i}) : Set (simplexTangent q) :=
+    (x : simplexTangent (Fin q)) : volume (⋃ i, translatedModelCell x i)ᶜ = 0 := by
+  let H (i : Fin q) (j : {j : Fin q // j ≠ i}) : Set (simplexTangent (Fin q)) :=
     {z | ⟪z, modelCellNormal i j.val⟫ = ⟪x, modelCellNormal i j.val⟫}
   refine measure_mono_null (t := ⋃ i, ⋃ j, H i j) ?_ <|
     measure_iUnion_null fun i ↦ measure_iUnion_null fun j ↦
@@ -149,24 +154,21 @@ private theorem volume_compl_iUnion_translatedModelCell {q : ℕ} (hq : 0 < q)
 
 /-- Every translated model cell has finite Gaussian perimeter. -/
 theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
-    (x : simplexTangent q) (i : Fin q) : gaussianPerimeter (translatedModelCell x i) < ∞ := by
+    (x : simplexTangent (Fin q)) (i : Fin q) : gaussianPerimeter (translatedModelCell x i) < ∞ := by
   classical
   by_cases h2 : q = 2
   · subst q
-    let j : Fin 2 := if i = 0 then 1 else 0
-    have hji : j ≠ i := by fin_cases i <;> simp [j]
-    have hj (k : Fin 2) (hk : k ≠ i) : k = j := by
-      fin_cases i <;> fin_cases k <;> simp_all [j]
+    let j : Fin 2 := i.succAbove 0
     have hs : translatedModelCell x i =
         {z | ⟪z, modelCellNormal i j⟫ < ⟪x, modelCellNormal i j⟫} := by
-      rw [translatedModelCell_eq_iInter]
+      rw [translatedModelCell_eq_iInter, ← (finSuccAboveEquiv i).surjective.iInter_comp]
       ext z
-      exact ⟨fun hz ↦ mem_iInter.1 hz ⟨j, hji⟩,
-        fun hz ↦ mem_iInter.2 fun k ↦ by simpa [hj k.val k.property] using hz⟩
-    rw [hs, gaussianPerimeter_setOf_inner_lt_of_ne_zero (modelCellNormal_ne_zero hji)]
+      simp [finSuccAboveEquiv_apply, Fin.forall_fin_one, j]
+    rw [hs, gaussianPerimeter_setOf_inner_lt_of_ne_zero
+      (modelCellNormal_ne_zero (i.succAbove_ne 0))]
     exact ENNReal.ofReal_lt_top
-  have hn : 2 ≤ finrank ℝ (simplexTangent q) := by
-    rw [finrank_simplexTangent]
+  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) := by
+    rw [finrank_simplexTangent, Fintype.card_fin]
     omega
   rw [gaussianPerimeter_def, translatedModelCell_eq_iInter]
   refine (weightedPerimeter_le_setLIntegral_frontier_inter
@@ -180,8 +182,8 @@ theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
     setLIntegral_exp_neg_gaussianWeight_setOf_inner_eq_lt_top (modelCellNormal_ne_zero j.property) _
 
 /-- The translated canonical Gaussian cluster on the tangent space of a simplex. -/
-def modelCluster {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent q) :
-    Cluster (gaussianWeight (simplexTangent q)) q where
+def modelCluster {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent (Fin q)) :
+    Cluster (gaussianWeight (simplexTangent (Fin q))) q where
   cell := translatedModelCell x
   nullMeasurableSet_cell i := (isOpen_translatedModelCell x i).measurableSet.nullMeasurableSet
   pairwise_disjoint := pairwise_disjoint_translatedModelCell x
@@ -191,7 +193,7 @@ def modelCluster {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent q) :
     exact gaussianPerimeter_translatedModelCell_lt_top hq x i
 
 @[simp]
-theorem modelCluster_cell {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent q) (i : Fin q) :
+theorem modelCluster_cell {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent (Fin q)) (i : Fin q) :
     (modelCluster hq x).cell i = translatedModelCell x i :=
   (rfl)
 
