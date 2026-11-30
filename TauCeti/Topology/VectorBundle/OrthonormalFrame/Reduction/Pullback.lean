@@ -87,8 +87,8 @@ def reductionLiftPullbackEquiv : (reductionLift hS').Equiv ((reductionLift hS).p
       -- The lift to the reduction of `S` is the frame of `S'`, read as a frame of `E`.
       have h₁ : Continuous fun q : TotalSpace H (ReductionFiber S') ↦
           (⟨f q.proj, q.snd.val.frame⟩ : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin n))) :=
-        continuous_iff.2 fun v ↦ (Pullback.continuous_lift _ _ _).comp
-          ((continuous_totalSpaceMk_frame v).comp (reductionLift hS').continuous_toFrame)
+        ((continuous_pullbackLift (f : Y → X)).comp (reductionLift hS').continuous_toFrame).congr
+          fun _ ↦ pullbackLift_mk _ _ _
       exact ((reductionTotalSpaceHomeomorph H S).symm.continuous.comp
         (h₁.subtype_mk fun q ↦ (hSS' _ _).1 q.snd.property)).congr fun q ↦ by simp
     exact h
