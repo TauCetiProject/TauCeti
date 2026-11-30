@@ -28,7 +28,8 @@ they disagree on `Pi.single s 1`, so the evaluations enumerate those homomorphis
 repetition**: `Pi.evalAlgHomEquiv` packages that as an equivalence `ι ≃ ((ι → R) →ₐ[R] R)`.
 More generally, `AlgHom.sigmaEquivPi` identifies algebra maps from a finite product into a
 nontrivial semiring without zero divisors with maps from one factor, precomposed with its
-projection.
+projection, so a sum over the maps from a finite product splits along the factors
+(`AlgHom.finsum_apply_pi`).
 
 The injectivity half, `Pi.evalAlgHom_injective`, is what Mathlib does not record, and it is what
 makes the equivalence useful for counting: a split commutative algebra has exactly as many
@@ -79,6 +80,7 @@ algebra map `R → (ι → A)` of the product algebra.
   into a domain factors through one of the projections.
 * `AlgHom.sigmaEquivPi`: maps from a finite product into a nontrivial semiring without zero divisors
   are precisely maps from one factor, precomposed with its projection.
+* `AlgHom.finsum_apply_pi`: `∑_{φ : ∏ Aᵢ → B} φ x = ∑ᵢ ∑_{σ : Aᵢ → B} σ (xᵢ)`.
 * `Pi.evalAlgHom_injective`: distinct coordinates give distinct evaluation homomorphisms.
 * `Pi.evalAlgHomEquiv`: the coordinates of `ι → R` are exactly the `R`-algebra homomorphisms
   `(ι → R) →ₐ[R] R`.
@@ -86,6 +88,7 @@ algebra map `R → (ι → A)` of the product algebra.
   algebras give separating characters of `C ⊗[R] D`.
 * `TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card`: a finite-dimensional algebra over a field
   with at least as many characters as its dimension is the algebra of functions on its characters.
+* `TauCeti.AlgHom.funLeft`: precomposition of a dependent product algebra with an index map.
 * `TauCeti.AlgHom.pi_bijective_of_isUnit_det`: over any commutative ring, evaluation at sections
   whose matrix on some basis has unit determinant is bijective.
 * `Pi.single_one_eq_algebraMap_comp`: a standard basis vector of `ι → A` is the image of a
@@ -265,6 +268,22 @@ theorem sigmaEquivPi_apply {R ι : Type*} [CommSemiring R] [_root_.Finite ι]
     sigmaEquivPi A B ⟨i, φ⟩ = φ.comp (Pi.evalAlgHom R A i) :=
   (rfl)
 
+/-- **Sums over the maps from a finite product.** The sum of `φ x` over the algebra maps `φ` from a
+finite product into a semiring without zero divisors splits along the factors:
+`∑_{φ : ∏ Aᵢ → B} φ x = ∑ᵢ ∑_{σ : Aᵢ → B} σ (xᵢ)`. -/
+theorem finsum_apply_pi {R ι : Type*} [CommSemiring R] [_root_.Finite ι]
+    {A : ι → Type*} [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)]
+    (B : Type*) [Semiring B] [Algebra R B] [NoZeroDivisors B]
+    [∀ i, _root_.Finite (A i →ₐ[R] B)] (x : Π i, A i) :
+    ∑ᶠ φ : (Π i, A i) →ₐ[R] B, φ x = ∑ᶠ i, ∑ᶠ σ : A i →ₐ[R] B, σ (x i) := by
+  -- Over the zero ring both sides vanish.
+  cases subsingleton_or_nontrivial B
+  · exact Subsingleton.elim _ _
+  have := Fintype.ofFinite ι
+  have (i : ι) := Fintype.ofFinite (A i →ₐ[R] B)
+  rw [← finsum_comp_equiv (sigmaEquivPi A B), finsum_eq_sum_of_fintype, Fintype.sum_sigma]
+  simp [finsum_eq_sum_of_fintype]
+
 end AlgHom
 
 open scoped TensorProduct
@@ -375,5 +394,39 @@ theorem AlgHom.pi_id_bijective_of_finrank_le_card
         (f := (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ).toLinearMap) hsurj)
   exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (f := (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ).toLinearMap) hdim).mpr hsurj, hsurj⟩
+
+section FunLeft
+
+variable (R : Type*) {ι : Type*} (A : ι → Type*) [CommSemiring R]
+  [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] {ι' : Type*}
+
+/-- Precomposition with an index map `f : ι' → ι` as an `R`-algebra homomorphism
+`(Π i, A i) →ₐ[R] (Π j, A (f j))`. -/
+def AlgHom.funLeft (f : ι' → ι) : (Π i, A i) →ₐ[R] (Π j, A (f j)) :=
+  AlgHom.pi (fun j ↦ Pi.evalAlgHom R A (f j))
+
+variable {R A}
+
+/-- Precomposition with `f` evaluates at `j` as evaluation at `f j`. -/
+@[simp]
+theorem AlgHom.funLeft_apply (f : ι' → ι) (g : Π i, A i) (j : ι') :
+    AlgHom.funLeft R A f g j = g (f j) := by
+  rfl
+
+/-- Precomposition with the identity map is the identity algebra homomorphism. -/
+@[simp]
+theorem AlgHom.funLeft_id :
+    AlgHom.funLeft R A (_root_.id : ι → ι) = _root_.AlgHom.id R (Π i, A i) := by
+  ext
+  simp
+
+/-- Precomposition reverses composition of index maps. -/
+theorem AlgHom.funLeft_comp {ι'' : Type*} (f₁ : ι' → ι) (f₂ : ι'' → ι') :
+    AlgHom.funLeft R A (f₁ ∘ f₂) =
+      (AlgHom.funLeft R (fun j ↦ A (f₁ j)) f₂).comp (AlgHom.funLeft R A f₁) := by
+  ext
+  simp
+
+end FunLeft
 
 end TauCeti

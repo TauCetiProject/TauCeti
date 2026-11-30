@@ -164,6 +164,19 @@ structure IsFeasible (A : Matrix (Fin m) (Fin n) ℝ) (q₀ : Raw n m) (p : Assi
     p.endpoints.2 (.inl j) ≤
       (p.endpoints.1 (.inr i) - ∑ k ∈ Finset.univ.erase j, p.zU i k) / A i j
 
+/-- A row lower image above its initial upper endpoint excludes every feasible assignment. -/
+theorem not_exists_isFeasible_of_imageLo_gt_snd
+    {A : Matrix (Fin m) (Fin n) ℝ} {q₀ : Raw n m} {i : Fin m}
+    (h : q₀.2 (.inr i) < imageLo A q₀ i) : ¬ ∃ p, IsFeasible A q₀ p := by
+  rintro ⟨p, hp⟩
+  have hbound : imageLo A q₀ i ≤ q₀.2 (.inr i) := calc
+    imageLo A q₀ i ≤ imageLo A p.endpoints i := hp.within.imageLo_le i
+    _ = ∑ j, p.zL i j := by simp only [imageLo_def, hp.zL_eq]
+    _ ≤ p.endpoints.1 (.inr i) := hp.sum_zL_le i
+    _ ≤ p.endpoints.2 (.inr i) := hp.fst_le_snd (.inr i)
+    _ ≤ q₀.2 (.inr i) := hp.within.le_snd (.inr i)
+  exact (not_lt_of_ge hbound) h
+
 /-- The feasible set of the bound-tightening linear program. -/
 def feasibleSet (A : Matrix (Fin m) (Fin n) ℝ) (q₀ : Raw n m) : Set (Assignment n m) :=
   {p | IsFeasible A q₀ p}
@@ -212,6 +225,20 @@ theorem objective_le (h : IsFeasible A q₀ p) : objective p ≤ width q₀ :=
   h.within.width_le
 
 end IsFeasible
+
+/-- A zero coefficient row whose initial interval excludes zero rules out every feasible
+assignment, regardless of the initial variable bounds. -/
+theorem not_exists_isFeasible_of_conflicting_zero_row {A : Matrix (Fin m) (Fin n) ℝ}
+    {q₀ : Raw n m} {i : Fin m} (hA : ∀ j, A i j = 0)
+    (hq : (0 : ℝ) ∉ Icc (q₀.1 (.inr i)) (q₀.2 (.inr i))) : ¬ ∃ p, IsFeasible A q₀ p := by
+  rintro ⟨p, hp⟩
+  have hzL (j : Fin n) : p.zL i j = 0 := hp.zL_eq_zero (hA j)
+  have hzU (j : Fin n) : p.zU i j = 0 := hp.zU_eq_zero (hA j)
+  have hlo : 0 ≤ p.endpoints.1 (.inr i) := by simpa [hzL] using hp.sum_zL_le i
+  have hhi : p.endpoints.2 (.inr i) ≤ 0 := by simpa [hzU] using hp.le_sum_zU i
+  have hord := hp.fst_le_snd (.inr i)
+  exact hq ⟨(hp.within.fst_le _).trans (hord.trans hhi),
+    hlo.trans (hord.trans (hp.within.le_snd _))⟩
 
 /-! ### Feasibility is ordered fixedness -/
 

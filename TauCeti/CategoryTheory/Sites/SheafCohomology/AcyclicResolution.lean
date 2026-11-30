@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Category.Grp.Zero
+import TauCeti.CategoryTheory.Sites.Homology
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Abelian.Injective.Resolution
 public import TauCeti.Algebra.Homology.Ext.AcyclicResolution
 public import TauCeti.Algebra.Homology.HomologicalComplex.FunctorCategory
@@ -53,6 +56,9 @@ shown to vanish.
   `CategoryTheory.Sheaf.H'.resolutionClass_zero_eq_zero_iff` and
   `CategoryTheory.Sheaf.H'.resolutionClass_succ_eq_zero_iff`: the classes of sections exhaust
   `Hⁿ(V, F)`, and the sections with zero class are exactly the boundaries.
+* `CategoryTheory.Sheaf.H'.cohomologyZeroSectionsEquiv_resolutionClass`: in degree `0`, the
+  class of the image of a section of `F` is that section, under the identification of `H⁰(V, F)`
+  with the sections of `F` over `V`.
 * `CategoryTheory.Sheaf.H'.addEquivHomologyOfResolution`: the additive equivalence between
   `Hⁿ(V, F)` and the cohomology of the complex of sections `K(V)`, sending `[s]` to the cohomology
   class of `s` (`CategoryTheory.Sheaf.H'.addEquivHomologyOfResolution_resolutionClass`).
@@ -315,6 +321,25 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   (hι' : (ShortComplex.mk ι (K.d 0 1) hι).Exact) (hK : ∀ j, K.ExactAt (j + 1))
   (hKV : ∀ V j k, Subsingleton ((K.X j).H' (k + 1) V)) (n : ℕ)
 
+/-- In degree `0`, a section `s` of `K⁰` over `V` which is the image under the augmentation
+`ι : F ⟶ K⁰` of a section `t` of `F` has class corresponding to `t` under the identification of
+`H⁰(V, F)` with the sections of `F` over `V`. -/
+lemma cohomologyZeroSectionsEquiv_resolutionClass (V : C) (t : F.obj.obj (op V))
+    {s : (K.X 0).obj.obj (op V)} (hs : (K.d 0 (0 + 1)).hom.app (op V) s = 0)
+    (hts : ι.hom.app (op V) t = s) :
+    cohomologyZeroSectionsEquiv F V (resolutionClass ι hι hι' hK V s hs) = t := by
+  subst hts
+  have h : hι'.lift ((freeYonedaSheafSectionsEquiv J V (K.X 0)).symm (ι.hom.app (op V) t))
+      (by rw [freeYonedaSheafSectionsEquiv_symm_naturality_right, ← ConcreteCategory.comp_apply,
+        ← NatTrans.comp_app, ← ObjectProperty.FullSubcategory.comp_hom, hι]; exact map_zero _) =
+      (freeYonedaSheafSectionsEquiv J V F).symm t := by
+    rw [← cancel_mono ι, ShortComplex.Exact.lift_f,
+      freeYonedaSheafSectionsEquiv_symm_naturality_right]
+  rw [cohomologyZeroSectionsEquiv_apply, resolutionClass_def, CochainComplex.extMk_of_deg_zero, h]
+  -- `H'AddEquivExt` is the identity, and `Ext.addEquiv₀` inverts `Ext.mk₀`
+  exact (congrArg (freeYonedaSheafSectionsEquiv J V F) (Ext.addEquiv₀.apply_symm_apply _)).trans
+    ((freeYonedaSheafSectionsEquiv J V F).apply_symm_apply t)
+
 /-- The complex of presheaves of abelian groups underlying a complex of sheaves. -/
 private abbrev sectionsComplex (K : CochainComplex (Sheaf J AddCommGrpCat.{v}) ℕ) :
     CochainComplex (Cᵒᵖ ⥤ AddCommGrpCat.{v}) ℕ :=
@@ -492,6 +517,30 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 /-- The cochain complex of presheaves underlying an injective resolution of an abelian sheaf. -/
 abbrev presheafComplex (R : InjectiveResolution F) : CochainComplex (Cᵒᵖ ⥤ AddCommGrpCat.{v}) ℕ :=
   ((sheafToPresheaf J AddCommGrpCat.{v}).mapHomologicalComplex _).obj R.cocomplex
+
+/-- Every positive-degree cohomology class restricts to zero on a covering sieve.
+The objectwise cohomology presheaf becomes zero after sheafification, since the
+injective resolution is exact as a complex of sheaves. See Stacks Project, Lemma 21.7.3
+(tag 01FW). -/
+theorem cohomologyPresheaf_equalizerSieve_zero_mem
+    [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+    (R : InjectiveResolution F) (n : ℕ)
+    {U : Cᵒᵖ} (x : (F.cohomologyPresheaf (n + 1)).obj U) :
+    Presheaf.equalizerSieve x 0 ∈ J U.unop := by
+  let A := AddCommGrpCat.{v}
+  let P := F.cohomologyPresheaf (n + 1)
+  let e := Sheaf.H'.homologyIsoCohomologyPresheaf (R.ι.f 0)
+    R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ
+    (fun _ j k ↦ Abelian.Ext.subsingleton_of_injective _ (R.cocomplex.X j) k) (n + 1)
+  have h : IsZero ((presheafToSheaf J A).obj P) :=
+    ((HomologicalComplex.exactAt_iff_isZero_homology _ _).mp
+      (R.cocomplex_exactAt_succ n)).of_iso
+        (((J.homologyFunctorIsoSheafify A (ComplexShape.up ℕ) (n + 1)).app
+          R.cocomplex ≪≫ (presheafToSheaf J A).mapIso e).symm)
+  have hU := (evaluation Cᵒᵖ A).obj U |>.map_isZero ((sheafToPresheaf J A).map_isZero h)
+  have hsub := (AddCommGrpCat.isZero_iff_subsingleton : IsZero _ ↔ Subsingleton _).mp hU
+  exact Presheaf.equalizerSieve_mem J (toSheafify J P) x 0
+    (@Subsingleton.elim _ hsub _ _)
 
 end InjectiveResolution
 

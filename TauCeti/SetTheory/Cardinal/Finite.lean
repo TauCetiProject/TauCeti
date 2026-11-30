@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Basic.Denumerable
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.Option
 import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
@@ -35,6 +37,9 @@ particular is a subsingleton. For the same reason a type whose `Nat.card` is a p
 nonzero `q` is finite, with no finiteness assumed; this is how a field given by `Nat.card K = q ^ 2`
 is shown finite.
 
+Mathlib's `Cardinal.sum` is the cardinal sum over an arbitrary index type; over a finite index
+type it agrees with the `Finset` sum, as needed to read `rank_directSum` as a finite sum of ranks.
+
 Mathlib counts the strictly increasing pairs of a finite linear order with
 `Fintype.card_product_filter_lt`; `Fintype.natCard_subtype_lt` records the same count as a
 `Nat.card`, as needed to count by `Nat.card` the entries above the diagonal of a matrix over a
@@ -56,6 +61,8 @@ ring.
   type is `0`.
 * `Nat.card_range_eq_card_range_of_comp_eq`: `Nat.card (Set.range f) = Nat.card (Set.range f')`
   when `e' ∘ f = f' ∘ e` with `e` surjective and `e'` injective on the range of `f`.
+* `TauCeti.finite_iff_of_natCard_eq`: nonempty types with equal `Nat.card` are either both finite or
+  both infinite.
 * `TauCeti.finite_of_natCast_card_ne_zero`: a type whose cardinality has a nonzero cast in an
   additive monoid with one is finite, since `Nat.card` vanishes on infinite types.
 * `TauCeti.finite_of_natCard_eq_pow` and `TauCeti.one_lt_of_natCard_eq_pow`: a type `α` with
@@ -65,6 +72,7 @@ ring.
   infinite, then `β` is a subsingleton.
 * `Fintype.natCard_subtype_lt`: the strictly increasing pairs of a finite linear order `α` are
   `(Fintype.card α).choose 2` many, as a `Nat.card`.
+* `Cardinal.sum_eq_finsetSum`: `Cardinal.sum f = ∑ i, f i` over a finite index type.
 -/
 
 public section
@@ -165,6 +173,12 @@ theorem nonempty_equiv_of_enatCard_eq {α β : Type*} [Countable α] [Countable 
     have : Infinite β := ENat.card_eq_top.1 (by rw [← h]; simp)
     exact nonempty_equiv_of_countable
 
+/-- Nonempty types with equal `Nat.card` are either both finite or both infinite. -/
+theorem finite_iff_of_natCard_eq {α β : Type*} [Nonempty α] [Nonempty β]
+    (h : Nat.card α = Nat.card β) : Finite α ↔ Finite β :=
+  ⟨fun _ ↦ Nat.finite_of_card_ne_zero (h ▸ Nat.card_pos.ne'),
+    fun _ ↦ Nat.finite_of_card_ne_zero (h.symm ▸ Nat.card_pos.ne')⟩
+
 /-- A type is finite if its cardinality has a nonzero cast. -/
 theorem finite_of_natCast_card_ne_zero {α R : Type*} [AddMonoidWithOne R]
     (h : (Nat.card α : R) ≠ 0) : Finite α :=
@@ -221,3 +235,29 @@ theorem natCard_subtype_lt {α : Type*} [Fintype α] [LinearOrder α] :
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Fintype.card_product_filter_lt]
 
 end Fintype
+
+namespace Cardinal
+
+universe u v
+
+/-- Over a finite index type, the cardinal sum `Cardinal.sum f` is the `Finset` sum `∑ i, f i`. -/
+theorem sum_eq_finsetSum {ι : Type u} [Fintype ι] (f : ι → Cardinal.{max u v}) :
+    sum f = ∑ i, f i := by
+  classical
+  -- Induct on the finite index type: it is empty, an `Option`, or equivalent to one of these.
+  refine Fintype.induction_empty_option
+    (P := fun ι _ ↦ ∀ f : ι → Cardinal.{max u v}, sum f = ∑ i, f i) ?_ ?_ ?_ ι f
+  · intro α β _ e ih f
+    let := Fintype.ofEquiv β e.symm
+    rw [← e.sum_comp, ← ih, sum, sum]
+    exact mk_congr (Equiv.sigmaCongrLeft e).symm
+  · intro f
+    simp [sum]
+  · -- `Σ o : Option α, (f o).out` splits as `(f none).out ⊕ Σ a : α, (f (some a)).out`.
+    intro α _ ih f
+    rw [Fintype.sum_option, ← ih, ← mk_out (f none), sum, sum, add_def]
+    exact mk_congr ((Equiv.sigmaCongrLeft (Equiv.optionEquivSumPUnit.{0} α).symm).symm.trans
+      ((Equiv.sumSigmaDistrib _).trans ((Equiv.sumCongr (Equiv.refl _)
+        (Equiv.uniqueSigma _)).trans (Equiv.sumComm _ _))))
+
+end Cardinal

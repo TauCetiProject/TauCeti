@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
 public import TauCeti.ModelTheory.Infinitary.CodedConnectives
 public import TauCeti.ModelTheory.Infinitary.FreeVarSupport
 public import TauCeti.ModelTheory.Infinitary.Infinite
 public import TauCeti.ModelTheory.RelationalConfiguration.Isomorphism
-public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
+import TauCeti.Data.Setoid.Countable
 import TauCeti.MeasureTheory.MeasurableSpace.Invariants
 import TauCeti.ModelTheory.Syntax
 
@@ -40,6 +41,7 @@ Descriptive Set Theory*, and Kechris, *Classical Descriptive Set Theory*.
 
 * `TauCeti.RelationalConfiguration.modelsOf`: the configurations on `V` decoding to models of a
   sentence.
+* `TauCeti.RelationalConfiguration.isoSetoidOn`: isomorphism restricted to `modelsOf φ`.
 
 ## Main results
 
@@ -66,6 +68,13 @@ Descriptive Set Theory*, and Kechris, *Classical Descriptive Set Theory*.
   `TauCeti.RelationalConfiguration.isFixedBlock_modelsOf`, and
   `TauCeti.RelationalConfiguration.isomorphismInvariant_modelsOf`: model classes are fixed by the
   logic action and invariant under isomorphism of the decoded structures.
+* `TauCeti.RelationalConfiguration.countable_quotient_isoSetoidOn_iff`: a sentence `φ` has at
+  most countably many models on `V` up to isomorphism iff `modelsOf φ` meets at most countably
+  many isomorphism classes.
+* `TauCeti.RelationalConfiguration.countable_quotient_isoSetoidOn_inf_or_inf_not_iff`: equivalence
+  between at least one of `φ ⊓ θ` or `φ ⊓ θ.not` having at most countably many models on `V` up
+  to isomorphism and at least one side of the `θ`-cut of `modelsOf φ` meeting at most countably
+  many isomorphism classes.
 -/
 
 public section
@@ -337,5 +346,30 @@ theorem isomorphismInvariant_modelsOf (φ : L.SentenceInf ι) :
   isomorphismInvariant_iff.2 fun _ _ h hc => by
     obtain ⟨e⟩ := isoSetoid_apply.1 h
     exact (e.mem_modelsOf_iff φ).1 hc
+
+variable (V) in
+/-- Isomorphism of decoded structures, restricted to the configurations on `V` that decode to
+models of `φ`: isomorphism on the class `modelsOf φ`. Its classes are the isomorphism classes of
+the models of `φ` with carrier `V`. It is an abbreviation, so results stated for `classIso` apply
+to it. -/
+abbrev isoSetoidOn (φ : L.SentenceInf ι) : Setoid (modelsOf (V := V) φ) :=
+  classIso (modelsOf φ)
+
+/-- A sentence `φ` has countably many models on `V` up to isomorphism exactly when `modelsOf φ`
+meets countably many isomorphism classes. -/
+theorem countable_quotient_isoSetoidOn_iff (φ : L.SentenceInf ι) :
+    Countable (Quotient (isoSetoidOn V φ)) ↔
+      (Quotient.mk (isoSetoid L V) '' modelsOf (V := V) φ).Countable :=
+  Setoid.countable_quotient_comap_val_iff
+
+/-- On any carrier `V`, either `φ ⊓ θ` or `φ ⊓ θ.not` has countably many models up to
+isomorphism exactly when one side of the `θ`-cut of `modelsOf φ` meets countably many
+isomorphism classes. -/
+theorem countable_quotient_isoSetoidOn_inf_or_inf_not_iff (φ θ : L.SentenceInf ι) :
+    Countable (Quotient (isoSetoidOn V (φ ⊓ θ))) ∨
+      Countable (Quotient (isoSetoidOn V (φ ⊓ θ.not))) ↔
+    (Quotient.mk (isoSetoid L V) '' (modelsOf (V := V) φ ∩ modelsOf θ)).Countable ∨
+      (Quotient.mk (isoSetoid L V) '' (modelsOf (V := V) φ \ modelsOf θ)).Countable := by
+  simp only [countable_quotient_isoSetoidOn_iff, modelsOf_inf, modelsOf_not, ← Set.sdiff_eq]
 
 end TauCeti.RelationalConfiguration

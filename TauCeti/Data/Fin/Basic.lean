@@ -59,6 +59,7 @@ range, so the value is a `dite` rather than a plain application.
   `Fin.coe_finRotate_of_add_one_lt` is the step away from the last index, where no wrapping occurs.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
   determined by whether the index plus one equals `n`.
+* `Fin.finCongr_finRotate`: transport along an equality of lengths commutes with rotation.
 * `Fin.finRotate_ofNat`: reading natural times modulo `k`, `finRotate k` moves to the next time;
   `Fin.image_range_ofNat_eq_image_univ`: at least `k` consecutive times visit every entry of a
   tuple of length `k`.
@@ -244,6 +245,16 @@ extreme pair `(0, n)`. -/
 theorem not_castSucc_eq_zero_and_succ_eq_last {n : ℕ} (hn : 2 ≤ n) (i : Fin n) :
     ¬ (i.castSucc = 0 ∧ i.succ = last n) :=
   mt (castSucc_eq_zero_and_succ_eq_last_iff i).1 (by omega)
+
+/-- In `Fin n`, `i + 1 = 0` exactly when `i` is the last index. -/
+theorem add_one_eq_zero_iff {n : ℕ} [NeZero n] (i : Fin n) :
+    i + 1 = 0 ↔ (i : ℕ) + 1 = n := by
+  rw [Fin.ext_iff, Fin.val_add, Fin.val_zero, Fin.val_one']
+  rcases (Nat.succ_le_of_lt i.isLt).lt_or_eq with h | h
+  · rw [Nat.add_mod_mod, Nat.mod_eq_of_lt h]
+    omega
+  · rw [Nat.add_mod_mod, show (i : ℕ) + 1 = n from h, Nat.mod_self]
+    simp
 
 /-- The last index of the initial segment ending at `i` embeds as `i`. -/
 theorem castLE_last {n : ℕ} (i : Fin (n + 1)) :
@@ -466,6 +477,12 @@ theorem coe_finRotate_eq_ite {n : ℕ} (i : Fin n) :
   | succ m =>
     rw [coe_finRotate]
     simp [Fin.ext_iff]
+
+/-- Transport along an equality of lengths commutes with cyclic rotation. -/
+theorem finCongr_finRotate {m n : ℕ} (i : Fin m) (h : m = n) :
+    finCongr h (finRotate m i) = finRotate n (finCongr h i) := by
+  subst h
+  rfl
 
 /-- Reading the times `i : ℕ` modulo `k`, the cyclic successor `finRotate k` of the index at time
 `i` is the index at time `i + 1`. -/

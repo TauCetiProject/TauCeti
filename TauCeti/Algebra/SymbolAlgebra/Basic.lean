@@ -15,6 +15,8 @@ public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Symbol algebras
@@ -248,6 +250,38 @@ theorem algHom_ext {F G : SymbolAlgebra n ζ a b →ₐ[R] A} (hx : F x = G x) (
 
 end Lift
 
+section DegreeOne
+
+variable (a b)
+
+/-- A degree-one symbol algebra with `ζ = 1` is the base semiring, with no nonzero
+assumption on either `a` or `b`. -/
+def algEquivOfDegreeOne : SymbolAlgebra 1 1 a b ≃ₐ[R] R :=
+  AlgEquiv.ofAlgHom
+    (lift a b (by simp) (by simp) (by simp [mul_comm]))
+    (Algebra.ofId R (SymbolAlgebra 1 1 a b))
+    (by ext)
+    (by
+      apply algHom_ext
+      · simp only [AlgHom.comp_apply, lift_x, Algebra.ofId_apply, AlgHom.id_apply]
+        simpa only [pow_one] using
+          (x_pow (n := 1) (ζ := (1 : R)) (a := a) (b := b)).symm
+      · simp only [AlgHom.comp_apply, lift_y, Algebra.ofId_apply, AlgHom.id_apply]
+        simpa only [pow_one] using
+          (y_pow (n := 1) (ζ := (1 : R)) (a := a) (b := b)).symm)
+
+/-- The degree-one equivalence sends `x` to its defining scalar. -/
+@[simp]
+theorem algEquivOfDegreeOne_x : algEquivOfDegreeOne a b x = a := by
+  exact lift_x _ _ _ _ _
+
+/-- The degree-one equivalence sends `y` to its defining scalar. -/
+@[simp]
+theorem algEquivOfDegreeOne_y : algEquivOfDegreeOne a b y = b := by
+  exact lift_y _ _ _ _ _
+
+end DegreeOne
+
 /-- The generators generate. -/
 theorem adjoin_x_y : Algebra.adjoin R {(x : SymbolAlgebra n ζ a b), y} = ⊤ := by
   have hrange : ({x, y} : Set (SymbolAlgebra n ζ a b))
@@ -257,8 +291,9 @@ theorem adjoin_x_y : Algebra.adjoin R {(x : SymbolAlgebra n ζ a b), y} = ⊤ :=
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_range, Function.comp_apply,
       mkAlgHom_ι, Fin.exists_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     tauto
-  rw [hrange, ← AlgHom.map_adjoin, FreeAlgebra.adjoin_range_ι, Algebra.map_top]
-  exact (AlgHom.range_eq_top _).2 (RingQuot.mkAlgHom_surjective R _)
+  rw [hrange, Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι R _),
+    AlgHom.range_eq_top]
+  exact RingQuot.mkAlgHom_surjective R _
 
 /-- Induction on elements of the symbol algebra using the generators, scalars, addition and
 multiplication. -/
@@ -338,11 +373,6 @@ variable (n ζ a b) in
 /-- The representation space `R[X]/(X ^ n - a) ⊗[R] R[Y]/(Y ^ n - b)`. -/
 private abbrev Rep := AdjoinRoot (X ^ n - C a) ⊗[R] AdjoinRoot (X ^ n - C b)
 
-/-- The `n`-th root of unity `rootsOfUnity.mkOfPowEq ζ hζ` has `n`-th power `1`. -/
-private theorem mkOfPowEq_pow [NeZero n] (hζ : ζ ^ n = 1) :
-    rootsOfUnity.mkOfPowEq ζ hζ ^ n = 1 :=
-  Subtype.ext ((mem_rootsOfUnity _ _).1 (rootsOfUnity.mkOfPowEq ζ hζ).property)
-
 variable (a b) in
 /-- The action of `y` on the representation space: apply the automorphism `X ↦ ζ X` of the first
 factor (`TauCeti.standardTameCoverAut`), then multiply by the class of `Y` in the second. -/
@@ -369,7 +399,7 @@ private theorem repX_pow : LinearMap.mulLeft R (AdjoinRoot.root _ ⊗ₜ 1 : Rep
 
 private theorem repY_pow [NeZero n] (hζ : ζ ^ n = 1) : repY a b hζ ^ n = algebraMap R _ b := by
   refine TensorProduct.ext' fun p q => ?_
-  simp [repY_pow_tmul, mkOfPowEq_pow, ← AdjoinRoot.algebraMap_eq, ← Algebra.smul_def]
+  simp [repY_pow_tmul, ← AdjoinRoot.algebraMap_eq, ← Algebra.smul_def]
 
 private theorem repY_mul_repX [NeZero n] (hζ : ζ ^ n = 1) :
     repY a b hζ * LinearMap.mulLeft R (AdjoinRoot.root _ ⊗ₜ 1 : Rep n a b) =
@@ -425,7 +455,7 @@ noncomputable def toEndAdjoinRoot [NeZero n] (hζ : ζ ^ n = 1) :
     (standardTameCoverAut a (rootsOfUnity.mkOfPowEq ζ hζ)).toLinearMap
     (LinearMap.ext fun q => by
       simp [LinearMap.pow_mulLeft, ← AdjoinRoot.algebraMap_eq, ← Algebra.smul_def])
-    (by rw [← AlgEquiv.pow_toLinearMap, ← map_pow, mkOfPowEq_pow, map_one, map_one,
+    (by rw [← AlgEquiv.pow_toLinearMap, ← map_pow, rootsOfUnity.pow_eq_one, map_one, map_one,
       AlgEquiv.one_toLinearMap])
     (LinearMap.ext fun q => by
       simp [mul_apply_eq_comp, Algebra.smul_def, mul_assoc])
