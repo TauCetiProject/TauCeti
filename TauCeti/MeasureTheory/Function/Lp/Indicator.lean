@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.One
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
+import TauCeti.MeasureTheory.Measure.MonotoneApproximation
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Function.UniformIntegrable
 
@@ -309,21 +310,6 @@ theorem sum_indicatorConstLp (t : Finset ι) (hs : ∀ i, MeasurableSet (s i))
         fun h ↦ hi (h ▸ hj))]
     congr 1
     rw [Finset.set_biUnion_insert]
-
-/-- For an increasing family of measurable sets whose union has finite measure, the measure of
-the symmetric difference of each set with the union tends to zero. -/
-private theorem tendsto_measure_symmDiff_iUnion_of_monotone [Preorder ι]
-    [IsCountablyGenerated (atTop : Filter ι)] {t : ι → Set α} (ht : ∀ i, MeasurableSet (t i))
-    (hmono : Monotone t) (hμ : μ (⋃ i, t i) ≠ ∞) :
-    Tendsto (fun i ↦ μ (t i ∆ ⋃ j, t j)) atTop (𝓝 0) := by
-  have hdiff (i : ι) : μ (t i ∆ ⋃ j, t j) = μ (⋃ j, t j) - μ (t i) := by
-    rw [symmDiff_of_le (Set.subset_iUnion t i),
-      measure_sdiff (Set.subset_iUnion t i) (ht i).nullMeasurableSet
-        (ne_top_of_le_ne_top hμ (measure_mono (Set.subset_iUnion t i)))]
-  simp_rw [hdiff]
-  have := ENNReal.Tendsto.sub tendsto_const_nhds (tendsto_measure_iUnion_atTop (μ := μ) hmono)
-    (.inl hμ)
-  rwa [tsub_self] at this
 
 /-- For a finite exponent, the indicator classes of an increasing family of measurable sets
 converge to the indicator class of their union, provided the union has finite measure. -/

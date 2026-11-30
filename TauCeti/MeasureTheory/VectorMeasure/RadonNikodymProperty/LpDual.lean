@@ -215,18 +215,6 @@ private theorem HasRNPWith.exists_integrable_apply_indicatorConstLp_eq
   rw [← lpDualVectorMeasure_apply_of_subset hp Φ hT hμT hA hμA hAT, hFG,
     withDensityᵥ_apply hG hA, ContinuousLinearMap.integral_apply hG.integrableOn]
 
-/-- The fibres over nonzero values of a function vanishing off `T` lie in `T`. -/
-private theorem preimage_singleton_subset_of_eq_zero {α β : Type*} [Zero β] {f : α → β}
-    {T : Set α} (hfT : ∀ s ∉ T, f s = 0) {w : β} (hw : w ≠ 0) : f ⁻¹' {w} ⊆ T := fun s hs ↦
-  by_contra fun hsT ↦ hw ((Set.mem_singleton_iff.1 hs).symm.trans (hfT s hsT))
-
-omit [Fact (1 ≤ p)] in
-/-- A simple function vanishing off a set of finite measure lies in `Lᵖ`. -/
-private theorem memLp_simpleFunc_of_eq_zero {E : Type*} [NormedAddCommGroup E] (f : SimpleFunc S E)
-    {T : Set S} (hμT : μ T ≠ ∞) (hfT : ∀ s ∉ T, f s = 0) : MemLp f p μ :=
-  SimpleFunc.memLp_of_finite_measure_preimage p fun _ hw ↦
-    (measure_mono (preimage_singleton_subset_of_eq_zero hfT hw)).trans_lt hμT.lt_top
-
 /-- If `Φ (𝟙_A x) = ∫_A G s x dμ` for all measurable `A ⊆ T` and all `x`, then
 `Φ f = ∫ G s (f s) dμ` for every simple function `f` vanishing off `T`. -/
 private theorem apply_toLp_simpleFunc_eq_integral {Φ : StrongDual 𝕜 (Lp X p μ)}
@@ -236,7 +224,8 @@ private theorem apply_toLp_simpleFunc_eq_integral {Φ : StrongDual 𝕜 (Lp X p 
     (hμT : μ T ≠ ∞) (f : SimpleFunc S X) (hfT : ∀ s ∉ T, f s = 0) (hf : MemLp f p μ) :
     Φ (hf.toLp f) = ∫ s, G s (f s) ∂μ := by
   classical
-  have hfib (w : X) (hw : w ≠ 0) : f ⁻¹' {w} ⊆ T := preimage_singleton_subset_of_eq_zero hfT hw
+  have hfib (w : X) (hw : w ≠ 0) : f ⁻¹' {w} ⊆ T := fun s hs ↦
+    by_contra fun hsT ↦ hw ((mem_singleton_iff.1 hs).symm.trans (hfT s hsT))
   let R := f.range.filter (· ≠ 0)
   have hR (w : R) : w.val ≠ 0 := (Finset.mem_filter.1 w.property).2
   have hμR (w : R) : μ (f ⁻¹' {w.val}) ≠ ∞ :=
@@ -279,8 +268,8 @@ private theorem integral_mul_re_apply_le {Φ : StrongDual 𝕜 (Lp X p μ)}
   have hf (s : S) : f s = ((φ s : ℝ) : 𝕜) • u s := by
     simp only [f, SimpleFunc.map_apply, SimpleFunc.pair_apply]
   have hfT (s : S) (hs : s ∉ T) : f s = 0 := by simp [hf, hφT s hs]
-  have hφp : MemLp φ p μ := memLp_simpleFunc_of_eq_zero φ hμT hφT
-  have hfp : MemLp f p μ := memLp_simpleFunc_of_eq_zero f hμT hfT
+  have hφp : MemLp φ p μ := φ.memLp_of_support_subset (Function.support_subset_iff'.2 hφT) hμT
+  have hfp : MemLp f p μ := f.memLp_of_support_subset (Function.support_subset_iff'.2 hfT) hμT
   have hint : Integrable (fun s ↦ G s (f s)) μ := by
     obtain ⟨C, hC⟩ := f.exists_forall_norm_le
     refine (hG.norm.mul_const C).mono' ((ContinuousLinearMap.id 𝕜 _).aestronglyMeasurable_comp₂

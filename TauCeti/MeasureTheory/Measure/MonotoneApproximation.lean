@@ -14,6 +14,9 @@ import TauCeti.MeasureTheory.SetAlgebra
 /-!
 # Approximation through an increasing sequence of σ-algebras
 
+For an increasing family of measurable sets whose union has finite measure, the measure of the
+symmetric difference of each set with the union tends to zero.
+
 Let `m 0 ≤ m 1 ≤ ⋯` be sub-σ-algebras of a space with a finite measure `μ`. A set measurable for
 `⨆ n, m n` is approximated in measure by sets measurable for some `m n`. Consequently, when the
 `m n` generate the σ-algebra modulo `μ`-null sets, every measurable label `η` into a finite type
@@ -21,6 +24,8 @@ agrees, outside a set of small measure, with a label whose fibers are measurable
 
 ## Main results
 
+* `TauCeti.tendsto_measure_symmDiff_iUnion_of_monotone`: the sets of an increasing family whose
+  union has finite measure converge in measure to the union.
 * `TauCeti.exists_measurableSet_measure_symmDiff_lt_of_monotone`: a set measurable for the
   supremum of an increasing sequence of sub-σ-algebras is approximated in measure by sets
   measurable for its members.
@@ -32,11 +37,26 @@ agrees, outside a set of small measure, with a label whose fibers are measurable
 public section
 
 open MeasureTheory Filter
-open scoped ENNReal symmDiff
+open scoped ENNReal symmDiff Topology
 
 namespace TauCeti
 
 variable {X κ : Type*} {mX : MeasurableSpace X} {μ : Measure X}
+
+/-- For an increasing family of measurable sets whose union has finite measure, the measure of
+the symmetric difference of each set with the union tends to zero. -/
+theorem tendsto_measure_symmDiff_iUnion_of_monotone {ι : Type*} [Preorder ι]
+    [IsCountablyGenerated (atTop : Filter ι)] {t : ι → Set X} (ht : ∀ i, MeasurableSet (t i))
+    (hmono : Monotone t) (hμ : μ (⋃ i, t i) ≠ ∞) :
+    Tendsto (fun i ↦ μ (t i ∆ ⋃ j, t j)) atTop (𝓝 0) := by
+  have hdiff (i : ι) : μ (t i ∆ ⋃ j, t j) = μ (⋃ j, t j) - μ (t i) := by
+    rw [symmDiff_of_le (Set.subset_iUnion t i),
+      measure_sdiff (Set.subset_iUnion t i) (ht i).nullMeasurableSet
+        (ne_top_of_le_ne_top hμ (measure_mono (Set.subset_iUnion t i)))]
+  simp_rw [hdiff]
+  have := ENNReal.Tendsto.sub tendsto_const_nhds (tendsto_measure_iUnion_atTop (μ := μ) hmono)
+    (.inl hμ)
+  rwa [tsub_self] at this
 
 /-- A set measurable for the supremum of an increasing sequence of sub-σ-algebras is approximated,
 for a finite measure, by sets measurable for a member of the sequence: the symmetric difference has
