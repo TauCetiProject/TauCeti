@@ -73,11 +73,11 @@ theorem LinearIndependent.map_of_ker_le {R L ι X : Type*} [CommRing R] [Field L
   intro s
   -- The independent reductions have a square evaluation matrix with nonzero determinant, the
   -- image under `f` of a determinant over `R`; that one is then not killed by `f'` either.
-  by_contra h
-  obtain ⟨x, hx⟩ := not_forall.mp
-    (mt TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mp (not_not.mpr (hv s)))
-  have hx' := TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr h x
+  obtain ⟨x, hx⟩ := not_forall.mp fun H ↦
+    TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mp H (hv s)
   let A : Matrix s s R := of fun a b ↦ v b (x a)
   have hf : f A.det ≠ 0 := by rwa [RingHom.map_det]
-  have hf' : f' A.det = 0 := by rwa [RingHom.map_det]
-  exact hf (hker hf')
+  have hf' : f' A.det ≠ 0 := fun h ↦ hf (hker h)
+  by_contra hdep
+  have hx' := TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr hdep x
+  exact hf' (by rwa [RingHom.map_det])

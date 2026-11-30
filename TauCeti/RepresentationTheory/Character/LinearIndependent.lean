@@ -8,10 +8,10 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import TauCeti.GroupTheory.OrderOfElement.PPart
 import Mathlib.RingTheory.SimpleModule.Basic
-import TauCeti.Algebra.MonoidAlgebra.NotReduced
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RingTheory.SimpleModule.Isotypic
+import TauCeti.RingTheory.Semisimple.Burnside
 
 /-!
 # Linear independence of characters in every characteristic
@@ -34,8 +34,6 @@ independence of the irreducible Brauer characters is deduced.
 
 ## Main results
 
-* `TauCeti.exists_asAlgebraHom_eq_ite`: for finitely many pairwise inequivalent irreducibles, an
-  element of `k[G]` acts as the identity on a chosen one and as zero on the others.
 * `TauCeti.linearIndependent_character`: the characters of pairwise inequivalent
   finite-dimensional irreducible representations over an algebraically closed field are linearly
   independent.
@@ -63,21 +61,10 @@ variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 representation takes the same value at `g` and at its `p`-regular part `pFreePart p g`. -/
 theorem character_pFreePart (p : ℕ) [Fact p.Prime] [CharP k p] (ρ : Representation k G V)
     (g : G) : ρ.character (TauCeti.pFreePart p g) = ρ.character g := by
-  set s := TauCeti.pFreePart p g
-  set q := TauCeti.pPart p g
-  have hnil : IsNilpotent (single q (1 : k) - 1) :=
-    TauCeti.isNilpotent_single_sub_one p (n := (orderOf g).factorization p) <| by
-      rw [← TauCeti.orderOf_pPart, pow_orderOf_eq_one]
-  have hcomm : Commute (single q (1 : k) - 1) (single s 1) :=
-    (single_commute_single (TauCeti.commute_pFreePart_pPart p g).symm (Commute.one_left 1)).sub_left
-      (Commute.one_left _)
-  have hg : single g (1 : k) = single s 1 + (single q 1 - 1) * single s 1 := by
-    rw [sub_mul, single_mul_single, one_mul, one_mul, TauCeti.pPart_mul_pFreePart,
-      add_sub_cancel]
-  have htr : LinearMap.trace k V (ρ.asAlgebraHom ((single q 1 - 1) * single s 1)) = 0 :=
-    (LinearMap.isNilpotent_trace_of_isNilpotent
-      ((hcomm.isNilpotent_mul_right hnil).map ρ.asAlgebraHom)).eq_zero
-  simp only [character, ← asAlgebraHom_single_one, hg, map_add, htr, add_zero]
+  have h := (LinearMap.isNilpotent_trace_of_isNilpotent
+    ((TauCeti.isNilpotent_single_sub_single_pFreePart p k g 1).map ρ.asAlgebraHom)).eq_zero
+  rw [map_sub, map_sub, sub_eq_zero] at h
+  simp only [character, ← asAlgebraHom_single_one, h]
 
 end Representation
 
@@ -88,35 +75,7 @@ variable {k G : Type*} [Field k] {ι : Type*} {V : ι → Type*}
 
 section Monoid
 
-variable [Monoid G]
-
-/-- **Separating pairwise inequivalent irreducibles.** For finitely many pairwise inequivalent
-finite-dimensional irreducible representations `ρ i`, `i ∈ s`, and an index `j`, some element of
-`k[G]` acts as the identity on `ρ j` and as zero on every other `ρ i`. -/
-theorem exists_asAlgebraHom_eq_ite (ρ : ∀ i, Representation k G (V i))
-    [∀ i, (ρ i).IsIrreducible] (h : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j)))
-    [DecidableEq ι] (s : Finset ι) (j : ι) :
-    ∃ a : MonoidAlgebra k G, ∀ i ∈ s, (ρ i).asAlgebraHom a = if i = j then 1 else 0 := by
-  -- The projection onto the `ρ j`-isotypic component of the semisimple module `∏ i ∈ s, ρ i`.
-  let M := ∀ i : s, (ρ i).asModule
-  have : Module.Finite (Module.End (MonoidAlgebra k G) M) M :=
-    Module.Finite.of_restrictScalars_finite k _ M
-  obtain ⟨a, ha⟩ := IsSemisimpleModule.exists_forall_smul_eq_ite (R := MonoidAlgebra k G) (M := M)
-    (ρ j).asModule
-  refine ⟨a, fun i hi ↦ LinearMap.ext fun v ↦ ?_⟩
-  have hv := IsSemisimpleModule.smul_eq_ite_of_injective ha
-    (LinearMap.single (MonoidAlgebra k G) (fun i : s ↦ (ρ i).asModule) ⟨i, hi⟩)
-    (Pi.single_injective (M := fun i : s ↦ (ρ i).asModule) ⟨i, hi⟩) ((ρ i).asModuleEquiv.symm v)
-  have hiso : Nonempty ((ρ j).asModule ≃ₗ[MonoidAlgebra k G] (ρ i).asModule) ↔ i = j := by
-    refine ⟨fun he ↦ by_contra fun hij ↦ ?_, fun hij ↦ hij ▸ ⟨LinearEquiv.refl _ _⟩⟩
-    obtain ⟨φ⟩ := TauCeti.Representation.nonempty_equiv_iff.mpr he
-    exact (h (Ne.symm hij)).false φ
-  have hv' := congrArg (ρ i).asModuleEquiv hv
-  simp only [hiso, Representation.asModuleEquiv_map_smul, apply_ite (ρ i).asModuleEquiv,
-    LinearEquiv.apply_symm_apply, map_zero] at hv'
-  split_ifs at hv' ⊢ <;> simpa using hv'
-
-variable [IsAlgClosed k]
+variable [Monoid G] [IsAlgClosed k]
 
 /-- **The characters of pairwise inequivalent irreducible representations are linearly
 independent**, over an algebraically closed field of any characteristic. -/
@@ -135,22 +94,28 @@ theorem linearIndependent_character (ρ : ∀ i, Representation k G (V i))
     | add x y hx hy => simp only [map_add, mul_add, Finset.sum_add_distrib, hx, hy, add_zero]
     | smul r x hx =>
       simp only [map_smul, smul_eq_mul, mul_left_comm (c _), ← Finset.mul_sum, hx, mul_zero]
-  -- An element `a` acting as the identity on `ρ j` and as zero on the other `ρ i`, and an
-  -- element `b` acting on `ρ j` as an endomorphism of trace `1` (Burnside's density theorem).
-  obtain ⟨a, ha⟩ := exists_asAlgebraHom_eq_ite ρ h s j
-  have : Nontrivial (V j) := (‹∀ i, (ρ i).IsIrreducible› j).nontrivial
-  let B := Module.Free.chooseBasis k (V j)
+  -- By Burnside's theorem for the pairwise inequivalent `ρ i`, `i ∈ s`, some `a` acts on `ρ j` as
+  -- a rank-one idempotent and as zero on the other `ρ i`, so it has trace `1` on `ρ j` and `0` on
+  -- the others.
+  have : Nontrivial (ρ j).asModule := IsSimpleModule.nontrivial (MonoidAlgebra k G) _
+  let B := Module.Free.chooseBasis k (ρ j).asModule
   obtain ⟨i₀⟩ := B.index_nonempty
-  obtain ⟨b, hb⟩ := Representation.asAlgebraHom_surjective_of_isIrreducible (ρ j) inferInstance
-    ((B.coord i₀).smulRight (B i₀))
-  -- The element `a * b` has trace `1` on `ρ j` and `0` on the other `ρ i`.
+  have hs : Pairwise fun i i' : s ↦
+      IsEmpty ((ρ i).asModule ≃ₗ[MonoidAlgebra k G] (ρ i').asModule) := fun i i' hii' ↦
+    ⟨fun e ↦ (h (Subtype.coe_ne_coe.mpr hii')).false
+      (TauCeti.Representation.nonempty_equiv_iff.mpr ⟨e⟩).some⟩
+  obtain ⟨a, ha⟩ := IsSemisimpleModule.exists_forall_lsmul_eq hs
+    (Pi.single ⟨j, hj⟩ ((B.coord i₀).smulRight (B i₀)) : ∀ i : s, Module.End k (ρ i).asModule)
   have htr (i : ι) (hi : i ∈ s) :
-      LinearMap.trace k (V i) ((ρ i).asAlgebraHom (a * b)) = if i = j then 1 else 0 := by
+      LinearMap.trace k (V i) ((ρ i).asAlgebraHom a) = if i = j then 1 else 0 := by
+    have hai : (ρ i).asAlgebraHom a = (ρ i).asModuleEquiv.conj (Algebra.lsmul k k _ a) :=
+      LinearMap.ext fun v ↦ ((ρ i).asModuleEquiv_map_smul a _).symm
+    rw [hai, LinearMap.trace_conj', ha ⟨i, hi⟩]
     split_ifs with hij
     · subst hij
-      simp [ha i hi, hb]
-    · simp [ha i hi, hij]
-  have := hA (a * b)
+      simp [B]
+    · rw [Pi.single_eq_of_ne fun h' ↦ hij (congrArg Subtype.val h'), map_zero]
+  have := hA a
   rw [Finset.sum_congr rfl fun i hi ↦ by rw [htr i hi]] at this
   simpa [hj] using this
 

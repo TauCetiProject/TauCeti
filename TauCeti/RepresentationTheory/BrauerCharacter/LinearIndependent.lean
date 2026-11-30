@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.Algebra.MonoidAlgebra.Cyclic
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 import TauCeti.RepresentationTheory.Character.LinearIndependent
@@ -80,20 +81,7 @@ theorem ker_lift_rootsOfUnity_le [CharZero L] (τ : rootsOfUnity m k ≃* rootsO
     IsPrimitiveRoot.coe_units_iff.mpr (IsPrimitiveRoot.coe_submonoidClass_iff.mpr
       (IsPrimitiveRoot.iff_orderOf.mpr (MulEquiv.orderOf_eq τ ζ)))
   -- Every element of `ℤ[μ_m(k)]` is an integral polynomial in the class of `ζ`.
-  have hsurj (y : MonoidAlgebra ℤ (rootsOfUnity m k)) :
-      ∃ P : ℤ[X], aeval (of ℤ _ ζ) P = y := by
-    induction y using MonoidAlgebra.induction_on with
-    | of ν =>
-      obtain ⟨e, he⟩ := mem_powers_iff_mem_zpowers.mpr (hζ ν)
-      exact ⟨X ^ e, by rw [map_pow, aeval_X, ← map_pow, ← he]⟩
-    | add y z hy hz =>
-      obtain ⟨P, rfl⟩ := hy
-      obtain ⟨Q, rfl⟩ := hz
-      exact ⟨P + Q, map_add _ _ _⟩
-    | smul r y hy =>
-      obtain ⟨P, rfl⟩ := hy
-      exact ⟨r • P, map_smul _ _ _⟩
-  obtain ⟨P, rfl⟩ := hsurj x
+  obtain ⟨P, rfl⟩ := TauCeti.MonoidAlgebra.aeval_of_surjective (R := ℤ) hζ x
   rw [← aeval_algHom_apply, lift_of] at hx ⊢
   simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply, Subgroup.coe_subtype,
     MulEquiv.coe_toMonoidHom] at hx ⊢
@@ -150,7 +138,7 @@ theorem linearIndependent_brauerCharacter {G : Type*} [Group G] [Finite G] [IsAl
         (mem_roots (LinearMap.charpoly_monic _).ne_zero |>.mp hx)
       simp [red, f, hxm]
     rw [map_multiset_sum, Multiset.map_map,
-      Multiset.map_congr rfl fun x hx ↦ (show (f ∘ red) x = x from hred x hx),
+      Multiset.map_congr rfl fun x hx ↦ by rw [Function.comp_apply, hred x hx],
       Multiset.map_id', Representation.character,
       Module.End.trace_eq_sum_roots_charpoly_of_splits (IsAlgClosed.splits _)]
   have hk : LinearIndependent k fun i g ↦ f (Φ i g) := by
