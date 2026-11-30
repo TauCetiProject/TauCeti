@@ -135,9 +135,10 @@ theorem exists_unit_smul_unimodularRow (x : B × B) :
 /-- Unit multiples of chosen unimodular rows determine both the unit and the point. -/
 theorem eq_and_eq_of_smul_unimodularRow_eq {q q' : projLine.obj B} {a b : Bˣ}
     (h : a.val • unimodularRow q = b.val • unimodularRow q') : a = b ∧ q = q' := by
-  have hfst : a.val * (1 + q.out.fst * q.out.snd) = b.val * (1 + q'.out.fst * q'.out.snd) :=
-    congrArg Prod.fst h
-  have hsnd : a.val * q.out.snd = b.val * q'.out.snd := congrArg Prod.snd h
+  have hfst : a.val * (1 + q.out.fst * q.out.snd) = b.val * (1 + q'.out.fst * q'.out.snd) := by
+    simpa [unimodularRow] using congrArg Prod.fst h
+  have hsnd : a.val * q.out.snd = b.val * q'.out.snd := by
+    simpa [unimodularRow] using congrArg Prod.snd h
   have hrel : (projLineSetoid B).r q.out q'.out := by
     rw [projLineSetoid_r]
     apply a.mul_right_inj.mp
@@ -158,9 +159,11 @@ theorem unimodularRow_map (f : B ⟶ B') (q : projLine.obj B) :
   have hq : projLine.map f q = Quotient.mk (projLineSetoid B') (Prod.map f.hom f.hom q.out) := by
     conv_lhs => rw [← Quotient.out_eq q]
     rw [projLine_map_mk, Prod.map_apply]
-  have hspec : (1 + f.hom q.out.fst * f.hom q.out.snd, f.hom q.out.snd) =
+  have hspec : (1 + (Prod.map f.hom f.hom q.out).fst * (Prod.map f.hom f.hom q.out).snd,
+      (Prod.map f.hom f.hom q.out).snd) =
       (rowUnit f q).val • unimodularRow (projLine.map f q) := by
     rw [hq]
+    -- `rowUnit f q` is defined as the chosen unit from `exists_unit_smul_unimodularRow`.
     exact (exists_unit_smul_unimodularRow (Prod.map f.hom f.hom q.out)).choose_spec
   rw [← hspec]
   ext <;> simp [unimodularRow]
@@ -198,8 +201,8 @@ first coordinate of `unimodularRow q` under `f` is a unit. -/
 theorem isUnit_unimodularRow_map_fst_iff (f : B ⟶ B') (q : projLine.obj B) :
     IsUnit (unimodularRow (projLine.map f q)).fst ↔ IsUnit (f.hom (unimodularRow q).fst) := by
   have h : f.hom (unimodularRow q).fst =
-      (rowUnit f q).val * (unimodularRow (projLine.map f q)).fst :=
-    congrArg Prod.fst (unimodularRow_map f q)
+      (rowUnit f q).val * (unimodularRow (projLine.map f q)).fst := by
+    simpa using congrArg Prod.fst (unimodularRow_map f q)
   rw [h, (rowUnit f q).isUnit_units_mul]
 
 /-- The second coordinate of `unimodularRow (projLine.map f q)` is a unit iff the image of the
@@ -208,8 +211,8 @@ second coordinate of `unimodularRow q` under `f` is a unit. -/
 theorem isUnit_unimodularRow_map_snd_iff (f : B ⟶ B') (q : projLine.obj B) :
     IsUnit (unimodularRow (projLine.map f q)).snd ↔ IsUnit (f.hom (unimodularRow q).snd) := by
   have h : f.hom (unimodularRow q).snd =
-      (rowUnit f q).val * (unimodularRow (projLine.map f q)).snd :=
-    congrArg Prod.snd (unimodularRow_map f q)
+      (rowUnit f q).val * (unimodularRow (projLine.map f q)).snd := by
+    simpa using congrArg Prod.snd (unimodularRow_map f q)
   rw [h, (rowUnit f q).isUnit_units_mul]
 
 /-- The affine point `(1 : x)` of `projLine.obj B`, represented by `(0, x)`. -/
@@ -260,7 +263,8 @@ theorem exists_unit_smul_unimodularRow_affinePt (x : B) :
 @[simp]
 theorem affinePt_mem_affineChart (x : B) : affinePt x ∈ affineChart.obj B := by
   obtain ⟨ε, hε⟩ := exists_unit_smul_unimodularRow_affinePt x
-  have hfst : (1 : B) = ε.val * (unimodularRow (affinePt x)).fst := congrArg Prod.fst hε
+  have hfst : (1 : B) = ε.val * (unimodularRow (affinePt x)).fst := by
+    simpa using congrArg Prod.fst hε
   rw [mem_affineChart_iff, ← ε.isUnit_units_mul, ← hfst]
   exact isUnit_one
 
@@ -268,7 +272,8 @@ theorem affinePt_mem_affineChart (x : B) : affinePt x ∈ affineChart.obj B := b
 @[simp]
 theorem affinePt_mem_inftyChart_iff (x : B) : affinePt x ∈ inftyChart.obj B ↔ IsUnit x := by
   obtain ⟨ε, hε⟩ := exists_unit_smul_unimodularRow_affinePt x
-  have hsnd : x = ε.val * (unimodularRow (affinePt x)).snd := congrArg Prod.snd hε
+  have hsnd : x = ε.val * (unimodularRow (affinePt x)).snd := by
+    simpa using congrArg Prod.snd hε
   rw [mem_inftyChart_iff, ← ε.isUnit_units_mul, ← hsnd]
 
 /-- For any ring-valued functor `g : C ⥤ CommRingCat.{u}`, any point `q ∈ (g ⋙ projLine).obj A`,
