@@ -51,13 +51,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V]
-  {π : ContRepresentation 𝕜 G V}
 
 namespace LieSmoothSpace
 
-variable [T2Space G] [I.Boundaryless] {ι : Type*} [Fintype ι]
-  {X : ι → LeftInvariantDerivation I G}
+variable [T2Space G] {ι : Type*} [Fintype ι] {X : ι → LeftInvariantDerivation I G}
+
+section IsGFinite
+
+variable [BoundarylessManifold I G] {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] {π : ContRepresentation 𝕜 G V}
 
 /-- A smooth vector is `G`-finite in `LieSmoothSpace I π X` exactly when it is `G`-finite in `V`:
 the inclusion is an injective intertwining map. -/
@@ -67,18 +69,17 @@ theorem isGFinite_contRepresentation_iff (hX : Submodule.span ℝ (Set.range X) 
       π.toRepresentation.IsGFinite (inclusion I π X v) := by
   let f := (inclusion I π X).toLinearMap.intertwiningMap_of_isIntertwiningMap
     (ρ := (contRepresentation I π X hX).toRepresentation) (σ := π.toRepresentation)
-    fun g w ↦ by
-      change inclusion I π X (contRepresentation I π X hX g w) = π g (inclusion I π X w)
-      simp
+    fun g w ↦ by simp [toMonoidHom_apply]
   exact ⟨fun h ↦ h.map f, fun h ↦ .of_injective f inclusion_injective h⟩
 
-variable [CompactSpace G] [CompleteSpace V]
+end IsGFinite
+
+variable [I.Boundaryless] [CompactSpace G] [CompleteSpace V] {𝕜 : Type*} [RCLike 𝕜]
+  [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] {π : ContRepresentation 𝕜 G V}
 
 /-- **The `G`-finite vectors are dense in the smooth topology.** For a strongly continuous
 representation of a compact real Lie group on a Banach space and a family `X` spanning the Lie
-algebra, the `G`-finite vectors of the Fréchet representation `LieSmoothSpace I π X` are dense:
-`ContRepresentation.dense_gFiniteSubmodule_of_locallyConvexSpace` applies, since the smooth vectors
-are complete, Hausdorff and locally convex, and the orbits of the action on them are continuous. -/
+algebra, the `G`-finite vectors of the Fréchet representation `LieSmoothSpace I π X` are dense. -/
 theorem dense_gFiniteSubmodule (hπ : ∀ v, Continuous fun g ↦ π g v)
     (hX : Submodule.span ℝ (Set.range X) = ⊤) :
     Dense ((contRepresentation I π X hX).toRepresentation.gFiniteSubmodule :
