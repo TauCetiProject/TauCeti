@@ -224,3 +224,53 @@ noncomputable abbrev Over.postHomMk {B : Over (F.obj X)} {a : C} (g : F.obj a �
 end OverPost
 
 end CategoryTheory
+
+namespace CategoryTheory.Over
+
+open Opposite
+
+variable {I : Type*} [Category* I]
+
+/-- Reversing an under-object gives the opposite structure arrow. -/
+@[simp]
+lemma opEquivOpUnder_inverse_obj_hom (i : I) (a : (Under i)ᵒᵖ) :
+    ((opEquivOpUnder i).inverse.obj a).hom = a.unop.hom.op := rfl
+
+/-- Reversing a map of under-objects exchanges its right component with the left component. -/
+@[simp]
+lemma opEquivOpUnder_inverse_map_left (i : I) {a b : (Under i)ᵒᵖ} (f : a ⟶ b) :
+    ((opEquivOpUnder i).inverse.map f).left = f.unop.right.op := rfl
+
+end CategoryTheory.Over
+
+namespace CategoryTheory.Under
+
+open Opposite
+
+variable {I : Type*} [Category* I]
+
+/-- Reverse the structure arrows of the category under an object. -/
+abbrev opOverEquivalence (i : I) : Under i ≌ (Over (op i))ᵒᵖ :=
+  (opOpEquivalence (Under i)).symm.trans (Over.opEquivOpUnder i).symm.op
+
+/-- The structure map of the corresponding over-object is the opposite arrow. -/
+lemma opOverEquivalence_obj_unop_hom (i : I) (a : Under i) :
+    (((opOverEquivalence i).functor.obj a).unop).hom = a.hom.op := rfl
+
+/-- The corresponding map of over-objects reverses the right component. -/
+lemma opOverEquivalence_map_unop_left (i : I) {a b : Under i} (f : a ⟶ b) :
+    (((opOverEquivalence i).functor.map f).unop).left = f.right.op := rfl
+
+end CategoryTheory.Under
+
+namespace CategoryTheory.Functor
+
+open Opposite
+
+/-- An opposite-valued functor reverses the compatibility of a morphism under an object. -/
+lemma map_under_w_unop {I C : Type*} [Category* I] [Category* C] (D : I ⥤ Cᵒᵖ)
+    {i : I} {a b : Under i} (f : a ⟶ b) :
+    (D.map f.right).unop ≫ (D.map a.hom).unop = (D.map b.hom).unop :=
+  congrArg Quiver.Hom.unop ((D.map_comp a.hom f.right).symm.trans (congrArg D.map (Under.w f)))
+
+end CategoryTheory.Functor
