@@ -65,24 +65,31 @@ private lemma tensorToDualApp_apply (h : (T).obj G ⟶ E) (X : Cᵒᵖᵒᵖ)
       h (tmul X.unop.unop x y) := by
   have he := ConcreteCategory.congr_hom (dualValueIso R E F X).inv_hom_id
     (ModuleCat.ofHom (linearTensorPairing R E h X.unop.unop x))
+  -- The inverse of the value isomorphism is applied to the bundled pairing in `tensorToDualApp`.
   have he' : (dualValueIso R E F X).hom (tensorToDualApp R E h X x) =
       ModuleCat.ofHom (linearTensorPairing R E h X.unop.unop x) := he
   rw [he']
   exact linearTensorPairing_apply R E h _ x y
 
+omit [EssentiallySmall.{w} C] in
+private lemma dualValue_hom_ext {X : Cᵒᵖᵒᵖ} {A : AddCommGrpCat.{w}}
+    {f g : A ⟶ (D).obj.obj X}
+    (h : ∀ (x : A) (y : F.moduleObj R X.unop),
+      (dualValueIso R E F X).hom (f x) y = (dualValueIso R E F X).hom (g x) y) : f = g := by
+  apply AddCommGrpCat.ext
+  intro x
+  apply (AddCommGrpCat.mono_iff_injective _).mp
+    (inferInstance : Mono (dualValueIso R E F X).hom)
+  exact ModuleCat.hom_ext (LinearMap.ext (h x))
+
 private noncomputable def tensorToDual (h : (T).obj G ⟶ E) : G ⟶ D :=
   ObjectProperty.homMk
     { app X := tensorToDualApp R E h X
       naturality {X Y} f := by
-        apply AddCommGrpCat.ext
-        intro x
-        apply (AddCommGrpCat.mono_iff_injective _).mp
-          (inferInstance : Mono (dualValueIso R E F Y).hom)
+        apply dualValue_hom_ext R E
+        intro x y
         simp only [ConcreteCategory.comp_apply]
         rw [dual_obj_map_apply R E F f]
-        apply ModuleCat.hom_ext
-        apply LinearMap.ext
-        intro y
         exact (tensorToDualApp_apply R E h Y _ y).trans
           ((congrArg h (tmul_balance f.unop.unop x y)).trans
             (tensorToDualApp_apply R E h X x _).symm) }
@@ -148,13 +155,8 @@ noncomputable def linearTensorDualHomEquiv :
     apply ObjectProperty.hom_ext
     apply NatTrans.ext
     funext X
-    apply AddCommGrpCat.ext
-    intro x
-    apply (AddCommGrpCat.mono_iff_injective _).mp
-      (inferInstance : Mono (dualValueIso R E F X).hom)
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro y
+    apply dualValue_hom_ext R E
+    intro x y
     exact (tensorToDualApp_apply R E (dualToTensor R E k) X x y).trans
       (dualToTensor_tmul R E k X.unop.unop x y)
 
@@ -191,40 +193,47 @@ theorem linearTensorDualHomEquiv_symm_naturality (i : G ⟶ G') (k : G' ⟶ D) :
         (tensor_map_app_tmul i F X x y))).symm
     _ = _ := (ModuleCat.comp_apply _ _ _).symm
 
+private lemma mono_tensor_map_iff_mono_linearTensor_map (i : G ⟶ G') :
+    Mono ((tensor.map i).app F) ↔ Mono ((T).map i) := by
+  rw [AddCommGrpCat.mono_iff_injective, ModuleCat.mono_iff_injective]
+  have hmap (z : (T).obj G) : (T).map i z = (tensor.map i).app F z :=
+    linearTensor_flip_map_hom_apply R F i z
+  constructor
+  · intro h x y hxy
+    exact h ((hmap x).symm.trans (hxy.trans (hmap y)))
+  · intro h x y hxy
+    exact h ((hmap x).trans (hxy.trans (hmap y).symm))
+
+/-- If tensoring a morphism gives a monomorphism, every map into the scalar dual with
+injective coefficients extends along the morphism. -/
+theorem surjective_comp_dual_of_mono [Injective E] (i : G ⟶ G')
+    [Mono ((tensor.map i).app F)] : Function.Surjective (fun k : G' ⟶ D ↦ i ≫ k) := by
+  have := (mono_tensor_map_iff_mono_linearTensor_map R i).mp
+    (inferInstance : Mono ((tensor.map i).app F))
+  let e (H : ModCat.{w} Cᵒᵖ) := linearTensorDualHomEquiv R E (F := F) (G := H)
+  intro k
+  let g := Injective.factorThru ((e G).symm k) ((T).map i)
+  refine ⟨e G' g, (e G).symm.injective ?_⟩
+  rw [linearTensorDualHomEquiv_symm_naturality, Equiv.symm_apply_apply]
+  exact Injective.comp_factorThru _ _
+
 /-- Tensoring a morphism with the left module gives a monomorphism exactly when every map into
 its scalar dual extends along that morphism, for injective cogenerator coefficients. -/
 theorem mono_tensor_map_iff_surjective_comp_dual [Injective E] (hE : IsCoseparator E)
     (i : G ⟶ G') :
     Mono ((tensor.map i).app F) ↔ Function.Surjective (fun k : G' ⟶ D ↦ i ≫ k) := by
-  have hmono : Mono ((tensor.map i).app F) ↔ Mono ((T).map i) := by
-    rw [AddCommGrpCat.mono_iff_injective, ModuleCat.mono_iff_injective]
-    have hmap (z : (T).obj G) : (T).map i z = (tensor.map i).app F z :=
-      linearTensor_flip_map_hom_apply R F i z
-    constructor
-    · intro h x y hxy
-      exact h ((hmap x).symm.trans (hxy.trans (hmap y)))
-    · intro h x y hxy
-      exact h ((hmap x).trans (hxy.trans (hmap y).symm))
-  rw [hmono]
+  refine ⟨fun _ ↦ surjective_comp_dual_of_mono R E i, fun h ↦
+    (mono_tensor_map_iff_mono_linearTensor_map R i).mpr ?_⟩
   let e (H : ModCat.{w} Cᵒᵖ) := linearTensorDualHomEquiv R E (F := F) (G := H)
   constructor
-  · intro hm k
-    let g := Injective.factorThru ((e G).symm k) ((T).map i)
-    refine ⟨e G' g, (e G).symm.injective ?_⟩
-    exact (linearTensorDualHomEquiv_symm_naturality R E i (e G' g)).trans
-      ((congrArg ((T).map i ≫ ·) ((e G').symm_apply_apply g)).trans
-        (Injective.comp_factorThru _ _))
-  · intro h
-    constructor
-    intro Z f g hfg
-    apply hE.def f g
-    intro k
-    obtain ⟨l, hl⟩ := h (e G k)
-    have hk : k = (T).map i ≫ (linearTensorDualHomEquiv R E).symm l := by
-      exact ((e G).symm_apply_apply k).symm.trans
-        ((congrArg (e G).symm hl.symm).trans
-          (linearTensorDualHomEquiv_symm_naturality R E i l))
-    rw [hk]
-    simpa only [Category.assoc] using congrArg (fun a ↦ a ≫ (e G').symm l) hfg
+  intro Z f g hfg
+  apply hE.def f g
+  intro k
+  obtain ⟨l, hl⟩ := h (e G k)
+  have hk : k = (T).map i ≫ (e G').symm l := by
+    simpa only [e, Equiv.symm_apply_apply, linearTensorDualHomEquiv_symm_naturality] using
+      congrArg (e G).symm hl.symm
+  rw [hk]
+  simpa only [Category.assoc] using congrArg (fun a ↦ a ≫ (e G').symm l) hfg
 
 end TauCeti.ModCat

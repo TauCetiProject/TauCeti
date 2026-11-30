@@ -36,23 +36,25 @@ namespace TauCeti.ModCat
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
 variable {F : ModCat.{v} C}
 
+/-- The pointwise dual of a flat module with injective scalar coefficients is injective. -/
+theorem Flat.injective_dual [F.Flat] (R : Type*) [CommRing R] [Linear R C]
+    (E : ModuleCat.{v} R) [Injective E] : Injective ((dual R E).obj (op F)) := by
+  apply (baer_iff_injective _).mp
+  apply (baer_iff_forall_subobject _).mpr
+  intro X I k
+  have := Flat.mono_tensor_map_of_yoneda (F := F) (X := X.unop) I.arrow
+  exact surjective_comp_dual_of_mono R E I.arrow k
+
 /-- Over a linear category, flatness is equivalent to injectivity of the pointwise dual
 with respect to any injective cogenerator of scalar modules. -/
 theorem flat_iff_injective_dual (R : Type*) [CommRing R] [Linear R C]
     (E : ModuleCat.{v} R) [Injective E] (hE : IsCoseparator E) :
     F.Flat ↔ Injective ((dual R E).obj (op F)) := by
-  constructor
-  · intro hF
-    apply (baer_iff_injective _).mp
-    apply (baer_iff_forall_subobject _).mpr
-    intro X I k
-    exact (mono_tensor_map_iff_surjective_comp_dual R E hE I.arrow).mp
-      (Flat.mono_tensor_map_of_yoneda (X := X.unop) I.arrow) k
-  · intro h
-    apply flat_of_mono_tensor_map_coyonedaSpan
-    intro X n Y β
-    exact (mono_tensor_map_iff_surjective_comp_dual R E hE _).mpr fun k ↦
-      Injective.factors k (coyonedaSpan β).arrow
+  refine ⟨fun _ ↦ Flat.injective_dual R E, fun h ↦ ?_⟩
+  apply flat_of_mono_tensor_map_coyonedaSpan
+  intro X n Y β
+  exact (mono_tensor_map_iff_surjective_comp_dual R E hE _).mpr fun k ↦
+    Injective.factors k (coyonedaSpan β).arrow
 
 /-- Flatness is equivalent to preservation of monomorphisms by tensoring with the module. -/
 theorem flat_iff_tensor_preservesMonomorphisms :
@@ -60,7 +62,7 @@ theorem flat_iff_tensor_preservesMonomorphisms :
   constructor
   · intro hF
     obtain ⟨E, hInj, hE⟩ := Abelian.has_injective_coseparator _ (ModuleCat.isSeparator.{0, v} ℤ)
-    have := (flat_iff_injective_dual ℤ E hE).mp hF
+    have := Flat.injective_dual (F := F) ℤ E
     exact ⟨fun i _ ↦ (mono_tensor_map_iff_surjective_comp_dual ℤ E hE i).mpr
       fun k ↦ Injective.factors k i⟩
   · intro h
