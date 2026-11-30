@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
-import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
-import TauCeti.Analysis.LocallyConvex.WithSeminorms
-import TauCeti.Analysis.Normed.Group.Seminorm
+import TauCeti.Analysis.LocallyConvex.DominatedSeries
 
 /-!
 # Dominated convergence for series in `𝓓^n_K`
@@ -44,10 +42,7 @@ is summable. -/
 theorem summable_smul_of_le {ι : Type*} {v : ι → 𝓓^{n}_{K}(E, F)} {c : ι → 𝕜} {b : ℕ → ι → ℝ}
     (hb : ∀ k, Summable (b k)) (hc : ∀ k m, ‖c m‖ * N[𝕜]_{K, n, k} (v m) ≤ b k m) :
     Summable fun m ↦ c m • v m :=
-  (ContDiffMapSupportedIn.withSeminorms 𝕜 E F n K).summable_of_summable_seminorm fun k ↦
-    (hb k).of_nonneg_of_le (fun _ ↦ apply_nonneg _ _) fun m ↦ by
-      rw [map_smul_eq_mul]
-      exact hc k m
+  (ContDiffMapSupportedIn.withSeminorms 𝕜 E F n K).summable_smul_of_le hb hc
 
 /-- **Dominated convergence for series in `𝓓^n_K`.** If the products `‖c x m‖ N_k (v m)` are
 dominated by summable sequences `b k m`, eventually along a filter `l`, and so are the products
@@ -58,35 +53,9 @@ theorem tendsto_tsum_smul_of_dominated {X ι : Type*} {l : Filter X} {v : ι →
     (hc : ∀ᶠ x in l, ∀ k m, ‖c x m‖ * N[𝕜]_{K, n, k} (v m) ≤ b k m)
     (hc₀ : ∀ k m, ‖c₀ m‖ * N[𝕜]_{K, n, k} (v m) ≤ b k m)
     (hlim : ∀ m, Tendsto (fun x ↦ c x m) l (𝓝 (c₀ m))) :
-    Tendsto (fun x ↦ ∑' m, c x m • v m) l (𝓝 (∑' m, c₀ m • v m)) := by
-  have hw := ContDiffMapSupportedIn.withSeminorms 𝕜 E F n K
-  rw [hw.tendsto_nhds]
-  intro k ε hε
-  -- Where the bounds hold, the seminorms of the differences of the terms are dominated by `2 b k`.
-  have hdom {x : X} (hx : ∀ k m, ‖c x m‖ * N[𝕜]_{K, n, k} (v m) ≤ b k m) (m : ι) :
-      ‖c x m - c₀ m‖ * N[𝕜]_{K, n, k} (v m) ≤ 2 * b k m :=
-    calc ‖c x m - c₀ m‖ * N[𝕜]_{K, n, k} (v m)
-        ≤ (‖c x m‖ + ‖c₀ m‖) * N[𝕜]_{K, n, k} (v m) := by gcongr; exact norm_sub_le _ _
-      _ ≤ b k m + b k m := by rw [add_mul]; exact add_le_add (hx k m) (hc₀ k m)
-      _ = 2 * b k m := by ring
-  have hconv : Tendsto (fun x ↦ ∑' m, ‖c x m - c₀ m‖ * N[𝕜]_{K, n, k} (v m)) l (𝓝 0) := by
-    have h := tendsto_tsum_of_dominated_convergence
-      (f := fun x m ↦ ‖c x m - c₀ m‖ * N[𝕜]_{K, n, k} (v m)) (g := fun _ ↦ (0 : ℝ))
-      (bound := fun m ↦ 2 * b k m) ((hb k).mul_left 2)
-      (fun m ↦ by simpa using (((hlim m).sub_const (c₀ m)).norm.mul_const (N[𝕜]_{K, n, k} (v m))))
-      (by
-        filter_upwards [hc] with x hx m
-        rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-        exact hdom hx m)
-    simpa using h
-  filter_upwards [hc, hconv.eventually (gt_mem_nhds hε)] with x hx hxε
-  rw [← (summable_smul_of_le hb hx).tsum_sub (summable_smul_of_le hb hc₀)]
-  simp_rw [← sub_smul]
-  refine (TauCeti.map_tsum_le ((hw.continuous_seminorm k).lowerSemicontinuous _) ?_).trans_lt ?_
-  · refine ((hb k).mul_left 2).of_nonneg_of_le (fun _ ↦ apply_nonneg _ _) fun m ↦ ?_
-    rw [map_smul_eq_mul]
-    exact hdom hx m
-  · simpa only [map_smul_eq_mul] using hxε
+    Tendsto (fun x ↦ ∑' m, c x m • v m) l (𝓝 (∑' m, c₀ m • v m)) :=
+  (ContDiffMapSupportedIn.withSeminorms 𝕜 E F n K).tendsto_tsum_smul_of_dominated
+    hb hc hc₀ hlim
 
 /-- **Continuity of dominated series.** If the products `‖c x m‖ N_k (v m)` are dominated by
 summable sequences `b k m`, uniformly in `x`, and each coefficient depends continuously on `x`,
