@@ -8,19 +8,19 @@ module
 public import TauCeti.Analysis.Calculus.ACL.Basic
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.MeasureTheory.Constructions.EuclideanSpace
+import TauCeti.MeasureTheory.Constructions.PiLp
 
 /-!
 # Maps that are locally Lipschitz off a point are `ACL`
 
 In dimension `n ≥ 2`, a map `u : ℝⁿ → F` continuous on `Ω` and locally Lipschitz on `Ω ∖ {c}` is
 `ACL` on `Ω` (`LocallyLipschitzOn.isACLOn_of_diff_singleton`). The coordinate lines in the `i`-th
-direction through `c` form the line `c + ℝ eᵢ`, a null set since `n ≥ 2`
-(`EuclideanSpace.addHaar_setOf_forall_ne_eq_zero`); every other coordinate segment of a closed box
-in `Ω` is a compact subset of `Ω ∖ {c}`, on which `u` is Lipschitz, so its line function is
-absolutely continuous. In particular a map continuous on an open set `Ω` and `C¹` on `Ω ∖ {c}` is
-`ACL` on `Ω`. This covers radial maps such as `x ↦ |x|^a`, `a > 0`, which are not locally
-Lipschitz at the origin for `a < 1`.
+direction through `c` form the line `c + ℝ eᵢ`, a null set since `n ≥ 2`: it lies in the
+coordinate hyperplane `{x | x j = c j}` for any `j ≠ i` (`PiLp.addHaar_setOf_apply_eq_eq_zero`);
+every other coordinate segment of a closed box in `Ω` is a compact subset of `Ω ∖ {c}`, on which
+`u` is Lipschitz, so its line function is absolutely continuous. In particular a map continuous on
+an open set `Ω` and `C¹` on `Ω ∖ {c}` is `ACL` on `Ω`. This covers radial maps such as `x ↦ |x|^a`,
+`a > 0`, which are not locally Lipschitz at the origin for `a < 1`.
 
 ## Main results
 
@@ -51,14 +51,12 @@ theorem _root_.LocallyLipschitzOn.isACLOn_of_diff_singleton (hn : 2 ≤ n)
   continuousOn := hcont
   ae_absolutelyContinuousOnInterval a b hab hQ i := by
     have := Fin.nontrivial_iff_two_le.2 hn
-    have hnull : ∀ᵐ x ∂volume.restrict (coordinateBox a b),
-        x ∉ {x : EuclideanSpace ℝ (Fin n) | ∀ j, j ≠ i → x j = c j} :=
+    obtain ⟨j, hji⟩ := exists_ne i
+    have hnull : ∀ᵐ x ∂volume.restrict (coordinateBox a b), x j ≠ c j :=
       ae_restrict_of_ae
-        (measure_eq_zero_iff_ae_notMem.1
-          (EuclideanSpace.addHaar_setOf_forall_ne_eq_zero volume c i))
-    filter_upwards [ae_restrict_mem (measurableSet_coordinateBox a b), hnull] with x hx hxA
-    simp only [not_forall] at hxA
-    obtain ⟨j, hji, hxj⟩ := hxA
+        (measure_eq_zero_iff_ae_notMem.1 (PiLp.addHaar_setOf_apply_eq_eq_zero
+          (volume : Measure (EuclideanSpace ℝ (Fin n))) j (c j)))
+    filter_upwards [ae_restrict_mem (measurableSet_coordinateBox a b), hnull] with x hx hxj
     let γ : ℝ → EuclideanSpace ℝ (Fin n) := fun t ↦ x + (t - x i) • EuclideanSpace.single i 1
     have hS : γ '' Icc (a i) (b i) ⊆ Ω \ {c} := by
       rintro _ ⟨t, ht, rfl⟩
