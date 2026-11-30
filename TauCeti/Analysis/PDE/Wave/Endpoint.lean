@@ -41,7 +41,7 @@ the one dictated by scaling, as at the non-endpoint pairs of `TauCeti.Analysis.P
 
 In dimension `3` the boundary pair with `q = 2` is `(2, ∞)`, which is excluded, and below
 dimension `3` there is no pair with `q = 2`: a pair `(2, r)` with `r ≠ 0` and `r < ∞` exists only
-in dimension `n ≥ 4` (`TauCeti.three_lt_of_waveAdmissible_of_ne_top`). In dimension `3` the time
+in dimension `n ≥ 4` (`TauCeti.three_lt_of_le_endpoint_of_ne_top`). In dimension `3` the time
 decay `|t|^(-1)` of the dispersive estimate is not integrable at infinity, and the argument below
 needs a decay rate above `1`.
 
@@ -301,7 +301,7 @@ theorem exists_waveEndpoint_le_of_le {n : ℝ} (hn : 3 < n) (hr0 : r ≠ 0)
 /-- In dimension `n ≥ 1`, a pair `(2, r)` with `r ≠ 0` and `r < ∞` on or beyond the endpoint line,
 `1 + (n - 1) / r ≤ (n - 1) / 2`, exists only when `n > 3`: for `n = 3` the inequality forces
 `1 / r = 0`, and for `n < 3` it has no solution. -/
-theorem three_lt_of_waveAdmissible_of_ne_top {n : ℝ} (hn : 1 ≤ n) (hr0 : r ≠ 0)
+theorem three_lt_of_le_endpoint_of_ne_top {n : ℝ} (hn : 1 ≤ n) (hr0 : r ≠ 0)
     (hr_top : r ≠ (∞ : ℝ≥0∞)) (hr : 1 + (n - 1) * (r⁻¹).toReal ≤ (n - 1) / 2) : 3 < n := by
   have hx : 0 < (r⁻¹).toReal :=
     ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 hr_top) (ENNReal.inv_ne_top.2 hr0)

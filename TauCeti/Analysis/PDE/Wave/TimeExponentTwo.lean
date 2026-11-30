@@ -675,7 +675,7 @@ theorem
 in `\dot H^γ × \dot H^{γ - 1}`.** Let `E` be nontrivial of dimension `n`, let `(q, r)` be
 wave-admissible, `2 / q + (n - 1) / r ≤ (n - 1) / 2`, with `2 ≤ q < ∞` and `r < ∞`, and let
 `γ = n / 2 - n / r - 1 / q`. For `q = 2` and `r ≠ 0` admissibility forces `n ≥ 4`
-(`TauCeti.three_lt_of_waveAdmissible_of_ne_top`). In the `ContDiffBump` namespace, the pairs
+(`TauCeti.three_lt_of_le_endpoint_of_ne_top`). In the `ContDiffBump` namespace, the pairs
 `(2, r)` are
 `exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow_of_le_endpoint`
 and the pairs with `q > 2` are
@@ -706,7 +706,7 @@ theorem exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_s
   · exact ⟨0, fun _ _ _ _ ↦ by simp [eLpNorm_exponent_zero, AEEqFun.aestronglyMeasurable]⟩
   simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, div_self (two_ne_zero (α := ℝ))] at hqr ⊢
   have hn : 3 < Module.finrank ℝ E := by
-    exact_mod_cast three_lt_of_waveAdmissible_of_ne_top (Nat.one_le_cast.2 Module.finrank_pos) hr0
+    exact_mod_cast three_lt_of_le_endpoint_of_ne_top (Nat.one_le_cast.2 Module.finrank_pos) hr0
       hr_top hqr
   exact
     φ.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow_of_le_endpoint

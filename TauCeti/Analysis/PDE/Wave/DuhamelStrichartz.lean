@@ -354,7 +354,7 @@ theorem exists_eLpNorm_eLpNorm_waveDuhamelSolution_le_tsum_sq_rpow (hq : 2 ≤ q
   have hq2 : (q : ℝ≥0∞) = 2 → 3 < Module.finrank ℝ E := fun h ↦ by
     rw [show q = 2 by exact_mod_cast h] at hqr
     simp only [NNReal.coe_ofNat, div_self (two_ne_zero (α := ℝ))] at hqr
-    exact_mod_cast three_lt_of_waveAdmissible_of_ne_top (Nat.one_le_cast.2 Module.finrank_pos) hr0
+    exact_mod_cast three_lt_of_le_endpoint_of_ne_top (Nat.one_le_cast.2 Module.finrank_pos) hr0
       hr hqr
   obtain ⟨C₀, h₀⟩ :=
     φ.exists_eLpNorm_eLpNorm_waveCosPropagator_add_waveSinPropagator_le_tsum_sq_rpow_of_two_le hq
