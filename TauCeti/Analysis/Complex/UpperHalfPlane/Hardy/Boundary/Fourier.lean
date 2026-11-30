@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Boundary.Basic
 public import TauCeti.Analysis.Fourier.L2Multiplier
-import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Contraction
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Fourier
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.Fourier.Continuous
 
 /-!
@@ -34,22 +32,6 @@ open scoped ENNReal NNReal FourierTransform Topology
 
 namespace TauCeti
 
-/-- Each positive slice of a Hardy function of exponent two with a square-integrable vertical
-trace `f` is, in `L²`, the convolution of `f` with the Poisson kernel at that height. -/
-theorem MemUpperHalfPlaneHardy.toLp_slice_eq_convolutionLp
-    {F : ℂ → ℂ} {f : ℝ → ℂ} (hF : MemUpperHalfPlaneHardy 2 F) (hf : MemLp f 2 volume)
-    (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
-    {y : ℝ} (hy : 0 < y) :
-    (hF.memLp_slice hy).toLp _ = convolutionLp (p := 2) ENNReal.ofNat_ne_top
-      (upperHalfPlanePoissonKernel ((y : ℂ) * I)) volume (hf.toLp f) := by
-  have hk := isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel ((y : ℂ) * I)
-  refine Lp.ext ((hF.memLp_slice hy).coeFn_toLp.trans ((EventuallyEq.of_eq ?_).trans
-    (convolutionLp_ae_eq_convolution (p := 2) ENNReal.ofNat_ne_top hk hf).symm))
-  rw [← upperHalfPlanePoissonIntegralFun_add_mul_I_eq_convolution]
-  funext x
-  exact hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice ENNReal.one_lt_two
-    ENNReal.ofNat_ne_top hlim (add_mul_I_mem_upperHalfPlaneSet x hy)
-
 /-- The Fourier transform of each positive Hardy slice is the boundary transform times
 the Poisson exponential multiplier. Both Fourier transforms here are the `L²` transform. -/
 theorem MemUpperHalfPlaneHardy.coeFn_fourier_slice_of_ae_tendsto
@@ -60,7 +42,7 @@ theorem MemUpperHalfPlaneHardy.coeFn_fourier_slice_of_ae_tendsto
       fun ξ : ℝ ↦ (Real.exp (-(2 * Real.pi * y * |ξ|)) : ℂ) •
         (𝓕 (hf.toLp f) : Lp ℂ 2 (volume : Measure ℝ)) ξ := by
   have hk := isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel ((y : ℂ) * I)
-  rw [hF.toLp_slice_eq_convolutionLp hf hlim hy]
+  rw [hF.toLp_slice_eq_convolutionLp ENNReal.one_lt_two ENNReal.ofNat_ne_top hf hlim hy]
   exact (coeFn_fourier_convolutionLp hk (hf.toLp f)).trans
     (.of_forall fun ξ ↦ by simp only [fourier_upperHalfPlanePoissonKernel_mul_I hy])
 
@@ -105,7 +87,8 @@ theorem MemUpperHalfPlaneHardy.tendsto_eLpNorm_sub_of_ae_tendsto_slice
   filter_upwards [self_mem_nhdsWithin] with y hy
   have hT := congr($(convolutionLp_eq_fourierMultiplierCLM (F := ℂ) (hk y) (hm y).coeFn_toLp)
     (hLp.toLp f))
-  rw [ContinuousLinearMap.coe_restrictScalars', ← hF.toLp_slice_eq_convolutionLp hLp hlim hy] at hT
+  rw [ContinuousLinearMap.coe_restrictScalars',
+    ← hF.toLp_slice_eq_convolutionLp ENNReal.one_lt_two ENNReal.ofNat_ne_top hLp hlim hy] at hT
   rw [← hT]
   exact eLpNorm_congr_ae ((hF.memLp_slice hy).coeFn_toLp.sub hLp.coeFn_toLp)
 

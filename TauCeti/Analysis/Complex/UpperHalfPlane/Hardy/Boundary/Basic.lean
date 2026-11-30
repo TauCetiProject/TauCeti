@@ -7,6 +7,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
+public import TauCeti.MeasureTheory.Function.Lp.Convolution
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.PoissonSlices
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Contraction
@@ -143,13 +144,8 @@ theorem exists_eqOn_upperHalfPlanePoissonIntegralFun_and_tendsto_nontangentialFi
       (∀ᵐ x : ℝ, ∀ α : ℝ, Tendsto F (nontangentialFilter α x) (𝓝 (f x))) ∧
       upperHalfPlaneHardyNorm p F = eLpNorm f p volume := by
   obtain ⟨f, hEq⟩ := hF.exists_eqOn_upperHalfPlanePoissonIntegralFun hp hp_top
-  have hμ : upperHalfPlanePoissonMeasure ≤ volume := by
-    rw [upperHalfPlanePoissonMeasure_eq_withDensity]
-    refine (withDensity_mono (μ := volume) (g := 1) ?_).trans (withDensity_one (μ := volume)).le
-    refine .of_forall fun x ↦ ENNReal.ofReal_le_one.mpr ?_
-    exact inv_le_one_of_one_le₀ (by linarith [sq_nonneg x])
   have hfi : Integrable f upperHalfPlanePoissonMeasure :=
-    ((Lp.memLp f).mono_measure hμ).integrable hp.le
+    ((Lp.memLp f).mono_measure upperHalfPlanePoissonMeasure_le_volume).integrable hp.le
   have hlim : ∀ᵐ x : ℝ, ∀ α : ℝ, Tendsto F (nontangentialFilter α x) (𝓝 (f x)) := by
     filter_upwards [ae_tendsto_nontangentialFilter_upperHalfPlanePoissonIntegralFun hfi] with x hx
     intro α
@@ -188,6 +184,22 @@ theorem upperHalfPlaneHardyNorm_eq_eLpNorm_of_ae_tendsto_slice
     upperHalfPlaneHardyNorm p F = eLpNorm f p volume :=
   upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson hF hp.le hf
     (fun _ hz ↦ hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hp hp_top hlim hz) hlim
+
+/-- For `1 < p < ∞`, each positive slice of an `H^p` function with an `L^p` vertical trace `f`
+is, in `L^p`, the convolution of `f` with the Poisson kernel at that height. -/
+theorem toLp_slice_eq_convolutionLp [Fact (1 ≤ p)] (hF : MemUpperHalfPlaneHardy p F)
+    (hp : 1 < p) (hp_top : p ≠ ∞) (hf : MemLp f p volume)
+    (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
+    {y : ℝ} (hy : 0 < y) :
+    (hF.memLp_slice hy).toLp _ = convolutionLp hp_top
+      (upperHalfPlanePoissonKernel ((y : ℂ) * I)) volume (hf.toLp f) := by
+  have hk := isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel ((y : ℂ) * I)
+  refine Lp.ext ((hF.memLp_slice hy).coeFn_toLp.trans ((EventuallyEq.of_eq ?_).trans
+    (convolutionLp_ae_eq_convolution hp_top hk hf).symm))
+  rw [← upperHalfPlanePoissonIntegralFun_add_mul_I_eq_convolution]
+  funext x
+  exact hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hp hp_top hlim
+    (add_mul_I_mem_upperHalfPlaneSet x hy)
 
 end MemUpperHalfPlaneHardy
 

@@ -373,6 +373,14 @@ theorem upperHalfPlanePoissonMeasure_absolutelyContinuous :
   rw [upperHalfPlanePoissonMeasure_eq_withDensity]
   exact withDensity_absolutelyContinuous _ _
 
+/-- The Poisson measure `dx / (1 + x ^ 2)` is at most Lebesgue measure, since its density is at
+most one. -/
+theorem upperHalfPlanePoissonMeasure_le_volume : upperHalfPlanePoissonMeasure ≤ volume := by
+  rw [upperHalfPlanePoissonMeasure_eq_withDensity]
+  refine (withDensity_mono (μ := volume) (g := 1) ?_).trans (withDensity_one (μ := volume)).le
+  refine .of_forall fun x ↦ ENNReal.ofReal_le_one.mpr ?_
+  exact inv_le_one_of_one_le₀ (by linarith [sq_nonneg x])
+
 /-- A function is integrable for the Poisson measure `dx / (1 + x ^ 2)` exactly when
 `h(x) / (1 + x ^ 2)` is Lebesgue integrable. -/
 theorem integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul {E : Type*}
@@ -384,17 +392,9 @@ theorem integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul {E : Type*}
 
 /-- Lebesgue integrability implies integrability against the Poisson measure. -/
 theorem integrable_upperHalfPlanePoissonMeasure_of_integrable {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {h : ℝ → E} (hh : Integrable h) :
-    Integrable h upperHalfPlanePoissonMeasure := by
-  rw [integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul]
-  have hweight : Continuous (fun x : ℝ ↦ (1 + x ^ 2)⁻¹) := by
-    exact (continuous_const.add (continuous_id.pow 2)).inv₀
-      (fun x ↦ ne_of_gt (by positivity : 0 < 1 + x ^ 2))
-  refine hh.norm.mono' (hweight.aestronglyMeasurable.smul hh.aestronglyMeasurable) ?_
-  filter_upwards with x
-  have hp : 0 < 1 + x ^ 2 := by positivity
-  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hp)]
-  exact mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ (by linarith [sq_nonneg x]))
+    [NormedAddCommGroup E] {h : ℝ → E} (hh : Integrable h) :
+    Integrable h upperHalfPlanePoissonMeasure :=
+  hh.mono_measure upperHalfPlanePoissonMeasure_le_volume
 
 /-- A function integrable for the Poisson measure is Lebesgue a.e. strongly measurable, since the
 Poisson measure has an everywhere positive density. -/
