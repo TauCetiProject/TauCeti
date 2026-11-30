@@ -85,9 +85,11 @@ theorem mgradient_eq_mvfderiv_smul_of_range_mfderiv_eq_ker [IsManifold J 1 N] {f
   obtain ⟨u, hu⟩ := LinearMap.mem_range.mp hz
   have h0 := mem_orthogonalNormalSpace_iff.1 horth u
   rw [ContinuousLinearMap.coe_coe] at hu
-  rw [hu, inner_sub_left, real_inner_smul_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
-    hν, sub_eq_zero] at h0
-  rw [real_inner_smul_left, real_inner_comm, h0, one_pow, mul_one]
+  rw [hu] at h0
+  simp only [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hν, one_pow,
+    mul_one] at h0
+  rw [real_inner_smul_left, real_inner_comm]
+  linarith
 
 variable [IsManifold J ∞ N] [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
 
