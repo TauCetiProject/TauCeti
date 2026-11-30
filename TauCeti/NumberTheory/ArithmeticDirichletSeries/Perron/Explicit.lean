@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Formula
 public import TauCeti.Analysis.Asymptotics.BigOStar
-import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
@@ -162,12 +161,10 @@ private theorem norm_rpow_mul_arctan_sub_ite_le {y c T : ℝ} (hy : 0 ≤ y) (hc
     nlinarith
 
 /-- **The truncated Perron kernel against the step `1_{y ≥ 1}`** (Cully-Hugill and Johnston,
-Lemma 2.2). For `y > 0`, `c > 0` and `T > 0`,
+Lemma 2.2). For `y ≥ 0`, `c > 0` and `T ≥ 0`,
 `|K(y) - 1_{y ≥ 1}| ≤ y ^ c / (π max(θ', T |log y|))`, where `K` is the truncated Perron kernel
-and `θ'` is `TauCeti.perronKernelCutoff`. When `T |log y| ≥ θ'` this is the smoothed-step bound
-`TauCeti.norm_truncatedPerronKernel_sub_step_le`; below the cut-off, the endpoint comparison
-`TauCeti.norm_truncatedPerronKernel_sub_rpow_mul_arctan_le` gives `y ^ c (1 + θ' / π)`, which is
-`y ^ c / (π θ')`. Unlike the smoothed-step bound it also holds at `y = 1`. -/
+and `θ'` is `TauCeti.perronKernelCutoff`. Unlike the smoothed-step bound
+`TauCeti.norm_truncatedPerronKernel_sub_step_le`, it also holds at `y = 1`. -/
 theorem norm_truncatedPerronKernel_sub_ite_le {y c T : ℝ} (hy : 0 ≤ y) (hc : 0 < c)
     (hT : 0 ≤ T) :
     ‖truncatedPerronKernel y c T - (if 1 ≤ y then 1 else 0)‖ ≤
@@ -311,18 +308,17 @@ theorem bigOStar_sum_truncatedPerron_LSeries_integral_Ioi {f : ℕ → ℂ} {x c
         ‖LSeries.term f c n‖ * (2 * x ^ c / (T * u ^ 2)) else 0) := by
   have hT' : 0 < T⁻¹ := inv_pos.2 hT
   have hxc := Real.rpow_nonneg hx c
-  have hint : IntegrableOn (fun u : ℝ ↦ (u ^ 2)⁻¹) (Ioi T⁻¹) := by
-    simpa using integrableOn_Ioi_inv_pow_succ le_rfl hT'
+  have hint : IntegrableOn (fun u : ℝ ↦ (u ^ 2)⁻¹) (Ioi T⁻¹) := integrableOn_Ioi_inv_sq hT'
   -- The integral of `u⁻²` over the part `u ≥ b` of `(T⁻¹, ∞)` is `(max T⁻¹ b)⁻¹`.
   have hwin (b : ℝ) :
       ∫ u in Ioi T⁻¹, (Ici b).indicator (fun u : ℝ ↦ (u ^ 2)⁻¹) u = (max T⁻¹ b)⁻¹ := by
     rw [setIntegral_indicator measurableSet_Ici]
     rcases le_or_gt b T⁻¹ with hb | hb
     · rw [inter_eq_left.2 (Ioi_subset_Ici hb), max_eq_left hb]
-      simpa using integral_Ioi_inv_pow_succ le_rfl hT'
+      exact integral_Ioi_inv_sq hT'.le
     · rw [inter_eq_right.2 (Ici_subset_Ioi.2 hb), max_eq_right hb.le,
         integral_Ici_eq_integral_Ioi]
-      simpa using integral_Ioi_inv_pow_succ le_rfl (hT'.trans hb)
+      exact integral_Ioi_inv_sq (hT'.trans hb).le
   have hF (n : ℕ) (u : ℝ) : (if |Real.log (x / n)| ≤ u then
       ‖LSeries.term f c n‖ * (2 * x ^ c / (T * u ^ 2)) else 0) =
         ‖LSeries.term f c n‖ * (2 * x ^ c / T) *
@@ -396,20 +392,14 @@ private theorem mul_sub_le_integral_Ioc_ite_norm_mul_exp_div_sq {f : ℕ → ℂ
       (if 0 < n ∧ |Real.log (x / n)| ≤ u then ‖f n‖ * Real.exp (c * u) / u ^ 2 else 0) := by
   have hp : 0 < p := ha.trans_le hap
   have hy : 0 < x / n := div_pos hx (Nat.cast_pos.2 hn)
-  have hsq : IntegrableOn (fun u : ℝ ↦ (u ^ 2)⁻¹) (Ioi p) := by
-    simpa using integrableOn_Ioi_inv_pow_succ le_rfl hp
-  have hsq' : IntegrableOn (fun u : ℝ ↦ (u ^ 2)⁻¹) (Ioi a) := by
-    simpa using integrableOn_Ioi_inv_pow_succ le_rfl ha
   have hval : ∫ u in Ioc a L, (Ioc p L).indicator (fun u : ℝ ↦ ‖f n‖ * (x / n) ^ c * (u ^ 2)⁻¹) u =
       ‖f n‖ * (x / n) ^ c * (p⁻¹ - L⁻¹) := by
     rw [setIntegral_indicator measurableSet_Ioc, inter_eq_right.2 (Ioc_subset_Ioc_left hap),
-      integral_const_mul, ← intervalIntegral.integral_of_le hpL,
-      ← intervalIntegral.integral_Ioi_sub_Ioi hsq hpL]
-    simp only [integral_Ioi_inv_pow_succ le_rfl hp,
-      integral_Ioi_inv_pow_succ le_rfl (hp.trans_le hpL), Nat.cast_one, one_mul, pow_one]
+      integral_const_mul, integral_Ioc_inv_sq hp hpL]
   rw [← hval]
   refine setIntegral_mono_on
-    (((hsq'.mono_set Ioc_subset_Ioi_self).const_mul _).indicator measurableSet_Ioc)
+    ((((integrableOn_Ioi_inv_sq ha).mono_set Ioc_subset_Ioi_self).const_mul _).indicator
+      measurableSet_Ioc)
     (integrableOn_Ioc_ite_norm_mul_exp_div_sq ha n) measurableSet_Ioc fun u _ ↦ ?_
   simp only [indicator_apply, mem_Ioc]
   split_ifs with h1 h2
