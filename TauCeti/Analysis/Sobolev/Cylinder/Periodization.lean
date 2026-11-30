@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Cylinder
-public import TauCeti.MeasureTheory.Function.MemLpLoc
+public import TauCeti.MeasureTheory.Function.MemLpLoc.Basic
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff

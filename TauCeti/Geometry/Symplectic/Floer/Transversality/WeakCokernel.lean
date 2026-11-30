@@ -11,6 +11,8 @@ public import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 public import TauCeti.Analysis.Sobolev.Local.Morrey.Higher
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Cokernel
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.MeasureTheory.Function.MemLpLoc.Haar
+import TauCeti.MeasureTheory.Function.MemLpLoc.PreciseRepresentative
 
 /-!
 # Regularity and vanishing of weak cokernel elements of the linearized Floer operator

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.W1p.SobolevEmbedding
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.MemLpLoc.PreciseRepresentative
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Sets.Opens
 
@@ -146,7 +147,7 @@ private theorem exists_eLpNorm_le_mul_eLpNormWkp_one_of_w1p [Fact (1 ≤ (q : �
         exact (A i).eLpNorm_comp_le
     _ ≤ ∑ i, ‖A i‖ₑ * (C * (‖ℓ i‖ₑ * eLpNormWkp q W 1 u)) := by
         gcongr with i
-        exact (hC _).trans (by gcongr; exact eLpNormWkp_clm_comp_le (ℓ i))
+        exact (hC _).trans (by gcongr; exact (ℓ i).eLpNormWkp_comp_le)
     _ = (∑ i, ‖A i‖₊ * C * ‖ℓ i‖₊ : ℝ≥0) * eLpNormWkp q W 1 u := by
         push_cast
         rw [Finset.sum_mul]

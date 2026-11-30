@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.Local.Wkp
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Sobolev.WeakDeriv.ContinuousRepresentative
 import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
+import TauCeti.MeasureTheory.Function.MemLpLoc.PreciseRepresentative
 
 /-!
 # Higher-order Morrey embedding for local Sobolev maps on planar domains

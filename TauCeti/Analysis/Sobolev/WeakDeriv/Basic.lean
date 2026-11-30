@@ -171,9 +171,11 @@ weaken them for no gain.
   `TauCeti.HasWeakFDerivOn` counterparts: linearity in the function.
 * `TauCeti.HasWeakFDerivOn.prodMk`: the pair of two weakly differentiable maps is weakly
   differentiable, with the paired derivative.
-* `TauCeti.HasWeakLineDerivOn.clm_comp` and `TauCeti.HasWeakFDerivOn.clm_comp`: a continuous
-  linear map on the codomain passes through the weak derivative, which is how a vector-valued weak
-  derivative is read off its scalar components.
+* `TauCeti.HasWeakLineDerivOn.clm_comp`, `TauCeti.HasWeakFDerivOn.clm_comp`,
+  `ContinuousLinearEquiv.comp_hasWeakFDerivOn`, and `TauCeti.HasWeakFDerivOn.smul_const`: a
+  continuous linear map or equivalence on the codomain (and scaling a scalar weak derivative by a
+  fixed vector) passes through the weak derivative, which is how a vector-valued weak derivative
+  is read off its scalar components.
 * `TauCeti.HasWeakFDerivOn.compLp`: the same for `Lᵖ` classes, with `ContinuousLinearMap.compLp`.
 * `TauCeti.HasWeakLineDerivOn.integral_inner_lineDeriv_eq_neg`: the defining identity tested
   against a test function valued in a finite-dimensional real inner product space,
@@ -592,26 +594,34 @@ theorem HasWeakLineDerivOn.sum {ι : Type*} [CompleteSpace F] {w w' : ι → E �
       rw [e w, e w']
       exact key
 
+omit [OpensMeasurableSpace E] in
+private theorem hasWeakLineDerivOn_clm_comp_of_integral_comm
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    (h : HasWeakLineDerivOn μ Ω u u' v) (L : F →L[ℝ] G)
+    (hint₁ : ∀ φ : 𝓓(Ω, ℝ),
+      ∫ x, lineDeriv ℝ (φ : E → ℝ) x v • L (u x) ∂μ =
+        L (∫ x, lineDeriv ℝ (φ : E → ℝ) x v • u x ∂μ))
+    (hint₂ : ∀ φ : 𝓓(Ω, ℝ),
+      ∫ x, (φ : E → ℝ) x • L (u' x) ∂μ = L (∫ x, (φ : E → ℝ) x • u' x ∂μ)) :
+    HasWeakLineDerivOn μ Ω (fun x => L (u x)) (fun x => L (u' x)) v := by
+  have := h.completeSpace
+  refine hasWeakLineDerivOn_iff_testFunction.2 ⟨‹CompleteSpace G›,
+    L.locallyIntegrableOn_comp h.locallyIntegrableOn,
+    L.locallyIntegrableOn_comp h.locallyIntegrableOn_deriv, fun φ => ?_⟩
+  rw [hint₁ φ, h.integral_lineDeriv_smul_eq_neg_integral_smul φ, map_neg, hint₂ φ]
+
 /-- Weak differentiation commutes with a continuous linear map on the codomain. -/
 theorem HasWeakLineDerivOn.clm_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     [CompleteSpace G] (h : HasWeakLineDerivOn μ Ω u u' v) (L : F →L[ℝ] G) :
-    HasWeakLineDerivOn μ Ω (fun x => L (u x)) (fun x => L (u' x)) v := by
+    HasWeakLineDerivOn μ Ω (fun x => L (u x)) (fun x => L (u' x)) v :=
   have := h.completeSpace
-  refine ⟨‹CompleteSpace G›, L.locallyIntegrableOn_comp h.locallyIntegrableOn,
-    L.locallyIntegrableOn_comp h.locallyIntegrableOn_deriv, fun φ => ?_⟩
-  calc ∫ x, lineDeriv ℝ (φ : E → ℝ) x v • L (u x) ∂μ
-      = L (∫ x, lineDeriv ℝ (φ : E → ℝ) x v • u x ∂μ) := by
-        rw [← ContinuousLinearMap.integral_comp_comm L
-          (integrable_lineDeriv_smul_of_locallyIntegrableOn h.locallyIntegrableOn φ v)]
-        simp
-    _ = L (-∫ x, (φ : E → ℝ) x • u' x ∂μ) := by
-        rw [h.integral_lineDeriv_smul_eq_neg_integral_smul φ]
-    _ = -∫ x, (φ : E → ℝ) x • L (u' x) ∂μ := by
-        rw [map_neg]
-        congr 1
-        rw [← ContinuousLinearMap.integral_comp_comm L
-          (φ.integrable_smul h.locallyIntegrableOn_deriv)]
-        simp
+  hasWeakLineDerivOn_clm_comp_of_integral_comm h L
+    (fun φ => by
+      simpa [map_smul] using L.integral_comp_comm
+        (integrable_lineDeriv_smul_of_locallyIntegrableOn h.locallyIntegrableOn φ v))
+    (fun φ => by
+      simpa [map_smul] using L.integral_comp_comm
+        (φ.integrable_smul h.locallyIntegrableOn_deriv))
 
 /-- Weak Fréchet differentiation is additive. -/
 theorem HasWeakFDerivOn.add {u₁ u₂ : E → F} {U₁ U₂ : E → E →L[ℝ] F}
@@ -634,6 +644,35 @@ theorem HasWeakFDerivOn.clm_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace
     [CompleteSpace G] {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn μ Ω u U) (L : F →L[ℝ] G) :
     HasWeakFDerivOn μ Ω (fun x => L (u x)) (fun x => L.comp (U x)) := fun v =>
   (h v).clm_comp L
+
+omit [OpensMeasurableSpace E] in
+/-- Postcomposing with a continuous linear equivalence preserves weak Fréchet differentiability
+without requiring `[OpensMeasurableSpace E]`. -/
+theorem _root_.ContinuousLinearEquiv.comp_hasWeakFDerivOn {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {f : E → F} {D : E → E →L[ℝ] F} (e : F ≃L[ℝ] G)
+    (h : HasWeakFDerivOn μ Ω f D) :
+    HasWeakFDerivOn μ Ω (fun x => e (f x)) (fun x => (e : F →L[ℝ] G).comp (D x)) := by
+  refine hasWeakFDerivOn_iff.2 fun v => ?_
+  have hv := h.hasWeakLineDerivOn v
+  have := hv.completeSpace
+  have : CompleteSpace G :=
+    (e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective).mp inferInstance
+  exact hasWeakLineDerivOn_clm_comp_of_integral_comm hv (e : F →L[ℝ] G)
+    (fun φ => by
+      simpa [map_smul] using e.integral_comp_comm (fun x => lineDeriv ℝ (φ : E → ℝ) x v • f x))
+    (fun φ => by
+      simpa [map_smul] using e.integral_comp_comm (fun x => (φ : E → ℝ) x • D x v))
+
+/-- Multiplying a scalar weak Fréchet differentiable function by a fixed vector preserves weak
+Fréchet differentiability. -/
+theorem HasWeakFDerivOn.smul_const [CompleteSpace F] {a : E → ℝ} {Da : E → E →L[ℝ] ℝ}
+    (ha : HasWeakFDerivOn μ Ω a Da) (v : F) :
+    HasWeakFDerivOn μ Ω (fun x => a x • v) (fun x => (Da x).smulRight v) := by
+  have hcomp : (fun x => (Da x).smulRight v) =
+      fun x => (ContinuousLinearMap.toSpanSingleton ℝ v).comp (Da x) :=
+    funext fun x => (ContinuousLinearMap.toSpanSingleton_comp (f := Da x) (g := v)).symm
+  rw [hcomp]
+  exact ha.clm_comp (ContinuousLinearMap.toSpanSingleton ℝ v)
 
 /-- **Weak derivatives commute with continuous linear maps, for `Lᵖ` classes.** If `D` is a weak
 derivative of `f` on `Ω`, then `M ∘ D` is a weak derivative of `M ∘ f`. -/

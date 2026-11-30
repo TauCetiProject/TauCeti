@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Sobolev.Local.Basic
 import TauCeti.Analysis.Complex.Wirtinger.Regularity
 import TauCeti.Analysis.Sobolev.Local.Morrey
 import TauCeti.Analysis.Sobolev.Local.Reflection.Odd
+import TauCeti.MeasureTheory.Function.MemLpLoc.PreciseRepresentative
 import Mathlib.Analysis.Complex.ReImTopology
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -26,6 +27,7 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Green.HalfPlane
 import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.Wirtinger.Similarity.Examples
 
 

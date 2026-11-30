@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 public import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
+import TauCeti.MeasureTheory.Function.MemLpLoc.Haar
 
 /-!
 # Regularity of `W^{1,p}` solutions of Cauchy–Riemann equations on the cylinder

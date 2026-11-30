@@ -10,18 +10,18 @@ public import TauCeti.Analysis.Sobolev.Local.Reflection
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.Complex.ReImTopology
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
-import TauCeti.Analysis.Sobolev.Local.ChangeOfVariables
-import TauCeti.Analysis.Sobolev.Local.Coordinates
+import TauCeti.Analysis.Sobolev.Local.Coordinates.Complex
+import TauCeti.Analysis.Sobolev.Local.Haar
 import TauCeti.Analysis.Sobolev.Local.Holomorphic
-import TauCeti.Analysis.Sobolev.Local.Lipschitz
-import TauCeti.Analysis.Sobolev.WeakDeriv.Hyperplane
+import TauCeti.Analysis.Sobolev.Local.Jump
+import TauCeti.Analysis.Sobolev.Local.Radial
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
 import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
@@ -32,22 +32,21 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 /-!
 # Membership and non-membership examples for local Sobolev classes
 
-This file tests `TauCeti.MemWkpLoc` against explicit planar functions.
+This file tests `TauCeti.MemWkpLoc` against explicit planar functions; dimension-independent
+examples and non-separable Banach checks live in `TauCeti.Analysis.Sobolev.Local.EuclideanExamples`,
+while the general radial and hyperplane-jump criteria live in
+`TauCeti.Analysis.Sobolev.Local.Radial` and `TauCeti.Analysis.Sobolev.Local.Jump`.
 
-* The identity of `ℂ` is in every local Sobolev class, although it is not globally `Lᵖ` for
-  `0 < p`.
-* The map `z ↦ ‖z‖` is in every local `W^{1,p}` class, as a Lipschitz map
-  (`LipschitzWith.memWkpLoc_one`).
 * Polynomials are in every local Sobolev class on every set, as holomorphic maps on the plane
   (`Differentiable.memWkpLoc`).
 * The map `z ↦ ‖z‖` is in the local class `W^{2,p}` exactly when `p < 2`, on every set whose
   interior contains the origin: away from the origin its second derivative has norm between
   `‖z‖⁻¹` and `2 ‖z‖⁻¹`, and `‖z‖ ^ (-p)` is integrable near the origin of the plane exactly when
-  `p < 2`. For `p < 2` the weak second derivative across the origin is that of the unit radial
-  field `z / ‖z‖` (`TauCeti.hasWeakFDerivOn_norm_rpow_mul_inner`).
+  `p < 2`. For `p < 2` the weak second derivative across the origin is that of the normalized
+  radial field `NormedSpace.normalize` (`TauCeti.memWkpLoc_one_normalize`).
 * By `TauCeti.not_hasWeakFDerivOn_indicator_pos`, the indicator of the half-plane `{z | 0 < z.re}`
   is in no local `W^{k,p}` class of positive order on any set whose interior meets the imaginary
-  axis (`TauCeti.not_memWkpLoc_indicator_re_pos`), although it lies in every local `Lᵖ` class
+  axis (`TauCeti.not_memWkpLoc_indicator_pos`), although it lies in every local `Lᵖ` class
   (`StrongDual.memLpLoc_indicator_pos`).
 * The rotation `z ↦ i z` is not admissible on half-discs: it does not preserve the real axis
   (`TauCeti.not_mapsTo_I_mul_setOf_im_eq_zero`), and the indicator of the open upper half-plane is
@@ -56,11 +55,12 @@ This file tests `TauCeti.MemWkpLoc` against explicit planar functions.
 * On the closed upper half-disc `D⁺ = ball 0 1 ∩ {z | 0 ≤ z.im}`, the map `z ↦ √z.im` is in the
   local class `W^{1,p}` exactly when `p < 2`, because the `Lᵖ` bounds reach the real axis. On the
   open half-disc it is in that class for every `p`, although it is continuous up to the axis.
-* Using `TauCeti.memLpLoc_norm_inv_iff_lt_finrank`, the components `Re z / ‖z‖²` and `Im z / ‖z‖²`
-  of the gradient of `log ‖z‖` are locally `Lᵖ` near the origin exactly when `p < 2`, and
-  `log ‖z‖` is in the local class `W^{1,p}` there exactly when `p < 2`. These are the exponents of
-  the divergence-form equation `Δ log ‖z‖ = ∂ₛ(Re z / ‖z‖²) + ∂ₜ(Im z / ‖z‖²)`
-  (`TauCeti.integral_log_norm_mul_laplacian`).
+* Using `TauCeti.memLpLoc_norm_inv_iff_lt_finrank` (with `Complex.finrank_real_complex`),
+  `log ‖z‖` is in the local class `W^{1,p}` near the origin exactly when `p < 2` (and by
+  `TauCeti.memLpLoc_re_div_and_im_div_iff` in `TauCeti.MeasureTheory.Function.MemLpLoc.Complex`,
+  the components `Re z / ‖z‖²` and `Im z / ‖z‖²` of its gradient are locally `Lᵖ` there for
+  `p < 2`). These are the exponents of the divergence-form equation
+  `Δ log ‖z‖ = ∂ₛ(Re z / ‖z‖²) + ∂ₜ(Im z / ‖z‖²)` (`TauCeti.integral_log_norm_mul_laplacian`).
 * The even reflection does not extend `u = Im z` from the upper half-disc to a local `W^{2,p}`
   map, for any exponent: it gives `|Im z|`, whose first derivative jumps across the real axis. The
   order-two reflection `u(s, -t) = -3 u(s, t) + 4 u(s, t / 2)` gives `Im z` back.
@@ -81,18 +81,6 @@ open scoped Topology RealInnerProductSpace
 namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ENNReal} {U : Set ℂ}
-
-/-! ### The identity and the norm -/
-
-/-- The identity of `ℂ` is in every local Sobolev class on every set, although for `0 < p` it is
-not in `Lᵖ` of the whole plane: the local class imposes no bound at infinity. -/
-theorem memWkpLoc_id (p : ENNReal) (U : Set ℂ) (k : ℕ) : MemWkpLoc p U k (fun z : ℂ => z) :=
-  (contDiff_id.contDiffOn : ContDiffOn ℝ k id ((⊤ : Opens ℂ) : Set ℂ)).memWkpLoc (subset_univ U)
-
-/-- The norm `z ↦ ‖z‖` is in the local class `W^{1,p}` on every set, for every exponent: its
-weak gradient `z / ‖z‖` is bounded. -/
-theorem memWkpLoc_one_norm : MemWkpLoc p U 1 (fun z : ℂ => ‖z‖) :=
-  lipschitzWith_one_norm.memWkpLoc_one
 
 /-! ### Polynomials -/
 
@@ -175,24 +163,6 @@ theorem not_memWkpLoc_two_norm (hp : 2 ≤ p) (h0 : (0 : ℂ) ∈ interior U) :
 
 /-! ### The norm is in `W^{2,p}` for `p < 2` -/
 
-/-- For `p < 2`, the coordinate `z ↦ ‖z‖⁻¹ ⟪z, e⟫` of the weak gradient `z / ‖z‖` of the norm is in
-the local class `W^{1,p}` on every set: it is bounded, and its weak derivative has size at most
-`2 ‖e‖ ‖z‖⁻¹`. -/
-private theorem memWkpLoc_one_norm_rpow_neg_one_mul_inner (hp : p < 2) (e : ℂ) :
-    MemWkpLoc p U 1 (fun z : ℂ => ‖z‖ ^ (-1 : ℝ) * ⟪z, e⟫) := by
-  refine memWkpLoc_succ_iff.2 ⟨memLpLoc_iff.2 fun K _ hK => ?_, _,
-    hasWeakFDerivOn_norm_rpow_mul_inner (by norm_num [Complex.finrank_real_complex]) e _,
-    memWkpLoc_zero_iff.2 (memLpLoc_iff.2 fun K _ hK => ?_)⟩
-  · have : IsFiniteMeasure (volume.restrict K) := ⟨by simpa using hK.measure_lt_top⟩
-    exact MemLp.of_bound (by fun_prop : Measurable _).aestronglyMeasurable ‖e‖
-      (Eventually.of_forall fun z => by simpa using abs_norm_rpow_mul_inner_le (-1) e z)
-  · have hker : MemLp (fun z : ℂ => ‖z‖⁻¹) p (volume.restrict K) :=
-      hK.isBounded.memLp_norm_inv_restrict (by simpa [Complex.finrank_real_complex] using hp)
-    refine (hker.const_mul ((1 + |(-1 : ℝ)|) * ‖e‖)).of_le
-      (by fun_prop : Measurable _).aestronglyMeasurable (Eventually.of_forall fun z => ?_)
-    rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_neg_one]
-    exact norm_norm_rpow_smul_innerSL_add_le (-1) e z
-
 /-- The norm `z ↦ ‖z‖` is in the local class `W^{2,p}` on every set for `p < 2`: its second
 weak derivative has size `‖z‖⁻¹`, which is `Lᵖ` near the origin of the plane exactly when
 `p < 2`. -/
@@ -200,30 +170,22 @@ theorem memWkpLoc_two_norm (hp : p < 2) : MemWkpLoc p U 2 (fun z : ℂ => ‖z�
   have hD := hasWeakFDerivOn_norm_rpow (μ := volume) (s := 1)
     (by norm_num [Complex.finrank_real_complex]) (Opens.interior U)
   norm_num only [Real.rpow_one, one_mul] at hD
+  have hrad : MemWkpLoc p U 1 (NormedSpace.normalize : ℂ → ℂ) :=
+    memWkpLoc_one_normalize (by simp [Complex.finrank_real_complex])
+      (by simpa [Complex.finrank_real_complex] using hp)
+  have hcoord :
+      ∀ e : ℂ, MemWkpLoc p U 1 (fun z : ℂ => ‖z‖ ^ (-1 : ℝ) * ⟪z, e⟫) := fun e => by
+    simpa only [innerSL_apply_apply, NormedSpace.normalize, inner_smul_right, real_inner_comm,
+      Real.rpow_neg_one] using hrad.clm_comp (innerSL ℝ e)
   refine continuous_norm.continuousOn.memLpLoc.memWkpLoc_succ_of_hasWeakFDerivOn hD ?_ ?_
-  · simpa only [smul_apply, innerSL_apply_apply, smul_eq_mul] using
-      memWkpLoc_one_norm_rpow_neg_one_mul_inner (U := U) hp 1
-  · simpa only [smul_apply, innerSL_apply_apply, smul_eq_mul] using
-      memWkpLoc_one_norm_rpow_neg_one_mul_inner (U := U) hp Complex.I
+  · simpa only [smul_apply, innerSL_apply_apply, smul_eq_mul] using hcoord 1
+  · simpa only [smul_apply, innerSL_apply_apply, smul_eq_mul] using hcoord Complex.I
 
 /-- The norm `z ↦ ‖z‖` is in the local class `W^{2,p}` on a set whose interior contains the
 origin exactly when `p < 2`. -/
 theorem memWkpLoc_two_norm_iff (h0 : (0 : ℂ) ∈ interior U) :
     MemWkpLoc p U 2 (fun z : ℂ => ‖z‖) ↔ p < 2 :=
   ⟨fun h => not_le.1 fun hp => not_memWkpLoc_two_norm hp h0 h, memWkpLoc_two_norm⟩
-
-/-! ### A jump across a line -/
-
-/-- The indicator of the right half-plane is in no local Sobolev class of positive order on a
-set whose interior meets the imaginary axis, although it is locally `Lᵖ` there
-(`StrongDual.memLpLoc_indicator_pos`). -/
-theorem not_memWkpLoc_indicator_re_pos {k : ℕ} {z₀ : ℂ} (hz₀ : z₀ ∈ interior U)
-    (hre : z₀.re = 0) :
-    ¬ MemWkpLoc p U (k + 1) ({z : ℂ | 0 < z.re}.indicator fun _ => (1 : ℝ)) := fun h => by
-  obtain ⟨-, D, hD, -⟩ := memWkpLoc_succ_iff.1 h
-  have hne : (Complex.reCLM : StrongDual ℝ ℂ) ≠ 0 := fun h0 =>
-    (one_ne_zero : (1 : ℝ) ≠ 0) (by simpa using congrArg (fun f : StrongDual ℝ ℂ => f 1) h0)
-  exact not_hasWeakFDerivOn_indicator_pos (Ω := Opens.interior U) hne hz₀ hre D hD
 
 /-! ### The rotation `z ↦ i z` on the half-disc -/
 
@@ -255,7 +217,7 @@ theorem not_memWkpLoc_ball_inter_setOf_im_nonneg_indicator_im_pos_comp_I_mul (k 
     rw [interior_inter, isOpen_ball.interior_eq, Complex.interior_setOfPred_le_im]
     exact ⟨by norm_num [Complex.norm_div], by simp⟩
   rw [hfun]
-  exact not_memWkpLoc_indicator_re_pos hz₀ (by simp)
+  exact not_memWkpLoc_indicator_pos Complex.reCLM_ne_zero hz₀ (by simp)
 
 /-! ### A square-root profile on the half-disc -/
 
@@ -380,90 +342,41 @@ theorem memWkpLoc_sqrt_im_ball_inter_im_pos :
 
 /-! ### The logarithm of the norm and its gradient -/
 
-/-- Planar specialization of `TauCeti.memLpLoc_norm_inv_iff_lt_finrank`: `‖z‖⁻¹` is locally `Lᵖ`
-near the origin in `ℂ` if and only if `p < 2`. -/
-private theorem memLpLoc_norm_inv_iff (hU : U ∈ 𝓝 0) :
-    MemLpLoc p U (fun z : ℂ => ‖z‖⁻¹) ↔ p < 2 := by
-  simpa [Complex.finrank_real_complex] using memLpLoc_norm_inv_iff_lt_finrank (p := p) hU
-
-/-- **The components of the gradient of `log ‖z‖` are locally `Lᵖ` near the origin exactly for
-`p < 2`.** These are `Re z / ‖z‖²` and `Im z / ‖z‖²`, the divergence-form data of `log ‖z‖`. -/
-theorem memLpLoc_re_div_and_im_div_iff (hU : U ∈ 𝓝 0) :
-    (MemLpLoc p U (fun z : ℂ => z.re / ‖z‖ ^ 2) ∧ MemLpLoc p U fun z : ℂ => z.im / ‖z‖ ^ 2) ↔
-      p < 2 := by
-  rw [← memLpLoc_norm_inv_iff hU]
-  have hdiv (a : ℝ) (z : ℂ) (hz : |a| ≤ ‖z‖) :
-      ‖a / ‖z‖ ^ 2‖ ≤ ‖‖z‖⁻¹‖ := by
-    rcases eq_or_ne z 0 with rfl | hz0
-    · simp
-    have hn : 0 < ‖z‖ := norm_pos_iff.2 hz0
-    rw [norm_div, norm_pow, norm_norm, Real.norm_eq_abs,
-      Real.norm_of_nonneg (inv_nonneg.2 hn.le), div_le_iff₀ (pow_pos hn 2)]
-    calc |a| ≤ ‖z‖ := hz
-      _ = ‖z‖⁻¹ * ‖z‖ ^ 2 := by field_simp
-  constructor
-  · rintro ⟨hf, hg⟩
-    refine memLpLoc_iff.2 fun K hKU hK => ?_
-    refine ((memLpLoc_iff.1 hf K hKU hK).norm.add
-      (memLpLoc_iff.1 hg K hKU hK).norm).of_le (by fun_prop) ?_
-    filter_upwards with z
-    rcases eq_or_ne z 0 with rfl | hz0
-    · simp
-    have hn : 0 < ‖z‖ := norm_pos_iff.2 hz0
-    have key : ‖z‖⁻¹ ≤ |z.re| / ‖z‖ ^ 2 + |z.im| / ‖z‖ ^ 2 := by
-      rw [← add_div, le_div_iff₀ (pow_pos hn 2)]
-      calc ‖z‖⁻¹ * ‖z‖ ^ 2 = ‖z‖ := by field_simp
-        _ ≤ |z.re| + |z.im| := Complex.norm_le_abs_re_add_abs_im z
-    rw [Real.norm_of_nonneg (inv_nonneg.2 hn.le), Pi.add_apply,
-      Real.norm_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _))]
-    simpa only [Real.norm_eq_abs, abs_div, abs_pow, abs_norm] using key
-  · intro h
-    exact ⟨memLpLoc_iff.2 fun K hKU hK => (memLpLoc_iff.1 h K hKU hK).of_le
-        (by fun_prop : Measurable fun z : ℂ => z.re / ‖z‖ ^ 2).aestronglyMeasurable
-        (ae_of_all _ fun z => hdiv _ z (Complex.abs_re_le_norm z)),
-      memLpLoc_iff.2 fun K hKU hK => (memLpLoc_iff.1 h K hKU hK).of_le
-        (by fun_prop : Measurable fun z : ℂ => z.im / ‖z‖ ^ 2).aestronglyMeasurable
-        (ae_of_all _ fun z => hdiv _ z (Complex.abs_im_le_norm z))⟩
-
 /-- **`log ‖z‖` is locally `W^{1,p}` near the origin exactly for `p < 2`.** -/
 theorem memWkpLoc_one_log_norm_iff {Ω : Opens ℂ} (h0 : (0 : ℂ) ∈ Ω) :
     MemWkpLoc p Ω 1 (fun z : ℂ => Real.log ‖z‖) ↔ p < 2 := by
   have hU : (Ω : Set ℂ) ∈ 𝓝 0 := Ω.isOpen.mem_nhds h0
-  have hmeas : AEStronglyMeasurable (fun z : ℂ => (‖z‖ ^ 2)⁻¹ • innerSL ℝ z) := by
-    fun_prop
   -- Pointwise, the weak derivative of `log ‖z‖` has norm `‖z‖⁻¹`, both sides being `0` at `0`.
   have hnorm (z : ℂ) : ‖(‖z‖ ^ 2)⁻¹ • innerSL ℝ z‖ = ‖z‖⁻¹ := by
     rcases eq_or_ne z 0 with rfl | hz
     · simp
     rw [← (hasFDerivAt_log_norm_of_ne hz).fderiv, norm_fderiv_log_norm_of_ne hz]
   simp only [memWkpLoc_succ_iff_of_isOpen, memWkpLoc_zero_iff]
-  rw [← memLpLoc_norm_inv_iff hU]
+  have hlt : MemLpLoc p (Ω : Set ℂ) (fun z : ℂ => ‖z‖⁻¹) ↔ p < 2 := by
+    simpa [Complex.finrank_real_complex] using memLpLoc_norm_inv_iff_lt_finrank (p := p) hU
+  rw [← hlt]
   constructor
   · rintro ⟨-, D, hD, hDp⟩
-    have hae := hD.ae_eq (hasWeakFDerivOn_log_norm Ω)
-    refine memLpLoc_iff.2 fun K hKU hK => ?_
-    have := (memLpLoc_iff.1 (hDp.congr_ae hae) K hKU hK).norm
-    simpa only [hnorm] using this
+    simpa only [hnorm] using (hDp.congr_ae (hD.ae_eq (hasWeakFDerivOn_log_norm Ω))).norm
   · intro h
-    refine ⟨memLpLoc_iff.2 fun K hKU hK => ?_, _, hasWeakFDerivOn_log_norm Ω,
-      memLpLoc_iff.2 fun K hKU hK => ?_⟩
-    · have hn : MemLp (fun z : ℂ => ‖z‖) p (volume.restrict K) :=
-        memLpLoc_iff.1 (continuous_norm.continuousOn.memLpLoc (p := p)) K subset_rfl hK
-      refine ((memLpLoc_iff.1 h K hKU hK).add hn).of_le
-        (Real.measurable_log.comp measurable_norm).aestronglyMeasurable (ae_of_all _ fun z => ?_)
-      rw [Pi.add_apply, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
-      rcases eq_or_ne z 0 with rfl | hz0
-      · simp
-      have hn0 : 0 < ‖z‖ := norm_pos_iff.2 hz0
-      rw [abs_le]
-      constructor
-      · have := Real.log_le_sub_one_of_pos (inv_pos.2 hn0)
-        rw [Real.log_inv] at this
-        linarith
-      · linarith [Real.log_le_sub_one_of_pos hn0, inv_pos.2 hn0]
-    · exact (memLpLoc_iff.1 h K hKU hK).of_le hmeas.restrict
-        (ae_of_all _ fun z => by
-          rw [hnorm, Real.norm_of_nonneg (inv_nonneg.2 (norm_nonneg z))])
+    refine ⟨(h.add (continuous_norm.continuousOn.memLpLoc (p := p))).of_le
+        (Real.measurable_log.comp measurable_norm).aestronglyMeasurable.restrict
+        (ae_of_all _ fun z => ?_),
+      _, hasWeakFDerivOn_log_norm Ω,
+      memLpLoc_iff_aestronglyMeasurable_and_norm_of_isOpen.2
+        ⟨(by fun_prop :
+            Measurable fun z : ℂ => (‖z‖ ^ 2)⁻¹ • innerSL ℝ z).aestronglyMeasurable.restrict,
+         by simpa only [hnorm] using h⟩⟩
+    rw [Pi.add_apply, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
+    rcases eq_or_ne z 0 with rfl | hz0
+    · simp
+    have hn0 : 0 < ‖z‖ := norm_pos_iff.2 hz0
+    rw [abs_le]
+    constructor
+    · have := Real.log_le_sub_one_of_pos (inv_pos.2 hn0)
+      rw [Real.log_inv] at this
+      linarith
+    · linarith [Real.log_le_sub_one_of_pos hn0, inv_pos.2 hn0]
 
 /-! ### The even reflection fails at order two -/
 
@@ -510,7 +423,7 @@ theorem not_memWkpLoc_two_abs_im {z₀ : ℂ} (hz₀ : z₀ ∈ interior U) (him
     · rw [(hre.abs_of_pos h).fderiv,
         indicator_of_mem (s := {z : ℂ | 0 < z.re}) h]
       norm_num
-  exact not_memWkpLoc_indicator_re_pos (k := 0) (z₀ := 0)
+  exact not_memWkpLoc_indicator_pos Complex.reCLM_ne_zero
     (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr) rfl hind
 
 

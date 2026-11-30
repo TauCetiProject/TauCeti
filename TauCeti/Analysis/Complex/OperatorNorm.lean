@@ -151,4 +151,8 @@ theorem norm_comp_restrictScalars_smulRight_one {V : Type*} [SeminormedAddCommGr
 
 end ContinuousLinearMap
 
+/-- `Complex.reCLM` is nonzero. -/
+theorem _root_.Complex.reCLM_ne_zero : Complex.reCLM ≠ 0 :=
+  norm_ne_zero_iff.1 (by rw [Complex.reCLM_norm]; exact one_ne_zero)
+
 end

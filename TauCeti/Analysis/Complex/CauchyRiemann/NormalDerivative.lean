@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 public import TauCeti.Analysis.Sobolev.Local.SmoothCoefficients
 import TauCeti.Analysis.Complex.OperatorNorm
-import TauCeti.Analysis.Sobolev.Local.Coordinates
+import TauCeti.Analysis.Sobolev.Local.Coordinates.Complex
 
 /-!
 # Recovering the normal derivative from the Cauchy–Riemann equation

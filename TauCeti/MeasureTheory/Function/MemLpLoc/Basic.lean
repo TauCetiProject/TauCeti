@@ -9,8 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Prod
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-public import Mathlib.MeasureTheory.Measure.Haar.Unique
-public import TauCeti.MeasureTheory.Function.PreciseRepresentative
+public import TauCeti.Topology.Sets.Opens
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
@@ -29,11 +28,13 @@ defaulting to `volume`, as for `MeasureTheory.MemLp`. Strong measurability is pa
 since `MeasureTheory.MemLp` includes it, so for a Banach-valued `f` the class is the Bochner one.
 
 This file supplies the basic API for every source with a measure: restriction to smaller sets,
-a.e. strong measurability on locally closed sets, almost-everywhere and setwise
-congruence, linearity, finite-basis coordinate testing (`Module.Basis.memLpLoc_iff`),
-continuous-linear composition, multiplication by continuous
-factors (with extension by zero for factors supported in `U`, and global `Lᵖ` membership for
-compactly supported ones), composition of local `Lᵖ` operator families with continuous ones,
+a.e. strong measurability on locally closed or σ-compact sets, pointwise norm and strong
+measurability characterization (`TauCeti.memLpLoc_iff_aestronglyMeasurable_and_norm`),
+almost-everywhere and setwise congruence, linearity, finite-basis coordinate testing
+(`Module.Basis.memLpLoc_iff`), continuous-linear composition and scalar-function times fixed-vector
+scaling (`TauCeti.MemLpLoc.smul_const`), multiplication by continuous factors (with extension by
+zero for factors supported in `U`, and global `Lᵖ` membership for compactly supported ones),
+composition of local `Lᵖ` operator families with continuous ones,
 Hölder's inequality on compact sets (`TauCeti.MemLpLoc.clm_apply`), decreasing the integrability
 exponent, and comparison with local integrability. A locally `Lᵖ` function vanishing off a compact
 subset of `U` is globally `Lᵖ`. Continuous functions, open half-space indicators
@@ -44,20 +45,15 @@ of a function bounded near every point of `U` on a measurable subset
 the class is local and satisfies the sheaf condition on open covers (`TauCeti.memLpLoc_iff_locally`,
 `TauCeti.memLpLoc_iff_forall_inter`, `TauCeti.memLpLoc_iSup_iff`). On an open set,
 membership is detected on the open subsets with compact closure inside it, and on a ball of a proper
-metric space on the smaller concentric balls (`TauCeti.memLpLoc_ball_iff`); with `1 ≤ p` a locally
-`Lᵖ` function agrees almost everywhere with its precise representative.
+metric space on the smaller concentric balls (`TauCeti.memLpLoc_ball_iff`).
 
 Membership for `μ` passes to every measure bounded by a finite multiple of `μ`
-(`TauCeti.MemLpLoc.of_measure_le_smul`, `TauCeti.memLpLoc_smul_measure_iff`). Two additive Haar
-measures on a locally compact group
-are proportional on every compact set, so the class does not depend on the choice of Haar
-measure (`TauCeti.memLpLoc_iff_of_isAddHaarMeasure`). Compact sets correspond under a
-homeomorphism, which carries the class for `μ` to the class for the image measure
-(`Homeomorph.memLpLoc_comp_iff`). Since the image of an additive Haar measure under a continuous
-linear equivalence is an additive Haar measure, a continuous linear equivalence `E ≃L[ℝ] E₁` onto
-a finite-dimensional space carries the class of `E₁` to that of `E` for any choice of Haar
-measures (`ContinuousLinearEquiv.memLpLoc_comp_right_iff`). Thus the class on a finite-dimensional
-space needs no inner product or preferred basis.
+(`TauCeti.MemLpLoc.of_measure_le_smul`, `TauCeti.memLpLoc_smul_measure_iff`). Compact sets
+correspond under a homeomorphism, which carries the class for `μ` to the class for the image
+measure (`Homeomorph.memLpLoc_comp_iff`). Haar independence, translation invariance, and continuous
+linear / real-affine invariance live in `TauCeti.MeasureTheory.Function.MemLpLoc.Haar`,
+and agreement with the precise representative in
+`TauCeti.MeasureTheory.Function.MemLpLoc.PreciseRepresentative`.
 -/
 
 public noncomputable section
@@ -86,30 +82,22 @@ theorem memLpLoc_iff : MemLpLoc p U f μ ↔
 theorem MemLpLoc.mono_set (hf : MemLpLoc p U f μ) (hVU : V ⊆ U) : MemLpLoc p V f μ :=
   fun K hK hc => hf K (hK.trans hVU) hc
 
+/-- A locally `Lᵖ` function on a σ-compact set is a.e. strongly measurable there, for every
+exponent `p`. -/
+theorem MemLpLoc.aestronglyMeasurable (hf : MemLpLoc p U f μ) (hU : IsSigmaCompact U) :
+    AEStronglyMeasurable f (μ.restrict U) := by
+  obtain ⟨K, hKc, rfl⟩ := hU
+  exact aestronglyMeasurable_iUnion_iff.2 fun n =>
+    (hf (K n) (Set.subset_iUnion K n) (hKc n)).aestronglyMeasurable
+
 /-- On a locally closed subset of a locally compact second-countable space (in particular on every
 open or closed subset), local `Lᵖ` membership implies almost-everywhere strong measurability on the
 subset, for every exponent `p : ℝ≥0∞`. -/
 theorem MemLpLoc.aestronglyMeasurable_restrict [LocallyCompactSpace X] [SecondCountableTopology X]
     (hf : MemLpLoc p U f μ) (hU : IsLocallyClosed U) :
     AEStronglyMeasurable f (μ.restrict U) := by
-  rcases hU with ⟨O, Z, hO, hZ, rfl⟩
-  have hK : ∀ x : ↥(O ∩ Z), ∃ K : Set X, IsCompact K ∧ x.val ∈ interior K ∧ K ⊆ O :=
-    fun x => exists_compact_subset hO x.property.1
-  choose K hKc hxK hKO using hK
-  obtain ⟨T, hTc, hT⟩ := isOpen_iUnion_countable (fun x => interior (K x)) fun _ => isOpen_interior
-  have hcov : O ∩ Z = ⋃ x : T, interior (K x.val) ∩ (O ∩ Z) := by
-    refine Set.Subset.antisymm (fun y hy => ?_) (Set.iUnion_subset fun _ => Set.inter_subset_right)
-    have hyU : y ∈ ⋃ x, interior (K x) := Set.mem_iUnion.2 ⟨⟨y, hy⟩, hxK ⟨y, hy⟩⟩
-    obtain ⟨x, hxT, hyx⟩ := Set.mem_iUnion₂.1 (hT ▸ hyU)
-    exact Set.mem_iUnion.2 ⟨⟨x, hxT⟩, hyx, hy⟩
-  have : Countable T := hTc
-  rw [hcov]
-  refine AEStronglyMeasurable.iUnion fun x => ?_
-  have hsub : interior (K x.val) ∩ (O ∩ Z) ⊆ K x.val ∩ Z :=
-    fun _ hy => ⟨interior_subset hy.1, hy.2.2⟩
-  exact (hf (K x.val ∩ Z) (Set.inter_subset_inter_left Z (hKO x.val))
-    ((hKc x.val).inter_right hZ)).aestronglyMeasurable.mono_measure
-    (Measure.restrict_mono hsub le_rfl)
+  have : LocallyCompactSpace U := hU.locallyCompactSpace
+  exact hf.aestronglyMeasurable (isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance)
 
 /-- Local `Lᵖ` membership on `U` gives `Lᵖ` membership on every set whose closure is compact and
 contained in `U`. -/
@@ -175,6 +163,30 @@ theorem MemLpLoc.neg (hf : MemLpLoc p U f μ) : MemLpLoc p U (-f) μ :=
 /-- Local `Lᵖ` membership is closed under subtraction. -/
 theorem MemLpLoc.sub (hf : MemLpLoc p U f μ) (hg : MemLpLoc p U g μ) :
     MemLpLoc p U (f - g) μ := fun K hK hc => (hf K hK hc).sub (hg K hK hc)
+
+/-- Local `Lᵖ` membership passes to the pointwise norm. -/
+theorem MemLpLoc.norm (hf : MemLpLoc p U f μ) : MemLpLoc p U (fun x => ‖f x‖) μ :=
+  fun K hK hc => (hf K hK hc).norm
+
+/-- **Strong measurability and norm integrability characterize local `Lᵖ`.** On a σ-compact set,
+a function lies in `MemLpLoc p U` exactly when it is a.e. strongly measurable on `U` and its
+pointwise norm lies in `MemLpLoc p U`. In a non-separable Banach codomain, strong measurability
+cannot be omitted. -/
+theorem memLpLoc_iff_aestronglyMeasurable_and_norm (hU : IsSigmaCompact U) :
+    MemLpLoc p U f μ ↔
+      AEStronglyMeasurable f (μ.restrict U) ∧ MemLpLoc p U (fun x => ‖f x‖) μ := by
+  refine ⟨fun hf => ⟨hf.aestronglyMeasurable hU, hf.norm⟩, fun ⟨hm, hn⟩ K hK hc => ?_⟩
+  exact (memLp_norm_iff (hm.mono_measure (Measure.restrict_mono hK le_rfl))).1 (hn K hK hc)
+
+/-- On an open subset of a locally compact second-countable space, local `Lᵖ` membership is
+equivalent to a.e. strong measurability together with local `Lᵖ` membership of the norm. -/
+theorem memLpLoc_iff_aestronglyMeasurable_and_norm_of_isOpen [LocallyCompactSpace X]
+    [SecondCountableTopology X] {Ω : Opens X} :
+    MemLpLoc p Ω f μ ↔
+      AEStronglyMeasurable f (μ.restrict Ω) ∧ MemLpLoc p Ω (fun x => ‖f x‖) μ := by
+  have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
+  exact memLpLoc_iff_aestronglyMeasurable_and_norm
+    (isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance)
 
 /-- A finite sum of locally `Lᵖ` functions is locally `Lᵖ`, without a completeness assumption. -/
 theorem MemLpLoc.sum {ι : Type*} (s : Finset ι) {f : ι → X → F}
@@ -312,6 +324,12 @@ theorem MemLpLoc.clm_comp (hf : MemLpLoc p U f μ) (A : F →L[ℝ] G) :
     MemLpLoc p U (fun z => A (f z)) μ :=
   fun K hK hc => A.comp_memLp' (hf K hK hc)
 
+/-- Multiplying a scalar locally `Lᵖ` function by a fixed vector preserves local `Lᵖ`
+membership. -/
+theorem MemLpLoc.smul_const {a : X → ℝ} (ha : MemLpLoc p U a μ) (v : F) :
+    MemLpLoc p U (fun x => a x • v) μ :=
+  ha.clm_comp (ContinuousLinearMap.toSpanSingleton ℝ v)
+
 /-- A continuous linear change of codomain preserves and reflects local `Lᵖ` membership. -/
 @[simp]
 theorem _root_.ContinuousLinearEquiv.comp_memLpLoc_iff (e : F ≃L[ℝ] G) :
@@ -444,25 +462,6 @@ end Continuous
 
 end Basic
 
-section PreciseRepresentative
-
-open TauCeti.MeasureTheory
-
-variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
-  [SecondCountableTopology X] [LocallyCompactSpace X]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-  {μ : Measure X} [IsUnifLocDoublingMeasure μ] [IsLocallyFiniteMeasure μ]
-  {p : ℝ≥0∞} {f : X → F}
-
-/-- A locally `Lᵖ` function on an open set `Ω`, with `1 ≤ p`, agrees almost everywhere on `Ω` with
-its precise representative. -/
-theorem MemLpLoc.ae_eq_preciseRepresentative {Ω : Opens X} (hp : 1 ≤ p)
-    (hu : MemLpLoc p Ω f μ) : f =ᵐ[μ.restrict Ω] preciseRepresentative μ f :=
-  ae_eq_restrict_preciseRepresentative Ω.isOpen
-    (hu.locallyIntegrableOn hp Ω.isOpen.isLocallyClosed)
-
-end PreciseRepresentative
-
 section Ball
 
 variable {X F : Type*} [MetricSpace X] [ProperSpace X] [MeasurableSpace X]
@@ -479,26 +478,6 @@ theorem memLpLoc_ball_iff {c : X} {r : ℝ} :
   exact (hf R hR).mono_measure (Measure.restrict_mono hKR le_rfl)
 
 end Ball
-
-section Haar
-
-variable {G F : Type*} [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
-  [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
-  [NormedAddCommGroup F] {p : ℝ≥0∞} {U : Set G} {f : G → F}
-
-/-- **Independence of the Haar measure.** Two additive Haar measures on a locally compact group
-are proportional on every compact set, so they define the same local `Lᵖ` classes. -/
-theorem memLpLoc_iff_of_isAddHaarMeasure (μ ν : Measure G) [μ.IsAddHaarMeasure]
-    [ν.IsAddHaarMeasure] : MemLpLoc p U f μ ↔ MemLpLoc p U f ν := by
-  have key : ∀ (μ ν : Measure G) [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure],
-      MemLpLoc p U f μ → MemLpLoc p U f ν := fun μ ν _ _ h K hKU hK =>
-    (h K hKU hK).of_measure_le_smul ENNReal.coe_ne_top <| le_of_eq <| Measure.ext fun s hs => by
-      rw [smul_apply, Measure.restrict_apply hs, Measure.restrict_apply hs]
-      exact Measure.measure_isAddInvariant_eq_smul_of_isCompact_closure ν μ
-        (hK.closure_of_subset Set.inter_subset_right)
-  exact ⟨key μ ν, key ν μ⟩
-
-end Haar
 
 section Locality
 
@@ -565,19 +544,6 @@ theorem Homeomorph.memLpLoc_comp_iff (e : X ≃ₜ Y) :
     simpa only [hKe] using (hmem (e '' K)).1
       (h _ (Set.image_subset_iff.2 hKU) (hK.image e.continuous))
 
-variable {E E₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E] [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
-  [MeasurableSpace E₁] [BorelSpace E₁] {U : Set E₁} {f : E₁ → F}
-
-/-- **Linear changes of variables.** A continuous linear equivalence `e : E ≃L[ℝ] E₁` onto a
-finite-dimensional real normed space carries the local `Lᵖ` class of `U` in `E₁` to that of
-`e ⁻¹' U` in `E`, for any additive Haar measures on the two spaces. -/
-theorem ContinuousLinearEquiv.memLpLoc_comp_right_iff (e : E ≃L[ℝ] E₁) (μ : Measure E)
-    [μ.IsAddHaarMeasure] (ν : Measure E₁) [ν.IsAddHaarMeasure] :
-    MemLpLoc p (e ⁻¹' U) (f ∘ e) μ ↔ MemLpLoc p U f ν := by
-  rw [← memLpLoc_iff_of_isAddHaarMeasure (μ.map e) ν]
-  exact e.toHomeomorph.memLpLoc_comp_iff
-
 end Transport
 
 section Coordinates
@@ -600,7 +566,7 @@ theorem Module.Basis.memLpLoc_iff {X F ι : Type*} [TopologicalSpace X] [Measura
     have hs : MemLpLoc p U (fun x => ∑ i, b.repr (f x) i • b i) μ := by
       apply MemLpLoc.sum
       intro i _
-      exact (h i).clm_comp ((ContinuousLinearMap.id ℝ ℝ).smulRight (b i))
+      exact (h i).smul_const (b i)
     simpa only [b.sum_repr] using hs
 
 end Coordinates

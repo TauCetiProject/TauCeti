@@ -19,6 +19,7 @@ import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.Sobolev.Local.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.Examples
+import TauCeti.Analysis.Sobolev.Local.Haar
 import TauCeti.Analysis.Sobolev.Local.SmoothCoefficients
 import TauCeti.Analysis.Sobolev.Local.W1p
 import TauCeti.Analysis.Sobolev.W1p.ChainRule
@@ -164,14 +165,14 @@ private theorem hasWeakFDerivOn_logLogInterior_ball :
   have hlog : MemWkpLoc 1 (⊤ : Opens ℂ) 1 (fun z : ℂ => Real.log ‖z‖) :=
     (memWkpLoc_one_log_norm_iff (by simp)).2 (by norm_num)
   have hBc : IsCompact (closure (B : Set ℂ)) := isCompact_closure_ball
-  obtain ⟨v, hvv, hvg⟩ := (memWkpLoc_one_iff_memW1pLoc.1 hlog).exists_w1p
+  obtain ⟨v, hvv, hvg⟩ := hlog.exists_w1p
     (hasWeakFDerivOn_log_norm ⊤) hBc (subset_univ _)
   -- `a = log 4 - log ‖z‖`, bounded below by `log 4` on `B`.
   set a : W1p volume B 1 := W1p.const (Real.log 4) - v
   have hav : W1p.value a =ᵐ[volume.restrict B] fun z => Real.log 4 - Real.log ‖z‖ := by
-    filter_upwards [W1p.value_sub_ae (W1p.const (Real.log 4)) v,
-      Lp.coeFn_const 1 (volume.restrict (B : Set ℂ)) (Real.log 4), hvv] with z h1 h2 h3
-    rw [h1, Pi.sub_apply, W1p.value_const, h2, h3, Function.const_apply]
+    filter_upwards [W1p.value_sub_ae (W1p.const (Real.log 4) : W1p volume B 1) v,
+      W1p.value_const_ae (mu := volume) (Omega := B) (p := 1) (Real.log 4), hvv] with z h1 h2 h3
+    rw [h1, Pi.sub_apply, h2, h3]
   have hag : W1p.gradient a =ᵐ[volume.restrict B]
       fun z => -(InnerProductSpace.toDual ℝ ℂ).symm ((‖z‖ ^ 2)⁻¹ • innerSL ℝ z) := by
     filter_upwards [Lp.coeFn_sub (W1p.gradient (W1p.const (Real.log 4) : W1p volume B 1))
