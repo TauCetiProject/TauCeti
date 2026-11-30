@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Homology.SquareZero
 import Mathlib.Tactic.Abel
 
 /-!
-# The five lemma for short exact sequences of differential groups
+# Short exact sequences of differential groups: exactness on homology and the five lemma
 
 A short exact sequence of differential groups `0 → M₁ --u--> M --p--> P → 0` consists of abelian
 groups with endomorphisms `d₁`, `d` and `dP`, where `d` squares to zero, `u` is injective, `p` is

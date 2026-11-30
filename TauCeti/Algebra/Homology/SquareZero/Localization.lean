@@ -42,10 +42,10 @@ public section
 
 namespace LinearMap
 
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  (S : Submonoid R) {d : M →ₗ[R] M} {e : N →ₗ[R] N}
+section Ring
 
-variable {S} in
+variable {R N : Type*} [Ring R] [AddCommGroup N] [Module R N] {e : N →ₗ[R] N}
+
 /-- If multiplication by `r` is bijective on `N`, it is bijective on the homology of every
 square-zero endomorphism `e` of `N`: `e` commutes with it, so it preserves cycles and boundaries
 and so does its inverse. -/
@@ -69,6 +69,13 @@ theorem bijective_smul_homology {r : R} (hr : Function.Bijective fun n : N ↦ r
     refine ⟨Submodule.Quotient.mk ⟨n', hn'e⟩, ?_⟩
     simp only [← Submodule.Quotient.mk_smul]
     exact congrArg _ (Subtype.ext hn')
+
+end Ring
+
+section CommRing
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  (S : Submonoid R) {d : M →ₗ[R] M} {e : N →ₗ[R] N}
 
 /-- **Homology commutes with localization.** If `f : M → N` is a localization at `S` which
 intertwines square-zero endomorphisms `d` of `M` and `e` of `N`, then the map it induces from the
@@ -110,5 +117,7 @@ theorem isLocalizedModule_homologyMap (f : M →ₗ[R] N) [IsLocalizedModule S f
     refine ⟨(t : R) • m', ?_⟩
     simp only [Submonoid.smul_def] at ht
     simp [mul_smul, ← ht, smul_sub, Submonoid.smul_def]
+
+end CommRing
 
 end LinearMap

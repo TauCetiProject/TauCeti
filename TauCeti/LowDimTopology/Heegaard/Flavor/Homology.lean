@@ -10,7 +10,7 @@ public import TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence
 import Mathlib.RingTheory.Localization.BaseChange
 
 /-!
-# The homology of the flavors of a Heegaard diagram and the tower in `HF⁺`
+# The homology of the flavors of a Heegaard diagram and the image of `HF^∞` in `HF⁺`
 
 Let `H` be a Heegaard diagram, given by its region incidence data `TauCeti.HeegaardRegionSystem`,
 whose combinatorial minus differential (`TauCeti.HeegaardRegionSystem.minusDifferential`)
@@ -35,12 +35,12 @@ induced by the inclusion `CF⁻ → CF^∞` and the quotient map `CF^∞ → CF�
   `HF⁻` (`TauCeti.HeegaardRegionSystem.minusToInfinity_eq_zero_iff`).
 * **Exactness.** The long exact sequence of `0 → CF⁻ → CF^∞ → CF⁺ → 0` is exact at `HF^∞`
   (`TauCeti.HeegaardRegionSystem.exact_minusToInfinity_infinityToPlus`).
-* **The tower.** Consequently the image of `HF^∞ → HF⁺` is a `U`-divisible module on which every
-  element is killed by a power of `U`
-  (`TauCeti.HeegaardRegionSystem.exists_X_pow_smul_infinityToPlus_eq_zero` and
-  `TauCeti.HeegaardRegionSystem.exists_X_smul_infinityToPlus_eq`), as a sum of copies of the tower
-  `𝒯⁺ = (ZMod 2)[U, U⁻¹] ⧸ U (ZMod 2)[U]` is. By exactness this image is `HF^∞ ⧸ N` for the image
-  `N` of `HF⁻`, and `HF^∞ = U⁻¹ N`.
+* **The image of `HF^∞` in `HF⁺`.** Consequently the image of `HF^∞ → HF⁺` is `U`-power torsion
+  and `U`-divisible: every element is killed by a power of `U` and is `U` times another element of
+  the image (`TauCeti.HeegaardRegionSystem.exists_X_pow_smul_infinityToPlus_eq_zero` and
+  `TauCeti.HeegaardRegionSystem.exists_X_smul_infinityToPlus_eq`). By exactness this image is
+  `HF^∞ ⧸ N` for the image `N` of `HF⁻`, and `HF^∞ = U⁻¹ N`. This file does not identify the
+  image with a sum of copies of the tower `𝒯⁺ = (ZMod 2)[U, U⁻¹] ⧸ U (ZMod 2)[U]`.
 * **Finite generation.** `HF⁻` is a finitely generated `(ZMod 2)[X]`-module, since `CF⁻` is free
   of finite rank over the noetherian ring `(ZMod 2)[X]`; Mathlib's instances for submodules and
   quotients of finite modules over noetherian rings provide `Module.Finite` for it.
@@ -48,8 +48,8 @@ induced by the inclusion `CF⁻ → CF^∞` and the quotient map `CF^∞ → CF�
 When the minus differential vanishes, as for the genus-one diagrams of lens spaces
 (`TauCeti.HeegaardRegionSystem.minusDifferential_lensSpace`), `HF⁻ → HF^∞` is injective and
 `HF^∞ → HF⁺` is surjective
-(`TauCeti.HeegaardRegionSystem.injective_minusToInfinity_of_minusDifferential_eq_zero` and
-`TauCeti.HeegaardRegionSystem.surjective_infinityToPlus_of_minusDifferential_eq_zero`), so that
+(`TauCeti.HeegaardRegionSystem.minusToInfinity_injective_of_minusDifferential_eq_zero` and
+`TauCeti.HeegaardRegionSystem.infinityToPlus_surjective_of_minusDifferential_eq_zero`), so that
 `HF⁺` is entirely the image of `HF^∞`.
 
 As in `TauCeti.LowDimTopology.Heegaard.MinusDifferential`, these are homologies of counts of
@@ -70,7 +70,7 @@ defines for a rational homology sphere, are not part of this file.
 
 * `TauCeti.HeegaardRegionSystem.isLocalizedModule_minusToInfinity`: `HF^∞` is the localization of
   `HF⁻` at the powers of `U`.
-* `TauCeti.HeegaardRegionSystem.bijective_X_smul_infinityHomology`: `U` acts bijectively on
+* `TauCeti.HeegaardRegionSystem.X_smul_infinityHomology_bijective`: `U` acts bijectively on
   `HF^∞`.
 * `TauCeti.HeegaardRegionSystem.exists_X_pow_smul_eq_minusToInfinity` and
   `TauCeti.HeegaardRegionSystem.minusToInfinity_eq_zero_iff`: every class of `HF^∞` is a class of
@@ -212,7 +212,7 @@ theorem isLocalizedModule_minusToInfinity :
   LinearMap.isLocalizedModule_homologyMap _ _ _ _ _
 
 /-- **`U` acts bijectively on `HF^∞`.** -/
-theorem bijective_X_smul_infinityHomology :
+theorem X_smul_infinityHomology_bijective :
     Function.Bijective fun b : H.infinityHomology χ h => (X : (ZMod 2)[X]) • b :=
   (Module.End.isUnit_iff _).mp <|
     (isLocalizedModule_minusToInfinity h).map_units ⟨X, Submonoid.mem_powers X⟩
@@ -246,11 +246,18 @@ variable (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
 /-- **Exactness at `HF^∞`.** A class of `HF^∞` vanishes in `HF⁺` exactly when it comes from
 `HF⁻`. -/
 theorem exact_minusToInfinity_infinityToPlus :
-    Function.Exact (H.minusToInfinity h) (H.infinityToPlus h) :=
-  -- The additive maps underlying `Algebra.linearMap` and `toLaurent`, and those underlying the
-  -- infinity differential and its restriction of scalars, agree by definition.
-  LinearMap.exact_homologyMap_of_isShortExactDifferential _ _ _ _ _ _ _
-    (H.isShortExactDifferential_mapRange_toLaurent_mkQ h)
+    Function.Exact (H.minusToInfinity h) (H.infinityToPlus h) := by
+  -- The additive maps underlying `Algebra.linearMap` and `toLaurent` agree, and so do those
+  -- underlying the infinity differential and its restriction of scalars.
+  have hu : (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]).toAddMonoidHom =
+      (toLaurent : (ZMod 2)[X] →+* (ZMod 2)[T;T⁻¹]).toAddMonoidHom :=
+    AddMonoidHom.ext algebraMap_eq_toLaurent
+  have hd : ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X]).toAddMonoidHom =
+      (H.infinityDifferential χ).toAddMonoidHom :=
+    AddMonoidHom.ext fun c => by simp
+  refine LinearMap.exact_homologyMap_of_isShortExactDifferential _ _ _ _ _ _ _ ?_
+  rw [Finsupp.mapRange.linearMap_toAddMonoidHom, hu, hd]
+  exact H.isShortExactDifferential_mapRange_toLaurent_mkQ h
 
 /-- **The image of `HF^∞` in `HF⁺` is `U`-power torsion.** Every class of `HF⁺` coming from
 `HF^∞` is killed by a power of `U`. -/
@@ -264,7 +271,7 @@ theorem exists_X_pow_smul_infinityToPlus_eq_zero (b : H.infinityHomology χ h) :
 theorem exists_X_smul_infinityToPlus_eq (b : H.infinityHomology χ h) :
     ∃ b' : H.infinityHomology χ h,
       (X : (ZMod 2)[X]) • H.infinityToPlus h b' = H.infinityToPlus h b := by
-  obtain ⟨b', hb'⟩ := (bijective_X_smul_infinityHomology h).2 b
+  obtain ⟨b', hb'⟩ := (X_smul_infinityHomology_bijective h).2 b
   exact ⟨b', by rw [← map_smul]; exact congrArg _ hb'⟩
 
 end Tower
@@ -273,28 +280,24 @@ section ZeroDifferential
 
 variable (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
 
-/-- When the minus differential vanishes, `HF⁻ = CF⁻` has no `U`-torsion, so `HF⁻ → HF^∞` is
-injective. -/
-theorem injective_minusToInfinity_of_minusDifferential_eq_zero
+/-- When the minus differential vanishes, `HF⁻ → HF^∞` is injective: the infinity differential
+vanishes too, so this is the inclusion `CF⁻ → CF^∞`. -/
+theorem minusToInfinity_injective_of_minusDifferential_eq_zero
     (h₀ : H.minusDifferential χ = 0) : Function.Injective (H.minusToInfinity h) := by
-  refine (injective_iff_map_eq_zero _).mpr fun a ha => ?_
-  obtain ⟨k, hk⟩ := (minusToInfinity_eq_zero_iff h a).mp ha
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ a
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-    LinearMap.mem_boundariesInKer] at hk
-  obtain ⟨c, hc⟩ := hk
-  -- `X ^ k • z` is a boundary of the zero differential, so it vanishes; since `X ^ k` is a
-  -- nonzerodivisor on the free module `CF⁻`, so does `z`.
-  have hXz : (X : (ZMod 2)[X]) ^ k • (z : H.Generator →₀ (ZMod 2)[X]) = 0 := by
-    rw [← Submodule.coe_smul, ← hc, h₀, LinearMap.zero_apply]
-  have hz : (z : H.Generator →₀ (ZMod 2)[X]) = 0 := Finsupp.ext fun x =>
-    (monic_X_pow k).mul_right_eq_zero_iff.mp (by simpa using congr($hXz x))
-  rw [Submodule.Quotient.mk_eq_zero, LinearMap.mem_boundariesInKer, hz]
-  exact zero_mem _
+  have hinf : H.infinityDifferential χ = 0 :=
+    infinityDifferential_eq_zero_iff.mpr (minusDifferential_eq_zero_iff.mp h₀)
+  refine (LinearMap.homologyMap_injective_iff _ _ _ _).mpr fun m _ ⟨c, hc⟩ => ?_
+  -- The infinity differential vanishes, so `m` maps to zero in `CF^∞`, and the inclusion
+  -- `CF⁻ → CF^∞` is injective.
+  have hu : ⇑(Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) = toLaurent :=
+    funext algebraMap_eq_toLaurent
+  have hm : m = 0 := Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective <| by
+    simpa [hinf, hu] using hc.symm
+  exact hm ▸ zero_mem _
 
 /-- When the minus differential vanishes, `HF^∞ → HF⁺` is surjective: every cycle of `CF⁺` lifts
 to a cycle of `CF^∞`, since the infinity differential vanishes too. -/
-theorem surjective_infinityToPlus_of_minusDifferential_eq_zero
+theorem infinityToPlus_surjective_of_minusDifferential_eq_zero
     (h₀ : H.minusDifferential χ = 0) : Function.Surjective (H.infinityToPlus h) := by
   have hinf : H.infinityDifferential χ = 0 :=
     infinityDifferential_eq_zero_iff.mpr (minusDifferential_eq_zero_iff.mp h₀)
