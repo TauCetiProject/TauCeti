@@ -398,6 +398,7 @@ noncomputable abbrev singularChainComplexShortComplex : ShortComplex (ChainCompl
 
 /-- For a pair defined by a subset, the first map in the singular chain sequence is
 ordinary singular pushforward along the subtype inclusion. -/
+@[simp]
 lemma ofSubset_singularChainComplexShortComplex_f (X : TopCat.{w}) (A : Set X) :
     ((ofSubset (X := X) A).singularChainComplexShortComplex R).f =
       ((AlgebraicTopology.singularChainComplexFunctor C).obj R).map

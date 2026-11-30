@@ -36,6 +36,13 @@ def lipschitzSingularChainSubtypeInclusion :
     lipschitzSingularChainComplex A ⟶ lipschitzSingularChainComplex X :=
   isometry_subtypeVal.lipschitzWith.lipschitzSingularChainMap
 
+/-- The subtype inclusion is the native Lipschitz pushforward along the subtype value map. -/
+theorem lipschitzSingularChainSubtypeInclusion_def :
+    lipschitzSingularChainSubtypeInclusion A =
+      isometry_subtypeVal.lipschitzWith.lipschitzSingularChainMap := by
+  unfold lipschitzSingularChainSubtypeInclusion
+  rfl
+
 /-- The relative integral Lipschitz singular chain complex of a subspace. -/
 abbrev relativeLipschitzSingularChainComplex : ChainComplex (ModuleCat.{u} ℤ) ℕ :=
   cokernel (lipschitzSingularChainSubtypeInclusion A)
@@ -57,14 +64,14 @@ theorem lipschitzSingularChainSubtypeInclusion_comp_inclusion :
 instance mono_lipschitzSingularChainSubtypeInclusion :
     Mono (lipschitzSingularChainSubtypeInclusion A) := by
   let R := ModuleCat.of ℤ (ULift.{u} ℤ)
-  let F := (AlgebraicTopology.singularChainComplexFunctor (ModuleCat.{u} ℤ)).obj R
-  let ι : TopCat.of A ⟶ TopCat.of X := TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
-  have h := (ordinaryPair A).shortExact_singularChainComplexShortComplex R
-  have : Mono (F.map ι) := h.mono_f
-  have : Mono (lipschitzSingularChainInclusion A ≫ F.map ι) :=
-    mono_comp (lipschitzSingularChainInclusion A) (F.map ι)
-  exact mono_of_mono_fac (h := lipschitzSingularChainInclusion A ≫ F.map ι)
-    (lipschitzSingularChainSubtypeInclusion_comp_inclusion A)
+  let S := (ordinaryPair A).singularChainComplexShortComplex R
+  have h : S.ShortExact := (ordinaryPair A).shortExact_singularChainComplexShortComplex R
+  have hmono : Mono (lipschitzSingularChainInclusion A ≫ S.f) :=
+    mono_comp' inferInstance h.mono_f
+  have hfac : lipschitzSingularChainSubtypeInclusion A ≫ lipschitzSingularChainInclusion X =
+      lipschitzSingularChainInclusion A ≫ S.f :=
+    lipschitzSingularChainSubtypeInclusion_comp_inclusion A
+  exact @mono_of_mono_fac _ _ _ _ _ _ _ _ hmono hfac
 
 /-- The comparison from relative Lipschitz singular chains to relative singular chains. -/
 def relativeLipschitzSingularChainInclusion :
@@ -74,16 +81,13 @@ def relativeLipschitzSingularChainInclusion :
     (lipschitzSingularChainInclusion X ≫
       (ordinaryPair A).singularChainComplexπ (ModuleCat.of ℤ (ULift.{u} ℤ)))
     (by
-      let S := (ordinaryPair A).singularChainComplexShortComplex (ModuleCat.of ℤ (ULift.{u} ℤ))
-      exact calc
-        _ = (lipschitzSingularChainSubtypeInclusion A ≫ lipschitzSingularChainInclusion X) ≫ S.g :=
-          (Category.assoc _ _ _).symm
-        _ = (lipschitzSingularChainInclusion A ≫ S.f) ≫ S.g :=
-          congrArg (· ≫ S.g) (lipschitzSingularChainSubtypeInclusion_comp_inclusion A)
-        _ = lipschitzSingularChainInclusion A ≫ (S.f ≫ S.g) := Category.assoc _ _ _
-        _ = lipschitzSingularChainInclusion A ≫ 0 :=
-          congrArg (lipschitzSingularChainInclusion A ≫ ·) S.zero
-        _ = 0 := comp_zero)
+      let R := ModuleCat.of ℤ (ULift.{u} ℤ)
+      let S := (ordinaryPair A).singularChainComplexShortComplex R
+      let π := (ordinaryPair A).singularChainComplexπ R
+      -- The ordinary quotient projection is the second arrow of this short complex.
+      have hzero : S.f ≫ π = 0 := S.zero
+      refine (lipschitzSingularChainSubtypeInclusion_comp_inclusion_assoc A π).trans ?_
+      exact (congrArg (lipschitzSingularChainInclusion A ≫ ·) hzero).trans comp_zero)
 
 /-- The relative comparison commutes with passage to the quotient complex. -/
 @[reassoc (attr := simp)]
