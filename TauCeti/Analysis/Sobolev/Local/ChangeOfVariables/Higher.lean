@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Local.Reflection
 public import TauCeti.Analysis.Sobolev.Local.Wkp
-public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
+public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Sobolev.Local.Coordinates
