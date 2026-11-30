@@ -50,8 +50,10 @@ commutative ring.
   of the linear coefficient of one factor times the constant coefficients of the others.
 * `PowerSeries.coeff_succ_X_sub_C_mul` and `PowerSeries.coeff_zero_X_sub_C_mul`: the coefficients
   of `(X - a) * q`.
-* `PowerSeries.coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one`: factors congruent to `1` modulo
-  `X ^ (n + 1)` do not affect the `n`-th coefficient of a finite product.
+* `PowerSeries.X_pow_dvd_one_sub_C_mul_X_pow_sub_one` and
+  `PowerSeries.coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one`: `X ^ a ∣ (1 - C x * X ^ b) - 1`
+  for `a ≤ b`, and factors congruent to `1` modulo `X ^ (n + 1)` do not affect the `n`-th
+  coefficient of a finite product.
 * `PowerSeries.coeff_mul_prod_one_add_X_pow_of_lt`: multiplying by a finite product of factors
   `1 + X ^ d i` with `k < d i` does not change the `k`-th coefficient.
 * `PowerSeries.coeff_prod_sum_type`: the coefficients of a product over `σ ⊕ τ` of mapped factors
@@ -140,6 +142,12 @@ theorem coeff_succ_X_sub_C_mul (a : R) (q : R⟦X⟧) (m : ℕ) :
 theorem coeff_zero_X_sub_C_mul (a : R) (q : R⟦X⟧) :
     coeff 0 ((X - C a) * q) = -(a * coeff 0 q) := by
   rw [sub_mul, map_sub, coeff_zero_X_mul, coeff_C_mul, zero_sub]
+
+/-- For `a ≤ b`, the monomial factor `1 - C x * X ^ b` is congruent to `1` modulo `X ^ a`. -/
+theorem X_pow_dvd_one_sub_C_mul_X_pow_sub_one {a b : ℕ} (hab : a ≤ b) (x : R) :
+    (X : R⟦X⟧) ^ a ∣ (1 - C x * X ^ b) - 1 := by
+  rw [sub_sub_cancel_left, (commute_X_pow (C x) b).eq, ← mul_neg]
+  exact dvd_mul_of_dvd_left (pow_dvd_pow X hab) _
 
 end Ring
 

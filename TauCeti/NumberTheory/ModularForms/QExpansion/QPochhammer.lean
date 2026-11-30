@@ -62,29 +62,12 @@ private theorem qExpansion_shiftedQPochhammerFun_eq_prod_range_mul (hh : 0 < h) 
         (analyticAt_cuspFunction_shiftedQPochhammerFun hh hN c w)⟩
   have hmul : p = (∏ n ∈ Finset.range m, f n) * g := by
     ext τ
-    have hqN : ‖𝕢 h τ ^ N‖ < 1 := by
-      simpa [norm_pow] using norm_pow_lt_one (Function.Periodic.norm_qParam_lt_one hh τ.im_pos)
-        hN.ne'
-    have hsplit := tprod_one_sub_mul_pow_eq_qPochhammer_mul hqN (w * 𝕢 h τ ^ c) m
-    rw [qPochhammer_def] at hsplit
     change p.val τ = (((_root_.TauCeti.UpperHalfPlane.analyticAtCuspSubring h).subtype
       ((∏ n ∈ Finset.range m, f n) * g)) τ)
     rw [map_mul, map_prod]
-    simp only [Subring.subtype_apply, Pi.mul_apply, Finset.prod_apply, p, f, g,
-      shiftedQPochhammerFun_def]
-    have h0 : (∏' n : ℕ, (1 - w * 𝕢 h τ ^ (N * n + c))) =
-        ∏' n : ℕ, (1 - w * 𝕢 h τ ^ c * (𝕢 h τ ^ N) ^ n) :=
-      tprod_congr fun n ↦ by rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add]
-    have hp : (∏ n ∈ Finset.range m, (1 - w * 𝕢 h τ ^ (N * n + c))) =
-        ∏ n ∈ Finset.range m, (1 - w * 𝕢 h τ ^ c * (𝕢 h τ ^ N) ^ n) :=
-      Finset.prod_congr rfl fun n _ ↦ by
-        rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add]
-    have ht : (∏' n : ℕ, (1 - w * 𝕢 h τ ^ (N * n + (N * m + c)))) =
-        ∏' n : ℕ, (1 - w * 𝕢 h τ ^ c * (𝕢 h τ ^ N) ^ m * (𝕢 h τ ^ N) ^ n) :=
-      tprod_congr fun n ↦ by
-        congr 1; rw [← pow_mul, ← pow_mul, mul_assoc, mul_assoc, ← pow_add, ← pow_add]
-        exact congrArg (fun k ↦ w * 𝕢 h τ ^ k) (by ring)
-    rw [h0, hp, ht, hsplit]
+    simpa [Subring.subtype_apply, Pi.mul_apply, Finset.prod_apply, p, f, g] using
+      shiftedQPochhammerFun_eq_prod_range_mul hN c m w
+        (Function.Periodic.norm_qParam_lt_one hh τ.im_pos)
   have hhom := congrArg (_root_.TauCeti.UpperHalfPlane.qExpansionRingHom h) hmul
   rw [map_mul, map_prod] at hhom
   simp only [_root_.TauCeti.UpperHalfPlane.qExpansionRingHom_apply, p, f, g] at hhom

@@ -177,10 +177,8 @@ theorem aeval_mem_range_intCast {L : Type*} [Field L] [CharZero L]
   obtain ⟨q, hq⟩ := IntermediateField.mem_bot.mp ((IsGalois.mem_bot_iff_fixed x).mpr hfix)
   have hqL : algebraMap ℚ L q = Polynomial.aeval ζ P := by
     rw [IsScalarTower.algebraMap_apply ℚ K L, IntermediateField.algebraMap_apply, hq, hx_val]
-  have hintL : IsIntegral ℤ (Polynomial.aeval ζ P) := by
-    rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum, Polynomial.sum_def]
-    exact IsIntegral.sum _ fun i _ ↦
-      (isIntegral_intCast _).mul ((hζ.isIntegral (NeZero.pos N)).pow i)
+  have hintL : IsIntegral ℤ (Polynomial.aeval ζ P) :=
+    adjoin_le_integralClosure (hζ.isIntegral (NeZero.pos N)) (P.aeval_mem_adjoin_singleton ℤ ζ)
   let _ : IsIntegrallyClosed ℤ := GCDMonoid.toIsIntegrallyClosed
   obtain ⟨m, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp <|
     (isIntegral_algebraMap_iff (R := ℤ) (A := ℚ) (B := L)).mp (hqL.symm ▸ hintL)

@@ -219,7 +219,7 @@ theorem prod_comp_siegelFunction_zmod_pow_twelve_mul_smul {M : Type*} [CommMonoi
         H (siegelFunction (fun i ↦ ((v i).val : ℝ) / N) τ ^ (12 * k)) := by
   let e := Matrix.SpecialLinearGroup.toLin'
     (Matrix.SpecialLinearGroup.map (Int.castRingHom (ZMod N)) γ).transpose
-  exact Finset.prod_univ_erase_equiv e.toEquiv (map_zero e)
+  exact e.toEquiv.prod_univ_erase (map_zero e)
     (fun v ↦ H (siegelFunction (fun i ↦ ((v i).val : ℝ) / N) ↑(γ • τ) ^ (12 * k)))
     (fun w ↦ H (siegelFunction (fun i ↦ ((w i).val : ℝ) / N) τ ^ (12 * k)))
     fun v _ ↦ by

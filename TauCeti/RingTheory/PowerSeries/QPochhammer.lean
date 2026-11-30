@@ -37,21 +37,12 @@ namespace TauCeti
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
-private theorem hasEval_C_mul_X_pow {R : Type*} [CommRing R] [UniformSpace R]
-    [DiscreteUniformity R] (x : R) {c : ℕ} (hc : c ≠ 0) :
-    letI := PowerSeries.WithPiTopology.instTopologicalSpace (R := R)
-    PowerSeries.HasEval (PowerSeries.C x * PowerSeries.X ^ c) := by
-  open scoped PowerSeries.WithPiTopology in
-  obtain ⟨c', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hc
-  rw [pow_succ, ← mul_assoc]
-  exact PowerSeries.HasEval.mul_left _ PowerSeries.HasEval.X
-
 private noncomputable def shiftedQPochhammerPos {R : Type*} [CommRing R] {N : ℕ} (hN : N ≠ 0)
     {c : ℕ} (hc : c ≠ 0) (x : R) : PowerSeries R :=
   letI : UniformSpace R := ⊥
   haveI : DiscreteUniformity R := ⟨rfl⟩
   open scoped PowerSeries.WithPiTopology in
-  PowerSeries.aeval (hasEval_C_mul_X_pow x hc)
+  PowerSeries.aeval (PowerSeries.HasEval.C_mul_X_pow x hc)
     ((integralQPochhammer R).map (PowerSeries.expand N hN).toRingHom)
 
 /-- The formal shifted `q`-Pochhammer power series over a commutative ring `R`. For `0 < N`, it is
@@ -74,7 +65,7 @@ private theorem coeff_shiftedQPochhammerPos_eq_coeff_prod_range {N : ℕ} (hN : 
   have : DiscreteUniformity R := ⟨rfl⟩
   open scoped PowerSeries.WithPiTopology in
   let a : PowerSeries R := PowerSeries.C x * PowerSeries.X ^ c
-  let ha := hasEval_C_mul_X_pow x hc
+  let ha := PowerSeries.HasEval.C_mul_X_pow x hc
   let φ : PowerSeries R →+* PowerSeries R := (PowerSeries.expand N hN).toRingHom
   let P : Polynomial (PowerSeries R) :=
     qPochhammer Polynomial.X (Polynomial.C (PowerSeries.X ^ N)) K
@@ -157,8 +148,8 @@ theorem coeff_shiftedQPochhammerSeries_eq_coeff_prod_range {N : ℕ} (hN : 0 < N
       simp only [Finset.mem_range, not_lt] at h1 h2
       omega
     rcases hnK with rfl
-    have hmNK : m + 1 ≤ N * n + 0 := by nlinarith
-    simpa using dvd_mul_of_dvd_right (pow_dvd_pow PowerSeries.X hmNK) (-PowerSeries.C x)
+    simpa only [add_zero] using PowerSeries.X_pow_dvd_one_sub_C_mul_X_pow_sub_one
+      (by nlinarith : m + 1 ≤ N * n + 0) x
   · simp only [shiftedQPochhammerSeries, hN0, hc, ↓reduceDIte]
     exact coeff_shiftedQPochhammerPos_eq_coeff_prod_range hN0 hc x hmK
 
@@ -201,14 +192,6 @@ theorem shiftedQPochhammerSeries_zero (N c : ℕ) :
   ext m
   simp [coeff_shiftedQPochhammerSeries]
 
-private theorem X_pow_dvd_one_sub_C_mul_X_pow_sub_one {N : ℕ} (hN : 0 < N) (c : ℕ) (x : R)
-    {m n : ℕ} (hn : m + 1 ≤ n) :
-    PowerSeries.X ^ (m + 1) ∣ (1 - PowerSeries.C x * PowerSeries.X ^ (N * n + c)) - 1 := by
-  have hm : m + 1 ≤ N * n + c := by
-    have := Nat.mul_le_mul hN hn
-    omega
-  simpa using dvd_mul_of_dvd_right (pow_dvd_pow PowerSeries.X hm) (-PowerSeries.C x)
-
 open scoped PowerSeries.WithPiTopology in
 /-- For `0 < N` and any topology on `R`, `shiftedQPochhammerSeries N c x` is the infinite product
 `∏_{n ≥ 0} (1 - C x * X ^ (N * n + c))` in the coefficientwise topology. -/
@@ -222,8 +205,9 @@ theorem hasProd_shiftedQPochhammerSeries [TopologicalSpace R] {N : ℕ} (hN : 0 
     rw [coeff_shiftedQPochhammerSeries, PowerSeries.coeff_mk]
   rw [h]
   exact PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one (fun m ↦ Finset.range (m + 1))
-    fun _ _ hn ↦ X_pow_dvd_one_sub_C_mul_X_pow_sub_one hN c x
-      (by simpa [Finset.mem_range, not_lt] using hn)
+    fun m n hn ↦ PowerSeries.X_pow_dvd_one_sub_C_mul_X_pow_sub_one (by
+      have := Nat.mul_le_mul hN (by simpa [Finset.mem_range, not_lt] using hn : m + 1 ≤ n)
+      omega) x
 
 /-- Splitting off the first `k` factors of `shiftedQPochhammerSeries N c x` for `0 < N`. -/
 theorem shiftedQPochhammerSeries_eq_prod_range_mul {N : ℕ} (hN : 0 < N) (c k : ℕ) (x : R) :

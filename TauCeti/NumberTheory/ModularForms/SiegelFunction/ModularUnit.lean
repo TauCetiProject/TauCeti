@@ -9,7 +9,9 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionFiel
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Asymptotics
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Congruence
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Data.ZMod.Divisibility
 import TauCeti.LinearAlgebra.Matrix.Divisibility
+import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -60,25 +62,6 @@ variable {N : ℕ} {ι : Type*} {s : Finset ι} {a : ι → Fin 2 → ℤ} {m : 
 
 /-! ### The product on the upper half-plane -/
 
-/-- The parameter `a / N` multiplied on the right by `γ` is `(a γ) / N`. -/
-private theorem vecMul_map_div (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
-    (fun j ↦ (a j : ℝ) / N) ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ) =
-      fun j ↦ ((a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j : ℝ) / N := by
-  ext j
-  simp only [vecMul, dotProduct, Fin.sum_univ_two, map_apply, eq_intCast]
-  push_cast
-  ring
-
-/-- A numerator outside `N ℤ²` gives a parameter outside `ℤ²`. -/
-private theorem div_ne_intCast [NeZero N] {a : Fin 2 → ℤ} (ha : ¬ ∀ j, (N : ℤ) ∣ a j)
-    (t : Fin 2 → ℤ) : (fun j ↦ (a j : ℝ) / N) ≠ fun j ↦ (t j : ℝ) := by
-  intro h
-  refine ha fun j ↦ ⟨t j, ?_⟩
-  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have := congrFun h j
-  rw [div_eq_iff hN] at this
-  exact_mod_cast this.trans (mul_comm _ _)
-
 /-- Right multiplication by `γ ∈ SL(2, ℤ)` keeps a numerator outside `N ℤ²`. -/
 private theorem not_forall_dvd_vecMul {a : Fin 2 → ℤ} (ha : ¬ ∀ j, (N : ℤ) ∣ a j)
     (γ : SL(2, ℤ)) : ¬ ∀ j, (N : ℤ) ∣ (a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j :=
@@ -92,7 +75,9 @@ private theorem mdifferentiable_prod_siegelFunction [NeZero N]
   refine DifferentiableOn.congr
     (f := fun z : ℂ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) z ^ m i)
     (DifferentiableOn.fun_finsetProd fun i hi ↦ (differentiableOn_siegelFunction _).zpow
-      (.inl fun z hz ↦ siegelFunction_ne_zero (div_ne_intCast (ha i hi)) hz)) fun z hz ↦ ?_
+      (.inl fun z hz ↦ mt (siegelFunction_div_eq_zero_iff (a i) hz).mp fun h ↦
+        ha i hi fun j ↦ (ZMod.intCast_zmod_eq_zero_iff_dvd (a i j) N).mp (congrFun h j)))
+    fun z hz ↦ ?_
   simp [Function.comp_apply, ofComplex_apply_of_im_pos hz]
 
 /-- The product `∏ g_{aᵢ/N}^{mᵢ}` is `O(exp (c Im τ))` at `i∞` for some real `c`. -/
@@ -106,8 +91,11 @@ private theorem exists_isBigO_prod_siegelFunction [NeZero N]
   | insert i s hi ih =>
     obtain ⟨c, hc⟩ := ih fun k hk ↦ ha k (Finset.mem_insert_of_mem hk)
     refine ⟨-(Real.pi * m i * bernoulliFun 2 (Int.fract ((a i 0 : ℝ) / N))) + c,
-      ((isBigO_siegelFunction_zpow (div_ne_intCast
-      (ha i (Finset.mem_insert_self i s))) (m i)).mul hc).congr (fun τ ↦ ?_) fun τ ↦ ?_⟩
+      ((isBigO_siegelFunction_zpow (not_exists.mp
+        ((TauCeti.exists_div_eq_intCast_iff_zmod_eq_zero (K := ℝ) (NeZero.ne N) (a i)).not.mpr
+          fun h ↦ ha i (Finset.mem_insert_self i s) fun j ↦
+            (ZMod.intCast_zmod_eq_zero_iff_dvd (a i j) N).mp (congrFun h j))) (m i)).mul
+        hc).congr (fun τ ↦ ?_) fun τ ↦ ?_⟩
     · rw [Finset.prod_insert hi]
     · rw [← Real.exp_add, add_mul]
 
@@ -123,7 +111,7 @@ private theorem exists_prod_siegelFunction_div_zpow_smul (γ : SL(2, ℤ)) :
   have hε₀ : ε ≠ 0 := by rintro rfl; norm_num at hε12
   refine ⟨ε ^ ∑ i ∈ s, m i, by rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm,
     _root_.zpow_mul, zpow_natCast, hε12, _root_.one_zpow], fun τ ↦ ?_⟩
-  simp_rw [hε, vecMul_map_div, mul_zpow, Finset.prod_mul_distrib]
+  simp_rw [hε, Matrix.vecMul_div_map_intCast, mul_zpow, Finset.prod_mul_distrib]
   rw [Finset.prod_zpow_eq_zpow_sum_of_isUnit s (IsUnit.mk0 ε hε₀)]
 
 /-! ### The Kubert–Lang conditions under `SL(2, ℤ)` -/
@@ -266,7 +254,9 @@ theorem siegelMeromorphicFunction_ne_zero (h : IsSiegelUnitData N s a m) :
   have hτ := finitePart_siegelMeromorphicFunction_ofQuotient_mk h UpperHalfPlane.I
   rw [h0, MeromorphicFunction.finitePart_zero, Pi.zero_apply] at hτ
   refine (Finset.prod_ne_zero_iff.mpr fun i hi ↦ zpow_ne_zero _ <|
-    siegelFunction_ne_zero (div_ne_intCast (h.not_dvd i hi)) UpperHalfPlane.I.im_pos) hτ.symm
+    mt (siegelFunction_div_eq_zero_iff (a i) UpperHalfPlane.I.im_pos).mp fun hz ↦
+      h.not_dvd i hi fun j ↦ (ZMod.intCast_zmod_eq_zero_iff_dvd (a i j) N).mp (congrFun hz j))
+    hτ.symm
 
 /-- The Siegel modular unit is not zero exactly when the Kubert–Lang conditions hold. -/
 theorem siegelMeromorphicFunction_ne_zero_iff :

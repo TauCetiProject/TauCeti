@@ -75,8 +75,10 @@ expansion here of the function read in the scaling coordinate of the cusp.
   period `h` and period `d * h`.
 * `TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul`: meromorphy at `i∞` passes to a
   multiple of the period.
-* `TauCeti.UpperHalfPlane.laurentQExpansionRingHom`: the Laurent `q`-expansion as a ring
-  homomorphism on `meromorphicAtCuspSubring h`.
+* `TauCeti.UpperHalfPlane.laurentQExpansionRingHom` and
+  `TauCeti.UpperHalfPlane.laurentQExpansionRingHom_comp_inclusion`: the Laurent `q`-expansion as a
+  ring homomorphism on `meromorphicAtCuspSubring h`, and its compatibility with
+  `qExpansionRingHom h` along the subring inclusion.
 * `TauCeti.Subgroup.CuspDatum.laurentQExpansion_eq_upperHalfPlane_laurentQExpansion`: agreement
   with the Laurent expansion at a cusp of a Fuchsian group.
 
@@ -577,6 +579,15 @@ def laurentQExpansionRingHom (h : ℝ) : meromorphicAtCuspSubring h →+* Lauren
 @[simp]
 theorem laurentQExpansionRingHom_apply (h : ℝ) (f : meromorphicAtCuspSubring h) :
     laurentQExpansionRingHom h f = laurentQExpansion h f.val := (rfl)
+
+/-- Restricting `laurentQExpansionRingHom` to functions with analytic cusp functions agrees with
+`qExpansionRingHom` followed by `HahnSeries.ofPowerSeries`. -/
+theorem laurentQExpansionRingHom_comp_inclusion (h : ℝ) :
+    (laurentQExpansionRingHom h).comp
+        (Subring.inclusion (analyticAtCuspSubring_le_meromorphicAtCuspSubring h)) =
+      (HahnSeries.ofPowerSeries ℤ ℂ).comp (qExpansionRingHom h) := by
+  ext f
+  simp [laurentQExpansion_of_analyticAt (mem_analyticAtCuspSubring.mp f.property)]
 
 end TauCeti.UpperHalfPlane
 

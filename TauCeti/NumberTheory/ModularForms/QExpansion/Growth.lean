@@ -75,23 +75,14 @@ theorem meromorphicAt_cuspFunction_of_isBigO_exp (hh : 0 < h)
   have han : AnalyticAt ℂ (cuspFunction h fun τ ↦ 𝕢 h τ ^ n * f τ) 0 :=
     analyticAt_cuspFunction_zero_of_eventually_mdifferentiableAt hh
       (periodic_qParam_pow_mul_comp_ofComplex hper n) hhol' hbdd
-  have heq : cuspFunction h f =ᶠ[𝓝[≠] 0]
-      fun q ↦ (q ^ n)⁻¹ * cuspFunction h (fun τ ↦ 𝕢 h τ ^ n * f τ) q := by
-    filter_upwards [cuspFunction_qParam_pow_mul_eventuallyEq hh n f, self_mem_nhdsWithin]
-      with q hq hq0
-    rw [hq, inv_mul_cancel_left₀ (pow_ne_zero n hq0)]
-  exact ((analyticAt_id.pow n).meromorphicAt.inv.mul han.meromorphicAt).congr heq.symm
+  exact meromorphicAt_cuspFunction_of_qParam_pow_mul hh han.meromorphicAt
 
 /-- An `h`-periodic function whose cusp function is meromorphic at `q = 0` has exponential
 growth `O(exp (C · Im τ))` at `i∞`. -/
 theorem exists_isBigO_exp_of_meromorphicAt_cuspFunction (hh : 0 < h)
     (hper : Periodic (f ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0) :
     ∃ C : ℝ, f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-  obtain ⟨n, hn⟩ : ∃ n : ℕ,
-      ((-n : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction h f) 0 := by
-    cases meromorphicOrderAt (cuspFunction h f) 0 using WithTop.recTopCoe with
-    | top => exact ⟨0, le_top⟩
-    | coe m => exact ⟨(-m).toNat, WithTop.coe_le_coe.mpr (by omega)⟩
+  obtain ⟨n, hn⟩ := exists_neg_le_meromorphicOrderAt_cuspFunction h f
   have han := analyticAt_cuspFunction_qParam_pow_mul hf hn
   have hbdd : IsBoundedAtImInfty fun τ ↦ 𝕢 h τ ^ n * f τ := by
     refine ((han.continuousAt.tendsto.comp (qParam_tendsto_atImInfty hh)).isBigO_one ℝ).congr_left

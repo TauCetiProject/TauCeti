@@ -47,8 +47,9 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
 ## Main results
 
 * `PowerSeries.continuous_eval₂_of_continuous`: continuity in the admissible evaluation point.
-* `PowerSeries.eval₂_map` and `PowerSeries.eval₂_C_X`: evaluation of a mapped power series and
-  evaluating a power series at `X` through `PowerSeries.C`.
+* `PowerSeries.eval₂_map`, `PowerSeries.eval₂_C_X`, and `PowerSeries.HasEval.C_mul_X_pow`:
+  evaluation of a mapped power series, evaluating a power series at `X` through `PowerSeries.C`,
+  and evaluability of positive-degree monomials `C x * X ^ c`.
 * `PowerSeries.algHom_coe_eq_aeval`: any algebra map out of `A⟦X⟧`, continuous or not, restricts
   on polynomials to the polynomial evaluation at the image of `X`.
 * `PowerSeries.constantCoeff_polynomial_aeval`: the constant coefficient of a polynomial evaluated
@@ -116,6 +117,16 @@ theorem eval₂_C_X {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup
     simpa only [← monomial_eq_C_mul_X_pow] using
       hasSum_eval₂ WithPiTopology.continuous_C HasEval.X f
   exact hsum.unique (hasSum_of_monomials_self f)
+
+open scoped PowerSeries.WithPiTopology in
+/-- Any positive-degree monomial `C x * X ^ c` (`c ≠ 0`) can be evaluated in a power series
+ring over `R` when `R⟦X⟧` carries a linear topology. -/
+protected theorem HasEval.C_mul_X_pow {R : Type*} [CommRing R] [TopologicalSpace R]
+    [IsLinearTopology R⟦X⟧ R⟦X⟧] (x : R) {c : ℕ} (hc : c ≠ 0) :
+    HasEval (C x * X ^ c) := by
+  obtain ⟨c', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hc
+  rw [pow_succ, ← mul_assoc]
+  exact HasEval.mul_left _ HasEval.X
 
 section AlgHom
 

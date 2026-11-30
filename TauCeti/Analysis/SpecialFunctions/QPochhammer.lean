@@ -110,6 +110,7 @@ holomorphy argument is adapted from `Mathlib.NumberTheory.ModularForms.DedekindE
   (`TauCeti.tprod_one_sub_pow_succ_mul_eq_shiftedQPochhammerFun`,
   `TauCeti.tprod_one_sub_pow_succ_mul_inv_eq_shiftedQPochhammerFun`,
   `TauCeti.shiftedQPochhammerFun_eq_one_sub_mul_tprod`,
+  `TauCeti.shiftedQPochhammerFun_eq_prod_range_mul`,
   `TauCeti.shiftedQPochhammerFun_eq_one_sub_mul`),
   asymptotics near `0` (`TauCeti.isBigO_shiftedQPochhammerFun_sub_one`), and holomorphy on the open
   unit disc (`TauCeti.differentiableOn_shiftedQPochhammerFun`,
@@ -956,22 +957,34 @@ theorem multipliable_one_sub_mul_pow_mul_add {𝕜 : Type*} [NormedField 𝕜] [
   (multipliable_one_sub_mul_pow (q := z ^ N) (by simpa [norm_pow] using norm_pow_lt_one hz hN.ne')
     (w * z ^ c)).congr fun n ↦ by rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add, add_comm]
 
+/-- **General shift identity for `shiftedQPochhammerFun`**: for `0 < N` and `‖z‖ < 1`,
+splitting off the first `m` factors gives `shiftedQPochhammerFun N c w z =`
+`(∏ n ∈ Finset.range m, (1 - w * z ^ (N * n + c))) * shiftedQPochhammerFun N (N * m + c) w z`. -/
+theorem shiftedQPochhammerFun_eq_prod_range_mul {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
+    {N : ℕ} (hN : 0 < N) (c m : ℕ) (w : 𝕜) {z : 𝕜} (hz : ‖z‖ < 1) :
+    shiftedQPochhammerFun N c w z =
+      (∏ n ∈ Finset.range m, (1 - w * z ^ (N * n + c))) *
+        shiftedQPochhammerFun N (N * m + c) w z := by
+  have hq : ‖z ^ N‖ < 1 := by simpa [norm_pow] using norm_pow_lt_one hz hN.ne'
+  have h := tprod_one_sub_mul_pow_eq_qPochhammer_mul hq (w * z ^ c) m
+  rw [qPochhammer_def] at h
+  rw [shiftedQPochhammerFun_def, shiftedQPochhammerFun_def]
+  convert h using 1
+  · exact tprod_congr fun n ↦ by rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add, add_comm]
+  · congr 1
+    · exact Finset.prod_congr rfl fun n _ ↦ by
+        rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add, add_comm]
+    · exact tprod_congr fun n ↦ by
+        congr 1
+        rw [← pow_mul, ← pow_mul, mul_assoc, mul_assoc, ← pow_add, ← pow_add]
+        exact congrArg (fun k ↦ w * z ^ k) (by ring)
+
 /-- **Shift identity for `shiftedQPochhammerFun`**: for `0 < N` and `‖z‖ < 1`,
 `shiftedQPochhammerFun N c w z = (1 - w z^c) * shiftedQPochhammerFun N (N + c) w z`. -/
 theorem shiftedQPochhammerFun_eq_one_sub_mul {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
     {N : ℕ} (hN : 0 < N) (c : ℕ) (w : 𝕜) {z : 𝕜} (hz : ‖z‖ < 1) :
     shiftedQPochhammerFun N c w z = (1 - w * z ^ c) * shiftedQPochhammerFun N (N + c) w z := by
-  have hq : ‖z ^ N‖ < 1 := by simpa [norm_pow] using norm_pow_lt_one hz hN.ne'
-  have h := tprod_one_sub_mul_pow_eq_qPochhammer_mul hq (w * z ^ c) 1
-  simp only [qPochhammer_one, pow_one] at h
-  rw [shiftedQPochhammerFun_def, shiftedQPochhammerFun_def]
-  convert h using 1
-  · exact tprod_congr fun n ↦ by rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add, add_comm]
-  · congr 1
-    exact tprod_congr fun n ↦ by
-      congr 1
-      rw [← pow_mul, mul_assoc, mul_assoc, ← pow_add, ← pow_add]
-      exact congrArg (fun k ↦ w * z ^ k) (by ring)
+  simpa using shiftedQPochhammerFun_eq_prod_range_mul hN c 1 w hz
 
 /-- Reindexing `∏_{n ≥ 1} (1 - (z^N)^n (w z^c))` as the shifted `q`-Pochhammer product
 `shiftedQPochhammerFun N (N + c) w z`. -/

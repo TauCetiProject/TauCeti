@@ -83,9 +83,11 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `TauCeti.UpperHalfPlane.analyticAtCuspSubring`,
   `TauCeti.UpperHalfPlane.mem_analyticAtCuspSubring`,
   `TauCeti.UpperHalfPlane.qExpansionRingHom`,
-  `TauCeti.UpperHalfPlane.meromorphicAtCuspSubring`, and
-  `TauCeti.UpperHalfPlane.mem_meromorphicAtCuspSubring`: the subrings of functions `f : ℍ → ℂ`
-  whose cusp function is analytic or meromorphic at `0`, and the `q`-expansion ring homomorphism.
+  `TauCeti.UpperHalfPlane.meromorphicAtCuspSubring`,
+  `TauCeti.UpperHalfPlane.mem_meromorphicAtCuspSubring`, and
+  `TauCeti.UpperHalfPlane.analyticAtCuspSubring_le_meromorphicAtCuspSubring`: the subrings of
+  functions `f : ℍ → ℂ` whose cusp function is analytic or meromorphic at `0`, their inclusion,
+  and the `q`-expansion ring homomorphism.
 * `TauCeti.UpperHalfPlane.cuspFunction_pow` and `TauCeti.UpperHalfPlane.qExpansion_pow`: powers of
   functions with analytic cusp functions.
 * `TauCeti.UpperHalfPlane.periodic_qParam_comp_ofComplex`,
@@ -504,6 +506,11 @@ def UpperHalfPlane.qExpansionRingHom (h : ℝ) :
 theorem UpperHalfPlane.qExpansionRingHom_apply (h : ℝ)
     (f : UpperHalfPlane.analyticAtCuspSubring h) :
     UpperHalfPlane.qExpansionRingHom h f = qExpansion h f.val := (rfl)
+
+/-- Every function whose cusp function is analytic at `0` has a cusp function meromorphic at `0`. -/
+theorem UpperHalfPlane.analyticAtCuspSubring_le_meromorphicAtCuspSubring (h : ℝ) :
+    UpperHalfPlane.analyticAtCuspSubring h ≤ UpperHalfPlane.meromorphicAtCuspSubring h :=
+  fun _ hf ↦ hf.meromorphicAt
 
 end CuspFunction
 

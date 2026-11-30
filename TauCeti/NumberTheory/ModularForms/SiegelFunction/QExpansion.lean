@@ -588,11 +588,13 @@ private theorem meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul_of_
     (by have := NeZero.pos N; positivity : 0 < 12 * N) ?_
   have hpow_eq : (fun τ : ℍ ↦ F (γ • τ)) ^ (12 * N) =
       ∏ i ∈ s, (fun τ : ℍ ↦
-        siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ (12 * N)) ^ m i :=
-    funext fun τ ↦ by
-      simpa only [F, Pi.pow_apply, Finset.prod_apply] using
-        Finset.pow_prod_zpow_comm s
-          (fun i ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ)) m (12 * N)
+        siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ (12 * N)) ^ m i := by
+    have hF_prod : (fun τ : ℍ ↦ F (γ • τ)) =
+        ∏ i ∈ s, (fun τ : ℍ ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ)) ^ m i := by
+      ext τ; simp [F, Finset.prod_apply]
+    rw [hF_prod]
+    exact Finset.pow_prod_zpow_comm s
+      (fun i (τ : ℍ) ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ)) m (12 * N)
   rw [hpow_eq]
   exact meromorphicAt_cuspFunction_prod fun i _ ↦
     meromorphicAt_cuspFunction_zpow
@@ -666,11 +668,14 @@ theorem natCast_twelve_mul_mul_meromorphicOrderAt_cuspFunction_prod_siegelFuncti
       (∏ i ∈ s', siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i) ^ (12 * N)) =
       ∏ i ∈ s', (fun τ : ℍ ↦
         siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ (12 * N)) ^ m i := by
-    ext τ
-    rw [Finset.prod_apply]
-    exact (Finset.pow_prod_zpow_comm s'
-      (fun i ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ)) m (12 * N)).trans
-      (Finset.prod_congr rfl fun _ _ ↦ rfl)
+    have hF_prod : (fun τ : ℍ ↦
+        (∏ i ∈ s', siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i) ^ (12 * N)) =
+        (∏ i ∈ s', (fun τ : ℍ ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ)) ^ m i) ^
+          (12 * N) := by
+      ext τ; simp [Finset.prod_apply]
+    rw [hF_prod]
+    exact Finset.pow_prod_zpow_comm s'
+      (fun i (τ : ℍ) ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ)) m (12 * N)
   rw [← meromorphicOrderAt_cuspFunction_pow hmer (12 * N), Pi.pow_def, hpow_eq,
     meromorphicOrderAt_cuspFunction_prod s' fun i _ ↦ meromorphicAt_cuspFunction_zpow
       (meromorphicAt_cuspFunction_siegelFunction_div_pow_twelve_mul_smul N (a i) γ) (m i),

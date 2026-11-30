@@ -130,7 +130,7 @@ private theorem laurentQExpansion_siegelPolyCoeff_mem_range_intCast {N : ℕ} [N
       Equiv.piCongrRight ![Equiv.refl (ZMod N), (LinearEquiv.smulOfUnit u).toEquiv]
     have he (v : Fin 2 → ZMod N) : e v = ![v 0, (u : ZMod N) * v 1] := by
       ext i; fin_cases i <;> simp [e, LinearEquiv.smulOfUnit, Units.smul_def]
-    exact Finset.prod_univ_erase_equiv e (by simp [he])
+    exact e.prod_univ_erase (by simp [he])
       (fun v ↦ Polynomial.X - Polynomial.C
         (laurentQExpansionRingHom N (siegelPowerMem N ![v 0, (u : ZMod N) * v 1])))
       (fun w ↦ Polynomial.X - Polynomial.C (laurentQExpansionRingHom N (siegelPowerMem N w)))

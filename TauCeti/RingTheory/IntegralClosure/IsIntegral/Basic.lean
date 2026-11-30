@@ -386,20 +386,15 @@ theorem IsIntegral.map_of_adjoin_singleton {S R A B : Type*} [CommRing S] [CommR
     [IsScalarTower S R B] {g f : A} (hf : IsIntegral (Algebra.adjoin S ({g} : Set A)) f)
     (φ : A →+* B) (hφ : φ.comp (algebraMap S A) = algebraMap S B) (hg : IsIntegral R (φ g)) :
     IsIntegral R (φ f) := by
-  let _ : Algebra (Algebra.adjoin S ({g} : Set A)) B :=
-    (φ.comp (algebraMap (Algebra.adjoin S ({g} : Set A)) A)).toAlgebra
-  have hmem (y : Algebra.adjoin S ({g} : Set A)) : IsIntegral R (φ y.val) :=
-    Algebra.adjoin_induction (p := fun a _ ↦ IsIntegral R (φ a))
-      (fun _ hx ↦ by rwa [Set.mem_singleton_iff.mp hx])
-      (fun s ↦ by
-        rw [← RingHom.comp_apply, hφ, IsScalarTower.algebraMap_apply S R B]
-        exact isIntegral_algebraMap)
-      (fun _ _ _ _ ha hb ↦ by rw [map_add]; exact ha.add hb)
-      (fun _ _ _ _ ha hb ↦ by rw [map_mul]; exact ha.mul hb) y.property
-  obtain ⟨p, hp, hpf⟩ := hf
-  exact TauCeti.isIntegral_trans_common (P := Algebra.adjoin S ({g} : Set A))
-    (fun y ↦ by simpa [RingHom.algebraMap_toAlgebra] using hmem y)
-    ⟨p, hp, by rw [RingHom.algebraMap_toAlgebra, ← Polynomial.hom_eval₂, hpf, map_zero]⟩
+  let φₐ : A →ₐ[S] B := { φ with commutes' := RingHom.congr_fun hφ }
+  let P := Algebra.adjoin S ({g} : Set A)
+  let _ : Algebra P B := (φ.comp (algebraMap P A)).toAlgebra
+  have hmem (y : P) : IsIntegral R (algebraMap P B y) :=
+    Algebra.adjoin_le (R := S) (A := B) (S := (integralClosure R B).restrictScalars S)
+      (Set.singleton_subset_iff.mpr hg)
+      (AlgHom.map_adjoin_singleton φₐ g ▸
+        (Subalgebra.mem_map (f := φₐ)).mpr ⟨y.val, y.property, rfl⟩)
+  exact TauCeti.isIntegral_trans_common hmem (IsIntegral.map_of_comp_eq (RingHom.id P) φ rfl hf)
 
 /-- **If `y ^ 2 + b * y + c = 0` with `b` and `c` integral over `R` and commuting with each other,
 then `y` is integral over `R`.**
