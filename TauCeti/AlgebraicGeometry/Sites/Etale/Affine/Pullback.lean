@@ -133,14 +133,26 @@ variable [(f.affineEtaleSourceBaseChange.sheafPushforwardContinuous A
   Y.affineEtaleSourceTopology X.affineEtaleSourceTopology).IsRightAdjoint]
 variable [(f.smallEtalePushforward A).IsRightAdjoint]
 
-local notation "leftAdj" =>
-  Adjunction.ofNatIsoRight
-    (Adjunction.comp
-      (CategoryTheory.Equivalence.toAdjunction (CategoryTheory.Equivalence.symm (eY)))
-      (f.affineEtaleSourceBaseChange.sheafAdjunctionContinuous A _ _))
+/-- Restricting to affine sources and then taking affine-source inverse image is left adjoint to
+affine-source direct image followed by the dense-subsite extension, identified through
+`affineEtaleSourceExtendPushforwardIso` with extension followed by small étale direct image. -/
+noncomputable def affineEtaleSourceRestrictPullbackAdjunction :
+    Y.affineEtaleSource.ι.sheafPushforwardContinuous A Y.affineEtaleSourceTopology
+      Y.smallEtaleTopology ⋙
+        f.affineEtaleSourceBaseChange.sheafPullback A Y.affineEtaleSourceTopology
+          X.affineEtaleSourceTopology ⊣
+    (eX).functor ⋙ f.smallEtalePushforward A :=
+  ((eY).symm.toAdjunction.comp
+    (f.affineEtaleSourceBaseChange.sheafAdjunctionContinuous A _ _)).ofNatIsoRight
     (f.affineEtaleSourceExtendPushforwardIso A)
-local notation "rightAdj" => Adjunction.comp (f.smallEtaleAdjunction A)
-  (CategoryTheory.Equivalence.toAdjunction (CategoryTheory.Equivalence.symm (eX)))
+
+/-- Small étale inverse image followed by restriction to affine sources is left adjoint to the
+dense-subsite extension followed by small étale direct image. -/
+noncomputable def smallEtalePullbackRestrictAdjunction :
+    f.smallEtalePullback A ⋙ X.affineEtaleSource.ι.sheafPushforwardContinuous A
+      X.affineEtaleSourceTopology X.smallEtaleTopology ⊣
+    (eX).functor ⋙ f.smallEtalePushforward A :=
+  (f.smallEtaleAdjunction A).comp (eX).symm.toAdjunction
 
 /-- The square of small étale and affine-source sheaf inverse images commutes up to
 a natural isomorphism for an affine morphism. -/
@@ -151,14 +163,16 @@ noncomputable def affineEtaleSourceRestrictPullbackIso :
           X.affineEtaleSourceTopology ≅
     f.smallEtalePullback A ⋙ X.affineEtaleSource.ι.sheafPushforwardContinuous A
       X.affineEtaleSourceTopology X.smallEtaleTopology :=
-  Adjunction.leftAdjointUniq leftAdj rightAdj
+  (f.affineEtaleSourceRestrictPullbackAdjunction A).leftAdjointUniq
+    (f.smallEtalePullbackRestrictAdjunction A)
 
 /-- Under adjunction, the inverse-image comparison is the unit of the small étale
 inverse image followed by restriction to affine sources. -/
 theorem affineEtaleSourceRestrictPullbackIso_homEquiv
     (F : Sheaf Y.smallEtaleTopology A) :
-    Adjunction.homEquiv leftAdj _ _ ((f.affineEtaleSourceRestrictPullbackIso A).hom.app F) =
-      (Adjunction.unit rightAdj).app F :=
-  Adjunction.homEquiv_leftAdjointUniq_hom_app leftAdj rightAdj F
+    (f.affineEtaleSourceRestrictPullbackAdjunction A).homEquiv _ _
+        ((f.affineEtaleSourceRestrictPullbackIso A).hom.app F) =
+      (f.smallEtalePullbackRestrictAdjunction A).unit.app F :=
+  Adjunction.homEquiv_leftAdjointUniq_hom_app _ _ F
 
 end AlgebraicGeometry.Scheme.Hom
