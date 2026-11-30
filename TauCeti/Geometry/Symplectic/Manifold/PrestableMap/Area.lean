@@ -94,7 +94,7 @@ private theorem map_normalizationClass_eq_smul_sum
   exact Finset.sum_congr rfl fun i _ ↦ by
     rw [← (e i).mapFundamentalClass_complexHomologicalOrientation_comp, harea]
     -- The base point of the sphere `u ∘ ι_i ∘ e i` is `u ⟨i, e i ∞⟩` by evaluation.
-    rfl
+    simp only [ContinuousMap.comp_apply, Diffeomorph.coe_toHomeomorph, ContinuousMap.coe_mk]
 
 /-- There is a homomorphism `P` on `H₂(M; ℤ)` and a sign `ε = ±1` such that `P` is `ε` times the
 area on the class `w_*[S²]` of every sphere `w`: the integrals of `φ` over spheres factor through

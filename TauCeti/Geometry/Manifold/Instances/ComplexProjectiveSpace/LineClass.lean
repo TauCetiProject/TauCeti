@@ -97,7 +97,8 @@ sphere, the form in which the results on families of holomorphic spheres take it
 private theorem comp_sigmaMk_comp_toHomeomorph (i : ι) :
     (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp ((e i).toHomeomorph : C(OnePoint ℂ, C i)) =
       ⟨fun x ↦ u ⟨i, e i x⟩, (contMDiff_comp e hu i).continuous⟩ :=
-  ContinuousMap.ext fun _ ↦ rfl
+  ContinuousMap.ext fun _ ↦ by
+    simp only [ContinuousMap.comp_apply, Diffeomorph.coe_toHomeomorph, ContinuousMap.coe_mk]
 
 end Components
 
@@ -173,8 +174,7 @@ theorem exists_injective_and_forall_eq_of_normalizationClass_eq :
   obtain ⟨A, hA, hline⟩ := exists_eq_map_of_normalizationClass_eq e hu hv h hi
   obtain ⟨x, rfl⟩ := (e i).surjective z
   obtain ⟨x', rfl⟩ := (e i).surjective z'
-  -- `Diffeomorph.surjective` produces the points `(e i).toEquiv x`, which are `e i x` by
-  -- definition of the coercion of a diffeomorphism.
+  simp only [Diffeomorph.coe_toEquiv] at hzz' ⊢
   have hx : homeomorphProjectivization (n + 1) (u ⟨i, e i x⟩) =
       homeomorphProjectivization (n + 1) (u ⟨i, e i x'⟩) :=
     congrArg _ hzz'
