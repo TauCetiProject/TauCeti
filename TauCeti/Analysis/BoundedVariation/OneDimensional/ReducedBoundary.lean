@@ -27,13 +27,12 @@ set.
 ## Proof
 
 The perimeter of `s` in an open set `U` is the number of essential boundary points in `U`
-(`TauCeti.Real.perimeter_eq_encard_essentialBoundary_inter`), and on open subsets of `Ω` the
-perimeter measure is the perimeter. Replacing `s` by `s ∩ Ω`, which changes neither the perimeter
-in open subsets of `Ω` nor the essential boundary points in `Ω`, this holds when `s` is only
-null-measurable on `Ω` (`TauCeti.Real.variationMeasure_preimage_eq_encard`). So the essential
-boundary is locally finite in `Ω`, and a small ball around a point of `Ω` meets it at most in its
-centre. If the centre is not an essential boundary point, the perimeter measure of the ball
-vanishes, while every point of the reduced boundary charges each closed ball around it
+(`TauCeti.Real.perimeter_eq_encard_essentialBoundary_inter_of_le`, which needs `s` null-measurable
+only on an open set containing `U`), and on open subsets of `Ω` the perimeter measure is the
+perimeter (`TauCeti.Real.variationMeasure_preimage_eq_encard`). So the essential boundary is
+locally finite in `Ω`, and a small ball around a point of `Ω` meets it at most in its centre. If
+the centre is not an essential boundary point, the perimeter measure of the ball vanishes, while
+every point of the reduced boundary charges each closed ball around it
 (`TauCeti.variationMeasure_preimage_closedBall_ne_zero`). If it is one, the ball has perimeter
 measure `1` and the punctured ball `0`, so the centre is an atom of the perimeter measure; the
 perimeter measure is concentrated on the reduced boundary (`TauCeti.ae_mem_reducedBoundary`), so
@@ -64,21 +63,6 @@ namespace TauCeti.Real
 
 variable {s : Set ℝ} {Ω : Opens ℝ} {x : ℝ}
 
-/-- The perimeter of `s` in an open `U ⊆ Ω` is the number of essential boundary points of `s` in
-`U`, for `s` null-measurable on `Ω`. -/
-private theorem perimeter_eq_encard_of_le (hs : NullMeasurableSet s (volume.restrict Ω))
-    {U : Opens ℝ} (hU : U ≤ Ω) :
-    perimeter volume U s = (essentialBoundary volume s ∩ U).encard := by
-  have hs' : NullMeasurableSet (s ∩ Ω) :=
-    (nullMeasurableSet_restrict Ω.isOpen.measurableSet.nullMeasurableSet).1 hs
-  have hUΩ : (U : Set ℝ) ⊆ Ω := SetLike.coe_subset_coe.mpr hU
-  rw [perimeter_congr_of_inter_eq (t := s ∩ Ω) (by rw [inter_assoc, inter_eq_right.mpr hUΩ]),
-    perimeter_eq_encard_essentialBoundary_inter hs']
-  congr 2
-  ext y
-  exact and_congr_left fun hy ↦
-    mem_essentialBoundary_inter_iff_of_mem_nhds (Ω.isOpen.mem_nhds (hUΩ hy))
-
 /-- **The perimeter measure counts essential boundary points.** For `s` null-measurable and of
 locally finite perimeter in `Ω`, the perimeter measure of `s` in `Ω` gives an open set `U ⊆ Ω`
 the number of essential boundary points of `s` in `U`. -/
@@ -88,7 +72,8 @@ theorem variationMeasure_preimage_eq_encard (hs : NullMeasurableSet s (volume.re
     {U : Opens ℝ} (hU : U ≤ Ω) :
     variationMeasure volume Ω (s.indicator 1) ((↑) ⁻¹' (U : Set ℝ)) =
       (essentialBoundary volume s ∩ U).encard := by
-  rw [variationMeasure_indicator_preimage_coe hs hfin hU, perimeter_eq_encard_of_le hs hU]
+  rw [variationMeasure_indicator_preimage_coe hs hfin hU,
+    perimeter_eq_encard_essentialBoundary_inter_of_le hs hU]
 
 /-- Near a point of `Ω`, a set of locally finite perimeter in `Ω` has a ball inside `Ω` meeting its
 essential boundary at most in the centre. -/
@@ -101,7 +86,8 @@ private theorem exists_ball_essentialBoundary_inter_subset
   obtain ⟨U, hxU, hU⟩ := hfin {x} isCompact_singleton (singleton_subset_iff.mpr hx)
   have hF : (essentialBoundary volume s ∩ ((U : Set ℝ) ∩ Ω)).Finite := by
     refine encard_lt_top_iff.mp (lt_top_iff_ne_top.mpr fun h ↦ hU (top_le_iff.mp ?_))
-    rw [← ENat.toENNReal_top, ← h, ← Opens.coe_inf, ← perimeter_eq_encard_of_le hs inf_le_right]
+    rw [← ENat.toENNReal_top, ← h, ← Opens.coe_inf,
+      ← perimeter_eq_encard_essentialBoundary_inter_of_le hs inf_le_right]
     exact perimeter_mono inf_le_left
   obtain ⟨ρ, hρ, hball⟩ := Metric.isOpen_iff.mp
     ((U.isOpen.inter Ω.isOpen).inter (hF.sdiff (t := {x})).isClosed.isOpen_compl) x
