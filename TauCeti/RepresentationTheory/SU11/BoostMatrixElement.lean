@@ -22,8 +22,10 @@ import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 The function `𝔓^τ_{mn}(cosh t)` of Vilenkin–Klimyk (*Representation of Lie Groups and Special
 Functions*, Vol. 1, §6.5.1 (1)–(4), p. 311, and §6.5.4 (1), p. 314) is the matrix element of the
 boost `[[cosh(t/2), sinh(t/2)], [sinh(t/2), cosh(t/2)]]` in the circle model
-of the principal series. It is defined here as a function of `t ∈ ℝ`, for every degree `τ ∈ ℂ` and
-real indices `m`, `n`, by the circle integral
+of the principal series; that interpretation requires the two indices `m`, `n` to lie in the
+same weight lattice, both in `ℤ` or both in `ℤ + 1/2`. It is defined here as a function of
+`t ∈ ℝ`, for every degree `τ ∈ ℂ` and arbitrary real indices `m`, `n`, by the integral over the
+fixed interval `[0, 2π]`
 
 `𝔓^τ_{mn}(cosh t) = (2π)⁻¹ ∫₀^{2π} A(θ)^{τ+n} A(-θ)^{τ-n} e^{i(m-n)θ} dθ`,
 `A(θ) = cosh(t/2) + sinh(t/2) e^{iθ}`.
@@ -68,14 +70,16 @@ local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 /-- Vilenkin–Klimyk's `𝔓^τ_{mn}(cosh t)` as a function of `t`:
 `(2π)⁻¹ ∫₀^{2π} (cosh(t/2) + sinh(t/2) e^{iθ})^{τ+n} (cosh(t/2) + sinh(t/2) e^{-iθ})^{τ-n}
-e^{i(m-n)θ} dθ`, with principal complex powers of bases of positive real part. -/
+e^{i(m-n)θ} dθ`, with principal complex powers of bases of positive real part. It is the
+principal-series matrix element when `m`, `n` are both in `ℤ` or both in `ℤ + 1/2`; for other real
+indices it is just this integral over `[0, 2π]`. -/
 noncomputable def boostMatrixElement (τ : ℂ) (m n t : ℝ) : ℂ :=
   ((2 * π : ℝ) : ℂ)⁻¹ * ∫ θ in (0 : ℝ)..2 * π,
     ((Real.cosh (t / 2) : ℂ) + Real.sinh (t / 2) * exp ((θ : ℂ) * I)) ^ (τ + n) *
       ((Real.cosh (t / 2) : ℂ) + Real.sinh (t / 2) * exp (-((θ : ℂ) * I))) ^ (τ - n) *
       exp (((m - n : ℝ) : ℂ) * θ * I)
 
-/-- The defining circle integral of `boostMatrixElement`. -/
+/-- The defining integral of `boostMatrixElement` over the interval `[0, 2π]`. -/
 theorem boostMatrixElement_def (τ : ℂ) (m n t : ℝ) :
     boostMatrixElement τ m n t =
       ((2 * π : ℝ) : ℂ)⁻¹ * ∫ θ in (0 : ℝ)..2 * π,
@@ -98,8 +102,8 @@ theorem exp_neg_abs_le_re_cosh_add_sinh_mul (t : ℝ) {z : ℂ} (hz : ‖z‖ �
   simp only [add_re, ofReal_re, re_ofReal_mul]
   linarith [neg_abs_le (Real.sinh (t / 2) * z.re)]
 
-/-- On the unit circle the base `cosh(t/2) + sinh(t/2) z` lies in the slit plane, so its complex
-powers are the principal ones and are analytic in the exponent. -/
+/-- On the closed unit disc the base `cosh(t/2) + sinh(t/2) z` lies in the slit plane, so its
+complex powers are the principal ones and are analytic in the exponent. -/
 theorem cosh_add_sinh_mul_mem_slitPlane (t : ℝ) {z : ℂ} (hz : ‖z‖ ≤ 1) :
     (Real.cosh (t / 2) : ℂ) + Real.sinh (t / 2) * z ∈ slitPlane :=
   Or.inl ((Real.exp_pos _).trans_le (exp_neg_abs_le_re_cosh_add_sinh_mul t hz))
