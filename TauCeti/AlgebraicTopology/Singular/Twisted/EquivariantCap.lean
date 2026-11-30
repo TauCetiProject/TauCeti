@@ -417,9 +417,9 @@ private theorem coinvariantsTensor_map_tensorLeft_map_comp_isoTwisted_hom :
     ← MonoidHom.coinvariantsTensorChainMap_id γ, hγ', h, Category.assoc]
 
 include hγ in
-/-- **Naturality of the twisted chain map of a quotient pair.** Let `(X, A) ⟶ (Q, Q₀)`,
-`(X', A') ⟶ (Q', Q'₀)`, `Y ⟶ Z` and `Y' ⟶ Z'` be quotient covers for actions of `G`, let
-`e : X ⟶ X'` be equivariant and lie over a map of pairs `b : (Q, Q₀) ⟶ (Q', Q'₀)`, and let
+/-- **Naturality of the twisted chain map of a quotient pair.** Let `(X, A) ⟶ (B, B₀)`,
+`(X', A') ⟶ (B', B'₀)`, `Y ⟶ Z` and `Y' ⟶ Z'` be quotient covers for actions of `G`, let
+`e : X ⟶ X'` be equivariant and lie over a map of pairs `b : (B, B₀) ⟶ (B', B'₀)`, and let
 `y : Y ⟶ Y'` be equivariant and lie over `z : Z ⟶ Z'`. Let `α : C(X, A; k) ⟶ C(X', A'; k)` and
 `γ : C(Y; k) ⟶ C(Y'; k)` be equivariant chain maps pushing the classes of chains forward along `e`
 and along `y`, and let `f : C(X, A; k) ⟶ (k_χ ⊗ C(Y; k))[n]` and
@@ -427,7 +427,7 @@ and along `y`, and let `f : C(X, A; k) ⟶ (k_χ ⊗ C(Y; k))[n]` and
 `α ≫ f' = f ≫ (k_χ ⊗ γ)[n]`, such as equivariant cap products with cocycles related by pull-back
 along `e`. Then the twisted chain maps they induce
 (`TopPair.coinvariantsTwistedChainMap`) commute with the pushforwards: the relative pushforward
-`C(Q, Q₀; L_D) ⟶ C(Q', Q'₀; L_D)` along `b` and the pushforward
+`C(B, B₀; L_D) ⟶ C(B', B'₀; L_D)` along `b` and the pushforward
 `C(Z; L_{D ⊗ k_χ})[n] ⟶ C(Z'; L_{D ⊗ k_χ})[n]` along `z`, each after the comparison of the local
 system associated to `D ⊗ k_χ` or `D` with its pull-back
 (`IsQuotientCoveringMap.associatedLocalSystemMapOver`). -/
