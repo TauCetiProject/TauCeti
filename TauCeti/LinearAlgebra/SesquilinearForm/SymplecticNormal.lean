@@ -128,7 +128,7 @@ theorem mk_mem_isotropicReductionSubspace_iff (W : Submodule K V)
   exact and_iff_left v.property
 
 /-- If `X ≤ Xᗮ`, the pullback of any submodule of the orthogonal quotient contains `X`. -/
-theorem le_map_comap_orthogonalQuotient {B : V →ₗ[K] V →ₗ[K] Q} {X : Submodule K V}
+theorem le_map_comap_symplecticNormal {B : V →ₗ[K] V →ₗ[K] Q} {X : Submodule K V}
     (hX : X ≤ X.orthogonalBilin B) (U : Submodule K (B.SymplecticNormal X)) :
     X ≤ (U.comap (X.comap (X.orthogonalBilin B).subtype).mkQ).map
       (X.orthogonalBilin B).subtype := by

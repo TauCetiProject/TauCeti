@@ -46,7 +46,7 @@ theorem IsMaxIsotropic.map_comap_orthogonalQuotient {hX : Q.IsTotallyIsotropic X
   let D := X.orthogonalBilin Q.polarBilin
   let p := (X.comap D.subtype).mkQ
   let S := (U.comap p).map D.subtype
-  have hXS : X ≤ S := LinearMap.le_map_comap_orthogonalQuotient hX.le_orthogonal_polarBilin U
+  have hXS : X ≤ S := LinearMap.le_map_comap_symplecticNormal hX.le_orthogonal_polarBilin U
   have hS : Q.IsTotallyIsotropic S := by
     apply isTotallyIsotropic_restrict_iff.mp
     rw [← Q.orthogonalQuotientForm_comp_mkQ X hX]
@@ -87,7 +87,7 @@ theorem le_isotropicReductionLift (hX : Q.IsTotallyIsotropic X)
     (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces) :
     X ≤ (Q.isotropicReductionLift hX U : Submodule R V) := by
   rw [coe_isotropicReductionLift]
-  exact LinearMap.le_map_comap_orthogonalQuotient hX.le_orthogonal_polarBilin U
+  exact LinearMap.le_map_comap_symplecticNormal hX.le_orthogonal_polarBilin U
 
 /-- A maximal isotropic containing `X` reduces to a maximal isotropic over any commutative ring. -/
 theorem IsMaxIsotropic.isotropicReductionSubspace_of_le {W : Submodule R V}
