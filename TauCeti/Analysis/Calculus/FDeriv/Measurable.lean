@@ -18,7 +18,9 @@ Mathlib proves that the derivative `fderiv 𝕜 f` of an arbitrary function is m
 vector, so that `fun_prop` can prove the measurability of expressions such as
 `x ↦ fderiv 𝕜 f x (g x)` for a measurable `g`. It composes `measurable_fderiv` with the joint
 measurability of evaluation, `ContinuousLinearMap.measurable_apply₂`, under the same
-second-countability assumption.
+second-countability assumption. For a fixed vector, the applied derivative into a complete
+second-countable space is almost everywhere strongly measurable for every measure, with no
+measurable structure on the target.
 
 For a self-map of a finite-dimensional space the Jacobian determinant `x ↦ det (fderiv 𝕜 f x)` is
 measurable as well, being a continuous function of the derivative.
@@ -34,6 +36,8 @@ quotients along a sequence `θ + rⁿ`.
 ## Main results
 
 * `TauCeti.measurable_fderiv_apply`: the map `(x, y) ↦ fderiv 𝕜 f x y` is measurable.
+* `TauCeti.aestronglyMeasurable_fderiv_apply_const`: for a fixed vector `y`, the map
+  `x ↦ fderiv 𝕜 f x y` is almost everywhere strongly measurable for every measure.
 * `TauCeti.measurable_det_fderiv`: the Jacobian determinant `x ↦ det (fderiv 𝕜 f x)` is
   measurable.
 * `TauCeti.measurableSet_preimage_inter_setOf_fderiv_ne_zero`: the regular part
@@ -65,6 +69,18 @@ theorem aestronglyMeasurable_deriv_of_ae_differentiableAt {𝕜 α F : Type*}
     (fun n ↦ ((hf _).sub (hf θ)).const_smul _) ?_
   filter_upwards [hd] with x hx
   exact (hasDerivAt_iff_tendsto_slope_zero.1 hx.hasDerivAt).comp hr
+
+/-- The derivative of an arbitrary function, applied to a fixed vector `y`, is almost everywhere
+strongly measurable for every measure. Unlike `measurable_fderiv_apply_const`, this needs no
+measurable structure on the target. No differentiability is assumed, the derivative being `0`
+where `f` is not differentiable. -/
+theorem aestronglyMeasurable_fderiv_apply_const (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+    [SecondCountableTopology F] {μ : Measure E} (f : E → F) (y : E) :
+    AEStronglyMeasurable (fun x ↦ fderiv 𝕜 f x y) μ := by
+  borelize F
+  exact (measurable_fderiv_apply_const 𝕜 f y).aestronglyMeasurable
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [MeasurableSpace E] [OpensMeasurableSpace E] {F : Type*}
