@@ -186,15 +186,23 @@ private theorem diracFundamentalMatrix_mulVec_eq (q : ℝ → ℂ) (t : ℝ) (z 
         t 0 (WithLp.toLp 2 v)) := by
   rw [← toEuclideanCLM_diracFundamentalMatrix, ofLp_toEuclideanCLM]
 
+/-- `t ↦ M_q(t, z)`, as an operator on `EuclideanSpace ℂ (Fin 2)`, is continuous on a closed
+interval containing `0` when `q` is integrable there. -/
+theorem continuousOn_toEuclideanCLM_diracFundamentalMatrix (hq : IntegrableOn q (Icc a b))
+    (h0 : 0 ∈ Icc a b) (z : ℂ) :
+    ContinuousOn (fun t ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracFundamentalMatrix q t z))
+      (Icc a b) := by
+  simp only [toEuclideanCLM_diracFundamentalMatrix]
+  exact continuousOn_propagator_left (integrableOn_toEuclideanCLM_diracCoeff hq z) h0
+
 /-- `t ↦ M_q(t, z) v` is continuous on a closed interval containing `0` when `q` is
 integrable there. -/
 theorem continuousOn_diracFundamentalMatrix_mulVec (hq : IntegrableOn q (Icc a b))
     (h0 : 0 ∈ Icc a b) (z : ℂ) (v : Fin 2 → ℂ) :
-    ContinuousOn (fun t ↦ diracFundamentalMatrix q t z *ᵥ v) (Icc a b) := by
-  simp_rw [diracFundamentalMatrix_mulVec_eq]
-  exact (PiLp.continuous_ofLp 2 _).comp_continuousOn
-    ((continuousOn_propagator_left (integrableOn_toEuclideanCLM_diracCoeff hq z) h0).clm_apply
-      continuousOn_const)
+    ContinuousOn (fun t ↦ diracFundamentalMatrix q t z *ᵥ v) (Icc a b) :=
+  (PiLp.continuous_ofLp 2 _).comp_continuousOn
+    ((continuousOn_toEuclideanCLM_diracFundamentalMatrix hq h0 z).clm_apply
+      (continuousOn_const (c := WithLp.toLp 2 v)))
 
 /-- Each entry of the fundamental matrix is continuous in time on a closed interval containing
 `0` on which the potential is integrable. -/

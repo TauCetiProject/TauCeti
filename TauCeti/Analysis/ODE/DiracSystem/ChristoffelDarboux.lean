@@ -134,12 +134,6 @@ theorem conjTranspose_diracFundamentalMatrix_mul_mul_ofReal (hq : IntegrableOn q
   rw [map_mul, map_mul, ← star_eq_conjTranspose, map_star]
   exact sub_eq_zero.1 h
 
-private theorem continuousOn_toEuclideanCLM_dirac (hq : IntegrableOn q (uIcc 0 t)) (z : ℂ) :
-    ContinuousOn (fun r ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracFundamentalMatrix q r z))
-      (uIcc 0 t) := by
-  simp only [toEuclideanCLM_diracFundamentalMatrix]
-  exact continuousOn_propagator_left (integrableOn_toEuclideanCLM_diracCoeff hq z) left_mem_uIcc
-
 /-- **The Christoffel–Darboux identity, entrywise.** If `q` is integrable on `[0, t]` (or
 `[t, 0]`), then for all `λ, z ∈ ℂ` and indices `i, j`,
 `(M(t, λ)ᴴ Ω M(t, z))ᵢⱼ - Ωᵢⱼ = (z - conj λ) ∫₀ᵗ (M(s, λ)ᴴ M(s, z))ᵢⱼ ds`, with
@@ -150,7 +144,7 @@ theorem diracFundamentalMatrix_christoffelDarboux_apply (hq : IntegrableOn q (uI
           Matrix (Fin 2) (Fin 2) ℂ) i j - !![(0 : ℂ), 1; -1, 0] i j =
       (z - conj lam) * ∫ s in (0 : ℝ)..t,
         ((diracFundamentalMatrix q s lam)ᴴ * diracFundamentalMatrix q s z) i j := by
-  have hc := continuousOn_toEuclideanCLM_dirac hq
+  have hc := continuousOn_toEuclideanCLM_diracFundamentalMatrix hq left_mem_uIcc
   -- The integrand of the operator identity is continuous, so the entry functional
   -- `X ↦ (X eⱼ)ᵢ` commutes with the integral.
   have hFc : ContinuousOn (fun s ↦
@@ -212,7 +206,8 @@ theorem im_conj_mul_diracFundamentalMatrix_mulVec_sub
   let e : V := WithLp.toLp 2 v
   let M (r : ℝ) := toEuclideanCLM (𝕜 := ℂ) (diracFundamentalMatrix q r z)
   let T := vectorFunctional (𝕜 := ℂ) e e
-  have hM : ContinuousOn M (uIcc 0 t) := continuousOn_toEuclideanCLM_dirac hq z
+  have hM : ContinuousOn M (uIcc 0 t) :=
+    continuousOn_toEuclideanCLM_diracFundamentalMatrix hq left_mem_uIcc z
   have hMM : ContinuousOn (fun r ↦ star (M r) * M r) (uIcc 0 t) :=
     ((star_isometry (E := V →L[ℂ] V)).continuous.comp_continuousOn hM).mul hM
   have hC := congrArg T (diracFundamentalMatrix_christoffelDarboux hq z z)
