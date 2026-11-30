@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Vortex.FieldSpace
 public import TauCeti.Analysis.PDE.Vortex.PrincipalPart
 public import TauCeti.Analysis.PDE.Vortex.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Lp
@@ -50,6 +51,8 @@ Consequences:
   complex vector space by `TauCeti.AlmostComplexStructure.complexModule`. Weak solutions
   of `L_x y = f` are carried to weak solutions of `L_x (J y) = J' f`
   (`TauCeti.Vortex.integral_inner_variationComplexStructure_gaugeFixedAdjoint_eq_integral_inner`).
+  `J` also preserves the Sobolev fields `H^s(ℂ)⁴`, permuting the coordinates up to sign
+  (`TauCeti.Vortex.variationComplexStructure_comp_mem_sobolevFields`).
 * **The principal-part map is complex linear.** The section variation of `J y` is
   `δα(J y) = i δα(y)` (`TauCeti.Vortex.sectionValue_variationComplexStructure`), so the principal
   parts of `δα / α` at the zeros of `α` are multiplied by `i`
@@ -346,6 +349,22 @@ theorem variationComplexStructure_comp_mem_gaugeFixedKernel {x y : ℂ → Eucli
     variationComplexStructure.toContinuousLinearEquiv.toContinuousLinearMap.comp_memLp' hy₂,
     fun z ↦ ?_⟩
   rw [gaugeFixedOperator_variationComplexStructure, hyk, map_zero]
+
+/-- `J` preserves the Sobolev fields: it permutes the coordinates of a variation up to sign. -/
+theorem variationComplexStructure_comp_mem_sobolevFields {s : ℝ}
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields s) :
+    (fun z ↦ variationComplexStructure (y z)) ∈ sobolevFields s := by
+  have hy' := mem_sobolevFields.1 hy
+  refine mem_sobolevFields.2 fun i ↦ ?_
+  fin_cases i
+  · convert neg_mem (hy' 1) using 1
+    ext z
+    simp
+  · simpa using hy' 0
+  · convert neg_mem (hy' 3) using 1
+    ext z
+    simp
+  · simpa using hy' 2
 
 /-- **The complex structure of the kernel of `L_x`.** The restriction of `J` to the `C²`
 square-integrable kernel of the gauge-fixed operator, an almost complex structure; through
