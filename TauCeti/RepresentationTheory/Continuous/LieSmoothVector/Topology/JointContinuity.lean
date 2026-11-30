@@ -38,10 +38,9 @@ Two estimates give this.
   set the operators `π(g)` are equicontinuous for the word seminorms along a basis.
 * `ContRepresentation.tendsto_wordSeminorm_lieSmoothVectorsAction_sub`: for a smooth vector `v`,
   `P_k(π(g) v − v) → 0` as `g → 1`.
-* `ContRepresentation.LieSmoothSpace.continuous_contRepresentation_basis`: the action
-  `G × LieSmoothSpace I π b → LieSmoothSpace I π b` is jointly continuous.
-* `ContRepresentation.LieSmoothSpace.continuous_contRepresentation`: the same for the word
-  seminorms along any family `X` spanning the Lie algebra, by change of family.
+* `ContRepresentation.LieSmoothSpace.continuous_contRepresentation`: the action
+  `G × LieSmoothSpace I π X → LieSmoothSpace I π X` is jointly continuous, for any family `X`
+  spanning the Lie algebra; the basis case is proved first and transferred by change of family.
 * `ContRepresentation.LieSmoothSpace.continuous_contRepresentation_apply`: the orbit maps of the
   action on `LieSmoothSpace I π X` are continuous.
 
@@ -192,7 +191,7 @@ namespace LieSmoothSpace
 continuous representation `π` of `G` on a Banach space and a real basis `b` of the Lie algebra,
 the action `(g, v) ↦ π(g) v` of `G` on `LieSmoothSpace I π b` is continuous on
 `G × LieSmoothSpace I π b`. -/
-theorem continuous_contRepresentation_basis (hπ : ∀ v, Continuous fun g ↦ π g v)
+private theorem continuous_contRepresentation_basis (hπ : ∀ v, Continuous fun g ↦ π g v)
     (b : Module.Basis ι ℝ (LeftInvariantDerivation I G)) :
     Continuous fun p : G × LieSmoothSpace I π b ↦ contRepresentation I π b b.span_eq p.1 p.2 := by
   have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
@@ -243,7 +242,7 @@ theorem continuous_contRepresentation_basis (hπ : ∀ v, Continuous fun g ↦ �
 /-- **The action on the smooth vectors is jointly continuous.** For a strongly continuous
 representation `π` of `G` on a Banach space and a family `X` spanning the Lie algebra, the action
 `(g, v) ↦ π(g) v` of `G` on `LieSmoothSpace I π X` is continuous on `G × LieSmoothSpace I π X`.
-This reduces to `continuous_contRepresentation_basis` through `changeFamilyCLE`. -/
+This reduces to the case of a basis through `changeFamilyCLE`. -/
 theorem continuous_contRepresentation (hπ : ∀ v, Continuous fun g ↦ π g v)
     {X : ι → LeftInvariantDerivation I G} (hX : Submodule.span ℝ (Set.range X) = ⊤) :
     Continuous fun p : G × LieSmoothSpace I π X ↦ contRepresentation I π X hX p.1 p.2 := by
