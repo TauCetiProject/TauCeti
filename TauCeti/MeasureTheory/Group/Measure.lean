@@ -29,7 +29,9 @@ line of a fixed direction in boundedly many points is null. It also records that
 negating a probability measure gives a probability measure, so that the law of `X⁻¹` or `-X` can
 be used wherever a probability law is expected, that pulling a left- or right-invariant measure
 back along a group homomorphism, in particular to a subgroup, keeps it left- or right-invariant
-without any measurability hypotheses (for subgroups as typeclass instances), that the product
+without any measurability hypotheses (for subgroups as typeclass instances), that pushing a
+right-invariant measure forward along a surjective measurable homomorphism keeps it
+right-invariant, that the product
 `volume` of left- or right-invariant measure spaces (such as Lebesgue measure on `ℝ × ℝ`) is
 left- or right-invariant, and that restricting
 an inversion-invariant measure to a symmetric set, or weighting it by an even density, keeps it
@@ -81,6 +83,8 @@ compact.
   `Measure.isMulRightInvariant_comap_subtype`, `Measure.isAddRightInvariant_comap_subtype`: the
   instances for the pullback of an invariant measure to a subgroup, without measurability
   hypotheses on the subgroup.
+* `Measure.isMulRightInvariant_map`, `Measure.isAddRightInvariant_map`: the push-forward of a
+  right-invariant measure along a surjective measurable homomorphism is right-invariant.
 * `Subgroup.measure_eq_inv_index`, `AddSubgroup.measure_eq_inv_index`: a left-invariant
   probability measure gives mass `n⁻¹` to a measurable subgroup of finite index `n`.
 * `Subgroup.relIndex_mul_measure_inf`, `Subgroup.measure_inf_eq_inv_relIndex`: for `K` compact and
@@ -268,6 +272,21 @@ instance isMulRightInvariant_comap_subtype {G S : Type*} [Group G] [MeasurableSp
     [MeasurableMul G] [SetLike S G] [SubgroupClass S G] (H : S) (μ : Measure G)
     [μ.IsMulRightInvariant] : (μ.comap ((↑) : H → G)).IsMulRightInvariant :=
   isMulRightInvariant_comap μ (SubgroupClass.subtype H)
+
+/-- **The push-forward of a right-invariant measure along a surjective measurable multiplicative
+map is right-invariant**: the right-handed form of Mathlib's `Measure.isMulLeftInvariant_map`. -/
+@[to_additive /-- **The push-forward of a right-invariant measure along a surjective measurable
+additive map is right-invariant**: the right-handed form of Mathlib's
+`Measure.isAddLeftInvariant_map`. -/]
+theorem isMulRightInvariant_map {G H : Type*} [Mul G] [MeasurableSpace G] [MeasurableMul G]
+    [Mul H] [MeasurableSpace H] [MeasurableMul H] {μ : Measure G} [μ.IsMulRightInvariant]
+    (f : G →ₙ* H) (hf : Measurable f) (h_surj : Function.Surjective f) :
+    (μ.map f).IsMulRightInvariant := by
+  refine ⟨fun h ↦ ?_⟩
+  obtain ⟨g, rfl⟩ := h_surj h
+  have hfg : (· * f g) ∘ f = f ∘ (· * g) := funext fun x ↦ (map_mul f x g).symm
+  rw [map_map (measurable_mul_const _) hf, hfg, ← map_map hf (measurable_mul_const g),
+    map_mul_right_eq_self]
 
 /-- **The product volume of left-invariant measure spaces is left-invariant**: the `volume`
 form of Mathlib's `Measure.prod.instIsMulLeftInvariant`, which instance search does not find

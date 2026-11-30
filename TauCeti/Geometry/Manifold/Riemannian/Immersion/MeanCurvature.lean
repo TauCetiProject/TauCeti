@@ -56,7 +56,9 @@ form `B_x : T_xM × T_xM → T_{f x}N` (`TauCeti.immersionSecondFundamentalFormA
 * `TauCeti.inner_immersionShapeOperatorAt`: `⟪S_ν v, w⟫ = ⟪B_x(v, w), ν⟫`.
 * `TauCeti.immersionShapeOperatorAt_add`, `TauCeti.immersionShapeOperatorAt_smul`: `S_ν` is linear
   in `ν`.
-* `TauCeti.immersionSecondFundamentalFormAt_eq_inner_smul`: in codimension one,
+* `TauCeti.immersionSecondFundamentalFormAt_eq_inner_div_norm_sq_smul`,
+  `TauCeti.immersionSecondFundamentalFormAt_eq_inner_smul`: in codimension one,
+  `B_x(u, w) = (⟪B_x(u, w), ν⟫ / |ν|²) ν` for a nonzero normal `ν`, and
   `B_x(u, w) = ⟪S_ν u, w⟫ ν` for a unit normal `ν`.
 * `TauCeti.det_immersionShapeOperatorAt_smul`, `TauCeti.det_immersionShapeOperatorAt_neg`:
   `det S_{c ν} = c ^ m det S_ν`, so `det S_{-ν} = det S_ν` in even dimension `m`.
@@ -147,6 +149,22 @@ theorem eq_immersionShapeOperatorAt_iff (ν : TangentSpace J (f x))
   refine ext_inner_right ℝ fun w ↦ ?_
   rw [h, inner_immersionShapeOperatorAt]
 
+omit [RiemannianBundle (fun y : M ↦ TangentSpace I y)] in
+/-- **The second fundamental form along a normal line.** If the normal space of `f` at `x` is a
+line and `ν` is a nonzero normal vector, then `B_x(u, w) = (⟪B_x(u, w), ν⟫ / |ν|²) ν`. -/
+theorem immersionSecondFundamentalFormAt_eq_inner_div_norm_sq_smul
+    (hline : finrank ℝ (orthogonalNormalSpace I J f x) = 1) {ν : TangentSpace J (f x)}
+    (hν : ν ∈ orthogonalNormalSpace I J f x) (hν0 : ν ≠ 0) (u w : TangentSpace I x) :
+    immersionSecondFundamentalFormAt cov f x u w =
+      (⟪immersionSecondFundamentalFormAt cov f x u w, ν⟫_ℝ / ‖ν‖ ^ 2) • ν := by
+  have hne : (⟨ν, hν⟩ : orthogonalNormalSpace I J f x) ≠ 0 := fun h0 ↦
+    hν0 (congrArg Subtype.val h0)
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hne).1 hline
+    ⟨_, immersionSecondFundamentalFormAt_mem u w⟩
+  have hc' : c • ν = immersionSecondFundamentalFormAt cov f x u w := congrArg Subtype.val hc
+  rw [← hc', real_inner_smul_left, real_inner_self_eq_norm_sq, mul_div_assoc,
+    div_self (pow_ne_zero 2 (norm_ne_zero_iff.2 hν0)), mul_one]
+
 /-- **The second fundamental form in codimension one.** If the normal space of `f` at `x` is a
 line and `ν` is a unit normal vector, then `B_x(u, w) = ⟪S_ν u, w⟫ ν`. -/
 theorem immersionSecondFundamentalFormAt_eq_inner_smul
@@ -154,15 +172,9 @@ theorem immersionSecondFundamentalFormAt_eq_inner_smul
     (hν : ν ∈ orthogonalNormalSpace I J f x) (hν1 : ‖ν‖ = 1) (u w : TangentSpace I x) :
     immersionSecondFundamentalFormAt cov f x u w =
       ⟪immersionShapeOperatorAt cov f x ν u, w⟫_ℝ • ν := by
-  have hne : (⟨ν, hν⟩ : orthogonalNormalSpace I J f x) ≠ 0 := by
-    intro h0
-    have : ν = 0 := congrArg Subtype.val h0
-    simp [this] at hν1
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hne).1 hline
-    ⟨_, immersionSecondFundamentalFormAt_mem u w⟩
-  have hc' : c • ν = immersionSecondFundamentalFormAt cov f x u w := congrArg Subtype.val hc
-  rw [inner_immersionShapeOperatorAt, ← hc', inner_smul_left, real_inner_self_eq_norm_sq, hν1]
-  simp
+  have h := immersionSecondFundamentalFormAt_eq_inner_div_norm_sq_smul (cov := cov) hline hν
+    (by rintro rfl; simp at hν1) u w
+  rwa [hν1, one_pow, div_one, ← inner_immersionShapeOperatorAt] at h
 
 /-- The shape operator is additive in the normal direction: `S_{ν + ν'} = S_ν + S_{ν'}`. -/
 @[simp]

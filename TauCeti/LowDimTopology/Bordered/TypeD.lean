@@ -93,6 +93,7 @@ one and so does not apply to an ungraded differential algebra.
   identity morphism.
 * `TauCeti.TypeDStructure.cone`: the mapping cone of a homomorphism.
 * `TauCeti.TypeDStructure.restrict`: the restriction to generators closed under `δ¹`.
+* `TauCeti.TypeDStructure.reindex`: the relabelling of the generators along an equivalence.
 * `TauCeti.TypeDStructure.boxTensor`, `TauCeti.TypeDStructure.boxDifferential`: the box tensor
   product with a right module and its differential, and
   `TauCeti.TypeDStructure.boxTensorDifferential`: the differential restricted to `M ⊗ N`.
@@ -125,6 +126,8 @@ one and so does not apply to an ungraded differential algebra.
   `TauCeti.TypeDStructure.not_isBounded_of_coeff_eq_zero_of_coeff_ne_zero`: a generator whose only
   coefficient is a coefficient of itself, with nonzero tensor powers, makes a type `D` structure
   unbounded.
+* `TauCeti.TypeDStructure.iteratedCoeff_reindex`, `TauCeti.TypeDStructure.isBounded_reindex_iff`:
+  relabelling the generators relabels the iterates and preserves boundedness.
 
 ## References
 
@@ -502,6 +505,35 @@ theorem morphismDifferential_submatrix {p' : X' → Prop} [DecidablePred p']
 
 end Restrict
 
+/-! ### Relabelling the generators -/
+
+section Reindex
+
+variable (N) (e : X ≃ X')
+
+/-- The type `D` structure `N` with its generators relabelled along an equivalence `e : X ≃ X'`:
+the generator `x'` has the idempotent and the coefficients of `e.symm x'`. -/
+def reindex : TypeDStructure d ι X' where
+  idem := N.idem ∘ e.symm
+  coeff := Matrix.reindex e e N.coeff
+  idem_mul_coeff x y := N.idem_mul_coeff (e.symm x) (e.symm y)
+  coeff_mul_idem x y := N.coeff_mul_idem (e.symm x) (e.symm y)
+  map_coeff_add_coeff_mul_coeff := by
+    rw [Matrix.reindex_apply, Matrix.submatrix_mul_equiv N.coeff N.coeff _ e.symm,
+      ← Matrix.submatrix_map]
+    ext x y
+    simpa using congrFun (congrFun N.map_coeff_add_coeff_mul_coeff (e.symm x)) (e.symm y)
+
+@[simp]
+theorem reindex_idem (x : X') : (N.reindex e).idem x = N.idem (e.symm x) :=
+  (rfl)
+
+@[simp]
+theorem reindex_coeff (x y : X') : (N.reindex e).coeff x y = N.coeff (e.symm x) (e.symm y) :=
+  (rfl)
+
+end Reindex
+
 /-! ### The box tensor product -/
 
 section BoxTensor
@@ -853,6 +885,22 @@ theorem iteratedCoeff_restrict {p : X → Prop} [DecidablePred p]
       Finset.sum_eq_zero (s := Finset.univ (α := {y // ¬p y})) fun y _ => by
         rw [hp x y x.property y.property, map_zero, map_zero, LinearMap.zero_apply], add_zero]
     exact Finset.sum_congr rfl fun y _ => ih _ y
+
+/-- Relabelling the generators along `e` relabels the iterates: `δᵏ` of `N.reindex e` from `x` to
+`z` is `δᵏ` of `N` from `e.symm x` to `e.symm z`. -/
+@[simp]
+theorem iteratedCoeff_reindex [DecidableEq X'] (e : X ≃ X') (k : ℕ) (x z : X') :
+    (N.reindex e).iteratedCoeff k x z = N.iteratedCoeff k (e.symm x) (e.symm z) := by
+  rw [iteratedCoeff_def, iteratedCoeff_def]
+  -- A path of generators of `N.reindex e` is relabelled by `e.symm` to a path of `N`.
+  exact Finset.sum_equiv (Equiv.piCongrRight fun _ => e.symm) (by simp) fun _ _ => rfl
+
+/-- Relabelling the generators does not change boundedness. -/
+@[simp]
+theorem isBounded_reindex_iff [DecidableEq X'] (e : X ≃ X') :
+    (N.reindex e).IsBounded ↔ N.IsBounded := by
+  simp only [isBounded_iff, iteratedCoeff_reindex, e.symm.forall_congr_left, Equiv.symm_symm,
+    Equiv.symm_apply_apply]
 
 end Iterates
 
