@@ -29,11 +29,7 @@ representative of `s` read in an extended holomorphic chart `e.extend I` to any 
 vanishing to order at least `n` at `0`. Lying in `𝔪_x ^ n` for every `n` therefore forces infinite
 analytic order at `0` along every complex line, hence vanishing near `e.extend I x` by one-variable
 analytic continuation along radial discs
-(`AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul`). For finite-dimensional
-`E`, every `C^1` complex manifold is automatically `C^ω`, giving the `[IsManifold I 1 X]` instance
-as an immediate specialization. (For complex curves `E = ℂ`,
-`TauCeti.Geometry.Manifold.Complex.StructureSheaf.Order` obtains separatedness from local
-coordinate division instead.)
+(`AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul`).
 
 ## Main results
 
@@ -45,9 +41,6 @@ coordinate division instead.)
 * `TauCeti.holomorphicStructureSheaf.instIsHausdorffMaximalIdealStalkOfOmega`: `IsHausdorff`
   instance on stalks of any boundaryless complex analytic manifold
   `[I.Boundaryless] [IsManifold I ω X]`, with no finite-dimensionality assumption on `E`.
-* `TauCeti.holomorphicStructureSheaf.instIsHausdorffMaximalIdealStalk`: `IsHausdorff` instance on
-  stalks of any finite-dimensional boundaryless complex manifold
-  `[FiniteDimensional ℂ E] [I.Boundaryless] [IsManifold I 1 X]`.
 
 ## References
 
@@ -203,30 +196,5 @@ instance instIsHausdorffMaximalIdealStalkOfOmega (x : X) :
   (chartAt H x).isHausdorff_maximalIdeal_stalk (chart_mem_maximalAtlas x) (mem_chart_source H x)
 
 end Omega
-
-section FiniteDimensional
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H} [I.Boundaryless]
-  {X : Type} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
-
-/-- On a finite-dimensional boundaryless complex manifold, every holomorphic stalk is Hausdorff with
-respect to its maximal ideal. -/
-instance instIsHausdorffMaximalIdealStalk (x : X) :
-    IsHausdorff
-      (IsLocalRing.maximalIdeal ((holomorphicStructureSheaf I X).presheaf.stalk x))
-      ((holomorphicStructureSheaf I X).presheaf.stalk x) :=
-  let : IsManifold I ω X := IsManifold.of_ne_zero ω one_ne_zero inferInstance
-  instIsHausdorffMaximalIdealStalkOfOmega x
-
-/-- On a finite-dimensional boundaryless complex manifold, the powers of the maximal ideal of any
-holomorphic stalk have trivial intersection. -/
-theorem iInf_pow_maximalIdeal_stalk_eq_bot (x : X) :
-    (⨅ n : ℕ,
-      IsLocalRing.maximalIdeal ((holomorphicStructureSheaf I X).presheaf.stalk x) ^ n) = ⊥ :=
-  let : IsManifold I ω X := IsManifold.of_ne_zero ω one_ne_zero inferInstance
-  iInf_pow_maximalIdeal_stalk_eq_bot_of_omega x
-
-end FiniteDimensional
 
 end TauCeti.holomorphicStructureSheaf

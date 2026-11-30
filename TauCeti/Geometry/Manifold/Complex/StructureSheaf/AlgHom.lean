@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Noetherian
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.MaximalIdeal
+public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Noetherian
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Separated
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.StalkPullback
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
@@ -31,7 +33,8 @@ When the target `Y` is a finite-dimensional boundaryless complex manifold and th
 `𝒪_{X, x}` is separated (`IsHausdorff`) with respect to its maximal ideal — in particular whenever
 `X` is a boundaryless complex analytic manifold in any dimension
 (`instIsHausdorffMaximalIdealStalkOfOmega`) or any finite-dimensional boundaryless complex manifold
-(`instIsHausdorffMaximalIdealStalk`) — every `ℂ`-algebra homomorphism `ψ : 𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x}`
+(via `stalkIsNoetherianRing` and Noetherian local-ring separatedness) — every `ℂ`-algebra
+homomorphism `ψ : 𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x}`
 is induced by pullback along an analytic map germ `AnalyticMapGerm I J x y` (defined in
 `TauCeti.Geometry.Manifold.ContMDiff.Germ.Map`) unique up to `=ᶠ[𝓝 x]`:
 

@@ -14,10 +14,10 @@ import Mathlib.Algebra.Category.Ring.FilteredColimits
 /-!
 # Finite vanishing order of holomorphic germs
 
-The powers of the ideal of holomorphic germs vanishing at a point of a complex curve have
-zero intersection. Consequently every nonzero germ lies in a unique last power of that
-ideal. This supplies finite, intrinsic local multiplicities for divisor sheaves: the
-multiplicity is measured without choosing a preferred coordinate.
+Every nonzero holomorphic germ on a complex curve is not divisible by arbitrarily high powers
+of a centered local coordinate. Consequently every nonzero germ lies in a unique last power of
+the vanishing ideal. This supplies finite, intrinsic local multiplicities for divisor sheaves:
+the multiplicity is measured without choosing a preferred coordinate.
 
 The analytic input is finite vanishing order in a local chart. A germ divisible by the
 `n`-th power of the centered coordinate has analytic order at least `n`; a nonzero analytic
@@ -131,23 +131,6 @@ end OpenPartialHomeomorph
 namespace TauCeti.holomorphicStructureSheaf
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
-
-/-- The vanishing ideal of holomorphic germs on a complex curve is separated: a germ in
-every power of that ideal is zero. -/
-@[simp]
-theorem iInf_pow_ker_eval_eq_bot (x : X) :
-    (⨅ n : ℕ, RingHom.ker (eval 𝓘(ℂ) X x) ^ n) = ⊥ := by
-  apply le_antisymm _ bot_le
-  intro f hf
-  by_contra hne
-  have hf0 : f ≠ 0 := by simpa only [Ideal.mem_bot] using hne
-  obtain ⟨n, hn⟩ := (chartAt ℂ x).exists_not_dvd_holomorphicCoordinateGerm_pow
-    (chart_mem_maximalAtlas x) x (mem_chart_source ℂ x) hf0
-  have hmem := (Ideal.mem_iInf.mp hf) n
-  rw [(chartAt ℂ x).ker_eval_eq_span_holomorphicCoordinateGerm
-    (chart_mem_maximalAtlas x) x (mem_chart_source ℂ x), Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton] at hmem
-  exact hn hmem
 
 /-- A nonzero holomorphic germ has a unique finite vanishing multiplicity, characterized
 intrinsically by consecutive powers of the evaluation kernel. -/
