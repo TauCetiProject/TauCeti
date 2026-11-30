@@ -85,8 +85,10 @@ embedding into the Hausdorff gluing (`TauCeti.IsOutwardPointingField.t2Space_glu
   `TauCeti.IsOutwardPointingField.mpullback_liouvilleCompletionEnd`: the cylindrical end is an open
   embedded local diffeomorphism, on which the Liouville form is `eᵗ β`.
 * `TauCeti.IsOutwardPointingField.liouvilleCompletionMap_boundary`,
+  `TauCeti.IsOutwardPointingField.liouvilleCompletionMap_forwardIntegralCurve`,
   `TauCeti.IsOutwardPointingField.range_liouvilleCompletionMap`: the inclusion of `W` sends a
-  boundary point `s` to `(0, s)` on the end, and its image is the complement of `(0, ∞) × ∂W`.
+  boundary point `s` to `(0, s)` on the end and its backward Liouville flow `φ₋ᵤ(s)`, `u ≥ 0`, to
+  `(-u, s)`, and its image is the complement of `(0, ∞) × ∂W`.
 * `TauCeti.IsOutwardPointingField.exists_isLiouvilleCompletion`: a compact manifold with boundary
   carrying a one-form with nondegenerate differential, whose Liouville field points outward along
   the boundary, embeds as a Liouville domain into a completion.
@@ -390,12 +392,11 @@ omit [IsManifold (𝓡∂ (n + 1)) ∞ W] [T2Space W] [CompactSpace W] in
 the gluing along the backward flow collar is `(s, u) ↦ (-u, s)` into the cylinder. -/
 private theorem collarGlueMap_forwardIntegralCurve (hsource : e.source = Prod.fst ⁻¹' Iio 0)
     (he : ∀ p ∈ e.source, (e p : W) = forwardIntegralCurve (-Z) p.2 (-p.1))
-    (q : (𝓡∂ (n + 1)).boundary W × EuclideanHalfSpace 1) :
-    collarGlueMap e (forwardIntegralCurve (-Z) q.1 (q.2.val 0)) =
-      e.glueInr (-(q.2.val 0), q.1) := by
-  rcases q.2.property.eq_or_lt with h0 | hpos
+    (s : (𝓡∂ (n + 1)).boundary W) {u : ℝ} (hu : 0 ≤ u) :
+    collarGlueMap e (forwardIntegralCurve (-Z) s u) = e.glueInr (-u, s) := by
+  rcases hu.eq_or_lt with h0 | hpos
   · rw [← h0, forwardIntegralCurve_zero, collarGlueMap_subtypeVal_boundary, neg_zero]
-  · have hmem : (-(q.2.val 0), q.1) ∈ e.source := by
+  · have hmem : (-u, s) ∈ e.source := by
       rw [hsource]; exact neg_neg_of_pos hpos
     have hq := he _ hmem
     rw [neg_neg] at hq
@@ -423,7 +424,7 @@ private theorem continuous_collarGlueMap (hZ : IsOutwardPointingField Z)
       (fun q : (𝓡∂ (n + 1)).boundary W × EuclideanHalfSpace 1 ↦
         e.glueInr (-(q.2.val 0), q.1)) ∘ Ψ.symm := by
     filter_upwards [Ψ.open_target.mem_nhds hat] with y hy
-    rw [comp_apply, ← collarGlueMap_forwardIntegralCurve hsource he]
+    rw [comp_apply, ← collarGlueMap_forwardIntegralCurve hsource he _ (Ψ.symm y).2.property]
     exact congrArg _ ((hΨ (Ψ.map_target hy)).trans (Ψ.right_inv hy)).symm
   refine ContinuousAt.congr ?_ heq.symm
   refine (e.glueInr.continuous.comp (Continuous.prodMk ?_ continuous_fst)).continuousAt.comp
@@ -510,7 +511,7 @@ private theorem contMDiff_collarGlueMap
         forwardIntegralCurve (-Z) q.1 (q.2.val 0)) =
       Φ.toOpenPartialHomeomorph.glueInr ∘
         (fun q : (𝓡∂ (n + 1)).boundary W × EuclideanHalfSpace 1 ↦ (-(q.2.val 0), q.1)) :=
-    funext (collarGlueMap_forwardIntegralCurve hsource he)
+    funext fun q ↦ collarGlueMap_forwardIntegralCurve hsource he q.1 q.2.property
   have h := ((hZ.isLocalDiffeomorphAt_flowOut_zero a).contMDiffAt_comp_iff
     (g := collarGlueMap Φ.toOpenPartialHomeomorph) le_rfl).1
       (hcomp ▸ (hr.contMDiff.comp hG) _)
@@ -737,6 +738,16 @@ theorem IsOutwardPointingField.liouvilleCompletionMap_boundary
     (s : (𝓡∂ (n + 1)).boundary W) :
     hZ.liouvilleCompletionMap hZα s = hZ.liouvilleCompletionEnd hZα (0, s) :=
   collarGlueMap_subtypeVal_boundary s
+
+/-- **The gluing rule of the completion**: the inclusion of `W` sends the point `φ₋ᵤ(s)` reached
+from a boundary point `s` by the backward Liouville flow for time `u ≥ 0` to the point `(-u, s)`
+of the cylindrical end. -/
+theorem IsOutwardPointingField.liouvilleCompletionMap_forwardIntegralCurve
+    (s : (𝓡∂ (n + 1)).boundary W) {u : ℝ} (hu : 0 ≤ u) :
+    hZ.liouvilleCompletionMap hZα (forwardIntegralCurve (-Z) s u) =
+      hZ.liouvilleCompletionEnd hZα (-u, s) :=
+  collarGlueMap_forwardIntegralCurve (completionCollar_spec hZ hZα).1
+    (completionCollar_spec hZ hZα).2.1 s hu
 
 /-- The image of `W` in its completion is the complement of the open end `(0, ∞) × ∂W`. -/
 theorem IsOutwardPointingField.range_liouvilleCompletionMap :
