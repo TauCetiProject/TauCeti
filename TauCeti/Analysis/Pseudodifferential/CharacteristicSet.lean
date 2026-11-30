@@ -454,7 +454,6 @@ theorem vectorSobolevWaveFrontSet_toDistribution_inter_subset_quantizeSobolev_of
   have : CompleteSpace W := FiniteDimensional.completeSpace ℂ W
   intro v U Γ hU hΓ hcone R hell
   rintro ⟨x₀, ξ₀⟩ ⟨hp, hx₀, hξ₀⟩
-  by_contra hY
   -- A scalar microlocal cutoff `c₁`, the identity near `(x₀, ξ₀)` and supported where `a` is
   -- elliptic, and the microlocal parametrix identity `Op(c) v = Op(q) (Op(a) v) - Op(e) v` for
   -- `c = c₁ Id_V`.
@@ -480,14 +479,14 @@ theorem vectorSobolevWaveFrontSet_toDistribution_inter_subset_quantizeSobolev_of
   rcases sobolevWaveFrontSet_sub_subset _ _ _ h with h | h
   · -- The component of `Op(q) (Op(a) v)` is `H^{s + m}` wherever `Op(a) v` is `H^s`.
     rw [← sub_neg_eq_add] at h
-    exact hY (vectorSobolevWaveFrontSet_toDistribution_quantizeSobolev_subset hq s (t - m) _
-      (sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet _ ℓ _ h))
+    exact vectorSobolevWaveFrontSet_toDistribution_quantizeSobolev_subset hq s (t - m) _
+      (sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet _ ℓ _ h)
   · -- The component of `Op(e) v` lies in every `H^r`, since `e` is smoothing.
     rw [← BesselPotentialSpace.toDistribution_toDistr_postcomp,
       MemSobolev.sobolevWaveFrontSet_toDistribution_eq_empty (by
         rw [BesselPotentialSpace.toDistr_postcomp]
         exact (hes.memSobolev_toDistr_quantizeSobolev he t (s + m) v).postcomp ℓ)] at h
-    exact h
+    exact h.elim
 
 /-- **Microlocal Sobolev elliptic regularity for systems.** For a symbol `a` of order `m` with
 values in `V →L[ℂ] W` and compact spatial support, and every `v ∈ H^t(ℝⁿ; V)`, every direction in
