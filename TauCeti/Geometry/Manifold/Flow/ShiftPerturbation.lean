@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.AxisChart
 public import TauCeti.Geometry.Manifold.Flow.Transverse.Shift
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Chart.PartialDiffeomorph
@@ -26,8 +27,9 @@ the derivative `D` in `w` at `w = 0` of `w ↦ Φ^{v + W · w}_{T₀}(p)` satisf
 (`TauCeti.exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top`). This is the transversality
 input of the Kupka–Smale argument for closed orbits: since `d/dt Φ_t(p) = v p`, the closed-orbit
 equation `Φ^{v + W · w}_t(x) = x` has, at `(w, t, x) = (0, T₀, p)`, a derivative which is onto
-`T_p M` already in the directions of `w` and `t`. This is the hypothesis under which parametric
-transversality makes the closed orbits near `p` nondegenerate for almost every small `w`. The
+`T_p M` already in the directions of `w` and `t`: the closed-orbit equation is a submersion at
+`(0, T₀, p)` in these directions alone. This controls the closed orbits through points near `p`
+with period near `T₀`; orbits with period near a multiple of `T₀` are not covered. The
 flow-box dilations of `TauCeti.Geometry.Manifold.Flow.DilationPerturbation` instead keep the orbit
 fixed and rescale its linearized return map, so they do not move the time-`T₀` image of `p`.
 
@@ -76,20 +78,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [T2Space M] [I.Boundaryless] [IsManifold I ∞ M] {T₀ : ℝ}
 
 variable {v : (x : M) → TangentSpace I x}
-
-omit [FiniteDimensional ℝ E] in
-/-- If `L` is onto, then the range of `L ∘ (1 - ℓ.smulRight u)`, the restriction of `L` to the
-hyperplane `ker ℓ` when `ℓ u = 1`, together with `L u` spans the codomain: every `η` is
-`(η - ℓ η • u) + ℓ η • u`. -/
-private theorem range_comp_sub_smulRight_sup_span_eq_top {F : Type*} [AddCommGroup F]
-    [Module ℝ F] [TopologicalSpace F] {L : E →L[ℝ] F} (hL : Surjective L) (ℓ : StrongDual ℝ E)
-    (u : E) :
-    LinearMap.range ((L.comp (1 - ℓ.smulRight u) : E →L[ℝ] F) : E →ₗ[ℝ] F) ⊔ (ℝ ∙ L u) = ⊤ := by
-  refine eq_top_iff.2 fun ξ _ ↦ ?_
-  obtain ⟨η, rfl⟩ := hL ξ
-  refine Submodule.mem_sup.2 ⟨_, ⟨η, rfl⟩, ℓ η • L u,
-    Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _), ?_⟩
-  simp [map_sub]
 
 /-- **The transverse shift family in a straightening chart along a closed orbit.** For a closed
 orbit of a smooth field `v` through `p` of least period `T₀ > 0` and a neighbourhood `N` of `p`,
@@ -163,21 +151,6 @@ private theorem exists_shift_flowBox
     · exact h (hzt ▸ ⟨t, ht, rfl⟩)
   · obtain ⟨hdom, hU', heq⟩ := hflow w 0 hw (by simpa using hδ)
     exact ⟨hdom, fun τ hτ ↦ hUt (hU' τ hτ), by rw [heq, zero_add]⟩
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-/-- **The rest of the orbit after time `σ`.** If the flow of a `C¹` field `v` is defined at
-`(T₀, p)` and `0 ≤ σ ≤ T₀`, then for the times `s` between `0` and `T₀ - σ` the trajectory of
-`Φ^v_σ(p)` is defined up to time `s`, where it is `Φ^v_{σ + s}(p)`. -/
-private theorem mem_flowDomain_flowOf_and_flowOf_eq_add [IsManifold I 1 M]
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {p : M} (hP : (T₀, p) ∈ flowDomain v)
-    {σ : ℝ} (hσ : 0 ≤ σ) (hσT : σ ≤ T₀) {s : ℝ} (hs : s ∈ uIcc 0 (T₀ - σ)) :
-    (s, flowOf v σ p) ∈ flowDomain v ∧ flowOf v s (flowOf v σ p) = flowOf v (σ + s) p := by
-  have hσdom : (σ, p) ∈ flowDomain v :=
-    uIcc_subset_setOf_mem_flowDomain hP (Icc_subset_uIcc ⟨hσ, hσT⟩)
-  rw [uIcc_of_le (by linarith)] at hs
-  have hmem : σ + s ∈ uIcc 0 T₀ := Icc_subset_uIcc ⟨by linarith [hs.1], by linarith [hs.2]⟩
-  have hd := (mem_flowDomain_flowOf_iff hv hσdom).2 (uIcc_subset_setOf_mem_flowDomain hP hmem)
-  exact ⟨hd, (flowOf_add hv hσdom hd).2⟩
 
 omit [IsManifold I ∞ M] in
 /-- **The perturbed return through the flow box.** In the setting of `exists_shift_flowBox`, let `W`
@@ -302,7 +275,7 @@ theorem exists_hasMFDerivAt_flowOf_add_range_sup_span_eq_top
     exact (mfderiv_flowOf_apply_self hv1 hdom).trans (congrArg v hret)
   rw [← hu]
   -- `A ∘ B` read as a map out of `E`, the type of the tangent space of `E` at `f 0`.
-  exact range_comp_sub_smulRight_sup_span_eq_top (L := (A.comp B : E →L[ℝ] TangentSpace I p))
-    hAB ℓ u
+  exact ContinuousLinearMap.range_comp_sub_smulRight_sup_span_eq_top
+    (A.comp B : E →L[ℝ] TangentSpace I p) hAB ℓ u
 
 end TauCeti
