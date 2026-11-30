@@ -53,8 +53,11 @@ trajectory spaces represents them. This is the chain-level input of the Barraud�
 (`TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle`). The existence theorem works in a single
 universe, that of the coefficients and of the model spaces `ℝⁿ` of the trajectory spaces, so the
 main theorem takes `M`, the index type of the levels and `k` in `Type`. In higher index differences
-the boundary has corners, and its collar and its charts need the gluing of trajectories broken
-several times, which is not treated here.
+the boundary has corners. In index difference three its charts come from the collars of the
+index-two spaces (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`), but its collar, and its charts beyond
+index difference three, need the gluing of trajectories broken several times, which is not treated
+here.
 
 In the same range the representing chain systems are **unique up to homotopy** (Proposition 5.2.8
 of Barraud, Damian, Humilière and Oancea, which asks this in every index difference). The

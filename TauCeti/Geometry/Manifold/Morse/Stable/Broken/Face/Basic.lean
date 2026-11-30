@@ -191,8 +191,7 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpa
 
 /-- **The first break of a broken trajectory is unique.** For levels dense between the critical
 values, if the concatenation at `z` of an unbroken trajectory `a` and a broken one `b` is the
-concatenation at `z'` of an unbroken trajectory `a'` and a broken one `b'`, then `z = z'`, and so
-`a = a'` and `b = b'` by injectivity of the composition maps. -/
+concatenation at `z'` of an unbroken trajectory `a'` and a broken one `b'`, then `z = z'`. -/
 theorem eq_of_morseBrokenTrajectorySpaceComp_eq
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
     {x z z' y : criticalPoints 𝓘(ℝ, E) f} {a : hX.morseBrokenTrajectorySpace c x z}
