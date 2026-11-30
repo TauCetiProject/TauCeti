@@ -108,6 +108,8 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
   are those of a unit.
 * `TauCeti.TypeDAStructure.boxTensorTypeD`: the box tensor product `P ⊠_I N` over the idempotents.
 * `TauCeti.TypeDAStructure.identity`: the identity bimodule `[I]`.
+* `TauCeti.TypeDAStructure.restrict`: the restriction of a bimodule to generators closed under its
+  operations.
 
 ## Main results
 
@@ -289,6 +291,73 @@ structure TypeDAStructure where
 namespace TypeDAStructure
 
 variable {dA dB ιB Y}
+
+/-! ### Restriction to generators closed under the operations -/
+
+section Restrict
+
+variable (P : TypeDAStructure dA dB ιB Y) (p : Y → Prop) [DecidablePred p]
+
+omit [Fintype Y] [DecidablePred p] in
+/-- Restricting a square matrix to the rows and columns satisfying `p`, as a linear map. -/
+private def submatrixLinearMap : Matrix Y Y B →ₗ[R] Matrix {y // p y} {y // p y} B where
+  toFun F := F.submatrix Subtype.val Subtype.val
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+omit [Fintype Y] [DecidablePred p] in
+private theorem submatrixLinearMap_apply (F : Matrix Y Y B) (y y' : {y // p y}) :
+    submatrixLinearMap (R := R) p F y y' = F y y' :=
+  (rfl)
+
+/-- The **restriction** of a type `DA` bimodule `P` to the generators satisfying `p`, when no
+operation of `P` leads from a generator satisfying `p` to one that does not: the generators
+`{y // p y}` span a type `DA` bimodule with the idempotents and the coefficients of `P`. The
+structure relations survive because the matrix products of the composite terms from such a
+generator to another only pass through generators satisfying `p`. This is the type `DA`
+counterpart of `TauCeti.TypeDStructure.restrict`. -/
+def restrict (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) :
+    TypeDAStructure dA dB ιB {y // p y} where
+  idem y := P.idem y
+  coeff n := (submatrixLinearMap p).compMultilinearMap (P.coeff n)
+  idem_mul_coeff n a y y' := P.idem_mul_coeff n a y y'
+  coeff_mul_idem n a y y' := P.coeff_mul_idem n a y y'
+  stasheff n a := by
+    ext y y'
+    have h := congrFun (congrFun (P.stasheff n a) y) y'
+    -- The composite terms through generators not satisfying `p` vanish.
+    have hcomp : typeDAComp (fun k => (submatrixLinearMap p).compMultilinearMap (P.coeff k)) n a
+        y y' = typeDAComp P.coeff n a y y' := by
+      simp only [typeDAComp_def, Matrix.sum_apply, Matrix.mul_apply,
+        LinearMap.compMultilinearMap_apply, submatrixLinearMap_apply]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      conv_rhs => rw [← Fintype.sum_subtype_add_sum_subtype p]
+      rw [Finset.sum_eq_zero (s := univ (α := {u // ¬p u})) fun u _ => by
+        rw [hp _ _ _ _ y.property u.property, zero_mul], add_zero]
+    have hmul : ungradedStasheffMul
+        (fun k => (submatrixLinearMap p).compMultilinearMap (P.coeff k)) n a y y' =
+        ungradedStasheffMul P.coeff n a y y' := by
+      cases n with
+      | zero => simp
+      | succ n =>
+        simp only [ungradedStasheffMul_succ, Matrix.sum_apply, LinearMap.compMultilinearMap_apply,
+          submatrixLinearMap_apply]
+    simpa only [Matrix.add_apply, Matrix.zero_apply, Matrix.map_apply, hcomp, hmul,
+      ungradedStasheffDiff_def, Matrix.sum_apply, LinearMap.compMultilinearMap_apply,
+      submatrixLinearMap_apply] using h
+
+variable {p} {hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0}
+
+@[simp]
+theorem restrict_idem (y : {y // p y}) : (P.restrict p hp).idem y = P.idem y :=
+  (rfl)
+
+@[simp]
+theorem restrict_coeff (n : ℕ) (a : Fin n → A) (y y' : {y // p y}) :
+    (P.restrict p hp).coeff n a y y' = P.coeff n a y y' :=
+  (rfl)
+
+end Restrict
 
 /-! ### The type `A` module `M ⊠ P` -/
 
