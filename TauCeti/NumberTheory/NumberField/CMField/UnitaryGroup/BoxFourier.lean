@@ -92,40 +92,33 @@ theorem exists_finset_sum_selfDualAddChar_star_dotProduct_eq_ite
         ∑ y ∈ Y, (W.selfDualAddChar (star y ⬝ᵥ w) : ℂ) =
           if t⁻¹ • w ∈ piIntegralAdeles (𝓞 E) E n then (Y.card : ℂ) else 0 := by
   classical
-  set s : FiniteAdeleRing (𝓞 E) E := star ((t⁻¹ : (FiniteAdeleRing (𝓞 E) E)ˣ) :
-    FiniteAdeleRing (𝓞 E) E)
+  set s : (FiniteAdeleRing (𝓞 E) E)ˣ := star t⁻¹ with hs
   set L := piIntegralAdeles (𝓞 E) E n
   -- The finite group `Ôⁿ ⧸ (Ôⁿ ∩ conj t · Ôⁿ)`: the subgroup is open in the compact group `Ôⁿ`.
-  let H := (L.comap (DistribSMul.toAddMonoidHom _ s)).addSubgroupOf L
-  have hHopen : IsOpen (H : Set L) := AddSubgroup.addSubgroupOf_isOpen L _ <| by
-    rw [AddSubgroup.coe_comap]
-    exact (isOpen_piIntegralAdeles _ _ _).preimage <|
-      (continuous_const_smul s).congr fun v ↦ (DistribSMul.toAddMonoidHom_apply _ s v).symm
+  let H := (L.comap (DistribMulAction.toAddMonoidEnd _ _ s)).addSubgroupOf L
+  have hHopen : IsOpen (H : Set L) := AddSubgroup.addSubgroupOf_isOpen L _ <|
+    (isOpen_piIntegralAdeles _ _ _).preimage (continuous_const_smul s)
   have : CompactSpace L := isCompact_iff_compactSpace.1 <| by
     rw [coe_piIntegralAdeles]
     exact isCompact_univ_pi fun _ ↦ isCompact_integralAdeles
   have : Fintype (L ⧸ H) := @Fintype.ofFinite _ (AddSubgroup.quotient_finite_of_isOpen H hHopen)
-  have hH : ∀ u ∈ H, ∃ v ∈ L,
-      (u : n → FiniteAdeleRing (𝓞 E) E) = star (t : FiniteAdeleRing (𝓞 E) E) • v := by
-    intro u hu
-    have hsu := AddSubgroup.mem_comap.1 (AddSubgroup.mem_addSubgroupOf.1 hu)
-    rw [DistribSMul.toAddMonoidHom_apply] at hsu
-    refine ⟨s • (u : n → FiniteAdeleRing (𝓞 E) E), hsu, ?_⟩
-    rw [smul_smul, ← star_mul, Units.inv_mul, star_one, one_smul]
+  have hH : ∀ u ∈ H, ∃ v ∈ L, (u : n → FiniteAdeleRing (𝓞 E) E) = star t • v := fun u hu ↦
+    ⟨s • (u : n → FiniteAdeleRing (𝓞 E) E),
+      AddSubgroup.mem_comap.1 (AddSubgroup.mem_addSubgroupOf.1 hu),
+      by rw [hs, star_inv, smul_inv_smul]⟩
   -- `Y` is the image of the representatives under the injective map `u ↦ conj t⁻¹ u`.
   let y (q : L ⧸ H) : n → FiniteAdeleRing (𝓞 E) E := s • (q.out : n → FiniteAdeleRing (𝓞 E) E)
-  have hy : Function.Injective y := by
-    intro q q' hqq'
-    have hs : IsUnit s := (Units.isUnit _).star
-    exact Quotient.out_injective (Subtype.ext (hs.smul_left_cancel.1 hqq'))
+  have hy : Function.Injective y := fun q q' hqq' ↦
+    Quotient.out_injective (Subtype.ext (MulAction.injective s hqq'))
   refine ⟨Finset.univ.image y, Finset.univ_nonempty.image y, fun w hw ↦ ?_⟩
   rw [Finset.sum_image fun q _ q' _ h ↦ hy h, Finset.card_image_of_injective _ hy,
     Finset.card_univ]
   -- The character of `y q` at `w` pairs `q` with `a = t⁻¹ w`.
   let a := t⁻¹ • w
   have hstar_smul (c : (FiniteAdeleRing (𝓞 E) E)ˣ) (u v : n → FiniteAdeleRing (𝓞 E) E) :
-      star (star (c : FiniteAdeleRing (𝓞 E) E) • u) ⬝ᵥ v = star u ⬝ᵥ (c • v) := by
-    rw [star_smul, smul_dotProduct, ← dotProduct_smul, star_star, ← Units.smul_def]
+      star (star c • u) ⬝ᵥ v = star u ⬝ᵥ (c • v) := by
+    rw [star_smul, star_star, Units.smul_def, smul_dotProduct, ← dotProduct_smul,
+      ← Units.smul_def]
   have hterm (q : L ⧸ H) : star (y q) ⬝ᵥ w =
       star (q.out : n → FiniteAdeleRing (𝓞 E) E) ⬝ᵥ a :=
     hstar_smul t⁻¹ _ _

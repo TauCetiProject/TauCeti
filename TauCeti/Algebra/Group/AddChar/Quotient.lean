@@ -84,7 +84,7 @@ theorem eq_quotientLift_iff (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal]
 /-- The trivial character descends to the trivial character. -/
 @[simp]
 theorem quotientLift_zero (H : AddSubgroup A) [H.Normal] :
-    quotientLift (0 : AddChar A M) H (fun _ _ ↦ rfl) = 0 :=
+    quotientLift (0 : AddChar A M) H (fun h _ ↦ AddChar.zero_apply h) = 0 :=
   (quotientLift_eq_zero_iff 0 H _).2 rfl
 
 /-- Descent to the quotient commutes with the sum of characters, the pointwise product of their

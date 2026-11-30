@@ -9,6 +9,7 @@ public import Mathlib.Basic.Complex.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.CosetDecomposition
 public import TauCeti.Topology.LocallyConstant.CompactSupport
+import Mathlib.Data.Set.Pointwise.Support
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.Topology.Algebra.Group.Neighborhood
 
@@ -363,22 +364,17 @@ theorem isSchwartzBruhatAbove_scaledIntegralBox [Finite ι]
     IsSchwartzBruhatAbove S
       ((scaledIntegralBox (K := K) (ι := ι) S t : Set (ι → FiniteAdeleRing R K)).indicator
         (fun _ ↦ (1 : ℂ))) := by
-  classical
   have hB := isSchwartzBruhatAbove_integralBox (K := K) (ι := ι) S
-  have hl : IsLocallyConstant
-      ((scaledIntegralBox (K := K) (ι := ι) S t : Set (ι → FiniteAdeleRing R K)).indicator
-        (fun _ ↦ (1 : ℂ))) := by
-    simpa only [LocallyConstant.toFun_eq_coe, LocallyConstant.coe_charFn, Pi.one_def] using
-      (LocallyConstant.charFn ℂ
-        (scaledIntegralBox (K := K) (ι := ι) S t).isClopen).isLocallyConstant
-  refine isSchwartzBruhatAbove_iff.2 ⟨hl, fun x ↦ ?_, _,
-    hB.isCompact_image_support.image (continuous_const_smul t), ?_⟩
-  · simp only [indicator_apply, SetLike.mem_coe, mem_scaledIntegralBox, ← projectPlaces_smul,
-      projectPlaces_mem_integralBox]
-  · rintro _ ⟨x, hx, rfl⟩
-    have hx' : t⁻¹ • x ∈ integralBox S := by simpa [mem_support] using hx
-    refine ⟨projectPlaces S (t⁻¹ • x), ⟨t⁻¹ • x, by simpa [mem_support] using hx', rfl⟩, ?_⟩
-    exact (congrArg (t • ·) (projectPlaces_smul S t⁻¹ x)).trans (smul_inv_smul t _)
+  -- The scaled indicator is the box indicator precomposed with `x ↦ t⁻¹ • x`.
+  have heq : (scaledIntegralBox (K := K) (ι := ι) S t : Set (ι → FiniteAdeleRing R K)).indicator
+      (fun _ ↦ (1 : ℂ)) = fun x ↦ ((integralBox (K := K) (ι := ι) S).toAddSubgroup :
+        Set (ι → FiniteAdeleRing R K)).indicator (fun _ ↦ 1) (t⁻¹ • x) :=
+    rfl
+  rw [heq]
+  refine ⟨hB.isLocallyConstant.comp_continuous (continuous_const_smul _), fun x ↦ ?_, ?_⟩
+  · rw [← projectPlaces_smul, hB.project_eq]
+  · rw [support_comp_inv_smul, image_smul_comm _ _ _ (projectPlaces_smul S t)]
+    exact hB.isCompact_image_support.smul t
 
 end IsDedekindDomain.FiniteAdeleRing
 
