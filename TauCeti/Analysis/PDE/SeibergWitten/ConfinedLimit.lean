@@ -9,6 +9,8 @@ public import TauCeti.Analysis.PDE.SeibergWitten.FlatLimit
 public import TauCeti.Analysis.PDE.SeibergWitten.HolomorphicGauge
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Hurwitz
 import TauCeti.Analysis.PDE.SeibergWitten.LogModulusRatio
 import TauCeti.Data.Fin.VecNotation
 
@@ -64,6 +66,20 @@ Here no vacuum condition at infinity is assumed: the quadratic bound on the defe
 rescaled limit inherits from the monotonicity of the defect energy, replaces it
 (`TauCeti.SeibergWitten.norm_eq_one_and_eq_neg_phaseForm_of_setIntegral_ball_le`).
 
+**Limits of zero-free sections.** In a complex gauge a flat section is a nowhere vanishing
+function times a holomorphic one, so it obeys unique continuation: if it vanishes on a nonempty open
+set, it vanishes identically
+(`TauCeti.SeibergWitten.eq_zero_of_covariantDBar_eq_zero_of_eqOn_zero`).
+Combined with Hurwitz's alternative for flat pairs
+(`TauCeti.SeibergWitten.forall_ne_zero_or_forall_eq_zero_of_tendstoLocallyUniformlyOn`), this
+shows that a smooth solution with quadratic defect growth has no zeros on an open set `U` where it
+is the locally uniform limit of continuous functions without zeros
+(`TauCeti.SeibergWitten.forall_ne_zero_of_tendstoLocallyUniformlyOn_of_setIntegral_ball_le`).
+Otherwise it would vanish on a ball, hence everywhere, and its defect `1 - |α|²` would be `1`
+everywhere, with integral growing like `R⁴` over balls of radius `R`, against the bound `C R²`. For
+rescaled large-parameter solutions this says that a limit taken about points that stay a fixed
+rescaled distance away from the zeros of the solutions has no zero on the corresponding ball.
+
 Limits of blown-up large-parameter solutions, in radial gauge, are extracted in
 `TauCeti.Analysis.PDE.SeibergWitten.Rescaling.Compactness` from uniform bounds on the blown-up
 fields; those bounds for actual solutions, and the vacuum bounds used here, are not treated
@@ -82,6 +98,11 @@ here.
   classification of confined flat limits as gauge transforms of pulled-back plane vortices.
 * `TauCeti.SeibergWitten.norm_eq_one_and_eq_neg_phaseForm_of_sum_covariantDeriv_smul_eq_zero`:
   zero-free flat limits with quadratic defect growth are gauge transforms of the vacuum.
+* `TauCeti.SeibergWitten.eq_zero_of_covariantDBar_eq_zero_of_eqOn_zero`: unique continuation for
+  the sections of flat pairs.
+* `TauCeti.SeibergWitten.forall_ne_zero_of_tendstoLocallyUniformlyOn_of_setIntegral_ball_le`: a
+  flat limit with quadratic defect growth has no zeros where it is a locally uniform limit of
+  functions without zeros.
 
 ## References
 
@@ -150,6 +171,37 @@ section HolomorphicGauge
 
 variable [FiniteDimensional ℝ V] {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → ℂ}
 
+/-- A flat pair read in the complex coordinates `(z_base, z_normal)` of a unitary frame: the
+pullbacks of `b` and `α` along `frameMap e` are a smooth connection form of `J`-invariant
+curvature and a real-differentiable section with `∂bar_a α = 0`, for the complex structure of
+`ℂ × ℂ`. -/
+private theorem frameMap_pullback (h₀ : J (e 0) = e 1) (h₂₃ : J (e 2) = e 3)
+    (hb : ContDiff ℝ ∞ b) (hJF : ∀ y u w, extDeriv b y ![J u, J w] = extDeriv b y ![u, w])
+    (hα : Differentiable ℝ α) (hD : ∀ y, covariantDBar J b α y = 0) :
+    ContDiff ℝ ∞ (fun p ↦ (b (frameMap e p)).compContinuousLinearMap (frameMap e)) ∧
+      (∀ p v w, extDeriv (fun p ↦ (b (frameMap e p)).compContinuousLinearMap (frameMap e)) p
+          ![I • v, I • w] =
+        extDeriv (fun p ↦ (b (frameMap e p)).compContinuousLinearMap (frameMap e)) p ![v, w]) ∧
+      Differentiable ℝ (α ∘ frameMap e) ∧
+      ∀ p, covariantDBar (AlmostComplexStructure.ofComplexModule (ℂ × ℂ))
+        (fun p ↦ (b (frameMap e p)).compContinuousLinearMap (frameMap e)) (α ∘ frameMap e) p =
+          0 := by
+  set Φ := frameMap e
+  have hΦJ (v : ℂ × ℂ) : Φ (AlmostComplexStructure.ofComplexModule (ℂ × ℂ) v) = J (Φ v) := by
+    rw [AlmostComplexStructure.ofComplexModule_apply, frameMap_I_smul h₀ h₂₃]
+  have hpull : (fun p ↦ (b (Φ p)).compContinuousLinearMap (fderiv ℝ Φ p)) =
+      fun p ↦ (b (Φ p)).compContinuousLinearMap Φ := by
+    simp only [Φ.fderiv]
+  refine ⟨contDiff_iff_contDiffAt.2 fun p ↦
+    contDiffAt_pullback_continuousLinearMap Φ hb.contDiffAt, fun p v w ↦ ?_,
+    hα.comp Φ.differentiable, fun p ↦ ?_⟩
+  · rw [Φ.extDeriv_pullback (hb.differentiable (by simp) _)]
+    simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply]
+    rw [Matrix.comp_vec2, Matrix.comp_vec2]
+    simp only [Φ, frameMap_I_smul h₀ h₂₃, hJF]
+  · rw [← hpull, covariantDBar_comp J _ (hα _) Φ.differentiableAt
+      (fun v ↦ by rw [Φ.fderiv]; exact hΦJ v), hD, ContinuousLinearMap.zero_comp]
+
 /-- **A flat pair with confined zeros is a multiple of a pulled-back plane vortex.** Let `J` have
 a unitary frame `e`, `J e₀ = e₁` and `J e₂ = e₃`, let `b` be a smooth connection form whose
 curvature is `J`-invariant, `db(J u, J w) = db(u, w)`, and let `α` be a real-differentiable section
@@ -169,33 +221,41 @@ theorem exists_vortex_eq_mul_sectionValue_normalCoord (h₀ : J (e 0) = e 1)
       IsZeroMultiplicity (Vortex.sectionValue x) (fun z ↦ s.count z) ∧
       ∃ h : V → ℂ, ContDiff ℝ ∞ h ∧ (∀ y, h y ≠ 0) ∧
         α = h * (Vortex.sectionValue x ∘ normalCoord e) := by
-  set Φ := frameMap e
-  have hΦJ (v : ℂ × ℂ) : Φ (AlmostComplexStructure.ofComplexModule (ℂ × ℂ) v) = J (Φ v) := by
-    rw [AlmostComplexStructure.ofComplexModule_apply, frameMap_I_smul h₀ h₂₃]
   -- Read the pair in the complex coordinates `(z_base, z_normal)` of the frame.
-  have hpull : (fun p ↦ (b (Φ p)).compContinuousLinearMap (fderiv ℝ Φ p)) =
-      fun p ↦ (b (Φ p)).compContinuousLinearMap Φ := by
-    simp only [Φ.fderiv]
+  obtain ⟨hb', hJ', hα', hD'⟩ := frameMap_pullback h₀ h₂₃ hb hJF hα hD
   obtain ⟨s, hsK, x, hx, hsol, hframe, hzero, h, hh, hh₀, hαh⟩ :=
-    exists_vortex_contDiff_eq_mul_sectionValue_of_covariantDBar_eq_zero
-      (b := fun p ↦ (b (Φ p)).compContinuousLinearMap Φ) (α := α ∘ Φ)
-      (contDiff_iff_contDiffAt.2 fun p ↦
-        contDiffAt_pullback_continuousLinearMap Φ hb.contDiffAt)
-      (fun p v w ↦ by
-        rw [Φ.extDeriv_pullback (hb.differentiable (by simp) _)]
-        simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply]
-        rw [Matrix.comp_vec2, Matrix.comp_vec2]
-        simp only [Φ, frameMap_I_smul h₀ h₂₃, hJF])
-      (hα.comp Φ.differentiable)
-      (fun p ↦ by
-        rw [← hpull, covariantDBar_comp J _ (hα _) Φ.differentiableAt
-          (fun v ↦ by rw [Φ.fderiv]; exact hΦJ v), hD, ContinuousLinearMap.zero_comp])
+    exists_vortex_contDiff_eq_mul_sectionValue_of_covariantDBar_eq_zero hb' hJ' hα' hD'
       (fun y w hw ↦ hK _ (by rwa [normalCoord_frameMap]))
   refine ⟨s, hsK, x, hx, hsol, hframe, hzero, fun y ↦ h (frameCoord e y),
     hh.comp (frameCoord e).contDiff, fun y ↦ hh₀ _, funext fun y ↦ ?_⟩
   have hy := hαh (frameCoord e y)
   rw [Function.comp_apply, frameMap_frameCoord, frameCoord_apply_snd] at hy
   rw [hy, Pi.mul_apply, Function.comp_apply]
+
+/-- **Unique continuation for flat pairs.** Let `J` have a unitary frame `e`, `J e₀ = e₁` and
+`J e₂ = e₃`, let `b` be a smooth connection form whose curvature is `J`-invariant, and let `α` be a
+real-differentiable section with `∂bar_a α = 0`. If `α` vanishes on a nonempty open set, it
+vanishes identically. -/
+theorem eq_zero_of_covariantDBar_eq_zero_of_eqOn_zero (h₀ : J (e 0) = e 1)
+    (h₂₃ : J (e 2) = e 3) (hb : ContDiff ℝ ∞ b)
+    (hJF : ∀ y u w, extDeriv b y ![J u, J w] = extDeriv b y ![u, w])
+    (hα : Differentiable ℝ α) (hD : ∀ y, covariantDBar J b α y = 0) {U : Set V}
+    (hU : IsOpen U) (hne : U.Nonempty) (hαU : Set.EqOn α 0 U) : α = 0 := by
+  obtain ⟨hb', hJ', hα', hD'⟩ := frameMap_pullback h₀ h₂₃ hb hJF hα hD
+  -- In a complex gauge, `e^g (α ∘ frameMap e)` is holomorphic on `ℂ × ℂ`.
+  obtain ⟨g, -, -, hf⟩ := exists_contDiff_differentiable_exp_mul_of_covariantDBar_eq_zero hb' hJ'
+    hα' hD'
+  obtain ⟨y₀, hy₀⟩ := hne
+  -- It vanishes near the coordinates of a point of `U`, hence everywhere.
+  have hev : (fun p ↦ cexp (g p) * (α ∘ frameMap e) p) =ᶠ[𝓝 (frameCoord e y₀)] 0 := by
+    have hcont := (frameMap e).continuous.tendsto (frameCoord e y₀)
+    rw [frameMap_frameCoord] at hcont
+    filter_upwards [hcont.eventually (hU.mem_nhds hy₀)] with p hp
+    simp [hαU hp]
+  have hzero := (hf.differentiableOn.analyticOnNhd_of_finiteDimensional isOpen_univ
+    ).eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_univ (Set.mem_univ _) hev
+  funext y
+  simpa [frameMap_frameCoord, Complex.exp_ne_zero] using hzero (Set.mem_univ (frameCoord e y))
 
 end HolomorphicGauge
 
@@ -274,6 +334,38 @@ variable {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
   {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → ℂ}
 
 include hkl he h₀ h₂₃ hQ h₂ hρ hu₀ hu₀₁ in
+/-- A solution `(b, α u₀)` of the flat limiting equations has `∂bar_a α = 0`, and its curvature is
+`J`-invariant, since its self-dual part is a multiple of `ω`. -/
+private theorem covariantDBar_eq_zero_and_extDeriv_eq_of_flat
+    (hD : ∀ y, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
+    (hF : ∀ y, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (1 / 8 : ℝ) • J.kahlerForm -
+        (1 / 2 : ℝ) • (quadraticTwoForm o ρ hkl (α y • u₀) : ⋀[ℝ]^2 V)) :
+    (∀ y, covariantDBar J b α y = 0) ∧
+      ∀ y u w, extDeriv b y ![J u, J w] = extDeriv b y ![u, w] := by
+  have hu₀' : (u₀ : W) ≠ 0 := by
+    have hu : u₀ ≠ 0 := by
+      rintro rfl
+      simp at hu₀₁
+    simpa using hu
+  refine ⟨fun y ↦ (sum_covariantDeriv_smul_ι_apply_eq_zero_iff hQ
+    (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) hu₀ hu₀' b α y).1
+      (hD y), fun y u w ↦ ?_⟩
+  -- The curvature equation in the form of `FlatLimit`, at `r = 1 / 2`.
+  have hF' : (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+      o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+        ((1 / 2 : ℝ) / 4) • J.kahlerForm -
+          (quadraticTwoForm o ρ hkl (((√(1 / 2 : ℝ) : ℝ) : ℂ) • (α y • u₀)) : ⋀[ℝ]^2 V) := by
+    rw [quadraticTwoForm_sqrt_smul o ρ hkl (by norm_num), Submodule.coe_smul, hF y]
+    norm_num
+  have hP : cliffordProjection o ρ J.kahlerForm (α y • u₀) = α y • u₀ := by
+    rw [map_smul, hu₀]
+  have hω := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he
+  exact extDeriv_apply_apply_eq_of_add_hodgeStar_eq_smul hkl he h₀ h₂₃
+    ((add_hodgeStar_eq_sub_quadraticTwoForm_iff hQ hkl hω h₂ hρ (by norm_num) hP _).1 hF') u w
+
+include hkl he h₀ h₂₃ hQ h₂ hρ hu₀ hu₀₁ in
 /-- **Confined flat limits are plane vortices up to gauge.** Let `e` be a positively oriented
 unitary frame of `V = ℂ_base × ℂ_normal`, `J e₀ = e₁` and `J e₂ = e₃`, and `u₀` a unit spinor of
 the canonical line. Let `(b, α u₀)` be a smooth solution of the flat limiting equations
@@ -304,11 +396,6 @@ theorem exists_vortex_norm_eq_one_and_eq_normalConnection_sub_phaseForm (hb : Co
       ∃ h : V → ℂ, ContDiff ℝ ∞ h ∧ (∀ y, ‖h y‖ = 1) ∧
         α = h * (Vortex.sectionValue x ∘ normalCoord e) ∧
         b = normalConnection e x - phaseForm h := by
-  have hu₀' : (u₀ : W) ≠ 0 := by
-    have hu : u₀ ≠ 0 := by
-      rintro rfl
-      simp at hu₀₁
-    simpa using hu
   -- The curvature equation in the form of `FlatLimit`, at `r = 1 / 2`.
   have hF' (y : V) : (alternatingFormEquiv V 2).symm (-extDeriv b y) +
       o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
@@ -316,18 +403,8 @@ theorem exists_vortex_norm_eq_one_and_eq_normalConnection_sub_phaseForm (hb : Co
           (quadraticTwoForm o ρ hkl (((√(1 / 2 : ℝ) : ℝ) : ℂ) • (α y • u₀)) : ⋀[ℝ]^2 V) := by
     rw [quadraticTwoForm_sqrt_smul o ρ hkl (by norm_num), Submodule.coe_smul, hF y]
     norm_num
-  have hdbar (y : V) : covariantDBar J b α y = 0 :=
-    (sum_covariantDeriv_smul_ι_apply_eq_zero_iff hQ
-      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) hu₀ hu₀' b α y).1
-      (hD y)
-  -- The curvature is `J`-invariant, since its self-dual part is a multiple of `ω`.
-  have hJF (y u w : V) : extDeriv b y ![J u, J w] = extDeriv b y ![u, w] := by
-    have hP : cliffordProjection o ρ J.kahlerForm (α y • u₀) = α y • u₀ := by
-      rw [map_smul, hu₀]
-    have hω := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he
-    exact extDeriv_apply_apply_eq_of_add_hodgeStar_eq_smul hkl he h₀ h₂₃
-      ((add_hodgeStar_eq_sub_quadraticTwoForm_iff hQ hkl hω h₂ hρ (by norm_num) hP _).1
-        (hF' y)) u w
+  obtain ⟨hdbar, hJF⟩ :=
+    covariantDBar_eq_zero_and_extDeriv_eq_of_flat hkl he h₀ h₂₃ hQ h₂ hρ hu₀ hu₀₁ hD hF
   -- The vacuum condition confines the zeros of `α` to a bounded normal disc.
   obtain ⟨R, -, hR⟩ := (atTop_basis.comap fun y ↦ ‖normalCoord e y‖).tendsto_left_iff.1 hlim
     (Metric.ball 1 1) (Metric.ball_mem_nhds 1 one_pos)
@@ -395,6 +472,78 @@ theorem norm_eq_one_and_eq_neg_phaseForm_of_sum_covariantDeriv_smul_eq_zero
     hdbar hF' fun y R hR ↦ by
       rw [hz, zpow_ofNat]
       exact hC y R hR
+
+include hkl he h₀ h₂₃ hQ h₂ hρ hu₀ hu₀₁ in
+/-- **Flat limits have no zeros where the approximating sections have none.** Let `e` be a
+positively oriented unitary frame of `V = ℂ_base × ℂ_normal`, `J e₀ = e₁` and `J e₂ = e₃`, and `u₀`
+a unit spinor of the canonical line. Let `(b, α u₀)` be a solution of the flat limiting equations
+
+`∑ₖ c(eₖ) ∇_{eₖ} (α u₀) = 0`,  `F + ⋆F = ω / 8 - q(α u₀) / 2`,  `F = -db`,
+
+with a smooth connection form and a real-differentiable section, whose defect `1 - |α|²` has
+integral at most `C R²` over the balls of radius `R ≥ 1` about some point. If `α` is the locally
+uniform limit, on an open set `U`, of functions `F i` that, for infinitely many `i` (frequently
+along `l`), are continuous and without zeros on `U`, then `α` has no zeros on `U`. -/
+theorem forall_ne_zero_of_tendstoLocallyUniformlyOn_of_setIntegral_ball_le
+    [MeasurableSpace V] [BorelSpace V] {μ : MeasureTheory.Measure V} [μ.IsAddHaarMeasure]
+    (hb : ContDiff ℝ ∞ b) (hα : Differentiable ℝ α)
+    (hD : ∀ y, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
+    (hF : ∀ y, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (1 / 8 : ℝ) • J.kahlerForm -
+        (1 / 2 : ℝ) • (quadraticTwoForm o ρ hkl (α y • u₀) : ⋀[ℝ]^2 V))
+    {y₀ : V} {C : ℝ}
+    (hC : ∀ R, 1 ≤ R → ∫ x in Metric.ball y₀ R, (1 - ‖α x‖ ^ 2) ∂μ ≤ C * R ^ 2)
+    {ι : Type*} {l : Filter ι} {U : Set V} (hU : IsOpen U) {F : ι → V → ℂ}
+    (hconv : TendstoLocallyUniformlyOn F α l U)
+    (hFU : ∃ᶠ i in l, ContinuousOn (F i) U ∧ ∀ x ∈ U, F i x ≠ 0) :
+    ∀ x ∈ U, α x ≠ 0 := by
+  obtain ⟨hdbar, hJF⟩ :=
+    covariantDBar_eq_zero_and_extDeriv_eq_of_flat hkl he h₀ h₂₃ hQ h₂ hρ hu₀ hu₀₁ hD hF
+  intro x₀ hx₀ hαx₀
+  obtain ⟨δ, hδ, hδU⟩ := Metric.isOpen_iff.1 hU x₀ hx₀
+  -- Hurwitz's alternative, in the complex coordinates of the frame, on the ball `ball x₀ δ ⊆ U`.
+  obtain ⟨hb', hJ', hα', hD'⟩ := frameMap_pullback h₀ h₂₃ hb hJF hα hdbar
+  set T := frameMap e ⁻¹' Metric.ball x₀ δ with hTdef
+  have hmem (y : V) : frameCoord e y ∈ T ↔ y ∈ Metric.ball x₀ δ := by
+    rw [hTdef, Set.mem_preimage, frameMap_frameCoord]
+  have hmaps : Set.MapsTo (frameMap e) T U := fun _ hp ↦ hδU hp
+  rcases forall_ne_zero_or_forall_eq_zero_of_tendstoLocallyUniformlyOn hb' hJ' hα' hD'
+      (Metric.isOpen_ball.preimage (frameMap e).continuous)
+      ((convex_ball x₀ δ).linear_preimage (frameMap e).toLinearMap).isPreconnected
+      (hconv.comp (frameMap e) hmaps (frameMap e).continuous.continuousOn)
+      (hFU.mono fun i ⟨hc, h0⟩ ↦ ⟨hc.comp (frameMap e).continuous.continuousOn hmaps,
+        fun _ hp ↦ h0 _ (hmaps hp)⟩) with hne | hzero
+  · exact hne _ ((hmem x₀).2 (Metric.mem_ball_self hδ)) (by simpa [frameMap_frameCoord] using hαx₀)
+  -- So `α` vanishes on the ball, hence everywhere by unique continuation.
+  have hα0 : α = 0 := eq_zero_of_covariantDBar_eq_zero_of_eqOn_zero h₀ h₂₃ hb hJF hα hdbar
+    Metric.isOpen_ball ⟨x₀, Metric.mem_ball_self hδ⟩ fun y hy ↦ by
+      simpa [frameMap_frameCoord] using hzero _ ((hmem y).2 hy)
+  -- Then the defect is `1` everywhere, and the measure of balls grows like `R⁴`, not like `R²`.
+  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [← hkl]; norm_num)
+  set m := μ.real (Metric.ball (0 : V) 1)
+  have hm : 0 < m := ENNReal.toReal_pos (Metric.measure_ball_pos μ 0 one_pos).ne'
+    MeasureTheory.measure_ball_lt_top.ne
+  have hball (R : ℝ) (hR : 1 ≤ R) : R ^ 4 * m ≤ C * R ^ 2 := by
+    have h := hC R hR
+    rw [hα0] at h
+    simp only [Pi.zero_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      sub_zero, MeasureTheory.setIntegral_const, smul_eq_mul, mul_one] at h
+    rwa [MeasureTheory.measureReal_def, MeasureTheory.Measure.addHaar_ball μ y₀ (by linarith),
+      ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), ← hkl] at h
+  set R := max 1 (|C| / m + 1)
+  have hR1 : 1 ≤ R := le_max_left _ _
+  have hRC : |C| / m + 1 ≤ R := le_max_right _ _
+  have hCm : |C| < R * m := by
+    rw [div_add_one hm.ne', div_le_iff₀ hm] at hRC
+    linarith [le_abs_self C, abs_nonneg C]
+  have hR2 : 0 < R ^ 2 := by positivity
+  -- `C R² ≤ |C| R² < R³ m ≤ R⁴ m`
+  have h3 : R ^ 2 * |C| < R ^ 2 * (R * m) := mul_lt_mul_of_pos_left hCm hR2
+  have h4 : R ^ 2 * (R * m) ≤ R ^ 4 * m := by
+    have : R * m ≤ R ^ 2 * m := mul_le_mul_of_nonneg_right (by nlinarith) hm.le
+    nlinarith
+  nlinarith [hball R hR1, le_abs_self C]
 
 end Classification
 
