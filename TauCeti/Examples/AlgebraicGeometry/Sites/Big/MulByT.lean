@@ -17,8 +17,9 @@ modules, since `t` is a nonzerodivisor of `k[t]`. Its image under `F ↦ F^a`
 (`t ↦ 0`), is the pullback `h^* (t·)`. Since pullback along `Spec` of a ring map is base change
 (`AlgebraicGeometry.tildeFunctorCompPullbackIso`), this is `k ⊗_{k[t]} (t·)`, which is zero as
 `t` acts on `k` as `0`. The source `Γ(Spec k, h^* 𝒪_S) ≅ k ⊗_{k[t]} k[t] ≅ k` is nonzero, so
-`(t·)^a` is not injective at the origin: the functor `F ↦ F^a` is right exact but not left exact,
-and its left-exactness assertion needs a flat quotient (here `k[t]/(t)` is not flat).
+`(t·)^a` is not injective at the origin: the functor `F ↦ F^a` is not left exact. An exact
+sequence `0 → F' → F → F''` stays exact after applying `F ↦ F^a` when `F''` is flat; here
+`F'' = (k[t]/(t))~` is not flat.
 
 ## Main declarations
 
@@ -68,25 +69,29 @@ instance mono_tilde_map_mulT : Mono (tilde.map (mulT k)) :=
   inferInstance
 
 /-- Base change of multiplication by `t` along `t ↦ 0` is zero. -/
-theorem extendScalars_map_mulT :
+theorem extendScalars_map_mulT_eq_zero :
     (ModuleCat.extendScalars (evalZero k).hom).map (mulT k) = 0 := by
   ext x
   let M := (ModuleCat.restrictScalars (evalZero k).hom).obj (ModuleCat.of k k)
   let one : M := (1 : k)
+  -- `ModuleCat.ExtendScalars.hom_ext` states the goal at `(1 : k) ⊗ₜ x`, whose `1` is not
+  -- syntactically an element of `M`, so `ModuleCat.ExtendScalars.map_tmul` does not rewrite it;
+  -- restate the goal in `M ⊗[k[t]] k[t]`.
   change one ⊗ₜ[R k] ((X : R k) * x) = (0 : TensorProduct (R k) M (R k))
   have h : (X : R k) • one = 0 := by
-    change Polynomial.eval 0 X * 1 = (0 : k)
-    simp
+    rw [ModuleCat.restrictScalars.smul_def, CommRingCat.hom_ofHom, Polynomial.coe_evalRingHom,
+      Polynomial.eval_X]
+    exact zero_smul k _
   rw [← smul_eq_mul, ← TensorProduct.smul_tmul, h, TensorProduct.zero_tmul]
 
 /-- **The pullback of multiplication by `t` to the origin is zero**: under
 `tildeFunctorCompPullbackIso` it is the sheaf associated with the base change
 `k ⊗_{k[t]} (t·) = 0`. -/
-theorem pullback_map_tilde_map_mulT :
+theorem pullback_map_tilde_map_mulT_eq_zero :
     (Modules.pullback (Spec.map (evalZero k))).map (tilde.map (mulT k)) = 0 := by
   have h := (tildeFunctorCompPullbackIso (evalZero k)).hom.naturality (mulT k)
   have h0 : tilde.map ((ModuleCat.extendScalars (evalZero k).hom).map (mulT k)) = 0 := by
-    rw [extendScalars_map_mulT, tilde.map_zero]
+    rw [extendScalars_map_mulT_eq_zero, tilde.map_zero]
   refine (cancel_mono ((tildeFunctorCompPullbackIso (evalZero k)).hom.app _)).1 (h.trans ?_)
   exact (congrArg (_ ≫ ·) h0).trans (Limits.comp_zero.trans Limits.zero_comp.symm)
 
@@ -95,9 +100,8 @@ theorem pullback_map_tilde_map_mulT :
 theorem bigPresheafFunctor_map_app_origin_eq_zero :
     ((bigPresheafFunctor _).map (tilde.map (mulT k))).app (op (origin k)) = 0 := by
   ext s
-  change ((Modules.pullback (Spec.map (evalZero k))).map (tilde.map (mulT k))).app ⊤ s = 0
-  rw [pullback_map_tilde_map_mulT]
-  rfl
+  exact (bigPresheafFunctor_map_app_apply _ (origin k) s).trans
+    congr($(pullback_map_tilde_map_mulT_eq_zero k).app ⊤ s)
 
 /-- **The sections of `𝒪_S^a` over the origin are nonzero**: `Γ(Spec k, h^* 𝒪_S)` is the base
 change `k ⊗_{k[t]} k[t] ≅ k`. -/
@@ -121,16 +125,14 @@ sections over the origin it is zero. -/
 theorem not_mono_bigPresheafFunctor_map_mulT :
     ¬ Mono ((bigPresheafFunctor _).map (tilde.map (mulT k))) := by
   intro hm
+  have : Mono (((bigPresheafFunctor _).map (tilde.map (mulT k))).app (op (origin k))) :=
+    (PresheafOfModules.evaluation _ (op (origin k))).map_mono
+      ((bigPresheafFunctor _).map (tilde.map (mulT k)))
+  have hz := (IsZero.iff_id_eq_zero _).2 ((cancel_mono
+    (((bigPresheafFunctor _).map (tilde.map (mulT k))).app (op (origin k)))).1
+    (by rw [bigPresheafFunctor_map_app_origin_eq_zero, Limits.comp_zero, Limits.zero_comp]))
   have := nontrivial_bigPresheaf_obj_origin k
-  have hm' := (PresheafOfModules.evaluation _ (op (origin k))).map_mono
-    ((bigPresheafFunctor _).map (tilde.map (mulT k)))
-  rw [ModuleCat.mono_iff_injective] at hm'
-  obtain ⟨s, hs⟩ := exists_ne (0 : (tilde (ModuleCat.of (R k) (R k))).bigPresheaf.obj
-    (op (origin k)))
-  refine hs (hm' ?_)
-  change ((bigPresheafFunctor _).map (tilde.map (mulT k))).app (op (origin k)) s =
-    ((bigPresheafFunctor _).map (tilde.map (mulT k))).app (op (origin k)) 0
-  rw [bigPresheafFunctor_map_app_origin_eq_zero]
-  rfl
+  exact not_subsingleton ((tilde (ModuleCat.of (R k) (R k))).bigPresheaf.obj (op (origin k)))
+    (ModuleCat.isZero_iff_subsingleton.1 hz)
 
 end TauCeti.AlgebraicGeometry.BigSheafMulByTExample
