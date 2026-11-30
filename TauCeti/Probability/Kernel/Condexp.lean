@@ -6,16 +6,17 @@ Authors: Codex
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
-public import Mathlib.Probability.Kernel.Composition.MeasureComp
+public import Mathlib.Probability.Kernel.Composition.CompNotation
 import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Conditional expectations and kernel composition
 
-A kernel that gives the conditional probability of an event also gives the mass of that
-event in the pushforward of the sample measure restricted to a conditioning event.
-Conversely, an equality of restricted laws on every conditioning event identifies
-conditional expectations of integrable tests.
+With the measurability and finiteness hypotheses below, a kernel giving the conditional
+probability of an event on a conditioning set also gives the mass of that event in the
+restricted pushforward. Conversely, restricted-law identities on every conditioning event
+identify conditional expectations of integrable tests. Both directions use a σ-finite trim
+to the conditioning σ-algebra.
 -/
 
 public section
@@ -25,11 +26,13 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-/-- If `κ (X ω)` gives the conditional probability that `Y ω` lies in `B` given `m`, then
-on each `m`-measurable event `A`, the law of `Y` under `μ.restrict A` agrees on `B` with
-the composition of `κ` and the law of `X` under the same restriction. Both maps need only be
-almost everywhere measurable under `μ.restrict A`. The event `Y ⁻¹' B` must be null measurable
-and have finite mass under `μ`, and `κ (X ω) B` must be finite almost everywhere on `A`. -/
+/-- Let `A` be `m`-measurable, let `B` be measurable, and suppose the trim of `μ` to `m` is
+σ-finite. If the conditional probability of `Y ⁻¹' B` given `m` agrees almost everywhere
+under `μ.restrict A` with the real-valued mass `(κ (X ω)).real B`, the restricted law of
+`Y` agrees on `B` with the composition of `κ` and the restricted law of `X`. Both maps need
+to be almost everywhere measurable under `μ.restrict A`, `Y ⁻¹' B` needs to be null
+measurable with finite mass under `μ`, and `κ (X ω) B` needs to be finite almost everywhere
+under `μ.restrict A`. -/
 theorem map_restrict_apply_eq_comp_of_condExp_indicator
     {Ω α β : Type*} {m mΩ : MeasurableSpace Ω} [MeasurableSpace α] [MeasurableSpace β]
     (μ : Measure Ω) {κ : Kernel α β} {X : Ω → α} {Y : Ω → β}
@@ -38,29 +41,36 @@ theorem map_restrict_apply_eq_comp_of_condExp_indicator
     (hX : AEMeasurable X (μ.restrict A)) (hY : AEMeasurable Y (μ.restrict A))
     (hYB : NullMeasurableSet (Y ⁻¹' B) μ) (hμYB : μ (Y ⁻¹' B) ≠ ∞)
     (hκB : ∀ᵐ ω ∂μ.restrict A, κ (X ω) B ≠ ∞)
-    (h : μ[(Y ⁻¹' B).indicator (fun _ => (1 : ℝ)) | m] =ᵐ[μ] fun ω => (κ (X ω)).real B) :
+    (h : μ[(Y ⁻¹' B).indicator (fun _ => (1 : ℝ)) | m] =ᵐ[μ.restrict A]
+      fun ω => (κ (X ω)).real B) :
     (μ.restrict A).map Y B = (κ ∘ₘ (μ.restrict A).map X) B := by
   have hi : Integrable ((Y ⁻¹' B).indicator (fun _ => (1 : ℝ))) μ :=
     (integrable_indicator_iff₀ hYB).2 (integrableOn_const hμYB)
   have hκi : Integrable (fun ω => (κ (X ω)).real B) (μ.restrict A) :=
-    integrable_condExp.integrableOn.congr (ae_restrict_of_ae h)
+    integrable_condExp.integrableOn.congr h
   calc
+    _ = μ.restrict A (Y ⁻¹' B) := map_apply_of_aemeasurable hY hB
     _ = ENNReal.ofReal (∫ ω in A, (Y ⁻¹' B).indicator (fun _ => (1 : ℝ)) ω ∂μ) := by
-      rw [map_apply_of_aemeasurable hY hB, integral_indicator₀ (hY.nullMeasurableSet_preimage hB),
-        setIntegral_one_eq_measureReal, ofReal_measureReal (ne_top_of_le_ne_top hμYB
-          (restrict_le_self _))]
-    _ = ENNReal.ofReal (∫ ω in A, (κ (X ω)).real B ∂μ) := by
-      rw [← setIntegral_condExp (μ := μ) hm hi hA, integral_congr_ae (ae_restrict_of_ae h)]
-    _ = _ := by
-      rw [bind_apply hB κ.aemeasurable,
-        lintegral_map' (κ.measurable_coe hB).aemeasurable hX,
-        ofReal_integral_eq_lintegral_ofReal hκi (.of_forall fun _ => ENNReal.toReal_nonneg)]
-      exact lintegral_congr_ae (hκB.mono fun _ hω => ENNReal.ofReal_toReal hω)
+      rw [integral_indicator₀ (hY.nullMeasurableSet_preimage hB),
+        ofReal_setIntegral_one_of_measure_ne_top (ne_top_of_le_ne_top hμYB (restrict_le_self _))]
+    _ = ENNReal.ofReal (∫ ω in A, (κ (X ω)).real B ∂μ) :=
+      congrArg ENNReal.ofReal ((setIntegral_condExp hm hi hA).symm.trans (integral_congr_ae h))
+    _ = ∫⁻ ω in A, ENNReal.ofReal ((κ (X ω)).real B) ∂μ :=
+      ofReal_integral_eq_lintegral_ofReal hκi (.of_forall fun _ => ENNReal.toReal_nonneg)
+    _ = ∫⁻ ω in A, κ (X ω) B ∂μ :=
+      lintegral_congr_ae (hκB.mono fun _ hω => ENNReal.ofReal_toReal hω)
+    _ = ∫⁻ x, κ x B ∂(μ.restrict A).map X :=
+      (lintegral_map' (κ.measurable_coe hB).aemeasurable hX).symm
+    _ = _ := (bind_apply hB κ.aemeasurable).symm
 
-/-- Suppose `X` agrees `μ`-almost everywhere with an `m`-measurable map and on every
-`m`-measurable event the restricted law of `Y` is obtained by applying `κ` to the restricted law
-of `X`. Then conditioning an integrable test of `Y` on `m` amounts to integrating that test
-against `κ (X ω)`. -/
+/-- Suppose the trim of `μ` to `m` is σ-finite, `Y` is `μ`-almost everywhere measurable,
+and `X` agrees `μ`-almost everywhere with an `m`-measurable map. If on every `m`-measurable
+event the restricted law of `Y` is obtained by applying `κ` to the restricted law of `X`,
+then the conditional expectation of an integrable test of `Y` agrees `μ`-almost everywhere
+with the integral of that test against `κ (X ω)`.
+
+This generalizes pi's proof of `IsMarkovChain.condExp_processShift` in
+`TauCeti/Probability/MarkovChain/Filtered/Path.lean`. -/
 theorem condExp_ae_eq_integral_of_map_restrict_eq_comp
     {Ω α β E : Type*} {m mΩ : MeasurableSpace Ω} [MeasurableSpace α] [MeasurableSpace β]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -87,8 +97,10 @@ theorem condExp_ae_eq_integral_of_map_restrict_eq_comp
     hf.mono_measure (map_mono_of_aemeasurable restrict_le_self hY)
   have hfκA : Integrable f (κ ∘ₘ (μ.restrict A).map X) := h hA ▸ hfA
   have hgA := aestronglyMeasurable_integral_bind κ.aemeasurable hfκA.aestronglyMeasurable
-  simp only [Function.comp_apply]
-  rw [← integral_map hX'.restrict hgA, ← integral_bind κ.aemeasurable hfκA,
-    ← h hA, integral_map hY.restrict hfA.aestronglyMeasurable]
+  calc
+    _ = ∫ x, (∫ y, f y ∂κ x) ∂(μ.restrict A).map X := (integral_map hX'.restrict hgA).symm
+    _ = ∫ y, f y ∂(κ ∘ₘ (μ.restrict A).map X) := (integral_bind κ.aemeasurable hfκA).symm
+    _ = ∫ y, f y ∂(μ.restrict A).map Y := by rw [h hA]
+    _ = _ := integral_map hY.restrict hfA.aestronglyMeasurable
 
 end MeasureTheory.Measure

@@ -16,7 +16,7 @@ For a chain satisfying `IsMarkovChain ℱ X κ μ`, on any measurable state spac
 of the entire future `processShift X n`, given `ℱ n`, is the chain started at `X n`.
 The future includes the current state as coordinate zero. We give the restricted
 pushforward law, an event identity, and conditional-expectation identities for
-bounded measurable path tests and indicators.
+integrable path tests and indicators.
 
 Unlike a statement about the natural history alone, these results retain the
 specified filtration. They therefore apply when its additional information is
@@ -85,20 +85,17 @@ theorem measure_inter_processShift_preimage (h : IsMarkovChain ℱ X κ μ) (n :
     lintegral_map (Kernel.measurable_coe _ hB) h.adapted.measurable] at heq
   simpa only [Set.inter_comm] using heq
 
-/-- The conditional expectation of a bounded measurable function of the whole
-future, relative to the filtration in the Markov hypothesis. -/
+/-- The conditional expectation of a function integrable under the law of the whole future,
+relative to the filtration in the Markov hypothesis. -/
 theorem condExp_processShift (h : IsMarkovChain ℱ X κ μ) (n : ℕ)
-    {f : (ℕ → S) → ℝ} (hf : Measurable f)
-    (hb : ∃ C : ℝ, ∀ w, ‖f w‖ ≤ C) :
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {f : (ℕ → S) → E} (hf : Integrable f (μ.map (processShift X n))) :
     μ[fun ω => f (processShift X n ω) | ℱ n] =ᵐ[μ]
       fun ω => ∫ w, f w ∂κ.markovChainKernel (X n ω) := by
   have := h.isFiniteMeasure
-  obtain ⟨C, hC⟩ := hb
   have hshift := measurable_processShift (fun _ => h.adapted.measurable) (m := n)
-  have hi : Integrable f (μ.map (processShift X n)) :=
-    ⟨hf.aestronglyMeasurable, .of_bounded (Eventually.of_forall hC)⟩
   refine μ.condExp_ae_eq_integral_of_map_restrict_eq_comp (ℱ.le n)
-    ⟨X n, h.adapted n, ae_eq_refl _⟩ hshift.aemeasurable ?_ hi
+    ⟨X n, h.adapted n, ae_eq_refl _⟩ hshift.aemeasurable ?_ hf
   intro A hA
   simpa only [Measure.markovChainLaw_eq_comp] using h.map_processShift_restrict n hA
 
@@ -108,10 +105,11 @@ theorem condExp_indicator_processShift (h : IsMarkovChain ℱ X κ μ) (n : ℕ)
     {B : Set (ℕ → S)} (hB : MeasurableSet B) :
     μ[(processShift X n ⁻¹' B).indicator (fun _ => (1 : ℝ)) | ℱ n] =ᵐ[μ]
       fun ω => (κ.markovChainKernel (X n ω)).real B := by
-  have hb : ∃ C : ℝ, ∀ w, ‖B.indicator (fun _ => (1 : ℝ)) w‖ ≤ C :=
-    ⟨1, fun w => by by_cases hw : w ∈ B <;> simp [hw]⟩
+  have := h.isFiniteMeasure
+  have hi : Integrable (B.indicator (fun _ => (1 : ℝ))) (μ.map (processShift X n)) :=
+    (integrable_const (1 : ℝ)).indicator hB
   simpa only [← Set.indicator_comp_right, Function.comp_def,
     integral_indicator_const (1 : ℝ) hB, smul_eq_mul, mul_one] using
-    h.condExp_processShift n (measurable_const.indicator hB) hb
+    h.condExp_processShift n hi
 
 end TauCeti.Probability.IsMarkovChain
