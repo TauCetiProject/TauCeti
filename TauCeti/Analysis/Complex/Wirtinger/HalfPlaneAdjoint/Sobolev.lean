@@ -15,6 +15,16 @@ import TauCeti.MeasureTheory.Function.Holder
 On the upper half-plane, the real Green pairing between the weak Cauchy–Riemann operator and
 its formal adjoint vanishes when both sections have real boundary traces. This also holds
 coordinatewise for an arbitrary finite complex rank with its standard real boundary condition.
+
+This is the Sobolev (trace) version of McDuff–Salamon, Lemma C.1.9. The smooth counterpart, whose
+coordinate and sign conventions are followed here, is
+`TauCeti.setIntegral_im_pos_re_inner_cauchyRiemann` in
+`TauCeti.Analysis.Complex.Wirtinger.HalfPlaneAdjoint.Basic`.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
+  Colloquium Publications 52, 2012, Lemma C.1.9.
 -/
 
 public noncomputable section
@@ -39,12 +49,16 @@ def halfPlaneCauchyRiemann (a : ℝ) (u v : 𝓦[a] p) (x : 𝓧) : ℂ :=
   ⟨⟪s, W1p.gradient u x⟫_ℝ - ⟪t, W1p.gradient v x⟫_ℝ,
     ⟪s, W1p.gradient v x⟫_ℝ + ⟪t, W1p.gradient u x⟫_ℝ⟩
 
-theorem halfPlaneCauchyRiemann_apply (a : ℝ) (u v : 𝓦[a] p) (x : 𝓧) :
-    let s : 𝓧 := WithLp.toLp 2 (0, 1)
-    let t : 𝓧 := WithLp.toLp 2 (1, 0)
-    halfPlaneCauchyRiemann a u v x =
-      ⟨⟪s, W1p.gradient u x⟫_ℝ - ⟪t, W1p.gradient v x⟫_ℝ,
-        ⟪s, W1p.gradient v x⟫_ℝ + ⟪t, W1p.gradient u x⟫_ℝ⟩ :=
+@[simp]
+theorem halfPlaneCauchyRiemann_re (a : ℝ) (u v : 𝓦[a] p) (x : 𝓧) :
+    (halfPlaneCauchyRiemann a u v x).re =
+      ⟪WithLp.toLp 2 (0, 1), W1p.gradient u x⟫_ℝ - ⟪WithLp.toLp 2 (1, 0), W1p.gradient v x⟫_ℝ :=
+  (rfl)
+
+@[simp]
+theorem halfPlaneCauchyRiemann_im (a : ℝ) (u v : 𝓦[a] p) (x : 𝓧) :
+    (halfPlaneCauchyRiemann a u v x).im =
+      ⟪WithLp.toLp 2 (0, 1), W1p.gradient v x⟫_ℝ + ⟪WithLp.toLp 2 (1, 0), W1p.gradient u x⟫_ℝ :=
   (rfl)
 
 /-- The formal adjoint `-∂ₛ + i∂ₜ` in weak coordinates on the section `u + i v`, with real
@@ -55,12 +69,16 @@ def halfPlaneCauchyRiemannFormalAdjoint (a : ℝ) (u v : 𝓦[a] q) (x : 𝓧) :
   ⟨-⟪s, W1p.gradient u x⟫_ℝ - ⟪t, W1p.gradient v x⟫_ℝ,
     -⟪s, W1p.gradient v x⟫_ℝ + ⟪t, W1p.gradient u x⟫_ℝ⟩
 
-theorem halfPlaneCauchyRiemannFormalAdjoint_apply (a : ℝ) (u v : 𝓦[a] q) (x : 𝓧) :
-    let s : 𝓧 := WithLp.toLp 2 (0, 1)
-    let t : 𝓧 := WithLp.toLp 2 (1, 0)
-    halfPlaneCauchyRiemannFormalAdjoint a u v x =
-      ⟨-⟪s, W1p.gradient u x⟫_ℝ - ⟪t, W1p.gradient v x⟫_ℝ,
-        -⟪s, W1p.gradient v x⟫_ℝ + ⟪t, W1p.gradient u x⟫_ℝ⟩ :=
+@[simp]
+theorem halfPlaneCauchyRiemannFormalAdjoint_re (a : ℝ) (u v : 𝓦[a] q) (x : 𝓧) :
+    (halfPlaneCauchyRiemannFormalAdjoint a u v x).re =
+      -⟪WithLp.toLp 2 (0, 1), W1p.gradient u x⟫_ℝ - ⟪WithLp.toLp 2 (1, 0), W1p.gradient v x⟫_ℝ :=
+  (rfl)
+
+@[simp]
+theorem halfPlaneCauchyRiemannFormalAdjoint_im (a : ℝ) (u v : 𝓦[a] q) (x : 𝓧) :
+    (halfPlaneCauchyRiemannFormalAdjoint a u v x).im =
+      -⟪WithLp.toLp 2 (0, 1), W1p.gradient v x⟫_ℝ + ⟪WithLp.toLp 2 (1, 0), W1p.gradient u x⟫_ℝ :=
   (rfl)
 
 /-- The real Green pairing `Re ⟪D u, w⟫ − Re ⟪u, D* w⟫` of the Sobolev sections
@@ -93,8 +111,9 @@ private theorem halfPlaneCauchyRiemannGreenIntegrand_eq (a : ℝ)
       halfSpaceGreenIntegrand a s ur wr x + halfSpaceGreenIntegrand a s ui wi x -
         halfSpaceGreenIntegrand a t ui wr x + halfSpaceGreenIntegrand a t ur wi x := by
   dsimp only
-  simp only [halfPlaneCauchyRiemannGreenIntegrand_apply, halfPlaneCauchyRiemann_apply,
-    halfPlaneCauchyRiemannFormalAdjoint_apply, halfSpaceGreenIntegrand_apply]
+  simp only [halfPlaneCauchyRiemannGreenIntegrand_apply, halfPlaneCauchyRiemann_re,
+    halfPlaneCauchyRiemann_im, halfPlaneCauchyRiemannFormalAdjoint_re,
+    halfPlaneCauchyRiemannFormalAdjoint_im, halfSpaceGreenIntegrand_apply]
   ring
 
 /-- The Green pairing is integrable at Hölder-conjugate exponents. -/
