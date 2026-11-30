@@ -99,10 +99,6 @@ namespace TauCeti
 
 local instance morseDGCircleTreeChangeTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
-/-- The points `-π` and `π` of the circle `ℝ ⧸ 2πℤ` agree, as for `Real.Angle`. -/
-private theorem coe_neg_pi : ((-π : ℝ) : AddCircle (2 * π)) = (π : ℝ) :=
-  (AddCircle.coe_neg (p := 2 * π)).trans Real.Angle.neg_coe_pi
-
 /-- The displacement of the collapse of the upper half-circle is `-π` at the minimum `π`. -/
 private theorem circleCosArcCollapseShift_coe_pi :
     circleCosArcCollapseShift ((π : ℝ) : AddCircle (2 * π)) = -π := by
@@ -143,7 +139,7 @@ theorem circleCosLowerArcCollapse_apply_criticalPoints (x : criticalPoints 𝓘(
   rcases eq_circleCosMaxCrit_or_eq_circleCosMinCrit x with rfl | rfl
   · rw [coe_circleCosMaxCrit, ← AddCircle.coe_zero]
     exact circleCosLowerArcCollapse_coe_of_mem_Icc ⟨neg_nonpos.2 Real.pi_pos.le, le_rfl⟩
-  · rw [coe_circleCosMinCrit, ← coe_neg_pi]
+  · rw [coe_circleCosMinCrit, ← addCircle_coe_neg_pi]
     exact circleCosLowerArcCollapse_coe_of_mem_Icc ⟨le_rfl, neg_nonpos.2 Real.pi_pos.le⟩
 
 /-- **The collapse of the lower half-circle is homotopic to the identity relative to `0`**,
@@ -193,13 +189,8 @@ theorem fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_maxCrit
     (h₁ : circleCosLowerArcCollapse (circleCosMaxCrit : AddCircle (2 * π)) = 0) :
     MooreLoopSpace.fundamentalGroupHom 0 (circleCosArcCollapseHomotopy.mooreTrackLoop h₀ h₁) =
       1 := by
-  have h : (circleCosArcCollapseHomotopy.mooreTrackLoop h₀ h₁).toPath =
-      (1 : MooreLoopSpace (AddCircle (2 * π)) 0).toPath := by
-    rw [MooreLoopSpace.toPath_one]
-    ext s
-    simp [MooreLoopSpace.toPath_apply, circleCosArcCollapseHomotopy_apply, coe_circleCosMaxCrit]
-  rw [MooreLoopSpace.fundamentalGroupHom_apply, h, ← MooreLoopSpace.fundamentalGroupHom_apply,
-    map_one]
+  refine MooreLoopSpace.fundamentalGroupHom_eq_one_of_toPath_eq fun s ↦ ?_
+  simp [MooreLoopSpace.toPath_apply, circleCosArcCollapseHomotopy_apply, coe_circleCosMaxCrit]
 
 /-- **The track of the homotopy between the two collapses at the minimum runs once around the
 circle**, at the angles `2 π s`: in the convention of `MooreLoopSpace.fundamentalGroupHom` its class
@@ -219,8 +210,8 @@ theorem fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_minCrit
       ContinuousMap.Homotopy.toMoorePath_mooreTrackLoop, ContinuousMap.Homotopy.length_mooreTrack,
       ContinuousMap.Homotopy.mooreTrack_apply, one_mul, circleCosArcCollapseHomotopy_apply,
       coe_circleCosMinCrit]
-    rw [← AddCircle.coe_neg, coe_neg_pi, circleCosArcCollapseShift_coe_pi, ← AddCircle.coe_add,
-      unitInterval.coe_toNNReal, projIcc_val]
+    rw [← AddCircle.coe_neg, addCircle_coe_neg_pi, circleCosArcCollapseShift_coe_pi,
+      ← AddCircle.coe_add, unitInterval.coe_toNNReal, projIcc_val]
     congr 1
     ring
   have h := AddCircle.windingNumber_eq_div _ F hF
@@ -237,6 +228,24 @@ theorem fundamentalGroupHom_mooreTrackLoop_circleCosArcCollapseHomotopy_minCrit
     rw [AddCircle.windingNumber, map_inv, toAdd_inv, ← AddCircle.windingNumber,
       windingNumber_fundamentalGroupHom_circleCosLoop]
   exact (AddCircle.windingNumberIso _).injective (Multiplicative.toAdd.injective (hw.trans ht.symm))
+
+/-- In the group ring `R[G]`, `a + t b = t⁻¹ a + b` forces `a = b = 0` when `t² ≠ 1`: compare the
+coefficients of `t⁻¹` and of `t`, using that `1`, `t` and `t⁻¹` are then distinct. -/
+private theorem single_one_add_single_eq_single_inv_add_single_one_iff {R G : Type*} [Semiring R]
+    [Group G] {t : G} (ht : t ^ 2 ≠ 1) (a b : R) :
+    single 1 a + single t b = single t⁻¹ a + single 1 b ↔ a = 0 ∧ b = 0 := by
+  have h1 : t ≠ 1 := fun h ↦ ht (by rw [h, one_pow])
+  have h1' : t⁻¹ ≠ 1 := inv_ne_one.2 h1
+  have hinv : t ≠ t⁻¹ := fun h ↦ ht (by rw [pow_two, ← mul_inv_cancel t, ← h])
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨ha, hb⟩ ↦ by simp only [ha, hb, single_zero]⟩
+  · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t⁻¹) h
+    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne h1', Finsupp.single_eq_of_ne hinv.symm, add_zero] at h'
+    exact h'.symm
+  · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t) h
+    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne h1, Finsupp.single_eq_of_ne hinv, zero_add, add_zero] at h'
+    exact h'
 
 /-! ### The Barraud–Cornea cocycles of the two collapses -/
 
@@ -378,31 +387,13 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_iff
           (hX.circleCosTrajectory c 1) = 0 ∧
         NormalizedCubicalChain.zeroEquiv _ R (S.chain circleCosMaxCrit circleCosMinCrit 0)
           (hX.circleCosTrajectory c (-1)) = 0 := by
-  -- In `R[t, t⁻¹]`, `r₊ + t r₋ = t⁻¹ r₊ + r₋` forces `r₊ = r₋ = 0`: compare the coefficients of
-  -- `t⁻¹` and of `t`, using that `1`, `t` and `t⁻¹` are distinct.
-  have key (a b : R) : single 1 a + single (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop) b =
-      single (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop)⁻¹ a + single 1 b ↔
-        a = 0 ∧ b = 0 := by
-    set t := MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop
-    have ht : ¬IsOfFinOrder t := not_isOfFinOrder_fundamentalGroupHom_circleCosLoop
-    have h1 : t ≠ 1 := fun h ↦ ht (h ▸ IsOfFinOrder.one)
-    have h1' : t⁻¹ ≠ 1 := inv_ne_one.2 h1
-    have hinv : t ≠ t⁻¹ := fun h ↦ ht <| isOfFinOrder_iff_pow_eq_one.2
-      ⟨2, two_pos, by rw [pow_two, ← mul_inv_cancel t, ← h]⟩
-    refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨ha, hb⟩ ↦ by simp only [ha, hb, single_zero]⟩
-    · have h' := congrArg (fun z : MonoidAlgebra R _ ↦ z.coeff t⁻¹) h
-      simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
-        Finsupp.single_eq_of_ne h1', Finsupp.single_eq_of_ne hinv.symm, add_zero] at h'
-      exact h'.symm
-    · have h' := congrArg (fun z : MonoidAlgebra R _ ↦ z.coeff t) h
-      simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
-        Finsupp.single_eq_of_ne h1, Finsupp.single_eq_of_ne hinv, zero_add, add_zero] at h'
-      exact h'
   rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_one_add_single hdense
       hθ₀ hc S hθ₀' harc₀,
     hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_single_inv_add_single_one
       hdense hc S hθ₁ hθ₁' harc₁]
-  exact key _ _
+  exact single_one_add_single_eq_single_inv_add_single_one_iff (fun h ↦
+    not_isOfFinOrder_fundamentalGroupHom_circleCosLoop (isOfFinOrder_iff_pow_eq_one.2
+      ⟨2, two_pos, h⟩)) _ _
 
 /-! ### The continuation cocycle between the two collapses -/
 

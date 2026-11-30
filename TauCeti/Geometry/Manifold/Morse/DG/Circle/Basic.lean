@@ -162,6 +162,11 @@ theorem length_circleCosHalfPath (ε : ℤˣ) : (circleCosHalfPath ε).length = 
 theorem source_circleCosHalfPath (ε : ℤˣ) : (circleCosHalfPath ε).source = 0 := by
   simp [MoorePath.source_def]
 
+/-- The points `-π` and `π` of the circle `ℝ ⧸ 2πℤ` agree: the circle `AddCircle (2π)` is
+`Real.Angle`, in which `-π = π` (`Real.Angle.neg_coe_pi`). -/
+theorem addCircle_coe_neg_pi : ((-π : ℝ) : AddCircle (2 * π)) = (π : ℝ) :=
+  (AddCircle.coe_neg (p := 2 * π)).trans Real.Angle.neg_coe_pi
+
 /-- The half-circles end at the minimum `π` of the cosine. -/
 @[simp]
 theorem target_circleCosHalfPath (ε : ℤˣ) : (circleCosHalfPath ε).target = (π : ℝ) := by
@@ -170,9 +175,7 @@ theorem target_circleCosHalfPath (ε : ℤˣ) : (circleCosHalfPath ε).target = 
   rw [MoorePath.target_def, length_circleCosHalfPath]
   rcases Int.units_eq_one_or ε with rfl | rfl
   · rw [circleCosHalfPath_one_apply, h]
-  · -- The circle `AddCircle (2π)` is `Real.Angle`, in which `-π = π`.
-    rw [circleCosHalfPath_neg_one_apply, h]
-    exact (Real.Angle.coe_neg π).trans Real.Angle.neg_coe_pi
+  · rw [circleCosHalfPath_neg_one_apply, h, addCircle_coe_neg_pi]
 
 /-- Along each half-circle the cosine decreases at unit speed: at time `t ≤ 2` it is `1 - t`. -/
 theorem circleCos_circleCosHalfPath (ε : ℤˣ) {t : ℝ≥0} (ht : t ≤ 2) :
@@ -333,14 +336,10 @@ theorem fundamentalGroupHom_circleCosHalfLoop_one_eq_one {Y : Type*} [Topologica
     (θ : C(AddCircle (2 * π), Y)) (h₀ : θ 0 = y₀) (hπ : θ ((π : ℝ) : AddCircle (2 * π)) = y₀)
     (harc : ∀ φ ∈ Icc 0 π, θ (φ : AddCircle (2 * π)) = y₀) :
     MooreLoopSpace.fundamentalGroupHom y₀ (circleCosHalfLoop θ h₀ hπ 1) = 1 := by
-  have h : (circleCosHalfLoop θ h₀ hπ 1).toPath = (1 : MooreLoopSpace Y y₀).toPath := by
-    rw [MooreLoopSpace.toPath_one]
-    ext s
-    rw [MooreLoopSpace.toPath_apply, toMoorePath_circleCosHalfLoop, MoorePath.map_apply,
-      circleCosHalfPath_one_apply]
-    exact harc _ ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
-  rw [MooreLoopSpace.fundamentalGroupHom_apply, h, ← MooreLoopSpace.fundamentalGroupHom_apply,
-    map_one]
+  refine MooreLoopSpace.fundamentalGroupHom_eq_one_of_toPath_eq fun s ↦ ?_
+  rw [MooreLoopSpace.toPath_apply, toMoorePath_circleCosHalfLoop, MoorePath.map_apply,
+    circleCosHalfPath_one_apply]
+  exact harc _ ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
 
 /-- **The lower half-loop of a map constant on the lower half-circle is trivial.** If `θ` sends the
 whole lower half-circle `[-π, 0]` to `y₀`, as the collapse of the arc joining the two critical
@@ -351,14 +350,10 @@ theorem fundamentalGroupHom_circleCosHalfLoop_neg_one_eq_one {Y : Type*} [Topolo
     (hπ : θ ((π : ℝ) : AddCircle (2 * π)) = y₀)
     (harc : ∀ φ ∈ Icc (-π) 0, θ (φ : AddCircle (2 * π)) = y₀) :
     MooreLoopSpace.fundamentalGroupHom y₀ (circleCosHalfLoop θ h₀ hπ (-1)) = 1 := by
-  have h : (circleCosHalfLoop θ h₀ hπ (-1)).toPath = (1 : MooreLoopSpace Y y₀).toPath := by
-    rw [MooreLoopSpace.toPath_one]
-    ext s
-    rw [MooreLoopSpace.toPath_apply, toMoorePath_circleCosHalfLoop, MoorePath.map_apply,
-      circleCosHalfPath_neg_one_apply]
-    exact harc _ ⟨neg_le_neg (Real.arccos_le_pi _), neg_nonpos.2 (Real.arccos_nonneg _)⟩
-  rw [MooreLoopSpace.fundamentalGroupHom_apply, h, ← MooreLoopSpace.fundamentalGroupHom_apply,
-    map_one]
+  refine MooreLoopSpace.fundamentalGroupHom_eq_one_of_toPath_eq fun s ↦ ?_
+  rw [MooreLoopSpace.toPath_apply, toMoorePath_circleCosHalfLoop, MoorePath.map_apply,
+    circleCosHalfPath_neg_one_apply]
+  exact harc _ ⟨neg_le_neg (Real.arccos_le_pi _), neg_nonpos.2 (Real.arccos_nonneg _)⟩
 
 /-- The maximum and the minimum of the cosine are distinct points of the circle. -/
 private theorem zero_ne_coe_pi : (0 : AddCircle (2 * π)) ≠ (π : ℝ) :=
