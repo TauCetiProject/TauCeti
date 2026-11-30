@@ -38,10 +38,10 @@ Nevanlinna kernel `(1 + x * z) / (x - z)`.
   over the circle into its atom at `1` and its real-line part.
 * `MeasureTheory.Measure.map_boundaryCayley_cayleyPushforward_add_atom`: a circle measure is
   recovered from its atom at `1` and its Cayley pushforward.
-* `MeasureTheory.Measure.cayleyPushforward_map_boundaryCayley_add_smul_dirac` and
-  `MeasureTheory.Measure.map_boundaryCayley_add_smul_dirac_apply_one`: conversely, a real-line
-  measure and an atom at `1` are recovered from the circle measure they assemble; the boundary
-  Cayley image carries no mass at `1` (`MeasureTheory.Measure.map_boundaryCayley_apply_one`).
+* `MeasureTheory.Measure.cayleyPushforward_map_boundaryCayley_add_smul_dirac`: conversely, a
+  real-line measure is recovered from the circle measure it assembles with an atom at `1`; the
+  boundary Cayley image carries no mass at `1`
+  (`MeasureTheory.Measure.map_boundaryCayley_apply_one`).
 * `TauCeti.nevanlinnaKernel_im`, `TauCeti.norm_nevanlinnaKernel_le` and
   `TauCeti.integrable_nevanlinnaKernel`: the imaginary part of the kernel, its boundedness on the
   real line, and the resulting integrability against a finite measure.
@@ -229,13 +229,6 @@ theorem _root_.MeasureTheory.Measure.map_boundaryCayley_apply_one (ρ : Measure 
     ρ.map boundaryCayley {1} = 0 := by
   rw [Measure.map_apply continuous_boundaryCayley.measurable (measurableSet_singleton 1)]
   simp [Set.preimage, boundaryCayley_ne_one]
-
-/-- A real-line measure plus an atom at `1`, transported to the circle, has that atom as its
-mass at `1`. -/
-theorem _root_.MeasureTheory.Measure.map_boundaryCayley_add_smul_dirac_apply_one
-    (ρ : Measure ℝ) (a : ℝ≥0∞) :
-    (ρ.map boundaryCayley + a • Measure.dirac 1 : Measure Circle) {1} = a := by
-  simp
 
 /-- A real-line measure plus an atom at `1`, transported to the circle, has that real-line
 measure as its Cayley pushforward. -/

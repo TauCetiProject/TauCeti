@@ -22,8 +22,8 @@ circle integrability of `h ∘ inverseCayleyCoord` gives integrability of `h` fo
 `dx / (1 + x ^ 2)` (`TauCeti.integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable`).
 
 For a finite circle measure `μ`, the real part of its Herglotz transform at the Cayley point
-`(z - i) / (z + i)` is the Poisson representation `μ {1} Im z + P[ρ](z)`, where `ρ` is the Cayley
-pushforward of `μ` with the Poisson weight removed
+`(z - i) / (z + i)` is the Poisson representation `μ {1} Im z + π P[ν](z)`, where
+`dν = (1 + x ^ 2) dρ` for the Cayley pushforward `ρ` of `μ`
 (`MeasureTheory.Measure.im_I_mul_herglotzTransform_cayley_eq`).
 -/
 
@@ -77,17 +77,15 @@ theorem integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable {h : ℝ →
   ring
 
 /-- The imaginary Cayley Herglotz expression is the Poisson representation with linear
-coefficient equal to the mass of the missing boundary point. -/
+coefficient equal to the mass of the missing boundary point, and with measure
+`dν = (1 + x ^ 2) dρ` for the Cayley pushforward `ρ`. -/
 theorem _root_.MeasureTheory.Measure.im_I_mul_herglotzTransform_cayley_eq (μ : Measure Circle)
     [IsFiniteMeasure μ] {z : ℂ} (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) :
     (I * μ.herglotzTransform ((z - I) / (z + I))).im =
-      μ.real {1} * z.im +
-        upperHalfPlanePoissonIntegral μ.cayleyPushforward.withPoissonDensityInv z := by
-  rw [I_mul_herglotzTransform_cayley_eq μ hz,
-    Measure.upperHalfPlanePoissonIntegral_withPoissonDensityInv]
-  simp only [add_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero]
-  have h := integral_im (𝕜 := ℂ) (integrable_nevanlinnaKernel hz μ.cayleyPushforward)
-  simpa only [RCLike.im_to_complex] using
-    congrArg (fun x ↦ μ.real {1} * z.im + x) h.symm
+      μ.real {1} * z.im + π * upperHalfPlanePoissonIntegral
+        (μ.cayleyPushforward.withDensity fun x ↦ ENNReal.ofReal (1 + x ^ 2)) z := by
+  rw [I_mul_herglotzTransform_cayley_eq μ hz, ← im_integral_subtractedResolventKernel,
+    Measure.integral_subtractedResolventKernel_withDensity _ (ne_of_gt hz)]
+  simp
 
 end TauCeti

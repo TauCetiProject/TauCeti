@@ -21,7 +21,7 @@ measures.
 public section
 
 open Complex MeasureTheory Metric Set Filter
-open scoped Topology
+open scoped Real Topology
 
 namespace TauCeti
 
@@ -31,21 +31,32 @@ theorem _root_.MeasureTheory.Measure.ext_of_re_herglotzTransform_eq {μ ν : Mea
     [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (h : ∀ z ∈ ball (0 : ℂ) 1, (μ.herglotzTransform z).re = (ν.herglotzTransform z).re) :
     μ = ν := by
+  -- Dividing `im_I_mul_herglotzTransform_cayley_eq` by `π` gives a Poisson representation with
+  -- linear coefficient `m {1} / π` and measure `w m = (1 + x ^ 2) d(m.cayleyPushforward)`.
+  let w (m : Measure Circle) := m.cayleyPushforward.withDensity fun x ↦ ENNReal.ofReal (1 + x ^ 2)
+  have hw (m : Measure Circle) [IsFiniteMeasure m] : IsPoissonFinite (w m) := by
+    rw [isPoissonFinite_iff_lintegral_lt_top, Measure.lintegral_inv_one_add_sq_withDensity]
+    exact measure_lt_top _ _
   have him (z : ℂ) (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) :
-      μ.real {1} * z.im +
-          upperHalfPlanePoissonIntegral μ.cayleyPushforward.withPoissonDensityInv z =
-        ν.real {1} * z.im +
-          upperHalfPlanePoissonIntegral ν.cayleyPushforward.withPoissonDensityInv z := by
-    rw [← μ.im_I_mul_herglotzTransform_cayley_eq hz, ← ν.im_I_mul_herglotzTransform_cayley_eq hz,
-      I_mul_im, I_mul_im, h _ (bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo hz)]
-  obtain ⟨ha, hρ⟩ := eq_and_eq_of_mul_im_add_upperHalfPlanePoissonIntegral_eq
-    μ.cayleyPushforward.isPoissonFinite_withPoissonDensityInv
-    ν.cayleyPushforward.isPoissonFinite_withPoissonDensityInv him
+      μ.real {1} / π * z.im + upperHalfPlanePoissonIntegral (w μ) z =
+        ν.real {1} / π * z.im + upperHalfPlanePoissonIntegral (w ν) z := by
+    have h' := μ.im_I_mul_herglotzTransform_cayley_eq hz
+    rw [I_mul_im, h _ (bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo hz), ← I_mul_im,
+      ν.im_I_mul_herglotzTransform_cayley_eq hz] at h'
+    simp only [w]
+    field_simp
+    linarith
+  obtain ⟨ha, hρ⟩ := eq_and_eq_of_mul_im_add_upperHalfPlanePoissonIntegral_eq (hw μ) (hw ν) him
   have hb : μ {1} = ν {1} :=
-    (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).mp ha
+    (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).mp
+      ((div_left_inj₀ Real.pi_ne_zero).mp ha)
   have hρ' : μ.cayleyPushforward = ν.cayleyPushforward := by
-    rw [← μ.cayleyPushforward.withDensity_withPoissonDensityInv, hρ,
-      Measure.withDensity_withPoissonDensityInv]
+    have hinv (m : Measure ℝ) := withDensity_inv_same (μ := m)
+      (f := fun x : ℝ ↦ ENNReal.ofReal (1 + x ^ 2)) (by fun_prop)
+      (.of_forall fun x ↦ (ENNReal.ofReal_pos.2 (by positivity)).ne')
+      (.of_forall fun _ ↦ ENNReal.ofReal_ne_top)
+    rw [← hinv μ.cayleyPushforward, ← hinv ν.cayleyPushforward]
+    exact congrArg (fun m : Measure ℝ ↦ m.withDensity fun x ↦ (ENNReal.ofReal (1 + x ^ 2))⁻¹) hρ
   rw [← μ.map_boundaryCayley_cayleyPushforward_add_atom, hρ', hb,
     Measure.map_boundaryCayley_cayleyPushforward_add_atom]
 

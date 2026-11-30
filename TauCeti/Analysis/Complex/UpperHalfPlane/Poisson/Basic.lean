@@ -90,12 +90,6 @@ kernel, `S[ν]` is holomorphic on `ℂ₊`, and `P[ν] = Re S[ν]` is therefore 
 * `TauCeti.I_mul_upperHalfPlaneSchwarzIntegral`: `i S[ν]` is the integral of the subtracted
   resolvent kernel against `ν / π`.
 * `TauCeti.harmonicOnNhd_upperHalfPlanePoissonIntegral`: `P[ν]` is harmonic on `ℂ₊`.
-* `MeasureTheory.Measure.withPoissonDensityInv`: the measure `π (1 + x ^ 2) dρ(x)`, which removes
-  the Poisson weight. For finite `ρ` it is Poisson-finite
-  (`MeasureTheory.Measure.isPoissonFinite_withPoissonDensityInv`), its Poisson integral is the
-  imaginary part of the Nevanlinna integral against `ρ`
-  (`MeasureTheory.Measure.upperHalfPlanePoissonIntegral_withPoissonDensityInv`), and reweighting
-  recovers `ρ` (`MeasureTheory.Measure.withDensity_withPoissonDensityInv`).
 
 ## References
 
@@ -865,59 +859,5 @@ theorem harmonicOnNhd_upperHalfPlanePoissonIntegral (ν : Measure ℝ) :
     funext fun w ↦ (re_upperHalfPlaneSchwarzIntegral ν w).symm
   rw [h]
   exact hS.harmonicAt_re
-
-/-! ### Removing the Poisson weight -/
-
-/-- The real-line measure with density `π (1 + x ^ 2)`, the reciprocal of the Poisson kernel
-at `i`, with respect to `ρ`. -/
-def _root_.MeasureTheory.Measure.withPoissonDensityInv (ρ : Measure ℝ) : Measure ℝ :=
-  ρ.withDensity fun x : ℝ ↦ ENNReal.ofReal (π * (1 + x ^ 2))
-
-/-- The measure `ρ.withPoissonDensityInv` has density `π (1 + x ^ 2)` with respect to `ρ`. -/
-theorem _root_.MeasureTheory.Measure.withPoissonDensityInv_def (ρ : Measure ℝ) :
-    ρ.withPoissonDensityInv = ρ.withDensity fun x : ℝ ↦ ENNReal.ofReal (π * (1 + x ^ 2)) := by
-  rw [Measure.withPoissonDensityInv]
-
-/-- Removing the Poisson weight from a finite real-line measure gives a Poisson-finite measure. -/
-theorem _root_.MeasureTheory.Measure.isPoissonFinite_withPoissonDensityInv (ρ : Measure ℝ)
-    [IsFiniteMeasure ρ] : IsPoissonFinite ρ.withPoissonDensityInv := by
-  rw [isPoissonFinite_iff_lintegral_lt_top, Measure.withPoissonDensityInv_def,
-    lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
-  have h (x : ℝ) : ENNReal.ofReal (π * (1 + x ^ 2)) *
-      ENNReal.ofReal (1 + x ^ 2)⁻¹ = ENNReal.ofReal π := by
-    rw [← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    field_simp
-  simp only [Pi.mul_apply, h, lintegral_const]
-  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
-
-/-- The Poisson integral of `ρ.withPoissonDensityInv` is the imaginary part of the Nevanlinna
-integral against `ρ`. -/
-theorem _root_.MeasureTheory.Measure.upperHalfPlanePoissonIntegral_withPoissonDensityInv
-    (ρ : Measure ℝ) (z : ℂ) :
-    upperHalfPlanePoissonIntegral ρ.withPoissonDensityInv z =
-      ∫ x, (nevanlinnaKernel z x).im ∂ρ := by
-  rw [upperHalfPlanePoissonIntegral_def, Measure.withPoissonDensityInv_def,
-    TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
-      (.of_forall fun x ↦ by positivity)]
-  congr 1
-  funext x
-  rw [smul_eq_mul, upperHalfPlanePoissonKernel_eq, nevanlinnaKernel_im]
-  field_simp [Real.pi_ne_zero]
-
-/-- Reweighting by the Poisson factor `(1 + x ^ 2)⁻¹ π⁻¹ = (π (1 + x ^ 2))⁻¹` reverses
-`MeasureTheory.Measure.withPoissonDensityInv`. -/
-@[simp]
-theorem _root_.MeasureTheory.Measure.withDensity_withPoissonDensityInv (ν : Measure ℝ) :
-    ν.withPoissonDensityInv.withDensity (fun x : ℝ ↦ ENNReal.ofReal ((1 + x ^ 2)⁻¹ * π⁻¹)) =
-      ν := by
-  let f (x : ℝ) := ENNReal.ofReal (π * (1 + x ^ 2))
-  have hf : Measurable f := by fun_prop
-  have he : (fun x : ℝ ↦ ENNReal.ofReal ((1 + x ^ 2)⁻¹ * π⁻¹)) = fun x ↦ (f x)⁻¹ :=
-    funext fun _ ↦ by rw [← mul_inv_rev]; exact ENNReal.ofReal_inv_of_pos (by positivity)
-  rw [he, Measure.withPoissonDensityInv_def]
-  exact withDensity_inv_same (μ := ν) hf
-    (.of_forall fun x ↦ (ENNReal.ofReal_pos.mpr (by positivity : 0 < π * (1 + x ^ 2))).ne')
-    (.of_forall fun _ ↦ ENNReal.ofReal_ne_top)
 
 end TauCeti
