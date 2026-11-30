@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Lp
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Basic
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
 import Mathlib.Analysis.Normed.Operator.Extend
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 
 /-!
 # `Lᵖ` boundedness of pseudodifferential operators of order at most `0` between vector bundles
@@ -96,58 +95,6 @@ variable {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAdd
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
 
-omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [ContinuousFiberNorm V E] in
-/-- On a compact manifold, the `Lᵖ(μ)` norm of the fibre norm of every smooth section `h` of `F` is
-controlled by the `Lᵖ(μ)` norms of finitely many cut-off frame coefficients `ρᵢ c_l*(tᵢ h)`, since
-`h` is a finite sum of these coefficients times cut-off frame sections of bounded fibre norm. -/
-private theorem exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff (hp : 1 ≤ p) :
-    ∃ (ι : Type u) (_ : Fintype ι) (c : ι → M) (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-      (hρ : ∀ i, tsupport (ρ i) ⊆ (trivializationAt W F (c i)).baseSet)
-      (B : ι → Fin (Module.finrank ℂ W) → ℝ≥0),
-      ∀ h : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯, eLpNorm (fun x ↦ ‖h x‖) p μ ≤
-        ∑ i, ∑ l, B i l * eLpNorm ((trivializationAt W F (c i)).cutoffFrameCoeff (ρ i) (hρ i)
-          ((Module.finBasis ℂ W).coord l).toContinuousLinearMap h) p μ := by
-  set b := Module.finBasis ℂ W
-  obtain ⟨ι, _, c, ρ, ψ, hρ, hψ, hF⟩ :=
-    isCompact_univ.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
-      (I := 𝓘(ℝ, CoordinateSpace n)) (F := F) b
-  -- The frame sections `ψᵢ tᵢ⁻¹ c_l` have bounded fibre norm on the compact manifold.
-  have hB (i : ι) (l : Fin (Module.finrank ℂ W)) : ∃ B : ℝ≥0, ∀ x,
-      ‖(trivializationAt W F (c i)).cutoffFrameSection (ψ i) (hψ i) (b l) x‖ ≤ B := by
-    obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn
-      ((trivializationAt W F (c i)).cutoffFrameSection (ψ i) (hψ i)
-        (b l)).contMDiff.continuous.norm_bundle_of_continuousFiberNorm.continuousOn
-    refine ⟨B.toNNReal, fun x ↦ ?_⟩
-    have hx : ‖(trivializationAt W F (c i)).cutoffFrameSection (ψ i) (hψ i) (b l) x‖ ≤ B := by
-      simpa using hB x (mem_univ x)
-    exact hx.trans (Real.le_coe_toNNReal B)
-  choose B hB using hB
-  refine ⟨ι, inferInstance, c, ρ, hρ, B, fun h ↦ ?_⟩
-  set g : ι → Fin (Module.finrank ℂ W) → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-    fun i l ↦ (trivializationAt W F (c i)).cutoffFrameCoeff (ρ i) (hρ i)
-      (b.coord l).toContinuousLinearMap h
-  have hpt (x : M) : ‖h x‖ ≤ ∑ i, ∑ l, (B i l : ℝ) * ‖g i l x‖ := by
-    rw [← hF h x (mem_univ x)]
-    simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
-      ContMDiffSection.smul_apply_of_normedAlgebra]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦
-      (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ ↦ ?_))
-    rw [norm_smul, mul_comm]
-    gcongr
-    exact hB i l x
-  calc eLpNorm (fun x ↦ ‖h x‖) p μ
-      ≤ eLpNorm (∑ i, ∑ l, (B i l : ℝ) • fun x ↦ ‖g i l x‖) p μ :=
-        eLpNorm_mono_real
-          h.contMDiff.continuous.norm_bundle_of_continuousFiberNorm.aestronglyMeasurable
-          fun x ↦ by simpa [Finset.sum_apply] using hpt x
-    _ ≤ ∑ i, ∑ l, eLpNorm ((B i l : ℝ) • fun x ↦ ‖g i l x‖) p μ :=
-        (eLpNorm_sum_le hp).trans (Finset.sum_le_sum fun i _ ↦ eLpNorm_sum_le hp)
-    _ = _ := by
-        refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
-        rw [eLpNorm_const_smul, eLpNorm_norm _ (g i l).contMDiff.continuous.aestronglyMeasurable,
-          Real.eNorm_of_nonneg (B i l).coe_nonneg, ENNReal.ofReal_coe_nnreal]
-
 /-- **Pseudodifferential operators of order at most `0` between bundles are bounded on `Lᵖ`.** Let
 `M` be a compact manifold modelled on `ℝⁿ`, `μ` a measure on `M`, finite on compact sets, with a
 smooth positive density, and `E`, `F` smooth complex vector bundles of finite rank with continuous
@@ -167,8 +114,7 @@ theorem exists_eLpNorm_le_of_mem_sectionClassicalPseudodifferentialOperators
     isCompact_univ.exists_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection_apply
       (I := 𝓘(ℝ, CoordinateSpace n)) (F := E) b
   obtain ⟨ι', _, c', ρ', hρ', B, hF⟩ :=
-    exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff (n := n) (W := W) (F := F) (μ := μ)
-      hp.le
+    exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff (n := n) (V := W) (E := F) hp.le μ
   set b' := Module.finBasis ℂ W
   set f : ι × Fin (Module.finrank ℂ V) → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ := fun ik ↦
