@@ -191,21 +191,23 @@ private theorem exists_isSliceChart_univ_prod_unstableSet (hX₀ : IsAdaptedPseu
     exact (isSliceChart_univ_iff.2 (subset_univ _)).prod hs
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The normal coordinates `P ∘ ψ` of a slice chart `ψ`, read along `(λ, y) ↦ Φ λ y`, are `C¹`
-where defined, with derivative `P ∘ dψ ∘ dΦ`. -/
+/-- The normal coordinates `P ∘ ψ` of a slice chart `ψ`, read along `(λ, y) ↦ Φ λ y`, are as
+smooth as `Φ` and `ψ` where defined, with derivative `P ∘ dψ ∘ dΦ`. -/
 private theorem contMDiffOn_and_hasMFDerivAt_comp_uncurry {C : Type*} [NormedAddCommGroup C]
-    [NormedSpace ℝ C] (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
-    {ψ : OpenPartialHomeomorph M E} (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M)
+    [NormedSpace ℝ C] {n : ℕ∞ω} (hn : 1 ≤ n)
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) n (uncurry Φ))
+    {ψ : OpenPartialHomeomorph M E} (hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M)
     (hzψ : uncurry Φ z ∈ ψ.source) (P : E →L[ℝ] C) :
-    ContMDiffOn (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, C) 1 (fun w ↦ P (ψ (uncurry Φ w)))
+    ContMDiffOn (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, C) n (fun w ↦ P (ψ (uncurry Φ w)))
         (uncurry Φ ⁻¹' ψ.source) ∧
       HasMFDerivAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, C) (fun w ↦ P (ψ (uncurry Φ w))) z
         (P.comp ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (uncurry Φ z)).comp
           (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z))) :=
   ⟨P.contMDiff.comp_contMDiffOn ((contMDiffOn_of_mem_maximalAtlas hψ).comp hΦ.contMDiffOn
       fun _ hw ↦ hw),
-    P.hasMFDerivAt.comp z ((mdifferentiableAt_of_mem_maximalAtlas hψ hzψ).hasMFDerivAt.comp z
-      (hΦ.mdifferentiableAt one_ne_zero).hasMFDerivAt)⟩
+    P.hasMFDerivAt.comp z ((mdifferentiableAt_of_mem_maximalAtlas
+      (IsManifold.maximalAtlas_subset_of_le hn hψ) hzψ).hasMFDerivAt.comp z
+      (hΦ.mdifferentiableAt (by positivity)).hasMFDerivAt)⟩
 
 /-- The tangent space of `ℝ × W^u_{X₀}(a)` at `z` is `ℝ × T W^u_{X₀}(a)`. -/
 private theorem span_mtangentConeAt_univ_prod_unstableSet (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
@@ -306,7 +308,8 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
   obtain ⟨C, hC⟩ := L₂.exists_isCompl
   set P : E →ₗ[ℝ] C := C.projectionOnto L₂ hC.symm
   have hU : IsOpen (uncurry Φ ⁻¹' ψ.source) := ψ.open_source.preimage hΦ.continuous
-  obtain ⟨hgs, hg⟩ := contMDiffOn_and_hasMFDerivAt_comp_uncurry hΦ hψ₁ hyψ P.toContinuousLinearMap
+  obtain ⟨hgs, hg⟩ :=
+    contMDiffOn_and_hasMFDerivAt_comp_uncurry le_rfl hΦ hψ₁ hyψ P.toContinuousLinearMap
   rw [← modelWithCornersSelf_prod] at hgs hg
   obtain ⟨hrange, hsup, hker⟩ := range_eq_top_and_sup_ker_eq_top_of_isSliceChart hz htr hψ₁ hyψ hs₂
     (Submodule.projectionOnto_surjective hC.symm) (Submodule.ker_projectionOnto hC.symm)
@@ -641,23 +644,14 @@ private theorem hasFDerivAt_normalCoord {C : Type*} [NormedAddCommGroup C] [Norm
   have hO : IsOpen O :=
     hκ.continuousOn.isOpen_inter_preimage ((isOpen_extChartAt_target y₀).preimage continuous_snd)
       (ψ.open_source.preimage hΦ.continuous)
-  have hg : ContMDiffOn (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, C) ∞ (fun w ↦ P (ψ (uncurry Φ w)))
-      (uncurry Φ ⁻¹' ψ.source) :=
-    P.contMDiff.comp_contMDiffOn ((contMDiffOn_of_mem_maximalAtlas hψ).comp hΦ.contMDiffOn
-      fun _ hw ↦ hw)
+  obtain ⟨hg, hmf⟩ := contMDiffOn_and_hasMFDerivAt_comp_uncurry (z := (s₀, y₀)) (by simp) hΦ hψ
+    hyψ P
   have hH : ContDiffOn ℝ ∞ (fun w : ℝ × E ↦ P (ψ (Φ w.1 (χ.symm w.2)))) O :=
     (hg.comp (hκ.mono fun (w : ℝ × E) (hw : w ∈ O) ↦ hw.1) fun (w : ℝ × E) (hw : w ∈ O) ↦
       hw.2).contDiffOn
   refine ⟨hO, hH, ?_⟩
   have hz : (s₀, χ y₀) ∈ O := ⟨mem_extChartAt_target y₀, by simpa [χ] using hyψ⟩
   have hd := (hH.contDiffAt (hO.mem_nhds hz)).differentiableAt (by simp)
-  have hmf : HasMFDerivAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, C) (fun w ↦ P (ψ (uncurry Φ w))) (s₀, y₀)
-      (P.comp ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ (Φ s₀ y₀)).comp
-        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (s₀, y₀)))) :=
-    P.hasMFDerivAt.comp (s₀, y₀) ((mdifferentiableAt_of_mem_maximalAtlas
-      (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ)
-      (show uncurry Φ (s₀, y₀) ∈ ψ.source from hyψ)).hasMFDerivAt.comp (s₀, y₀)
-      (hΦ.mdifferentiableAt (by simp)).hasMFDerivAt)
   -- The coordinate expression of `w ↦ P (ψ (Φ w))` in the product chart at `(s₀, y₀)`.
   have hfd := mvfderiv_eq_fderiv_comp_extChartAt_symm (I := 𝓘(ℝ).prod 𝓘(ℝ, E))
     (f := fun w ↦ P (ψ (uncurry Φ w))) (x := (s₀, y₀))
@@ -665,72 +659,15 @@ private theorem hasFDerivAt_normalCoord {C : Type*} [NormedAddCommGroup C] [Norm
   rw [hpt] at hfd
   -- In the product chart the first coordinate is the parameter itself.
   have hHe : (fun w : ℝ × E ↦ P (ψ (Φ w.1 (χ.symm w.2)))) =
-      (fun w ↦ P (ψ (uncurry Φ w))) ∘ (extChartAt (𝓘(ℝ).prod 𝓘(ℝ, E)) (s₀, y₀)).symm :=
-    rfl
+      (fun w ↦ P (ψ (uncurry Φ w))) ∘ (extChartAt (𝓘(ℝ).prod 𝓘(ℝ, E)) (s₀, y₀)).symm := by
+    funext w
+    simp [χ, PartialEquiv.prod]
   refine hd.hasFDerivAt.congr_fderiv ?_
   rw [hHe, ← hfd]
   refine ContinuousLinearMap.ext fun v ↦ ?_
   rw [mvfderiv_apply_eq_mfderiv_apply, hmf.mfderiv]
   -- The two sides differ only by the identification of `TangentSpace` with the model space.
   rfl
-
-omit [IsManifold 𝓘(ℝ, E) ∞ M] in
-/-- **Solving for the parameter.** Let `H : ℝ × E → C` be smooth on an open set `O ∋ w₀`, with
-`H w₀ = 0` and derivative `A` at `w₀`, and `ℓ` a linear form with `ℓ (A (1, 0)) = 1`. Then the
-implicit function theorem solves `ℓ (H (λ, u)) = 0` for `λ = Λ u`: `Λ` is smooth on an open set
-`V ∋ w₀.2`, with graph in `O` and derivative `u ↦ -ℓ (A (0, u))` at `w₀.2`, and near `w₀` every
-solution lies on its graph. -/
-private theorem exists_implicitParameter {C : Type*} [NormedAddCommGroup C] [NormedSpace ℝ C]
-    {H : ℝ × E → C} {O : Set (ℝ × E)} (hO : IsOpen O) (hH : ContDiffOn ℝ ∞ H O)
-    {w₀ : ℝ × E} (hw₀ : w₀ ∈ O) {A : ℝ × E →L[ℝ] C} (hA : HasFDerivAt H A w₀) (hH₀ : H w₀ = 0)
-    (ℓ : C →L[ℝ] ℝ) (hℓ : ℓ (A (1, 0)) = 1) :
-    ∃ (Λ : E → ℝ) (V : Set E), IsOpen V ∧ w₀.2 ∈ V ∧ ContDiffOn ℝ ∞ Λ V ∧ Λ w₀.2 = w₀.1 ∧
-      HasFDerivAt Λ (-(ℓ ∘L A ∘L .inr ℝ ℝ E)) w₀.2 ∧
-      (∀ x ∈ V, (Λ x, x) ∈ O ∧ ℓ (H (Λ x, x)) = 0) ∧
-      ∀ᶠ w in 𝓝 w₀, ℓ (H w) = 0 → w.1 = Λ w.2 := by
-  -- Solve `f (x, s) = ℓ (H (s, x)) = 0` for `s`, whose partial derivative is `ℓ (A (1, 0)) = 1`.
-  set f : E × ℝ → ℝ := fun p ↦ ℓ (H (p.2, p.1))
-  set u : E × ℝ := (w₀.2, w₀.1)
-  set σ : E × ℝ →L[ℝ] ℝ × E := (ContinuousLinearMap.snd ℝ E ℝ).prod (ContinuousLinearMap.fst ℝ E ℝ)
-  have hOs : IsOpen (σ ⁻¹' O) := hO.preimage σ.continuous
-  have hu : u ∈ σ ⁻¹' O := hw₀
-  have hf : ContDiffOn ℝ ∞ f (σ ⁻¹' O) :=
-    ℓ.contDiff.comp_contDiffOn (hH.comp σ.contDiff.contDiffOn fun _ hp ↦ hp)
-  have hfd : HasFDerivAt f (ℓ ∘L A ∘L σ) u := ℓ.hasFDerivAt.comp u (hA.comp u σ.hasFDerivAt)
-  have hinr : fderiv ℝ f u ∘L ContinuousLinearMap.inr ℝ E ℝ = ContinuousLinearMap.id ℝ ℝ := by
-    rw [hfd.fderiv]
-    refine ContinuousLinearMap.ext_ring ?_
-    simpa [σ] using hℓ
-  have hinl : fderiv ℝ f u ∘L ContinuousLinearMap.inl ℝ E ℝ = ℓ ∘L A ∘L .inr ℝ ℝ E := by
-    rw [hfd.fderiv]
-    ext v
-    simp [σ]
-  have hi : (fderiv ℝ f u ∘L ContinuousLinearMap.inr ℝ E ℝ).IsInvertible :=
-    hinr ▸ ⟨ContinuousLinearEquiv.refl ℝ ℝ, rfl⟩
-  have hn : (∞ : WithTop ℕ∞) ≠ 0 := by simp
-  have hcd : ContDiffAt ℝ ∞ f u := hf.contDiffAt (hOs.mem_nhds hu)
-  obtain ⟨V₀, hV₀, huV₀, hΛV₀⟩ := hf.exists_isOpen_contDiffOn_implicitFunction hOs hu hn hi
-  set Λ := hcd.implicitFunction hn hi
-  have hΛu : Λ w₀.2 = w₀.1 := hcd.implicitFunction_apply_self hn hi
-  have hfu : f u = 0 := by simp [f, u, hH₀]
-  have hΛd : HasFDerivAt Λ (-(ℓ ∘L A ∘L .inr ℝ ℝ E)) w₀.2 := by
-    have h := (hcd.hasStrictFDerivAt_implicitFunction hn hi).hasFDerivAt
-    rwa [hinr, hinl, ContinuousLinearMap.inverse_id, ContinuousLinearMap.id_comp] at h
-  -- Near `w₀.2`, the graph of `Λ` stays in `O` and solves the equation.
-  have hgraph : ∀ᶠ x in 𝓝 w₀.2, x ∈ V₀ ∧ (Λ x, x) ∈ O ∧ ℓ (H (Λ x, x)) = 0 := by
-    have hc : ContinuousAt (fun x ↦ (Λ x, x)) w₀.2 :=
-      ((hΛV₀.continuousOn.continuousAt (hV₀.mem_nhds huV₀))).prodMk continuousAt_id
-    filter_upwards [hV₀.mem_nhds huV₀, hc.preimage_mem_nhds (by rw [hΛu]; exact hO.mem_nhds hw₀),
-      hcd.eventually_apply_implicitFunction hn hi] with x hx hxO hx0
-    exact ⟨hx, hxO, hx0.trans hfu⟩
-  obtain ⟨V, hVsub, hV, hw₀V⟩ := mem_nhds_iff.1 hgraph
-  refine ⟨Λ, V, hV, hw₀V, hΛV₀.mono fun x hx ↦ (hVsub hx).1, hΛu, hΛd,
-    fun x hx ↦ (hVsub hx).2, ?_⟩
-  -- The zero set of `f` near `u` is the graph of `Λ`.
-  have hiff := hcd.eventually_apply_eq_iff_implicitFunction hn hi
-  rw [hfu] at hiff
-  filter_upwards [(continuous_swap.tendsto' w₀ u rfl).eventually hiff] with w hw hw0
-  exact (hw.1 hw0).symm
 
 omit [FiniteDimensional ℝ E] in
 /-- The linear algebra of a rigid point. Let `A : ℝ × E → C` be onto and injective on `ℝ × W₀`,
@@ -747,10 +684,10 @@ private theorem rigid_linearAlgebra {C C' : Type*} [AddCommGroup C] [Module ℝ 
     LinearMap.range (Q ∘ₗ B) = ⊤ ∧ Disjoint (LinearMap.ker (Q ∘ₗ B)) W₀ := by
   -- `B v = A (D v, v)` with `D v = -ℓ (A (0, v))`, which lies in the kernel of `ℓ`.
   have hAσ (v : E) : B v = (-ℓ (A (0, v))) • A (1, 0) + A (0, v) := by
-    rw [hB, ← map_smul, ← map_add, Prod.smul_mk, smul_zero, smul_eq_mul, mul_one, Prod.mk_add_mk,
-      add_zero, zero_add]
+    rw [hB, ← map_smul, ← map_add]
+    simp
   have hℓB (v : E) : ℓ (B v) = 0 := by
-    rw [hAσ, map_add, map_smul, hℓ, smul_eq_mul, mul_one, neg_add_cancel]
+    simp [hAσ, hℓ]
   have hQ0 : Q (A (1, 0)) = 0 := by
     rw [← LinearMap.mem_ker, hQker]
     exact Submodule.mem_span_singleton_self _
@@ -772,66 +709,6 @@ private theorem rigid_linearAlgebra {C C' : Type*} [AddCommGroup C] [Module ℝ 
     have h0 := hinj _ (Submodule.mem_prod.2 ⟨trivial, hvW⟩)
       ((hB v).symm.trans (by simp [← ht, ht0]))
     exact congrArg Prod.snd h0
-
-omit [CompactSpace M] [T2Space M] in
-/-- **A regular zero set read in a chart.** Let `χ` be the extended chart at `y`, and `G` a smooth
-map on an open set `V ∋ χ y` with `G (χ y) = 0` and surjective derivative `T` at `χ y`. Then the
-points `y'` of `U = χ.source ∩ χ⁻¹ V` with `G (χ y') = 0` are flattened near `y` by a chart of the
-maximal atlas onto `ker T`, which is the span of their tangent cone at `y`. This is the case of an
-open set of `TauCeti.exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top`. -/
-private theorem exists_isSliceChart_chart_inter_preimage_zero {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {y : M} {V : Set E} (hV : IsOpen V)
-    (hyV : extChartAt 𝓘(ℝ, E) y y ∈ V) {G : E → F} (hG : ContDiffOn ℝ ∞ G V) {T : E →L[ℝ] F}
-    (hT : HasFDerivAt G T (extChartAt 𝓘(ℝ, E) y y)) (hG0 : G (extChartAt 𝓘(ℝ, E) y y) = 0)
-    (hTr : T.range = ⊤) :
-    ∃ φ : OpenPartialHomeomorph M E, φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M ∧ y ∈ φ.source ∧
-      IsSliceChart φ (T.ker : Set E) (((extChartAt 𝓘(ℝ, E) y).source ∩
-        extChartAt 𝓘(ℝ, E) y ⁻¹' V) ∩ (G ∘ extChartAt 𝓘(ℝ, E) y) ⁻¹' {0}) ∧
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (((extChartAt 𝓘(ℝ, E) y).source ∩
-        extChartAt 𝓘(ℝ, E) y ⁻¹' V) ∩ (G ∘ extChartAt 𝓘(ℝ, E) y) ⁻¹' {0}) y) = T.ker := by
-  set χ := extChartAt 𝓘(ℝ, E) y
-  set U := χ.source ∩ χ ⁻¹' V
-  have hU : IsOpen U := (continuousOn_extChartAt y).isOpen_inter_preimage
-    (isOpen_extChartAt_source y) hV
-  have hyU : y ∈ U := ⟨mem_extChartAt_source y, hyV⟩
-  have hg : ContMDiffOn 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ (G ∘ χ) U :=
-    hG.contMDiffOn.comp (contMDiffOn_extChartAt.mono fun y' (hy' : y' ∈ U) ↦ by
-      simpa [χ] using hy'.1) fun _ hy' ↦ hy'.2
-  -- Read in the chart, the differential of `G ∘ χ` at `y` is `T`.
-  have hgd : mvfderiv 𝓘(ℝ, E) (G ∘ χ) y = T := by
-    rw [mvfderiv_eq_fderiv_comp_extChartAt_symm]
-    refine (Filter.EventuallyEq.fderiv_eq ?_).trans hT.fderiv
-    filter_upwards [extChartAt_target_mem_nhds y] with u hu
-    exact congrArg G (χ.right_inv hu)
-  -- `U` is flattened onto the whole model space by the preferred chart restricted to `U`.
-  have hq := restr_mem_maximalAtlas (contDiffGroupoid ∞ 𝓘(ℝ, E))
-    (IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, E)) (n := ∞) y) hU
-  have hyq : y ∈ ((chartAt E y).restr U).source := by
-    rw [(chartAt E y).restr_source' _ hU]; exact ⟨mem_chart_source E y, hyU⟩
-  have hs : IsSliceChart ((chartAt E y).restr U) ((⊤ : Submodule ℝ E) : Set E) U := by
-    rw [Submodule.top_coe, isSliceChart_univ_iff, (chartAt E y).restr_source' _ hU]
-    exact inter_subset_right
-  have hTU : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) U y) = ⊤ := by
-    rw [mtangentConeAt_def, tangentConeAt_of_mem_nhds, Submodule.span_univ]
-    exact Filter.inter_mem (extChartAt_preimage_mem_nhds (hU.mem_nhds hyU)) (by simp)
-  have hc (K : Submodule ℝ E) : K.ClosedComplemented :=
-    .of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _)
-  have htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) U y) ⊔ (mvfderiv 𝓘(ℝ, E) (G ∘ χ) y).ker =
-      ⊤ := by
-    rw [hTU]
-    exact top_le_iff.1 le_sup_left
-  have hg' : (mvfderiv 𝓘(ℝ, E) (G ∘ χ) y).range = ⊤ := hgd ▸ hTr
-  obtain ⟨φ, hyφ, hφ, hcut⟩ :=
-    exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top (by simp) hq hs hyq
-      hU hyU hg hG0 hg' htr (hc _) (hc _) (hc _)
-  have hspan := span_mtangentConeAt_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top
-    (by simp) hq hs hyq hU hyU hg hG0 hg' htr (hc _) (hc _) (hc _)
-  have hL : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) U y) ⊓ (mvfderiv 𝓘(ℝ, E) (G ∘ χ) y).ker =
-      T.ker := by
-    rw [hTU, hgd]
-    exact top_inf_eq _
-  rw [hL] at hcut hspan
-  exact ⟨φ, hφ, hyφ, hcut, hspan⟩
 
 /-- **Projecting away the parameter direction.** Let `A : ℝ × E → C` be onto, and injective on
 `ℝ × W₀`. Normalize the parameter direction `A (1, 0)` by a linear form `ℓ`, project it away by a
@@ -944,7 +821,7 @@ private theorem exists_normalCoord_of_rigid (h : IsParametrizedMorseSmalePair hX
   refine ⟨C, _, _, _, hOH, ⟨mem_extChartAt_target y₀, by simpa using hyψ⟩, hH, hHd, hAs, hAi,
     by have := Submodule.finrank_add_eq_of_isCompl hC; omega, fun w hw ↦ ⟨hw.1, ?_⟩⟩
   rw [hs₂.mem_iff hw.2, ← Submodule.ker_projectionOnto hC.symm, SetLike.mem_coe, LinearMap.mem_ker]
-  rfl
+  simp [P]
 
 /-- **Near a rigid point, the parameter is a function of the point.** Let the family be
 Morse–Smale with `(λ, y) ↦ Φ λ y` smooth, and `z = (λ₀, y₀)` a point of the parametrized
@@ -979,7 +856,7 @@ theorem exists_isSliceChart_graph (h : IsParametrizedMorseSmalePair hX₀ hX₁ 
   obtain ⟨ℓ, C', Q, hℓ, hQℓ, hrange, hdisj, hK⟩ := exists_projection_of_rigid A hAs hAi
   have hH₀ : H (s₀, χ y₀) = 0 := (hHs _ hw₀).2.2 (by simpa [χ] using hys)
   obtain ⟨Λc, V, hV, hu₀V, hΛc, hΛc₀, hΛcd, hVg, hVuniq⟩ :=
-    exists_implicitParameter hOH hH hw₀ hHd hH₀ ℓ hℓ
+    hH.exists_isOpen_contDiffOn_implicitParameter hOH hw₀ (by simp) hHd hH₀ ℓ hℓ
   -- Keep the points with parameter in `O`; the remaining coordinates `Q ∘ H` cut out `Z`.
   set Vt := V ∩ Λc ⁻¹' interior O
   have hVt : IsOpen Vt := hΛc.continuousOn.isOpen_inter_preimage hV isOpen_interior
@@ -991,9 +868,10 @@ theorem exists_isSliceChart_graph (h : IsParametrizedMorseSmalePair hX₀ hX₁ 
     exact Q.hasFDerivAt.comp _ (HasFDerivAt.comp (f := fun u ↦ (Λc u, u)) _ hHd'
       (hΛcd.prodMk (hasFDerivAt_id _)))
   have hG₀ : Q (H (Λc (χ y₀), χ y₀)) = 0 := by rw [hΛc₀, hH₀, map_zero]
-  obtain ⟨φ, hφ, hyφ, hcut, hspan⟩ := exists_isSliceChart_chart_inter_preimage_zero hVt hu₀Vt
-    (Q.contDiff.comp_contDiffOn ((hH.comp (hΛc.prodMk contDiffOn_id) fun x hx ↦
+  obtain ⟨φ, hφ, hyφ, hcut, hspan⟩ := exists_isSliceChart_chart_inter_preimage_zero (by simp) hVt
+    hu₀Vt (Q.contDiff.comp_contDiffOn ((hH.comp (hΛc.prodMk contDiffOn_id) fun x hx ↦
       (hVg x hx).1).mono inter_subset_left)) hGd hG₀ hrange
+    (.of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _))
   -- `Z` has dimension `n + 1 - ind b = n - ind a`, by `hK`.
   refine ⟨fun y ↦ Λc (χ y), _, _, φ, hφ, hcut, hyφ, ⟨⟨mem_extChartAt_source y₀, hu₀Vt⟩, hG₀⟩,
     by omega, ?_, (hΛc.continuousOn.mono fun u (hu : u ∈ Vt) ↦ hu.1).comp
