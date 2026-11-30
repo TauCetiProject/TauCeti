@@ -19,6 +19,7 @@ import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Topology.Algebra.Module.Determinant
 
@@ -448,22 +449,6 @@ end Boundary
 
 /-! ### Area and twist signs of the factors -/
 
-/-- A map of the plane differentiable at `(x, t)` has, at `x`, the horizontal derivative
-`(DF(x, t)(1, 0))₁` of the first component of its restriction to the line through `(x, t)`. -/
-private theorem hasDerivAt_fst_apply_mk_left {F : ℝ × ℝ → ℝ × ℝ} {x t : ℝ}
-    (hF : DifferentiableAt ℝ F (x, t)) :
-    HasDerivAt (fun s ↦ (F (s, t)).1) (fderiv ℝ F (x, t) (1, 0)).1 x :=
-  (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt x
-    (hF.hasFDerivAt.comp_hasDerivAt x ((hasDerivAt_id' x).prodMk (hasDerivAt_const x t)))
-
-/-- A map of the plane differentiable at `(x, t)` has, at `t`, the vertical derivative
-`(DF(x, t)(0, 1))₁` of the first component of its restriction to the vertical through `(x, t)`. -/
-private theorem hasDerivAt_fst_apply_mk_right {F : ℝ × ℝ → ℝ × ℝ} {x t : ℝ}
-    (hF : DifferentiableAt ℝ F (x, t)) :
-    HasDerivAt (fun s ↦ (F (x, s)).1) (fderiv ℝ F (x, t) (0, 1)).1 t :=
-  (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t
-    (hF.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_const t x).prodMk (hasDerivAt_id' t)))
-
 section Derivative
 
 variable (hS : ∀ t ∈ Icc (0 : ℝ) 1, φ t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1)
@@ -565,13 +550,14 @@ theorem exists_pos_forall_strictMono_stripTwistChain
       fun _ x ↦ strictAntiOn_of_deriv_neg (convex_Icc 0 1) (fun t ht ↦ ?_) fun t ht ↦ ?_,
       fun h ↦ absurd h (Nat.not_odd_iff_even.2 (even_two_mul j))⟩
     · obtain ⟨hd, hpos, -⟩ := hsign (x, t) ⟨mem_univ _, ht⟩
-      rw [(hasDerivAt_fst_apply_mk_left hd).deriv]
+      rw [(hasDerivAt_fst_slice_left hd).deriv]
       exact hpos
-    · exact (hasDerivAt_fst_apply_mk_right (hsign (x, t) ⟨mem_univ _, ht⟩).1).continuousAt
+    · exact ((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t
+        (hasDerivAt_slice_right (hsign (x, t) ⟨mem_univ _, ht⟩).1)).continuousAt
         |>.continuousWithinAt
     · obtain ⟨hd, -, hneg⟩ := hsign (x, t) ⟨mem_univ _, interior_subset ht⟩
-      rw [(hasDerivAt_fst_apply_mk_right hd).deriv]
-      exact hneg
+      exact ((ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt t
+        (hasDerivAt_slice_right hd)).deriv ▸ hneg
   · simp only [stripTwistChain_two_mul_add_one, stripShear_apply]
     refine ⟨fun t _ x y hxy ↦ by simpa using hxy,
       fun h ↦ absurd h (Nat.not_even_iff_odd.2 (odd_two_mul_add_one j)),
