@@ -66,6 +66,8 @@ the cochains with coefficients in the dual bimodule, see
 * `TauCeti.BimoduleDerivation.hochschildBimoduleCoboundary_ofSubsingleton_eq_zero`: a
   `TauCeti.BimoduleDerivation` is a degree-one cocycle.
 * `TauCeti.hochschildBimoduleCoboundary_two_apply`: the explicit formula for `δ` in degree two.
+* `TauCeti.hochschildBimoduleCoboundary_eq_zero_of_update_mul`: with coefficients in a symmetric
+  bimodule, a cochain satisfying the Leibniz rule in each argument is a cocycle.
 
 ## References
 
@@ -491,5 +493,47 @@ theorem hochschildBimoduleCoboundary_two_apply (ψ : (Fin 2 → A) →ₘₗ[R] 
   abel
 
 end Coboundary
+
+section Multiderivation
+
+variable {k A M : Type*} [CommSemiring k] [Semiring A] [Algebra k A] [AddCommGroup M]
+  [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
+  [IsCentralScalar A M] {n : ℕ}
+
+/-- A Hochschild cochain with coefficients in a symmetric bimodule that satisfies the Leibniz
+rule in each argument has zero coboundary. With coefficients in a commutative algebra itself,
+this shows that cochains built from derivations argument by argument, such as determinants of
+derivations, are Hochschild cocycles. -/
+lemma hochschildBimoduleCoboundary_eq_zero_of_update_mul
+    (ψ : (Fin n → A) →ₘₗ[k] M)
+    (hψ : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
+      ψ (Function.update a i (x * y)) =
+        x • ψ (Function.update a i y) + y • ψ (Function.update a i x)) :
+    hochschildBimoduleCoboundary k A M n ψ = 0 := by
+  ext a
+  rw [zero_apply, hochschildBimoduleCoboundary_apply_eq_add_sum_add]
+  let b (i : Fin (n + 1)) := (-1 : ℤ) ^ (i : ℕ) • (a i • ψ (i.removeNth a))
+  have hinner (j : Fin n) :
+      (-1 : ℤ) ^ ((j : ℕ) + 1) • ψ (Fin.contractNth j.castSucc (· * ·) a) =
+        b j.succ - b j.castSucc := by
+    cases n with
+    | zero => exact j.elim0
+    | succ n =>
+      have hs : j.succ.removeNth a j = a j.castSucc := by
+        rw [Fin.removeNth_apply, Fin.succAbove_succ_self]
+      rw [Fin.contractNth_castSucc_eq_update_removeNth_succ, hψ,
+        Fin.update_removeNth_succ_eq_removeNth_castSucc, Function.update_eq_self_iff.2 hs.symm]
+      simp only [b, Fin.val_succ, Fin.val_castSucc, pow_succ, mul_neg_one, neg_smul, smul_add]
+      abel
+  simp only [hinner, IsCentralScalar.op_smul_eq_smul]
+  have hfirst : a 0 • ψ (Fin.tail a) = b 0 := by simp [b]
+  have hlast : (-1 : ℤ) ^ (n + 1) • (a (Fin.last n) • ψ (Fin.init a)) = -b (Fin.last n) := by
+    simp [b, pow_succ]
+  rw [hfirst, hlast, Finset.sum_sub_distrib]
+  calc
+    _ = (b 0 + ∑ x : Fin n, b x.succ) - ((∑ x : Fin n, b x.castSucc) + b (Fin.last n)) := by abel
+    _ = 0 := sub_eq_zero.mpr ((Fin.sum_univ_succ b).symm.trans (Fin.sum_univ_castSucc b))
+
+end Multiderivation
 
 end TauCeti
