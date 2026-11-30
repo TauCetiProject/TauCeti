@@ -106,15 +106,12 @@ theorem finite_setOf_pow_eq_one_pi {κ : Type*} [Finite κ] {n : ℕ} (hn : n �
   refine (Finite.pi fun _ ↦ finite_setOf_pow_eq_one hn).subset fun f hf i ↦ ?_
   simpa using congrFun hf i
 
-/-- A finite group has only finitely many circle-valued homomorphisms, since each value is a
-root of unity of order dividing the cardinality of the group. -/
+/-- A finite group has only finitely many circle-valued homomorphisms, since they embed into
+its complex-unit-valued homomorphisms. -/
 instance instFiniteMonoidHom {G : Type*} [Group G] [Finite G] : Finite (G →* Circle) := by
-  have h := finite_setOf_pow_eq_one_pi (κ := G) (n := Nat.card G) Nat.card_pos.ne'
-  let f : (G →* Circle) → {g : G → Circle | g ^ Nat.card G = 1} := fun ψ ↦
-    ⟨ψ, funext fun x ↦ by
-      simp only [Pi.pow_apply, Pi.one_apply, ← map_pow, pow_card_eq_one', map_one]⟩
-  exact @Finite.of_injective _ _ h.to_subtype f fun _ _ he ↦
-    DFunLike.coe_injective (congrArg Subtype.val he)
+  have h : Function.Injective Circle.toUnits := fun _ _ he ↦ coe_injective (by
+    simpa only [toUnits_apply, Units.val_mk0] using congrArg Units.val he)
+  exact .of_injective (Circle.toUnits.comp ·) fun _ _ he ↦ (MonoidHom.cancel_left h).mp he
 
 /-- **The `n`-torsion of an infinite product of circles is infinite.** For `n ≥ 2` and an
 infinite index type `ι`, infinitely many `f : ι → S¹` satisfy `f ^ n = 1`: a primitive `n`-th root
