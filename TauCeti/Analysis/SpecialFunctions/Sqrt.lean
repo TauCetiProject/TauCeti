@@ -17,7 +17,8 @@ import TauCeti.Analysis.Real.Sqrt
 
 This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t - s| ^ ((1 + γ) / 2)` for
 `0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
-`x ↦ β x + √(x² + p)`, `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`,
+`t ↦ √(f(t)² + g(t)²)`, `x ↦ β x + √(x² + p)`, `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))`
+and `y ↦ √(a / y)`,
 that `1 / √(1 + f²)` is as smooth as `f`, that `t ↦ √(1 + t²)` is smooth and `t ↦ δ √(1 + t²)`
 has slope at most `|δ|`, that the radial
 profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)` is `C^k`, and the
@@ -35,6 +36,8 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
   `t ↦ ψ (√t) / (√t) ^ n` is `C^k`.
 * `Real.hasDerivAt_sqrt_sq_add`, `Real.hasDerivAt_mul_add_sqrt_sq_add`: the derivatives of
   `x ↦ √(x² + p)` and `x ↦ β x + √(x² + p)` wherever `t² + p ≠ 0`.
+* `HasDerivAt.sqrt_sq_add_sq`: the derivative of `t ↦ √(f(t)² + g(t)²)` wherever
+  `f(x)² + g(x)² ≠ 0`.
 * `Real.hasDerivAt_add_sqrt_sq_add`: the substitution `t ↦ t + √(t² + p)` has an explicit
   derivative wherever `t² + p > 0`.
 * `Real.hasDerivAt_div_mul_add_sqrt_sq_add`: the function `y ↦ α / (β y + √(y² + c))` has an
@@ -144,6 +147,18 @@ theorem hasDerivAt_sqrt_sq_add {p : ℝ} (t : ℝ) (h : t ^ 2 + p ≠ 0) :
     HasDerivAt (fun x : ℝ ↦ √(x ^ 2 + p)) (t / √(t ^ 2 + p)) t :=
   (((hasDerivAt_pow 2 t).add_const p).sqrt h).congr_deriv
     (by norm_num [mul_div_mul_left _ _ (two_ne_zero' ℝ)])
+
+/-- The derivative of `t ↦ √(f(t)² + g(t)²)` at a point `x` where `f(x)² + g(x)² ≠ 0`. -/
+theorem _root_.HasDerivAt.sqrt_sq_add_sq {f g : ℝ → ℝ} {f' g' x : ℝ} (hf : HasDerivAt f f' x)
+    (hg : HasDerivAt g g' x) (h : f x ^ 2 + g x ^ 2 ≠ 0) :
+    HasDerivAt (fun t ↦ √(f t ^ 2 + g t ^ 2))
+      ((f x * f' + g x * g') / √(f x ^ 2 + g x ^ 2)) x := by
+  have hs : √(f x ^ 2 + g x ^ 2) ≠ 0 :=
+    sqrt_ne_zero'.mpr (lt_of_le_of_ne (by positivity) h.symm)
+  refine (((hf.pow 2).add (hg.pow 2)).sqrt h).congr_deriv ?_
+  simp only [Pi.add_apply, Pi.pow_apply]
+  field_simp
+  ring
 
 /-- The derivative of `x ↦ β x + √(x² + p)` at a point `t` where `t² + p ≠ 0`. -/
 theorem hasDerivAt_mul_add_sqrt_sq_add (β : ℝ) {p : ℝ} (t : ℝ) (h : t ^ 2 + p ≠ 0) :

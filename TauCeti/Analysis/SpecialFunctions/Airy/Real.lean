@@ -236,15 +236,13 @@ private theorem ofReal_sqrt_three : ((√3 : ℝ) : ℂ) = (3 : ℂ) ^ (1 / 2 : 
   rw [Real.sqrt_eq_rpow, ofReal_cpow (by norm_num)]
   norm_num
 
-/-- `Bi(0) = √3 Ai(0)` for the real restrictions, cast down from
-`TauCeti.airyBi_zero_eq_cpow_mul_airyAi_zero`. -/
+/-- `Bi(0) = √3 Ai(0)` for the real restrictions of the Airy functions. -/
 theorem realAiryBi_zero : Real.airyBi 0 = √3 * Real.airyAi 0 := by
   apply ofReal_injective
   rw [ofReal_mul, Real.ofReal_real_airyBi, Real.ofReal_real_airyAi, ofReal_zero,
     ofReal_sqrt_three, airyBi_zero_eq_cpow_mul_airyAi_zero]
 
-/-- `Bi′(0) = −√3 Ai′(0)` for the real restrictions, cast down from
-`TauCeti.deriv_airyBi_zero_eq_neg_cpow_mul_deriv_airyAi_zero`. -/
+/-- `Bi′(0) = −√3 Ai′(0)` for the real restrictions of the Airy functions. -/
 theorem deriv_realAiryBi_zero : deriv Real.airyBi 0 = -√3 * deriv Real.airyAi 0 := by
   apply ofReal_injective
   rw [ofReal_mul, ofReal_neg, Real.ofReal_deriv_real_airyBi, Real.ofReal_deriv_real_airyAi,

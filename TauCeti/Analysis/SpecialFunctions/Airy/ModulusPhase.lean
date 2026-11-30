@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 import Mathlib.Algebra.Ring.Identities
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Modulus and phase of the Airy functions
@@ -151,18 +151,6 @@ theorem airyDerivModulus_zero : Real.airyDerivModulus 0 = -(2 * deriv Real.airyA
   rw [mul_pow, neg_sq, Real.sq_sqrt (by norm_num)]
   ring
 
-/-- The derivative of `t ↦ √(f(t)² + g(t)²)` at a point where `f(x)² + g(x)² ≠ 0`. -/
-private theorem hasDerivAt_sqrt_sq_add_sq {f g : ℝ → ℝ} {f' g' x : ℝ} (hf : HasDerivAt f f' x)
-    (hg : HasDerivAt g g' x) (h : f x ^ 2 + g x ^ 2 ≠ 0) :
-    HasDerivAt (fun t => √(f t ^ 2 + g t ^ 2))
-      ((f x * f' + g x * g') / √(f x ^ 2 + g x ^ 2)) x := by
-  have hs : √(f x ^ 2 + g x ^ 2) ≠ 0 :=
-    Real.sqrt_ne_zero'.mpr (lt_of_le_of_ne (by positivity) h.symm)
-  refine (((hf.pow 2).add (hg.pow 2)).sqrt h).congr_deriv ?_
-  simp only [Pi.add_apply, Pi.pow_apply]
-  field_simp
-  ring
-
 /-- The derivative of `M` is `(Ai Ai′ + Bi Bi′)/M`. -/
 theorem _root_.Real.hasDerivAt_airyModulus (x : ℝ) :
     HasDerivAt Real.airyModulus
@@ -172,7 +160,7 @@ theorem _root_.Real.hasDerivAt_airyModulus (x : ℝ) :
     rw [← Real.airyModulus_sq]
     exact (pow_pos (Real.airyModulus_pos x) 2).ne'
   rw [funext Real.airyModulus_def]
-  exact hasDerivAt_sqrt_sq_add_sq (Real.differentiable_airyAi x).hasDerivAt
+  exact (Real.differentiable_airyAi x).hasDerivAt.sqrt_sq_add_sq
     (Real.differentiable_airyBi x).hasDerivAt h
 
 /-- The derivative of `N` is `x (Ai Ai′ + Bi Bi′)/N`. -/
@@ -184,7 +172,7 @@ theorem _root_.Real.hasDerivAt_airyDerivModulus (x : ℝ) :
     rw [← Real.airyDerivModulus_sq]
     exact (pow_pos (Real.airyDerivModulus_pos x) 2).ne'
   rw [funext Real.airyDerivModulus_def]
-  exact (hasDerivAt_sqrt_sq_add_sq (Real.hasDerivAt_deriv_airyAi x)
+  exact ((Real.hasDerivAt_deriv_airyAi x).sqrt_sq_add_sq
     (Real.hasDerivAt_deriv_airyBi x) h).congr_deriv (by ring)
 
 /-- `M` is differentiable. -/
