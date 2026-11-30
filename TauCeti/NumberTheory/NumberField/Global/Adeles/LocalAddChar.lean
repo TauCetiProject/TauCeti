@@ -209,17 +209,18 @@ theorem conductorExponent_adicCompletionAddChar :
 /-- **Every continuous additive character of `K_v` is `ψ_v (a ·)`** for exactly one `a ∈ K_v`. -/
 theorem existsUnique_eq_mulShift_adicCompletionAddChar {χ : AddChar (v.adicCompletion K) Circle}
     (hχ : Continuous χ) : ∃! a, χ = (adicCompletionAddChar K v).mulShift a :=
-  AddChar.existsUnique_eq_mulShift continuous_adicCompletionAddChar adicCompletionAddChar_ne_one hχ
+  AddChar.existsUnique_eq_mulShift_of_continuous continuous_adicCompletionAddChar
+    adicCompletionAddChar_ne_one hχ
 
-/-- **Pontryagin self-duality of `K_v`** (AnalyticNumberTheoryPartII §5.3g, first clause, for
-`V = K_v` and `B (x, y) = x y`): `a ↦ ψ_v (a ·)` is an isomorphism of topological groups from
-`K_v` onto its Pontryagin dual. -/
+/-- **Pontryagin self-duality of `K_v`**: `a ↦ ψ_v (a ·)` is an isomorphism of topological groups
+from `K_v` onto its Pontryagin dual. -/
 noncomputable def adicCompletionContinuousMulEquiv :
     Multiplicative (v.adicCompletion K) ≃ₜ* PontryaginDual (Multiplicative (v.adicCompletion K)) :=
   AddChar.localFieldContinuousMulEquiv (adicCompletionAddChar K v) continuous_adicCompletionAddChar
     adicCompletionAddChar_ne_one
 
 /-- `adicCompletionContinuousMulEquiv` sends `a` to the character `x ↦ ψ_v (x a)`. -/
+@[simp]
 theorem adicCompletionContinuousMulEquiv_apply_apply (a x : v.adicCompletion K) :
     adicCompletionContinuousMulEquiv (K := K) (v := v) (.ofAdd a) (.ofAdd x) =
       adicCompletionAddChar K v (x * a) :=

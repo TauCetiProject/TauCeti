@@ -10,7 +10,9 @@ public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.Topology.Algebra.Group.OpenMapping
 public import Mathlib.Topology.Algebra.PontryaginDual
 public import Mathlib.Topology.Baire.LocallyCompactRegular
+public import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.Topology.Algebra.PontryaginDual
+import TauCeti.Algebra.Group.AddChar.Basic
 
 /-!
 # Pontryagin self-duality of a vector space through a pairing
@@ -24,29 +26,37 @@ This file reduces the Pontryagin self-duality of `V` to the case `V = F` of the 
 
 * `pairingDual` is continuous for the compact-open topology on the dual
   (`AddChar.continuous_pairingDual`);
-* it is injective when `B` is nondegenerate in its second variable
-  (`AddChar.pairingDual_injective`);
+* it is injective when `ψ` is nontrivial and `B` is nondegenerate in its second variable, that
+  is, `y ↦ B (·, y)` is injective (`AddChar.pairingDual_injective`);
 * if every continuous character of `F` is `x ↦ ψ (a x)` for some `a : F`, `V` is finite
-  dimensional and `y ↦ B (·, y)` is bijective onto the dual space, then every continuous character
-  of `V` is `x ↦ ψ (B x y)` for exactly one `y` (`AddChar.pairingDual_surjective`). On a basis
+  dimensional and `y ↦ B (·, y)` is surjective onto the dual space, then every continuous
+  character of `V` is `x ↦ ψ (B x y)` for some `y` (`AddChar.pairingDual_surjective`). On a basis
   `e` of `V` the character restricts to characters `t ↦ χ (t • eᵢ)` of `F`, which are
-  `t ↦ ψ (aᵢ t)`; so `χ = ψ ∘ ℓ` for the linear form `ℓ` with `ℓ (eᵢ) = aᵢ`, and `ℓ = B (·, y)`;
+  `t ↦ ψ (aᵢ t)`; so `χ = ψ ∘ ℓ` for the linear form `ℓ` with `ℓ (eᵢ) = aᵢ`, and `ℓ = B (·, y)`.
+  In finite dimension injectivity of `y ↦ B (·, y)` gives surjectivity, so `pairingDual` is then
+  bijective (`AddChar.pairingDual_bijective`);
 * when moreover `V` is locally compact and σ-compact, `pairingDual` is an isomorphism of
   topological groups (`AddChar.pairingContinuousMulEquiv`), by the open mapping theorem for
-  locally compact groups (`MonoidHom.isOpenMap_of_sigmaCompact`).
+  locally compact groups (`MonoidHom.isOpenMap_of_sigmaCompact`). This applies to `V` with its
+  module topology over a locally compact σ-compact field
+  (`AddChar.pairingContinuousMulEquivOfModuleTopology`).
+
+For the field itself, if every continuous character is `ψ (a ·)` for some `a`, then `a` is unique
+as soon as `ψ` is nontrivial (`AddChar.existsUnique_eq_mulShift_of_exists`).
 
 ## Main definitions
 
 * `AddChar.pairingDual`: `y ↦ (x ↦ ψ (B x y))`.
 * `AddChar.pairingContinuousMulEquiv`: the topological isomorphism of `V` onto its Pontryagin dual.
+* `AddChar.pairingContinuousMulEquivOfModuleTopology`: the same for `V` finite dimensional with its
+  module topology.
 
 ## Main results
 
 * `AddChar.pairingDual_injective`, `AddChar.pairingDual_surjective`,
   `AddChar.pairingDual_bijective`: `pairingDual` is bijective.
 * `AddChar.isOpenMap_pairingDual`: `pairingDual` is open.
-* `AddChar.bijective_flip_mul`, `LinearMap.BilinForm.Nondegenerate.bijective_flip`: the
-  bijectivity hypothesis holds for `B (x, y) = x y` on `F` and for nondegenerate bilinear forms.
+* `AddChar.existsUnique_eq_mulShift_of_exists`: uniqueness of `a` with `χ = ψ (a ·)`.
 
 ## References
 
@@ -62,6 +72,14 @@ noncomputable section
 open Function Topology
 
 namespace AddChar
+
+/-- **Uniqueness of the multiplier.** For a nontrivial character `ψ` of a field, a character of
+the form `ψ (a ·)` determines `a`. -/
+theorem existsUnique_eq_mulShift_of_exists {F : Type*} [Field F] {ψ : AddChar F Circle}
+    (h1 : ψ ≠ 1) {χ : AddChar F Circle} (h : ∃ a, χ = ψ.mulShift a) :
+    ∃! a, χ = ψ.mulShift a := by
+  obtain ⟨a, rfl⟩ := h
+  exact ⟨a, rfl, fun b hb ↦ (to_mulShift_inj_of_isPrimitive (IsPrimitive.of_ne_one h1) hb).symm⟩
 
 variable {F V : Type*} [Field F] [TopologicalSpace F] [AddCommGroup V] [Module F V]
   [TopologicalSpace V] (ψ : AddChar F Circle) (B : V →ₗ[F] V →ₗ[F] F)
@@ -84,10 +102,12 @@ theorem pairingCharacter_apply (hψ : Continuous ψ) (hB : Continuous fun p : V 
 def pairingDual (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2) :
     Multiplicative V →* PontryaginDual (Multiplicative V) where
   toFun y := pairingCharacter ψ B hψ hB y.toAdd
-  map_one' := PontryaginDual.ext fun x ↦ show ψ (B x.toAdd 0) = 1 by simp
-  map_mul' y y' := PontryaginDual.ext fun x ↦
-    show ψ (B x.toAdd (y.toAdd + y'.toAdd)) = ψ (B x.toAdd y.toAdd) * ψ (B x.toAdd y'.toAdd) by
-      simp [AddChar.map_add_eq_mul]
+  map_one' := PontryaginDual.ext fun x ↦ by
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    simp
+  map_mul' y y' := PontryaginDual.ext fun x ↦ by
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    simp [AddChar.map_add_eq_mul]
 
 @[simp]
 theorem pairingDual_apply_apply (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2)
@@ -143,50 +163,31 @@ theorem pairingDual_surjective [ContinuousSMul F V] [FiniteDimensional F V]
   -- The linear form with `ℓ (bᵢ) = aᵢ` is `B (·, y)` for some `y`.
   obtain ⟨y, hy⟩ := hB' (b.constr F a)
   refine ⟨.ofAdd y, PontryaginDual.ext fun x ↦ ?_⟩
-  obtain ⟨v, rfl⟩ : ∃ v, Multiplicative.ofAdd v = x := ⟨x.toAdd, rfl⟩
-  have hsum (f : Fin (Module.finrank F V) → F) : ψ (∑ i, f i) = ∏ i, ψ (f i) := by
-    have := map_prod ψ.toMonoidHom (fun i ↦ Multiplicative.ofAdd (f i)) Finset.univ
-    rw [← ofAdd_sum] at this
-    simp only [toMonoidHom_apply, toAdd_ofAdd] at this
-    exact this
+  obtain ⟨v, rfl⟩ := Multiplicative.ofAdd.surjective x
   rw [pairingDual_apply_apply, ← LinearMap.flip_apply, hy, Module.Basis.constr_apply_fintype,
-    hsum]
+    map_sum_eq_prod]
   conv_rhs => rw [← b.sum_repr v, ofAdd_sum, map_prod]
   exact Finset.prod_congr rfl fun i _ ↦ by
     rw [ha, Module.Basis.equivFun_apply, smul_eq_mul, mul_comm]
 
-/-- **The pairing map is bijective** under the hypotheses of `pairingDual_injective` and
-`pairingDual_surjective`. -/
+/-- **The pairing map is bijective** for a nontrivial `ψ` such that every continuous character
+of `F` is `ψ (a ·)` for some `a`, a finite-dimensional `V` and a pairing `B` for which
+`y ↦ B (·, y)` is injective. -/
 theorem pairingDual_bijective [ContinuousSMul F V] [FiniteDimensional F V]
     (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2) (h1 : ψ ≠ 1)
     (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
-    (hB' : Bijective B.flip) : Bijective (pairingDual ψ B hψ hB) :=
-  ⟨pairingDual_injective hψ hB h1 hB'.1, pairingDual_surjective hψ hB hF hB'.2⟩
+    (hB' : Injective B.flip) : Bijective (pairingDual ψ B hψ hB) :=
+  ⟨pairingDual_injective hψ hB h1 hB', pairingDual_surjective hψ hB hF
+    ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      Subspace.dual_finrank_eq.symm).1 hB')⟩
 
-/-! ### The field itself -/
-
-omit [TopologicalSpace F] in
-/-- For the field itself and the pairing `B (x, y) = x y`, `y ↦ B (·, y)` is bijective onto the
-dual space. -/
-theorem bijective_flip_mul : Bijective (LinearMap.mul F F).flip := by
-  refine ⟨fun y y' h ↦ by simpa using LinearMap.congr_fun h 1, fun ℓ ↦ ⟨ℓ 1, ?_⟩⟩
-  ext
-  simp
-
-omit [TopologicalSpace F] [TopologicalSpace V] in
-/-- For a nondegenerate bilinear form `B` on a finite-dimensional space, `y ↦ B (·, y)` is a
-bijection onto the dual space. -/
-theorem _root_.LinearMap.BilinForm.Nondegenerate.bijective_flip [FiniteDimensional F V]
-    {B : LinearMap.BilinForm F V} (hB : B.Nondegenerate) : Bijective B.flip := by
-  convert (B.flip.toDual hB.flip).bijective using 1
-  ext y x
-  simp [LinearMap.BilinForm.toDual_def]
+section OpenMapping
 
 variable [IsTopologicalAddGroup V] [LocallyCompactSpace V] [SigmaCompactSpace V]
   [ContinuousSMul F V] [FiniteDimensional F V]
 
-/-- **The pairing map is open**, by the open mapping theorem for the σ-compact group `V` and the
-locally compact Hausdorff group `PontryaginDual V`. -/
+/-- **The pairing map is open** when `V` is locally compact and σ-compact, under the hypotheses
+of `pairingDual_surjective`. -/
 theorem isOpenMap_pairingDual (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2)
     (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
     (hB' : Surjective B.flip) : IsOpenMap (pairingDual ψ B hψ hB) := by
@@ -198,22 +199,60 @@ theorem isOpenMap_pairingDual (hψ : Continuous ψ) (hB : Continuous fun p : V �
 variable (ψ B) in
 /-- **Pontryagin self-duality of `V`**: under the hypotheses of `pairingDual_bijective`, for `V`
 locally compact and σ-compact, `y ↦ (x ↦ ψ (B x y))` is an isomorphism of topological groups from
-`V` onto its Pontryagin dual. The inverse is continuous by the open mapping theorem. -/
+`V` onto its Pontryagin dual. -/
 def pairingContinuousMulEquiv (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2)
     (h1 : ψ ≠ 1) (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
-    (hB' : Bijective B.flip) : Multiplicative V ≃ₜ* PontryaginDual (Multiplicative V) :=
-  let e := MulEquiv.ofBijective (pairingDual ψ B hψ hB) (pairingDual_bijective hψ hB h1 hF hB')
+    (hB' : Injective B.flip) : Multiplicative V ≃ₜ* PontryaginDual (Multiplicative V) :=
+  have : SigmaCompactSpace (Multiplicative V) := ‹SigmaCompactSpace V›
+  have : LocallyCompactSpace (Multiplicative V) := ‹LocallyCompactSpace V›
+  have hbij := pairingDual_bijective hψ hB h1 hF hB'
+  let e := MulEquiv.ofBijective (pairingDual ψ B hψ hB) hbij
   { e with
     continuous_toFun := continuous_pairingDual hψ hB
     continuous_invFun := (Equiv.toHomeomorphOfContinuousOpen e.toEquiv
-      (continuous_pairingDual hψ hB) (isOpenMap_pairingDual hψ hB hF hB'.2)).symm.continuous }
+      (continuous_pairingDual hψ hB)
+      ((pairingDual ψ B hψ hB).isOpenMap_of_sigmaCompact hbij.2
+        (continuous_pairingDual hψ hB))).symm.continuous }
 
 @[simp]
 theorem pairingContinuousMulEquiv_apply_apply (hψ : Continuous ψ)
     (hB : Continuous fun p : V × V ↦ B p.1 p.2) (h1 : ψ ≠ 1)
     (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
-    (hB' : Bijective B.flip) (y x : V) :
+    (hB' : Injective B.flip) (y x : V) :
     pairingContinuousMulEquiv ψ B hψ hB h1 hF hB' (.ofAdd y) (.ofAdd x) = ψ (B x y) :=
   rfl
+
+end OpenMapping
+
+section ModuleTopology
+
+variable [IsTopologicalRing F] [LocallyCompactSpace F] [SigmaCompactSpace F] [IsModuleTopology F V]
+  [FiniteDimensional F V]
+
+variable (ψ B) in
+/-- **Pontryagin self-duality of a vector space with its module topology.** For a locally compact
+σ-compact field `F`, a nontrivial continuous character `ψ` of `F` such that every continuous
+character of `F` is `ψ (a ·)` for some `a`, a finite-dimensional `F`-vector space `V` with its
+module topology and a bilinear pairing `B` for which `y ↦ B (·, y)` is injective,
+`y ↦ (x ↦ ψ (B x y))` is an isomorphism of topological groups from `V` onto its Pontryagin
+dual. -/
+def pairingContinuousMulEquivOfModuleTopology (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
+    (hB' : Injective B.flip) : Multiplicative V ≃ₜ* PontryaginDual (Multiplicative V) :=
+  have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup F V
+  have : LocallyCompactSpace V := TauCeti.ModuleTopology.locallyCompactSpace (Module.finBasis F V)
+  have : SigmaCompactSpace V := TauCeti.ModuleTopology.sigmaCompactSpace (Module.finBasis F V)
+  pairingContinuousMulEquiv ψ B hψ (IsModuleTopology.continuous_bilinear_of_finite_left B) h1 hF
+    hB'
+
+@[simp]
+theorem pairingContinuousMulEquivOfModuleTopology_apply_apply (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
+    (hB' : Injective B.flip) (y x : V) :
+    pairingContinuousMulEquivOfModuleTopology ψ B hψ h1 hF hB' (.ofAdd y) (.ofAdd x) =
+      ψ (B x y) :=
+  rfl
+
+end ModuleTopology
 
 end AddChar
