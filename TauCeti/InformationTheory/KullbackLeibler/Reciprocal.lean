@@ -7,6 +7,7 @@ module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 
 /-!
 # Kullback–Leibler divergence in terms of the reciprocal density
@@ -34,10 +35,7 @@ theorem klDiv_of_ae_pos_reverse_rnDeriv
       ∫ x, Real.log (ν.rnDeriv μ x).toReal ∂μ) := by
   have hac : μ ≪ ν := Measure.absolutelyContinuous_iff_ae_rnDeriv_pos.2 <| by
     filter_upwards [hpos] with x hx using ENNReal.toReal_pos_iff.1 hx |>.1
-  have hllr : llr μ ν =ᵐ[μ] fun x ↦ -Real.log (ν.rnDeriv μ x).toReal := by
-    filter_upwards [neg_llr hac] with x hx
-    simp only [llr_def ν μ, Pi.neg_apply] at hx
-    rw [← hx, neg_neg]
+  have hllr := TauCeti.llr_ae_eq_neg_log_rnDeriv hac
   rw [klDiv_of_ac_of_integrable hac (hlog.neg.congr hllr.symm),
     integral_congr_ae hllr, integral_neg]
   congr 1
@@ -57,7 +55,8 @@ theorem klDiv_eq_top_iff_reverse_rnDeriv :
     by_cases hac : μ ≪ ν
     · apply klDiv_of_not_integrable
       intro hllr
-      refine h ⟨?_, by simpa only [llr_def] using hllr.neg.congr (neg_llr hac)⟩
+      have hlog := (hllr.congr (TauCeti.llr_ae_eq_neg_log_rnDeriv hac)).neg
+      refine h ⟨?_, by simpa only [Pi.neg_def, neg_neg] using hlog⟩
       filter_upwards [Measure.absolutelyContinuous_iff_ae_rnDeriv_pos.1 hac,
         Measure.rnDeriv_ne_top ν μ] with x hx htop
       exact ENNReal.toReal_pos hx.ne' htop
