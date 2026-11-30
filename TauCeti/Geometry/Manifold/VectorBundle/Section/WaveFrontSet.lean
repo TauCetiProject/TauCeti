@@ -72,11 +72,10 @@ notions of microlocal regularity on bundles (`TauCeti.BundleTest.isMicrolocallyA
 * `TauCeti.BundleTest.IsMicrolocallySmoothAt`: microlocal smoothness of `T` at a covector of `M`,
   with its defining property `TauCeti.BundleTest.isMicrolocallySmoothAt_def`, and
   `TauCeti.BundleTest.isMicrolocallySmoothAt_iff`, its characterization in every chart and frame.
-* `TauCeti.BundleTest.IsMicrolocallyAt.cutoffCLM_chartComponent`,
-  `TauCeti.BundleTest.isMicrolocallySmoothAt_cutoffCLM_chartComponent`: a component of `T` in a
-  chart whose inverse agrees with that of `c` near `c x`, cut off and extended by zero, is
-  microlocally smooth at `c x` in the direction of every covector at `x` where `T` is, and likewise
-  for every invariant notion of microlocal regularity implied by microlocal smoothness.
+* `TauCeti.BundleTest.IsMicrolocallyAt.cutoffCLM_chartComponent`: a component of `T` in a chart
+  whose inverse agrees with that of `c` near `c x`, cut off and extended by zero, satisfies an
+  invariant notion of microlocal regularity at `c x` in the direction of every covector at `x`
+  where `T` does.
 * `TauCeti.BundleTest.waveFrontSet`: the wave front set of `T`, a subset of the cotangent bundle,
   with its defining property `TauCeti.BundleTest.waveFrontSet_eq_microlocalSingularSet`, empty
   for `T = 0` on a manifold without boundary (`TauCeti.BundleTest.waveFrontSet_zero`).
@@ -189,15 +188,14 @@ theorem isMicrolocallySmoothAt_iff (T : BundleTest I F V →L_c[ℝ] ℝ)
   isMicrolocallyAt_iff isInvariantMicrolocalRegularity_isMicrolocallySmoothAt T hc hcs hct hx ξ
 
 /-- **A cut-off chart component near a regular covector.** Let `P` be an invariant notion of
-microlocal regularity implied by microlocal smoothness, `e` a smooth chart with smooth inverse over
-which `V` is trivialized by `t`, whose inverse agrees with that of a chart `c` near `c x`, and `θ` a
-cutoff supported in the target of `e`. If `T` satisfies `P` at the covector `ξ` at `x`, then the
-component of `T` along `w` in `e` and `t`, cut off by `θ` and extended by zero to `E`, satisfies
-`P` at `c x` in the direction of `ξ` read in the chart `c`. If `c x` is not in the target of `e`,
-it is not in the support of the cut-off component. -/
+microlocal regularity, `e` a smooth chart with smooth inverse over which `V` is trivialized by `t`,
+whose inverse agrees with that of a chart `c` near `c x`, and `θ` a cutoff supported in the target
+of `e`. If `T` satisfies `P` at the covector `ξ` at `x`, then the component of `T` along `w` in `e`
+and `t`, cut off by `θ` and extended by zero to `E`, satisfies `P` at `c x` in the direction of `ξ`
+read in the chart `c`. If `c x` is not in the target of `e`, it is not in the support of the cut-off
+component. -/
 theorem IsMicrolocallyAt.cutoffCLM_chartComponent
     {P : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → E → Prop} (hP : IsInvariantMicrolocalRegularity P)
-    (hsmooth : ∀ (Ω : Opens E) (S : 𝓓'(Ω, ℂ)) (y η : E), S.IsMicrolocallySmoothAt y η → P Ω S y η)
     {T : BundleTest I F V →L_c[ℝ] ℝ}
     {c e : OpenPartialHomeomorph M E} (he : ContMDiffOn I 𝓘(ℝ, E) ∞ e e.source)
     (hes : ContMDiffOn 𝓘(ℝ, E) I ∞ e.symm e.target) {t : Trivialization F (π F V)}
@@ -231,27 +229,8 @@ theorem IsMicrolocallyAt.cutoffCLM_chartComponent
       simp [TestFunction.smulLeftCLM_apply]
     rw [← hP.restrictCLM_iff (Ω' := ⟨e.target, e.open_target⟩) le_top hy, hres]
     exact hP.smulLeftCLM hθ hT
-  · refine hsmooth _ _ _ _ (Distribution.isMicrolocallySmoothAt_of_notMem_dsupport trivial
-      (fun hd ↦ hy ?_) _)
+  · refine hP.of_notMem_dsupport trivial (fun hd ↦ hy ?_) _
     exact hθs ⟨(Distribution.dsupport_cutoffCLM_subset_inter hθ hθs S hd).1, trivial⟩
-
-/-- **A cut-off chart component near a smooth covector.** Let `e` be a smooth chart with smooth
-inverse over which `V` is trivialized by `t`, whose inverse agrees with that of a chart `c` near
-`c x`, and `θ` a cutoff supported in the target of `e`. If `T` is microlocally smooth at the
-covector `ξ` at `x`, then the component of `T` along `w` in `e` and `t`, cut off by `θ` and
-extended by zero to `E`, is microlocally smooth at `c x` in the direction of `ξ` read in the chart
-`c`. -/
-theorem isMicrolocallySmoothAt_cutoffCLM_chartComponent {T : BundleTest I F V →L_c[ℝ] ℝ}
-    {c e : OpenPartialHomeomorph M E} (he : ContMDiffOn I 𝓘(ℝ, E) ∞ e e.source)
-    (hes : ContMDiffOn 𝓘(ℝ, E) I ∞ e.symm e.target) {t : Trivialization F (π F V)}
-    [MemTrivializationAtlas t] (het : e.source ⊆ t.baseSet) {θ : E → ℝ} (hθ : ContDiff ℝ ∞ θ)
-    (hθs : tsupport θ ∩ (⊤ : Opens E) ⊆ e.target) (w : F) {x : M} (hx : x ∈ c.source)
-    (hsymm : e.symm =ᶠ[𝓝 (c x)] c.symm) {ξ : TangentSpace I x →L[ℝ] ℝ}
-    (h : IsMicrolocallySmoothAt T x ξ) :
-    (Distribution.cutoffCLM hθ hθs (t.chartComponent e he het T w)).IsMicrolocallySmoothAt (c x)
-      ((toDual ℝ E).symm (ξ ∘L mfderiv 𝓘(ℝ, E) I c.symm (c x))) :=
-  IsMicrolocallyAt.cutoffCLM_chartComponent isInvariantMicrolocalRegularity_isMicrolocallySmoothAt
-    (fun _ _ _ _ h ↦ h) he hes het hθ hθs w hx hsymm h
 
 variable (I) in
 /-- The **wave front set** of a real functional `T` on bundle tests, for instance a distributional

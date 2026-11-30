@@ -201,17 +201,15 @@ private theorem smulLeftCLM_eq_sum_chartTestCLM [SigmaCompactSpace M]
 of `χ`, and `ρ'` a compactly supported smooth function supported in the source of `e` and in the
 base set of a trivialization `t'` of `F`. Then `φ ↦ T (ρ' · P (φ • v))`, on the test functions `φ`
 on which `χ` is `1`, the extension being through `c` and `tE`, is given by a distribution `D` on
-`ℝⁿ`. Let `Pr` and `Qr` be invariant notions of microlocal regularity, `Pr` implied by microlocal
-smoothness, such that the Euclidean transpose `φ ↦ S (Re (Op(a) φ))` of a properly supported
-symbol of order `m` satisfies `Qr` wherever `S` satisfies `Pr` (`htr`). If `T` satisfies `Pr` at a
-nonzero covector `ξ` at a point `x` of the chart source near whose image the inverses of `e` and
-`c` agree, then `D` satisfies `Qr` at `c x` in the direction of `ξ` read in the chart `c`. -/
+`ℝⁿ`. Let `Pr` and `Qr` be invariant notions of microlocal regularity such that the Euclidean
+transpose `φ ↦ S (Re (Op(a) φ))` of a properly supported symbol of order `m` satisfies `Qr` wherever
+`S` satisfies `Pr` (`htr`). If `T` satisfies `Pr` at a nonzero covector `ξ` at a point `x` of the
+chart source near whose image the inverses of `e` and `c` agree, then `D` satisfies `Qr` at `c x` in
+the direction of `ξ` read in the chart `c`. -/
 private theorem exists_forall_apply_smulLeftCLM_eq_and_isMicrolocallyAt [SigmaCompactSpace M]
     {Pr Qr : (Ω : Opens (CoordinateSpace n)) → 𝓓'(Ω, ℂ) → CoordinateSpace n →
       CoordinateSpace n → Prop}
     (hPr : Distribution.IsInvariantMicrolocalRegularity Pr)
-    (hsmooth : ∀ (Ω : Opens (CoordinateSpace n)) (S : 𝓓'(Ω, ℂ)) (y η : CoordinateSpace n),
-      S.IsMicrolocallySmoothAt y η → Pr Ω S y η)
     (hQr : Distribution.IsInvariantMicrolocalRegularity Qr) (htr : TransposeTransfers m Pr Qr)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     {c : OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -280,7 +278,7 @@ private theorem exists_forall_apply_smulLeftCLM_eq_and_isMicrolocallyAt [SigmaCo
     exact hQr.sum trivial fun j _ ↦
       hDm j _ _ ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c
         (contMDiffOn_of_mem_maximalAtlas hc) (contMDiffOn_symm_of_mem_maximalAtlas hc) hx).not.2 hξ)
-        (h.cutoffCLM_chartComponent hPr hsmooth (contMDiffOn_of_mem_maximalAtlas he')
+        (h.cutoffCLM_chartComponent hPr (contMDiffOn_of_mem_maximalAtlas he')
           (contMDiffOn_symm_of_mem_maximalAtlas he') he't θ.contDiff hθs (b j) hx hsymm')
 
 /-- **The transpose in a chart as a sum of pieces.** Let `c` be a chart over which `E` is
@@ -342,17 +340,14 @@ private theorem restrictCLM_chartComponent_sectionPseudodifferentialDualCLM_eq_s
   simp [φ, hBt]
 
 /-- **The transpose of `P` transfers microlocal regularity.** Let `Pr` and `Qr` be invariant
-notions of microlocal regularity, `Pr` implied by microlocal smoothness, such that the Euclidean
-transpose `φ ↦ S (Re (Op(a) φ))` of a properly supported symbol of order `m` satisfies `Qr`
-wherever `S` satisfies `Pr`. If a functional `T` on the bundle tests of `F` satisfies `Pr` at a
-nonzero covector `ξ`, then its transpose `T ∘ P` by a classical pseudodifferential operator
-`P : Γ(E) → Γ(F)` of order `m` satisfies `Qr` there. -/
+notions of microlocal regularity such that the Euclidean transpose `φ ↦ S (Re (Op(a) φ))` of a
+properly supported symbol of order `m` satisfies `Qr` wherever `S` satisfies `Pr`. If a functional
+`T` on the bundle tests of `F` satisfies `Pr` at a nonzero covector `ξ`, then its transpose `T ∘ P`
+by a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` satisfies `Qr` there. -/
 private theorem IsMicrolocallyAt.sectionPseudodifferentialDualCLM [SigmaCompactSpace M]
     {Pr Qr : (Ω : Opens (CoordinateSpace n)) → 𝓓'(Ω, ℂ) → CoordinateSpace n →
       CoordinateSpace n → Prop}
     (hPr : Distribution.IsInvariantMicrolocalRegularity Pr)
-    (hsmooth : ∀ (Ω : Opens (CoordinateSpace n)) (S : 𝓓'(Ω, ℂ)) (y η : CoordinateSpace n),
-      S.IsMicrolocallySmoothAt y η → Pr Ω S y η)
     (hQr : Distribution.IsInvariantMicrolocalRegularity Qr) (htr : TransposeTransfers m Pr Qr)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
@@ -389,7 +384,7 @@ private theorem IsMicrolocallyAt.sectionPseudodifferentialDualCLM [SigmaCompactS
     fun q _ ↦ mem_iUnion.2 ⟨q, FiberBundle.mem_baseSet_trivializationAt' q⟩
   -- The pieces `T (ρ i τ k · P (φ • v))`.
   choose D hD hDm using fun q : ι × Fin N ↦
-    exists_forall_apply_smulLeftCLM_eq_and_isMicrolocallyAt hPr hsmooth hQr htr hP hc hcE v χ
+    exists_forall_apply_smulLeftCLM_eq_and_isMicrolocallyAt hPr hQr htr hP hc hcE v χ
       (he q.1) (hχe q.1) (heq q.1) (trivializationAt W F (p q.2)) (ρ' := ρ q.1 * τ q.2)
       ((hρc q.1).of_isClosed_subset (isClosed_tsupport _) tsupport_mul_subset_left)
       (tsupport_mul_subset_left.trans (hρe q.1)) (tsupport_mul_subset_right.trans (hτ q.2)) T
@@ -417,7 +412,7 @@ theorem IsMicrolocallySmoothAt.sectionPseudodifferentialDualCLM [SigmaCompactSpa
     (h : IsMicrolocallySmoothAt T x ξ) :
     IsMicrolocallySmoothAt (sectionPseudodifferentialDualCLM P hP T) x ξ :=
   isMicrolocallySmoothAt_def.2 <| IsMicrolocallyAt.sectionPseudodifferentialDualCLM
-    Distribution.isInvariantMicrolocalRegularity_isMicrolocallySmoothAt (fun _ _ _ _ h ↦ h)
+    Distribution.isInvariantMicrolocalRegularity_isMicrolocallySmoothAt
     Distribution.isInvariantMicrolocalRegularity_isMicrolocallySmoothAt
     (fun _ ha S ↦
       Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySmoothAt ha S)
@@ -460,7 +455,6 @@ theorem IsMicrolocallySobolevAt.sectionPseudodifferentialDualCLM [SigmaCompactSp
     IsMicrolocallySobolevAt (s - m) (sectionPseudodifferentialDualCLM P hP T) x ξ :=
   isMicrolocallySobolevAt_def.2 <| IsMicrolocallyAt.sectionPseudodifferentialDualCLM
     (Distribution.isInvariantMicrolocalRegularity_isMicrolocallySobolevAt s)
-    (fun _ _ _ _ h ↦ h.isMicrolocallySobolevAt s)
     (Distribution.isInvariantMicrolocalRegularity_isMicrolocallySobolevAt (s - m)) (fun _ ha S ↦
       let ⟨D, hD, hDs⟩ :=
         Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySobolevAt ha S
