@@ -9,7 +9,7 @@ public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Combinatorics.SetFamily.LYM
-import TauCeti.Analysis.SpecificLimits.CentralBinomial
+import TauCeti.Data.Nat.Choose.Central
 
 /-!
 # The Erdős–Littlewood–Offord inequality
@@ -23,7 +23,7 @@ the sign vectors near `x` form an antichain, and Sperner's theorem bounds their 
 
 If only the coordinates in `J` are known to be large, fixing the other signs reduces to the
 first case. At most `2 ^ (n - #J) * (#J).choose (#J / 2)` sign vectors then put the sum near `x`,
-a proportion of at most `√(2 / (#J + 1))`. This is the anti-concentration input of the
+a proportion of at most `1 / √(#J + 1)`. This is the anti-concentration input of the
 singularity and least-singular-value estimates for random sign matrices.
 
 Signs are elements of `ℤˣ`, as in the Rademacher sums of
@@ -34,8 +34,8 @@ Signs are elements of `ℤˣ`, as in the Rademacher sums of
 * `TauCeti.card_filter_abs_sum_units_smul_sub_lt_one_le_choose`: Erdős's bound.
 * `TauCeti.card_filter_abs_sum_units_smul_sub_lt_one_le_two_pow_mul_choose`: the bound when only
   the coordinates in `J` are large.
-* `TauCeti.card_filter_abs_sum_units_smul_sub_lt_one_div_two_pow_le_sqrt`: the proportion of
-  sign vectors putting the sum near `x` is at most `√(2 / (#J + 1))`.
+* `TauCeti.card_filter_abs_sum_units_smul_sub_lt_one_div_two_pow_le_one_div_sqrt`: the
+  proportion of sign vectors putting the sum near `x` is at most `1 / √(#J + 1)`.
 
 ## References
 
@@ -65,9 +65,11 @@ theorem card_filter_abs_sum_units_smul_sub_lt_one_le_choose {v : ι → R} (hv :
     split_ifs with h
     · exact (mem_filter.1 h).2
     · have h' : ε i • v i ≠ |v i| := fun h' ↦ h (mem_filter.2 ⟨mem_univ _, h'⟩)
-      rcases Int.units_eq_one_or (ε i) with hε | hε <;>
-        rcases abs_choice (v i) with hv' | hv' <;>
-        simp only [hε, one_smul, Units.neg_smul, hv', neg_neg] at h' ⊢ <;> tauto
+      have habs : |ε i • v i| = |v i| := by
+        rw [Units.smul_def, abs_zsmul, Int.isUnit_iff_abs_eq.1 (ε i).isUnit, one_smul]
+      rcases abs_choice (ε i • v i) with h'' | h'' <;> rw [habs] at h''
+      · exact absurd h''.symm h'
+      · rw [h'', neg_neg]
   have hinj : Function.Injective S := fun ε δ h ↦ funext fun i ↦ by
     have hi : ε i • v i = δ i • v i := by rw [hsign, hsign, h]
     simp only [Units.smul_def, zsmul_eq_mul] at hi
@@ -121,10 +123,8 @@ theorem card_filter_abs_sum_units_smul_sub_lt_one_le_two_pow_mul_choose {v : ι 
           rw [sub_sub_eq_add_sub]
           convert hε
         · simp only [coe_filter, mem_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hε hδ
-          funext i
-          by_cases hi : i ∈ J
-          · exact congrFun h ⟨i, hi⟩
-          · exact congrFun (hε.2.trans hδ.2.symm) ⟨i, hi⟩
+          exact (Equiv.piEquivPiSubtypeProd (· ∈ J) fun _ ↦ ℤˣ).injective
+            (Prod.ext h (hε.2.trans hδ.2.symm))
     _ ≤ (Fintype.card {i // i ∈ J}).choose (Fintype.card {i // i ∈ J} / 2) :=
         card_filter_abs_sum_units_smul_sub_lt_one_le_choose
           (fun (i : {i // i ∈ J}) ↦ hv i i.property) _
@@ -133,11 +133,11 @@ theorem card_filter_abs_sum_units_smul_sub_lt_one_le_two_pow_mul_choose {v : ι 
 /-- **Erdős–Littlewood–Offord inequality, proportion form.** If every coordinate of `v` in `J`
 has absolute value at least `1`, then for every `x` the proportion of sign vectors
 `ε : ι → ℤˣ` putting `∑ i, ε i • v i` within distance less than `1` of `x` is at most
-`√(2 / (#J + 1))`. -/
-theorem card_filter_abs_sum_units_smul_sub_lt_one_div_two_pow_le_sqrt {v : ι → R}
+`1 / √(#J + 1)`. -/
+theorem card_filter_abs_sum_units_smul_sub_lt_one_div_two_pow_le_one_div_sqrt {v : ι → R}
     {J : Finset ι} (hv : ∀ i ∈ J, 1 ≤ |v i|) (x : R) :
     (#{ε : ι → ℤˣ | |∑ i, ε i • v i - x| < 1} : ℝ) / 2 ^ Fintype.card ι ≤
-      √(2 / (#J + 1)) := by
+      1 / √(#J + 1) := by
   have hcount : (#{ε : ι → ℤˣ | |∑ i, ε i • v i - x| < 1} : ℝ) ≤
       2 ^ (Fintype.card ι - #J) * (#J).choose (#J / 2) := by
     exact_mod_cast card_filter_abs_sum_units_smul_sub_lt_one_le_two_pow_mul_choose hv x
@@ -147,6 +147,8 @@ theorem card_filter_abs_sum_units_smul_sub_lt_one_div_two_pow_le_sqrt {v : ι �
         gcongr
     _ = ((#J).choose (#J / 2) : ℝ) / 2 ^ #J := by
         rw [hpow, mul_div_mul_left _ _ (by positivity)]
-    _ ≤ _ := Real.le_sqrt_of_sq_le (choose_div_two_div_two_pow_sq_le _)
+    _ ≤ 1 / √(#J + 1) := by
+        rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul]
+        exact Nat.choose_middle_mul_sqrt_le_two_pow _
 
 end TauCeti

@@ -76,34 +76,6 @@ theorem centralBinom_div_four_pow_sq_le (n : ℕ) :
         _ ≤ 1 := ih
   exact (le_div_iff₀ (by positivity)).2 (by nlinarith [hb n])
 
-/-- The largest binomial coefficient of order `n`, divided by `2 ^ n`, has square at most
-`2 / (n + 1)`. For odd `n = 2m + 1` it equals the normalized central binomial coefficient
-of `m + 1`. -/
-theorem choose_div_two_div_two_pow_sq_le (n : ℕ) :
-    ((n.choose (n / 2) : ℝ) / 2 ^ n) ^ 2 ≤ 2 / (n + 1) := by
-  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n
-  · rw [Nat.mul_div_cancel_left m two_pos, ← Nat.centralBinom_eq_two_mul_choose, pow_mul]
-    norm_num only
-    refine (centralBinom_div_four_pow_sq_le m).trans ?_
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    push_cast
-    linarith
-  · have hdiv : (2 * m + 1) / 2 = m := by omega
-    have hc : (m + 1).centralBinom = 2 * (2 * m + 1).choose m := by
-      rw [Nat.centralBinom_eq_two_mul_choose, Nat.mul_succ, Nat.choose_succ_succ',
-        Nat.choose_symm_half, ← two_mul]
-    have hnorm : ((2 * m + 1).choose m : ℝ) / 2 ^ (2 * m + 1) =
-        ((m + 1).centralBinom : ℝ) / 4 ^ (m + 1) := by
-      rw [hc, show (4 : ℝ) ^ (m + 1) = 2 * 2 ^ (2 * m + 1) by
-        rw [show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_mul]; ring]
-      push_cast
-      rw [mul_div_mul_left _ _ two_ne_zero]
-    rw [hdiv, hnorm]
-    refine (centralBinom_div_four_pow_sq_le (m + 1)).trans ?_
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    push_cast
-    linarith
-
 /-- Central binomial probabilities tend to zero, despite their divergent sum. -/
 theorem tendsto_centralBinom_div_four_pow :
     Filter.Tendsto (fun n : ℕ => (n.centralBinom : ℝ) / 4 ^ n)
