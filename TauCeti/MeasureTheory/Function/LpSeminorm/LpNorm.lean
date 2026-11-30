@@ -188,27 +188,29 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
 
-/-- Cauchy–Schwarz bounds the norm of the integral of a product by the product of the two
-quadratic norms. -/
+/-- Hölder's inequality bounds the norm of the integral of a product by the product of the
+two norms with conjugate exponents. -/
 theorem MemLp.norm_integral_mul_le_lpNorm_mul_lpNorm {R : Type*} [NonUnitalNormedRing R]
-    [NormedSpace ℝ R] {f g : α → R} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
-    ‖∫ s, f s * g s ∂μ‖ ≤ lpNorm f 2 μ * lpNorm g 2 μ := by
-  have h := TauCeti.enorm_integral_mul_le (p := 2) (q := 2) (μ := μ) (u := f) (v := g)
+    [NormedSpace ℝ R] {f g : α → R} {p q : ℝ≥0∞} [p.HolderConjugate q]
+    (hf : MemLp f p μ) (hg : MemLp g q μ) :
+    ‖∫ s, f s * g s ∂μ‖ ≤ lpNorm f p μ * lpNorm g q μ := by
+  have h := TauCeti.enorm_integral_mul_le (p := p) (q := q) (μ := μ) (u := f) (v := g)
   simpa only [ENNReal.toReal_mul, toReal_eNorm, toReal_eLpNorm] using
     ENNReal.toReal_mono (ENNReal.mul_ne_top hf.eLpNorm_ne_top hg.eLpNorm_ne_top) h
 
 open Filter in
 open scoped Topology in
-/-- The quadratic norm of an almost everywhere strongly measurable function restricted to a
-right tail tends to zero as the tail escapes. -/
-theorem tendsto_lpNorm_two_restrict_Ioi_atTop {ν : Measure ℝ} {f : ℝ → F}
-    (hf : AEStronglyMeasurable f ν) :
-    Filter.Tendsto (fun t : ℝ ↦ lpNorm f 2 (ν.restrict (Set.Ioi t))) Filter.atTop (𝓝 0) := by
-  have ht : Filter.Tendsto (fun t : ℝ ↦ ∫ s in Set.Ioi t, ‖f s‖ ^ 2 ∂ν)
-      Filter.atTop (𝓝 0) := tendsto_integral_Ioi_zero tendsto_id
-  have h := Real.continuous_sqrt.continuousAt.tendsto.comp ht
-  rw [Real.sqrt_zero] at h
-  exact h.congr fun t ↦ (lpNorm_two_eq_sqrt_integral_norm_sq hf.restrict).symm
+/-- For a finite positive exponent, the real-valued `Lᵖ` norm of an almost everywhere strongly
+measurable function on a right tail tends to zero as the tail escapes. -/
+theorem tendsto_lpNorm_restrict_Ioi_atTop {ν : Measure ℝ} {f : ℝ → F} {p : ℝ≥0∞}
+    (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hf : AEStronglyMeasurable f ν) :
+    Tendsto (fun t : ℝ ↦ lpNorm f p (ν.restrict (Set.Ioi t))) atTop (𝓝 0) := by
+  have ht : Tendsto (fun t : ℝ ↦ ∫ s in Set.Ioi t, ‖f s‖ ^ p.toReal ∂ν) atTop (𝓝 0) :=
+    tendsto_integral_Ioi_zero tendsto_id
+  have hpos := inv_pos.mpr (ENNReal.toReal_pos hp₀ hp)
+  have h := (Real.continuous_rpow_const hpos.le).continuousAt.tendsto.comp ht
+  rw [Real.zero_rpow hpos.ne'] at h
+  exact h.congr fun t ↦ (lpNorm_eq_integral_norm_rpow_toReal hp₀ hp hf.restrict).symm
 
 /-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
 square-integrable functions is bounded by the product of their `L²` norms. -/

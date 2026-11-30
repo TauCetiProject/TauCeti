@@ -42,7 +42,8 @@ private theorem tendsto_rescaled_riccatiPrimitive (hq : MemLp q 2 (volume.restri
   let F (t y : ℝ) := (y : ℂ) * ∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s (y * I)
   let f (y : ℝ) := (y : ℂ) * ∫ s in Ioi 0, q s * diracScatteringRiccati q s (y * I)
   let M (t : ℝ) := Complex.ofReal ((1 / 2) * ∫ s in (0 : ℝ)..t, ‖q s‖ ^ 2)
-  have htail₀ := tendsto_lpNorm_two_restrict_Ioi_atTop hq.aestronglyMeasurable
+  have htail₀ := tendsto_lpNorm_restrict_Ioi_atTop (p := 2) two_ne_zero ENNReal.ofNat_ne_top
+    hq.aestronglyMeasurable
   have htail : Tendsto (fun t : ℝ ↦ lpNorm q 2 (volume.restrict (Ioi t))) atTop (𝓝 0) := by
     apply htail₀.congr'
     filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
