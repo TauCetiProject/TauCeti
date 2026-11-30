@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Topology.Category.TopCat.OpenEmbedding
 import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings
 import TauCeti.Topology.Category.TopCat.Pushout
-import Mathlib.CategoryTheory.Limits.Types.Pushouts
 
 /-!
 # Collars of a seam in a pushout
@@ -21,10 +20,11 @@ types can be compared by reparametrizing one collar along the prescribed seam ho
 
 * `TauCeti.IsCollar.glueHomeomorph` identifies the signed cylinder with an open subset of
   the pushout of two collared attaching maps.
-* `TauCeti.SmoothCollar.compare` extends a seam diffeomorphism to the two collar images.
+* `TauCeti.SmoothCollar.opensRangeDiffeomorph` extends a seam diffeomorphism to the two
+  collar images.
 * `TauCeti.SmoothCollar.glueHomeomorph` uses the actual boundary types and given smooth
   collars on two bordered manifolds.
-* `TauCeti.SmoothCollar.compl_seam_eq_union_interiors` identifies the complement of the seam
+* `TauCeti.BoundaryPushout.compl_seam_eq_union_interiors` identifies the complement of the seam
   with the union of the two open embedded interiors.
 -/
 
@@ -43,7 +43,45 @@ def signedInl {S : Type*} (p : S × Ico (0 : ℝ) 1) : S × Ioo (-1 : ℝ) 1 :=
 def signedInr {S : Type*} (p : S × Ico (0 : ℝ) 1) : S × Ioo (-1 : ℝ) 1 :=
   (p.1, ⟨-(p.2 : ℝ), by linarith [p.2.property.2], by linarith [p.2.property.1]⟩)
 
-private theorem signedInl_isClosedEmbedding {S : Type*} [TopologicalSpace S] :
+/-- The first signed half keeps the seam coordinate. -/
+@[simp] theorem signedInl_fst {S : Type*} (p : S × Ico (0 : ℝ) 1) :
+    (signedInl p).1 = p.1 := (rfl)
+
+/-- The second signed half keeps the seam coordinate. -/
+@[simp] theorem signedInr_fst {S : Type*} (p : S × Ico (0 : ℝ) 1) :
+    (signedInr p).1 = p.1 := (rfl)
+
+/-- The first signed half keeps the original depth. -/
+@[simp] theorem coe_signedInl_snd {S : Type*} (p : S × Ico (0 : ℝ) 1) :
+    ((signedInl p).2 : ℝ) = (p.2 : ℝ) := (rfl)
+
+/-- The second signed half negates the original depth. -/
+@[simp] theorem coe_signedInr_snd {S : Type*} (p : S × Ico (0 : ℝ) 1) :
+    ((signedInr p).2 : ℝ) = -(p.2 : ℝ) := (rfl)
+
+/-- The first signed half is the set of nonnegative depths. -/
+theorem range_signedInl {S : Type*} :
+    range (signedInl (S := S)) = {p | 0 ≤ (p.2 : ℝ)} := by
+  ext p
+  constructor
+  · rintro ⟨q, rfl⟩
+    simpa only [mem_ofPred_eq, coe_signedInl_snd] using q.2.property.1
+  · intro hp
+    exact ⟨(p.1, ⟨p.2, hp, p.2.property.2⟩), Prod.ext rfl (Subtype.ext rfl)⟩
+
+/-- The second signed half is the set of nonpositive depths. -/
+theorem range_signedInr {S : Type*} :
+    range (signedInr (S := S)) = {p | (p.2 : ℝ) ≤ 0} := by
+  ext p
+  constructor
+  · rintro ⟨q, rfl⟩
+    simpa only [mem_ofPred_eq, coe_signedInr_snd, neg_nonpos] using q.2.property.1
+  · intro hp
+    refine ⟨(p.1, ⟨-(p.2 : ℝ), neg_nonneg.mpr hp, by linarith [p.2.property.1]⟩), ?_⟩
+    exact Prod.ext rfl (Subtype.ext (neg_neg (p.2 : ℝ)))
+
+/-- The nonnegative collar half is a closed embedding. -/
+theorem isClosedEmbedding_signedInl {S : Type*} [TopologicalSpace S] :
     IsClosedEmbedding (signedInl (S := S)) := by
   let h : Ico (0 : ℝ) 1 ⊆ Ioo (-1 : ℝ) 1 := fun _ ht ↦
     ⟨(by norm_num : (-1 : ℝ) < 0).trans_le ht.1, ht.2⟩
@@ -63,18 +101,27 @@ private def signedReflection : Ioo (-1 : ℝ) 1 ≃ₜ Ioo (-1 : ℝ) 1 where
   continuous_toFun := (continuous_neg.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun := (continuous_neg.comp continuous_subtypeVal).subtype_mk _
 
-private theorem signedInr_isClosedEmbedding {S : Type*} [TopologicalSpace S] :
-    IsClosedEmbedding (signedInr (S := S)) :=
-  (IsClosedEmbedding.id.prodMap signedReflection.isClosedEmbedding).comp signedInl_isClosedEmbedding
+private theorem signedInr_eq_prodMap_reflection_signedInl {S : Type*} :
+    signedInr (S := S) = Prod.map id signedReflection ∘ signedInl := by
+  funext p
+  exact Prod.ext rfl (Subtype.ext rfl)
 
-private theorem signed_range_union {S : Type*} :
+private theorem prodMap_reflection_signedInr {S : Type*} (p : S × Ico (0 : ℝ) 1) :
+    Prod.map id signedReflection (signedInr p) = signedInl p :=
+  Prod.ext rfl (Subtype.ext (neg_neg (p.2 : ℝ)))
+
+/-- The nonpositive collar half is a closed embedding. -/
+theorem isClosedEmbedding_signedInr {S : Type*} [TopologicalSpace S] :
+    IsClosedEmbedding (signedInr (S := S)) := by
+  rw [signedInr_eq_prodMap_reflection_signedInl]
+  exact (IsClosedEmbedding.id.prodMap signedReflection.isClosedEmbedding).comp
+    isClosedEmbedding_signedInl
+
+/-- The two signed halves cover the full open cylinder. -/
+theorem range_signedInl_union_range_signedInr {S : Type*} :
     range (signedInl (S := S)) ∪ range signedInr = univ := by
-  refine Set.eq_univ_of_forall ?_
-  intro p
-  by_cases h : 0 ≤ (p.2 : ℝ)
-  · exact Or.inl ⟨(p.1, ⟨p.2, h, p.2.property.2⟩), rfl⟩
-  · refine Or.inr ⟨(p.1, ⟨-(p.2 : ℝ), by linarith, by linarith [p.2.property.1]⟩), ?_⟩
-    exact Prod.ext rfl (Subtype.ext (neg_neg (p.2 : ℝ)))
+  rw [range_signedInl, range_signedInr]
+  exact Set.eq_univ_of_forall fun p ↦ le_total 0 (p.2 : ℝ)
 
 private theorem eq_zero_of_signedInl_eq_signedInr {S : Type*}
     {p q : S × Ico (0 : ℝ) 1} (h : signedInl p = signedInr q) :
@@ -105,7 +152,7 @@ def glue (sq : IsPushout f g j k) (hc : IsCollar f c) (hd : IsCollar g d) :
   ContinuousMap.glueClosedEmbeddings
     ⟨j ∘ c, j.hom.continuous.comp hc.isOpenEmbedding.continuous⟩
     ⟨k ∘ d, k.hom.continuous.comp hd.isOpenEmbedding.continuous⟩
-    signedInl_isClosedEmbedding signedInr_isClosedEmbedding signed_range_union
+    isClosedEmbedding_signedInl isClosedEmbedding_signedInr range_signedInl_union_range_signedInr
     (agree_on_signed_halves sq hc hd)
 
 /-- The nonnegative half of the signed cylinder is the original first collar in the pushout. -/
@@ -122,52 +169,58 @@ include sq hc hd in
 private theorem signed_halves_eq_of_glue_eq {p q : S × Ico (0 : ℝ) 1}
     (h : j (c p) = k (d q)) : signedInl p = signedInr q := by
   obtain ⟨x, hx, hy⟩ :=
-    (Types.pushoutCocone_inl_eq_inr_iff_of_isColimit
-      ((forget TopCat).map_isPushout sq).isColimit hc.injective (c p) (d q)).1 h
+    (TauCeti.TopCat.inl_eq_inr_iff_of_isPushout sq hc.injective (c p) (d q)).1 h
   have hp := hc.isOpenEmbedding.injective ((hc.apply_zero x).trans hx)
   have hq := hd.isOpenEmbedding.injective ((hd.apply_zero x).trans hy)
   rw [← hp, ← hq]
   exact Prod.ext rfl (Subtype.ext (by simp [signedInl, signedInr]))
 
-include sq hd in
-private theorem pushout_inl_injective : Function.Injective j :=
-  Types.pushoutCocone_inr_injective_of_isColimit
-    ((forget TopCat).map_isPushout sq.flip).isColimit hd.injective
-
-include sq hc in
-private theorem pushout_inr_injective : Function.Injective k :=
-  Types.pushoutCocone_inr_injective_of_isColimit
-    ((forget TopCat).map_isPushout sq).isColimit hc.injective
-
 private theorem exists_signedInl_of_glue_eq (p : S × Ioo (-1 : ℝ) 1) {x : X}
     (h : glue sq hc hd p = j x) : ∃ y, signedInl y = p ∧ c y = x := by
-  obtain ⟨q, rfl⟩ | ⟨q, rfl⟩ := signed_range_union.symm ▸ mem_univ p
-  · exact ⟨q, rfl, pushout_inl_injective sq hd (by simpa using h)⟩
+  obtain ⟨q, rfl⟩ | ⟨q, rfl⟩ := range_signedInl_union_range_signedInr.symm ▸ mem_univ p
+  · exact ⟨q, rfl, TauCeti.TopCat.injective_of_isPushout sq hd.injective (by simpa using h)⟩
   rw [glue_signedInr] at h
   obtain ⟨a, ha, _⟩ :=
-    (Types.pushoutCocone_inl_eq_inr_iff_of_isColimit
-      ((forget TopCat).map_isPushout sq).isColimit hc.injective x (d q)).1 h.symm
+    (TauCeti.TopCat.inl_eq_inr_iff_of_isPushout sq hc.injective x (d q)).1 h.symm
   let y : S × Ico (0 : ℝ) 1 := (a, ⟨0, by norm_num⟩)
   have hy : c y = x := (hc.apply_zero a).trans ha
   exact ⟨y, signed_halves_eq_of_glue_eq sq hc hd ((congrArg j hy).trans h.symm), hy⟩
 
+private theorem glue_flip_apply_reflection (p : S × Ioo (-1 : ℝ) 1) :
+    glue sq.flip hd hc (Prod.map id signedReflection p) = glue sq hc hd p := by
+  obtain ⟨q, rfl⟩ | ⟨q, rfl⟩ := range_signedInl_union_range_signedInr.symm ▸ mem_univ p
+  · have h := congrFun (signedInr_eq_prodMap_reflection_signedInl (S := S)).symm q
+    rw [Function.comp_apply] at h
+    rw [h, glue_signedInr, glue_signedInl]
+  · rw [prodMap_reflection_signedInr, glue_signedInl, glue_signedInr]
+
 private theorem exists_signedInr_of_glue_eq (p : S × Ioo (-1 : ℝ) 1) {x : Y}
-    (h : glue sq hc hd p = k x) : ∃ y, signedInr y = p ∧ d y = x := by
-  obtain ⟨q, rfl⟩ | ⟨q, rfl⟩ := signed_range_union.symm ▸ mem_univ p
-  · rw [glue_signedInl] at h
-    obtain ⟨a, _, ha⟩ :=
-      (Types.pushoutCocone_inl_eq_inr_iff_of_isColimit
-        ((forget TopCat).map_isPushout sq).isColimit hc.injective (c q) x).1 h
-    let y : S × Ico (0 : ℝ) 1 := (a, ⟨0, by norm_num⟩)
-    have hy : d y = x := (hd.apply_zero a).trans ha
-    exact ⟨y, (signed_halves_eq_of_glue_eq sq hc hd (h.trans (congrArg k hy).symm)).symm, hy⟩
-  · exact ⟨q, rfl, pushout_inr_injective sq hc (by simpa using h)⟩
+    (h : glue sq hc hd p = k x) : ∃ q, signedInr q = p ∧ d q = x := by
+  obtain ⟨q, hq, hqx⟩ := exists_signedInl_of_glue_eq sq.flip hd hc
+    (Prod.map id signedReflection p) ((glue_flip_apply_reflection sq hc hd p).trans h)
+  refine ⟨q, ?_, hqx⟩
+  rw [signedInr_eq_prodMap_reflection_signedInl, Function.comp_apply, hq]
+  exact Prod.ext rfl (Subtype.ext (neg_neg (p.2 : ℝ)))
+
+private theorem preimage_image_glue_of_signed_half {T : Type*} {inclusion : T → P}
+    {collar : S × Ico (0 : ℝ) 1 → T} {signed : S × Ico (0 : ℝ) 1 → S × Ioo (-1 : ℝ) 1}
+    (lift : ∀ p x, glue sq hc hd p = inclusion x → ∃ q, signed q = p ∧ collar q = x)
+    (agrees : ∀ q, glue sq hc hd (signed q) = inclusion (collar q))
+    (U : Set (S × Ioo (-1 : ℝ) 1)) :
+    inclusion ⁻¹' (glue sq hc hd '' U) = collar '' (signed ⁻¹' U) := by
+  ext x
+  constructor
+  · rintro ⟨p, hp, heq⟩
+    obtain ⟨q, hq, hqx⟩ := lift p x heq
+    exact ⟨q, by simpa only [mem_preimage, hq] using hp, hqx⟩
+  · rintro ⟨q, hq, rfl⟩
+    exact ⟨signed q, hq, agrees q⟩
 
 /-- The signed collar cylinder embeds as an open neighborhood in the pushout. -/
 theorem isOpenEmbedding_glue : IsOpenEmbedding (glue sq hc hd) := by
   refine .of_continuous_injective_isOpenMap (glue sq hc hd).continuous ?_ ?_
   · intro p q hpq
-    obtain ⟨x, rfl⟩ | ⟨x, rfl⟩ := signed_range_union.symm ▸ mem_univ p
+    obtain ⟨x, rfl⟩ | ⟨x, rfl⟩ := range_signedInl_union_range_signedInr.symm ▸ mem_univ p
     · obtain ⟨y, rfl, hy⟩ := exists_signedInl_of_glue_eq sq hc hd q
         (hpq.symm.trans (glue_signedInl sq hc hd x))
       exact congrArg signedInl (hc.isOpenEmbedding.injective hy).symm
@@ -175,26 +228,14 @@ theorem isOpenEmbedding_glue : IsOpenEmbedding (glue sq hc hd) := by
         (hpq.symm.trans (glue_signedInr sq hc hd x))
       exact congrArg signedInr (hd.isOpenEmbedding.injective hy).symm
   · intro U hU
-    have hj : j ⁻¹' (glue sq hc hd '' U) = c '' (signedInl ⁻¹' U) := by
-      ext x
-      constructor
-      · rintro ⟨p, hp, heq⟩
-        obtain ⟨y, hy, hy'⟩ := exists_signedInl_of_glue_eq sq hc hd p heq
-        exact ⟨y, by simpa only [mem_preimage, hy] using hp, hy'⟩
-      · rintro ⟨y, hy, rfl⟩
-        exact ⟨signedInl y, hy, glue_signedInl sq hc hd y⟩
-    have hk : k ⁻¹' (glue sq hc hd '' U) = d '' (signedInr ⁻¹' U) := by
-      ext x
-      constructor
-      · rintro ⟨p, hp, heq⟩
-        obtain ⟨y, hy, hy'⟩ := exists_signedInr_of_glue_eq sq hc hd p heq
-        exact ⟨y, by simpa only [mem_preimage, hy] using hp, hy'⟩
-      · rintro ⟨y, hy, rfl⟩
-        exact ⟨signedInr y, hy, glue_signedInr sq hc hd y⟩
+    have hj := preimage_image_glue_of_signed_half sq hc hd
+      (fun p _ h ↦ exists_signedInl_of_glue_eq sq hc hd p h) (glue_signedInl sq hc hd) U
+    have hk := preimage_image_glue_of_signed_half sq hc hd
+      (fun p _ h ↦ exists_signedInr_of_glue_eq sq hc hd p h) (glue_signedInr sq hc hd) U
     rw [← isClosed_compl_iff, TauCeti.TopCat.isClosed_iff_of_isPushout sq,
       preimage_compl, preimage_compl, hj, hk, isClosed_compl_iff, isClosed_compl_iff]
-    exact ⟨hc.isOpenEmbedding.isOpenMap _ (hU.preimage signedInl_isClosedEmbedding.continuous),
-      hd.isOpenEmbedding.isOpenMap _ (hU.preimage signedInr_isClosedEmbedding.continuous)⟩
+    exact ⟨hc.isOpenEmbedding.isOpenMap _ (hU.preimage isClosedEmbedding_signedInl.continuous),
+      hd.isOpenEmbedding.isOpenMap _ (hU.preimage isClosedEmbedding_signedInr.continuous)⟩
 
 /-- The open neighborhood occupied by the two collars in the pushout. -/
 def opensGlue : TopologicalSpace.Opens P :=
@@ -211,11 +252,11 @@ def glueHomeomorph : S × Ioo (-1 : ℝ) 1 ≃ₜ opensGlue sq hc hd :=
 /-- The open seam neighborhood is precisely the union of the two original collar images. -/
 theorem coe_opensGlue :
     (opensGlue sq hc hd : Set P) = j '' range c ∪ k '' range d := by
-  change range (glue sq hc hd) = _
+  rw [opensGlue, TopologicalSpace.Opens.coe_mk]
   ext z
   constructor
   · rintro ⟨p, rfl⟩
-    obtain ⟨q, rfl⟩ | ⟨q, rfl⟩ := signed_range_union.symm ▸ mem_univ p
+    obtain ⟨q, rfl⟩ | ⟨q, rfl⟩ := range_signedInl_union_range_signedInr.symm ▸ mem_univ p
     · exact Or.inl ⟨c q, mem_range_self q, (glue_signedInl sq hc hd q).symm⟩
     · exact Or.inr ⟨d q, mem_range_self q, (glue_signedInr sq hc hd q).symm⟩
   · rintro (⟨_, ⟨p, rfl⟩, rfl⟩ | ⟨_, ⟨p, rfl⟩, rfl⟩)
@@ -224,158 +265,209 @@ theorem coe_opensGlue :
 
 end TauCeti.IsCollar
 
-namespace TauCeti.SmoothCollar
+namespace TauCeti
 
 open _root_.TauCeti.EuclideanHalfSpace
 
 universe u
 
-variable {n : ℕ} {a b : ℕ∞ω} {M N : Type u} [TopologicalSpace M] [TopologicalSpace N]
+namespace BoundaryPushout
+
+variable {n : ℕ} {M N : Type u} [TopologicalSpace M] [TopologicalSpace N]
   [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
 
 /-- The first attaching map for a pushout of two bordered manifolds along their boundaries. -/
-@[expose] def seamInl (M : Type u) [TopologicalSpace M]
+def seamInl (M : Type u) [TopologicalSpace M]
     [ChartedSpace (EuclideanHalfSpace (n + 1)) M] :
     TopCat.of ((𝓡∂ (n + 1)).boundary M) ⟶ TopCat.of M :=
   TopCat.ofHom (ContinuousMap.subtypeVal _)
 
 /-- The second attaching map applies the prescribed seam identification before inclusion. -/
-@[expose] def seamInr (e : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary N)) :
+def seamInr (e : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary N)) :
     TopCat.of ((𝓡∂ (n + 1)).boundary M) ⟶ TopCat.of N :=
   TopCat.ofHom ⟨Subtype.val ∘ e, continuous_subtypeVal.comp e.continuous⟩
 
+/-- The continuous first attaching map is the boundary inclusion. -/
+theorem coe_seamInl : ⇑(seamInl (n := n) M) = Subtype.val := (rfl)
+
+/-- The continuous second attaching map is the boundary inclusion after the seam identification. -/
+theorem coe_seamInr (e : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary N)) :
+    ⇑(seamInr e) = Subtype.val ∘ e := (rfl)
+
+/-- The first attaching map includes a boundary point in its original piece. -/
+@[simp] theorem seamInl_apply (x : (𝓡∂ (n + 1)).boundary M) :
+    seamInl M x = (x : M) :=
+  congrFun coe_seamInl x
+
+/-- The second attaching map includes the identified boundary point in its original piece. -/
+@[simp] theorem seamInr_apply (e : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary N))
+    (x : (𝓡∂ (n + 1)).boundary M) : seamInr e x = (e x : N) :=
+  congrFun (coe_seamInr e) x
+
+/-- The range of the first attaching map is the original first boundary. -/
+theorem range_seamInl : range (seamInl (n := n) M) = (𝓡∂ (n + 1)).boundary M := by
+  rw [coe_seamInl, Subtype.range_val]
+
+/-- The range of the second attaching map is the entire original second boundary. -/
+theorem range_seamInr (e : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary N)) :
+    range (seamInr e) = (𝓡∂ (n + 1)).boundary N := by
+  rw [coe_seamInr, range_comp, e.surjective.range_eq, image_univ, Subtype.range_val]
+
+end BoundaryPushout
+
 /-- The topological pushout of two bordered manifolds along a prescribed boundary identification. -/
-abbrev BoundaryPushout (e : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary N)) : TopCat :=
-  pushout (seamInl (n := n) M) (seamInr e)
+abbrev BoundaryPushout {n : ℕ} {M N : Type u} [TopologicalSpace M] [TopologicalSpace N]
+    [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
+    [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
+    (e : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary N)) : TopCat :=
+  pushout (BoundaryPushout.seamInl (n := n) M) (BoundaryPushout.seamInr e)
 
-section Interior
+namespace BoundaryPushout
 
-variable (e : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary N))
+variable {n : ℕ} {M N : Type u} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
+  (e : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary N))
 
-private theorem range_seamInl : range (seamInl (n := n) M) = (𝓡∂ (n + 1)).boundary M :=
-  Subtype.range_val
+/-- The two actual piece inclusions agree on boundary points identified by the seam map. -/
+theorem inl_boundary_eq_inr (x : (𝓡∂ (n + 1)).boundary M) :
+    pushout.inl (seamInl M) (seamInr e) (x : M) =
+      pushout.inr (seamInl M) (seamInr e) (e x : N) := by
+  calc
+    _ = pushout.inl (seamInl M) (seamInr e) (seamInl M x) :=
+      congrArg (pushout.inl (seamInl M) (seamInr e)) (seamInl_apply x).symm
+    _ = pushout.inr (seamInl M) (seamInr e) (seamInr e x) :=
+      (IsPushout.of_hasPushout (seamInl M) (seamInr e)).w_apply x
+    _ = _ := congrArg (pushout.inr (seamInl M) (seamInr e)) (seamInr_apply e x)
 
-private theorem range_seamInr : range (seamInr e) = (𝓡∂ (n + 1)).boundary N := by
-  rw [show (seamInr e : (TopCat.of ((𝓡∂ (n + 1)).boundary M)) → N) =
-    Subtype.val ∘ e from rfl, range_comp, e.surjective.range_eq, image_univ, Subtype.range_val]
+/-- The complement of the first attaching range is the first interior. -/
+theorem compl_range_seamInl :
+    (range (seamInl (n := n) M))ᶜ = (𝓡∂ (n + 1)).interior M := by
+  rw [range_seamInl, ModelWithCorners.compl_boundary]
+
+/-- The complement of the second attaching range is the second interior. -/
+theorem compl_range_seamInr :
+    (range (seamInr e))ᶜ = (𝓡∂ (n + 1)).interior N := by
+  rw [range_seamInr, ModelWithCorners.compl_boundary]
 
 /-- The inclusion of the first interior is an open embedding into the boundary pushout. -/
 theorem isOpenEmbedding_inl_interior :
     IsOpenEmbedding (((𝓡∂ (n + 1)).interior M).domRestrict
       (pushout.inl (seamInl M) (seamInr e))) := by
   have hc : IsClosed (range (seamInl (n := n) M)) := by
-    rw [range_seamInl (n := n) (M := M)]
+    rw [range_seamInl]
     exact (𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional M
-  have h := TauCeti.TopCat.isOpenEmbedding_domRestrict_compl_range_of_isPushout
-    (IsPushout.of_hasPushout (seamInl M) (seamInr e)).flip hc
-  change IsOpenEmbedding ((range (seamInl (n := n) M))ᶜ.domRestrict
-    (pushout.inl (seamInl M) (seamInr e))) at h
-  rwa [range_seamInl (n := n) (M := M), ModelWithCorners.compl_boundary] at h
+  rw [← compl_range_seamInl]
+  exact TauCeti.TopCat.isOpenEmbedding_domRestrict_compl_range_of_isPushout
+      (IsPushout.of_hasPushout (seamInl M) (seamInr e)).flip hc
 
 /-- The inclusion of the second interior is an open embedding into the boundary pushout. -/
 theorem isOpenEmbedding_inr_interior :
     IsOpenEmbedding (((𝓡∂ (n + 1)).interior N).domRestrict
       (pushout.inr (seamInl M) (seamInr e))) := by
   have hc : IsClosed (range (seamInr e)) := by
-    rw [range_seamInr e]
+    rw [range_seamInr]
     exact (𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional N
-  have h := TauCeti.TopCat.isOpenEmbedding_domRestrict_compl_range_of_isPushout
-    (IsPushout.of_hasPushout (seamInl M) (seamInr e)) hc
-  change IsOpenEmbedding ((range (seamInr e))ᶜ.domRestrict
-    (pushout.inr (seamInl M) (seamInr e))) at h
-  rwa [range_seamInr e, ModelWithCorners.compl_boundary] at h
+  rw [← compl_range_seamInr e]
+  exact TauCeti.TopCat.isOpenEmbedding_domRestrict_compl_range_of_isPushout
+      (IsPushout.of_hasPushout (seamInl M) (seamInr e)) hc
 
 /-- The first interior is precisely the complement of the image of the entire second piece. -/
 theorem image_inl_interior :
     pushout.inl (seamInl M) (seamInr e) '' (𝓡∂ (n + 1)).interior M =
       (range (pushout.inr (seamInl M) (seamInr e)))ᶜ := by
-  have h := TauCeti.TopCat.image_compl_range_of_isPushout
-    (IsPushout.of_hasPushout (seamInl M) (seamInr e)).flip
-  change pushout.inl (seamInl M) (seamInr e) '' (range (seamInl (n := n) M))ᶜ = _ at h
-  rwa [range_seamInl, ModelWithCorners.compl_boundary] at h
+  rw [← compl_range_seamInl]
+  exact TauCeti.TopCat.image_compl_range_of_isPushout
+      (IsPushout.of_hasPushout (seamInl M) (seamInr e)).flip
 
 /-- The second interior is precisely the complement of the image of the entire first piece. -/
 theorem image_inr_interior :
     pushout.inr (seamInl M) (seamInr e) '' (𝓡∂ (n + 1)).interior N =
       (range (pushout.inl (seamInl M) (seamInr e)))ᶜ := by
-  have h := TauCeti.TopCat.image_compl_range_of_isPushout
+  rw [← compl_range_seamInr e]
+  exact TauCeti.TopCat.image_compl_range_of_isPushout
     (IsPushout.of_hasPushout (seamInl M) (seamInr e))
-  change pushout.inr (seamInl M) (seamInr e) '' (range (seamInr e))ᶜ = _ at h
-  rwa [range_seamInr, ModelWithCorners.compl_boundary] at h
 
-/-- The two closed pieces meet exactly along the image of the identified boundaries. -/
+private theorem comp_inl_seamInl :
+    ⇑(pushout.inl (seamInl M) (seamInr e)) ∘ seamInl M =
+      (fun x : (𝓡∂ (n + 1)).boundary M ↦ pushout.inl (seamInl M) (seamInr e) (x : M)) := by
+  funext x
+  rw [Function.comp_apply, seamInl_apply]
+
+/-- The two pieces meet exactly along the image of the identified boundaries. -/
 theorem range_inl_inter_range_inr :
     range (pushout.inl (seamInl M) (seamInr e)) ∩ range (pushout.inr (seamInl M) (seamInr e)) =
       range (fun x : (𝓡∂ (n + 1)).boundary M ↦ pushout.inl (seamInl M) (seamInr e) (x : M)) := by
-  let sq := IsPushout.of_hasPushout (seamInl M) (seamInr e)
-  ext z
-  constructor
-  · rintro ⟨⟨x, rfl⟩, y, hy⟩
-    obtain ⟨s, hs, _⟩ := (Types.pushoutCocone_inl_eq_inr_iff_of_isColimit
-      ((forget TopCat).map_isPushout sq).isColimit Subtype.val_injective x y).1 hy.symm
-    exact ⟨s, congrArg (pushout.inl (seamInl M) (seamInr e)) hs⟩
-  · rintro ⟨s, rfl⟩
-    exact ⟨mem_range_self _, e s, (sq.w_apply s).symm⟩
+  rw [← comp_inl_seamInl e]
+  exact TauCeti.TopCat.range_inter_range_of_isPushout
+    (IsPushout.of_hasPushout (seamInl M) (seamInr e)).flip
 
 /-- The two interior images are disjoint in the boundary pushout. -/
-theorem disjoint_interior_images :
+theorem disjoint_image_inl_interior_image_inr_interior :
     Disjoint
       (pushout.inl (seamInl M) (seamInr e) '' (𝓡∂ (n + 1)).interior M)
       (pushout.inr (seamInl M) (seamInr e) '' (𝓡∂ (n + 1)).interior N) := by
-  rw [image_inl_interior]
-  exact disjoint_compl_left_iff_subset.mpr (image_subset_range _ _)
+  rw [← compl_range_seamInl, ← compl_range_seamInr e]
+  exact TauCeti.TopCat.disjoint_images_compl_ranges_of_isPushout
+    (IsPushout.of_hasPushout (seamInl M) (seamInr e)).flip
 
 /-- The complement of the seam is the union of the two open interiors. -/
 theorem compl_seam_eq_union_interiors :
     (range (fun x : (𝓡∂ (n + 1)).boundary M ↦ pushout.inl (seamInl M) (seamInr e) (x : M)))ᶜ =
       (pushout.inl (seamInl M) (seamInr e) '' (𝓡∂ (n + 1)).interior M) ∪
         (pushout.inr (seamInl M) (seamInr e) '' (𝓡∂ (n + 1)).interior N) := by
-  rw [← range_inl_inter_range_inr, compl_inter, image_inl_interior, image_inr_interior, union_comm]
+  rw [← comp_inl_seamInl e, ← compl_range_seamInl, ← compl_range_seamInr e]
+  exact TauCeti.TopCat.compl_range_comp_eq_union_image_compl_ranges_of_isPushout
+    (IsPushout.of_hasPushout (seamInl M) (seamInr e)).flip
 
-end Interior
+end BoundaryPushout
 
-section Comparison
+namespace SmoothCollar
 
-variable (c : SmoothCollar n a M) (d : SmoothCollar n a N)
-  (e : (𝓡∂ (n + 1)).boundary M ≃ₘ^a⟮𝓡 n, 𝓡 n⟯ (𝓡∂ (n + 1)).boundary N)
+open BoundaryPushout
 
-/-- The prescribed seam diffeomorphism identifies the two original collar neighborhoods,
-preserving inward depth. In the signed cylinder the same depth has opposite signs on the two
-pieces. -/
-def compare : c.opensRange ≃ₘ^a⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ d.opensRange :=
-  c.diffeomorphOpensRange.symm.trans
-    ((e.prodCongr (Diffeomorph.refl (𝓡∂ 1) (normalIioOpens 1) a)).trans d.diffeomorphOpensRange)
-
-/-- In collar coordinates the comparison changes the seam point and keeps the inward depth. -/
-@[simp] theorem compare_apply_collar (p : (𝓡∂ (n + 1)).boundary M × normalIioOpens 1) :
-    (compare c d e (c.diffeomorphOpensRange p) : N) = d (e p.1, p.2) := by
-  simp [compare]
-  rfl
-
-/-- The comparison extends the prescribed identification on the seam itself. -/
-@[simp] theorem compare_apply_boundary (x : (𝓡∂ (n + 1)).boundary M) :
-    (compare c d e ⟨x, c.mem_opensRange.2 ⟨_, c.apply_zero x⟩⟩ : N) = (e x : N) := by
-  have hx : c.diffeomorphOpensRange (x, normalIioOpensZero one_pos) =
-      ⟨x, c.mem_opensRange.2 ⟨_, c.apply_zero x⟩⟩ := Subtype.ext (by simp)
-  rw [← hx, compare_apply_collar, d.apply_zero]
-
-end Comparison
+variable {n : ℕ} {a b : ℕ∞ω} {M N : Type u} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (EuclideanHalfSpace (n + 1)) M] [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
 
 variable (c : SmoothCollar n a M) (d : SmoothCollar n b N)
   (e : ((𝓡∂ (n + 1)).boundary M) ≃ₜ ((𝓡∂ (n + 1)).boundary N))
 
 private theorem isCollar_seamInl :
-    IsCollar (seamInl (n := n) M) (c ∘ Prod.map id (homeomorphNormalIioOpens 1).symm) :=
-  c.isCollar
+    IsCollar (seamInl (n := n) M) (c ∘ Prod.map id (homeomorphNormalIioOpens 1).symm) := by
+  rw [coe_seamInl]
+  exact c.isCollar
 
 private theorem isCollar_seamInr :
-    IsCollar (seamInr e) (d ∘ Prod.map e (homeomorphNormalIioOpens 1).symm) :=
-  d.isCollar.comp_isOpenEmbedding e.isOpenEmbedding
+    IsCollar (seamInr e) (d ∘ Prod.map e (homeomorphNormalIioOpens 1).symm) := by
+  rw [coe_seamInr]
+  exact d.isCollar.comp_isOpenEmbedding e.isOpenEmbedding
 
 /-- The open neighborhood of the seam supplied by the two smooth collars. -/
 def opensGlue : TopologicalSpace.Opens (BoundaryPushout e) :=
   IsCollar.opensGlue (IsPushout.of_hasPushout (seamInl M) (seamInr e))
     (isCollar_seamInl c) (isCollar_seamInr d e)
+
+/-- The open seam neighbourhood is precisely the union of the two included smooth collar images. -/
+theorem coe_opensGlue :
+    (opensGlue c d e : Set (BoundaryPushout e)) =
+      pushout.inl (seamInl M) (seamInr e) '' range c ∪
+        pushout.inr (seamInl M) (seamInr e) '' range d := by
+  let depth := homeomorphNormalIioOpens 1
+  have hL : range (c ∘ Prod.map id depth.symm) = range c := by
+    refine subset_antisymm ?_ ?_
+    · rintro _ ⟨p, rfl⟩
+      exact mem_range_self _
+    · rintro _ ⟨p, rfl⟩
+      refine ⟨(p.1, depth p.2), ?_⟩
+      simp only [Function.comp_apply, Prod.map_apply, id_eq, Homeomorph.symm_apply_apply]
+  have hR : range (d ∘ Prod.map e depth.symm) = range d := by
+    refine subset_antisymm ?_ ?_
+    · rintro _ ⟨p, rfl⟩
+      exact mem_range_self _
+    · rintro _ ⟨p, rfl⟩
+      refine ⟨(e.symm p.1, depth p.2), ?_⟩
+      simp only [Function.comp_apply, Prod.map_apply, Homeomorph.apply_symm_apply,
+        Homeomorph.symm_apply_apply]
+  rw [opensGlue, IsCollar.coe_opensGlue, hL, hR]
 
 /-- A single signed collar for the two actual pieces of the boundary pushout. A prescribed smooth
 seam diffeomorphism can be used through its underlying homeomorphism. -/
@@ -409,4 +501,6 @@ theorem mem_opensGlue_seam (x : (𝓡∂ (n + 1)).boundary M) :
   rw [show c (p.1, (homeomorphNormalIioOpens 1).symm p.2) = (x : M) from by simp [p]] at hz
   exact hz ▸ (glueHomeomorph c d e (IsCollar.signedInl p)).property
 
-end TauCeti.SmoothCollar
+end SmoothCollar
+
+end TauCeti

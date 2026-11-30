@@ -198,6 +198,36 @@ theorem diffeomorphOpensRange_symm_apply_boundary (x : ↥((𝓡∂ (n + 1)).bou
       (x, normalIioOpensZero one_pos) :=
   c.diffeomorphOpensRange.symm_apply_eq.2 (Subtype.ext (by simp))
 
+section Comparison
+
+variable {N : Type*} [TopologicalSpace N] [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
+  (d : SmoothCollar n k N)
+  (e : (𝓡∂ (n + 1)).boundary M ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ (𝓡∂ (n + 1)).boundary N)
+
+/-- The prescribed boundary diffeomorphism identifies the two original collar images,
+preserving inward depth. -/
+def opensRangeDiffeomorph : c.opensRange ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ d.opensRange :=
+  c.diffeomorphOpensRange.symm.trans
+    ((e.prodCongr (Diffeomorph.refl (𝓡∂ 1) (normalIioOpens 1) k)).trans d.diffeomorphOpensRange)
+
+/-- In collar coordinates, the comparison changes the boundary point and keeps the depth. -/
+@[simp] theorem opensRangeDiffeomorph_apply_collar
+    (p : (𝓡∂ (n + 1)).boundary M × normalIioOpens 1) :
+    (c.opensRangeDiffeomorph d e (c.diffeomorphOpensRange p) : N) = d (e p.1, p.2) := by
+  simp only [opensRangeDiffeomorph, Diffeomorph.coe_trans, Function.comp_apply,
+    Diffeomorph.symm_apply_apply, Diffeomorph.coe_prodCongr, Diffeomorph.coe_refl, Prod.map_apply',
+    id_eq, coe_diffeomorphOpensRange_apply]
+
+/-- The comparison extends the prescribed identification on the boundary. -/
+@[simp] theorem opensRangeDiffeomorph_apply_boundary (x : (𝓡∂ (n + 1)).boundary M) :
+    (c.opensRangeDiffeomorph d e ⟨x, c.mem_opensRange.2 ⟨_, c.apply_zero x⟩⟩ : N) =
+      (e x : N) := by
+  have hx : c.diffeomorphOpensRange (x, normalIioOpensZero one_pos) =
+      ⟨x, c.mem_opensRange.2 ⟨_, c.apply_zero x⟩⟩ := Subtype.ext (by simp)
+  rw [← hx, opensRangeDiffeomorph_apply_collar, d.apply_zero]
+
+end Comparison
+
 /-- A point of `∂M × [0, 1)` is sent to the boundary exactly when its depth is zero. -/
 @[simp]
 theorem apply_mem_boundary_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
