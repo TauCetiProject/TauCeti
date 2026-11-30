@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.TaylorIntegral
+public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
@@ -24,8 +25,15 @@ continuity of the function along the unit-speed parameterized segment, different
 interior parameters, and interval integrability of the norm of the full Fréchet derivative; for a
 zero-length segment these hypotheses hold trivially.
 
+For a `C¹` map from a real normed space into a real Banach space, the exact increment
+`F b - F a` is the integral over `[0, 1]` of
+`fderiv ℝ F (AffineMap.lineMap a b t) (b - a)`, provided the whole segment lies in the open
+domain of continuous differentiability. This is the zeroth-order case of Mathlib's
+`map_add_eq_sum_add_integral_iteratedFDeriv`.
+
 ## Main declarations
 
+* `TauCeti.integral_fderiv_lineMap_eq_sub`: the exact secant formula for a `C¹` map.
 * `TauCeti.enorm_sub_le_lintegral_enorm_fderiv_apply`: the segment increment estimate.
 * `TauCeti.norm_sub_le_integral_norm_fderiv_along_segment`: the corresponding normalized
   real-integral estimate.
@@ -43,7 +51,22 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal Convex
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup W] [NormedSpace ℝ W]
+
+/-- The exact secant formula for a `C¹` map into a real Banach space on an open neighborhood
+of a segment, obtained from Mathlib's integral Taylor formula at order zero. -/
+theorem integral_fderiv_lineMap_eq_sub [CompleteSpace W] {U : Set V} (hU : IsOpen U)
+    {F : V → W} (hF : ContDiffOn ℝ 1 F U) {a b : V}
+    (hseg : [a -[ℝ] b] ⊆ U) :
+    (∫ t in (0 : ℝ)..1, fderiv ℝ F (AffineMap.lineMap a b t) (b - a)) = F b - F a := by
+  have h := map_add_eq_sum_add_integral_iteratedFDeriv (n := 0) (x := a) (y := b - a)
+    (fun t ht ↦ hF.contDiffAt (hU.mem_nhds (hseg (by
+      rw [segment_eq_image']
+      exact mem_image_of_mem _ ht))))
+  simpa [AffineMap.lineMap_apply_module', eq_sub_iff_add_eq, add_comm] using h.symm
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {u : E → F}
