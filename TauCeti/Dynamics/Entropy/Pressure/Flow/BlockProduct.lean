@@ -12,6 +12,13 @@ public import TauCeti.Dynamics.Entropy.Pressure.Flow.Bowen
 
 Coding a finite Bowen net by two finite orbit covers gives a product upper
 bound on its weighted sum. Orbit integral distortion is charged once per block.
+
+## References
+
+* V. Climenhaga and D. J. Thompson, *Unique equilibrium states for flows and homeomorphisms
+  with non-uniform structure*, Adv. Math. 303 (2016), arXiv:1505.03803, Section 4, whose
+  pressure estimates bound partition sums over concatenated orbit segments by products of the
+  partition sums of the pieces.
 -/
 
 public section

@@ -292,6 +292,7 @@ theorem flowBowenEntourage_comp_subset (ϕ : Flow ℝ X) (U V : SetRel X X) (t :
   exact SetRel.prodMk_mem_comp (hxz s hs) (hzy s hs)
 
 /-- The inverse of a flow Bowen entourage is the Bowen entourage of the inverse relation. -/
+@[simp]
 theorem flowBowenEntourage_inv (ϕ : Flow ℝ X) (U : SetRel X X) (t : ℝ) :
     (flowBowenEntourage ϕ U t).inv = flowBowenEntourage ϕ U.inv t := by
   ext ⟨x, y⟩
