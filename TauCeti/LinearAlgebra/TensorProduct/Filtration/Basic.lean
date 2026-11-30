@@ -114,8 +114,7 @@ theorem lTensor_mem_tensorFiltration_iff_of_linearEquiv {N' : Type*} [AddCommMon
   have := tensorFiltration_le_comap_map (f := LinearMap.id) (g := e.symm.toLinearMap)
     (F := F) (G := G') (G' := G) (fun _ ↦ le_rfl)
     (fun j x hx ↦ (he j (e.symm x)).mp (by simpa using hx)) n h
-  rwa [Submodule.mem_comap, LinearMap.lTensor, ← LinearMap.comp_apply, ← TensorProduct.map_comp,
-    LinearMap.id_comp, LinearEquiv.symm_comp, TensorProduct.map_id, LinearMap.id_apply] at this
+  simpa [← LinearMap.lTensor_comp_apply] using this
 
 section Algebra
 

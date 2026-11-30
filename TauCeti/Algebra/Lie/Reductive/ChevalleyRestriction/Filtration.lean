@@ -8,9 +8,11 @@ module
 public import TauCeti.Algebra.Lie.Reductive.ChevalleyRestriction
 public import TauCeti.LinearAlgebra.TensorProduct.Filtration.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+import TauCeti.LinearAlgebra.SymmetricAlgebra.DegreeFiltration
 import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousBasis
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Prod.Filtration
 import TauCeti.LinearAlgebra.TensorProduct.Filtration.Basis
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Degrees under Chevalley's restriction isomorphism of a reductive Lie algebra
@@ -66,17 +68,16 @@ theorem reductiveLieInvariantsEquiv_mem_tensorFiltration_iff {n : ℕ} {p : lieI
       (wordFiltration (_root_.SymmetricAlgebra.ι K (derivedSeries K L 1)) j).comap
         (lieInvariants K (derivedSeries K L 1) (derivedSeries K L 1)).val.toLinearMap) n ↔
       (p : _root_.SymmetricAlgebra K L) ∈ wordFiltration (_root_.SymmetricAlgebra.ι K L) n := by
+  have he : (TauCeti.centerDerivedEquiv K L).toLieHom.toLinearMap =
+      (TauCeti.centerDerivedEquiv K L).toLinearEquiv.toLinearMap :=
+    LinearMap.ext fun x ↦ by simp
   rw [← lTensor_mem_tensorFiltration_iff_of_basis
     (Module.Basis.ofVectorSpace K (center K L)).symmetricAlgebra Finsupp.degree
     (wordFiltration_eq_span_basis_image
       (Module.Basis.ofVectorSpace K (center K L)).symmetricAlgebra_mem_homogeneousSubmodule)
     (wordFiltration_mono _) Subtype.val_injective,
-    show (lieInvariants K (derivedSeries K L 1) (derivedSeries K L 1)).val.toLinearMap.lTensor
-        (_root_.SymmetricAlgebra K (center K L)) (reductiveLieInvariantsEquiv K L p) =
-      _root_.SymmetricAlgebra.prodEquiv K (center K L) (derivedSeries K L 1)
-        (_root_.SymmetricAlgebra.map K (TauCeti.centerDerivedEquiv K L).toLinearEquiv.toLinearMap
-          p) from map_val_reductiveLieInvariantsEquiv_apply p,
-    prodEquiv_mem_tensorFiltration_iff, map_mem_wordFiltration_iff]
+    AlgHom.lTensor_toLinearMap_apply, map_val_reductiveLieInvariantsEquiv_apply,
+    prodEquiv_mem_tensorFiltration_iff, he, map_mem_wordFiltration_iff]
 
 end TauCeti.SymmetricAlgebra
 
@@ -102,7 +103,8 @@ theorem reductiveLieChevalleyRestrictionIso_mem_tensorFiltration_iff {n : ℕ}
         (linearInvariants H).val.toLinearMap) n ↔
       (p : _root_.SymmetricAlgebra K L) ∈ wordFiltration (_root_.SymmetricAlgebra.ι K L) n := by
   rw [← reductiveLieInvariantsEquiv_mem_tensorFiltration_iff,
-    reductiveLieChevalleyRestrictionIso_apply]
+    reductiveLieChevalleyRestrictionIso_apply, Algebra.TensorProduct.congr_apply,
+    AlgEquiv.refl_toAlgHom, ← AlgHom.lTensor_toLinearMap_apply]
   exact lTensor_mem_tensorFiltration_iff_of_linearEquiv H.lieChevalleyRestrictionIso.toLinearEquiv
     (fun _ _ ↦ lieChevalleyRestrictionIso_mem_wordFiltration_iff H)
 
