@@ -7,34 +7,45 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
+public import TauCeti.Topology.VectorBundle.Associated.BilinMap
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
-import TauCeti.Geometry.Manifold.MFDeriv.Inner
+import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 
 /-!
 # Induced connections are metric for invariant fibre metrics
 
-Let `P → B` be a smooth principal `G`-bundle with a connection form `A`, and let `G` act linearly
-and isometrically on a finite-dimensional real or complex inner product space `F`. The associated
-bundle `V = P ×_G F` carries the invariant fibre metric of `TauCeti.AssociatedBundle`, and `A`
-induces the covariant derivative `∇ = TauCeti.AssociatedBundle.covariantDerivative A` on `V`.
-This file proves that `∇` is compatible with the fibre metric:
+Let `P → B` be a smooth principal `G`-bundle with a connection form `A`, and let `G` act smoothly
+and linearly on a finite-dimensional real normed space `F`. Then `A` induces the covariant
+derivative `∇ = TauCeti.AssociatedBundle.covariantDerivative A` on the associated bundle
+`V = P ×_G F`. A continuous bilinear map `β` on `F` invariant under `G` induces a fibre map `β_x`
+on `V` (`TauCeti.AssociatedBundle.bilinMap`), and this file proves the Leibniz rule
+
+`d(β(σ, τ)) v = β(∇_v σ, τ) + β(σ, ∇_v τ)`
+
+for sections `σ`, `τ` differentiable at the base point
+(`TauCeti.AssociatedBundle.mvfderiv_bilinMap_eq`). For an isometric action of `G` on a
+finite-dimensional real or complex inner product space `F`, the inner product, viewed as a real
+bilinear map, is such a map, so `∇` is compatible with the invariant fibre metric of
+`TauCeti.AssociatedBundle`:
 
 `d⟪σ, τ⟫ v = ⟪∇_v σ, τ⟫ + ⟪σ, ∇_v τ⟫`
 
-for sections `σ`, `τ` differentiable at the base point, with the real or Hermitian inner product
-(`TauCeti.AssociatedBundle.mvfderiv_inner_eq`). For a real inner product space `F` this is
-Mathlib's `CovariantDerivative.IsMetricCompatible`
+with the real or Hermitian inner product (`TauCeti.AssociatedBundle.mvfderiv_inner_eq`). For a real
+inner product space `F` this is Mathlib's `CovariantDerivative.IsMetricCompatible`
 (`TauCeti.AssociatedBundle.isMetricCompatible_covariantDerivative`).
 
 The proof reads both sections in the preferred section `s₀` of `P` at the base point, as
-`σ = [s₀, u]` and `τ = [s₀, w]`. Since the action is isometric, `⟪σ, τ⟫ = ⟪u, w⟫` near the base
-point, and the local expression `∇[s₀, u] = [s₀, du + (s₀^* A)_F u]`
+`σ = [s₀, u]` and `τ = [s₀, w]` (`TauCeti.AssociatedBundle.mk_symm_one_trivializationAt_snd`).
+Since `β` is invariant, `β(σ, τ) = β(u, w)` near the base point, and the local expression
+`∇[s₀, u] = [s₀, du + (s₀^* A)_F u]`
 (`TauCeti.AssociatedBundle.covariantDerivative_apply_of_eventuallyEq_mk`) reduces the claim to the
-product rule for `⟪u, w⟫` together with the skew-adjointness `⟪ξ_F u, w⟫ = -⟪u, ξ_F w⟫` of the
-infinitesimal action of the Lie algebra (`TauCeti.inner_fundamentalLinearMap_left`).
+product rule for `β(u, w)` together with the skewness `β(ξ_F u, w) = -β(u, ξ_F w)` of the
+infinitesimal action of the Lie algebra (`ContinuousLinearMap.apply_fundamentalLinearMap_left`).
 
 ## Main results
 
+* `TauCeti.AssociatedBundle.mvfderiv_bilinMap_eq`: the induced covariant derivative satisfies the
+  Leibniz rule for every invariant continuous bilinear map.
 * `TauCeti.AssociatedBundle.mvfderiv_inner_eq`: the induced covariant derivative is compatible
   with the real or Hermitian invariant fibre metric.
 * `TauCeti.AssociatedBundle.isMetricCompatible_covariantDerivative`: for a real invariant fibre
@@ -68,6 +79,63 @@ variable {B G F : Type*}
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
 
+section BilinMap
+
+variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [DistribMulAction G F] [SMulCommClass G ℝ F] [ContinuousSMul G F]
+  [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+
+/-- **Induced connections preserve invariant pairings.** For a connection form `A` and a continuous
+bilinear map `β` on `F` invariant under `G`, the covariant derivative induced by `A` on `P ×_G F`
+satisfies the Leibniz rule for the induced fibre map `β_x`
+(`TauCeti.AssociatedBundle.bilinMap`): for sections `σ` and `τ` differentiable at `x`,
+
+`d(β(σ, τ)) v = β(∇_v σ, τ) + β(σ, ∇_v τ)`. -/
+theorem mvfderiv_bilinMap_eq {β : F →L[ℝ] F →L[ℝ] W}
+    (hβ : ∀ (g : G) (u w : F), β (g • u) (g • w) = β u w)
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hA : PrincipalBundle.IsConnectionForm A) {σ τ : ∀ y, AssociatedBundle G P F y} {x : B}
+    (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (σ y)) x)
+    (hτ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (τ y)) x)
+    (v : TangentSpace IB x) :
+    mvfderiv IB (fun y ↦ bilinMap G P β y (σ y) (τ y)) x v =
+      bilinMap G P β x (covariantDerivative A σ x v) (τ x) +
+        bilinMap G P β x (σ x) (covariantDerivative A τ x v) := by
+  have := fun b ↦ nonempty_fiber_of_nonempty G P b
+  have hnhds :=
+    (trivializationAt G P x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P x)
+  have hs :=
+    PrincipalBundle.mdifferentiableAt_preferredSection (IB := IB) (IG := IG) (G := G) (P := P) x
+  rw [PrincipalBundle.preferredSection_def] at hs
+  -- The preferred section `s₀` of `P` at `x`, and the coordinates `u`, `w` of `σ`, `τ` in the
+  -- preferred chart of the associated bundle at `x`.
+  set s₀ : ∀ y, P y := fun y ↦ (trivializationAt G P x).symm y 1
+  set e := trivializationAt F (AssociatedBundle G P F) x
+  set u : B → F := fun y ↦ (e ⟨y, σ y⟩).2
+  set w : B → F := fun y ↦ (e ⟨y, τ y⟩).2
+  have hu : MDifferentiableAt IB 𝓘(ℝ, F) u x := (mdifferentiableAt_section _ σ).mp hσ
+  have hw : MDifferentiableAt IB 𝓘(ℝ, F) w x := (mdifferentiableAt_section _ τ).mp hτ
+  have hσu : ∀ᶠ y in 𝓝 x, σ y = mk G (s₀ y) (u y) := by
+    filter_upwards [hnhds] with y hy using (mk_symm_one_trivializationAt_snd hy (σ y)).symm
+  have hτw : ∀ᶠ y in 𝓝 x, τ y = mk G (s₀ y) (w y) := by
+    filter_upwards [hnhds] with y hy using (mk_symm_one_trivializationAt_snd hy (τ y)).symm
+  -- Near `x`, the pairing of the sections is that of their coordinates.
+  have hpair : (fun y ↦ bilinMap G P β y (σ y) (τ y)) =ᶠ[𝓝 x] fun y ↦ (β ∘ u) y (w y) := by
+    filter_upwards [hnhds] with y hy using (bilinMap_trivializationAt hβ hy (σ y) (τ y)).symm
+  rw [hpair.mvfderiv_eq, mvfderiv_clm_apply (β.mdifferentiableAt.comp x hu) hw,
+    β.mvfderiv_comp_apply hu, Function.comp_apply,
+    covariantDerivative_apply_of_eventuallyEq_mk hA hs hu hσu,
+    covariantDerivative_apply_of_eventuallyEq_mk hA hs hw hτw, hσu.self_of_nhds,
+    hτw.self_of_nhds, bilinMap_mk hβ, bilinMap_mk hβ, map_add, map_add, add_apply]
+  -- The Lie algebra acts by skew maps for `β`, so the two zeroth-order terms cancel.
+  set a : GroupLieAlgebra IG G := mpullback (F := EG) IB (IB.prod IG)
+    (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s₀ y⟩) A.val x ![v]
+  rw [β.apply_fundamentalLinearMap_left hβ a (u x) (w x)]
+  abel
+
+end BilinMap
+
 section RCLike
 
 variable {𝕜 : Type*} [RCLike 𝕜]
@@ -89,46 +157,17 @@ theorem mvfderiv_inner_eq {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) 
     (v : TangentSpace IB x) :
     mvfderiv IB (fun y ↦ ⟪σ y, τ y⟫_𝕜) x v =
       ⟪covariantDerivative A σ x v, τ x⟫_𝕜 + ⟪σ x, covariantDerivative A τ x v⟫_𝕜 := by
-  have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  have hx := mem_baseSet_trivializationAt G P x
-  have hnhds := (trivializationAt G P x).open_baseSet.mem_nhds hx
-  -- The preferred section `s₀` of `P` at `x`, and the coordinates `u`, `w` of `σ`, `τ` in the
-  -- preferred chart of the associated bundle at `x`.
-  set s₀ : ∀ y, P y := fun y ↦ (trivializationAt G P x).symm y 1
-  set e := trivializationAt F (AssociatedBundle G P F) x
-  set u : B → F := fun y ↦ (e ⟨y, σ y⟩).2
-  set w : B → F := fun y ↦ (e ⟨y, τ y⟩).2
-  have hs : MDifferentiableAt IB (IB.prod IG)
-      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s₀ y⟩) x := by
-    refine (PrincipalBundle.mdifferentiableAt_preferredSection x).congr_of_eventuallyEq ?_
-    filter_upwards [hnhds] with y hy
-    rw [eq_comm, ← Homeomorph.symm_apply_eq, PrincipalBundle.homeomorph_symm_preferredSection hy]
-    exact ((trivializationAt G P x).mk_symm hy 1).symm
-  have hu : MDifferentiableAt IB 𝓘(ℝ, F) u x := (mdifferentiableAt_section _ σ).mp hσ
-  have hw : MDifferentiableAt IB 𝓘(ℝ, F) w x := (mdifferentiableAt_section _ τ).mp hτ
-  -- Near `x`, a section is the class of its coordinate in the preferred section.
-  have hmk (ρ : ∀ y, AssociatedBundle G P F y) :
-      ∀ᶠ y in 𝓝 x, ρ y = mk G (s₀ y) (e ⟨y, ρ y⟩).2 := by
-    filter_upwards [hnhds] with y hy
-    have hyV : y ∈ e.baseSet := by rwa [baseSet_trivializationAt]
-    rw [mk_eq_symmL (𝕜 := ℝ) hy, (trivializationAt G P x).apply_mk_symm hy, one_smul,
-      ← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hyV,
-      Trivialization.symmL_continuousLinearMapAt _ hyV]
-  -- Near `x`, the inner product of the sections is that of their coordinates.
-  have hinner : (fun y ↦ ⟪σ y, τ y⟫_𝕜) =ᶠ[𝓝 x] fun y ↦ ⟪u y, w y⟫_𝕜 := by
-    filter_upwards [hnhds] with y hy
-    exact (inner_trivializationAt hy (σ y) (τ y)).symm
-  have hσu : ∀ᶠ y in 𝓝 x, σ y = mk G (s₀ y) (u y) := hmk σ
-  have hτw : ∀ᶠ y in 𝓝 x, τ y = mk G (s₀ y) (w y) := hmk τ
-  rw [hinner.mvfderiv_eq, mvfderiv_inner_apply hu hw,
-    covariantDerivative_apply_of_eventuallyEq_mk hA hs hu hσu,
-    covariantDerivative_apply_of_eventuallyEq_mk hA hs hw hτw,
-    hσu.self_of_nhds, hτw.self_of_nhds, inner_mk, inner_mk, inner_add_left, inner_add_right]
-  -- The Lie algebra acts by skew-adjoint maps, so the two zeroth-order terms cancel.
-  set a : GroupLieAlgebra IG G := mpullback (F := EG) IB (IB.prod IG)
-    (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s₀ y⟩) A.val x ![v]
-  rw [inner_fundamentalLinearMap_left a (u x) (w x)]
-  ring
+  set β := (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := F)).toContinuousLinearMap
+  have hβ : ∀ (g : G) (u w : F), β (g • u) (g • w) = β u w :=
+    inner_smul_smul_of_isIsometricSMul
+  -- The fibre inner product is the fibre map induced by the `ℝ`-bilinear inner product of `F`.
+  have hinner (y : B) (a b : AssociatedBundle G P F y) : ⟪a, b⟫_𝕜 = bilinMap G P β y a b := by
+    obtain ⟨p, a, rfl⟩ := exists_mk a
+    obtain ⟨b, rfl⟩ := (mk_bijective (G := G) (F := F) p).2 b
+    rw [inner_mk, bilinMap_mk hβ]
+    rfl
+  simp only [hinner]
+  exact mvfderiv_bilinMap_eq hβ hA hσ hτ v
 
 end RCLike
 

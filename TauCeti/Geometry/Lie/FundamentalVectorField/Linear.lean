@@ -46,6 +46,8 @@ group, it is moreover equivariant, `g • ξ_V(v) = (Ad_g ξ)_V(g • v)`
   is the fundamental vector field `ξ_V`, read in `V`.
 * `ContinuousLinearMap.apply_fundamentalLinearMap_left`: an action preserving a continuous
   bilinear map acts infinitesimally by skew maps.
+* `TauCeti.inner_smul_smul_of_isIsometricSMul`: an isometric linear action preserves the inner
+  product.
 * `TauCeti.inner_fundamentalLinearMap_left`: an isometric linear action acts infinitesimally by
   skew-adjoint maps.
 * `TauCeti.smul_fundamentalLinearMap`: equivariance of the infinitesimal action under `Ad`.
@@ -228,17 +230,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [DistribMulAction G V] [SMulCommClass G ℝ V] [SMulCommClass G 𝕜 V] [IsIsometricSMul G V]
   [ContMDiffSMul I 𝓘(ℝ, V) 1 G V]
 
-/-- **Isometric linear actions act infinitesimally by skew-adjoint maps.** If `G` acts on a real or
-complex inner product space by isometries commuting with the scalars, then each `ξ_V` is
-skew-adjoint: `⟪ξ_V u, w⟫ = -⟪u, ξ_V w⟫`. -/
-theorem inner_fundamentalLinearMap_left (ξ : GroupLieAlgebra I G) (u w : V) :
-    inner 𝕜 (fundamentalLinearMap I G V ξ u) w = -inner 𝕜 u (fundamentalLinearMap I G V ξ w) := by
-  refine (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := V)).toContinuousLinearMap
-    |>.apply_fundamentalLinearMap_left (fun g u w ↦ ?_) ξ u w
+omit [TopologicalSpace G] [NormedSpace ℝ V] [IsScalarTower ℝ 𝕜 V] [SMulCommClass G ℝ V] in
+/-- **Isometric linear actions preserve the inner product.** If `G` acts on a real or complex inner
+product space by isometries commuting with the scalars, then `⟪g • u, g • w⟫ = ⟪u, w⟫`. -/
+theorem inner_smul_smul_of_isIsometricSMul (g : G) (u w : V) :
+    inner 𝕜 (g • u) (g • w) = inner 𝕜 u w := by
   -- Each element of `G` acts by a `𝕜`-linear isometry, which preserves the inner product.
   have hnorm (v : V) : ‖DistribSMul.toLinearMap 𝕜 V g v‖ = ‖v‖ :=
     (isometry_smul V g).norm_map_of_map_zero (smul_zero g) v
   exact (LinearMap.norm_map_iff_inner_map_map _).mp hnorm u w
+
+/-- **Isometric linear actions act infinitesimally by skew-adjoint maps.** If `G` acts on a real or
+complex inner product space by isometries commuting with the scalars, then each `ξ_V` is
+skew-adjoint: `⟪ξ_V u, w⟫ = -⟪u, ξ_V w⟫`. -/
+theorem inner_fundamentalLinearMap_left (ξ : GroupLieAlgebra I G) (u w : V) :
+    inner 𝕜 (fundamentalLinearMap I G V ξ u) w = -inner 𝕜 u (fundamentalLinearMap I G V ξ w) :=
+  (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := V)).toContinuousLinearMap
+    |>.apply_fundamentalLinearMap_left inner_smul_smul_of_isIsometricSMul ξ u w
 
 end Inner
 
