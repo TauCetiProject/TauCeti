@@ -24,8 +24,9 @@ Kolmogorov–Sinai theorem for two-sided generators
 Bernoulli shift has entropy exactly `log 2`.
 
 The coordinate label is a two-sided but not a one-sided generator once the alphabet law `p` is not
-a Dirac mass: an invertible system with a one-sided generator has entropy `0`
-(`MeasurableEquiv.measureEntropy_eq_zero_of_generator`), while the shift has entropy `H(p) > 0`
+a Dirac mass and has finite entropy: an invertible system with a one-sided generator has entropy
+`0` (`MeasurableEquiv.measureEntropy_eq_zero_of_generator`), while the shift has entropy
+`0 < H(p) < ∞`
 (`TauCeti.measureEntropy_bernoulliShift_twoSided`, `TauCeti.countablePartitionEntropy_eq_zero_iff`).
 In particular it is not a one-sided generator of the two-sided fair Bernoulli shift.
 -/
@@ -79,15 +80,11 @@ theorem not_eval_zero_generator_shift_infinitePi {A : Type*} [MeasurableSpace A]
     (by rw [coe_shiftEquiv]; exact hgen)
   rw [coe_shiftEquiv, measureEntropy_bernoulliShift_twoSided,
     countablePartitionEntropy_eq_zero_iff measurable_id] at h0
-  obtain ⟨a, ha⟩ := h0
-  refine hp a (Measure.ext_of_singleton fun b ↦ ?_)
-  rcases eq_or_ne b a with rfl | hba
-  · simpa using ha
-  · rw [Measure.dirac_apply, Set.indicator_of_notMem (Set.mem_singleton_iff.not.mpr hba.symm)]
-    refine measure_mono_null (fun x hx ↦ ?_)
-      ((prob_compl_eq_zero_iff (measurableSet_singleton a)).mpr (by simpa using ha))
-    simp only [Set.mem_singleton_iff] at hx
-    simpa [hx] using hba
+  obtain ⟨a, ha : p {a} = 1⟩ := h0
+  have hae : ∀ᵐ x ∂p, x ∈ ({a} : Finset A) := by
+    simpa using (ae_iff_measure_eq (measurableSet_singleton a).nullMeasurableSet).mpr
+      (by rw [measure_univ]; exact ha)
+  exact hp a (by simpa [ha] using Measure.ae_mem_finset_iff.mp hae)
 
 /-- **Check.** The coordinate label `x ↦ x 0` is a two-sided generator of the two-sided fair
 Bernoulli shift (`eval_zero_twoSidedGenerator_shiftEquiv`) but not a one-sided generator. -/

@@ -317,16 +317,10 @@ theorem countablePartitionEntropy_eq_zero_iff [IsProbabilityMeasure μ] {a : X �
     · rwa [measureReal_def, ENNReal.toReal_eq_one_iff] at h1
     · linarith
   · rintro ⟨i, hi⟩
-    refine tsum_eq_zero_iff.mpr fun j ↦ ?_
-    rcases eq_or_ne j i with rfl | hji
-    · simp [measureReal_def, hi]
-    · have hnull : μ (a ⁻¹' {j}) = 0 := by
-        refine measure_mono_null (fun x hx ↦ ?_)
-          ((prob_compl_eq_zero_iff (ha (measurableSet_singleton i))).mpr hi)
-        simp only [Set.mem_compl_iff, Set.mem_preimage, Set.mem_singleton_iff] at hx ⊢
-        rw [hx]
-        exact hji
-      simp [measureReal_def, hnull]
+    have h : a =ᵐ[μ] fun _ ↦ i :=
+      (ae_iff_measure_eq (ha (measurableSet_singleton i)).nullMeasurableSet).mpr
+        (by rw [measure_univ]; exact hi)
+    rw [countablePartitionEntropy_congr_ae h, countablePartitionEntropy_const]
 
 section ChainRule
 
