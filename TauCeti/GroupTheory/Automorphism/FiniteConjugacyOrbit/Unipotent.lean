@@ -5,41 +5,41 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Field
 public import Mathlib.GroupTheory.Abelianization.Defs
-public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.GroupTheory.Automorphism.FiniteConjugacyOrbit
+public import TauCeti.RepresentationTheory.Transvection
 
 /-!
 # Abelianization unipotent representations
 
-For an additive homomorphism `a` from a group `G` to a module `H`, the shears
-`(v, t) ↦ (v + t • a γ, t)` of `H × k` form a unipotent representation
-`TauCeti.shearRep a` of `G`. It is an extension of the trivial representation `k` by the trivial
-representation `H`, and it splits exactly when `a = 0`. When `a ≠ 0` and `H` is torsion-free it
-has infinite image.
+For a group `G` and a commutative ring `k`, the abelianization map `a : G → k ⊗ G^{ab}`,
+`γ ↦ 1 ⊗ [γ]`, gives the abelianization unipotent representation
+`TauCeti.abelianizationShearRep k G`: the shear representation `TauCeti.shearRep k a`,
+`γ ↦ ((v, t) ↦ (v + t • a γ, t))`, on `(k ⊗ G^{ab}) × k`.
 
-If an automorphism `α` of `G` is matched by a linear automorphism `β` of `H` with
-`a ∘ α = β ∘ a`, then conjugation by `β × 1` carries `shearRep a` to `shearRep a ∘ α`. For the
-abelianization map `G → k ⊗ G^{ab}` every automorphism is matched in this way, so the conjugacy
-class of the abelianization unipotent representation `TauCeti.abelianizationShearRep k G` is
-fixed by every automorphism of `G`. In particular it has finite conjugacy orbit under every group
-of automorphisms, although by `TauCeti.infinite_range_shearRep` its image is infinite whenever the
-abelianization map is nonzero and `k ⊗ G^{ab}` is torsion-free.
+Every automorphism `α` of `G` is matched by the induced linear automorphism `β` of `k ⊗ G^{ab}`,
+with `a ∘ α = β ∘ a`, so conjugation by `β × 1` carries the representation to its twist by `α`.
+Hence the conjugacy class of the abelianization unipotent representation is fixed by every
+automorphism of `G`, and it has finite conjugacy orbit under every group of automorphisms. When
+`k ⊗ G^{ab} ≠ 0` it does not split, and if moreover `k` is a field of characteristic zero its
+image is infinite.
 
 ## Main definitions
 
-* `TauCeti.shear`: the shear `(v, t) ↦ (v + t • c, t)` of `H × k`.
-* `TauCeti.shearRep`: the unipotent representation `γ ↦ shear (a γ)`.
-* `TauCeti.abelianizationShearRep`: the case of the abelianization map to `k ⊗ G^{ab}`.
+* `TauCeti.abelianizationToTensor`: the abelianization map `G → k ⊗ G^{ab}`.
+* `TauCeti.abelianizationShearRep`: the abelianization unipotent representation.
+* `TauCeti.abelianizationTensorAut`: the linear automorphism of `k ⊗ G^{ab}` induced by an
+  automorphism of `G`.
 
 ## Main results
 
-* `TauCeti.shearRep_comp_eq_conj`: matched automorphisms act on `shearRep a` by conjugation.
-* `TauCeti.exists_shearRep_fixed_iff`: an invariant complement to `H` exists only for `a = 0`.
-* `TauCeti.infinite_range_shearRep`: infinite image when `a ≠ 0` and `H` is torsion-free.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_abelianizationShearRep`: the class of the
   abelianization unipotent representation is fixed by all automorphisms, so its orbit is finite.
+* `TauCeti.not_exists_abelianizationShearRep_fixed`: for `k ⊗ G^{ab} ≠ 0` it does not split.
+* `TauCeti.infinite_range_abelianizationShearRep`: for `k ⊗ G^{ab} ≠ 0` and a field `k` of
+  characteristic zero its image is infinite.
 
 ## References
 
@@ -52,103 +52,6 @@ public section
 namespace TauCeti
 
 open MonoidHom _root_.MulAction TensorProduct
-
-section Shear
-
-variable {k H : Type*} [CommRing k] [AddCommGroup H] [Module k H]
-
-variable (k) in
-/-- The shear `(v, t) ↦ (v + t • c, t)` of `H × k`. -/
-def shear (c : H) : (H × k) ≃ₗ[k] (H × k) where
-  toFun p := (p.1 + p.2 • c, p.2)
-  invFun p := (p.1 - p.2 • c, p.2)
-  map_add' p q := by
-    ext
-    · simp only [Prod.fst_add, Prod.snd_add, add_smul]
-      abel
-    · simp
-  map_smul' r p := by
-    ext <;> simp [smul_add, mul_smul]
-  left_inv p := by simp
-  right_inv p := by simp
-
-@[simp]
-theorem shear_apply (c : H) (p : H × k) : shear k c p = (p.1 + p.2 • c, p.2) :=
-  (rfl)
-
-theorem shear_zero : shear k (0 : H) = 1 := by
-  ext p <;> simp
-
-theorem shear_add (c d : H) : shear k (c + d) = shear k c * shear k d := by
-  ext p
-  · simp only [mul_apply_eq_comp, shear_apply, smul_add]
-    abel
-  · simp [mul_apply_eq_comp]
-
-/-- Conjugating a shear by `β × 1` shears along the image under `β`. -/
-theorem prodCongr_mul_shear (β : H ≃ₗ[k] H) (c : H) :
-    β.prodCongr (LinearEquiv.refl k k) * shear k c =
-      shear k (β c) * β.prodCongr (LinearEquiv.refl k k) := by
-  ext p <;> simp [mul_apply_eq_comp]
-
-variable {G : Type*} [Group G] (a : G →* Multiplicative H)
-
-variable (k) in
-/-- **The shear representation** `γ ↦ ((v, t) ↦ (v + t • a γ, t))` of an additive homomorphism
-`a` from `G` to `H`, a unipotent representation on `H × k`. -/
-def shearRep : G →* ((H × k) ≃ₗ[k] (H × k)) where
-  toFun γ := shear k (Multiplicative.toAdd (a γ))
-  map_one' := by simp [shear_zero]
-  map_mul' x y := by simp [shear_add]
-
-theorem shearRep_eq (γ : G) : shearRep k a γ = shear k (Multiplicative.toAdd (a γ)) :=
-  (rfl)
-
-@[simp]
-theorem shearRep_apply (γ : G) (p : H × k) :
-    shearRep k a γ p = (p.1 + p.2 • Multiplicative.toAdd (a γ), p.2) :=
-  (rfl)
-
-/-- If `β` matches the automorphism `α` of `G` on `H`, conjugation by `β × 1` carries
-`shearRep a` to `shearRep a ∘ α`. -/
-theorem shearRep_comp_eq_conj (α : MulAut G) (β : H ≃ₗ[k] H)
-    (hβ : ∀ γ, Multiplicative.toAdd (a (α γ)) = β (Multiplicative.toAdd (a γ))) :
-    (shearRep k a).comp α.toMonoidHom =
-      (MulAut.conj (β.prodCongr (LinearEquiv.refl k k))).toMonoidHom.comp (shearRep k a) := by
-  ext1 γ
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
-  rw [shearRep_eq, shearRep_eq, prodCongr_mul_shear, mul_inv_cancel_right, hβ]
-
-/-- **The shear representation splits only when `a = 0`**: a vector `(v₀, 1)` spanning an
-invariant complement to `H` exists exactly when `a` vanishes. -/
-theorem exists_shearRep_fixed_iff :
-    (∃ v₀ : H, ∀ γ, shearRep k a γ (v₀, 1) = (v₀, 1)) ↔ a = 1 := by
-  constructor
-  · rintro ⟨v₀, hv₀⟩
-    ext γ
-    simpa using congrArg Prod.fst (hv₀ γ)
-  · rintro rfl
-    exact ⟨0, fun γ ↦ by simp⟩
-
-/-- For a torsion-free `H`, the shear representation of a nonzero `a` has infinite image. -/
-theorem infinite_range_shearRep [Module.IsTorsionFree ℤ H] (ha : a ≠ 1) :
-    (Set.range (shearRep k a)).Infinite := by
-  obtain ⟨γ, hγ⟩ : ∃ γ, a γ ≠ 1 := not_forall.mp fun h ↦ ha (MonoidHom.ext h)
-  have hx : Multiplicative.toAdd (a γ) ≠ 0 := fun h0 ↦ hγ (by
-    simpa using congrArg Multiplicative.ofAdd h0)
-  refine Set.infinite_of_injective_forall_mem (f := fun n : ℤ ↦ shearRep k a (γ ^ n))
-    (fun m n hmn ↦ ?_) fun n ↦ Set.mem_range_self _
-  have h : (shearRep k a (γ ^ m) (0, 1)).1 = (shearRep k a (γ ^ n) (0, 1)).1 := by
-    simp only at hmn
-    rw [hmn]
-  rw [shearRep_apply, shearRep_apply] at h
-  simp only [zero_add, one_smul, map_zpow, toAdd_zpow] at h
-  have h' : (m - n) • Multiplicative.toAdd (a γ) = 0 := by
-    simpa [sub_smul, sub_eq_zero] using h
-  by_contra hmn'
-  exact hx ((isRegular_iff_ne_zero.2 (sub_ne_zero.2 hmn')).smul_eq_zero_iff_right.1 h')
-
-end Shear
 
 section Abelianization
 
@@ -169,7 +72,7 @@ theorem toAdd_abelianizationToTensor (γ : G) :
 
 /-- **The abelianization unipotent representation** `U_G(γ)(v, t) = (v + t a(γ), t)` on
 `(k ⊗ G^{ab}) × k`, for the abelianization map `a`. -/
-abbrev abelianizationShearRep :
+noncomputable abbrev abelianizationShearRep :
     G →* (((k ⊗[ℤ] Additive (Group.Abelianization G)) × k) ≃ₗ[k]
       ((k ⊗[ℤ] Additive (Group.Abelianization G)) × k)) :=
   shearRep k (abelianizationToTensor k G)
@@ -179,11 +82,18 @@ noncomputable def abelianizationTensorAut (α : MulAut G) :
     (k ⊗[ℤ] Additive (Group.Abelianization G)) ≃ₗ[k] (k ⊗[ℤ] Additive (Group.Abelianization G)) :=
   (MulEquiv.toAdditive α.abelianizationCongr).toIntLinearEquiv.baseChange ℤ k _ _
 
+@[simp]
+theorem abelianizationTensorAut_tmul (α : MulAut G) (r : k)
+    (x : Additive (Group.Abelianization G)) :
+    abelianizationTensorAut k G α (r ⊗ₜ x) =
+      r ⊗ₜ Additive.ofMul (α.abelianizationCongr x.toMul) :=
+  (rfl)
+
 /-- Every automorphism of `G` is matched on `k ⊗ G^{ab}` by the induced linear automorphism. -/
-theorem toAdd_abelianizationToTensor_apply (α : MulAut G) (γ : G) :
-    Multiplicative.toAdd (abelianizationToTensor k G (α γ)) =
-      abelianizationTensorAut k G α (Multiplicative.toAdd (abelianizationToTensor k G γ)) := by
-  simp [abelianizationTensorAut]
+theorem abelianizationTensorAut_toAdd_abelianizationToTensor (α : MulAut G) (γ : G) :
+    abelianizationTensorAut k G α (Multiplicative.toAdd (abelianizationToTensor k G γ)) =
+      Multiplicative.toAdd (abelianizationToTensor k G (α γ)) := by
+  simp
 
 /-- **The conjugacy class of the abelianization unipotent representation is fixed by every
 automorphism of `G`.** -/
@@ -191,7 +101,8 @@ theorem smul_conjugacyClass_abelianizationShearRep (α : MulAut G) :
     α • (abelianizationShearRep k G).conjugacyClass =
       (abelianizationShearRep k G).conjugacyClass := by
   rw [ConjugacyClass.smul_conjugacyClass, conjugacyClass_eq_iff]
-  exact ⟨_, shearRep_comp_eq_conj _ α.symm _ (toAdd_abelianizationToTensor_apply k G α.symm)⟩
+  exact ⟨_, shearRep_comp_eq_conj _ α.symm _
+    fun γ ↦ (abelianizationTensorAut_toAdd_abelianizationToTensor k G α.symm γ).symm⟩
 
 /-- The abelianization unipotent representation has finite conjugacy orbit under every group of
 automorphisms. -/
@@ -204,6 +115,37 @@ theorem hasFiniteConjugacyOrbitUnder_abelianizationShearRep (H : Subgroup (MulAu
   rw [hasFiniteConjugacyOrbitUnder_iff_finiteIndex, htop]
   infer_instance
 
+/-- For `k ⊗ G^{ab} ≠ 0` the abelianization map is nonzero, since its values `1 ⊗ [γ]` span. -/
+theorem abelianizationToTensor_ne_one [Nontrivial (k ⊗[ℤ] Additive (Group.Abelianization G))] :
+    abelianizationToTensor k G ≠ 1 := by
+  intro h
+  obtain ⟨z, hz⟩ := exists_ne (0 : k ⊗[ℤ] Additive (Group.Abelianization G))
+  refine hz ?_
+  clear hz
+  induction z using TensorProduct.inductionOn with
+  | tmul r x =>
+    obtain ⟨γ, hγ⟩ := Group.Abelianization.surjective_of G x.toMul
+    have h1 := congrArg Multiplicative.toAdd (DFunLike.congr_fun h γ)
+    rw [toAdd_abelianizationToTensor, hγ, ofMul_toMul] at h1
+    simpa [TensorProduct.smul_tmul'] using congrArg (r • ·) h1
+  | add y z hy hz => rw [hy, hz, add_zero]
+
+/-- **The abelianization unipotent representation does not split** when `k ⊗ G^{ab} ≠ 0`: no
+vector `(v₀, 1)` is fixed. -/
+theorem not_exists_abelianizationShearRep_fixed
+    [Nontrivial (k ⊗[ℤ] Additive (Group.Abelianization G))] :
+    ¬∃ v₀, ∀ γ, abelianizationShearRep k G γ (v₀, 1) = (v₀, 1) := by
+  rw [exists_shearRep_fixed_iff]
+  exact abelianizationToTensor_ne_one k G
+
 end Abelianization
+
+/-- **The abelianization unipotent representation has infinite image** when `k ⊗ G^{ab} ≠ 0`
+and `k` is a field of characteristic zero. -/
+theorem infinite_range_abelianizationShearRep (k G : Type*) [Field k] [CharZero k] [Group G]
+    [Nontrivial (k ⊗[ℤ] Additive (Group.Abelianization G))] :
+    (Set.range (abelianizationShearRep k G)).Infinite :=
+  have := HasUniqueDiv.of_isTorsionFree k (k ⊗[ℤ] Additive (Group.Abelianization G))
+  infinite_range_shearRep _ (abelianizationToTensor_ne_one k G)
 
 end TauCeti
