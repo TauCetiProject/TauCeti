@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import TauCeti.Analysis.ODE.Nonautonomous
-import TauCeti.Analysis.Normed.Module.Ball.Retraction
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
+import Mathlib.Analysis.ODE.ExistUnique
 
 /-!
 # Bounded velocity fields on closed time slabs
@@ -45,41 +42,20 @@ theorem exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded {E : Type*}
     (ht₀ : t₀ ∈ Icc a b) (M : ℝ≥0) (hM : ∀ t ∈ Icc a b, ∀ x, ‖v (t, x)‖ ≤ M) (x₀ : E) :
     ∃ x : ℝ → E, x t₀ = x₀ ∧ ∀ t ∈ Icc a b, HasDerivWithinAt x (v (t, x t)) (Icc a b) t := by
   have hab := ht₀.1.trans ht₀.2
-  let R := ‖x₀‖ + (M : ℝ) * (b - a)
-  have hR : 0 ≤ R := add_nonneg (norm_nonneg _) (mul_nonneg M.coe_nonneg (sub_nonneg.mpr hab))
-  obtain ⟨L, hL⟩ := hvL R
-  let cl (t : ℝ) : ℝ := projIcc a b hab t
-  have hcl (t : ℝ) : cl t ∈ Icc a b := (projIcc a b hab t).property
-  let w (t : ℝ) (x : E) := v (cl t, TauCeti.radialRetraction R x)
-  have hwc (x : E) : Continuous (fun t ↦ w t x) :=
-    (hvc _).comp_continuous (continuous_subtypeVal.comp continuous_projIcc) hcl
-  have hwL (t : ℝ) : LipschitzWith (L * 2) (w t) :=
-    (hL (cl t) (hcl t)).comp_radialRetraction hR
-  let x := ODE.nonautonomousSolution w hwc hwL t₀ x₀
-  have hx₀ : x t₀ = x₀ := ODE.nonautonomousSolution_self w hwc hwL t₀ x₀
-  have hx (t : ℝ) : HasDerivAt x (w t (x t)) t :=
-    ODE.hasDerivAt_nonautonomousSolution w hwc hwL t₀ x₀ t
-  have hLip : LipschitzWith M x := by
-    apply lipschitzWith_of_nnNorm_deriv_le (fun t ↦ (hx t).differentiableAt)
-    intro t
-    rw [(hx t).deriv, ← NNReal.coe_le_coe]
-    exact hM _ (hcl t) _
-  refine ⟨x, hx₀, fun t ht ↦ ?_⟩
-  have hΔ : dist t t₀ ≤ b - a := by
-    rw [Real.dist_eq, abs_le]
-    constructor <;> linarith [ht.1, ht.2, ht₀.1, ht₀.2]
-  have hball : ‖x t‖ ≤ R := calc
-    ‖x t‖ ≤ ‖x₀‖ + dist (x t) x₀ := by
-      rw [dist_eq_norm]
-      simpa [add_comm] using (norm_add_le (x t - x₀) x₀)
-    _ ≤ R := by
-      have hd' : dist (x t) x₀ ≤ (M : ℝ) * (b - a) := by
-        rw [← hx₀]
-        exact (hLip.dist_le_mul t t₀).trans (mul_le_mul_of_nonneg_left hΔ M.coe_nonneg)
-      exact add_le_add_right hd' _
-  have he : w t (x t) = v (t, x t) := by
-    simp [w, cl, projIcc_of_mem hab ht, TauCeti.radialRetraction_of_norm_le hball]
-  exact (he ▸ hx t).hasDerivWithinAt
+  let ρ : ℝ≥0 := M * (b - a).toNNReal
+  have hρ : (ρ : ℝ) = M * (b - a) := by simp [ρ, Real.coe_toNNReal _ (sub_nonneg.mpr hab)]
+  obtain ⟨L, hL⟩ := hvL (‖x₀‖ + ρ)
+  have hball : closedBall x₀ ρ ⊆ closedBall 0 (‖x₀‖ + ρ) :=
+    closedBall_subset_closedBall' (by rw [dist_zero_right, add_comm])
+  have hPL : IsPicardLindelof (fun t x ↦ v (t, x)) (⟨t₀, ht₀⟩ : Icc a b) x₀ ρ 0 M L :=
+    { lipschitzOnWith := fun t ht ↦ (hL t ht).mono hball
+      continuousOn := fun x _ ↦ hvc x
+      norm_le := fun t ht x _ ↦ hM t ht x
+      mul_max_le := by
+        rw [NNReal.coe_zero, sub_zero, hρ]
+        exact mul_le_mul_of_nonneg_left (max_le (by linarith [ht₀.1]) (by linarith [ht₀.2]))
+          M.coe_nonneg }
+  exact hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
 
 end ODE
 
