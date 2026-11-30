@@ -150,16 +150,14 @@ theorem exists_twistedDifferential_eq_of_map_eq_apply_left {n : ℤ}
       dM (f q) + MulOpposite.op (m.m p q) • κ (f p) :=
     m.twistedDifferential_apply_right_of_forall_eq_or_eq hP dM f
   have hu' := mem_twistedTotalGrading_iff.1 hu
-  -- The component `γ'` of `γ` of degree `n + ind p - 1` is homogeneous with the same boundary.
-  set γ' : M := (DirectSum.decompose ℳ γ (n + ind p - 1) : M) with hγ'
-  have hdγ' : dM γ' = u p := by
-    rw [hγ', hM.map_decompose, sub_add_cancel, hγ, DirectSum.decompose_of_mem_same _ (hu' p)]
+  -- A homogeneous `γ'` of degree `n + ind p - 1` with the same boundary.
+  obtain ⟨γ', hγ'mem, hdγ'⟩ := hM.exists_mem_and_map_eq_of_mem_range (hu' p) ⟨γ, hγ⟩
   -- Subtracting the boundary of `γ' ⊗ p` leaves a cycle `w` supported on `q`.
   set w := u - twistedDifferential m.m ℳ dM (Pi.single p γ') with hw
   have hwp : w p = 0 := by
-    rw [hw, Pi.sub_apply, hDp, Pi.single_eq_same, hdγ', sub_self]
+    simp [hw, hDp, hdγ']
   have hwq : w q = u q - MulOpposite.op (m.m p q) • κ γ' := by
-    rw [hw, Pi.sub_apply, hDq, Pi.single_eq_same, Pi.single_eq_of_ne hpq.symm, map_zero, zero_add]
+    simp [hw, hDq, hpq.symm]
   have hdw : dM (w q) = 0 := by
     have hDw : twistedDifferential m.m ℳ dM w = 0 := by
       rw [hw, map_sub, hDu, m.twistedDifferential_sq_zero dM hM, sub_zero]
@@ -169,8 +167,7 @@ theorem exists_twistedDifferential_eq_of_map_eq_apply_left {n : ℤ}
     rw [hwq]
     refine sub_mem (hu' q) ?_
     have := op_smul_mem_of_mem_graded (m.mem_graded p q)
-      (InternalGrading.koszulTwist_mem_ofDecomposition ℳ
-        (SetLike.coe_mem (DirectSum.decompose ℳ γ (n + ind p - 1))) 1)
+      (InternalGrading.koszulTwist_mem_ofDecomposition ℳ hγ'mem 1)
     rwa [show n + ind p - 1 + (ind q - ind p + 1) = n + ind q by ring] at this
   -- The cycle `w q ⊗ q` is the boundary of `w' ⊗ q + κ(α) ⊗ p` for `w q = α x + dM w'`.
   obtain ⟨α, w', hα, hαw'⟩ := hsurj _ hwq_mem hdw
@@ -180,8 +177,7 @@ theorem exists_twistedDifferential_eq_of_map_eq_apply_left {n : ℤ}
   rw [map_add, hu_eq, Pi.add_apply, Pi.add_apply]
   congr 1
   rcases hP y with rfl | rfl
-  · rw [hDp, hwp, Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hpq,
-      zero_add, hM.map_koszulTwist_eq_zero 1 hα]
+  · simpa [hDp, hwp, hpq] using hM.map_koszulTwist_eq_zero 1 hα
   · simp only [hDq, Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hpq.symm,
       Pi.single_eq_of_ne hpq, add_zero, zero_add]
     rw [hκ, InternalGrading.koszulTwist_koszulTwist, add_comm, hαw']

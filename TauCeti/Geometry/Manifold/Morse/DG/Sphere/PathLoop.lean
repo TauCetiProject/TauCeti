@@ -85,17 +85,6 @@ variable {ι : Type} [Fintype ι] {m : ℕ} [Fact (finrank ℝ (EuclideanSpace �
   (hq : (q : sphere _ 1) = -v)
 include hp hq
 
-omit hq in
-private theorem manifoldMorseIndex_eq_of_coe_eq_self :
-    (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) p : ℤ) = m + 2 := by
-  rw [hp, manifoldMorseIndex_sphereHeight_self]
-  omega
-
-omit hp in
-private theorem manifoldMorseIndex_eq_of_coe_eq_neg :
-    (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) q : ℤ) = 0 := by
-  rw [hq, manifoldMorseIndex_sphereHeight_neg, Nat.cast_zero]
-
 variable (h : Fintype.card ι = m + 3)
   {X : (x : sphere (0 : EuclideanSpace ℝ ι) 1) → TangentSpace (𝓡 (m + 2)) x}
   (hX : IsAdaptedPseudoGradient (sphereHeight v) X) {κ : Type} {c : κ → ℝ}
@@ -118,8 +107,9 @@ private theorem barraudCorneaCocycle_m_mem_sphereHeight :
     (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m p q ∈
       cubicalChainGrading (MooreLoopSpace _ (spherePolePoint h)) k (-((m + 1 : ℕ) : ℤ)) := by
   have hmem := (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).mem_graded p q
-  rwa [manifoldMorseIndex_eq_of_coe_eq_self hp, manifoldMorseIndex_eq_of_coe_eq_neg hq,
-    show (0 : ℤ) - (m + 2) + 1 = -((m + 1 : ℕ) : ℤ) by push_cast; ring] at hmem
+  rwa [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp,
+    manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq,
+    show ((0 : ℕ) : ℤ) - ((m + 2 : ℕ) : ℤ) + 1 = -((m + 1 : ℕ) : ℤ) by push_cast; ring] at hmem
 
 /-- **The entry of the Barraud–Cornea cocycle of the sphere is a multiple of the attaching cycle up
 to a boundary.** For the height function on `Sⁿ`, `n = m + 2`, with north pole `p` and south pole
@@ -167,7 +157,10 @@ theorem exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add {a : k} (ha : 
   have hx := barraudCorneaCocycle_m_mem_sphereHeight hp hq h hX hc hdense hθ S
   exact exists_twistedDifferential_eq_of_cycleCellCocycle _
     (eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq)
-    (by rw [manifoldMorseIndex_eq_of_coe_eq_self hp, manifoldMorseIndex_eq_of_coe_eq_neg hq]; omega)
+    (by
+      rw [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp,
+        manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq]
+      omega)
     hx
     (fun _ hu' hε' ↦ exists_cycleCellCocycle_differential_eq_of_eq_smul_add
       (loopChainAugmentation_sphereAttachingChain h k)

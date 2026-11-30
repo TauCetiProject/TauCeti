@@ -32,6 +32,8 @@ a right DG module into a right module over the cohomology algebra.
 
 ## Main results
 
+* `TauCeti.IsDGRightModule.exists_mem_and_map_eq_of_mem_range`: a homogeneous boundary is the
+  boundary of a homogeneous element.
 * `TauCeti.IsDGRightModule.leibniz_of_map_eq_zero`: the Leibniz rule against an algebra cycle,
   without a homogeneity assumption on the module element.
 * `TauCeti.IsDGRightModule.op_smul_mem_range_of_map_eq_zero`: an algebra cycle preserves module
@@ -106,6 +108,14 @@ theorem decompose_mem_range (hM : IsDGRightModule h ℳ dM) {x : M}
   have key := hM.map_decompose (q - 1) y
   rw [sub_add_cancel q (1 : ℤ)] at key
   exact key
+
+/-- A homogeneous boundary of degree `q` is the boundary of an element of degree `q - 1`: the
+component of degree `q - 1` of any preimage. -/
+theorem exists_mem_and_map_eq_of_mem_range (hM : IsDGRightModule h ℳ dM) {q : ℤ} {x : M}
+    (hx : x ∈ ℳ q) (hx' : x ∈ LinearMap.range dM) : ∃ y ∈ ℳ (q - 1), dM y = x := by
+  obtain ⟨y, rfl⟩ := hx'
+  refine ⟨_, SetLike.coe_mem (decompose ℳ y (q - 1)), ?_⟩
+  rw [hM.map_decompose, sub_add_cancel, DirectSum.decompose_of_mem_same _ hx]
 
 /-- The homogeneous components of a cycle are cycles. -/
 theorem map_decompose_eq_zero (hM : IsDGRightModule h ℳ dM) {x : M} (hx : dM x = 0)

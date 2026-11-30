@@ -147,34 +147,22 @@ local notation "α₁" => op (sphereAttachingChain h k) • α₀
 
 /-! ### The two critical points -/
 
-omit [Fintype (criticalPoints (𝓡 2) (sphereHeight v))] in
-include hp in
-/-- The north pole has index `2`. -/
-private theorem manifoldMorseIndex_eq_two :
-    (manifoldMorseIndex (𝓡 2) (sphereHeight v) p : ℤ) = 2 := by
-  rw [hp, manifoldMorseIndex_sphereHeight_self, Nat.cast_ofNat]
-
-omit [Fintype (criticalPoints (𝓡 2) (sphereHeight v))] in
-include hq in
-/-- The south pole has index `0`. -/
-private theorem manifoldMorseIndex_eq_zero :
-    (manifoldMorseIndex (𝓡 2) (sphereHeight v) q : ℤ) = 0 := by
-  rw [hq, manifoldMorseIndex_sphereHeight_neg, Nat.cast_zero]
-
 include hp hq
-
-omit [Fintype (criticalPoints (𝓡 2) (sphereHeight v))] in
-/-- The two poles are distinct critical points. -/
-private theorem ne_of_coe_eq_of_coe_eq_neg : p ≠ q :=
-  fun hpq ↦ ne_neg_of_mem_unit_sphere ℝ v (hp.symm.trans (hpq ▸ hq))
 
 omit [Fintype (criticalPoints (𝓡 2) (sphereHeight v))] in
 /-- The south pole has smaller index than the north pole. -/
 private theorem manifoldMorseIndex_lt :
     (manifoldMorseIndex (𝓡 2) (sphereHeight v) q : ℤ) <
       manifoldMorseIndex (𝓡 2) (sphereHeight v) p := by
-  rw [manifoldMorseIndex_eq_two hp, manifoldMorseIndex_eq_zero hq]
+  rw [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp,
+    manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq]
   omega
+
+omit [Fintype (criticalPoints (𝓡 2) (sphereHeight v))] in
+/-- The two poles are distinct critical points. -/
+private theorem ne_of_coe_eq_of_coe_eq_neg : p ≠ q :=
+  ne_of_apply_ne (fun z : criticalPoints (𝓡 2) (sphereHeight v) ↦
+    (manifoldMorseIndex (𝓡 2) (sphereHeight v) z : ℤ)) (manifoldMorseIndex_lt hp hq).ne'
 
 /-- The coefficient of `p` of the twisted differential. -/
 private theorem twistedDifferential_apply_left (f : criticalPoints (𝓡 2) (sphereHeight v) → 𝓕) :
@@ -254,6 +242,14 @@ private theorem exists_differential_eq_of_op_m_smul {j : ℤ} (hj : j ≠ -1) {�
     exact ⟨e, by rw [hr, zero_smul, zero_add]⟩
   · exact ⟨0, by rw [map_zero, eq_zero_of_pos hpos hα]⟩
 
+/-- A cycle `β` of `C_*(F')` of degree `-j`, `j ≥ 2`, is a boundary, hence `0 x' + d w`. -/
+private theorem exists_op_m_smul_add_eq_of_le {j : ℤ} (hj : j ≤ -2) {β : 𝓕}
+    (hβ : β ∈ DGRightModuleCat.grading 𝓕 j) (hdβ : DGRightModuleCat.differential 𝓕 β = 0) :
+    ∃ α w, DGRightModuleCat.differential 𝓕 α = 0 ∧
+      op (TwistingCocycle.m 𝔪 p q) • α + DGRightModuleCat.differential 𝓕 w = β := by
+  obtain ⟨w, rfl⟩ := mem_range_of_two_le hj hβ hdβ
+  exact ⟨0, w, map_zero _, by rw [smul_zero, zero_add]⟩
+
 include ha hS x₀ in
 /-- **Right multiplication by the entry of the cocycle is onto in cohomology** in every degree
 other than `0`: every cycle `β` of `C_*(F')` is `α x' + d w` for a cycle `α`. In degree `-1` this
@@ -263,8 +259,7 @@ private theorem exists_op_m_smul_add_eq {j : ℤ} (hj : j ≠ 0) {β : 𝓕}
     ∃ α w, DGRightModuleCat.differential 𝓕 α = 0 ∧
       op (TwistingCocycle.m 𝔪 p q) • α + DGRightModuleCat.differential 𝓕 w = β := by
   rcases lt_trichotomy j (-1) with hneg | rfl | hpos
-  · obtain ⟨w, rfl⟩ := mem_range_of_two_le (by omega) hβ hdβ
-    exact ⟨0, w, map_zero _, by rw [smul_zero, zero_add]⟩
+  · exact exists_op_m_smul_add_eq_of_le (by omega) hβ hdβ
   · set κ := (InternalGrading.ofDecomposition (DGRightModuleCat.grading 𝓕)).koszulTwist 1
     obtain ⟨r, e, rfl⟩ :=
       exists_smul_op_sphereAttachingChain_smul_point_add_eq_hopfSphere2 k x₀ hβ hdβ
@@ -292,13 +287,14 @@ theorem exists_twistedDifferential_eq_hopfSphere2 {n : ℤ} (hn₀ : n ≠ 0) (h
     ∃ w, D w = u := by
   -- A point of the fibre `F'`, over which `H₀(F')` and `H₁(F')` are free of rank one.
   obtain ⟨e, he⟩ := hopfSphere2_surjective (spherePolePoint h)
-  have x₀ := MooreLiftingFunction.fiberIncl hopfSphere2 (spherePolePoint h) ⟨e, he⟩
+  obtain ⟨x₀⟩ : Nonempty (MooreReplacement.Fiber hopfSphere2 (spherePolePoint h)) :=
+    ⟨MooreLiftingFunction.fiberIncl hopfSphere2 (spherePolePoint h) ⟨e, he⟩⟩
   refine TwistingCocycle.exists_twistedDifferential_eq_of_forall_eq_or_eq 𝔪
     (eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq) (manifoldMorseIndex_lt hp hq)
     (DGRightModuleCat.isDGRightModule 𝓕) (fun α hα hdα w hw ↦ ?_) (fun β hβ hdβ ↦ ?_) hu hDu
-  · rw [manifoldMorseIndex_eq_two hp] at hα
+  · rw [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp] at hα
     exact exists_differential_eq_of_op_m_smul ha hS x₀ (by omega) hα hdα hw
-  · rw [manifoldMorseIndex_eq_zero hq, add_zero] at hβ
+  · rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, Nat.cast_zero, add_zero] at hβ
     exact exists_op_m_smul_add_eq ha hS x₀ hn₀ hβ hdβ
 
 /-! ### Degree `0` -/
@@ -314,10 +310,8 @@ theorem twistedDifferential_single_hopfSphere2 : D (Pi.single q α₀) = 0 := by
   have hpq : p ≠ q := ne_of_coe_eq_of_coe_eq_neg hp hq
   funext z
   rcases eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq z with rfl | rfl
-  · rw [twistedDifferential_apply_left hp hq, Pi.single_eq_of_ne hpq, map_zero, Pi.zero_apply]
-  · rw [twistedDifferential_apply_right hp hq, Pi.single_eq_same, Pi.single_eq_of_ne hpq,
-      map_zero, smul_zero, add_zero, Pi.zero_apply]
-    exact cubicalChainModuleDifferential_lof_zero _
+  · simp [twistedDifferential_apply_left hp hq, hpq]
+  · simp [twistedDifferential_apply_right hp hq, hpq]
 
 include hp hq in
 /-- **The homology of the DG Morse complex in degree `0` is generated by the point at the south
@@ -330,15 +324,15 @@ theorem exists_smul_single_add_twistedDifferential_eq_hopfSphere2
       r • (Pi.single q α₀ : criticalPoints (𝓡 2) (sphereHeight v) → 𝓕) + D w = u := by
   have hpq : p ≠ q := ne_of_coe_eq_of_coe_eq_neg hp hq
   have hup : u p = 0 := eq_zero_of_pos (j := 2) (by norm_num) <| by
-    simpa [manifoldMorseIndex_eq_two hp] using mem_twistedTotalGrading_iff.1 hu p
+    simpa [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp] using
+      mem_twistedTotalGrading_iff.1 hu p
   obtain ⟨r, e, he⟩ := exists_smul_point_add_eq_hopfSphere2 k x₀ <| by
-    simpa [manifoldMorseIndex_eq_zero hq] using mem_twistedTotalGrading_iff.1 hu q
+    simpa [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq] using
+      mem_twistedTotalGrading_iff.1 hu q
   refine ⟨r, Pi.single q e, funext fun z ↦ ?_⟩
   rcases eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq z with rfl | rfl
-  · rw [Pi.add_apply, twistedDifferential_apply_left hp hq, Pi.smul_apply, Pi.single_eq_of_ne hpq,
-      Pi.single_eq_of_ne hpq, smul_zero, map_zero, add_zero, hup]
-  · rw [Pi.add_apply, twistedDifferential_apply_right hp hq, Pi.smul_apply, Pi.single_eq_same,
-      Pi.single_eq_same, Pi.single_eq_of_ne hpq, map_zero, smul_zero, add_zero, he]
+  · simp [twistedDifferential_apply_left hp hq, hpq, hup]
+  · simp [twistedDifferential_apply_right hp hq, hpq, he]
 
 include hp hq in
 /-- **No nonzero multiple of the point at the south pole is a boundary** of the DG Morse complex: if
@@ -349,7 +343,8 @@ theorem eq_zero_of_twistedDifferential_eq_smul_single_hopfSphere2 {r : k}
     {w : criticalPoints (𝓡 2) (sphereHeight v) → 𝓕} (hw : w ∈ T (-1))
     (hDw : D w = r • Pi.single q α₀) : r = 0 := by
   have hwp : w p = 0 := eq_zero_of_pos (j := 1) one_pos <| by
-    simpa [manifoldMorseIndex_eq_two hp] using mem_twistedTotalGrading_iff.1 hw p
+    simpa [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp] using
+      mem_twistedTotalGrading_iff.1 hw p
   have := congrFun hDw q
   rw [twistedDifferential_apply_right hp hq, hwp, map_zero, smul_zero, add_zero, Pi.smul_apply,
     Pi.single_eq_same] at this
@@ -374,32 +369,26 @@ theorem exists_twistedDifferential_eq_zero_and_apply_eq_hopfSphere2 :
     InternalGrading.koszulTwist_mem_ofDecomposition _ (α₁_mem x₀) 1
   have hdκ : DGRightModuleCat.differential 𝓕 (κ α₁) = 0 :=
     hM.map_koszulTwist_eq_zero 1 (differential_α₁ x₀)
-  -- The product `κ(x₀ · x) x'` is a cycle of degree `-2`, hence the boundary of some `c`.
+  -- The product `κ(x₀ · x) x'` is a cycle of degree `-2`, hence a boundary.
   have hmem := op_smul_mem_of_mem_graded (TwistingCocycle.mem_graded 𝔪 p q) hκ
-  rw [manifoldMorseIndex_eq_two hp, manifoldMorseIndex_eq_zero hq] at hmem
-  obtain ⟨c, hc'⟩ := mem_range_of_two_le (j := -2) le_rfl (by simpa using hmem)
-    (hM.map_op_smul_eq_zero_of_map_eq_zero (TwistingCocycle.d_m_eq_zero_of_forall_eq_or_eq 𝔪
-      (eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq)) hdκ)
-  -- Its component of degree `-3` has the same boundary.
-  set c' : 𝓕 := (DirectSum.decompose (DGRightModuleCat.grading 𝓕) c (-3) : 𝓕) with hc''
-  have hdc' : DGRightModuleCat.differential 𝓕 c' = op (TwistingCocycle.m 𝔪 p q) • κ α₁ := by
-    rw [hc'', hM.map_decompose, hc', DirectSum.decompose_of_mem_same _ (by simpa using hmem)]
-  refine ⟨Pi.single p α₁ - Pi.single q c', ?_, funext fun z ↦ ?_, ?_⟩
+  rw [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp,
+    manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq] at hmem
+  replace hmem : op (TwistingCocycle.m 𝔪 p q) • κ α₁ ∈ DGRightModuleCat.grading 𝓕 (-2) := by
+    simpa using hmem
+  -- It is the boundary of some `c'` of degree `-3`.
+  obtain ⟨c', hc'mem, hdc'⟩ := hM.exists_mem_and_map_eq_of_mem_range hmem
+    (mem_range_of_two_le le_rfl hmem
+      (hM.map_op_smul_eq_zero_of_map_eq_zero (TwistingCocycle.d_m_eq_zero_of_forall_eq_or_eq 𝔪
+        (eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq)) hdκ))
+  refine ⟨Pi.single p α₁ - Pi.single q c', ?_, funext fun z ↦ ?_, by simp [hpq]⟩
   · refine mem_twistedTotalGrading_iff.2 fun z ↦ ?_
     rcases eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq z with rfl | rfl
-    · rw [Pi.sub_apply, Pi.single_eq_same, Pi.single_eq_of_ne hpq, sub_zero,
-        manifoldMorseIndex_eq_two hp]
-      simpa using α₁_mem x₀
-    · rw [Pi.sub_apply, Pi.single_eq_same, Pi.single_eq_of_ne hpq.symm, zero_sub,
-        manifoldMorseIndex_eq_zero hq, add_zero]
-      exact neg_mem (SetLike.coe_mem _)
+    · simpa [hpq, manifoldMorseIndex_sphereHeight_of_coe_eq_self hp] using α₁_mem x₀
+    · simpa [hpq.symm, manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq] using
+        neg_mem (show c' ∈ DGRightModuleCat.grading 𝓕 (-3) by simpa using hc'mem)
   · rcases eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq z with rfl | rfl
-    · rw [twistedDifferential_apply_left hp hq, Pi.sub_apply, Pi.single_eq_same,
-        Pi.single_eq_of_ne hpq, sub_zero, differential_α₁ x₀, Pi.zero_apply]
-    · rw [twistedDifferential_apply_right hp hq, Pi.sub_apply, Pi.sub_apply, Pi.single_eq_same,
-        Pi.single_eq_of_ne hpq, Pi.single_eq_of_ne hpq.symm, Pi.single_eq_same, zero_sub,
-        sub_zero, map_neg, hdc', neg_add_cancel, Pi.zero_apply]
-  · rw [Pi.sub_apply, Pi.single_eq_same, Pi.single_eq_of_ne hpq, sub_zero]
+    · simp [twistedDifferential_apply_left hp hq, hpq, differential_α₁ x₀]
+    · simp [twistedDifferential_apply_right hp hq, hpq, hpq.symm, hdc', κ]
 
 include hp hq in
 /-- **The homology of the DG Morse complex in degree `-3` is generated by one cycle.** Let `g` be a
@@ -415,24 +404,18 @@ theorem exists_smul_add_twistedDifferential_eq_hopfSphere2
     ∃ (r : k) (w : criticalPoints (𝓡 2) (sphereHeight v) → 𝓕), r • g + D w = u := by
   -- The coefficient of `p` of `u` is a `1`-cycle, `r (x₀ · x) + d e`.
   have hup := mem_twistedTotalGrading_iff.1 hu p
-  rw [manifoldMorseIndex_eq_two hp] at hup
+  rw [manifoldMorseIndex_sphereHeight_of_coe_eq_self hp] at hup
   have hdup := congrFun hDu p
   rw [twistedDifferential_apply_left hp hq, Pi.zero_apply] at hdup
   obtain ⟨r, e, he⟩ :=
     exists_smul_op_sphereAttachingChain_smul_point_add_eq_hopfSphere2 k x₀ (by simpa using hup) hdup
-  -- Every `3`-cycle of `F'` is a boundary.
-  have hsurj (β : 𝓕) (hβ : β ∈ DGRightModuleCat.grading 𝓕
-      (-3 + (manifoldMorseIndex (𝓡 2) (sphereHeight v) q : ℤ)))
-      (hdβ : DGRightModuleCat.differential 𝓕 β = 0) :
-      ∃ α w, DGRightModuleCat.differential 𝓕 α = 0 ∧
-        op (TwistingCocycle.m 𝔪 p q) • α + DGRightModuleCat.differential 𝓕 w = β := by
-    rw [manifoldMorseIndex_eq_zero hq, add_zero] at hβ
-    obtain ⟨w', rfl⟩ := mem_range_of_two_le (by norm_num) hβ hdβ
-    exact ⟨0, w', map_zero _, by rw [smul_zero, zero_add]⟩
-  -- `u - r g` is a cycle of degree `-3` whose coefficient of `p` is the boundary `d e`.
+  -- `u - r g` is a cycle of degree `-3` whose coefficient of `p` is the boundary `d e`, and every
+  -- `3`-cycle of `F'` is a boundary.
   obtain ⟨w, hw⟩ := TwistingCocycle.exists_twistedDifferential_eq_of_map_eq_apply_left 𝔪
     (eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq) (manifoldMorseIndex_lt hp hq)
-    (DGRightModuleCat.isDGRightModule 𝓕) hsurj
+    (DGRightModuleCat.isDGRightModule 𝓕) (fun β hβ hdβ ↦ exists_op_m_smul_add_eq_of_le
+      (j := -3) (by norm_num)
+      (by simpa [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq] using hβ) hdβ)
     (sub_mem hu (Submodule.smul_mem _ r hg)) (u := u - r • g)
     (by rw [map_sub, map_smul, hDu, hDg, smul_zero, sub_zero]) (γ := e)
     (by rw [Pi.sub_apply, Pi.smul_apply, hgp, ← he, add_sub_cancel_left])
