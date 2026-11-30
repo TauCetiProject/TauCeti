@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteSpan
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Parametric
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Topology.VectorBundle.Trivialization
@@ -30,6 +31,11 @@ set, while retaining regular, finitely many zeros when the base and fiber dimens
 On a complex base, the real theorem applies to the underlying real structure via
 `IsManifold.restrictScalars_of_ne_zero`, retaining both smoothness and regularity of the zeros.
 The examples check this on compact complex manifolds and native complex line subbundles.
+
+Restriction to an open subset commutes with the affine family
+(`ContMDiffSection.affineFamily_restrict`), and the linearization of a restricted section is
+the original linearization composed with the derivative of the inclusion
+(`TauCeti.sectionLinearization_restrict`).
 
 The density and residual avoidance lemmas require only a nonzero perturbation direction at each
 avoided point. The existence results require a nontrivial model fiber, since every section of a
@@ -436,5 +442,65 @@ theorem exists_contMDiffSection_regular_finite_zero_forall_mem_ne_zero [ENat.LEI
   exact ⟨affineFamily 0 s a, TauCeti.isRegularSectionParameter_iff.mp ha.1, ha.2, hS⟩
 
 end Real
+
+end TauCeti
+
+/-! ### Restriction to an open subset -/
+
+namespace ContMDiffSection
+
+variable {n : ℕ∞ω} {X H M F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ X H}
+  [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  {ι : Type*} [Fintype ι]
+
+/-- Restricting the affine family to an open subset gives the affine family of the
+restrictions. -/
+theorem affineFamily_restrict (U : TopologicalSpace.Opens M) (s₀ : ContMDiffSection I F n V)
+    (s : ι → ContMDiffSection I F n V) (a : ι → ℝ) :
+    affineFamily (s₀.restrict U) (fun i ↦ (s i).restrict U) a =
+      (affineFamily s₀ s a).restrict U := by
+  ext x
+  have hread (t : ContMDiffSection I F n V) : t.restrict U x = t x.val := t.restrict_apply U x
+  simp only [affineFamily_apply, hread]
+  -- The left side is computed in the fibre of the pullback bundle over `x`, the right side in
+  -- `V x.val`; their additive and scalar structures agree by definition of the pullback fibre.
+  rfl
+
+end ContMDiffSection
+
+namespace TauCeti
+
+variable {𝕜 X M F : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [TopologicalSpace M] [ChartedSpace X M]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle 𝕜 F V] {n : ℕ∞ω}
+
+/-- The linearization of the restriction of a `C^n` section, `n ≠ 0`, to an open subset is
+the linearization of the section composed with the derivative of the inclusion. -/
+theorem sectionLinearization_restrict (hn : n ≠ 0) (U : TopologicalSpace.Opens M)
+    (s : ContMDiffSection 𝓘(𝕜, X) F n V) (x : U) :
+    sectionLinearization (F := F) 𝓘(𝕜, X) id (s.restrict U) x =
+      (sectionLinearization (F := F) 𝓘(𝕜, X) id s x.val).comp
+        (mfderiv 𝓘(𝕜, X) 𝓘(𝕜, X) Subtype.val x) := by
+  have hc := (contMDiffAt_totalSpace_iff.mp (s.contMDiff x.val)).2.mdifferentiableAt hn
+  have hval : MDifferentiableAt 𝓘(𝕜, X) 𝓘(𝕜, X) Subtype.val x :=
+    (contMDiff_subtypeVal (n := n) x).mdifferentiableAt hn
+  rw [← sectionLinearization_comp (b := id) (s := s) hval hc, sectionLinearization_def,
+    sectionLinearization_def]
+  ext v
+  have hread (y : U) : s.restrict U y = s y.val := s.restrict_apply U y
+  simp only [ContinuousLinearMap.comp_apply, trivializationAt,
+    FiberBundle.pullback_trivializationAt', Trivialization.pullback_apply,
+    Trivialization.pullback_symmL_apply, hread, id_eq, Function.comp_apply]
+  -- Both sides now use the trivialization at `x.val`; they differ only in how the tangent
+  -- spaces of `U` and of `M` at `x` are written, which are the same model space `X`.
+  rfl
 
 end TauCeti

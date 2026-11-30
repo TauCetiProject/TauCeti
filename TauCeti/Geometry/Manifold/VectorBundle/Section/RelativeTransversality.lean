@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Generic
-public import TauCeti.Topology.VectorBundle.FiberNorm
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import TauCeti.Topology.FiberBundle.Separation
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 
@@ -16,14 +14,18 @@ import Mathlib.Geometry.Manifold.PartitionOfUnity
 
 A smooth section of a finite-rank real bundle on a compact smooth manifold without boundary can
 be made transverse to zero while agreeing with the original section near a closed set on which
-it is nonvanishing. The difference can be kept in any open neighbourhood of the zero section,
-in particular any prescribed uniform ball for a continuous fibre norm. If the fibre rank equals
-the base dimension, the resulting section has finitely many zeros.
+it is nonvanishing. The difference can be kept in any open neighbourhood of the zero section.
+If the fibre rank equals the base dimension, the resulting section has finitely many zeros.
 
 A smooth cutoff vanishes near the prescribed set and is one near the original zero set. The
 cutoff times a finite spanning family is still spanning on the open positive locus of the
 cutoff. A regular parameter there gives regular zeros on the entire manifold, since on the
 complement the perturbation vanishes and the original section has no zeros.
+
+## References
+
+* M. W. Hirsch, *Differential Topology*, Chapter 3 (relative transversality).
+* V. Guillemin, A. Pollack, *Differential Topology*, Chapter 2, §3 (the Extension Theorem).
 -/
 
 public section
@@ -39,23 +41,6 @@ variable {X M F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V]
-
-private theorem sectionLinearization_restrict (U : Opens M)
-    (s : ContMDiffSection 𝓘(ℝ, X) F ∞ V) (x : U) :
-    sectionLinearization (F := F) 𝓘(ℝ, X) id (s.restrict U) x =
-      (sectionLinearization (F := F) 𝓘(ℝ, X) id s x.val).comp
-        (mfderiv 𝓘(ℝ, X) 𝓘(ℝ, X) Subtype.val x) := by
-  have hc := (contMDiffAt_totalSpace_iff.mp (s.contMDiff x.val)).2.mdifferentiableAt (by simp)
-  have hval : MDifferentiableAt 𝓘(ℝ, X) 𝓘(ℝ, X) Subtype.val x :=
-    (contMDiff_subtypeVal (n := ∞) x).mdifferentiableAt (by simp)
-  rw [← sectionLinearization_comp (b := id) (s := s) hval hc]
-  rw [sectionLinearization_def, sectionLinearization_def]
-  ext v
-  have hread (y : U) : s.restrict U y = s y.val := s.restrict_apply U y
-  simp only [ContinuousLinearMap.comp_apply, trivializationAt,
-    FiberBundle.pullback_trivializationAt', Trivialization.pullback_apply,
-    Trivialization.pullback_symmL_apply, hread, id_eq, comp_apply]
-  rfl
 
 variable [IsManifold 𝓘(ℝ, X) ∞ M]
 
@@ -83,19 +68,14 @@ private theorem dense_regular_cutoffAffineFamily [SecondCountableTopology M] {ι
   let y : U := ⟨x, by
     by_contra hy
     exact hsupport a x hy hx⟩
-  have heq : (⇑(affineFamily (s₀.restrict U) (fun i ↦ (t i).restrict U) a)) =
-      ⇑((affineFamily s₀ t a).restrict U) := by
-    funext z
-    simp only [affineFamily_apply, hread]
-    rfl
-  have hr := (isRegularSectionParameter_iff.mp ha) y
-  change affineFamily (s₀.restrict U) (fun i ↦ (t i).restrict U) a y = 0 → _ at hr
-  have hy : (affineFamily s₀ t a).restrict U y = 0 := (hread _ y).trans hx
-  have hr' := hr (heq ▸ hy)
-  change Surjective (sectionLinearization (F := F) 𝓘(ℝ, X) id
-    (affineFamily (s₀.restrict U) (fun i ↦ (t i).restrict U) a) y) at hr'
-  rw [heq, sectionLinearization_restrict] at hr'
-  exact Surjective.of_comp hr'
+  -- `isRegularSectionParameter_iff` states regularity through the pair projections
+  -- `(y, a).1` and `(y, a).2`; the type ascription only beta-reduces them.
+  have hr : affineFamily (s₀.restrict U) (fun i ↦ (t i).restrict U) a y = 0 →
+      Surjective (sectionLinearization (F := F) 𝓘(ℝ, X) id
+        (affineFamily (s₀.restrict U) (fun i ↦ (t i).restrict U) a) y) :=
+    (isRegularSectionParameter_iff.mp ha) y
+  rw [affineFamily_restrict, sectionLinearization_restrict (by simp)] at hr
+  exact Surjective.of_comp (hr ((hread _ y).trans hx))
 
 end FiniteDimensionalBase
 
@@ -137,7 +117,7 @@ theorem exists_contMDiffSection_eventuallyEq_regular
     intro hz
     exact hx (by rw [(hρ1.filter_mono (nhds_le_nhdsSet hz)).self_of_nhds]; exact zero_lt_one)
   have hspan (x : M) (hx : 0 < ρ x) : Submodule.span ℝ (range fun i ↦ u i x) = ⊤ := by
-    change Submodule.span ℝ (range fun i ↦ ρ x • t i x) = ⊤
+    simp only [u, ContMDiffSection.coeFn_mk]
     rw [← Set.smul_set_range, Submodule.span_smul_eq_of_isUnit _ _ (ne_of_gt hx).isUnit, ht x]
   let W' := {z : M × (Fin m → ℝ) | TotalSpace.mk' F z.1 (affineFamily 0 u z.2 z.1) ∈ W}
   have hW' : IsOpen W' := hW.preimage (contMDiff_affineFamily 0 u).continuous
@@ -154,21 +134,5 @@ theorem exists_contMDiffSection_eventuallyEq_regular
   have h := hNA (show (x, a) ∈ N ×ˢ A from ⟨hN (mem_univ x), haA⟩)
   simpa only [W', mem_ofPred_eq, affineFamily_apply, coe_zero, Pi.zero_apply, zero_add,
     add_sub_cancel_left] using h
-
-/-- The relative transverse perturbation can be chosen arbitrarily small for any continuous
-fibre norm or seminorm. If fibre rank equals the base dimension, its zero set is finite. -/
-theorem exists_contMDiffSection_eventuallyEq_regular_of_isContinuousFiberNorm
-    (s₀ : ContMDiffSection 𝓘(ℝ, X) F ∞ V) {K : Set M} (hK : IsClosed K)
-    (hK₀ : ∀ x ∈ K, s₀ x ≠ 0) {ν : ∀ x, Seminorm ℝ (V x)}
-    (hν : IsContinuousFiberNorm F V ν) {ε : ℝ} (hε : 0 < ε) :
-    ∃ s : ContMDiffSection 𝓘(ℝ, X) F ∞ V, (∀ᶠ x in 𝓝ˢ K, s x = s₀ x) ∧
-      (∀ x, ν x (s x - s₀ x) < ε) ∧
-      (∀ x, s x = 0 → Surjective (sectionLinearization (F := F) 𝓘(ℝ, X) id s x)) ∧
-      (Module.finrank ℝ X = Module.finrank ℝ F → {x | s x = 0}.Finite) :=
-  exists_contMDiffSection_eventuallyEq_regular s₀ hK hK₀
-    (W := {p | ν p.proj p.snd < ε}) (isOpen_lt hν.continuous_totalSpace continuous_const)
-    (fun x ↦ by
-      change ν x 0 < ε
-      rwa [map_zero])
 
 end TauCeti
