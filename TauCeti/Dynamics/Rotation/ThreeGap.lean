@@ -42,10 +42,12 @@ Finally it describes the multiset of gaps through two return indices. `returnPos
 least natural number `n` with `Int.fract (n * α) = etaPos α N`, and `returnNeg α N` is the least
 with `Int.fract (n * α) = 1 - etaNeg α N`. For `0 < N` they are indices below `N`:
 `returnNeg α N` is the least index of the largest point, and `returnPos α N` is the least index
-of the least positive point when there are at least two points. When the first `N` points are
-distinct and `2 ≤ N`, the multiset `gaps α N` is the sum of three blocks: `N - returnPos α N`
-copies of `etaPos α N`, `N - returnNeg α N` copies of `etaNeg α N` and
-`returnPos α N + returnNeg α N - N` copies of `etaPos α N + etaNeg α N`. The sizes of the blocks
+of the least positive point when there are at least two points. Write `K = #(orbitFract α N)`
+for the number of points: the first `N` points are already the points of index below `K`, and
+these are distinct (`K = N` when the first `N` points are distinct, for instance for irrational
+`α`). When `2 ≤ K`, the multiset `gaps α N` is the sum of three blocks: `K - returnPos α N`
+copies of `etaPos α N`, `K - returnNeg α N` copies of `etaNeg α N` and
+`returnPos α N + returnNeg α N - K` copies of `etaPos α N + etaNeg α N`. The sizes of the blocks
 are not the multiplicities of the lengths in general, because the blocks of two equal lengths
 add: for `α = 2 / 5` and `N = 4`, both `etaPos α N` and `etaNeg α N` are `1 / 5`, a gap that
 occurs three times, in blocks of sizes `1` and `2`. When moreover `etaPos α N ≠ etaNeg α N`, the
@@ -70,8 +72,8 @@ All declarations are in the namespace `TauCeti.Rotation`.
 * `card_orbitFract_ratCast`: for `α = q` rational there are `min N q.den` points.
 * `card_orbitFract_eq_iff`: there are `N` points exactly when the points of index below `N` are
   distinct.
-* `orbitFract_val`: when the first `N` points are distinct, the multiset of the points is the
-  image of the indices below `N`.
+* `orbitFract_card_orbitFract`, `card_orbitFract_card_orbitFract`: the first `N` points are the
+  points of index below `#(orbitFract α N)`, and these are distinct.
 * `card_gaps`: there are as many gaps as points.
 * `sum_gaps`: for `0 < N` the gaps sum to `1`.
 * `mem_gaps_iff_exists`: the gaps in terms of the points.
@@ -88,13 +90,14 @@ All declarations are in the namespace `TauCeti.Rotation`.
 * `etaPos_le_fract_sub_fract`, `etaNeg_le_fract_sub_fract`: for indices `i ≤ j < N`, the points
   of index `i` and `j` are at least `etaPos α N` apart when the point of index `j` is the
   larger, and at least `etaNeg α N` apart when it is the smaller.
-* `returnPos_def`, `returnNeg_def`: the return indices as infima of sets of natural numbers.
 * `fract_returnPos_mul`, `fract_returnNeg_mul`: the points of index `returnPos α N` and
   `returnNeg α N` are `etaPos α N` and `1 - etaNeg α N`.
 * `returnPos_le`, `returnNeg_le`, `returnPos_lt`, `returnNeg_lt`: the return indices are at most
   every index of their points, and for `0 < N` they are below `N`.
 * `returnPos_zero`, `returnNeg_zero`, `returnPos_one`, `returnNeg_one`: for `N = 0` and `N = 1`
   the return indices are `0`.
+* `eq_returnPos_iff`, `eq_returnNeg_iff`: they are the only indices below `#(orbitFract α N)`
+  of their points; when the first `N` points are distinct, the only indices below `N`.
 * `returnPos_eq_of_irrational`, `returnNeg_eq_of_irrational`: for irrational `α` they are the
   only indices of their points.
 * `sub_eq_etaPos_of_add_lt`, `sub_eq_etaNeg_of_le`, `sub_eq_etaPos_add_etaNeg`: the gap from
@@ -111,21 +114,20 @@ All declarations are in the namespace `TauCeti.Rotation`.
 * `card_toFinset_gaps_le_three`: **the three-gap theorem**. For every real `α` and every `N`
   there are at most three distinct gap lengths.
 * `toFinset_gaps_eq_of_card_eq_three`: when exactly three lengths occur, they are these three.
-* `le_returnPos_add_returnNeg`: when the first `N` points are distinct and `2 ≤ N`, the return
-  indices add up to at least `N`.
-* `gaps_eq_map_range`: when the first `N` points are distinct and `2 ≤ N`, the multiset of gaps
-  is the image of the indices `n < N` under the gap from the point of index `n`, which is
-  `etaPos α N` if `n + returnPos α N < N`, otherwise `etaNeg α N` if `returnNeg α N ≤ n`, and
-  otherwise `etaPos α N + etaNeg α N`.
-* `gaps_eq_replicate_add`: **the three blocks**. When the first `N` points are distinct and
-  `2 ≤ N`, the multiset of gaps is the sum of `N - returnPos α N` copies of `etaPos α N`,
-  `N - returnNeg α N` copies of `etaNeg α N` and `returnPos α N + returnNeg α N - N` copies of
-  `etaPos α N + etaNeg α N`. The blocks of two equal lengths add.
+* `le_returnPos_add_returnNeg`: with `K = #(orbitFract α N)` points and `2 ≤ K`, the return
+  indices add up to at least `K`.
+* `gaps_eq_map_range`: when `2 ≤ K`, the multiset of gaps is the image of the indices `n < K`
+  under the gap from the point of index `n`, which is `etaPos α N` if `n + returnPos α N < K`,
+  otherwise `etaNeg α N` if `returnNeg α N ≤ n`, and otherwise `etaPos α N + etaNeg α N`.
+* `gaps_eq_replicate_add`: **the three blocks**. When `2 ≤ K`, the multiset of gaps is the sum
+  of `K - returnPos α N` copies of `etaPos α N`, `K - returnNeg α N` copies of `etaNeg α N` and
+  `returnPos α N + returnNeg α N - K` copies of `etaPos α N + etaNeg α N`. The blocks of two
+  equal lengths add.
 * `etaPos_ne_etaNeg`: for irrational `α`, the lengths `etaPos α N` and `etaNeg α N` differ.
 * `count_etaPos_gaps`, `count_etaNeg_gaps`, `count_etaPos_add_etaNeg_gaps`: **the
-  multiplicities**. When the first `N` points are distinct, the three lengths occur
-  `N - returnPos α N`, `N - returnNeg α N` and `returnPos α N + returnNeg α N - N` times; the
-  first two need `etaPos α N ≠ etaNeg α N`, and the first and the last need `2 ≤ N`.
+  multiplicities**. The three lengths occur `K - returnPos α N`, `K - returnNeg α N` and
+  `returnPos α N + returnNeg α N - K` times; the first two need `etaPos α N ≠ etaNeg α N`, and
+  the first and the last need `2 ≤ K`.
 * `count_etaPos_gaps_of_irrational`, `count_etaNeg_gaps_of_irrational`,
   `count_etaPos_add_etaNeg_gaps_of_irrational`: the three multiplicities for irrational `α`.
 
@@ -212,31 +214,52 @@ theorem card_orbitFract_eq_iff :
     #(orbitFract α N) = N ↔ Set.InjOn (fun n : ℕ => Int.fract (n * α)) (Set.Iio N) := by
   rw [← coe_range, ← card_image_iff, card_range, orbitFract]
 
-/-- When the first `N` points are distinct, the multiset of the points of the orbit is the image
-of the indices below `N`: each point has exactly one index below `N`. -/
-theorem orbitFract_val (h : #(orbitFract α N) = N) :
-    (orbitFract α N).val = (Multiset.range N).map fun n : ℕ => Int.fract (n * α) := by
-  rw [orbitFract, image_val_of_injOn (by rw [coe_range]; exact card_orbitFract_eq_iff.1 h),
-    range_val]
-
 /-- For irrational `α`, the first `N` points of the orbit are distinct. -/
 theorem card_orbitFract_of_irrational (hα : Irrational α) (N : ℕ) : #(orbitFract α N) = N := by
   rw [orbitFract, card_image_of_injective _ hα.injective_fract_natCast_mul, card_range]
 
+/-- For a rational number `q`, the points of index below `min N q.den` are already all the first
+`N` points, since the point of index `n` is that of index `n % q.den`. -/
+private theorem orbitFract_ratCast_min_den (q : ℚ) (N : ℕ) :
+    orbitFract (q : ℝ) (min N q.den) = orbitFract (q : ℝ) N := by
+  refine Subset.antisymm (orbitFract_mono _ (min_le_left _ _)) (fun x hx => ?_)
+  obtain ⟨n, hn, rfl⟩ := mem_orbitFract.1 hx
+  exact mem_orbitFract.2 ⟨n % q.den,
+    lt_min ((Nat.mod_le _ _).trans_lt hn) (Nat.mod_lt _ q.den_pos),
+    (Int.fract_natCast_mul_ratCast_eq_iff q).2 (Nat.mod_modEq _ _)⟩
+
 /-- For a rational number `q`, the orbit of `0` under the rotation by `q` has `q.den` points, so
 its first `N` points are `min N q.den` in number. -/
 theorem card_orbitFract_ratCast (q : ℚ) (N : ℕ) : #(orbitFract (q : ℝ) N) = min N q.den := by
-  have key : orbitFract (q : ℝ) N = orbitFract (q : ℝ) (min N q.den) := by
-    refine Subset.antisymm (fun x hx => ?_) (orbitFract_mono _ (min_le_left _ _))
-    obtain ⟨n, hn, rfl⟩ := mem_orbitFract.1 hx
-    exact mem_orbitFract.2 ⟨n % q.den,
-      lt_min ((Nat.mod_le _ _).trans_lt hn) (Nat.mod_lt _ q.den_pos),
-      (Int.fract_natCast_mul_ratCast_eq_iff q).2 (Nat.mod_modEq _ _)⟩
-  rw [key, orbitFract, card_image_of_injOn, card_range]
+  rw [← orbitFract_ratCast_min_den, orbitFract, card_image_of_injOn, card_range]
   intro m hm n hn h
   have hm' : m < q.den := (mem_range.1 (mem_coe.1 hm)).trans_le (min_le_right _ _)
   have hn' : n < q.den := (mem_range.1 (mem_coe.1 hn)).trans_le (min_le_right _ _)
   exact ((Int.fract_natCast_mul_ratCast_eq_iff q).1 h).eq_of_lt_of_lt hm' hn'
+
+/-- The first `N` points are already the points of index below `#(orbitFract α N)`. Either the
+points of index below `N` are distinct, or two of them agree and `α` is rational, and then the
+orbit repeats after its first `#(orbitFract α N)` points. -/
+theorem orbitFract_card_orbitFract (α : ℝ) (N : ℕ) :
+    orbitFract α #(orbitFract α N) = orbitFract α N := by
+  by_cases h : #(orbitFract α N) = N
+  · rw [h]
+  -- Two indices `i ≠ j` below `N` have the same point, so `α = z / (i - j)` for an integer `z`.
+  obtain ⟨i, -, j, -, hij, hne⟩ : ∃ i ∈ Set.Iio N, ∃ j ∈ Set.Iio N,
+      Int.fract (i * α) = Int.fract (j * α) ∧ i ≠ j := by
+    simpa [Set.InjOn] using mt card_orbitFract_eq_iff.2 h
+  obtain ⟨z, hz⟩ := Int.fract_eq_fract.1 hij
+  have hq : ((z / ((i : ℚ) - j) : ℚ) : ℝ) = α := by
+    push_cast
+    rw [div_eq_iff (sub_ne_zero.2 (Nat.cast_injective.ne hne))]
+    linear_combination -hz
+  rw [← hq, card_orbitFract_ratCast, orbitFract_ratCast_min_den]
+
+/-- There are `#(orbitFract α N)` points of index below `#(orbitFract α N)`: these points are
+distinct. -/
+theorem card_orbitFract_card_orbitFract (α : ℝ) (N : ℕ) :
+    #(orbitFract α #(orbitFract α N)) = #(orbitFract α N) := by
+  rw [orbitFract_card_orbitFract]
 
 /-- For `0 < N`, the sorted list of the points starts with `0`. -/
 theorem sort_orbitFract (α : ℝ) (hN : 0 < N) :
@@ -282,6 +305,10 @@ theorem gaps_zero (α : ℝ) : gaps α 0 = 0 := by
 theorem gaps_one (α : ℝ) : gaps α 1 = {1} := by
   simp [gaps_eq_coe]
 
+/-- The gaps of the first `N` points are those of the points of index below `#(orbitFract α N)`. -/
+private theorem gaps_card_orbitFract (α : ℝ) (N : ℕ) : gaps α #(orbitFract α N) = gaps α N := by
+  rw [gaps_eq_coe, gaps_eq_coe, orbitFract_card_orbitFract]
+
 /-- For `0 < N`, the gaps sum to `1`, the length of the circle. -/
 theorem sum_gaps (α : ℝ) (hN : 0 < N) : (gaps α N).sum = 1 := by
   rw [gaps_eq_coe, Multiset.sum_coe, sort_orbitFract α hN, List.tail_cons,
@@ -310,7 +337,9 @@ private theorem gaps_eq_map_val {F : ℝ → ℝ}
     · have h1 := hs.sortedLE.isGreatest_getElem_of_not_succ_lt hi h'
       rw [← hset] at h1
       rw [dite_eq_right h', (hF _ hmem).2 h1]
-  rw [gaps_eq_coe, ← hl, key, ← Multiset.map_coe, hl, sort_eq]
+  -- Transport `key` to multisets, then read the sorted list of the points as a multiset.
+  calc gaps α N = ((l.map F : List ℝ) : Multiset ℝ) := by rw [gaps_eq_coe, ← hl, key]
+    _ = (orbitFract α N).val.map F := by rw [← Multiset.map_coe, hl, sort_eq]
 
 /-- The gaps in terms of the points: a real number `g` is a gap exactly when, for some point `y`,
 either `g = z - y` for the least point `z` above `y`, or `y` is the largest point and
@@ -332,7 +361,8 @@ theorem mem_gaps_iff_exists {g : ℝ} :
         (IsGreatest (orbitFract α N : Set ℝ) y → F y = 1 - y) := by
     refine fun y _ => ⟨fun z hz => ?_, fun hy => ?_⟩
     · have h : (t y).Nonempty := ⟨z, mem_filter.2 ⟨mem_coe.1 hz.1.1, hz.1.2⟩⟩
-      rw [show F y = (t y).min' h - y from dite_eq_left h, (ht y h).unique hz]
+      simp only [F]
+      rw [dite_eq_left h, (ht y h).unique hz]
     · exact dite_eq_right fun ⟨x, hx⟩ =>
         not_lt.2 (hy.2 (mem_coe.2 (mem_filter.1 hx).1)) (mem_filter.1 hx).2
   rw [gaps_eq_map_val hF, Multiset.mem_map]
@@ -367,6 +397,14 @@ theorem etaPos_def (α : ℝ) (N : ℕ) :
 
 theorem etaNeg_def (α : ℝ) (N : ℕ) :
     etaNeg α N = 1 - sSup ((orbitFract α N : Finset ℝ) : Set ℝ) := (rfl)
+
+private theorem etaPos_card_orbitFract (α : ℝ) (N : ℕ) :
+    etaPos α #(orbitFract α N) = etaPos α N := by
+  rw [etaPos_def, etaPos_def, orbitFract_card_orbitFract]
+
+private theorem etaNeg_card_orbitFract (α : ℝ) (N : ℕ) :
+    etaNeg α #(orbitFract α N) = etaNeg α N := by
+  rw [etaNeg_def, etaNeg_def, orbitFract_card_orbitFract]
 
 /-- With fewer than two points there is no positive point, and `etaPos α N` is `0`. -/
 theorem etaPos_of_card_lt_two (h : #(orbitFract α N) < 2) : etaPos α N = 0 := by
@@ -480,19 +518,23 @@ noncomputable def returnPos (α : ℝ) (N : ℕ) : ℕ :=
 noncomputable def returnNeg (α : ℝ) (N : ℕ) : ℕ :=
   sInf {n : ℕ | Int.fract (n * α) = 1 - etaNeg α N}
 
-theorem returnPos_def (α : ℝ) (N : ℕ) :
-    returnPos α N = sInf {n : ℕ | Int.fract (n * α) = etaPos α N} := (rfl)
+private theorem returnPos_card_orbitFract (α : ℝ) (N : ℕ) :
+    returnPos α #(orbitFract α N) = returnPos α N := by
+  rw [returnPos, returnPos, etaPos_card_orbitFract]
 
-theorem returnNeg_def (α : ℝ) (N : ℕ) :
-    returnNeg α N = sInf {n : ℕ | Int.fract (n * α) = 1 - etaNeg α N} := (rfl)
+private theorem returnNeg_card_orbitFract (α : ℝ) (N : ℕ) :
+    returnNeg α #(orbitFract α N) = returnNeg α N := by
+  rw [returnNeg, returnNeg, etaNeg_card_orbitFract]
 
 /-- The index `returnPos α N` is at most every index of the point `etaPos α N`. -/
-theorem returnPos_le {n : ℕ} (h : Int.fract (n * α) = etaPos α N) : returnPos α N ≤ n :=
-  Nat.sInf_le h
+theorem returnPos_le {n : ℕ} (h : Int.fract (n * α) = etaPos α N) : returnPos α N ≤ n := by
+  rw [returnPos]
+  exact Nat.sInf_le h
 
 /-- The index `returnNeg α N` is at most every index of the point `1 - etaNeg α N`. -/
-theorem returnNeg_le {n : ℕ} (h : Int.fract (n * α) = 1 - etaNeg α N) : returnNeg α N ≤ n :=
-  Nat.sInf_le h
+theorem returnNeg_le {n : ℕ} (h : Int.fract (n * α) = 1 - etaNeg α N) : returnNeg α N ≤ n := by
+  rw [returnNeg]
+  exact Nat.sInf_le h
 
 /-- For `0 < N`, the point `etaPos α N` has an index below `N`: an index of the least positive
 point when the orbit has at least two points, and the index `0` otherwise. -/
@@ -510,6 +552,7 @@ private theorem exists_lt_fract_eq_one_sub_etaNeg (α : ℝ) (hN : 0 < N) :
 /-- The point of index `returnPos α N` is `etaPos α N`. -/
 @[simp]
 theorem fract_returnPos_mul (α : ℝ) (N : ℕ) : Int.fract (returnPos α N * α) = etaPos α N := by
+  rw [returnPos]
   refine Nat.sInf_mem (s := {n : ℕ | Int.fract (n * α) = etaPos α N}) ?_
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · exact ⟨0, by simp [etaPos_of_card_lt_two (α := α) (N := 0) (by simp)]⟩
@@ -520,6 +563,7 @@ theorem fract_returnPos_mul (α : ℝ) (N : ℕ) : Int.fract (returnPos α N * �
 @[simp]
 theorem fract_returnNeg_mul (α : ℝ) (N : ℕ) :
     Int.fract (returnNeg α N * α) = 1 - etaNeg α N := by
+  rw [returnNeg]
   refine Nat.sInf_mem (s := {n : ℕ | Int.fract (n * α) = 1 - etaNeg α N}) ?_
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · exact ⟨0, by simp⟩
@@ -564,13 +608,35 @@ theorem returnNeg_eq_of_irrational (hα : Irrational α) {n : ℕ}
     (h : Int.fract (n * α) = 1 - etaNeg α N) : returnNeg α N = n :=
   hα.injective_fract_natCast_mul ((fract_returnNeg_mul α N).trans h.symm)
 
+/-- The index `returnPos α N` is the only index below `#(orbitFract α N)` of the point
+`etaPos α N`. When the first `N` points are distinct, this is every index below `N`. -/
+theorem eq_returnPos_iff {n : ℕ} (hn : n < #(orbitFract α N)) :
+    n = returnPos α N ↔ Int.fract (n * α) = etaPos α N := by
+  refine ⟨fun h => h ▸ fract_returnPos_mul α N, fun h => ?_⟩
+  have hinj := card_orbitFract_eq_iff.1 (card_orbitFract_card_orbitFract α N)
+  rw [← returnPos_card_orbitFract]
+  refine hinj (Set.mem_Iio.2 hn) (Set.mem_Iio.2 (returnPos_lt α (by omega))) ?_
+  dsimp only
+  rw [fract_returnPos_mul, etaPos_card_orbitFract, h]
+
+/-- The index `returnNeg α N` is the only index below `#(orbitFract α N)` of the point
+`1 - etaNeg α N`. When the first `N` points are distinct, this is every index below `N`. -/
+theorem eq_returnNeg_iff {n : ℕ} (hn : n < #(orbitFract α N)) :
+    n = returnNeg α N ↔ Int.fract (n * α) = 1 - etaNeg α N := by
+  refine ⟨fun h => h ▸ fract_returnNeg_mul α N, fun h => ?_⟩
+  have hinj := card_orbitFract_eq_iff.1 (card_orbitFract_card_orbitFract α N)
+  rw [← returnNeg_card_orbitFract]
+  refine hinj (Set.mem_Iio.2 hn) (Set.mem_Iio.2 (returnNeg_lt α (by omega))) ?_
+  dsimp only
+  rw [fract_returnNeg_mul, etaNeg_card_orbitFract, h]
+
 /-! ### The three-gap theorem
 
 Let `r` be an index of the least positive point `etaPos α N`, and `s` an index of the largest
 point `1 - etaNeg α N`. The gap from a point `x` to the next point `y` above it is `etaPos α N`
 if `x` has an index `n` with `n + r < N`, and it is `etaNeg α N` if `x` has an index `n` with
 `s ≤ n < N`. If neither holds for any index of `x` and any such `r` and `s`, the gap is
-`etaPos α N + etaNeg α N`; no index `m` of `y` then has `returnPos α N ≤ m`, since `x` would
+`etaPos α N + etaNeg α N`; no index `m < N` of `y` then has `returnPos α N ≤ m`, since `x` would
 have the index `m - returnPos α N`. For an index `n < N` of `x` it is enough to test the two
 return indices, which are the least such `r` and `s`: this is `sub_eq_ite_of_isLeast`. -/
 
@@ -763,9 +829,9 @@ theorem sub_eq_etaPos_add_etaNeg {n : ℕ} {y : ℝ}
   have hns : n < returnNeg α N := hs _ hs'
   have hnr : N ≤ n + returnPos α N := hr _ hr'
   have hx := fract_natCast_mul_mem_orbitFract α (hns.trans hsN)
-  -- No index `m` of `y` has `returnPos α N ≤ m`: the point of index `n` would have the index
-  -- `m - returnPos α N` too, and the point of index
-  -- `returnNeg α N - (n - (m - returnPos α N))` would be the largest point.
+  -- The index `m < N` of `y` is below `returnPos α N` (indices of `y` from `N` on need not be):
+  -- otherwise the point of index `n` would have the index `m - returnPos α N` too, and the point
+  -- of index `returnNeg α N - (n - (m - returnPos α N))` would be the largest point.
   have hmr : m < returnPos α N := by
     by_contra hC
     have h := fract_natCast_sub_mul_eq_of_isLeast hr' (not_lt.1 hC) hm hx hy
@@ -835,18 +901,21 @@ theorem toFinset_gaps_eq_of_card_eq_three (h : #(gaps α N).toFinset = 3) :
 
 /-! ### The multiplicities
 
-Assume that the first `N` points are distinct and that `2 ≤ N`. By `sub_eq_ite_of_isLeast`, the
-gap from the point of index `n < N` is `etaPos α N` for the `N - returnPos α N` indices with
-`n + returnPos α N < N`, it is `etaNeg α N` for the `N - returnNeg α N` indices with
-`returnNeg α N ≤ n < N`, and it is `etaPos α N + etaNeg α N` for the other
-`returnPos α N + returnNeg α N - N` indices `n < N`. So the multiset of gaps is the sum of three
-blocks of these sizes. Two of the three lengths can be equal, and their blocks then add. When
-`etaPos α N ≠ etaNeg α N`, as for irrational `α`, the three lengths are distinct and the sizes of
-the blocks are their multiplicities. -/
+Write `K = #(orbitFract α N)` for the number of points; the points of index below `K` are
+distinct, and they are all the first `N` points (`orbitFract_card_orbitFract`), so that the gaps,
+the two lengths and the two return indices at `N` are those at `K`. Assume `2 ≤ K`. By
+`sub_eq_ite_of_isLeast` at `K`, the gap from the point of index `n < K` is `etaPos α N` for the
+`K - returnPos α N` indices with `n + returnPos α N < K`, it is `etaNeg α N` for the
+`K - returnNeg α N` indices with `returnNeg α N ≤ n < K`, and it is `etaPos α N + etaNeg α N` for
+the other `returnPos α N + returnNeg α N - K` indices `n < K`. So the multiset of gaps is the sum
+of three blocks of these sizes. Two of the three lengths can be equal, and their blocks then add.
+When `etaPos α N ≠ etaNeg α N`, as for irrational `α`, the three lengths are distinct and the
+sizes of the blocks are their multiplicities. For irrational `α`, `K = N`.
 
-/-- When the first `N` points are distinct and `2 ≤ N`, the two return indices add up to at
-least `N`. -/
-theorem le_returnPos_add_returnNeg (hN : 2 ≤ N) (h : #(orbitFract α N) = N) :
+The proofs are first made when the first `N` points are distinct, `K = N`, and then carried over
+to every `N` through `K`. -/
+
+private theorem le_returnPos_add_returnNeg_of_card_eq (hN : 2 ≤ N) (h : #(orbitFract α N) = N) :
     N ≤ returnPos α N + returnNeg α N := by
   have hcard : 2 ≤ #(orbitFract α N) := h.symm ▸ hN
   have hr := fract_returnPos_mul α N
@@ -874,17 +943,20 @@ theorem le_returnPos_add_returnNeg (hN : 2 ≤ N) (h : #(orbitFract α N) = N) :
     rw [h4, Nat.cast_zero, zero_mul, Int.fract_zero] at hr
     linarith
 
-/-- When the first `N` points are distinct and `2 ≤ N`, the multiset of gaps is the image of the
-indices `n < N` under the gap from the point of index `n`: this gap is `etaPos α N` if
-`n + returnPos α N < N`, otherwise `etaNeg α N` if `returnNeg α N ≤ n`, and otherwise
-`etaPos α N + etaNeg α N`. -/
-theorem gaps_eq_map_range (hN : 2 ≤ N) (h : #(orbitFract α N) = N) :
+/-- When there are at least two points, the two return indices add up to at least the number
+`#(orbitFract α N)` of points. -/
+theorem le_returnPos_add_returnNeg (hN : 2 ≤ #(orbitFract α N)) :
+    #(orbitFract α N) ≤ returnPos α N + returnNeg α N := by
+  have := le_returnPos_add_returnNeg_of_card_eq hN (card_orbitFract_card_orbitFract α N)
+  rwa [returnPos_card_orbitFract, returnNeg_card_orbitFract] at this
+
+private theorem gaps_eq_map_range_of_card_eq (hN : 2 ≤ N) (h : #(orbitFract α N) = N) :
     gaps α N = (Multiset.range N).map fun n =>
       if n + returnPos α N < N then etaPos α N
       else if returnNeg α N ≤ n then etaNeg α N else etaPos α N + etaNeg α N := by
   have hinj := card_orbitFract_eq_iff.1 h
   have hsN := returnNeg_lt α (N := N) (by omega)
-  have hrs := le_returnPos_add_returnNeg hN h
+  have hrs := le_returnPos_add_returnNeg_of_card_eq hN h
   -- The function `F` sends the point of index `n < N` to the gap `c n` from it.
   let c : ℕ → ℝ := fun n => if n + returnPos α N < N then etaPos α N
     else if returnNeg α N ≤ n then etaNeg α N else etaPos α N + etaNeg α N
@@ -895,37 +967,48 @@ theorem gaps_eq_map_range (hN : 2 ≤ N) (h : #(orbitFract α N) = N) :
   · obtain ⟨n, hn, rfl⟩ := mem_orbitFract.1 hy
     rw [hF n hn]
     refine ⟨fun z hz => (sub_eq_ite_of_isLeast hn hz).symm, fun hmax => ?_⟩
-    -- The largest point has the index `returnNeg α N` only.
+    -- The largest point has the index `returnNeg α N` only, which is in the second case.
     have hmax' := hmax.unique (isGreatest_one_sub_etaNeg α (N := N) (by omega))
     have hns : n = returnNeg α N :=
       hinj (Set.mem_Iio.2 hn) (Set.mem_Iio.2 hsN) (hmax'.trans (fract_returnNeg_mul α N).symm)
-    rw [show c n = etaNeg α N from (ite_eq_right (by omega)).trans (ite_eq_left hns.ge), hmax',
-      sub_sub_cancel]
-  · rw [orbitFract_val h, Multiset.map_map]
+    have hnr : ¬n + returnPos α N < N := by omega
+    simp only [c, ite_eq_right hnr, ite_eq_left hns.ge, hmax', sub_sub_cancel]
+  · -- The points of index below `N` are distinct, so their multiset is the image of the indices.
+    rw [orbitFract, image_val_of_injOn (by rwa [coe_range]), range_val, Multiset.map_map]
     exact Multiset.map_congr rfl fun n hn => hF n (Multiset.mem_range.1 hn)
 
-/-- **The three blocks of gaps.** When the first `N` points are distinct and `2 ≤ N`, the
-multiset of gaps is the sum of three blocks: `N - returnPos α N` copies of `etaPos α N`,
-`N - returnNeg α N` copies of `etaNeg α N` and `returnPos α N + returnNeg α N - N` copies of
-`etaPos α N + etaNeg α N`. The size of a block is the multiplicity of its length only when the
-other two lengths differ from it: the blocks of two equal lengths add. -/
-theorem gaps_eq_replicate_add (hN : 2 ≤ N) (h : #(orbitFract α N) = N) :
+/-- When there are at least two points, the multiset of gaps is the image of the indices
+`n < #(orbitFract α N)` under the gap from the point of index `n`: this gap is `etaPos α N` if
+`n + returnPos α N < #(orbitFract α N)`, otherwise `etaNeg α N` if `returnNeg α N ≤ n`, and
+otherwise `etaPos α N + etaNeg α N`. When the first `N` points are distinct,
+`#(orbitFract α N) = N`. -/
+theorem gaps_eq_map_range (hN : 2 ≤ #(orbitFract α N)) :
+    gaps α N = (Multiset.range #(orbitFract α N)).map fun n =>
+      if n + returnPos α N < #(orbitFract α N) then etaPos α N
+      else if returnNeg α N ≤ n then etaNeg α N else etaPos α N + etaNeg α N := by
+  have := gaps_eq_map_range_of_card_eq hN (card_orbitFract_card_orbitFract α N)
+  rwa [gaps_card_orbitFract, returnPos_card_orbitFract, returnNeg_card_orbitFract,
+    etaPos_card_orbitFract, etaNeg_card_orbitFract] at this
+
+private theorem gaps_eq_replicate_add_of_card_eq (hN : 2 ≤ N) (h : #(orbitFract α N) = N) :
     gaps α N = Multiset.replicate (N - returnPos α N) (etaPos α N) +
       Multiset.replicate (N - returnNeg α N) (etaNeg α N) +
         Multiset.replicate (returnPos α N + returnNeg α N - N) (etaPos α N + etaNeg α N) := by
   have hrN := returnPos_lt α (N := N) (by omega)
   have hsN := returnNeg_lt α (N := N) (by omega)
-  have hrs := le_returnPos_add_returnNeg hN h
-  rw [gaps_eq_map_range hN h]
+  have hrs := le_returnPos_add_returnNeg_of_card_eq hN h
+  -- The endpoints of the middle interval of indices, and its size.
+  have hmid : N - returnPos α N ≤ returnNeg α N := by omega
+  have hsize : returnNeg α N - (N - returnPos α N) = returnPos α N + returnNeg α N - N := by omega
   set c : ℕ → ℝ := fun n => if n + returnPos α N < N then etaPos α N
     else if returnNeg α N ≤ n then etaNeg α N else etaPos α N + etaNeg α N
-  -- The indices below `N - returnPos α N`, then those below `returnNeg α N`, then the others.
+  -- The indices below `N`, as the multiset `Multiset.Ico 0 N`, split into the indices below
+  -- `N - returnPos α N`, then those below `returnNeg α N`, then the others.
+  have hrange : Multiset.range N = Multiset.Ico 0 N := congrArg Finset.val (range_eq_Ico N)
   have hsplit : Multiset.range N = Multiset.Ico 0 (N - returnPos α N) +
       Multiset.Ico (N - returnPos α N) (returnNeg α N) + Multiset.Ico (returnNeg α N) N := by
-    rw [Multiset.Ico_add_Ico_eq_Ico (Nat.zero_le _)
-        (show N - returnPos α N ≤ returnNeg α N by omega),
+    rw [hrange, Multiset.Ico_add_Ico_eq_Ico (Nat.zero_le _) hmid,
       Multiset.Ico_add_Ico_eq_Ico (Nat.zero_le _) hsN.le]
-    exact congrArg Finset.val (range_eq_Ico N)
   -- On an interval of indices where `c` is constant, its values form a block.
   have hblock : ∀ (a b : ℕ) (x : ℝ), (∀ n ∈ Multiset.Ico a b, c n = x) →
       (Multiset.Ico a b).map c = Multiset.replicate (b - a) x := fun a b x hx => by
@@ -940,11 +1023,30 @@ theorem gaps_eq_replicate_add (hN : 2 ≤ N) (h : #(orbitFract α N) = N) :
     (ite_eq_right (by have := Multiset.mem_Ico.1 hn; omega)).trans
       (ite_eq_left (by have := Multiset.mem_Ico.1 hn; omega))
   rw [Nat.sub_zero] at hpos
-  rw [show returnNeg α N - (N - returnPos α N) = returnPos α N + returnNeg α N - N by omega]
-    at hsum
-  -- The middle block is the last summand of the statement.
-  rw [hsplit, Multiset.map_add, Multiset.map_add, hpos, hsum, hneg]
-  exact add_right_comm _ _ _
+  rw [hsize] at hsum
+  calc gaps α N = (Multiset.range N).map c := gaps_eq_map_range_of_card_eq hN h
+    _ = (Multiset.Ico 0 (N - returnPos α N)).map c +
+          (Multiset.Ico (N - returnPos α N) (returnNeg α N)).map c +
+            (Multiset.Ico (returnNeg α N) N).map c := by
+      rw [congrArg (Multiset.map c) hsplit, Multiset.map_add, Multiset.map_add]
+    -- The middle block is the last summand of the statement.
+    _ = _ := by rw [hpos, hsum, hneg, add_right_comm]
+
+/-- **The three blocks of gaps.** When there are at least two points, the multiset of gaps is the
+sum of three blocks: `#(orbitFract α N) - returnPos α N` copies of `etaPos α N`,
+`#(orbitFract α N) - returnNeg α N` copies of `etaNeg α N` and
+`returnPos α N + returnNeg α N - #(orbitFract α N)` copies of `etaPos α N + etaNeg α N`. When the
+first `N` points are distinct, `#(orbitFract α N) = N`. The size of a block is the multiplicity
+of its length only when the other two lengths differ from it: the blocks of two equal lengths
+add. -/
+theorem gaps_eq_replicate_add (hN : 2 ≤ #(orbitFract α N)) :
+    gaps α N = Multiset.replicate (#(orbitFract α N) - returnPos α N) (etaPos α N) +
+      Multiset.replicate (#(orbitFract α N) - returnNeg α N) (etaNeg α N) +
+        Multiset.replicate (returnPos α N + returnNeg α N - #(orbitFract α N))
+          (etaPos α N + etaNeg α N) := by
+  have := gaps_eq_replicate_add_of_card_eq hN (card_orbitFract_card_orbitFract α N)
+  rwa [gaps_card_orbitFract, returnPos_card_orbitFract, returnNeg_card_orbitFract,
+    etaPos_card_orbitFract, etaNeg_card_orbitFract] at this
 
 /-- For irrational `α`, the two return lengths are different. -/
 theorem etaPos_ne_etaNeg (hα : Irrational α) (N : ℕ) : etaPos α N ≠ etaNeg α N := by
@@ -960,49 +1062,58 @@ theorem etaPos_ne_etaNeg (hα : Irrational α) (N : ℕ) : etaPos α N ≠ etaNe
   rw [hr, hs, heq, add_sub_cancel, sub_self] at h2
   have h3 : returnPos α N + returnNeg α N = 0 :=
     hα.injective_fract_natCast_mul (by simpa using h2)
-  have := le_returnPos_add_returnNeg hN h
+  have := le_returnPos_add_returnNeg (α := α) (N := N) (by omega)
   omega
 
-/-- **Multiplicity of the gap `etaPos α N`**: when the first `N` points are distinct, `2 ≤ N`
-and `etaPos α N ≠ etaNeg α N`, it occurs `N - returnPos α N` times. -/
-theorem count_etaPos_gaps (hN : 2 ≤ N) (h : #(orbitFract α N) = N)
-    (hne : etaPos α N ≠ etaNeg α N) : (gaps α N).count (etaPos α N) = N - returnPos α N := by
-  simp [gaps_eq_replicate_add hN h, Multiset.count_replicate, hne.symm, (etaNeg_pos α N).ne']
+/-- **Multiplicity of the gap `etaPos α N`**: when there are at least two points and
+`etaPos α N ≠ etaNeg α N`, it occurs `#(orbitFract α N) - returnPos α N` times. -/
+theorem count_etaPos_gaps (hN : 2 ≤ #(orbitFract α N)) (hne : etaPos α N ≠ etaNeg α N) :
+    (gaps α N).count (etaPos α N) = #(orbitFract α N) - returnPos α N := by
+  simp [gaps_eq_replicate_add hN, Multiset.count_replicate, hne.symm, (etaNeg_pos α N).ne']
 
-/-- **Multiplicity of the gap `etaNeg α N`**: when the first `N` points are distinct and
-`etaPos α N ≠ etaNeg α N`, it occurs `N - returnNeg α N` times. -/
-theorem count_etaNeg_gaps (h : #(orbitFract α N) = N) (hne : etaPos α N ≠ etaNeg α N) :
-    (gaps α N).count (etaNeg α N) = N - returnNeg α N := by
-  rcases lt_or_ge N 2 with hN | hN
-  · interval_cases N
-    · simp
-    · simp [etaNeg]
-  · simp [gaps_eq_replicate_add hN h, Multiset.count_replicate, hne,
-      (etaPos_pos (h.symm ▸ hN)).ne']
+/-- **Multiplicity of the gap `etaNeg α N`**: when `etaPos α N ≠ etaNeg α N`, it occurs
+`#(orbitFract α N) - returnNeg α N` times. -/
+theorem count_etaNeg_gaps (hne : etaPos α N ≠ etaNeg α N) :
+    (gaps α N).count (etaNeg α N) = #(orbitFract α N) - returnNeg α N := by
+  rcases lt_or_ge #(orbitFract α N) 2 with hN | hN
+  · -- With at most one point, pass to the points of index below `#(orbitFract α N) ≤ 1`.
+    rw [← gaps_card_orbitFract, ← etaNeg_card_orbitFract, ← returnNeg_card_orbitFract]
+    obtain h | h : #(orbitFract α N) = 0 ∨ #(orbitFract α N) = 1 := by omega
+    · rw [h]
+      simp
+    · rw [h]
+      simp [etaNeg]
+  · simp [gaps_eq_replicate_add hN, Multiset.count_replicate, hne, (etaPos_pos hN).ne']
 
-/-- **Multiplicity of the gap `etaPos α N + etaNeg α N`**: when the first `N` points are distinct
-and `2 ≤ N`, it occurs `returnPos α N + returnNeg α N - N` times, also when `etaPos α N` and
+/-- **Multiplicity of the gap `etaPos α N + etaNeg α N`**: when there are at least two points, it
+occurs `returnPos α N + returnNeg α N - #(orbitFract α N)` times, also when `etaPos α N` and
 `etaNeg α N` are equal. -/
-theorem count_etaPos_add_etaNeg_gaps (hN : 2 ≤ N) (h : #(orbitFract α N) = N) :
-    (gaps α N).count (etaPos α N + etaNeg α N) = returnPos α N + returnNeg α N - N := by
-  simp [gaps_eq_replicate_add hN h, Multiset.count_replicate, (etaPos_pos (h.symm ▸ hN)).ne',
+theorem count_etaPos_add_etaNeg_gaps (hN : 2 ≤ #(orbitFract α N)) :
+    (gaps α N).count (etaPos α N + etaNeg α N) =
+      returnPos α N + returnNeg α N - #(orbitFract α N) := by
+  simp [gaps_eq_replicate_add hN, Multiset.count_replicate, (etaPos_pos hN).ne',
     (etaNeg_pos α N).ne']
 
 /-- For irrational `α` and `2 ≤ N`, the gap `etaPos α N` occurs `N - returnPos α N` times. -/
 theorem count_etaPos_gaps_of_irrational (hα : Irrational α) (hN : 2 ≤ N) :
-    (gaps α N).count (etaPos α N) = N - returnPos α N :=
-  count_etaPos_gaps hN (card_orbitFract_of_irrational hα N) (etaPos_ne_etaNeg hα N)
+    (gaps α N).count (etaPos α N) = N - returnPos α N := by
+  have h := card_orbitFract_of_irrational hα N
+  have := count_etaPos_gaps (by omega) (etaPos_ne_etaNeg hα N)
+  rwa [h] at this
 
 /-- For irrational `α`, the gap `etaNeg α N` occurs `N - returnNeg α N` times. -/
 theorem count_etaNeg_gaps_of_irrational (hα : Irrational α) (N : ℕ) :
-    (gaps α N).count (etaNeg α N) = N - returnNeg α N :=
-  count_etaNeg_gaps (card_orbitFract_of_irrational hα N) (etaPos_ne_etaNeg hα N)
+    (gaps α N).count (etaNeg α N) = N - returnNeg α N := by
+  have := count_etaNeg_gaps (etaPos_ne_etaNeg hα N)
+  rwa [card_orbitFract_of_irrational hα N] at this
 
 /-- For irrational `α` and `2 ≤ N`, the gap `etaPos α N + etaNeg α N` occurs
 `returnPos α N + returnNeg α N - N` times. -/
 theorem count_etaPos_add_etaNeg_gaps_of_irrational (hα : Irrational α) (hN : 2 ≤ N) :
-    (gaps α N).count (etaPos α N + etaNeg α N) = returnPos α N + returnNeg α N - N :=
-  count_etaPos_add_etaNeg_gaps hN (card_orbitFract_of_irrational hα N)
+    (gaps α N).count (etaPos α N + etaNeg α N) = returnPos α N + returnNeg α N - N := by
+  have h := card_orbitFract_of_irrational hα N
+  have := count_etaPos_add_etaNeg_gaps (α := α) (N := N) (by omega)
+  rwa [h] at this
 
 end Rotation
 
