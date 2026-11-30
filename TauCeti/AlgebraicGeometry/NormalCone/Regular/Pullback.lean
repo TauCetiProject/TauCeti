@@ -75,6 +75,33 @@ theorem pullbackNormalConeOverIsoTotalSpaceScheme_def (hi : i.IsRegularImmersion
           (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).symm :=
   (rfl)
 
+/-- The identification of the base-changed normal cone with the pulled-back normal bundle is
+compatible with the projections to `C_X Y` and to `𝕍((I/I²)^∨)`: followed by the projection
+`totalSpacePullbackFst`, it is the first projection of `X' ×_X C_X Y` followed by
+`normalConeOverIsoTotalSpaceScheme`. -/
+@[reassoc]
+theorem pullbackNormalConeOverIsoTotalSpaceScheme_hom_left_totalSpacePullbackFst
+    (hi : i.IsRegularImmersion d) (g : X' ⟶ X) :
+    (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom.left ≫
+        (totalSpacePullbackFst g (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left =
+      pullback.fst i.normalConeOver.hom g ≫ hi.normalConeOverIsoTotalSpaceScheme.hom.left := by
+  rw [pullbackNormalConeOverIsoTotalSpaceScheme_def, Iso.trans_hom, Iso.symm_hom, Iso.app_inv,
+    Functor.mapIso_hom]
+  have hE : ((totalSpaceSchemeBaseChangeIso g).inv.app
+        (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left ≫
+      ((totalSpaceSchemeBaseChangeIso g).hom.app
+        (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left = 𝟙 _ :=
+    ((MorphismProperty.Comma.forget _ _ _ _ _ ⋙ Comma.fst _ _).mapIso
+      ((totalSpaceSchemeBaseChangeIso g).app _)).inv_hom_id
+  have hF : ((totalSpaceSchemeBaseChangeIso g).inv.app
+        (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left ≫
+      (totalSpacePullbackFst g (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left =
+        pullback.fst _ g :=
+    (congrArg _ (totalSpaceSchemeBaseChangeIso_hom_app_left_fst g _).symm).trans
+      ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hE).trans (Category.id_comp _)))
+  exact (Category.assoc _ _ _).trans
+    ((congrArg _ hF).trans (baseChangeAffineSchemeOver_map_left_fst g _))
+
 /-- **The normal cone of a base change lies in the pulled-back normal bundle.** For a closed
 regular immersion `i : X ⟶ Y` and a pullback square `h` exhibiting the closed immersion
 `i' : X' ⟶ Y'` as the base change of `i` along `f : Y' ⟶ Y`, with projection `g : X' ⟶ X`, the
@@ -109,7 +136,25 @@ theorem normalConeToPullbackNormalBundle_hom (hi : i.IsRegularImmersion d)
       ((FiniteLocallyFreeSheaf.pullback g).obj
         (FiniteLocallyFreeSheaf.dual hi.conormal.obj))).hom = pullback.snd _ _ :=
     MorphismProperty.Over.w _
+  rw [normalConeToPullbackNormalBundle_def]
+  -- `rw [Category.assoc]` fails here: `@IsAffineHom` only has type `MorphismProperty Scheme`
+  -- after unfolding, so the goal is not type-correct at implicit transparency.
   exact (Category.assoc _ _ _).trans ((congrArg _ hw).trans (normalConeToPullback_snd h))
+
+/-- The morphism from the normal cone of the base change to the pulled-back normal bundle,
+followed by the projection `totalSpacePullbackFst` to `𝕍((I/I²)^∨)`, is `normalConeToPullback`
+followed by the projection to `C_X Y` and by `normalConeOverIsoTotalSpaceScheme`. -/
+@[reassoc]
+theorem normalConeToPullbackNormalBundle_totalSpacePullbackFst (hi : i.IsRegularImmersion d)
+    (h : IsPullback i' g f i) :
+    hi.normalConeToPullbackNormalBundle h ≫
+        (totalSpacePullbackFst g (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left =
+      normalConeToPullback h ≫ pullback.fst i.normalConeOver.hom g ≫
+        hi.normalConeOverIsoTotalSpaceScheme.hom.left := by
+  rw [normalConeToPullbackNormalBundle_def]
+  -- Associativity as a term, as in `normalConeToPullbackNormalBundle_hom`.
+  exact (Category.assoc _ _ _).trans
+    (congrArg _ (hi.pullbackNormalConeOverIsoTotalSpaceScheme_hom_left_totalSpacePullbackFst g))
 
 /-- **The normal cone of a base change is a closed cone in the pulled-back normal bundle**
 (Fulton, *Intersection Theory*, §6.1): for a closed regular immersion `i` and a pullback square of
