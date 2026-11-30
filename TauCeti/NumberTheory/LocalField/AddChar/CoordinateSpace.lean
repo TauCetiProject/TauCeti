@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import TauCeti.MeasureTheory.Group.LocalFieldScaling
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
+public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
 import TauCeti.LinearAlgebra.Matrix.Dual
 import TauCeti.NumberTheory.LocalField.Topology
@@ -31,73 +32,14 @@ have volume `q^(-nν/2)` and the integral square matrices have volume `q^(-n²ν
 normalizations of the test functions in the equal-rank Rankin–Selberg and Godement–Jacquet
 integrals. The same product volume calculation applies to rectangular matrices.
 
-The coordinate boxes `TauCeti.coordinateBox K ι m = (P ^ m)^ι`, where
-`P ^ m = {a | valuation K a ≤ uniformizer K ^ m}`, are compact open subgroups of `ι → K` that
-form a neighbourhood basis of `0` and exhaust the compact sets.
+The coordinate boxes `TauCeti.coordinateBox K ι m = (P ^ m)^ι` have the volume of `P ^ m` raised
+to the number of coordinates (`AddChar.pi_selfDualMeasure_coordinateBox`).
 -/
 
 public section
 
 open MeasureTheory Measure Filter Topology ValuativeRel TauCeti Function Set LocallyConstant
 open scoped ENNReal
-
-namespace TauCeti
-
-variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] {ι : Type*}
-
-variable (K ι) in
-/-- The **coordinate box** `(P ^ m)^ι` of the vectors in `ι → K` whose coordinates all lie in
-`P ^ m = {a | valuation K a ≤ uniformizer K ^ m}`, as an additive subgroup. -/
-noncomputable def coordinateBox (m : ℤ) : AddSubgroup (ι → K) :=
-  AddSubgroup.pi univ fun _ ↦ (valuation K).leAddSubgroup (uniformizer K ^ m)
-
-/-- The coordinate box `(P ^ m)^ι` is the product of copies of `P ^ m`. -/
-theorem coe_coordinateBox (m : ℤ) :
-    (coordinateBox K ι m : Set (ι → K)) =
-      univ.pi fun _ ↦ {a : K | valuation K a ≤ uniformizer K ^ m} := by
-  simp [coordinateBox, AddSubgroup.coe_pi, Valuation.coe_leAddSubgroup]
-
-/-- Membership in a coordinate box, coordinate by coordinate. -/
-@[simp]
-theorem mem_coordinateBox {m : ℤ} {x : ι → K} :
-    x ∈ coordinateBox K ι m ↔ ∀ i, valuation K (x i) ≤ uniformizer K ^ m := by
-  simp [coordinateBox, AddSubgroup.mem_pi, Valuation.mem_leAddSubgroup_iff]
-
-/-- Coordinate boxes shrink as the level grows. -/
-theorem coordinateBox_anti : Antitone (coordinateBox K ι) :=
-  fun _ _ h _ hx ↦ mem_coordinateBox.mpr fun i ↦ (mem_coordinateBox.mp hx i).trans
-    (zpow_le_zpow_right_of_le_one₀ uniformizer_pos uniformizer_lt_one.le h)
-
-variable (K ι) in
-/-- On a finite index type the coordinate boxes form a neighbourhood basis of `0`. -/
-theorem hasBasis_nhds_zero_coordinateBox [Finite ι] :
-    (𝓝 (0 : ι → K)).HasBasis (fun _ : ℤ ↦ True) fun m ↦ (coordinateBox K ι m : Set (ι → K)) := by
-  simp_rw [coe_coordinateBox]
-  rw [nhds_pi]
-  exact (hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).pi_self_of_finite
-
-/-- On a finite index type a coordinate box is open. -/
-theorem isOpen_coordinateBox [Finite ι] (m : ℤ) : IsOpen (coordinateBox K ι m : Set (ι → K)) :=
-  (coordinateBox K ι m).isOpen_of_mem_nhds
-    ((hasBasis_nhds_zero_coordinateBox K ι).mem_of_mem (i := m) trivial)
-
-/-- A coordinate box is compact. -/
-theorem isCompact_coordinateBox (m : ℤ) : IsCompact (coordinateBox K ι m : Set (ι → K)) := by
-  rw [coe_coordinateBox]
-  exact isCompact_univ_pi fun _ ↦ by
-    simpa [Valuation.coe_leAddSubgroup] using isCompact_leAddSubgroup K (uniformizer K ^ m)
-
-/-- On a finite index type every compact set lies in some coordinate box. -/
-theorem _root_.IsCompact.exists_subset_coordinateBox [Finite ι] {s : Set (ι → K)}
-    (hs : IsCompact s) : ∃ m : ℤ, s ⊆ coordinateBox K ι m := by
-  choose n hn using fun i : ι ↦
-    (hs.image (continuous_apply i)).exists_subset_setOf_valuation_le_uniformizer_zpow
-  obtain ⟨m, hm⟩ := Finite.exists_ge n
-  exact ⟨m, fun x hx ↦ mem_coordinateBox.mpr fun i ↦ (hn i (mem_image_of_mem _ hx)).trans
-    (zpow_le_zpow_right_of_le_one₀ uniformizer_pos uniformizer_lt_one.le (hm i))⟩
-
-end TauCeti
 
 namespace AddChar
 

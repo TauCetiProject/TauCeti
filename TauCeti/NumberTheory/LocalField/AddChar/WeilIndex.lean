@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Analysis.Fourier.QuadraticCharacter
 public import TauCeti.NumberTheory.LocalField.AddChar.CoordinateSpace
+public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
@@ -185,8 +186,7 @@ private theorem quadraticGaussIntegral_proj_zero_one (hψ : Continuous ψ) (h1 :
   set T : Set K := {a : K | valuation K a ≤ uniformizer K ^ (-ψ.conductorExponent - m)}
   have hTS : T ⊆ S := fun a ha ↦ by
     simp only [T, S, mem_ofPred_eq] at ha ⊢
-    exact ha.trans (zpow_le_zpow_right_of_le_one₀ uniformizer_pos uniformizer_lt_one.le
-      (by omega))
+    exact ha.trans (uniformizer_zpow_anti (by omega))
   have hTm : MeasurableSet T := by
     simpa [T, Valuation.coe_leAddSubgroup] using (isCompact_leAddSubgroup K
       (uniformizer K ^ (-ψ.conductorExponent - m))).isClosed.measurableSet
@@ -234,10 +234,7 @@ theorem weilIndex_proj_zero_one (hψ : Continuous ψ) (h1 : ψ ≠ 1) :
       (Matrix.nondegenerate_iff_det_ne_zero.mpr ?_)
     rw [hdet]
     exact neg_ne_zero.mpr one_ne_zero
-  have habs : normalizedAbsoluteValue K (-1) = 1 := by
-    have h2 : normalizedAbsoluteValue K (-1) ^ 2 = 1 ^ 2 := by
-      rw [← map_pow, neg_one_sq, map_one, one_pow]
-    exact (pow_left_inj₀ zero_le zero_le_one two_ne_zero).mp h2
+  have habs : normalizedAbsoluteValue K (-1) = 1 := by simp
   obtain ⟨m₀, hm₀⟩ := exists_weilIndex_eq hψ h1 hQ
   set ν := ψ.conductorExponent
   have hm : 2 * min m₀ (-|ν|) ≤ -ν := by

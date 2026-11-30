@@ -101,13 +101,12 @@ theorem setIntegral_char_eq_of_le [MeasurableAdd₂ V] [SFinite μ] {M L₁ L₂
   have hint : IntegrableOn (fun v ↦ (ψ (Q v) : ℂ)) L₂ μ :=
     Measure.integrableOn_of_bounded (M := 1) hμL₂ hmeas.aestronglyMeasurable
       (Eventually.of_forall fun v ↦ by simp)
-  rw [← union_sdiff_cancel (show (L₁ : Set V) ⊆ L₂ from hL₁₂), setIntegral_union
-    disjoint_sdiff_right (hL₂.diff hL₁) (hint.mono_set (by exact hL₁₂))
-    (hint.mono_set sdiff_subset), add_eq_left]
-  refine setIntegral_eq_zero_of_forall_setIntegral_add_eq_zero μ hM (hL₂.diff hL₁) hL₂
-    sdiff_subset (fun m hm v ↦ ?_) hμM
-    (ne_top_of_le_ne_top hμL₂ (measure_mono (hML₁.trans hL₁₂))) hμL₂ hmeas.stronglyMeasurable
-    (C := 1) (fun v ↦ by simp)
+  have hL₁₂' : (L₁ : Set V) ⊆ L₂ := SetLike.coe_subset_coe.mpr hL₁₂
+  rw [← union_sdiff_cancel hL₁₂', setIntegral_union disjoint_sdiff_right (hL₂.diff hL₁)
+    (hint.mono_set hL₁₂') (hint.mono_set sdiff_subset), add_eq_left]
+  refine setIntegral_eq_zero_of_forall_setIntegral_add_eq_zero μ hM (hL₂.diff hL₁)
+    (fun m hm v ↦ ?_) hμM (ne_top_of_le_ne_top hμL₂ (measure_mono (hML₁.trans hL₁₂)))
+    hmeas.stronglyMeasurable (hint.mono_set sdiff_subset)
     fun v hv ↦ setIntegral_char_add_eq_zero ψ Q μ hM hQM fun h ↦ hv.2 (hann h)
   simp only [Set.mem_sdiff, SetLike.mem_coe]
   rw [L₂.add_mem_cancel_right (hL₁₂ (hML₁ hm)), L₁.add_mem_cancel_right (hML₁ hm)]
