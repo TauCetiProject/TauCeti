@@ -354,6 +354,13 @@ theorem rankInner_rankPart_left (n m : ℕ) (F H : HallAlgebra k) :
     rankInner n (rankPart m F) H = if n = m then rankInner n F H else 0 := by
   rw [← conj_rankInner, rankInner_rankPart_right, apply_ite conj, conj_rankInner, map_zero]
 
+/-- `∂_{d, f|_m} F` equals `∂_{d, f} F` if `d = m` and `0` otherwise. -/
+@[simp]
+theorem mulAdjoint_rankPart_left (d m : ℕ) (f F : HallAlgebra k) :
+    mulAdjoint d (rankPart m f) F = if d = m then mulAdjoint d f F else 0 := by
+  ext a
+  split_ifs with h <;> simp [h]
+
 /-- In rank `0` the inner product is the product of the values at the class of size `0`. -/
 theorem rankInner_zero (F H : HallAlgebra k) {o : SimilarityClass k} (ho : o.dim = 0) :
     rankInner 0 F H = conj (F o) * H o := by
@@ -486,10 +493,10 @@ noncomputable def mulAdjointDerivation {c : HallAlgebra k} {d : ℕ}
       map_add' := mulAdjoint_add d c
       map_smul' := fun r F ↦ by simp [mulAdjoint_smul] }
     fun F H ↦ by
-      have h_eq (A : HallAlgebra k) : mulAdjoint d (rankPart d c) A = mulAdjoint d c A :=
-        ext fun a ↦ by simp [mulAdjoint_apply]
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, smul_eq_mul, ← h_eq]
-      rw [mulAdjoint_mul hc hd, add_comm, mul_comm (mulAdjoint d (rankPart d c) F)]
+      have h : mulAdjoint d c (F * H) = mulAdjoint d c F * H + F * mulAdjoint d c H := by
+        simpa using mulAdjoint_mul hc hd F H
+      simp only [LinearMap.coe_mk, AddHom.coe_mk, smul_eq_mul]
+      rw [h, add_comm, mul_comm (mulAdjoint d c F)]
 
 /-- Evaluating the bundled derivation `mulAdjointDerivation hc hd` at `F` gives
 `mulAdjoint d c F`. -/
