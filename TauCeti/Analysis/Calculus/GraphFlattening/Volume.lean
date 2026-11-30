@@ -28,9 +28,10 @@ This is what makes precomposition with the shear that flattens the region above 
 isometry of the Lebesgue spaces. For a Lipschitz `γ` the shear and its inverse are Lipschitz
 (`TauCeti.lipschitzWith_shearAlong`), so precomposition with the shear is also bounded on the
 Sobolev space `W^{1,p}`, with the chain rule for the weak gradient
-(`TauCeti.W1p.compMeasurePreservingL`). With `ν` a coordinate vector of `ℝ × ℝⁿ` and `γ` a
-Lipschitz function of the remaining coordinates of `ℝⁿ`, independent of the first factor, this
-covers the shear that moves one coordinate of `ℝⁿ` by a Lipschitz function of the others.
+(`TauCeti.W1p.compMeasurePreservingL`, on an inner product space). With
+`E = EuclideanSpace ℝ (Fin n)`, `ν` a standard basis vector and `γ` a Lipschitz function of the
+other coordinates, this covers the shear that moves one coordinate by a Lipschitz function of the
+others.
 -/
 
 public section
@@ -83,8 +84,12 @@ theorem measurePreserving_shearAlong (μ : Measure E) [μ.IsAddHaarMeasure]
       hg).smul_measure _
   have hL' := L.continuous.measurable.measurePreserving μ
   have hLs := MeasurableEquiv.measurePreserving_symm μ L.toHomeomorph.toMeasurableEquiv
-  convert hLs.comp (hS.comp hL') using 1
-  exact funext hshear
+  -- Unfold the measurable-equivalence wrapper back to `L` and `L.symm`.
+  rw [Homeomorph.toMeasurableEquiv_symm_coe, ContinuousLinearEquiv.coe_symm_toHomeomorph,
+    Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph] at hLs
+  rw [show shearAlong γ ν = L.symm ∘ (fun p : E' × ℝ => (p.1, p.2 + g p.1)) ∘ L from
+    funext hshear]
+  exact hLs.comp (hS.comp hL')
 
 /-- **The shear flattens the measure above a graph.** For a unit vector `ν` and a measurable `γ`
 invariant along `ν`, the shear `shearAlong γ ν` maps an additive Haar measure restricted to the
