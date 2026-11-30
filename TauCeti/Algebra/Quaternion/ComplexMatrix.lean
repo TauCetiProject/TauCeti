@@ -70,6 +70,8 @@ equivalence is in `TauCeti/Analysis/Matrix/UnitaryGroup/Quaternion.lean`.
 * `Quaternion.toComplexMatrix`: the `ℝ`-algebra embedding `ℍ[ℝ] →⋆ₐ[ℝ] M₂(ℂ)`.
 * `Quaternion.unitaryEquivSpecialUnitaryGroup`: the unit quaternions are `SU(2)`.
 * `Quaternion.ofFirstColumn`: the quaternion whose matrix has a given first column.
+* `Quaternion.firstColumnLinearIsometryEquiv`: the real-linear isometric equivalence
+  `ℍ[ℝ] ≃ₗᵢ[ℝ] EuclideanSpace ℂ (Fin 2)` reading off the first column.
 
 ## Main results
 
@@ -82,6 +84,9 @@ equivalence is in `TauCeti/Analysis/Matrix/UnitaryGroup/Quaternion.lean`.
 * `Quaternion.mem_specialUnitaryGroup_toComplexMatrix` and
   `Quaternion.exists_eq_toComplexMatrix_of_mem_specialUnitaryGroup`: the two inclusions behind the
   equivalence, packaged as `Quaternion.mem_specialUnitaryGroup_iff_exists_toComplexMatrix`.
+* `Quaternion.firstColumnLinearIsometryEquiv_apply` and
+  `Quaternion.firstColumnLinearIsometryEquiv_symm_apply`: forward and inverse formulas for
+  `Quaternion.firstColumnLinearIsometryEquiv`.
 
 ## Implementation notes
 
@@ -329,6 +334,44 @@ theorem ofFirstColumn_toComplexMatrix_mulVec (q : ℍ[ℝ]) (z : Fin 2 → ℂ) 
 theorem ofFirstColumn_smul (c : ℂ) (z : Fin 2 → ℂ) :
     ofFirstColumn (c • z) = ofFirstColumn z * (c : ℍ[ℝ]) := by
   ext <;> simp [ofFirstColumn] <;> ring
+
+/-- The real-linear isometric equivalence `ℍ[ℝ] ≃ₗᵢ[ℝ] EuclideanSpace ℂ (Fin 2)` given by reading
+off the first column of `Quaternion.toComplexMatrix`, with inverse `Quaternion.ofFirstColumn`. -/
+noncomputable def firstColumnLinearIsometryEquiv :
+    ℍ[ℝ] ≃ₗᵢ[ℝ] EuclideanSpace ℂ (Fin 2) where
+  toFun q := WithLp.toLp 2 (fun i ↦ toComplexMatrix q i 0)
+  invFun z := ofFirstColumn (fun i ↦ z i)
+  map_add' p q := by
+    ext i
+    simp
+  map_smul' r q := by
+    ext i
+    simp
+  left_inv q := ofFirstColumn_toComplexMatrix_apply_zero q
+  right_inv z := PiLp.ext (toComplexMatrix_ofFirstColumn_apply_zero z)
+  norm_map' q := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.norm_sq_eq,
+      Fin.sum_univ_two]
+    dsimp
+    rw [toComplexMatrix_apply]
+    simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      Complex.sq_norm, ← Complex.ofReal_neg, Complex.normSq_add_mul_I]
+    rw [sq ‖q‖, ← normSq_eq_norm_mul_self, normSq_def']
+    ring
+
+/-- The image of a quaternion under `firstColumnLinearIsometryEquiv` is the first column of its
+complex matrix. -/
+@[simp]
+theorem firstColumnLinearIsometryEquiv_apply (q : ℍ[ℝ]) :
+    firstColumnLinearIsometryEquiv q = WithLp.toLp 2 (fun i ↦ toComplexMatrix q i 0) :=
+  (rfl)
+
+/-- The inverse of `firstColumnLinearIsometryEquiv` reconstructs the quaternion from its first
+column via `ofFirstColumn`. -/
+@[simp]
+theorem firstColumnLinearIsometryEquiv_symm_apply (z : EuclideanSpace ℂ (Fin 2)) :
+    firstColumnLinearIsometryEquiv.symm z = ofFirstColumn (fun i ↦ z i) :=
+  (rfl)
 
 end Quaternion
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.SU2.Adjoint
+public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.AxisRotation
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Fourier.AddCircle
@@ -43,14 +44,14 @@ power map `z ↦ z²` of the circle, which changes its character and period latt
 ## Main definitions
 
 * `TauCeti.SU2.rotationTorusHom`: the circle parametrization of the rotations about `e₃`.
-* `TauCeti.SU2.rotationZ`: counterclockwise `3 × 3` rotation matrix about the third axis.
 
 ## Main results
 
 * `TauCeti.SU2.toSO3_torusHom`: on the maximal tori, the double cover is `z ↦ z²`.
 * `TauCeti.SU2.coe_rotationTorusHom_exp`, `TauCeti.SU2.coe_toSO3_torusExp`: angle-parametrised
   forms `rotationTorusHom (Circle.exp α) = rotationZ (-α)` and
-  `toSO3 (torusExp θ) = rotationZ (-2θ)`.
+  `toSO3 (torusExp θ) = rotationZ (-2θ)` in terms of
+  `TauCeti.Matrix.SpecialOrthogonalGroup.rotationZ`.
 * `TauCeti.SU2.rotationTorusHom_injective`: the rotation parametrization is injective.
 * `TauCeti.SU2.mem_range_rotationTorusHom_iff`: the rotations about `e₃` are exactly the rotations
   fixing `e₃`.
@@ -66,7 +67,7 @@ power map `z ↦ z²` of the circle, which changes its character and period latt
 
 public section
 
-open Matrix
+open Matrix TauCeti.Matrix.SpecialOrthogonalGroup
 
 namespace TauCeti
 
@@ -197,50 +198,13 @@ theorem forall_apply_eq_of_toSO3_torusHom_eq_iff (χ : Circle →ₜ* Circle) :
 
 /-! ### Angle parametrisation of third-axis rotations -/
 
-/-- Counterclockwise rotation of `ℝ³` about the third axis by angle `α`. -/
-noncomputable def rotationZ (α : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![Real.cos α, -Real.sin α, 0; Real.sin α, Real.cos α, 0; 0, 0, 1]
-
-/-- Unfolding lemma for `TauCeti.SU2.rotationZ`. -/
-theorem rotationZ_def (α : ℝ) :
-    rotationZ α = !![Real.cos α, -Real.sin α, 0; Real.sin α, Real.cos α, 0; 0, 0, 1] :=
-  (rfl)
-
-/-- Rotating about the third axis by `0` is the identity. -/
-@[simp]
-theorem rotationZ_zero : rotationZ 0 = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [rotationZ]
-
-/-- Rotations about the third axis add under matrix multiplication. -/
-theorem rotationZ_add (a b : ℝ) : rotationZ (a + b) = rotationZ a * rotationZ b := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [rotationZ, Real.cos_add, Real.sin_add, Matrix.mul_apply, Fin.sum_univ_three] <;> ring
-
-/-- Shifting the third-axis rotation angle by `2π` leaves the matrix unchanged. -/
-theorem rotationZ_add_two_pi (α : ℝ) : rotationZ (α + 2 * Real.pi) = rotationZ α := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [rotationZ]
-
-/-- Shifting the third-axis rotation angle by `-2π` leaves the matrix unchanged. -/
-theorem rotationZ_sub_two_pi (α : ℝ) : rotationZ (α - 2 * Real.pi) = rotationZ α := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [rotationZ]
-
 /-- `rotationTorusHom (Circle.exp α)` is the matrix `rotationZ (-α)`. -/
 theorem coe_rotationTorusHom_exp (α : ℝ) :
     (rotationTorusHom (Circle.exp α) : Matrix (Fin 3) (Fin 3) ℝ) = rotationZ (-α) := by
-  rw [coe_rotationTorusHom, rotationZ]
+  rw [coe_rotationTorusHom, rotationZ_def]
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Circle.coe_exp, Complex.exp_mul_I, Complex.cos_ofReal_re, Complex.sin_ofReal_re]
-
-/-- Every third-axis rotation lies in `SO(3)`. -/
-theorem rotationZ_mem_specialOrthogonalGroup (α : ℝ) :
-    rotationZ α ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ := by
-  simpa only [coe_rotationTorusHom_exp, neg_neg] using
-    (rotationTorusHom (Circle.exp (-α))).property
 
 /-- The double cover `SU(2) → SO(3)` sends `torusExp θ` to `rotationZ (-2θ)`. -/
 theorem coe_toSO3_torusExp (θ : ℝ) :

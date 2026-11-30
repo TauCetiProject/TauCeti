@@ -30,11 +30,11 @@ Euler parametrization bijects onto the generic locus where both first-row entrie
 
 Through the double cover `TauCeti.SU2.toSO3 : SU(2) →* SO(3)`, `torusExp (α / 2)` maps to the
 rotation `rotationZ (-α)` about the third axis and `eulerMiddle β` maps to `rotationY (-β)`
-about the second axis, giving `toSO3 (euler α β γ) = R_z(-α) R_y(-β) R_z(-γ)`
-(`TauCeti.SU2.coe_toSO3_euler`). Since `toSO3` is surjective and `R_z(-γ)` is `2π`-periodic,
-every rotation in `SO(3)` has the form `rotationZ (-α) * rotationY (-β) * rotationZ (-γ)` with
-`0 ≤ α < 2π`, `0 ≤ β ≤ π`, and `0 ≤ γ < 2π`
-(`TauCeti.SU2.exists_eq_rotationZ_mul_rotationY_mul_rotationZ`).
+about the second axis (`TauCeti/LinearAlgebra/Matrix/SpecialOrthogonalGroup/AxisRotation.lean`),
+giving `toSO3 (euler α β γ) = R_z(-α) R_y(-β) R_z(-γ)` (`TauCeti.SU2.coe_toSO3_euler`). Since
+`toSO3` is surjective and `R_z(-γ)` is `2π`-periodic, every rotation in `SO(3)` has the form
+`rotationZ (-α) * rotationY (-β) * rotationZ (-γ)` with `0 ≤ α < 2π`, `0 ≤ β ≤ π`, and
+`0 ≤ γ < 2π` (`TauCeti.SU2.exists_eq_rotationZ_mul_rotationY_mul_rotationZ`).
 
 ## Main definitions
 
@@ -43,8 +43,6 @@ every rotation in `SO(3)` has the form `rotationZ (-α) * rotationY (-β) * rota
 * `TauCeti.SU2.euler`: the Euler parametrization
   `torusExp (α / 2) * eulerMiddle β * torusExp (γ / 2)`.
 * `TauCeti.SU2.eulerBox`: the parameter box `Ico 0 (2 * π) ×ˢ Ioo 0 π ×ˢ Ico (-(2 * π)) (2 * π)`.
-* `TauCeti.SU2.rotationY`: counterclockwise `3 × 3` rotation matrix about the second coordinate
-  axis.
 
 ## Main results
 
@@ -64,7 +62,7 @@ every rotation in `SO(3)` has the form `rotationZ (-α) * rotationY (-β) * rota
 
 public section
 
-open Complex Matrix Real Set
+open Complex Matrix Real Set TauCeti.Matrix.SpecialOrthogonalGroup
 open scoped ComplexConjugate
 
 namespace TauCeti.SU2
@@ -223,10 +221,10 @@ theorem eulerBox_def :
 
 /-- Membership criterion for `eulerBox`. -/
 @[simp]
-theorem mem_eulerBox {α β γ : ℝ} :
-    (α, β, γ) ∈ eulerBox ↔
-      α ∈ Set.Ico 0 (2 * Real.pi) ∧ β ∈ Set.Ioo 0 Real.pi ∧
-        γ ∈ Set.Ico (-(2 * Real.pi)) (2 * Real.pi) :=
+theorem mem_eulerBox {p : ℝ × ℝ × ℝ} :
+    p ∈ eulerBox ↔
+      p.1 ∈ Set.Ico 0 (2 * Real.pi) ∧ p.2.1 ∈ Set.Ioo 0 Real.pi ∧
+        p.2.2 ∈ Set.Ico (-(2 * Real.pi)) (2 * Real.pi) :=
   Iff.rfl
 
 /-- **Euler angles cover `SU(2)`.** Every element of `SU(2)` is `euler α β γ` with
@@ -279,18 +277,23 @@ theorem exists_euler_eq (g : SU2) :
       harg _ b hpB]
     exact Complex.norm_mul_exp_arg_mul_I b
 
+private theorem cos_half_pos_of_mem_Ioo {β : ℝ} (hβ : β ∈ Set.Ioo 0 Real.pi) :
+    0 < Real.cos (β / 2) :=
+  Real.cos_pos_of_mem_Ioo ⟨by linarith [hβ.1, Real.pi_pos], by linarith [hβ.2]⟩
+
+private theorem sin_half_pos_of_mem_Ioo {β : ℝ} (hβ : β ∈ Set.Ioo 0 Real.pi) :
+    0 < Real.sin (β / 2) :=
+  Real.sin_pos_of_pos_of_lt_pi (by linarith [hβ.1]) (by linarith [hβ.2, Real.pi_pos])
+
 private theorem injOn_euler :
     Set.InjOn (fun p : ℝ × ℝ × ℝ ↦ euler p.1 p.2.1 p.2.2) eulerBox := by
   rintro ⟨α, β, γ⟩ hmem ⟨α', β', γ'⟩ hmem' h
   obtain ⟨hα, hβ, hγ⟩ := mem_eulerBox.mp hmem
   obtain ⟨hα', hβ', hγ'⟩ := mem_eulerBox.mp hmem'
   have hpi := Real.pi_pos
-  have hcos_pos : 0 < Real.cos (β / 2) :=
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [hβ.1, hpi], by linarith [hβ.2]⟩
-  have hcos'_pos : 0 < Real.cos (β' / 2) :=
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [hβ'.1, hpi], by linarith [hβ'.2]⟩
-  have hsin_pos : 0 < Real.sin (β / 2) :=
-    Real.sin_pos_of_pos_of_lt_pi (by linarith [hβ.1]) (by linarith [hβ.2, hpi])
+  have hcos_pos : 0 < Real.cos (β / 2) := cos_half_pos_of_mem_Ioo hβ
+  have hcos'_pos : 0 < Real.cos (β' / 2) := cos_half_pos_of_mem_Ioo hβ'
+  have hsin_pos : 0 < Real.sin (β / 2) := sin_half_pos_of_mem_Ioo hβ
   have h00 := congrArg (fun g : SU2 ↦ (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) h
   have h01 := congrArg (fun g : SU2 ↦ (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) h
   simp only [coe_euler, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -330,14 +333,11 @@ bijects onto the elements of `SU(2)` whose first row has two nonzero entries. -/
 theorem bijOn_euler :
     Set.BijOn (fun p : ℝ × ℝ × ℝ ↦ euler p.1 p.2.1 p.2.2) eulerBox
       {g : SU2 | (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0 * (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1 ≠ 0} := by
-  have hpi := Real.pi_pos
   refine ⟨?_, injOn_euler, ?_⟩
   · rintro ⟨α, β, γ⟩ hmem
     obtain ⟨-, hβ, -⟩ := mem_eulerBox.mp hmem
-    have hcos_ne : Real.cos (β / 2) ≠ 0 :=
-      (Real.cos_pos_of_mem_Ioo ⟨by linarith [hβ.1, hpi], by linarith [hβ.2]⟩).ne'
-    have hsin_ne : Real.sin (β / 2) ≠ 0 :=
-      (Real.sin_pos_of_pos_of_lt_pi (by linarith [hβ.1]) (by linarith [hβ.2, hpi])).ne'
+    have hcos_ne : Real.cos (β / 2) ≠ 0 := (cos_half_pos_of_mem_Ioo hβ).ne'
+    have hsin_ne : Real.sin (β / 2) ≠ 0 := (sin_half_pos_of_mem_Ioo hβ).ne'
     simp only [Set.mem_ofPred_eq, coe_euler, Matrix.of_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_fin_one, ne_eq, mul_eq_zero,
       Complex.ofReal_eq_zero, Complex.exp_ne_zero, or_false, not_or]
@@ -359,27 +359,6 @@ theorem bijOn_euler :
 
 /-! ### Rotations and `SO(3)` -/
 
-/-- Counterclockwise rotation of `ℝ³` about the second axis by angle `β`. -/
-noncomputable def rotationY (β : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![Real.cos β, 0, Real.sin β; 0, 1, 0; -Real.sin β, 0, Real.cos β]
-
-/-- Unfolding lemma for `TauCeti.SU2.rotationY`. -/
-theorem rotationY_def (β : ℝ) :
-    rotationY β = !![Real.cos β, 0, Real.sin β; 0, 1, 0; -Real.sin β, 0, Real.cos β] :=
-  (rfl)
-
-/-- Rotating about the second axis by `0` is the identity. -/
-@[simp]
-theorem rotationY_zero : rotationY 0 = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [rotationY]
-
-/-- Rotations about the second axis add under matrix multiplication. -/
-theorem rotationY_add (a b : ℝ) : rotationY (a + b) = rotationY a * rotationY b := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [rotationY, Real.cos_add, Real.sin_add, Matrix.mul_apply, Fin.sum_univ_three] <;> ring
-
 /-- The double cover `SU(2) → SO(3)` sends `eulerMiddle β` to `rotationY (-β)`. -/
 theorem coe_toSO3_eulerMiddle (β : ℝ) :
     (toSO3 (eulerMiddle β) : Matrix (Fin 3) (Fin 3) ℝ) = rotationY (-β) := by
@@ -395,20 +374,15 @@ theorem coe_toSO3_eulerMiddle (β : ℝ) :
     simpa [h2] using (Real.sin_two_mul (β / 2)).symm
   ext i
   fin_cases i
-  · simp [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply, rotationY, Matrix.mulVec, dotProduct,
-      Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
+  · simp [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply, rotationY_def, Matrix.mulVec,
+      dotProduct, Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
     linear_combination x 0 * hcos - x 2 * hsin
-  · simp [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply, rotationY, Matrix.mulVec, dotProduct,
-      Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
+  · simp [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply, rotationY_def, Matrix.mulVec,
+      dotProduct, Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
     linear_combination x 1 * hsq
-  · simp [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply, rotationY, Matrix.mulVec, dotProduct,
-      Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
+  · simp [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply, rotationY_def, Matrix.mulVec,
+      dotProduct, Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
     linear_combination x 2 * hcos + x 0 * hsin
-
-/-- Every second-axis rotation lies in `SO(3)`. -/
-theorem rotationY_mem_specialOrthogonalGroup (β : ℝ) :
-    rotationY β ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ := by
-  simpa only [coe_toSO3_eulerMiddle, neg_neg] using (toSO3 (eulerMiddle (-β))).property
 
 /-- **Euler angles on `SO(3)`.** The double cover sends `euler α β γ` to
 `rotationZ (-α) * rotationY (-β) * rotationZ (-γ)`. -/
