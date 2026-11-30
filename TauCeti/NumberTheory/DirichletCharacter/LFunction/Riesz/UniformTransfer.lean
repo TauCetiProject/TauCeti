@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.PrimeNumberTransfer
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.NumberTheory.Chebyshev
+import TauCeti.NumberTheory.Chebyshev.ExceptionalMainTerm
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
@@ -66,10 +67,9 @@ theorem exists_norm_sum_mul_vonMangoldt_add_rpow_div_le (c C X₀ : ℝ) :
   have hterm : ‖((e * (t ^ β / β) : ℝ) : ℂ)‖ ≤ 2 * t := by
     have hβ₀ : 0 < β := by linarith
     rw [norm_real, Real.norm_eq_abs, abs_mul, abs_of_nonneg (div_nonneg (rpow_nonneg ht₀.le β)
-      hβ₀.le), mul_div_assoc', div_le_iff₀ hβ₀]
-    have hp : t ^ β ≤ t := by simpa using rpow_le_rpow_of_exponent_le ht.le hβ₁
-    exact ((mul_le_of_le_one_left (rpow_nonneg ht₀.le β) he).trans hp).trans (by
-      nlinarith [mul_nonneg ht₀.le (sub_nonneg.mpr hβ)])
+      hβ₀.le)]
+    exact (mul_le_of_le_one_left (div_nonneg (rpow_nonneg ht₀.le β) hβ₀.le) he).trans
+      (rpow_div_le_two_mul ht.le hβ hβ₁)
   have hE : 1 ≤ exp (max c 0 * M) * exp (-c * (log t / (√(log t) + log q))) := by
     rw [← exp_add, neg_mul, ← sub_eq_add_neg]
     refine one_le_exp (sub_nonneg.mpr ?_)

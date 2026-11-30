@@ -33,39 +33,19 @@ private theorem sum_norm_half_perron_zero_terms_le (S : Finset ℂ) (m : ℂ →
   rw [mul_sum]
   refine sum_le_sum fun ρ hρ ↦ ?_
   obtain ⟨hρ₀, hρσ⟩ := hstrip ρ hρ
-  have htwo : ‖(2 : ℂ) ^ (-ρ)‖ ≤ 1 := by
-    rw [← Complex.ofReal_ofNat, Complex.norm_cpow_eq_rpow_re_of_pos two_pos]
-    simpa using Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2)
-      (by simpa using hρ₀ : (-ρ).re ≤ 0)
-  have hdiff : ‖1 - (2 : ℂ) ^ (-ρ)‖ ≤ min (2 * ‖ρ‖) 2 := by
-    refine le_min ?_ ((norm_sub_le _ _).trans (by rw [norm_one]; linarith))
-    have h := Complex.norm_ofReal_cpow_sub_ofReal_cpow_le (b := 2) (M := 0)
-      (z := -ρ) (w := 0) (by norm_num) (by simpa using hρ₀) (by simp)
-    have hlog : Real.log 2 ≤ 2 := by linarith [Real.log_le_sub_one_of_pos two_pos]
-    rw [norm_sub_rev]
-    exact (by simpa using h : ‖(2 : ℂ) ^ (-ρ) - 1‖ ≤ Real.log 2 * ‖ρ‖).trans
-      (mul_le_mul_of_nonneg_right hlog (norm_nonneg _))
   have hk₀ : 0 < k := zero_lt_one.trans_le hk
-  -- Factor out the endpoint power before estimating the normalized dyadic difference.
-  have hfactor : ((k : ℂ) ^ ρ - ((k / 2 : ℝ) : ℂ) ^ ρ) / ρ =
-      (k : ℂ) ^ ρ * ((1 - (2 : ℂ) ^ (-ρ)) / ρ) := by
-    rw [Complex.ofReal_div, Complex.div_cpow_ofReal_nonneg hk₀.le zero_le_two,
-      Complex.ofReal_ofNat, Complex.cpow_neg, div_eq_mul_inv ((k : ℂ) ^ ρ)]
-    ring
-  rw [hfactor, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hk₀, norm_div]
-  have hcap : ‖1 - (2 : ℂ) ^ (-ρ)‖ / ‖ρ‖ ≤ 2 * min 1 ‖ρ‖⁻¹ := by
-    by_cases hρz : ρ = 0
-    · simp [hρz]
-    have hn : 0 < ‖ρ‖ := norm_pos_iff.mpr hρz
-    rw [mul_min_of_nonneg _ _ (zero_le_two : (0 : ℝ) ≤ 2), mul_one]
-    refine le_min ((div_le_iff₀ hn).2 (hdiff.trans (min_le_left ..))) ?_
-    simpa only [div_eq_mul_inv] using
-      div_le_div_of_nonneg_right (hdiff.trans (min_le_right ..)) hn.le
+  have h := Complex.norm_cpow_sub_div_le_mul_min_one_inv ρ (half_pos hk₀) hk₀
+  -- At the dyadic endpoints, the logarithmic factor is `log 2 ≤ 2` and `k` is the larger end.
+  have hk₂ : k / (k / 2) = 2 := by field_simp
+  have hlog : max 2 |Real.log (k / (k / 2))| = 2 := by
+    rw [hk₂, abs_of_pos (Real.log_pos one_lt_two)]
+    exact max_eq_left (by linarith [Real.log_le_sub_one_of_pos two_pos])
+  have hmax : max (k ^ ρ.re) ((k / 2) ^ ρ.re) ≤ k ^ σ :=
+    (max_eq_left (Real.rpow_le_rpow (half_pos hk₀).le (half_le_self hk₀.le) hρ₀)).trans_le
+      (Real.rpow_le_rpow_of_exponent_le hk hρσ)
+  rw [hlog] at h
   calc
-    _ ≤ (m ρ : ℝ) * (k ^ σ * (2 * min 1 ‖ρ‖⁻¹)) := by
-      exact mul_le_mul_of_nonneg_left
-        (mul_le_mul (Real.rpow_le_rpow_of_exponent_le hk hρσ) hcap (by positivity)
-          (Real.rpow_nonneg hk₀.le _)) (Nat.cast_nonneg _)
+    _ ≤ (m ρ : ℝ) * (k ^ σ * 2 * min 1 ‖ρ‖⁻¹) := by gcongr; exact h.trans (by gcongr)
     _ = _ := by ring
 
 /-- The sum of the absolute magnitudes of the half-interval Perron terms on dyadic blocks is
