@@ -9,18 +9,18 @@ public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.Complex.Wirtinger.Weak
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Fredholm.Basic
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Holder
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.MeasureTheory.Function.Lp.Subtype
-import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
-import TauCeti.Analysis.Sobolev.Poincare.W1p0
+import TauCeti.Analysis.Sobolev.FiniteMeasure
 
 /-!
 # The real-trace Sobolev Cauchy–Riemann operator on the disc
@@ -95,6 +95,7 @@ private theorem gradient_inner_rotate_test (u : H) (φ : 𝓓(D, ℝ)) :
       ((innerSL ℝ b).comp_memLp (W1p.gradient v))
     convert h using 1
     funext z
+    -- Unbundle the pointwise product of the two composed scalar functions.
     change _ = ⟪a, W1p.gradient u z⟫_ℝ * ⟪b, W1p.gradient v z⟫_ℝ
     rw [real_inner_comm a, real_inner_comm b]
   have htest (a b : ℂ) :
@@ -132,8 +133,9 @@ private theorem gradient_inner_rotate_test (u : H) (φ : 𝓓(D, ℝ)) :
 private theorem gradient_inner_rotate (u : H) (v : W1p0 volume D 2) :
     ⟪W1p.gradient u, rotate.compLpL 2 μ (W1p.gradient (v : H))⟫_ℝ = 0 := by
   have hgrad : Continuous (W1p.gradient : H → Lp ℂ 2 μ) := by
-    rw [show (W1p.gradient : H → Lp ℂ 2 μ) = W1p.gradientL from
-      funext fun w ↦ (W1p.gradientL_apply w).symm]
+    have h : (W1p.gradientL : H → Lp ℂ 2 μ) = W1p.gradient :=
+      funext W1p.gradientL_apply
+    rw [← h]
     exact (W1p.gradientL : H →L[ℝ] Lp ℂ 2 μ).continuous
   have hcont : Continuous (fun w : H ↦
       ⟪W1p.gradient u, rotate.compLpL 2 μ (W1p.gradient w)⟫_ℝ) :=
@@ -148,7 +150,7 @@ private theorem norm_rotateLp (g : Lp ℂ 2 μ) : ‖rotate.compLpL 2 μ g‖ = 
   filter_upwards [rotate.coeFn_compLpL g] with z hz
   rw [hz, rotate_apply, norm_mul, Complex.norm_I, one_mul]
 
-/-- The (L²) energy of the disc operator is one quarter of the sum of the energies of the
+/-- The `L²` energy of the disc operator is one quarter of the sum of the energies of the
 real and imaginary weak gradients. -/
 theorem sobolevConjWirtingerL_energy (u : X) :
     4 * ‖sobolevConjWirtingerL u‖ ^ 2 =
@@ -201,17 +203,9 @@ theorem sobolevConjWirtingerL_hasWeakConjWirtingerDerivOn (u : X) :
       smul_eq_mul, Complex.inv_re, Complex.inv_im] <;> ring
 
 private theorem norm_zeroTrace_le (v : W1p0 volume D 2) :
-    ‖v‖ ≤ 3 * ‖W1p.gradient (v : H)‖ := by
-  let e : EuclideanSpace ℝ (Fin 2) ≃ᵃⁱ[ℝ] ℂ :=
-    Complex.orthonormalBasisOneI.repr.symm.toAffineIsometryEquiv
-  have he : (unitBallOpens (EuclideanSpace ℝ (Fin 2)) : Set _) = e ⁻¹' (D : Set ℂ) := by
-    ext x
-    simp [e]
-  have hv := W1p.compAffineIsometryEquivL_mem_w1p0Submodule e he v.property
-  have h := W1p.norm_value_le_mul_norm_gradient_of_subset_ball
-    (c := (0 : EuclideanSpace ℝ (Fin 2))) (R := (1 : ℝ)) (by simp) hv
-  rw [W1p.norm_value_compAffineIsometryEquivL, W1p.norm_gradient_compAffineIsometryEquivL] at h
-  change ‖(v : H)‖ ≤ _
+    ‖(v : H)‖ ≤ 2 * ‖W1p.gradient (v : H)‖ := by
+  have h := W1p.norm_value_le_mul_norm_gradient_of_eq_ball
+    one_pos (coe_unitBallOpens ℂ) v.property
   linarith [W1p.norm_le_norm_value_add_norm_gradient (v : H)]
 
 private theorem disc_bounded : Bornology.IsBounded (D : Set ℂ) := by
@@ -245,8 +239,10 @@ private theorem exists_norm_sobolevConjWirtingerL_le_of_meanZero :
     ∃ K : ℝ≥0, ∀ w : X, W1p.integralL w.1 = 0 →
       ‖w‖ ≤ K * ‖sobolevConjWirtingerL w‖ := by
   obtain ⟨C, hC, hp⟩ := exists_norm_meanZero_le
-  refine ⟨⟨2 * max C 3, by positivity⟩, fun w hmean ↦ ?_⟩
-  change ‖w‖ ≤ (2 * max C 3 : ℝ) * ‖sobolevConjWirtingerL w‖
+  let K : ℝ≥0 := ⟨2 * max C 2, by positivity⟩
+  have hK : (K : ℝ) = 2 * max C 2 := rfl
+  refine ⟨K, fun w hmean ↦ ?_⟩
+  rw [hK]
   have he := sobolevConjWirtingerL_energy w
   have h₁ : ‖W1p.gradient w.1‖ ≤ 2 * ‖sobolevConjWirtingerL w‖ := by
     nlinarith [sq_nonneg ‖W1p.gradient (w.2 : H)‖, norm_nonneg (sobolevConjWirtingerL w)]
@@ -256,12 +252,12 @@ private theorem exists_norm_sobolevConjWirtingerL_le_of_meanZero :
   constructor
   · calc
       ‖w.1‖ ≤ C * ‖W1p.gradient w.1‖ := hp _ hmean
-      _ ≤ max C 3 * (2 * ‖sobolevConjWirtingerL w‖) :=
+      _ ≤ max C 2 * (2 * ‖sobolevConjWirtingerL w‖) :=
         mul_le_mul (le_max_left _ _) h₁ (norm_nonneg _) (hC.trans (le_max_left _ _))
       _ = _ := by ring
   · calc
-      ‖w.2‖ ≤ 3 * ‖W1p.gradient (w.2 : H)‖ := norm_zeroTrace_le w.2
-      _ ≤ max C 3 * (2 * ‖sobolevConjWirtingerL w‖) :=
+      ‖w.2‖ ≤ 2 * ‖W1p.gradient (w.2 : H)‖ := norm_zeroTrace_le w.2
+      _ ≤ max C 2 * (2 * ‖sobolevConjWirtingerL w‖) :=
         mul_le_mul (le_max_right _ _) h₂ (norm_nonneg _) (by positivity)
       _ = _ := by ring
 
@@ -277,8 +273,8 @@ private theorem isClosed_range_sobolevConjWirtingerL :
   have hanti : AntilipschitzWith K
       (fun u : mean.ker ↦ sobolevConjWirtingerL (u : X)) :=
     AntilipschitzWith.of_le_mul_dist fun u v ↦ by
-      change dist (u : X) (v : X) ≤
-        K * dist (T u) (T v)
+      -- The kernel has the distance inherited from the product, and `T` is its restriction.
+      change dist (u : X) (v : X) ≤ K * dist (T u) (T v)
       rw [dist_eq_norm, dist_eq_norm, ← map_sub]
       exact hK _ (LinearMap.mem_ker.mp (u - v).property)
   have hclosed := hanti.isClosed_range hT
@@ -288,13 +284,9 @@ private theorem isClosed_range_sobolevConjWirtingerL :
   · rintro ⟨u, rfl⟩
     let c := W1p.integralL u.1 / volume.real (D : Set ℂ)
     have hc : mean (u.1 - W1p.const c, u.2) = 0 := by
-      change W1p.integralL (u.1 - W1p.const c) = 0
-      rw [map_sub, W1p.integralL_const]
-      change W1p.integralL u.1 -
-        volume.real (D : Set ℂ) * (W1p.integralL u.1 / volume.real (D : Set ℂ)) = 0
-      rw [mul_div_cancel₀ _ disc_realVolume_ne_zero, sub_self]
+      simp only [mean, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst', map_sub,
+        W1p.integralL_const, c, mul_div_cancel₀ _ disc_realVolume_ne_zero, sub_self]
     refine ⟨⟨_, LinearMap.mem_ker.mpr hc⟩, ?_⟩
-    change sobolevConjWirtingerL (u.1 - W1p.const c, u.2) = sobolevConjWirtingerL u
     simp [sobolevConjWirtingerL_apply, W1p.gradient_sub]
   · rintro ⟨u, rfl⟩
     exact ⟨u, rfl⟩
@@ -316,7 +308,6 @@ theorem sobolevConjWirtingerL_eq_zero_iff (u : X) :
     obtain ⟨c, hc⟩ := W1p.exists_eq_const_of_gradient_eq_zero
       (convex_unitBallOpens ℂ).isPreconnected h₁
     have hv := norm_zeroTrace_le u.2
-    change ‖(u.2 : H)‖ ≤ _ at hv
     rw [h₂, norm_zero, mul_zero, norm_le_zero_iff] at hv
     exact ⟨c, Prod.ext hc (Subtype.ext hv)⟩
   · rintro ⟨c, hc⟩
@@ -331,7 +322,7 @@ private theorem exists_sobolev_of_continuous_derivative {g : ℂ → ℝ}
   have hsubset : (D : Set ℂ) ⊆ closedBall 0 1 := by
     simpa only [coe_unitBallOpens] using (ball_subset_closedBall : ball (0 : ℂ) 1 ⊆ closedBall 0 1)
   have hC : ContDiffOn ℝ 1 g D := by
-    rw [show (1 : WithTop ℕ∞) = 0 + 1 from rfl,
+    rw [← zero_add (1 : WithTop ℕ∞),
       contDiffOn_succ_iff_fderiv_of_isOpen (unitBallOpens ℂ).isOpen]
     refine ⟨fun z hz ↦ (hder z hz).differentiableAt.differentiableWithinAt, by simp, ?_⟩
     rw [contDiffOn_zero]
@@ -352,27 +343,14 @@ private theorem exists_sobolev_of_continuous_derivative {g : ℂ → ℝ}
     (hg.memLp_restrict_of_subset_isCompact (isCompact_closedBall 0 1)
       (unitBallOpens ℂ).isOpen.measurableSet hsubset 2) hgrad
 
-private theorem gradient_re (g : ℂ → ℝ) (z : ℂ) : (∇ g z).re = fderiv ℝ g z 1 := by
-  calc
-    _ = ⟪∇ g z, (1 : ℂ)⟫_ℝ := by
-      rw [real_inner_comm, Complex.real_inner_one_left]
-    _ = _ := inner_gradient_left
-
-private theorem gradient_im (g : ℂ → ℝ) (z : ℂ) :
-    (∇ g z).im = fderiv ℝ g z Complex.I := by
-  calc
-    _ = ⟪∇ g z, Complex.I⟫_ℝ := (Complex.real_inner_I_right _).symm
-    _ = _ := inner_gradient_left
-
 private theorem exists_sobolevConjWirtingerL_eq_of_holderOnWith
-    {α C : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) {f : ℂ → ℂ}
-    (hf : HolderOnWith C α f (closedBall 0 1)) :
+    {C : ℝ≥0} {f : ℂ → ℂ} (hf : HolderOnWith C (1 / 2) f (closedBall 0 1)) :
     ∃ w : X, sobolevConjWirtingerL w =ᵐ[μ] f := by
   obtain ⟨u, ⟨K, huH⟩, hud, ⟨u', K', hu'H, hu'⟩, hubar, hub⟩ :=
     exists_conjWirtingerDeriv_eq_and_eq_zpow_mul_conj_of_holderOnWith (k := 0)
-      (by omega) hα0 hα1 hf
-  have hu := huH.continuousOn hα0
-  have hDu := hu'H.continuousOn hα0
+      (by omega) (by norm_num) (by norm_num) hf
+  have hu := huH.continuousOn (by norm_num)
+  have hDu := hu'H.continuousOn (by norm_num)
   have hder (z : ℂ) (hz : z ∈ D) : HasFDerivAt u (u' z) z := by
     have hz' := mem_unitBallOpens_iff_mem_ball.mp hz
     rw [← hu' z hz']
@@ -404,12 +382,13 @@ private theorem exists_sobolevConjWirtingerL_eq_of_holderOnWith
   refine ⟨w, ?_⟩
   filter_upwards [sobolevConjWirtingerL_apply_ae w, hga, hgb,
     ae_restrict_mem (unitBallOpens ℂ).isOpen.measurableSet] with z he hza hzb hz
-  change W1p.gradient w.1 z = _ at hza
-  change W1p.gradient (w.2 : H) z = _ at hzb
-  rw [he, hza, hzb, ← hubar z (mem_unitBallOpens_iff_mem_ball.mp hz), conjWirtingerDeriv_apply,
+  rw [he]
+  dsimp only [w]
+  rw [hza, hzb, ← hubar z (mem_unitBallOpens_iff_mem_ball.mp hz), conjWirtingerDeriv_apply,
     (hder z hz).fderiv]
   apply Complex.ext <;>
-    simp [Complex.mul_re, Complex.mul_im, smul_eq_mul, gradient_re, gradient_im,
+    simp [Complex.mul_re, Complex.mul_im, smul_eq_mul, re_gradient_eq_fderiv_apply_one,
+      im_gradient_eq_fderiv_apply_I,
       (hre z hz).fderiv, (him z hz).fderiv, Complex.inv_re, Complex.inv_im] <;> ring
 
 private theorem denseRange_discTestFunction :
@@ -433,24 +412,19 @@ private theorem denseRange_discTestFunction :
   ext φ
   rw [Function.comp_apply, ← he, e.symm_apply_apply]
 
-/-- The real-trace Sobolev disc operator is onto complex (L²). -/
+/-- The real-trace Sobolev disc operator is onto complex `L²`. -/
 theorem sobolevConjWirtingerL_surjective : Function.Surjective sobolevConjWirtingerL := by
   have hh : Set.range (TestFunction.ambientToLp ℝ 2 μ : 𝓓(D, ℂ) →L[ℝ] Lp ℂ 2 μ) ⊆
       Set.range sobolevConjWirtingerL := by
     rintro _ ⟨φ, rfl⟩
-    let α : ℝ≥0 := 1 / 2
     obtain ⟨C, hφ⟩ := (φ.contDiff.of_le (by simp) : ContDiff ℝ 1 φ).contDiffOn.exists_holderOnWith
-      (convex_closedBall 0 1) (isCompact_closedBall 0 1) (by norm_num : α ≤ 1)
-    obtain ⟨u, hu⟩ := exists_sobolevConjWirtingerL_eq_of_holderOnWith
-      (by norm_num : 0 < α) (by norm_num : α < 1) hφ
+      (convex_closedBall 0 1) (isCompact_closedBall 0 1) (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)
+    obtain ⟨u, hu⟩ := exists_sobolevConjWirtingerL_eq_of_holderOnWith hφ
     exact ⟨u, Lp.ext (hu.trans (TestFunction.coeFn_ambientToLp φ).symm)⟩
   have hd' : Dense (Set.range sobolevConjWirtingerL) := Dense.mono hh denseRange_discTestFunction
   have hd := hd'.closure_eq
   rw [isClosed_range_sobolevConjWirtingerL.closure_eq] at hd
-  intro f
-  change f ∈ Set.range sobolevConjWirtingerL
-  rw [hd]
-  exact Set.mem_univ f
+  exact Set.range_eq_univ.mp hd
 
 /-- The real constants give a one-dimensional kernel. The equivalence reads the mean of the real
 part of a section. -/
@@ -461,8 +435,9 @@ def sobolevConjWirtingerKerEquiv : sobolevConjWirtingerL.ker ≃ₗ[ℝ] ℝ := 
       ((ContinuousLinearMap.fst ℝ H (W1p0 volume D 2)).toLinearMap.comp K.subtype))
   have hconst (u : K) (c : ℝ) (hu : (u : X) = (W1p.const c, 0)) :
       f u = c := by
-    change (volume.real (D : Set ℂ))⁻¹ * W1p.integralL (u : X).1 = c
-    rw [hu, W1p.integralL_const, ← mul_assoc, inv_mul_cancel₀ disc_realVolume_ne_zero, one_mul]
+    simp only [f, LinearMap.smul_apply, smul_eq_mul, LinearMap.comp_apply, Submodule.subtype_apply,
+      ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_fst', hu, W1p.integralL_const,
+      ← mul_assoc, inv_mul_cancel₀ disc_realVolume_ne_zero, one_mul]
   have hnormalize (u : K) : ∃ c : ℝ, (u : X) = (W1p.const c, 0) :=
     (sobolevConjWirtingerL_eq_zero_iff _).mp (LinearMap.mem_ker.mp u.property)
   refine LinearEquiv.ofBijective f ⟨?_, ?_⟩
@@ -476,14 +451,35 @@ def sobolevConjWirtingerKerEquiv : sobolevConjWirtingerL.ker ≃ₗ[ℝ] ℝ := 
       LinearMap.mem_ker.mpr ((sobolevConjWirtingerL_eq_zero_iff _).mpr ⟨c, rfl⟩)⟩
     exact ⟨u, hconst u c rfl⟩
 
+/-- The kernel equivalence reads the normalized integral of the real component. -/
+theorem sobolevConjWirtingerKerEquiv_apply (u : sobolevConjWirtingerL.ker) :
+    sobolevConjWirtingerKerEquiv u =
+      (volume.real (D : Set ℂ))⁻¹ * ∫ z in D, W1p.value (u : X).1 z := by
+  rw [← W1p.integralL_apply]
+  rfl
+
+/-- The inverse kernel equivalence gives the constant section with the chosen real value. -/
+@[simp]
+theorem coe_sobolevConjWirtingerKerEquiv_symm_apply (c : ℝ) :
+    ((sobolevConjWirtingerKerEquiv.symm c : sobolevConjWirtingerL.ker) : X) = (W1p.const c, 0) := by
+  let v : sobolevConjWirtingerL.ker := ⟨(W1p.const c, 0),
+    LinearMap.mem_ker.mpr ((sobolevConjWirtingerL_eq_zero_iff _).mpr ⟨c, rfl⟩)⟩
+  have hv : sobolevConjWirtingerKerEquiv v = c := by
+    rw [sobolevConjWirtingerKerEquiv_apply, ← W1p.integralL_apply]
+    simp only [v, W1p.integralL_const, ← mul_assoc,
+      inv_mul_cancel₀ disc_realVolume_ne_zero, one_mul]
+  have he : sobolevConjWirtingerKerEquiv.symm c = v :=
+    sobolevConjWirtingerKerEquiv.injective (by rw [LinearEquiv.apply_symm_apply, hv])
+  exact congrArg Subtype.val he
+
 /-- The real-trace Sobolev disc operator is Fredholm. -/
-theorem sobolevConjWirtingerL_isFredholm : sobolevConjWirtingerL.IsFredholm := by
+theorem isFredholm_sobolevConjWirtingerL : sobolevConjWirtingerL.IsFredholm := by
   have : FiniteDimensional ℝ sobolevConjWirtingerL.ker :=
     sobolevConjWirtingerKerEquiv.symm.finiteDimensional
   exact ContinuousLinearMap.IsFredholm.of_surjective (K := ℝ) (E := X)
     (F := Lp ℂ 2 μ) (T := sobolevConjWirtingerL) sobolevConjWirtingerL_surjective
 
-/-- The real Fredholm index of the real-trace Sobolev disc operator is (1). -/
+/-- The real Fredholm index of the real-trace Sobolev disc operator is `1`. -/
 theorem sobolevConjWirtingerL_index : sobolevConjWirtingerL.index = 1 := by
   rw [sobolevConjWirtingerL.index_of_surjective sobolevConjWirtingerL_surjective,
     sobolevConjWirtingerKerEquiv.finrank_eq, finrank_self]

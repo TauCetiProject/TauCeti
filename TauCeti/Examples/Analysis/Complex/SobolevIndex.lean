@@ -70,9 +70,10 @@ theorem exists_radial_quadratic_sobolevConjWirtingerL :
   have hderiv : TauCeti.UnitDisc.sobolevConjWirtingerL u =ᵐ[μ] fun z ↦ -Complex.I * z := by
     filter_upwards [TauCeti.UnitDisc.sobolevConjWirtingerL_apply_ae u, hvg,
       Lp.coeFn_zero ℂ 2 μ] with z hz hzv hz₀
-    change W1p.gradient (u.2 : W1p volume D 2) z = _ at hzv
+    have hv' : W1p.gradient (u.2 : W1p volume D 2) z = (-2 : ℝ) • z := by
+      simpa only [u] using hzv
     have hre : W1p.gradient u.1 = 0 := W1p.gradient_zero
-    rw [hz, hre, hz₀, Pi.zero_apply, hzv]
+    rw [hz, hre, hz₀, Pi.zero_apply, hv']
     simp [Complex.real_smul]
     ring
   refine ⟨u, W1p.value_zero, hv, hderiv, ?_⟩
