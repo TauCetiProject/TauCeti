@@ -676,6 +676,7 @@ theorem eval_map {Y : Type*} (f : K →* G) (e : Y → X) (w : GX K Y) :
 
 /-- Renaming the variables along `e` and then along `e'` is renaming them along `e' ∘ e`, with the
 composite change of coefficients. -/
+@[simp]
 theorem GX.map_map {Y Z : Type*} (f : K →* G) (f' : G →* L) (e : Y → X) (e' : X → Z)
     (w : GX K Y) :
     Monoid.Coprod.map f' (FreeGroup.map e') (Monoid.Coprod.map f (FreeGroup.map e) w) =
@@ -686,6 +687,7 @@ theorem GX.map_map {Y Z : Type*} (f : K →* G) (f' : G →* L) (e : Y → X) (e
 
 /-- Changing the coefficients along `f` and renaming the variables along `e`, then along `f'` and
 `e'`, is the homomorphism `K[Y] →* L[Z]` for `f' ∘ f` and `e' ∘ e`. -/
+@[simp]
 theorem GX.map_comp_map {Y Z : Type*} (f : K →* G) (f' : G →* L) (e : Y → X) (e' : X → Z) :
     (Monoid.Coprod.map f' (FreeGroup.map e')).comp (Monoid.Coprod.map f (FreeGroup.map e)) =
       Monoid.Coprod.map (f'.comp f) (FreeGroup.map (e' ∘ e)) :=

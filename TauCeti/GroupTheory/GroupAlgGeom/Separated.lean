@@ -480,11 +480,13 @@ theorem CoordGroup.isSeparatedBy_mapCoeff (hf : IsSeparatedBy f (.id G)) :
       (MonoidHom.id (CoordGroup ((MonoidHom.id G').comp f) S)) := by
   refine (isSeparatedBy_def _ _).2 fun c hc => ?_
   induction c using QuotientGroup.induction_on with | H w => ?_
-  -- a solution `v` of `f(S)` in `G'` at which `w` survives, and a retraction `ψ : G' → G` over
-  -- `G` keeping `w(v)` nontrivial
+  -- the coordinate group of `f(S)` is separated by `G'`: a solution `v` of `f(S)` in `G'` at which
+  -- `w` survives, and a retraction `ψ : G' → G` over `G` keeping `w(v)` nontrivial
+  obtain ⟨φ, hφ⟩ := (isSeparatedBy_def _ _).1 (isSeparatedBy_coeff _) _ hc
   obtain ⟨v, hv, hwv⟩ : ∃ v ∈ V (.id G') (Monoid.Coprod.map f (FreeGroup.map id) '' S),
-      eval (.id G') v w ≠ 1 := by
-    simpa [QuotientGroup.eq_one_iff, mem_Rad] using hc
+      eval (.id G') v w ≠ 1 :=
+    ⟨CoordGroup.homEquiv _ _ φ, (CoordGroup.homEquiv _ _ φ).property,
+      by rwa [CoordGroup.eval_homEquiv]⟩
   obtain ⟨ψ, hψ⟩ := (isSeparatedBy_def _ _).1 hf _ hwv
   have hRad : Rad ((MonoidHom.id G').comp f) S = Rad (.id G) S :=
     Rad_eq_of_isSeparatedBy (Function.LeftInverse.injective ψ.map_coeff) (by simpa using hf) S
@@ -495,16 +497,16 @@ theorem CoordGroup.isSeparatedBy_mapCoeff (hf : IsSeparatedBy f (.id G)) :
       CoordGroup ((MonoidHom.id G').comp f) S) :=
     QuotientGroup.map_mk _ _ _ _ u
   -- it is a left inverse of the change of coefficients, since `ψ ∘ f` is the identity of `G`
-  have hρf (c : CoordGroup ((MonoidHom.id G').comp f) S) : ρ (mapCoeff f (.id G') S c) = c := by
-    induction c using QuotientGroup.induction_on with | H w₀ => ?_
-    rw [mapCoeff_mk, hρ]
-    simp [GX.map_map]
-  refine ⟨⟨ρ, hρf⟩, ?_⟩
-  -- `w` survives at the solution `ψ ∘ v` of `S` over `G`
+  have hρf : ρ.comp (mapCoeff f (.id G') S) = .id _ := by
+    refine QuotientGroup.monoidHom_ext _ ?_
+    rw [MonoidHom.comp_assoc, mapCoeff_comp_mk']
+    exact MonoidHom.ext fun _ => by simp [hρ]
+  refine ⟨⟨ρ, DFunLike.congr_fun hρf⟩, fun h => hψ ?_⟩
+  -- otherwise `w` would vanish at the solution `ψ ∘ v` of `S` over `G`, evaluated on the coordinate
+  -- group of `S` over `G`
   rw [V_image_map, MonoidHom.id_comp] at hv
-  rw [GHom.coe_mk, Ne, hρ, QuotientGroup.eq_one_iff, hRad, mem_Rad]
-  push Not
-  exact ⟨ψ ∘ v, ψ.comp_mem_V hv, by simpa [hom_eval] using hψ⟩
+  simpa [hρ, hom_eval] using congrArg (CoordGroup.evalGHom (ψ ∘ v) (ψ.comp_mem_V hv))
+    (congrArg (homOfRadEq hRad) h)
 
 end CoeffChange
 

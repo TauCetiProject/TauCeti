@@ -248,6 +248,7 @@ variable {G' Y : Type*} [Group G'] {f : G →* G'}
 equation `Q` with coefficients in `G[Y]` is regular over the coordinate group `G[Y] ⧸ Rad_G(E)` of
 a system `E ⊆ G[Y]` exactly when it is regular, through the induced map `G[Y] →* G'[Y]`, over the
 coordinate group `G'[Y] ⧸ Rad_{G'}(f(E))` of the image of `E`. -/
+@[simp]
 theorem isRegular_comp_map_iff (hf : Function.Injective f) (hsep : IsSeparatedBy f (.id G))
     (E : Set (GX G Y)) (Q : Standard (GX G Y) X) :
     Q.IsRegular
@@ -259,19 +260,16 @@ theorem isRegular_comp_map_iff (hf : Function.Injective f) (hsep : IsSeparatedBy
     Rad_eq_of_isSeparatedBy hf (by simpa using hsep) E
   rw [← isRegular_congr (ι := QuotientGroup.mk' (Rad ((MonoidHom.id G').comp f) E))
     (ιK := QuotientGroup.mk' (Rad (.id G) E))
-    ⟨(CoordGroup.homOfRadEq hRad).toMonoidHom, CoordGroup.homOfRadEq_mk hRad⟩
+    ⟨_, DFunLike.congr_fun (CoordGroup.homOfRadEq_comp_mk' hRad)⟩
     (CoordGroup.homOfRadEq_bijective hRad)]
   -- and it embeds in the coordinate group of the image, which is separated by it over it
-  have hκ : (CoordGroup.mapCoeff f (.id G') E : _ →* _).comp
-      (QuotientGroup.mk' (Rad ((MonoidHom.id G').comp f) E)) =
-      (QuotientGroup.mk' (Rad (.id G') (Monoid.Coprod.map f (FreeGroup.map id) '' E))).comp
-        (Monoid.Coprod.map f (FreeGroup.map id)) :=
-    MonoidHom.ext fun w => CoordGroup.mapCoeff_mk w
-  refine ⟨fun h => h.of_isSeparatedBy ?_,
-    fun h => h.map ⟨_, DFunLike.congr_fun hκ⟩ CoordGroup.mapCoeff_injective⟩
+  refine ⟨fun h => h.of_isSeparatedBy ?_, fun h => h.map
+    ⟨_, DFunLike.congr_fun (CoordGroup.mapCoeff_comp_mk' (ι := .id G'))⟩
+      CoordGroup.mapCoeff_injective⟩
   have := (CoordGroup.isSeparatedBy_mapCoeff (S := E) hsep).comp
     (QuotientGroup.mk' (Rad ((MonoidHom.id G').comp f) E))
-  rwa [hκ, MonoidHom.id_comp (QuotientGroup.mk' (Rad ((MonoidHom.id G').comp f) E))] at this
+  rwa [CoordGroup.mapCoeff_comp_mk',
+    MonoidHom.id_comp (QuotientGroup.mk' (Rad ((MonoidHom.id G').comp f) E))] at this
 
 end CoordGroup
 

@@ -18,11 +18,13 @@ variables `Y`.
 
 * Changing the coefficients along `f : G →* G'`: the image of the data over `G'`, solved through
   `ι : G' →* H`, is compatible with the image of `S` exactly when the data are compatible with
-  `S` through `ι ∘ f`, and a lift of the data through `ι ∘ f`, with or without the inequation,
-  gives a lift of their image.
-* If `H` is separated by `G` over `G` through `ι : G →* H`, compatibility through `ι` descends
-  to `G`; if moreover `ι` is injective, a lift through `ι`, with or without the inequation,
-  exists exactly when a lift over `G` does, the two radicals of `S` being equal
+  `S` through `ι ∘ f`, with or without the inequation, and a lift of the data through `ι ∘ f`,
+  with or without the inequation, gives a lift of their image.
+* Compatibility of `T = 1` through `ι : G →* H` descends to `G` along any `G`-homomorphism
+  `H → G`, which exists when `H` is nontrivial and separated by `G` over `G`. If `H` is separated
+  by `G` over `G`, compatibility of `T = 1 ∧ W ≠ 1` through `ι` descends to `G` as well; if
+  moreover `ι` is injective, a lift through `ι`, with or without the inequation, exists exactly
+  when a lift over `G` does, the two radicals of `S` being equal
   (`TauCeti.GroupAlgGeom.Rad_eq_of_isSeparatedBy`).
 * Renaming the further variables along an injective `e : Z → Y` changes neither compatibility
   nor the existence of a lift.
@@ -35,10 +37,14 @@ to a free factor of finite rank and finitely many further variables.
 
 ## Main results
 
-* `TauCeti.GroupAlgGeom.Lift.isCompatibleNe_image_map_iff`,
+* `TauCeti.GroupAlgGeom.Lift.isCompatible_image_map_iff`,
+  `TauCeti.GroupAlgGeom.Lift.isCompatibleNe_image_map_iff`,
   `TauCeti.GroupAlgGeom.Lift.HasLift.image_map`, `TauCeti.GroupAlgGeom.Lift.HasLiftNe.image_map`:
   change of the coefficient group.
-* `TauCeti.GroupAlgGeom.Lift.IsCompatibleNe.of_isSeparatedBy`,
+* `TauCeti.GroupAlgGeom.Lift.IsCompatible.of_gHom`: descent of compatibility along a
+  `G`-homomorphism back to the coefficient group.
+* `TauCeti.GroupAlgGeom.Lift.IsCompatible.of_isSeparatedBy`,
+  `TauCeti.GroupAlgGeom.Lift.IsCompatibleNe.of_isSeparatedBy`,
   `TauCeti.GroupAlgGeom.Lift.hasLift_iff_of_isSeparatedBy`,
   `TauCeti.GroupAlgGeom.Lift.hasLiftNe_iff_of_isSeparatedBy`: descent to a coefficient group by
   which the group of solutions is separated.
@@ -63,6 +69,13 @@ section Coefficients
 
 variable (f : G →* G') (ι : G' →* H) {S : Set (GX G X)} {T : Set (GX G (X ⊕ Y))}
   {W : GX G (X ⊕ Y)}
+
+/-- Compatibility of `T = 1` with `S` through `ι ∘ f` is compatibility of their images under the
+change of coefficients `f` through `ι`. -/
+theorem isCompatible_image_map_iff :
+    IsCompatible ι (Monoid.Coprod.map f (FreeGroup.map id) '' S)
+        (Monoid.Coprod.map f (FreeGroup.map id) '' T) ↔ IsCompatible (ι.comp f) S T := by
+  simp [isCompatible_iff, V_image_map]
 
 /-- Compatibility of `T = 1 ∧ W ≠ 1` with `S` through `ι ∘ f` is compatibility of their images
 under the change of coefficients `f` through `ι`. -/
@@ -100,6 +113,21 @@ section Separated
 
 variable {ι : G →* H} {S : Set (GX G X)} {T : Set (GX G (X ⊕ Y))} {W : GX G (X ⊕ Y)}
 
+/-- If `H` admits a `G`-homomorphism `ψ` back to `G`, a system of equations that is compatible with
+`S` through `ι` is compatible with `S` over `G`. -/
+theorem IsCompatible.of_gHom (ψ : GHom ι (.id G)) (h : IsCompatible ι S T) :
+    IsCompatible (.id G) S T := by
+  refine isCompatible_iff.2 fun v hv => ?_
+  -- solve over the point `ι ∘ v` and retract the witness to `G`
+  obtain ⟨w, hw⟩ := isCompatible_iff.1 h (ι ∘ v) ((GHom.mk ι fun _ => rfl).comp_mem_V hv)
+  exact ⟨ψ ∘ w, sumElim_comp_mem_V ψ hw (funext fun x => ψ.map_coeff (v x))⟩
+
+/-- If `H` is nontrivial and separated by `G` over `G`, a system of equations that is compatible
+with `S` through `ι` is compatible with `S` over `G`. -/
+theorem IsCompatible.of_isSeparatedBy [Nontrivial H] (hH : IsSeparatedBy ι (.id G))
+    (h : IsCompatible ι S T) : IsCompatible (.id G) S T :=
+  h.of_gHom hH.nonempty_gHom.some
+
 /-- If `H` is separated by `G` over `G`, a system with an inequation that is compatible with `S`
 through `ι` is compatible with `S` over `G`. -/
 theorem IsCompatibleNe.of_isSeparatedBy (hH : IsSeparatedBy ι (.id G))
@@ -109,9 +137,7 @@ theorem IsCompatibleNe.of_isSeparatedBy (hH : IsSeparatedBy ι (.id G))
   obtain ⟨w, hw, hW⟩ := isCompatibleNe_iff.1 h (ι ∘ v) ((GHom.mk ι fun _ => rfl).comp_mem_V hv)
   obtain ⟨ψ, hψ⟩ := (isSeparatedBy_def _ _).1 hH _ hW
   have hψv : ψ ∘ ι ∘ v = v := funext fun x => ψ.map_coeff (v x)
-  refine ⟨ψ ∘ w, ?_, ?_⟩
-  · simpa [Sum.comp_elim, hψv] using ψ.comp_mem_V hw
-  · simpa [Sum.comp_elim, hψv] using hψ
+  exact ⟨ψ ∘ w, sumElim_comp_mem_V ψ hw hψv, eval_sumElim_comp_ne_one ψ hψ hψv⟩
 
 /-- If `H` is separated by `G` over `G` through an injective `ι`, a system lifts to the generic
 point of `S` through `ι` exactly when it lifts over `G`. -/

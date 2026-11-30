@@ -38,12 +38,13 @@ level involve finitely many letters
 quadratic equation whose coefficients lie in a free factor is the image of one over that factor
 (`TauCeti.GroupAlgGeom.Quadratic.Standard.exists_map_eq`). A free factor on at least two letters
 is nonabelian, and `F(A)` is discriminated, hence separated, by it over it
-(`TauCeti.GroupAlgGeom.isDiscriminatedBy_freeGroupMap`), so a regular system over `F(A)` is the
-image of a regular system over a nonabelian free factor of finite rank. These are ingredients for
-reducing a lifting problem with finitely many equations over a regular NTQ system to a free group
-of finite rank. Lifts descend along such free factors by
+(`TauCeti.GroupAlgGeom.isDiscriminatedBy_freeGroupMap`), so a regular system over `F(A)`, for `A`
+with at least two letters, is the image of a regular system over a nonabelian free factor of
+finite rank. These are ingredients for reducing a lifting problem with finitely many equations
+over a regular NTQ system to a free group of finite rank. Lifts descend along such free factors by
 `TauCeti.GroupAlgGeom.Lift.hasLift_iff_of_isSeparatedBy` and
 `TauCeti.GroupAlgGeom.Lift.hasLiftNe_iff_of_isSeparatedBy`, compatibility by
+`TauCeti.GroupAlgGeom.Lift.IsCompatible.of_isSeparatedBy` and
 `TauCeti.GroupAlgGeom.Lift.IsCompatibleNe.of_isSeparatedBy`.
 
 ## Main definitions
@@ -62,8 +63,8 @@ of finite rank. Lifts descend along such free factors by
 * `TauCeti.LimitGroup.NTQ.System.exists_finset_map_eq`: a system over a free group comes from a
   free factor of finite rank containing any given finite set of letters.
 * `TauCeti.LimitGroup.NTQ.System.IsRegular.exists_finset_map_eq`: a regular system over a free
-  group comes from a regular system over a nonabelian free factor of finite rank containing any
-  given finite set of at least two letters.
+  group on at least two letters comes from a regular system over a nonabelian free factor of
+  finite rank containing any given finite set of letters.
 
 ## References
 
@@ -148,12 +149,14 @@ private theorem exists_finset_map_eq {A : Type u} {Y X : Type*}
     exact ⟨.quadratic Q₀, by rw [map_quadratic, hQ₀]⟩
   | centralizer U hU =>
     obtain ⟨B, hB⟩ := GX.exists_finset_forall_mem_range_map_freeGroupMap hU.toFinset
-    refine ⟨B, fun A₀ hA₀ => ⟨.centralizer (_ ⁻¹' U) (hU.preimage (Monoid.Coprod.map_injective
-      (FreeGroup.map_injective Subtype.val_injective)
-        (FreeGroup.map_injective Function.injective_id)).injOn), ?_⟩⟩
-    rw [map_centralizer]
-    congr 1
-    exact Set.image_preimage_eq_of_subset fun g hg => hB A₀ hA₀ g (hU.mem_toFinset.2 hg)
+    refine ⟨B, fun A₀ hA₀ => ?_⟩
+    -- `U` is the image of a finite set of words with coefficients in `F(A₀)`
+    have hUA₀ :
+        U ⊆ Monoid.Coprod.map (FreeGroup.map ((↑) : A₀ → A)) (FreeGroup.map id) '' .univ := by
+      rw [Set.image_univ]
+      exact fun g hg => hB A₀ hA₀ g (hU.mem_toFinset.2 hg)
+    obtain ⟨U₀, -, hU₀, rfl⟩ := hU.exists_subset_finite_image_eq hUA₀
+    exact ⟨.centralizer U₀ hU₀, by rw [map_centralizer]⟩
   | abelian => exact ⟨∅, fun _ _ => ⟨.abelian, rfl⟩⟩
   | empty => exact ⟨∅, fun _ _ => ⟨.empty, rfl⟩⟩
 
@@ -194,7 +197,7 @@ theorem equations_map {Y : Type v} (U : System G Y) :
         (Monoid.Coprod.map f (FreeGroup.map id)) =
         (Monoid.Coprod.map f (FreeGroup.map id)).comp
           (Monoid.Coprod.map (.id G) (FreeGroup.map Sum.inr)) := by
-      simp [GX.map_comp_map]
+      simp
     have h₂ : (eval (Monoid.Coprod.map (.id G') (FreeGroup.map (Sum.inr : Z → X ⊕ Z)))
           fun x ↦ inr (FreeGroup.of (Sum.inl x))).comp
         (Monoid.Coprod.map (Monoid.Coprod.map f (FreeGroup.map id)) (FreeGroup.map id)) =
@@ -221,12 +224,13 @@ theorem map_map {G'' : Type*} [Group G''] (g : G' →* G'') (hg : Function.Injec
     {Y : Type v} (U : System G Y) : (U.map f hf).map g hg = U.map (g.comp f) (hg.comp hf) := by
   induction U with
   | nil => rfl
-  | cons S X L ih => simp [ih, GX.map_comp_map]
+  | cons S X L ih => simp [ih]
 
 variable {f}
 
 /-- Along an injective coefficient extension `f : G →* G'` by which `G'` is separated over `G`,
 a raw TQ system is regular exactly when its image is. -/
+@[simp]
 theorem isRegular_map_iff (hsep : IsSeparatedBy f (.id G)) {Y : Type v} (U : System G Y) :
     (U.map f hf).IsRegular ↔ U.IsRegular := by
   induction U with
@@ -258,17 +262,21 @@ theorem exists_finset_map_eq {A : Type u} {Y : Type v} (U : System (FreeGroup A)
     obtain ⟨L₀, rfl⟩ := hB A₀ (Finset.union_subset_right hA₀)
     exact ⟨A₀, Finset.union_subset_left hA₀, cons S₀ X L₀, rfl⟩
 
-/-- A regular system over a free group `F(A)` is the image of a regular system over the free
-factor `F(A₀)` for some finite set `A₀` of letters containing any given finite set `s` of at least
-two letters; this free factor is nonabelian. -/
-theorem IsRegular.exists_finset_map_eq {A : Type u} {Y : Type v} {U : System (FreeGroup A) Y}
-    (hU : U.IsRegular) (s : Finset A) (hs : (s : Set A).Nontrivial) :
-    ∃ A₀ : Finset A, s ⊆ A₀ ∧ ∃ U₀ : System (FreeGroup A₀) Y, U₀.IsRegular ∧
-      U₀.map (FreeGroup.map (↑)) (FreeGroup.map_injective Subtype.val_injective) = U := by
-  obtain ⟨A₀, hsA₀, U₀, rfl⟩ := U.exists_finset_map_eq s
+/-- A regular system over a free group `F(A)` on at least two letters is the image of a regular
+system over the free factor `F(A₀)` for some finite set `A₀` of at least two letters containing any
+given finite set `s`; this free factor is nonabelian. -/
+theorem IsRegular.exists_finset_map_eq {A : Type u} [Nontrivial A] {Y : Type v}
+    {U : System (FreeGroup A) Y} (hU : U.IsRegular) (s : Finset A) :
+    ∃ A₀ : Finset A, s ⊆ A₀ ∧ (A₀ : Set A).Nontrivial ∧ ∃ U₀ : System (FreeGroup A₀) Y,
+      U₀.IsRegular ∧
+        U₀.map (FreeGroup.map (↑)) (FreeGroup.map_injective Subtype.val_injective) = U := by
+  classical
+  -- enlarge `s` by two distinct letters, so that the free factor is nonabelian
+  obtain ⟨a, b, hab⟩ := exists_pair_ne A
+  obtain ⟨A₀, hsA₀, U₀, rfl⟩ := U.exists_finset_map_eq (s ∪ {a, b})
+  have hA₀ : (A₀ : Set A).Nontrivial := ⟨a, hsA₀ (by simp), b, hsA₀ (by simp), hab⟩
   -- `F(A)` is discriminated, hence separated, by its nonabelian free factor `F(A₀)` over it
-  have hA₀ : (A₀ : Set A).Nontrivial := hs.mono (Finset.coe_subset.2 hsA₀)
-  exact ⟨A₀, hsA₀, U₀,
+  exact ⟨A₀, Finset.union_subset_left hsA₀, hA₀, U₀,
     (isRegular_map_iff _ (isDiscriminatedBy_freeGroupMap hA₀).isSeparatedBy U₀).1 hU, rfl⟩
 
 end System

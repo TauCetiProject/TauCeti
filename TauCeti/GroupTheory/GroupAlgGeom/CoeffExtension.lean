@@ -36,7 +36,11 @@ map `G[X] → G'[X]` induced by `f` passes to an injective homomorphism of coord
 * `TauCeti.GroupAlgGeom.CoordGroup.homOfRadEq_bijective`: the homomorphism between coordinate
   groups with the same radical is bijective; it sends the class of a word to the class of the
   same word (`TauCeti.GroupAlgGeom.CoordGroup.homOfRadEq_mk`) and the generic point to the
-  generic point (`TauCeti.GroupAlgGeom.CoordGroup.homOfRadEq_comp_genericPoint`).
+  generic point (`TauCeti.GroupAlgGeom.CoordGroup.homOfRadEq_comp_genericPoint`). For a system
+  compared with itself it is the identity, and for `Rad_H(S) = Rad_K(T) = Rad_L(U)` the
+  homomorphisms compose to the one for `Rad_H(S) = Rad_L(U)`
+  (`TauCeti.GroupAlgGeom.CoordGroup.homOfRadEq_refl`,
+  `TauCeti.GroupAlgGeom.CoordGroup.homOfRadEq_comp`).
 * `TauCeti.GroupAlgGeom.V_image_map`: the solutions of the image of a system under a change of
   coefficients are those of the system.
 * `TauCeti.GroupAlgGeom.CoordGroup.mapCoeff_injective`: the homomorphism of coordinate groups
@@ -80,6 +84,14 @@ theorem homOfRadEq_mk (w : GX G X) :
     homOfRadEq h (w : CoordGroup ι S) = (w : CoordGroup κ T) := by
   rw [homOfRadEq, GHom.coe_ofMulEquiv, QuotientGroup.quotientMulEquivOfEq_mk]
 
+/-- The homomorphism between coordinate groups with the same radical commutes with the quotient
+maps from `G[X]`. -/
+@[simp]
+theorem homOfRadEq_comp_mk' :
+    (homOfRadEq h : CoordGroup ι S →* CoordGroup κ T).comp (QuotientGroup.mk' (Rad ι S)) =
+      QuotientGroup.mk' (Rad κ T) :=
+  MonoidHom.ext (homOfRadEq_mk h)
+
 /-- The homomorphism between coordinate groups with the same radical sends each coordinate of the
 generic point of `S` to that of the generic point of `T`. -/
 @[simp]
@@ -98,6 +110,18 @@ theorem homOfRadEq_comp_genericPoint :
 theorem homOfRadEq_bijective : Function.Bijective (homOfRadEq h) := by
   rw [homOfRadEq]
   exact GHom.ofMulEquiv_bijective _ _
+
+/-- The homomorphism for the equality of a radical with itself is the identity. -/
+@[simp]
+theorem homOfRadEq_refl : homOfRadEq (rfl : Rad ι S = Rad ι S) = GHom.id (coeff ι S) := by
+  ext; simp
+
+/-- The homomorphisms between coordinate groups with the same radical compose. -/
+@[simp]
+theorem homOfRadEq_comp {L : Type*} [Group L] {ν : G →* L} {U : Set (GX G X)}
+    (h' : Rad κ T = Rad ν U) :
+    (homOfRadEq h').comp (homOfRadEq h) = homOfRadEq (h.trans h') := by
+  ext; simp
 
 end RadEq
 
@@ -135,6 +159,17 @@ theorem mapCoeff_mk (w : GX G X) :
     mapCoeff f ι S (w : CoordGroup (ι.comp f) S) =
       (Monoid.Coprod.map f (FreeGroup.map id) w :
         CoordGroup ι (Monoid.Coprod.map f (FreeGroup.map id) '' S)) := (rfl)
+
+/-- The homomorphism of coordinate groups induced by a change of coefficients commutes with the
+quotient maps and with the homomorphism `G[X] →* G'[X]` induced by `f`. -/
+@[simp]
+theorem mapCoeff_comp_mk' :
+    (mapCoeff f ι S : CoordGroup (ι.comp f) S →*
+        CoordGroup ι (Monoid.Coprod.map f (FreeGroup.map id) '' S)).comp
+        (QuotientGroup.mk' (Rad (ι.comp f) S)) =
+      (QuotientGroup.mk' (Rad ι (Monoid.Coprod.map f (FreeGroup.map id) '' S))).comp
+        (Monoid.Coprod.map f (FreeGroup.map id)) :=
+  MonoidHom.ext mapCoeff_mk
 
 /-- The homomorphism of coordinate groups sends each coordinate of the generic point of `S` to
 that of the generic point of `f(S)`. -/
