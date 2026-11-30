@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
-import TauCeti.Topology.VectorBundle.RestrictScalars
 import TauCeti.Topology.VectorBundle.Trivialization
 import TauCeti.Topology.VectorBundle.ZeroSection
 
@@ -21,8 +20,8 @@ compact cross section. The extension has compact support in a prescribed neighbo
 cross section within the product image. When the prescribed section is nowhere zero on the cross
 section, the extension agrees with it and remains nonzero on a common smaller product.
 
-For a complex bundle, a smooth section on the cross section alone can first be transported
-to a neighbourhood by the pullback comparison and then extended globally.
+A smooth section on the cross section alone can first be transported to a neighbourhood by the
+pullback comparison and then extended globally.
 -/
 
 public section
@@ -51,7 +50,7 @@ variable {EN HN N ET HT T EM HM M F : Type*}
 /-- A section of class `C^r` along a collar cylinder, nonzero on the compact cross section, has
 a global compactly supported extension that agrees with it and is nonzero throughout a uniform
 smaller cylinder. One can prescribe any neighbourhood of the seam for the support. -/
-theorem _root_.IsLocalDiffeomorph.exists_section_extension_along_collar {f : N × T → M}
+theorem _root_.IsLocalDiffeomorph.exists_contMDiffSection_extension_along_collar {f : N × T → M}
     (hf : IsLocalDiffeomorph (IN.prod IT) IM r f) (hfinj : Injective f) (t₀ : T)
     (a : ∀ p, V (f p))
     (ha : ContMDiff (IN.prod IT) (IM.prod 𝓘(ℝ, F)) r
@@ -91,21 +90,17 @@ theorem _root_.IsLocalDiffeomorph.exists_section_extension_along_collar {f : N �
     (hO.preimage hf.contMDiff.continuous).inter
       ((isOpen_zeroSectionCompl F V).preimage ha.continuous)
   have hD₀ (y : N) : (y, t₀) ∈ D := ⟨hKO (mem_range_self y), mem_zeroSectionCompl.2 (ha₀ y)⟩
-  have hprod : D ∈ (𝓝ˢ (univ : Set N)) ×ˢ 𝓝 t₀ :=
-    isCompact_univ.mem_nhdsSet_prod_of_forall fun y _ ↦ by
-      rw [← nhds_prod_eq]
-      exact hD.mem_nhds (hD₀ y)
-  obtain ⟨P, hP, Q, hQ, hPQ⟩ := Filter.mem_prod_iff.mp hprod
-  obtain ⟨W, hWQ, hW, hW₀⟩ := mem_nhds_iff.mp hQ
+  obtain ⟨_, W, -, hW, hu, hW₀, hWD⟩ := generalized_tube_lemma isCompact_univ isCompact_singleton hD
+    (by rintro ⟨y, t⟩ ⟨-, rfl⟩; exact hD₀ y)
+  rw [singleton_subset_iff] at hW₀
   refine ⟨s, hsc, hsU, W, hW, hW₀, fun y t ht ↦ ?_⟩
-  have hy : y ∈ P := subset_of_mem_nhdsSet hP (mem_univ y)
-  have hyt : (y, t) ∈ D := hPQ ⟨hy, hWQ ht⟩
+  have hyt : (y, t) ∈ D := hWD ⟨hu (mem_univ y), ht⟩
   have heq : s (f (y, t)) = a (y, t) := (hOs hyt.1).trans (hg (y, t))
   exact ⟨heq, heq ▸ mem_zeroSectionCompl.1 hyt.2⟩
 
 end CollarCylinder
 
-section ComplexSection
+section SeamSection
 
 variable {EN HN N EM HM M F : Type*}
   [NormedAddCommGroup EN] [NormedSpace ℝ EN] [FiniteDimensional ℝ EN] [TopologicalSpace HN]
@@ -114,22 +109,17 @@ variable {EN HN N EM HM M F : Type*}
   [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM] [TopologicalSpace HM]
   {IM : ModelWithCorners ℝ EM HM} [TopologicalSpace M] [ChartedSpace HM M]
   [T2Space M] [IsManifold IM ∞ M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
-  [FiniteDimensional ℂ F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
-  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle ℂ F V]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V IM]
 
-local instance instVectorBundleRealCollarSeamSection : VectorBundle ℝ F V :=
-  VectorBundle.restrictScalars ℝ ℂ F V
-
-variable [ContMDiffVectorBundle ∞ F V IM]
-
-/-- A prescribed smooth nonvanishing section of a complex vector bundle along a compact
+/-- A prescribed smooth nonvanishing section of a real vector bundle along a compact
 collar seam extends to a compactly supported smooth section of the original bundle. It is
 nonvanishing on a uniform open cylinder around the seam. The source can be a two-sided collar
-in a boundaryless manifold, and the complex bundle need not admit a global frame. -/
-theorem _root_.IsLocalDiffeomorph.exists_section_extension_from_seam {f : N × T → M}
+in a boundaryless manifold, and the bundle need not admit a global frame. Complex bundles are
+covered through their underlying real bundles. -/
+theorem _root_.IsLocalDiffeomorph.exists_contMDiffSection_extension_from_seam {f : N × T → M}
     (hf : IsLocalDiffeomorph (IN.prod 𝓘(ℝ)) IM ∞ f) (hfinj : Injective f) (t₀ : T)
     (σ : ∀ y, V (f (y, t₀)))
     (hσ : ContMDiff IN (IM.prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F (f (y, t₀)) (σ y)))
@@ -137,10 +127,8 @@ theorem _root_.IsLocalDiffeomorph.exists_section_extension_from_seam {f : N × T
     ∃ s : Cₛ^∞⟮IM; F, V⟯, IsCompact s.tsupport ∧ s.tsupport ⊆ U ∩ range f ∧
       (∀ y, s (f (y, t₀)) = σ y) ∧
       ∃ W : Set T, IsOpen W ∧ t₀ ∈ W ∧ ∀ y t, t ∈ W → s (f (y, t)) ≠ 0 := by
-  let : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
   let : ∀ x, IsTopologicalAddGroup (V x) := VectorBundle.isTopologicalAddGroup ℝ F V
   let : ∀ x, ContinuousSMul ℝ (V x) := VectorBundle.continuousSMul ℝ F V
-  let : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
   let : T2Space N := T2Space.of_injective_continuous
     (f := fun y ↦ f (y, t₀)) (fun _ _ h ↦ congrArg Prod.fst (hfinj h))
     (hf.contMDiff.continuous.comp (continuous_id.prodMk continuous_const))
@@ -154,8 +142,8 @@ theorem _root_.IsLocalDiffeomorph.exists_section_extension_from_seam {f : N × T
   have hb (p) (hp : p ∈ D) : b₀ p = b₁ p := by
     simpa only [b₀, b₁, ContMDiffMap.coeFn_mk] using
       congrArg f (Prod.ext rfl hp.symm : (p.1, t₀) = p)
-  obtain ⟨A, hA, -, hcast⟩ := Pullback.exists_contMDiff_hom_map_I_eq_cast
-    (F := F) (V := V) b₀ b₁ D hD hb
+  obtain ⟨A, hA, -, hcast⟩ := Pullback.exists_contMDiff_hom_map_smul_eq_cast
+    (𝕜 := ℝ) (F := F) (V := V) b₀ b₁ D hD hb
   let a (p : N × T) : V (f p) := A p (σ p.1)
   have hs : ContMDiff IP (IP.prod 𝓘(ℝ, F)) ∞
       (fun p ↦ TotalSpace.mk' F (E := (b₀ : N × T → M) *ᵖ V) p (σ p.1)) :=
@@ -165,10 +153,11 @@ theorem _root_.IsLocalDiffeomorph.exists_section_extension_from_seam {f : N × T
     (Pullback.contMDiff_lift b₁ b₁.contMDiff).comp (hA.clm_bundle_apply hs)
   have ha₀ (y : N) : a (y, t₀) = σ y := hcast (y, t₀) rfl rfl (σ y)
   obtain ⟨s, hsc, hsU, W, hW, ht₀, heq⟩ :=
-    hf.exists_section_extension_along_collar hfinj t₀ a ha (fun y ↦ (ha₀ y).symm ▸ hσ₀ y) hU
+    hf.exists_contMDiffSection_extension_along_collar hfinj t₀ a ha
+      (fun y ↦ (ha₀ y).symm ▸ hσ₀ y) hU
   exact ⟨s, hsc, hsU, fun y ↦ (heq y t₀ ht₀).1.trans (ha₀ y),
     W, hW, ht₀, fun y t ht ↦ (heq y t ht).2⟩
 
-end ComplexSection
+end SeamSection
 
 end TauCeti

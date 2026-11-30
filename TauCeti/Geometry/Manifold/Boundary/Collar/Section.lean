@@ -15,8 +15,8 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 A smooth section along a compact boundary is transported by the chosen
 `SmoothCollar.BundleComparison` and extended globally. The extension agrees with this
 transport at every depth below one positive number and preserves nonvanishing there.
-The same comparison gives prescribed section data near a gluing seam, including in a
-complex determinant line.
+For a prescribed section along a seam in a boundaryless manifold, see
+`IsLocalDiffeomorph.exists_contMDiffSection_extension_from_seam`.
 -/
 
 public section
@@ -47,7 +47,7 @@ local instance instVectorBundleRealCollarBoundaryExtension : VectorBundle ℝ F 
 The global section equals the actual transported section at all depths below one positive
 number. Separate extensions using matched transported data can use the minimum of their
 two depths. -/
-theorem BundleComparison.exists_global_section
+theorem BundleComparison.exists_contMDiffSection_extension
     {c : SmoothCollar n ∞ M} {ε : ℝ} {hε0 : 0 < ε} {hε1 : ε < 1}
     (B : BundleComparison c F V ε hε0 hε1)
     (σ : ∀ y : ↥((𝓡∂ (n + 1)).boundary M), V (y : M))
@@ -65,11 +65,7 @@ theorem BundleComparison.exists_global_section
   intro hdepth j f
   let N := ↥((𝓡∂ (n + 1)).boundary M)
   let IP := (𝓡 n).prod (𝓡∂ 1)
-  have hj : IsLocalDiffeomorph (𝓡∂ 1) (𝓡∂ 1) ∞ j := fun t ↦
-    (isLocalDiffeomorph_subtype_val (I := 𝓡∂ 1) (n := ∞) (U := normalIioOpens ε) t
-      ).of_comp_left (e := j)
-        (isLocalDiffeomorph_subtype_val (I := 𝓡∂ 1) (U := normalIioOpens 1) (j t))
-        (continuous_inclusion _).continuousAt
+  have hj : IsLocalDiffeomorph (𝓡∂ 1) (𝓡∂ 1) ∞ j := isLocalDiffeomorph_opens_inclusion hdepth
   have hprod := (Diffeomorph.refl (𝓡 n) N ∞).isLocalDiffeomorph.prodMap hj
   have hf : IsLocalDiffeomorph IP (𝓡∂ (n + 1)) ∞ f := fun p ↦
     IsLocalDiffeomorphAt.comp (hf := hprod p)
@@ -90,22 +86,16 @@ theorem BundleComparison.exists_global_section
     (congrArg (fun t ↦ c (y, t)) hj₀).trans (c.apply_zero y)
   have hf₀_fun : (fun y : N ↦ f (y, t₀)) = Subtype.val := funext hf₀
   have hK : range (fun y : N ↦ f (y, t₀)) = (𝓡∂ (n + 1)).boundary M := by
-    rw [hf₀_fun, Subtype.range_coe_subtype]
-    rfl
-  obtain ⟨s, hsc, hsU, W, hW, hW₀, heq⟩ := hf.exists_section_extension_along_collar hfinj t₀
-    (fun p ↦ B.equiv p (σ p.1)) ha
+    rw [hf₀_fun, Subtype.range_coe]
+  obtain ⟨s, hsc, hsU, W, hW, hW₀, heq⟩ :=
+    hf.exists_contMDiffSection_extension_along_collar hfinj t₀ (fun p ↦ B.equiv p (σ p.1)) ha
     (fun y ↦ map_ne_zero_iff _ (B.equiv (y, t₀)).injective |>.2 (hσ₀ y)) (hK ▸ hU)
   have hseam (y : N) : s y = σ y := by
     apply TotalSpace.mk_injective (F := F) (y : M)
     exact (congrArg (fun z : M ↦ TotalSpace.mk' F z (s z)) (hf₀ y)).symm.trans
       ((congrArg (TotalSpace.mk' F (f (y, t₀))) (heq y t₀ hW₀).1).trans (B.zero_eq y (σ y)))
-  have hWo : IsOpen (Subtype.val '' W : Set (EuclideanHalfSpace 1)) :=
-    (normalIioOpens ε).isOpen.isOpenMap_subtypeVal _ hW
-  obtain ⟨δ, hδ, hδW⟩ := exists_normalIio_subset hWo
-    ⟨t₀, hW₀, coe_normalIioOpensZero hε0⟩
-  refine ⟨s, hsc, hsU, hseam, min δ ε, lt_min hδ hε0, min_le_right _ _, fun y t ht ↦ ?_⟩
-  obtain ⟨t', ht', htval⟩ := hδW ((mem_normalIio).2 (ht.trans_le (min_le_left _ _)))
-  exact heq y t ((Subtype.ext htval : t' = t) ▸ ht')
+  obtain ⟨δ, hδ, hδε, hδW⟩ := exists_forall_mem_of_normalIioOpensZero_mem hε0 hW hW₀
+  exact ⟨s, hsc, hsU, hseam, δ, hδ, hδε.le, fun y t ht ↦ heq y t (hδW t ht)⟩
 
 end BoundaryExtension
 
