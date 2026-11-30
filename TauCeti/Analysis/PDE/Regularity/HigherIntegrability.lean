@@ -371,6 +371,15 @@ theorem meyersGain_antitoneOn {n : ℕ} (hn : 0 < n) : AntitoneOn (meyersGain n)
   exact mul_le_mul_of_nonneg_left
     (gehringGain_antitoneOn n ((one_lt_div hn').2 (by linarith)) hb hb' hbb') (by positivity)
 
+/-- At `s = 2n / (n + 1)`, the gain `s · gehringGain n (2 / s) b` of Gehring's lemma between the
+exponents `s < 2` is `meyersGain n b`. -/
+private theorem mul_gehringGain_eq_meyersGain {n : ℕ} (hn : 0 < n) {s : ℝ}
+    (hs : s = 2 * n / (n + 1)) (b : ℝ) : s * gehringGain n (2 / s) b = meyersGain n b := by
+  have : (0 : ℝ) < n := by exact_mod_cast hn
+  rw [meyersGain_def, hs]
+  congr 2
+  field_simp
+
 /-- **Meyers' higher integrability estimate.** Let `n ≥ 1` be the dimension. There is a constant
 `A`, depending only on `n` and the normalization of `mu`, with the following property. Let `K`
 bound the ellipticity ratio and let `0 < ε ≤ meyersGain n (A (1 + K²))`, explicitly
@@ -412,14 +421,8 @@ theorem exists_setLAverage_enorm_gradient_rpow_le_divergence [Nonempty ι] :
   -- constant `b = A (1 + K²)`; its gain `s · gehringGain n (2 / s) b` is `meyersGain n b`.
   set b : ℝ≥0 := (A * (1 + K ^ 2) : ℝ).toNNReal
   have hb : (b : ℝ) = A * (1 + K ^ 2) := Real.coe_toNNReal _ (by positivity)
-  have hgain : (s : ℝ) * gehringGain (finrank ℝ (EuclideanSpace ℝ ι)) (2 / s) b =
-      meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2)) := by
-    have : (0 : ℝ) < finrank ℝ (EuclideanSpace ℝ ι) := by exact_mod_cast hn
-    rw [meyersGain_def, hb, hs]
-    congr 2
-    field_simp
   obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le_of_rpow (μ := mu) hs0 hs2' b hε
-    (hεle.trans_eq hgain.symm)
+    (hεle.trans_eq (by rw [mul_gehringGain_eq_meyersGain hn hs, hb]))
   refine ⟨C, fun {Omega a lam Lam F u x₀ R} h hK ha hF hu hball => ?_⟩
   have hball' : mu.restrict (ball x₀ R) ≤ mu.restrict Omega := Measure.restrict_mono hball le_rfl
   exact hC (f := fun x => ‖W1p.gradient u x‖ₑ) (φ := fun x => ‖F x‖ₑ / ENNReal.ofReal lam)
@@ -868,14 +871,8 @@ theorem exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence [Nonempty
   -- `meyersGain n b`.
   set b : ℝ≥0 := (A * (1 + K ^ 2) * (1 + θ⁻¹) : ℝ).toNNReal
   have hb : (b : ℝ) = A * (1 + K ^ 2) * (1 + θ⁻¹) := Real.coe_toNNReal _ (by positivity)
-  have hgain : (s : ℝ) * gehringGain (finrank ℝ (EuclideanSpace ℝ ι)) (2 / s) b =
-      meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + K ^ 2) * (1 + θ⁻¹)) := by
-    have : (0 : ℝ) < finrank ℝ (EuclideanSpace ℝ ι) := by exact_mod_cast hn
-    rw [meyersGain_def, hb, hs]
-    congr 2
-    field_simp
   obtain ⟨C, hC⟩ := exists_setLAverage_rpow_add_le_of_rpow (μ := mu) hs0 hs2' b hε
-    (hεle.trans_eq hgain.symm)
+    (hεle.trans_eq (by rw [mul_gehringGain_eq_meyersGain hn hs, hb]))
   refine ⟨C, fun {Omega a lam Lam F u r₀ x₀ R} h hK ha hF hu hdens hR => ?_⟩
   have hOm : MeasurableSet (Omega : Set (EuclideanSpace ℝ ι)) := Omega.isOpen.measurableSet
   exact hC
