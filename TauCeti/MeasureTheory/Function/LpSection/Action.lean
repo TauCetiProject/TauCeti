@@ -8,16 +8,15 @@ module
 public import TauCeti.MeasureTheory.Function.LpSection.StrongContinuity
 public import TauCeti.RepresentationTheory.Compact.GFiniteDensity
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman
+public import TauCeti.Topology.VectorBundle.IsometricAction
 
 /-!
 # The `Lᵖ`-section representation of a group acting on a vector bundle
 
 Let a group `G` act on a space `M`, and on a vector bundle `E → M` by linear isometries of the
-fibres covering this action: an element `g` maps the fibre over `x` isometrically onto the fibre
-over `g • x`. Such an action (`TauCeti.IsometricBundleAction`) is recorded through the maps
-`Φ g y : E (g⁻¹ • y) →ₗᵢ[𝕜] E y`, from the fibre over `g⁻¹ • y` to the fibre over `y`, so that `g`
-moves a section `s` of `E` to the section `y ↦ Φ g y (s (g⁻¹ • y))`. The fibre maps are asked to be
-continuous in charts (`TauCeti.IsContinuousBundleMap`), which makes moved sections measurable.
+fibres covering this action (`TauCeti.IsometricBundleAction`), so that `g` moves a section `s` of
+`E` to the section `y ↦ Φ g y (s (g⁻¹ • y))`. The fibre maps are continuous in charts
+(`TauCeti.IsContinuousBundleMap`), which makes moved sections measurable.
 
 If the action of `G` on `M` preserves a measure `μ`, moving sections is a representation of `G` on
 the space `Lᵖ(E, μ)` of `Lᵖ` sections, by linear isometries
@@ -33,23 +32,18 @@ finite measure, it is strongly continuous for `p < ∞`
 (`TauCeti.IsometricBundleAction.continuous_lpSectionRep_apply`), by the strong continuity of
 transport along continuous families of bundle maps
 (`TauCeti.LpSection.continuous_compBundleMapₗᵢ_apply`). Then, for a compact group, the `G`-finite
-sections, whose orbits span finite-dimensional subspaces, are dense in `L²(E, μ)`
-(`TauCeti.IsometricBundleAction.dense_gFiniteSubmodule_lpSectionRep`). This is the unitary action
-of a compact group on the `L²` sections of an equivariant bundle used by Atiyah and Singer to define
-equivariant indices.
+sections, whose orbits span finite-dimensional subspaces, are dense in `Lᵖ(E, μ)` for `p < ∞`
+(`TauCeti.IsometricBundleAction.dense_gFiniteSubmodule_lpSectionRep`). For `p = 2` this is the
+unitary action of a compact group on the `L²` sections of an equivariant bundle used by Atiyah and
+Singer to define equivariant indices.
 
-On the trivial bundle `M × F`, a representation `σ` of `G` on `F` by linear isometric
-equivalences gives the action `g • (x, v) = (g • x, σ g v)`
-(`TauCeti.IsometricBundleAction.trivial`). For the trivial representation, the `Lᵖ`-section
-representation is the `Lᵖ` pullback (Koopman) representation `f ↦ f ∘ (g⁻¹ • ·)`
+On the trivial bundle `M × F`, with the action `TauCeti.IsometricBundleAction.trivial` through
+the trivial representation on the fibre, the `Lᵖ`-section representation is the `Lᵖ` pullback
+(Koopman) representation `f ↦ f ∘ (g⁻¹ • ·)`
 (`TauCeti.IsometricBundleAction.trivialEquiv_lpSectionRep_trivial_one`).
 
 ## Main definitions
 
-* `TauCeti.IsometricBundleAction`: an action of a group on a vector bundle by fibrewise linear
-  isometries covering an action on the base, continuous in charts.
-* `TauCeti.IsometricBundleAction.trivial`: the action on a trivial bundle through a representation
-  on its fibre.
 * `TauCeti.IsometricBundleAction.lpSectionRep`: the representation on `Lᵖ` sections.
 
 ## Main results
@@ -87,71 +81,9 @@ variable {𝕜 M F : Type*} [RCLike 𝕜] [TopologicalSpace M]
   [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
   {G : Type*} [Group G] [MulAction G M]
 
-variable (𝕜 F E G) in
-/-- An action of a group `G` on a vector bundle `E → M` by linear isometries of the fibres,
-covering an action of `G` on `M`. It is recorded through the maps
-`toFun g y : E (g⁻¹ • y) →ₗᵢ[𝕜] E y` from the fibre over `g⁻¹ • y` to the fibre over `y`, so that
-`g` moves a section `s` to `y ↦ toFun g y (s (g⁻¹ • y))`, and these maps are continuous in charts.
-The identity and composition laws are stated for the moved sections, which avoids identifying the
-fibres over the equal points `1⁻¹ • y` and `y`, or `(g * h)⁻¹ • y` and `h⁻¹ • g⁻¹ • y`. -/
-@[ext]
-structure IsometricBundleAction where
-  /-- The action of `g` from the fibre over `g⁻¹ • y` to the fibre over `y`. -/
-  toFun (g : G) (y : M) : E (g⁻¹ • y) →ₗᵢ[𝕜] E y
-  map_one' (s : ∀ x, E x) (y : M) : toFun 1 y (s (1⁻¹ • y)) = s y
-  map_mul' (g h : G) (s : ∀ x, E x) (y : M) :
-    toFun (g * h) y (s ((g * h)⁻¹ • y)) = toFun g y (toFun h (g⁻¹ • y) (s (h⁻¹ • g⁻¹ • y)))
-  isContinuousBundleMap' (g : G) :
-    IsContinuousBundleMap 𝕜 F F (g⁻¹ • ·) fun y ↦ (toFun g y).toContinuousLinearMap
-
 namespace IsometricBundleAction
 
-instance : CoeFun (IsometricBundleAction 𝕜 F E G)
-    fun _ ↦ ∀ (g : G) (y : M), E (g⁻¹ • y) →ₗᵢ[𝕜] E y :=
-  ⟨toFun⟩
-
 variable (Φ : IsometricBundleAction 𝕜 F E G)
-
-/-- The identity moves every section to itself. -/
-theorem map_one (s : ∀ x, E x) (y : M) : Φ 1 y (s (1⁻¹ • y)) = s y :=
-  Φ.map_one' s y
-
-/-- Moving a section by `g * h` is moving it by `h` and then by `g`. -/
-theorem map_mul (g h : G) (s : ∀ x, E x) (y : M) :
-    Φ (g * h) y (s ((g * h)⁻¹ • y)) = Φ g y (Φ h (g⁻¹ • y) (s (h⁻¹ • g⁻¹ • y))) :=
-  Φ.map_mul' g h s y
-
-/-- The fibre maps of every element are continuous in charts. -/
-theorem isContinuousBundleMap (g : G) :
-    IsContinuousBundleMap 𝕜 F F (g⁻¹ • ·) fun y ↦ (Φ g y).toContinuousLinearMap :=
-  Φ.isContinuousBundleMap' g
-
-section Trivial
-
-variable (M) in
-/-- **The action on a trivial bundle through a representation on the fibre.** A representation `σ`
-of `G` on `F` by linear isometric equivalences and an action of `G` on `M` give the action
-`g • (x, v) = (g • x, σ g v)` on the trivial bundle `M × F`. -/
-def trivial (σ : G →* F ≃ₗᵢ[𝕜] F) : IsometricBundleAction 𝕜 F (Trivial M F) G where
-  toFun g _ := (σ g).toLinearIsometry
-  map_one' s y := by
-    -- The fibres of the trivial bundle are all `F`, so `s` can be evaluated at equal points.
-    have hs : (s ((1 : G)⁻¹ • y) : F) = s y := by rw [inv_one, one_smul]
-    rw [hs, _root_.map_one, LinearIsometryEquiv.coe_toLinearIsometry,
-      LinearIsometryEquiv.coe_one, id_eq]
-  map_mul' g h s y := by
-    have hs : (s ((g * h)⁻¹ • y) : F) = s (h⁻¹ • g⁻¹ • y) := by rw [mul_inv_rev, mul_smul]
-    simp only [hs, _root_.map_mul, LinearIsometryEquiv.coe_toLinearIsometry,
-      LinearIsometryEquiv.coe_mul, Function.comp_apply]
-  isContinuousBundleMap' g := (isContinuousBundleMap_trivial_iff 𝕜 F F _).2 fun v ↦
-    (continuous_const (y := σ g v)).congr fun _ ↦ by simp
-
-@[simp]
-theorem trivial_apply (σ : G →* F ≃ₗᵢ[𝕜] F) (g : G) (y : M) (v : F) :
-    trivial M σ g y v = σ g v :=
-  (rfl)
-
-end Trivial
 
 /-! ### The representation on `Lᵖ` sections -/
 
@@ -283,23 +215,21 @@ theorem continuous_lpSectionRep_apply (hp : p ≠ ⊤)
     (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
       Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2))))
     (f : LpSection 𝕜 F E p μ) : Continuous fun g ↦ Φ.lpSectionRep hμ p g f :=
-  (Φ.continuous_lpSectionRep I hμ hp hcont).comp (continuous_const.prodMk continuous_id)
+  LpSection.continuous_compBundleMapₗᵢ_apply I (fun g ↦ hμ g⁻¹) Φ.isContinuousBundleMap hp hcont f
 
 include I in
 /-- **Density of the `G`-finite sections.** For a compact group acting continuously on a smooth
-bundle of finite rank over a compact manifold, preserving a finite measure and a Hermitian metric,
-the sections whose orbits span finite-dimensional subspaces are dense in `L²(E, μ)`. -/
-theorem dense_gFiniteSubmodule_lpSectionRep {E : M → Type*} [TopologicalSpace (TotalSpace F E)]
-    [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace 𝕜 (E x)] [FiberBundle F E]
-    [VectorBundle 𝕜 F E] [∀ x, Module ℝ (E x)] [VectorBundle ℝ F E]
-    [ContMDiffVectorBundle ∞ F E I] [ContinuousFiberNorm F E] [IsTopologicalGroup G]
-    [CompactSpace G] (Φ : IsometricBundleAction 𝕜 F E G)
+bundle of finite rank over a compact manifold, preserving a finite measure, the sections whose
+orbits span finite-dimensional subspaces are dense in `Lᵖ(E, μ)` for `p < ∞`. Completeness of
+`Lᵖ(E, μ)` is assumed; it holds for inner-product fibres (`TauCeti.LpSection.instCompleteSpace`),
+in particular for `L²` with a Hermitian metric. -/
+theorem dense_gFiniteSubmodule_lpSectionRep [IsTopologicalGroup G] [CompactSpace G]
+    [CompleteSpace (LpSection 𝕜 F E p μ)] (hp : p ≠ ⊤)
     (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
       Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2)))) :
-    Dense ((Φ.lpSectionRep hμ 2).toRepresentation.gFiniteSubmodule :
-      Set (LpSection 𝕜 F E 2 μ)) :=
-  ContRepresentation.dense_gFiniteSubmodule _
-    (Φ.continuous_lpSectionRep_apply I hμ (by norm_num) hcont)
+    Dense ((Φ.lpSectionRep hμ p).toRepresentation.gFiniteSubmodule :
+      Set (LpSection 𝕜 F E p μ)) :=
+  ContRepresentation.dense_gFiniteSubmodule _ (Φ.continuous_lpSectionRep_apply I hμ hp hcont)
 
 end Continuity
 
