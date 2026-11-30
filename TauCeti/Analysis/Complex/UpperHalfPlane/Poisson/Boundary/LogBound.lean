@@ -25,7 +25,9 @@ Let `F` be holomorphic and bounded on the upper half-plane `ℂ₊`, with bounda
 every `z ∈ ℂ₊` with `F z ≠ 0`,
 `log |F(z)| ≤ P[log |F*|](z) = ∫ P(z, x) log |F*(x)| dx`
 (`TauCeti.log_norm_le_integral_upperHalfPlanePoissonKernel_mul_log_norm`,
-`TauCeti.log_norm_le_re_upperHalfPlanePoissonIntegralFun`).
+`TauCeti.log_norm_le_re_upperHalfPlanePoissonIntegralFun`). For a function continuous and nonzero
+on the closed half-plane and with bounded reciprocal there, the bound is an equality
+(`TauCeti.log_norm_eq_integral_upperHalfPlanePoissonKernel_mul_log_norm_of_bdd_inv`).
 
 With Lean's convention `log 0 = 0`, the integrability holds for every bounded holomorphic `F`; for
 `F ≢ 0` it is the statement `log |F*| ∈ L¹(Π)` (uniqueness,
@@ -192,5 +194,27 @@ theorem log_norm_le_re_upperHalfPlanePoissonIntegralFun
     (integrable_upperHalfPlanePoissonMeasure_log_norm_upperHalfPlaneBoundaryFun hF hS).ofReal
   rw [re_upperHalfPlanePoissonIntegralFun hi]
   simpa using log_norm_le_integral_upperHalfPlanePoissonKernel_mul_log_norm hF hS hz hFz
+
+/-- The logarithmic modulus of a bounded holomorphic function with bounded reciprocal is the
+Poisson integral of its boundary logarithmic modulus. The data are given by pointwise boundary
+values when the function extends continuously and without zeros to the real axis. -/
+theorem log_norm_eq_integral_upperHalfPlanePoissonKernel_mul_log_norm_of_bdd_inv
+    {F : ℂ → ℂ} {S T : ℝ} (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
+    (hc : ContinuousOn F {z | 0 ≤ z.im}) (hne : ∀ z, 0 ≤ z.im → F z ≠ 0)
+    (hS : ∀ z ∈ upperHalfPlaneSet, ‖F z‖ ≤ S)
+    (hT : ∀ z ∈ upperHalfPlaneSet, ‖(F z)⁻¹‖ ≤ T) {z : ℂ} (hz : z ∈ upperHalfPlaneSet) :
+    Real.log ‖F z‖ = ∫ x : ℝ, upperHalfPlanePoissonKernel z x * Real.log ‖F x‖ := by
+  have hz' : 0 < z.im := by simpa only [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq] using hz
+  have hpos (w : ℂ) (hw : w ∈ upperHalfPlaneSet) : F w ≠ 0 := by
+    have hi : 0 < w.im := by simpa only [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq] using hw
+    exact hne w hi.le
+  have hlog := log_norm_le_integral_upperHalfPlanePoissonKernel_mul_log_norm hF hS hz (hne z hz'.le)
+  simp only [upperHalfPlaneBoundaryFun_eq_of_continuousOn hc] at hlog
+  have hInv := log_norm_le_integral_upperHalfPlanePoissonKernel_mul_log_norm
+    (F := fun w ↦ (F w)⁻¹) (hF.inv hpos) hT hz (inv_ne_zero (hne z hz'.le))
+  have hcInv : ContinuousOn (fun w ↦ (F w)⁻¹) {z | 0 ≤ z.im} := hc.inv₀ hne
+  simp only [upperHalfPlaneBoundaryFun_eq_of_continuousOn hcInv, norm_inv, Real.log_inv, mul_neg,
+    integral_neg] at hInv
+  exact le_antisymm hlog (neg_le_neg_iff.mp hInv)
 
 end TauCeti
