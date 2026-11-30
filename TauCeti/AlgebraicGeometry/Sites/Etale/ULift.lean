@@ -35,10 +35,8 @@ variable (X : Scheme.{u})
 /-- The universe lift of abelian groups preserves sheafification on the small affine étale site,
 which is essentially small. -/
 instance AffineEtale.preservesSheafification_topology_addCommGrpCat_uliftFunctor :
-    (AffineEtale.topology X).PreservesSheafification AddCommGrpCat.uliftFunctor.{w, u} := by
-  have := GrothendieckTopology.preservesSheafification_addCommGrpCat_uliftFunctor.{w}
-    ((equivSmallModel.{u} X.AffineEtale).inverse.inducedTopology (AffineEtale.topology X))
-  infer_instance
+    (AffineEtale.topology X).PreservesSheafification AddCommGrpCat.uliftFunctor.{w, u} :=
+  inferInstance
 
 /-- The universe lift of abelian groups preserves sheafification on the small étale site, of
 which the small affine étale site is a dense subsite. -/

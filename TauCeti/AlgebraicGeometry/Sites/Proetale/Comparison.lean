@@ -21,7 +21,10 @@ pro-étale cohomology, then applies the inverse image of the inclusion of sites.
 * `Scheme.proetaleComparison` compares sheaves of modules over a fixed ring.
 * `Scheme.proetaleComparisonAddCommGrp` compares sheaves of abelian groups;
   `Scheme.proetaleComparisonAddCommGrpIso` identifies it with the universe lift followed by the
-  pro-étale inverse image.
+  pro-étale inverse image; its components are the identifications of
+  `Scheme.proetaleComparisonAddCommGrp_def`
+  (`Scheme.proetaleComparisonAddCommGrpIso_hom_app`,
+  `Scheme.proetaleComparisonAddCommGrpIso_inv_app`).
 * `Scheme.proetaleComparisonAddCommGrpConstantSheafIso`: the abelian-group comparison sends the
   constant sheaf with value `M` to the constant pro-étale sheaf with value the universe lift of
   `M`. The universe lift preserves sheafification on the small étale site
@@ -86,6 +89,22 @@ noncomputable def proetaleComparisonAddCommGrpIso :
       sheafCompose (smallEtaleTopology X) AddCommGrpCat.uliftFunctor.{u + 1} ⋙
         proetalePullback X AddCommGrpCat.{u + 1} :=
   Iso.refl _
+
+/-- The components of `proetaleComparisonAddCommGrpIso` are the identifications given by
+`proetaleComparisonAddCommGrp_def`. -/
+theorem proetaleComparisonAddCommGrpIso_hom_app
+    (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u}) :
+    (proetaleComparisonAddCommGrpIso X).hom.app F =
+      eqToHom (Functor.congr_obj (proetaleComparisonAddCommGrp_def X) F) := by
+  rfl
+
+/-- The components of the inverse of `proetaleComparisonAddCommGrpIso` are the identifications
+given by `proetaleComparisonAddCommGrp_def`. -/
+theorem proetaleComparisonAddCommGrpIso_inv_app
+    (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u}) :
+    (proetaleComparisonAddCommGrpIso X).inv.app F =
+      eqToHom (Functor.congr_obj (proetaleComparisonAddCommGrp_def X) F).symm := by
+  rfl
 
 /-- **The comparison of constant sheaves.** The étale to pro-étale comparison for abelian groups
 sends the constant étale sheaf with value `M` to the constant pro-étale sheaf with value the

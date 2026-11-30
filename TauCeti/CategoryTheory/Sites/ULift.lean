@@ -31,7 +31,7 @@ namespace CategoryTheory.GrothendieckTopology
 
 /-- On a small site, the universe lift of abelian groups preserves sheafification: it preserves
 the `u`-small filtered colimits and multiequalizers of the plus construction. -/
-theorem preservesSheafification_addCommGrpCat_uliftFunctor {C : Type u} [SmallCategory C]
+instance preservesSheafification_addCommGrpCat_uliftFunctor {C : Type u} [SmallCategory C]
     (J : GrothendieckTopology C) :
     J.PreservesSheafification AddCommGrpCat.uliftFunctor.{w, u} :=
   have (X : C) : PreservesColimitsOfShape (J.Cover X)ᵒᵖ (forget AddCommGrpCat.{u}) :=
