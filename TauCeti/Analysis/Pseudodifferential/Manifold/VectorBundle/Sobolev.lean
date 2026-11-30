@@ -641,17 +641,17 @@ theorem sectionChartSobolevReading_toSectionChartSobolevSpace
           (c.cutoffPushforwardSchwartz hc θ (t₀.cutoffFrameCoeff ρ₀ hρ₀ ℓ v))‖ ≤
         |C| * Real.sqrt (Fintype.card (κ × ι)) *
           ‖toSectionChartSobolevSpace he ψ t ρ hρ b s v‖ := by
-    have h1 := hC v
-    rw [LinearMap.id_apply] at h1
+    rw [LinearMap.norm_toRangeClosure, mul_assoc]
     -- `H^{s - 0}` is `H^s` up to the inclusion, which does not increase norms.
-    rw [LinearMap.norm_toRangeClosure, mul_assoc,
-      ← BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM (sub_zero s).ge]
-    refine (BesselPotentialSpace.norm_inclusion_apply_le (sub_zero s).ge _).trans <|
-      h1.trans ((mul_le_mul_of_nonneg_right (le_abs_self C) (Finset.sum_nonneg fun _ _ ↦
-        Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)).trans
-          (mul_le_mul_of_nonneg_left ?_ (abs_nonneg C)))
-    simpa [Fintype.sum_prod_type] using
-      PiLp.sum_norm_le_sqrt_card_mul_norm (sectionChartReading he ψ t ρ hρ b s v)
+    rw [← BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM (sub_zero s).ge]
+    calc _ ≤ _ := BesselPotentialSpace.norm_inclusion_apply_le (sub_zero s).ge _
+      _ ≤ C * ∑ p, ‖sectionChartReading he ψ t ρ hρ b s v p‖ := by
+          simpa [sectionChartReading_apply, Fintype.sum_prod_type] using hC v
+      _ ≤ |C| * (Real.sqrt (Fintype.card (κ × ι)) *
+            ‖sectionChartReading he ψ t ρ hρ b s v‖) := by
+          gcongr
+          · exact le_abs_self C
+          · exact PiLp.sum_norm_le_sqrt_card_mul_norm _
   exact LinearMap.extendOfNorm_eq (e := toSectionChartSobolevSpace he ψ t ρ hρ b s)
     (f := (SchwartzMap.toBesselPotentialSpaceCLM s 2).toLinearMap ∘ₗ
       c.cutoffPushforwardSchwartz hc θ ∘ₗ t₀.cutoffFrameCoeff ρ₀ hρ₀ ℓ)

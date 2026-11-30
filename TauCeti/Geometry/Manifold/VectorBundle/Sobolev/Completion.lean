@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
 import TauCeti.Analysis.Sobolev.BesselPotential.Rellich.Basic
 import TauCeti.Geometry.Manifold.Sobolev.ChartReading
 import TauCeti.Geometry.Manifold.Sobolev.Completion
@@ -291,13 +292,6 @@ theorem exists_norm_sectionChartReading_complexCutoffPullback_smul_le (s : ℝ) 
           Complex.real_smul]
         ring
     · simp [complexCutoffPullback_apply_of_notMem hc _ _ hx]
-  -- Multiplying a Schwartz function by `w ik` is multiplication by `w ik` on `H^s`.
-  have hmul (ik : ι × κ) : SchwartzMap.toBesselPotentialSpaceCLM s 2
-      (SchwartzMap.smulLeftCLM ℂ (w ik : CoordinateSpace n → ℂ) u) =
-        BesselPotentialSpace.smulLeftCLM s (w ik)
-          (SchwartzMap.toBesselPotentialSpaceCLM s 2 u) :=
-    BesselPotentialSpace.ext
-      (by simp [TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq])
   have hik (ik : ι × κ) : ‖sectionChartReading he ψ t ρ hρ b s
       (c.complexCutoffPullback hc θ U • σ) ik‖ ≤
         |C| * ‖BesselPotentialSpace.smulLeftCLM (F := ℂ) s (w ik)‖ *
@@ -305,7 +299,7 @@ theorem exists_norm_sectionChartReading_complexCutoffPullback_smul_le (s : ℝ) 
     rw [sectionChartReading_apply, Trivialization.cutoffFrameCoeff_smul_of_normedAlgebra,
       mul_comm, hpull, ← chartReading_apply he ψ s _ ik.1, mul_assoc]
     refine (PiLp.norm_apply_le _ ik.1).trans ((hC _).trans ?_)
-    rw [hmul]
+    rw [← BesselPotentialSpace.smulLeftCLM_toBesselPotentialSpaceCLM]
     exact mul_le_mul (le_abs_self C) (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _)
       (abs_nonneg C)
   calc ‖sectionChartReading he ψ t ρ hρ b s (c.complexCutoffPullback hc θ U • σ)‖
