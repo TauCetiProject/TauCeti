@@ -73,7 +73,7 @@ private theorem continuous_wordAction_of_continuous
 
 /-- Joint continuity of the action on the original representation gives joint continuity
 of the action on its smooth vectors in the word-seminorm topology. -/
-public theorem continuous_contRepresentation_apply
+public theorem continuous_contRepresentation_apply_prod
     (hX : Submodule.span ℝ (Set.range X) = ⊤)
     (hπ : Continuous fun p : G × V ↦ π p.1 p.2) :
     Continuous fun p : G × LieSmoothSpace I π X ↦ contRepresentation I π X hX p.1 p.2 := by
@@ -87,14 +87,12 @@ public theorem continuous_contRepresentation_apply
     have hword := continuous_wordAction_of_continuous hX hAd continuous_snd w
     have hc := hπ.comp (continuous_fst.prodMk ((inclusion I π X).continuous.comp hword))
     refine hc.congr fun p ↦ ?_
-    dsimp only [f, Function.comp_apply, inclusion_apply]
-    rw [toSmooth_contRepresentation_apply, ← mul_apply_eq_comp,
-      wordAction_mul_lieSmoothVectorsAction, mul_apply_eq_comp, coe_lieSmoothVectorsAction_apply]
-    rw [inclusion_apply]
+    simp only [f, Function.comp_apply, inclusion_apply, toSmooth_contRepresentation_apply,
+      coe_wordAction_lieSmoothVectorsAction_apply]
   refine continuous_iff_continuousAt.2 fun p ↦ tendsto_nhds.2 fun k ↦ ?_
   simp only [seminormFamily_apply, wordSeminorm_apply, toSmooth_sub, map_sub, Submodule.coe_sub]
-  rw [show (0 : ℝ) = ∑ _ : BoundedWord ι k, (0 : ℝ) by simp]
-  exact tendsto_finsetSum _ fun w _ ↦
-    tendsto_iff_norm_sub_tendsto_zero.1 (hw (List.ofFn w.2)).continuousAt
+  simpa only [Finset.sum_const_zero] using
+    tendsto_finsetSum (Finset.univ : Finset (BoundedWord ι k)) fun w _ ↦
+      tendsto_iff_norm_sub_tendsto_zero.1 (hw (List.ofFn w.2)).continuousAt
 
 end ContRepresentation.LieSmoothSpace
