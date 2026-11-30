@@ -60,10 +60,12 @@ of one orientation class give an oriented atlas.
 * `EuclideanGeometry.dist_inversion_zero_one_add_sub_sq`,
   `EuclideanGeometry.inversion_zero_one_add_sub_mem_ball`,
   `EuclideanGeometry.one_half_lt_inner_inversion_zero_one_sub_sub`: the inversion about a point
-  `c - a` of the sphere of radius `‖a‖` about `c` exchanges the ball with the half-space
-  `{z | 1/2 < ⟪z, a⟫}` (translated by `c - a`), and carries the sphere minus `c - a` onto the
-  hyperplane `{z | ⟪z, a⟫ = 1/2}` (`EuclideanGeometry.inversion_zero_one_add_sub_mem_sphere`,
-  `EuclideanGeometry.inversion_zero_one_add_sub_mem_closedBall`).
+  `c - a` of the sphere of radius `‖a‖` about `c` carries the half-space `{z | 1/2 < ⟪z, a⟫}`
+  (translated by `c - a`) into the ball, and the ball into that half-space. It also carries the
+  closed half-space `{z | 1/2 ≤ ⟪z, a⟫}` into the closed ball and the hyperplane
+  `{z | ⟪z, a⟫ = 1/2}` into the sphere
+  (`EuclideanGeometry.inversion_zero_one_add_sub_mem_closedBall`,
+  `EuclideanGeometry.inversion_zero_one_add_sub_mem_sphere`).
 * `EuclideanGeometry.inner_fderiv_inversion`: inversion is conformal, its derivative scales inner
   products by `(R / dist x c) ^ 4`.
 * `EuclideanGeometry.inner_fderiv_inversion_div_dist_sq`: inversion preserves the cylinder metric
