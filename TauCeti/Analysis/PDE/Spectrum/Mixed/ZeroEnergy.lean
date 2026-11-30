@@ -168,15 +168,8 @@ theorem mixedEigenvalue_laplacian_empty_eq_zero_iff [Nonempty ι]
   refine mixedEigenvalue_laplacian_eq_zero_of_le_finrank W
     (fun v hv ↦ by simpa [W, W1p.gradientL_apply] using hv) ?_
   -- Their values form the kernel of the Neumann Laplacian, of dimension the number of components.
-  have hmap : W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2)
-      (Γ := ∅)).toLinearMap = (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
-        (Omega := Omega) (1 : Matrix ι ι ℝ)) ∅).ker := by
-    ext f
-    simp only [W, mem_ker_mixedOperator_laplacian_iff (Set.empty_disjoint _), Submodule.mem_map,
-      Submodule.mem_comap, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-      W1pVanishingOn.valueL_apply, W1p.gradientL_apply, Submodule.subtype_apply]
-    exact ⟨fun ⟨v, hv, hf⟩ ↦ ⟨v, hf, hv⟩, fun ⟨v, hf, hv⟩ ↦ ⟨v, hv, hf⟩⟩
-  rw [hmap, finrank_ker_mixedOperator_laplacian_empty htop]
+  rw [← ker_mixedOperator_laplacian_eq_map (Set.empty_disjoint _),
+    finrank_ker_mixedOperator_laplacian_empty htop]
   omega
 
 end PDE
