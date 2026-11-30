@@ -54,7 +54,10 @@ that `d₀` and the rows of the linearization form a complex, with the gauge-fix
 
 These are the flat-chart identities behind the gauge slice of Taubes's gluing construction, in
 the normalization of the flat limiting equations, where the coefficient metric of the spinor is
-`|ζ|² / 4`.
+`|ζ|² / 4`. The proofs of the complex, of the gauge Laplacian and of the adjointness adapt to four
+dimensions those of the plane versions `TauCeti.Vortex.linearizedEquation_gaugeDirection`,
+`TauCeti.Vortex.gaugeAdjoint_gaugeDirection`,
+`TauCeti.Vortex.integral_mul_gaugeAdjoint_of_integrable` and `TauCeti.Vortex.mul_gaugeAdjoint_eq`.
 
 ## Main definitions
 
@@ -90,7 +93,7 @@ open exteriorPower
 namespace TauCeti.SeibergWitten
 
 open CliffordAlgebra Module Complex MeasureTheory
-open scoped RealInnerProductSpace InnerProductSpace Laplacian
+open scoped RealInnerProductSpace InnerProductSpace Laplacian Topology
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)}
@@ -293,11 +296,9 @@ theorem neg_differentialOneForm_comp_normalCoord (x : ℂ → EuclideanSpace ℝ
   have hz : normalCoord e (v 0) = ⟪e 2, v 0⟫ • (1 : ℂ) + ⟪e 3, v 0⟫ • I := by
     apply Complex.ext <;> simp
   rw [hv, normalConnection_apply, normalCoord_re, normalCoord_im,
-    Vortex.gaugeDirection_apply_zero, Vortex.gaugeDirection_apply_one]
-  simp only [ContinuousAlternatingMap.neg_apply, differentialOneForm_apply,
-    fderiv_comp y hφ (normalCoord e).differentiableAt, ContinuousLinearMap.fderiv,
-    ContinuousLinearMap.comp_apply]
-  rw [hz, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
+    Vortex.gaugeDirection_apply_zero, Vortex.gaugeDirection_apply_one,
+    ContinuousAlternatingMap.neg_apply, differentialOneForm_apply, Function.comp_def,
+    fderiv_comp_normalCoord_apply hφ, hz, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
   ring
 
 /-- **The spinor part of a pulled-back gauge action**: at the pullback `α_x u₀` of the section of
@@ -326,22 +327,30 @@ theorem flatDeformationGauge_neg_differentialOneForm_comp_normalCoord [FiniteDim
     {J : AlmostComplexStructure V} (hQ : ∀ v, Q v = -‖v‖ ^ 2) (h₀ : J (e 0) = e 1)
     (h₂ : J (e 2) = e 3) (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
     {u₀ : positiveHalfSpinors o ρ} (hu₀ : cliffordProjection o ρ J.kahlerForm u₀ = u₀)
-    (hu₀₁ : ‖u₀‖ = 1) (x : ℂ → EuclideanSpace ℝ (Fin 4)) {φ : ℂ → ℝ} (hφ : Differentiable ℝ φ)
+    (hu₀₁ : ‖u₀‖ = 1) (x : ℂ → EuclideanSpace ℝ (Fin 4)) {φ : ℂ → ℝ}
+    (hφ : ∀ᶠ z in 𝓝 (normalCoord e y), DifferentiableAt ℝ φ z)
     (hd : DifferentiableAt ℝ (Vortex.gaugeDirection x φ) (normalCoord e y)) :
     flatDeformationGauge e (-differentialOneForm ℝ (φ ∘ normalCoord e))
         (normalModelSpinor e u₀ x 0)
         (flatGaugeSpinor (φ ∘ normalCoord e) (normalModelSpinor e u₀ x 0)) y =
       Vortex.gaugeAdjoint x (Vortex.gaugeDirection x φ) (normalCoord e y) := by
-  have hb : -differentialOneForm ℝ (φ ∘ normalCoord e) =
+  have hb : -differentialOneForm ℝ (φ ∘ normalCoord e) =ᶠ[𝓝 y]
       normalModelConnection e (Vortex.gaugeDirection x φ) 0 := by
-    funext y'
+    filter_upwards [(normalCoord e).continuous.tendsto y |>.eventually hφ] with y' hy'
     rw [Pi.neg_apply, normalModelConnection_zero_right,
-      neg_differentialOneForm_comp_normalCoord x (hφ _)]
+      neg_differentialOneForm_comp_normalCoord x hy']
   have hζ : flatGaugeSpinor (φ ∘ normalCoord e) (normalModelSpinor e u₀ x 0) =
       normalModelSpinor e u₀ (Vortex.gaugeDirection x φ) 0 :=
     funext (flatGaugeSpinor_comp_normalCoord u₀ x φ)
-  rw [hb, hζ]
-  exact flatDeformationGauge_normalModel hQ h₀ h₂ hρ hu₀ x hu₀₁ hd (differentiableAt_const 0)
+  rw [← flatDeformationGauge_normalModel (η := 0) hQ h₀ h₂ hρ hu₀ x hu₀₁ hd
+      (differentiableAt_const 0),
+    flatDeformationGauge_def, flatDeformationGauge_def, hζ]
+  congr 1
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  have hbk : (fun y' ↦ (-differentialOneForm ℝ (φ ∘ normalCoord e)) y' (fun _ ↦ e k)) =ᶠ[𝓝 y]
+      fun y' ↦ normalModelConnection e (Vortex.gaugeDirection x φ) 0 y' (fun _ ↦ e k) :=
+    hb.mono fun _ h ↦ congrArg (fun b : V [⋀^Fin 1]→L[ℝ] ℝ ↦ b fun _ ↦ e k) h
+  rw [hbk.fderiv_eq]
 
 end Plane
 
