@@ -47,8 +47,9 @@ closed sets covering the special fibre, so the special fibre is connected exactl
 on the components with an edge wherever `aᵢⱼ > 0` is connected; this is the connectedness condition
 on the intersection matrix of a numerical type
 ([Stacks, Tag 0C6Z](https://stacks.math.columbia.edu/tag/0C6Z)). The intersection form then vanishes
-exactly on the multiples of `m`: a vertical divisor `D = Σᵢ xᵢ Cᵢ` has `D² = 0` if and only if it
-is a rational multiple of the special fibre `Σᵢ mᵢ Cᵢ`.
+exactly on the vectors proportional to `m` (over a field, its multiples): a vertical divisor
+`D = Σᵢ xᵢ Cᵢ` has `D² = 0` if and only if it is a rational multiple of the special fibre
+`Σᵢ mᵢ Cᵢ`.
 
 ## Main declarations
 
@@ -342,24 +343,23 @@ theorem isPreconnected_preimage_closedPoint_iff_reflTransGen :
 section Multiplicity
 
 variable [Flat toBase] {π : R} (hπ : maximalIdeal R = Ideal.span {π}) (hreg : IsSMulRegular R π)
-  {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+  {K : Type*}
 
 omit hX h₀ h₁ [TauCeti.AlgebraicGeometry.IsRegular X] [IsProper toBase] [Flat toBase] in
 include hπ in
-/-- The multiplicities of the components of the special fibre are positive in every linearly
-ordered commutative ring. -/
-private theorem specialFiberMultiplicity_cast_pos
+/-- The multiplicities of the components of the special fibre are positive in every nontrivial
+ordered semiring. -/
+private theorem specialFiberMultiplicity_cast_pos [Semiring K] [PartialOrder K] [IsOrderedRing K]
+    [Nontrivial K]
     (j : (toBase.finite_setOf_base_eq_closedPoint
       (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
     (0 : K) < toBase.specialFiberMultiplicity π j :=
   Nat.cast_pos.mpr (toBase.specialFiberMultiplicity_pos hη (hπ ▸ Ideal.mem_span_singleton_self π)
     (toBase.ne_zero_of_base_ne_closedPoint hη hπ) j ((Set.Finite.mem_toFinset _).mp j.property))
 
-omit [LinearOrder K] [IsStrictOrderedRing K] in
 include hπ hreg in
-/-- The intersection matrix, with entries cast to a commutative ring, kills the vector of
-multiplicities. -/
-private theorem map_mulVec_specialFiberMultiplicity :
+/-- The intersection matrix, with entries cast to a ring, kills the vector of multiplicities. -/
+private theorem map_mulVec_specialFiberMultiplicity [Ring K] :
     (toBase.specialFiberIntersectionMatrix hX hη).map (Int.cast : ℤ → K) *ᵥ
       (fun j ↦ (toBase.specialFiberMultiplicity π j : K)) = 0 := by
   funext i
@@ -367,17 +367,20 @@ private theorem map_mulVec_specialFiberMultiplicity :
     (toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₀ h₁ hπ hreg) i)
   simpa [Matrix.mulVec, dotProduct] using h
 
-omit [LinearOrder K] [IsStrictOrderedRing K] in
 include hπ hreg in
-/-- The intersection matrix, with entries cast to a commutative ring, kills the vector of
-multiplicities from the left as well. -/
-private theorem specialFiberMultiplicity_vecMul_map :
+/-- The intersection matrix, with entries cast to a ring, kills the vector of multiplicities from
+the left as well. -/
+private theorem specialFiberMultiplicity_vecMul_map [Ring K] :
     (fun j : (toBase.finite_setOf_base_eq_closedPoint
         (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ↦
       (toBase.specialFiberMultiplicity π j : K)) ᵥ*
       (toBase.specialFiberIntersectionMatrix hX hη).map (Int.cast : ℤ → K) = 0 := by
-  rw [← ((toBase.specialFiberIntersectionMatrix_isSymm hX hη h₀ h₁).map _).eq,
-    Matrix.vecMul_transpose, toBase.map_mulVec_specialFiberMultiplicity hX hη h₀ h₁ hπ hreg]
+  rw [← ((toBase.specialFiberIntersectionMatrix_isSymm hX hη h₀ h₁).map _).eq]
+  funext j
+  rw [← congrFun (toBase.map_mulVec_specialFiberMultiplicity hX hη h₀ h₁ hπ hreg) j]
+  exact Finset.sum_congr rfl fun i _ ↦ Nat.cast_comm _ _
+
+variable [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
 
 include hπ hreg in
 /-- **The intersection form of the special fibre is negative semidefinite.** Under the hypotheses

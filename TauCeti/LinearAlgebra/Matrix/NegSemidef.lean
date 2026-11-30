@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-public import Mathlib.LinearAlgebra.Matrix.Symmetric
+public import Mathlib.Data.Matrix.Mul
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -88,6 +88,18 @@ private lemma prod_smul_eq_mul [CommMonoid K] [DecidableEq C] (m x : C → K) :
   rw [Pi.smul_apply, smul_eq_mul, Pi.mul_apply, ← mul_prod_erase univ m (mem_univ i),
     mul_assoc, mul_comm (∏ k ∈ univ.erase i, m k)]
 
+/-- The identity `Matrix.two_mul_dotProduct_mulVec_eq_neg_sum` at an arbitrary vector `x`: if a
+matrix `A` over a commutative ring kills `m` on both sides, then `(∏ₖ mₖ) • x = m * y` for some
+`y` with `2 (∏ₖ mₖ)² xᵀ A x = -∑ᵢⱼ aᵢⱼ mᵢ mⱼ (yᵢ - yⱼ)²`. -/
+private lemma exists_prod_smul_eq_mul_and_two_mul_eq_neg_sum [CommRing K]
+    {A : Matrix C C K} {m : C → K} (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) (x : C → K) :
+    ∃ y, (∏ k, m k) • x = m * y ∧
+      2 * ((∏ k, m k) ^ 2 * (x ⬝ᵥ A *ᵥ x)) = -∑ i, ∑ j, A i j * m i * m j * (y i - y j) ^ 2 := by
+  classical
+  refine ⟨_, prod_smul_eq_mul m x, ?_⟩
+  rw [← two_mul_dotProduct_mulVec_eq_neg_sum hAm hmA, ← prod_smul_eq_mul, mulVec_smul,
+    dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul, sq, mul_assoc]
+
 variable [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
 
 /-- The quadratic form of a matrix over a linearly ordered commutative ring with nonnegative
@@ -97,15 +109,10 @@ theorem dotProduct_mulVec_nonpos_of_mulVec_eq_zero {A : Matrix C C K}
     (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j) {m : C → K} (hm : ∀ i, 0 < m i)
     (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) (x : C → K) :
     x ⬝ᵥ A *ᵥ x ≤ 0 := by
-  classical
-  set y : C → K := fun i ↦ x i * ∏ k ∈ univ.erase i, m k
-  have hP : 0 < ∏ k, m k := prod_pos fun k _ ↦ hm k
-  have h := two_mul_dotProduct_mulVec_eq_neg_sum hAm hmA y
-  rw [← prod_smul_eq_mul, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul,
-    smul_eq_mul] at h
+  obtain ⟨y, -, h⟩ := exists_prod_smul_eq_mul_and_two_mul_eq_neg_sum hAm hmA x
   have hsum : 0 ≤ ∑ i, ∑ j, A i j * m i * m j * (y i - y j) ^ 2 :=
     sum_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ mul_sq_sub_nonneg hnonneg (fun i ↦ (hm i).le) y i j
-  exact nonpos_of_mul_nonpos_left (nonpos_of_mul_nonpos_left (by linarith) hP) hP
+  exact nonpos_of_mul_nonpos_left (by linarith) (pow_pos (prod_pos fun k _ ↦ hm k) 2)
 
 /-- Let `A` be a matrix over a linearly ordered commutative ring with nonnegative off-diagonal
 entries and connected positive-entry graph, killing a vector `m` with positive entries on both
@@ -120,12 +127,8 @@ theorem dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero {A : Matrix C C K}
   classical
   constructor
   · intro hx
-    set y : C → K := fun i ↦ x i * ∏ k ∈ univ.erase i, m k
-    have hP : 0 < ∏ k, m k := prod_pos fun k _ ↦ hm k
-    have hPx : (∏ k, m k) • x = m * y := prod_smul_eq_mul m x
-    have h := two_mul_dotProduct_mulVec_eq_neg_sum hAm hmA y
-    rw [← hPx, mulVec_smul, dotProduct_smul, smul_dotProduct, hx, smul_zero, smul_zero,
-      mul_zero, zero_eq_neg] at h
+    obtain ⟨y, hPx, h⟩ := exists_prod_smul_eq_mul_and_two_mul_eq_neg_sum hAm hmA x
+    rw [hx, mul_zero, mul_zero, zero_eq_neg] at h
     -- Every summand vanishes, so the entries of `y` agree along each edge of the graph.
     have hnonneg' := mul_sq_sub_nonneg hnonneg (fun i ↦ (hm i).le) y
     have hzero (i j : C) : A i j * m i * m j * (y i - y j) ^ 2 = 0 :=
@@ -139,7 +142,7 @@ theorem dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero {A : Matrix C C K}
       induction hconnected i j with
       | refl => rfl
       | tail _ hbc ih => exact ih.trans (hedge hbc)
-    refine mul_left_cancel₀ hP.ne' ?_
+    refine mul_left_cancel₀ (prod_pos fun k (_ : k ∈ univ) ↦ hm k).ne' ?_
     have hi := congrFun hPx i
     have hj := congrFun hPx j
     simp only [Pi.smul_apply, smul_eq_mul, Pi.mul_apply] at hi hj
