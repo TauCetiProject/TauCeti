@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Exponential.Log
-public import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.UniformJets
 import TauCeti.Analysis.Matrix.PosDef
