@@ -19,10 +19,11 @@ completed enveloping `R`-algebra of a Lie lattice. The positive-order quotient c
 of `AlgFiltration` retains
 `U(L) / I^(k+1) U(L)` at order `k`.
 
-The finite-order quotients have finitely supported PBW coordinates in `R / Iⁿ`, and reduction
-between finite orders is coordinatewise reduction of scalars. These descriptions prove
-that the ordinary enveloping algebra embeds whenever the scalar ring is `I`-adically
-separated and the Lie algebra is free, without finite-rank or noetherian hypotheses.
+When the Lie algebra is free, its PBW basis makes the ordinary enveloping algebra free over `R`.
+Thus `I`-adic separatedness of `R` implies separatedness of the enveloping algebra, giving an
+embedding into its completion without finite-rank or noetherian hypotheses.
+See `TauCeti.Algebra.Lie.UniversalEnveloping.Adic.PBW` for finitely supported PBW coordinates
+in `R / Iⁿ` on the finite-order quotients and coordinatewise reduction between finite orders.
 
 ## References
 

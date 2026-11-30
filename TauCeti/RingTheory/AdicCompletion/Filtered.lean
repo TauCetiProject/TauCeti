@@ -26,13 +26,14 @@ with the canonical maps from `A`.
 For a possibly noncommutative `R`-algebra `A`, completion of the powers of the ideal extended
 from `I : Ideal R` has the same underlying `R`-module as `AdicCompletion I A`. When `I` is
 finitely generated, its finite reductions are the corresponding reductions of `A`.
+The finite-order projection API is in `TauCeti.RingTheory.FilteredAlgebra.ExtendedIdeal`.
 The motivating example is the integral completion of a universal enveloping algebra.
 
 ## Main results
 
 * `AdicCompletion.algFiltrationCompletionEquiv` identifies the adic and filtered ring completions.
-* `Ideal.extendedIdealCompletionProjection` and its canonical-image, transition, extensionality,
-  kernel, and surjectivity theorems describe the finite-order projections.
+* `Ideal.ker_extendedIdealCompletionProjection` identifies the finite-order projection kernel
+  with the corresponding power of the extended scalar ideal when `I` is finitely generated.
 * `Ideal.extendedIdealCompletionEquiv` compares the completion with the module-adic
   completion and computes in both directions on canonical images and projections.
 * `Ideal.isAdicComplete_extendedIdealCompletion` gives adic completeness for a finitely
