@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Submatrix
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
@@ -292,23 +294,18 @@ namespace TypeDAStructure
 
 variable {dA dB ιB Y}
 
+/-- A coefficient matrix of `P` only depends on the length and the entries of its tuple of
+inputs. -/
+theorem coeff_congr (P : TypeDAStructure dA dB ιB Y) {m n : ℕ} (h : m = n) {b : Fin m → A}
+    {a : Fin n → A} (hab : ∀ l, b l = a (Fin.cast h l)) : P.coeff m b = P.coeff n a := by
+  subst h
+  exact congrArg _ (funext hab)
+
 /-! ### Restriction to generators closed under the operations -/
 
 section Restrict
 
 variable (P : TypeDAStructure dA dB ιB Y) (p : Y → Prop) [DecidablePred p]
-
-omit [Fintype Y] [DecidablePred p] in
-/-- Restricting a square matrix to the rows and columns satisfying `p`, as a linear map. -/
-private def submatrixLinearMap : Matrix Y Y B →ₗ[R] Matrix {y // p y} {y // p y} B where
-  toFun F := F.submatrix Subtype.val Subtype.val
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-omit [Fintype Y] [DecidablePred p] in
-private theorem submatrixLinearMap_apply (F : Matrix Y Y B) (y y' : {y // p y}) :
-    submatrixLinearMap (R := R) p F y y' = F y y' :=
-  (rfl)
 
 /-- The **restriction** of a type `DA` bimodule `P` to the generators satisfying `p`, when no
 operation of `P` leads from a generator satisfying `p` to one that does not: the generators
@@ -319,32 +316,32 @@ counterpart of `TauCeti.TypeDStructure.restrict`. -/
 def restrict (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) :
     TypeDAStructure dA dB ιB {y // p y} where
   idem y := P.idem y
-  coeff n := (submatrixLinearMap p).compMultilinearMap (P.coeff n)
+  coeff n := (Matrix.submatrixLinearMap R Subtype.val Subtype.val).compMultilinearMap (P.coeff n)
   idem_mul_coeff n a y y' := P.idem_mul_coeff n a y y'
   coeff_mul_idem n a y y' := P.coeff_mul_idem n a y y'
   stasheff n a := by
     ext y y'
     have h := congrFun (congrFun (P.stasheff n a) y) y'
     -- The composite terms through generators not satisfying `p` vanish.
-    have hcomp : typeDAComp (fun k => (submatrixLinearMap p).compMultilinearMap (P.coeff k)) n a
-        y y' = typeDAComp P.coeff n a y y' := by
-      simp only [typeDAComp_def, Matrix.sum_apply, Matrix.mul_apply,
-        LinearMap.compMultilinearMap_apply, submatrixLinearMap_apply]
+    have hcomp : typeDAComp (fun k => (Matrix.submatrixLinearMap R
+        (Subtype.val : {y // p y} → Y) Subtype.val).compMultilinearMap (P.coeff k)) n a y y' =
+        typeDAComp P.coeff n a y y' := by
+      simp only [typeDAComp_def, Matrix.sum_apply, LinearMap.compMultilinearMap_apply,
+        Matrix.submatrixLinearMap_apply]
       refine Finset.sum_congr rfl fun k _ => ?_
-      conv_rhs => rw [← Fintype.sum_subtype_add_sum_subtype p]
-      rw [Finset.sum_eq_zero (s := univ (α := {u // ¬p u})) fun u _ => by
-        rw [hp _ _ _ _ y.property u.property, zero_mul], add_zero]
-    have hmul : ungradedStasheffMul
-        (fun k => (submatrixLinearMap p).compMultilinearMap (P.coeff k)) n a y y' =
+      rw [← Matrix.submatrix_val_mul_of_forall _ _ _ fun i j hi hj => hp _ _ i j hi hj,
+        Matrix.submatrix_apply]
+    have hmul : ungradedStasheffMul (fun k => (Matrix.submatrixLinearMap R
+        (Subtype.val : {y // p y} → Y) Subtype.val).compMultilinearMap (P.coeff k)) n a y y' =
         ungradedStasheffMul P.coeff n a y y' := by
       cases n with
       | zero => simp
       | succ n =>
         simp only [ungradedStasheffMul_succ, Matrix.sum_apply, LinearMap.compMultilinearMap_apply,
-          submatrixLinearMap_apply]
+          Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply]
     simpa only [Matrix.add_apply, Matrix.zero_apply, Matrix.map_apply, hcomp, hmul,
       ungradedStasheffDiff_def, Matrix.sum_apply, LinearMap.compMultilinearMap_apply,
-      submatrixLinearMap_apply] using h
+      Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply] using h
 
 variable {p} {hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0}
 
