@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Subsemiring
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.CMField.ConjCompletion
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
@@ -514,3 +515,19 @@ theorem norm_apply_le_one_of_star_dotProduct_self_eq_one {u : ι → InfiniteAde
   exact (sq_le_one_iff₀ (norm_nonneg _)).1 hj
 
 end NumberField.InfiniteAdeleRing
+
+namespace TauCeti.CMType
+
+variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
+  (Φ : CMType E)
+
+/-- Read in `ℂ` through the embedding `Φ_w` of `Φ` above `w`, the component at `w` of the conjugate
+of an infinite adele is the complex conjugate of its component at `w`. -/
+@[simp]
+theorem completionEmbedding_star_apply (a : InfiniteAdeleRing E) (w : InfinitePlace E) :
+    Φ.completionEmbedding w ((star a) w) = conj (Φ.completionEmbedding w (a w)) := by
+  rw [CMType.completionEmbedding_def]
+  split_ifs <;> simp [InfiniteAdeleRing.extensionEmbedding_star_apply]
+
+
+end TauCeti.CMType
