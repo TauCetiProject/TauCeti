@@ -108,7 +108,7 @@ private theorem lipschitzPushforward_simplexCurrent_subdivision_of_lipschitzWith
     have hv : ⇑(StdSimplex.affineMapMk (R := ℝ) StdSimplex.single) ∘
         BarycentricSubdivision.vertex π = BarycentricSubdivision.vertex π := by
       funext i
-      exact StdSimplex.iConvexComb_single _
+      rw [Function.comp_apply, StdSimplex.affineMapMk_apply, StdSimplex.iConvexComb_single]
     rw [hv]
     exact (Int.cast_smul_eq_zsmul ℝ (Equiv.Perm.sign π : ℤ) (T π)).symm
   nth_rw 1 [hT]
