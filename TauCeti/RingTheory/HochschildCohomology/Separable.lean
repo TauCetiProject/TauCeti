@@ -5,33 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Basis
-public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
+public import TauCeti.RingTheory.SeparabilityIdempotent
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
-import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.Data.Matrix.Basis
 
 /-!
 # Hochschild cohomology of a separable algebra vanishes in positive degree
 
-A separability idempotent for an `R`-algebra `A` is an element `e = ∑ᵢ xᵢ ⊗ yᵢ` of `A ⊗[R] A`
-with `∑ᵢ xᵢ yᵢ = 1` and `(a ⊗ 1) e = e (1 ⊗ a)` for every `a : A`. For such an `e` and any
-`A`-bimodule `M`, every Hochschild cocycle `ψ` of positive degree `n + 1` is the coboundary of
-the `n`-cochain `(a₁, …, aₙ) ↦ ∑ᵢ xᵢ ψ(yᵢ, a₁, …, aₙ)`. Hence `HHⁿ⁺¹(A, M) = 0`.
+A separability idempotent for an `R`-algebra `A` (`TauCeti.IsSeparabilityIdempotent`) is an
+element `e = ∑ᵢ xᵢ ⊗ yᵢ` of `A ⊗[R] A` with `∑ᵢ xᵢ yᵢ = 1` and `(a ⊗ 1) e = e (1 ⊗ a)` for every
+`a : A`; despite the name, it is idempotent in `A ⊗[R] Aᵐᵒᵖ` rather than in the ring `A ⊗[R] A`.
+For such an `e` and any `A`-bimodule `M`, every Hochschild cocycle `ψ` of positive degree `n + 1`
+is the coboundary of the `n`-cochain `(a₁, …, aₙ) ↦ ∑ᵢ xᵢ ψ(yᵢ, a₁, …, aₙ)`. Hence
+`HHⁿ⁺¹(A, M) = 0`.
 
 The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R` (with
-`e = ∑ⱼ Eⱼᵣ ⊗ Eᵣⱼ` for a fixed index `r`) have separability idempotents. Hence `R` and
-`Matrix ι ι R` have `HH^{≥1}(A, M) = 0`, while `HH⁰(A, A)` is the centre
+`e = ∑ⱼ Eⱼᵣ ⊗ Eᵣⱼ` for a fixed index `r`) have separability idempotents
+(`TauCeti.isSeparabilityIdempotent_one_tmul_one`,
+`TauCeti.isSeparabilityIdempotent_matrix_sum_single`). Hence `R` and `Matrix ι ι R` have
+`HH^{≥1}(A, M) = 0`, while `HH⁰(A, A)` is the centre
 (`TauCeti.mem_hochschildBimoduleCocycles_zero_iff`).
-
-## Main definitions
-
-* `TauCeti.IsSeparabilityIdempotent`: `e ∈ A ⊗[R] A` with `∑ᵢ xᵢ yᵢ = 1` and
-  `(a ⊗ 1) e = e (1 ⊗ a)`.
 
 ## Main results
 
@@ -39,9 +35,6 @@ The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R
   in positive degree every cocycle is a coboundary.
 * `TauCeti.hochschildBimoduleCohomology.subsingleton_succ_of_isSeparabilityIdempotent`:
   `HHⁿ⁺¹(A, M) = 0`.
-* `TauCeti.isSeparabilityIdempotent_one_tmul_one`,
-  `TauCeti.isSeparabilityIdempotent_matrix_sum_single`: separability idempotents for `R` and
-  for matrix algebras over `R`.
 
 ## References
 
@@ -60,28 +53,6 @@ noncomputable section
 open MulOpposite TensorProduct
 
 namespace TauCeti
-
-section Idempotent
-
-variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
-
-/-- An element `e = ∑ᵢ xᵢ ⊗ yᵢ` of `A ⊗[R] A` is a separability idempotent when its product
-`∑ᵢ xᵢ yᵢ` is `1` and `(a ⊗ 1) e = e (1 ⊗ a)` for every `a : A`. -/
-structure IsSeparabilityIdempotent (e : A ⊗[R] A) : Prop where
-  /-- The product `∑ᵢ xᵢ yᵢ` of `e = ∑ᵢ xᵢ ⊗ yᵢ` is `1`. -/
-  mul'_eq_one : LinearMap.mul' R A e = 1
-  /-- Multiplying `e` by `a ⊗ 1` on the left agrees with multiplying it by `1 ⊗ a` on the
-  right. -/
-  tmul_one_mul_eq_mul_one_tmul : ∀ a : A, (a ⊗ₜ[R] (1 : A)) * e = e * ((1 : A) ⊗ₜ[R] a)
-
-/-- The ground ring has the separability idempotent `1 ⊗ 1`. -/
-theorem isSeparabilityIdempotent_one_tmul_one :
-    IsSeparabilityIdempotent R R ((1 : R) ⊗ₜ[R] (1 : R)) where
-  mul'_eq_one := by simp
-  tmul_one_mul_eq_mul_one_tmul a := by
-    simpa using Algebra.TensorProduct.tmul_one_eq_one_tmul (A := R) (B := R) a
-
-end Idempotent
 
 section Vanishing
 
@@ -187,26 +158,5 @@ theorem subsingleton_succ_of_isSeparabilityIdempotent {e : A ⊗[R] A}
   exact he.hochschildBimoduleCocycles_succ_le_hochschildBimoduleCoboundaries R A M n ψ.property
 
 end hochschildBimoduleCohomology
-
-section Matrix
-
-variable (R : Type*) [CommSemiring R] {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- For a fixed index `r`, `∑ⱼ Eⱼᵣ ⊗ Eᵣⱼ` is a separability idempotent of the matrix algebra. -/
-theorem isSeparabilityIdempotent_matrix_sum_single (r : ι) :
-    IsSeparabilityIdempotent R (Matrix ι ι R)
-      (∑ j, Matrix.single j r (1 : R) ⊗ₜ[R] Matrix.single r j (1 : R)) := by
-  refine ⟨?_, fun a ↦ ?_⟩
-  · simp only [map_sum, LinearMap.mul'_apply, Matrix.single_mul_single_same, mul_one]
-    exact Matrix.sum_single_one
-  · simp only [Finset.mul_sum, Finset.sum_mul, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-      one_mul]
-    simp_rw [← Matrix.sum_single_eq_mul_single_one, ← Matrix.sum_single_mul_single_one _ _ r r,
-      Matrix.single_mul_single_same, mul_one, sum_tmul, tmul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [← mul_one (a j l), ← smul_eq_mul, ← Matrix.smul_single, ← Matrix.smul_single, smul_tmul]
-
-end Matrix
 
 end TauCeti

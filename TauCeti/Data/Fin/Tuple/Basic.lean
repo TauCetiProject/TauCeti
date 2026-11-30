@@ -205,9 +205,7 @@ theorem init_comp_rev {α : Type*} {n : ℕ} (a : Fin (n + 1) → α) :
 theorem init_cons {n : ℕ} (z : α) (a : Fin (n + 1) → α) :
     init (cons z a : Fin (n + 2) → α) = cons z (init a) := by
   funext k
-  cases k using cases with
-  | zero => rfl
-  | succ k => rfl
+  cases k using cases <;> simp [init]
 
 /-- Closing a tuple up with its first entry: the entry of `q 0, …, q n, q 0` after the `i`-th is
 `q (i + 1)`, with `q n` followed by `q 0`. -/
