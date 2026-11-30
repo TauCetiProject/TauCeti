@@ -67,6 +67,9 @@ interior.
   measure, the three sets commute with translations.
 * `TauCeti.interior_subset_essentialInterior`, `TauCeti.essentialInterior_subset_closure` and
   `TauCeti.essentialBoundary_subset_frontier`: comparison with the topological notions.
+* `TauCeti.subset_essentialInterior_of_measure_sdiff_eq_zero` and
+  `TauCeti.subset_essentialExterior_of_measure_inter_eq_zero`: an open set on which `s` is conull
+  (null) lies in the essential interior (exterior) of `s`.
 * `TauCeti.sum_eq_one_of_hasDensityAt`: for a locally finite measure that charges every open set,
   the densities at a point of the cells of a finite almost disjoint partition add up to `1`.
 * `TauCeti.essentialInterior_ae_eq` and `TauCeti.measure_essentialBoundary`: Lebesgue's density
@@ -416,6 +419,13 @@ theorem compl_closure_subset_essentialExterior : (closure s)ᶜ ⊆ essentialExt
   rw [(disjoint_left.2 fun y hys hy => hεs (closedBall_subset_ball hr.2 hy)
     (subset_closure hys)).inter_eq, measure_empty, ENNReal.zero_div]
 
+/-- An open set on which `s` is null lies in the essential exterior of `s`. -/
+theorem subset_essentialExterior_of_measure_inter_eq_zero {U : Set α} (hU : IsOpen U)
+    (h : μ (s ∩ U) = 0) : U ⊆ essentialExterior μ s := by
+  rw [← essentialExterior_congr_ae (sdiff_ae_eq_self.2 h)]
+  refine fun x hx => compl_closure_subset_essentialExterior fun hcl => ?_
+  exact closure_minimal (sdiff_subset_compl _ _) hU.isClosed_compl hcl hx
+
 /-- The essential interior of `s` lies in its closure. -/
 theorem essentialInterior_subset_closure : essentialInterior μ s ⊆ closure s := fun _ hx =>
   not_not.1 fun hcl => disjoint_left.1 disjoint_essentialInterior_essentialExterior hx
@@ -449,6 +459,13 @@ variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
 charges every open set. -/
 theorem interior_subset_essentialInterior : interior s ⊆ essentialInterior μ s := fun x hx =>
   mem_essentialInterior_of_mem_interior (eventually_measure_closedBall_ne_zero_ne_top μ x) hx
+
+/-- An open set on which `s` is conull lies in the essential interior of `s`, for a locally finite
+measure that charges every open set. -/
+theorem subset_essentialInterior_of_measure_sdiff_eq_zero {U : Set α} (hU : IsOpen U)
+    (h : μ (U \ s) = 0) : U ⊆ essentialInterior μ s := by
+  rw [← essentialInterior_congr_ae (union_ae_eq_left_iff_ae_subset.2 (ae_subset.2 h))]
+  exact (hU.subset_interior_iff.2 subset_union_right).trans interior_subset_essentialInterior
 
 /-- The essential exterior of `s` lies in the complement of its interior. -/
 theorem essentialExterior_subset_compl_interior : essentialExterior μ s ⊆ (interior s)ᶜ :=
