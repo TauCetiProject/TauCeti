@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.Flow
+public import TauCeti.Dynamics.Flow.Basic
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
@@ -48,6 +49,32 @@ theorem mdifferentiable_orbit {ϕ : Flow ℝ M}
     (hϕ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ϕ.toFun)) (x : M) :
     MDifferentiable 𝓘(ℝ) I (fun t : ℝ ↦ ϕ t x) :=
   hϕ.comp (mdifferentiable_id.prodMk mdifferentiable_const)
+
+/-- Constant rescaling of time preserves the differentiability class of the joint flow. -/
+theorem contMDiff_timeChange {ϕ : Flow ℝ M} {n : ℕ∞ω}
+    (hϕ : ContMDiff (𝓘(ℝ).prod I) I n (uncurry ϕ.toFun)) (c : ℝ) :
+    ContMDiff (𝓘(ℝ).prod I) I n (uncurry (ϕ.timeChange c).toFun) := by
+  have hscale : ContMDiff 𝓘(ℝ) 𝓘(ℝ) n (fun t : ℝ ↦ c * t) :=
+    (contDiff_const.mul contDiff_id).contMDiff
+  have hfun : uncurry (ϕ.timeChange c).toFun =
+      uncurry ϕ.toFun ∘ fun p : ℝ × M ↦ (c * p.1, p.2) :=
+    funext fun p ↦ congrFun (ϕ.timeChange_apply c p.1) p.2
+  rw [hfun]
+  exact hϕ.comp ((hscale.comp contMDiff_fst).prodMk contMDiff_snd)
+
+/-- A constant change of time multiplies the generator by the time-scale factor. -/
+theorem generator_timeChange {ϕ : Flow ℝ M} (c : ℝ) (x : M)
+    (h : MDifferentiableAt 𝓘(ℝ) I (fun t : ℝ ↦ ϕ t x) 0) :
+    (ϕ.timeChange c).generator I x = c • ϕ.generator I x := by
+  have hcurve := TauCeti.Manifold.curveVelocity_comp (I := I)
+    (γ := fun t : ℝ ↦ ϕ t x) (hasDerivAt_const_mul (x := (0 : ℝ)) c)
+    (by simpa only [mul_zero] using h)
+  have horbit : (fun t : ℝ ↦ ϕ.timeChange c t x) =
+      (fun t : ℝ ↦ ϕ t x) ∘ (fun t : ℝ ↦ c * t) :=
+    funext fun t ↦ congrFun (ϕ.timeChange_apply c t) x
+  rw [generator, generator, horbit]
+  rw [mul_zero] at hcurve
+  exact hcurve
 
 /-- The derivative of an orbit at time `t` equals the generator at the orbit point. -/
 theorem mfderiv_orbit_apply_one (ϕ : Flow ℝ M) (x : M) (t : ℝ) :
