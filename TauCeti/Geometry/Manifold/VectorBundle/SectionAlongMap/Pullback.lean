@@ -81,7 +81,7 @@ theorem contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback {n 
       (fun y ↦ TotalSpace.mk' F₀ (E := (g : N → M) *ᵖ B) y (σ y)) ((extChartAt J p).symm z))
     (hq : g ((extChartAt J p).symm z) ∈ (trivializationAt F₀ B q).baseSet) :
     ContDiffAt 𝕜 n (sectionCoord 𝕜 (F := F₀) (V := B) g σ q ∘ (extChartAt J p).symm) z :=
-  contDiffAt_sectionCoord_comp_extChartAt_symm (F := F₀) g σ hz hg
+  contDiffAt_sectionCoord_comp_extChartAt_symm (F := F₀) g σ hz
     ((Bundle.Pullback.contMDiffAt_lift g hg).comp _ hσ) hq
 
 end Regularity
