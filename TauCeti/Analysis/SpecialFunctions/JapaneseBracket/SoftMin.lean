@@ -97,6 +97,14 @@ private theorem sum_exp_pos (hs : s.Nonempty) :
     0 < ∑ a ∈ s, Real.exp (-√(b + ‖z - a‖ ^ 2)) :=
   Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) hs
 
+/-- The soft minimum is continuous for every `b`; for `b > 0` it is even smooth
+(`contDiff_softMinDist`). -/
+theorem continuous_softMinDist (b : ℝ) (s : Finset E) : Continuous (softMinDist b s) := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simpa [funext fun z : E ↦ softMinDist_empty b z] using continuous_const (y := (0 : ℝ))
+  rw [funext (softMinDist_def b s)]
+  exact (Continuous.log (by fun_prop) fun t ↦ (sum_exp_pos hs).ne').neg
+
 /-- The weight `exp (Φ(z) - √(b + ‖z - a‖²))` of a center `a` is its exponential
 `exp (-√(b + ‖z - a‖²))` divided by the sum inside `softMinDist`. -/
 private theorem exp_softMinDist_sub_sqrt (hs : s.Nonempty) (a : E) :
@@ -196,13 +204,10 @@ theorem eLpNorm_exp_mul_softMinDist_smul_le [MeasurableSpace E] [OpensMeasurable
         eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 s z) • f z) p μ := by
   have hcmp (z : E) : |softMinDist 1 s z - infDist z (s : Set E)| ≤ 1 + Real.log m :=
     (abs_softMinDist_sub_infDist_le zero_le_one hs z).trans_eq (by rw [Real.sqrt_one])
-  have hΦ : Continuous (softMinDist 1 s) := by
-    rcases s.eq_empty_or_nonempty with rfl | hne
-    · simpa [funext fun z : E ↦ softMinDist_empty 1 z] using continuous_const (y := (0 : ℝ))
-    exact (Continuous.log (by fun_prop) fun t ↦ (sum_exp_pos hne).ne').neg
   calc _ ≤ ENNReal.ofReal (Real.exp (|c| * (1 + Real.log m))) *
         eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • y z) p μ :=
-        eLpNorm_exp_mul_smul_le_of_abs_sub_le hΦ.aestronglyMeasurable hy hcmp p
+        eLpNorm_exp_mul_smul_le_of_abs_sub_le (continuous_softMinDist 1 s).aestronglyMeasurable hy
+          hcmp p
     _ ≤ ENNReal.ofReal (Real.exp (|c| * (1 + Real.log m))) * (K₀ *
         (ENNReal.ofReal (Real.exp (|c| * (1 + Real.log m))) *
           eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 s z) • f z) p μ)) := by
