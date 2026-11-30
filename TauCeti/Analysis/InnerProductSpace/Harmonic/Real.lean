@@ -67,63 +67,66 @@ theorem harmonicOnNhd_affine_real (a b : ℝ) :
   simpa [Pi.add_def, smul_eq_mul] using
     ((a • ContinuousLinearMap.id ℝ ℝ).harmonicOnNhd univ).add (harmonicOnNhd_const b)
 
+private theorem exists_affine_eqOn_connectedComponentIn (h : ℝ → ℝ) (x : ℝ) :
+    ∃ a b : ℝ, ∀ y ∈ connectedComponentIn {z | HarmonicAt h z} x, h y = a * y + b :=
+  exists_affine_eqOn_of_harmonicOnNhd_real
+    (isOpen_setOfPred_harmonicAt (f := h)).connectedComponentIn
+    isPreconnected_connectedComponentIn fun _ hy ↦
+      connectedComponentIn_subset {z | HarmonicAt h z} x hy
+
+open Classical in
+/-- Piecewise-affine extension of `h` to `Ω`: on each connected component `C` of `Ω` meeting `K`,
+choose the affine function agreeing with `h` near a point of `K ∩ C`; otherwise `0`. -/
+private def harmonicExtensionReal (Ω K : Set ℝ) (h : ℝ → ℝ) (y : ℝ) : ℝ :=
+  if hne : (K ∩ connectedComponentIn Ω y).Nonempty then
+    let x₀ := hne.choose
+    (exists_affine_eqOn_connectedComponentIn h x₀).choose * y +
+      (exists_affine_eqOn_connectedComponentIn h x₀).choose_spec.choose
+  else 0
+
+open Classical in
+private theorem harmonicExtensionReal_eqOn_connectedComponentIn (Ω K : Set ℝ) (h : ℝ → ℝ)
+    (y : ℝ) :
+    ∃ a b : ℝ,
+      (∀ z ∈ connectedComponentIn Ω y, harmonicExtensionReal Ω K h z = a * z + b) ∧
+      (∀ hne : (K ∩ connectedComponentIn Ω y).Nonempty,
+        ∀ z ∈ connectedComponentIn {w | HarmonicAt h w} hne.choose, h z = a * z + b) := by
+  by_cases hne : (K ∩ connectedComponentIn Ω y).Nonempty
+  · let x₀ := hne.choose
+    let a := (exists_affine_eqOn_connectedComponentIn h x₀).choose
+    let b := (exists_affine_eqOn_connectedComponentIn h x₀).choose_spec.choose
+    refine ⟨a, b, fun z hz ↦ ?_, fun hne' ↦ ?_⟩
+    · simp only [harmonicExtensionReal, (connectedComponentIn_eq hz).symm, hne, ↓reduceDIte,
+        x₀, a, b]
+    · exact (exists_affine_eqOn_connectedComponentIn h hne'.choose).choose_spec.choose_spec
+  · refine ⟨0, 0, fun z hz ↦ ?_, fun hne' ↦ absurd hne' hne⟩
+    simp only [harmonicExtensionReal, (connectedComponentIn_eq hz).symm, hne, ↓reduceDIte,
+      zero_mul, add_zero]
+
 /-- In dimension `1`, every function harmonic near a filled-in set `K ⊆ Ω` extends to a
 function harmonic on all of `Ω` that agrees with `h` on a neighbourhood of `K`. -/
 theorem exists_harmonicOnNhd_real_of_isFilledIn {Ω K : Set ℝ} (hΩ : IsOpen Ω)
     (hKΩ : K ⊆ Ω) (hfill : IsFilledIn K Ω) {h : ℝ → ℝ} (hh : HarmonicOnNhd h K) :
     ∃ H : ℝ → ℝ, HarmonicOnNhd H Ω ∧ H =ᶠ[𝓝ˢ K] h := by
-  classical
-  let U : Set ℝ := {y | HarmonicAt h y}
-  have hUo : IsOpen U := isOpen_setOfPred_harmonicAt (f := h)
-  -- For each `x ∈ K`, pick an affine function agreeing with `h` on `connectedComponentIn U x`.
-  have haff : ∀ x ∈ K, ∃ a b : ℝ, ∀ y ∈ connectedComponentIn U x, h y = a * y + b := fun x _ ↦
-    exists_affine_eqOn_of_harmonicOnNhd_real (hUo.connectedComponentIn)
-      isPreconnected_connectedComponentIn fun y hy ↦ connectedComponentIn_subset U x hy
-  -- Define `H` on each connected component `C = connectedComponentIn Ω y` using a chosen point
-  -- of `K ∩ C` (depending only on `C`) when `K ∩ C` is nonempty, and `0` otherwise.
-  let H (y : ℝ) : ℝ :=
-    if hne : (K ∩ connectedComponentIn Ω y).Nonempty then
-      let x₀ := hne.choose
-      have hx₀ : x₀ ∈ K := hne.choose_spec.1
-      (haff x₀ hx₀).choose * y + (haff x₀ hx₀).choose_spec.choose
-    else 0
-  have hH_harm : HarmonicOnNhd H Ω := by
-    intro y hy
-    let C := connectedComponentIn Ω y
-    have hCo : IsOpen C := hΩ.connectedComponentIn
-    have hCeq : ∀ z ∈ C, connectedComponentIn Ω z = C := fun z hz ↦
-      (connectedComponentIn_eq hz).symm
-    by_cases hne : (K ∩ C).Nonempty
-    · let x₀ := hne.choose
-      have hx₀ : x₀ ∈ K := hne.choose_spec.1
-      let a := (haff x₀ hx₀).choose
-      let b := (haff x₀ hx₀).choose_spec.choose
-      have hev : H =ᶠ[𝓝 y] fun z ↦ a * z + b := by
-        filter_upwards [hCo.mem_nhds (mem_connectedComponentIn hy)] with z hz
-        simp only [H, hCeq z hz, hne, ↓reduceDIte, x₀, a, b]
-      exact (harmonicAt_congr_nhds hev).2 (harmonicOnNhd_affine_real a b y (mem_univ y))
-    · have hev : H =ᶠ[𝓝 y] fun _ ↦ (0 : ℝ) := by
-        filter_upwards [hCo.mem_nhds (mem_connectedComponentIn hy)] with z hz
-        simp only [H, hCeq z hz, hne, ↓reduceDIte]
-      exact (harmonicAt_congr_nhds hev).2 (harmonicOnNhd_const (0 : ℝ) y (mem_univ y))
-  refine ⟨H, hH_harm, ?_⟩
-  rw [EventuallyEq, eventually_nhdsSet_iff_forall]
-  intro x hx
-  let C := connectedComponentIn Ω x
-  have hCo : IsOpen C := hΩ.connectedComponentIn
-  have hxC : x ∈ C := mem_connectedComponentIn (hKΩ hx)
-  have hne : (K ∩ C).Nonempty := ⟨x, hx, hxC⟩
-  let x₀ := hne.choose
-  have hx₀K : x₀ ∈ K := hne.choose_spec.1
-  have hx₀C : x₀ ∈ C := hne.choose_spec.2
-  have hKC_sub : K ∩ C ⊆ connectedComponentIn U x₀ :=
-    (hfill.isPreconnected_inter_connectedComponentIn x).subset_connectedComponentIn
-      ⟨hx₀K, hx₀C⟩ (inter_subset_left.trans hh)
-  have hxU₀ : x ∈ connectedComponentIn U x₀ := hKC_sub ⟨hx, hxC⟩
-  have hVo : IsOpen (connectedComponentIn U x₀) := hUo.connectedComponentIn
-  filter_upwards [(hCo.inter hVo).mem_nhds ⟨hxC, hxU₀⟩] with y ⟨hyC, hyV⟩
-  have hCeq : connectedComponentIn Ω y = C := (connectedComponentIn_eq hyC).symm
-  simp only [H, hCeq, hne, ↓reduceDIte]
-  exact ((haff x₀ hx₀K).choose_spec.choose_spec y hyV).symm
+  refine ⟨harmonicExtensionReal Ω K h, fun y hy ↦ ?_, ?_⟩
+  · obtain ⟨a, b, hEq, -⟩ := harmonicExtensionReal_eqOn_connectedComponentIn Ω K h y
+    have hev : harmonicExtensionReal Ω K h =ᶠ[𝓝 y] fun z ↦ a * z + b := by
+      filter_upwards [hΩ.connectedComponentIn.mem_nhds (mem_connectedComponentIn hy)] with z hz
+      exact hEq z hz
+    exact (harmonicAt_congr_nhds hev).2 (harmonicOnNhd_affine_real a b y (mem_univ y))
+  · rw [EventuallyEq, eventually_nhdsSet_iff_forall]
+    intro x hx
+    obtain ⟨a, b, hEqΩ, hEqU⟩ := harmonicExtensionReal_eqOn_connectedComponentIn Ω K h x
+    have hxC : x ∈ connectedComponentIn Ω x := mem_connectedComponentIn (hKΩ hx)
+    have hne : (K ∩ connectedComponentIn Ω x).Nonempty := ⟨x, hx, hxC⟩
+    have hKC_sub : K ∩ connectedComponentIn Ω x ⊆
+        connectedComponentIn {w | HarmonicAt h w} hne.choose :=
+      (hfill.isPreconnected_inter_connectedComponentIn x).subset_connectedComponentIn
+        hne.choose_spec (inter_subset_left.trans hh)
+    have hUo : IsOpen (connectedComponentIn {w | HarmonicAt h w} hne.choose) :=
+      (isOpen_setOfPred_harmonicAt (f := h)).connectedComponentIn
+    filter_upwards [(hΩ.connectedComponentIn.inter hUo).mem_nhds ⟨hxC, hKC_sub ⟨hx, hxC⟩⟩]
+      with y ⟨hyC, hyV⟩
+    rw [hEqΩ y hyC, hEqU hne y hyV]
 
 end InnerProductSpace

@@ -117,6 +117,12 @@ theorem exists_coe_eq_of_tsupport_subset {G : Type*} [NormedAddCommGroup G] [Nor
   ⟨⟨f, hf, φ.hasCompactSupport.of_isClosed_subset (isClosed_tsupport _) h,
     h.trans φ.tsupport_subset⟩, rfl⟩
 
+private theorem support_bilin_subset_tsupport {F₁ F₂ F₃ : Type*} [NormedAddCommGroup F₁]
+    [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [NormedAddCommGroup F₃]
+    [NormedSpace ℝ F₃] (φ : 𝓓^{n}(Ω, F₁)) (B : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (g : E → F₂) :
+    Function.support (fun x ↦ B (φ x) (g x)) ⊆ tsupport (φ : E → F₁) :=
+  fun _ hx ↦ subset_tsupport _ fun h0 ↦ Function.mem_support.1 hx (by simp [h0])
+
 /-- **Pairing a test function with a function `Cⁿ` near its support.** Given a test function
 `φ ∈ 𝓓^{n}(Ω, F₁)`, a continuous bilinear map `B : F₁ →L[ℝ] F₂ →L[ℝ] F₃`, and a function
 `g : E → F₂` that is `Cⁿ` on an open neighbourhood `W` of `tsupport φ` (with no regularity
@@ -130,11 +136,10 @@ def bilinOfContDiffOn {F₁ F₂ F₃ : Type*} [NormedAddCommGroup F₁] [Normed
   toFun x := B (φ x) (g x)
   contDiff' := B.flip.contDiff_of_tsupport_subset_right hg φ.contDiff.contDiffOn hW hφW
   hasCompactSupport' :=
-    HasCompactSupport.of_support_subset_isCompact φ.hasCompactSupport fun _ hx ↦
-      subset_tsupport _ fun h0 ↦ Function.mem_support.1 hx (by simp [h0])
+    HasCompactSupport.of_support_subset_isCompact φ.hasCompactSupport
+      (support_bilin_subset_tsupport φ B g)
   tsupport_subset' :=
-    (closure_minimal
-      (fun _ hx ↦ subset_tsupport _ fun h0 ↦ Function.mem_support.1 hx (by simp [h0]))
+    (closure_minimal (support_bilin_subset_tsupport φ B g)
       (isClosed_tsupport (φ : E → F₁))).trans φ.tsupport_subset
 
 @[simp]
@@ -150,8 +155,7 @@ theorem tsupport_bilinOfContDiffOn_subset {F₁ F₂ F₃ : Type*} [NormedAddCom
     [NormedSpace ℝ F₃] (φ : 𝓓^{n}(Ω, F₁)) (B : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {W : Set E}
     (hW : IsOpen W) (hφW : tsupport (φ : E → F₁) ⊆ W) {g : E → F₂} (hg : ContDiffOn ℝ n g W) :
     tsupport (φ.bilinOfContDiffOn B hW hφW hg : E → F₃) ⊆ tsupport (φ : E → F₁) :=
-  closure_minimal (fun _ hx ↦ subset_tsupport _ fun h0 ↦ Function.mem_support.1 hx (by simp [h0]))
-    (isClosed_tsupport (φ : E → F₁))
+  closure_minimal (support_bilin_subset_tsupport φ B g) (isClosed_tsupport (φ : E → F₁))
 
 /-- **Multiplying a scalar cutoff by a function `Cⁿ` near its support.** Given a scalar test
 function `χ ∈ 𝓓^{n}(Ω, ℝ)` and a function `g : E → F` that is `Cⁿ` on an open neighbourhood `W` of

@@ -161,7 +161,9 @@ private theorem eventuallyEq_zero_kernelPotentialOfSupport_of_notMem
       (isClosed_dsupport.isOpen_compl.mem_nhds hx₀T)).of_le (by simp)
   rw [← hcx.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv le_rfl m]
   let H : E → ℝ := fun y ↦ iteratedFDerivAlong ℝ (List.ofFn m) G (x₀ - y)
-  have hH : HarmonicOnNhd H {x₀}ᶜ := hG.iteratedFDerivAlong_sub_right (List.ofFn m) x₀
+  have hH : HarmonicOnNhd H {x₀}ᶜ :=
+    (hG.iteratedFDerivAlong_comp_sub_left (List.ofFn m) x₀).mono
+      fun _ hy ↦ sub_ne_zero.2 (Ne.symm hy)
   let ψ : 𝓓(Ω, ℝ) :=
     χ.smulOfContDiffOn Ω.isOpen χ.tsupport_subset
       ((hH.mono (subset_compl_singleton_iff.2 hx₀)).contDiffOn_of_isOpen Ω.isOpen)
@@ -198,13 +200,16 @@ private theorem exists_radius_kernelPotentialOfSupport_eq_zero {T : 𝓓'(Ω, �
   obtain ⟨P, hPharm, hPlim⟩ := hmp x hx0
   have hPsmooth (N : ℕ) : ContDiffOn ℝ ∞ (P N) {x}ᶜ :=
     HarmonicOnNhd.contDiffOn_of_isOpen (fun z _ ↦ hPharm N z) isOpen_compl_singleton
+  have hGcd : ContDiffOn ℝ ∞ (fun y ↦ G (x - y)) {x}ᶜ :=
+    (hG.contDiffOn_comp_sub_left isOpen_compl_singleton x).mono
+      fun _ hy ↦ sub_ne_zero.2 (Ne.symm hy)
   let Pφ (N : ℕ) : 𝓓(Ω, ℝ) :=
     χ.smulOfContDiffOn isOpen_compl_singleton hχx (hPsmooth N)
   let Gφ : 𝓓(Ω, ℝ) :=
-    χ.smulOfContDiffOn isOpen_compl_singleton hχx (hG.contDiffOn_sub_right x)
+    χ.smulOfContDiffOn isOpen_compl_singleton hχx hGcd
   have htend : Tendsto Pφ atTop (𝓝 Gφ) :=
     TestFunction.tendsto_smulOfContDiffOn χ isOpen_compl_singleton hχx hPsmooth
-      (hG.contDiffOn_sub_right x) fun k _ ↦
+      hGcd fun k _ ↦
         (hPlim k).mono (hχR₁.trans (closedBall_subset_closedBall (by linarith)))
   have hzero (N : ℕ) : T (Pφ N) = 0 := by
     refine hT (P N) (Pφ N) (fun z _ ↦ hPharm N z) ?_

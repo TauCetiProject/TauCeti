@@ -34,8 +34,9 @@ convolution `K₀ ⋆ (χ T)` on `Ω'`.
   linear map to the values of `T`.
 * `Distribution.cutoffConvolutionCLM_congr`: cutoff convolution depends on `χ` only through its
   germ along `dsupport T`.
-* `Distribution.convolutionOfSupport`: the cutoff-independent convolution `K₀ ⋆ T` on `Ω'` for
-  compactly supported `T`, with `Distribution.convolutionOfSupport_eq_cutoffConvolutionCLM`,
+* `Distribution.convolutionOfSupport`: the cutoff-independent convolution with the reflected kernel
+  `Ǩ₀ ⋆ T` on `Ω'` (equal to `K₀ ⋆ T` when `K₀` is even) for compactly supported `T`, with
+  `Distribution.convolutionOfSupport_eq_cutoffConvolutionCLM`,
   `Distribution.convolutionOfSupport_apply`, linearity, and
   `Distribution.mapCLM_convolutionOfSupport`.
 
@@ -129,10 +130,10 @@ theorem cutoffConvolutionCLM_congr {χ₁ χ₂ : 𝓓(Ω, ℝ)}
 section ConvolutionOfSupport
 
 open Classical in
-/-- The cutoff-independent convolution `K₀ ⋆ T` on `Ω'` of a compactly supported distribution `T`
-on `Ω` with a locally integrable scalar kernel `K₀`: defined by choosing any test cutoff `χ` equal
-to `1` near `dsupport T` and applying `cutoffConvolutionCLM χ hK₀`, and `0` when no such cutoff
-exists. -/
+/-- The cutoff-independent convolution with the reflected kernel `Ǩ₀ ⋆ T` (equal to `K₀ ⋆ T` when
+`K₀` is even) on `Ω'` of a compactly supported distribution `T` on `Ω` with a locally integrable
+scalar kernel `K₀`: defined by choosing any test cutoff `χ` equal to `1` near `dsupport T` and
+applying `cutoffConvolutionCLM χ hK₀`, and `0` when no such cutoff exists. -/
 def convolutionOfSupport (T : 𝓓'(Ω, F)) (hK₀ : LocallyIntegrable K₀ μ) : 𝓓'(Ω', F) :=
   if h : ∃ χ : 𝓓(Ω, ℝ), ∀ᶠ y in 𝓝ˢ (dsupport T), χ y = 1 then
     cutoffConvolutionCLM h.choose hK₀ T

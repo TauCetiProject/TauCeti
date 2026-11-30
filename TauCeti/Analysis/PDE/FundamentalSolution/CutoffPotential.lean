@@ -27,10 +27,11 @@ Let `E` be a finite-dimensional real inner product space, `Ω ⊆ E` an open set
 space (or a topological real vector space for the distributional Poisson equation), and
 `T : 𝓓'(Ω, F)` a distribution. For a locally integrable kernel `G : E → ℝ` that is harmonic on
 `{0}ᶜ` and a smooth cutoff `χ : 𝓓(Ω, ℝ)`, `Distribution.cutoffConvolutionCLM χ hG_loc T` is the
-global distributional potential `G ⋆ (χ T)` on `E`. Whenever `-Δ (G ⋆ φ) = φ` for all global test
-functions `φ`, this distribution solves Poisson's equation `-Δ (G ⋆ (χ T)) = χ T` on `E`
-(`Distribution.laplacianCLM_cutoffConvolutionCLM`). For distributions with compact support in `Ω`,
-the cutoff-independent convolution `T.convolutionOfSupport (Ω' := ⊤) hG_loc` solves `-Δ (G ⋆ T) = T`
+global distributional potential `Ǧ ⋆ (χ T)` on `E` (equal to `G ⋆ (χ T)` when `G` is even). Whenever
+`-Δ (G ⋆ φ) = φ` for all global test functions `φ`, this distribution solves Poisson's equation
+`-Δ (Ǧ ⋆ (χ T)) = χ T` on `E` (`Distribution.laplacianCLM_cutoffConvolutionCLM`). For
+distributions with compact support in `Ω`, the cutoff-independent convolution
+`T.convolutionOfSupport (Ω' := ⊤) hG_loc` solves `-Δ (Ǧ ⋆ T) = T`
 (`Distribution.laplacianCLM_convolutionOfSupport`,
 `Distribution.laplacianCLM_convolutionOfSupport_apply_monoCLM`).
 
@@ -42,7 +43,7 @@ of `tsupport χ`, yielding the pointwise off-support potential
 Cutting `G` off away from the origin identifies this function locally with the regularization
 `Distribution.translatePairing` of `Distribution.cutoffCLM` applied to `χ` and `T`, from which
 smoothness, the jet formula for `TauCeti.iteratedFDerivAlong`, harmonicity off `tsupport χ`, and
-(when `F` is complete) the Bochner-integral representation
+(when `F` is complete and `G` is symmetric) the Bochner-integral representation
 `G ⋆ (χ T) = ∫ φ(x) • T.kernelPotentialPairing χ hG x dμ` on tests disjoint from `tsupport χ` all
 follow.
 
@@ -54,8 +55,9 @@ on `(dsupport T)ᶜ`.
 
 * `Distribution.laplacianCLM_cutoffConvolutionCLM`,
   `Distribution.laplacianCLM_convolutionOfSupport`,
-  `Distribution.laplacianCLM_convolutionOfSupport_apply_monoCLM`: `-Δ (G ⋆ (χ T)) = χ T` and
-  `-Δ (G ⋆ T) = T` in `𝓓'(⊤, F)` for any topological `ℝ`-module `F`.
+  `Distribution.laplacianCLM_convolutionOfSupport_apply_monoCLM`: `-Δ (Ǧ ⋆ (χ T)) = χ T` and
+  `-Δ (Ǧ ⋆ T) = T` in `𝓓'(⊤, F)` for any topological `ℝ`-module `F` (coinciding with
+  `-Δ (G ⋆ (χ T)) = χ T` and `-Δ (G ⋆ T) = T` when `G` is symmetric).
 * `Distribution.kernelPotentialPairing`: the pointwise pairing `x ↦ T (y ↦ χ y • G (x - y))` off
   `tsupport χ`, with smoothness, iterated directional derivative formula, harmonicity, and
   (for `[CompleteSpace F]`) integral representation
@@ -96,7 +98,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 /-- **Poisson's equation for distributional kernel convolution.** If `G : E → ℝ` is locally
 integrable with respect to an `SFinite` left-invariant measure `μ` and solves `-Δ (G ⋆ φ) = φ` for
-every global test function `φ : 𝓓(⊤, ℝ)`, then `-Δ (G ⋆ (χ T)) = χ T` in `𝓓'(⊤, F)`. -/
+every global test function `φ : 𝓓(⊤, ℝ)`, then `-Δ (Ǧ ⋆ (χ T)) = χ T` in `𝓓'(⊤, F)` (i.e.,
+`-Δ (G ⋆ (χ T)) = χ T` when `G` is symmetric). -/
 theorem laplacianCLM_cutoffConvolutionCLM (χ : 𝓓(Ω, ℝ)) {G : E → ℝ} {μ : Measure E} [SFinite μ]
     [μ.IsAddLeftInvariant] (hG_loc : LocallyIntegrable G μ)
     (hG_lap : ∀ φ : 𝓓((⊤ : Opens E), ℝ),
@@ -118,7 +121,8 @@ theorem laplacianCLM_cutoffConvolutionCLM (χ : 𝓓(Ω, ℝ)) {G : E → ℝ} {
 
 /-- **Poisson's equation on `Ω` for the cutoff-independent distributional convolution.** If
 `dsupport T` is a compact subset of `Ω` and `-Δ (G ⋆ φ) = φ` for all global test functions `φ`,
-then `-Δ (G ⋆ T) = T` against every test function on `Ω`. -/
+then `-Δ (Ǧ ⋆ T) = T` against every test function on `Ω` (i.e., `-Δ (G ⋆ T) = T` when `G` is
+symmetric). -/
 theorem laplacianCLM_convolutionOfSupport_apply_monoCLM {G : E → ℝ} {μ : Measure E} [SFinite μ]
     [μ.IsAddLeftInvariant] (hG_loc : LocallyIntegrable G μ)
     (hG_lap : ∀ φ : 𝓓((⊤ : Opens E), ℝ),
@@ -136,7 +140,7 @@ theorem laplacianCLM_convolutionOfSupport_apply_monoCLM {G : E → ℝ} {μ : Me
 
 /-- **Poisson's equation on `E` for the cutoff-independent distributional convolution.** If
 `T : 𝓓'(⊤, F)` has compact support and `-Δ (G ⋆ φ) = φ` for all global test functions `φ`, then
-`-Δ (G ⋆ T) = T` in `𝓓'(⊤, F)`. -/
+`-Δ (Ǧ ⋆ T) = T` in `𝓓'(⊤, F)` (i.e., `-Δ (G ⋆ T) = T` when `G` is symmetric). -/
 theorem laplacianCLM_convolutionOfSupport {G : E → ℝ} {μ : Measure E} [SFinite μ]
     [μ.IsAddLeftInvariant] (hG_loc : LocallyIntegrable G μ)
     (hG_lap : ∀ φ : 𝓓((⊤ : Opens E), ℝ),
@@ -160,7 +164,8 @@ def kernelPotentialPairing (T : 𝓓'(Ω, F)) (χ : 𝓓(Ω, ℝ)) {G : E → �
   open Classical in
   if hx : x ∉ tsupport (χ : E → ℝ) then
     T (χ.smulOfContDiffOn isOpen_compl_singleton (subset_compl_singleton_iff.2 hx)
-      (hG.contDiffOn_sub_right x))
+      ((hG.contDiffOn_comp_sub_left isOpen_compl_singleton x).mono
+        fun _ hy ↦ sub_ne_zero.2 (Ne.symm hy)))
   else 0
 
 /-- At `x ∉ tsupport χ`, `kernelPotentialPairing` is `T` applied to any test function equal to
@@ -250,8 +255,8 @@ private theorem exists_kernelTestFunction_of_disjoint (χ : 𝓓(Ω, ℝ)) {G : 
     rintro _ ⟨y, hy, x, hx, hyx⟩ h0
     exact hdisj.le_bot ⟨hx, (sub_eq_zero.1 (hyx.trans (mem_singleton_iff.1 h0))) ▸ hy⟩
   obtain ⟨g, hg, hgc, -, -, hgg⟩ :=
-    ((hG.contDiffOn_sub_right 0).congr (f₁ := fun z ↦ G (-z))
-      fun _ _ ↦ by simp).exists_contDiff_eventuallyEq_on_isCompact
+    ((by simpa using hG.contDiffOn_comp_sub_left isOpen_compl_singleton 0 :
+      ContDiffOn ℝ ∞ (fun z ↦ G (-z)) {0}ᶜ)).exists_contDiff_eventuallyEq_on_isCompact
       hS isOpen_compl_singleton hS0
   refine ⟨⟨g, hg, hgc, subset_univ _⟩, fun y hy x hx ↦ ?_⟩
   filter_upwards [(hgg (y - x) ⟨y, hy, x, hx, rfl⟩).comp_tendsto
@@ -359,7 +364,8 @@ theorem harmonicOnNhd_kernelPotentialPairing (T : 𝓓'(Ω, F)) (χ : 𝓓(Ω, �
     (hsmooth.contDiffAt (hopen.mem_nhds hx)).of_le (by simp)
   let φ (i : Fin (Module.finrank ℝ E)) : 𝓓(Ω, ℝ) :=
     χ.smulOfContDiffOn isOpen_compl_singleton (subset_compl_singleton_iff.2 hx)
-      ((hG.iteratedFDerivAlong_sub_right [b i, b i] x).contDiffOn_of_isOpen isOpen_compl_singleton)
+      (((hG.iteratedFDerivAlong_comp_sub_left [b i, b i] x).mono
+        fun _ hy ↦ sub_ne_zero.2 (Ne.symm hy)).contDiffOn_of_isOpen isOpen_compl_singleton)
   have hsum : ∑ i, φ i = 0 := by
     ext y
     rw [_root_.sum_apply, FunLike.coe_zero, Pi.zero_apply]

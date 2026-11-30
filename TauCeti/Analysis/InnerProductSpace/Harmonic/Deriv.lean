@@ -42,8 +42,8 @@ case.
 * `InnerProductSpace.HarmonicAt.iteratedFDerivAlong` and
   `InnerProductSpace.HarmonicOnNhd.iteratedFDerivAlong`: iterated directional derivatives of a
   harmonic function are harmonic.
-* `InnerProductSpace.HarmonicAt.iteratedFDerivAlong_sub_right` and
-  `InnerProductSpace.HarmonicOnNhd.iteratedFDerivAlong_sub_right`: reflected translates
+* `InnerProductSpace.HarmonicAt.iteratedFDerivAlong_comp_sub_left` and
+  `InnerProductSpace.HarmonicOnNhd.iteratedFDerivAlong_comp_sub_left`: reflected translates
   `y ↦ (∂_{vs} f)(x - y)` of iterated directional derivatives are harmonic.
 * `InnerProductSpace.HarmonicAt.gradient` and `InnerProductSpace.HarmonicOnNhd.gradient`: the
   gradient of a real-valued harmonic function is harmonic.
@@ -142,20 +142,18 @@ theorem HarmonicOnNhd.iteratedFDerivAlong {s : Set E} (hf : HarmonicOnNhd f s) (
   fun x hx => (hf x hx).iteratedFDerivAlong vs
 
 /-- If `f` is harmonic at `x - y`, then `z ↦ (∂_{vs} f)(x - z)` is harmonic at `y`. -/
-theorem HarmonicAt.iteratedFDerivAlong_sub_right {x y : E} (hf : HarmonicAt f (x - y))
+theorem HarmonicAt.iteratedFDerivAlong_comp_sub_left {x y : E} (hf : HarmonicAt f (x - y))
     (vs : List E) :
     HarmonicAt (fun z ↦ TauCeti.iteratedFDerivAlong ℝ vs f (x - z)) y := by
   simpa [Function.comp_def] using (TauCeti.harmonicAt_comp_affineIsometryEquiv_right_iff
     (AffineIsometryEquiv.constVSub ℝ x)).2 (hf.iteratedFDerivAlong vs)
 
-/-- If `f` is harmonic away from `0`, then for any `x` and list of directions `vs`,
-`y ↦ (∂_{vs} f)(x - y)` is harmonic away from `x`. -/
-theorem HarmonicOnNhd.iteratedFDerivAlong_sub_right (hf : HarmonicOnNhd f {0}ᶜ) (vs : List E)
-    (x : E) :
-    HarmonicOnNhd (fun y ↦ TauCeti.iteratedFDerivAlong ℝ vs f (x - y)) {x}ᶜ :=
-  fun _ hy ↦
-    (hf _ (sub_ne_zero.2 (Ne.symm (Set.mem_compl_singleton_iff.1 hy)))
-      ).iteratedFDerivAlong_sub_right vs
+/-- If `f` is harmonic on `s`, then for any `x` and list of directions `vs`,
+`y ↦ (∂_{vs} f)(x - y)` is harmonic on `(x - ·) ⁻¹' s`. -/
+theorem HarmonicOnNhd.iteratedFDerivAlong_comp_sub_left {s : Set E} (hf : HarmonicOnNhd f s)
+    (vs : List E) (x : E) :
+    HarmonicOnNhd (fun y ↦ TauCeti.iteratedFDerivAlong ℝ vs f (x - y)) ((x - ·) ⁻¹' s) :=
+  fun _ hy ↦ (hf _ hy).iteratedFDerivAlong_comp_sub_left vs
 
 end VectorValued
 

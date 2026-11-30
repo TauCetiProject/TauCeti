@@ -36,8 +36,8 @@ dilation.
   harmonic functions are real analytic.
 * `InnerProductSpace.HarmonicOnNhd.contDiffOn_of_isOpen`: a function harmonic on an open set is
   `C^n` there for any regularity order `n`.
-* `InnerProductSpace.HarmonicOnNhd.contDiffOn_sub_right`: for `f` harmonic on `{0}ᶜ`,
-  `y ↦ f (x - y)` is smooth on `{x}ᶜ`.
+* `InnerProductSpace.HarmonicOnNhd.contDiffOn_comp_sub_left`: for `f` harmonic on an open set `s`,
+  `y ↦ f (x - y)` is `C^n` on `(x - ·) ⁻¹' s`.
 
 ## References
 
@@ -122,13 +122,12 @@ theorem HarmonicOnNhd.contDiffOn_of_isOpen {U : Set E} (hf : HarmonicOnNhd f U)
   (hf.analyticOnNhd.contDiffOn hU.uniqueDiffOn).of_le le_top
 
 open scoped ContDiff in
-/-- If `f` is harmonic away from `0`, then for any `x`, `y ↦ f (x - y)` is smooth away from `x`. -/
-theorem HarmonicOnNhd.contDiffOn_sub_right (hf : HarmonicOnNhd f {0}ᶜ) (x : E) :
-    ContDiffOn ℝ ∞ (fun y ↦ f (x - y)) {x}ᶜ := by
-  have h : HarmonicOnNhd (fun y ↦ f (x - y)) {x}ᶜ := fun y hy ↦ by
-    simpa [Function.comp_def] using (TauCeti.harmonicAt_comp_affineIsometryEquiv_right_iff
-      (AffineIsometryEquiv.constVSub ℝ x)).2
-      (hf (x - y) (sub_ne_zero.2 (Ne.symm (Set.mem_compl_singleton_iff.1 hy))))
-  exact h.contDiffOn_of_isOpen isOpen_compl_singleton
+/-- If `f` is harmonic on an open set `s`, then for any `x`, `y ↦ f (x - y)` is `C^n` on
+`(x - ·) ⁻¹' s`. -/
+theorem HarmonicOnNhd.contDiffOn_comp_sub_left {s : Set E} (hf : HarmonicOnNhd f s)
+    (hs : IsOpen s) (x : E) {n : WithTop ℕ∞} :
+    ContDiffOn ℝ n (fun y ↦ f (x - y)) ((x - ·) ⁻¹' s) :=
+  (hf.contDiffOn_of_isOpen hs).comp (contDiff_const.sub contDiff_id).contDiffOn
+    (mapsTo_preimage _ _)
 
 end InnerProductSpace
