@@ -279,7 +279,7 @@ private theorem tsum_cutoff_weights_le {m : ℕ} {A : ℝ}
   have hs (n : ℕ) (hn : n ∈ s) : m - n + (n - (m + 1)) ≤ 2 * (m + 1) := by
     have hnear := (Finset.mem_Icc.mp (Finset.mem_sdiff.mp hn).1).2
     omega
-  have hb := s.sum_inv_tsub_add_tsub_le_two_mul_harmonic (Nat.le_succ m) hs
+  have hb := s.sum_inv_tsub_add_tsub_le_two_mul_harmonic hs
   have hH : (harmonic (2 * (m + 1)) : ℝ) ≤ 1 + A := by
     refine (harmonic_le_one_add_log _).trans ?_
     push_cast
