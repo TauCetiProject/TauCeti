@@ -71,9 +71,10 @@ weighted `L²` estimates with the distance to the zeros are uniform in this sens
 (`TauCeti.Vortex.`
 `exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_integral_inner_gaugeFixedAdjoint_eq`,
 `TauCeti.Vortex.exists_forall_eLpNorm_exp_mul_infDist_smul_adjoint_apply_le`), and they pass to the
-comparable weight `exp(c Φ_D)`. The commutator of `L_x` with `exp(c Φ_D)` is multiplication by the
-matrix `TauCeti.Vortex.fderivWeightCoeff Φ_D c`, whose entries are `c` times derivatives of `Φ_D`,
-and the derivatives of the soft minimum of every order are bounded independently of the set of
+comparable weight `exp(c Φ_D)` (`TauCeti.eLpNorm_exp_mul_softMinDist_smul_le`). The
+commutator of `L_x` with `exp(c Φ_D)` is multiplication by the matrix
+`TauCeti.Vortex.fderivWeightCoeff Φ_D c`, whose entries are `c` times derivatives of `Φ_D`, and the
+derivatives of the soft minimum of every order are bounded independently of the set of
 points (`TauCeti.exists_forall_norm_iteratedFDeriv_softMinDist_le`). So the uniform elliptic
 estimate applies with a bound that does not see the zeros.
 
@@ -655,36 +656,6 @@ theorem exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_forall_mem_
 
 /-! ### Weights centred on the zeros -/
 
-/-- A weighted `L²` bound with the weight `exp(c d_D)`, `d_D` the distance to a set `D` of at most
-`m` points, gives one with the smooth weight `exp(c Φ_D)`, `Φ_D = softMinDist 1 D`, at the cost of
-the factor `E² = exp(|c| (1 + log m))²`, since `|Φ_D - d_D| ≤ 1 + log m`. -/
-private theorem eLpNorm_exp_mul_softMinDist_smul_le {m : ℕ} {D : Finset ℂ} (hD : D.card ≤ m)
-    {c : ℝ} {K₀ : ℝ≥0} {f y : ℂ → EuclideanSpace ℝ (Fin 4)} (hf : AEStronglyMeasurable f volume)
-    (hy : AEStronglyMeasurable y volume)
-    (h : eLpNorm (fun z ↦ Real.exp (c * Metric.infDist z (D : Set ℂ)) • y z) 2 volume ≤
-      K₀ * eLpNorm (fun z ↦ Real.exp (c * Metric.infDist z (D : Set ℂ)) • f z) 2 volume) :
-    eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 D z) • y z) 2 volume ≤
-      (Real.toNNReal (Real.exp (|c| * (√1 + Real.log m))) * K₀ *
-        Real.toNNReal (Real.exp (|c| * (√1 + Real.log m))) : ℝ≥0) *
-        eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 D z) • f z) 2 volume := by
-  have hcmp := abs_softMinDist_sub_infDist_le zero_le_one hD
-  calc _ ≤ ENNReal.ofReal (Real.exp (|c| * (√1 + Real.log m))) *
-        eLpNorm (fun z ↦ Real.exp (c * Metric.infDist z (D : Set ℂ)) • y z) 2 volume :=
-        eLpNorm_exp_mul_smul_le_of_abs_sub_le
-          (contDiff_softMinDist one_pos D (n := 0)).continuous.aestronglyMeasurable hy hcmp 2
-    _ ≤ ENNReal.ofReal (Real.exp (|c| * (√1 + Real.log m))) * (K₀ *
-        (ENNReal.ofReal (Real.exp (|c| * (√1 + Real.log m))) *
-          eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 D z) • f z) 2 volume)) := by
-        gcongr
-        refine h.trans ?_
-        gcongr
-        exact eLpNorm_exp_mul_smul_le_of_abs_sub_le
-          (Metric.continuous_infDist_pt _).aestronglyMeasurable hf
-          (fun z ↦ by rw [abs_sub_comm]; exact hcmp z) 2
-    _ = _ := by
-        simp only [ENNReal.ofReal, ENNReal.coe_mul]
-        ring
-
 /-- **The weighted Sobolev estimate for the right inverse with weights centred on the zeros,
 uniformly over the moduli space.** For every degree `m`, bound `B`, rate `|c| < 1/2` and order `k`
 there is a constant `K` with the following property. Let `x` be a smooth plane vortex with the
@@ -732,7 +703,7 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_le_mul_norm (m : ℕ) (B : �
     exists_forall_norm_iteratedFDeriv_fderivWeightCoeff_softMinDist_le one_pos c k
   obtain ⟨K₁, hK₁, hK₁b⟩ :=
     exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedAdjoint_eq_add k (max B M)
-  set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (√1 + Real.log m)))
+  set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (1 + Real.log m)))
   refine ⟨K₁ * (1 + 4 * (E * K₀ * E : ℝ≥0)), by positivity,
     fun x D hx hsol hframe hD hxb f y hweak horth v hv ↦ ?_⟩
   have hΦ : ContDiff ℝ ∞ (softMinDist 1 D.toFinset) := contDiff_softMinDist one_pos _
@@ -795,7 +766,7 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm (m
     exists_forall_norm_iteratedFDeriv_fderivWeightCoeff_softMinDist_le one_pos c k
   obtain ⟨K₁, hK₁, hK₁b⟩ :=
     exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedOperator_eq_add k (max B M)
-  set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (√1 + Real.log m)))
+  set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (1 + Real.log m)))
   refine ⟨K₁ * (1 + 4 * (E * K₀ * E : ℝ≥0)), by positivity,
     fun x D hx hsol hframe hD hxb Q hweak horth g hg v hv ↦ ?_⟩
   have hΦ : ContDiff ℝ ∞ (softMinDist 1 D.toFinset) := contDiff_softMinDist one_pos _
