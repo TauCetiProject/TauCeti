@@ -86,7 +86,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `twistedDifferential_circleCos_eq_zero_iff_of_swap`,
   `exists_twistedDifferential_eq_circleCos_iff_of_swap`: the case of `t` exchanging the two
   coordinates of `𝓕 ≅ R²`, as for the double cover, through the invariants and coinvariants of the
-  swap (`TauCeti.ker_sub_one_eq_range_of_swap`, `TauCeti.range_sub_one_eq_ker_of_swap`).
+  swap (`TauCeti.LinearMap.ker_sub_one_eq_range_of_swap`,
+  `TauCeti.LinearMap.range_sub_one_eq_ker_of_swap`).
 * `twistedDifferential_circleCos_eq_zero_of_representation_eq_one`: with the trivial action of `t`
   the differential vanishes.
 
@@ -294,7 +295,7 @@ theorem twistedDifferential_circleCos_eq_zero_iff_of_swap (e : (R × R) ≃ₗ[R
       (e.symm (u circleCosMaxCrit)).1 = (e.symm (u circleCosMaxCrit)).2 := by
   rw [hX.twistedDifferential_circleCos_eq_zero_iff hdense hθ hc S h𝓕 hS₁ hS₂ hind hr]
   obtain ⟨⟨a, b⟩, hu⟩ := e.surjective (u circleCosMaxCrit)
-  rw [← hu, e.symm_apply_apply, apply_eq_self_iff_of_swap he]
+  rw [← hu, e.symm_apply_apply, LinearMap.apply_eq_self_iff_of_swap he]
 
 /-- **With a swap of two basis vectors, the boundaries at the minimum are the vectors of coordinate
 sum zero, up to `g`.** Let `t` act on `𝓕 ≅ R²` by exchanging the two coordinates, as for the DG
@@ -312,7 +313,7 @@ theorem exists_twistedDifferential_eq_circleCos_iff_of_swap (e : (R × R) ≃ₗ
         (e.symm (h𝓕.representation g (u circleCosMinCrit))).1 +
           (e.symm (h𝓕.representation g (u circleCosMinCrit))).2 = 0 := by
   rw [hX.exists_twistedDifferential_eq_circleCos_iff hdense hθ hc S h𝓕 hS₁ hS₂ hind hr,
-    range_sub_one_eq_ker_of_swap he]
+    LinearMap.range_sub_one_eq_ker_of_swap he]
   simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.add_apply,
     LinearMap.fst_apply, LinearMap.snd_apply]
 

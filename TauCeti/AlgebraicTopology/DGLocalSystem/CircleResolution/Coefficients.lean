@@ -511,12 +511,12 @@ theorem nonempty_loopCellCocycle_homology_iso_addCircleDoubleCover
   have hT (a b : R) : T (e' (a, b)) = e' (b, a) := by
     simp [e', fibPairEquiv_apply, hT₀, hT₁, add_comm]
   exact ⟨⟨loopCellCocycleHomologyZeroIso h𝓕 γ ≪≫
-      ((Submodule.quotEquivOfEq _ _ (range_sub_one_eq_ker_of_swap hT)).trans
+      ((Submodule.quotEquivOfEq _ _ (LinearMap.range_sub_one_eq_ker_of_swap hT)).trans
         (LinearMap.quotKerEquivOfSurjective _
-          (surjective_fst_add_snd_comp_symm e'))).toModuleIso⟩,
+          e'.surjective_fst_add_snd_comp_symm)).toModuleIso⟩,
     ⟨loopCellCocycleHomologyNegOneIso h𝓕 γ ≪≫
-      ((LinearEquiv.ofEq _ _ (ker_sub_one_eq_range_of_swap hT)).trans
-        (LinearEquiv.ofInjective _ (injective_comp_id_prod_id e')).symm).toModuleIso⟩⟩
+      ((LinearEquiv.ofEq _ _ (LinearMap.ker_sub_one_eq_range_of_swap hT)).trans
+        (LinearEquiv.ofInjective _ e'.injective_comp_id_prod_id).symm).toModuleIso⟩⟩
 
 end DoubleCover
 
