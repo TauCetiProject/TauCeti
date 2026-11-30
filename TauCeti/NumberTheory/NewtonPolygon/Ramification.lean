@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Minpoly.Field
+public import TauCeti.NumberTheory.NewtonPolygon.Factorization
 public import TauCeti.NumberTheory.NewtonPolygon.Roots
 public import TauCeti.RingTheory.Valuation.Denominator
-public import TauCeti.RingTheory.Valuation.Discrete.Extension
+public import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 
 /-!
 # Ramification forced by the slopes of a Newton polygon
@@ -50,6 +51,9 @@ extension of `ℚ_[p]` containing a `p`-th root of `p` has ramification index di
   `minpoly.den_dvd_ramificationIdx_of_forall_mem_newtonSlopes_eq`, and
   `minpoly.ramificationIdx_eq_finrank_of_forall_mem_newtonSlopes_eq`: intrinsic versions for
   valuations extending a rank-one discrete valuation and `Valuation.ramificationIdx`.
+* `Polynomial.IsPureSlopeFactorization.den_dvd_of_aeval_eq_zero` and
+  `Polynomial.IsPureSlopeFactorization.den_dvd_ramificationIdx_of_aeval_eq_zero`: ramification
+  divisibility for a root of a rational-slope factor `g q` of a pure slope factorisation.
 
 ## References
 
@@ -195,5 +199,36 @@ theorem ramificationIdx_eq_finrank_of_forall_mem_newtonSlopes_eq [FiniteDimensio
 end minpoly
 
 end DiscreteValuation
+
+section PureSlopeFactorization
+
+namespace Polynomial.IsPureSlopeFactorization
+
+/-- If `g` is a pure slope factorisation of `f : K[X]` for `v`, `w` on an extension `L / K`
+restricts to `v` with `e • w` integer-valued on the nonzero elements of `L`, and `α : L` is a root
+of the slope-`q` factor `g q`, then `q.den ∣ e`. -/
+theorem den_dvd_of_aeval_eq_zero {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {v : AddValuation K (WithTop ℝ)} {w : AddValuation L (WithTop ℝ)}
+    (hw : ∀ x, w (algebraMap K L x) = v x) {e : ℕ}
+    (hL : ∀ y : L, y ≠ 0 → ∃ n : ℤ, w y = ((n / e : ℝ) : WithTop ℝ)) {f : K[X]} {g : ℝ → K[X]}
+    (hg : f.IsPureSlopeFactorization v g) {q : ℚ} {α : L} (hroot : aeval α (g q) = 0) :
+    q.den ∣ e :=
+  Polynomial.den_dvd_of_forall_mem_newtonSlopes_eq hw hL (hg.apply_ne_zero q)
+    (hg.newtonSlopes_eq q) (hg.ne_zero_of_aeval_eq_zero hroot) hroot
+
+/-- If `g` is a pure slope factorisation of `f : K[X]` for `v.realAddVal`, `w` on an extension
+`L / K` extends the rank-one discrete valuation `v`, and `α : L` is a root of the slope-`q` factor
+`g q`, then `q.den ∣ w.ramificationIdx K`. -/
+theorem den_dvd_ramificationIdx_of_aeval_eq_zero {K L ΓK ΓL : Type*} [Field K] [Field L]
+    [Algebra K L] [LinearOrderedCommGroupWithZero ΓK] [LinearOrderedCommGroupWithZero ΓL]
+    (v : Valuation K ΓK) [v.IsRankOneDiscrete] (w : Valuation L ΓL) [v.HasExtension w] {f : K[X]}
+    {g : ℝ → K[X]} (hg : f.IsPureSlopeFactorization v.realAddVal g) {q : ℚ} {α : L}
+    (hroot : aeval α (g q) = 0) : q.den ∣ w.ramificationIdx K :=
+  Polynomial.den_dvd_ramificationIdx_of_forall_mem_newtonSlopes_eq v w (hg.apply_ne_zero q)
+    (hg.newtonSlopes_eq q) (hg.ne_zero_of_aeval_eq_zero hroot) hroot
+
+end Polynomial.IsPureSlopeFactorization
+
+end PureSlopeFactorization
 
 end

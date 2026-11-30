@@ -14,7 +14,7 @@ import TauCeti.Algebra.Order.Monoid.Unbundled.WithTop
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.NumberTheory.LocalField.DiscreteValuation
 import TauCeti.NumberTheory.LocalField.FractionalIdeal
-import TauCeti.RingTheory.Valuation.Discrete.Extension
+import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 
 /-!
 # The real-valued normalized additive valuation of a nonarchimedean local field

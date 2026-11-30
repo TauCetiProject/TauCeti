@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.Valuation.NormNormalization
 
 import Mathlib.RingTheory.Polynomial.Subring
 import Mathlib.RingTheory.Valuation.Integral
-import TauCeti.RingTheory.Valuation.Discrete.Extension
+import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!

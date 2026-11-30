@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.WithTop.Untop0
 public import TauCeti.NumberTheory.LocalField.NormedField
 public import TauCeti.NumberTheory.LocalField.RamificationIndex
-public import TauCeti.RingTheory.Valuation.Discrete.Extension
+public import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 public import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
 import TauCeti.Algebra.GroupWithZero.Range
 
