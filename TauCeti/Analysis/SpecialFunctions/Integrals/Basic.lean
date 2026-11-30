@@ -380,9 +380,9 @@ theorem integral_exp_mul_le (lam T : ℝ) :
 theorem integral_exp_neg_mul_le {r : ℝ} (hr : 0 < r) (T : ℝ) :
     ∫ t in 0..T, Real.exp (-(r * t)) ≤ 1 / r := by
   simp_rw [← neg_mul]
-  rw [integral_exp_mul (neg_ne_zero.2 hr.ne'), mul_zero, Real.exp_zero, div_neg, ← neg_div,
-    neg_sub, div_le_div_iff_of_pos_right hr]
-  linarith [Real.exp_pos (-r * T)]
+  rw [integral_exp_mul (neg_ne_zero.2 hr.ne')]
+  field_simp
+  simpa using Real.exp_nonneg (-r * T)
 
 open MeasureTheory Set in
 /-- A function bounded by `M e^{-r t}` on `[0, T]` has integral over `[0, T]` of norm at most
