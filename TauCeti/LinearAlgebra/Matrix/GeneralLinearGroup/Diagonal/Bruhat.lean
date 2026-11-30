@@ -233,10 +233,11 @@ the entry in the swapped position vanishes. -/
 theorem UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero {R ι : Type*} [CommRing R] [Fintype ι]
     [LinearOrder ι] {a b : ι} (hab : a ⋖ b) {x : GL ι R} (hx : x ∈ upperTriangularGroup ι R)
     (hx0 : (x : Matrix ι ι R) a b = 0) :
-    (permutationGL (k := R) (Equiv.swap a b))⁻¹ * x * permutationGL (k := R) (Equiv.swap a b) ∈
+    permutationGL (k := R) (Equiv.swap a b) * x * permutationGL (k := R) (Equiv.swap a b) ∈
       upperTriangularGroup ι R := by
-  rw [UpperTriangularGroup.permutationGL_inv_mul_mul_permutationGL_mem_iff]
-  exact (UpperTriangularGroup.mem_iff.mp hx).submatrix_swap hab hx0
+  simpa only [permutationGL_swap_inv] using
+    (UpperTriangularGroup.permutationGL_inv_mul_mul_permutationGL_mem_iff _ _).mpr
+      ((UpperTriangularGroup.mem_iff.mp hx).submatrix_swap hab hx0)
 
 section Adjacent
 
@@ -287,7 +288,6 @@ theorem permutationGL_swap_mul_mul_permutationGL_mem {ι : Type*} [Fintype ι] [
           (upperTriangularGroup ι k) (upperTriangularGroup ι k) := by
   obtain ⟨y, hy, hy0, c, rfl⟩ := exists_mul_transvectionUnit hab.lt hx
   have hsys := UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero hab hy hy0
-  rw [permutationGL_swap_inv] at hsys
   set s := permutationGL (k := k) (Equiv.swap a b) with hs
   set P := permutationGL (k := k) τ with hP
   set u := transvectionUnit hab.ne c with hu
