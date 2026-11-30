@@ -123,12 +123,11 @@ theorem signTwisted_subtype_map_zero {B : Type*} [AddCommGroup B] (j : G →+ B)
     (H : AddSubgroup G) :
     (signTwisted R (H.map j).subtype 0 : Submodule R (B → E)) =
       signTwisted R (j.domRestrict H) 0 := by
-  have hf : Function.Surjective ((j.domRestrict H).codRestrict (H.map j) fun h ↦
-      AddSubgroup.mem_map_of_mem j h.property) := by
-    rintro ⟨_, h, hh, rfl⟩
-    exact ⟨⟨h, hh⟩, rfl⟩
-  rw [← signTwisted_comp_of_surjective hf, AddMonoidHom.zero_comp]
-  rfl
+  rw [← signTwisted_comp_of_surjective (j.addSubgroupMap_surjective H), AddMonoidHom.zero_comp]
+  -- The map onto `j(H)` followed by its inclusion is the restriction of `j`.
+  refine congrArg (signTwisted R · 0) (AddMonoidHom.ext fun h ↦ ?_)
+  rw [AddMonoidHom.comp_apply, AddSubgroup.coe_subtype, AddMonoidHom.addSubgroupMap_apply_coe,
+    AddMonoidHom.domRestrict_apply]
 
 /-- Restricting the lattice to a subgroup `H` keeps twisted maps twisted, by the restriction of the
 sign character. -/
