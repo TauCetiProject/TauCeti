@@ -25,6 +25,8 @@ terms for `r ≥ 0`, since `log (2 + r) ≥ log 2 ≥ 1/2`.
   `p log t ≤ p log (1 + t) + |p| log 2`.
 * `Real.mul_add_two_mul_log_le`: for `c ≥ 0` and `r ≥ 1`,
   `(c r + 2) log (c r + 2) ≤ (c + 2) (2 log (c + 2) + 1) r log (1 + r)`.
+* `Real.mul_one_add_add_three_mul_log_le`: for `a ≥ 0` and `r ≥ 0`,
+  `(a (1 + r) + 3) log (a (1 + r) + 3) ≤ (a + 3) (2 (a + 3) + 1) (1 + r) log (2 + r)`.
 -/
 
 public section
@@ -112,5 +114,26 @@ theorem mul_add_two_mul_log_le {c r : ℝ} (hc : 0 ≤ c) (hr : 1 ≤ r) :
     dsimp [D]
     nlinarith [h]
   exact hprod
+
+/-- For a nonnegative scale `a` and `r ≥ 0`, the term `(a (1 + r) + 3) log (a (1 + r) + 3)` is
+bounded by a constant depending on `a` times the growth scale `(1 + r) log (2 + r)`. -/
+theorem mul_one_add_add_three_mul_log_le {a r : ℝ} (ha : 0 ≤ a) (hr : 0 ≤ r) :
+    (a * (1 + r) + 3) * log (a * (1 + r) + 3) ≤
+      (a + 3) * (2 * (a + 3) + 1) * (1 + r) * log (2 + r) := by
+  have hK : 0 < a + 3 := by positivity
+  have hy : 3 ≤ a * (1 + r) + 3 := le_add_of_nonneg_left (by positivity)
+  have hyK : a * (1 + r) + 3 ≤ (a + 3) * (1 + r) := by nlinarith
+  have hL := one_half_le_log_two_add hr
+  have hlog : log (a * (1 + r) + 3) ≤ log (a + 3) + log (2 + r) := by
+    rw [← log_mul hK.ne' (by positivity : 2 + r ≠ 0)]
+    exact log_le_log (by linarith) (hyK.trans (mul_le_mul_of_nonneg_left (by linarith) hK.le))
+  -- `log (a + 3) ≤ a + 3 ≤ 2 (a + 3) log (2 + r)`, since `1 / 2 ≤ log (2 + r)`.
+  have hlogK : log (a + 3) ≤ a + 3 := (log_le_sub_one_of_pos hK).trans (by linarith)
+  have hlog' : log (a * (1 + r) + 3) ≤ (2 * (a + 3) + 1) * log (2 + r) := by
+    nlinarith [mul_le_mul_of_nonneg_left hL (by positivity : 0 ≤ 2 * (a + 3))]
+  calc
+    _ ≤ ((a + 3) * (1 + r)) * ((2 * (a + 3) + 1) * log (2 + r)) :=
+      mul_le_mul hyK hlog' (log_nonneg (by linarith)) (by positivity)
+    _ = _ := by ring
 
 end Real
