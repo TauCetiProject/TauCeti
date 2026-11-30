@@ -12,8 +12,10 @@ import TauCeti.MeasureTheory.Function.Lp.Basic
 /-!
 # The Leray projection of explicit fields
 
-This file computes the Leray projection `ℙ` of `TauCeti.lerayProjection` on explicit fields. Three
-computations are on `ℝ² = EuclideanSpace ℝ (Fin 2)`, with coordinates `x = (x 0, x 1)`.
+This file computes the Leray projection `ℙ` of `TauCeti.lerayProjection` on explicit fields. The
+field with one component and the identity `ℙ(∇^⊥ψ) = ∇^⊥ψ` are on `ℝ² = EuclideanSpace ℝ (Fin 2)`,
+with coordinates `x = (x 0, x 1)`. The checks of the energy identity and of the sign in the
+Riesz-transform formula hold on every finite-dimensional real inner product space.
 
 * **A field with one component.** For `φ ∈ L²(ℝ²; ℝ)` and `u = (φ, 0)`,
   `(ℙu)^ = (ξ₂² φ̂, -ξ₁ ξ₂ φ̂) / ‖ξ‖²` (`coeFn_fourier_lerayProjection_fst`,
@@ -24,7 +26,7 @@ computations are on `ℝ² = EuclideanSpace ℝ (Fin 2)`, with coordinates `x = 
   (`lerayProjection_eq_self_of_ae_eq_perp_gradient`). In the energy identity
   `‖u‖² = ‖ℙu‖² + ‖u - ℙu‖²` the first term vanishes on limits of test gradients, and the second on
   solenoidal fields.
-* **The sign in the Riesz-transform formula.** In any dimension, on a gradient `w` the formula
+* **The sign in the Riesz-transform formula.** On a gradient `w` the formula
   `wⱼ + ∑ₖ Rⱼ Rₖ wₖ` gives `0 = (ℙw)ⱼ`, while the opposite sign `wⱼ - ∑ₖ Rⱼ Rₖ wₖ` gives `2 wⱼ`
   (`sub_sum_rieszTransform_eq_two_smul`). So the sign in front of the sum matters, although
   replacing every `Rⱼ` by `-Rⱼ` changes nothing.

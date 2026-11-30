@@ -178,15 +178,9 @@ theorem fourierMultiplierCLM_conj_compLp {m m' : Lp ℂ ∞ (volume : Measure E)
 theorem star_fourierMultiplierCLM_apply {m m' : Lp ℂ ∞ (volume : Measure E)}
     (hm : ∀ᵐ ξ, m' ξ = conj (m (-ξ))) (f : Lp ℂ 2 (volume : Measure E)) :
     star (fourierMultiplierCLM ℂ m f) = fourierMultiplierCLM ℂ m' (star f) := by
-  have hstar (g : Lp ℂ 2 (volume : Measure E)) :
-      (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.compLp g = star g := by
-    apply Lp.ext
-    filter_upwards [ContinuousLinearMap.coeFn_compLp
-      (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap g, Lp.coeFn_star g] with x h₁ h₂
-    simp [h₁, h₂]
   have h := fourierMultiplierCLM_conj_compLp hm
     (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap (star f)
-  rw [hstar, hstar, star_star] at h
+  rw [starL_compLp, starL_compLp, star_star] at h
   rw [h, star_star]
 
 end MeasureTheory.Lp

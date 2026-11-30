@@ -15,6 +15,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complexification
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 
 /-!
 # The Helmholtz–Weyl decomposition and the Leray projection on the Fourier side
@@ -76,36 +77,8 @@ open scoped FourierTransform SchwartzMap LineDeriv Distributions InnerProductSpa
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The pairing of a real vector `ξ` with a complex vector, expanded in a real orthonormal
-basis. -/
-private theorem inner_toLp_ofReal_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    (ξ : E) (z : WithLp 2 (Complexification E)) :
-    ⟪toLp 2 (Complexification.ofReal ξ), z⟫_ℂ =
-      ∑ i, (⟪ξ, b i⟫_ℝ : ℂ) * ⟪toLp 2 (Complexification.ofReal (b i)), z⟫_ℂ := by
-  simp [← b.complexifyL2.sum_inner_mul_inner (toLp 2 (Complexification.ofReal ξ)) z]
-
-/-- If the components of a complex vector `z` in a real orthonormal basis satisfy
-`ξᵢ zⱼ = ξⱼ zᵢ`, then `‖ξ‖² z = ⟪ξ, z⟫ ξ`. -/
-private theorem norm_sq_smul_eq_inner_smul {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    {ξ : E} {z : WithLp 2 (Complexification E)}
-    (h : ∀ i j, (⟪ξ, b i⟫_ℝ : ℂ) * ⟪toLp 2 (Complexification.ofReal (b j)), z⟫_ℂ =
-      (⟪ξ, b j⟫_ℝ : ℂ) * ⟪toLp 2 (Complexification.ofReal (b i)), z⟫_ℂ) :
-    ((‖ξ‖ : ℂ) ^ 2) • z = ⟪toLp 2 (Complexification.ofReal ξ), z⟫_ℂ •
-      toLp 2 (Complexification.ofReal ξ) := by
-  refine b.complexifyL2.repr.injective ?_
-  ext j
-  rw [OrthonormalBasis.repr_apply_apply, OrthonormalBasis.repr_apply_apply, inner_smul_right,
-    inner_smul_right, OrthonormalBasis.complexifyL2_apply, complexification_inner_toLp_ofReal,
-    inner_toLp_ofReal_eq_sum b ξ, ← Complex.ofReal_pow, ← b.sum_sq_inner_left,
-    Complex.ofReal_sum, Finset.sum_mul, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [real_inner_comm ξ (b j)]
-  push_cast
-  linear_combination (⟪ξ, b i⟫_ℝ : ℂ) * h i j
-
-variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
 
 /-! ### Solenoidal fields and gradients on the Fourier side -/
 
@@ -153,7 +126,7 @@ private theorem ae_inner_fourier_eq_zero {u : Lp E 2 (volume : Measure E)}
   filter_upwards [Lp.sum_smul_coeFn_fourier_of_sum_lineDerivOp_eq hdiv,
     ae_all_iff.2 fun i ↦ Lp.coeFn_fourier_ofRealCLM_comp_innerSL_compLp (b i) u,
     Lp.coeFn_zero ℂ 2 (volume : Measure E)] with ξ h₁ h₂ h₃
-  rw [inner_toLp_ofReal_eq_sum b]
+  rw [b.inner_toLp_ofReal_eq_sum]
   simpa only [h₂, h₃, FourierTransform.fourier_zero, Pi.zero_apply, smul_zero,
     Finset.sum_const_zero, smul_eq_mul, mul_zero] using h₁
 
@@ -178,8 +151,11 @@ private theorem ae_norm_sq_smul_fourier_eq {u : Lp E 2 (volume : Measure E)}
   filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
       Lp.sum_smul_coeFn_fourier_of_sum_lineDerivOp_eq (hcurl i j),
     ae_all_iff.2 fun i ↦ Lp.coeFn_fourier_ofRealCLM_comp_innerSL_compLp (b i) u] with ξ h₁ h₂
-  refine norm_sq_smul_eq_inner_smul b fun i j ↦ ?_
-  simpa only [h₂, Finset.univ_unique, Finset.sum_singleton, smul_eq_mul] using h₁ i j
+  rw [← complexification_norm_toLp_ofReal ξ]
+  refine b.complexifyL2.norm_sq_smul_eq_inner_smul fun i j ↦ ?_
+  simpa only [h₂, Finset.univ_unique, Finset.sum_singleton, smul_eq_mul,
+    OrthonormalBasis.complexifyL2_apply, complexification_inner_toLp_ofReal,
+    real_inner_comm ξ] using h₁ i j
 
 /-- **The symbol of the Leray projection.** On the Fourier side, `ℙ` is the orthogonal projection
 onto the complement of the frequency: `(ℙu)^(ξ) = û(ξ) - (⟪ξ, û(ξ)⟫ / ‖ξ‖²) ξ` for almost every
@@ -265,7 +241,7 @@ theorem coeFn_fourier_compLp_lerayProjection (v : E) (u : Lp E 2 (volume : Measu
     ae_all_iff.2 fun k ↦ Lp.coeFn_fourier_ofRealCLM_comp_innerSL_compLp (b k) u]
     with ξ h₁ h₂ h₃ h₄
   rw [h₁, h₂, h₃, inner_sub_right, inner_smul_right, complexification_inner_toLp_ofReal,
-    inner_toLp_ofReal_eq_sum b ξ, Finset.sum_div, Finset.sum_mul]
+    b.inner_toLp_ofReal_eq_sum ξ, Finset.sum_div, Finset.sum_mul]
   refine congrArg _ (Finset.sum_congr rfl fun k _ ↦ ?_)
   rw [h₄, hessianSymbol_apply, real_inner_comm ξ v]
   push_cast

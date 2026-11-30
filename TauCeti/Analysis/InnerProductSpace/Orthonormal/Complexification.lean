@@ -21,6 +21,8 @@ expanded, using real basis vectors.
 
 * `OrthonormalBasis.complexifyL2`: the orthonormal basis of the complexification given by a real
   orthonormal basis.
+* `OrthonormalBasis.inner_toLp_ofReal_eq_sum`: the inner product of a real vector `x` with a
+  complex vector `z` is `∑ᵢ ⟪x, bᵢ⟫ ⟪bᵢ, z⟫`.
 -/
 
 public section
@@ -68,5 +70,13 @@ def complexifyL2 (b : OrthonormalBasis ι ℝ X) :
 theorem complexifyL2_apply (b : OrthonormalBasis ι ℝ X) (i : ι) :
     b.complexifyL2 i = toLp 2 (Complexification.ofReal (b i)) := by
   simp [complexifyL2]
+
+/-- The inner product of a real vector `x` with a complex vector `z`, expanded in a real
+orthonormal basis: `⟪x, z⟫ = ∑ᵢ ⟪x, bᵢ⟫ ⟪bᵢ, z⟫`. -/
+theorem inner_toLp_ofReal_eq_sum (b : OrthonormalBasis ι ℝ X) (x : X)
+    (z : WithLp 2 (Complexification X)) :
+    ⟪toLp 2 (Complexification.ofReal x), z⟫_ℂ =
+      ∑ i, (⟪x, b i⟫_ℝ : ℂ) * ⟪toLp 2 (Complexification.ofReal (b i)), z⟫_ℂ := by
+  simp [← b.complexifyL2.sum_inner_mul_inner (toLp 2 (Complexification.ofReal x)) z]
 
 end OrthonormalBasis
