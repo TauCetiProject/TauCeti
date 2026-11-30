@@ -35,7 +35,7 @@ example {P : MvPolynomial (Unit × Fin 2) ℝ} (hP : P.IsHomogeneous 2)
     have := v.2.isLt
     have := w.2.isLt
     omega
-  obtain ⟨α, β, h⟩ := exists_eq_prod_vandermonde_mul_leviBlockForm_of_vanishesOn (p := 1)
+  obtain ⟨α, β, h⟩ := exists_eq_prodVandermonde_mul_leviBlockForm_of_vanishesOn (p := 1)
     two_ne_zero hP (fun w hw ↦ by rw [hgroup, Subgroup.mem_bot] at hw; simp [hw])
     fun τ _ _ ↦ by cases τ; exact ⟨0, 1, by simp, by simp, U, hU, hUne, hwall⟩
   refine ⟨α (), β (), ?_⟩

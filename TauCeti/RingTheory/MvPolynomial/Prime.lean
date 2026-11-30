@@ -102,17 +102,6 @@ theorem _root_.TauCeti.isRegular_X_sub_X {i j : σ} (h : i ≠ j) :
   apply (Polynomial.monic_X_sub_C (X ⟨j, h.symm⟩)).isRegular.left
   simpa only [map_mul, he] using congrArg e hab
 
-/-- Identifying `j` with `i` can identify two distinct indices only when they are `i` and `j`. -/
-private theorem eq_or_swap_eq_of_update_eq {i j k l : σ} (hkl : k ≠ l)
-    (h : Function.update id j i l = Function.update id j i k) :
-    (i, j) = (k, l) ∨ (i, j).swap = (k, l) := by
-  have hl := (Function.update_id_apply_eq_update_id_apply_iff.mp h).resolve_left hkl.symm
-  have hk : k = i ∨ k = j := (Equiv.swap_apply_ne_self_iff.mp
-    (fun he ↦ hkl (he.symm.trans hl.symm))).2
-  rcases hk with rfl | rfl
-  · exact Or.inl (by simp [hl])
-  · exact Or.inr (by simp [hl])
-
 open Finset in
 omit [DecidableEq σ] in
 /-- A finite product of differences of variables divides a polynomial if each difference divides
@@ -140,7 +129,7 @@ theorem prod_X_sub_X_dvd_of_forall_dvd (P : MvPolynomial σ R)
         intro heq
         have hself : x.swap = x := Prod.ext heq.symm heq
         exact hswap x hxs (by rwa [hself])
-      have hends : y = x ∨ y.swap = x := eq_or_swap_eq_of_update_eq hdiag he
+      have hends : y = x ∨ y.swap = x := Function.eq_or_swap_eq_of_update_id_eq hdiag he
       rcases hends with rfl | hxy
       · exact hx hy
       · apply hswap y hys

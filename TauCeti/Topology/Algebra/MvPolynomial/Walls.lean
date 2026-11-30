@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Walls
 public import TauCeti.Topology.Algebra.MvPolynomial.Nonvanishing
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
 
 /-!
 # Antisymmetric polynomials vanishing on relatively open wall pieces
@@ -29,7 +28,7 @@ open scoped Classical in
 /-- A homogeneous polynomial of degree `|Φ| · N (N - 1) / 2 + 1`, antisymmetric under the Levi
 Weyl group, is a Vandermonde product times a block form if, whenever both blocks are nonempty,
 it vanishes on a nonempty relatively open piece of a non-compact wall for each label. -/
-theorem exists_eq_prod_vandermonde_mul_leviBlockForm_of_vanishesOn {R Φ : Type*}
+theorem exists_eq_prodVandermonde_mul_leviBlockForm_of_vanishesOn {R Φ : Type*}
     [CommRing R] [IsDomain R] [TopologicalSpace R] [T1Space R] [PerfectSpace R]
     [Fintype Φ] {N p : ℕ} (h2 : (2 : R) ≠ 0) {P : MvPolynomial (Φ × Fin N) R}
     (hP : P.IsHomogeneous (Fintype.card Φ * (N * (N - 1) / 2) + 1))
@@ -39,7 +38,7 @@ theorem exists_eq_prod_vandermonde_mul_leviBlockForm_of_vanishesOn {R Φ : Type*
         IsOpen U ∧ U.Nonempty ∧ ∀ x ∈ U, eval x.val P = 0) :
     ∃ α β : Φ → R,
       P = prodVandermonde Φ N R * leviBlockForm N p α β := by
-  refine exists_eq_prod_vandermonde_mul_leviBlockForm (IsRegular.of_ne_zero h2).left hP hanti
+  refine exists_eq_prodVandermonde_mul_leviBlockForm (IsRegular.of_ne_zero h2).left hP hanti
     fun τ hp hpN ↦ ?_
   obtain ⟨a, b, ha, hb, U, hU, hne, hzero⟩ := hwall τ hp hpN
   exact ⟨a, b, ha, hb, P.X_sub_X_dvd_of_vanishesOn hU hne hzero⟩
@@ -48,7 +47,7 @@ open scoped Classical in
 /-- Among antisymmetric homogeneous polynomials of degree `|Φ| · N (N - 1) / 2 + 1`, the
 polynomials vanishing on the prescribed nonempty relatively open pieces of one non-compact wall
 per label are exactly the labelwise Vandermonde product times a Levi block form. -/
-theorem vanishesOn_iff_exists_eq_prod_vandermonde_mul_leviBlockForm {R Φ : Type*}
+theorem vanishesOn_iff_exists_eq_prodVandermonde_mul_leviBlockForm {R Φ : Type*}
     [CommRing R] [IsDomain R] [TopologicalSpace R] [T1Space R] [PerfectSpace R]
     [Fintype Φ] {N p : ℕ} (h2 : (2 : R) ≠ 0) {P : MvPolynomial (Φ × Fin N) R}
     (hP : P.IsHomogeneous (Fintype.card Φ * (N * (N - 1) / 2) + 1))
@@ -60,7 +59,7 @@ theorem vanishesOn_iff_exists_eq_prod_vandermonde_mul_leviBlockForm {R Φ : Type
       ∃ α β : Φ → R, P = prodVandermonde Φ N R * leviBlockForm N p α β := by
   constructor
   · intro h
-    exact exists_eq_prod_vandermonde_mul_leviBlockForm_of_vanishesOn h2 hP hanti
+    exact exists_eq_prodVandermonde_mul_leviBlockForm_of_vanishesOn h2 hP hanti
       fun τ _ _ ↦ ⟨a τ, b τ, ha τ, hb τ, U τ, hU τ, hne τ, h τ⟩
   · rintro ⟨α, β, rfl⟩ τ x _
     have hab : a τ < b τ := Fin.lt_def.2 (lt_of_lt_of_le (ha τ) (hb τ))

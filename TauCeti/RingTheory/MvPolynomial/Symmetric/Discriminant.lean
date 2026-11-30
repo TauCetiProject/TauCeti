@@ -70,7 +70,7 @@ open TauCeti in
 /-- A polynomial divisible by each difference `X (τ, j) - X (τ, i)` of two
 variables with the same label is divisible by the product over the labels of the Vandermonde
 products. -/
-theorem prod_vandermonde_dvd_of_forall_dvd {Φ : Type*} [Fintype Φ] (P : MvPolynomial (Φ × Fin n) R)
+theorem prodVandermonde_dvd_of_forall_dvd {Φ : Type*} [Fintype Φ] (P : MvPolynomial (Φ × Fin n) R)
     (h : ∀ (τ : Φ) (i j : Fin n), i < j → X (τ, j) - X (τ, i) ∣ P) :
     prodVandermonde Φ n R ∣ P := by
   classical
@@ -180,20 +180,6 @@ open MvPolynomial
 
 variable {R Φ : Type*} [CommRing R] [Fintype Φ] {n : ℕ}
 
-/-- The difference of two distinct variables with the same label divides the labelwise
-Vandermonde product. -/
-theorem X_sub_X_dvd_prodVandermonde (τ : Φ) {i j : Fin n} (hij : i ≠ j) :
-    X (τ, j) - X (τ, i) ∣ prodVandermonde Φ n R := by
-  have ordered (a b : Fin n) (hab : a < b) :
-      X (τ, b) - X (τ, a) ∣ prodVandermonde Φ n R := by
-    rw [prodVandermonde_eq_prod]
-    exact (dvd_prod_of_mem (fun v ↦ X (τ, v) - X (τ, a)) (mem_Ioi.2 hab)).trans <|
-      (dvd_prod_of_mem (fun u ↦ ∏ v ∈ Ioi u, (X (τ, v) - X (τ, u))) (mem_univ a)).trans <|
-        dvd_prod_of_mem _ (mem_univ τ)
-  rcases hij.lt_or_gt with h | h
-  · exact ordered i j h
-  · simpa only [← neg_sub (X (τ, i)) (X (τ, j)), neg_dvd] using ordered j i h
-
 /-- The labelwise Vandermonde product is regular over any commutative coefficient ring. -/
 theorem isRegular_prodVandermonde : IsRegular (prodVandermonde Φ n R) := by
   rw [prodVandermonde_eq_prod]
@@ -201,7 +187,7 @@ theorem isRegular_prodVandermonde : IsRegular (prodVandermonde Φ n R) := by
     isRegular_X_sub_X fun h ↦ (mem_Ioi.mp hj).ne' (congrArg Prod.snd h)
 
 /-- The labelwise Vandermonde product is nonzero over any nontrivial coefficient ring. -/
-theorem prod_vandermonde_ne_zero [Nontrivial R] : prodVandermonde Φ n R ≠ 0 :=
+theorem prodVandermonde_ne_zero [Nontrivial R] : prodVandermonde Φ n R ≠ 0 :=
   isRegular_prodVandermonde.ne_zero
 
 end TauCeti

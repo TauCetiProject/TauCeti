@@ -377,24 +377,40 @@ theorem prodVandermonde_eq_prod :
     prodVandermonde Φ N R = ∏ τ : Φ, ∏ i : Fin N, ∏ j ∈ Ioi i, (X (τ, j) - X (τ, i)) := by
   simp only [prodVandermonde, alternant_fin_val_eq_vandermonde, map_prod, map_sub, rename_X]
 
+/-- The difference of two distinct variables with the same label divides the labelwise
+Vandermonde product. -/
+theorem X_sub_X_dvd_prodVandermonde (τ : Φ) {i j : Fin N} (hij : i ≠ j) :
+    X (τ, j) - X (τ, i) ∣ prodVandermonde Φ N R := by
+  have ordered (a b : Fin N) (hab : a < b) :
+      X (τ, b) - X (τ, a) ∣ prodVandermonde Φ N R := by
+    rw [prodVandermonde_eq_prod]
+    exact (dvd_prod_of_mem (fun v ↦ X (τ, v) - X (τ, a)) (mem_Ioi.2 hab)).trans <|
+      (dvd_prod_of_mem (fun u ↦ ∏ v ∈ Ioi u, (X (τ, v) - X (τ, u))) (mem_univ a)).trans <|
+        dvd_prod_of_mem _ (mem_univ τ)
+  rcases hij.lt_or_gt with h | h
+  · exact ordered i j h
+  · simpa only [← neg_sub (X (τ, i)) (X (τ, j)), neg_dvd] using ordered j i h
+
 open scoped Classical in
 /-- Renaming the variables along a label-preserving permutation multiplies the labelwise
 Vandermonde product by the sign of the permutation. -/
-theorem rename_prod_vandermonde {w : Perm (Φ × Fin N)} (hw : ∀ v, (w v).1 = v.1) :
+theorem rename_prodVandermonde {w : Perm (Φ × Fin N)} (hw : ∀ v, (w v).1 = v.1) :
     rename w (prodVandermonde Φ N R) = Perm.sign w • prodVandermonde Φ N R := by
   obtain ⟨σ, rfl⟩ := w.exists_prodCongrRight_eq hw
   have h (τ : Φ) : rename (prodCongrRight σ) (rename (Prod.mk τ) (alternant (Fin N) R Fin.val)) =
       Perm.sign (σ τ) • rename (Prod.mk τ) (alternant (Fin N) R Fin.val) := by
     calc
       _ = rename (Prod.mk τ) (rename (σ τ) (alternant (Fin N) R Fin.val)) := by
-        rw [rename_rename, rename_rename]
-        rfl
+        have hcomp : (prodCongrRight σ : Φ × Fin N → Φ × Fin N) ∘ Prod.mk τ =
+            Prod.mk τ ∘ σ τ :=
+          funext fun i ↦ prodCongrRight_apply σ τ i
+        rw [rename_rename, rename_rename, hcomp]
       _ = _ := by rw [rename_alternant]; simp [Units.smul_def]
   rw [prodVandermonde, map_prod, prod_congr rfl fun τ _ ↦ h τ, Perm.sign_prodCongrRight]
   simp only [Units.smul_def, zsmul_eq_mul, prod_mul_distrib, Units.coe_prod, Int.cast_prod]
 
 /-- The product of Vandermonde products is homogeneous of degree `|Φ| · N (N - 1) / 2`. -/
-theorem isHomogeneous_prod_vandermonde :
+theorem isHomogeneous_prodVandermonde :
     (prodVandermonde Φ N R).IsHomogeneous (Fintype.card Φ * (N * (N - 1) / 2)) := by
   have hδ : (alternant (Fin N) R Fin.val).IsHomogeneous (N * (N - 1) / 2) := by
     rw [← sum_range_id, ← Fin.sum_univ_eq_sum_range]
