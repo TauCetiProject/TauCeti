@@ -15,16 +15,18 @@ import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 
 Let `R` be a presheaf of commutative rings. The tensor product of presheaves of `R`-modules is
 computed sectionwise, so tensoring with a presheaf of modules `P` whose modules of sections
-`P(X)` are all flat over `R(X)` preserves monomorphisms. Free presheaves of modules are
-sectionwise free, hence sectionwise flat. Sheafifying such presheaves gives flat sheaves of
-modules, in `TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat`.
+`P(X)` are all flat over `R(X)` preserves monomorphisms. Free presheaves of modules, over any
+presheaf of rings, are sectionwise free, hence sectionwise flat when the rings are commutative.
+Sheafifying such presheaves gives flat sheaves of modules, in
+`TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat`.
 
 ## Main declarations
 
 * `PresheafOfModulesOfCommRing.preservesMonomorphisms_tensorLeft_of_flat`: tensoring with a
   sectionwise flat presheaf of modules preserves monomorphisms;
-* `PresheafOfModulesOfCommRing.flat_freeObj_obj`: free presheaves of modules are sectionwise
-  flat.
+* `PresheafOfModules.free_freeObj_obj`: free presheaves of modules are sectionwise free;
+* `PresheafOfModulesOfCommRing.flat_freeObj_obj`: free presheaves of modules over a presheaf of
+  commutative rings are sectionwise flat.
 -/
 
 public section
@@ -32,6 +34,19 @@ public section
 open CategoryTheory MonoidalCategory
 
 universe u
+
+namespace PresheafOfModules
+
+variable {C : Type*} [Category* C] {R : Cᵒᵖ ⥤ RingCat.{u}}
+
+/-- The modules of sections of a free presheaf of modules are free. -/
+instance free_freeObj_obj (F : Cᵒᵖ ⥤ Type u) (X : Cᵒᵖ) :
+    Module.Free (R.obj X) ((freeObj (R := R) F).obj X) :=
+  -- Mathlib implements the free module `(ModuleCat.free (R.obj X)).obj (F.obj X)` as
+  -- `F.obj X →₀ R.obj X`.
+  inferInstanceAs (Module.Free (R.obj X) (F.obj X →₀ R.obj X))
+
+end PresheafOfModules
 
 namespace PresheafOfModulesOfCommRing
 
@@ -54,10 +69,9 @@ instance preservesMonomorphisms_tensorLeft_of_flat (P : PresheafOfModulesOfCommR
 /-- The modules of sections of a free presheaf of modules are free, hence flat. -/
 instance flat_freeObj_obj (F : Cᵒᵖ ⥤ Type u) (X : Cᵒᵖ) :
     Module.Flat (R.obj X)
-      (PresheafOfModulesOfCommRing.obj (PresheafOfModules.freeObj (R := R ⋙ forget₂ _ _) F) X) := by
-  dsimp only [PresheafOfModulesOfCommRing.obj, PresheafOfModules.freeObj_obj]
-  -- Mathlib implements the free module `(ModuleCat.free (R.obj X)).obj (F.obj X)` as
-  -- `F.obj X →₀ R.obj X`, which is free, hence flat.
-  exact inferInstanceAs (Module.Flat (R.obj X) (F.obj X →₀ R.obj X))
+      (PresheafOfModulesOfCommRing.obj (PresheafOfModules.freeObj (R := R ⋙ forget₂ _ _) F) X) :=
+  -- Instance search does not unify `R.obj X` with the ring `(R ⋙ forget₂ _ _).obj X` of
+  -- `PresheafOfModules.free_freeObj_obj`, so that instance is supplied explicitly.
+  @Module.Flat.of_free _ _ _ _ _ (PresheafOfModules.free_freeObj_obj (R := R ⋙ forget₂ _ _) F X)
 
 end PresheafOfModulesOfCommRing
