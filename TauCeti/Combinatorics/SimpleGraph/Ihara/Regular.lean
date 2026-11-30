@@ -23,8 +23,8 @@ adjacency eigenvalues `λ_v` (counted with multiplicity, indexed by the vertices
 
 So the eigenvalues of `B` are `1` and `-1`, each at least `e - n = n (q - 1) / 2` times, and for
 each adjacency eigenvalue `λ` the two roots of `μ² - λ μ + q`, whose product is `q`. This is the
-starting point of the functional equation of the Ihara zeta function of a regular graph and of the
-equivalence between the Ramanujan property and the Riemann hypothesis for it.
+starting point of the equivalence between the Ramanujan property and the Riemann hypothesis for
+the Ihara zeta function of a regular graph.
 
 For a regular graph `D - 1 = q`, so Bass's three-term formula reads
 `det (1 - X B) = (1 - X²) ^ (e - n) det ((1 + q X²) - X A)`
