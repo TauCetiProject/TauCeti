@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.EllipticEstimate
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.Vortex.Multiplier
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
@@ -485,14 +486,16 @@ theorem exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_s
           fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • y z) a : ℂ)) ∧
         ‖u‖ ≤ K * (‖v‖ +
           (eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • y z) 2 volume).toReal) := by
-  obtain ⟨M, -, hM⟩ := exists_forall_norm_iteratedFDeriv_expWeightCoeff_le c k
+  have hρ : ContDiff ℝ ∞ fun z : ℂ ↦ √(1 + ‖z‖ ^ 2) := contDiff_sqrt_add_norm_sq one_pos
+  obtain ⟨M, hM0, hM⟩ := exists_forall_norm_iteratedFDeriv_expWeightCoeff_le c k
+  rw [expWeightCoeff_eq_fderivWeightCoeff] at hM
   obtain ⟨K₁, hK₁, hK₁b⟩ :=
     exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedAdjoint_eq_add k (max B M)
   exact ⟨K₁, hK₁, fun x hx hxb f y hf hy hweak hwy v hv ↦
     exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_smul k hx
-      (fun i n hn ↦ ⟨B, hxb i n hn⟩)
-      (hK₁b x (expWeightCoeff c) hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
-        (contDiff_expWeightCoeff c) fun i j n hn z ↦ (hM i j n hn z).trans (le_max_right _ _))
+      (fun i n hn ↦ ⟨B, hxb i n hn⟩) hρ (fun i j ↦ ⟨M, hM0, hM i j⟩)
+      (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
+        (contDiff_fderivWeightCoeff hρ c) fun i j n hn z ↦ (hM i j n hn z).trans (le_max_right _ _))
       hf hy hweak hwy hv⟩
 
 /-- **The weighted elliptic estimate for the adjoint, uniformly in the field.** For every order
@@ -525,14 +528,16 @@ theorem exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_of_gaugeF
           fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • η z) a : ℂ)) ∧
         ‖u‖ ≤ K * (‖v‖ +
           (eLpNorm (fun z ↦ Real.exp (c * √(1 + ‖z‖ ^ 2)) • η z) 2 volume).toReal) := by
-  obtain ⟨M, -, hM⟩ := exists_forall_norm_iteratedFDeriv_expWeightCoeff_le c k
+  have hρ : ContDiff ℝ ∞ fun z : ℂ ↦ √(1 + ‖z‖ ^ 2) := contDiff_sqrt_add_norm_sq one_pos
+  obtain ⟨M, hM0, hM⟩ := exists_forall_norm_iteratedFDeriv_expWeightCoeff_le c k
+  rw [expWeightCoeff_eq_fderivWeightCoeff] at hM
   obtain ⟨K₁, hK₁, hK₁b⟩ :=
     exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedOperator_eq_add k (max B M)
   exact ⟨K₁, hK₁, fun x hx hxb η g hη hg hweak hwη v hv ↦
     exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_smul_of_gaugeFixedOperator k hx
-      (fun i n hn ↦ ⟨B, hxb i n hn⟩)
+      (fun i n hn ↦ ⟨B, hxb i n hn⟩) hρ (fun i j ↦ ⟨M, hM0, hM i j⟩)
       (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
-        (fun i j ↦ (contDiff_expWeightCoeff c j i).neg)
+        (fun i j ↦ (contDiff_fderivWeightCoeff hρ c j i).neg)
         fun i j n hn z ↦ by simpa using (hM j i n hn z).trans (le_max_right _ _))
       hη hg hweak hwη hv⟩
 
@@ -576,14 +581,16 @@ theorem exists_forall_norm_exp_mul_smul_le_mul_norm_of_forall_mem_norm_le (m : �
   -- elliptic estimate for the weight commutator turns this into the Sobolev bound.
   obtain ⟨K₀, hK₀⟩ := exists_forall_eLpNorm_exp_mul_smul_le_of_forall_mem_norm_le
     (μ := volume) m r hc
-  obtain ⟨M, -, hM⟩ := exists_forall_norm_iteratedFDeriv_expWeightCoeff_le c k
+  have hρ : ContDiff ℝ ∞ fun z : ℂ ↦ √(1 + ‖z‖ ^ 2) := contDiff_sqrt_add_norm_sq one_pos
+  obtain ⟨M, hM0, hM⟩ := exists_forall_norm_iteratedFDeriv_expWeightCoeff_le c k
+  rw [expWeightCoeff_eq_fderivWeightCoeff] at hM
   obtain ⟨K₁, hK₁, hK₁b⟩ :=
     exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedAdjoint_eq_add k (max B M)
   exact ⟨K₁ * (1 + 4 * K₀), by positivity, fun x D hx hsol hframe hD hDr hxb f y hweak horth v hv ↦
     exists_inclusionLp_ae_eq_and_norm_le_of_eLpNorm_exp_mul_smul_le k hx
-      (fun i n hn ↦ ⟨B, hxb i n hn⟩) hK₁
-      (hK₁b x (expWeightCoeff c) hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
-        (contDiff_expWeightCoeff c) fun i j n hn z ↦ (hM i j n hn z).trans (le_max_right _ _))
+      (fun i n hn ↦ ⟨B, hxb i n hn⟩) hρ (fun i j ↦ ⟨M, hM0, hM i j⟩) hK₁
+      (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
+        (contDiff_fderivWeightCoeff hρ c) fun i j n hn z ↦ (hM i j n hn z).trans (le_max_right _ _))
       hweak (hK₀ x D hx hsol hframe hD hDr f y hweak horth) hv⟩
 
 /-- **The weighted Sobolev estimate for the adjoint of the right inverse, uniformly over a window
@@ -726,28 +733,16 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_le_mul_norm (m : ℕ) (B : �
   obtain ⟨K₁, hK₁, hK₁b⟩ :=
     exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedAdjoint_eq_add k (max B M)
   set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (√1 + Real.log m)))
-  refine ⟨K₁ * (1 + 4 * (E * K₀ * E)), by positivity,
+  refine ⟨K₁ * (1 + 4 * (E * K₀ * E : ℝ≥0)), by positivity,
     fun x D hx hsol hframe hD hxb f y hweak horth v hv ↦ ?_⟩
   have hΦ : ContDiff ℝ ∞ (softMinDist 1 D.toFinset) := contDiff_softMinDist one_pos _
-  obtain ⟨hm, hn⟩ := memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul (by positivity)
-    (eLpNorm_exp_mul_softMinDist_smul_le (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
+  exact exists_inclusionLp_ae_eq_and_norm_le_of_eLpNorm_exp_mul_smul_le k hx
+    (fun i n hn ↦ ⟨B, hxb i n hn⟩) hΦ (fun i j ↦ ⟨M, hM0, fun n hn z ↦ hM _ i j n hn z⟩) hK₁
+    (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
+      (contDiff_fderivWeightCoeff hΦ c) fun i j n hn z ↦ (hM _ i j n hn z).trans (le_max_right _ _))
+    hweak (eLpNorm_exp_mul_softMinDist_smul_le (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
       (Lp.aestronglyMeasurable f) (Lp.aestronglyMeasurable y)
-      (hK₀ x D hx hsol hframe hD f y hweak horth))
-    (eLpNorm_le_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hv)
-  have hweak' (η : ℂ → EuclideanSpace ℝ (Fin 4)) (hη : ContDiff ℝ ∞ η)
-      (hηc : HasCompactSupport η) :=
-    integral_inner_exp_mul_smul_gaugeFixedAdjoint_eq_fderivWeightCoeff (c := c) hx.continuous hΦ
-      (Lp.memLp y) (Lp.memLp f) (fun η hη hηc ↦ hweak η (hη.of_le (by norm_cast)) hηc) hη hηc
-  obtain ⟨u, hu⟩ := (mem_sobolevFields_iff_exists_inclusionLp_ae_eq (by positivity)).1
-    (mem_sobolevFields_natCast_add_one_of_integral_inner_gaugeFixedAdjoint_eq_add k hx
-      (fun i n hn ↦ ⟨B, hxb i n hn⟩) (fun i j ↦ contDiff_fderivWeightCoeff hΦ c i j)
-      (fun i j ↦ ⟨M, hM0, fun n hn z ↦ hM _ i j n hn z⟩) hm
-      ((mem_sobolevFields_iff_exists_inclusionLp_ae_eq (Nat.cast_nonneg k)).2 ⟨v, hv⟩) hweak')
-  refine ⟨u, hu, (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
-    (fun i j ↦ contDiff_fderivWeightCoeff hΦ c i j)
-    (fun i j n hn z ↦ (hM _ i j n hn z).trans (le_max_right _ _)) _ _ u v hu hv hweak').trans ?_⟩
-  calc K₁ * (‖v‖ + _) ≤ K₁ * (‖v‖ + (E * K₀ * E : ℝ≥0) * (4 * ‖v‖)) := by gcongr
-    _ = K₁ * (1 + 4 * (E * K₀ * E)) * ‖v‖ := by push_cast; ring
+      (hK₀ x D hx hsol hframe hD f y hweak horth)) hv
 
 /-- **The weighted Sobolev estimate for the adjoint of the right inverse with weights centred on
 the zeros, uniformly over the moduli space.** For every degree `m`, bound `B`, rate `|c| < 1/2` and
@@ -801,33 +796,16 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm (m
   obtain ⟨K₁, hK₁, hK₁b⟩ :=
     exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedOperator_eq_add k (max B M)
   set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (√1 + Real.log m)))
-  refine ⟨K₁ * (1 + 4 * (E * K₀ * E)), by positivity,
+  refine ⟨K₁ * (1 + 4 * (E * K₀ * E : ℝ≥0)), by positivity,
     fun x D hx hsol hframe hD hxb Q hweak horth g hg v hv ↦ ?_⟩
   have hΦ : ContDiff ℝ ∞ (softMinDist 1 D.toFinset) := contDiff_softMinDist one_pos _
-  have hA (i j : Fin 4) :
-      ContDiff ℝ ∞ fun z ↦ -fderivWeightCoeff (softMinDist 1 D.toFinset) c j i z :=
-    (contDiff_fderivWeightCoeff hΦ c j i).neg
-  have hAb (i j : Fin 4) (n : ℕ) (hn : n ≤ k) (z : ℂ) :
-      ‖iteratedFDeriv ℝ n (fun z ↦ -fderivWeightCoeff (softMinDist 1 D.toFinset) c j i z) z‖ ≤
-        M := by
-    simpa using hM _ j i n hn z
-  obtain ⟨hm, hn⟩ := memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul (by positivity)
-    (eLpNorm_exp_mul_softMinDist_smul_le (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
-      (Lp.aestronglyMeasurable g) (Lp.aestronglyMeasurable _)
-      (hK₀ x D hx hsol hframe hD Q hweak horth g))
-    (eLpNorm_le_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hv)
-  have hHweak (w : ℂ → EuclideanSpace ℝ (Fin 4)) (hw : ContDiff ℝ ∞ w)
-      (hwc : HasCompactSupport w) :=
-    integral_inner_exp_mul_smul_gaugeFixedOperator_eq_fderivWeightCoeff (c := c) hx.continuous hΦ
-      (Lp.memLp _) (Lp.memLp g) (fun w hw hwc ↦ integral_inner_adjoint_apply_gaugeFixedOperator_eq
-        hx.continuous hweak hg (hw.of_le (by exact_mod_cast le_top)) hwc) hw hwc
-  obtain ⟨u, hu⟩ := (mem_sobolevFields_iff_exists_inclusionLp_ae_eq (by positivity)).1
-    (mem_sobolevFields_natCast_add_one_of_integral_inner_gaugeFixedOperator_eq_add k hx
-      (fun i n hn ↦ ⟨B, hxb i n hn⟩) hA (fun i j ↦ ⟨M, hM0, hAb i j⟩) hm
-      ((mem_sobolevFields_iff_exists_inclusionLp_ae_eq (Nat.cast_nonneg k)).2 ⟨v, hv⟩) hHweak)
-  refine ⟨u, hu, (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _)) hA
-    (fun i j n hn z ↦ (hAb i j n hn z).trans (le_max_right _ _)) _ _ u v hu hv hHweak).trans ?_⟩
-  calc K₁ * (‖v‖ + _) ≤ K₁ * (‖v‖ + (E * K₀ * E : ℝ≥0) * (4 * ‖v‖)) := by gcongr
-    _ = K₁ * (1 + 4 * (E * K₀ * E)) * ‖v‖ := by push_cast; ring
+  exact exists_inclusionLp_ae_eq_and_norm_le_of_eLpNorm_exp_mul_smul_adjoint_apply_le k hx
+    (fun i n hn ↦ ⟨B, hxb i n hn⟩) hΦ (fun i j ↦ ⟨M, hM0, fun n hn z ↦ hM _ i j n hn z⟩) hK₁
+    (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
+      (fun i j ↦ (contDiff_fderivWeightCoeff hΦ c j i).neg)
+      fun i j n hn z ↦ by simpa using (hM _ j i n hn z).trans (le_max_right _ _))
+    hweak hg (eLpNorm_exp_mul_softMinDist_smul_le
+      (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe) (Lp.aestronglyMeasurable g)
+      (Lp.aestronglyMeasurable _) (hK₀ x D hx hsol hframe hD Q hweak horth g)) hv
 
 end TauCeti.Vortex

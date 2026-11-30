@@ -56,10 +56,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {b : ℝ}
 
 /-- The regularized radial exponential weight is smooth, of every order. -/
 theorem contDiff_exp_mul_sqrt_add_norm_sq (c : ℝ) (hb : 0 < b) {n : WithTop ℕ∞} :
-    ContDiff ℝ n (fun z : E ↦ Real.exp (c * √(b + ‖z‖ ^ 2))) := by
-  have hq : ContDiff ℝ n (fun z : E ↦ b + ‖z‖ ^ 2) :=
-    contDiff_const.add (contDiff_id.norm_sq ℝ)
-  exact (contDiff_const.mul (hq.sqrt (fun z ↦ by positivity))).exp
+    ContDiff ℝ n (fun z : E ↦ Real.exp (c * √(b + ‖z‖ ^ 2))) :=
+  (contDiff_const.mul (contDiff_sqrt_add_norm_sq hb)).exp
 
 omit [InnerProductSpace ℝ E] in
 /-- The regularized radial exponential weight is continuous. -/

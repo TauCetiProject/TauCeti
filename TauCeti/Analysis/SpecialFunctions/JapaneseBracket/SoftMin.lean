@@ -209,11 +209,6 @@ private theorem hasFDerivAt_sum_exp (hb : 0 < b) (s : Finset E) (z : E) :
   HasFDerivAt.fun_sum fun a _ ↦
     (hasFDerivAt_sqrt_add_norm_sub_sq (x₀ := a) (x := z) (by positivity)).fun_neg.exp
 
-/-- The regularized distance `√(b + ‖t - a‖²)` is smooth for `b > 0`. -/
-theorem contDiff_sqrt_add_norm_sub_sq (hb : 0 < b) (a : E) {n : WithTop ℕ∞} :
-    ContDiff ℝ n fun t : E ↦ √(b + ‖t - a‖ ^ 2) :=
-  (contDiff_const.add ((contDiff_id.sub contDiff_const).norm_sq ℝ)).sqrt fun t ↦ by positivity
-
 /-- The soft minimum is smooth. -/
 theorem contDiff_softMinDist (hb : 0 < b) (s : Finset E) {n : WithTop ℕ∞} :
     ContDiff ℝ n (softMinDist b s) := by
@@ -367,9 +362,10 @@ theorem exists_forall_norm_iteratedFDeriv_sqrt_add_norm_sub_sq_le (hb : 0 < b) (
   have heq : (fun t : E ↦ √(b + ‖t‖ ^ 2)) =
       fun t ↦ √b • (1 + ‖(√b)⁻¹ • t‖ ^ 2) ^ (1 / 2 : ℝ) := by
     funext t
-    rw [smul_eq_mul, ← Real.sqrt_eq_rpow, ← Real.sqrt_mul hb.le, norm_smul, mul_pow,
-      Real.norm_eq_abs, abs_inv, abs_of_pos hsb, inv_pow, Real.sq_sqrt hb.le, mul_add, mul_one,
-      ← mul_assoc, mul_inv_cancel₀ hb.ne', one_mul]
+    rw [smul_eq_mul, ← Real.sqrt_eq_rpow, ← Real.sqrt_mul hb.le, norm_smul]
+    congr 1
+    simp [mul_pow, Real.sq_sqrt hb.le, abs_of_pos hsb]
+    field_simp
   choose C hC using fun j : Fin (n + 1) ↦
     exists_norm_iteratedFDeriv_one_add_norm_smul_sq_rpow_le (E := E) (inv_ne_zero hsb.ne')
       (1 / 2) j
@@ -449,9 +445,7 @@ private theorem norm_iteratedFDeriv_exp_softMinDist_sub_smul_le (hb : 0 < b) (s 
         -- The derivatives of `Φ - ρ_a` of orders `1` through `i` are at most `D ≤ Dʲ`.
         have hpi := norm_iteratedFDeriv_exp_softMinDist_sub_le hb s a z (i := i) (D := D)
           fun j hj hji ↦ by
-            rw [show (fun t ↦ softMinDist b s t - √(b + ‖t - a‖ ^ 2)) =
-                softMinDist b s - fun t ↦ √(b + ‖t - a‖ ^ 2) from rfl,
-              iteratedFDeriv_sub_apply (contDiff_softMinDist hb s).contDiffAt
+            rw [← Pi.sub_def, iteratedFDeriv_sub_apply (contDiff_softMinDist hb s).contDiffAt
                 (contDiff_sqrt_add_norm_sub_sq hb a).contDiffAt]
             calc _ ≤ ‖iteratedFDeriv ℝ j (softMinDist b s) z‖ +
                   ‖iteratedFDeriv ℝ j (fun t : E ↦ √(b + ‖t - a‖ ^ 2)) z‖ := norm_sub_le _ _
@@ -470,11 +464,7 @@ private theorem norm_iteratedFDeriv_exp_softMinDist_sub_smul_le (hb : 0 < b) (s 
 
 /-- **The soft minimum has bounded derivatives, uniformly in the set.** For `b > 0` and every order
 `n`, the derivatives of `softMinDist b s` of orders `1` through `n` are bounded by one constant,
-for every finite set `s`, however many points it has and wherever they lie.
-
-The derivative of `Φ = softMinDist b s` is `∑ p_a dρ_a`, where `ρ_a = √(b + ‖· - a‖²)` and the
-weights `p_a = exp (Φ - ρ_a)` sum to one. Each derivative of `p_a` is `p_a` times a polynomial in
-the derivatives of `Φ - ρ_a`, so by induction on the order the bound does not grow with `s`. -/
+for every finite set `s`, however many points it has and wherever they lie. -/
 theorem exists_forall_norm_iteratedFDeriv_softMinDist_le (hb : 0 < b) (n : ℕ) :
     ∃ C, ∀ (s : Finset E) (z : E) (j : ℕ), 1 ≤ j → j ≤ n →
       ‖iteratedFDeriv ℝ j (softMinDist b s) z‖ ≤ C := by

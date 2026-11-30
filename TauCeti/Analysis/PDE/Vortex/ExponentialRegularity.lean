@@ -270,8 +270,8 @@ theorem expWeightCoeff_eq_fderivWeightCoeff (c : ℝ) :
     rw [Real.rpow_neg (by positivity), Real.sqrt_eq_rpow]
   have hd := hasFDerivAt_sqrt_add_norm_sub_sq (b := 1) (x₀ := (0 : ℂ)) (x := z) (by positivity)
   simp only [sub_zero] at hd
-  rw [expWeightCoeff, fderivWeightCoeff, hd.fderiv, hρ, FunLike.coe_smul, Pi.smul_apply,
-    innerSL_apply_apply, inner_smul_right, smul_eq_mul]
+  rw [expWeightCoeff, fderivWeightCoeff, hd.fderiv, hρ]
+  simp
   ring
 
 /-- The coefficients of the commutator with the weight `exp(c ρ)` are smooth. -/
@@ -304,8 +304,7 @@ theorem gaugeFixedOperatorSymbol_fderiv_exp_mul_sqrt_add_norm_sq (c : ℝ) (z : 
         expWeightCoeff c i j z * (Real.exp (c * √(1 + ‖z‖ ^ 2)) • v) j) := by
   rw [expWeightCoeff_eq_fderivWeightCoeff]
   exact gaugeFixedOperatorSymbol_fderiv_exp_mul
-    (((differentiableAt_const _).add (differentiableAt_id.norm_sq ℝ)).sqrt
-      (add_pos_of_pos_of_nonneg one_pos (sq_nonneg _)).ne') c v
+    ((contDiff_sqrt_add_norm_sq (n := 1) one_pos).differentiable one_ne_zero z) c v
 
 /-- **The weighted weak equation for a general weight.** Let `x` be continuous and let `y` be a
 square-integrable weak solution of `L_x y = f` with `f ∈ L²`, tested against smooth compactly
@@ -340,7 +339,7 @@ theorem integral_inner_exp_mul_smul_gaugeFixedAdjoint_eq (hx : Continuous x)
         expWeightCoeff c i j z * (Real.exp (c * √(1 + ‖z‖ ^ 2)) • y z) j), η z⟫ := by
   rw [expWeightCoeff_eq_fderivWeightCoeff]
   exact integral_inner_exp_mul_smul_gaugeFixedAdjoint_eq_fderivWeightCoeff hx
-    (by simpa using contDiff_sqrt_add_norm_sub_sq (n := ∞) one_pos (0 : ℂ)) hy hf hweak hη hηc
+    (contDiff_sqrt_add_norm_sq one_pos) hy hf hweak hη hηc
 
 /-! ### The weighted weak equation for the adjoint -/
 
@@ -389,8 +388,7 @@ theorem gaugeFixedAdjointSymbol_fderiv_exp_mul_sqrt_add_norm_sq (c : ℝ) (z : �
         -expWeightCoeff c j i z * (Real.exp (c * √(1 + ‖z‖ ^ 2)) • v) j) := by
   rw [expWeightCoeff_eq_fderivWeightCoeff]
   exact gaugeFixedAdjointSymbol_fderiv_exp_mul
-    (((differentiableAt_const _).add (differentiableAt_id.norm_sq ℝ)).sqrt
-      (add_pos_of_pos_of_nonneg one_pos (sq_nonneg _)).ne') c v
+    ((contDiff_sqrt_add_norm_sq (n := 1) one_pos).differentiable one_ne_zero z) c v
 
 /-- **The weighted weak equation for the adjoint, for a general weight.** Let `x` be continuous
 and let `η` be a square-integrable weak solution of `L_x* η = g` with `g ∈ L²`, tested against
@@ -426,7 +424,7 @@ theorem integral_inner_exp_mul_smul_gaugeFixedOperator_eq (hx : Continuous x)
         -expWeightCoeff c j i z * (Real.exp (c * √(1 + ‖z‖ ^ 2)) • η z) j), v z⟫ := by
   rw [expWeightCoeff_eq_fderivWeightCoeff]
   exact integral_inner_exp_mul_smul_gaugeFixedOperator_eq_fderivWeightCoeff hx
-    (by simpa using contDiff_sqrt_add_norm_sub_sq (n := ∞) one_pos (0 : ℂ)) hη hg hweak hv hvc
+    (contDiff_sqrt_add_norm_sq one_pos) hη hg hweak hv hvc
 
 /-! ### Weighted regularity -/
 
