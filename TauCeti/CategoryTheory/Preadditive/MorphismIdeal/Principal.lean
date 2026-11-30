@@ -195,12 +195,8 @@ theorem _root_.OrthogonalIdempotents.finite_of_wellFoundedLT_principal {A : Type
     {ι : Type*} {e : ι → A} (he : OrthogonalIdempotents e) (hne : ∀ i, e i ≠ 0) :
     Finite ι := by
   have := (wellFoundedLT_principal_singleObj_iff A).1 inferInstance
-  let toEnd : Aᵐᵒᵖ →+* End (SingleObj.star Aᵐᵒᵖ) :=
-    { (SingleObj.toEnd Aᵐᵒᵖ).toMonoidHom with
-      map_zero' := rfl
-      map_add' := fun _ _ ↦ rfl }
-  have hinj : Function.Injective toEnd := (SingleObj.toEnd Aᵐᵒᵖ).injective
-  exact (he.op.map toEnd).finite_of_wellFoundedLT_principalAt fun i h ↦
-    hne i (MulOpposite.op_injective (hinj (h.trans toEnd.map_zero.symm)))
+  let E := SingleObj.toEndRingEquiv Aᵐᵒᵖ
+  exact (he.op.map E.toRingHom).finite_of_wellFoundedLT_principalAt fun i ↦
+    E.map_ne_zero_iff.2 ((MulOpposite.op_ne_zero_iff _).2 (hne i))
 
 end TauCeti.RightMorphismIdeal

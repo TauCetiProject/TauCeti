@@ -69,17 +69,12 @@ private theorem exists_isAtom_of_ne_zero (N : ModCat.{w} Cᵒᵖ) {X : C}
   let y := N.obj.map f.op.op x
   refine ⟨Submodule.spanSingleton y, isAtom_iff_le_of_ge.2 ⟨
     fun h ↦ hfx (Submodule.spanSingleton_eq_bot.1 h), fun T hT hle ↦ ?_⟩⟩
-  have hz : ∃ (Z : (Cᵒᵖ)ᵒᵖ) (z : T.carrier Z), z.val ≠ 0 := by
-    by_contra! h
-    apply hT
-    rw [← Submodule.iSup_spanSingleton T]
-    exact iSup_eq_bot.2 fun ⟨Z, z⟩ ↦ Submodule.spanSingleton_eq_bot.2 (h Z z)
-  obtain ⟨⟨⟨Z⟩⟩, z, hz⟩ := hz
+  obtain ⟨⟨⟨Z⟩⟩, z, hz⟩ := T.exists_ne_zero_of_ne_bot hT
   have hz' := Submodule.le_def.1 hle _ z.property
   obtain ⟨g, hg⟩ := Submodule.mem_spanSingleton.1 hz'
   let t : Y ⟶ Z := g.unop.unop
   have hmap : N.obj.map (f ≫ t).op.op x = z.val := by
-    simpa only [op_comp, N.obj.map_comp, ConcreteCategory.comp_apply, t, Quiver.Hom.op_unop,
+    simpa only [op_comp, Functor.map_comp_apply, t, Quiver.Hom.op_unop,
       y] using hg
   let J : {I : RightMorphismIdeal C // I.IsPrincipalAt X} :=
     ⟨principal (f ≫ t), principal_isPrincipalAt _⟩
@@ -91,7 +86,7 @@ private theorem exists_isAtom_of_ne_zero (N : ModCat.{w} Cᵒᵖ) {X : C}
   apply Submodule.spanSingleton_le_iff.2
   have hy : N.obj.map r.op.op z.val = y := by
     rw [← hmap]
-    simpa only [op_comp, N.obj.map_comp, ConcreteCategory.comp_apply, y] using
+    simpa only [op_comp, Functor.map_comp_apply, y] using
       congrArg (fun k : X ⟶ Y ↦ N.obj.map k.op.op x) hr
   exact hy ▸ T.map_mem r.op.op z.property
 
@@ -101,13 +96,7 @@ theorem exists_simple_subobject_of_wellFoundedLT_principalAt
     (h : ∀ X : C, WellFoundedLT {I : RightMorphismIdeal C // I.IsPrincipalAt X})
     (N : ModCat.{w} Cᵒᵖ) (hN : ¬ IsZero N) :
     ∃ S : Subobject N, Simple (S : ModCat.{w} Cᵒᵖ) := by
-  have hpoint : ∃ (X : (Cᵒᵖ)ᵒᵖ) (x : N.obj.obj X), x ≠ 0 := by
-    by_contra! hzero
-    apply hN
-    rw [IsZero.iff_id_eq_zero]
-    ext X x
-    simp [hzero X x]
-  obtain ⟨⟨⟨X⟩⟩, x, hx⟩ := hpoint
+  obtain ⟨⟨⟨X⟩⟩, x, hx⟩ := N.exists_ne_zero_of_not_isZero hN
   have := h X
   obtain ⟨S, hS⟩ := exists_isAtom_of_ne_zero N hx
   let e := Submodule.orderIsoSubobject N
