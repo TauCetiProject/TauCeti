@@ -10,13 +10,13 @@ public import TauCeti.Geometry.Manifold.Degree.Circle
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.InnerProductSpace.Normalize
+import TauCeti.Geometry.Manifold.Boundary.ClosedBall
 import TauCeti.Geometry.Manifold.Complex.Orientation
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
 import TauCeti.Geometry.Manifold.Degree.Boundary
 import TauCeti.Geometry.Manifold.Degree.Global
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Stokes
 import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Exactness
-import TauCeti.Geometry.Manifold.Orientation.ClosedBall.Boundary
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.RegularValue.Fibre
 
@@ -40,7 +40,7 @@ namespace TauCeti
 
 open Manifold.Orientation
 
-attribute [local instance] finrank_real_complex_fact'
+attribute [local instance] finrank_real_complex_fact' isManifold_boundary
 
 local notation "IC" => 𝓘(ℝ, ℂ)
 local notation "HS" => 𝓡∂ 2
@@ -129,8 +129,6 @@ section Surface
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace 2) M]
   [IsManifold HS ∞ M]
 
-local instance : IsManifold (𝓡 1) ∞ (Bd M) := isManifold_boundary (n := 1) M
-
 omit [IsManifold HS ∞ M] in
 /-- The unit-circle phase of a complex function nonzero on the outward boundary. -/
 def boundaryCirclePhase (g : M → ℂ) (h₀ : ∀ x : Bd M, g x.val ≠ 0) (x : Bd M) : Circle :=
@@ -169,9 +167,6 @@ private theorem exists_radialPhaseExtension_for_boundary {g : M → ℂ} (hg : C
 
 variable [T2Space M]
 
-local instance : IsManifold (𝓡 1) 1 ((𝓡∂ (1 + 1)).boundary M) :=
-  isManifold_boundary (n := 1) M
-
 private theorem stokes_pullback_eq_boundary_degree
     (o : Manifold.Orientation HS M (Fin 2)) {F : M → ℂ} (hF : ContMDiff HS IC ∞ F)
     {γ : (Bd M) → Circle} (hγ : ContMDiff (𝓡 1) (𝓡 1) ∞ γ)
@@ -208,11 +203,8 @@ local notation "oD" => Manifold.Orientation.closedBall Complex.orientation
 local instance discRealChartedSpace : ChartedSpace (EuclideanHalfSpace (1 + 1)) Disc :=
   instChartedSpaceClosedBallComplex
 
-local instance : IsManifold (𝓡∂ (1 + 1)) ω Disc :=
+local instance windingDiscManifold : IsManifold (𝓡∂ (1 + 1)) ω Disc :=
   instIsManifoldClosedBallComplex
-
-local instance : IsManifold (𝓡 1) 1 ((𝓡∂ (1 + 1)).boundary Disc) :=
-  isManifold_boundary (n := 1) Disc
 
 private theorem zero_notMem_image_disc_boundary : (0 : ℂ) ∉ ιD '' ModelWithCorners.boundary
     (I := HS) Disc := by
@@ -243,7 +235,7 @@ private theorem degree_disc_boundary_circle :
   have ho (x : Circle) :
       IsOrientationPreservingAt circleOrientation (boundaryOrientation oD) d x := by
     rw [circleOrientation_eq_sphereOrientation]
-    exact isOrientationPreservingAt_sphereDiffeomorphBoundaryClosedBall Complex.orientation x
+    exact Complex.orientation.isOrientationPreservingAt_sphereDiffeomorphBoundaryClosedBall x
   have h := d.degree_comp_diffeomorph_of_isOrientationPreservingAt (by simp)
     circleOrientation ho d.symm
   have hcomp : (fun z : Circle ↦ d.symm (d z)) = id := funext d.symm_apply_apply
@@ -276,9 +268,6 @@ section Winding
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace 2) M]
   [IsManifold HS ∞ M] [T2Space M] [CompactSpace M]
-
-local instance : IsManifold (𝓡 1) 1 ((𝓡∂ (1 + 1)).boundary M) :=
-  isManifold_boundary (n := 1) M
 
 omit [T2Space M] [CompactSpace M] in
 private theorem degreeAtRegularValue_radialPhaseExtension_comp
@@ -357,9 +346,6 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ClosedUpperHalfPlane M]
 
 attribute [local instance] ClosedUpperHalfPlane.euclideanHalfSpaceChartedSpace
   ClosedUpperHalfPlane.isManifold_euclideanHalfSpace
-
-local instance : IsManifold (𝓡 1) 1 ((𝓡∂ (1 + 1)).boundary M) :=
-  isManifold_boundary (n := 1) M
 
 /-- The orientation of a bordered Riemann surface, read from its complex-oriented first sheet
 in the Schottky double. -/
