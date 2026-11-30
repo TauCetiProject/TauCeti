@@ -22,8 +22,9 @@ satisfies `[r] ∘ V_n = V_n ∘ [r^n]` and `f_n ∘ [r] = [r^n] ∘ f_n`.
 * `FormalGroup.homothetyCurve`: Cartier's homothety operator `[r] : γ(T) ↦ γ(r T)` on `F.Curve`.
 * `FormalGroup.homothetyCurve_homothetyCurve`, `FormalGroup.map_homothetyCurve`,
   `TauCeti.FormalGroupHom.mapCurve_homothetyCurve`: multiplicativity and naturality of `[r]`.
-* `FormalGroup.monomialCurve_eq_verschiebungCurve_homothetyCurve`: expression of a monomial
-  curve using Verschiebung and homothety.
+* `FormalGroup.monomialCurve_eq_verschiebungCurve_homothetyCurve`,
+  `FormalGroup.homothetyCurve_monomialCurve`: a monomial curve is a Verschiebung of a homothety of
+  the tautological curve, and homotheties act on monomial curves through their coefficients.
 * `FormalGroup.homothetyCurve_verschiebungCurve`, `FormalGroup.frobeniusCurve_homothetyCurve`:
   Cartier's commutation relations `[r] ∘ V_n = V_n ∘ [r^n]` and `f_n ∘ [r] = [r^n] ∘ f_n`.
 
@@ -68,6 +69,13 @@ theorem monomialCurve_eq_verschiebungCurve_homothetyCurve (F : FormalGroup R)
       F.verschiebungCurve n hn (F.homothetyCurve c F.tautologicalCurve) := by
   apply Curve.ext
   simp [PowerSeries.rescale_X, PowerSeries.expand_C, PowerSeries.smul_eq_C_mul]
+
+/-- Homothety by `r` sends a monomial curve `c Tⁿ` to `(c rⁿ) Tⁿ`. -/
+@[simp]
+theorem homothetyCurve_monomialCurve (F : FormalGroup R) (r : R) (n : ℕ) (hn : n ≠ 0) (c : R) :
+    F.homothetyCurve r (F.monomialCurve n hn c) = F.monomialCurve n hn (c * r ^ n) :=
+  Curve.ext <| PowerSeries.ext fun k ↦ by
+    by_cases hk : k = n <;> simp [PowerSeries.coeff_rescale, PowerSeries.coeff_X_pow, hk, mul_comm]
 
 /-- Homothety by `1` is the identity on curves. -/
 @[simp]
