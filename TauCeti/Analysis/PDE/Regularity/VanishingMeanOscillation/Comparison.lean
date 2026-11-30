@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
 public import TauCeti.Analysis.PDE.Regularity.HigherIntegrability
+import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Comparison
@@ -84,21 +85,6 @@ namespace TauCeti
 namespace PDE
 
 variable {n : ℕ}
-
-/-- The average of a nonnegative function over `B(x₀, R / 2)` is at most `2^{n+1}` times its
-average over `B(x₀, R)` in `ℝ^{n+1}`. -/
-private theorem setAverage_ball_half_le {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ} (hR : 0 < R)
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hf0 : ∀ x, 0 ≤ f x)
-    (hf : IntegrableOn f (ball x₀ R)) :
-    ⨍ x in ball x₀ (R / 2), f x ≤ 2 ^ (n + 1) * ⨍ x in ball x₀ R, f x := by
-  have hsub : ∫ x in ball x₀ (R / 2), f x ≤ ∫ x in ball x₀ R, f x :=
-    setIntegral_mono_set hf (ae_of_all _ hf0)
-      (ae_of_all _ (ball_subset_ball (by linarith)))
-  simp only [setAverage_eq, smul_eq_mul, Measure.addHaar_real_ball_of_pos _ _ (half_pos hR),
-    Measure.addHaar_real_ball_of_pos _ _ hR, finrank_euclideanSpace_fin]
-  rw [div_pow, mul_inv, mul_inv, inv_div, div_eq_mul_inv, mul_assoc (2 ^ (n + 1) : ℝ),
-    mul_assoc (2 ^ (n + 1) : ℝ)]
-  exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsub (by positivity)) (by positivity)
 
 /-- **Meyers' estimate for the homogeneous equation, in Bochner averages.** For a bound `K` on the
 ellipticity ratio there are `ε > 0` and `C ≥ 0` such that every solution `h ∈ H¹(B_R)` of
@@ -219,9 +205,9 @@ private theorem setAverage_sq_mul_norm_sq_le_of_setAverage_rpow_le {X F : Type*}
 ratio there are `0 < γ ≤ 1` and `C ≥ 0` such that the following holds. Let `a` be measurable and
 uniformly elliptic on `B_R = B(x₀, R)` with constants `λ ≤ Λ ≤ K λ`, let `A` be a constant matrix,
 uniformly elliptic there with the same constants, and let `h ∈ H¹(B_R)` solve
-`-∂ᵢ(aⁱʲ ∂ⱼh) = 0`. Then the solution `w ∈ H¹(B_{R/2})` of `-∂ᵢ(Aⁱʲ ∂ⱼw) = 0` with the boundary
-values of `h` has
-`⨍_{B_{R/2}} ‖∇h - ∇w‖² ≤ C ((⨍_{B_{R/2}} ‖a - A‖) / λ)^γ ⨍_{B_R} ‖∇h‖²`. -/
+`-∂ᵢ(aⁱʲ ∂ⱼh) = 0`. Then there is `w ∈ H¹(B_{R/2})` solving `-∂ᵢ(Aⁱʲ ∂ⱼw) = 0` with
+`⨍_{B_{R/2}} ‖∇h - ∇w‖² ≤ C ((⨍_{B_{R/2}} ‖a - A‖) / λ)^γ ⨍_{B_R} ‖∇h‖²`; the proof takes for `w`
+the solution with the boundary values of `h`. -/
 private theorem exists_setAverage_norm_gradient_sub_sq_le_of_forall_energyFormH1_eq_zero (K : ℝ) :
     ∃ γ : ℝ, 0 < γ ∧ γ ≤ 1 ∧ ∃ C : ℝ, 0 ≤ C ∧
       ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
@@ -260,9 +246,8 @@ private theorem exists_setAverage_norm_gradient_sub_sq_le_of_forall_energyFormH1
   refine ⟨w, hw0, ?_⟩
   -- On `B_{R/2}`, the deviation `θ = ‖a - A‖` lies between `0` and `2Λ`.
   have hθK : ∀ x ∈ ball x₀ (R / 2), ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
-    fun x hx => (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm A)).trans
-      (by linarith [ha.opNorm_matrixBilinearForm_le (hsub2 hx),
-        hA.opNorm_matrixBilinearForm_le (hsub2 hx)])
+    fun x hx => hA.norm_matrixBilinearForm_sub_le_two_mul (hsub2 hx)
+      (ha.opNorm_matrixBilinearForm_le (hsub2 hx))
   have hθ : ∀ᵐ x ∂volume.restrict (ball x₀ (R / 2)),
       0 ≤ ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ∧
         ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
@@ -309,9 +294,8 @@ private theorem rpow_setAverage_norm_matrixBilinearForm_sub_div_le
   have hθ : ∀ᵐ x ∂volume.restrict (ball x₀ (R / 2)),
       ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
     (ae_restrict_mem measurableSet_ball).mono fun x hx =>
-      (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm A)).trans
-        (by linarith [ha.opNorm_matrixBilinearForm_le (hsub2 hx),
-          hA.opNorm_matrixBilinearForm_le (hsub2 hx)])
+      hA.norm_matrixBilinearForm_sub_le_two_mul (hsub2 hx)
+        (ha.opNorm_matrixBilinearForm_le (hsub2 hx))
   have hθm := aestronglyMeasurable_norm_matrixBilinearForm_sub
     (ham.mono_measure (Measure.restrict_mono hsub2 le_rfl)) A
   have hΘ0 : 0 ≤ ⨍ x in ball x₀ (R / 2), ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ :=
@@ -331,8 +315,8 @@ private theorem rpow_setAverage_norm_matrixBilinearForm_sub_div_le
 
 /-- **Removing the datum, in averages.** Let `a` be measurable and uniformly elliptic on
 `B_R = B(x₀, R) ⊆ Ω`, and let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly on `Ω`. For `c` with
-`G - c ∈ L²(B_R)`, the solution `h ∈ H¹(B_R)` of `-∂ᵢ(aⁱʲ ∂ⱼh) = 0` with the boundary values of `u`
-has `⨍_{B_R} ‖∇u - ∇h‖² ≤ λ⁻² ⨍_{B_R} ‖G - c‖²`, and hence
+`G - c ∈ L²(B_R)`, there is `h ∈ H¹(B_R)` solving `-∂ᵢ(aⁱʲ ∂ⱼh) = 0` (in the proof, the solution
+with the boundary values of `u`) with `⨍_{B_R} ‖∇u - ∇h‖² ≤ λ⁻² ⨍_{B_R} ‖G - c‖²`, and hence
 `⨍_{B_R} ‖∇h‖² ≤ 2 (⨍_{B_R} ‖∇u‖² + λ⁻² ⨍_{B_R} ‖G - c‖²)`. -/
 private theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_gradient_sub_sq_le_div
     {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
@@ -452,7 +436,10 @@ theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_gradient_sub_sq_le (K
   calc _ ≤ 2 * (2 ^ (n + 1) * Gv + C₁ * (T * (2 * (U + Gv)))) := by
         refine hF1.trans ?_
         gcongr
-        · exact (setAverage_ball_half_le hR (fun x => by positivity) huh).trans (by gcongr)
+        · have h2 := volume.setAverage_ball_le_div_pow_mul_setAverage_ball
+            (fun x => by positivity) (half_pos hR) hsub2 huh
+          rw [show R / (R / 2) = 2 by field_simp, finrank_euclideanSpace_fin] at h2
+          exact h2.trans (by gcongr)
         · exact hhw.trans (by gcongr)
     _ ≤ _ := two_mul_add_le_mul_add (by positivity) hC₁ hT0 hT
         (average_nonneg fun x => by positivity)

@@ -260,7 +260,7 @@ theorem W1p.exists_harmonicOnNhd_ae_eq_gradient {p : ENNReal} [Fact (1 ≤ p)]
 /-- **The replacement on a bounded open set.** Let `a` be measurable and uniformly elliptic on an
 open set `Ω ⊆ ℝ^{n+1}` contained in a ball. Every `u ∈ H¹(Ω)` has a replacement: a `w ∈ H¹(Ω)` with
 the boundary values of `u`, `u - w ∈ H¹₀(Ω)`, solving `-∂ᵢ(aⁱʲ ∂ⱼw) = 0` weakly on `Ω`, that is
-`a(w, v) = 0` for every `v ∈ H¹₀(Ω)`. It is unique, by
+`a(w, v) = 0` for every `v ∈ H¹₀(Ω)`. This lemma asserts only existence; uniqueness is part of
 `UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball`. -/
 theorem UniformlyEllipticOn.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_zero {n : ℕ}
     {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
@@ -323,8 +323,9 @@ elliptic with constants `0 < λ ≤ Λ` on a ball `B_r = ball x₀ r` contained 
 
 `∫_{B_r} ‖∇u - ∇w‖² ≤ λ⁻² ∫_{B_r} ‖G - c‖²`.
 
-The function `w` is the solution of the Dirichlet problem on `B_r` with the boundary values of `u`;
-for a constant matrix `a` it is the frozen problem of Campanato's method. -/
+The proof constructs `w` as the solution of the Dirichlet problem on `B_r` with the boundary
+values of `u`, but the statement records only the equation and the energy bound; for a constant
+matrix `a` this is the frozen problem of Campanato's method. -/
 theorem UniformlyEllipticOn.exists_forall_energyFormH1_eq_zero_setIntegral_norm_gradient_sub_sq_le
     {n : ℕ} {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
