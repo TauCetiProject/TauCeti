@@ -60,7 +60,8 @@ H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I. Classical T
 Cambridge University Press, 2007, §9.3, pp. 295–296.
 
 M. A. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
-sums*, Ann. of Math. 191 (2020), §6, Proposition 6.1.
+sums*, Ann. of Math. 191 (2020). The second case in the proof of Proposition 6.1
+(p. 372) applies the primitivity of the Legendre character at an odd prime level.
 -/
 
 public section
@@ -138,14 +139,15 @@ section Prime
 
 variable {R : Type*} [CommRing R] {p : ℕ} [Fact p.Prime]
 
-/-- The Legendre character modulo an odd prime `p` is primitive. See Bennett–Siksek, §6,
-proof of Proposition 6.1. -/
+/-- The Legendre character modulo an odd prime `p` is primitive. Bennett–Siksek use this fact in
+the second case of the proof of Proposition 6.1 (p. 372). -/
 theorem isPrimitive_quadraticChar (hp2 : p ≠ 2) : IsPrimitive (quadraticChar (ZMod p)) := by
   have hchar : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
   exact isPrimitive_of_ne_one_of_prime (Fact.out : p.Prime) (quadraticChar_ne_one hchar)
 
 /-- For an odd prime `p`, the Legendre character modulo `p` is even exactly when `p` is `1`
 modulo `4`. -/
+@[simp]
 theorem even_quadraticChar_iff (hp2 : p ≠ 2) : Even (quadraticChar (ZMod p)) ↔ p % 4 = 1 := by
   have hp : p.Prime := Fact.out
   have hmod : p % 4 = 1 ∨ p % 4 = 3 :=
