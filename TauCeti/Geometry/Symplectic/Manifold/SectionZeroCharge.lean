@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.VectorBundle.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
-import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.Order.Interval.Contractible
 import TauCeti.Topology.VectorBundle.Contractible
 
 /-!

@@ -9,7 +9,7 @@ public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Order.PartialSups
 import Mathlib.Order.Atoms.Finite
 import Mathlib.Topology.LocallyConstant.Basic
-import TauCeti.Topology.UnitInterval.PathConnected
+import TauCeti.Topology.Order.Interval.Contractible
 
 /-!
 # Path-connected unions and intersections

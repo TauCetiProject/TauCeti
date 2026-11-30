@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
 public import TauCeti.CategoryTheory.EqToHom
 import TauCeti.CategoryTheory.EpiMono
-import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.Order.Interval.Contractible
 
 /-!
 # Homotopy invariance of singular homology with local coefficients

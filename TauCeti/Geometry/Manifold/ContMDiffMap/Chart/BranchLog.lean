@@ -20,7 +20,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 Let `M` be a compact, simply connected, locally path connected `C^n` manifold over `ℝ`, with
 `n ≤ ∞`. The branch `ContMDiffMap.branchLog f x₀` of the logarithm of a nowhere-vanishing `C^n`
 function `f : M → ℂ` depends continuously on `f` in the weak Whitney topology, as long as `f x₀`
-stays off the branch cut of `log` (`ContMDiffMap.continuousOn_branchLog`): near `f₀`, the branch
+stays off the branch cut of `log` (`ContMDiffMap.continuousAt_branchLog`): near `f₀`, the branch
 of `f` is the branch of `f₀` plus the principal logarithm of `f / f₀`, which is a postcomposition
 with a fixed smooth map.
 
@@ -42,7 +42,8 @@ case of a rectangle is in `TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Rectangl
 
 ## Main results
 
-* `ContMDiffMap.continuousOn_branchLog`: the branch is continuous in the function.
+* `ContMDiffMap.continuousAt_branchLog`, `ContMDiffMap.continuousOn_branchLog`: the branch is
+  continuous in the function.
 * `ContMDiffMap.contractibleSpace_nonvanishingEqOneNear`: for connected nonempty `s`, the
   nowhere-vanishing functions equal to `1` near `s` form a contractible space.
 -/
@@ -130,12 +131,11 @@ private theorem exp_add_logNearOne {z z₀ w₀ : ℂ} (hw₀ : exp w₀ = z₀)
 variable [IsManifold I n M] [LocallyCompactSpace E] [CompactSpace M] [ENat.LEInfty n]
 
 /-- On compact `M` and for `n ≤ ∞`, **the branch of the logarithm depends continuously on the
-function** in the weak Whitney topology, on the nowhere-vanishing functions whose value at the
-base point lies off the branch cut of `log`. -/
-theorem continuousOn_branchLog (x₀ : M) :
-    ContinuousOn (fun f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ ↦ branchLog f x₀)
-      {f | (∀ x, f x ≠ 0) ∧ f x₀ ∈ slitPlane} := by
-  rintro f₀ ⟨hf₀, hx₀⟩
+function** in the weak Whitney topology, at a nowhere-vanishing function whose value at the base
+point lies off the branch cut of `log`. Nearby functions are nowhere vanishing too. -/
+theorem continuousAt_branchLog {f₀ : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf₀ : ∀ x, f₀ x ≠ 0) {x₀ : M}
+    (hx₀ : f₀ x₀ ∈ slitPlane) :
+    ContinuousAt (fun f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ ↦ branchLog f x₀) f₀ := by
   set w₀ := branchLog f₀ x₀
   have hinv (x : M) : exp (-w₀ x) = (f₀ x)⁻¹ := by
     rw [Complex.exp_neg, exp_branchLog_apply hf₀]
@@ -167,17 +167,27 @@ theorem continuousOn_branchLog (x₀ : M) :
           (continuous_eval_const_manifoldWeakWhitney x₀).continuousAt)
     rw [hΦ₀, sub_self] at ht
     exact ht.norm.eventually (gt_mem_nhds (by simpa using Real.two_pi_pos))
-  have hEq : ∀ᶠ f in 𝓝 f₀, f ∈ {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ | (∀ x, f x ≠ 0) ∧ f x₀ ∈ slitPlane} →
-      branchLog f x₀ = Φ f := by
-    filter_upwards [h1, h2] with f hf1 hf2 hfS
+  have hEq : ∀ᶠ f in 𝓝 f₀, branchLog f x₀ = Φ f := by
+    filter_upwards [h1, h2] with f hf1 hf2
+    -- Being uniformly close to `f₀` relative to `‖f₀‖`, `f` is nowhere zero.
+    have hf (x : M) : f x ≠ 0 := fun h ↦ by
+      have hx := hf1 x (mem_univ x)
+      rw [h, dist_zero_left] at hx
+      linarith [norm_pos_iff.2 (hf₀ x)]
     have hexp (x : M) : exp (Φ f x) = f x := by
       rw [hΦ_apply]
-      exact exp_add_logNearOne (exp_branchLog_apply hf₀ x₀ x) (hfS.1 x) (hf1 x (mem_univ x))
-    exact ContMDiffMap.ext fun x ↦ congrFun (coe_branchLog_eq hfS.1
-      (Φ f).contMDiff.continuous hexp
-      (eq_of_exp_eq_of_norm_sub_lt (by rw [hexp, exp_log (hfS.1 x₀)]) hf2)) x
-  exact hΦ.continuousAt.continuousWithinAt.congr_of_eventuallyEq
-    (eventually_nhdsWithin_iff.2 hEq) (hEq.self_of_nhds ⟨hf₀, hx₀⟩)
+      exact exp_add_logNearOne (exp_branchLog_apply hf₀ x₀ x) (hf x) (hf1 x (mem_univ x))
+    exact ContMDiffMap.ext fun x ↦ congrFun (coe_branchLog_eq (Φ f).contMDiff.continuous hexp
+      (eq_of_exp_eq_of_norm_sub_lt (by rw [hexp, exp_log (hf x₀)]) hf2)) x
+  exact hΦ.continuousAt.congr (hEq.mono fun _ h ↦ h.symm)
+
+/-- On compact `M` and for `n ≤ ∞`, the branch of the logarithm is continuous in the function on
+the nowhere-vanishing functions whose value at the base point lies off the branch cut of `log`
+(`ContMDiffMap.continuousAt_branchLog`). -/
+theorem continuousOn_branchLog (x₀ : M) :
+    ContinuousOn (fun f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ ↦ branchLog f x₀)
+      {f | (∀ x, f x ≠ 0) ∧ f x₀ ∈ slitPlane} := fun _ hf ↦
+  (continuousAt_branchLog hf.1 hf.2).continuousWithinAt
 
 /-- **The contraction of the nowhere-vanishing functions equal to `1` near `s`**, for `s`
 preconnected and containing `x₀`: `(t, f) ↦ exp ((1 - t) • branchLog f x₀)`, from the identity

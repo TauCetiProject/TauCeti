@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Collapse.Cylinder.Basi
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Dimension
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Product
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
-import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.Order.Interval.Contractible
 
 /-!
 # Contractible two-dimensional simplicial complexes

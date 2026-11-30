@@ -11,7 +11,7 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Topology.Homotopy.Extension.Basic
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Configuration
 import TauCeti.Topology.Homotopy.Extension.Segment
-import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.Order.Interval.Contractible
 
 /-!
 # An embedded arc through finitely many points of a manifold

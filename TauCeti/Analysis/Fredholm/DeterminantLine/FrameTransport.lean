@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Bundle
 public import TauCeti.Topology.VectorBundle.Frame.Transport
-import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.Order.Interval.Contractible
 
 /-!
 # Linear transport of Fredholm determinant lines along paths

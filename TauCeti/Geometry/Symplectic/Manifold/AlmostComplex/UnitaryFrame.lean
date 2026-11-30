@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentB
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Connected
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
-import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.Order.Interval.Contractible
 
 /-!
 # Unitary trivializations of the tangent bundle along maps from contractible spaces

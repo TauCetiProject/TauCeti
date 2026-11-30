@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Meromorphic.Divisor
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import Mathlib.Analysis.Meromorphic.FactorizedRational
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Complex.ContinuousLog.Lift
 import TauCeti.Analysis.Convex.SimplyConnected
 
 /-!

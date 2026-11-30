@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Category.TopCat.Monoidal
-public import TauCeti.Topology.UnitInterval.Contractible
+public import TauCeti.Topology.Order.Interval.Contractible
 
 /-!
 # The unit interval `TopCat.I`

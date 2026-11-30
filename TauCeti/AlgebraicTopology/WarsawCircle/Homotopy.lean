@@ -15,7 +15,7 @@ import Mathlib.Topology.Homotopy.Lifting
 import Mathlib.Topology.Instances.ZMultiples
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.AlgebraicTopology.Homotopy.Whitehead
-import TauCeti.Topology.UnitInterval.PathConnected
+import TauCeti.Topology.Order.Interval.Contractible
 
 /-!
 # Homotopy groups and non-contractibility of the Warsaw circle

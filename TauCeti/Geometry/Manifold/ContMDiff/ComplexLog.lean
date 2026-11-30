@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-import TauCeti.Analysis.Complex.BranchLogRoot
+import TauCeti.Analysis.Complex.ContinuousLog.Lift
 
 /-!
 # Continuous complex logarithms of functions on manifolds are smooth
@@ -15,11 +15,14 @@ import TauCeti.Analysis.Complex.BranchLogRoot
 Let `f : M → ℂ` be `C^n` on a manifold over a field `𝕜` acting on `ℂ` (for instance `ℝ` or `ℂ`).
 A continuous logarithm `w` of `f`, that is a continuous `w` with `exp ∘ w = f`, is again `C^n`:
 near each point it is a constant plus the principal logarithm of `f` divided by a constant
-(`TauCeti.eventuallyEq_add_log_div_exp`). This is the manifold version of the local argument
-behind `TauCeti.exists_contDiffOn_eqOn_exp_comp` on open subsets of `ℂ`.
+(`TauCeti.eventuallyEq_add_log_div_exp`), and the same holds relative to a subset. This is the
+manifold version of the local argument behind `TauCeti.exists_contDiffOn_eqOn_exp_comp` on open
+subsets of `ℂ`.
 
 ## Main results
 
+* `ContMDiffWithinAt.of_continuousWithinAt_of_exp_eq`: a logarithm of `f` near a point within a
+  set, continuous there within the set, is `C^n` there within the set when `f` is.
 * `ContMDiffAt.of_continuousAt_of_exp_eq`: a logarithm of `f` near a point, continuous there, is
   `C^n` at that point when `f` is.
 * `ContMDiff.of_continuous_of_exp_eq`: a continuous logarithm of a `C^n` function is `C^n`.
@@ -35,20 +38,31 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞} {f w : M → ℂ}
 
-/-- A logarithm `w` of `f` near `x`, continuous at `x`, is `C^n` at `x` when `f` is: near `x` it is
-the constant `w x` plus the principal logarithm of `f / exp (w x)`
-(`TauCeti.eventuallyEq_add_log_div_exp`). -/
+/-- A logarithm `w` of `f` near `x` within `s`, continuous at `x` within `s` and a logarithm of `f`
+at `x` itself, is `C^n` at `x` within `s` when `f` is: near `x` within `s` it is the constant `w x`
+plus the principal logarithm of `f / exp (w x)` (`TauCeti.eventuallyEq_add_log_div_exp`). -/
+theorem ContMDiffWithinAt.of_continuousWithinAt_of_exp_eq {s : Set M} {x : M}
+    (hf : ContMDiffWithinAt I 𝓘(𝕜, ℂ) n f s x) (hw : ContinuousWithinAt w s x)
+    (hexp : ∀ᶠ y in 𝓝[s] x, exp (w y) = f y) (hx : exp (w x) = f x) :
+    ContMDiffWithinAt I 𝓘(𝕜, ℂ) n w s x := by
+  have hx1 : f x / exp (w x) = 1 := by rw [← hx, div_self (Complex.exp_ne_zero _)]
+  -- The principal logarithm is smooth at `f x / exp (w x) = 1`.
+  have hlog : ContDiffAt 𝕜 n (fun z ↦ w x + log z) (f x / exp (w x)) := by
+    rw [hx1]
+    exact contDiffAt_const.add (ContDiffAt.restrict_scalars 𝕜 (contDiffAt_log one_mem_slitPlane))
+  have hdiv : ContMDiffWithinAt I 𝓘(𝕜, ℂ) n (fun y ↦ f y / exp (w x)) s x :=
+    (contDiff_id.div_const _).contDiffAt.comp_contMDiffWithinAt hf
+  exact (hlog.comp_contMDiffWithinAt (f := fun y ↦ f y / exp (w x)) hdiv).congr_of_eventuallyEq
+    (TauCeti.eventuallyEq_add_log_div_exp hw hexp) (by simp [hx1])
+
+/-- A logarithm `w` of `f` near `x`, continuous at `x`, is `C^n` at `x` when `f` is
+(`ContMDiffWithinAt.of_continuousWithinAt_of_exp_eq` on the whole space). -/
 theorem ContMDiffAt.of_continuousAt_of_exp_eq {x : M} (hf : ContMDiffAt I 𝓘(𝕜, ℂ) n f x)
     (hw : ContinuousAt w x) (hexp : ∀ᶠ y in 𝓝 x, exp (w y) = f y) :
     ContMDiffAt I 𝓘(𝕜, ℂ) n w x := by
-  -- The principal logarithm is smooth at `f x / exp (w x) = 1`.
-  have hlog : ContDiffAt 𝕜 n (fun z ↦ w x + log z) (f x / exp (w x)) := by
-    rw [← hexp.self_of_nhds, div_self (Complex.exp_ne_zero _)]
-    exact contDiffAt_const.add (ContDiffAt.restrict_scalars 𝕜 (contDiffAt_log one_mem_slitPlane))
-  have hdiv : ContMDiffAt I 𝓘(𝕜, ℂ) n (fun y ↦ f y / exp (w x)) x :=
-    (contDiff_id.div_const _).contDiffAt.comp_contMDiffAt hf
-  exact (hlog.comp_contMDiffAt (f := fun y ↦ f y / exp (w x)) hdiv).congr_of_eventuallyEq
-    (TauCeti.eventuallyEq_add_log_div_exp hw hexp)
+  rw [← contMDiffWithinAt_univ] at hf ⊢
+  exact hf.of_continuousWithinAt_of_exp_eq hw.continuousWithinAt (by rwa [nhdsWithin_univ])
+    hexp.self_of_nhds
 
 /-- A continuous logarithm of a `C^n` function on a manifold is `C^n`
 (`ContMDiffAt.of_continuousAt_of_exp_eq` at each point). -/

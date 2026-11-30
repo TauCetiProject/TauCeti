@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.MappingTorus.SeamedTorusClass
 public import TauCeti.Geometry.Manifold.DeRham.HomologyPeriod.Circle
-public import TauCeti.Topology.UnitInterval.PathConnected
+public import TauCeti.Topology.Order.Interval.Contractible
 
 /-!
 # The flux transgression of loops of seamed paths

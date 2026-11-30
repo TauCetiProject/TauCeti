@@ -16,6 +16,7 @@ import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.Complex.ContinuousLog.Lift
 
 /-!
 # Holomorphic branches of `log` and of `n`-th roots on a simply connected domain
@@ -86,10 +87,6 @@ vanishes identically near `z₀`, of order `⊤`, is its own `n`-th root.
   `n` divides its order of vanishing.
 * `TauCeti.deriv_eq_logDeriv_of_eqOn_exp_comp` — the derivative of a branch of the logarithm is the
   logarithmic derivative, and so does not depend on which branch was chosen.
-* `TauCeti.eventuallyEq_add_log_div_exp` — near a point of continuity, a continuous logarithm of
-  `g` is a constant plus the principal logarithm of `g` divided by a constant.
-* `ContinuousOn.eqOn_of_eqOn_exp_comp` — on a preconnected set, a continuous lift along
-  `Complex.exp` is determined by its value at one point.
 * `AnalyticOnNhd.exists_eqOn_exp_comp_ball` — a function analytic and zero-free on an open disc
   `ball c R` admits an analytic logarithm on `ball c R` with prescribed value at the centre.
 * `AnalyticOnNhd.exists_eqOn_exp_comp_closedBall` — a function analytic and zero-free near a closed
@@ -127,28 +124,13 @@ private theorem differentiableAt_logBranch {a v : ℂ} (h : v / Complex.exp a �
     DifferentiableAt ℂ (logBranch a) v :=
   ((differentiableAt_id.div_const _).clog h).const_add _
 
-/-- **A continuous logarithm is locally a translate of the principal logarithm.** Near a point
-`x₀` at which `L` is continuous and `exp ∘ L` agrees with `g`, `L` is `L x₀` plus the principal
-logarithm of `g / exp (L x₀)`: continuity confines `L x - L x₀` to the strip of height `2 π` on
-which that branch inverts `Complex.exp`. -/
-theorem eventuallyEq_add_log_div_exp {X : Type*} [TopologicalSpace X] {L g : X → ℂ} {x₀ : X}
-    (hL : ContinuousAt L x₀) (hEq : ∀ᶠ x in nhds x₀, Complex.exp (L x) = g x) :
-    L =ᶠ[nhds x₀] fun x => L x₀ + Complex.log (g x / Complex.exp (L x₀)) := by
-  -- Continuity confines `L x - L x₀` to the strip where the branch based at `L x₀` inverts `exp`.
-  have hstrip : ∀ᶠ x in nhds x₀, |(L x - L x₀).im| < Real.pi :=
-    ((continuous_abs.comp Complex.continuous_im).continuousAt.comp
-      (hL.sub continuousAt_const)) (Iio_mem_nhds (by simp [Real.pi_pos]))
-  filter_upwards [hstrip, hEq] with x hx hgx
-  rw [← hgx, ← Complex.exp_sub,
-    Complex.log_exp (by linarith [(abs_lt.mp hx).1]) (abs_lt.mp hx).2.le]
-  ring
-
 /-- Near any point of an open set, a continuous branch `L` of `log ∘ g` coincides with the
-branch of the logarithm based at `L z₀`, composed with `g`. -/
+branch of the logarithm based at `L z₀`, composed with `g` (`TauCeti.eventuallyEq_add_log_div_exp`).
+-/
 private theorem eventuallyEq_logBranch_comp {U : Set ℂ} (hU : IsOpen U) {L g : ℂ → ℂ}
     (hL : ContinuousOn L U) (hEq : EqOn (Complex.exp ∘ L) g U) {z₀ : ℂ} (hz₀ : z₀ ∈ U) :
     L =ᶠ[nhds z₀] logBranch (L z₀) ∘ g :=
-  eventuallyEq_add_log_div_exp (hL.continuousAt (hU.mem_nhds hz₀))
+  eventuallyEq_add_log_div_exp (hL.continuousAt (hU.mem_nhds hz₀)).tendsto
     (Filter.eventually_of_mem (hU.mem_nhds hz₀) fun _ hz => hEq hz)
 
 /-- The value of `g` at `z₀`, translated by the branch based at `L z₀`, is `1`, which lies in the
@@ -305,16 +287,6 @@ theorem deriv_eq_logDeriv_of_eqOn_exp_comp {U : Set ℂ} (hUo : IsOpen U) {f g :
   rw [← (logDeriv_congr_nhds heq).eq_of_nhds, logDeriv_comp Complex.differentiableAt_exp hfz,
     Complex.logDeriv_exp]
   simp
-
-/-- **Uniqueness of continuous branches of the logarithm.** On a preconnected set `s`, two
-continuous maps `L₁, L₂ : X → ℂ` whose compositions with `Complex.exp` agree on `s` and that agree
-at one point `x₀ ∈ s` agree throughout `s`. -/
-theorem _root_.ContinuousOn.eqOn_of_eqOn_exp_comp {X : Type*} [TopologicalSpace X] {s : Set X}
-    {L₁ L₂ : X → ℂ} (hL₁ : ContinuousOn L₁ s) (hL₂ : ContinuousOn L₂ s) (hs : IsPreconnected s)
-    (heq : EqOn (Complex.exp ∘ L₁) (Complex.exp ∘ L₂) s) {x₀ : X} (hx₀ : x₀ ∈ s)
-    (hx₀_eq : L₁ x₀ = L₂ x₀) : EqOn L₁ L₂ s :=
-  Complex.isCoveringMap_exp.eqOn_of_comp_eqOn hs hL₁ hL₂ (fun _ hx ↦ Subtype.ext (heq hx))
-    hx₀ hx₀_eq
 
 /-- Reflecting `s` to the right of the line `re = a` does not change its distance to a point of
 that line. -/

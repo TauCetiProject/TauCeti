@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.Topology.Homotopy.Lifting
-import TauCeti.Analysis.Complex.BranchLogRoot
+import TauCeti.Analysis.Complex.ContinuousLog.Lift
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.ComplexLog
 
@@ -124,8 +124,9 @@ theorem branchLog_apply_self (hf : ∀ x, f x ≠ 0) (x₀ : M) :
 
 /-- The branch of the logarithm normalized at `x₀` is the only continuous logarithm of `f` with
 principal value at `x₀`. -/
-theorem coe_branchLog_eq (hf : ∀ x, f x ≠ 0) {x₀ : M} {g : M → ℂ} (hg : Continuous g)
+theorem coe_branchLog_eq {x₀ : M} {g : M → ℂ} (hg : Continuous g)
     (hexp : ∀ x, exp (g x) = f x) (h₀ : g x₀ = log (f x₀)) : ⇑(branchLog f x₀) = g := by
+  have hf (x : M) : f x ≠ 0 := hexp x ▸ Complex.exp_ne_zero (g x)
   have h := (existsUnique_lift f.contMDiff.continuous hf x₀).unique
     (y₁ := ⟨branchLog f x₀, (branchLog f x₀).contMDiff.continuous⟩)
     (y₂ := ⟨g, hg⟩) ⟨branchLog_apply_self hf x₀, funext (exp_branchLog_apply hf x₀)⟩
@@ -142,8 +143,8 @@ theorem branchLog_eq_zero_of_exists_eq_zero (h : ∃ x, f x = 0) (x₀ : M) :
 /-- The branch of the logarithm of the constant function `1` is `0`. -/
 @[simp]
 theorem branchLog_one (x₀ : M) : branchLog (1 : C^n⟮I, M; 𝓘(𝕜, ℂ), ℂ⟯) x₀ = 0 :=
-  ContMDiffMap.ext fun x ↦ congrFun (coe_branchLog_eq (f := 1) (by simp) continuous_const
-    (by simp) (by simp)) x
+  ContMDiffMap.ext fun x ↦ congrFun (coe_branchLog_eq (f := 1) continuous_const (by simp)
+    (by simp)) x
 
 /-- **The branch of the logarithm vanishes near a set where the function is `1`.** If `f` is `1`
 on a neighbourhood of a preconnected set `s` containing the base point, then the branch of its
