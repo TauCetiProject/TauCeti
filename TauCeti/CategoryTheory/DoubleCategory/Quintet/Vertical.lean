@@ -42,20 +42,6 @@ open scoped Bicategory
 
 variable (B : Type u) [Bicategory.{w, v} B] [Bicategory.Strict B]
 
-variable {B} {a b c : B}
-
-/-- Vertical pasting is horizontal composition of the reversed 2-cells. -/
-@[simp]
-theorem verticalCellEquiv_vComp {f f' : a ⟶ b} {g g' : b ⟶ c}
-    (α : (quintet B).Cell (𝟙 a) (𝟙 b) f f')
-    (β : (quintet B).Cell (𝟙 b) (𝟙 c) g g') :
-    verticalCellEquiv (f ≫ g) (f' ≫ g') ((quintet B).vComp α β) =
-      verticalCellEquiv f f' α ▷ g' ≫ f ◁ verticalCellEquiv g g' β := by
-  simp only [verticalCellEquiv_apply, cellEquiv_vComp]
-  bicategory
-
-variable (B)
-
 /-- Evaluate vertical globular quintet cells in the 2-cell dual. Both 1-cell composition
 and whiskering are preserved strictly. -/
 @[expose]
