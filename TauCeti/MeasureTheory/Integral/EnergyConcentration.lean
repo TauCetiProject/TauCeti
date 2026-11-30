@@ -107,6 +107,8 @@ to zero; when energy `δ` concentrates at every point of `Z`, both steps togethe
   converging locally uniformly off a finite set `Z`, along a subsequence the energies of small
   balls centred at the points of `Z` converge to the energy of the limit there plus masses, with
   no energy created.
+* `TauCeti.tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero`: the integral of an integrable
+  density over small punctured balls tends to zero.
 * `TauCeti.le_of_tendsto_setIntegral_ball`: the mass at a concentration point of threshold `δ` is
   at least `δ`.
 * `TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration`:
@@ -410,41 +412,49 @@ theorem coe_eq_setOf_forall_exists_lt_of_concentration
     exact ((hM (n k) (y k) (Set.mem_insert_of_mem _ (Set.mem_range_self k))).trans_lt hk).not_gt
       (hgy k)
 
+/-- **Energy of punctured balls of an integrable density.** If `f` is integrable on a punctured
+ball `B_r(z) \ {z}` with `r > 0`, then its integral over the punctured balls `B_ε(z) \ {z}` tends
+to zero as `ε → 0⁺`. -/
+theorem tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero {f : X → ℝ} {z : X} {r : ℝ}
+    (hr : 0 < r) (hf : IntegrableOn f (ball z r \ {z}) μ) :
+    Tendsto (fun ε ↦ ∫ y in ball z ε \ {z}, f y ∂μ) (𝓝[>] 0) (𝓝 0) := by
+  -- Dominated convergence for the indicators of the balls `B_ε(z)` on `B_r(z) \ {z}`.
+  have hlim : Tendsto (fun ε ↦ ∫ y in ball z r \ {z}, (ball z ε).indicator f y ∂μ) (𝓝[>] 0)
+      (𝓝 (∫ _ in ball z r \ {z}, (0 : ℝ) ∂μ)) :=
+    tendsto_integral_filter_of_dominated_convergence (fun y ↦ ‖f y‖)
+      (.of_forall fun _ ↦ hf.aestronglyMeasurable.indicator measurableSet_ball)
+      (.of_forall fun _ ↦ .of_forall fun y ↦ norm_indicator_le_norm_self _ _) hf.norm
+      (ae_restrict_of_forall_mem (measurableSet_ball.diff (measurableSet_singleton z))
+        fun y hy ↦ tendsto_const_nhds.congr' <| by
+          filter_upwards [Ioo_mem_nhdsGT (dist_pos.2 hy.2)] with ε hε
+          rw [indicator_of_notMem (fun h ↦ (mem_ball.1 h).not_ge hε.2.le)])
+  rw [integral_zero] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [Ioc_mem_nhdsGT hr] with ε hε
+  have hset : (ball z r \ {z}) ∩ ball z ε = ball z ε \ {z} := by
+    ext y
+    simp only [mem_inter_iff, Set.mem_sdiff, mem_singleton_iff]
+    exact ⟨fun h ↦ ⟨h.2, h.1.2⟩, fun h ↦ ⟨⟨ball_subset_ball hε.2 h.1, h.2⟩, h.1⟩⟩
+  rw [setIntegral_indicator measurableSet_ball, hset]
+
 /-- **Masses of energy concentration points.** Suppose that the energy of the balls about `z ∈ Ω`
 converges to a mass `m` plus the energy of a density `f` on the punctured ball, as in
 `TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le`. If energy at
 least `δ` concentrates at `z`, that is, for every `ε > 0` eventually `δ ≤ ∫_{B_ε(z) ∩ Ω} e n`, then
-`δ ≤ m`: the energy of `f` on the punctured balls tends to zero. -/
+`δ ≤ m`: the energy of `f` on the punctured balls tends to zero
+(`TauCeti.tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero`). -/
 theorem le_of_tendsto_setIntegral_ball {e : ℕ → X → ℝ} {f : X → ℝ} {z : X} {m r : ℝ}
     (hΩ : IsOpen Ω) (hz : z ∈ Ω) (hr : 0 < r) (hf : IntegrableOn f (ball z r \ {z}) μ)
     (hm : ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, e n y ∂μ) atTop
       (𝓝 (m + ∫ y in ball z ε \ {z}, f y ∂μ)))
     (hconc : ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, e n y ∂μ) : δ ≤ m := by
-  -- The energy of `f` on `B_ε(z) \ {z}` tends to zero, by dominated convergence.
-  have hzero : Tendsto (fun ε ↦ ∫ y in ball z ε \ {z}, f y ∂μ) (𝓝[>] 0) (𝓝 0) := by
-    have hlim : Tendsto (fun ε ↦ ∫ y in ball z r \ {z}, (ball z ε).indicator f y ∂μ) (𝓝[>] 0)
-        (𝓝 (∫ _ in ball z r \ {z}, (0 : ℝ) ∂μ)) :=
-      tendsto_integral_filter_of_dominated_convergence (fun y ↦ ‖f y‖)
-        (.of_forall fun _ ↦ hf.aestronglyMeasurable.indicator measurableSet_ball)
-        (.of_forall fun _ ↦ .of_forall fun y ↦ norm_indicator_le_norm_self _ _) hf.norm
-        (ae_restrict_of_forall_mem (measurableSet_ball.diff (measurableSet_singleton z))
-          fun y hy ↦ tendsto_const_nhds.congr' <| by
-            filter_upwards [Ioo_mem_nhdsGT (dist_pos.2 hy.2)] with ε hε
-            rw [indicator_of_notMem (fun h ↦ (mem_ball.1 h).not_ge hε.2.le)])
-    rw [integral_zero] at hlim
-    refine hlim.congr' ?_
-    filter_upwards [Ioc_mem_nhdsGT hr] with ε hε
-    have hset : (ball z r \ {z}) ∩ ball z ε = ball z ε \ {z} := by
-      ext y
-      simp only [mem_inter_iff, Set.mem_sdiff, mem_singleton_iff]
-      exact ⟨fun h ↦ ⟨h.2, h.1.2⟩, fun h ↦ ⟨⟨ball_subset_ball hε.2 h.1, h.2⟩, h.1⟩⟩
-    rw [setIntegral_indicator measurableSet_ball, hset]
   have hev : ∀ᶠ ε in 𝓝[>] (0 : ℝ), δ ≤ m + ∫ y in ball z ε \ {z}, f y ∂μ := by
     filter_upwards [hm, self_mem_nhdsWithin,
       nhdsWithin_le_nhds (eventually_closedBall_subset (hΩ.mem_nhds hz))] with ε hε hε0 hεΩ
     refine ge_of_tendsto hε ((hconc ε hε0).mono fun n hn ↦ ?_)
     rwa [inter_eq_left.2 (ball_subset_closedBall.trans hεΩ)] at hn
-  simpa using ge_of_tendsto (tendsto_const_nhds.add hzero) hev
+  simpa using ge_of_tendsto (tendsto_const_nhds.add
+    (tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero hr hf)) hev
 
 /-- **Energy masses only see the densities near the point.** If the energy of the balls about
 `z ∈ Ω` along `e'` converges to `m` plus the energy of `f'` on the punctured balls, the same holds

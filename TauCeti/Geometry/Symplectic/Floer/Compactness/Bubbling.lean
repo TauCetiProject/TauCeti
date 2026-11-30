@@ -109,7 +109,9 @@ in `TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold`.
   `TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration`
   applied to the energy densities, which are nonnegative because the structures are tamed.
 
-The bubbles at the points of `Z` and breaking along cylindrical ends are not treated here.
+Every point of `Z` carries a bubble, of area at most its mass, by
+`TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration`; breaking along cylindrical ends is not
+treated here.
 
 ## References
 
