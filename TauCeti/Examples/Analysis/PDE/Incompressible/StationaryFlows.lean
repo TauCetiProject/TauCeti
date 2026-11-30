@@ -36,8 +36,8 @@ the sign conventions for vorticity, and the interplay between the convective ter
 * The convective term, written with `fderiv`, vanishes for every `g`
   (`TauCeti.fderiv_comp_inner_smul_apply_self`); where `u` is not differentiable this only
   reflects the default value `0` of `fderiv`. Where `g` is differentiable, `u` is divergence-free
-  (`TauCeti.trace_fderiv_comp_inner_smul`). So for `g` of class `C¹`, `u` with zero pressure is a
-  classical stationary Euler solution.
+  (`TauCeti.trace_fderiv_comp_inner_smul_eq_zero`). So for `g` of class `C¹`, `u` with zero
+  pressure is a classical stationary Euler solution.
 * For unit vectors `w` and `v`, its vorticity `∂₁u₂ − ∂₂u₁ = ⟪∇u w, v⟫ − ⟪∇u v, w⟫` in the frame
   `(w, v)` is `−g'(⟪v, x⟫)` (`TauCeti.inner_fderiv_comp_inner_smul_sub`); on `ℝ²`, `ω = −g'(x₂)`.
 * Its flow map is `X(α, t) = α + t g(⟪v, α⟫) w`, on `ℝ²` the map `(α₁ + t g(α₂), α₂)`
@@ -60,7 +60,7 @@ Euler momentum equation with `p = −‖L x‖² / 2`
 incompressible exactly when `L` has trace zero. On `ℝ³` the strain field
 `TauCeti.strainField γ₁ γ₂`, `u = (−γ₁x₁, −γ₂x₂, (γ₁ + γ₂)x₃)`, is linear
 (`TauCeti.strainField_eq_toEuclideanCLM`), trace-free and self-adjoint
-(`TauCeti.trace_fderiv_strainField`, `TauCeti.isSelfAdjoint_fderiv_strainField`), and since
+(`TauCeti.trace_fderiv_strainField_eq_zero`, `TauCeti.isSelfAdjoint_fderiv_strainField`), and since
 `Δu = 0` it solves the Navier–Stokes equations `(u·∇)u + ∇p = νΔu` for every viscosity `ν`, with
 `p = −½(γ₁²x₁² + γ₂²x₂² + (γ₁ + γ₂)²x₃²)`
 (`TauCeti.fderiv_strainField_apply_self_add_gradient_eq_smul_laplacian`).
@@ -69,8 +69,8 @@ incompressible exactly when `L` has trace zero. On `ℝ³` the strain field
 `u = (A sin x₃ + C cos x₂, B sin x₁ + A cos x₃, C sin x₂ + B cos x₁)`, is its own curl: the
 antisymmetric part of its derivative is `∇u h − (∇u)† h = u × h`
 (`TauCeti.fderiv_abcField_sub_adjoint_apply`). It is divergence-free
-(`TauCeti.trace_fderiv_abcField`), and with `p = −‖u‖² / 2` it is a stationary Euler solution
-(`TauCeti.fderiv_abcField_apply_self_add_gradient_eq_zero`). It also satisfies `Δu = −u`
+(`TauCeti.trace_fderiv_abcField_eq_zero`), and with `p = −‖u‖² / 2` it is a stationary Euler
+solution (`TauCeti.fderiv_abcField_apply_self_add_gradient_eq_zero`). It also satisfies `Δu = −u`
 (`TauCeti.laplacian_abcField`), and a divergence-free stationary Euler solution with `Δu = −μ u`
 decays into a Navier–Stokes solution `(e^{−νμt} u, e^{−2νμt} p)`
 (`TauCeti.deriv_add_fderiv_add_gradient_eq_smul_laplacian_of_laplacian_eq_neg_smul`); for the ABC
@@ -107,7 +107,7 @@ theorem fderiv_comp_inner_smul_apply_self (hvw : ⟪v, w⟫_ℝ = 0) (x : E) :
 
 /-- **A shear flow is divergence-free.** If `⟪v, w⟫ = 0` and `g` is differentiable at `⟪v, x⟫`,
 the shear flow `y ↦ g ⟪v, y⟫ • w` has trace-free derivative at `x`. -/
-theorem trace_fderiv_comp_inner_smul [FiniteDimensional ℝ E] (hvw : ⟪v, w⟫_ℝ = 0) {x : E}
+theorem trace_fderiv_comp_inner_smul_eq_zero [FiniteDimensional ℝ E] (hvw : ⟪v, w⟫_ℝ = 0) {x : E}
     (hg : DifferentiableAt ℝ g ⟪v, x⟫_ℝ) :
     LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ g ⟪v, y⟫_ℝ • w) x) = 0 := by
   rw [trace_fderiv_smul_const (χ := fun y ↦ g ⟪v, y⟫_ℝ)
@@ -219,7 +219,7 @@ theorem isSelfAdjoint_fderiv_strainField (γ₁ γ₂ : ℝ) (x : EuclideanSpace
 
 /-- **The strain flow is divergence-free**: its derivative has trace
 `−γ₁ − γ₂ + (γ₁ + γ₂) = 0`. -/
-theorem trace_fderiv_strainField (γ₁ γ₂ : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
+theorem trace_fderiv_strainField_eq_zero (γ₁ γ₂ : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
     LinearMap.trace ℝ (EuclideanSpace ℝ (Fin 3)) (fderiv ℝ (strainField γ₁ γ₂) x) = 0 := by
   rw [strainField_eq_toEuclideanCLM, ContinuousLinearMap.fderiv,
     LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun (Fin 3) ℝ)]
@@ -312,7 +312,7 @@ theorem fderiv_abcField_apply (A B C : ℝ) (x h : EuclideanSpace ℝ (Fin 3)) :
   fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, sub_eq_add_neg]
 
 /-- **The ABC field is divergence-free.** -/
-theorem trace_fderiv_abcField (A B C : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
+theorem trace_fderiv_abcField_eq_zero (A B C : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
     LinearMap.trace ℝ (EuclideanSpace ℝ (Fin 3)) (fderiv ℝ (abcField A B C) x) = 0 := by
   rw [LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun (Fin 3) ℝ)]
   simp [Fin.sum_univ_three, fderiv_abcField_apply, EuclideanSpace.inner_single_left]
@@ -357,7 +357,8 @@ theorem fderiv_abcField_apply_self_add_gradient_eq_zero (A B C : ℝ)
 
 /-- **The decaying ABC flow solves the Navier–Stokes equations.** For every viscosity `ν`, the
 velocity `U t = e^{−νt} u` with pressure `P t = −e^{−2νt} ‖u‖² / 2`, where `u` is the ABC field,
-satisfies `∂ₜU + (U·∇)U + ∇P = νΔU`; it is divergence-free by `TauCeti.trace_fderiv_abcField`. -/
+satisfies `∂ₜU + (U·∇)U + ∇P = νΔU`; it is divergence-free by
+`TauCeti.trace_fderiv_abcField_eq_zero`. -/
 theorem deriv_add_fderiv_abcField_add_gradient_eq_smul_laplacian (A B C ν t : ℝ)
     (x : EuclideanSpace ℝ (Fin 3)) :
     deriv (fun s ↦ exp (-(ν * s)) • abcField A B C x) t +
