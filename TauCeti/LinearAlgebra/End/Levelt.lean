@@ -402,7 +402,7 @@ theorem exists_eq_smul_of_levelt_conj_eq {n : Type*} [Fintype n] [DecidableEq n]
       hr (commute A hA) (commute B hB)
   have hscalar : T.val = a • (1 : Matrix n n K) := by
     apply Matrix.toLin'.injective
-    simpa only [map_smul, Matrix.toLin'_one] using ha
+    simpa only [map_smul, Matrix.mulVecLin_one] using ha
   by_cases hzero : a = 0
   · have hu : IsUnit (0 : Matrix n n K) := by
       simpa only [hscalar, hzero, zero_smul] using T.isUnit

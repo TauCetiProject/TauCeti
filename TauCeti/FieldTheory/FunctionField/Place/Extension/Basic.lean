@@ -992,7 +992,7 @@ private theorem exists_valuation_sum_eq {e : ℕ} (A : Fin e → F')
         apply hj.2
         apply Fin.ext
         have hmod := congrArg (· % (e : ℤ)) hcontra
-        simpa only [Int.mul_add_emod_self_left, ← Int.natCast_mod,
+        simpa only [Int.mul_add_emod_self_left, ← Int.natCast_emod,
           Nat.mod_eq_of_lt j.isLt, Nat.mod_eq_of_lt j₀.isLt, Int.natCast_inj] using hmod
       have hge := hj₀ j (by simp [hJdef, hAj])
       apply (Valuation.ord_lt_ord_iff_valuation_gt P'.valuation
@@ -1179,7 +1179,7 @@ theorem linearIndependent_mul_pow_of_linearIndependent_residue {ι : Type*}
     LinearIndependent F fun p : ι × Fin (ramificationIdx F P') ↦ (s p.1 : F') * t ^ (p.2 : ℕ) := by
   classical
   -- A finite subfamily of products uses only finitely many elements of the residue family.
-  rw [linearIndependent_iff_finset_linearIndependent]
+  rw [linearIndependent_iff_linearIndepOn_finset]
   intro S
   let I := S.image Prod.fst
   have hI := linearIndependent_mul_pow_of_linearIndependent_residue_finite k F P'
@@ -1318,7 +1318,7 @@ theorem linearIndependent_of_ord_neg_of_restrict_eq {ι : Type*} {P₁ : Place k
     (hreg : ∀ i j, i ≠ j → 0 ≤ (P i).ord (z j)) :
     LinearIndependent F₁ z := by
   classical
-  rw [linearIndependent_iff_finset_linearIndependent]
+  rw [linearIndependent_iff_linearIndepOn_finset]
   intro S
   -- Adjoin the distinguished index before applying the finite-family argument.
   let T := insert i₀ S

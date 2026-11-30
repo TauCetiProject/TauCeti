@@ -576,7 +576,7 @@ private theorem toMatrix_tetrahedronModeBasis :
     LinearMap.toMatrix tetrahedronModeBasis tetrahedronModeBasis tetrahedronSpringMatrix.toLin' =
       diagonal tetrahedronModeEigenvalue := by
   ext i j
-  rw [LinearMap.toMatrix_apply, toLin'_apply, tetrahedronSpringMatrix_mulVec_modeBasis, map_smul,
+  rw [LinearMap.toMatrix_apply, mulVecLin_apply, tetrahedronSpringMatrix_mulVec_modeBasis, map_smul,
     Module.Basis.repr_self]
   by_cases h : i = j <;> simp [h]
 
@@ -585,7 +585,7 @@ theorem charpoly_tetrahedronSpringMatrix :
     tetrahedronSpringMatrix.charpoly =
       Polynomial.X ^ 6 * (Polynomial.X + 2) ^ 2 * (Polynomial.X + 4) ^ 3 *
         (Polynomial.X + 8) := by
-  rw [← charpoly_toLin', ← LinearMap.charpoly_toMatrix _ tetrahedronModeBasis,
+  rw [← charpoly_mulVecLin, ← LinearMap.charpoly_toMatrix _ tetrahedronModeBasis,
     toMatrix_tetrahedronModeBasis, charpoly_diagonal]
   simp [Fin.prod_univ_succ, tetrahedronModeEigenvalue, map_ofNat Polynomial.C]
   ring
@@ -601,7 +601,7 @@ theorem finrank_eigenspace_tetrahedronSpringMatrix (μ : ℝ) :
   rw [← Matrix.toLin_toMatrix tetrahedronModeBasis tetrahedronModeBasis
       tetrahedronSpringMatrix.toLin', toMatrix_tetrahedronModeBasis,
     ← maxGenEigenspace_toLin_diagonal_eq_eigenspace, LinearMap.finrank_maxGenEigenspace_eq,
-    ← toMatrix_tetrahedronModeBasis, Matrix.toLin_toMatrix, charpoly_toLin',
+    ← toMatrix_tetrahedronModeBasis, Matrix.toLin_toMatrix, charpoly_mulVecLin,
     charpoly_tetrahedronSpringMatrix, ← Polynomial.count_roots]
   have hX : (Polynomial.X ^ 6 * (Polynomial.X + 2) ^ 2 * (Polynomial.X + 4) ^ 3 *
       (Polynomial.X + 8) : Polynomial ℝ) = (Polynomial.X - Polynomial.C 0) ^ 6 *
@@ -623,7 +623,7 @@ private theorem mem_eigenspace_iff_affineFieldEquiv (μ : ℝ) (t : Fin 3 → �
         Module.End.eigenspace tetrahedronSpringMatrix.toLin' μ ↔
       μ • t = 0 ∧
         (-2 : ℝ) • (A + Aᵀ) + (2 : ℝ) • diagonal A.diag - (2 * A.trace) • 1 = μ • A := by
-  rw [Module.End.mem_eigenspace_iff, toLin'_apply,
+  rw [Module.End.mem_eigenspace_iff, mulVecLin_apply,
     tetrahedronSpringMatrix_mulVec_affineFieldEquiv, ← map_smul,
     tetrahedronAffineFieldEquiv.injective.eq_iff, Prod.smul_mk, Prod.mk.injEq, eq_comm (a := 0)]
 
@@ -691,7 +691,7 @@ theorem sup_eigenspace_tetrahedronSpringMatrix_eq_top :
   rintro _ ⟨m, rfl⟩
   have hm : tetrahedronModeBasis m ∈
       Module.End.eigenspace tetrahedronSpringMatrix.toLin' (tetrahedronModeEigenvalue m) := by
-    rw [Module.End.mem_eigenspace_iff, toLin'_apply, tetrahedronSpringMatrix_mulVec_modeBasis]
+    rw [Module.End.mem_eigenspace_iff, mulVecLin_apply, tetrahedronSpringMatrix_mulVec_modeBasis]
   obtain h | h | h | h : tetrahedronModeEigenvalue m = 0 ∨ tetrahedronModeEigenvalue m = -2 ∨
       tetrahedronModeEigenvalue m = -4 ∨ tetrahedronModeEigenvalue m = -8 := by
     fin_cases m <;> simp [tetrahedronModeEigenvalue]
@@ -774,7 +774,7 @@ theorem eq_normalModeMotion_tetrahedronSpringMatrix {κ m : ℝ} (hκm : 0 ≤ �
   have key {μ ω : ℝ} {v : Fin 4 × Fin 3 → ℝ}
       (hv : v ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' μ)
       (hω : ω ^ 2 = -(κ / (2 * m) * μ)) : A v = -(ω ^ 2) • v := by
-    rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hv
+    rw [Module.End.mem_eigenspace_iff, mulVecLin_apply] at hv
     rw [hA, hv, smul_smul, hω, neg_neg]
   obtain ⟨h₁, h₂, h₃⟩ := sq_frequencies_tetrahedron hκm
   have h := eq_sum_normalModeMotion (A := A) (ω := ![0, √(κ / m), √(2 * κ / m), 2 * √(κ / m)])

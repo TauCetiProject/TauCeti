@@ -121,7 +121,7 @@ theorem convex_stateSpace : Convex ℝ (stateSpace e) := by
 /-- The state space is weak-* closed. -/
 theorem isClosed_stateSpace : IsClosed (stateSpace e) :=
   (isClosed_monotone.preimage coeFn_continuous).inter
-    (isClosed_eq (eval_continuous e) continuous_const)
+    (isClosed_eq (continuous_eval e) continuous_const)
 
 /-- **Pullback of states.** Composing a state of `F` with a monotone continuous linear map
 `T : E →L[ℝ] F` sending `e` to `f` gives a state of `E`. For the inclusion of a subspace

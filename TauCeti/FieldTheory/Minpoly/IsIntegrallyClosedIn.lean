@@ -156,7 +156,7 @@ theorem linearIndependent_algebraMap_comp_of_isIntegrallyClosedIn
     (hex : IsIntegrallyClosedIn k F) {ι : Type*} {v : ι → k'}
     (hsep : ∀ i, IsSeparable k (v i)) (hv : LinearIndependent k v) :
     LinearIndependent F (algebraMap k' E ∘ v) := by
-  rw [linearIndependent_iff_finset_linearIndependent]
+  rw [linearIndependent_iff_linearIndepOn_finset]
   intro s
   let K₀ : IntermediateField k E :=
     adjoin k (Set.range fun i : s ↦ algebraMap k' E (v i))

@@ -52,7 +52,7 @@ variable {R : Type*} [CommSemiring R]
 automorphism. It multiplies the coefficient of `Xⁿ` by `a ^ n`, and the automorphisms for `a`
 and `b` compose to the one for `a * b`. -/
 noncomputable def rescale : Rˣ →* (R⸨X⸩ ≃ₐ[R] R⸨X⸩) where
-  toFun a := .ofRingEquiv
+  toFun a := .ofCommutes
     (f := @AlgEquiv.toRingEquiv _ _ _ _ _ _
       (HahnSeries.instAlgebra (Γ := ℤ)) (HahnSeries.instAlgebra (Γ := ℤ))
       (twistEquiv (zpowersHom Rˣ a))) fun r ↦ by

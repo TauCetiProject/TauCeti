@@ -41,7 +41,7 @@ theorem exists_semiconjBy_of_isIdempotentElem {p q : Matrix n n K} (hp : IsIdemp
     rw [← MulEquiv.trans_apply, MulEquiv.apply_symm_apply] at this
     rw [mulVecLin_apply, ← this, LinearEquiv.coe_toLinearMap]
   refine ⟨g, toLin'.injective ?_⟩
-  rw [toLin'_mul, toLin'_mul, toLin'_apply', toLin'_apply', toLin'_apply', hg]
+  rw [mulVecLin_mul, mulVecLin_mul, toLin'_apply', toLin'_apply', toLin'_apply', hg]
   exact he
 
 end Matrix

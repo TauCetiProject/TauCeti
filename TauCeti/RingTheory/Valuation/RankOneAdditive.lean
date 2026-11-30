@@ -44,7 +44,7 @@ theorem normAddValuation_apply (x : R) :
     v.normAddValuation x =
       WithZero.negLog (Real.expOrderMonoidIsoWithZero.symm (RankLeOne.hom' v (v.restrict x))) := by
   simp only [normAddValuation, addVal_apply, map_apply, OrderMonoidWithZeroHom.comp_apply,
-    OrderMonoidWithZeroHom.coe_toOrderMonoidWithZeroHom, OrderMonoidWithZeroHom.coe_mk]
+    OrderMonoidWithZeroHom.coe_ofClass, OrderMonoidWithZeroHom.coe_mk]
 
 variable {v} in
 /-- The real additive valuation is infinite exactly on the support of the valuation. -/

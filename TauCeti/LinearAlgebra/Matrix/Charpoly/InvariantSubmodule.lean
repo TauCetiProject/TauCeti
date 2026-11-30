@@ -44,7 +44,7 @@ theorem not_irreducible_charpoly_of_isotropic {J g : Matrix n n K} (hJ : J ≠ 0
     {W : Submodule K (n → K)} (hbot : W ≠ ⊥)
     (hiso : ∀ x ∈ W, ∀ y ∈ W, star x ⬝ᵥ J *ᵥ y = 0) (hg : ∀ x ∈ W, g *ᵥ x ∈ W) :
     ¬ Irreducible g.charpoly := by
-  rw [← charpoly_toLin']
+  rw [← charpoly_mulVecLin]
   refine LinearMap.not_irreducible_charpoly_of_le_comap _ (W := W) hg hbot fun htop ↦ hJ ?_
   ext a b
   simpa [← Pi.single_star, single_dotProduct, mulVec_single_one] using

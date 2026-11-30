@@ -110,7 +110,7 @@ theorem prod_toMvPowerSeries (hg : LinearIndependent R g) (σ : Type*) [Fintype 
     LinearIndependent R fun j : σ → J ↦ ∏ s, (g (j s)).toMvPowerSeries s := by
   classical
   -- A finite subfamily only involves the finitely many series indexed by the values in `T`.
-  rw [linearIndependent_iff_finset_linearIndependent]
+  rw [linearIndependent_iff_linearIndepOn_finset]
   intro S
   let T : Finset J := S.biUnion fun j ↦ Finset.univ.image j
   have hT (j : S) (s : σ) : (j : σ → J) s ∈ T :=
