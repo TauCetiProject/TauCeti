@@ -180,12 +180,9 @@ theorem IsMarkovChain.map_prefix_succ_eq_compProd (h : IsMarkovChain ℱ X κ μ
       (h.adapted i).mono (ℱ.mono (Fin.is_le i)) le_rfl) hA
   have hc := h.condExp_indicator_add n 1 hC
   simp only [pow_one] at hc
-  have heq := μ.map_restrict_apply_eq_comp_of_condExp_indicator (ℱ.le n) hs hC
-    (hX n).aemeasurable (hX (n + 1)).aemeasurable ((hX (n + 1) hC).nullMeasurableSet)
+  exact μ.measure_inter_preimage_eq_setLIntegral_of_condExp_indicator (ℱ.le n) hs
+    (hX (n + 1) hC).nullMeasurableSet
     (measure_ne_top _ _) (.of_forall fun _ => measure_ne_top _ _) (ae_restrict_of_ae hc)
-  rw [Measure.map_apply (hX (n + 1)) hC, Measure.restrict_apply (hX (n + 1) hC),
-    Measure.bind_apply hC κ.aemeasurable, lintegral_map (κ.measurable_coe hC) (hX n)] at heq
-  simpa only [Set.inter_comm] using heq
 
 /-- The finite-prefix recursion gives the Markov property for the history filtration. -/
 private theorem isMarkovChain_of_prefix_recursion [IsFiniteMeasure μ]

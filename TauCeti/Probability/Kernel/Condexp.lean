@@ -26,6 +26,56 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
+/-- For maps almost everywhere measurable under `μ.restrict A` and a measurable event `B`,
+equality of the restricted pushforward and kernel mixture on `B` is equivalent to an
+integral formula for the mass of `A ∩ Y ⁻¹' B`. -/
+theorem map_restrict_apply_eq_comp_iff_measure_inter
+    {Ω α β : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure Ω) {κ : Kernel α β} {X : Ω → α} {Y : Ω → β}
+    {A : Set Ω} {B : Set β} (hB : MeasurableSet B)
+    (hX : AEMeasurable X (μ.restrict A)) (hY : AEMeasurable Y (μ.restrict A)) :
+    (μ.restrict A).map Y B = (κ ∘ₘ (μ.restrict A).map X) B ↔
+      μ (A ∩ Y ⁻¹' B) = ∫⁻ ω in A, κ (X ω) B ∂μ := by
+  have hmap : (μ.restrict A).map Y B = μ (A ∩ Y ⁻¹' B) := calc
+    _ = μ.restrict A (Y ⁻¹' B) := map_apply_of_aemeasurable hY hB
+    _ = _ := by simpa only [inter_comm] using restrict_apply₀ (hY.nullMeasurableSet_preimage hB)
+  have hcomp : (κ ∘ₘ (μ.restrict A).map X) B = ∫⁻ ω in A, κ (X ω) B ∂μ := calc
+    _ = ∫⁻ x, κ x B ∂(μ.restrict A).map X := bind_apply hB κ.aemeasurable
+    _ = _ := lintegral_map' (κ.measurable_coe hB).aemeasurable hX
+  rw [hmap, hcomp]
+
+/-- Suppose the trim of `μ` to `m` is σ-finite and `A` is `m`-measurable. If the conditional
+probability of `Y ⁻¹' B` given `m` equals the real-valued kernel mass of `B` almost everywhere
+on `A`, integrating the kernel mass over `A` gives the mass of `A ∩ Y ⁻¹' B`. The preimage
+must be null measurable with finite mass, and the kernel mass must be finite almost everywhere
+on `A`. -/
+theorem measure_inter_preimage_eq_setLIntegral_of_condExp_indicator
+    {Ω α β : Type*} {m mΩ : MeasurableSpace Ω} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure Ω) {κ : Kernel α β} {X : Ω → α} {Y : Ω → β}
+    (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+    {A : Set Ω} (hA : MeasurableSet[m] A) {B : Set β}
+    (hYB : NullMeasurableSet (Y ⁻¹' B) μ) (hμYB : μ (Y ⁻¹' B) ≠ ∞)
+    (hκB : ∀ᵐ ω ∂μ.restrict A, κ (X ω) B ≠ ∞)
+    (h : μ[(Y ⁻¹' B).indicator (fun _ => (1 : ℝ)) | m] =ᵐ[μ.restrict A]
+      fun ω => (κ (X ω)).real B) :
+    μ (A ∩ Y ⁻¹' B) = ∫⁻ ω in A, κ (X ω) B ∂μ := by
+  have hi : Integrable ((Y ⁻¹' B).indicator (fun _ => (1 : ℝ))) μ :=
+    (integrable_indicator_iff₀ hYB).2 (integrableOn_const hμYB)
+  have hκi : Integrable (fun ω => (κ (X ω)).real B) (μ.restrict A) :=
+    integrable_condExp.integrableOn.congr h
+  have hYBA := hYB.mono (restrict_le_self (s := A))
+  calc
+    _ = μ.restrict A (Y ⁻¹' B) := by simpa only [inter_comm] using (restrict_apply₀ hYBA).symm
+    _ = ENNReal.ofReal (∫ ω in A, (Y ⁻¹' B).indicator (fun _ => (1 : ℝ)) ω ∂μ) := by
+      rw [integral_indicator₀ hYBA,
+        ofReal_setIntegral_one_of_measure_ne_top (ne_top_of_le_ne_top hμYB (restrict_le_self _))]
+    _ = ENNReal.ofReal (∫ ω in A, (κ (X ω)).real B ∂μ) :=
+      congrArg ENNReal.ofReal ((setIntegral_condExp hm hi hA).symm.trans (integral_congr_ae h))
+    _ = ∫⁻ ω in A, ENNReal.ofReal ((κ (X ω)).real B) ∂μ :=
+      ofReal_integral_eq_lintegral_ofReal hκi (.of_forall fun _ => ENNReal.toReal_nonneg)
+    _ = ∫⁻ ω in A, κ (X ω) B ∂μ :=
+      lintegral_congr_ae (hκB.mono fun _ hω => ENNReal.ofReal_toReal hω)
+
 /-- Let `A` be `m`-measurable, let `B` be measurable, and suppose the trim of `μ` to `m` is
 σ-finite. If the conditional probability of `Y ⁻¹' B` given `m` agrees almost everywhere
 under `μ.restrict A` with the real-valued mass `(κ (X ω)).real B`, the restricted law of
@@ -43,34 +93,17 @@ theorem map_restrict_apply_eq_comp_of_condExp_indicator
     (hκB : ∀ᵐ ω ∂μ.restrict A, κ (X ω) B ≠ ∞)
     (h : μ[(Y ⁻¹' B).indicator (fun _ => (1 : ℝ)) | m] =ᵐ[μ.restrict A]
       fun ω => (κ (X ω)).real B) :
-    (μ.restrict A).map Y B = (κ ∘ₘ (μ.restrict A).map X) B := by
-  have hi : Integrable ((Y ⁻¹' B).indicator (fun _ => (1 : ℝ))) μ :=
-    (integrable_indicator_iff₀ hYB).2 (integrableOn_const hμYB)
-  have hκi : Integrable (fun ω => (κ (X ω)).real B) (μ.restrict A) :=
-    integrable_condExp.integrableOn.congr h
-  calc
-    _ = μ.restrict A (Y ⁻¹' B) := map_apply_of_aemeasurable hY hB
-    _ = ENNReal.ofReal (∫ ω in A, (Y ⁻¹' B).indicator (fun _ => (1 : ℝ)) ω ∂μ) := by
-      rw [integral_indicator₀ (hY.nullMeasurableSet_preimage hB),
-        ofReal_setIntegral_one_of_measure_ne_top (ne_top_of_le_ne_top hμYB (restrict_le_self _))]
-    _ = ENNReal.ofReal (∫ ω in A, (κ (X ω)).real B ∂μ) :=
-      congrArg ENNReal.ofReal ((setIntegral_condExp hm hi hA).symm.trans (integral_congr_ae h))
-    _ = ∫⁻ ω in A, ENNReal.ofReal ((κ (X ω)).real B) ∂μ :=
-      ofReal_integral_eq_lintegral_ofReal hκi (.of_forall fun _ => ENNReal.toReal_nonneg)
-    _ = ∫⁻ ω in A, κ (X ω) B ∂μ :=
-      lintegral_congr_ae (hκB.mono fun _ hω => ENNReal.ofReal_toReal hω)
-    _ = ∫⁻ x, κ x B ∂(μ.restrict A).map X :=
-      (lintegral_map' (κ.measurable_coe hB).aemeasurable hX).symm
-    _ = _ := (bind_apply hB κ.aemeasurable).symm
+    (μ.restrict A).map Y B = (κ ∘ₘ (μ.restrict A).map X) B :=
+  (μ.map_restrict_apply_eq_comp_iff_measure_inter hB hX hY).mpr
+    (μ.measure_inter_preimage_eq_setLIntegral_of_condExp_indicator hm hA hYB hμYB hκB h)
 
+-- The proof generalizes pi's original `IsMarkovChain.condExp_processShift` in
+-- `TauCeti/Probability/MarkovChain/Filtered/Path.lean`.
 /-- Suppose the trim of `μ` to `m` is σ-finite, `Y` is `μ`-almost everywhere measurable,
 and `X` agrees `μ`-almost everywhere with an `m`-measurable map. If on every `m`-measurable
 event the restricted law of `Y` is obtained by applying `κ` to the restricted law of `X`,
 then the conditional expectation of an integrable test of `Y` agrees `μ`-almost everywhere
-with the integral of that test against `κ (X ω)`.
-
-This generalizes pi's proof of `IsMarkovChain.condExp_processShift` in
-`TauCeti/Probability/MarkovChain/Filtered/Path.lean`. -/
+with the integral of that test against `κ (X ω)`. -/
 theorem condExp_ae_eq_integral_of_map_restrict_eq_comp
     {Ω α β E : Type*} {m mΩ : MeasurableSpace Ω} [MeasurableSpace α] [MeasurableSpace β]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]

@@ -78,12 +78,9 @@ theorem measure_inter_processShift_preimage (h : IsMarkovChain ℱ X κ μ) (n :
     μ (A ∩ processShift X n ⁻¹' B) =
       ∫⁻ ω in A, κ.markovChainKernel (X n ω) B ∂μ := by
   have hshift := measurable_processShift (fun _ => h.adapted.measurable) (m := n)
-  have heq := congrArg (fun ν : Measure (ℕ → S) => ν B)
-    (h.map_processShift_restrict n hA)
-  rw [Measure.map_apply hshift hB, Measure.restrict_apply (hshift hB),
-    Measure.markovChainLaw_eq_comp, Measure.bind_apply hB κ.markovChainKernel.aemeasurable,
-    lintegral_map (Kernel.measurable_coe _ hB) h.adapted.measurable] at heq
-  simpa only [Set.inter_comm] using heq
+  apply (μ.map_restrict_apply_eq_comp_iff_measure_inter hB
+    h.adapted.measurable.aemeasurable hshift.aemeasurable).mp
+  rw [h.map_processShift_restrict n hA, Measure.markovChainLaw_eq_comp]
 
 /-- The conditional expectation of a function integrable under the law of the whole future,
 relative to the filtration in the Markov hypothesis. -/
