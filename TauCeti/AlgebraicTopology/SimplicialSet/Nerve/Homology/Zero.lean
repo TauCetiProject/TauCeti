@@ -172,4 +172,57 @@ lemma categoryHomology₀ConstIsoOfIsConnected_inv [IsConnected C] (X : A) (c : 
   rw [← cancel_mono (categoryHomology₀ConstIsoOfIsConnected C X).hom, Iso.inv_hom_id,
     ιCategoryHomology₀_constIsoOfIsConnected_hom]
 
+section Augmentation
+
+section
+
+omit [CategoryWithHomology A]
+
+/-- The augmentation `(categoryChainComplex M).X 0 ⟶ colimit M` of the category chain complex: on
+the summand `M.obj X` of an object `X` it is the colimit insertion `colimit.ι M X`. -/
+def categoryChainComplexε (M : C ⥤ A) [HasColimit M] :
+    (categoryChainComplex M).X 0 ⟶ colimit M :=
+  descCategoryChainComplex₀ M (colimit.ι M)
+
+@[reassoc (attr := simp)]
+lemma ιCategoryChainComplex₀_categoryChainComplexε (M : C ⥤ A) [HasColimit M] (X : C) :
+    ιCategoryChainComplex₀ M X ≫ categoryChainComplexε M = colimit.ι M X :=
+  ιCategoryChainComplex₀_desc₀ _ _ _
+
+@[reassoc (attr := simp)]
+lemma d_categoryChainComplexε (M : C ⥤ A) [HasColimit M] :
+    (categoryChainComplex M).d 1 0 ≫ categoryChainComplexε M = 0 :=
+  d_descCategoryChainComplex₀_cocone M (colimit.cocone M)
+
+/-- The augmentation is natural in the coefficients. -/
+@[reassoc (attr := simp)]
+lemma categoryChainComplexMap_f_zero_categoryChainComplexε {M N : C ⥤ A} [HasColimit M]
+    [HasColimit N] (α : M ⟶ N) :
+    (categoryChainComplexMap α).f 0 ≫ categoryChainComplexε N =
+      categoryChainComplexε M ≫ colimMap α :=
+  categoryChainComplex₀_hom_ext fun X ↦ by simp
+
+end
+
+/-- The augmentation is the quotient map to `H₀(C, M)` followed by `H₀(C, M) ≅ colimit M`. -/
+lemma πCategoryHomology₀_categoryHomology₀IsoColimit_hom (M : C ⥤ A) [HasColimit M] :
+    πCategoryHomology₀ M ≫ (categoryHomology₀IsoColimit M).hom = categoryChainComplexε M :=
+  categoryChainComplex₀_hom_ext fun X ↦ by simp
+
+instance (M : C ⥤ A) [HasColimit M] : Epi (categoryChainComplexε M) := by
+  rw [← πCategoryHomology₀_categoryHomology₀IsoColimit_hom]
+  infer_instance
+
+/-- The augmented degree-zero part `C₁ ⟶ C₀ ⟶ colimit M` of the category chain complex is exact:
+`colimit M` is the cokernel of `(categoryChainComplex M).d 1 0`. -/
+lemma exact_categoryChainComplexε (M : C ⥤ A) [HasColimit M] :
+    (ShortComplex.mk _ _ (d_categoryChainComplexε M)).Exact := by
+  refine ShortComplex.exact_of_g_is_cokernel _ <| IsColimit.ofIsoColimit
+    ((categoryChainComplex M).opcyclesIsCokernel 1 0 (by simp))
+    (Cofork.ext ((categoryChainComplex M).isoHomologyι₀.symm ≪≫ categoryHomology₀IsoColimit M) ?_)
+  dsimp
+  rw [← πCategoryHomology₀_categoryHomology₀IsoColimit_hom, πCategoryHomology₀_def, assoc]
+
+end Augmentation
+
 end TauCeti
