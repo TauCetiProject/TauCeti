@@ -19,7 +19,8 @@ of their squared distances to any third point: the triangle inequality through `
 `(x + y) ^ 2 ≤ 2 (x ^ 2 + y ^ 2)`; likewise the squared norm of a sum of three vectors is at most
 three times the sum of their squared norms. The extended norm satisfies the triangle inequality
 `‖u - w‖ₑ ≤ ‖u - v‖ₑ + ‖v - w‖ₑ`, membership in an open ball of extended radius is an
-extended-norm bound, and `‖x‖ₑ < ENNReal.ofReal r` exactly when `‖x‖ < r`. Through the point
+extended-norm bound, and `‖x‖ₑ < ENNReal.ofReal r` exactly when `‖x‖ < r`. For `g > 0`, a radius
+`r ≥ 0` is at most `ENNReal.ofReal g / ‖ψ‖ₑ` exactly when `r * ‖ψ‖ ≤ g`. Through the point
 `b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by `2 / c * r + 2 ‖b‖²`. The
 reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most `1`.
 
@@ -72,6 +73,8 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `TauCeti.eNorm_sub_le_eNorm_sub_add_eNorm_sub` -- the triangle inequality for the extended norm.
 * `TauCeti.mem_eball_iff_eNorm` -- `b ∈ eball a r ↔ ‖b - a‖ₑ < r`.
 * `TauCeti.eNorm_lt_ofReal_iff` -- `‖x‖ₑ < ENNReal.ofReal r ↔ ‖x‖ < r`.
+* `TauCeti.coe_le_ofReal_div_enorm_iff` -- `r ≤ ENNReal.ofReal g / ‖ψ‖ₑ ↔ r * ‖ψ‖ ≤ g` for
+  `g > 0`.
 * `TauCeti.norm_sq_le_of_mul_norm_sub_sq_le` -- `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by
   `2 / c * r + 2 ‖b‖²`.
 * `TauCeti.inv_one_add_norm_sub_sq_le_one` -- the reciprocal transform of a squared distance is at
@@ -168,6 +171,15 @@ theorem mem_eball_iff_eNorm {E : Type*} [SeminormedAddCommGroup E] {a b : E} {r 
 theorem eNorm_lt_ofReal_iff {E : Type*} [SeminormedAddGroup E] {x : E} {r : ℝ} :
     ‖x‖ₑ < ENNReal.ofReal r ↔ ‖x‖ < r := by
   simpa using edist_lt_ofReal (x := x) (y := 0)
+
+/-- For `g > 0`, a radius `r` is at most `ENNReal.ofReal g / ‖ψ‖ₑ` exactly when `r * ‖ψ‖ ≤ g`;
+a vector `ψ` of norm zero gives the bound `⊤`. -/
+theorem coe_le_ofReal_div_enorm_iff {E : Type*} [SeminormedAddGroup E] {g : ℝ} (hg : 0 < g)
+    (r : ℝ≥0) (ψ : E) :
+    (r : ℝ≥0∞) ≤ ENNReal.ofReal g / ‖ψ‖ₑ ↔ r * ‖ψ‖ ≤ g := by
+  rw [ENNReal.le_div_iff_mul_le (by simp [hg]) (by simp),
+    ENNReal.le_ofReal_iff_toReal_le (by finiteness) hg.le]
+  simp
 
 /-- If `c ‖a - b‖² ≤ r` with `c > 0`, then `‖a‖² ≤ 2 / c * r + 2 ‖b‖²`: the squared triangle
 inequality through `b`. -/
