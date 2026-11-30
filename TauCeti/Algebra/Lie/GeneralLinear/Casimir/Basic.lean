@@ -42,9 +42,7 @@ for `ρ = ((n - 1) / 2, …, -(n - 1) / 2)`, and `|ρ|² = n (n² - 1) / 12`.
 
 * `TauCeti.glCasimir`: the trace-form Casimir element of `gl n`.
 * `TauCeti.glCasimir_def`: its defining matrix-unit sum.
-* `TauCeti.map_mul_sub_mul_map_eq_map_lie`: commutator identity for a Lie morphism into an
-  associative algebra.
-* `TauCeti.commute_map_single_sum_mul_single`: a matrix unit `f (Eᵢⱼ)` with `i, j ∈ S` commutes
+* `LieHom.commute_map_single_sum_mul_single`: a matrix unit `f (Eᵢⱼ)` with `i, j ∈ S` commutes
   with the block Casimir sum `∑ a ∈ S, ∑ b ∈ S, f (Eₐb) * f (E_ba)` in any associative algebra.
 * `TauCeti.ι_mul_glCasimir`: every canonical Lie generator commutes with `glCasimir`.
 * `TauCeti.glCasimir_mem_center`: `glCasimir` is central in `U(gl n)`.
@@ -108,18 +106,11 @@ theorem glCasimir_def :
     glCasimir K n = ∑ i, ∑ j, ι K (Matrix.single i j 1) * ι K (Matrix.single j i 1) :=
   (rfl)
 
-/-- For a Lie algebra morphism `f` into an associative `K`-algebra `A`, the commutator of `f X`
-and `f Y` equals `f ⁅X, Y⁆`. -/
-theorem map_mul_sub_mul_map_eq_map_lie {K : Type*} [CommRing K] {L : Type*} [LieRing L]
-    [LieAlgebra K L] {A : Type*} [Ring A] [Algebra K A] (f : L →ₗ⁅K⁆ A) (X Y : L) :
-    f X * f Y - f Y * f X = f ⁅X, Y⁆ := by
-  rw [← LieRing.of_associative_ring_bracket, ← f.map_lie]
-
 /-- In any associative `K`-algebra `A`, the image `f (Eᵢⱼ)` of a matrix unit with `i, j ∈ S`
 commutes with the block Casimir sum `∑ a ∈ S, ∑ b ∈ S, f (Eₐb) * f (E_ba)`. -/
-theorem commute_map_single_sum_mul_single {K : Type*} [CommRing K] {n : Type*} [Fintype n]
-    [DecidableEq n] {A : Type*} [Ring A] [Algebra K A] (f : Matrix n n K →ₗ⁅K⁆ A) (S : Finset n)
-    {i j : n} (hi : i ∈ S) (hj : j ∈ S) :
+theorem _root_.LieHom.commute_map_single_sum_mul_single {K : Type*} [CommRing K] {n : Type*}
+    [Fintype n] [DecidableEq n] {A : Type*} [Ring A] [Algebra K A] (f : Matrix n n K →ₗ⁅K⁆ A)
+    (S : Finset n) {i j : n} (hi : i ∈ S) (hj : j ∈ S) :
     Commute (f (Matrix.single i j 1))
       (∑ a ∈ S, ∑ b ∈ S, f (Matrix.single a b 1) * f (Matrix.single b a 1)) := by
   rw [Commute, SemiconjBy, ← sub_eq_zero, Finset.mul_sum, Finset.sum_mul,
@@ -130,8 +121,8 @@ theorem commute_map_single_sum_mul_single {K : Type*} [CommRing K] {n : Type*} [
           f X * f Y * f (Matrix.single i j (1 : K)) =
         f ⁅Matrix.single i j (1 : K), X⁆ * f Y +
           f X * f ⁅Matrix.single i j (1 : K), Y⁆ := fun X Y ↦ by
-    rw [← map_mul_sub_mul_map_eq_map_lie f (Matrix.single i j (1 : K)) X,
-      ← map_mul_sub_mul_map_eq_map_lie f (Matrix.single i j (1 : K)) Y]
+    rw [f.map_lie, f.map_lie, LieRing.of_associative_ring_bracket,
+      LieRing.of_associative_ring_bracket]
     noncomm_ring
   simp_rw [hleibniz, Matrix.lie_single_single]
   simp only [map_sub, apply_ite f, map_zero, mul_one, sub_mul, zero_mul, mul_sub, mul_zero,
@@ -142,7 +133,7 @@ private theorem ι_single_mul_glCasimir (a b : n) :
     ι K (Matrix.single a b (1 : K)) * glCasimir K n =
       glCasimir K n * ι K (Matrix.single a b (1 : K)) := by
   rw [glCasimir_def]
-  exact (commute_map_single_sum_mul_single (ι K) Finset.univ
+  exact ((ι K).commute_map_single_sum_mul_single Finset.univ
     (Finset.mem_univ a) (Finset.mem_univ b)).eq
 
 /-- Every canonical Lie generator commutes with the trace-form Casimir element of `gl n`. -/

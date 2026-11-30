@@ -88,7 +88,6 @@ theorem glRelationCasimir_def (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (
   (rfl)
 
 /-- Applying `glRelationCasimir` to a vector expands to the double sum of matrix-unit actions. -/
-@[simp]
 theorem glRelationCasimir_apply (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (r : n → n → Prop)
     [DecidableRel r] (x : M) :
     glRelationCasimir ρ r x =
@@ -108,7 +107,6 @@ def glBlockCasimir (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (ε : n → 
   glRelationCasimir ρ (fun a b ↦ ε a = ε b)
 
 /-- Unfolding `glBlockCasimir` as a relation Casimir operator. -/
-@[simp]
 theorem glBlockCasimir_def (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (ε : n → Bool) :
     glBlockCasimir ρ ε = glRelationCasimir ρ (fun a b ↦ ε a = ε b) :=
   (rfl)
@@ -149,13 +147,13 @@ theorem commute_map_single_glBlockCasimir (ρ : Matrix n n R →ₗ⁅R⁆ Modul
       cases h1 : ε i <;> cases h2 : ε a <;> cases h3 : ε b <;> simp_all
   rw [hsplit]
   refine Commute.add_right ?_ ?_
-  · exact commute_map_single_sum_mul_single ρ _ (by simp) (by simp [hij])
+  · exact ρ.commute_map_single_sum_mul_single _ (by simp) (by simp [hij])
   · refine Commute.sum_right _ _ _ fun a ha ↦ Commute.sum_right _ _ _ fun b hb ↦ ?_
     have ha' : ε a ≠ ε i := (Finset.mem_filter.mp ha).2
     have hb' : ε b ≠ ε i := (Finset.mem_filter.mp hb).2
     have hdisj : ∀ u v : n, ε u ≠ ε i → ε v ≠ ε i →
         Commute (ρ (single i j 1)) (ρ (single u v 1)) := fun u v hu hv ↦ by
-      rw [Commute, SemiconjBy, ← sub_eq_zero, map_mul_sub_mul_map_eq_map_lie,
+      rw [Commute, SemiconjBy, ← sub_eq_zero, ← LieRing.of_associative_ring_bracket, ← ρ.map_lie,
         Matrix.lie_single_single]
       have h1 : j ≠ u := fun h ↦ hu (h ▸ hij.symm)
       have h2 : v ≠ i := fun h ↦ hv (h ▸ rfl)
@@ -186,9 +184,10 @@ theorem twoRhoOn_def {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r : n
         (Finset.univ.filter fun b ↦ r a b ∧ l a < l b).card :=
   (rfl)
 
-/-- Negating an integer-valued ordering map `l` negates `twoRhoOn l r`. -/
+/-- Negating an ordered-group-valued ordering map `l` negates `twoRhoOn l r`. -/
 @[simp]
-theorem twoRhoOn_neg (l : n → ℤ) (r : n → n → Prop) [DecidableRel r] (a : n) :
+theorem twoRhoOn_neg {α : Type*} [AddCommGroup α] [LinearOrder α] [IsOrderedAddMonoid α]
+    (l : n → α) (r : n → n → Prop) [DecidableRel r] (a : n) :
     twoRhoOn (-l) r a = -twoRhoOn l r a := by
   simp [twoRhoOn_def, Pi.neg_apply]
 
@@ -205,7 +204,8 @@ theorem abs_twoRhoOn_le {α : Type*} [LT α] [DecidableLT α] (l : n → α) (r 
 
 /-- Splitting `twoRhoOn` for the universal relation into compact (`ε a = ε b`) and noncompact
 (`ε a ≠ ε b`) parts. -/
-theorem twoRhoOn_top_eq_add {α : Type*} [LT α] [DecidableLT α] (l : n → α) (ε : n → Bool) (a : n) :
+theorem twoRhoOn_top_eq_add {α β : Type*} [LT α] [DecidableLT α] [DecidableEq β]
+    (l : n → α) (ε : n → β) (a : n) :
     twoRhoOn l (fun _ _ ↦ True) a =
       twoRhoOn l (fun a b ↦ ε a = ε b) a + twoRhoOn l (fun a b ↦ ε a ≠ ε b) a := by
   have hcard : ∀ p : n → Prop, [DecidablePred p] →
@@ -239,6 +239,70 @@ section KHighestCasimir
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
   {M : Type*} [AddCommGroup M] [Module R M]
 
+/-- Splitting `glRelationCasimir ρ r` into its diagonal, lower (`l b < l a`), and upper
+(`l a < l b`) parts when `l` is injective on `r`-related pairs. -/
+private theorem glRelationCasimir_eq_sum_diag_add_lower_add_upper
+    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) {α : Type*} [LinearOrder α] {l : n → α}
+    {r : n → n → Prop} [DecidableRel r] (hl : ∀ a b, r a b → l a = l b → a = b) :
+    glRelationCasimir ρ r =
+      (∑ a ∈ Finset.univ.filter (fun a ↦ r a a), ρ (single a a 1) * ρ (single a a 1)) +
+        glRelationCasimir ρ (fun a b ↦ r a b ∧ l b < l a) +
+        glRelationCasimir ρ (fun a b ↦ r a b ∧ l a < l b) := by
+  have hdiag :
+      ∑ a ∈ Finset.univ.filter (fun a ↦ r a a), ρ (single a a 1) * ρ (single a a 1) =
+        glRelationCasimir ρ (fun a b ↦ r a b ∧ l a = l b) := by
+    rw [glRelationCasimir_def]
+    simp only [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun a _ ↦ ?_
+    rw [Finset.sum_eq_single a]
+    · simp
+    · intro b _ hba
+      rw [ite_eq_right]
+      rintro ⟨hab, hle⟩
+      exact (hba (hl a b hab hle).symm).elim
+    · simp
+  rw [hdiag]
+  simp only [glRelationCasimir_def, Finset.sum_filter, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
+  rcases lt_trichotomy (l a) (l b) with hlt | heq | hgt
+  · simp [hlt, hlt.ne, hlt.not_gt]
+  · simp [heq]
+  · simp [hgt, hgt.ne', hgt.not_gt]
+
+/-- For a symmetric relation `r`, the difference of the lower (`l b < l a`) and upper (`l a < l b`)
+parts of `glRelationCasimir ρ r` equals `∑ a, twoRhoOn l r a • ρ (E a a)`. -/
+private theorem glRelationCasimir_lower_sub_upper
+    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) {α : Type*} [LinearOrder α] {l : n → α}
+    {r : n → n → Prop} [DecidableRel r] (hr : ∀ a b, r a b → r b a) :
+    glRelationCasimir ρ (fun a b ↦ r a b ∧ l b < l a) -
+      glRelationCasimir ρ (fun a b ↦ r a b ∧ l a < l b) =
+      ∑ a : n, twoRhoOn l r a • ρ (single a a 1) := by
+  have hcomm : ∀ a b : n,
+      ρ (single a b 1) * ρ (single b a 1) - ρ (single b a 1) * ρ (single a b 1) =
+        ρ (single a a 1) - ρ (single b b 1) := fun a b ↦ by
+    rw [← LieRing.of_associative_ring_bracket, ← ρ.map_lie, Matrix.lie_single_single_eq_sub,
+      map_sub]
+  have hswap : ∀ f : n → n → Module.End R M,
+      ∑ a : n, ∑ b ∈ Finset.univ.filter (fun b ↦ r a b ∧ l b < l a), f b a =
+        ∑ a : n, ∑ b ∈ Finset.univ.filter (fun b ↦ r a b ∧ l a < l b), f a b := fun f ↦ by
+    simp only [Finset.sum_filter]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
+    have hiff : r b a ↔ r a b := ⟨fun h ↦ hr b a h, fun h ↦ hr a b h⟩
+    simp [hiff]
+  calc glRelationCasimir ρ (fun a b ↦ r a b ∧ l b < l a) -
+        glRelationCasimir ρ (fun a b ↦ r a b ∧ l a < l b)
+      = ∑ a : n, ∑ b ∈ Finset.univ.filter (fun b ↦ r a b ∧ l b < l a),
+          (ρ (single a a 1) - ρ (single b b 1)) := by
+        rw [glRelationCasimir_def, glRelationCasimir_def,
+          ← hswap fun a b ↦ ρ (single a b 1) * ρ (single b a 1), ← Finset.sum_sub_distrib]
+        refine Finset.sum_congr rfl fun a _ ↦ ?_
+        rw [← Finset.sum_sub_distrib]
+        exact Finset.sum_congr rfl fun b _ ↦ hcomm a b
+    _ = ∑ a : n, twoRhoOn l r a • ρ (single a a 1) := by
+        simp only [Finset.sum_sub_distrib, hswap fun a _ ↦ ρ (single a a 1),
+          Finset.sum_const, twoRhoOn_def, sub_smul, natCast_zsmul]
+
 /-- Normal-ordering decomposition of `glRelationCasimir ρ r` for a symmetric relation `r` and an
 ordering map `l : n → α` that is injective on `r`-related pairs. -/
 theorem glRelationCasimir_eq_sum_diag_sq_add_sum_twoRhoOn_smul_add_two_nsmul
@@ -249,58 +313,8 @@ theorem glRelationCasimir_eq_sum_diag_sq_add_sum_twoRhoOn_smul_add_two_nsmul
       (∑ a ∈ Finset.univ.filter (fun a ↦ r a a), ρ (single a a 1) * ρ (single a a 1)) +
         (∑ a : n, twoRhoOn l r a • ρ (single a a 1)) +
         2 • glRelationCasimir ρ (fun a b ↦ r a b ∧ l a < l b) := by
-  have hsplit : glRelationCasimir ρ r =
-      (∑ a ∈ Finset.univ.filter (fun a ↦ r a a), ρ (single a a 1) * ρ (single a a 1)) +
-        glRelationCasimir ρ (fun a b ↦ r a b ∧ l b < l a) +
-        glRelationCasimir ρ (fun a b ↦ r a b ∧ l a < l b) := by
-    have hdiag :
-        ∑ a ∈ Finset.univ.filter (fun a ↦ r a a), ρ (single a a 1) * ρ (single a a 1) =
-          glRelationCasimir ρ (fun a b ↦ r a b ∧ l a = l b) := by
-      rw [glRelationCasimir_def]
-      simp only [Finset.sum_filter]
-      refine Finset.sum_congr rfl fun a _ ↦ ?_
-      rw [Finset.sum_eq_single a]
-      · simp
-      · intro b _ hba
-        rw [ite_eq_right]
-        rintro ⟨hab, hle⟩
-        exact (hba (hl a b hab hle).symm).elim
-      · simp
-    rw [hdiag]
-    simp only [glRelationCasimir_def, Finset.sum_filter, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
-    rcases lt_trichotomy (l a) (l b) with hlt | heq | hgt
-    · simp [hlt, hlt.ne, hlt.not_gt]
-    · simp [heq]
-    · simp [hgt, hgt.ne', hgt.not_gt]
-  have hcomm : ∀ a b : n,
-      ρ (single a b 1) * ρ (single b a 1) - ρ (single b a 1) * ρ (single a b 1) =
-        ρ (single a a 1) - ρ (single b b 1) := fun a b ↦ by
-    rw [map_mul_sub_mul_map_eq_map_lie, Matrix.lie_single_single_eq_sub, map_sub]
-  have hswap : ∀ f : n → n → Module.End R M,
-      ∑ a : n, ∑ b ∈ Finset.univ.filter (fun b ↦ r a b ∧ l b < l a), f b a =
-        ∑ a : n, ∑ b ∈ Finset.univ.filter (fun b ↦ r a b ∧ l a < l b), f a b := fun f ↦ by
-    simp only [Finset.sum_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
-    have hiff : r b a ↔ r a b := ⟨fun h ↦ hr b a h, fun h ↦ hr a b h⟩
-    simp [hiff]
-  have hdiff : glRelationCasimir ρ (fun a b ↦ r a b ∧ l b < l a) -
-      glRelationCasimir ρ (fun a b ↦ r a b ∧ l a < l b) =
-      ∑ a : n, twoRhoOn l r a • ρ (single a a 1) := by
-    calc glRelationCasimir ρ (fun a b ↦ r a b ∧ l b < l a) -
-          glRelationCasimir ρ (fun a b ↦ r a b ∧ l a < l b)
-        = ∑ a : n, ∑ b ∈ Finset.univ.filter (fun b ↦ r a b ∧ l b < l a),
-            (ρ (single a a 1) - ρ (single b b 1)) := by
-          rw [glRelationCasimir_def, glRelationCasimir_def,
-            ← hswap fun a b ↦ ρ (single a b 1) * ρ (single b a 1), ← Finset.sum_sub_distrib]
-          refine Finset.sum_congr rfl fun a _ ↦ ?_
-          rw [← Finset.sum_sub_distrib]
-          exact Finset.sum_congr rfl fun b _ ↦ hcomm a b
-      _ = ∑ a : n, twoRhoOn l r a • ρ (single a a 1) := by
-          simp only [Finset.sum_sub_distrib, hswap fun a _ ↦ ρ (single a a 1),
-            Finset.sum_const, twoRhoOn_def, sub_smul, natCast_zsmul]
-  rw [hsplit, ← hdiff, two_nsmul]
+  rw [glRelationCasimir_eq_sum_diag_add_lower_add_upper ρ hl,
+    ← glRelationCasimir_lower_sub_upper ρ hr, two_nsmul]
   abel
 
 /-- For an ordering `l` injective on each block (`ε a = ε b`), the block Casimir operator

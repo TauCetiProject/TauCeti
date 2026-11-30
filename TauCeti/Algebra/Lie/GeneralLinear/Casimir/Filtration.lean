@@ -72,16 +72,19 @@ def glBlockSpan (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (ε : n → Boo
 /-- A vector belongs to its own `K`-span. -/
 @[simp]
 theorem self_mem_glBlockSpan (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (ε : n → Bool) (x : M) :
-    x ∈ glBlockSpan ρ ε x :=
-  Submodule.subset_span (Set.mem_singleton x)
+    x ∈ glBlockSpan ρ ε x := by
+  rw [glBlockSpan, Submodule.restrictScalars_mem]
+  exact Submodule.subset_span (Set.mem_singleton x)
 
 /-- The `K`-span of `x` is stable under every compact matrix unit `ρ (E a b)` (`ε a = ε b`). -/
 theorem map_single_mem_glBlockSpan (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) {ε : n → Bool} {x y : M}
     {a b : n} (hab : ε a = ε b) (hy : y ∈ glBlockSpan ρ ε x) :
     ρ (single a b 1) y ∈ glBlockSpan ρ ε x := by
+  rw [glBlockSpan, Submodule.restrictScalars_mem] at hy ⊢
   let s : Set (Module.End R M) := {T | ∃ a b, ε a = ε b ∧ T = ρ (single a b 1)}
   let g : Algebra.adjoin R s := ⟨ρ (single a b 1), Algebra.subset_adjoin ⟨a, b, hab, rfl⟩⟩
-  exact Submodule.smul_mem (Submodule.span (Algebra.adjoin R s) {x}) g hy
+  simpa only [Subalgebra.smul_def, Module.End.smul_def] using
+    Submodule.smul_mem (Submodule.span (Algebra.adjoin R s) {x}) g hy
 
 /-- Minimality of `glBlockSpan`: any submodule containing `x` and stable under compact matrix units
 contains `glBlockSpan ρ ε x`. -/
@@ -99,7 +102,9 @@ theorem glBlockSpan_le {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M} {ε : n 
     { W with
       smul_mem' := fun g y hy ↦
         (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).mp (hinv g.val g.property) y hy }
-  exact Submodule.span_le (p := WA) |>.mpr (Set.singleton_subset_iff.mpr hx)
+  intro y hy
+  rw [glBlockSpan, Submodule.restrictScalars_mem] at hy
+  exact (Submodule.span_le (p := WA) |>.mpr (Set.singleton_subset_iff.mpr hx)) hy
 
 /-- Membership in `glBlockSpan ρ ε x` holds if and only if the vector lies in every `R`-submodule
 containing `x` that is stable under all compact matrix units `ρ (E a b)` (`ε a = ε b`). -/
@@ -155,8 +160,9 @@ theorem glBlockFiltration_succ_le_iff {ρ : Matrix n n R →ₗ⁅R⁆ Module.En
       glBlockFiltration ρ ε x s ≤ W ∧
         ∀ a b : n, ∀ z ∈ glBlockFiltration ρ ε x s, ρ (single a b 1) z ∈ W := by
   rw [glBlockFiltration_succ, sup_le_iff]
+  refine and_congr_right' ?_
   simp only [iSup_le_iff, Submodule.map_le_iff_le_comap]
-  rfl
+  simp only [IsConcreteLE.le_iff, Submodule.mem_comap]
 
 /-- The `K`-filtration `glBlockFiltration` is monotone in the degree. -/
 theorem glBlockFiltration_mono (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (ε : n → Bool) (x : M) :
@@ -186,7 +192,6 @@ theorem map_single_mem_glBlockFiltration_succ {ρ : Matrix n n R →ₗ⁅R⁆ M
 theorem map_single_mem_glBlockFiltration {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M} {ε : n → Bool}
     {x y : M} {s : ℕ} {a b : n} (hab : ε a = ε b) (hy : y ∈ glBlockFiltration ρ ε x s) :
     ρ (single a b 1) y ∈ glBlockFiltration ρ ε x s := by
-  let : LieRingModule (Matrix n n R) M := LieRingModule.compLieHom M ρ
   induction s generalizing y with
   | zero =>
     rw [glBlockFiltration_zero] at hy ⊢
@@ -202,11 +207,11 @@ theorem map_single_mem_glBlockFiltration {ρ : Matrix n n R →ₗ⁅R⁆ Module
         have hcomm : ρ (single a b (1 : R)) (ρ (single c d (1 : R)) z) =
             ρ (single c d (1 : R)) (ρ (single a b (1 : R)) z) +
               ρ ⁅single a b (1 : R), single c d (1 : R)⁆ z := by
-          have h := leibniz_lie (single a b (1 : R)) (single c d (1 : R)) z
-          change ρ (single a b (1 : R)) (ρ (single c d (1 : R)) z) =
-            ρ ⁅single a b (1 : R), single c d (1 : R)⁆ z +
-              ρ (single c d (1 : R)) (ρ (single a b (1 : R)) z) at h
-          rw [h, add_comm]
+          have h := LinearMap.congr_fun
+            ((ρ.map_lie (single a b (1 : R)) (single c d (1 : R))).trans
+              (LieRing.of_associative_ring_bracket _ _)).symm z
+          simp only [LinearMap.sub_apply, mul_apply_eq_comp] at h
+          exact sub_eq_iff_eq_add'.mp h
         rw [hcomm]
         refine Submodule.add_mem _ (map_single_mem_glBlockFiltration_succ (ih hz) c d) ?_
         rw [Matrix.lie_single_single, map_sub, LinearMap.sub_apply]

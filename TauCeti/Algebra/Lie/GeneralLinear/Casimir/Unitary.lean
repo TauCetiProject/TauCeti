@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
 
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -39,8 +38,6 @@ squared norms `∑ a, ∑ b with r a b, (if ε a = ε b then 1 else -1) * ‖ρ 
 * `TauCeti.re_inner_glRelationCasimir_nonpos`: nonpositivity of
   `RCLike.re ⟪x, glRelationCasimir ρ r x⟫_𝕜` under `IsSignatureAdjointOn ρ ε r` when `r` is
   supported on noncompact pairs (`ε a ≠ ε b`).
-* `TauCeti.le_of_eq_ofReal_smul_add_re_inner_nonpos`: scalar lower-bound estimate from an operator
-  splitting `T x = (c : 𝕜) • x + u` with `RCLike.re ⟪x, u⟫_𝕜 ≤ 0`.
 
 ## Provenance
 
@@ -121,15 +118,5 @@ theorem re_inner_glRelationCasimir_nonpos {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆
   have hne : ε a ≠ ε b := hr a b (Finset.mem_filter.mp hb).2
   simp only [hne, ↓reduceIte, neg_one_mul, Left.neg_nonpos_iff]
   positivity
-
-/-- If `T x = (c : 𝕜) • x + u` with `RCLike.re ⟪x, u⟫_𝕜 ≤ 0`, `a * ‖x‖ ^ 2 ≤ RCLike.re ⟪x, T x⟫_𝕜`,
-and `x ≠ 0`, then `a ≤ c`. -/
-theorem le_of_eq_ofReal_smul_add_re_inner_nonpos {T : H → H} {x u : H} {a c : ℝ}
-    (hx_ne : x ≠ 0) (hTx : T x = (RCLike.ofReal c : 𝕜) • x + u)
-    (hu : RCLike.re ⟪x, u⟫_𝕜 ≤ 0) (hle : a * ‖x‖ ^ 2 ≤ RCLike.re ⟪x, T x⟫_𝕜) :
-    a ≤ c := by
-  rw [hTx, inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K, map_add,
-    ← RCLike.ofReal_pow, ← RCLike.ofReal_mul, RCLike.ofReal_re] at hle
-  exact le_of_mul_le_mul_right (by linarith) (by positivity : 0 < ‖x‖ ^ 2)
 
 end TauCeti
