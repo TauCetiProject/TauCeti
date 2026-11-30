@@ -205,6 +205,14 @@ section ReducedForm
 
 variable [NeZero ε]
 
+/-- Through the diffeomorphism of the ellipsoid with `S³`, the Hopf map on the ellipsoid is the
+Hopf map. -/
+theorem weightedEllipsoidHopf_eq_hopfMap_weightedEllipsoidSphereDiffeomorph (hε : 0 < ε)
+    (z : weightedEllipsoid 1 1 ε) :
+    weightedEllipsoidHopf hε z =
+      hopfMap (weightedEllipsoidSphereDiffeomorph one_pos one_pos hε z) :=
+  congrArg hopfMap (Subtype.ext (coe_weightedEllipsoidSphereDiffeomorph_apply _ _ _ _).symm)
+
 /-- **The reduced form of the weighted oscillator with weights one is Hopf's.** For `ε > 0`, the
 Hopf map, read on the ellipsoid `E : |z₁|² + |z₂|² = 2 ε` through its diffeomorphism with `S³`,
 pulls `ε / 2` times the area form `σ` of `S²` back to the restriction to `E` of the standard
@@ -222,9 +230,7 @@ theorem mpullback_hopfMap_comp_weightedEllipsoidSphereDiffeomorph (hε : 0 < ε)
   set Φ := weightedEllipsoidSphereDiffeomorph one_pos one_pos hε
   refine Subtype.ext (funext fun z ↦ ?_)
   ext v
-  have hv : v = ![v 0, v 1] := by
-    ext i
-    fin_cases i <;> rfl
+  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
   have hΦ : MDifferentiableAt 𝓘(ℝ, Fin 3 → ℝ) (𝓡 3) Φ z :=
     (Φ.contMDiff z).mdifferentiableAt (by simp)
   have hι : MDifferentiableAt 𝓘(ℝ, Fin 3 → ℝ) 𝓘(ℝ, ℂ × ℂ)
@@ -342,6 +348,28 @@ theorem coe_weightedEllipsoidHopf_apply_two (hε : 0 < ε) (z : weightedEllipsoi
     Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 1 / (2 * ε))]
   ring
 
+/-- The Hopf map on the ellipsoid `|z₁|² + |z₂|² = 2 ε` sends `z` to the south pole `(0, 0, -1)`
+exactly when `z₁ = 0`. -/
+theorem coe_weightedEllipsoidHopf_apply_two_eq_neg_one_iff (hε : 0 < ε)
+    (z : weightedEllipsoid 1 1 ε) :
+    (weightedEllipsoidHopf hε z : ℝ³) 2 = -1 ↔ (z : ℂ × ℂ).1 = 0 := by
+  have hz := mem_weightedEllipsoid.1 z.property
+  simp only [Nat.cast_one, one_mul] at hz
+  rw [coe_weightedEllipsoidHopf_apply_two hε, div_eq_iff (by positivity), ← norm_eq_zero,
+    ← pow_eq_zero_iff two_ne_zero]
+  constructor <;> intro h <;> linarith
+
+/-- The Hopf map on the ellipsoid `|z₁|² + |z₂|² = 2 ε` sends `z` to the north pole `(0, 0, 1)`
+exactly when `z₂ = 0`. -/
+theorem coe_weightedEllipsoidHopf_apply_two_eq_one_iff (hε : 0 < ε)
+    (z : weightedEllipsoid 1 1 ε) :
+    (weightedEllipsoidHopf hε z : ℝ³) 2 = 1 ↔ (z : ℂ × ℂ).2 = 0 := by
+  have hz := mem_weightedEllipsoid.1 z.property
+  simp only [Nat.cast_one, one_mul] at hz
+  rw [coe_weightedEllipsoidHopf_apply_two hε, div_eq_iff (by positivity), ← norm_eq_zero,
+    ← pow_eq_zero_iff two_ne_zero]
+  constructor <;> intro h <;> linarith
+
 /-- **The slice over `z₁ ≠ 0` covers the Hopf sphere minus its south pole.** For `ε > 0`, the slice
 chart over `z₁ ≠ 0` of the orbit space of the ellipsoid `|z₁|² + |z₂|² = 2 ε`, followed by its
 identification with `S²`, has image the complement of the point `(0, 0, -1)`. -/
@@ -351,21 +379,11 @@ theorem range_weightedEllipsoidHopfHomeomorph_comp_weightedSliceChartFst (hε : 
   rw [Set.range_comp, range_weightedSliceChartFst, Set.image_image]
   simp only [weightedEllipsoidHopfHomeomorph_mk]
   ext p
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    have hz' := mem_weightedEllipsoid.1 z.property
-    simp only [Nat.cast_one, one_mul] at hz'
-    have h1 : 0 < ‖(z : ℂ × ℂ).1‖ := norm_pos_iff.2 hz
-    simp only [Set.mem_ofPred_eq, coe_weightedEllipsoidHopf_apply_two hε]
-    rw [ne_eq, div_eq_iff (by positivity)]
-    nlinarith
-  · intro hp
-    obtain ⟨z, rfl⟩ := weightedEllipsoidHopf_surjective hε p
-    refine ⟨z, fun h0 ↦ hp ?_, rfl⟩
-    have hz' := mem_weightedEllipsoid.1 z.property
-    simp only [Nat.cast_one, one_mul, h0, norm_zero] at hz'
-    rw [coe_weightedEllipsoidHopf_apply_two hε, h0, norm_zero, div_eq_iff (by positivity)]
-    linarith
+  obtain ⟨z, rfl⟩ := weightedEllipsoidHopf_surjective hε p
+  simp only [Set.mem_image, Set.mem_ofPred_eq, ne_eq,
+    coe_weightedEllipsoidHopf_apply_two_eq_neg_one_iff]
+  exact ⟨fun ⟨w, hw, h⟩ ↦ by rwa [← coe_weightedEllipsoidHopf_apply_two_eq_neg_one_iff hε, ← h,
+    coe_weightedEllipsoidHopf_apply_two_eq_neg_one_iff], fun hz ↦ ⟨z, hz, rfl⟩⟩
 
 /-- **The slice over `z₂ ≠ 0` covers the Hopf sphere minus its north pole.** For `ε > 0`, the slice
 chart over `z₂ ≠ 0` of the orbit space of the ellipsoid `|z₁|² + |z₂|² = 2 ε`, followed by its
@@ -376,21 +394,11 @@ theorem range_weightedEllipsoidHopfHomeomorph_comp_weightedSliceChartSnd (hε : 
   rw [Set.range_comp, range_weightedSliceChartSnd, Set.image_image]
   simp only [weightedEllipsoidHopfHomeomorph_mk]
   ext p
-  constructor
-  · rintro ⟨z, hz, rfl⟩
-    have hz' := mem_weightedEllipsoid.1 z.property
-    simp only [Nat.cast_one, one_mul] at hz'
-    have h2 : 0 < ‖(z : ℂ × ℂ).2‖ := norm_pos_iff.2 hz
-    simp only [Set.mem_ofPred_eq, coe_weightedEllipsoidHopf_apply_two hε]
-    rw [ne_eq, div_eq_iff (by positivity)]
-    nlinarith
-  · intro hp
-    obtain ⟨z, rfl⟩ := weightedEllipsoidHopf_surjective hε p
-    refine ⟨z, fun h0 ↦ hp ?_, rfl⟩
-    have hz' := mem_weightedEllipsoid.1 z.property
-    simp only [Nat.cast_one, one_mul, h0, norm_zero] at hz'
-    rw [coe_weightedEllipsoidHopf_apply_two hε, h0, norm_zero, div_eq_iff (by positivity)]
-    linarith
+  obtain ⟨z, rfl⟩ := weightedEllipsoidHopf_surjective hε p
+  simp only [Set.mem_image, Set.mem_ofPred_eq, ne_eq,
+    coe_weightedEllipsoidHopf_apply_two_eq_one_iff]
+  exact ⟨fun ⟨w, hw, h⟩ ↦ by rwa [← coe_weightedEllipsoidHopf_apply_two_eq_one_iff hε, ← h,
+    coe_weightedEllipsoidHopf_apply_two_eq_one_iff], fun hz ↦ ⟨z, hz, rfl⟩⟩
 
 variable [NeZero ε]
 
@@ -428,9 +436,7 @@ private theorem mpullback_hopfMap_comp_of_contDiffOn (hε : 0 < ε) {U : Topolog
   rw [mpullback_hopfMap_comp_weightedEllipsoidSphereDiffeomorph hε] at hcomp
   refine hcomp.trans (Subtype.ext (funext fun w ↦ ?_))
   ext v
-  have hv : v = ![v 0, v 1] := by
-    ext i
-    fin_cases i <;> rfl
+  have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
   have hd (u : TangentSpace 𝓘(ℝ, ℂ) w) :
       mvfderiv 𝓘(ℝ, Fin 3 → ℝ) ((↑) : weightedEllipsoid 1 1 ε → ℂ × ℂ) ⟨s w, hsE w⟩
           (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin 3 → ℝ) (fun w : U ↦ (⟨s w, hsE w⟩ : weightedEllipsoid 1 1 ε))
@@ -448,16 +454,6 @@ private theorem mpullback_hopfMap_comp_of_contDiffOn (hε : 0 < ε) {U : Topolog
     SymplecticForm.eval₂_constSmooth_mfderiv_eq, hd, hd]
   exact hω _ w.property _ _
 
-/-- Through the diffeomorphism of the ellipsoid with `S³`, the identification of the orbit space
-with `S²` is the Hopf map. -/
-private theorem weightedEllipsoidHopfHomeomorph_mk_eq_hopfMap (hε : 0 < ε)
-    (z : weightedEllipsoid 1 1 ε) :
-    weightedEllipsoidHopfHomeomorph hε (Quotient.mk _ z) =
-      hopfMap (weightedEllipsoidSphereDiffeomorph one_pos one_pos hε z) := by
-  rw [weightedEllipsoidHopfHomeomorph_mk, weightedEllipsoidHopf_def]
-  exact congrArg hopfMap
-    (Subtype.ext (coe_weightedEllipsoidSphereDiffeomorph_apply _ _ _ _).symm)
-
 /-- The slice chart over `z₁ ≠ 0`, read in `S²`, is the Hopf map after the slice. -/
 private theorem weightedEllipsoidHopfHomeomorph_weightedSliceChartFst_eq (hε : 0 < ε) :
     (fun w : weightedSliceDisc 1 ε ↦
@@ -467,7 +463,8 @@ private theorem weightedEllipsoidHopfHomeomorph_weightedSliceChartFst_eq (hε : 
         hε ⟨weightedSliceFst 1 1 ε w, weightedSliceFst_mem_weightedEllipsoid one_pos
           (mem_weightedSliceDisc.1 w.property).le⟩) :=
   funext fun w ↦ by
-    rw [weightedSliceChartFst_apply, weightedEllipsoidHopfHomeomorph_mk_eq_hopfMap]
+    rw [weightedSliceChartFst_apply, weightedEllipsoidHopfHomeomorph_mk,
+      weightedEllipsoidHopf_eq_hopfMap_weightedEllipsoidSphereDiffeomorph]
 
 /-- The slice chart over `z₂ ≠ 0`, read in `S²`, is the Hopf map after the slice. -/
 private theorem weightedEllipsoidHopfHomeomorph_weightedSliceChartSnd_eq (hε : 0 < ε) :
@@ -478,9 +475,10 @@ private theorem weightedEllipsoidHopfHomeomorph_weightedSliceChartSnd_eq (hε : 
         hε ⟨weightedSliceSnd 1 1 ε u, weightedSliceSnd_mem_weightedEllipsoid one_pos
           (mem_weightedSliceDisc.1 u.property).le⟩) :=
   funext fun u ↦ by
-    rw [weightedSliceChartSnd_apply, weightedEllipsoidHopfHomeomorph_mk_eq_hopfMap]
+    rw [weightedSliceChartSnd_apply, weightedEllipsoidHopfHomeomorph_mk,
+      weightedEllipsoidHopf_eq_hopfMap_weightedEllipsoidSphereDiffeomorph]
 
-/-- **The slice chart over `z₁ ≠ 0` is a smooth chart of the Hopf sphere.** For `ε > 0`, the slice
+/-- **The slice over `z₁ ≠ 0`, read in `S²`, is smooth.** For `ε > 0`, the slice
 chart over `z₁ ≠ 0` of the orbit space of the ellipsoid `|z₁|² + |z₂|² = 2 ε`, followed by its
 identification with `S²`, is a smooth map from the open disc `|w|² < 2 ε` to `S²`. -/
 theorem contMDiff_weightedEllipsoidHopfHomeomorph_weightedSliceChartFst (hε : 0 < ε) :
@@ -490,7 +488,7 @@ theorem contMDiff_weightedEllipsoidHopfHomeomorph_weightedSliceChartFst (hε : 0
   rw [weightedEllipsoidHopfHomeomorph_weightedSliceChartFst_eq]
   exact contMDiff_hopfMap_comp_of_contDiffOn hε (contDiffOn_weightedSliceFst one_pos) _
 
-/-- **The slice chart over `z₂ ≠ 0` is a smooth chart of the Hopf sphere.** For `ε > 0`, the slice
+/-- **The slice over `z₂ ≠ 0`, read in `S²`, is smooth.** For `ε > 0`, the slice
 chart over `z₂ ≠ 0` of the orbit space of the ellipsoid `|z₁|² + |z₂|² = 2 ε`, followed by its
 identification with `S²`, is a smooth map from the open disc `|u|² < 2 ε` to `S²`. -/
 theorem contMDiff_weightedEllipsoidHopfHomeomorph_weightedSliceChartSnd (hε : 0 < ε) :
