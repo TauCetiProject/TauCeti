@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LocalRegularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Embedding
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
 
 /-!
@@ -31,8 +32,8 @@ that the distributional section of `f` is `H^{1,3}` near every point of the open
 (`TauCeti.BundleTest.IsLocallyMemSobolevAt`). On a compact manifold this is membership in the
 Bessel-potential space `H^{1,3}(M, W)` of a square chart partition
 (`TauCeti.SquareChartPartition.memBesselPotential_iff_forall_isLocallyMemSobolevAt`), which is
-`W^{1,3}(M, W)` since the order is an integer. If
-`D` is elliptic everywhere, `f` is the distributional section of a smooth section
+`W^{1,3}(M, W)` since the order is an integer. If `D` is elliptic everywhere, then near every
+point `f` is the distributional section of a smooth section
 (`TauCeti.BundleDistribution.singularSupport_ofSection_eq_empty_of_localOperatorDualCLM_eq`,
 `TauCeti.BundleDistribution.notMem_singularSupport_iff_exists_notMem_dsupport_sub_ofSection`).
 

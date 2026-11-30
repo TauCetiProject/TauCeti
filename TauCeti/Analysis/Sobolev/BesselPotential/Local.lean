@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.LocalRegularity
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Distribution.ChangeOfVariables.Tempered
+import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
@@ -49,6 +50,9 @@ Smooth multiples preserve the notion (`Distribution.IsLocallyMemSobolevAt.smulLe
 `Distribution.IsLocallyMemSobolevAt.iteratedLineDerivOp`). Hence a differential operator of order
 at most `k` maps `H^{s,p}_loc` to `H^{s - k,p}_loc`
 (`Distribution.IsLocallyMemSobolevAt.sum_smul_smulLeftCLM_iteratedLineDerivOp`).
+Nonzero scalar multiples preserve it too, so the local regularity of a regular distribution
+`Distribution.ofFun Ω f μ` does not depend on the add Haar measure `μ`
+(`Distribution.isLocallyMemSobolevAt_ofFun_iff_volume`).
 
 For `1 < p < ∞` the notion is invariant under smooth changes of variables: if `e` is a smooth open
 partial homeomorphism of `E` with smooth inverse, the pullback `e^* T`
@@ -218,6 +222,16 @@ theorem isLocallyMemSobolevAt_smul_iff {c : ℂ} (hc : c ≠ 0) :
 theorem isLocallyMemSobolevAt_neg_iff :
     (-T).IsLocallyMemSobolevAt s p x ↔ T.IsLocallyMemSobolevAt s p x := by
   rw [← neg_one_smul ℂ T, isLocallyMemSobolevAt_smul_iff (neg_ne_zero.2 one_ne_zero)]
+
+/-- Local `H^{s,p}` regularity of a regular distribution does not depend on the add Haar measure
+defining it. -/
+theorem isLocallyMemSobolevAt_ofFun_iff_volume (μ : Measure E) [μ.IsAddHaarMeasure] {f : E → ℂ} :
+    (ofFun Ω f μ ⊤).IsLocallyMemSobolevAt s p x ↔
+      (ofFun Ω f volume ⊤).IsLocallyMemSobolevAt s p x := by
+  have hc := Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ (volume : Measure E)
+  rw [Measure.isAddLeftInvariant_eq_smul μ volume, ENNReal.smul_def, ofFun_smul_measure,
+    ← Complex.coe_smul]
+  exact isLocallyMemSobolevAt_smul_iff (by exact_mod_cast hc.ne')
 
 /-- The sum of two distributions `H^{s,p}` near `x` is `H^{s,p}` near `x`. -/
 theorem IsLocallyMemSobolevAt.add {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemSobolevAt s p x)

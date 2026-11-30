@@ -11,31 +11,26 @@ import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
-import TauCeti.Analysis.Sobolev.BesselPotential.LowerExponent
-import TauCeti.Analysis.Sobolev.BesselPotential.SobolevEmbedding
+import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
 import TauCeti.Analysis.Sobolev.BesselPotential.SupercriticalMultiplication
 
 /-!
-# Embeddings and products of locally `H^{s,p}` functions
+# Products of locally `H^{s,p}` functions
 
 Let `Ω` be an open subset of a finite-dimensional real inner product space `E` of dimension `n`.
-This file collects the rules for the local Bessel-potential regularity
+This file proves the product rules for the local Bessel-potential regularity
 `Distribution.IsLocallyMemSobolevAt` that a bootstrap argument for a nonlinear elliptic equation
-uses, besides elliptic regularity itself.
+uses, besides elliptic regularity itself and the local embeddings of
+`TauCeti/Analysis/Sobolev/BesselPotential/Local/Embedding.lean`.
 
-* **Sobolev embedding** (`Distribution.IsLocallyMemSobolevAt.of_add_of_inv_eq`): a distribution
-  `H^{s + δ,p}` near `x` is `H^{s,q}` near `x` when `1 / q = 1 / p - δ / n`.
-* **Lower exponents** (`Distribution.IsLocallyMemSobolevAt.of_le_exponent`): for
-  `1 < q ≤ p < ∞`, a distribution `H^{s,p}` near `x` is `H^{s,q}` near `x`. Unlike the global
-  spaces `H^{s,p}(E)`, the local ones decrease as `p` grows.
-* **Products.** Let `a : E → A` and `b : E → B` be locally integrable functions with values in
-  finite-dimensional real spaces, read through their real components `ℓ ∘ a`, and let
-  `g : E → A →L[ℝ] B →L[ℝ] ℝ` be a family of bilinear forms smooth on `Ω`. If the components of `a`
-  are `L^p` near `x` and those of `b` are `L^q` near `x`, then `y ↦ g y (a y) (b y)` is `L^r` near
-  `x` for `1 / r = 1 / p + 1 / q` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's
-  inequality). If `n < p` and the components of `a` and `b` are `H^{k,p}` near `x` for an integer
-  `k ≥ 1`, then so is `y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin`):
-  these spaces are algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin`).
+Let `a : E → A` and `b : E → B` be locally integrable functions with values in finite-dimensional
+real spaces, read through their real components `ℓ ∘ a`, and let `g : E → A →L[ℝ] B →L[ℝ] ℝ` be a
+family of bilinear forms smooth on `Ω`. If the components of `a` are `L^p` near `x` and those of
+`b` are `L^q` near `x`, then `y ↦ g y (a y) (b y)` is `L^r` near `x` for `1 / r = 1 / p + 1 / q`
+(`Distribution.isLocallyMemSobolevAt_ofFun_bilin_zero`, Hölder's inequality). If `n < p` and the
+components of `a` and `b` are `H^{k,p}` near `x` for an integer `k ≥ 1`, then so is
+`y ↦ g y (a y) (b y)` (`Distribution.isLocallyMemSobolevAt_ofFun_bilin`): these spaces are
+algebras (`TemperedDistribution.MemSobolev.exists_memSobolev_bilin`).
 
 The products are stated for the regular distributions `Distribution.ofFun` of an add Haar measure
 `μ`; local regularity does not depend on which one
@@ -46,7 +41,7 @@ Haar measure of a fixed basis of the model.
 ## References
 
 * R. A. Adams and J. J. F. Fournier, *Sobolev Spaces*, 2nd ed., Pure and Applied Mathematics 140,
-  Academic Press, 2003, Theorem 4.12 (Sobolev embeddings) and Theorem 4.39 (products).
+  Academic Press, 2003, Theorem 4.39 (products).
 * M. E. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI*, September 2008,
   Lecture II, (5.1)–(5.8) (the bootstrap for nonlinear elliptic equations).
 -/
@@ -62,47 +57,6 @@ namespace Distribution
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {T : 𝓓'(Ω, ℂ)} {x : E} {s : ℝ}
-
-/-! ### Embeddings -/
-
-/-- **Local Sobolev embedding.** If `1 / q = 1 / p - δ / n` with `δ > 0`, where `n` is the
-dimension of `E`, a distribution `H^{s + δ,p}` near `x` is `H^{s,q}` near `x`. -/
-theorem IsLocallyMemSobolevAt.of_add_of_inv_eq {δ : ℝ} (hδ : 0 < δ) {p q : ℝ≥0}
-    [Fact (1 ≤ (p : ℝ≥0∞))] [Fact (1 ≤ (q : ℝ≥0∞))] (hp : 1 < p)
-    (hpq : (q : ℝ)⁻¹ = (p : ℝ)⁻¹ - δ / finrank ℝ E)
-    (h : T.IsLocallyMemSobolevAt (s + δ) p x) : T.IsLocallyMemSobolevAt s q x :=
-  let ⟨U, hU, hUΩ, hT⟩ := isLocallyMemSobolevAt_iff.1 h
-  isLocallyMemSobolevAt_iff.2 ⟨U, hU, hUΩ, fun φ hφ ↦ (hT φ hφ).of_add_of_inv_eq hδ hp hpq⟩
-
-/-- **Local `H^{s,p}` regularity decreases with the exponent.** For `1 < q ≤ p < ∞`, a
-distribution `H^{s,p}` near `x` is `H^{s,q}` near `x`: a cut-off distribution has compact
-support, and Schwartz multipliers lower the exponent
-(`TemperedDistribution.MemSobolev.of_smulLeftCLM_schwartzMap_eq`). -/
-theorem IsLocallyMemSobolevAt.of_le_exponent {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hq : 1 < q) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hqp : q ≤ p) (h : T.IsLocallyMemSobolevAt s p x) :
-    T.IsLocallyMemSobolevAt s q x := by
-  obtain ⟨U, hU, hUΩ, hT⟩ := isLocallyMemSobolevAt_iff.1 h
-  refine isLocallyMemSobolevAt_iff.2 ⟨U, hU, hUΩ, fun φ hφ ↦ ?_⟩
-  -- A cutoff `χ` equal to one near the support of `φ`, so that `χ (φ T) = φ T`.
-  obtain ⟨χ, hχ1, -⟩ := exists_complex_cutoff_tsupport_subset (n := ⊤) φ.hasCompactSupport
-    Ω.isOpen φ.tsupport_subset subset_rfl
-  refine (hT φ hφ).of_smulLeftCLM_schwartzMap_eq hp_top hq hqp
-    (φ := TestFunction.toSchwartzMapCLM ℂ χ) ?_
-  simpa using smulLeftCLM_cutoffTempered_of_eqOn_one T φ
-    (χ.hasCompactSupport.hasTemperateGrowth χ.contDiff) fun y hy ↦ hχ1.self_of_nhdsSet y hy
-
-/-! ### Products -/
-
-/-- Local `H^{s,p}` regularity of a regular distribution does not depend on the add Haar measure
-defining it. -/
-theorem isLocallyMemSobolevAt_ofFun_iff_volume (μ : Measure E) [μ.IsAddHaarMeasure] {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] {f : E → ℂ} :
-    (ofFun Ω f μ ⊤).IsLocallyMemSobolevAt s p x ↔
-      (ofFun Ω f volume ⊤).IsLocallyMemSobolevAt s p x := by
-  have hc := Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ (volume : Measure E)
-  rw [Measure.isAddLeftInvariant_eq_smul μ volume, ENNReal.smul_def, ofFun_smul_measure,
-    ← Complex.coe_smul]
-  exact isLocallyMemSobolevAt_smul_iff (by exact_mod_cast hc.ne')
 
 /-- Finitely many distributions `H^{s,p}` near `x` have a common neighbourhood of `x` on which all
 their cut-off distributions are `H^{s,p}`. -/
@@ -126,17 +80,6 @@ private theorem exists_lp_ae_eq_cutoff {p : ℝ≥0∞} [Fact (1 ≤ p)] (hs : 0
 variable {A B : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A] [FiniteDimensional ℝ A]
   [NormedAddCommGroup B] [NormedSpace ℝ B] [FiniteDimensional ℝ B]
 
-/-- A real bilinear form is the sum of its values on two bases weighted by the coordinates. -/
-private theorem apply_eq_sum_finBasis (L : A →L[ℝ] B →L[ℝ] ℝ) (u : A) (v : B) :
-    L u v = ∑ ij : Fin (finrank ℝ A) × Fin (finrank ℝ B),
-      L (finBasis ℝ A ij.1) (finBasis ℝ B ij.2) *
-        ((finBasis ℝ A).repr u ij.1 * (finBasis ℝ B).repr v ij.2) := by
-  conv_lhs => rw [← (finBasis ℝ A).sum_repr u, ← (finBasis ℝ B).sum_repr v]
-  simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
-    Pi.smul_apply, smul_eq_mul, Fintype.sum_prod_type, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-
 /-- The pointwise identity behind the local products: `ψ L(u, v)` is the sum over two bases of the
 coefficients of `L` times `ψ`, times the coordinates of `u` and `v` cut off by `χ`, provided that
 `χ = 1` where `ψ ≠ 0`. -/
@@ -148,9 +91,13 @@ private theorem mul_apply_eq_sum_finBasis {ψ χ : ℂ} (h : ψ ≠ 0 → χ = 1
       ψ * (L u v : ℂ) := by
   rcases eq_or_ne ψ 0 with rfl | hψ
   · simp
-  rw [h hψ, apply_eq_sum_finBasis L u v]
-  simp only [one_mul, Complex.ofReal_sum, Complex.ofReal_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun ij _ ↦ by ring
+  have hL := LinearMap.sum_repr_mul_repr_mul (finBasis ℝ A) (finBasis ℝ B)
+    (B := L.toLinearMap₁₂) u v
+  simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, smul_eq_mul, zero_mul,
+    mul_zero, implies_true, Finsupp.sum_fintype, Finset.sum_const_zero] at hL
+  rw [h hψ, ← hL, Fintype.sum_prod_type]
+  simp only [Complex.ofReal_sum, Complex.ofReal_mul, one_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- **The product rule behind both local product theorems.** Assume a product rule
 `H^{s,p} × H^{s,q} → H^{s,r}` for `Lᵖ` and `L^q` functions and that Schwartz multipliers preserve

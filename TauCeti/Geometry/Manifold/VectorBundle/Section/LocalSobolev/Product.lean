@@ -8,31 +8,26 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
 import TauCeti.Analysis.Sobolev.BesselPotential.Local.Product
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.OfSection
 import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Map
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
-# Embeddings and products of locally `H^{s,p}` sections
+# Products of locally `H^{s,p}` sections
 
 Let `M` be a manifold without boundary modelled on a finite-dimensional real inner product space
-`E` of dimension `n`. This file carries the rules of
+`E` of dimension `n`. This file carries the product rules of
 `TauCeti/Analysis/Sobolev/BesselPotential/Local/Product.lean` over to the local `H^{s,p}`
 regularity of functionals on bundle tests (`TauCeti.BundleTest.IsLocallyMemSobolevAt`), chart by
 chart.
 
-* **Sobolev embedding and lower exponents**
-  (`TauCeti.BundleTest.IsLocallyMemSobolevAt.of_add_of_inv_eq`,
-  `TauCeti.BundleTest.IsLocallyMemSobolevAt.of_le_exponent`): `H^{s + δ,p}` near `x` gives
-  `H^{s,q}` near `x` when `1 / q = 1 / p - δ / n`, and for `1 < q ≤ p < ∞`, `H^{s,p}` near `x`
-  gives `H^{s,q}` near `x`.
-* **Products of sections.** Let `Q : W × W' → W₂` be a smooth fibrewise bilinear map of vector
-  bundles, a smooth section of `Hom(W, Hom(W', W₂))`, and `u`, `v` locally integrable sections of
-  `W` and `W'`. If the distributional sections of `u` and `v`
-  (`TauCeti.BundleDistribution.ofSection`) are `H^{k,p}` near `x`, with `n < p` and `k ≥ 1`, then
-  so is the distributional section of `y ↦ Q y (u y) (v y)`
-  (`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin`). If they are `L^p` and `L^q`
-  near `x` with `p, q < ∞`, then it is `L^r` near `x` for `1 / r = 1 / p + 1 / q`, provided
-  `1 < r` (`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_zero`).
+Let `Q : W × W' → W₂` be a smooth fibrewise bilinear map of vector bundles, a smooth section of
+`Hom(W, Hom(W', W₂))`, and `u`, `v` locally integrable sections of `W` and `W'`. If the
+distributional sections of `u` and `v` (`TauCeti.BundleDistribution.ofSection`) are `H^{k,p}` near
+`x`, with `n < p` and `k ≥ 1`, then so is the distributional section of `y ↦ Q y (u y) (v y)`
+(`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin`). If they are `L^p` and `L^q`
+near `x` with `p, q < ∞`, then it is `L^r` near `x` for `1 / r = 1 / p + 1 / q`, provided `1 < r`
+(`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_zero`).
 
 The products are read in a restriction of the preferred chart at `x` and the preferred frames of
 the dual-density bundles. There the local `H^{s,p}` regularity of `ofSection I G u` is that of
@@ -44,7 +39,7 @@ readings of `u` and `v` (`TauCeti.FirstJetBundle.localRep_apply_localRep`).
 ## References
 
 * R. A. Adams and J. J. F. Fournier, *Sobolev Spaces*, 2nd ed., Pure and Applied Mathematics 140,
-  Academic Press, 2003, Theorem 4.12 (Sobolev embeddings) and Theorem 4.39 (products).
+  Academic Press, 2003, Theorem 4.39 (products).
 -/
 
 public section
@@ -53,43 +48,6 @@ noncomputable section
 
 open Set Filter Function Bundle MeasureTheory TopologicalSpace Module
 open scoped ENNReal NNReal Manifold ContDiff Distributions Topology CompactConvergenceCLM
-
-/-! ### Embeddings -/
-
-namespace TauCeti.BundleTest
-
-variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M]
-  {T : BundleTest I F V →L_c[ℝ] ℝ} {x : M} {s : ℝ}
-
-/-- **Local Sobolev embedding on bundles.** If `1 / q = 1 / p - δ / n` with `δ > 0`, where `n` is
-the dimension of the model, a functional on bundle tests `H^{s + δ,p}` near `x` is `H^{s,q}` near
-`x`. -/
-theorem IsLocallyMemSobolevAt.of_add_of_inv_eq {δ : ℝ} (hδ : 0 < δ) {p q : ℝ≥0}
-    [Fact (1 ≤ (p : ℝ≥0∞))] [Fact (1 ≤ (q : ℝ≥0∞))] (hp : 1 < p)
-    (hpq : (q : ℝ)⁻¹ = (p : ℝ)⁻¹ - δ / finrank ℝ E)
-    (h : IsLocallyMemSobolevAt (s + δ) p T x) : IsLocallyMemSobolevAt s q T x :=
-  isLocallyMemSobolevAt_def.2 <| (isLocallyMemSobolevAt_def.1 h).mono fun _ _ _ h ↦
-    h.of_add_of_inv_eq hδ hp hpq
-
-/-- **Local `H^{s,p}` regularity on bundles decreases with the exponent.** For `1 < q ≤ p < ∞`, a
-functional on bundle tests `H^{s,p}` near `x` is `H^{s,q}` near `x`. -/
-theorem IsLocallyMemSobolevAt.of_le_exponent {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hq : 1 < q) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hqp : q ≤ p) (h : IsLocallyMemSobolevAt s p T x) :
-    IsLocallyMemSobolevAt s q T x :=
-  isLocallyMemSobolevAt_def.2 <| (isLocallyMemSobolevAt_def.1 h).mono fun _ _ _ h ↦
-    h.of_le_exponent hq hp_top hqp
-
-end TauCeti.BundleTest
-
-/-! ### Products of sections -/
 
 namespace TauCeti.BundleDistribution
 
@@ -103,26 +61,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
   [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
   [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I]
-
-/-- **Local `H^{s,p}` regularity of a section, read in a chart.** Let `1 < p < ∞`, `u` a locally
-integrable section of `W` and `c` a restriction of the preferred chart at `α` to the base set of
-the preferred frame of the dual-density bundle. At a point `x` of the source of `c`, the
-distributional section of `u` is `H^{s,p}` near `x` exactly when every real component
-`y ↦ ℓ (u read at y)` of the reading of `u` at `α` is `H^{s,p}` near `c x`. -/
-theorem isLocallyMemSobolevAt_ofSection_iff {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) {s : ℝ} {u : (x : M) → W x} (hu : LocallyIntegrableSection I G u)
-    {α : M} {c : OpenPartialHomeomorph M E} (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
-    (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
-    (hct : c.source ⊆ (trivializationAt (G →L[ℝ] ℝ)
-      (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet)
-    (hcα : ∀ x ∈ c.source, c x = extChartAt I α x) {x : M} (hx : x ∈ c.source) :
-    IsLocallyMemSobolevAt s p (ofSection I G u) x ↔ ∀ ℓ : G →L[ℝ] ℝ,
-      (Distribution.ofFun ⟨c.target, c.open_target⟩
-        (fun y ↦ (ℓ (FirstJetBundle.localRep I G u α y) : ℂ)) volume ⊤).IsLocallyMemSobolevAt
-          s p (c x) := by
-  rw [isLocallyMemSobolevAt_iff hp hp_top _ hc hcs hct hx]
-  simp only [chartComponent_ofSection c hc hct hcα hu,
-    Distribution.isLocallyMemSobolevAt_ofFun_iff_volume]
 
 variable {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
   {W' : M → Type*} [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)]
