@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
+import TauCeti.Topology.Algebra.Ring.OpenAddSubgroup
 
 /-!
 # Dilating adelic Schwartz–Bruhat functions by ideles
@@ -23,9 +25,10 @@ without integrability hypotheses. For a principal idele `γ ∈ K^×` the produc
 removes the factor.
 
 On a generator `φ ⊗ 1_{b + L}` of `S(𝔸_K)` the dilation by `a = (a_∞, a_f)` is
-`φ (u ·) ⊗ 1_{a_f⁻¹ b + a_f⁻¹ L}`, where `u` is `a_∞` read in the mixed space
-`ℝ^{r₁} × ℂ^{r₂}`: multiplication by `u` is an `ℝ`-linear automorphism of the mixed space, so
-`φ (u ·)` is again Schwartz, and `a_f⁻¹ L` is again a compact open subgroup of `𝔸_{K,f}`.
+`φ (u ·) ⊗ 1_{a_f⁻¹ b + a_f⁻¹ L}`, where `u = IdeleGroup.toMixedUnits (𝓞 K) K a` is `a_∞` read in
+the mixed space `ℝ^{r₁} × ℂ^{r₂}`: multiplication by `u` is an `ℝ`-linear automorphism of the
+mixed space (`mixedSpaceMulIdele`), so `φ (u ·)` is again Schwartz, and
+`a_f⁻¹ L = L.comapMulLeft a_f` is again a compact open subgroup of `𝔸_{K,f}`.
 
 The dilations form a representation of the ideles on `S(𝔸_K)` (`adeleSchwartzBruhatDilation`),
 and the Fourier transform intertwines `r(a)` with `‖a‖⁻¹ r(a⁻¹)`
@@ -33,10 +36,9 @@ and the Fourier transform intertwines `r(a)` with `‖a‖⁻¹ r(a⁻¹)`
 
 ## Main definitions
 
-* `TauCeti.GlobalNumberFields.mixedSpaceMulIdele`: multiplication by the infinite component of an
-  idele, as an `ℝ`-linear automorphism of the mixed space.
 * `TauCeti.GlobalNumberFields.adeleSchwartzBruhatDilation`: the representation
-  `a ↦ (f ↦ f (a ·))` of the ideles on `S(𝔸_K)`.
+  `a ↦ (f ↦ f (a ·))` of the ideles on `S(𝔸_K)`, with inverse
+  `adeleSchwartzBruhatDilation K a⁻¹` (`adeleSchwartzBruhatDilation_symm`).
 
 ## Main results
 
@@ -45,7 +47,7 @@ and the Fourier transform intertwines `r(a)` with `‖a‖⁻¹ r(a⁻¹)`
 * `TauCeti.GlobalNumberFields.integral_comp_mul_idele`: `∫ f (a x) dx = ‖a‖⁻¹ ∫ f (x) dx`.
 * `TauCeti.GlobalNumberFields.adeleFourier_comp_mul`: the Fourier transform of `f (a ·)` is
   `‖a‖⁻¹ • 𝓕 f (a⁻¹ ·)`.
-* `TauCeti.GlobalNumberFields.adeleFourier_comp_mul_unitEmbedding`: for `γ ∈ K^×` the factor is
+* `TauCeti.GlobalNumberFields.adeleFourier_comp_algebraMap_mul`: for `γ ∈ K^×` the factor is
   `1`.
 * `TauCeti.GlobalNumberFields.adeleSchwartzBruhatFourier_dilation`: the same identity on
   `S(𝔸_K)`, as an identity of Schwartz–Bruhat functions.
@@ -74,59 +76,7 @@ variable {K : Type*} [Field K] [NumberField K]
 
 local notation "𝔸f" => FiniteAdeleRing (𝓞 K) K
 
-local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
-
-/-! ### The components of an idele -/
-
-/-- The infinite component of an idele, read in the mixed space `ℝ^{r₁} × ℂ^{r₂}`. -/
-def ideleMixedUnit (a : IdeleGroup (𝓞 K) K) : (mixedSpace K)ˣ :=
-  Units.map (InfiniteAdeleRing.ringEquiv_mixedSpace K).toMonoidHom
-    (Units.map (MonoidHom.fst (InfiniteAdeleRing K) 𝔸f) a)
-
-theorem coe_ideleMixedUnit (a : IdeleGroup (𝓞 K) K) :
-    (ideleMixedUnit a : mixedSpace K) = eMixed (a : 𝔸[K]).1 := by
-  rw [InfiniteAdeleRing.continuousAddEquivMixedSpace_apply]
-  rfl
-
-/-- Reading the infinite adeles in the mixed space turns multiplication by the infinite component
-of an idele into multiplication by `ideleMixedUnit`. -/
-theorem continuousAddEquivMixedSpace_mul (a : IdeleGroup (𝓞 K) K) (x : InfiniteAdeleRing K) :
-    eMixed ((a : 𝔸[K]).1 * x) = (ideleMixedUnit a : mixedSpace K) * eMixed x := by
-  rw [coe_ideleMixedUnit, InfiniteAdeleRing.continuousAddEquivMixedSpace_apply,
-    InfiniteAdeleRing.continuousAddEquivMixedSpace_apply,
-    InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, map_mul]
-
-variable (K) in
-/-- **Multiplication by the infinite component of an idele** on the mixed space
-`ℝ^{r₁} × ℂ^{r₂}`, as an `ℝ`-linear automorphism: `z ↦ u z`, with `u = ideleMixedUnit a`. -/
-def mixedSpaceMulIdele (a : IdeleGroup (𝓞 K) K) : mixedSpace K ≃L[ℝ] mixedSpace K :=
-  ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (ideleMixedUnit a)
-
-@[simp]
-theorem mixedSpaceMulIdele_apply (a : IdeleGroup (𝓞 K) K) (z : mixedSpace K) :
-    mixedSpaceMulIdele K a z = (ideleMixedUnit a : mixedSpace K) * z := by
-  simp [mixedSpaceMulIdele, Units.smul_def]
-
 /-! ### Stability of `S(𝔸_K)` under dilation -/
-
-/-- The preimage of a compact open subgroup of `𝔸_{K,f}` under multiplication by a finite idele
-`t`, that is `t⁻¹ L`. -/
-private def openAddSubgroupMulPreimage (t : 𝔸fˣ) (L : OpenAddSubgroup 𝔸f) :
-    OpenAddSubgroup 𝔸f :=
-  L.comap (AddMonoidHom.mulLeft (t : 𝔸f)) (continuous_const_mul _)
-
-private theorem mem_openAddSubgroupMulPreimage {t : 𝔸fˣ} {L : OpenAddSubgroup 𝔸f} {x : 𝔸f} :
-    x ∈ openAddSubgroupMulPreimage t L ↔ (t : 𝔸f) * x ∈ L :=
-  Iff.rfl
-
-private theorem isCompact_openAddSubgroupMulPreimage (t : 𝔸fˣ) {L : OpenAddSubgroup 𝔸f}
-    (hL : IsCompact (L : Set 𝔸f)) :
-    IsCompact (openAddSubgroupMulPreimage t L : Set 𝔸f) := by
-  have h : (openAddSubgroupMulPreimage t L : Set 𝔸f) = (Homeomorph.smul t) ⁻¹' L := by
-    ext x
-    simp [mem_openAddSubgroupMulPreimage, Units.smul_def]
-  rw [h]
-  exact (Homeomorph.smul t).isCompact_preimage.mpr hL
 
 open scoped Classical in
 /-- On a generator, dilation by an idele `a = (a_∞, a_f)` sends `φ ⊗ 1_{b + L}` to
@@ -135,13 +85,13 @@ private theorem adeleTensor_indicator_comp_mul (a : IdeleGroup (𝓞 K) K) (φ :
     (L : OpenAddSubgroup 𝔸f) (b : 𝔸f) :
     (fun x ↦ adeleTensor K φ (fun y ↦ (L : Set 𝔸f).indicator 1 (y - b)) ((a : 𝔸[K]) * x)) =
       adeleTensor K (compCLMOfContinuousLinearEquiv ℂ (mixedSpaceMulIdele K a) φ)
-        (fun y ↦ (openAddSubgroupMulPreimage (IdeleGroup.toFiniteIdele (𝓞 K) K a) L :
+        (fun y ↦ (L.comapMulLeft (IdeleGroup.toFiniteIdele (𝓞 K) K a : 𝔸f) :
           Set 𝔸f).indicator 1 (y - ((IdeleGroup.toFiniteIdele (𝓞 K) K a)⁻¹ : 𝔸fˣ) * b)) := by
   ext x
   have hmem : (a : 𝔸[K]).2 * x.2 - b ∈ L ↔
       x.2 - (((IdeleGroup.toFiniteIdele (𝓞 K) K a)⁻¹ : 𝔸fˣ) : 𝔸f) * b ∈
-        openAddSubgroupMulPreimage (IdeleGroup.toFiniteIdele (𝓞 K) K a) L := by
-    rw [mem_openAddSubgroupMulPreimage, mul_sub, ← mul_assoc, Units.mul_inv, one_mul,
+        L.comapMulLeft (IdeleGroup.toFiniteIdele (𝓞 K) K a : 𝔸f) := by
+    rw [OpenAddSubgroup.mem_comapMulLeft, mul_sub, ← mul_assoc, Units.mul_inv, one_mul,
       IdeleGroup.coe_toFiniteIdele]
   simp only [adeleTensor_apply, compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
     mixedSpaceMulIdele_apply, AdeleRing.fst_mul, AdeleRing.snd_mul,
@@ -157,7 +107,7 @@ theorem comp_mul_mem_adeleSchwartzBruhat (a : IdeleGroup (𝓞 K) K) {f : 𝔸[K
   | tensor φ L b hL =>
     rw [adeleTensor_indicator_comp_mul]
     exact adeleTensor_indicator_mem_adeleSchwartzBruhat _
-      (isCompact_openAddSubgroupMulPreimage _ hL) _
+      (OpenAddSubgroup.isCompact_comapMulLeft _ hL) _
   | zero => exact (adeleSchwartzBruhat K).zero_mem
   | add f g _ _ hf hg => exact add_mem hf hg
   | smul c f _ hf => exact Submodule.smul_mem _ c hf
@@ -188,9 +138,19 @@ def adeleSchwartzBruhatDilation :
     simp [mul_assoc, mul_left_comm (a : 𝔸[K])]
 
 @[simp]
+theorem coe_adeleSchwartzBruhatDilation (a : IdeleGroup (𝓞 K) K) (f : adeleSchwartzBruhat K) :
+    (adeleSchwartzBruhatDilation K a f : 𝔸[K] → ℂ) = fun x ↦ (f : 𝔸[K] → ℂ) ((a : 𝔸[K]) * x) :=
+  (rfl)
+
 theorem adeleSchwartzBruhatDilation_apply (a : IdeleGroup (𝓞 K) K) (f : adeleSchwartzBruhat K)
     (x : 𝔸[K]) :
     (adeleSchwartzBruhatDilation K a f : 𝔸[K] → ℂ) x = (f : 𝔸[K] → ℂ) ((a : 𝔸[K]) * x) :=
+  (rfl)
+
+/-- The inverse of the dilation by `a` is the dilation by `a⁻¹`. -/
+@[simp]
+theorem adeleSchwartzBruhatDilation_symm (a : IdeleGroup (𝓞 K) K) :
+    (adeleSchwartzBruhatDilation K a).symm = adeleSchwartzBruhatDilation K a⁻¹ :=
   (rfl)
 
 /-! ### Change of variables and the Fourier transform -/
@@ -215,11 +175,12 @@ theorem adeleFourier_comp_mul (a : IdeleGroup (𝓞 K) K) (f : 𝔸[K] → ℂ) 
   simp only [h]
 
 /-- **The Fourier transform of a dilation by `γ ∈ K^×`**: `𝓕 (f (γ ·)) (y) = 𝓕 f (γ⁻¹ y)`. -/
-theorem adeleFourier_comp_mul_unitEmbedding (γ : Kˣ) (f : 𝔸[K] → ℂ) (y : 𝔸[K]) :
+theorem adeleFourier_comp_algebraMap_mul (γ : Kˣ) (f : 𝔸[K] → ℂ) (y : 𝔸[K]) :
     adeleFourier K (fun x ↦ f (algebraMap K 𝔸[K] γ * x)) y =
       adeleFourier K f (algebraMap K 𝔸[K] (γ⁻¹ : Kˣ) * y) := by
   have h := adeleFourier_comp_mul (IdeleGroup.unitEmbedding (𝓞 K) K γ) f y
-  rw [ideleNorm_unitEmbedding, Units.val_one, NNReal.coe_one, inv_one, one_smul, ← map_inv] at h
+  rw [ideleNorm_unitEmbedding, Units.val_one, NNReal.coe_one, inv_one, one_smul, ← map_inv,
+    IdeleGroup.val_unitEmbedding_apply, IdeleGroup.val_unitEmbedding_apply] at h
   exact h
 
 /-- **The Fourier transform intertwines the idele representation on `S(𝔸_K)`**:
@@ -232,8 +193,7 @@ theorem adeleSchwartzBruhatFourier_dilation (a : IdeleGroup (𝓞 K) K)
   ext y
   simp only [coe_adeleSchwartzBruhatFourier, SetLike.val_smul, Pi.smul_apply,
     adeleSchwartzBruhatDilation_apply]
-  rw [show ((adeleSchwartzBruhatDilation K a f : adeleSchwartzBruhat K) : 𝔸[K] → ℂ) =
-      fun x ↦ (f : 𝔸[K] → ℂ) ((a : 𝔸[K]) * x) from rfl, adeleFourier_comp_mul, Complex.real_smul,
-    smul_eq_mul, Complex.ofReal_inv]
+  rw [coe_adeleSchwartzBruhatDilation, adeleFourier_comp_mul, Complex.real_smul, smul_eq_mul,
+    Complex.ofReal_inv]
 
 end TauCeti.GlobalNumberFields
