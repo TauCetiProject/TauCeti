@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Iwasawa.CompletedCoordinate
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.FiniteModule
 
-import Mathlib.Algebra.CharP.Quotient
 import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.PowerSeries.OneAddXPow
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
@@ -46,14 +45,10 @@ theorem levelCoordinate_X_pow_mem (n : ℕ) :
     levelCoordinate hp n X ^ p ^ n ∈ (maximalIdeal O).map (algebraMap O (B n)) := by
   let I : Ideal O := Ideal.span {(p : O)}
   let φ : Λ →+* B n := levelCoordinate hp n
-  have : CharP (O ⧸ I) p := CharP.quotient O p (mem_nonunits_iff.mpr hp)
-  have hfg : (RingHom.ker (Ideal.Quotient.mk I)).FG := by
-    rw [Ideal.mk_ker]
-    exact Submodule.fg_span_singleton _
   have hmem : (X : Λ) ^ p ^ n - ((1 + X) ^ p ^ n - 1) ∈ I.map (algebraMap O Λ) := by
-    -- Reduction modulo `p` identifies the cyclotomic relation with `X ^ p ^ n`.
-    rw [PowerSeries.algebraMap_eq, ← Ideal.mk_ker (I := I), ← ker_map_of_fg _ hfg, RingHom.mem_ker]
-    simp only [map_sub, map_pow, map_X, map_add, map_one, one_add_X_pow_sub_one_eq_X_pow, sub_self]
+    rw [PowerSeries.algebraMap_eq, Ideal.map_span, Set.image_singleton, ← neg_sub,
+      Ideal.neg_mem_iff]
+    exact one_add_X_pow_sub_one_sub_X_pow_mem_span_C Fact.out n
   have hω : φ ((1 + X) ^ p ^ n - 1) = 0 :=
     (levelCoordinate_eq_zero_iff hp n _).mpr (dvd_refl _)
   have hm := Ideal.mem_map_of_mem φ hmem

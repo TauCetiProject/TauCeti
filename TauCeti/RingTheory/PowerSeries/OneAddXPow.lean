@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.Algebra.CharP.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Polynomial.Distinguished
 import TauCeti.RingTheory.PowerSeries.AdicComplete
@@ -37,6 +38,8 @@ containing `p`, are in `TauCeti.RingTheory.Polynomial.Distinguished`.
 ## Main results
 
 * `PowerSeries.one_add_X_pow_sub_one_eq_X_pow`: in characteristic `p`, `ω_n = X ^ pⁿ`.
+* `PowerSeries.one_add_X_pow_sub_one_sub_X_pow_mem_span_C`: for a prime `p`,
+  `ω_n - X ^ pⁿ ∈ (C p)`.
 * `PowerSeries.one_add_X_pow_sub_one_ne_zero`: `(1 + X) ^ N - 1 ≠ 0` for `N ≠ 0`.
 * `PowerSeries.torsionBy_quotient_span_C_pow_one_add_X_pow_sub_one_eq_bot`: for a prime `ϖ` of a
   local domain `O` and `N ≠ 0`, `(1 + X) ^ N - 1` has no nonzero torsion on `O⟦X⟧ ⧸ (ϖ ^ m)`.
@@ -64,6 +67,23 @@ theorem one_add_X_pow_sub_one_eq_X_pow [Fact p.Prime] [CharP O p] (n : ℕ) :
     (1 + X : O⟦X⟧) ^ p ^ n - 1 = X ^ p ^ n := by
   have : CharP O⟦X⟧ p := charP_of_injective_ringHom C_injective p
   rw [add_pow_char_pow, one_pow, add_sub_cancel_left]
+
+/-- For a prime `p`, the binomial expansion gives `(1 + X) ^ pⁿ - 1 - X ^ pⁿ ∈ (C p)`. -/
+theorem one_add_X_pow_sub_one_sub_X_pow_mem_span_C (hp : p.Prime) (n : ℕ) :
+    (1 + X : O⟦X⟧) ^ p ^ n - 1 - X ^ p ^ n ∈ Ideal.span {C (p : O)} := by
+  by_cases hpu : IsUnit (p : O)
+  · rw [Ideal.span_singleton_eq_top.mpr (hpu.map C)]
+    exact Submodule.mem_top
+  · have : Fact p.Prime := ⟨hp⟩
+    let I : Ideal O := Ideal.span {(p : O)}
+    have : CharP (O ⧸ I) p := CharP.quotient O p hpu
+    let q : O →+* O ⧸ I := Ideal.Quotient.mk I
+    have hker : RingHom.ker (PowerSeries.map q) = Ideal.span {C (p : O)} := by
+      rw [PowerSeries.ker_map_of_fg q (by rw [Ideal.mk_ker]; exact Submodule.fg_span_singleton _),
+        Ideal.mk_ker, Ideal.map_span, Set.image_singleton]
+    rw [← hker, RingHom.mem_ker]
+    simp only [map_sub, map_pow, map_add, map_one, PowerSeries.map_X,
+      PowerSeries.one_add_X_pow_sub_one_eq_X_pow, sub_self]
 
 /-- The series `(1 + X) ^ N - 1` is nonzero for `N ≠ 0`: it is the image of a monic polynomial of
 degree `N`. -/

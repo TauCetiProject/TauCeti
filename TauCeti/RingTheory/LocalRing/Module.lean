@@ -16,7 +16,10 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Dual.Lemmas
 public import TauCeti.LinearAlgebra.Unimodular
 public import TauCeti.RingTheory.LocalRing.Residue
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.Algebra.Module.Shrink
+import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -66,6 +69,14 @@ Splitting off these summands one at a time shows that `M` is free.
   value `1` on a finite projective module is free of rank one less.
 * `Module.free_of_projective_of_isLocalRing`: a finitely generated projective module over a
   possibly noncommutative local ring is free, for any `AddCommMonoid` module.
+* `TauCeti.IsLocalRing.exists_linearEquiv_fin_ker_of_comp_eq_id`: over a local ring, a split
+  surjection `Aˢ → Aʳ` satisfies `r ≤ s` and has a free kernel of rank `s - r`.
+* `TauCeti.IsLocalRing.exists_rightInverse_of_minimalCover`: a minimal free cover splits off any
+  free cover through a lift.
+* `TauCeti.IsLocalRing.finrank_residueField_tensorProduct_eq_of_minimalCover`: any minimal free
+  cover `Aʳ ↠ N` (`ker π ≤ 𝔪_A Aʳ`) has `dim_κ (κ ⊗ N) = r`.
+* `TauCeti.IsLocalRing.exists_minimalCover_quotientSMulTop`: reducing a minimal free cover modulo
+  `I ≤ 𝔪_R` yields a minimal free cover of `M ⧸ I M` over `R ⧸ I` whose kernel lifts to `ker π`.
 
 ## References
 
@@ -361,3 +372,183 @@ theorem isUnimodular_iff_notMem_maximalIdeal_smul_top [Module.Projective R M] {m
 end Commutative
 
 end Module
+
+namespace TauCeti.IsLocalRing
+
+section MinimalCover
+
+variable {A N : Type*} [CommRing A] [_root_.IsLocalRing A] [AddCommGroup N] [Module A N]
+
+/-- Over a local ring, a split surjection `Aˢ → Aʳ` satisfies `r ≤ s` and has a free kernel of
+rank `s - r`. No Noetherian hypothesis is needed. -/
+theorem exists_linearEquiv_fin_ker_of_comp_eq_id {r s : ℕ}
+    (u : (Fin s → A) →ₗ[A] (Fin r → A)) (w : (Fin r → A) →ₗ[A] (Fin s → A))
+    (huw : u ∘ₗ w = LinearMap.id) :
+    r ≤ s ∧ Nonempty ((Fin (s - r) → A) ≃ₗ[A] LinearMap.ker u) := by
+  let e : (LinearMap.ker u × (Fin r → A)) ≃ₗ[A] (Fin s → A) :=
+    lequivProdOfRightSplitExact Subtype.val_injective (Submodule.range_subtype _) huw
+  have : Module.Finite A (LinearMap.ker u) :=
+    Module.Finite.of_surjective
+      (LinearMap.fst A (LinearMap.ker u) (Fin r → A) ∘ₗ e.symm.toLinearMap)
+      (Prod.fst_surjective.comp e.symm.surjective)
+  have : Module.Projective A (LinearMap.ker u) :=
+    Module.Projective.of_split (e.toLinearMap ∘ₗ LinearMap.inl A (LinearMap.ker u) (Fin r → A))
+      (LinearMap.fst A (LinearMap.ker u) (Fin r → A) ∘ₗ e.symm.toLinearMap)
+      (LinearMap.ext fun x ↦ by simp)
+  have : Module.Free A (LinearMap.ker u) := Module.free_of_projective_of_isLocalRing
+  have hdim : Module.finrank A (LinearMap.ker u) + r = s := by
+    simpa [Module.finrank_prod, Module.finrank_fin_fun] using e.finrank_eq
+  exact ⟨by omega, ⟨(Module.finBasisOfFinrankEq A (LinearMap.ker u) (by omega)).equivFun.symm⟩⟩
+
+/-- Given a minimal cover `π : Aʳ ↠ N`, any surjection `g : Aˢ ↠ N`, and a lift `u : Aˢ → Aʳ`
+with `π ∘ u = g`, Nakayama's lemma and Orzech's theorem produce a right inverse `w' : Aʳ → Aˢ` to
+`u` satisfying `g ∘ w' = π`. -/
+theorem exists_rightInverse_of_minimalCover {r s : ℕ}
+    (π : (Fin r → A) →ₗ[A] N)
+    (hmin : LinearMap.ker π ≤ _root_.IsLocalRing.maximalIdeal A • (⊤ : Submodule A _))
+    (g : (Fin s → A) →ₗ[A] N) (hg : Function.Surjective g)
+    (u : (Fin s → A) →ₗ[A] (Fin r → A)) (hu : π ∘ₗ u = g) :
+    ∃ w' : (Fin r → A) →ₗ[A] (Fin s → A), u ∘ₗ w' = LinearMap.id ∧ g ∘ₗ w' = π := by
+  obtain ⟨w, hw⟩ := Module.projective_lifting_property g π hg
+  let T : (Fin r → A) →ₗ[A] (Fin r → A) := u ∘ₗ w
+  have hT_surj : Function.Surjective T := by
+    rw [← LinearMap.range_eq_top, eq_top_iff]
+    refine Submodule.le_of_le_smul_of_le_jacobson
+      (I := _root_.IsLocalRing.maximalIdeal A) Module.Finite.fg_top
+      (by rw [← Ideal.jacobson_bot]; exact _root_.IsLocalRing.maximalIdeal_le_jacobson ⊥)
+      fun x _ ↦ ?_
+    have hdiff : x - T x ∈ LinearMap.ker π := by
+      rw [LinearMap.mem_ker, map_sub]
+      have h1 : π (T x) = π x := by
+        rw [LinearMap.comp_apply (f := u), ← LinearMap.comp_apply π u, hu]
+        exact LinearMap.congr_fun hw x
+      rw [h1, sub_self]
+    rw [show x = T x + (x - T x) by abel]
+    exact Submodule.add_mem_sup (LinearMap.mem_range_self T x) (hmin hdiff)
+  let eT := LinearEquiv.ofBijective T
+    ⟨OrzechProperty.injective_of_surjective_endomorphism T hT_surj, hT_surj⟩
+  let w' : (Fin r → A) →ₗ[A] (Fin s → A) := w ∘ₗ eT.symm.toLinearMap
+  have huw' : u ∘ₗ w' = LinearMap.id := LinearMap.ext fun x ↦ eT.apply_symm_apply x
+  exact ⟨w', huw', by rw [← hu, LinearMap.comp_assoc, huw', LinearMap.comp_id]⟩
+
+/-- Any minimal free cover `π : Aʳ ↠ N` (`ker π ≤ 𝔪_A Aʳ`) over a local ring `A` has
+rank equal to `dim_κ (κ ⊗[A] N)`. -/
+theorem finrank_residueField_tensorProduct_eq_of_minimalCover {r : ℕ}
+    (π : (Fin r → A) →ₗ[A] N) (hπ : Function.Surjective π)
+    (hmin : LinearMap.ker π ≤ _root_.IsLocalRing.maximalIdeal A • (⊤ : Submodule A (Fin r → A))) :
+    Module.finrank (_root_.IsLocalRing.ResidueField A)
+      (_root_.IsLocalRing.ResidueField A ⊗[A] N) = r := by
+  let κ := _root_.IsLocalRing.ResidueField A
+  let b : Fin r → κ ⊗[A] N := fun j ↦ 1 ⊗ₜ[A] π (Pi.single j 1)
+  have htmul_sum (c : κ) (x : Fin r → A) :
+      c ⊗ₜ[A] π x = ∑ j : Fin r, (c * _root_.IsLocalRing.residue A (x j)) • b j := by
+    have hx : x = ∑ j : Fin r, x j • Pi.single j (1 : A) := pi_eq_sum_univ' x
+    conv_lhs => rw [hx, map_sum]
+    simp only [map_smul, TensorProduct.tmul_sum, b]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [← TensorProduct.smul_tmul, TensorProduct.smul_tmul', smul_eq_mul, mul_one,
+      Algebra.smul_def, _root_.IsLocalRing.ResidueField.algebraMap_eq, mul_comm]
+  have hspan : Submodule.span κ (Set.range b) = ⊤ := by
+    rw [eq_top_iff]
+    intro y _
+    refine TensorProduct.inductionOn y (fun c n ↦ ?_) fun _ _ hx hy ↦ add_mem hx hy
+    obtain ⟨x, rfl⟩ := hπ n
+    rw [htmul_sum c x]
+    exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
+  have hli : LinearIndependent κ b := by
+    rw [Fintype.linearIndependent_iff]
+    intro c hc j
+    choose x hx using fun i ↦ _root_.IsLocalRing.residue_surjective (c i)
+    have htmul : (1 : κ) ⊗ₜ[A] π x = 0 := by
+      rw [htmul_sum 1 x]
+      simpa only [one_mul, hx] using hc
+    -- By definition, `ResidueField A = A ⧸ maximalIdeal A`.
+    have hmem : π x ∈ _root_.IsLocalRing.maximalIdeal A • (⊤ : Submodule A N) := by
+      have htmul' : (1 : A ⧸ _root_.IsLocalRing.maximalIdeal A) ⊗ₜ[A] π x = 0 := htmul
+      have h0 := congrArg
+        (TensorProduct.quotTensorEquivQuotSMul N (_root_.IsLocalRing.maximalIdeal A)) htmul'
+      rwa [TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul, map_zero,
+        Submodule.Quotient.mk_eq_zero] at h0
+    obtain ⟨w, hw, hxw⟩ := LinearMap.exists_mem_smul_top_sub_mem_ker hπ hmem
+    have hx_mem : x ∈ _root_.IsLocalRing.maximalIdeal A • (⊤ : Submodule A (Fin r → A)) := by
+      rw [show x = w + (x - w) by abel]
+      exact add_mem hw (hmin hxw)
+    have hxj : x j ∈ _root_.IsLocalRing.maximalIdeal A :=
+      (_root_.IsLocalRing.maximalIdeal A).mem_smul_top_fun_iff.mp hx_mem j
+    rw [← hx j, _root_.IsLocalRing.residue_eq_zero_iff]
+    exact hxj
+  exact (Module.finrank_eq_card_basis (Module.Basis.mk hli hspan.ge)).trans (Fintype.card_fin r)
+
+/-- Reduce a minimal cover `π : Aʳ ↠ N` modulo an ideal `I ≤ 𝔪_A` using the coordinatewise map
+`red := (mkₐ A I).toLinearMap.compLeft (Fin r)`, producing a minimal cover `π'` of `N ⧸ I N` over
+`A ⧸ I` whose kernel lifts into `ker π`. -/
+theorem exists_minimalCover_quotientSMulTop {r : ℕ}
+    (π : (Fin r → A) →ₗ[A] N) (hπ : Function.Surjective π)
+    (hmin : LinearMap.ker π ≤ _root_.IsLocalRing.maximalIdeal A • (⊤ : Submodule A (Fin r → A)))
+    {I : Ideal A} (hI : I ≤ _root_.IsLocalRing.maximalIdeal A) :
+    let B := A ⧸ I
+    letI : Nontrivial B := Ideal.Quotient.nontrivial_iff.mpr
+      (ne_top_of_le_ne_top (_root_.IsLocalRing.maximalIdeal.isMaximal A).ne_top hI)
+    letI : _root_.IsLocalRing B := _root_.IsLocalRing.of_surjective' (Ideal.Quotient.mk I)
+      Ideal.Quotient.mk_surjective
+    let red : (Fin r → A) →ₗ[A] (Fin r → B) :=
+      (Ideal.Quotient.mkₐ A I).toLinearMap.compLeft (Fin r)
+    Function.Surjective red ∧
+    LinearMap.ker red = I • (⊤ : Submodule A (Fin r → A)) ∧
+    ∃ π' : (Fin r → B) →ₗ[B] (N ⧸ (I • (⊤ : Submodule A N))),
+      (∀ x : Fin r → A, π' (red x) = Submodule.Quotient.mk (π x)) ∧
+      Function.Surjective π' ∧
+      LinearMap.ker π' ≤ _root_.IsLocalRing.maximalIdeal B • (⊤ : Submodule B (Fin r → B)) ∧
+      (∀ y ∈ LinearMap.ker π', ∃ z ∈ LinearMap.ker π, red z = y) := by
+  let B := A ⧸ I
+  let mkI : A →+* B := Ideal.Quotient.mk I
+  have : Nontrivial B := Ideal.Quotient.nontrivial_iff.mpr
+    (ne_top_of_le_ne_top (_root_.IsLocalRing.maximalIdeal.isMaximal A).ne_top hI)
+  have : _root_.IsLocalRing B := _root_.IsLocalRing.of_surjective' mkI Ideal.Quotient.mk_surjective
+  let red : (Fin r → A) →ₗ[A] (Fin r → B) :=
+    (Ideal.Quotient.mkₐ A I).toLinearMap.compLeft (Fin r)
+  have hred_apply (x : Fin r → A) (j : Fin r) : red x j = mkI (x j) := rfl
+  have hred_surj : Function.Surjective red := fun y ↦ by
+    choose x hx using fun j ↦ Ideal.Quotient.mk_surjective (y j)
+    exact ⟨x, funext hx⟩
+  have hred_ker : LinearMap.ker red = I • (⊤ : Submodule A (Fin r → A)) := by
+    ext x
+    rw [LinearMap.mem_ker, funext_iff, I.mem_smul_top_fun_iff]
+    simp only [Pi.zero_apply, hred_apply]
+    exact forall_congr' fun j ↦ Ideal.Quotient.eq_zero_iff_mem
+  let π' : (Fin r → B) →ₗ[B] (N ⧸ (I • (⊤ : Submodule A N))) :=
+    Fintype.linearCombination B fun j ↦ Submodule.Quotient.mk (π (Pi.single j 1))
+  have hπ'_red (x : Fin r → A) : π' (red x) = Submodule.Quotient.mk (π x) := by
+    conv_rhs =>
+      rw [pi_eq_sum_univ' x, map_sum, ← Submodule.mkQ_apply, map_sum]
+    simp only [π', Fintype.linearCombination_apply, hred_apply, Submodule.mkQ_apply, map_smul]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    dsimp only [mkI]
+    rw [← Ideal.Quotient.algebraMap_eq]
+    exact (algebra_compatible_smul B (x j) _).symm
+  have hπ'_surj : Function.Surjective π' := fun z ↦ by
+    obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+    obtain ⟨x, rfl⟩ := hπ m
+    exact ⟨red x, hπ'_red x⟩
+  have hker_lift : ∀ y ∈ LinearMap.ker π', ∃ z ∈ LinearMap.ker π, red z = y := fun y hy ↦ by
+    obtain ⟨x, rfl⟩ := hred_surj y
+    rw [LinearMap.mem_ker, hπ'_red, Submodule.Quotient.mk_eq_zero] at hy
+    obtain ⟨w, hw, hxw⟩ := LinearMap.exists_mem_smul_top_sub_mem_ker hπ hy
+    have hw0 : red w = 0 := LinearMap.mem_ker.mp (by rwa [hred_ker])
+    exact ⟨x - w, hxw, by rw [map_sub, hw0, sub_zero]⟩
+  have hmin' :
+      LinearMap.ker π' ≤ _root_.IsLocalRing.maximalIdeal B • (⊤ : Submodule B (Fin r → B)) := by
+    intro y hy
+    obtain ⟨z, hzK, rfl⟩ := hker_lift y hy
+    rw [(_root_.IsLocalRing.maximalIdeal B).mem_smul_top_fun_iff]
+    have hz_coord : ∀ j, z j ∈ _root_.IsLocalRing.maximalIdeal A :=
+      (_root_.IsLocalRing.maximalIdeal A).mem_smul_top_fun_iff.mp (hmin hzK)
+    intro j
+    rw [hred_apply]
+    exact _root_.IsLocalRing.map_maximalIdeal_of_surjective mkI Ideal.Quotient.mk_surjective ▸
+      Ideal.mem_map_of_mem mkI (hz_coord j)
+  exact ⟨hred_surj, hred_ker, π', hπ'_red, hπ'_surj, hmin', hker_lift⟩
+
+end MinimalCover
+
+end TauCeti.IsLocalRing
