@@ -75,6 +75,7 @@ public theorem tendsto_nhds_iff_tendstoUniformlyOn_frameDerivWord [CompleteSpace
   · intro hu
     apply tendsto_nhds_of_forall_tendsto_wordAction
     intro w
-    simpa using tendstoUniformlyOn_singleton_iff_tendsto.1 (hu w {1} isCompact_singleton)
+    simpa only [map_one, one_apply_eq_self] using
+      tendstoUniformlyOn_singleton_iff_tendsto.1 (hu w {1} isCompact_singleton)
 
 end ContRepresentation.LieSmoothSpace

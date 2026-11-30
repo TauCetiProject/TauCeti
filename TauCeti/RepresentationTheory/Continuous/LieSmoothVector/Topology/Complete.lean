@@ -232,10 +232,10 @@ theorem completeSpace_basis [I.Boundaryless] [CompleteSpace V] [Fintype ι]
         (ih ▸ hz w) (by
           simpa only [wordAction_cons, mul_apply_eq_comp, coe_lieSmoothVectorsDerivative_apply]
             using hz (j :: w))
-  refine ⟨ofSmooth ⟨z [], (mem_lieSmoothVectors I π).2 hvs⟩,
-    tendsto_nhds_of_forall_tendsto_wordAction fun w ↦ ?_⟩
-  change Tendsto _ _ (𝓝 (wordAction I π b w ⟨z [], (mem_lieSmoothVectors I π).2 hvs⟩ : V))
-  rw [hw]
+  let v : lieSmoothVectors I π := ⟨z [], (mem_lieSmoothVectors I π).2 hvs⟩
+  have hv : (ofSmooth v : LieSmoothSpace I π b).toSmooth = v := rfl
+  refine ⟨ofSmooth v, tendsto_nhds_of_forall_tendsto_wordAction fun w ↦ ?_⟩
+  rw [hv, hw]
   exact hz w
 
 /-- **The smooth vectors are complete.** For a strongly continuous representation of a real Lie
