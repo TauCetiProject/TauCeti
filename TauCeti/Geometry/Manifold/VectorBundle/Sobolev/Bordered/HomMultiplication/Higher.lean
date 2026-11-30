@@ -10,9 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.HalfPlane.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Basic
 import TauCeti.Analysis.Sobolev.Local.Multiplication.HalfDisc.Higher
-import TauCeti.Analysis.Sobolev.Local.Wkp.HalfDisc
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bilinear
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Atlas.Transfer
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.HomMultiplication
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Rellich
 
@@ -32,7 +30,9 @@ bounded bilinear map, and the original operator factors through the bordered Rel
 ## Main declarations
 
 * `TauCeti.BorderedSobolevSection.higherHomMulL`: the bounded bilinear multiplication.
-* `TauCeti.BorderedSobolevSection.chartValueL_higherHomMulL_ae`: the chartwise value law.
+* `TauCeti.BorderedSobolevSection.chartValueL_higherHomMulL_ae`,
+  `TauCeti.BorderedSobolevSection.chartValueL_higherHomMulL_ae_halfCoord`: in every chart the
+  product is the pointwise application of the chart data, and of section representatives.
 * `TauCeti.BorderedSobolevSection.isCompactOperator_higherHomMulL`: compactness for a fixed
   coefficient.
 
@@ -71,97 +71,22 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ClosedUpperHalfPlane M] 
 
 variable {p q : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] [Fact (1 ≤ (q : ℝ≥0∞))] {r ℓ : ℕ}
 
-/-- Transfer the readings of two sections to a neighbourhood of the closed chart image,
-apply their local product rule, and read each component on the open chart image. -/
-private theorem exists_wkp_coord_higherHom_apply (hℓn : ℓ - 1 ≤ n) (hrn : r + 1 ≤ n)
-    (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
-    (had : ((r : ℝ) + 2) - 2 / (q : ℝ) ≤ (ℓ : ℝ) - 2 / (p : ℝ))
-    {α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p (ℓ - 1)}
-    {ξ : BorderedSobolevSection A q (r + 1)} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {s : ∀ x, V₁ x}
-    (hφ : ∀ i, (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p (ℓ - 1) i α
-      =ᵐ[volume.restrict ((A.hom (𝕜 := ℝ) h).halfImage i : Set ℂ)] (A.hom (𝕜 := ℝ) h).halfCoord i φ)
-    (hs : ∀ i, A.halfSectionChartData.chartValueL volume q (r + 1) i ξ
-      =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i s)
-    (j : Fin A.n) (m : Fin (finrank ℝ F₂)) :
-    ∃ v : Wkp volume ((A.ofBaseSet h).halfImage j) q (r + 1),
-      (Wkp.value (r + 1) v : ℂ → ℝ) =ᵐ[volume.restrict ((A.ofBaseSet h).halfImage j : Set ℂ)]
-        fun z ↦ (finBasis ℝ F₂).coord m
-          ((A.ofBaseSet h).halfSectionChartData.coord j (fun x ↦ φ x (s x)) z) := by
-  rw [A.halfImage_ofBaseSet]
-  have hn : 1 ≤ n := by omega
-  -- Both readings are in the local classes over the base sets of both bundle charts.
-  set e := extChartAt closedUpperHalfPlaneModel (A.center j)
-  obtain ⟨Ω, hΩ, hΩe⟩ := exists_isOpen_extChartAt_target_inter_preimage (A.center j)
-    ((A.triv j).open_baseSet.inter (trivializationAt F₂ V₂ (A.center j)).open_baseSet)
-  have hα := ((A.hom (𝕜 := ℝ) h).memWkpLoc_halfCoord_extChartAt_target (A.hom (𝕜 := ℝ) h) hn hℓn
-    (memWkpLoc_halfCoord α hφ) j).congr_mono (fun _ _ ↦ rfl) (hΩe.symm.trans (by
-      rw [triv, hom_trivializationAt_baseSet, hom_center])).le
-  have hξ := (A.memWkpLoc_halfCoord_extChartAt_target A hn hrn (memWkpLoc_halfCoord ξ hs)
-    j).congr_mono (fun _ _ ↦ rfl) (hΩe.ge.trans
-      (inter_subset_inter_right _ (preimage_mono inter_subset_left)))
-  -- The closure of the chart image is a compact subset of `Ω`.
-  have hcl : closure (A.halfImage j : Set ℂ) ⊆ Ω := fun z hz ↦
-    (hΩe.subset ⟨A.closure_halfImage_subset_extChartAt_target j hz, by
-      simp only [mem_preimage, extChartAt_coe_symm, Function.comp_apply]
-      exact ⟨A.chart_symm_mem_baseSet_of_mem_closure_halfImage hz,
-        (A.ofBaseSet h).chart_symm_mem_baseSet_of_mem_closure_halfImage
-          (by rwa [A.halfImage_ofBaseSet])⟩⟩ :
-      z ∈ Ω ∩ {z | 0 ≤ z.im}).1
-  have hle : A.halfImage j ≤ (A.halfImage j).upperHalf :=
-    fun z hz ↦ Opens.mem_upperHalf.2 ⟨hz, (A.mem_halfImage.1 hz).2⟩
-  have hprod := MemWkpLoc.clm_apply_succ_halfPlane_of_admissible (Ω := ⟨Ω, hΩ⟩)
-    hp hq hrℓ had hα hξ
-  obtain ⟨v, hv⟩ := (hprod.clm_comp
-    (LinearMap.toContinuousLinearMap ((finBasis ℝ F₂).coord m))).exists_wkp_upperHalf
-      (A.isCompact_closure_halfImage j) hcl
-  refine ⟨Wkp.restrictL hle (r + 1) v, (Wkp.value_restrictL_ae hle (r + 1) v).trans ?_⟩
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset hle hv,
-    ae_restrict_mem (A.halfImage j).isOpen.measurableSet] with z hz hzj
-  rw [hz, (A.ofBaseSet h).halfSectionChartData_coord_of_mem _ ((A.halfImage_ofBaseSet j).ge hzj),
-    ← A.halfCoord_hom_apply h j φ s (A.mem_halfImage.1 hzj).1,
-    LinearMap.coe_toContinuousLinearMap']
-
-/-- A local product rule in the half-plane induces compatible atlas products. -/
-private theorem hasAeProducts_higherHom (hℓn : ℓ - 1 ≤ n) (hrn : r + 1 ≤ n)
-    (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
-    (had : ((r : ℝ) + 2) - 2 / (q : ℝ) ≤ (ℓ : ℝ) - 2 / (p : ℝ)) :
-    (A.ofBaseSet h).halfSectionChartData.HasAeProducts (A.hom (𝕜 := ℝ) h).halfSectionChartData
-      A.halfSectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
-      volume p q q (ℓ - 1) (r + 1) (r + 1) := by
-  refine SectionChartData.hasAeProducts_iff.2 fun α ξ ↦ ?_
-  obtain ⟨φ, hφ⟩ := (A.hom (𝕜 := ℝ) h).halfSectionChartData.exists_section volume p (ℓ - 1) α
-  obtain ⟨s, hs⟩ := A.halfSectionChartData.exists_section volume q (r + 1) ξ
-  have hφ' (i : Fin A.n) := (hφ i).trans ((A.hom (𝕜 := ℝ) h).halfSectionChartData_coord_ae_eq i φ)
-  have hs' (i : Fin A.n) := (hs i).trans (A.halfSectionChartData_coord_ae_eq i s)
-  obtain ⟨w, hw⟩ := exists_chartValueL_ae_eq_halfCoord_of_forall_exists_wkp
-    (A := A.ofBaseSet h) (s := fun x ↦ φ x (s x))
-    (exists_wkp_coord_higherHom_apply A h hℓn hrn hp hq hrℓ had hφ' hs')
-  refine ⟨w, fun i ↦ (hw i).trans ?_⟩
-  have h₁ := subset_hom A h i
-  have h₂ := subset_self A h i
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset h₁ (hφ' i),
-    ae_restrict_of_ae_restrict_of_subset h₂ (hs' i),
-    ae_restrict_of_ae_restrict_of_subset h₂
-      (ae_restrict_mem (A.halfImage i).isOpen.measurableSet)]
-    with z hφz hsz hz
-  -- `ContinuousLinearMap.id` applies as the identity, so the product is `φ z (s z)`.
-  exact ((congrArg₂ (fun (f : F₁ →L[ℝ] F₂) (v : F₁) ↦ f v) hφz hsz).trans
-    (A.halfCoord_hom_apply h i φ s (A.mem_halfImage.1 hz).1)).symm.trans
-      (chartProduct_hom A h α ξ i z).symm
-
-private def homMulAtLowerOrderL (hℓn : ℓ - 1 ≤ n) (hrn : r + 2 ≤ n)
+private def homMulAtLowerOrderL (hℓn : ℓ - 1 ≤ n) (hrn : r + 1 ≤ n)
     (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
     (had : ((r : ℝ) + 2) - 2 / (q : ℝ) ≤ (ℓ : ℝ) - 2 / (p : ℝ)) :
     BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p (ℓ - 1) →L[ℝ]
       BorderedSobolevSection A q (r + 1) →L[ℝ]
       BorderedSobolevSection (A.ofBaseSet h) q (r + 1) :=
-  letI := isManifold_one (M := M) (by omega : 1 ≤ n)
-  SectionChartData.bilinOfAeEq (subset_hom A h) (subset_self A h)
-    (hasAeProducts_higherHom A h hℓn (by omega) hp hq hrℓ had)
+  letI : IsManifold closedUpperHalfPlaneModel 1 M :=
+    IsManifold.of_le (n := n) (by exact_mod_cast (show 1 ≤ n by omega))
+  SectionChartData.bilinOfAeEq (A.halfImage_ofBaseSet_subset_halfImage_hom h)
+    A.halfImage_ofBaseSet_subset
+    (hasAeProducts_hom_of_halfPlane A h (by omega) hℓn hrn fun _ _ _ hf hg ↦
+      hf.clm_apply_succ_halfPlane_of_admissible hp hq hrℓ had hg)
 
 /-- A `W^{ℓ-1,p}` homomorphism acts boundedly on a `W^{r+2,q}` section with values in
 `W^{r+1,q}` in the admissible exponent range. -/
-def higherHomMulL (hℓn : ℓ - 1 ≤ n) (hrn : r + 2 ≤ n)
+def higherHomMulL (hℓn : ℓ - 1 ≤ n) (hrn : r + 1 ≤ n)
     (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
     (had : ((r : ℝ) + 2) - 2 / (q : ℝ) ≤ (ℓ : ℝ) - 2 / (p : ℝ)) :
     BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p (ℓ - 1) →L[ℝ]
@@ -171,7 +96,7 @@ def higherHomMulL (hℓn : ℓ - 1 ≤ n) (hrn : r + 2 ≤ n)
     (ContinuousLinearMap.id ℝ _)
     (A.halfSectionChartData.lowerOrderL volume q (r + 1))
 
-private theorem higherHomMulL_apply (hℓn : ℓ - 1 ≤ n) (hrn : r + 2 ≤ n)
+private theorem higherHomMulL_apply (hℓn : ℓ - 1 ≤ n) (hrn : r + 1 ≤ n)
     (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
     (had : ((r : ℝ) + 2) - 2 / (q : ℝ) ≤ (ℓ : ℝ) - 2 / (p : ℝ))
     (α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p (ℓ - 1))
@@ -183,7 +108,7 @@ private theorem higherHomMulL_apply (hℓn : ℓ - 1 ≤ n) (hrn : r + 2 ≤ n)
 
 /-- In every chart, the higher-order product agrees almost everywhere with pointwise application
 of the coefficient data to the input data. -/
-theorem chartValueL_higherHomMulL_ae (hℓn : ℓ - 1 ≤ n) (hrn : r + 2 ≤ n)
+theorem chartValueL_higherHomMulL_ae (hℓn : ℓ - 1 ≤ n) (hrn : r + 1 ≤ n)
     (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
     (had : ((r : ℝ) + 2) - 2 / (q : ℝ) ≤ (ℓ : ℝ) - 2 / (p : ℝ))
     (α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p (ℓ - 1))
@@ -193,13 +118,16 @@ theorem chartValueL_higherHomMulL_ae (hℓn : ℓ - 1 ≤ n) (hrn : r + 2 ≤ n)
       =ᵐ[volume.restrict (A.halfImage j : Set ℂ)] fun z ↦
         (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p (ℓ - 1) j α z
           (A.halfSectionChartData.chartValueL volume q (r + 2) j ξ z) := by
-  let := isManifold_one (M := M) (by omega : 1 ≤ n)
+  let : IsManifold closedUpperHalfPlaneModel 1 M :=
+    IsManifold.of_le (n := n) (by exact_mod_cast (show 1 ≤ n by omega))
   let ξ' := A.halfSectionChartData.lowerOrderL volume q (r + 1) ξ
   rw [higherHomMulL_apply]
   refine ae_restrict_of_ae_restrict_of_subset
     (SetLike.coe_subset_coe.2 (A.halfImage_ofBaseSet j).ge)
-    ((SectionChartData.chartValueL_bilinOfAeEq_ae (subset_hom A h) (subset_self A h)
-      (hasAeProducts_higherHom A h hℓn (by omega) hp hq hrℓ had) α ξ' j).trans ?_)
+    ((SectionChartData.chartValueL_bilinOfAeEq_ae (A.halfImage_ofBaseSet_subset_halfImage_hom h)
+      A.halfImage_ofBaseSet_subset
+      (hasAeProducts_hom_of_halfPlane A h (by omega) hℓn hrn fun _ _ _ hf hg ↦
+        hf.clm_apply_succ_halfPlane_of_admissible hp hq hrℓ had hg) α ξ' j).trans ?_)
   filter_upwards [] with z
   rw [chartProduct_hom A h α ξ' j z]
   apply congrArg ((A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p (ℓ - 1) j α z)
@@ -209,20 +137,39 @@ theorem chartValueL_higherHomMulL_ae (hℓn : ℓ - 1 ≤ n) (hrn : r + 2 ≤ n)
   exact congrArg (fun (f : Lp F₁ q (volume.restrict (A.halfSectionChartData.image j : Set ℂ))) ↦
     f z) hξ
 
+/-- **Sections.** If the chart data of `α` and `ξ` are the readings of sections `φ` and `s`, those
+of `higherHomMulL α ξ` are the readings of `x ↦ φ x (s x)`. -/
+theorem chartValueL_higherHomMulL_ae_halfCoord (hℓn : ℓ - 1 ≤ n) (hrn : r + 1 ≤ n)
+    (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
+    (had : ((r : ℝ) + 2) - 2 / (q : ℝ) ≤ (ℓ : ℝ) - 2 / (p : ℝ))
+    {α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p (ℓ - 1)}
+    {ξ : BorderedSobolevSection A q (r + 2)} {φ : ∀ x, V₁ x →L[ℝ] V₂ x} {s : ∀ x, V₁ x}
+    {j : Fin A.n}
+    (hφ : (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p (ℓ - 1) j α
+      =ᵐ[volume.restrict (A.halfImage j : Set ℂ)] (A.hom (𝕜 := ℝ) h).halfCoord j φ)
+    (hs : A.halfSectionChartData.chartValueL volume q (r + 2) j ξ
+      =ᵐ[volume.restrict (A.halfImage j : Set ℂ)] A.halfCoord j s) :
+    (A.ofBaseSet h).halfSectionChartData.chartValueL volume q (r + 1) j
+        (higherHomMulL A h hℓn hrn hp hq hrℓ had α ξ)
+      =ᵐ[volume.restrict (A.halfImage j : Set ℂ)] (A.ofBaseSet h).halfCoord j
+        (fun x ↦ φ x (s x)) := by
+  filter_upwards [chartValueL_higherHomMulL_ae A h hℓn hrn hp hq hrℓ had α ξ j, hφ, hs,
+    ae_restrict_mem (A.halfImage j).isOpen.measurableSet] with z hz hφz hsz hzj
+  rw [hz, hφz, hsz, A.halfCoord_hom_apply h j φ s (A.mem_halfImage.1 hzj).1]
+
 /-- The action of a rough coefficient at higher order is compact, by the bordered Rellich
 inclusion from order `r+2` to order `r+1`. -/
 theorem isCompactOperator_higherHomMulL [T2Space M] (hℓn : ℓ - 1 ≤ n) (hrn : r + 2 ≤ n)
     (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
     (had : ((r : ℝ) + 2) - 2 / (q : ℝ) ≤ (ℓ : ℝ) - 2 / (p : ℝ))
     (α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p (ℓ - 1)) :
-    IsCompactOperator (higherHomMulL A h hℓn hrn hp hq hrℓ had α) := by
-  have hcomp : ⇑(higherHomMulL A h hℓn hrn hp hq hrℓ had α) =
-      homMulAtLowerOrderL A h hℓn hrn hp hq hrℓ had α ∘
+    IsCompactOperator (higherHomMulL A h hℓn (by omega) hp hq hrℓ had α) := by
+  have hcomp : ⇑(higherHomMulL A h hℓn (by omega) hp hq hrℓ had α) =
+      homMulAtLowerOrderL A h hℓn (by omega) hp hq hrℓ had α ∘
         A.halfSectionChartData.lowerOrderL volume q (r + 1) :=
-    funext (higherHomMulL_apply A h hℓn hrn hp hq hrℓ had α)
+    funext (higherHomMulL_apply A h hℓn _ hp hq hrℓ had α)
   rw [hcomp]
   exact (isCompactOperator_lowerOrderL (p := (q : ℝ≥0∞)) (k := r + 1) hrn A).clm_comp _
-
 
 end BorderedSobolevSection
 

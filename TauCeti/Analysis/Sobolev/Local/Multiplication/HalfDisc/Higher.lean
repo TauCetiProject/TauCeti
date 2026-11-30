@@ -23,6 +23,10 @@ relatively open set `Ω ∩ {0 ≤ im}` of the closed upper half-plane, then
 `W^{i,p}_loc` on half-discs under continuous bilinear maps. This carries
 `TauCeti.MemWkpLoc.bilin_succ` from open planar domains to half-discs.
 
+Exponents `q > p` are also allowed for fields of linear maps when the coefficient has one more
+derivative: if `f ∈ W^{ℓ-1,p}_loc` with `p > 2`, `g ∈ W^{r+1,q}_loc` with `1 < q`, `r + 2 ≤ ℓ`,
+and `(r + 2) - 2/q ≤ ℓ - 2/p`, then `z ↦ f z (g z) ∈ W^{r+1,q}_loc(Ω ∩ {0 ≤ im})`.
+
 Near a boundary point of a pseudoholomorphic curve with boundary, the curve is modelled on a
 half-disc, and the boundary bootstrap multiplies the map and its derivatives by coefficient
 fields in the same local Sobolev classes, up to the real axis.
@@ -34,6 +38,8 @@ fields in the same local Sobolev classes, up to the real axis.
 * `TauCeti.MemWkpLoc.compL_succ_halfPlane`: the composition form `z ↦ A z ∘L C z`.
 * `TauCeti.MemWkpLoc.bilin_of_memWkpLoc_succ_halfPlane`: products of a `W^{k,p}_loc` map with a
   `W^{k+1,q}_loc` map are in `W^{k,q}_loc`, for every `k ≥ 0`.
+* `TauCeti.MemWkpLoc.clm_apply_succ_halfPlane_of_admissible`: the field form in the admissible
+  exponent range `(r + 2) - 2/q ≤ ℓ - 2/p`, including `q > p`.
 
 ## References
 
@@ -113,10 +119,10 @@ theorem MemWkpLoc.bilin_of_memWkpLoc_succ_halfPlane [CompleteSpace H] (B : F →
     exact memWkpLoc_zero_iff.2 (hf.memLpLoc.bilin_of_memWkpLoc_halfPlane B hp hqp hg)
   | succ k => exact hf.bilin_succ_halfPlane B hp hq hqp hg.of_succ
 
-/-- A coefficient of order `ℓ - 1` multiplies order-`r + 1` Sobolev maps on a half-plane patch
-when the coefficient has exponent `p > 2` and `(r + 2) - 2/q ≤ ℓ - 2/p`. For `q ≤ p` this uses
-the same-order product. For `q > p`, the coefficient has one extra derivative for Morrey
-regularity. -/
+/-- **Admissible products on half-discs.** Let `2 < p`, `1 < q`, `r + 2 ≤ ℓ` and
+`(r + 2) - 2/q ≤ ℓ - 2/p`. If `f ∈ W^{ℓ-1,p}_loc(Ω ∩ {0 ≤ im}; F →L[ℝ] G)` and
+`g ∈ W^{r+1,q}_loc(Ω ∩ {0 ≤ im}; F)`, then
+`z ↦ f z (g z) ∈ W^{r+1,q}_loc(Ω ∩ {0 ≤ im}; G)`. -/
 theorem MemWkpLoc.clm_apply_succ_halfPlane_of_admissible {ℓ r : ℕ}
     {f : ℂ → F →L[ℝ] G} {g : ℂ → F}
     (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
@@ -124,6 +130,8 @@ theorem MemWkpLoc.clm_apply_succ_halfPlane_of_admissible {ℓ r : ℕ}
     (hf : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (ℓ - 1) f)
     (hg : MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (r + 1) g) :
     MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (r + 1) (fun z ↦ f z (g z)) := by
+  -- For `q ≤ p` the same-order product applies. For `q > p`, admissibility forces `r + 2 < ℓ`,
+  -- so Morrey's inequality gives a `C^{r+1}` coefficient up to the real axis.
   by_cases hqp : q ≤ p
   · exact (hf.of_le (show r + 1 ≤ ℓ - 1 by omega)).clm_apply_succ_halfPlane hp hq hqp hg
   · have hlt : r + 2 < ℓ := by
