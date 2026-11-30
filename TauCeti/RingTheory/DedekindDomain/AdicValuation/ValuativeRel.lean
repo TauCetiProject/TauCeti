@@ -34,9 +34,10 @@ nonarchimedean local field, the steps of its unit filtration are read off from `
   `TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic`.
 
 * `IsDedekindDomain.HeightOneSpectrum.integer_eq_adicCompletionIntegers`: the ring of integers of
-  the valuative relation is `𝒪_v`; `mem_adicCompletionIntegers_iff_valuation_le_one` is the
-  membership form, `isDiscreteValuationRing_integer_adicCompletion` records its unconditional
-  discrete valuation ring structure, `valuation_integers_adicCompletionIntegers` packages it as
+  the valuative relation is `𝒪_v`; `coe_adicCompletionIntegers_eq_integer` is the set form and
+  `mem_adicCompletionIntegers_iff_valuation_le_one` is the membership form,
+  `isDiscreteValuationRing_integer_adicCompletion` records its unconditional discrete valuation
+  ring structure, `valuation_integers_adicCompletionIntegers` packages it as
   `Valuation.Integers`, and `mem_maximalIdeal_integer_pow_iff` reads the powers of its maximal
   ideal as valuation bounds. `isUnit_natCast_integer_adicCompletion_iff` says a natural number is
   a unit of that ring exactly when it lies outside `v`.
@@ -53,7 +54,8 @@ nonarchimedean local field, the steps of its unit filtration are read off from `
 * `IsDedekindDomain.HeightOneSpectrum.normalizedValuationWithZero_adicCompletion`: the
   zero-preserving normalized valuation of such a completion is the inverse of its adic valuation;
   consequently a unit of `K_v` is a uniformizer exactly when its adic valuation is `exp (-1)`
-  (`isUniformizer_iff_valued_eq_exp_neg_one`).
+  (`isUniformizer_iff_valued_eq_exp_neg_one`), and the fractional ideal `𝓂 ^ m` of the valuative
+  relation is the ball `Valued.v x ≤ exp (-m)` (`valuation_le_uniformizer_zpow_iff_valued_le`).
 * `IsDedekindDomain.HeightOneSpectrum.compactSpace_adicCompletionIntegers`: the local integer ring
   of an adic completion carrying a nonarchimedean local-field structure is compact.
 * `IsDedekindDomain.HeightOneSpectrum.mem_unitFiltration_adicCompletion_iff`: the unit filtration
@@ -116,6 +118,14 @@ theorem integer_eq_adicCompletionIntegers :
   rw [ValuationSubring.mem_toSubring, mem_adicCompletionIntegers, Valuation.mem_integer_iff]
   exact (Valuation.vle_one_iff (ValuativeRel.valuation (v.adicCompletion K))).symm.trans
     (Valuation.vle_one_iff (Valued.v : Valuation (v.adicCompletion K) ℤᵐ⁰))
+
+/-- The canonical ring of integers `𝒪_v`, as a set, is the ring of integers of the valuative
+relation; this is the set form of `integer_eq_adicCompletionIntegers`. -/
+theorem coe_adicCompletionIntegers_eq_integer :
+    (v.adicCompletionIntegers K : Set (v.adicCompletion K)) = 𝒪[v.adicCompletion K] :=
+  Set.ext fun x ↦ by
+    rw [SetLike.mem_coe, SetLike.mem_coe, integer_eq_adicCompletionIntegers,
+      ValuationSubring.mem_toSubring]
 
 /-- The ring of integers of the valuative relation of `K_v` is the canonical ring of integers
 `𝒪_v`, as a ring isomorphism: the two are the same subring of `K_v`, carrying different
@@ -283,6 +293,24 @@ theorem isUniformizer_iff_valued_eq_exp_neg_one [Finite (R ⧸ v.asIdeal)]
   -- What remains is a normalization of `ℤᵐ⁰` values.
   rw [TauCeti.isUniformizer_def, ← WithZero.coe_inj, hπ]
   simp [inv_eq_iff_eq_inv, ← WithZero.exp_eq_coe_ofAdd]
+
+/-- **The fractional ideals of `K_v` in terms of the adic valuation.** In the completion `K_v`
+with finite residue field, `x` lies in the fractional ideal `𝓂 ^ m`, the closed ball of radius
+`uniformizer ^ m` for the valuative relation, exactly when `Valued.v x ≤ exp (-m)`. -/
+theorem valuation_le_uniformizer_zpow_iff_valued_le [Finite (R ⧸ v.asIdeal)]
+    (x : v.adicCompletion K) (m : ℤ) :
+    ValuativeRel.valuation (v.adicCompletion K) x ≤
+        ValuativeRel.uniformizer (v.adicCompletion K) ^ m ↔
+      Valued.v x ≤ WithZero.exp (-m) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  lift x to (v.adicCompletion K)ˣ using isUnit_iff_ne_zero.2 hx
+  have hv : Valued.v (x : v.adicCompletion K) =
+      WithZero.exp (-(TauCeti.normalizedValuation (v.adicCompletion K) x).toAdd) := by
+    rw [← inv_inv (Valued.v (x : v.adicCompletion K)), ← normalizedValuationWithZero_adicCompletion,
+      TauCeti.normalizedValuationWithZero_coe, WithZero.exp_neg, WithZero.exp_eq_coe_ofAdd,
+      ofAdd_toAdd]
+  rw [TauCeti.valuation_le_uniformizer_zpow_iff, hv, WithZero.exp_le_exp, neg_le_neg_iff]
 
 /-- The ring of integers in an adic completion that is a nonarchimedean local field is compact. -/
 instance compactSpace_adicCompletionIntegers
