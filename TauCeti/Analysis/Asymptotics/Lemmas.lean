@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Order.Filter.AtTopBot.Group
 
 /-!
 # Elementary asymptotic criteria
@@ -125,6 +126,10 @@ resolvent-type functions, which are `O(1 / y)` there.
 * `Asymptotics.IsBigO.isBigO_principal_Ici_of_continuousOn`: the same conclusion when closed
   intervals are compact, `f` and `g` take values in seminormed groups and are continuous on
   `[a, ∞)`, and `‖g‖` does not vanish there.
+* `Asymptotics.IsBigO.isBigO_principal_inter_Ici_of_continuousOn`: the analogue on an
+  order-connected set `I` for `f = O(g)` towards the right endpoint of `I`.
+* `Asymptotics.isBigO_comp_neg_map_atTop`: `f (-x) = O(g (-x))` towards the right endpoint of
+  `-I` if and only if `f = O(g)` towards the left endpoint of `I`.
 * `Asymptotics.IsBigO.isBigO_principal_Ioc_of_continuousOn`: the counterpart at a left endpoint:
   `f = O(g)` as `x → a⁺` gives `f = O(g)` on `(a, b]` under the same continuity and nonvanishing
   hypotheses on `(a, b]`.
@@ -160,6 +165,7 @@ bound `f(σ) = O((σ - 1)⁻¹)` for the Dirichlet `L`-function of the trivial c
 public section
 
 open Filter Topology
+open scoped Pointwise
 
 namespace Asymptotics
 
@@ -346,6 +352,41 @@ theorem IsBigO.isBigO_principal_Ici_of_continuousOn {ι E F : Type*} [LinearOrde
     (fun b ↦ isCompact_Icc.exists_forall_le' (hg.norm.mono Set.Icc_subset_Ici_self)
       fun x hx ↦ (norm_nonneg _).lt_of_ne' (hg0 x hx.1))
     fun b ↦ isCompact_Icc.exists_bound_of_continuousOn (hf.mono Set.Icc_subset_Ici_self)
+
+/-- **An eventual big-O bound towards the right endpoint of an order-connected set holds on every
+right tail `I ∩ [x, ∞)`, continuous version.** In a linear order whose closed intervals are compact,
+if `f = O(g)` along `map Subtype.val atTop` on an order-connected set `I`, both functions take
+values in seminormed groups and are continuous on `I`, and `‖g‖` does not vanish on `I`, then
+`f = O(g)` uniformly on `I ∩ [x, ∞)` for every `x ∈ I`. -/
+theorem IsBigO.isBigO_principal_inter_Ici_of_continuousOn {ι E F : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [CompactIccSpace ι] [SeminormedAddGroup E] [SeminormedAddGroup F]
+    {I : Set ι} (hI : I.OrdConnected) {f : ι → E} {g : ι → F}
+    (h : f =O[map ((↑) : I → ι) atTop] g) (hf : ContinuousOn f I) (hg : ContinuousOn g I)
+    (hg0 : ∀ v ∈ I, ‖g v‖ ≠ 0) {x : ι} (hx : x ∈ I) :
+    f =O[𝓟 (I ∩ Set.Ici x)] g := by
+  have : CompactIccSpace I := ⟨fun {a b} ↦ Subtype.isCompact_iff.2 <| by
+    rw [Set.image_subtypeVal_Icc]
+    exact isCompact_Icc⟩
+  have hsub : f =O[map ((↑) : I → ι) (𝓟 (Set.Ici ⟨x, hx⟩))] g := isBigO_map.2 <|
+    (isBigO_map.1 h).isBigO_principal_Ici_of_continuousOn
+      (continuousOn_iff_continuous_domRestrict.1 hf).continuousOn
+      (continuousOn_iff_continuous_domRestrict.1 hg).continuousOn
+      fun v _ ↦ hg0 v v.property
+  rw [Filter.map_principal] at hsub
+  have him : ((↑) : I → ι) '' Set.Ici ⟨x, hx⟩ = I ∩ Set.Ici x := by
+    ext v
+    exact ⟨fun ⟨y, hy, hy'⟩ ↦ hy' ▸ ⟨y.property, hy⟩, fun ⟨hvI, hxv⟩ ↦ ⟨⟨v, hvI⟩, hxv, rfl⟩⟩
+  rwa [him] at hsub
+
+/-- For a subset `I` of an ordered additive group, `f (-x) = O(g (-x))` along the right-endpoint
+filter of `-I` if and only if `f x = O(g x)` along the left-endpoint filter of `I`. -/
+theorem isBigO_comp_neg_map_atTop {α E F : Type*} [AddCommGroup α] [LinearOrder α]
+    [IsOrderedAddMonoid α] [Norm E] [Norm F] {f : α → E} {g : α → F} (I : Set α) :
+    (fun x ↦ f (-x)) =O[map ((↑) : (-I : Set α) → α) atTop] (fun x ↦ g (-x)) ↔
+      f =O[map ((↑) : I → α) atBot] g := by
+  change (fun x ↦ f (-x)) =O[map ((↑) : (Neg.neg ⁻¹' I : Set α) → α) atTop] (fun x ↦ g (-x)) ↔ _
+  rw [← TauCeti.map_neg_map_val_atBot I, isBigO_map]
+  simp only [Function.comp_def, neg_neg]
 
 /-- **A big-O bound at `a⁺` holds on a whole interval `(a, b]`, continuous version.** In a
 linear order with the order topology whose closed intervals are compact, if `f = O(g)` as

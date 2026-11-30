@@ -346,7 +346,8 @@ theorem IntervalIntegrable.comp_intervalIntegral_left_eq_add_integral {k : ℝ �
 
 /-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, the integral
 of `g * G ^ k` over `c..d` is `G d ^ (k + 1) / (k + 1)`, whatever the order of `c` and `d`. This
-is the finite-interval form of `MeasureTheory.IntegrableOn.integral_Ioi_mul_pow_integral_Ioi`;
+is the finite-interval form of
+`MeasureTheory.IntegrableOn.integral_inter_Ioi_mul_pow_integral_inter_Ioi`;
 it gives the factorial decay of the Picard iterates of linear equations with integrable
 coefficients. -/
 theorem IntervalIntegrable.integral_mul_pow_integral {g : ℝ → ℝ} {c d : ℝ}
