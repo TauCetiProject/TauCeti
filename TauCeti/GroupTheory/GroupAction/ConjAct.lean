@@ -37,8 +37,20 @@ laws. Postcomposition by a target homomorphism is likewise functorial on the quo
 source isomorphism transports classes by pullback along its inverse. Source automorphisms act on
 that quotient by pullback along their inverses.
 
+Source automorphisms already act on monoid homomorphisms themselves, by the based action
+`φ • ρ = ρ ∘ φ⁻¹`. It commutes with conjugation in the codomain, so the quotient map to conjugacy
+classes is equivariant. An inner automorphism `MulAut.conj g` acts on homomorphisms into a group
+by conjugation by `(ρ g)⁻¹` in the target, and fixes `ρ` exactly when `ρ g` commutes with every
+value of `ρ`.
+
 ## Main statements
 
+* `MonoidHom.instMulActionMulAut`: the based action `φ • ρ = ρ ∘ φ⁻¹` of `MulAut G` on `G →* K`.
+* `MonoidHom.conj_smul`: an inner automorphism acts by conjugation in the target.
+* `MonoidHom.conj_smul_eq_self_iff`: `MulAut.conj g` fixes `ρ` iff `ρ g` commutes with the image.
+* `MonoidHom.forall_conj_smul_eq_self_iff`: all inner automorphisms fix `ρ` iff the values of `ρ`
+  commute pairwise.
+* `MonoidHom.conjugacyClass_mulAut_smul`: the quotient map to conjugacy classes is equivariant.
 * `MonoidHom.ConjugacyClass`: monoid homomorphisms modulo simultaneous conjugation.
 * `MonoidHom.ConjugacyClass.pullback_id` and `MonoidHom.ConjugacyClass.pullback_comp`:
   identity and composition of pullbacks.
@@ -95,6 +107,63 @@ theorem ConjAct.mk_eq_mk_iff_isConj {G : Type*} [Group G] {x y : G} :
 
 namespace MonoidHom
 
+section MulAutAction
+
+variable {G K : Type*} [Monoid G] [Monoid K]
+
+/-- The **based action** of source automorphisms on homomorphisms, `φ • ρ = ρ ∘ φ⁻¹`. -/
+instance instMulActionMulAut : MulAction (MulAut G) (G →* K) where
+  smul φ ρ := ρ.comp φ.symm.toMonoidHom
+  one_smul _ := rfl
+  mul_smul _ _ _ := rfl
+
+/-- The based action is precomposition with the inverse automorphism. -/
+theorem mulAut_smul_def (φ : MulAut G) (ρ : G →* K) : φ • ρ = ρ.comp φ.symm.toMonoidHom :=
+  rfl
+
+/-- The based action on values. -/
+@[simp]
+theorem mulAut_smul_apply (φ : MulAut G) (ρ : G →* K) (x : G) : (φ • ρ) x = ρ (φ.symm x) :=
+  rfl
+
+/-- The based action is precomposition with the group inverse of the automorphism. -/
+theorem mulAut_smul_eq_comp_inv (φ : MulAut G) (ρ : G →* K) : φ • ρ = ρ.comp φ⁻¹.toMonoidHom :=
+  rfl
+
+end MulAutAction
+
+section InnerAction
+
+variable {G K : Type*} [Group G]
+
+/-- An inner automorphism fixes a homomorphism exactly when the image of the conjugating element
+commutes with the whole image. -/
+theorem conj_smul_eq_self_iff [Monoid K] (g : G) (ρ : G →* K) :
+    MulAut.conj g • ρ = ρ ↔ ∀ x : G, Commute (ρ g) (ρ x) := by
+  have h : ρ g⁻¹ = ↑(ρ.toHomUnits g)⁻¹ := by rw [← map_inv, coe_toHomUnits]
+  simp only [MonoidHom.ext_iff, mulAut_smul_apply, MulAut.conj_symm_apply, map_mul, h, mul_assoc,
+    Units.inv_mul_eq_iff_eq_mul, coe_toHomUnits, commute_iff_eq]
+  exact forall_congr' fun _ ↦ eq_comm
+
+/-- All inner automorphisms fix a homomorphism exactly when its values commute pairwise. -/
+theorem forall_conj_smul_eq_self_iff [Monoid K] (ρ : G →* K) :
+    (∀ g : G, MulAut.conj g • ρ = ρ) ↔ ∀ a b : G, Commute (ρ a) (ρ b) := by
+  simp only [conj_smul_eq_self_iff]
+
+/-- For a commutative target, inner automorphisms act trivially on homomorphisms. -/
+@[simp]
+theorem conj_smul_of_commMonoid [CommMonoid K] (g : G) (ρ : G →* K) : MulAut.conj g • ρ = ρ :=
+  (conj_smul_eq_self_iff g ρ).mpr fun _ ↦ Commute.all _ _
+
+/-- An inner automorphism acts on homomorphisms into a group by conjugation in the target:
+`MulAut.conj g • ρ = conj (ρ g)⁻¹ ∘ ρ`. -/
+theorem conj_smul [Group K] (g : G) (ρ : G →* K) :
+    MulAut.conj g • ρ = (MulAut.conj (ρ g)⁻¹).toMonoidHom.comp ρ := by
+  ext x
+  simp [mul_assoc]
+
+end InnerAction
+
 section ConjugacyClass
 
 variable {G G' K : Type*} [Monoid G] [Monoid G'] [Group K]
@@ -117,6 +186,10 @@ instance instConjActMulAction : MulAction (ConjAct K) (G →* K) where
 /-- Conjugating a homomorphism is conjugating its values. -/
 theorem conjAct_smul_def (k : ConjAct K) (ρ : G →* K) :
     k • ρ = (MulAut.conj (ConjAct.ofConjAct k)).toMonoidHom.comp ρ := rfl
+
+/-- The based action of source automorphisms commutes with conjugation in the target. -/
+instance instSMulCommClassMulAutConjAct : SMulCommClass (MulAut G) (ConjAct K) (G →* K) where
+  smul_comm _ _ _ := rfl
 
 /-- Monoid homomorphisms modulo simultaneous conjugation in the codomain. -/
 abbrev ConjugacyClass (G K : Type*) [Monoid G] [Group K] :=
@@ -335,6 +408,13 @@ theorem congr_conj {G : Type*} [Group G] (g : G) :
   exact conj_smul g c
 
 end ConjugacyClass
+
+/-- The quotient map from homomorphisms to conjugacy classes is equivariant for source
+automorphisms. -/
+@[simp]
+theorem conjugacyClass_mulAut_smul (φ : MulAut G) (ρ : G →* K) :
+    (φ • ρ).conjugacyClass = φ • ρ.conjugacyClass :=
+  (ConjugacyClass.smul_conjugacyClass φ ρ).symm
 
 end ConjugacyClass
 
