@@ -73,34 +73,14 @@ variable {ι : Type*} [CommSemiring ι] [Module ι (Additive ℤˣ)]
 summand, and view it as the permutation of `Fin n` listing first the images of `Fin k`, then those
 of `Fin m`. Its Koszul sign for the degrees `d` is the product of the signs
 `(-1) ^ (d (e (inl a)) * d (e (inr b)))` over the pairs with `e (inr b) < e (inl a)`, the only
-pairs of letters it exchanges. -/
+pairs of letters it exchanges (`TauCeti.prod_univ_inversions_shuffle`). -/
 theorem koszulSign_shuffle {k m n : ℕ} (h : k + m = n) (e : Fin k ⊕ Fin m ≃ Fin n)
     (hl : StrictMono (e ∘ Sum.inl)) (hr : StrictMono (e ∘ Sum.inr)) (d : Fin n → ι) :
     koszulSign ((finSumFinEquiv.trans (finCongr h)).symm.trans e) d =
       ∏ a, ∏ b,
         if e (.inr b) < e (.inl a) then (-1 : ℤˣ) ^ (d (e (.inl a)) * d (e (.inr b))) else 1 := by
-  have hl' (a b) : e (.inl a) < e (.inl b) ↔ a < b := hl.lt_iff_lt
-  have hr' (a b) : e (.inr a) < e (.inr b) ↔ a < b := hr.lt_iff_lt
-  have h₁ (a b : Fin k) : Fin.castAdd m a < Fin.castAdd m b ↔ a < b := Iff.rfl
-  have h₂ (a : Fin k) (b : Fin m) : Fin.castAdd m a < Fin.natAdd k b := by
-    simp only [Fin.lt_def, Fin.val_castAdd, Fin.val_natAdd]
-    omega
-  have h₃ {α : Type} [Preorder α] (a b : α) : ¬(a < b ∧ b < a) := fun h ↦ lt_asymm h.1 h.2
-  -- The Koszul sign as a product over all the pairs of positions, weighted on the inversions.
-  have hkoszul (τ : Perm (Fin n)) : τ.koszulSign d =
-      ∏ x, ∏ y, if x < y ∧ τ y < τ x then (-1) ^ (d (τ x) * d (τ y)) else 1 := by
-    rw [koszulSign_eq_prod_prod_Ioi]
-    refine prod_congr rfl fun x _ ↦ ?_
-    rw [← filter_lt_eq_Ioi, prod_filter]
-    refine prod_congr rfl fun y _ ↦ ?_
-    have := τ.injective.ne (a₁ := x) (a₂ := y)
-    grind
-  -- Reindex the double product over all pairs of positions along the block decomposition `E`:
-  -- only the pairs `(inl a, inr b)` can be inversions.
-  set E := finSumFinEquiv.trans (finCongr h)
-  rw [hkoszul, ← E.prod_comp]
-  simp_rw [← E.prod_comp (fun _ ↦ ite _ _ _)]
-  simp [Fintype.prod_sum_type, E, hl', hr', h₁, h₂, (h₂ _ _).not_gt, h₃]
+  rw [koszulSign_def]
+  exact TauCeti.prod_univ_inversions_shuffle h e hl hr fun a b ↦ (-1 : ℤˣ) ^ (d a * d b)
 
 end Equiv.Perm
 
@@ -118,22 +98,40 @@ def shufflePerm (s : Finset (Fin n)) : Equiv.Perm (Fin n) :=
 variable (s : Finset (Fin n)) {k l : Fin n}
 
 /-- The position `i < #s` of the shuffle permutation of `s` is the `i`-th element of `s`. -/
+@[simp]
 theorem shufflePerm_cast_castAdd (i : Fin #s) :
     s.shufflePerm (Fin.cast (s.card_add_card_compl.trans (Fintype.card_fin n))
       (Fin.castAdd #sᶜ i)) = s.orderEmbOfFin rfl i := by
   simp [shufflePerm]
 
 /-- The position `#s + i` of the shuffle permutation of `s` is the `i`-th element of `sᶜ`. -/
+@[simp]
 theorem shufflePerm_cast_natAdd (i : Fin #sᶜ) :
     s.shufflePerm (Fin.cast (s.card_add_card_compl.trans (Fintype.card_fin n))
       (Fin.natAdd #s i)) = sᶜ.orderEmbOfFin rfl i := by
   simp [shufflePerm]
 
+/-- The inverse of the shuffle permutation of `s` sends the `i`-th element of `s` to the
+position `i < #s`. -/
+@[simp]
+theorem shufflePerm_symm_orderEmbOfFin (i : Fin #s) :
+    s.shufflePerm.symm (s.orderEmbOfFin rfl i) =
+      Fin.cast (s.card_add_card_compl.trans (Fintype.card_fin n)) (Fin.castAdd #sᶜ i) := by
+  rw [Equiv.symm_apply_eq, shufflePerm_cast_castAdd]
+
+/-- The inverse of the shuffle permutation of `s` sends the `i`-th element of `sᶜ` to the
+position `#s + i`. -/
+@[simp]
+theorem shufflePerm_symm_orderEmbOfFin_compl (i : Fin #sᶜ) :
+    s.shufflePerm.symm (sᶜ.orderEmbOfFin rfl i) =
+      Fin.cast (s.card_add_card_compl.trans (Fintype.card_fin n)) (Fin.natAdd #s i) := by
+  rw [Equiv.symm_apply_eq, shufflePerm_cast_natAdd]
+
 /-- The first `#s` positions of the shuffle permutation enumerate `s` in increasing order. -/
 theorem shufflePerm_apply_of_lt (hk : (k : ℕ) < #s) :
     s.shufflePerm k = s.orderEmbOfFin rfl ⟨k, hk⟩ := by
   rw [← s.shufflePerm_cast_castAdd ⟨k, hk⟩]
-  congr 1
+  exact congrArg _ (Fin.ext (by simp))
 
 /-- The last `#sᶜ` positions of the shuffle permutation enumerate `sᶜ` in increasing order. -/
 theorem shufflePerm_apply_of_le (hk : #s ≤ (k : ℕ)) :
@@ -146,6 +144,7 @@ theorem shufflePerm_apply_of_le (hk : #s ≤ (k : ℕ)) :
   omega
 
 /-- The shuffle permutation of `s` sends exactly the first `#s` positions into `s`. -/
+@[simp]
 theorem shufflePerm_apply_mem_iff : s.shufflePerm k ∈ s ↔ (k : ℕ) < #s := by
   refine ⟨fun h ↦ not_le.mp fun hk ↦ ?_, fun hk ↦ ?_⟩
   · rw [shufflePerm_apply_of_le s hk] at h
@@ -180,8 +179,8 @@ theorem koszulSign_shufflePerm (d : Fin n → ι) :
   -- Reindex the products over `Fin #s` and `Fin #sᶜ` along the enumerations of `s` and `sᶜ`.
   have key (t : Finset (Fin n)) (f : Fin n → ℤˣ) :
       ∏ x : Fin #t, f (t.orderEmbOfFin rfl x) = ∏ x ∈ t, f x := by
-    conv_rhs => rw [← t.map_orderEmbOfFin_univ rfl, prod_map]
-    rfl
+    rw [← prod_coe_sort t, ← (t.orderIsoOfFin rfl).toEquiv.prod_comp]
+    simp
   simp only [finSumEquivOfFinset_inl, finSumEquivOfFinset_inr]
   rw [← key s]
   refine prod_congr rfl fun a _ ↦ ?_
@@ -206,8 +205,9 @@ theorem koszulSign_compl_shufflePerm_mul_koszulSign_shufflePerm (d : Fin n → �
   · simp [h, h.not_gt, mul_comm (d b)]
   · simp [h, h.not_gt]
 
-/-- With three letters of which the first two are odd and the third even, moving the second
-letter in front of the others costs `-1`: the only exchange is that of the two odd letters. -/
+/-- With three letters of which the first two are odd, moving the second letter in front of the
+others costs `-1`, whatever the degree of the third letter: the only exchange is that of the two
+odd letters. -/
 theorem koszulSign_shufflePerm_singleton_one {d : Fin 3 → ι} (h₀ : (-1 : ℤˣ) ^ d 0 = -1)
     (h₁ : (-1 : ℤˣ) ^ d 1 = -1) : ({1} : Finset (Fin 3)).shufflePerm.koszulSign d = -1 := by
   rw [koszulSign_shufflePerm, prod_singleton,
