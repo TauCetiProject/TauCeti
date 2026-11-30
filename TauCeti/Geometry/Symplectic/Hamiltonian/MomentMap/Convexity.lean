@@ -122,7 +122,7 @@ omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M] [FiniteD
 pointwise, for instance the stabilizer of `x` in the commutative group `G`, and let `chart` be a
 chart at `x` in which `K` acts by the rotations of characters `χⱼ` with real weights `βⱼ`. Then
 the tangent vectors `ξ_M(x)` to the orbit have zero coordinates of nonzero weight. -/
-private theorem coord_mfderiv_fundamentalVectorField_eq_zero
+theorem coord_mfderiv_fundamentalVectorField_eq_zero
     (hβ : ∀ k η, χ k (exp η) = Circle.exp (β k η)) (hx : x ∈ chart.source)
     (hequiv : ∀ h : K, ∀ y ∈ chart.source,
       chart (h • y) = weightRotation (fun j ↦ Complex.arg (χ j h)) (chart y))
@@ -166,7 +166,7 @@ private theorem coord_mfderiv_fundamentalVectorField_eq_zero
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative at `0` of the moment map read through the inverse of a chart, `μ ∘ chart⁻¹`,
 is `dμ_x ∘ d(chart⁻¹)_0`. -/
-private theorem fderiv_comp_symm_apply_apply
+theorem fderiv_comp_symm_apply_apply
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hx : x ∈ chart.source)
     (hcx : chart x = 0) (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
     (ξ : GroupLieAlgebra I G) :
