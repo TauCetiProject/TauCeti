@@ -118,35 +118,25 @@ private theorem exists_equivariant_diffeomorph_invariantCore_eventually_mpullbac
   -- At `f q`, the forms `θW` and `σW = Ψ^* σ` on `W` evaluate as `θ` and as `σ` through `dΨ`.
   have hθW (q : Q) (v w : TangentSpace I (⟨f q, hfW q⟩ : W)) :
       SmoothBundleForm.eval₂ θW ⟨f q, hfW q⟩ v w = SmoothBundleForm.eval₂ θ (f q) v w :=
-    (SmoothBundleForm.eval₂_apply _ _ _ _).trans ((congrArg (fun φ ↦ φ ![v, w])
-      (SmoothForm.coe_mpullback_subtype_val_apply θ ⟨f q, hfW q⟩)).trans
-        (SmoothBundleForm.eval₂_apply θ (f q) _ _).symm)
+    eval₂_mpullback_subtype_val _ v w
   have hσW (q : Q) (v w : TangentSpace I (⟨f q, hfW q⟩ : W)) :
       SmoothBundleForm.eval₂ σW ⟨f q, hfW q⟩ v w = SmoothBundleForm.eval₂ σ (Ψ (f q))
-        (mfderiv I K Ψ (f q) v) (mfderiv I K Ψ (f q) w) := by
-    rw [SmoothForm.eval₂_mpullback, Manifold.mfderiv_comp_subtype_val_apply,
-      Manifold.mfderiv_comp_subtype_val_apply, Function.comp_apply]
+        (mfderiv I K Ψ (f q) v) (mfderiv I K Ψ (f q) w) :=
+    eval₂_mpullback_comp_subtype_val hΨW σ _ v w
   -- Both forms are invariant on `W`: `θ` is, and `Ψ` commutes with the action.
-  have hdW (a : G) : MDifferentiable I I fun x : W ↦ a • x :=
-    ContMDiffSMul.mdifferentiable_const_smul (I := IG) (n := ∞) (by simp) a
-  have hθWG (a : G) : mpullback I I (a • ·) θW.val = θW.val := by
-    have hcomp : (Subtype.val : W → M) ∘ (a • ·) = (a • ·) ∘ Subtype.val :=
-      funext (Opens.coe_smul_invariantCore _ a)
-    have hdM : MDifferentiable I I fun x : M ↦ a • x :=
-      ContMDiffSMul.mdifferentiable_const_smul (I := IG) (n := ∞) (by simp) a
-    have hval : MDifferentiable I I (Subtype.val : W → M) :=
-      (contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero
-    rw [SmoothForm.coe_mpullback, ← mpullback_comp (hdW a) hval, hcomp, mpullback_comp hval hdM,
-      hθG]
+  have hθWG : ∀ a : G, mpullback I I (a • ·) θW.val = θW.val :=
+    mpullback_smul_mpullback_subtype_val_invariantCore G IG _ hθG
   have hσWG (a : G) : mpullback I I (a • ·) σW.val = σW.val := by
     have hcomp : (Ψ ∘ (Subtype.val : W → M)) ∘ (a • ·) = (a • ·) ∘ Ψ ∘ Subtype.val :=
       funext fun z ↦ by
         simp only [Function.comp_apply]
         exact hΨG a z (hWΨ z.property) (hWΨ (Opens.smul_mem_invariantCore z.property a))
+    have hdW : MDifferentiable I I fun x : W ↦ a • x :=
+      ContMDiffSMul.mdifferentiable_const_smul (I := IG) (n := ∞) (by simp) a
     have hdN : MDifferentiable K K fun y : N ↦ a • y :=
       ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) a
     have hΨd : MDifferentiable I K (Ψ ∘ (Subtype.val : W → M)) := hΨW.mdifferentiable (by simp)
-    rw [SmoothForm.coe_mpullback, ← mpullback_comp (hdW a) hΨd, hcomp, mpullback_comp hΨd hdN,
+    rw [SmoothForm.coe_mpullback, ← mpullback_comp hdW hΨd, hcomp, mpullback_comp hΨd hdN,
       hσG]
   -- The image of `f` in `W` is invariant, the forms agree along it, and `θW` is nondegenerate.
   have hfWG (a : G) (q : Q) : a • fW q ∈ range fW := by
@@ -215,54 +205,25 @@ theorem exists_equivariant_diffeomorph_opens_mfderiv_eq_of_eval₂_eq
       rw [Opens.coe_smul_invariantCore, ← hq'])
     rw [h]
     exact hfA (mem_range_self q')
-  let U₀ : Opens M := ⟨Subtype.val '' (A' : Set W),
-    W.isOpen.isOpenEmbedding_subtypeVal.isOpenMap _ A'.isOpen⟩
-  have hU₀ : U₀ ≤ W := Subtype.coe_image_subset (W : Set M) _
-  have hιval : Subtype.val ∘ Opens.inclusion hU₀ = Subtype.val := Set.val_comp_inclusion hU₀
-  have hι : ContMDiff I I ∞ (Opens.inclusion hU₀) := contMDiff_inclusion hU₀
-  have hιA' (z : U₀) : Opens.inclusion hU₀ z ∈ A' := by
-    obtain ⟨a, ha, h⟩ := z.property
-    rwa [show Opens.inclusion hU₀ z = a from Subtype.ext ((congrFun hιval z).trans h.symm)]
-  have hq (q : Q) : f q ∈ U₀ := ⟨⟨f q, hfW q⟩, hfA' q, rfl⟩
-  have hιq (q : Q) : Opens.inclusion hU₀ ⟨f q, hq q⟩ = ⟨f q, hfW q⟩ :=
-    Subtype.ext (congrFun hιval _)
-  obtain ⟨U₁, φ, hφ⟩ := Ψ.exists_diffeomorph_opens_comp_eq hWΨ Θ hU₀
+  obtain ⟨U₀, hU₀, U₁, φ, hU₀A, hφ, hφf, hpull⟩ :=
+    exists_diffeomorph_opens_comp_eq_of_mpullback_eq Ψ hWΨ hΨW Θ (A := A') fun z hz ↦
+      hAΘ (Opens.invariantCore_le G (⟨A, hA⟩ : Opens W) hz)
   have hφv (z : U₀) : (φ z : N) = Ψ (Θ (Opens.inclusion hU₀ z)) := congrFun hφ z
-  refine ⟨U₀, U₁, φ, fun q ↦ ⟨hq q, ?_, fun v ↦ ?_⟩, fun a z ↦ ?_, ?_⟩
-  · rw [hφv, hιq, hΘf]
-  · -- By the chain rule, `dφ = dΨ ∘ dΘ ∘ dι`, where `dΘ` and `dι` are identities at `f q`.
-    rw [← Manifold.mfderiv_subtype_val_comp_apply, hφ,
-      mfderiv_comp_apply _ (hΨW.mdifferentiableAt (by simp))
-        ((Θ.contMDiff.comp hι).mdifferentiableAt (by simp)),
-      mfderiv_comp_apply _ (Θ.contMDiff.mdifferentiableAt (by simp))
-        (hι.mdifferentiableAt (by simp)),
-      Manifold.mfderiv_comp_subtype_val_apply, Manifold.mfderiv_inclusion_apply, hιq,
-      hΘ1 q]
-    -- The base point `Θ (ι ⟨f q, _⟩)` is `f q` only propositionally; `mfderiv_congr_point`
-    -- compares the differentials of `Ψ` at the two points as maps of model spaces.
-    have hpt : (((Θ ∘ Opens.inclusion hU₀) ⟨f q, hq q⟩ : W) : M) = f q := by
-      rw [Function.comp_apply, hιq, hΘf]
-    exact DFunLike.congr_fun (mfderiv_congr_point (I := I) (I' := K) (f := Ψ) hpt) v
-  · -- `U₀` is the image of the invariant set `A'`, and `φ = Ψ ∘ Θ` commutes with the action.
-    have hz : a • Opens.inclusion hU₀ z ∈ A' := Opens.smul_mem_invariantCore (hιA' z) a
-    have hmem : a • (z : M) ∈ U₀ := ⟨_, hz, by
-      rw [Opens.coe_smul_invariantCore, ← congrFun hιval z, Function.comp_apply]⟩
+  refine ⟨U₀, U₁, φ, fun q ↦ ?_, fun a z ↦ ?_, hpull⟩
+  · have hq : f q ∈ U₀ := (hU₀A _).2 (hfA' q)
+    obtain ⟨hφq, hdφ⟩ := hφf ⟨f q, hfW q⟩ hq (hΘf q)
+    exact ⟨hq, hφq, hdφ (hΘ1 q)⟩
+  · -- `U₀` is the invariant set `A'` read in `M`, and `φ = Ψ ∘ Θ` commutes with the action.
+    have hz : a • Opens.inclusion hU₀ z ∈ A' :=
+      Opens.smul_mem_invariantCore ((hU₀A _).1 z.property) a
+    have hmem : a • (z : M) ∈ U₀ := by
+      have h := (hU₀A _).2 hz
+      rwa [Opens.coe_smul_invariantCore] at h
     refine ⟨hmem, ?_⟩
     have hι' : Opens.inclusion hU₀ ⟨a • (z : M), hmem⟩ = a • Opens.inclusion hU₀ z :=
-      Subtype.ext ((congrFun hιval _).trans ((congrArg (a • ·) (congrFun hιval z).symm).trans
-        (Opens.coe_smul_invariantCore _ a _).symm))
+      Subtype.ext (Opens.coe_smul_invariantCore _ a (Opens.inclusion hU₀ z)).symm
     have hΘz := (Θ (Opens.inclusion hU₀ z)).property
     rw [hφv, hφv, hι', hΘG, Opens.coe_smul_invariantCore]
     exact hΨG a _ (hWΨ hΘz) (hWΨ (Opens.smul_mem_invariantCore hΘz a))
-  · -- On `U₀`, the pullback by `φ` is the pullback along `ι` of the pullback by `Θ` of `Ψ^* σ`.
-    rw [SmoothForm.mpullback_mpullback_of_comp_eq φ.contMDiff contMDiff_subtypeVal
-      (Θ.contMDiff.comp hι) hΨW hφ, ← SmoothForm.mpullback_mpullback _ _ hι Θ.contMDiff]
-    refine Subtype.ext (funext fun z ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
-    rw [SmoothForm.mpullback_apply _ hι,
-      hAΘ (Opens.invariantCore_le G (⟨A, hA⟩ : Opens W) (hιA' z)),
-      SmoothForm.coe_mpullback_subtype_val_apply, SmoothForm.coe_mpullback_subtype_val_apply]
-    simp only [Manifold.mfderiv_inclusion_apply]
-    -- The base point `ι z` of `W` is `z` in `M`, by `hιval`.
-    exact congrArg (fun x : M ↦ θ.val x v) (congrFun hιval z)
 
 end TauCeti.SmoothTwoForm
