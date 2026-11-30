@@ -76,6 +76,10 @@ theorem filtration_of_nonneg {t : ℤ} (ht : 0 ≤ t) : filtration t = ⊤ := by
   unfold filtration
   split_ifs <;> first | rfl | lia
 
+/-- The piece `G_0` is `K`, as the subobject of the identity. -/
+theorem filtration_zero : filtration 0 = Subobject.mk (𝟙 complex) := by
+  rw [filtration_of_nonneg le_rfl, Subobject.top_eq_id]
+
 /-- The functor `EInt ⥤ CochainComplex` of the filtration `0 ⊆ K^1 ⊆ K`. -/
 abbrev filtrationFunctor : EInt ⥤ CochainComplex (ModuleCat ℤ) ℤ :=
   CochainComplex.filtrationFunctor filtration monotone_filtration
@@ -95,10 +99,9 @@ theorem isZero_H_zero : IsZero ((spectralObject.H 0).obj
     (mk₁ (homOfLE (WithBotTop.coe_le_coe.2 (by norm_num : (-2 : ℤ) ≤ 0))))) := by
   set f : ((-2 : ℤ) : EInt) ⟶ ((0 : ℤ) : EInt) := homOfLE (WithBotTop.coe_le_coe.2 (by norm_num))
   have hS := TauCeti.cokernelSequence_shortExact (filtrationFunctor.map f)
-  have h0 : filtration 0 = Subobject.mk (𝟙 complex) := by
-    simp [filtration, Subobject.top_eq_id]
   have hK : IsZero ((filtrationFunctor.obj ((0 : ℤ) : EInt)).homology 0) :=
-    isZero_homology_zero.of_iso (homologyMapIso (filtrationFunctorObjIsoOfEqMk _ _ _ h0) 0)
+    isZero_homology_zero.of_iso
+      (homologyMapIso (filtrationFunctorObjIsoOfEqMk _ _ _ filtration_zero) 0)
   have hbot : IsZero ((filtrationFunctor.obj ((-2 : ℤ) : EInt)).homology 1) := by
     rw [CochainComplex.filtrationFunctor_obj_coe]
     exact Subobject.isZero_homology_of_eq_bot _ (by simp [filtration]) 1

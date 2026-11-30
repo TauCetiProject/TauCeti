@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralObject.Tower.Terminal
-public import TauCeti.Examples.Algebra.Homology.SpectralObject.Tower.TimesTwo
+public import TauCeti.Examples.Algebra.Homology.SpectralObject.Tower.TimesTwo.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stabilization
+import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
 # The stabilisation page of the complex `ℤ →(×2) ℤ`
@@ -42,18 +44,6 @@ namespace TauCeti.Examples.TimesTwo
 
 open CategoryTheory Limits ComposableArrows CategoryTheory.Abelian CochainComplex
   HomologicalComplex
-
-/-- A cochain complex that vanishes in degrees `-1` and `1` has `H^0 = 0` only if it vanishes in
-degree `0`. -/
-private theorem isZero_X_zero_of_isZero_homology_zero {Q : CochainComplex (ModuleCat ℤ) ℤ}
-    (hm : IsZero (Q.X (-1))) (hp : IsZero (Q.X 1)) (h : IsZero (Q.homology 0)) :
-    IsZero (Q.X 0) :=
-  h.of_iso ((Q.iCyclesIso 0 1 (by simp) (hp.eq_of_tgt _ _)).symm ≪≫
-    Q.isoHomologyπ (-1) 0 (by simp) (hm.eq_of_src _ _))
-
-/-- The piece `G_0` is `K`, as the subobject of the identity. -/
-private theorem filtration_zero : filtration 0 = Subobject.mk (𝟙 complex) := by
-  rw [filtration_of_nonneg le_rfl, Subobject.top_eq_id]
 
 /-- **`H^0(-1 ≤ 0) ≠ 0`**: it is `H^0(K/K^1)`, and `K/K^1` is `ℤ` in degree `0` and zero in
 degrees `-1` and `1`. -/
@@ -103,7 +93,9 @@ theorem not_isZero_H_neg_one_zero :
     (IsZero.of_epi_eq_zero (cokernel.π (φ.f (-1))) (htm.eq_of_src _ _)).of_iso (hX (-1))
   have hp : IsZero ((cokernel φ).X 1) := (isZero_cokernel_of_epi (φ.f 1)).of_iso (hX 1)
   have : Epi (φ.f 0) := Preadditive.epi_of_isZero_cokernel _
-    ((isZero_X_zero_of_isZero_homology_zero hm hp hQ).of_iso (hX 0).symm)
+    ((hQ.of_iso ((cokernel φ).XIsoHomologyOfDEqZero 0
+      (by rw [CochainComplex.prev, zero_sub]; exact hm.eq_of_src _ _)
+      (by rw [CochainComplex.next, zero_add]; exact hp.eq_of_tgt _ _))).of_iso (hX 0).symm)
   exact ht₀ (IsZero.of_epi_eq_zero (φ.f 0) (hs₀.eq_of_src _ _))
 
 /-- The cycle-side hypothesis at `i = -2`: `H^m(⊥ ≤ -2) = H^m(G_{-2}) = 0`. -/
@@ -115,10 +107,9 @@ theorem isZero_H_bot_neg_two (m : ℤ) :
 /-- The boundary-side hypothesis at `j = 0`: `H^m(0 ≤ ⊤) = H^m(K/G_0) = 0`, since `G_0 = K`. -/
 theorem isZero_H_zero_top (m : ℤ) :
     IsZero ((spectralObject.H m).obj (mk₁ (homOfLE (le_top : ((0 : ℤ) : EInt) ≤ ⊤)))) := by
-  have := isIso_filtrationFunctor_map_of_eq filtration monotone_filtration
-    (homOfLE (le_top : ((0 : ℤ) : EInt) ≤ ⊤)) (by simp [filtration_of_nonneg])
-  exact ((acyclic_of_isZero _ (isZero_cokernel_of_epi _) m).isZero_homology).of_iso
-    (spectralObjectHIsoCokernel filtrationFunctor _ m)
+  have := (Subobject.isIso_arrow_iff_eq_top (filtration 0)).2 (filtration_of_nonneg le_rfl)
+  exact isZero_spectralObject_H_top filtration monotone_filtration 0 m
+    (acyclic_of_isZero _ (isZero_cokernel_of_epi _) m).isZero_homology
 
 /-- **`E` stabilises at `(3, -2)` from page `3`**, the page `max (q - i + 2) (j - q + 1)` for
 `q = -2`, `i = -2` and `j = 0`. -/
@@ -142,8 +133,7 @@ theorem not_stabilisesAt_two :
       SpectralObject.coreE₂Cohomological ((3 : ℤ), (-2 : ℤ)) 3 (by norm_num)
       ((-2 : ℤ) : EInt) ((-1 : ℤ) : EInt) ((0 : ℤ) : EInt) rfl (by norm_num) (by norm_num) (0 + 1)
       (by norm_num)] at hB
-  rw [imageSubobject, Subobject.mk_eq_bot_iff_zero, ← cancel_epi (factorThruImage _),
-    Limits.image.fac, comp_zero] at hB
+  rw [imageSubobject_eq_bot_iff] at hB
   have : Mono (spectralObject.δ
       (homOfLE (WithBotTop.coe_le_coe.2 (by norm_num : (-2 : ℤ) ≤ -1)))
       (homOfLE (WithBotTop.coe_le_coe.2 (by norm_num : (-1 : ℤ) ≤ 0))) (0 + 1 - 1) (0 + 1)) :=
