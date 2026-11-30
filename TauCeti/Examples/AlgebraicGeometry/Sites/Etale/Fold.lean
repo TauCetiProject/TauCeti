@@ -25,6 +25,29 @@ namespace AlgebraicGeometry.Scheme
 
 universe u
 
+/-- For a pointed nonempty étale neighbourhood, the projection from its pullback
+along the fold cannot factor through either summand. -/
+private theorem fold_pullback_snd_not_factors {S : Scheme.{u}} (W : S.Etale) (w : W.left)
+    (j : Bool)
+    (b : pullback W.hom (Sigma.desc (fun _ : Bool ↦ 𝟙 S)) ⟶ S)
+    (hb : pullback.snd W.hom (Sigma.desc (fun _ : Bool ↦ 𝟙 S)) =
+      b ≫ Sigma.ι (fun _ : Bool ↦ S) j) : False := by
+  -- Lift the point in the summand opposite to `j`.
+  have hs : (W.hom ≫ Sigma.ι (fun _ : Bool ↦ S) (!j)) ≫
+      Sigma.desc (fun _ : Bool ↦ 𝟙 S) = W.hom := by simp
+  let Y : Bool → Scheme.{u} := fun _ ↦ S
+  let l := pullback.lift (𝟙 W.left) (W.hom ≫ Sigma.ι Y (!j))
+    (by simpa only [Category.id_comp] using hs.symm)
+  have heq : W.hom ≫ Sigma.ι Y (!j) = (l ≫ b) ≫ Sigma.ι Y j := by
+    rw [Category.assoc, ← hb]
+    exact (pullback.lift_snd _ _ _).symm
+  -- The putative factorization places the same point in both disjoint summands.
+  have hdisjoint : Disjoint (Set.range (Sigma.ι Y (!j))) (Set.range (Sigma.ι Y j)) := by
+    simpa only [Scheme.Hom.coe_opensRange] using
+      (Opens.coe_disjoint).mpr (disjoint_opensRange_sigmaι Y (!j) j (by cases j <;> decide))
+  exact Set.disjoint_left.mp hdisjoint ⟨W.hom w, rfl⟩
+    ⟨(l ≫ b) w, by rw [← Scheme.Hom.comp_apply, ← heq, Scheme.Hom.comp_apply]⟩
+
 /-- Base change along the fold from two copies of a nonempty scheme is not cocontinuous
 for the small étale topologies. -/
 theorem not_isCocontinuous_smallEtaleBaseChange_fold (S : Scheme.{u}) [Nonempty S] :
@@ -51,6 +74,7 @@ theorem not_isCocontinuous_smallEtaleBaseChange_fold (S : Scheme.{u}) [Nonempty 
     simpa only [Sieve.functorPullback_apply, Presieve.functorPullback_mem,
       Sieve.pullback_apply] using ha
   obtain ⟨j, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).mp ha'
+  -- Project the factorization to schemes and identify the projection to the fold source.
   have heq : (f.smallEtaleBaseChange.map a).left ≫ pullback.snd (𝟙 S) f =
       b.left ≫ Sigma.ι Y j := by
     have hleft := congrArg (fun (g : f.smallEtaleBaseChange.obj W ⟶ Etale.mk (𝟙 T)) ↦ g.left) hb
@@ -62,25 +86,7 @@ theorem not_isCocontinuous_smallEtaleBaseChange_fold (S : Scheme.{u}) [Nonempty 
     rw [hcomp₁, hcomp₂] at hleft
     simp only [c, Hom.smallEtaleBaseChangeObjIdIso_hom_left, i, Etale.sigmaInclusion_left] at hleft
     exact hleft
-  have hs : (W.hom ≫ Sigma.ι Y (!j)) ≫ f = W.hom := by
-    calc
-      _ = W.hom ≫ 𝟙 S := by rw [Category.assoc, Sigma.ι_comp_desc]
-      _ = _ := Category.comp_id _
-  let l := pullback.lift (𝟙 W.left) (W.hom ≫ Sigma.ι Y (!j))
-    (by simpa only [Category.id_comp] using hs.symm)
-  have hsnd : (f.smallEtaleBaseChange.map a).left ≫ pullback.snd (𝟙 S) f =
-      pullback.snd W.hom f := f.smallEtaleBaseChange_map_left_snd a
-  have heq' : W.hom ≫ Sigma.ι Y (!j) = (l ≫ b.left) ≫ Sigma.ι Y j := by
-    calc
-      _ = l ≫ pullback.snd W.hom f := (pullback.lift_snd _ _ _).symm
-      _ = l ≫ (b.left ≫ Sigma.ι Y j) := congrArg (l ≫ ·) (hsnd.symm.trans heq)
-      _ = _ := (Category.assoc _ _ _).symm
-  have hdisjoint : Disjoint (Set.range (Sigma.ι Y (!j))) (Set.range (Sigma.ι Y j)) := by
-    simpa only [Scheme.Hom.coe_opensRange] using
-      (Opens.coe_disjoint).mpr (disjoint_opensRange_sigmaι Y (!j) j (by cases j <;> decide))
-  exact Set.disjoint_left.mp hdisjoint ⟨W.hom w, rfl⟩
-    ⟨(l ≫ b.left) w, by
-      exact (Scheme.Hom.comp_apply (l ≫ b.left) (Sigma.ι Y j) w).symm.trans
-        (congrArg (fun g : W.left ⟶ T ↦ g w) heq'.symm)⟩
+  exact fold_pullback_snd_not_factors W w j b.left
+    ((f.smallEtaleBaseChange_map_left_snd a).symm.trans heq)
 
 end AlgebraicGeometry.Scheme
