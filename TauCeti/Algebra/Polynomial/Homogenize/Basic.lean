@@ -37,9 +37,10 @@ polynomial `p` has no squared linear factor.
 This factorisation is the starting point of Liouville- and Roth-type lower bounds for binary forms
 at integer points.
 
-The file also records the value of the homogenization of degree `n` at a point `(a, b)`: the sum
-of the terms `p_k a ^ k b ^ (n - k)`, which is `p(a / b) b ^ n` when `b ≠ 0` and
-`natDegree p ≤ n`. Substituting linear
+`Polynomial.aeval_homogenize` gives the value `p(a / b) b ^ n` for the degree-`n` homogenization
+at `(a, b)` when `b ≠ 0` and `natDegree p ≤ n`. The general sum expansion is
+`Polynomial.aeval_homogenize_eq_sum` in `TauCeti.Algebra.Polynomial.Homogenize.Evaluation`.
+Substituting linear
 polynomials `a X + b` and `c X + d` for the two variables, this is the action
 `p ↦ (c X + d) ^ n p((a X + b) / (c X + d))` of a Möbius transformation on polynomials of degree at
 most `n`.

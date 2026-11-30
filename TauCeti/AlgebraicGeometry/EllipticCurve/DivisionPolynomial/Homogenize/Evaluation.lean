@@ -12,9 +12,10 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
 /-!
 # Homogeneous division polynomials
 
-The `x`-coordinate of multiplication on a nonsingular Weierstrass curve gives the Lattès
-map on the projective line. See [J. Milnor, *On Lattès maps*](https://arxiv.org/abs/math/0402147v2),
-§2.
+For a nonsingular Weierstrass curve and `|n| ≥ 2`, multiplication by `n` induces a Lattès map on
+the projective line via the `x`-coordinate. See
+[J. Milnor, *On Lattès maps*](https://arxiv.org/abs/math/0402147v2), §2.
+For `n = 0` the induced map is constant at infinity, and for `n = ±1` it is the identity.
 
 `WeierstrassCurve.aeval_homogenize_Φ_one_zero` and
 `WeierstrassCurve.aeval_homogenize_ΨSq_one_zero` show that the degree-`n.natAbs ^ 2`
@@ -31,16 +32,16 @@ namespace WeierstrassCurve
 
 open Polynomial
 
-/-- The degree-`n.natAbs ^ 2` homogenization of `Φ n`, the numerator of the multiplication
-Lattès lift, evaluates to `1` at the representative `![1, 0]` of infinity over any `R`-algebra. -/
+/-- The degree-`n.natAbs ^ 2` homogenization of the division polynomial `Φ n` evaluates to
+`1` at the representative `![1, 0]` of infinity over any `R`-algebra. -/
 @[simp↓]
 theorem aeval_homogenize_Φ_one_zero {R A : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
     (W : WeierstrassCurve R) (n : ℤ) :
     MvPolynomial.aeval (![1, 0] : Fin 2 → A) ((W.Φ n).homogenize (n.natAbs ^ 2)) = 1 := by
   rw [aeval_homogenize_one_zero, W.coeff_Φ, map_one]
 
-/-- The degree-`n.natAbs ^ 2` homogenization of `ΨSq n`, the denominator of the multiplication
-Lattès lift, evaluates to `0` at the representative `![1, 0]` of infinity over any `R`-algebra. -/
+/-- The degree-`n.natAbs ^ 2` homogenization of the division polynomial `ΨSq n` evaluates to
+`0` at the representative `![1, 0]` of infinity over any `R`-algebra. -/
 @[simp↓]
 theorem aeval_homogenize_ΨSq_one_zero {R A : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
     (W : WeierstrassCurve R) (n : ℤ) :

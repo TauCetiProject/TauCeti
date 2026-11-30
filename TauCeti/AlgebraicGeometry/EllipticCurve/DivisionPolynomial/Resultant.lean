@@ -30,12 +30,12 @@ resultant via `Polynomial.resultant_add_mul_left` to
 `WeierstrassCurve.map_specialize` transports the universal calculations to any commutative ring
 because the resultant at fixed formal degrees commutes with base change.
 
-For the homogeneous lift, `WeierstrassCurve.isUnit_binaryResultant_Φ_ΨSq` uses
+For the homogeneous division-polynomial pair, `WeierstrassCurve.isUnit_binaryResultant_Φ_ΨSq` uses
 `WeierstrassCurve.isCoprime_Φ_ΨSq` and `Polynomial.binaryResultant_homogenize` to rule out
 common projective zeros over fields when the discriminant is a unit.
 `WeierstrassCurve.binaryResultant_Φ_two_ΨSq_two` computes the binary resultant of
 the doubling lift as `Δ ^ 2` using `WeierstrassCurve.resultant_Φ_two_ΨSq_two`.
-For the interpretation of the homogeneous lift as a Lattès map, see
+For the Lattès interpretation of this pair on a nonsingular curve when `|n| ≥ 2`, see
 [J. Milnor, *On Lattès maps*](https://arxiv.org/abs/math/0402147v2), §2.
 
 For the multiplication-polynomial resultant formula, see H. Schmidt,
@@ -117,8 +117,8 @@ public theorem resultant_Φ_two_ΨSq_two {R : Type*} [CommRing R] (W : Weierstra
     W.resultant_Φ_two_Ψ₂Sq]
 
 /-- If the discriminant is a unit, the degree-`n.natAbs ^ 2` homogenizations of `Φ n` and
-`ΨSq n` have unit binary resultant. This certifies that the multiplication Lattès lift for
-`n ≠ 0` has no common projective zero after base change to any field. -/
+`ΨSq n` have unit binary resultant. In particular, this homogeneous division-polynomial pair
+has no common projective zero after base change to any field. -/
 public theorem isUnit_binaryResultant_Φ_ΨSq {R : Type*} [CommRing R] (W : WeierstrassCurve R)
     (n : ℤ) (hΔ : IsUnit W.Δ) :
     IsUnit (MvPolynomial.binaryResultant ((W.Φ n).homogenize (n.natAbs ^ 2))
