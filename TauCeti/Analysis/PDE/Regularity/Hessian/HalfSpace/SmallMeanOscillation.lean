@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.MeanOscillation
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.TangentialPart
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.Regularity.Boundary.SharpFunctionMethod
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -167,58 +168,6 @@ private theorem setIntegral_norm_sub_sq_eq_sum {H : Opens E} (u : Wkp volume H 2
   refine setIntegral_congr_fun hSm fun x hx => ?_
   simp only [PiLp.norm_sq_eq_of_L2, PiLp.sub_apply, hgH x (hSH hx)]
 
-/-- **The interior estimate for one column.** Let `u ∈ W^{2,2}(H)` and let `A` be a constant
-matrix, uniformly elliptic on `B(c, t) ⊆ H` with constants `λ, Λ`. For every direction `τ` and
-`0 < ρ ≤ t`, the square mean oscillation of the column `D²u τ` decays from `B(c, t)` to `B(c, ρ)`
-like that of a solution of the homogeneous equation, up to the `L²` norm of
-`g = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu`: with `D = 2^(3n + 13) (n + 2)² (Λ / λ)^((n + 3) / 2)`,
-
-`∫_{B_ρ} ‖D²u τ - (D²u τ)_{B_ρ}‖² ≤ 4 D (ρ / t)^(n + 3) ∫_{B_t} ‖D²u τ - (D²u τ)_{B_t}‖²`
-`  + ((4 D + 2) / λ²) ‖τ‖² ∫_{B_t} g²`. -/
-private theorem setIntegral_ball_norm_apply_sub_setAverage_sq_le {H : Opens E}
-    (u : Wkp volume H 2 2) {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ} {c : E}
-    {ρ t : ℝ} (hA : UniformlyEllipticOn (ball c t) (fun _ => A) lam Lam) (hball : ball c t ⊆ H)
-    (hρ : 0 < ρ) (hρt : ρ ≤ t) (τ : E) :
-    ∫ x in ball c ρ, ‖Wkp.iteratedGradient 1 u x τ -
-        ⨍ y in ball c ρ, Wkp.iteratedGradient 1 u y τ‖ ^ 2 ≤
-      4 * (2 ^ (3 * n + 13) * (n + 2) ^ 2 * √(Lam / lam) ^ (n + 3)) * (ρ / t) ^ (n + 3) *
-          (∫ x in ball c t, ‖Wkp.iteratedGradient 1 u x τ -
-            ⨍ y in ball c t, Wkp.iteratedGradient 1 u y τ‖ ^ 2) +
-        (4 * (2 ^ (3 * n + 13) * (n + 2) ^ 2 * √(Lam / lam) ^ (n + 3)) + 2) / lam ^ 2 *
-          ‖τ‖ ^ 2 * ∫ x in ball c t, Matrix.contraction A (Wkp.iteratedGradient 1 u x) ^ 2 := by
-  -- The derivative `d = ∂_τ u ∈ H¹(H)` solves `-div(A ∇d) = -div(g τ)`, and `∇d = D²u τ`.
-  obtain ⟨d, hd, -⟩ := Wkp.exists_hasWeakLineDerivOn_value_and_inner_gradient_ae_eq u τ
-  obtain ⟨hcol, hdeq⟩ :=
-    gradient_ae_eq_iteratedGradient_apply_and_energyFormH1_eq_of_hasWeakLineDerivOn u hd
-  have hT : MemLp (fun x => Wkp.iteratedGradient 1 u x) 2 (volume.restrict (H : Set E)) :=
-    Lp.memLp _
-  have hGc : MemLp (fun x => (∑ i, ∑ j, A i j * ⟪Wkp.iteratedGradient 1 u x
-      (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ) • τ - 0) 2
-      (volume.restrict (ball c t)) := by
-    simpa only [sub_zero, Function.comp_def, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.toSpanSingleton_apply, Matrix.contraction_apply] using
-      (((ContinuousLinearMap.toSpanSingleton ℝ τ).comp (Matrix.contraction A)).comp_memLp'
-        hT).mono_measure (Measure.restrict_mono hball le_rfl)
-  have h := setIntegral_ball_norm_gradient_sub_setAverage_sq_le_add_of_forall_energyFormH1_eq hA
-    (hdeq A) hball hGc hρ hρt
-  -- Replace `∇d` by the column `D²u τ` on the balls.
-  have hosc (s : ℝ) (hs : s ≤ t) :
-      ∫ x in ball c s, ‖W1p.gradient d x - ⨍ y in ball c s, W1p.gradient d y‖ ^ 2 =
-        ∫ x in ball c s, ‖Wkp.iteratedGradient 1 u x τ -
-          ⨍ y in ball c s, Wkp.iteratedGradient 1 u y τ‖ ^ 2 := by
-    have hcs := ae_restrict_of_ae_restrict_of_subset ((ball_subset_ball hs).trans hball) hcol
-    rw [average_congr hcs]
-    exact integral_congr_ae (hcs.mono fun x hx => by simp only [hx])
-  rw [hosc ρ hρt, hosc t le_rfl] at h
-  refine h.trans_eq ?_
-  have hG (x : E) : ‖(∑ i, ∑ j, A i j * ⟪Wkp.iteratedGradient 1 u x
-      (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ) • τ - 0‖ ^ 2 =
-        ‖τ‖ ^ 2 * Matrix.contraction A (Wkp.iteratedGradient 1 u x) ^ 2 := by
-    rw [sub_zero, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, Matrix.contraction_apply,
-      mul_comm]
-  simp only [hG, integral_const_mul]
-  ring
-
 /-- **The interior estimate for the tangential columns.** There are `K₁, K₂ ≥ 0`, depending only
 on `n`, `λ` and `Λ`, with the following property. Let `g` be a field whose components are the
 columns `D²u τⱼ` on `H`, `‖τⱼ‖ ≤ 2`, and let `A` be uniformly elliptic on `B(c, t) ⊆ H`. For
@@ -274,7 +223,8 @@ private theorem exists_setIntegral_ball_norm_sub_setAverage_sq_le (lam Lam : ℝ
           (4 * D + 2) / lam ^ 2 * 4 *
             ∫ x in ball c t, Matrix.contraction A (Wkp.iteratedGradient 1 u x) ^ 2) := by
         refine Finset.sum_le_sum fun j _ =>
-          (setIntegral_ball_norm_apply_sub_setAverage_sq_le u hA hball hρ hρt (τ j)).trans ?_
+          (setIntegral_ball_norm_iteratedGradient_apply_sub_setAverage_sq_le hA u hball hρ hρt
+            (τ j)).trans ?_
         have hτ4 : ‖τ j‖ ^ 2 ≤ 4 := by nlinarith [norm_nonneg (τ j), hτ2 j]
         exact add_le_add (mul_le_mul_of_nonneg_left (h2 j) hK)
           (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hτ4 (by positivity)) hG0)
@@ -304,15 +254,6 @@ private theorem ae_restrict_norm_iteratedGradient_sq_le {H : Opens E} (u : Wkp v
     (ae_norm_iteratedGradient_sq_le u ha heq hw hτ), ae_restrict_mem hSm] with x hx hxS
   rw [PiLp.norm_sq_eq_of_L2]
   simpa only [hgH x (hSH hxS)] using hx
-
-/-- Two coefficient matrices bounded by `Λ` at `x` are at distance at most `2Λ` there. -/
-private theorem norm_matrixBilinearForm_sub_le_two_mul
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    {lam Lam : ℝ} {S T : Set E} (ha : UniformlyEllipticOn S a lam Lam)
-    (hA : UniformlyEllipticOn T (fun _ => A) lam Lam) {x : E} (hxS : x ∈ S) (hxT : x ∈ T) :
-    ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
-  (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm A)).trans (by
-    linarith [ha.opNorm_matrixBilinearForm_le hxS, hA.opNorm_matrixBilinearForm_le hxT])
 
 /-- Collecting two nonnegative constants into one: `X ≤ K a O + M b W` gives
 `X ≤ (K + M + 1) a O + (K + M + 1) b W` when all factors are nonnegative. -/
@@ -504,7 +445,8 @@ private theorem exists_interior_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) : 
   have ht : 0 < t := hρ.trans_le hρt
   have hLam : 0 ≤ Lam := hA.pos.le.trans hA.le
   have haK : ∀ x ∈ ball c t, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
-    fun x hx => norm_matrixBilinearForm_sub_le_two_mul ha hA (hball hx) hx
+    fun x hx => hA.norm_matrixBilinearForm_sub_le_two_mul hx
+      (ha.opNorm_matrixBilinearForm_le (hball hx))
   have : IsFiniteMeasure (volume.restrict (ball c t)) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   -- The integral estimate, with the frozen right-hand side controlled by the equation.
@@ -613,7 +555,8 @@ private theorem exists_boundary_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) : 
   have hSf (t : ℝ) : volume (ball z t ∩ (H : Set E)) ≠ ⊤ :=
     ((measure_mono inter_subset_left).trans_lt measure_ball_lt_top).ne
   have haK : ∀ x ∈ Sr, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
-    fun x hx => norm_matrixBilinearForm_sub_le_two_mul ha hA hx.2 hx.1
+    fun x hx => hA.norm_matrixBilinearForm_sub_le_two_mul hx.1
+      (ha.opNorm_matrixBilinearForm_le hx.2)
   set P : V := WithLp.toLp 2 fun j =>
     (⟪⨍ y in ball z s ∩ H, Wkp.iteratedGradient 1 u y (τ j), ν⟫_ℝ / ‖ν‖ ^ 2) • ν
   refine ⟨P, ?_, ?_⟩
@@ -691,8 +634,7 @@ private theorem exists_columns_reflection {H : Opens E} (u : Wkp volume H 2 2) {
     (T := LinearIsometryEquiv.piLpCongrRight 2 fun _ => (ℝ ∙ ν)ᗮ.reflection)
     (fun v => by ext j; simp [Submodule.reflection_reflection]) hp (colL.comp_memLp' hD2)
   refine ⟨g, fun x hx j => ?_, hgσ, hgp⟩
-  rw [hgH hx]
-  rfl
+  simp [hgH hx, colL]
 
 /-- **The Hessian is dominated by the columns and the datum in `Lᵖ`.** With `g` as in
 `exists_columns_reflection` and `κ = (2 + 2 (n + 1) Λ / λ) (n + 1)`,
@@ -742,7 +684,7 @@ oscillation on the half-balls: for every ball `B` centred in the closed half-spa
 `{c₀ ≤ ⟪x, ν⟫}`, some constant matrix `A`, uniformly elliptic with constants `λ, Λ`, has
 `⨍_{B ∩ H} ‖a - A‖ ≤ δ`. Let `u ∈ W^{2,2}(H)` have zero boundary values, in the sense that its
 first-order part lies in `H¹₀(H)`, and solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere in `H`, with
-`D²u ∈ Lᵖ(H)`. Then `f ∈ Lᵖ(H)`, and
+`D²u ∈ Lᵖ(H)`. Then
 
 `‖D²u‖_{Lᵖ(H)} ≤ C ‖f‖_{Lᵖ(H)}`.
 
@@ -784,8 +726,9 @@ theorem exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le {p : ℝ≥0�
   have hw : ‖w‖ = 1 := norm_smul_inv_norm hν
   obtain ⟨τ, hτ⟩ : ∃ τ : Fin (n + 1) → E, ∀ j,
       τ j = EuclideanSpace.single j 1 - ⟪EuclideanSpace.single j 1, w⟫_ℝ • w := ⟨_, fun _ => rfl⟩
-  have hτν : ∀ j, ⟪τ j, ν⟫_ℝ = 0 := fun j => hτ j ▸ inner_single_sub_inner_smul_eq_zero hν j
-  have hτ2 : ∀ j, ‖τ j‖ ≤ 2 := fun j => hτ j ▸ norm_single_sub_inner_smul_le_two hw j
+  have hτν : ∀ j, ⟪τ j, ν⟫_ℝ = 0 := fun j => hτ j ▸ inner_sub_inner_smul_eq_zero ν _
+  have hτ2 : ∀ j, ‖τ j‖ ≤ 2 := fun j => hτ j ▸ (norm_sub_inner_smul_le hw _).trans
+    (by rw [PiLp.norm_single, norm_one]; norm_num)
   -- The odd reflections `g` of the tangential columns and `G` of `f`.
   obtain ⟨g, hgH', hgσ, hgp⟩ := exists_columns_reflection u hν hH τ (one_le_two.trans hp.le) hD2
   obtain ⟨G, hGH, hGσ, hGp, hGle⟩ := exists_eqOn_and_comp_hyperplaneReflection_eq_neg_and_memLp

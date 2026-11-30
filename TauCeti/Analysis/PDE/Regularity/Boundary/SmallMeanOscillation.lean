@@ -131,8 +131,7 @@ private theorem exists_interior_step (lam Lam : ℝ) : ∃ C : ℝ, 0 < C ∧
     (ae_restrict_iff' measurableSet_ball).2
       (Filter.Eventually.of_forall fun x hx => by simp only [sub_zero, hG'H x (hball hx)])
   have haK : ∀ x ∈ ball c t, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
-    fun x hx => (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm A)).trans (by
-      linarith [hbd x (hball hx), hA.opNorm_matrixBilinearForm_le hx])
+    fun x hx => hA.norm_matrixBilinearForm_sub_le_two_mul hx (hbd x (hball hx))
   have key := setAverage_ball_norm_gradient_sub_setAverage_sq_le_of_norm_matrixBilinearForm_sub_le
     hA (ham.mono_set hball) haK (u := uH) (G := G) (c := 0) hu hball
     (((hG'p.restrict _).mono_exponent h2p).ae_eq hGB.symm) hq
@@ -205,8 +204,7 @@ private theorem exists_boundary_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) : 
     isFiniteMeasure_restrict.2 (measure_ne_top_of_subset inter_subset_left measure_ball_lt_top.ne)
   have haK : ∀ x ∈ ball z r ∩ H,
       ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ 2 * Lam :=
-    fun x hx => (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm A)).trans (by
-      linarith [hbd x hx.2, hA.opNorm_matrixBilinearForm_le hx.1])
+    fun x hx => hA.norm_matrixBilinearForm_sub_le_two_mul hx.1 (hbd x hx.2)
   -- The boundary estimate is stated on `U ⊓ H`; transport the weak formulation from `H` to
   -- `⊤ ⊓ H`, which equals `H` only propositionally.
   have hu' : ∀ V : Opens E, V = H → ∀ hV : V ≤ ⊤, ∀ φ : 𝓓(V, ℝ),

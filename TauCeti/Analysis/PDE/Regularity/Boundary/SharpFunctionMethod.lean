@@ -82,24 +82,6 @@ variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- The trivial bound: the square mean oscillation of `g ∈ Lᵖ`, `2 ≤ p`, on `B(c, t)` is at most
-`(R/t)^(n+1)` times the average of `‖g‖²` over `B(c, R)`, for `t ≤ R`. -/
-private theorem setAverage_norm_sub_setAverage_sq_le_mul [CompleteSpace V] {g : E → V} {p : ℝ≥0∞}
-    (hg : MemLp g p volume) (h2p : 2 ≤ p) {c : E} {t R : ℝ} (ht : 0 < t) (htR : t ≤ R) :
-    ⨍ x in ball c t, ‖g x - ⨍ y in ball c t, g y‖ ^ 2 ≤
-      (R / t) ^ (n + 1) * ⨍ x in ball c R, ‖g x‖ ^ 2 := by
-  refine (setAverage_norm_sub_setAverage_sq_le_setAverage_norm_sub_sq measure_ball_lt_top.ne
-    ((hg.restrict (ball c t)).integrableOn_of_subset (one_le_two.trans h2p) subset_rfl
-      measure_ball_lt_top.ne)
-    ((hg.restrict (ball c t)).integrableOn_norm_sub_sq_of_two_le h2p subset_rfl
-      measure_ball_lt_top.ne 0)).trans ?_
-  simp only [sub_zero]
-  have h := (volume : Measure E).setAverage_ball_le_div_pow_mul_setAverage_ball
-    (fun x => by positivity : ∀ x, 0 ≤ ‖g x‖ ^ 2) ht (ball_subset_ball htR)
-    (by simpa using ((hg.restrict (ball c R)).integrableOn_norm_sub_sq_of_two_le h2p subset_rfl
-      measure_ball_lt_top.ne 0))
-  rwa [finrank_euclideanSpace_fin] at h
-
 /-- **Half-ball averages as ball averages.** Let `z` lie on the boundary hyperplane of
 `H = {c₀ < ⟪x, ν⟫}`. If `φ` is invariant under the reflection `σ` in the hyperplane and integrable
 on `B(z, t)`, its average there is its average over the half-ball `B(z, t) ∩ H`. -/
@@ -380,8 +362,8 @@ private theorem setAverage_ball_norm_sub_setAverage_sq_le_of_ball_subset [Comple
           D * (⨍ x in ball c R, ‖g x‖ ^ (2 * q)) ^ q⁻¹) := by
     refine (setAverage_norm_sub_setAverage_sq_le_mul (R := R) hgp h2p (by linarith)
       (by linarith : R / 4 ≤ R)).trans (le_of_eq ?_)
-    rw [zero_mul, zero_mul, add_zero, show R / (R / 4) = 4 by field_simp,
-      show R / 4 / R = 4⁻¹ by field_simp]
+    rw [finrank_euclideanSpace_fin, zero_mul, zero_mul, add_zero,
+      show R / (R / 4) = 4 by field_simp, show R / 4 / R = 4⁻¹ by field_simp]
     field_simp
     ring
   exact setAverage_ball_norm_sub_setAverage_sq_le_of_interior hD h2p hgp hGp hq hqp hρ hρt
@@ -450,7 +432,7 @@ private theorem setAverage_ball_norm_sub_setAverage_sq_le_of_closedHalfSpace [Co
     · exact hM8.trans' (pow_le_pow_left₀ (by linarith) hκ8.le _)
     refine (setAverage_norm_sub_setAverage_sq_le_mul (R := R) hgp h2p hρ
       (le_mul_of_one_le_left hρ.le hκ)).trans (le_of_eq ?_)
-    rw [← hX_def, zero_mul, zero_mul, add_zero, hρR, hRρ]
+    rw [finrank_euclideanSpace_fin, ← hX_def, zero_mul, zero_mul, add_zero, hρR, hRρ]
     field_simp
     ring
   set d := (⟪c, ν⟫_ℝ - c₀) / ‖ν‖
