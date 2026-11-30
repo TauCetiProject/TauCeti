@@ -15,7 +15,7 @@ A finite-dimensional real inner product space `V` of dimension `n` carries a can
 degree `n`, with no choice of orientation: on an `n`-tuple `v` it is the square root of the Gram
 determinant, `√(det ⟪vᵢ, vⱼ⟫)`. It is the absolute value of the volume form of either orientation
 (`TauCeti.volumeDensity_apply_eq_abs_volumeForm`), it is the density of that volume form
-(`TauCeti.volumeDensity_eq_toDensity`), and it takes the value `1` on every orthonormal basis
+(`TauCeti.toDensity_volumeForm`), and it takes the value `1` on every orthonormal basis
 (`TauCeti.volumeDensity_apply_orthonormal`). Fibrewise on tangent spaces it gives the Riemannian
 density of a Riemannian manifold.
 
@@ -26,8 +26,8 @@ density of a Riemannian manifold.
 ## Main results
 
 * `TauCeti.volumeDensity_apply_eq_abs_volumeForm`: `volumeDensity V n v = |o.volumeForm v|`.
-* `TauCeti.volumeDensity_eq_toDensity`: the volume density is the density of the volume form of any
-  orientation.
+* `TauCeti.toDensity_volumeForm`: the density of the volume form of any orientation is the volume
+  density.
 * `TauCeti.volumeDensity_apply_orthonormal`: the value on an orthonormal basis is `1`.
 -/
 
@@ -72,18 +72,20 @@ theorem volumeDensity_apply_eq_abs_volumeForm (o : Orientation ℝ V (Fin n)) (v
     volumeDensity V n v = |o.volumeForm v| := by
   rw [volumeDensity_apply, o.abs_volumeForm_apply_eq_sqrt_det_gram]
 
-/-- The volume density is the density of the volume form of any orientation. -/
-theorem volumeDensity_eq_toDensity [FiniteDimensional ℝ V] (o : Orientation ℝ V (Fin n)) :
-    volumeDensity V n = o.volumeForm.toDensity o := by
+/-- The density of the volume form of any orientation is the volume density. -/
+@[simp]
+theorem toDensity_volumeForm [FiniteDimensional ℝ V] (o : Orientation ℝ V (Fin n)) :
+    o.volumeForm.toDensity o = volumeDensity V n := by
   classical
   let b : Basis (Fin n) ℝ V := finBasisOfFinrankEq ℝ V Fact.out
   refine b.density_ext ?_
   rw [volumeDensity_apply, AlternatingMap.toDensity_apply]
   split_ifs with hb
-  · exact (o.volumeForm_apply_eq_sqrt_det_gram b hb).symm
+  · exact o.volumeForm_apply_eq_sqrt_det_gram b hb
   · rw [o.volumeForm_apply_eq_neg_sqrt_det_gram b hb, neg_neg]
 
 /-- The volume density takes the value `1` on every orthonormal basis. -/
+@[simp]
 theorem volumeDensity_apply_orthonormal (b : OrthonormalBasis (Fin n) ℝ V) :
     volumeDensity V n b = 1 := by
   rw [volumeDensity_apply_eq_abs_volumeForm b.toBasis.orientation,

@@ -76,11 +76,12 @@ theorem riemannianDensity_apply (x : M) (v : Fin m → TangentSpace I x) :
 
 /-- The Riemannian density is nonnegative. -/
 theorem riemannianDensity_apply_nonneg (x : M) (v : Fin m → TangentSpace I x) :
-    0 ≤ riemannianDensity I M m x v := by
-  rw [riemannianDensity_apply]
-  exact Real.sqrt_nonneg _
+    0 ≤ riemannianDensity I M m x v :=
+  have : Fact (finrank ℝ (TangentSpace I x) = m) := ‹Fact (finrank ℝ E = m)›
+  volumeDensity_apply_nonneg v
 
 /-- The Riemannian density takes the value `1` on every orthonormal basis of a tangent space. -/
+@[simp]
 theorem riemannianDensity_apply_orthonormal (x : M)
     (b : OrthonormalBasis (Fin m) ℝ (TangentSpace I x)) :
     riemannianDensity I M m x b = 1 :=
@@ -100,19 +101,16 @@ theorem riemannianDensity_apply_eq_abs_riemannianVolumeForm
 
 /-- On an oriented manifold the Riemannian density is the density of the Riemannian volume
 form. -/
+@[simp]
 theorem toDensity_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m)) :
     (riemannianVolumeForm o).toDensity o = riemannianDensity I M m := by
-  classical
   funext x
   have : Fact (finrank ℝ (TangentSpace I x) = m) := ‹Fact (finrank ℝ E = m)›
-  let b : Basis (Fin m) ℝ (TangentSpace I x) := finBasisOfFinrankEq ℝ _ Fact.out
-  refine b.density_ext ?_
-  rw [RoughForm.toDensity_apply, riemannianDensity_apply_eq_abs_riemannianVolumeForm o,
-    riemannianVolumeForm_apply]
-  split_ifs with hb
-  · exact (abs_of_pos (Orientation.volumeForm_apply_pos_iff.2 hb)).symm
-  · rw [Orientation.volumeForm_apply_eq_neg_sqrt_det_gram _ b hb, neg_neg,
-      abs_neg, abs_of_nonneg (Real.sqrt_nonneg _)]
+  -- At `x` this is `toDensity_volumeForm` for the tangent orientation, compared on a basis.
+  refine (finBasisOfFinrankEq ℝ (TangentSpace I x) Fact.out).density_ext ?_
+  rw [RoughForm.toDensity_apply_basis, riemannianVolumeForm_apply,
+    ← AlternatingMap.toDensity_apply_basis, toDensity_volumeForm, volumeDensity_apply,
+    riemannianDensity_apply]
 
 /-- **The Riemannian density in a chart.** In the chart at `α` and the reindexed standard model
 basis, the coefficient of the Riemannian density is the chart volume density `√(det g)`. -/
@@ -156,8 +154,8 @@ theorem integrableDensity_smul_riemannianDensity {f : M → ℝ} (hf : Continuou
     (fun α ↦ ?_) (hc.of_isClosed_subset (isClosed_tsupport _) ?_)
   · refine ((hf.comp_continuousOn (continuousOn_extChartAt_symm α)).mul
       (continuousOn_chartVolumeDensity_extChartAt_symm α)).congr fun y hy ↦ ?_
-    rw [RoughDensity.inChartAt_fun_smul, inChartAt_riemannianDensity σ α hy]
-    rfl
+    rw [RoughDensity.inChartAt_fun_smul, inChartAt_riemannianDensity σ α hy,
+      Pi.mul_apply, Function.comp_apply]
   · -- `simp` leaves the zero of the fibre at `x` against the value at `x` of the zero density.
     exact closure_mono fun x hx ↦ Function.mem_support.2 fun h ↦ hx (by simp [h]; rfl)
 

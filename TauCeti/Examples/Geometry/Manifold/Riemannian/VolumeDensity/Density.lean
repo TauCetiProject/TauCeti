@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Density
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Density
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 
 /-!
 # Checks for the Riemannian density
 
-DifferentialGeometry roadmap §12.4. On flat `ℝⁿ` the volume density, which the Riemannian density
-is at each tangent space, has value `1` on the standard basis, and on the plane it has value
-`|ad - bc|` on the pair `(a, b), (c, d)`. On any Riemannian manifold the Riemannian density has
-value `|det T|` on the image `T ∘ e` of an orthonormal basis `e` of a tangent space, and in
-dimension two it vanishes on a dependent pair `(v, 2v)`. On a Euclidean space the integral of
-`f ρ_g` for a continuous compactly supported `f` is the Lebesgue integral `∫ f dx`.
+On flat `ℝⁿ` the volume density, which the Riemannian density is at each tangent space, has value
+`1` on the standard basis, and on the plane it has value `|ad - bc|` on the pair `(a, b), (c, d)`.
+On any Riemannian manifold the Riemannian density has value `|det T|` on the image `T ∘ e` of an
+orthonormal basis `e` of a tangent space, and in dimension two it vanishes on a dependent pair
+`(v, 2v)`. On a Euclidean space the integral of `f ρ_g` for a continuous compactly supported `f` is
+the Lebesgue integral `∫ f dx`.
 -/
 
 open Bundle MeasureTheory Module
@@ -64,7 +64,8 @@ example [Fact (finrank ℝ F = 2)] (x : M) (v : TangentSpace I x) :
   rw [riemannianDensity_apply, Matrix.det_fin_two]
   simp only [Matrix.gram_apply, Matrix.cons_val_zero, Matrix.cons_val_one, real_inner_smul_left,
     real_inner_smul_right]
-  ring_nf
-  exact Real.sqrt_zero
+  -- The Gram determinant `⟪v, v⟫ (4 ⟪v, v⟫) - (2 ⟪v, v⟫) (2 ⟪v, v⟫)` is zero.
+  convert Real.sqrt_zero using 2
+  ring
 
 end TauCeti.Examples.RiemannianDensity
