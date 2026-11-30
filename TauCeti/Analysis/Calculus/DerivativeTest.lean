@@ -60,7 +60,7 @@ ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca
 * `TauCeti.eventually_lt_of_sign_deriv`: the strict first-derivative test.
 * `TauCeti.eventually_nhdsGT_lt_of_deriv_pos`: its right-hand half, for a function with positive
   derivative just to the right of `x₀`.
-* `TauCeti.eventually_nhdsGT_gt_of_hasDerivWithinAt_Ici_neg`: one-sided strict second-derivative
+* `TauCeti.eventually_nhdsGT_gt_of_derivWithin_derivWithin_neg`: one-sided strict second-derivative
   test on `[t₀, ∞)`.
 * `TauCeti.eventually_lt_of_deriv_deriv_pos`, `TauCeti.eventually_gt_of_deriv_deriv_neg`: the
   strict second-derivative tests.
@@ -176,7 +176,7 @@ theorem eventually_nhdsGT_lt_of_deriv_pos {f : ℝ → ℝ} {x₀ : ℝ} (hc : C
 /-- **One-sided strict second-derivative test on the right.** If `g : ℝ → ℝ` is differentiable
 within `[t₀, ∞)` near `t₀` on the right, has right derivative `0` at `t₀`, and its right
 derivative has negative right derivative at `t₀`, then `g t < g t₀` just to the right of `t₀`. -/
-theorem eventually_nhdsGT_gt_of_hasDerivWithinAt_Ici_neg {g : ℝ → ℝ} {t₀ d'' : ℝ}
+theorem eventually_nhdsGT_gt_of_derivWithin_derivWithin_neg {g : ℝ → ℝ} {t₀ d'' : ℝ}
     (hgdiff : ∀ᶠ t in 𝓝[≥] t₀, DifferentiableWithinAt ℝ g (Set.Ici t₀) t)
     (hg'0 : derivWithin g (Set.Ici t₀) t₀ = 0)
     (hg'' : HasDerivWithinAt (derivWithin g (Set.Ici t₀)) d'' (Set.Ici t₀) t₀)

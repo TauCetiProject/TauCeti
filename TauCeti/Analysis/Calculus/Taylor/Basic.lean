@@ -129,33 +129,19 @@ theorem isLittleO_sub_taylorWithinEval_of_contDiffAt {E : Type*} [NormedAddCommG
     rw [iteratedDerivWithin_of_isOpen Metric.isOpen_ball (Metric.mem_ball_self hr)]
   simpa only [htay] using hlo
 
-/-- **Asymptotic Taylor remainder (`O` form).** If `f : ℝ → ℝ` is `C^(n+1)` at `x₀`, then
+/-- **Asymptotic Taylor remainder (`O` form).** If `f : ℝ → E` is `C^(n+1)` at `x₀`, then
 `f x - taylorWithinEval f n univ x₀ x = O((x - x₀) ^ (n + 1))` as `x → x₀`. -/
-theorem isBigO_sub_taylorWithinEval_of_contDiffAt {f : ℝ → ℝ} {n : ℕ} {x₀ : ℝ}
-    (hf : ContDiffAt ℝ (n + 1) f x₀) :
+theorem isBigO_sub_taylorWithinEval_of_contDiffAt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {n : ℕ} {x₀ : ℝ} (hf : ContDiffAt ℝ (n + 1) f x₀) :
     (fun x ↦ f x - taylorWithinEval f n univ x₀ x) =O[𝓝 x₀] fun x ↦ (x - x₀) ^ (n + 1) := by
-  obtain ⟨u, hu, hfu⟩ := hf.contDiffOn le_rfl (by simp)
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hu
-  have hcont : ContinuousOn (iteratedDeriv (n + 1) f) (Metric.ball x₀ r) := by
-    have hc := (hfu.mono hball).continuousOn_iteratedDerivWithin
-      (m := n + 1) le_rfl Metric.isOpen_ball.uniqueDiffOn
-    exact hc.congr fun t ht ↦ (iteratedDerivWithin_of_isOpen Metric.isOpen_ball ht).symm
-  have hbd : ∀ᶠ t in 𝓝 x₀, |iteratedDeriv (n + 1) f t| ≤ |iteratedDeriv (n + 1) f x₀| + 1 :=
-    (hcont.continuousAt (Metric.ball_mem_nhds x₀ hr)).abs.eventually
-      (Iic_mem_nhds (lt_add_one _))
-  obtain ⟨δ, hδ, hδ_mem⟩ := Metric.mem_nhds_iff.mp (hbd.and (Metric.ball_mem_nhds x₀ hr))
-  refine Asymptotics.IsBigO.of_bound ((|iteratedDeriv (n + 1) f x₀| + 1) / (n + 1)!) ?_
-  filter_upwards [Metric.ball_mem_nhds x₀ hδ] with x hx
-  have hmem : ∀ t ∈ uIcc x₀ x, t ∈ Metric.ball x₀ δ := fun t ht ↦ by
-    have hdist : dist x x₀ < δ := hx
-    simpa only [Metric.mem_ball, Real.dist_eq] using
-      (abs_sub_left_of_mem_uIcc ht).trans_lt (by simpa only [Real.dist_eq] using hdist)
-  have hle := abs_sub_taylorWithinEval_le
-    (fun t ht ↦ (hfu.mono hball).contDiffAt
-      (Metric.isOpen_ball.mem_nhds (hδ_mem (hmem t ht)).2))
-    (fun t ht ↦ (hδ_mem (hmem t (uIoo_subset_uIcc_self ht))).1)
-  simpa only [Real.norm_eq_abs, abs_pow, div_mul_eq_mul_div, mul_comm (|x - x₀| ^ (n + 1))]
-    using hle
+  let c : E := ((n + 1 : ℝ) * n !)⁻¹ • iteratedDeriv (n + 1) f x₀
+  have h1 := (isLittleO_sub_taylorWithinEval_of_contDiffAt hf).isBigO
+  have h2 : (fun x ↦ (x - x₀) ^ (n + 1) • c) =O[𝓝 x₀] fun x ↦ (x - x₀) ^ (n + 1) :=
+    Asymptotics.isBigO_smul_const_self _ c (norm_smul_le · c)
+  refine (h1.add h2).congr_left fun x ↦ ?_
+  rw [taylorWithinEval_succ, iteratedDerivWithin_univ, mul_comm, mul_smul]
+  dsimp [c]
+  abel
 
 /-- The quadratic Taylor polynomial on the whole line, written using ordinary derivatives.
 No regularity hypothesis is needed for this algebraic identity. -/
@@ -337,19 +323,13 @@ theorem isBigO_sub_pow_smul_iteratedDeriv {Φ : ℝ → E} {m : ℕ}
       fun h ↦ h ^ (m + 1) := by
   have hconst (j : ℕ) (c : E) : (fun h : ℝ ↦ h ^ j • c) =O[𝓝 0] fun h ↦ h ^ j :=
     isBigO_smul_const_self _ c (norm_smul_le · c)
-  obtain ⟨u, hu, hΦu⟩ := hΦ.contDiffOn le_rfl (by simp)
-  obtain ⟨ε, hε, hεu⟩ := Metric.mem_nhds_iff.1 hu
-  have hs : Metric.ball (0 : ℝ) ε ∈ 𝓝 (0 : ℝ) := Metric.ball_mem_nhds 0 hε
-  -- Taylor's theorem to order `m + 1` on the ball.
-  have hT := taylor_isLittleO (convex_ball (0 : ℝ) ε) (Metric.mem_ball_self hε)
-    (n := m + 1) (by exact_mod_cast hΦu.mono hεu)
-  rw [nhdsWithin_eq_nhds.2 hs] at hT
+  have hT := isLittleO_sub_taylorWithinEval_of_contDiffAt (n := m + 1) hΦ
   simp only [sub_zero] at hT
-  set a : ℕ → E := fun k ↦ (k ! : ℝ)⁻¹ • iteratedDerivWithin k Φ (Metric.ball 0 ε) 0
-  have hTa (h : ℝ) : taylorWithinEval Φ (m + 1) (Metric.ball 0 ε) 0 h =
+  set a : ℕ → E := fun k ↦ (k ! : ℝ)⁻¹ • iteratedDeriv k Φ 0
+  have hTa (h : ℝ) : taylorWithinEval Φ (m + 1) univ 0 h =
       ∑ k ∈ Finset.range m, h ^ k • a k + h ^ m • a m + h ^ (m + 1) • a (m + 1) := by
     rw [taylor_within_apply, Finset.sum_range_succ, Finset.sum_range_succ]
-    simp [a, smul_smul, mul_comm]
+    simp [a, iteratedDerivWithin_univ, smul_smul, mul_comm]
   -- The Taylor terms below order `m` form a polynomial that is `O(hᵐ)`, hence zero.
   have hlow : (fun h : ℝ ↦ ∑ k ∈ Finset.range m, h ^ k • a k) =O[𝓝 0] fun h ↦ h ^ m := by
     have hhigh := (hconst (m + 1) (a (m + 1))).trans
@@ -362,11 +342,9 @@ theorem isBigO_sub_pow_smul_iteratedDeriv {Φ : ℝ → E} {m : ℕ}
   have ha := eq_zero_of_isBigO_sum_pow_smul (hlow.mono nhdsWithin_le_nhds)
   have hzero (h : ℝ) : ∑ k ∈ Finset.range m, h ^ k • a k = 0 :=
     Finset.sum_eq_zero fun k hk ↦ by rw [ha k (Finset.mem_range.1 hk), smul_zero]
-  have ham : a m = (m ! : ℝ)⁻¹ • iteratedDeriv m Φ 0 := by
-    simp only [a, iteratedDerivWithin_of_isOpen Metric.isOpen_ball (Metric.mem_ball_self hε)]
-  rw [← ham]
   refine (hT.isBigO.add (hconst (m + 1) (a (m + 1)))).congr_left fun h ↦ ?_
   rw [hTa, hzero]
+  dsimp [a]
   abel
 
 end LeadingCoefficient

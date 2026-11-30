@@ -23,8 +23,9 @@ near `q`:
 * `(ρ ∘ γ)'(t₀) = |dρ_q| ⟨ν_in(q), γ'(t₀)⟩`
   (`TauCeti.IsBoundaryDefiningFunctionOn.derivWithin_comp_curve_eq`), which vanishes when
   `γ'(t₀) ∈ T_q∂M`;
-* if `γ` is a geodesic of `(M, g)`, then `(ρ ∘ γ)''(t₀) = Hess ρ(γ'(t₀), γ'(t₀))`; in particular,
-  if `γ'(t₀) = dι u ∈ T_q∂M`, then `(ρ ∘ γ)''(t₀) = -|dρ_q| II_q(u, u)`
+* if `γ` is a geodesic of `(M, g)`, then `(ρ ∘ γ)''(t₀) = Hess ρ(γ'(t₀), γ'(t₀))`
+  (`TauCeti.IsBoundaryDefiningFunctionOn.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn`);
+  in particular, if `γ'(0) = dι u ∈ T_q∂M`, then `(ρ ∘ γ)''(0) = -|dρ_q| II_q(u, u)`
   (`TauCeti.IsBoundaryDefiningFunctionOn.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOnFrom`).
 
 Applied to the normal coordinate `x⁰ ≥ 0` of a half-space chart around `q`, this yields the
@@ -234,9 +235,7 @@ private theorem hessian_normal_chartAt_lt_zero {q : (𝓡∂ (n + 1)).boundary M
       (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ s t₀) < 0 := by
   let f : M → ℝ := fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) (q : M) y).val 0
   let u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q := (boundaryTangentEquiv q).symm v
-  have hu : u ≠ 0 := fun hu0 ↦ hv <| by
-    have := congrArg (boundaryTangentEquiv q) hu0
-    simpa [u] using this
+  have hu : u ≠ 0 := (boundaryTangentEquiv q).symm.map_ne_zero_iff.mpr hv
   have huv : mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
       (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u =
       (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) := by
@@ -256,7 +255,7 @@ private theorem hessian_normal_chartAt_lt_zero {q : (𝓡∂ (n + 1)).boundary M
       (contMDiffAt_neg_chartAt_normal hqU) (v : TangentSpace (𝓡∂ (n + 1)) (q : M))
       (v : TangentSpace (𝓡∂ (n + 1)) (q : M))
     rw [huv]
-    simpa [f] using hsub
+    simpa only [f, zero_sub, neg_neg] using hsub
   rw [hv0, Manifold.hessian_cast_apply hγ0, hhess_neg, neg_lt_zero]
   have hII := boundarySecondFundamentalForm_apply q u u
   have hII_pos : 0 < boundarySecondFundamentalForm q u u := (isStrictlyConvexAt_iff.1 hq) u hu
@@ -323,8 +322,9 @@ private theorem not_isGeodesicCurveOn_Ico_of_mapsTo_chart {q : (𝓡∂ (n + 1))
       ?_ (derivWithin_inter (hIio_mem t₀ ht₀)).symm
     filter_upwards [Ico_mem_nhdsGE (lt_add_of_pos_right t₀ hε)] with t ht
     exact (derivWithin_inter (hIio_mem t ht)).symm
-  obtain ⟨t, ht⟩ := (eventually_nhdsGT_gt_of_hasDerivWithinAt_Ici_neg hgdiff_Ici hg'0_Ici hg''_Ici
-    (hessian_normal_chartAt_lt_zero hq hv hγ0 hv0)).exists
+  obtain ⟨t, ht⟩ :=
+    (eventually_nhdsGT_gt_of_derivWithin_derivWithin_neg hgdiff_Ici hg'0_Ici hg''_Ici
+      (hessian_normal_chartAt_lt_zero hq hv hγ0 hv0)).exists
   have hnonneg : 0 ≤ f (γ t) := (chartAt (EuclideanHalfSpace (n + 1)) (q : M) (γ t)).property
   exact hnonneg.not_gt (hf0 ▸ ht)
 
