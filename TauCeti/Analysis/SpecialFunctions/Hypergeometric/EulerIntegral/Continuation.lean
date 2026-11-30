@@ -59,8 +59,8 @@ symmetry in `(a, b)`, and Schwarz reflection.
   `Complex.gaussHypergeometric_eq_ordinaryHypergeometric`: identification with the hypergeometric
   power series on `‖z‖ < 1`.
 * `Complex.regularizedGaussHypergeometric_neg_nat`,
-  `Complex.tendsto_gaussHypergeometric_div_Gamma_neg_nat`: DLMF 15.2.3_5 on the cut plane and the
-  limit `F(a, b; c; z) / Γ(c) → 𝐅(a, b; -n; z)` as `c → -n`.
+  `Complex.tendsto_gaussHypergeometric_div_Gamma_neg_nat`: DLMF 15.2.3_5 and the limit
+  `F(a, b; c; z) / Γ(c) → 𝐅(a, b; -n; z)` as `c → -n` on the cut plane `1 - z ∈ slitPlane`.
 * `Complex.analyticOnNhd_regularizedGaussHypergeometric`,
   `Complex.differentiableOn_regularizedGaussHypergeometric`,
   `Complex.analyticOnNhd_gaussHypergeometric`, `Complex.differentiableOn_gaussHypergeometric`:
@@ -1039,19 +1039,17 @@ theorem regularizedGaussHypergeometric_neg_nat (a b : ℂ) (n : ℕ) {z : ℂ}
     hpb, pow_add, add_comm j (n + 1)]
   ring
 
-/-- **DLMF 15.2.3_5** (limit form): `F(a, b; c; z) / Γ(c) → 𝐅(a, b; -n; z)` as
-`c → -n` along `𝓝[≠] (-n)`. -/
-theorem tendsto_gaussHypergeometric_div_Gamma_neg_nat (a b : ℂ) (n : ℕ) (z : ℂ) :
+/-- **DLMF 15.2.3_5** (limit form): for `z` in the cut plane `1 - z ∈ slitPlane`,
+`F(a, b; c; z) / Γ(c) → 𝐅(a, b; -n; z)` as `c → -n` along `𝓝[≠] (-n)`. -/
+theorem tendsto_gaussHypergeometric_div_Gamma_neg_nat (a b : ℂ) (n : ℕ) {z : ℂ}
+    (hz : 1 - z ∈ slitPlane) :
     Tendsto (fun c => gaussHypergeometric a b c z / Gamma c) (𝓝[≠] (-(n : ℂ)))
       (𝓝 (𝐅 a b (-n) z)) := by
-  have hcont : ContinuousAt (fun c => 𝐅 a b c z) (-(n : ℂ)) := by
-    by_cases hz : 1 - z ∈ slitPlane
-    · exact ((analyticOnNhd_regularizedGaussHypergeometric (a, b, -n, z)
+  have hcont : ContinuousAt (fun c => 𝐅 a b c z) (-(n : ℂ)) :=
+    ((analyticOnNhd_regularizedGaussHypergeometric (a, b, -n, z)
         ⟨trivial, trivial, trivial, hz⟩).comp_of_eq
         (analyticAt_const.prod (analyticAt_const.prod (analyticAt_id.prod analyticAt_const)))
         rfl).continuousAt
-    · simp only [regularizedGaussHypergeometric_of_notMem_slitPlane hz]
-      exact continuousAt_const
   refine hcont.tendsto.mono_left nhdsWithin_le_nhds |>.congr' ?_
   have hball : Metric.ball (-(n : ℂ)) 1 ∈ 𝓝 (-(n : ℂ)) := Metric.ball_mem_nhds _ one_pos
   filter_upwards [nhdsWithin_le_nhds hball, self_mem_nhdsWithin] with c hc_ball hne
