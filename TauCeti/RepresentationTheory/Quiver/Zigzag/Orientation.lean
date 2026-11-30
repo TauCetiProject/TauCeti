@@ -252,6 +252,7 @@ theorem exists_eq_arrow {i j : V} (e : vertex G o i ⟶ vertex G o j) :
 
 /-- Two vertices are adjacent in the graph underlying an oriented quiver exactly when they are
 adjacent in the graph: one of the two darts over each edge is chosen. -/
+@[simp high]
 theorem underlyingGraph_adj_vertex {i j : V} :
     (Quiver.underlyingGraph (OrientedQuiver G o)).Adj (vertex G o i) (vertex G o j) ↔
       G.Adj i j := by
@@ -271,6 +272,10 @@ def underlyingGraphIso : G ≃g Quiver.underlyingGraph (OrientedQuiver G o) wher
 
 @[simp]
 theorem underlyingGraphIso_apply (i : V) : underlyingGraphIso G o i = vertex G o i :=
+  (rfl)
+
+@[simp]
+theorem underlyingGraphIso_symm_vertex (i : V) : (underlyingGraphIso G o).symm (vertex G o i) = i :=
   (rfl)
 
 /-- For the linear-order orientation, there is one arrow from `i` to `j` exactly when `i < j`
