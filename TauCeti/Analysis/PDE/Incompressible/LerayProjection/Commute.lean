@@ -13,8 +13,8 @@ public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.AffineIsom
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Analysis.PDE.Incompressible.Convolution
 import TauCeti.Analysis.PDE.Incompressible.Symmetry
-import TauCeti.Analysis.Sobolev.WeakDeriv.TranslationInvariant
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Invariant
+import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 
 /-!
 # The Leray projection commutes with symmetries, convolutions and derivatives
@@ -146,23 +146,15 @@ theorem HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_lerayProjection_le {u : L
     {D : Lp (E →L[ℝ] E) 2 μ} {D' : E → E →L[ℝ] E} (h : HasWeakFDerivOn μ ⊤ u D)
     (h' : HasWeakFDerivOn μ ⊤ (TauCeti.lerayProjection μ u) D') :
     ∫ x, (D' x).hilbertSchmidtNorm ^ 2 ∂μ ≤ ∫ x, (D x).hilbertSchmidtNorm ^ 2 ∂μ := by
-  -- For `V ∈ L²` the energy is the sum of the squared norms of the directional derivatives.
-  have key (V : Lp (E →L[ℝ] E) 2 μ) : ∫ x, (V x).hilbertSchmidtNorm ^ 2 ∂μ =
-      ∑ i, ‖(ContinuousLinearMap.apply ℝ E (stdOrthonormalBasis ℝ E i)).compLpL 2 μ V‖ ^ 2 := by
-    simp_rw [ContinuousLinearMap.sq_hilbertSchmidtNorm_eq_sum _ (stdOrthonormalBasis ℝ E),
-      ← Lp.integral_norm_sq_eq_norm_sq]
-    rw [← integral_finsetSum _ fun i _ ↦ (Lp.memLp _).integrable_norm_pow two_ne_zero]
-    refine integral_congr_ae ?_
-    filter_upwards [ae_all_iff.2 fun i ↦ (ContinuousLinearMap.apply ℝ E
-      (stdOrthonormalBasis ℝ E i)).coeFn_compLpL V] with x hx
-    simp only [hx, ContinuousLinearMap.apply_apply]
+  let b := stdOrthonormalBasis ℝ E
   obtain ⟨V, hV, hVw⟩ := h.exists_lerayProjection
   have hD' : (fun x ↦ (D' x).hilbertSchmidtNorm ^ 2) =ᵐ[μ]
       fun x ↦ (V x).hilbertSchmidtNorm ^ 2 := by
     have hae : D' =ᵐ[μ] V := by simpa using h'.ae_eq hV
     filter_upwards [hae] with x hx
     rw [hx]
-  rw [integral_congr_ae hD', key V, key D]
+  rw [integral_congr_ae hD', Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq V b,
+    Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq D b]
   gcongr with i
   rw [hVw]
   exact norm_lerayProjection_apply_le _
