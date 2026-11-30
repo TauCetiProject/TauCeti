@@ -325,12 +325,6 @@ theorem ising_eq_ising_sub_diagonal_add_trace [DecidableEq ι] (J : Matrix ι ι
 
 /-! ### Equivalence between QUBO and Ising models -/
 
-private theorem sum_add_transpose_mul (M : Matrix ι ι ℝ) (f : ι → ℝ) :
-    ∑ i, (∑ j, (M i j + M j i)) * f i =
-      (∑ i, ∑ j, M i j * f i) + ∑ i, ∑ j, M i j * f j := by
-  simp only [Finset.sum_add_distrib, add_mul, Finset.sum_mul]
-  rw [Finset.sum_comm (f := fun i j ↦ M i j * f j)]
-
 /-- Every quadratic pseudo-Boolean function is an Ising energy plus an explicit constant. -/
 theorem qubo_eq_ising_add_const (Q : Matrix ι ι ℝ) (x : ι → Bool) :
     qubo Q x = ising ((1 / 4 : ℝ) • Q) (fun i ↦ -(∑ j, (Q i j + Q j i)) / 4) x +
@@ -347,8 +341,8 @@ theorem qubo_eq_ising_add_const (Q : Matrix ι ι ℝ) (x : ι → Bool) :
   have h2 :
       (∑ i, -(∑ j, (Q i j + Q j i)) / 4 * spin x i) =
         -((∑ i, ∑ j, Q i j * spin x i) + ∑ i, ∑ j, Q i j * spin x j) / 4 := by
-    simp only [neg_div, div_mul_eq_mul_div, neg_mul, Finset.sum_neg_distrib, ← Finset.sum_div,
-      sum_add_transpose_mul]
+    simp only [neg_div, div_mul_eq_mul_div, neg_mul, Finset.sum_neg_distrib, ← Finset.sum_div]
+    rw [Finset.sum_sum_add_swap_mul _ Q (spin x)]
   rw [h1, h2]
   ring
 
@@ -412,7 +406,7 @@ theorem ising_eq_qubo_add_const [DecidableEq ι] (J : Matrix ι ι ℝ) (h : ι 
             simp only [mul_add, add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
       _ = 2 * (∑ i, ∑ j, J i j * bit x i) + 2 * (∑ i, ∑ j, J i j * bit x j) +
             2 * ∑ i, h i * bit x i := by
-            rw [sum_add_transpose_mul J (bit x)]
+            rw [Finset.sum_sum_add_swap_mul Finset.univ J (bit x)]
             ring
   rw [hquad, hlin, hdiag]
   ring
@@ -635,15 +629,6 @@ theorem sum_mul_prod_bit [Fintype ι] (d : Finset ι → ℝ) (x : ι → Bool) 
   ext S
   simp [Finset.subset_iff]
 
-private theorem sum_powerset_sum_powerset [DecidableEq ι] (U : Finset ι)
-    (g : Finset ι → Finset ι → ℝ) :
-    (∑ S ∈ U.powerset, ∑ T ∈ S.powerset, g S T) =
-      ∑ T ∈ U.powerset, ∑ S ∈ Finset.Icc T U, g S T := by
-  refine Finset.sum_comm' (t' := U.powerset) (s' := fun T ↦ Finset.Icc T U) ?_
-  intro S T
-  simp only [Finset.mem_powerset, Finset.mem_Icc]
-  exact ⟨fun ⟨hSU, hTS⟩ ↦ ⟨⟨hTS, hSU⟩, hTS.trans hSU⟩, fun ⟨⟨hTS, hSU⟩, _⟩ ↦ ⟨hSU, hTS⟩⟩
-
 /-- Every pseudo-Boolean function `f : (ι → Bool) → ℝ` is represented by its multilinear expansion
 `∑ S, pseudoBoolCoeff f S * ∏ i ∈ S, bit x i`. -/
 theorem sum_pseudoBoolCoeff_mul_prod_bit [Fintype ι] [DecidableEq ι] (f : (ι → Bool) → ℝ)
@@ -655,7 +640,7 @@ theorem sum_pseudoBoolCoeff_mul_prod_bit [Fintype ι] [DecidableEq ι] (f : (ι 
     ext i
     simp [U]
   simp_rw [pseudoBoolCoeff_def]
-  rw [sum_powerset_sum_powerset]
+  rw [Finset.sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc]
   simp_rw [← Finset.sum_mul, Finset.sum_Icc_neg_one_pow_card_sub_card_left]
   simp [hxU]
 
@@ -668,7 +653,7 @@ theorem pseudoBoolCoeff_sum_mul_prod_bit [Fintype ι] [DecidableEq ι] (c : Fins
     ext i
     simp
   simp_rw [hfilt, Finset.mul_sum]
-  rw [sum_powerset_sum_powerset]
+  rw [Finset.sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc]
   simp_rw [← Finset.sum_mul, Finset.sum_Icc_neg_one_pow_card_sub_card_right]
   simp
 
