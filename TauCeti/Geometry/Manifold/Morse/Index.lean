@@ -120,6 +120,11 @@ theorem manifoldMorseIndex_modelSpace {V : Type*} [NormedAddCommGroup V] [Normed
 theorem manifoldMorseIndex_const (c : ℝ) (x : M) : manifoldMorseIndex I (fun _ : M ↦ c) x = 0 := by
   simp [manifoldMorseIndex_def, Function.comp_def]
 
+/-- Scaling a function by a positive constant does not change its manifold Morse index. -/
+theorem manifoldMorseIndex_smul_of_pos {c : ℝ} (hc : 0 < c) (f : M → ℝ) (x : M) :
+    manifoldMorseIndex I (c • f) x = manifoldMorseIndex I f x := by
+  rw [manifoldMorseIndex_def, manifoldMorseIndex_def, Pi.smul_comp, morseIndex_smul_of_pos hc]
+
 /-- The manifold Morse index is at most the dimension of the model space. -/
 theorem manifoldMorseIndex_le_finrank :
     manifoldMorseIndex I f x ≤ Module.finrank ℝ E :=
