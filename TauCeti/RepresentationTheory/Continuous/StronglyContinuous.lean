@@ -34,6 +34,8 @@ continuous representations.
   `‖π g v‖ ≤ C * ‖v‖`, for a real Banach space and any normed scalar field.
 * `ContRepresentation.continuous_subrepresentation_of_finiteDimensional`: the restriction of a
   strongly continuous representation to a finite-dimensional invariant subspace is continuous.
+* `ContRepresentation.exists_norm_apply_le_of_isCompact_of_baire`: the application bound
+  over a Baire topological group with a possibly incomplete normed target.
 -/
 
 public section

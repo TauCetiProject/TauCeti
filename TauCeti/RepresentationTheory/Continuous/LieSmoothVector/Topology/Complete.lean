@@ -7,12 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Topology.BasisChange
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
-import TauCeti.Geometry.Lie.InvariantVectorField.Frame
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
-import TauCeti.Geometry.Manifold.VectorField.Frame.Bound
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Closed
 import TauCeti.RepresentationTheory.Continuous.LieSmoothVector.Orbit
-import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
 # The smooth vectors are complete
@@ -34,10 +31,9 @@ in `V`, say to `z_w`, and we put `v = z_[]`.
 
 * *The limit `v` is smooth.* The orbit maps `φₙ = (g ↦ π g uₙ)` are smooth, and their iterated
   derivatives along the left-invariant vector fields of `X` are the orbit maps of the
-  `dπ(X_w) uₙ`. The operators `π g` are uniformly bounded on compact sets (Banach–Steinhaus), so
-  by the comparison of chart derivatives with frame derivatives
-  (`IsLocalFrameOn.exists_norm_iteratedFDerivWithin_extChartAt_symm_le`) the coordinate
-  derivatives of the `φₙ` are uniformly Cauchy on compact subsets of every chart target. By the
+  `dπ(X_w) uₙ`. Baire category on the group gives a compact bound for the action.
+  The distance estimate `exists_dist_iteratedFDerivWithin_orbit_le` then gives uniform
+  Cauchy convergence of the coordinate derivatives on compact chart targets. By the
   completeness of the weak Whitney topology
   (`ContMDiffMap.exists_chartIteratedFDeriv_eq_of_tendstoLocallyUniformlyOn`) their limit is a
   smooth map, which is the orbit map of `v`.
@@ -49,9 +45,6 @@ in `V`, say to `z_w`, and we put `v = z_[]`.
 
 ## Main results
 
-* `ContRepresentation.LieSmoothSpace.exists_norm_iteratedFDerivWithin_orbit_le`: on a compact
-  subset of a chart target, the coordinate derivatives of order `m` of the orbit map of a smooth
-  vector `v` are bounded by a constant times `P_m(v)`.
 * `ContRepresentation.LieSmoothSpace.completeSpace_basis`: for a strongly continuous
   representation on a Banach space and a basis `b` of the Lie algebra, `LieSmoothSpace I π b` is
   complete.

@@ -89,11 +89,11 @@ private theorem tendsto_norm_iteratedFDerivWithin_frameDeriv_zero
   have heq (a : A) : iteratedFDerivWithin 𝕜 n (frameDeriv I W j (f a) ∘ ψ.symm) T y =
       iteratedFDerivWithin 𝕜 n (fun z ↦ L z (fderivWithin 𝕜 (g a) T z)) T y :=
     iteratedFDerivWithin_congr (he a) hy n
-  have ht : Tendsto (fun a ↦ ‖iteratedFDerivWithin 𝕜 n
-      (frameDeriv I W j (f a) ∘ ψ.symm) T y‖) l (𝓝 0) := by
-    simp_rw [heq]
-    simpa only [id_eq, norm_zero] using hn
-  exact ht
+  -- Write the goal with the same chart and point abbreviations as the congruence.
+  change Tendsto (fun a ↦ ‖iteratedFDerivWithin 𝕜 n
+    (frameDeriv I W j (f a) ∘ ψ.symm) T y‖) l (𝓝 0)
+  simp_rw [heq]
+  simpa only [id_eq, norm_zero] using hn
 
 /-- At one point of a chart target, the norm of the order-`n` chart derivative tends to zero
 after differentiating along `w` if the input derivatives through order `n + w.length` do. -/

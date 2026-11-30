@@ -18,8 +18,18 @@ in the word-seminorm topology. For strongly continuous representations on normed
 spaces and a finite spanning family, the bundled orbit map embeds that topology
 into the weak Whitney topology of smooth maps.
 
-The forward bound uses `exists_norm_iteratedFDerivWithin_orbit_le` and shares the
-distance estimate with `uniformCauchySeqOn_iteratedFDerivWithin_orbit`.
+## Main results
+
+For a strongly continuous representation on a normed space and a finite spanning family:
+
+* `LieSmoothSpace.tendsto_nhds_iff_tendstoUniformlyOn_iteratedFDerivWithin_orbit`:
+  convergence in the word seminorms is compact convergence of all chart derivatives.
+* `ContRepresentation.LieSmoothSpace.tendsto_nhds_iff_tendsto_orbitMap`:
+  the same characterization in the weak Whitney topology.
+* `ContRepresentation.LieSmoothSpace.isEmbedding_orbitMap`: the bundled orbit map is an embedding.
+
+## References
+
 See Bernstein–Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*,
 [Lemma 2.15](https://www.math.tau.ac.il/~bernstei/Publication_list/publication_texts/Bern-Kroetz-2014.pdf),
 and Bruhat, *Sur les représentations induites des groupes de Lie*,

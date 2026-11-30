@@ -22,9 +22,17 @@ vector `v`, the iterated derivatives of the orbit map `g ↦ π g v` along the l
 fields of `X` (`TauCeti.frameDerivWord`) are the orbit maps of the derived actions
 `dπ(X_w) v = ContRepresentation.wordAction I π X w v` of words.
 
+The bundled orbit map has coordinate derivatives controlled on compact chart targets by the
+word seminorms. Subtraction gives the corresponding distance estimate for two orbit maps.
+
 ## Main results
 
 * `ContRepresentation.frameDerivWord_orbit`: `L_w (g ↦ π g v) = (g ↦ π g (dπ(X_w) v))`.
+* `ContRepresentation.lieSmoothOrbitMap`: the orbit map bundled as a smooth map.
+* `ContRepresentation.iteratedFDerivWithin_orbit_sub_apply`: chart derivatives respect subtraction.
+* `ContRepresentation.LieSmoothSpace.exists_norm_iteratedFDerivWithin_orbit_le` and
+  `ContRepresentation.LieSmoothSpace.exists_dist_iteratedFDerivWithin_orbit_le`:
+  the norm and distance bounds on compact chart targets.
 -/
 
 public section
@@ -81,11 +89,10 @@ def lieSmoothOrbitMap (v : lieSmoothVectors I π) : C^∞⟮I, G; 𝓘(ℝ, V), 
 
 omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
 /-- The bundled smooth orbit map coerces to the original orbit function. -/
-@[simp]
 theorem coe_lieSmoothOrbitMap (v : lieSmoothVectors I π) :
     (lieSmoothOrbitMap v : G → V) = fun g ↦ π g (v : V) := by
   unfold lieSmoothOrbitMap
-  rfl
+  exact ContMDiffMap.coeFn_mk _ _
 
 omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
 /-- Evaluation of the bundled smooth orbit map is the original action. -/
