@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.FieldTheory.Galois.Restriction
+import Mathlib.FieldTheory.PurelyInseparable.Basic
 
 /-!
 # The normal closure of a finite intermediate field
@@ -29,6 +30,9 @@ finite subextensions.
 * `FiniteGaloisIntermediateField.le_normalClosure`: `L` lies in its normal closure.
 * `FiniteGaloisIntermediateField.normalClosure_le_iff`: the normal closure of `L` is the smallest
   finite Galois intermediate field containing `L`.
+* `FiniteGaloisIntermediateField.exists_pow_ringExpChar_pow_mem`: in a normal extension, every
+  element has a power `x ^ q ^ n`, `q` the exponential characteristic, in a finite Galois
+  intermediate field.
 * `IntermediateField.fixingSubgroup_normalClosure`: in a normal extension, the subgroup fixing
   the normal closure of `L` is the normal core of the subgroup fixing `L`.
 * `IntermediateField.normalClosure_fixedField`: in a finite Galois extension, the normal closure
@@ -66,6 +70,32 @@ field `M` exactly when `L` does. -/
 theorem normalClosure_le_iff {M : FiniteGaloisIntermediateField k K} :
     normalClosure k L ≤ M ↔ L ≤ M.toIntermediateField :=
   IntermediateField.normalClosure_le_iff_of_normal
+
+section Elements
+
+open IntermediateField
+
+variable {k K : Type*} [Field k] [Field K] [Algebra k K] [Normal k K]
+
+/-- **Every element of a normal extension has a power in a finite Galois intermediate field.**
+In a normal extension `K/k`, every `x` has a power `x ^ q ^ n`, where `q` is the exponential
+characteristic of `k`, lying in a finite Galois intermediate field: such a power is separable over
+`k`, and the normal closure of the field it generates is finite Galois over `k`. In characteristic
+zero `q = 1`, so `x` itself lies in a finite Galois intermediate field. -/
+theorem exists_pow_ringExpChar_pow_mem (x : K) :
+    ∃ (M : FiniteGaloisIntermediateField k K) (n : ℕ),
+      x ^ ringExpChar k ^ n ∈ M.toIntermediateField := by
+  have : ExpChar (separableClosure k K) (ringExpChar k) :=
+    expChar_of_injective_algebraMap (algebraMap k (separableClosure k K)).injective _
+  obtain ⟨n, y, hy⟩ := IsPurelyInseparable.pow_mem (separableClosure k K) (ringExpChar k) x
+  have hsep : IsSeparable k (y : K) := mem_separableClosure_iff.mp y.property
+  have := adjoin.finiteDimensional hsep.isIntegral
+  have := (isSeparable_adjoin_simple_iff_isSeparable k K).mpr hsep
+  refine ⟨normalClosure k k⟮(y : K)⟯, n, ?_⟩
+  rw [← hy]
+  exact le_normalClosure k _ (mem_adjoin_simple_self k (y : K))
+
+end Elements
 
 end FiniteGaloisIntermediateField
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.HardSphere.TwoBody.CollisionTime
+public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Time
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.InnerProductSpace.Reflection
@@ -97,7 +97,8 @@ theorem inner_collisionTime_reflection_pos {ε : ℝ} {a u : E} (hu : u ≠ 0)
     0 < inner ℝ (a + collisionTime ε a u • u)
       ((ℝ ∙ (a + collisionTime ε a u • u))ᗮ.reflection u) := by
   rw [TauCeti.inner_reflection_orthogonal_singleton]
-  exact neg_pos.mpr ((inner_collisionTime_velocity_lt_zero_iff hu).2 hD)
+  exact neg_pos.mpr (by
+    simpa only [collisionPoint_def] using (inner_collisionPoint_velocity_lt_zero_iff hu).2 hD)
 
 /-- The two-body map cannot take a separated initial pair inside the collision sphere. -/
 theorem le_norm_twoBodyMap_fst {ε s : ℝ} {a u : E}
@@ -110,7 +111,8 @@ theorem le_norm_twoBodyMap_fst {ε s : ℝ} {a u : E}
     obtain ⟨_, hD, ht⟩ := (hasCollisionBy_iff ε s a u).1 h
     let q := a + collisionTime ε a u • u
     have hu : u ≠ 0 := h.ne_zero
-    have hq : ‖q‖ = ε := norm_collisionTime hε hu hD.le
+    have hq : ‖q‖ = ε := by
+      simpa only [q, collisionPoint_def] using norm_collisionPoint hε hu hD.le
     have hout : 0 ≤ inner ℝ q ((ℝ ∙ q)ᗮ.reflection u) :=
       (inner_collisionTime_reflection_pos hu hD).le
     exact hq.ge.trans (norm_le_norm_add_smul_of_inner_nonneg hout (sub_nonneg.mpr ht))
@@ -125,8 +127,8 @@ theorem hasCollisionBy_zero_iff {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε �
   · rintro ⟨hi, hD, ht⟩
     have hu : u ≠ 0 := TauCeti.right_ne_zero_of_inner_ne_zero hi.ne
     have hzero : collisionTime ε a u = 0 := le_antisymm ht (collisionTime_nonneg hε ha hi.le)
-    have hnorm := norm_collisionTime hε hu hD.le
-    simpa only [hzero, zero_smul, add_zero] using And.intro hnorm hi
+    have hnorm := norm_collisionPoint hε hu hD.le
+    simpa only [collisionPoint_def, hzero, zero_smul, add_zero] using And.intro hnorm hi
   · rintro ⟨hn, hi⟩
     exact ⟨hi, collisionDiscriminant_pos_of_norm_eq hn hi.ne,
       (collisionTime_eq_zero_of_norm_eq hn hi).le⟩
@@ -152,8 +154,8 @@ private theorem hasCollisionBy_shift_iff {ε s r : ℝ} {a u : E} (hs : 0 ≤ s)
     have hst : s < collisionTime ε a u := by
       by_contra! ht'
       exact h₀ ⟨hi, hD, ht'⟩
-    have hAt := (inner_collisionTime_velocity_lt_zero_iff hu).2 hD
-    rw [inner_add_smul_self_right] at hAt
+    have hAt := (inner_collisionPoint_velocity_lt_zero_iff hu).2 hD
+    rw [collisionPoint_def, inner_add_smul_self_right] at hAt
     have hm := mul_le_mul_of_nonneg_right hst.le (sq_nonneg ‖u‖)
     rw [inner_add_smul_self_right]
     exact ⟨by linarith, hD, by linarith⟩

@@ -19,7 +19,8 @@ near every point of `frontier Ω`, in some ball, `Ω` is the region `{x | γ x <
 graph of a `C^{2,α}` function `γ` over the hyperplane `ν^⊥`. These are the domains of the global
 Schauder theory (Gilbarg–Trudinger, Section 6.2). Such a set is open
 (`Set.HasC2HolderBoundary.isOpen`), and it has Lipschitz graph boundary
-(`Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`). The geometry of the region above a graph
+(`Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`) and `C¹` graph boundary
+(`Set.HasC2HolderBoundary.hasC1GraphBoundary`). The geometry of the region above a graph
 near the boundary is in `TauCeti/Analysis/InnerProductSpace/GraphPatch.lean`, and the global
 Schauder estimate on such a domain is in
 `TauCeti/Analysis/PDE/Regularity/Hessian/Schauder/BoundedDomain.lean`.
@@ -74,6 +75,15 @@ theorem HasC2HolderBoundary.hasLipschitzGraphBoundary {Ω : Set E} {α : ℝ≥0
   obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG1, -, -, hr, hpatch⟩ := h z hz
   exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le (hγ.differentiable (by norm_num))
     fun x => by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hG1 x, hγν, hr,
+    by rw [inter_comm, hpatch, inter_comm]⟩
+
+/-- A set with `C^{2,α}` boundary has `C¹` graph boundary: near each frontier point the set is the
+region above the graph of a `C²`, hence `C¹`, function with `‖Dγ‖ ≤ G`. -/
+theorem HasC2HolderBoundary.hasC1GraphBoundary {Ω : Set E} {α : ℝ≥0}
+    (h : Ω.HasC2HolderBoundary α) : Ω.HasC1GraphBoundary := by
+  refine hasC1GraphBoundary_iff.2 fun z hz => ?_
+  obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG1, -, -, hr, hpatch⟩ := h z hz
+  exact ⟨ν, γ, G, r, hν, hγ.of_le (by norm_num), hγν, hG1, hr,
     by rw [inter_comm, hpatch, inter_comm]⟩
 
 end Set
