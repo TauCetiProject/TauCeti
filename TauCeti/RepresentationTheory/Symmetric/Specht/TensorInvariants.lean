@@ -33,52 +33,31 @@ open _root_.Representation
 
 variable {n : ℕ}
 
-section Transport
-
-variable {G : Type*} {W : Type} [Group G] [AddCommGroup W] [Module ℂ W] [FiniteDimensional ℂ W]
-  {X : FDRep ℂ G} {σ : _root_.Representation ℂ G W}
-
-/-- An equality `X = FDRep.of σ` identifies the representation carried by `X` with `σ`. -/
-private def equivOfEqOf (h : X = FDRep.of σ) : _root_.Representation.Equiv X.ρ σ := by
-  subst h
-  exact .refl _
-
-/-- Transport of a self-duality of `σ` along an equality `X = FDRep.of σ`. -/
-private def equivDualOfEqOf (h : X = FDRep.of σ) (F : _root_.Representation.Equiv σ (dual σ)) :
-    _root_.Representation.Equiv X.ρ (dual X.ρ) := by
-  subst h
-  exact F
-
-/-- The transported self-duality pairs two vectors as `F` pairs their transports. -/
-private theorem equivDualOfEqOf_apply (h : X = FDRep.of σ)
-    (F : _root_.Representation.Equiv σ (dual σ)) (x y : X) :
-    equivDualOfEqOf h F x y = F (equivOfEqOf h x) (equivOfEqOf h y) := by
-  subst h
-  rfl
-
-end Transport
-
 /-- The complex Specht module carries the scalar extension of the rational Specht
 representation (`TauCeti.spechtModuleℂ_def`), as an equivalence of representations. -/
 def spechtModuleℂEquivBaseChange (μ : n.Partition) :
     _root_.Representation.Equiv (spechtModuleℂ μ).ρ
       (_root_.Representation.baseChange ℂ (spechtModule (R := ℚ) μ).ρ) :=
-  equivOfEqOf (spechtModuleℂ_def μ)
+  FDRep.equivOfEqOf (spechtModuleℂ_def μ)
 
 /-- The complex-bilinear tabloid pairing identifies the complex Specht module with its dual. It
-is `spechtModuleBaseChangeEquivDual` read through `spechtModuleℂEquivBaseChange`
+is `spechtModuleBaseChangeEquivDual` conjugated by `spechtModuleℂEquivBaseChange`
 (`spechtModuleℂEquivDual_apply`). -/
 def spechtModuleℂEquivDual (μ : n.Partition) :
     _root_.Representation.Equiv (spechtModuleℂ μ).ρ (dual (spechtModuleℂ μ).ρ) :=
-  equivDualOfEqOf (spechtModuleℂ_def μ) (spechtModuleBaseChangeEquivDual (R := ℚ) ℂ μ)
+  (spechtModuleℂEquivBaseChange μ).trans <| (spechtModuleBaseChangeEquivDual (R := ℚ) ℂ μ).trans
+    (spechtModuleℂEquivBaseChange μ).symm.dual
 
 /-- The complex pairing is the scalar extension of the tabloid pairing, read through the
 identification of the complex Specht module with `ℂ ⊗[ℚ] S^μ`. -/
 theorem spechtModuleℂEquivDual_apply (μ : n.Partition) (x y : spechtModuleℂ μ) :
     spechtModuleℂEquivDual μ x y =
       spechtModuleBaseChangeEquivDual (R := ℚ) ℂ μ (spechtModuleℂEquivBaseChange μ x)
-        (spechtModuleℂEquivBaseChange μ y) :=
-  equivDualOfEqOf_apply _ _ x y
+        (spechtModuleℂEquivBaseChange μ y) := by
+  rw [spechtModuleℂEquivDual, _root_.Representation.Equiv.trans_apply,
+    _root_.Representation.Equiv.trans_apply, _root_.Representation.Equiv.dual_apply_apply]
+  -- The remaining `(spechtModuleℂEquivBaseChange μ).symm.symm` is the equivalence itself.
+  rfl
 
 /-- On pure tensors the complex pairing is the tabloid pairing: `a ⊗ v` and `b ⊗ w` pair to
 `a * b * B(v, w)`. -/

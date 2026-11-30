@@ -53,7 +53,8 @@ equivalence into an isomorphism of `FDRep R G`: the `FDRep` counterpart of Mathl
 with the equivariance condition read pointwise on the underlying linear maps rather than as an
 equation of morphisms of `FGModuleCat R`, and its converse `FDRep.isoToEquiv`, which reads an
 isomorphism of `FDRep R G` as an equivalence of the carried representations, so that invariants
-of `Representation.Equiv` apply to isomorphic objects.
+of `Representation.Equiv` apply to isomorphic objects. `FDRep.equivOfEqOf` does the same for an
+equation `X = FDRep.of σ`, landing in `σ` itself.
 
 ## Main definitions
 
@@ -63,6 +64,8 @@ of `Representation.Equiv` apply to isomorphic objects.
   equivalence.
 * `FDRep.isoToEquiv`: the equivalence of representations underlying an isomorphism in
   `FDRep R G`.
+* `FDRep.equivOfEqOf`: the equivalence of representations underlying an equation
+  `X = FDRep.of σ`.
 
 ## Main statements
 
@@ -600,6 +603,34 @@ theorem Iso.conj_apply_asHom_apply {V W : FDRep R G} (i : V ≅ W) (f : End V) (
   (rfl)
 
 end IsoToEquiv
+
+section EquivOfEqOf
+
+variable {R : Type u} {G : Type v} [CommRing R] [Monoid G]
+  {V : Type u} [AddCommGroup V] [Module R V] [Module.Finite R V]
+
+/-- **The equivalence of representations underlying an equation `X = FDRep.of σ`**: an object
+presented as the bundling of `σ`, for instance by a `*_def` lemma, carries `σ` up to this
+equivalence. Unlike `FDRep.isoToEquiv (eqToIso h)` it lands in `σ` itself, not in
+`(FDRep.of σ).ρ`. -/
+noncomputable def equivOfEqOf {X : FDRep R G} {σ : Representation R G V} (h : X = FDRep.of σ) :
+    Representation.Equiv X.ρ σ := by
+  subst h
+  exact .refl _
+
+/-- Along the reflexive equation the transport is the identity. -/
+@[simp]
+theorem equivOfEqOf_rfl_apply (σ : Representation R G V) (v : V) :
+    equivOfEqOf (rfl : FDRep.of σ = FDRep.of σ) v = v :=
+  (rfl)
+
+/-- Along the reflexive equation the inverse transport is the identity. -/
+@[simp]
+theorem equivOfEqOf_rfl_symm_apply (σ : Representation R G V) (v : V) :
+    (equivOfEqOf (rfl : FDRep.of σ = FDRep.of σ)).symm v = v :=
+  (rfl)
+
+end EquivOfEqOf
 
 end FDRep
 
