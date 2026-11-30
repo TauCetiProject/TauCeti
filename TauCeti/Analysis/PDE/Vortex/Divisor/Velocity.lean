@@ -185,9 +185,7 @@ theorem mem_sobolevFields_of_mem_gaugeFixedKernel_normalizedVortex (hm : 0 < m) 
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ gaugeFixedKernel (normalizedVortex c)) (s : ℝ) :
     y ∈ sobolevFields s :=
   (contDiff_and_mem_sobolevFields_of_mem_gaugeFixedKernel (contDiff_normalizedVortex c)
-    (fun i n ↦ exists_norm_iteratedFDeriv_le_of_forall_mem_framedFieldSpace
-      (contDiff_normalizedVortex c).continuous
-      (fun k ↦ normalizedVortex_mem_framedFieldSpace hm default c k) i n) hy).2 s
+    (exists_bound_iteratedFDeriv_normalizedVortex hm c) hy).2 s
 
 /-- The velocity of the normalized vortices is smooth in the point. -/
 private theorem contDiff_fderiv_normalizedVortex (c v : Fin m → ℂ) :

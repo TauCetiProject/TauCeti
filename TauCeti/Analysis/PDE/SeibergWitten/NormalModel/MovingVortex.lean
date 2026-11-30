@@ -553,8 +553,7 @@ theorem starProjection_pairedBaseCoupling_fderiv_normalizedVortex
     (Vortex.gaugeFixedKernelToLp_mem_weakGaugeFixedKernel hxc.continuous K) fun v hv ↦ ?_
   -- The weak kernel consists of the classes of the classical kernel elements.
   rw [← Vortex.range_gaugeFixedKernelToLp hxc fun i n _ ↦
-    Vortex.exists_norm_iteratedFDeriv_le_of_forall_mem_framedFieldSpace hxc.continuous
-      (fun k ↦ Vortex.normalizedVortex_mem_framedFieldSpace hm default (σ w) k) i n] at hv
+    Vortex.exists_bound_iteratedFDeriv_normalizedVortex hm (σ w) i n] at hv
   obtain ⟨y, rfl⟩ := hv
   -- Pairing an `L²` class with the class of `y` integrates its representative against `y`.
   have hpair (F : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ))
