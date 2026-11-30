@@ -26,6 +26,9 @@ equivalence of a subalgebra with its image.
 A subalgebra over `K` is also closed under division by a natural number `m` that is a unit in `K`:
 it contains `m * t` exactly when it contains `t`.
 
+An element of a subalgebra which is cancellable in the ambient algebra is cancellable in the
+subalgebra.
+
 ## Main results
 
 * `Subalgebra.equivMapSemilinear`: ambient semilinear transport over the equivalence of a
@@ -39,6 +42,8 @@ it contains `m * t` exactly when it contains `t`.
   exactly when it contains `t`.
 * `Subalgebra.algebraMap_algebraMap_mem`: in a scalar tower `R → S → A`, an `R`-subalgebra of `A`
   contains `algebraMap S A (algebraMap R S r)`.
+* `Subalgebra.isSMulRegular_of_coe`: an element of a subalgebra which is regular in the ambient
+  algebra is regular in the subalgebra.
 -/
 
 public section
@@ -127,5 +132,11 @@ theorem algebraMap_algebraMap_mem {R S A : Type*} [CommSemiring R] [CommSemiring
     [Algebra R S] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
     (B : Subalgebra R A) (r : R) : algebraMap S A (algebraMap R S r) ∈ B := by
   simpa only [IsScalarTower.algebraMap_apply R S A] using B.algebraMap_mem r
+
+/-- An element of a subalgebra which is a regular element of the ambient algebra is a regular
+element of the subalgebra. -/
+theorem isSMulRegular_of_coe {R B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+    {S : Subalgebra R B} {x : S} (hx : IsSMulRegular B (x : B)) : IsSMulRegular S x :=
+  fun _ _ h ↦ Subtype.val_injective (hx (congrArg Subtype.val h))
 
 end Subalgebra

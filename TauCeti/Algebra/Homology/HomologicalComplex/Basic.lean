@@ -14,7 +14,12 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 public import Mathlib.Algebra.Homology.ShortComplex.Preadditive
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Abelian.Images
+
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
+import Mathlib.Algebra.Homology.Opposite
+import TauCeti.Algebra.Homology.Opposite
+import TauCeti.CategoryTheory.Abelian.Images
 
 /-!
 # Additional API for homological complexes
@@ -22,8 +27,9 @@ import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 This file records additivity of the cycles functor, that components and homology maps of a
 finite sum of morphisms of complexes are the sums of those of the summands
 (`HomologicalComplex.sum_f`, `HomologicalComplex.homologyMap_sum`), degreewise recursion for
-powers of a complex endomorphism, and the existence of coproducts of complexes, computed
-degreewise. It also records the basic properties of the maps
+powers of a complex endomorphism, vanishing of the abelian image of a differential between
+unrelated degrees (`HomologicalComplex.isZero_abelianImage_d_of_not_rel`), and the existence of
+coproducts of complexes, computed degreewise. It also records the basic properties of the maps
 `K.toCycles i j : K.X i ⟶ K.cycles j` induced by the differentials: they kill the cycles in degree
 `i`, commute with morphisms of complexes, vanish after a morphism from a complex concentrated in
 degree `i`, and are epimorphisms in degrees where the complex is exact; consequently, a morphism of
@@ -51,6 +57,11 @@ the cycles in some degree induce the same map on homology there
 (`HomologicalComplex.homologyMap_eq_of_iCycles_comp`). Constructing the bundled cycle
 sequence requires homology only in the two selected degrees.
 The exactness results additionally require homology of the cycle sequence itself.
+Dually, the map `K.fromOpcycles i j` from the opcycles in degree `i` to `K.X j` is killed by the
+projection onto the opcycles in degree `j` (`HomologicalComplex.fromOpcycles_pOpcycles`), and
+when `c.Rel i j`, that is, when the complex shape permits a differential from `i` to `j`, and `K`
+is exact in degree `i`, the sequence `0 ⟶ K.opcycles i ⟶ K.X j ⟶ K.opcycles j ⟶ 0` is short exact
+(`HomologicalComplex.shortExact_mk_fromOpcycles_pOpcycles`).
 In an abelian category, the map from the opcycles in degree `i` to the cycles in degree `j` is an
 isomorphism when the complex is exact in both degrees (`HomologicalComplex.isIso_opcyclesToCycles`).
 For chain complexes indexed by the natural numbers, the identification of zero chains with
@@ -129,6 +140,13 @@ vanishes. -/
 lemma iCycles_toCycles (i j : ι) [K.HasHomology i] [K.HasHomology j] :
     K.iCycles i ≫ K.toCycles i j = 0 := by
   rw [← cancel_mono (K.iCycles j), Category.assoc, toCycles_i, iCycles_d, zero_comp]
+
+/-- The map from the opcycles in degree `i` to `K.X j`, followed by the projection onto the
+opcycles in degree `j`, vanishes. -/
+@[reassoc (attr := simp)]
+lemma fromOpcycles_pOpcycles (i j : ι) [K.HasHomology i] [K.HasHomology j] :
+    K.fromOpcycles i j ≫ K.pOpcycles j = 0 := by
+  rw [← cancel_epi (K.pOpcycles i), K.p_fromOpcycles_assoc, K.d_pOpcycles, comp_zero]
 
 /-- The short complex `Zᵢ(K) ⟶ Kᵢ ⟶ Zⱼ(K)` cut out of a homological complex. Its
 second map is the differential with codomain restricted to the cycles in degree `j`. -/
@@ -289,6 +307,24 @@ lemma shortExact_mk_iCycles_toCycles (i j : ι) [K.HasHomology i] [K.HasHomology
   have := K.cyclesShortComplex_shortExact i j hij hK
   rwa [cyclesShortComplex_def] at this
 
+/-- Let `c.Rel i j`, that is, let the complex shape permit a differential from `i` to `j`. If `K`
+is exact in degree `i`, its opcycles fit into a short exact sequence
+`0 ⟶ K.opcycles i ⟶ K.X j ⟶ K.opcycles j ⟶ 0`. This is the dual of
+`HomologicalComplex.shortExact_mk_iCycles_toCycles`. -/
+lemma shortExact_mk_fromOpcycles_pOpcycles (i j : ι) [K.HasHomology i] [K.HasHomology j]
+    [(ShortComplex.mk (K.fromOpcycles i j) (K.pOpcycles j)
+      (K.fromOpcycles_pOpcycles i j)).HasHomology] (hij : c.Rel i j) (hK : K.ExactAt i) :
+    (ShortComplex.mk (K.fromOpcycles i j) (K.pOpcycles j)
+      (K.fromOpcycles_pOpcycles i j)).ShortExact := by
+  let S := ShortComplex.mk (K.fromOpcycles i j) (K.pOpcycles j) (K.fromOpcycles_pOpcycles i j)
+  let e : S.op ≅ K.op.cyclesShortComplex j i :=
+    ShortComplex.isoMk (K.cyclesOpIso j).symm (Iso.refl _) (K.cyclesOpIso i).symm
+      ((K.cyclesOpIso_inv_op_iCycles j).trans (Category.comp_id _).symm)
+      ((Category.id_comp _).trans (K.fromOpcycles_op_cyclesOpIso_inv i j).symm)
+  have := ShortComplex.hasHomology_of_iso e
+  exact (ShortComplex.shortExact_of_iso e.symm
+    (K.op.cyclesShortComplex_shortExact j i hij hK.op)).unop
+
 /-- The map `Kᵢ ⟶ Zⱼ(K)` onto the cycles is an isomorphism when `i` and `j` are adjacent, `K` is
 exact in degree `j` and the cycles of `K` in degree `i` vanish. -/
 lemma isIso_toCycles_of_isZero_cycles [Balanced C] {i j : ι} [K.HasHomology i] [K.HasHomology j]
@@ -377,6 +413,12 @@ lemma homologyMap_eq_of_iCycles_comp {f g : K ⟶ L} {i : ι} [K.HasHomology i] 
   have hc : cyclesMap f i = cyclesMap g i := by
     rw [← cancel_mono (L.iCycles i), cyclesMap_i, cyclesMap_i, h]
   rw [← cancel_epi (K.homologyπ i), homologyπ_naturality, homologyπ_naturality, hc]
+
+/-- The abelian image of a differential between unrelated degrees is a zero object. -/
+lemma isZero_abelianImage_d_of_not_rel (K : HomologicalComplex C c) {i j : ι}
+    [HasCokernel (K.d i j)] [HasKernel (cokernel.π (K.d i j))]
+    (h : ¬ c.Rel i j) : IsZero (Abelian.image (K.d i j)) :=
+  TauCeti.Abelian.isZero_abelianImage_of_eq_zero (K.shape _ _ h)
 
 end HomologicalComplex
 

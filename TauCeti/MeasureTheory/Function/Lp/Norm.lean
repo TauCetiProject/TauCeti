@@ -128,6 +128,8 @@ bounds.
   sum of their norms.
 * `MeasureTheory.Lp.norm_le_mul_norm_of_ae_eq_smul`: multiplying an `Lᵖ` class by a function
   bounded by `C` multiplies its norm by at most `C`.
+* `MeasureTheory.eLpNorm_smul_const`: the `Lᵖ` seminorm of `t ↦ f t • x`, for a scalar function `f`
+  and a fixed vector `x`, is `‖f‖_p ‖x‖`.
 * `MeasureTheory.Lp.eLpNorm_smul_add_le` and `MeasureTheory.Lp.eLpNorm_smul_neg`: for any weight
   `w`, the weighted seminorm `‖w g‖_p` of `g ∈ Lᵖ` is subadditive for `1 ≤ p` and invariant under
   negation.
@@ -849,6 +851,20 @@ theorem Lp.norm_le_mul_norm_of_ae_eq_smul {𝕜 : Type*} [SeminormedAddGroup �
   filter_upwards [hv, hC] with x hx hCx
   rw [hx]
   exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hCx (norm_nonneg _))
+
+/-- The `Lᵖ` seminorm of `t ↦ f t • x`, for a scalar function `f` and a fixed vector `x`, is the
+`Lᵖ` seminorm of `f` times `‖x‖`. -/
+theorem eLpNorm_smul_const {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedSpace 𝕜 F] (f : X → 𝕜) (x : F) (p : ℝ≥0∞) (μ : Measure X) :
+    eLpNorm (fun t ↦ f t • x) p μ = eLpNorm f p μ * ‖x‖ₑ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  by_cases hf : AEStronglyMeasurable f μ
+  · rw [eLpNorm_congr_norm_ae (g := ‖x‖ • fun t ↦ ‖f t‖) (hf.smul_const x)
+      (hf.norm.const_smul ‖x‖) (.of_forall fun t ↦ by simp [norm_smul, mul_comm]),
+      eLpNorm_const_smul, eLpNorm_norm f hf, eNorm_norm, mul_comm]
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf, eLpNorm_of_not_aestronglyMeasurable
+      (mt (aestronglyMeasurable_smul_const_iff hx).1 hf), ENNReal.top_mul (eNorm_ne_zero.2 hx)]
 
 /-- **Weighted seminorms are subadditive on `Lᵖ`.** For any weight `w` and `1 ≤ p`, the classes
 `g, h ∈ Lᵖ` satisfy `‖w (g + h)‖_p ≤ ‖w g‖_p + ‖w h‖_p`, where either side may be infinite. -/

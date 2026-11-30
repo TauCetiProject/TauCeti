@@ -51,7 +51,7 @@ theorem inner_ricciEndomorphism
     (x : M) (v w : TangentSpace I x) :
     g x (cov.ricciEndomorphism g x v) w = cov.ricciTensor x v w := by
   rw [ricciEndomorphism_def, ContinuousLinearMap.comp_apply]
-  have hinv := g.isInvertible x
+  have hinv := g.isStrong.isInvertible x
   rw [hinv.self_apply_inverse]
   rfl
 
