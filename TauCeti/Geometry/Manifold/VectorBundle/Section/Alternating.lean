@@ -1042,11 +1042,42 @@ theorem restrictContinuousAlternatingLinearMap_apply (U : TopologicalSpace.Opens
     (φ : Cₛ^n⟮I; F [⋀^ι]→L[𝕜] G, fun x ↦ V x [⋀^ι]→L[𝕜] G⟯) (x : U) :
     dsimp% only [ContinuousMap.coe_mk]
       (restrictContinuousAlternatingLinearMap I F n V G U ι φ x = φ (x : M)) := by
-  rw [restrictContinuousAlternatingLinearMap, LinearMap.comp_apply,
-    LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
-    pullbackContinuousAlternatingEquiv_apply
-      (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯),
-    restrictLinearMap_apply, restrict_apply]
+  unfold restrictContinuousAlternatingLinearMap
+  simp [pullbackContinuousAlternatingEquiv_apply
+    (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)]
+  rfl
+
+/-- Restricting a contraction with a section `a` restricts the alternating section and the
+contracting section. -/
+@[simp]
+theorem restrictContinuousAlternatingLinearMap_interior (U : TopologicalSpace.Opens M)
+    {k : ℕ}
+    (φ : Cₛ^n⟮I; F [⋀^Fin (k + 1)]→L[𝕜] G, fun x ↦ V x [⋀^Fin (k + 1)]→L[𝕜] G⟯)
+    (a : Cₛ^n⟮I; F, V⟯) :
+    restrictContinuousAlternatingLinearMap I F n V G U (Fin k) (φ.interior a) =
+      (restrictContinuousAlternatingLinearMap I F n V G U (Fin (k + 1)) φ).interior
+        (a.restrict U) := by
+  ext x
+  simp [interior_apply']
+  rfl
+
+/-- Restricting a scalar fibrewise wedge product is the wedge product of the restrictions. -/
+@[simp]
+theorem restrictContinuousAlternatingLinearMap_wedge
+    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞ω} {V : M → Type*}
+    [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+    [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+    (U : TopologicalSpace.Opens M) {k l : ℕ}
+    (φ : Cₛ^n⟮I; F [⋀^Fin k]→L[ℝ] ℝ, fun x ↦ V x [⋀^Fin k]→L[ℝ] ℝ⟯)
+    (ψ : Cₛ^n⟮I; F [⋀^Fin l]→L[ℝ] ℝ, fun x ↦ V x [⋀^Fin l]→L[ℝ] ℝ⟯) :
+    restrictContinuousAlternatingLinearMap I F n V ℝ U (Fin (k + l)) (φ.wedge ψ) =
+      (restrictContinuousAlternatingLinearMap I F n V ℝ U (Fin k) φ).wedge
+        (restrictContinuousAlternatingLinearMap I F n V ℝ U (Fin l) ψ) := by
+  ext x
+  simp [wedge_apply]
+  rfl
 
 end Pullback
 

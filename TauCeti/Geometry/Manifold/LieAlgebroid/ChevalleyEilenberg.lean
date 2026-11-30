@@ -51,9 +51,10 @@ the smooth bundle sections with:
   and the graded derivation laws of `lieDeriv` and `extDeriv` across the fibrewise wedge product
   `ContMDiffSection.wedge` (`TauCeti.LieAlgebroid.lieDeriv_wedge`,
   `TauCeti.LieAlgebroid.extDeriv_wedge`);
-* locality of `extDeriv` (`TauCeti.LieAlgebroid.extDeriv_apply_eq_of_eventuallyEq`) and
+* locality of `extDeriv` (`TauCeti.LieAlgebroid.extDeriv_apply_eq_of_eventuallyEq`),
   commutation of `extDeriv` with restriction of cochains to open subsets
-  (`TauCeti.LieAlgebroid.restrictCochain_extDeriv`).
+  (`TauCeti.LieAlgebroid.restrictCochain_extDeriv`), and the induced cochain-complex morphism
+  `TauCeti.LieAlgebroid.restrictCochainComplexHom`.
 
 ## References
 
@@ -871,48 +872,6 @@ local instance (U : TopologicalSpace.Opens M) :
       ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) I :=
   Bundle.Pullback.contMDiffVectorBundle_opens U
 
-private theorem evalAlternating_extDeriv_eq_restrict_of_eventuallyEq
-    (U : TopologicalSpace.Opens M) (k : ℕ) (φ : Ω[k]) (x : U)
-    (t : Fin (k + 1) → Cₛ^∞⟮I; F, V⟯)
-    (s : Fin (k + 1) → Cₛ^∞⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯)
-    (ht : ∀ i, ∀ᶠ y : U in 𝓝 x, t i y = s i y) :
-    (A.extDeriv k φ).evalAlternating t (x : M) =
-      ((A.restrict U).extDeriv k
-        (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k)
-          φ)).evalAlternating s x := by
-  cases k with
-  | zero =>
-    rw [A.evalAlternating_extDeriv_zero, (A.restrict U).evalAlternating_extDeriv_zero]
-    refine A.anchorDeriv_apply_eq_restrict_anchorDeriv_apply U (ht 0).self_of_nhds
-      (.of_forall fun y ↦ ?_)
-    simp only [ContMDiffSection.evalAlternating_apply,
-      ContMDiffSection.restrictContinuousAlternatingLinearMap_apply, Function.comp_apply]
-    exact congrArg (φ (y : M)) (Subsingleton.elim _ _)
-  | succ m =>
-    rw [A.evalAlternating_extDeriv_succ, (A.restrict U).evalAlternating_extDeriv_succ,
-      ← ContMDiffMap.evalAlgHom_apply ℝ (x : M), ← ContMDiffMap.evalAlgHom_apply ℝ x]
-    simp only [map_add, map_sum, map_zsmul]
-    congr 1
-    · -- Anchor branch: compare each `i`-th anchor derivative term via germ agreement.
-      refine Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_
-      simp only [ContMDiffMap.evalAlgHom_apply]
-      refine A.anchorDeriv_apply_eq_restrict_anchorDeriv_apply U (ht i).self_of_nhds ?_
-      filter_upwards [Filter.eventually_all.2 ht] with y hy
-      simp only [ContMDiffSection.evalAlternating_apply,
-        ContMDiffSection.restrictContinuousAlternatingLinearMap_apply, Function.comp_apply]
-      exact congrArg (φ (y : M)) (funext fun j ↦ (hy (i.succAbove j)).symm)
-    · -- Bracket branch: compare each `(i, j)`-th bracket term via bracket locality on `U`.
-      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ congrArg _ ?_
-      simp only [ContMDiffMap.evalAlgHom_apply, ContMDiffSection.evalAlternating_apply,
-        ContMDiffSection.restrictContinuousAlternatingLinearMap_apply]
-      refine congrArg (φ (x : M)) (funext fun r ↦ ?_)
-      cases r using Fin.cases with
-      | zero =>
-        exact (A.restrict_bracket_apply_eq_of_eventuallyEq U (ht i.castSucc) (ht j.succ)).symm
-      | succ r =>
-        simp only [Matrix.cons_val_succ, Fin.removeNth_apply]
-        exact (ht _).self_of_nhds
-
 /-- Restricting cochains to an open subset `U` commutes with the Chevalley–Eilenberg differential
 `extDeriv`. -/
 theorem restrictCochain_extDeriv (U : TopologicalSpace.Opens M) (k : ℕ) (φ : Ω[k]) :
@@ -921,30 +880,58 @@ theorem restrictCochain_extDeriv (U : TopologicalSpace.Opens M) (k : ℕ) (φ : 
       (A.restrict U).extDeriv k
         (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k) φ) := by
   ext x v
-  obtain ⟨s, hs⟩ :=
-    (ContMDiffSection.evalLinearMap_surjective (I := I) (F := F) (V := _) ∞ x).comp_left v
-  have hs_eq : (s · x) = v :=
-    funext fun i ↦ (ContMDiffSection.evalLinearMap_apply x (s i)).symm.trans (congrFun hs i)
-  let t : Fin (k + 1) → Cₛ^∞⟮I; F, V⟯ := fun i ↦ ContMDiffSection.extendAt (s i) x
-  have ht (i : Fin (k + 1)) : ∀ᶠ y : U in 𝓝 x, t i y = s i y :=
-    ContMDiffSection.eventually_extendAt (s i) x
-  have ht_eq : (t · (x : M)) = v := funext fun i ↦ (ht i).self_of_nhds.trans (congrFun hs_eq i)
-  have hlhs :
-      ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin (k + 1))
-          (A.extDeriv k φ) x v =
-        (A.extDeriv k φ).evalAlternating t (x : M) := by
-    rw [ContMDiffSection.restrictContinuousAlternatingLinearMap_apply,
-      ContMDiffSection.evalAlternating_apply]
-    exact congrArg ((A.extDeriv k φ) (x : M)) ht_eq.symm
-  have hrhs :
-      (A.restrict U).extDeriv k
-          (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k) φ) x v =
-        ((A.restrict U).extDeriv k
-          (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k)
-            φ)).evalAlternating s x := by
-    rw [ContMDiffSection.evalAlternating_apply, hs_eq]
-  rw [hlhs, hrhs]
-  exact A.evalAlternating_extDeriv_eq_restrict_of_eventuallyEq U k φ x t s ht
+  obtain ⟨t, ht⟩ :=
+    (ContMDiffSection.evalLinearMap_surjective (I := I) (F := F) (V := V) ∞ (x : M)).comp_left v
+  have ht_eq : (fun i ↦ t i (x : M)) = v :=
+    funext fun i ↦ (ContMDiffSection.evalLinearMap_apply (x : M) (t i)).symm.trans (congrFun ht i)
+  let s : Fin (k + 1) →
+      Cₛ^∞⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯ :=
+    fun i ↦ (t i).restrict U
+  have hs_eq : (fun i ↦ s i x) = v := funext fun i ↦
+    (ContMDiffSection.restrict_apply (t i) U x).trans (congrFun ht_eq i)
+  rw [ContMDiffSection.restrictContinuousAlternatingLinearMap_apply]
+  trans ContMDiffSection.evalAlternating (A.extDeriv k φ) t (x : M)
+  · rw [ContMDiffSection.evalAlternating_apply]
+    congr 1
+    exact ht_eq.symm
+  trans ContMDiffSection.evalAlternating
+      ((A.restrict U).extDeriv k
+        (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k) φ))
+      s x
+  swap
+  · rw [ContMDiffSection.evalAlternating_apply, hs_eq]
+  cases k with
+  | zero =>
+    rw [A.evalAlternating_extDeriv_zero, (A.restrict U).evalAlternating_extDeriv_zero]
+    refine A.anchorDeriv_apply_eq_restrict_anchorDeriv_apply U
+      (ContMDiffSection.restrict_apply (t 0) U x).symm (.of_forall fun y ↦ ?_)
+    simp only [Function.comp_apply, ContMDiffSection.evalAlternating_apply,
+      ContMDiffSection.restrictContinuousAlternatingLinearMap_apply]
+    congr 1
+    exact Subsingleton.elim _ _
+  | succ m =>
+    rw [A.evalAlternating_extDeriv_succ, (A.restrict U).evalAlternating_extDeriv_succ,
+      ← ContMDiffMap.evalAlgHom_apply ℝ (x : M), ← ContMDiffMap.evalAlgHom_apply ℝ x]
+    simp only [map_add, map_sum, map_zsmul]
+    congr 1
+    · refine Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_
+      simp only [ContMDiffMap.evalAlgHom_apply]
+      refine A.anchorDeriv_apply_eq_restrict_anchorDeriv_apply U
+        (ContMDiffSection.restrict_apply (t i) U x).symm (.of_forall fun y ↦ ?_)
+      simp only [Function.comp_apply, ContMDiffSection.evalAlternating_apply,
+        ContMDiffSection.restrictContinuousAlternatingLinearMap_apply]
+      refine congrArg (φ (y : M)) (funext fun r ↦ ?_)
+      simp [s, Fin.removeNth]
+      rfl
+    · refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ congrArg _ ?_
+      simp only [ContMDiffMap.evalAlgHom_apply, ContMDiffSection.evalAlternating_apply,
+        ContMDiffSection.restrictContinuousAlternatingLinearMap_apply]
+      refine congrArg (φ (x : M)) (funext fun r ↦ ?_)
+      cases r using Fin.cases with
+      | zero =>
+        simp [s, A.restrict_bracket_restrict]
+      | succ r =>
+        simp [s, Fin.removeNth]
 
 /-- The Chevalley–Eilenberg differential is local: if two cochains agree on a neighbourhood of
 `x`, then their differentials agree at `x`. -/
@@ -966,6 +953,40 @@ theorem extDeriv_apply_eq_of_eventuallyEq {k : ℕ} {φ₁ φ₂ : Ω[k]} {x : M
     ContMDiffSection.restrictContinuousAlternatingLinearMap_apply] at hd
   ext v
   exact congrArg (· v) hd
+
+/-- Restriction to an open subset `U` as a morphism of Chevalley–Eilenberg cochain complexes
+`A.cochainComplex ⟶ (A.restrict U).cochainComplex`. -/
+def restrictCochainComplexHom (U : TopologicalSpace.Opens M) :
+    A.cochainComplex ⟶ (A.restrict U).cochainComplex :=
+  CochainComplex.ofHom
+    (fun k ↦ (A.cochainComplexXIso k).hom ≫
+      ModuleCat.ofHom
+        (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k)) ≫
+      ((A.restrict U).cochainComplexXIso k).inv) <| fun k ↦ by
+    have hcomm :
+        ModuleCat.ofHom
+            (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k)) ≫
+            ModuleCat.ofHom ((A.restrict U).extDeriv k) =
+          ModuleCat.ofHom (A.extDeriv k) ≫
+            ModuleCat.ofHom
+              (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U
+                (Fin (k + 1))) := by
+      ext φ : 2
+      exact (A.restrictCochain_extDeriv U k φ).symm
+    rw [(Iso.eq_comp_inv _).mpr ((A.restrict U).cochainComplex_d_succ k)]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hcomm,
+      A.cochainComplex_d_succ_assoc]
+
+/-- On degree-`k` components, `(A.restrictCochainComplexHom U).f k` restricts the cochain to `U`
+between `cochainComplexXIso`. -/
+@[simp]
+theorem restrictCochainComplexHom_f_apply (U : TopologicalSpace.Opens M) (k : ℕ)
+    (φ : A.cochainComplex.X k) :
+    (A.restrictCochainComplexHom U).f k φ =
+      ((A.restrict U).cochainComplexXIso k).inv
+        (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k)
+          ((A.cochainComplexXIso k).hom φ)) :=
+  (rfl)
 
 end
 

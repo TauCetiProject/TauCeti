@@ -43,9 +43,9 @@ alternating-bundle sections on an arbitrary source vector bundle is again `C^n`
 at `x₀`, `TauCeti.contMDiffAt_pullbackContinuousAlternating_iff` identifies pointwise `C^n`
 regularity of a family into `g *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)` with that into
 `fun y ↦ (g *ᵖ V) y [⋀^ι]→L[𝕜] G`. On trivial domain bundles with constant codomain `F₂`,
-constant alternating maps define `C^n` sections both for normed fibres
-(`TauCeti.contMDiff_const_continuousAlternatingMap_trivial`) and for finite-dimensional
-topological-module fibres modeled on `TauCeti.TrivialModel`
+constant alternating maps define `C^n` sections both for arbitrary normed fibres
+(`TauCeti.contMDiff_const_continuousAlternatingMap_trivial`) and, over a complete field `𝕜`, for
+Hausdorff finite-dimensional topological-module fibres modeled on `TauCeti.TrivialModel`
 (`TauCeti.contMDiff_const_continuousAlternatingMap_trivialModel`).
 
 The coordinate-change proof follows Floris van Doorn's smooth Hom-bundle construction
@@ -437,9 +437,10 @@ theorem contMDiff_const_continuousAlternatingMap_trivial (c : F₁ [⋀^ι]→L[
   ext v
   simp [Bundle.Trivial.fiberBundle_trivializationAt']
 
-/-- A constant alternating map on a trivial finite-dimensional topological-module bundle
-`Bundle.Trivial B W` (modeled on `TrivialModel 𝕜 W`) with constant codomain `F₂` defines a `C^n`
-section of the alternating-map bundle. -/
+/-- Over a complete nontrivially normed field `𝕜`, a constant alternating map on a trivial
+Hausdorff finite-dimensional topological-module bundle `Bundle.Trivial B W` (modeled on
+`TrivialModel 𝕜 W`) with constant codomain `F₂` defines a `C^n` section of the alternating-map
+bundle. -/
 theorem contMDiff_const_continuousAlternatingMap_trivialModel
     [CompleteSpace 𝕜]
     {W : Type*} [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W]
