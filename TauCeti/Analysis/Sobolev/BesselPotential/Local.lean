@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.LocalRegularity
+public import TauCeti.Analysis.Distribution.MicrolocalRegularity
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Distribution.ChangeOfVariables.Tempered
@@ -233,6 +234,17 @@ theorem IsLocallyMemSobolevAt.sub {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemSobol
   rw [sub_eq_add_neg]
   exact hS.add (isLocallyMemSobolevAt_neg_iff.2 hT)
 
+/-- The complex conjugate of `T` is `H^{s,p}` near `x` exactly when `T` is. -/
+@[simp]
+theorem isLocallyMemSobolevAt_conj_iff :
+    (mapCLM Complex.conjCLE.toContinuousLinearMap T).IsLocallyMemSobolevAt s p x ↔
+      T.IsLocallyMemSobolevAt s p x := by
+  have hconj {S : 𝓓'(Ω, ℂ)} (h : S.IsLocallyMemSobolevAt s p x) :
+      (mapCLM Complex.conjCLE.toContinuousLinearMap S).IsLocallyMemSobolevAt s p x :=
+    exists_mem_nhds_forall_cutoffTempered_mapCLM_conjCLE
+      (P := TemperedDistribution.MemSobolev s p) (fun _ hu ↦ hu.conjPostcompCLM _) h
+  exact ⟨fun h ↦ mapCLM_conj_mapCLM_conj T ▸ hconj h, hconj⟩
+
 section Operations
 
 open scoped ContDiff
@@ -342,6 +354,20 @@ theorem isLocallyMemSobolevAt_iff_exists_memSobolev_cutoffTempered (hp : 1 < p) 
     fun ψ hψ ↦ ?_⟩
   rw [← smulLeftCLM_cutoffTempered T fun y hy ↦ (hψ hy).1]
   exact hχT.smulLeftCLM_testFunction hp hp_top ψ
+
+open scoped ContDiff in
+/-- Let `1 < p < ∞`. Where a smooth function `g` does not vanish, the smooth multiple `g T` is
+`H^{s,p}` near `x` exactly when `T` is. -/
+theorem isLocallyMemSobolevAt_smulLeftCLM_iff (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
+    (Distribution.smulLeftCLM hg T).IsLocallyMemSobolevAt s p x ↔
+      T.IsLocallyMemSobolevAt s p x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.smulLeftCLM hg⟩
+  -- A cutoff `χ` for `g T` gives the cutoff `g χ` for `T`, which does not vanish at `x`.
+  obtain ⟨χ, hχx, hχ⟩ := (isLocallyMemSobolevAt_iff_exists_memSobolev_cutoffTempered hp hp_top).1 h
+  refine (isLocallyMemSobolevAt_iff_exists_memSobolev_cutoffTempered hp hp_top).2
+    ⟨TestFunction.smulLeftCLM hg χ, by simp [hx, hχx], ?_⟩
+  rwa [← cutoffTempered_smulLeftCLM]
 
 /-- **From local to global regularity.** If `T` is `H^{s,p}` near every point of the support of a
 test function `χ`, then `χ T ∈ H^{s,p}`. -/
@@ -488,6 +514,25 @@ theorem isLocallyMemSobolevAt_compCLMOfOpenPartialHomeomorph_iff (hp : 1 < p) (h
       T.IsLocallyMemSobolevAt s p (e x) :=
   (isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top).compCLMOfOpenPartialHomeomorph_iff
     hx
+
+variable (s) in
+/-- For `1 < p < ∞`, being `H^{s,p}` near a point, read as a notion of microlocal regularity which
+does not depend on the covector, is invariant. So the constructions for invariant notions of
+microlocal regularity, such as their transfer to vector bundles over manifolds, apply to local
+`H^{s,p}` regularity. -/
+theorem isInvariantMicrolocalRegularity_isLocallyMemSobolevAt (hp : 1 < p) (hp_top : p ≠ ∞) :
+    IsInvariantMicrolocalRegularity
+      fun (Ω : Opens E) (T : 𝓓'(Ω, ℂ)) x (_ : E) ↦ T.IsLocallyMemSobolevAt s p x where
+  isOpen_setOf _ T := (isOpen_setOf_isLocallyMemSobolevAt s p T).preimage continuous_fst
+  zero hx _ := isLocallyMemSobolevAt_zero_iff.2 hx
+  add hS hT := hS.add hT
+  smul c hT := hT.smul c
+  smul_covector _ hT := hT
+  smulLeftCLM hg hT := hT.smulLeftCLM hg
+  smulLeftCLM_iff hg hx := isLocallyMemSobolevAt_smulLeftCLM_iff hp hp_top hg hx
+  restrictCLM_iff h _ _ hx _ := isLocallyMemSobolevAt_restrictCLM_iff h hx
+  compCLMOfOpenPartialHomeomorph _ _ _ _ _ _ _ hx hT :=
+    hT.compCLMOfOpenPartialHomeomorph hp hp_top hx
 
 end ChangeOfVariables
 

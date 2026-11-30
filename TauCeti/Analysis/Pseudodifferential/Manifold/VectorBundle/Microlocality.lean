@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Distribution
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Besov
+public import TauCeti.Analysis.Pseudodifferential.ProperSupport.BesselPotential
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
@@ -53,6 +55,9 @@ It loses at most `m` orders of local Besov regularity as well, for every real `s
 `1 ≤ p, q ≤ ∞` (`TauCeti.BundleTest.IsLocallyMemBesovAt.sectionPseudodifferentialDualCLM`): if `T`
 is `B^s_{p,q}` near `x`, then `T ∘ P` is `B^{s - m}_{p,q}` near `x`. For `p = q = ∞` this is the
 order shift on the local Hölder–Zygmund spaces `𝒞^s_loc`, at every real order.
+Likewise it loses at most `m` orders of local regularity on the `Lᵖ` Bessel-potential scale
+`H^{s,p}`, for every real `s` and `1 < p < ∞`
+(`TauCeti.BundleTest.IsLocallyMemSobolevAt.sectionPseudodifferentialDualCLM`).
 
 For differential operators, which are local, this is
 `TauCeti.BundleTest.waveFrontSet_localOperatorDualCLM_subset`. A pseudodifferential operator is not
@@ -94,9 +99,12 @@ the first is
 and the second follows since smooth distributions are `H^{s - m}`. Local Besov regularity is such a
 notion too, which does not depend on the covector
 (`Distribution.isInvariantMicrolocalRegularity_isLocallyMemBesovAt`); its Euclidean step is
-`TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemBesovAt`. In
+`TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemBesovAt`. The
+same holds for local `H^{s,p}` regularity, `1 < p < ∞`
+(`Distribution.isInvariantMicrolocalRegularity_isLocallyMemSobolevAt`), whose Euclidean step is
+`TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemSobolevAt`. In
 dimension `0`, where there is no nonzero covector, every distribution on the model space is
-smooth, hence `B^{s - m}_{p,q}`.
+smooth, hence `B^{s - m}_{p,q}` and `H^{s - m,p}`.
 
 ## References
 
@@ -645,6 +653,56 @@ theorem IsLocallyMemBesovAt.sectionPseudodifferentialDualCLM [SigmaCompactSpace 
     (fun {R} a ha S ↦ htr R a ha S) hP hξ
     (.inl (isMicrolocallyAt_iff_isLocallyAt.2 (isLocallyMemBesovAt_def.1 h)))
   exact isLocallyMemBesovAt_def.2 (isMicrolocallyAt_iff_isLocallyAt.1 h')
+
+/-! ### The order shift of local `H^{s,p}` regularity -/
+
+/-- **Local `H^{s,p}` mapping of pseudodifferential operators between bundles.** Let
+`1 < p < ∞`. If a functional `T` on the bundle tests of `F` is `H^{s,p}` near a point `x`, then its
+transpose `T ∘ P` by a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` is
+`H^{s - m,p}` near `x`. -/
+theorem IsLocallyMemSobolevAt.sectionPseudodifferentialDualCLM [SigmaCompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
+    (h : IsLocallyMemSobolevAt s p T x) :
+    IsLocallyMemSobolevAt (s - m) p (sectionPseudodifferentialDualCLM P hP T) x := by
+  rcases subsingleton_or_nontrivial (CoordinateSpace n) with hn | hn
+  · -- In dimension `0` every distribution on the model space is smooth.
+    obtain ⟨c, hc, hxc, hcE, -⟩ :=
+      exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
+    refine (isLocallyMemSobolevAt_iff hp hp_top _ (contMDiffOn_of_mem_maximalAtlas hc)
+      (contMDiffOn_symm_of_mem_maximalAtlas hc) hcE hxc).2 fun v ↦
+        Distribution.isLocallyMemSobolevAt_of_notMem_singularSupport (c.map_source hxc) ?_
+    exact (Distribution.notMem_singularSupport_iff_forall_isMicrolocallySmoothAt
+      (c.map_source hxc)).2 fun ξ hξ ↦ (hξ (Subsingleton.elim ξ 0)).elim
+  -- In positive dimension, local `H^{s,p}` regularity is read as a microlocal notion at a nonzero
+  -- covector `ξ`, on which it does not depend.
+  obtain ⟨u, hu⟩ := exists_ne (0 : CoordinateSpace n)
+  have hξ : (innerSL ℝ u : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) ≠ 0 :=
+    fun h ↦ hu (by simpa using congrArg (· u) h)
+  -- The Euclidean transpose shifts local `H^{s,p}` regularity, and is smooth for smoothing
+  -- symbols.
+  have htr (R : ℝ) (a : Symbol n ℂ ℂ m) (ha : a.HasNearDiagonalKernel R)
+      (S : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
+      ∃ D : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ),
+        (∀ φ', D φ' = S (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+          (Symbol.quantizeTestFunctionCLM ha
+            (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ')))) ∧
+        ∀ y (η : CoordinateSpace n), η ≠ 0 → S.IsLocallyMemSobolevAt s p y ∨ a.IsSmoothing →
+          D.IsLocallyMemSobolevAt (s - m) p y := by
+    obtain ⟨D, hD, hDs⟩ :=
+      Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemSobolevAt ha S
+    refine ⟨D, hD, fun y _ _ h ↦ h.elim (hDs s p hp hp_top y) fun has ↦ ?_⟩
+    refine Distribution.isLocallyMemSobolevAt_of_notMem_singularSupport trivial ?_
+    rw [Distribution.singularSupport_eq_empty_iff_waveFrontSet_eq_empty.2
+      (Symbol.waveFrontSet_eq_empty_of_forall_apply_eq_re_quantizeTestFunctionCLM ha has hD)]
+    exact notMem_empty _
+  have h' := IsMicrolocallyAt.sectionPseudodifferentialDualCLM
+    (Distribution.isInvariantMicrolocalRegularity_isLocallyMemSobolevAt s hp hp_top)
+    (Distribution.isInvariantMicrolocalRegularity_isLocallyMemSobolevAt (s - m) hp hp_top)
+    (fun {R} a ha S ↦ htr R a ha S) hP hξ
+    (.inl (isMicrolocallyAt_iff_isLocallyAt.2 (isLocallyMemSobolevAt_def.1 h)))
+  exact isLocallyMemSobolevAt_def.2 (isMicrolocallyAt_iff_isLocallyAt.1 h')
 
 end BundleTest
 
