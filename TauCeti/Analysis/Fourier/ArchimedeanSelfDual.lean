@@ -26,6 +26,18 @@ written `𝐞`), and that of `ℂ` is `ψ_ℂ = ψ_ℝ ∘ Tr_{ℂ/ℝ}`, `ψ_�
 the convention of `AddChar.selfDualMeasure` at the finite places. The transform with the opposite
 sign is `y ↦ Fourier.fourierIntegral ψ μ f (-y)`, so both have the same self-dual measures.
 
+## Sign convention
+
+`ψ_ℝ` and `ψ_ℂ` are the inverses of the real and complex components of the archimedean part
+`TauCeti.GlobalNumberFields.infiniteAdeleAddChar` of the standard adelic character, which is
+`x ↦ exp (-2πi Tr x)` (Tate's convention, with `λ(x) = -x` at `∞`) so that, together with the
+finite-place characters `TauCeti.GlobalNumberFields.adicCompletionAddChar`, it is trivial on the
+number field. The product of `ψ_ℝ` or `ψ_ℂ` with the finite-place characters is therefore not
+trivial on the number field. A character and its inverse have the same self-dual measure: the
+transform for `ψ⁻¹` is the transform for `ψ` with the opposite sign, `y ↦ 𝓕 f (-y)`, so `dx`
+and `2 dx dy` are also the self-dual measures of the archimedean components of
+`infiniteAdeleAddChar`.
+
 This file proves that Lebesgue measure `dx` on `ℝ` and twice Lebesgue measure `2 dx dy` on `ℂ` are
 self-dual: for an integrable `f` with integrable transform, the double transform at `x` is
 `f (-x)` whenever `f` is continuous at `-x` (`Real.fourierIntegral_fourierIntegral_fourierChar`
@@ -105,7 +117,9 @@ namespace TauCeti
 
 /-- **The standard additive character of `ℂ`**: `ψ_ℂ(z) = exp (2πi Tr_{ℂ/ℝ} z)
 = exp (2πi (z + conj z))`. Twice Lebesgue measure is self-dual for it
-(`fourierIntegral_fourierIntegral_complexTraceChar`). -/
+(`fourierIntegral_fourierIntegral_complexTraceChar`). It is the inverse of the complex components
+`exp (-2πi Tr_{ℂ/ℝ} z)` of `TauCeti.GlobalNumberFields.infiniteAdeleAddChar`, which have the same
+self-dual measure. -/
 def complexTraceChar : AddChar ℂ Circle :=
   Real.fourierChar.compAddMonoidHom (Algebra.trace ℝ ℂ).toAddMonoidHom
 

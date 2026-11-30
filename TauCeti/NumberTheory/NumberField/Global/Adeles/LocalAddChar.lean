@@ -58,6 +58,8 @@ self-dual-measure statements here hold verbatim for `ψ_v⁻¹`.
 * `TauCeti.GlobalNumberFields.selfDualMeasure_adicCompletionAddChar`,
   `TauCeti.GlobalNumberFields.selfDualMeasure_adicCompletionAddChar_adicCompletionIntegers`: the
   self-dual measure is `N(𝔇_v)^(-1/2) dx_v`.
+* `TauCeti.GlobalNumberFields.eventually_selfDualMeasure_adicCompletionAddChar_eq`: for all but
+  finitely many `v`, the conductor exponent is `0` and the self-dual measure is `dx_v`.
 
 ## References
 
