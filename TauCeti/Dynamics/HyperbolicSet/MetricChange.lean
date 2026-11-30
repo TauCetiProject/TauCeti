@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.HyperbolicSet.Basic
 public import TauCeti.Dynamics.HyperbolicSet.Flow
+import TauCeti.Dynamics.HyperbolicSet.Conjugacy
 import TauCeti.Topology.VectorBundle.Riemannian.Comparison
 
 /-!
@@ -22,10 +23,12 @@ over an invariant set, with constants `CK₁K₂` and `κ`
 (`TauCeti.FlowHyperbolicSplitting.changeMetric`).
 
 Two continuous Riemannian metrics on the tangent bundle are uniformly equivalent over a compact set
-(`TauCeti.exists_sqrt_inner_le_mul_norm_and_norm_le_mul_sqrt_inner`), so a hyperbolic set for one
-continuous Riemannian metric is a hyperbolic set for every other one, with the same splitting
-(`TauCeti.IsHyperbolicSet.of_riemannianMetric`, `TauCeti.IsFlowHyperbolicSet.of_riemannianMetric`),
-and the same holds for Anosov diffeomorphisms and Anosov flows.
+(`Bundle.RiemannianMetric.exists_sqrt_inner_le_mul_norm_and_norm_le_mul_sqrt_inner`), so a
+hyperbolic set of a flow for one continuous Riemannian metric is a hyperbolic set for every other
+one, with the same splitting (`TauCeti.IsFlowHyperbolicSet.of_riemannianMetric`). For a
+diffeomorphism this is the case of the identity conjugacy in
+`TauCeti.IsHyperbolicSet.image_of_semiconj` (`TauCeti.IsHyperbolicSet.of_riemannianMetric`). The
+same holds for Anosov diffeomorphisms and Anosov flows.
 
 The second metric `g` is a bare `Bundle.RiemannianMetric`, installed with
 `letI : RiemannianBundle _ := ⟨g⟩` in the conclusions.
@@ -48,61 +51,20 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (TangentSpace I : M → Type _)]
 
-/-- A Riemannian metric on the tangent bundle whose installed inner products vary continuously,
-as a continuous Riemannian metric. -/
-private def toContinuousRiemannianMetric [IsManifold I 1 M]
-    (g : RiemannianMetric (TangentSpace I : M → Type _))
-    (hg : letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
-      IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)) :
-    ContinuousRiemannianMetric E (TangentSpace I : M → Type _) where
-  inner := g.inner
-  symm := g.symm
-  pos := g.pos
-  isVonNBounded := g.isVonNBounded
-  continuous := by
-    obtain ⟨φ, hφc, hφ⟩ := hg.exists_continuous
-    convert hφc using 3 with x
-    ext v w
-    exact hφ x v w
-
-/-- Over a compact set, the norms of one continuous Riemannian metric on the tangent bundle are
-bounded by a multiple of the norms of another. -/
-private theorem exists_sqrt_inner_le_mul_sqrt_inner [IsManifold I 1 M]
-    (g₁ g₂ : ContinuousRiemannianMetric E (TangentSpace I : M → Type _)) {K : Set M}
-    (hK : IsCompact K) :
-    ∃ A > 0, ∀ x ∈ K, ∀ v : TangentSpace I x,
-      Real.sqrt (g₁.inner x v v) ≤ A * Real.sqrt (g₂.inner x v v) := by
-  obtain ⟨A, hA, h⟩ := g₁.exists_norm_le_mul_norm g₂ hK
-  refine ⟨A, hA, fun x hx v ↦ ?_⟩
-  have hv := h x hx v
-  rwa [RiemannianMetric.norm_eq_sqrt_inner, RiemannianMetric.norm_eq_sqrt_inner,
-    ContinuousRiemannianMetric.toRiemannianMetric_inner,
-    ContinuousRiemannianMetric.toRiemannianMetric_inner] at hv
-
-variable [RiemannianBundle (TangentSpace I : M → Type _)]
-
-/-- **Uniform equivalence of two continuous metrics on the tangent bundle.** Over a compact set,
-the norms `|v|_g = √(g_x(v, v))` of a continuous Riemannian metric `g` on the tangent bundle and
-the norms `|v|` of the installed continuous Riemannian metric bound each other: `|v|_g ≤ A|v|`
-and `|v| ≤ B|v|_g` for some `A, B > 0`. -/
-theorem exists_sqrt_inner_le_mul_norm_and_norm_le_mul_sqrt_inner [IsManifold I 1 M]
-    [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
-    (g : RiemannianMetric (TangentSpace I : M → Type _))
-    (hg : letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
-      IsContinuousRiemannianBundle E (TangentSpace I : M → Type _))
-    {K : Set M} (hK : IsCompact K) :
-    ∃ A > 0, ∃ B > 0, ∀ x ∈ K, ∀ v : TangentSpace I x,
-      Real.sqrt (g.inner x v v) ≤ A * ‖v‖ ∧ ‖v‖ ≤ B * Real.sqrt (g.inner x v v) := by
-  let g₀ := RiemannianBundle.g (E := (TangentSpace I : M → Type _))
-  let G := toContinuousRiemannianMetric g hg
-  let G₀ := toContinuousRiemannianMetric g₀ inferInstance
-  have hn (x : M) (v : TangentSpace I x) : ‖v‖ = Real.sqrt (g₀.inner x v v) :=
-    RiemannianMetric.norm_eq_sqrt_inner g₀ x v
-  obtain ⟨A, hA, hGA⟩ := exists_sqrt_inner_le_mul_sqrt_inner G G₀ hK
-  obtain ⟨B, hB, hGB⟩ := exists_sqrt_inner_le_mul_sqrt_inner G₀ G hK
-  refine ⟨A, hA, B, hB, fun x hx v ↦ ⟨?_, ?_⟩⟩ <;> rw [hn]
-  exacts [hGA x hx v, hGB x hx v]
+/-- A bound `|w| ≤ C c |v|` for the installed norms gives `|w|_g ≤ C K₁ K₂ c |v|_g` for the norms
+`|·|_g` of a second metric `g`, when `|w|_g ≤ K₁|w|` and `|v| ≤ K₂|v|_g`. -/
+private theorem norm_le_of_norm_le (g : RiemannianMetric (TangentSpace I : M → Type _))
+    {x y : M} {v : TangentSpace I x} {w : TangentSpace I y} {C c K₁ K₂ : ℝ} (hC : 0 ≤ C)
+    (hc : 0 ≤ c) (hK₁ : 0 ≤ K₁) (h₁ : Real.sqrt (g.inner y w w) ≤ K₁ * ‖w‖)
+    (h₂ : ‖v‖ ≤ K₂ * Real.sqrt (g.inner x v v)) (h : ‖w‖ ≤ C * c * ‖v‖) :
+    (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩; ‖w‖) ≤
+      C * K₁ * K₂ * c * (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩; ‖v‖) := by
+  rw [RiemannianMetric.norm_eq_sqrt_inner g, RiemannianMetric.norm_eq_sqrt_inner g]
+  calc _ ≤ K₁ * ‖w‖ := h₁
+    _ ≤ K₁ * (C * c * (K₂ * Real.sqrt (g.inner x v v))) := by gcongr; exact h.trans (by gcongr)
+    _ = C * K₁ * K₂ * c * Real.sqrt (g.inner x v v) := by ring
 
 namespace HyperbolicSplitting
 
@@ -112,7 +74,6 @@ variable {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M}
 second metric `g`, with the same subspaces and rate and with constant `CK₁K₂`, when
 `|v|_g ≤ K₁|v|` and `|v| ≤ K₂|v|_g` on the tangent spaces over `Λ`, where
 `|v|_g = √(g_x(v, v))`, and `f⁻¹` maps `Λ` into itself. -/
-@[expose]
 def changeMetric (S : HyperbolicSplitting I f Λ) (hsymm : MapsTo f.symm Λ Λ)
     (g : RiemannianMetric (TangentSpace I : M → Type _)) {K₁ K₂ : ℝ} (hK₁ : 0 < K₁)
     (hK₂ : 0 < K₂)
@@ -124,22 +85,47 @@ def changeMetric (S : HyperbolicSplitting I f Λ) (hsymm : MapsTo f.symm Λ Λ)
   @HyperbolicSplitting.mk _ _ _ _ _ I _ _ _ ⟨g⟩ f Λ (S.C * K₁ * K₂) S.rate S.stable S.unstable
     S.mapsTo (by have := S.C_pos; positivity) S.rate_pos S.rate_lt_one S.isCompl S.map_stable
     S.map_unstable
-  (fun x n v hv ↦ by
-    rw [RiemannianMetric.norm_eq_sqrt_inner g, RiemannianMetric.norm_eq_sqrt_inner g]
-    have := S.C_pos; have := S.rate_pos
-    calc _ ≤ K₁ * _ := h₁ _ (S.mapsTo.iterate n x.property) _
-      _ ≤ K₁ * (S.C * S.rate ^ n * (K₂ * Real.sqrt (g.inner x v v))) := by
-        gcongr
-        exact (S.norm_stable_le x n v hv).trans (by gcongr; exact h₂ x x.property v)
-      _ = S.C * K₁ * K₂ * S.rate ^ n * Real.sqrt (g.inner x v v) := by ring)
-  (fun x n v hv ↦ by
-    rw [RiemannianMetric.norm_eq_sqrt_inner g, RiemannianMetric.norm_eq_sqrt_inner g]
-    have := S.C_pos; have := S.rate_pos
-    calc _ ≤ K₁ * _ := h₁ _ (hsymm.iterate n x.property) _
-      _ ≤ K₁ * (S.C * S.rate ^ n * (K₂ * Real.sqrt (g.inner x v v))) := by
-        gcongr
-        exact (S.norm_unstable_le x n v hv).trans (by gcongr; exact h₂ x x.property v)
-      _ = S.C * K₁ * K₂ * S.rate ^ n * Real.sqrt (g.inner x v v) := by ring)
+  (fun x n v hv ↦ norm_le_of_norm_le g S.C_pos.le (pow_nonneg S.rate_pos.le n) hK₁.le
+    (h₁ _ (S.mapsTo.iterate n x.property) _) (h₂ x x.property v) (S.norm_stable_le x n v hv))
+  (fun x n v hv ↦ norm_le_of_norm_le g S.C_pos.le (pow_nonneg S.rate_pos.le n) hK₁.le
+    (h₁ _ (hsymm.iterate n x.property) _) (h₂ x x.property v) (S.norm_unstable_le x n v hv))
+
+section changeMetric
+
+variable (S : HyperbolicSplitting I f Λ) (hsymm : MapsTo f.symm Λ Λ)
+  (g : RiemannianMetric (TangentSpace I : M → Type _)) {K₁ K₂ : ℝ} (hK₁ : 0 < K₁) (hK₂ : 0 < K₂)
+  (h₁ : ∀ x ∈ Λ, ∀ v : TangentSpace I x, Real.sqrt (g.inner x v v) ≤ K₁ * ‖v‖)
+  (h₂ : ∀ x ∈ Λ, ∀ v : TangentSpace I x, ‖v‖ ≤ K₂ * Real.sqrt (g.inner x v v))
+
+/-- The splitting for the second metric has the constant `CK₁K₂`. -/
+@[simp]
+theorem changeMetric_C :
+    @HyperbolicSplitting.C _ _ _ _ _ I _ _ _ ⟨g⟩ f Λ
+      (S.changeMetric hsymm g hK₁ hK₂ h₁ h₂) = S.C * K₁ * K₂ := by
+  rfl
+
+/-- The splitting for the second metric has the rate of `S`. -/
+@[simp]
+theorem changeMetric_rate :
+    @HyperbolicSplitting.rate _ _ _ _ _ I _ _ _ ⟨g⟩ f Λ
+      (S.changeMetric hsymm g hK₁ hK₂ h₁ h₂) = S.rate := by
+  rfl
+
+/-- The splitting for the second metric has the stable subspaces of `S`. -/
+@[simp]
+theorem changeMetric_stable :
+    @HyperbolicSplitting.stable _ _ _ _ _ I _ _ _ ⟨g⟩ f Λ
+      (S.changeMetric hsymm g hK₁ hK₂ h₁ h₂) = S.stable := by
+  rfl
+
+/-- The splitting for the second metric has the unstable subspaces of `S`. -/
+@[simp]
+theorem changeMetric_unstable :
+    @HyperbolicSplitting.unstable _ _ _ _ _ I _ _ _ ⟨g⟩ f Λ
+      (S.changeMetric hsymm g hK₁ hK₂ h₁ h₂) = S.unstable := by
+  rfl
+
+end changeMetric
 
 end HyperbolicSplitting
 
@@ -152,7 +138,6 @@ variable [IsManifold I 1 M] [IsContinuousRiemannianBundle E (TangentSpace I : M 
 Riemannian metric, is a hyperbolic splitting for a second continuous metric `g`, with the same
 subspaces and rate and with constant `CK₁K₂`, when `|v|_g ≤ K₁|v|` and `|v| ≤ K₂|v|_g` on the
 tangent spaces over `Λ`, where `|v|_g = √(g_x(v, v))`. -/
-@[expose]
 def changeMetric (S : FlowHyperbolicSplitting I φ Λ) (hinv : IsInvariant φ Λ)
     (g : RiemannianMetric (TangentSpace I : M → Type _))
     (hg : letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
@@ -167,22 +152,50 @@ def changeMetric (S : FlowHyperbolicSplitting I φ Λ) (hinv : IsInvariant φ Λ
   @FlowHyperbolicSplitting.mk _ _ _ _ _ I _ _ _ ⟨g⟩ _ hg φ Λ (S.C * K₁ * K₂) S.rate S.stable
     S.unstable (by have := S.C_pos; positivity) S.rate_pos S.stable_eq_bot S.unstable_eq_bot
     S.disjoint_span_generator S.isCompl S.map_stable S.map_unstable
-  (fun x hx t ht v hv ↦ by
-    rw [RiemannianMetric.norm_eq_sqrt_inner g, RiemannianMetric.norm_eq_sqrt_inner g]
-    have := S.C_pos
-    calc _ ≤ K₁ * _ := h₁ _ (hinv t hx) _
-      _ ≤ K₁ * (S.C * Real.exp (-(S.rate * t)) * (K₂ * Real.sqrt (g.inner x v v))) := by
-        gcongr
-        exact (S.norm_stable_le x hx t ht v hv).trans (by gcongr; exact h₂ x hx v)
-      _ = S.C * K₁ * K₂ * Real.exp (-(S.rate * t)) * Real.sqrt (g.inner x v v) := by ring)
-  (fun x hx t ht v hv ↦ by
-    rw [RiemannianMetric.norm_eq_sqrt_inner g, RiemannianMetric.norm_eq_sqrt_inner g]
-    have := S.C_pos
-    calc _ ≤ K₁ * _ := h₁ _ (hinv (-t) hx) _
-      _ ≤ K₁ * (S.C * Real.exp (-(S.rate * t)) * (K₂ * Real.sqrt (g.inner x v v))) := by
-        gcongr
-        exact (S.norm_unstable_le x hx t ht v hv).trans (by gcongr; exact h₂ x hx v)
-      _ = S.C * K₁ * K₂ * Real.exp (-(S.rate * t)) * Real.sqrt (g.inner x v v) := by ring)
+  (fun x hx t ht v hv ↦ norm_le_of_norm_le g S.C_pos.le (Real.exp_pos _).le hK₁.le
+    (h₁ _ (hinv t hx) _) (h₂ x hx v) (S.norm_stable_le x hx t ht v hv))
+  (fun x hx t ht v hv ↦ norm_le_of_norm_le g S.C_pos.le (Real.exp_pos _).le hK₁.le
+    (h₁ _ (hinv (-t) hx) _) (h₂ x hx v) (S.norm_unstable_le x hx t ht v hv))
+
+section changeMetric
+
+variable (S : FlowHyperbolicSplitting I φ Λ) (hinv : IsInvariant φ Λ)
+  (g : RiemannianMetric (TangentSpace I : M → Type _))
+  (hg : letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
+    IsContinuousRiemannianBundle E (TangentSpace I : M → Type _))
+  {K₁ K₂ : ℝ} (hK₁ : 0 < K₁) (hK₂ : 0 < K₂)
+  (h₁ : ∀ x ∈ Λ, ∀ v : TangentSpace I x, Real.sqrt (g.inner x v v) ≤ K₁ * ‖v‖)
+  (h₂ : ∀ x ∈ Λ, ∀ v : TangentSpace I x, ‖v‖ ≤ K₂ * Real.sqrt (g.inner x v v))
+
+/-- The splitting for the second metric has the constant `CK₁K₂`. -/
+@[simp]
+theorem changeMetric_C :
+    @FlowHyperbolicSplitting.C _ _ _ _ _ I _ _ _ ⟨g⟩ _ hg φ Λ
+      (S.changeMetric hinv g hg hK₁ hK₂ h₁ h₂) = S.C * K₁ * K₂ := by
+  rfl
+
+/-- The splitting for the second metric has the rate of `S`. -/
+@[simp]
+theorem changeMetric_rate :
+    @FlowHyperbolicSplitting.rate _ _ _ _ _ I _ _ _ ⟨g⟩ _ hg φ Λ
+      (S.changeMetric hinv g hg hK₁ hK₂ h₁ h₂) = S.rate := by
+  rfl
+
+/-- The splitting for the second metric has the stable subspaces of `S`. -/
+@[simp]
+theorem changeMetric_stable :
+    @FlowHyperbolicSplitting.stable _ _ _ _ _ I _ _ _ ⟨g⟩ _ hg φ Λ
+      (S.changeMetric hinv g hg hK₁ hK₂ h₁ h₂) = S.stable := by
+  rfl
+
+/-- The splitting for the second metric has the unstable subspaces of `S`. -/
+@[simp]
+theorem changeMetric_unstable :
+    @FlowHyperbolicSplitting.unstable _ _ _ _ _ I _ _ _ ⟨g⟩ _ hg φ Λ
+      (S.changeMetric hinv g hg hK₁ hK₂ h₁ h₂) = S.unstable := by
+  rfl
+
+end changeMetric
 
 end FlowHyperbolicSplitting
 
@@ -197,21 +210,11 @@ theorem IsHyperbolicSet.of_riemannianMetric {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : S
       IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)) :
     letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
     IsHyperbolicSet I f Λ := by
+  -- The identity conjugates `f` to itself. The source and target carry different metrics, so the
+  -- instances are passed explicitly: the installed metric on the source and `⟨g⟩` on the target.
   have := h.isContinuousRiemannianBundle
-  obtain ⟨K₁, hK₁, K₂, hK₂, hK⟩ :=
-    exists_sqrt_inner_le_mul_norm_and_norm_le_mul_sqrt_inner g hg h.isCompact
-  have hsymm : MapsTo f.symm Λ Λ := by
-    intro x hx
-    rw [← h.image_eq] at hx
-    obtain ⟨y, hy, rfl⟩ := hx
-    rwa [f.symm_apply_apply]
-  have S := h.nonempty_hyperbolicSplitting.some.changeMetric hsymm g hK₁ hK₂
-    (fun x hx v ↦ (hK x hx v).1) fun x hx v ↦ (hK x hx v).2
-  have hc := h.isCompact
-  have himage := h.image_eq
-  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
-  have := hg
-  exact .mk hc himage S
+  simpa using @IsHyperbolicSet.image_of_semiconj _ _ _ _ _ _ _ _ _ I _ _ _ _ _ I _ _
+    (Diffeomorph.refl I M 1) Λ _ _ _ ⟨g⟩ hg f f h fun _ ↦ rfl
 
 /-- **Being Anosov does not depend on the metric.** An Anosov diffeomorphism for the installed
 continuous Riemannian metric is Anosov for every other continuous Riemannian metric `g`. -/
@@ -222,6 +225,7 @@ theorem IsAnosov.of_riemannianMetric {f : M ≃ₘ^1⟮I, I⟯ M} (h : IsAnosov 
     letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
     IsAnosov I f := by
   have hA := h.isHyperbolicSet.of_riemannianMetric g hg
+  -- `h` is stated for the installed metric, so it is used before `⟨g⟩` becomes the local instance.
   have := h.compactSpace
   let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
   exact isAnosov_iff.2 ⟨inferInstance, hA⟩
@@ -240,9 +244,11 @@ theorem IsFlowHyperbolicSet.of_riemannianMetric (h : IsFlowHyperbolicSet I φ Λ
     haveI := hg
     IsFlowHyperbolicSet I φ Λ := by
   obtain ⟨K₁, hK₁, K₂, hK₂, hK⟩ :=
-    exists_sqrt_inner_le_mul_norm_and_norm_le_mul_sqrt_inner g hg h.isCompact
+    g.exists_sqrt_inner_le_mul_norm_and_norm_le_mul_sqrt_inner hg h.isCompact
   have S := h.nonempty_flowHyperbolicSplitting.some.changeMetric h.isInvariant g hg hK₁ hK₂
     (fun x hx v ↦ (hK x hx v).1) fun x hx v ↦ (hK x hx v).2
+  -- `h` is stated for the installed metric, so its consequences are extracted before `⟨g⟩`
+  -- becomes the local instance; their statements do not involve the metric.
   have hd := h.contMDiff
   have hc := h.isCompact
   have hinv := h.isInvariant
@@ -261,6 +267,7 @@ theorem IsAnosovFlow.of_riemannianMetric (h : IsAnosovFlow I φ)
     haveI := hg
     IsAnosovFlow I φ := by
   have hA := h.isFlowHyperbolicSet.of_riemannianMetric g hg
+  -- `h` is stated for the installed metric, so it is used before `⟨g⟩` becomes the local instance.
   have := h.compactSpace
   let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
   have := hg
