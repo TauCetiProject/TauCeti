@@ -47,9 +47,8 @@ Mathlib's `GL(2, ℝ)`-invariance).
   subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`.
 * `Matrix.GLPos.toPSL_smul` — the det-normalized projective representative
   `Matrix.GLPos.toPSL g` of a `GL(2, ℝ)⁺` element acts on `ℍ` exactly as the original element.
-* `TauCeti.UpperHalfPlane.coe_specialLinearGroup_smul_eq_num_div_denom` and
-  `TauCeti.UpperHalfPlane.im_specialLinearGroup_smul_eq_div_normSq` — `g ∈ SL(2, R)` acts by the
-  Möbius map of its image in `GL(2, ℝ)`, and `Im (g • τ) = Im τ / |j(g, τ)|²`.
+* `TauCeti.UpperHalfPlane.coe_specialLinearGroup_smul_eq_num_div_denom` — `g ∈ SL(2, R)` acts by
+  the Möbius map of its image in `GL(2, ℝ)`.
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
   `ModularGroup.S`) acts on `ℍ` as `ModularGroup.S` does; `re_pslS_smul` gives its effect on
   the real part, up to the `normSq` factor.
@@ -239,14 +238,6 @@ theorem coe_specialLinearGroup_smul_eq_num_div_denom {R : Type*} [CommRing R] [A
     (g : SL(2, R)) (τ : ℍ) :
     ((g • τ : ℍ) : ℂ) = num (mapGL ℝ g) τ / denom (mapGL ℝ g) τ := by
   rw [MulAction.compHom_smul_def, coe_smul_of_det_pos (by simp [det_mapGL])]
-
-/-- For `g ∈ SL(2, R)`, `Im (g • τ) = Im τ / |j(g, τ)|²`, with the automorphy factor
-`j(g, τ) = denom g τ` of the image of `g` in `GL(2, ℝ)`. -/
-theorem im_specialLinearGroup_smul_eq_div_normSq {R : Type*} [CommRing R] [Algebra R ℝ]
-    (g : SL(2, R)) (τ : ℍ) :
-    (g • τ).im = τ.im / Complex.normSq (denom (mapGL ℝ g) τ) := by
-  rw [MulAction.compHom_smul_def, _root_.UpperHalfPlane.im_smul_eq_div_normSq, det_mapGL]
-  simp
 
 /-- `pslS` acts on `ℍ` as `ModularGroup.S` does, i.e. as `z ↦ -1/z`. -/
 theorem pslS_smul (τ : ℍ) : pslS • τ = _root_.ModularGroup.S • τ := by

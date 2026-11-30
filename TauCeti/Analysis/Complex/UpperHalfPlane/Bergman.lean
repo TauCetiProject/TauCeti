@@ -71,11 +71,11 @@ theorem lintegral_upperHalfPlaneWeightedMeasure (α : ℝ) (h : ℂ → ℝ≥0�
       (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top), coe_upperHalfPlaneOpens]
   refine setLIntegral_congr_fun UpperHalfPlane.isOpen_upperHalfPlaneSet.measurableSet
     fun w (hw : 0 < w.im) ↦ ?_
-  rw [Pi.mul_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hw, UpperHalfPlane.coe_mk,
-    UpperHalfPlane.mk_im, ← mul_assoc,
-    ← ENNReal.ofReal_mul (inv_nonneg.2 (pow_nonneg hw.le 2)), Real.rpow_add hw, Real.rpow_two]
-  congr 2
-  field_simp
+  have hpow : (w.im ^ 2)⁻¹ * w.im ^ (α + 2) = w.im ^ α := by
+    rw [Real.rpow_add hw, Real.rpow_two]
+    field_simp
+  simp [UpperHalfPlane.ofComplex_apply_of_im_pos hw, ← mul_assoc,
+    ← ENNReal.ofReal_mul (inv_nonneg.2 (sq_nonneg _)), hpow]
 
 /-- A function continuous on the upper half-plane is almost everywhere strongly measurable for
 `y ^ α dx dy`, which is concentrated on the upper half-plane. -/
