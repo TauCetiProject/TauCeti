@@ -129,7 +129,7 @@ def prod (σ₁ : 𝒜₁.CellLikeStratification S₁ dim₁ bdS₁)
     · rw [toCore_prod, ImplicitAtlas.Core.kuranishi_prod]
       exact he y hy
     · rw [hes] at hy
-      rw [he₀, Homeomorph.refl_apply, id, Prod.map_apply, Prod.map_apply, ← hστ₁ _ hy.1,
+      simp only [he₀, Homeomorph.refl_apply, id_eq, Prod.map_apply', ← hστ₁ _ hy.1,
         ← hστ₂ _ hy.2]
 
 variable (σ₁ : 𝒜₁.CellLikeStratification S₁ dim₁ bdS₁)
