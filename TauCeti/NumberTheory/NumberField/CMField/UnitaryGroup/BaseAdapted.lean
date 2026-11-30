@@ -41,8 +41,7 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
   Composing this transported splitting with the transported splitting that removes the planes
   recovers the original splitting
   (`TauCeti.IsotropicSplitting.splitOff_copy_comp_removePlanes_copy`, following
-  `TauCeti.IsotropicSplitting.splitOff_comp_removePlanes`); for an equivalence `e : n₁ ⊕ q ≃ p`,
-  applying this to `D.reindex e.symm` recovers `D.reindex e.symm`.
+  `TauCeti.IsotropicSplitting.splitOff_comp_removePlanes`).
 
 In the statements involving `H_p`, its frame is the one of
 `TauCeti.FramedHermitianSpace.hyperbolic`, for integral finite adeles `c` with `conj c · c = −1`
@@ -67,18 +66,6 @@ noncomputable section
 
 open IsDedekindDomain Matrix NumberField LieAlgebra.Orthogonal
 open scoped NumberField.AdeleRing
-
-namespace TauCeti.FramedHermitianSpace
-
-/-- The Gram matrix of `H_q ⊕ V` is `diag((0 1; 1 0), J)`. -/
-theorem gram_hyperbolic_sum {E : Type*} [Field E] [NumberField E] [IsCMField E]
-    (q : Type*) [Fintype q] [DecidableEq q] {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1)
-    (hε : ε + star ε = 1) {n₀ : Type*} [Fintype n₀] [DecidableEq n₀] {s₀ : n₀ → ℤˣ}
-    (V : FramedHermitianSpace E s₀) :
-    ((hyperbolic q hc hε).sum V).gram = fromBlocks (JD q E) 0 0 V.gram := by
-  rw [gram_sum, gram_hyperbolic]
-
-end TauCeti.FramedHermitianSpace
 
 namespace TauCeti.IsotropicSplitting
 
@@ -489,7 +476,7 @@ theorem adelicFrames_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
     (V : FramedHermitianSpace E s₀) :
     adelicFrames ((FramedHermitianSpace.hyperbolic q hc hε).sum V) V
         ((removePlanes (R := E) q V.isHermitian_gram V.isUnit_gram).copy
-          (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _) rfl) =
+          (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic]) rfl) =
       (fromBlocks (↑(FramedHermitianSpace.hyperbolic q hc hε).frame.1⁻¹ :
           Matrix (q ⊕ q) (q ⊕ q) (InfiniteAdeleRing E)) 0 0 1,
         fromBlocks (↑(FramedHermitianSpace.hyperbolic q hc hε).frame.2⁻¹ :
@@ -506,7 +493,8 @@ the columns and right-multiplying by the block sum of `1`, the frame of `H_q`, a
 theorem adelicFrames_splitOff (V : FramedHermitianSpace E s) (V₀ : FramedHermitianSpace E s₀)
     (D : IsotropicSplitting V.gram V₀.gram (p ⊕ q)) :
     adelicFrames V ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀)
-        (D.splitOff.copy rfl (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _)) =
+        (D.splitOff.copy rfl
+          (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic])) =
       ((adelicFrames V V₀ D).1.submatrix id (compColsEquiv p q n₀).symm *
           fromBlocks 1 0 0
             (fromBlocks ((FramedHermitianSpace.hyperbolic q hc hε).frame.1 :
@@ -524,16 +512,15 @@ theorem adelicFrames_splitOff (V : FramedHermitianSpace E s) (V₀ : FramedHermi
 
 /-- **Framed factorization through plane removal**: composing the transported splitting from
 `IsBaseAdapted.splitOff` with the transported splitting from `isBaseAdapted_removePlanes` recovers
-`D`. For an equivalence `e : n₁ ⊕ q ≃ p`, applying this to `D.reindex e.symm` recovers
-`D.reindex e.symm`. -/
+`D`. -/
 theorem splitOff_copy_comp_removePlanes_copy
     {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
     (D : IsotropicSplitting V.gram V₀.gram (p ⊕ q)) :
     (D.splitOff.copy (A₀' := ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀).gram) rfl
-        (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _)).comp
+        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic])).comp
       ((removePlanes (R := E) q V₀.isHermitian_gram V₀.isUnit_gram).copy
         (A' := ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀).gram)
-        (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _) rfl) =
+        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic]) rfl) =
       D := by
   have h := D.splitOff_comp_removePlanes
   ext1
@@ -562,7 +549,7 @@ theorem isBaseAdapted_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
     (V : FramedHermitianSpace E s₀) :
     IsBaseAdapted ((FramedHermitianSpace.hyperbolic q hc hε).sum V) V
       ((removePlanes (R := E) q V.isHermitian_gram V.isUnit_gram).copy
-        (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _) rfl) := by
+        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic]) rfl) := by
   rw [isBaseAdapted_iff, adelicFrames_removePlanes]
   exact (FramedHermitianSpace.isOrthoIntegral_inv_frame_hyperbolic q hc hε hcO hεO).fromBlocks
     (IsOrthoIntegral.one (n := n₀))
@@ -572,13 +559,12 @@ splitting of `V` over `V₀` along `p ⊕ q`, then `D.splitOff` (transported to 
 `H_q ⊕ V₀`) is a base-adapted splitting of `V` over `H_q ⊕ V₀` along `p`, for integral `c` and `ε`.
 Composing this transported splitting with the transported plane-removal splitting recovers `D`
 (`TauCeti.IsotropicSplitting.splitOff_copy_comp_removePlanes_copy`, following
-`TauCeti.IsotropicSplitting.splitOff_comp_removePlanes`); for `e : n₁ ⊕ q ≃ p`, applying this to
-`D.reindex e.symm` via `TauCeti.IsotropicSplitting.IsBaseAdapted.reindex` recovers
-`D.reindex e.symm`. -/
+`TauCeti.IsotropicSplitting.splitOff_comp_removePlanes`). -/
 theorem IsBaseAdapted.splitOff {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
     {D : IsotropicSplitting V.gram V₀.gram (p ⊕ q)} (hD : IsBaseAdapted V V₀ D) :
     IsBaseAdapted V ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀)
-      (D.splitOff.copy rfl (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _)) := by
+      (D.splitOff.copy rfl
+        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic])) := by
   rw [isBaseAdapted_iff, adelicFrames_splitOff hc hε]
   have h := ((isBaseAdapted_iff.mp hD).submatrix (Equiv.refl n)
     (compColsEquiv p q n₀).symm.injective).mul
