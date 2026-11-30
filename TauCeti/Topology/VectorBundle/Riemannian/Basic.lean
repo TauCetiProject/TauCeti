@@ -55,6 +55,8 @@ continuous reference inner products on the fibres.
   products agree.
 * `Bundle.RiemannianMetric.inner_riemannianBundle`: the inner product induced by
   `[RiemannianBundle]` is `RiemannianBundle.g.inner`.
+* `Bundle.ContinuousRiemannianMetric.norm_eq_sqrt_inner`: the induced fiber norm equals the
+  square root of the diagonal inner product.
 * `Bundle.RiemannianMetric.isSymm_toBilinForm_inner`: the inner product of a Riemannian metric
   on a fiber is a symmetric bilinear form.
 * `Bundle.RiemannianMetric.inner_self_nonneg`: the diagonal values `g(v, v)` of a metric are
@@ -274,6 +276,23 @@ variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, Topologic
 theorem inner_self_nonneg (g : ContinuousRiemannianMetric F E) (b : B) (v : E b) :
     0 ≤ g.inner b v v :=
   g.toRiemannianMetric.inner_self_nonneg b v
+
+/-- Forgetting continuity keeps the same fiber inner product. -/
+@[simp]
+theorem toRiemannianMetric_inner (g : ContinuousRiemannianMetric F E) (x : B)
+    (v w : E x) : g.toRiemannianMetric.inner x v w = g.inner x v w := by
+  rfl
+
+/-- The fiber norm installed by a continuous Riemannian metric is the square root of its
+diagonal inner product. -/
+theorem norm_eq_sqrt_inner
+    [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousConstSMul ℝ (E x)]
+    (g : ContinuousRiemannianMetric F E) (x : B) (v : E x) :
+    (letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩; ‖v‖) =
+      Real.sqrt (g.inner x v v) := by
+  let _ : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
+  rw [norm_eq_sqrt_real_inner, RiemannianMetric.inner_riemannianBundle]
+  exact congrArg Real.sqrt (g.toRiemannianMetric_inner x v v)
 
 /-- Sections have compactly supported scalar pairing if either factor is compactly supported. -/
 theorem hasCompactSupport_inner (h : ContinuousRiemannianMetric F E) {ξ η : ∀ x, E x}
