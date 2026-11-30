@@ -55,12 +55,9 @@ theorem isPiecewiseAffineOn_of_reluNetComputes {f : (Fin n → ℝ) → ℝ}
   refine ((isPiecewiseAffineOn_continuousAffineMap output.toContinuousAffineMap univ).comp
     (isPiecewiseAffineOn_evalPrefix_reluSpec θ (Fin.last L)) (mapsTo_univ _ _)).congr ?_
   intro x _
-  have hinput (y : Fin (d 0) → ℝ) : y ∘ (Fin.cast rfl : Fin (d 0) → Fin (d 0)) = y := by
-    rw [Fin.cast_refl, Function.comp_id]
-  have hx := congrArg (fun y : Fin (d 0) → ℝ => (reluSpec d).realize θ y (Fin.cast hout.symm 0))
-    (hinput x)
   calc
-    f x = (reluSpec d).realize θ x (Fin.cast hout.symm 0) := (hθ x).symm.trans hx
+    -- After substituting the input width, the input cast reduces to the identity.
+    f x = (reluSpec d).realize θ x (Fin.cast hout.symm 0) := (hθ x).symm
     _ = (reluSpec d).evalPrefix θ x (Fin.last L) (Fin.cast hout.symm 0) :=
       congrFun ((reluSpec d).realize_def θ x) _
     _ = output.toContinuousAffineMap ((reluSpec d).evalPrefix θ x (Fin.last L)) := (houtput _).symm

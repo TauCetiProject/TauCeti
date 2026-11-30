@@ -39,11 +39,10 @@ theorem isPiecewiseAffineOn_reluActivation {ι : Type*} [Finite ι] (p : PUnit)
     by_cases hi : 0 ≤ x i <;> simp [test, coord, hi, le_of_not_ge]
   · intro J x hx
     funext i
-    have hi := hx.2 i
     by_cases hJ : i ∈ J
-    · simp [test, coord, hJ] at hi
+    · have hi : 0 ≤ x i := by simpa [test, coord, hJ] using hx.2 i
       simp [piece, coord, hJ, max_eq_right hi]
-    · simp [test, coord, hJ] at hi
+    · have hi : x i ≤ 0 := by simpa [test, coord, hJ] using hx.2 i
       simp [piece, hJ, max_eq_left hi]
 
 end TauCeti.Neuromanifold
