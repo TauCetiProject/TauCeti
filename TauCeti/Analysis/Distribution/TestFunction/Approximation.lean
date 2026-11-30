@@ -22,8 +22,8 @@ on `Ω` supported in a fixed closed thickening of `K` that converge to it unifor
 thickening lies in `Ω`. For a `C¹` function the derivatives of the mollifications are the
 mollifications of its derivative (Mathlib's `HasCompactSupport.hasFDerivAt_convolution_right`), so
 they converge uniformly as well. Shrinking the mollifications by a factor close to `1` keeps them
-below any bound `‖f‖ ≤ ρ` by a function `ρ` that is lower semicontinuous and positive on the
-support.
+below any bound `‖f‖ ≤ ρ` by a function `ρ` that is bounded below by a positive constant near
+each point of the support.
 The construction follows Mathlib's
 `MeasureTheory.LocallyIntegrable.exists_contDiff_dist_le_of_forall_mem_ball_dist_le` and
 `UniformContinuous.exists_contDiff_dist_le` (in
@@ -46,7 +46,7 @@ error estimate is Mathlib's `ContDiffBump.dist_normed_convolution_le`.
   compact set `K` is approximated in the same way, uniformly together with its derivative.
 * `ContDiff.exists_testFunction_norm_le_and_dist_le_and_dist_fderiv_le`: the approximations can
   moreover be chosen to respect a pointwise bound `‖f x‖ ≤ ρ x` by a function `ρ` that is
-  lower semicontinuous and positive on the support.
+  bounded below by a positive constant near each point of the support.
 * `TestFunction.exists_isCompact_forall_exists_dist_le`: a test function of class `C^n` is a
   uniform limit of smooth test functions supported in a fixed compact subset of `Ω`.
 
@@ -59,7 +59,7 @@ error estimate is Mathlib's `ContDiffBump.dist_normed_convolution_le`.
 public section
 
 open MeasureTheory TopologicalSpace Metric Set
-open scoped Distributions Convolution CompactlySupported
+open scoped Distributions Convolution CompactlySupported Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {Ω : Opens E} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
@@ -202,14 +202,14 @@ private theorem norm_inv_one_add_div_smul_sub_le {G : Type*} [NormedAddCommGroup
 
 omit [FiniteDimensional ℝ E] in
 /-- The case of `ContDiff.exists_testFunction_norm_le_and_dist_le_and_dist_fderiv_le` where `ρ` is
-bounded below on `cthickening δ K` by a positive constant `m`. -/
+bounded below on `cthickening δ (tsupport f)` by a positive constant `m`. -/
 private theorem exists_testFunction_norm_le_of_forall_le {f : E → F}
-    (hf : ContDiff ℝ 1 f) {K : Set E} (hK : IsCompact K) (hfK : tsupport f ⊆ K) {δ : ℝ}
-    (hδ : 0 < δ) (hKΩ : cthickening δ K ⊆ Ω) {ρ : E → ℝ} {m : ℝ} (hm : 0 < m)
-    (hmρ : ∀ x ∈ cthickening δ K, m ≤ ρ x) (hfρ : ∀ x, ‖f x‖ ≤ ρ x) {ε : ℝ} (hε : 0 < ε) :
-    ∃ φ : 𝓓(Ω, F), tsupport φ ⊆ cthickening δ K ∧ (∀ x, ‖φ x‖ ≤ ρ x) ∧
+    (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) {δ : ℝ} (hδ : 0 < δ)
+    (hΩ : cthickening δ (tsupport f) ⊆ Ω) {ρ : E → ℝ} {m : ℝ} (hm : 0 < m)
+    (hmρ : ∀ x ∈ cthickening δ (tsupport f), m ≤ ρ x) (hfρ : ∀ x, ‖f x‖ ≤ ρ x) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ φ : 𝓓(Ω, F), tsupport φ ⊆ cthickening δ (tsupport f) ∧ (∀ x, ‖φ x‖ ≤ ρ x) ∧
       ∀ x, dist (φ x) (f x) ≤ ε ∧ dist (fderiv ℝ φ x) (fderiv ℝ f x) ≤ ε := by
-  have hfc : HasCompactSupport f := hK.of_isClosed_subset (isClosed_tsupport f) hfK
   -- A bound `R` for `f` and `Df`.
   obtain ⟨R₀, hR₀⟩ := hf.continuous.bounded_above_of_compact_support hfc
   obtain ⟨R₁, hR₁⟩ :=
@@ -219,10 +219,11 @@ private theorem exists_testFunction_norm_le_of_forall_le {f : E → F}
   set η := ε / (1 + R / m)
   have hη : 0 < η := by positivity
   have hηε : η * (1 + R / m) = ε := div_mul_cancel₀ _ (by positivity)
-  obtain ⟨φ, hφK, hφ⟩ := hf.exists_testFunction_dist_le_and_dist_fderiv_le hK hfK hδ hKΩ hη
+  obtain ⟨φ, hφK, hφ⟩ :=
+    hf.exists_testFunction_dist_le_and_dist_fderiv_le hfc.isCompact subset_rfl hδ hΩ hη
   refine ⟨(1 + η / m)⁻¹ • φ, (tsupport_smul_subset_right _ _).trans hφK, fun x => ?_,
     fun x => ⟨?_, ?_⟩⟩
-  · by_cases hx : x ∈ cthickening δ K
+  · by_cases hx : x ∈ cthickening δ (tsupport f)
     · have hρx := hmρ x hx
       have hφx : ‖φ x‖ ≤ ρ x + η := by
         have h := norm_sub_norm_le (φ x) (f x)
@@ -248,39 +249,39 @@ private theorem exists_testFunction_norm_le_of_forall_le {f : E → F}
       ((hR₁ x).trans ((le_max_right _ _).trans (le_max_left _ _)))
 
 omit [FiniteDimensional ℝ E] in
-/-- A `C¹` function supported in a compact set `K` and bounded in norm by a function `ρ` is
-approximated by test functions obeying the same bound, uniformly together with its derivative, as
-long as a closed thickening `cthickening δ K` lies in `Ω` and `ρ` is lower semicontinuous and
-positive at every point of the support of `f`: for every `ε > 0` there is a test function `φ` on
-`Ω`, supported in `cthickening δ K`, with `‖φ x‖ ≤ ρ x` everywhere, within `ε` of `f` everywhere
-and whose derivative is within `ε` of `fderiv ℝ f` everywhere. -/
+/-- A compactly supported `C¹` function `f` bounded in norm by a function `ρ` is approximated by
+test functions obeying the same bound, uniformly together with its derivative, as long as a closed
+thickening `cthickening δ (tsupport f)` of its support lies in `Ω` and `ρ` is bounded below by a
+positive constant near every point of the support of `f`: for every `ε > 0` there is a test
+function `φ` on `Ω`, supported in `cthickening δ (tsupport f)`, with `‖φ x‖ ≤ ρ x` everywhere,
+within `ε` of `f` everywhere and whose derivative is within `ε` of `fderiv ℝ f` everywhere. -/
 theorem ContDiff.exists_testFunction_norm_le_and_dist_le_and_dist_fderiv_le {f : E → F}
-    (hf : ContDiff ℝ 1 f) {K : Set E} (hK : IsCompact K) (hfK : tsupport f ⊆ K) {δ : ℝ}
-    (hδ : 0 < δ) (hKΩ : cthickening δ K ⊆ Ω) {ρ : E → ℝ}
-    (hρ : ∀ x ∈ tsupport f, LowerSemicontinuousAt ρ x) (hρ0 : ∀ x ∈ tsupport f, 0 < ρ x)
-    (hfρ : ∀ x, ‖f x‖ ≤ ρ x) {ε : ℝ} (hε : 0 < ε) :
-    ∃ φ : 𝓓(Ω, F), tsupport φ ⊆ cthickening δ K ∧ (∀ x, ‖φ x‖ ≤ ρ x) ∧
+    (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) {δ : ℝ} (hδ : 0 < δ)
+    (hΩ : cthickening δ (tsupport f) ⊆ Ω) {ρ : E → ℝ}
+    (hρ : ∀ x ∈ tsupport f, ∃ m > 0, ∀ᶠ y in 𝓝 x, m ≤ ρ y) (hfρ : ∀ x, ‖f x‖ ≤ ρ x) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ φ : 𝓓(Ω, F), tsupport φ ⊆ cthickening δ (tsupport f) ∧ (∀ x, ‖φ x‖ ≤ ρ x) ∧
       ∀ x, dist (φ x) (f x) ≤ ε ∧ dist (fderiv ℝ φ x) (fderiv ℝ f x) ≤ ε := by
-  have hfc : HasCompactSupport f := hK.of_isClosed_subset (isClosed_tsupport f) hfK
-  -- A positive `m` below `ρ` on the support of `f`, hence on an open neighbourhood `U` of it
-  -- inside `thickening δ K`.
-  obtain ⟨m, hm, hmρ⟩ : ∃ m > 0, ∀ x ∈ tsupport f, m < ρ x := by
-    rcases (tsupport f).eq_empty_or_nonempty with h | h
-    · exact ⟨1, one_pos, by simp [h]⟩
-    obtain ⟨x₀, hx₀, hmin⟩ := LowerSemicontinuousOn.exists_isMinOn h hfc.isCompact
-      fun x hx => (hρ x hx).lowerSemicontinuousWithinAt _
-    exact ⟨ρ x₀ / 2, half_pos (hρ0 x₀ hx₀), fun x hx =>
-      (half_lt_self (hρ0 x₀ hx₀)).trans_le (hmin hx)⟩
-  set U := interior {x | m < ρ x} ∩ thickening δ K
-  have hU : tsupport f ⊆ U := fun x hx =>
-    ⟨mem_interior_iff_mem_nhds.2 (hρ x hx m (hmρ x hx)), self_subset_thickening hδ _ (hfK hx)⟩
-  -- Approximate `f` by test functions supported in a closed thickening of its support inside `U`.
-  obtain ⟨δ', hδ', hδ'U⟩ :=
-    hfc.isCompact.exists_cthickening_subset_open (isOpen_interior.inter isOpen_thickening) hU
-  have hLK : cthickening δ' (tsupport f) ⊆ cthickening δ K :=
+  -- By compactness of the support, one positive `m` lies below `ρ` near all of it.
+  obtain ⟨m, hm, hmρ⟩ : ∃ m > 0, ∀ᶠ y in 𝓝ˢ (tsupport f), m ≤ ρ y := by
+    refine hfc.isCompact.induction_on ⟨1, one_pos, by simp⟩
+      (fun s t hst ⟨m, hm, h⟩ => ⟨m, hm, h.filter_mono (nhdsSet_mono hst)⟩)
+      (fun s t ⟨m, hm, hs⟩ ⟨n, hn, ht⟩ => ⟨min m n, lt_min hm hn, ?_⟩) fun x hx => ?_
+    · rw [nhdsSet_union, Filter.eventually_sup]
+      exact ⟨hs.mono fun y hy => (min_le_left _ _).trans hy,
+        ht.mono fun y hy => (min_le_right _ _).trans hy⟩
+    · obtain ⟨m, hm, h⟩ := hρ x hx
+      exact ⟨interior {y | m ≤ ρ y}, mem_nhdsWithin_of_mem_nhds (interior_mem_nhds.2 h), m, hm,
+        Filter.mem_of_superset (isOpen_interior.mem_nhdsSet.2 subset_rfl) interior_subset⟩
+  -- Approximate `f` by test functions supported in a closed thickening of its support inside
+  -- both `interior {m ≤ ρ}` and `thickening δ (tsupport f)`.
+  obtain ⟨δ', hδ', hδ'U⟩ := hfc.isCompact.exists_cthickening_subset_open
+    (isOpen_interior.inter isOpen_thickening)
+    (subset_inter (subset_interior_iff_mem_nhdsSet.2 hmρ) (self_subset_thickening hδ _))
+  have hLK : cthickening δ' (tsupport f) ⊆ cthickening δ (tsupport f) :=
     hδ'U.trans (inter_subset_right.trans (thickening_subset_cthickening _ _))
-  obtain ⟨φ, hφK, hφ⟩ := exists_testFunction_norm_le_of_forall_le hf hfc.isCompact subset_rfl
-    hδ' (hLK.trans hKΩ) hm (fun x hx => (interior_subset (hδ'U hx).1 : m < ρ x).le) hfρ hε
+  obtain ⟨φ, hφK, hφ⟩ := exists_testFunction_norm_le_of_forall_le hf hfc hδ' (hLK.trans hΩ) hm
+    (fun x hx => interior_subset (hδ'U hx).1) hfρ hε
   exact ⟨φ, hφK.trans hLK, hφ⟩
 
 /-- A test function `φ` of class `C^n` on `Ω` is a uniform limit of smooth test functions supported

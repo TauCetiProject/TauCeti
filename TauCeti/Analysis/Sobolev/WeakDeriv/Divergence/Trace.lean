@@ -88,7 +88,7 @@ public section
 namespace TauCeti
 
 open InnerProductSpace Laplacian MeasureTheory TopologicalSpace
-open scoped ContDiff Distributions Gradient InnerProductSpace
+open scoped ContDiff Distributions Gradient InnerProductSpace Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] {μ : Measure E} {Ω : Opens E}
 
@@ -255,19 +255,24 @@ theorem dist_integral_trace_fderiv_mul_le [OpensMeasurableSpace E] {u : E → �
     have hε0 : 0 ≤ ε := (dist_nonneg).trans (hε 0)
     positivity
 
+omit [FiniteDimensional ℝ E] in
 /-- **Bounded approximation in the divergence pairing.** Let `X` be a `C¹` vector field with
-compact support in `Ω` and `‖X x‖ ≤ ρ x` everywhere, for a function `ρ` lower semicontinuous and
-positive at every point of the support of `X`, and let `u` be locally integrable on `Ω`. For a
-`C¹` multiplier `g` and every `ε > 0` there is a test vector field `φ` on `Ω` with `‖φ x‖ ≤ ρ x`
-everywhere whose pairing `∫ tr D(g φ) * u dμ` is at least `∫ tr D(g X) * u dμ - ε`. -/
+compact support in `Ω` and `‖X x‖ ≤ ρ x` everywhere, for a function `ρ` bounded below by a
+positive constant near every point of the support of `X`, and let `u` be locally integrable on
+`Ω`. For a `C¹` multiplier `g` and every `ε > 0` there is a test vector field `φ` on `Ω` with
+`‖φ x‖ ≤ ρ x` everywhere whose pairing `∫ tr D(g φ) * u dμ` is at least
+`∫ tr D(g X) * u dμ - ε`. -/
 theorem exists_testFunction_norm_le_and_integral_trace_fderiv_fun_smul_mul_le
     [OpensMeasurableSpace E] {u : E → ℝ} (hu : LocallyIntegrableOn u Ω μ) {g : E → ℝ}
     (hg : ContDiff ℝ 1 g) {ρ : E → ℝ} {X : E → E} (hX : ContDiff ℝ 1 X)
     (hXc : HasCompactSupport X) (hXΩ : tsupport X ⊆ Ω)
-    (hρ : ∀ x ∈ tsupport X, LowerSemicontinuousAt ρ x) (hρ0 : ∀ x ∈ tsupport X, 0 < ρ x)
+    (hρ : ∀ x ∈ tsupport X, ∃ m > 0, ∀ᶠ y in 𝓝 x, m ≤ ρ y)
     (hXρ : ∀ x, ‖X x‖ ≤ ρ x) {ε : ℝ} (hε : 0 < ε) : ∃ φ : 𝓓(Ω, E), (∀ x, ‖φ x‖ ≤ ρ x) ∧
       ∫ x, LinearMap.trace ℝ E (fderiv ℝ (fun y => g y • X y) x : E →ₗ[ℝ] E) * u x ∂μ ≤
         (∫ x, LinearMap.trace ℝ E (fderiv ℝ (fun y => g y • φ y) x : E →ₗ[ℝ] E) * u x ∂μ) + ε := by
+  -- In infinite dimension `X` vanishes, and so does `φ = 0`.
+  rcases hXc.eq_zero_or_finiteDimensional ℝ hX.continuous with rfl | hE
+  · exact ⟨0, fun x => by simpa using hXρ x, by simpa using hε.le⟩
   obtain ⟨δ, hδ, hδΩ⟩ := hXc.isCompact.exists_cthickening_subset_open Ω.isOpen hXΩ
   set L := Metric.cthickening δ (tsupport X)
   have hL : IsCompact L := hXc.isCompact.cthickening
@@ -281,7 +286,7 @@ theorem exists_testFunction_norm_le_and_integral_trace_fderiv_fun_smul_mul_le
   have hA : 0 < A := by positivity
   -- A test vector field `φ` bounded by `ρ` and `C¹`-close to `X`, to within `η = ε / A`.
   obtain ⟨φ, hφL, hφρ, hφ⟩ := hX.exists_testFunction_norm_le_and_dist_le_and_dist_fderiv_le
-    hXc.isCompact subset_rfl hδ hδΩ hρ hρ0 hXρ (div_pos hε hA)
+    hXc hδ hδΩ hρ hXρ (div_pos hε hA)
   have hφ1 : ContDiff ℝ 1 (φ : E → E) := φ.contDiff.of_le (by simp)
   -- By the Leibniz estimate, the derivatives of `g X` and `g φ` are within `2 B η`.
   have hD (x : E) : dist (fderiv ℝ (fun y => g y • X y) x) (fderiv ℝ (fun y => g y • φ y) x) ≤
@@ -316,15 +321,16 @@ theorem exists_testFunction_norm_le_and_integral_trace_fderiv_fun_smul_mul_le
   rw [Real.dist_eq] at hdist
   linarith [(abs_sub_le_iff.1 hdist).1]
 
+omit [FiniteDimensional ℝ E] in
 /-- **Bounded approximation in the divergence pairing, supremum form.** For `u` locally integrable
 on `Ω` and a `C¹` multiplier `g`, the pairing `∫ tr D(g X) * u dμ` of a `C¹` vector field `X` with
-compact support in `Ω` and `‖X x‖ ≤ ρ x` everywhere, for a function `ρ` lower semicontinuous and
-positive at every point of the support of `X`, is at most the supremum of the same pairings over
-test vector fields `φ` on `Ω` with `‖φ x‖ ≤ ρ x` everywhere. -/
+compact support in `Ω` and `‖X x‖ ≤ ρ x` everywhere, for a function `ρ` bounded below by a
+positive constant near every point of the support of `X`, is at most the supremum of the same
+pairings over test vector fields `φ` on `Ω` with `‖φ x‖ ≤ ρ x` everywhere. -/
 theorem ofReal_integral_trace_fderiv_fun_smul_mul_le_iSup [OpensMeasurableSpace E] {u : E → ℝ}
     (hu : LocallyIntegrableOn u Ω μ) {g : E → ℝ} (hg : ContDiff ℝ 1 g) {ρ : E → ℝ} {X : E → E}
     (hX : ContDiff ℝ 1 X) (hXc : HasCompactSupport X) (hXΩ : tsupport X ⊆ Ω)
-    (hρ : ∀ x ∈ tsupport X, LowerSemicontinuousAt ρ x) (hρ0 : ∀ x ∈ tsupport X, 0 < ρ x)
+    (hρ : ∀ x ∈ tsupport X, ∃ m > 0, ∀ᶠ y in 𝓝 x, m ≤ ρ y)
     (hXρ : ∀ x, ‖X x‖ ≤ ρ x) :
     ENNReal.ofReal
         (∫ x, LinearMap.trace ℝ E (fderiv ℝ (fun y => g y • X y) x : E →ₗ[ℝ] E) * u x ∂μ) ≤
@@ -332,7 +338,7 @@ theorem ofReal_integral_trace_fderiv_fun_smul_mul_le_iSup [OpensMeasurableSpace 
         (∫ x, LinearMap.trace ℝ E (fderiv ℝ (fun y => g y • φ y) x : E →ₗ[ℝ] E) * u x ∂μ) := by
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
   obtain ⟨φ, hφρ, hle⟩ := exists_testFunction_norm_le_and_integral_trace_fderiv_fun_smul_mul_le
-    hu hg hX hXc hXΩ hρ hρ0 hXρ (NNReal.coe_pos.2 hε)
+    hu hg hX hXc hXΩ hρ hXρ (NNReal.coe_pos.2 hε)
   calc _ ≤ ENNReal.ofReal
           (∫ x, LinearMap.trace ℝ E (fderiv ℝ (fun y => g y • φ y) x : E →ₗ[ℝ] E) * u x ∂μ) + ε :=
         (ENNReal.ofReal_le_ofReal hle).trans
