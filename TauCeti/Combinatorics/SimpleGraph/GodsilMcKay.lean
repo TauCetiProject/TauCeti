@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
-import TauCeti.Combinatorics.SimpleGraph.AdjMatrix
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import Mathlib.Tactic.LinearCombination
 

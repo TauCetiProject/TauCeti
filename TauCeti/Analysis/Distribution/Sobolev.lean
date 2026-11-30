@@ -46,6 +46,7 @@ the Bessel potential to the Laplacian, with the factor `2π` from Mathlib's Four
   multiplication by a Schwartz function, with the derivatives on the distribution or outside.
 * `TemperedDistribution.besselPotential_eq_id_of_subsingleton`: on a zero-dimensional space every
   Bessel potential is the identity.
+* `TemperedDistribution.besselPotential_injective`: every Bessel potential is injective.
 * `TemperedDistribution.MemSobolev.sum`: `H^{s,p}` is closed under finite sums.
 * `TemperedDistribution.MemSobolev.smul_of_tower`: `H^{s,p}` is closed under scalar
   multiplication by scalars acting through `ℂ`, such as real numbers.
@@ -187,6 +188,11 @@ theorem besselPotential_eq_id_of_subsingleton [Subsingleton E] (s : ℝ) :
     besselPotential E F s = ContinuousLinearMap.id ℂ _ := by
   rw [besselPotential, show (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) = fun _ ↦ 1 from
     funext fun x ↦ by simp [Subsingleton.elim x 0], fourierMultiplierCLM_const, one_smul]
+
+/-- The Bessel potential `J^s` is injective on the tempered distributions, with left inverse
+`J^{-s}`. -/
+theorem besselPotential_injective (s : ℝ) : Function.Injective (besselPotential E F s) :=
+  fun f g h ↦ by simpa using congrArg (besselPotential E F (-s)) h
 
 /-- Fourier multipliers whose symbols have temperate growth commute with the Bessel potentials. -/
 theorem besselPotential_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTemperateGrowth) (s : ℝ)
@@ -445,7 +451,8 @@ theorem MemSobolev.fourierMultiplierCLM_ofReal_of_norm_iteratedFDeriv_le_one_add
     _ ≤ _ := by
         gcongr
         simpa [add_comm, one_div] using
-          TauCeti.norm_sq_add_rpow_div_two_le zero_le_one hξ (neg_nonpos.2 (Nat.cast_nonneg k))
+          TauCeti.norm_sq_add_rpow_div_two_le zero_le_one (norm_ne_zero_iff.2 hξ)
+            (neg_nonpos.2 (Nat.cast_nonneg k))
 
 /-- For `1 < p < ∞`, `H^{s,p}` is contained in `H^{s',p}` whenever `s' ≤ s`. For `p = 2` this is
 `MemSobolev.mono`. -/
