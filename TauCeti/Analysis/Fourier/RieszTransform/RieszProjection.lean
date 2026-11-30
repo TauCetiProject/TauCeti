@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert
 public import Mathlib.Algebra.Star.StarProjection
+public import TauCeti.Analysis.Calculus.IteratedFDeriv.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -34,7 +35,8 @@ Mihlin's condition of every order with constant `1`:
 
 ## References
 
-* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Sections 4.1 and 6.2.
+* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Sections 5.1 and 6.2 (Section 4.1 for
+  the analogue on the circle).
 * E. M. Stein, *Singular Integrals and Differentiability Properties of Functions*, Chapter II, §1
   and Chapter IV, §3.
 -/
@@ -50,38 +52,12 @@ namespace TauCeti
 
 /-! ### The symbol -/
 
-section Indicator
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-omit [NormedSpace ℝ E] in
-/-- Away from `a`, the indicator of `(a, ∞)` is locally constant. -/
-private theorem indicator_Ioi_eventuallyEq {a ξ : ℝ} (hξ : ξ ≠ a) (c : E) :
-    (Ioi a).indicator (fun _ ↦ c) =ᶠ[𝓝 ξ] fun _ ↦ (Ioi a).indicator (fun _ ↦ c) ξ := by
-  rcases hξ.lt_or_gt with hξ | hξ
-  · filter_upwards [Iio_mem_nhds hξ] with x hx
-    rw [indicator_of_notMem (notMem_Ioi.2 hx.le), indicator_of_notMem (notMem_Ioi.2 hξ.le)]
-  · filter_upwards [Ioi_mem_nhds hξ] with x hx
-    rw [indicator_of_mem hx, indicator_of_mem (mem_Ioi.2 hξ)]
-
-/-- The indicator of `(a, ∞)` times a constant is smooth, indeed analytic, away from `a`. -/
-theorem contDiffOn_indicator_Ioi {a : ℝ} (c : E) {n : WithTop ℕ∞} :
-    ContDiffOn ℝ n ((Ioi a).indicator fun _ ↦ c) {a}ᶜ := fun _ hξ ↦
-  (contDiffAt_const.congr_of_eventuallyEq (indicator_Ioi_eventuallyEq hξ c)).contDiffWithinAt
-
-/-- Away from `a`, every derivative of positive order of the indicator of `(a, ∞)` times a
-constant vanishes. -/
-theorem iteratedFDeriv_indicator_Ioi {a : ℝ} (c : E) {k : ℕ} (hk : k ≠ 0) {ξ : ℝ} (hξ : ξ ≠ a) :
-    iteratedFDeriv ℝ k ((Ioi a).indicator fun _ ↦ c) ξ = 0 := by
-  rw [((indicator_Ioi_eventuallyEq hξ c).iteratedFDeriv ℝ k).eq_of_nhds,
-    iteratedFDeriv_const_of_ne hk]
-  rfl
-
 /-- **Mihlin's condition for `1_{(0, ∞)}`.** The indicator of `(0, ∞)` times a constant `c`
 satisfies Mihlin's condition of every order with constant `‖c‖`:
 `‖D^k (c 1_{(0, ∞)}) ξ‖ ≤ ‖c‖ / |ξ| ^ k` for every `k` and every `ξ ≠ 0`. For `c = 1` this is the
 symbol of the Riesz projection. -/
-theorem norm_iteratedFDeriv_indicator_Ioi_le (c : E) (k : ℕ) {ξ : ℝ} (hξ : ξ ≠ 0) :
+theorem norm_iteratedFDeriv_indicator_Ioi_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (c : E) (k : ℕ) {ξ : ℝ} (hξ : ξ ≠ 0) :
     ‖iteratedFDeriv ℝ k ((Ioi (0 : ℝ)).indicator fun _ ↦ c) ξ‖ ≤ ‖c‖ / ‖ξ‖ ^ k := by
   rcases eq_or_ne k 0 with rfl | hk
   · rw [norm_iteratedFDeriv_zero, pow_zero, div_one]
@@ -89,10 +65,8 @@ theorem norm_iteratedFDeriv_indicator_Ioi_le (c : E) (k : ℕ) {ξ : ℝ} (hξ :
   · rw [iteratedFDeriv_indicator_Ioi c hk hξ, norm_zero]
     positivity
 
-end Indicator
-
 /-- The symbol `1_{(0, ∞)}` of the Riesz projection is essentially bounded. -/
-private theorem memLp_indicator_Ioi : MemLp ((Ioi (0 : ℝ)).indicator (1 : ℝ → ℂ)) ∞ volume :=
+private theorem memLp_indicator_Ioi : MemLp ((Ioi (0 : ℝ)).indicator fun _ ↦ (1 : ℂ)) ∞ volume :=
   (memLp_top_const (1 : ℂ)).indicator measurableSet_Ioi.nullMeasurableSet
 
 /-- The symbol `1_{(0, ∞)}` of the Riesz projection, as an element of `L^∞(ℝ)`. -/
@@ -100,7 +74,7 @@ def rieszProjectionSymbolLp : Lp ℂ ∞ (volume : Measure ℝ) :=
   memLp_indicator_Ioi.toLp _
 
 theorem coeFn_rieszProjectionSymbolLp :
-    rieszProjectionSymbolLp =ᵐ[volume] (Ioi (0 : ℝ)).indicator (1 : ℝ → ℂ) :=
+    rieszProjectionSymbolLp =ᵐ[volume] (Ioi (0 : ℝ)).indicator fun _ ↦ (1 : ℂ) :=
   memLp_indicator_Ioi.coeFn_toLp
 
 /-- The symbol of the Riesz projection is real. -/
@@ -128,11 +102,11 @@ theorem norm_rieszProjectionSymbolLp : ‖rieszProjectionSymbolLp‖ = 1 := by
   refine le_antisymm (Lp.norm_le_of_ae_bound_top zero_le_one ?_) ?_
   · filter_upwards [coeFn_rieszProjectionSymbolLp] with ξ hξ
     rw [hξ]
-    exact (norm_indicator_le_norm_self (1 : ℝ → ℂ) ξ).trans_eq norm_one
+    exact (norm_indicator_le_norm_self (fun _ ↦ (1 : ℂ)) ξ).trans_eq norm_one
   -- The symbol is continuous at `ξ = 1`, where it is `1`.
   simpa using Lp.norm_le_norm_top_of_ae_eq_of_continuousAt coeFn_rieszProjectionSymbolLp
-    (((contDiffOn_indicator_Ioi (1 : ℂ) (n := 0)).continuousOn.continuousAt
-      (isOpen_compl_singleton.mem_nhds one_ne_zero)) : ContinuousAt ((Ioi (0 : ℝ)).indicator 1) 1)
+    ((contDiffOn_indicator_Ioi (1 : ℂ) (n := 0)).continuousOn.continuousAt
+      (isOpen_compl_singleton.mem_nhds one_ne_zero))
 
 /-! ### The Riesz projection on `L²` -/
 
@@ -217,10 +191,10 @@ theorem exists_eLpNorm_rieszProjection_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top 
   obtain ⟨C, hC⟩ := exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le
     (V := ℝ) (F := F) (N := 1) (by simp) hp hp_top
   refine ⟨C, fun f ↦ ?_⟩
-  rw [rieszProjection_def]
-  simpa using hC (contDiffOn_indicator_Ioi (1 : ℂ)) (A := 1)
+  have h := hC (contDiffOn_indicator_Ioi (1 : ℂ)) (A := 1)
     (fun k _ ξ hξ ↦ by simpa using norm_iteratedFDeriv_indicator_Ioi_le (1 : ℂ) k hξ)
     _ coeFn_rieszProjectionSymbolLp f
+  rwa [ENNReal.coe_one, mul_one, ← rieszProjection_def] at h
 
 /-- **The Riesz projection is not bounded on `L¹`.** For nonzero `F` there is no constant `C` with
 `‖P₊ f‖₁ ≤ C ‖f‖₁` for every `f ∈ L²(ℝ, F)`: otherwise the Hilbert transform `H = -i (2 P₊ - 1)`
@@ -233,9 +207,8 @@ theorem not_exists_eLpNorm_one_rieszProjection_le [Nontrivial F] :
   refine not_exists_eLpNorm_one_rieszTransform_real_le (F := F) one_ne_zero ⟨2 * C + 1, fun f ↦ ?_⟩
   -- `H f = -i (2 P₊ f - f)`.
   have hH : rieszTransform F (1 : ℝ) f = (-Complex.I) • ((2 : ℂ) • rieszProjection F f - f) := by
-    rw [rieszProjection_eq_smul_add, smul_apply, add_apply, smul_apply, id_apply, smul_smul,
-      mul_inv_cancel₀ two_ne_zero, one_smul, add_sub_cancel_left, smul_smul]
-    simp
+    rw [rieszProjection_eq_smul_add]
+    simp [smul_smul]
   have hae : ⇑(rieszTransform F (1 : ℝ) f) =ᵐ[volume]
       (-Complex.I) • ((2 : ℂ) • ⇑(rieszProjection F f) - ⇑f) := by
     rw [hH]
