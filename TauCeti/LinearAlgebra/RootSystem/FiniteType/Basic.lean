@@ -194,7 +194,8 @@ lemma isGeneralizedCartan (h : IsFiniteType A) : A.IsGeneralizedCartan :=
   let ⟨_, _, hM⟩ := h
   hM.toIsGeneralizedCartan
 
-/-- The symmetrizer of a finite-type matrix, together with its defining properties. -/
+/-- A finite-type matrix admits a positive rational symmetrizer whose symmetrization is positive
+definite (the `ℚ` form of the integer symmetrizer of `Matrix.IsFiniteCartan`). -/
 lemma exists_symmetrizer (h : IsFiniteType A) :
     ∃ d : B → ℚ, (∀ i, 0 < d i) ∧ (Matrix.of fun i j ↦ d i * (A i j : ℚ)).PosDef := by
   let ⟨_, _, hM⟩ := h
