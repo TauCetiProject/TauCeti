@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Invertible
 public import Mathlib.Analysis.Convex.Function
+public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.LinearAlgebra.AffineSpace.Slope
 import Mathlib.Tactic.Linarith
@@ -23,6 +25,10 @@ A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
 The increments of a convex function of one variable over a fixed width `c ≥ 0` increase
 (`ConvexOn.sub_le_sub_of_le`).
+
+A convex function lies below its chords at the midpoint (`ConvexOn.map_midpoint_le`), and its
+values at two complementary points `lineMap p q t` and `lineMap q p t` of a segment add up to at
+most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`).
 
 `StrictConvexOn.comp_affineMap_of_injective` is extracted from the tangent argument adapted
 from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/ContactMeasure.lean#L993).
@@ -98,3 +104,29 @@ theorem ConvexOn.sub_le_sub_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
     _ = slope f t (t + c) := slope_comm f (t + c) t
   simp only [slope_def_field, add_sub_cancel_left] at key
   exact (div_le_div_iff_of_pos_right hc).1 key
+
+/-- A convex function at the midpoint of two points of its domain is at most the midpoint of its
+values there. -/
+theorem ConvexOn.map_midpoint_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β]
+    [Module 𝕜 β] {s : Set E} {f : E → β} (hf : ConvexOn 𝕜 s f) {p q : E} (hp : p ∈ s)
+    (hq : q ∈ s) :
+    f (midpoint 𝕜 p q) ≤ midpoint 𝕜 (f p) (f q) := by
+  have h2 : (0 : 𝕜) ≤ ⅟2 := by rw [invOf_eq_inv]; positivity
+  simpa only [midpoint_eq_smul_add, smul_add] using
+    hf.2 hp hq h2 h2 (by rw [invOf_eq_inv]; norm_num)
+
+/-- The values of a convex function at the two complementary points `lineMap p q t` and
+`lineMap q p t` of a segment of its domain add up to at most the sum of its values at the
+endpoints. -/
+theorem ConvexOn.map_lineMap_add_map_lineMap_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] {s : Set E} {f : E → β} (hf : ConvexOn 𝕜 s f)
+    {p q : E} (hp : p ∈ s) (hq : q ∈ s) {t : 𝕜} (ht : t ∈ Icc 0 1) :
+    f (AffineMap.lineMap p q t) + f (AffineMap.lineMap q p t) ≤ f p + f q := by
+  have h1 := sub_nonneg.2 ht.2
+  rw [AffineMap.lineMap_apply_module, AffineMap.lineMap_apply_module]
+  calc f ((1 - t) • p + t • q) + f ((1 - t) • q + t • p)
+      ≤ ((1 - t) • f p + t • f q) + ((1 - t) • f q + t • f p) :=
+        add_le_add (hf.2 hp hq h1 ht.1 (by ring)) (hf.2 hq hp h1 ht.1 (by ring))
+    _ = f p + f q := by module
