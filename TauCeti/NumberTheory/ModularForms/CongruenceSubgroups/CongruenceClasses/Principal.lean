@@ -14,11 +14,12 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Principal
 /-!
 # Congruence classes of `Γ(N)` with coefficients prime to `6 N`
 
-Let `A` be an abelian group on which multiplication by `6 N` is injective, for instance
-`A = 𝔽_q` with `q ∤ 6 N`. Then every congruence class of `Γ(N)` with values in `A` is zero:
-`H¹_cong(Γ(N), A) = 0`. So, for instance, `H¹_cong(Γ(3), 𝔽₅) = 0`, while ordinary
-`H¹(Γ(3), 𝔽₅)` is not zero; the Ihara-type kernel bounds at principal level, which say that a
-kernel consists of congruence classes, then become injectivity statements.
+Let `A` be an abelian group on which multiplication by `6 N` is injective, for instance a
+finite field `A = 𝔽_q` whose characteristic does not divide `6 N`. Then every congruence class
+of `Γ(N)` with values in `A` is zero: `H¹_cong(Γ(N), A) = 0`. So, for instance,
+`H¹_cong(Γ(3), 𝔽₅) = 0`, while ordinary `H¹(Γ(3), 𝔽₅)` is not zero; the Ihara-type kernel
+bounds at principal level, which say that a kernel consists of congruence classes, then become
+injectivity statements.
 
 The congruence quotients `Γ(N) ⧸ Γ(M)` have no characters with such coefficients. Write `M`
 as a divisor of `N ^ k c` with `c` prime to `N`. Since `γ ≡ 1 mod a` and `d ∣ a` give
@@ -65,8 +66,9 @@ private theorem apply_eq_zero_of_mem_Gamma_mul {N M k c : ℕ} (hN : IsSMulRegul
   exact mul_dvd_mul_right (pow_dvd_pow N k.le_succ) c
 
 /-- **Congruence classes of `Γ(N)` vanish with coefficients prime to `6 N`.** If multiplication
-by `6 N` is injective on `A`, for instance for `A = 𝔽_q` with `q ∤ 6 N`, then every character of
-`Γ(N)` with values in `A` vanishing on some `Γ(N) ∩ Γ(m)`, `m > 0`, is zero. -/
+by `6 N` is injective on `A`, for instance for a finite field `A = 𝔽_q` whose characteristic does
+not divide `6 N`, then every character of `Γ(N)` with values in `A` vanishing on some
+`Γ(N) ∩ Γ(m)`, `m > 0`, is zero. -/
 theorem congruenceClasses_Gamma_eq_bot {R : Type*} [Semiring R] [Module R A] {N : ℕ}
     (hA : IsSMulRegular A (6 * N)) : congruenceClasses (Gamma N) R A = ⊥ := by
   refine eq_bot_iff.mpr fun ψ hψ ↦ (Submodule.mem_bot R).mpr ?_

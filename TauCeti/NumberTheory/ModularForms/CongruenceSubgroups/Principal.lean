@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Factorization.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
 
@@ -148,29 +149,21 @@ theorem pow_mem_Gamma_mul {a d : ℕ} (hd : d ∣ a) {γ : SL(2, ℤ)} (hγ : γ
     (a : ZMod (d * a)) • (Matrix.of X).map (Int.castRingHom _) with hE
   -- modulo `d a`, `γ = 1 + E` with `E² = 0` and `d E = 0`, so `γ ^ d = 1 + d E = 1`
   have hγE :
-      (Int.castRingHom (ZMod (d * a))).mapMatrix (γ : Matrix (Fin 2) (Fin 2) ℤ) = 1 + E := by
+      (SpecialLinearGroup.map (Int.castRingHom (ZMod (d * a))) γ : Matrix (Fin 2) (Fin 2) _) =
+        1 + E := by
     ext i j
-    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, eq_intCast, hE, Matrix.add_apply,
+    simp only [map_apply_coe, Matrix.map_apply, eq_intCast, hE, Matrix.add_apply,
       Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
     rw [eq_add_of_sub_eq' (hX i j)]
     rcases eq_or_ne i j with rfl | h <;> simp [*]
-  have hEE : E * E = 0 := by
-    rw [hE, smul_mul_smul_comm, ← Nat.cast_mul,
+  have hEE : E ^ 2 = 0 := by
+    rw [sq, hE, smul_mul_smul_comm, ← Nat.cast_mul,
       (ZMod.natCast_eq_zero_iff _ _).mpr (Nat.mul_dvd_mul_right hd a), zero_smul]
   have hdE : d • E = 0 := by
     rw [hE, ← Nat.cast_smul_eq_nsmul (ZMod (d * a)), smul_smul, ← Nat.cast_mul,
       ZMod.natCast_self, zero_smul]
-  have hpow : ∀ n : ℕ, (1 + E) ^ n = 1 + n • E := fun n ↦ by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ, ih, mul_add, add_mul, add_mul, one_mul, mul_one, one_mul, smul_mul_assoc, hEE,
-        smul_zero, add_zero, succ_nsmul]
-      abel
   refine Gamma_mem'.mpr (Subtype.ext ?_)
-  rw [Matrix.SpecialLinearGroup.map_apply_coe, Matrix.SpecialLinearGroup.coe_pow,
-    ← RingHom.mapMatrix_apply, map_pow, hγE, hpow, hdE, add_zero,
-    Matrix.SpecialLinearGroup.coe_one]
+  simp only [map_pow, coe_pow, hγE, TauCeti.one_add_pow_of_sq_eq_zero hEE, hdE, add_zero, coe_one]
 
 /-- Iterating `pow_mem_Gamma_mul`: if `γ ≡ 1 mod N c`, then `γ ^ (N ^ k) ≡ 1 mod N ^ (k + 1) c`. -/
 theorem pow_pow_mem_Gamma_pow_mul {N c : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma (N * c)) (k : ℕ) :
@@ -178,8 +171,9 @@ theorem pow_pow_mem_Gamma_pow_mul {N c : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Ga
   induction k with
   | zero => simpa using hγ
   | succ k ih =>
-    have h := pow_mem_Gamma_mul (Dvd.dvd.mul_right (dvd_pow_self N k.succ_ne_zero) c) ih
-    rwa [← pow_mul, ← pow_succ, ← mul_assoc, ← pow_succ'] at h
+    rw [pow_succ N k, pow_mul]
+    convert pow_mem_Gamma_mul (Dvd.dvd.mul_right (dvd_pow_self N k.add_one_ne_zero) c) ih using 2
+    ring
 
 /-! ### Order obstructions in `SL₂(ℤ)` -/
 
