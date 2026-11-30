@@ -99,12 +99,11 @@ theorem _root_.TauCeti.projectivization_subsingleton_iff_rank_le_one :
     by_cases hv : v = 0
     · exact ⟨0, by rw [hv, zero_smul]⟩
     exact (mk_eq_mk_iff' K _ _ hv hv₀).1 (Subsingleton.elim _ _)
-  obtain ⟨v₀, hv₀⟩ := rank_le_one_iff.1 h
-  have htop : ∀ p : Projectivization K V, p.submodule = ⊤ := fun p ↦ by
-    obtain ⟨a, ha⟩ := hv₀ p.rep
-    have ha0 : a ≠ 0 := left_ne_zero_of_smul (ha ▸ p.rep_ne_zero : a • v₀ ≠ 0)
-    rw [submodule_eq, ← ha, Submodule.span_singleton_smul_eq (IsUnit.mk0 a ha0),
-      (Submodule.span_singleton_eq_top_iff K v₀).2 hv₀]
+  have : FiniteDimensional K V := Module.rank_lt_aleph0_iff.1 (h.trans_lt Cardinal.one_lt_aleph0)
+  have htop (p : Projectivization K V) : p.submodule = ⊤ :=
+    Submodule.eq_of_le_of_finrank_le le_top <| by
+      rw [finrank_top, p.finrank_submodule]
+      exact Module.finrank_le_of_rank_le (by exact_mod_cast h)
   exact ⟨fun x y ↦ submodule_injective ((htop x).trans (htop y).symm)⟩
 
 variable {K} in
