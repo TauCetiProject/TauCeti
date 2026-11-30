@@ -25,17 +25,17 @@ public section
 
 open CategoryTheory IsLocalRing
 
-universe u
+universe u v
 
 namespace TauCeti.ExactStructure.FiniteResolution
 
 variable {R : Type u} [CommRing R] [IsLocalRing R]
-  {P : ObjectProperty (ModuleCat.{u} R)} {M : ModuleCat.{u} R}
+  {P : ObjectProperty (ModuleCat.{v} R)} {M : ModuleCat.{v} R}
 
 /-- If the first `j` resolving terms have depth at least `d`, the `j`-th syzygy has depth
 at least `min d (depth M + j)`, by the depth lemma (Stacks, Tag 00LX). -/
-theorem inf_depth_add_le_depth_syzygy
-    (r : (ExactStructure.abelian (ModuleCat.{u} R)).FiniteResolution P M)
+theorem inf_depth_add_le_depth_syzygy [Small.{v} R]
+    (r : (ExactStructure.abelian (ModuleCat.{v} R)).FiniteResolution P M)
     {j : ℕ} {d : ℕ∞}
     (hterm : ∀ i < j, d ≤ depth (r.term i)) :
     d ⊓ (depth M + j) ≤ depth (r.syzygy j) := by
@@ -71,8 +71,8 @@ theorem inf_depth_add_le_depth_syzygy
 /-- If the first `j` resolving terms are finite free, the `j`-th syzygy has depth at least
 `min (depth R) (depth M + j)`. For `j ≤ r.length` the final syzygy need not be free;
 no nonzero hypothesis is needed. -/
-theorem inf_depth_add_le_depth_syzygy_of_free
-    (r : (ExactStructure.abelian (ModuleCat.{u} R)).FiniteResolution P M)
+theorem inf_depth_add_le_depth_syzygy_of_free [Small.{v} R]
+    (r : (ExactStructure.abelian (ModuleCat.{v} R)).FiniteResolution P M)
     {j : ℕ}
     (hterm : ∀ i < j, Module.Finite R (r.term i) ∧ Module.Free R (r.term i)) :
     depth (ModuleCat.of R R) ⊓ (depth M + j) ≤ depth (r.syzygy j) := by
