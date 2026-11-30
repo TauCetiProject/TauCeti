@@ -16,19 +16,21 @@ This supplies composite bounds without requiring topologies on the modules or di
 the seminorm families.
 
 If every `𝕜`-seminorm on a topological additive group whose composites with a family of maps are
-continuous is itself continuous, then the same holds for every `𝕜`-linear map into a polynormable
-`𝕜`-space (`TauCeti.continuous_of_continuous_comp_seminorm`).
+continuous is itself continuous, then the same holds for every `σ`-semilinear map into a
+polynormable `𝕜₂`-space, for a seminormed ring `𝕜` and an isometric `σ : 𝕜 →+* 𝕜₂`
+(`TauCeti.continuous_of_continuous_comp_seminorm`).
 
 In a complete space whose topology is given by a family of seminorms, a series converges as soon
 as it is absolutely summable for every seminorm of the family
-(`WithSeminorms.summable_of_summable_seminorm`), and a continuous seminorm of its sum is at most
-the sum of the seminorms of its terms (`Seminorm.map_tsum_le`). These are the locally convex
-analogues of `Summable.of_norm` and `norm_tsum_le_tsum_norm`.
+(`WithSeminorms.summable_of_summable_seminorm`). This is the locally convex analogue of
+`Summable.of_norm`; the bound on a seminorm of the sum is `TauCeti.map_tsum_le`, in
+`TauCeti.Analysis.Normed.Group.Seminorm`.
 
 For an arbitrary family of seminorms, a sequence is Cauchy if and only if it is Cauchy for every
 seminorm of the family (`WithSeminorms.cauchySeq_iff`). For a countable family the uniformity is
 countably generated, so the space is complete if and only if every sequence that is Cauchy for
-each seminorm converges (`WithSeminorms.completeSpace_iff`).
+each seminorm converges (`WithSeminorms.completeSpace_iff`). Likewise, convergence is convergence
+to `0` of every seminorm of the difference (`WithSeminorms.tendsto_nhds_iff_tendsto_zero`).
 -/
 
 public section
@@ -60,21 +62,18 @@ theorem IsBounded.comp {p : ι → Seminorm 𝕜 E} {q : ι' → Seminorm 𝕜�
     _ ≤ C • (D • t.sup p) := IsOrderedSMul.smul_le_smul_left _ _ ht C
     _ = _ := (mul_smul C D (t.sup p)).symm
 
-/-- A continuous seminorm of the sum of a series is at most the sum of the seminorms of its
-terms, provided that the series of seminorms converges. -/
-theorem map_tsum_le {𝕜 E β : Type*} [SeminormedRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    [TopologicalSpace E] {q : Seminorm 𝕜 E} (hq : Continuous q) {f : β → E}
-    (hqf : Summable fun b ↦ q (f b)) : q (∑' b, f b) ≤ ∑' b, q (f b) := by
-  by_cases hf : Summable f
-  · exact le_of_tendsto' ((hq.tendsto _).comp hf.hasSum) fun s ↦
-      (Finset.le_sum_of_subadditive q (map_zero q).le (map_add_le_add q) s f).trans
-        (hqf.sum_le_tsum s fun b _ ↦ apply_nonneg q (f b))
-  · rw [tsum_eq_zero_of_not_summable hf, map_zero]
-    exact tsum_nonneg fun b ↦ apply_nonneg q (f b)
-
 end Seminorm
 
 namespace WithSeminorms
+
+/-- In a space whose topology is induced by a family of seminorms, `u` tends to `y₀` if and only
+if every seminorm of `u - y₀` tends to `0`. -/
+theorem tendsto_nhds_iff_tendsto_zero {𝕜 E ι F : Type*} [NormedField 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] {p : SeminormFamily 𝕜 E ι} (hp : WithSeminorms p)
+    {u : F → E} {f : Filter F} {y₀ : E} :
+    Tendsto u f (𝓝 y₀) ↔ ∀ i, Tendsto (fun x ↦ p i (u x - y₀)) f (𝓝 0) := by
+  simp only [hp.tendsto_nhds, Metric.tendsto_nhds, Real.dist_0_eq_abs,
+    abs_of_nonneg (apply_nonneg _ _)]
 
 variable {𝕜 E ι β : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [UniformSpace E] [IsUniformAddGroup E] {p : SeminormFamily 𝕜 E ι}
@@ -134,16 +133,25 @@ end WithSeminorms
 namespace TauCeti
 
 /-- If every `𝕜`-seminorm on a topological additive group `L` whose composites with a family of
-maps `f i : E i → L` are continuous is itself continuous, then the same holds for every `𝕜`-linear
-map `L →ₗ[𝕜] F` into a polynormable `𝕜`-space `F`. -/
-theorem continuous_of_continuous_comp_seminorm {𝕜 ι L F : Type*} [NormedField 𝕜]
+maps `f i : E i → L` are continuous is itself continuous, then the same holds for every
+`σ`-semilinear map `L →ₛₗ[σ] F` into a polynormable `𝕜₂`-space `F`, where `𝕜` is any seminormed
+ring and `σ : 𝕜 →+* 𝕜₂` is isometric. -/
+theorem continuous_of_continuous_comp_seminorm {𝕜 𝕜₂ ι L F : Type*} [SeminormedRing 𝕜]
+    [NormedField 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ]
     {E : ι → Type*} [∀ i, TopologicalSpace (E i)]
     [AddCommGroup L] [Module 𝕜 L] [TopologicalSpace L] [IsTopologicalAddGroup L]
-    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [PolynormableSpace 𝕜 F]
+    [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [PolynormableSpace 𝕜₂ F]
     {f : ∀ i, E i → L}
     (hsem : ∀ q : Seminorm 𝕜 L, (∀ i, Continuous (q ∘ f i)) → Continuous q)
-    (ψ : L →ₗ[𝕜] F) (hψ : ∀ i, Continuous (ψ ∘ f i)) : Continuous ψ :=
-  (PolynormableSpace.withSeminorms 𝕜 F).continuous_of_continuous_comp ψ fun q ↦
-    hsem (q.val.comp ψ) fun i ↦ q.property.comp (hψ i)
+    (ψ : L →ₛₗ[σ] F) (hψ : ∀ i, Continuous (ψ ∘ f i)) : Continuous ψ := by
+  have hF := PolynormableSpace.withSeminorms 𝕜₂ F
+  have : IsTopologicalAddGroup F := hF.isTopologicalAddGroup
+  refine continuous_of_continuousAt_zero ψ ?_
+  simp_rw [ContinuousAt, map_zero, hF.tendsto_nhds, sub_zero]
+  intro q ε hε
+  -- Each continuous seminorm of `F` pulls back along `ψ` to a seminorm that `hsem` makes
+  -- continuous.
+  have hq := hsem (q.val.comp ψ) fun i ↦ q.property.comp (hψ i)
+  exact hq.continuousAt.eventually (gt_mem_nhds (by simpa using hε))
 
 end TauCeti

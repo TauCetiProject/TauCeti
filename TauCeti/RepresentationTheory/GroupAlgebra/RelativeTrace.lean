@@ -13,7 +13,7 @@ public import TauCeti.GroupTheory.DoubleCoset.Finite
 public import TauCeti.GroupTheory.Index.Basic
 public import Mathlib.GroupTheory.Sylow
 public import TauCeti.RepresentationTheory.RelativeNorm
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.Coset.Basic
@@ -25,7 +25,8 @@ import TauCeti.GroupTheory.DoubleCoset.Cover
 A group `G` acts on its group algebra `R[G]` by conjugation, `x ↦ g x g⁻¹`
 (`TauCeti.conjRepresentation`). For a subgroup `H ≤ G` the fixed points `R[G]^H` form a
 subalgebra, the centralizer of the image of `H` (`TauCeti.conjInvariants`). The centre of `R[G]`
-is contained in every `R[G]^H`, and it is `R[G]^G`; the trivial subgroup fixes all of `R[G]`.
+is contained in every `R[G]^H`, and it is `R[G]^G`, a commutative ring; the trivial subgroup
+fixes all of `R[G]`.
 
 For subgroups `Q ≤ P` with `Q` of finite index in `P`, the **relative trace**
 `Tr_Q^P : R[G]^Q → R[G]^P` sends `a` to `∑_{x ∈ P/Q} x a x⁻¹` (`TauCeti.relTrace`). It is the
@@ -70,6 +71,7 @@ are described through them.
   `R[G]^1 = R[G]`.
 * `TauCeti.mem_conjInvariants_closure_iff`: `R[G]^{⟨S⟩}` is the centralizer of `S`.
 * `TauCeti.relTrace_apply_eq_sum_of_bijective`: `Tr_Q^P(a) = ∑ᵢ sᵢ a sᵢ⁻¹` for every transversal.
+* `TauCeti.coe_relTrace_bot_top`: `Tr_1^G(a) = ∑_{g ∈ G} g a g⁻¹` for a finite group `G`.
 * `TauCeti.relTrace_self`, `TauCeti.relTrace_apply_of_mem`: `Tr_P^P = id`, and
   `Tr_Q^P(a) = |P : Q| a` for `a ∈ R[G]^P`.
 * `TauCeti.relTrace_relTrace`: transitivity `Tr_Q^P ∘ Tr_S^Q = Tr_S^P`.
@@ -84,6 +86,8 @@ are described through them.
 * `TauCeti.conjInvariantsEquiv_relTrace`: `g Tr_Q^P(a) g⁻¹ = Tr_{gQg⁻¹}^{gPg⁻¹}(g a g⁻¹)`.
 * `TauCeti.mem_relTraceIdeal_conj`: a central element that is a trace from `P` is a trace from
   every conjugate `gPg⁻¹`.
+* `TauCeti.mapDomainRingHom_subtype_relTrace_top`: for `D ≤ N ≤ G`, pushing the trace
+  `Tr_{D ∩ N}^N(a)` of `R[N]` forward to `R[G]` gives the trace `Tr_D^N` computed in `R[G]`.
 * `TauCeti.inclusion_relTrace_eq_sum_relTrace_conj`,
   `TauCeti.inclusion_relTrace_eq_sum_doubleCoset`: the Mackey formula
   `Tr_Q^P(a) = ∑_{TxQ} Tr_{T ∩ xQx⁻¹}^T(x a x⁻¹)` in `R[G]^T` for `T ≤ P`, over any system of
@@ -153,6 +157,13 @@ theorem conjRepresentation_apply_eq_mul (g : G) (x : MonoidAlgebra R G) :
     conjRepresentation R G g x = of R G g * x * of R G g⁻¹ := by
   ext h
   simp [of_apply, coeff_single_mul_apply, coeff_mul_single_apply, mul_assoc]
+
+/-- Summing the conjugates `g x g⁻¹` over a finite group gives the sum of the conjugates
+`g⁻¹ x g`, reindexed by `g ↦ g⁻¹`. -/
+theorem sum_conjRepresentation_eq_sum_inv_mul_mul [Fintype G] (x : MonoidAlgebra R G) :
+    ∑ g : G, conjRepresentation R G g x = ∑ g : G, of R G g⁻¹ * x * of R G g := by
+  refine Fintype.sum_equiv (Equiv.inv G) _ _ fun g => ?_
+  rw [conjRepresentation_apply_eq_mul, Equiv.inv_apply, inv_inv]
 
 /-- Conjugation by `g` is multiplicative. -/
 theorem conjRepresentation_mul (g : G) (x y : MonoidAlgebra R G) :
@@ -249,6 +260,15 @@ theorem conjInvariants_top :
   | add y z hy hz => rw [add_mul, mul_add, hy, hz]
   | smul r y hy => rw [smul_mul_assoc, mul_smul_comm, hy]
 
+/-- The centre `R[G]^G` is a commutative semiring. -/
+noncomputable instance instCommSemiringConjInvariantsTop :
+    CommSemiring (conjInvariants R (⊤ : Subgroup G)) :=
+  { (inferInstance : Semiring (conjInvariants R (⊤ : Subgroup G))) with
+    mul_comm x y := Subtype.ext <| by
+      have hy : (y : MonoidAlgebra R G) ∈ Subalgebra.center R (MonoidAlgebra R G) := by
+        rw [← conjInvariants_top]; exact y.property
+      exact Subalgebra.mem_center_iff.1 hy x }
+
 /-- The trivial subgroup fixes all of `R[G]`. -/
 @[simp]
 theorem conjInvariants_bot : conjInvariants R (⊥ : Subgroup G) = ⊤ :=
@@ -288,6 +308,12 @@ theorem conjInvariants_toSubmodule {G : Type*} [Group G] (H : Subgroup G) :
   ext x
   rw [Subalgebra.mem_toSubmodule, mem_conjInvariants_iff, Representation.mem_invariants]
   exact ⟨fun hx h => hx h h.property, fun hx h hh => hx ⟨h, hh⟩⟩
+
+/-- The centre `R[G]^G` is a commutative ring. -/
+noncomputable instance instCommRingConjInvariantsTop {G : Type*} [Group G] :
+    CommRing (conjInvariants R (⊤ : Subgroup G)) :=
+  { (inferInstance : CommSemiring (conjInvariants R (⊤ : Subgroup G))),
+    (inferInstance : Ring (conjInvariants R (⊤ : Subgroup G))) with }
 
 end Ring
 
@@ -344,6 +370,18 @@ theorem relTrace_apply_eq_sum_of_bijective {ι : Type*} [Fintype ι] (s : ι →
   rw [← mul_inv_cancel_left ((e i).out : P) (s i), Subgroup.coe_mul, map_mul,
     mul_apply_eq_comp, hfix]
 
+/-- The relative trace from the trivial subgroup to the whole of a finite group `G` is the sum of
+all conjugates: `Tr_1^G(a) = ∑_{g ∈ G} g a g⁻¹`. -/
+theorem coe_relTrace_bot_top [Fintype G] (a : conjInvariants R (⊥ : Subgroup G)) :
+    (relTrace R ⊥ ⊤ a : MonoidAlgebra R G) = ∑ g : G, conjRepresentation R G g a := by
+  refine relTrace_apply_eq_sum_of_bijective (fun g => ⟨g, Subgroup.mem_top g⟩)
+    ⟨fun g h hgh => ?_, fun q => ?_⟩ a
+  · have := QuotientGroup.leftRel_apply.1 (Quotient.exact hgh)
+    rw [Subgroup.mem_subgroupOf, Subgroup.mem_bot] at this
+    simpa [inv_mul_eq_one] using this
+  · induction q using QuotientGroup.induction_on with
+    | H x => exact ⟨x, rfl⟩
+
 /-- On `P`-fixed elements, the relative trace is multiplication by the index `|P : Q|`. -/
 theorem relTrace_apply_of_mem {a : conjInvariants R Q} (ha : (a : MonoidAlgebra R G) ∈
     conjInvariants R P) : (relTrace R Q P a : MonoidAlgebra R G) = (Q.subgroupOf P).index • a :=
@@ -356,18 +394,33 @@ theorem relTrace_bot_apply [Fintype P] (a : conjInvariants R (⊥ : Subgroup G))
   refine relTrace_apply_eq_sum_of_bijective id ⟨fun g h hgh => ?_, QuotientGroup.mk_surjective⟩ a
   rwa [QuotientGroup.eq, Subgroup.bot_subgroupOf, Subgroup.mem_bot, inv_mul_eq_one] at hgh
 
+/-- The coefficient of `Tr_Q^P(a)` at `c` is `∑_{xQ ∈ P/Q} a(x⁻¹ c x)`, the summand evaluated at
+the chosen representatives. -/
+theorem coeff_relTrace (a : conjInvariants R Q) (c : G) :
+    (relTrace R Q P a : MonoidAlgebra R G).coeff c =
+      ∑ q : P ⧸ Q.subgroupOf P, (a : MonoidAlgebra R G).coeff ((q.out : G)⁻¹ * c * q.out) := by
+  rw [coe_relTrace, coeff_sum]
+  simp only [Finsupp.finsetSum_apply, coeff_conjRepresentation]
+
 /-- The coefficient of `Tr_Q^P(a)` at an element of `C_G(P)` is `|P : Q|` times that of `a`. -/
 theorem coeff_relTrace_of_mem_centralizer (a : conjInvariants R Q) {c : G}
     (hc : c ∈ Subgroup.centralizer (P : Set G)) :
     (relTrace R Q P a : MonoidAlgebra R G).coeff c =
       (Q.subgroupOf P).index • (a : MonoidAlgebra R G).coeff c := by
   classical
-  rw [coe_relTrace, coeff_sum]
-  simp only [Finsupp.finsetSum_apply, coeff_conjRepresentation]
-  have hconj (q : P) : (q : G)⁻¹ * c * q = c := by
-    rw [mul_assoc, ← Subgroup.mem_centralizer_iff.1 hc q q.property, inv_mul_cancel_left]
+  rw [coeff_relTrace]
+  have hconj (q : P) : (q : G)⁻¹ * c * q = c :=
+    Commute.inv_mul_cancel (Subgroup.mem_centralizer_iff.1 hc q q.property)
   simp only [hconj, Finset.sum_const, Finset.card_univ, Subgroup.index_eq_card,
     Fintype.card_eq_nat_card]
+
+/-- The coefficient of `x a x⁻¹` at `c`, for `a ∈ R[G]^Q`, only depends on the coset `xQ`. -/
+theorem coeff_inv_mul_mul_eq_of_inv_mul_mem (a : conjInvariants R Q) (c : G) {x y : G}
+    (hxy : x⁻¹ * y ∈ Q) :
+    (a : MonoidAlgebra R G).coeff (x⁻¹ * c * x) = (a : MonoidAlgebra R G).coeff (y⁻¹ * c * y) := by
+  rw [← mem_conjInvariants_iff_coeff.1 a.property _ (Q.inv_mem hxy) (x⁻¹ * c * x)]
+  congr 1
+  group
 
 variable (hQP : Q ≤ P)
 
@@ -467,6 +520,13 @@ theorem relTraceIdeal_mono (hSQ : S ≤ Q) [(S.subgroupOf Q).FiniteIndex]
     relTraceIdeal R (hSQ.trans hQP) ≤ relTraceIdeal R hQP := by
   rintro _ ⟨a, rfl⟩
   exact ⟨relTrace R S Q a, relTrace_relTrace hSQ hQP a⟩
+
+/-- `R[G]^P_Q` depends on `Q` only through its value: for `Q = Q'`, `R[G]^P_Q = R[G]^P_{Q'}`. -/
+theorem relTraceIdeal_congr {Q' : Subgroup G} (h : Q = Q') (hQ'P : Q' ≤ P)
+    [(Q'.subgroupOf P).FiniteIndex] :
+    relTraceIdeal R hQP = relTraceIdeal R hQ'P := by
+  subst h
+  rfl
 
 end RelTrace
 
@@ -598,6 +658,58 @@ theorem inclusion_relTrace_eq_sum_doubleCoset {T Q P : Subgroup G} [(Q.subgroupO
     (fun _ hy => Subgroup.existsUnique_mem_doubleCoset_out hTP hy) a
 
 end Conj
+
+section MapDomain
+
+variable {R : Type*} [CommSemiring R] {H G : Type*} [Group H] [Group G]
+
+/-- Pushing forward along a group homomorphism `f : H →* G` intertwines conjugation by `h ∈ H`
+with conjugation by `f h`. -/
+theorem mapDomainRingHom_conjRepresentation (f : H →* G) (h : H) (x : MonoidAlgebra R H) :
+    mapDomainRingHom R f (conjRepresentation R H h x) =
+      conjRepresentation R G (f h) (mapDomainRingHom R f x) := by
+  rw [conjRepresentation_apply_eq_mul, conjRepresentation_apply_eq_mul, map_mul, map_mul]
+  simp
+
+variable {N : Subgroup G}
+
+/-- Pushing forward along `N ≤ G` carries `R[N]^{D ∩ N}` into `R[G]^D` for `D ≤ N`. -/
+theorem mapDomainRingHom_subtype_mem_conjInvariants {D : Subgroup G} (hDN : D ≤ N)
+    {x : MonoidAlgebra R N} (hx : x ∈ conjInvariants R (D.subgroupOf N)) :
+    mapDomainRingHom R N.subtype x ∈ conjInvariants R D := by
+  rw [mem_conjInvariants_iff] at hx ⊢
+  intro g hg
+  have := mapDomainRingHom_conjRepresentation (R := R) N.subtype ⟨g, hDN hg⟩ x
+  rw [hx _ (Subgroup.mem_subgroupOf.2 hg)] at this
+  exact this.symm
+
+/-- **Pushing a trace forward along `N ≤ G`.** For `D ≤ N`, the image in `R[G]` of the trace
+`Tr_{D ∩ N}^N(a)` computed in `R[N]` is the trace `Tr_D^N` of the image of `a`, computed in
+`R[G]`. -/
+theorem mapDomainRingHom_subtype_relTrace_top [Finite N] {D : Subgroup G} (hDN : D ≤ N)
+    (a : conjInvariants R (D.subgroupOf N)) :
+    mapDomainRingHom R N.subtype (relTrace R (D.subgroupOf N) ⊤ a : MonoidAlgebra R N) =
+      (relTrace R D N ⟨mapDomainRingHom R N.subtype a,
+        mapDomainRingHom_subtype_mem_conjInvariants hDN a.property⟩ : MonoidAlgebra R G) := by
+  classical
+  have := Fintype.ofFinite (N ⧸ D.subgroupOf N)
+  rw [relTrace_apply_eq_sum_of_bijective (fun q : N ⧸ D.subgroupOf N ↦ q.out)
+      ⟨fun q r h ↦ by simpa using h, fun q ↦ ⟨q, by simp⟩⟩,
+    relTrace_apply_eq_sum_of_bijective
+      (fun q : N ⧸ D.subgroupOf N ↦ (⟨q.out, Subgroup.mem_top _⟩ : (⊤ : Subgroup N))) ?_, map_sum]
+  · exact Finset.sum_congr rfl fun q _ ↦
+      mapDomainRingHom_conjRepresentation N.subtype q.out (a : MonoidAlgebra R N)
+  refine ⟨fun q r h ↦ ?_, fun x ↦ ?_⟩
+  · rw [← q.out_eq', ← r.out_eq', QuotientGroup.eq]
+    simpa [QuotientGroup.eq, Subgroup.mem_subgroupOf] using h
+  · induction x using QuotientGroup.induction_on with
+    | H y =>
+      refine ⟨QuotientGroup.mk (y : N), ?_⟩
+      rw [QuotientGroup.eq, Subgroup.mem_subgroupOf]
+      exact QuotientGroup.eq.1 (QuotientGroup.out_eq' (QuotientGroup.mk (s := D.subgroupOf N)
+        (y : N)))
+
+end MapDomain
 
 section OrbitSum
 

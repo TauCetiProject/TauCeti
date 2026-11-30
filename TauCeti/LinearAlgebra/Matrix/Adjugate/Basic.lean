@@ -21,7 +21,8 @@ determinant trick behind the Cayley–Hamilton and Nakayama arguments for finite
 
 It also identifies the adjugate of a matrix `A` with a right inverse `B` as `det A • B`
 (`Matrix.adjugate_eq_det_smul_of_mul_eq_one`); for a unitary matrix, `B` is the conjugate
-transpose.
+transpose. Consequently the adjugate commutes with conjugation by an invertible matrix:
+`adj (P * A * Q) = P * adj A * Q` when `P * Q = 1` (`Matrix.adjugate_mul_mul_of_mul_eq_one`).
 
 The same identity shows that if `A * B = c • 1` for a left-regular scalar `c`, then `det A` and
 `det B` are left-regular (`Matrix.isLeftRegular_det_left_of_mul_eq_smul_one`,
@@ -32,13 +33,17 @@ In particular, such scalar quasi-inverses commute: `A * B = c • 1 ↔ B * A = 
 a form with its `c`-scaled dual, whose Gram matrix is `c` times the inverse Gram matrix. Such
 inverses up to `c` are transported by congruence: if `B₁ = Pᵀ * B₂ * P` where `P` has a right
 inverse `P'`, and `B₁ * D₁ = B₂ * D₂ = c • 1`, then `D₁ = P' * D₂ * P'ᵀ`
-(`Matrix.mul_mul_transpose_eq_of_mul_eq_smul_one`).
+(`Matrix.mul_mul_transpose_eq_of_mul_eq_smul_one`), and they transport along ring homomorphisms
+(`Matrix.map_mul_eq_smul_one`, `Matrix.map_mul_eq_smul_one_iff`).
 
 Cramer's rule expresses the determinant of `A` with one row or one column replaced through the
 adjugate. Summing over the replaced row, or over the replaced column, gives in both cases
 `trace (adj A * B)` (`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
 `Matrix.sum_det_updateCol_eq_trace_adjugate_mul`): Jacobi's formula for the derivative of `det` at
 `A` in the direction `B`, read row by row or column by column.
+
+For a matrix indexed by `Fin (n + 1)`, the corner entry of the adjugate is the leading principal
+minor of order `n` (`Matrix.adjugate_last_last_eq_det_submatrix_castSucc`).
 -/
 
 public section
@@ -64,6 +69,17 @@ theorem adjugate_eq_det_smul_of_mul_eq_one {n : Type*} [Fintype n] [DecidableEq 
     {A B : Matrix n n R} (h : A * B = 1) : A.adjugate = A.det • B := by
   rw [← Matrix.mul_one A.adjugate, ← h, ← Matrix.mul_assoc, adjugate_mul, Matrix.smul_mul,
     Matrix.one_mul]
+
+/-- **The adjugate commutes with conjugation.** If `P * Q = 1`, then the adjugate of `P * A * Q`
+is `P * adj A * Q`. For a unitary `P`, `Q` is the conjugate transpose. -/
+theorem adjugate_mul_mul_of_mul_eq_one {n : Type*} [Fintype n] [DecidableEq n]
+    {P Q : Matrix n n R} (h : P * Q = 1) (A : Matrix n n R) :
+    (P * A * Q).adjugate = P * A.adjugate * Q := by
+  have h' : Q * P = 1 := mul_eq_one_comm.1 h
+  -- `adj Q = det Q • P` and `adj P = det P • Q`, and `det Q * det P = det (Q * P) = 1`.
+  rw [adjugate_mul_distrib, adjugate_mul_distrib, adjugate_eq_det_smul_of_mul_eq_one h,
+    adjugate_eq_det_smul_of_mul_eq_one h', Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul,
+    smul_smul, ← det_mul, h', det_one, one_smul, Matrix.mul_assoc]
 
 /-- **The determinant trick.** If a family `v` of elements of a module satisfies the linear
 relations `∑ⱼ A i j • v j = 0` for every `i`, then `det A` kills every member of the family. -/
@@ -160,5 +176,39 @@ theorem sum_det_updateCol_eq_trace_adjugate_mul {n : Type*} [Fintype n] [Decidab
     (A B : Matrix n n R) : ∑ j, (A.updateCol j fun i ↦ B i j).det = (adjugate A * B).trace := by
   simp only [← cramer_apply, cramer_eq_adjugate_mulVec, trace, diag_apply, Matrix.mul_apply, mulVec,
     dotProduct]
+
+/-- The corner entry of the adjugate of a matrix indexed by `Fin (n + 1)` is its leading principal
+minor of order `n`. -/
+theorem adjugate_last_last_eq_det_submatrix_castSucc {n : ℕ}
+    (Z : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
+    Z.adjugate (Fin.last n) (Fin.last n) = (Z.submatrix Fin.castSucc Fin.castSucc).det := by
+  simp [adjugate_fin_succ_eq_det_submatrix, ← two_mul, pow_mul]
+
+end Matrix
+
+namespace Matrix
+
+/-- Mapping a scalar multiple of the identity matrix along a ring homomorphism `f : R →+* S`
+gives `(f a) • 1`. -/
+theorem map_smul_one {n R S : Type*} [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) (a : R) :
+    (a • (1 : Matrix n n R)).map f = f a • (1 : Matrix n n S) := by
+  rw [Matrix.map_smul' _ _ _ (map_mul f), Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- Mapping both factors of `M * J = a • 1` along a ring homomorphism `f : R →+* S` gives
+`M.map f * J.map f = f a • 1`. -/
+theorem map_mul_eq_smul_one {n R S : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] (f : R →+* S) {M J : Matrix n n R} {a : R}
+    (h : M * J = a • 1) : M.map f * J.map f = f a • 1 := by
+  rw [← Matrix.map_mul, h, Matrix.map_smul_one]
+
+/-- Along an injective ring homomorphism `f : R →+* S`, `M * J = a • 1` is equivalent to
+`M.map f * J.map f = f a • 1`. -/
+theorem map_mul_eq_smul_one_iff {n R S : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring R] [NonAssocSemiring S] {f : R →+* S} (hf : Function.Injective f)
+    (M J : Matrix n n R) (a : R) :
+    M.map f * J.map f = f a • 1 ↔ M * J = a • 1 :=
+  ⟨fun h ↦ Matrix.map_injective hf <| by dsimp only; rw [Matrix.map_mul, h, Matrix.map_smul_one],
+   map_mul_eq_smul_one f⟩
 
 end Matrix

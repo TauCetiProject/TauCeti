@@ -7,6 +7,8 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Algebra.BigOperators.GroupWithZero.Units
+import TauCeti.Data.ZMod.Pow
 
 /-!
 # Primitive additive characters
@@ -26,8 +28,13 @@ these are the only primitive shifts: Mathlib's `AddChar.not_isPrimitive_mulShift
 nonunits. This is what identifies the primitive characters among the shifts of one primitive
 character.
 
+For Mathlib's character `AddChar.zmodChar n hζ : i ↦ ζ ^ i` of `ZMod n`, this file also records
+that its order, as a monoid hom out of `Multiplicative (ZMod n)`, is the order of `ζ`.
+
 ## Main results
 
+* `AddChar.orderOf_toMonoidHom_zmodChar`: the character `i ↦ ζ ^ i` of `ZMod n` has the order of
+  `ζ`.
 * `AddChar.IsPrimitive.ne_one`: a primitive additive character on a nontrivial ring is
   nontrivial.
 * `AddChar.IsPrimitive.mulShift_eq_one_iff`: the shift of a primitive character by `a` is
@@ -75,6 +82,16 @@ theorem IsPrimitive.isPrimitive_mulShift_iff [Finite R] (hψ : ψ.IsPrimitive) {
 
 end Shift
 
+/-- The character `i ↦ ζ ^ i` of `ZMod n` (`AddChar.zmodChar`), as a monoid hom out of
+`Multiplicative (ZMod n)`, has the same order as `ζ`. -/
+theorem orderOf_toMonoidHom_zmodChar {C : Type*} [CommMonoid C] {n : ℕ} [NeZero n] {ζ : C}
+    (hζ : ζ ^ n = 1) : orderOf (zmodChar n hζ).toMonoidHom = orderOf ζ := by
+  refine orderOf_eq_orderOf_iff.mpr fun m ↦ ⟨fun h ↦ ?_, fun h ↦ MonoidHom.ext fun x ↦ ?_⟩
+  · have := congr($h (Multiplicative.ofAdd 1))
+    simpa [zmodChar_apply, TauCeti.pow_val_one hζ, ← pow_mul] using this
+  · simp only [MonoidHom.pow_apply, toMonoidHom_apply, zmodChar_apply, MonoidHom.one_apply]
+    rw [← pow_mul, pow_mul', h, one_pow]
+
 variable {R R' : Type*} [CommRing R] [Nontrivial R] [CommMonoid R']
 
 /-- A primitive additive character on a nontrivial ring is nontrivial. -/
@@ -103,10 +120,8 @@ theorem sum_units_mul_eq_neg_one {F : Type*} [Field F] [Fintype F] [DecidableEq 
   have hsum : ∑ x : F, ψ ((c : F) * x) = 0 := by
     simpa [AddChar.mulShift_apply] using
       AddChar.sum_eq_zero_of_ne_one ((AddChar.IsPrimitive.of_ne_one hψ) c.ne_zero)
-  -- split off the term at `0`, which is `ψ 0 = 1`, and reindex the nonzero terms by `Fˣ`
-  rw [Fintype.sum_eq_add_sum_subtype_ne _ 0, mul_zero, AddChar.map_zero_eq_one,
-    ← Fintype.sum_equiv unitsEquivNeZero (fun d : Fˣ ↦ ψ ((c : F) * (d : F))) _
-      fun d ↦ by rw [unitsEquivNeZero_apply_coe]] at hsum
+  -- split off the term at `0`, which is `ψ 0 = 1`; the other terms are indexed by `Fˣ`
+  rw [Fintype.sum_eq_add_sum_units, mul_zero, AddChar.map_zero_eq_one] at hsum
   exact eq_neg_of_add_eq_zero_right hsum
 
 /-- The values of an additive character of a finite group sum to zero as soon as `φ b - 1` is a

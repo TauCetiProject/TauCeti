@@ -72,6 +72,8 @@ equations of betweenness force `2 dist a m = dist a b + dist a c - dist b c`.
   convex.
 * `TauCeti.SerreGraph.IsAcyclic.existsUnique_isBetween`: in an acyclic graph, three vertices joined
   by paths have a unique median.
+* `TauCeti.SerreGraph.IsAcyclic.isBetween_of_isConvex_preimage`: a map of vertices to an acyclic
+  graph under which preimages of convex sets are convex preserves betweenness.
 
 ## References
 
@@ -488,6 +490,22 @@ theorem IsAcyclic.isConvex_image {Δ : SerreGraph} (hΔ : Δ.IsAcyclic) {C : Set
   rw [hΔ.isConvex_iff_forall_isBetween]
   rintro _ ⟨y, hy, rfl⟩ _ ⟨y', hy', rfl⟩ u hu
   exact mem_image_of_isBetween hΔ hC hpath hφ hy hy' hu
+
+/-- A map of vertices to an acyclic graph under which the preimage of every convex set is convex
+preserves betweenness, as long as the images of the two ends are joined by a path. -/
+theorem IsAcyclic.isBetween_of_isConvex_preimage {Δ : SerreGraph} (h : Γ.IsAcyclic)
+    {f : Δ.V → Γ.V} (hf : ∀ S : Set Γ.V, Γ.IsConvex S → Δ.IsConvex (f ⁻¹' S)) {a x b : Δ.V}
+    (hab : Nonempty (Γ.Path (f a) (f b))) (hx : Δ.IsBetween a x b) :
+    Γ.IsBetween (f a) (f x) (f b) := by
+  -- The vertices between `f a` and `f b` form a convex set. Its preimage is convex and contains
+  -- `a` and `b`, so it contains the vertices of a shortest path from `a` to `b` through `x`.
+  obtain ⟨p, hp, hxp⟩ := isBetween_iff_exists_length_eq_dist.mp hx
+  have hC := hf _ (h.isConvex_setOf_isBetween (f a) (f b))
+  have ha : a ∈ f ⁻¹' {y | Γ.IsBetween (f a) y (f b)} := isBetween_left hab
+  have hb : b ∈ f ⁻¹' {y | Γ.IsBetween (f a) y (f b)} := isBetween_right hab
+  rcases Path.eq_or_exists_tgt_eq_of_mem_vertices Δ p hxp with rfl | ⟨e, he, rfl⟩
+  · exact ha
+  · exact hC.tgt_mem ha hb (Path.isReduced_of_length_le_dist hp.le) he
 
 /-- In an acyclic graph, a vertex between `a` and `b` is determined by its distance from `a`. -/
 theorem IsAcyclic.eq_of_isBetween_of_dist_eq (h : Γ.IsAcyclic) {y : Γ.V}

@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.EquivariantMap
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Relative
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Functoriality
 
 /-!
 # Relative twisted chains of the base of a quotient cover of pairs
@@ -35,10 +35,21 @@ identifications for `E ⟶ B` and `E₀ ⟶ A` are compatible with the inclusion
 the comparison of `L_D` restricted to `A` with the local system associated to `D` on `A`, which is
 an isomorphism (`IsQuotientCoveringMap.isIso_associatedLocalSystemMapOver_id`).
 
+The relative identification is natural in the same way as the absolute one. Let `f : E ⟶ F` be
+equivariant along `θ : G →* H` to a second quotient cover of pairs `(F, F₀) ⟶ (C, A')`, lying over
+a map of pairs `b : (B, A) ⟶ (C, A')`, and let `ξ : D ⟶ Res(θ)(D')` be a compatible coefficient
+map. Then any equivariant chain map `C(E, E₀; k) ⟶ Res(θ)(C(F, F₀; k))` pushing the classes of
+chains forward along `f` induces on tensor coinvariants the change of coefficients
+`L_D ⟶ b^* L_{D'}` followed by the relative pushforward along `b`
+(`TopPair.coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_over`).
+
 The identification lets equivariant chain maps compute twisted homology. The action on `E` is free,
 so the relative chains are projective representations (`TopPair.projective_singularChainsRep_X`),
 and a quasi-isomorphism between `ℕ`-graded complexes of projectives is a chain homotopy equivalence
-(`ChainComplex.quasiIso_iff_of_projective`), which every additive functor preserves. So an
+(`ChainComplex.quasiIso_iff_of_projective`), which every additive functor preserves: the tensor
+coinvariants of an equivariant quasi-isomorphism `C(E, E₀; k) ⟶ K` to a complex of projective
+representations are a chain homotopy equivalence
+(`TopPair.homotopyEquivalences_coinvariantsTensor_map`). So an
 equivariant quasi-isomorphism `C(E, E₀; k) ⟶ K` to a complex of projective representations
 identifies the relative twisted homology `Hₙ(B, A; L_D)` with the homology of `(D ⊗ K)_G`
 (`TopPair.twistedHomologyIsoHomologyCoinvariantsTensorObj`).
@@ -46,7 +57,9 @@ identifies the relative twisted homology `Hₙ(B, A; L_D)` with the homology of 
 ## Main definitions
 
 * `TopPair.coinvariantsTensorSingularChainsRepIsoTwisted`: the isomorphism
-  `(D ⊗ C(E, E₀; k))_G ≅ C(B, A; L_D)`.
+  `(D ⊗ C(E, E₀; k))_G ≅ C(B, A; L_D)`, natural in equivariant maps of quotient covers of pairs
+  along group homomorphisms
+  (`TopPair.coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_over`).
 * `TopPair.twistedHomologyIsoHomologyCoinvariantsTensorObj`: an equivariant quasi-isomorphism from
   the relative chains to a complex of projective representations computes the relative twisted
   homology of the base.
@@ -166,6 +179,26 @@ theorem singularChainsRepπ_coinvariantsTensorSingularChainsRepIsoTwisted_hom :
   rw [coinvariantsTensorSingularChainsRepIsoTwisted, Iso.trans_hom, Iso.trans_hom, reassoc_of% h₁,
     cokernel.mapIso_hom, cokernel.π_desc_assoc, Category.assoc, h₃]
 
+/-- **Tensor coinvariants of an equivariant quasi-isomorphism are a chain homotopy equivalence.**
+Let `G` act on a pair `(E, E₀)` with an equivariant embedding, and let a map of pairs
+`(E, E₀) ⟶ (B, A)` restrict to quotient covering maps `E ⟶ B` and `E₀ ⟶ A`. If
+`f : C(E, E₀; k) ⟶ K` is an equivariant quasi-isomorphism to a complex of projective
+representations, then for every representation `D` the induced map `(D ⊗ C(E, E₀; k))_G ⟶ (D ⊗ K)_G`
+is a chain homotopy equivalence: the action on `E` is free, so `f` is a quasi-isomorphism between
+complexes of projectives, hence a chain homotopy equivalence, which the additive functor of tensor
+coinvariants preserves. -/
+theorem homotopyEquivalences_coinvariantsTensor_map {K : ChainComplex (Rep.{u} k G) ℕ}
+    [∀ n, Projective (K.X n)] (f : haveI := hfst.toContinuousConstSMul
+      haveI := hsnd.toContinuousConstSMul
+      P'.singularChainsRep k G hP ⟶ K) [QuasiIso f] :
+    HomologicalComplex.homotopyEquivalences _ _
+      ((((Rep.coinvariantsTensor k G).obj D).mapHomologicalComplex _).map f) := by
+  have := hfst.toContinuousConstSMul
+  have := hsnd.toContinuousConstSMul
+  have := hfst.isCancelSMul
+  exact Functor.homotopyEquivalences_mapHomologicalComplex_map _ f
+    ((ChainComplex.quasiIso_iff_of_projective f).1 ‹_›)
+
 /-- **Equivariant quasi-isomorphisms compute relative twisted homology.** Let `G` act on a pair
 `(E, E₀)` with an equivariant embedding, and let a map of pairs `(E, E₀) ⟶ (B, A)` restrict to
 quotient covering maps `E ⟶ B` and `E₀ ⟶ A`. If `f : C(E, E₀; k) ⟶ K` is an equivariant
@@ -179,13 +212,10 @@ def twistedHomologyIsoHomologyCoinvariantsTensorObj {K : ChainComplex (Rep.{u} k
     P.twistedHomology (hfst.associatedLocalSystem k D) n ≅ (K.coinvariantsTensorObj D).homology n :=
   haveI := hfst.toContinuousConstSMul
   haveI := hsnd.toContinuousConstSMul
-  haveI := hfst.isCancelSMul
-  -- A quasi-isomorphism of complexes of projectives is a chain homotopy equivalence, so it stays a
-  -- quasi-isomorphism after applying the additive functor of tensor coinvariants.
+  -- The tensor coinvariants of `f` are a chain homotopy equivalence, hence a quasi-isomorphism.
   haveI : QuasiIso ((((Rep.coinvariantsTensor k G).obj D).mapHomologicalComplex _).map f) :=
     homotopyEquivalences_le_quasiIso _ _ _
-      (Functor.homotopyEquivalences_mapHomologicalComplex_map _ f
-        ((ChainComplex.quasiIso_iff_of_projective f).1 ‹_›))
+      (P'.homotopyEquivalences_coinvariantsTensor_map k hfst hsnd hP D f)
   (HomologicalComplex.homologyFunctor _ _ n).mapIso
       (P'.coinvariantsTensorSingularChainsRepIsoTwisted k hfst hsnd hP D).symm ≪≫
     asIso (HomologicalComplex.homologyMap
@@ -205,5 +235,67 @@ theorem twistedHomologyIsoHomologyCoinvariantsTensorObj_hom {K : ChainComplex (R
         HomologicalComplex.homologyMap
           ((((Rep.coinvariantsTensor k G).obj D).mapHomologicalComplex _).map f) n :=
   (rfl)
+
+section Naturality
+
+variable {P'} {Q' Q : TopPair.{u}} {H : Type u} [Group H] [MulAction H Q'.fst]
+  [MulAction H Q'.snd] {ψ : Q' ⟶ Q} (hfst' : IsQuotientCoveringMap (Hom.fst ψ) H)
+  (hsnd' : IsQuotientCoveringMap (Hom.snd ψ) H) (hQ : ∀ (h : H) x, Q'.map (h • x) = h • Q'.map x)
+  {θ : G →* H} (f : P'.fst ⟶ Q'.fst) (hf : ∀ g x, f (g • x) = θ g • f x) (b : P ⟶ Q)
+  (hb : Hom.fst φ ≫ Hom.fst b = f ≫ Hom.fst ψ) {D' : Rep.{u} k H} (ξ : D ⟶ Rep.res θ D')
+
+/-- **The relative identification of twisted chains with coinvariant chains is natural.** Let
+`(E, E₀) ⟶ (B, A)` and `(F, F₀) ⟶ (C, A')` be quotient covers of pairs for actions of `G` and
+`H`, let `f : E ⟶ F` be equivariant along `θ : G →* H` and lie over a map of pairs
+`b : (B, A) ⟶ (C, A')`, and let `ξ : D ⟶ Res(θ)(D')` be a compatible coefficient map. If an
+equivariant chain map `α : C(E, E₀; k) ⟶ Res(θ)(C(F, F₀; k))` pushes the classes of chains
+forward along `f`, then through the identifications `(D ⊗ C(E, E₀; k))_G ≅ C(B, A; L_D)` and
+`(D' ⊗ C(F, F₀; k))_H ≅ C(C, A'; L_{D'})` the change of groups induced by `ξ` and `α` is the
+change of coefficients `L_D ⟶ b^* L_{D'}` followed by the relative pushforward along `b`. This is
+the relative form of
+`IsQuotientCoveringMap.coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_over`. -/
+@[reassoc]
+theorem coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_over
+    (α : haveI := hfst.toContinuousConstSMul
+      haveI := hsnd.toContinuousConstSMul
+      haveI := hfst'.toContinuousConstSMul
+      haveI := hsnd'.toContinuousConstSMul
+      P'.singularChainsRep k G hP ⟶
+        ((Rep.resFunctor θ).mapHomologicalComplex _).obj (Q'.singularChainsRep k H hQ))
+    (hα : haveI := hfst.toContinuousConstSMul
+      haveI := hsnd.toContinuousConstSMul
+      haveI := hfst'.toContinuousConstSMul
+      haveI := hsnd'.toContinuousConstSMul
+      P'.singularChainsRepπ k G hP ≫ α =
+        singularChainsRepResMap k f hf ≫
+          ((Rep.resFunctor θ).mapHomologicalComplex _).map (Q'.singularChainsRepπ k H hQ)) :
+    haveI := hfst.toContinuousConstSMul
+    haveI := hsnd.toContinuousConstSMul
+    haveI := hfst'.toContinuousConstSMul
+    haveI := hsnd'.toContinuousConstSMul
+    θ.coinvariantsTensorChainMap ξ α ≫
+        (Q'.coinvariantsTensorSingularChainsRepIsoTwisted k hfst' hsnd' hQ D').hom =
+      (P'.coinvariantsTensorSingularChainsRepIsoTwisted k hfst hsnd hP D).hom ≫
+        P.twistedChainComplexCoefficientMap
+          (hfst.associatedLocalSystemMapOver k hfst' f hf (Hom.fst b) hb ξ) ≫
+        twistedChainComplexMap b (hfst'.associatedLocalSystem k D') := by
+  have := hfst.toContinuousConstSMul
+  have := hsnd.toContinuousConstSMul
+  have := hfst'.toContinuousConstSMul
+  have := hsnd'.toContinuousConstSMul
+  rw [← cancel_epi ((((Rep.coinvariantsTensor k G).obj D).mapHomologicalComplex _).map
+    (P'.singularChainsRepπ k G hP))]
+  -- Both routes descend from the absolute naturality square for `E ⟶ F` over `B ⟶ C`.
+  rw [θ.mapHomologicalComplex_map_comp_coinvariantsTensorChainMap_assoc, hα,
+    ← θ.coinvariantsTensorChainMap_comp_mapHomologicalComplex_map_assoc,
+    singularChainsRepπ_coinvariantsTensorSingularChainsRepIsoTwisted_hom,
+    IsQuotientCoveringMap.coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_over_assoc
+      hfst hfst' k f hf (Hom.fst b) hb ξ,
+    singularChainsRepπ_coinvariantsTensorSingularChainsRepIsoTwisted_hom_assoc,
+    twistedChainComplexπ_comp_twistedChainComplexCoefficientMap_assoc,
+    twistedChainComplexπ_comp_twistedChainComplexMap,
+    IsQuotientCoveringMap.associatedTwistedChainMap_def, Category.assoc]
+
+end Naturality
 
 end TopPair
