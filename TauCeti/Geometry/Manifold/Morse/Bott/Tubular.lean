@@ -43,10 +43,12 @@ topology; neither this norm nor the metric appears in the statement.
 
 ## Main results
 
-In the namespace `TauCeti.SmoothEmbedding`:
+In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
 
-* `IsNondegenerateCriticalSubmanifold.exists_morseBott_partialDiffeomorph_normalBundle`: the
-  Morse–Bott lemma on the normal bundle.
+* `exists_morseBott_partialDiffeomorph_normalBundle`: the Morse–Bott lemma on the normal bundle.
+* `exists_morseBott_partialDiffeomorph_normalBundle_of_forall_apply_eq`: the smooth normal form
+  `f (Θ x) = c + ½ Hessₛ (x, x)` of a smooth function with value `c` along the submanifold, the
+  form in which the attachment theorems take it.
 
 ## References
 
@@ -162,6 +164,26 @@ theorem exists_morseBott_partialDiffeomorph_normalBundle [SecondCountableTopolog
     rw [h.toIsCriticalSubmanifold.fderiv_fderiv_comp_normalExp_mk_zero_apply (P := P),
       normalExp_zeroSection] at key
     simpa [hΦ₀] using key
+
+/-- **The Morse–Bott lemma on the normal bundle, on a level.** If moreover `f` is smooth on `M` and
+takes the value `c` along `i`, there is a smooth partial diffeomorphism `Θ` from the total space of
+the intrinsic normal bundle of `i` to `M`, whose source contains the whole zero section, which sends
+the zero section to `i` and puts `f` in the Morse–Bott normal form `f (Θ x) = c + ½ Hessₛ (x, x)`
+on its source. -/
+theorem exists_morseBott_partialDiffeomorph_normalBundle_of_forall_apply_eq
+    [SecondCountableTopology M] [Nonempty S] [FiniteDimensional ℝ E'] [J.Boundaryless]
+    [IsManifold J ∞ S] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (hfs : ContMDiff I 𝓘(ℝ) ∞ f) {c : ℝ} (hc : ∀ s, f (i s) = c) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    ∃ Θ : PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
+        (TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn)) M ∞,
+      (∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ.source) ∧
+      (∀ s, Θ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s) ∧
+      ∀ x ∈ Θ.source, f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd := by
+  obtain ⟨Θ, hΘz, hΘi, -, hΘf⟩ := h.exists_morseBott_partialDiffeomorph_normalBundle hn
+    (k := ⊤) (by simp) hdim isOpen_univ (subset_univ _) (hfs.contMDiffOn.of_le (by simp))
+  exact ⟨Θ, hΘz, hΘi, fun x hx ↦ by rw [hΘf x hx, hc]⟩
 
 end IsNondegenerateCriticalSubmanifold
 
