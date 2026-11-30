@@ -161,19 +161,17 @@ theorem adeleSelfDualFourier_adeleSelfDualFourier {f : 𝔸[K] → ℂ}
     adeleFourier_adeleFourier hf, Complex.coe_smul, smul_smul, smul_smul, hsq, one_smul]
 
 variable (K) in
-/-- The self-dual transform on `S(𝔸_K)`, as a `ℂ`-linear endomorphism. -/
+/-- The self-dual transform on `S(𝔸_K)`, as a `ℂ`-linear endomorphism: `|d_K|^(-1/2)` times
+`adeleSchwartzBruhatFourier`. -/
 private def adeleSchwartzBruhatSelfDualFourierₗ :
-    adeleSchwartzBruhat K →ₗ[ℂ] adeleSchwartzBruhat K where
-  toFun f := ⟨adeleSelfDualFourier K f, adeleSelfDualFourier_mem_adeleSchwartzBruhat f.property⟩
-  map_add' f g := Subtype.ext (adeleSelfDualFourier_add
-    (integrable_of_mem_adeleSchwartzBruhat f.property)
-    (integrable_of_mem_adeleSchwartzBruhat g.property))
-  map_smul' c f := Subtype.ext (adeleSelfDualFourier_smul (K := K) c (f : 𝔸[K] → ℂ))
+    adeleSchwartzBruhat K →ₗ[ℂ] adeleSchwartzBruhat K :=
+  (((√|(discr K : ℝ)|)⁻¹ : ℝ) : ℂ) • adeleSchwartzBruhatFourier K
 
 @[simp]
 private theorem coe_adeleSchwartzBruhatSelfDualFourierₗ (f : adeleSchwartzBruhat K) :
-    (adeleSchwartzBruhatSelfDualFourierₗ K f : 𝔸[K] → ℂ) = adeleSelfDualFourier K f :=
-  (rfl)
+    (adeleSchwartzBruhatSelfDualFourierₗ K f : 𝔸[K] → ℂ) = adeleSelfDualFourier K f := by
+  rw [adeleSchwartzBruhatSelfDualFourierₗ, LinearMap.smul_apply, Submodule.coe_smul,
+    coe_adeleSchwartzBruhatFourier, adeleSelfDualFourier_eq_smul, Complex.coe_smul]
 
 /-- Applying the self-dual transform four times to a Schwartz–Bruhat function gives it back. -/
 private theorem adeleSchwartzBruhatSelfDualFourierₗ_four (f : adeleSchwartzBruhat K) :
@@ -197,8 +195,9 @@ def adeleSchwartzBruhatSelfDualFourier : adeleSchwartzBruhat K ≃ₗ[ℂ] adele
 
 @[simp]
 theorem coe_adeleSchwartzBruhatSelfDualFourier (f : adeleSchwartzBruhat K) :
-    (adeleSchwartzBruhatSelfDualFourier K f : 𝔸[K] → ℂ) = adeleSelfDualFourier K f :=
-  (rfl)
+    (adeleSchwartzBruhatSelfDualFourier K f : 𝔸[K] → ℂ) = adeleSelfDualFourier K f := by
+  rw [adeleSchwartzBruhatSelfDualFourier, LinearEquiv.coe_ofLinearMap,
+    coe_adeleSchwartzBruhatSelfDualFourierₗ]
 
 /-- On `S(𝔸_K)` the square of the self-dual transform is `f ↦ (x ↦ f (-x))`. -/
 @[simp]
