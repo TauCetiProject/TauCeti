@@ -409,7 +409,10 @@ ordinary singular pushforward along the subtype inclusion. -/
 lemma ofSubset_singularChainComplexShortComplex_f (X : TopCat.{w}) (A : Set X) :
     ((ofSubset (X := X) A).singularChainComplexShortComplex R).f =
       ((AlgebraicTopology.singularChainComplexFunctor C).obj R).map
-        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩) :=
+        (TopCat.ofHom (ContinuousMap.subtypeVal A)) :=
+  -- Definitional by `toSSetPair_obj_hom`, `ofSubset_map` and
+  -- `TauCeti.singularChainComplexFunctor_obj_map`. The `rfl` proof keeps this a `dsimp` lemma,
+  -- which `simp` needs to apply it before reducing the short complex projection.
   rfl
 
 section

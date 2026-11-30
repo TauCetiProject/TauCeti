@@ -56,9 +56,13 @@ theorem lipschitzSingularChainSubtypeInclusion_comp_inclusion :
       lipschitzSingularChainInclusion A ≫
         ((TopPair.ofSubset (X := TopCat.of X) A).singularChainComplexShortComplex
           (ModuleCat.of ℤ (ULift.{u} ℤ))).f := by
+  have hι : TopCat.ofHom ⟨Subtype.val, isometry_subtypeVal.lipschitzWith.continuous⟩ =
+      TopCat.ofHom (ContinuousMap.subtypeVal A) :=
+    TopCat.ext fun _ ↦ rfl
   rw [lipschitzSingularChainSubtypeInclusion, LipschitzWith.lipschitzSingularChainMap_inclusion,
-    TopPair.ofSubset_singularChainComplexShortComplex_f]
-  congr 1
+    hι, TopPair.ofSubset_singularChainComplexShortComplex_f]
+  -- The remaining sides differ only in writing the subspace as `{x // x ∈ A}` or `↥A`.
+  rfl
 
 /-- A subspace includes into ambient Lipschitz singular chains by a monomorphism. -/
 instance mono_lipschitzSingularChainSubtypeInclusion :
