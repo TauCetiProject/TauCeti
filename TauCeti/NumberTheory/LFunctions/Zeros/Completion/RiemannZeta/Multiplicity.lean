@@ -134,6 +134,34 @@ theorem zetaZeroMult_neg_two_mul_nat_add_one (n : ℕ) : zetaZeroMult (-2 * (n +
   by_contra h
   exact (zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.1 h).2.1 ⟨n, rfl⟩
 
+open Filter in
+open scoped Topology in
+/-- Off the poles of the real gamma factor, the completed zeta multiplicity is the analytic order
+of `riemannZeta`. At `1` both sides are zero, with the analytic order taking its default value. -/
+theorem zetaZeroMult_eq_analyticOrderNatAt_riemannZeta {z : ℂ} (hg : Gammaℝ z ≠ 0) :
+    zetaZeroMult z = analyticOrderNatAt riemannZeta z := by
+  rcases eq_or_ne z 1 with rfl | h₁
+  · simp [analyticOrderNatAt, analyticOrderAt_eq_zero.mpr (.inr riemannZeta_one_ne_zero)]
+  have h₀ : z ≠ 0 := by
+    rintro rfl
+    exact hg (Gammaℝ_eq_zero_iff.mpr ⟨0, by simp⟩)
+  have hG := differentiable_Gammaℝ_inv.analyticAt z
+  have hord := hG.analyticOrderAt_eq_zero.2 (inv_ne_zero hg)
+  have heq : riemannZeta =ᶠ[𝓝 z] completedRiemannZeta * (fun s ↦ (Gammaℝ s)⁻¹) := by
+    filter_upwards [eventually_ne_nhds h₀] with s hs
+    simpa only [Pi.mul_apply, div_eq_mul_inv] using riemannZeta_def_of_ne_zero hs
+  have hΛ := analyticAt_completedRiemannZeta h₀ h₁
+  have hΛord : zetaZeroMult z = analyticOrderNatAt completedRiemannZeta z := by
+    simp only [zetaZeroMult_def,
+      meromorphic_completedRiemannZeta.meromorphicOn.divisor_eq_analyticOrderNatAt hΛ (mem_univ z),
+      Int.toNat_natCast]
+  have hζord : analyticOrderAt riemannZeta z = analyticOrderAt completedRiemannZeta z := by
+    calc
+      _ = analyticOrderAt (completedRiemannZeta * (fun s ↦ (Gammaℝ s)⁻¹)) z :=
+        analyticOrderAt_congr heq
+      _ = _ := by simp only [analyticOrderAt_mul hΛ hG, hord, add_zero]
+  simpa only [analyticOrderNatAt, hζord] using hΛord
+
 /-- Every point of positive zero multiplicity lies in the open critical strip `0 < Re ρ < 1`. -/
 theorem re_mem_Ioo_of_zetaZeroMult_ne_zero {ρ : ℂ} (hρ : zetaZeroMult ρ ≠ 0) :
     ρ.re ∈ Ioo 0 1 :=
