@@ -32,6 +32,10 @@ In a cancellative ordered semiring with additive differences, a deficit inequali
 `M * Q + c * x ≤ M * P` with `Q ≤ P`, `M ≤ c * P`, and `0 < c` upgrades to `P * Q + x ≤ P ^ 2`,
 replacing the factor `M` by `c * P` and cancelling `c`.
 
+In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1` preserves a
+lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
+linear programme at `1` without losing feasibility.
+
 ## Main results
 
 * `TauCeti.neg_lt_of_neg_lt_mul`: `-c < a` from `-c < a * p` for `0 ≤ c` and `1 ≤ p`.
@@ -42,6 +46,8 @@ replacing the factor `M` by `c * P` and cancelling `c`.
 * `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
 * `TauCeti.mul_add_le_sq_of_mul_add_le_mul`: `P * Q + x ≤ P ^ 2` from `0 < c`, `Q ≤ P`,
   `M ≤ c * P`, and `M * Q + c * x ≤ M * P`.
+* `TauCeti.le_mul_min_add_min`: `c ≤ a min(x, c) + min(y, c)` from `c ≤ a x + y` for
+  `c, x, y ≥ 0` and `a = 0 ∨ 1 ≤ a`.
 -/
 
 public section
@@ -115,5 +121,24 @@ theorem mul_add_le_sq_of_mul_add_le_mul {R : Type*} [Semiring R] [PartialOrder R
   calc P * Q + x ≤ P * Q + P * d := add_le_add_right h3 (P * Q)
     _ = P * (Q + d) := (mul_add P Q d).symm
     _ = P ^ 2 := by rw [← hP, sq]
+
+/-- Clipping `x` and `y` at a nonnegative cap `c` preserves the covering inequality
+`c ≤ a * x + y` when `x, y ≥ 0` and `a = 0` or `1 ≤ a`. The unit-cap case is the scalar
+inequality used in Alpöge's `Formalism.IncomingBounds.FlowLoadBounds.clip_dual`. -/
+theorem le_mul_min_add_min {α : Type*} [Semiring α] [LinearOrder α] [IsOrderedRing α]
+    {a c x y : α} (hc : 0 ≤ c) (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : a = 0 ∨ 1 ≤ a)
+    (h : c ≤ a * x + y) :
+    c ≤ a * min x c + min y c := by
+  have ha0 : 0 ≤ a := ha.elim (·.ge) zero_le_one.trans
+  rcases le_total y c with hyc | hyc
+  · rw [min_eq_left hyc]
+    rcases le_total x c with hxc | hxc
+    · rwa [min_eq_left hxc]
+    · rw [min_eq_right hxc]
+      rcases ha with rfl | ha
+      · simpa using h
+      · exact le_add_of_le_of_nonneg (by simpa using mul_le_mul_of_nonneg_right ha hc) hy
+  · rw [min_eq_right hyc]
+    exact le_add_of_nonneg_left (mul_nonneg ha0 (le_min hx hc))
 
 end TauCeti
