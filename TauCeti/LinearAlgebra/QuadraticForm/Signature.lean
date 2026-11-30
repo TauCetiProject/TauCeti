@@ -309,7 +309,7 @@ theorem sigPos_le_sigPos_restrict_add (Q : _root_.QuadraticForm K M) (W : Submod
   have hle := le_sigPos_of_posDef (Q.restrict W) hpos
   have hfin : Module.finrank K (P.comap W.subtype) = Module.finrank K ↥(P ⊓ W) := by
     rw [inf_comm, ← Submodule.map_comap_subtype W P]
-    exact (Submodule.equivMapOfInjective W.subtype W.injective_subtype _).finrank_eq
+    exact (Submodule.finrank_map_subtype_eq W _).symm
   omega
 
 omit [IsStrictOrderedRing K] in

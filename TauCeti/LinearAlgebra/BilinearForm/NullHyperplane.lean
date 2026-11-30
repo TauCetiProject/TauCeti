@@ -178,20 +178,15 @@ theorem sigPos_sigNeg_restrict_ker_of_null (hs : b.IsSymm) {ξ : Module.Dual K V
   let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   have hpq := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _
     (hb.toQuadraticMap (isSymm_iff_flip.mp hs))
-  have hkerdim : finrank K (LinearMap.ker ξ) + 1 = finrank K V := by
-    have h1 := finrank_orthogonal hb (K ∙ (b.toDual hb).symm ξ)
-    have h2 := finrank_span_singleton (K := K) hx0
-    have h3 := Submodule.finrank_le (K ∙ (b.toDual hb).symm ξ)
-    rw [← ker_eq_orthogonal_span_toDual_symm hb ξ] at h1
-    omega
+  have hkerdim := Module.Dual.finrank_ker_add_one_of_ne_zero hξ
   have hlp := QuadraticForm.sigPos_le_sigPos_restrict_add b.toQuadraticMap (LinearMap.ker ξ)
   have hln := QuadraticForm.sigNeg_le_sigNeg_restrict_add b.toQuadraticMap (LinearMap.ker ξ)
   have hsum := QuadraticForm.sigPos_add_sigNeg_add_radical
     (Q := (b.restrict (LinearMap.ker ξ)).toQuadraticMap)
   rw [BilinForm.radical_toQuadraticMap _ (hs.restrict _)] at hsum
   have hrad : finrank K (LinearMap.ker (b.restrict (LinearMap.ker ξ))) = 1 := by
-    rw [(Submodule.equivMapOfInjective _ (LinearMap.ker ξ).injective_subtype _).finrank_eq,
-      map_subtype_ker_restrict_ker_eq_span hb hs.isRefl hxx, finrank_span_singleton hx0]
+    rw [← Submodule.finrank_map_subtype_eq, map_subtype_ker_restrict_ker_eq_span hb hs.isRefl hxx,
+      finrank_span_singleton hx0]
   have heq : (b.restrict (LinearMap.ker ξ)).toQuadraticMap =
       b.toQuadraticMap.restrict (LinearMap.ker ξ) := by
     ext
