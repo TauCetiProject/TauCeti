@@ -140,7 +140,6 @@ def mono (S : HyperbolicSplitting I f Λ) (h : Λ' ⊆ Λ) (hf : MapsTo f Λ' Λ
 variable (I f) in
 /-- The trivial hyperbolic splitting over the empty set, with zero subspaces, `C = 1` and
 `λ = 1 / 2`. -/
-@[expose]
 def empty : HyperbolicSplitting I f ∅ where
   C := 1
   rate := 1 / 2
