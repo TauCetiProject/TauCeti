@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Flow.Basic
+public import Mathlib.Dynamics.Flow
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Geometry.Manifold.Algebra.SMul
 
 /-! # Time diffeomorphisms of a real flow
 
 A jointly differentiable flow acts on a manifold by diffeomorphisms of the same regularity.
+The construction `Flow.toDiffeomorph` specializes Mathlib's `Diffeomorph.vadd` to the additive
+action `Flow.toAddAction` of the flow.
 -/
 
 public section
