@@ -210,6 +210,16 @@ noncomputable def hessian (I : ModelWithCorners ℝ E H) {M : Type*} [Topologica
     (f : M → ℝ) (x : M) (v w : TangentSpace I x) : ℝ :=
   I.hessianForm f x v w
 
+/-- Transporting the base point and tangent vectors along an equality preserves `hessian`. -/
+theorem hessian_cast_apply {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+    [ChartedSpace H M] [IsManifold I 2 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    {f : M → ℝ} {x y : M} (h : x = y) (v w : TangentSpace I y) :
+    hessian I f x (h ▸ v) (h ▸ w) = hessian I f y v w := by
+  subst h
+  rfl
+
 /-- The scalar Hessian of `f` is `⟪∇_v grad f, w⟫` for the Levi–Civita connection. -/
 theorem _root_.ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient
     (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M]

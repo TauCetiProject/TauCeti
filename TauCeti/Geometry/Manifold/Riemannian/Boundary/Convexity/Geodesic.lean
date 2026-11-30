@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.Hessian.Geodesic
+import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
 
@@ -34,7 +35,8 @@ Hausdorff or countability hypotheses:
   of `(M, g)` on `[0, ε)` starts at `q` with velocity `v`
   (`TauCeti.not_exists_isGeodesicCurveOnFrom_of_isStrictlyConvexAt`);
 * **No interior tangency:** if `∂M` is strictly convex, every nonconstant geodesic `γ : [a, b] → M`
-  has `γ(t) ∈ int M` for all `t ∈ (a, b)` (`TauCeti.mem_interior_of_isGeodesicCurveOn`).
+  has `γ(t) ∈ int M` for all `t ∈ (a, b)`
+  (`TauCeti.IsStrictlyConvexBoundary.mem_interior_of_isGeodesicCurveOn_Icc`).
 
 Ambient geodesic contact theorems for local Riemannian isometries and regular sublevels are in
 `TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Geodesic`.
@@ -53,55 +55,6 @@ open Bundle Filter Manifold Set
 open scoped ContDiff InnerProductSpace Manifold Topology
 
 namespace TauCeti
-
-/-! ### 1D calculus helper -/
-
-/-- If `g : ℝ → ℝ` vanishes at `t₀`, is differentiable on `[t₀, t₀ + ε)` near `t₀`, has
-right derivative `0` at `t₀`, and its right derivative has negative right derivative at `t₀`, then
-`g` is strictly negative on `(t₀, t₀ + δ]` for some `0 < δ < ε`. -/
-private theorem eventually_Ioc_neg_of_hasDerivWithinAt {g : ℝ → ℝ} {t₀ ε d'' : ℝ} (hε : 0 < ε)
-    (hg0 : g t₀ = 0)
-    (hgdiff : ∀ᶠ t in 𝓝[Ico t₀ (t₀ + ε)] t₀, DifferentiableWithinAt ℝ g (Ico t₀ (t₀ + ε)) t)
-    (hg'0 : derivWithin g (Ico t₀ (t₀ + ε)) t₀ = 0)
-    (hg'' : HasDerivWithinAt (derivWithin g (Ico t₀ (t₀ + ε))) d'' (Ico t₀ (t₀ + ε)) t₀)
-    (hd'' : d'' < 0) :
-    ∃ δ ∈ Ioo 0 ε, ∀ t ∈ Ioc t₀ (t₀ + δ), g t < 0 := by
-  let s : Set ℝ := Ico t₀ (t₀ + ε)
-  have hslope : ∀ᶠ t in 𝓝[s \ {t₀}] t₀, slope (derivWithin g s) t₀ t < 0 :=
-    (hasDerivWithinAt_iff_tendsto_slope.mp hg'').eventually (Iio_mem_nhds hd'')
-  obtain ⟨r₁, hr₁, hball₁⟩ := Metric.mem_nhdsWithin_iff.mp hslope
-  obtain ⟨r₂, hr₂, hball₂⟩ := Metric.mem_nhdsWithin_iff.mp hgdiff
-  let δ : ℝ := min (ε / 2) (min (r₁ / 2) (r₂ / 2))
-  have hδpos : 0 < δ := lt_min (half_pos hε) (lt_min (half_pos hr₁) (half_pos hr₂))
-  have hδε : δ < ε := (min_le_left _ _).trans_lt (half_lt_self hε)
-  have hδr₁ : δ < r₁ := (min_le_right _ _).trans_lt ((min_le_left _ _).trans_lt (half_lt_self hr₁))
-  have hδr₂ : δ < r₂ := (min_le_right _ _).trans_lt ((min_le_right _ _).trans_lt (half_lt_self hr₂))
-  have hs_sub : Icc t₀ (t₀ + δ) ⊆ s := Icc_subset_Ico_right (by linarith)
-  have hcont : ContinuousOn g (Icc t₀ (t₀ + δ)) := fun t ht ↦ by
-    have hdist : dist t t₀ < r₂ := by
-      rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr ht.1)]
-      exact (sub_le_iff_le_add'.mpr ht.2).trans_lt hδr₂
-    exact (hball₂ ⟨hdist, hs_sub ht⟩).continuousWithinAt.mono hs_sub
-  have hderiv : ∀ t ∈ interior (Icc t₀ (t₀ + δ)),
-      HasDerivWithinAt g (derivWithin g s t) (interior (Icc t₀ (t₀ + δ))) t := fun t ht ↦ by
-    rw [interior_Icc] at ht ⊢
-    have hdist : dist t t₀ < r₂ := by
-      rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr ht.1.le)]
-      exact (sub_lt_iff_lt_add'.mpr ht.2).trans hδr₂
-    exact ((hball₂ ⟨hdist, hs_sub (Ioo_subset_Icc_self ht)⟩).hasDerivWithinAt).mono
-      (Ioo_subset_Icc_self.trans hs_sub)
-  have hneg : ∀ t ∈ interior (Icc t₀ (t₀ + δ)), derivWithin g s t < 0 := fun t ht ↦ by
-    rw [interior_Icc] at ht
-    have hdist : dist t t₀ < r₁ := by
-      rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr ht.1.le)]
-      exact (sub_lt_iff_lt_add'.mpr ht.2).trans hδr₁
-    have hsl : slope (derivWithin g s) t₀ t < 0 :=
-      hball₁ ⟨hdist, hs_sub (Ioo_subset_Icc_self ht), ne_of_gt ht.1⟩
-    rw [slope_def_field, hg'0, sub_zero] at hsl
-    exact (div_neg_iff.mp hsl).resolve_left (fun h ↦ by linarith [ht.1, h.2]) |>.1
-  have hanti := strictAntiOn_of_hasDerivWithinAt_neg (convex_Icc t₀ (t₀ + δ)) hcont hderiv hneg
-  exact ⟨δ, ⟨hδpos, hδε⟩, fun t ht ↦
-    hg0 ▸ hanti (left_mem_Icc.mpr (le_add_of_nonneg_right hδpos.le)) (Ioc_subset_Icc_self ht) ht.1⟩
 
 /-! ### Boundary defining functions along curves and geodesics in `M` -/
 
@@ -127,19 +80,8 @@ theorem derivWithin_comp_curve_eq (hρ : IsBoundaryDefiningFunctionOn n ρ U)
   have hρd : MDifferentiableAt (𝓡∂ (n + 1)) 𝓘(ℝ) ρ (γ t₀) := hq ▸ hρ.mdifferentiableAt hqU
   have hd := Manifold.hasDerivWithinAt_comp_curve hρd
     (Manifold.hasMFDerivWithinAt_curveVelocityWithin hγ)
-  rw [hd.derivWithin hs, ← Manifold.inner_mgradient]
-  have hinner : ⟪Manifold.mgradient (𝓡∂ (n + 1)) ρ (γ t₀),
-        Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ s t₀⟫_ℝ =
-      ⟪Manifold.mgradient (𝓡∂ (n + 1)) ρ q,
-        hq ▸ Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ s t₀⟫_ℝ := by
-    have H : ∀ {x y : M} (hxy : x = y) (w : TangentSpace (𝓡∂ (n + 1)) x),
-        ⟪Manifold.mgradient (𝓡∂ (n + 1)) ρ x, w⟫_ℝ =
-          ⟪Manifold.mgradient (𝓡∂ (n + 1)) ρ y, hxy ▸ w⟫_ℝ := by
-      intro x y hxy w
-      subst hxy
-      rfl
-    exact H hq _
-  rw [hinner, hρ.mgradient_eq_norm_smul_inwardUnitNormal hqU, real_inner_smul_left]
+  rw [hd.derivWithin hs, mvfderiv_eq_cast_apply hq, ← Manifold.inner_mgradient,
+    hρ.mgradient_eq_norm_smul_inwardUnitNormal hqU, real_inner_smul_left]
 
 /-- All-time / open-domain version of `derivWithin_comp_curve_eq`. -/
 theorem deriv_comp_curve_eq (hρ : IsBoundaryDefiningFunctionOn n ρ U)
@@ -197,23 +139,7 @@ theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn_of_tangent
     HasDerivWithinAt (derivWithin (ρ ∘ γ) s)
       (-‖mvfderiv (𝓡∂ (n + 1)) ρ q‖ * boundarySecondFundamentalForm q u u) s t₀ := by
   have hd := hρ.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn hγ ht₀ (hq ▸ hqU)
-  have hHess_eq : Manifold.hessian (𝓡∂ (n + 1)) ρ (γ t₀)
-        (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ s t₀)
-        (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ s t₀) =
-      Manifold.hessian (𝓡∂ (n + 1)) ρ q
-        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)
-        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u) := by
-    rw [hv]
-    have H : ∀ {x y : M} (hxy : x = y) (w : TangentSpace (𝓡∂ (n + 1)) y),
-        Manifold.hessian (𝓡∂ (n + 1)) ρ x (hxy ▸ w) (hxy ▸ w) =
-          Manifold.hessian (𝓡∂ (n + 1)) ρ y w w := by
-      intro x y hxy w
-      subst hxy
-      rfl
-    exact H hq _
-  rw [hHess_eq] at hd
+  rw [hv, Manifold.hessian_cast_apply hq] at hd
   have hnorm : ‖mvfderiv (𝓡∂ (n + 1)) ρ q‖ ≠ 0 := (hρ.norm_mvfderiv_pos hqU q.property).ne'
   have hII := hρ.boundarySecondFundamentalForm_apply hqU u u
   have hHess : Manifold.hessian (𝓡∂ (n + 1)) ρ q
@@ -235,18 +161,9 @@ theorem hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOnFrom
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
         (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)) :
     HasDerivWithinAt (derivWithin (ρ ∘ γ) s)
-      (-‖mvfderiv (𝓡∂ (n + 1)) ρ q‖ * boundarySecondFundamentalForm q u u) s 0 := by
-  have hγ0 : γ 0 = q := hγ.base_eq
-  have hvel : Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ s 0 =
-      hγ0 ▸ mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-        (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u := by
-    apply eq_of_heq
-    refine hγ.velocity_heq.trans ?_
-    generalize (q : M) = p at hγ0 ⊢
-    cases hγ0
-    exact HEq.rfl
-  exact hρ.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn_of_tangent hqU hγ.isGeodesicCurveOn
-    hγ.zero_mem hγ0 hvel
+      (-‖mvfderiv (𝓡∂ (n + 1)) ρ q‖ * boundarySecondFundamentalForm q u u) s 0 :=
+  hρ.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOn_of_tangent hqU hγ.isGeodesicCurveOn
+    hγ.zero_mem hγ.base_eq hγ.curveVelocityWithin_eq
 
 /-- Second-derivative form of
 `IsBoundaryDefiningFunctionOn.hasDerivWithinAt_derivWithin_comp_isGeodesicCurveOnFrom`. -/
@@ -266,36 +183,6 @@ end SecondOrder
 end IsBoundaryDefiningFunctionOn
 
 /-! ### Tangent geodesics leave and no interior tangency in `M` -/
-
-/-- Extends constancy of a continuous curve from `interior s` to `s` when `s` is convex with
-nonempty interior, using chart injectivity rather than `T2Space M`. -/
-private theorem eq_of_eqOn_interior_isConvex {E H M : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace M]
-    [ChartedSpace H M] {γ : ℝ → M} {s : Set ℝ} (hconv_s : Convex ℝ s)
-    (hcont : ContinuousOn γ s) {t : ℝ} (ht : t ∈ interior s)
-    (hconst_int : ∀ r ∈ interior s, γ r = γ t) {z : ℝ} (hz : z ∈ s) :
-    γ z = γ t := by
-  have hclos : s ⊆ closure (interior s) := by
-    rw [hconv_s.closure_interior_eq_closure_of_nonempty_interior ⟨t, ht⟩]
-    exact subset_closure
-  let e := extChartAt I (γ z)
-  have he_open : IsOpen e.source := isOpen_extChartAt_source (γ z)
-  have hz_nebot : (𝓝[interior s] z).NeBot := mem_closure_iff_nhdsWithin_neBot.mp (hclos hz)
-  have hsub_nhds : 𝓝[interior s] z ≤ 𝓝[s] z := nhdsWithin_mono z interior_subset
-  have hcont_z : ContinuousWithinAt γ s z := hcont z hz
-  have hpre_e : γ ⁻¹' e.source ∈ 𝓝[interior s] z :=
-    hsub_nhds (hcont_z.preimage_mem_nhdsWithin (he_open.mem_nhds (mem_extChartAt_source _)))
-  have hev_eq : ∀ᶠ r in 𝓝[interior s] z, γ r = γ t := by
-    filter_upwards [self_mem_nhdsWithin] with r hr
-    exact hconst_int r hr
-  obtain ⟨w, hw_e, hw_eq⟩ := (Filter.Eventually.and hpre_e hev_eq).exists
-  have hγt_e : γ t ∈ e.source := hw_eq ▸ hw_e
-  have htend : Tendsto (e ∘ γ) (𝓝[interior s] z) (𝓝 (e (γ z))) :=
-    ((continuousAt_extChartAt (γ z)).tendsto.comp hcont_z).mono_left hsub_nhds
-  have htend_const : Tendsto (fun _ : ℝ ↦ e (γ t)) (𝓝[interior s] z) (𝓝 (e (γ z))) :=
-    htend.congr' (hev_eq.mono fun r hr ↦ by simp [hr])
-  exact (e.injOn hγt_e (mem_extChartAt_source (γ z))
-    (tendsto_nhds_unique tendsto_const_nhds htend_const)).symm
 
 section Intrinsic
 
@@ -322,18 +209,7 @@ private theorem derivWithin_normal_chartAt_eq_zero {q : (𝓡∂ (n + 1)).bounda
   let f : M → ℝ := fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) (q : M) y).val 0
   have hcomp := Manifold.hasDerivWithinAt_comp_curve hcd
     (Manifold.hasMFDerivWithinAt_curveVelocityWithin hγ)
-  rw [hcomp.derivWithin hs]
-  have hmvf : mvfderiv (𝓡∂ (n + 1)) f (γ t₀)
-        (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ s t₀) =
-      mvfderiv (𝓡∂ (n + 1)) f q (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) := by
-    rw [hv0]
-    have H : ∀ {x y : M} (hxy : x = y) (w : TangentSpace (𝓡∂ (n + 1)) y),
-        mvfderiv (𝓡∂ (n + 1)) f x (hxy ▸ w) = mvfderiv (𝓡∂ (n + 1)) f y w := by
-      intro x y hxy w
-      subst hxy
-      rfl
-    exact H hγ0 _
-  rw [hmvf]
+  rw [hcomp.derivWithin hs, hv0, mvfderiv_cast_apply hγ0]
   have hqU : (q : M) ∈ (chartAt (EuclideanHalfSpace (n + 1)) (q : M)).source :=
     mem_chart_source _ _
   have hneg := mvfderiv_neg_chartAt_normal_apply hqU (v : TangentSpace (𝓡∂ (n + 1)) (q : M))
@@ -369,35 +245,22 @@ private theorem hessian_normal_chartAt_lt_zero {q : (𝓡∂ (n + 1)).boundary M
       (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) := by
     rw [← coe_boundaryTangentEquiv_apply]
     exact congrArg Subtype.val ((boundaryTangentEquiv q).apply_symm_apply v)
-  have hH : Manifold.hessian (𝓡∂ (n + 1)) f (γ t₀)
-        (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ s t₀)
-        (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ s t₀) =
-      Manifold.hessian (𝓡∂ (n + 1)) f q
-        (v : TangentSpace (𝓡∂ (n + 1)) (q : M))
-        (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) := by
-    rw [hv0]
-    have H : ∀ {x y : M} (hxy : x = y) (w : TangentSpace (𝓡∂ (n + 1)) y),
-        Manifold.hessian (𝓡∂ (n + 1)) f x (hxy ▸ w) (hxy ▸ w) =
-          Manifold.hessian (𝓡∂ (n + 1)) f y w w := by
-      intro x y hxy w
-      subst hxy
-      rfl
-    exact H hγ0 _
   have hqU : (q : M) ∈ (chartAt (EuclideanHalfSpace (n + 1)) (q : M)).source :=
     mem_chart_source _ _
-  have hsub := Manifold.hessian_const_sub (I := 𝓡∂ (n + 1)) 0
-    (contMDiffAt_neg_chartAt_normal hqU) (v : TangentSpace (𝓡∂ (n + 1)) (q : M))
-    (v : TangentSpace (𝓡∂ (n + 1)) (q : M))
-  rw [hH, show Manifold.hessian (𝓡∂ (n + 1)) f q
+  have hhess_neg : Manifold.hessian (𝓡∂ (n + 1)) f q
       (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) =
       -Manifold.hessian (𝓡∂ (n + 1))
         (fun y ↦ -(chartAt (EuclideanHalfSpace (n + 1)) (q : M) y).val 0) q
         (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
           (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)
         (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u) by
-      rw [huv]; simpa [f] using hsub,
-    neg_lt_zero]
+          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u) := by
+    have hsub := Manifold.hessian_const_sub (I := 𝓡∂ (n + 1)) 0
+      (contMDiffAt_neg_chartAt_normal hqU) (v : TangentSpace (𝓡∂ (n + 1)) (q : M))
+      (v : TangentSpace (𝓡∂ (n + 1)) (q : M))
+    rw [huv]
+    simpa [f] using hsub
+  rw [hv0, Manifold.hessian_cast_apply hγ0, hhess_neg, neg_lt_zero]
   have hII := boundarySecondFundamentalForm_apply q u u
   have hII_pos : 0 < boundarySecondFundamentalForm q u u := (isStrictlyConvexAt_iff.1 hq) u hu
   have hgrad_pos : 0 < ‖Manifold.mgradient (𝓡∂ (n + 1))
@@ -414,24 +277,63 @@ private theorem false_of_curveVelocityWithin_empty {q : (𝓡∂ (n + 1)).bounda
     {v : boundaryTangentSpace q} (hv : v ≠ 0) {γ : ℝ → M} {t₀ : ℝ} (hγ0 : γ t₀ = q)
     (hv0 : Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ ∅ t₀ =
       hγ0 ▸ (v : TangentSpace (𝓡∂ (n + 1)) (q : M))) : False := by
-  have hzero : Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ ∅ t₀ = 0 := by
-    rw [Manifold.curveVelocityWithin_apply]
-    have hmf : mfderivWithin 𝓘(ℝ, ℝ) (𝓡∂ (n + 1)) γ ∅ t₀ = 0 := by
-      rw [mfderivWithin]
-      split_ifs
-      · simp only [preimage_empty, empty_inter]
-        rw [fderivWithin_zero_of_notMem_closure (by simp)]
-        rfl
-      · rfl
-    rw [hmf]
-    rfl
-  rw [hzero] at hv0
-  apply hv
-  apply Subtype.ext
-  have H : ∀ {x y : M} (hxy : x = y) (w : TangentSpace (𝓡∂ (n + 1)) y),
-      (0 : TangentSpace (𝓡∂ (n + 1)) x) = hxy ▸ w → w = 0 := by
-    intro x y hxy w hw; subst hxy; exact hw.symm
-  exact H hγ0 _ hv0
+  rw [Manifold.curveVelocityWithin_empty] at hv0
+  refine hv (Subtype.ext ?_)
+  generalize (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) = w at hv0 ⊢
+  generalize (q : M) = p at hγ0 w hv0 ⊢
+  cases hγ0
+  exact hv0.symm
+
+/-- Normal-coordinate contradiction when a geodesic on `[t₀, t₀ + ε)` with `ε > 0` already maps
+into the chart domain around `q`. -/
+private theorem not_isGeodesicCurveOn_Ico_of_mapsTo_chart {q : (𝓡∂ (n + 1)).boundary M}
+    (hq : IsStrictlyConvexAt q) {v : boundaryTangentSpace q} (hv : v ≠ 0) {t₀ ε : ℝ} (hε : 0 < ε)
+    {γ : ℝ → M} (hγ : Manifold.IsGeodesicCurveOn (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)))
+    (hmaps : MapsTo γ (Ico t₀ (t₀ + ε)) (chartAt (EuclideanHalfSpace (n + 1)) (q : M)).source)
+    (hγ0 : γ t₀ = q)
+    (hv0 : Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)) t₀ =
+      hγ0 ▸ (v : TangentSpace (𝓡∂ (n + 1)) (q : M))) :
+    False := by
+  have ht₀ : t₀ ∈ Ico t₀ (t₀ + ε) := left_mem_Ico.mpr (lt_add_of_pos_right t₀ hε)
+  let f : M → ℝ := fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) (q : M) y).val 0
+  have hf_at : ∀ y ∈ (chartAt (EuclideanHalfSpace (n + 1)) (q : M)).source,
+      ContMDiffAt (𝓡∂ (n + 1)) 𝓘(ℝ) 2 f y := fun y hy ↦
+    contMDiffAt_normal (IsManifold.chart_mem_maximalAtlas (q : M)) hy
+  have hf0 : f (γ t₀) = 0 := by
+    rw [hγ0]
+    exact (ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (mem_chart_source _ _)).1
+      q.property
+  have hIio_mem : ∀ t ∈ Ico t₀ (t₀ + ε), Iio (t₀ + ε) ∈ 𝓝 t := fun _ ht ↦ isOpen_Iio.mem_nhds ht.2
+  have hgdiff_Ici : ∀ᶠ t in 𝓝[≥] t₀, DifferentiableWithinAt ℝ (f ∘ γ) (Ici t₀) t := by
+    filter_upwards [Ico_mem_nhdsGE (lt_add_of_pos_right t₀ hε)] with t ht
+    exact (differentiableWithinAt_inter (hIio_mem t ht)).mp
+      (((hf_at (γ t) (hmaps ht)).mdifferentiableAt two_ne_zero
+        |>.comp_mdifferentiableWithinAt t (hγ.mdifferentiableOn t ht)).differentiableWithinAt)
+  have hg'0_Ici : derivWithin (f ∘ γ) (Ici t₀) t₀ = 0 := by
+    rw [← derivWithin_inter (hIio_mem t₀ ht₀)]
+    exact derivWithin_normal_chartAt_eq_zero
+      (uniqueDiffOn_Ico (a := t₀) (t₀ + ε) t₀ ht₀) (hγ.mdifferentiableOn t₀ ht₀) hγ0 hv0
+      ((hf_at (γ t₀) (hmaps ht₀)).mdifferentiableAt two_ne_zero)
+  have hg''_Ici : HasDerivWithinAt (derivWithin (f ∘ γ) (Ici t₀))
+      (Manifold.hessian (𝓡∂ (n + 1)) f (γ t₀)
+        (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)) t₀)
+        (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)) t₀))
+      (Ici t₀) t₀ := by
+    have hg'' : HasDerivWithinAt (derivWithin (f ∘ γ) (Ici t₀ ∩ Iio (t₀ + ε)))
+        (Manifold.hessian (𝓡∂ (n + 1)) f (γ t₀)
+          (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)) t₀)
+          (Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ico t₀ (t₀ + ε)) t₀))
+        (Ici t₀ ∩ Iio (t₀ + ε)) t₀ := by
+      simpa only [Set.Ici_inter_Iio] using
+        hγ.hasDerivWithinAt_derivWithin_comp ht₀ (hf_at (γ t₀) (hmaps ht₀))
+    refine ((hasDerivWithinAt_inter (hIio_mem t₀ ht₀)).mp hg'').congr_of_eventuallyEq
+      ?_ (derivWithin_inter (hIio_mem t₀ ht₀)).symm
+    filter_upwards [Ico_mem_nhdsGE (lt_add_of_pos_right t₀ hε)] with t ht
+    exact (derivWithin_inter (hIio_mem t ht)).symm
+  obtain ⟨t, ht⟩ := (eventually_nhdsGT_lt_of_hasDerivWithinAt_Ici_neg hgdiff_Ici hg'0_Ici hg''_Ici
+    (hessian_normal_chartAt_lt_zero hq hv hγ0 hv0)).exists
+  have hnonneg : 0 ≤ f (γ t) := (chartAt (EuclideanHalfSpace (n + 1)) (q : M) (γ t)).property
+  exact hnonneg.not_gt (hf0 ▸ ht)
 
 /-- Core normal-coordinate obstruction: no geodesic of `(M, g)` on `[t₀, t₀ + ε)` passes through
 a strictly convex boundary point `q` at `t₀` with nonzero tangent velocity `v`. Holds without
@@ -467,27 +369,7 @@ theorem not_isGeodesicCurveOn_Ico_of_isStrictlyConvexAt {q : (𝓡∂ (n + 1)).b
       rw [Manifold.curveVelocityWithin_subset hIco_sub
         (uniqueDiffOn_Ico (a := t₀) (t₀ + ε') t₀ ht₀') (hγ.mdifferentiableOn t₀ ht₀)]
       exact hv0
-    let f : M → ℝ := fun y ↦ (chartAt (EuclideanHalfSpace (n + 1)) (q : M) y).val 0
-    have hf_at : ∀ y ∈ U, ContMDiffAt (𝓡∂ (n + 1)) 𝓘(ℝ) 2 f y := fun y hy ↦
-      contMDiffAt_normal (IsManifold.chart_mem_maximalAtlas (q : M)) hy
-    have hf0 : f (γ t₀) = 0 := by
-      rw [hγ0]
-      exact (ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (mem_chart_source _ _)).1
-        q.property
-    have hgdiff : ∀ᶠ t in 𝓝[Ico t₀ (t₀ + ε')] t₀,
-        DifferentiableWithinAt ℝ (f ∘ γ) (Ico t₀ (t₀ + ε')) t := by
-      filter_upwards [self_mem_nhdsWithin] with t ht
-      exact ((hf_at (γ t) (hmaps ht)).mdifferentiableAt two_ne_zero
-        |>.comp_mdifferentiableWithinAt t (hγ'.mdifferentiableOn t ht)).differentiableWithinAt
-    have hg'0 := derivWithin_normal_chartAt_eq_zero
-      (uniqueDiffOn_Ico (a := t₀) (t₀ + ε') t₀ ht₀') (hγ'.mdifferentiableOn t₀ ht₀') hγ0 hv0'
-      ((hf_at (γ t₀) (hmaps ht₀')).mdifferentiableAt two_ne_zero)
-    have hg'' := hγ'.hasDerivWithinAt_derivWithin_comp ht₀' (hf_at (γ t₀) (hmaps ht₀'))
-    obtain ⟨δ, hδ, hneg⟩ := eventually_Ioc_neg_of_hasDerivWithinAt hε'pos hf0 hgdiff hg'0 hg''
-      (hessian_normal_chartAt_lt_zero hq hv hγ0 hv0')
-    have hnonneg : 0 ≤ f (γ (t₀ + δ)) :=
-      (chartAt (EuclideanHalfSpace (n + 1)) (q : M) (γ (t₀ + δ))).property
-    exact hnonneg.not_gt (hneg (t₀ + δ) ⟨lt_add_of_pos_right t₀ hδ.1, le_rfl⟩)
+    exact not_isGeodesicCurveOn_Ico_of_mapsTo_chart hq hv hε'pos hγ' hmaps hγ0 hv0'
 
 /-- **Tangent geodesics leave a strictly convex boundary.** If `∂M` is strictly convex at `q`, no
 geodesic of `(M, g)` on `[0, ε)` starts at `q` with a nonzero velocity tangent to `∂M`. Holds
@@ -498,16 +380,9 @@ theorem not_exists_isGeodesicCurveOnFrom_of_isStrictlyConvexAt {q : (𝓡∂ (n 
       Manifold.IsGeodesicCurveOnFrom (𝓡∂ (n + 1)) γ (Ico 0 ε) q
         (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) := by
   rintro ⟨γ, hγ⟩
-  have hγ0 : γ 0 = q := hγ.base_eq
-  have hv0 : Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ico 0 ε) 0 =
-      hγ0 ▸ (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) := by
-    apply eq_of_heq
-    refine hγ.velocity_heq.trans ?_
-    generalize (q : M) = p at hγ0 ⊢
-    cases hγ0
-    exact HEq.rfl
   exact not_isGeodesicCurveOn_Ico_of_isStrictlyConvexAt hq hv
-    (by simpa only [zero_add] using hγ.isGeodesicCurveOn) hγ0 (by simpa only [zero_add] using hv0)
+    (by simpa only [zero_add] using hγ.isGeodesicCurveOn) hγ.base_eq
+    (by simpa only [zero_add] using hγ.curveVelocityWithin_eq)
 
 /-- Backward-in-time version of `not_exists_isGeodesicCurveOnFrom_of_isStrictlyConvexAt`: no
 geodesic of `(M, g)` on `(-ε, 0]` ends at `q` with a nonzero velocity tangent to `∂M`. -/
@@ -533,27 +408,24 @@ theorem not_exists_isGeodesicCurveOn_Ioc_of_isStrictlyConvexAt {q : (𝓡∂ (n 
       have hcv := Manifold.curveVelocityWithin_comp hd hmaps
         (hγ.mdifferentiableOn _ (by simpa using right_mem_Ioc.mpr (neg_lt_zero.mpr hε)))
         (uniqueDiffOn_Ico (a := 0) ε 0 (left_mem_Ico.mpr hε))
-      apply eq_of_heq
-      have h1 : HEq (Manifold.curveVelocityWithin (𝓡∂ (n + 1))
+      have hvel0 : HEq (Manifold.curveVelocityWithin (𝓡∂ (n + 1))
             (γ ∘ fun t : ℝ ↦ (-1 : ℝ) * t + 0) (Ico 0 ε) 0)
-          (-(Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ioc (-ε) 0) 0)) := by
+          (-(h0 ▸ (v : TangentSpace (𝓡∂ (n + 1)) (q : M)))) := by
         rw [hcv, neg_one_smul]
-        have H1 : ∀ a b : ℝ, a = b →
-            HEq (-(Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ioc (-ε) 0) a))
-              (-(Manifold.curveVelocityWithin (𝓡∂ (n + 1)) γ (Ioc (-ε) 0) b)) := by
-          intro a b hab
-          subst hab
-          exact HEq.rfl
-        exact H1 _ _ (by norm_num)
-      refine h1.trans ?_
-      rw [hv0]
-      have H2 : ∀ {x₁ x₂ y : M} (h₁ : x₁ = y) (h₂ : x₂ = y) (w : TangentSpace (𝓡∂ (n + 1)) y),
-          HEq (-(h₁ ▸ w)) (h₂ ▸ (-w)) := by
-        intro x₁ x₂ y h₁ h₂ w
-        subst h₁
-        subst h₂
+        have hsub : ((-1 : ℝ) * 0 + 0 : ℝ) = 0 := by norm_num
+        generalize ((-1 : ℝ) * 0 + 0 : ℝ) = a at hsub ⊢
+        subst hsub
+        rw [hv0]
         exact HEq.rfl
-      exact H2 h0 h0rev _
+      have hneg_cast : -(h0 ▸ (v : TangentSpace (𝓡∂ (n + 1)) (q : M))) =
+          h0 ▸ (-(v : TangentSpace (𝓡∂ (n + 1)) (q : M))) := by
+        generalize (v : TangentSpace (𝓡∂ (n + 1)) (q : M)) = w
+        generalize (q : M) = p at h0 w
+        cases h0
+        rfl
+      rw [hneg_cast] at hvel0
+      exact eq_of_heq
+        ((hvel0.trans (eqRec_heq h0.symm _)).trans (eqRec_heq h0rev.symm _).symm)
     exact not_isGeodesicCurveOn_Ico_of_isStrictlyConvexAt hq (neg_ne_zero.mpr hv)
       (by simpa only [zero_add] using hγrev) h0rev (by simpa only [zero_add] using hvrev)
 
@@ -637,8 +509,8 @@ theorem IsStrictlyConvexBoundary.mem_interior_of_isGeodesicCurveOn
 /-- **No interior tangency.** If `∂M` is strictly convex, a nonconstant geodesic of `(M, g)` on
 `[a, b]` lies in the interior of `M` at every time strictly between `a` and `b`. Holds without
 Hausdorff or countability hypotheses. -/
-theorem mem_interior_of_isGeodesicCurveOn (hconv : IsStrictlyConvexBoundary n M)
-    {γ : ℝ → M} {a b : ℝ}
+theorem IsStrictlyConvexBoundary.mem_interior_of_isGeodesicCurveOn_Icc
+    (hconv : IsStrictlyConvexBoundary n M) {γ : ℝ → M} {a b : ℝ}
     (hγ : Manifold.IsGeodesicCurveOn (𝓡∂ (n + 1)) γ (Icc a b))
     (hnc : ∃ s ∈ Icc a b, γ s ≠ γ a) {t : ℝ} (ht : t ∈ Ioo a b) :
     γ t ∈ (𝓡∂ (n + 1)).interior M := by
@@ -647,9 +519,9 @@ theorem mem_interior_of_isGeodesicCurveOn (hconv : IsStrictlyConvexBoundary n M)
   exact hconv.mem_interior_of_isGeodesicCurveOn hγ isPreconnected_Icc ⟨r, hr, a, ha, hne⟩
     (interior_Icc (a := a) (b := b) ▸ ht)
 
-/-- **No interior tangency for geodesics starting at the boundary with nonzero velocity.** If `∂M`
-is strictly convex, a geodesic of `(M, g)` on a preconnected parameter set `s` starting at `p`
-with nonzero initial velocity lies in `int M` at every time in `interior s`. -/
+/-- **No interior tangency for geodesics with nonzero initial velocity.** If `∂M` is strictly
+convex, a geodesic of `(M, g)` on a preconnected parameter set `s` starting at `p` with nonzero
+initial velocity lies in `int M` at every time in `interior s`. -/
 theorem IsStrictlyConvexBoundary.mem_interior_of_isGeodesicCurveOnFrom
     (hconv : IsStrictlyConvexBoundary n M) {γ : ℝ → M} {s : Set ℝ}
     {p : M} {v : TangentSpace (𝓡∂ (n + 1)) p}

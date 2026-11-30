@@ -61,6 +61,9 @@ function divided by its parameter is completely monotone.
   an entire interval containing it.
 * `TauCeti.abs_sub_taylorWithinEval_le`: a bound on the Taylor remainder when the next derivative
   is bounded, with the error proportional to `|x - x₀|^(n+1)`.
+* `TauCeti.isLittleO_sub_taylorWithinEval_of_contDiffAt`,
+  `TauCeti.isBigO_sub_taylorWithinEval_of_contDiffAt`: asymptotic `o` and `O` remainder bounds
+  at `x₀` for a function `C^n` or `C^(n+1)` at `x₀`.
 * `TauCeti.le_taylorWithinEval_of_neg_one_pow_mul_iteratedDerivWithin_nonneg`: if
   `(-1)ⁿ f⁽ⁿ⁺¹⁾ ≥ 0` on `(x, y)`, then `f x` is at most the Taylor polynomial of order `n` at `y`,
   evaluated at `x`.
@@ -109,6 +112,50 @@ theorem abs_sub_taylorWithinEval_le {f : ℝ → ℝ} {n : ℕ} {M x₀ x : ℝ}
   rw [hfy, abs_div, abs_mul, abs_pow, Nat.abs_cast]
   gcongr
   exact hM y hy
+
+/-- **Asymptotic Taylor remainder (`o` form).** If `f : ℝ → ℝ` is `C^n` at `x₀`, then
+`f x - taylorWithinEval f n univ x₀ x = o((x - x₀) ^ n)` as `x → x₀`. -/
+theorem isLittleO_sub_taylorWithinEval_of_contDiffAt {f : ℝ → ℝ} {n : ℕ} {x₀ : ℝ}
+    (hf : ContDiffAt ℝ n f x₀) :
+    (fun x ↦ f x - taylorWithinEval f n univ x₀ x) =o[𝓝 x₀] fun x ↦ (x - x₀) ^ n := by
+  obtain ⟨u, hu, hfu⟩ := hf.contDiffOn le_rfl (by simp)
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hu
+  have hlo := taylor_isLittleO (convex_ball x₀ r) (Metric.mem_ball_self hr) (hfu.mono hball)
+  rw [nhdsWithin_eq_nhds.mpr (Metric.ball_mem_nhds x₀ hr)] at hlo
+  have htay : taylorWithinEval f n (Metric.ball x₀ r) x₀ = taylorWithinEval f n univ x₀ := by
+    ext x
+    simp only [taylor_within_apply, iteratedDerivWithin_univ]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [iteratedDerivWithin_of_isOpen Metric.isOpen_ball (Metric.mem_ball_self hr)]
+  simpa only [htay] using hlo
+
+/-- **Asymptotic Taylor remainder (`O` form).** If `f : ℝ → ℝ` is `C^(n+1)` at `x₀`, then
+`f x - taylorWithinEval f n univ x₀ x = O((x - x₀) ^ (n + 1))` as `x → x₀`. -/
+theorem isBigO_sub_taylorWithinEval_of_contDiffAt {f : ℝ → ℝ} {n : ℕ} {x₀ : ℝ}
+    (hf : ContDiffAt ℝ (n + 1) f x₀) :
+    (fun x ↦ f x - taylorWithinEval f n univ x₀ x) =O[𝓝 x₀] fun x ↦ (x - x₀) ^ (n + 1) := by
+  obtain ⟨u, hu, hfu⟩ := hf.contDiffOn le_rfl (by simp)
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hu
+  have hcont : ContinuousOn (iteratedDeriv (n + 1) f) (Metric.ball x₀ r) := by
+    have hc := (hfu.mono hball).continuousOn_iteratedDerivWithin
+      (m := n + 1) le_rfl Metric.isOpen_ball.uniqueDiffOn
+    exact hc.congr fun t ht ↦ (iteratedDerivWithin_of_isOpen Metric.isOpen_ball ht).symm
+  have hbd : ∀ᶠ t in 𝓝 x₀, |iteratedDeriv (n + 1) f t| ≤ |iteratedDeriv (n + 1) f x₀| + 1 :=
+    (hcont.continuousAt (Metric.ball_mem_nhds x₀ hr)).abs.eventually
+      (Iic_mem_nhds (lt_add_one _))
+  obtain ⟨δ, hδ, hδ_mem⟩ := Metric.mem_nhds_iff.mp (hbd.and (Metric.ball_mem_nhds x₀ hr))
+  refine Asymptotics.IsBigO.of_bound ((|iteratedDeriv (n + 1) f x₀| + 1) / (n + 1)!) ?_
+  filter_upwards [Metric.ball_mem_nhds x₀ hδ] with x hx
+  have hmem : ∀ t ∈ uIcc x₀ x, t ∈ Metric.ball x₀ δ := fun t ht ↦ by
+    have hdist : dist x x₀ < δ := hx
+    simpa only [Metric.mem_ball, Real.dist_eq] using
+      (abs_sub_left_of_mem_uIcc ht).trans_lt (by simpa only [Real.dist_eq] using hdist)
+  have hle := abs_sub_taylorWithinEval_le
+    (fun t ht ↦ (hfu.mono hball).contDiffAt
+      (Metric.isOpen_ball.mem_nhds (hδ_mem (hmem t ht)).2))
+    (fun t ht ↦ (hδ_mem (hmem t (uIoo_subset_uIcc_self ht))).1)
+  simpa only [Real.norm_eq_abs, abs_pow, div_mul_eq_mul_div, mul_comm (|x - x₀| ^ (n + 1))]
+    using hle
 
 /-- The quadratic Taylor polynomial on the whole line, written using ordinary derivatives.
 No regularity hypothesis is needed for this algebraic identity. -/

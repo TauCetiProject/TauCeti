@@ -59,6 +59,8 @@ ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca
 * `TauCeti.eventually_lt_of_sign_deriv`: the strict first-derivative test.
 * `TauCeti.eventually_nhdsGT_lt_of_deriv_pos`: its right-hand half, for a function with positive
   derivative just to the right of `x₀`.
+* `TauCeti.eventually_nhdsGT_lt_of_hasDerivWithinAt_Ici_neg`: one-sided strict second-derivative
+  test on `[t₀, ∞)`.
 * `TauCeti.eventually_lt_of_deriv_deriv_pos`, `TauCeti.eventually_gt_of_deriv_deriv_neg`: the
   strict second-derivative tests.
 * `TauCeti.sign_deriv_eq_sign_sub`, `TauCeti.strictAntiOn_Iic_of_deriv_ne_zero`,
@@ -169,6 +171,44 @@ theorem eventually_nhdsGT_lt_of_deriv_pos {f : ℝ → ℝ} {x₀ : ℝ} (hc : C
       exact hsub hx
   filter_upwards [Ioo_mem_nhdsGT hb] with x hx
   exact hmono ⟨le_rfl, hb⟩ ⟨hx.1.le, hx.2⟩ hx.1
+
+/-- **One-sided strict second-derivative test on the right.** If `g : ℝ → ℝ` is differentiable
+within `[t₀, ∞)` near `t₀` on the right, has right derivative `0` at `t₀`, and its right
+derivative has negative right derivative at `t₀`, then `g t < g t₀` just to the right of `t₀`. -/
+theorem eventually_nhdsGT_lt_of_hasDerivWithinAt_Ici_neg {g : ℝ → ℝ} {t₀ d'' : ℝ}
+    (hgdiff : ∀ᶠ t in 𝓝[≥] t₀, DifferentiableWithinAt ℝ g (Set.Ici t₀) t)
+    (hg'0 : derivWithin g (Set.Ici t₀) t₀ = 0)
+    (hg'' : HasDerivWithinAt (derivWithin g (Set.Ici t₀)) d'' (Set.Ici t₀) t₀)
+    (hd'' : d'' < 0) :
+    ∀ᶠ t in 𝓝[>] t₀, g t < g t₀ := by
+  have hslope : ∀ᶠ t in 𝓝[>] t₀, slope (derivWithin g (Set.Ici t₀)) t₀ t < 0 := by
+    have h := (hasDerivWithinAt_iff_tendsto_slope.mp hg'').eventually (Iio_mem_nhds hd'')
+    rwa [show Set.Ici t₀ \ {t₀} = Set.Ioi t₀ by ext; simp [lt_iff_le_and_ne]] at h
+  have hneg : ∀ᶠ t in 𝓝[>] t₀, derivWithin g (Set.Ici t₀) t < 0 := by
+    filter_upwards [hslope, self_mem_nhdsWithin] with t ht ht_gt
+    rw [slope_def_field, hg'0, sub_zero] at ht
+    exact ((div_neg_iff.mp ht).resolve_left fun h ↦ (sub_pos.mpr ht_gt).not_gt h.2).1
+  obtain ⟨b, hb, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    (hneg.and ((nhdsWithin_mono t₀ Set.Ioi_subset_Ici_self) hgdiff))
+  let b' : ℝ := (t₀ + b) / 2
+  have hb'1 : t₀ < b' := by dsimp [b']; linarith [Set.mem_Ioi.mp hb]
+  have hb'2 : b' < b := by dsimp [b']; linarith [Set.mem_Ioi.mp hb]
+  have hcont : ContinuousOn g (Set.Icc t₀ b') := fun t ht ↦ by
+    rcases ht.1.eq_or_lt with rfl | hlt
+    · exact (hgdiff.self_of_nhdsWithin le_rfl).continuousWithinAt.mono Set.Icc_subset_Ici_self
+    · exact (hsub ⟨hlt, ht.2.trans_lt hb'2⟩).2.continuousWithinAt.mono Set.Icc_subset_Ici_self
+  have hderiv : ∀ t ∈ interior (Set.Icc t₀ b'),
+      HasDerivWithinAt g (derivWithin g (Set.Ici t₀) t) (interior (Set.Icc t₀ b')) t :=
+    fun t ht ↦ by
+      rw [interior_Icc] at ht ⊢
+      exact (hsub ⟨ht.1, ht.2.trans hb'2⟩).2.hasDerivWithinAt.mono
+        (Set.Ioo_subset_Icc_self.trans Set.Icc_subset_Ici_self)
+  have hneg' : ∀ t ∈ interior (Set.Icc t₀ b'), derivWithin g (Set.Ici t₀) t < 0 := fun t ht ↦ by
+    rw [interior_Icc] at ht
+    exact (hsub ⟨ht.1, ht.2.trans hb'2⟩).1
+  have hanti := strictAntiOn_of_hasDerivWithinAt_neg (convex_Icc t₀ b') hcont hderiv hneg'
+  filter_upwards [Ioo_mem_nhdsGT hb'1] with t ht
+  exact hanti ⟨le_rfl, hb'1.le⟩ ⟨ht.1.le, ht.2.le⟩ ht.1
 
 /-- **Strict first-derivative test.** If `f : ℝ → ℝ` is continuous at `x₀` and, near `x₀`, the
 derivative of `f` has the sign of `x - x₀`, then `x₀` is a strict local minimum of `f`:

@@ -156,6 +156,18 @@ theorem mvfderiv_apply_eval (u : F) (a γ : F →L[𝕜] F') :
   rw [mvfderiv, ContinuousLinearMap.comp_apply]
   exact NormedSpace.fromTangentSpace_apply _ _
 
+/-- Transporting the base point and tangent vector along an equality preserves `mvfderiv`. -/
+theorem mvfderiv_cast_apply {f : M → F} {x y : M} (h : x = y) (v : TangentSpace I y) :
+    mvfderiv I f x (h ▸ v) = mvfderiv I f y v := by
+  subst h
+  rfl
+
+/-- Evaluating `mvfderiv` at `x` on `v` equals evaluating at `y` on the transported vector. -/
+theorem mvfderiv_eq_cast_apply {f : M → F} {x y : M} (h : x = y) (v : TangentSpace I x) :
+    mvfderiv I f x v = mvfderiv I f y (h ▸ v) := by
+  subst h
+  rfl
+
 /-- The image of a tangent submodule under the vector-valued derivative agrees with its image
 under the manifold derivative into the self model of the target. -/
 @[simp] theorem _root_.Submodule.map_mvfderiv_eq_map_mfderiv {x : M}

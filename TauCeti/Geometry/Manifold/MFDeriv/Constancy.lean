@@ -155,3 +155,37 @@ theorem mvfderiv_eq_zero {g : M → F} (hg : IsLocallyConstant g) (x : M) : mvfd
   exact ContinuousLinearMap.comp_zero _
 
 end IsLocallyConstant
+
+namespace TauCeti
+
+/-- Extends constancy of a continuous curve in a charted space from `interior s` to `s` when `s`
+is convex with nonempty interior, using chart injectivity rather than `T2Space M`. -/
+theorem eq_of_eqOn_interior_isConvex {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [TopologicalSpace M]
+    [ChartedSpace H M] {γ : ℝ → M} {s : Set ℝ} (hconv_s : Convex ℝ s)
+    (hcont : ContinuousOn γ s) {t : ℝ} (ht : t ∈ interior s)
+    (hconst_int : ∀ r ∈ interior s, γ r = γ t) {z : ℝ} (hz : z ∈ s) :
+    γ z = γ t := by
+  have hclos : s ⊆ closure (interior s) := by
+    rw [hconv_s.closure_interior_eq_closure_of_nonempty_interior ⟨t, ht⟩]
+    exact subset_closure
+  let e := extChartAt I (γ z)
+  have he_open : IsOpen e.source := isOpen_extChartAt_source (γ z)
+  have hz_nebot : (𝓝[interior s] z).NeBot := mem_closure_iff_nhdsWithin_neBot.mp (hclos hz)
+  have hsub_nhds : 𝓝[interior s] z ≤ 𝓝[s] z := nhdsWithin_mono z interior_subset
+  have hcont_z : ContinuousWithinAt γ s z := hcont z hz
+  have hpre_e : γ ⁻¹' e.source ∈ 𝓝[interior s] z :=
+    hsub_nhds (hcont_z.preimage_mem_nhdsWithin (he_open.mem_nhds (mem_extChartAt_source _)))
+  have hev_eq : ∀ᶠ r in 𝓝[interior s] z, γ r = γ t := by
+    filter_upwards [self_mem_nhdsWithin] with r hr
+    exact hconst_int r hr
+  obtain ⟨w, hw_e, hw_eq⟩ := (Filter.Eventually.and hpre_e hev_eq).exists
+  have hγt_e : γ t ∈ e.source := hw_eq ▸ hw_e
+  have htend : Tendsto (e ∘ γ) (𝓝[interior s] z) (𝓝 (e (γ z))) :=
+    ((continuousAt_extChartAt (γ z)).tendsto.comp hcont_z).mono_left hsub_nhds
+  have htend_const : Tendsto (fun _ : ℝ ↦ e (γ t)) (𝓝[interior s] z) (𝓝 (e (γ z))) :=
+    htend.congr' (hev_eq.mono fun r hr ↦ by simp [hr])
+  exact (e.injOn hγt_e (mem_extChartAt_source (γ z))
+    (tendsto_nhds_unique tendsto_const_nhds htend_const)).symm
+
+end TauCeti

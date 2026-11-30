@@ -257,6 +257,12 @@ theorem curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt
   rw [curveVelocityWithin_apply, h]
   exact zero_apply _
 
+/-- A curve has zero velocity within the empty parameter set. -/
+@[simp]
+theorem curveVelocityWithin_empty (γ : 𝕜 → M) (t : 𝕜) :
+    curveVelocityWithin I γ ∅ t = 0 :=
+  curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt fun h ↦ by simpa using h.mem_closure
+
 /-- The unrestricted velocity is the unrestricted derivative evaluated at the unit tangent
 vector. -/
 theorem curveVelocity_apply : curveVelocity I γ t = mfderiv 𝓘(𝕜, 𝕜) I γ t (1 : 𝕜) := by

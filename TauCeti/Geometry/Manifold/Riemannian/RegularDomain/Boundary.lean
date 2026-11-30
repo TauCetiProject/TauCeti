@@ -70,6 +70,21 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
 omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
     (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
+/-- If `j` is a local Riemannian isometry and `ρ ∘ j` is a boundary defining function near
+`q ∈ ∂M`, then `‖grad^N ρ(j q)‖ > 0`. -/
+theorem IsBoundaryDefiningFunctionOn.norm_mgradient_pos_of_comp
+    (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
+    (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) :
+    0 < ‖Manifold.mgradient J ρ (j q)‖ := by
+  have : IsManifold (𝓡∂ (n + 1)) 1 M := IsManifold.of_le (n := 2) (by norm_num)
+  have : IsManifold J 1 N := IsManifold.of_le (n := 2) (by norm_num)
+  have hpos := hρU.norm_mvfderiv_pos hqU q.property
+  rwa [hj.norm_mvfderiv_comp_eq_norm_mgradient hρ] at hpos
+
+omit [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
+    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
+  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
 /-- **The inward unit normal through a defining function in the ambient manifold.** If `j` is a
 local Riemannian isometry and `ρ ∘ j` is a boundary defining function near `q ∈ ∂M`, then
 `dj(ν_in) = grad ρ / |grad ρ|` at `j q`. -/
@@ -81,8 +96,7 @@ theorem IsBoundaryDefiningFunctionOn.mfderiv_inwardUnitNormal_of_comp
       ‖Manifold.mgradient J ρ (j q)‖⁻¹ • Manifold.mgradient J ρ (j q) := by
   have : IsManifold (𝓡∂ (n + 1)) 1 M := IsManifold.of_le (n := 2) (by norm_num)
   have : IsManifold J 1 N := IsManifold.of_le (n := 2) (by norm_num)
-  have hpos := hρU.norm_mvfderiv_pos hqU q.property
-  rw [hj.norm_mvfderiv_comp_eq_norm_mgradient hρ] at hpos
+  have hpos := hρU.norm_mgradient_pos_of_comp hj hqU hρ
   have h := congrArg (mfderiv (𝓡∂ (n + 1)) J j q)
     (hρU.mgradient_eq_norm_smul_inwardUnitNormal hqU)
   rw [hj.mfderiv_mgradient_comp hρ, map_smul, hj.norm_mvfderiv_comp_eq_norm_mgradient hρ] at h
