@@ -45,8 +45,9 @@ determinant lines.
 
 ## Main results
 
-* `TauCeti.OrthonormalFrameBundle.frame_planeFieldFrameLiftPullbackEquiv_toEquiv`: the first
-  equivalence keeps the frame.
+* `TauCeti.OrthonormalFrameBundle.frame_planeFieldFrameLiftPullbackEquiv_toEquiv`,
+  `TauCeti.OrthonormalFrameBundle.frame_planeFieldFrameLiftPullbackEquiv_toEquiv_symm`: the first
+  equivalence and its inverse keep the frame.
 * `TauCeti.OrthonormalFrameBundle.planeFieldSpinCStructurePullbackEquiv_toEquiv_mk`,
   `TauCeti.OrthonormalFrameBundle.planeFieldSpinCStructurePullbackEquiv_toEquiv_inl`: the second
   sends `[p, h]` to `[p, h]`, and in particular `[p, 1]` to `[p, 1]`.
@@ -104,6 +105,14 @@ theorem frame_planeFieldFrameLiftPullbackEquiv_toEquiv {y : Y}
     ((planeFieldFrameLiftPullbackEquiv s o hR hR₁ hF f hR' hR'₁ hRR').toEquiv y p).val.frame =
       p.val.frame :=
   frame_reductionLiftPullbackEquiv_toEquiv _ _ _ _ p
+
+/-- The inverse of the equivalence of
+`TauCeti.OrthonormalFrameBundle.planeFieldFrameLiftPullbackEquiv` keeps the frame. -/
+theorem frame_planeFieldFrameLiftPullbackEquiv_toEquiv_symm {y : Y}
+    (q : ((planeFieldFrameLift s o hR hR₁ hF).pullback f).P y) :
+    (((planeFieldFrameLiftPullbackEquiv s o hR hR₁ hF f hR' hR'₁ hRR').toEquiv y).symm
+      q).val.frame = q.val.frame :=
+  frame_reductionLiftPullbackEquiv_toEquiv_symm _ _ _ _ q
 
 /-- **The `Spinᶜ` structure of a pulled-back plane field is the pullback of the `Spinᶜ` structure
 of the plane field.** For a continuous map `f : Y → X` and the pulled-back unit section `R'` of
