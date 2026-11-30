@@ -10,9 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 /-!
 # Invertible matrices with columns or rows in a spanning set
 
-Over any ring `R`, the rows of an invertible matrix `U : GL n R` span `n → R`
-(`Matrix.GeneralLinearGroup.span_range_row_eq_top`), and over a commutative ring `R`, its columns
-span `n → R` (`Matrix.GeneralLinearGroup.span_range_col_eq_top`).
+Over any semiring `R`, the rows of an invertible matrix `U : GL n R` span `n → R`
+(`Matrix.GeneralLinearGroup.span_range_row_eq_top`), and over a commutative semiring `R`, its
+columns span `n → R` (`Matrix.GeneralLinearGroup.span_range_col_eq_top`).
 
 Conversely, over a division ring `K`, a subset `s : Set (n → K)` spans `n → K` if and only if
 there is an invertible matrix `U : GL n K` whose rows all lie in `s`
@@ -22,10 +22,10 @@ and over a field `K`, if and only if there is `U : GL n K` whose columns all lie
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.span_range_row_eq_top`: for `U : GL n R` over a ring `R`,
+* `Matrix.GeneralLinearGroup.span_range_row_eq_top`: for `U : GL n R` over a semiring `R`,
   `Submodule.span R (Set.range U.val.row) = ⊤`.
-* `Matrix.GeneralLinearGroup.span_range_col_eq_top`: for `U : GL n R` over a commutative ring `R`,
-  `Submodule.span R (Set.range U.val.col) = ⊤`.
+* `Matrix.GeneralLinearGroup.span_range_col_eq_top`: for `U : GL n R` over a commutative semiring
+  `R`, `Submodule.span R (Set.range U.val.col) = ⊤`.
 * `TauCeti.exists_gl_forall_row_mem_of_span`: over a division ring `K`, if `⊤ ≤ Submodule.span K s`,
   then there is `U : GL n K` with `∀ i, U.val.row i ∈ s`.
 * `TauCeti.span_eq_top_iff_exists_gl_forall_row_mem`: over a division ring `K`,
@@ -50,20 +50,21 @@ open Matrix Module Submodule
 
 namespace Matrix.GeneralLinearGroup
 
-/-- The rows of an invertible matrix `U : GL n R` over a ring `R` span `n → R`. -/
+/-- The rows of an invertible matrix `U : GL n R` over a semiring `R` span `n → R`. -/
 @[simp]
-theorem span_range_row_eq_top {R n : Type*} [Ring R] [Fintype n] [DecidableEq n] (U : GL n R) :
+theorem span_range_row_eq_top {R n : Type*} [Semiring R] [Fintype n] [DecidableEq n] (U : GL n R) :
     span R (Set.range U.val.row) = ⊤ := by
   rw [← range_vecMulLinear, LinearMap.range_eq_top]
   exact fun v ↦ ⟨v ᵥ* U⁻¹.val, by simp [vecMul_vecMul]⟩
 
-/-- The columns of an invertible matrix `U : GL n R` over a commutative ring `R` span `n → R`. -/
+/-- The columns of an invertible matrix `U : GL n R` over a commutative semiring `R` span
+`n → R`. -/
 @[simp]
-theorem span_range_col_eq_top {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+theorem span_range_col_eq_top {R n : Type*} [CommSemiring R] [Fintype n] [DecidableEq n]
     (U : GL n R) :
     span R (Set.range U.val.col) = ⊤ := by
   rw [← Matrix.range_mulVecLin, LinearMap.range_eq_top]
-  exact Matrix.mulVec_surjective_iff_isUnit.mpr U.isUnit
+  exact fun v ↦ ⟨U⁻¹.val *ᵥ v, by simp [mulVec_mulVec]⟩
 
 end Matrix.GeneralLinearGroup
 
@@ -79,18 +80,9 @@ theorem exists_gl_forall_row_mem_of_span {s : Set (n → K)} (h_span : ⊤ ≤ s
     ∃ U : GL n K, ∀ i : n, U.val.row i ∈ s := by
   let b : Basis n K (n → K) :=
     (Basis.ofSpan h_span).reindex (Basis.indexEquiv (Basis.ofSpan h_span) (Pi.basisFun K n))
-  let e : (n → K) ≃ₗ[K] (n → K) := (Pi.basisFun K n).equiv b (Equiv.refl n)
-  let U : GL n K :=
-    ⟨LinearMap.toMatrixRight' e.toLinearMap, LinearMap.toMatrixRight' e.symm.toLinearMap,
-      by simp [← LinearMap.toMatrixRight'_comp], by simp [← LinearMap.toMatrixRight'_comp]⟩
-  refine ⟨U, fun i ↦ ?_⟩
-  have hrow : U.val.row i = b i := by
-    ext j
-    change e (LinearMap.single K (fun _ ↦ K) i 1) j = b i j
-    rw [LinearMap.single_apply, ← Pi.basisFun_apply]
-    exact congrFun (Basis.equiv_apply (Pi.basisFun K n) i b (Equiv.refl n)) j
-  rw [hrow]
-  exact Basis.ofSpan_subset h_span (by simp [b])
+  refine ⟨((Matrix.linearIndependent_row_iff_isUnit (A := Matrix.of b)).mp
+      b.linearIndependent).unit, fun i ↦ ?_⟩
+  simpa only [IsUnit.unit_spec, Matrix.row_of] using Basis.ofSpan_subset h_span (by simp [b])
 
 /-- A set `s : Set (n → K)` spans `n → K` over a division ring `K` if and only if there is an
 invertible matrix `U : GL n K` whose rows all lie in `s`. -/
