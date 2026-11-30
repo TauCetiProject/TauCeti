@@ -450,9 +450,8 @@ theorem exists_homeomorph_Ico_of_line {Y : Type*} [TopologicalSpace Y] {P : Set 
     exact abs_lt.1 ((mul_lt_mul_iff_left₀ (norm_pos_iff.2 hw)).1 hyb)
   have hyc : c t = y := by simp only [c, ← hqy, q.left_inv hys]
   refine ⟨t, ⟨(ht t htε).2.1 ?_, htε.2⟩, hyc⟩
-  have hyc' : q.symm (q z + t • w) = y := hyc
-  rw [hyc']
-  exact hyP
+  rw [← hyc] at hyP
+  simpa only [c] using hyP
 
 end LocalModels
 

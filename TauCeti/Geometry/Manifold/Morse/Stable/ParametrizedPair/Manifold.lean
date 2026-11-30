@@ -34,7 +34,8 @@ are endpoints.
   this cut transverse
   (`TauCeti.exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top`).
 * **Away from the edges** the points with `0 < λ < 1` therefore form a `C¹` manifold of dimension
-  `ind a - ind b + 1` (`IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_isManifold`).
+  `ind a - ind b + 1`
+  (`IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`).
 * **The edges.** When `ind a = ind b` the intersection is one-dimensional. At a point `z` with
   `λ = 0` or `λ = 1` at which the pair `(X₀, Φ λ)` is transverse, the tangent line meets the slice
   `λ = const` only in `0`, so along it `λ` moves at a nonzero rate and is a coordinate of the
@@ -59,8 +60,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   dimension.
 * `IsParametrizedMorseSmalePair.exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet`:
   slice charts of the unrestricted parametrized set.
-* `IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_isManifold`: away from the edges the
-  parametrized intersection is a manifold.
+* `IsParametrizedMorseSmalePair.exists_parametrizedPairSlice_fst_mem_Ioo_isManifold`: the points
+  of the parametrized intersection with `0 < λ < 1` form a manifold.
 * `IsParametrizedMorseSmalePair.exists_homeomorph_Ico_of_edge`: transverse edge points of a
   one-dimensional parametrized intersection are endpoints.
 
@@ -304,8 +305,10 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
     (congrArg LinearMap.ker hlin).trans hker
   have hW := span_mtangentConeAt_univ_prod_unstableSet hX₀ hzu
   rw [← modelWithCornersSelf_prod] at hW
-  have hgz : g z = 0 := (LinearMap.mem_ker (f := P)).1 (by
-    rw [Submodule.ker_projectionOnto]; exact (hs₂.mem_iff hyψ).1 hzs)
+  have hgz : g z = 0 := by
+    simp only [g, LinearMap.coe_toContinuousLinearMap']
+    rw [← LinearMap.mem_ker, Submodule.ker_projectionOnto]
+    exact (hs₂.mem_iff hyψ).1 hzs
   have hc (K : Submodule ℝ (ℝ × E)) : K.ClosedComplemented :=
     .of_finiteDimensional_quotient (Submodule.isClosed_of_finiteDimensional _)
   obtain ⟨q, hzq, hq, hsq⟩ :=
@@ -322,15 +325,15 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
   refine (and_congr_right fun _ ↦ (hs₂.mem_iff hw.2).trans ?_).trans (hsq.mem_iff hw.1)
   rw [← Submodule.ker_projectionOnto hC.symm, SetLike.mem_coe, LinearMap.mem_ker, mem_preimage,
     mem_singleton_iff]
-  -- `g w` is `P (ψ (Φ w))`, with `P` read as a continuous linear map.
-  rfl
+  simp only [g, P, LinearMap.coe_toContinuousLinearMap']
 
 /-- **The parametrized intersection away from its edges is a manifold.** For a Morse–Smale family
 with `(λ, y) ↦ Φ λ y` of class `C¹`, the points of the parametrized intersection from `a` to `b`
 with `0 < λ < 1` form, if there are any, a `C¹` manifold modelled on a subspace of dimension
 `ind a - ind b + 1`, with a `C¹` inclusion into `ℝ × M`. -/
-theorem exists_parametrizedPairSlice_isManifold (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
-    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
+theorem exists_parametrizedPairSlice_fst_mem_Ioo_isManifold
+    (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
     (hne : {z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b | z.1 ∈ Ioo 0 1}.Nonempty) :
     ∃ L : Submodule ℝ (ℝ × E),
       Module.finrank ℝ L + manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
