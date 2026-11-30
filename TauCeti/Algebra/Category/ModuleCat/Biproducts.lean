@@ -74,7 +74,7 @@ preserve epimorphisms.
   `CategoryTheory.ObjectProperty.ι_comp_biproductObjIsoPi_hom`,
   `CategoryTheory.ObjectProperty.single_comp_biproductObjIsoPi_inv`,
   `CategoryTheory.ObjectProperty.epi_homMk_biproductObjIsoPi_comp`, and
-  `CategoryTheory.ObjectProperty.surjective_biproductObjIsoPi_inv_comp`: projection and inclusion
+  `CategoryTheory.ObjectProperty.biproductObjIsoPi_inv_comp_surjective`: projection and inclusion
   compatibility, epimorphisms induced by surjections, and recovery of surjectivity from
   epimorphisms when `S.ι` preserves epimorphisms, for finite biproducts in a full subcategory of
   `ModuleCat R`.
@@ -348,7 +348,7 @@ theorem epi_homMk_biproductObjIsoPi_comp {J : Type} [Finite J] {f : J → S.Full
 
 /-- When `S.ι` preserves epimorphisms, an epimorphism `π : (⨁ f) ⟶ X` in `S.FullSubcategory`
 yields a surjective linear map `(∀ j, (f j).obj) →ₗ[R] X.obj`. -/
-theorem surjective_biproductObjIsoPi_inv_comp [S.ι.PreservesEpimorphisms] {J : Type} [Finite J]
+theorem biproductObjIsoPi_inv_comp_surjective [S.ι.PreservesEpimorphisms] {J : Type} [Finite J]
     {f : J → S.FullSubcategory} [HasBiproduct f] {X : S.FullSubcategory} (π : (⨁ f) ⟶ X)
     [Epi π] :
     Function.Surjective ((S.biproductObjIsoPi f).inv ≫ π.hom).hom := by

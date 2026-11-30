@@ -88,7 +88,7 @@ theorem isGenerator_of_isProgenerator [HasFiniteBiproducts S.FullSubcategory]
   obtain ⟨n, π, hπ⟩ := hP.exists_epi_biproduct R₀
   exact (TauCeti.Module.isGenerator_iff_exists_surjective (R := R) (M := P.obj)).mpr
     ⟨n, eR.toLinearMap ∘ₗ ((S.biproductObjIsoPi _).inv ≫ π.hom).hom,
-      eR.surjective.comp (S.surjective_biproductObjIsoPi_inv_comp π)⟩
+      eR.surjective.comp (S.biproductObjIsoPi_inv_comp_surjective π)⟩
 
 /-- Characterization of progenerators in a full subcategory `S.FullSubcategory` of finitely
 generated `R`-modules with finite biproducts whose inclusion preserves epimorphisms and which
