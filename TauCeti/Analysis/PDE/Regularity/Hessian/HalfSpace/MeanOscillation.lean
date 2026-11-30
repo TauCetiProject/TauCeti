@@ -587,9 +587,7 @@ theorem exists_setIntegral_ball_inter_norm_iteratedGradient_sub_setAverage_sq_le
   -- The unit normal `w` and the tangential parts `τⱼ = eⱼ - ⟪eⱼ, w⟫ w` of the coordinate vectors.
   set w := ‖ν‖⁻¹ • ν
   have hw : ‖w‖ = 1 := norm_smul_inv_norm hν
-  have hAw : lam ≤ matrixBilinearForm A w w := by
-    have := hA.lower_bound hz w
-    rwa [← matrixBilinearForm_self, hw, one_pow, mul_one] at this
+  have hAw : lam ≤ matrixBilinearForm A w w := hA.le_matrixBilinearForm_of_norm_eq_one hz hw
   obtain ⟨τ, hτ⟩ : ∃ τ : Fin (n + 1) → EuclideanSpace ℝ (Fin (n + 1)), ∀ j,
       τ j = EuclideanSpace.single j 1 - ⟪EuclideanSpace.single j 1, w⟫_ℝ • w := ⟨_, fun _ => rfl⟩
   have hτν : ∀ j, ⟪τ j, ν⟫_ℝ = 0 := fun j => hτ j ▸ inner_sub_inner_smul_eq_zero ν _

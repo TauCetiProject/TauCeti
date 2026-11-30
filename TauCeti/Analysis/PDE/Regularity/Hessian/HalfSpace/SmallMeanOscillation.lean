@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.MeanOscillation
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.TangentialPart
+import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.Regularity.Boundary.SharpFunctionMethod
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -114,11 +115,9 @@ private theorem ae_norm_iteratedGradient_sq_le {H : Opens E} (u : Wkp volume H 2
         ∑ j, ‖Wkp.iteratedGradient 1 u x (τ j)‖ ^ 2 + 2 / lam ^ 2 * f x ^ 2 := by
   have hsym := ae_all_iff.2 fun j => Wkp.inner_iteratedGradient_one_apply_ae_eq u w (τ j)
   filter_upwards [heq, hsym, ae_restrict_mem H.isOpen.measurableSet] with x hx hxs hxH
-  have hAw : lam ≤ matrixBilinearForm (a x) w w := by
-    have := ha.lower_bound hxH w
-    rwa [← matrixBilinearForm_self, hw, one_pow, mul_one] at this
   have key := norm_sq_le_sum_norm_apply_sq_add_contraction_sq ha.pos
-    (ha.opNorm_matrixBilinearForm_le hxH) hw hAw hτ (Wkp.iteratedGradient 1 u x) hxs
+    (ha.opNorm_matrixBilinearForm_le hxH) hw (ha.le_matrixBilinearForm_of_norm_eq_one hxH hw) hτ
+    (Wkp.iteratedGradient 1 u x) hxs
   rw [Matrix.contraction_apply, hx] at key
   simpa only [Nat.cast_add, Nat.cast_one] using key
 
@@ -136,10 +135,8 @@ private theorem ae_norm_iteratedGradient_le {H : Opens E} (u : Wkp volume H 2 2)
       (2 + 2 * (n + 1) * Lam / lam) * ∑ j, ‖Wkp.iteratedGradient 1 u x (τ j)‖ + |f x| / lam := by
   have hsym := ae_all_iff.2 fun j => Wkp.inner_iteratedGradient_one_apply_ae_eq u w (τ j)
   filter_upwards [heq, hsym, ae_restrict_mem H.isOpen.measurableSet] with x hx hxs hxH
-  have hAw : lam ≤ matrixBilinearForm (a x) w w := by
-    have := ha.lower_bound hxH w
-    rwa [← matrixBilinearForm_self, hw, one_pow, mul_one] at this
-  have key := norm_le_sum_norm_apply_add_abs_contraction ha.pos hw hAw hτ
+  have key := norm_le_sum_norm_apply_add_abs_contraction ha.pos hw
+    (ha.le_matrixBilinearForm_of_norm_eq_one hxH hw) hτ
     (Wkp.iteratedGradient 1 u x) hxs
   rw [Matrix.contraction_apply, hx] at key
   refine key.trans (add_le_add_left (mul_le_mul_of_nonneg_right ?_ ?_) _)
@@ -588,33 +585,6 @@ private theorem exists_boundary_step {lam : ℝ} (hlam : 0 < lam) (Lam : ℝ) : 
     (add_mul_rpow_setAverage_nonneg hLam ((average_nonneg fun x =>
       norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A)).trans hδ)) key
 
-/-- **The right-hand side is in `Lᵖ` with the Hessian.** If `u ∈ W^{2,2}(H)` solves
-`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere on `H`, with `a` measurable and uniformly elliptic there and
-`D²u ∈ Lᵖ(H)`, then `f ∈ Lᵖ(H)`, since `|∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu| ≤ (n + 1) Λ ‖D²u‖`. -/
-private theorem memLp_of_sum_mul_inner_eq {H : Opens E} (u : Wkp volume H 2 2)
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {f : E → ℝ} {lam Lam : ℝ} {p : ℝ≥0∞}
-    (ham : AEStronglyMeasurable a (volume.restrict H)) (ha : UniformlyEllipticOn H a lam Lam)
-    (heq : ∀ᵐ x ∂volume.restrict H, ∑ i, ∑ j, a x i j *
-      ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
-        f x)
-    (hD2 : MemLp (Wkp.iteratedGradient 1 u : E → E →L[ℝ] E) p (volume.restrict H)) :
-    MemLp f p (volume.restrict H) := by
-  have hm : AEStronglyMeasurable (fun x => ∑ i, ∑ j, a x i j *
-      ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ)
-      (volume.restrict H) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ => Finset.aestronglyMeasurable_fun_sum _
-      fun j _ => ((by fun_prop : Continuous fun M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ =>
-        M i j).comp_aestronglyMeasurable ham).mul ((by fun_prop : Continuous fun S : E →L[ℝ] E =>
-          ⟪S (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ).comp_aestronglyMeasurable
-            hD2.aestronglyMeasurable)
-  refine hD2.of_le_mul (c := (n + 1) * Lam) (hm.congr heq) ?_
-  filter_upwards [heq, ae_restrict_mem H.isOpen.measurableSet] with x hx hxH
-  rw [← hx, ← Matrix.contraction_apply, Real.norm_eq_abs]
-  have h := Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm (a x)
-    (Wkp.iteratedGradient 1 u x)
-  push_cast at h
-  exact h.trans (by gcongr; exact ha.opNorm_matrixBilinearForm_le hxH)
-
 /-- **The odd reflection of the tangential columns.** If `D²u ∈ Lᵖ(H)`, `1 ≤ p`, there is a field
 `g ∈ Lᵖ(ℝ^{n+1}; ℓ²)` whose components are the columns `D²u τⱼ` on `H` and which is odd under the
 reflection `σ` in the boundary hyperplane, `g ∘ σ = -T ∘ g`, for the involution `T` applying the
@@ -720,7 +690,11 @@ theorem exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le {p : ℝ≥0�
   set κ : ℝ := (2 + 2 * (n + 1) * Lam / lam) * (n + 1)
   refine ⟨(‖κ‖ₑ * (2 * C) + ‖lam⁻¹‖ₑ).toNNReal, δ, hδ, ?_⟩
   intro H ν c₀ a hν hH ham ha hosc u f hu0 heq hD2
-  have hfp := memLp_of_sum_mul_inner_eq u ham ha heq hD2
+  -- `f ∈ Lᵖ(H)`, since `|∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu| ≤ (n + 1)² Λ ‖D²u‖`.
+  have hfp : MemLp f p (volume.restrict H) :=
+    (Matrix.memLp_contraction_and_lpNorm_le ham ((ae_restrict_iff' H.isOpen.measurableSet).2
+      (.of_forall fun x hx i j => ha.abs_apply_le hx i j)) hD2).1.ae_eq
+        (by filter_upwards [heq] with x hx; rw [Matrix.contraction_apply, hx])
   -- The unit normal `w` and the tangential parts `τⱼ = eⱼ - ⟪eⱼ, w⟫ w` of the coordinate vectors.
   set w := ‖ν‖⁻¹ • ν
   have hw : ‖w‖ = 1 := norm_smul_inv_norm hν
