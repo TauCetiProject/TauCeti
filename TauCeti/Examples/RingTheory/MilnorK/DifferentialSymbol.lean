@@ -21,10 +21,8 @@ namespace TauCeti.MilnorK.DifferentialSymbolChecks
 
 /-- Over any field `k`, the differential symbol of `{t}` in `k(t)` is nonzero. -/
 example (k : Type*) [Field k] :
-    dlog k (ofUnit (Units.mk0 (RatFunc.X : RatFunc k) RatFunc.X_ne_zero)) ≠ 0 := by
-  rw [dlog_ofUnit, ← map_smul, Ne, ← map_zero (ExteriorAlgebra.ι (RatFunc k)),
-    ExteriorAlgebra.ι_inj, ← Derivation.logDeriv_apply, Derivation.logDeriv_eq_zero_iff]
-  exact RatFunc.D_X_ne_zero k
+    dlog k (ofUnit (Units.mk0 (RatFunc.X : RatFunc k) RatFunc.X_ne_zero)) ≠ 0 :=
+  (dlog_ofUnit_eq_zero_iff_D_eq_zero _).not.mpr (RatFunc.D_X_ne_zero k)
 
 /-- Over `𝔽ₚ(t)`, the symbol `{t}` is not `p` times a class in `K₁ᴹ`, as its differential symbol
 does not vanish. -/
@@ -35,9 +33,8 @@ example (p : ℕ) [Fact p.Prime] :
       algebraMap (ZMod p) (RatFunc (ZMod p)) r ∈ (frobenius (RatFunc (ZMod p)) p).fieldRange :=
     fun r ↦ ⟨algebraMap (ZMod p) (RatFunc (ZMod p)) r, by
       rw [frobenius_def, ← map_pow, ZMod.pow_card]⟩
-  rw [← dlog_eq_zero_iff_exists_nsmul_eq hA (ofUnit_mem_degree_one _), dlog_ofUnit, ← map_smul,
-    ← map_zero (ExteriorAlgebra.ι (RatFunc (ZMod p))), ExteriorAlgebra.ι_inj,
-    ← Derivation.logDeriv_apply, Derivation.logDeriv_eq_zero_iff]
+  rw [← dlog_eq_zero_iff_exists_nsmul_eq hA (ofUnit_mem_degree_one _),
+    dlog_ofUnit_eq_zero_iff_D_eq_zero]
   exact RatFunc.D_X_ne_zero (ZMod p)
 
 end TauCeti.MilnorK.DifferentialSymbolChecks

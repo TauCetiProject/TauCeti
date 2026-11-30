@@ -29,8 +29,10 @@ the closed forms are stable under products. The symbol is natural in `A`-algebra
 integer `n` vanishes in `R`, for instance `n = p` in characteristic `p`, the symbol kills
 `n K_*ᴹ(R)`, so in characteristic `p` it factors through `K_*ᴹ(R)/p`.
 
-In a field `k` of characteristic `p` the logarithmic differential of a unit `a` vanishes exactly
-when `a` is a `p`-th power, because the universal derivation of `k` has kernel `k ^ p`. Hence on
+The differential symbol of a degree-one symbol `{a}` vanishes exactly when `da = 0`. Let `k` be a
+field of characteristic `p` over a base ring `A` whose image lies in `k ^ p` (e.g. `ℤ` or `𝔽ₚ`).
+Then the logarithmic differential of a unit `a` vanishes exactly when `a` is a `p`-th power,
+because the universal derivation of `k` over `A` has kernel `k ^ p`. Hence on
 `K₁ᴹ(k) = kˣ` the kernel of `dlog` is exactly `p K₁ᴹ(k)`: the differential symbol is injective on
 `K₁ᴹ(k)/p = kˣ/kˣᵖ`. This is the degree-one case of the Bloch–Kato–Gabber theorem identifying
 `K_nᴹ(k)/p` with the logarithmic forms in `Ωⁿ_k`, which is the input to Izhboldin's theorem that
@@ -48,10 +50,11 @@ when `a` is a `p`-th power, because the universal derivation of `k` has kernel `
 * `TauCeti.MilnorK.extDeriv_dlog`: every differential symbol is closed.
 * `TauCeti.MilnorK.map_dlog`: naturality along `A`-algebra homomorphisms.
 * `TauCeti.MilnorK.dlog_nsmul_eq_zero`: `dlog (n • x) = 0` whenever `n = 0` in `R`.
-* `TauCeti.MilnorK.dlog_ofUnit_eq_zero_iff`: in characteristic `p`, `dlog {a} = 0` exactly when
-  `a` is a `p`-th power.
-* `TauCeti.MilnorK.dlog_eq_zero_iff_exists_nsmul_eq`: in characteristic `p`, the kernel of `dlog`
-  on `K₁ᴹ(k)` is `p K₁ᴹ(k)`.
+* `TauCeti.MilnorK.dlog_ofUnit_eq_zero_iff_D_eq_zero`: `dlog {a} = 0` exactly when `da = 0`.
+* `TauCeti.MilnorK.dlog_ofUnit_eq_zero_iff`: in characteristic `p`, over a base ring `A` whose
+  image lies in `k ^ p`, `dlog {a} = 0` exactly when `a` is a `p`-th power.
+* `TauCeti.MilnorK.dlog_eq_zero_iff_exists_nsmul_eq`: in characteristic `p`, over a base ring `A`
+  whose image lies in `k ^ p`, the kernel of `dlog` on `K₁ᴹ(k)` is `p K₁ᴹ(k)`.
 
 ## References
 
@@ -82,17 +85,26 @@ noncomputable def dlog : degree R →+*ᵍ fun n : ℕ ↦ ⋀[R]^n Ω[R⁄A] :=
 
 variable {A}
 
+/-- The differential symbol of a degree-one symbol `{a}` is the logarithmic differential
+`a⁻¹ da`. -/
 @[simp]
 theorem dlog_ofUnit (a : Rˣ) :
     dlog A (ofUnit a) = (↑a⁻¹ : R) • ExteriorAlgebra.ι R (D A R a) := by
   refine (gradedLift_ofUnit _ _ _ _ a).trans ?_
   rw [AddMonoidHom.comp_apply, Derivation.logDeriv_apply, LinearMap.toAddMonoidHom_coe, map_smul]
 
+/-- The differential symbol of `{a₁, …, aₙ}` is the product `∏ aᵢ⁻¹ daᵢ` in the de Rham
+algebra. -/
 theorem dlog_symbol (l : List Rˣ) :
     dlog A (symbol l) = (l.map fun a : Rˣ ↦ (↑a⁻¹ : R) • ExteriorAlgebra.ι R (D A R a)).prod := by
   induction l with
   | nil => simp
   | cons a l ih => rw [symbol_cons, map_mul, dlog_ofUnit, ih, List.map_cons, List.prod_cons]
+
+/-- The differential symbol of a degree-one symbol `{a}` vanishes exactly when `da = 0`. -/
+theorem dlog_ofUnit_eq_zero_iff_D_eq_zero (a : Rˣ) : dlog A (ofUnit a) = 0 ↔ D A R a = 0 := by
+  rw [dlog_ofUnit, ← map_smul, ExteriorAlgebra.ι_eq_zero_iff, ← Derivation.logDeriv_apply,
+    Derivation.logDeriv_eq_zero_iff]
 
 /-- The differential symbol maps `K_nᴹ(R)` into the `n`-forms `⋀ⁿ_R Ω[R⁄A]`. -/
 theorem dlog_mem_exteriorPower {n : ℕ} {x : MilnorK R} (hx : x ∈ degree R n) :
@@ -145,9 +157,7 @@ variable {p : ℕ} [Fact p.Prime] {A k : Type*} [CommRing A] [Field k] [ExpChar 
 `a` is a `p`-th power, for any base ring `A` whose image lies in `k ^ p`. -/
 theorem dlog_ofUnit_eq_zero_iff (hA : ∀ r : A, algebraMap A k r ∈ (frobenius k p).fieldRange)
     (a : kˣ) : dlog A (ofUnit a) = 0 ↔ ∃ b : kˣ, b ^ p = a := by
-  rw [dlog_ofUnit, ← map_smul, ← map_zero (ExteriorAlgebra.ι k), ExteriorAlgebra.ι_inj,
-    ← Derivation.logDeriv_apply, Derivation.logDeriv_eq_zero_iff,
-    D_eq_zero_iff_mem_fieldRange_frobenius hA]
+  rw [dlog_ofUnit_eq_zero_iff_D_eq_zero, D_eq_zero_iff_mem_fieldRange_frobenius hA]
   constructor
   · rintro ⟨c, hc⟩
     have hc0 : c ≠ 0 := by
@@ -159,7 +169,8 @@ theorem dlog_ofUnit_eq_zero_iff (hA : ∀ r : A, algebraMap A k r ∈ (frobenius
     exact ⟨b, by simp [frobenius_def]⟩
 
 /-- In a field of characteristic `p`, the kernel of the differential symbol on `K₁ᴹ(k) = kˣ` is
-`p K₁ᴹ(k)`: `dlog` is injective on `K₁ᴹ(k)/p`. -/
+`p K₁ᴹ(k)`, for any base ring `A` whose image lies in `k ^ p`: `dlog` is injective on
+`K₁ᴹ(k)/p`. -/
 theorem dlog_eq_zero_iff_exists_nsmul_eq
     (hA : ∀ r : A, algebraMap A k r ∈ (frobenius k p).fieldRange) {x : MilnorK k}
     (hx : x ∈ degree k 1) : dlog A x = 0 ↔ ∃ y ∈ degree k 1, p • y = x := by

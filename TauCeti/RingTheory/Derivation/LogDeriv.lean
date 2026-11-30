@@ -63,6 +63,7 @@ theorem logDeriv_apply (u : Aˣ) : D.logDeriv (.ofMul u) = (↑u⁻¹ : A) • D
 theorem val_smul_logDeriv (u : Aˣ) : (u : A) • D.logDeriv (.ofMul u) = D u := by
   simp [smul_smul]
 
+/-- The logarithmic derivative of a unit `u` vanishes exactly when `D u` does. -/
 theorem logDeriv_eq_zero_iff (u : Aˣ) : D.logDeriv (.ofMul u) = 0 ↔ D u = 0 := by
   rw [logDeriv_apply, ← Units.smul_def, smul_eq_zero_iff_eq]
 
