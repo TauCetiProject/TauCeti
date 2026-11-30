@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.RingTheory.WittVector.AdicLift
 import Mathlib.Data.Nat.Choose.Factorization
 import TauCeti.RingTheory.AdicCompletion.Perfection
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # The ideal of elements with divided powers
@@ -167,9 +168,8 @@ theorem natCast_mem_factorialDvdPowIdeal (h : (n : S) ∈ Ring.jacobson S) :
 /-- If a nonzero `n` lies in the Jacobson radical, so does `𝔡(S)`: every `x ∈ 𝔡(S)` has
 `xⁿ ∈ n S`. -/
 theorem factorialDvdPowIdeal_le_jacobson (hn : n ≠ 0) (h : (n : S) ∈ Ring.jacobson S) :
-    factorialDvdPowIdeal S ≤ Ring.jacobson S := fun x hx ↦ by
-  rw [← Ideal.jacobson_bot] at h ⊢
-  exact Ideal.isRadical_jacobson ⊥ ⟨n, (Ideal.span_singleton_le_iff_mem _).mpr h
+    factorialDvdPowIdeal S ≤ Ring.jacobson S := fun _ hx ↦
+  Ring.isRadical_jacobson S ⟨n, (Ideal.span_singleton_le_iff_mem _).mpr h
     (pow_mem_span_natCast_of_mem_factorialDvdPowIdeal hx hn)⟩
 
 /-- If a nonzero `n` lies in the Jacobson radical, then `S → S ⧸ 𝔡(S)` is a local homomorphism:
