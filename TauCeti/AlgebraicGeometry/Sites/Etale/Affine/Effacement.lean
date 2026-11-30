@@ -10,8 +10,6 @@ public import Mathlib.Algebra.Category.Grp.AB
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.DisjointSections
-import Mathlib.AlgebraicGeometry.OpenImmersion
-import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Sites.Etale.Localization
 
