@@ -74,9 +74,8 @@ private theorem sum_cofactorOrder (m : ℕ) (σ : Equiv.Perm ι) (k : ι) :
       (Fintype.card ι - 1) * m := by
   rw [Finset.sum_map_toList]
   unfold cofactorOrder
-  rw [Equiv.sum_comp σ fun l ↦ if l = k then 0 else m, Finset.sum_ite, Finset.sum_const_zero,
-    zero_add, Finset.sum_const, Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ k),
-    Finset.card_univ, smul_eq_mul]
+  rw [Equiv.sum_comp σ fun l ↦ if l = k then 0 else m]
+  simp [Finset.sum_ite, Finset.filter_ne']
 
 /-- **Cofactors of a square system of differential operators.** If the operators `D i j` on the
 smooth functions, for `i j` in a finite type `ι`, have order at most `m`, there are differential
@@ -158,10 +157,7 @@ theorem smoothPrincipalSymbol_sum_comp_of_eq_adjugate
     Subtype.ext (by simp)
   rw [hsum, smoothPrincipalSymbol_sum]
   simp_rw [smoothPrincipalSymbol_comp hx ⟨D i _, hD i _⟩ ⟨C _ k, hC _ k⟩, hσ]
-  have h := congrFun (congrFun (Matrix.mul_adjugate A) i) k
-  rw [Matrix.mul_apply] at h
-  rw [show (∑ j, smoothPrincipalSymbol I hx ⟨D i j, hD i j⟩ ξ * A.adjugate j k) =
-    ∑ j, A i j * A.adjugate j k from rfl, h, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
-    mul_ite, mul_one, mul_zero]
+  simpa [A, Matrix.mul_apply, Matrix.one_apply] using
+    congrFun (congrFun (Matrix.mul_adjugate A) i) k
 
 end TauCeti

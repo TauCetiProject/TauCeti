@@ -25,7 +25,6 @@ import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 import TauCeti.Analysis.Pseudodifferential.InteriorRegularity
 import TauCeti.Analysis.Pseudodifferential.TemperedDistribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
-import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow
 import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Adjugate
 
 /-!
@@ -800,33 +799,6 @@ theorem IsMicrolocallySobolevAt.of_mem_differentialOperators
   refine h.of_sum_smul_smulLeftCLM_iteratedLineDerivOp hg hk ?_
   rw [hσD]
   exact Complex.ofReal_ne_zero.2 (mul_ne_zero (pow_ne_zero _ (by norm_num)) hξ)
-
-/-- A differential operator sends a smooth function `f` agreeing with a test function `φ` to a
-function agreeing with a test function. -/
-private theorem exists_coe_eq_apply_of_mem_differentialOperators
-    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ r)
-    {φ : 𝓓(Ω, ℝ)} {f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯} (hf : ⇑f = φ) :
-    ∃ ψ : 𝓓(Ω, ℝ), ⇑ψ = D f :=
-  TestFunction.exists_coe_eq_of_tsupport_subset (contMDiff_iff_contDiff.1 (D f).contMDiff)
-    (hf ▸ TauCeti.tsupport_differentialOperators_apply_subset hD f)
-
-/-- A distribution `P` with `P φ = T (D φ)` for all test functions `φ` is determined by `T` and
-the differential operator `D`. -/
-private theorem eq_of_forall_apply_eq_of_mem_differentialOperators
-    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ r)
-    {T P₁ P₂ : 𝓓'(Ω, ℂ)}
-    (h₁ : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯),
-      ⇑f = φ → ⇑ψ = D f → P₁ φ = T ψ)
-    (h₂ : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯),
-      ⇑f = φ → ⇑ψ = D f → P₂ φ = T ψ) : P₁ = P₂ := by
-  ext φ
-  obtain ⟨ψ, hψ⟩ := exists_coe_eq_apply_of_mem_differentialOperators hD
-    (f := ⟨φ, contMDiff_iff_contDiff.2 φ.contDiff⟩) rfl
-  rw [h₁ φ ψ _ rfl hψ, h₂ φ ψ _ rfl hψ]
 
 /-- **Operators of vanishing principal symbol gain one order.** If the differential operator `G`
 of order at most `M` has vanishing principal symbol of order `M` at every point, then the transpose
