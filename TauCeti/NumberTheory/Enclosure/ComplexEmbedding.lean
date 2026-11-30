@@ -52,6 +52,8 @@ when their roots are equal or complex conjugate.
   isolation of `pb.gen` by a rectangle is a datum.
 * `TauCeti.ComplexEmbeddingDatum.reEnclosure`, `TauCeti.ComplexEmbeddingDatum.imEnclosure`: the
   sides of the rectangle as real enclosures of the real and imaginary parts of `σ_c pb.gen`.
+* `TauCeti.ComplexEmbeddingDatum.reEnclosureOfIsReal`: for a real embedding `σ_c`, the real side
+  of the rectangle as a real enclosure of `σ_c pb.gen` in `ℝ`.
 * `TauCeti.ComplexEmbeddingDatum.refine c k`: the datum whose rectangle is bisected `k` times.
 * `TauCeti.ComplexEmbeddingDatum.approx`, `TauCeti.ComplexEmbeddingDatum.errorBound`,
   `TauCeti.ComplexEmbeddingDatum.enclosure`: the approximation `Σ_j a_j w^j ∈ ℚ(i)` of `σ_c α` at
@@ -122,6 +124,11 @@ variable {pb : PowerBasis ℚ K} (c c' : ComplexEmbeddingDatum pb)
 `RationalRegion.box c.re c.im`; membership is `RationalRegion.mem_toSet_box`. -/
 noncomputable def box : Set ℂ :=
   (RationalRegion.box c.re c.im).toSet
+
+/-- Combined with `RationalRegion.mem_toSet_box`, this characterizes membership in the rectangle
+by the endpoint bounds on the real and imaginary parts. -/
+theorem box_def : c.box = (RationalRegion.box c.re c.im).toSet :=
+  (rfl)
 
 /-- The unique complex root of `minpoly ℚ pb.gen` in the rectangle of the datum. -/
 noncomputable def root : ℂ :=
@@ -207,6 +214,24 @@ noncomputable def imEnclosure : RealEnclosure (c.embedding pb.gen).im :=
 theorem imEnclosure_interval : c.imEnclosure.interval = c.im :=
   c.toRootIsolation.toComplexEnclosureOfBox_im_interval _
 
+/-- For a datum whose embedding `σ_c` is real (`TauCeti.ComplexEmbeddingDatum.isReal_embedding`),
+the real side `c.re` of the rectangle as a real enclosure of `σ pb.gen`, where `σ : K →+* ℝ` is
+the real embedding underlying `σ_c`. -/
+def reEnclosureOfIsReal (h : ComplexEmbedding.IsReal c.embedding) :
+    RealEnclosure (h.embedding pb.gen) where
+  interval := c.re
+  fst_le := by
+    simpa only [reEnclosure_interval, ← h.coe_embedding_apply, ofReal_re] using
+      c.reEnclosure.fst_le
+  le_snd := by
+    simpa only [reEnclosure_interval, ← h.coe_embedding_apply, ofReal_re] using
+      c.reEnclosure.le_snd
+
+@[simp]
+theorem reEnclosureOfIsReal_interval (h : ComplexEmbedding.IsReal c.embedding) :
+    (c.reEnclosureOfIsReal h).interval = c.re :=
+  (rfl)
+
 /-- The datum given by a root isolation of `pb.gen` (by any squarefree polynomial) whose region is
 a rectangle `R × J`. Its embedding is the embedding of the isolation
 (`TauCeti.ComplexEmbeddingDatum.embedding_ofRootIsolation`). -/
@@ -235,8 +260,9 @@ theorem ofRootIsolation_im {σ : K →+* ℂ} (D : RootIsolation σ pb.gen) {R J
 theorem embedding_ofRootIsolation {σ : K →+* ℂ} (D : RootIsolation σ pb.gen)
     {R J : NonemptyInterval ℚ} (h : D.region = .box R J) :
     (ofRootIsolation D h).embedding = σ :=
-  ((ofRootIsolation D h).eq_embedding_iff.mpr
-    (show σ pb.gen ∈ (RationalRegion.box R J).toSet from h ▸ D.mem_region)).symm
+  ((ofRootIsolation D h).eq_embedding_iff.mpr (by
+    rw [box_def]
+    exact h ▸ D.mem_region)).symm
 
 @[simp]
 theorem ofRootIsolation_toRootIsolation :
