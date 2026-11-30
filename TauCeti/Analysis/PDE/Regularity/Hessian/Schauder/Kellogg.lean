@@ -12,7 +12,7 @@ public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.DirichletProblem
-import TauCeti.Analysis.PDE.Regularity.Boundary.CurvedClassical
+import TauCeti.Analysis.PDE.Regularity.Boundary.Curved.Classical
 import TauCeti.Analysis.PDE.Regularity.Hessian.Classical
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
@@ -44,7 +44,7 @@ The solution is the weak one, made classical by regularity theory for divergence
   `D²v` is `α`-Hölder near every point of `Ω`
   (`TauCeti.PDE.exists_mem_nhds_holderOnWith_iteratedFDeriv_two_of_laplacian`).
 * **Regularity up to the boundary.** Classical `C^{2,α}` regularity up to a `C^{2,α}` boundary,
-  proved in `TauCeti.Analysis.PDE.Regularity.Boundary.CurvedClassical` for every divergence-form
+  proved in `TauCeti.Analysis.PDE.Regularity.Boundary.Curved.Classical` for every divergence-form
   operator with `C^{1,α}` coefficients, makes `Dv` and `D²v` `α`-Hölder near each frontier point
   (in the `TauCeti.PDE` namespace,
   `exists_mem_nhds_holderOnWith_fderiv_and_iteratedFDeriv_two_inter_of_hasC2HolderBoundary`).

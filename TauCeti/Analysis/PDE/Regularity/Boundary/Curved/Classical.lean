@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Holder.C2HolderBoundary.Basic
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Holder.C2HolderBoundary.Flattening
-import TauCeti.Analysis.PDE.Regularity.Boundary.CurvedSecondDerivatives
+import TauCeti.Analysis.PDE.Regularity.Boundary.Curved.SecondDerivatives
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -27,7 +27,7 @@ then `Dg` and `D²g` are `α`-Hölder on `T ∩ Ω` for a neighbourhood `T` of `
 
 This is the curved counterpart of `TauCeti.Analysis.PDE.Regularity.Boundary.Classical`, and the
 classical form of the Sobolev statement of
-`TauCeti.Analysis.PDE.Regularity.Boundary.CurvedSecondDerivatives`.
+`TauCeti.Analysis.PDE.Regularity.Boundary.Curved.SecondDerivatives`.
 
 ## The argument
 

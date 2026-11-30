@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Holder.OpenSet.Frontier
-public import TauCeti.Analysis.Holder.OpenSet.Laplacian
+public import Mathlib.Analysis.InnerProductSpace.Laplacian
+public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Analysis.Holder.ChangeOfVariables
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.FlatBoundary.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Kelvin
