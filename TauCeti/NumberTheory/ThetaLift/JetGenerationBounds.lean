@@ -142,10 +142,22 @@ private theorem jetGeneration_aux_bounds {u : ℝ} {R P T : ℝ≥0} (hu : 1 ≤
       _ ≤ _ := pow_le_pow_right₀ hu (by decide)
 
 /-- At large scales `b = exp (x ^ ε)`, a level `q` at least `b ^ 8` pays for the degree and share
-conditions for integral theta generation. The degrees `D = DF(w_L)` and `Dκ = DF(κ)` may be as
-large as a polynomial multiple of `b`. Here `R` is the root-discriminant factor, `T` the cover
-degree and `P` the polynomial size bound for the geometric inputs. The cutoff is uniform in
-all these inputs, given the common polynomial envelope and the logarithmic bound for `R`. -/
+conditions for integral theta generation.
+
+The inputs are the root-discriminant factor `R`, the polynomial size bound `P` for the geometric
+inputs, the cover degree `T`, the constant `γ` of the cover condition (a fixed multiple of the
+rank), the degree `f = [F : ℚ]` of the totally real field, the number `m` of steps of the chain,
+and the number `n` (written `D_Y` in the source) in the level bound for `(n + 4) * D`. The degrees
+`D = DF(w_L)` and `Dκ = DF(κ)` may be as large as a polynomial multiple of `b`. The cutoff is
+uniform in all these inputs, given the common polynomial envelope `M * x ^ d`, the logarithmic
+bound for `R` and `b ^ 8 ≤ q`.
+
+With the share `c = R * P * D ^ 2 / q`, the conclusions are, in order:
+* the cover and discriminant bounds against `b`: `P ^ 3 * T ^ 2 ≤ b` and `R * P ≤ b`;
+* the share bounds: `0 ≤ c ≤ b⁻¹ ^ 5`, `T * c * γ ≤ 1` and `f * m ^ 3 * R ^ 2 * c ≤ 1 / 2`;
+* the degree bounds against the level `q`: `R ^ 4 * P ^ 3 * D ^ 2 ≤ q`,
+  `T * γ * R * P * D ^ 2 ≤ q`, `(n + 4) * D ≤ q - 2`, `4 * D + 4 ≤ q`, `2 * Dκ + 2 < q` and
+  `D * (2 * √(2 * f * m)) < q`. -/
 theorem eventually_thetaJetGeneration_bounds {ε : ℝ} (hε : 0 < ε) (M d B : ℝ) :
     ∀ᶠ x : ℝ in atTop, ∀ (R P T γ f m D : ℝ≥0) (n Dκ q : ℝ),
       log (R : ℝ) ≤ B * x ^ (ε / 5) * log x ^ 2 →
