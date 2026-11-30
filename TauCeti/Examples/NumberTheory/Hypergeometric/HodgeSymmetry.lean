@@ -32,48 +32,49 @@ open Set TauCeti.Hypergeometric
 namespace TauCeti.Hypergeometric.Examples
 
 /-- The datum `A = {1}`, `B = {2}` of degree `1`, weight `0`, and orthogonal type. -/
-def oneTwo : CyclotomicData where
+def oneTwoHodge : CyclotomicData where
   A := {1}
   B := {2}
   pos := by decide
   disjoint := Multiset.disjoint_left.2 (by simp)
   totient_sum_eq := by decide
 
-private theorem oneTwo_A : oneTwo.A = {1} := (rfl)
-private theorem oneTwo_B : oneTwo.B = {2} := (rfl)
+private theorem oneTwoHodge_A : oneTwoHodge.A = {1} := (rfl)
+private theorem oneTwoHodge_B : oneTwoHodge.B = {2} := (rfl)
 
-example : oneTwo.weight = 0 ∧ oneTwo.hodgeVector = [1] ∧ oneTwo.hodgeTwist = 0 ∧
-    oneTwo.toParameters.minHeight = -1 ∧ oneTwo.type = .orthogonal ∧
-    oneTwo.swap.toParameters.minHeight = 0 := by
-  have hα : oneTwo.toParameters.α = {0} := by
-    rw [CyclotomicData.toParameters_α, oneTwo_A, primitiveClasses_singleton,
+example : oneTwoHodge.weight = 0 ∧ oneTwoHodge.hodgeVector = [1] ∧ oneTwoHodge.hodgeTwist = 0 ∧
+    oneTwoHodge.toParameters.minHeight = -1 ∧ oneTwoHodge.type = .orthogonal ∧
+    oneTwoHodge.swap.toParameters.minHeight = 0 := by
+  have hα : oneTwoHodge.toParameters.α = {0} := by
+    rw [CyclotomicData.toParameters_α, oneTwoHodge_A, primitiveClasses_singleton,
       show (Finset.Icc 1 1).filter (Nat.Coprime 1) = {1} by decide]
     simp [AddCircle.coe_period]
-  have hrec : oneTwo.toParameters.recordedHeights = {-1} := by
+  have hrec : oneTwoHodge.toParameters.recordedHeights = {-1} := by
     rw [Parameters.recordedHeights_def, hα, Multiset.toFinset_singleton, Finset.sum_singleton]
-    simp [oneTwo.toParameters.countingFunction_of_one_le le_rfl]
-  have hd : 0 < oneTwo.toParameters.degree := by
-    rw [← oneTwo.toParameters.card_recordedHeights, hrec]; simp
-  have hmin : oneTwo.toParameters.minHeight = -1 :=
-    (oneTwo.toParameters.isLeast_minHeight hd).unique ⟨by simp [hrec], by simp [hrec, lowerBounds]⟩
-  have hmax : oneTwo.toParameters.maxHeight = -1 :=
-    (oneTwo.toParameters.isGreatest_maxHeight hd).unique
+    simp [oneTwoHodge.toParameters.countingFunction_of_one_le le_rfl]
+  have hd : 0 < oneTwoHodge.toParameters.degree := by
+    rw [← oneTwoHodge.toParameters.card_recordedHeights, hrec]; simp
+  have hmin : oneTwoHodge.toParameters.minHeight = -1 :=
+    (oneTwoHodge.toParameters.isLeast_minHeight hd).unique
+      ⟨by simp [hrec], by simp [hrec, lowerBounds]⟩
+  have hmax : oneTwoHodge.toParameters.maxHeight = -1 :=
+    (oneTwoHodge.toParameters.isGreatest_maxHeight hd).unique
       ⟨by simp [hrec], by simp [hrec, upperBounds]⟩
-  have hw : oneTwo.weight = 0 := by
+  have hw : oneTwoHodge.weight = 0 := by
     rw [CyclotomicData.weight_def]
-    have := oneTwo.toParameters.natCast_weight
+    have := oneTwoHodge.toParameters.natCast_weight
     rw [hmin, hmax] at this
     omega
-  have hv : oneTwo.hodgeVector = [1] := by
+  have hv : oneTwoHodge.hodgeVector = [1] := by
     simp [CyclotomicData.hodgeVector_def, Parameters.hodgeVector_def, ← CyclotomicData.weight_def,
       hw, Parameters.hodgeNumber_def, hmin, hrec]
-  have hmA : oneTwo.multOneA = 1 := by simp [← CyclotomicData.count_one_A, oneTwo_A]
-  have hmB : oneTwo.multOneB = 0 := by simp [← CyclotomicData.count_one_B, oneTwo_B]
+  have hmA : oneTwoHodge.multOneA = 1 := by simp [← CyclotomicData.count_one_A, oneTwoHodge_A]
+  have hmB : oneTwoHodge.multOneB = 0 := by simp [← CyclotomicData.count_one_B, oneTwoHodge_B]
   refine ⟨hw, hv, ?_, hmin, ?_, ?_⟩
   · rw [CyclotomicData.hodgeTwist_def, hw, hmA, hmB]
   · rw [CyclotomicData.type_eq_orthogonal_iff, hw]
     exact Even.zero
-  · rw [CyclotomicData.toParameters_swap, oneTwo.toParameters.minHeight_swap hd, hmax]
+  · rw [CyclotomicData.toParameters_swap, oneTwoHodge.toParameters.minHeight_swap hd, hmax]
     norm_num
 
 /-- The datum `A = {2, 2}`, `B = {4}` whose parameter pair is `zigzagHalfQuarter`. -/
