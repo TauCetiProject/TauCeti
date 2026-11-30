@@ -213,7 +213,7 @@ theorem immersionShapeOperator_mem (ν : Π x : M, TangentSpace J (f x))
   Submodule.neg_mem _ (Submodule.starProjection_apply_mem _ _)
 
 /-- The shape operator is orthogonal to every normal vector. -/
-theorem inner_immersionShapeOperator_of_mem (ν : Π x : M, TangentSpace J (f x))
+theorem inner_immersionShapeOperator_eq_zero_of_mem (ν : Π x : M, TangentSpace J (f x))
     (X : Π x : M, TangentSpace I x) {x : M} {w : TangentSpace J (f x)}
     (hw : w ∈ orthogonalNormalSpace I J f x) :
     inner ℝ (immersionShapeOperator cov f ν X x) w = 0 :=

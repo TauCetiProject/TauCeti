@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Curvature
-import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Norm
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.SecondFundamentalForm.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Metric
 
 /-!
@@ -65,7 +65,7 @@ open TauCeti.Manifold
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [T2Space N] [IsManifold J ∞ N]
@@ -112,13 +112,13 @@ theorem inner_alongMap_alongMap_eq_inner_immersionNormalConnection_sub
   have h0 : (fun y ↦ inner ℝ (immersionShapeOperator cov f η Y y) (ξ y)) =ᶠ[𝓝 x]
       fun _ ↦ (0 : ℝ) := by
     filter_upwards [hξn] with y hy
-    exact inner_immersionShapeOperator_of_mem η Y hy
+    exact inner_immersionShapeOperator_eq_zero_of_mem η Y hy
   have hd := hcov.mvfderiv_inner_alongMap hf1 hAd hξ (X x)
   rw [h0.mvfderiv_eq, mvfderiv_const, zero_apply] at hd
   -- The tangent vector `A_η Y` pairs with `∇_X ξ` only through its tangential part `-A_ξ X`.
   rw [← neg_immersionShapeOperator_add_immersionNormalConnection ξ X x, inner_add_right,
     inner_neg_right,
-    inner_immersionShapeOperator_of_mem η Y (immersionNormalConnection_mem ξ X x)] at hd
+    inner_immersionShapeOperator_eq_zero_of_mem η Y (immersionNormalConnection_mem ξ X x)] at hd
   linarith
 
 /-- **The Ricci equation.** Let `∇` be a smooth metric-compatible connection on `TN`, `f` a map
