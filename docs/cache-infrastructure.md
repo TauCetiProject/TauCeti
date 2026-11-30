@@ -165,10 +165,9 @@ The TauCeti commits Palomar accepts as pins are these two kinds. The channel hol
 for each one whose clean build ran and published; a tag without one (an older tag not yet
 backfilled, or one whose build failed) is still accepted, but builds from source:
 
-- `main-YYYY-MM-DD`: the head of `main` when a run of this workflow on `main` was created that
-  UTC day, once the clean build, its audits and the trusted publication have passed and the
-  security audit covers it; with several such runs, the newest the audit covers
-  ([toolchain-tags.md](toolchain-tags.md#which-commits-to-pin)).
+- `main-YYYY-MM-DD`: a nightly-verified, security-audited commit of `main`;
+  [toolchain-tags.md](toolchain-tags.md#which-commits-to-pin) gives the rules for when one is
+  tagged.
 - toolchain tags (`v4.36.0`, `v4.37.0-rc1`, `v4.35.0+patch1`; see
   [toolchain-tags.md](toolchain-tags.md)). Pushing one dispatches the same clean build for the
   tagged commit, which the publisher checks against the tag itself. Tags made before this existed
