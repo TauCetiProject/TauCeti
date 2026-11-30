@@ -554,3 +554,43 @@ theorem pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm {ι : Type*} [Fintype ι
   rfl
 
 end MeasureTheory.Measure
+
+namespace MeasurableEquiv
+
+variable {A : Type*} [MeasurableSpace A] {n : ℕ}
+
+/-- Read two distinct coordinates of a finite product, retaining the ordered remainder.
+The second label is specified in the indices left over after removing the first. -/
+def piFinPair (i : Fin (n + 2)) (j : Fin (n + 1)) :
+    (Fin (n + 2) → A) ≃ᵐ (A × A) × (Fin n → A) :=
+  (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 2) ↦ A) i).trans
+    ((MeasurableEquiv.prodCongr (MeasurableEquiv.refl A)
+      (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ A) j)).trans
+      MeasurableEquiv.prodAssoc.symm)
+
+/-- The first two entries are the selected labels, followed by the untouched coordinates. -/
+@[simp]
+theorem piFinPair_apply (i : Fin (n + 2)) (j : Fin (n + 1)) (z : Fin (n + 2) → A) :
+    piFinPair i j z =
+      ((z i, z (i.succAbove j)), fun l ↦ z (i.succAbove (j.succAbove l))) := by
+  rfl
+
+end MeasurableEquiv
+
+namespace MeasureTheory
+
+variable {A : Type*} [MeasurableSpace A] {n : ℕ}
+
+/-- Splitting off a pair preserves the finite product of a common sigma-finite law. -/
+theorem measurePreserving_piFinPair (μ : Measure A) [SigmaFinite μ]
+    (i : Fin (n + 2)) (j : Fin (n + 1)) :
+    MeasurePreserving (MeasurableEquiv.piFinPair (A := A) i j)
+      (Measure.pi fun _ : Fin (n + 2) ↦ μ)
+      ((μ.prod μ).prod (Measure.pi fun _ : Fin n ↦ μ)) := by
+  exact ((measurePreserving_prodAssoc μ μ (Measure.pi fun _ : Fin n ↦ μ)).symm
+      MeasurableEquiv.prodAssoc).comp
+    (((MeasurePreserving.id μ).prod (measurePreserving_piFinSuccAbove
+      (fun _ : Fin (n + 1) ↦ μ) j)).comp (measurePreserving_piFinSuccAbove
+        (fun _ : Fin (n + 2) ↦ μ) i))
+
+end MeasureTheory
