@@ -135,7 +135,7 @@ theorem exists_smul_sphereAttachingChain_add_eq_barraudCorneaCocycle_m :
     (barraudCorneaCocycle_m_mem_sphereHeight hp hq h hX hc hdense hθ S)
     (TwistingCocycle.d_m_eq_zero_of_forall_eq_or_eq
       (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S)
-      (eq_or_eq_of_coe_eq_of_coe_eq_neg hp hq))
+      (eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq))
 
 /-- **Cycles of the DG Morse complex of the sphere with coefficients in the chains on its Moore
 loops whose south-pole coefficient has augmentation zero are boundaries**, once the entry of the
@@ -165,7 +165,8 @@ theorem exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add {a : k} (ha : 
       (cubicalChainGrading (MooreLoopSpace _ (spherePolePoint h)) k)
       (cubicalChainDifferential (MooreLoopSpace _ (spherePolePoint h)) k) w = u := by
   have hx := barraudCorneaCocycle_m_mem_sphereHeight hp hq h hX hc hdense hθ S
-  exact exists_twistedDifferential_eq_of_cycleCellCocycle _ (eq_or_eq_of_coe_eq_of_coe_eq_neg hp hq)
+  exact exists_twistedDifferential_eq_of_cycleCellCocycle _
+    (eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq)
     (by rw [manifoldMorseIndex_eq_of_coe_eq_self hp, manifoldMorseIndex_eq_of_coe_eq_neg hq]; omega)
     hx
     (fun _ hu' hε' ↦ exists_cycleCellCocycle_differential_eq_of_eq_smul_add

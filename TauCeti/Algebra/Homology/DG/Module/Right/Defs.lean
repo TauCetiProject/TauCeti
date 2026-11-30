@@ -40,6 +40,9 @@ a right DG module into a right module over the cohomology algebra.
   element acts by a boundary on a module cycle.
 * `TauCeti.IsDGRightModule.koszulTwist_map`: the differential commutes with the Koszul twist of
   parameter `n` up to the sign `(-1) ^ n`.
+* `TauCeti.IsDGRightModule.map_koszulTwist_one`,
+  `TauCeti.IsDGRightModule.map_koszulTwist_eq_zero`: the differential anticommutes with the Koszul
+  twist of parameter `1`, and the Koszul twist of a cycle is a cycle.
 * `TauCeti.isDGRightModule_zero`: a graded right module with zero differential is a DG right
   module over a graded algebra with zero differential.
 * `TauCeti.IsDGAlgebra.isDGRightModule`: a differential graded algebra is a differential graded
@@ -170,6 +173,18 @@ theorem koszulTwist_map (hM : IsDGRightModule h ℳ dM) (n : ℤ) (x : M) :
       n.negOnePow • dM ((InternalGrading.ofDecomposition ℳ).koszulTwist n x) := by
   rw [hM.isHomogeneous_ofDecomposition.koszulTwist_apply n x, mul_one, Units.smul_def,
     Int.cast_smul_eq_zsmul]
+
+/-- **The differential anticommutes with the Koszul twist** `x ↦ (-1) ^ |x| x` of parameter `1`. -/
+theorem map_koszulTwist_one (hM : IsDGRightModule h ℳ dM) (x : M) :
+    dM ((InternalGrading.ofDecomposition ℳ).koszulTwist 1 x) =
+      -(InternalGrading.ofDecomposition ℳ).koszulTwist 1 (dM x) := by
+  rw [hM.koszulTwist_map 1 x, Int.negOnePow_one, Units.neg_smul, one_smul, neg_neg]
+
+/-- The Koszul twist of a cycle is a cycle. -/
+theorem map_koszulTwist_eq_zero (hM : IsDGRightModule h ℳ dM) (n : ℤ) {x : M} (hx : dM x = 0) :
+    dM ((InternalGrading.ofDecomposition ℳ).koszulTwist n x) = 0 := by
+  have := hM.koszulTwist_map n x
+  rwa [hx, map_zero, eq_comm, smul_eq_zero_iff_eq] at this
 
 /-- The right action of a cycle of the algebra, twisted by the Koszul sign, anticommutes with the
 differential of the module. -/

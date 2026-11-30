@@ -615,7 +615,7 @@ theorem mem_criticalPoints_sphereHeight_iff {v x : sphere (0 : E) 1} :
   rw [criticalPoints_sphereHeight, mem_insert_iff, mem_singleton_iff]
 
 /-- A critical point of the height function is either of the two critical points at the poles. -/
-theorem eq_or_eq_of_coe_eq_of_coe_eq_neg {v : sphere (0 : E) 1}
+theorem eq_or_eq_of_mem_criticalPoints_sphereHeight {v : sphere (0 : E) 1}
     {p q : criticalPoints (𝓡 n) (sphereHeight v)} (hp : (p : sphere (0 : E) 1) = v)
     (hq : (q : sphere (0 : E) 1) = -v) (z : criticalPoints (𝓡 n) (sphereHeight v)) :
     z = p ∨ z = q :=

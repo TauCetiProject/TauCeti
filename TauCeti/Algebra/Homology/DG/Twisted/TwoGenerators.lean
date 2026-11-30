@@ -109,15 +109,6 @@ variable {R A M : Type*} [CommRing R] [Ring A] [Algebra R A] {𝒜 : ℤ → Sub
   (hM : IsDGRightModule h ℳ dM)
 include hP hind hM
 
-omit hP hind [SMulCommClass R Aᵐᵒᵖ M] in
-/-- The Koszul twist of a cycle is a cycle. -/
-private theorem map_koszulTwist_eq_zero {α : M} (hα : dM α = 0) :
-    dM ((InternalGrading.ofDecomposition ℳ).koszulTwist 1 α) = 0 := by
-  have := hM.koszulTwist_map 1 α
-  rw [hα, map_zero, eq_comm, Units.smul_def, Int.negOnePow_one, Units.val_neg, Units.val_one,
-    neg_smul, one_smul, neg_eq_zero] at this
-  exact this
-
 /-- **A cycle of a twisted complex on two generators whose upper coefficient is a boundary is a
 boundary**, when right multiplication by the entry `x = m p q` is onto in cohomology in the degree
 of the lower coefficient. Let `u` be a cycle of total degree `n` whose coefficient of `p` is the
@@ -157,10 +148,9 @@ theorem exists_twistedDifferential_eq_of_map_eq_apply_left {n : ℤ}
   have hwq_mem : w q ∈ ℳ (n + ind q) := by
     rw [hwq]
     refine sub_mem (hu' q) ?_
-    have hκγ : κ γ' ∈ ℳ (n + ind p - 1) := by
-      rw [hκ, koszulTwist_one_eq_negOnePow_smul (R := R) (SetLike.coe_mem _)]
-      exact Submodule.smul_of_tower_mem _ _ (SetLike.coe_mem _)
-    have := op_smul_mem_of_mem_graded (m.mem_graded p q) hκγ
+    have := op_smul_mem_of_mem_graded (m.mem_graded p q)
+      (InternalGrading.koszulTwist_mem_ofDecomposition ℳ
+        (SetLike.coe_mem (DirectSum.decompose ℳ γ (n + ind p - 1))) 1)
     rwa [show n + ind p - 1 + (ind q - ind p + 1) = n + ind q by ring] at this
   -- The cycle `w q ⊗ q` is the boundary of `w' ⊗ q + κ(α) ⊗ p` for `w q = α x + dM w'`.
   obtain ⟨α, w', hα, hαw'⟩ := hsurj _ hwq_mem hdw
@@ -171,7 +161,7 @@ theorem exists_twistedDifferential_eq_of_map_eq_apply_left {n : ℤ}
   congr 1
   rcases hP y with rfl | rfl
   · rw [hDp, hwp, Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hpq,
-      zero_add, map_koszulTwist_eq_zero hM hα]
+      zero_add, hM.map_koszulTwist_eq_zero 1 hα]
   · simp only [hDq, Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hpq.symm,
       Pi.single_eq_of_ne hpq, add_zero, zero_add]
     rw [hκ, InternalGrading.koszulTwist_koszulTwist, add_comm, hαw']
@@ -181,7 +171,8 @@ multiplication by the entry `x = m p q` is injective in cohomology in degree `n 
 in degree `n + ind q`: a cycle `α` of degree `n + ind p` whose product `α x` is a boundary is a
 boundary, and every cycle of degree `n + ind q` is `α x + dM w` for a cycle `α`. Then every cycle
 of total degree `n` is a boundary. This is the part of the Wang sequence
-`H^{n + ind p}(ℳ) → H^{n + ind q + 1}(ℳ) → Hⁿ⁺¹(ℳ ⊗ ⟨p, q⟩) → ⋯` that sees a vanishing group. -/
+`H^{n - 1 + ind p}(ℳ) → H^{n + ind q}(ℳ) → Hⁿ(ℳ ⊗ ⟨p, q⟩) → H^{n + ind p}(ℳ) → H^{n + ind q + 1}(ℳ)`
+that sees the vanishing of `Hⁿ`: the first map is onto and the last is injective. -/
 theorem exists_twistedDifferential_eq_of_forall_eq_or_eq {n : ℤ}
     (hinj : ∀ α ∈ ℳ (n + ind p), dM α = 0 → ∀ w, dM w = MulOpposite.op (m.m p q) • α →
       ∃ γ, dM γ = α)
@@ -196,18 +187,14 @@ theorem exists_twistedDifferential_eq_of_forall_eq_or_eq {n : ℤ}
   rw [m.twistedDifferential_apply_left_of_forall_eq_or_eq hP dM hind, Pi.zero_apply] at hDup
   rw [m.twistedDifferential_apply_right_of_forall_eq_or_eq hP dM, Pi.zero_apply] at hDuq
   -- The coefficient `u p` is a cycle with `κ(u p) x = dM (-u q)`, so `κ(u p) = dM γ`.
-  have hκu : κ (u p) ∈ ℳ (n + ind p) := by
-    rw [hκ, koszulTwist_one_eq_negOnePow_smul (R := R) (mem_twistedTotalGrading_iff.1 hu p)]
-    exact Submodule.smul_of_tower_mem _ _ (mem_twistedTotalGrading_iff.1 hu p)
-  obtain ⟨γ, hγ⟩ := hinj _ hκu (map_koszulTwist_eq_zero hM hDup) (-u q)
+  have hκu : κ (u p) ∈ ℳ (n + ind p) :=
+    InternalGrading.koszulTwist_mem_ofDecomposition ℳ (mem_twistedTotalGrading_iff.1 hu p) 1
+  obtain ⟨γ, hγ⟩ := hinj _ hκu (hM.map_koszulTwist_eq_zero 1 hDup) (-u q)
     (by rw [map_neg]; exact neg_eq_of_add_eq_zero_right hDuq)
   -- So `u p = dM (-κ γ)`.
   refine m.exists_twistedDifferential_eq_of_map_eq_apply_left hP hind hM hsurj hu hDu
     (γ := -κ γ) ?_
-  have := hM.koszulTwist_map 1 γ
-  rw [hγ, hκ, InternalGrading.koszulTwist_koszulTwist, Units.smul_def, Int.negOnePow_one,
-    Units.val_neg, Units.val_one, neg_smul, one_smul] at this
-  rw [map_neg, this]
+  rw [map_neg, hκ, hM.map_koszulTwist_one, hγ, InternalGrading.koszulTwist_koszulTwist, neg_neg]
 
 end TwistingCocycle
 
