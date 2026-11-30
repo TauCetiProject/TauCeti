@@ -42,8 +42,9 @@ along a flow (`TauCeti.Dynamics.Flow.ExitTime.Level`) to the flow of `X`.
   (`TauCeti.IsAdaptedPseudoGradient.mapsTo_stopAtExit_preimage_Icc`).
 
 Here the band lies in a compact boundaryless manifold, on which the flow of `X` is defined for all
-times. The results of `TauCeti.Dynamics.Flow.ExitTime.Level` apply to any flow along which `f`
-decreases.
+times. The results of `TauCeti.Dynamics.Flow.ExitTime.Level` apply to any flow along which a
+continuous function is antitone and strictly decreases through the lower level of the band; the
+continuity of the exit time and the homotopy also need strict decrease through the upper level.
 
 ## Main results
 
