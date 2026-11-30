@@ -452,10 +452,8 @@ theorem exists_conjTranspose_eq_neg_and_toEuclideanCLM_eq {x u : EuclideanSpace 
   have ht : t ≠ 0 := by simpa [t] using hx
   obtain ⟨A, hA, hAx⟩ := exists_conjTranspose_eq_neg_and_toEuclideanCLM_eq_of_norm_eq_one
     (x := t • x) (u := t • u)
-    (by rw [norm_smul, RCLike.norm_ofReal, abs_inv, abs_norm,
-      inv_mul_cancel₀ (norm_ne_zero_iff.2 hx)])
-    (by rw [inner_smul_left, inner_smul_right, RCLike.conj_ofReal, ← mul_assoc,
-      ← RCLike.ofReal_mul, RCLike.re_ofReal_mul, hu, mul_zero])
+    (by simp [t, norm_smul, hx])
+    (by simp [t, inner_smul_left, inner_smul_right, hu])
   rw [map_smul] at hAx
   exact ⟨A, hA, smul_right_injective _ ht hAx⟩
 
