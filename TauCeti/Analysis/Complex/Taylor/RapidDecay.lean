@@ -21,7 +21,8 @@ of a quantitative Laplace Tauberian argument: the normalization is the one for w
 coefficients of a Laplace transform are Gamma averages. The disc estimate comes from
 `TauCeti.Complex.norm_scaled_taylorCoeff_dslope_le_exp`.
 
-The target estimate is `New.norm_taylorCoeff_dslope_le_inv_pow` in lsernau/grh-lean,
+The target estimate is `New.norm_taylorCoeff_dslope_le_inv_pow` in lsernau/grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
 `grh/src/Lib/Analytic/PrimeNumberTheorem/Tauberian.lean` at revision `72fead1`. We use a disc
 extending `1 / √u` to the left of `1`, independent of the logarithmic exponent.
 -/
@@ -124,9 +125,10 @@ public theorem eventually_norm_normalized_iteratedDeriv_dslope_le_inv_pow {E : T
   refine (le_of_eq ?_).trans (hc.trans ?_)
   · simp [pow_succ, norm_smul, norm_pow]
   calc
+    _ = u * (2 * (H + η)) * Real.exp (-(k + 1) * (η / (H + η))) := by
+      congr 1
+      exact (div_eq_iff hη.ne').2 (by rw [← hs]; ring)
     _ ≤ (u ^ (P + 2) * 4) * Real.exp (-(1 / 2) * √u) := by
-      rw [div_div_eq_mul_div, div_one, mul_right_comm (2 * √u)]
-      rw [mul_assoc 2, ← pow_two, Real.sq_sqrt hu₀.le]
       gcongr 1
       · rw [pow_succ]
         nlinarith [mul_le_mul_of_nonneg_left hηH hu₀.le, mul_le_mul_of_nonneg_left hHu hu₀.le]

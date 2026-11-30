@@ -71,13 +71,14 @@ theorem eventually_norm_le_inv_pow_of_hasLaplace_dslope {E : Type*} [NormedAddCo
     rw [← Real.sqrt_sq (x := u ^ (B + 2)) (by positivity), ← pow_mul, ← hexponent]
     exact Real.sqrt_le_sqrt (by simpa only [Nat.cast_add, Nat.cast_one] using hfloor.le)
   have hcancel (n : ℕ) : u * (u ^ (n + 1))⁻¹ = (u ^ n)⁻¹ := by
-    rw [pow_succ, mul_inv_rev, mul_inv_cancel_left₀ hu₀.ne']
+    rw [pow_succ]; field_simp [hu₀.ne', pow_ne_zero n hu₀.ne']
   have herror : ‖c - f u‖ ≤ (K : ℝ) * (u ^ (B + 1))⁻¹ := calc
     _ ≤ (K : ℝ) * √(k + 1 : ℕ) / H := happrox
-    _ = (K : ℝ) * u / √(k + 1 : ℕ) := by
+    _ = ((K : ℝ) * u) * (√((k : ℝ) + 1) / ((k : ℝ) + 1)) := by
       rw [hH, Nat.cast_add, Nat.cast_one]
-      rw [div_div_eq_mul_div, mul_right_comm, mul_div_assoc]
-      rw [Real.sqrt_div_self, ← div_eq_mul_inv]
+      field_simp [hu₀.ne']
+    _ = (K : ℝ) * u / √(k + 1 : ℕ) := by
+      rw [Nat.cast_add, Nat.cast_one, Real.sqrt_div_self, div_eq_mul_inv]
     _ ≤ (K : ℝ) * u / u ^ (B + 2) :=
       div_le_div_of_nonneg_left (by positivity) (pow_pos hu₀ _) hroot
     _ = _ := by
