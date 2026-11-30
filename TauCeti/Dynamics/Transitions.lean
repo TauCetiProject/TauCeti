@@ -62,7 +62,8 @@ theorem exists_bounded_iterate_transitions (f : X → X)
   obtain ⟨s, hs⟩ := exists_finite_transitions (IterateMulAct f) hU
   refine ⟨s.sup IterateMulAct.val, fun x z ↦ ?_⟩
   obtain ⟨⟨n⟩, hn, y, hxy, hyz⟩ := hs x z
-  exact ⟨n, Finset.le_sup (f := IterateMulAct.val) hn, y, hxy, hyz⟩
+  exact ⟨n, Finset.le_sup (f := IterateMulAct.val) hn, y, hxy,
+    IterateMulAct.mk_smul (f := f) n y ▸ hyz⟩
 
 end UniformSpace
 
