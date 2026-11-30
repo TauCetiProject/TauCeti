@@ -15,9 +15,9 @@ A tournament is a digraph with exactly one arc between any two distinct vertices
 (`Std.Asymm`) and trichotomous (`Std.Trichotomous`).
 
 The main result is Rédei's theorem in its existence form: every tournament on a finite vertex
-type has a spanning path (L. Rédei, 1934; Moon, §9; R. Diestel, *Graph Theory*, Chapter 10,
-Exercise 1). The proof is the classical induction, which inserts each vertex into a spanning path
-of the vertices before it, in the form of `Digraph.exists_isSpanningPath`.
+type has a spanning path (L. Rédei, 1934; Moon, §9; R. Diestel, *Graph Theory*, sixth edition,
+2025, Chapter 10, Exercise 1). The proof is the classical induction, which inserts each vertex
+into a spanning path of the vertices before it, in the form of `Digraph.exists_isSpanningPath`.
 
 ## Main definitions
 
@@ -30,6 +30,8 @@ of the vertices before it, in the form of `Digraph.exists_isSpanningPath`.
   spanning path.
 * `Digraph.isTournament_of_asymm_of_trichotomous`: a digraph with an asymmetric and trichotomous
   adjacency relation is a tournament.
+* `Digraph.isTournament_iff_forall`: a digraph is a tournament exactly when no two vertices have
+  arcs in both directions and any two distinct vertices have an arc in one direction.
 * `Digraph.IsTournament.adj_or_adj`, `Digraph.IsTournament.adj_iff_not_adj`: between two distinct
   vertices of a tournament there is an arc in exactly one direction.
 -/
@@ -85,5 +87,13 @@ the digraph of the strict order `<` of a linear order. -/
 theorem isTournament_of_asymm_of_trichotomous {T : Digraph W} [Std.Asymm T.Adj]
     [Std.Trichotomous T.Adj] : T.IsTournament :=
   ⟨inferInstance, inferInstance⟩
+
+/-- A digraph is a tournament exactly when no two vertices have arcs in both directions and any
+two distinct vertices have an arc in one direction. -/
+theorem isTournament_iff_forall {T : Digraph W} :
+    T.IsTournament ↔
+      (∀ u v, T.Adj u v → ¬T.Adj v u) ∧ ∀ u v, u ≠ v → T.Adj u v ∨ T.Adj v u :=
+  ⟨fun hT => ⟨hT.asymm, fun _ _ h => hT.adj_or_adj h⟩, fun ⟨h₁, h₂⟩ =>
+    ⟨⟨h₁⟩, ⟨fun u v huv hvu => Classical.byContradiction fun h => (h₂ u v h).elim huv hvu⟩⟩⟩
 
 end Digraph
