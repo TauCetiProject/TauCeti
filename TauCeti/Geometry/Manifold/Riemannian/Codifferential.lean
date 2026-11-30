@@ -153,8 +153,8 @@ public section
 
 noncomputable section
 
-open Bundle Set
-open scoped Manifold ContDiff RealInnerProductSpace
+open Bundle Filter Set
+open scoped Manifold ContDiff RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -185,6 +185,20 @@ theorem codifferential_apply (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1
     codifferential o hkl β =
       (-1 : ℝ) ^ (m * (k + 2) + 1) • hodgeStar o hlk (mextDerivₗ I l (hodgeStar o hkl β)) :=
   (rfl)
+
+/-- The value of the codifferential at a point depends only on the germ of the form there. -/
+theorem codifferential_congr_of_eventuallyEq (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) {α β : SmoothForm I M ℝ (k + 1)} {x : M}
+    (h : ∀ᶠ y in 𝓝 x, α.val y = β.val y) :
+    (codifferential o hkl α).val x = (codifferential o hkl β).val x := by
+  have hstar : ∀ᶠ y in 𝓝 x,
+      RoughForm.hodgeStar o hkl α.val y = RoughForm.hodgeStar o hkl β.val y :=
+    h.mono fun y hy ↦ by rw [RoughForm.hodgeStar_apply, RoughForm.hodgeStar_apply, hy]
+  have hd := mextDeriv_congr_of_eventuallyEq hstar
+  rw [codifferential_apply o hkl (show l + 1 + k = m by omega),
+    codifferential_apply o hkl (show l + 1 + k = m by omega)]
+  simp only [SetLike.val_smul, Pi.smul_apply, coe_hodgeStar, RoughForm.hodgeStar_apply,
+    mextDerivₗ_apply, hd]
 
 /-- The sign relating `⋆d*` to `d⋆`. -/
 private theorem neg_one_pow_mul_neg_one_pow (hkl : k + 1 + l = m) :
