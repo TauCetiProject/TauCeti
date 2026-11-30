@@ -36,6 +36,32 @@ theorem isHermitian_fromBlocks_zero_conjTranspose {m n α : Type*} [AddMonoid α
     (A : Matrix m n α) : (fromBlocks 0 Aᴴ A 0).IsHermitian :=
   isHermitian_zero.fromBlocks (conjTranspose_conjTranspose A) isHermitian_zero
 
+open scoped Matrix.Norms.L2Operator in
+/-- Hermitian dilation embeds a rectangular matrix into the square matrix `[[0, Aᴴ], [A, 0]]`.
+It is continuous and real-linear for the Euclidean operator norms. -/
+noncomputable def hermitianDilationCLM {n m K : Type*} [Fintype n] [Fintype m] [RCLike K] :
+    Matrix n m K →L[ℝ] Matrix (m ⊕ n) (m ⊕ n) K :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun A ↦ fromBlocks 0 Aᴴ A 0
+      map_add' := fun A B ↦ by
+        simp [fromBlocks_add, conjTranspose_add]
+      map_smul' := fun c A ↦ by
+        simp [fromBlocks_smul, conjTranspose_smul] }
+
+open scoped Matrix.Norms.L2Operator in
+/-- The upper-right block of the Hermitian dilation is `Aᴴ` and the lower-left block is `A`. -/
+@[simp]
+theorem hermitianDilationCLM_apply {n m K : Type*} [Fintype n] [Fintype m] [RCLike K]
+    (A : Matrix n m K) : hermitianDilationCLM A = fromBlocks 0 Aᴴ A 0 := (rfl)
+
+open scoped Matrix.Norms.L2Operator in
+/-- The rectangular Hermitian dilation map takes values in Hermitian matrices. -/
+@[simp↓]
+theorem isHermitian_hermitianDilationCLM {n m K : Type*} [Fintype n] [Fintype m] [RCLike K]
+    (A : Matrix n m K) : (hermitianDilationCLM A).IsHermitian := by
+  rw [hermitianDilationCLM_apply]
+  exact isHermitian_fromBlocks_zero_conjTranspose A
+
 variable {m n 𝕜 : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] [RCLike 𝕜]
 
 /-- The resolvent of the Hermitian dilation of a rectangular matrix, expressed in terms of the

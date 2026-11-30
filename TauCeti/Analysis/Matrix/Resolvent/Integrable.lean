@@ -149,9 +149,9 @@ imaginary shift. -/
 theorem Matrix.re_integral_normalizedTraceCLM_inv_fromBlocks_zero_conjTranspose_sub_smul_one
     {X m n : Type*} [MeasurableSpace X] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
     (A : X → Matrix m n ℂ) (η : ℝ) (ρ : Measure X) :
-    (∫ x, normalizedTraceCLM (fromBlocks 0 (A x) (A x)ᴴ 0 - ((η : ℂ) * Complex.I) • 1)⁻¹ ∂ρ).re =
+    (∫ x, normalizedTraceCLM (fromBlocks 0 (A x)ᴴ (A x) 0 - ((η : ℂ) * Complex.I) • 1)⁻¹ ∂ρ).re =
       0 := by
-  let t x := normalizedTraceCLM (fromBlocks 0 (A x) (A x)ᴴ 0 - ((η : ℂ) * Complex.I) • 1)⁻¹
+  let t x := normalizedTraceCLM (fromBlocks 0 (A x)ᴴ (A x) 0 - ((η : ℂ) * Complex.I) • 1)⁻¹
   by_cases ht : Integrable t ρ
   · rw [← RCLike.re_eq_complex_re, ← integral_re ht, RCLike.re_eq_complex_re]
     simp only [t, re_normalizedTraceCLM_inv_fromBlocks_zero_conjTranspose_sub_smul_one,
