@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Submodule
+public import Mathlib.Topology.Homotopy.HomotopyGroup
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Bimodule
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Relative
 
@@ -58,6 +59,8 @@ built one cell at a time.
 * `TauCeti.cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn`: a cube with image in
   `S` is supported in `S`.
 * `TauCeti.cubicalChainModuleSupportedIn_eq_span`: the supported chains are spanned by these cubes.
+* `TauCeti.cubicalChainModuleDifferential_lof_ofCube_id_mem_cubicalChainModuleSupportedIn`: the
+  boundary of the identity cube of `Iⁿ` is supported in the boundary of the cube.
 * `TauCeti.cubicalChainModuleDifferential_mem_cubicalChainModuleSupportedIn`: the differential
   preserves support.
 * `TauCeti.isHomogeneous_cubicalChainModuleSupportedIn`: the supported chains form a homogeneous
@@ -149,6 +152,26 @@ theorem cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn {S : Set 
     {c : SingularCube Y n} (hc : Set.range c ⊆ S) :
     cubicalChainModuleLof Y H R n (ofCube Y R c) ∈ cubicalChainModuleSupportedIn H R S :=
   cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn (ofCube_mem_supportedIn R hc)
+
+variable (H R) in
+/-- The boundary of the identity cube of `Iⁿ` is supported in the boundary of the cube. -/
+theorem cubicalChainModuleDifferential_lof_ofCube_id_mem_cubicalChainModuleSupportedIn (n : ℕ) :
+    cubicalChainModuleDifferential (Fin n → unitInterval) H R
+        (cubicalChainModuleLof (Fin n → unitInterval) H R n
+          (ofCube _ R (ContinuousMap.id _))) ∈
+      cubicalChainModuleSupportedIn H R (Cube.boundary (Fin n)) := by
+  cases n with
+  | zero =>
+    rw [cubicalChainModuleDifferential_lof_zero]
+    exact zero_mem _
+  | succ n =>
+    rw [cubicalChainModuleDifferential_lof_succ, boundary_ofCube, map_sum]
+    refine sum_mem fun i _ ↦ ?_
+    rw [map_smul, map_sub]
+    refine Submodule.smul_mem _ _ (sub_mem ?_ ?_) <;>
+    · refine cubicalChainModuleLof_ofCube_mem_cubicalChainModuleSupportedIn ?_
+      rintro _ ⟨d, rfl⟩
+      exact ⟨i, by simp⟩
 
 variable (H R) in
 /-- **The supported chains are spanned by cubes**: the chains supported in `S` are the span of the

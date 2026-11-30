@@ -424,6 +424,15 @@ theorem cubicalChainModuleEquiv_differential (m : cubicalChainModule Y G R) :
       cubicalChainDifferential Y R (cubicalChainModuleEquiv Y G R m) := by
   simp [cubicalChainModuleDifferential]
 
+/-- A chain is a cycle of the normalized cubical chain complex exactly when it has zero
+differential as an element of the module. -/
+theorem normalizedCubicalChainComplex_d_eq_zero_iff_cubicalChainModuleDifferential_lof.{w}
+    {Z S : Type w} [TopologicalSpace Z] [CommRing S] {n : ℕ} (a : NormalizedCubicalChain Z S n) :
+    ((normalizedCubicalChainComplex S).obj (TopCat.of Z)).d n (n - 1) a = 0 ↔
+      cubicalChainModuleDifferential Z G S (cubicalChainModuleLof Z G S n a) = 0 := by
+  rw [normalizedCubicalChainComplex_d_eq_zero_iff, ← cubicalChainModuleEquiv_lof (G := G),
+    ← cubicalChainModuleEquiv_differential, LinearEquiv.map_eq_zero_iff]
+
 /-- The inverse of the equivalence with the direct sum intertwines the differentials. -/
 theorem cubicalChainModuleEquiv_symm_differential (a : normalizedCubicalChainAlgebra Y R) :
     (cubicalChainModuleEquiv Y G R).symm (cubicalChainDifferential Y R a) =

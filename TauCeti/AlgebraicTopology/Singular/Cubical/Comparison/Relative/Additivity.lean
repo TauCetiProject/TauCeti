@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Products
+import TauCeti.Algebra.Homology.ComplexShape.Basic
 
 /-!
 # Additivity of relative cubical chains
@@ -42,6 +43,9 @@ computation over all cells of a given dimension. In particular `Hₙ(X; k)` vani
   vanishes in every degree in which that of each summand does.
 * `TopPair.quasiIso_sigmaDesc_cubicalChainComplexMap`: additivity of relative cubical chains, up to
   quasi-isomorphism.
+* `TopPair.exists_boundary_eq_of_sum_sub_boundary_mem_supportedIn`,
+  `TopPair.exists_sub_sum_sub_boundary_mem_supportedIn`: an identification `⨁ⱼ H_q(F) ≃ₗ[k]
+  Hₙ(X, S)` represented on chains is injective and surjective on chains.
 
 ## References
 
@@ -154,5 +158,99 @@ theorem cubicalHomologyDirectSumEquiv_lof (i : ι) (x : M i) :
       (isColimitCofanCubicalHomologyLeg k hc n e) ⟨i⟩) x
 
 end DirectSum
+
+section Representative
+
+/-! ### Representatives of a direct sum decomposition, on chains -/
+
+open DirectSum TauCeti
+
+variable {k} {X F : Type u} [TopologicalSpace X] [TopologicalSpace F] {S : Set X} {ι : Type*}
+  [DecidableEq ι] {q n : ℕ}
+
+/-- **Injectivity of a direct sum decomposition of relative homology, on chains.** Let
+`φ : ⨁ⱼ H_q(F) ≃ₗ[k] Hₙ(X, S)` be represented on chains by maps `c j`: for every `q`-cycle `z` of
+`F`, the chain `c j z` of `X` represents the image of the class of `z` in the summand of `j`. If
+`∑ⱼ c j aⱼ` is a relative boundary for `q`-cycles `aⱼ` of `F`, then every `aⱼ` is a boundary. -/
+theorem exists_boundary_eq_of_sum_sub_boundary_mem_supportedIn
+    (φ : (⨁ _ : ι, ((normalizedCubicalChainComplex k).obj (TopCat.of F)).homology q) ≃ₗ[k]
+      ((ofSubset (X := TopCat.of X) S).cubicalChainComplex k).homology n)
+    (c : ι → NormalizedCubicalChain F k q → NormalizedCubicalChain X k n)
+    (hc : ∀ j z, (ofSubset (X := TopCat.of X) S).IsCubicalRepresentative k
+      (c j (normalizedCubicalChainComplexXEquiv _ q
+        (((normalizedCubicalChainComplex k).obj (TopCat.of F)).iCycles q z)))
+      (φ (DirectSum.lof k _ _ j
+        (((normalizedCubicalChainComplex k).obj (TopCat.of F)).homologyπ q z))))
+    (s : Finset ι) (a : ι → NormalizedCubicalChain F k q)
+    (ha : ∀ j, ((normalizedCubicalChainComplex k).obj (TopCat.of F)).d q (q - 1) (a j) = 0)
+    (u : NormalizedCubicalChain X k (n + 1))
+    (hu : ∑ j ∈ s, c j (a j) - NormalizedCubicalChain.boundary X k n u ∈
+      NormalizedCubicalChain.supportedIn k S n) :
+    ∀ j ∈ s, ∃ a' : NormalizedCubicalChain F k (q + 1),
+      NormalizedCubicalChain.boundary F k q a' = a j := by
+  classical
+  intro j hj
+  set K := (normalizedCubicalChainComplex k).obj (TopCat.of F)
+  let z (j : ι) : K.cycles q :=
+    K.moduleCatCyclesMk (a j) (q - 1) (ChainComplex.next_nat q) (ha j)
+  have hz (j : ι) : K.iCycles q (z j) = a j := K.iCycles_moduleCatCyclesMk _ _ _ _ _
+  have hrep := IsCubicalRepresentative.sum (s := s) fun j _ ↦ by
+    have h := hc j (z j)
+    rwa [normalizedCubicalChainComplexXEquiv_apply, hz] at h
+  have h0 := hrep.eq_zero_iff.2 ⟨u, (sub_d_mem_range_ofSubset_map_f_iff _ u).2 hu⟩
+  rw [← map_sum, LinearEquiv.map_eq_zero_iff] at h0
+  have hj0 : K.homologyπ q (z j) = 0 := by
+    simpa [DirectSum.lof_eq_of, DirectSum.of_apply, hj] using congrArg (fun x ↦ x j) h0
+  obtain ⟨a', ha'⟩ := (K.moduleCat_homologyπ_eq_zero_iff (m := q + 1) (by simp) (z j)).1 hj0
+  refine ⟨a', ?_⟩
+  have := congrArg (K.iCycles q) ha'
+  rw [HomologicalComplex.moduleCat_iCycles_toCycles_apply, hz] at this
+  exact (normalizedCubicalChainComplex_obj_d_apply _ q a').symm.trans this
+
+/-- **Surjectivity of a direct sum decomposition of relative homology, on chains.** Let
+`φ : ⨁ⱼ H_q(F) ≃ₗ[k] H_{n+1}(X, S)` be represented on chains by maps `c j`, as in
+`TopPair.exists_boundary_eq_of_sum_sub_boundary_mem_supportedIn`. Every relative cycle `u` of
+dimension `n + 1` is, up to a relative boundary, `∑ⱼ c j aⱼ` for `q`-cycles `aⱼ` of `F`. -/
+theorem exists_sub_sum_sub_boundary_mem_supportedIn
+    (φ : (⨁ _ : ι, ((normalizedCubicalChainComplex k).obj (TopCat.of F)).homology q) ≃ₗ[k]
+      ((ofSubset (X := TopCat.of X) S).cubicalChainComplex k).homology (n + 1))
+    (c : ι → NormalizedCubicalChain F k q → NormalizedCubicalChain X k (n + 1))
+    (hc : ∀ j z, (ofSubset (X := TopCat.of X) S).IsCubicalRepresentative k
+      (c j (normalizedCubicalChainComplexXEquiv _ q
+        (((normalizedCubicalChainComplex k).obj (TopCat.of F)).iCycles q z)))
+      (φ (DirectSum.lof k _ _ j
+        (((normalizedCubicalChainComplex k).obj (TopCat.of F)).homologyπ q z))))
+    (u : NormalizedCubicalChain X k (n + 1))
+    (hu : NormalizedCubicalChain.boundary X k n u ∈ NormalizedCubicalChain.supportedIn k S n) :
+    ∃ (s : Finset ι) (a : ι → NormalizedCubicalChain F k q),
+      (∀ j, ((normalizedCubicalChainComplex k).obj (TopCat.of F)).d q (q - 1) (a j) = 0) ∧
+      ∃ v : NormalizedCubicalChain X k (n + 1 + 1),
+        u - ∑ j ∈ s, c j (a j) - NormalizedCubicalChain.boundary X k (n + 1) v ∈
+          NormalizedCubicalChain.supportedIn k S (n + 1) := by
+  classical
+  obtain ⟨μ, hμ⟩ := exists_isCubicalRepresentative_of_d_mem
+    (P := ofSubset (X := TopCat.of X) S) (n := n + 1) u (by
+      rw [Nat.add_sub_cancel]
+      exact (d_mem_range_ofSubset_map_f_iff u).2 hu)
+  set ν := φ.symm μ
+  choose z hz using fun j ↦
+    ((normalizedCubicalChainComplex k).obj (TopCat.of F)).moduleCat_homologyπ_surjective q (ν j)
+  have hrep := IsCubicalRepresentative.sum (s := ν.support) fun j _ ↦ hc j (z j)
+  have hsum : ∑ j ∈ ν.support, φ (DirectSum.lof k _ _ j
+      (((normalizedCubicalChainComplex k).obj (TopCat.of F)).homologyπ q (z j))) = μ := by
+    rw [← map_sum, ← φ.apply_symm_apply μ]
+    congr 1
+    simp_rw [hz, DirectSum.lof_eq_of]
+    exact DirectSum.sum_support_of ν
+  rw [hsum] at hrep
+  obtain ⟨v, hv⟩ := (hμ.sub hrep).eq_zero_iff.1 (sub_self μ)
+  exact ⟨ν.support,
+    fun j ↦ normalizedCubicalChainComplexXEquiv _ q
+      (((normalizedCubicalChainComplex k).obj (TopCat.of F)).iCycles q (z j)),
+    fun j ↦ ((normalizedCubicalChainComplex k).obj (TopCat.of F)).moduleCat_d_iCycles_apply q _
+      (z j), v,
+    (sub_d_mem_range_ofSubset_map_f_iff _ v).1 hv⟩
+
+end Representative
 
 end TopPair
