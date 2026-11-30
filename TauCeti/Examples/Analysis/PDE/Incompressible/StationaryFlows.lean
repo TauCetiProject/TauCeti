@@ -56,12 +56,13 @@ incompressible Euler equations if also `div u = 0`. This covers the two remainin
 **Strain flows.** A self-adjoint linear field `u = L` is irrotational and satisfies the stationary
 Euler momentum equation with `p = −‖L x‖² / 2`
 (`ContinuousLinearMap.fderiv_apply_self_add_gradient_neg_norm_sq_div_two_eq_zero`); it is
-incompressible exactly when `L` has trace zero. On `ℝ³` the strain
-`u = (−γ₁x₁, −γ₂x₂, (γ₁ + γ₂)x₃)` is trace-free and self-adjoint
-(`TauCeti.trace_fderiv_strain`, `TauCeti.isSelfAdjoint_fderiv_strain`), and since `Δu = 0` it
-solves the Navier–Stokes equations `(u·∇)u + ∇p = νΔu` for every viscosity `ν`, with
+incompressible exactly when `L` has trace zero. On `ℝ³` the strain field
+`TauCeti.strainField γ₁ γ₂`, `u = (−γ₁x₁, −γ₂x₂, (γ₁ + γ₂)x₃)`, is linear
+(`TauCeti.strainField_eq_toEuclideanCLM`), trace-free and self-adjoint
+(`TauCeti.trace_fderiv_strainField`, `TauCeti.isSelfAdjoint_fderiv_strainField`), and since
+`Δu = 0` it solves the Navier–Stokes equations `(u·∇)u + ∇p = νΔu` for every viscosity `ν`, with
 `p = −½(γ₁²x₁² + γ₂²x₂² + (γ₁ + γ₂)²x₃²)`
-(`TauCeti.fderiv_strain_apply_add_gradient_eq_smul_laplacian`).
+(`TauCeti.fderiv_strainField_apply_add_gradient_eq_smul_laplacian`).
 
 **Beltrami flows.** The Arnold–Beltrami–Childress field `TauCeti.abcField A B C`,
 `u = (A sin x₃ + C cos x₂, B sin x₁ + A cos x₃, C sin x₂ + B cos x₁)`, is its own curl: the
@@ -197,56 +198,61 @@ end Shear
 
 section Strain
 
-/-- The strain field `(−γ₁x₁, −γ₂x₂, (γ₁ + γ₂)x₃)` is the diagonal matrix
+/-- The **strain field** on `ℝ³` with rates `γ₁`, `γ₂`. In the usual numbering `x₁, x₂, x₃` of
+the coordinates (here `x 0`, `x 1`, `x 2`) it is `u = (−γ₁x₁, −γ₂x₂, (γ₁ + γ₂)x₃)`. -/
+def strainField (γ₁ γ₂ : ℝ) (x : EuclideanSpace ℝ (Fin 3)) : EuclideanSpace ℝ (Fin 3) :=
+  !₂[-γ₁ * x 0, -γ₂ * x 1, (γ₁ + γ₂) * x 2]
+
+/-- The coordinates of the strain field. -/
+@[simp]
+theorem strainField_apply (γ₁ γ₂ : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
+    strainField γ₁ γ₂ x = !₂[-γ₁ * x 0, -γ₂ * x 1, (γ₁ + γ₂) * x 2] :=
+  (rfl)
+
+/-- The strain field is the continuous linear map given by the diagonal matrix
 `diag(−γ₁, −γ₂, γ₁ + γ₂)` acting on `ℝ³`. -/
-private theorem strain_eq_toEuclideanCLM (γ₁ γ₂ : ℝ) :
-    (fun x : EuclideanSpace ℝ (Fin 3) ↦ !₂[-γ₁ * x 0, -γ₂ * x 1, (γ₁ + γ₂) * x 2]) =
+theorem strainField_eq_toEuclideanCLM (γ₁ γ₂ : ℝ) :
+    strainField γ₁ γ₂ =
       ⇑(Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal ![-γ₁, -γ₂, γ₁ + γ₂])) := by
   funext x
   ext i
   fin_cases i <;> simp [Matrix.mulVec_diagonal]
 
 /-- **The strain flow is irrotational**: its derivative is self-adjoint. -/
-theorem isSelfAdjoint_fderiv_strain (γ₁ γ₂ : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
-    IsSelfAdjoint (fderiv ℝ
-      (fun y : EuclideanSpace ℝ (Fin 3) ↦ !₂[-γ₁ * y 0, -γ₂ * y 1, (γ₁ + γ₂) * y 2]) x) := by
-  rw [strain_eq_toEuclideanCLM, ContinuousLinearMap.fderiv]
+theorem isSelfAdjoint_fderiv_strainField (γ₁ γ₂ : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
+    IsSelfAdjoint (fderiv ℝ (strainField γ₁ γ₂) x) := by
+  rw [strainField_eq_toEuclideanCLM, ContinuousLinearMap.fderiv]
   exact (Matrix.isHermitian_diagonal _).isSelfAdjoint.map _
 
 /-- **The strain flow is divergence-free**: its derivative has trace
 `−γ₁ − γ₂ + (γ₁ + γ₂) = 0`. -/
-theorem trace_fderiv_strain (γ₁ γ₂ : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
-    LinearMap.trace ℝ (EuclideanSpace ℝ (Fin 3)) (fderiv ℝ
-      (fun y : EuclideanSpace ℝ (Fin 3) ↦ !₂[-γ₁ * y 0, -γ₂ * y 1, (γ₁ + γ₂) * y 2]) x) = 0 := by
-  rw [strain_eq_toEuclideanCLM, ContinuousLinearMap.fderiv,
+theorem trace_fderiv_strainField (γ₁ γ₂ : ℝ) (x : EuclideanSpace ℝ (Fin 3)) :
+    LinearMap.trace ℝ (EuclideanSpace ℝ (Fin 3)) (fderiv ℝ (strainField γ₁ γ₂) x) = 0 := by
+  rw [strainField_eq_toEuclideanCLM, ContinuousLinearMap.fderiv,
     LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun (Fin 3) ℝ)]
-  simp only [ContinuousLinearMap.coe_coe, ← strain_eq_toEuclideanCLM]
+  simp only [ContinuousLinearMap.coe_coe, ← strainField_eq_toEuclideanCLM]
   simp [Fin.sum_univ_three, EuclideanSpace.inner_single_left]
   ring
 
 /-- **The strain flow solves the Navier–Stokes equations.** On `ℝ³`, the stationary velocity
 `u = (−γ₁x₁, −γ₂x₂, (γ₁ + γ₂)x₃)` with pressure `p = −½(γ₁²x₁² + γ₂²x₂² + (γ₁ + γ₂)²x₃²)`
 satisfies `(u·∇)u + ∇p = νΔu` for every viscosity `ν`; both sides vanish, since `Δu = 0`. -/
-theorem fderiv_strain_apply_add_gradient_eq_smul_laplacian (γ₁ γ₂ ν : ℝ)
+theorem fderiv_strainField_apply_add_gradient_eq_smul_laplacian (γ₁ γ₂ ν : ℝ)
     (x : EuclideanSpace ℝ (Fin 3)) :
-    fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 3) ↦ !₂[-γ₁ * y 0, -γ₂ * y 1, (γ₁ + γ₂) * y 2]) x
-        !₂[-γ₁ * x 0, -γ₂ * x 1, (γ₁ + γ₂) * x 2] +
+    fderiv ℝ (strainField γ₁ γ₂) x (strainField γ₁ γ₂ x) +
       ∇ (fun y : EuclideanSpace ℝ (Fin 3) ↦
         -((γ₁ ^ 2 * y 0 ^ 2 + γ₂ ^ 2 * y 1 ^ 2 + (γ₁ + γ₂) ^ 2 * y 2 ^ 2) / 2)) x =
-      ν • Δ (fun y : EuclideanSpace ℝ (Fin 3) ↦ !₂[-γ₁ * y 0, -γ₂ * y 1, (γ₁ + γ₂) * y 2]) x := by
-  set L := Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal ![-γ₁, -γ₂, γ₁ + γ₂])
+      ν • Δ (strainField γ₁ γ₂) x := by
   have hp : (fun y : EuclideanSpace ℝ (Fin 3) ↦
       -((γ₁ ^ 2 * y 0 ^ 2 + γ₂ ^ 2 * y 1 ^ 2 + (γ₁ + γ₂) ^ 2 * y 2 ^ 2) / 2)) =
-      fun y ↦ -(‖L y‖ ^ 2 / 2) := by
+      fun y ↦ -(‖strainField γ₁ γ₂ y‖ ^ 2 / 2) := by
     funext y
-    rw [← congrFun (strain_eq_toEuclideanCLM γ₁ γ₂) y, EuclideanSpace.real_norm_sq_eq]
+    rw [EuclideanSpace.real_norm_sq_eq]
     simp [Fin.sum_univ_three]
     ring
-  have hL : IsSelfAdjoint L := (Matrix.isHermitian_diagonal _).isSelfAdjoint.map _
-  have hx := congrFun (strain_eq_toEuclideanCLM γ₁ γ₂) x
-  simp only at hx
-  rw [hx, hp, strain_eq_toEuclideanCLM, L.laplacian, Pi.zero_apply, smul_zero]
-  exact L.fderiv_apply_self_add_gradient_neg_norm_sq_div_two_eq_zero hL x
+  rw [hp, strainField_eq_toEuclideanCLM, ContinuousLinearMap.laplacian, Pi.zero_apply, smul_zero]
+  exact ContinuousLinearMap.fderiv_apply_self_add_gradient_neg_norm_sq_div_two_eq_zero _
+    ((Matrix.isHermitian_diagonal _).isSelfAdjoint.map _) x
 
 end Strain
 
