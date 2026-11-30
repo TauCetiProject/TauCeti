@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.CategoryTheory.Preadditive.VonNeumannRegular
-public import Mathlib.RingTheory.SimpleModule.Basic
 
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 
@@ -69,6 +68,13 @@ private def yonedaSubmoduleOfRightIdeal (I : Ideal (End X)ᵐᵒᵖ) : Submodule
     change MulOpposite.op (End.of (g ≫ f.unop ≫ x)) ∈ I
     exact (Category.assoc g f.unop x) ▸ hg
 
+private theorem mem_yonedaSubmodule_carrier_of_forall_comp_mem [IsVonNeumannRegularCategory C]
+    (S : Submodule ((yoneda C).obj X)) {Y : Cᵒᵖ} (f : unop Y ⟶ X)
+    (h : ∀ g : X ⟶ unop Y, g ≫ f ∈ S.carrier (op X)) : f ∈ S.carrier Y := by
+  obtain ⟨g, hg⟩ := IsVonNeumannRegularCategory.exists_comp_comp_eq_self f
+  have hmem : f ≫ (g ≫ f) ∈ S.carrier Y := S.map_mem f.op (h g)
+  exact hg ▸ hmem
+
 /-- In a von Neumann regular category, evaluating a submodule of `Hom(-, X)` at `X` identifies
 it with a right ideal of `End X`. The inverse consists of arrows whose precomposites with all
 arrows out of `X` lie in the right ideal. -/
@@ -78,13 +84,10 @@ def yonedaSubmoduleOrderIsoRightIdeal [IsVonNeumannRegularCategory C] :
   invFun := yonedaSubmoduleOfRightIdeal X
   left_inv S := by
     ext Y f
-    refine AddSubgroup.mem_iInf.trans ⟨?_, ?_⟩
-    · intro hf
-      obtain ⟨g, hg⟩ := IsVonNeumannRegularCategory.exists_comp_comp_eq_self f
-      have hfg : g ≫ f ∈ S.carrier (op X) := hf g
-      have hmem : f ≫ (g ≫ f) ∈ S.carrier Y := S.map_mem f.op hfg
-      exact hg ▸ hmem
-    · exact fun hf g ↦ S.map_mem g.op hf
+    refine AddSubgroup.mem_iInf.trans ?_
+    -- Each comap tests whether the precomposite, viewed as an endomorphism, belongs at `X`.
+    change (∀ g : X ⟶ unop Y, g ≫ f ∈ S.carrier (op X)) ↔ f ∈ S.carrier Y
+    exact ⟨mem_yonedaSubmodule_carrier_of_forall_comp_mem X S f, fun hf g ↦ S.map_mem g.op hf⟩
   right_inv I := by
     ext a
     -- The forward map tests membership at `X`, so the inverse condition ranges over `End X`.
@@ -96,11 +99,10 @@ def yonedaSubmoduleOrderIsoRightIdeal [IsVonNeumannRegularCategory C] :
   map_rel_iff' {S T} := by
     refine ⟨fun h ↦ Submodule.le_def.mpr fun Y f hf ↦ ?_,
       fun h a ha ↦ Submodule.le_def.mp h (op X) ha⟩
-    obtain ⟨g, hg⟩ := IsVonNeumannRegularCategory.exists_comp_comp_eq_self f
-    have hfg := h (x := MulOpposite.op (End.of (g ≫ f))) (S.map_mem g.op hf)
-    have hfg' : g ≫ f ∈ T.carrier (op X) := hfg
-    have hmem : f ≫ (g ≫ f) ∈ T.carrier Y := T.map_mem f.op hfg'
-    exact hg ▸ hmem
+    apply mem_yonedaSubmodule_carrier_of_forall_comp_mem X T f
+    intro g
+    -- The forward ideal tests its underlying endomorphism in the carrier at `X`.
+    exact h (x := MulOpposite.op (End.of (g ≫ f))) (S.map_mem g.op hf)
 
 /-- Membership under the order isomorphism is membership in the submodule at `X`. -/
 @[simp]
@@ -109,8 +111,10 @@ theorem mem_yonedaSubmoduleOrderIsoRightIdeal [IsVonNeumannRegularCategory C]
     a ∈ yonedaSubmoduleOrderIsoRightIdeal X S ↔ a.unop.asHom ∈ S.carrier (op X) :=
   Iff.rfl
 
+-- Rewrite membership before `ObjectProperty.lift_obj_obj` rewrites the carrier's element type.
 /-- In the inverse correspondence, an arrow belongs to the submodule when each precomposite
 from `X` lies in the right ideal. -/
+@[simp↓]
 theorem mem_yonedaSubmoduleOrderIsoRightIdeal_symm [IsVonNeumannRegularCategory C]
     (I : Ideal (End X)ᵐᵒᵖ) {Y : Cᵒᵖ} (f : ((yoneda C).obj X).obj.obj Y) :
     f ∈ ((yonedaSubmoduleOrderIsoRightIdeal X).symm I).carrier Y ↔
@@ -159,8 +163,9 @@ theorem IsSemisimpleCategory.isVonNeumannRegularCategory (h : IsSemisimpleCatego
         rw [hIJ.inf_eq_bot, ModCat.Submodule.carrier_bot] at hmem
         exact AddSubgroup.mem_bot.mp hmem
       simpa only [hfe', add_zero] using hsum'
-    have hg' : g.unop ≫ f = e := hg
-    exact ⟨g.unop, by simpa only [Category.assoc, hg'] using hfe⟩
+    -- The lift defining `ModCat.yoneda` acts by precomposition on each representable.
+    change g.unop ≫ f = e at hg
+    exact ⟨g.unop, by simpa only [Category.assoc, hg] using hfe⟩
 
 /-- Simson's criterion for semisimplicity of a preadditive category. -/
 theorem isSemisimpleCategory_iff_isVonNeumannRegularCategory :

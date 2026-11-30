@@ -28,12 +28,6 @@ namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- An endomorphism congruent to the identity modulo the radical is invertible. -/
-theorem isIso_of_sub_id_mem_jacobsonRadical {X : C} {f : X ⟶ X}
-    (hf : f - 𝟙 X ∈ jacobsonRadical X X) : IsIso f := by
-  simpa only [neg_sub, Category.comp_id, sub_sub_cancel] using
-    (mem_jacobsonRadical_iff_isIso_id_sub_comp_right.mp (neg_mem hf)) (𝟙 X)
-
 /-- Invertibility modulo an ideal contained in the radical implies invertibility in the source. -/
 theorem MorphismIdeal.quotientFunctor_reflectsIsomorphisms {I : MorphismIdeal C}
     (hI : I ≤ jacobsonRadicalIdeal C) : I.quotientFunctor.ReflectsIsomorphisms where
@@ -54,9 +48,11 @@ instance : (jacobsonRadicalIdeal C).quotientFunctor.ReflectsIsomorphisms :=
 /-- The image of a morphism in the radical quotient is radical precisely when it vanishes. -/
 @[simp]
 theorem quotientFunctor_map_mem_jacobsonRadical_iff {X Y : C} (f : X ⟶ Y) :
-    let Q := (jacobsonRadicalIdeal C).quotientFunctor
-    Q.map f ∈ jacobsonRadical (Q.obj X) (Q.obj Y) ↔ Q.map f = 0 := by
-  intro Q
+    (jacobsonRadicalIdeal C).quotientFunctor.map f ∈
+        jacobsonRadical ((jacobsonRadicalIdeal C).quotientFunctor.obj X)
+          ((jacobsonRadicalIdeal C).quotientFunctor.obj Y) ↔
+      (jacobsonRadicalIdeal C).quotientFunctor.map f = 0 := by
+  let Q := (jacobsonRadicalIdeal C).quotientFunctor
   refine ⟨fun hf ↦ (MorphismIdeal.quotientFunctor_map_eq_zero_iff _).mpr ?_,
     fun hf ↦ hf ▸ zero_mem _⟩
   rw [jacobsonRadicalIdeal_hom]

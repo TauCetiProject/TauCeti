@@ -298,6 +298,12 @@ theorem jacobsonRadical_self_eq_jacobson (X : C) :
 
 /-! ### Radical morphisms are not invertible -/
 
+/-- An endomorphism congruent to the identity modulo the radical is invertible. -/
+theorem isIso_of_sub_id_mem_jacobsonRadical {X : C} {f : X ⟶ X}
+    (hf : f - 𝟙 X ∈ jacobsonRadical X X) : IsIso f := by
+  simpa only [neg_sub, Category.comp_id, sub_sub_cancel] using
+    (mem_jacobsonRadical_iff_isIso_id_sub_comp_right.mp (neg_mem hf)) (𝟙 X)
+
 /-- An invertible radical morphism forces the identity of its source to **vanish**: the defining
 condition applied to the inverse says that `0` is invertible. -/
 theorem id_eq_zero_of_isIso_of_mem_jacobsonRadical {X Y : C} {f : X ⟶ Y}

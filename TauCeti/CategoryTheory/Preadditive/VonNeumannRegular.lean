@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
 public import TauCeti.CategoryTheory.VonNeumannRegular
+public import Mathlib.RingTheory.SimpleModule.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
 
@@ -78,5 +79,43 @@ theorem exists_sum_comp_comp_eq_self {X : C} {n : ℕ} {Y : Fin n → C}
   simp
 
 end IsVonNeumannRegularCategory
+
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+/-- A preadditive category with zero radical and semisimple endomorphism rings is
+von Neumann regular, even in the absence of biproducts. -/
+theorem isVonNeumannRegularCategory_of_jacobsonRadicalIdeal_eq_bot
+    (hJ : jacobsonRadicalIdeal C = ⊥) (hEnd : ∀ X : C, IsSemisimpleRing (End X)) :
+    IsVonNeumannRegularCategory C where
+  exists_comp_comp_eq_self {X Y} f := by
+    let composite : (Y ⟶ X) →+ End X :=
+      End.addEquiv.symm.toAddMonoidHom.comp (Preadditive.leftComp X f)
+    let I : Ideal (End X) :=
+      { composite.range.toAddSubmonoid with
+        smul_mem' := by
+          rintro a b ⟨g, rfl⟩
+          exact ⟨g ≫ a.asHom, End.ext (Category.assoc f g a.asHom).symm⟩ }
+    have := hEnd X
+    obtain ⟨e, he, hI⟩ := IsSemisimpleRing.ideal_eq_span_idempotent I
+    have hfix (g : Y ⟶ X) : e.asHom ≫ f ≫ g = f ≫ g := by
+      have hfg : composite g ∈ I := ⟨g, rfl⟩
+      obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp (hI ▸ hfg)
+      have hae : e.asHom ≫ a.asHom = f ≫ g := congrArg End.asHom ha
+      have hee : e.asHom ≫ e.asHom = e.asHom := congrArg End.asHom he.eq
+      rw [← hae, ← Category.assoc, hee]
+    -- Removing the part fixed by the idempotent leaves a morphism annihilated by all returns.
+    have hrad : f - e.asHom ≫ f ∈ (jacobsonRadicalIdeal C).hom X Y := by
+      rw [jacobsonRadicalIdeal_hom]
+      exact mem_jacobsonRadical_iff_isIso_id_sub_comp_right.mpr fun g ↦ by
+        have hzero : (f - e.asHom ≫ f) ≫ g = 0 := by
+          rw [Preadditive.sub_comp, Category.assoc, hfix g, sub_self]
+        simpa only [hzero, sub_zero] using (inferInstance : IsIso (𝟙 X))
+    have hf : f = e.asHom ≫ f := by
+      rw [hJ] at hrad
+      exact sub_eq_zero.mp (MorphismIdeal.mem_bot.mp hrad)
+    have hemem : e ∈ I := hI.symm ▸ Ideal.mem_span_singleton_self e
+    obtain ⟨g, hg⟩ := hemem
+    have hfg : f ≫ g = e.asHom := congrArg End.asHom hg
+    exact ⟨g, by rw [← Category.assoc, hfg, ← hf]⟩
 
 end TauCeti
