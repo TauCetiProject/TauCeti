@@ -146,6 +146,44 @@ theorem transport_weight (i : K) :
     (s.transport e hU hL).weight i = s.weight i :=
   (rfl)
 
+/-- The ambient identity acts as the identity on the weighted family. -/
+@[simp]
+theorem transport_refl :
+    s.transport (U' := U) (L' := L) (LinearEquiv.refl ℤ N) (by simp) (by simp) = s := by
+  apply WeightedLatticeFamily.ext
+  · funext i
+    apply Subtype.ext
+    simp
+  · funext i
+    simp
+
+/-- Two consecutive transports of a weighted family equal transport by the composite
+ambient equivalence. -/
+@[simp]
+theorem transport_trans {N'' : Type*} [AddCommGroup N''] {U'' L'' : Submodule ℤ N''}
+    (e' : N' ≃ₗ[ℤ] N'') (hU' : U'.map e'.toLinearMap = U'') (hL' : L'.map e'.toLinearMap = L'') :
+    (s.transport e hU hL).transport e' hU' hL' =
+      s.transport (e.trans e')
+        (by rw [LinearEquiv.coe_trans, Submodule.map_comp, hU, hU'])
+        (by rw [LinearEquiv.coe_trans, Submodule.map_comp, hL, hL']) := by
+  apply WeightedLatticeFamily.ext
+  · funext i
+    apply Subtype.ext
+    simp
+  · funext i
+    simp
+
+/-- Relabelling the mutable indices commutes with transport along an ambient equivalence. -/
+@[simp]
+theorem reindex_transport {K' : Type*} (eK : K ≃ K') :
+    reindex eK (s.transport e hU hL) = (reindex eK s).transport e hU hL := by
+  apply WeightedLatticeFamily.ext
+  · funext i
+    apply Subtype.ext
+    simp
+  · funext i
+    simp
+
 end Transport
 
 /-- The integral pairing entry obtained by evaluating a vector against the weighted
@@ -399,7 +437,9 @@ theorem signedMutation_weightedPairing_pivot_row (hAlt : B.IsAlt) (sign : ℤ) (
         using (s.signedMutation B hB hAlt sign k).weight_mul_weightedPairing B hB hAlt k i
     _ = _ := by rw [s.weight_mul_weightedPairing B hB hAlt i k, mul_neg]
 
-private theorem signedMutation_weightedPairing_nonpivot_index (hAlt : B.IsAlt) (sign : ℤ)
+/-- Pairing an arbitrary ambient vector with a weighted column away from the pivot adds a
+multiple of its original weighted pivot pairing. -/
+theorem signedMutation_weightedPairing_of_ne_index (hAlt : B.IsAlt) (sign : ℤ)
     {j k : K} (hj : j ≠ k) (x : N) :
     (s.signedMutation B hB hAlt sign k).weightedPairing B hB x j =
       s.weightedPairing B hB x j +
@@ -419,7 +459,7 @@ theorem signedMutation_weightedPairing_of_ne (hAlt : B.IsAlt) (sign : ℤ)
       s.weightedPairing B hB (s.vector i) j +
         (s.weightedPairing B hB (s.vector i) k)⁺ * (s.weightedPairing B hB (s.vector k) j)⁺ -
         (s.weightedPairing B hB (s.vector i) k)⁻ * (s.weightedPairing B hB (s.vector k) j)⁻ := by
-  rw [s.signedMutation_weightedPairing_nonpivot_index B hB hAlt sign hj,
+  rw [s.signedMutation_weightedPairing_of_ne_index B hB hAlt sign hj,
     s.weightedPairing_signedMutation_vector B hB hAlt sign i k,
     s.signedMutation_vector_of_ne B hB hAlt sign hi]
   simp only [Submodule.coe_add, Submodule.coe_smul, weightedPairing_add, weightedPairing_zsmul,
