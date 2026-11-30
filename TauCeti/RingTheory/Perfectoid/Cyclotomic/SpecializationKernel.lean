@@ -54,8 +54,8 @@ characterizes `(μ)` directly as the ideal of elements killed by `θ ∘ φʲ` f
 * `TauCeti.WittVector.cyclotomicMu_dvd_of_forall_fontaineTheta_iterate_eq_zero`,
   `TauCeti.WittVector.mem_span_cyclotomicMu_iff`,
   `TauCeti.WittVector.mem_span_frobeniusEquiv_symm_cyclotomicMu_iff`, and
-  `WittVector.frobeniusEquiv_symm_cyclotomicMu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero`:
-  characterization of `(μ)` and `(φ⁻¹(μ))` in `W(V♭)` via `θ ∘ φʲ`.
+  `frobeniusEquiv_symm_cyclotomicMu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero` (both in
+  `TauCeti.WittVector`): characterization of `(μ)` and `(φ⁻¹(μ))` in `W(V♭)` via `θ ∘ φʲ`.
 * `TauCeti.WittVector.iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu_integer`,
   `TauCeti.WittVector.iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu_powerBoundedSubring`,
   `TauCeti.WittVector.span_cyclotomicMu_eq_of_isPrimitiveRoot_integer`,
@@ -71,7 +71,10 @@ The divisibility criterion
 `New.Period.mu_dvd_of_theta_frobEnd` in `src/Lib/PadicHodge/PeriodRings/Ainf.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where it is proved
 for `C = ℂ_p`; here it is derived for arbitrary rank `≤ 1` valuation rings from
-`iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu` and finite-level divisibility.
+`iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu` and finite-level divisibility. The `τ = φ⁻¹(μ)`
+statements `TauCeti.WittVector.mem_span_frobeniusEquiv_symm_cyclotomicMu_iff` and
+`frobeniusEquiv_symm_cyclotomicMu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero` follow
+`New.Period.tau_dvd_of_theta_frobEnd` in the same grh-lean file.
 
 ## References
 

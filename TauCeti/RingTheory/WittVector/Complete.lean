@@ -266,12 +266,13 @@ theorem iInf_span_natCast_pow_eq_bot :
 open scoped nonZeroDivisors in
 /-- **Lifting a principal intersection of ideals from `R` to `𝕎 R`.** If `m ∈ (x i)` for all
 `i : ι`, each `(x i).coeff 0` is a nonzerodivisor of `R`, and `⋂ i, ((x i).coeff 0) = (m₀)` in
-`R`, then `⋂ i, (x i) = (m)` in `𝕎 R`: the intersection is `p`-saturated by `p`-torsion-freeness
-of `𝕎 R ⧸ (x i)`, so `WittVector.eq_span_singleton_of_coeff_zero_dvd` applies directly. -/
+`R`, then `⋂ i, (x i) = (m)` in `𝕎 R`. -/
 theorem iInf_span_eq_span_of_coeff_zero {ι : Sort*} {x : ι → 𝕎 R} {m : 𝕎 R}
     (hm : ∀ i, m ∈ span {x i}) (hx₀ : ∀ i, (x i).coeff 0 ∈ R⁰)
     (hinf : (⨅ i : ι, span {(x i).coeff 0}) = span {m.coeff 0}) :
     (⨅ i : ι, span {x i}) = span {m} := by
+  -- The intersection is `p`-saturated by `p`-torsion-freeness of `𝕎 R ⧸ (x i)`, so
+  -- `WittVector.eq_span_singleton_of_coeff_zero_dvd` applies directly.
   refine eq_span_singleton_of_coeff_zero_dvd m ((Submodule.mem_iInf _).mpr hm) ?_ ?_
   · intro z hz
     refine (Submodule.mem_iInf _).mpr fun i ↦ ?_

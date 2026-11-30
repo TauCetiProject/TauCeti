@@ -45,8 +45,8 @@ same holds without the nonzerodivisor hypothesis, and the sharp map induces
 * `PreTilt.mem_nonZeroDivisors_of_untilt`: `ϖ` is a nonzerodivisor of `PreTilt A p` whenever
   `ϖ.untilt` is a nonzerodivisor of `A`.
 * `PreTilt.untilt_eq_zero_iff`, `PreTilt.untilt_ne_zero_iff`, `PreTilt.isUnit_untilt_iff`,
-  `PreTilt.instIsDomain`: zero and unit detection by `untilt`, and `PreTilt A p` is a domain when
-  `A` is.
+  `PreTilt.instIsDomain`: zero detection for reduced `A`, unit detection by `untilt`, and
+  `PreTilt A p` is a domain when `A` is.
 * `PreTilt.exists_mul_natCast_dvd_sub_untilt`, `PreTilt.exists_associated_untilt`: every element of
   `A` is congruent modulo `π p` to an untilt, and `π` is associated to an untilt.
 * `PreTilt.dvd_iff_untilt_dvd`: `ϖ ∣ f` in `PreTilt A p` iff `ϖ.untilt ∣ f.untilt` in `A`.
