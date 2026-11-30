@@ -379,8 +379,9 @@ theorem ContMDiffHolderAt.continuousLinearMap_comp (L : F →L[ℝ] G)
 
 /-- The negation of a map into a normed space that is `C^{k,α}` at `x` is `C^{k,α}` at `x`. -/
 theorem ContMDiffHolderAt.neg (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x) :
-    ContMDiffHolderAt I 𝓘(ℝ, F) k α (-u) x :=
-  hu.continuousLinearMap_comp (-ContinuousLinearMap.id ℝ F)
+    ContMDiffHolderAt I 𝓘(ℝ, F) k α (-u) x := by
+  simpa only [FunLike.coe_neg, ContinuousLinearMap.coe_id', Pi.neg_comp,
+    Function.id_comp] using hu.continuousLinearMap_comp (-ContinuousLinearMap.id ℝ F)
 
 /-- The difference of two maps into a normed space that are `C^{k,α}` at `x` is `C^{k,α}` at
 `x`. -/
@@ -391,8 +392,9 @@ theorem ContMDiffHolderAt.sub (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x)
 /-- A constant multiple of a map into a normed space that is `C^{k,α}` at `x` is `C^{k,α}` at
 `x`. -/
 theorem ContMDiffHolderAt.const_smul (c : ℝ) (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x) :
-    ContMDiffHolderAt I 𝓘(ℝ, F) k α (c • u) x :=
-  hu.continuousLinearMap_comp (c • ContinuousLinearMap.id ℝ F)
+    ContMDiffHolderAt I 𝓘(ℝ, F) k α (c • u) x := by
+  simpa only [FunLike.coe_smul, ContinuousLinearMap.coe_id', Pi.smul_comp,
+    Function.id_comp] using hu.continuousLinearMap_comp (c • ContinuousLinearMap.id ℝ F)
 
 /-- The sum of two maps into a normed space that are `C^{k,α}` on `s` is `C^{k,α}` on `s`. -/
 theorem ContMDiffHolderOn.add (hu : ContMDiffHolderOn I 𝓘(ℝ, F) k α u s)
