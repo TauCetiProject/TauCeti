@@ -103,15 +103,9 @@ theorem projective_quotient_range_of_forall_surjective_tensorKer_residueField
       Function.Surjective (f.tensorKer I.ResidueField I.ResidueField)) :
     Module.Projective R (N ⧸ range f) := by
   obtain ⟨r, hr⟩ := exists_leftInverse_subtype_range_of_forall_surjective_tensorKer_residueField f h
-  obtain ⟨e, -, he⟩ : ∃ e : N ≃ₗ[R] range f × (N ⧸ range f),
-      (range f).subtype = e.symm.toLinearMap ∘ₗ inl R _ _ ∧
-        (range f).mkQ = snd R _ _ ∘ₗ e.toLinearMap :=
-    ⟨_, ((exact_subtype_mkQ (range f)).splitInjectiveEquiv (range f).mkQ_surjective
-      ⟨r, hr⟩).property⟩
-  refine .of_split (e.symm.toLinearMap ∘ₗ inr R _ _) (range f).mkQ ?_
-  rw [he]
-  ext x
-  simp
+  obtain ⟨s, hs⟩ := (((exact_subtype_mkQ (range f)).split_tfae (range f).injective_subtype
+    (range f).mkQ_surjective).out 2 1).mp (Exists.intro r hr)
+  exact .of_split s (range f).mkQ hs
 
 /-- **Surjectivity at the closed fibres is projectivity of the cokernel.** For a linear map
 `f : M → N` from a finite module to a projective module, the base change map
@@ -141,21 +135,13 @@ theorem bijective_tensorKer_of_forall_surjective_tensorKer_residueField
 /-- **Projectivity of the kernel.** Let `f : M → N` be a linear map from a finite module to a
 projective module such that the base change map `κ(m) ⊗[R] ker f → ker (κ(m) ⊗ f)` is surjective
 at every maximal ideal `m`. Then `M` is projective if and only if `ker f` is: the image of `f` is
-projective, so `M ≅ ker f × range f`. -/
+projective (`LinearMap.projective_iff_projective_ker_of_projective_range`). -/
 theorem projective_iff_projective_ker_of_forall_surjective_tensorKer_residueField
     (h : ∀ (I : Ideal R) [I.IsMaximal],
       Function.Surjective (f.tensorKer I.ResidueField I.ResidueField)) :
     Module.Projective R M ↔ Module.Projective R (ker f) := by
   have := projective_range_of_forall_surjective_tensorKer_residueField f h
-  -- The surjection `M → range f` onto a projective module splits, so `M ≅ ker f × range f`.
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property f.rangeRestrict LinearMap.id
-    f.surjective_rangeRestrict
-  let e : M ≃ₗ[R] ker f × range f :=
-    ((exact_subtype_rangeRestrict f).splitSurjectiveEquiv (ker f).injective_subtype ⟨s, hs⟩).val
-  refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
-  · exact .of_split (e.symm.toLinearMap ∘ₗ inl R _ _) (fst R _ _ ∘ₗ e.toLinearMap)
-      (by ext; simp)
-  · exact .of_equiv e.symm
+  exact projective_iff_projective_ker_of_projective_range f
 
 variable {K₀ K₁ K₂ K₃ : Type*} [AddCommGroup K₀] [Module R K₀] [AddCommGroup K₁] [Module R K₁]
   [AddCommGroup K₂] [Module R K₂] [AddCommGroup K₃] [Module R K₃] [Module.Finite R K₁]
