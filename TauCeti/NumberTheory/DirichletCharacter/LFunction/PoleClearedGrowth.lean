@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
 import TauCeti.Analysis.Complex.VerticalStrip.Growth
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.StripGrowth
 import TauCeti.NumberTheory.LSeries.DirichletEulerLog
 import TauCeti.NumberTheory.PrimeFactors.Bounds
@@ -39,7 +40,7 @@ open DirichletCharacter
 private theorem norm_entireLFunction_one_le {q d : ℕ} [NeZero q] {s : ℂ} (hs : -(d : ℝ) ≤ s.re) :
     ‖(1 : DirichletCharacter ℂ q).entireLFunction s‖ ≤
       ‖LFunctionTrivChar₁ 1 s‖ * (q : ℝ) ^ (d + 1) := by
-  rw [entireLFunction_one_eq_LFunctionTrivChar₁_one_mul_prod, norm_mul]
+  rw [entireLFunction_one, LFunctionTrivChar₁_eq_mul_prod_one_sub_prime_cpow, norm_mul]
   apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
   simpa only [one_mul] using
     norm_prod_primeFactors_one_sub_mul_cpow_neg_le_pow (N := q) (fun _ ↦ 1)
@@ -48,10 +49,9 @@ private theorem norm_entireLFunction_one_le {q d : ℕ} [NeZero q] {s : ℂ} (hs
 private theorem norm_entireLFunction_ne_one_le {q d : ℕ} [NeZero q]
     (χ : DirichletCharacter ℂ q) (hχ : χ ≠ 1) {s : ℂ} (hs : -(d : ℝ) ≤ s.re) :
     ‖χ.entireLFunction s‖ ≤ ‖χ.primitiveCharacter.LFunction s‖ * (q : ℝ) ^ (d + 1) := by
-  have he := (congrArg (fun ψ : DirichletCharacter ℂ q ↦ ψ.LFunction s)
-    χ.changeLevel_primitiveCharacter).symm.trans
-    (LFunction_changeLevel χ.conductor_dvd_level χ.primitiveCharacter
-      (.inl (mt χ.primitiveCharacter_eq_one_iff.mp hχ)))
+  have he := χ.regularizedLFunction_eq_primitiveCharacter_mul_prod_one_sub_mul_prime_cpow s
+  rw [χ.regularizedLFunction_of_ne_one hχ,
+    regularizedLFunction_of_ne_one _ (mt χ.primitiveCharacter_eq_one_iff.mp hχ)] at he
   rw [entireLFunction_of_ne_one hχ, he, norm_mul]
   exact mul_le_mul_of_nonneg_left
     (norm_prod_primeFactors_one_sub_mul_cpow_neg_le_pow (N := q) (fun p ↦ χ.primitiveCharacter p)
