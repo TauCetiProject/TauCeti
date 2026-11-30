@@ -60,18 +60,21 @@ abbrev ModelWithCorners.prodWithLp {𝕜 E H E' H' : Type*} [NontriviallyNormedF
     ModelWithCorners 𝕜 (WithLp 2 (E × E')) (ModelProd H H') :=
   (I.prod J).transContinuousLinearEquiv (prodContinuousLinearEquiv 2 𝕜 E E').symm
 
-variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {E' H' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [TopologicalSpace H']
-  {J : ModelWithCorners ℝ E' H'} {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
-
 namespace OpenPartialHomeomorph
+
+section General
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  {J : ModelWithCorners 𝕜 E' H'} {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
 
 /-- The product `(x, y) ↦ (c x, d y)` of a chart `c` of `M` and a chart `d` of `N`, a chart of
 `M × N` with values in the Euclidean product `WithLp 2 (E × E')`. -/
 def prodWithLp (c : OpenPartialHomeomorph M E) (d : OpenPartialHomeomorph N E') :
     OpenPartialHomeomorph (M × N) (WithLp 2 (E × E')) :=
-  (c.prod d).transHomeomorph (prodContinuousLinearEquiv 2 ℝ E E').symm.toHomeomorph
+  (c.prod d).transHomeomorph (homeomorphProd 2 E E').symm
 
 variable (c : OpenPartialHomeomorph M E) (d : OpenPartialHomeomorph N E')
 
@@ -79,55 +82,62 @@ variable (c : OpenPartialHomeomorph M E) (d : OpenPartialHomeomorph N E')
 theorem prodWithLp_source : (c.prodWithLp d).source = c.source ×ˢ d.source := by
   simp [prodWithLp]
 
-theorem prodWithLp_target : (c.prodWithLp d).target = ofLp ⁻¹' (c.target ×ˢ d.target) := by
-  ext z
-  simp [prodWithLp]
+theorem prodWithLp_target : (c.prodWithLp d).target = ofLp ⁻¹' (c.target ×ˢ d.target) :=
+  (rfl)
 
 @[simp]
-theorem prodWithLp_apply (q : M × N) : c.prodWithLp d q = toLp 2 (c q.1, d q.2) := by
-  simp [prodWithLp]
+theorem prodWithLp_apply (q : M × N) : c.prodWithLp d q = toLp 2 (c q.1, d q.2) :=
+  (rfl)
 
 @[simp]
 theorem prodWithLp_symm_apply (z : WithLp 2 (E × E')) :
-    (c.prodWithLp d).symm z = (c.symm z.fst, d.symm z.snd) := by
-  simp [prodWithLp]
+    (c.prodWithLp d).symm z = (c.symm z.fst, d.symm z.snd) :=
+  (rfl)
 
 /-- The identification `WithLp 2 (E × E') ≃ E × E'` maps the target of `c.prodWithLp d` into the
 product of the targets of `c` and `d`. -/
 theorem mapsTo_prodWithLp_target :
-    MapsTo (prodContinuousLinearEquiv 2 ℝ E E') (c.prodWithLp d).target
+    MapsTo (prodContinuousLinearEquiv 2 𝕜 E E') (c.prodWithLp d).target
       (c.target ×ˢ d.target) := fun z hz ↦ by
   simpa [prodWithLp_target] using hz
 
 variable {c d} {n : ℕ∞ω}
 
 /-- The product of two `C^n` charts is `C^n` for the Euclidean product model. -/
-theorem contMDiffOn_prodWithLp (hc : ContMDiffOn I 𝓘(ℝ, E) n c c.source)
-    (hd : ContMDiffOn J 𝓘(ℝ, E') n d d.source) :
-    ContMDiffOn (I.prodWithLp J) 𝓘(ℝ, WithLp 2 (E × E')) n (c.prodWithLp d)
+theorem contMDiffOn_prodWithLp (hc : ContMDiffOn I 𝓘(𝕜, E) n c c.source)
+    (hd : ContMDiffOn J 𝓘(𝕜, E') n d d.source) :
+    ContMDiffOn (I.prodWithLp J) 𝓘(𝕜, WithLp 2 (E × E')) n (c.prodWithLp d)
       (c.prodWithLp d).source := by
   rw [ContinuousLinearEquiv.contMDiffOn_transContinuousLinearEquiv_left, prodWithLp_source]
-  have h : ContMDiffOn (I.prod J) 𝓘(ℝ, E × E') n (fun q : M × N ↦ (c q.1, d q.2))
+  have h : ContMDiffOn (I.prod J) 𝓘(𝕜, E × E') n (fun q : M × N ↦ (c q.1, d q.2))
       (c.source ×ˢ d.source) :=
     (hc.comp (contMDiffOn_fst (s := c.source ×ˢ d.source)) fun _ hq ↦ hq.1).prodMk_space
       (hd.comp (contMDiffOn_snd (s := c.source ×ˢ d.source)) fun _ hq ↦ hq.2)
-  exact ((prodContinuousLinearEquiv 2 ℝ E E').symm.contDiff.contMDiff.comp_contMDiffOn h).congr
+  exact ((prodContinuousLinearEquiv 2 𝕜 E E').symm.contDiff.contMDiff.comp_contMDiffOn h).congr
     fun q _ ↦ by simp
 
 /-- The inverse of the product of two charts with `C^n` inverses is `C^n` for the Euclidean product
 model. -/
-theorem contMDiffOn_prodWithLp_symm (hcs : ContMDiffOn 𝓘(ℝ, E) I n c.symm c.target)
-    (hds : ContMDiffOn 𝓘(ℝ, E') J n d.symm d.target) :
-    ContMDiffOn 𝓘(ℝ, WithLp 2 (E × E')) (I.prodWithLp J) n (c.prodWithLp d).symm
+theorem contMDiffOn_prodWithLp_symm (hcs : ContMDiffOn 𝓘(𝕜, E) I n c.symm c.target)
+    (hds : ContMDiffOn 𝓘(𝕜, E') J n d.symm d.target) :
+    ContMDiffOn 𝓘(𝕜, WithLp 2 (E × E')) (I.prodWithLp J) n (c.prodWithLp d).symm
       (c.prodWithLp d).target := by
   rw [ContinuousLinearEquiv.contMDiffOn_transContinuousLinearEquiv_right, prodWithLp_target]
-  have h₁ : ContMDiffOn 𝓘(ℝ, WithLp 2 (E × E')) I n (fun z : WithLp 2 (E × E') ↦ c.symm z.fst)
+  have h₁ : ContMDiffOn 𝓘(𝕜, WithLp 2 (E × E')) I n (fun z : WithLp 2 (E × E') ↦ c.symm z.fst)
       (ofLp ⁻¹' (c.target ×ˢ d.target)) :=
-    hcs.comp (fstL 2 ℝ E E').contDiff.contMDiff.contMDiffOn fun _ hz ↦ hz.1
-  have h₂ : ContMDiffOn 𝓘(ℝ, WithLp 2 (E × E')) J n (fun z : WithLp 2 (E × E') ↦ d.symm z.snd)
+    hcs.comp (fstL 2 𝕜 E E').contDiff.contMDiff.contMDiffOn fun _ hz ↦ hz.1
+  have h₂ : ContMDiffOn 𝓘(𝕜, WithLp 2 (E × E')) J n (fun z : WithLp 2 (E × E') ↦ d.symm z.snd)
       (ofLp ⁻¹' (c.target ×ˢ d.target)) :=
-    hds.comp (sndL 2 ℝ E E').contDiff.contMDiff.contMDiffOn fun _ hz ↦ hz.2
+    hds.comp (sndL 2 𝕜 E E').contDiff.contMDiff.contMDiffOn fun _ hz ↦ hz.2
   exact (h₁.prodMk h₂).congr fun z _ ↦ prodWithLp_symm_apply c d z
+
+end General
+
+variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {E' H' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+  {c : OpenPartialHomeomorph M E} {d : OpenPartialHomeomorph N E'}
 
 /-- **Covectors read in a product chart.** In the product `c.prodWithLp d` of two charts with
 smooth inverses, a covector `ζ` at `q = (x, y)` for the Euclidean product model is read as the pair

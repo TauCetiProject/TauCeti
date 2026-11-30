@@ -95,10 +95,9 @@ linear maps is identified with the product of their sources.
 * `ContinuousLinearMap.kerEquivProdOfInjective` — a kernel on `WithLp p (X × Y)` that is the
   product of the ranges of two injective linear maps is equivalent to the product of their
   sources.
-* `WithLp.norm_fstL_le_one`, `WithLp.norm_sndL_le_one`,
-  `WithLp.norm_prodContinuousLinearEquiv_symm_comp_inl_le_one`,
-  `WithLp.norm_prodContinuousLinearEquiv_symm_comp_inr_le_one` — the projections onto and the
-  inclusions of the factors are contractions.
+* `WithLp.norm_fstL_le_one`, `WithLp.norm_sndL_le_one`, `WithLp.norm_inlL_le_one`,
+  `WithLp.norm_inrL_le_one` — the projections onto and the inclusions of the factors are
+  contractions.
 * `WithLp.isometry_toLp_prodMk_left`, `WithLp.isometry_toLp_prodMk_right` — fixing one coordinate
   embeds the other factor isometrically into `WithLp p (α × β)`.
 * `WithLp.isClosedEmbedding_toLp_prodMk_left`, `WithLp.isClosedEmbedding_toLp_prodMk_right` — the
@@ -277,24 +276,6 @@ theorem isBounded_range_toLp {f : ι → α} {g : ι → β} :
 
 end Bornology
 
-section Graph
-
-variable {p : ℝ≥0∞} {𝕜 : Type*} [NormedField 𝕜]
-
-/-- The map `x ↦ (f x, u x)` into the `Lᵖ` product is `x ↦ ι₁ (f x) + ι₂ (u x)`, read through the
-identification `WithLp p (E × V) ≃L E × V`; for `f = id` this is the graph of `u`. -/
-theorem toLp_prodMk_eq_add {α E V : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [SeminormedAddCommGroup V] [NormedSpace 𝕜 V] (f : α → E) (u : α → V) :
-    (fun x ↦ WithLp.toLp p (f x, u x)) = fun x ↦
-      (WithLp.prodContinuousLinearEquiv p 𝕜 E V).symm.toContinuousLinearMap
-          (ContinuousLinearMap.inl 𝕜 E V (f x)) +
-        (WithLp.prodContinuousLinearEquiv p 𝕜 E V).symm.toContinuousLinearMap
-          (ContinuousLinearMap.inr 𝕜 E V (u x)) := by
-  funext x
-  simp [WithLp.ext_iff]
-
-end Graph
-
 end TauCeti
 
 namespace LinearMap
@@ -356,6 +337,25 @@ theorem inrL_apply (y : β) : inrL p 𝕜 α β y = toLp p (0, y) :=
 end Inclusions
 
 end WithLp
+
+namespace TauCeti
+
+section Graph
+
+variable {p : ℝ≥0∞} {𝕜 : Type*} [NormedField 𝕜]
+
+/-- The map `x ↦ (f x, u x)` into the `Lᵖ` product is `x ↦ ι₁ (f x) + ι₂ (u x)`, for the
+inclusions `ι₁ = WithLp.inlL` and `ι₂ = WithLp.inrL`; for `f = id` this is the graph of `u`. -/
+theorem toLp_prodMk_eq_add {α E V : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup V] [NormedSpace 𝕜 V] (f : α → E) (u : α → V) :
+    (fun x ↦ WithLp.toLp p (f x, u x)) =
+      fun x ↦ WithLp.inlL p 𝕜 E V (f x) + WithLp.inrL p 𝕜 E V (u x) := by
+  funext x
+  simp [WithLp.ext_iff]
+
+end Graph
+
+end TauCeti
 
 namespace ContinuousLinearMap
 
@@ -690,15 +690,11 @@ theorem norm_sndL_le_one : ‖sndL p 𝕜 α β‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simpa using norm_snd_le (x := x)
 
 /-- The inclusion of the first factor into `WithLp p (α × β)` is a contraction. -/
-theorem norm_prodContinuousLinearEquiv_symm_comp_inl_le_one :
-    ‖(prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L
-      ContinuousLinearMap.inl 𝕜 α β‖ ≤ 1 :=
+theorem norm_inlL_le_one : ‖inlL p 𝕜 α β‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp
 
 /-- The inclusion of the second factor into `WithLp p (α × β)` is a contraction. -/
-theorem norm_prodContinuousLinearEquiv_symm_comp_inr_le_one :
-    ‖(prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L
-      ContinuousLinearMap.inr 𝕜 α β‖ ≤ 1 :=
+theorem norm_inrL_le_one : ‖inrL p 𝕜 α β‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp
 
 end Contraction

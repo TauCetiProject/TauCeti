@@ -227,6 +227,18 @@ theorem mfderiv_transContinuousLinearEquiv
       mt (I.mdifferentiableAt_transContinuousLinearEquiv_iff J e e').1 hf
     simp [mfderiv_zero_of_not_mdifferentiableAt hf, mfderiv_zero_of_not_mdifferentiableAt hf']
 
+/-- A continuous linear change `e` of the target model coordinates follows the coordinate
+expression of a map by `e`. Unlike
+`ModelWithCorners.writtenInExtChartAt_transContinuousLinearEquiv`, the source model is unchanged. -/
+theorem writtenInExtChartAt_transContinuousLinearEquiv_right
+    {E' H' M N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+    (J : ModelWithCorners 𝕜 E' H') [TopologicalSpace M] [ChartedSpace H' M]
+    [TopologicalSpace N] [ChartedSpace H N] (e : E ≃L[𝕜] F) (x : M) (f : M → N) :
+    writtenInExtChartAt J (I.transContinuousLinearEquiv e) x f =
+      e ∘ writtenInExtChartAt J I x f := by
+  ext y
+  simp [writtenInExtChartAt]
+
 /-- A continuous linear change of the target model coordinates leaves manifold differentiability
 at a point unchanged. -/
 theorem mdifferentiableAt_transContinuousLinearEquiv_right_iff
@@ -249,9 +261,10 @@ theorem mfderiv_transContinuousLinearEquiv_right
   by_cases hf : MDifferentiableAt J I f x
   · rw [((I.mdifferentiableAt_transContinuousLinearEquiv_right_iff J e).2 hf).mfderiv,
       hf.mfderiv]
-    -- The chart of `N` for the changed model is the chart for `I` followed by `e`.
-    change fderivWithin 𝕜 (e ∘ writtenInExtChartAt J I x f) _ _ = _
-    rw [e.comp_fderivWithin (s := range J) (x := extChartAt J x x) J.uniqueDiffWithinAt_image]
+    rw [I.writtenInExtChartAt_transContinuousLinearEquiv_right J e x f,
+      e.comp_fderivWithin (s := range J) (x := extChartAt J x x) J.uniqueDiffWithinAt_image]
+    -- Both sides now differ only by the casts `tangentSpaceCastModel` between tangent and model
+    -- spaces, which Mathlib defines as the identity and gives no rewriting lemmas.
     rfl
   · rw [mfderiv_zero_of_not_mdifferentiableAt hf, mfderiv_zero_of_not_mdifferentiableAt
       (mt (I.mdifferentiableAt_transContinuousLinearEquiv_right_iff J e).1 hf)]
