@@ -33,7 +33,7 @@ every `k : ℕ`,
 domain of `A^k` is the Sobolev space `H^{k m}(M)`
 (`TauCeti.IsClassicalElliptic.mem_domain_posPow_natCast_iff`), and the extension of `P^k` is an
 isomorphism `H^{k m}(M) → H⁰(M) = L²(M, μ)`
-(`TauCeti.IsClassicalElliptic.bijective_chartSobolevExtension_pow`), inverse to `A^{-k}`.
+(`TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective`), inverse to `A^{-k}`.
 
 The proof is by induction on `k`, through the Green operator `G = A⁻¹ = A^{-1}` and
 `A^{-(k + 1)} = G A^{-k}`. The realization of `P^{k + 1} = P^k ∘ P` has domain the `f ∈ H^m(M)`
@@ -51,7 +51,7 @@ on this domain. These two identities say that the realization of `P^{k + 1}` is 
   realization of `P^k` with domain `H^{k m}(M)`.
 * `TauCeti.IsClassicalElliptic.mem_domain_posPow_natCast_iff`: the domain of `A^k` is
   `H^{k m}(M)`.
-* `TauCeti.IsClassicalElliptic.bijective_chartSobolevExtension_pow`: `P^k` is an isomorphism
+* `TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective`: `P^k` is an isomorphism
   `H^{k m}(M) → H⁰(M)`.
 
 ## References
@@ -180,7 +180,7 @@ Then for every `k : ℕ` the extension of `P^k` to `H^{k m}(M) → H⁰(M)` is b
 `L²(M, μ)` through `H⁰(M) = L²(M, μ)`, its inverse is the spectral power `A^{-k}`
 (`LinearPMap.negPow`), since `A^k` is the realization of `P^k`
 (`TauCeti.IsClassicalElliptic.posPow_natCast_eq_chartSobolevRealization_pow`). -/
-theorem IsClassicalElliptic.bijective_chartSobolevExtension_pow (k : ℕ) :
+theorem IsClassicalElliptic.chartSobolevExtension_pow_bijective (k : ℕ) :
     Function.Bijective (chartSobolevExtension hc ψ hc ψ (P ^ k) (k * m) 0) := by
   have hkm : (0 : ℝ) ≤ k * m := mul_nonneg k.cast_nonneg hm
   obtain ⟨h₁, h₂⟩ := chartSobolevRealization_pow_negPow_natCast hμ hc ψ hψ hPe hm hA h hpos hker k
