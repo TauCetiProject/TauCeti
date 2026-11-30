@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.HahnBanach
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.Topology.Algebra.Module.Orthogonal
+import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
@@ -24,10 +26,10 @@ Their order reversal, Galois connection and sum formulas are supplied by the gen
 
 This file proves that these subspaces are norm closed and that passing to norm closure does
 not change an annihilator. Over the real or complex field, the preannihilator of the
-annihilator is precisely the norm closure of the original subspace. Consequently continuous
-annihilators distinguish norm closures, and a subspace is dense exactly when its annihilator
-is zero. No completeness or closedness hypothesis is needed. In particular, a closed subspace whose
-annihilator is finite-dimensional has finite codimension
+annihilator is precisely the closure of the original subspace, even in a polynormable space.
+Consequently continuous annihilators distinguish norm closures, and a subspace is dense exactly
+when its annihilator is zero. No completeness or closedness hypothesis is needed. In particular,
+a closed subspace whose annihilator is finite-dimensional has finite codimension
 (`Submodule.finiteDimensional_quotient_of_finiteDimensional_orthogonalBilin`). Dually, a
 finite-dimensional subspace of the strong dual is the continuous annihilator of its
 preannihilator. As an
@@ -36,11 +38,11 @@ application, `ContinuousLinearMap.surjective_smul_add_apply_iff` decides when th
 Over the real or complex field, a weak sum of a subfamily lies in the closed linear span of the
 family (`TauCeti.mem_topologicalClosure_span_range_of_forall_hasSum_indicator`).
 
-The analytic input is `exists_dual_vector''`, the norming-functional form of Hahn–Banach,
-applied to the seminormed quotient. In particular, the results also apply to seminormed
-spaces and nonclosed subspaces.
+The double-annihilator identity uses `RCLike.geometric_hahn_banach_closed_point`.
+The distance formula instead uses `exists_dual_vector''`, the norming-functional form of
+Hahn–Banach, on the seminormed quotient. Both results apply to nonclosed subspaces.
 
-Apply the norm-closure identity as
+Apply the closure identity as
 `S.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure`
 for `S : Submodule 𝕜 E`.
 
@@ -99,6 +101,40 @@ theorem orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensio
   obtain ⟨g, hg, hgψ⟩ := hW
   rwa [← ContinuousLinearMap.coe_injective hgψ]
 
+/-- Over real or complex scalars, the preannihilator of the continuous annihilator of `S`
+is its closure in a polynormable space. -/
+@[simp]
+theorem orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
+    {𝕜 V : Type*} [NormedField 𝕜] [IsRCLikeNormedField 𝕜] [AddCommGroup V]
+    [TopologicalSpace V] [ContinuousAdd V] [Module 𝕜 V] [PolynormableSpace 𝕜 V]
+    (S : Submodule 𝕜 V) :
+    (S.orthogonalBilin (topDualPairing 𝕜 V).flip).orthogonalBilin (topDualPairing 𝕜 V) =
+      S.topologicalClosure := by
+  apply le_antisymm
+  · let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+    let : Module ℝ V := Module.restrictScalars ℝ 𝕜 V
+    let : IsScalarTower ℝ 𝕜 V := IsScalarTower.restrictScalars ℝ 𝕜 V
+    let : IsTopologicalAddGroup V := PolynormableSpace.isTopologicalAddGroup 𝕜 V
+    let : LocallyConvexSpace ℝ V := (PolynormableSpace.withSeminorms 𝕜 V).toLocallyConvexSpace
+    intro x hx
+    by_contra h
+    obtain ⟨f, u, hfu, hfx⟩ := RCLike.geometric_hahn_banach_closed_point (𝕜 := 𝕜)
+      (S.topologicalClosure.restrictScalars ℝ).convex S.isClosed_topologicalClosure h
+    have hfa : f ∈ S.orthogonalBilin (topDualPairing 𝕜 V).flip := by
+      simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply]
+      intro y hy
+      by_contra hn
+      have hm := hfu _ (S.le_topologicalClosure (S.smul_mem (((u + 1 : ℝ) : 𝕜) / f y) hy))
+      rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hn, RCLike.ofReal_re] at hm
+      linarith
+    have hzero : f x = 0 := hx f hfa
+    exact (lt_irrefl (RCLike.re (0 : 𝕜))) (by
+      simpa only [hzero, map_zero] using (hfu 0 S.topologicalClosure.zero_mem).trans hfx)
+  · refine S.topologicalClosure_minimal ?_ (Submodule.isClosed_orthogonalBilin _ _
+      fun f _ ↦ f.continuous)
+    simpa only [LinearMap.flip_flip] using
+      S.le_orthogonalBilin_flip_orthogonalBilin (B := (topDualPairing 𝕜 V).flip)
+
 section RCLike
 
 variable {𝕜 : Type*} [RCLike 𝕜]
@@ -123,25 +159,6 @@ theorem exists_dual_eq_infDist (S : Submodule 𝕜 E) (x : E) :
       QuotientAddGroup.norm_mk (S := S.toAddSubgroup) x
     simpa only [ContinuousLinearMap.comp_apply, Submodule.coe_mkQL,
       Submodule.mkQ_apply, hnorm] using hgx
-
-/-- **Norm double-annihilator theorem.** The preannihilator of the continuous annihilator
-of a subspace is its norm closure. -/
-@[simp]
-theorem orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
-    (S : Submodule 𝕜 E) :
-    (S.orthogonalBilin (topDualPairing 𝕜 E).flip).orthogonalBilin (topDualPairing 𝕜 E) =
-      S.topologicalClosure := by
-  apply le_antisymm
-  · intro x hx
-    simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply] at hx
-    obtain ⟨f, hf, _, hfx⟩ := exists_dual_eq_infDist S x
-    have hzero : (infDist x (S : Set E) : 𝕜) = 0 := hfx.symm.trans (hx f hf)
-    exact (mem_closure_iff_infDist_zero S.nonempty).mpr (by exact_mod_cast hzero)
-  · refine S.topologicalClosure_minimal ?_ (isClosed_orthogonalBilin_topDualPairing _)
-    intro x hx
-    simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply]
-    intro f hf
-    exact hf x hx
 
 /-- Continuous functionals characterize membership in a subspace's norm closure. -/
 theorem mem_topologicalClosure_iff_forall_dual_eq_zero (S : Submodule 𝕜 E) (x : E) :
