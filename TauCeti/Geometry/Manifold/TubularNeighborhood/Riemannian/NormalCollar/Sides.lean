@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Topology.Connected.Basic
 public import TauCeti.Geometry.Manifold.LocallyFlat.Separation
-import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
+import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 
 /-!
 # The two sides of a normal collar
@@ -196,6 +196,16 @@ theorem mem_source_of_abs_lt (hc : c.source = univ ×ˢ Ioo (-ε) ε)
     (x : M) {t : ℝ} (ht : |t| < ε) : (x, t) ∈ c.source :=
   hc ▸ ⟨mem_univ _, abs_lt.1 ht⟩
 
+/-- A nonnegative coordinate below the radius is in the collar source. -/
+theorem mem_source_pos (hc : c.source = univ ×ˢ Ioo (-ε) ε)
+    (x : M) {r : ℝ} (hr : 0 ≤ r) (hre : r < ε) : (x, r) ∈ c.source :=
+  mem_source_of_abs_lt hc x ((abs_of_nonneg hr).symm ▸ hre)
+
+/-- The negative of a nonnegative coordinate below the radius is in the collar source. -/
+theorem mem_source_neg (hc : c.source = univ ×ˢ Ioo (-ε) ε)
+    (x : M) {r : ℝ} (hr : 0 ≤ r) (hre : r < ε) : (x, -r) ∈ c.source :=
+  mem_source_of_abs_lt hc x (by rwa [abs_neg, abs_of_nonneg hr])
+
 /-- A closed depth interval lying strictly inside the collar gives a subset of its source. -/
 theorem band_subset_source (hc : c.source = univ ×ˢ Ioo (-ε) ε)
     {a b : ℝ} (ha : -ε < a) (hb : b < ε) : univ ×ˢ Icc a b ⊆ c.source :=
@@ -224,20 +234,18 @@ theorem exists_sideBicollar (hc : c.source = univ ×ˢ Ioo (-ε) ε)
     rw [OpenPartialHomeomorph.univBall_target 0 hε, Real.ball_eq_Ioo]
     simp
   have hE : E.target = c.source := by
-    rw [OpenPartialHomeomorph.prod_target, he, hc]
-    rfl
+    rw [OpenPartialHomeomorph.prod_target, OpenPartialHomeomorph.refl_target, he, hc]
   let b := E.trans' c hE
   have hb : b.source = univ := by
-    change E.source = univ
-    rw [OpenPartialHomeomorph.prod_source, OpenPartialHomeomorph.univBall_source]
-    exact univ_prod_univ
-  have hb_apply (x : M) (t : ℝ) : b (x, t) = c (x, e t) := rfl
-  have he_sign (t : ℝ) : e t = ε * ((√(1 + ‖t‖ ^ 2))⁻¹ * t) := by
-    simp only [e, OpenPartialHomeomorph.univBall, dite_eq_left hε]
-    change (OpenPartialHomeomorph.unitBallBall (0 : ℝ) ε hε)
-      (OpenPartialHomeomorph.univUnitBall t) = _
-    simp [OpenPartialHomeomorph.unitBallBall_apply, OpenPartialHomeomorph.univUnitBall_apply,
-      smul_eq_mul]
+    rw [OpenPartialHomeomorph.trans'_source, OpenPartialHomeomorph.prod_source,
+      OpenPartialHomeomorph.refl_source, OpenPartialHomeomorph.univBall_source, univ_prod_univ]
+  have hb_apply (x : M) (t : ℝ) : b (x, t) = c (x, e t) := by
+    rw [OpenPartialHomeomorph.trans'_apply, OpenPartialHomeomorph.prod_apply,
+      OpenPartialHomeomorph.refl_apply]
+    simp only [id_eq]
+  have he_sign (t : ℝ) : e t = (ε / √(1 + ‖t‖ ^ 2)) * t := by
+    rw [OpenPartialHomeomorph.univBall_apply hε]
+    simp only [vadd_eq_add, add_zero, smul_eq_mul]
   refine ⟨b, ⟨b.isOpenEmbedding hb, fun x ↦ ?_⟩, fun x ↦ ?_⟩
   · rw [hb_apply, OpenPartialHomeomorph.univBall_apply_zero, hc0]
   · have hmem (t : ℝ) : e t ∈ Ioo (-ε) ε :=
@@ -248,7 +256,7 @@ theorem exists_sideBicollar (hc : c.source = univ ×ˢ Ioo (-ε) ε)
     · rw [he_sign]
       positivity
     · rw [he_sign]
-      exact mul_neg_of_pos_of_neg hε (mul_neg_of_pos_of_neg (by positivity) (by norm_num))
+      exact mul_neg_of_pos_of_neg (by positivity) (by norm_num)
 
 /-- The two complementary components of a separating interval collar contain its
 positive and negative sides, respectively. -/
@@ -279,27 +287,6 @@ variable {E V H G M N : Type*}
   [TopologicalSpace H] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ V G}
   [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N] {n : ℕ∞ω}
-
-/-- Source membership in a smooth collar, expressed using the absolute depth. -/
-theorem mem_source_of_abs_lt_partialDiffeomorph
-    {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n} {ε t : ℝ}
-    (hc : c.source = univ ×ˢ Ioo (-ε) ε) (x : M) (ht : |t| < ε) :
-    (x, t) ∈ c.source :=
-  mem_source_of_abs_lt (c := c.toOpenPartialHomeomorph) hc x ht
-
-/-- The coordinate of a point presented by the smooth collar is its signed depth. -/
-theorem coordinate_apply_partialDiffeomorph
-    {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n} {p : M × ℝ}
-    (hp : p ∈ c.source) : coordinate c.toOpenPartialHomeomorph (c p) = p.2 :=
-  coordinate_apply (c := c.toOpenPartialHomeomorph) hp
-
-/-- Within the smooth collar the embedded image is precisely the zero-coordinate locus. -/
-theorem mem_range_iff_partialDiffeomorph
-    {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n} {ε : ℝ}
-    {f : M → N} (hc : c.source = univ ×ˢ Ioo (-ε) ε)
-    (hc0 : ∀ x, c (x, 0) = f x) {y : N} (hy : y ∈ c.target) :
-    y ∈ range f ↔ coordinate c.toOpenPartialHomeomorph y = 0 :=
-  mem_range_iff (c := c.toOpenPartialHomeomorph) hc hc0 hy
 
 /-- **The collar coordinate is smooth**: the collar coordinate of a `C^n` partial
 diffeomorphism `c : M × ℝ → N` is `C^n` on the image of `c`. -/

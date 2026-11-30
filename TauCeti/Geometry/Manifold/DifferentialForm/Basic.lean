@@ -43,6 +43,13 @@ abbrev RoughForm (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalSpace M]
     (k : ℕ) : Type _ :=
   RoughBundleForm I M (Bundle.Trivial M F) k
 
+/-- The zero rough form is zero on each fiber. -/
+@[simp]
+theorem RoughForm.zero_apply {I : ModelWithCorners ℝ E H} {M : Type*}
+    [TopologicalSpace M] [ChartedSpace H M] {F : Type*} [AddCommGroup F] [Module ℝ F]
+    [TopologicalSpace F] {k : ℕ} (x : M) : (0 : RoughForm I M F k) x = 0 :=
+  (rfl)
+
 /-- The `0`-form of a function: at each point, the alternating map of degree zero with value
 `f x`. -/
 noncomputable def RoughForm.ofFunction (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M]

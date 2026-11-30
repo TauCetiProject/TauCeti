@@ -91,16 +91,14 @@ theorem exists_crossingForm (hc : c.source = univ ×ˢ Ioo (-ε) ε)
     · refine ((IsSmoothForm.zero (I := J) (M := N) (F := ℝ) (k := 1) ∞).contMDiff y)
         |>.congr_of_eventuallyEq ?_
       filter_upwards [hC.isOpen_compl.mem_nhds (fun hz' ↦ hy (hCt hz'))] with z hz'
-      rw [hz z hz']
-      rfl
+      rw [hz z hz', RoughForm.zero_apply]
   refine ⟨α, hα, ?_, closure_minimal (fun y hy ↦ ?_) hC, hprim⟩
   · refine mextDeriv_eq_zero_of_forall_exists_isPrimitiveOn fun y ↦ ?_
     by_cases hy : y ∈ c.target
     · exact ⟨g, c.target, hy, hprim, hg.of_le (by simp)⟩
     · refine ⟨0, Cᶜ, fun hz' ↦ hy (hCt hz'), ⟨hC.isOpen_compl, mdifferentiableOn_const,
         fun z hz' ↦ ?_⟩, contMDiffOn_const⟩
-      rw [mextDeriv_ofFunction_zero, hz z hz']
-      rfl
+      rw [mextDeriv_ofFunction_zero, hz z hz', RoughForm.zero_apply]
   · by_contra hy'
     exact hy (hz y hy')
 

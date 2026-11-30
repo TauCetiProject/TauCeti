@@ -158,8 +158,8 @@ private theorem exists_pushOffBand [CompactSpace M] [T2Space N]
     · simp only [pushOffBand, ite_eq_right ht]
       rintro ⟨p, hp, rfl⟩
       exact ht (hBT ⟨p, ⟨hp.1, (neg_le_neg hs.le).trans hp.2.1, hp.2.2.trans hs.le⟩, rfl⟩)
-  · have hp := mem_source_of_abs_lt hc x ((abs_of_pos hr).symm ▸ hre)
-    have hm := mem_source_of_abs_lt hc x (by rwa [abs_neg, abs_of_pos hr])
+  · have hp := mem_source_pos hc x hr.le hre
+    have hm := mem_source_neg hc x hr.le hre
     exact ⟨pushOffBand_eq_self hr.le (c.map_source hp) (Or.inr (coordinate_apply hp).ge),
       pushOffBand_eq_self hr.le (c.map_source hm) (Or.inl (coordinate_apply hm).le)⟩
 
@@ -176,18 +176,5 @@ theorem joinedIn_compl_band [CompactSpace M] [T2Space N]
   refine ⟨p.cast (hfix x).1.symm (hfix x).2.symm, fun t ↦ ?_⟩
   exact hR (hγ t)
 
-open scoped ContDiff Manifold in
-/-- The path push-off lemma for a smooth collar, with its radii and endpoints unchanged. -/
-theorem joinedIn_compl_band_partialDiffeomorph
-    {E V H G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [TopologicalSpace H] [TopologicalSpace G]
-    {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ V G}
-    [ChartedSpace H M] [ChartedSpace G N] [CompactSpace M] [T2Space N] {n : ℕ∞ω}
-    {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n}
-    (hc : c.source = univ ×ˢ Ioo (-ε) ε) (hc0 : ∀ x, c (x, 0) = f x)
-    (hr : 0 < r) (hre : r < ε) {s : ℝ} (hs : s < r) (x : M)
-    (h : JoinedIn (range f)ᶜ (c (x, r)) (c (x, -r))) :
-    JoinedIn (c '' (univ ×ˢ Icc (-s) s))ᶜ (c (x, r)) (c (x, -r)) :=
-  joinedIn_compl_band (c := c.toOpenPartialHomeomorph) hc hc0 hr hre hs x h
 
 end TauCeti.NormalCollar

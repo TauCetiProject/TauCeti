@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.TwoSided
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Smooth
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.CrossingPeriod
 import TauCeti.Geometry.Manifold.Topology
@@ -77,15 +76,18 @@ theorem separates_of_subsingleton_deRhamCohomology_one [CompactSpace M] [Connect
     let r := ε / 2
     have hr : 0 < r := half_pos hε
     have hre : r < ε := half_lt_self hε
-    have hside {t : ℝ} (ht : t ≠ 0) (hts : |t| < ε) : c (x, t) ∉ range f := by
-      have hm := NormalCollar.mem_source_of_abs_lt_partialDiffeomorph hc x hts
+    have hside {t : ℝ} (ht : t ≠ 0) (hm : (x, t) ∈ c.source) : c (x, t) ∉ range f := by
       intro hft
-      have hz := (NormalCollar.mem_range_iff_partialDiffeomorph hc hc0
+      have hz := (NormalCollar.mem_range_iff (c := c.toOpenPartialHomeomorph) hc hc0
         (c.map_source hm)).1 hft
-      rw [NormalCollar.coordinate_apply_partialDiffeomorph hm] at hz
+      have hcoord : NormalCollar.coordinate c.toOpenPartialHomeomorph (c (x, t)) = t :=
+        NormalCollar.coordinate_apply (c := c.toOpenPartialHomeomorph) hm
+      rw [hcoord] at hz
       exact ht hz
-    have hp := hside hr.ne' ((abs_of_pos hr).symm ▸ hre)
-    have hm := hside (neg_ne_zero.2 hr.ne') (by rwa [abs_neg, abs_of_pos hr])
+    have hp := hside hr.ne' (NormalCollar.mem_source_pos (c := c.toOpenPartialHomeomorph) hc x
+      hr.le hre)
+    have hm := hside (neg_ne_zero.2 hr.ne')
+      (NormalCollar.mem_source_neg (c := c.toOpenPartialHomeomorph) hc x hr.le hre)
     have hpath := (hclosed.isOpen_compl.isConnected_iff_isPathConnected).1 ⟨⟨_, hp⟩, h⟩
     exact NormalCollar.not_joinedIn_compl_of_subsingleton_deRhamCohomology_one hc hc0 hr hre x hH
       (hpath.joinedIn _ hp _ hm)

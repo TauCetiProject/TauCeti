@@ -69,10 +69,12 @@ private theorem pathClassIntegral_normalSegment {α : RoughForm J N ℝ 1}
     (p : Path (c (x, -r)) (c (x, r))) (hp : ∀ t, p t ∈ c.target) :
     pathClassIntegral α (.mk p) = 1 := by
   rw [pathClassIntegral_mk_eq_sub_of_isPrimitiveOn hα hd hcut p hp]
-  have hp' := mem_source_of_abs_lt_partialDiffeomorph hc x ((abs_of_pos hr).symm ▸ hre)
-  have hm' := mem_source_of_abs_lt_partialDiffeomorph hc x (by rwa [abs_neg, abs_of_pos hr])
-  have hp'' := coordinate_apply_partialDiffeomorph hp'
-  have hm'' := coordinate_apply_partialDiffeomorph hm'
+  have hp' := mem_source_pos (c := c.toOpenPartialHomeomorph) hc x hr.le hre
+  have hm' := mem_source_neg (c := c.toOpenPartialHomeomorph) hc x hr.le hre
+  have hp'' : coordinate c.toOpenPartialHomeomorph (c (x, r)) = r :=
+    coordinate_apply (c := c.toOpenPartialHomeomorph) hp'
+  have hm'' : coordinate c.toOpenPartialHomeomorph (c (x, -r)) = -r :=
+    coordinate_apply (c := c.toOpenPartialHomeomorph) hm'
   simp only [Function.comp_apply, hp'', hm'', hχpos, hχneg, sub_zero]
 
 /-- If a path in the complement joins the two sides, the crossing form has period one on
@@ -100,13 +102,13 @@ theorem exists_period_eq_one_of_joinedIn_compl
   let C := tsupport (show N → V [⋀^Fin 1]→L[ℝ] ℝ from α)
   have hzero : IsPrimitiveOn α 0 Cᶜ := by
     refine ⟨(isClosed_tsupport _).isOpen_compl, mdifferentiableOn_const, fun y hy ↦ ?_⟩
-    rw [mextDeriv_ofFunction_zero]
+    rw [mextDeriv_ofFunction_zero, RoughForm.zero_apply]
     symm
     by_contra hne
     exact hy (subset_tsupport _ (Function.mem_support.mpr hne))
   obtain ⟨p, hp⟩ := exists_path_normalSegment hc hr.le hre x
   have hreturn : JoinedIn (c '' (univ ×ˢ Icc (-s) s))ᶜ (c (x, r)) (c (x, -r)) :=
-    joinedIn_compl_band_partialDiffeomorph hc hc0 hr hre hsr x h
+    joinedIn_compl_band (c := c.toOpenPartialHomeomorph) hc hc0 hr hre hsr x h
   obtain ⟨q, hq⟩ := hreturn
   have hpint := pathClassIntegral_normalSegment hα₁ hd hc hr hre x
     (hχb r hsr) (hχa (-r) (neg_lt_neg hsr)) hcut p hp
