@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Distribution
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -15,7 +16,9 @@ Mathlib's regular distribution `Distribution.ofFun Ω f μ n` of a function `f` 
 functions against `f` for the measure `μ`. Multiplying the measure by a finite constant `c`
 multiplies the distribution by `c` (`Distribution.ofFun_smul_measure`), whether or not `f` is
 locally integrable. Two additive Haar measures differ by such a constant, so this compares the
-regular distributions of the same function for two Haar measures.
+regular distributions of the same function for two Haar measures. For a locally integrable
+function, a continuous linear map of values commutes with forming its regular distribution
+(`Distribution.mapCLM_ofFun`).
 -/
 
 public section
@@ -27,6 +30,19 @@ namespace Distribution
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {n : ℕ∞}
+
+/-- A continuous linear map of values commutes with viewing a locally integrable function as a
+distribution. -/
+theorem mapCLM_ofFun [CompleteSpace F] {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] (L : F →L[ℝ] G) {g : E → F}
+    {μ : Measure E}
+    (hg : LocallyIntegrableOn g Ω μ) :
+    mapCLM L (ofFun Ω g μ n) = ofFun Ω (fun x ↦ L (g x)) μ n := by
+  ext φ
+  have hLg : LocallyIntegrableOn (fun x ↦ L (g x)) Ω μ := L.locallyIntegrableOn_comp hg
+  rw [mapCLM_apply, ofFun_apply hg, ofFun_apply hLg,
+    ← L.integral_comp_comm (φ.integrable_smul hg)]
+  simp only [map_smul]
 
 /-- Multiplying the measure by a finite constant multiplies a regular distribution by that
 constant. -/
