@@ -12,9 +12,9 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
-# Powers and geometric sums of small reals
+# Powers and geometric sums of small elements
 
-For a small nonnegative real the first-order bounds `∑ k < n, a ^ k ≤ 1 + 2 * a` (for
+For a small nonnegative element the first-order bounds `∑ k < n, a ^ k ≤ 1 + 2 * a` (for
 `a ≤ 1 / 2`) and `(1 + x) ^ n ≤ 1 + 2 * (n * x)` (for `n * x ≤ 1 / 2`) hold. They control the
 accumulated loss across the levels of the large-sieve tower.
 -/
@@ -22,7 +22,8 @@ accumulated loss across the levels of the large-sieve tower.
 public section
 
 /-- A geometric sum with ratio `0 ≤ a ≤ 1 / 2` is at most `1 + 2 * a`. -/
-theorem geom_sum_le_one_add_two_mul {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1 / 2) (n : ℕ) :
+theorem geom_sum_le_one_add_two_mul {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a : K} (ha : 0 ≤ a) (ha' : a ≤ 1 / 2) (n : ℕ) :
     ∑ k ∈ Finset.range n, a ^ k ≤ 1 + 2 * a := by
   induction n with
   | zero => simp; linarith
@@ -33,7 +34,8 @@ theorem geom_sum_le_one_add_two_mul {a : ℝ} (ha : 0 ≤ a) (ha' : a ≤ 1 / 2)
     nlinarith [mul_nonneg ha (show 0 ≤ 1 - 2 * a by linarith)]
 
 /-- If `n * x ≤ 1 / 2` with `0 ≤ x`, then `(1 + x) ^ n ≤ 1 + 2 * (n * x)`. -/
-theorem one_add_pow_le_one_add_two_mul {x : ℝ} (hx : 0 ≤ x) (n : ℕ) (hn : (n : ℝ) * x ≤ 1 / 2) :
+theorem one_add_pow_le_one_add_two_mul {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {x : K} (hx : 0 ≤ x) (n : ℕ) (hn : (n : K) * x ≤ 1 / 2) :
     (1 + x) ^ n ≤ 1 + 2 * (n * x) := by
   have h : ∀ m : ℕ, (1 + x) ^ m * (1 - m * x) ≤ 1 := by
     intro m
@@ -42,9 +44,9 @@ theorem one_add_pow_le_one_add_two_mul {x : ℝ} (hx : 0 ≤ x) (n : ℕ) (hn : 
     | succ m ih =>
       rw [pow_succ, mul_assoc, Nat.cast_succ]
       refine (mul_le_mul_of_nonneg_left ?_ (pow_nonneg (by linarith) _)).trans ih
-      nlinarith [mul_nonneg (show 0 ≤ (m : ℝ) + 1 by positivity) (sq_nonneg x)]
-  have hpos : 0 < 1 - (n : ℝ) * x := by linarith
+      nlinarith [mul_nonneg (show 0 ≤ (m : K) + 1 by positivity) (sq_nonneg x)]
+  have hpos : 0 < 1 - (n : K) * x := by linarith
   apply (mul_le_mul_iff_left₀ hpos).mp
   refine (h n).trans ?_
-  nlinarith [mul_nonneg (show 0 ≤ (n : ℝ) * x by positivity)
-    (show 0 ≤ 1 - 2 * ((n : ℝ) * x) by linarith)]
+  nlinarith [mul_nonneg (show 0 ≤ (n : K) * x by positivity)
+    (show 0 ≤ 1 - 2 * ((n : K) * x) by linarith)]

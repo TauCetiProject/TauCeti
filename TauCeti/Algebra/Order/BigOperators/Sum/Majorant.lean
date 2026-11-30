@@ -11,11 +11,12 @@ public import Mathlib.Basic.Real.Basic
 /-!
 # Finite sums bounded through majorants
 
-`Finset.sum_le_mul_sum_of_forall_exists_le_mul` bounds a finite sum of reals, each
+`Finset.sum_le_mul_sum_of_forall_exists_le_mul` bounds a finite sum in an ordered ring, each
 term of which is dominated by a product `m x * b a`, using a uniform bound on the partial sums of
 the majorant `m`. `Fintype.sum_ite_nonneg_le_of_injective` bounds the nonnegative part of a
-majorant along an injective family of points satisfying a predicate by a bound on its sums over
-finite sets of such points. Both are the counting steps of the large-sieve tower estimates.
+majorant in an ordered additive monoid along an injective family of points satisfying a predicate
+by a bound on its sums over finite sets of such points. Both are the counting steps of the
+large-sieve tower estimates.
 -/
 
 public section
@@ -23,8 +24,9 @@ public section
 /-- If every term `g x`, `x ∈ S`, is at most `m x * b a` for some index `a`, and every
 partial sum of `m` over a subset of `S` is at most `δ`, then `∑ x ∈ S, g x ≤ δ * ∑ a, b a`.
 The terms `g x` may have any sign: those with `m x < 0` are nonpositive and are dropped. -/
-theorem Finset.sum_le_mul_sum_of_forall_exists_le_mul {A B : Type*} [Fintype B] (S : Finset A)
-    (g m : A → ℝ) (b : B → ℝ) (δ : ℝ) (hb : ∀ a, 0 ≤ b a)
+theorem Finset.sum_le_mul_sum_of_forall_exists_le_mul {A B R : Type*} [Fintype B]
+    [CommSemiring R] [LinearOrder R] [IsOrderedRing R] (S : Finset A)
+    (g m : A → R) (b : B → R) (δ : R) (hb : ∀ a, 0 ≤ b a)
     (h : ∀ x ∈ S, ∃ a, g x ≤ m x * b a)
     (hδ : ∀ T ⊆ S, ∑ x ∈ T, m x ≤ δ) :
     ∑ x ∈ S, g x ≤ δ * ∑ a, b a := by
@@ -51,8 +53,9 @@ theorem Finset.sum_le_mul_sum_of_forall_exists_le_mul {A B : Type*} [Fintype B] 
 
 /-- The nonnegative values of `m` at the points `d a` satisfying `p`, for injective `d`, sum to
 at most any bound on the sums of `m` over finite sets of points satisfying `p`. -/
-theorem Fintype.sum_ite_nonneg_le_of_injective {A X : Type*} [Fintype A]
-    (d : A → X) (hd : Function.Injective d) (p : X → Prop) [DecidablePred p] (m : X → ℝ) (B : ℝ)
+theorem Fintype.sum_ite_nonneg_le_of_injective {A X M : Type*} [Fintype A]
+    [AddCommMonoid M] [LinearOrder M] (d : A → X) (hd : Function.Injective d)
+    (p : X → Prop) [DecidablePred p] (m : X → M) (B : M)
     (hB : ∀ S : Finset X, (∀ x ∈ S, p x) → ∑ x ∈ S, m x ≤ B) :
     (∑ a, if p (d a) ∧ 0 ≤ m (d a) then m (d a) else 0) ≤ B := by
   classical

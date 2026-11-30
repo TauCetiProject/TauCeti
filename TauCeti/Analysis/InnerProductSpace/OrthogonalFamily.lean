@@ -64,6 +64,14 @@ theorem norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero {v : ι → E} {s :
       Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ hv hj hi hji
   exact mod_cast h
 
+/-- The squared norm of a finite sum is the real part of the sum of all pairwise inner products. -/
+theorem norm_sum_sq_eq_re_sum_inner {α F : Type*} [Fintype α] [NormedAddCommGroup F]
+    [InnerProductSpace ℂ F] (v : α → F) :
+    ‖∑ p, v p‖ ^ 2 = (∑ p, ∑ q, ⟪v p, v q⟫_ℂ).re := by
+  rw [← inner_self_eq_norm_sq (𝕜 := ℂ), sum_inner]
+  simp_rw [inner_sum]
+  rfl
+
 /-- **Pythagoras for an orthogonal series.** If pairwise orthogonal vectors sum to `y`, then
 their squared norms sum to `‖y‖²`. -/
 theorem hasSum_norm_sq_of_pairwise_inner_eq_zero {v : ι → E}

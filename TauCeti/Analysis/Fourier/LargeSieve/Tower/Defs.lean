@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import Mathlib.GroupTheory.QuotientGroup.Defs
@@ -471,9 +470,9 @@ structure TowerBounds {E W : Type*} [Field E] [Fintype W] {L f : ℕ}
   /-- The regularized Gram kernels at positive regularization are positive semidefinite on
   every finite set of points. -/
   gram_pos : ∀ ε > 0, ∀ i ≤ L + 1, ∀ w Y, (restrict (D.gram ε i w) Y).PosSemidef
-  /-- The kernel vanishes on two points with a common prefix and distinct final pivots unless
-  the final block is not a unit block at the top level and the inverse pivots differ by an
-  element of the support lattice of the block. -/
+  /-- On two points whose prefixes have the same level `j` and whose final pivots are distinct,
+  a nonzero kernel value requires that the final block is not a unit block at the top level and
+  that the inverse pivots differ by an element of the support lattice of the block. -/
   support : ∀ {i j} (hj : j < i), i ≤ L + 1 →
     ∀ (p q : Point Eˣ j) (t u : Eˣ), t ≠ u →
     D.kernel i (.snoc p hj t) (.snoc q hj u) ≠ 0 →

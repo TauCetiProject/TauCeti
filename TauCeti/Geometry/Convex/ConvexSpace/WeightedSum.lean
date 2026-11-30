@@ -12,8 +12,8 @@ public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 /-!
 # Weighted averages over the standard simplex
 
-`Convexity.StdSimplex.sum_weights_mul_le` bounds the average `∑ a, P.weights a * g a` of a real
-function over a point `P` of the standard simplex by any bound on `g` over the support of `P`.
+`Convexity.StdSimplex.sum_weights_mul_le` bounds the average `∑ a, P.weights a * g a` of a function
+over a point `P` of the standard simplex by any bound on `g` over the support of `P`.
 -/
 
 public section
@@ -22,8 +22,9 @@ namespace Convexity.StdSimplex
 
 /-- A weighted average over a point of the standard simplex is at most any bound that holds at
 every index of positive weight. -/
-theorem sum_weights_mul_le {A : Type*} [Fintype A] (P : StdSimplex ℝ A)
-    (g : A → ℝ) (B : ℝ) (h : ∀ a, P.weights a ≠ 0 → g a ≤ B) :
+theorem sum_weights_mul_le {A R : Type*} [Fintype A] [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] (P : StdSimplex R A) (g : A → R) (B : R)
+    (h : ∀ a, P.weights a ≠ 0 → g a ≤ B) :
     ∑ a, P.weights a * g a ≤ B := by
   calc
     _ ≤ ∑ a, P.weights a * B := by
