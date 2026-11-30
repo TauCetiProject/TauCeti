@@ -33,9 +33,13 @@ The definitions take junk values off the connected case: `R(a ↔ a) = 0`, and o
 network the inverse of the grounded Laplacian is Mathlib's junk value `0`, so every voltage and
 every effective resistance vanishes.
 
-The edge-indexed `TauCeti.ResistorNetwork.effectiveResistance` describes the same quantity for a
-family of resistors through a choice of potential; here the voltage is the explicit column of an
-inverse matrix, so that it is a function of the conductances alone.
+The edge-indexed `TauCeti.ResistorNetwork.effectiveResistance` is defined for a family of
+resistors through a choice of potential; here the voltage is the explicit column of an inverse
+matrix, so that it is a function of the conductances alone. On a connected network the two agree
+for a resistor family with the corresponding conductances, but their junk values differ otherwise:
+the resistor-network version takes its junk value `0` only when no unit current can flow from `a`
+to `z`, that is when they lie in different components, while `effResistance` vanishes on every
+disconnected network, even between two vertices of one component.
 
 ## Main definitions
 
