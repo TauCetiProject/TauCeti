@@ -12,12 +12,16 @@ public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 # Genus and Euler characteristic of geometrically connected schemes
 
 `Scheme.genus_eq_iff_eulerCharBelow_trivial_eq` recovers the genus of a geometrically connected,
-geometrically reduced proper scheme over a field from the degree-`2` truncation of the Euler
-characteristic of its structure sheaf. It applies in particular to individual geometric fibres
-and needs only universal closedness and quasi-separatedness instead of properness.
+geometrically reduced scheme over a field from the degree-`2` Euler characteristic of its
+structure sheaf, provided `H¹(X, 𝒪_X)` is finite-dimensional. It requires universal closedness
+rather than properness and applies in particular to proper geometric fibres with finite-dimensional
+`H¹`.
 
-The global functions are exactly the constants, so `dim H⁰ = 1` and the truncated Euler
-characteristic is `1 - g` when the genus is `g`.
+This extends the comparison in `eulerCharBelow_trivial_eq_one_sub_genus_of_geometricallyIntegral`.
+`Scheme.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected`
+identifies the global functions with the constants. Thus `dim H⁰ = 1`, and
+`eulerCharBelow_trivial_eq_one_sub_genus_of_surjective` gives the truncated Euler characteristic
+`1 - g` when the genus is `g`.
 -/
 
 public section
@@ -28,13 +32,12 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-/-- For a universally closed, quasi-separated, geometrically connected and geometrically
+/-- For a universally closed, geometrically connected and geometrically
 reduced scheme over a field `k` with finite-dimensional `H¹(X, 𝒪_X)`, the genus is `g`
 exactly when the truncated Euler characteristic `dim H⁰ - dim H¹` is `1 - g`. -/
 theorem _root_.AlgebraicGeometry.Scheme.genus_eq_iff_eulerCharBelow_trivial_eq (X : Scheme.{u})
     (k : Type u) [Field k]
     [X.Over (Spec (.of k))] [UniversallyClosed (X ↘ Spec (.of k))]
-    [QuasiSeparated (X ↘ Spec (.of k))]
     [GeometricallyReduced (X ↘ Spec (.of k))] [GeometricallyConnected (X ↘ Spec (.of k))]
     [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)] (g : ℕ) :
     X.genus k = g ↔ Scheme.Modules.eulerCharBelow k X (InvertibleSheaf.trivial X).obj 2 =
