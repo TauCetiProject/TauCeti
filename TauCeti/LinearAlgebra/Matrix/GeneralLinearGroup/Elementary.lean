@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Matrix.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 -- `Ideal.Quotient.mk` occurs in the statements about principal congruence subgroups below.
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
@@ -86,8 +87,6 @@ pairs of coordinates, carries every vector to a multiple of a standard basis vec
   corner embeddings into `GL (m ⊕ k) A` preserve elementary matrices.
 * `Equiv.reindexGL_sumAssoc_fromBlocksGL`, `Equiv.reindexGL_sumCongr_fromBlocksGL`: reindexing
   block diagonal matrices along `Equiv.sumAssoc` and `Equiv.sumCongr`.
-* `Matrix.mem_of_forall_single_mem`: a map from matrices to a group carrying sums to products
-  sends a matrix into a subgroup as soon as it sends each single-entry part into it.
 * `Matrix.upperBlockGL_single`, `Matrix.lowerBlockGL_single`: a block unipotent matrix with a
   single nonzero entry is an elementary matrix.
 * `Matrix.upperBlockGL_mem_elementarySubgroup`, `Matrix.lowerBlockGL_mem_elementarySubgroup`:
@@ -551,19 +550,6 @@ namespace Matrix
 
 open TauCeti
 
-/-- A map from matrices to a group carrying sums to products sends a matrix into a subgroup `H`
-when it sends each single-entry part `single a b (X a b)` of the matrix into `H`. -/
-theorem mem_of_forall_single_mem {α G : Type*} [AddCommMonoid α] [Group G] {H : Subgroup G}
-    {m k : Type*} [Finite m] [DecidableEq m] [Finite k] [DecidableEq k] {φ : Matrix m k α → G}
-    (hadd : ∀ X Y, φ (X + Y) = φ X * φ Y) {X : Matrix m k α}
-    (hX : ∀ a b, φ (single a b (X a b)) ∈ H) : φ X ∈ H := by
-  have h0 : φ 0 = 1 := mul_eq_left.1 (by rw [← hadd 0 0, add_zero])
-  cases nonempty_fintype m
-  cases nonempty_fintype k
-  rw [matrix_eq_sum_single X, ← Fintype.sum_prod_type']
-  exact Finset.sum_induction _ (φ · ∈ H) (fun _ _ hY hZ ↦ hadd _ _ ▸ mul_mem hY hZ)
-    (h0 ▸ one_mem H) fun p _ ↦ hX p.1 p.2
-
 variable {A : Type*} [Ring A] {m k : Type*} [DecidableEq m] [Fintype m] [DecidableEq k]
   [Fintype k]
 
@@ -719,12 +705,7 @@ theorem upperBlockGL_mem_commutator_elementarySubgroup_ker (hn : 3 ≤ Fintype.c
     {X : Matrix m k A} (hX : ∀ a b, X a b ∈ I) :
     upperBlockGL X ∈ ⁅elementarySubgroup (m ⊕ k) A,
       (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker⁆ := by
-  rw [matrix_eq_sum_single X]
-  refine Finset.sum_induction _ (fun Y ↦ upperBlockGL Y ∈ _) (fun Y Z hY hZ ↦ ?_) (by simp)
-    fun a _ ↦ Finset.sum_induction _ (fun Y ↦ upperBlockGL Y ∈ _) (fun Y Z hY hZ ↦ ?_) (by simp)
-      fun b _ ↦ ?_
-  · simpa only [upperBlockGL_add] using mul_mem hY hZ
-  · simpa only [upperBlockGL_add] using mul_mem hY hZ
+  refine mem_of_forall_single_mem (φ := upperBlockGL) upperBlockGL_add fun a b ↦ ?_
   obtain ⟨l, hla, hlb⟩ := Cardinal.exists_ne_ne_of_three_le (α := m ⊕ k)
     (by rw [Cardinal.mk_fintype]; exact_mod_cast hn) (.inl a) (.inr b)
   rw [upperBlockGL_single]
@@ -736,12 +717,7 @@ theorem lowerBlockGL_mem_commutator_elementarySubgroup_ker (hn : 3 ≤ Fintype.c
     {Y : Matrix k m A} (hY : ∀ b a, Y b a ∈ I) :
     lowerBlockGL Y ∈ ⁅elementarySubgroup (m ⊕ k) A,
       (Matrix.GeneralLinearGroup.map (Ideal.Quotient.mk I)).ker⁆ := by
-  rw [matrix_eq_sum_single Y]
-  refine Finset.sum_induction _ (fun Z ↦ lowerBlockGL Z ∈ _) (fun Z Z' hZ hZ' ↦ ?_) (by simp)
-    fun b _ ↦ Finset.sum_induction _ (fun Z ↦ lowerBlockGL Z ∈ _) (fun Z Z' hZ hZ' ↦ ?_)
-      (by simp) fun a _ ↦ ?_
-  · simpa only [lowerBlockGL_add] using mul_mem hZ hZ'
-  · simpa only [lowerBlockGL_add] using mul_mem hZ hZ'
+  refine mem_of_forall_single_mem (φ := lowerBlockGL) lowerBlockGL_add fun b a ↦ ?_
   obtain ⟨l, hlb, hla⟩ := Cardinal.exists_ne_ne_of_three_le (α := m ⊕ k)
     (by rw [Cardinal.mk_fintype]; exact_mod_cast hn) (.inr b) (.inl a)
   rw [lowerBlockGL_single]
