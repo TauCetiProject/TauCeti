@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.SimpleModule.Basic
+import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
 # Pseudo-inverses of linear maps of semisimple modules
@@ -20,9 +21,9 @@ A pseudo-inverse concretely splits the exact sequence from `ker f` through the r
 `1 - g ∘ f` takes values in `ker f` and fixes it. Additive functors preserve split exact
 sequences; in particular, extension of scalars carries this splitting along.
 
-The same splitting lifts any linear map `ι : V → N` through a linear map `f : M → N` out of a
-semisimple module on the subspace of the vectors that `ι` sends into the range of `f`
-(`LinearMap.exists_comp_eq_comp_subtype_comap_range`).
+The first splitting alone lifts any linear map `ι : V → N` through a linear map `f : M → N` whose
+kernel has a complement, such as any linear map out of a semisimple module, on the subspace of the
+vectors that `ι` sends into the range of `f` (`LinearMap.exists_comp_eq_comp_subtype_comap_range`).
 -/
 
 public section
@@ -42,32 +43,30 @@ theorem LinearMap.exists_comp_comp_eq_self {R M N : Type*} [Ring R] [AddCommGrou
     simpa using LinearMap.congr_fun hg (f.rangeRestrict x)
   simpa [hgx] using congrArg Subtype.val (LinearMap.congr_fun hs (f.rangeRestrict x))
 
-/-- A linear map `ι : V → N` lifts through a linear map `f : M → N` out of a semisimple module on
-the subspace `(range f).comap ι` of the vectors that `ι` sends into the range of `f`. This applies
-in particular to linear maps of vector spaces over a division ring.
+/-- A linear map `ι : V → N` lifts through a linear map `f : M → N` whose kernel has a complement,
+on the subspace `(range f).comap ι` of the vectors that `ι` sends into the range of `f`. Every
+submodule of a semisimple module has a complement (`exists_isCompl`), so this applies to every
+linear map out of a semisimple module, in particular out of a vector space over a division ring.
 
-This packages Mathlib's `IsSemisimpleModule.lifting_property`, applied to the surjection
-`f.rangeRestrict : M → range f` and to the corestriction of `ι` to `range f` on that subspace. -/
+A complement `C` of `ker f` maps isomorphically onto `range f` through `M ⧸ ker f`
+(`Submodule.quotientEquivOfIsCompl` and `LinearMap.quotKerEquivRange`), as in the proof of
+Mathlib's `IsSemisimpleModule.lifting_property`; the lift is the inverse of this isomorphism after
+`ι.submoduleComap (range f)`, the corestriction of `ι` to `range f` on that subspace. -/
 theorem LinearMap.exists_comp_eq_comp_subtype_comap_range {R M N V : Type*} [Ring R]
-    [AddCommGroup M] [Module R M] [IsSemisimpleModule R M] [AddCommMonoid N] [Module R N]
-    [AddCommMonoid V] [Module R V] (f : M →ₗ[R] N) (ι : V →ₗ[R] N) :
+    [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid V] [Module R V]
+    (f : M →ₗ[R] N) (hf : IsComplemented (ker f)) (ι : V →ₗ[R] N) :
     ∃ A : (range f).comap ι →ₗ[R] M, f ∘ₗ A = ι ∘ₗ ((range f).comap ι).subtype := by
-  -- A module over a ring is an additive group, as `lifting_property` needs for its target and
-  -- source; the negation `(-1 : R) • x` extends the given additive monoid structure.
+  -- A module over a ring is an additive group, as `quotKerEquivRange` needs for its target; the
+  -- negation `(-1 : R) • x` extends the given additive monoid structure.
   let := Module.addCommMonoidToAddCommGroup R (M := N)
-  let := Module.addCommMonoidToAddCommGroup R (M := V)
-  let W := (range f).comap ι
-  -- By definition of `W`, `ι` sends every vector of `W` into `range f`.
-  have hW (φ : W) : (ι ∘ₗ W.subtype) φ ∈ range f := by
-    simpa only [W, Submodule.mem_comap, comp_apply, Submodule.subtype_apply] using φ.property
-  -- `ι` on `W`, corestricted to `range f`; projecting back to `N` recovers `ι` on `W`.
-  let ιW : W →ₗ[R] range f := (ι ∘ₗ W.subtype).codRestrict _ hW
-  have hιW : (range f).subtype ∘ₗ ιW = ι ∘ₗ W.subtype := subtype_comp_codRestrict _ _ _
-  -- Lift `ιW` through the surjection `f.rangeRestrict`, which splits since `M` is semisimple.
-  obtain ⟨A, hA⟩ : ∃ A : W →ₗ[R] M, f.rangeRestrict ∘ₗ A = ιW :=
-    IsSemisimpleModule.lifting_property f.rangeRestrict f.surjective_rangeRestrict ιW
-  refine ⟨A, ?_⟩
-  calc f ∘ₗ A = (range f).subtype ∘ₗ (f.rangeRestrict ∘ₗ A) := by
-        rw [← comp_assoc, f.subtype_comp_rangeRestrict]
-    _ = (range f).subtype ∘ₗ ιW := by rw [hA]
-    _ = ι ∘ₗ W.subtype := hιW
+  obtain ⟨C, hC⟩ := hf
+  -- `C ≃ M ⧸ ker f ≃ range f`, and this isomorphism is `f` on `C`.
+  let e : C ≃ₗ[R] range f :=
+    (Submodule.quotientEquivOfIsCompl _ C hC).symm ≪≫ₗ f.quotKerEquivRange
+  have he (c : C) : (e c : N) = f c := by
+    simp only [e, LinearEquiv.trans_apply, Submodule.quotientEquivOfIsCompl_symm_apply,
+      quotKerEquivRange_apply_mk]
+  -- The lift is `e⁻¹` after the corestriction `ι.submoduleComap (range f)` of `ι` to `range f`.
+  refine ⟨C.subtype ∘ₗ e.symm.toLinearMap ∘ₗ ι.submoduleComap (range f), ext fun φ ↦ ?_⟩
+  simp only [comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply, ← he, e.apply_symm_apply,
+    submoduleComap_apply_coe]
