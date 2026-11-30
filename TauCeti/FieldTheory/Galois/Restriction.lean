@@ -160,10 +160,12 @@ theorem _root_.IntermediateField.restrictNormalHom_comp_fixingSubgroup_restrict_
     simp [K', M', S, lift_sup, lift_restrict, lift_top]
   refine (injective_iff_map_eq_one (i.restrictNormalHom.comp M'.fixingSubgroup.subtype)).2
     fun σ hσ ↦ Subtype.ext ?_
+  -- `IntermediateField.restrict` is defined as the field range of `inclusion`.
+  have hK' : K' = i.fieldRange := rfl
   have hK : σ.val ∈ i.restrictNormalHom.ker := MonoidHom.mem_ker.mpr hσ
   have hfix : σ.val ∈ (⊤ : IntermediateField F S).fixingSubgroup := by
-    rw [← htop, fixingSubgroup_sup]
-    exact ⟨i.ker_restrictNormalHom ▸ hK, σ.property⟩
+    rw [← htop, fixingSubgroup_sup, hK', ← i.ker_restrictNormalHom]
+    exact ⟨hK, σ.property⟩
   simpa only [fixingSubgroup_top, Subgroup.mem_bot, Subgroup.coe_one] using hfix
 
 /-- **The fixing subgroup of a normal intermediate field is normal**, being the kernel of
