@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.StarAlgebra.GNS.Bounded
 public import TauCeti.Probability.FreeProbability.FreeProduct.Positive
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 
 /-!
@@ -257,8 +256,11 @@ theorem state_mul_comm (htr : ∀ i (a b : A i), φ i (a * b) = φ i (b * a))
     rw [← map_mul, ← map_mul, state_ofAlgebraic, state_ofAlgebraic,
       freeProductPositiveFunctional_apply, freeProductPositiveFunctional_apply]
     exact freeProductExpectation_mul_comm (fun i => (φ i).toLinearMap) hφ htr a b
-  exact eqOn_closure₂ htrAlg ((map_continuous (state φ hφ)).comp continuous_mul)
-    ((map_continuous (state φ hφ)).comp (continuous_mul.comp continuous_swap))
+  have hcont : Continuous (fun T : algebra φ hφ => state φ hφ T) := by
+    simp_rw [state_apply]
+    fun_prop
+  exact eqOn_closure₂ htrAlg (hcont.comp continuous_mul)
+    (hcont.comp (continuous_mul.comp continuous_swap))
     x (denseRange_ofAlgebraic φ hφ x) y (denseRange_ofAlgebraic φ hφ y)
 
 /-- The vacuum remains cyclic for the closed reduced product. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.FreeProbability.Law.AdditiveConvolution
+public import TauCeti.Probability.FreeProbability.FreeConvolution.Additive.Defs
 public import TauCeti.Probability.FreeProbability.Law.FreeProduct
 public import TauCeti.Probability.FreeProbability.Law.Series
 
@@ -13,10 +13,10 @@ public import TauCeti.Probability.FreeProbability.Law.Series
 # Canonical realizations, R-series, and cumulants of free additive convolution
 
 Building on `MeasureTheory.Measure.freeConv` in
-`TauCeti.Probability.FreeProbability.Law.AdditiveConvolution`, this file establishes canonical C⋆-
-and concrete von Neumann realizations (`TauCeti.FreeLawRealization`) for free additive convolution,
-together with additivity and determinacy of the formal R-series, free cumulants, mean, and
-variance.
+`TauCeti.Probability.FreeProbability.FreeConvolution.Additive.Defs`, this file establishes
+canonical C⋆- and concrete von Neumann realizations (`TauCeti.FreeLawRealization`) for free
+additive convolution, together with additivity and determinacy of the formal R-series, free
+cumulants, mean, and variance.
 
 ## Main results
 
@@ -78,26 +78,21 @@ namespace MeasureTheory.Measure
 theorem rSeries_freeConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (hμ : IsCompact μ.support) (hν : IsCompact ν.support) :
     (μ.freeConv ν).rSeries = μ.rSeries + ν.rSeries := by
-  let ρ : Fin 2 → Measure ℝ := ![μ, ν]
-  have : ∀ i, IsProbabilityMeasure (ρ i) := Fin.forall_fin_two.2 ⟨‹_›, ‹_›⟩
-  have : ∀ i, CompactSpace (ρ i).support :=
-    Fin.forall_fin_two.2 ⟨isCompact_iff_compactSpace.mp hμ, isCompact_iff_compactSpace.mp hν⟩
-  have hadd := TauCeti.FreeLawRealization.law_add_generator ρ (by decide : (0 : Fin 2) ≠ 1)
-  dsimp [ρ] at hadd
+  have : ∀ b : Bool, IsProbabilityMeasure (cond b μ ν) := Bool.forall_bool.2 ⟨‹_›, ‹_›⟩
+  obtain ⟨A, _, _, _, φ, a, hφ, ha, hfree, hlaw, -⟩ :=
+    TauCeti.exists_isFreelyIndependentElements_law_eq (cond · μ ν)
+      (Bool.forall_bool.2 ⟨hν, hμ⟩)
+  have hadd : φ.law (a true + a false) = μ.freeConv ν := by
+    simpa [hlaw] using hfree.law_add hφ Bool.false_ne_true.symm (ha true) (ha false)
   apply PowerSeries.map_injective (Complex.ofRealHom : ℝ →+* ℂ) Complex.ofReal_injective
-  rw [map_add, ← hadd,
-    (TauCeti.FreeLawRealization.state ρ).map_ofReal_rSeries_law
-      ((TauCeti.FreeLawRealization.isSelfAdjoint_generator ρ 0).add
-        (TauCeti.FreeLawRealization.isSelfAdjoint_generator ρ 1))]
-  refine ((TauCeti.FreeLawRealization.isFreelyIndependentElements_generator ρ).rSeries_add
-    (TauCeti.FreeLawRealization.state_one ρ) (by decide : (0 : Fin 2) ≠ 1)).trans ?_
-  have h0 := (TauCeti.FreeLawRealization.state ρ).map_ofReal_rSeries_law
-    (TauCeti.FreeLawRealization.isSelfAdjoint_generator ρ 0)
-  have h1 := (TauCeti.FreeLawRealization.state ρ).map_ofReal_rSeries_law
-    (TauCeti.FreeLawRealization.isSelfAdjoint_generator ρ 1)
-  simp only [TauCeti.FreeLawRealization.law_generator, ρ, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one] at h0 h1
-  exact congrArg₂ (· + ·) h0.symm h1.symm
+  have haddR : TauCeti.rSeries φ (a true + a false) =
+      TauCeti.rSeries φ (a true) + TauCeti.rSeries φ (a false) :=
+    hfree.rSeries_add hφ Bool.false_ne_true.symm
+  have h0 : PowerSeries.map Complex.ofRealHom μ.rSeries = TauCeti.rSeries φ (a true) := by
+    simpa [hlaw] using φ.map_ofReal_rSeries_law (ha true)
+  have h1 : PowerSeries.map Complex.ofRealHom ν.rSeries = TauCeti.rSeries φ (a false) := by
+    simpa [hlaw] using φ.map_ofReal_rSeries_law (ha false)
+  rw [map_add, ← hadd, φ.map_ofReal_rSeries_law ((ha true).add (ha false)), haddR, ← h0, ← h1]
 
 /-- **Additivity of free cumulants under free additive convolution.** -/
 theorem freeCumulant_freeConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
@@ -105,7 +100,7 @@ theorem freeCumulant_freeConv {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
     {n : ℕ} (hn : n ≠ 0) :
     (μ.freeConv ν).freeCumulant n = μ.freeCumulant n + ν.freeCumulant n := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  simp_rw [freeCumulant_succ_eq_coeff_rSeries, rSeries_freeConv hμ hν, map_add]
+  simp_rw [← coeff_rSeries, rSeries_freeConv hμ hν, map_add]
 
 /-- A compactly supported probability measure `ρ` equals `μ.freeConv ν` iff its formal R-series
 equals the sum of those of `μ` and `ν`. -/

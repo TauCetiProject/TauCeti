@@ -224,7 +224,7 @@ theorem freeCumulant_fold_freeConv (hprob : ∀ i ∈ s, IsProbabilityMeasure (�
     (s.fold Measure.freeConv (Measure.dirac 0) μ).freeCumulant n =
       ∑ i ∈ s, (μ i).freeCumulant n := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  simp_rw [Measure.freeCumulant_succ_eq_coeff_rSeries,
+  simp_rw [← Measure.coeff_rSeries,
     s.rSeries_fold_freeConv hprob hcomp, _root_.map_sum (PowerSeries.coeff k)]
 
 /-- A compactly supported probability measure `ρ` equals

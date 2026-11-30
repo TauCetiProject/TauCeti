@@ -10,6 +10,7 @@ public import TauCeti.Probability.FreeProbability.Cumulant.Series
 public import TauCeti.Probability.FreeProbability.Law.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.FreeProbability.Law.Realization
 import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!
@@ -33,6 +34,11 @@ R-series equals its variance.
 
 ## Main results
 
+* `TauCeti.momentSeries_integral_map`,
+  `TauCeti.freeCumulantSeries_integral_map`,
+  `MeasureTheory.Measure.rSeries_map`,
+  `MeasureTheory.Measure.freeCumulant_map`: pushforward transport of formal series and free
+  cumulants for an a.e. measurable real random variable.
 * `PositiveLinearMap.map_ofReal_momentSeries_integral_law`,
   `PositiveLinearMap.map_ofReal_freeCumulantSeries_integral_law`,
   `PositiveLinearMap.ofReal_freeCumulant_integral_law`,
@@ -44,7 +50,6 @@ R-series equals its variance.
   `MeasureTheory.Measure.coeff_rSeries`,
   `MeasureTheory.Measure.constantCoeff_rSeries`,
   `MeasureTheory.Measure.freeCumulant_eq_coeff_freeCumulantSeries`,
-  `MeasureTheory.Measure.freeCumulant_succ_eq_coeff_rSeries`,
   `MeasureTheory.Measure.freeCumulant_zero`,
   `MeasureTheory.Measure.freeCumulant_zero_measure`,
   `MeasureTheory.Measure.freeCumulant_one`,
@@ -115,12 +120,7 @@ theorem freeCumulant_eq_coeff_freeCumulantSeries (μ : Measure ℝ) (n : ℕ) :
 /-- The `n`-th coefficient of `μ.rSeries` is `μ.freeCumulant (n + 1)`. -/
 @[simp] theorem coeff_rSeries (μ : Measure ℝ) (n : ℕ) :
     PowerSeries.coeff n μ.rSeries = μ.freeCumulant (n + 1) := by
-  rw [rSeries_def, TauCeti.coeff_rSeries]; rfl
-
-/-- `μ.freeCumulant (n + 1)` is the `n`-th coefficient of the formal R-series of `μ`. -/
-theorem freeCumulant_succ_eq_coeff_rSeries (μ : Measure ℝ) (n : ℕ) :
-    μ.freeCumulant (n + 1) = PowerSeries.coeff n μ.rSeries :=
-  (coeff_rSeries μ n).symm
+  rw [rSeries_def, TauCeti.coeff_rSeries, freeCumulant_def]
 
 /-- The zeroth free cumulant of any real Borel measure is `1`. -/
 @[simp] theorem freeCumulant_zero (μ : Measure ℝ) : μ.freeCumulant 0 = 1 := by
@@ -143,7 +143,8 @@ theorem freeCumulant_succ_eq_coeff_rSeries (μ : Measure ℝ) (n : ℕ) :
 
 /-- The first free cumulant of any real Borel measure is its mean `∫ x, x ∂μ`. -/
 @[simp] theorem freeCumulant_one (μ : Measure ℝ) : μ.freeCumulant 1 = ∫ x, x ∂μ := by
-  rw [freeCumulant_eq_coeff_freeCumulantSeries, TauCeti.coeff_one_freeCumulantSeries]; rfl
+  rw [freeCumulant_eq_coeff_freeCumulantSeries, TauCeti.coeff_one_freeCumulantSeries]
+  simp only [id_eq]
 
 /-- The constant coefficient of `μ.rSeries` is its mean `∫ x, x ∂μ`. -/
 @[simp] theorem constantCoeff_rSeries (μ : Measure ℝ) :
@@ -162,7 +163,7 @@ theorem coeff_one_rSeries_integral_eq_variance {Ω : Type*} [MeasurableSpace Ω]
 /-- The second free cumulant of a probability measure with finite second moment is its variance. -/
 theorem freeCumulant_two_eq_variance {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : MemLp (id : ℝ → ℝ) 2 μ) : μ.freeCumulant 2 = variance id μ := by
-  rw [freeCumulant_succ_eq_coeff_rSeries, rSeries_def]
+  rw [← coeff_rSeries, rSeries_def]
   exact coeff_one_rSeries_integral_eq_variance hμ
 
 /-- Any constant-`id` integral free cumulant along a finite linear order reduces to
@@ -185,7 +186,50 @@ theorem freeCumulant_integral_const_eq (μ : Measure ℝ) {α : Type*} [LinearOr
   rcases n with _ | _ | k
   · omega
   · omega
-  · simp [freeCumulant_succ_eq_coeff_rSeries, PowerSeries.coeff_succ_C]
+  · simp [← coeff_rSeries, PowerSeries.coeff_succ_C]
+
+end MeasureTheory.Measure
+
+namespace TauCeti
+
+/-- Pushing a measure `μ` forward along an a.e. measurable real random variable `X` preserves the
+formal moment series. -/
+theorem momentSeries_integral_map {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
+    (hX : AEMeasurable X μ) :
+    momentSeries (fun f : ℝ → ℝ => ∫ x, f x ∂μ.map X) id =
+      momentSeries (fun f : Ω → ℝ => ∫ ω, f ω ∂μ) X := by
+  ext n
+  simpa [coeff_momentSeries, Pi.pow_def] using
+    MeasureTheory.integral_map hX (continuous_pow n).aestronglyMeasurable
+
+/-- Pushing a measure `μ` forward along an a.e. measurable real random variable `X` preserves the
+formal free cumulant series. -/
+theorem freeCumulantSeries_integral_map {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} (hX : AEMeasurable X μ) :
+    freeCumulantSeries (fun f : ℝ → ℝ => ∫ x, f x ∂μ.map X) id =
+      freeCumulantSeries (fun f : Ω → ℝ => ∫ ω, f ω ∂μ) X :=
+  freeCumulantSeries_congr _ _ (momentSeries_integral_map hX)
+
+end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- The formal R-series of the pushforward `μ.map X` of an a.e. measurable real random variable `X`
+equals the formal R-series of `X` under integration against `μ`. -/
+theorem rSeries_map {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
+    (hX : AEMeasurable X μ) :
+    (μ.map X).rSeries = TauCeti.rSeries (fun f : Ω → ℝ => ∫ ω, f ω ∂μ) X := by
+  rw [rSeries_def]
+  exact TauCeti.rSeries_congr _ _ (TauCeti.momentSeries_integral_map hX)
+
+/-- The `n`-th free cumulant of the pushforward `μ.map X` of an a.e. measurable real random
+variable `X` equals the `n`-th word free cumulant of `X` under integration against `μ`. -/
+theorem freeCumulant_map {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
+    (hX : AEMeasurable X μ) (n : ℕ) :
+    (μ.map X).freeCumulant n =
+      TauCeti.freeCumulant (fun f : Ω → ℝ => ∫ ω, f ω ∂μ) (fun _ : Fin n => X) univ := by
+  rw [freeCumulant_eq_coeff_freeCumulantSeries, TauCeti.freeCumulantSeries_integral_map hX,
+    TauCeti.coeff_freeCumulantSeries]
 
 end MeasureTheory.Measure
 
@@ -294,34 +338,23 @@ Under `x ↦ a + b * x`, `R_{μ.map (a + b * ·)}(z) = b • rescale b R_μ(z) +
 theorem rSeries_map_affine {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : IsCompact μ.support) (a b : ℝ) :
     (μ.map fun x => a + b * x).rSeries = b • PowerSeries.rescale b μ.rSeries + PowerSeries.C a := by
-  have : CompactSpace μ.support := isCompact_iff_compactSpace.mp hμ
-  let ν : Measure μ.support := μ.comap ((↑) : μ.support → ℝ)
-  let φ : C(μ.support, ℂ) →ₚ[ℂ] ℂ := ContinuousMap.integralPositiveLinearMap ν
-  let x : C(μ.support, ℂ) :=
-    (ContinuousMap.restrict μ.support (ContinuousMap.id ℝ)).realToRCLike ℂ
-  have hφ : φ 1 = 1 :=
-    ContinuousMap.integralPositiveLinearMap_comap_subtypeVal_one Measure.measure_compl_support
-  have hx_sa : IsSelfAdjoint x := ContinuousMap.isSelfAdjoint_realToRCLike ℂ
-  have haff_sa : IsSelfAdjoint (b • x + algebraMap ℝ C(μ.support, ℂ) a) :=
-    ((IsSelfAdjoint.all b).smul hx_sa).add (IsSelfAdjoint.algebraMap _ (.all a))
-  have hlaw_x : φ.law x = μ :=
-    PositiveLinearMap.law_integralPositiveLinearMap_comap_restrict_id Measure.measure_compl_support
-  have hlaw_aff : φ.law (b • x + algebraMap ℝ C(μ.support, ℂ) a) = μ.map fun t => a + b * t := by
-    refine (PositiveLinearMap.law_smul_add_algebraMap φ hx_sa b a).trans ?_
-    rw [hlaw_x]
-    congr 1; ext t; ring
+  obtain ⟨A, _, _, _, φ, x, hφ, hx, -, hlaw, -⟩ :=
+    TauCeti.exists_isFreelyIndependentElements_law_eq (fun _ : Unit => μ) fun _ => hμ
+  have haff : b • x () + algebraMap ℝ A a =
+      (b : ℂ) • x () + algebraMap ℂ A (a : ℂ) := by
+    rw [IsScalarTower.algebraMap_apply ℝ ℂ A a, Complex.coe_algebraMap, ← Complex.coe_smul]
+  have hlaw_aff : φ.law (b • x () + algebraMap ℝ A a) = μ.map fun t => a + b * t := by
+    simpa [hlaw (), add_comm (b * _)] using PositiveLinearMap.law_smul_add_algebraMap φ (hx ()) b a
+  have haff_sa : IsSelfAdjoint (b • x () + algebraMap ℝ A a) :=
+    ((IsSelfAdjoint.all b).smul (hx ())).add (IsSelfAdjoint.algebraMap A (.all a))
   apply PowerSeries.map_injective (Complex.ofRealHom : ℝ →+* ℂ) Complex.ofReal_injective
-  have h1 := φ.map_ofReal_rSeries_law hx_sa
+  have h1 := φ.map_ofReal_rSeries_law (hx ())
   have h2 := φ.map_ofReal_rSeries_law haff_sa
-  rw [hlaw_x] at h1
+  rw [hlaw ()] at h1
   rw [hlaw_aff] at h2
-  have haff : b • x + algebraMap ℝ C(μ.support, ℂ) a =
-      (b : ℂ) • x + algebraMap ℂ C(μ.support, ℂ) (a : ℂ) := by
-    rw [IsScalarTower.algebraMap_apply ℝ ℂ C(μ.support, ℂ) a, Complex.coe_algebraMap,
-      ← Complex.coe_smul]
   rw [h2, haff, ← PositiveLinearMap.coe_toLinearMap φ,
-    TauCeti.rSeries_add_algebraMap (φ := φ.toLinearMap) hφ ((b : ℂ) • x) (a : ℂ),
-    TauCeti.rSeries_smul φ.toLinearMap (b : ℂ) x, PositiveLinearMap.coe_toLinearMap, ← h1]
+    TauCeti.rSeries_add_algebraMap (φ := φ.toLinearMap) hφ ((b : ℂ) • x ()) (a : ℂ),
+    TauCeti.rSeries_smul φ.toLinearMap (b : ℂ) (x ()), PositiveLinearMap.coe_toLinearMap, ← h1]
   simp only [← Complex.ofRealHom_eq_coe, PowerSeries.rescale_map, Algebra.smul_def,
     PowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, map_add, map_mul,
     PowerSeries.map_C]
@@ -342,7 +375,7 @@ theorem freeCumulant_map_affine {μ : Measure ℝ} [IsProbabilityMeasure μ]
   rcases n with _ | _ | k
   · omega
   · omega
-  · rw [freeCumulant_succ_eq_coeff_rSeries, rSeries_map_affine hμ a b]
+  · rw [← coeff_rSeries, rSeries_map_affine hμ a b]
     simp [PowerSeries.coeff_succ_C, pow_succ', mul_assoc]
 
 end MeasureTheory.Measure

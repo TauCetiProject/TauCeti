@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.FreeProbability.FreeProduct.Reduced
 public import TauCeti.Probability.FreeProbability.Law.Basic
 public import TauCeti.Probability.FreeProbability.WeakClosure
+import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Restrict
@@ -61,6 +62,7 @@ states.
   `TauCeti.FreeLawRealization.state_mul_comm`: cyclicity, density, uniqueness, freeness, laws,
   spectra, and traciality in `algebra μ`.
 * `TauCeti.FreeLawRealization.vonNeumannAlgebra_eq_adjoin`,
+  `TauCeti.FreeLawRealization.image_ofCLM_vonNeumannAlgebra_eq_closure`,
   `TauCeti.FreeLawRealization.vonNeumannAlgebra_eq_adjoin_range_vonNeumannGenerator`,
   `TauCeti.FreeLawRealization.isFreelyIndependentElements_vonNeumannGenerator`,
   `TauCeti.FreeLawRealization.isFreelyIndependent_vonNeumannAlgebra_adjoin_vonNeumannGenerator`,
@@ -347,8 +349,7 @@ theorem factor_realToRCLike_eq_cfcHom (i : ι) (f : C((μ i).support, ℝ)) :
   simp only [ContinuousMap.comp_apply, ContinuousMap.realToRCLike_apply, ContinuousMap.coe_mk,
     Complex.coe_algebraMap]
   exact congrArg (fun y : (μ i).support => ((f y : ℝ) : ℂ))
-    (Subtype.ext ((coe_spectrumHomeomorphSupport μ i x).trans (by
-      simp only [Homeomorph.setCongr_apply, Subtype.coe_mk, Subtype.map, Complex.reCLM_apply])))
+    (Subtype.ext ((coe_spectrumHomeomorphSupport μ i x).trans rfl))
 
 /-- The canonical generators in `algebra μ` are freely independent for `state μ`. -/
 theorem isFreelyIndependentElements_generator :
@@ -399,20 +400,16 @@ theorem starAlgHom_ext {B : Type*} [Semiring B] [Algebra ℂ B] [Star B]
     (hf : Continuous f) (hg : Continuous g)
     (h : ∀ i, f (generator μ i) = g (generator μ i)) : f = g := by
   have heqOn :
-      Set.EqOn f g (StarAlgebra.adjoin ℂ (Set.range (generator μ)) : Set (algebra μ)) := by
-    have hle : (StarAlgebra.adjoin ℂ (Set.range (generator μ))).toSubalgebra ≤
-        AlgHom.equalizer f.toAlgHom g.toAlgHom := by
-      rw [StarAlgebra.adjoin_toSubalgebra]
-      refine Algebra.adjoin_le (Set.union_subset ?_ ?_)
-      · rintro _ ⟨i, rfl⟩
-        exact h i
-      · rintro x ⟨i, hi⟩
-        have hxi : generator μ i = x := by
-          simpa [(isSelfAdjoint_generator μ i).star_eq] using congrArg star hi
-        exact hxi ▸ h i
-    exact fun x hx => hle hx
+      Set.EqOn f.toAlgHom g.toAlgHom
+        ((StarAlgebra.adjoin ℂ (Set.range (generator μ))).toSubalgebra : Set (algebra μ)) := by
+    rw [StarAlgebra.adjoin_toSubalgebra, AlgHom.eqOn_adjoin_iff]
+    rintro x (⟨i, rfl⟩ | ⟨i, hi⟩)
+    · exact h i
+    · have hxi : x = generator μ i := by
+        simpa [(isSelfAdjoint_generator μ i).star_eq] using (congrArg star hi).symm
+      exact hxi ▸ h i
   refine DFunLike.ext f g fun x => heqOn.closure hf hg ?_
-  rw [← StarSubalgebra.topologicalClosure_coe,
+  rw [StarSubalgebra.coe_toSubalgebra, ← StarSubalgebra.topologicalClosure_coe,
     topologicalClosure_starAlgebra_adjoin_range_generator μ]
   trivial
 
@@ -455,6 +452,15 @@ theorem vonNeumannState_apply (T : vonNeumannAlgebra μ) :
     vonNeumannState μ (toVonNeumannAlgebra μ T) = state μ T := by
   rw [vonNeumannState_apply, coe_toVonNeumannAlgebra, vectorState_apply, state_apply]
 
+/-- `vonNeumannAlgebra μ` is the weak-operator closure of `algebra μ`. -/
+theorem image_ofCLM_vonNeumannAlgebra_eq_closure :
+    ContinuousLinearMapWOT.ofCLM ''
+        (vonNeumannAlgebra μ : Set (HilbertSpace μ →L[ℂ] HilbertSpace μ)) =
+      closure (ContinuousLinearMapWOT.ofCLM ''
+        (algebra μ : Set (HilbertSpace μ →L[ℂ] HilbertSpace μ))) := by
+  rw [vonNeumannAlgebra_eq_adjoin, VonNeumannAlgebra.image_ofCLM_adjoin_eq_closure,
+    StarAlgebra.adjoin_eq]
+
 /-- The vacuum state `vonNeumannState μ` is tracial on `vonNeumannAlgebra μ`. -/
 theorem vonNeumannState_mul_comm (x y : vonNeumannAlgebra μ) :
     vonNeumannState μ (x * y) = vonNeumannState μ (y * x) := by
@@ -466,10 +472,8 @@ theorem vonNeumannState_mul_comm (x y : vonNeumannAlgebra μ) :
       vectorState_apply, state_apply, MulMemClass.coe_mul] using
       state_mul_comm μ ⟨A, hA⟩ ⟨B, hB⟩
   have hmem (z : vonNeumannAlgebra μ) :
-      ContinuousLinearMapWOT.ofCLM (z : HilbertSpace μ →L[ℂ] HilbertSpace μ) ∈ closure s := by
-    dsimp only [s]
-    rw [← StarAlgebra.adjoin_eq (algebra μ), ← VonNeumannAlgebra.image_ofCLM_adjoin_eq_closure]
-    exact ⟨z, z.property, rfl⟩
+      ContinuousLinearMapWOT.ofCLM (z : HilbertSpace μ →L[ℂ] HilbertSpace μ) ∈ closure s :=
+    image_ofCLM_vonNeumannAlgebra_eq_closure μ ▸ ⟨z, z.property, rfl⟩
   have hc := continuous_wot_vectorState μ
   simpa only [vonNeumannState_apply, MulMemClass.coe_mul, ContinuousLinearMapWOT.toCLM_mul,
     ContinuousLinearMapWOT.toCLM_ofCLM] using
@@ -510,12 +514,6 @@ theorem vonNeumannAlgebra_eq_adjoin_range_vonNeumannGenerator :
   · rintro _ ⟨i, rfl⟩
     exact VonNeumannAlgebra.subset_adjoin _ (generator μ i).property
 
-/-- Evaluating `vonNeumannState μ` on `vonNeumannGenerator μ i` agrees with `state μ` on
-`generator μ i`. -/
-@[simp] theorem vonNeumannState_vonNeumannGenerator (i : ι) :
-    vonNeumannState μ (vonNeumannGenerator μ i) = state μ (generator μ i) := by
-  exact vonNeumannState_toVonNeumannAlgebra μ (generator μ i)
-
 /-- Every canonical generator in `vonNeumannAlgebra μ` is selfadjoint. -/
 @[simp] theorem isSelfAdjoint_vonNeumannGenerator (i : ι) :
     IsSelfAdjoint (vonNeumannGenerator μ i) := by
@@ -530,11 +528,9 @@ theorem vonNeumannAlgebra_eq_adjoin_range_vonNeumannGenerator :
 /-- The real spectrum of `vonNeumannGenerator μ i` equals `(μ i).support`. -/
 @[simp] theorem spectrum_vonNeumannGenerator (i : ι) :
     spectrum ℝ (vonNeumannGenerator μ i) = (μ i).support :=
-  Set.Subset.antisymm
-    ((AlgHom.spectrum_apply_subset ((toVonNeumannAlgebra μ).toAlgHom.restrictScalars ℝ)
-      (generator μ i)).trans (spectrum_generator μ i).subset)
-    (law_vonNeumannGenerator μ i ▸
-      PositiveLinearMap.support_law_subset_spectrum (vonNeumannState μ) (vonNeumannGenerator μ i))
+  ((isSelfAdjoint_generator μ i).map_spectrum_real (toVonNeumannAlgebra μ)
+    (StarSubalgebra.inclusion_injective _)
+    (continuous_subtypeVal.subtype_mk _)).trans (spectrum_generator μ i)
 
 /-- The canonical generators in `vonNeumannAlgebra μ` are freely independent for
 `vonNeumannState μ`. -/

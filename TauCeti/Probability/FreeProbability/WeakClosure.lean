@@ -64,8 +64,8 @@ theorem isFreelyIndependent_weakOperatorClosure_iff
   let ψ := φ.comp e.toLinearMap
   have hψ : ψ 1 = 1 := by simp [ψ, hφ]
   have hcomp : ψ.comp e.symm.toAlgHom.toLinearMap = φ := by
-    ext T
-    simp [ψ]
+    rw [AlgEquiv.toAlgHom_toLinearMap, AlgEquiv.toLinearEquiv_symm]
+    exact e.toLinearEquiv.comp_symm_cancel_right φ
   rw [isFreelyIndependent_topologicalClosure_iff hψ hcont, isFreelyIndependent_map_iff, hcomp]
 
 end NormedSpace
@@ -108,7 +108,9 @@ theorem isFreelyIndependent_vonNeumannAlgebra_adjoin_iff
     SetLike.coe_injective <| by
       simp [← VonNeumannAlgebra.image_ofCLM_adjoin_eq_closure]
   have hcomp : (φ.comp (ContinuousLinearMapWOT.algEquiv ℂ).toLinearMap).comp
-      (ContinuousLinearMapWOT.algEquiv ℂ).symm.toAlgHom.toLinearMap = φ := by ext T; simp
+      (ContinuousLinearMapWOT.algEquiv ℂ).symm.toAlgHom.toLinearMap = φ := by
+    rw [AlgEquiv.toAlgHom_toLinearMap, AlgEquiv.toLinearEquiv_symm]
+    exact (ContinuousLinearMapWOT.algEquiv ℂ).toLinearEquiv.comp_symm_cancel_right φ
   rw [← isFreelyIndependent_weakOperatorClosure_iff
       (B := fun i => (StarAlgebra.adjoin ℂ (s i)).toSubalgebra) hφ hcont,
     hcl, isFreelyIndependent_map_iff, hcomp]
