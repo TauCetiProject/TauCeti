@@ -109,8 +109,7 @@ theorem antisymmetrizedClass_snoc_mul (n : ℕ) (a₀ x y : A) (a : Fin n → A)
     ((chainComplexXIso R A (n + 2)).inv h)
   simp only [ConcreteCategory.comp_apply, Iso.inv_hom_id_apply] at hd
   apply (chainComplexXIso R A (n + 1)).toLinearEquiv.injective
-  -- Identify each cycle with its underlying normalized chain.
-  change (chainComplexXIso R A (n + 1)).hom _ = (chainComplexXIso R A (n + 1)).hom _
+  rw [Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply]
   simp only [map_sub, map_add]
   rw [iCycles_antisymmetrizedCycle, iCycles_antisymmetrizedCycle, iCycles_antisymmetrizedCycle,
     hd, ModuleCat.ofHom_apply, ← hh, sub_sub]
