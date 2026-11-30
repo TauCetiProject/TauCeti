@@ -7,8 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.Algebra.Group.Equiv.Opposite
+import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 
 /-!
 # Inverse transpose on the general linear group
@@ -36,6 +38,9 @@ part of the pinned type-`A` graph automorphism.
 * `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections.
 * `TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq`: over a commutative star ring, an
   invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
+* `Matrix.conjTranspose_inv_mem_unitaryGroupOf` and `Matrix.inverseTranspose_mem_unitaryGroupOf`:
+  for `S * K = 1`, `g ∈ unitaryGroupOf S` implies `star g⁻¹ ∈ unitaryGroupOf K` and
+  `inverseTranspose g ∈ unitaryGroupOf Kᵀ`.
 
 ## Formalization source
 
@@ -143,3 +148,39 @@ theorem mem_unitarySubgroup_GL_iff_inverseTranspose_eq [CommRing A] [StarRing A]
   exact ⟨Units.inv_eq_of_mul_eq_one_right, fun h ↦ h ▸ Units.mul_inv g⟩
 
 end TauCeti
+
+namespace Matrix
+
+variable {R n : Type*} [CommSemiring R] [StarRing R] [Fintype n] [DecidableEq n]
+
+/-- If `S * K = 1` over a commutative star semiring, then `g ∈ unitaryGroupOf S` implies
+`star g⁻¹ ∈ unitaryGroupOf K` (i.e. `g⁻¹ * K * (g⁻¹)ᴴ = K`). -/
+theorem conjTranspose_inv_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 1)
+    {g : GL n R} (hg : g ∈ unitaryGroupOf S) :
+    star g⁻¹ ∈ unitaryGroupOf K := by
+  have hKS : K * S = 1 := mul_eq_one_comm.mp hSK
+  have h1 : star ((g⁻¹ : GL n R) : Matrix n n R) * S = S * g := by
+    have h := congrArg (star ((g⁻¹ : GL n R) : Matrix n n R) * ·) (mem_unitaryGroupOf_iff.mp hg)
+    simpa only [← Matrix.mul_assoc, ← star_mul, Units.mul_inv, star_one, Matrix.one_mul] using
+      h.symm
+  rw [mem_unitaryGroupOf_iff, Units.coe_star, star_star]
+  calc ((g⁻¹ : GL n R) : Matrix n n R) * K * star ((g⁻¹ : GL n R) : Matrix n n R)
+      = ((g⁻¹ : GL n R) : Matrix n n R) * K *
+          (star ((g⁻¹ : GL n R) : Matrix n n R) * S) * K := by
+        rw [Matrix.mul_assoc _ _ K, Matrix.mul_assoc _ S K, hSK, Matrix.mul_one]
+    _ = ((g⁻¹ : GL n R) : Matrix n n R) * (K * S) * g * K := by
+        rw [h1]; simp only [Matrix.mul_assoc]
+    _ = K := by rw [hKS, Matrix.mul_one, Units.inv_mul, Matrix.one_mul]
+
+/-- If `S * K = 1` over a commutative star semiring, then the inverse-transpose automorphism maps
+`unitaryGroupOf S` into `unitaryGroupOf Kᵀ`. -/
+theorem inverseTranspose_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 1)
+    {g : GL n R} (hg : g ∈ unitaryGroupOf S) :
+    GeneralLinearGroup.inverseTranspose g ∈ unitaryGroupOf Kᵀ := by
+  have h := mem_unitaryGroupOf_iff.mp (conjTranspose_inv_mem_unitaryGroupOf hSK hg)
+  rw [mem_unitaryGroupOf_iff, GeneralLinearGroup.coe_inverseTranspose, star_eq_conjTranspose,
+    conjTranspose_transpose_eq_transpose_conjTranspose, ← Matrix.transpose_mul,
+    ← Matrix.transpose_mul, ← Matrix.mul_assoc, ← star_eq_conjTranspose]
+  exact congrArg Matrix.transpose (by simpa only [Units.coe_star, star_star] using h)
+
+end Matrix
