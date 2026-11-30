@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Cover
+import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.Topology.Covering.Homeomorph
 import TauCeti.Topology.Covering.Proper
 
@@ -27,8 +28,11 @@ records them on the model:
   (`TauCeti.FiniteCartanMatrixModel.cartanInvolution_eq_self_iff`), and it is the only continuous
   lift of `h ↦ (hᵀ)⁻¹` fixing `K` pointwise
   (`TauCeti.FiniteCartanMatrixModel.eq_cartanInvolution`);
+* `TauCeti.FiniteCartanMatrixModel.coverExp`: the lift `exp~` of the exponential of `𝔭_H` along
+  `π`, the only continuous one with `exp~ 0 = 1` (`TauCeti.FiniteCartanMatrixModel.eq_coverExp`);
 * `TauCeti.FiniteCartanMatrixModel.cartanHomeomorph`: the global Cartan decomposition
-  `K × 𝔭_H ≃ₜ G`, `(k, X) ↦ k * exp~ X`;
+  `K × 𝔭_H ≃ₜ G`, `(k, X) ↦ k * exp~ X`, on which the Cartan automorphism is
+  `k * exp~ X ↦ k * (exp~ X)⁻¹`;
 * `π` is proper, since its fibres are cosets of the finite kernel
   (`TauCeti.FiniteCartanMatrixModel.isProperMap`), so `K` is compact
   (`TauCeti.FiniteCartanMatrixModel.isCompact_compactSubgroup`), and it is a maximal compact
@@ -44,6 +48,7 @@ identity (`TauCeti.FiniteCartanMatrixModel.ofSubgroup`).
 * `TauCeti.FiniteCartanMatrixModel`: a finite central covering of a closed transpose-stable
   subgroup of `GL(N, ℝ)` with finitely many components.
 * `TauCeti.FiniteCartanMatrixModel.compactSubgroup`: the preimage `K` of `H ∩ O(N)`.
+* `TauCeti.FiniteCartanMatrixModel.coverExp`: the lifted exponential `exp~ : 𝔭_H → G`.
 * `TauCeti.FiniteCartanMatrixModel.cartanInvolution`: the Cartan automorphism of `G`.
 * `TauCeti.FiniteCartanMatrixModel.cartanHomeomorph`: the Cartan decomposition `K × 𝔭_H ≃ₜ G`.
 
@@ -98,18 +103,11 @@ theorem mem_compactSubgroup_iff {g : G} :
 theorem continuous_π : Continuous M.π :=
   M.isCoveringMap.continuous
 
-/-- The fibres of `π` are finite: each is a coset of the finite kernel. -/
-theorem finite_preimage_singleton (h : M.H) : Finite (M.π ⁻¹' {h}) := by
-  obtain ⟨g₀, rfl⟩ := M.surjective h
-  have := M.finite_ker
-  refine Set.Finite.to_subtype (((M.π.ker : Set G).toFinite.image (g₀ * ·)).subset fun g hg ↦ ?_)
-  refine ⟨g₀⁻¹ * g, ?_, by simp⟩
-  rw [Set.mem_preimage, Set.mem_singleton_iff] at hg
-  simp [MonoidHom.mem_ker, hg]
-
-/-- The covering homomorphism of a model is a proper map. -/
+/-- The covering homomorphism of a model is a proper map: its fibres are finite, since the kernel
+is (`MonoidHom.finite_fiber`). -/
 theorem isProperMap : IsProperMap M.π :=
-  M.isCoveringMap.isProperMap M.finite_preimage_singleton
+  have := M.finite_ker
+  M.isCoveringMap.isProperMap M.π.finite_fiber
 
 /-- `K = π⁻¹(H ∩ O(N))` is compact. -/
 theorem isCompact_compactSubgroup : IsCompact (M.compactSubgroup : Set G) :=
@@ -123,6 +121,42 @@ theorem maximal_isCompact_compactSubgroup :
   Subgroup.maximal_isCompact_comap_unitarySubgroup_subgroupOf_of_isClosed M.isClosed M.star_mem
     M.finite_connectedComponents M.continuous_π M.surjective M.isCompact_compactSubgroup
 
+/-- The lift `exp~ : 𝔭_H → G` of the exponential `X ↦ exp X` of `𝔭_H` along `π`, normalized by
+`exp~ 0 = 1`. -/
+def coverExp : M.H.hermitianLieSubmodule → G :=
+  Subgroup.coverExpOfIsClosed M.isClosed M.star_mem M.finite_connectedComponents M.isCoveringMap
+
+/-- The lifted exponential is continuous. -/
+theorem continuous_coverExp : Continuous M.coverExp :=
+  Subgroup.continuous_coverExpOfIsClosed _ _ _ _
+
+/-- The lifted exponential sends `0` to `1`. -/
+@[simp]
+theorem coverExp_zero : M.coverExp 0 = 1 :=
+  Subgroup.coverExpOfIsClosed_zero _ _ _ _
+
+/-- The lifted exponential lies over `exp X`. -/
+@[simp]
+theorem map_coverExp (X : M.H.hermitianLieSubmodule) :
+    M.π (M.coverExp X) =
+      M.H.subgroupOfCartanHomeomorphOfIsClosed M.isClosed M.star_mem M.finite_connectedComponents
+        (1, X) :=
+  Subgroup.map_coverExpOfIsClosed _ _ _ _ X
+
+/-- The lifted exponential lies over `exp X`, as matrices. -/
+theorem val_map_coverExp (X : M.H.hermitianLieSubmodule) :
+    ((M.π (M.coverExp X) : GL (Fin M.N) ℝ) : Matrix (Fin M.N) (Fin M.N) ℝ) =
+      NormedSpace.exp (X : Matrix (Fin M.N) (Fin M.N) ℝ) :=
+  Subgroup.val_map_coverExpOfIsClosed _ _ _ _ X
+
+/-- **Uniqueness of the lifted exponential**: a continuous lift `ε` of `X ↦ exp X` along `π` with
+`ε 0 = 1` is `coverExp`. -/
+theorem eq_coverExp {ε : M.H.hermitianLieSubmodule → G} (hεc : Continuous ε) (hε₀ : ε 0 = 1)
+    (hε : ∀ X, ((M.π (ε X) : GL (Fin M.N) ℝ) : Matrix (Fin M.N) (Fin M.N) ℝ) =
+      NormedSpace.exp (X : Matrix (Fin M.N) (Fin M.N) ℝ)) :
+    ε = M.coverExp :=
+  Subgroup.eq_coverExpOfIsClosed _ _ _ _ hεc hε₀ hε
+
 variable [IsTopologicalGroup G]
 
 /-- **The Cartan decomposition of a model**: `(k, X) ↦ k * exp~ X` is a homeomorphism from
@@ -132,10 +166,27 @@ def cartanHomeomorph : M.compactSubgroup × M.H.hermitianLieSubmodule ≃ₜ G :
     M.isCoveringMap
 
 /-- The Cartan decomposition sends `(k, X)` to `k * exp~ X`. -/
+@[simp]
 theorem cartanHomeomorph_apply (p : M.compactSubgroup × M.H.hermitianLieSubmodule) :
-    M.cartanHomeomorph p = p.1 * Subgroup.coverExpOfIsClosed M.isClosed M.star_mem
-      M.finite_connectedComponents M.isCoveringMap p.2 :=
+    M.cartanHomeomorph p = p.1 * M.coverExp p.2 :=
   Subgroup.coverCartanHomeomorphOfIsClosed_apply _ _ _ _ p
+
+/-- The `𝔭_H`-coordinate of `g` in the Cartan decomposition is that of `π g`. -/
+@[simp]
+theorem cartanHomeomorph_symm_apply_snd (g : G) :
+    (M.cartanHomeomorph.symm g).2 =
+      ((M.H.subgroupOfCartanHomeomorphOfIsClosed M.isClosed M.star_mem
+        M.finite_connectedComponents).symm (M.π g)).2 :=
+  Subgroup.coverCartanHomeomorphOfIsClosed_symm_apply_snd _ _ _ _ g
+
+/-- The `K`-coordinate of `g` in the Cartan decomposition is `g * (exp~ X)⁻¹`, for `X` the
+`𝔭_H`-coordinate of `π g`. -/
+@[simp]
+theorem coe_cartanHomeomorph_symm_apply_fst (g : G) :
+    ((M.cartanHomeomorph.symm g).1 : G) =
+      g * (M.coverExp ((M.H.subgroupOfCartanHomeomorphOfIsClosed M.isClosed M.star_mem
+        M.finite_connectedComponents).symm (M.π g)).2)⁻¹ :=
+  Subgroup.coe_coverCartanHomeomorphOfIsClosed_symm_apply_fst _ _ _ _ g
 
 /-- **The Cartan automorphism of a model**: the continuous involutive automorphism of `G` lifting
 `h ↦ (hᵀ)⁻¹` and fixing `K` pointwise. -/
@@ -174,13 +225,22 @@ theorem cartanInvolution_symm : M.cartanInvolution.symm = M.cartanInvolution :=
 theorem continuous_cartanInvolution : Continuous M.cartanInvolution :=
   Subgroup.continuous_coverCartanInvolutionOfIsClosed _ _ _ _
 
+/-- The Cartan automorphism sends `k * exp~ X` to `k * (exp~ X)⁻¹`, for `k ∈ K`. -/
+@[simp]
+theorem cartanInvolution_mul_coverExp (k : M.compactSubgroup) (X : M.H.hermitianLieSubmodule) :
+    M.cartanInvolution (k * M.coverExp X) = k * (M.coverExp X)⁻¹ :=
+  Subgroup.coverCartanInvolutionOfIsClosed_mul_coverExpOfIsClosed _ _ _ _ k X
+
+/-- The Cartan automorphism sends `exp~ X` to `(exp~ X)⁻¹`. -/
+@[simp]
+theorem cartanInvolution_coverExp (X : M.H.hermitianLieSubmodule) :
+    M.cartanInvolution (M.coverExp X) = (M.coverExp X)⁻¹ :=
+  Subgroup.coverCartanInvolutionOfIsClosed_coverExpOfIsClosed _ _ _ _ X
+
 /-- The Cartan automorphism on the Cartan decomposition: `k * exp~ X ↦ k * (exp~ X)⁻¹`. -/
 theorem cartanInvolution_cartanHomeomorph (p : M.compactSubgroup × M.H.hermitianLieSubmodule) :
-    M.cartanInvolution (M.cartanHomeomorph p) =
-      p.1 * (Subgroup.coverExpOfIsClosed M.isClosed M.star_mem M.finite_connectedComponents
-        M.isCoveringMap p.2)⁻¹ := by
-  rw [cartanHomeomorph_apply]
-  exact Subgroup.coverCartanInvolutionOfIsClosed_mul_coverExpOfIsClosed _ _ _ _ p.1 p.2
+    M.cartanInvolution (M.cartanHomeomorph p) = p.1 * (M.coverExp p.2)⁻¹ := by
+  simp
 
 /-- **Uniqueness of the Cartan automorphism**: a continuous map `G → G` lifting `h ↦ (hᵀ)⁻¹` and
 fixing `K` pointwise is `cartanInvolution`. -/
