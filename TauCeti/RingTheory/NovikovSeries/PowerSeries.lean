@@ -47,8 +47,7 @@ orbit, where products over all orbits converge in the period topology.
 * `TauCeti.NovikovSeries.ofPowerSeries_monomial`, `TauCeti.NovikovSeries.ofPowerSeries_X`: the
   monomial `r Xⁿ` goes to `r e^(n • γ)`.
 * `TauCeti.NovikovSeries.coeff_ofPowerSeries_nsmul`,
-  `TauCeti.NovikovSeries.coeff_ofPowerSeries_of_forall_nsmul_ne`,
-  `TauCeti.NovikovSeries.coeff_ofPowerSeries_of_neg`: the coefficients of the image.
+  `TauCeti.NovikovSeries.coeff_ofPowerSeries_of_forall_nsmul_ne`: the coefficients of the image.
 * `TauCeti.NovikovSeries.ofPowerSeries_injective`: the series map is injective.
 * `TauCeti.NovikovSeries.mem_nonnegSubring_nat`, `TauCeti.NovikovSeries.mem_posIdeal_nat_iff`:
   every Novikov series on `ℕ` is nonnegative, and it lies in the positive ideal exactly when its
@@ -198,14 +197,6 @@ theorem coeff_ofPowerSeries_of_forall_nsmul_ne {h : H} (hh : ∀ n : ℕ, n • 
     (ofPowerSeries γ hγ f).coeff h = 0 := by
   rw [ofPowerSeries_apply]
   exact coeff_map_eq_zero_of_notMem_range _ _ _ _ fun ⟨n, hn⟩ => hh n hn
-
-/-- The image has zero coefficient at every exponent of negative period, since the multiples
-`n • γ` have periods `n • N γ ≥ 0`. -/
-theorem coeff_ofPowerSeries_of_neg {h : H} (hh : N h < 0) (f : R⟦X⟧) :
-    (ofPowerSeries γ hγ f).coeff h = 0 :=
-  coeff_ofPowerSeries_of_forall_nsmul_ne hγ (fun n hn ↦ hh.not_ge <| by
-    rw [← hn, map_nsmul]
-    exact nsmul_nonneg hγ.le n) f
 
 /-- The series map is injective: the image of a power series has its `n`-th coefficient at
 `n • γ`. -/

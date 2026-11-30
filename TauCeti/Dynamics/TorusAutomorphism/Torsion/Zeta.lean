@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.TorusAutomorphism
-public import TauCeti.Dynamics.TorusAutomorphism.TorsionLabel
+public import TauCeti.Dynamics.TorusAutomorphism.Torsion.Basic
 public import TauCeti.RingTheory.NovikovSeries.ExpLog
 public import TauCeti.RingTheory.NovikovSeries.OrbitZeta.FixedPoint
 import TauCeti.Dynamics.PeriodicPts.Finite
@@ -237,7 +237,7 @@ private theorem orbitLog_torsionLabel_eq :
       (fun h ↦ by have := congrArg Prod.snd h; simp [periodicLabel] at this; omega) _]
     rcases hn.lt_or_eq with hn | rfl
     · rw [finsum_eq_zero_of_forall_eq_zero fun c' ↦
-        coeff_ofPowerSeries_of_neg _ (by simpa using hn) _, mul_zero]
+        mem_nonnegSubring.1 (ofPowerSeries_mem_nonnegSubring _ _) _ (by simpa using hn), mul_zero]
     · rw [← Nat.cast_zero (R := ℤ), finsum_coeff_ofPowerSeries]
       simp
 
