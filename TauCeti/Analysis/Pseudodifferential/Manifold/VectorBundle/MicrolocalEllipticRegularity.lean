@@ -377,8 +377,9 @@ private theorem isMicrolocallySmoothAt_smulLeftDualCLM_of_sectionPseudodifferent
     ((OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff c hcd hcs hxc).not.2 hξ)
     (notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hPξ)
     (fun h ↦ notMem_characteristicSet_properAdjoint_map hP hcF ha hxc hΘχ hΦ ha' hPξ' <| by
-      -- The chart reading of `-ξ` is minus that of `ξ`: `map_neg`, then `neg_comp` by `rfl`.
-      rwa [← map_neg] at h)
+      rw [← map_neg] at h
+      exact ContinuousLinearMap.neg_comp ξ
+        (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x)) ▸ h)
     fun v ↦ by
       rw [← Distribution.isMicrolocallySmoothAt_restrictCLM_iff (Ω' := B) le_top hyB,
         restrictCLM_re_inner_quantizeDistribution_eq hP hcF ha hΘs hρ hΘ1 T hBt hB1 hΦ ha' hb
