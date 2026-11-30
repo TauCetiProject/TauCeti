@@ -41,13 +41,12 @@ theorem orthogonalBilin_topologicalClosure_topDualPairing_flip
       S.orthogonalBilin (topDualPairing 𝕜 V).flip := by
   refine le_antisymm (Submodule.orthogonalBilin_le S.le_topologicalClosure) (fun f hf ↦ ?_)
   simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply] at hf ⊢
-  have hker : (S : Set V) ⊆ f ⁻¹' {0} := hf
-  have hclosed : IsClosed (f ⁻¹' {0}) := isClosed_singleton.preimage f.continuous
-  have hclosure : (S.topologicalClosure : Set V) ⊆ f ⁻¹' {0} := by
-    rw [topologicalClosure_coe]
-    exact closure_minimal hker hclosed
-  simpa only [Set.subset_def, Set.mem_preimage, Set.mem_singleton_iff, SetLike.mem_coe]
-    using hclosure
+  have hker : S ≤ LinearMap.ker (f : V →ₗ[𝕜] 𝕜) := by
+    intro x hx
+    simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using hf x hx
+  intro x hx
+  simpa only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] using
+    S.topologicalClosure_minimal hker f.isClosed_ker hx
 
 variable {R R₁ R₂ M M₁ M₂ : Type*}
   [CommSemiring R] [CommSemiring R₁] [CommSemiring R₂]
