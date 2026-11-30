@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Region.Height.Basic
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Boundary heights of lozenge regions
@@ -42,12 +43,6 @@ variable {R : Set TriFace} {h h' : ℤ × ℤ → ℤ}
 
 namespace IsBoundaryHeight
 
-/-- Two functions agreeing on the boundary vertices of `R` are boundary heights together. -/
-theorem congr (hh : IsBoundaryHeight R h) (hhh' : Set.EqOn h h' (boundaryVertices R)) :
-    IsBoundaryHeight R h' := isBoundaryHeight_def.2 fun e he => by
-  rw [← hhh' (target_mem_boundaryVertices he), ← hhh' (v_mem_boundaryVertices he)]
-  exact hh.sub_eq he
-
 /-- Adding a constant to a boundary height gives a boundary height. -/
 theorem add_const (hh : IsBoundaryHeight R h) (a : ℤ) : IsBoundaryHeight R fun u => h u + a :=
   isBoundaryHeight_def.2 fun e he => by
@@ -71,11 +66,9 @@ theorem sub_eq_sub_of_adj (hh : IsBoundaryHeight R h) (hh' : IsBoundaryHeight R 
 component of the boundary graph. -/
 theorem sub_eq_sub_of_reachable (hh : IsBoundaryHeight R h) (hh' : IsBoundaryHeight R h')
     {u u' : boundaryVertices R} (huu' : (boundaryGraph R).Reachable u u') :
-    h u - h' u = h u' - h' u' := by
-  obtain ⟨p⟩ := huu'
-  induction p with
-  | nil => rfl
-  | cons hab _ ih => exact (hh.sub_eq_sub_of_adj hh' hab).trans ih
+    h u - h' u = h u' - h' u' :=
+  huu'.apply_eq_apply (f := fun u : boundaryVertices R => h u - h' u)
+    (fun _ _ hab => hh.sub_eq_sub_of_adj hh' hab)
 
 /-- **Uniqueness of boundary heights.** If the boundary graph of `R` is preconnected, two boundary
 heights of `R` agreeing at a boundary vertex `u₀` agree on all boundary vertices. By

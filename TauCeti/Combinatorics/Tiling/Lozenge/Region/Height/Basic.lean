@@ -235,6 +235,13 @@ theorem IsBoundaryHeight.sub_eq (hH : IsBoundaryHeight R H) {e : TriEdge}
     (he : e ∈ boundaryEdges R) : H e.target - H e.v = neutralIncrement e :=
   hH e he
 
+/-- Two functions agreeing on the boundary vertices of `R` are boundary heights together. -/
+theorem IsBoundaryHeight.congr (hH : IsBoundaryHeight R H)
+    (hHH' : Set.EqOn H H' (boundaryVertices R)) : IsBoundaryHeight R H' :=
+  isBoundaryHeight_def.2 fun e he => by
+    rw [← hHH' (target_mem_boundaryVertices he), ← hHH' (v_mem_boundaryVertices he)]
+    exact hH.sub_eq he
+
 /-- **Tilings are the heights with neutral boundary increments**: the free tiling of a height
 function on `R` is a tiling of `R` exactly when `H` is a boundary height of `R`, i.e. the increment
 of `H` along every boundary edge of `R` is the neutral one. -/
@@ -251,10 +258,8 @@ the boundary vertices and the free tiling of the first is a tiling of `R`, so is
 the second. -/
 theorem IsHeightFunctionOn.isTiling_tilingOfHeightOn_of_eqOn (hH : IsHeightFunctionOn R H)
     (hH' : IsHeightFunctionOn R H') (hM : IsTiling R (tilingOfHeightOn R H))
-    (hbd : Set.EqOn H H' (boundaryVertices R)) : IsTiling R (tilingOfHeightOn R H') := by
-  refine hH'.isTiling_tilingOfHeightOn_iff.2 fun e he => ?_
-  rw [← hbd (target_mem_boundaryVertices he), ← hbd (v_mem_boundaryVertices he)]
-  exact hH.isTiling_tilingOfHeightOn_iff.1 hM e he
+    (hbd : Set.EqOn H H' (boundaryVertices R)) : IsTiling R (tilingOfHeightOn R H') :=
+  hH'.isTiling_tilingOfHeightOn_iff.2 ((hH.isTiling_tilingOfHeightOn_iff.1 hM).congr hbd)
 
 /-- **Restriction commutes with heights**: the free tiling on a region `R` of the height function
 of a plane tiling `M` is the restriction `M ∩ E(R)`. That this height function is a height function
