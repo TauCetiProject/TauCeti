@@ -11,6 +11,7 @@ public import TauCeti.Topology.CWComplex.Classical.OpenCells
 public import TauCeti.Topology.VectorBundle.Contractible
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
+import TauCeti.Topology.CWComplex.Classical.FiberBundle
 import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.MetricSpace.Isometry.Basic
 import TauCeti.Topology.Separation.InvFunOn
@@ -42,22 +43,19 @@ orthonormal frame `φ` of `E` along the characteristic map `χ` of `j`
 (`TauCeti.discBundleCellFrame`): splitting the coordinates of `Fin (m + r) → ℝ` into base
 coordinates `y : Fin m → ℝ` and fibre coordinates `z : Fin r → ℝ`, it sends `(y, z)` to the vector
 `φ_y (σ z)` over `χ y` (`TauCeti.map_relCWComplexDiscBundle_apply`), where `σ`
-(`TauCeti.discBundleFibreCoord`) carries the unit ball of the sup norm on `Fin r → ℝ` radially onto
+(`TauCeti.discBundleFiberCoord`) carries the unit ball of the sup norm on `Fin r → ℝ` radially onto
 the unit ball of the Euclidean space of dimension `r` (`ContinuousLinearEquiv.unitBallHomeomorph`).
 The unit sphere of the sup norm on `Fin (m + r) → ℝ` is `(Sᵐ⁻¹ × Dʳ) ∪ (Dᵐ × Sʳ⁻¹)`, so the
 boundary of the cell lies in `D(E)|_∂j ∪ S(E)`.
 
 The inverse of the characteristic map is continuous on the open cell because the closed unit ball
-is compact and its boundary sphere is mapped outside the open cell. The weak topology comes from
-that of `C`, because the projection of the disc bundle onto the base is proper
-(`TauCeti.isProperMap_discBundle_proj`). Let `v` be a point outside a set `A` which meets every
-closed cell and the base in closed sets. The points of `A` over `π v` form a compact set, which
-has a neighbourhood `W` missing a neighbourhood of `v`; the projection of the rest of `A`, outside
-`W`, is closed in the weak topology of `C` and misses `π v`.
+is compact and its boundary sphere is mapped outside the open cell. Since the finite-dimensional
+model fibre `F` is locally compact, the weak topology on `D(E)|_C` comes directly from that of
+`(C, D)` via `FiberBundle.closed_preimage_proj`.
 
 ## Main definitions
 
-* `TauCeti.discBundleFibreCoord`, `TauCeti.discBundleCellFrame`: the radial fibre coordinate
+* `TauCeti.discBundleFiberCoord`, `TauCeti.discBundleCellFrame`: the radial fibre coordinate
   homeomorphism and chosen continuous orthonormal frame along a base cell.
 * `TauCeti.relCWComplexDiscBundle`: the relative CW structure on `D(E)|_C`, relative to
   `S(E)|_C ∪ D(E)|_D`.
@@ -110,14 +108,14 @@ variable (F) in
 /-- The radial identification of the sup-norm coordinates `Fin r → ℝ` of the fibre directions of a
 cell with the Euclidean space of dimension `r`. It matches the open unit balls, the closed unit
 balls and the unit spheres. -/
-def discBundleFibreCoord :
+def discBundleFiberCoord :
     (Fin (Module.finrank ℝ F) → ℝ) ≃ₜ EuclideanSpace ℝ (Fin (Module.finrank ℝ F)) :=
   (EuclideanSpace.equiv (Fin (Module.finrank ℝ F)) ℝ).symm.unitBallHomeomorph
 
-/-- Forward evaluation formula for `TauCeti.discBundleFibreCoord`: it rescales the Euclidean vector
+/-- Forward evaluation formula for `TauCeti.discBundleFiberCoord`: it rescales the Euclidean vector
 `WithLp.toLp 2 z` so that its Euclidean norm equals the sup norm `‖z‖`. -/
-theorem discBundleFibreCoord_apply (z : Fin (Module.finrank ℝ F) → ℝ) :
-    discBundleFibreCoord F z =
+theorem discBundleFiberCoord_apply (z : Fin (Module.finrank ℝ F) → ℝ) :
+    discBundleFiberCoord F z =
       (‖z‖ / ‖(WithLp.toLp 2 z : EuclideanSpace ℝ (Fin (Module.finrank ℝ F)))‖) •
         WithLp.toLp 2 z := by
   let L : (Fin (Module.finrank ℝ F) → ℝ) ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ F)) :=
@@ -127,20 +125,20 @@ theorem discBundleFibreCoord_apply (z : Fin (Module.finrank ℝ F) → ℝ) :
     congr 2
     ext r
     exact and_congr_right fun _ ↦ by rw [← map_smul, L.injective.mem_set_image]
-  rw [discBundleFibreCoord, ContinuousLinearEquiv.unitBallHomeomorph_apply, gaugeRescale_def,
+  rw [discBundleFiberCoord, ContinuousLinearEquiv.unitBallHomeomorph_apply, gaugeRescale_def,
     hgauge, gauge_closedBall zero_le_one, div_one]
-  rfl
+  simp
 
-/-- `TauCeti.discBundleFibreCoord` sends zero to zero. -/
+/-- `TauCeti.discBundleFiberCoord` sends zero to zero. -/
 @[simp]
-theorem discBundleFibreCoord_zero : discBundleFibreCoord F 0 = 0 := by
-  simp [discBundleFibreCoord_apply]
+theorem discBundleFiberCoord_zero : discBundleFiberCoord F 0 = 0 := by
+  simp [discBundleFiberCoord_apply]
 
-/-- Inverse evaluation formula for `TauCeti.discBundleFibreCoord`: it rescales `w.ofLp` so that its
+/-- Inverse evaluation formula for `TauCeti.discBundleFiberCoord`: it rescales `w.ofLp` so that its
 sup norm equals the Euclidean norm `‖w‖`. -/
-theorem discBundleFibreCoord_symm_apply (w : EuclideanSpace ℝ (Fin (Module.finrank ℝ F))) :
-    (discBundleFibreCoord F).symm w = (‖w‖ / ‖w.ofLp‖) • w.ofLp := by
-  rw [(discBundleFibreCoord F).symm_apply_eq, discBundleFibreCoord_apply]
+theorem discBundleFiberCoord_symm_apply (w : EuclideanSpace ℝ (Fin (Module.finrank ℝ F))) :
+    (discBundleFiberCoord F).symm w = (‖w‖ / ‖w.ofLp‖) • w.ofLp := by
+  rw [(discBundleFiberCoord F).symm_apply_eq, discBundleFiberCoord_apply]
   by_cases hw : w = 0
   · simp [hw]
   · have hwn : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw
@@ -159,87 +157,87 @@ theorem discBundleFibreCoord_symm_apply (w : EuclideanSpace ℝ (Fin (Module.fin
       field_simp [hwn, hofn]
     simp [hcoeff]
 
-/-- The inverse of `TauCeti.discBundleFibreCoord` sends zero to zero. -/
+/-- The inverse of `TauCeti.discBundleFiberCoord` sends zero to zero. -/
 @[simp]
-theorem discBundleFibreCoord_symm_zero : (discBundleFibreCoord F).symm 0 = 0 := by
-  simp [discBundleFibreCoord_symm_apply]
+theorem discBundleFiberCoord_symm_zero : (discBundleFiberCoord F).symm 0 = 0 := by
+  simp [discBundleFiberCoord_symm_apply]
 
-/-- `TauCeti.discBundleFibreCoord` carries the closed unit ball of the sup norm onto the closed
+/-- `TauCeti.discBundleFiberCoord` carries the closed unit ball of the sup norm onto the closed
 Euclidean unit ball. -/
 @[simp]
-theorem image_discBundleFibreCoord_closedBall :
-    discBundleFibreCoord F '' closedBall 0 1 = closedBall 0 1 :=
+theorem image_discBundleFiberCoord_closedBall :
+    discBundleFiberCoord F '' closedBall 0 1 = closedBall 0 1 :=
   ContinuousLinearEquiv.image_unitBallHomeomorph_closedBall _
 
-/-- `TauCeti.discBundleFibreCoord` carries the open unit ball of the sup norm onto the open
+/-- `TauCeti.discBundleFiberCoord` carries the open unit ball of the sup norm onto the open
 Euclidean unit ball. -/
 @[simp]
-theorem image_discBundleFibreCoord_ball :
-    discBundleFibreCoord F '' ball 0 1 = ball 0 1 :=
+theorem image_discBundleFiberCoord_ball :
+    discBundleFiberCoord F '' ball 0 1 = ball 0 1 :=
   ContinuousLinearEquiv.image_unitBallHomeomorph_ball _
 
-/-- `TauCeti.discBundleFibreCoord` carries the unit sphere of the sup norm onto the Euclidean unit
+/-- `TauCeti.discBundleFiberCoord` carries the unit sphere of the sup norm onto the Euclidean unit
 sphere. -/
 @[simp]
-theorem image_discBundleFibreCoord_sphere :
-    discBundleFibreCoord F '' sphere 0 1 = sphere 0 1 :=
+theorem image_discBundleFiberCoord_sphere :
+    discBundleFiberCoord F '' sphere 0 1 = sphere 0 1 :=
   ContinuousLinearEquiv.image_unitBallHomeomorph_sphere _
 
-/-- Preimage of the closed Euclidean unit ball under `TauCeti.discBundleFibreCoord`. -/
+/-- Preimage of the closed Euclidean unit ball under `TauCeti.discBundleFiberCoord`. -/
 @[simp]
-theorem preimage_discBundleFibreCoord_closedBall :
-    discBundleFibreCoord F ⁻¹' closedBall 0 1 = closedBall 0 1 := by
-  rw [← image_discBundleFibreCoord_closedBall, Homeomorph.preimage_image]
+theorem preimage_discBundleFiberCoord_closedBall :
+    discBundleFiberCoord F ⁻¹' closedBall 0 1 = closedBall 0 1 := by
+  rw [← image_discBundleFiberCoord_closedBall, Homeomorph.preimage_image]
 
-/-- Preimage of the open Euclidean unit ball under `TauCeti.discBundleFibreCoord`. -/
+/-- Preimage of the open Euclidean unit ball under `TauCeti.discBundleFiberCoord`. -/
 @[simp]
-theorem preimage_discBundleFibreCoord_ball :
-    discBundleFibreCoord F ⁻¹' ball 0 1 = ball 0 1 := by
-  rw [← image_discBundleFibreCoord_ball, Homeomorph.preimage_image]
+theorem preimage_discBundleFiberCoord_ball :
+    discBundleFiberCoord F ⁻¹' ball 0 1 = ball 0 1 := by
+  rw [← image_discBundleFiberCoord_ball, Homeomorph.preimage_image]
 
-/-- Preimage of the Euclidean unit sphere under `TauCeti.discBundleFibreCoord`. -/
+/-- Preimage of the Euclidean unit sphere under `TauCeti.discBundleFiberCoord`. -/
 @[simp]
-theorem preimage_discBundleFibreCoord_sphere :
-    discBundleFibreCoord F ⁻¹' sphere 0 1 = sphere 0 1 := by
-  rw [← image_discBundleFibreCoord_sphere, Homeomorph.preimage_image]
+theorem preimage_discBundleFiberCoord_sphere :
+    discBundleFiberCoord F ⁻¹' sphere 0 1 = sphere 0 1 := by
+  rw [← image_discBundleFiberCoord_sphere, Homeomorph.preimage_image]
 
-/-- `TauCeti.discBundleFibreCoord` preserves the closed unit ball (`‖z‖ ≤ 1`). -/
+/-- `TauCeti.discBundleFiberCoord` preserves the closed unit ball (`‖z‖ ≤ 1`). -/
 @[simp]
-theorem norm_discBundleFibreCoord_le_one_iff {z : Fin (Module.finrank ℝ F) → ℝ} :
-    ‖discBundleFibreCoord F z‖ ≤ 1 ↔ ‖z‖ ≤ 1 :=
+theorem norm_discBundleFiberCoord_le_one_iff {z : Fin (Module.finrank ℝ F) → ℝ} :
+    ‖discBundleFiberCoord F z‖ ≤ 1 ↔ ‖z‖ ≤ 1 :=
   ContinuousLinearEquiv.norm_unitBallHomeomorph_le_one_iff _
 
-/-- `TauCeti.discBundleFibreCoord` preserves the open unit ball (`‖z‖ < 1`). -/
+/-- `TauCeti.discBundleFiberCoord` preserves the open unit ball (`‖z‖ < 1`). -/
 @[simp]
-theorem norm_discBundleFibreCoord_lt_one_iff {z : Fin (Module.finrank ℝ F) → ℝ} :
-    ‖discBundleFibreCoord F z‖ < 1 ↔ ‖z‖ < 1 :=
+theorem norm_discBundleFiberCoord_lt_one_iff {z : Fin (Module.finrank ℝ F) → ℝ} :
+    ‖discBundleFiberCoord F z‖ < 1 ↔ ‖z‖ < 1 :=
   ContinuousLinearEquiv.norm_unitBallHomeomorph_lt_one_iff _
 
-/-- `TauCeti.discBundleFibreCoord` preserves the unit sphere (`‖z‖ = 1`). -/
+/-- `TauCeti.discBundleFiberCoord` preserves the unit sphere (`‖z‖ = 1`). -/
 @[simp]
-theorem norm_discBundleFibreCoord_eq_one_iff {z : Fin (Module.finrank ℝ F) → ℝ} :
-    ‖discBundleFibreCoord F z‖ = 1 ↔ ‖z‖ = 1 :=
+theorem norm_discBundleFiberCoord_eq_one_iff {z : Fin (Module.finrank ℝ F) → ℝ} :
+    ‖discBundleFiberCoord F z‖ = 1 ↔ ‖z‖ = 1 :=
   ContinuousLinearEquiv.norm_unitBallHomeomorph_eq_one_iff _
 
-/-- The inverse of `TauCeti.discBundleFibreCoord` preserves the closed unit ball (`‖w‖ ≤ 1`). -/
+/-- The inverse of `TauCeti.discBundleFiberCoord` preserves the closed unit ball (`‖w‖ ≤ 1`). -/
 @[simp]
-theorem norm_discBundleFibreCoord_symm_le_one_iff
+theorem norm_discBundleFiberCoord_symm_le_one_iff
     {w : EuclideanSpace ℝ (Fin (Module.finrank ℝ F))} :
-    ‖(discBundleFibreCoord F).symm w‖ ≤ 1 ↔ ‖w‖ ≤ 1 :=
+    ‖(discBundleFiberCoord F).symm w‖ ≤ 1 ↔ ‖w‖ ≤ 1 :=
   ContinuousLinearEquiv.norm_unitBallHomeomorph_symm_le_one_iff _
 
-/-- The inverse of `TauCeti.discBundleFibreCoord` preserves the open unit ball (`‖w‖ < 1`). -/
+/-- The inverse of `TauCeti.discBundleFiberCoord` preserves the open unit ball (`‖w‖ < 1`). -/
 @[simp]
-theorem norm_discBundleFibreCoord_symm_lt_one_iff
+theorem norm_discBundleFiberCoord_symm_lt_one_iff
     {w : EuclideanSpace ℝ (Fin (Module.finrank ℝ F))} :
-    ‖(discBundleFibreCoord F).symm w‖ < 1 ↔ ‖w‖ < 1 :=
+    ‖(discBundleFiberCoord F).symm w‖ < 1 ↔ ‖w‖ < 1 :=
   ContinuousLinearEquiv.norm_unitBallHomeomorph_symm_lt_one_iff _
 
-/-- The inverse of `TauCeti.discBundleFibreCoord` preserves the unit sphere (`‖w‖ = 1`). -/
+/-- The inverse of `TauCeti.discBundleFiberCoord` preserves the unit sphere (`‖w‖ = 1`). -/
 @[simp]
-theorem norm_discBundleFibreCoord_symm_eq_one_iff
+theorem norm_discBundleFiberCoord_symm_eq_one_iff
     {w : EuclideanSpace ℝ (Fin (Module.finrank ℝ F))} :
-    ‖(discBundleFibreCoord F).symm w‖ = 1 ↔ ‖w‖ = 1 :=
+    ‖(discBundleFiberCoord F).symm w‖ = 1 ↔ ‖w‖ = 1 :=
   ContinuousLinearEquiv.norm_unitBallHomeomorph_symm_eq_one_iff _
 
 /-- The splitting of the coordinates of an `n`-cell of the disc bundle into the coordinates of the
@@ -271,14 +269,14 @@ the frame `discBundleCellFrame` over the base point. -/
 private def discCellFun {n : ℕ} (c : DiscCell F C n) (x : Fin n → ℝ) : TotalSpace F E :=
   ⟨(discBundleCellFrame F E c.2 (cellSplit c x).1).proj,
     (discBundleCellFrame F E c.2 (cellSplit c x).1).frame
-      (discBundleFibreCoord F (cellSplit c x).2)⟩
+      (discBundleFiberCoord F (cellSplit c x).2)⟩
 
 private theorem continuous_discCellFun {n : ℕ} (c : DiscCell F C n) :
     Continuous (discCellFun (E := E) c) :=
   OrthonormalFrameBundle.continuous_totalSpaceMk_frame_apply.comp
     (((discBundleCellFrame F E c.2).continuous.comp
         (continuous_fst.comp (cellSplit c).continuous)).prodMk
-      ((discBundleFibreCoord F).continuous.comp (continuous_snd.comp (cellSplit c).continuous)))
+      ((discBundleFiberCoord F).continuous.comp (continuous_snd.comp (cellSplit c).continuous)))
 
 private theorem proj_discCellFun {n : ℕ} (c : DiscCell F C n) {x : Fin n → ℝ}
     (hx : x ∈ closedBall 0 1) :
@@ -288,14 +286,14 @@ private theorem proj_discCellFun {n : ℕ} (c : DiscCell F C n) {x : Fin n → �
       ((Fin.mem_closedBall_iff_appendIsometryOfEq_symm c.1.property).1 hx).1)
 
 private theorem norm_discCellFun {n : ℕ} (c : DiscCell F C n) (x : Fin n → ℝ) :
-    ‖(discCellFun (E := E) c x).snd‖ = ‖discBundleFibreCoord F (cellSplit c x).2‖ :=
+    ‖(discCellFun (E := E) c x).snd‖ = ‖discBundleFiberCoord F (cellSplit c x).2‖ :=
   (discBundleCellFrame F E c.2 (cellSplit c x).1).frame.norm_map _
 
 /-- A vector over the image of a point `y` of the closed unit ball under the characteristic map of
 `c.2` is the value of `discCellFun c` at a point with base coordinates `y`. -/
 private theorem exists_discCellFun_eq {n : ℕ} (c : DiscCell F C n) {y : Fin c.1.val → ℝ}
     (hy : y ∈ closedBall 0 1) {v : TotalSpace F E} (hv : v.proj = map c.1.val c.2 y) :
-    ∃ z, ‖discBundleFibreCoord F z‖ = ‖v.snd‖ ∧ discCellFun c ((cellSplit c).symm (y, z)) = v := by
+    ∃ z, ‖discBundleFiberCoord F z‖ = ‖v.snd‖ ∧ discCellFun c ((cellSplit c).symm (y, z)) = v := by
   have hp : v.proj = (discBundleCellFrame F E c.2 y).proj := by
     rw [proj_discBundleCellFrame, cellRetractMap_of_mem c.1.val c.2 hy, hv]
   -- Read `v` in the frame over `y`.
@@ -307,9 +305,9 @@ private theorem exists_discCellFun_eq {n : ℕ} (c : DiscCell F C n) {y : Fin c.
     obtain ⟨b, u⟩ := v
     obtain rfl : b = b' := hp
     exact ⟨φ.symm u, by simp, by simp⟩
-  refine ⟨(discBundleFibreCoord F).symm w, by rwa [Homeomorph.apply_symm_apply], ?_⟩
-  have hsplit : cellSplit c ((cellSplit c).symm (y, (discBundleFibreCoord F).symm w)) =
-      (y, (discBundleFibreCoord F).symm w) :=
+  refine ⟨(discBundleFiberCoord F).symm w, by rwa [Homeomorph.apply_symm_apply], ?_⟩
+  have hsplit : cellSplit c ((cellSplit c).symm (y, (discBundleFiberCoord F).symm w)) =
+      (y, (discBundleFiberCoord F).symm w) :=
     (cellSplit c).apply_symm_apply _
   unfold discCellFun
   rw [hsplit, Homeomorph.apply_symm_apply]
@@ -323,7 +321,7 @@ private theorem image_closedBall_discCellFun {n : ℕ} (c : DiscCell F C n) :
   · rintro ⟨x, hx, rfl⟩
     obtain ⟨h₁, h₂⟩ := (Fin.mem_closedBall_iff_appendIsometryOfEq_symm c.1.property).1 hx
     refine ⟨?_, ?_⟩
-    · rw [mem_discBundle, norm_discCellFun, norm_discBundleFibreCoord_le_one_iff]
+    · rw [mem_discBundle, norm_discCellFun, norm_discBundleFiberCoord_le_one_iff]
       exact mem_closedBall_zero_iff.1 h₂
     · rw [mem_preimage, proj_discCellFun c hx]
       exact mem_image_of_mem _ h₁
@@ -333,7 +331,7 @@ private theorem image_closedBall_discCellFun {n : ℕ} (c : DiscCell F C n) :
       (Fin.mem_closedBall_iff_appendIsometryOfEq_symm c.1.property).2 ?_, hzv⟩
     rw [IsometryEquiv.apply_symm_apply]
     exact ⟨hy, mem_closedBall_zero_iff.2
-      (norm_discBundleFibreCoord_le_one_iff.1 (hz ▸ mem_discBundle.1 hv))⟩
+      (norm_discBundleFiberCoord_le_one_iff.1 (hz ▸ mem_discBundle.1 hv))⟩
 
 private theorem image_ball_discCellFun {n : ℕ} (c : DiscCell F C n) :
     discCellFun (E := E) c '' ball 0 1 =
@@ -343,7 +341,7 @@ private theorem image_ball_discCellFun {n : ℕ} (c : DiscCell F C n) :
   · rintro ⟨x, hx, rfl⟩
     obtain ⟨h₁, h₂⟩ := (Fin.mem_ball_iff_appendIsometryOfEq_symm c.1.property).1 hx
     refine ⟨(norm_discCellFun c x).trans_lt
-      (norm_discBundleFibreCoord_lt_one_iff.2 (mem_ball_zero_iff.1 h₂)), ?_⟩
+      (norm_discBundleFiberCoord_lt_one_iff.2 (mem_ball_zero_iff.1 h₂)), ?_⟩
     rw [mem_preimage, proj_discCellFun c (ball_subset_closedBall hx)]
     exact mem_image_of_mem _ h₁
   · rintro ⟨hv, y, hy, hyv⟩
@@ -351,7 +349,7 @@ private theorem image_ball_discCellFun {n : ℕ} (c : DiscCell F C n) :
     refine ⟨(cellSplit c).symm (y, z), (Fin.mem_ball_iff_appendIsometryOfEq_symm c.1.property).2 ?_,
         hzv⟩
     rw [IsometryEquiv.apply_symm_apply]
-    exact ⟨hy, mem_ball_zero_iff.2 (norm_discBundleFibreCoord_lt_one_iff.1 (hz ▸ hv))⟩
+    exact ⟨hy, mem_ball_zero_iff.2 (norm_discBundleFiberCoord_lt_one_iff.1 (hz ▸ hv))⟩
 
 private theorem image_sphere_discCellFun {n : ℕ} (c : DiscCell F C n) :
     discCellFun (E := E) c '' sphere 0 1 =
@@ -369,7 +367,7 @@ private theorem image_sphere_discCellFun {n : ℕ} (c : DiscCell F C n) :
       rw [mem_preimage, proj_discCellFun c hx']
       exact mem_image_of_mem _ h₁
     · refine Or.inl ⟨?_, hv.2⟩
-      rw [mem_sphereBundle, norm_discCellFun, norm_discBundleFibreCoord_eq_one_iff]
+      rw [mem_sphereBundle, norm_discCellFun, norm_discBundleFiberCoord_eq_one_iff]
       exact mem_sphere_zero_iff_norm.1 h₂
   · rintro (⟨hv, y, hy, hyv⟩ | ⟨hv, y, hy, hyv⟩)
     · obtain ⟨z, hz, hzv⟩ := exists_discCellFun_eq c hy hyv.symm
@@ -377,13 +375,13 @@ private theorem image_sphere_discCellFun {n : ℕ} (c : DiscCell F C n) :
         (Fin.mem_sphere_iff_appendIsometryOfEq_symm c.1.property).2 (Or.inr ?_), hzv⟩
       rw [IsometryEquiv.apply_symm_apply]
       exact ⟨hy, mem_sphere_zero_iff_norm.2
-        (norm_discBundleFibreCoord_eq_one_iff.1 (hz ▸ mem_sphereBundle.1 hv))⟩
+        (norm_discBundleFiberCoord_eq_one_iff.1 (hz ▸ mem_sphereBundle.1 hv))⟩
     · obtain ⟨z, hz, hzv⟩ := exists_discCellFun_eq c (sphere_subset_closedBall hy) hyv.symm
       refine ⟨(cellSplit c).symm (y, z),
         (Fin.mem_sphere_iff_appendIsometryOfEq_symm c.1.property).2 (Or.inl ?_), hzv⟩
       rw [IsometryEquiv.apply_symm_apply]
       exact ⟨hy, mem_closedBall_zero_iff.2
-        (norm_discBundleFibreCoord_le_one_iff.1 (hz ▸ mem_discBundle.1 hv))⟩
+        (norm_discBundleFiberCoord_le_one_iff.1 (hz ▸ mem_discBundle.1 hv))⟩
 
 /-- The characteristic map of a cell of the disc bundle is injective on the open unit ball: the
 base coordinates are determined by the base point, since the characteristic map of `c.2` is
@@ -402,7 +400,7 @@ private theorem injOn_discCellFun {n : ℕ} (c : DiscCell F C n) :
   have h₂ : (cellSplit c x).2 = (cellSplit c x').2 := by
     unfold discCellFun at h
     rw [h₁] at h
-    exact (discBundleFibreCoord F).injective
+    exact (discBundleFiberCoord F).injective
       ((discBundleCellFrame F E c.2 _).frame.injective (TotalSpace.mk_inj.1 h))
   exact (cellSplit c).injective (Prod.ext h₁ h₂)
 
@@ -504,53 +502,6 @@ private theorem continuousOn_symm_discCellMap {n : ℕ} (c : DiscCell F C n) :
   rw [closedBall_sdiff_ball]
   exact disjoint_image_sphere_ball_discCellFun c
 
-/-- **The disc bundle over `C` has the weak topology.** A set `A` in the disc bundle over `C`
-which meets the part of the disc bundle over every closed cell of `C` and over `D` in a closed set
-is closed. -/
-private theorem isClosed_of_isClosed_inter_proj_preimage {A : Set (TotalSpace F E)}
-    (hA : A ⊆ discBundle F E ∩ TotalSpace.proj ⁻¹' C)
-    (hcell : ∀ m (j : cell C m), IsClosed (A ∩ TotalSpace.proj ⁻¹' closedCell m j))
-    (hD : IsClosed (A ∩ TotalSpace.proj ⁻¹' D)) : IsClosed A := by
-  have hproj := FiberBundle.continuous_proj F E
-  rw [← closure_subset_iff_isClosed]
-  intro v hv
-  by_contra hvA
-  -- The point `v` lies over the base or over a closed cell of `C`, over which `A` is closed.
-  have hvC : v.proj ∈ C := (closure_minimal hA
-    ((isClosed_discBundle F E).inter (RelCWComplex.isClosed.preimage hproj)) hv).2
-  obtain ⟨K, hK, hvK⟩ : ∃ K : Set B, IsClosed (A ∩ TotalSpace.proj ⁻¹' K) ∧ v.proj ∈ K := by
-    rw [← RelCWComplex.union (C := C), mem_union, mem_iUnion₂] at hvC
-    rcases hvC with hvD | ⟨m, j, hvj⟩
-    exacts [⟨D, hD, hvD⟩, ⟨_, hcell m j, hvj⟩]
-  -- So the points of `A` over `v.proj` form a compact set; separate it from `v`.
-  have hS : IsCompact (A ∩ TotalSpace.proj ⁻¹' {v.proj}) := by
-    refine (isCompact_discBundle_inter_proj_preimage_singleton ℝ F E v.proj).of_isClosed_subset ?_
-      fun a ha ↦ ⟨(hA ha.1).1, ha.2⟩
-    have hset : A ∩ TotalSpace.proj ⁻¹' K ∩ TotalSpace.proj ⁻¹' {v.proj} =
-        A ∩ TotalSpace.proj ⁻¹' {v.proj} := by
-      rw [inter_assoc, ← preimage_inter, inter_eq_right.2 (singleton_subset_iff.2 hvK)]
-    exact hset ▸ hK.inter (isClosed_singleton.preimage hproj)
-  obtain ⟨U, W, hU, hW, hvU, hSW, hUW⟩ := SeparatedNhds.of_isCompact_isCompact isCompact_singleton
-    hS (disjoint_singleton_left.2 fun h ↦ hvA h.1)
-  -- The projection of the part of `A` outside `W` is closed and misses `v.proj`.
-  have hT : IsClosed (TotalSpace.proj '' (A \ W)) := by
-    have hpiece {K : Set B} (hK : IsClosed (A ∩ TotalSpace.proj ⁻¹' K)) :
-        IsClosed (TotalSpace.proj '' (A \ W) ∩ K) := by
-      rw [← image_inter_preimage, ← inter_sdiff_right_comm]
-      exact isClosed_image_proj_of_subset_discBundle ℝ (hK.sdiff hW) fun a ha ↦ (hA ha.1.1).1
-    refine (RelCWComplex.closed C _ ?_).2 ⟨fun m j ↦ hpiece (hcell m j), hpiece hD⟩
-    rintro _ ⟨a, ha, rfl⟩
-    exact (hA ha.1).2
-  have hvT : v.proj ∉ TotalSpace.proj '' (A \ W) := by
-    rintro ⟨a, ⟨haA, haW⟩, hav⟩
-    exact haW (hSW ⟨haA, hav⟩)
-  -- A neighbourhood of `v` misses `A`.
-  obtain ⟨a, ⟨haU, haT⟩, haA⟩ := mem_closure_iff.1 hv _
-    (hU.inter (hT.isOpen_compl.preimage hproj)) ⟨hvU rfl, hvT⟩
-  by_cases haW : a ∈ W
-  · exact Set.disjoint_left.1 hUW haU haW
-  · exact haT ⟨a, ⟨haA, haW⟩, rfl⟩
-
 variable (F E C) in
 /-- **The disc bundle over a CW complex.** Let `E` be a real vector bundle of rank `r` over a
 Hausdorff space, with finite-dimensional model fibre and fibre inner products whose norm is
@@ -573,7 +524,8 @@ def relCWComplexDiscBundle :
   disjointBase' _ c := disjoint_discCellMap_base c
   mapsTo _ c := mapsTo_discCellMap c
   closed' A hA h := by
-    refine isClosed_of_isClosed_inter_proj_preimage hA (fun m j ↦ ?_) ?_
+    refine (FiberBundle.closed_preimage_proj E C A (hA.trans inter_subset_right)).2
+      ⟨fun m j ↦ ?_, ?_⟩
     · have hcell := h.1 (m + Module.finrank ℝ F) ⟨⟨m, rfl⟩, j⟩
       rwa [coe_discCellMap, image_closedBall_discCellFun, ← inter_assoc,
         inter_eq_left.2 fun a ha ↦ (hA ha).1] at hcell
@@ -616,13 +568,13 @@ private theorem coe_map_relCWComplexDiscBundle :
 
 /-- Explicit evaluation of the characteristic map of a cell of `relCWComplexDiscBundle` in terms of
 the chosen orthonormal frame `TauCeti.discBundleCellFrame` and radial fibre coordinate
-`TauCeti.discBundleFibreCoord`. -/
+`TauCeti.discBundleFiberCoord`. -/
 theorem map_relCWComplexDiscBundle_apply (x : Fin n → ℝ) :
     letI := relCWComplexDiscBundle F E C
     map n ((cellDiscBundleEquiv F E C n).symm c) x =
       ⟨(discBundleCellFrame F E c.2 ((Fin.appendIsometryOfEq c.1.property).symm x).1).proj,
         (discBundleCellFrame F E c.2 ((Fin.appendIsometryOfEq c.1.property).symm x).1).frame
-          (discBundleFibreCoord F ((Fin.appendIsometryOfEq c.1.property).symm x).2)⟩ := by
+          (discBundleFiberCoord F ((Fin.appendIsometryOfEq c.1.property).symm x).2)⟩ := by
   rw [coe_map_relCWComplexDiscBundle]
   rfl
 
@@ -672,6 +624,7 @@ theorem cellFrontier_relCWComplexDiscBundle :
   exact image_sphere_discCellFun c
 
 variable (F E C) in
+omit [∀ b, InnerProductSpace ℝ (E b)] [VectorBundle ℝ F E] in
 /-- **Weak topology of a unit disc bundle over a relative CW complex.** A subset `S` of the unit
 disc bundle over `C` is closed in `D(E)` if and only if its intersections with the preimages of
 every closed cell of `C` and of `D` are closed. -/
@@ -690,10 +643,10 @@ theorem closed_discBundleProj_preimage (S : Set (discBundle F E))
     simp only [mem_inter_iff, mem_image, mem_preimage, discBundleProj_apply]
     exact ⟨fun ⟨⟨w, hwS, hwv⟩, hvK⟩ ↦ ⟨w, ⟨hwS, hwv ▸ hvK⟩, hwv⟩,
       fun ⟨w, ⟨hwS, hwK⟩, hwv⟩ ↦ ⟨⟨w, hwS, hwv⟩, hwv ▸ hwK⟩⟩
-  refine hemb.isClosed_iff_image_isClosed.2 (isClosed_of_isClosed_inter_proj_preimage (C := C)
-    ?_ (fun m j ↦ ?_) ?_)
+  refine hemb.isClosed_iff_image_isClosed.2
+    ((FiberBundle.closed_preimage_proj E C (Subtype.val '' S) ?_).2 ⟨fun m j ↦ ?_, ?_⟩)
   · rintro _ ⟨v, hv, rfl⟩
-    exact ⟨v.property, by simpa only [mem_preimage, discBundleProj_apply] using hS hv⟩
+    simpa only [mem_preimage, discBundleProj_apply] using hS hv
   · rw [himg]
     exact hemb.isClosedMap _ (hcell m j)
   · rw [himg]
@@ -824,13 +777,13 @@ theorem coe_map_relCWComplexDiscBundleSphereBundle :
     Equiv.apply_symm_apply]
 
 /-- Explicit evaluation of a characteristic map of `relCWComplexDiscBundleSphereBundle` in terms
-of `TauCeti.discBundleCellFrame` and `TauCeti.discBundleFibreCoord`. -/
+of `TauCeti.discBundleCellFrame` and `TauCeti.discBundleFiberCoord`. -/
 theorem map_relCWComplexDiscBundleSphereBundle_apply (x : Fin n → ℝ) :
     letI := relCWComplexDiscBundleSphereBundle F E
     map n ((relCWComplexDiscBundleSphereBundleCellEquiv F E n).symm c) x =
       ⟨(discBundleCellFrame F E c.2 ((Fin.appendIsometryOfEq c.1.property).symm x).1).proj,
         (discBundleCellFrame F E c.2 ((Fin.appendIsometryOfEq c.1.property).symm x).1).frame
-          (discBundleFibreCoord F ((Fin.appendIsometryOfEq c.1.property).symm x).2)⟩ := by
+          (discBundleFiberCoord F ((Fin.appendIsometryOfEq c.1.property).symm x).2)⟩ := by
   let := relCWComplexDiscBundle F E (univ : Set B)
   rw [coe_map_relCWComplexDiscBundleSphereBundle]
   exact map_relCWComplexDiscBundle_apply c x
@@ -986,13 +939,13 @@ theorem coe_map_relCWComplexDiscBundleRel :
   rw [relCWComplexDiscBundleRelCellEquiv, Equiv.symm_trans_apply, Equiv.apply_symm_apply]
 
 /-- Explicit evaluation of a characteristic map of `relCWComplexDiscBundleRel` in terms of
-`TauCeti.discBundleCellFrame` and `TauCeti.discBundleFibreCoord`. -/
+`TauCeti.discBundleCellFrame` and `TauCeti.discBundleFiberCoord`. -/
 theorem map_relCWComplexDiscBundleRel_apply (x : Fin n → ℝ) :
     letI := relCWComplexDiscBundleRel F E A
     map n ((relCWComplexDiscBundleRelCellEquiv F E A n).symm c) x =
       ⟨(discBundleCellFrame F E c.2 ((Fin.appendIsometryOfEq c.1.property).symm x).1).proj,
         (discBundleCellFrame F E c.2 ((Fin.appendIsometryOfEq c.1.property).symm x).1).frame
-          (discBundleFibreCoord F ((Fin.appendIsometryOfEq c.1.property).symm x).2)⟩ := by
+          (discBundleFiberCoord F ((Fin.appendIsometryOfEq c.1.property).symm x).2)⟩ := by
   let := relCWComplexDiscBundle F E (univ : Set B)
   rw [coe_map_relCWComplexDiscBundleRel]
   exact map_relCWComplexDiscBundle_apply c x

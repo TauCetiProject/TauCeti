@@ -584,6 +584,13 @@ private lemma uliftAdjunctionInl_apply (x : C) :
         (TopCat.ofHom (liftedBaseMap a)) ((Homeomorph.Set.ulift.{v, u} C).symm x) :=
   rfl
 
+private lemma uliftAdjunctionInr_apply (z : Z) :
+    uliftAdjunctionInr C a z =
+      letI := RelCWComplex.ulift.{v, u} (C := C)
+      pushout.inr (relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{v, u} X)))
+        (TopCat.ofHom (liftedBaseMap a)) ((Homeomorph.ulift.{u, v} (X := Z)).symm z) :=
+  rfl
+
 /-- On the base `D`, `uliftAdjunctionInl` agrees with `uliftAdjunctionInr ∘ a`. -/
 theorem uliftAdjunctionInl_eq_inr (d : D) :
     uliftAdjunctionInl C a ⟨d.val, base_subset_complex d.property⟩ =
@@ -775,7 +782,21 @@ theorem isClosed_iff_uliftAdjunctionSpace (s : Set (uliftAdjunctionSpace C a)) :
   refine (TauCeti.TopCat.isClosed_iff_of_isPushout sq s).trans ?_
   rw [← (Homeomorph.Set.ulift.{v, u} C).symm.isClosed_preimage,
     ← (Homeomorph.ulift.{u, v} (X := Z)).symm.isClosed_preimage]
-  rfl
+  have hinl :
+      (Homeomorph.Set.ulift.{v, u} C).symm ⁻¹'
+          (pushout.inl (relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{v, u} X)))
+            (TopCat.ofHom (liftedBaseMap a)) ⁻¹' s) =
+        uliftAdjunctionInl C a ⁻¹' s := by
+    ext x
+    exact iff_of_eq (congrArg (· ∈ s) (uliftAdjunctionInl_apply C a x).symm)
+  have hinr :
+      (Homeomorph.ulift.{u, v} (X := Z)).symm ⁻¹'
+          (pushout.inr (relCWBaseInclusion (ULift.down ⁻¹' C : Set (ULift.{v, u} X)))
+            (TopCat.ofHom (liftedBaseMap a)) ⁻¹' s) =
+        uliftAdjunctionInr C a ⁻¹' s := by
+    ext z
+    exact iff_of_eq (congrArg (· ∈ s) (uliftAdjunctionInr_apply C a z).symm)
+  rw [hinl, hinr]
 
 /-- The canonical map `Z → uliftAdjunctionSpace C a` is a closed embedding. -/
 theorem isClosedEmbedding_uliftAdjunctionInr [T2Space X] :
