@@ -381,18 +381,22 @@ namespace TauCeti
 the Taylor series of `deriv f` at `a`. -/
 @[simp]
 theorem derivative_taylorSeries {B : Type*} [NormedCommRing B] [NormedAlgebra 𝕜 B]
-    [CompleteSpace B] [CharZero 𝕜] {f : 𝕜 → B} (hf : AnalyticAt 𝕜 f a) :
+    [CompleteSpace B] {f : 𝕜 → B} (hf : AnalyticAt 𝕜 f a) :
     PowerSeries.derivative (taylorSeries f a) = taylorSeries (deriv f) a := by
+  obtain ⟨p, r, hp⟩ := hf
+  have hderiv : HasFPowerSeriesAt (deriv f)
+      ((ContinuousLinearMap.apply 𝕜 B (1 : 𝕜)).compFormalMultilinearSeries p.derivSeries) a :=
+    ((ContinuousLinearMap.apply 𝕜 B (1 : 𝕜)).comp_hasFPowerSeriesOnBall hp.fderiv).hasFPowerSeriesAt
   ext n
-  have hfac : ((n + 1 : ℕ) : 𝕜) * ((n + 1).factorial : 𝕜)⁻¹ = (n.factorial : 𝕜)⁻¹ := by
-    have hsucc : ((n + 1 : ℕ) : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
-    rw [Nat.factorial_succ, Nat.cast_mul, mul_inv, mul_inv_cancel_left₀ hsucc]
-  have hmul (x : B) : x * ((n : B) + 1) = ((n + 1 : ℕ) : 𝕜) • x := by
-    rw [← Nat.cast_add_one, mul_comm x, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul 𝕜]
-  rw [PowerSeries.coeff_derivative, hmul,
-    hf.deriv.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv,
-    hf.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv, ← iteratedDeriv_succ',
-    smul_smul, hfac]
+  rw [PowerSeries.coeff_derivative, hp.hasFPowerSeriesAt.coeff_taylorSeries,
+    hderiv.coeff_taylorSeries]
+  have h1 : ((ContinuousLinearMap.apply 𝕜 B (1 : 𝕜)).compFormalMultilinearSeries
+      p.derivSeries).coeff n = (p.derivSeries.coeff n) 1 := by
+    simp only [FormalMultilinearSeries.coeff, ContinuousLinearMap.compFormalMultilinearSeries_apply,
+      ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
+      ContinuousLinearMap.apply_apply]
+  rw [h1, FormalMultilinearSeries.derivSeries_coeff_one, nsmul_eq_mul,
+    mul_comm ((n + 1 : ℕ) : B), Nat.cast_add, Nat.cast_one]
 
 /-- **Taylor series of a composition.** If `φ` is analytic at `a` and `F` is analytic at `φ a`,
 the Taylor series of `F ∘ φ` at `a` is obtained by substituting the Taylor series of `φ - φ a` at
