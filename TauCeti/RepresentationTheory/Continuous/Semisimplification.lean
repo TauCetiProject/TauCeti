@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.BrauerNesbitt
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 public import TauCeti.RepresentationTheory.Semisimplification
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
@@ -22,13 +21,13 @@ representation (`TauCeti.ContinuousRep.semisimplification`): each factor is a su
 on which the action stays jointly continuous.
 
 When `V` carries its module topology, so does `V^ss`
-(`TauCeti.isModuleTopology_semisimplification`): over a field every subspace is a retract, hence
-carries the module topology (`IsModuleTopology.submodule_of_divisionRing`), and quotients and
+(`TauCeti.instIsModuleTopologySemisimplification`): over a field every subspace is a retract,
+hence carries the module topology (`IsModuleTopology.instSubmodule`), and quotients and
 finite products preserve it. Then equivalences of the underlying representations are
 automatically continuous, and the statements about `V^ss` transfer to continuous representations:
-`V^ss ≅ V` exactly when `V` is semisimple, `(V^ss)^ss ≅ V^ss`, and **Brauer–Nesbitt**:
-`V^ss ≅ W^ss` as continuous representations exactly when every `g ∈ Γ` has the same
-characteristic polynomial on `V` and on `W`.
+`V^ss ≅ V` exactly when `V` is semisimple, and `(V^ss)^ss ≅ V^ss`. Brauer–Nesbitt for
+semisimplifications of continuous representations is in
+`TauCeti.RepresentationTheory.Continuous.BrauerNesbitt`.
 
 ## Main definitions
 
@@ -38,7 +37,8 @@ characteristic polynomial on `V` and on `W`.
 
 ## Main results
 
-* `TauCeti.isModuleTopology_semisimplification`: `V^ss` carries the module topology when `V` does.
+* `TauCeti.instIsModuleTopologySemisimplification`: `V^ss` carries the module topology when `V`
+  does.
 * `TauCeti.instIsTopologicalAddGroupSemisimplification`: `V^ss` is a topological additive group
   when `V` is.
 * `TauCeti.ContinuousRep.charpoly_semisimplification_apply`: `V^ss` and `V` have the same
@@ -46,8 +46,6 @@ characteristic polynomial on `V` and on `W`.
 * `TauCeti.ContinuousRep.nonempty_iso_semisimplification_iff`: `V^ss ≅ V` exactly when the
   underlying representation is semisimple.
 * `TauCeti.ContinuousRep.nonempty_iso_semisimplification_semisimplification`: `(V^ss)^ss ≅ V^ss`.
-* `TauCeti.ContinuousRep.nonempty_iso_semisimplification_iff_charpoly_eq`: Brauer–Nesbitt for
-  the semisimplifications of continuous representations.
 -/
 
 public section
@@ -56,9 +54,8 @@ open scoped MonoidAlgebra
 
 namespace TauCeti
 
-variable {Γ k V W : Type*} [Monoid Γ] [TopologicalSpace Γ] [Field k]
+variable {Γ k V : Type*} [Monoid Γ] [TopologicalSpace Γ] [Field k]
   [AddCommGroup V] [Module k V] [TopologicalSpace V]
-  [AddCommGroup W] [Module k W] [TopologicalSpace W]
 
 namespace ContinuousRep
 
@@ -86,7 +83,7 @@ theorem continuous_single_smul_subquotient [ContinuousAdd V] (ρ : ContinuousRep
 
 end ContinuousRep
 
-variable [FiniteDimensional k V] [FiniteDimensional k W]
+variable [FiniteDimensional k V]
 
 /-- The topology on the semisimplification `V^ss = ∏ᵢ Vᵢ₊₁/Vᵢ` of a representation on a
 topological space `V`: each `Vᵢ₊₁` has the subspace topology, each factor the quotient topology,
@@ -99,7 +96,7 @@ noncomputable instance instTopologicalSpaceSemisimplification (ρ : Representati
 /-- **The semisimplification carries the module topology** when `V` does: each subspace is a
 retract, and quotients and finite products of modules with the module topology have the module
 topology. -/
-instance isModuleTopology_semisimplification [TopologicalSpace k] [IsModuleTopology k V]
+instance instIsModuleTopologySemisimplification [TopologicalSpace k] [IsModuleTopology k V]
     (ρ : Representation k Γ V) : IsModuleTopology k (semisimplification k[Γ] ρ.asModule) := by
   let _ : TopologicalSpace ρ.asModule := ‹TopologicalSpace V›
   have _ : IsModuleTopology k ρ.asModule := ‹IsModuleTopology k V›
@@ -124,7 +121,7 @@ namespace ContinuousRep
 
 section ContinuousAdd
 
-variable [ContinuousAdd V] [ContinuousAdd W]
+variable [ContinuousAdd V]
 
 /-- **The semisimplification of a continuous representation**: the representation
 `Representation.semisimplification` on `V^ss = ∏ᵢ Vᵢ₊₁/Vᵢ` with the topology of
@@ -166,7 +163,7 @@ instance isSemisimpleRepresentation_semisimplification (ρ : ContinuousRep Γ k 
     ρ.semisimplification.toRepresentation.IsSemisimpleRepresentation :=
   ρ.toRepresentation.isSemisimpleRepresentation_semisimplification
 
-variable [TopologicalSpace k] [IsModuleTopology k V] [IsModuleTopology k W]
+variable [TopologicalSpace k] [IsModuleTopology k V]
 
 /-- **`V^ss ≅ V` exactly when `V` is semisimple**, as continuous representations of modules with
 their module topologies. -/
@@ -175,19 +172,6 @@ theorem nonempty_iso_semisimplification_iff (ρ : ContinuousRep Γ k V) :
   ⟨fun ⟨e⟩ ↦ ρ.toRepresentation.nonempty_equiv_semisimplification_iff.1
       ⟨e.toRepresentationEquiv⟩,
     fun h ↦ (ρ.toRepresentation.nonempty_equiv_semisimplification_iff.2 h).map Iso.ofEquiv⟩
-
-/-- **Brauer–Nesbitt for continuous representations.** Over any topological field, two continuous
-representations of a monoid on finite-dimensional spaces with their module topologies have
-isomorphic semisimplifications, as continuous representations, if and only if every element of
-the monoid has the same characteristic polynomial on both. -/
-theorem nonempty_iso_semisimplification_iff_charpoly_eq (ρ : ContinuousRep Γ k V)
-    (σ : ContinuousRep Γ k W) :
-    Nonempty (Iso ρ.semisimplification σ.semisimplification) ↔
-      ∀ g, (ρ g).charpoly = (σ g).charpoly :=
-  ⟨fun ⟨e⟩ ↦ (Representation.nonempty_equiv_semisimplification_iff_charpoly_eq _ _).1
-      ⟨e.toRepresentationEquiv⟩,
-    fun h ↦ ((Representation.nonempty_equiv_semisimplification_iff_charpoly_eq _ _).2 h).map
-      Iso.ofEquiv⟩
 
 end ContinuousAdd
 

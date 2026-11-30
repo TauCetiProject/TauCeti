@@ -51,7 +51,7 @@ topology for the subspace topology (`LinearMap.isStrictMap_of_isModuleTopology_r
 
 A submodule with a linear retraction carries the module topology as its subspace topology
 (`IsModuleTopology.submodule_of_retraction`); over a division ring every subspace does
-(`IsModuleTopology.submodule_of_divisionRing`).
+(`IsModuleTopology.instSubmodule`).
 
 Restriction of scalars along a finite algebra carrying the module topology preserves the
 module topology (`IsModuleTopology.restrictScalars`). No finiteness of the module is needed.
@@ -278,7 +278,7 @@ theorem submodule_of_retraction {R M : Type*} [Semiring R] [TopologicalSpace R]
 
 /-- **Subspaces carry the module topology.** Over a division ring, every subspace of a space with
 the module topology carries the module topology as its subspace topology, being a retract. -/
-instance submodule_of_divisionRing {K V : Type*} [DivisionRing K] [TopologicalSpace K]
+instance instSubmodule {K V : Type*} [DivisionRing K] [TopologicalSpace K]
     [AddCommGroup V] [Module K V] [TopologicalSpace V] [IsModuleTopology K V]
     (P : Submodule K V) : IsModuleTopology K P :=
   have ⟨p, hp⟩ := P.exists_isCompl
