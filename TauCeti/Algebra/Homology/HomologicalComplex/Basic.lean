@@ -57,6 +57,7 @@ sequence requires homology only in the two selected degrees.
 The exactness results additionally require homology of the cycle sequence itself.
 In an abelian category, the map from the opcycles in degree `i` to the cycles in degree `j` is an
 isomorphism when the complex is exact in both degrees (`HomologicalComplex.isIso_opcyclesToCycles`).
+More generally, the lemma holds in any balanced preadditive category with homology.
 For chain complexes indexed by the natural numbers, the identification of zero chains with
 cycles is natural (`ChainComplex.cycles₀Iso_inv_naturality`), and so is the passage from zero
 chains to zeroth homology (`ChainComplex.pOpcycles_comp_isoHomologyι₀_inv_comp_homologyMap`).
@@ -82,8 +83,9 @@ cycles of the mapped complex (`CategoryTheory.Functor.mapCyclesIso_hom_comp_map_
 (`CategoryTheory.Functor.mapCyclesIso_inv_comp_cyclesMap_comp_mapCyclesIso_hom_comp_map_iCycles`).
 Exactness of a mapped complex in degree `i` reduces to exactness of the mapped short complex
 `(K.sc i).map F` (`CategoryTheory.Functor.mapHomologicalComplex_obj_exactAt_iff`).
-A functor preserving homology sends an augmented cochain complex `F ⟶ K⁰ ⟶ K¹ ⟶ ⋯`, exact at
-`K⁰` and in positive degrees, to one with the same properties
+A functor preserving zero morphisms and the left and right homology of the relevant short
+complexes sends an augmented cochain complex `F ⟶ K⁰ ⟶ K¹ ⟶ ⋯`, exact at `K⁰` and in positive
+degrees, to one with the same properties
 (`CochainComplex.map_augmentation_comp_d`, `CochainComplex.map_augmentation_exact` and
 `CochainComplex.map_exactAt_succ`).
 Every morphism between acyclic complexes is a quasi-isomorphism
