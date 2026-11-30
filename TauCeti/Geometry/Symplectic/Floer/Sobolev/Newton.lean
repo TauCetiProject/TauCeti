@@ -69,12 +69,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
   {G' : ℝ × ℝ → V → V →L[ℝ] V}
 
-/-- The `t`-derivative of a map of the strip is measurable. -/
-private theorem aestronglyMeasurable_fderiv_apply_snd (w : ℝ × ℝ → V) :
-    AEStronglyMeasurable (fun z ↦ fderiv ℝ w z (0, 1)) stripMeasure := by
-  borelize V
-  exact (measurable_fderiv_apply_const ℝ w (0, 1)).aestronglyMeasurable
-
 /-- The Floer section around `w` at a weak solution `w + ξ` of the Floer equation is `-F(w)`. -/
 private theorem floerSection_ae_eq_neg_floerOperator_of_ae_floer (hp : 2 < p) (hpt : p ≠ ∞)
     (hJc : Continuous (Function.uncurry J))
@@ -91,7 +85,7 @@ private theorem floerSection_ae_eq_neg_floerOperator_of_ae_floer (hp : 2 < p) (h
     ω.floerSection (continuousValue p) J Ks Kt w ξ =ᵐ[stripMeasure]
       fun z ↦ -ω.floerOperator J Ks Kt w z := by
   filter_upwards [quasilinearSection_apply_ae (fst_ae_eq_continuousValue hp hpt) hJc hGc hw
-    (aestronglyMeasurable_fderiv_apply_snd w) hwB hJC hJL hGL ξ, hξ] with z h₁ h₂
+    (aestronglyMeasurable_fderiv_apply w) hwB hJC hJL hGL ξ, hξ] with z h₁ h₂
   rw [floerSection_def, h₁, floerOperator_eq_add_floerZerothOrder, ← sub_eq_zero, ← h₂]
   abel
 
@@ -118,7 +112,7 @@ private theorem ae_floer_add_of_toLp_add_quasilinearSection_eq_zero (hp : 2 < p)
   filter_upwards [h0, Lp.coeFn_add hF.toLp (quasilinearSection (continuousValue p) J
       (ω.floerZerothOrder J Ks Kt) w (fun z ↦ fderiv ℝ w z (0, 1)) ξ), hF.coeFn_toLp,
     quasilinearSection_apply_ae (fst_ae_eq_continuousValue hp hpt) hJc hGc hw
-      (aestronglyMeasurable_fderiv_apply_snd w) hwB hJC hJL hGL ξ] with z e₀ e₁ e₂ e₃
+      (aestronglyMeasurable_fderiv_apply w) hwB hJC hJL hGL ξ] with z e₀ e₁ e₂ e₃
   rw [e₁, Pi.add_apply, e₂, e₃, Pi.zero_apply, floerOperator_eq_add_floerZerothOrder] at e₀
   rw [← e₀]
   abel
@@ -157,7 +151,7 @@ theorem exists_mem_range_norm_le_ae_floer_add (hp : 2 < p) (hpt : p ≠ ∞)
             J z (w z + continuousValue p ξ z)
               (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2) +
           ω.floerZerothOrder J Ks Kt z (w z + continuousValue p ξ z) = 0 := by
-  have hb := aestronglyMeasurable_fderiv_apply_snd w
+  have hb := aestronglyMeasurable_fderiv_apply (μ := stripMeasure) w
   have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
     lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)
   have hGL (z : ℝ × ℝ) : LipschitzWith L (ω.floerZerothOrder J Ks Kt z) :=
@@ -221,7 +215,7 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add (hp : 2 < p) (hpt :
         hGL hηF).symm)
   have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_add_quasilinearSection_eq_zero
     (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw
-    (aestronglyMeasurable_fderiv_apply_snd w) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L Q
+    (aestronglyMeasurable_fderiv_apply w) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L Q
     (c := -ω.floerSection (continuousValue p) J Ks Kt w ξ)
     hξ hη (by rw [← floerSection_def]; exact neg_add_cancel _)
     (by rw [← floerSection_def, hS]; exact neg_add_cancel _)
@@ -270,7 +264,7 @@ theorem exists_norm_sub_le_ae_floer_add_and_sub_apply_eq (hp : 2 < p) (hpt : p �
   rw [← hD] at hQ hk ⊢
   obtain ⟨ξ, hξk, hξc, hξ⟩ := exists_norm_sub_le_add_quasilinearSection_eq_zero_and_sub_apply_eq
     (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw
-    (aestronglyMeasurable_fderiv_apply_snd w) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ (c := hF.toLp)
+    (aestronglyMeasurable_fderiv_apply w) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ (c := hF.toLp)
     hk hkκ hκρ (by rwa [Lp.norm_toLp])
   exact ⟨ξ, hξk, ae_floer_add_of_toLp_add_quasilinearSection_eq_zero hp hpt hJc hGc hw hwB hJC
     hJL hGL hF hξc, hξ⟩

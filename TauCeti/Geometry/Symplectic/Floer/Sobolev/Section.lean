@@ -183,7 +183,7 @@ theorem floerSection_zero (ω : SymplecticForm V) (e : X →L[ℝ] (ℝ × ℝ �
 
 /-- The `t`-derivative `∂t w` of any map `w` is measurable, which supplies the measurability of
 the coefficient `b = ∂t w` of the Floer section. -/
-private theorem aestronglyMeasurable_fderiv_apply (w : ℝ × ℝ → V) :
+theorem aestronglyMeasurable_fderiv_apply (w : ℝ × ℝ → V) :
     AEStronglyMeasurable (fun z ↦ fderiv ℝ w z (0, 1)) μ := by
   borelize V
   exact (measurable_fderiv_apply_const ℝ w (0, 1)).aestronglyMeasurable

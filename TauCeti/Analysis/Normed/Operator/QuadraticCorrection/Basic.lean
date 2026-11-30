@@ -488,7 +488,7 @@ theorem exists_norm_sub_le_add_add_eq_zero_and_sub_apply_eq [CompleteSpace E] (h
   have hT0 : ‖T 0‖ ≤ C * (‖e‖ + L / 2 * κ ^ 2) := by
     have hNk := hN k (mem_closedBall_zero_iff.2 (hkκ.trans ((le_add_of_nonneg_right hρ0).trans
       hδ))) 0 (mem_closedBall_self ((add_nonneg hκ hρ0).trans hδ))
-    rw [hN0, sub_zero, norm_zero, add_zero, sub_zero, mul_assoc] at hNk
+    simp only [hN0, sub_zero, norm_zero, add_zero, mul_assoc] at hNk
     calc ‖T 0‖ ≤ C * ‖e + N k‖ := by simpa only [hT, add_zero, norm_neg] using hQ (e + N k)
       _ ≤ C * (‖e‖ + L / 2 * κ ^ 2) := by
           grw [norm_add_le, hNk, ← sq, hkκ]
