@@ -13,6 +13,7 @@ import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
 import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stabilization
 import TauCeti.Algebra.Homology.Subobject
 import TauCeti.CategoryTheory.Subobject.Image
+import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
 # The boundary-side condition can fail for a filtration that is not exhaustive
@@ -95,14 +96,6 @@ abbrev spectralObject : SpectralObject (ModuleCat ℤ) EInt :=
 /-- The spectral sequence of the filtration `0 ⊆ K^0`. -/
 abbrev E := spectralObject.spectralSequence SpectralObject.coreE₂Cohomological
 
-/-- `H^m(a ≤ b) = 0` when the pieces `G_a` and `G_b` agree. -/
-private theorem isZero_H_of_eq {a b : ℤ} (hab : a ≤ b) (h : filtration a = filtration b) (m : ℤ) :
-    IsZero ((spectralObject.H m).obj (mk₁ (eIntHomOfLE hab))) := by
-  have := isIso_filtrationFunctor_map_of_eq filtration monotone_filtration (eIntHomOfLE hab)
-    (by rw [filtrationEInt_coe, filtrationEInt_coe, h])
-  exact ((acyclic_of_isZero _ (isZero_cokernel_of_epi _) m).isZero_homology).of_iso
-    (spectralObjectHIsoCokernel filtrationFunctor _ m)
-
 /-- `H^m(K) = 0`: `K` is contractible. -/
 theorem isZero_homology_complex (m : ℤ) : IsZero (complex.homology m) :=
   (exactAt_iff_isZero_homology _ _).1 ((mappingCone.homotopyToZeroOfId degreeZero).acyclic m)
@@ -153,11 +146,11 @@ theorem boundariesSubobject_eq_bot (r : ℤ) (hr : 2 ≤ r) :
   rw [spectralObject.boundariesSubobject_spectralSequence_eq_imageSubobject_δ
     SpectralObject.coreE₂Cohomological ((1 : ℤ), (-1 : ℤ)) r hr ((-1 : ℤ) : EInt) ((0 : ℤ) : EInt)
     ((r - 2 : ℤ) : EInt) rfl (by norm_num) (congrArg _ (by lia)) 0 (by norm_num)]
-  have hz := isZero_H_of_eq (by lia : (0 : ℤ) ≤ r - 2)
-    (by rw [filtration_of_nonneg le_rfl, filtration_of_nonneg (by lia)]) (0 - 1)
-  rw [imageSubobject, Subobject.mk_eq_bot_iff_zero, ← cancel_epi (factorThruImage _),
-    Limits.image.fac, comp_zero]
-  exact hz.eq_of_src _ _
+  have hz := isZero_spectralObject_H_of_eq filtration monotone_filtration
+    (eIntHomOfLE (by lia : (0 : ℤ) ≤ r - 2))
+    (by rw [filtrationEInt_coe, filtrationEInt_coe, filtration_of_nonneg le_rfl,
+      filtration_of_nonneg (by lia)]) (0 - 1)
+  exact (imageSubobject_eq_bot_iff _).2 (hz.eq_of_src _ _)
 
 /-- The boundary tower at `(1, -1)` has the least upper bound `⊥`. -/
 instance instHasInfiniteBoundariesAt : E.HasInfiniteBoundariesAt ((1 : ℤ), (-1 : ℤ)) :=
@@ -176,9 +169,8 @@ the next term `H^0(-1 ≤ ⊤)` of the exact sequence vanishing. -/
 theorem terminalBoundaries_eq_top : spectralObject.terminalBoundaries ((1 : ℤ), (-1 : ℤ)) = ⊤ := by
   rw [SpectralObject.terminalBoundaries_eq_imageSubobject, imageSubobject_eq_top_iff_epi,
     SpectralObject.terminalShortComplex_f]
-  refine @epi_comp _ _ _ _ _ _ ?_ _ inferInstance
-  exact (spectralObject.exact₁ _ _ (homOfLE (le_top : ((-1 : ℤ) : EInt) ≤ ⊤))
-    (Subsingleton.elim _ _) _ _).epi_f ((isZero_H_neg_one_top _).eq_of_tgt _ _)
+  exact epi_comp' ((spectralObject.exact₁ _ _ (homOfLE (le_top : ((-1 : ℤ) : EInt) ≤ ⊤))
+    (Subsingleton.elim _ _) _ _).epi_f ((isZero_H_neg_one_top _).eq_of_tgt _ _)) inferInstance
 
 /-- The initial page at `(1, -1)` is nonzero. -/
 theorem not_isZero_page_two : ¬ IsZero ((E.page 2).X ((1 : ℤ), (-1 : ℤ))) := fun h ↦
@@ -204,8 +196,10 @@ theorem cyclesSubobject_eq_top (r : ℤ) (hr : 2 ≤ r) :
     SpectralObject.coreE₂Cohomological ((1 : ℤ), (-1 : ℤ)) r hr ((1 - r : ℤ) : EInt)
     ((-1 : ℤ) : EInt) ((0 : ℤ) : EInt) (congrArg _ (by lia)) rfl (by norm_num) 0 (by norm_num)]
   convert kernelSubobject_zero using 2
-  exact (isZero_H_of_eq (by lia : 1 - r ≤ -1)
-    (by rw [filtration_of_neg (by lia), filtration_of_neg (by norm_num)]) (0 + 1)).eq_of_tgt _ _
+  exact (isZero_spectralObject_H_of_eq filtration monotone_filtration
+    (eIntHomOfLE (by lia : 1 - r ≤ -1))
+    (by rw [filtrationEInt_coe, filtrationEInt_coe, filtration_of_neg (by lia),
+      filtration_of_neg (by norm_num)]) (0 + 1)).eq_of_tgt _ _
 
 /-- The cycle tower at `(1, -1)` has the greatest lower bound `⊤`. -/
 instance instHasInfiniteCyclesAt : E.HasInfiniteCyclesAt ((1 : ℤ), (-1 : ℤ)) :=

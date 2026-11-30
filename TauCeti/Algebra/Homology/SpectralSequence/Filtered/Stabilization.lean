@@ -27,6 +27,8 @@ isomorphic to the limit object `E^{p+q}(⊥ ≤ q ≤ q + 1 ≤ ⊤)` as soon as
   vanishing of `H^m(F_a)` and `H^m(K / F_b)`;
   `CochainComplex.isZero_spectralObject_H_bot_of_isZero_X` derives the first from the vanishing of
   a stage in degree `m`.
+* `CochainComplex.isZero_spectralObject_H_of_eq`: the vanishing of `H^m(a ≤ b)` when the pieces
+  at `a` and `b` agree.
 * `CochainComplex.filtrationSpectralSequencePageXIsoEInfty`: identification of the page objects
   with `EInfty` under the two vanishing conditions; it is the epimorphism
   `spectralSequencePageXToEInfty` (`CochainComplex.filtrationSpectralSequencePageXIsoEInfty_hom`).
@@ -42,6 +44,16 @@ namespace CochainComplex
 
 variable {C : Type*} [Category* C] [Abelian C] {K : CochainComplex C ℤ} (F : ℤ → Subobject K)
   (hF : Monotone F)
+
+/-- `H^m(a ≤ b)` vanishes for the spectral object of a filtration when the pieces at `a` and `b`
+agree: the transition map is then an isomorphism, so its cokernel is zero. -/
+lemma isZero_spectralObject_H_of_eq {a b : EInt} (f : a ⟶ b)
+    (h : filtrationEInt F a = filtrationEInt F b) (m : ℤ) :
+    IsZero (((spectralObject (filtrationFunctor F hF)).H m).obj (mk₁ f)) := by
+  have := isIso_filtrationFunctor_map_of_eq F hF f h
+  exact IsZero.of_iso
+    (HomologicalComplex.acyclic_of_isZero _ (isZero_cokernel_of_epi _) m).isZero_homology
+    (spectralObjectHIsoCokernel _ f m)
 
 /-- `H^m(⊥ ≤ a)` vanishes for the spectral object of a filtration when `H^m(F_a)` does. -/
 lemma isZero_spectralObject_H_bot (a m : ℤ)
