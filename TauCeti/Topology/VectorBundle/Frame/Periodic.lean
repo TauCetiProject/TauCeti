@@ -113,6 +113,15 @@ theorem frameMonodromy_eq_refl_iff :
       ∀ v, TotalSpace.mk' F (γ 0) (φ 0 v) = TotalSpace.mk' F (γ 1) (φ 1 v) :=
   frameMonodromy_eq_iff hγ φ
 
+/-- **Change of frame.** If `ψ t = φ t ∘ A t` for automorphisms `A t` of the model fibre, the
+monodromy of `ψ` is the monodromy of `φ` conjugated by the change of frame,
+`(A 0)⁻¹ ∘ M ∘ A 1`. -/
+theorem frameMonodromy_eq_of_forall_eq_trans {ψ : ∀ t : I, F ≃L[𝕜] E (γ t)} {A : I → F ≃L[𝕜] F}
+    (hA : ∀ t, ψ t = (A t).trans (φ t)) :
+    frameMonodromy hγ ψ = ((A 1).trans (frameMonodromy hγ φ)).trans (A 0).symm := by
+  ext v
+  simp [frameMonodromy_apply, hA]
+
 end Monodromy
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -198,13 +207,12 @@ theorem exists_periodic_frame_iff_orientationCharacter_eq_one {ι : Type*} [Fint
   obtain ⟨δ, hδ, hδ₀, hδ₁, hδdet⟩ := ContinuousLinearMap.exists_contDiff_det_pos _ hM
   -- Each `δ t` has positive determinant, so it is an automorphism of `F`.
   let A (t : I) : F ≃L[ℝ] F := (δ t).toContinuousLinearEquivOfDetNeZero (hδdet t).ne'
-  refine ⟨fun t ↦ (A t).trans (φ t), ?_, fun v ↦ ?_⟩
+  refine ⟨fun t ↦ (A t).trans (φ t), ?_,
+    (frameMonodromy_eq_refl_iff hγ fun t ↦ (A t).trans (φ t)).1 ?_⟩
   · exact hφ.comp (continuous_fst.prodMk
       (((hδ.continuous.comp continuous_subtypeVal).comp continuous_fst).clm_apply continuous_snd))
-  · simp only [A, ContinuousLinearEquiv.trans_apply,
-      ContinuousLinearMap.toContinuousLinearEquivOfDetNeZero_apply, Set.Icc.coe_zero,
-      Set.Icc.coe_one, hδ₀, hδ₁, ContinuousLinearMap.id_apply, ContinuousLinearEquiv.coe_coe]
-    rw [← mk'_frameMonodromy hγ φ (M.symm v)]
-    simp [M]
+  · rw [frameMonodromy_eq_of_forall_eq_trans hγ φ fun _ ↦ rfl]
+    ext v
+    simp [A, hδ₀, hδ₁, M, ContinuousLinearEquiv.symm_apply_eq]
 
 end TauCeti
