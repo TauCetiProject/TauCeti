@@ -14,9 +14,10 @@ import Mathlib.Tactic.FinCases
 # A quantum cofactor contraction in characteristic two
 
 The upper-left matrix units in a three-dimensional matrix algebra act on the extra bottom
-row by the vector commutator law. At spectral parameter `0`, the signed cofactor contraction
-with a one-entry row tuple is a nonzero matrix unit. This example checks the spectral shift
-without a torsion-free coefficient hypothesis.
+row by the vector commutator law. At spectral parameter `0`, the left signed cofactor
+contraction with a one-entry row tuple is the nonzero matrix unit at `(2, 1)` over `ZMod 2`.
+The proof moves the vector to the right with `Matrix.sum_vector_mul_quantumMinor_eq`, which
+applies in characteristic two because it needs no torsion-free hypothesis.
 -/
 
 public section
