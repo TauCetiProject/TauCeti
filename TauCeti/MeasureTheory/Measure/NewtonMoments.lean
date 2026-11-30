@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Holder
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
 import TauCeti.Analysis.Polynomial.PrescribedPowerSums
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -57,12 +58,26 @@ lies in the disc of radius `2 (V + 1) R` (`TauCeti.norm_newtonCoeff_integral_pow
 `TauCeti.norm_le_of_mem_roots_newtonPolynomial_integral_pow_sub`). These bounds hold for every
 signed measure of bounded variation on the disc, before `P_σ` is known to describe its mass.
 
+The compact moment lemma extends to positive measures `μ` of mass `m` that are not carried by the
+disc but have small tails: if `‖w‖ᵐ` is integrable, the tails `∫_{‖w‖ > R} ‖w‖ᵏ dμ`, `k ≤ m`,
+and the Newton variance on the disc are small, then `μ` is close to the counting measure of the
+roots of its Newton polynomial
+(`TauCeti.exists_forall_abs_integral_sub_sum_roots_le_of_setIntegral_compl_le`). The proof moves
+the mass outside the disc to the origin. This changes the moments by at most the tails, the
+coefficients of the Newton polynomial by a proportional amount
+(`TauCeti.norm_coeff_newtonPolynomial_sub_le`), and its roots by a Hölder-small amount
+(Ostrowski's theorem `Polynomial.Monic.rel_roots_norm_sub_le`), and the compact moment lemma
+applies to the truncated measure. Densities of plane vortices dilated towards their zeros are of
+this kind.
+
 ## Main results
 
 * `TauCeti.exists_forall_abs_integral_sub_sum_roots_le`: the compact moment lemma, in the
   bounded-Lipschitz distance.
 * `TauCeti.exists_forall_norm_integral_sub_sum_roots_le`: the same against a fixed continuous
   test function.
+* `TauCeti.exists_forall_abs_integral_sub_sum_roots_le_of_setIntegral_compl_le`: the moment
+  lemma for positive measures with small tails outside the disc.
 * `TauCeti.norm_integral_pow_sub_le`: the moments of `σ` are bounded by `(μ(ℂ) + ν(ℂ)) Rᵏ`.
 * `TauCeti.norm_newtonCoeff_integral_pow_sub_le`,
   `TauCeti.norm_le_of_mem_roots_newtonPolynomial_integral_pow_sub`: the coefficients of `P_σ` and
@@ -439,5 +454,313 @@ theorem norm_le_of_mem_roots_newtonPolynomial_integral_pow_sub {μ ν : Measure 
     ‖z‖ ≤ 2 * ((μ.real univ + ν.real univ + 1) * R) :=
   norm_le_of_mem_roots_newtonPolynomial (by positivity) hR
     (fun k _ _ => norm_integral_pow_sub_le hμR hνR k) hz
+
+
+/-! ### Measures with small tails -/
+
+section Tail
+
+/-- The truncation `μ|_B + μ(Bᶜ) δ₀` of a measure `μ` to the closed disc `B` of radius `R`: the
+mass of `μ` outside `B` is moved to the origin. -/
+private def truncate (μ : Measure ℂ) (R : ℝ) : Measure ℂ :=
+  μ.restrict (closedBall 0 R) + (μ (closedBall 0 R)ᶜ).toNNReal • Measure.dirac 0
+
+private lemma isFiniteMeasure_truncate (μ : Measure ℂ) [IsFiniteMeasure μ] (R : ℝ) :
+    IsFiniteMeasure (truncate μ R) := by
+  unfold truncate
+  infer_instance
+
+/-- For `R ≥ 0` the truncation is carried by the closed disc of radius `R`. -/
+private lemma truncate_compl_closedBall {μ : Measure ℂ} {R : ℝ} (hR : 0 ≤ R) :
+    truncate μ R (closedBall 0 R)ᶜ = 0 := by
+  rw [truncate, FunLike.coe_add, Pi.add_apply,
+    Measure.restrict_apply measurableSet_closedBall.compl, compl_inter_self, measure_empty,
+    zero_add, FunLike.coe_smul, Pi.smul_apply,
+    Measure.dirac_apply' _ measurableSet_closedBall.compl,
+    indicator_of_notMem (by simpa using hR), smul_zero]
+
+/-- The integral of a continuous function against the truncation is its integral over the disc
+plus `μ(Bᶜ)` times its value at the origin. -/
+private lemma integral_truncate {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (μ : Measure ℂ) [IsFiniteMeasure μ] (R : ℝ) {φ : ℂ → E}
+    (hφ : Continuous φ) :
+    ∫ w, φ w ∂truncate μ R = ∫ w in closedBall 0 R, φ w ∂μ + μ.real (closedBall 0 R)ᶜ • φ 0 := by
+  rw [truncate, integral_add_measure
+    (hφ.continuousOn.integrableOn_compact (isCompact_closedBall 0 R))
+    ((integrable_dirac (by simp)).smul_measure_nnreal), integral_smul_nnreal_measure,
+    integral_dirac, NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal, measureReal_def]
+
+/-- For a function integrable against `μ`, the integrals against `μ` and its truncation differ by
+the integral outside the disc minus `μ(Bᶜ)` times the value at the origin. -/
+private lemma integral_sub_integral_truncate {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {μ : Measure ℂ} [IsFiniteMeasure μ] (R : ℝ) {φ : ℂ → E}
+    (hφ : Continuous φ) (hφi : Integrable φ μ) :
+    ∫ w, φ w ∂μ - ∫ w, φ w ∂truncate μ R =
+      ∫ w in (closedBall 0 R)ᶜ, φ w ∂μ - μ.real (closedBall 0 R)ᶜ • φ 0 := by
+  rw [integral_truncate μ R hφ, ← integral_add_compl measurableSet_closedBall hφi]
+  abel
+
+/-- The truncation has the mass of `μ`. -/
+private lemma measureReal_truncate_univ (μ : Measure ℂ) [IsFiniteMeasure μ] (R : ℝ) :
+    (truncate μ R).real univ = μ.real univ := by
+  have h := integral_truncate μ R (φ := fun _ ↦ (1 : ℝ)) continuous_const
+  simp only [integral_const, smul_eq_mul, mul_one] at h
+  rw [h, measureReal_restrict_apply_univ,
+    measureReal_add_measureReal_compl measurableSet_closedBall]
+
+/-- The integrals of a `1`-Lipschitz function bounded by `1` against `μ` and its truncation differ
+by at most `2 μ(Bᶜ)`. -/
+private lemma abs_integral_sub_integral_truncate_le {μ : Measure ℂ} [IsFiniteMeasure μ] (R : ℝ)
+    {f : ℂ → ℝ} (hf : LipschitzWith 1 f) (hfb : ∀ w, |f w| ≤ 1) :
+    |∫ w, f w ∂μ - ∫ w, f w ∂truncate μ R| ≤ 2 * μ.real (closedBall 0 R)ᶜ := by
+  have hfi : Integrable f μ :=
+    .of_bound hf.continuous.aestronglyMeasurable 1 (Eventually.of_forall hfb)
+  rw [integral_sub_integral_truncate R hf.continuous hfi, smul_eq_mul]
+  have h₁ : |∫ w in (closedBall 0 R)ᶜ, f w ∂μ| ≤ μ.real (closedBall 0 R)ᶜ := by
+    simpa [measureReal_restrict_apply_univ] using
+      norm_integral_le_of_norm_le_const (μ := μ.restrict (closedBall 0 R)ᶜ)
+        (Eventually.of_forall fun w ↦ (Real.norm_eq_abs (f w)).le.trans (hfb w))
+  have h₂ : |μ.real (closedBall 0 R)ᶜ * f 0| ≤ μ.real (closedBall 0 R)ᶜ := by
+    rw [abs_mul, abs_of_nonneg measureReal_nonneg]
+    exact mul_le_of_le_one_right measureReal_nonneg (hfb 0)
+  linarith [abs_sub (∫ w in (closedBall 0 R)ᶜ, f w ∂μ) (μ.real (closedBall 0 R)ᶜ * f 0)]
+
+/-- On a finite measure, `‖w‖ᵐ` integrable makes every `wᵏ` with `k ≤ m` integrable, since
+`‖w‖ᵏ ≤ 1 + ‖w‖ᵐ`. -/
+private lemma integrable_pow_of_integrable_norm_pow {μ : Measure ℂ} [IsFiniteMeasure μ]
+    {m k : ℕ} (hk : k ≤ m) (hμ : Integrable (fun w ↦ ‖w‖ ^ m) μ) :
+    Integrable (fun w : ℂ ↦ w ^ k) μ := by
+  refine ((integrable_const (1 : ℝ)).add hμ).mono' (continuous_pow k).aestronglyMeasurable
+    (Eventually.of_forall fun w ↦ ?_)
+  rw [norm_pow, Pi.add_apply]
+  rcases le_total ‖w‖ 1 with h | h
+  · linarith [pow_le_one₀ (norm_nonneg w) h (n := k), pow_nonneg (norm_nonneg w) m]
+  · linarith [pow_le_pow_right₀ h hk]
+
+/-- The moments `∫ wᵏ dμ`, `1 ≤ k ≤ m`, of `μ` and of its truncation differ by at most the tail
+`∫_{‖w‖ > R} ‖w‖ᵏ dμ`. -/
+private lemma norm_integral_pow_sub_integral_pow_truncate_le {μ : Measure ℂ} [IsFiniteMeasure μ]
+    (R : ℝ) {m k : ℕ} (hk₀ : k ≠ 0) (hk : k ≤ m) (hμ : Integrable (fun w ↦ ‖w‖ ^ m) μ) :
+    ‖∫ w, w ^ k ∂μ - ∫ w, w ^ k ∂truncate μ R‖ ≤ ∫ w in (closedBall 0 R)ᶜ, ‖w‖ ^ k ∂μ := by
+  rw [integral_sub_integral_truncate R (continuous_pow k)
+    (integrable_pow_of_integrable_norm_pow hk hμ), zero_pow hk₀, smul_zero, sub_zero]
+  simpa only [norm_pow] using norm_integral_le_integral_norm (μ := μ.restrict (closedBall 0 R)ᶜ)
+    fun w : ℂ ↦ w ^ k
+
+/-- The values at a point of norm at most `ρ ≥ 1` of two polynomials of degree at most `n`, whose
+coefficients differ by at most `η`, differ by at most `(n + 1) η ρⁿ`. -/
+private lemma norm_eval_sub_eval_le {f g : ℂ[X]} {n : ℕ} (hf : f.natDegree ≤ n)
+    (hg : g.natDegree ≤ n) {η ρ : ℝ} (hη : ∀ i, ‖g.coeff i - f.coeff i‖ ≤ η) (hρ : 1 ≤ ρ)
+    {w : ℂ} (hw : ‖w‖ ≤ ρ) : ‖g.eval w - f.eval w‖ ≤ (n + 1) * η * ρ ^ n := by
+  have hlt : (g - f).natDegree < n + 1 :=
+    Nat.lt_succ_of_le ((natDegree_sub_le g f).trans (max_le hg hf))
+  rw [← eval_sub, eval_eq_sum_range' hlt]
+  refine (norm_sum_le _ _).trans
+    ((Finset.sum_le_sum (g := fun _ ↦ η * ρ ^ n) fun i hi ↦ ?_).trans_eq (by simp [mul_assoc]))
+  rw [norm_mul, norm_pow, coeff_sub]
+  exact mul_le_mul (hη i) ((pow_le_pow_left₀ (norm_nonneg _) hw i).trans
+    (pow_le_pow_right₀ hρ (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))))
+    (by positivity) ((norm_nonneg _).trans (hη i))
+
+/-- If two multisets are matched one-to-one with matched points at distance at most `r`, the sums
+of a `1`-Lipschitz function over them differ by at most `r` times their cardinality. -/
+private lemma abs_sum_map_sub_sum_map_le_of_rel {s t : Multiset ℂ} {r : ℝ}
+    (h : s.Rel (fun a z ↦ ‖a - z‖ ≤ r) t) {f : ℂ → ℝ} (hf : LipschitzWith 1 f) :
+    |(s.map f).sum - (t.map f).sum| ≤ Multiset.card s * r := by
+  induction h with
+  | zero => simp
+  | @cons a z s t haz _ ih =>
+    rw [Multiset.map_cons, Multiset.map_cons, Multiset.sum_cons, Multiset.sum_cons,
+      Multiset.card_cons, Nat.cast_succ, add_mul, one_mul,
+      show f a + (s.map f).sum - (f z + (t.map f).sum) =
+        ((s.map f).sum - (t.map f).sum) + (f a - f z) by ring]
+    refine (abs_add_le _ _).trans (add_le_add ih ?_)
+    have h := hf.dist_le_mul a z
+    rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm] at h
+    exact h.trans haz
+
+/-- The Newton variance of the truncation, for polynomials `f` and `g` of degree at most `m`
+whose coefficients differ by at most `η`: on the disc `‖g‖² ≤ 2 ‖f‖² + 2 ((m + 1) η (R + 1)ᵐ)²`,
+and the origin carries the mass `μ(Bᶜ)` with the value `g(0)`, the constant coefficient. -/
+private lemma integral_norm_eval_sq_truncate_le {μ : Measure ℂ} [IsFiniteMeasure μ] {R : ℝ}
+    (hR : 0 ≤ R) {f g : ℂ[X]} {m : ℕ} (hf : f.natDegree ≤ m) (hg : g.natDegree ≤ m) {η : ℝ}
+    (hη : ∀ i, ‖g.coeff i - f.coeff i‖ ≤ η) :
+    ∫ w, ‖g.eval w‖ ^ 2 ∂truncate μ R ≤
+      2 * ∫ w in closedBall 0 R, ‖f.eval w‖ ^ 2 ∂μ +
+        2 * ((m + 1) * η * (R + 1) ^ m) ^ 2 * μ.real univ +
+        μ.real (closedBall 0 R)ᶜ * ‖g.coeff 0‖ ^ 2 := by
+  set c := (m + 1) * η * (R + 1) ^ m
+  rw [integral_truncate μ R (by fun_prop : Continuous fun w ↦ ‖g.eval w‖ ^ 2), smul_eq_mul,
+    ← coeff_zero_eq_eval_zero]
+  have hpt (w : ℂ) (hw : w ∈ closedBall (0 : ℂ) R) :
+      ‖g.eval w‖ ^ 2 ≤ 2 * ‖f.eval w‖ ^ 2 + 2 * c ^ 2 := by
+    have h := norm_eval_sub_eval_le hf hg hη (by linarith : (1 : ℝ) ≤ R + 1)
+      ((mem_closedBall_zero_iff.1 hw).trans (by linarith))
+    have h' : ‖g.eval w‖ ≤ ‖f.eval w‖ + c := (norm_le_norm_sub_add _ _).trans (by linarith)
+    nlinarith [norm_nonneg (g.eval w), norm_nonneg (f.eval w), sq_nonneg (‖f.eval w‖ - c)]
+  have hint (p : ℂ[X]) : IntegrableOn (fun w ↦ ‖p.eval w‖ ^ 2) (closedBall 0 R) μ :=
+    (by fun_prop : Continuous fun w ↦ ‖p.eval w‖ ^ 2).continuousOn.integrableOn_compact
+      (isCompact_closedBall 0 R)
+  have hB : ∫ w in closedBall 0 R, ‖g.eval w‖ ^ 2 ∂μ ≤
+      2 * ∫ w in closedBall 0 R, ‖f.eval w‖ ^ 2 ∂μ + 2 * c ^ 2 * μ.real univ := by
+    calc _ ≤ ∫ w in closedBall 0 R, (2 * ‖f.eval w‖ ^ 2 + 2 * c ^ 2) ∂μ :=
+          setIntegral_mono_on (hint g) (((hint f).const_mul 2).fun_add
+            (integrable_const (2 * c ^ 2))) measurableSet_closedBall hpt
+      _ = 2 * ∫ w in closedBall 0 R, ‖f.eval w‖ ^ 2 ∂μ +
+            μ.real (closedBall 0 R) * (2 * c ^ 2) := by
+          rw [integral_add ((hint f).const_mul 2) (integrable_const (2 * c ^ 2)),
+            integral_const_mul,
+            setIntegral_const, smul_eq_mul]
+      _ ≤ _ := by
+          rw [mul_comm (μ.real _)]
+          gcongr <;> first | exact subset_univ _ | exact measure_ne_top μ univ
+  linarith
+
+/-- Let `μ` have mass `m`, `‖w‖ᵐ` integrable and tails `∫_{‖w‖ > R} ‖w‖ᵏ dμ` at most `δ ≤ 1` for
+`1 ≤ k ≤ m`. Then the Newton polynomials `P` of the moments of `μ` and `P'` of those of its
+truncation have coefficients within `δ (2A + 3)ᵐ` of each other, with `A = m (R + 1)ᵐ`, and the
+lower coefficients of `P'` are bounded by `((m + 1) (R + 1))ᵐ`. -/
+private lemma norm_coeff_newtonPolynomial_truncate_le {μ : Measure ℂ} [IsFiniteMeasure μ] {R : ℝ}
+    (hR : 0 ≤ R) {m : ℕ} (hmass : μ.real univ = m) (hμ : Integrable (fun w ↦ ‖w‖ ^ m) μ)
+    {δ : ℝ} (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1)
+    (htail : ∀ k ≤ m, ∫ w in (closedBall 0 R)ᶜ, ‖w‖ ^ k ∂μ ≤ δ) :
+    (∀ i, ‖(newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂μ) m).coeff i -
+        (newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂truncate μ R) m).coeff i‖ ≤
+        δ * (2 * (m * (R + 1) ^ m) + 3) ^ m) ∧
+      ∀ i < m, ‖(newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂truncate μ R) m).coeff i‖ ≤
+        ((m + 1) * (R + 1)) ^ m := by
+  have := isFiniteMeasure_truncate μ R
+  have hmass' : (truncate μ R).real univ + (0 : Measure ℂ).real univ = m := by
+    rw [measureReal_truncate_univ, hmass, measureReal_zero_apply, add_zero]
+  -- The moments of the truncation are those of a measure of mass `m` on the disc.
+  have hmom (k : ℕ) : ∫ w, w ^ k ∂truncate μ R =
+      ∫ w, w ^ k ∂truncate μ R - ∫ w, w ^ k ∂(0 : Measure ℂ) := by
+    rw [integral_zero_measure, sub_zero]
+  refine ⟨norm_coeff_newtonPolynomial_sub_le (by positivity) hδ₀ hδ (fun k _ hk ↦ ?_)
+    fun k hk₀ hk ↦ (norm_integral_pow_sub_integral_pow_truncate_le R hk₀ hk hμ).trans
+      (htail k hk), fun i hi ↦ ?_⟩
+  · rw [hmom]
+    refine (norm_integral_pow_sub_le (truncate_compl_closedBall hR) (by simp) k).trans ?_
+    rw [hmass']
+    exact mul_le_mul_of_nonneg_left ((pow_le_pow_left₀ hR (by linarith) k).trans
+      (pow_le_pow_right₀ (by linarith) hk)) (Nat.cast_nonneg m)
+  · obtain ⟨j, hj, rfl⟩ : ∃ j ≤ m, i = m - j := ⟨m - i, Nat.sub_le m i, by omega⟩
+    rw [coeff_newtonPolynomial_sub _ hj, norm_mul, norm_pow, norm_neg, norm_one, one_pow,
+      one_mul, funext hmom]
+    refine (norm_newtonCoeff_integral_pow_sub_le hR (truncate_compl_closedBall hR) (by simp)
+      j).trans ?_
+    rw [hmass']
+    exact (pow_le_pow_left₀ (by positivity) (by gcongr; linarith) j).trans
+      (pow_le_pow_right₀ (one_le_mul_of_one_le_of_one_le (by linarith) (by linarith)) hj)
+
+/-- If the coefficients of the Newton polynomials `P` and `P'` of degree `m` differ by at most
+`η`, and those of `P'` below the degree are bounded by `B`, then the sums of a `1`-Lipschitz
+function over their roots differ by at most `m (2m - 1) (m η (B + 2)^(m-1))^(1/m)`, the distance
+of matched roots given by Ostrowski's theorem `Polynomial.Monic.rel_roots_norm_sub_le`. -/
+private lemma abs_sum_roots_newtonPolynomial_sub_le {M M' : ℕ → ℂ} {m : ℕ} {η B : ℝ} (hη : η ≤ 1)
+    (hcoeff : ∀ i, ‖(newtonPolynomial M m).coeff i - (newtonPolynomial M' m).coeff i‖ ≤ η)
+    (hB : ∀ i < m, ‖(newtonPolynomial M' m).coeff i‖ ≤ B) {f : ℂ → ℝ} (hf : LipschitzWith 1 f) :
+    |((newtonPolynomial M' m).roots.map f).sum - ((newtonPolynomial M m).roots.map f).sum| ≤
+      m * ((2 * m - 1) * (m * η * (B + 1 + 1) ^ (m - 1)) ^ (m⁻¹ : ℝ)) := by
+  have hrel := Monic.rel_roots_norm_sub_le (monic_newtonPolynomial M' m)
+    (monic_newtonPolynomial M m) (by simp) (B := B + 1)
+    (fun i hi ↦ (hB i (by simpa using hi)).trans (by linarith))
+    (fun i hi ↦ (norm_le_norm_sub_add _ ((newtonPolynomial M' m).coeff i)).trans
+      (by linarith [hcoeff i, hB i (by simpa using hi)])) (fun i _ ↦ hcoeff i)
+  rw [natDegree_newtonPolynomial] at hrel
+  simpa only [card_roots_newtonPolynomial] using abs_sum_map_sub_sum_map_le_of_rel hrel hf
+
+/-- A tolerance `δ > 0` with `δ c ≤ 1`, `δ K ≤ δ₁`, `2 δ ≤ ε / 3` and `m r(δ) ≤ ε / 3` for the
+root-matching distance `r(δ) = (2m - 1) (m δ c (B + 2)^(m-1))^(1/m)`, which tends to `0` with
+`δ`. -/
+private lemma exists_pos_tolerance (m : ℕ) {c K B δ₁ ε : ℝ} (hδ₁ : 0 < δ₁) (hε : 0 < ε) :
+    ∃ δ, (((δ * c ≤ 1 ∧ δ * K ≤ δ₁) ∧ δ * 2 ≤ ε / 3) ∧
+      m * ((2 * m - 1) * (m * (δ * c) * (B + 1 + 1) ^ (m - 1)) ^ (m⁻¹ : ℝ)) ≤ ε / 3) ∧
+        0 < δ := by
+  have hlin (a b : ℝ) (hb : 0 < b) : ∀ᶠ δ in 𝓝 (0 : ℝ), δ * a ≤ b :=
+    ((continuous_id.mul continuous_const).tendsto' 0 0 (by simp)).eventually_le_const hb
+  have hr : Tendsto (fun δ : ℝ ↦
+      m * ((2 * m - 1) * (m * (δ * c) * (B + 1 + 1) ^ (m - 1)) ^ (m⁻¹ : ℝ))) (𝓝 0) (𝓝 0) := by
+    rcases eq_or_ne m 0 with hm | hm
+    · simp [hm]
+    have hc : ContinuousAt (fun δ : ℝ ↦
+        m * ((2 * m - 1) * (m * (δ * c) * (B + 1 + 1) ^ (m - 1)) ^ (m⁻¹ : ℝ))) 0 :=
+      continuousAt_const.mul (continuousAt_const.mul
+        ((Real.continuousAt_rpow_const _ _ (Or.inr (by positivity))).comp (by fun_prop)))
+    simpa [Real.zero_rpow (inv_ne_zero (Nat.cast_ne_zero.2 hm))] using hc.tendsto
+  exact (((((hlin c 1 one_pos).and (hlin K δ₁ hδ₁)).and (hlin 2 _ (by positivity))).and
+    (hr.eventually_le_const (by positivity))).filter_mono
+      (nhdsWithin_le_nhds (s := Ioi 0))).and self_mem_nhdsWithin |>.exists
+
+/-- **The moment lemma with small tails.** For every accuracy `ε > 0` there is a tolerance
+`δ > 0`, depending only on `m`, `R ≥ 0` and `ε`, with the following property. Let `μ` be a finite
+measure on `ℂ` of total mass `m`, with `‖w‖ᵐ` integrable, whose tails
+`∫_{‖w‖ > R} ‖w‖ᵏ dμ(w)` for `k ≤ m` and whose Newton variance `∫_{‖w‖ ≤ R} |P(w)|² dμ(w)` on
+the disc are at most `δ`, where `P` is the Newton polynomial of degree `m` of the moments
+`∫ wᵏ dμ`. Then for every `1`-Lipschitz `f : ℂ → ℝ` bounded by `1`, the integral of `f` against
+`μ` is within `ε` of the sum of `f` over the roots of `P`, counted with multiplicity: `μ` is
+within `ε` of the counting measure of these roots in the bounded-Lipschitz distance.
+
+This is the compact moment lemma `TauCeti.exists_forall_abs_integral_sub_sum_roots_le` for a
+positive measure that need not be carried by the disc, but whose mass and moments outside the
+disc are small. -/
+theorem exists_forall_abs_integral_sub_sum_roots_le_of_setIntegral_compl_le (m : ℕ) {R : ℝ}
+    (hR : 0 ≤ R) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ (μ : Measure ℂ) [IsFiniteMeasure μ], μ.real univ = m →
+      Integrable (fun w ↦ ‖w‖ ^ m) μ →
+      (∀ k ≤ m, ∫ w in (closedBall 0 R)ᶜ, ‖w‖ ^ k ∂μ ≤ δ) →
+      ∫ w in closedBall 0 R, ‖(newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂μ) m).eval w‖ ^ 2 ∂μ ≤ δ →
+      ∀ f : ℂ → ℝ, LipschitzWith 1 f → (∀ w, |f w| ≤ 1) →
+        |∫ w, f w ∂μ - ((newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂μ) m).roots.map f).sum| ≤ ε := by
+  -- The truncation `μ'` of `μ` to the disc satisfies the hypotheses of the compact moment lemma,
+  -- with tolerance `δ₁`, once `δ` is small. Its integral of `f` is within `2 δ` of that of `μ`,
+  -- and the roots of its Newton polynomial are within `r δ` of those of `P`.
+  obtain ⟨δ₁, hδ₁, hlemma⟩ := exists_forall_abs_integral_sub_sum_roots_le m R (ε := ε / 3)
+    (by positivity)
+  set c₁ : ℝ := (2 * (m * (R + 1) ^ m) + 3) ^ m
+  set B : ℝ := ((m + 1) * (R + 1)) ^ m
+  set c₂ : ℝ := (m + 1) * c₁ * (R + 1) ^ m
+  have hc₁ : 1 ≤ c₁ := one_le_pow₀ (by linarith [(by positivity : (0 : ℝ) ≤ m * (R + 1) ^ m)])
+  obtain ⟨δ, ⟨⟨⟨h₁, h₂⟩, h₃⟩, h₄⟩, hδ⟩ := exists_pos_tolerance m (c := c₁)
+    (K := 2 + 2 * c₂ ^ 2 * m + B ^ 2) (B := B) hδ₁ hε
+  refine ⟨δ, hδ, fun μ _ hmass hμ htail hvar f hf hfb ↦ ?_⟩
+  have hδ₁' : δ ≤ 1 := (le_mul_of_one_le_right hδ.le hc₁).trans h₁
+  have := isFiniteMeasure_truncate μ R
+  have hcompl : μ.real (closedBall 0 R)ᶜ ≤ δ := by
+    simpa only [pow_zero, setIntegral_const, smul_eq_mul, mul_one] using htail 0 (Nat.zero_le m)
+  obtain ⟨hcoeff, hb'⟩ := norm_coeff_newtonPolynomial_truncate_le hR hmass hμ hδ.le hδ₁' htail
+  -- The Newton variance of the truncation is at most `δ (2 + 2 c₂² m + B²) ≤ δ₁`.
+  have hvar' : ∫ w, ‖(newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂truncate μ R) m).eval w‖ ^ 2
+      ∂truncate μ R ≤ δ₁ := by
+    refine (integral_norm_eval_sq_truncate_le hR (natDegree_newtonPolynomial _ m).le
+      (natDegree_newtonPolynomial _ m).le (fun i ↦ by rw [norm_sub_rev]; exact hcoeff i)).trans
+      (le_trans ?_ h₂)
+    have h0 : ‖(newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂truncate μ R) m).coeff 0‖ ≤ B := by
+      rcases Nat.eq_zero_or_pos m with rfl | hm
+      · have h := (monic_newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂truncate μ R) 0).coeff_natDegree
+        rw [natDegree_newtonPolynomial] at h
+        simp [h, B]
+      · exact hb' 0 hm
+    rw [hmass, show (m + 1) * (δ * c₁) * (R + 1) ^ m = δ * c₂ by ring]
+    nlinarith [hvar, hcompl, mul_le_mul hcompl (pow_le_pow_left₀ (norm_nonneg _) h0 2)
+      (by positivity) hδ.le, measureReal_nonneg (μ := μ) (s := (closedBall 0 R)ᶜ),
+      mul_le_mul_of_nonneg_left hδ₁' (by positivity : (0 : ℝ) ≤ δ * c₂ ^ 2 * m)]
+  have hmain := hlemma (truncate μ R) 0 (truncate_compl_closedBall hR) (by simp)
+    (by rw [measureReal_truncate_univ, hmass, measureReal_zero_apply, sub_zero])
+    (by simpa using hδ₁.le) (by simpa only [integral_zero_measure, sub_zero] using hvar') f hf hfb
+  simp only [integral_zero_measure, sub_zero] at hmain
+  have hroots := abs_sum_roots_newtonPolynomial_sub_le h₁ hcoeff hb' hf
+  have htrunc := abs_integral_sub_integral_truncate_le R hf hfb (μ := μ)
+  calc _ = |(∫ w, f w ∂μ - ∫ w, f w ∂truncate μ R) + (∫ w, f w ∂truncate μ R -
+        ((newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂truncate μ R) m).roots.map f).sum) +
+        (((newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂truncate μ R) m).roots.map f).sum -
+          ((newtonPolynomial (fun k ↦ ∫ w, w ^ k ∂μ) m).roots.map f).sum)| := by ring_nf
+    _ ≤ 2 * δ + ε / 3 + ε / 3 := by
+        refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add ?_ hmain))
+          (hroots.trans h₄))
+        linarith
+    _ ≤ ε := by linarith
+
+end Tail
 
 end TauCeti
