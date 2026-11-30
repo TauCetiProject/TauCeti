@@ -77,6 +77,9 @@ relation `d x = x d + 1` (`Polynomial.derivative_mul_mulLeft_X`).
 
 The constant coefficient of `derivative^[k] (X ^ m)` is `m !` when `k = m` and `0` otherwise
 (`Polynomial.coeff_zero_iterate_derivative_X_pow`).
+
+Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
+(`Polynomial.coeff_X_mul_derivative`).
 -/
 
 public section
@@ -430,5 +433,15 @@ theorem coeff_zero_iterate_derivative_X_pow {R : Type*} [Semiring R] (m k : ℕ)
   split_ifs with h <;> simp [h]
 
 end
+
+/-- Multiplying the derivative of a polynomial `p` by `X` multiplies its `k`-th coefficient by
+`k`. -/
+theorem coeff_X_mul_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
+    (X * p.derivative).coeff k = (k : R) * p.coeff k := by
+  cases k with
+  | zero => simp
+  | succ m =>
+    simp only [coeff_X_mul, coeff_derivative, ← Nat.cast_add_one]
+    exact (Nat.cast_comm _ _).symm
 
 end Polynomial
