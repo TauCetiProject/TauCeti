@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.CurlFree
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection
+import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Liouville
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
+import TauCeti.Analysis.PDE.Incompressible.Convolution
 import TauCeti.Analysis.Sobolev.D1p0.Wasserstein
 
 /-!
@@ -53,6 +55,8 @@ a square integrable harmonic function on the whole space vanishes
 * `TauCeti.HasWeakFDerivOn.mem_orthogonal_solenoidalLp_two` and
   `TauCeti.HasWeakFDerivOn.lerayProjection_eq_zero`: a square integrable weak gradient is
   orthogonal to `L²_σ` and is annihilated by `ℙ`.
+* `TauCeti.coeFn_lerayProjection_of_ae_eq_convolution`: `ℙ (h ⋆ f) = k ⋆ f` when the kernel `k` is
+  solenoidal and `h - k` is curl free.
 
 ## References
 
@@ -67,7 +71,7 @@ public section
 noncomputable section
 
 open MeasureTheory TopologicalSpace InnerProductSpace LineDeriv
-open scoped ENNReal Gradient Distributions RealInnerProductSpace Laplacian
+open scoped Convolution ENNReal Gradient Distributions RealInnerProductSpace Laplacian
 
 namespace TauCeti
 
@@ -193,5 +197,33 @@ theorem lerayProjection_eq_iff_exists_hasWeakFDerivOn {u v : Lp E 2 μ}
 theorem HasWeakFDerivOn.lerayProjection_eq_zero {q : E → ℝ} {w : Lp E 2 μ}
     (hq : HasWeakFDerivOn μ ⊤ q fun x ↦ innerSL ℝ (w x)) : lerayProjection μ w = 0 :=
   lerayProjection_eq_zero_iff.2 (mem_wassersteinTangentSpace_iff_exists_hasWeakFDerivOn.2 ⟨q, hq⟩)
+
+/-- **The Leray projection of a convolution.** Let `h` and `k` be integrable kernels such that, for
+every `w`, the field `x ↦ L (k x) w` is solenoidal and the field `x ↦ L (h x - k x) w` is `C¹` with
+a symmetric derivative, so that it is curl free. Then `ℙ (h ⋆ f) = k ⋆ f` for every `f ∈ L²`. -/
+theorem coeFn_lerayProjection_of_ae_eq_convolution {V W : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W] (L : V →L[ℝ] W →L[ℝ] E)
+    {h k : E → V} {f : E → W} (hh : Integrable h μ) (hk : Integrable k μ) (hf : MemLp f 2 μ)
+    (hdiv : ∀ w, IsSolenoidalOn μ ⊤ fun x ↦ L (k x) w)
+    (hC : ∀ w, ContDiff ℝ 1 fun x ↦ L (h x - k x) w)
+    (hcurl : ∀ w x a b, ⟪a, fderiv ℝ (fun y ↦ L (h y - k y) w) x b⟫ =
+      ⟪b, fderiv ℝ (fun y ↦ L (h y - k y) w) x a⟫)
+    {u : Lp E 2 μ} (hu : u =ᵐ[μ] h ⋆[L, μ] f) : lerayProjection μ u =ᵐ[μ] k ⋆[L, μ] f := by
+  have hkf : MemLp (k ⋆[L, μ] f) 2 μ := hk.memLp_convolution L hf one_le_two
+  have hsol : hkf.toLp _ ∈ solenoidalLp E 2 μ := mem_solenoidalLp_iff.2
+    ((isSolenoidalOn_convolution_of_forall_isSolenoidalOn one_le_two L hk hf hdiv).congr_ae
+      (ae_restrict_of_ae hkf.coeFn_toLp.symm))
+  suffices hℙ : lerayProjection μ u = hkf.toLp _ by
+    rw [hℙ]
+    exact hkf.coeFn_toLp
+  rw [lerayProjection_eq_iff hsol, ← orthogonal_solenoidalLp_two,
+    orthogonal_solenoidalLp_two_eq_curlFreeLp]
+  refine mem_curlFreeLp_of_ae_eq_convolution L (hh.sub hk) hf hC hcurl ?_
+  filter_upwards [Lp.coeFn_sub u (hkf.toLp _), hu, hkf.coeFn_toLp,
+    hh.ae_convolution_exists_of_memLp L hf one_le_two,
+    hk.ae_convolution_exists_of_memLp L hf one_le_two] with x hx hux hkx hhe hke
+  rw [hx, Pi.sub_apply, hux, hkx, convolution_def, convolution_def, convolution_def,
+    ← integral_sub hhe hke]
+  simp only [Pi.sub_apply, map_sub, sub_apply]
 
 end TauCeti
