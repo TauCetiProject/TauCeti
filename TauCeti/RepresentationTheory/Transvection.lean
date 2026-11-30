@@ -18,19 +18,22 @@ An additive character, written as `χ : G →* Multiplicative k`, gives the repr
 first coordinate line and has dimension one. This supplies the character-independent linear
 algebra for tame monodromy.
 
-More generally, an additive homomorphism `a` from a group `G` to a module `H` gives the shear
-representation `TauCeti.shearRep k a` of `G` on `H × k`, by the transvections
-`(v, t) ↦ (v + t • a γ, t)`. It is unipotent, it is an extension of the trivial representation
-`k` by the trivial representation `H`, and it splits exactly when `a = 0`. When `a ≠ 0` and `H`
-is torsion-free it has infinite image. If an automorphism `α` of `G` is matched by a linear
-automorphism `β` of `H` with `a ∘ α = β ∘ a`, conjugation by `β × 1` carries `shearRep a` to
-`shearRep a ∘ α`.
+More generally, an additive homomorphism `a` from a group `G` to a module `H` gives the
+representation `TauCeti.transvectionRep k a` of `G` on `H × k`, by the transvections
+`(v, t) ↦ (v + t • a γ, t)`, valued in linear automorphisms. For `H = k` it is the transvection
+representation above. It is unipotent, it is an extension of the trivial representation `k` by
+the trivial representation `H`, and it splits exactly when `a = 0`. When `a ≠ 0` and `H` is
+torsion-free it has infinite image. If an automorphism `α` of `G` is matched by a linear
+automorphism `β` of `H` with `a ∘ α = β ∘ a`, conjugation by `β × 1` carries `transvectionRep a`
+to `transvectionRep a ∘ α`.
 
 ## Main results
 
-* `TauCeti.shearRep_comp_eq_conj`: matched automorphisms act on `shearRep a` by conjugation.
-* `TauCeti.exists_shearRep_fixed_iff`: an invariant complement to `H` exists only for `a = 0`.
-* `TauCeti.infinite_range_shearRep`: infinite image when `a ≠ 0` and `H` is torsion-free.
+* `TauCeti.transvectionRep_comp_eq_conj`: matched automorphisms act on `transvectionRep a` by
+  conjugation.
+* `TauCeti.exists_transvectionRep_fixed_iff`: an invariant complement to `H` exists only for
+  `a = 0`.
+* `TauCeti.infinite_range_transvectionRep`: infinite image when `a ≠ 0` and `H` is torsion-free.
 -/
 
 public section
@@ -123,16 +126,16 @@ end MonoidHom
 
 namespace TauCeti
 
-section Shear
+section TransvectionRep
 
 variable {k H G : Type*} [Ring k] [AddCommGroup H] [Module k H] [Group G]
   (a : G →* Multiplicative H)
 
 variable (k) in
-/-- **The shear representation** `γ ↦ ((v, t) ↦ (v + t • a γ, t))` of an additive homomorphism
-`a` from `G` to `H`: the transvection of `H × k` for the second coordinate and the vector
-`(a γ, 0)`. -/
-def shearRep : G →* ((H × k) ≃ₗ[k] (H × k)) where
+/-- **The transvection representation** `γ ↦ ((v, t) ↦ (v + t • a γ, t))` of an additive
+homomorphism `a` from `G` to `H`: the transvection of `H × k` for the second coordinate and the
+vector `(a γ, 0)`. -/
+def transvectionRep : G →* ((H × k) ≃ₗ[k] (H × k)) where
   toFun γ := LinearEquiv.transvection (f := LinearMap.snd k H k)
     (v := (Multiplicative.toAdd (a γ), 0)) (LinearMap.snd_apply _)
   map_one' := by simp [LinearEquiv.one_eq_refl]
@@ -142,30 +145,37 @@ def shearRep : G →* ((H × k) ≃ₗ[k] (H × k)) where
     congr 2 <;> simp
 
 @[simp]
-theorem shearRep_apply (γ : G) (p : H × k) :
-    shearRep k a γ p = (p.1 + p.2 • Multiplicative.toAdd (a γ), p.2) := by
-  ext <;> simp [shearRep, LinearMap.transvection.apply]
+theorem transvectionRep_apply (γ : G) (p : H × k) :
+    transvectionRep k a γ p = (p.1 + p.2 • Multiplicative.toAdd (a γ), p.2) := by
+  ext <;> simp [transvectionRep, LinearMap.transvection.apply]
 
-/-- The shear representation is unipotent: `(shearRep a γ - 1) ^ 2 = 0`. -/
-theorem shearRep_sub_one_sq (γ : G) :
-    ((shearRep k a γ : Module.End k (H × k)) - 1) ^ 2 = 0 := by
+@[simp]
+theorem transvectionRep_symm_apply (γ : G) (p : H × k) :
+    (transvectionRep k a γ).symm p = (p.1 - p.2 • Multiplicative.toAdd (a γ), p.2) := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext <;> simp
+
+/-- The transvection representation is unipotent: `(transvectionRep a γ - 1) ^ 2 = 0`. -/
+theorem transvectionRep_sub_one_sq (γ : G) :
+    ((transvectionRep k a γ : Module.End k (H × k)) - 1) ^ 2 = 0 := by
   ext p <;> simp [sq]
 
 /-- If `β` matches the automorphism `α` of `G` on `H`, conjugation by `β × 1` carries
-`shearRep a` to `shearRep a ∘ α`. -/
-theorem shearRep_comp_eq_conj (α : MulAut G) (β : H ≃ₗ[k] H)
+`transvectionRep a` to `transvectionRep a ∘ α`. -/
+theorem transvectionRep_comp_eq_conj (α : MulAut G) (β : H ≃ₗ[k] H)
     (hβ : ∀ γ, Multiplicative.toAdd (a (α γ)) = β (Multiplicative.toAdd (a γ))) :
-    (shearRep k a).comp α.toMonoidHom =
-      (MulAut.conj (β.prodCongr (LinearEquiv.refl k k))).toMonoidHom.comp (shearRep k a) := by
+    (transvectionRep k a).comp α.toMonoidHom =
+      (MulAut.conj (β.prodCongr (LinearEquiv.refl k k))).toMonoidHom.comp
+        (transvectionRep k a) := by
   ext1 γ
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
   rw [eq_mul_inv_iff_mul_eq]
   ext p <;> simp [LinearEquiv.mul_eq_trans, hβ]
 
-/-- **The shear representation splits only when `a = 0`**: a vector `(v₀, 1)` spanning an
+/-- **The transvection representation splits only when `a = 0`**: a vector `(v₀, 1)` spanning an
 invariant complement to `H` exists exactly when `a` vanishes. -/
-theorem exists_shearRep_fixed_iff :
-    (∃ v₀ : H, ∀ γ, shearRep k a γ (v₀, 1) = (v₀, 1)) ↔ a = 1 := by
+theorem exists_transvectionRep_fixed_iff :
+    (∃ v₀ : H, ∀ γ, transvectionRep k a γ (v₀, 1) = (v₀, 1)) ↔ a = 1 := by
   constructor
   · rintro ⟨v₀, hv₀⟩
     ext γ
@@ -173,24 +183,31 @@ theorem exists_shearRep_fixed_iff :
   · rintro rfl
     exact ⟨0, fun γ ↦ by simp⟩
 
-/-- For a torsion-free `H`, the shear representation of a nonzero `a` has infinite image. -/
-theorem infinite_range_shearRep [Module.IsTorsionFree ℤ H] (ha : a ≠ 1) :
-    (Set.range (shearRep k a)).Infinite := by
+/-- For a torsion-free `H`, the transvection representation of a nonzero `a` has infinite image. -/
+theorem infinite_range_transvectionRep [Module.IsTorsionFree ℤ H] (ha : a ≠ 1) :
+    (Set.range (transvectionRep k a)).Infinite := by
   obtain ⟨γ, hγ⟩ : ∃ γ, a γ ≠ 1 := not_forall.mp fun h ↦ ha (MonoidHom.ext h)
   have hx : Multiplicative.toAdd (a γ) ≠ 0 := fun h0 ↦ hγ (by
     simpa using congrArg Multiplicative.ofAdd h0)
-  refine Set.infinite_of_injective_forall_mem (f := fun n : ℤ ↦ shearRep k a (γ ^ n))
+  refine Set.infinite_of_injective_forall_mem (f := fun n : ℤ ↦ transvectionRep k a (γ ^ n))
     (fun m n hmn ↦ ?_) fun n ↦ Set.mem_range_self _
-  have h : (shearRep k a (γ ^ m) (0, 1)).1 = (shearRep k a (γ ^ n) (0, 1)).1 := by
+  have h : (transvectionRep k a (γ ^ m) (0, 1)).1 = (transvectionRep k a (γ ^ n) (0, 1)).1 := by
     simp only at hmn
     rw [hmn]
-  rw [shearRep_apply, shearRep_apply] at h
+  rw [transvectionRep_apply, transvectionRep_apply] at h
   simp only [zero_add, one_smul, map_zpow, toAdd_zpow] at h
   have h' : (m - n) • Multiplicative.toAdd (a γ) = 0 := by
     simpa [sub_smul, sub_eq_zero] using h
   by_contra hmn'
   exact hx ((isRegular_iff_ne_zero.2 (sub_ne_zero.2 hmn')).smul_eq_zero_iff_right.1 h')
 
-end Shear
+end TransvectionRep
+
+/-- For `H = k` and a character `χ`, the transvection representation is the transvection
+representation `MonoidHom.transvectionRepresentation χ`, valued in endomorphisms. -/
+theorem coe_transvectionRep_eq_transvectionRepresentation {k G : Type*} [CommRing k] [Group G]
+    (χ : G →* Multiplicative k) (σ : G) :
+    (transvectionRep k χ σ : Module.End k (k × k)) = χ.transvectionRepresentation σ := by
+  ext <;> simp [smul_eq_mul]
 
 end TauCeti
