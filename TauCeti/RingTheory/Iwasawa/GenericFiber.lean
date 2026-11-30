@@ -121,9 +121,8 @@ private theorem exists_bijective_baseChange_pi (hM : Module.IsTorsion O⟦X⟧ M
         ∃ g : M →ₗ[O⟦X⟧] ∀ j, O⟦X⟧ ⧸ Ideal.span {((F j ^ n j : O[X]) : O⟦X⟧)},
           Function.Bijective ((g.restrictScalars O).baseChange K) := by
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-  obtain ⟨r, a, b, m, F, n, -, hFn, f, hf⟩ := exists_isPseudoIsomorphism_elementary (M := M) hϖ
-  -- The elementary module is torsion, so it has no free part.
-  obtain rfl : r = 0 := eq_zero_of_isTorsion_elementary (hf.isTorsion_iff.mp hM)
+  obtain ⟨a, b, m, F, n, -, hFn, f, hf⟩ :=
+    exists_isPseudoIsomorphism_elementary_of_isTorsion (M := M) hϖ hM
   refine ⟨b, F, n, fun j ↦ (hFn j).1, hf.charPoly_eq_prod hϖ (fun j ↦ (hFn j).1)
     (fun j ↦ (hFn j).2.1), (LinearMap.snd _ _ _ ∘ₗ LinearMap.snd _ _ _) ∘ₗ f, ?_⟩
   rw [LinearMap.restrictScalars_comp, LinearMap.baseChange_comp, LinearMap.coe_comp]

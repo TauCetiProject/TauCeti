@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Data.Nat.Prime.Defs
+import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Factors
+import Mathlib.Data.Rat.Cast.CharZero
 
 /-!
 # Powers of natural numbers
@@ -20,7 +23,8 @@ natural numbers with no prime divisor other than `p`.
 A difference `q ^ n - q ^ i` of two powers of one base `q` with `i ≤ n` factors as
 `q ^ i * (q ^ (n - i) - 1)`. For positive bases `b < a` and `n ≥ 3`, we also bound differences
 `a ^ n - b ^ n` of powers of two bases below by `(a + b) * a ^ (n - 2)`. Finally, a bound
-`p ^ (a * k) ≤ C * p ^ (b * k)` holding for every `k` forces `a ≤ b` when `1 < p`.
+`p ^ (a * k) ≤ C * p ^ (b * k)` holding for every `k` forces `a ≤ b` when `1 < p`, and an equality
+`(n : ℚ) = (b : ℚ) ^ m` with `1 < b` forces `0 ≤ m` and `n = b ^ m.toNat`.
 
 ## Main results
 
@@ -37,6 +41,8 @@ A difference `q ^ n - q ^ i` of two powers of one base `q` with `i ≤ n` factor
 * `Nat.add_mul_pow_sub_two_lt_pow_sub_pow`: the strict lower bound above.
 * `Nat.le_of_forall_pow_mul_le_mul_pow`: if `p ^ (a * k) ≤ C * p ^ (b * k)` for every `k`, where
   `1 < p`, then `a ≤ b`; exponential growth rates are compared by their exponents.
+* `Nat.nonneg_and_eq_pow_toNat_of_cast_eq_zpow`: `(n : ℚ) = (b : ℚ) ^ m` with `1 < b` implies
+  `0 ≤ m ∧ n = b ^ m.toNat`.
 -/
 
 public section
@@ -117,5 +123,23 @@ theorem le_of_forall_pow_mul_le_mul_pow {p a b C : ℕ} (hp : 1 < p)
       _ = p ^ ((b + 1) * C) := by rw [← pow_add, add_mul, one_mul, add_comm]
       _ ≤ p ^ (a * C) := Nat.pow_le_pow_right (by omega) (Nat.mul_le_mul_right _ (by omega))
   exact (h C).not_gt hlt
+
+/-- If `(n : ℚ) = (b : ℚ) ^ m` for natural numbers `n` and `b > 1` and an integer `m`, then `0 ≤ m`
+and `n = b ^ m.toNat`. -/
+theorem nonneg_and_eq_pow_toNat_of_cast_eq_zpow {n b : ℕ} {m : ℤ} (hb : 1 < b)
+    (h : (n : ℚ) = (b : ℚ) ^ m) : 0 ≤ m ∧ n = b ^ m.toNat := by
+  have hq : (1 : ℚ) < b := by exact_mod_cast hb
+  have hge1 : (1 : ℚ) ≤ (b : ℚ) ^ m := by
+    rw [← h]
+    rcases Nat.eq_zero_or_pos n with rfl | hpos
+    · exfalso
+      rw [Nat.cast_zero] at h
+      exact zpow_ne_zero _ (Nat.cast_ne_zero.mpr (by omega)) h.symm
+    · exact_mod_cast hpos
+  have hnn : 0 ≤ m := by
+    by_contra hlt
+    exact ((zpow_lt_one_iff_right₀ hq).mpr (not_le.mp hlt)).not_ge hge1
+  refine ⟨hnn, Nat.cast_injective (R := ℚ) ?_⟩
+  rw [h, Nat.cast_pow, ← zpow_natCast, Int.toNat_of_nonneg hnn]
 
 end Nat
