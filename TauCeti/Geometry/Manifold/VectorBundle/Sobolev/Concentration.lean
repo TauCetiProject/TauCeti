@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Sobolev.Wkp.Concentration
 import TauCeti.Analysis.Sobolev.Wkp.Extension
@@ -32,8 +33,10 @@ The example is the Euclidean concentrating bump
 uniformly separated. Read in chart `i` and multiplied by a unit vector `b` of the model fibre, they
 are the chart data of elements `w_j` of `W^{n+l,1}(V)` vanishing off a fixed closed subset of the
 domain of chart `i`. Extension by zero from that chart is a continuous linear map
-(`TauCeti.SobolevSection.extendByZeroL`), so the `w_j` are bounded in `W^{n+l,1}(V)`, while the
-`l`-th derivatives of their chart readings `u_j b` stay uniformly separated
+(`TauCeti.SobolevSection.extendByZeroL`, applied through
+`TauCeti.SobolevSection.exists_forall_norm_le_and_chartValueL_ae_eq`), so the `w_j` are bounded in
+`W^{n+l,1}(V)`, while the `l`-th derivatives of their chart readings `u_j b` stay uniformly
+separated
 (`TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub_of_hasExtensionByZero`).
 At `l = 0`, no continuous linear map from `W^{n,1}(V)` to bounded continuous functions that reads
 the chart data of chart `i` on an open set is a compact operator
@@ -85,106 +88,9 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   {A : FiniteBundleAtlas E M F V} {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {k : ℕ}
 
-/-! ### Extension by zero of a reading in one chart -/
-
-variable (μ p k) in
-/-- The chart-`i` tuple of the reading `y ↦ ψ y • b` of a test function `ψ` on the chart image
-times a vector `b` of the model fibre: its components are the test functions `bₘ ψ`, for the
-coordinates `bₘ` of `b` in the basis `Module.finBasis ℝ F`. -/
-private def chartTuple (i : Fin A.n) (b : F) (ψ : 𝓓(A.image i, ℝ)) :
-    Fin (finrank ℝ F) → Wkp μ (A.image i) p k :=
-  fun m ↦ Wkp.ofTestFunctionₗ k ((finBasis ℝ F).repr b m • ψ)
-
-omit [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
-/-- The `m`-th component of the tuple of `ψ • b` has value `bₘ ψ`. -/
-private theorem value_chartTuple_ae (i : Fin A.n) (b : F) (ψ : 𝓓(A.image i, ℝ))
-    (m : Fin (finrank ℝ F)) :
-    Wkp.value k (chartTuple μ p k i b ψ m) =ᵐ[μ.restrict (A.image i)]
-      fun y ↦ (finBasis ℝ F).repr b m * ψ y := by
-  filter_upwards [Wkp.value_ofTestFunctionₗ_ae (mu := μ) (p := p) k
-    ((finBasis ℝ F).repr b m • ψ)] with y hy
-  simpa only [chartTuple, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] using hy
-
-/-- The tuple of `ψ • b` vanishes off the points read in a closed set `K ⊆ A.image i` containing
-the support of `ψ`. -/
-private theorem chartTuple_mem_chartAeZeroOff {i : Fin A.n} {K : Set E} (hKi : K ⊆ A.image i)
-    (b : F) {ψ : 𝓓(A.image i, ℝ)} (hψK : tsupport ψ ⊆ K) :
-    chartTuple μ p k i b ψ ∈ chartAeZeroOff A μ p k i (closure (A.dom i) ∩ A.chart i ⁻¹' K) :=
-  mem_chartAeZeroOff.2 fun m ↦ by
-    filter_upwards [value_chartTuple_ae (μ := μ) (p := p) (k := k) i b ψ m] with y hy hyL
-    rw [hy, image_eq_zero_of_notMem_tsupport fun hyψ ↦
-      hyL (A.symm_mem_closure_dom_inter_preimage hKi (hψK hyψ)), mul_zero]
-
-omit [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
-/-- The tuple of `ψ • b` has norm at most `∑ₘ |bₘ| ‖ψ‖_{W^{k,p}}`. -/
-private theorem norm_chartTuple_le (i : Fin A.n) (b : F) (ψ : 𝓓(A.image i, ℝ)) :
-    ‖chartTuple μ p k i b ψ‖ ≤
-      (∑ m, ‖(finBasis ℝ F).repr b m‖) * ‖Wkp.ofTestFunctionₗ (mu := μ) (p := p) k ψ‖ := by
-  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun m ↦ ?_
-  rw [chartTuple, map_smul, norm_smul]
-  exact mul_le_mul_of_nonneg_right
-    (Finset.single_le_sum (f := fun m ↦ ‖(finBasis ℝ F).repr b m‖) (fun _ _ ↦ norm_nonneg _)
-      (Finset.mem_univ m)) (norm_nonneg _)
-
-/-- The chart data of an element whose chart-`i` components are the tuple of `ψ • b` are
-`y ↦ ψ y • b`. -/
-private theorem chartValueL_ae_eq_of_eq_chartTuple {i : Fin A.n} (b : F) (ψ : 𝓓(A.image i, ℝ))
-    {w : SobolevSection A μ p k}
-    (hw : (w : A.sectionChartData.SobolevData μ p k) i = chartTuple μ p k i b ψ) :
-    A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] fun y ↦ ψ y • b := by
-  filter_upwards [A.sectionChartData.chartValueL_apply_ae μ p k i w,
-    ae_all_iff.2 fun m ↦ value_chartTuple_ae (μ := μ) (p := p) (k := k) i b ψ m] with y hy hm
-  -- The components of `w` live on `A.sectionChartData.image i`, which is `A.image i` only up to
-  -- definitional unfolding, so `hm` is applied through `congrArg` rather than by rewriting.
-  refine hy.trans ?_
-  calc _ = ∑ m, ((finBasis ℝ F).repr b m * ψ y) • finBasis ℝ F m :=
-        Finset.sum_congr rfl fun m _ ↦ by
-          rw [congrFun hw m]
-          exact congrArg (· • finBasis ℝ F m) (hm m)
-    _ = ψ y • b := by
-        simp only [mul_comm _ (ψ y), mul_smul, ← Finset.smul_sum, (finBasis ℝ F).sum_repr]
-
 variable [IsManifold 𝓘(ℝ, E) 1 M]
 
-/-- **Extension by zero of a reading in one chart.** Under extension by zero at order `k`, for
-every closed set `K` inside the image of chart `i` and every vector `b` of the model fibre there is
-a constant `C ≥ 0` such that every test function `ψ` on the chart image supported in `K` is, times
-`b`, the chart-`i` reading of an element of `W^{k,p}(V)` of norm at most `C ‖ψ‖_{W^{k,p}}`. -/
-theorem exists_forall_norm_le_and_chartValueL_ae_eq (h : HasExtensionByZero A μ p k)
-    {i : Fin A.n} {K : Set E} (hK : IsClosed K) (hKi : K ⊆ A.image i) (b : F) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ ψ : 𝓓(A.image i, ℝ), tsupport ψ ⊆ K →
-      ∃ w : SobolevSection A μ p k,
-        ‖w‖ ≤ C * ‖Wkp.ofTestFunctionₗ (mu := μ) (p := p) k ψ‖ ∧
-        A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] fun y ↦ ψ y • b := by
-  set L := closure (A.dom i) ∩ A.chart i ⁻¹' K
-  set T := extendByZeroL h (A.isClosed_closure_dom_inter_preimage i hK)
-    (A.closure_dom_inter_preimage_subset_dom hKi)
-  refine ⟨‖T‖ * ∑ m, ‖(finBasis ℝ F).repr b m‖, by positivity, fun ψ hψK ↦
-    ⟨T ⟨_, chartTuple_mem_chartAeZeroOff (p := p) (k := k) hKi b hψK⟩, ?_,
-      chartValueL_ae_eq_of_eq_chartTuple b ψ (extendByZeroL_apply_self _ _ _ _)⟩⟩
-  rw [mul_assoc]
-  exact (T.le_opNorm _).trans (mul_le_mul_of_nonneg_left (norm_chartTuple_le i b ψ)
-    (norm_nonneg T))
-
 /-! ### Concentrating bumps -/
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F]
-  [IsManifold 𝓘(ℝ, E) 1 M] in
-/-- Multiplying two functions by a unit vector `b` of the model fibre does not change the distance
-between their `l`-th derivatives. -/
-private theorem norm_iteratedFDeriv_smul_const_sub {l : ℕ} {u u' : E → ℝ} (hu : ContDiff ℝ l u)
-    (hu' : ContDiff ℝ l u') {b : F} (hb : ‖b‖ = 1) (x : E) :
-    ‖iteratedFDeriv ℝ l (fun y ↦ u y • b) x - iteratedFDeriv ℝ l (fun y ↦ u' y • b) x‖ =
-      ‖iteratedFDeriv ℝ l u x - iteratedFDeriv ℝ l u' x‖ := by
-  set e := LinearIsometry.toSpanSingleton ℝ F hb
-  have he : (fun y ↦ u y • b) - (fun y ↦ u' y • b) = e ∘ (u - u') := by
-    ext y
-    simp [e, sub_smul]
-  have hsmul {v : E → ℝ} (hv : ContDiff ℝ l v) : ContDiff ℝ l fun y ↦ v y • b :=
-    hv.smul contDiff_const
-  rw [← iteratedFDeriv_sub_apply (hsmul hu).contDiffAt (hsmul hu').contDiffAt,
-    ← iteratedFDeriv_sub_apply hu.contDiffAt hu'.contDiffAt, he]
-  exact e.norm_iteratedFDeriv_comp_left (hu.sub hu').contDiffAt le_rfl
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ F]
   [IsManifold 𝓘(ℝ, E) 1 M] in
@@ -198,11 +104,20 @@ private theorem mem_and_le_norm_iteratedFDeriv_smul_sub {l : ℕ} {u u' : E → 
     (hx : c ≤ ‖iteratedFDeriv ℝ l u x - iteratedFDeriv ℝ l u' x‖) :
     x ∈ K ∧ c ≤ ‖iteratedFDeriv ℝ l (fun y ↦ u y • b) x -
       iteratedFDeriv ℝ l (fun y ↦ u' y • b) x‖ := by
-  refine ⟨by_contra fun hxK ↦ ?_, by rwa [norm_iteratedFDeriv_smul_const_sub hu hu' hb]⟩
-  rw [image_eq_zero_of_notMem_tsupport fun h ↦ hxK (huK (tsupport_iteratedFDeriv_subset l h)),
-    image_eq_zero_of_notMem_tsupport fun h ↦ hxK (huK' (tsupport_iteratedFDeriv_subset l h)),
-    sub_zero, norm_zero] at hx
-  exact hx.not_gt hc
+  refine ⟨by_contra fun hxK ↦ ?_, ?_⟩
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hxK (huK (tsupport_iteratedFDeriv_subset l h)),
+      image_eq_zero_of_notMem_tsupport fun h ↦ hxK (huK' (tsupport_iteratedFDeriv_subset l h)),
+      sub_zero, norm_zero] at hx
+    exact hx.not_gt hc
+  · -- Multiplying by the unit vector `b` does not change the distance between the derivatives.
+    have he : (fun y ↦ u y • b) - (fun y ↦ u' y • b) = fun y ↦ (u - u') y • b := by
+      ext y
+      simp [sub_smul]
+    have hsmul {v : E → ℝ} (hv : ContDiff ℝ l v) : ContDiff ℝ l fun y ↦ v y • b :=
+      hv.smul contDiff_const
+    rwa [← iteratedFDeriv_sub_apply (hsmul hu).contDiffAt (hsmul hu').contDiffAt, he,
+      (hu.sub hu').contDiffAt.norm_iteratedFDeriv_smul_const (f := u - u'), hb, mul_one,
+      iteratedFDeriv_sub_apply hu.contDiffAt hu'.contDiffAt]
 
 /-- **Concentrating bumps in Sobolev sections.** Let `M` have dimension `n ≥ 1` and `V` a nonzero
 model fibre, let `l` be an order of differentiation, and assume extension by zero from one chart at
