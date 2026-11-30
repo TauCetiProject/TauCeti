@@ -23,6 +23,8 @@ Pasting a commutative square onto a factorization gives a factorization
 A homotopy between maps of modules with square-zero differentials transfers the property of
 commuting with the differentials from one map to the other
 (`LinearMap.comp_eq_comp_of_comp_add_comp_eq_add`).
+Composing a linear map out of the regular module with right multiplication evaluates at `1` via
+scalar multiplication (`LinearMap.comp_mulRight_apply_one`).
 It also provides the identity and composition laws for integer linearization of additive
 homomorphisms (`AddMonoidHom.toIntLinearMap_id` and `AddMonoidHom.toIntLinearMap_comp`).
 -/
@@ -101,6 +103,12 @@ theorem comp_eq_comp_of_comp_add_comp_eq_add {d₀ : V →ₗ[R] V} {d₁ : W �
     comp_assoc d₀ d₀ K, h₀, comp_zero, zero_add, add_zero, hF, comp_assoc]
 
 end Homotopy
+
+/-- Composing a linear map `f : R →ₗ[R] M` with right multiplication by `r` evaluates at `1` to
+`r • f 1`. -/
+theorem comp_mulRight_apply_one {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (f : R →ₗ[R] M) (r : R) : (f ∘ₗ LinearMap.mulRight R r) 1 = r • f 1 := by
+  rw [comp_apply, mulRight_apply, one_mul, ← map_smul, smul_eq_mul, mul_one]
 
 end LinearMap
 

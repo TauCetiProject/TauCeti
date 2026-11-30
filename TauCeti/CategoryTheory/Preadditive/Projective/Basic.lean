@@ -24,7 +24,8 @@ elementwise description (`CategoryTheory.ObjectProperty.mem_factorIdeal_iff`).
 The point of any colimit cofan of a family of projective objects is projective. Mathlib's
 instance for the chosen coproduct `∐ X` requires the index type to live in the universe of the
 morphisms of the category; the version here accepts any colimit cofan with any index type, for
-instance a coproduct of a sequence of modules indexed by `ℕ` in `ModuleCat.{v} R`.
+instance a coproduct of a sequence of modules indexed by `ℕ` in `ModuleCat.{v} R`
+(`CategoryTheory.Projective.of_isColimit_cofan`).
 
 Objects that are both projective and injective are closed under binary biproducts
 (`CategoryTheory.projective_and_injective_biprod`).

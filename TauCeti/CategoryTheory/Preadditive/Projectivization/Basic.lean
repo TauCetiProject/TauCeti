@@ -217,12 +217,14 @@ noncomputable def projectivizationFunctorCompιIso :
 
 @[simp]
 theorem projectivizationFunctorCompιIso_hom_app (X : (additiveClosure M).FullSubcategory) :
-    (projectivizationFunctorCompιIso (M := M)).hom.app X = 𝟙 _ :=
+    (projectivizationFunctorCompιIso (M := M)).hom.app X =
+      eqToHom (projectivizationFunctor_obj_obj X) :=
   (rfl)
 
 @[simp]
 theorem projectivizationFunctorCompιIso_inv_app (X : (additiveClosure M).FullSubcategory) :
-    (projectivizationFunctorCompιIso (M := M)).inv.app X = 𝟙 _ :=
+    (projectivizationFunctorCompιIso (M := M)).inv.app X =
+      eqToHom (projectivizationFunctor_obj_obj X).symm :=
   (rfl)
 
 instance : (projectivizationFunctor M).Full :=

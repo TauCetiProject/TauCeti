@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.LocalRing.Basic
 import TauCeti.CategoryTheory.IrreducibleMorphism
@@ -16,8 +17,9 @@ import TauCeti.CategoryTheory.IrreducibleMorphism
 # Endomorphism rings under isomorphisms and additive functors
 
 In a preadditive category, isomorphic objects have isomorphic endomorphism rings: conjugation
-`Iso.conj` is additive. The corner of `End X` at a split idempotent is the endomorphism ring of its
-image. An additive functor `F` induces a ring homomorphism
+`Iso.conj` is additive. The opposite of `End X` is the endomorphism ring of `op X`
+(`CategoryTheory.endOpRingEquiv`). The corner of `End X` at a split idempotent is the
+endomorphism ring of its image. An additive functor `F` induces a ring homomorphism
 `End X →+* End (F.obj X)`, refining the monoid homomorphism `Functor.mapEnd`, and it is surjective
 when `F` is full.
 
@@ -26,13 +28,16 @@ when `F` is full.
 * `CategoryTheory.Iso.endRingEquiv`: the ring isomorphism `End X ≃+* End Y` induced by `X ≅ Y`.
 * `CategoryTheory.Functor.mapEndRingHom`: the ring homomorphism `End X →+* End (F.obj X)` of an
   additive functor.
+* `CategoryTheory.endOpRingEquiv`: the ring isomorphism `(End X)ᵐᵒᵖ ≃+* End (op X)`.
 * `IsIdempotentElem.endRingEquivCorner`: for an idempotent `e = p ≫ i` of `X` split through `Y`
   (`i ≫ p = 𝟙 Y`), the corner `e (End X) e` is the endomorphism ring of `Y`.
 
 ## Main results
 
-* `CategoryTheory.Iso.endRingEquiv_apply_asHom` and
-  `CategoryTheory.Functor.mapEndRingHom_apply_asHom`: the underlying morphisms.
+* `CategoryTheory.Iso.endRingEquiv_apply_asHom`,
+  `CategoryTheory.Functor.mapEndRingHom_apply_asHom`,
+  `CategoryTheory.endOpRingEquiv_apply_asHom`, and
+  `CategoryTheory.endOpRingEquiv_symm_apply_asHom`: the underlying morphisms.
 * `CategoryTheory.Functor.mapEndRingHom_surjective`: a full additive functor is surjective on
   endomorphism rings.
 * `TauCeti.isSplitEpi_or_isSplitEpi_of_add_eq_id` and
@@ -82,6 +87,36 @@ theorem mapEndRingHom_surjective (F : C ⥤ D) [F.Additive] [F.Full] (X : C) :
   ⟨End.of (F.preimage f.asHom), by ext; simp⟩
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory
+
+open Opposite
+
+variable {C : Type*} [Category* C] [Preadditive C]
+
+/-- The opposite of the endomorphism ring of `X` is canonically isomorphic to the endomorphism
+ring of `op X` in the opposite category. -/
+def endOpRingEquiv (X : C) : (End X)ᵐᵒᵖ ≃+* End (op X) where
+  toFun f := End.of f.unop.asHom.op
+  invFun f := MulOpposite.op (End.of f.asHom.unop)
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+
+/-- The underlying morphism of `CategoryTheory.endOpRingEquiv X f` is `f.unop.asHom.op`. -/
+@[simp]
+theorem endOpRingEquiv_apply_asHom (X : C) (f : (End X)ᵐᵒᵖ) :
+    (endOpRingEquiv X f).asHom = f.unop.asHom.op :=
+  (rfl)
+
+/-- The underlying morphism of `(CategoryTheory.endOpRingEquiv X).symm f` is `f.asHom.unop`. -/
+@[simp]
+theorem endOpRingEquiv_symm_apply_asHom (X : C) (f : End (op X)) :
+    ((endOpRingEquiv X).symm f).unop.asHom = f.asHom.unop :=
+  (rfl)
+
+end CategoryTheory
 
 namespace IsIdempotentElem
 
