@@ -101,10 +101,10 @@ theorem IsSheaf.map_surjective_of_locally_flasque {F : Presheaf (Type w) X} (hF 
     have hcompat : IsCompatible F (fun p : c ↦ p.val.val.1) (fun p ↦ p.val.val.2) := by
       refine isCompatible_of_directed fun p q ↦ ?_
       rcases eq_or_ne p q with rfl | hne
-      · exact ⟨p, le_rfl, le_rfl, by simp, by simp⟩
+      · exact ⟨_, p.val.val.2, le_rfl, le_rfl, by simp, by simp⟩
       rcases hc p.property q.property (Subtype.coe_injective.ne hne) with ⟨hpq, hq⟩ | ⟨hqp, hp⟩
-      · exact ⟨q, hpq, le_rfl, hq, by simp⟩
-      · exact ⟨p, le_rfl, hqp, by simp, hp⟩
+      · exact ⟨_, q.val.val.2, hpq, le_rfl, hq, by simp⟩
+      · exact ⟨_, p.val.val.2, le_rfl, hqp, by simp, hp⟩
     obtain ⟨g, hg, -⟩ := hF.isSheafUniqueGluing_types _ hcompat
     have hle (p : c) : p.val.val.1 ≤ iSup fun p : c ↦ p.val.val.1 := le_iSup
         (fun p : c ↦ p.val.val.1) p
@@ -121,7 +121,7 @@ theorem IsSheaf.map_surjective_of_locally_flasque {F : Presheaf (Type w) X} (hF 
     -- Extend `t` from `O ∩ (V ∩ W)` to `V ∩ W`, then glue to a section over `O ∪ (V ∩ W)`.
     obtain ⟨u, hu⟩ := hW (U := O ⊓ (V ⊓ W)) inf_le_right inf_le_right
       (F.map (homOfLE inf_le_left).op t)
-    obtain ⟨g, hgt, -⟩ := hF.exists_gluing_sup t u hu.symm
+    obtain ⟨g, ⟨hgt, -⟩, -⟩ := hF.existsUnique_gluing_sup t u hu.symm
     have hgs := congrArg (F.map (homOfLE hUO).op) hgt
     rw [← Functor.map_comp_apply] at hgs
     let q : E := ⟨⟨_, g⟩, hUO.trans le_sup_left, sup_le hOV inf_le_left, hgs.trans ht⟩

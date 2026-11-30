@@ -17,8 +17,9 @@ in particular restriction from an open to itself is the identity on sections. Be
 of opens is thin, two successive restrictions of a section agree with the single restriction between
 the same opens.
 A family of sections over opens is compatible as soon as any two of its sections are restrictions
-of a common section in the family, and two sections of a sheaf of types that agree on the
-intersection of their domains glue to a section over the union.
+of a common section, and two sections of a sheaf, valued in a concrete category whose forgetful
+functor preserves pullbacks, that agree on the intersection of their domains glue to a unique
+section over the union.
 
 ## Main results
 
@@ -34,9 +35,9 @@ intersection of their domains glue to a section over the union.
 * `TopCat.Presheaf.map_map_apply_eq_map_map_apply`: two composites of two restrictions between the
   same opens agree on sections.
 * `TopCat.Presheaf.isCompatible_of_directed`: a family of sections, any two of which are
-  restrictions of a common member, is compatible.
-* `TopCat.Presheaf.IsSheaf.exists_gluing_sup`: two sections of a sheaf of types that agree on the
-  intersection of their domains glue to a section over the union.
+  restrictions of a common section, is compatible.
+* `TopCat.Presheaf.IsSheaf.existsUnique_gluing_sup`: two sections of a sheaf that agree on the
+  intersection of their domains glue to a unique section over the union.
 -/
 
 public section
@@ -103,27 +104,31 @@ theorem map_map_apply_eq_map_map_apply {FC : C → C → Type*} {CC : C → Type
     F.map b (F.map a s) = F.map d (F.map c s) := by
   rw [map_map_apply F a b (a ≫ b), map_map_apply F c d (a ≫ b)]
 
-/-- A family of sections over a directed family of opens is compatible as soon as any two of its
-sections are restrictions of a common section in the family. -/
+/-- A family of sections is compatible as soon as any two of its sections are restrictions of a
+common section over an open containing both of their domains. -/
 theorem isCompatible_of_directed {FC : C → C → Type*} {CC : C → Type*}
     [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC] {F : Presheaf C T}
     {ι : Type*} {U : ι → Opens T} {sf : ∀ i, ToType (F.obj (op (U i)))}
-    (h : ∀ i j, ∃ k, ∃ (hik : U i ≤ U k) (hjk : U j ≤ U k),
-      F.map (homOfLE hik).op (sf k) = sf i ∧ F.map (homOfLE hjk).op (sf k) = sf j) :
+    (h : ∀ i j, ∃ (W : Opens T) (t : ToType (F.obj (op W))) (hiW : U i ≤ W) (hjW : U j ≤ W),
+      F.map (homOfLE hiW).op t = sf i ∧ F.map (homOfLE hjW).op t = sf j) :
     IsCompatible F U sf := by
   intro i j
-  obtain ⟨k, hik, hjk, hi, hj⟩ := h i j
-  rw [← hi, ← hj, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← F.map_comp,
-    ← F.map_comp]
-  rfl
+  obtain ⟨W, t, hiW, hjW, hi, hj⟩ := h i j
+  rw [← hi, ← hj]
+  exact map_map_apply_eq_map_map_apply F _ _ _ _ t
 
-/-- Two sections of a sheaf of types over `U` and `V` that agree on `U ⊓ V` glue to a section over
-`U ⊔ V`. -/
-theorem IsSheaf.exists_gluing_sup {F : Presheaf (Type u) T} (hF : F.IsSheaf) {U V : Opens T}
-    (a : F.obj (op U)) (b : F.obj (op V))
+/-- Two sections of a sheaf over `U` and `V` that agree on `U ⊓ V` glue to a unique section over
+`U ⊔ V`, for a sheaf valued in a concrete category whose forgetful functor preserves pullbacks. -/
+theorem IsSheaf.existsUnique_gluing_sup {FC : C → C → Type*} {CC : C → Type*}
+    [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC]
+    [PreservesLimitsOfShape WalkingCospan (forget C)] {F : Presheaf C T} (hF : F.IsSheaf)
+    {U V : Opens T} (a : ToType (F.obj (op U))) (b : ToType (F.obj (op V)))
     (h : F.map (homOfLE inf_le_left).op a = F.map (homOfLE inf_le_right).op b) :
-    ∃ s : F.obj (op (U ⊔ V)),
-      F.map (homOfLE le_sup_left).op s = a ∧ F.map (homOfLE le_sup_right).op s = b :=
-  Types.exists_of_isPullback (.of_isLimit (Sheaf.isLimitPullbackCone ⟨F, hF⟩ U V)) a b h
+    ∃! s : ToType (F.obj (op (U ⊔ V))),
+      F.map (homOfLE le_sup_left).op s = a ∧ F.map (homOfLE le_sup_right).op s = b := by
+  have hP := (IsPullback.of_isLimit (Sheaf.isLimitPullbackCone ⟨F, hF⟩ U V)).map (forget C)
+  obtain ⟨s, hs⟩ := Types.exists_of_isPullback hP a b h
+  exact ⟨s, hs, fun s' hs' ↦
+    Types.ext_of_isPullback hP (hs'.1.trans hs.1.symm) (hs'.2.trans hs.2.symm)⟩
 
 end TopCat.Presheaf
