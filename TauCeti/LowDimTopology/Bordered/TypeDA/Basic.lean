@@ -317,8 +317,12 @@ def restrict (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) :
     TypeDAStructure dA dB ιB {y // p y} where
   idem y := P.idem y
   coeff n := (Matrix.submatrixLinearMap R Subtype.val Subtype.val).compMultilinearMap (P.coeff n)
-  idem_mul_coeff n a y y' := P.idem_mul_coeff n a y y'
-  coeff_mul_idem n a y y' := P.coeff_mul_idem n a y y'
+  idem_mul_coeff n a y y' := by
+    simpa only [LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+      Matrix.submatrix_apply] using P.idem_mul_coeff n a y y'
+  coeff_mul_idem n a y y' := by
+    simpa only [LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+      Matrix.submatrix_apply] using P.coeff_mul_idem n a y y'
   stasheff n a := by
     ext y y'
     have h := congrFun (congrFun (P.stasheff n a) y) y'
@@ -351,8 +355,9 @@ theorem restrict_idem (y : {y // p y}) : (P.restrict p hp).idem y = P.idem y :=
 
 @[simp]
 theorem restrict_coeff (n : ℕ) (a : Fin n → A) (y y' : {y // p y}) :
-    (P.restrict p hp).coeff n a y y' = P.coeff n a y y' :=
-  (rfl)
+    (P.restrict p hp).coeff n a y y' = P.coeff n a y y' := by
+  simp only [restrict, LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+    Matrix.submatrix_apply]
 
 end Restrict
 

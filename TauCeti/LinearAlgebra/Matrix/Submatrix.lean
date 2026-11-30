@@ -118,7 +118,7 @@ theorem submatrix_mul_submatrix_eq_one {l m n α : Type*} [Fintype n] [Decidable
 
 /-- `Matrix.submatrix` with fixed reindexings `r` of the rows and `c` of the columns, as an
 `R`-linear map. -/
-@[expose] def submatrixLinearMap (R : Type*) {l m n o α : Type*} [Semiring R] [AddCommMonoid α]
+def submatrixLinearMap (R : Type*) {l m n o α : Type*} [Semiring R] [AddCommMonoid α]
     [Module R α] (r : l → m) (c : o → n) : Matrix m n α →ₗ[R] Matrix l o α where
   toFun A := A.submatrix r c
   map_add' _ _ := rfl
