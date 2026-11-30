@@ -5,12 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Pi
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
-public import Mathlib.RingTheory.Ideal.Maps
-public import Mathlib.RingTheory.Ideal.Operations
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Algebra.Homology.DerivedCategory.Linear
 public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
@@ -27,9 +21,11 @@ induces zero on every cohomology object `H^i(X)`. A ghost can still be nonzero �
 direct sum of shifted objects — because positive `Ext` classes between different cohomology degrees
 yield nonzero morphisms that vanish on all cohomology. For an object `X` with cohomology
 concentrated in a bounded interval `[a, b]`, any product of more than `b - a` ghosts vanishes.
-Consequently, for such `X`, the image of an algebra action `α : H →ₐ[R] End X` differs from its
-image on cohomology by a nilpotent two-sided ideal of exponent at most `(b - a).toNat + 1` (when
-`R` is a commutative ring, the quotient identification itself requires no cohomological bounds).
+Consequently, for such `X`, the restriction of `X.cohomologyAction R` to the image `α.range` of an
+algebra action `α : H →ₐ[R] End X` has kernel `α.imageGhostIdeal`, which is nilpotent of exponent
+at most `(b - a).toNat + 1`. Under `[CommRing R]`, the quotient `α.range ⧸ α.imageGhostIdeal` is
+isomorphic as an `R`-algebra to the cohomology image `((X.cohomologyAction R).comp α).range` for
+arbitrary objects `X` (without cohomological boundedness assumptions).
 
 Over a commutative semiring `R`, `DerivedCategory.cohomologyAction` assumes `[Linear R C]`,
 `[Linear R (DerivedCategory C)]`, and `[∀ i : ℤ, (homologyFunctor C i).Linear R]`, while
@@ -111,7 +107,8 @@ noncomputable def cohomologyActionRingHom (X : DerivedCategory C) :
     End X →+* ∀ i : ℤ, End ((homologyFunctor C i).obj X) :=
   RingHom.pi fun i ↦ (homologyFunctor C i).mapEndRingHom X
 
-/-- Applying `cohomologyActionRingHom` at degree `i` gives `(homologyFunctor C i).map f.asHom`. -/
+/-- The underlying morphism `(X.cohomologyActionRingHom f i).asHom` at degree `i` is
+`(homologyFunctor C i).map f.asHom`. -/
 @[simp]
 theorem cohomologyActionRingHom_apply_asHom (X : DerivedCategory C) (f : End X) (i : ℤ) :
     (X.cohomologyActionRingHom f i).asHom = (homologyFunctor C i).map f.asHom := by
@@ -132,7 +129,8 @@ noncomputable def cohomologyAction :
     End X →ₐ[R] ∀ i : ℤ, End ((homologyFunctor C i).obj X) :=
   AlgHom.pi fun i ↦ (homologyFunctor C i).mapEndAlgHom R X
 
-/-- Applying `cohomologyAction` at degree `i` gives `(homologyFunctor C i).map f.asHom`. -/
+/-- The underlying morphism `(X.cohomologyAction R f i).asHom` at degree `i` is
+`(homologyFunctor C i).map f.asHom`. -/
 @[simp]
 theorem cohomologyAction_apply_asHom (f : End X) (i : ℤ) :
     (X.cohomologyAction R f i).asHom = (homologyFunctor C i).map f.asHom := by
@@ -503,8 +501,8 @@ variable {R : Type t} [CommSemiring R] {C : Type u} [Category.{v} C] [Abelian C]
 theorem imageGhostIdeal_eq_ker_cohomologyAction_comp_val {H : Type t'} [Semiring H]
     [Algebra R H] {X : DerivedCategory C} (α : H →ₐ[R] CategoryTheory.End X) :
     α.imageGhostIdeal = RingHom.ker ((X.cohomologyAction R).comp α.range.val) := by
-  rw [imageGhostIdeal, actionGhostKer, ghostIdeal, TwoSidedIdeal.asIdeal_ker,
-    ← X.cohomologyAction_toRingHom R, RingHom.ker_coe_toRingHom, AlgHom.comap_ker]
+  ext x
+  simp [mem_imageGhostIdeal_iff, End.isGhost_iff_cohomologyAction_eq_zero R, RingHom.mem_ker]
 
 end ImageGhostKer
 
@@ -524,8 +522,8 @@ noncomputable def imageGhostIdealQuotientEquivCohomologyImage {H : Type t'} [Sem
   (Ideal.quotientKerEquivRange ((X.cohomologyAction R).comp α.range.val)).trans <|
     Subalgebra.equivOfEq _ _ (by rw [Subalgebra.range_comp_val, ← AlgHom.range_comp])
 
-/-- Applying `α.imageGhostIdealQuotientEquivCohomologyImage` to the class of `x : α.range` gives
-`X.cohomologyAction R x.val`. -/
+/-- The underlying value `.val` of `α.imageGhostIdealQuotientEquivCohomologyImage` applied to the
+class of `x : α.range` is `X.cohomologyAction R x.val`. -/
 @[simp]
 theorem imageGhostIdealQuotientEquivCohomologyImage_mk_val {H : Type t'} [Semiring H]
     [Algebra R H] {X : DerivedCategory C} (α : H →ₐ[R] CategoryTheory.End X)

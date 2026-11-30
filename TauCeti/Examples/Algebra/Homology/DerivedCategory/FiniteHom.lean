@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.Algebra.Category.ModuleCat.Zero
 import TauCeti.Algebra.Homology.DerivedCategory.FiniteHom

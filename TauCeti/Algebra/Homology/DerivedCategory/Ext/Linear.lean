@@ -47,8 +47,9 @@ noncomputable def singleFunctorHomLinearEquivExt (X Y : C) (a b : ℤ) (n : ℕ)
   ((shiftFunctor (DerivedCategory C) a).homLinearEquiv R _ _).trans <|
     (Linear.homCongr R eX eY).trans Abelian.Ext.homLinearEquiv.symm
 
-/-- The image of a morphism under `singleFunctorHomLinearEquivExt` is given by shifting by `a` and
-conjugating by the canonical shift isomorphisms for `singleFunctors`. -/
+/-- The composite obtained by shifting `f` by `a` and conjugating by the canonical shift
+isomorphisms for `singleFunctors` represents the resulting `Ext` class under
+`singleFunctorHomLinearEquivExt`: this lemma computes its underlying `.hom`. -/
 @[simp]
 theorem singleFunctorHomLinearEquivExt_apply_hom (X Y : C) (a b : ℤ) (n : ℕ) (h : a - b = n)
     (f : (singleFunctor C a).obj X ⟶ (singleFunctor C b).obj Y) :

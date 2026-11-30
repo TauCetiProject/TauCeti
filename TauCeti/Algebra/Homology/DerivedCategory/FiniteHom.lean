@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import Mathlib.Algebra.Category.ModuleCat.Ext.Finite
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.Ext.Linear
+import TauCeti.Algebra.Homology.DerivedCategory.HomologyIn
 import TauCeti.CategoryTheory.Linear.Zero
 import TauCeti.CategoryTheory.Triangulated.Linear
 import TauCeti.CategoryTheory.Triangulated.TStructure.Linear

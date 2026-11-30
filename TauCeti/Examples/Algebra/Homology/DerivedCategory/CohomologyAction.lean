@@ -9,17 +9,13 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.Algebra.Homology.DerivedCategory.CohomologyAction
 import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
-import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
-import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
-import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.Polynomial.Ideal
-import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.Homology.DerivedCategory.Ext.Linear
 import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle
 import TauCeti.CategoryTheory.Preadditive.NSMul
 import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
-import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.GroupTheory.GroupExtension.ZModFour
+import TauCeti.RingTheory.Polynomial.Ideal
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -133,9 +129,7 @@ example :
     simp only [mem_actionGhostKer_iff, Ideal.mem_bot]
     exact ⟨fun h ↦ singleFunctor_Z_algebraMap_injective
       (by simpa [α] using h.eq_zero_of_isLE_of_isGE 0), fun h ↦ by simp [h]⟩
-  · ext x
-    simp only [AlgHom.mem_imageGhostIdeal_iff, Ideal.mem_bot]
-    exact ⟨fun h ↦ Subtype.ext (h.eq_zero_of_isLE_of_isGE 0), fun h ↦ by simp [h]⟩
+  · simpa [Submodule.pow_one] using α.imageGhostIdeal_pow_eq_bot 0 0 1 (by omega)
   · rw [AlgHom.imageGhostIdealQuotientEquivCohomologyImage_mk_val]
     exact (hscalar 2).trans (by decide)
 
@@ -155,9 +149,7 @@ example :
   constructor
   · rw [hker, hα, RingHom.ker_comp_of_injective _ singleFunctor_Z_algebraMap_injective,
       Polynomial.ker_constantCoeff]
-  · ext x
-    simp only [AlgHom.mem_imageGhostIdeal_iff, Ideal.mem_bot]
-    exact ⟨fun h ↦ Subtype.ext (h.eq_zero_of_isLE_of_isGE 0), fun h ↦ by simp [h]⟩
+  · simpa [Submodule.pow_one] using α.imageGhostIdeal_pow_eq_bot 0 0 1 (by omega)
 
 example :
     let V := ModuleCat.of ℤ (ℤ × ℤ)
@@ -305,23 +297,6 @@ private theorem zmod2_two_dvd_of_zsmul_id_eq_zero {m : ℤ}
     (2 : ℤ) ∣ m := by
   simpa [zmod2_addOrderOf_id] using addOrderOf_dvd_iff_zsmul_eq_zero.mpr hm
 
-private theorem mem_span_two_X_pow_of_two_dvd_coeff (k : ℕ) {p : Polynomial ℤ}
-    (hp : ∀ d < k, (2 : ℤ) ∣ p.coeff d) :
-    p ∈ Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ k} := by
-  let a : Polynomial ℤ := ∑ d ∈ Finset.range k, Polynomial.C (p.coeff d / 2) * Polynomial.X ^ d
-  have hdvd : Polynomial.X ^ k ∣ p - 2 * a := by
-    rw [Polynomial.X_pow_dvd_iff]
-    intro d hd
-    have h2mul : (2 : Polynomial ℤ) * a = Polynomial.C (2 : ℤ) * a := by norm_num
-    have ha : a.coeff d = p.coeff d / 2 := by
-      dsimp only [a]
-      rw [← Polynomial.lcoeff_apply, map_sum]
-      simp [Polynomial.lcoeff_apply, hd]
-    rw [Polynomial.coeff_sub, h2mul, Polynomial.coeff_C_mul, ha, Int.mul_ediv_cancel' (hp d hd),
-      sub_self]
-  obtain ⟨b, hb⟩ := hdvd
-  exact Ideal.mem_span_pair.mpr ⟨a, b, by rw [mul_comm a 2, mul_comm b, ← hb]; ring⟩
-
 private theorem zmod2_ghost_ker :
     RingHom.ker zmod2Action = Ideal.span {(2 : Polynomial ℤ), Polynomial.X ^ 2} := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
@@ -345,7 +320,7 @@ private theorem zmod2_ghost_ker :
       simpa [End.intCast_asHom, Preadditive.comp_zsmul, Preadditive.zsmul_comp,
         Category.assoc] using hcomp
     simpa [hordδ] using (addOrderOf_dvd_iff_zsmul_eq_zero).mpr h1
-  exact mem_span_two_X_pow_of_two_dvd_coeff 2 fun d hd ↦ by
+  simpa using (Ideal.mem_span_C_X_pow_iff_dvd_coeff (2 : ℤ) 2).mpr fun d hd ↦ by
     rcases d with _ | _ | d
     · exact hdvd0
     · exact hdvd1
@@ -376,7 +351,7 @@ private theorem zmod2_action_ghost_ker :
     simpa [hcohx, End.intCast_asHom, Preadditive.comp_zsmul, Preadditive.zsmul_comp,
       ← Functor.map_comp] using hcomp
   have hdvd0 : (2 : ℤ) ∣ p.coeff 0 := zmod2_two_dvd_of_zsmul_id_eq_zero h0
-  simpa using mem_span_two_X_pow_of_two_dvd_coeff 1 fun d hd ↦ by
+  simpa using (Ideal.mem_span_C_X_pow_iff_dvd_coeff (2 : ℤ) 1).mpr fun d hd ↦ by
     rcases d with _ | d
     · exact hdvd0
     · omega

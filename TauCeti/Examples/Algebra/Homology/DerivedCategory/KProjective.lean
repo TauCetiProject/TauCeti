@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.Algebra.Homology.DerivedCategory.Linear
-import Mathlib.Algebra.Homology.HomotopyCategory.Pretriangulated
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 
 /-!

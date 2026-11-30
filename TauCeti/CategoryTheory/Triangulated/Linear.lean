@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 public import Mathlib.RingTheory.Noetherian.Basic
-import Mathlib.CategoryTheory.Triangulated.Yoneda
+import TauCeti.CategoryTheory.Triangulated.MapBijective
 import TauCeti.LinearAlgebra.Exact
 
 /-!
@@ -54,9 +53,11 @@ theorem Triangle.moduleFinite_hom_of_distTriang_right (T : Triangle C) (hT : T �
     Module.Finite R (Z ⟶ T.obj₂) := by
   let f : (Z ⟶ T.obj₁) →ₗ[R] (Z ⟶ T.obj₂) := Linear.rightComp R Z T.mor₁
   let g : (Z ⟶ T.obj₂) →ₗ[R] (Z ⟶ T.obj₃) := Linear.rightComp R Z T.mor₂
-  have hfg : Function.Exact f g :=
-    (ShortComplex.ab_exact_iff_function_exact _).mp
-      ((preadditiveCoyoneda.obj (Opposite.op Z)).map_distinguished_exact T hT)
+  have hf : (f : (Z ⟶ T.obj₁) → (Z ⟶ T.obj₂)) = Preadditive.rightComp Z T.mor₁ := rfl
+  have hg : (g : (Z ⟶ T.obj₂) → (Z ⟶ T.obj₃)) = Preadditive.rightComp Z T.mor₂ := rfl
+  have hfg : Function.Exact f g := by
+    rw [hf, hg]
+    exact Triangle.exact_rightComp hT Z
   exact hfg.moduleFinite
 
 /-- If `T` is a distinguished triangle in an `R`-linear pretriangulated category, `T.obj₃ ⟶ Z` is
@@ -67,9 +68,11 @@ theorem Triangle.moduleFinite_hom_of_distTriang_left (T : Triangle C) (hT : T �
     Module.Finite R (T.obj₂ ⟶ Z) := by
   let f : (T.obj₃ ⟶ Z) →ₗ[R] (T.obj₂ ⟶ Z) := Linear.leftComp R Z T.mor₂
   let g : (T.obj₂ ⟶ Z) →ₗ[R] (T.obj₁ ⟶ Z) := Linear.leftComp R Z T.mor₁
-  have hfg : Function.Exact f g :=
-    (ShortComplex.ab_exact_iff_function_exact _).mp
-      (preadditiveYoneda_map_distinguished T hT Z)
+  have hf : (f : (T.obj₃ ⟶ Z) → (T.obj₂ ⟶ Z)) = Preadditive.leftComp Z T.mor₂ := rfl
+  have hg : (g : (T.obj₂ ⟶ Z) → (T.obj₁ ⟶ Z)) = Preadditive.leftComp Z T.mor₁ := rfl
+  have hfg : Function.Exact f g := by
+    rw [hf, hg]
+    exact Triangle.exact_leftComp hT Z
   exact hfg.moduleFinite
 
 end CategoryTheory.Pretriangulated

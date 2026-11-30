@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
 
 /-!
@@ -22,8 +21,9 @@ of canonical truncations lift to `R`-linear equivalences on morphism modules:
   `t.IsLE X n`.
 
 These equivalences provide the truncation reduction step for Hom finiteness in derived categories
-(used in `TauCeti.Algebra.Homology.DerivedCategory.FiniteHom`), reducing `X ⟶ Y` to a morphism
-space between bounded truncations without requiring lower bounds on `X` or upper bounds on `Y`.
+(used in `TauCeti.Algebra.Homology.DerivedCategory.FiniteHom`): whenever `t.IsLE X b` and
+`t.IsGE Y c`, they linearly identify `X ⟶ Y` with `(t.truncGE c).obj X ⟶ (t.truncLE b).obj Y`
+(`(τ≥c X) ⟶ (τ≤b Y)`), without requiring lower bounds on `X` or upper bounds on `Y`.
 -/
 
 public section
