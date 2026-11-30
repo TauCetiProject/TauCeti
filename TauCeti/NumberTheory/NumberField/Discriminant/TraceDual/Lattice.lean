@@ -37,7 +37,7 @@ variable {K V : Type*} [Field K] [NumberField K]
 /-- For a pairing semilinear in the first argument over a rational field automorphism,
 trace-integrality against a submodule is membership in the codifferent times its integral dual.
 No nondegeneracy or lattice hypothesis is required. -/
-theorem forall_trace_apply_mem_iff_mem_inv_different_smul_dualSubmodule
+theorem forall_trace_apply_mem_iff_mem_inv_differentIdeal_smul_dualSubmodule
     {σ : K ≃ₐ[ℚ] K} (B : V →ₛₗ[σ.toRingHom] V →ₗ[K] K)
     {hσ : ∀ r : 𝓞 K, σ (algebraMap (𝓞 K) K r) ∈ (1 : Submodule (𝓞 K) K)}
     (L : Submodule (𝓞 K) V) (x : V) :
@@ -46,11 +46,6 @@ theorem forall_trace_apply_mem_iff_mem_inv_different_smul_dualSubmodule
         B.dualSubmodule hσ L := by
   let D : FractionalIdeal (𝓞 K)⁰ K := differentIdeal ℤ (𝓞 K)
   have hD : D ≠ 0 := by simp [D, coeIdeal_differentIdeal ℤ ℚ K]
-  have hmap (τ : K ≃ₐ[ℚ] K) (a : K) (ha : a ∈ D) : τ a ∈ D := by
-    obtain ⟨r, hr, rfl⟩ := (mem_coeIdeal _).mp ha
-    exact (mem_coeIdeal _).mpr ⟨galRestrict ℤ ℚ K (𝓞 K) τ r,
-      TauCeti.galRestrict_apply_mem_differentIdeal_iff.mpr hr,
-      algebraMap_galRestrict_apply ℤ τ r⟩
   constructor
   · intro hx
     have hclear : (D : Submodule (𝓞 K) K) • Submodule.span (𝓞 K) {x} ≤
@@ -60,7 +55,7 @@ theorem forall_trace_apply_mem_iff_mem_inv_different_smul_dualSubmodule
       obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hv
       rw [smul_comm a r x]
       exact Submodule.smul_mem _ _ (B.smul_mem_dualSubmodule_of_forall_trace_mem hx
-        (hmap σ a (mem_coeToSubmodule.mp ha)))
+        (σ.apply_mem_coeIdeal_differentIdeal_iff.mpr (mem_coeToSubmodule.mp ha)))
     have hprod : ((D⁻¹ : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K) *
         (D : Submodule (𝓞 K) K) = 1 := by
       rw [← coeToSubmodule_mul, inv_mul_cancel₀ hD, coeToSubmodule_one]
@@ -75,14 +70,8 @@ theorem forall_trace_apply_mem_iff_mem_inv_different_smul_dualSubmodule
     exact Submodule.smul_mono le_rfl hclear (hcancel.symm ▸ hxspan)
   · intro hx
     refine Submodule.smul_induction_on hx (fun a ha v hv ↦ ?_) ?_
-    · have hσa : σ a ∈ D⁻¹ := by
-        rw [mem_inv_iff hD]
-        intro b hb
-        obtain ⟨s, hs⟩ := (mem_one_iff _).mp
-          ((mem_inv_iff hD).mp (mem_coeToSubmodule.mp ha) _ (hmap σ.symm b hb))
-        have h := hσ s
-        rw [hs, map_mul, σ.apply_symm_apply, ← coeToSubmodule_one, mem_coeToSubmodule] at h
-        exact h
+    · have hσa : σ a ∈ D⁻¹ :=
+        σ.apply_mem_inv_coeIdeal_differentIdeal_iff.mpr (mem_coeToSubmodule.mp ha)
       apply ((B (a • v)).forall_trace_apply_mem_range_iff L).mpr
       intro y hy
       rw [map_smulₛₗ, LinearMap.smul_apply, smul_eq_mul]
@@ -104,7 +93,7 @@ variable {K V : Type*} [Field K] [NumberField K]
 /-- The integral dual for the rational trace form of a signed Hermitian pairing is its
 Hermitian dual multiplied by the inverse different. The equality is of `ℤ`-submodules of
 `V`. -/
-theorem dualSubmodule_trace_eq_inv_different_smul
+theorem dualSubmodule_traceForm_trace_eq_inv_differentIdeal_smul_dualSubmodule
     (H : SignedHermitianSpace K V σ.toRingHom ε) (L : Submodule (𝓞 K) V)
     {hσ : ∀ r : 𝓞 K, σ (algebraMap (𝓞 K) K r) ∈ (1 : Submodule (𝓞 K) K)} :
     (H.traceForm (Algebra.trace ℚ K) σ.commutes).dualSubmodule (L.restrictScalars ℤ) =
@@ -114,6 +103,6 @@ theorem dualSubmodule_trace_eq_inv_different_smul
   simp only [LinearMap.BilinForm.mem_dualSubmodule, H.traceForm_apply (Algebra.trace ℚ K)
     σ.commutes, Submodule.mem_one, Submodule.restrictScalars_mem]
   simpa only [RingHom.mem_range] using
-    H.form.forall_trace_apply_mem_iff_mem_inv_different_smul_dualSubmodule (hσ := hσ) L x
+    H.form.forall_trace_apply_mem_iff_mem_inv_differentIdeal_smul_dualSubmodule (hσ := hσ) L x
 
 end TauCeti.SignedHermitianSpace

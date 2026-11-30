@@ -16,6 +16,11 @@ If a nonzero ideal `J` carries the integral dual of a lattice into the lattice i
 of two vectors in its rational trace dual belongs to `(𝔇² J)⁻¹`, where `𝔇` is the absolute
 different. For a positive definite Hermitian lattice this controls the denominator of the
 self-pairing, so a field norm estimate gives a lower bound for the trace length.
+
+The automorphisms of `K` over `ℚ` preserve the different and the codifferent
+(`AlgEquiv.apply_mem_coeIdeal_differentIdeal_iff` and
+`AlgEquiv.apply_mem_inv_coeIdeal_differentIdeal_iff`); these let the semilinear twist of the
+pairing move scalars between the two arguments.
 -/
 
 /-
@@ -28,6 +33,34 @@ public section
 
 open scoped NumberField nonZeroDivisors
 open FractionalIdeal
+
+namespace AlgEquiv
+
+variable {K : Type*} [Field K] [NumberField K] (σ : K ≃ₐ[ℚ] K) {a : K}
+
+/-- A field automorphism preserves the absolute different, viewed as a fractional ideal. -/
+theorem apply_mem_coeIdeal_differentIdeal_iff :
+    σ a ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) ↔
+      a ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) := by
+  suffices h : ∀ (τ : K ≃ₐ[ℚ] K) (b : K),
+      b ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) →
+        τ b ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K) from
+    ⟨fun ha ↦ by simpa using h σ.symm _ ha, h σ a⟩
+  intro τ b hb
+  obtain ⟨r, hr, rfl⟩ := (mem_coeIdeal _).mp hb
+  exact (mem_coeIdeal _).mpr ⟨galRestrict ℤ ℚ K (𝓞 K) τ r,
+    TauCeti.galRestrict_apply_mem_differentIdeal_iff.mpr hr, algebraMap_galRestrict_apply ℤ τ r⟩
+
+/-- A field automorphism preserves the codifferent, the inverse of the absolute different. -/
+@[simp]
+theorem apply_mem_inv_coeIdeal_differentIdeal_iff :
+    σ a ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K)⁻¹ ↔
+      a ∈ (differentIdeal ℤ (𝓞 K) : FractionalIdeal (𝓞 K)⁰ K)⁻¹ := by
+  rw [coeIdeal_differentIdeal ℤ ℚ K, inv_inv, ← mem_coeToSubmodule, ← mem_coeToSubmodule,
+    coeToSubmodule_dual_one]
+  exact TauCeti.apply_mem_traceDual_one_iff
+
+end AlgEquiv
 
 namespace LinearMap
 
@@ -92,12 +125,8 @@ theorem apply_mem_inv_differentIdeal_sq_mul_of_forall_trace_mem {L : Submodule (
     (by simpa only [σ.apply_symm_apply] using ha : σ (σ.symm a) ∈ D)
   refine FractionalIdeal.mul_induction_on hw (fun b hb c hc ↦ ?_) (fun u v hu hv ↦ ?_)
   · obtain ⟨j, hj, rfl⟩ := (mem_coeIdeal _).mp hc
-    have hbσ : σ b ∈ D := by
-      obtain ⟨r, hr, rfl⟩ := (mem_coeIdeal _).mp hb
-      refine (mem_coeIdeal _).mpr ⟨galRestrict ℤ ℚ K (𝓞 K) σ r,
-        TauCeti.galRestrict_apply_mem_differentIdeal_iff.mpr hr, ?_⟩
-      exact algebraMap_galRestrict_apply ℤ σ r
-    have hb_dual := B.smul_mem_dualSubmodule_of_forall_trace_mem (hσ := hσ) hy hbσ
+    have hb_dual := B.smul_mem_dualSubmodule_of_forall_trace_mem (hσ := hσ) hy
+      (σ.apply_mem_coeIdeal_differentIdeal_iff.mpr hb)
     have h := mem_dualSubmodule.mp ha_dual _ (hJ (Submodule.smul_mem_smul hj hb_dual))
     have hσa : σ.toRingHom (σ.symm a) = a := σ.apply_symm_apply a
     simp only [← algebraMap_smul K j, map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply,
