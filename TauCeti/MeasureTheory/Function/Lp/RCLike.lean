@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.RCLike.Basic
@@ -19,13 +20,19 @@ in `Lp ℝ p μ` via `RCLike.reCLM.compLp`, `RCLike.imCLM.compLp`, and `RCLike.o
 isometric. Consequently, any `𝕜`-linear map `T : Lp 𝕜 p μ → Lp 𝕜 q ν` (`1 ≤ q`) that intertwines an
 operator `T₀ : Lp ℝ p μ → Lp ℝ q ν` of norm at most `C` along `RCLike.ofRealCLM.compLp` satisfies
 `‖T f‖ ≤ 2 * C * ‖f‖` (`TauCeti.norm_apply_le_two_mul_of_compLp_ofRealCLM`).
+
+Taking the real part of a cast real function gives it back
+(`MeasureTheory.Lp.reCLM_compLp_ofRealCLM_compLp`). In `L²` the cast preserves inner products,
+`⟪f, g⟫_𝕜 = ⟪f, g⟫_ℝ` for real `f` and `g` (`MeasureTheory.Lp.inner_ofRealCLM_compLp`), and the
+real part of the inner product of a cast real `f` with `w : L² 𝕜` is the inner product of `f` with
+the real part of `w` (`MeasureTheory.Lp.re_inner_ofRealCLM_compLp`).
 -/
 
 public section
 
 noncomputable section
 
-open scoped ENNReal
+open scoped ENNReal InnerProductSpace
 
 namespace MeasureTheory.Lp
 
@@ -71,6 +78,36 @@ theorem norm_ofRealCLM_compLp (g : Lp ℝ p μ) : ‖(RCLike.ofRealCLM (K := �
     (Lp.aestronglyMeasurable _) ?_)
   filter_upwards [(RCLike.ofRealCLM (K := 𝕜)).coeFn_compLp g] with x hx
   simp [hx]
+
+/-- Taking the real part of a real function cast into `Lp 𝕜 p μ` gives the function back. -/
+theorem reCLM_compLp_ofRealCLM_compLp (f : Lp ℝ p μ) :
+    (RCLike.reCLM (K := 𝕜)).compLp ((RCLike.ofRealCLM (K := 𝕜)).compLp f) = f := by
+  refine Lp.ext ?_
+  filter_upwards [(RCLike.reCLM (K := 𝕜)).coeFn_compLp ((RCLike.ofRealCLM (K := 𝕜)).compLp f),
+    (RCLike.ofRealCLM (K := 𝕜)).coeFn_compLp f] with x h₁ h₂
+  simp [h₁, h₂]
+
+/-- Casting real functions into `L² 𝕜` preserves their inner product. -/
+@[simp]
+theorem inner_ofRealCLM_compLp (f g : Lp ℝ 2 μ) :
+    ⟪(RCLike.ofRealCLM (K := 𝕜)).compLp f, (RCLike.ofRealCLM (K := 𝕜)).compLp g⟫_𝕜 =
+      (⟪f, g⟫_ℝ : 𝕜) := by
+  rw [L2.inner_def, L2.inner_def, ← integral_ofReal]
+  refine integral_congr_ae ?_
+  filter_upwards [(RCLike.ofRealCLM (K := 𝕜)).coeFn_compLp f,
+    (RCLike.ofRealCLM (K := 𝕜)).coeFn_compLp g] with x hf hg
+  simp [hf, hg, mul_comm]
+
+/-- The real part of the inner product in `L² 𝕜` of a cast real function `f` with `w` is the inner
+product in `L² ℝ` of `f` with the real part of `w`. -/
+theorem re_inner_ofRealCLM_compLp (f : Lp ℝ 2 μ) (w : Lp 𝕜 2 μ) :
+    RCLike.re ⟪(RCLike.ofRealCLM (K := 𝕜)).compLp f, w⟫_𝕜 =
+      ⟪f, (RCLike.reCLM (K := 𝕜)).compLp w⟫_ℝ := by
+  rw [L2.inner_def, L2.inner_def, ← integral_re (L2.integrable_inner _ _)]
+  refine integral_congr_ae ?_
+  filter_upwards [(RCLike.ofRealCLM (K := 𝕜)).coeFn_compLp f,
+    (RCLike.reCLM (K := 𝕜)).coeFn_compLp w] with x hf hw
+  simp [hf, hw, mul_comm]
 
 end MeasureTheory.Lp
 
