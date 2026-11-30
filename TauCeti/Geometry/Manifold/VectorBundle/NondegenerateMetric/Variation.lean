@@ -97,7 +97,7 @@ theorem hasDerivAt_inverse (hh : ∀ v w, HasDerivAt (fun s ↦ g s y v w) (h v 
   -- The metrics at `y`, as a curve of bilinear forms on the model space.
   set G : ℝ → E →L[ℝ] E →L[ℝ] ℝ := fun s ↦ g s y
   have hG : HasDerivAt G h t := hasDerivAt_clm_apply₂.mpr hh
-  exact hG.clm_inverse_of_completeSpace ((g t).isInvertible y)
+  exact hG.clm_inverse_of_completeSpace ((g t).isStrong.isInvertible y)
 
 /-- **The variation of the sharp of a covector.** If the pairings of a one-parameter family `g_s`
 of nondegenerate metrics at `y` have parameter derivative `h` at `t`, then for every covector `φ`
@@ -123,7 +123,7 @@ theorem hasDerivAt_apply_inverse_apply (hh : ∀ v w, HasDerivAt (fun s ↦ g s 
     HasDerivAt (fun s ↦ φ ((g s y).inverse ψ)) (-h ((g t y).inverse φ) ((g t y).inverse ψ)) t := by
   let φ' : E →L[ℝ] ℝ := φ
   refine (φ'.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_inverse_apply hh ψ)).congr_deriv ?_
-  have hinv := (g t).isInvertible y
+  have hinv := (g t).isStrong.isInvertible y
   -- `φ (g⁻¹ ξ) = ξ (g⁻¹ φ)` by symmetry of `g_t`.
   have hdual (ξ : TangentSpace I y →L[ℝ] ℝ) : φ ((g t y).inverse ξ) = ξ ((g t y).inverse φ) := by
     conv_lhs => rw [← hinv.self_apply_inverse φ]

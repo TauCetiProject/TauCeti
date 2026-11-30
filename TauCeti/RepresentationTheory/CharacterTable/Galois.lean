@@ -12,6 +12,7 @@ public import Mathlib.FieldTheory.Minpoly.IsConjRoot
 import Mathlib.Algebra.Field.ULift
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.RepresentationTheory.BaseChange
+import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
 /-!
 # The Galois action on character values

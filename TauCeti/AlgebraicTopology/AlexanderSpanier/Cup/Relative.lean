@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Basic
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Relative
 
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
 # The relative cup product in Alexander–Spanier cohomology
@@ -39,6 +40,13 @@ the absolute cup product along the map `H^*(X, A; Λ) → H^*(X; Λ)`
 (`TauCeti.AlexanderSpanier.relativeCohomologyMap_relativeCohomologyCup`), and natural under maps
 of pairs `f : (Y, B) → (X, A)`
 (`TauCeti.AlexanderSpanier.homologyMap_relativeCochainComplexMap_relativeCohomologyCup`).
+
+**Cup products vanish on unions.** If `α` restricts to zero on an open set `U` and `β` restricts to
+zero on an open set `V`, then `α ⌣ β` restricts to zero on `U ∪ V`
+(`TauCeti.AlexanderSpanier.cohomologyMap_subtypeVal_union_cohomologyCup_eq_zero`). A class that
+restricts to zero on `U` is represented by a cocycle which is itself locally zero on `U`
+(`TauCeti.AlexanderSpanier.exists_isLocallyZero_restrict_of_cohomologyMap_eq_zero`), and the cup
+product of a cocycle locally zero on `U` with one locally zero on `V` is locally zero on `U ∪ V`.
 
 ## References
 
@@ -214,5 +222,48 @@ theorem homologyMap_relativeCochainComplexMap_relativeCohomologyCup {Y : Type u}
     (fun _ _ _ h a b ↦ relativeCochainComplexMap_f_relativeCup A h B f hf a b) p q n h α β
 
 end Cohomology
+
+/-! ### Cup products vanish on unions -/
+
+section Union
+
+/-- **Cup products vanish on unions.** If a class `α` restricts to zero on an open set `U` and a
+class `β` restricts to zero on an open set `V`, then their cup product `α ⌣ β` restricts to zero
+on `U ∪ V`. -/
+theorem cohomologyMap_subtypeVal_union_cohomologyCup_eq_zero {U V : Set X} (hU : IsOpen U)
+    (hV : IsOpen V) {p q n : ℕ} (h : p + q = n) {α : cohomology R X Λ p}
+    {β : cohomology R X Λ q} (hα : (cohomologyMap R Λ (ContinuousMap.subtypeVal U) p).hom α = 0)
+    (hβ : (cohomologyMap R Λ (ContinuousMap.subtypeVal V) q).hom β = 0) :
+    (cohomologyMap R Λ (ContinuousMap.subtypeVal (U ∪ V)) n).hom
+      (cohomologyCup R X Λ p q n h α β) = 0 := by
+  obtain ⟨z, φ, rfl, hzφ, hφ⟩ := exists_isLocallyZero_restrict_of_cohomologyMap_eq_zero α hα
+  obtain ⟨w, ψ, rfl, hwψ, hψ⟩ := exists_isLocallyZero_restrict_of_cohomologyMap_eq_zero β hβ
+  rw [cohomologyCup_homologyπ, HomologicalComplex.moduleCat_homologyMap_homologyπ]
+  -- The restriction of the product cocycle is already zero as a cochain on `U ∪ V`.
+  have hzw : ((cochainComplex R X Λ).iCycles n).hom
+      (TauCeti.CochainComplex.moduleCatCyclesMap₂ (cup R X Λ) (fun _ _ _ h a b ↦ d_cup h a b)
+        p q n h z w) =
+        cochainClass R X Λ n fun y ↦ φ (y ∘ Fin.castLE (by omega)) *
+          ψ (y ∘ fun i ↦ Fin.cast (by omega) (Fin.natAdd p i)) := by
+    rw [TauCeti.CochainComplex.iCycles_moduleCatCyclesMap₂, hzφ, hwψ, cup_cochainClass]
+  suffices hc : (HomologicalComplex.cyclesMap
+      (cochainComplexMap R Λ (ContinuousMap.subtypeVal (U ∪ V))) n).hom
+        (TauCeti.CochainComplex.moduleCatCyclesMap₂ (cup R X Λ) (fun _ _ _ h a b ↦ d_cup h a b)
+          p q n h z w) = 0 by
+    rw [hc, map_zero]
+  refine HomologicalComplex.moduleCat_iCycles_injective (cochainComplex R (U ∪ V : Set X) Λ) n ?_
+  rw [iCycles_cyclesMap_apply_of_eq_cochainClass _ hzw, map_zero, cochainClass_eq_zero_iff]
+  refine isLocallyZero_iff.2 fun x ↦ ?_
+  rcases x.property with hxU | hxV
+  · obtain ⟨N, hN, hφN⟩ := exists_mem_nhds_of_isLocallyZero_restrict (hU.mem_nhds hxU) hφ
+    refine ⟨Subtype.val ⁻¹' N, continuous_subtypeVal.continuousAt.preimage_mem_nhds hN,
+      fun y hy ↦ ?_⟩
+    exact mul_eq_zero_of_left (hφN _ fun i ↦ hy _) _
+  · obtain ⟨N, hN, hψN⟩ := exists_mem_nhds_of_isLocallyZero_restrict (hV.mem_nhds hxV) hψ
+    refine ⟨Subtype.val ⁻¹' N, continuous_subtypeVal.continuousAt.preimage_mem_nhds hN,
+      fun y hy ↦ ?_⟩
+    exact mul_eq_zero_of_right _ (hψN _ fun i ↦ hy _)
+
+end Union
 
 end TauCeti.AlexanderSpanier
