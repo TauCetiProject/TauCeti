@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.QuasilinearSection.Newton
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -85,7 +86,7 @@ private theorem floerSection_ae_eq_neg_floerOperator_of_ae_floer (hp : 2 < p) (h
     ω.floerSection (continuousValue p) J Ks Kt w ξ =ᵐ[stripMeasure]
       fun z ↦ -ω.floerOperator J Ks Kt w z := by
   filter_upwards [quasilinearSection_apply_ae (fst_ae_eq_continuousValue hp hpt) hJc hGc hw
-    (aestronglyMeasurable_fderiv_apply w) hwB hJC hJL hGL ξ, hξ] with z h₁ h₂
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJL hGL ξ, hξ] with z h₁ h₂
   rw [floerSection_def, h₁, floerOperator_eq_add_floerZerothOrder, ← sub_eq_zero, ← h₂]
   abel
 
@@ -123,7 +124,7 @@ theorem exists_mem_range_norm_le_ae_floer_add (hp : 2 < p) (hpt : p ≠ ∞)
             J z (w z + continuousValue p ξ z)
               (fderiv ℝ w z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2) +
           ω.floerZerothOrder J Ks Kt z (w z + continuousValue p ξ z) = 0 := by
-  have hb := aestronglyMeasurable_fderiv_apply (μ := stripMeasure) w
+  have hb := aestronglyMeasurable_fderiv_apply_const (μ := stripMeasure) ℝ w (0, 1)
   have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
     lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)
   have hGL (z : ℝ × ℝ) : LipschitzWith L (ω.floerZerothOrder J Ks Kt z) :=
@@ -191,7 +192,7 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add (hp : 2 < p) (hpt :
         hGL hηF).symm)
   have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_add_quasilinearSection_eq_zero
     (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw
-    (aestronglyMeasurable_fderiv_apply w) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L Q
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L Q
     (c := -ω.floerSection (continuousValue p) J Ks Kt w ξ)
     hξ hη (by rw [← floerSection_def]; exact neg_add_cancel _)
     (by rw [← floerSection_def, hS]; exact neg_add_cancel _)
@@ -240,8 +241,8 @@ theorem exists_norm_sub_le_ae_floer_add_and_sub_apply_eq (hp : 2 < p) (hpt : p �
   rw [← hD] at hQ hk ⊢
   obtain ⟨ξ, hξk, hξc, hξ⟩ := exists_norm_sub_le_add_quasilinearSection_eq_zero_and_sub_apply_eq
     (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw
-    (aestronglyMeasurable_fderiv_apply w) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ (c := hF.toLp)
-    hk hkκ hκρ (by rwa [Lp.norm_toLp])
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ
+    (c := hF.toLp) hk hkκ hκρ (by rwa [Lp.norm_toLp])
   refine ⟨ξ, hξk, ((add_floerSection_eq_zero_iff (fst_ae_eq_continuousValue hp hpt) hJc hGc hw
     hwB hJC hJL hGL hF.coeFn_toLp ξ).1 (by rwa [floerSection_def])).mono fun z hz ↦ ?_, hξ⟩
   rw [← hz, floerZerothOrder_def, map_sub]

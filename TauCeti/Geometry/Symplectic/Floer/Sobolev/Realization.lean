@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.SpectralGap
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
@@ -350,12 +351,9 @@ theorem memLp_top_floerJetCoeff (ω : SymplecticForm V) {J : ℝ × ℝ → V �
     have hy (Φ : ℝ × ℝ → V → V →L[ℝ] V) (hΦc : Continuous (uncurry Φ)) :
         AEStronglyMeasurable (fun z ↦ Φ z (u z)) μ :=
       hΦc.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)
-    have hut : AEStronglyMeasurable (fun z ↦ fderiv ℝ u z (0, 1)) μ := by
-      borelize V
-      exact (measurable_fderiv_apply_const ℝ u (0, 1)).aestronglyMeasurable
     exact hΦ.comp_aestronglyMeasurable ((hy J hJc).prodMk
       ((hJ'c.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hu)).prodMk
-        hut |>.prodMk (hy G' hG'c)))
+        (aestronglyMeasurable_fderiv_apply_const ℝ u (0, 1)) |>.prodMk (hy G' hG'c)))
   · filter_upwards [huB] with z hz
     rw [hcoeff]
     refine (norm_firstOrderJetCoeff_le _ _).trans (add_le_add (add_le_add_right (hJC _ _) _) ?_)
