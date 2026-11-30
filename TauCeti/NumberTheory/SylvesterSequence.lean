@@ -31,8 +31,9 @@ indexed here from `0`.
 ## Main results
 
 * `Nat.sylvester_eq_prod_add_one`: `sylvester k = ∏ j ∈ Finset.range k, sylvester j + 1`.
-* `Nat.sylvester_strictMono`: the sequence is strictly increasing.
-* `Nat.coprime_sylvester_sylvester_iff`: two terms are coprime exactly when their indices differ.
+* `TauCeti.sylvester_strictMono`: the sequence is strictly increasing.
+* `TauCeti.coprime_sylvester_sylvester_iff`: two terms are coprime exactly when their indices
+  differ.
 * `Nat.two_pow_two_pow_add_one_le_sylvester_succ`: `2 ^ 2 ^ k + 1 ≤ sylvester (k + 1)`.
 
 ## References
@@ -53,10 +54,20 @@ def sylvester : ℕ → ℕ
   | 0 => 2
   | k + 1 => sylvester k ^ 2 - sylvester k + 1
 
+end Nat
+
+namespace TauCeti
+
+open Nat
+
 /-- The first term of Sylvester's sequence is `2`. -/
 @[simp]
 theorem sylvester_zero : sylvester 0 = 2 := by
   rw [sylvester]
+
+end TauCeti
+
+namespace Nat
 
 /-- The quadratic recursion of Sylvester's sequence. -/
 theorem sylvester_succ (k : ℕ) : sylvester (k + 1) = sylvester k ^ 2 - sylvester k + 1 := by
@@ -102,6 +113,23 @@ theorem sylvester_eq_prod_add_one (k : ℕ) :
       rw [ih, Nat.add_sub_cancel]
     rw [prod_range_succ_comm, sylvester_succ_eq_mul_sub_one_add_one, hprod]
 
+/-- **Doubly exponential growth**: `2 ^ 2 ^ k + 1 ≤ s (k + 1)`. -/
+theorem two_pow_two_pow_add_one_le_sylvester_succ (k : ℕ) :
+    2 ^ 2 ^ k + 1 ≤ sylvester (k + 1) := by
+  induction k with
+  | zero => simp [sylvester_succ]
+  | succ k ih =>
+    have h1 : 2 ^ 2 ^ k ≤ sylvester (k + 1) - 1 := Nat.le_sub_one_of_lt ih
+    have h2 : 2 ^ 2 ^ k ≤ sylvester (k + 1) := h1.trans (Nat.sub_le _ _)
+    rw [sylvester_succ_eq_mul_sub_one_add_one (k + 1), pow_succ, pow_mul, sq]
+    exact Nat.add_le_add_right (Nat.mul_le_mul h2 h1) 1
+
+end Nat
+
+namespace TauCeti
+
+open Nat
+
 /-- Sylvester's sequence is strictly increasing. -/
 theorem sylvester_strictMono : StrictMono sylvester :=
   strictMono_nat_of_lt_succ fun k ↦ sylvester_lt_sylvester_succ_of_two_le (two_le_sylvester k)
@@ -129,17 +157,6 @@ theorem coprime_sylvester_sylvester_iff {i j : ℕ} :
   have := two_le_sylvester j
   omega
 
-/-- **Doubly exponential growth**: `2 ^ 2 ^ k + 1 ≤ s (k + 1)`. -/
-theorem two_pow_two_pow_add_one_le_sylvester_succ (k : ℕ) :
-    2 ^ 2 ^ k + 1 ≤ sylvester (k + 1) := by
-  induction k with
-  | zero => simp [sylvester_succ]
-  | succ k ih =>
-    have h1 : 2 ^ 2 ^ k ≤ sylvester (k + 1) - 1 := Nat.le_sub_one_of_lt ih
-    have h2 : 2 ^ 2 ^ k ≤ sylvester (k + 1) := h1.trans (Nat.sub_le _ _)
-    rw [sylvester_succ_eq_mul_sub_one_add_one (k + 1), pow_succ, pow_mul, sq]
-    exact Nat.add_le_add_right (Nat.mul_le_mul h2 h1) 1
-
 /-! ### Examples -/
 
 /-- The bound `2 ≤ s k` is available to `grind` at every occurrence of `s k`. -/
@@ -159,4 +176,4 @@ example : sylvester 4 = sylvester 0 * sylvester 1 * sylvester 2 * sylvester 3 + 
 example : sylvester 3 ≠ 2 * sylvester 2 + 1 := by
   decide
 
-end Nat
+end TauCeti
