@@ -142,6 +142,19 @@ noncomputable def regradeEquivalence : ChainComplex C ℤ ≌ CochainComplex C �
     (regradeEquivalence C n).inverse = (embeddingDownIntUpIntSub n).restrictionFunctor C :=
   (rfl)
 
+/-- The regrading functor sends `K` to its restriction along `k ↦ n - k`. Unlike
+`ChainComplex.regradeEquivalence_functor` this holds by `rfl`, so `dsimp` can rewrite with it
+inside the objects of composites. -/
+theorem regradeEquivalence_functor_obj (K : ChainComplex C ℤ) :
+    (regradeEquivalence C n).functor.obj K = K.restriction (embeddingUpIntDownIntSub n) :=
+  rfl
+
+/-- The regrading functor sends `φ` to its restriction along `k ↦ n - k`; like
+`ChainComplex.regradeEquivalence_functor_obj` this holds by `rfl`. -/
+theorem regradeEquivalence_functor_map {K L : ChainComplex C ℤ} (φ : K ⟶ L) :
+    (regradeEquivalence C n).functor.map φ = restrictionMap φ (embeddingUpIntDownIntSub n) :=
+  rfl
+
 /-- In degree `k`, the unit of `regradeEquivalence` is the identification `K_k = K_(n-(n-k))`. -/
 @[simp] theorem regradeEquivalence_unitIso_hom_app_f (K : ChainComplex C ℤ) (k : ℤ) :
     ((regradeEquivalence C n).unitIso.hom.app K).f k =

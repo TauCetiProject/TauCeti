@@ -19,8 +19,8 @@ differential of degree `-1`, with dual complex `K∨` (`ChainComplex.linearDual`
 evaluation it is an exact pairing of `K` and `K∨` in the monoidal category of chain complexes
 (`ChainComplex.exactPairingLinearDual`), whenever the regrading `K^k = K_(-k)` has an invertible
 dual-tensor comparison, for instance when `K` is a finite complex of finitely generated projective
-modules (`TauCeti.isIso_linearHomComplexDualTensor`). On a line spanned by `e` in degree `p`, with
-dual basis `e*`, it is `1 ↦ e ⊗ e*`.
+modules (`ChainComplex.isIso_linearHomComplexDualTensor_regrade`). On a line spanned by `e` in
+degree `p`, with dual basis `e*`, it is `1 ↦ e ⊗ e*`.
 
 The coevaluation is the coevaluation of cochain complexes (`TauCeti.linearHomComplexCoevaluation`)
 transported along the regrading by `0` (`ChainComplex.regradeEquivalence`), which is a monoidal
@@ -54,6 +54,9 @@ in which the product has degree zero.
 
 ## Main results
 
+* `ChainComplex.isIso_linearHomComplexDualTensor_regrade`: for a finite complex `K` of finitely
+  generated projective modules, every regrading of `K` has an invertible dual-tensor comparison,
+  which supplies the hypotheses of the results below.
 * `ChainComplex.restrictionMap_linearDualCoevaluation`: the regrading by `n + -n` of the
   coevaluation of `K` is `(-1)^n` times the coevaluation of the regrading `C^k = K_(n-k)`, through
   `regradeTensorHom` and `regradeLinearDualIso`.
@@ -92,6 +95,25 @@ private theorem regradeLinearDualIso_inv_whiskerRight_comp_linearHomComplexEvalu
   rw [restrictionMap_linearDualEvaluation, ← regradeTensorIso_hom]
   simp only [Category.assoc, Iso.hom_inv_id_assoc, Linear.comp_units_smul,
     Iso.inv_hom_id, Category.comp_id, smul_smul, Int.units_mul_self, one_smul]
+
+/-- **The regradings of a finite complex of finitely generated projective modules have invertible
+dual-tensor comparisons.** If every term of `K` is a finitely generated projective `R`-module and
+only finitely many terms are nonzero, then for every `n` the dual-tensor comparison of the
+regrading `C^k = K_(n-k)` of `K` is an isomorphism. This supplies the hypotheses of
+`ChainComplex.exactPairingLinearDual` (for `n = 0`) and of
+`ChainComplex.restrictionMap_linearDualCoevaluation` from conditions on `K` itself; it is
+`TauCeti.isIso_linearHomComplexDualTensor` for the regrading, whose term in degree `k` is
+`K_(n-k)`. -/
+theorem isIso_linearHomComplexDualTensor_regrade [∀ i, Module.Finite R (K.X i)]
+    [∀ i, Module.Projective R (K.X i)] (S : Finset ℤ) (hS : ∀ i ∉ S, IsZero (K.X i)) (n : ℤ)
+    (B : CochainComplex (ModuleCat.{u} R) ℤ) :
+    IsIso (TauCeti.linearHomComplexDualTensor R (K.restriction (embeddingUpIntDownIntSub n)) B) :=
+  have (k : ℤ) : Module.Finite R ((K.restriction (embeddingUpIntDownIntSub n)).X k) :=
+    inferInstanceAs (Module.Finite R (K.X (n - k)))
+  have (k : ℤ) : Module.Projective R ((K.restriction (embeddingUpIntDownIntSub n)).X k) :=
+    inferInstanceAs (Module.Projective R (K.X (n - k)))
+  TauCeti.isIso_linearHomComplexDualTensor _ B (S.image (n - ·)) fun k hk ↦
+    hS (n - k) fun h ↦ hk (Finset.mem_image.2 ⟨n - k, h, sub_sub_cancel n k⟩)
 
 variable [IsIso (TauCeti.linearHomComplexDualTensor R (K.restriction (embeddingUpIntDownIntSub 0))
     (K.restriction (embeddingUpIntDownIntSub 0)))]
@@ -132,19 +154,32 @@ instance exactPairingLinearDual : ExactPairing K (linearDual K) :=
   .ofFaithful (regradeEquivalence (ModuleCat.{u} R) 0).functor (linearDualEvaluation K)
     (linearDualCoevaluation K)
     (by
+      -- The evaluation of `exactPairingCongrRight` is the evaluation of the regrading after the
+      -- comparison of duals.
+      have hε : ε_ ((regradeEquivalence (ModuleCat.{u} R) 0).functor.obj K)
+          ((regradeEquivalence (ModuleCat.{u} R) 0).functor.obj (linearDual K)) =
+            (K.regradeLinearDualIso 0).inv ▷ K.restriction (embeddingUpIntDownIntSub 0) ≫
+              TauCeti.linearHomComplexEvaluation R (K.restriction (embeddingUpIntDownIntSub 0)) :=
+        rfl
       have h := restrictionMap_linearDualEvaluation K 0
-      simp only [Int.negOnePow_zero, one_smul] at h
-      rw [regradeEquivalence_zero_δ, regradeEquivalence_zero_ε, regradeSingleIso_def]
-      -- The regradings by `-0 + 0` and `0` agree by evaluation of the integer sum, and the
-      -- functor and the evaluation of `exactPairingCongrRight` unfold to `restrictionMap` and
-      -- to the evaluation of the regrading after the comparison of duals.
-      exact h)
+      -- The regrading by `-0 + 0` is the regrading by `0`, and its sign `(-1)^0` is `1`.
+      rw [Int.negOnePow_zero, one_smul] at h
+      dsimp only [Int.reduceNeg, Int.reduceAdd] at h
+      rw [regradeEquivalence_functor_map, regradeEquivalence_zero_δ, regradeEquivalence_zero_ε,
+        regradeSingleIso_def, hε]
+      dsimp only [regradeEquivalence_functor_obj]
+      simpa only [Category.assoc] using h)
     (by
-      rw [regradeEquivalence_zero_η, regradeEquivalence_zero_μ]
-      -- The functor sends `φ` to `restrictionMap φ _`, and the coevaluation of
-      -- `exactPairingCongrRight` is the coevaluation of the regrading followed by the comparison
-      -- of duals.
-      exact restrictionMap_linearDualCoevaluation_zero K)
+      -- The coevaluation of `exactPairingCongrRight` is the coevaluation of the regrading
+      -- followed by the comparison of duals.
+      have hη : η_ ((regradeEquivalence (ModuleCat.{u} R) 0).functor.obj K)
+          ((regradeEquivalence (ModuleCat.{u} R) 0).functor.obj (linearDual K)) =
+            TauCeti.linearHomComplexCoevaluation R (K.restriction (embeddingUpIntDownIntSub 0)) ≫
+              K.restriction (embeddingUpIntDownIntSub 0) ◁ (K.regradeLinearDualIso 0).hom :=
+        rfl
+      rw [regradeEquivalence_functor_map, regradeEquivalence_zero_η, regradeEquivalence_zero_μ, hη]
+      dsimp only [regradeEquivalence_functor_obj]
+      simpa only [Category.assoc] using restrictionMap_linearDualCoevaluation_zero K)
 
 /-- The evaluation of the exact pairing of `K` and `K∨` is `ChainComplex.linearDualEvaluation`. -/
 @[simp]
@@ -180,11 +215,11 @@ private theorem negOnePow_smul_whiskerRight_comp_linearHomComplexEvaluation :
   have hz := restrictionMap_evaluation_coevaluation n (linearDualCoevaluation K)
     (linearDualEvaluation K) (by simpa using ExactPairing.evaluation_coevaluation K (linearDual K))
   simp only [comp_whiskerRight, Category.assoc] at hz
-  simp only [Units.smul_def, HomologicalComplex.zsmul_whiskerRight, Preadditive.zsmul_comp,
+  simp only [Units.smul_def, zsmul_whiskerRight, Preadditive.zsmul_comp,
     comp_whiskerRight, Category.assoc, associator_naturality_middle_assoc]
   rw [← whiskerLeft_comp_assoc,
     regradeLinearDualIso_inv_whiskerRight_comp_linearHomComplexEvaluation K n]
-  simp only [Units.smul_def, HomologicalComplex.whiskerLeft_zsmul, Preadditive.zsmul_comp,
+  simp only [Units.smul_def, whiskerLeft_zsmul, Preadditive.zsmul_comp,
     Preadditive.comp_zsmul, smul_smul, ← Units.val_mul, Int.units_mul_self, Units.val_one,
     one_smul]
   rw [reassoc_of% hz, Iso.inv_hom_id, Category.comp_id]
