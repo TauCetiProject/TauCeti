@@ -36,9 +36,10 @@ translates `g · 𝔤 = 𝔤 · g`.
 
 * `Subgroup.linearLieAlgebra`: the exponential-line set for a complete real normed algebra.
 * `Subgroup.linearLieSubalgebra`: the bundled transported Lie subalgebra.
-* `Subgroup.mem_linearLieSubalgebra_iff`, `Subgroup.coe_linearLieSubalgebra`, and
-  `Subgroup.expUnit_mem_of_mem_linearLieSubalgebra`: membership, the carrier equation, and
-  containment of unit exponentials for closed subgroups.
+* `Subgroup.mem_linearLieSubalgebra_iff`, `Subgroup.coe_linearLieSubalgebra`,
+  `Subgroup.expUnit_mem_of_mem_linearLieSubalgebra`, `Subgroup.expUnitMem`, and
+  `Subgroup.coe_expUnitMem`: membership, the carrier equation, and containment of unit
+  exponentials for closed subgroups.
 * `TauCeti.Lie.forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff`: the abstract exponential
   line of `x : R` is the Banach-algebra exponential line.
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`: for a closed
@@ -216,6 +217,17 @@ theorem coe_linearLieSubalgebra (hG : IsClosed (G : Set Rˣ)) :
 theorem expUnit_mem_of_mem_linearLieSubalgebra (hG : IsClosed (G : Set Rˣ))
     (hx : x ∈ G.linearLieSubalgebra) : TauCeti.expUnit x ∈ G := by
   simpa only [one_smul] using mem_linearLieAlgebra_iff.1 ((mem_linearLieSubalgebra_iff hG).1 hx) 1
+
+/-- For a closed subgroup `G` of `Rˣ`, the unit exponential `expUnit x` of an element `x` in its
+Lie algebra `G.linearLieSubalgebra`, bundled as an element of `G`. -/
+def expUnitMem (hG : IsClosed (G : Set Rˣ)) (x : G.linearLieSubalgebra) : G :=
+  ⟨TauCeti.expUnit (x : R), expUnit_mem_of_mem_linearLieSubalgebra hG x.property⟩
+
+/-- The underlying unit of `G.expUnitMem hG x` is `TauCeti.expUnit x`. -/
+@[simp]
+theorem coe_expUnitMem (hG : IsClosed (G : Set Rˣ)) (x : G.linearLieSubalgebra) :
+    (G.expUnitMem hG x : Rˣ) = TauCeti.expUnit (x : R) := by
+  rfl
 
 /-- Addition preserves the linear Lie algebra of a closed subgroup. -/
 theorem add_mem_linearLieAlgebra (hG : IsClosed (G : Set Rˣ))

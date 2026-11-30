@@ -646,4 +646,36 @@ theorem isSelfAdjointLinearGroup_iff_transpose {H : Subgroup (GL n ℝ)} :
       rw [Units.coe_star, Matrix.star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hcoe]
     rwa [hEq]
 
+/-- The Cartan decomposition homeomorphism `K_H × 𝔭_H ≃ₜ H` of a closed self-adjoint linear
+group. -/
+def IsSelfAdjointLinearGroup.cartanHomeomorph (hH : H.IsSelfAdjointLinearGroup) :
+    H.unitaryPart × H.hermitianLieSubmodule ≃ₜ H :=
+  H.cartanHomeomorphOfIsClosed hH.isClosed hH.star_mem hH.finite_connectedComponents
+
+/-- The Cartan decomposition of a closed self-adjoint linear group sends `(k, X)` to `k * exp X`. -/
+@[simp]
+theorem IsSelfAdjointLinearGroup.val_cartanHomeomorph_apply (hH : H.IsSelfAdjointLinearGroup)
+    (p : H.unitaryPart × H.hermitianLieSubmodule) :
+    ((hH.cartanHomeomorph p : GL n 𝕜) : Matrix n n 𝕜) =
+      ((p.1 : unitaryGroup n 𝕜) : Matrix n n 𝕜) * NormedSpace.exp (p.2 : Matrix n n 𝕜) :=
+  val_cartanHomeomorphOfIsClosed_apply hH.isClosed hH.star_mem hH.finite_connectedComponents p
+
+/-- The unitary factor of the Cartan decomposition of `g ∈ H` is the polar unitary factor of
+`g`. -/
+@[simp]
+theorem IsSelfAdjointLinearGroup.coe_cartanHomeomorph_symm_apply_fst
+    (hH : H.IsSelfAdjointLinearGroup) (g : H) :
+    ((hH.cartanHomeomorph.symm g).1 : unitaryGroup n 𝕜) = (g : GL n 𝕜).polarUnitary :=
+  coe_cartanHomeomorphOfIsClosed_symm_apply_fst
+    hH.isClosed hH.star_mem hH.finite_connectedComponents g
+
+/-- The Hermitian factor of the Cartan decomposition of `g ∈ H` is the logarithm of `√(gᴴ g)`. -/
+@[simp]
+theorem IsSelfAdjointLinearGroup.coe_cartanHomeomorph_symm_apply_snd
+    (hH : H.IsSelfAdjointLinearGroup) (g : H) :
+    ((hH.cartanHomeomorph.symm g).2 : Matrix n n 𝕜) =
+      cfc Real.log (CFC.sqrt (star ((g : GL n 𝕜) : Matrix n n 𝕜) * (g : GL n 𝕜))) :=
+  coe_cartanHomeomorphOfIsClosed_symm_apply_snd
+    hH.isClosed hH.star_mem hH.finite_connectedComponents g
+
 end Subgroup

@@ -13,7 +13,6 @@ public import TauCeti.Analysis.Matrix.Frobenius
 import Mathlib.Algebra.Lie.CartanCriterion
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Algebra.Lie.AdjointAction.Basic
-import TauCeti.Algebra.Lie.CartanInvolution.Spectral
 import TauCeti.Algebra.Lie.Killing.Perfect
 import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Algebra.Lie.Submodule.Atom

@@ -29,6 +29,8 @@ of the conjugation formula in a complex Banach algebra.
   `exp ((1 - t) (x + h)) * h * exp (t x)` over the unit interval.
 * `TauCeti.hasDerivAt_exp_mul_const_mul_exp_neg`: the derivative at zero of conjugation by an
   exponential is the associative commutator.
+* `TauCeti.continuousLinearMap_commutator_eq_zero_of_conj_exp`: a continuous real-linear
+  functional invariant under conjugation by `exp (s • x)` vanishes on `x * y - y * x`.
 * `TauCeti.expFDeriv_apply_eq_integral`: the Fréchet derivative is the corresponding Duhamel
   integral linear in the increment.
 * `TauCeti.differentiable_exp_smul_mul_mul_exp_neg_smul`: `z ↦ exp (izh) a exp (-izh)` is entire
@@ -102,6 +104,20 @@ theorem hasDerivAt_exp_mul_const_mul_exp_neg (x c : A) :
     (hasDerivAt_exp_smul_const (-x) (0 : ℝ))
   convert h using 1
   simp only [zero_smul, exp_zero, one_mul, mul_one, mul_neg, sub_eq_add_neg]
+
+/-- If a continuous real-linear functional `L` on a real Banach algebra is invariant under
+conjugation by `exp (s • x)`, then `L (x * y - y * x) = 0`. -/
+theorem continuousLinearMap_commutator_eq_zero_of_conj_exp (L : A →L[ℝ] ℝ) (x y : A)
+    (hconst : ∀ s : ℝ, L (exp (s • x) * y * exp (s • (-x))) = L y) :
+    L (x * y - y * x) = 0 := by
+  have hderiv :
+      HasDerivAt (fun s : ℝ ↦ L (exp (s • x) * y * exp (s • (-x)))) (L (x * y - y * x)) 0 :=
+    L.hasFDerivAt.comp_hasDerivAt 0 (hasDerivAt_exp_mul_const_mul_exp_neg x y)
+  have h0deriv :
+      HasDerivAt (fun s : ℝ ↦ L (exp (s • x) * y * exp (s • (-x)))) 0 0 := by
+    rw [funext hconst]
+    exact hasDerivAt_const (0 : ℝ) (L y)
+  exact hderiv.unique h0deriv
 
 end Duhamel
 

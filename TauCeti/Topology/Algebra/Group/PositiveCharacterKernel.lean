@@ -162,13 +162,18 @@ theorem isClosed_ambientPositiveCharacterKernel {H : Subgroup G}
   exact hH.isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed.1
     isClosed_positiveCharacterKernel
 
+/-- The positive character kernel `⁰H`, viewed in the ambient group and pulled back to `H`,
+equals the intrinsic `⁰H`. -/
+@[simp]
+theorem ambientPositiveCharacterKernel_subgroupOf (H : Subgroup G) :
+    H.ambientPositiveCharacterKernel.subgroupOf H = positiveCharacterKernel H := by
+  ext x
+  simp [Subgroup.mem_subgroupOf]
+
 /-- `⁰H` is normal in `H`. -/
 instance normal_ambientPositiveCharacterKernel_subgroupOf (H : Subgroup G) :
     (H.ambientPositiveCharacterKernel.subgroupOf H).Normal := by
-  have heq : H.ambientPositiveCharacterKernel.subgroupOf H = positiveCharacterKernel H := by
-    ext x
-    simp [Subgroup.mem_subgroupOf]
-  rw [heq]
+  rw [ambientPositiveCharacterKernel_subgroupOf]
   exact normal_positiveCharacterKernel
 
 /-- Every compact subgroup of `G` contained in `H` lies in `⁰H`. -/
