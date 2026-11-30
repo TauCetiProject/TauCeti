@@ -42,8 +42,9 @@ This file proves two properties of these domains.
   `z ∉ Ω` and `r ≤ 2 R`, centred on the frontier or not, has
   `((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) \ Ω)` when `0 ≤ δ < 1`
   (`Set.IsReifenbergFlat.ofReal_mul_measure_ball_le_measure_ball_diff_of_notMem`, with the
-  real-valued form `Set.IsReifenbergFlat.mul_measureReal_ball_le_measureReal_ball_diff`). This
-  exterior density condition is the geometric hypothesis of Meyers' higher integrability of the
+  real-valued form
+  `Set.IsReifenbergFlat.mul_measureReal_ball_le_measureReal_ball_diff_of_notMem`). This exterior
+  density condition is the geometric hypothesis of Meyers' higher integrability of the
   gradient up to the boundary (in the namespace `TauCeti.PDE`,
   `exists_setLAverage_enorm_indicator_gradient_rpow_le_divergence`).
 * **`C¹` domains are Reifenberg flat with every `δ`.** If `Ω` has `C¹` graph boundary
@@ -223,8 +224,8 @@ dimension `n`, every ball `B(z, r)` with `z ∉ Ω` and `0 < r ≤ 2 R` satisfie
 `((1 - δ) / 4)ⁿ μ(B(z, r)) ≤ μ(B(z, r) \ Ω)`, with real-valued measures. This is the exterior
 density hypothesis of Meyers' estimates up to the boundary, with `θ = ((1 - δ) / 4)ⁿ` and
 `r₀ = 2 R`. -/
-theorem mul_measureReal_ball_le_measureReal_ball_diff (h : Ω.IsReifenbergFlat δ R) (hδ₀ : 0 ≤ δ)
-    (hδ : δ < 1) {z : E} (hz : z ∉ Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
+theorem mul_measureReal_ball_le_measureReal_ball_diff_of_notMem (h : Ω.IsReifenbergFlat δ R)
+    (hδ₀ : 0 ≤ δ) (hδ : δ < 1) {z : E} (hz : z ∉ Ω) {r : ℝ} (hr : 0 < r) (hrR : r ≤ 2 * R) :
     ((1 - δ) / 4) ^ finrank ℝ E * μ.real (ball z r) ≤ μ.real (ball z r \ Ω) := by
   have hle := h.ofReal_mul_measure_ball_le_measure_ball_diff_of_notMem μ hδ₀ hδ hz hr hrR
   rw [measureReal_def, measureReal_def, ← ENNReal.toReal_ofReal (by positivity :
