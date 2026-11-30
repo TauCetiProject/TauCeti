@@ -68,11 +68,12 @@ private lemma tendsto_sum_symmetric (hχ : χ.Odd) :
 
 /-- The regularized series of the residue class `a`: by the partial-fraction expansion of the
 cotangent, `∑_{z ∈ ℤ} χ a / N * (1 / (a / N + z) - 1 / z) = χ a / N * π cot (π a / N)`. -/
-private lemma hasSum_mul_one_div_add_sub_one_div (hN1 : N ≠ 1) (a : ZMod N) : HasSum
+private lemma hasSum_mul_one_div_add_sub_one_div (a : ZMod N) : HasSum
     (fun z : ℤ ↦ χ a / N * (1 / (a.val / N + z) - 1 / (z : ℂ)))
     (χ a / N * (π * cot (π * (a.val / N)))) := by
   by_cases ha : a = 0
-  · simp [ha, χ.map_zero' hN1]
+  · -- At `a = 0` both the summands and `cot 0` vanish.
+    simp [ha]
   have hw : (a.val / (N : ℂ)) ∈ integerComplement := by
     rw [mem_integerComplement_iff]
     rintro ⟨z, hz⟩
@@ -103,10 +104,9 @@ theorem two_mul_LFunction_one_eq_sum_mul_cot (hχ : χ.Odd) :
   have hχ1 : χ ≠ 1 := by
     rintro rfl
     exact Odd.not_even 1 hχ even_one
-  have hN1 : N ≠ 1 := fun h ↦ hχ1 (χ.level_one' h)
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   -- Regularization makes each residue series absolutely summable.
-  have hs (a : ZMod N) := χ.hasSum_mul_one_div_add_sub_one_div hN1 a
+  have hs (a : ZMod N) := χ.hasSum_mul_one_div_add_sub_one_div a
   have hsum := hasSum_sum (s := univ) fun a _ ↦ hs a
   -- The regularizing terms cancel by the zero sum of a nonprincipal character.
   have hterm (z : ℤ) :
