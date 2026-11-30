@@ -69,14 +69,6 @@ theorem exists_toMatrix'_eq_smul {A : Type*} [Group A] {φ : A →* MulAut (Quat
   congr 1
   exact LinearMap.ext hc
 
-/-- If `s ^ n = 1`, the matrix of `ρ'(s)` has `n`-th power `1`. -/
-theorem toMatrix'_inr_pow_eq_one {A : Type*} [Group A] {φ : A →* MulAut (QuaternionGroup 2)}
-    (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[φ] A) (Fin 2 → ℂ)) {s : A} {n : ℕ}
-    (hs : s ^ n = 1) : LinearMap.toMatrix' (ρ' (inr s)) ^ n = 1 := by
-  have h := map_pow (LinearMap.toMatrixAlgEquiv' (R := ℂ) (n := Fin 2)) (ρ' (inr s)) n
-  rw [← map_pow, ← map_pow, hs, map_one, map_one, map_one] at h
-  exact h.symm
-
 /-! ### `A = C₂` acting by conjugation by `i`: the coprimality is needed -/
 
 /-- Conjugation by `i = a 1` squares to the identity of `Q₈`. -/
@@ -115,9 +107,12 @@ theorem det_inr_conjI (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[conjIGrou
   have hT (g : QuaternionGroup 2) : quaternionGroupTwoMatrix (a 1) * quaternionGroupTwoMatrix g =
       quaternionGroupTwoMatrix (conjIGroup.subtype conjI g) * quaternionGroupTwoMatrix (a 1) := by
     rw [Subgroup.subtype_apply, MulAut.conj_apply, ← map_mul, ← map_mul, inv_mul_cancel_right]
-  obtain ⟨c, hc⟩ := exists_toMatrix'_eq_smul ρ' h conjI (by simp [hdet]) hT
+  obtain ⟨c, hc⟩ := exists_toMatrix'_eq_smul ρ' h conjI (hdet ▸ isUnit_one) hT
   -- `conjI² = 1`, so `(c ρ(i))² = -c² = 1`.
-  have h2 := toMatrix'_inr_pow_eq_one ρ' (Subtype.ext conj_a_one_sq : conjI ^ 2 = 1)
+  have h2 : LinearMap.toMatrix' (ρ' (inr conjI)) ^ 2 = 1 :=
+    (map_pow LinearMap.toMatrixAlgEquiv' (ρ' (inr conjI)) 2).symm.trans <| by
+      rw [← map_pow, ← map_pow, (Subtype.ext conj_a_one_sq : conjI ^ 2 = 1), map_one, map_one,
+        map_one]
   rw [hc, smul_pow, quaternionGroupTwoMatrix_a_one] at h2
   have hc2 : c ^ 2 = -1 := by
     have := congrFun (congrFun h2 0) 0
@@ -140,14 +135,11 @@ tetrahedral group. -/
 example : ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
     -(1 / 2 : ℂ) • (1 + quaternionGroupTwoMatrix (a 1) + quaternionGroupTwoMatrix (xa 0) +
       quaternionGroupTwoMatrix (xa 3)) := by
-  have h3 : (3 : ZMod (2 * 2)).val = 3 := rfl
   rw [coe_binaryTetrahedralOmega_inv, quaternionGroupTwoMatrix_a_one,
-    quaternionGroupTwoMatrix_xa_zero, quaternionGroupTwoMatrix_apply,
-    quaternionGroupTwoToQuaternion_xa, h3, Quaternion.toComplexMatrix_apply,
+    quaternionGroupTwoMatrix_xa_zero, quaternionGroupTwoMatrix_xa_three,
     Quaternion.toComplexMatrix_apply]
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Quaternion.coe_ofComplex, Quaternion.coeComplex, pow_three] <;> ring
+  fin_cases i <;> fin_cases j <;> simp <;> ring
 
 /-- **`ω⁻¹` normalizes `ρ(Q₈)` through `quaternionCycle`**: `ω⁻¹ ρ(g) = ρ(σ(g)) ω⁻¹` for the
 automorphism `σ = quaternionCycle`, `i ↦ j ↦ k ↦ i`. -/
@@ -155,25 +147,22 @@ theorem binaryTetrahedralOmega_inv_mul_quaternionGroupTwoMatrix (g : QuaternionG
     ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) * quaternionGroupTwoMatrix g =
       quaternionGroupTwoMatrix (Automorphism.quaternionCycle g) *
         ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) := by
-  have h1 : (1 : ZMod (2 * 2)).val = 1 := rfl
-  have h3 : (3 : ZMod (2 * 2)).val = 3 := rfl
-  -- It suffices to check `i ↦ j` and `j ↦ k`, as `i` and `j` generate `Q₈`.
-  have hi : SemiconjBy ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ)
+  -- It suffices to check `i ↦ j` and `j ↦ k`, as `i` and `j` generate `Q₈`; these are products
+  -- of the explicit matrices of `ω⁻¹`, `i`, `j` and `k`.
+  have hij : SemiconjBy ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ)
       (quaternionGroupTwoMatrix (a 1))
-      (quaternionGroupTwoMatrix (Automorphism.quaternionCycle (a 1))) := by
-    rw [show Automorphism.quaternionCycle (a 1) = xa 0 from rfl, SemiconjBy,
-      coe_binaryTetrahedralOmega_inv, quaternionGroupTwoMatrix_apply,
-      quaternionGroupTwoMatrix_apply, ← map_mul, ← map_mul]
-    congr 1
-    ext <;> norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex, h1]
-  have hj : SemiconjBy ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ)
-      (quaternionGroupTwoMatrix (xa 0))
-      (quaternionGroupTwoMatrix (Automorphism.quaternionCycle (xa 0))) := by
-    rw [show Automorphism.quaternionCycle (xa 0) = xa 3 from rfl, SemiconjBy,
-      coe_binaryTetrahedralOmega_inv, quaternionGroupTwoMatrix_apply,
-      quaternionGroupTwoMatrix_apply, ← map_mul, ← map_mul]
-    congr 1
-    ext <;> norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex, h3, pow_three]
+      (quaternionGroupTwoMatrix (Automorphism.quaternionCycle (a 1))) ∧
+      SemiconjBy ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ)
+        (quaternionGroupTwoMatrix (xa 0))
+        (quaternionGroupTwoMatrix (Automorphism.quaternionCycle (xa 0))) := by
+    rw [show Automorphism.quaternionCycle (a 1) = xa 0 by decide,
+      show Automorphism.quaternionCycle (xa 0) = xa 3 by decide, SemiconjBy, SemiconjBy,
+      coe_binaryTetrahedralOmega_inv, quaternionGroupTwoMatrix_a_one,
+      quaternionGroupTwoMatrix_xa_zero, quaternionGroupTwoMatrix_xa_three,
+      Quaternion.toComplexMatrix_apply]
+    constructor <;> ext i j <;> fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring_nf <;> simp only [I_sq] <;> ring
+  obtain ⟨hi, hj⟩ := hij
   have ha (n : ℕ) : SemiconjBy ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ)
       (quaternionGroupTwoMatrix (a n))
       (quaternionGroupTwoMatrix (Automorphism.quaternionCycle (a n))) := by
@@ -223,7 +212,9 @@ theorem toMatrix'_inr_cycleGen
   have hpow : cycleGen ^ 3 = 1 := by
     rw [← Automorphism.orderOf_quaternionCycle]
     exact Subtype.ext (pow_orderOf_eq_one _)
-  have h3 := toMatrix'_inr_pow_eq_one ρ' hpow
+  have h3 : LinearMap.toMatrix' (ρ' (inr cycleGen)) ^ 3 = 1 :=
+    (map_pow LinearMap.toMatrixAlgEquiv' (ρ' (inr cycleGen)) 3).symm.trans <| by
+      rw [← map_pow, ← map_pow, hpow, map_one, map_one, map_one]
   rw [hc, smul_pow, ← SubmonoidClass.coe_pow, inv_pow, binaryTetrahedralOmega_pow_three, inv_one,
     OneMemClass.coe_one] at h3
   have hc3 : c ^ 3 = 1 := by

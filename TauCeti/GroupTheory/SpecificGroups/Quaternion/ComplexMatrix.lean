@@ -8,13 +8,16 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Hamilton
+public import TauCeti.RepresentationTheory.SU2.BinaryDihedral
 
 /-!
 # The two-dimensional complex representation of `Q₈`
 
-The quaternion group `Q₈ = QuaternionGroup 2` acts on `ℂ²` through its embedding in Hamilton's
-quaternions (`TauCeti.quaternionGroupTwoToQuaternion`) followed by the matrices of quaternions
-(`Quaternion.toComplexMatrix`): `i = a 1 ↦ !![√-1, 0; 0, -√-1]` and `j = xa 0 ↦ !![0, 1; -1, 0]`.
+The quaternion group `Q₈ = QuaternionGroup 2` acts on `ℂ²` through its binary dihedral embedding
+in `SU(2)` (`TauCeti.SU2.binaryDihedralHom 2`): `i = a 1 ↦ !![√-1, 0; 0, -√-1]`,
+`j = xa 0 ↦ !![0, 1; -1, 0]` and `k = xa 3 ↦ !![0, √-1; √-1, 0]`. In quaternion coordinates these
+are the matrices `Quaternion.toComplexMatrix` of the images of Hamilton's quaternions
+(`TauCeti.quaternionGroupTwoToQuaternion`).
 Its commutant is the scalars, and its character is `2` at `1`, `-2` at `-1 = a 2` and `0`
 elsewhere, so it is invariant under every automorphism of `Q₈`.
 
@@ -25,6 +28,7 @@ elsewhere, so it is invariant under every automorphism of `Q₈`.
 
 ## Main results
 
+* `TauCeti.quaternionGroupTwoMatrix_eq_toComplexMatrix`: its matrices in quaternion coordinates.
 * `TauCeti.exists_eq_algebraMap_of_commute_quaternionGroupTwoRep`: its commutant is the scalars.
 * `TauCeti.trace_quaternionGroupTwoMatrix`: its character values.
 * `TauCeti.character_quaternionGroupTwoRep_mulAut_apply`: its character is invariant under every
@@ -39,31 +43,72 @@ open scoped Quaternion
 namespace TauCeti
 
 /-- The two-dimensional complex representation of `Q₈ = QuaternionGroup 2`, as matrices: the
-standard homomorphism `quaternionGroupTwoToQuaternion` to Hamilton's quaternions (`a 1 ↦ i`,
-`xa 0 ↦ j`) followed by the matrices `Quaternion.toComplexMatrix` of quaternions. -/
+binary dihedral representation `SU2.binaryDihedralHom 2` of `Q₈` in `SU(2)` (`a 1 ↦ i`,
+`xa 0 ↦ j`), followed by the inclusion of `SU(2)` in the matrices. -/
 noncomputable def quaternionGroupTwoMatrix : QuaternionGroup 2 →* Matrix (Fin 2) (Fin 2) ℂ :=
-  (Quaternion.toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ).comp
-    quaternionGroupTwoToQuaternion
+  (Matrix.specialUnitaryGroup (Fin 2) ℂ).subtype.comp (SU2.binaryDihedralHom 2)
 
-/-- `ρ(g)` is the matrix of the quaternion of `g`. -/
+/-- `ρ(g)` is the matrix of the binary dihedral element of `g`. -/
 theorem quaternionGroupTwoMatrix_apply (g : QuaternionGroup 2) :
-    quaternionGroupTwoMatrix g = Quaternion.toComplexMatrix (quaternionGroupTwoToQuaternion g) :=
+    quaternionGroupTwoMatrix g = SU2.binaryDihedralHom 2 g :=
   (rfl)
 
 /-- `ρ(i) = !![√-1, 0; 0, -√-1]`. -/
+@[simp]
 theorem quaternionGroupTwoMatrix_a_one : quaternionGroupTwoMatrix (a 1) = !![I, 0; 0, -I] := by
-  have h1 : (1 : ZMod (2 * 2)).val = 1 := rfl
-  rw [quaternionGroupTwoMatrix_apply, quaternionGroupTwoToQuaternion_a, h1, pow_one,
-    Quaternion.toComplexMatrix_apply]
+  have h : Complex.exp (Real.pi * I / 2) = I := by
+    rw [mul_div_right_comm, exp_pi_div_two_mul_I]
+  rw [quaternionGroupTwoMatrix_apply, SU2.binaryDihedralHom_a, ← SU2.binaryDihedralRotation_def,
+    SU2.coe_binaryDihedralRotation, Nat.cast_ofNat, h]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Quaternion.coe_ofComplex, Quaternion.coeComplex]
+  fin_cases i <;> fin_cases j <;> simp [Complex.exp_neg, h]
 
 /-- `ρ(j) = !![0, 1; -1, 0]`. -/
+@[simp]
 theorem quaternionGroupTwoMatrix_xa_zero : quaternionGroupTwoMatrix (xa 0) = !![0, 1; -1, 0] := by
-  rw [quaternionGroupTwoMatrix_apply, quaternionGroupTwoToQuaternion_xa, ZMod.val_zero, pow_zero,
-    map_one, mul_one, Quaternion.toComplexMatrix_apply]
+  rw [quaternionGroupTwoMatrix_apply, SU2.binaryDihedralHom_xa, AddChar.map_zero_eq_one, map_one,
+    mul_one, SU2.coe_weylElement_inv]
+
+/-- `ρ(-1) = -1`. -/
+@[simp]
+theorem quaternionGroupTwoMatrix_a_two : quaternionGroupTwoMatrix (a 2) = -1 := by
+  have h := SU2.coe_binaryDihedralRotation_pow_self 2
+  rwa [SU2.binaryDihedralRotation_pow, Nat.cast_ofNat] at h
+
+/-- `ρ(k) = !![0, √-1; √-1, 0]`. -/
+@[simp]
+theorem quaternionGroupTwoMatrix_xa_three : quaternionGroupTwoMatrix (xa 3) = !![0, I; I, 0] := by
+  rw [show (xa 3 : QuaternionGroup 2) = xa 0 * a 1 * a 2 by decide, map_mul, map_mul,
+    quaternionGroupTwoMatrix_xa_zero, quaternionGroupTwoMatrix_a_one,
+    quaternionGroupTwoMatrix_a_two]
   ext i j
   fin_cases i <;> fin_cases j <;> simp
+
+/-- In quaternion coordinates, `ρ(g)` is the matrix of the quaternion
+`quaternionGroupTwoToQuaternion g`. -/
+theorem quaternionGroupTwoMatrix_eq_toComplexMatrix (g : QuaternionGroup 2) :
+    quaternionGroupTwoMatrix g = Quaternion.toComplexMatrix (quaternionGroupTwoToQuaternion g) := by
+  -- Both sides are homomorphisms of `Q₈`, so it suffices to compare them on `i` and `j`.
+  set ψ : QuaternionGroup 2 →* Matrix (Fin 2) (Fin 2) ℂ :=
+    (Quaternion.toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ).comp
+      quaternionGroupTwoToQuaternion
+  have hi : quaternionGroupTwoMatrix (a 1) = ψ (a 1) := by
+    rw [quaternionGroupTwoMatrix_a_one, MonoidHom.comp_apply, quaternionGroupTwoToQuaternion_a,
+      show (1 : ZMod (2 * 2)).val = 1 by decide, pow_one]
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Quaternion.toComplexMatrix_apply, Quaternion.coe_ofComplex, Quaternion.coeComplex]
+  have hj : quaternionGroupTwoMatrix (xa 0) = ψ (xa 0) := by
+    rw [quaternionGroupTwoMatrix_apply, SU2.binaryDihedralHom_xa, AddChar.map_zero_eq_one, map_one,
+      mul_one, SU2.coe_weylElement_inv_eq_toComplexMatrix, MonoidHom.comp_apply,
+      quaternionGroupTwoToQuaternion_xa, ZMod.val_zero, pow_zero, map_one, mul_one]
+    rfl
+  have ha (n : ℕ) : quaternionGroupTwoMatrix (a n) = ψ (a n) := by
+    rw [← a_one_pow, map_pow, map_pow, hi]
+  change quaternionGroupTwoMatrix g = ψ g
+  rcases g with i | i
+  · simpa only [ZMod.natCast_zmod_val] using ha i.val
+  · rw [← zero_add i, ← xa_mul_a, map_mul, map_mul, hj, ← ZMod.natCast_zmod_val i, ha]
 
 /-- The two-dimensional complex representation of `Q₈` on `Fin 2 → ℂ`. -/
 noncomputable def quaternionGroupTwoRep : Representation ℂ (QuaternionGroup 2) (Fin 2 → ℂ) :=
@@ -75,6 +120,7 @@ theorem quaternionGroupTwoRep_apply (g : QuaternionGroup 2) :
   (rfl)
 
 /-- The matrix of `quaternionGroupTwoRep g` is `quaternionGroupTwoMatrix g`. -/
+@[simp]
 theorem toMatrix'_quaternionGroupTwoRep (g : QuaternionGroup 2) :
     LinearMap.toMatrix' (quaternionGroupTwoRep g) = quaternionGroupTwoMatrix g := by
   rw [quaternionGroupTwoRep_apply, LinearMap.toMatrix'_toLin']
@@ -123,26 +169,23 @@ theorem character_quaternionGroupTwoRep_apply (g : QuaternionGroup 2) :
 /-- The trace of `ρ(g)` is `2` at `1`, `-2` at `-1 = a 2` and `0` elsewhere. -/
 theorem trace_quaternionGroupTwoMatrix (g : QuaternionGroup 2) :
     (quaternionGroupTwoMatrix g).trace = if g = 1 then 2 else if g = a 2 then -2 else 0 := by
-  rw [quaternionGroupTwoMatrix_apply, Quaternion.trace_toComplexMatrix]
   rcases g with i | i
-  · have h1 : (1 : ZMod (2 * 2)).val = 1 := rfl
-    have h2 : (2 : ZMod (2 * 2)).val = 2 := rfl
-    have h3 : (3 : ZMod (2 * 2)).val = 3 := rfl
-    obtain rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by revert i; decide
-    · rw [ite_eq_left (by decide)]
-      norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex]
-    · rw [ite_eq_right (by decide), ite_eq_right (by decide)]
-      norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex, h1]
-    · rw [ite_eq_right (by decide), ite_eq_left rfl]
-      norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex, h2]
-    · rw [ite_eq_right (by decide), ite_eq_right (by decide)]
-      norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex, h3, pow_three]
-  · have h1 : xa i ≠ 1 := by revert i; decide
-    have h2 : xa i ≠ a 2 := by revert i; decide
-    rw [ite_eq_right h1, ite_eq_right h2]
+  · obtain rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by revert i; decide
+    · rw [a_zero, map_one, ite_eq_left rfl, trace_one, Fintype.card_fin, Nat.cast_ofNat]
+    · rw [ite_eq_right (by decide), ite_eq_right (by decide), quaternionGroupTwoMatrix_a_one]
+      simp [trace_fin_two]
+    · rw [ite_eq_right (by decide), ite_eq_left rfl, quaternionGroupTwoMatrix_a_two, trace_neg,
+        trace_one, Fintype.card_fin, Nat.cast_ofNat]
+    · rw [ite_eq_right (by decide), ite_eq_right (by decide),
+        show (a 3 : QuaternionGroup 2) = a 1 * a 2 by decide, map_mul,
+        quaternionGroupTwoMatrix_a_one, quaternionGroupTwoMatrix_a_two]
+      simp [trace_fin_two]
+  · rw [ite_eq_right (by revert i; decide), ite_eq_right (by revert i; decide),
+      quaternionGroupTwoMatrix_eq_toComplexMatrix, Quaternion.trace_toComplexMatrix]
     simp [Quaternion.coe_ofComplex, Quaternion.coeComplex]
 
 /-- **The character of `quaternionGroupTwoRep` is invariant under every automorphism of `Q₈`.** -/
+@[simp]
 theorem character_quaternionGroupTwoRep_mulAut_apply (τ : MulAut (QuaternionGroup 2))
     (g : QuaternionGroup 2) :
     quaternionGroupTwoRep.character (τ g) = quaternionGroupTwoRep.character g := by
