@@ -130,36 +130,6 @@ theorem law_add {ι A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRin
     · exact hj
   simpa using (Measure.freeConv_law_law hφ ha (h.comp he)).symm
 
-/-- Affine transforms `r₁ • c i + c₁` and `r₂ • c j + c₂` of distinct freely independent
-selfadjoint elements `c i` and `c j` (`i ≠ j`) remain freely independent, so the law of their
-sum is the free convolution of the pushforward laws. -/
-theorem law_smul_add_algebraMap_add {ι A : Type*} [CStarAlgebra A] [PartialOrder A]
-    [StarOrderedRing A] {φ : A →ₚ[ℂ] ℂ} {c : ι → A}
-    (h : IsFreelyIndependentElements φ.toLinearMap c) (hφ : φ 1 = 1)
-    {i j : ι} (hij : i ≠ j) (hi : IsSelfAdjoint (c i)) (hj : IsSelfAdjoint (c j))
-    (r₁ c₁ r₂ c₂ : ℝ) :
-    law φ ((r₁ • c i + algebraMap ℝ A c₁) + (r₂ • c j + algebraMap ℝ A c₂)) =
-      ((law φ (c i)).map fun x => r₁ * x + c₁).freeConv
-        ((law φ (c j)).map fun x => r₂ * x + c₂) := by
-  let b : Bool → A := fun k => cond k (r₁ • c i + algebraMap ℝ A c₁) (r₂ • c j + algebraMap ℝ A c₂)
-  have hfree : IsFreelyIndependentElements φ.toLinearMap b :=
-    ((isFreelyIndependentElements_iff.mp h).comp
-      ((Bool.injective_iff (f := (cond · i j))).mpr hij.symm)).isFreelyIndependentElements_of_mem
-        fun k => by
-          cases k
-          · exact add_mem (((Algebra.adjoin ℂ {c j}).restrictScalars ℝ).smul_mem
-                (Algebra.self_mem_adjoin_singleton ℂ (c j)) r₂)
-              (((Algebra.adjoin ℂ {c j}).restrictScalars ℝ).algebraMap_mem c₂)
-          · exact add_mem (((Algebra.adjoin ℂ {c i}).restrictScalars ℝ).smul_mem
-                (Algebra.self_mem_adjoin_singleton ℂ (c i)) r₁)
-              (((Algebra.adjoin ℂ {c i}).restrictScalars ℝ).algebraMap_mem c₁)
-  have h1 : IsSelfAdjoint (b true) :=
-    ((IsSelfAdjoint.all r₁).smul hi).add (IsSelfAdjoint.algebraMap A (.all c₁))
-  have h2 : IsSelfAdjoint (b false) :=
-    ((IsSelfAdjoint.all r₂).smul hj).add (IsSelfAdjoint.algebraMap A (.all c₂))
-  simpa [b, law_smul_add_algebraMap φ hi r₁ c₁, law_smul_add_algebraMap φ hj r₂ c₂] using
-    hfree.law_add hφ Bool.false_ne_true.symm h1 h2
-
 end TauCeti.IsFreelyIndependentElements
 
 namespace TauCeti.IsFreelyIndependent
@@ -176,6 +146,30 @@ theorem law_add {A ι : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRin
     hx hy
 
 end TauCeti.IsFreelyIndependent
+
+namespace TauCeti.IsFreelyIndependentElements
+
+/-- Affine transforms `r₁ • c i + c₁` and `r₂ • c j + c₂` of distinct freely independent
+selfadjoint elements `c i` and `c j` (`i ≠ j`) remain freely independent, so the law of their
+sum is the free convolution of the pushforward laws. -/
+theorem law_smul_add_algebraMap_add {ι A : Type*} [CStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] {φ : A →ₚ[ℂ] ℂ} {c : ι → A}
+    (h : IsFreelyIndependentElements φ.toLinearMap c) (hφ : φ 1 = 1)
+    {i j : ι} (hij : i ≠ j) (hi : IsSelfAdjoint (c i)) (hj : IsSelfAdjoint (c j))
+    (r₁ c₁ r₂ c₂ : ℝ) :
+    law φ ((r₁ • c i + algebraMap ℝ A c₁) + (r₂ • c j + algebraMap ℝ A c₂)) =
+      ((law φ (c i)).map fun x => r₁ * x + c₁).freeConv
+        ((law φ (c j)).map fun x => r₂ * x + c₂) := by
+  have hmem (k : ι) (r a : ℝ) : r • c k + algebraMap ℝ A a ∈ Algebra.adjoin ℂ {c k} :=
+    add_mem (((Algebra.adjoin ℂ {c k}).restrictScalars ℝ).smul_mem
+      (Algebra.self_mem_adjoin_singleton ℂ (c k)) r)
+      (((Algebra.adjoin ℂ {c k}).restrictScalars ℝ).algebraMap_mem a)
+  rw [(isFreelyIndependentElements_iff.mp h).law_add hφ hij (hmem i r₁ c₁) (hmem j r₂ c₂)
+    (((IsSelfAdjoint.all r₁).smul hi).add (IsSelfAdjoint.algebraMap A (.all c₁)))
+    (((IsSelfAdjoint.all r₂).smul hj).add (IsSelfAdjoint.algebraMap A (.all c₂))),
+    law_smul_add_algebraMap φ hi r₁ c₁, law_smul_add_algebraMap φ hj r₂ c₂]
+
+end TauCeti.IsFreelyIndependentElements
 
 namespace MeasureTheory.Measure
 

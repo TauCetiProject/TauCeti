@@ -125,19 +125,19 @@ theorem freeCumulant_eq_coeff_freeCumulantSeries (μ : Measure ℝ) (n : ℕ) :
   rw [freeCumulant_eq_coeff_freeCumulantSeries, PowerSeries.coeff_zero_eq_constantCoeff_apply,
     TauCeti.constantCoeff_freeCumulantSeries]
 
+/-- The formal R-series of the zero measure is `0`. -/
+@[simp] theorem rSeries_zero_measure : (0 : Measure ℝ).rSeries = 0 := by
+  have hm : TauCeti.momentSeries (fun f : ℝ → ℝ => ∫ x, f x ∂(0 : Measure ℝ)) id =
+      TauCeti.momentSeries (0 : ℝ →ₗ[ℝ] ℝ) (0 : ℝ) := by
+    ext n
+    simp [TauCeti.coeff_momentSeries]
+  rw [rSeries_def, TauCeti.rSeries_congr _ _ hm, TauCeti.rSeries_zero]
+
 /-- Every positive-order free cumulant of the zero measure is `0`. -/
 @[simp] theorem freeCumulant_zero_measure {n : ℕ} (hn : n ≠ 0) :
     (0 : Measure ℝ).freeCumulant n = 0 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  rw [freeCumulant_def, TauCeti.freeCumulant_eq_sum_mu_mul_partitionMoment]
-  refine Finset.sum_eq_zero fun π _ => ?_
-  obtain ⟨B, hB, -⟩ := π.val.exists_mem (mem_univ (0 : Fin (k + 1)))
-  simp [TauCeti.partitionMoment_def, prod_eq_zero hB]
-
-/-- The formal R-series of the zero measure is `0`. -/
-@[simp] theorem rSeries_zero_measure : (0 : Measure ℝ).rSeries = 0 := by
-  ext n
-  simp
+  rw [← coeff_rSeries, rSeries_zero_measure, map_zero]
 
 /-- The first free cumulant of any real Borel measure is its mean `∫ x, x ∂μ`. -/
 @[simp] theorem freeCumulant_one (μ : Measure ℝ) : μ.freeCumulant 1 = ∫ x, x ∂μ := by

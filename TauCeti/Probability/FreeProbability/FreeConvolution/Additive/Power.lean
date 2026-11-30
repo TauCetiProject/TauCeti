@@ -330,73 +330,6 @@ free convolution powers. -/
 theorem freeConvPow_succ (μ : Measure ℝ) (n : ℕ) :
     μ.freeConvPow (n + 1) = (μ.freeConvPow n).freeConv μ := by rfl
 
-/-- Every free convolution power is either `0` or a probability measure (hence finite). -/
-instance isZeroOrProbabilityMeasure_freeConvPow (μ : Measure ℝ) :
-    ∀ n : ℕ, IsZeroOrProbabilityMeasure (μ.freeConvPow n)
-  | 0 => by rw [freeConvPow_zero]; infer_instance
-  | _ + 1 => by rw [freeConvPow_succ]; infer_instance
-
-/-- For `n ≠ 0`, outside compactly supported probability measures `freeConvPow` is `0`. -/
-theorem freeConvPow_undef {μ : Measure ℝ} {n : ℕ} (hn : n ≠ 0)
-    (h : ¬μ.IsCompactProbabilityMeasure) : μ.freeConvPow n = 0 := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  exact freeConv_of_not_right h
-
-/-- Every free convolution power of any measure on `ℝ` has compact topological support. -/
-@[simp] theorem isCompact_support_freeConvPow (μ : Measure ℝ) (n : ℕ) :
-    IsCompact (μ.freeConvPow n).support := by
-  cases n with
-  | zero => simp [Measure.support_dirac]
-  | succ n => simp [freeConvPow_succ]
-
-/-- Every free convolution power of a compactly supported probability measure is a probability
-measure. -/
-theorem isProbabilityMeasure_freeConvPow {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hμ : IsCompact μ.support) : ∀ n : ℕ, IsProbabilityMeasure (μ.freeConvPow n)
-  | 0 => by rw [freeConvPow_zero]; infer_instance
-  | n + 1 => by
-      have := isProbabilityMeasure_freeConvPow hμ n
-      exact isProbabilityMeasure_freeConv (isCompact_support_freeConvPow μ n) hμ
-
-/-- `μ.freeConvPow n` is a probability measure iff `n = 0` or `μ` is a compactly supported
-probability measure. -/
-@[simp] theorem isProbabilityMeasure_freeConvPow_iff {μ : Measure ℝ} {n : ℕ} :
-    IsProbabilityMeasure (μ.freeConvPow n) ↔
-      n = 0 ∨ μ.IsCompactProbabilityMeasure := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp only [freeConvPow_zero, true_or, iff_true]; infer_instance
-  · simp only [hn, false_or]
-    exact ⟨fun hp => by
-      by_contra h
-      exact not_isProbabilityMeasure_zero (freeConvPow_undef hn h ▸ hp),
-      fun ⟨_, hμ⟩ => isProbabilityMeasure_freeConvPow hμ n⟩
-
-/-- `μ.freeConvPow n` equals `0` iff `n ≠ 0` and `μ` is not a compactly supported
-probability measure. -/
-@[simp] theorem freeConvPow_eq_zero_iff {μ : Measure ℝ} {n : ℕ} :
-    μ.freeConvPow n = 0 ↔ n ≠ 0 ∧ ¬μ.IsCompactProbabilityMeasure := by
-  rw [eq_zero_iff_not_isProbabilityMeasure, isProbabilityMeasure_freeConvPow_iff, not_or]
-
-/-- The first free convolution power of a compactly supported probability measure is itself. -/
-@[simp] theorem freeConvPow_one {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hμ : IsCompact μ.support) : μ.freeConvPow 1 = μ := dirac_zero_freeConv μ hμ
-
-/-- Free convolution powers turn addition of exponents into `freeConv`, unconditionally for all
-measures on `ℝ`. -/
-theorem freeConvPow_add (μ : Measure ℝ) (m n : ℕ) :
-    μ.freeConvPow (m + n) =
-      (μ.freeConvPow m).freeConv (μ.freeConvPow n) := by
-  induction n with
-  | zero =>
-      by_cases h : μ.IsCompactProbabilityMeasure
-      · have := h.1; have := isProbabilityMeasure_freeConvPow h.2 m
-        exact (freeConv_dirac_zero (μ.freeConvPow m) (isCompact_support_freeConvPow μ m)).symm
-      · rcases eq_or_ne m 0 with rfl | hm
-        · simp
-        · simp [freeConvPow_undef hm h]
-  | succ n ih =>
-      rw [Nat.add_succ, freeConvPow_succ, freeConvPow_succ, ih, freeConv_assoc]
-
 /-- Left recursion `μ.freeConvPow (n + 1) = μ.freeConv (μ.freeConvPow n)`,
 unconditionally for all measures on `ℝ`. -/
 theorem freeConvPow_succ' (μ : Measure ℝ) (n : ℕ) :
@@ -418,6 +351,67 @@ theorem fold_freeConv_const {ι : Type*} (s : Finset ι) (μ : Measure ℝ) :
 end Finset
 
 namespace MeasureTheory.Measure
+
+/-- Every free convolution power is either `0` or a probability measure (hence finite). -/
+instance isZeroOrProbabilityMeasure_freeConvPow (μ : Measure ℝ) (n : ℕ) :
+    IsZeroOrProbabilityMeasure (μ.freeConvPow n) := by
+  rw [← Fintype.card_fin n, ← card_univ, ← (univ : Finset (Fin n)).fold_freeConv_const μ]
+  infer_instance
+
+/-- Every free convolution power of any measure on `ℝ` has compact topological support. -/
+@[simp] theorem isCompact_support_freeConvPow (μ : Measure ℝ) (n : ℕ) :
+    IsCompact (μ.freeConvPow n).support := by
+  simpa [Finset.fold_freeConv_const] using
+    (univ : Finset (Fin n)).isCompact_support_fold_freeConv (fun _ => μ)
+
+/-- Every free convolution power of a compactly supported probability measure is a probability
+measure. -/
+theorem isProbabilityMeasure_freeConvPow {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : IsCompact μ.support) (n : ℕ) : IsProbabilityMeasure (μ.freeConvPow n) := by
+  simpa [Finset.fold_freeConv_const] using
+    (univ : Finset (Fin n)).isProbabilityMeasure_fold_freeConv (μ := fun _ => μ)
+      (fun _ _ => inferInstance) (fun _ _ => hμ)
+
+/-- `μ.freeConvPow n` is a probability measure iff `n = 0` or `μ` is a compactly supported
+probability measure. -/
+@[simp] theorem isProbabilityMeasure_freeConvPow_iff {μ : Measure ℝ} {n : ℕ} :
+    IsProbabilityMeasure (μ.freeConvPow n) ↔
+      n = 0 ∨ μ.IsCompactProbabilityMeasure := by
+  rw [← Fintype.card_fin n, ← card_univ, ← (univ : Finset (Fin n)).fold_freeConv_const μ,
+    (univ : Finset (Fin n)).isProbabilityMeasure_fold_freeConv_iff]
+  simp only [mem_univ, forall_const, card_univ, Fintype.card_fin, or_iff_not_imp_left]
+  exact ⟨fun h hn => h ⟨0, Nat.pos_of_ne_zero hn⟩, fun h i => h i.pos.ne'⟩
+
+/-- `μ.freeConvPow n` equals `0` iff `n ≠ 0` and `μ` is not a compactly supported
+probability measure. -/
+@[simp] theorem freeConvPow_eq_zero_iff {μ : Measure ℝ} {n : ℕ} :
+    μ.freeConvPow n = 0 ↔ n ≠ 0 ∧ ¬μ.IsCompactProbabilityMeasure := by
+  rw [eq_zero_iff_not_isProbabilityMeasure, isProbabilityMeasure_freeConvPow_iff, not_or]
+
+/-- For `n ≠ 0`, outside compactly supported probability measures `freeConvPow` is `0`. -/
+theorem freeConvPow_undef {μ : Measure ℝ} {n : ℕ} (hn : n ≠ 0)
+    (h : ¬μ.IsCompactProbabilityMeasure) : μ.freeConvPow n = 0 :=
+  freeConvPow_eq_zero_iff.mpr ⟨hn, h⟩
+
+/-- The first free convolution power of a compactly supported probability measure is itself. -/
+@[simp] theorem freeConvPow_one {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : IsCompact μ.support) : μ.freeConvPow 1 = μ := dirac_zero_freeConv μ hμ
+
+/-- Free convolution powers turn addition of exponents into `freeConv`, unconditionally for all
+measures on `ℝ`. -/
+theorem freeConvPow_add (μ : Measure ℝ) (m n : ℕ) :
+    μ.freeConvPow (m + n) =
+      (μ.freeConvPow m).freeConv (μ.freeConvPow n) := by
+  induction n with
+  | zero =>
+      by_cases h : μ.IsCompactProbabilityMeasure
+      · have := h.1; have := isProbabilityMeasure_freeConvPow h.2 m
+        exact (freeConv_dirac_zero (μ.freeConvPow m) (isCompact_support_freeConvPow μ m)).symm
+      · rcases eq_or_ne m 0 with rfl | hm
+        · simp
+        · simp [freeConvPow_undef hm h]
+  | succ n ih =>
+      rw [Nat.add_succ, freeConvPow_succ, freeConvPow_succ, ih, freeConv_assoc]
 
 /-- Free convolution powers of a Dirac mass add its atom `n` times. -/
 @[simp] theorem freeConvPow_dirac (a : ℝ) (n : ℕ) :
