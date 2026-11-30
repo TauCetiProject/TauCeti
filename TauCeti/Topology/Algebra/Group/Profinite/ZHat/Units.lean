@@ -443,40 +443,31 @@ theorem unitsCongruenceSubgroup_zHatUnitsLevel_le
 theorem unitsCongruenceSubgroup_le_iff {U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ}
     {N : ℕ+} :
     TauCeti.zHat.unitsCongruenceSubgroup.{u} N ≤ U ↔ U.zHatUnitsLevel ∣ N :=
-  apply_le_iff_pnatLevel_dvd
-    (fun h ↦ TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd h)
-    TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup
+  apply_le_iff_pnatLevel_dvd TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup
 
 /-- The whole unit group `(Additive zHat)ˣ` has level `1`. -/
 @[simp]
 theorem zHatUnitsLevel_top :
     (⊤ : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ).zHatUnitsLevel = 1 :=
-  pnatLevel_top
-    (fun h ↦ TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd h)
-    TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup
+  pnatLevel_top TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup
 
 /-- An open subgroup of `(Additive zHat)ˣ` has level `1` if and only if it is the whole unit
 group `(Additive zHat)ˣ`. -/
 @[simp]
 theorem zHatUnitsLevel_eq_one_iff (U : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ) :
     U.zHatUnitsLevel = 1 ↔ U = ⊤ :=
-  pnatLevel_eq_one_iff
-    (fun h ↦ TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd h)
-    TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup TauCeti.zHat.unitsCongruenceSubgroup_one.{u} U
+  pnatLevel_eq_one_iff TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup
+    TauCeti.zHat.unitsCongruenceSubgroup_one.{u} U
 
 /-- Inclusion reverses divisibility of levels for open subgroups of `(Additive zHat)ˣ`:
 if `U₁ ≤ U₂`, then `U₂.zHatUnitsLevel ∣ U₁.zHatUnitsLevel`. -/
 theorem zHatUnitsLevel_dvd_of_le {U₁ U₂ : OpenSubgroup (Additive TauCeti.zHat.{u})ˣ}
     (h : U₁ ≤ U₂) : U₂.zHatUnitsLevel ∣ U₁.zHatUnitsLevel :=
-  pnatLevel_dvd_of_le
-    (fun hd ↦ TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd hd)
-    TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup h
+  pnatLevel_dvd_of_le TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup h
 
 /-- The level of `zHat.unitsCongruenceSubgroup N` divides `N`. -/
 theorem zHatUnitsLevel_unitsCongruenceSubgroup_dvd (N : ℕ+) :
     (TauCeti.zHat.unitsCongruenceSubgroup.{u} N).zHatUnitsLevel ∣ N :=
-  pnatLevel_apply_dvd
-    (fun hd ↦ TauCeti.zHat.unitsCongruenceSubgroup_le_unitsCongruenceSubgroup_of_dvd hd)
-    TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup N
+  pnatLevel_apply_dvd TauCeti.zHat.unitsCongruenceSubgroup_gcd_eq_sup N
 
 end OpenSubgroup
