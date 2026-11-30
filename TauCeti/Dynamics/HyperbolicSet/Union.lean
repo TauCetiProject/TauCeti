@@ -56,13 +56,6 @@ namespace HyperbolicSplitting
 variable (S₁ : HyperbolicSplitting I f Λ₁) (S₂ : HyperbolicSplitting I f Λ₂)
   (h₁ : MapsTo f.symm Λ₁ Λ₁) (h₂ : MapsTo f.symm Λ₂ Λ₂)
 
-/-- The bound `C λⁿ K` of a splitting is monotone in its constant and rate. -/
-private theorem C_mul_rate_pow_mul_le_of_le {Λ : Set M} (S : HyperbolicSplitting I f Λ)
-    {C r : ℝ} (hC : S.C ≤ C) (hr : S.rate ≤ r) (n : ℕ) {K : ℝ} (hK : 0 ≤ K) :
-    S.C * S.rate ^ n * K ≤ C * r ^ n * K :=
-  mul_le_mul_of_nonneg_right (mul_le_mul hC (pow_le_pow_left₀ S.rate_pos.le hr n)
-    (pow_nonneg S.rate_pos.le n) (S.C_pos.le.trans hC)) hK
-
 open Classical in
 /-- The splitting over `Λ₁ ∪ Λ₂` glued from hyperbolic splittings over `Λ₁` and `Λ₂`, both mapped
 into themselves by `f⁻¹`: the subspaces at `x` are those of `S₁` when `x ∈ Λ₁` and those of `S₂`
