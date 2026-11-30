@@ -34,7 +34,11 @@ on the underlying types is needed. Sheafification does not change stalks
 (`TopCat.Presheaf.isIso_stalkFunctor_map_toSheafify`, needing only weak sheafification), so the
 sheafification of a presheaf valued in a concrete category with zero morphisms whose objects carry
 a zero preserved by the morphisms vanishes exactly when every section is locally zero
-(`TopCat.Presheaf.isZero_presheafToSheaf_obj_iff`).
+(`TopCat.Presheaf.isZero_presheafToSheaf_obj_iff`). The germ at `⊤` of a constant presheaf is an
+isomorphism (`TopCat.Presheaf.isIso_const_germ`), so a morphism from a constant presheaf to a
+sheaf induces an isomorphism from the constant sheaf whenever `germ ⊤ x ≫ stalkFunctor.map` is
+an isomorphism at every point
+(`TopCat.Presheaf.isIso_sheafifyLift_of_isIso_germ_comp_stalkFunctor_map`).
 
 Taking stalks commutes with a coefficient functor preserving the neighborhood colimit,
 even after sheafifying the composed presheaf
@@ -108,7 +112,26 @@ theorem stalkLiftAddHom_germ
 section Sheafify
 
 variable {C : Type*} [Category.{u} C] [HasColimits C]
-  [HasWeakSheafify (Opens.grothendieckTopology X) C] (P : X.Presheaf C)
+
+/-- The germ at `⊤` of a constant presheaf is an isomorphism at every point. -/
+theorem isIso_const_germ (A : C) (x : X) :
+    IsIso (germ ((Functor.const (Opens X)ᵒᵖ).obj A : X.Presheaf C) ⊤ x (Opens.mem_top x)) := by
+  let P₀ : X.Presheaf C := (Functor.const (Opens X)ᵒᵖ).obj A
+  let c : Cocone ((OpenNhds.inclusion x).op ⋙ P₀) :=
+    { pt := A
+      ι := { app := fun _ ↦ 𝟙 A } }
+  let inv : Presheaf.stalk P₀ x ⟶ A := colimit.desc ((OpenNhds.inclusion x).op ⋙ P₀) c
+  refine ⟨⟨inv, colimit.ι_desc c (op ⟨⊤, Opens.mem_top x⟩),
+    Presheaf.stalk_hom_ext P₀ fun U hxU ↦ ?_⟩⟩
+  have h1 : Presheaf.germ P₀ U x hxU ≫ inv = 𝟙 A := colimit.ι_desc c (op ⟨U, hxU⟩)
+  have h2 : Presheaf.germ P₀ ⊤ x (Opens.mem_top x) = Presheaf.germ P₀ U x hxU := by
+    have h := P₀.germ_res (homOfLE (le_top : U ≤ ⊤)) x hxU
+    rw [Functor.const_obj_map] at h
+    exact ((Category.id_comp _).symm.trans h).symm
+  rw [← Category.assoc, h1]
+  exact (Category.id_comp _).trans (h2.trans (Category.comp_id _).symm)
+
+variable [HasWeakSheafify (Opens.grothendieckTopology X) C] (P : X.Presheaf C)
 
 /-- The stalk map of the sheafification unit `P ⟶ sheafify P` is an isomorphism: sheafification
 does not change stalks. Unlike Mathlib's `stalkFunctor_map_unit_toSheafify_isIso`, this needs no
@@ -197,6 +220,33 @@ theorem isZero_presheafToSheaf_obj_iff [∀ A, Zero (CC A)]
         ∃ (V : Opens X) (h : V ≤ U), x ∈ V ∧ P.map (homOfLE h).op s = 0 :=
   (TopCat.Sheaf.isZero_iff_forall_isZero_stalk _).trans <| forall_congr' fun x ↦
     (isZero_stalk_sheafify_iff x P).trans (P.isZero_stalk_iff x)
+
+/-- A morphism `const A ⟶ G.presheaf` from a constant presheaf to a sheaf induces an isomorphism
+from the constant sheaf to `G` provided `germ ⊤ x ≫ stalk.map ψ` is an isomorphism at every
+point `x`. -/
+theorem isIso_sheafifyLift_of_isIso_germ_comp_stalkFunctor_map
+    [HasLimits C] [PreservesLimits (forget C)] [(forget C).ReflectsIsomorphisms]
+    [HasWeakSheafify (Opens.grothendieckTopology X) C] {A : C} {G : X.Sheaf C}
+    (ψ : (Functor.const (Opens X)ᵒᵖ).obj A ⟶ G.presheaf)
+    (hψ : ∀ x : X, IsIso (Presheaf.germ ((Functor.const (Opens X)ᵒᵖ).obj A : X.Presheaf C) ⊤ x
+      (Opens.mem_top x) ≫ (stalkFunctor C x).map ψ)) :
+    IsIso (ObjectProperty.homMk (sheafifyLift (Opens.grothendieckTopology X) ψ G.property) :
+      (presheafToSheaf (Opens.grothendieckTopology X) C).obj
+        ((Functor.const (Opens X)ᵒᵖ).obj A) ⟶ G) := by
+  let P₀ : X.Presheaf C := (Functor.const (Opens X)ᵒᵖ).obj A
+  let φ : (presheafToSheaf (Opens.grothendieckTopology X) C).obj P₀ ⟶ G :=
+    ObjectProperty.homMk (sheafifyLift (Opens.grothendieckTopology X) ψ G.property)
+  refine (isIso_iff_stalkFunctor_map_iso φ).2 fun x ↦ ?_
+  have hconst : IsIso ((stalkFunctor C x).map ψ) :=
+    @IsIso.of_isIso_comp_left _ _ _ _ _ (P₀.germ ⊤ x (Opens.mem_top x)) _
+      (isIso_const_germ A x) (hψ x)
+  have hfac : CategoryTheory.toSheafify (Opens.grothendieckTopology X) P₀ ≫ φ.hom = ψ :=
+    toSheafify_sheafifyLift (Opens.grothendieckTopology X) ψ G.property
+  have hstalk := congrArg (stalkFunctor C x).map hfac
+  rw [Functor.map_comp] at hstalk
+  exact @IsIso.of_isIso_comp_left _ _ _ _ _
+    ((stalkFunctor C x).map (CategoryTheory.toSheafify (Opens.grothendieckTopology X) P₀)) _
+    (isIso_stalkFunctor_map_toSheafify x P₀) (hstalk ▸ hconst)
 
 end Concrete
 

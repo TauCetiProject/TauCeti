@@ -6,16 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Stalk
+public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.Topology.Sheaves.LocallyConstant.Basic
 
+import Mathlib.Algebra.Category.Ring.FilteredColimits
+import TauCeti.Topology.Sheaves.Stalks
+
 /-!
-# Stalks of the locally constant ring sheaf
+# Stalks of the locally constant ring and module sheaves
 
 The native ring stalk of the sheaf of locally constant `R`-valued functions at any point is
-canonically `R`. The forward map evaluates a representative at the point; its inverse takes
-the germ of a constant function. In particular, two locally constant sections have the same
-germ precisely when their values at that point agree. No separation or local connectedness
-assumption on the space is needed, and the coefficient ring need not be commutative.
+canonically `R` (`TopCat.locallyConstantRingCatStalkIso`), and the native `R`-module stalk of the
+locally constant module sheaf is likewise `R` (`TopCat.locallyConstantModuleStalkIso`). The forward
+map evaluates a representative at the point; its inverse takes the germ of a constant function. In
+particular, two locally constant sections have the same germ precisely when their values at that
+point agree. No separation or local connectedness assumption on the space is needed, and the
+coefficient ring need not be commutative.
+
+Consequently, the locally constant ring sheaf and module sheaf identify with the constant sheaves
+of value `R` (`TopCat.constantSheafRingCatIsoLocallyConstant`,
+`TopCat.constantSheafModuleCatIsoLocallyConstant`).
 
 The constant-ring adapter preserves module stalks semilinearly over this ring isomorphism
 (`TopCat.Sheaf.toLocallyConstantModuleStalkEquiv`). The equivalence sends each module germ
@@ -129,6 +139,198 @@ theorem germ_locallyConstant_eq_iff (x : X) {U V : Opens X} (hxU : x ∈ U) (hxV
       ((congrArg (fun r : R ↦ (locallyConstantRingCatPresheaf X R).germ ⊤ x
         (by trivial) (LocallyConstant.const _ r)) h).trans
           (germ_locallyConstant_eq_const x V hxV g).symm)
+
+private def locallyConstantModuleToRingStalkAddEquiv (x : X) :
+    ↑(Presheaf.stalk (locallyConstantModulePresheaf X R) x) ≃+
+      ↑(Presheaf.stalk (X := X) (locallyConstantRingCatSheaf X R).obj x) :=
+  (preservesColimitIso (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
+      ((OpenNhds.inclusion x).op ⋙ locallyConstantModulePresheaf X R) ≪≫
+    (preservesColimitIso (forget₂ RingCat.{u} AddCommGrpCat.{u})
+      ((OpenNhds.inclusion x).op ⋙
+        (locallyConstantRingCatSheaf X R).obj)).symm).addCommGroupIsoToAddEquiv
+
+private theorem locallyConstantModuleToRingStalkAddEquiv_germ (x : X) (U : Opens X) (hx : x ∈ U)
+    (f : LocallyConstant U R) :
+    locallyConstantModuleToRingStalkAddEquiv x
+        ((locallyConstantModulePresheaf X R).germ U x hx f) =
+      (locallyConstantRingCatPresheaf X R).germ U x hx f := by
+  dsimp only [locallyConstantModuleToRingStalkAddEquiv]
+  have h1 := ConcreteCategory.congr_hom (ι_preservesColimitIso_hom
+    (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})
+    ((OpenNhds.inclusion x).op ⋙ locallyConstantModulePresheaf X R) (op ⟨U, hx⟩)) f
+  have h2 := ConcreteCategory.congr_hom (ι_preservesColimitIso_inv
+    (forget₂ RingCat.{u} AddCommGrpCat.{u})
+    ((OpenNhds.inclusion x).op ⋙ (locallyConstantRingCatSheaf X R).obj) (op ⟨U, hx⟩)) f
+  exact (congrArg _ h1).trans h2
+
+private def locallyConstantModuleStalkAddEquiv (x : X) :
+    ↑(Presheaf.stalk (locallyConstantModulePresheaf X R) x) ≃+ R :=
+  (locallyConstantModuleToRingStalkAddEquiv x).trans
+    (locallyConstantRingCatStalkIso (X := X) (R := R) x).ringCatIsoToRingEquiv.toAddEquiv
+
+private theorem locallyConstantModuleStalkAddEquiv_germ (x : X) (U : Opens X) (hx : x ∈ U)
+    (f : LocallyConstant U R) :
+    locallyConstantModuleStalkAddEquiv x ((locallyConstantModulePresheaf X R).germ U x hx f) =
+      f ⟨x, hx⟩ := by
+  rw [locallyConstantModuleStalkAddEquiv, AddEquiv.trans_apply,
+    locallyConstantModuleToRingStalkAddEquiv_germ]
+  exact locallyConstantRingCatStalkIso_hom_germ x U hx f
+
+private def locallyConstantModuleStalkEquiv (x : X) :
+    ↑(Presheaf.stalk (locallyConstantModulePresheaf X R) x) ≃ₗ[R] R where
+  toFun := locallyConstantModuleStalkAddEquiv x
+  map_add' := map_add (locallyConstantModuleStalkAddEquiv x)
+  map_smul' r m := by
+    obtain ⟨U, hx, f, rfl⟩ :=
+      Presheaf.exists_germ_eq (locallyConstantModulePresheaf X R) m
+    have hsmul : (locallyConstantModulePresheaf X R).germ U x hx (r • f) =
+        r • (locallyConstantModulePresheaf X R).germ U x hx f :=
+      map_smul ((locallyConstantModulePresheaf X R).germ U x hx).hom r f
+    have h1 := locallyConstantModuleStalkAddEquiv_germ x U hx (r • f)
+    have h2 := locallyConstantModuleStalkAddEquiv_germ x U hx f
+    rw [← hsmul, h1, h2]
+    rfl
+  invFun := (locallyConstantModuleStalkAddEquiv x).symm
+  left_inv := (locallyConstantModuleStalkAddEquiv x).left_inv
+  right_inv := (locallyConstantModuleStalkAddEquiv x).right_inv
+
+/-- Evaluation identifies the stalk of the locally constant `R`-module sheaf with `R`. Its
+inverse takes a scalar to the germ of the global constant function. -/
+def locallyConstantModuleStalkIso (x : X) :
+    Presheaf.stalk (locallyConstantModulePresheaf X R) x ≅ ModuleCat.of R R :=
+  LinearEquiv.toModuleIso (R := R) (locallyConstantModuleStalkEquiv x)
+
+/-- The module stalk isomorphism evaluates any representative at its base point. -/
+@[simp]
+theorem locallyConstantModuleStalkIso_hom_germ (x : X) (U : Opens X) (hx : x ∈ U)
+    (f : LocallyConstant U R) :
+    (locallyConstantModuleStalkIso (R := R) x).hom
+      ((locallyConstantModulePresheaf X R).germ U x hx f) = f ⟨x, hx⟩ :=
+  locallyConstantModuleStalkAddEquiv_germ x U hx f
+
+/-- The inverse module stalk isomorphism sends a scalar to the germ of the global constant
+function. -/
+@[simp]
+theorem locallyConstantModuleStalkIso_inv_apply (x : X) (r : R) :
+    (locallyConstantModuleStalkIso (R := R) x).inv r =
+      (locallyConstantModulePresheaf X R).germ ⊤ x (Opens.mem_top x)
+        (LocallyConstant.const _ r) :=
+  (locallyConstantModuleStalkEquiv (R := R) x).symm_apply_eq.mpr
+    (locallyConstantModuleStalkAddEquiv_germ x ⊤ (Opens.mem_top x) (LocallyConstant.const _ r)).symm
+
+section ConstantSheaf
+
+variable (X R)
+
+/-- The canonical morphism from the constant presheaf of rings `R` to
+`locallyConstantRingCatPresheaf X R`. -/
+def constToLocallyConstantRingCatPresheaf :
+    (Functor.const (Opens X)ᵒᵖ).obj (RingCat.of R) ⟶
+      locallyConstantRingCatPresheaf X R where
+  app U := RingCat.ofHom (LocallyConstant.constRingHom : R →+* LocallyConstant U.unop R)
+  naturality _ _ _ := by
+    ext
+    rfl
+
+/-- Evaluating `constToLocallyConstantRingCatPresheaf` at an open set sends `r` to the constant
+function `r`. -/
+theorem constToLocallyConstantRingCatPresheaf_app_apply (U : (Opens X)ᵒᵖ) (r : R) :
+    (constToLocallyConstantRingCatPresheaf X R).app U r = LocallyConstant.const U.unop r :=
+  (rfl)
+
+/-- The constant sheaf of rings `R_X` is isomorphic to `locallyConstantRingCatSheaf X R`. -/
+def constantSheafRingCatIsoLocallyConstant
+    [HasWeakSheafify (Opens.grothendieckTopology X) RingCat.{u}] :
+    (constantSheaf (Opens.grothendieckTopology X) RingCat.{u}).obj (RingCat.of R) ≅
+      locallyConstantRingCatSheaf X R :=
+  have : IsIso (ObjectProperty.homMk (sheafifyLift (Opens.grothendieckTopology X)
+      (constToLocallyConstantRingCatPresheaf X R) (locallyConstantRingCatSheaf X R).property) :
+      (presheafToSheaf (Opens.grothendieckTopology X) RingCat.{u}).obj
+        ((Functor.const (Opens X)ᵒᵖ).obj (RingCat.of R)) ⟶
+        locallyConstantRingCatSheaf X R) :=
+    Presheaf.isIso_sheafifyLift_of_isIso_germ_comp_stalkFunctor_map
+      (G := locallyConstantRingCatSheaf X R) (constToLocallyConstantRingCatPresheaf X R)
+      fun x ↦ by
+        have hcomp : Presheaf.germ ((Functor.const (Opens X)ᵒᵖ).obj (RingCat.of R) :
+              X.Presheaf RingCat.{u}) ⊤ x (Opens.mem_top x) ≫
+            (Presheaf.stalkFunctor RingCat.{u} x).map
+              (constToLocallyConstantRingCatPresheaf X R) =
+            (locallyConstantRingCatStalkIso (X := X) (R := R) x).inv := by
+          rw [Presheaf.stalkFunctor_map_germ]
+          ext r
+          exact (locallyConstantRingCatStalkIso_inv_apply (X := X) (R := R) x r).symm
+        exact (congrArg IsIso hcomp).mpr (Iso.isIso_inv _)
+  asIso (ObjectProperty.homMk (sheafifyLift (Opens.grothendieckTopology X)
+      (constToLocallyConstantRingCatPresheaf X R) (locallyConstantRingCatSheaf X R).property) :
+    (constantSheaf (Opens.grothendieckTopology X) RingCat.{u}).obj (RingCat.of R) ⟶
+      locallyConstantRingCatSheaf X R)
+
+@[reassoc (attr := simp)]
+theorem toSheafify_comp_constantSheafRingCatIsoLocallyConstant_hom
+    [HasWeakSheafify (Opens.grothendieckTopology X) RingCat.{u}] :
+    toSheafify (Opens.grothendieckTopology X)
+        ((Functor.const (Opens X)ᵒᵖ).obj (RingCat.of R)) ≫
+      (constantSheafRingCatIsoLocallyConstant X R).hom.hom =
+      constToLocallyConstantRingCatPresheaf X R := by
+  dsimp only [constantSheafRingCatIsoLocallyConstant]
+  exact toSheafify_sheafifyLift (Opens.grothendieckTopology X)
+    (constToLocallyConstantRingCatPresheaf X R) (locallyConstantRingCatSheaf X R).property
+
+/-- The canonical morphism from the constant presheaf of `R`-modules `R` to
+`locallyConstantModulePresheaf X R`. -/
+def constToLocallyConstantModulePresheaf :
+    (Functor.const (Opens X)ᵒᵖ).obj (ModuleCat.of R R) ⟶
+      locallyConstantModulePresheaf X R where
+  app U := ModuleCat.ofHom
+    { toFun := fun r ↦ LocallyConstant.const U.unop r
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  naturality _ _ _ := ModuleCat.hom_ext <| LinearMap.ext fun _ ↦ rfl
+
+/-- Evaluating `constToLocallyConstantModulePresheaf` at an open set sends `r` to the constant
+function `r`. -/
+theorem constToLocallyConstantModulePresheaf_app_apply (U : (Opens X)ᵒᵖ) (r : R) :
+    (constToLocallyConstantModulePresheaf X R).app U r = LocallyConstant.const U.unop r :=
+  (rfl)
+
+/-- The constant sheaf `(constantSheaf _ (ModuleCat R)).obj (ModuleCat.of R R)` identifies with
+`locallyConstantModuleSheaf X R`. -/
+def constantSheafModuleCatIsoLocallyConstant :
+    (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj (ModuleCat.of R R) ≅
+      locallyConstantModuleSheaf X R :=
+  have : IsIso (ObjectProperty.homMk (sheafifyLift (Opens.grothendieckTopology X)
+      (constToLocallyConstantModulePresheaf X R) (locallyConstantModuleSheaf X R).property) :
+      (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj
+        ((Functor.const (Opens X)ᵒᵖ).obj (ModuleCat.of R R)) ⟶
+        locallyConstantModuleSheaf X R) :=
+    Presheaf.isIso_sheafifyLift_of_isIso_germ_comp_stalkFunctor_map
+      (G := locallyConstantModuleSheaf X R) (constToLocallyConstantModulePresheaf X R)
+      fun x ↦ by
+        have hcomp : Presheaf.germ ((Functor.const (Opens X)ᵒᵖ).obj (ModuleCat.of R R) :
+              X.Presheaf (ModuleCat.{u} R)) ⊤ x (Opens.mem_top x) ≫
+            (Presheaf.stalkFunctor (ModuleCat.{u} R) x).map
+              (constToLocallyConstantModulePresheaf X R) =
+            (locallyConstantModuleStalkIso (X := X) (R := R) x).inv := by
+          rw [Presheaf.stalkFunctor_map_germ]
+          refine ModuleCat.hom_ext <| LinearMap.ext fun r ↦ ?_
+          exact (locallyConstantModuleStalkIso_inv_apply (X := X) (R := R) x r).symm
+        exact (congrArg IsIso hcomp).mpr (Iso.isIso_inv _)
+  asIso (ObjectProperty.homMk (sheafifyLift (Opens.grothendieckTopology X)
+      (constToLocallyConstantModulePresheaf X R) (locallyConstantModuleSheaf X R).property) :
+    (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj (ModuleCat.of R R) ⟶
+      locallyConstantModuleSheaf X R)
+
+@[reassoc (attr := simp)]
+theorem toSheafify_comp_constantSheafModuleCatIsoLocallyConstant_hom :
+    toSheafify (Opens.grothendieckTopology X)
+        ((Functor.const (Opens X)ᵒᵖ).obj (ModuleCat.of R R)) ≫
+      (constantSheafModuleCatIsoLocallyConstant X R).hom.hom =
+      constToLocallyConstantModulePresheaf X R := by
+  dsimp only [constantSheafModuleCatIsoLocallyConstant]
+  exact toSheafify_sheafifyLift (Opens.grothendieckTopology X)
+    (constToLocallyConstantModulePresheaf X R) (locallyConstantModuleSheaf X R).property
+
+end ConstantSheaf
 
 namespace Sheaf
 

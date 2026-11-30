@@ -31,6 +31,7 @@ through the constant functions. These constructions are inverse to each other.
 * `TopCat.locallyConstantRingCatSheaf X R`: the sheaf of rings of locally constant `R`-valued
   functions on `X`, and, for commutative `R`, `TopCat.locallyConstantSheaf X R`, the same sheaf as
   a sheaf of commutative rings.
+* `TopCat.locallyConstantModuleSheaf X R`: the same sheaf viewed as a sheaf of `R`-modules.
 * `TopCat.Sheaf.instModuleLocallyConstant`: the module structure over `LocallyConstant U R` on the
   sections over `U` of a sheaf of `R`-modules.
 * `TopCat.Sheaf.toLocallyConstantModule F`: a sheaf of `R`-modules as a sheaf of `R_X`-modules.
@@ -41,7 +42,8 @@ through the constant functions. These constructions are inverse to each other.
 
 ## Main results
 
-* `TopCat.isSheaf_locallyConstantRingCatPresheaf`: locally constant functions glue.
+* `TopCat.isSheaf_locallyConstantRingCatPresheaf`,
+  `TopCat.isSheaf_locallyConstantModulePresheaf`: locally constant functions glue.
 * `TopCat.Sheaf.germ_smul`, `TopCat.Sheaf.eq_smul_iff`: the action of locally constant functions
   on sections, characterised on germs and by restriction to the opens where the function is
   constant.
@@ -160,6 +162,48 @@ lemma locallyConstantRingCatSheafMap_comp (φ : R →+* S) (ψ : S →+* T) :
       locallyConstantRingCatSheafMap X φ ≫ locallyConstantRingCatSheafMap X ψ := by
   ext
   rfl
+
+variable (R) in
+/-- The presheaf of `R`-modules of locally constant `R`-valued functions on `X`. -/
+@[expose]
+def locallyConstantModulePresheaf : X.Presheaf (ModuleCat.{u} R) where
+  obj U := ModuleCat.of R (LocallyConstant U.unop R)
+  map i := ModuleCat.ofHom
+    (LocallyConstant.comapₗ R ⟨Set.inclusion i.unop.le, continuous_inclusion i.unop.le⟩)
+
+@[simp]
+theorem locallyConstantModulePresheaf_obj (U : (Opens X)ᵒᵖ) :
+    (locallyConstantModulePresheaf X R).obj U = ModuleCat.of R (LocallyConstant U.unop R) :=
+  (rfl)
+
+variable {X} in
+@[simp]
+theorem locallyConstantModulePresheaf_map_apply {U V : (Opens X)ᵒᵖ} (i : U ⟶ V)
+    (f : LocallyConstant U.unop R) :
+    (locallyConstantModulePresheaf X R).map i f =
+      f.comap ⟨Set.inclusion i.unop.le, continuous_inclusion i.unop.le⟩ :=
+  (rfl)
+
+variable (R) in
+/-- Locally constant `R`-valued functions form a sheaf of `R`-modules on `X`. -/
+theorem isSheaf_locallyConstantModulePresheaf :
+    (locallyConstantModulePresheaf X R).IsSheaf :=
+  (CategoryTheory.Presheaf.isSheaf_iff_isSheaf_comp _ _
+      (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).mpr
+    ((CategoryTheory.Presheaf.isSheaf_iff_isSheaf_comp _ _
+        (forget₂ RingCat.{u} AddCommGrpCat.{u})).mp
+      (isSheaf_locallyConstantRingCatPresheaf X R))
+
+variable (R) in
+/-- The sheaf of `R`-modules of locally constant `R`-valued functions on `X`. -/
+@[expose]
+def locallyConstantModuleSheaf : X.Sheaf (ModuleCat.{u} R) :=
+  ⟨locallyConstantModulePresheaf X R, isSheaf_locallyConstantModulePresheaf X R⟩
+
+@[simp]
+theorem locallyConstantModuleSheaf_presheaf :
+    (locallyConstantModuleSheaf X R).presheaf = locallyConstantModulePresheaf X R :=
+  (rfl)
 
 end Ring
 

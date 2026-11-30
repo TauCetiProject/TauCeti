@@ -10,6 +10,8 @@ public import Mathlib.Topology.Spectral.Prespectral
 public import TauCeti.Topology.LocallyConstant.Compact
 public import TauCeti.Topology.LocallyConstant.Fiber
 
+import Mathlib.Topology.Separation.DisjointCover
+
 /-!
 # Slices of compact open subsets of a product, and compact opens in prespectral spaces
 
@@ -22,6 +24,10 @@ union of the rectangles `{x | K_x = T} ×ˢ T` over its finitely many nonempty s
 (`TopologicalSpace.CompactOpens.mem_iff_exists_sliceFiber`), and these have pairwise disjoint
 bases. Conversely, any presentation of `K` as such a union determines its slices
 (`TopologicalSpace.CompactOpens.slice_eq_of_mem`).
+
+In a Hausdorff, totally disconnected space, any open cover of a compact open set `U` refines to a
+finite partition of `U` into pairwise disjoint compact open sets
+(`TopologicalSpace.CompactOpens.exists_finite_disjoint_cover`).
 
 In a prespectral space, whose compact open sets form a basis of the topology, every compact set
 `K` inside an open set `V` lies in a compact open set between them (Mathlib's
@@ -48,6 +54,8 @@ space contained in `U` (`TopologicalSpace.CompactOpens.exists_subset_preimage_su
   `TopologicalSpace.CompactOpens.pairwiseDisjoint_sliceFiber`,
   `TopologicalSpace.CompactOpens.eq_finsetSup_sliceFiber_prod`: the decomposition of a compact open
   subset of a product into rectangles with pairwise disjoint bases.
+* `TopologicalSpace.CompactOpens.exists_finite_disjoint_cover`: any open cover of a compact open
+  subset of a Hausdorff, totally disconnected space refines to a finite disjoint compact open cover.
 * `TopologicalSpace.CompactOpens.exists_subset_preimage_subtypeVal_eq`: in a prespectral space,
   every compact open subset of a subspace contained in an open set `U` is cut out by a compact open
   subset of the whole space contained in `U`.
@@ -62,6 +70,7 @@ space contained in `U` (`TopologicalSpace.CompactOpens.exists_subset_preimage_su
 public section
 
 open Set
+open scoped Function
 
 namespace TopologicalSpace.CompactOpens
 
@@ -199,6 +208,55 @@ theorem eq_finsetSup_sliceFiber_prod (K : CompactOpens (X × Y)) :
   exact K.mem_iff_exists_sliceFiber x y
 
 end T2Space
+
+section DisjointCover
+
+/-- Any cover of a compact open subset `U` of a Hausdorff, totally disconnected space by open sets
+can be refined to a finite partition of `U` into pairwise disjoint compact open sets. -/
+theorem exists_finite_disjoint_cover [T2Space X] [TotallyDisconnectedSpace X] {ι : Type*}
+    (V : ι → Opens X) (U : CompactOpens X) (hU : (U : Set X) ⊆ ⋃ i, (V i : Set X)) :
+    ∃ (n : ℕ) (P : Fin n → CompactOpens X),
+      _root_.Pairwise (Disjoint on P) ∧ (∀ k, P k ≤ U) ∧
+        (∀ k, ∃ i, (P k : Set X) ⊆ V i) ∧ Finset.univ.sup P = U := by
+  let : CompactSpace ↥(U : Set X) := isCompact_iff_compactSpace.mp U.isCompact
+  let W : ι → Opens ↥(U : Set X) :=
+    fun i ↦ ⟨Subtype.val ⁻¹' (V i : Set X), (V i).isOpen.preimage continuous_subtypeVal⟩
+  have hcov : IsOpenCover W :=
+    IsOpenCover.of_sets (fun i ↦ (V i).isOpen.preimage continuous_subtypeVal)
+    (Set.eq_univ_iff_forall.mpr fun x ↦ by
+      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hU x.property)
+      exact Set.mem_iUnion.mpr ⟨i, hi⟩)
+  obtain ⟨n, D, hDsub, hDcov, hDdisj⟩ := hcov.exists_finite_nonempty_disjoint_clopen_cover
+  let P : Fin n → CompactOpens X := fun k ↦
+    ⟨⟨Subtype.val '' (D k : Set ↥(U : Set X)),
+        (D k).isClosed.isCompact.image continuous_subtypeVal⟩,
+      U.isOpen.isOpenMap_subtypeVal _ (D k).isOpen⟩
+  refine ⟨n, P, ?_, ?_, ?_, ?_⟩
+  · intro a b hab
+    dsimp only [Function.onFun]
+    rw [disjoint_iff]
+    apply SetLike.coe_injective
+    refine Set.eq_empty_of_forall_notMem fun x ⟨hxa, hxb⟩ ↦ ?_
+    obtain ⟨y₁, hy₁, rfl⟩ := hxa
+    obtain ⟨y₂, hy₂, heq⟩ := hxb
+    have heq' : y₂ = y₁ := Subtype.val_injective heq
+    subst heq'
+    exact (hDdisj hab).le_bot ⟨hy₁, hy₂⟩
+  · rintro k _ ⟨y, -, rfl⟩
+    exact y.property
+  · intro k
+    obtain ⟨i, hi⟩ := (hDsub k).2
+    refine ⟨i, ?_⟩
+    rintro _ ⟨y, hy, rfl⟩
+    exact hi hy
+  · apply SetLike.coe_injective
+    simp only [coe_finsetSup]
+    refine Set.Subset.antisymm (Set.iUnion₂_subset fun k _ _ ⟨y, _, hy⟩ ↦ hy ▸ y.property)
+      fun x hx ↦ ?_
+    obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (hDcov (Set.mem_univ (⟨x, hx⟩ : ↥(U : Set X))))
+    exact Set.mem_iUnion₂.mpr ⟨k, Finset.mem_univ k, ⟨⟨x, hx⟩, hk, rfl⟩⟩
+
+end DisjointCover
 
 section Swap
 

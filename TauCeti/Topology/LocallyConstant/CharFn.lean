@@ -21,12 +21,16 @@ The characteristic function `1_U` of a clopen set `U` is a locally constant func
 characteristic function of the preimage (`LocallyConstant.comap_charFn`).
 
 In a Hausdorff space `X` a compact open set `U` is clopen, so it has a characteristic function
-`TopologicalSpace.CompactOpens.charFn`, with the same multiplicative API. For a locally profinite
-set `X`, the idempotents `1_U` are the basic tool for studying modules over `LocallyConstant X R`:
-for example, multiplication by `1_U` projects such a module onto its part supported on `U`.
+`TopologicalSpace.CompactOpens.charFn`, with the same multiplicative API
+(`TopologicalSpace.CompactOpens.charFn_inf`,
+`TopologicalSpace.CompactOpens.sum_charFn_eq_of_partition`). For a locally profinite set `X`, the
+idempotents `1_U` are the basic tool for studying modules over `LocallyConstant X R`: for example,
+multiplication by `1_U` projects such a module onto its part supported on `U`.
 -/
 
 public section
+
+open scoped Function
 
 namespace LocallyConstant
 
@@ -143,5 +147,27 @@ theorem charFn_top [CompactSpace X] : (⊤ : CompactOpens X).charFn R = 1 :=
 theorem charFn_eq_one_iff [Nontrivial R] {U : CompactOpens X} :
     U.charFn R = 1 ↔ (U : Set X) = Set.univ :=
   LocallyConstant.charFn_eq_one_iff R U.toClopens.isClopen
+
+/-- The sum of the characteristic functions of finitely many pairwise disjoint compact open sets
+partitioning `U` equals the characteristic function of `U`. -/
+theorem sum_charFn_eq_of_partition (Λ : Type*) [NonAssocSemiring Λ] {n : ℕ}
+    (P : Fin n → CompactOpens X) (U : CompactOpens X)
+    (hdisj : _root_.Pairwise (Disjoint on P)) (hsup : Finset.univ.sup P = U) :
+    ∑ k : Fin n, (P k).charFn Λ = U.charFn Λ := by
+  ext x
+  rw [LocallyConstant.finsetSum_apply]
+  by_cases hx : x ∈ U
+  · have hx' : x ∈ (Finset.univ.sup P : CompactOpens X) := hsup ▸ hx
+    simp only [← SetLike.mem_coe, coe_finsetSup, Set.mem_iUnion] at hx'
+    obtain ⟨k₀, _, hk₀⟩ := hx'
+    rw [Finset.sum_eq_single_of_mem k₀ (Finset.mem_univ k₀)]
+    · rw [CompactOpens.charFn_apply_of_mem hk₀, CompactOpens.charFn_apply_of_mem hx]
+    · intro k _ hne
+      have hnot : x ∉ P k := fun hk ↦ (hdisj hne).le_bot ⟨hk, hk₀⟩
+      exact CompactOpens.charFn_apply_of_notMem hnot
+  · have hnot : ∀ k : Fin n, x ∉ P k :=
+      fun k hk ↦ hx (hsup ▸ (Finset.le_sup (f := P) (Finset.mem_univ k) hk))
+    simp only [CompactOpens.charFn_apply_of_notMem (hnot _), Finset.sum_const_zero,
+      CompactOpens.charFn_apply_of_notMem hx]
 
 end TopologicalSpace.CompactOpens
