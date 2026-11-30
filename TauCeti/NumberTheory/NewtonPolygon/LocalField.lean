@@ -143,15 +143,15 @@ end Polynomial
 namespace minpoly
 
 /-- In a compatible extension `L / K` of local fields, `minpoly K α` for `α ≠ 0` has the single
-Newton slope `-((valuation L).extRealAddVal K α).untop₀` with multiplicity `natDegree`. -/
+Newton slope `-((valuation L).realAddValOver K α).untop₀` with multiplicity `natDegree`. -/
 theorem newtonSlopes_realAddVal_eq_replicate {α : L} (hα : α ≠ 0) :
     (minpoly K α).newtonSlopes (valuation K).realAddVal =
-      Multiset.replicate (minpoly K α).natDegree (-((valuation L).extRealAddVal K α).untop₀) := by
+      Multiset.replicate (minpoly K α).natDegree (-((valuation L).realAddValOver K α).untop₀) := by
   have : Module.Finite K L := finite_of_valuativeExtension K L
   let _ := normalizedNontriviallyNormedField K
   obtain ⟨_, _, hb, hv⟩ := localField_norm_hypotheses K
   exact newtonSlopes_eq_replicate hb hv
-    (Valuation.extRealAddVal_algebraMap (valuation K) (valuation L))
+    (Valuation.realAddValOver_algebraMap (valuation K) (valuation L))
     (Algebra.IsIntegral.isIntegral α) hα
 
 /-- **Pure minimal-polynomial slopes divide `ramificationIndex K L`.** If `α : L` is nonzero and

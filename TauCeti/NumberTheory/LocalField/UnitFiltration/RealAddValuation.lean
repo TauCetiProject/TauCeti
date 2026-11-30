@@ -52,7 +52,7 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 /-- The units of `𝒪[K]` are the elements of valuation `0`: `x ∈ U(K,0)` iff `v_K(x) = 0`. -/
 theorem mem_unitFiltration_zero_iff_realAddVal_valuation_eq_zero (x : Kˣ) :
     x ∈ unitFiltration K 0 ↔ (valuation K).realAddVal (x : K) = 0 := by
-  rw [mem_unitFiltration_zero, ← normalizedValuation_eq_one_iff, realAddVal_valuation_coe,
+  rw [mem_unitFiltration_zero, ← normalizedValuation_eq_one_iff, realAddVal_valuation_coe_unit,
     ← WithTop.coe_zero, WithTop.coe_eq_coe, Int.cast_eq_zero, toAdd_eq_zero]
 
 /-- **Positive steps of the unit filtration through the valuation.** For `i ≠ 0`,

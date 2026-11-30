@@ -26,8 +26,8 @@ constrains the arithmetic of `L`:
 
 When `v : Valuation K ΓK` is a rank-one discrete valuation and `w : Valuation L ΓL` extends `v`
 (`v.HasExtension w`), any pure polynomial over `K` of rational slope `q` for `v.realAddVal` with a
-nonzero root in `L` satisfies `q.den ∣ w.ramificationIdx K` (via the extended real additive
-valuation `w.extRealAddVal K` whenever `w` is rank-one discrete, and trivially when
+nonzero root in `L` satisfies `q.den ∣ w.ramificationIdx K` (via the base-normalized real additive
+valuation `w.realAddValOver K` whenever `w` is rank-one discrete, and trivially when
 `w.ramificationIdx K = 0`). When in addition `L / K` is finite (`FiniteDimensional K L`) and
 `[L : K] ≤ q.den`, we obtain total ramification `w.ramificationIdx K = [L : K]`.
 
@@ -150,8 +150,8 @@ theorem den_dvd_ramificationIdx_of_forall_mem_newtonSlopes_eq
   · have : ((w.comap (algebraMap K L)).valueGroup).IsFiniteRelIndex w.valueGroup :=
       w.ramificationIdx_ne_zero_iff.mp he
     have := Valuation.IsRankOneDiscrete.of_isFiniteRelIndex v w
-    exact den_dvd_of_forall_mem_newtonSlopes_eq (Valuation.extRealAddVal_algebraMap v w)
-      (fun _ hy ↦ w.exists_div_ramificationIdx_extRealAddVal hy) hf hq hα hroot
+    exact den_dvd_of_forall_mem_newtonSlopes_eq (Valuation.realAddValOver_algebraMap v w)
+      (fun _ hy ↦ w.exists_div_ramificationIdx_realAddValOver hy) hf hq hα hroot
 
 /-- **Criterion for total ramification from a pure Newton polygon.** In a finite extension `L / K`
 with a valuation `w` extending a rank-one discrete valuation `v` on `K`, if a nonzero `f : K[X]` is

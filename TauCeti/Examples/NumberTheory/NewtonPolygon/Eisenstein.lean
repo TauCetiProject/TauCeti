@@ -117,8 +117,8 @@ theorem dvd_ramificationIndex_of_pow_eq [ValuativeRel L] [TopologicalSpace L]
     (hα : α ^ p = algebraMap ℚ_[p] L p) : p ∣ ramificationIndex ℚ_[p] L := by
   rw [← ramificationIdx_valuation_eq_ramificationIndex]
   refine dvd_of_pow_eq (fun x ↦ ?_)
-    (fun _ hy ↦ (ValuativeRel.valuation L).exists_div_ramificationIdx_extRealAddVal hy) hα
-  rw [Valuation.extRealAddVal_algebraMap (ValuativeRel.valuation ℚ_[p])
+    (fun _ hy ↦ (ValuativeRel.valuation L).exists_div_ramificationIdx_realAddValOver hy) hα
+  rw [Valuation.realAddValOver_algebraMap (ValuativeRel.valuation ℚ_[p])
     (ValuativeRel.valuation L), Padic.realAddVal_valuation]
 
 /-- Any compatible nonarchimedean local-field extension `L / ℚ_[p]` of degree `p` containing a

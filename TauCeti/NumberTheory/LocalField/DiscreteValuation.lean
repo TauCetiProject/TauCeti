@@ -18,18 +18,18 @@ import TauCeti.Algebra.GroupWithZero.Range
 For a nonarchimedean local field `K`, `ValuativeRel.isRankOneDiscrete_valuation` makes
 `ValuativeRel.valuation K` rank-one discrete. This file relates its discrete normalization
 `discreteNormalization` and normalized additive valuations `intAddVal`, `realAddVal`, and
-`extRealAddVal` to the local-field API (`normalizedValuation`, `normalizedValuationWithZero`,
+`realAddValOver` to the local-field API (`normalizedValuation`, `normalizedValuationWithZero`,
 `normalizedNormedField`, `ramificationIndex`, `IsTotallyRamified`).
 
 ## Main results
 
 * `TauCeti.normalizedValuationWithZero_eq_inv_discreteNormalization_valuation`,
-  `TauCeti.intAddVal_valuation_coe`, and
+  `TauCeti.intAddVal_valuation_coe_unit`, and
   `TauCeti.normalizedNormedField_norm_eq_rpow_neg_realAddVal_valuation`: comparison with
   `normalizedValuationWithZero`, `normalizedValuation`, and `normalizedNormedField`.
 * `TauCeti.ramificationIdx_valuation_eq_ramificationIndex`,
   `TauCeti.isTotallyRamified_iff_ramificationIdx_eq_finrank`, and
-  `TauCeti.extRealAddVal_valuation_coe`: identification with `ramificationIndex K L` and
+  `TauCeti.realAddValOver_valuation_coe_unit`: identification with `ramificationIndex K L` and
   `IsTotallyRamified K L` for any subfield `K` of a nonarchimedean local field `L`.
 
 ## References
@@ -59,7 +59,7 @@ theorem normalizedValuationWithZero_eq_inv_discreteNormalization_valuation (x : 
 
 /-- On `Kˣ`, `(valuation K).intAddVal` agrees with `(normalizedValuation K x).toAdd`. -/
 @[simp]
-theorem intAddVal_valuation_coe (x : Kˣ) :
+theorem intAddVal_valuation_coe_unit (x : Kˣ) :
     (valuation K).intAddVal (x : K) = ((normalizedValuation K x).toAdd : WithTop ℤ) := by
   rw [(valuation K).intAddVal_of_ne_zero x.ne_zero, toAdd_normalizedValuation_eq_ord]
 
@@ -125,12 +125,12 @@ theorem isTotallyRamified_iff_ramificationIdx_eq_finrank :
   rw [isTotallyRamified_iff_ramificationIndex_eq_finrank,
     ramificationIdx_valuation_eq_ramificationIndex]
 
-/-- On `Lˣ`, `(valuation L).extRealAddVal K` is `(normalizedValuation L x).toAdd / e(L/K)`. -/
+/-- On `Lˣ`, `(valuation L).realAddValOver K` is `(normalizedValuation L x).toAdd / e(L/K)`. -/
 @[simp]
-theorem extRealAddVal_valuation_coe (x : Lˣ) :
-    (valuation L).extRealAddVal K (x : L) =
+theorem realAddValOver_valuation_coe_unit (x : Lˣ) :
+    (valuation L).realAddValOver K (x : L) =
       ((((normalizedValuation L x).toAdd : ℝ) / (ramificationIndex K L : ℝ)) : WithTop ℝ) := by
-  rw [(valuation L).extRealAddVal_apply, intAddVal_valuation_coe, WithTop.map_coe,
+  rw [(valuation L).realAddValOver_apply, intAddVal_valuation_coe_unit, WithTop.map_coe,
     ramificationIdx_valuation_eq_ramificationIndex]
 
 end Extension

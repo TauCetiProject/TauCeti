@@ -35,7 +35,7 @@ This file develops two complementary parts of the extension theory of discrete v
    scaling `w.intAddVal (algebraMap K L x) = w.ramificationIdx K • v.intAddVal x`, compare
    `w.ramificationIdx` with `Valuation.ordIndex` (on a division ring `L` over a field `K`) and with
    `Ideal.ramificationIdx` (on fields), and construct the base-normalized real additive valuation
-   `w.extRealAddVal K` together with its rational-value denominator bounds.
+   `w.realAddValOver K` together with its rational-value denominator bounds.
 2. **Normalized extensions of henselian discrete valuations**: for a surjective `ℤᵐ⁰`-valued
    valuation `v` of a field `F` whose valuation ring `R` is henselian, and a finite extension
    `E / F`, we construct the unique surjective `ℤᵐ⁰`-valued valuation
@@ -44,7 +44,7 @@ This file develops two complementary parts of the extension theory of discrete v
 
 ## Main definitions
 
-* `Valuation.extRealAddVal`: the base-normalized real additive valuation
+* `Valuation.realAddValOver`: the base-normalized real additive valuation
   `AddValuation L (WithTop ℝ)` dividing `w.intAddVal` by `w.ramificationIdx K`.
 * `Valuation.normalizedExtension`: the normalized extension of `v` to a finite extension `E`.
 
@@ -58,9 +58,9 @@ This file develops two complementary parts of the extension theory of discrete v
   agreement with `Ideal.ramificationIdx`.
 * `Valuation.normalization_comap_discreteNormalization` and `Valuation.ramificationIdx_eq_ordIndex`:
   compatibility with `ordIndex` and `normalization` on a division ring over a field.
-* `Valuation.extRealAddVal_algebraMap`, `Valuation.exists_extRealAddVal_eq_ratCast_iff_of_pos`,
-  and `Valuation.den_le_finrank_of_extRealAddVal_eq_ratCast`: restriction, rational range
-  characterization, and denominator bounds for `w.extRealAddVal K`.
+* `Valuation.realAddValOver_algebraMap`, `Valuation.exists_realAddValOver_eq_ratCast_iff_of_pos`,
+  and `Valuation.den_le_finrank_of_realAddValOver_eq_ratCast`: restriction, rational range
+  characterization, and denominator bounds for `w.realAddValOver K`.
 * `Valuation.isDiscreteValuationRing_integralClosure`, `Valuation.normalizedExtension_surjective`,
   `Valuation.isRankOneDiscrete_normalizedExtension`, `Valuation.normalizedExtension_le_one_iff`,
   `Valuation.isEquiv_comap_normalizedExtension`, `Valuation.hasExtension_normalizedExtension`, and
@@ -328,7 +328,7 @@ theorem ramificationIdx_eq_ideal_ramificationIdx :
 
 end ValuationSubring
 
-section ExtRealAddVal
+section RealAddValOver
 
 section Ring
 
@@ -339,7 +339,7 @@ variable {K L ΓK ΓL ΓL' : Type*} [CommRing K] [Ring L] [Algebra K L]
 
 /-- The **base-normalized real additive valuation** of `w` on a `K`-algebra `L`: it divides
 `w.intAddVal` by `w.ramificationIdx K` (and restricts to `v.realAddVal` when `w` extends `v`). -/
-noncomputable def extRealAddVal (K : Type*) [CommRing K] [Algebra K L] :
+noncomputable def realAddValOver (K : Type*) [CommRing K] [Algebra K L] :
     AddValuation L (WithTop ℝ) :=
   w.intAddVal.map
     { ({ toFun := fun m : ℤ ↦ (m : ℝ) / (w.ramificationIdx K : ℝ)
@@ -349,96 +349,96 @@ noncomputable def extRealAddVal (K : Type*) [CommRing K] [Algebra K L] :
         div_le_div_of_nonneg_right (Int.cast_le.mpr h) (Nat.cast_nonneg _) }
     rfl
 
-/-- Pointwise evaluation of `Valuation.extRealAddVal`. -/
-theorem extRealAddVal_apply (y : L) :
-    w.extRealAddVal K y = (w.intAddVal y).map (fun m : ℤ ↦ (m : ℝ) / (w.ramificationIdx K : ℝ)) :=
+/-- Pointwise evaluation of `Valuation.realAddValOver`. -/
+theorem realAddValOver_apply (y : L) :
+    w.realAddValOver K y = (w.intAddVal y).map (fun m : ℤ ↦ (m : ℝ) / (w.ramificationIdx K : ℝ)) :=
   (rfl)
 
-/-- `w.extRealAddVal K` is `w.realAddVal` divided pointwise by `w.ramificationIdx K`. -/
-theorem extRealAddVal_eq_map_realAddVal (y : L) :
-    w.extRealAddVal K y = (w.realAddVal y).map (fun t : ℝ ↦ t / (w.ramificationIdx K : ℝ)) := by
-  cases h : w.intAddVal y <;> simp [extRealAddVal_apply, realAddVal_eq_map, h]
+/-- `w.realAddValOver K` is `w.realAddVal` divided pointwise by `w.ramificationIdx K`. -/
+theorem realAddValOver_eq_map_realAddVal (y : L) :
+    w.realAddValOver K y = (w.realAddVal y).map (fun t : ℝ ↦ t / (w.ramificationIdx K : ℝ)) := by
+  cases h : w.intAddVal y <;> simp [realAddValOver_apply, realAddVal_eq_map, h]
 
-/-- Over its own base ring `K`, `v.extRealAddVal K` agrees with `v.realAddVal`. -/
+/-- Over its own base ring `K`, `v.realAddValOver K` agrees with `v.realAddVal`. -/
 @[simp]
-theorem extRealAddVal_self (v : Valuation K ΓL) [v.IsRankOneDiscrete] :
-    v.extRealAddVal K = v.realAddVal :=
-  AddValuation.ext fun _ ↦ by simp [extRealAddVal_apply, realAddVal_eq_map]
+theorem realAddValOver_self (v : Valuation K ΓL) [v.IsRankOneDiscrete] :
+    v.realAddValOver K = v.realAddVal :=
+  AddValuation.ext fun _ ↦ by simp [realAddValOver_apply, realAddVal_eq_map]
 
-/-- `w.extRealAddVal K` takes the value `⊤` exactly on the valuation support of `w`. -/
+/-- `w.realAddValOver K` takes the value `⊤` exactly on the valuation support of `w`. -/
 @[simp]
-theorem extRealAddVal_eq_top_iff {y : L} : w.extRealAddVal K y = ⊤ ↔ w y = 0 := by
-  rw [extRealAddVal_apply, WithTop.map_eq_top_iff, intAddVal_eq_top_iff]
+theorem realAddValOver_eq_top_iff {y : L} : w.realAddValOver K y = ⊤ ↔ w y = 0 := by
+  rw [realAddValOver_apply, WithTop.map_eq_top_iff, intAddVal_eq_top_iff]
 
-/-- Outside the valuation support, `w.extRealAddVal K y` is
+/-- Outside the valuation support, `w.realAddValOver K y` is
 `(ord w.discreteNormalization y : ℝ) / w.ramificationIdx K`. -/
-theorem extRealAddVal_of_map_ne_zero {y : L} (hy : w y ≠ 0) :
-    w.extRealAddVal K y =
+theorem realAddValOver_of_map_ne_zero {y : L} (hy : w y ≠ 0) :
+    w.realAddValOver K y =
       (((ord w.discreteNormalization y : ℝ) / (w.ramificationIdx K : ℝ)) : WithTop ℝ) := by
-  rw [extRealAddVal_apply, w.intAddVal_of_map_ne_zero hy, WithTop.map_coe]
+  rw [realAddValOver_apply, w.intAddVal_of_map_ne_zero hy, WithTop.map_coe]
 
-/-- Multiplying `w.extRealAddVal K` by `w.ramificationIdx K` recovers `w.realAddVal` whenever the
+/-- Multiplying `w.realAddValOver K` by `w.ramificationIdx K` recovers `w.realAddVal` whenever the
 ramification index is positive. -/
-theorem ramificationIdx_nsmul_extRealAddVal_of_pos (he : 0 < w.ramificationIdx K) (y : L) :
-    w.ramificationIdx K • w.extRealAddVal K y = w.realAddVal y := by
-  rw [extRealAddVal_eq_map_realAddVal]
+theorem ramificationIdx_nsmul_realAddValOver_of_pos (he : 0 < w.ramificationIdx K) (y : L) :
+    w.ramificationIdx K • w.realAddValOver K y = w.realAddVal y := by
+  rw [realAddValOver_eq_map_realAddVal]
   cases w.realAddVal y with
   | top => rw [WithTop.map_top, WithTop.nsmul_top_of_ne_zero he.ne']
   | coe t =>
     rw [WithTop.map_coe, ← WithTop.coe_nsmul, nsmul_eq_mul,
       mul_div_cancel₀ t (Nat.cast_ne_zero.mpr he.ne')]
 
-/-- When `0 < w.ramificationIdx K`, `w.extRealAddVal K` reverses the preorder of `w`. -/
-theorem extRealAddVal_le_extRealAddVal_iff_of_pos (he : 0 < w.ramificationIdx K) {x y : L} :
-    w.extRealAddVal K x ≤ w.extRealAddVal K y ↔ w y ≤ w x := by
-  rw [extRealAddVal_eq_map_realAddVal, extRealAddVal_eq_map_realAddVal,
+/-- When `0 < w.ramificationIdx K`, `w.realAddValOver K` reverses the preorder of `w`. -/
+theorem realAddValOver_le_realAddValOver_iff_of_pos (he : 0 < w.ramificationIdx K) {x y : L} :
+    w.realAddValOver K x ≤ w.realAddValOver K y ↔ w y ≤ w x := by
+  rw [realAddValOver_eq_map_realAddVal, realAddValOver_eq_map_realAddVal,
     (strictMono_div_right_of_pos (Nat.cast_pos.mpr he)).withTop_map.le_iff_le,
     realAddVal_le_realAddVal_iff]
 
-/-- When `0 < w.ramificationIdx K`, `w.extRealAddVal K` reverses the strict order of `w`. -/
-theorem extRealAddVal_lt_extRealAddVal_iff_of_pos (he : 0 < w.ramificationIdx K) {x y : L} :
-    w.extRealAddVal K x < w.extRealAddVal K y ↔ w y < w x := by
-  rw [← not_le, extRealAddVal_le_extRealAddVal_iff_of_pos w he, not_le]
+/-- When `0 < w.ramificationIdx K`, `w.realAddValOver K` reverses the strict order of `w`. -/
+theorem realAddValOver_lt_realAddValOver_iff_of_pos (he : 0 < w.ramificationIdx K) {x y : L} :
+    w.realAddValOver K x < w.realAddValOver K y ↔ w y < w x := by
+  rw [← not_le, realAddValOver_le_realAddValOver_iff_of_pos w he, not_le]
 
-/-- When `0 < w.ramificationIdx K`, `0 ≤ w.extRealAddVal K y` is equivalent to `w y ≤ 1`. -/
-theorem extRealAddVal_nonneg_iff_of_pos (he : 0 < w.ramificationIdx K) {y : L} :
-    0 ≤ w.extRealAddVal K y ↔ w y ≤ 1 := by
-  rw [← AddValuation.map_one (w.extRealAddVal K),
-    extRealAddVal_le_extRealAddVal_iff_of_pos w he, w.map_one]
+/-- When `0 < w.ramificationIdx K`, `0 ≤ w.realAddValOver K y` is equivalent to `w y ≤ 1`. -/
+theorem realAddValOver_nonneg_iff_of_pos (he : 0 < w.ramificationIdx K) {y : L} :
+    0 ≤ w.realAddValOver K y ↔ w y ≤ 1 := by
+  rw [← AddValuation.map_one (w.realAddValOver K),
+    realAddValOver_le_realAddValOver_iff_of_pos w he, w.map_one]
 
-/-- When `0 < w.ramificationIdx K`, `0 < w.extRealAddVal K y` is equivalent to `w y < 1`. -/
-theorem extRealAddVal_pos_iff_of_pos (he : 0 < w.ramificationIdx K) {y : L} :
-    0 < w.extRealAddVal K y ↔ w y < 1 := by
-  rw [← AddValuation.map_one (w.extRealAddVal K),
-    extRealAddVal_lt_extRealAddVal_iff_of_pos w he, w.map_one]
+/-- When `0 < w.ramificationIdx K`, `0 < w.realAddValOver K y` is equivalent to `w y < 1`. -/
+theorem realAddValOver_pos_iff_of_pos (he : 0 < w.ramificationIdx K) {y : L} :
+    0 < w.realAddValOver K y ↔ w y < 1 := by
+  rw [← AddValuation.map_one (w.realAddValOver K),
+    realAddValOver_lt_realAddValOver_iff_of_pos w he, w.map_one]
 
-/-- When `0 < w.ramificationIdx K`, `w.extRealAddVal K y = 0` is equivalent to `w y = 1`. -/
-theorem extRealAddVal_eq_zero_iff_of_pos (he : 0 < w.ramificationIdx K) {y : L} :
-    w.extRealAddVal K y = 0 ↔ w y = 1 := by
-  rw [extRealAddVal_eq_map_realAddVal, ← realAddVal_eq_zero_iff]
+/-- When `0 < w.ramificationIdx K`, `w.realAddValOver K y = 0` is equivalent to `w y = 1`. -/
+theorem realAddValOver_eq_zero_iff_of_pos (he : 0 < w.ramificationIdx K) {y : L} :
+    w.realAddValOver K y = 0 ↔ w y = 1 := by
+  rw [realAddValOver_eq_map_realAddVal, ← realAddVal_eq_zero_iff]
   cases w.realAddVal y <;> simp [← WithTop.coe_zero, he.ne']
 
-/-- Every uniformizer of `w` has `w.extRealAddVal K` equal to `(w.ramificationIdx K)⁻¹`. -/
-theorem IsUniformizer.extRealAddVal_eq_inv_ramificationIdx
+/-- Every uniformizer of `w` has `w.realAddValOver K` equal to `(w.ramificationIdx K)⁻¹`. -/
+theorem IsUniformizer.realAddValOver_eq_inv_ramificationIdx
     {w : Valuation L ΓL} [w.IsRankOneDiscrete] {π : L} (hπ : w.IsUniformizer π) :
-    w.extRealAddVal K π = (((w.ramificationIdx K : ℝ)⁻¹ : ℝ) : WithTop ℝ) := by
-  simp [extRealAddVal_apply, hπ.intAddVal_eq_one, one_div]
+    w.realAddValOver K π = (((w.ramificationIdx K : ℝ)⁻¹ : ℝ) : WithTop ℝ) := by
+  simp [realAddValOver_apply, hπ.intAddVal_eq_one, one_div]
 
-/-- **Equivalent discrete valuations on `L` have the same `extRealAddVal` over `K`.** -/
-theorem IsEquiv.extRealAddVal_eq {w₁ : Valuation L ΓL} {w₂ : Valuation L ΓL'}
+/-- **Equivalent discrete valuations on `L` have the same `realAddValOver` over `K`.** -/
+theorem IsEquiv.realAddValOver_eq {w₁ : Valuation L ΓL} {w₂ : Valuation L ΓL'}
     [w₁.IsRankOneDiscrete] [w₂.IsRankOneDiscrete] (h : w₁.IsEquiv w₂) :
-    w₁.extRealAddVal K = w₂.extRealAddVal K := by
+    w₁.realAddValOver K = w₂.realAddValOver K := by
   ext y
-  rw [extRealAddVal_apply, extRealAddVal_apply, h.intAddVal_eq, h.ramificationIdx_eq]
+  rw [realAddValOver_apply, realAddValOver_apply, h.intAddVal_eq, h.ramificationIdx_eq]
 
-/-- **Restriction property of `extRealAddVal`.** When `w` extends `v`, `w.extRealAddVal K`
+/-- **Restriction property of `realAddValOver`.** When `w` extends `v`, `w.realAddValOver K`
 restricts on `K` to `v.realAddVal`. -/
-theorem extRealAddVal_algebraMap (v : Valuation K ΓK) [v.IsRankOneDiscrete]
+theorem realAddValOver_algebraMap (v : Valuation K ΓK) [v.IsRankOneDiscrete]
     (w : Valuation L ΓL) [w.IsRankOneDiscrete] [v.HasExtension w] (x : K) :
-    w.extRealAddVal K (algebraMap K L x) = v.realAddVal x := by
+    w.realAddValOver K (algebraMap K L x) = v.realAddVal x := by
   have he := HasExtension.ramificationIdx_pos v w
   exact nsmul_right_injective he.ne'
-    ((w.ramificationIdx_nsmul_extRealAddVal_of_pos he _).trans (realAddVal_algebraMap v w x))
+    ((w.ramificationIdx_nsmul_realAddValOver_of_pos he _).trans (realAddVal_algebraMap v w x))
 
 end Ring
 
@@ -448,31 +448,31 @@ variable {K L ΓL : Type*} [CommRing K] [DivisionRing L] [Algebra K L]
   [LinearOrderedCommGroupWithZero ΓL]
   (w : Valuation L ΓL) [w.IsRankOneDiscrete]
 
-/-- On a division ring `L`, `w.extRealAddVal K y` equals
+/-- On a division ring `L`, `w.realAddValOver K y` equals
 `(ord w.discreteNormalization y : ℝ) / w.ramificationIdx K` for every nonzero `y`. -/
-theorem extRealAddVal_of_ne_zero {y : L} (hy : y ≠ 0) :
-    w.extRealAddVal K y =
+theorem realAddValOver_of_ne_zero {y : L} (hy : y ≠ 0) :
+    w.realAddValOver K y =
       (((ord w.discreteNormalization y : ℝ) / (w.ramificationIdx K : ℝ)) : WithTop ℝ) :=
-  w.extRealAddVal_of_map_ne_zero (w.ne_zero_iff.mpr hy)
+  w.realAddValOver_of_map_ne_zero (w.ne_zero_iff.mpr hy)
 
-/-- Every nonzero element of `L` has `w.extRealAddVal K` of the form `n / w.ramificationIdx K` for
+/-- Every nonzero element of `L` has `w.realAddValOver K` of the form `n / w.ramificationIdx K` for
 an integer `n`. -/
-theorem exists_div_ramificationIdx_extRealAddVal {y : L} (hy : y ≠ 0) :
-    ∃ n : ℤ, w.extRealAddVal K y = ((n / (w.ramificationIdx K : ℝ) : ℝ) : WithTop ℝ) :=
-  ⟨ord w.discreteNormalization y, w.extRealAddVal_of_ne_zero hy⟩
+theorem exists_div_ramificationIdx_realAddValOver {y : L} (hy : y ≠ 0) :
+    ∃ n : ℤ, w.realAddValOver K y = ((n / (w.ramificationIdx K : ℝ) : ℝ) : WithTop ℝ) :=
+  ⟨ord w.discreteNormalization y, w.realAddValOver_of_ne_zero hy⟩
 
-/-- **Exact rational range of `w.extRealAddVal K`.** When `0 < w.ramificationIdx K`, a rational
-number `q` is attained by `w.extRealAddVal K` on `L` if and only if `q.den ∣ w.ramificationIdx K`.
+/-- **Exact rational range of `w.realAddValOver K`.** When `0 < w.ramificationIdx K`, a rational
+number `q` is attained by `w.realAddValOver K` on `L` if and only if `q.den ∣ w.ramificationIdx K`.
 -/
-theorem exists_extRealAddVal_eq_ratCast_iff_of_pos (he : 0 < w.ramificationIdx K) (q : ℚ) :
-    (∃ y : L, w.extRealAddVal K y = ((q : ℝ) : WithTop ℝ)) ↔ q.den ∣ w.ramificationIdx K := by
+theorem exists_realAddValOver_eq_ratCast_iff_of_pos (he : 0 < w.ramificationIdx K) (q : ℚ) :
+    (∃ y : L, w.realAddValOver K y = ((q : ℝ) : WithTop ℝ)) ↔ q.den ∣ w.ramificationIdx K := by
   refine ⟨fun ⟨_, hy⟩ ↦ AddValuation.den_dvd_of_map_eq_ratCast
-    (fun _ hy0 ↦ w.exists_div_ramificationIdx_extRealAddVal hy0) hy, fun hdvd ↦ ?_⟩
+    (fun _ hy0 ↦ w.exists_div_ramificationIdx_realAddValOver hy0) hy, fun hdvd ↦ ?_⟩
   obtain ⟨n, hn⟩ := (Rat.den_dvd_iff_exists_eq_intCast_div he.ne').mp hdvd
   obtain ⟨y, hy⟩ := w.intAddVal_surjective (n : WithTop ℤ)
   refine ⟨y, ?_⟩
   have hq : (q : ℝ) = (n : ℝ) / (w.ramificationIdx K : ℝ) := by exact_mod_cast hn
-  rw [extRealAddVal_apply, hy, WithTop.map_coe, hq]
+  rw [realAddValOver_apply, hy, WithTop.map_coe, hq]
 
 end DivisionRing
 
@@ -482,30 +482,30 @@ variable {K L ΓL : Type*} [Field K] [DivisionRing L] [Algebra K L]
   [LinearOrderedCommGroupWithZero ΓL]
 
 /-- For a finite division-ring extension `L / K` over a field `K` and a rank-one discrete
-valuation `w` on `L`, if `w.extRealAddVal K α = q` for `q : ℚ`, then
+valuation `w` on `L`, if `w.realAddValOver K α = q` for `q : ℚ`, then
 `q.den ≤ Module.finrank K L`. -/
-theorem den_le_finrank_of_extRealAddVal_eq_ratCast [Module.Finite K L]
+theorem den_le_finrank_of_realAddValOver_eq_ratCast [Module.Finite K L]
     (w : Valuation L ΓL) [w.IsRankOneDiscrete] {α : L} {q : ℚ}
-    (hα : w.extRealAddVal K α = ((q : ℝ) : WithTop ℝ)) :
+    (hα : w.realAddValOver K α = ((q : ℝ) : WithTop ℝ)) :
     q.den ≤ Module.finrank K L :=
   w.le_finrank_of_dvd_ramificationIdx <|
     AddValuation.den_dvd_of_map_eq_ratCast
-      (fun _ hy ↦ w.exists_div_ramificationIdx_extRealAddVal hy) hα
+      (fun _ hy ↦ w.exists_div_ramificationIdx_realAddValOver hy) hα
 
 /-- **Criterion for total ramification from a rational value.** In a finite extension `L / K`, if an
 element `α : L` has rational base-normalized valuation `q` with `Module.finrank K L ≤ q.den`, then
 `w.ramificationIdx K = Module.finrank K L`. -/
-theorem ramificationIdx_eq_finrank_of_extRealAddVal_eq_ratCast [Module.Finite K L]
+theorem ramificationIdx_eq_finrank_of_realAddValOver_eq_ratCast [Module.Finite K L]
     (w : Valuation L ΓL) [w.IsRankOneDiscrete] {α : L} {q : ℚ}
-    (hα : w.extRealAddVal K α = ((q : ℝ) : WithTop ℝ)) (hdeg : Module.finrank K L ≤ q.den) :
+    (hα : w.realAddValOver K α = ((q : ℝ) : WithTop ℝ)) (hdeg : Module.finrank K L ≤ q.den) :
     w.ramificationIdx K = Module.finrank K L :=
   w.ramificationIdx_eq_finrank_of_dvd
     (AddValuation.den_dvd_of_map_eq_ratCast
-      (fun _ hy ↦ w.exists_div_ramificationIdx_extRealAddVal hy) hα) hdeg
+      (fun _ hy ↦ w.exists_div_ramificationIdx_realAddValOver hy) hα) hdeg
 
 end FieldBase
 
-end ExtRealAddVal
+end RealAddValOver
 
 section NormalizedExtension
 

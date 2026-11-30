@@ -50,7 +50,7 @@ theorem intAddVal_valuation :
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   · simpa [Padic.addValuation.apply hx] using
-      (TauCeti.intAddVal_valuation_coe (Units.mk0 x hx)).trans
+      (TauCeti.intAddVal_valuation_coe_unit (Units.mk0 x hx)).trans
         (congrArg ((↑) : ℤ → WithTop ℤ) (Padic.toAdd_normalizedValuation_eq_valuation p _))
 
 /-- On `ℚ_[p]`, `(ValuativeRel.valuation ℚ_[p]).realAddVal` equals `TauCeti.padicRealValuation p`.

@@ -67,7 +67,7 @@ theorem realAddVal_valuation_apply (x : K) :
 /-- On a unit `x : Kˣ`, `(valuation K).realAddVal` is the integer normalized valuation cast to `ℝ`.
 -/
 @[simp]
-theorem realAddVal_valuation_coe (x : Kˣ) :
+theorem realAddVal_valuation_coe_unit (x : Kˣ) :
     (valuation K).realAddVal (x : K) = (((normalizedValuation K x).toAdd : ℝ) : WithTop ℝ) := by
   rw [realAddVal_valuation_apply, valueGroupWithZeroIsoInt_valuation, WithZero.negLog_exp, neg_neg,
     WithTop.map_coe]
@@ -80,7 +80,7 @@ theorem realAddVal_valuation_of_ne_zero {x : K} (hx : x ≠ 0) :
   have hcoe : normalizedValuationWithZero K x = ↑(normalizedValuation K (Units.mk0 x hx)) :=
     normalizedValuationWithZero_coe (Units.mk0 x hx)
   rw [hcoe, ← WithZero.toAdd_unzero_eq_log WithZero.coe_ne_zero, WithZero.unzero_coe]
-  exact realAddVal_valuation_coe (Units.mk0 x hx)
+  exact realAddVal_valuation_coe_unit (Units.mk0 x hx)
 
 /-- Decoding `(valuation K).realAddVal x` via `WithTop.untop₀` gives `WithZero.log` cast to `ℝ`.
 -/
@@ -146,7 +146,7 @@ theorem mem_maximalIdeal_zpow_iff_le_realAddVal_valuation {x : K} {n : ℤ} :
   have hn : (normalizedValuation K u).toAdd = n := congrArg Multiplicative.toAdd hu
   rw [← hn, ← Units.spanSingleton_eq_maximalIdeal_zpow, ← FractionalIdeal.spanSingleton_le_iff_mem,
     spanSingleton_le_spanSingleton_iff_valuation_le,
-    ← toAdd_normalizedValuation_le_iff_valuation_le, realAddVal_valuation_coe]
+    ← toAdd_normalizedValuation_le_iff_valuation_le, realAddVal_valuation_coe_unit]
   norm_cast
 
 /-- An element of `𝒪[K]` lies in `𝓂[K]` if and only if its `(valuation K).realAddVal` is at
