@@ -11,6 +11,7 @@ public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.InvSqrt
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.CStarAlgebra.Matrix.ProjectionCorner
 
 /-!
 # The norm unitalization of a completely positive contraction
@@ -46,6 +47,8 @@ Since `‖φ(1) - Q‖ ≤ 2δ`, `Q` is nonzero as soon as `‖φ(1)‖ > 2δ`
   `QφQ` keeps the norm defects of `φ`.
 * `CompletelyPositiveMap.exists_renormalized_compress`: the norm unitalization, with `ψ(1) = Q`, the
   `5δ` closeness and the `17δ` product estimate.
+* `CompletelyPositiveMap.exists_unital_compress`: the corresponding unital map to
+  `M_{rank Q}(ℂ)` with the same estimates.
 
 ## References
 
@@ -236,5 +239,43 @@ theorem exists_renormalized_compress [DecidableEq n] {δ : ℝ} (hδ : ‖φ 1 -
   · simp only [hψ, mul_assoc, hgQ.eq, hQQx]
   have := norm_map_mul_sub_le_of_norm_sub_compress_le hφ hQ hε (by positivity) ψ hψn hclose a b
   linarith [mul_nonneg (norm_nonneg a) (norm_nonneg b)]
+
+/-- The norm unitalization gives a unital completely positive map to a full matrix algebra of
+size `rank Q`, where `Q` is the projection obtained by rounding `φ(1)`. In the ambient matrix
+algebra its corner embedding is within `5δ‖a‖` of the compression of `φ(a)`. Its operator-norm
+multiplicativity defect increases by at most `17δ‖a‖‖b‖`. The target size is positive whenever
+`‖φ(1)‖ > 2δ`. -/
+theorem exists_unital_compress [DecidableEq n] {δ : ℝ} (hδ : ‖φ 1 - φ 1 ^ 2‖ ≤ δ)
+    (hδ8 : δ ≤ 1 / 8) :
+    let Q := roundProjection (φ 1)
+    let r := (ofMatrix.symm Q).rank
+    ∃ (ι : CStarMatrix (Fin r) (Fin r) ℂ →⋆ₙₐ[ℂ] CStarMatrix n n ℂ)
+      (ψ : A →CP CStarMatrix (Fin r) (Fin r) ℂ),
+      Function.Injective ι ∧ ι 1 = Q ∧ ψ 1 = 1 ∧ (2 * δ < ‖φ 1‖ → 0 < r) ∧
+      (∀ a, ‖ι (ψ a) - Q * φ a * Q‖ ≤ 5 * δ * ‖a‖) ∧
+      ∀ a b, ‖ψ (a * b) - ψ a * ψ b‖ ≤
+        ‖φ (a * b) - φ a * φ b‖ + 17 * δ * ‖a‖ * ‖b‖ := by
+  intro Q r
+  obtain ⟨ϕ, hϕ1, hsupport, hclose, hdefect⟩ := exists_renormalized_compress hφ hδ hδ8
+  obtain ⟨ι, κ, hι, hι1, hκQ, hcorner⟩ := exists_projectionCorner (isStarProjection_roundProjection
+    (φ 1))
+  let ψ := κ.comp ϕ
+  have hψapply (a : A) : ψ a = κ (ϕ a) := by simp only [ψ, comp_apply]
+  have hψ (a : A) : ι (ψ a) = ϕ a := by
+    rw [hψapply, hcorner, (hsupport a).1, (hsupport a).2]
+  have hψ1 : ψ 1 = 1 := by
+    rw [hψapply, hϕ1, hκQ]
+  have hpos (hlt : 2 * δ < ‖φ 1‖) : 0 < r := by
+    by_contra! hr
+    have hzero : (1 : CStarMatrix (Fin r) (Fin r) ℂ) = 0 :=
+      CStarMatrix.ext fun i _ ↦ Fin.elim0 (Fin.cast (Nat.eq_zero_of_le_zero hr) i)
+    have hQne := roundProjection_ne_zero (IsSelfAdjoint.of_nonneg (map_nonneg φ zero_le_one))
+      hδ (by linarith) hlt
+    exact hQne (by rw [← hι1, hzero, map_zero])
+  refine ⟨ι, ψ, hι, hι1, hψ1, hpos, fun a ↦ ?_, fun a b ↦ ?_⟩
+  · simpa only [hψ] using hclose a
+  · rw [← NonUnitalStarAlgHom.norm_map ι hι (ψ (a * b) - ψ a * ψ b),
+      map_sub ι, map_mul ι, hψ, hψ, hψ]
+    exact hdefect a b
 
 end CompletelyPositiveMap
