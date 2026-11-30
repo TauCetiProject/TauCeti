@@ -50,10 +50,19 @@ variable {C : Type u₁} [Category.{v₁} C] {𝒜 : Type u₂} [Category.{v₂}
   {F G : C ⥤ 𝒜} (D : FunctorCocycle F G) [HasExt.{w} (C ⥤ 𝒜)]
 
 /-- The class in `Ext¹(F, G)` of the extension attached to a 1-cocycle `D`. -/
-noncomputable abbrev extClass : Ext.{w} F G 1 := D.shortExact_extension.extClass
+noncomputable def extClass : Ext.{w} F G 1 := D.shortExact_extension.extClass
+
+/-- Defining equation of `FunctorCocycle.extClass`. -/
+theorem extClass_def : D.extClass = D.shortExact_extension.extClass := by
+  simp [extClass]
 
 /-- The class in `TotalExt F G` (in degree `1`) of the extension attached to a 1-cocycle `D`. -/
-noncomputable abbrev totalExtClass : TotalExt.{w} F G := DirectSum.of _ 1 D.extClass
+noncomputable def totalExtClass : TotalExt.{w} F G := DirectSum.of _ 1 D.extClass
+
+/-- Defining equation of `FunctorCocycle.totalExtClass`. -/
+@[simp]
+theorem totalExtClass_def : D.totalExtClass = DirectSum.of _ 1 D.extClass := by
+  simp [totalExtClass]
 
 /-- Comparison of `D.extClass` with the extension class of a short exact sequence `S` via an
 objectwise section `σ c : F.obj c ⟶ S.X₂.obj c` whose failure of naturality is measured by `D`. -/
@@ -69,6 +78,7 @@ theorem extClass_comp_mk₀ {S : ShortComplex (C ⥤ 𝒜)} (hS : S.ShortExact)
     D.extensionFunctor_hom_ext
       (by simp [τ, S.zero])
       (fun c ↦ by simp [τ, h_lift])
+  rw [extClass_def]
   exact D.shortExact_extension.extClass_naturality hS ⟨β, τ, α, h_left, h_right⟩
 
 /-- Naturality of `D.extClass` under natural transformations intertwining two 1-cocycles. -/
@@ -76,6 +86,7 @@ theorem extClass_naturality {F' G' : C ⥤ 𝒜} (D' : FunctorCocycle F' G')
     (α : F ⟶ F') (β : G ⟶ G')
     (h_comm : ∀ {c d : C} (f : c ⟶ d), α.app c ≫ D'.component f = D.component f ≫ β.app d) :
     D.extClass.comp (Ext.mk₀ β) (add_zero 1) = (Ext.mk₀ α).comp D'.extClass (zero_add 1) := by
+  rw [D'.extClass_def]
   refine D.extClass_comp_mk₀ D'.shortExact_extension α β (fun c ↦ α.app c ≫ D'.extensionInr c)
     (fun c ↦ by simp) fun {c d} f ↦ ?_
   simp only [Category.assoc, D'.extensionInr_comp_map, Preadditive.comp_add,
@@ -91,6 +102,6 @@ theorem mapExactFunctor_extClass_whiskeringLeft {C' : Type u₃} [Category.{v₃
     (𝟙 _) (𝟙 _) (fun c ↦ D.extensionInr (φ.obj c))
     (fun c ↦ by simp)
     (fun {c d} f ↦ by simpa using D.extensionInr_comp_map (φ.map f))
-  simpa [Ext.mapExactFunctor_extClass] using h.symm
+  simpa [extClass_def, Ext.mapExactFunctor_extClass] using h.symm
 
 end CategoryTheory.FunctorCocycle

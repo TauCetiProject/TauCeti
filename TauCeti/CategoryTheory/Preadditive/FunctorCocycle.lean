@@ -62,6 +62,7 @@ namespace CategoryTheory
 
 /-- A 1-cocycle from `F` to `G`: morphisms `component f : F.obj c ⟶ G.obj d` for `f : c ⟶ d`
 satisfying `component (f ≫ g) = component f ≫ G.map g + F.map f ≫ component g`. -/
+@[ext]
 structure FunctorCocycle {C : Type u₁} [Category.{v₁} C] {𝒜 : Type u₂} [Category.{v₂} 𝒜]
     [Preadditive 𝒜] (F G : C ⥤ 𝒜) where
   /-- The morphism `F.obj c ⟶ G.obj d` attached to `f : c ⟶ d`. -/
