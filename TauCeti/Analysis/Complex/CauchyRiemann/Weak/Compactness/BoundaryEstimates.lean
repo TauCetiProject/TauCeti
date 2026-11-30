@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 public import TauCeti.Analysis.Sobolev.Local.Norm
-import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HalfPlane.HigherOrder.Estimate
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.HalfPlane
@@ -45,36 +44,6 @@ open scoped ContDiff ENNReal NNReal InnerProductSpace Topology
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- Composition along the solution graphs on a smaller half-domain. -/
-private theorem exists_eLpNormWkp_comp_graph_le_halfPlane {G : Type*}
-    [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G] {p : ℝ≥0} (hp : 2 < p)
-    (m : ℕ) {Ω : Opens ℂ} (hΩc : IsCompact (closure (Ω : Set ℂ)))
-    {U : Set ℂ} (hUc : IsCompact (closure U)) (hUΩ : closure U ⊆ Ω) (B M : ℝ≥0) :
-    ∃ C : ℝ≥0, ∀ (g : ℂ × V → G) (W : Set (ℂ × V)) (u : ℂ → V),
-      IsOpen W → ContDiffOn ℝ (m + 1 : ℕ) g W →
-      ContinuousOn u ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) →
-      (∀ z ∈ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im}, (z, u z) ∈ W) →
-      (∀ z ∈ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), ∀ i ≤ m + 1,
-      ‖iteratedFDeriv ℝ i g (z, u z)‖ ≤ B) →
-      eLpNormWkp p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (m + 1) u ≤ M →
-      eLpNormWkp p (U ∩ {z | 0 ≤ z.im}) (m + 1) (fun z => g (z, u z)) ≤ C := by
-  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
-  have hp' : (1 : ℝ≥0∞) ≤ p := by exact_mod_cast one_le_two.trans hp.le
-  let D := eLpNormWkp p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (m + 1) (id : ℂ → ℂ)
-  have hHalf : IsCompact (closure ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) :=
-    hΩc.of_isClosed_subset isClosed_closure (closure_mono inter_subset_left)
-  have hId : MemWkpLoc p univ (m + 1) (id : ℂ → ℂ) := contDiff_id.memWkpLoc
-  have hD : D ≠ ⊤ := ne_top_of_le_ne_top (hId.eLpNormWkp_ne_top_of_isCompact (subset_univ _) hHalf)
-    (eLpNormWkp_mono_set subset_closure)
-  obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_comp_le_of_norm_le_halfPlane (F := ℂ × V) (G := G)
-    (Ω := Ω) hp m B hUc hUΩ
-  refine ⟨C * (1 + D.toNNReal + M) ^ (m + 1), fun g W u hW hg huc huW hgB hu => ?_⟩
-  refine (hC g W _ hW hg (continuousOn_id.prodMk huc) huW hgB).trans ?_
-  push_cast
-  rw [ENNReal.coe_toNNReal hD, add_assoc]
-  gcongr
-  exact (eLpNormWkp_prodMk_le (f := id) hp').trans (add_le_add le_rfl hu)
 
 /-- The rough linear estimate for the coefficients evaluated on the graph of a weak solution. -/
 private theorem exists_eLpNormWkp_succ_le_of_frozen {p : ℝ≥0} (hp : 2 < p) (m : ℕ)

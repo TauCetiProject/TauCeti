@@ -103,6 +103,28 @@ theorem exists_eLpNormWkp_succ_comp_le_of_norm_le_halfPlane (hp : 2 < p) (k : �
       exact exists_eLpNormWkp_succ_compL_le_halfPlane hp (one_lt_two.trans hp) le_rfl j hAc hAW)
     k B hU hUΩ
 
+/-- Uniform Sobolev bounds along graphs on a smaller closed-side planar domain. -/
+theorem exists_eLpNormWkp_comp_graph_le_halfPlane {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] (hp : 2 < p)
+    (m : ℕ) (hΩc : IsCompact (closure (Ω : Set ℂ)))
+    {U : Set ℂ} (hUc : IsCompact (closure U)) (hUΩ : closure U ⊆ Ω) (B M : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ (g : ℂ × V → G) (W : Set (ℂ × V)) (u : ℂ → V),
+      IsOpen W → ContDiffOn ℝ (m + 1 : ℕ) g W →
+      ContinuousOn u ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) →
+      (∀ z ∈ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im}, (z, u z) ∈ W) →
+      (∀ z ∈ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), ∀ i ≤ m + 1,
+      ‖iteratedFDeriv ℝ i g (z, u z)‖ ≤ B) →
+      eLpNormWkp p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (m + 1) u ≤ M →
+      eLpNormWkp p (U ∩ {z | 0 ≤ z.im}) (m + 1) (fun z => g (z, u z)) ≤ C := by
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+  have hp' : (1 : ℝ≥0∞) ≤ p := by exact_mod_cast one_le_two.trans hp.le
+  have hHalf : IsCompact (closure ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) :=
+    hΩc.of_isClosed_subset isClosed_closure (closure_mono inter_subset_left)
+  obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_comp_le_of_norm_le_halfPlane (F := ℂ × V) (G := G)
+    (Ω := Ω) hp m B hUc hUΩ
+  exact exists_eLpNormWkp_comp_graph_le_of_comp_le hp' hHalf m B M hC
+
 /-- **Local bound for composition with a `C^{k+1}` map on half-discs.** Let `p > 2`, let
 `g : F → G` be `C^{k+1}` on an open set `W`, let `L ⊆ W` be compact and let `U` have compact
 closure contained in `Ω`. There is a constant `C` such that, with `U⁺ = U ∩ {0 ≤ im}` and

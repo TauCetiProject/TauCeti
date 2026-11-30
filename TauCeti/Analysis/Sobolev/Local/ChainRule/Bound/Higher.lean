@@ -46,8 +46,8 @@ product bound `TauCeti.exists_eLpNormWkp_succ_compL_le` for `(A, T) ↦ A ∘L T
   `W^{k+1,p}`, uniform over maps `g` with derivatives bounded by `B` on `u(Ω)`.
 * `TauCeti.exists_eLpNormWkp_succ_comp_le`: the local bound for a fixed `g` and `u(Ω)` in a fixed
   compact set.
-* `TauCeti.exists_eLpNormWkp_one_comp_le_one_add`: the base case, for every set `S` containing
-  the compact closure of `U`.
+* `TauCeti.exists_eLpNormWkp_one_comp_le_one_add`: the order-one bound for a fixed outer map.
+  The shared induction starts with the uniform order-one estimate.
 * `TauCeti.eLpNormWkp_succ_succ_comp_le_of_le`: the inductive step, for sets that agree almost
   everywhere with their interior. The induction is shared with the bounds on half-discs by
   `TauCeti.exists_eLpNormWkp_succ_comp_le_of_norm_le_of_shape`.
@@ -71,12 +71,11 @@ variable {F : Type uF} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensi
   {Ω : Opens ℂ} {p : ℝ≥0}
 
 omit [FiniteDimensional ℝ F] in
-/-- **The order-one composition bound in the form used by inductions.** Let `g : F → G` be `C¹`
+/-- **The order-one composition bound for a fixed outer map.** Let `g : F → G` be `C¹`
 on an open set `W`, let `L ⊆ W` be compact and let `U` and `S` be planar sets with `closure U`
 compact and contained in `S`. There is a constant `C` such that
 `‖g ∘ u‖_{W^{1,p}(U)} ≤ C (1 + ‖u‖_{W^{1,p}(S)})` for every `u` continuous on `S` with
-`u(S) ⊆ L`. It holds for every exponent; `S` is an open set or a half-disc `Ω ∩ {0 ≤ im}` in the
-applications. -/
+`u(S) ⊆ L`. It holds for every exponent. -/
 theorem exists_eLpNormWkp_one_comp_le_one_add {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℝ G] [CompleteSpace G] {g : F → G} {W L : Set F} (hW : IsOpen W)
     (hg : ContDiffOn ℝ 1 g W) (hL : IsCompact L) (hLW : L ⊆ W) {U S : Set ℂ}
@@ -266,6 +265,35 @@ theorem exists_eLpNormWkp_succ_comp_le_of_norm_le_of_shape
   rw [← Function.comp_def e g, e.norm_iteratedFDeriv_comp_left]
   exact hB z hz i hi
 
+/-- A local Sobolev composition estimate applies along the graph of a planar map. The graph's
+norm is bounded by the norm of the map plus that of the identity on the larger set. A compact
+closure of the larger set makes the latter finite. -/
+theorem exists_eLpNormWkp_comp_graph_le_of_comp_le {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [CompleteSpace V] {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+    {q : ℝ≥0∞} (hq : 1 ≤ q) {S T : Set ℂ} (hS : IsCompact (closure S)) (k : ℕ) (B M : ℝ≥0)
+    {C : ℝ≥0}
+    (hC : ∀ (g : ℂ × V → H) (W : Set (ℂ × V)) (v : ℂ → ℂ × V),
+      IsOpen W → ContDiffOn ℝ (k + 1 : ℕ) g W → ContinuousOn v S → MapsTo v S W →
+      (∀ z ∈ S, ∀ i ≤ k + 1, ‖iteratedFDeriv ℝ i g (v z)‖ ≤ B) →
+      eLpNormWkp q T (k + 1) (fun z => g (v z)) ≤
+        C * (1 + eLpNormWkp q S (k + 1) v) ^ (k + 1)) :
+    ∃ C' : ℝ≥0, ∀ (g : ℂ × V → H) (W : Set (ℂ × V)) (u : ℂ → V),
+      IsOpen W → ContDiffOn ℝ (k + 1 : ℕ) g W → ContinuousOn u S →
+      (∀ z ∈ S, (z, u z) ∈ W) →
+      (∀ z ∈ S, ∀ i ≤ k + 1, ‖iteratedFDeriv ℝ i g (z, u z)‖ ≤ B) →
+      eLpNormWkp q S (k + 1) u ≤ M →
+      eLpNormWkp q T (k + 1) (fun z => g (z, u z)) ≤ C' := by
+  let D := eLpNormWkp q S (k + 1) (id : ℂ → ℂ)
+  have hId : MemWkpLoc q univ (k + 1) (id : ℂ → ℂ) := contDiff_id.memWkpLoc
+  have hD : D ≠ ⊤ := ne_top_of_le_ne_top (hId.eLpNormWkp_ne_top_of_isCompact (subset_univ _) hS)
+    (eLpNormWkp_mono_set subset_closure)
+  refine ⟨C * (1 + D.toNNReal + M) ^ (k + 1), fun g W u hW hg huc huW hgB hu => ?_⟩
+  refine (hC g W _ hW hg (continuousOn_id.prodMk huc) huW hgB).trans ?_
+  push_cast
+  rw [ENNReal.coe_toNNReal hD, add_assoc]
+  gcongr
+  exact (eLpNormWkp_prodMk_le (f := id) hq).trans (add_le_add le_rfl hu)
+
 /-- **Local bound for composition, uniform in the map.** Let `p > 2`, let `U` have compact closure
 contained in `Ω` and let `B ≥ 0`. There is a constant `C` such that
 `‖g ∘ u‖_{W^{k+1,p}(U)} ≤ C (1 + ‖u‖_{W^{k+1,p}(Ω)})^{k+1}` for every map `g : F → G` that is
@@ -281,13 +309,27 @@ theorem exists_eLpNormWkp_succ_comp_le_of_norm_le (hp : 2 < p) (k : ℕ) (B : �
       eLpNormWkp p U (k + 1) (fun z => g (u z)) ≤
         C * (1 + eLpNormWkp p Ω (k + 1) u) ^ (k + 1) :=
   exists_eLpNormWkp_succ_comp_le_of_norm_le_of_shape id (fun _ => subset_rfl) (fun h => h)
-    (fun W => by
-      change (W : Set ℂ) =ᵐ[volume] (↑(Opens.interior (W : Set ℂ)) : Set ℂ)
-      rw [Opens.interior_coe])
+    (fun W => by rw [id_eq, Opens.interior_coe])
     (by
       intro H _ _ _ j A W hAc hAW
       exact exists_eLpNormWkp_succ_compL_le hp (one_lt_two.trans hp) le_rfl j hAc hAW)
     k B hU hUΩ
+
+/-- Uniform Sobolev bounds along graphs on a smaller planar set. The constant uses the
+derivative bound for the outer map and the Sobolev norm bound for the inner map. -/
+theorem exists_eLpNormWkp_comp_graph_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] (hp : 2 < p) (k : ℕ) (hΩc : IsCompact (closure (Ω : Set ℂ)))
+    {U : Set ℂ} (hUc : IsCompact (closure U)) (hUΩ : closure U ⊆ Ω) (B M : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ (g : ℂ × V → G) (W : Set (ℂ × V)) (u : ℂ → V),
+      IsOpen W → ContDiffOn ℝ (k + 1 : ℕ) g W → ContinuousOn u Ω →
+      (∀ z ∈ Ω, (z, u z) ∈ W) →
+      (∀ z ∈ Ω, ∀ i ≤ k + 1, ‖iteratedFDeriv ℝ i g (z, u z)‖ ≤ B) →
+      eLpNormWkp p Ω (k + 1) u ≤ M →
+      eLpNormWkp p U (k + 1) (fun z => g (z, u z)) ≤ C := by
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
+  have hp' : (1 : ℝ≥0∞) ≤ p := by exact_mod_cast one_le_two.trans hp.le
+  obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_comp_le_of_norm_le (F := ℂ × V) (G := G) hp k B hUc hUΩ
+  exact exists_eLpNormWkp_comp_graph_le_of_comp_le hp' hΩc k B M hC
 
 /-- **Local bound for composition with a `C^{k+1}` map.** Let `p > 2`, let `g : F → G` be
 `C^{k+1}` on an open set `W`, let `L ⊆ W` be compact and let `U` have compact closure contained in
