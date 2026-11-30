@@ -27,8 +27,9 @@ When `σ_x` is nondegenerate on `D_x` at every point, `D` is therefore a smooth 
 bundle, with fibrewise symplectic forms `TauCeti.SmoothTwoForm.restrictSymplecticForm`. The general
 theory of smooth symplectic vector bundles then applies to it. In particular, over a σ-compact
 Hausdorff manifold modelled on a finite-dimensional space, `D` carries a smooth complex structure
-compatible with these forms (`TauCeti.SmoothTwoForm.exists_compatible_restrictSymplecticForm`),
-the polar normalization of `σ|D` for a smooth bundle metric on `D`
+compatible with these forms
+(`TauCeti.SmoothTwoForm.exists_compatible_restrictSymplecticForm_contMDiff`), the polar
+normalization of `σ|D` for a smooth bundle metric on `D`
 (`TauCeti.Bundle.exists_compatible_contMDiff`).
 
 A typical example is the kernel of the differential of a submersion `p` along whose fibres `σ`
@@ -40,15 +41,16 @@ nondegenerate on the vertical spaces.
 
 * `TauCeti.SmoothTwoForm.restrictFlat σ D x`: the restriction of `σ_x` to `D_x`, as a continuous
   bilinear form.
-* `TauCeti.SmoothTwoForm.restrictSymplecticForm σ D x h`: the restriction of `σ_x` to `D_x`, as a
-  symplectic form, when it is nondegenerate.
+* `TauCeti.SmoothTwoForm.restrictSymplecticForm σ x L h`: the restriction of `σ_x` to a subspace
+  `L` of `T_xM` on which it is nondegenerate, as a symplectic form on `L`.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.contMDiff_restrictFlat`: the restrictions of `σ` to a smooth distribution
   form a smooth section of the bundle of bilinear forms on the distribution.
-* `TauCeti.SmoothTwoForm.exists_compatible_restrictSymplecticForm`: a smooth distribution on which
-  `σ` is nondegenerate carries a smooth complex structure compatible with `σ`.
+* `TauCeti.SmoothTwoForm.exists_compatible_restrictSymplecticForm_contMDiff`: a smooth
+  distribution on which `σ` is nondegenerate carries a smooth complex structure compatible with
+  `σ`.
 
 ## References
 
@@ -130,11 +132,9 @@ theorem contMDiff_restrictFlat (σ : SmoothTwoForm I M)
   -- on two smooth tangent fields.
   have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I) (n := ∞) b
     (e := e) subset_rfl (A := σ.restrictFlat D) fun i j y hy ↦ by
-    have hpair := (σ.contMDiffAt_eval₂ ((hframe i y hy).contMDiffAt
+    simpa using (σ.contMDiffAt_apply (b := id) ((hframe i y hy).contMDiffAt
       (e.open_baseSet.mem_nhds hy)) ((hframe j y hy).contMDiffAt
       (e.open_baseSet.mem_nhds hy))).contMDiffWithinAt (s := e.baseSet)
-    rw [Bundle.contMDiffWithinAt_totalSpace_iff] at hpair
-    simpa [Trivial.fiberBundle_trivializationAt'] using hpair.2
   exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
 
 /-- **A symplectic distribution carries a smooth compatible complex structure.** Let `D` be a
@@ -142,8 +142,8 @@ smooth distribution of rank `k` on a σ-compact Hausdorff manifold modelled on a
 space, and let the two-form `σ` be nondegenerate on every fibre `D x`. Then `D` carries a
 continuous complex structure, compatible with the restriction of `σ` to every fibre, which is a
 smooth section of the endomorphism bundle of `D`. -/
-theorem exists_compatible_restrictSymplecticForm [FiniteDimensional ℝ E] [T2Space M]
-    [SigmaCompactSpace M] (σ : SmoothTwoForm I M) (hD : IsContMDiffDistribution I ∞ k D)
+theorem exists_compatible_restrictSymplecticForm_contMDiff [FiniteDimensional ℝ E]
+    [T2Space M] [SigmaCompactSpace M] (σ : SmoothTwoForm I M) (hD : IsContMDiffDistribution I ∞ k D)
     (h : ∀ x, ((σ.bilinFormAt x).restrict (D x)).Nondegenerate) :
     letI := hD.fiberBundle
     letI := hD.vectorBundle

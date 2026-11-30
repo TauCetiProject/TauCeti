@@ -164,11 +164,9 @@ theorem contMDiff_symplecticNormalFlat (f : SmoothEmbedding I J n M N)
   -- Test the bilinear section on two copies of the local normal frame.
   have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I) (n := m) b
     (e := e) subset_rfl (A := fun y ↦ f.symplecticNormalFlat h y hn) fun i j y hy ↦ by
-    have hpair := (σ.contMDiffAt_eval₂ ((hrep i y hy).contMDiffAt
+    simpa using (σ.contMDiffAt_apply ((hrep i y hy).contMDiffAt
       (e.open_baseSet.mem_nhds hy)) ((hrep j y hy).contMDiffAt
       (e.open_baseSet.mem_nhds hy))).contMDiffWithinAt (s := e.baseSet)
-    rw [Bundle.contMDiffWithinAt_totalSpace_iff] at hpair
-    simpa [Trivial.fiberBundle_trivializationAt'] using hpair.2
   exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
 
 /-- **The symplectic normal bundle carries a smooth compatible complex structure.** For a smooth

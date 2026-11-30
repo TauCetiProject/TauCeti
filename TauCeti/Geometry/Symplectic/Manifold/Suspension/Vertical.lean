@@ -39,7 +39,7 @@ bundle of bilinear forms on it (`TauCeti.SmoothTwoForm.contMDiff_restrictFlat`),
 and `V_X` with `ω_v` are smooth symplectic vector bundles. When `M` is σ-compact, each therefore
 carries a smooth complex structure compatible with its fibrewise symplectic forms, the polar
 normalization for a smooth bundle metric
-(`TauCeti.SmoothTwoForm.exists_compatible_restrictSymplecticForm`).
+(`TauCeti.SmoothTwoForm.exists_compatible_restrictSymplecticForm_contMDiff`).
 These are constructed on the bundles themselves, with no `φ`-invariant almost complex structure on
 `M` and no choice of a path of structures across the seam `t ∼ t + 1`.
 
@@ -55,9 +55,9 @@ These are constructed on the bundles themselves, with no `φ`-invariant almost c
   horizontal plane `H`.
 * `TauCeti.SmoothMappingTorus.nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm`: `ω_v`
   is nondegenerate on `V_X`.
-* `TauCeti.SmoothMappingTorus.exists_compatible_restrictSymplecticForm_fiberForm`: `V_Y` carries a
-  smooth complex structure compatible with `σ_v`.
-* `exists_compatible_restrictSymplecticForm_mpullback_snd_fiberForm`, in the namespace
+* `TauCeti.SmoothMappingTorus.exists_compatible_restrictSymplecticForm_fiberForm_contMDiff`:
+  `V_Y` carries a smooth complex structure compatible with `σ_v`.
+* `exists_compatible_restrictSymplecticForm_mpullback_snd_fiberForm_contMDiff`, in the namespace
   `TauCeti.SmoothMappingTorus`: `V_X` carries a smooth complex structure compatible with `ω_v`.
 
 ## References
@@ -163,7 +163,7 @@ structure.** For a nondegenerate two-form `σ` preserved by `φ`, on a σ-compac
 a finite-dimensional space, the vertical tangent bundle `V_Y = ker dp` of the mapping torus carries
 a continuous complex structure, compatible on every fibre with the restriction of the fiber form
 `σ_v`, which is a smooth section of the endomorphism bundle of `V_Y`. -/
-theorem exists_compatible_restrictSymplecticForm_fiberForm [FiniteDimensional ℝ E]
+theorem exists_compatible_restrictSymplecticForm_fiberForm_contMDiff [FiniteDimensional ℝ E]
     [SigmaCompactSpace M] (h : σ.IsNondegenerate) :
     letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).fiberBundle
     letI := (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp)).vectorBundle
@@ -177,7 +177,7 @@ theorem exists_compatible_restrictSymplecticForm_fiberForm [FiniteDimensional �
         (fun y ↦ Bundle.TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
           (E := fun y ↦ (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker →L[ℝ]
             (mfderiv (𝓘(ℝ).prod I) 𝓘(ℝ) (proj φ) y).ker) y (J y)) :=
-  SmoothTwoForm.exists_compatible_restrictSymplecticForm (fiberForm φ σ hσ)
+  SmoothTwoForm.exists_compatible_restrictSymplecticForm_contMDiff (fiberForm φ σ hσ)
     (isContMDiffDistribution_ker_mfderiv_proj φ (m := ∞) (by simp))
     (nondegenerate_restrict_bilinFormAt_fiberForm h)
 
@@ -186,8 +186,8 @@ structure.** For a nondegenerate two-form `σ` preserved by `φ`, on a σ-compac
 a finite-dimensional space, the vertical bundle `V_X` of `X_φ = (ℝ / ℤ) × Y_φ` carries a continuous
 complex structure, compatible on every fibre with the restriction of the pulled back fiber form
 `ω_v`, which is a smooth section of the endomorphism bundle of `V_X`. -/
-theorem exists_compatible_restrictSymplecticForm_mpullback_snd_fiberForm [FiniteDimensional ℝ E]
-    [SigmaCompactSpace M] (h : σ.IsNondegenerate) :
+theorem exists_compatible_restrictSymplecticForm_mpullback_snd_fiberForm_contMDiff
+    [FiniteDimensional ℝ E] [SigmaCompactSpace M] (h : σ.IsNondegenerate) :
     letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).fiberBundle
     letI := (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp)).vectorBundle
     ∃ J : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
@@ -202,7 +202,7 @@ theorem exists_compatible_restrictSymplecticForm_mpullback_snd_fiberForm [Finite
         (fun q ↦ Bundle.TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
           (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
           (J q)) :=
-  SmoothTwoForm.exists_compatible_restrictSymplecticForm
+  SmoothTwoForm.exists_compatible_restrictSymplecticForm_contMDiff
     (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ))
     (isContMDiffDistribution_suspensionVerticalSubspace φ (m := ∞) (by simp))
     (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm h)

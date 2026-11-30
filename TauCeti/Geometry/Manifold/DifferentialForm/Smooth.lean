@@ -904,6 +904,21 @@ section Evaluation
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
 
+/-- Evaluating a smooth degree-two form on two tangent fields along a map, both `C^n` at `y₀`, is
+`C^n` at `y₀`.
+
+This is the trivial-bundle specialization of `SmoothBundleForm.contMDiffAt_eval₂`. -/
+lemma contMDiffAt_apply {n : WithTop ℕ∞} [ENat.LEInfty n]
+    (form : SmoothForm I M F 2)
+    {b : N → M}
+    {V W : ∀ y : N, TangentSpace I (b y)} {y₀ : N}
+    (hV : ContMDiffAt I' I.tangent n (fun y ↦ TotalSpace.mk' E (b y) (V y)) y₀)
+    (hW : ContMDiffAt I' I.tangent n (fun y ↦ TotalSpace.mk' E (b y) (W y)) y₀) :
+    ContMDiffAt I' 𝓘(ℝ, F) n (fun y ↦ form.eval₂ (b y) (V y) (W y)) y₀ := by
+  have hy := (Bundle.contMDiffAt_totalSpace_iff (IM := I') (IB := I) (n := n)).mp
+    (SmoothBundleForm.contMDiffAt_eval₂ form hV hW)
+  simpa [Bundle.Trivial.eq_trivialization, SmoothBundleForm.eval₂] using hy.2
+
 /-- Evaluating a smooth degree-two form on two `C^n` tangent fields along a `C^n` map is `C^n`.
 
 This is the trivial-bundle specialization of `SmoothBundleForm.contMDiff_eval₂`. -/
@@ -913,12 +928,8 @@ lemma contMDiff_apply {n : WithTop ℕ∞} [ENat.LEInfty n]
     {V W : ∀ y : N, TangentSpace I (b y)}
     (hV : ContMDiff I' I.tangent n (fun y ↦ TotalSpace.mk' E (b y) (V y)))
     (hW : ContMDiff I' I.tangent n (fun y ↦ TotalSpace.mk' E (b y) (W y))) :
-    ContMDiff I' 𝓘(ℝ, F) n (fun y ↦ form.eval₂ (b y) (V y) (W y)) := by
-  have h := SmoothBundleForm.contMDiff_eval₂ form hV hW
-  intro y₀
-  have hy := h y₀
-  have hy' := (Bundle.contMDiffAt_totalSpace_iff (IM := I') (IB := I) (n := n)).mp hy
-  simpa [Bundle.Trivial.eq_trivialization, SmoothBundleForm.eval₂] using hy'.2
+    ContMDiff I' 𝓘(ℝ, F) n (fun y ↦ form.eval₂ (b y) (V y) (W y)) :=
+  fun y₀ ↦ form.contMDiffAt_apply (hV y₀) (hW y₀)
 
 end Evaluation
 
