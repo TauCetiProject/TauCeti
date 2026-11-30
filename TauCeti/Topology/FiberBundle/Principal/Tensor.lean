@@ -25,12 +25,20 @@ For a commutative topological group `G`, inversion `g ↦ g⁻¹` and multiplica
 
 For `G = U(1)` these are the inverse and the tensor product of the associated complex lines. Both
 are abbreviations, so the `Extend` API (`Extend.inl`, `Extend.mk`, `Extend.smul_inl`, the
-principal bundle instance) applies to them directly.
+principal bundle instance) applies to them directly. The point `[(p, q), 1]` of `P ⊗ Q` given by
+`p` and `q` is `TauCeti.PrincipalBundle.Tensor.mk`, with `[(p • g, q • h), 1] = [(p, q), 1] • (g h)`
+(`TauCeti.PrincipalBundle.Tensor.mk_smul`).
 
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.Inverse`: the inverse of a principal `G`-bundle.
 * `TauCeti.PrincipalBundle.Tensor`: the tensor product of two principal `G`-bundles.
+* `TauCeti.PrincipalBundle.Tensor.mk`: the point `[(p, q), 1]` of `P ⊗ Q`.
+
+## Main results
+
+* `TauCeti.PrincipalBundle.Tensor.mk_smul`: `[(p • g, q • h), 1] = [(p, q), 1] • (g h)`.
+* `Continuous.totalSpaceMk_tensorMk`: `Tensor.mk` is continuous on total spaces.
 
 ## References
 
@@ -40,7 +48,7 @@ principal bundle instance) applies to them directly.
 
 public section
 
-open Bundle
+open Bundle MulOpposite
 
 namespace TauCeti.PrincipalBundle
 
@@ -66,5 +74,43 @@ abbrev Tensor (P Q : B → Type*) [TopologicalSpace (TotalSpace G P)] [∀ b, To
     [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q] : B → Type _ :=
   Extend (FiberProd P Q) (ContinuousMonoidHom.mul G : G × G →* G)
     (map_continuous (ContinuousMonoidHom.mul G))
+
+section TensorMk
+
+variable {P Q : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q]
+  [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q]
+
+/-- The point `[(p, q), 1]` of the tensor product `P ⊗ Q` given by points `p` of `P` and `q` of `Q`
+over the same base point: the image of `(p, q)` under `TauCeti.PrincipalBundle.Extend.inl`. -/
+noncomputable def Tensor.mk {b : B} (p : P b) (q : Q b) : Tensor G P Q b :=
+  Extend.inl (ContinuousMonoidHom.mul G : G × G →* G) (map_continuous (ContinuousMonoidHom.mul G))
+    (FiberProd.mk p q)
+
+/-- Unfolding `Tensor.mk G p q` as the class `[(p, q), 1]`. -/
+theorem Tensor.mk_def {b : B} (p : P b) (q : Q b) :
+    Tensor.mk G p q = Extend.inl (ContinuousMonoidHom.mul G : G × G →* G)
+      (map_continuous (ContinuousMonoidHom.mul G)) (FiberProd.mk p q) :=
+  (rfl)
+
+/-- `[(p • g, q • h), 1] = [(p, q), 1] • (g h)` in the tensor product. -/
+@[simp]
+theorem Tensor.mk_smul {b : B} (p : P b) (q : Q b) (g h : G) :
+    Tensor.mk G (op g • p) (op h • q) = op (g * h) • Tensor.mk G p q := by
+  rw [Tensor.mk_def, Tensor.mk_def, ← FiberProd.op_smul_mk, Extend.inl_smul, MonoidHom.coe_ofClass,
+    ContinuousMonoidHom.mul_toFun]
+
+variable {G} in
+/-- A pair of continuous families of points of `P` and `Q` over the same varying base point gives
+a continuous family `Tensor.mk` of points of `P ⊗ Q`. -/
+theorem _root_.Continuous.totalSpaceMk_tensorMk {Z : Type*} [TopologicalSpace Z] {f : Z → B}
+    {p : ∀ z, P (f z)} {q : ∀ z, Q (f z)} (hp : Continuous fun z ↦ TotalSpace.mk' G (f z) (p z))
+    (hq : Continuous fun z ↦ TotalSpace.mk' G (f z) (q z)) :
+    Continuous fun z ↦ TotalSpace.mk' G (E := Tensor G P Q) (f z) (Tensor.mk G (p z) (q z)) :=
+  (Extend.continuous_inl (FiberProd P Q) (ContinuousMonoidHom.mul G : G × G →* G)
+    (map_continuous (ContinuousMonoidHom.mul G))).comp (hp.totalSpaceMk_fiberProdMk hq)
+
+end TensorMk
 
 end TauCeti.PrincipalBundle
