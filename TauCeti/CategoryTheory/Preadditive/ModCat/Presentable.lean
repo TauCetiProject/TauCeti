@@ -98,9 +98,6 @@ private lemma smallYoneda_le_isCardinalPresentable :
   dsimp only [smallYoneda, Functor.comp_obj]
   infer_instance
 
-local instance : HasColimitsOfSize.{v, v} (ModCat.{v} C) where
-  has_colimits_of_shape _ := inferInstance
-
 /-- The case of `isLocallyFinitelyPresentable` with values in the morphism universe. -/
 private lemma isLocallyFinitelyPresentable_self : IsLocallyFinitelyPresentable.{v} (ModCat.{v} C) :=
   (IsCardinalLocallyPresentable.iff_exists_isStrongGenerator _ Cardinal.aleph0).2

@@ -39,7 +39,8 @@ of additive functors is again additive. Hence the additive functors `D ⥤ A` in
 category `A` contain zero and are closed under kernels, cokernels, and all limits and colimits
 that exist in `A`. They are also closed under every finite product that exists in `D ⥤ A`, since
 such a product is a biproduct and the additive evaluation functors preserve it.
-In particular, additive functors have filtered colimits when the target does.
+In particular, additive functors have all colimits of a given size, or just filtered colimits
+of that size, when the target does.
 
 Colimits of a shape `J` are exact in `D ⥤+ A` when they are exact in a target `A` with finite
 limits. For the ordinary functor category `D ⥤ A` this is Mathlib's instance in
@@ -183,6 +184,10 @@ instance additiveFunctor_isClosedUnderColimitsOfShape (J : Type*) [Category* J]
       ((h.ι.app j).naturality u).symm
     simp only [Functor.mapCocone_ι_app, evaluation_obj_map, Preadditive.comp_add, hn,
       Functor.map_add, Preadditive.add_comp]
+
+/-- Additive functors have all colimits of every size supported by the target category. -/
+instance [HasColimitsOfSize.{w, w'} A] : HasColimitsOfSize.{w, w'} (D ⥤+ A) where
+  has_colimits_of_shape _ := inferInstance
 
 /-- Additive functors have filtered colimits of every size supported by the target category. -/
 instance [HasFilteredColimitsOfSize.{w, w'} A] : HasFilteredColimitsOfSize.{w, w'} (D ⥤+ A) where
