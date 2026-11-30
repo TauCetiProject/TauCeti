@@ -38,6 +38,9 @@ from `⌊N / p⌋!`. For example `f_2(6) = 15`, while `6! = 2 ^ 4 * 45`.
 * `Nat.Prime.coprime_pFreeFactorial`: for a prime `p`, `p` is coprime to `pFreeFactorial p N`.
 * `Nat.pFreeFactorial_self`: `pFreeFactorial p p = (p - 1)!`.
 * `ZMod.natCast_pFreeFactorial_self`: for a prime `p`, `pFreeFactorial p p = -1` in `ZMod p`.
+* `Nat.pFreeFactorial_add`: `f_p(M + K)` is `f_p(M)` times the product of the `M + j` with
+  `1 ≤ j ≤ K` and `¬p ∣ M + j`; `Nat.pFreeFactorial_add_of_dvd`: for `p ∣ M` the condition is
+  `¬p ∣ j`.
 
 ## References
 
@@ -87,6 +90,25 @@ theorem pFreeFactorial_succ_of_dvd (h : p ∣ N + 1) :
 theorem pFreeFactorial_succ_of_not_dvd (h : ¬p ∣ N + 1) :
     pFreeFactorial p (N + 1) = pFreeFactorial p N * (N + 1) := by
   rw [pFreeFactorial_succ, ite_eq_right h]
+
+/-- **The block product of the `p`-free factorial.** The factors of `f_p(M + K)` above `M` are the
+`M + j` with `1 ≤ j ≤ K` and `¬p ∣ M + j`. -/
+theorem pFreeFactorial_add (p M K : ℕ) :
+    pFreeFactorial p (M + K) =
+      pFreeFactorial p M * ∏ j ∈ (Icc 1 K).filter (fun j ↦ ¬p ∣ M + j), (M + j) := by
+  simp only [pFreeFactorial_def, prod_filter, ← Finset.Ico_add_one_right_eq_Icc]
+  rw [← prod_Ico_consecutive _ (Nat.le_add_left 1 M)
+      (Nat.add_le_add_right (Nat.le_add_right M K) 1),
+    prod_Ico_add (fun i ↦ if ¬p ∣ i then i else 1) 1 (K + 1) M, add_comm 1 M,
+    add_comm (K + 1) M, ← add_assoc]
+
+/-- If `p ∣ M`, the factors of `f_p(M + K)` above `M` are the `M + j` with `1 ≤ j ≤ K` and
+`¬p ∣ j`. -/
+theorem pFreeFactorial_add_of_dvd {M : ℕ} (hM : p ∣ M) (K : ℕ) :
+    pFreeFactorial p (M + K) =
+      pFreeFactorial p M * ∏ j ∈ (Icc 1 K).filter (fun j ↦ ¬p ∣ j), (M + j) := by
+  rw [pFreeFactorial_add]
+  simp only [Nat.dvd_add_right hM]
 
 /-- The `p`-free factorial is positive. -/
 theorem pFreeFactorial_pos (p N : ℕ) : 0 < pFreeFactorial p N :=
