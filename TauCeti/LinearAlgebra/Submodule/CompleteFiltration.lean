@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Map
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.RingTheory.AdicCompletion.Basic
 
 /-!
 # Complete separated filtrations and inverting `1 + T`
@@ -52,6 +53,10 @@ perturbation lemma for complete filtered contractions, where the series need not
   whose range contains `F 0` is complete.
 * `TauCeti.isCompleteFiltration_pi`: the filtration of a product `∀ i, E i` by vanishing of the
   coordinates of weight below `n` is complete and separated.
+* `TauCeti.isCompleteFiltration_pow_smul_top`: the `I`-adic filtration `I ^ n • ⊤` of an
+  `I`-adically complete module is complete and separated.
+* `LinearMap.map_pow_smul_top_le`: a linear map with values in `I • ⊤` raises the `I`-adic
+  filtration.
 
 ## References
 
@@ -336,5 +341,33 @@ theorem isCompleteFiltration_pi {ι : Type*} {E : ι → Type*} [∀ i, AddCommG
   simp only [hF, Submodule.mem_pi, Set.mem_univ, true_implies]
   refine forall_congr' fun i ↦ ?_
   split_ifs with h <;> simp [h]
+
+/-- **Adic filtrations of adically complete modules are complete.** If `M` is `I`-adically
+complete (Mathlib's `IsAdicComplete`), the `I`-adic filtration `n ↦ I ^ n • ⊤` is complete and
+separated. -/
+theorem isCompleteFiltration_pow_smul_top {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (I : Ideal R) [IsAdicComplete I M] :
+    IsCompleteFiltration fun n ↦ I ^ n • (⊤ : Submodule R M) where
+  antitone _ _ h := Submodule.pow_smul_top_le I M h
+  eq_zero_of_forall_mem x hx := IsHausdorff.haus' x fun n ↦ SModEq.zero.2 (hx n)
+  exists_limit x hx := by
+    -- The differences `x m - x n` for `n ≤ m` lie in `I ^ n • ⊤`, so `x` is `I`-adically Cauchy.
+    have hsub : ∀ n m, n ≤ m → x m - x n ∈ I ^ n • (⊤ : Submodule R M) := fun n m hnm ↦ by
+      induction m, hnm using Nat.le_induction with
+      | base => simp
+      | succ m hnm ih =>
+        simpa using add_mem (Submodule.pow_smul_top_le I M hnm (hx m)) ih
+    obtain ⟨L, hL⟩ := IsPrecomplete.prec' x fun {n m} hnm ↦
+      (SModEq.sub_mem.2 (by simpa using neg_mem (hsub n m hnm)))
+    exact ⟨L, fun n ↦ SModEq.sub_mem.1 (hL n).symm⟩
+
+/-- **Maps divisible by `I` raise the `I`-adic filtration.** A linear map with values in `I • ⊤`
+sends `I ^ n • ⊤` into `I ^ (n + 1) • ⊤`. -/
+theorem _root_.LinearMap.map_pow_smul_top_le {R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] {I : Ideal R} (f : M →ₗ[R] N)
+    (hf : ∀ x, f x ∈ I • (⊤ : Submodule R N)) (n : ℕ) :
+    (I ^ n • ⊤ : Submodule R M).map f ≤ I ^ (n + 1) • ⊤ := by
+  rw [Submodule.map_smul'', pow_succ', mul_comm, ← smul_eq_mul, Submodule.smul_assoc]
+  exact Submodule.smul_mono le_rfl (Submodule.map_le_iff_le_comap.2 fun x _ ↦ hf x)
 
 end TauCeti
