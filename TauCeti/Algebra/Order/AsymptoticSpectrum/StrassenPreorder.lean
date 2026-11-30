@@ -41,9 +41,7 @@ In the semiring of classes every element is nonnegative, the natural numbers are
 
 * `TauCeti.isStrassenPreorder_le`: the order of an Archimedean ordered commutative semiring of
   characteristic zero with nonnegative elements, such as `ℕ`, is a Strassen preorder.
-* `TauCeti.IsStrassenPreorder.natCast_le_natCast`,
-  `TauCeti.IsStrassenPreorder.exists_le_natCast_mul`: the natural numbers and the Archimedean
-  property in the classes.
+* `TauCeti.IsStrassenPreorder.exists_le_natCast_mul`: the Archimedean property in the classes.
 
 ## References
 
@@ -54,7 +52,7 @@ In the semiring of classes every element is nonnegative, the natural numbers are
 * V. Strassen, *The asymptotic spectrum of tensors*, J. Reine Angew. Math. 384 (1988), 102–152.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
@@ -137,12 +135,14 @@ theorem mul_le_mul {a b c d : R} (h₁ : le a b) (h₂ : le c d) : le (a * c) (b
     hP.trans_le _ _ _ (hP.mul_right_mono _ _ _ h₂) (hP.mul_comm_le _ _)
 
 /-- The `AntisymmRel le`-classes of a Strassen preorder, that is, the antisymmetrization of
-`le`. They form an ordered commutative semiring in which every element is nonnegative. -/
-def Classes : Type _ :=
+`le`. They form an ordered commutative semiring in which every element is nonnegative.
+
+Its body is exposed so that the instances below can lift `+`, `*` and `≤` through the quotient. -/
+@[expose] def Classes : Type _ :=
   @Antisymmetrization R le hP.isPreorder
 
 /-- The projection of `R` onto the classes of a Strassen preorder. -/
-def toClasses : R → hP.Classes :=
+@[expose] def toClasses : R → hP.Classes :=
   @toAntisymmetrization R le hP.isPreorder
 
 /-- Two elements have the same class exactly when they are equivalent. -/
@@ -151,15 +151,15 @@ theorem toClasses_eq_toClasses {a b : R} :
     hP.toClasses a = hP.toClasses b ↔ AntisymmRel le a b :=
   @toAntisymmetrization_eq R le hP.isPreorder a b
 
-/-- Every class is the class of an element. -/
-theorem toClasses_surjective : Function.Surjective hP.toClasses :=
-  Quotient.mk_surjective
-
 /-- Induction principle for the classes of a Strassen preorder. -/
 @[elab_as_elim]
 protected theorem Classes.ind {p : hP.Classes → Prop} (h : ∀ a, p (hP.toClasses a))
     (x : hP.Classes) : p x :=
   @Antisymmetrization.ind R le hP.isPreorder p h x
+
+/-- Every class is the class of an element. -/
+theorem toClasses_surjective : Function.Surjective hP.toClasses :=
+  Classes.ind hP fun a => ⟨a, rfl⟩
 
 instance : Zero hP.Classes := ⟨hP.toClasses 0⟩
 
@@ -193,13 +193,11 @@ theorem toClasses_mul (a b : R) : hP.toClasses (a * b) = hP.toClasses a * hP.toC
 theorem toClasses_le_toClasses {a b : R} : hP.toClasses a ≤ hP.toClasses b ↔ le a b := Iff.rfl
 
 instance : PartialOrder hP.Classes where
-  le_refl := Classes.ind hP hP.refl_le
-  le_trans := by
-    rintro ⟨a⟩ ⟨b⟩ ⟨c⟩
-    exact hP.trans_le a b c
-  le_antisymm := by
-    rintro ⟨a⟩ ⟨b⟩ h₁ h₂
-    exact hP.toClasses_eq_toClasses.2 ⟨h₁, h₂⟩
+  le_refl := Classes.ind hP fun a => hP.toClasses_le_toClasses.2 (hP.refl_le a)
+  le_trans := hP.toClasses_surjective.forall₃.2 fun a b c => by
+    simpa only [toClasses_le_toClasses] using hP.trans_le a b c
+  le_antisymm := hP.toClasses_surjective.forall₂.2 fun a b => by
+    simpa only [toClasses_le_toClasses, toClasses_eq_toClasses] using fun h₁ h₂ => ⟨h₁, h₂⟩
 
 private theorem antisymmRel_trans {a b c : R} (h₁ : AntisymmRel le a b)
     (h₂ : AntisymmRel le b c) : AntisymmRel le a c :=
@@ -213,48 +211,40 @@ private theorem mul_comm' (a b : R) : AntisymmRel le (a * b) (b * a) :=
 
 instance : CommSemiring hP.Classes where
   nsmul := nsmulRec
-  add_assoc := by
-    rintro ⟨a⟩ ⟨b⟩ ⟨c⟩
-    exact hP.toClasses_eq_toClasses.2 (hP.add_assoc_equiv a b c)
-  zero_add := by
-    rintro ⟨a⟩
-    exact hP.toClasses_eq_toClasses.2 (hP.zero_add_equiv a)
-  add_zero := by
-    rintro ⟨a⟩
-    exact hP.toClasses_eq_toClasses.2 <| hP.antisymmRel_trans
-      (hP.add_comm' a 0) (hP.zero_add_equiv a)
-  add_comm := by
-    rintro ⟨a⟩ ⟨b⟩
-    exact hP.toClasses_eq_toClasses.2 (hP.add_comm' a b)
-  mul_assoc := by
-    rintro ⟨a⟩ ⟨b⟩ ⟨c⟩
-    exact hP.toClasses_eq_toClasses.2 (hP.mul_assoc_equiv a b c)
-  one_mul := by
-    rintro ⟨a⟩
-    exact hP.toClasses_eq_toClasses.2 (hP.one_mul_equiv a)
-  mul_one := by
-    rintro ⟨a⟩
-    exact hP.toClasses_eq_toClasses.2 <| hP.antisymmRel_trans
-      (hP.mul_comm' a 1) (hP.one_mul_equiv a)
-  zero_mul := by
-    rintro ⟨a⟩
-    exact hP.toClasses_eq_toClasses.2 (hP.zero_mul_equiv a)
-  mul_zero := by
-    rintro ⟨a⟩
-    exact hP.toClasses_eq_toClasses.2 <| hP.antisymmRel_trans
-      (hP.mul_comm' a 0) (hP.zero_mul_equiv a)
-  left_distrib := by
-    rintro ⟨a⟩ ⟨b⟩ ⟨c⟩
-    exact hP.toClasses_eq_toClasses.2 (hP.mul_add_equiv a b c)
-  right_distrib := by
-    rintro ⟨a⟩ ⟨b⟩ ⟨c⟩
-    exact hP.toClasses_eq_toClasses.2 <| hP.antisymmRel_trans (hP.mul_comm' _ c) <|
-      hP.antisymmRel_trans (hP.mul_add_equiv c a b)
+  add_assoc := hP.toClasses_surjective.forall₃.2 fun a b c => by
+    simpa only [← toClasses_add, toClasses_eq_toClasses] using hP.add_assoc_equiv a b c
+  zero_add := hP.toClasses_surjective.forall.2 fun a => by
+    simpa only [← toClasses_zero, ← toClasses_add, toClasses_eq_toClasses] using
+      hP.zero_add_equiv a
+  add_zero := hP.toClasses_surjective.forall.2 fun a => by
+    simpa only [← toClasses_zero, ← toClasses_add, toClasses_eq_toClasses] using
+      hP.antisymmRel_trans (hP.add_comm' a 0) (hP.zero_add_equiv a)
+  add_comm := hP.toClasses_surjective.forall₂.2 fun a b => by
+    simpa only [← toClasses_add, toClasses_eq_toClasses] using hP.add_comm' a b
+  mul_assoc := hP.toClasses_surjective.forall₃.2 fun a b c => by
+    simpa only [← toClasses_mul, toClasses_eq_toClasses] using hP.mul_assoc_equiv a b c
+  one_mul := hP.toClasses_surjective.forall.2 fun a => by
+    simpa only [← toClasses_one, ← toClasses_mul, toClasses_eq_toClasses] using
+      hP.one_mul_equiv a
+  mul_one := hP.toClasses_surjective.forall.2 fun a => by
+    simpa only [← toClasses_one, ← toClasses_mul, toClasses_eq_toClasses] using
+      hP.antisymmRel_trans (hP.mul_comm' a 1) (hP.one_mul_equiv a)
+  zero_mul := hP.toClasses_surjective.forall.2 fun a => by
+    simpa only [← toClasses_zero, ← toClasses_mul, toClasses_eq_toClasses] using
+      hP.zero_mul_equiv a
+  mul_zero := hP.toClasses_surjective.forall.2 fun a => by
+    simpa only [← toClasses_zero, ← toClasses_mul, toClasses_eq_toClasses] using
+      hP.antisymmRel_trans (hP.mul_comm' a 0) (hP.zero_mul_equiv a)
+  left_distrib := hP.toClasses_surjective.forall₃.2 fun a b c => by
+    simpa only [← toClasses_add, ← toClasses_mul, toClasses_eq_toClasses] using
+      hP.mul_add_equiv a b c
+  right_distrib := hP.toClasses_surjective.forall₃.2 fun a b c => by
+    simpa only [← toClasses_add, ← toClasses_mul, toClasses_eq_toClasses] using
+      hP.antisymmRel_trans (hP.mul_comm' _ c) <| hP.antisymmRel_trans (hP.mul_add_equiv c a b)
         ⟨hP.add_le_add (hP.mul_comm_le c a) (hP.mul_comm_le c b),
           hP.add_le_add (hP.mul_comm_le a c) (hP.mul_comm_le b c)⟩
-  mul_comm := by
-    rintro ⟨a⟩ ⟨b⟩
-    exact hP.toClasses_eq_toClasses.2 (hP.mul_comm' a b)
+  mul_comm := hP.toClasses_surjective.forall₂.2 fun a b => by
+    simpa only [← toClasses_mul, toClasses_eq_toClasses] using hP.mul_comm' a b
 
 /-- The class of the unary numeral `Nat.unaryCast n` is the natural number `n`. -/
 @[simp]
@@ -271,20 +261,23 @@ theorem toClasses_npowRec (n : ℕ) (a : R) : hP.toClasses (npowRec n a) = hP.to
   | succ n ih => simp [npowRec, ih, pow_succ]
 
 /-- The natural numbers are ordered in the classes as in `ℕ`. -/
-theorem natCast_le_natCast {m n : ℕ} : (m : hP.Classes) ≤ n ↔ m ≤ n := by
+private theorem natCast_le_natCast {m n : ℕ} : (m : hP.Classes) ≤ n ↔ m ≤ n := by
   rw [← toClasses_unaryCast, ← toClasses_unaryCast, toClasses_le_toClasses, hP.unaryCast_le_iff]
 
 instance : IsOrderedRing hP.Classes where
-  add_le_add_left := by
-    rintro ⟨a⟩ ⟨b⟩ h ⟨c⟩
-    exact hP.add_right_mono a b c h
+  add_le_add_left := hP.toClasses_surjective.forall₂.2 fun a b h =>
+    hP.toClasses_surjective.forall.2 fun c => by
+      simpa only [← toClasses_add, toClasses_le_toClasses] using
+        hP.add_right_mono a b c (hP.toClasses_le_toClasses.1 h)
   zero_le_one := by exact_mod_cast hP.natCast_le_natCast.2 zero_le_one
-  mul_le_mul_of_nonneg_left := by
-    rintro ⟨a⟩ - ⟨b⟩ ⟨c⟩ h
-    exact hP.mul_le_mul (hP.refl_le a) h
-  mul_le_mul_of_nonneg_right := by
-    rintro ⟨a⟩ - ⟨b⟩ ⟨c⟩ h
-    exact hP.mul_right_mono b c a h
+  mul_le_mul_of_nonneg_left := hP.toClasses_surjective.forall.2 fun a _ =>
+    hP.toClasses_surjective.forall₂.2 fun b c h => by
+      simpa only [← toClasses_mul, toClasses_le_toClasses] using
+        hP.mul_le_mul (hP.refl_le a) (hP.toClasses_le_toClasses.1 h)
+  mul_le_mul_of_nonneg_right := hP.toClasses_surjective.forall.2 fun a _ =>
+    hP.toClasses_surjective.forall₂.2 fun b c h => by
+      simpa only [← toClasses_mul, toClasses_le_toClasses] using
+        hP.mul_right_mono b c a (hP.toClasses_le_toClasses.1 h)
 
 instance : CharZero hP.Classes where
   cast_injective _ _ h := le_antisymm (hP.natCast_le_natCast.1 h.le) (hP.natCast_le_natCast.1 h.ge)

@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.Order.AsymptoticSpectrum.StrassenPreorder
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Subadditive
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Analysis.SpecificLimits.NatPowLe
 import TauCeti.Topology.Order.PartialSups
 
 /-!
@@ -67,32 +67,6 @@ theorem asympLE_iff {le : R → R → Prop} {a b : R} :
     asympLE le a b ↔ ∃ f : ℕ → ℕ, Tendsto (fun n => (f n : ℝ) / n) atTop (𝓝 0) ∧
       ∀ n, le (npowRec n a) (Nat.unaryCast (2 ^ f n) * npowRec n b) :=
   Iff.rfl
-
-/-! ### Natural numbers -/
-
-/-- If `mᴺ ≤ 2 ^ (f N) * nᴺ` for every `N`, with `f` sublinear, then `m ≤ n`. -/
-private theorem le_of_forall_pow_le {m n : ℕ} {f : ℕ → ℕ}
-    (hf : Tendsto (fun n => (f n : ℝ) / n) atTop (𝓝 0)) (h : ∀ N, m ^ N ≤ 2 ^ f N * n ^ N) :
-    m ≤ n := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · exact Nat.zero_le n
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simpa using h 1
-  -- Taking logarithms, `log m ≤ (f N / N) * log 2 + log n` for every `N ≥ 1`.
-  have key : ∀ N : ℕ, 0 < N → Real.log m ≤ (f N : ℝ) / N * Real.log 2 + Real.log n := by
-    intro N hN
-    have h₁ : (m : ℝ) ^ N ≤ 2 ^ f N * (n : ℝ) ^ N := by exact_mod_cast h N
-    have h₂ := Real.log_le_log (by positivity) h₁
-    rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow,
-      Real.log_pow] at h₂
-    have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-    rw [div_mul_eq_mul_div, div_add' _ _ _ hN'.ne', le_div_iff₀ hN']
-    linarith
-  have hlim : Tendsto (fun N : ℕ => (f N : ℝ) / N * Real.log 2 + Real.log n) atTop
-      (𝓝 (Real.log n)) := by
-    simpa using (hf.mul_const (Real.log 2)).add_const (Real.log n)
-  have hlog := ge_of_tendsto hlim ((eventually_gt_atTop 0).mono key)
-  exact_mod_cast (Real.log_le_log_iff (by positivity) (by positivity)).1 hlog
 
 /-! ### The asymptotic preorder in the classes -/
 
@@ -185,17 +159,16 @@ theorem asympLE_mul_right (hP : IsStrassenPreorder le) {a b : R} (h : asympLE le
   simp only [hP.toClasses_mul, mul_pow, ← mul_assoc]
   exact mul_le_mul_of_nonneg_right (h n) (hP.zero_le _)
 
-/-- The asymptotic preorder of a Strassen preorder is compatible with addition: expand
-`(a + c)ⁿ` binomially and bound every `aᵐ` with `m ≤ n` by the running maximum of the
-exponents. -/
+/-- The asymptotic preorder of a Strassen preorder is compatible with addition: `a ≲ b`
+implies `a + c ≲ b + c`. -/
 theorem asympLE_add_right (hP : IsStrassenPreorder le) {a b : R} (h : asympLE le a b) (c : R) :
     asympLE le (a + c) (b + c) := by
   rw [asympLE_iff_toClasses hP] at *
   obtain ⟨f, hf, h⟩ := h
+  -- Expand `(a + c)ⁿ` binomially and bound every `aᵐ` with `m ≤ n` by the running maximum of
+  -- the exponents.
   have hcast (n : ℕ) : ((partialSups f n : ℕ) : ℝ) = partialSups (fun k => (f k : ℝ)) n := by
-    induction n with
-    | zero => simp only [partialSups_zero]
-    | succ n ih => simp only [← Order.succ_eq_add_one, partialSups_succ, Nat.cast_max, ih]
+    simpa using (map_partialSups (Nat.castOrderEmbedding (α := ℝ)) f n).symm
   refine ⟨partialSups f, by simpa only [hcast] using hf.partialSups_div, fun n => ?_⟩
   simp only [hP.toClasses_add, add_pow, Finset.mul_sum]
   refine Finset.sum_le_sum fun m hm => ?_
@@ -217,7 +190,7 @@ theorem asympLE_unaryCast_iff (hP : IsStrassenPreorder le) {m n : ℕ} :
   refine ⟨fun h => ?_, fun h => asympLE_of_le hP ((hP.unaryCast_le_iff m n).2 h)⟩
   obtain ⟨f, hf, h⟩ := (asympLE_iff_toClasses hP).1 h
   simp only [hP.toClasses_unaryCast] at h
-  exact le_of_forall_pow_le hf fun N => by exact_mod_cast h N
+  exact Nat.le_of_forall_pow_le_two_pow_mul hf fun N => by exact_mod_cast h N
 
 /-- To prove `a ≲ b` it suffices to find, for every `ε > 0`, one exponent `N ≥ 1` and some
 `k ≤ ε N` with `aᴺ ≤ 2 ^ k * bᴺ`. -/
@@ -230,25 +203,24 @@ theorem asympLE_of_forall_exists_le (hP : IsStrassenPreorder le) {a b : R}
   refine ⟨N, k, hN, hk, ?_⟩
   simpa using hP.toClasses_le_toClasses.2 h
 
+/-- The asymptotic preorder of a Strassen preorder contains its equivalence. -/
+theorem antisymmRel_asympLE_of_antisymmRel (hP : IsStrassenPreorder le) {a b : R}
+    (h : AntisymmRel le a b) : AntisymmRel (asympLE le) a b :=
+  ⟨asympLE_of_le hP h.1, asympLE_of_le hP h.2⟩
+
 /-- The asymptotic preorder of a Strassen preorder is a Strassen preorder. -/
 theorem isStrassenPreorder_asympLE (hP : IsStrassenPreorder le) :
     IsStrassenPreorder (asympLE le) where
   refl_le := asympLE_refl hP
   trans_le _ _ _ := asympLE_trans hP
   add_comm_le a b := asympLE_of_le hP (hP.add_comm_le a b)
-  add_assoc_equiv a b c :=
-    ⟨asympLE_of_le hP (hP.add_assoc_equiv a b c).1, asympLE_of_le hP (hP.add_assoc_equiv a b c).2⟩
-  zero_add_equiv a := ⟨asympLE_of_le hP (hP.zero_add_equiv a).1,
-    asympLE_of_le hP (hP.zero_add_equiv a).2⟩
+  add_assoc_equiv a b c := antisymmRel_asympLE_of_antisymmRel hP (hP.add_assoc_equiv a b c)
+  zero_add_equiv a := antisymmRel_asympLE_of_antisymmRel hP (hP.zero_add_equiv a)
   mul_comm_le a b := asympLE_of_le hP (hP.mul_comm_le a b)
-  mul_assoc_equiv a b c :=
-    ⟨asympLE_of_le hP (hP.mul_assoc_equiv a b c).1, asympLE_of_le hP (hP.mul_assoc_equiv a b c).2⟩
-  one_mul_equiv a := ⟨asympLE_of_le hP (hP.one_mul_equiv a).1,
-    asympLE_of_le hP (hP.one_mul_equiv a).2⟩
-  zero_mul_equiv a := ⟨asympLE_of_le hP (hP.zero_mul_equiv a).1,
-    asympLE_of_le hP (hP.zero_mul_equiv a).2⟩
-  mul_add_equiv a b c :=
-    ⟨asympLE_of_le hP (hP.mul_add_equiv a b c).1, asympLE_of_le hP (hP.mul_add_equiv a b c).2⟩
+  mul_assoc_equiv a b c := antisymmRel_asympLE_of_antisymmRel hP (hP.mul_assoc_equiv a b c)
+  one_mul_equiv a := antisymmRel_asympLE_of_antisymmRel hP (hP.one_mul_equiv a)
+  zero_mul_equiv a := antisymmRel_asympLE_of_antisymmRel hP (hP.zero_mul_equiv a)
+  mul_add_equiv a b c := antisymmRel_asympLE_of_antisymmRel hP (hP.mul_add_equiv a b c)
   add_right_mono _ _ c h := asympLE_add_right hP h c
   mul_right_mono _ _ c h := asympLE_mul_right hP h c
   unaryCast_le_iff _ _ := asympLE_unaryCast_iff hP
