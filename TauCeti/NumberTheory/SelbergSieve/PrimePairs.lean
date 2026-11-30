@@ -64,9 +64,9 @@ into `C` here; no value of `C` is claimed.
   `N - p` prime number `O(𝔖(N) N / log² N)`.
 * `TauCeti.isBigO_ncard_prime_and_prime_add`: for `h ≠ 0`, the primes `p ≤ x` with `p + h`
   prime number `O(x / log² x)`.
-* `TauCeti.summable_one_div_prime_and_prime_add`, `TauCeti.summable_one_div_add_prime_and_prime_add`
-  and `TauCeti.summable_one_div_add_one_div_add_prime_and_prime_add`: for `h ≠ 0`, the sums of
-  `1 / p`, of `1 / (p + h)` and of `1 / p + 1 / (p + h)` over the prime pairs `p, p + h` converge.
+* `TauCeti.summable_one_div_prime_and_prime_add` and
+  `TauCeti.summable_one_div_add_prime_and_prime_add`: for `h ≠ 0`, the sums of `1 / p` and of
+  `1 / (p + h)` over the prime pairs `p, p + h` converge.
 * `TauCeti.summable_one_div_prime_and_prime_add_two`,
   `TauCeti.summable_one_div_add_two_prime_and_prime_add_two` and
   `TauCeti.summable_one_div_add_one_div_add_two_prime_and_prime_add_two`: **Brun's theorem**, the
@@ -748,12 +748,6 @@ theorem summable_one_div_add_prime_and_prime_add {h : ℕ} (hh : h ≠ 0) :
     Summable fun p : {p : ℕ | p.Prime ∧ (p + h).Prime} ↦ (1 : ℝ) / (p + h) :=
   (summable_one_div_prime_and_prime_add hh).of_nonneg_of_le (fun _ ↦ by positivity) fun p ↦
     one_div_le_one_div_of_le (by exact_mod_cast p.property.1.pos) (by simp)
-
-/-- For every `h ≠ 0`, the sum of `1 / p + 1 / (p + h)` over the prime pairs `p, p + h`
-converges. -/
-theorem summable_one_div_add_one_div_add_prime_and_prime_add {h : ℕ} (hh : h ≠ 0) :
-    Summable fun p : {p : ℕ | p.Prime ∧ (p + h).Prime} ↦ (1 : ℝ) / p + 1 / (p + h) :=
-  (summable_one_div_prime_and_prime_add hh).add (summable_one_div_add_prime_and_prime_add hh)
 
 /-- **Brun's theorem**, first sum: the sum of `1 / p` over the twin primes `p, p + 2`
 converges. -/
