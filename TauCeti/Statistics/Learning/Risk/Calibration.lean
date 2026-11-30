@@ -15,10 +15,13 @@ A margin-based surrogate loss `Φ : ℝ → ℝ` charges `Φ (-y u)` for a real 
 `y = ±1`. When the label is `+1` with probability `η`, the expected charge is the *conditional
 surrogate risk* `condSurrogateRisk Φ η u = η Φ(-u) + (1 - η) Φ(u)`.
 
-The surrogate is *classification calibrated* if minimizing the conditional surrogate risk
-recovers the Bayes decision, the sign of `η - 1/2`. For a convex `Φ` with `Φ'(0) > 0` and
-`η ∈ [0, 1]`, every real minimizer `u` of `condSurrogateRisk Φ η` is positive when `η > 1/2` and
-negative when `η < 1/2`, and `0` is a minimizer when `η = 1/2`. The proof: the conditional risk
+The surrogate is *classification calibrated* (Bartlett, Jordan and McAuliffe) if for every
+`η ≠ 1/2` the infimum of the conditional surrogate risk over the scores of the wrong sign (those
+`u` with `u (η - 1/2) ≤ 0`) is strictly larger than its unrestricted infimum. This file proves
+the *attained-minimizer sign guarantee*, which does not assert that a minimum is attained: for a
+convex `Φ` with `Φ'(0) > 0` and `η ∈ [0, 1]`, every real minimizer `u` of `condSurrogateRisk Φ η`
+is positive when `η > 1/2` and negative when `η < 1/2`; at the tie `η = 1/2` no sign is
+asserted, and `0` is a minimizer. The proof: the conditional risk
 is convex in `u` with derivative `(1 - 2η) Φ'(0)` at `0`, and a convex function with a minimizer
 `u ≤ 0` has a nonnegative derivative at `0`. Neither monotonicity nor nonnegativity of `Φ` is
 needed. The restriction `η ∈ [0, 1]` is needed: for `η > 1` the conditional risk need not be
@@ -38,9 +41,11 @@ file `CKSD/Learning/Generalization/Classification.lean` of the lean-CKSD reposit
 * `TauCeti.hasDerivAt_condSurrogateRisk`: its derivative.
 * `TauCeti.isMinOn_condSurrogateRisk_half`: for a convex loss, `0` minimizes the conditional
   surrogate risk at `η = 1/2`.
-* `TauCeti.pos_of_isMinOn_condSurrogateRisk`, `TauCeti.neg_of_isMinOn_condSurrogateRisk`: the
-  minimizers have the sign of `η - 1/2`.
-* `TauCeti.sign_of_isMinOn_condSurrogateRisk`: classification calibration of convex surrogates.
+* `TauCeti.pos_of_isMinOn_condSurrogateRisk`, `TauCeti.neg_of_isMinOn_condSurrogateRisk`: for
+  `η ≠ 1/2`, the minimizers have the sign of `η - 1/2`.
+* `TauCeti.sign_of_isMinOn_condSurrogateRisk`: the attained-minimizer sign guarantee for convex
+  surrogates: for `η ≠ 1/2` every minimizer has the sign of `η - 1/2`, and at the tie
+  `η = 1/2` the score `0` is a minimizer.
 
 ## References
 
@@ -158,9 +163,11 @@ theorem neg_of_isMinOn_condSurrogateRisk (hΦ : ConvexOn ℝ univ Φ) (hd : 0 < 
     exact isMinOn_iff.1 hu _ (mem_univ _)
   exact neg_pos.1 (pos_of_isMinOn_condSurrogateRisk hΦ hd (by linarith) (by linarith) hu')
 
-/-- **Classification calibration of convex surrogates.** For a convex loss `Φ` with
-`Φ'(0) > 0` and `η ∈ [0, 1]`, every real minimizer of the conditional surrogate risk has the sign
-of `η - 1/2`, and `0` is a minimizer when `η = 1/2`. -/
+/-- **Attained-minimizer sign guarantee for convex surrogates.** For a convex loss `Φ` with
+`Φ'(0) > 0` and `η ∈ [0, 1]` with `η ≠ 1/2`, every real minimizer of the conditional surrogate
+risk has the sign of `η - 1/2` (positive for `η > 1/2`, negative for `η < 1/2`). At the tie
+`η = 1/2` no sign is asserted, and the score `0` is a minimizer. The statement does not claim
+that a minimizer exists. -/
 theorem sign_of_isMinOn_condSurrogateRisk (Φ : ℝ → ℝ) (hconv : ConvexOn ℝ univ Φ)
     (hd0 : 0 < deriv Φ 0) (η : ℝ) (hη : η ∈ Icc (0 : ℝ) 1) :
     (∀ u, IsMinOn (condSurrogateRisk Φ η) univ u → (1 / 2 < η → 0 < u) ∧ (η < 1 / 2 → u < 0)) ∧
