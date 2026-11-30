@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.CoordinateHom
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
-public import TauCeti.Topology.VectorBundle.FiniteRank.HomotopyInvariance
+public import TauCeti.Topology.VectorBundle.FiniteRank.HomotopyInvariance.Basic
 public import TauCeti.Topology.Homotopy.Homotopic.PathComponent
 public import TauCeti.Topology.PathComponent
 

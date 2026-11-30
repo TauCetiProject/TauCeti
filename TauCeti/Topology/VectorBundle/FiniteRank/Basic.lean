@@ -44,6 +44,11 @@ intertwining their transition maps is a bundle map with that operator on every f
 the same holds for maps in the reverse direction, from the second core to the first
 (`constHomOfSupset`). A fixed intertwining coordinate equivalence is an isomorphism (`constIso`).
 
+Over any nontrivially normed field `𝕜` (without completeness), a family of fibrewise linear maps
+between finite-rank cores is a continuous section of the Hom bundle if and only if it induces a
+continuous map on total spaces (`continuous_hom_bundle_core_iff`), and `isoFiberEquiv` extracts
+the fibrewise continuous linear equivalences of any core isomorphism.
+
 A map into the total space of `trivial 𝕜 B n` is continuous exactly when its base point and its
 coordinate vector in `Fin n → 𝕜` are (`continuous_trivial_iff`). Hence bundle maps into a trivial
 core are exactly the fibrewise linear maps to `Fin n → 𝕜` that are continuous on the source total
@@ -517,6 +522,79 @@ def constIso (hbase : ∀ i, A.core.baseSet i ⊆ D.core.baseSet i)
     (constIso hbase e he).inv.fiberMap x = e.symm := by
   simp only [constIso, fiberMap_constHomOfSupset]
 
+section TotalSpace
+
+/-- A family of fibrewise continuous linear maps between two finite-rank cores is continuous as a
+section of the Hom bundle if and only if the induced map on total spaces is continuous. Because the
+source model `Fin A.rank → 𝕜` carries its standard coordinate basis, no completeness assumption on
+`𝕜` is required. -/
+theorem continuous_hom_bundle_core_iff
+    (ϕ : B → (Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜)) :
+    Continuous (fun x ↦ TotalSpace.mk' ((Fin A.rank → 𝕜) →L[𝕜] (Fin D.rank → 𝕜))
+      (E := fun y ↦ A.core.Fiber y →L[𝕜] D.core.Fiber y) x (ϕ x)) ↔
+      Continuous (fun p : A.core.TotalSpace ↦
+        (⟨p.proj, ϕ p.proj p.snd⟩ : D.core.TotalSpace)) := by
+  constructor
+  · intro hϕ
+    have h := (CoordinateHom.ofContinuous ϕ hϕ).continuous_totalSpaceMap
+    rwa [CoordinateHom.totalSpaceMap_def, CoordinateHom.fiberMap_ofContinuous] at h
+  · intro hϕ
+    have h := (CoordinateHom.ofContinuousTotalSpacePi A.core D.core ϕ hϕ).continuous_fiberMap
+    simpa only [CoordinateHom.fiberMap_ofContinuousTotalSpacePi] using h
+
+/-- The continuous linear equivalence on the fibre at `x` induced by a categorical isomorphism of
+finite-rank cores. -/
+def isoFiberEquiv (e : A ≅ D) (x : B) : (Fin A.rank → 𝕜) ≃L[𝕜] (Fin D.rank → 𝕜) :=
+  ContinuousLinearEquiv.ofContinuousLinearMap (e.hom.fiberMap x) (e.inv.fiberMap x)
+    (ContinuousLinearMap.ext (e.fiberMap_inv_hom_id_apply x))
+    (ContinuousLinearMap.ext (e.fiberMap_hom_inv_id_apply x))
+
+@[simp]
+theorem isoFiberEquiv_apply (e : A ≅ D) (x : B) (v : Fin A.rank → 𝕜) :
+    isoFiberEquiv e x v = e.hom.fiberMap x v :=
+  (rfl)
+
+@[simp]
+theorem isoFiberEquiv_symm_apply (e : A ≅ D) (x : B) (v : Fin D.rank → 𝕜) :
+    (isoFiberEquiv e x).symm v = e.inv.fiberMap x v :=
+  (rfl)
+
+@[simp]
+theorem isoFiberEquiv_refl (A : FiniteRankBundleCore 𝕜 B) (x : B) :
+    isoFiberEquiv (Iso.refl A) x = ContinuousLinearEquiv.refl 𝕜 (Fin A.rank → 𝕜) := by
+  ext v
+  simp [isoFiberEquiv, fiberMap_id]
+
+@[simp]
+theorem isoFiberEquiv_symm (e : A ≅ D) (x : B) :
+    isoFiberEquiv e.symm x = (isoFiberEquiv e x).symm := by
+  ext v
+  simp [isoFiberEquiv]
+
+@[simp]
+theorem isoFiberEquiv_trans {E : FiniteRankBundleCore 𝕜 B} (e₁ : A ≅ D) (e₂ : D ≅ E) (x : B) :
+    isoFiberEquiv (e₁ ≪≫ e₂) x = (isoFiberEquiv e₁ x).trans (isoFiberEquiv e₂ x) := by
+  ext v
+  simp
+
+/-- The forward total-space map induced by `isoFiberEquiv` is continuous. -/
+theorem continuous_totalSpaceMap_isoFiberEquiv (e : A ≅ D) :
+    Continuous fun p : A.core.TotalSpace ↦
+      (⟨p.proj, isoFiberEquiv e p.proj p.snd⟩ : D.core.TotalSpace) := by
+  refine e.hom.continuous_totalSpaceMap.congr fun ⟨x, v⟩ ↦ ?_
+  rw [CoordinateHom.totalSpaceMap_mk]
+  exact congrArg (TotalSpace.mk' (Fin D.rank → 𝕜) x) (isoFiberEquiv_apply e x v).symm
+
+/-- The inverse total-space map induced by `isoFiberEquiv` is continuous. -/
+theorem continuous_totalSpaceMap_isoFiberEquiv_symm (e : A ≅ D) :
+    Continuous fun p : D.core.TotalSpace ↦
+      (⟨p.proj, (isoFiberEquiv e p.proj).symm p.snd⟩ : A.core.TotalSpace) := by
+  refine e.inv.continuous_totalSpaceMap.congr fun ⟨x, v⟩ ↦ ?_
+  rw [CoordinateHom.totalSpaceMap_mk]
+  exact congrArg (TotalSpace.mk' (Fin A.rank → 𝕜) x) (isoFiberEquiv_symm_apply e x v).symm
+
+end TotalSpace
+
 section IsoTrivial
 
 variable (A : FiniteRankBundleCore 𝕜 B) {r : ℕ}
@@ -623,6 +701,10 @@ def isoOfContinuousEquiv : A ≅ D where
 @[simp] theorem fiberMap_isoOfContinuousEquiv_inv (x : B) :
     (isoOfContinuousEquiv ψ hψ).inv.fiberMap x = (ψ x).symm :=
   congrFun (CoordinateHom.fiberMap_ofContinuous _ _) x
+@[simp] theorem isoFiberEquiv_isoOfContinuousEquiv (x : B) :
+    isoFiberEquiv (isoOfContinuousEquiv ψ hψ) x = ψ x := by
+  ext v
+  simp
 end IsoEquiv
 
 section OfBundle

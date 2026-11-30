@@ -316,7 +316,7 @@ private theorem chartComponent_pullbackCutoffPushforwardCLM_eq {χ : C^∞⟮I, 
       -- The two sides differ only in the fibre `(f*V) x = V (f x)` in which they are read.
       rfl
     · have hz : c x ∉ chartPreimage c c' f := fun h ↦ hfx (by simpa [c.left_inv hx] using h.2)
-      rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hfx]
+      rw [chartTestCLM_apply_of_notMem _ _ _ _ _ hfx, pullback_symmL_apply]
       simp [TestFunction.coe_monoCLM_of_le le_rfl (chartPreimage_le f),
         image_eq_zero_of_notMem_tsupport fun h ↦ hz (χ'.tsupport_subset h)]
       -- Both sides are zero; the zero of the fibre `(f*V) x` is the zero of `V (f x)`.

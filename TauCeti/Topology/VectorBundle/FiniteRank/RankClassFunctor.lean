@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Homotopy.ParacompactHomotopyCat
-public import TauCeti.Topology.VectorBundle.FiniteRank.HomotopyInvariance
+public import TauCeti.Topology.VectorBundle.FiniteRank.HomotopyInvariance.Basic
 
 /-!
 # Rank-`k` vector bundles as a functor on the homotopy category

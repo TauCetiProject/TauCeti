@@ -38,9 +38,10 @@ trivialization pulled back along the inclusion
 trivializations along the two projections of a product have the product of their base sets as
 the intersection of their base sets (`Bundle.Trivialization.prod_baseSet_eq_inter_pullback`).
 Hom coordinates between pullbacks by two different base maps agree with the original source and
-target coordinates (`ContinuousLinearMap.inCoordinates_pullback_of_mem`), and so do the
-coordinates of a bilinear form on the fibres of two pullbacks along the same map
-(`ContinuousLinearMap.inCoordinates_pullback_of_mem₂`).
+target coordinates (`ContinuousLinearMap.inCoordinates_pullback`), and so do the coordinates of a
+bilinear form on the fibres of two pullbacks along the same map
+(`ContinuousLinearMap.inCoordinates_pullback_of_mem₂`); Hom-bundle continuity statements live in
+`TauCeti.Topology.VectorBundle.Pullback.Hom`.
 -/
 
 public section
@@ -66,6 +67,14 @@ instance instContinuousSMul {R : Type*} [Semiring R] [TopologicalSpace R]
     [∀ b, AddCommMonoid (E b)] [∀ b, Module R (E b)] [∀ b, TopologicalSpace (E b)]
     [∀ b, ContinuousSMul R (E b)] (x : B') : ContinuousSMul R ((f *ᵖ E) x) :=
   inferInstanceAs (ContinuousSMul R (E (f x)))
+
+/-- Constant scalar multiplication on a pullback fibre is continuous for the pullback `Module`
+structure when it is on the original fibre. -/
+instance instContinuousConstSMul {R : Type*} [Semiring R]
+    [∀ b, AddCommMonoid (E b)] [∀ b, Module R (E b)] [∀ b, TopologicalSpace (E b)]
+    [∀ b, ContinuousConstSMul R (E b)] (x : B') :
+    @ContinuousConstSMul R ((f *ᵖ E) x) _ (inferInstance : Module R ((f *ᵖ E) x)).toSMul :=
+  inferInstanceAs (ContinuousConstSMul R (E (f x)))
 
 /-- Scalar multiplications on a pullback fibre form a tower when they do on the original fibre,
 for instance the real and complex scalar multiplications of a complex vector bundle. -/
@@ -195,18 +204,26 @@ theorem continuousLinearMapAt_pullback (e : Trivialization F (π F V)) [e.IsLine
     pullback_apply]
   exact ((congrFun (e.continuousLinearMapAt_apply 𝕜 (f x)) v).trans (e.linearMapAt_apply v)).symm
 
-/-- The inverse of a pulled-back continuous linear fibre chart, extended by zero off the base set,
-is the inverse of the original one at the image point. -/
+/-- A pulled-back continuous linear fibre chart inverse, extended by zero off the base set, is
+the original one at the image point. -/
 @[simp]
+theorem symmL_pullback (e : Trivialization F (π F V)) [e.IsLinear 𝕜]
+    (f : K) (x : B') :
+    (e.pullback f).symmL 𝕜 x = e.symmL 𝕜 (f x) := by
+  ext y
+  by_cases hx : x ∈ (e.pullback f).baseSet
+  · have hx' : f x ∈ e.baseSet := by simpa only [pullback_baseSet, Set.mem_preimage] using hx
+    rw [symmL_apply _ hx, symm_pullback e f hx']
+    exact (symmL_apply e hx' y).symm
+  · have hx' : f x ∉ e.baseSet := by simpa only [pullback_baseSet, Set.mem_preimage] using hx
+    rw [symmL_apply_of_notMem _ hx]
+    exact (symmL_apply_of_notMem e hx' y).symm
+
+/-- The inverse of a pulled-back continuous linear fibre chart, extended by zero off the base set,
+is the inverse of the original one at the image point, applied to a fibre vector. -/
 theorem pullback_symmL_apply (e : Trivialization F (π F V)) [e.IsLinear 𝕜] (f : K) (x : B')
-    (w : F) : (e.pullback f).symmL 𝕜 x w = e.symmL 𝕜 (f x) w := by
-  by_cases hx : f x ∈ e.baseSet
-  · rw [symmL_apply _ (by rwa [pullback_baseSet]), symmL_apply _ hx]
-    exact symm_pullback e f hx w
-  · rw [symmL_apply_of_notMem _ (by rwa [pullback_baseSet]), symmL_apply_of_notMem _ hx]
-    -- Both sides are zero; the zero of the pullback fibre `(f *ᵖ V) x` is by definition the zero
-    -- of `V (f x)`.
-    rfl
+    (w : F) : (e.pullback f).symmL 𝕜 x w = e.symmL 𝕜 (f x) w :=
+  congrFun (congrArg DFunLike.coe (symmL_pullback e f x)) w
 
 end Bundle.Trivialization
 
@@ -266,20 +283,33 @@ variable {𝕜 B C X F G K L : Type*} [NontriviallyNormedField 𝕜]
   [FunLike L X C] [ContinuousMapClass L X C]
 
 /-- The hom-bundle coordinates between two pullbacks are the original source and target
-coordinates at their image points, on the common chart domain. -/
-theorem inCoordinates_pullback_of_mem (f : K) (g : L) (x₀ x : X)
-    (A : V (f x) →L[𝕜] W (g x))
-    (hV : f x ∈ (trivializationAt F V (f x₀)).baseSet)
-    (hW : g x ∈ (trivializationAt G W (g x₀)).baseSet) :
-    inCoordinates F ((f : X → B) *ᵖ V) G ((g : X → C) *ᵖ W) x₀ x x₀ x A =
-      inCoordinates F V G W (f x₀) (f x) (g x₀) (g x) A := by
-  have hV' : x ∈ (trivializationAt F ((f : X → B) *ᵖ V) x₀).baseSet := hV
-  have hW' : x ∈ (trivializationAt G ((g : X → C) *ᵖ W) x₀).baseSet := hW
-  -- The pullback fibres inherit the original module instances; `erw` resolves these synonyms.
-  erw [inCoordinates_eq hV' hW', inCoordinates_eq hV hW]
-  simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
-    Trivialization.continuousLinearEquivAt_pullback]
-  rfl
+coordinates at their image points. -/
+@[simp]
+theorem inCoordinates_pullback (f : K) (g : L) (x₀ x y₀ y : X)
+    (A : V (f x) →L[𝕜] W (g y)) :
+    inCoordinates F ((f : X → B) *ᵖ V) G ((g : X → C) *ᵖ W) x₀ x y₀ y A =
+      inCoordinates F V G W (f x₀) (f x) (g y₀) (g y) A := by
+  ext v
+  have h1 : (trivializationAt G ((g : X → C) *ᵖ W) y₀).continuousLinearMapAt 𝕜 y =
+      (trivializationAt G W (g y₀)).continuousLinearMapAt 𝕜 (g y) := by
+    simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+      Trivialization.continuousLinearMapAt_pullback]
+    -- `(g *ᵖ W) y` is definitionally `W (g y)` with `Bundle.Pullback` instance synonyms.
+    rfl
+  have h2 : (trivializationAt F ((f : X → B) *ᵖ V) x₀).symmL 𝕜 x =
+      (trivializationAt F V (f x₀)).symmL 𝕜 (f x) := by
+    simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+      Trivialization.symmL_pullback]
+    -- `(f *ᵖ V) x` is definitionally `V (f x)` with `Bundle.Pullback` instance synonyms.
+    rfl
+  -- The pullback fibres inherit `Bundle.Pullback` module/topology instances that are synonyms
+  -- of the original fibre instances on `V (f x)` and `W (g y)`; `erw` resolves these synonyms.
+  erw [inCoordinates, inCoordinates, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply]
+  exact (congrFun (congrArg DFunLike.coe h1) _).trans
+    (congrArg ((trivializationAt G W (g y₀)).continuousLinearMapAt 𝕜 (g y))
+      (congrArg A (congrFun (congrArg DFunLike.coe h2) v)))
 
 end ContinuousLinearMap
 
