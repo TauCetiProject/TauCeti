@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Filtration
 public import TauCeti.Algebra.Homology.ModuleCat.SpectralInvariant
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Homology.SpectralSequence.Filtered.TopColumn
 
 /-!
 # The critical-value filtration of the homology of the Bott complex
@@ -155,7 +156,6 @@ theorem range_abutmentFiltrationι_comp_filtrationAbutmentIso_hom {a : ℤ → �
         (B.monotone_filtration v hv hboundary hpushforward ha))).abutmentFiltrationι q (-n) ≫
           (B.filtrationAbutmentIso v hv hboundary hpushforward ha n).hom).hom =
       (B.sublevelCocone v hv hboundary hpushforward).homologyFiltration n (a q) := by
-  have hF := B.monotone_filtration v hv hboundary hpushforward ha
   -- The arrow of the subobject `Subobject.mk f` is `f` up to an isomorphism, which does not change
   -- the range in homology.
   have harrow {X : CochainComplex (ModuleCat R) ℤ} (f : X ⟶ (B.chainComplex hboundary
@@ -166,25 +166,20 @@ theorem range_abutmentFiltrationι_comp_filtrationAbutmentIso_hom {a : ℤ → �
       LinearMap.range (homologyMap (Subobject.mk f).arrow (-n) ≫ T).hom =
         LinearMap.range (homologyMap f (-n) ≫ T).hom := by
     rw [← Subobject.underlyingIso_hom_comp_eq_mk, homologyMap_comp, Category.assoc,
-      ModuleCat.hom_comp, LinearMap.range_comp_of_range_eq_top]
-    exact LinearMap.range_eq_top.2 ((ModuleCat.epi_iff_surjective _).1 (by infer_instance))
-  -- precompose with the epimorphism from the homology of the `q`th stage, whose composite with the
-  -- embedding of the `q`th piece is induced by the inclusion of the `q`th stage
-  rw [Cocone.homologyFiltration_def, sublevelCocone_ι_app,
-    ← LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2
-      ((ModuleCat.epi_iff_surjective _).1
-        (inferInstance : Epi (CochainComplex.toFiltrationAbutmentFiltration _ hF q (-n))))),
-    ← ModuleCat.hom_comp, filtrationAbutmentIso_def, Iso.trans_hom,
-    CochainComplex.toFiltrationAbutmentFiltration_comp_filtrationAbutmentIso_hom_assoc,
-    filtration_eq_mk, harrow, filtrationι_def, restrictionHomologyIso_hom_naturality,
-    ModuleCat.hom_comp, LinearMap.range_comp_of_range_eq_top]
+      ModuleCat.hom_comp, LinearMap.range_comp_of_range_eq_top _ (ModuleCat.range_eq_top_of_epi _)]
+  -- the generic comparison identifies the piece of the abutment with the image of the homology of
+  -- the `q`th stage, which only remains to be regraded
+  rw [Cocone.homologyFiltration_def, sublevelCocone_ι_app, filtrationAbutmentIso_def,
+    Iso.trans_hom, ← Category.assoc, ModuleCat.hom_comp, LinearMap.range_comp,
+    CochainComplex.range_abutmentFiltrationι_comp_filtrationAbutmentIso_hom,
+    ← LinearMap.range_comp, ← ModuleCat.hom_comp, filtration_eq_mk, harrow, filtrationι_def,
+    restrictionHomologyIso_hom_naturality, ModuleCat.hom_comp,
+    LinearMap.range_comp_of_range_eq_top _ (ModuleCat.range_eq_top_of_epi _)]
   -- both sides are the range of the inclusion of the sublevel complex in homology; they differ
   -- only in how its source and target are written, as `(B.sublevelFunctor …).obj (a q)` and
   -- `(Functor.const _).obj (B.chainComplex …)` on the right, which unfold to the sublevel complex
   -- and the Bott complex
-  · rfl
-  -- the identification of the homology of the regraded sublevel complex is an isomorphism
-  · exact LinearMap.range_eq_top.2 ((ModuleCat.epi_iff_surjective _).1 (by infer_instance))
+  rfl
 
 /-- **Cycles on a sublevel represent classes of its filtration piece.** The class of a cycle of
 total degree `n` vanishing on every component of value above `b` lies in `F_b H_n`. -/
@@ -210,19 +205,15 @@ theorem moduleCatKerHomologyClass_mem_homologyFiltration {n m : ℤ}
     fun _ _ hC hD ↦ B.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v hv hC hD
   let y : (B.chainComplexOn _ hp hboundary hpushforward).X n := ⟨_, hy⟩
   have hιy : ((B.chainComplexOnι _ hp hboundary hpushforward hlow).f n).hom y = z :=
-    Subtype.ext ((congrArg Subtype.val
-      (B.chainComplexOnι_f_apply _ hp hboundary hpushforward hlow n y)).trans
-        (Submodule.coe_inclusion _ _))
+    Subtype.ext (B.chainComplexOnι_f_apply_val _ hp hboundary hpushforward hlow n y)
   -- it is a cycle there, since the inclusion commutes with the differentials and is injective
   have hdy : ((B.chainComplexOn _ hp hboundary hpushforward).d n m).hom y = 0 := by
     have h := congrArg (fun g ↦ g.hom y)
       ((B.chainComplexOnι _ hp hboundary hpushforward hlow).comm n m)
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
-    rw [hιy, LinearMap.mem_ker.1 z.property] at h
-    have e := congrArg Subtype.val (B.chainComplexOnι_f_apply _ hp hboundary hpushforward hlow m
-      (((B.chainComplexOn _ hp hboundary hpushforward).d n m).hom y))
-    exact Subtype.ext ((e.trans (Submodule.coe_inclusion _ _)).symm.trans
-      (congrArg Subtype.val h).symm)
+    rw [hιy, LinearMap.mem_ker.1 z.property,
+      ← map_zero ((B.chainComplexOnι _ hp hboundary hpushforward hlow).f m).hom] at h
+    exact (ModuleCat.mono_iff_injective _).1 inferInstance h.symm
   refine (Cocone.mem_homologyFiltration_iff (s := B.sublevelCocone v hv hboundary hpushforward)).2
     ⟨(B.chainComplexOn _ hp hboundary hpushforward).moduleCatKerHomologyClass hm
       ⟨y, LinearMap.mem_ker.2 hdy⟩, ?_⟩
@@ -245,9 +236,8 @@ theorem mem_homologyFiltration_sublevelCocone_iff {n m : ℤ}
     b).moduleCatKerHomologyClass_surjective hm τ
   refine ⟨_, (homologyMap_moduleCatKerHomologyClass hm _ w).symm, fun C hC ↦ ?_⟩
   -- the inclusion does not change the chain, which vanishes off the sublevel
-  have hw := congrArg Subtype.val (B.chainComplexOnι_f_apply _ _ hboundary hpushforward
-    (fun _ _ hC hD ↦ B.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v hv hC hD) n w.val)
-  exact (congrFun (hw.trans (Submodule.coe_inclusion _ _)) C).trans
+  exact (congrFun (B.chainComplexOnι_f_apply_val _ _ hboundary hpushforward
+    (fun _ _ hC hD ↦ B.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v hv hC hD) n w.val) C).trans
     (B.apply_eq_zero_of_mem_restrict_totalDegree _ _ w.val.property (not_le.2 hC))
 
 /-- **Above all values the filtration is everything**: every class is represented on the

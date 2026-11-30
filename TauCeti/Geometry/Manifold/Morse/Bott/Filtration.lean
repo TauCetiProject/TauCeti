@@ -539,6 +539,13 @@ theorem chainComplexOnι_f_apply (hlow : ∀ C D, p C → ¬p D → B.pushforwar
       Submodule.inclusion (B.restrict_totalDegree_le_totalDegree p hp k) x :=
   (rfl)
 
+/-- The inclusion of a lower set into the Bott complex does not change the underlying chain. -/
+theorem chainComplexOnι_f_apply_val (hlow : ∀ C D, p C → ¬p D → B.pushforward C D = 0) (k : ℤ)
+    (x : (B.restrict p hp).totalDegree (restrictGrading p S) k) :
+    (((B.chainComplexOnι p hp hboundary hpushforward hlow).f k).hom x :
+        B.totalDegree S k).val = x.val :=
+  (rfl)
+
 instance mono_chainComplexOnι (hlow : ∀ C D, p C → ¬p D → B.pushforward C D = 0) :
     Mono (B.chainComplexOnι p hp hboundary hpushforward hlow) :=
   mono_of_mono_f _ fun k ↦ (ModuleCat.mono_iff_injective _).2
