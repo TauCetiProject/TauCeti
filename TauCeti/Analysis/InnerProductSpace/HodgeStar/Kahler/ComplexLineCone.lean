@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.PositiveCone
+import TauCeti.Analysis.InnerProductSpace.InfDist
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
@@ -221,26 +222,13 @@ theorem inner_nonneg_of_mem_complexLineCone {Ω κ : ⋀[ℝ]^2 V}
   exact Finset.sum_nonneg fun i _ ↦ hΩ (v i)
 
 /-- **Pairing with a form nonnegative on complex lines, away from the cone**: if
-`Ω(v, J v) ≥ 0` for every `v`, then `⟪Ω, η⟫ ≥ -‖Ω‖ dist(η, cone)` for every two-vector `η`. -/
+`Ω(v, J v) ≥ 0` for every `v`, then `⟪Ω, η⟫ ≥ -‖Ω‖ dist(η, cone)` for every two-vector `η`.
+This is `TauCeti.sub_mul_infDist_le_inner` for the cone of complex lines. -/
 theorem neg_mul_infDist_complexLineCone_le_inner {Ω : ⋀[ℝ]^2 V}
     (hΩ : ∀ v, 0 ≤ ⟪Ω, ιMulti ℝ 2 ![v, J v]⟫) (η : ⋀[ℝ]^2 V) :
     -(‖Ω‖ * infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V))) ≤ ⟪Ω, η⟫ := by
-  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-  -- Compare with an element `κ` of the cone at distance less than `dist(η, cone) + δ`, where
-  -- `‖Ω‖ δ < ε`.
-  set δ := ε / (‖Ω‖ + 1)
-  have hδ : ‖Ω‖ * δ < ε := by
-    rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-    nlinarith [norm_nonneg Ω]
-  obtain ⟨κ, hκ, hd⟩ := (infDist_lt_iff ⟨0, zero_mem J.complexLineCone⟩).1
-    (lt_add_of_pos_right (infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V)))
-      (show 0 < δ by positivity))
-  rw [dist_eq_norm] at hd
-  have h₀ := inner_nonneg_of_mem_complexLineCone hΩ hκ
-  have h₁ := (abs_le.1 (abs_real_inner_le_norm Ω (η - κ))).1
-  have h₂ := mul_le_mul_of_nonneg_left hd.le (norm_nonneg Ω)
-  rw [inner_sub_right] at h₁
-  nlinarith
+  simpa using sub_mul_infDist_le_inner ⟨0, zero_mem J.complexLineCone⟩
+    (fun _ hκ ↦ inner_nonneg_of_mem_complexLineCone hΩ hκ) η
 
 /-- **A taming form controls the norm on the cone of complex lines**: if `Ω(v, J v) ≥ c₀ ‖v‖²`
 with `c₀ ≥ 0` and `‖J v‖ ≤ K ‖v‖` for every `v`, then `c₀ ‖κ‖ ≤ K ⟪Ω, κ⟫` for every `κ` in the
