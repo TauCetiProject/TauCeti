@@ -32,6 +32,8 @@ with `AddEquiv.toMultiplicative` and `MulAutMultiplicative` respectively.
 * `TauCeti.FreeGroup.elementaryNielsenSubgroup_eq_top_of_unique`: in rank one the elementary
   Nielsen subgroup is the whole automorphism group.
 * `TauCeti.FreeGroup.card_mulAut_of_unique`: the automorphism group has two elements.
+* `TauCeti.FreeGroup.mulEquivIntOfUnique_of`: `FreeGroup.mulEquivIntOfUnique` sends the basis
+  element to `ofAdd 1`.
 -/
 
 public section
@@ -42,15 +44,20 @@ open _root_.FreeGroup
 
 variable {α : Type*} [Unique α]
 
+/-- The isomorphism `FreeGroup.mulEquivIntOfUnique` sends the basis element to the generator
+`ofAdd 1` of `Multiplicative ℤ`. -/
+@[simp]
+theorem mulEquivIntOfUnique_of (a : α) : mulEquivIntOfUnique (of a) = .ofAdd 1 := by
+  simp [mulEquivIntOfUnique, equivIntOfUnique]
+
 /-- **Automorphisms of `F₁`.** Every automorphism of the free group on a one-element type is the
 identity or the inversion of the basis element. -/
 theorem eq_one_or_eq_invertAut_of_unique [DecidableEq α] (φ : MulAut (FreeGroup α)) :
     φ = 1 ∨ φ = invertAut default := by
-  have hx : mulEquivIntOfUnique (of (default : α)) = .ofAdd 1 := by
-    simp [mulEquivIntOfUnique, equivIntOfUnique]
+  have hx := mulEquivIntOfUnique_of (default : α)
   let f := AddEquiv.toMultiplicative.symm (MulAut.congr (mulEquivIntOfUnique (α := α)) φ)
   have key : mulEquivIntOfUnique (φ (of default)) = .ofAdd (f 1) := by
-    simp [f, ← hx]
+    simp [f, ← hx, -mulEquivIntOfUnique_of]
   rcases Int.addEquiv_eq_refl_or_neg f with h | h <;> rw [h] at key
   · refine Or.inl ?_
     ext a
