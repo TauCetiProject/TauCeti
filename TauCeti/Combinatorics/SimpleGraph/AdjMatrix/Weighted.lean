@@ -11,7 +11,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
-import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
