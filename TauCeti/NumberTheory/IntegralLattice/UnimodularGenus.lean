@@ -53,8 +53,8 @@ theorem sameGenus_iff_of_isUnimodular (hLu : L.IsUnimodular) (hMu : M.IsUnimodul
   have : L.IsNondegenerate := ⟨hLu.nondegenerate⟩
   have : M.IsNondegenerate := ⟨hMu.nondegenerate⟩
   -- Read off the positive and negative indices from the signature equality.
-  have hpos : L.sigPos = M.sigPos := sigPos_eq_of_signature_eq hsig
-  have hneg : L.sigNeg = M.sigNeg := sigNeg_eq_of_signature_eq hsig
+  have hpos : L.sigPos = M.sigPos := congrArg Prod.fst hsig
+  have hneg : L.sigNeg = M.sigNeg := congrArg (·.2.2) hsig
   -- Both determinants are `(-1) ^ n₋`, since both discriminants are `1`.
   have hdet : L.determinant = M.determinant :=
     determinant_eq_of_signature_eq_of_discriminant_eq hsig

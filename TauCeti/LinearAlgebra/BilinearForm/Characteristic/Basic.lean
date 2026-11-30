@@ -19,14 +19,13 @@ Let `B` be a symmetric bilinear form over a commutative ring `R`. A vector `w` i
 *characteristic* for `B` when `B w x ≡ B x x` modulo `2` for every `x`.
 
 Suppose that `c ^ 2 ≡ c` modulo `2` for every `c : R`, as for `ℤ` and `ℤ_[2]`. Then
-`x ↦ B x x` is linear modulo `2`, so a symmetric form on a free module has a characteristic vector
-whenever the form is perfect (`LinearMap.BilinForm.IsSymm.exists_isCharacteristic`). For a perfect
-form, any two characteristic vectors differ by twice a vector, and therefore their self-pairings
-agree modulo `8`. If `b` is an orthogonal basis, then `∑ i, b i` is characteristic, and its
-self-pairing is the trace `∑ i, B (b i) (b i)` of the diagonal Gram matrix. Consequently that trace
-modulo `8` is an isometry invariant of a perfect symmetric form with an orthogonal basis. Over
-`ℤ_[2]` these are the odd unimodular forms, and the invariant is their *oddity*, one of the entries
-of the Conway–Sloane `2`-adic symbol.
+`x ↦ B x x` is linear modulo `2`. For a perfect form on a free module, any two characteristic
+vectors differ by twice a vector, and therefore their self-pairings agree modulo `8`. If `b` is
+an orthogonal basis, then `∑ i, b i` is characteristic, and its self-pairing is the trace
+`∑ i, B (b i) (b i)` of the diagonal Gram matrix. Consequently that trace modulo `8` is an
+isometry invariant of a perfect symmetric form with an orthogonal basis. Over `ℤ_[2]` these are the
+odd unimodular forms, and the invariant is their *oddity*, one of the entries of the Conway–Sloane
+`2`-adic symbol.
 
 ## Main definitions
 
@@ -34,8 +33,6 @@ of the Conway–Sloane `2`-adic symbol.
 
 ## Main results
 
-* `LinearMap.BilinForm.IsSymm.exists_isCharacteristic`: a perfect symmetric form on a free module
-  has a characteristic vector.
 * `LinearMap.BilinForm.Equivalent.forall_two_dvd_apply_self_iff`: isometric forms are even
   together.
 * `LinearMap.BilinForm.IsCharacteristic.isCharacteristic_iff_exists_eq_add_two_smul`: the
@@ -173,15 +170,6 @@ theorem IsSymm.isCharacteristic_iff_forall_basis (hB : B.IsSymm)
       ring
     rw [hcx]
     exact dvd_sub (dvd_mul_of_dvd_right hx _) (dvd_mul_of_dvd_left (h2 c) _)
-
-/-- **Existence of characteristic vectors.** If `c ^ 2 ≡ c` modulo `2` for every `c : R`, then a
-perfect symmetric form on a free module has a characteristic vector. -/
-theorem IsSymm.exists_isCharacteristic [Free R M] [B.IsPerfPair] (hB : B.IsSymm)
-    (h2 : ∀ c : R, (2 : R) ∣ c ^ 2 - c) : ∃ w, B.IsCharacteristic w := by
-  let b := Free.chooseBasis R M
-  let φ : Dual R M := b.constr R fun i ↦ B (b i) (b i)
-  refine ⟨B.toPerfPair.symm φ, (hB.isCharacteristic_iff_forall_basis h2 b).2 fun i ↦ ?_⟩
-  simp [φ]
 
 /-- **Two characteristic vectors differ by twice a vector** when the form is perfect and the
 module is free. -/

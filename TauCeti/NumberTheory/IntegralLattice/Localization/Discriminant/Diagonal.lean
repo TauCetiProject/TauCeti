@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Bilinear
 import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Form
 import TauCeti.NumberTheory.Padics.RatCast
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.NumberTheory.Padics.Unit.Squares
+import TauCeti.NumberTheory.Padics.Squares
 
 /-!
 # The `p`-primary discriminant form from a diagonal Jordan form

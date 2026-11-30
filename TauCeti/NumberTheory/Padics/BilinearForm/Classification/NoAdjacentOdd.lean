@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Existence
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Parity
@@ -172,11 +173,11 @@ private theorem IsJordanSplitting.equivalent_restrict_of_isSquare_five_mul
   have h2 : (2 : ℤ_[2]) ∈ nonZeroDivisors ℤ_[2] := mem_nonZeroDivisors_of_ne_zero two_ne_zero
   have := h''.free k
   have := h''.finite k
-  obtain ⟨C'', hC'', hC''p⟩ := isModular_def.mp (h''.isModular k)
+  obtain ⟨C'', hC'', _⟩ := isModular_def.mp (h''.isModular k)
   have hC''s : C''.IsSymm := (IsSMulRegular.of_ne_zero
     (pow_ne_zero k (two_ne_zero : (2 : ℤ_[2]) ≠ 0))).isSymm_smul_iff.mp
       (hC'' ▸ hB'.restrict (N'' k))
-  obtain ⟨w'', hw''⟩ := hC''s.exists_isCharacteristic PadicInt.two_dvd_sq_sub_self
+  obtain ⟨w'', hw''⟩ := hC''s.exists_isCharacteristic_of_finite PadicInt.two_dvd_sq_sub_self
   -- Bases of `N' k` and `N'' k` of the same size `n`.
   set n := Fintype.card ι'
   have hfr : finrank ℤ_[2] (N'' k) = n :=
@@ -533,13 +534,14 @@ theorem IsJordanSplitting.equivalent_iff_of_forall_even_or_even [Module.Finite �
     | zero => exact ⟨N', h', fun i hi ↦ absurd hi (Nat.not_lt_zero i)⟩
     | succ k ih =>
       obtain ⟨N'', h'', hlow⟩ := ih
-      choose C'' hC'' hC''p using fun i ↦ isModular_def.mp (h''.isModular i)
+      choose C'' hC'' _ using fun i ↦ isModular_def.mp (h''.isModular i)
       choose w'' hw'' using fun i ↦ by
         have := h''.free i
-        have := hC''p i
+        have := h''.finite i
         exact ((IsSMulRegular.of_ne_zero
           (pow_ne_zero i (two_ne_zero : (2 : ℤ_[2]) ≠ 0))).isSymm_smul_iff.mp
-          (hC'' i ▸ hB'.restrict (N'' i))).exists_isCharacteristic PadicInt.two_dvd_sq_sub_self
+          (hC'' i ▸ hB'.restrict (N'' i))).exists_isCharacteristic_of_finite
+          PadicInt.two_dvd_sq_sub_self
       let (i : ℕ) := h''.free i
       let (i : ℕ) := h''.finite i
       let d'' (i : ℕ) := Module.finBasis ℤ_[2] (N'' i)

@@ -111,7 +111,8 @@ theorem sameGenus_iff_discriminantBilinear_of_odd_discriminant
     ⟨L.finrank_eq_of_signature_eq hsig, heven,
       determinant_eq_of_signature_eq_of_discriminant_eq hsig hdisc ▸ IsSquare.mul_self _,
       integralNorm_modEq_eight_of_odd_discriminant hL
-        (by rw [sigPos_eq_of_signature_eq hsig, sigNeg_eq_of_signature_eq hsig]) e hw hw'⟩
+        (by rw [show L.sigPos = M.sigPos from congrArg Prod.fst hsig,
+          show L.sigNeg = M.sigNeg from congrArg (·.2.2) hsig]) e hw hw'⟩
 
 /-- **The genus of even lattices of odd discriminant (Nikulin, Corollary 1.9.4, odd-discriminant
 case).** Let `L` and `M` be even nondegenerate integral lattices with `L.discriminant` odd. Then

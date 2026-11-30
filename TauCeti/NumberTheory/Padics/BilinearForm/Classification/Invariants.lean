@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Existence
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Parity
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -140,15 +141,17 @@ variable [Module.Free ℤ_[2] M] [Module.Finite ℤ_[2] M]
 dyadic Jordan splitting. -/
 noncomputable def IsJordanSplitting.constituentCharVec (h : B.IsJordanSplitting 2 N)
     (hB : B.IsSymm) (i : ℕ) : N i :=
-  have := h.free i; have := h.isPerfPair_constituentForm i
-  ((h.isSymm_constituentForm hB i).exists_isCharacteristic PadicInt.two_dvd_sq_sub_self).choose
+  have := h.free i; have := h.finite i
+  ((h.isSymm_constituentForm hB i).exists_isCharacteristic_of_finite
+    PadicInt.two_dvd_sq_sub_self).choose
 
 /-- `h.constituentCharVec hB i` is characteristic for `h.constituentForm i`. -/
 theorem IsJordanSplitting.isCharacteristic_constituentCharVec (h : B.IsJordanSplitting 2 N)
     (hB : B.IsSymm) (i : ℕ) :
     (h.constituentForm i).IsCharacteristic (h.constituentCharVec hB i) :=
-  have := h.free i; have := h.isPerfPair_constituentForm i
-  ((h.isSymm_constituentForm hB i).exists_isCharacteristic PadicInt.two_dvd_sq_sub_self).choose_spec
+  have := h.free i; have := h.finite i
+  ((h.isSymm_constituentForm hB i).exists_isCharacteristic_of_finite
+    PadicInt.two_dvd_sq_sub_self).choose_spec
 
 /-- The sign `χ₈(det C i) ∈ {1, -1}` of the `i`-th constituent of a dyadic Jordan splitting,
 where `C i` is the unimodular rescaling of `B` on `N i`.

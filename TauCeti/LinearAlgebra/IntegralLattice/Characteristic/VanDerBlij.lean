@@ -250,7 +250,8 @@ theorem gaussSign_evenSublattice_eq_sigPos_sub_sigNeg [L.IsNondegenerate] :
   have hm := L.evenSublattice.gaussSign_discriminantQuadraticModule_eq_sigPos_sub_sigNeg
     L.isEven_evenSublattice
   have hs := L.evenSublattice_signature
-  rwa [sigPos_eq_of_signature_eq hs, sigNeg_eq_of_signature_eq hs] at hm
+  rwa [show L.evenSublattice.sigPos = L.sigPos from congrArg Prod.fst hs,
+    show L.evenSublattice.sigNeg = L.sigNeg from congrArg (·.2.2) hs] at hm
 
 /-- The Gauss-sum invariant of the discriminant quadratic module of `L.evenSublattice` splits as
 a sum over `2` and the prime factors of `L.discriminant`. -/
