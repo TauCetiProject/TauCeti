@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Ergodic.Bernoulli.Block
 import TauCeti.MeasureTheory.Constructions.FullShift.Shift
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Checks for block Bernoulli measures
@@ -17,7 +18,9 @@ phase-randomised block measure `β_s` (`infinitePi_bernoulli_real_apply_zero_one
 (`infinitePi_bernoulli_real_apply_zero_one_half`, `phaseBlockBernoulli_real_apply_zero_one_half`),
 and they agree only at `s ∈ {0, 1}` (`sq_eq_add_sq_div_two_iff`), so for `0 < s < 1` the two
 ergodic shift-invariant measures of density `s` are distinct
-(`phaseBlockBernoulli_ne_infinitePi_bernoulli`).
+(`phaseBlockBernoulli_ne_infinitePi_bernoulli`). This is the edge-slope example of S. Sheffield,
+*Random surfaces* (2005), Theorem 9.5.1, and R. Kenyon, *Lectures on dimers* (2009), Exercise 13;
+see the references of `TauCeti.Probability.Ergodic.Bernoulli.Block`.
 -/
 
 public section
@@ -26,22 +29,7 @@ open MeasureTheory Set SymbolicDynamics.FullShift ProbabilityTheory unitInterval
 
 namespace TauCeti.Examples.BlockBernoulli
 
-/-- Under a Bernoulli measure, two distinct coordinates are independent. -/
-theorem infinitePi_const_real_and {A : Type*} [MeasurableSpace A] (p : Measure A)
-    [IsProbabilityMeasure p] {i j : ℤ} (hij : i ≠ j) {a b : Set A} (ha : MeasurableSet a)
-    (hb : MeasurableSet b) :
-    (Measure.infinitePi fun _ : ℤ => p).real {ε | ε i ∈ a ∧ ε j ∈ b} = p.real a * p.real b := by
-  classical
-  have hset : {ε : ℤ → A | ε i ∈ a ∧ ε j ∈ b} =
-      Set.pi (({i, j} : Finset ℤ) : Set ℤ) fun k => if k = i then a else b := by
-    ext ε
-    simp [hij.symm]
-  rw [hset, measureReal_def, Measure.infinitePi_pi (X := fun _ : ℤ => A) (μ := fun _ => p)
-    fun k _ => by split_ifs <;> assumption,
-    Finset.prod_pair hij]
-  simp [hij.symm, ENNReal.toReal_mul, measureReal_def]
-
-theorem measurableSet_setOf_and (i j : ℤ) :
+private theorem measurableSet_setOf_and (i j : ℤ) :
     MeasurableSet {ε : ℤ → Bool | ε i = true ∧ ε j = true} :=
   (measurableSet_eq_fun (measurable_pi_apply i) measurable_const).inter
     (measurableSet_eq_fun (measurable_pi_apply j) measurable_const)
@@ -52,8 +40,8 @@ variable (s : I)
 theorem infinitePi_bernoulli_real_apply_zero_one :
     (Measure.infinitePi fun _ : ℤ => Ber(true, false, s)).real {ε | ε 0 = true ∧ ε 1 = true} =
       (s : ℝ) ^ 2 := by
-  have h := infinitePi_const_real_and (Ber(true, false, s)) (i := 0) (j := 1) (by decide)
-    (MeasurableSet.of_discrete (s := {true})) (MeasurableSet.of_discrete (s := {true}))
+  have h := infinitePi_real_setOf_mem_and_mem (fun _ : ℤ => Ber(true, false, s)) (i := 0) (j := 1)
+    (by decide) (MeasurableSet.of_discrete (s := {true})) (MeasurableSet.of_discrete (s := {true}))
   simp only [mem_singleton_iff] at h
   rw [h]
   simp [sq]
@@ -62,51 +50,42 @@ theorem infinitePi_bernoulli_real_apply_zero_one :
 block. -/
 theorem blockBernoulli_real_apply_zero_one :
     (blockBernoulli s).real {ε | ε 0 = true ∧ ε 1 = true} = s := by
-  have hpre : interleavePairs ⁻¹' {ε : ℤ → Bool | ε 0 = true ∧ ε 1 = true} =
-      (fun p : ℤ → Bool × Bool => p 0) ⁻¹' {q | q.1 = true ∧ q.2 = true} := by
-    ext p
-    have h1 := interleavePairs_two_mul_add_one p 0
-    have h0 := interleavePairs_two_mul p 0
-    simp only [mul_zero, zero_add] at h0 h1
-    simp [h0, h1]
-  rw [blockBernoulli_def,
-    map_measureReal_apply measurable_interleavePairs (measurableSet_setOf_and 0 1),
-    hpre,
-    infinitePi_const_real_preimage_eval _ _ MeasurableSet.of_discrete, pairBernoulli_def,
-    bernoulliMeasure_real_apply_of_mem_of_notMem _ MeasurableSet.of_discrete (by simp) (by simp)]
-
-/-- Under `σ_*β`, `{ε 0 = ε 1 = 1}` has mass `s²`: positions `-1` and `0` lie in different
-blocks. -/
-theorem map_blockBernoulli_real_apply_zero_one :
-    ((blockBernoulli s).map (shift (-1))).real {ε | ε 0 = true ∧ ε 1 = true} = (s : ℝ) ^ 2 := by
-  have hpre : shift (-1) ⁻¹' {ε : ℤ → Bool | ε 0 = true ∧ ε 1 = true} =
-      {ε | ε (-1) = true ∧ ε 0 = true} := by
+  have hpre : {ε : ℤ → Bool | ε 0 = true ∧ ε 1 = true} =
+      (fun ε : ℤ → Bool => (ε (2 * 0), ε (2 * 0 + 1))) ⁻¹' {(true, true)} := by
     ext ε
     simp
-  have hpre' : interleavePairs ⁻¹' {ε : ℤ → Bool | ε (-1) = true ∧ ε 0 = true} =
+  rw [hpre, (measurePreserving_block_blockBernoulli s 0).measureReal_preimage
+    (MeasurableSet.of_discrete).nullMeasurableSet, pairBernoulli_def,
+    bernoulliMeasure_real_apply_of_mem_of_notMem _ MeasurableSet.of_discrete (by simp) (by simp)]
+
+/-- Under `β`, `{ε (-1) = ε 0 = 1}` has mass `s²`: positions `-1` and `0` lie in different
+blocks. -/
+theorem blockBernoulli_real_apply_neg_one_zero :
+    (blockBernoulli s).real {ε | ε (-1) = true ∧ ε 0 = true} = (s : ℝ) ^ 2 := by
+  have hpre : interleavePairs ⁻¹' {ε : ℤ → Bool | ε (-1) = true ∧ ε 0 = true} =
       {p : ℤ → Bool × Bool | p (-1) ∈ {q | q.2 = true} ∧ p 0 ∈ {q | q.1 = true}} := by
     ext p
     have h1 := interleavePairs_two_mul_add_one p (-1)
     have h0 := interleavePairs_two_mul p 0
     norm_num at h0 h1
     simp [h0, h1]
-  rw [map_measureReal_apply (measurable_shift _) (measurableSet_setOf_and 0 1), hpre,
-    blockBernoulli_def,
-    map_measureReal_apply measurable_interleavePairs (measurableSet_setOf_and (-1) 0),
-    hpre',
-    infinitePi_const_real_and _ (by decide) MeasurableSet.of_discrete MeasurableSet.of_discrete,
-    pairBernoulli_def,
-    bernoulliMeasure_real_apply_of_mem_of_notMem _ MeasurableSet.of_discrete (by simp) (by simp),
-    bernoulliMeasure_real_apply_of_mem_of_notMem _ MeasurableSet.of_discrete (by simp) (by simp),
-    sq]
+  rw [blockBernoulli_def,
+    map_measureReal_apply measurable_interleavePairs (measurableSet_setOf_and (-1) 0), hpre,
+    infinitePi_real_setOf_mem_and_mem _ (by decide) MeasurableSet.of_discrete
+      MeasurableSet.of_discrete, pairBernoulli_def, sq]
+  congr 1 <;>
+    exact bernoulliMeasure_real_apply_of_mem_of_notMem _ MeasurableSet.of_discrete (by simp)
+      (by simp)
 
 /-- Under `β_s`, `{ε 0 = ε 1 = 1}` has mass `(s + s²)/2`. -/
 theorem phaseBlockBernoulli_real_apply_zero_one :
     (phaseBlockBernoulli s).real {ε | ε 0 = true ∧ ε 1 = true} = (s + (s : ℝ) ^ 2) / 2 := by
-  rw [phaseBlockBernoulli_def, measureReal_ennreal_smul_apply, measureReal_add_apply,
-    blockBernoulli_real_apply_zero_one, map_blockBernoulli_real_apply_zero_one]
-  simp only [ENNReal.toReal_inv, ENNReal.toReal_ofNat]
-  ring
+  have hσ : shift (-1) ⁻¹' {ε : ℤ → Bool | ε 0 = true ∧ ε 1 = true} =
+      {ε | ε (-1) = true ∧ ε 0 = true} := by
+    ext ε
+    simp
+  rw [phaseBlockBernoulli_real_apply s (measurableSet_setOf_and 0 1), hσ,
+    blockBernoulli_real_apply_zero_one, blockBernoulli_real_apply_neg_one_zero]
 
 theorem infinitePi_bernoulli_real_apply_zero_one_half :
     (Measure.infinitePi fun _ : ℤ => Ber(true, false, ⟨1 / 2, by norm_num, by norm_num⟩)).real
