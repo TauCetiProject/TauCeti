@@ -180,6 +180,18 @@ private def normProjectorUnit (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) : O⟦X⟧ˣ →* O⟦X⟧ˣ :=
   (normProjectorHom σ hσ).toHomUnits
 
+private theorem coe_normProjectorUnit (σ : O ≃+* O)
+    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) :
+    (normProjectorUnit σ hσ f : O⟦X⟧) =
+      (AdicCompletion.ofAlgEquiv (Ideal.span {(p : O⟦X⟧)})).symm
+        (AdicCompletion.mkₐ (Ideal.span {(p : O⟦X⟧)}) (correctedNormCauchy σ hσ f)) :=
+  rfl
+
+private theorem correctedNormCauchy_val (σ : O ≃+* O)
+    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) (n : ℕ) :
+    (correctedNormCauchy σ hσ f).val n = (((correctedNorm p O σ)^[n]) f : O⟦X⟧) :=
+  rfl
+
 private theorem normProjectorUnit_sub_iterate (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) (n : ℕ) :
     (normProjectorUnit σ hσ f : O⟦X⟧) - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈
@@ -187,11 +199,8 @@ private theorem normProjectorUnit_sub_iterate (σ : O ≃+* O)
   let I : Ideal O⟦X⟧ := Ideal.span {(p : O⟦X⟧)}
   have hmod : (normProjectorUnit σ hσ f : O⟦X⟧) - (((correctedNorm p O σ)^[n + 1]) f : O⟦X⟧) ∈
       I ^ (n + 1) := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
-    change Ideal.Quotient.mk (I ^ (n + 1))
-        ((AdicCompletion.ofAlgEquiv I).symm (AdicCompletion.mkₐ I (correctedNormCauchy σ hσ f))) =
-      Ideal.Quotient.mk (I ^ (n + 1)) ((correctedNormCauchy σ hσ f).val (n + 1))
-    rw [AdicCompletion.mk_ofAlgEquiv_symm, AdicCompletion.evalₐ_mkₐ]
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero, coe_normProjectorUnit,
+      AdicCompletion.mk_ofAlgEquiv_symm, AdicCompletion.evalₐ_mkₐ, correctedNormCauchy_val]
   simpa only [sub_add_sub_cancel] using
     add_mem hmod (iterate_correctedNorm_succ_sub_mem_span_pow σ hσ f n)
 

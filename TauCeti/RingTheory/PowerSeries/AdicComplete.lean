@@ -190,6 +190,9 @@ private noncomputable def coeffProdEquiv (ι : Type*) : (ι → R⟦X⟧) ≃ₗ
   left_inv _ := funext fun _ ↦ ext fun n ↦ coeff_mk n _
   right_inv _ := funext fun ⟨_, n⟩ ↦ coeff_mk n _
 
+private theorem coeffProdEquiv_apply {ι : Type*} (a : ι → R⟦X⟧) (x : ι × ℕ) :
+    coeffProdEquiv R ι a x = coeff x.2 (a x.1) := rfl
+
 /-- The coefficientwise `I`-adic filtration on `ι → R⟦X⟧`: the `m`-th step consists of families
 whose power series coefficients all lie in `I ^ m`. -/
 noncomputable def coeffIdealFiltration (ι : Type*) (m : ℕ) : Submodule R (ι → R⟦X⟧) :=
@@ -200,9 +203,8 @@ noncomputable def coeffIdealFiltration (ι : Type*) (m : ℕ) : Submodule R (ι 
 @[simp]
 theorem mem_coeffIdealFiltration {ι : Type*} {m : ℕ} {a : ι → R⟦X⟧} :
     a ∈ coeffIdealFiltration I ι m ↔ ∀ (i : ι) (n : ℕ), coeff n (a i) ∈ I ^ m := by
-  simp only [coeffIdealFiltration, Submodule.mem_comap, Submodule.mem_pi, Set.mem_univ,
-    forall_true_left, Prod.forall]
-  rfl
+  simp only [coeffIdealFiltration, Submodule.mem_comap, LinearEquiv.coe_coe,
+    coeffProdEquiv_apply, Submodule.mem_pi, Set.mem_univ, forall_true_left, Prod.forall]
 
 /-- The zeroth step of `coeffIdealFiltration I ι` is the whole module `⊤`. -/
 @[simp]

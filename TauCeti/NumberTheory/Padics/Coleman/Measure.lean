@@ -35,7 +35,7 @@ to:
 * `TauCeti.IwasawaAveraging.rootTranslation_frobeniusSubst`: `p`-th root translations fix power
   series in the image of `Φ`.
 * `IsPrimitiveRoot.sum_rootTranslation_eq_map_frobeniusSubst_trace`,
-  `IsPrimitiveRoot.prod_rootTranslation`,
+  `IsPrimitiveRoot.prod_rootTranslation_eq_map_frobeniusSubst_norm`,
   `IsPrimitiveRoot.map_frobeniusSubst_eq_prod_rootTranslation_iff`: `rootTranslation`
   specializations of the trace identity, norm product formula, and norm uniqueness characterization.
 
@@ -133,7 +133,8 @@ theorem sum_rootTranslation_eq_map_frobeniusSubst_trace (hζ : IsPrimitiveRoot �
     (PadicComplex.isTopologicallyNilpotent_sub_one p ζ hζ.pow_eq_one) (integralCoefficientMap p) F
 
 /-- **Root-translation product equals `Φ(N(F))`** on `ℤ_[p]⟦X⟧` (RJW, Lemmas 10.8–10.11). -/
-theorem prod_rootTranslation (hζ : IsPrimitiveRoot ζ p) (F : ℤ_[p]⟦X⟧) :
+theorem prod_rootTranslation_eq_map_frobeniusSubst_norm (hζ : IsPrimitiveRoot ζ p)
+    (F : ℤ_[p]⟦X⟧) :
     ∏ i : Fin p, rootTranslation p ζ hζ.pow_eq_one (i : ℕ) F =
       PowerSeries.map (integralCoefficientMap p)
         (frobeniusSubst ℤ_[p] p (Coleman.norm p ℤ_[p] F)) := by

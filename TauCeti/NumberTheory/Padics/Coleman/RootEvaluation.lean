@@ -89,7 +89,9 @@ private theorem trace_and_norm_eval₂_map
       (∏ i : Fin p, eval₂ C (C (ζ ^ (i : ℕ)) * (1 + X) - 1) (PowerSeries.map ρ F) =
         PowerSeries.map ρ (frobeniusSubst O p (norm p O F))) := by
   have : Nontrivial O := ρ.domain_nontrivial
+  -- 1. Set up the base-change algebra along `ψ = (map ρ) ∘ Φ` and the `AdjoinRoot` equivalence `e`.
   let ψ : O⟦X⟧ →+* S⟦X⟧ := (PowerSeries.map ρ).comp (frobeniusSubst O p).toRingHom
+  have hψ (x : O⟦X⟧) : ψ x = PowerSeries.map ρ (frobeniusSubst O p x) := rfl
   let : Algebra O⟦X⟧ S⟦X⟧ := ψ.toAlgebra
   let g : Polynomial O⟦X⟧ := Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧)
   have hg : g.Monic := Polynomial.monic_X_pow_sub_C _ (Fact.out : p.Prime).ne_zero
@@ -113,6 +115,7 @@ private theorem trace_and_norm_eval₂_map
   let : Module O⟦X⟧ O⟦X⟧ := (frobeniusAlgebra O p).toModule
   have : Module.Free O⟦X⟧ O⟦X⟧ := module_free_frobeniusAlgebra p
   have : Module.Finite O⟦X⟧ O⟦X⟧ := module_finite_frobeniusAlgebra p
+  -- 2. Construct the full set of `S⟦X⟧`-algebra sections `s i` sending `root ↦ ζ ^ i * (1 + X)`.
   let s (i : Fin p) : AdjoinRoot (g.map (algebraMap O⟦X⟧ S⟦X⟧)) →ₐ[S⟦X⟧] S⟦X⟧ :=
     AdjoinRoot.liftAlgHom (g.map (algebraMap O⟦X⟧ S⟦X⟧)) (AlgHom.id S⟦X⟧ S⟦X⟧)
       (C (ζ ^ (i : ℕ)) * (1 + X)) <| by
@@ -133,6 +136,7 @@ private theorem trace_and_norm_eval₂_map
       (fun i ↦ Polynomial.X - Polynomial.C (C (ζ ^ i) * (1 + X))) p]
     simpa only [g, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C,
       RingHom.algebraMap_toAlgebra, map_pow] using hprod
+  -- 3. Lift `F` along its Frobenius coordinates to `b` and check `e b = 1 ⊗ₜ F` and `s i b`.
   let b : AdjoinRoot (g.map (algebraMap O⟦X⟧ S⟦X⟧)) :=
     ∑ j : Fin p, AdjoinRoot.of (g.map (algebraMap O⟦X⟧ S⟦X⟧)) (ψ (frobeniusCoord O p j F)) *
       AdjoinRoot.root (g.map (algebraMap O⟦X⟧ S⟦X⟧)) ^ (j : ℕ)
@@ -168,19 +172,17 @@ private theorem trace_and_norm_eval₂_map
         AlgHom.id_apply, hs_root]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [eval₂Hom_map_frobeniusSubst_mul_pow hζ.pow_eq_one hζ_nil, Algebra.algebraMap_self_apply,
-      map_pow]
-    rfl
+      hψ, map_pow]
+  -- 4. Deduce the trace and norm identities from `hfull` by base change along `e` and `ψ`.
   constructor
   · have htr := hfull.trace_eq_sum b
     simp_rw [hsb] at htr
     rw [← htr, ← Algebra.trace_eq_of_algEquiv e, heb, TauCeti.Algebra.trace_baseChange_tmul,
-      trace_def, RingHom.algebraMap_toAlgebra]
-    dsimp only [ψ, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+      trace_def, RingHom.algebraMap_toAlgebra, hψ]
   · have hnm := hfull.norm_eq_prod b
     simp_rw [hsb] at hnm
     rw [← hnm, ← Algebra.norm_eq_of_algEquiv e, heb, TauCeti.Algebra.norm_baseChange_tmul,
-      norm_def, RingHom.algebraMap_toAlgebra]
-    dsimp only [ψ, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+      norm_def, RingHom.algebraMap_toAlgebra, hψ]
 
 /-- **Root-of-unity sum equals Frobenius of Coleman's trace** (Sharifi, Lemma 5.4.14; RJW,
 Lemma 10.8): for prime `p`, `(p)`-adically complete `O`, a homomorphism `ρ : O →+* S` into a

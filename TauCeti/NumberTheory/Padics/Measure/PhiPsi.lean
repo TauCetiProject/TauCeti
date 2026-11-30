@@ -55,7 +55,7 @@ norm.
 * `AbstractMeasure.amiceTransform_map_mulLeft_natCast`: pushforward along `x ↦ m x` is the
   substitution `T ↦ (1 + T) ^ m - 1` on Amice transforms.
 * `AbstractMeasure.amiceTransform_phiMeasure`: `A_(φ μ) = PowerSeries.frobeniusSubst R p A_μ`.
-* `TauCeti.psiSeries_phi`: series psi is a left inverse of Frobenius substitution.
+* `TauCeti.psiSeries_frobeniusSubst`: series psi is a left inverse of Frobenius substitution.
 * `AbstractMeasure.amiceTransform_unitRestriction`: the ambient unit-support projector is the series
   projector `F ↦ F - PowerSeries.frobeniusSubst ℤ_[p] p (psiSeries p F)`.
 * `AbstractMeasure.psiMeasure_phiMeasure`: `ψ (φ μ) = μ`.
@@ -360,14 +360,14 @@ theorem psiSeries_amiceTransform (μ : D(ℤ_[p], ℤ_[p])) :
 
 /-- Series psi is a left inverse of Frobenius substitution. -/
 @[simp]
-theorem psiSeries_phi (F : ℤ_[p]⟦X⟧) :
+theorem psiSeries_frobeniusSubst (F : ℤ_[p]⟦X⟧) :
     psiSeries p (frobeniusSubst ℤ_[p] p F) = F := by
   obtain ⟨μ, rfl⟩ := amiceTransformEquiv.surjective F
   rw [amiceTransformEquiv_apply, ← amiceTransform_phiMeasure,
     psiSeries_amiceTransform, psiMeasure_phiMeasure]
 
 /-- Frobenius after psi is the Amice transform of restriction to `pℤ_p`. -/
-theorem subst_psiSeries_amiceTransform (μ : D(ℤ_[p], ℤ_[p])) :
+theorem frobeniusSubst_psiSeries_amiceTransform (μ : D(ℤ_[p], ℤ_[p])) :
     frobeniusSubst ℤ_[p] p (psiSeries p μ.amiceTransform) =
       (restrictMultiples μ).amiceTransform := by
   rw [psiSeries_amiceTransform, ← amiceTransform_phiMeasure, phiMeasure_psiMeasure]
@@ -438,7 +438,7 @@ theorem amiceTransform_unitRestriction (μ : D(ℤ_[p], ℤ_[p])) :
     (unitRestriction μ).amiceTransform =
       μ.amiceTransform -
         frobeniusSubst ℤ_[p] p (TauCeti.psiSeries p μ.amiceTransform) := by
-  rw [TauCeti.subst_psiSeries_amiceTransform, unitRestriction_eq_sub, LinearMap.sub_apply,
+  rw [TauCeti.frobeniusSubst_psiSeries_amiceTransform, unitRestriction_eq_sub, LinearMap.sub_apply,
     LinearMap.id_apply, map_sub]
 
 end AbstractMeasure

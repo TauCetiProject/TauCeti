@@ -115,7 +115,7 @@ theorem continuous_psiSeries : Continuous (psiSeries p) := by
 
 /-- Frobenius after psi, the projector onto the multiples of `p`, is continuous for
 the coefficientwise p-adic topology. -/
-theorem continuous_subst_psiSeries :
+theorem continuous_frobeniusSubst_psiSeries :
     Continuous fun F : ℤ_[p]⟦X⟧ ↦ frobeniusSubst ℤ_[p] p (psiSeries p F) :=
   (PowerSeries.continuous_frobeniusSubst p).comp continuous_psiSeries
 

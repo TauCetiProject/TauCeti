@@ -14,9 +14,9 @@ For a primitive `p`-th root of unity `ζ ∈ 𝓞_ℂ_[p]`, an integral series `
 integral root average of `F : ℤ_[p]⟦X⟧`, meaning
 `(p : 𝓞_ℂ_[p]⟦X⟧) * map (integralCoefficientMap p) (frobeniusSubst ℤ_[p] p G)` equals
 `∑ i : Fin p, rootTranslation p ζ hζ.pow_eq_one i F`, if and only if `G = psiSeries p F`
-(`IsPrimitiveRoot.mul_map_subst_eq_sum_rootTranslation_iff`). Thus neither division by `p` in the
-receiving integer ring nor an inverse substitution is needed to characterize or recover
-`psiSeries`.
+(`IsPrimitiveRoot.mul_map_frobeniusSubst_eq_sum_rootTranslation_iff`). Thus neither division by
+`p` in the receiving integer ring nor an inverse substitution is needed to characterize or
+recover `psiSeries`.
 
 The root-average sum identity itself sits in `TauCeti.NumberTheory.Padics.Coleman.Measure` via
 `IsPrimitiveRoot.sum_rootTranslation_eq_map_frobeniusSubst_trace` together with
@@ -41,7 +41,7 @@ variable {p : ℕ} [Fact p.Prime] {ζ : 𝓞_ℂ_[p]}
 
 /-- A series descends the integral root average before Frobenius if and only if it is psi
 of the original series. This characterizes both the existence and uniqueness of descent. -/
-theorem mul_map_subst_eq_sum_rootTranslation_iff (hζ : IsPrimitiveRoot ζ p)
+theorem mul_map_frobeniusSubst_eq_sum_rootTranslation_iff (hζ : IsPrimitiveRoot ζ p)
     (F G : ℤ_[p]⟦X⟧) :
     (p : PowerSeries 𝓞_ℂ_[p]) * map (integralCoefficientMap p)
         (frobeniusSubst ℤ_[p] p G) =
@@ -63,7 +63,7 @@ example (hζ : IsPrimitiveRoot ζ p) (F : ℤ_[p]⟦X⟧) :
     ∃! G : ℤ_[p]⟦X⟧, (p : PowerSeries 𝓞_ℂ_[p]) * map (integralCoefficientMap p)
         (frobeniusSubst ℤ_[p] p G) =
       ∑ i : Fin p, rootTranslation p ζ hζ.pow_eq_one (i : ℕ) F := by
-  simp_rw [hζ.mul_map_subst_eq_sum_rootTranslation_iff]
+  simp_rw [hζ.mul_map_frobeniusSubst_eq_sum_rootTranslation_iff]
   exact existsUnique_eq
 
 -- The series `(1 + X)⁻¹` has coefficients `(-1)^n`, which do not tend to zero.

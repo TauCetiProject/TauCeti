@@ -55,7 +55,7 @@ namespace IsPrimitiveRoot
 
 /-- For every primitive `p`-th root in `ℂ_p`, the bounded psi projection of an integral
 rational series is its finite root average, expressed as rational functions. -/
-theorem mul_map_subst_psiSeries_eq_sum_div {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ p)
+theorem mul_map_frobeniusSubst_psiSeries_eq_sum_div {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ p)
     (P Q : Polynomial ℤ_[p]) (hQ : IsUnit (Q.coeff 0))
     (F : PowerSeries ℤ_[p]) (hF : (Q : PowerSeries ℤ_[p]) * F = P) :
     (p : FractionRing (PowerSeries ℂ_[p])) *

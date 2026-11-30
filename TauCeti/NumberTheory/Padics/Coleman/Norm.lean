@@ -103,17 +103,24 @@ def trace : O⟦X⟧ →ₗ[O] O⟦X⟧ :=
       inferInstance)
     (@Algebra.trace O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p))
 
+omit [Fact (Nat.Prime p)] [IsAdicComplete (Ideal.span {(p : O)}) O] in
+private theorem eval₂_ofId_X_pow_sub_C_one_add_X :
+    Polynomial.eval₂
+        (@AlgHom.toRingHom O⟦X⟧ O⟦X⟧ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p)
+          (@Algebra.ofId O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)))
+        (1 + X) (Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧)) = 0 := by
+  rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C,
+    @AlgHom.toRingHom_eq_coe O⟦X⟧ O⟦X⟧ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p),
+    RingHom.coe_coe, @Algebra.ofId_apply O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p),
+    algebraMap_frobeniusAlgebra_apply, frobeniusSubst_one_add_X, sub_self]
+
 private def adjoinRootLiftHom :
     @AlgHom O⟦X⟧ (AdjoinRoot (Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧))) O⟦X⟧
       _ _ _ _ (frobeniusAlgebra O p) :=
   @AdjoinRoot.liftAlgHom O⟦X⟧ O⟦X⟧ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p)
     (Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧))
     (@Algebra.ofId O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p))
-    (1 + X) <| by
-      rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C]
-      change (1 + X : O⟦X⟧) ^ p -
-        (@Algebra.ofId O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)) (1 + X) = 0
-      rw [Algebra.ofId_apply, algebraMap_frobeniusAlgebra_apply, frobeniusSubst_one_add_X, sub_self]
+    (1 + X) (eval₂_ofId_X_pow_sub_C_one_add_X p O)
 
 omit [Fact (Nat.Prime p)] [IsAdicComplete (Ideal.span {(p : O)}) O] in
 private theorem adjoinRootLiftHom_root :
@@ -122,13 +129,7 @@ private theorem adjoinRootLiftHom_root :
   @AdjoinRoot.liftAlgHom_root O⟦X⟧ O⟦X⟧ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p)
     (Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧))
     (@Algebra.ofId O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p))
-    (1 + X)
-    (by
-      rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C]
-      change (1 + X : O⟦X⟧) ^ p -
-        (@Algebra.ofId O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)) (1 + X) = 0
-      rw [Algebra.ofId_apply, algebraMap_frobeniusAlgebra_apply, frobeniusSubst_one_add_X,
-        sub_self])
+    (1 + X) (eval₂_ofId_X_pow_sub_C_one_add_X p O)
 
 /-- For nontrivial `O`, `AdjoinRoot (X ^ p - C (1 + X)) ≃ₐ[O⟦X⟧] O⟦X⟧` under
 `frobeniusAlgebra O p`, sending `AdjoinRoot.root` to `1 + X`. -/
@@ -200,11 +201,10 @@ omit [Fact (Nat.Prime p)] [IsAdicComplete (Ideal.span {(p : O)}) O] in
 @[simp]
 theorem trace_frobeniusSubst_mul (a f : O⟦X⟧) :
     trace p O (frobeniusSubst O p a * f) = a * trace p O f := by
-  rw [trace, LinearMap.restrictScalars_apply, ← frobeniusAlgebra_smul,
+  rw [trace_def, trace_def, ← frobeniusAlgebra_smul,
     @LinearMap.map_smul O⟦X⟧ O⟦X⟧ O⟦X⟧ _ _ _ (frobeniusAlgebra O p).toModule inferInstance
       (@Algebra.trace O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)) a f,
     smul_eq_mul]
-  rfl
 
 private theorem leftMulMatrix_eq_frobeniusCoord_mul (f : O⟦X⟧) (i j : Fin p) :
     leftMulMatrix p O f i j = frobeniusCoord O p i (f * (1 + X) ^ (j : ℕ)) := by
@@ -331,7 +331,7 @@ theorem trace_X : trace p O X = -(p : O⟦X⟧) := by
 /-- Coleman's norm of `Φ(a)` is `a ^ p`. -/
 @[simp]
 theorem norm_frobeniusSubst (a : O⟦X⟧) : norm p O (frobeniusSubst O p a) = a ^ p := by
-  rw [norm, ← algebraMap_frobeniusAlgebra_apply,
+  rw [norm_def, ← algebraMap_frobeniusAlgebra_apply,
     @Algebra.norm_algebraMap_of_basis O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p) (Fin p) _
       (frobeniusBasis O p) a,
     Fintype.card_fin]
@@ -350,7 +350,7 @@ theorem norm_C (c : O) : norm p O (C c) = C (c ^ p) := by
 `r ∈ O⟦X⟧` such that `N(1 + Φ(a) * f) = 1 + τ(f) * a + r * a ^ 2`. -/
 theorem norm_one_add_frobeniusSubst_mul (a f : O⟦X⟧) :
     ∃ r : O⟦X⟧, norm p O (1 + frobeniusSubst O p a * f) = 1 + trace p O f * a + r * a ^ 2 := by
-  simpa only [norm, trace, LinearMap.restrictScalars_apply, ← frobeniusAlgebra_smul] using
+  simpa only [norm_def, trace_def, ← frobeniusAlgebra_smul] using
     @Algebra.norm_one_add_smul O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)
       (module_free_frobeniusAlgebra p) (module_finite_frobeniusAlgebra p) a f
 
@@ -362,7 +362,7 @@ theorem norm_frobeniusSubst_sub_one_add_X (g : O⟦X⟧) :
   have harg : adjoinRootEquiv p O (AdjoinRoot.of P g - AdjoinRoot.root P) =
       frobeniusSubst O p g - (1 + X) := by
     rw [map_sub, adjoinRootEquiv_of, adjoinRootEquiv_root]
-  rw [← harg, norm,
+  rw [← harg, norm_def,
     @Algebra.norm_eq_of_algEquiv O⟦X⟧ (AdjoinRoot P) O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p)
       (adjoinRootEquiv p O),
     AdjoinRoot.norm_algebraMap_sub_root
