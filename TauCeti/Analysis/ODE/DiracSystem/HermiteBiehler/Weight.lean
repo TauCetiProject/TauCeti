@@ -49,9 +49,8 @@ private theorem hasDerivAt_inv_norm_sq_of_dirac {E : ℝ → ℂ} {r x : ℝ} {q
     push_cast
     field_simp
   have key : ⟪E r, -I * x * E r + q * conj (E r)⟫_ℝ = ‖E r‖ ^ 4 * (q / E r ^ 2).re := by
-    rw [real_inner_eq_re_inner, RCLike.inner_apply, RCLike.re_to_complex, hpair, add_re,
-      re_ofReal_mul, re_ofReal_mul]
-    simp
+    rw [real_inner_eq_re_inner, RCLike.inner_apply, hpair]
+    simp [-ofReal_pow]
   convert h.norm_sq.inv (pow_ne_zero _ (norm_ne_zero_iff.mpr hE)) using 1
   rw [key]
   field_simp
@@ -97,14 +96,12 @@ theorem inv_norm_sq_diracHermiteBiehlerDirichlet_sub_eq_integral
         (‖diracHermiteBiehlerDirichlet q s x‖ ^ 2)⁻¹ =
       ∫ r in s..t, -2 * (q r / diracHermiteBiehlerDirichlet q r x ^ 2).re := by
   have h := inv_norm_sq_diracHermiteBiehler_sub_eq_integral hq.neg hs ht x
-  rw [diracHermiteBiehler_neg_potential hq ht,
-    diracHermiteBiehler_neg_potential hq hs, norm_mul, norm_mul, norm_I, one_mul, one_mul] at h
+  simp only [diracHermiteBiehler_neg_potential hq ht, diracHermiteBiehler_neg_potential hq hs,
+    norm_mul, norm_I, one_mul] at h
   rw [h]
   apply intervalIntegral.integral_congr
   intro r hr
   have hr₀ : 0 ≤ r := (le_min hs ht).trans hr.1
-  dsimp only
-  rw [diracHermiteBiehler_neg_potential hq hr₀, mul_pow, I_sq, neg_one_mul,
-    Pi.neg_apply, neg_div_neg_eq]
+  simp [diracHermiteBiehler_neg_potential hq hr₀, mul_pow]
 
 end TauCeti
