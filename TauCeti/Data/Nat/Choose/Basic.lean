@@ -66,6 +66,8 @@ the summation index. The weighted sum is again a single binomial coefficient,
 * `Nat.mem_filter_range_not_dvd_choose`: among `k ≤ n`, the condition `p ∤ n choose k` alone
   decides membership, since `n choose k = 0` for `k > n`.
 * `Nat.dvd_choose_two_of_odd`: an odd natural number `n` divides `n.choose 2`.
+* `Nat.add_one_mul_choose_succ_add_sub_mul_choose`: the weighted Pascal identity
+  `(j + 1) * C(m + 1, n + 1) + (n - j) * C(m, n + 1) = (j + 1 + (m - n)) * C(m, n)` for `j ≤ n`.
 
 ## References
 
@@ -326,5 +328,20 @@ theorem mem_filter_range_not_dvd_choose {p n k : ℕ} :
 theorem dvd_choose_two_of_odd {n : ℕ} (hn : Odd n) : n ∣ n.choose 2 := by
   rw [choose_two_right, Nat.mul_div_assoc _ (Nat.Odd.sub_odd hn odd_one).two_dvd]
   exact dvd_mul_right _ _
+
+/-- Weighted Pascal identity combining `(m + 1).choose (n + 1)` and `m.choose (n + 1)` into
+`m.choose n` when `j ≤ n`. -/
+theorem add_one_mul_choose_succ_add_sub_mul_choose {m n j : ℕ} (hjn : j ≤ n) :
+    (j + 1) * (m + 1).choose (n + 1) + (n - j) * m.choose (n + 1) =
+      (j + 1 + (m - n)) * m.choose n := by
+  rw [choose_succ_succ']
+  have hsub : j + 1 + (n - j) = n + 1 := by omega
+  calc
+    (j + 1) * (m.choose n + m.choose (n + 1)) + (n - j) * m.choose (n + 1)
+        = (j + 1) * m.choose n + (j + 1 + (n - j)) * m.choose (n + 1) := by ring
+    _ = (j + 1) * m.choose n + (n + 1) * m.choose (n + 1) := by rw [hsub]
+    _ = (j + 1) * m.choose n + (m - n) * m.choose n := by
+      rw [mul_comm (n + 1), choose_succ_right_eq, mul_comm (m.choose n)]
+    _ = (j + 1 + (m - n)) * m.choose n := by ring
 
 end Nat
