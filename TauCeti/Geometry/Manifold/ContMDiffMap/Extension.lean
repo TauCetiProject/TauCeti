@@ -198,10 +198,11 @@ theorem ContMDiffOn.exists_contMDiffMap_eventuallyEq [IsManifold I n M]
     (hg.mono interior_subset)
   exact ⟨G, by simpa only [nhdsSet_singleton] using hG⟩
 
+omit [IsManifold I ∞ M] in
 /-- **Smooth germ extension from an open submanifold.** A `C^n` vector-valued function on an open
 submanifold `U` agrees near any point `x : U` with the restriction `G ∘ Subtype.val` of a globally
 `C^n` map `G : C^n⟮I, M; 𝓘(ℝ, F), F⟯`. -/
-theorem ContMDiff.exists_contMDiffMap_eventuallyEq_comp_subtype_val
+theorem ContMDiff.exists_contMDiffMap_eventuallyEq_comp_subtype_val [IsManifold I n M]
     {U : TopologicalSpace.Opens M} {φ : U → F} {x : U} (hφ : ContMDiff I 𝓘(ℝ, F) n φ) :
     ∃ G : C^n⟮I, M; 𝓘(ℝ, F), F⟯, ((G : M → F) ∘ Subtype.val) =ᶠ[𝓝 x] φ := by
   obtain ⟨G, hG_eq⟩ := (ContMDiffMap.contMDiffOn_extend U ⟨φ, hφ⟩
@@ -209,11 +210,12 @@ theorem ContMDiff.exists_contMDiffMap_eventuallyEq_comp_subtype_val
   refine ⟨G, ((continuous_subtypeVal.tendsto x).eventually hG_eq).mono fun y hy ↦ ?_⟩
   simpa [Subtype.val_injective.extend_apply] using hy
 
+omit [IsManifold I ∞ M] in
 /-- **Positive smooth germ extension from an open submanifold.** A positive `C^n` function on an
 open submanifold `U` agrees near any point `x : U` with the restriction `G ∘ Subtype.val` of a
 globally `C^n` positive function `G : C^n⟮I, M; 𝓘(ℝ), ℝ⟯`, obtained by extending `log ∘ φ` and
 exponentiating. -/
-theorem ContMDiff.exists_contMDiffMap_pos_eventuallyEq_comp_subtype_val
+theorem ContMDiff.exists_contMDiffMap_pos_eventuallyEq_comp_subtype_val [IsManifold I n M]
     {U : TopologicalSpace.Opens M} {φ : U → ℝ} {x : U}
     (hφ : ContMDiff I 𝓘(ℝ) n φ) (hφ_pos : ∀ y, 0 < φ y) :
     ∃ G : C^n⟮I, M; 𝓘(ℝ), ℝ⟯, (∀ y, 0 < G y) ∧ ((G : M → ℝ) ∘ Subtype.val) =ᶠ[𝓝 x] φ := by
