@@ -118,7 +118,7 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 variable [CompleteSpace E] [CompleteSpace E'] [LieGroup J ∞ G]
 
 omit [IsManifold J ∞ G] in
-/-- **Effective compact group actions are infinitesimally effective at fixed points.** If a
+/-- **For an effective compact group action, the linearized isotropy action is injective.** If a
 compact Lie group acts smoothly and effectively on a connected manifold, the linearized isotropy
 action `ξ ↦ A_ξ` of the isotropy algebra `𝔤_p` on `T_p M` is injective. -/
 theorem injective_isotropyLinearization [FaithfulSMul G M] (p : M) :

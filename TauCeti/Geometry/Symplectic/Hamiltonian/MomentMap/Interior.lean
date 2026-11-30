@@ -60,7 +60,7 @@ For an effective action the same linear algebra gives more. If `A_ξ = 0`, every
 `𝔥` (`TauCeti.SymplecticForm.span_setOf_forall_apply_apply_nonneg_eq_top`), so the `ξ` such that
 `μ^ξ` attains its minimum at `x` span the isotropy algebra
 (`TauCeti.SmoothTwoForm.IsMomentMap.span_setOf_isMinOn_eq_isotropy`). This identifies `𝔤_x` with
-the annihilator of the face of the moment polytope over `x`, in
+the annihilator of the two-sided directions of the moment polytope at `μ(x)`, in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Face`.
 
 ## Main results
@@ -282,8 +282,7 @@ theorem span_setOf_isMinOn_eq_isotropy [FaithfulSMul G M]
     ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x).toSubmodule, ← hspan,
     Submodule.map_span]
   refine Submodule.span_mono (Set.image_subset_iff.2 fun ξ hξ ↦ ?_)
-  rw [Set.mem_preimage, Submodule.subtype_apply, Set.mem_ofPred_eq]
-  refine isMinOn_of_forall_criticalHessian_nonneg h hσ hG ξ.property fun v ↦ ?_
+  refine isMinOn_of_forall_criticalHessian_nonneg (ξ := ξ) h hσ hG ξ.property fun v ↦ ?_
   rw [criticalHessian_eq_symplecticFormAt h hσ ξ v, ← hAv]
   exact hξ v
 

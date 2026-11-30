@@ -204,7 +204,7 @@ theorem span_setOf_forall_apply_apply_nonneg_eq_top (hJ : ω.Compatible J)
   -- The preimages of the standard basis vectors have nonnegative coordinates.
   refine eq_top_iff.2 (((Pi.basisFun ℝ s).map e.symm).span_eq.ge.trans
     (Submodule.span_mono (Set.range_subset_iff.2 fun k ↦ he _ fun j ↦ ?_)))
-  rw [Basis.map_apply, Pi.basisFun_apply, LinearEquiv.apply_symm_apply, Pi.single_apply]
+  simp [Pi.single_apply]
   split_ifs <;> norm_num
 
 /-- **A torus of compact elements of `sp(V, ω)` fixing a large isotropic subspace has a
