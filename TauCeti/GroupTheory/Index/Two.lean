@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.ZMod.IntUnitsPower
 public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.Data.ZMod.Two
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.NthRewrite
 
@@ -52,6 +53,11 @@ any two elements outside `H` lies in `H` has index dividing two.
   subgroup is proper.
 * `Subgroup.mul_mem_iff_of_relIndex_eq_two`: for a subgroup of index two in `K`, a product of
   two elements of `K` lies in the subgroup exactly when both factors do or neither does.
+* `Subgroup.notMemEquivOfIndexTwo`: for `c ∉ K` and `t ∈ K`, the map `g ↦ c * g * t` is a
+  bijection from the complement of a subgroup `K` of index two onto `K`.
+* `Subgroup.card_eq_two_mul_card_inf_of_index_two`: a subgroup `K` meeting both cosets of a
+  subgroup `H` of index two has twice as many elements as `H ⊓ K` (as `Nat.card`), and
+  `MonoidHom.card_ker_eq_two_mul_card_inf_ker` is the case of two characters to `ZMod 2`.
 * `Subgroup.indexTwoCharacter`: the character `G →* Multiplicative (ZMod 2)` with kernel a given
   subgroup of index two (`Subgroup.ker_indexTwoCharacter`).
 -/
@@ -241,6 +247,65 @@ theorem mul_mem_iff_of_relIndex_eq_two {K : Subgroup G} (h : H.relIndex K = 2) {
 
 end MulMem
 
+/-! ### Translating across the two cosets -/
+
+section Translate
+
+variable {G : Type*} [Group G] (K : Subgroup G)
+
+/-- For a subgroup `K` of index two, an element `c ∉ K` and any `t ∈ K`, the map
+`g ↦ c * g * t` is a bijection from the complement of `K` onto `K`: left multiplication by `c`
+exchanges the two cosets and right multiplication by `t` preserves them. -/
+def notMemEquivOfIndexTwo (hK : K.index = 2) {c : G} (hc : c ∉ K) (t : K) :
+    {g : G // g ∉ K} ≃ K :=
+  ((Equiv.mulLeft c).trans (Equiv.mulRight (t : G))).subtypeEquiv fun g ↦ by
+    simp [K.mul_mem_cancel_right t.property, K.mul_mem_iff_of_index_two hK, hc]
+
+variable {K}
+
+/-- `Subgroup.notMemEquivOfIndexTwo` sends `g` to `c * g * t`. -/
+@[simp]
+theorem coe_notMemEquivOfIndexTwo_apply (hK : K.index = 2) {c : G} (hc : c ∉ K) (t : K)
+    (g : {g : G // g ∉ K}) : (K.notMemEquivOfIndexTwo hK hc t g : G) = c * g * t := by
+  simp [notMemEquivOfIndexTwo]
+
+/-- The inverse of `Subgroup.notMemEquivOfIndexTwo` sends `v` to `c⁻¹ * v * t⁻¹`. -/
+@[simp]
+theorem coe_notMemEquivOfIndexTwo_symm_apply (hK : K.index = 2) {c : G} (hc : c ∉ K)
+    (t v : K) : ((K.notMemEquivOfIndexTwo hK hc t).symm v : G) = c⁻¹ * v * (t : G)⁻¹ := by
+  simp [notMemEquivOfIndexTwo, mul_assoc]
+
+/-- Replacing `t` by `t * v` right-translates the image of each `g` by `v`. -/
+theorem notMemEquivOfIndexTwo_mul (hK : K.index = 2) {c : G} (hc : c ∉ K) (t v : K)
+    (g : {g : G // g ∉ K}) :
+    K.notMemEquivOfIndexTwo hK hc (t * v) g = K.notMemEquivOfIndexTwo hK hc t g * v := by
+  ext
+  simp [mul_assoc]
+
+end Translate
+
+/-! ### Intersections with a subgroup of index two -/
+
+section Inf
+
+variable {G : Type*} [Group G]
+
+/-- A subgroup `K` containing an element outside a subgroup `H` of index two meets `H` in a
+subgroup of index two in `K`. -/
+theorem relIndex_eq_two_of_index_two {H K : Subgroup G} (hH : H.index = 2) {a : G} (ha : a ∈ K)
+    (haH : a ∉ H) : H.relIndex K = 2 :=
+  relIndex_eq_two_iff_exists_notMem_and'.mpr
+    ⟨a, ha, haH, fun b _ ↦ by rw [mul_mem_iff_of_index_two hH]; tauto⟩
+
+/-- **Halving a subgroup by an index-two subgroup.** If `K` contains an element outside a subgroup
+`H` of index two, then `Nat.card K = 2 * Nat.card (H ⊓ K)`. Both sides are `0` when `K` is
+infinite. -/
+theorem card_eq_two_mul_card_inf_of_index_two (H K : Subgroup G) (hH : H.index = 2) {a : G}
+    (ha : a ∈ K) (haH : a ∉ H) : Nat.card K = 2 * Nat.card ↥(H ⊓ K) := by
+  rw [← relIndex_mul_card, relIndex_eq_two_of_index_two hH ha haH]
+
+end Inf
+
 /-! ### The character of a subgroup of index two -/
 
 variable {G : Type*} [Group G] (N : Subgroup G)
@@ -280,3 +345,31 @@ theorem ker_indexTwoCharacter (hN : N.index = 2) : (N.indexTwoCharacter hN).ker 
   Subgroup.ext fun _ => (MonoidHom.mem_ker).trans (indexTwoCharacter_eq_one_iff hN)
 
 end Subgroup
+
+namespace MonoidHom
+
+variable {G : Type*} [Group G]
+
+open Multiplicative
+
+/-- A character `G →* ZMod 2` (written multiplicatively) taking the value `ofAdd 1` somewhere has
+kernel of index two. -/
+theorem index_ker_eq_two {χ : G →* Multiplicative (ZMod 2)} {a : G} (ha : χ a = ofAdd 1) :
+    χ.ker.index = 2 := by
+  have hrange : χ.range = ⊤ := eq_top_iff.mpr fun b _ ↦ by
+    rcases b.eq_one_or_eq_ofAdd_one with rfl | rfl
+    · exact one_mem _
+    · exact ⟨a, ha⟩
+  rw [Subgroup.index_ker, hrange, Subgroup.card_top, Nat.card_eq_fintype_card,
+    Fintype.card_multiplicative, ZMod.card]
+
+/-- **Two characters to `ZMod 2`.** If `χq` is nontrivial on the kernel of `χd`, then
+`Nat.card χd.ker = 2 * Nat.card (χq.ker ⊓ χd.ker)`. For a finite group this says the kernel of
+`χd` has twice as many elements as the joint kernel. -/
+theorem card_ker_eq_two_mul_card_inf_ker (χq χd : G →* Multiplicative (ZMod 2)) {a : G}
+    (ha : a ∈ χd.ker) (hq : χq a = ofAdd 1) :
+    Nat.card χd.ker = 2 * Nat.card ↥(χq.ker ⊓ χd.ker) :=
+  Subgroup.card_eq_two_mul_card_inf_of_index_two _ _ (index_ker_eq_two hq) ha
+    (by rw [mem_ker, hq]; decide)
+
+end MonoidHom
