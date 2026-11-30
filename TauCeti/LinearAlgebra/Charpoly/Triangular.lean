@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-public import TauCeti.LinearAlgebra.Basis.Triangular
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.LinearAlgebra.Basis.Triangular
 
 /-!
 # The characteristic polynomial of a triangular endomorphism
