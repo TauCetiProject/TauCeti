@@ -319,7 +319,7 @@ lemma shortExact_mk_fromOpcycles_pOpcycles (i j : ι) [K.HasHomology i] [K.HasHo
   let S := ShortComplex.mk (K.fromOpcycles i j) (K.pOpcycles j) (K.fromOpcycles_pOpcycles i j)
   let e : S.op ≅ K.op.cyclesShortComplex j i :=
     ShortComplex.isoMk (K.cyclesOpIso j).symm (Iso.refl _) (K.cyclesOpIso i).symm
-      ((TauCeti.HomologicalComplex.cyclesOpIso_inv_op_iCycles K j).trans (Category.comp_id _).symm)
+      ((K.cyclesOpIso_inv_op_iCycles j).trans (Category.comp_id _).symm)
       ((Category.id_comp _).trans (K.fromOpcycles_op_cyclesOpIso_inv i j).symm)
   have := ShortComplex.hasHomology_of_iso e
   exact (ShortComplex.shortExact_of_iso e.symm
