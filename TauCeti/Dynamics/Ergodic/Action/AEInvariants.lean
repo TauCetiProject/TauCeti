@@ -105,10 +105,7 @@ theorem ergodicSMul_iff_aeSMulInvariants [SMulInvariantMeasure M X μ] :
 /-- **Invariant-measurable functions are the almost everywhere invariant ones.** If every
 `m • ·` is nonsingular for `μ`, an almost everywhere strongly measurable function `f` with values
 in a metrizable space is almost everywhere strongly measurable for the invariant σ-algebra exactly
-when `f ∘ (m • ·) =ᵐ[μ] f` for every `m`. One direction holds because the preimages under a
-strongly measurable representative of `f` are then invariant up to null sets; for the other, a
-function strongly measurable for the invariant σ-algebra is almost everywhere fixed by each
-`m • ·`, since countably many Borel sets separate the points of its separable range. -/
+when `f ∘ (m • ·) =ᵐ[μ] f` for every `m`. -/
 @[to_additive /-- **Invariant-measurable functions are the almost everywhere invariant ones.** If
 every `m +ᵥ ·` is nonsingular for `μ`, an almost everywhere strongly measurable function `f` with
 values in a metrizable space is almost everywhere strongly measurable for the invariant σ-algebra
