@@ -63,6 +63,9 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
 
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.normalHessian_normalMap`: the normal map induced
   by `dσ` carries the normal Hessian along `i'` back to the normal Hessian along `i`.
+* `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.normalMap_mem_negativeNormalSpace_iff`: when
+  the normal map induced by `dσ` carries the fibre metric of `i` to that of `i'`, it carries the
+  negative normal spaces of `i` onto those of `i'`.
 
 In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
 
@@ -119,6 +122,33 @@ theorem normalHessian_normalMap (h : i.IsCriticalSubmanifold (f ∘ σ))
     normalHessian_normalClass]
   exact (criticalHessian_comp_apply (φ := σ) (congrFun hσi s) (h'.contMDiffAt s) hσ
     (h'.mem_criticalPoints s) v w).symm
+
+/-- **Negative normal spaces along a map, for corresponding metrics.** If `σ ∘ i = i'`, with `i` a
+critical submanifold of `f ∘ σ` and `i'` one of `f`, `σ` is `C²` with invertible differential at
+`i s`, and the normal map induced by `dσ` carries the fibre metric `g` at `s` to `g'`, then it
+carries the negative normal space of `i` at `s` relative to `g` onto that of `i'` relative to `g'`:
+a normal vector lies in the first exactly when its image lies in the second. -/
+theorem normalMap_mem_negativeNormalSpace_iff (h : i.IsCriticalSubmanifold (f ∘ σ))
+    (h' : i'.IsCriticalSubmanifold f) {g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn}
+    {g' : RiemannianMetric fun s ↦ i'.isImmersion.NormalSpace s hn'} {s : S}
+    (hσ : ContMDiffAt I I' 2 σ (i s)) (hσs : (mfderiv I I' σ (i s)).IsInvertible)
+    (hg : ∀ v w, g'.inner s (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) v)
+      (i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) w) = g.inner s v w)
+    (v : i.isImmersion.NormalSpace s hn) :
+    i.normalMap i' (u := fun s ↦ s) hn hn' (.of_eq hσi) v ∈ h'.negativeNormalSpace hn' g' s ↔
+      v ∈ h.negativeNormalSpace hn g s := by
+  let e := i.normalSpaceEquivOfComp i' hn hn' hσi s hσs
+  have hgg : (g.inner s).toBilinForm =
+      (g'.inner s).toBilinForm.compl₁₂ (e.toLinearEquiv : _ →ₗ[ℝ] _) e.toLinearEquiv := by
+    ext v w
+    simp [e, hg]
+  have hHH : h.normalHessian hn s =
+      (h'.normalHessian hn' s).compl₁₂ (e.toLinearEquiv : _ →ₗ[ℝ] _) e.toLinearEquiv := by
+    ext v w
+    simp [e, h.normalHessian_normalMap hn hn' hσi h' hσ]
+  rw [negativeNormalSpace_def, negativeNormalSpace_def, hgg, hHH,
+    LinearMap.BilinForm.mem_relativeSpectralSubspace_compl₁₂_iff,
+    ContinuousLinearEquiv.coe_toLinearEquiv, normalSpaceEquivOfComp_apply]
 
 end IsCriticalSubmanifold
 
