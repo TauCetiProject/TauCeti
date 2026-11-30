@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.MatrixPolynomial
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Diagonal
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous
 
 /-!
 # The diagonal invariant model of rectangular matrix forms
@@ -44,21 +45,29 @@ so terms are counted with multiplicity when the variable labels repeat. -/
 theorem coe_matrixFormsEquivDiagonalTensorInvariants_prod_X (h : IsUnit (d ! : R))
     (a : Fin d → Fin m) (b : Fin d → Fin n) :
     (matrixFormsEquivDiagonalTensorInvariants h
-        ⟨∏ i, X (a i, b i), by
-          simpa using IsHomogeneous.prod Finset.univ
-            (fun i : Fin d ↦ (X (a i, b i) : MvPolynomial _ R))
-            (fun _ ↦ 1) (fun i _ ↦ isHomogeneous_X R (a i, b i))⟩ :
+        ⟨∏ i, X (a i, b i), isHomogeneous_prod_fin_X fun i ↦ (a i, b i)⟩ :
         (⨂[R]^d (Fin m → R)) ⊗[R] (⨂[R]^d (Fin n → R))) =
       ∑ s : Equiv.Perm (Fin d), (⨂ₜ[R] i, Pi.single (a (s i)) 1) ⊗ₜ[R]
         (⨂ₜ[R] i, Pi.single (b (s i)) 1) := by
   have hp := coe_symmetricPowerExternalTensorStdEquivMatrixForms_tprod R m n d a b
   simp only [matrixFormsEquivDiagonalTensorInvariants, Representation.Equiv.trans_apply]
   have hmon : (symmetricPowerExternalTensorStdEquivMatrixForms R m n d
-      (⨂ₛ[R] i, Pi.single (a i) 1 ⊗ₜ[R] Pi.single (b i) 1)) = ⟨∏ i, X (a i, b i), by
-        simpa using IsHomogeneous.prod Finset.univ
-          (fun i : Fin d ↦ (X (a i, b i) : MvPolynomial _ R))
-          (fun _ ↦ 1) (fun i _ ↦ isHomogeneous_X R (a i, b i))⟩ := Subtype.ext hp
+      (⨂ₛ[R] i, Pi.single (a i) 1 ⊗ₜ[R] Pi.single (b i) 1)) =
+      ⟨∏ i, X (a i, b i), isHomogeneous_prod_fin_X fun i ↦ (a i, b i)⟩ := Subtype.ext hp
   rw [← hmon, Representation.Equiv.symm_apply_apply,
     Representation.coe_symmetricPowerExternalTensorEquiv_tprod]
+
+/-- The inverse identification recombines the two tensor powers, divides the symmetric tensor
+by `d!` and reads it as a matrix form. -/
+theorem matrixFormsEquivDiagonalTensorInvariants_symm_apply (h : IsUnit (d ! : R))
+    (z : (((PiTensorProduct.reindexRepresentation R (Fin m → R) (Fin d)).tprod
+      (PiTensorProduct.reindexRepresentation R (Fin n → R) (Fin d))).invariants)) :
+    (matrixFormsEquivDiagonalTensorInvariants (m := m) (n := n) h).symm z =
+      symmetricPowerExternalTensorStdEquivMatrixForms R m n d
+        ((↑h.unit⁻¹ : R) • SymmetricPower.mk R (Fin d) ((Fin m → R) ⊗[R] (Fin n → R))
+          ((PiTensorProduct.tensorDistribEquiv R (fun _ : Fin d ↦ Fin m → R)
+            (fun _ ↦ Fin n → R)).symm z.val)) :=
+  congrArg (symmetricPowerExternalTensorStdEquivMatrixForms R m n d)
+    ((stdRep R m).symmetricPowerExternalTensorEquiv_symm_apply (stdRep R n) h z)
 
 end TauCeti
