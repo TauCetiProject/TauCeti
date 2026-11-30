@@ -179,6 +179,31 @@ private theorem forall_mem_image_endRegion_mdifferentiableAt {K : ℂ → M → 
     mdifferentiableAt_apply_of_comp_mul_eq ha (hHd _) hKw _ _,
     mdifferentiableAt_apply_of_comp_mul_eq ha (hHd _) hKw _ _⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+/-- **Solutions read through an affine map on an end.** Let `A(w) = c + a w`, `a ≠ 0`, send the
+part `s > T` of the positive end chart of `q` into an open set `U`, let the datum
+`w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond `T`, and let `u` be `Cⁿ`, `n ≥ 1`, on `U`. Then `A` sends
+the part `s > T` of the end of `q` into `U`, on its image `u` and the components of `K` are
+differentiable, and the reading `u ∘ A` is `Cⁿ` on it. -/
+private theorem mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0)
+    {T : ℝ} (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
+    (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
+      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
+        H q (q.endCoord w).im x • q.endAngularForm w)
+    {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M} (hU : IsOpen U)
+    (hUq : ∀ ζ : ℝ × ℝ, T < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∈ U)
+    {n : WithTop ℕ∞} (hn : 1 ≤ n) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u U) :
+    MapsTo (realChart fun w ↦ c + a * w) (endRegion q T) U ∧
+      (∀ z ∈ (realChart fun w ↦ c + a * w) '' endRegion q T,
+        MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z ∧
+        MDifferentiableAt I 𝓘(ℝ) (fun x ↦ K (equivRealProdCLM.symm z) x 1) (u z) ∧
+        MDifferentiableAt I 𝓘(ℝ) (fun x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u z)) ∧
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ realChart fun w ↦ c + a * w) (endRegion q T) := by
+  have hmaps := mapsTo_realChart_endRegion hUq
+  exact ⟨hmaps, forall_mem_image_endRegion_mdifferentiableAt ha hHd hKH hU hmaps (hu.of_le hn),
+    hu.comp (TauCeti.Complex.contDiff_realChart (by fun_prop)).contMDiff.contMDiffOn hmaps⟩
+
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
 /-- **A window of an end moved by converging affine maps, read on the domain.** Let
 `Aₖ(w) = cₖ + aₖ w` with `c_{φ n} → c₀`, `a_{φ n} → a₀ ≠ 0`, `aₖ ≠ 0`, map the part `s > T ≥ 0` of
@@ -233,12 +258,9 @@ private theorem concentration_and_tendstoLocallyUniformlyOn_window_realChart_add
   set g : ℝ × ℝ → ℝ × ℝ := fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))
   set A₀ : ℝ × ℝ → ℝ × ℝ := realChart fun w ↦ c₀ + a₀ * w
   set B₀ : ℝ × ℝ → ℝ × ℝ := realChart fun w ↦ (w - c₀) / a₀
-  have hmaps (k : ℕ) := mapsTo_realChart_endRegion (hUq k)
-  have hd (k : ℕ) := forall_mem_image_endRegion_mdifferentiableAt (hak k) hHd (hKH k) (hU k)
-    (hmaps k) (hu k)
-  have hû (k : ℕ) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u k ∘ A k) (endRegion q T) :=
-    (hu k).comp (TauCeti.Complex.contDiff_realChart (by fun_prop)).contMDiff.contMDiffOn
-      (hmaps k)
+  choose hmaps hd hû using fun k ↦
+    mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul (hak k) hHd (hKH k) (hU k)
+      (hUq k) le_rfl (hu k)
   have hÛq (ζ : ℝ × ℝ) (hζ : max T 0 < ζ.1) : positiveEndChart q ζ ∈ endRegion q T :=
     positiveEndChart_mem_endRegion q ((le_max_left _ _).trans_lt hζ)
   have hΩT (y : ℝ × ℝ) (hy : y ∈ endWindow T b) :=
@@ -361,12 +383,9 @@ private theorem exists_pos_forall_subseq_window_realChart_add_mul (hω : ω.IsNo
   refine ⟨δ, hδ, fun K J U u E c a c₀ a₀ hc ha ha₀ hak hKH hJe hU hUq hu hfl hE0 hE m ↦ ?_⟩
   -- Read the solutions through the affine maps `Aₖ` on the part `s > T` of the end.
   set A : ℕ → ℝ × ℝ → ℝ × ℝ := fun k ↦ realChart fun w ↦ c k + a k * w
-  have hmaps (k : ℕ) := mapsTo_realChart_endRegion (hUq k)
-  have hd (k : ℕ) := forall_mem_image_endRegion_mdifferentiableAt (hak k) hHd (hKH k) (hU k)
-    (hmaps k) ((hu k).of_le (by norm_num))
-  have hû (k : ℕ) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k ∘ A k) (endRegion q T) :=
-    (hu k).comp (TauCeti.Complex.contDiff_realChart (by fun_prop)).contMDiff.contMDiffOn
-      (hmaps k)
+  choose hmaps hd hû using fun k ↦
+    mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul (hak k) hHd (hKH k) (hU k)
+      (hUq k) (by norm_num) (hu k)
   obtain ⟨φ, hφ, Z, hZΩ, -, hconc, hbd, v, -, hv, -⟩ := hconv
     (K := fun k w x ↦ (K k (c k + a k * w) x).comp (ContinuousLinearMap.mul ℝ ℂ (a k)))
     (J := fun k z ↦ J k (A k z)) (Ω := endWindow T b) (U := fun _ ↦ endRegion q T)
@@ -428,6 +447,24 @@ private def endCentre (c : ι → ℂ) : Option ι → ℂ := fun j ↦ j.elim 0
 output end. -/
 private def endScale (a : ι → ℂ) : Option ι → ℂ := fun j ↦ j.elim 1 a
 
+/-- The output end is read in the end chart of `∞`. -/
+@[simp] private theorem endPuncture_none : endPuncture (none : Option ι) = .inf := rfl
+
+/-- An input end is read in the end chart of `0`. -/
+@[simp] private theorem endPuncture_some (i : ι) : endPuncture (some i) = .zero := rfl
+
+/-- The affine map reading the output end has centre `0`. -/
+@[simp] private theorem endCentre_none (c : ι → ℂ) : endCentre c none = 0 := rfl
+
+/-- The affine map reading the input end `i` has centre `c i`. -/
+@[simp] private theorem endCentre_some (c : ι → ℂ) (i : ι) : endCentre c (some i) = c i := rfl
+
+/-- The affine map reading the output end has scale `1`. -/
+@[simp] private theorem endScale_none (a : ι → ℂ) : endScale a none = 1 := rfl
+
+/-- The affine map reading the input end `i` has scale `a i`. -/
+@[simp] private theorem endScale_some (a : ι → ℂ) (i : ι) : endScale a (some i) = a i := rfl
+
 /-- The windows covering a sphere with input ends of centres `c i` and scales `a i`: the core, the
 points at distance more than `‖a i‖ exp (-2π (T + 2)) / 2` from every centre and less than
 `2 exp (2π (T + 2))` from `0`, and on each end `j` the images of the end windows under
@@ -471,12 +508,12 @@ private theorem realChart_positiveEndChart_endPuncture_mem {c a : ι → ℂ} (h
       exact equivRealProdCLM_symm_endChart_ne_endCenter _ _
     have hlt := (lt_fst_positiveEndCoord_inf_iff (r := T) hne).1
       (by rwa [fst_positiveEndCoord_positiveEndChart])
-    simp only [endCentre, endScale, endPuncture, Option.elim, zero_add, one_mul, realChart_apply,
+    simp only [endCentre_none, endScale_none, endPuncture_none, zero_add, one_mul, realChart_apply,
       ContinuousLinearEquiv.apply_symm_apply] at hi
     rw [hi] at hlt
     linarith [hcT i]
   · intro k
-    simp only [endCentre, endScale, endPuncture, Option.elim]
+    simp only [endCentre_some, endScale_some, endPuncture_some]
     rw [realChart_add_mul_positiveEndChart_zero]
     exact ThricePuncturedSphere.equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep
       (ha i)
@@ -485,7 +522,7 @@ private theorem realChart_positiveEndChart_endPuncture_mem {c a : ι → ℂ} (h
 /-- The output end is read through the identity. -/
 private theorem realChart_endCentre_none (c a : ι → ℂ) (z : ℝ × ℝ) :
     realChart (fun w ↦ endCentre c none + endScale a none * w) z = z := by
-  simp [endCentre, endScale, realChart_apply]
+  simp [realChart_apply]
 
 /-- The scales of the affine maps reading the ends are nonzero. -/
 private theorem endScale_ne_zero {a : ι → ℂ} (ha : ∀ i, a i ≠ 0) (j : Option ι) :
@@ -546,7 +583,7 @@ private theorem iUnion_movingWindow {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
       linarith
     obtain ⟨m, b, y, hy, hyz⟩ := exists_mem_image_positiveEndChart_add hne hs
     refine mem_iUnion.2 ⟨some (some i, m, b), y, hy, ?_⟩
-    simp only [endCentre, endScale, endPuncture, Option.elim] at hyz ⊢
+    simp only [endCentre_some, endScale_some, endPuncture_some] at hyz ⊢
     rw [hyz, realChart_add_mul_realChart_sub_div (ha i)]
   · -- Far from `0`, so far out on the output end.
     simp only [not_exists, not_le] at hin
@@ -561,7 +598,7 @@ private theorem iUnion_movingWindow {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
     obtain ⟨m, b, y, hy, hyz⟩ :=
       exists_mem_image_positiveEndChart_add (by rwa [Puncture.endCenter_inf]) hs
     exact mem_iUnion.2 ⟨some (none, m, b), y, hy, by
-      simpa only [realChart_endCentre_none, endPuncture, Option.elim] using hyz⟩
+      simpa only [realChart_endCentre_none, endPuncture_none] using hyz⟩
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
@@ -932,11 +969,11 @@ private theorem comp_mul_eq_smul_endAngularForm_endPuncture {K : ℂ → M → �
     linarith
   rcases j with _ | i
   · exact comp_mul_eq_smul_endAngularForm (fun z x v hz ↦ by
-      simpa [endCentre, endScale, endPuncture] using hKH' z x v (by
-        simp only [endPuncture, Option.elim, Puncture.endSign_inf] at hz; linarith))
+      simpa using hKH' z x v (by
+        simp only [endPuncture_none, Puncture.endSign_inf] at hz; linarith))
       hw0 (hT₀.trans hw) x
   · exact comp_mul_eq_smul_endAngularForm (fun z x v hz ↦ hKH i z x v
-      (by simpa [endPuncture] using hz)) hw0 (hT₀.trans hw) x
+      (by simpa using hz)) hw0 (hT₀.trans hw) x
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
 /-- **The structures on the ends, read through their affine maps.** If `J` is `J_i(t)` beyond
@@ -955,8 +992,8 @@ private theorem eq_of_realChart_endChart_endPuncture
       (endChart (endPuncture j) ((endPuncture j).endSign * s, t))) x = j.elim Jout Jin t x := by
   rcases j with _ | i
   · rw [realChart_endCentre_none]
-    simpa [endPuncture] using hJe' s t x (hT₀.trans hs)
-  · simp only [endPuncture, endCentre, endScale, Option.elim, Puncture.endSign_zero, one_mul]
+    simpa using hJe' s t x (hT₀.trans hs)
+  · simp only [endPuncture_some, endCentre_some, endScale_some, Puncture.endSign_zero, one_mul]
     rw [realChart_add_mul_endChart_zero]
     exact hJe i s t x (hT₀.trans hs)
 
