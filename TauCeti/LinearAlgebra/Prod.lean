@@ -1136,15 +1136,6 @@ theorem shear_blockTriangular (a : Module.End R V) (b : Module.End R W) (s y : W
 
 end Shear
 
-private theorem det_shear_of_finite_free {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-    [AddCommGroup W] [Module R W] [Module.Free R V] [Module.Finite R V]
-    [Module.Free R W] [Module.Finite R W] (s : W →ₗ[R] V) : s.shear.det = 1 := by
-  let e := LinearEquiv.prodComm R W V
-  have he : s.shear =
-      (e.symm.trans ((LinearEquiv.refl R W).skewProd (LinearEquiv.refl R V) s)).trans e := by
-    ext p <;> simp [e, LinearEquiv.skewProd_apply]
-  simp only [he, LinearEquiv.det_conj, LinearEquiv.det_skewProd, LinearEquiv.det_refl, one_mul]
-
 /-- The determinant of a shear is one, including when the product has no finite basis. -/
 @[simp]
 theorem det_shear {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
@@ -1156,6 +1147,13 @@ theorem det_shear {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
     let _ : Module.Free R P := Module.Free.of_basis b
     let _ : Module.Finite R P := Module.Finite.of_basis b
     let f : P →ₗ[R] P := inl R V W ∘ₗ s ∘ₗ snd R V W
+    -- Over the finite free module `P`, swapping factors makes the shear by `f` block triangular.
+    let c := LinearEquiv.prodComm R P P
+    have hc : f.shear =
+        (c.symm.trans ((LinearEquiv.refl R P).skewProd (LinearEquiv.refl R P) f)).trans c := by
+      ext p <;> simp [c, LinearEquiv.skewProd_apply]
+    have hf : f.shear.det = 1 := by
+      simp only [hc, LinearEquiv.det_conj, LinearEquiv.det_skewProd, LinearEquiv.det_refl, one_mul]
     -- Swapping the two W coordinates moves the shear from different copies of P to one copy.
     let e : (P × P) ≃ₗ[R] (P × P) :=
       { toFun := fun p ↦ ((p.1.1, p.2.2), (p.2.1, p.1.2))
@@ -1167,13 +1165,51 @@ theorem det_shear {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
     have he : (e.symm.trans f.shear).trans e = s.shear.prodCongr (LinearEquiv.refl R P) := by
       ext p <;> simp [e, f, P]
     have hd := LinearEquiv.det_conj f.shear e
-    rw [he, LinearEquiv.det_prodCongr, LinearEquiv.det_refl, mul_one,
-      det_shear_of_finite_free f] at hd
+    rw [he, LinearEquiv.det_prodCongr, LinearEquiv.det_refl, mul_one, hf] at hd
     exact hd
   · apply Units.ext
     rw [LinearEquiv.coe_det, LinearMap.det_def, dite_eq_right]
     · rfl
     · exact fun ht ↦ (h ht).elim
+
+section SubAdd
+
+variable (R V : Type*) [Semiring R] [AddCommGroup V] [Module R V]
+
+/-- The endomorphism of `V × V` sending a pair of vectors to its difference and sum. -/
+def prodSubAdd : Module.End R (V × V) :=
+  (fst R V V - snd R V V).prod (fst R V V + snd R V V)
+
+variable {R V}
+
+/-- The first coordinate is the difference and the second is the sum. -/
+@[simp]
+theorem prodSubAdd_apply (p : V × V) : prodSubAdd R V p = (p.1 - p.2, p.1 + p.2) :=
+  (rfl)
+
+end SubAdd
+
+/-- The difference-and-sum map has a factor of two for each basis vector, whether or not two is
+a unit. -/
+@[simp]
+theorem det_prodSubAdd {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V] :
+    LinearMap.det (prodSubAdd R V) = (2 : R) ^ Module.finrank R V := by
+  by_cases hV : Module.Finite R V
+  · -- After the shear `(a, b) ↦ (a - b, b)`, the map is `(x, y) ↦ (x, x + 2 y)`.
+    let g : Module.End R (V × V) := (fst R V V).prod (fst R V V + (2 : R) • snd R V V)
+    have h : prodSubAdd R V = g ∘ₗ (-(LinearMap.id : V →ₗ[R] V)).shear.toLinearMap := by
+      ext p <;> simp [g, two_smul]
+    have hg : snd R V V ∘ₗ g ∘ₗ inr R V V = (2 : R) • LinearMap.id := by
+      ext v
+      simp [g]
+    rw [h, LinearMap.det_comp, ← LinearEquiv.coe_det, det_shear, Units.val_one, mul_one,
+      det_eq_det_snd_comp_comp_inr fun _ ↦ rfl, hg, LinearMap.det_smul, LinearMap.det_id, mul_one]
+  · have hprod : ¬Module.Finite R (V × V) := fun h ↦
+      hV (Module.Finite.of_surjective _ ((LinearMap.fst_surjective (R := R) (M := V) (M₂ := V))))
+    have hdim : Module.finrank R V = 0 :=
+      finrank_eq_zero_of_not_exists_basis_finset fun ⟨_, ⟨b⟩⟩ ↦
+        hV (Module.Finite.of_basis b)
+    rw [LinearMap.det_eq_one_of_not_module_finite hprod, hdim, pow_zero]
 
 end LinearMap
 
@@ -1181,58 +1217,52 @@ namespace LinearEquiv
 
 section SubAdd
 
-variable {R V : Type*} [CommSemiring R] [AddCommGroup V] [Module R V]
+variable {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
 
-/-- Change a pair of vectors to its difference and sum when two is invertible. -/
-noncomputable def prodSubAdd (h2 : IsUnit (2 : R)) : (V × V) ≃ₗ[R] (V × V) :=
-  (-(LinearMap.id : V →ₗ[R] V)).shear ≪≫ₗ
-    (LinearEquiv.refl R V).skewProd (LinearEquiv.smulOfUnit h2.unit) LinearMap.id
+/-- Change a pair of vectors to its difference and sum when two is invertible. The inverse halves
+the sum and the difference of the new coordinates. -/
+noncomputable def prodSubAdd (h2 : IsUnit (2 : R)) : (V × V) ≃ₗ[R] (V × V) where
+  toLinearMap := LinearMap.prodSubAdd R V
+  invFun p := ((↑h2.unit⁻¹ : R) • (p.2 + p.1), (↑h2.unit⁻¹ : R) • (p.2 - p.1))
+  left_inv p := by
+    have h₁ : (p.1 + p.2) + (p.1 - p.2) = (2 : R) • p.1 := by rw [two_smul]; abel
+    have h₂ : (p.1 + p.2) - (p.1 - p.2) = (2 : R) • p.2 := by rw [two_smul]; abel
+    ext <;> simp only [LinearMap.toFun_eq_coe, LinearMap.prodSubAdd_apply, h₁, h₂, smul_smul,
+      h2.val_inv_mul, one_smul]
+  right_inv p := by
+    have h₁ : (p.2 + p.1) - (p.2 - p.1) = (2 : R) • p.1 := by rw [two_smul]; abel
+    have h₂ : (p.2 + p.1) + (p.2 - p.1) = (2 : R) • p.2 := by rw [two_smul]; abel
+    ext <;> simp only [LinearMap.toFun_eq_coe, LinearMap.prodSubAdd_apply, ← smul_sub, ← smul_add,
+      h₁, h₂, smul_smul, h2.val_inv_mul, one_smul]
+
+/-- The underlying linear map is the difference-and-sum map. -/
+@[simp]
+theorem prodSubAdd_toLinearMap (h2 : IsUnit (2 : R)) :
+    (prodSubAdd (V := V) h2).toLinearMap = LinearMap.prodSubAdd R V :=
+  (rfl)
 
 /-- The first coordinate is the difference and the second is the sum. -/
 @[simp]
 theorem prodSubAdd_apply (h2 : IsUnit (2 : R)) (p : V × V) :
-    prodSubAdd h2 p = (p.1 - p.2, p.1 + p.2) := by
-  have h (v : V) : LinearEquiv.smulOfUnit (M := V) h2.unit v = (2 : R) • v := by
-    exact congrArg (· • v) h2.unit_spec
-  simp [prodSubAdd, LinearEquiv.skewProd_apply, h, sub_eq_add_neg, two_smul]
-  abel
+    prodSubAdd h2 p = (p.1 - p.2, p.1 + p.2) :=
+  (rfl)
 
 /-- Recover the original components by halving the sum and difference of the new coordinates. -/
 @[simp]
 theorem prodSubAdd_symm_apply (h2 : IsUnit (2 : R)) (p : V × V) :
     (prodSubAdd h2).symm p = ((↑(h2.unit⁻¹) : R) • (p.2 + p.1),
-      (↑(h2.unit⁻¹) : R) • (p.2 - p.1)) := by
-  apply (prodSubAdd h2).injective
-  rw [apply_symm_apply, prodSubAdd_apply]
-  have h (v : V) : (↑(h2.unit⁻¹) : R) • (v + v) = v := by
-    have hinv : (↑(h2.unit⁻¹) : R) * 2 = 1 := by
-      calc
-        _ = (↑(h2.unit⁻¹) : R) * ↑h2.unit := congrArg (_ * ·) h2.unit_spec.symm
-        _ = 1 := Units.inv_mul _
-    rw [← two_smul R, smul_smul, hinv, one_smul]
-  have h₁ : (p.2 + p.1) - (p.2 - p.1) = p.1 + p.1 := by abel
-  have h₂ : (p.2 + p.1) + (p.2 - p.1) = p.2 + p.2 := by abel
-  exact Prod.ext (by simp only [← smul_sub, h₁, h]) (by simp only [← smul_add, h₂, h])
+      (↑(h2.unit⁻¹) : R) • (p.2 - p.1)) :=
+  (rfl)
 
 end SubAdd
 
-/-- The determinant is a factor of two for each basis vector. -/
+/-- The determinant is the unit two raised to the rank, a factor of two for each basis vector. -/
 @[simp]
 theorem det_prodSubAdd {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
     (h2 : IsUnit (2 : R)) :
-    LinearMap.det (prodSubAdd (V := V) h2).toLinearMap = (2 : R) ^ Module.finrank R V := by
-  by_cases hV : Module.Finite R V
-  · rw [prodSubAdd, ← LinearEquiv.coe_det, LinearEquiv.det_trans, LinearMap.det_shear, mul_one,
-      LinearEquiv.det_skewProd, LinearEquiv.det_refl, one_mul, LinearEquiv.coe_det]
-    have h : (LinearEquiv.smulOfUnit (M := V) h2.unit).toLinearMap =
-        (2 : R) • LinearMap.id := by
-      exact congrArg (· • LinearMap.id) h2.unit_spec
-    rw [h, LinearMap.det_smul, LinearMap.det_id, mul_one]
-  · have hprod : ¬Module.Finite R (V × V) := fun h ↦
-      hV (Module.Finite.of_surjective _ ((LinearMap.fst_surjective (R := R) (M := V) (M₂ := V))))
-    have hdim : Module.finrank R V = 0 :=
-      finrank_eq_zero_of_not_exists_basis_finset fun ⟨_, ⟨b⟩⟩ ↦
-        hV (Module.Finite.of_basis b)
-    rw [LinearMap.det_eq_one_of_not_module_finite hprod, hdim, pow_zero]
+    (prodSubAdd (V := V) h2).det = h2.unit ^ Module.finrank R V := by
+  ext
+  rw [coe_det, prodSubAdd_toLinearMap, LinearMap.det_prodSubAdd, Units.val_pow_eq_pow_val,
+    h2.unit_spec]
 
 end LinearEquiv
