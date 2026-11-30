@@ -124,6 +124,12 @@ noncomputable def sobolevNormSqVec {N : ℕ} (F : Set (EuclideanSpace ℝ (Fin n
     (u : EuclideanSpace ℝ (Fin n) → Fin N → ℝ) : ℝ≥0∞ :=
   ∑ j, sobolevNormSq F k (fun x ↦ u x j)
 
+/-- Unfolds `sobolevNormSqVec` into the sum of the coordinate squared mixed norms. -/
+theorem sobolevNormSqVec_def {N : ℕ} (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
+    (u : EuclideanSpace ℝ (Fin n) → Fin N → ℝ) :
+    sobolevNormSqVec F k u = ∑ j, sobolevNormSq F k (fun x ↦ u x j) :=
+  (rfl)
+
 /-- At order zero the vector mixed norm is the sum of the coordinate squared `L²` norms. -/
 @[simp]
 theorem sobolevNormSqVec_zero {N : ℕ} (F : Set (EuclideanSpace ℝ (Fin n)))
