@@ -337,17 +337,21 @@ theorem ginibreComplexOfCoordinates_apply {m n : ℕ}
     ginibreComplexOfCoordinates x i j =
       (Real.sqrt 2)⁻¹ • ((x (.inl (i, j)) : ℂ) + x (.inr (i, j)) * Complex.I) := (rfl)
 
+/-- The coordinate map that assembles a complex Ginibre matrix is continuous. -/
+@[fun_prop]
+theorem continuous_ginibreComplexOfCoordinates {m n : ℕ} :
+    Continuous (@ginibreComplexOfCoordinates m n) := by
+  apply continuous_matrix
+  intro i j
+  simp only [ginibreComplexOfCoordinates_apply]
+  fun_prop
+
 /-- Combining independent standard real Gaussian coordinates in pairs produces the
 rectangular complex Ginibre law. -/
 theorem measurePreserving_ginibreComplexOfCoordinates (m n : ℕ) :
     MeasurePreserving (@ginibreComplexOfCoordinates m n) (Measure.pi fun _ ↦ gaussianReal 0 1)
       (ginibreComplex m n) := by
-  have hc : Continuous (@ginibreComplexOfCoordinates m n) := by
-    apply continuous_matrix
-    intro i j
-    simp only [ginibreComplexOfCoordinates_apply]
-    fun_prop
-  refine ⟨hc.measurable, ?_⟩
+  refine ⟨continuous_ginibreComplexOfCoordinates.measurable, ?_⟩
   rw [ginibreComplex_eq_map_properComplexGaussianMeasure,
     properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal,
     Measure.map_map (by fun_prop) (by fun_prop)]

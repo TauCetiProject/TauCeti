@@ -121,7 +121,7 @@ theorem Matrix.IsHermitian.im_normalizedTraceCLM_inv_sub_smul_one_pos {n : Type*
   rw [normalizedTraceCLM_apply, hcard, Complex.mul_im, Complex.ofReal_re,
     Complex.ofReal_im, zero_mul, add_zero]
   refine mul_pos (by positivity) ?_
-  simp only [trace, diag, Complex.im_sum]
+  simp only [Matrix.trace, Matrix.diag_apply, Complex.im_sum]
   exact Finset.sum_pos (fun i _ ↦ hH.im_inv_sub_smul_one_apply_self_pos hz i) Finset.univ_nonempty
 
 /-- The integral of the normalized resolvent trace of a continuous Hermitian family in positive
