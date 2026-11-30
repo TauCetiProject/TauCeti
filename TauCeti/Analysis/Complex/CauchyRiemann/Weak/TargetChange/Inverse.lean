@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak.TargetChange
+import TauCeti.Analysis.Calculus.FDeriv.Equiv.Prod
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
@@ -28,36 +29,6 @@ namespace OpenPartialHomeomorph
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W]
 
-private theorem fderiv_graph_apply
-    (e : OpenPartialHomeomorph (ℂ × V) (ℂ × W))
-    (hfst : ∀ q ∈ e.source, (e q).1 = q.1)
-    {x : ℂ × V} (hx : x ∈ e.source) (he : DifferentiableAt ℝ e x) (v : ℂ × V) :
-    fderiv ℝ e x v = (v.1, fderiv ℝ (Prod.snd ∘ e) x v) := by
-  apply Prod.ext
-  · have hx' : ∀ᶠ q in 𝓝 x, q ∈ e.source := e.open_source.mem_nhds hx
-    have hEq : Prod.fst ∘ e =ᶠ[𝓝 x] (Prod.fst : ℂ × V → ℂ) :=
-      hx'.mono fun q hq ↦ hfst q hq
-    have hD := hEq.fderiv_eq (𝕜 := ℝ)
-    rw [fderiv_comp _ differentiableAt_fst he, fderiv_fst, fderiv_fst] at hD
-    exact DFunLike.congr_fun hD v
-  · rw [fderiv_comp _ differentiableAt_snd he, fderiv_snd]
-    rfl
-
-private theorem fderiv_snd_symm_apply_fderiv
-    (e : OpenPartialHomeomorph (ℂ × V) (ℂ × W))
-    (hfst : ∀ q ∈ e.source, (e q).1 = q.1)
-    {x : ℂ × V} (hx : x ∈ e.source)
-    (he : DifferentiableAt ℝ e x) (hes : DifferentiableAt ℝ e.symm (e x)) (v : ℂ × V) :
-    fderiv ℝ (Prod.snd ∘ e.symm) (e x) (v.1, fderiv ℝ (Prod.snd ∘ e) x v) = v.2 := by
-  have hEd : DifferentiableAt ℝ e (e.symm (e x)) := by simpa only [e.left_inv hx] using he
-  have hComp := e.fderiv_symm_comp_fderiv (e.map_source hx) hEd hes
-  rw [e.left_inv hx] at hComp
-  have h := DFunLike.congr_fun hComp v
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] at h
-  rw [e.fderiv_graph_apply hfst hx he] at h
-  rw [fderiv_comp _ differentiableAt_snd hes, fderiv_snd, ContinuousLinearMap.comp_apply]
-  exact congrArg Prod.snd h
-
 private theorem inverse_graph_intertwining
     (e : OpenPartialHomeomorph (ℂ × V) (ℂ × W))
     (hfst : ∀ q ∈ e.source, (e q).1 = q.1)
@@ -71,11 +42,11 @@ private theorem inverse_graph_intertwining
     J'.comp A = A.comp J → η' = A η + D (1, 0) + J' (D (I, 0)) →
       J.comp B = B.comp J' ∧ η = B η' + H (1, 0) + J (H (I, 0)) := by
   intro D H A B hJ hη
-  have hInv := e.fderiv_snd_symm_apply_fderiv hfst hx he hes
+  have hInv := e.fderiv_snd_symm_apply_fderiv_of_fst_eq hfst hx he hes
   have hBA (v : V) : B (A v) = v := hInv (0, v)
   have hfst' : ∀ q ∈ e.symm.source, (e.symm q).1 = q.1 :=
     fun q hq ↦ e.fst_symm_of_fst_eq hfst hq
-  have hInv' := e.symm.fderiv_snd_symm_apply_fderiv hfst' (e.map_source hx) hes
+  have hInv' := e.symm.fderiv_snd_symm_apply_fderiv_of_fst_eq hfst' (e.map_source hx) hes
     (by simpa only [e.left_inv hx, e.symm_symm] using he)
   rw [e.left_inv hx, e.symm_symm] at hInv'
   have hAB (w : W) : A (B w) = w := hInv' (0, w)
@@ -85,7 +56,7 @@ private theorem inverse_graph_intertwining
     simpa only [hBA] using congrArg B h
   refine ⟨ContinuousLinearMap.ext fun w ↦ (hIntertwine w).symm, ?_⟩
   have hSource (v : ℂ) : H (v, 0) + B (D (v, 0)) = 0 := by
-    change H (v, 0) + H (0, D (v, 0)) = 0
+    simp only [B, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
     rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
     exact hInv (v, 0)
   rw [hη, map_add, map_add, hBA, hIntertwine]
@@ -97,7 +68,7 @@ private theorem inverse_graph_intertwining
 /-- A source-preserving `C¹` graph coordinate change preserves and reflects the weak
 Cauchy–Riemann equation under the forward intertwining and forcing identities. The inverse
 forcing recovers the original forcing by cancelling both source derivative terms. -/
-theorem isWeakCauchyRiemannOn_comp_graph_iff_of_intertwine
+theorem isWeakCauchyRiemannOn_iff_comp_graph_of_intertwine
     [CompleteSpace V] [CompleteSpace W] (e : OpenPartialHomeomorph (ℂ × V) (ℂ × W))
     (hfst : ∀ q ∈ e.source, (e q).1 = q.1)
     (he : ContDiffOn ℝ 1 e e.source) (hes : ContDiffOn ℝ 1 e.symm e.target)
