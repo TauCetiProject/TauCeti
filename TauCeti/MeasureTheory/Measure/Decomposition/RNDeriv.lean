@@ -1,8 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
-Copyright (c) 2026 Zixiao Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Zixiao Wang, Rajarshi Mukherjee
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -36,10 +35,6 @@ A measure dominated by a multiple of a σ-finite measure, `μ ≤ c • ν`, has
 `dμ/dν ≤ c` holds `ν`-almost everywhere. For `c = ENNReal.ofReal M` this gives a measurable
 real density `f` with `0 ≤ f ≤ M` everywhere and `μ = f ν`.
 
-The likelihood ratio `TauCeti.NeymanPearson.npLikelihoodRatio P Q` divides the real-valued
-Radon–Nikodym derivatives of `Q` and `P` with respect to `P + Q`; for σ-finite `P` and `Q`, it
-agrees `P`-almost everywhere with `(Q.rnDeriv P ·).toReal`.
-
 ## Main results
 
 * `MeasureTheory.Measure.ofReal_toReal_rnDeriv`: `ENNReal.ofReal ∘ (μ.rnDeriv ν ·).toReal`
@@ -52,17 +47,6 @@ agrees `P`-almost everywhere with `(Q.rnDeriv P ·).toReal`.
 * `MeasureTheory.Measure.rnDeriv_le_of_le_smul`: `dμ/dν ≤ c` almost everywhere if `μ ≤ c • ν`.
 * `MeasureTheory.Measure.exists_eq_withDensity_of_le_smul`: `μ ≤ M • ν` is `f ν` for a measurable
   `f` with values in `[0, M]`.
-* `TauCeti.NeymanPearson.npLikelihoodRatio`: the ratio `(dQ / d(P + Q)) / (dP / d(P + Q))`.
-* `TauCeti.NeymanPearson.npLikelihoodRatio_ae_eq_toReal_rnDeriv`: for σ-finite `P` and `Q`,
-  `npLikelihoodRatio P Q` agrees `P`-almost everywhere with `(Q.rnDeriv P ·).toReal`.
-* `TauCeti.NeymanPearson.npLikelihoodRatio_self`: for σ-finite `P`, `npLikelihoodRatio P P = 1`
-  `P`-almost everywhere.
-
-## References
-
-* The `TauCeti.NeymanPearson.npLikelihoodRatio` definitions and lemmas are adapted from Zixiao Wang
-  and Rajarshi Mukherjee's [Mathlib PR #39791](https://github.com/leanprover-community/mathlib4/pull/39791),
-  copyright (c) 2026 Zixiao Wang, licensed under Apache 2.0.
 -/
 
 public section
@@ -136,49 +120,3 @@ theorem exists_eq_withDensity_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {
     ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hx)]
 
 end MeasureTheory.Measure
-
-namespace TauCeti.NeymanPearson
-
-noncomputable section
-
-variable {X : Type*} [MeasurableSpace X] (P Q : Measure X)
-
-/-- The likelihood ratio `(dQ / d(P + Q)) / (dP / d(P + Q))` of `Q` against `P` with respect to
-`P + Q`. Where `(dP / d(P + Q)).toReal = 0`, division in `ℝ` returns `0`.
-
-Adapted from Zixiao Wang and Rajarshi Mukherjee's
-[Mathlib PR #39791](https://github.com/leanprover-community/mathlib4/pull/39791),
-copyright (c) 2026 Zixiao Wang, licensed under Apache 2.0. -/
-def npLikelihoodRatio : X → ℝ := fun x ↦
-  (Q.rnDeriv (P + Q) x).toReal / (P.rnDeriv (P + Q) x).toReal
-
-/-- Unfolding lemma for `TauCeti.NeymanPearson.npLikelihoodRatio`. -/
-theorem npLikelihoodRatio_apply (x : X) :
-    npLikelihoodRatio P Q x = (Q.rnDeriv (P + Q) x).toReal / (P.rnDeriv (P + Q) x).toReal := (rfl)
-
-/-- The likelihood ratio `npLikelihoodRatio P Q` is measurable. -/
-@[fun_prop]
-theorem measurable_npLikelihoodRatio : Measurable (npLikelihoodRatio P Q) :=
-  (Q.measurable_rnDeriv (P + Q)).ennreal_toReal.div
-    (P.measurable_rnDeriv (P + Q)).ennreal_toReal
-
-/-- The likelihood ratio `npLikelihoodRatio P Q` is pointwise nonnegative. -/
-theorem npLikelihoodRatio_nonneg (x : X) : 0 ≤ npLikelihoodRatio P Q x :=
-  div_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg
-
-/-- For σ-finite measures `P` and `Q`, `npLikelihoodRatio P Q` agrees `P`-almost everywhere with
-the real-valued Radon–Nikodym derivative `(Q.rnDeriv P ·).toReal`. -/
-theorem npLikelihoodRatio_ae_eq_toReal_rnDeriv [SigmaFinite P] [SigmaFinite Q] :
-    npLikelihoodRatio P Q =ᵐ[P] fun x ↦ (Q.rnDeriv P x).toReal := by
-  filter_upwards [Q.rnDeriv_eq_div_rnDeriv_add P] with x hq
-  rw [npLikelihoodRatio_apply, add_comm P Q, hq, ENNReal.toReal_div]
-
-/-- For a σ-finite measure `P`, the likelihood ratio `npLikelihoodRatio P P` equals `1`
-`P`-almost everywhere. -/
-theorem npLikelihoodRatio_self [SigmaFinite P] : npLikelihoodRatio P P =ᵐ[P] 1 := by
-  filter_upwards [npLikelihoodRatio_ae_eq_toReal_rnDeriv P P, P.rnDeriv_self] with x h1 h2
-  simp [h1, h2]
-
-end
-
-end TauCeti.NeymanPearson

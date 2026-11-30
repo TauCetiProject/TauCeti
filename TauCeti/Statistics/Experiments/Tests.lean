@@ -1,8 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
-Copyright (c) 2026 Zixiao Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Claude, Zixiao Wang, Rajarshi Mukherjee
+Authors: Claude
 -/
 module
 
@@ -23,9 +22,6 @@ is `α` on `B`. Uniformly most powerful tests maximize the power on the alternat
 level-`α` tests; uniformly most powerful unbiased tests do so among the unbiased level-`α` tests,
 those with power at least `α` on `H₁`.
 
-The weighted sum of Type I and Type II errors `TauCeti.NeymanPearson.npSumError P Q t T`
-evaluates `∫ T dP + t * ∫ (1 - T) dQ` for a test `T` between two measures `P` and `Q`.
-
 The one-sided threshold test rejects when a statistic exceeds a constant, and the two-sided
 interval test rejects inside an interval, both with randomization at the endpoints.
 
@@ -33,7 +29,6 @@ interval test rejects inside an interval, both with randomization at the endpoin
 
 * `TauCeti.IsStatisticalTest φ`: `φ` is a measurable `[0, 1]`-valued function.
 * `TauCeti.testPower P φ θ`: the power `∫ φ dP θ`.
-* `TauCeti.NeymanPearson.npSumError P Q t T`: the weighted sum of errors `∫ T dP + t ∫ (1 - T) dQ`.
 * `TauCeti.HasTestLevel P H₀ α φ`: `φ` is a test of level `α` on `H₀`.
 * `TauCeti.IsSimilarTest P B α φ`: `φ` is a test of power `α` at every `θ ∈ B`.
 * `TauCeti.IsUniformlyMostPowerfulTest P H₀ H₁ α φ`,
@@ -49,13 +44,12 @@ threshold and interval tests are evaluated by `simp` lemmas such as `thresholdTe
 
 ## Main results
 
-* `TauCeti.NeymanPearson.npSumError_const`, `TauCeti.NeymanPearson.npSumError_zero`,
-  `TauCeti.NeymanPearson.npSumError_one`, `TauCeti.NeymanPearson.npSumError_congr_ae`: evaluation
-  and `(P + Q)`-almost-everywhere congruence of the weighted sum of errors.
 * `TauCeti.IsStatisticalTest.const`, `TauCeti.IsStatisticalTest.one_sub`: constants in `[0, 1]`
   and complements of tests are tests.
-* `TauCeti.IsStatisticalTest.integrable`, `TauCeti.IsStatisticalTest.integrable_mul`: a test is
-  integrable for every finite measure, as is its product with an integrable function.
+* `TauCeti.IsStatisticalTest.integrable`, `TauCeti.IsStatisticalTest.integrable_mul`,
+  `TauCeti.IsStatisticalTest.integrable_sub_mul`,
+  `TauCeti.IsStatisticalTest.integral_sub_mul_eq`: a test is integrable for every finite
+  measure, as are its products and test-difference products with an integrable function.
 * `TauCeti.IsStatisticalTest.integral_mem_Icc`: the integral of a test under a probability
   measure lies in `[0, 1]`.
 * `TauCeti.isStatisticalTest_indicator_one_iff`, `TauCeti.testPower_indicator_one`: the
@@ -79,10 +73,6 @@ The definitions and lemmas are adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>), files `CKSD/Inference/Basic.lean`,
 `CKSD/Inference/Model.lean`, `CKSD/Inference/Testing.lean` and
 `CKSD/Inference/NeymanPearson.lean`.
-
-The `TauCeti.NeymanPearson.npSumError` definitions and lemmas are adapted from Zixiao Wang and
-Rajarshi Mukherjee's [Mathlib PR #39791](https://github.com/leanprover-community/mathlib4/pull/39791),
-copyright (c) 2026 Zixiao Wang, licensed under Apache 2.0.
 -/
 
 public section
@@ -105,49 +95,6 @@ def testPower (P : Θ → Measure X) (φ : X → ℝ) (θ : Θ) : ℝ := ∫ x, 
 
 theorem testPower_def (P : Θ → Measure X) (φ : X → ℝ) (θ : Θ) :
     testPower P φ θ = ∫ x, φ x ∂P θ := (rfl)
-
-namespace NeymanPearson
-
-variable (P Q : Measure X)
-
-/-- The weighted sum of errors `∫ T dP + t ∫ (1 - T) dQ` for a test `T`.
-
-Adapted from Zixiao Wang and Rajarshi Mukherjee's
-[Mathlib PR #39791](https://github.com/leanprover-community/mathlib4/pull/39791),
-copyright (c) 2026 Zixiao Wang, licensed under Apache 2.0. -/
-def npSumError (t : ℝ) (T : X → ℝ) : ℝ := ∫ x, T x ∂P + t * ∫ x, (1 - T x) ∂Q
-
-/-- Unfolding lemma for `TauCeti.NeymanPearson.npSumError`. -/
-theorem npSumError_apply (t : ℝ) (T : X → ℝ) :
-    npSumError P Q t T = ∫ x, T x ∂P + t * ∫ x, (1 - T x) ∂Q := (rfl)
-
-/-- The weighted sum of errors of a constant test `fun _ ↦ c`. -/
-@[simp]
-theorem npSumError_const (t c : ℝ) :
-    npSumError P Q t (fun _ ↦ c) = P.real univ * c + t * (Q.real univ * (1 - c)) := by
-  simp [npSumError_apply]
-
-/-- The weighted sum of errors of the always-accept test `0`. -/
-@[simp]
-theorem npSumError_zero (t : ℝ) :
-    npSumError P Q t 0 = t * Q.real univ := by
-  simp [npSumError_apply]
-
-/-- The weighted sum of errors of the always-reject test `1`. -/
-@[simp]
-theorem npSumError_one (t : ℝ) :
-    npSumError P Q t 1 = P.real univ := by
-  simp [npSumError_apply]
-
-/-- Two tests agreeing `(P + Q)`-almost everywhere have the same weighted sum of errors. -/
-theorem npSumError_congr_ae {t : ℝ} {T₁ T₂ : X → ℝ} (h : T₁ =ᵐ[P + Q] T₂) :
-    npSumError P Q t T₁ = npSumError P Q t T₂ := by
-  have hP : T₁ =ᵐ[P] T₂ := Measure.absolutelyContinuous_of_le (Measure.le_add_right le_rfl) h
-  have hQ_ae : T₁ =ᵐ[Q] T₂ := Measure.absolutelyContinuous_of_le (Measure.le_add_left le_rfl) h
-  have hQ : (fun x ↦ 1 - T₁ x) =ᵐ[Q] fun x ↦ 1 - T₂ x := hQ_ae.mono fun x hx ↦ by simp [hx]
-  rw [npSumError_apply, npSumError_apply, integral_congr_ae hP, integral_congr_ae hQ]
-
-end NeymanPearson
 
 /-- `φ` is a test of **level** `α` for the null hypothesis `H₀`: its power is at most `α` at every
 `θ ∈ H₀`. This is stated pointwise, so that no supremum over a possibly empty `H₀` is taken. -/
@@ -213,6 +160,24 @@ theorem integrable (hφ : IsStatisticalTest φ) (μ : Measure X) [IsFiniteMeasur
 theorem integrable_mul (hφ : IsStatisticalTest φ) {μ : Measure X} {f : X → ℝ}
     (hf : Integrable f μ) : Integrable (fun x ↦ φ x * f x) μ :=
   hf.bdd_mul hφ.measurable.aestronglyMeasurable (ae_of_all _ hφ.abs_le_one)
+
+/-- The product of the difference `φ - ψ` of two tests with an integrable function is
+integrable. -/
+theorem integrable_sub_mul (hφ : IsStatisticalTest φ) (hψ : IsStatisticalTest ψ)
+    {μ : Measure X} {f : X → ℝ} (hf : Integrable f μ) :
+    Integrable (fun x ↦ (φ x - ψ x) * f x) μ := by
+  have h : (fun x ↦ (φ x - ψ x) * f x) = (fun x ↦ φ x * f x) - fun x ↦ ψ x * f x :=
+    funext fun x ↦ sub_mul _ _ _
+  rw [h]
+  exact (hφ.integrable_mul hf).sub (hψ.integrable_mul hf)
+
+/-- The integral of `(φ - ψ) * f` splits as `∫ φ * f - ∫ ψ * f` for tests `φ`, `ψ` and
+integrable `f`. -/
+theorem integral_sub_mul_eq (hφ : IsStatisticalTest φ) (hψ : IsStatisticalTest ψ)
+    (μ : Measure X) {f : X → ℝ} (hf : Integrable f μ) :
+    ∫ x, (φ x - ψ x) * f x ∂μ = ∫ x, φ x * f x ∂μ - ∫ x, ψ x * f x ∂μ := by
+  simp_rw [sub_mul]
+  exact integral_sub (hφ.integrable_mul hf) (hψ.integrable_mul hf)
 
 /-- The integral of a test under a probability measure, or the zero measure, lies in `[0, 1]`. -/
 theorem integral_mem_Icc (hφ : IsStatisticalTest φ) (μ : Measure X)
