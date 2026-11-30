@@ -373,14 +373,18 @@ theorem IsRationalLocalization.isSheafyForEveryPresentation {X Y : CAff.{u}} {φ
   let _ := isTopologicalRing_locUniformSpace P T₀ s₀ (Localization.Away s₀) hden
   let _ := isHuberRing_completion_locTopology P T₀ s₀ (Localization.Away s₀) hden
   have hloc :
-      IsSheafyForEveryPresentation (X.rationalLocalization T₀ s₀ hφ.isOpen_span).pair.plus :=
+      IsSheafyForEveryPresentation (CAff.of (P.rationalLocalizationPair X.pair
+        X.ringOfDefinition_le_plus T₀ s₀ (Localization.Away s₀) hden)).pair.plus :=
     isSheafyForEveryPresentation_rationalLocalizationPair P X.pair X.ringOfDefinition_le_plus
       T₀ s₀ (Localization.Away s₀) hden hφ.isOpen_span hX
-  let eIso := hφ.isoCanonical
+  let eIso := (X.rationalLocalizationIso T₀ s₀ hφ.isOpen_span).symm ≪≫ hφ.isoCanonical
   let eRing := ringEquivOfIso eIso
   exact (isSheafyForEveryPresentation_iff_of_ringEquiv eRing (continuous_ringEquivOfIso eIso)
     (continuous_ringEquivOfIso_symm eIso)
-    (by simp only [eRing, ringEquivOfIso_toRingHom, plus_map_iso_hom])).mp hloc
+    (by
+      dsimp only [eRing]
+      rw [ringEquivOfIso_toRingHom]
+      exact plus_map_iso_hom eIso)).mp hloc
 
 /-- Every topologically sheafy complete Hausdorff Huber pair `X : CAff.{u}` is rational-sheafy
 (without any Tate hypothesis). -/
@@ -418,10 +422,20 @@ theorem isRationalSheafy_iff_isSheafyForEveryPresentation (X : CAff.{u}) [IsTate
   have _ := isUniformAddGroup_locUniformSpace P T₀ s₀ (Localization.Away s₀) hden₀
   have _ := isTopologicalRing_locUniformSpace P T₀ s₀ (Localization.Away s₀) hden₀
   have _ := isHuberRing_completion_locTopology P T₀ s₀ (Localization.Away s₀) hden₀
-  let Y := X.rationalLocalization T₀ s₀ hT₀
+  let Y := CAff.of (P.rationalLocalizationPair X.pair X.ringOfDefinition_le_plus T₀ s₀
+    (Localization.Away s₀) hden₀)
+  let φ₀ : X ⟶ Y := P.toCompletionLocHom X.pair X.ringOfDefinition_le_plus T₀ s₀
+    (Localization.Away s₀) hden₀
+  have hφ₀ : IsRationalLocalization φ₀ T₀ s₀ := by
+    dsimp only [Y, φ₀]
+    rw [← rationalLocalizationHom_comp_rationalLocalizationIso_hom X T₀ s₀ hT₀]
+    exact (isRationalLocalization_rationalLocalizationHom X T₀ s₀ hT₀).comp_iso
+      (X.rationalLocalizationIso T₀ s₀ hT₀)
   let Q₀ := completionLocalization P T₀ s₀ (Localization.Away s₀) hden₀
   let Bplus := completedPlusSubring P X.pair.plus T₀ s₀ (Localization.Away s₀) hden₀
-  have hY_plus : Y.pair.plus = Bplus := rationalLocalization_plus X T₀ s₀ hT₀
+  have hY_plus : Y.pair.plus = Bplus :=
+    P.rationalLocalizationPair_plus X.pair X.ringOfDefinition_le_plus T₀ s₀
+      (Localization.Away s₀) hden₀
   have hVW (k : κ) : V k ≤ spaBasicOpen X.pair.plus T₀ s₀ := (le_iSup V k).trans_eq hcov
   -- Transport `IsSheafFor` along `j : Spa(Y) → Spa(X)` via Wedhorn Remark 8.4.
   rw [isSheafFor_ofArrows_iff_locOpensComap P X.pair.plus T₀ s₀ (Localization.Away s₀) hden₀
@@ -440,7 +454,7 @@ theorem isRationalSheafy_iff_isSheafyForEveryPresentation (X : CAff.{u}) [IsTate
           (mem_locOpensComap P X.pair.plus T₀ s₀ (Localization.Away s₀) hden₀ (V k) w').mpr hwk
       rw [← hY_plus] at hw'
       exact Set.mem_iUnion.mpr ⟨k, hw'⟩
-  -- Apply `hrat` to `X.rationalLocalizationHom T₀ s₀ hT₀` and the rational cover `(T', s')`.
+  -- Apply `hrat` to `φ₀ : X ⟶ Y` and the rational cover `(T', s')`.
   have hLim_Q₀ := (isSheafFor_presentationLimitPresheaf_comp_iff_of_pairOfDefinition
     Y.pairOfDefinition Q₀ Y.pair.plus
     (TopCommRingCat.isCompleteSeparated.ι ⋙ forget _root_.TopCommRingCat) _).mp <|
@@ -448,8 +462,7 @@ theorem isRationalSheafy_iff_isSheafyForEveryPresentation (X : CAff.{u}) [IsTate
       (fun k ↦ Y.rationalLocalizationHom (T' k) (s' k) (hT' k))
       (fun k ↦ isRationalLocalization_rationalLocalizationHom Y
         (T' k) (s' k) (hT' k))).mp <|
-      hrat.isSheafFor
-        (isRationalLocalization_rationalLocalizationHom X T₀ s₀ hT₀)
+      hrat.isSheafFor hφ₀
         (fun k ↦ Y.rationalLocalizationHom (T' k) (s' k) (hT' k))
         (fun k ↦ isRationalLocalization_rationalLocalizationHom Y (T' k) (s' k) (hT' k))
         hcovY

@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.Topology.Sheaves.SheafCondition.Sites
 
 import Mathlib.SetTheory.Cardinal.NatCard
-import TauCeti.CategoryTheory.Limits.Preorder
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Preorder
 import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.Topology.Sets.Opens
 

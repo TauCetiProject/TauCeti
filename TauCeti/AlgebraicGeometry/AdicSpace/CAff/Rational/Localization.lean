@@ -32,15 +32,21 @@ composition, and base-change pullback APIs.
 
 * `TauCeti.CAff.IsRationalLocalization`: the intrinsic universal property characterizing a morphism
   `φ : X ⟶ Y` in `CAff` as a completed rational localization of `X` at `(T, s)`.
-* `TauCeti.CAff.rationalLocalization` and `TauCeti.CAff.rationalLocalizationHom`: the canonical
-  completed rational localization `(A⟨T/s⟩, A_U⁺)` in `CAff` for an open span `(T)`.
+* `TauCeti.CAff.rationalLocalization`, `TauCeti.CAff.rationalLocalizationHom`, and
+  `TauCeti.CAff.rationalLocalizationIso`: the canonical completed rational localization
+  `(A⟨T/s⟩, A_U⁺)` in `CAff` for an open span `(T)` and its canonical isomorphism to the
+  explicitly completed pair `PairOfDefinition.rationalLocalizationPair`.
 * `TauCeti.CAff.rationalLocalizationRingEquiv`: identifies `(X.rationalLocalization T s hT).ring`
   with the completed localization `A⟨T/s⟩`.
 * `TauCeti.CAff.rationalLocalizationRestrict`: the canonical restriction morphism between
   canonical rational localizations along a containment `R(T'/s') ⊆ R(T/s)`.
-* `TauCeti.CAff.IsRationalLocalization.baseChange` and
-  `TauCeti.CAff.rationalLocalizationBaseChange`: the comparison morphism induced by base change
-  along a morphism whose mapped numerator ideal is open.
+* `TauCeti.CAff.IsRationalLocalization.baseChange`,
+  `TauCeti.CAff.IsRationalLocalization.baseChangeOfImage`,
+  `TauCeti.CAff.rationalLocalizationBaseChange`, and
+  `TauCeti.CAff.rationalLocalizationBaseChangeOfImage`: the comparison morphism induced by base
+  change along a morphism `ψ : X ⟶ Y` to any rational localization cutting out the spectral
+  preimage `ψ.spaComap ⁻¹' R(T/s)` (in particular for image data when `ψ '' T` spans an open
+  ideal).
 
 ## Main results
 
@@ -53,6 +59,9 @@ composition, and base-change pullback APIs.
   `TauCeti.CAff.hasPairwisePullbacks_ofArrows_of_isRationalLocalization`: universal factorization,
   epimorphism property, restriction maps, canonical isomorphism, and intersection pullbacks for
   arbitrary rational localizations and families thereof.
+* `TauCeti.CAff.rationalLocalizationHom_comp_rationalLocalizationIso_hom` and
+  `TauCeti.CAff.toCompletionLocHom_comp_rationalLocalizationIso_inv`: identifying the canonical
+  structure morphism with `PairOfDefinition.toCompletionLocHom` under `rationalLocalizationIso`.
 * `TauCeti.CAff.isRationalLocalization_rationalLocalizationHom`: the canonical morphism
   `X ⟶ X.rationalLocalization T s hT` satisfies `IsRationalLocalization` (Wedhorn Lemma 8.1
   upgraded to Huber pairs via `comap_mem_spa_completedPlusSubring`).
@@ -67,9 +76,12 @@ composition, and base-change pullback APIs.
 * `TauCeti.CAff.IsRationalLocalization.comp_of_spaComap_image` and
   `TauCeti.CAff.IsRationalLocalization.exists_comp`: composition of two rational localizations is a
   rational localization for the rational image of the second locus in the original spectrum.
-* `TauCeti.CAff.IsRationalLocalization.isPullback_baseChange` and
-  `TauCeti.CAff.isPullback_rationalLocalizationBaseChange`: base change along a map with open mapped
-  numerator ideal forms a pullback square in `CAffᵒᵖ`.
+* `TauCeti.CAff.IsRationalLocalization.isPullback_baseChange`,
+  `TauCeti.CAff.IsRationalLocalization.isPullback_baseChangeOfImage`,
+  `TauCeti.CAff.isPullback_rationalLocalizationBaseChange`, and
+  `TauCeti.CAff.isPullback_rationalLocalizationBaseChangeOfImage`: base change to any rational
+  localization cutting out the spectral preimage (and in particular for image data) forms a pullback
+  square in `CAffᵒᵖ`.
 * `TauCeti.CAff.isPullback_rationalLocalizationRestrict`: the canonical localization of an
   intersection of two rational subsets is a pullback in `CAffᵒᵖ`.
 
@@ -291,7 +303,6 @@ end IsRationalLocalization
 
 /-- The canonical completed rational localization `(A⟨T/s⟩, A_U⁺)` of `X : CAff` at `(T, s)` when
 `T` spans an open ideal in `X.ring`. -/
-@[expose]
 noncomputable def rationalLocalization (X : CAff.{u}) (T : Finset X.ring) (s : X.ring)
     (hT : IsOpen (Ideal.span (T : Set X.ring) : Set X.ring)) : CAff.{u} :=
   let P := X.pairOfDefinition
@@ -315,20 +326,20 @@ instance instIsTateRingRationalLocalization (X : CAff.{u}) [IsTateRing X.ring]
   letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
   isTateRing_completion_locTopology_of_isTateRing P T s (Localization.Away s) hden
 
-/-- The plus ring of `X.rationalLocalization T s hT` is `completedPlusSubring`. -/
-@[simp]
-theorem rationalLocalization_plus (X : CAff.{u}) (T : Finset X.ring) (s : X.ring)
+/-- Canonical isomorphism in `CAff` between `X.rationalLocalization T s hT` and the explicitly
+constructed completed Huber pair `PairOfDefinition.rationalLocalizationPair`. -/
+noncomputable def rationalLocalizationIso (X : CAff.{u}) (T : Finset X.ring) (s : X.ring)
     (hT : IsOpen (Ideal.span (T : Set X.ring) : Set X.ring)) :
     let P := X.pairOfDefinition
     let hden := hasDenominatorPower_of_isOpen_span P T s (Localization.Away s) hT
     letI := locUniformSpace P T s (Localization.Away s) hden
     letI := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
     letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
-    (X.rationalLocalization T s hT).pair.plus =
-      completedPlusSubring P X.pair.plus T s (Localization.Away s) hden :=
-  X.pairOfDefinition.rationalLocalizationPair_plus X.pair X.ringOfDefinition_le_plus T s
-    (Localization.Away s)
-    (hasDenominatorPower_of_isOpen_span X.pairOfDefinition T s (Localization.Away s) hT)
+    letI := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
+    X.rationalLocalization T s hT ≅
+      CAff.of (P.rationalLocalizationPair X.pair X.ringOfDefinition_le_plus T s
+        (Localization.Away s) hden) :=
+  Iso.refl _
 
 /-- The canonical structure morphism `X ⟶ X.rationalLocalization T s hT` in `CAff`. -/
 noncomputable def rationalLocalizationHom (X : CAff.{u}) (T : Finset X.ring) (s : X.ring)
@@ -342,6 +353,41 @@ noncomputable def rationalLocalizationHom (X : CAff.{u}) (T : Finset X.ring) (s 
   letI := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
   P.toCompletionLocHom X.pair X.ringOfDefinition_le_plus T s (Localization.Away s) hden
 
+/-- Under `rationalLocalizationIso`, the canonical structure morphism
+`X.rationalLocalizationHom T s hT` identifies with `PairOfDefinition.toCompletionLocHom`. -/
+@[reassoc (attr := simp)]
+theorem rationalLocalizationHom_comp_rationalLocalizationIso_hom
+    (X : CAff.{u}) (T : Finset X.ring) (s : X.ring)
+    (hT : IsOpen (Ideal.span (T : Set X.ring) : Set X.ring)) :
+    let P := X.pairOfDefinition
+    let hden := hasDenominatorPower_of_isOpen_span P T s (Localization.Away s) hT
+    letI := locUniformSpace P T s (Localization.Away s) hden
+    letI := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
+    letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
+    letI := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
+    X.rationalLocalizationHom T s hT ≫ (X.rationalLocalizationIso T s hT).hom =
+      P.toCompletionLocHom X.pair X.ringOfDefinition_le_plus T s (Localization.Away s) hden :=
+  Category.comp_id _
+
+/-- Precomposing the inverse of `rationalLocalizationIso` with `toCompletionLocHom` recovers
+`X.rationalLocalizationHom T s hT`. -/
+@[reassoc (attr := simp)]
+theorem toCompletionLocHom_comp_rationalLocalizationIso_inv
+    (X : CAff.{u}) (T : Finset X.ring) (s : X.ring)
+    (hT : IsOpen (Ideal.span (T : Set X.ring) : Set X.ring)) :
+    let P := X.pairOfDefinition
+    let hden := hasDenominatorPower_of_isOpen_span P T s (Localization.Away s) hT
+    letI := locUniformSpace P T s (Localization.Away s) hden
+    letI := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
+    letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
+    letI := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
+    P.toCompletionLocHom X.pair X.ringOfDefinition_le_plus T s (Localization.Away s) hden ≫
+        (X.rationalLocalizationIso T s hT).inv =
+      X.rationalLocalizationHom T s hT := by
+  dsimp only
+  rw [← rationalLocalizationHom_comp_rationalLocalizationIso_hom, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id]
+
 /-- Canonical ring isomorphism identifying `(X.rationalLocalization T s hT).ring` with the
 completed rational localization `A⟨T/s⟩`. -/
 noncomputable def rationalLocalizationRingEquiv (X : CAff.{u}) (T : Finset X.ring) (s : X.ring)
@@ -352,7 +398,13 @@ noncomputable def rationalLocalizationRingEquiv (X : CAff.{u}) (T : Finset X.rin
     letI := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
     letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
     (X.rationalLocalization T s hT).ring ≃+* UniformSpace.Completion (Localization.Away s) :=
-  RingEquiv.refl _
+  let P := X.pairOfDefinition
+  let hden := hasDenominatorPower_of_isOpen_span P T s (Localization.Away s) hT
+  letI := locUniformSpace P T s (Localization.Away s) hden
+  letI := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
+  letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
+  letI := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
+  ringEquivOfIso (X.rationalLocalizationIso T s hT)
 
 /-- The canonical ring isomorphism `rationalLocalizationRingEquiv` is continuous. -/
 theorem continuous_rationalLocalizationRingEquiv (X : CAff.{u}) (T : Finset X.ring) (s : X.ring)
@@ -363,7 +415,13 @@ theorem continuous_rationalLocalizationRingEquiv (X : CAff.{u}) (T : Finset X.ri
     letI := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
     letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
     Continuous (rationalLocalizationRingEquiv X T s hT) :=
-  continuous_id
+  let P := X.pairOfDefinition
+  let hden := hasDenominatorPower_of_isOpen_span P T s (Localization.Away s) hT
+  letI := locUniformSpace P T s (Localization.Away s) hden
+  letI := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
+  letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
+  letI := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
+  continuous_ringEquivOfIso (X.rationalLocalizationIso T s hT)
 
 /-- The inverse of `rationalLocalizationRingEquiv` is continuous. -/
 theorem continuous_rationalLocalizationRingEquiv_symm (X : CAff.{u}) (T : Finset X.ring)
@@ -374,7 +432,13 @@ theorem continuous_rationalLocalizationRingEquiv_symm (X : CAff.{u}) (T : Finset
     letI := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
     letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
     Continuous (rationalLocalizationRingEquiv X T s hT).symm :=
-  continuous_id
+  let P := X.pairOfDefinition
+  let hden := hasDenominatorPower_of_isOpen_span P T s (Localization.Away s) hT
+  letI := locUniformSpace P T s (Localization.Away s) hden
+  letI := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
+  letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
+  letI := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
+  continuous_ringEquivOfIso_symm (X.rationalLocalizationIso T s hT)
 
 /-- An element of `(X.rationalLocalization T s hT).ring` belongs to its plus subring if and only
 if its image under `rationalLocalizationRingEquiv` belongs to `completedPlusSubring`. -/
@@ -389,8 +453,19 @@ theorem mem_rationalLocalization_plus_iff (X : CAff.{u}) (T : Finset X.ring) (s 
     a ∈ (X.rationalLocalization T s hT).pair.plus ↔
       rationalLocalizationRingEquiv X T s hT a ∈
         completedPlusSubring P X.pair.plus T s (Localization.Away s) hden := by
-  rw [rationalLocalization_plus]
-  rfl
+  dsimp only
+  let _ := locUniformSpace X.pairOfDefinition T s (Localization.Away s)
+    (hasDenominatorPower_of_isOpen_span X.pairOfDefinition T s (Localization.Away s) hT)
+  let _ := isUniformAddGroup_locUniformSpace X.pairOfDefinition T s (Localization.Away s)
+    (hasDenominatorPower_of_isOpen_span X.pairOfDefinition T s (Localization.Away s) hT)
+  let _ := isTopologicalRing_locUniformSpace X.pairOfDefinition T s (Localization.Away s)
+    (hasDenominatorPower_of_isOpen_span X.pairOfDefinition T s (Localization.Away s) hT)
+  let _ := isHuberRing_completion_locTopology X.pairOfDefinition T s (Localization.Away s)
+    (hasDenominatorPower_of_isOpen_span X.pairOfDefinition T s (Localization.Away s) hT)
+  refine (iso_hom_mem_plus_iff (X.rationalLocalizationIso T s hT) a).symm.trans ?_
+  dsimp only [rationalLocalizationRingEquiv]
+  rw [ringEquivOfIso_apply, X.pairOfDefinition.rationalLocalizationPair_plus X.pair
+    X.ringOfDefinition_le_plus T s (Localization.Away s) _]
 
 /-- Under `rationalLocalizationRingEquiv`, `(X.rationalLocalizationHom T s hT).toRingHom`
 computes to `toCompletionLoc`. -/
@@ -409,10 +484,10 @@ theorem rationalLocalizationHom_toRingHom_apply (X : CAff.{u}) (T : Finset X.rin
   let _ := locUniformSpace P T s (Localization.Away s) hden
   let _ := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
   let _ := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
-  dsimp only [rationalLocalizationRingEquiv, rationalLocalizationHom]
-  exact congrFun (congrArg DFunLike.coe
-    (P.toRingHom_toCompletionLocHom X.pair X.ringOfDefinition_le_plus T s
-      (Localization.Away s) hden)) a
+  let _ := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
+  rw [rationalLocalizationRingEquiv, ringEquivOfIso_apply, ← RingHom.comp_apply,
+    ← comp_toRingHom, rationalLocalizationHom_comp_rationalLocalizationIso_hom,
+    P.toRingHom_toCompletionLocHom]
 
 private theorem spaComap_rationalLocalizationHom (X : CAff.{u}) (T : Finset X.ring) (s : X.ring)
     (hT : IsOpen (Ideal.span (T : Set X.ring) : Set X.ring))
@@ -422,24 +497,30 @@ private theorem spaComap_rationalLocalizationHom (X : CAff.{u}) (T : Finset X.ri
     letI := locUniformSpace P T s (Localization.Away s) hden
     letI := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
     letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
+    letI := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
     (X.rationalLocalizationHom T s hT).spaComap w =
       spaComapLoc P X.pair.plus T s (Localization.Away s) hden
-        ⟨w.val, rationalLocalization_plus X T s hT ▸ w.property⟩ := by
+        ⟨((X.rationalLocalizationIso T s hT).inv.spaComap w).val,
+          P.rationalLocalizationPair_plus X.pair X.ringOfDefinition_le_plus T s
+            (Localization.Away s) hden ▸
+            ((X.rationalLocalizationIso T s hT).inv.spaComap w).property⟩ := by
   let P := X.pairOfDefinition
   let hden := hasDenominatorPower_of_isOpen_span P T s (Localization.Away s) hT
   let _ := locUniformSpace P T s (Localization.Away s) hden
   have _ := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
   have _ := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
+  have _ := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
   let w' : ValuationSpectrum.spa
       (completedPlusSubring P X.pair.plus T s (Localization.Away s) hden) :=
-    ⟨w.val, rationalLocalization_plus X T s hT ▸ w.property⟩
+    ⟨((X.rationalLocalizationIso T s hT).inv.spaComap w).val,
+      P.rationalLocalizationPair_plus X.pair X.ringOfDefinition_le_plus T s
+        (Localization.Away s) hden ▸
+        ((X.rationalLocalizationIso T s hT).inv.spaComap w).property⟩
   apply Subtype.ext
   have h1 : ((X.rationalLocalizationHom T s hT).spaComap w).val =
       ValuationSpectrum.comap (toCompletionLoc P T s (Localization.Away s) hden) w'.val := by
-    rw [Pair.Hom.spaComap_val]
-    dsimp only [rationalLocalizationHom]
-    rw [P.toRingHom_toCompletionLocHom]
-    rfl
+    rw [← toCompletionLocHom_comp_rationalLocalizationIso_inv, comp_spaComap,
+      Function.comp_apply, Pair.Hom.spaComap_val, P.toRingHom_toCompletionLocHom]
   have h2 := congrArg (fun f : TopCat.of _ ⟶ TopCat.of _ ↦ (f w').val)
     (spaComapTopHom_toCompletionLoc P X.pair.plus T s (Localization.Away s) hden)
   exact h1.trans ((spaComap_val _ _ _ _ _ w').symm.trans (h2.trans
@@ -579,30 +660,42 @@ theorem rationalLocalizationRestrict_toRingHom_apply {X : CAff.{u}}
     (fun j _ ↦ X.ringOfDefinition_le_plus j.property)
     X.pair.isRingOfIntegralElements.isPowerBounded_of_mem
     T s (Localization.Away s) hden T' s' (Localization.Away s') hden' hsub
+  let e := rationalLocalizationRingEquiv X T s hT
+  let e' := rationalLocalizationRingEquiv X T' s' hT'
   let f_pair : X.rationalLocalization T s hT ⟶ X.rationalLocalization T' s' hT' :=
-    { toRingHom := g_pair.toRingHom
-      continuous_toRingHom := g_pair.continuous_toRingHom
-      map_mem_plus := fun x hx ↦ by
-        rw [rationalLocalization_plus] at hx ⊢
-        exact g_pair.map_mem_plus x hx }
+    { toRingHom := e'.symm.toRingHom.comp (g_pair.toRingHom.comp e.toRingHom)
+      continuous_toRingHom :=
+        (continuous_rationalLocalizationRingEquiv_symm X T' s' hT').comp
+          (g_pair.continuous_toRingHom.comp (continuous_rationalLocalizationRingEquiv X T s hT))
+      map_mem_plus := fun x hx ↦
+        (mem_rationalLocalization_plus_iff X T' s' hT' _).mpr <| by
+          change e' (e'.symm (g_pair.toRingHom (e x))) ∈ _
+          rw [e'.apply_symm_apply]
+          exact g_pair.map_mem_plus (e x)
+            ((mem_rationalLocalization_plus_iff X T s hT x).mp hx) }
   have hf_eq : rationalLocalizationRestrict hT hT' hsub = f_pair := by
     refine (isRationalLocalization_rationalLocalizationHom X T s hT).hom_ext ?_
     rw [rationalLocalizationHom_comp_rationalLocalizationRestrict]
-    refine Pair.Hom.ext (RingHom.ext fun x ↦ ?_)
+    refine Pair.Hom.ext (RingHom.ext fun x ↦ e'.injective ?_)
     rw [comp_toRingHom, RingHom.comp_apply]
-    dsimp only [f_pair, rationalLocalizationHom]
-    rw [pairHomOfRationalSubsetSubset_toRingHom, P.toRingHom_toCompletionLocHom,
-      P.toRingHom_toCompletionLocHom]
+    dsimp only [f_pair]
+    rw [RingHom.comp_apply, RingHom.comp_apply]
+    change e' ((X.rationalLocalizationHom T' s' hT').toRingHom x) =
+      e' (e'.symm (g_pair.toRingHom (e ((X.rationalLocalizationHom T s hT).toRingHom x))))
+    rw [e'.apply_symm_apply, rationalLocalizationHom_toRingHom_apply,
+      rationalLocalizationHom_toRingHom_apply, pairHomOfRationalSubsetSubset_toRingHom]
     exact (RingHom.congr_fun (ringHomOfRationalSubsetSubset_comp_toCompletionLoc P X.pair.plus
       X.pair.isRingOfIntegralElements.isPowerBounded_of_mem
       T s (Localization.Away s) hden T' s' (Localization.Away s') hden' hsub) x).symm
   rw [hf_eq]
-  dsimp only [f_pair, rationalLocalizationRingEquiv, g_pair]
+  dsimp only [f_pair]
+  change e' (e'.symm (g_pair.toRingHom (e a))) = _
+  rw [e'.apply_symm_apply]
   exact RingHom.congr_fun
     (pairHomOfRationalSubsetSubset_toRingHom P X.pair.plus
       (fun j _ ↦ X.ringOfDefinition_le_plus j.property)
       X.pair.isRingOfIntegralElements.isPowerBounded_of_mem
-      T s (Localization.Away s) hden T' s' (Localization.Away s') hden' hsub) a
+      T s (Localization.Away s) hden T' s' (Localization.Away s') hden' hsub) (e a)
 
 namespace IsRationalLocalization
 
@@ -636,18 +729,21 @@ theorem isAdicHom {X Y : CAff.{u}} {φ : X ⟶ Y} {T : Finset X.ring} {s : X.rin
   have _ := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
   have _ := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
   have _ := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
-  have hring : (X.rationalLocalizationHom T s hφ.isOpen_span).toRingHom =
-      P.toCompletionLoc T s (Localization.Away s) hden :=
-    RingHom.ext (rationalLocalizationHom_toRingHom_apply X T s hφ.isOpen_span)
-  have hadic₀ : IsAdicHom (X.rationalLocalizationHom T s hφ.isOpen_span).toRingHom := by
-    rw [hring]
+  let e := (X.rationalLocalizationIso T s hφ.isOpen_span).symm ≪≫ hφ.isoCanonical
+  have hcomp : P.toCompletionLocHom X.pair X.ringOfDefinition_le_plus T s
+      (Localization.Away s) hden ≫ e.hom = φ := by
+    dsimp [e]
+    rw [toCompletionLocHom_comp_rationalLocalizationIso_inv_assoc,
+      hφ.rationalLocalizationHom_comp_isoCanonical_hom]
+  have hadic₀ : IsAdicHom (P.toCompletionLocHom X.pair X.ringOfDefinition_le_plus T s
+      (Localization.Away s) hden).toRingHom := by
+    rw [P.toRingHom_toCompletionLocHom]
     exact P.isAdicHom_toCompletionLoc T s (Localization.Away s) hden
-  have hadic₁ : IsAdicHom hφ.isoCanonical.hom.toRingHom :=
-    IsAdicHom.of_continuous_isOpen_map hφ.isoCanonical.hom.continuous_toRingHom fun I hI ↦ by
-      simpa only [ringEquivOfIso_toRingHom] using
-        (ringEquivOfIso hφ.isoCanonical).isOpen_map_ideal
-          (continuous_ringEquivOfIso_symm hφ.isoCanonical) I hI
-  rw [← hφ.rationalLocalizationHom_comp_isoCanonical_hom, comp_toRingHom]
+  have hadic₁ : IsAdicHom e.hom.toRingHom :=
+    IsAdicHom.of_continuous_isOpen_map e.hom.continuous_toRingHom fun I hI ↦ by
+      rw [← ringEquivOfIso_toRingHom e]
+      exact (ringEquivOfIso e).isOpen_map_ideal (continuous_ringEquivOfIso_symm e) I hI
+  rw [← hcomp, comp_toRingHom]
   exact hadic₁.comp hadic₀
 
 open scoped Classical in
@@ -694,15 +790,27 @@ private theorem spaComap_eq_spaComapLoc {X Y : CAff.{u}} {φ : X ⟶ Y}
     letI := locUniformSpace P T s (Localization.Away s) hden
     letI := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
     letI := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
+    letI := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
+    let eIso := hφ.isoCanonical.symm ≪≫ X.rationalLocalizationIso T s hφ.isOpen_span
     φ.spaComap y = spaComapLoc P X.pair.plus T s (Localization.Away s) hden
-      ⟨(hφ.isoCanonical.hom.spaComap y).val,
-        rationalLocalization_plus X T s hφ.isOpen_span ▸
-          (hφ.isoCanonical.hom.spaComap y).property⟩ := by
+      ⟨(eIso.inv.spaComap y).val,
+        P.rationalLocalizationPair_plus X.pair X.ringOfDefinition_le_plus T s
+          (Localization.Away s) hden ▸ (eIso.inv.spaComap y).property⟩ := by
+  let P := X.pairOfDefinition
+  let hden := hasDenominatorPower_of_isOpen_span P T s (Localization.Away s) hφ.isOpen_span
+  let _ := locUniformSpace P T s (Localization.Away s) hden
+  have _ := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
+  have _ := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
+  have _ := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
   have hc := congrFun (comp_spaComap
     (X.rationalLocalizationHom T s hφ.isOpen_span) hφ.isoCanonical.hom) y
   rw [rationalLocalizationHom_comp_isoCanonical_hom] at hc
-  exact hc.trans (spaComap_rationalLocalizationHom X T s hφ.isOpen_span
-    (hφ.isoCanonical.hom.spaComap y))
+  refine hc.trans ?_
+  dsimp only [Function.comp_apply]
+  rw [spaComap_rationalLocalizationHom X T s hφ.isOpen_span (hφ.isoCanonical.hom.spaComap y)]
+  congr 1
+  apply Subtype.ext
+  rw [Iso.trans_inv, Iso.symm_inv, comp_spaComap, Function.comp_apply]
 
 private theorem isOpenEmbedding_and_range_spaComap {X Y : CAff.{u}} {φ : X ⟶ Y}
     {T : Finset X.ring} {s : X.ring} (hφ : IsRationalLocalization φ T s) :
@@ -714,14 +822,19 @@ private theorem isOpenEmbedding_and_range_spaComap {X Y : CAff.{u}} {φ : X ⟶ 
   have _ := isUniformAddGroup_locUniformSpace P T s (Localization.Away s) hden
   have _ := isTopologicalRing_locUniformSpace P T s (Localization.Away s) hden
   have _ := isHuberRing_completion_locTopology P T s (Localization.Away s) hden
-  let ePlus : ↥(ValuationSpectrum.spa (X.rationalLocalization T s hφ.isOpen_span).pair.plus) ≃ₜ
+  let eIso := hφ.isoCanonical.symm ≪≫ X.rationalLocalizationIso T s hφ.isOpen_span
+  let ePlus :
+      ↥(ValuationSpectrum.spa (CAff.of (P.rationalLocalizationPair X.pair
+        X.ringOfDefinition_le_plus T s (Localization.Away s) hden)).pair.plus) ≃ₜ
       ↥(ValuationSpectrum.spa
         (completedPlusSubring P X.pair.plus T s (Localization.Away s) hden)) :=
     Homeomorph.setCongr
-      (congrArg ValuationSpectrum.spa (rationalLocalization_plus X T s hφ.isOpen_span))
+      (congrArg ValuationSpectrum.spa (P.rationalLocalizationPair_plus X.pair
+        X.ringOfDefinition_le_plus T s (Localization.Away s) hden))
   let he : ↥(ValuationSpectrum.spa Y.pair.plus) ≃ₜ
-      ↥(ValuationSpectrum.spa (X.rationalLocalization T s hφ.isOpen_span).pair.plus) :=
-    TopCat.homeoOfIso (spa.mapIso hφ.isoCanonical.op)
+      ↥(ValuationSpectrum.spa (CAff.of (P.rationalLocalizationPair X.pair
+        X.ringOfDefinition_le_plus T s (Localization.Away s) hden)).pair.plus) :=
+    TopCat.homeoOfIso (spa.mapIso eIso.symm.op)
   have hcomp : φ.spaComap =
       spaComapLoc P X.pair.plus T s (Localization.Away s) hden ∘ (⇑ePlus ∘ ⇑he) :=
     funext fun w ↦ hφ.spaComap_eq_spaComapLoc w
@@ -795,8 +908,8 @@ theorem comp_of_spaComap_image {X Y Z : CAff.{u}} {φ : X ⟶ Y} {ψ : Y ⟶ Z}
       rw [← Category.assoc, hf, hψ.fac, hφ.fac]
 
 open scoped Classical in
-/-- Transport membership in a rational subset of `Y` across `hφ.isoCanonical` to the corresponding
-rational subset of `completedPlusSubring`. -/
+/-- Transport membership in a rational subset of `Y` across `hφ.isoCanonical` and
+`X.rationalLocalizationIso` to the corresponding rational subset of `completedPlusSubring`. -/
 private theorem mem_rationalSubset_isoCanonical_iff {X Y : CAff.{u}} {φ : X ⟶ Y}
     {T₁ : Finset X.ring} {s₁ : X.ring} (hφ : IsRationalLocalization φ T₁ s₁)
     (T₂ : Finset Y.ring) (s₂ : Y.ring) (y : ValuationSpectrum.spa Y.pair.plus) :
@@ -805,35 +918,41 @@ private theorem mem_rationalSubset_isoCanonical_iff {X Y : CAff.{u}} {φ : X ⟶
     letI := locUniformSpace P T₁ s₁ (Localization.Away s₁) hden
     letI := isUniformAddGroup_locUniformSpace P T₁ s₁ (Localization.Away s₁) hden
     letI := isTopologicalRing_locUniformSpace P T₁ s₁ (Localization.Away s₁) hden
+    letI := isHuberRing_completion_locTopology P T₁ s₁ (Localization.Away s₁) hden
+    let eIso := hφ.isoCanonical.symm ≪≫ X.rationalLocalizationIso T₁ s₁ hφ.isOpen_span
     y.val ∈ rationalSubset Y.pair.plus T₂ s₂ ↔
-      (hφ.isoCanonical.hom.spaComap y).val ∈
+      (eIso.inv.spaComap y).val ∈
         rationalSubset (completedPlusSubring P X.pair.plus T₁ s₁ (Localization.Away s₁) hden)
-          (T₂.image hφ.isoCanonical.inv.toRingHom) (hφ.isoCanonical.inv.toRingHom s₂) := by
+          (T₂.image eIso.hom.toRingHom) (eIso.hom.toRingHom s₂) := by
   let P := X.pairOfDefinition
   let hden := hasDenominatorPower_of_isOpen_span P T₁ s₁ (Localization.Away s₁) hφ.isOpen_span
   let _ := locUniformSpace P T₁ s₁ (Localization.Away s₁) hden
   have _ := isUniformAddGroup_locUniformSpace P T₁ s₁ (Localization.Away s₁) hden
   have _ := isTopologicalRing_locUniformSpace P T₁ s₁ (Localization.Away s₁) hden
-  let eIso := hφ.isoCanonical
-  have hid : eIso.inv.spaComap (eIso.hom.spaComap y) = y := by
-    have h := congrFun (comp_spaComap eIso.inv eIso.hom) y
-    rw [eIso.inv_hom_id, id_spaComap, id_eq] at h
+  have _ := isHuberRing_completion_locTopology P T₁ s₁ (Localization.Away s₁) hden
+  let eIso := hφ.isoCanonical.symm ≪≫ X.rationalLocalizationIso T₁ s₁ hφ.isOpen_span
+  have hid : eIso.hom.spaComap (eIso.inv.spaComap y) = y := by
+    have h := congrFun (comp_spaComap eIso.hom eIso.inv) y
+    rw [eIso.hom_inv_id, id_spaComap, id_eq] at h
     exact h.symm
   have h1 : y.val ∈ rationalSubset Y.pair.plus T₂ s₂ ↔
-      eIso.hom.spaComap y ∈
+      eIso.inv.spaComap y ∈
         (Subtype.val ⁻¹' rationalSubset
-          (X.rationalLocalization T₁ s₁ hφ.isOpen_span).pair.plus
-          (T₂.image eIso.inv.toRingHom) (eIso.inv.toRingHom s₂) :
+          (CAff.of (P.rationalLocalizationPair X.pair X.ringOfDefinition_le_plus T₁ s₁
+            (Localization.Away s₁) hden)).pair.plus
+          (T₂.image eIso.hom.toRingHom) (eIso.hom.toRingHom s₂) :
           Set ↥(ValuationSpectrum.spa
-            (X.rationalLocalization T₁ s₁ hφ.isOpen_span).pair.plus)) := by
-    rw [← Pair.Hom.spaComap_preimage_rationalSubset eIso.inv T₂ s₂, Set.mem_preimage, hid]
+            (CAff.of (P.rationalLocalizationPair X.pair X.ringOfDefinition_le_plus T₁ s₁
+              (Localization.Away s₁) hden)).pair.plus)) := by
+    rw [← Pair.Hom.spaComap_preimage_rationalSubset eIso.hom T₂ s₂, Set.mem_preimage, hid]
     rfl
   refine h1.trans ⟨fun hy ↦ ?_, fun hy ↦ ?_⟩
   · have hy' := (mem_rationalSubset_iff _ _ _ _).mp hy
     exact (mem_rationalSubset_iff _ _ _ _).mpr
-      ⟨rationalLocalization_plus X T₁ s₁ hφ.isOpen_span ▸ hy'.1, hy'.2.1, hy'.2.2⟩
+      ⟨P.rationalLocalizationPair_plus X.pair X.ringOfDefinition_le_plus T₁ s₁
+        (Localization.Away s₁) hden ▸ hy'.1, hy'.2.1, hy'.2.2⟩
   · have hy' := (mem_rationalSubset_iff _ _ _ _).mp hy
-    exact (mem_rationalSubset_iff _ _ _ _).mpr ⟨(eIso.hom.spaComap y).property, hy'.2.1, hy'.2.2⟩
+    exact (mem_rationalSubset_iff _ _ _ _).mpr ⟨(eIso.inv.spaComap y).property, hy'.2.1, hy'.2.2⟩
 
 open scoped Classical in
 /-- **Composition of rational localizations**: the composite `φ ≫ ψ` of two rational localizations
@@ -853,16 +972,16 @@ theorem exists_comp {X Y Z : CAff.{u}} {φ : X ⟶ Y} {ψ : Y ⟶ Z}
   have _ := isUniformAddGroup_locUniformSpace P T₁ s₁ (Localization.Away s₁) hden
   have _ := isTopologicalRing_locUniformSpace P T₁ s₁ (Localization.Away s₁) hden
   have _ := isHuberRing_completion_locTopology P T₁ s₁ (Localization.Away s₁) hden
-  let eIso := hφ.isoCanonical
-  let T₂' := T₂.image eIso.inv.toRingHom
-  let s₂' := eIso.inv.toRingHom s₂
-  have hT₂' : IsOpen (Ideal.span (T₂' : Set (X.rationalLocalization T₁ s₁ hφ.isOpen_span).ring) :
-      Set (X.rationalLocalization T₁ s₁ hφ.isOpen_span).ring) := by
-    rw [show (T₂' : Set (X.rationalLocalization T₁ s₁ hφ.isOpen_span).ring) =
-        (ringEquivOfIso eIso).symm.toRingHom '' (T₂ : Set Y.ring) by simp [T₂'],
-      ← Ideal.map_span]
-    exact (ringEquivOfIso eIso).symm.isOpen_map_ideal
-      (by simpa using continuous_ringEquivOfIso eIso) _ hψ.isOpen_span
+  let eIso := hφ.isoCanonical.symm ≪≫ X.rationalLocalizationIso T₁ s₁ hφ.isOpen_span
+  let T₂' : Finset (UniformSpace.Completion (Localization.Away s₁)) := T₂.image eIso.hom.toRingHom
+  let s₂' : UniformSpace.Completion (Localization.Away s₁) := eIso.hom.toRingHom s₂
+  have hT₂' : IsOpen (Ideal.span (T₂' : Set (UniformSpace.Completion (Localization.Away s₁))) :
+      Set (UniformSpace.Completion (Localization.Away s₁))) := by
+    rw [show (T₂' : Set (UniformSpace.Completion (Localization.Away s₁))) =
+        eIso.hom.toRingHom '' (T₂ : Set Y.ring) by simp [T₂'],
+      ← Ideal.map_span, ← ringEquivOfIso_toRingHom eIso]
+    exact (ringEquivOfIso eIso).isOpen_map_ideal (continuous_ringEquivOfIso_symm eIso) _
+      hψ.isOpen_span
   let W : Opens ↥(ValuationSpectrum.spa
       (completedPlusSubring P X.pair.plus T₁ s₁ (Localization.Away s₁) hden)) :=
     spaBasicOpen (completedPlusSubring P X.pair.plus T₁ s₁ (Localization.Away s₁) hden) T₂' s₂'
@@ -874,8 +993,9 @@ theorem exists_comp {X Y Z : CAff.{u}} {φ : X ⟶ Y} {ψ : Y ⟶ Z}
         y.val ∈ rationalSubset Y.pair.plus T₂ s₂ := by
     let w' : ValuationSpectrum.spa
         (completedPlusSubring P X.pair.plus T₁ s₁ (Localization.Away s₁) hden) :=
-      ⟨(eIso.hom.spaComap y).val,
-        rationalLocalization_plus X T₁ s₁ hφ.isOpen_span ▸ (eIso.hom.spaComap y).property⟩
+      ⟨(eIso.inv.spaComap y).val,
+        P.rationalLocalizationPair_plus X.pair X.ringOfDefinition_le_plus T₁ s₁
+          (Localization.Away s₁) hden ▸ (eIso.inv.spaComap y).property⟩
     calc (φ.spaComap y).val ∈ rationalSubset X.pair.plus T' s'
         ↔ spaComapLoc P X.pair.plus T₁ s₁ (Localization.Away s₁) hden w' ∈
             spaBasicOpen X.pair.plus T' s' := by
@@ -903,41 +1023,41 @@ theorem exists_comp {X Y Z : CAff.{u}} {φ : X ⟶ Y} {ψ : Y ⟶ Z}
       exact (hloc_iff y).mpr hy
   exact ⟨T', s', him, hφ.comp_of_spaComap_image hψ hT' him⟩
 
-open scoped Classical in
 /-- Given a morphism `ψ : X ⟶ Y` in `CAff`, a rational localization `φ : X ⟶ X'` for `(T, s)`, and
-a rational localization `φ' : Y ⟶ Y'` for `(ψ '' T, ψ s)`, `baseChange` is the induced comparison
-morphism `X' ⟶ Y'`. -/
+a rational localization `φ' : Y ⟶ Y'` for `(T', s')` whose rational subset equals the spectral
+preimage `ψ.spaComap ⁻¹' R(T/s)`, `baseChange` is the induced comparison morphism `X' ⟶ Y'`. -/
 noncomputable def baseChange {X Y X' Y' : CAff.{u}} {φ : X ⟶ X'} {φ' : Y ⟶ Y'}
-    {T : Finset X.ring} {s : X.ring} (ψ : X ⟶ Y)
-    (hφ : IsRationalLocalization φ T s)
-    (hφ' : IsRationalLocalization φ' (T.image ψ.toRingHom) (ψ.toRingHom s)) :
+    {T : Finset X.ring} {s : X.ring} {T' : Finset Y.ring} {s' : Y.ring} (ψ : X ⟶ Y)
+    (hφ : IsRationalLocalization φ T s) (hφ' : IsRationalLocalization φ' T' s')
+    (hpre : ψ.spaComap ⁻¹' (Subtype.val ⁻¹' rationalSubset X.pair.plus T s) =
+      Subtype.val ⁻¹' rationalSubset Y.pair.plus T' s') :
     X' ⟶ Y' :=
   hφ.lift (ψ ≫ φ') fun w ↦ by
     rw [comp_spaComap]
     have hw : φ'.spaComap w ∈
-        (Subtype.val ⁻¹' rationalSubset Y.pair.plus (T.image ψ.toRingHom) (ψ.toRingHom s) :
+        (Subtype.val ⁻¹' rationalSubset Y.pair.plus T' s' :
           Set ↥(ValuationSpectrum.spa Y.pair.plus)) := hφ'.mapsTo_spaComap w
-    rwa [← Pair.Hom.spaComap_preimage_rationalSubset ψ T s] at hw
+    rwa [← hpre] at hw
 
-open scoped Classical in
 /-- Base change commutes with the rational localization morphisms:
-`φ ≫ hφ.baseChange ψ hφ' = ψ ≫ φ'`. -/
+`φ ≫ hφ.baseChange ψ hφ' hpre = ψ ≫ φ'`. -/
 @[reassoc (attr := simp)]
 theorem comp_baseChange {X Y X' Y' : CAff.{u}} {φ : X ⟶ X'} {φ' : Y ⟶ Y'}
-    {T : Finset X.ring} {s : X.ring} (ψ : X ⟶ Y)
-    (hφ : IsRationalLocalization φ T s)
-    (hφ' : IsRationalLocalization φ' (T.image ψ.toRingHom) (ψ.toRingHom s)) :
-    φ ≫ hφ.baseChange ψ hφ' = ψ ≫ φ' :=
+    {T : Finset X.ring} {s : X.ring} {T' : Finset Y.ring} {s' : Y.ring} (ψ : X ⟶ Y)
+    (hφ : IsRationalLocalization φ T s) (hφ' : IsRationalLocalization φ' T' s')
+    (hpre : ψ.spaComap ⁻¹' (Subtype.val ⁻¹' rationalSubset X.pair.plus T s) =
+      Subtype.val ⁻¹' rationalSubset Y.pair.plus T' s') :
+    φ ≫ hφ.baseChange ψ hφ' hpre = ψ ≫ φ' :=
   hφ.fac _ _
 
-open scoped Classical in
-/-- Base change of a rational localization along any morphism `ψ : X ⟶ Y` (when the mapped
-numerator ideal is open) forms a pullback square in `CAffᵒᵖ`. -/
+/-- Base change of a rational localization along any morphism `ψ : X ⟶ Y` to any target rational
+localization cutting out the spectral preimage forms a pullback square in `CAffᵒᵖ`. -/
 theorem isPullback_baseChange {X Y X' Y' : CAff.{u}} {φ : X ⟶ X'} {φ' : Y ⟶ Y'}
-    {T : Finset X.ring} {s : X.ring} (ψ : X ⟶ Y)
-    (hφ : IsRationalLocalization φ T s)
-    (hφ' : IsRationalLocalization φ' (T.image ψ.toRingHom) (ψ.toRingHom s)) :
-    IsPullback (hφ.baseChange ψ hφ').op φ'.op φ.op ψ.op := by
+    {T : Finset X.ring} {s : X.ring} {T' : Finset Y.ring} {s' : Y.ring} (ψ : X ⟶ Y)
+    (hφ : IsRationalLocalization φ T s) (hφ' : IsRationalLocalization φ' T' s')
+    (hpre : ψ.spaComap ⁻¹' (Subtype.val ⁻¹' rationalSubset X.pair.plus T s) =
+      Subtype.val ⁻¹' rationalSubset Y.pair.plus T' s') :
+    IsPullback (hφ.baseChange ψ hφ' hpre).op φ'.op φ.op ψ.op := by
   refine IsPullback.mk' ?_ ?_ ?_
   · rw [← op_comp, ← op_comp, comp_baseChange]
   · rintro ⟨Z⟩ ⟨g₁⟩ ⟨g₂⟩ _ hg
@@ -953,14 +1073,45 @@ theorem isPullback_baseChange {X Y X' Y' : CAff.{u}} {φ : X ⟶ X'} {φ' : Y �
         rw [← Function.comp_apply (f := ψ.spaComap) (g := b.spaComap), ← comp_spaComap, ← hab',
           comp_spaComap]
         exact hφ.mapsTo_spaComap _
-      exact Set.mem_preimage.mp
-        ((Set.ext_iff.mp (Pair.Hom.spaComap_preimage_rationalSubset ψ T s) (b.spaComap w)).mp hw)
+      exact Set.mem_preimage.mp ((Set.ext_iff.mp hpre (b.spaComap w)).mp hw)
     refine ⟨χ.op, Quiver.Hom.unop_inj (hφ.hom_ext ?_), Quiver.Hom.unop_inj ?_⟩
     · rw [← op_comp, Quiver.Hom.unop_op, ← Category.assoc, comp_baseChange, Category.assoc,
         hφ'.fac, ← hab']
       rfl
     · rw [← op_comp, Quiver.Hom.unop_op, hφ'.fac]
       rfl
+
+open scoped Classical in
+/-- Given a morphism `ψ : X ⟶ Y` in `CAff`, a rational localization `φ : X ⟶ X'` for `(T, s)`, and
+a rational localization `φ' : Y ⟶ Y'` for `(ψ '' T, ψ s)`, `baseChangeOfImage` is the induced
+comparison morphism `X' ⟶ Y'`. -/
+noncomputable def baseChangeOfImage {X Y X' Y' : CAff.{u}} {φ : X ⟶ X'} {φ' : Y ⟶ Y'}
+    {T : Finset X.ring} {s : X.ring} (ψ : X ⟶ Y)
+    (hφ : IsRationalLocalization φ T s)
+    (hφ' : IsRationalLocalization φ' (T.image ψ.toRingHom) (ψ.toRingHom s)) :
+    X' ⟶ Y' :=
+  hφ.baseChange ψ hφ' (Pair.Hom.spaComap_preimage_rationalSubset ψ T s)
+
+open scoped Classical in
+/-- Image-data base change commutes with the rational localization morphisms:
+`φ ≫ hφ.baseChangeOfImage ψ hφ' = ψ ≫ φ'`. -/
+@[reassoc (attr := simp)]
+theorem comp_baseChangeOfImage {X Y X' Y' : CAff.{u}} {φ : X ⟶ X'} {φ' : Y ⟶ Y'}
+    {T : Finset X.ring} {s : X.ring} (ψ : X ⟶ Y)
+    (hφ : IsRationalLocalization φ T s)
+    (hφ' : IsRationalLocalization φ' (T.image ψ.toRingHom) (ψ.toRingHom s)) :
+    φ ≫ hφ.baseChangeOfImage ψ hφ' = ψ ≫ φ' :=
+  hφ.comp_baseChange ψ hφ' (Pair.Hom.spaComap_preimage_rationalSubset ψ T s)
+
+open scoped Classical in
+/-- Base change of a rational localization along any morphism `ψ : X ⟶ Y` (when the mapped
+numerator ideal is open) forms a pullback square in `CAffᵒᵖ`. -/
+theorem isPullback_baseChangeOfImage {X Y X' Y' : CAff.{u}} {φ : X ⟶ X'} {φ' : Y ⟶ Y'}
+    {T : Finset X.ring} {s : X.ring} (ψ : X ⟶ Y)
+    (hφ : IsRationalLocalization φ T s)
+    (hφ' : IsRationalLocalization φ' (T.image ψ.toRingHom) (ψ.toRingHom s)) :
+    IsPullback (hφ.baseChangeOfImage ψ hφ').op φ'.op φ.op ψ.op :=
+  hφ.isPullback_baseChange ψ hφ' (Pair.Hom.spaComap_preimage_rationalSubset ψ T s)
 
 /-- Any two rational localizations of the same `X : CAff` admit a pullback in `CAffᵒᵖ`,
 constructed as the canonical rational localization of their intersection. -/
@@ -1000,42 +1151,83 @@ theorem hasPairwisePullbacks_ofArrows_of_isRationalLocalization {X : CAff.{u}} {
     (Presieve.ofArrows (fun i ↦ op (Y i)) fun i ↦ (φ i).op).HasPairwisePullbacks :=
   ⟨by rintro _ _ _ ⟨i⟩ _ ⟨j⟩; exact (hφ i).hasPullback (hφ j)⟩
 
+/-- Canonical comparison morphism between canonical rational localizations induced by a morphism
+`ψ : X ⟶ Y` in `CAff` for any open-span presentation `(T', s')` cutting out the spectral
+preimage `ψ.spaComap ⁻¹' R(T/s)`. -/
+noncomputable def rationalLocalizationBaseChange {X Y : CAff.{u}} (ψ : X ⟶ Y)
+    {T : Finset X.ring} {s : X.ring} {T' : Finset Y.ring} {s' : Y.ring}
+    (hT : IsOpen (Ideal.span (T : Set X.ring) : Set X.ring))
+    (hT' : IsOpen (Ideal.span (T' : Set Y.ring) : Set Y.ring))
+    (hpre : ψ.spaComap ⁻¹' (Subtype.val ⁻¹' rationalSubset X.pair.plus T s) =
+      Subtype.val ⁻¹' rationalSubset Y.pair.plus T' s') :
+    X.rationalLocalization T s hT ⟶ Y.rationalLocalization T' s' hT' :=
+  (isRationalLocalization_rationalLocalizationHom X T s hT).baseChange ψ
+    (isRationalLocalization_rationalLocalizationHom Y T' s' hT') hpre
+
+/-- Canonical rational localization commutes with `rationalLocalizationBaseChange`. -/
+@[reassoc (attr := simp)]
+theorem rationalLocalizationHom_comp_rationalLocalizationBaseChange {X Y : CAff.{u}} (ψ : X ⟶ Y)
+    {T : Finset X.ring} {s : X.ring} {T' : Finset Y.ring} {s' : Y.ring}
+    (hT : IsOpen (Ideal.span (T : Set X.ring) : Set X.ring))
+    (hT' : IsOpen (Ideal.span (T' : Set Y.ring) : Set Y.ring))
+    (hpre : ψ.spaComap ⁻¹' (Subtype.val ⁻¹' rationalSubset X.pair.plus T s) =
+      Subtype.val ⁻¹' rationalSubset Y.pair.plus T' s') :
+    X.rationalLocalizationHom T s hT ≫ rationalLocalizationBaseChange ψ hT hT' hpre =
+      ψ ≫ Y.rationalLocalizationHom T' s' hT' :=
+  (isRationalLocalization_rationalLocalizationHom X T s hT).comp_baseChange ψ _ hpre
+
+/-- The canonical base change of a rational localization along a morphism `ψ : X ⟶ Y` to any
+target rational localization cutting out the spectral preimage is a pullback square in `CAffᵒᵖ`. -/
+theorem isPullback_rationalLocalizationBaseChange {X Y : CAff.{u}} (ψ : X ⟶ Y)
+    {T : Finset X.ring} {s : X.ring} {T' : Finset Y.ring} {s' : Y.ring}
+    (hT : IsOpen (Ideal.span (T : Set X.ring) : Set X.ring))
+    (hT' : IsOpen (Ideal.span (T' : Set Y.ring) : Set Y.ring))
+    (hpre : ψ.spaComap ⁻¹' (Subtype.val ⁻¹' rationalSubset X.pair.plus T s) =
+      Subtype.val ⁻¹' rationalSubset Y.pair.plus T' s') :
+    IsPullback
+      (rationalLocalizationBaseChange ψ hT hT' hpre).op
+      (Y.rationalLocalizationHom T' s' hT').op
+      (X.rationalLocalizationHom T s hT).op
+      ψ.op :=
+  (isRationalLocalization_rationalLocalizationHom X T s hT).isPullback_baseChange ψ _ hpre
+
 open scoped Classical in
 /-- Canonical comparison morphism between canonical rational localizations induced by a morphism
 `ψ : X ⟶ Y` in `CAff` whose mapped numerator ideal `Ideal.span (ψ '' T)` is open in `Y.ring`. -/
-noncomputable def rationalLocalizationBaseChange {X Y : CAff.{u}} (ψ : X ⟶ Y)
+noncomputable def rationalLocalizationBaseChangeOfImage {X Y : CAff.{u}} (ψ : X ⟶ Y)
     {T : Finset X.ring} {s : X.ring}
     (hT : IsOpen (Ideal.span (T : Set X.ring) : Set X.ring))
     (hT' : IsOpen (Ideal.span ((T.image ψ.toRingHom) : Set Y.ring) : Set Y.ring)) :
     X.rationalLocalization T s hT ⟶
       Y.rationalLocalization (T.image ψ.toRingHom) (ψ.toRingHom s) hT' :=
-  (isRationalLocalization_rationalLocalizationHom X T s hT).baseChange ψ
-    (isRationalLocalization_rationalLocalizationHom Y (T.image ψ.toRingHom) (ψ.toRingHom s) hT')
+  rationalLocalizationBaseChange ψ hT hT' (Pair.Hom.spaComap_preimage_rationalSubset ψ T s)
 
 open scoped Classical in
-/-- Canonical rational localization commutes with `rationalLocalizationBaseChange`. -/
+/-- Canonical rational localization commutes with `rationalLocalizationBaseChangeOfImage`. -/
 @[reassoc (attr := simp)]
-theorem rationalLocalizationHom_comp_rationalLocalizationBaseChange {X Y : CAff.{u}} (ψ : X ⟶ Y)
-    {T : Finset X.ring} {s : X.ring}
+theorem rationalLocalizationHom_comp_rationalLocalizationBaseChangeOfImage
+    {X Y : CAff.{u}} (ψ : X ⟶ Y) {T : Finset X.ring} {s : X.ring}
     (hT : IsOpen (Ideal.span (T : Set X.ring) : Set X.ring))
     (hT' : IsOpen (Ideal.span ((T.image ψ.toRingHom) : Set Y.ring) : Set Y.ring)) :
-    X.rationalLocalizationHom T s hT ≫ rationalLocalizationBaseChange ψ hT hT' =
+    X.rationalLocalizationHom T s hT ≫ rationalLocalizationBaseChangeOfImage ψ hT hT' =
       ψ ≫ Y.rationalLocalizationHom (T.image ψ.toRingHom) (ψ.toRingHom s) hT' :=
-  (isRationalLocalization_rationalLocalizationHom X T s hT).comp_baseChange ψ _
+  rationalLocalizationHom_comp_rationalLocalizationBaseChange ψ hT hT'
+    (Pair.Hom.spaComap_preimage_rationalSubset ψ T s)
 
 open scoped Classical in
 /-- The canonical base change of a rational localization along a morphism `ψ : X ⟶ Y` with open
 mapped numerator ideal is a pullback square in `CAffᵒᵖ`. -/
-theorem isPullback_rationalLocalizationBaseChange {X Y : CAff.{u}} (ψ : X ⟶ Y)
+theorem isPullback_rationalLocalizationBaseChangeOfImage {X Y : CAff.{u}} (ψ : X ⟶ Y)
     {T : Finset X.ring} {s : X.ring}
     (hT : IsOpen (Ideal.span (T : Set X.ring) : Set X.ring))
     (hT' : IsOpen (Ideal.span ((T.image ψ.toRingHom) : Set Y.ring) : Set Y.ring)) :
     IsPullback
-      (rationalLocalizationBaseChange ψ hT hT').op
+      (rationalLocalizationBaseChangeOfImage ψ hT hT').op
       (Y.rationalLocalizationHom (T.image ψ.toRingHom) (ψ.toRingHom s) hT').op
       (X.rationalLocalizationHom T s hT).op
       ψ.op :=
-  (isRationalLocalization_rationalLocalizationHom X T s hT).isPullback_baseChange ψ _
+  isPullback_rationalLocalizationBaseChange ψ hT hT'
+    (Pair.Hom.spaComap_preimage_rationalSubset ψ T s)
 
 /-- For open-span data `(T, s)` on `X : CAff`, the identity `𝟙 X` is a rational localization for
 `(T, s)` if and only if `R(T/s)` contains all of `Spa(X)`. -/
