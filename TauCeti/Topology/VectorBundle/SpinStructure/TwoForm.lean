@@ -40,6 +40,9 @@ structure in which maps on two-forms built from the frames of `s`, such as the C
 Its fibres carry the inner product of `⋀² V`, which the rotations preserve
 (`TauCeti.SpinCStructure.TwoFormModel.inner_smul_smul`), and `twoFormEquiv` is an isometry for the
 inner product of two-vectors of `E x` (`TauCeti.SpinCStructure.inner_twoFormEquiv_twoFormEquiv`).
+An equivalence `φ : s ≃ t` of `Spinᶜ` structures on `E` keeps the frames of `E`, so the
+isomorphism `[p, α] ↦ [φ p, α]` it induces on bundles of two-vectors is compatible with these
+identifications (`TauCeti.OrthonormalFrameLift.Equiv.associatedContinuousLinearEquiv_twoFormEquiv`).
 
 ## Main definitions
 
@@ -56,6 +59,8 @@ inner product of two-vectors of `E x` (`TauCeti.SpinCStructure.inner_twoFormEqui
 * `TauCeti.SpinCStructure.TwoFormModel.toExteriorPower_smul`: `g` acts on the model two-vectors
   by `⋀² π(g)`.
 * `TauCeti.SpinCStructure.twoFormEquiv_apply`: `α ↦ [p, ⋀² κ_p α]` in every frame `p`.
+* `TauCeti.OrthonormalFrameLift.Equiv.associatedContinuousLinearEquiv_twoFormEquiv`: equivalences
+  of `Spinᶜ` structures preserve the identification `⋀² (E x) ≃ Λ²_s x`.
 
 ## References
 
@@ -326,3 +331,30 @@ theorem inner_twoFormEquiv_twoFormEquiv (s : SpinCStructure F E 4) {x : X}
   exact exteriorPower.inner_map_map (s.vectorFrame b p).toLinearIsometry α β
 
 end TauCeti.SpinCStructure
+
+namespace TauCeti.OrthonormalFrameLift.Equiv
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
+  [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [Fact (finrank ℝ V = 4)] {Q : QuadraticForm ℝ V}
+  {hQ : ∀ v, Q v = -‖v‖ ^ 2} {b : OrthonormalBasis (Fin 4) ℝ V}
+  {s t : SpinCStructure F E 4}
+
+/-- **Equivalences of `Spinᶜ` structures preserve the identification of two-vectors**: the
+isomorphism `[p, α] ↦ [φ p, α]` of the bundles of two-vectors induced by an equivalence `φ : s ≃ t`
+(`TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv`) sends the class of `α ∈ ⋀² (E x)`
+for `s` (`TauCeti.SpinCStructure.twoFormEquiv`) to its class for `t`. -/
+@[simp]
+theorem associatedContinuousLinearEquiv_twoFormEquiv (φ : s.Equiv t) (x : X)
+    (α : ⋀[ℝ]^2 (E x)) :
+    φ.associatedContinuousLinearEquiv ℝ (SpinCStructure.TwoFormModel hQ b) x
+        (s.twoFormEquiv hQ b x α) =
+      t.twoFormEquiv hQ b x α := by
+  obtain ⟨p⟩ := s.nonempty_P x
+  rw [SpinCStructure.twoFormEquiv_apply s p,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    SpinCStructure.twoFormEquiv_apply t (φ.toEquiv x p), vectorFrame_toEquiv]
+
+end TauCeti.OrthonormalFrameLift.Equiv

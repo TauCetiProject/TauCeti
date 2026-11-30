@@ -14,7 +14,10 @@ public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.Correspondent
 For `S₃` at `p = 3` and `D = A₃ ≅ C₃`, the defect group of the single block `1` of `𝔽₃[S₃]`:
 `N_{S₃}(D) = S₃`, the Brauer correspondent of `1` is `1`, which is the single block of
 `𝔽₃[N_{S₃}(D)]`, and its defect groups are exactly the image of `D` under `S₃ ≃* N_{S₃}(D)`. This
-is what Brauer's first main theorem (not proved here) predicts: the identity on the single block.
+is what Brauer's first main theorem predicts: the identity on the single block. Tau Ceti proves it
+as `TauCeti.brauerCorrespondence` over an algebraically closed field; `𝔽₃` is not algebraically
+closed but splits `S₃` and its subgroups, so this is the prediction of the theorem's split-field
+form.
 -/
 
 public section
