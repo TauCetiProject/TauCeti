@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
-public import TauCeti.NumberTheory.NumberField.CMField.Splitting
+public import TauCeti.NumberTheory.NumberField.SplitsCompletely.CMField
 import Mathlib.RingTheory.RamificationInertia.Inertia
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.FieldTheory.Galois.Restriction
@@ -62,16 +62,20 @@ private theorem exists_unitsMap_eq_pow_of_complexConj_smul_eq {p : ℕ} [Fact p.
     simp only [P, Ideal.under_under, ← Q.over_def (span {(p : ℤ)})]⟩
   have : P.IsMaximal := (inferInstance : P.IsPrime).isMaximal
     (Ideal.ne_bot_of_liesOver_of_ne_bot hbase P)
-  -- The ideal action is the image under the induced automorphism of the ring of integers.
-  have hmap : P.map (ringOfIntegersComplexConj E) = P := hc
+  have hconj (x : 𝓞 E) :
+      (complexConj E).restrictScalars ℚ • x = ringOfIntegersComplexConj E x :=
+    RingOfIntegers.ext (by simp)
+  have hc' : complexConj E • P = P := hc
+  have hmap : P.map (ringOfIntegersComplexConj E) = P := by
+    conv_rhs => rw [← hc', ← AlgEquiv.restrictScalars_smul_ideal (R := ℚ),
+      Ideal.pointwise_smul_def]
+    rw [← Ideal.map_coe]
+    exact congrArg (Ideal.map · P) (RingHom.ext fun x ↦ (hconj x).symm)
   have hpower (x : 𝓞 E) :
       Ideal.Quotient.mk P ((complexConj E).restrictScalars ℚ • x) =
         Ideal.Quotient.mk P x ^ (p ^ V.inertiaDeg ℤ) := by
-    have h := (isArithFrobAt_ringOfIntegersComplexConj P hmap).mk_apply x
-    have hn := (Ideal.pow_inertiaDeg p V).trans (Ideal.absNorm_apply V)
-    rw [hn]
-    -- Restricting scalars to `ℚ` does not change conjugation on the integral representatives.
-    exact h
+    rw [hconj, (Ideal.pow_inertiaDeg p V).trans (Ideal.absNorm_apply V)]
+    exact (isArithFrobAt_ringOfIntegersComplexConj P hmap).mk_apply x
   have heq := image_unitsMap_fiber_eq_setOf_forall_quotient_mk_smul_eq_pow
     (Nat.ordProj_mul_ordCompl_eq_self N p).symm
     (Nat.coprime_ordCompl (Fact.out : p.Prime) (NeZero.ne N)) E Q (V.inertiaDeg ℤ)
@@ -93,12 +97,13 @@ theorem ncard_primesOver_under_eq_two_of_dyadic_of_odd_character
     (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})] :
     (((Q.under (𝓞 E)).under (𝓞 (maximalRealSubfield E))).primesOver (𝓞 E)).ncard = 2 := by
   let := _root_.IsCyclotomicExtension.isAbelianGalois {N} ℚ L
-  have : IsCMField E := isCMField_of_not_even_mem_intermediateFieldEquivSubgroupChar N L ℂ E hχ
-    (by rw [DirichletCharacter.Even, DirichletCharacter.changeLevel_apply_neg_one, hodd]; norm_num)
+  have : IsCMField E :=
+    isCMField_of_mem_intermediateFieldEquivSubgroupChar_of_not_even N L ℂ E hχ (by
+      rw [DirichletCharacter.Even, DirichletCharacter.changeLevel_apply_neg_one, hodd]; norm_num)
   have hpm : ¬ p ∣ m := by
     have ht : IsUnit (p : ZMod m) := MulChar.apply_ne_zero_iff.mp (by rw [hpχ]; norm_num)
     exact (Fact.out : p.Prime).coprime_iff_not_dvd.mp ((ZMod.isUnit_iff_coprime p m).mp ht)
-  rw [Ideal.ncard_primesOver_under_maximalRealSubfield_eq_two_iff]
+  rw [Ideal.ncard_primesOver_eq_two_iff_complexConj_notMem_stabilizer, MulAction.mem_stabilizer_iff]
   intro hc
   obtain ⟨i, u, hu, hres⟩ := exists_unitsMap_eq_pow_of_complexConj_smul_eq (N := N) (p := p) E Q hc
   let σ := (galEquivZMod N L).symm u
@@ -115,12 +120,16 @@ theorem ncard_primesOver_under_eq_two_of_dyadic_of_odd_character
     rwa [← MonoidHom.comp_apply, ZMod.unitsMap_comp, map_pow, ZMod.unitsMap_unitOfCoprime] at hh
   have ha : galEquivZMod N L (c⁻¹ * σ) = -u := by
     simp [c, σ]
+  -- The lifted character takes the value `χ(-p^i) = -(-1)^i` on the fixing element `c⁻¹σ`.
+  have hval : χ.changeLevel hm ((-u : (ZMod N)ˣ) : ZMod N) = -(-1) ^ i := by
+    -- Reduce to level `m`, where `-u` becomes `-p^i`.
+    rw [DirichletCharacter.changeLevel_eq_cast_of_dvd, ← ZMod.unitsMap_val hm,
+      ZMod.unitsMap_neg, hv hm hpm, Units.val_neg, Units.val_pow_eq_pow_val,
+      ZMod.coe_unitOfCoprime]
+    rw [neg_eq_neg_one_mul ((p : ZMod m) ^ i), map_mul, map_pow, hodd, hpχ, neg_one_mul]
   have hi : Odd i := by
     have ht := (mem_intermediateFieldEquivSubgroupChar_iff N L ℂ E _).mp hχ _ hfix
-    rw [ha, DirichletCharacter.changeLevel_eq_cast_of_dvd, ← ZMod.unitsMap_val hm,
-      ZMod.unitsMap_neg, hv hm hpm, Units.val_neg, ← neg_one_mul, map_mul, hodd,
-      Units.val_pow_eq_pow_val, map_pow, ZMod.coe_unitOfCoprime, hpχ, neg_one_mul,
-      neg_eq_iff_eq_neg] at ht
+    rw [ha, hval, neg_eq_iff_eq_neg] at ht
     exact (neg_one_pow_eq_neg_one_iff_odd (by norm_num : (-1 : ℂ) ≠ 1)).mp ht
   have hs := (realCyclotomicSubfield_le_iff h₂ E).mp hE _ hfix
   have hpnd : ¬ p ∣ 2 ^ (n + 1) := fun hd ↦ hp₂

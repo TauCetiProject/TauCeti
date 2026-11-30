@@ -27,7 +27,7 @@ namespace TauCeti.IsAdmissibleAuxiliaryPair
 /-- If the host contains the real cyclotomic field at level `2^(n+2)` and the field cut out by
 the Legendre character modulo `q`, then the primes above `d` split over the maximal real subfield
 as soon as `n + 1 ≥ a`. -/
-theorem ncard_primesOver_under_eq_two_of_admissible_auxiliary_pair {B : ℝ} {a q d : ℕ}
+theorem ncard_primesOver_under_eq_two {B : ℝ} {a q d : ℕ}
     (h : IsAdmissibleAuxiliaryPair B a q d) {N n : ℕ} [NeZero N]
     {L : Type*} [Field L] [NumberField L] [IsCyclotomicExtension {N} ℚ L]
     (hn : a ≤ n + 1) (h₂ : 2 ^ (n + 2) ∣ N) (hq : q ∣ N)

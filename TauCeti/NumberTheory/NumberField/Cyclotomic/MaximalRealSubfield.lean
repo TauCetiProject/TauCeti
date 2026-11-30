@@ -269,7 +269,7 @@ theorem toSubfield_intermediateFieldEquivSubgroupChar_symm_evenSubgroup :
     _root_.DirichletCharacter.mem_evenSubgroup_iff, _root_.DirichletCharacter.Even]
 
 /-- A cyclotomic subfield with a non-even character in its character group is a CM field. -/
-theorem isCMField_of_not_even_mem_intermediateFieldEquivSubgroupChar
+theorem isCMField_of_mem_intermediateFieldEquivSubgroupChar_of_not_even
     (E : IntermediateField ℚ K) {χ : DirichletCharacter R n}
     (hχ : χ ∈ intermediateFieldEquivSubgroupChar n K R E) (hodd : ¬ χ.Even) : IsCMField E := by
   have : IsTotallyComplex E := ⟨fun v ↦ by
