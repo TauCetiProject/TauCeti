@@ -35,7 +35,7 @@ in `TauCeti.NumberTheory.ClassFieldTheory.Brauer.Formation`.
 
 The body of `unitsFormation` is not exposed; its coefficient module is read through the dictionary
 `unitsCoeffEquivUnitsFormation`, as `TauCeti.ClassFieldTheory.unitsRep` is read through
-`TauCeti.ClassFieldTheory.unitsCoeffEquivUnitsRep`.
+`TauCeti.galRepOfModuleEquiv`.
 
 ## Main definitions
 

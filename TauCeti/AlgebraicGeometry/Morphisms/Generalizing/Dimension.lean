@@ -9,29 +9,30 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.RingTheory.Ideal.GoingDown
-import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.AlgebraicGeometry.Fibers.Dimension
+import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # The dimension formula for generalizing morphisms
 
-Let `f : X ⟶ Y` be a morphism of locally Noetherian schemes whose underlying map is generalizing,
-for instance a flat morphism, and let `x` be a point of `X`. The codimension of `x` in `X` is the
-codimension of `f x` in `Y` plus the codimension of `x` in its fibre `f ⁻¹' {f x}`. Codimensions
-are coheights for the specialization order, so by `AlgebraicGeometry.ringKrullDim_stalk_eq_coheight`
-this is the scheme form of the dimension formula `dim 𝒪_{X,x} = dim 𝒪_{Y,f x} + dim 𝒪_{X_{f x},x}`
-for local homomorphisms satisfying going down, such as flat ones. It expresses the dimension of a
-fibre as a difference of dimensions, as in the computation of the dimension of an orbit from that
-of its stabilizer.
+Let `f : X ⟶ Y` be a morphism of schemes with `X` locally Noetherian whose underlying map is
+generalizing, for instance a flat morphism, and let `x` be a point of `X`. The codimension of `x`
+in `X` is the codimension of `f x` in `Y` plus the codimension of `x` in its fibre `f ⁻¹' {f x}`.
+Codimensions are coheights for the specialization order, so by
+`AlgebraicGeometry.ringKrullDim_stalk_eq_coheight` this is the scheme form of the dimension formula
+`dim 𝒪_{X,x} = dim 𝒪_{Y,f x} + dim 𝒪_{X_{f x},x}` for local homomorphisms satisfying going down,
+such as flat ones. It expresses the dimension of a fibre as a difference of dimensions, as in the
+computation of the dimension of an orbit from that of its stabilizer.
 
-The proof passes to compatible affine charts `Spec S → X` and `Spec R → Y` and applies Mathlib's
-`Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown`: the chart map `Spec S → Spec R` is
+The proof passes to compatible affine charts `Spec S → X` and `Spec R → Y` and applies
+`Ideal.height_eq_height_add_height_map_quotientMk_of_hasGoingDown`, which needs only `S` to be
+Noetherian, so `Y` need not be locally Noetherian: the chart map `Spec S → Spec R` is
 generalizing, which is going down for `R → S`. The codimension of a point of `Spec S` in its
 fibre over `Spec R` is its height in `S ⧸ q S` by
 `TauCeti.AlgebraicGeometry.coheight_fiber_eq_height_map`, and the chart identifies that fibre
 with an open part of the fibre of `f`, along which coheights agree by
-`Topology.IsOpenEmbedding.coheight_subtype_eq`.
+`Topology.IsInducing.coheight_subtype_eq`.
 
 ## Main declarations
 
@@ -56,13 +57,13 @@ namespace AlgebraicGeometry
 
 variable {X Y : Scheme.{u}}
 
-/-- **Dimension formula for generalizing morphisms.** For a morphism `f : X ⟶ Y` of locally
-Noetherian schemes whose underlying map is generalizing, the codimension of a point `x` is the
+/-- **Dimension formula for generalizing morphisms.** For a morphism `f : X ⟶ Y` from a locally
+Noetherian scheme whose underlying map is generalizing, the codimension of a point `x` is the
 codimension of `f x` plus the codimension of `x` in the fibre `f ⁻¹' {f x}`, the latter for the
 specialization order induced from `X`. A flat morphism is generalizing by
 `AlgebraicGeometry.Flat.generalizingMap`. -/
 theorem Scheme.Hom.coheight_eq_coheight_add_coheight_preimage [IsLocallyNoetherian X]
-    [IsLocallyNoetherian Y] (f : X ⟶ Y) (hf : GeneralizingMap f) (x : X) :
+    (f : X ⟶ Y) (hf : GeneralizingMap f) (x : X) :
     coheight x = coheight (f x) + coheight (⟨x, rfl⟩ : f ⁻¹' {f x}) := by
   -- Choose an affine chart `Spec S` around `x` mapping into an affine chart `Spec R` of `Y`.
   obtain ⟨U, hU, hxU, -⟩ :=
@@ -79,7 +80,6 @@ theorem Scheme.Hom.coheight_eq_coheight_add_coheight_preimage [IsLocallyNoetheri
   have hcomm_apply (v : Spec S) : hU.fromSpec (Spec.map φ v) = f (hV.fromSpec v) := by
     rw [← Scheme.Hom.comp_apply, hcomm, Scheme.Hom.comp_apply]
   obtain ⟨x', hx'⟩ : x ∈ Set.range hV.fromSpec := hV.range_fromSpec ▸ hxV
-  have := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have := IsLocallyNoetherian.component_noetherian ⟨V, hV⟩
   let _ : Algebra R S := φ.hom.toAlgebra
   have : Algebra.HasGoingDown R S := by
@@ -93,7 +93,7 @@ theorem Scheme.Hom.coheight_eq_coheight_add_coheight_preimage [IsLocallyNoetheri
   have : Q.IsPrime := x'.isPrime
   have : q.IsPrime := (Spec.map φ x').isPrime
   have : Q.LiesOver q := ⟨rfl⟩
-  have hheight := Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown q Q
+  have hheight := Ideal.height_eq_height_add_height_map_quotientMk_of_hasGoingDown q Q
   rw [idealHeight_eq_coheight, idealHeight_eq_coheight, ← coheight_eq_of_isOpenImmersion
     hV.fromSpec, hx', ← coheight_eq_of_isOpenImmersion hU.fromSpec, hcomm_apply, hx'] at hheight
   rw [hheight]
@@ -105,6 +105,7 @@ theorem Scheme.Hom.coheight_eq_coheight_add_coheight_preimage [IsLocallyNoetheri
     rw [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq, ← hx', ← hcomm_apply,
       ← hcomm_apply, hU.fromSpec.isOpenEmbedding.injective.eq_iff]
   subst hx'
-  exact hV.fromSpec.isOpenEmbedding.coheight_subtype_eq hTF rfl
+  exact hV.fromSpec.isOpenEmbedding.isInducing.coheight_subtype_eq
+    hV.fromSpec.isOpenEmbedding.generalizingMap hTF rfl
 
 end AlgebraicGeometry

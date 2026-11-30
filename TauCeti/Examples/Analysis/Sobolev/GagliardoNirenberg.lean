@@ -21,8 +21,8 @@ The `L²`-based Gagliardo–Nirenberg inequality on a space `E` of dimension `d`
 `‖u‖_q ≤ C ‖u‖₂ ^ (1 - θ) ‖∇u‖₂ ^ θ`,  `θ = d (1/2 - 1/q)`,
 
 for `2 ≤ q ≤ 2d / (d - 2)` when `d ≥ 3` and `2 ≤ q < ∞` when `d = 2`. Two facts fix its
-exponents; the first is proved in `TauCeti.Analysis.Sobolev.GagliardoNirenberg`, and this file
-proves the second.
+exponents; the first is proved in `TauCeti.Analysis.Sobolev.GagliardoNirenberg.Basic`, and this
+file proves the second.
 
 * **Scaling forces `θ`.** Replacing `u` by its dilate `u (r⁻¹ •)` multiplies `‖u‖_q` by
   `r ^ (d / q)`, `‖u‖₂` by `r ^ (d / 2)` and `‖∇u‖₂` by `r ^ (d / 2 - 1)`
@@ -32,7 +32,7 @@ proves the second.
   dilates of one bump function would bound `r ^ (d / q - d / 2 + θ)` uniformly in `r > 0`, so
   that exponent vanishes and `θ = d / 2 - d / q`
   (`TauCeti.eq_of_forall_eLpNorm_le_mul_rpow_mul_rpow`, in
-  `TauCeti.Analysis.Sobolev.GagliardoNirenberg`). This holds for every exponent `q ≠ 0`,
+  `TauCeti.Analysis.Sobolev.GagliardoNirenberg.Basic`). This holds for every exponent `q ≠ 0`,
   `q = ∞` included, on every nontrivial finite-dimensional real normed space with an additive
   Haar measure.
 * **In dimension two the endpoint `q = ∞` is excluded.** In a two-dimensional real inner product
