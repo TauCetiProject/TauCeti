@@ -33,7 +33,8 @@ and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`.
   and `Real.ofReal_deriv_real_airyAi`, `Real.ofReal_deriv_real_airyBi` — `Ai′(x)` and
   `Bi′(x)` are real.
 * `Real.ofReal_real_scorerGi` — `Gi(x)` is the cast of its real restriction, and
-  `Real.scorerGi_ode` — it solves `Gi'' = x Gi − 1/π` (DLMF 9.12.3).
+  `Real.scorerGi_ode` — it solves `Gi'' = x Gi − 1/π` (DLMF 9.12.3), with the derivative
+  witness `Real.hasDerivAt_deriv_scorerGi` — `Gi′` has derivative `x Gi(x) − 1/π` at `x`.
 * `Real.airyBi_pos`, `Real.deriv_airyBi_pos` — `Bi > 0` and `Bi′ > 0` on `[0, ∞)`.
 * `Real.tendsto_airyBi_atTop` — `Bi(x) → ∞` as `x → ∞`.
 
@@ -158,10 +159,11 @@ theorem _root_.Real.ofReal_deriv_real_airyBi (x : ℝ) :
   rw [(Real.hasDerivAt_airyBi x).deriv]
   exact ofReal_re_apply_of_forall_conj deriv_airyBi_conj x
 
-/-- **The inhomogeneous Airy equation for `Gi` on the real line**:
-`Gi''(x) = x Gi(x) − 1/π` for the real restriction (DLMF 9.12.3). -/
-theorem _root_.Real.scorerGi_ode (x : ℝ) :
-    deriv^[2] Real.scorerGi x = x * Real.scorerGi x - π⁻¹ := by
+/-- **The inhomogeneous Airy equation for `Gi` on the real line**, as a derivative witness:
+the derivative of the real restriction `Real.scorerGi` has derivative `x Gi(x) − 1/π` at `x`
+(DLMF 9.12.3). -/
+theorem _root_.Real.hasDerivAt_deriv_scorerGi (x : ℝ) :
+    HasDerivAt (deriv Real.scorerGi) (x * Real.scorerGi x - π⁻¹) x := by
   -- both derivatives of the real restriction are the real parts of the complex ones
   have h₁ : deriv Real.scorerGi = fun y : ℝ => (deriv scorerGi (y : ℂ)).re := by
     rw [funext Real.scorerGi_def]
@@ -171,8 +173,16 @@ theorem _root_.Real.scorerGi_ode (x : ℝ) :
     (differentiable_scorerGi.deriv (x : ℂ)).hasDerivAt.real_of_complex
   have h := Complex.scorerGi_ode x
   rw [Function.iterate_succ_apply', Function.iterate_one] at h
-  rw [Function.iterate_succ_apply', Function.iterate_one, h₁, h₂.deriv, h, ← ofReal_inv,
-    sub_re, re_ofReal_mul, ofReal_re, Real.scorerGi_def]
+  rw [h₁]
+  convert h₂ using 1
+  rw [h, ← ofReal_inv, sub_re, re_ofReal_mul, ofReal_re, Real.scorerGi_def]
+
+/-- **The inhomogeneous Airy equation for `Gi` on the real line**:
+`Gi''(x) = x Gi(x) − 1/π` for the real restriction (DLMF 9.12.3). -/
+theorem _root_.Real.scorerGi_ode (x : ℝ) :
+    deriv^[2] Real.scorerGi x = x * Real.scorerGi x - π⁻¹ := by
+  rw [Function.iterate_succ_apply', Function.iterate_one]
+  exact (Real.hasDerivAt_deriv_scorerGi x).deriv
 
 /-! ### Positivity and growth of `Bi` -/
 
