@@ -14,11 +14,12 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 /-!
 # Normal cones under base change
 
-Let `i : X ⟶ Y` be a closed immersion with ideal sheaf `I`, let `f : Y' ⟶ Y` be any morphism, and
-let `i' : X' ⟶ Y'` be the base change of `i` along `f`, with projection `g : X' ⟶ X`. The ideal
-sheaf of `i'` is the inverse image `I.comap f` (`IdealSheafData.ker_eq_comap_of_isPullback`), so
-the comparison `f^* (⨁ₙ Iⁿ) ⟶ ⨁ₙ (I.comap f)ⁿ` of Rees algebras
-(`IdealSheafData.reesAlgebraPullbackHom`), pulled back along `i'`, is a morphism
+Let `i : X ⟶ Y` be an immersion, let `f : Y' ⟶ Y` be any morphism, and let `i' : X' ⟶ Y'` be
+the base change of `i` along `f`, with projection `g : X' ⟶ X`. We first describe the comparison
+when `i` is a closed immersion, with ideal sheaf `I`; the last paragraph below reduces the general
+case to this one. The ideal sheaf of `i'` is the inverse image `I.comap f`
+(`IdealSheafData.ker_eq_comap_of_isPullback`), so the comparison `f^* (⨁ₙ Iⁿ) ⟶ ⨁ₙ (I.comap f)ⁿ`
+of Rees algebras (`IdealSheafData.reesAlgebraPullbackHom`), pulled back along `i'`, is a morphism
 
 `g^* (⨁ₙ Iⁿ/Iⁿ⁺¹) ⟶ ⨁ₙ I'ⁿ/I'ⁿ⁺¹`
 
@@ -40,14 +41,14 @@ comparison of normal cone algebras and `C_{X'} Y' ⟶ X' ×_X C_X Y`
 
 Normal cones in Tau Ceti are defined for immersions through the closed immersion `i.liftCoborder`
 into the open `U = i.coborderRange`, the largest open in which `X` is closed, and the comparison
-holds for every immersion `i`. The base change `i'` is closed in the open `f⁻¹(U)`
-(`liftPreimageCoborder`, the base change of `i.liftCoborder` along `f ∣_ U`, in
-`TauCeti.AlgebraicGeometry.Morphisms.Immersion`), which may be smaller than `i'.coborderRange`
-(`preimage_coborderRange_le`). The comparison along `f ∣_ U` lands in the
-algebra of `X'` computed in `f⁻¹(U)`, which is that computed in `i'.coborderRange`: comparison
-along the open immersion `f⁻¹(U) ⟶ i'.coborderRange` is an isomorphism, as open immersions are
-flat (`isPullback_liftPreimageCoborder_homOfLE`). For a closed immersion, `U` is all of `Y`
-(`coborderRange_eq_top`).
+holds for every immersion `i`, with `I` the ideal sheaf of `i.liftCoborder` in `U`. The base
+change `i'` is closed in the open `f⁻¹(U)` (`liftPreimageCoborder`, the base change of
+`i.liftCoborder` along `f ∣_ U`, in `TauCeti.AlgebraicGeometry.Morphisms.Immersion`), which may be
+smaller than `i'.coborderRange` (`preimage_coborderRange_le`). The comparison along `f ∣_ U` lands
+in the algebra of `X'` computed in `f⁻¹(U)`, which is that computed in `i'.coborderRange`:
+comparison along the open immersion `f⁻¹(U) ⟶ i'.coborderRange` is an isomorphism, as open
+immersions are flat (`isPullback_liftPreimageCoborder_homOfLE`). For a closed immersion, `U` is all
+of `Y` (`coborderRange_eq_top`).
 
 ## Main declarations
 
