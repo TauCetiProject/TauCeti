@@ -246,11 +246,25 @@ theorem closedPowerSubgroup_pi {ι : Type*} {F : ι → Type*} [∀ i, Group (F 
     mem_closure_iff]
   intro V hV hxV
   obtain ⟨I, t, ht, htV⟩ := isOpen_pi_iff.mp hV x hxV
-  refine ⟨fun i ↦ if i ∈ I then x i else 1,
-    htV fun i hi ↦ by simpa [Finset.mem_coe.mp hi] using (ht i (Finset.mem_coe.mp hi)).2,
-    Submonoid.pi_mem_of_mulSingle_mem_aux I _ (fun i hi ↦ by simp [hi]) fun i hi ↦ by
-      simpa [hi] using (MonoidHom.mulSingle F i).map_closedPowerSubgroup_le
-        (continuous_mulSingle i) ⟨x i, hx i (Set.mem_univ i), rfl⟩⟩
+  have hfin : ∀ S : Finset ι,
+      (fun i ↦ if i ∈ S then x i else 1) ∈ closedPowerSubgroup n (∀ i, F i) := by
+    intro S
+    induction S using Finset.induction with
+    | empty =>
+      simp only [Finset.notMem_empty, ↓reduceIte]
+      exact (closedPowerSubgroup n (∀ i, F i)).one_mem
+    | @insert i S hi ih =>
+      have hsplit : (fun j ↦ if j ∈ insert i S then x j else 1) =
+          Pi.mulSingle i (x i) * fun j ↦ if j ∈ S then x j else 1 := by
+        ext j
+        by_cases hj : j = i
+        · subst hj; simp [hi]
+        · simp [hj]
+      rw [hsplit]
+      exact mul_mem ((MonoidHom.mulSingle F i).map_closedPowerSubgroup_le
+        (continuous_mulSingle i) ⟨x i, hx i (Set.mem_univ i), rfl⟩) ih
+  exact ⟨fun i ↦ if i ∈ I then x i else 1,
+    htV fun i hi ↦ by simpa [Finset.mem_coe.mp hi] using (ht i (Finset.mem_coe.mp hi)).2, hfin I⟩
 
 end PowerSubgroup
 

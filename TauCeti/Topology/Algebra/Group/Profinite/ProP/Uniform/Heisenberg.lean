@@ -209,6 +209,10 @@ private def deepCenterSubgroup (m : ℕ) : Subgroup (level p m).toSubgroup where
     pow_two_mul_dvd_mul (p : ℤ_[p])
       ((mem_level_iff p m).mp a.property).1 ((mem_level_iff p m).mp a.property).2.1
 
+private theorem mem_deepCenterSubgroup {m : ℕ} {a : (level p m).toSubgroup} :
+    a ∈ deepCenterSubgroup p m ↔ (p : ℤ_[p]) ^ (2 * m) ∣ a.val.z :=
+  Iff.rfl
+
 private def deepCenterPowerBound (m r : ℕ) (hr1 : 1 ≤ r) : Subgroup (HeisenbergGroup ℤ_[p]) where
   carrier := {a | (p : ℤ_[p]) ^ (m + r) ∣ a.x ∧ (p : ℤ_[p]) ^ (m + r) ∣ a.y ∧
     (p : ℤ_[p]) ^ (2 * m + 1) ∣ a.z}
@@ -220,6 +224,12 @@ private def deepCenterPowerBound (m r : ℕ) (hr1 : 1 ≤ r) : Subgroup (Heisenb
     dvd_add (dvd_neg.mpr ha.2.2) ((pow_dvd_pow (p : ℤ_[p]) (by omega : 2 * m + 1 ≤
       (m + r) + (m + r))).trans (pow_add_dvd_mul (p : ℤ_[p]) ha.1 ha.2.1))⟩
 
+private theorem mem_deepCenterPowerBound {m r : ℕ} {hr1 : 1 ≤ r} {a : HeisenbergGroup ℤ_[p]} :
+    a ∈ deepCenterPowerBound p m r hr1 ↔
+      (p : ℤ_[p]) ^ (m + r) ∣ a.x ∧ (p : ℤ_[p]) ^ (m + r) ∣ a.y ∧
+        (p : ℤ_[p]) ^ (2 * m + 1) ∣ a.z :=
+  Iff.rfl
+
 private theorem closedPowerSubgroup_deepCenterSubgroup_le {m : ℕ} (r : ℕ) (hr1 : 1 ≤ r)
     (hr : p ^ r = if p = 2 then 4 else p) :
     closedPowerSubgroup (if p = 2 then 4 else p) (deepCenterSubgroup p m) ≤
@@ -230,27 +240,28 @@ private theorem closedPowerSubgroup_deepCenterSubgroup_le {m : ℕ} (r : ℕ) (h
   have hM_closed : IsClosed (deepCenterPowerBound p m r hr1 : Set (HeisenbergGroup ℤ_[p])) :=
     Subgroup.isClosed_of_isOpen _ <| Subgroup.isOpen_mono (H₁ := (level p (2 * m + r)).toSubgroup)
       (fun a ha ↦ let ⟨hx, hy, hz⟩ := (mem_level_iff p (2 * m + r)).mp ha
-        ⟨(pow_dvd_pow _ (by omega)).trans hx, (pow_dvd_pow _ (by omega)).trans hy,
-          (pow_dvd_pow _ (by omega)).trans hz⟩)
+        (mem_deepCenterPowerBound p).mpr ⟨(pow_dvd_pow _ (by omega)).trans hx,
+          (pow_dvd_pow _ (by omega)).trans hy, (pow_dvd_pow _ (by omega)).trans hz⟩)
       (level p (2 * m + r)).isOpen
   refine (closedPowerSubgroup_le_iff
     ((hM_closed.preimage continuous_subtypeVal).preimage continuous_subtypeVal)).mpr fun a ↦ ?_
-  rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, Subgroup.coe_pow, Subgroup.coe_pow,
-    pow_eq]
+  rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, mem_deepCenterPowerBound,
+    Subgroup.coe_pow, Subgroup.coe_pow, pow_eq]
   obtain ⟨hax, hay, -⟩ := (mem_level_iff p m).mp a.val.property
+  have haz : (p : ℤ_[p]) ^ (2 * m) ∣ a.val.val.z := (mem_deepCenterSubgroup p).mp a.property
   have he_eq : (e : ℤ_[p]) = (p : ℤ_[p]) ^ r := by rw [← hr, Nat.cast_pow]
   have hxy : (p : ℤ_[p]) ^ (2 * m) ∣ a.val.val.x * a.val.val.y :=
     pow_two_mul_dvd_mul (p : ℤ_[p]) hax hay
   obtain ⟨c, hc⟩ := hdvd_choose
-  refine ⟨by dsimp only; rw [nsmul_eq_mul, he_eq, add_comm m r]
-             exact pow_add_dvd_mul (p : ℤ_[p]) dvd_rfl hax,
-    by dsimp only; rw [nsmul_eq_mul, he_eq, add_comm m r]
-       exact pow_add_dvd_mul (p : ℤ_[p]) dvd_rfl hay,
-    dvd_add ?_ ?_⟩
-  · rw [nsmul_eq_mul, he_eq]
-    exact (pow_dvd_pow (p : ℤ_[p]) (by omega : 2 * m + 1 ≤ r + 2 * m)).trans
-      (pow_add_dvd_mul (p : ℤ_[p]) dvd_rfl a.property)
-  · rw [nsmul_eq_mul, hc, Nat.cast_mul, mul_assoc, pow_succ']
+  simp only [nsmul_eq_mul, he_eq]
+  refine ⟨?_, ?_, dvd_add ?_ ?_⟩
+  · rw [add_comm m r]
+    exact pow_add_dvd_mul (p : ℤ_[p]) dvd_rfl hax
+  · rw [add_comm m r]
+    exact pow_add_dvd_mul (p : ℤ_[p]) dvd_rfl hay
+  · exact (pow_dvd_pow (p : ℤ_[p]) (by omega : 2 * m + 1 ≤ r + 2 * m)).trans
+      (pow_add_dvd_mul (p : ℤ_[p]) dvd_rfl haz)
+  · rw [hc, Nat.cast_mul, mul_assoc, pow_succ']
     exact mul_dvd_mul_left _ (dvd_mul_of_dvd_right hxy _)
 
 /-- **Uniformity does not pass to arbitrary open subgroups**: for every prime `p` and every
@@ -263,17 +274,21 @@ theorem exists_openSubgroup_not_isPowerful_and_not_isUniform_level (m : ℕ) :
   have hr1 : 1 ≤ r := by dsimp [r]; split_ifs <;> omega
   let U : OpenSubgroup (level p m).toSubgroup := ⟨deepCenterSubgroup p m, Subgroup.isOpen_mono
     (H₁ := (level p (2 * m)).toSubgroup.subgroupOf (level p m).toSubgroup)
-    (fun _ ha ↦ ((mem_level_iff p (2 * m)).mp (Subgroup.mem_subgroupOf.mp ha)).2.2)
+    (fun _ ha ↦ (mem_deepCenterSubgroup p).mpr
+      ((mem_level_iff p (2 * m)).mp (Subgroup.mem_subgroupOf.mp ha)).2.2)
     ((level p (2 * m)).isOpen.preimage continuous_subtypeVal)⟩
   have hnotpow : ¬ IsPowerful p U.toSubgroup := fun hpow ↦ by
     let a : U.toSubgroup := ⟨⟨⟨(p : ℤ_[p]) ^ m, 0, 0⟩,
-      (mem_level_iff p m).mpr ⟨dvd_rfl, dvd_zero _, dvd_zero _⟩⟩, dvd_zero _⟩
+      (mem_level_iff p m).mpr ⟨dvd_rfl, dvd_zero _, dvd_zero _⟩⟩,
+      (mem_deepCenterSubgroup p).mpr (dvd_zero _)⟩
     let b : U.toSubgroup := ⟨⟨⟨0, (p : ℤ_[p]) ^ m, 0⟩,
-      (mem_level_iff p m).mpr ⟨dvd_zero _, dvd_rfl, dvd_zero _⟩⟩, dvd_zero _⟩
-    have hz := (Subgroup.mem_subgroupOf.mp (Subgroup.mem_subgroupOf.mp <|
-      closedPowerSubgroup_deepCenterSubgroup_le p r hr1 (pow_ite_eq_ite_four p)
-        ((isPowerful_iff.mp hpow) (_root_.commutator_def U.toSubgroup ▸
-          commutator_mem_commutator (mem_top a) (mem_top b))))).2.2
+      (mem_level_iff p m).mpr ⟨dvd_zero _, dvd_rfl, dvd_zero _⟩⟩,
+      (mem_deepCenterSubgroup p).mpr (dvd_zero _)⟩
+    obtain ⟨-, -, hz⟩ := (mem_deepCenterPowerBound p).mp <| Subgroup.mem_subgroupOf.mp <|
+      Subgroup.mem_subgroupOf.mp <|
+        closedPowerSubgroup_deepCenterSubgroup_le p r hr1 (pow_ite_eq_ite_four p)
+          ((isPowerful_iff.mp hpow) (_root_.commutator_def U.toSubgroup ▸
+            commutator_mem_commutator (mem_top a) (mem_top b)))
     rw [Subgroup.coe_commutatorElement, Subgroup.coe_commutatorElement,
       commutatorElement_mk_x_mk_y_z, ← pow_add, ← two_mul] at hz
     exact PadicInt.not_pow_p_succ_dvd_pow_p (2 * m) hz

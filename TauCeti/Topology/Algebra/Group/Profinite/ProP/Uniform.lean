@@ -447,11 +447,17 @@ theorem IsUniform.topologicalGeneratorRankNat_pLowerCentralSeries (hU : IsUnifor
   dsimp only
   have hmap := hU.isPowerful.map_subtype_pLowerCentralSeries_pLowerCentralSeries hp.out hU.isProP
     hU.isTopologicallyFinitelyGenerated k
-  rw [← (hU.to_pLowerCentralSeries k).index_closedPowerSubgroup,
-    (hU.to_pLowerCentralSeries k).isPowerful.closedPowerSubgroup_eq_pLowerCentralSeries_one,
-    ← Subgroup.relIndex_top_right, ← pLowerCentralSeries_zero (p := p),
-    ← Subgroup.relIndex_map_map_of_injective _ _ (Subgroup.subtype_injective _),
-    hmap 1, hmap 0, add_zero, hU.relIndex_pLowerCentralSeries]
+  have hrel : (pLowerCentralSeries p (pLowerCentralSeries p G k) 1).index =
+      (pLowerCentralSeries p G (k + 1)).relIndex (pLowerCentralSeries p G k) := by
+    have h := Subgroup.relIndex_map_map_of_injective
+      (pLowerCentralSeries p (pLowerCentralSeries p G k) 1) ⊤
+      (Subgroup.subtype_injective (pLowerCentralSeries p G k))
+    rw [Subgroup.relIndex_top_right, Subgroup.map_top, Subgroup.subtype_range, hmap 1] at h
+    exact h.symm
+  have hU_k := hU.to_pLowerCentralSeries k
+  rw [← hU_k.index_closedPowerSubgroup,
+    hU_k.isPowerful.closedPowerSubgroup_eq_pLowerCentralSeries_one, hrel,
+    hU.relIndex_pLowerCentralSeries]
 
 /-- Every canonical closed power subgroup `G^{p^k}` of a uniform pro-`p` group `G` has the same
 dimension as `G`. -/
@@ -460,14 +466,14 @@ theorem IsUniform.topologicalGeneratorRankNat_closedPowerSubgroup_pow (hU : IsUn
     topologicalGeneratorRankNat (closedPowerSubgroup (p ^ k) G)
         (hU.to_closedPowerSubgroup_pow k).isTopologicallyFinitelyGenerated =
       topologicalGeneratorRankNat G hU.isTopologicallyFinitelyGenerated := by
-  let e : closedPowerSubgroup (p ^ k) G ≃ₜ* pLowerCentralSeries p G k :=
-    { toMulEquiv := MulEquiv.subgroupCongr
-        (hU.isPowerful.pLowerCentralSeries_eq_closedPowerSubgroup hp.out hU.isProP
-          hU.isTopologicallyFinitelyGenerated k).symm
-      continuous_toFun := continuous_induced_rng.mpr continuous_subtypeVal
-      continuous_invFun := continuous_induced_rng.mpr continuous_subtypeVal }
-  rw [topologicalGeneratorRankNat_congr e]
-  exact hU.topologicalGeneratorRankNat_pLowerCentralSeries k
+  have h (H : Subgroup G) (hH : IsTopologicallyFinitelyGenerated H)
+      (heq : H = pLowerCentralSeries p G k) :
+      topologicalGeneratorRankNat H hH =
+        topologicalGeneratorRankNat G hU.isTopologicallyFinitelyGenerated := by
+    subst heq
+    exact hU.topologicalGeneratorRankNat_pLowerCentralSeries k
+  exact h _ _ (hU.isPowerful.pLowerCentralSeries_eq_closedPowerSubgroup hp.out hU.isProP
+    hU.isTopologicallyFinitelyGenerated k).symm
 
 /-- **Uniformity is powerfulness with constant indices along the lower `p`-series**
 (Dixon–du Sautoy–Mann–Segal, Theorem 4.5): a topologically finitely generated pro-`p` group is
