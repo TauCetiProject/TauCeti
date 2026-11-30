@@ -61,8 +61,11 @@ theorem exists_extend_of_isOpenEmbedding
               congrArg Prod.snd (hF (0, x))
           exact he.trans (congrArg j (Φ.map_zero_left x))
         · exact congrArg Prod.snd (hfix (0, y) (fun h ↦ hy (hCr h))) }
-  refine ⟨Ψ, fun t x ↦ ?_, fun t y hy ↦ congrArg Prod.snd (hfix (t, y) hy)⟩
-  change (F (t, j x)).2 = j (Φ.toContinuousMap (t, x))
+  -- The second coordinate of the extended total map is the point moved by the new isotopy.
+  have hΨ_apply (t : I) (y : Y) : Ψ.toContinuousMap (t, y) = (F (t, y)).2 := rfl
+  refine ⟨Ψ, fun t x ↦ ?_, fun t y hy ↦
+    (hΨ_apply t y).trans (congrArg Prod.snd (hfix (t, y) hy))⟩
+  rw [hΨ_apply]
   simpa only [k, Prod.map_apply, id_eq, totalHomeomorph_apply] using
     congrArg Prod.snd (hF (t, x))
 

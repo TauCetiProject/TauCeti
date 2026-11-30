@@ -23,57 +23,31 @@ This is the topological point-moving construction behind the homogeneity lemma
 
 public section
 
-open Metric Set Topology unitInterval
+open Metric Set Topology
 
 namespace TauCeti.AmbientIsotopy
 
-private theorem exists_push_closedBall {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {p q : E} {r : ℝ} (hr : 0 < r) (hq : q ∈ ball p r) :
-    ∃ Φ : AmbientIsotopy E, Φ.final p = q ∧
-      ∀ t y, y ∉ closedBall p r → Φ.toContinuousMap (t, y) = y := by
-  let μ : E → ℝ := fun w ↦ ‖w‖ / r
-  have hμ : Continuous μ := continuous_norm.div_const r
-  have hμ₀ (w : E) : 0 ≤ μ w := div_nonneg (norm_nonneg _) hr.le
-  have hv (w : E) (a : ℝ) (ha : 0 < a) : μ (w + a • (q - p)) < μ w + a := by
-    change ‖w + a • (q - p)‖ / r < ‖w‖ / r + a
-    have hd : ‖q - p‖ < r := by simpa only [mem_ball, dist_eq_norm] using hq
-    apply (div_lt_iff₀ hr).2
-    calc
-      ‖w + a • (q - p)‖ ≤ ‖w‖ + a * ‖q - p‖ := by
-        simpa only [norm_smul, Real.norm_eq_abs, abs_of_pos ha] using norm_add_le w (a • (q - p))
-      _ < ‖w‖ + a * r := by gcongr
-      _ = (‖w‖ / r + a) * r := by rw [add_mul, div_mul_cancel₀ _ hr.ne']
-  let Φ := AmbientIsotopy.push μ p (q - p) hμ hμ₀ hv
-  refine ⟨Φ, ?_, fun t y hy ↦ ?_⟩
-  · rw [AmbientIsotopy.push_final_apply]
-    simp [μ]
-  · apply AmbientIsotopy.push_apply_of_one_le hμ hμ₀ hv _ t
-    change 1 ≤ ‖y - p‖ / r
-    apply (le_div_iff₀ hr).2
-    have hn : ¬ ‖y - p‖ ≤ r := by
-      simpa only [mem_closedBall, dist_eq_norm] using hy
-    simpa only [one_mul] using le_of_not_ge hn
-
-/-- Every point of an open subset of a finite-dimensional topological manifold has a
-neighborhood to which the point can be moved by ambient isotopies, all supported in a single
-compact subset of the prescribed open set. -/
-theorem exists_supported_pointMotion
+/-- A point of a finite-dimensional Hausdorff topological manifold can be moved to each point
+of an open neighborhood by an ambient isotopy fixing the complement of a common compact subset
+of the prescribed neighborhood. -/
+theorem exists_final_eq_of_mem_nhds
     {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [TopologicalSpace M] [T2Space M] [ChartedSpace E M]
-    {V : Set M} (hV : IsOpen V) {p : M} (hp : p ∈ V) :
+    {V : Set M} {p : M} (hV : V ∈ 𝓝 p) :
     ∃ U : Set M, IsOpen U ∧ p ∈ U ∧
       ∃ K : Set M, IsCompact K ∧ K ⊆ V ∧
         ∀ q ∈ U, ∃ Φ : AmbientIsotopy M, Φ.final p = q ∧
           ∀ t x, x ∉ K → Φ.toContinuousMap (t, x) = x := by
+  obtain ⟨W, hWV, hWopen, hp⟩ := mem_nhds_iff.1 hV
   let e := chartAt E p
   have ep : p ∈ e.source := mem_chart_source E p
-  have hW : IsOpen (e.target ∩ e.symm ⁻¹' V) :=
-    e.continuousOn_symm.isOpen_inter_preimage e.open_target hV
-  have hpW : e p ∈ e.target ∩ e.symm ⁻¹' V :=
+  have hW : IsOpen (e.target ∩ e.symm ⁻¹' W) :=
+    e.continuousOn_symm.isOpen_inter_preimage e.open_target hWopen
+  have hpW : e p ∈ e.target ∩ e.symm ⁻¹' W :=
     ⟨e.map_source ep, by simpa only [mem_preimage, e.left_inv ep] using hp⟩
   obtain ⟨s, hs, hsW⟩ := Metric.mem_nhds_iff.1 (hW.mem_nhds hpW)
   let B := closedBall (e p) (s / 2)
-  have hBW : B ⊆ e.target ∩ e.symm ⁻¹' V :=
+  have hBW : B ⊆ e.target ∩ e.symm ⁻¹' W :=
     (closedBall_subset_ball (by linarith)).trans hsW
   have hBt : B ⊆ e.target := hBW.trans inter_subset_left
   let K := e.symm '' B
@@ -84,26 +58,15 @@ theorem exists_supported_pointMotion
   let j : e.target → M := Subtype.val ∘ e.toHomeomorphSourceTarget.symm
   have hj : IsOpenEmbedding j :=
     e.open_source.isOpenEmbedding_subtypeVal.comp e.toHomeomorphSourceTarget.symm.isOpenEmbedding
-  have hj_apply (y : e.target) : j y = e.symm y := rfl
+  have hj_apply (y : e.target) : j y = e.symm y := by simp [j]
   have hKr : K ⊆ range j := by
     rintro _ ⟨y, hy, rfl⟩
     exact ⟨⟨y, hBt hy⟩, hj_apply _⟩
   refine ⟨U, hU, ⟨ep, mem_ball_self (by positivity)⟩, K, hK, ?_, fun q hq ↦ ?_⟩
   · rintro _ ⟨y, hy, rfl⟩
-    exact (hBW hy).2
-  obtain ⟨Φ, hΦp, hfix⟩ := exists_push_closedBall (by positivity : 0 < s / 2) hq.2
-  have hinv (t : I) (y : E) : Φ.toContinuousMap (t, y) ∈ e.target ↔ y ∈ e.target := by
-    constructor
-    · intro h
-      by_contra hy
-      rw [hfix t y (fun hB ↦ hy (hBt hB))] at h
-      exact hy h
-    · intro h
-      by_contra hy
-      have hf := hfix t (Φ.toContinuousMap (t, y)) (fun hB ↦ hy (hBt hB))
-      have he : y = Φ.toContinuousMap (t, y) := (Φ.isHomeomorph_apply t).injective hf.symm
-      exact hy (he ▸ h)
-  let Φt := Φ.restrict e.target hinv
+    exact hWV (hBW hy).2
+  obtain ⟨Φ, hΦp, hfix⟩ := exists_final_eq_of_mem_ball hq.2
+  let Φt := Φ.restrict e.target (Φ.apply_mem_iff_of_fixed_outside hBt hfix)
   obtain ⟨Ψ, hΨ, hΨfix⟩ := exists_extend_of_isOpenEmbedding hj hK.isClosed hKr Φt fun t y hy ↦ by
     apply Subtype.ext
     rw [AmbientIsotopy.coe_restrict_apply]

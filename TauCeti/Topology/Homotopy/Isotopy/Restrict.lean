@@ -24,6 +24,21 @@ namespace TauCeti.AmbientIsotopy
 
 variable {X : Type*} [TopologicalSpace X]
 
+/-- An ambient isotopy fixing the complement of a set preserves every set containing it. -/
+theorem apply_mem_iff_of_fixed_outside (Φ : AmbientIsotopy X) {B S : Set X} (hBS : B ⊆ S)
+    (hfix : ∀ t x, x ∉ B → Φ.toContinuousMap (t, x) = x) (t : I) (x : X) :
+    Φ.toContinuousMap (t, x) ∈ S ↔ x ∈ S := by
+  constructor
+  · intro hx
+    by_contra hx'
+    rw [hfix t x (fun hB ↦ hx' (hBS hB))] at hx
+    exact hx' hx
+  · intro hx
+    by_contra hx'
+    have hf := hfix t (Φ.toContinuousMap (t, x)) (fun hB ↦ hx' (hBS hB))
+    have he : x = Φ.toContinuousMap (t, x) := (Φ.isHomeomorph_apply t).injective hf.symm
+    exact hx' (he ▸ hx)
+
 /-- Restrict an ambient isotopy to a subset preserved by each time slice in both directions. -/
 def restrict (Φ : AmbientIsotopy X) (s : Set X)
     (hs : ∀ t x, Φ.toContinuousMap (t, x) ∈ s ↔ x ∈ s) : AmbientIsotopy s where
