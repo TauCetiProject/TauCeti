@@ -12,10 +12,10 @@ public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 # Genus and Euler characteristic of geometrically connected schemes
 
 `Scheme.genus_eq_iff_eulerCharBelow_trivial_eq` recovers the genus of a geometrically connected,
-geometrically reduced scheme over a field from the degree-`2` Euler characteristic of its
-structure sheaf, provided `H¹(X, 𝒪_X)` is finite-dimensional. It requires universal closedness
-rather than properness and applies in particular to proper geometric fibres with finite-dimensional
-`H¹`.
+geometrically reduced scheme over a field from the truncated Euler characteristic
+`dim H⁰(X, 𝒪_X) - dim H¹(X, 𝒪_X)`. The structure morphism need only be universally closed:
+neither properness nor quasi-separatedness is required. The criterion still requires
+`H¹(X, 𝒪_X)` to be finite-dimensional over the base field, including for proper geometric fibres.
 
 This extends the comparison in `eulerCharBelow_trivial_eq_one_sub_genus_of_geometricallyIntegral`.
 `Scheme.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected`
