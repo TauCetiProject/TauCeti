@@ -75,8 +75,6 @@ theorem apply_self_nonneg_of_forall_inner_eq_zero (hB : IsCoercive B)
     rw [hBQ, real_inner_self_eq_norm_sq]
     ring
   rw [hQ]
-  rcases le_or_gt c 0 with hc | hc
-  · nlinarith [hB.apply_self_nonneg w, sq_nonneg ‖J w‖]
   have hu : Orthonormal ℝ fun x ↦ J (u x) := by simpa only [hJu, hb] using b.orthonormal
   -- Parseval's identity `∑ₓ ⟪J uₓ, J w⟫² = ‖J w‖²`.
   have hpars : HasSum (fun x : s ↦ ⟪J (u x), J w⟫_ℝ ^ 2) (‖J w‖ ^ 2) := by
