@@ -78,8 +78,7 @@ theorem exists_conj_lmul_eq_of_aeval_eq_zero {k L W : Type*} [Field k] [Field L]
     -- action on `AEval' g` agrees with `X • e₀ w = e₀ (g w)`.
     exact AEval'.X_smul_of g w
   have h_root_L (x : L) : AdjoinRoot.root P • x = φ (AdjoinRoot.root P) * x := by
-    rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
-    rfl
+    simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
   refine ⟨(t.symm.restrictScalars k).trans e₀.symm, φ (AdjoinRoot.root P), LinearMap.ext fun w ↦ ?_⟩
   simp [← h_root_L, ← t.map_smul, h_root_V]
 
