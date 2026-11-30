@@ -46,12 +46,25 @@ The real chart of an injective map is injective (`TauCeti.Complex.realChart_inje
 the real chart of a map injective on a set, on the corresponding set
 (`TauCeti.Complex.injOn_realChart`). The real chart maps the real coordinates of a set onto those
 of its image (`TauCeti.Complex.image_realChart_preimage`).
+An affine map `w ↦ c + a w` with `a ≠ 0` is inverted in real coordinates by `w ↦ (w - c) / a`
+(`TauCeti.Complex.realChart_add_mul_realChart_sub_div`,
+`TauCeti.Complex.realChart_sub_div_realChart_add_mul`), so it is injective and open there
+(`TauCeti.Complex.realChart_add_mul_injective`, `TauCeti.Complex.isOpenMap_realChart_add_mul`);
+affine maps with converging coefficients converge jointly in the point, and so do their inverses
+when the limit scale is nonzero (`TauCeti.Complex.tendsto_realChart_add_mul`,
+`TauCeti.Complex.tendsto_realChart_sub_div`).
 Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in real coordinates
 (`TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero`,
 `TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), and the point reflection `w ↦ c - w`
 is `z ↦ (c, 0) - z` (`TauCeti.Complex.equivRealProdCLM_symm_prodMk_zero_sub`). In real
 coordinates, every part `‖w‖ > r` of the plane contains a part `‖w‖ > exp (2πa)` with `a` as
 large as desired (`TauCeti.exists_le_exp_lt_norm_subset`).
+The translated chart `w ↦ (w.re + c, w.im)` (`TauCeti.translateChart`) is a homeomorphism
+`ℂ ≃ ℝ × ℝ`, smooth with smooth inverse (`TauCeti.contDiff_translateChart`,
+`TauCeti.contDiff_translateChart_symm`). Read through it, the derivative of a map along `v` is its
+derivative along `(v.re, v.im)` (`TauCeti.fderiv_comp_translateChart_apply`); in particular its
+derivatives along `1` and `I` are its partial derivatives `∂s` and `∂t`
+(`TauCeti.fderiv_comp_translateChart_one`, `TauCeti.fderiv_comp_translateChart_I`).
 -/
 
 public section
@@ -289,6 +302,59 @@ theorem image_realChart_preimage (f : ℂ → ℂ) (s : Set ℂ) :
     Set.image_preimage_eq _ Complex.equivRealProdCLM.symm.surjective,
     Complex.equivRealProdCLM.image_eq_preimage_symm]
 
+section Affine
+
+open Filter Function Set Topology
+
+/-- The affine map `w ↦ c + a w`, `a ≠ 0`, read in real coordinates, is inverted by
+`w ↦ (w - c) / a`. -/
+theorem realChart_add_mul_realChart_sub_div {c a : ℂ} (ha : a ≠ 0) (z : ℝ × ℝ) :
+    realChart (fun w ↦ c + a * w) (realChart (fun w ↦ (w - c) / a) z) = z := by
+  simp only [realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
+  rw [mul_div_cancel₀ _ ha, add_sub_cancel, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The map `w ↦ (w - c) / a`, `a ≠ 0`, read in real coordinates, is inverted by `w ↦ c + a w`. -/
+theorem realChart_sub_div_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) (z : ℝ × ℝ) :
+    realChart (fun w ↦ (w - c) / a) (realChart (fun w ↦ c + a * w) z) = z := by
+  simp only [realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
+  rw [add_sub_cancel_left, mul_div_cancel_left₀ _ ha, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The affine map `w ↦ c + a w`, `a ≠ 0`, is injective in real coordinates. -/
+theorem realChart_add_mul_injective {c a : ℂ} (ha : a ≠ 0) :
+    Injective (realChart fun w ↦ c + a * w) := fun z z' h ↦ by
+  rw [← realChart_sub_div_realChart_add_mul (c := c) ha z, h,
+    realChart_sub_div_realChart_add_mul ha]
+
+/-- Affine maps `w ↦ cₙ + aₙ w` with converging coefficients converge jointly in the point. -/
+theorem tendsto_realChart_add_mul {ι : Type*} {l : Filter ι} {c a : ι → ℂ} {c₀ a₀ : ℂ}
+    (hc : Tendsto c l (𝓝 c₀)) (ha : Tendsto a l (𝓝 a₀)) (y : ℝ × ℝ) :
+    Tendsto (fun p : ι × (ℝ × ℝ) ↦ realChart (fun w ↦ c p.1 + a p.1 * w) p.2) (l ×ˢ 𝓝 y)
+      (𝓝 (realChart (fun w ↦ c₀ + a₀ * w) y)) := by
+  simp only [realChart_apply]
+  exact Complex.equivRealProdCLM.continuous.continuousAt.tendsto.comp ((hc.comp tendsto_fst).add
+    ((ha.comp tendsto_fst).mul
+      ((Complex.equivRealProdCLM.symm.continuous.tendsto y).comp tendsto_snd)))
+
+/-- The inverses `w ↦ (w - cₙ) / aₙ` of affine maps with converging coefficients, `aₙ → a₀ ≠ 0`,
+converge jointly in the point. -/
+theorem tendsto_realChart_sub_div {ι : Type*} {l : Filter ι} {c a : ι → ℂ} {c₀ a₀ : ℂ}
+    (hc : Tendsto c l (𝓝 c₀)) (ha : Tendsto a l (𝓝 a₀)) (ha₀ : a₀ ≠ 0) (y : ℝ × ℝ) :
+    Tendsto (fun p : ι × (ℝ × ℝ) ↦ realChart (fun w ↦ (w - c p.1) / a p.1) p.2) (l ×ˢ 𝓝 y)
+      (𝓝 (realChart (fun w ↦ (w - c₀) / a₀) y)) := by
+  simp only [realChart_apply]
+  exact Complex.equivRealProdCLM.continuous.continuousAt.tendsto.comp
+    ((((Complex.equivRealProdCLM.symm.continuous.tendsto y).comp tendsto_snd).sub
+      (hc.comp tendsto_fst)).div (ha.comp tendsto_fst) ha₀)
+
+/-- An affine map `w ↦ c + a w` with `a ≠ 0` is an open map in real coordinates. -/
+theorem isOpenMap_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) :
+    IsOpenMap (realChart fun w ↦ c + a * w) := fun U hU ↦ by
+  rw [image_eq_preimage_of_inverse (realChart_sub_div_realChart_add_mul (c := c) ha)
+    (realChart_add_mul_realChart_sub_div ha)]
+  exact hU.preimage (contDiff_realChart (n := 0) (by fun_prop)).continuous
+
+end Affine
+
 end TauCeti.Complex
 
 namespace TauCeti
@@ -302,5 +368,80 @@ theorem exists_le_exp_lt_norm_subset (T₀ r : ℝ) :
   have h := Real.tendsto_exp_atTop.comp (Filter.tendsto_id.const_mul_atTop Real.two_pi_pos)
   obtain ⟨a, ha, hr⟩ := ((Filter.eventually_ge_atTop T₀).and (h.eventually_ge_atTop r)).exists
   exact ⟨a, ha, fun _ hz ↦ hr.trans_lt hz⟩
+
+/-! ### The translated chart -/
+
+section TranslateChart
+
+/-- The identification `w ↦ (w.re + c, w.im)` of `ℂ` with the plane `ℝ × ℝ`, translated by `c`
+along the first coordinate. -/
+noncomputable def translateChart (c : ℝ) : ℂ ≃ₜ ℝ × ℝ :=
+  Complex.equivRealProdCLM.toHomeomorph.trans (Homeomorph.addRight ((c, 0) : ℝ × ℝ))
+
+/-- The translated chart sends `w` to `(w.re + c, w.im)`. -/
+@[simp]
+theorem translateChart_apply (c : ℝ) (w : ℂ) : translateChart c w = (w.re + c, w.im) := by
+  simp [translateChart]
+
+/-- The inverse of the translated chart sends `z` to the complex number with real coordinates
+`(z.1 - c, z.2)`. -/
+theorem translateChart_symm_apply (c : ℝ) (z : ℝ × ℝ) :
+    (translateChart c).symm z = Complex.equivRealProdCLM.symm (z - ((c, 0) : ℝ × ℝ)) := by
+  rw [Homeomorph.symm_apply_eq]
+  simp [translateChart]
+
+/-- The real part of the inverse of the translated chart at `z` is `z.1 - c`. -/
+@[simp]
+theorem translateChart_symm_apply_re (c : ℝ) (z : ℝ × ℝ) :
+    ((translateChart c).symm z).re = z.1 - c := by
+  simp [translateChart_symm_apply]
+
+/-- The imaginary part of the inverse of the translated chart at `z` is `z.2`. -/
+@[simp]
+theorem translateChart_symm_apply_im (c : ℝ) (z : ℝ × ℝ) :
+    ((translateChart c).symm z).im = z.2 := by
+  simp [translateChart_symm_apply]
+
+private theorem comp_translateChart_eq {X : Type*} (ξ : ℝ × ℝ → X) (c : ℝ) :
+    ξ ∘ translateChart c =
+      (fun z ↦ ξ (z + ((c, 0) : ℝ × ℝ))) ∘ Complex.equivRealProdCLM :=
+  funext fun w ↦ by simp
+
+/-- The translated chart `w ↦ (w.re + c, w.im)` is smooth. -/
+theorem contDiff_translateChart (c : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (translateChart c) := by
+  rw [← Function.id_comp (translateChart c), comp_translateChart_eq]
+  exact (contDiff_id.add contDiff_const).comp Complex.equivRealProdCLM.contDiff
+
+/-- The inverse `z ↦ (z.1 - c) + z.2 i` of the translated chart is smooth. -/
+theorem contDiff_translateChart_symm (c : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (translateChart c).symm := by
+  rw [funext (translateChart_symm_apply c)]
+  exact Complex.equivRealProdCLM.symm.contDiff.comp (contDiff_id.sub contDiff_const)
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- In the translated chart `w ↦ (w.re + c, w.im)`, the derivative of `ξ` along `v` is the
+derivative of `ξ` along `(v.re, v.im)`. -/
+theorem fderiv_comp_translateChart_apply (ξ : ℝ × ℝ → E) (c : ℝ) (w v : ℂ) :
+    fderiv ℝ (ξ ∘ translateChart c) w v = fderiv ℝ ξ (translateChart c w) (v.re, v.im) := by
+  rw [comp_translateChart_eq, ContinuousLinearEquiv.comp_right_fderiv,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, fderiv_comp_add_right]
+  simp
+
+/-- In the translated chart `w ↦ (w.re + c, w.im)`, the derivative of `ξ` along `1` is its partial
+derivative `∂s ξ`. -/
+theorem fderiv_comp_translateChart_one (ξ : ℝ × ℝ → E) (c : ℝ) (w : ℂ) :
+    fderiv ℝ (ξ ∘ translateChart c) w 1 = fderiv ℝ ξ (translateChart c w) (1, 0) := by
+  simp [fderiv_comp_translateChart_apply]
+
+/-- In the translated chart `w ↦ (w.re + c, w.im)`, the derivative of `ξ` along `I` is its partial
+derivative `∂t ξ`. -/
+theorem fderiv_comp_translateChart_I (ξ : ℝ × ℝ → E) (c : ℝ) (w : ℂ) :
+    fderiv ℝ (ξ ∘ translateChart c) w Complex.I =
+      fderiv ℝ ξ (translateChart c w) (0, 1) := by
+  simp [fderiv_comp_translateChart_apply]
+
+end TranslateChart
 
 end TauCeti
