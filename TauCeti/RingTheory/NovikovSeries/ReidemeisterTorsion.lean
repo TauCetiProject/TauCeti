@@ -122,9 +122,10 @@ theorem fractionNorm_componentwiseParityTorsion_of_torsion_le
     {D : HomologicalComplex (ModuleCat (NovikovSeries R K (N.comp K.subtype)))
       (ComplexShape.up (ZMod 2))}
     {e : ∀ i, Module.Basis (Fin (n i * m)) (NovikovSeries R K (N.comp K.subtype)) (D.X i)}
-    (hd : ∀ i j, LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
+    (hd : ∀ i, LinearMap.toMatrix (e i) (e (i + 1)) (D.d i (i + 1)).hom =
       Matrix.reindex finProdFinEquiv finProdFinEquiv (Matrix.comp _ _ _ _ _
-        ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map (Algebra.leftMulMatrix β)))) :
+        ((LinearMap.toMatrix (c i) (c (i + 1)) (C.d i (i + 1)).hom).map
+          (Algebra.leftMulMatrix β)))) :
     Algebra.fractionNorm (NovikovSeries R K (N.comp K.subtype)) (NovikovSeries R H N) QA QB
         (C.componentwiseParityTorsion c (algebraMap (NovikovSeries R H N) QB)) =
       D.componentwiseParityTorsion e (algebraMap _ QA) := by

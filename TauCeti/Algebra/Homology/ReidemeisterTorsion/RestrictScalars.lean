@@ -348,11 +348,18 @@ is the restriction of scalars of `(C, c)` to `F`, based by the vectors `β a •
 torsion of `D` is the norm of the torsion of `C`, with no sign. This holds for every complex: `D` is
 acyclic exactly when `C` is, and both torsions are `0` otherwise. -/
 theorem norm_parityTorsion
-    (hd : ∀ i j, LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
+    (hd : ∀ i, LinearMap.toMatrix (e i) (e (i + 1)) (D.d i (i + 1)).hom =
       Matrix.reindex finProdFinEquiv finProdFinEquiv (Matrix.comp _ _ _ _ F
-        ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map (Algebra.leftMulMatrix β)))) :
+        ((LinearMap.toMatrix (c i) (c (i + 1)) (C.d i (i + 1)).hom).map
+          (Algebra.leftMulMatrix β)))) :
     Algebra.norm F (C.parityTorsion c) = D.parityTorsion e := by
-  have hd' : ∀ i j, (ComplexShape.up (ZMod 2)).Rel i j → _ := fun i j _ ↦ hd i j
+  have hd' : ∀ i j, (ComplexShape.up (ZMod 2)).Rel i j →
+      LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
+        Matrix.reindex finProdFinEquiv finProdFinEquiv (Matrix.comp _ _ _ _ F
+          ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map (Algebra.leftMulMatrix β))) :=
+    fun i j hij ↦ by
+      obtain rfl : i + 1 = j := hij
+      exact hd i
   have : Module.Finite F L := .of_basis β
   have hDC : D.Acyclic ↔ C.Acyclic := acyclic_iff_of_toMatrix_eq_leftMulMatrix β hd'
   by_cases h : C.Acyclic
@@ -480,9 +487,10 @@ In each residue field `QA ⧸ p` the formula is `HomologicalComplex.norm_parityT
 single residue field `QB ⧸ p QB` of `QB` above it. In particular a component of the torsion of `D`
 vanishes exactly when the component of the torsion of `C` above it does. -/
 theorem norm_componentwiseParityTorsion
-    (hd : ∀ i j, LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
+    (hd : ∀ i, LinearMap.toMatrix (e i) (e (i + 1)) (D.d i (i + 1)).hom =
       Matrix.reindex finProdFinEquiv finProdFinEquiv (Matrix.comp _ _ _ _ A
-        ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map (Algebra.leftMulMatrix β))))
+        ((LinearMap.toMatrix (c i) (c (i + 1)) (C.d i (i + 1)).hom).map
+          (Algebra.leftMulMatrix β))))
     (hβ' : ∀ a, β' a = algebraMap B QB (β a))
     (hQ : Function.Injective (PrimeSpectrum.comap (algebraMap QA QB))) :
     Algebra.norm QA (C.componentwiseParityTorsion c (algebraMap B QB)) =
@@ -497,7 +505,7 @@ theorem norm_componentwiseParityTorsion
   have : Nontrivial QB := nontrivial_of_ne _ _ (β'.ne_zero ⟨0, hm⟩)
   have hJ := IsArtinianRing.isMaximal_map_of_faithfullyFlat hQ p.asIdeal
   rw [← TauCeti.Algebra.norm_quotient_mk, mk_componentwiseParityTorsion C c _ ⟨_, hJ⟩]
-  exact norm_parityTorsion fun i j ↦ toMatrix_matrixBaseChange_quotient hβ' p.asIdeal (hd i j)
+  exact norm_parityTorsion fun i ↦ toMatrix_matrixBaseChange_quotient hβ' p.asIdeal (hd i)
 
 end Componentwise
 
