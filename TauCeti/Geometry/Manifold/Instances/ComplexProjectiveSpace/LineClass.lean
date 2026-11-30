@@ -36,8 +36,8 @@ regularity of the moduli space of lines and the count of lines through two point
   (`TauCeti.ComplexProjectiveSpace.ordered_inf_isotropy_eq_bot_of_normalizationClass_eq`), and
   without auxiliary marks the isotropy group of `u` is trivial
   (`TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_normalizationClass_eq`). In particular a
-  genus-zero map in the line class with finite isotropy group, a stable map, has no nontrivial
-  automorphism
+  genus-zero map in the line class without auxiliary marks and with finite isotropy group, a
+  stable map, has no nontrivial automorphism
   (`TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_finite_of_normalizationClass_eq`).
 
 The areas of the components add up to the area `1` of `v`
@@ -57,10 +57,11 @@ rational components (`TauCeti.NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_b
   line.
 * `TauCeti.ComplexProjectiveSpace.exists_injective_and_forall_eq_of_normalizationClass_eq`: the map
   is injective on one component and constant on the others.
-* `TauCeti.ComplexProjectiveSpace.ordered_inf_isotropy_eq_bot_of_normalizationClass_eq`,
-  `TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_normalizationClass_eq` and
-  `TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_finite_of_normalizationClass_eq`: a stable
-  genus-zero map in the line class has no nontrivial automorphism.
+* `TauCeti.ComplexProjectiveSpace.ordered_inf_isotropy_eq_bot_of_normalizationClass_eq`: a stable
+  genus-zero map in the line class has no nontrivial automorphism fixing every mark.
+* `TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_normalizationClass_eq` and
+  `TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_finite_of_normalizationClass_eq`: without
+  auxiliary marks (`IsEmpty R`), its isotropy group is trivial.
 
 ## References
 
@@ -207,7 +208,8 @@ open NodalGluing NodalGluing.AuxiliaryAut
 variable {Flag : Type*} {d : FlagPairData ι Flag C} {N R : Type*} {m : Marking d (N ⊕ R)}
 
 include e hu hv h in
-/-- **Genus-zero stable maps in the line class of `CPⁿ⁺¹` have no automorphism fixing the marks.**
+/-- **Genus-zero stable maps in the line class of `CPⁿ⁺¹` have no nontrivial automorphism fixing
+the marks.**
 Let `u` be a map from the normalization of a marked nodal curve whose components are Riemann
 spheres, through biholomorphisms `e i`, to `CPⁿ⁺¹`, holomorphic on every component, with the class
 `v_*[S²]` of a sphere `v` of Fubini–Study area `1`, such as a line. If the Serre graph of the curve
