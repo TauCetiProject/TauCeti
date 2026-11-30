@@ -355,6 +355,17 @@ lemma LinearizedObject.ofObj_hom (M : F.obj (.mk (op (𝟙_ C)))) ⦃Y : C⦄ (g
   unfold ofObj
   exact mk'_hom _ _ _ _ _ _ _ _ _ _
 
+/-- The trivial linearization `γ^* t^* M ≅ t^* M ≅ pr₂^* t^* M` is the composite of the comparison
+isomorphisms of `F`. -/
+@[simp]
+lemma LinearizedObject.ofObj_iso_hom (M : F.obj (.mk (op (𝟙_ C)))) :
+    (ofObj F G X M).iso.hom =
+      (F.mapComp' (toUnit X).op.toLoc γ[G,X].op.toLoc (toUnit (G ⊗ X)).op.toLoc
+          (toUnit_op_toLoc_comp _)).inv.toNatTrans.app M ≫
+        (F.mapComp' (toUnit X).op.toLoc (snd G X).op.toLoc (toUnit (G ⊗ X)).op.toLoc
+          (toUnit_op_toLoc_comp _)).hom.toNatTrans.app M :=
+  (hom_fst_snd _).symm.trans (ofObj_hom F G X M _ _ _ _)
+
 /-- Pulling back objects of `F` from the terminal object to `X`, with their trivial
 linearizations. Exposed because the type of `toLinearizedObject_map_hom` needs the image of `M`
 to reduce to `t^* M`. -/
@@ -363,7 +374,7 @@ def toLinearizedObject : F.obj (.mk (op (𝟙_ C))) ⥤ F.LinearizedObject G X w
   obj M := .ofObj F G X M
   map {M M'} f :=
     { hom := (F.map (toUnit X).op.toLoc).toFunctor.map f
-      comm := by simp [ofObj] }
+      comm := by simp }
 
 /-- A morphism `α : t^* M ⟶ t^* M'` between pulled back objects is compatible with their trivial
 linearizations exactly when its two pullbacks along `γ` and `pr₂` to `G ⊗ X` agree. -/
@@ -429,6 +440,19 @@ lemma LinearizedObject.pull_hom (D : F.LinearizedObject G Z) ⦃Y : C⦄ (g : Y 
         (F.mapComp' f.op.toLoc x.op.toLoc (x ≫ f).op.toLoc (by simp)).hom.toNatTrans.app D.obj := by
   unfold pull
   exact mk'_hom _ _ _ _ _ _ _ _ _ _
+
+/-- The linearization `γ^* f^* M ≅ pr₂^* f^* M` of the pullback along `f` is that of `M` at
+`(pr₁, pr₂ ≫ f)`, read through the comparison isomorphisms of `F`. -/
+@[simp]
+lemma LinearizedObject.pull_iso_hom (D : F.LinearizedObject G Z) :
+    (D.pull f).iso.hom =
+      (F.mapComp' f.op.toLoc γ[G,X].op.toLoc (γ[G,X] ≫ f).op.toLoc rfl).inv.toNatTrans.app D.obj ≫
+        D.hom (fst G X) (snd G X ≫ f) (γ[G,X] ≫ f)
+          (by rw [← IsModHom.map_smul, CategoryTheory.Hom.smul_def, lift_fst_snd,
+            Category.id_comp]) ≫
+        (F.mapComp' f.op.toLoc (snd G X).op.toLoc (snd G X ≫ f).op.toLoc rfl).hom.toNatTrans.app
+          D.obj :=
+  (hom_fst_snd _).symm.trans (pull_hom f D _ _ _ _)
 
 variable (F G) in
 /-- Pullback of linearized objects along a `G`-equivariant morphism. Exposed because the type of

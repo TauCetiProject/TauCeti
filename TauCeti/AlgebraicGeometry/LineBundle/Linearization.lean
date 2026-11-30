@@ -28,12 +28,13 @@ on `S`-schemes:
 * `LinearizedInvertibleSheaf.trivial G X`: the structure sheaf with its trivial linearization, the
   pullback of `𝒪_S` (`LinearizedInvertibleSheaf.forgetObjTrivialIso`).
 
-A morphism of linearized sheaves must respect the linearizations, so the trivial linearized sheaf
-has fewer endomorphisms than `𝒪_X`: they are the multiplications by the `G`-invariant global
-functions `TauCeti.AlgebraicGeometry.invariantGlobalSections`, those `r` with `γ^♯ r = pr₂^♯ r`
-(`LinearizedInvertibleSheaf.endTrivialMulEquiv`), and
-its automorphisms are the multiplications by the invariant units
-(`LinearizedInvertibleSheaf.autTrivialMulEquiv`).
+A morphism of linearized sheaves must respect the linearizations, so a linearized invertible
+sheaf `D` has fewer endomorphisms than its underlying invertible sheaf: they are the
+multiplications by the `G`-invariant global functions
+`TauCeti.AlgebraicGeometry.invariantGlobalSections`, those `r` with `γ^♯ r = pr₂^♯ r`
+(`LinearizedInvertibleSheaf.endMulEquiv`), and its automorphisms are the multiplications by the
+invariant units (`LinearizedInvertibleSheaf.autMulEquiv`). In particular the automorphisms of the
+trivial linearized sheaf are the invariant units, `autMulEquiv (trivial G X)`.
 
 ## References
 
@@ -103,10 +104,23 @@ lemma forget_map_hom {D₁ D₂ : LinearizedInvertibleSheaf G X} (φ : D₁ ⟶ 
     ((forget G X).map φ).hom = φ.hom.hom :=
   rfl
 
-/-- The structure sheaf with its trivial linearization: the pullback of `𝒪_S`. -/
+instance : (forget G X).Faithful where
+  map_injective h := ObjectProperty.hom_ext _ (LinearizedObject.hom_ext (congrArg (·.hom) h))
+
+instance : (forget G X).ReflectsIsomorphisms :=
+  have : (forget G X ⋙ (SheafOfModules.isInvertible X.left).ι).ReflectsIsomorphisms :=
+    inferInstanceAs
+      ((LinearizedModule.isInvertible G X).ι ⋙ LinearizedObject.forget _ G X).ReflectsIsomorphisms
+  reflectsIsomorphisms_of_comp _ (SheafOfModules.isInvertible X.left).ι
+
+/-- The structure sheaf with its trivial linearization: the pullback of `𝒪_S`. Exposed so that its
+underlying module reduces to the pullback of `𝒪_S`: the types of `forgetObjTrivialIso_hom_hom` and
+`forgetObjTrivialIso_inv_hom` need this. -/
+@[expose]
 def trivial : LinearizedInvertibleSheaf G X :=
   ⟨LinearizedObject.ofObj _ G X (InvertibleSheaf.trivial S).obj,
-    SheafOfModules.isInvertible_pullback (hM := (InvertibleSheaf.trivial S).property) _ _⟩
+    (LinearizedModule.isInvertible_iff _).2
+      (SheafOfModules.isInvertible_pullback (hM := (InvertibleSheaf.trivial S).property) _ _)⟩
 
 /-- The linearized module underlying the trivial linearized sheaf is the pullback of `𝒪_S` with
 its trivial linearization. -/
@@ -118,51 +132,73 @@ lemma trivial_obj :
 def forgetObjTrivialIso : (forget G X).obj (trivial G X) ≅ InvertibleSheaf.trivial X.left :=
   ObjectProperty.isoMk _ (InvertibleSheaf.pullbackTrivialObjIso (toUnit X).left)
 
-/-- The multiplication by a global function `r` on the structure sheaf is compatible with the
-trivial linearization exactly when `r` is `G`-invariant. -/
-lemma trivial_comm_iff_mem_invariantGlobalSections (r : Γ(X.left, ⊤)) :
+/-- The identification of the trivial linearized sheaf with the structure sheaf is
+`InvertibleSheaf.pullbackTrivialObjIso`. -/
+@[simp]
+lemma forgetObjTrivialIso_hom_hom :
+    (forgetObjTrivialIso G X).hom.hom =
+      (InvertibleSheaf.pullbackTrivialObjIso (toUnit X).left).hom := by
+  unfold forgetObjTrivialIso
+  rfl
+
+/-- The inverse identification of the trivial linearized sheaf with the structure sheaf is that of
+`InvertibleSheaf.pullbackTrivialObjIso`. -/
+@[simp]
+lemma forgetObjTrivialIso_inv_hom :
+    (forgetObjTrivialIso G X).inv.hom =
+      (InvertibleSheaf.pullbackTrivialObjIso (toUnit X).left).inv := by
+  unfold forgetObjTrivialIso
+  rfl
+
+variable {G X}
+
+/-- The multiplication by a global function `r` on a linearized invertible sheaf `D` is compatible
+with its linearization exactly when `r` is `G`-invariant. -/
+lemma comm_iff_mem_invariantGlobalSections (D : LinearizedInvertibleSheaf G X)
+    (r : Γ(X.left, ⊤)) :
     ((Descent.modulesPseudofunctor.over S).map γ[G,X].op.toLoc).toFunctor.map
-        (((forget G X).obj (trivial G X)).obj.globalSectionsSmul r :
-          (trivial G X).obj.obj ⟶ (trivial G X).obj.obj) ≫ (trivial G X).obj.iso.hom =
-      (trivial G X).obj.iso.hom ≫
+        (((forget G X).obj D).obj.globalSectionsSmul r : D.obj.obj ⟶ D.obj.obj) ≫ D.obj.iso.hom =
+      D.obj.iso.hom ≫
         ((Descent.modulesPseudofunctor.over S).map (snd G X).op.toLoc).toFunctor.map
-          (((forget G X).obj (trivial G X)).obj.globalSectionsSmul r :
-            (trivial G X).obj.obj ⟶ (trivial G X).obj.obj) ↔
+          (((forget G X).obj D).obj.globalSectionsSmul r : D.obj.obj ⟶ D.obj.obj) ↔
     r ∈ invariantGlobalSections G X := by
   have : SheafOfModules.isInvertible (G ⊗ X).left
-      ((Scheme.Modules.pullback (toUnit (G ⊗ X)).left).obj (InvertibleSheaf.trivial S).obj) :=
-    SheafOfModules.isInvertible_pullback (hM := (InvertibleSheaf.trivial S).property) _ _
-  refine (LinearizedObject.ofObj_comm_iff _ _ _ _).trans ?_
-  rw [mem_invariantGlobalSections_iff]
-  refine (Eq.congr (LocallyDiscreteOpToCat.pullHom_toPseudofunctor_comp _ _ _ _ _ _ _ _)
-    (LocallyDiscreteOpToCat.pullHom_toPseudofunctor_comp _ _ _ _ _ _ _ _)).trans ?_
-  refine (Eq.congr (Scheme.Modules.pullHom_globalSectionsSmul _ _ _ _ _)
-    (Scheme.Modules.pullHom_globalSectionsSmul _ _ _ _ _)).trans ?_
-  exact (Scheme.Modules.globalSectionsSmul_injective _).eq_iff
+      ((Scheme.Modules.pullback (snd G X).left).obj D.obj.obj) :=
+    SheafOfModules.isInvertible_pullback _ _
+  -- Pulling back multiplication by `r` gives multiplication by `γ^♯ r` and `pr₂^♯ r`, which
+  -- commute with the linearization; cancelling it leaves the equality of the multiplications.
+  refine (Eq.congr
+    ((congrArg (· ≫ D.obj.iso.hom) (Scheme.Modules.pullback_map_globalSectionsSmul _ _ r)).trans
+      (Scheme.Modules.globalSectionsSmul_naturality D.obj.iso.hom _))
+    (congrArg (D.obj.iso.hom ≫ ·) (Scheme.Modules.pullback_map_globalSectionsSmul _ _ r))).trans ?_
+  exact (D.obj.iso.cancel_iso_hom_left _ _).trans <|
+    (Scheme.Modules.globalSectionsSmul_injective
+      ((Scheme.Modules.pullback (snd G X).left).obj D.obj.obj)).eq_iff.trans
+    mem_invariantGlobalSections_iff.symm
 
-/-- **Endomorphisms of the trivial linearized sheaf.** They are the multiplications by the
+/-- **Endomorphisms of a linearized invertible sheaf.** They are the multiplications by the
 `G`-invariant global functions on `X`. -/
-def endTrivialMulEquiv : End (trivial G X) ≃* invariantGlobalSections G X where
+def endMulEquiv (D : LinearizedInvertibleSheaf G X) : End D ≃* invariantGlobalSections G X where
   toFun φ := ⟨(Scheme.Modules.globalSectionsActionRingEquiv
-      ((forget G X).obj (trivial G X)).obj).symm (End.of φ.asHom.hom.hom),
-      (trivial_comm_iff_mem_invariantGlobalSections G X _).1
+      ((forget G X).obj D).obj).symm (End.of φ.asHom.hom.hom),
+      (comm_iff_mem_invariantGlobalSections D _).1
         ((Scheme.Modules.globalSectionsSmul_globalSectionsActionRingEquiv_symm
-          ((forget G X).obj (trivial G X)).obj φ.asHom.hom.hom).symm ▸ φ.asHom.hom.comm)⟩
+          ((forget G X).obj D).obj φ.asHom.hom.hom).symm ▸ φ.asHom.hom.comm)⟩
   invFun r := End.of (ObjectProperty.homMk
-    ⟨((forget G X).obj (trivial G X)).obj.globalSectionsSmul r,
-      (trivial_comm_iff_mem_invariantGlobalSections G X r).2 r.property⟩)
+    ⟨((forget G X).obj D).obj.globalSectionsSmul r,
+      (comm_iff_mem_invariantGlobalSections D r).2 r.property⟩)
   left_inv φ := by
     ext : 1
     apply ObjectProperty.hom_ext
     apply LinearizedObject.hom_ext
     exact Scheme.Modules.globalSectionsSmul_globalSectionsActionRingEquiv_symm
-      ((forget G X).obj (trivial G X)).obj φ.asHom.hom.hom
+      ((forget G X).obj D).obj φ.asHom.hom.hom
   right_inv r := by
     ext : 1
     simp
   map_mul' φ ψ := Subtype.ext (by
     rw [Subring.coe_mul, ← map_mul (Scheme.Modules.globalSectionsActionRingEquiv
-      ((forget G X).obj (trivial G X)).obj).symm]
+      ((forget G X).obj D).obj).symm]
     refine congrArg _ (End.ext ?_)
     simp only [End.mul_asHom, ObjectProperty.FullSubcategory.comp_hom,
       LinearizedObject.comp_hom]
@@ -170,47 +206,48 @@ def endTrivialMulEquiv : End (trivial G X) ≃* invariantGlobalSections G X wher
     -- or in `X.left.Modules`, which agree definitionally.
     rfl)
 
-/-- An endomorphism of the trivial linearized sheaf is the multiplication by its invariant
+/-- An endomorphism of a linearized invertible sheaf is the multiplication by its invariant
 function. -/
 @[simp]
-lemma globalSectionsSmul_endTrivialMulEquiv (φ : End (trivial G X)) :
-    ((forget G X).obj (trivial G X)).obj.globalSectionsSmul (endTrivialMulEquiv G X φ) =
-      φ.asHom.hom.hom :=
+lemma globalSectionsSmul_endMulEquiv (D : LinearizedInvertibleSheaf G X) (φ : End D) :
+    ((forget G X).obj D).obj.globalSectionsSmul (endMulEquiv D φ) = φ.asHom.hom.hom :=
   Scheme.Modules.globalSectionsSmul_globalSectionsActionRingEquiv_symm
-    ((forget G X).obj (trivial G X)).obj φ.asHom.hom.hom
+    ((forget G X).obj D).obj φ.asHom.hom.hom
 
-/-- The endomorphism of the trivial linearized sheaf given by an invariant function `r` is the
+/-- The endomorphism of a linearized invertible sheaf given by an invariant function `r` is the
 multiplication by `r`. -/
 @[simp]
-lemma endTrivialMulEquiv_symm_apply_asHom_hom_hom (r : invariantGlobalSections G X) :
-    ((endTrivialMulEquiv G X).symm r).asHom.hom.hom =
-      ((forget G X).obj (trivial G X)).obj.globalSectionsSmul r :=
+lemma endMulEquiv_symm_apply_asHom_hom_hom (D : LinearizedInvertibleSheaf G X)
+    (r : invariantGlobalSections G X) :
+    ((endMulEquiv D).symm r).asHom.hom.hom = ((forget G X).obj D).obj.globalSectionsSmul r :=
   (rfl)
 
-/-- **Automorphisms of the trivial linearized sheaf.** They are the multiplications by the
-`G`-invariant units of `Γ(X, 𝒪_X)`. -/
-def autTrivialMulEquiv : Aut (trivial G X) ≃* (invariantGlobalSections G X)ˣ :=
-  (Aut.unitsEndEquivAut _).symm.trans (Units.mapEquiv (endTrivialMulEquiv G X))
+/-- **Automorphisms of a linearized invertible sheaf.** They are the multiplications by the
+`G`-invariant units of `Γ(X, 𝒪_X)`. For the trivial linearized sheaf `trivial G X` this is the
+group of automorphisms of the unit of the groupoid of linearized invertible sheaves. -/
+def autMulEquiv (D : LinearizedInvertibleSheaf G X) : Aut D ≃* (invariantGlobalSections G X)ˣ :=
+  (Aut.unitsEndEquivAut _).symm.trans (Units.mapEquiv (endMulEquiv D))
 
-/-- An automorphism of the trivial linearized sheaf is the multiplication by its invariant unit. -/
+/-- An automorphism of a linearized invertible sheaf is the multiplication by its invariant
+unit. -/
 @[simp]
-lemma globalSectionsSmul_autTrivialMulEquiv (φ : Aut (trivial G X)) :
-    ((forget G X).obj (trivial G X)).obj.globalSectionsSmul
-      (autTrivialMulEquiv G X φ : invariantGlobalSections G X) =
+lemma globalSectionsSmul_autMulEquiv (D : LinearizedInvertibleSheaf G X) (φ : Aut D) :
+    ((forget G X).obj D).obj.globalSectionsSmul (autMulEquiv D φ : invariantGlobalSections G X) =
       φ.asIso.hom.hom.hom :=
-  globalSectionsSmul_endTrivialMulEquiv G X (.of φ.asIso.hom)
+  globalSectionsSmul_endMulEquiv D (.of φ.asIso.hom)
 
-/-- The automorphism of the trivial linearized sheaf given by an invariant unit `u` is the
+/-- The automorphism of a linearized invertible sheaf given by an invariant unit `u` is the
 multiplication by `u`. -/
 @[simp]
-lemma autTrivialMulEquiv_symm_apply_asIso_hom_hom_hom (u : (invariantGlobalSections G X)ˣ) :
-    ((autTrivialMulEquiv G X).symm u).asIso.hom.hom.hom =
-      ((forget G X).obj (trivial G X)).obj.globalSectionsSmul (u : invariantGlobalSections G X) :=
-  endTrivialMulEquiv_symm_apply_asHom_hom_hom G X u
+lemma autMulEquiv_symm_apply_asIso_hom_hom_hom (D : LinearizedInvertibleSheaf G X)
+    (u : (invariantGlobalSections G X)ˣ) :
+    ((autMulEquiv D).symm u).asIso.hom.hom.hom =
+      ((forget G X).obj D).obj.globalSectionsSmul (u : invariantGlobalSections G X) :=
+  endMulEquiv_symm_apply_asHom_hom_hom D u
 
 section Pull
 
-variable {G X} {Z : Over S} [ModObj G Z] (f : X ⟶ Z) [IsModHom G f]
+variable {Z : Over S} [ModObj G Z] (f : X ⟶ Z) [IsModHom G f]
 
 /-- Pullback of linearized invertible sheaves along a `G`-equivariant morphism of `S`-schemes.
 Exposed because the type of `pullFunctor_map_hom` and the definition of `forgetPullFunctorIso`
@@ -237,6 +274,21 @@ lemma pullFunctor_map_hom {D₁ D₂ : LinearizedInvertibleSheaf G Z} (φ : D₁
 def forgetPullFunctorIso :
     pullFunctor f ⋙ forget G X ≅ forget G Z ⋙ InvertibleSheaf.pullback f.left :=
   Iso.refl _
+
+/-- The identification of the underlying invertible sheaf of a pullback is the identity. -/
+@[simp]
+lemma forgetPullFunctorIso_hom_app (D : LinearizedInvertibleSheaf G Z) :
+    (forgetPullFunctorIso f).hom.app D = 𝟙 _ := by
+  unfold forgetPullFunctorIso
+  rfl
+
+/-- The inverse identification of the underlying invertible sheaf of a pullback is the
+identity. -/
+@[simp]
+lemma forgetPullFunctorIso_inv_app (D : LinearizedInvertibleSheaf G Z) :
+    (forgetPullFunctorIso f).inv.app D = 𝟙 _ := by
+  unfold forgetPullFunctorIso
+  rfl
 
 end Pull
 
