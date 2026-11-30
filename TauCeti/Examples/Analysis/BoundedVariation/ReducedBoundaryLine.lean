@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.ReducedBoundary
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The reduced boundary of two intervals
 
-In `ℝ`, let `s = (0, 1) ∪ (2, 3)` (`twoIntervals`). This is the one-dimensional Check of De
-Giorgi's structure theorem: the reduced boundary of `s` is `{0, 1, 2, 3}`
+A worked example of the reduced boundary on the line. In `ℝ`, let `s = (0, 1) ∪ (2, 3)`
+(`twoIntervals`). The reduced boundary of `s` is `{0, 1, 2, 3}`
 (`reducedBoundary_twoIntervals`), each of these points is a unit atom of the perimeter measure
 `|Dχ_s|` (`variationMeasure_singleton_twoIntervals`), and `|Dχ_s|` has total mass `4`
 (`variationMeasure_univ_twoIntervals`), the number of these points, as `H⁰` is counting measure.
@@ -76,7 +75,7 @@ theorem perimeter_twoIntervals : perimeter volume ⊤ twoIntervals = 4 := by
     essentialBoundary_twoIntervals, Opens.coe_top, inter_univ,
     encard_insert_of_notMem (by norm_num), encard_insert_of_notMem (by norm_num),
     encard_pair (by norm_num)]
-  rfl
+  norm_num
 
 /-- The two intervals have locally finite perimeter in `ℝ`. -/
 private theorem locallyFinite_perimeter_twoIntervals :
@@ -101,11 +100,10 @@ theorem variationMeasure_singleton_twoIntervals {x : ℝ} (hx : x ∈ ({0, 1, 2,
 /-- **The perimeter measure of `(0, 1) ∪ (2, 3)` has total mass `4`.** -/
 theorem variationMeasure_univ_twoIntervals :
     variationMeasure volume ⊤ (twoIntervals.indicator 1) univ = 4 := by
-  have h := variationMeasure_preimage_coe (u := twoIntervals.indicator (1 : ℝ → ℝ))
-    (Ω := ⊤) (U := ⊤) (locallyIntegrableOn_indicator_const
-      (measurableSet_twoIntervals.nullMeasurableSet.mono Measure.restrict_le_self) 1)
-    (fun K hK hKΩ ↦ (locallyFinite_perimeter_twoIntervals K hK hKΩ).imp fun _ hU ↦
-      ⟨hU.1, by rw [← perimeter_def]; exact hU.2⟩) le_rfl
-  rwa [Opens.coe_top, preimage_univ, ← perimeter_def, perimeter_twoIntervals] at h
+  have h := Real.variationMeasure_preimage_eq_encard
+    measurableSet_twoIntervals.nullMeasurableSet locallyFinite_perimeter_twoIntervals le_rfl
+  rwa [← Real.perimeter_eq_encard_essentialBoundary_inter
+    measurableSet_twoIntervals.nullMeasurableSet, perimeter_twoIntervals, Opens.coe_top,
+    preimage_univ] at h
 
 end TauCeti.Examples.ReducedBoundaryLine
