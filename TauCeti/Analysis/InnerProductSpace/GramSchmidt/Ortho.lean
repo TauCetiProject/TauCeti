@@ -88,6 +88,35 @@ theorem _root_.Module.Basis.repr_gramSchmidt_self_eq_one (b : Basis ι 𝕜 E) (
 
 end TauCeti
 
+namespace LinearIsometry
+
+open InnerProductSpace Finset
+
+variable {𝕜 E F ι : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+  [LinearOrder ι] [LocallyFiniteOrderBot ι] [WellFoundedLT ι]
+
+/-- Applying a linear isometry to a family commutes with its Gram-Schmidt process. -/
+theorem map_gramSchmidt (L : E →ₗᵢ[𝕜] F) (v : ι → E) (i : ι) :
+    L (gramSchmidt 𝕜 v i) = gramSchmidt 𝕜 (L ∘ v) i := by
+  symm
+  induction i using WellFoundedLT.induction with
+  | ind i ih =>
+    simp only [gramSchmidt_def 𝕜 (L ∘ v) i, gramSchmidt_def 𝕜 v i, Function.comp_apply,
+      Submodule.starProjection_singleton, map_sub, map_sum, map_smul]
+    congr 1
+    apply sum_congr rfl
+    intro j hj
+    rw [ih j (mem_Iio.mp hj), L.norm_map, L.inner_map_map]
+
+/-- Linear isometries also commute with the normalized Gram-Schmidt process. -/
+theorem map_gramSchmidtNormed (L : E →ₗᵢ[𝕜] F) (v : ι → E) (i : ι) :
+    L (gramSchmidtNormed 𝕜 v i) = gramSchmidtNormed 𝕜 (L ∘ v) i := by
+  simp [gramSchmidtNormed, ← L.map_gramSchmidt]
+
+end LinearIsometry
+
 namespace InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
