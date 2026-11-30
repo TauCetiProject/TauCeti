@@ -36,10 +36,9 @@ zeros are included. Since the density is nonnegative, the negative mass vanishes
 tends to zero as `ε → 0` uniformly over all such vortices. These supply the small-variance and
 small-negative-mass hypotheses of the compact moment lemma
 (`TauCeti.exists_forall_abs_integral_sub_sum_roots_le`), which compares a slice with the counting
-measure of the roots of its Newton polynomial. Its compact-support hypothesis fails, since the
-dilated density is positive everywhere; the version with small tails, and the resulting
-convergence of the dilated density to the counting measure of `ε D`, are in
-`TauCeti.Analysis.PDE.Vortex.Flux.CountingMeasure`.
+measure of the roots of its Newton polynomial; its compact-support hypothesis is not supplied here,
+since the dilated density is positive everywhere, and still needs a separate cutoff or tail
+estimate.
 
 The proof is pointwise (`TauCeti.Vortex.exists_integral_norm_prod_sq_mul_one_sub_normSq_le`). At a
 point `w` at distance `d` from the nearest zero `a₀`, the factor `W - ε a₀` of `P(ε w)` has norm

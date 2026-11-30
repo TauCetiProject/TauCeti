@@ -71,8 +71,6 @@ inclusion.
 * `TauCeti.integrable_exp_neg_mul_norm`: `exp (-(a * ‖·‖))` is integrable on a finite-dimensional
   space when `0 < a`.
 * `TauCeti.memLp_exp_neg_mul_norm`: it lies in every `Lᵖ`.
-* `TauCeti.integrable_norm_add_pow_mul_of_norm_le_mul_exp`: a function bounded by
-  `K exp (-(a * ‖·‖))` stays integrable after multiplication by `(‖·‖ + c) ^ n`.
 * `Continuous.memLp_of_isBigO_exp_neg_mul_norm`: so does every continuous function which is
   `O(exp (-(a * ‖·‖)))` at infinity.
 * `TauCeti.integral_norm_mul_norm_le_mul_exp_neg_mul_norm`: two functions decaying
@@ -252,34 +250,6 @@ theorem memLp_exp_neg_mul_norm {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     dsimp only
     rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_mul]
     ring_nf
-
-/-- A function bounded by `K exp (-a ‖x‖)`, with `0 < a`, stays integrable after multiplication by
-the polynomial weight `(‖x‖ + c) ^ n`, for every `c ≥ 0` and `n` and every additive Haar measure
-on a finite-dimensional real normed space: half of the decay rate absorbs the weight. -/
-theorem integrable_norm_add_pow_mul_of_norm_le_mul_exp {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {μ : Measure E} [μ.IsAddHaarMeasure] {u : E → ℝ} (hu : AEStronglyMeasurable u μ) {K a : ℝ}
-    (ha : 0 < a) (hK : ∀ x, ‖u x‖ ≤ K * Real.exp (-(a * ‖x‖))) {c : ℝ} (hc : 0 ≤ c) (n : ℕ) :
-    Integrable (fun x ↦ (‖x‖ + c) ^ n * u x) μ := by
-  refine ((integrable_exp_neg_mul_norm μ (half_pos ha)).const_mul
-    (K * (n.factorial / (a / 2) ^ n * Real.exp (a / 2 * c)))).mono'
-    (((continuous_norm.add continuous_const).pow n).aestronglyMeasurable.mul hu)
-    (.of_forall fun x ↦ ?_)
-  have hx : 0 ≤ ‖x‖ + c := by positivity
-  have hK₀ : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hK x)) (Real.exp_pos _)
-  have hsplit : Real.exp (-(a * ‖x‖)) =
-      Real.exp (-(a / 2) * (‖x‖ + c)) * (Real.exp (a / 2 * c) * Real.exp (-(a / 2 * ‖x‖))) := by
-    rw [← Real.exp_add, ← Real.exp_add]
-    ring_nf
-  rw [norm_mul, norm_pow, Real.norm_of_nonneg hx]
-  calc (‖x‖ + c) ^ n * ‖u x‖ ≤ (‖x‖ + c) ^ n * (K * Real.exp (-(a * ‖x‖))) := by
-        gcongr; exact hK x
-    _ = K * (((‖x‖ + c) ^ n * Real.exp (-(a / 2) * (‖x‖ + c))) *
-          (Real.exp (a / 2 * c) * Real.exp (-(a / 2 * ‖x‖)))) := by rw [hsplit]; ring
-    _ ≤ K * (n.factorial / (a / 2) ^ n * (Real.exp (a / 2 * c) * Real.exp (-(a / 2 * ‖x‖)))) := by
-        gcongr
-        exact pow_mul_exp_neg_mul_le (half_pos ha) hx n
-    _ = _ := by ring
 
 /-- A continuous function which is `O(exp (-a ‖x‖))` at infinity, for some `0 < a`, lies in every
 `Lᵖ` for every additive Haar measure on a finite-dimensional real normed space. -/

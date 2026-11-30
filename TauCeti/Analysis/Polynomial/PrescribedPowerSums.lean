@@ -30,9 +30,8 @@ uses `1 ≤ k ≤ m`.
 On bounded sequences the Newton coefficients are Lipschitz: if `‖M k‖ ≤ A` and
 `‖M' k - M k‖ ≤ δ ≤ 1` for `1 ≤ k ≤ j`, then `‖b_j(M') - b_j(M)‖ ≤ δ (2A + 3)ʲ`
 (`TauCeti.norm_newtonCoeff_sub_le`), so the coefficients of the Newton polynomials of degree `m`
-differ by at most `δ (2A + 3)ᵐ` (`TauCeti.norm_coeff_newtonPolynomial_sub_le`). This is how a
-small change of the moments, such as cutting off the tail of a measure, moves its Newton
-polynomial.
+differ by at most `δ (2A + 3)ᵐ` (`TauCeti.norm_coeff_newtonPolynomial_sub_le`). This controls
+how far the Newton polynomial moves when the moments move a little.
 
 The Newton coefficients are polynomials in the moments, so they depend smoothly on moments that
 depend smoothly on a parameter (`TauCeti.contDiffAt_newtonCoeff`).
