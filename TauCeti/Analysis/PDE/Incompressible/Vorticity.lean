@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.InnerProductSpace.TwoDim
 import Mathlib.Analysis.Calculus.Deriv.Star
-import Mathlib.Analysis.Calculus.FDeriv.Star
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
@@ -251,13 +247,13 @@ theorem neg_laplacian_eq_trace_fderiv_mul_fderiv [FiniteDimensional ℝ E] {u : 
     have h₀ : HasDerivAt (fun s ↦ τ (fderiv ℝ (u s) x)) 0 t :=
       (hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq <|
         (((continuous_id.prodMk continuous_const).tendsto t).eventually hdiv).mono
-          fun _ h ↦ by simpa [τ] using h
+          fun _ h ↦ by simpa only [τ, traceCLM_apply, id_eq] using h
     exact (τ.hasFDerivAt.comp_hasDerivAt t hAdot).unique h₀
   have hx : τ (D (u t x)) = 0 := by
     have h₀ : HasFDerivAt (fun y ↦ τ (fderiv ℝ (u t) y)) (0 : E →L[ℝ] ℝ) x :=
       (hasFDerivAt_const (0 : ℝ) x).congr_of_eventuallyEq <|
         (((continuous_const.prodMk continuous_id).tendsto x).eventually hdiv).mono
-          fun _ h ↦ by simpa [τ] using h
+          fun _ h ↦ by simpa only [τ, traceCLM_apply, id_eq] using h
     simpa using congrArg (fun T : E →L[ℝ] ℝ ↦ T (u t x)) ((τ.hasFDerivAt.comp x hD).unique h₀)
   have hΔ : Δ (p t) x = τ (fderiv ℝ (∇ (p t)) x) := by
     simp [τ, laplacian_eq_trace_iteratedGradientChain_one]
