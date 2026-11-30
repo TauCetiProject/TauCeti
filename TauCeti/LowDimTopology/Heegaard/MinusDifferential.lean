@@ -142,6 +142,14 @@ theorem mapRange_toLaurent_mem_minusLattice (d : H.Generator →₀ (ZMod 2)[X])
     Finsupp.mapRange toLaurent (map_zero _) d ∈ H.minusLattice :=
   mem_minusLattice_iff_exists.mpr ⟨d, rfl⟩
 
+/-- Replacing the basepoints of the diagram does not change `CF⁻` inside `CF^∞`: the lattice only
+depends on the generators. -/
+@[simp]
+theorem minusLattice_withBasepoints {B : Type*} (b : B → Region) :
+    (H.withBasepoints b).minusLattice = H.minusLattice := by
+  ext c
+  rw [mem_minusLattice_iff, mem_minusLattice_iff]
+
 end Lattice
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
