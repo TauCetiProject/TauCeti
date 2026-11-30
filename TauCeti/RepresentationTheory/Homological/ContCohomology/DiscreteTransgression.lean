@@ -28,10 +28,8 @@ at `H¹(N, M)^{G ⧸ N}` and at `H²(G ⧸ N, M ^ N)`. The profinite transgressi
 (`TauCeti.ContCohomology.transgression`) needs compactness to choose the conjugation primitives
 continuously; for a discrete group a set-theoretic section of `G → G ⧸ N` and an arbitrary choice
 of primitives give a transgression lift (`exists_isTransgressionLift_of_discreteTopology`). The
-class of the descended coboundary of a lift does not depend on the lift or on the representative
-(`TauCeti.ContCohomology.IsTransgressionLift.mk_cocycle_eq`), and the exactness arguments are
-those of `TauCeti.ContCohomology.IsTransgressionLift.exists_explicitResConj1_eq` and
-`TauCeti.ContCohomology.exists_isTransgressionLift_of_explicitInfl2_eq_zero`.
+transgression and its exactness are then those of
+`TauCeti.ContCohomology.transgressionOfLifts`, which is built from any supply of lifts.
 
 ## Main definitions
 
@@ -73,103 +71,44 @@ theorem exists_isTransgressionLift_of_discreteTopology {c : Z1 N M}
 
 variable [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M)]
 
-/-- The class of the descended coboundary of a chosen lift of a chosen representative. -/
-private noncomputable def discreteTransgressionAux (y : H1ConjInvariants G M N) :
-    H2 (G ⧸ N) (FixedPoints.addSubgroup N M) :=
-  let hc : ((QuotientAddGroup.mk_surjective (y : H1 N M)).choose : H1 N M) ∈
-      H1ConjInvariants G M N := by
-    rw [(QuotientAddGroup.mk_surjective (y : H1 N M)).choose_spec]
-    exact y.property
-  ((exists_isTransgressionLift_of_discreteTopology hc).choose_spec.cocycle :
-    H2 (G ⧸ N) (FixedPoints.addSubgroup N M))
-
-/-- The auxiliary class is that of any lift of any representative. -/
-private theorem discreteTransgressionAux_eq (y : H1ConjInvariants G M N) (c : Z1 N M)
-    (hc : (c : H1 N M) = y) {f : G → M} (hf : IsTransgressionLift (c : N → M) f) :
-    discreteTransgressionAux G M N y = (hf.cocycle : H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) :=
-  IsTransgressionLift.mk_cocycle_eq _ hf <| H1pi_eq_iff.1 <|
-    (QuotientAddGroup.mk_surjective (y : H1 N M)).choose_spec.trans hc.symm
-
 /-- **The transgression of a discrete group** `tg : H¹(N, M)^{G ⧸ N} → H²(G ⧸ N, M ^ N)`: lift a
 representative cocycle to `G` through a set-theoretic section, differentiate, and descend to
 `G ⧸ N`. The class depends neither on the lift nor on the representative
 (`discreteTransgression_eq_mk_cocycle`). -/
 noncomputable def discreteTransgression :
-    H1ConjInvariants G M N →+ H2 (G ⧸ N) (FixedPoints.addSubgroup N M) where
-  toFun := discreteTransgressionAux G M N
-  map_zero' := by
-    rw [discreteTransgressionAux_eq G M N 0 0 rfl IsTransgressionLift.zero,
-      IsTransgressionLift.cocycle_eq_zero _ (map_zero _), QuotientAddGroup.mk_zero]
-  map_add' x y := by
-    obtain ⟨c, hc⟩ := QuotientAddGroup.mk_surjective (x : H1 N M)
-    obtain ⟨c', hc'⟩ := QuotientAddGroup.mk_surjective (y : H1 N M)
-    obtain ⟨f, hf⟩ := exists_isTransgressionLift_of_discreteTopology (hc ▸ x.property)
-    obtain ⟨f', hf'⟩ := exists_isTransgressionLift_of_discreteTopology (hc' ▸ y.property)
-    rw [discreteTransgressionAux_eq G M N x c hc hf, discreteTransgressionAux_eq G M N y c' hc' hf',
-      discreteTransgressionAux_eq G M N (x + y) (c + c')
-        (by rw [QuotientAddGroup.mk_add, hc, hc', AddSubgroup.coe_add]) (hf.add hf'),
-      IsTransgressionLift.cocycle_add, QuotientAddGroup.mk_add]
+    H1ConjInvariants G M N →+ H2 (G ⧸ N) (FixedPoints.addSubgroup N M) :=
+  transgressionOfLifts G M N fun _ => exists_isTransgressionLift_of_discreteTopology
 
 /-- **The transgression through an arbitrary lift.** The transgression of a class is the class of
 the descended coboundary of any transgression lift of any representative cocycle. -/
 theorem discreteTransgression_eq_mk_cocycle (y : H1ConjInvariants G M N) (c : Z1 N M)
     (hc : (c : H1 N M) = y) {f : G → M} (hf : IsTransgressionLift (c : N → M) f) :
     discreteTransgression G M N y = (hf.cocycle : H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) :=
-  discreteTransgressionAux_eq G M N y c hc hf
+  transgressionOfLifts_eq_mk_cocycle G M N _ y c hc hf
 
-/-- **Transgression kills restriction.** A cocycle on `G` is a transgression lift of its
-restriction to `N`, with zero coboundary. -/
+/-- **Transgression kills restriction.** The transgression of the restriction of a class in
+`H¹(G, M)` vanishes. -/
 theorem discreteTransgression_explicitResConj1 (x : H1 G M) :
-    discreteTransgression G M N (explicitResConj1 G M N x) = 0 := by
-  induction x using QuotientAddGroup.induction_on with
-  | _ c =>
-    set c' := cocyclesMap1 G M N M (ContinuousMonoidHom.subgroupSubtype N) (AddMonoidHom.id M)
-      continuous_id (ContinuousMonoidHom.id_subgroupSubtype_smul M N) c
-    have hc' : (c' : H1 N M) = explicitResConj1 G M N (c : H1 G M) :=
-      (explicitRes1_mk G M N c).symm.trans (coe_explicitResConj1 G M N _).symm
-    obtain ⟨f, hf⟩ := exists_isTransgressionLift_of_discreteTopology
-      (hc' ▸ (explicitResConj1 G M N (c : H1 G M)).property)
-    rw [discreteTransgression_eq_mk_cocycle G M N _ c' hc' hf, IsTransgressionLift.mk_cocycle_eq _
-        (IsTransgressionLift.of_mem_Z1 (N := N) c.property) ?_,
-      IsTransgressionLift.cocycle_eq_zero _ (d1_apply_eq_zero_iff.2 (mem_Z1_iff.1 c.property).2),
-      QuotientAddGroup.mk_zero]
-    have hc'' : (c' : N → M) = fun n : N => (c : G → M) n := funext fun n => by simp [c']
-    rw [hc'', sub_self]
-    exact zero_mem _
+    discreteTransgression G M N (explicitResConj1 G M N x) = 0 :=
+  transgressionOfLifts_explicitResConj1 G M N _ x
 
-/-- **Inflation kills transgression.** The inflation to `H²(G, M)` of a transgressed class is the
-class of the coboundary of a cochain on `G`. -/
+/-- **Inflation kills transgression.** The inflation to `H²(G, M)` of a transgressed class
+vanishes. -/
 theorem explicitInfl2_discreteTransgression (y : H1ConjInvariants G M N) :
-    explicitInfl2 G M N (discreteTransgression G M N y) = 0 := by
-  obtain ⟨c, hc⟩ := QuotientAddGroup.mk_surjective (y : H1 N M)
-  obtain ⟨f, hf⟩ := exists_isTransgressionLift_of_discreteTopology (hc ▸ y.property)
-  rw [discreteTransgression_eq_mk_cocycle G M N y c hc hf]
-  exact IsTransgressionLift.explicitInfl2_mk_cocycle _
+    explicitInfl2 G M N (discreteTransgression G M N y) = 0 :=
+  explicitInfl2_transgressionOfLifts G M N _ y
 
 /-- **Exactness of the five-term sequence at `H¹(N, M) ^ (G ⧸ N)`** for a discrete group: a
 conjugation-invariant class has vanishing transgression exactly when it is the restriction of a
 class in `H¹(G, M)`. -/
 theorem fiveTerm_exact_H1N_of_discreteTopology :
-    (explicitResConj1 G M N).range = (discreteTransgression G M N).ker := by
-  refine le_antisymm ?_ fun y hy => ?_
-  · rintro _ ⟨x, rfl⟩
-    exact discreteTransgression_explicitResConj1 G M N x
-  obtain ⟨c, hc⟩ := QuotientAddGroup.mk_surjective (y : H1 N M)
-  obtain ⟨f, hf⟩ := exists_isTransgressionLift_of_discreteTopology (hc ▸ y.property)
-  rw [AddMonoidHom.mem_ker, discreteTransgression_eq_mk_cocycle G M N y c hc hf] at hy
-  obtain ⟨x, hx⟩ := hf.exists_explicitResConj1_eq hy
-  exact ⟨x, Subtype.ext (hx.trans hc)⟩
+    (explicitResConj1 G M N).range = (discreteTransgression G M N).ker :=
+  fiveTerm_exact_H1N_transgressionOfLifts G M N _
 
 /-- **Exactness of the five-term sequence at `H²(G ⧸ N, M ^ N)`** for a discrete group: a class
 inflates to zero in `H²(G, M)` exactly when it is a transgression. -/
 theorem fiveTerm_exact_H2Q_of_discreteTopology :
-    (discreteTransgression G M N).range = (explicitInfl2 G M N).ker := by
-  refine le_antisymm ?_ fun x hx => ?_
-  · rintro _ ⟨y, rfl⟩
-    exact explicitInfl2_discreteTransgression G M N y
-  induction x using QuotientAddGroup.induction_on with | _ z => ?_
-  obtain ⟨c, f, hf, hz⟩ := exists_isTransgressionLift_of_explicitInfl2_eq_zero z hx
-  exact ⟨⟨(c : H1 N M), hf.mk_mem_H1ConjInvariants⟩,
-    (discreteTransgression_eq_mk_cocycle G M N _ c rfl hf).trans hz⟩
+    (discreteTransgression G M N).range = (explicitInfl2 G M N).ker :=
+  fiveTerm_exact_H2Q_transgressionOfLifts G M N _
 
 end TauCeti.ContCohomology
