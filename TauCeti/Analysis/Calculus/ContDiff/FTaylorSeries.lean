@@ -23,8 +23,9 @@ argument applies within the set. The within-set lemmas extend the arguments of
 `HasFTaylorSeriesUpTo.apply_mem_of_range_subset` and
 `LinearIsometry.exists_hasFTaylorSeriesUpTo_of_comp`.
 
-A linear isometry lifts a Taylor derivative series when its coefficients lie in the
-isometry’s range; this lifting does not require the range to be closed.
+A linear isometry lifts a Taylor derivative series up to order `n` when its coefficients of
+orders `m ≤ n` lie in the isometry’s range; this lifting does not require the range to be
+closed.
 
 Over a real or complex normed field, locally uniform limits of the coefficients of Taylor
 derivative series are again Taylor derivative series, provided the underlying functions converge
@@ -233,8 +234,9 @@ noncomputable section
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-/-- Lift a Taylor derivative series on a set through a linear isometry if all its coefficients on
-the set lie in the isometry's range. -/
+/-- A Taylor derivative series of `i ∘ f` up to order `n` on a set `s` lifts through the linear
+isometry `i` to a Taylor derivative series of `f` up to order `n` on `s`, when its coefficients of
+orders `m ≤ n` at points of `s` lie in the range of `i`. -/
 theorem LinearIsometry.exists_hasFTaylorSeriesUpToOn_of_comp (i : E →ₗᵢ[𝕜] F)
     {s : Set D} {f : D → E} {n : WithTop ℕ∞} {q : D → FormalMultilinearSeries 𝕜 D F}
     (hq : HasFTaylorSeriesUpToOn n (i ∘ f) q s)

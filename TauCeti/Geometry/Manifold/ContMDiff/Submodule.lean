@@ -23,8 +23,9 @@ subspace of a normed space over a complete field is closed complemented
 
 * `ContMDiff.codRestrict_submodule`: a `C^n` map with values in a closed complemented subspace is
   `C^n` into that subspace.
-* `ContMDiff.of_subtypeVal_comp`: inclusion into the ambient space reflects finite-order
-  and infinite-order smoothness into any closed submodule.
+* `ContMDiff.of_subtypeVal_comp`: inclusion into the ambient space reflects `C^m` smoothness
+  into any closed submodule, at a finite order or at `m = ∞`, when the source is a `C^m`
+  manifold.
 -/
 
 public section
@@ -46,8 +47,8 @@ theorem ContMDiff.codRestrict_submodule {p : Submodule 𝕜 F} (hp : p.ClosedCom
   obtain ⟨P, hP⟩ := hp
   exact (P.contDiff.contMDiff.comp hf).congr fun x ↦ (hP ⟨f x, h x⟩).symm
 
-/-- A map from a manifold to a closed submodule is smooth to order `n` if its composite with
-the inclusion into the ambient normed space is smooth to order `n`. -/
+/-- Let `m` be a finite order or `∞`, and let `M` be a `C^m` manifold. A map from `M` to a closed
+submodule is `C^m` if its composite with the inclusion into the ambient normed space is `C^m`. -/
 theorem ContMDiff.of_subtypeVal_comp {m : ℕ∞} [IsManifold I m M]
     {S : Submodule 𝕜 F} (hS : IsClosed (S : Set F)) {f : M → S}
     (hf : ContMDiff I 𝓘(𝕜, F) m (Subtype.val ∘ f)) :
