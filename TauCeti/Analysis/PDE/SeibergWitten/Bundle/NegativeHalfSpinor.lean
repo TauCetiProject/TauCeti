@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CanonicalSpinor
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
 public import TauCeti.Geometry.Symplectic.Complex.ZeroOneCovector
 public import TauCeti.Topology.VectorBundle.Complex.Structure
+import TauCeti.Geometry.Symplectic.Complex.AntilinearPart
 
 /-!
 # The negative half-spinors of the canonical `Spinᶜ` structure
@@ -60,8 +61,24 @@ is `√2` times an isometry for the Hilbert–Schmidt norm of covectors. On the 
 real-linear `L` and a spinor `u₀` on the canonical line, the pointwise symbol `∑ᵢ L(bᵢ) c(bᵢ) u₀`
 is `c(v) u₀` with `v♭ = 2 ∂bar L`
 (`TauCeti.SeibergWitten.sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq`); `2 ∂bar` becomes
-Taubes's `√2 ∂bar` for the isometric normalization. Carrying this to the bundle identification
-above, and to `∂bar_a α` for a connection, is not formalised here.
+Taubes's `√2 ∂bar` for the isometric normalization.
+
+**The Dirac symbol on the canonical spinor.** The same holds on every fibre. Let `L : E x → ℂ` be
+real-linear, such as the covariant derivative `∇_a α` of a function `α` at `x`, and `f` an
+orthonormal basis of `E x`. Since `v ↦ c(v) u₀` is complex linear, the Dirac symbol of `α u₀`,
+`∑ᵢ L(fᵢ) c(fᵢ) u₀`, is `c(v) u₀` for the vector `v` with `v♭ = 2 ∂bar L`
+(`TauCeti.OrthonormalFrameBundle.sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul`), so under
+`W⁻_x ≃ Λ^(0,1)_x` it is the `(0,1)`-covector `2 ∂bar L : w ↦ L w + i L (J w)`
+(`coe_canonicalNegativeHalfSpinorZeroOneEquiv_sum_smul_cliffordMul_apply`). Consequently its
+norm is `2 ‖∂bar L‖ ‖u‖`
+(`TauCeti.OrthonormalFrameBundle.norm_sum_smul_cliffordMul_canonicalSpinor`), it vanishes exactly
+when `L` is complex linear, `L (J w) = i L w`
+(`TauCeti.OrthonormalFrameBundle.sum_smul_cliffordMul_canonicalSpinor_eq_zero_iff`), and a Dirac
+equation `∑ᵢ c(fᵢ) (L(fᵢ) u₀ + wᵢ) = 0` determines `‖∂bar L‖` from the remaining terms
+(`two_mul_norm_mul_norm_eq_norm_sum_cliffordMul_of_sum_cliffordMul_eq_zero`); the declarations
+cited here without a namespace are in `TauCeti.OrthonormalFrameBundle`. These are statements at
+one point, with the derivatives taken as data; the Dirac operator of a connection and `∂bar_a α`
+as a differential operator are not constructed here.
 
 ## Main definitions
 
@@ -83,6 +100,18 @@ above, and to `∂bar_a α` for a connection, is not formalised here.
   spaces.
 * `TauCeti.OrthonormalFrameBundle.two_mul_inner_cliffordMul_canonicalSpinor`:
   `2 ⟪c(v) u₀, c(w) u₀⟫ = (∑ᵢ conj (v♭ fᵢ) w♭ fᵢ) ‖u‖²`.
+* `TauCeti.OrthonormalFrameBundle.sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul`:
+  `∑ᵢ L(fᵢ) c(fᵢ) u₀ = c(v) u₀` when `v♭ = 2 ∂bar L`.
+* `coe_canonicalNegativeHalfSpinorZeroOneEquiv_sum_smul_cliffordMul_apply`: under
+  `W⁻ ≃ Λ^(0,1)` the Dirac symbol `∑ᵢ L(fᵢ) c(fᵢ) u₀` is `2 ∂bar L`.
+* `TauCeti.OrthonormalFrameBundle.norm_sum_smul_cliffordMul_canonicalSpinor`:
+  `‖∑ᵢ L(fᵢ) c(fᵢ) u₀‖ = 2 ‖∂bar L‖ ‖u‖`.
+* `TauCeti.OrthonormalFrameBundle.sum_smul_cliffordMul_canonicalSpinor_eq_zero_iff`: the symbol
+  vanishes exactly when `L` is complex linear.
+* `two_mul_norm_mul_norm_eq_norm_sum_cliffordMul_of_sum_cliffordMul_eq_zero`: the Dirac
+  equation on `α u₀ + β` determines `‖∂bar L‖`.
+
+The two entries cited without a namespace are in `TauCeti.OrthonormalFrameBundle`.
 
 ## References
 
@@ -424,6 +453,135 @@ theorem two_mul_inner_cliffordMul_canonicalSpinor {x : X} {ι : Type*} [Fintype 
       (inner_almostComplexStructureAt_apply hJc x),
     inner_cliffordMul_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu,
     Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc, mul_assoc]
+
+/-! ### The Dirac symbol on the canonical spinor -/
+
+section DiracSymbol
+
+variable {ι : Type*} [Fintype ι]
+
+include hJV hu hJc in
+/-- **The Dirac symbol on the canonical spinor is Clifford multiplication by the vector dual to
+`2 ∂bar L`.** For a real-linear `L : E x → ℂ`, such as the covariant derivative of `α` at `x`, and
+a vector `v` with `v♭ = 2 ∂bar L`, that is `v♭ w = L w + i L (J w)`, in every orthonormal basis `f`
+of `E x`, `∑ᵢ L(fᵢ) c(fᵢ) u₀ = c(v) u₀`. -/
+theorem sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul {x : X}
+    (f : OrthonormalBasis ι ℝ (E x)) (L : E x →L[ℝ] ℂ) {v : E x}
+    (hv : ∀ w, (Jc.almostComplexStructureAt x).zeroOneFlat v w = L w + Complex.I * L (J x w)) :
+    ∑ i, L (f i) • (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ
+        (ε' := -1) rfl x (f i)
+        (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) =
+      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ (ε' := -1) rfl x v
+        (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) :=
+  -- Clifford multiplication on `u₀` is complex linear for `J`.
+  AlmostComplexStructure.sum_smul_apply_eq_apply_of_zeroOneFlat_apply_eq
+    (inner_almostComplexStructureAt_apply hJc x) f
+    { toFun w := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ
+        (ε' := -1) rfl x w (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)
+      map_add' w w' := by simp
+      map_smul' r w := by simp }
+    (fun w ↦ by
+      simpa only [LinearMap.coe_mk, AddHom.coe_mk,
+        Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc] using
+        cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu w)
+    L (fun w ↦ by
+      rw [hv, Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc])
+
+/-- **The Dirac symbol on the canonical spinor is `2 ∂bar L`** under the identification
+`W⁻ = Λ^(0,1)` (`TauCeti.OrthonormalFrameBundle.canonicalNegativeHalfSpinorZeroOneEquiv`): for a
+real-linear `L : E x → ℂ` and every orthonormal basis `f` of `E x`, the `(0,1)`-covector of
+`∑ᵢ L(fᵢ) c(fᵢ) u₀` is `w ↦ L w + i L (J w)`. -/
+theorem coe_canonicalNegativeHalfSpinorZeroOneEquiv_sum_smul_cliffordMul_apply
+    (hrank : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) {x : X}
+    (f : OrthonormalBasis ι ℝ (E x)) (L : E x →L[ℝ] ℂ) (w : E x) :
+    (canonicalNegativeHalfSpinorZeroOneEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hJc hrank
+        hu₀ x (∑ i, L (f i) • (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b
+          ρ hρ (ε' := -1) rfl x (f i)
+          (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)) : E x →L[ℝ] ℂ) w =
+      L w + Complex.I * L (J x w) := by
+  simp_rw [map_sum, Submodule.coe_sum, LinearEquiv.map_smul, Submodule.coe_smul,
+    coe_canonicalNegativeHalfSpinorZeroOneEquiv_cliffordMul]
+  rw [AlmostComplexStructure.sum_smul_zeroOneFlat_apply
+      (inner_almostComplexStructureAt_apply hJc x),
+    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc]
+
+include hJV hu hJc in
+/-- **The norm of the Dirac symbol on the canonical spinor**: if `D v = (L v + i L (J v)) / 2` is
+the complex-antilinear part of a real-linear `L : E x → ℂ`, then in every orthonormal basis `f` of
+`E x`, `‖∑ᵢ L(fᵢ) c(fᵢ) u₀‖ = 2 ‖D‖ ‖u‖`, with the operator norm of `D`. -/
+theorem norm_sum_smul_cliffordMul_canonicalSpinor {x : X} (f : OrthonormalBasis ι ℝ (E x))
+    (L : E x →L[ℝ] ℂ) {D : E x →L[ℝ] ℂ} (hD : ∀ v, D v = (L v + Complex.I * L (J x v)) / 2) :
+    ‖∑ i, L (f i) • (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ
+        (ε' := -1) rfl x (f i)
+        (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)‖ =
+      2 * ‖D‖ * ‖u‖ := by
+  have hJx := inner_almostComplexStructureAt_apply hJc x
+  -- The basis makes `E x` finite-dimensional, hence complete, so `L` has metric gradients.
+  have := Module.Finite.of_basis f.toBasis
+  have := FiniteDimensional.completeSpace ℝ (E x)
+  rw [sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
+      hJc f L (v := L.reGradient + Jc.almostComplexStructureAt x L.imGradient) fun w ↦ by
+      rw [AlmostComplexStructure.zeroOneFlat_add_apply_apply hJx L.inner_reGradient
+          L.inner_imGradient, Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply,
+          hJc],
+    SpinCStructure.norm_cliffordMul, norm_canonicalSpinor,
+    AlmostComplexStructure.norm_eq_norm_add_apply_div_two hJx L.inner_reGradient
+      L.inner_imGradient fun v ↦ by
+      rw [hD, Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc]]
+  ring
+
+include hJV hu hJc in
+/-- **The Dirac equation on `α u₀ + β` determines `∂bar α`**: if `D v = (L v + i L (J v)) / 2` is
+the complex-antilinear part of a real-linear `L : E x → ℂ` and the positive spinors `wᵢ` satisfy
+`∑ᵢ c(fᵢ) (L(fᵢ) u₀ + wᵢ) = 0` in an orthonormal basis `f` of `E x`, then
+`2 ‖D‖ ‖u‖ = ‖∑ᵢ c(fᵢ) wᵢ‖`. For the Dirac equation `D_A (α u₀ + β) = 0` at `x`, `L` is the
+covariant derivative of `α` and `wᵢ = α ∇_{fᵢ} u₀ + ∇_{fᵢ} β`. -/
+theorem two_mul_norm_mul_norm_eq_norm_sum_cliffordMul_of_sum_cliffordMul_eq_zero {x : X}
+    (f : OrthonormalBasis ι ℝ (E x)) (L : E x →L[ℝ] ℂ) {D : E x →L[ℝ] ℂ}
+    (hD : ∀ v, D v = (L v + Complex.I * L (J x v)) / 2)
+    {w : ι → (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1 x}
+    (hdirac : ∑ i, (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ
+      (ε' := -1) rfl x (f i)
+      (L (f i) • (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) + w i) = 0) :
+    2 * ‖D‖ * ‖u‖ = ‖∑ i, (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ
+      hρ (ε' := -1) rfl x (f i) (w i)‖ := by
+  simp only [map_add, LinearMap.map_smul, Finset.sum_add_distrib] at hdirac
+  rw [← norm_sum_smul_cliffordMul_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hJc f L
+    hD, eq_neg_of_add_eq_zero_left hdirac, norm_neg]
+
+include hJV hu hJc in
+/-- **The Dirac symbol on the canonical spinor sees only `∂bar`**: for a nonzero model spinor `u`
+and a real-linear `L : E x → ℂ`, in every orthonormal basis `f` of `E x`, `∑ᵢ L(fᵢ) c(fᵢ) u₀`
+vanishes exactly when `L` is complex linear, `L (J w) = i L w`. -/
+theorem sum_smul_cliffordMul_canonicalSpinor_eq_zero_iff (hu₀ : u ≠ 0) {x : X}
+    (f : OrthonormalBasis ι ℝ (E x)) (L : E x →L[ℝ] ℂ) :
+    ∑ i, L (f i) • (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ
+        (ε' := -1) rfl x (f i)
+        (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) = 0 ↔
+      ∀ w, L (J x w) = Complex.I * L w := by
+  have hJx := inner_almostComplexStructureAt_apply hJc x
+  -- The basis makes `E x` finite-dimensional, hence complete, so `L` has metric gradients.
+  have := Module.Finite.of_basis f.toBasis
+  have := FiniteDimensional.completeSpace ℝ (E x)
+  set v := L.reGradient + Jc.almostComplexStructureAt x L.imGradient
+  have hv (w : E x) :
+      (Jc.almostComplexStructureAt x).zeroOneFlat v w = L w + Complex.I * L (J x w) := by
+    rw [AlmostComplexStructure.zeroOneFlat_add_apply_apply hJx L.inner_reGradient
+      L.inner_imGradient, Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc]
+  -- The symbol is `c(v) u₀`, of norm `‖v‖ ‖u‖`, and `v = 0` exactly when `v♭ = 0`.
+  rw [sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
+      hJc f L hv, ← norm_eq_zero, SpinCStructure.norm_cliffordMul, norm_canonicalSpinor,
+    mul_eq_zero, or_iff_left (norm_ne_zero_iff.2 hu₀), norm_eq_zero,
+    ← (AlmostComplexStructure.zeroOneFlat_injective (J := Jc.almostComplexStructureAt x)).eq_iff,
+    map_zero,
+    ContinuousLinearMap.ext_iff]
+  refine forall_congr' fun w ↦ ?_
+  rw [hv, zero_apply]
+  constructor <;> intro h
+  · linear_combination (-Complex.I) * h + L (J x w) * Complex.I_sq
+  · linear_combination Complex.I * h + L w * Complex.I_sq
+
+end DiracSymbol
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ F = 2 * finrank ℂ G)] [FiniteDimensional ℝ F]
