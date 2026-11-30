@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.DistributionalRegularity
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.WaveFrontSet
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
@@ -35,6 +36,17 @@ this sense at every point, the `H^{s + r}` singular support of `T` lies in the `
 support of `T ∘ P`
 (`TauCeti.BundleTest.sobolevSingularSupport_subset_sobolevSingularSupport_localOperatorDualCLM`).
 
+On the Sobolev scale `H^s` the rank of `W` is arbitrary. If `P` is elliptic at `x`
+(`TauCeti.IsSectionEllipticAt`): `σ(P)(ξ)` is bijective at every covector `ξ ≠ 0` at `x`, then
+
+`T ∘ P ∈ H^s` near `x` ⟹ `T ∈ H^(s + r)` near `x`
+
+(`TauCeti.IsSectionEllipticAt.isLocallySobolevAt_of_localOperatorDualCLM`). Together with the
+mapping property of differential operators, an operator elliptic at every point
+(`TauCeti.IsSectionElliptic`) shifts the `H^s` singular support exactly by its order:
+`singsupp_s(T ∘ P) = singsupp_(s + r)(T)`
+(`TauCeti.IsSectionElliptic.sobolevSingularSupport_localOperatorDualCLM`).
+
 ## The argument
 
 The three statements are instances of one transfer principle
@@ -58,6 +70,15 @@ For the Sobolev and Besov scales this is
 the parametrix of the pseudodifferential calculus on `ℝⁿ`; so the three statements above are for
 manifolds modelled on `ℝⁿ` (`TauCeti.CoordinateSpace n`).
 
+For `W` of any rank the chart compression of `P` is a square system. Choose a nonzero covector
+`ξ₀` at `x` and the vectors `u k ∈ V_x` that `σ(P)(ξ₀)` sends to the frame vectors `b k` of `W`.
+The components of `T ∘ P` along the coefficients `v k` of the `u k` are, over `U`,
+`φ ↦ ∑ i, S i (D i k φ)` for the components `S i` of `T` along `b i` and the `(b i)*, v k` entries
+`D i k` of the chart compression of `P`. At every covector `ξ ≠ 0` read in the chart, the matrix of
+principal symbols of the `D i k` is that of `σ(P)(ξ)` in the bases `u k` and `b i`, which is
+invertible since `σ(P)(ξ)` is, and interior elliptic regularity for square systems on `ℝⁿ`
+(`Distribution.IsLocallySobolevAt.of_forall_mem_differentialOperators`) applies to the `S i`.
+
 ## Main results
 
 * `TauCeti.BundleTest.IsLocallyAt.of_localOperatorDualCLM`: the transfer principle.
@@ -67,6 +88,10 @@ manifolds modelled on `ℝⁿ` (`TauCeti.CoordinateSpace n`).
   `H^{s,p}`, `H^s` and `B^s_{p,q}` for differential operators into a line bundle.
 * `TauCeti.BundleTest.sobolevSingularSupport_subset_sobolevSingularSupport_localOperatorDualCLM`:
   elliptic operators shift the `H^s` singular support by their order.
+* `TauCeti.IsSectionEllipticAt.isLocallySobolevAt_of_localOperatorDualCLM`: interior elliptic
+  regularity on `H^s` for elliptic differential operators between bundles of any rank.
+* `TauCeti.IsSectionElliptic.sobolevSingularSupport_localOperatorDualCLM`: elliptic operators
+  shift the `H^s` singular support exactly by their order.
 
 ## References
 
@@ -272,6 +297,194 @@ theorem sobolevSingularSupport_subset_sobolevSingularSupport_localOperatorDualCL
   rw [mem_sobolevSingularSupport_iff] at hx ⊢
   obtain ⟨u, hu⟩ := hσ x
   exact fun h ↦ hx (IsLocallySobolevAt.of_localOperatorDualCLM hF' hP hu h)
+
+omit [LindelofSpace M] [ContMDiffVectorBundle ∞ F' W 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Frames for an elliptic operator.** Let `P : Γ(V) → Γ(W)` be a differential operator elliptic
+at `x`, and `c` a chart of the maximal atlas at `x` with frames `tV` and `tW` over its source. There
+are vectors `v k` of the model fibre of `V`, one for each vector `b k` of the basis
+`Module.finBasis` of the model fibre of `W`, such that at every nonzero covector `η` read in the
+chart the matrix with entries the `b i` coordinates of `σ(P)(η)` applied to the vectors with
+coefficients `v k` is invertible: the preimages of the `b k` under `σ(P)` at one nonzero
+covector. -/
+private theorem exists_forall_det_ne_zero_of_isSectionEllipticAt
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {x : M} (hx : x ∈ c.source)
+    {tV : Trivialization F (π F V)} [MemTrivializationAtlas tV] (hV : c.source ⊆ tV.baseSet)
+    {tW : Trivialization F' (π F' W)} [MemTrivializationAtlas tW] (hW : c.source ⊆ tW.baseSet)
+    (hσ : IsSectionEllipticAt ⟨P, hP⟩ x) :
+    ∃ v : Fin (Module.finrank ℝ F') → F, ∀ η : CoordinateSpace n, η ≠ 0 → (Matrix.of fun i k ↦
+      (Module.finBasis ℝ F').coord i (tW.continuousLinearMapAt ℝ (c.symm (c x))
+        (sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) (x := c.symm (c x))
+          BoundarylessManifold.isInteriorPoint ⟨P, hP⟩
+          ((innerSL ℝ η : CoordinateSpace n →L[ℝ] ℝ).comp
+            (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c (c.symm (c x))))
+          (tV.symmL ℝ (c.symm (c x)) (v k))))).det ≠ 0 := by
+  have hc := contMDiffOn_of_mem_maximalAtlas he
+  have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
+  -- Work at `z = c⁻¹ (c x)`, which is `x`.
+  set z := c.symm (c x)
+  have hzx : z = x := c.left_inv hx
+  have hσz : IsSectionEllipticAt ⟨P, hP⟩ z := hzx ▸ hσ
+  have hzW : z ∈ tW.baseSet := hW (hzx ▸ hx)
+  let b := Module.finBasis ℝ F'
+  -- The covector `⟪η, ·⟫ ∘ dc` at `z` is nonzero for `η ≠ 0`.
+  have hne (η : CoordinateSpace n) (hη : η ≠ 0) :
+      (innerSL ℝ η : CoordinateSpace n →L[ℝ] ℝ).comp
+        (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c z) ≠ 0 :=
+    mt (OpenPartialHomeomorph.MDifferentiable.comp_mfderiv_eq_zero_iff
+      ⟨hc.mdifferentiableOn (by simp), hcs.mdifferentiableOn (by simp)⟩ (c.map_source hx)).1
+      fun h0 ↦ hη (by simpa using congr($h0 η))
+  rcases subsingleton_or_nontrivial (CoordinateSpace n) with hE | hE
+  · exact ⟨0, fun η hη ↦ absurd (Subsingleton.elim η 0) hη⟩
+  -- The preimages `u k` of the `b k` under `σ(P)` at a nonzero covector `ξ₀`.
+  obtain ⟨η₀, hη₀⟩ := exists_ne (0 : CoordinateSpace n)
+  set σ₀ := sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) (x := z)
+    BoundarylessManifold.isInteriorPoint ⟨P, hP⟩ ((innerSL ℝ η₀ : CoordinateSpace n →L[ℝ] ℝ).comp
+      (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c z))
+  have hbij₀ : Function.Bijective σ₀ :=
+    hσz.sectionPrincipalSymbol_bijective BoundarylessManifold.isInteriorPoint (hne η₀ hη₀)
+  choose u hu using fun k ↦ hbij₀.2 (tW.symmL ℝ z (b k))
+  refine ⟨fun k ↦ tV.continuousLinearMapAt ℝ z (u k), fun η hη ↦ ?_⟩
+  rw [Ne, ← Matrix.exists_mulVec_eq_zero_iff]
+  rintro ⟨a, ha0, ha⟩
+  -- The combination `∑ k, a k • u k` is killed by `σ(P)` at `⟪η, ·⟫ ∘ dc`, so it vanishes.
+  have h1 : tW.continuousLinearMapAt ℝ z (sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
+      (x := z) BoundarylessManifold.isInteriorPoint ⟨P, hP⟩
+      ((innerSL ℝ η : CoordinateSpace n →L[ℝ] ℝ).comp
+        (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c z)) (∑ k, a k • u k)) = 0 :=
+    b.ext_elem fun i ↦ by
+      have hi := congrFun ha i
+      simp only [Matrix.mulVec, dotProduct, Matrix.of_apply,
+        fun k ↦ tV.symmL_continuousLinearMapAt (R := ℝ) (hV (hzx ▸ hx)) (u k)] at hi
+      simpa [map_sum, map_smul, mul_comm] using hi
+  have h2 : ∑ k, a k • u k = 0 := by
+    refine (hσz.sectionPrincipalSymbol_bijective BoundarylessManifold.isInteriorPoint
+      (hne η hη)).1 ?_
+    rw [map_zero, ← tW.symmL_continuousLinearMapAt (R := ℝ) hzW (sectionPrincipalSymbol _ _ _ _ _),
+      h1, map_zero]
+  -- Applying `σ(P)` at `ξ₀`, the combination `∑ k, a k • b k` vanishes, so `a = 0`.
+  have h3 : ∑ k, a k • b k = 0 := by
+    have h0 : tW.symmL ℝ z (∑ k, a k • b k) = σ₀ (∑ k, a k • u k) := by simp [hu]
+    rw [← tW.continuousLinearMapAt_symmL (R := ℝ) hzW (∑ k, a k • b k), h0, h2, map_zero,
+      map_zero]
+  exact ha0 (funext (Fintype.linearIndependent_iff.1 b.linearIndependent a h3))
+
+/-- **Interior elliptic regularity on `H^s` in a chart.** Let `P : Γ(V) → Γ(W)` be a differential
+operator of order at most `r`, `c` a chart of the maximal atlas at `x` with frames `tV` and `tW`
+over its source, and `v k` vectors of the model fibre of `V`, one for each vector `b k` of the
+basis `Module.finBasis` of the model fibre of `W`, such that at every nonzero covector `η` read in
+the chart the matrix with entries the `b i` coordinates of `σ(P)(η)` applied to the vectors with
+coefficients `v k` is invertible. If the components of `T ∘ P` along the `v k` are `H^s` near
+`c x`, then every component of `T` is `H^(s + r)` near `c x`: the chart compression of `P` is a
+square system of differential operators which is elliptic at `c x`. -/
+private theorem isLocallySobolevAt_chartComponent_of_localOperatorDualCLM
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    {c : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {tV : Trivialization F (π F V)} [MemTrivializationAtlas tV] (hV : c.source ⊆ tV.baseSet)
+    {tW : Trivialization F' (π F' W)} [MemTrivializationAtlas tW] (hW : c.source ⊆ tW.baseSet)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ} {x : M} (hx : x ∈ c.source) {s : ℝ}
+    (v : Fin (Module.finrank ℝ F') → F)
+    (hσ : ∀ η : CoordinateSpace n, η ≠ 0 → (Matrix.of fun i k ↦
+      (Module.finBasis ℝ F').coord i (tW.continuousLinearMapAt ℝ (c.symm (c x))
+        (sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) (x := c.symm (c x))
+          BoundarylessManifold.isInteriorPoint ⟨P, hP⟩
+          ((innerSL ℝ η : CoordinateSpace n →L[ℝ] ℝ).comp
+            (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c (c.symm (c x))))
+          (tV.symmL ℝ (c.symm (c x)) (v k))))).det ≠ 0)
+    (h : ∀ k, (tV.chartComponent c (contMDiffOn_of_mem_maximalAtlas he) hV
+      (localOperatorDualCLM P
+        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) (v k))
+      |>.IsLocallySobolevAt s (c x))
+    (w : F') :
+    (tW.chartComponent c (contMDiffOn_of_mem_maximalAtlas he) hW T w).IsLocallySobolevAt (s + r)
+      (c x) := by
+  have hc := contMDiffOn_of_mem_maximalAtlas he
+  have hy : c x ∈ c.target := c.map_source hx
+  let b := Module.finBasis ℝ F'
+  have hloc : ∀ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯) (x : M), (∀ᶠ y in 𝓝 x, s y = 0) →
+      P s x = 0 :=
+    fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP
+  -- A cutoff `χ` equal to `1` on a neighbourhood `B` of `c x` in the chart target.
+  obtain ⟨χ, B, hBt, hyB, hB1⟩ :=
+    TestFunction.exists_opens_le_forall_eq_one (n := ⊤) (Ω := ⟨c.target, c.open_target⟩) hy
+  -- Over `B`, the component of `T ∘ P` along `v k` is `φ ↦ ∑ i, S i (D i k φ)`, for the
+  -- components `S i` of `T` along `b i` and the `(b i)*, v k` entries `D i k` of the chart
+  -- compression of `P`, a system whose principal symbol matrix is invertible at `c x`.
+  have hS (i : Fin (Module.finrank ℝ F')) :
+      (tW.chartComponent c hc hW T (b i)).IsLocallySobolevAt (s + r) (c x) := by
+    rw [← Distribution.isLocallySobolevAt_restrictCLM_iff hBt hyB]
+    refine Distribution.IsLocallySobolevAt.of_forall_mem_differentialOperators
+      (fun i k ↦ (c.sectionChartCompressionDifferentialOperators he tV hV tW hW χ χ
+        (LinearMap.toContinuousLinearMap (b.coord i)) (v k) r ⟨P, hP⟩).property)
+      (S := fun i ↦ Distribution.restrictCLM (tW.chartComponent c hc hW T (b i)))
+      (R := fun k ↦ Distribution.restrictCLM (tV.chartComponent c hc hV
+        (localOperatorDualCLM P hloc T) (v k))) (fun k φ' ψ' f hf hψ' ↦ ?_) (fun η hη ↦ ?_)
+      (fun k ↦ (Distribution.isLocallySobolevAt_restrictCLM_iff hBt hyB).2 (h k)) i
+    · let φ : 𝓓(⟨c.target, c.open_target⟩, ℝ) := TestFunction.monoCLM ℝ φ'
+      have hφχ : ∀ z ∈ tsupport φ, χ z = 1 := fun z hz ↦
+        hB1 z (φ'.tsupport_subset (by simpa [φ, hBt] using hz))
+      rw [Distribution.restrictCLM_apply, chartComponent_localOperatorDualCLM_apply hloc he hV hW
+        hφχ (φ := φ) (by simpa [φ, hBt] using hf) (v k) b (fun i ↦ TestFunction.monoCLM ℝ (ψ' i))
+        fun i ↦ by simpa [hBt] using hψ' i]
+      simp
+    · convert hσ η hη using 2
+      ext i k
+      rw [Matrix.of_apply, Subtype.coe_eta]
+      refine (c.smoothPrincipalSymbol_sectionChartCompressionDifferentialOperators he tV hV tW hW
+        χ χ _ (v k) ⟨P, hP⟩ hy _).trans ?_
+      rw [hB1 _ hyB, one_mul, one_mul]
+      -- The two sides differ only in the type ascribed to `⟪η, ·⟫`: a functional on `ℝⁿ` in `hσ`,
+      -- a covector of the tangent space at `c x` here, which is `ℝⁿ` by definition.
+      rfl
+  rw [chartComponent_eq_sum tW c hc hW b T w]
+  exact Distribution.IsLocallySobolevAt.sum hy fun i _ ↦ (hS i).smul _
+
+/-- **Interior elliptic regularity on `H^s` for elliptic differential operators between
+bundles.** Let `P : Γ(V) → Γ(W)` be a differential operator of order at most `r` which is elliptic
+at `x`: its principal symbol `σ(P)(ξ) : V_x → W_x` is bijective at every covector `ξ ≠ 0` at `x`.
+If the transpose `T ∘ P` of a functional `T` on the bundle tests of `W` is `H^s` near `x`, then `T`
+is `H^(s + r)` near `x`. Unlike `TauCeti.BundleTest.IsLocallySobolevAt.of_localOperatorDualCLM`,
+`W` may have any rank: in a chart and frames, `P` is a square system of differential operators. -/
+theorem _root_.TauCeti.IsSectionEllipticAt.isLocallySobolevAt_of_localOperatorDualCLM
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ} {x : M} {s : ℝ}
+    (hσ : IsSectionEllipticAt ⟨P, hP⟩ x)
+    (h : IsLocallySobolevAt s (localOperatorDualCLM P
+      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x) :
+    IsLocallySobolevAt (s + r) T x := by
+  -- A chart of the maximal atlas at `x` over which both bundles are trivial.
+  obtain ⟨c, he, hxc, hV, hW⟩ :=
+    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ F V F' W x
+  have hc := contMDiffOn_of_mem_maximalAtlas he
+  have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
+  -- Vectors `v k` for which the principal symbol matrix is invertible at every `η ≠ 0`.
+  obtain ⟨v, hv⟩ := exists_forall_det_ne_zero_of_isSectionEllipticAt hP he hxc hV hW hσ
+  exact (isLocallySobolevAt_iff T hc hcs hW hxc).2
+    (isLocallySobolevAt_chartComponent_of_localOperatorDualCLM hP he hV hW hxc v hv
+      fun k ↦ (isLocallySobolevAt_iff _ hc hcs hV hxc).1 h _)
+
+/-- **Elliptic differential operators between bundles shift the `H^s` singular support exactly by
+their order.** If `P : Γ(V) → Γ(W)` is an elliptic differential operator of order at most `r`, then
+for every functional `T` on the bundle tests of `W`, the transpose `T ∘ P` is `H^s` exactly where
+`T` is `H^(s + r)`. -/
+theorem _root_.TauCeti.IsSectionElliptic.sobolevSingularSupport_localOperatorDualCLM
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    (hσ : IsSectionElliptic ⟨P, hP⟩) (s : ℝ)
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ) :
+    sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) s (localOperatorDualCLM P
+        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) =
+      sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) (s + r) T := by
+  refine subset_antisymm ?_ fun x hx ↦ ?_
+  · simpa using sobolevSingularSupport_localOperatorDualCLM_subset hP (s + r) T
+  · rw [mem_sobolevSingularSupport_iff] at hx ⊢
+    exact fun h ↦ hx
+      ((isSectionElliptic_iff.1 hσ x).isLocallySobolevAt_of_localOperatorDualCLM hP h)
 
 end CoordinateSpace
 
