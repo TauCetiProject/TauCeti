@@ -76,8 +76,12 @@ theorem LinearIndependent.map_of_ker_le {R L ι X : Type*} [CommRing R] [Field L
   obtain ⟨x, hx⟩ := not_forall.mp fun H ↦
     TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mp H (hv s)
   let A : Matrix s s R := of fun a b ↦ v b (x a)
-  have hf : f A.det ≠ 0 := by rwa [RingHom.map_det]
+  have hfA : f.mapMatrix A = of (flip ((fun i x ↦ f (v i x)) ∘ Subtype.val) ∘ x) := by
+    ext; simp [A, flip]
+  have hf'A : f'.mapMatrix A = of (flip ((fun i x ↦ f' (v i x)) ∘ Subtype.val) ∘ x) := by
+    ext; simp [A, flip]
+  have hf : f A.det ≠ 0 := by rwa [RingHom.map_det, hfA]
   have hf' : f' A.det ≠ 0 := fun h ↦ hf (hker h)
   by_contra hdep
   have hx' := TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr hdep x
-  exact hf' (by rwa [RingHom.map_det])
+  exact hf' (by rwa [RingHom.map_det, hf'A])

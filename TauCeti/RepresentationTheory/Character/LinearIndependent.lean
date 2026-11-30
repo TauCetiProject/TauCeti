@@ -108,8 +108,11 @@ theorem linearIndependent_character (ρ : ∀ i, Representation k G (V i))
     (Pi.single ⟨j, hj⟩ ((B.coord i₀).smulRight (B i₀)) : ∀ i : s, Module.End k (ρ i).asModule)
   have htr (i : ι) (hi : i ∈ s) :
       LinearMap.trace k (V i) ((ρ i).asAlgebraHom a) = if i = j then 1 else 0 := by
-    have hai : (ρ i).asAlgebraHom a = (ρ i).asModuleEquiv.conj (Algebra.lsmul k k _ a) :=
-      LinearMap.ext fun v ↦ ((ρ i).asModuleEquiv_map_smul a _).symm
+    have hai : (ρ i).asAlgebraHom a = (ρ i).asModuleEquiv.conj (Algebra.lsmul k k _ a) := by
+      ext v
+      obtain ⟨x, rfl⟩ := (ρ i).asModuleEquiv.surjective v
+      rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, Algebra.lsmul_coe,
+        Representation.asModuleEquiv_map_smul]
     rw [hai, LinearMap.trace_conj', ha ⟨i, hi⟩]
     split_ifs with hij
     · subst hij
