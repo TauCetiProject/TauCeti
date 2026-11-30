@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 import TauCeti.Geometry.Manifold.DeRham.OrientationCover
 import TauCeti.Geometry.Manifold.Orientation.Cover.Smooth
-public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 import TauCeti.Geometry.Manifold.Riemannian.Bochner.Basic
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
@@ -41,36 +40,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {m l : ℕ} (o : Manifold.Orientation I M (Fin m)) (hkl : 0 + 1 + l = m)
 
-/-- A closed and coclosed real one-form is locally the differential of a smooth harmonic
-function. The scalar Laplacian is div grad. -/
-theorem exists_local_harmonic_primitive (a : SmoothForm I M ℝ 1)
-    (ha : mextDerivₗ I 1 a = 0) (hδ : codifferential o hkl a = 0) (x : M) :
-    ∃ g : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯, ∃ U : Set M, x ∈ U ∧
-      IsPrimitiveOn (a : RoughForm I M ℝ 1) g U ∧
-      EqOn (Manifold.laplaceBeltrami I g) 0 U := by
-  have hd : mextDeriv (a : RoughForm I M ℝ 1) = 0 := by
-    simpa only [mextDerivₗ_apply, Submodule.coe_zero] using congrArg Subtype.val ha
-  obtain ⟨g, hg, U, hx, hp⟩ :=
-    exists_contMDiff_isPrimitiveOn (r := ⊤) le_top a.isSmoothForm hd x
-  let f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ := ⟨g, hg⟩
-  let dg := mextDerivₗ I 0 (ofFunction f)
-  have hgd : dg.val = mextDeriv (RoughForm.ofFunction I g) := by
-    rw [mextDerivₗ_apply, coe_ofFunction]
-    rfl
-  refine ⟨f, U, hx, hp, fun y hy ↦ ?_⟩
-  have heq : ∀ᶠ z in 𝓝 y, dg.val z = a.val z := by
-    filter_upwards [hp.isOpen.mem_nhds hy] with z hz
-    rw [hgd, hp.mextDeriv_eq z hz]
-  have hcod := codifferential_congr_of_eventuallyEq o hkl heq
-  rw [hδ] at hcod
-  have hΔ := hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami o
-    (show 0 + (l + 1) = m by omega) (ofFunction f)
-  rw [hodgeLaplacian_zero_add_one o _ hkl] at hΔ
-  have hz := DFunLike.congr_fun ((congrFun hΔ y).symm.trans hcod) 0
-  simpa only [RoughForm.ofFunction_apply, ofFunction_apply_zero, Pi.neg_apply,
-    Submodule.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero, Pi.zero_apply,
-    neg_eq_zero] using hz
-
 /-- A closed and coclosed real one-form vanishes on a compact boundaryless Riemannian manifold
 with positive Ricci curvature. -/
 theorem eq_zero_of_closed_coclosed_of_ricciTensor_pos [I.Boundaryless] [CompactSpace M]
@@ -83,18 +52,19 @@ theorem eq_zero_of_closed_coclosed_of_ricciTensor_pos [I.Boundaryless] [CompactS
     exact Subtype.ext (funext fun x ↦ isEmptyElim x)
   | inr hM =>
     let α : RoughForm I M ℝ 1 := a
+    have h0 : (0 : ℕ∞ω) ≤ ∞ := by simp
     have hc : Continuous (fun y ↦ ‖α.metricDual y‖) :=
-      (a.isSmoothForm.of_le (show (0 : ℕ∞ω) ≤ ∞ by simp)).continuous_norm_metricDual
+      (a.isSmoothForm.of_le h0).continuous_norm_metricDual
     obtain ⟨x, -, hx⟩ := isCompact_univ.exists_isMaxOn univ_nonempty hc.continuousOn
     obtain ⟨g, U, hxU, hp, hΔ⟩ := exists_local_harmonic_primitive o hkl a ha hδ x
     let s : M → ℝ := fun y ↦ ‖Manifold.mgradient I g y‖ ^ 2
     have hv : Manifold.mgradient I g x = α.metricDual x := (hp.metricDual_eq_mgradient hxU).symm
     have hmax : IsLocalMax s x := by
       filter_upwards [hp.isOpen.mem_nhds hxU] with y hy
-      change ‖Manifold.mgradient I g y‖ ^ 2 ≤ ‖Manifold.mgradient I g x‖ ^ 2
-      rw [← hp.metricDual_eq_mgradient hy, hv]
-      gcongr
-      exact hx (mem_univ y)
+      have hyx : ‖Manifold.mgradient I g y‖ ≤ ‖Manifold.mgradient I g x‖ := by
+        rw [← hp.metricDual_eq_mgradient hy, hv]
+        exact hx (mem_univ y)
+      exact pow_le_pow_left₀ (norm_nonneg _) hyx 2
     have hs : ContMDiff I 𝓘(ℝ) ∞ s := by
       have : IsManifold I ((∞ : ℕ∞ω) + 1) M := ‹IsManifold I ∞ M›
       exact Manifold.contMDiff_norm_sq_mgradient (n := ∞) g.contMDiff
@@ -112,15 +82,13 @@ theorem eq_zero_of_closed_coclosed_of_ricciTensor_pos [I.Boundaryless] [CompactS
       have hpos := hRic x _ hn
       rw [hderiv, zero_apply, hv] at hb
       have hnon : 0 ≤ ∑ i, ∑ j, (Manifold.hessian I g x (b i) (b j)) ^ 2 := by positivity
-      change Manifold.laplaceBeltrami I s x = _ at hb
-      linarith
+      linarith only [hle, hb, hpos, hnon]
     apply Subtype.ext
     funext y
     apply (RoughForm.metricDual_eq_zero_iff (α := α)).1
-    exact norm_eq_zero.1 (le_antisymm ((hx (mem_univ y)).trans_eq (by
-      change ‖α.metricDual x‖ = 0
-      rw [hz, norm_zero]))
-      (norm_nonneg _))
+    have hmax' : ‖α.metricDual y‖ ≤ ‖α.metricDual x‖ := hx (mem_univ y)
+    rw [hz, norm_zero] at hmax'
+    exact norm_eq_zero.1 (le_antisymm hmax' (norm_nonneg _))
 
 end TauCeti.SmoothForm
 
@@ -162,11 +130,7 @@ theorem subsingleton_deRhamCohomology_one_of_ricciTensor_pos
       0 < (CovariantDerivative.leviCivitaConnection I M).ricciTensor x v v) :
     Subsingleton (deRhamCohomology I M 1) := by
   by_cases hdim : Module.finrank ℝ E = 0
-  · refine subsingleton_of_forall_eq 0 fun c ↦ ?_
-    obtain ⟨a, rfl⟩ := deRhamCohomology.mk_surjective I 1 c
-    rw [deRhamCohomology.mk_eq_zero_iff]
-    rw [a.val.eq_zero_of_finrank_lt (by omega)]
-    exact Submodule.zero_mem _
+  · exact subsingleton_deRhamCohomology_of_finrank_lt I M (by omega)
   let proj : OrientationCover I M → M := VectorBundleOrientationCover.proj
   have hproj : ContMDiff I I (∞ + 1) proj := OrientationCover.contMDiff_proj
   have hinv (x : OrientationCover I M) : (mfderiv I I proj x).IsInvertible :=

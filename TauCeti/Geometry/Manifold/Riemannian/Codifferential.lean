@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
 public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
@@ -195,8 +196,8 @@ theorem codifferential_congr_of_eventuallyEq (o : Manifold.Orientation I M (Fin 
       RoughForm.hodgeStar o hkl α.val y = RoughForm.hodgeStar o hkl β.val y :=
     h.mono fun y hy ↦ by rw [RoughForm.hodgeStar_apply, RoughForm.hodgeStar_apply, hy]
   have hd := mextDeriv_congr_of_eventuallyEq hstar
-  rw [codifferential_apply o hkl (show l + 1 + k = m by omega),
-    codifferential_apply o hkl (show l + 1 + k = m by omega)]
+  have hlk : l + 1 + k = m := by omega
+  rw [codifferential_apply o hkl hlk, codifferential_apply o hkl hlk]
   simp only [SetLike.val_smul, Pi.smul_apply, coe_hodgeStar, RoughForm.hodgeStar_apply,
     mextDerivₗ_apply, hd]
 
@@ -635,6 +636,29 @@ theorem hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami (o : Manifold.Orientati
     funext x
     ext v
     simp [Manifold.laplaceBeltrami_def]
+
+/-- A closed and coclosed one-form is locally the differential of a smooth harmonic function. -/
+theorem exists_local_harmonic_primitive [T2Space M] (o : Manifold.Orientation I M (Fin m))
+    (hkl : 0 + 1 + l = m) (a : SmoothForm I M ℝ 1)
+    (ha : mextDerivₗ I 1 a = 0) (hδ : codifferential o hkl a = 0) (x : M) :
+    ∃ g : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯, ∃ U : Set M, x ∈ U ∧
+      IsPrimitiveOn (a : RoughForm I M ℝ 1) g U ∧ EqOn (Manifold.laplaceBeltrami I g) 0 U := by
+  obtain ⟨g, hg, U, hx, hp⟩ := exists_contMDiff_isPrimitiveOn (r := ⊤) le_top a.isSmoothForm
+    (by simpa only [mextDerivₗ_apply, Submodule.coe_zero] using congrArg Subtype.val ha) x
+  let f : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ := ⟨g, hg⟩
+  refine ⟨f, U, hx, hp, fun y hy ↦ ?_⟩
+  have heq : ∀ᶠ z in 𝓝 y, (mextDerivₗ I 0 (ofFunction f)).val z = a.val z := by
+    filter_upwards [hp.isOpen.mem_nhds hy] with z hz
+    rw [mextDerivₗ_apply, coe_ofFunction]
+    exact hp.mextDeriv_eq z hz
+  have hcod := codifferential_congr_of_eventuallyEq o hkl heq
+  rw [hδ] at hcod
+  have hΔ :=
+    hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami (l := l + 1) o (by omega) (ofFunction f)
+  rw [hodgeLaplacian_zero_add_one o _ hkl] at hΔ
+  simpa only [RoughForm.ofFunction_apply, ofFunction_apply_zero, Pi.neg_apply,
+    Submodule.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero, neg_eq_zero] using
+    DFunLike.congr_fun ((congrFun hΔ y).symm.trans hcod) 0
 
 end HodgeLaplacian
 
