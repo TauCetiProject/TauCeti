@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.Algebra.Ring.NegOnePow
+public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+public import TauCeti.LinearAlgebra.Graded.LinearMap
+import Mathlib.Algebra.Field.NegOnePow
 
 /-!
 # Extending an `ℕ`-indexed grading by zero to `ℤ`
@@ -29,6 +33,16 @@ module enters the signed-degree API.
   original family.
 * `TauCeti.Graded.mul_mem_extendByZero`: if multiplication adds degrees in the `ℕ`-indexed
   family, it adds signed degrees in its extension.
+* `TauCeti.Graded.extendByZero_eq_bot_of_lt_zero_or_gt_iff`: vanishing above `m` transports to
+  vanishing outside `[0, m]`.
+* `TauCeti.Graded.bijOn_pow_extendByZero_iff`: power bijectivity on `n ± r` pieces transports
+  equivalently through `extendByZero`.
+* `TauCeti.Graded.forall_mem_extendByZero_eq_zero_of_add_ne_iff`,
+  `TauCeti.Graded.forall_mem_extendByZero_negOnePow_symm_iff`,
+  `TauCeti.Graded.forall_mem_extendByZero_neg_one_zpow_symm_iff`: graded vanishing and graded
+  symmetry of a bilinear form transport equivalently through `extendByZero`.
+* `LinearMap.isHomogeneous_extendByZero_iff`: extending `ℕ`-indexed families by zero preserves
+  homogeneity of a linear map in any nonnegative degree.
 -/
 
 public section
@@ -54,6 +68,24 @@ theorem extendByZero_natCast (𝒜 : ℕ → α) (n : ℕ) : extendByZero 𝒜 n
 /-- The extension by zero vanishes in negative degrees. -/
 theorem extendByZero_of_neg (𝒜 : ℕ → α) {d : ℤ} (hd : d < 0) : extendByZero 𝒜 d = ⊥ := by
   simp [extendByZero, not_le_of_gt hd]
+
+/-- The extension by zero of an `ℕ`-graded family is supported in `[0, m]` if and only if the
+original family vanishes above `m`. -/
+theorem extendByZero_eq_bot_of_lt_zero_or_gt_iff (𝒜 : ℕ → α) (m : ℕ) :
+    (∀ j : ℤ, (j < 0 ∨ (m : ℤ) < j) → extendByZero 𝒜 j = ⊥) ↔
+      ∀ j : ℕ, m < j → 𝒜 j = ⊥ := by
+  refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
+  · have := h (j : ℤ) (Or.inr (by exact_mod_cast hj))
+    simpa [extendByZero_natCast] using this
+  · rcases lt_or_ge j 0 with hj₀ | hj₀
+    · exact extendByZero_of_neg 𝒜 hj₀
+    · lift j to ℕ using hj₀
+      have hgt : m < j := by
+        rcases hj with hneg | hgt
+        · exact absurd (Nat.cast_nonneg j) (not_le_of_gt hneg)
+        · exact_mod_cast hgt
+      rw [extendByZero_natCast]
+      exact h j hgt
 
 /-- The supremum of the extension by zero equals the supremum of the original family. -/
 @[simp]
@@ -143,6 +175,95 @@ noncomputable def gradedAlgebraExtendByZero {R A : Type*} [CommSemiring R] [Semi
     one_mem := (extendByZero_natCast 𝒜 0).ge SetLike.GradedOne.one_mem
     mul_mem := fun _ _ _ _ ↦ mul_mem_extendByZero fun hx hy ↦ SetLike.GradedMul.mul_mem hx hy }
 
+/-- The `n ± r` power-bijectivity condition transports equivalently through `extendByZero`. -/
+theorem bijOn_pow_extendByZero_iff {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    (𝒱 : ℕ → Submodule R V) (lam : V →ₗ[R] V) (n : ℕ) :
+    (∀ r : ℕ, r ≤ n →
+        Set.BijOn (lam ^ r) (extendByZero 𝒱 ((n : ℤ) - r) : Submodule R V)
+          (extendByZero 𝒱 ((n : ℤ) + r) : Submodule R V)) ↔
+      ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 (n - r)) (𝒱 (n + r)) := by
+  refine forall₂_congr fun r hr ↦ ?_
+  have hsub : (n : ℤ) - r = ((n - r : ℕ) : ℤ) := by omega
+  have hadd : (n : ℤ) + r = ((n + r : ℕ) : ℤ) := by push_cast; ring
+  rw [hsub, hadd, extendByZero_natCast, extendByZero_natCast]
+
+/-- Graded complementarity-vanishing for a bilinear map transports equivalently through
+`extendByZero`. -/
+theorem forall_mem_extendByZero_eq_zero_of_add_ne_iff {R V M₂ : Type*} [CommSemiring R]
+    [AddCommMonoid V] [AddCommMonoid M₂] [Module R V] [Module R M₂]
+    (𝒱 : ℕ → Submodule R V) (B : V →ₗ[R] V →ₗ[R] M₂) (m : ℕ) :
+    (∀ a b : ℤ, a + b ≠ (m : ℤ) →
+        ∀ x ∈ extendByZero 𝒱 a, ∀ y ∈ extendByZero 𝒱 b, B x y = 0) ↔
+      ∀ a b : ℕ, a + b ≠ m → ∀ x ∈ 𝒱 a, ∀ y ∈ 𝒱 b, B x y = 0 := by
+  refine ⟨fun h a b hab x hx y hy ↦ ?_, fun h a b hab x hx y hy ↦ ?_⟩
+  · refine h a b (by exact_mod_cast hab) x ?_ y ?_
+    · rwa [extendByZero_natCast]
+    · rwa [extendByZero_natCast]
+  · rcases lt_or_ge a 0 with ha | ha
+    · rw [extendByZero_of_neg 𝒱 ha, Submodule.mem_bot] at hx
+      simp [hx]
+    rcases lt_or_ge b 0 with hb | hb
+    · rw [extendByZero_of_neg 𝒱 hb, Submodule.mem_bot] at hy
+      simp [hy]
+    lift a to ℕ using ha
+    lift b to ℕ using hb
+    rw [extendByZero_natCast] at hx hy
+    exact h a b (by exact_mod_cast hab) x hx y hy
+
+/-- Graded symmetry with `Int.negOnePow` for a bilinear form transports equivalently through
+`extendByZero`. -/
+theorem forall_mem_extendByZero_negOnePow_symm_iff {R V : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] (𝒱 : ℕ → Submodule R V) (B : LinearMap.BilinForm R V) :
+    (∀ a : ℤ, ∀ x ∈ extendByZero 𝒱 a, ∀ y : V,
+        B y x = ((a.negOnePow : ℤ) : R) * B x y) ↔
+      ∀ a : ℕ, ∀ x ∈ 𝒱 a, ∀ y : V, B y x = (((a : ℤ).negOnePow : ℤ) : R) * B x y := by
+  refine ⟨fun h a x hx y ↦ ?_, fun h a x hx y ↦ ?_⟩
+  · refine h a x ?_ y
+    rwa [extendByZero_natCast]
+  · rcases lt_or_ge a 0 with ha | ha
+    · rw [extendByZero_of_neg 𝒱 ha, Submodule.mem_bot] at hx
+      simp [hx]
+    · lift a to ℕ using ha
+      rw [extendByZero_natCast] at hx
+      exact h a x hx y
+
+/-- Graded symmetry with `(-1 : K) ^ a` for a bilinear form over a field transports equivalently
+through `extendByZero`. -/
+theorem forall_mem_extendByZero_neg_one_zpow_symm_iff {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] (𝒱 : ℕ → Submodule K V) (B : LinearMap.BilinForm K V) :
+    (∀ a : ℤ, ∀ x ∈ extendByZero 𝒱 a, ∀ y : V, B y x = (-1 : K) ^ a * B x y) ↔
+      ∀ a : ℕ, ∀ x ∈ 𝒱 a, ∀ y : V, B y x = (-1 : K) ^ a * B x y := by
+  simpa only [Int.cast_negOnePow, zpow_natCast] using
+    forall_mem_extendByZero_negOnePow_symm_iff 𝒱 B
+
 end Graded
 
 end TauCeti
+
+namespace LinearMap
+
+open TauCeti.Graded
+
+/-- Extending `ℕ`-indexed families by zero preserves homogeneity of a linear map in any
+nonnegative degree `d`. -/
+@[simp]
+theorem isHomogeneous_extendByZero_iff {R M N : Type*} [Semiring R] [AddCommMonoid M]
+    [AddCommMonoid N] [Module R M] [Module R N] (f : M →ₗ[R] N)
+    (𝒜 : ℕ → Submodule R M) (ℬ : ℕ → Submodule R N) (d : ℕ) :
+    f.IsHomogeneous (extendByZero 𝒜) (extendByZero ℬ) d ↔ f.IsHomogeneous 𝒜 ℬ d := by
+  rw [isHomogeneous_def, isHomogeneous_def]
+  refine ⟨fun hf m x hx ↦ ?_, fun hf j x hx ↦ ?_⟩
+  · have hx' : x ∈ extendByZero 𝒜 (m : ℤ) := by
+      rw [extendByZero_natCast]
+      exact hx
+    have hm := hf (m : ℤ) x hx'
+    rwa [← Nat.cast_add, extendByZero_natCast] at hm
+  · rcases lt_or_ge j 0 with hj | hj
+    · rw [extendByZero_of_neg 𝒜 hj, Submodule.mem_bot] at hx
+      simp [hx]
+    · lift j to ℕ using hj
+      rw [extendByZero_natCast] at hx
+      rw [← Nat.cast_add, extendByZero_natCast]
+      exact hf j x hx
+
+end LinearMap

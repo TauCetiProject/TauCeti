@@ -10,8 +10,11 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.LinearAlgebra.Graded.ExtendByZero
 public import TauCeti.LinearAlgebra.Graded.LinearMap
+import Mathlib.Algebra.Field.NegOnePow
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.LinearAlgebra.Submodule.Independent
+import TauCeti.Order.SupIndep
 
 /-!
 # Primitive decomposition and pairings for a graded hard-Lefschetz operator
@@ -40,11 +43,12 @@ symmetry `(-1) ^ (n - r)` of `B`. When `𝒱` spans `V` (`⨆ j, 𝒱 j = ⊤`),
 `B (𝒱 a, 𝒱 b) = 0` for `a + b ≠ 2 n`, the pairing `ψ_r` is nondegenerate on `𝒱 (n - r)` and on
 `primitivePiece 𝒱 lam n r`.
 
-Every `ℕ`-indexed grading `𝒱_nat` enters this integer-indexed API through `TauCeti.Graded.`
-`extendByZero`, which preserves internal direct sums, homogeneity of degree `2`, support in
-`[0, 2n]`, hard-Lefschetz bijections, graded orthogonality and symmetry of bilinear forms, and
-identifies `𝒱_nat j ⊓ ker (lam ^ (n - j + 1))` with
-`primitivePiece (extendByZero 𝒱_nat) lam n (n - j)` for `0 ≤ j ≤ n`.
+Every `ℕ`-indexed grading `𝒱_nat` enters this integer-indexed API via
+`TauCeti.Graded.extendByZero` (`TauCeti.LinearAlgebra.Graded.ExtendByZero`), which preserves
+internal direct sums, homogeneity of degree `2`, support in `[0, 2n]`, hard-Lefschetz bijections,
+graded orthogonality and symmetry of bilinear forms, and identifies
+`𝒱_nat j ⊓ ker (lam ^ (n - j + 1))` with `primitivePiece (extendByZero 𝒱_nat) lam n (n - j)` for
+`0 ≤ j ≤ n`.
 
 ## Main definitions
 
@@ -162,20 +166,12 @@ section Decomposition
 
 variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
 
-private theorem injOn_pow_of_le (lam : V →ₗ[R] V) {S : Set V} {a b : ℕ} (hab : a ≤ b)
-    (hinj : Set.InjOn (lam ^ b) S) : Set.InjOn (lam ^ a) S := by
-  intro x hx y hy hxy
-  refine hinj hx hy ?_
-  have hcomp : lam ^ b = (lam ^ (b - a)) * (lam ^ a) := by
-    rw [← pow_add, Nat.sub_add_cancel hab]
-  rw [hcomp, mul_apply_eq_comp, mul_apply_eq_comp, hxy]
-
-/-- Extending the hard-Lefschetz bijection by two steps: for every `r ≤ n`, `lam ^ (r + 2)` maps
+/-- Extending the hard-Lefschetz bijection by two steps: for every `r : ℕ`, `lam ^ (r + 2)` maps
 `𝒱 (n - r - 2)` bijectively onto `𝒱 (n + r + 2)` (both pieces vanish when `n < r + 2`). -/
 theorem lefschetz_bijOn_add_two {𝒱 : ℤ → Submodule R V} {n : ℕ}
     (hout : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → 𝒱 j = ⊥) {lam : V →ₗ[R] V}
     (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 ((n : ℤ) - r)) (𝒱 ((n : ℤ) + r)))
-    {r : ℕ} (hr : r ≤ n) :
+    (r : ℕ) :
     Set.BijOn (lam ^ (r + 2)) (𝒱 ((n : ℤ) - r - 2)) (𝒱 ((n : ℤ) + r + 2)) := by
   have hsub : (n : ℤ) - r - 2 = (n : ℤ) - (r + 2 : ℕ) := by push_cast; ring
   have hadd : (n : ℤ) + r + 2 = (n : ℤ) + (r + 2 : ℕ) := by push_cast; ring
@@ -184,45 +180,40 @@ theorem lefschetz_bijOn_add_two {𝒱 : ℤ → Submodule R V} {n : ℕ}
   · exact hHL (r + 2) hr2
   · have hbot₁ : 𝒱 ((n : ℤ) - (r + 2 : ℕ)) = ⊥ := hout _ (Or.inl (by omega))
     have hbot₂ : 𝒱 ((n : ℤ) + (r + 2 : ℕ)) = ⊥ := hout _ (Or.inr (by omega))
-    rw [hbot₁, hbot₂]
-    refine ⟨fun x hx ↦ ?_, fun x hx y hy _ ↦ ?_, fun y hy ↦ ?_⟩
-    · simp only [SetLike.mem_coe, Submodule.mem_bot] at hx ⊢
-      simp [hx]
-    · simp only [SetLike.mem_coe, Submodule.mem_bot] at hx hy
-      exact hx.trans hy.symm
-    · simp only [SetLike.mem_coe, Submodule.mem_bot] at hy ⊢
-      exact ⟨0, rfl, by simp [hy]⟩
+    rw [hbot₁, hbot₂, Submodule.bot_coe, Set.bijOn_singleton, map_zero]
 
-/-- For every `r ≤ n`, `lam` is injective on `𝒱 (n - r - 2)`. -/
-theorem lefschetz_injOn_step {𝒱 : ℤ → Submodule R V} {n : ℕ}
+/-- For every `r : ℕ`, `lam` is injective on `𝒱 (n - r - 2)`. -/
+theorem lefschetz_injOn_sub_two {𝒱 : ℤ → Submodule R V} {n : ℕ}
     (hout : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → 𝒱 j = ⊥) {lam : V →ₗ[R] V}
     (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 ((n : ℤ) - r)) (𝒱 ((n : ℤ) + r)))
-    {r : ℕ} (hr : r ≤ n) : Set.InjOn lam (𝒱 ((n : ℤ) - r - 2)) := by
-  simpa using injOn_pow_of_le lam (a := 1) (b := r + 2) (by omega)
-    (lefschetz_bijOn_add_two hout hHL hr).injOn
+    (r : ℕ) : Set.InjOn lam (𝒱 ((n : ℤ) - r - 2)) := by
+  have hinj : Set.InjOn (⇑(lam ^ (r + 1)) ∘ ⇑lam) (𝒱 ((n : ℤ) - r - 2)) := by
+    rw [← LinearMap.coe_comp, ← Module.End.mul_eq_comp, ← pow_succ]
+    exact (lefschetz_bijOn_add_two hout hHL r).injOn
+  exact hinj.of_comp
 
 /-- The primitive piece in degree `n - r` is disjoint from the image of `𝒱 (n - r - 2)` under
 `lam`. -/
 theorem lefschetz_disjoint_primitivePiece_map {𝒱 : ℤ → Submodule R V} {n : ℕ}
     (hout : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → 𝒱 j = ⊥) {lam : V →ₗ[R] V}
     (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 ((n : ℤ) - r)) (𝒱 ((n : ℤ) + r)))
-    {r : ℕ} (hr : r ≤ n) :
+    (r : ℕ) :
     Disjoint (primitivePiece 𝒱 lam n r) ((𝒱 ((n : ℤ) - r - 2)).map lam) := by
   rw [Submodule.disjoint_def]
   intro x hxp hxmap
   obtain ⟨z, hz, rfl⟩ := Submodule.mem_map.mp hxmap
   have hz0 : (lam ^ (r + 2)) z = (lam ^ (r + 2)) 0 := by
     rw [map_zero, pow_succ, mul_apply_eq_comp, (mem_primitivePiece.mp hxp).2]
-  have hz_eq := (lefschetz_bijOn_add_two hout hHL hr).injOn hz (Submodule.zero_mem _) hz0
+  have hz_eq := (lefschetz_bijOn_add_two hout hHL r).injOn hz (Submodule.zero_mem _) hz0
   simp [hz_eq]
 
-/-- For every `r ≤ n`, `𝒱 (n - r)` is spanned by `primitivePiece 𝒱 lam n r` and the image of
+/-- For every `r : ℕ`, `𝒱 (n - r)` is spanned by `primitivePiece 𝒱 lam n r` and the image of
 `𝒱 (n - r - 2)` under `lam`. -/
 theorem lefschetz_sup_primitivePiece_map {𝒱 : ℤ → Submodule R V} {n : ℕ}
     (hout : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → 𝒱 j = ⊥) {lam : V →ₗ[R] V}
     (hlam : lam.IsHomogeneous 𝒱 𝒱 2)
     (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 ((n : ℤ) - r)) (𝒱 ((n : ℤ) + r)))
-    {r : ℕ} (hr : r ≤ n) :
+    (r : ℕ) :
     primitivePiece 𝒱 lam n r ⊔ (𝒱 ((n : ℤ) - r - 2)).map lam = 𝒱 ((n : ℤ) - r) := by
   refine le_antisymm (sup_le (primitivePiece_le 𝒱 lam n r) ?_) fun x hx ↦ ?_
   · refine Submodule.map_le_iff_le_comap.mpr fun z hz ↦ ?_
@@ -231,7 +222,7 @@ theorem lefschetz_sup_primitivePiece_map {𝒱 : ℤ → Submodule R V} {n : ℕ
       have hm := (hlam.pow (r + 1)).map_mem hx
       simpa only [nsmul_eq_mul, show (n : ℤ) - r + (r + 1 : ℕ) * 2 = n + r + 2 by push_cast; ring]
         using hm
-    obtain ⟨z, hz, hzx⟩ := (lefschetz_bijOn_add_two hout hHL hr).surjOn hpow
+    obtain ⟨z, hz, hzx⟩ := (lefschetz_bijOn_add_two hout hHL r).surjOn hpow
     have hlamz : lam z ∈ 𝒱 ((n : ℤ) - r) := by
       simpa [show (n : ℤ) - r - 2 + 2 = n - r by ring] using hlam.map_mem hz
     have hprim : x - lam z ∈ primitivePiece 𝒱 lam n r := by
@@ -249,55 +240,27 @@ theorem lefschetz_injOn_pow_of_le {𝒱 : ℤ → Submodule R V} {n : ℕ}
     {r k m : ℕ} (hm : m ≤ r + 2 * k) :
     Set.InjOn (lam ^ m) (primitivePiece 𝒱 lam n (r + 2 * k)) := by
   by_cases hle : r + 2 * k ≤ n
-  · exact injOn_pow_of_le lam hm
-      ((hHL (r + 2 * k) hle).injOn.mono (primitivePiece_le 𝒱 lam n (r + 2 * k)))
+  · have hinj : Set.InjOn (⇑(lam ^ (r + 2 * k - m)) ∘ ⇑(lam ^ m))
+        (primitivePiece 𝒱 lam n (r + 2 * k)) := by
+      rw [← LinearMap.coe_comp, ← Module.End.mul_eq_comp, ← pow_add, Nat.sub_add_cancel hm]
+      exact (hHL (r + 2 * k) hle).injOn.mono (primitivePiece_le 𝒱 lam n (r + 2 * k))
+    exact hinj.of_comp
   · have hbot : primitivePiece 𝒱 lam n (r + 2 * k) = ⊥ :=
       primitivePiece_eq_bot_of_eq_bot lam (hout _ (Or.inl (by omega)))
-    rw [hbot]
-    intro x hx y hy _
-    simp only [SetLike.mem_coe, Submodule.mem_bot] at hx hy
-    exact hx.trans hy.symm
+    rw [hbot, Submodule.bot_coe]
+    exact Set.injOn_singleton _ _
 
-private theorem iSupIndep_nat_cons {f : ℕ → Submodule R V}
-    (h0 : Disjoint (f 0) (⨆ k : ℕ, f (k + 1)))
-    (htail : iSupIndep (fun k : ℕ ↦ f (k + 1))) : iSupIndep f := by
-  intro i
-  cases i with
-  | zero =>
-    have hrest : (⨆ j : ℕ, ⨆ (_ : j ≠ 0), f j) = ⨆ k : ℕ, f (k + 1) := by
-      refine le_antisymm (iSup₂_le fun j hj ↦ ?_) (iSup_le fun k ↦ ?_)
-      · cases j with
-        | zero => exact absurd rfl hj
-        | succ k => exact le_iSup (fun m ↦ f (m + 1)) k
-      · exact le_iSup₂ (f := fun j (_ : j ≠ 0) ↦ f j) (k + 1) (Nat.succ_ne_zero k)
-    rwa [hrest]
-  | succ m =>
-    rw [Submodule.disjoint_def]
-    intro x hxm hxother
-    have hx_tail : x ∈ ⨆ k : ℕ, f (k + 1) := le_iSup (fun k ↦ f (k + 1)) m hxm
-    have hother_le : (⨆ j : ℕ, ⨆ (_ : j ≠ m + 1), f j) ≤
-        f 0 ⊔ ⨆ k : ℕ, ⨆ (_ : k ≠ m), f (k + 1) := by
-      refine iSup₂_le fun j hj ↦ ?_
-      cases j with
-      | zero => exact le_sup_left
-      | succ k =>
-        exact le_trans (le_iSup₂ (f := fun k (_ : k ≠ m) ↦ f (k + 1)) k
-          (fun hkm ↦ hj (congrArg Nat.succ hkm))) le_sup_right
-    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp (hother_le hxother)
-    have hb_tail : b ∈ ⨆ k : ℕ, f (k + 1) :=
-      (iSup₂_le (fun k (_ : k ≠ m) ↦ le_iSup (fun k ↦ f (k + 1)) k)) hb
-    have ha_tail : a ∈ ⨆ k : ℕ, f (k + 1) := by
-      rw [eq_sub_of_add_eq hab]
-      exact Submodule.sub_mem _ hx_tail hb_tail
-    have ha0 : a = 0 := Submodule.disjoint_def.mp h0 a ha ha_tail
-    rw [ha0, zero_add] at hab
-    exact Submodule.disjoint_def.mp (htail m) x hxm (hab ▸ hb)
+private theorem map_pow_primitivePiece_map_pow (𝒱 : ℤ → Submodule R V) (lam : V →ₗ[R] V)
+    (n : ℤ) (m a b : ℕ) :
+    ((primitivePiece 𝒱 lam n m).map (lam ^ b)).map (lam ^ a) =
+      (primitivePiece 𝒱 lam n m).map (lam ^ (a + b)) := by
+  rw [← Submodule.map_comp, ← Module.End.mul_eq_comp, ← pow_add]
 
 private theorem lefschetz_iSupIndep_and_iSup_step {𝒱 : ℤ → Submodule R V} {n : ℕ}
     (hout : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → 𝒱 j = ⊥) {lam : V →ₗ[R] V}
     (hlam : lam.IsHomogeneous 𝒱 𝒱 2)
     (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 ((n : ℤ) - r)) (𝒱 ((n : ℤ) + r)))
-    {r : ℕ} (hrn : r ≤ n)
+    (r : ℕ)
     (hind_next : iSupIndep (fun k : ℕ ↦ (primitivePiece 𝒱 lam n (r + 2 + 2 * k)).map (lam ^ k)))
     (hsup_next :
       (⨆ k : ℕ, (primitivePiece 𝒱 lam n (r + 2 + 2 * k)).map (lam ^ k)) =
@@ -308,8 +271,8 @@ private theorem lefschetz_iSupIndep_and_iSup_step {𝒱 : ℤ → Submodule R V}
   have hmap_shift (k : ℕ) :
       ((primitivePiece 𝒱 lam n (r + 2 + 2 * k)).map (lam ^ k)).map lam =
         (primitivePiece 𝒱 lam n (r + 2 * (k + 1))).map (lam ^ (k + 1)) := by
-    rw [← Submodule.map_comp, ← Module.End.mul_eq_comp, ← pow_succ',
-      show r + 2 + 2 * k = r + 2 * (k + 1) by ring]
+    rw [show r + 2 + 2 * k = r + 2 * (k + 1) by ring]
+    simpa [pow_one, add_comm 1 k] using map_pow_primitivePiece_map_pow 𝒱 lam n (r + 2 * (k + 1)) 1 k
   have hmap_sup : (⨆ k : ℕ, (primitivePiece 𝒱 lam n (r + 2 * (k + 1))).map (lam ^ (k + 1))) =
       (𝒱 ((n : ℤ) - r - 2)).map lam := by
     simp_rw [← hmap_shift, ← Submodule.map_iSup, hsup_next, ← hsub_eq]
@@ -320,14 +283,24 @@ private theorem lefschetz_iSupIndep_and_iSup_step {𝒱 : ℤ → Submodule R V}
     rintro x ⟨hxker, hxsup⟩
     rw [hsup_next, ← hsub_eq] at hxsup
     have hx0 : x = 0 :=
-      (lefschetz_injOn_step hout hHL hrn) hxsup (Submodule.zero_mem _) (by simpa using hxker)
+      (lefschetz_injOn_sub_two hout hHL r) hxsup (Submodule.zero_mem _) (by simpa using hxker)
     simp [hx0]
   have h0 : (primitivePiece 𝒱 lam n (r + 2 * 0)).map (lam ^ 0) = primitivePiece 𝒱 lam n r := by
     rw [mul_zero, add_zero, pow_zero, Module.End.one_eq_id, Submodule.map_id]
-  refine ⟨iSupIndep_nat_cons ?_ hmap_ind, ?_⟩
-  · rw [h0, hmap_sup]
-    exact lefschetz_disjoint_primitivePiece_map hout hHL hrn
-  · rw [← lefschetz_sup_primitivePiece_map hout hlam hHL hrn, ← hmap_sup, ← h0]
+  refine ⟨?_, ?_⟩
+  · let g : ℕ → Unit ⊕ ℕ := fun | 0 => Sum.inl () | k + 1 => Sum.inr k
+    have hg : Function.Injective g := fun a b hab ↦ by cases a <;> cases b <;> simp_all [g]
+    have hcomp : Sum.elim (fun _ : Unit ↦ primitivePiece 𝒱 lam n r)
+        (fun k ↦ (primitivePiece 𝒱 lam n (r + 2 * (k + 1))).map (lam ^ (k + 1))) ∘ g =
+        fun k ↦ (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ k) := by
+      funext k
+      cases k with
+      | zero => exact h0.symm
+      | succ k => simp [g]
+    rw [← hcomp]
+    exact ((iSupIndep_subsingleton _).sum_elim hmap_ind
+      (by simpa [hmap_sup] using lefschetz_disjoint_primitivePiece_map hout hHL r)).comp hg
+  · rw [← lefschetz_sup_primitivePiece_map hout hlam hHL r, ← hmap_sup, ← h0]
     refine le_antisymm (iSup_le fun k ↦ ?_)
       (sup_le (le_iSup (fun k ↦ (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ k)) 0)
         (iSup_le fun k ↦
@@ -365,7 +338,7 @@ theorem lefschetz_iSupIndep_and_iSup_lower {𝒱 : ℤ → Submodule R V} {n : �
     intro r hdr
     by_cases hrn : r ≤ n
     · obtain ⟨hind_next, hsup_next⟩ := ih (r + 2) (by omega)
-      exact lefschetz_iSupIndep_and_iSup_step hout hlam hHL hrn hind_next hsup_next
+      exact lefschetz_iSupIndep_and_iSup_step hout hlam hHL r hind_next hsup_next
     · exact ih r (by omega)
 
 /-- The primitive summands `(lam ^ k)(primitivePiece 𝒱 lam n (r + 2 * k))` in `𝒱 (n - r)` are
@@ -387,41 +360,49 @@ theorem lefschetz_iSup_lower {𝒱 : ℤ → Submodule R V} {n : ℕ}
     (⨆ k : ℕ, (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ k)) = 𝒱 ((n : ℤ) - r) :=
   (lefschetz_iSupIndep_and_iSup_lower hout hlam hHL r).2
 
-/-- For every `r ≤ n`, the primitive summands `(lam ^ (r + k))(primitivePiece 𝒱 lam n (r + 2 * k))`
+private theorem lefschetz_iSupIndep_and_iSup_upper {𝒱 : ℤ → Submodule R V} {n : ℕ}
+    (hout : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → 𝒱 j = ⊥) {lam : V →ₗ[R] V}
+    (hlam : lam.IsHomogeneous 𝒱 𝒱 2)
+    (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 ((n : ℤ) - r)) (𝒱 ((n : ℤ) + r)))
+    (r : ℕ) :
+    iSupIndep (fun k : ℕ ↦ (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ (r + k))) ∧
+      (⨆ k : ℕ, (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ (r + k))) = 𝒱 ((n : ℤ) + r) := by
+  simp_rw [← map_pow_primitivePiece_map_pow 𝒱 lam n _ r]
+  by_cases hr : r ≤ n
+  · constructor
+    · refine (lefschetz_iSupIndep_lower hout hlam hHL r).map_of_ker_inf_iSup_le (lam ^ r) ?_
+      rintro x ⟨hxker, hxsup⟩
+      rw [lefschetz_iSup_lower hout hlam hHL r] at hxsup
+      have hx0 : x = 0 := (hHL r hr).injOn hxsup (Submodule.zero_mem _) (by simpa using hxker)
+      simp [hx0]
+    · rw [← Submodule.map_iSup, lefschetz_iSup_lower hout hlam hHL r]
+      ext x
+      simp only [Submodule.mem_map]
+      exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ (hHL r hr).mapsTo hy, fun hx ↦ (hHL r hr).surjOn hx⟩
+  · have hbot : 𝒱 ((n : ℤ) + r) = ⊥ := hout _ (Or.inr (by omega))
+    have hpiece : ∀ k : ℕ, primitivePiece 𝒱 lam n (r + 2 * k) = ⊥ := fun k ↦
+      primitivePiece_eq_bot_of_eq_bot lam (hout _ (Or.inl (by omega)))
+    simp [hpiece, hbot, iSupIndep_def]
+
+/-- For every `r : ℕ`, the primitive summands `(lam ^ (r + k))(primitivePiece 𝒱 lam n (r + 2 * k))`
 in `𝒱 (n + r)` are independent. -/
 theorem lefschetz_iSupIndep_upper {𝒱 : ℤ → Submodule R V} {n : ℕ}
     (hout : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → 𝒱 j = ⊥) {lam : V →ₗ[R] V}
     (hlam : lam.IsHomogeneous 𝒱 𝒱 2)
     (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 ((n : ℤ) - r)) (𝒱 ((n : ℤ) + r)))
-    {r : ℕ} (hr : r ≤ n) :
-    iSupIndep (fun k : ℕ ↦ (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ (r + k))) := by
-  have hmap (k : ℕ) :
-      ((primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ k)).map (lam ^ r) =
-        (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ (r + k)) := by
-    rw [← Submodule.map_comp, ← Module.End.mul_eq_comp, ← pow_add]
-  simp_rw [← hmap]
-  refine (lefschetz_iSupIndep_lower hout hlam hHL r).map_of_ker_inf_iSup_le (lam ^ r) ?_
-  rintro x ⟨hxker, hxsup⟩
-  rw [lefschetz_iSup_lower hout hlam hHL r] at hxsup
-  have hx0 : x = 0 := (hHL r hr).injOn hxsup (Submodule.zero_mem _) (by simpa using hxker)
-  simp [hx0]
+    (r : ℕ) :
+    iSupIndep (fun k : ℕ ↦ (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ (r + k))) :=
+  (lefschetz_iSupIndep_and_iSup_upper hout hlam hHL r).1
 
-/-- For every `r ≤ n`, the primitive summands `(lam ^ (r + k))(primitivePiece 𝒱 lam n (r + 2 * k))`
+/-- For every `r : ℕ`, the primitive summands `(lam ^ (r + k))(primitivePiece 𝒱 lam n (r + 2 * k))`
 span `𝒱 (n + r)`. -/
 theorem lefschetz_iSup_upper {𝒱 : ℤ → Submodule R V} {n : ℕ}
     (hout : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → 𝒱 j = ⊥) {lam : V →ₗ[R] V}
     (hlam : lam.IsHomogeneous 𝒱 𝒱 2)
     (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 ((n : ℤ) - r)) (𝒱 ((n : ℤ) + r)))
-    {r : ℕ} (hr : r ≤ n) :
-    (⨆ k : ℕ, (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ (r + k))) = 𝒱 ((n : ℤ) + r) := by
-  have hmap (k : ℕ) :
-      ((primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ k)).map (lam ^ r) =
-        (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ (r + k)) := by
-    rw [← Submodule.map_comp, ← Module.End.mul_eq_comp, ← pow_add]
-  simp_rw [← hmap, ← Submodule.map_iSup, lefschetz_iSup_lower hout hlam hHL r]
-  ext x
-  simp only [Submodule.mem_map]
-  exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ (hHL r hr).mapsTo hy, fun hx ↦ (hHL r hr).surjOn hx⟩
+    (r : ℕ) :
+    (⨆ k : ℕ, (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ (r + k))) = 𝒱 ((n : ℤ) + r) :=
+  (lefschetz_iSupIndep_and_iSup_upper hout hlam hHL r).2
 
 end Decomposition
 
@@ -429,39 +410,31 @@ section Finrank
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
 
-/-- **Primitive dimension formula.** For `r ≤ n`, when `𝒱 (n - r)` is finite-dimensional over `K`,
-`dim P^{n - r} = dim V^{n - r} - dim V^{n - r - 2}`. -/
+/-- **Primitive dimension formula.** For every `r : ℕ`, when `𝒱 (n - r)` is finite-dimensional
+over `K`, `dim P^{n - r} = dim V^{n - r} - dim V^{n - r - 2}`. -/
 theorem lefschetz_finrank_primitivePiece {𝒱 : ℤ → Submodule K V} {n : ℕ}
     (hout : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → 𝒱 j = ⊥) {lam : V →ₗ[K] V}
     (hlam : lam.IsHomogeneous 𝒱 𝒱 2)
     (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 ((n : ℤ) - r)) (𝒱 ((n : ℤ) + r)))
-    {r : ℕ} (hr : r ≤ n) [FiniteDimensional K ↥(𝒱 ((n : ℤ) - r))] :
+    (r : ℕ) [FiniteDimensional K ↥(𝒱 ((n : ℤ) - r))] :
     (finrank K (primitivePiece 𝒱 lam n r) : ℤ) =
       finrank K (𝒱 ((n : ℤ) - r)) - finrank K (𝒱 ((n : ℤ) - r - 2)) := by
-  have hdisj := lefschetz_disjoint_primitivePiece_map hout hHL hr
-  have hsup := lefschetz_sup_primitivePiece_map hout hlam hHL hr
-  have hinj := lefschetz_injOn_step hout hHL hr
-  have hle_prim : primitivePiece 𝒱 lam n r ≤ 𝒱 ((n : ℤ) - r) := primitivePiece_le _ _ _ _
-  have hle_img : (𝒱 ((n : ℤ) - r - 2)).map lam ≤ 𝒱 ((n : ℤ) - r) :=
-    hsup ▸ le_sup_right
+  have hdisj := lefschetz_disjoint_primitivePiece_map hout hHL r
+  have hsup := lefschetz_sup_primitivePiece_map hout hlam hHL r
+  have hinj : Function.Injective (lam.domRestrict (𝒱 ((n : ℤ) - r - 2))) :=
+    fun x y hxy ↦ Subtype.ext ((lefschetz_injOn_sub_two hout hHL r) x.property y.property hxy)
   have : FiniteDimensional K ↥(primitivePiece 𝒱 lam n r) :=
-    FiniteDimensional.of_injective (Submodule.inclusion hle_prim) (Submodule.inclusion_injective _)
+    Submodule.finiteDimensional_of_le (primitivePiece_le _ _ _ _)
   have : FiniteDimensional K ↥((𝒱 ((n : ℤ) - r - 2)).map lam) :=
-    FiniteDimensional.of_injective (Submodule.inclusion hle_img) (Submodule.inclusion_injective _)
-  -- `lam` restricts to a linear equivalence between `𝒱 (n - r - 2)` and its image.
-  set f : 𝒱 ((n : ℤ) - r - 2) →ₗ[K] (𝒱 ((n : ℤ) - r - 2)).map lam :=
-    lam.restrict fun x hx ↦ Submodule.mem_map_of_mem hx
-  have hf_inj : Function.Injective f := fun x y hxy ↦
-    Subtype.ext (hinj x.property y.property (congrArg Subtype.val hxy))
-  have hf_surj : Function.Surjective f := fun ⟨y, hy⟩ ↦ by
-    obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hy
-    exact ⟨⟨x, hx⟩, rfl⟩
-  have e : 𝒱 ((n : ℤ) - r - 2) ≃ₗ[K] (𝒱 ((n : ℤ) - r - 2)).map lam :=
-    LinearEquiv.ofBijective f ⟨hf_inj, hf_surj⟩
-  have : FiniteDimensional K ↥(𝒱 ((n : ℤ) - r - 2)) := e.symm.finiteDimensional
+    Submodule.finiteDimensional_of_le (hsup ▸ le_sup_right)
+  have : FiniteDimensional K ↥(LinearMap.range (lam.domRestrict (𝒱 ((n : ℤ) - r - 2)))) := by
+    rwa [LinearMap.range_domRestrict]
+  have : FiniteDimensional K ↥(𝒱 ((n : ℤ) - r - 2)) :=
+    (LinearEquiv.ofInjective _ hinj).symm.finiteDimensional
   have hsum := Submodule.finrank_sup_add_finrank_inf_eq
     (primitivePiece 𝒱 lam n r) ((𝒱 ((n : ℤ) - r - 2)).map lam)
-  rw [hsup, hdisj.eq_bot, finrank_bot, add_zero, ← e.finrank_eq] at hsum
+  rw [hsup, hdisj.eq_bot, finrank_bot, add_zero, ← LinearMap.range_domRestrict,
+    LinearMap.finrank_range_of_inj hinj] at hsum
   omega
 
 /-- **Primitive decomposition for a graded hard-Lefschetz operator.** For `0 ≤ r ≤ n`:
@@ -472,7 +445,7 @@ theorem lefschetzDecomposition (𝒱 : ℤ → Submodule K V)
     (n : ℕ) (hout : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → 𝒱 j = ⊥) (lam : V →ₗ[K] V)
     (hlam : lam.IsHomogeneous 𝒱 𝒱 2)
     (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 ((n : ℤ) - r)) (𝒱 ((n : ℤ) + r)))
-    (r : ℕ) (hr : r ≤ n) [FiniteDimensional K ↥(𝒱 ((n : ℤ) - r))] :
+    (r : ℕ) (_hr : r ≤ n) [FiniteDimensional K ↥(𝒱 ((n : ℤ) - r))] :
     iSupIndep (fun k : ℕ ↦ (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ k)) ∧
       (⨆ k : ℕ, (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ k)) = 𝒱 ((n : ℤ) - r) ∧
       iSupIndep (fun k : ℕ ↦ (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ (r + k))) ∧
@@ -482,10 +455,10 @@ theorem lefschetzDecomposition (𝒱 : ℤ → Submodule K V)
       (finrank K (primitivePiece 𝒱 lam n r) : ℤ) =
         finrank K (𝒱 ((n : ℤ) - r)) - finrank K (𝒱 ((n : ℤ) - r - 2)) :=
   ⟨lefschetz_iSupIndep_lower hout hlam hHL r, lefschetz_iSup_lower hout hlam hHL r,
-    lefschetz_iSupIndep_upper hout hlam hHL hr, lefschetz_iSup_upper hout hlam hHL hr,
+    lefschetz_iSupIndep_upper hout hlam hHL r, lefschetz_iSup_upper hout hlam hHL r,
     fun k ↦ ⟨lefschetz_injOn_pow_of_le hout hHL (by omega),
       lefschetz_injOn_pow_of_le hout hHL (by omega)⟩,
-    lefschetz_finrank_primitivePiece hout hlam hHL hr⟩
+    lefschetz_finrank_primitivePiece hout hlam hHL r⟩
 
 end Finrank
 
@@ -493,50 +466,36 @@ end Finrank
 
 section Pairings
 
-private theorem apply_pow_left_eq_right {R V : Type*} [CommSemiring R] [AddCommMonoid V]
-    [Module R V] {B : LinearMap.BilinForm R V} {lam : V →ₗ[R] V}
-    (hadj : ∀ x y, B (lam x) y = B x (lam y)) :
-    ∀ (k : ℕ) (x y : V), B ((lam ^ k) x) y = B x ((lam ^ k) y)
-  | 0, _, _ => rfl
-  | k + 1, x, y =>
-    calc
-      B ((lam ^ (k + 1)) x) y = B (lam ((lam ^ k) x)) y := by
-        rw [pow_succ', mul_apply_eq_comp]
-      _ = B ((lam ^ k) x) (lam y) := hadj _ _
-      _ = B x ((lam ^ k) (lam y)) := apply_pow_left_eq_right hadj k _ _
-      _ = B x ((lam ^ (k + 1)) y) := by
-        rw [← mul_apply_eq_comp, ← pow_succ]
-
 /-- **Orthogonality of primitive summands.** For any `lam`-adjoint bilinear form `B`, distinct
 primitive summands `(lam ^ k)(P^{n - r - 2k})` and `(lam ^ l)(P^{n - r - 2l})` (`k ≠ l`) are
 orthogonal with respect to `ψ_r(x, y) = B (lam ^ r x) y`. -/
 theorem lefschetz_primitivePiece_orthogonal {R V : Type*} [CommSemiring R] [AddCommMonoid V]
     [Module R V] {𝒱 : ℤ → Submodule R V} {lam : V →ₗ[R] V} (B : LinearMap.BilinForm R V)
-    (hadj : ∀ x y, B (lam x) y = B x (lam y)) {n : ℤ} {r k l : ℕ} (hkl : k ≠ l)
+    (hadj : LinearMap.IsAdjointPair B B lam lam) {n : ℤ} {r k l : ℕ} (hkl : k ≠ l)
     {x y : V} (hx : x ∈ (primitivePiece 𝒱 lam n (r + 2 * k)).map (lam ^ k))
     (hy : y ∈ (primitivePiece 𝒱 lam n (r + 2 * l)).map (lam ^ l)) :
     B ((lam ^ r) x) y = 0 := by
   obtain ⟨p, hp, rfl⟩ := Submodule.mem_map.mp hx
   obtain ⟨q, hq, rfl⟩ := Submodule.mem_map.mp hy
-  rw [← mul_apply_eq_comp, ← pow_add, apply_pow_left_eq_right hadj, ← mul_apply_eq_comp, ← pow_add]
+  rw [← mul_apply_eq_comp, ← pow_add, (hadj.pow _), ← mul_apply_eq_comp, ← pow_add]
   rcases lt_or_gt_of_ne hkl with hlt | hgt
   · have hexp : r + 2 * k + 1 ≤ r + k + l := by omega
-    rw [← apply_pow_left_eq_right hadj, ← Nat.sub_add_cancel hexp, pow_add, mul_apply_eq_comp,
+    rw [← (hadj.pow _), ← Nat.sub_add_cancel hexp, pow_add, mul_apply_eq_comp,
       (mem_primitivePiece.mp hp).2, map_zero, map_zero, LinearMap.zero_apply]
   · have hexp : r + 2 * l + 1 ≤ r + k + l := by omega
     rw [← Nat.sub_add_cancel hexp, pow_add, mul_apply_eq_comp, (mem_primitivePiece.mp hq).2,
       map_zero, map_zero]
 
 /-- **Graded symmetry of Lefschetz pairings (ring form).** If `lam` is `B`-self-adjoint and
-`B y x = a.negOnePow * B x y` on `𝒱 a`, then `B (lam ^ r y) x = (n - r).negOnePow * B (lam ^ r x) y`
-for `x ∈ 𝒱 (n - r)`. -/
+`B y x = (n - r).negOnePow * B x y` on `𝒱 (n - r)`, then
+`B (lam ^ r y) x = (n - r).negOnePow * B (lam ^ r x) y` for `x ∈ 𝒱 (n - r)`. -/
 theorem lefschetz_pairing_negOnePow_symm {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
     {𝒱 : ℤ → Submodule R V} {lam : V →ₗ[R] V} (B : LinearMap.BilinForm R V)
-    (hadj : ∀ x y, B (lam x) y = B x (lam y))
-    (hsymm : ∀ a : ℤ, ∀ x ∈ 𝒱 a, ∀ y : V, B y x = ((a.negOnePow : ℤ) : R) * B x y)
-    {n : ℤ} {r : ℕ} {x : V} (hx : x ∈ 𝒱 (n - r)) (y : V) :
+    (hadj : LinearMap.IsAdjointPair B B lam lam) {n : ℤ} {r : ℕ}
+    (hsymm : ∀ x ∈ 𝒱 (n - r), ∀ y : V, B y x = (((n - r).negOnePow : ℤ) : R) * B x y)
+    {x : V} (hx : x ∈ 𝒱 (n - r)) (y : V) :
     B ((lam ^ r) y) x = (((n - r).negOnePow : ℤ) : R) * B ((lam ^ r) x) y := by
-  rw [hsymm (n - r) x hx ((lam ^ r) y), apply_pow_left_eq_right hadj]
+  rw [hsymm x hx ((lam ^ r) y), (hadj.pow r)]
 
 /-- **Nondegeneracy on `𝒱 (n - r)`.** If `𝒱` spans `V`, `B` is nondegenerate, `B` pairs `𝒱 a`
 only with `𝒱 (2n - a)`, and `lam ^ r : 𝒱 (n - r) → 𝒱 (n + r)` is bijective, then
@@ -581,46 +540,50 @@ theorem lefschetz_nondegenerate_primitivePiece {R V : Type*} [CommRing R] [AddCo
     (hout : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → 𝒱 j = ⊥) {lam : V →ₗ[R] V}
     (hlam : lam.IsHomogeneous 𝒱 𝒱 2)
     (hHL : ∀ s : ℕ, s ≤ n → Set.BijOn (lam ^ s) (𝒱 ((n : ℤ) - s)) (𝒱 ((n : ℤ) + s)))
-    {B : LinearMap.BilinForm R V} (hadj : ∀ x y, B (lam x) y = B x (lam y))
+    {B : LinearMap.BilinForm R V} (hadj : LinearMap.IsAdjointPair B B lam lam)
     (hB : B.Nondegenerate)
     (hgrad : ∀ a b : ℤ, a + b ≠ 2 * (n : ℤ) → ∀ x ∈ 𝒱 a, ∀ y ∈ 𝒱 b, B x y = 0)
-    {r : ℕ} (hr : r ≤ n) :
+    (r : ℕ) :
     ((B.comp (lam ^ r) LinearMap.id).restrict (primitivePiece 𝒱 lam n r)).Nondegenerate := by
-  set ψ := B.comp (lam ^ r) LinearMap.id
-  have hnondeg := lefschetz_nondegenerate_grade h𝒱top hB hgrad (hHL r hr)
-  have hspan := lefschetz_iSup_lower hout hlam hHL r
-  have hp0 (x : V) (hx : x ∈ primitivePiece 𝒱 lam n r) :
-      x ∈ (primitivePiece 𝒱 lam n (r + 2 * 0)).map (lam ^ 0) := by
-    simpa using hx
-  constructor
-  · intro ⟨x, hx⟩ hxy
-    have hker : 𝒱 ((n : ℤ) - r) ≤ LinearMap.ker (ψ x) := by
-      rw [← hspan]
-      refine iSup_le fun k y hy ↦ ?_
-      rw [LinearMap.mem_ker]
-      cases k with
-      | zero =>
-        have hy' : y ∈ primitivePiece 𝒱 lam n r := by simpa using hy
-        exact hxy ⟨y, hy'⟩
-      | succ k =>
-        exact lefschetz_primitivePiece_orthogonal B hadj (Nat.zero_ne_add_one k) (hp0 x hx) hy
-    exact Subtype.ext (by
-      simpa using congrArg Subtype.val
-        (hnondeg.1 ⟨x, primitivePiece_le _ _ _ _ hx⟩ fun ⟨y, hy⟩ ↦ hker hy))
-  · intro ⟨y, hy⟩ hxy
-    have hker : 𝒱 ((n : ℤ) - r) ≤ LinearMap.ker (ψ.flip y) := by
-      rw [← hspan]
-      refine iSup_le fun k x hx ↦ ?_
-      rw [LinearMap.mem_ker, LinearMap.BilinForm.flip_apply]
-      cases k with
-      | zero =>
-        have hx' : x ∈ primitivePiece 𝒱 lam n r := by simpa using hx
-        exact hxy ⟨x, hx'⟩
-      | succ k =>
-        exact lefschetz_primitivePiece_orthogonal B hadj (Nat.add_one_ne_zero k) hx (hp0 y hy)
-    exact Subtype.ext (by
-      simpa using congrArg Subtype.val
-        (hnondeg.2 ⟨y, primitivePiece_le _ _ _ _ hy⟩ fun ⟨x, hx⟩ ↦ hker hx))
+  by_cases hr : r ≤ n
+  · set ψ := B.comp (lam ^ r) LinearMap.id
+    have hnondeg := lefschetz_nondegenerate_grade h𝒱top hB hgrad (hHL r hr)
+    have hspan := lefschetz_iSup_lower hout hlam hHL r
+    have hp0 (x : V) (hx : x ∈ primitivePiece 𝒱 lam n r) :
+        x ∈ (primitivePiece 𝒱 lam n (r + 2 * 0)).map (lam ^ 0) := by
+      simpa using hx
+    constructor
+    · intro ⟨x, hx⟩ hxy
+      have hker : 𝒱 ((n : ℤ) - r) ≤ LinearMap.ker (ψ x) := by
+        rw [← hspan]
+        refine iSup_le fun k y hy ↦ ?_
+        rw [LinearMap.mem_ker]
+        cases k with
+        | zero =>
+          have hy' : y ∈ primitivePiece 𝒱 lam n r := by simpa using hy
+          exact hxy ⟨y, hy'⟩
+        | succ k =>
+          exact lefschetz_primitivePiece_orthogonal B hadj (Nat.zero_ne_add_one k) (hp0 x hx) hy
+      exact Subtype.ext (by
+        simpa using congrArg Subtype.val
+          (hnondeg.1 ⟨x, primitivePiece_le _ _ _ _ hx⟩ fun ⟨y, hy⟩ ↦ hker hy))
+    · intro ⟨y, hy⟩ hxy
+      have hker : 𝒱 ((n : ℤ) - r) ≤ LinearMap.ker (ψ.flip y) := by
+        rw [← hspan]
+        refine iSup_le fun k x hx ↦ ?_
+        rw [LinearMap.mem_ker, LinearMap.BilinForm.flip_apply]
+        cases k with
+        | zero =>
+          have hx' : x ∈ primitivePiece 𝒱 lam n r := by simpa using hx
+          exact hxy ⟨x, hx'⟩
+        | succ k =>
+          exact lefschetz_primitivePiece_orthogonal B hadj (Nat.add_one_ne_zero k) hx (hp0 y hy)
+      exact Subtype.ext (by
+        simpa using congrArg Subtype.val
+          (hnondeg.2 ⟨y, primitivePiece_le _ _ _ _ hy⟩ fun ⟨x, hx⟩ ↦ hker hx))
+  · have hbot : primitivePiece 𝒱 lam n r = ⊥ :=
+      primitivePiece_eq_bot_of_eq_bot lam (hout _ (Or.inl (by omega)))
+    constructor <;> intro ⟨x, hx⟩ _ <;> exact Subtype.ext (by simp [hbot] at hx; simp [hx])
 
 /-- **Lefschetz pairings `ψ_r(x, y) = B (lam ^ r x) y`.** For any `lam`-adjoint bilinear form `B`:
 1. If `B` is nondegenerate and pairs `𝒱 a` only with `𝒱 (2n - a)` (with `𝒱` spanning `V`), then
@@ -638,7 +601,7 @@ theorem lefschetzPairings {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
     (hlam : lam.IsHomogeneous 𝒱 𝒱 2)
     (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 ((n : ℤ) - r)) (𝒱 ((n : ℤ) + r)))
     (B : LinearMap.BilinForm K V)
-    (hadj : ∀ x y, B (lam x) y = B x (lam y)) (r : ℕ) (hr : r ≤ n) :
+    (hadj : LinearMap.IsAdjointPair B B lam lam) (r : ℕ) (hr : r ≤ n) :
     (B.Nondegenerate →
       (∀ a b : ℤ, a + b ≠ 2 * (n : ℤ) → ∀ x ∈ 𝒱 a, ∀ y ∈ 𝒱 b, B x y = 0) →
       ((B.comp (lam ^ r) LinearMap.id).restrict (𝒱 ((n : ℤ) - r))).Nondegenerate ∧
@@ -649,137 +612,19 @@ theorem lefschetzPairings {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
       ((∀ a : ℤ, ∀ x ∈ 𝒱 a, ∀ y : V, B y x = (-1 : K) ^ a * B x y) →
         ∀ x ∈ 𝒱 ((n : ℤ) - r), ∀ y ∈ 𝒱 ((n : ℤ) - r),
           B ((lam ^ r) y) x = (-1 : K) ^ ((n : ℤ) - r) * B ((lam ^ r) x) y) := by
-  have hneg (a : ℤ) : ((a.negOnePow : ℤ) : K) = (-1 : K) ^ a := by
-    obtain h | h := Int.even_or_odd a
-    · simp [Int.negOnePow_even a h, h.neg_one_zpow]
-    · simp [Int.negOnePow_odd a h, h.neg_one_zpow]
   refine ⟨fun hB hgrad ↦ ⟨lefschetz_nondegenerate_grade h𝒱top hB hgrad (hHL r hr),
-      lefschetz_nondegenerate_primitivePiece h𝒱top hout hlam hHL hadj hB hgrad hr⟩,
+      lefschetz_nondegenerate_primitivePiece h𝒱top hout hlam hHL hadj hB hgrad r⟩,
     fun k l hkl x hx y hy ↦ lefschetz_primitivePiece_orthogonal B hadj hkl hx hy,
     fun hsymm x hx y _ ↦ ?_⟩
-  have hsymm' : ∀ a : ℤ, ∀ x ∈ 𝒱 a, ∀ y : V, B y x = ((a.negOnePow : ℤ) : K) * B x y := by
-    intro a x hx y
-    rw [hneg a]
-    exact hsymm a x hx y
-  rw [← hneg ((n : ℤ) - r)]
-  exact lefschetz_pairing_negOnePow_symm B hadj hsymm' hx y
+  have hsymm' : ∀ x' ∈ 𝒱 ((n : ℤ) - r), ∀ y : V,
+      B y x' = ((((n : ℤ) - r).negOnePow : ℤ) : K) * B x' y := by
+    intro x' hx' y
+    simpa only [Int.cast_negOnePow] using hsymm ((n : ℤ) - r) x' hx' y
+  simpa only [Int.cast_negOnePow] using lefschetz_pairing_negOnePow_symm B hadj hsymm' hx y
 
 end Pairings
 
 /-! ### Transport from an `ℕ`-indexed grading -/
-
-namespace Graded
-
-/-- Extending `ℕ`-indexed families by zero preserves homogeneity of a linear map in any
-nonnegative degree `d`. -/
-@[simp]
-theorem isHomogeneous_extendByZero_iff {R M N : Type*} [Semiring R] [AddCommMonoid M]
-    [AddCommMonoid N] [Module R M] [Module R N] (f : M →ₗ[R] N)
-    (𝒜 : ℕ → Submodule R M) (ℬ : ℕ → Submodule R N) (d : ℕ) :
-    f.IsHomogeneous (extendByZero 𝒜) (extendByZero ℬ) d ↔ f.IsHomogeneous 𝒜 ℬ d := by
-  rw [LinearMap.isHomogeneous_def, LinearMap.isHomogeneous_def]
-  refine ⟨fun hf m x hx ↦ ?_, fun hf j x hx ↦ ?_⟩
-  · have hx' : x ∈ extendByZero 𝒜 (m : ℤ) := by
-      rw [extendByZero_natCast]
-      exact hx
-    have hm := hf (m : ℤ) x hx'
-    rwa [← Nat.cast_add, extendByZero_natCast] at hm
-  · rcases lt_or_ge j 0 with hj | hj
-    · rw [extendByZero_of_neg 𝒜 hj, Submodule.mem_bot] at hx
-      simp [hx]
-    · lift j to ℕ using hj
-      rw [extendByZero_natCast] at hx
-      rw [← Nat.cast_add, extendByZero_natCast]
-      exact hf j x hx
-
-/-- The extension by zero of an `ℕ`-graded family is supported in `[0, 2n]` if and only if the
-original family vanishes above `2n`. -/
-theorem extendByZero_eq_bot_of_lt_zero_or_gt_iff {R V : Type*} [Semiring R] [AddCommMonoid V]
-    [Module R V] (𝒱 : ℕ → Submodule R V) (n : ℕ) :
-    (∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → extendByZero 𝒱 j = ⊥) ↔
-      ∀ j : ℕ, 2 * n < j → 𝒱 j = ⊥ := by
-  refine ⟨fun h j hj ↦ ?_, fun h j hj ↦ ?_⟩
-  · have := h (j : ℤ) (Or.inr (by exact_mod_cast hj))
-    simpa [extendByZero_natCast] using this
-  · rcases lt_or_ge j 0 with hj₀ | hj₀
-    · exact extendByZero_of_neg 𝒱 hj₀
-    · lift j to ℕ using hj₀
-      have hgt : 2 * n < j := by
-        rcases hj with hneg | hgt
-        · exact absurd (Nat.cast_nonneg j) (not_le_of_gt hneg)
-        · exact_mod_cast hgt
-      rw [extendByZero_natCast]
-      exact h j hgt
-
-/-- The hard-Lefschetz bijectivity condition transports equivalently through `extendByZero`. -/
-theorem bijOn_pow_extendByZero_iff {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
-    (𝒱 : ℕ → Submodule R V) (lam : V →ₗ[R] V) (n : ℕ) :
-    (∀ r : ℕ, r ≤ n →
-        Set.BijOn (lam ^ r) (extendByZero 𝒱 ((n : ℤ) - r) : Submodule R V)
-          (extendByZero 𝒱 ((n : ℤ) + r) : Submodule R V)) ↔
-      ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 (n - r)) (𝒱 (n + r)) := by
-  refine forall₂_congr fun r hr ↦ ?_
-  have hsub : (n : ℤ) - r = ((n - r : ℕ) : ℤ) := by omega
-  have hadd : (n : ℤ) + r = ((n + r : ℕ) : ℤ) := by push_cast; ring
-  rw [hsub, hadd, extendByZero_natCast, extendByZero_natCast]
-
-/-- Graded complementarity-vanishing for a bilinear form transports equivalently through
-`extendByZero`. -/
-theorem forall_mem_extendByZero_eq_zero_of_add_ne_iff {R V : Type*} [CommSemiring R]
-    [AddCommMonoid V] [Module R V] (𝒱 : ℕ → Submodule R V) (B : LinearMap.BilinForm R V)
-    (n : ℕ) :
-    (∀ a b : ℤ, a + b ≠ 2 * (n : ℤ) →
-        ∀ x ∈ extendByZero 𝒱 a, ∀ y ∈ extendByZero 𝒱 b, B x y = 0) ↔
-      ∀ a b : ℕ, a + b ≠ 2 * n → ∀ x ∈ 𝒱 a, ∀ y ∈ 𝒱 b, B x y = 0 := by
-  refine ⟨fun h a b hab x hx y hy ↦ ?_, fun h a b hab x hx y hy ↦ ?_⟩
-  · refine h a b (by exact_mod_cast hab) x ?_ y ?_
-    · rwa [extendByZero_natCast]
-    · rwa [extendByZero_natCast]
-  · rcases lt_or_ge a 0 with ha | ha
-    · rw [extendByZero_of_neg 𝒱 ha, Submodule.mem_bot] at hx
-      simp [hx]
-    rcases lt_or_ge b 0 with hb | hb
-    · rw [extendByZero_of_neg 𝒱 hb, Submodule.mem_bot] at hy
-      simp [hy]
-    lift a to ℕ using ha
-    lift b to ℕ using hb
-    rw [extendByZero_natCast] at hx hy
-    exact h a b (by exact_mod_cast hab) x hx y hy
-
-/-- Graded symmetry with `Int.negOnePow` for a bilinear form transports equivalently through
-`extendByZero`. -/
-theorem forall_mem_extendByZero_negOnePow_symm_iff {R V : Type*} [CommRing R] [AddCommGroup V]
-    [Module R V] (𝒱 : ℕ → Submodule R V) (B : LinearMap.BilinForm R V) :
-    (∀ a : ℤ, ∀ x ∈ extendByZero 𝒱 a, ∀ y : V,
-        B y x = ((a.negOnePow : ℤ) : R) * B x y) ↔
-      ∀ a : ℕ, ∀ x ∈ 𝒱 a, ∀ y : V, B y x = (((a : ℤ).negOnePow : ℤ) : R) * B x y := by
-  refine ⟨fun h a x hx y ↦ ?_, fun h a x hx y ↦ ?_⟩
-  · refine h a x ?_ y
-    rwa [extendByZero_natCast]
-  · rcases lt_or_ge a 0 with ha | ha
-    · rw [extendByZero_of_neg 𝒱 ha, Submodule.mem_bot] at hx
-      simp [hx]
-    · lift a to ℕ using ha
-      rw [extendByZero_natCast] at hx
-      exact h a x hx y
-
-/-- Graded symmetry with `(-1 : K) ^ a` for a bilinear form over a field transports equivalently
-through `extendByZero`. -/
-theorem forall_mem_extendByZero_gradedSymm_iff {K V : Type*} [Field K] [AddCommGroup V]
-    [Module K V] (𝒱 : ℕ → Submodule K V) (B : LinearMap.BilinForm K V) :
-    (∀ a : ℤ, ∀ x ∈ extendByZero 𝒱 a, ∀ y : V, B y x = (-1 : K) ^ a * B x y) ↔
-      ∀ a : ℕ, ∀ x ∈ 𝒱 a, ∀ y : V, B y x = (-1 : K) ^ a * B x y := by
-  refine ⟨fun h a x hx y ↦ ?_, fun h a x hx y ↦ ?_⟩
-  · have hx' : x ∈ extendByZero 𝒱 (a : ℤ) := by rwa [extendByZero_natCast]
-    simpa using h a x hx' y
-  · rcases lt_or_ge a 0 with ha | ha
-    · rw [extendByZero_of_neg 𝒱 ha, Submodule.mem_bot] at hx
-      simp [hx]
-    · lift a to ℕ using ha
-      rw [extendByZero_natCast] at hx
-      simpa using h a x hx y
-
-end Graded
 
 section NaturalGrading
 
@@ -821,9 +666,10 @@ theorem lefschetzDecomposition_nat {K V : Type*} [DivisionRing K] [AddCommGroup 
       (finrank K ↥(𝒱 (n - r) ⊓ LinearMap.ker (lam ^ (r + 1))) : ℤ) =
         (finrank K ↥(𝒱 (n - r)) : ℤ) -
           if r + 2 ≤ n then (finrank K ↥(𝒱 (n - (r + 2))) : ℤ) else 0 := by
-  have hout' := (extendByZero_eq_bot_of_lt_zero_or_gt_iff 𝒱 n).mpr hout
+  have hout' : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → extendByZero 𝒱 j = ⊥ := by
+    simpa [Nat.cast_mul] using (extendByZero_eq_bot_of_lt_zero_or_gt_iff 𝒱 (2 * n)).mpr hout
   have hlam' : lam.IsHomogeneous (extendByZero 𝒱) (extendByZero 𝒱) (2 : ℕ) :=
-    (isHomogeneous_extendByZero_iff lam 𝒱 𝒱 2).mpr hlam
+    (LinearMap.isHomogeneous_extendByZero_iff lam 𝒱 𝒱 2).mpr hlam
   have hHL' := (bijOn_pow_extendByZero_iff 𝒱 lam n).mpr hHL
   have hsub : ((n : ℤ) - r) = ((n - r : ℕ) : ℤ) := by omega
   have hadd : ((n : ℤ) + r) = ((n + r : ℕ) : ℤ) := by push_cast; ring
@@ -847,7 +693,7 @@ theorem lefschetzPairings_nat {K V : Type*} [Field K] [AddCommGroup V] [Module K
     (𝒱 : ℕ → Submodule K V) (h𝒱top : ⨆ j : ℕ, 𝒱 j = ⊤) (n : ℕ)
     (hout : ∀ j : ℕ, 2 * n < j → 𝒱 j = ⊥) (lam : V →ₗ[K] V) (hlam : lam.IsHomogeneous 𝒱 𝒱 2)
     (hHL : ∀ r : ℕ, r ≤ n → Set.BijOn (lam ^ r) (𝒱 (n - r)) (𝒱 (n + r)))
-    (B : LinearMap.BilinForm K V) (hadj : ∀ x y, B (lam x) y = B x (lam y))
+    (B : LinearMap.BilinForm K V) (hadj : LinearMap.IsAdjointPair B B lam lam)
     (r : ℕ) (hr : r ≤ n) :
     (B.Nondegenerate →
       (∀ a b : ℕ, a + b ≠ 2 * n → ∀ x ∈ 𝒱 a, ∀ y ∈ 𝒱 b, B x y = 0) →
@@ -862,18 +708,22 @@ theorem lefschetzPairings_nat {K V : Type*} [Field K] [AddCommGroup V] [Module K
         ∀ x ∈ 𝒱 (n - r), ∀ y ∈ 𝒱 (n - r),
           B ((lam ^ r) y) x = (-1 : K) ^ (n - r) * B ((lam ^ r) x) y) := by
   have h𝒱top' : (⨆ j : ℤ, extendByZero 𝒱 j) = ⊤ := by simp [h𝒱top]
-  have hout' := (extendByZero_eq_bot_of_lt_zero_or_gt_iff 𝒱 n).mpr hout
+  have hout' : ∀ j : ℤ, (j < 0 ∨ 2 * (n : ℤ) < j) → extendByZero 𝒱 j = ⊥ := by
+    simpa [Nat.cast_mul] using (extendByZero_eq_bot_of_lt_zero_or_gt_iff 𝒱 (2 * n)).mpr hout
   have hlam' : lam.IsHomogeneous (extendByZero 𝒱) (extendByZero 𝒱) (2 : ℕ) :=
-    (isHomogeneous_extendByZero_iff lam 𝒱 𝒱 2).mpr hlam
+    (LinearMap.isHomogeneous_extendByZero_iff lam 𝒱 𝒱 2).mpr hlam
   have hHL' := (bijOn_pow_extendByZero_iff 𝒱 lam n).mpr hHL
   have h := lefschetzPairings (extendByZero 𝒱) h𝒱top' n hout' lam hlam' hHL' B hadj r hr
   have hsub : ((n : ℤ) - r) = ((n - r : ℕ) : ℤ) := by omega
   refine ⟨fun hB hgrad ↦ ?_, h.2.1, fun hsymm x hx y hy ↦ ?_⟩
-  · have hgrad' := (forall_mem_extendByZero_eq_zero_of_add_ne_iff 𝒱 B n).mpr hgrad
+  · have hgrad' : ∀ a b : ℤ, a + b ≠ 2 * (n : ℤ) →
+        ∀ x ∈ extendByZero 𝒱 a, ∀ y ∈ extendByZero 𝒱 b, B x y = 0 := by
+      simpa [Nat.cast_mul] using
+        (forall_mem_extendByZero_eq_zero_of_add_ne_iff 𝒱 B (2 * n)).mpr hgrad
     have res := h.1 hB hgrad'
     rw [hsub, extendByZero_natCast] at res
     rwa [primitivePiece_extendByZero 𝒱 lam hr] at res
-  · have hsymm' := (forall_mem_extendByZero_gradedSymm_iff 𝒱 B).mpr hsymm
+  · have hsymm' := (forall_mem_extendByZero_neg_one_zpow_symm_iff 𝒱 B).mpr hsymm
     have hx' : x ∈ extendByZero 𝒱 ((n : ℤ) - r) := by rwa [hsub, extendByZero_natCast]
     have hy' : y ∈ extendByZero 𝒱 ((n : ℤ) - r) := by rwa [hsub, extendByZero_natCast]
     have res := h.2.2 hsymm' x hx' y hy'

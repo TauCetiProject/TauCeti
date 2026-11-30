@@ -130,18 +130,23 @@ theorem apply_aeval_apply_eq_apply_aeval_map {R V M₂ : Type*} [CommSemiring R]
   | MX G _ ih =>
     simpa [mul_comm (G.map σ) X, adj] using ih (U' a) y
 
+namespace IsAdjointPair
+
+/-- Powers of an adjoint pair are adjoint. -/
+theorem pow {g : Module.End R M} (h : IsAdjointPair B B f g) (n : ℕ) :
+    IsAdjointPair B B ⇑(f ^ n) ⇑(g ^ n) := by
+  induction n with
+  | zero => simpa using isAdjointPair_one
+  | succ n ih => rw [pow_succ, pow_succ']; exact ih.mul h
+
+end IsAdjointPair
+
 end CommSemiring
 
 variable {R M M₂ : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup M₂]
   [Module R M₂] {B : M →ₗ[R] M →ₗ[R] M₂} {f g : Module.End R M}
 
 namespace IsAdjointPair
-
-/-- Powers of an adjoint pair are adjoint. -/
-theorem pow (h : IsAdjointPair B B f g) (n : ℕ) : IsAdjointPair B B ⇑(f ^ n) ⇑(g ^ n) := by
-  induction n with
-  | zero => simpa using isAdjointPair_one
-  | succ n ih => rw [pow_succ, pow_succ']; exact ih.mul h
 
 /-- Polynomials in an adjoint pair are adjoint. -/
 theorem aeval (h : IsAdjointPair B B f g) (p : R[X]) :
