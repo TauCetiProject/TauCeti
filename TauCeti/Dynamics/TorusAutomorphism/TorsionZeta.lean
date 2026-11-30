@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.NovikovSeries.ExpLog
 public import TauCeti.RingTheory.NovikovSeries.OrbitZeta.FixedPoint
 import TauCeti.Dynamics.PeriodicPts.Finite
 import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.RingTheory.NovikovSeries.Averaging
 
 /-!
 # The orbit zeta function of a linear torus automorphism, refined by torsion labels
@@ -48,7 +49,8 @@ The proof runs through the logarithm.
   of the logarithm at `(c, n)` is `det (1 - Aⁿ) / (n |det (1 - A)|)` for every `c`, and the
   logarithm is `P` times the univariate logarithm `∑ det (1 - Aⁿ) tⁿ / n` at `t = e^(0, 1)`.
 * **Idempotence.** `P` is idempotent, so `exp (P a) = 1 + P (exp a - 1)`
-  (`IsTopologicallyNilpotent.exp_mul_of_isIdempotentElem`).
+  (`IsTopologicallyNilpotent.exp_mul_of_isIdempotentElem`,
+  `TauCeti.NovikovSeries.exp_finsum_single_mul_ofPowerSeries`).
 
 For Arnold's cat map `T` is trivial and `P = 1`. For `A = !![3, 1; 2, 1]`, with `det A = 1` and
 `det (1 - A) = -2`, the group `T` has two elements, and each receives half of every nonconstant
@@ -80,26 +82,6 @@ namespace AddCircle
 
 variable {p : ℝ} {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Torsion labels are constant along the orbits of `x ↦ A • x`. -/
-private theorem torsionLabel_iterate (hp : p ≠ 0) (A : GL ι ℤ) {n : ℕ}
-    (hn : (1 - (A : Matrix ι ι ℤ) ^ n).det ≠ 0) (j : ℕ) {y : ι → AddCircle p}
-    (hy : y ∈ ((1 - (A : Matrix ι ι ℤ) ^ n).smulVecHom (AddCircle p) :
-      (ι → AddCircle p) →+ (ι → AddCircle p)).ker)
-    (hy' : (fun x ↦ A • x)^[j] y ∈ ((1 - (A : Matrix ι ι ℤ) ^ n).smulVecHom (AddCircle p) :
-      (ι → AddCircle p) →+ (ι → AddCircle p)).ker) :
-    Matrix.torsionLabel p (A : Matrix ι ι ℤ) n hn hp ⟨_, hy'⟩ =
-      Matrix.torsionLabel p (A : Matrix ι ι ℤ) n hn hp ⟨y, hy⟩ := by
-  induction j generalizing y with
-  | zero => rfl
-  | succ j ih =>
-    have hAy : A • y ∈ ((1 - (A : Matrix ι ι ℤ) ^ n).smulVecHom (AddCircle p) :
-        (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
-      rw [generalLinearGroup_smul_eq_smulVecHom]
-      exact Matrix.smulVecHom_mem_ker_one_sub_pow _ n hy
-    rw [← Matrix.torsionLabel_smulVecHom _ n hn hp ⟨y, hy⟩]
-    exact (ih hAy hy').trans
-      (congrArg _ (Subtype.ext (generalLinearGroup_smul_eq_smulVecHom p A y)))
-
 /-- The torsion label and the period of a point `y` of period `n > 0` of `x ↦ A • x`. -/
 private def periodicLabel (hp : p ≠ 0) {A : GL ι ℤ}
     (hA : ∀ n, 0 < n → (1 - (A : Matrix ι ι ℤ) ^ n).det ≠ 0)
@@ -107,104 +89,6 @@ private def periodicLabel (hp : p ≠ 0) {A : GL ι ℤ}
     ((ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) × ℤ :=
   (Matrix.torsionLabel p (A : Matrix ι ι ℤ) q.val.1 (hA _ q.property.1) hp
     ⟨q.val.2, (isPeriodicPt_generalLinearGroup_smul_iff p A _).1 q.property.2⟩, q.val.1)
-
-section Coefficients
-
-variable {G : Type*} [AddCommGroup G] {K : Type*} [CommRing K]
-
-/-- Multiplying by `∑_{c ∈ G} k e^(c, 0)` replaces the coefficient at `(c, n)` by `k` times the
-sum of the coefficients at `(c', n)`, `c' ∈ G`. -/
-private theorem coeff_finsum_single_mul [Finite G] (k : K)
-    (a : NovikovSeries K (G × ℤ) ((Int.castAddHom ℝ).comp (AddMonoidHom.snd G ℤ))) (c : G)
-    (n : ℤ) :
-    ((∑ᶠ c' : G, single (c', (0 : ℤ)) k) * a).coeff (c, n) = k * ∑ᶠ c' : G, a.coeff (c', n) := by
-  have := Fintype.ofFinite G
-  rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Finset.sum_mul, coeff_sum,
-    Finset.mul_sum, ← (Equiv.subLeft c).sum_comp]
-  refine Finset.sum_congr rfl fun c' _ ↦ ?_
-  rw [coeff_single_mul, Equiv.subLeft_apply, Prod.neg_mk, Prod.mk_add_mk, neg_zero, zero_add,
-    neg_add_eq_sub, sub_sub_cancel]
-
-/-- The coefficients of the image of a power series at `t = e^(0, 1)`, summed over the classes
-`c' ∈ G`, are its coefficients. -/
-private theorem finsum_coeff_ofPowerSeries (f : K⟦X⟧) (n : ℕ) :
-    ∑ᶠ c' : G, (ofPowerSeries (N := (Int.castAddHom ℝ).comp (AddMonoidHom.snd G ℤ))
-      ((0 : G), (1 : ℤ)) (by simp) f).coeff (c', (n : ℤ)) = PowerSeries.coeff n f := by
-  refine (finsum_eq_single _ 0 fun c' hc' ↦ coeff_ofPowerSeries_of_forall_nsmul_ne _
-    (fun m (hm : m • ((0 : G), (1 : ℤ)) = (c', (n : ℤ))) ↦ hc' ?_) f).trans ?_
-  · have := congrArg Prod.fst hm
-    simp only [Prod.smul_fst, smul_zero] at this
-    exact this.symm
-  convert coeff_ofPowerSeries_nsmul (N := (Int.castAddHom ℝ).comp (AddMonoidHom.snd G ℤ))
-    (γ := ((0 : G), (1 : ℤ))) (by simp) f n using 2
-  simp
-
-/-- The image of a power series at `t = e^(0, 1)` has no coefficients in negative periods. -/
-private theorem coeff_ofPowerSeries_of_neg (f : K⟦X⟧) (c : G) {n : ℤ} (hn : n < 0) :
-    (ofPowerSeries (N := (Int.castAddHom ℝ).comp (AddMonoidHom.snd G ℤ))
-      ((0 : G), (1 : ℤ)) (by simp) f).coeff (c, n) = 0 :=
-  coeff_ofPowerSeries_of_forall_nsmul_ne _ (fun m (hm : m • ((0 : G), (1 : ℤ)) = (c, n)) ↦ by
-    have := congrArg Prod.snd hm
-    simp only [Prod.smul_snd, nsmul_eq_mul, mul_one] at this
-    omega) f
-
-/-- The square of `∑_{c ∈ G} k e^(c, 0)` is `∑_{c ∈ G} |G| k² e^(c, 0)`. -/
-private theorem finsum_single_mul_self [Finite G] (k : K) :
-    (∑ᶠ c : G, single (c, (0 : ℤ)) k :
-        NovikovSeries K (G × ℤ) ((Int.castAddHom ℝ).comp (AddMonoidHom.snd G ℤ))) *
-      ∑ᶠ c : G, single (c, (0 : ℤ)) k = ∑ᶠ c : G, single (c, (0 : ℤ)) (Nat.card G • (k * k)) := by
-  have := Fintype.ofFinite G
-  simp only [finsum_eq_sum_of_fintype, Finset.sum_mul_sum, single_mul_single, Prod.mk_add_mk,
-    add_zero, Nat.card_eq_fintype_card]
-  -- Each translate `∑_c e^(c + c', 0)` of the averaging element is the averaging element.
-  have h (c' : G) : ∑ c : G, (single (c + c', (0 : ℤ)) (k * k) :
-      NovikovSeries K (G × ℤ) ((Int.castAddHom ℝ).comp (AddMonoidHom.snd G ℤ))) =
-      ∑ c : G, single (c, 0) (k * k) :=
-    Fintype.sum_equiv (Equiv.addRight c') _ _ fun _ ↦ rfl
-  rw [Finset.sum_comm]
-  simp only [h, Finset.sum_const, Finset.card_univ, Finset.smul_sum, smul_single]
-
-/-- **The exponential of an averaged power series.** For `P = ∑_{c ∈ G} |G|⁻¹ e^(c, 0)` and a power
-series `f` without constant term, `exp (P f(e^(0, 1))) = 1 + P (exp f (e^(0, 1)) - 1)`: `P` is an
-idempotent of the nonnegative subring and `f(e^(0, 1))` lies in its positive ideal. -/
-private theorem exp_finsum_single_mul_ofPowerSeries [Finite G] [Algebra ℚ K] {f : K⟦X⟧}
-    (hf : PowerSeries.constantCoeff f = 0) :
-    NormedSpace.exp ((∑ᶠ c : G, single (c, (0 : ℤ)) (algebraMap ℚ K (Nat.card G : ℚ)⁻¹)) *
-      ofPowerSeries (N := (Int.castAddHom ℝ).comp (AddMonoidHom.snd G ℤ))
-        ((0 : G), (1 : ℤ)) (by simp) f) =
-      1 + (∑ᶠ c : G, single (c, (0 : ℤ)) (algebraMap ℚ K (Nat.card G : ℚ)⁻¹)) *
-        (ofPowerSeries ((0 : G), (1 : ℤ)) (by simp) ((PowerSeries.exp K).subst f) - 1) := by
-  have := Fintype.ofFinite G
-  have hG : (Nat.card G : ℚ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
-  -- The averaging element is an idempotent of the nonnegative subring.
-  have hP : (∑ᶠ c : G, single (c, (0 : ℤ)) (algebraMap ℚ K (Nat.card G : ℚ)⁻¹) :
-      NovikovSeries K (G × ℤ) ((Int.castAddHom ℝ).comp (AddMonoidHom.snd G ℤ))) *
-      ∑ᶠ c : G, single (c, (0 : ℤ)) (algebraMap ℚ K (Nat.card G : ℚ)⁻¹) =
-      ∑ᶠ c : G, single (c, (0 : ℤ)) (algebraMap ℚ K (Nat.card G : ℚ)⁻¹) := by
-    rw [finsum_single_mul_self]
-    refine finsum_congr fun c ↦ congrArg _ ?_
-    rw [nsmul_eq_mul, ← map_natCast (algebraMap ℚ K), ← _root_.map_mul, ← _root_.map_mul]
-    congr 1
-    field_simp
-  have hPmem : (∑ᶠ c : G, single (c, (0 : ℤ)) (algebraMap ℚ K (Nat.card G : ℚ)⁻¹) :
-      NovikovSeries K (G × ℤ) ((Int.castAddHom ℝ).comp (AddMonoidHom.snd G ℤ))) ∈
-      nonnegSubring K _ := by
-    rw [finsum_eq_sum_of_fintype]
-    exact Subring.sum_mem _ fun c _ ↦ single_mem_nonnegSubring (by simp) _
-  -- The image of `f` lies in the positive ideal, since `f` has no constant term.
-  have hLmem := ofPowerSeries_mem_nonnegSubring
-    (N := (Int.castAddHom ℝ).comp (AddMonoidHom.snd G ℤ)) (γ := ((0 : G), (1 : ℤ))) (by simp) f
-  have hLpos : (⟨_, hLmem⟩ : nonnegSubring K _) ∈ posIdeal K _ := mem_posIdeal.2 fun h hh ↦
-    mem_periodFiltration.1 (ofPowerSeries_mem_periodFiltration
-      (N := (Int.castAddHom ℝ).comp (AddMonoidHom.snd G ℤ)) (γ := ((0 : G), (1 : ℤ))) (by simp)
-      (n := 1) (by simpa using PowerSeries.X_dvd_iff.2 hf)) h (hh.trans_lt (by simp))
-  have h := congrArg Subtype.val ((isTopologicallyNilpotent_of_mem_posIdeal' hLpos)
-    |>.exp_mul_of_isIdempotentElem (e := ⟨_, hPmem⟩) (Subtype.ext hP))
-  rw [ofPowerSeries_subst_exp _ hf]
-  simpa only [Subring.coe_mul, coe_exp_nonnegSubring, Subring.coe_add, AddSubgroupClass.coe_sub,
-    Subring.coe_one] using h
-
-end Coefficients
 
 section TorsionZeta
 
@@ -224,6 +108,16 @@ private theorem natAbs_nsmul_sign_mul_div {S D : ℤ} (hD : D ≠ 0) {n : ℕ} (
   field_simp
   push_cast [Nat.cast_natAbs]
   ring
+
+include hA in
+/-- The group `ℤⁱ / (1 - A) ℤⁱ` of torsion labels is finite, since `det (1 - A) ≠ 0`. The labels
+take values in the quotient by the additive subgroup underlying the submodule `(1 - A) ℤⁱ`, and the
+quotient by a submodule is by definition the quotient by its underlying additive subgroup, so
+`Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero` applies as stated. -/
+private theorem finite_torsionClasses :
+    Finite ((ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :=
+  Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero
+    (Matrix.det_one_sub_ne_zero_of_pow (hA 1 one_pos))
 
 /-- **Equidistribution in the fixed-point sum.** The points of period `n > 0`, each contributing
 `sgn det (1 - Aⁿ) / n` at its torsion label and period, contribute
@@ -299,10 +193,7 @@ private theorem orbitLog_torsionLabel_eq :
       (∑ᶠ c, single (c, 0) (algebraMap ℚ K ((1 - (A : Matrix ι ι ℤ)).det.natAbs : ℚ)⁻¹)) *
         ofPowerSeries (0, 1) (by simp)
           (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ((1 - (A : Matrix ι ι ℤ) ^ n).det : K)) := by
-  -- The group of torsion labels is the cokernel of `1 - A`, a finite group.
-  have : Finite ((ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :=
-    Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero
-      (Matrix.det_one_sub_ne_zero_of_pow (hA 1 one_pos))
+  have := finite_torsionClasses hA
   have hx : Injective x :=
     injective_of_existsUnique_iterate (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep
   have hfin : Tendsto (fun i ↦ (d i : ℝ)) cofinite atTop :=
@@ -321,9 +212,15 @@ private theorem orbitLog_torsionLabel_eq :
   · -- The `(k + 1)`-fold iterate of the orbit of `x i`, read at `A^j x i`, has label
     -- `(k + 1) • (τ_(d i) (x i), d i)`.
     have hx0 := (isPeriodicPt_generalLinearGroup_smul_iff p A _).1 (hxd i)
-    refine Prod.ext ((torsionLabel_iterate hp A (hA _ h.1) j
-      (Matrix.ker_smulVecHom_one_sub_pow_le_mul _ (d i) (k + 1) hx0) _).trans
-        (Matrix.torsionLabel_mul _ (d i) (k + 1) _ hp ⟨x i, hx0⟩)) ?_
+    have hx0' := Matrix.ker_smulVecHom_one_sub_pow_le_mul _ (d i) (k + 1) hx0
+    -- The iterates of `x ↦ A • x` are those of the map of the torus induced by `A`.
+    have hit : (fun y ↦ A • y)^[j] (x i) =
+        ((A : Matrix ι ι ℤ).smulVecHom (AddCircle p))^[j] (x i) := by
+      rw [funext (generalLinearGroup_smul_eq_smulVecHom p A)]
+    refine Prod.ext ((congrArg _ (Subtype.ext hit)).trans
+      ((Matrix.torsionLabel_iterate_smulVecHom _ _ (hA _ h.1) hp j hx0'
+        (hit ▸ (isPeriodicPt_generalLinearGroup_smul_iff p A _).1 h.2)).trans
+        (Matrix.torsionLabel_mul _ (d i) (k + 1) _ hp ⟨x i, hx0⟩))) ?_
     simp [periodicLabel, mul_comm]
   ext ⟨c, n⟩
   rw [coeff_eq_finsum_of_hasSum hs, coeff_finsum_single_mul]
@@ -339,9 +236,10 @@ private theorem orbitLog_torsionLabel_eq :
     rw [finsum_eq_zero_of_forall_eq_zero fun q ↦ coeff_single_of_ne
       (fun h ↦ by have := congrArg Prod.snd h; simp [periodicLabel] at this; omega) _]
     rcases hn.lt_or_eq with hn | rfl
-    · simp [coeff_ofPowerSeries_of_neg _ _ hn]
-    · rw [show ((0 : ℤ)) = ((0 : ℕ) : ℤ) from rfl, finsum_coeff_ofPowerSeries,
-        PowerSeries.coeff_mk, Nat.cast_zero, inv_zero, zero_smul, mul_zero]
+    · rw [finsum_eq_zero_of_forall_eq_zero fun c' ↦
+        coeff_ofPowerSeries_of_neg _ (by simpa using hn) _, mul_zero]
+    · rw [← Nat.cast_zero (R := ℤ), finsum_coeff_ofPowerSeries]
+      simp
 
 include hmin hrep in
 /-- **The orbit zeta function of a linear torus automorphism, refined by torsion labels.** Let
@@ -362,10 +260,9 @@ theorem orbitZeta_torsionLabel_eq :
       1 + (∑ᶠ c, single (c, 0) (algebraMap ℚ K ((1 - (A : Matrix ι ι ℤ)).det.natAbs : ℚ)⁻¹)) *
         (ofPowerSeries (0, 1) (by simp) ((PowerSeries.exp K).subst
           (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ((1 - (A : Matrix ι ι ℤ) ^ n).det : K))) - 1) := by
-  -- The group of torsion labels is the cokernel of `1 - A`, a finite group.
-  have : Finite ((ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :=
-    Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero
-      (Matrix.det_one_sub_ne_zero_of_pow (hA 1 one_pos))
+  have := finite_torsionClasses hA
+  -- `|T| = |det (1 - A)|`; as in `finite_torsionClasses`, the quotient by the submodule
+  -- `(1 - A) ℤⁱ` is by definition the quotient by its underlying additive subgroup.
   have hcard :
       Nat.card ((ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) =
         (1 - (A : Matrix ι ι ℤ)).det.natAbs :=
@@ -389,16 +286,11 @@ theorem coeff_orbitZeta_torsionLabel
         PowerSeries.coeff n ((PowerSeries.exp K).subst
           (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ • ((1 - (A : Matrix ι ι ℤ) ^ n).det : K))) := by
   classical
-  -- The group of torsion labels is the cokernel of `1 - A`, a finite group.
-  have : Finite ((ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :=
-    Matrix.finite_quotient_range_mulVecLin_of_det_ne_zero
-      (Matrix.det_one_sub_ne_zero_of_pow (hA 1 one_pos))
-  rw [orbitZeta_torsionLabel_eq hp hA K hxd hd hmin hrep, coeff_add, coeff_one,
-    ite_eq_right (by simp [hn.ne']), zero_add, ← _root_.map_one (ofPowerSeries _ _),
-    ← _root_.map_sub, coeff_finsum_single_mul, finsum_coeff_ofPowerSeries, _root_.map_sub,
-    PowerSeries.coeff_one, ite_eq_right hn.ne', sub_zero]
-  -- The remaining goal is the positivity of the period of `e^(0, 1)`.
-  simp
+  have := finite_torsionClasses hA
+  -- Off the constant term, the coefficients of `1 + P (ζ_A (e^(0, 1)) - 1)` are those of
+  -- `P ζ_A (e^(0, 1))`, and `P` averages them over the torsion classes.
+  rw [orbitZeta_torsionLabel_eq hp hA K hxd hd hmin hrep, coeff_add, coeff_finsum_single_mul]
+  simp [coeff_one, hn.ne', finsum_coeff_ofPowerSeries]
 
 end TorsionZeta
 
