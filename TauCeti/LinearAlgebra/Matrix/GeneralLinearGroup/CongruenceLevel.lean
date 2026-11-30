@@ -305,6 +305,12 @@ theorem GL2K1.relIndex_GL2K0_eq_card_units :
   rw [GL2K1.relIndex_GL2K0, MonoidHom.range_eq_top_of_surjective _
     (GL2K0.lowerRight_surjective I), Subgroup.card_top]
 
+/-- The index of `K₁(I)` in `GL₂(A)` is the number of units of `A ⧸ I` times the index of
+`K₀(I)` in `GL₂(A)`. -/
+theorem GL2K1.index_eq_card_units_mul_index_GL2K0 :
+    (GL2K1 I).index = Nat.card (A ⧸ I)ˣ * (GL2K0 I).index := by
+  rw [← GL2K1.relIndex_GL2K0_eq_card_units, Subgroup.relIndex_mul_index (GL2K1.le_GL2K0 I)]
+
 /-! ### Lifting over a quotient of stable range at most one -/
 
 /-- Over a quotient of stable range at most one, every unimodular pair lifts to the bottom

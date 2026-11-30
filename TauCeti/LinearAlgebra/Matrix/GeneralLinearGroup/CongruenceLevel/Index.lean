@@ -48,7 +48,8 @@ theorem GL2K0.index_eq_zero_of_infinite [Infinite (A ⧸ I)] : (GL2K0 I).index =
       exact eq_of_smul_vecCons_one_eq (a := (u : A ⧸ I)) (by simpa only [Units.smul_def] using hu)
   exact Nat.card_eq_zero_of_infinite
 
-private theorem index_GL2K1_eq_zero [Infinite (A ⧸ I)] : (GL2K1 I).index = 0 :=
+/-- If `A ⧸ I` is infinite, `K₁(I)` has infinite index, so its natural-number index is zero. -/
+theorem GL2K1.index_eq_zero_of_infinite [Infinite (A ⧸ I)] : (GL2K1 I).index = 0 :=
   eq_zero_of_zero_dvd
     (GL2K0.index_eq_zero_of_infinite I ▸ Subgroup.index_dvd_of_le (GL2K1.le_GL2K0 I))
 
@@ -68,7 +69,7 @@ theorem GL2K1.index_eq_card :
         (Infinite.of_surjective _ (Quotient.mk_surjective
           (s := MulAction.orbitRel (A ⧸ I)ˣ
             (Module.unimodularSubMulAction (A ⧸ I) (Fin 2 → A ⧸ I)))))
-    rw [index_GL2K1_eq_zero I, Nat.card_eq_zero_of_infinite]
+    rw [GL2K1.index_eq_zero_of_infinite I, Nat.card_eq_zero_of_infinite]
 
 /-- The index of `K₀(I)` is the `Nat.card` of the projective line `ℙ¹(A ⧸ I)`.
 Both sides are zero when `A ⧸ I` is infinite. -/
@@ -91,7 +92,7 @@ theorem GL2K1.finiteIndex_iff : (GL2K1 I).FiniteIndex ↔ Finite (A ⧸ I) := by
     let e := GL2K1.rightCosetEquiv I fun _ ↦ exists_bottomRowMod_eq_of_hasStableRangeLE I h
     exact ⟨fun _ ↦ inferInstance, fun _ ↦ Subgroup.finiteIndex_iff_finite_quotient.mpr
       (Finite.of_equiv _ (e.symm.trans (QuotientGroup.quotientRightRelEquivQuotientLeftRel _)))⟩
-  · rw [Subgroup.finiteIndex_iff, index_GL2K1_eq_zero I]
+  · rw [Subgroup.finiteIndex_iff, GL2K1.index_eq_zero_of_infinite I]
     simp [Infinite.not_finite]
 
 /-- The level `K₀(I)` has finite index exactly when `A ⧸ I` is finite. -/
@@ -114,10 +115,6 @@ theorem GL2K1.index_eq_prod_of_quotientEquivPi {ι : Type*} [Fintype ι]
     Module.card_isUnimodular_pi]
   exact Finset.prod_congr rfl fun i _ ↦ (GL2K1.index_eq_card (J i)).symm
 
-private theorem card_units_mul_index_GL2K0 :
-    Nat.card (A ⧸ I)ˣ * (GL2K0 I).index = (GL2K1 I).index := by
-  rw [← GL2K1.relIndex_GL2K0_eq_card_units, Subgroup.relIndex_mul_index (GL2K1.le_GL2K0 I)]
-
 /-- The index of `K₀(I)` is the product of the factor indices under a finite product decomposition
 of `A ⧸ I`. If the quotient ring is infinite, some factor is infinite and both sides are zero. -/
 theorem GL2K0.index_eq_prod_of_quotientEquivPi {ι : Type*} [Fintype ι]
@@ -131,10 +128,11 @@ theorem GL2K0.index_eq_prod_of_quotientEquivPi {ι : Type*} [Fintype ι]
         Nat.card_pi]
     apply Nat.eq_of_mul_eq_mul_left (Nat.card_pos (α := (A ⧸ I)ˣ))
     calc
-      Nat.card (A ⧸ I)ˣ * (GL2K0 I).index = (GL2K1 I).index := card_units_mul_index_GL2K0 I
+      Nat.card (A ⧸ I)ˣ * (GL2K0 I).index = (GL2K1 I).index :=
+        (GL2K1.index_eq_card_units_mul_index_GL2K0 I).symm
       _ = ∏ i, (GL2K1 (J i)).index := GL2K1.index_eq_prod_of_quotientEquivPi I J e
       _ = Nat.card (A ⧸ I)ˣ * ∏ i, (GL2K0 (J i)).index := by
-        simp only [hu, ← Finset.prod_mul_distrib, card_units_mul_index_GL2K0]
+        simp only [hu, ← Finset.prod_mul_distrib, ← GL2K1.index_eq_card_units_mul_index_GL2K0]
   · have := not_finite_iff_infinite.mp h
     have ⟨i, hi⟩ : ∃ i, Infinite (B i ⧸ J i) := by
       by_contra! hfin

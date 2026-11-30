@@ -25,12 +25,14 @@ Let `A` be a Dedekind domain and `I` an ideal of `A`. Over a Dedekind domain eve
 of `(A ⧸ I)²` is the bottom row modulo `I` of an element of `SL₂(A)`
 (`TauCeti.exists_bottomRowMod_eq_of_isDedekindDomain`): coprime residues lift to coprime elements
 of `A` (`IsCoprime.exists_quotientMk_lifts`), and a coprime pair is the bottom row of a matrix of
-determinant one. So the bottom row modulo `I` identifies the right cosets of `K₁(I)` with the
-unimodular rows of `(A ⧸ I)²` and those of `K₀(I)` with the projective line `ℙ¹(A ⧸ I)`
-(`TauCeti.GL2K1.index_eq_card`, `TauCeti.GL2K0.index_eq_card`), as over a local ring.
+determinant one. The coset counts in `CongruenceLevel/Index.lean` apply over any commutative ring.
+For finite quotients they use stable range at most one to count the right cosets of `K₁(I)` by
+unimodular rows and those of `K₀(I)` by points of the projective line `ℙ¹(A ⧸ I)`
+(`TauCeti.GL2K1.index_eq_card`, `TauCeti.GL2K0.index_eq_card`).
 
-When `A` is infinite, with `N = Ideal.absNorm` and the products running over the height-one
-primes `𝔭 ∣ I`, counting unimodular rows and units through the Chinese remainder theorem gives
+The cleared-denominator formulas assume `A` is infinite and take a `Finset` `S` of the height-one
+primes dividing `I`, with `∀ v, v ∈ S ↔ v.asIdeal ∣ I`. With finite residue rings, counting
+unimodular rows and units through the Chinese remainder theorem gives, for `N = Ideal.absNorm`,
 
 * `[GL₂(A) : K₁(I)] = N I ^ 2 · ∏_{𝔭 ∣ I} (1 - N 𝔭 ^ (-2))`, Jordan's totient `J₂(I)`, and
 * `[GL₂(A) : K₀(I)] = N I · ∏_{𝔭 ∣ I} (1 + (N 𝔭)⁻¹) = #ℙ¹(A ⧸ I)`,
@@ -38,11 +40,11 @@ primes `𝔭 ∣ I`, counting unimodular rows and units through the Chinese rema
 since `[K₀(I) : K₁(I)] = #(A ⧸ I)ˣ = N I · ∏_{𝔭 ∣ I} (1 - (N 𝔭)⁻¹)`. For `A = ℤ` and `I = (N)` these
 are the classical indices `N ∏_{p ∣ N} (1 + 1/p)` of `Γ₀(N)` and `N² ∏_{p ∣ N} (1 - 1/p²)` of
 `Γ₁(N)`; for the ring of integers of an imaginary quadratic field they are the indices of the
-Bianchi congruence subgroups `Γ₀(𝔫)` and `Γ₁(𝔫)` of `GL₂(𝓞_K)`. As in
-`Ideal.card_units_quotient_mul_prod_absNorm`, the set of primes dividing `I` is passed as a
-`Finset` `S` with `∀ v, v ∈ S ↔ v.asIdeal ∣ I`. When `A ⧸ I` is infinite both sides vanish:
-`N I = 0`, and the points `(1 : t)` of `ℙ¹(A ⧸ I)` for `t : A ⧸ I` are distinct, so the indices
-are `0`.
+Bianchi congruence subgroups `Γ₀(𝔫)` and `Γ₁(𝔫)` of `GL₂(𝓞_K)`. When `A ⧸ I` is infinite,
+the norm and both natural-number indices are zero.
+
+The integral prime-power and semifield formulas for the index of `K₀(I)` take their prime
+factors directly from `(factors I).toFinset`.
 
 ## Main results
 
@@ -55,7 +57,7 @@ are `0`.
 * `TauCeti.GL2K0.index_eq_prod_absNorm_pow_mul`: at a nonzero finite-index level, a prime power
   `Pᵉ` exactly dividing the level contributes `N(P)^(e-1) (N(P)+1)`.
 * `TauCeti.GL2K0.index_eq_absNorm_mul_prod`: `[GL₂(A) : K₀(I)] = N I · ∏_{𝔭 ∣ I} (1 + (N 𝔭)⁻¹)`
-  in any semifield of characteristic zero.
+  in any semifield of characteristic zero, for `I ≠ 0` or infinite `A ⧸ I`.
 
 ## References
 
@@ -103,9 +105,7 @@ theorem GL2K1.index_mul_prod_absNorm_sq (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I
       absNorm I ^ 2 * ∏ v ∈ S, (absNorm v.asIdeal ^ 2 - 1) := by
   rcases finite_or_infinite (A ⧸ I) with hI | hI
   swap
-  · rw [← Subgroup.relIndex_mul_index (GL2K1.le_GL2K0 I), GL2K0.index_eq_zero_of_infinite,
-      absNorm_eq_natCard, Nat.card_eq_zero_of_infinite]
-    simp
+  · simp [GL2K1.index_eq_zero_of_infinite, absNorm_eq_natCard]
   rw [GL2K1.index_eq_card I]
   simpa only [Fintype.card_fin] using
     Ideal.card_isUnimodular_quotient_mul_prod_absNorm_pow I hS (Fin 2)
@@ -124,7 +124,7 @@ theorem GL2K0.index_mul_prod_absNorm (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
   -- `[GL₂(A) : K₁(I)] = #(A ⧸ I)ˣ · [GL₂(A) : K₀(I)]`; divide the count for `K₁(I)` by the
   -- totient `#(A ⧸ I)ˣ · ∏ N 𝔭 = N I · ∏ (N 𝔭 - 1)`, which is nonzero.
   have h1 := GL2K1.index_mul_prod_absNorm_sq I hS
-  rw [← Subgroup.relIndex_mul_index (GL2K1.le_GL2K0 I), GL2K1.relIndex_GL2K0_eq_card_units] at h1
+  rw [GL2K1.index_eq_card_units_mul_index_GL2K0] at h1
   have hN : absNorm I ≠ 0 := (absNorm_ne_zero_iff I).mpr ‹_›
   have hNv (v) (hv : v ∈ S) : 2 ≤ absNorm v.asIdeal := by
     have h0 := ne_zero_of_dvd_ne_zero hN (map_dvd absNorm ((hS v).mp hv))
