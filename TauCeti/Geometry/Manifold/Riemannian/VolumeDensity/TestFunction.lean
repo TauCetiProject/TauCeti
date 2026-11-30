@@ -12,9 +12,17 @@ import TauCeti.Topology.Algebra.Support
 /-!
 # Transporting test functions through a partial diffeomorphism
 
-Dividing a compactly supported smooth function by the Riemannian Jacobian and
-extending by zero yields a test function on the target. Its integral against any vector-valued
-function is the integral in the original coordinates. The integrand may be arbitrary.
+Let `a` be a compactly supported coordinate function, smooth on the source of a partial
+diffeomorphism `Φ`, whose topological support lies inside `Φ.source`. Dividing `a` by the
+Riemannian Jacobian, transporting it along `Φ` and extending by zero yields a test function on
+the manifold. The support condition is what makes the zero extension smooth. The integral of
+this test function against any vector-valued function is the integral in the original
+coordinates. The integrand may be arbitrary.
+
+This is the local step that turns coordinate kernels in a chart, such as one given by ordered
+products of exponentials, into test functions on a Lie group. It is intended for the
+Dixmier–Malliavin factorization of smooth vectors, whose operators integrate against such
+test functions.
 
 ## References
 
