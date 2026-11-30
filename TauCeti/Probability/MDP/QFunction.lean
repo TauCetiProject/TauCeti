@@ -15,21 +15,29 @@ A bounded Q-function is an element `q` of `BoundedFn (S × A)`: a bounded value 
 action. For a nonempty action space, `MDP.maxQ q s = ⨆ b, q (s, b)` is the supremum of `q` over
 the actions at the state `s`, and the **Q-Bellman operator**
 `M.qBellman γ q (s, a) = M.reward s a + γ * M.expect (maxQ q) s a` is the one-step lookahead of
-`maxQ q`. The **optimal Q-function** `M.optimalQ γ` is the limit of the iterates of the Q-Bellman
-operator from `0`.
+`maxQ q`. The **optimal Q-function** `M.optimalQ γ` is the `limUnder` of the iterates of the
+Q-Bellman operator from `0`. This definition is total: it has a value for every state space and
+every `γ`, and this value is a junk value when the iterates do not converge.
+
+The convergence, contraction and optimality results are for a countable state space with
+measurable singletons and `γ < 1`. With these hypotheses the iterates converge.
 
 For finitely many actions, the Q-Bellman operator and the Bellman optimality operator
-`MDP.bellman` are related by `maxQ (M.qBellman γ q) = M.bellman γ (maxQ q)`. For `γ < 1` this
-identity transports the Bellman optimality equation to Q-functions: the optimal Q-function is the
-one-step lookahead of the optimal value, and the optimal value is its maximum over the actions.
+`MDP.bellman` are related by `maxQ (M.qBellman γ q) = M.bellman γ (maxQ q)`. For a countable state
+space with measurable singletons and `γ < 1`, this identity transports the Bellman optimality
+equation to Q-functions: the optimal Q-function is the one-step lookahead of the optimal value,
+and the optimal value is its maximum over the actions.
 
 ## Main results
+
+The results on the contraction and on `MDP.optimalQ` are for a countable state space with
+measurable singletons. The last four also need finitely many actions.
 
 * `MDP.norm_maxQ_le`, `MDP.lipschitzWith_maxQ`: `maxQ` does not increase the sup norm and is
   `1`-Lipschitz.
 * `MDP.maxQ_qBellman`: `maxQ (M.qBellman γ q) = M.bellman γ (maxQ q)`.
-* `MDP.contractingWith_qBellman`: for `γ < 1` the Q-Bellman operator is a `γ`-contraction of
-  `BoundedFn (S × A)`.
+* `MDP.contractingWith_qBellman`: for a countable state space with measurable singletons and
+  `γ < 1`, the Q-Bellman operator is a `γ`-contraction of `BoundedFn (S × A)`.
 * `MDP.qBellman_optimalQ`, `MDP.qBellman_eq_self_iff`: for `γ < 1` the optimal Q-function is the
   unique fixed point of the Q-Bellman operator; `MDP.tendsto_iterate_qBellman`: the iterates from
   any bounded Q-function converge to it.
@@ -196,8 +204,11 @@ theorem maxQ_qBellman [Finite A] (γ : ℝ≥0) (q : BoundedFn (S × A)) :
     maxQ (M.qBellman γ q) = M.bellman γ (maxQ q) :=
   lp.ext (funext fun s ↦ by simp only [maxQ_apply, qBellman_apply, bellman_apply])
 
-/-- The optimal Q-function, the limit of the iterates of the Q-Bellman operator from `0`. It is
-meaningful for `γ < 1`. -/
+/-- The optimal Q-function, defined as the `limUnder` of the iterates of the Q-Bellman operator
+from `0`. The definition is total: when the iterates do not converge, its value is a junk value.
+For a countable state space with measurable singletons and `γ < 1`, the iterates converge
+(`MDP.tendsto_iterate_qBellman`) and `optimalQ` is the unique fixed point of the Q-Bellman
+operator (`MDP.qBellman_optimalQ`, `MDP.qBellman_eq_self_iff`). -/
 def optimalQ (γ : ℝ≥0) : BoundedFn (S × A) :=
   limUnder atTop fun k ↦ (M.qBellman γ)^[k] 0
 
