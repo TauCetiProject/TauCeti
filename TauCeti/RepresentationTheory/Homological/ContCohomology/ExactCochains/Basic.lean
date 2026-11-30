@@ -594,7 +594,12 @@ omit [IsTopologicalGroup G] in
 continuously on the middle term: an injection of discrete spaces is an embedding, and every
 set-theoretic section of `B → C` is continuous because `C` is discrete. -/
 theorem topShortExact [ContinuousSMul G B] : S.toShortComplex.TopShortExact :=
-  -- The last term of `toShortComplex` is `C` with its own topology, by unfolding.
+  -- The arguments hold by unfolding `toShortComplex`, `ofDiscreteModuleMap` and
+  -- `ofDiscreteModule`: the objects are `B` and `C` with their own topologies, the maps are
+  -- `S.incl` and `S.proj` on elements, and `X₂.ρ` is the given action
+  -- (`toShortComplex_g_hom_apply`, `toShortComplex_X₂_ρ_apply`). Those rfl lemmas are stated for
+  -- elements of `B` and do not match elements of `S.toShortComplex.X₂` syntactically, so the
+  -- arguments are given as terms.
   haveI : DiscreteTopology S.toShortComplex.X₃ := ‹DiscreteTopology C›
   CategoryTheory.ShortComplex.TopShortExact.of_discreteTopology
     (IsClosedEmbedding.of_continuous_injective_isClosedMap continuous_of_discreteTopology
