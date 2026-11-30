@@ -82,17 +82,18 @@ private theorem exists_intervalIntegrable_dini_comp_mul_exp {f : ℝ → ℂ} {x
   refine h.congr_ae (ae_restrict_of_ae ?_)
   filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with v hv
   have hv' : (v : ℂ) ≠ 0 := ofReal_ne_zero.mpr hv
-  have hne : ((x₀ * Real.exp v - x₀ : ℝ) : ℂ) ≠ 0 := by
-    refine ofReal_ne_zero.mpr (sub_ne_zero.mpr fun h ↦ hv ?_)
-    exact Real.exp_eq_one_iff v |>.mp (by simpa [hx₀.ne'] using h)
+  have hE1 : (Real.exp v : ℂ) - 1 ≠ 0 := by
+    rw [sub_ne_zero, ← ofReal_one, Ne, ofReal_inj, Real.exp_eq_one_iff]
+    exact hv
+  have hx₀' : (x₀ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx₀.ne'
   simp only [ψ, dslope_of_ne _ hv, slope_def_field, sub_zero, Real.exp_zero,
     Real.exp_neg, abs_of_pos (mul_pos hx₀ (Real.exp_pos v)), Complex.real_smul]
   have hE : (Real.exp v : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.exp_pos v).ne'
   set E := Real.exp v
-  push_cast at hne ⊢
+  push_cast
+  rw [show (x₀ : ℂ) * E - x₀ = x₀ * (E - 1) by ring]
   field_simp
-  linear_combination (f (x₀ * E) - f x₀) * mul_inv_cancel₀ (a := (E : ℂ) * x₀ - x₀)
-    (by rwa [mul_comm])
+  ring
 
 /-- **Principal-value Mellin inversion at a Dini point.** Let `f : ℝ → ℂ` be Mellin convergent on
 the line `Re s = σ`, and let `x₀ > 0` and `δ ≠ 0` with `t ↦ (f(t) - f(x₀))/(t - x₀)` integrable
