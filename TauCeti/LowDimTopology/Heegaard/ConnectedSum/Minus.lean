@@ -390,26 +390,11 @@ theorem minusDifferential_sumCircleTimesSphere_comp_self_eq_zero_iff :
     (H.sumCircleTimesSphere r₀).minusDifferential (sumCircleTimesSphereEuler χ r₀) ∘ₗ
         (H.sumCircleTimesSphere r₀).minusDifferential (sumCircleTimesSphereEuler χ r₀) = 0 ↔
       H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0 := by
-  have hd := H.addBasepointChainProdEquiv_comp_minusDifferential_sumCircleTimesSphere (χ := χ) r₀
-  -- Conjugating by the splitting turns the square of the minus differential of the connected sum
-  -- into the product of two copies of the square of the original one.
-  have key : (H.addBasepointChainProdEquiv r₀).toLinearMap ∘ₗ
-      ((H.sumCircleTimesSphere r₀).minusDifferential (sumCircleTimesSphereEuler χ r₀) ∘ₗ
-        (H.sumCircleTimesSphere r₀).minusDifferential (sumCircleTimesSphereEuler χ r₀)) =
-      ((H.minusDifferential χ ∘ₗ H.minusDifferential χ).prodMap
-        (H.minusDifferential χ ∘ₗ H.minusDifferential χ)) ∘ₗ
-          (H.addBasepointChainProdEquiv r₀).toLinearMap := by
-    rw [← LinearMap.comp_assoc, hd, LinearMap.comp_assoc, hd, ← LinearMap.comp_assoc,
-      LinearMap.prodMap_comp]
-  constructor
-  · intro h
-    refine LinearMap.ext fun c => ?_
-    have := congrArg Prod.fst
-      (LinearMap.congr_fun key ((H.addBasepointChainProdEquiv r₀).symm (c, 0)))
-    simpa [h] using this.symm
-  · intro h
-    refine LinearMap.ext fun c => (H.addBasepointChainProdEquiv r₀).injective ?_
-    simpa [h] using LinearMap.congr_fun key c
+  rw [← (H.addBasepointChainProdEquiv r₀).comp_self_eq_zero_iff_of_comp_eq
+    (H.addBasepointChainProdEquiv_comp_minusDifferential_sumCircleTimesSphere (χ := χ) r₀),
+    LinearMap.prodMap_comp]
+  refine ⟨fun h => ?_, fun h => by rw [h, LinearMap.prodMap_zero]⟩
+  exact LinearMap.ext fun c => by simpa using congrArg Prod.fst (LinearMap.congr_fun h (c, 0))
 
 end Coefficient
 
