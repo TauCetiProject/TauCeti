@@ -47,10 +47,6 @@ private theorem one_div_two_add_self :
   rw [← AddCircle.coe_add, AddCircle.coe_eq_zero_iff]
   exact ⟨1, by norm_num⟩
 
-private theorem toRatAddCircle_two_one :
-    ZMod.toRatAddCircle 2 (1 : ZMod 2) = ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
-  simpa using ZMod.toRatAddCircle_natCast 2 1
-
 private theorem one_add_one_zmod_two : (1 : ZMod 2) + 1 = 0 := by
   -- Writing the sum as a natural cast exposes the defining modulus of `ZMod 2`.
   change ((2 : ℕ) : ZMod 2) = 0
@@ -103,7 +99,6 @@ private noncomputable def dyadicUOneIsometryOfGenerators (A : FiniteQuadraticMod
   have hu₁₁ : (dyadicU 1).quadratic (1, 1) =
       ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
     norm_num [dyadicU_quadratic]
-    exact toRatAddCircle_two_one
   unfold dyadicU at hu₁₀ hu₀₁ hu₁₁ ⊢
   refine kleinFourIsometryOfGenerators _ _ e ?_ ?_ ?_
   · exact h₁.trans hu₁₀.symm
@@ -121,17 +116,15 @@ private noncomputable def dyadicVOneIsometryOfGenerators (A : FiniteQuadraticMod
   have hv₁₀ : (dyadicV 1).quadratic (1, 0) =
       ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
     norm_num [dyadicV_quadratic]
-    exact toRatAddCircle_two_one
   have hv₀₁ : (dyadicV 1).quadratic (0, 1) =
       ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
     norm_num [dyadicV_quadratic]
-    exact toRatAddCircle_two_one
   have hv₁₁ : (dyadicV 1).quadratic (1, 1) =
       ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
     norm_num [dyadicV_quadratic]
     -- Reduction modulo two identifies the remaining coefficient `3` with `1`.
     rw [show (3 : ZMod 2) = 1 by decide]
-    exact toRatAddCircle_two_one
+    exact ZMod.toRatAddCircle_one 2
   unfold dyadicV at hv₁₀ hv₀₁ hv₁₁ ⊢
   refine kleinFourIsometryOfGenerators _ _ e ?_ ?_ ?_
   · exact h₁.trans hv₁₀.symm

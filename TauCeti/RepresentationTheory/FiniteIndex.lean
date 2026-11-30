@@ -38,6 +38,8 @@ form is behind the normalization of the transfer in group homology.
 * `Rep.coinvariantsMk_coindToInd_unit`: in the `G`-coinvariants of `Ind_S^G(Res_S A)`, the
   unit `A ⟶ Ind_S^G(Res_S A)` sends `a` to the class of `1 ⊗ ∑_{q ∈ G ⧸ S} q⁻¹ • a`, the relative
   transfer `Representation.relTransfer`.
+* `Representation.indCoindEquiv`: for a finite-index subgroup, `Rep.indToCoind` as an equivalence
+  of representations `ind S.subtype ρ ≃ coind S.subtype ρ`, with no universe constraint.
 
 ## References
 
@@ -118,6 +120,43 @@ theorem indToCoind_mk {k : Type u} {G : Type v} [CommRing k] [Group G] {S : Subg
 end Generators
 
 end TauCeti
+
+namespace Representation
+
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V] {S : Subgroup G}
+  [DecidableRel (QuotientGroup.rightRel S)] [S.FiniteIndex]
+
+/-- **Induction is coinduction for a finite-index subgroup**, as representations: Mathlib's map
+`Rep.indToCoind` from the tensor model `ind S.subtype ρ` to the function model
+`coind S.subtype ρ`, with inverse `Rep.coindToInd`. Unlike `Rep.indCoindIso`, this places no
+universe constraint on `V`. -/
+noncomputable def indCoindEquiv (ρ : Representation k S V) :
+    Equiv (ind S.subtype ρ) (coind S.subtype ρ) :=
+  .mk (LinearEquiv.ofLinearMap (_root_.Rep.of ρ).indToCoind (_root_.Rep.of ρ).coindToInd
+    (_root_.Rep.coindToInd_indToCoind _) (_root_.Rep.indToCoind_coindToInd _)) fun g ↦ by
+      refine IndV.hom_ext _ _ fun w ↦ LinearMap.ext fun v ↦ Subtype.ext (funext fun x ↦ ?_)
+      -- Evaluate only the outer compositions: `simp` would also unfold the reducible `IndV.mk`.
+      rw [LinearMap.comp_apply, LinearMap.comp_apply]
+      conv_rhs => rw [LinearMap.comp_apply, LinearMap.comp_apply]
+      -- On a generator `⟦w ⊗ v⟧` both sides are `Rep.indToCoindAux` (`TauCeti.indToCoind_mk`);
+      -- the right-hand side is the function model evaluated at `x * g`.
+      rw [LinearEquiv.coe_coe, LinearEquiv.coe_ofLinearMap, ind_mk, TauCeti.indToCoind_mk]
+      exact (_root_.Rep.indToCoindAux_fst_mul_inv (A := _root_.Rep.of ρ) w g x v).trans
+        (congrFun (TauCeti.indToCoind_mk (A := _root_.Rep.of ρ) w v) (x * g)).symm
+
+/-- `indCoindEquiv` is Mathlib's comparison map `Rep.indToCoind`. -/
+@[simp]
+theorem indCoindEquiv_apply (ρ : Representation k S V) (x : IndV S.subtype ρ) :
+    indCoindEquiv ρ x = (_root_.Rep.of ρ).indToCoind x :=
+  (rfl)
+
+/-- The inverse of `indCoindEquiv` is Mathlib's map `Rep.coindToInd`. -/
+@[simp]
+theorem indCoindEquiv_symm_apply (ρ : Representation k S V) (F : coindV S.subtype ρ) :
+    (indCoindEquiv ρ).symm F = (_root_.Rep.of ρ).coindToInd F :=
+  (rfl)
+
+end Representation
 
 namespace TauCeti.Rep
 
