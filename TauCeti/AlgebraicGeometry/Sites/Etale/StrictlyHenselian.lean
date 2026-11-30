@@ -89,7 +89,7 @@ variable [Etale j]
 
 /-- An étale neighbourhood of `p` receives a unique map from `j` through the residue-field
 point. -/
-private theorem existsUnique_map_localClosedPointCompFiber (U : Y.Etale)
+theorem existsUnique_map_localClosedPointCompFiber (U : Y.Etale)
     (s : (pointSmallEtale p).fiber.obj U) :
     ∃! g : Etale.mk j ⟶ U,
       (pointSmallEtale p).fiber.map g (localClosedPointCompFiber R j hp) = s := by
@@ -107,8 +107,9 @@ noncomputable def localClosedPointCompSheafFiberIso :
       (pointSmallEtale p).sheafFiber :=
   sheafSectionsNatIsoEvaluation _ _ ≪≫
     Functor.isoWhiskerLeft (sheafToPresheaf _ _)
-      ((pointSmallEtale p).presheafFiberIsoOfExistsUnique A (localClosedPointCompFiber R j hp)
-        (existsUnique_map_localClosedPointCompFiber R j hp)) ≪≫
+      ((pointSmallEtale p).presheafFiberIsoOfIsInitial A (localClosedPointCompFiber R j hp)
+        (Functor.Elements.isInitialOfExistsUnique _
+          (existsUnique_map_localClosedPointCompFiber R j hp))) ≪≫
       (pointSmallEtale p).sheafToPresheafCompPresheafFiberIso
 
 /-- The comparison from sections over an étale neighbourhood to the stalk takes the germ at
@@ -122,7 +123,7 @@ theorem localClosedPointCompSheafFiberIso_hom_app (F : Sheaf (smallEtaleTopology
         (pointSmallEtale p).sheafToPresheafCompPresheafFiberIso.hom.app F := by
   simp only [localClosedPointCompSheafFiberIso, Iso.trans_hom, NatTrans.comp_app,
     Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
-    GrothendieckTopology.Point.presheafFiberIsoOfExistsUnique_hom_app]
+    GrothendieckTopology.Point.presheafFiberIsoOfIsInitial_hom_app]
   rfl
 
 end EtaleNeighbourhood
@@ -132,14 +133,22 @@ noncomputable def localClosedPointFiber :
     (localClosedPointEtalePoint R).fiber.obj (Etale.mk (𝟙 (Spec R))) :=
   localClosedPointCompFiber R (𝟙 _) (Category.comp_id _)
 
+/-- The fibre element of the identity neighbourhood is the étale-neighbourhood fibre element at
+`j = 𝟙`, transported along `localClosedPointEtalePoint_def`. -/
+theorem localClosedPointFiber_def :
+    localClosedPointEtalePoint_def R ▸ localClosedPointFiber R =
+      localClosedPointCompFiber R (𝟙 _) (Category.comp_id _) :=
+  (rfl)
+
 /-- Over a strictly henselian local ring, the geometric closed-point stalk of a small étale
 presheaf is its value on the entire spectrum. The comparison sends a section to its germ. -/
 @[stacks 03QO]
 noncomputable def localClosedPointPresheafFiberIso :
     (CategoryTheory.evaluation (Spec R).Etaleᵒᵖ A).obj (op (Etale.mk (𝟙 (Spec R)))) ≅
       (localClosedPointEtalePoint R).presheafFiber :=
-  (localClosedPointEtalePoint R).presheafFiberIsoOfExistsUnique A (localClosedPointFiber R)
-    (existsUnique_map_localClosedPointCompFiber R (𝟙 _) (Category.comp_id _))
+  (localClosedPointEtalePoint R).presheafFiberIsoOfIsInitial A (localClosedPointFiber R)
+    (Functor.Elements.isInitialOfExistsUnique _
+      (existsUnique_map_localClosedPointCompFiber R (𝟙 _) (Category.comp_id _)))
 
 /-- The comparison from sections to the stalk takes the germ in the identity neighbourhood. -/
 @[simp]
@@ -147,7 +156,7 @@ theorem localClosedPointPresheafFiberIso_hom_app (P : (Spec R).Etaleᵒᵖ ⥤ A
     (localClosedPointPresheafFiberIso R A).hom.app P =
       (localClosedPointEtalePoint R).toPresheafFiber (Etale.mk (𝟙 (Spec R)))
         (localClosedPointFiber R) P :=
-  GrothendieckTopology.Point.presheafFiberIsoOfExistsUnique_hom_app _ A _ _ P
+  GrothendieckTopology.Point.presheafFiberIsoOfIsInitial_hom_app _ A _ _ P
 
 /-- Global sections on the spectrum of a strictly henselian local ring are naturally
 isomorphic to the geometric closed-point stalk. -/

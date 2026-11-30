@@ -48,18 +48,12 @@ def isLimitSheafSectionsSpecPiSheafFiber :
       (specPiInclusion R i).op ≫ ((R i).localClosedPointCompSheafFiberIso A
         (Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i))) rfl).hom) := by
   let q (i : ι) := Spec.map (CommRingCat.ofHom (Pi.evalRingHom (R ·) i))
-  let c := Fan.mk ((sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).obj
-    (op (Etale.mk (𝟙 _)))) fun i ↦
-      (sheafSections (smallEtaleTopology (Spec (.of (∀ i, R i)))) A).map (specPiInclusion R i).op
-  let d := Fan.mk c.pt fun i ↦
-    c.proj i ≫ ((R i).localClosedPointCompSheafFiberIso A (q i) rfl).hom
   let sections (i : ι) :=
     (sheafSections (smallEtaleTopology (Spec (.of (∀ b, R b)))) A).obj (op (Etale.mk (q i)))
   let stalks (i : ι) := (pointSmallEtale ((R i).localClosedPoint ≫ q i)).sheafFiber (A := A)
   let e : Discrete.functor sections ≅ Discrete.functor stalks :=
     Discrete.natIso fun i ↦ (R i.as).localClosedPointCompSheafFiberIso A (q i.as) rfl
-  refine IsLimit.equivOfNatIsoOfIso e c d ?_ (isLimitSheafSectionsSpecPi R)
-  exact Cone.ext (Iso.refl _)
+  exact (IsLimit.postcomposeHomEquiv e _).symm (isLimitSheafSectionsSpecPi R)
 
 end AlgebraicGeometry.Scheme.Etale
 
