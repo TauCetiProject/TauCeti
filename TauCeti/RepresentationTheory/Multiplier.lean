@@ -24,7 +24,7 @@ satisfy `T(1) = id` and `T(gh) = T(g) T(h)` exactly when `α` is a **multiplier 
 
 * `TauCeti.multiplierAction α g f`: the function `x ↦ α(g, x) f(g⁻¹ • x)`.
 * `TauCeti.IsMultiplierCocycle α`: the normalized cocycle law.
-* `TauCeti.multiplierRepresentation hα`: for a cocycle with values in a commutative semiring `k`,
+* `TauCeti.funMultiplierRepresentation hα`: for a cocycle with values in a commutative semiring `k`,
   the representation of `G` on `X → k` given by the multiplier action.
 * `TauCeti.continuousMultiplierRepresentation hα hαc`: for continuous multipliers `α g` and an
   action by homeomorphisms, the same representation on the continuous functions `C(X, k)`.
@@ -33,10 +33,11 @@ satisfy `T(1) = id` and `T(gh) = T(g) T(h)` exactly when `α` is a **multiplier 
 
 * `TauCeti.multiplierAction_law_iff`: the representation law holds on all functions exactly when
   `α` is a multiplier cocycle; the forward direction takes `f ≡ 1`.
-* `TauCeti.continuous_continuousMultiplierRepresentation`: for a continuous action of a
-  topological group and a jointly continuous multiplier, `g ↦ T(g) f` is continuous into `C(X, k)`
-  with the compact-open topology, which for compact `X` is the topology of uniform convergence.
-  So the representation on `C(X, k)` is continuous in the strong operator topology.
+* `TauCeti.continuous_continuousMultiplierRepresentation_apply`: for a continuous action of a
+  topological group and a jointly continuous multiplier, each orbit map `g ↦ T(g) f` is
+  continuous into `C(X, k)` with the compact-open topology. For compact `X` and normed `k`, the
+  compact-open topology is the topology of the sup norm, and this is strong continuity of the
+  representation on `C(X, k)`.
 
 ## References
 
@@ -63,7 +64,8 @@ def multiplierAction (α : G → X → R) (g : G) (f : X → R) (x : X) : R :=
   α g x * f (g⁻¹ • x)
 
 /-- The value of the multiplier action at a point. -/
-theorem multiplierAction_def (α : G → X → R) (g : G) (f : X → R) (x : X) :
+@[simp]
+theorem multiplierAction_apply (α : G → X → R) (g : G) (f : X → R) (x : X) :
     multiplierAction α g f x = α g x * f (g⁻¹ • x) :=
   (rfl)
 
@@ -78,6 +80,21 @@ theorem isMultiplierCocycle_def (α : G → X → R) :
       (∀ x, α 1 x = 1) ∧ ∀ g h x, α (g * h) x = α g x * α h (g⁻¹ • x) :=
   Iff.rfl
 
+/-- A multiplier cocycle is normalized: `α(1, x) = 1`. -/
+theorem IsMultiplierCocycle.apply_one {α : G → X → R} (hα : IsMultiplierCocycle α) (x : X) :
+    α 1 x = 1 :=
+  ((isMultiplierCocycle_def α).1 hα).1 x
+
+/-- The product law of a multiplier cocycle: `α(gh, x) = α(g, x) α(h, g⁻¹ • x)`. -/
+theorem IsMultiplierCocycle.apply_mul {α : G → X → R} (hα : IsMultiplierCocycle α)
+    (g h : G) (x : X) : α (g * h) x = α g x * α h (g⁻¹ • x) :=
+  ((isMultiplierCocycle_def α).1 hα).2 g h x
+
+/-- A multiplier cocycle from its normalization and its product law. -/
+theorem IsMultiplierCocycle.mk' {α : G → X → R} (h₁ : ∀ x, α 1 x = 1)
+    (hmul : ∀ g h x, α (g * h) x = α g x * α h (g⁻¹ • x)) : IsMultiplierCocycle α :=
+  (isMultiplierCocycle_def α).2 ⟨h₁, hmul⟩
+
 /-- **Representation law.** `multiplierAction α` is an action on functions exactly when `α` is a
 multiplier cocycle. -/
 theorem multiplierAction_law_iff (α : G → X → R) :
@@ -86,11 +103,11 @@ theorem multiplierAction_law_iff (α : G → X → R) :
         multiplierAction α g (multiplierAction α h f) x) ↔ IsMultiplierCocycle α := by
   constructor
   · rintro ⟨h₁, hmul⟩
-    exact ⟨fun x ↦ by simpa [multiplierAction_def] using h₁ (fun _ ↦ 1) x,
-      fun g h x ↦ by simpa [multiplierAction_def] using hmul g h (fun _ ↦ 1) x⟩
-  · rintro ⟨h₁, hmul⟩
-    exact ⟨fun f x ↦ by simp [multiplierAction_def, h₁],
-      fun g h f x ↦ by simp [multiplierAction_def, hmul, mul_smul, mul_assoc]⟩
+    exact .mk' (fun x ↦ by simpa using h₁ (fun _ ↦ 1) x)
+      fun g h x ↦ by simpa using hmul g h (fun _ ↦ 1) x
+  · intro hα
+    exact ⟨fun f x ↦ by simp [hα.apply_one],
+      fun g h f x ↦ by simp [hα.apply_mul, mul_smul, mul_assoc]⟩
 
 /-- The multiplier action of a multiplier cocycle at the identity is the identity. -/
 theorem IsMultiplierCocycle.multiplierAction_one {α : G → X → R} (hα : IsMultiplierCocycle α)
@@ -111,22 +128,22 @@ variable {k : Type*} [CommSemiring k] {α : G → X → k}
 
 /-- The **multiplier representation** of `G` on the functions `X → k` defined by a multiplier
 cocycle `α`: `(T(g) f)(x) = α(g, x) f(g⁻¹ • x)`. -/
-def multiplierRepresentation (hα : IsMultiplierCocycle α) : Representation k G (X → k) where
+def funMultiplierRepresentation (hα : IsMultiplierCocycle α) : Representation k G (X → k) where
   toFun g :=
     { toFun := multiplierAction α g
       map_add' _ _ := by
         ext
-        simp [multiplierAction_def, mul_add]
+        simp [mul_add]
       map_smul' _ _ := by
         ext
-        simp [multiplierAction_def, mul_left_comm] }
+        simp [mul_left_comm] }
   map_one' := LinearMap.ext hα.multiplierAction_one
   map_mul' g h := LinearMap.ext (hα.multiplierAction_mul g h)
 
 /-- The operators of the multiplier representation are the multiplier action. -/
 @[simp]
-theorem multiplierRepresentation_apply (hα : IsMultiplierCocycle α) (g : G) (f : X → k) :
-    multiplierRepresentation hα g f = multiplierAction α g f :=
+theorem funMultiplierRepresentation_apply (hα : IsMultiplierCocycle α) (g : G) (f : X → k) :
+    funMultiplierRepresentation hα g f = multiplierAction α g f :=
   (rfl)
 
 end Representation
@@ -141,6 +158,10 @@ continuous `α g` and an action by continuous maps, `(T(g) f)(x) = α(g, x) f(g�
 `C(X, k)`. -/
 def continuousMultiplierRepresentation (hα : IsMultiplierCocycle α)
     (hαc : ∀ g, Continuous (α g)) : Representation k G C(X, k) where
+  -- Each field is checked pointwise. Evaluating `⟨multiplierAction α g f, _⟩ : C(X, k)` at `x`
+  -- is definitionally `α g x * f (g⁻¹ • x)` (through `ContinuousMap.coe_mk` and
+  -- `multiplierAction_apply`, both `rfl`), as are the pointwise `+`, `•`, `1` and `*` on
+  -- `C(X, k)` and on `Module.End k C(X, k)`, so the fields close with the pointwise identities.
   toFun g :=
     { toFun f := ⟨multiplierAction α g f,
         (hαc g).mul (f.continuous.comp (continuous_const_smul g⁻¹))⟩
@@ -165,15 +186,16 @@ theorem continuousMultiplierRepresentation_apply (hα : IsMultiplierCocycle α)
     continuousMultiplierRepresentation hα hαc g f x = multiplierAction α g f x :=
   (rfl)
 
-/-- **Strong continuity on `C(X, k)`.** For a continuous action of a topological group and a
-jointly continuous multiplier cocycle, `g ↦ T(g) f` is continuous into `C(X, k)` with the
-compact-open topology; for compact `X` this is the topology of uniform convergence. -/
-theorem continuous_continuousMultiplierRepresentation [TopologicalSpace G] [ContinuousInv G]
+/-- **Continuity of the orbit maps on `C(X, k)`.** For a continuous action of a topological group
+and a jointly continuous multiplier cocycle, `g ↦ T(g) f` is continuous into `C(X, k)` with the
+compact-open topology. For compact `X` and normed `k` this topology is that of the sup norm, so
+the representation is strongly continuous. -/
+theorem continuous_continuousMultiplierRepresentation_apply [TopologicalSpace G] [ContinuousInv G]
     [ContinuousSMul G X] (hα : IsMultiplierCocycle α) (hαc : ∀ g, Continuous (α g))
     (hαc' : Continuous (Function.uncurry α)) (f : C(X, k)) :
     Continuous fun g ↦ continuousMultiplierRepresentation hα hαc g f := by
   refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
-  simp only [continuousMultiplierRepresentation_apply, multiplierAction_def]
+  simp only [continuousMultiplierRepresentation_apply, multiplierAction_apply]
   exact hαc'.mul (f.continuous.comp (continuous_fst.inv.smul continuous_snd))
 
 end Continuous
