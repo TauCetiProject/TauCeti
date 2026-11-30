@@ -89,8 +89,7 @@ every weak solution `u_β ∈ H¹₀(Ω)` of the Dirichlet problem
 `-∂ᵢ(aⁱʲ ∂ⱼu_β) = f_β + ∑_α (⟪b_{αβ}, ∇u_α⟫ + c_{αβ} u_α)` in `Ω`, `u_β = 0` on `∂Ω`,
 
 with `f_β ∈ L²(Ω)`, satisfies `∑_β ‖u_β‖_{H¹(Ω)} ≤ C (∑_β ‖u_β‖_{L²(Ω)} + ∑_β ‖f_β‖_{L²(Ω)})`.
-It follows from Gårding's inequality for each component, the equation tested against the
-component itself, and Young's inequality. No boundedness or regularity of `Ω` is assumed. -/
+No boundedness or regularity of `Ω` is assumed. -/
 theorem UniformlyEllipticOn.exists_sum_norm_le_of_system [DecidableEq ι]
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ham : AEStronglyMeasurable a (mu.restrict Omega))
