@@ -12,18 +12,23 @@ import Mathlib.Data.Nat.Log
 /-!
 # The divisor constant of a Frobenius cycle
 
-The colength estimate for an edge Hecke operator has a contribution from deep monomials,
-measured by the divisor constant. For the split at `r = ⌈log_p m⌉`, where `m` is the number of
-lifts, the two terms after the prefactor `N a` are each at most `1 / (m p)` when `m > 1`
-and `m r² ≤ k`. The rank bounds of the one-sided prime-sum construction ensure this
-inequality. In a cycle with `2ℓ` letters the resulting colength contribution per coordinate
-is at most `12 a ℓ / (m p)` at degree `a`.
+In the edge Hecke colength bound, the two end determinants together cost at most one
+`divisorConstant` per coordinate in powers of `p`: each is bounded in powers of a square
+root of `p`. The middle map costs at most twice `divisorConstant` from the pairing
+congruence, apart from the separate term for the extra generators.
+
+For the split at `r = ⌈log_p m⌉`, where `m` is the number of lifts, the two terms after the
+prefactor `N a` are each at most `1 / (m p)` when `m > 1` and `m r² ≤ k`. The rank bounds
+of the one-sided prime-sum construction ensure this inequality. For a cycle with `2ℓ`
+letters, `3 * divisorConstant` is therefore at most `12 a ℓ / (m p)` at degree `a`.
 
 The normalization and estimate follow `New.FrobeniusCycle.divisorConstant` and
 `New.Data.three_mul_divisorConstant_le` in lsernau/grh-lean at
 `72fead102f663d5c7a407964a13dc0cf9d977207`
 (`grh/src/New/UpperBound/ElementaryDivisors/Depth.lean` and
-`grh/src/New/UpperBound/Divisibility/MarkOperator.lean`).
+`grh/src/New/UpperBound/Divisibility/MarkOperator.lean`). The colength decomposition is
+from `New.FrobeniusCycle.exists_colengthDvd_range_pairingMap_mul_edgeRestriction` in
+`grh/src/New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem.lean` at the same commit.
 -/
 
 public section
@@ -50,40 +55,35 @@ theorem divisorConstant_def (T : FrobeniusCycle W R N) (k a r : ℕ) :
 theorem divisorConstant_nonneg (T : FrobeniusCycle W R N) (k a r : ℕ) :
     0 ≤ T.divisorConstant k a r := by rw [divisorConstant_def]; positivity
 
-/-- At the ceiling-log split, the divisor contribution is at most `6 N a / (m p)`. This
-only needs `m r² ≤ k` for the rank, and puts no upper bound on the Frobenius exponent. -/
+/-- At the ceiling-log split, three times the divisor constant is at most `6 N a / (m p)`.
+The factor `3` budgets one copy for the two end determinants together and two for the
+pairing congruence in the edge Hecke colength estimate. The rank need only satisfy `m r² ≤ k`,
+and there is no upper bound on the Frobenius exponent. -/
 theorem three_mul_divisorConstant_le (T : FrobeniusCycle W R N) {k m : ℕ} (a : ℕ)
     (hm : 1 < m) (hk : m * (Nat.clog T.p m) ^ 2 ≤ k) :
     3 * T.divisorConstant k a (Nat.clog T.p m) ≤ 6 * N * a / (m * (T.p : ℝ)) := by
   let r := Nat.clog T.p m
   have hmpr : m ≤ T.p ^ r := Nat.le_pow_clog T.prime.one_lt m
-  have hr : 0 < r := by
-    by_contra! h
-    rw [Nat.eq_zero_of_le_zero h, pow_zero] at hmpr
-    omega
-  have he : T.e ≠ 0 := by
-    intro he
-    have h := T.five_le_pow
-    simp [he] at h
-  have hpP : T.p ≤ T.P := by rw [T.P_def]; exact Nat.le_self_pow he _
+  have hr : 0 < r := Nat.clog_pos T.prime.one_lt hm
   have hmp : (m : ℝ) * T.p ≤ (T.P : ℝ) ^ (2 * r) := by
     exact_mod_cast calc
       m * T.p ≤ T.P ^ r * T.P ^ r :=
-        Nat.mul_le_mul (hmpr.trans (Nat.pow_le_pow_left hpP _))
-          (hpP.trans (Nat.le_self_pow hr.ne' _))
+        Nat.mul_le_mul (hmpr.trans (Nat.pow_le_pow_left T.p_le_P _))
+          (T.p_le_P.trans (Nat.le_self_pow hr.ne' _))
       _ = T.P ^ (2 * r) := by rw [two_mul, pow_add]
   have hp : (0 : ℝ) < T.p := by exact_mod_cast T.prime.pos
-  have hpP' : (T.p : ℝ) ≤ T.P := by exact_mod_cast hpP
-  have hP := hp.trans_le hpP'
+  have hpP : (T.p : ℝ) ≤ T.P := by exact_mod_cast T.p_le_P
+  have hP := hp.trans_le hpP
   have hm₀ : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
   have hk₀ : (0 : ℝ) < k := by
     exact_mod_cast (Nat.mul_pos (by omega) (pow_pos hr 2)).trans_le hk
   have hsmall : (r : ℝ) ^ 2 / (k * (T.P : ℝ)) ≤ 1 / (m * (T.p : ℝ)) := by
     apply (div_le_div_iff₀ (by positivity) (mul_pos hm₀ hp)).2
-    rw [one_mul, mul_left_comm, ← mul_assoc]
     have h₁ : (m : ℝ) * (r : ℝ) ^ 2 ≤ k := by exact_mod_cast hk
-    exact (mul_le_mul_of_nonneg_right h₁ hp.le).trans
-      (mul_le_mul_of_nonneg_left hpP' hk₀.le)
+    simp only [one_mul]
+    calc
+      _ = (m : ℝ) * (r : ℝ) ^ 2 * T.p := by ring
+      _ ≤ _ := by gcongr
   have hlarge : 1 / (T.P : ℝ) ^ (2 * r) ≤ 1 / (m * (T.p : ℝ)) :=
     one_div_le_one_div_of_le (mul_pos hm₀ hp) hmp
   rw [divisorConstant_def]
@@ -111,11 +111,9 @@ theorem three_mul_divisorConstant_le_of_rank_bounds (T : FrobeniusCycle W R N)
   apply T.three_mul_divisorConstant_le a hm
   have hcost : m * Nat.clog T.p m ^ 2 + m ≤ r₀ := calc
     _ ≤ x * x ^ 2 + x := by gcongr; exact hlog.trans hmx'
-    _ ≤ 2 * x ^ 3 := by
-      rw [← pow_succ', two_mul]
-      exact Nat.add_le_add_left (Nat.le_self_pow (by decide : 3 ≠ 0) x) _
-    _ ≤ x ^ 4 := by rw [pow_succ' x 3]; gcongr
-    _ ≤ x ^ 5 := Nat.pow_le_pow_right (by omega) (by decide)
+    _ ≤ x ^ 5 := by
+      have hx₂ : 2 ≤ x ^ 2 := hx.trans (Nat.le_self_pow (by decide) x)
+      nlinarith only [Nat.le_self_pow (by decide : 3 ≠ 0) x, Nat.mul_le_mul_left (x ^ 3) hx₂]
     _ ≤ r₀ := hrx
   omega
 
