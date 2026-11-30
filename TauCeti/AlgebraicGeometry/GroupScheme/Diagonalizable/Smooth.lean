@@ -15,7 +15,7 @@ import TauCeti.Algebra.MonoidAlgebra.Etale
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.GroupTheory.Finiteness
-import TauCeti.GroupTheory.Torsion
+import TauCeti.GroupTheory.Torsion.Basic
 
 /-!
 # Smooth and étale diagonalizable group schemes over a base
