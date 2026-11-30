@@ -115,7 +115,7 @@ noncomputable def twoCapSphereIndexFirstPageXIsoX (pq : ℤ × ℤ) (n : ℤ) (h
         twoCapSphere_pushforward_mem (Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ))).X n :=
   (twoCapSphere R).spectralSequenceFirstPageXIsoX _ _ twoCapSphere_boundary_mem
     twoCapSphere_pushforward_mem (a := fun q : ℤ ↦ (q : ℝ)) Int.cast_mono twoCapSphere_boundary pq n
-    hn fun _ _ ↦ (twoCapSphere R).natCast_rank_eq_of_mem_Ioc
+    hn ((twoCapSphere R).natCast_rank_eq_of_mem_indexBand pq.2)
 
 /-- **The first page of the index spectral sequence of the two-cap model vanishes off `(-3, 1)`,
 `(0, -1)` and `(1, -1)`**, the positions of the poles, of `[C]` and of the point class of the
@@ -125,7 +125,7 @@ theorem isZero_twoCapSphereIndexSpectralSequence_page_two_X (pq : ℤ × ℤ) (h
     IsZero (((twoCapSphereIndexSpectralSequence R).page 2).X pq) := by
   refine IsZero.of_iso (isZero_chainComplexOn_X_coordinateGrading _ fun C hC i ↦ ?_)
     (twoCapSphereIndexFirstPageXIsoX R pq _ (neg_neg _).symm)
-  rw [natCast_mem_Ioc_intCast_iff] at hC
+  rw [natCast_rank_mem_indexBand_iff] at hC
   obtain ⟨p, q⟩ := pq
   simp only [Prod.mk.injEq, ne_eq, twoCapSphere_rank] at h₁ h₂ h₃ hC ⊢
   cases C <;> fin_cases i <;> simp at hC ⊢ <;> omega
