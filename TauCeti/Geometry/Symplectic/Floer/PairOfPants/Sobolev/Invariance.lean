@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Invariance
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.SemiFredholm
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Fredholm.SemiFredholm
 
 /-!
 # The Fredholm property and index of the pair-of-pants operator do not depend on the core data
