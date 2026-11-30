@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 
 import Mathlib.Algebra.Order.Archimedean.Basic
@@ -228,3 +229,10 @@ theorem norm_sub_div_le_of_dist_div_le {𝕜 : Type*} [NormedField 𝕜] {F w c 
     _ = η * ‖w / c‖ := by rw [norm_div]; ring
 
 end TauCeti
+
+/-- Every normed field `K` that is a normed algebra over a nontrivially normed field `𝕜` is
+nontrivially normed. -/
+@[expose, instance_reducible]
+def NormedAlgebra.nontriviallyNormedField (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+    (K : Type*) [hK : NormedField K] [NormedAlgebra 𝕜 K] : NontriviallyNormedField K :=
+  { hK with non_trivial := NormedSpace.exists_lt_norm 𝕜 K 1 }

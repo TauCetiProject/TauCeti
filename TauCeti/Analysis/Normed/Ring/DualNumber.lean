@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DualNumber
-public import Mathlib.Analysis.Normed.Ring.Ultra
 public import Mathlib.Analysis.Normed.Group.Constructions
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Normed.Ring.Ultra
 public import TauCeti.Topology.MetricSpace.Ultra.Prod
 
 import TauCeti.Algebra.TrivSqZeroExt.Basic
@@ -21,10 +22,11 @@ norm `‖a‖ + ‖b‖` instead, which is not ultrametric, so the maximum norm 
 Over a complete ultrametric normed ring `K` with `‖1‖ = 1` it is a complete ultrametric normed
 ring with `‖1‖ = 1` and `‖ε‖ = 1`, and its norm is not multiplicative since `ε * ε = 0`.
 
-It is a basic example of a nonreduced ultrametric Banach ring, built on Mathlib's `DualNumber K`
-(`TrivSqZeroExt K K`) through the ring identification `TauCeti.MaxDualNumber.ofDualNumber`, with
-canonical bounded inclusion `TauCeti.MaxDualNumber.inlHom` and projection
-`TauCeti.MaxDualNumber.fstHom` modulo nilpotents.
+It is a basic example of a nonreduced ultrametric Banach ring (and Banach `𝕜`-algebra whenever `K`
+is a normed `𝕜`-algebra), built on Mathlib's `DualNumber K` (`TrivSqZeroExt K K`) through the ring
+and algebra identifications `TauCeti.MaxDualNumber.ofDualNumber` and
+`TauCeti.MaxDualNumber.ofDualNumberAlgEquiv`, with canonical bounded inclusion
+`TauCeti.MaxDualNumber.inlHom` and projection `TauCeti.MaxDualNumber.fstHom` modulo nilpotents.
 -/
 
 public section
@@ -81,6 +83,65 @@ instance : IsUltrametricDist (MaxDualNumber K) :=
 instance [CompleteSpace K] : CompleteSpace (MaxDualNumber K) :=
   inferInstanceAs (CompleteSpace (K × K))
 
+instance {R : Type*} [SMul R K] : SMul R (MaxDualNumber K) :=
+  inferInstanceAs (SMul R (DualNumber K))
+instance {R S : Type*} [SMul R K] [SMul S K] [SMul R S] [IsScalarTower R S K] :
+    IsScalarTower R S (MaxDualNumber K) := inferInstanceAs (IsScalarTower R S (DualNumber K))
+instance {R : Type*} [Semiring R] [Module R K] : Module R (MaxDualNumber K) :=
+  inferInstanceAs (Module R (DualNumber K))
+instance {R : Type*} [CommSemiring R] [Algebra R K] : Algebra R (MaxDualNumber K) :=
+  inferInstanceAs (Algebra R (DualNumber K))
+
+/-- Scalar multiplication on `MaxDualNumber K` is inherited definitionally from `DualNumber K`
+through the `inferInstanceAs` synonym, so `ofDualNumber.symm` commutes with `•` by `rfl`. -/
+private theorem ofDualNumber_symm_smul {R : Type*} [SMul R K] (r : R) (x : MaxDualNumber K) :
+    ofDualNumber.symm (r • x) = r • ofDualNumber.symm x :=
+  rfl
+
+private noncomputable def toProd (x : MaxDualNumber K) : K × K :=
+  ((ofDualNumber.symm x).fst, (ofDualNumber.symm x).snd)
+
+private theorem toProd_zero : toProd (0 : MaxDualNumber K) = 0 := by
+  ext <;> simp [toProd]
+
+private theorem toProd_sub (x y : MaxDualNumber K) : toProd (x - y) = toProd x - toProd y := by
+  ext <;> simp [toProd, TrivSqZeroExt.fst_sub, TrivSqZeroExt.snd_sub]
+
+private theorem toProd_smul {R : Type*} [SMul R K] (r : R) (x : MaxDualNumber K) :
+    toProd (r • x) = r • toProd x := by
+  simp only [toProd, ofDualNumber_symm_smul]
+  exact Prod.ext (TrivSqZeroExt.fst_smul r (ofDualNumber.symm x))
+    (TrivSqZeroExt.snd_smul r (ofDualNumber.symm x))
+
+private theorem norm_toProd (x : MaxDualNumber K) : ‖toProd x‖ = ‖x‖ := by
+  obtain ⟨y, rfl⟩ := ofDualNumber.surjective x
+  simp [toProd, Prod.norm_mk]
+
+private theorem dist_toProd (x y : MaxDualNumber K) : dist (toProd x) (toProd y) = dist x y := by
+  simp only [dist_eq_norm, ← toProd_sub, norm_toProd]
+
+instance {R : Type*} [PseudoMetricSpace R] [Zero R] [SMul R K] [IsBoundedSMul R K] :
+    IsBoundedSMul R (MaxDualNumber K) where
+  dist_smul_pair' r x y := by
+    simpa only [← dist_toProd, toProd_smul] using dist_smul_pair r (toProd x) (toProd y)
+  dist_pair_smul' r₁ r₂ x := by
+    simpa only [← dist_toProd, toProd_smul, toProd_zero] using
+      dist_pair_smul r₁ r₂ (toProd x)
+instance {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 K] : NormedSpace 𝕜 (MaxDualNumber K) where
+  norm_smul_le r x := by
+    simpa only [← norm_toProd, toProd_smul] using norm_smul_le r (toProd x)
+instance {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra 𝕜 K] : NormedAlgebra 𝕜 (MaxDualNumber K) where
+  norm_smul_le := NormedSpace.norm_smul_le
+
+/-- The identification of `MaxDualNumber K` with Mathlib's dual numbers, as `R`-algebras. -/
+def ofDualNumberAlgEquiv (R : Type*) [CommSemiring R] [Algebra R K] :
+    DualNumber K ≃ₐ[R] MaxDualNumber K := AlgEquiv.refl
+
+@[simp] theorem ofDualNumberAlgEquiv_apply (R : Type*) [CommSemiring R] [Algebra R K]
+    (x : DualNumber K) : ofDualNumberAlgEquiv R x = ofDualNumber x := (rfl)
+@[simp] theorem norm_algebraMap (a : K) : ‖algebraMap K (MaxDualNumber K) a‖ = ‖a‖ := by
+  simp [← (ofDualNumberAlgEquiv K).commutes, TrivSqZeroExt.algebraMap_eq_inl]
+
 /-- The canonical ring inclusion `K →+* MaxDualNumber K`. -/
 noncomputable def inlHom (K : Type*) [NormedCommRing K] [IsUltrametricDist K] :
     K →+* MaxDualNumber K :=
@@ -132,6 +193,8 @@ theorem isNilpotent_sub_inlHom_fstHom (y : MaxDualNumber K) :
   simpa only [map_sub, map_pow, RingEquiv.apply_symm_apply, map_zero] using
     congrArg ofDualNumber hn
 
+section NormOneClass
+
 variable [NormOneClass K]
 
 instance : NormOneClass (MaxDualNumber K) :=
@@ -146,6 +209,8 @@ theorem norm_eps : ‖(eps : MaxDualNumber K)‖ = 1 := by
 /-- The maximum norm on the dual numbers is not multiplicative: `‖ε * ε‖ = 0` while `‖ε‖ = 1`. -/
 theorem not_normMulClass : ¬NormMulClass (MaxDualNumber K) := fun _ ↦ by
   simpa using norm_mul (eps : MaxDualNumber K) eps
+
+end NormOneClass
 
 end MaxDualNumber
 

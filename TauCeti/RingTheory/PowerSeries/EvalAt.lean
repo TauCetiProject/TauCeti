@@ -9,10 +9,12 @@ public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.RingTheory.PowerSeries.GaussNorm
+public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.PowerSeries.Restricted
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Module
+import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.RingTheory.PowerSeries.GaussNorm
@@ -91,6 +93,11 @@ coefficient rings here may have nilpotents.
   `PowerSeries.IsRestricted.evalAt_sum` record the compatibility with scalars and finite sums.
 * `PowerSeries.IsRestricted.evalAtHom`: evaluation at such `b` as a ring homomorphism on the
   restricted series.
+* `PowerSeries.summable_smul_pow_of_norm_algebraMap_le`,
+  `PowerSeries.continuous_evalAt_of_norm_algebraMap_le`, `PowerSeries.evalAtAlgHom`,
+  `PowerSeries.continuous_evalAtAlgHom`, and `PowerSeries.tendsto_evalAtAlgHom_pow`: `A`-algebra
+  evaluation of `A⟦X⟧` at a topologically nilpotent element of a complete normed `A`-algebra `R`
+  when `algebraMap A R` is uniformly norm-bounded, continuous when `algebraMap A R` is continuous.
 * `PowerSeries.evalAt_eq_zero_iff_of_isUnit_X_pow_mul_finprod_eq`: zeros in the closed disc of a
   series factored as `u * (X ^ a * ∏ᶠ m, g m)` with `u` a restricted unit.
 * `PowerSeries.evalScalar_monomial`, `PowerSeries.evalScalar_at_zero`,
@@ -672,5 +679,171 @@ theorem evalAt_eq_zero_iff_of_isUnit_X_pow_mul_finprod_eq {R A ι : Type*} [Norm
   refine or_congr ⟨fun ⟨hx0, ha0⟩ => ⟨hx0, Nat.pos_of_ne_zero ha0⟩,
     fun ⟨hx0, ha0⟩ => ⟨hx0, ha0.ne'⟩⟩ ?_
   simp only [Set.Finite.mem_toFinset]
+
+section TopologicallyNilpotent
+
+open Filter Topology
+open scoped PowerSeries.WithPiTopology
+
+variable {A R : Type*} [CommSemiring A] [NormedRing R] [Algebra A R]
+
+private theorem norm_coeff_smul_pow_le_of_norm_algebraMap_le {C : ℝ}
+    (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C) (f : A⟦X⟧) (t : R) (n : ℕ) :
+    ‖coeff n f • t ^ n‖ ≤ C * ‖t ^ n‖ := by
+  rw [Algebra.smul_def]
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (hA _) (norm_nonneg _))
+
+private theorem summable_norm_pow_of_tendsto_zero {R : Type*} [SeminormedRing R]
+    {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) : Summable fun n : ℕ ↦ ‖t ^ n‖ := by
+  obtain ⟨N₀, hN₀⟩ := Metric.tendsto_atTop.mp ht (1 / 2) (by positivity)
+  obtain ⟨N, hN_pos, hN_lt⟩ : ∃ N, 0 < N ∧ ‖t ^ N‖ < 1 / 2 :=
+    ⟨N₀ + 1, Nat.succ_pos N₀, by simpa [dist_zero_right] using hN₀ (N₀ + 1) (Nat.le_succ N₀)⟩
+  set r := ‖t ^ N‖
+  have hr_nonneg : 0 ≤ r := norm_nonneg _
+  have hr_lt : r < 1 := hN_lt.trans (by norm_num)
+  have hpow : ∀ q k : ℕ, ‖t ^ (N * q + k)‖ ≤ r ^ q * ‖t ^ k‖ := by
+    intro q
+    induction q with
+    | zero => intro k; simp
+    | succ q ih =>
+        intro k
+        have h_idx : N * (q + 1) + k = N + (N * q + k) := by ring
+        rw [h_idx, pow_add, pow_succ', mul_assoc]
+        exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left (ih k) hr_nonneg)
+  set M := ∑ k ∈ Finset.range N, ‖t ^ k‖
+  have hM_nonneg : 0 ≤ M := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+  have hS : ∀ K : ℕ, ∑ n ∈ Finset.range (N * K), ‖t ^ n‖ ≤ (1 - r)⁻¹ * M := by
+    intro K
+    have hK : ∑ n ∈ Finset.range (N * K), ‖t ^ n‖ ≤ (∑ q ∈ Finset.range K, r ^ q) * M := by
+      induction K with
+      | zero => simp
+      | succ K ih =>
+          have h_range : N * (K + 1) = N * K + N := by ring
+          rw [h_range, Finset.sum_range_add, Finset.sum_range_succ, add_mul]
+          refine add_le_add ih ?_
+          rw [Finset.mul_sum]
+          exact Finset.sum_le_sum fun k _ ↦ hpow K k
+    refine hK.trans (mul_le_mul_of_nonneg_right ?_ hM_nonneg)
+    simpa [tsum_geometric_of_lt_one hr_nonneg hr_lt] using
+      (summable_geometric_of_lt_one hr_nonneg hr_lt).sum_le_tsum (Finset.range K)
+        (fun q _ ↦ pow_nonneg hr_nonneg q)
+  refine summable_of_sum_range_le (c := (1 - r)⁻¹ * M) (fun _ ↦ norm_nonneg _) fun K ↦ ?_
+  refine (Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.range_mono (Nat.le_mul_of_pos_left K hN_pos))
+    (fun _ _ _ ↦ norm_nonneg _)).trans (hS K)
+
+private theorem summable_norm_smul_pow_of_norm_algebraMap_le {C : ℝ}
+    (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C) {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0))
+    (f : A⟦X⟧) : Summable fun n : ℕ ↦ ‖coeff n f • t ^ n‖ :=
+  ((summable_norm_pow_of_tendsto_zero ht).mul_left C).of_nonneg_of_le
+    (fun _ ↦ norm_nonneg _) (norm_coeff_smul_pow_le_of_norm_algebraMap_le hA f t)
+
+variable [CompleteSpace R]
+
+/-- For a topologically nilpotent `t ∈ R` and a coefficient ring `A` with uniformly norm-bounded
+`algebraMap A R`, `∑ n, coeff n f • t ^ n` is summable for every `f ∈ A⟦X⟧`. -/
+theorem summable_smul_pow_of_norm_algebraMap_le {C : ℝ}
+    (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C) {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0))
+    (f : A⟦X⟧) : Summable fun n : ℕ ↦ coeff n f • t ^ n :=
+  (summable_norm_smul_pow_of_norm_algebraMap_le hA ht f).of_norm
+
+/-- When `algebraMap A R` is continuous and uniformly norm-bounded, evaluating `f ∈ A⟦X⟧` at a
+topologically nilpotent `t ∈ R` is continuous for the coefficientwise topology on `A⟦X⟧`. -/
+theorem continuous_evalAt_of_norm_algebraMap_le [TopologicalSpace A]
+    (hAc : Continuous (algebraMap A R)) {C : ℝ} (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C)
+    {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
+    Continuous fun f : A⟦X⟧ ↦ f.evalAt t := by
+  refine continuous_of_uniform_approx_of_continuous fun u hu ↦ ?_
+  obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.mp hu
+  have hsum : Summable fun n : ℕ ↦ C * ‖t ^ n‖ :=
+    (summable_norm_pow_of_tendsto_zero ht).mul_left C
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hsum.hasSum.tendsto_sum_nat ε hε
+  refine ⟨fun f ↦ ∑ n ∈ Finset.range N, algebraMap A R (coeff n f) * t ^ n,
+    continuous_finsetSum _ fun n _ ↦
+      (hAc.comp (WithPiTopology.continuous_coeff A n)).mul continuous_const,
+    fun f ↦ hεu ?_⟩
+  have hsf : Summable fun n : ℕ ↦ ‖coeff n f • t ^ n‖ :=
+    summable_norm_smul_pow_of_norm_algebraMap_le hA ht f
+  have hsfN : Summable fun k : ℕ ↦ ‖coeff (k + N) f • t ^ (k + N)‖ :=
+    (summable_nat_add_iff N).mpr hsf
+  have hsumN : Summable fun k : ℕ ↦ C * ‖t ^ (k + N)‖ :=
+    (summable_nat_add_iff N).mpr hsum
+  simp_rw [← Algebra.smul_def]
+  rw [dist_eq_norm, evalAt_def, ← hsf.of_norm.sum_add_tsum_nat_add N, add_sub_cancel_left]
+  calc
+    ‖∑' k : ℕ, coeff (k + N) f • t ^ (k + N)‖
+        ≤ ∑' k : ℕ, ‖coeff (k + N) f • t ^ (k + N)‖ :=
+          norm_tsum_le_tsum_norm (f := fun k : ℕ ↦ coeff (k + N) f • t ^ (k + N)) hsfN
+    _ ≤ ∑' k : ℕ, C * ‖t ^ (k + N)‖ :=
+          hsfN.tsum_le_tsum (fun k ↦ norm_coeff_smul_pow_le_of_norm_algebraMap_le hA f t (k + N))
+            hsumN
+    _ = (∑' n : ℕ, C * ‖t ^ n‖) - ∑ n ∈ Finset.range N, C * ‖t ^ n‖ :=
+          eq_sub_of_add_eq' (hsum.sum_add_tsum_nat_add N)
+    _ ≤ |(∑' n : ℕ, C * ‖t ^ n‖) - ∑ n ∈ Finset.range N, C * ‖t ^ n‖| := le_abs_self _
+    _ = dist (∑ n ∈ Finset.range N, C * ‖t ^ n‖) (∑' n : ℕ, C * ‖t ^ n‖) := by
+          rw [Real.dist_eq, abs_sub_comm]
+    _ < ε := hN N le_rfl
+
+/-- **Evaluation of power series at a topologically nilpotent element** of a complete normed
+`A`-algebra `R`, when `algebraMap A R` is uniformly norm-bounded. -/
+noncomputable def evalAtAlgHom {C : ℝ} (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C)
+    {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
+    A⟦X⟧ →ₐ[A] R where
+  toFun f := f.evalAt t
+  map_one' := evalAt_one t
+  map_zero' := evalAt_zero t
+  commutes' a := by rw [← C_eq_algebraMap, evalAt_C]
+  map_add' f g := evalAt_add_of_summable
+    (summable_smul_pow_of_norm_algebraMap_le hA ht f)
+    (summable_smul_pow_of_norm_algebraMap_le hA ht g)
+  map_mul' f g := evalAt_mul_of_summable_norm
+    (summable_norm_smul_pow_of_norm_algebraMap_le hA ht f)
+    (summable_norm_smul_pow_of_norm_algebraMap_le hA ht g)
+
+variable {C : ℝ} {hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C} {t : R} {ht : Tendsto (t ^ ·) atTop (𝓝 0)}
+
+/-- `evalAtAlgHom` evaluates a power series via `PowerSeries.evalAt`. -/
+theorem evalAtAlgHom_apply (f : A⟦X⟧) : evalAtAlgHom hA ht f = f.evalAt t := (rfl)
+
+/-- `evalAtAlgHom` is the sum of the monomial series `coeff n f • t ^ n`. -/
+theorem hasSum_evalAtAlgHom (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C)
+    {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) (f : A⟦X⟧) :
+    HasSum (fun n : ℕ ↦ coeff n f • t ^ n) (evalAtAlgHom hA ht f) := by
+  rw [evalAtAlgHom_apply, evalAt_def]
+  exact (summable_smul_pow_of_norm_algebraMap_le hA ht f).hasSum
+
+/-- `evalAtAlgHom` is continuous for the coefficientwise topology on `A⟦X⟧` when `algebraMap A R`
+is continuous. -/
+theorem continuous_evalAtAlgHom [TopologicalSpace A] (hAc : Continuous (algebraMap A R))
+    (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C) {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
+    Continuous (evalAtAlgHom hA ht) :=
+  continuous_evalAt_of_norm_algebraMap_le hAc hA ht
+
+/-- Evaluating `X` under `evalAtAlgHom` returns the evaluation point `t`. -/
+@[simp]
+theorem evalAtAlgHom_X (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C)
+    {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
+    evalAtAlgHom hA ht X = t :=
+  evalAt_X t
+
+/-- Evaluating a constant series `C a` under `evalAtAlgHom` returns `algebraMap A R a`. -/
+@[simp]
+theorem evalAtAlgHom_C (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C)
+    {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) (a : A) :
+    evalAtAlgHom hA ht (PowerSeries.C a) = algebraMap A R a :=
+  evalAt_C a t
+
+/-- Evaluating a power series whose constant coefficient is nilpotent at a topologically nilpotent
+element produces a topologically nilpotent element. -/
+theorem tendsto_evalAtAlgHom_pow (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C)
+    {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) {b : A⟦X⟧} (hb : IsNilpotent (constantCoeff b)) :
+    Tendsto ((evalAtAlgHom hA ht b) ^ ·) atTop (𝓝 0) :=
+  let : TopologicalSpace A := ⊥
+  have : DiscreteTopology A := ⟨rfl⟩
+  IsTopologicallyNilpotent.map
+    (continuous_evalAtAlgHom continuous_of_discreteTopology hA ht)
+    (WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_isNilpotent hb)
+
+end TopologicallyNilpotent
 
 end PowerSeries

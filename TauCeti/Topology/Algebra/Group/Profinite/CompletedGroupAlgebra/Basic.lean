@@ -9,12 +9,14 @@ public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
+public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
+import TauCeti.Order.Filter.Pi
 
 /-!
 # The completed group algebra of a profinite group
@@ -94,7 +96,7 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
   `TauCeti.completedGroupAlgebra.isMulCommutative_iff`: for profinite `Γ` over a nontrivial `R`,
   the group elements are distinct, form a closed copy of `Γ` when `R` is Hausdorff, and the
   algebra is commutative exactly when `Γ` is.
-* The instances `IsTopologicalRing`, `ContinuousSMul R`, `CompactSpace`,
+* The instances `IsTopologicalRing`, `IsLinearTopology`, `ContinuousSMul R`, `CompactSpace`,
   `TotallyDisconnectedSpace`, `T2Space`, `UniformSpace` and `IsUniformAddGroup`, the
   `NoZeroSMulDivisors R` instance for `R` without zero divisors, and the `IsMulCommutative` and
   `CommRing` instances for commutative `Γ`.
@@ -503,6 +505,30 @@ theorem dense_span_range_of :
   rw [coeffFamily_apply, this, ← coeffFamily_apply]
   exact mem_of_mem_nhds (hs U)
 
+/-- Two continuous ring homomorphisms from `completedGroupAlgebra R Γ` into a Hausdorff semiring
+that agree on the coefficient ring `R` and on all group elements `of R Γ g` are equal. -/
+theorem ringHom_ext_of_continuous {R Γ A : Type*} [CommRing R] [TopologicalSpace R]
+    [Group Γ] [TopologicalSpace Γ] [Semiring A] [TopologicalSpace A] [T2Space A]
+    {φ ψ : completedGroupAlgebra R Γ →+* A} (hφ : Continuous φ) (hψ : Continuous ψ)
+    (hR : ∀ r : R, φ (algebraMap R _ r) = ψ (algebraMap R _ r))
+    (hΓ : ∀ g : Γ, φ (of R Γ g) = ψ (of R Γ g)) : φ = ψ := by
+  refine DFunLike.coe_injective <| Continuous.ext_on (dense_span_range_of R Γ) hφ hψ fun z hz ↦ ?_
+  induction hz using Submodule.span_induction with
+  | mem _ hz => obtain ⟨g, rfl⟩ := hz; exact hΓ g
+  | zero => simp
+  | add _ _ _ _ hx hy => simp [map_add, hx, hy]
+  | smul r _ _ hx => rw [Algebra.smul_def, map_mul, map_mul, hR r, hx]
+
+/-- Two continuous `R`-algebra homomorphisms from `completedGroupAlgebra R Γ` into a Hausdorff
+`R`-algebra that agree on all group elements `of R Γ g` are equal. -/
+theorem algHom_ext_of_continuous {R Γ A : Type*} [CommRing R] [TopologicalSpace R]
+    [Group Γ] [TopologicalSpace Γ] [Semiring A] [TopologicalSpace A] [T2Space A] [Algebra R A]
+    {φ ψ : completedGroupAlgebra R Γ →ₐ[R] A} (hφ : Continuous φ) (hψ : Continuous ψ)
+    (hΓ : ∀ g : Γ, φ (of R Γ g) = ψ (of R Γ g)) : φ = ψ :=
+  AlgHom.ext <| RingHom.congr_fun <|
+    ringHom_ext_of_continuous (φ := φ.toRingHom) (ψ := ψ.toRingHom) hφ hψ
+      (fun r ↦ by simp) hΓ
+
 section FiniteQuotients
 
 /-! The results of this section assume that every open normal quotient `Γ ⧸ U` is finite, so
@@ -574,6 +600,67 @@ compact Hausdorff ring with continuous addition is compact. -/
 instance [T2Space R] [CompactSpace R] [ContinuousAdd R] :
     CompactSpace (completedGroupAlgebra R Γ) :=
   (isClosedEmbedding_coeffFamily R Γ).compactSpace
+
+private noncomputable def levelTwoSidedIdeal (F : Finset (OpenNormalSubgroup Γ)) (I : Ideal R) :
+    TwoSidedIdeal (completedGroupAlgebra R Γ) :=
+  TwoSidedIdeal.mk' {x | ∀ U ∈ F, ∀ g : Γ ⧸ U.toSubgroup, (proj R Γ U x).coeff g ∈ I}
+    (fun _ _ _ ↦ by simp)
+    (fun hx hy U hU g ↦ by simpa [MonoidAlgebra.coeff_add] using I.add_mem (hx U hU g) (hy U hU g))
+    (fun hx U hU g ↦ by simpa [MonoidAlgebra.coeff_neg] using I.neg_mem (hx U hU g))
+    (fun hy U hU g ↦ by
+      let _ := Fintype.ofFinite (Γ ⧸ U.toSubgroup)
+      rw [coeff_proj_mul]; exact I.sum_mem fun _ _ ↦ I.mul_mem_left _ (hy U hU _))
+    (fun hx U hU g ↦ by
+      let _ := Fintype.ofFinite (Γ ⧸ U.toSubgroup)
+      rw [coeff_proj_mul]; exact I.sum_mem fun _ _ ↦ I.mul_mem_right _ (hx U hU _))
+
+private theorem exists_ideal_le_of_finite {R ι : Type*} [Ring R] [TopologicalSpace R]
+    [IsLinearTopology R R] (S : Set ι) (k : ι → Ideal R) (hS : S.Finite)
+    (hk : ∀ i ∈ S, (k i : Set R) ∈ 𝓝 0) :
+    ∃ I : Ideal R, (I : Set R) ∈ 𝓝 0 ∧ ∀ i ∈ S, (I : Set R) ⊆ (k i : Set R) := by
+  obtain ⟨I, hI, hsub⟩ := (IsLinearTopology.hasBasis_ideal (R := R)).mem_iff.mp
+    ((Filter.biInter_mem hS).mpr hk)
+  exact ⟨I, hI, fun i hi ↦ hsub.trans (Set.biInter_subset_of_mem hi)⟩
+
+private theorem hasBasis_levelTwoSidedIdeal [IsLinearTopology R R] :
+    (𝓝 (0 : completedGroupAlgebra R Γ)).HasBasis
+      (fun p : Finset (OpenNormalSubgroup Γ) × Ideal R ↦ (p.2 : Set R) ∈ 𝓝 0)
+      (fun p ↦ (levelTwoSidedIdeal (R := R) (Γ := Γ) p.1 p.2 : Set _)) := by
+  classical
+  have hpi : (𝓝 (0 : ∀ U : OpenNormalSubgroup Γ, Γ ⧸ U.toSubgroup → R)).HasBasis
+      (fun p : Set (OpenNormalSubgroup Γ) × Ideal R ↦ p.1.Finite ∧ (p.2 : Set R) ∈ 𝓝 0)
+      (fun p ↦ p.1.pi fun _ ↦ Set.univ.pi fun _ ↦ (p.2 : Set R)) := by
+    rw [nhds_pi]
+    simp_rw [Pi.zero_apply, nhds_pi]
+    refine Filter.hasBasis_pi_same_index
+      (fun _ ↦ (IsLinearTopology.hasBasis_ideal (R := R)).pi_self_of_finite)
+      fun S k hS hk ↦ ?_
+    obtain ⟨I, hI, hsub⟩ := exists_ideal_le_of_finite S k hS hk
+    exact ⟨I, hI, fun U hU ↦ Set.pi_mono fun _ _ ↦ hsub U hU⟩
+  rw [(isInducing_coeffFamily R Γ).nhds_eq_comap, map_zero]
+  refine (hpi.comap (coeffFamily R Γ)).to_hasBasis ?_ ?_
+  · rintro ⟨S, I⟩ ⟨hS, hI⟩
+    refine ⟨(hS.toFinset, I), hI, fun x hx U hU g _ ↦ ?_⟩
+    exact (by simpa [levelTwoSidedIdeal] using hx :
+      ∀ U ∈ hS.toFinset, ∀ g : Γ ⧸ U.toSubgroup, (proj R Γ U x).coeff g ∈ I)
+      U (hS.mem_toFinset.mpr hU) g
+  · rintro ⟨F, I⟩ hI
+    refine ⟨((F : Set _), I), ⟨F.finite_toSet, hI⟩, fun x hx ↦ ?_⟩
+    simpa [levelTwoSidedIdeal] using fun U hU g ↦ hx U hU g trivial
+
+/-- When every open normal quotient of `Γ` is finite, `completedGroupAlgebra R Γ` over a linearly
+topologised ring `R` is left linearly topologised via the two-sided ideals `levelTwoSidedIdeal`. -/
+instance [IsLinearTopology R R] :
+    IsLinearTopology (completedGroupAlgebra R Γ) (completedGroupAlgebra R Γ) :=
+  IsLinearTopology.mk_of_hasBasis' (completedGroupAlgebra R Γ)
+    (hasBasis_levelTwoSidedIdeal (R := R) (Γ := Γ)) fun J r x hx ↦ J.mul_mem_left r x hx
+
+/-- When every open normal quotient of `Γ` is finite, `completedGroupAlgebra R Γ` over a linearly
+topologised ring `R` is also right linearly topologised via the same two-sided ideal basis. -/
+instance [IsLinearTopology R R] :
+    IsLinearTopology (completedGroupAlgebra R Γ)ᵐᵒᵖ (completedGroupAlgebra R Γ) :=
+  IsLinearTopology.mk_of_hasBasis' (completedGroupAlgebra R Γ)ᵐᵒᵖ
+    (hasBasis_levelTwoSidedIdeal (R := R) (Γ := Γ)) fun J r x hx ↦ J.mul_mem_right x r.unop hx
 
 end FiniteQuotients
 
