@@ -99,7 +99,7 @@ abbrev openCoverCechTupleAugmentation {p : ℕ} (a : Fin (p + 1) → ι) :
     (openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌)
 
 /-- The tuple augmentation followed by the small-simplex inclusion is the ambient inclusion. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem openCoverCechTupleAugmentation_ι {p : ℕ} (a : Fin (p + 1) → ι) :
     openCoverCechTupleAugmentation U a ≫ (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).ι =
       TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal _)) := by

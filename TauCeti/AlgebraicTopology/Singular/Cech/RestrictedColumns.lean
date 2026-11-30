@@ -9,8 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cech.Subcomplex
 public import TauCeti.AlgebraicTopology.Singular.Cech.UnorderedColumns
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex.Coproduct
 import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
-import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
-import Mathlib.SetTheory.Cardinal.Arithmetic
+import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Coproducts
 
 /-!
 # Restricted unordered Čech columns
@@ -20,10 +19,10 @@ restricts each tuple intersection. Exactness of the coproduct indexed by the tup
 in a fixed degree passes comparison on each tuple intersection to the column.
 
 Exactness of coproducts indexed by the cover gives exactness of the tuple coproducts in
-every Čech degree: for a finite cover these are finite coproducts, exact in any abelian
-category, and for an infinite cover each nonempty finite power of the index has the
-cardinality of the index. So comparisons on all tuple intersections show that the chains
-of the restriction compute ordinary singular homology.
+every Čech degree (`CategoryTheory.Limits.hasExactColimitsOfShape_discrete_pi`). So if the
+comparisons on all tuple intersections are quasi-isomorphisms, then the inclusion from the
+chains of the chosen small subcomplex into the singular chains of the space is a
+quasi-isomorphism with coefficients `R`.
 -/
 
 public section
@@ -45,6 +44,17 @@ abbrev openCoverCechTupleSubcomplex {p : ℕ} (a : Fin (p + 1) → ι) :
   (S.preimage ((openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌))).preimage
     (TopCat.toSSet.map (openCoverCechTupleInclusion U a))
 
+/-- The restriction of a tuple summand is the preimage, along the inclusion of the tuple
+intersection into the space, of the image of the chosen small subcomplex. -/
+theorem openCoverCechTupleSubcomplex_eq_preimage {p : ℕ} (a : Fin (p + 1) → ι) :
+    openCoverCechTupleSubcomplex U S a =
+      (S.image (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).ι).preimage
+        (TopCat.toSSet.map
+          (TopCat.ofHom (ContinuousMap.subtypeVal (openCoverTupleIntersection U a)))) := by
+  rw [← openCoverCechTupleAugmentation_ι U a, SSet.Subcomplex.preimage_comp,
+    SSet.Subcomplex.preimage_image]
+  exact (S.preimage_comp _ _).symm
+
 /-- A tuple simplex belongs to the restriction iff its ambient image lies in the image of the
 chosen small subcomplex. -/
 @[simp]
@@ -55,15 +65,7 @@ theorem mem_openCoverCechTupleSubcomplex_iff {p : ℕ} (a : Fin (p + 1) → ι)
       (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal
         (openCoverTupleIntersection U a)))).app q x ∈
         (S.image (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).ι).obj q := by
-  let j := (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).ι
-  have hpre : (S.image j).preimage j = S := S.preimage_image j
-  have hcomp : (S.image j).preimage
-      (TopCat.toSSet.map
-        (TopCat.ofHom (ContinuousMap.subtypeVal (openCoverTupleIntersection U a)))) =
-      openCoverCechTupleSubcomplex U S a := by
-    rw [← openCoverCechTupleAugmentation_ι U a, SSet.Subcomplex.preimage_comp, hpre]
-    exact S.preimage_comp _ _
-  rw [← hcomp, SSet.Subcomplex.preimage_obj, Set.mem_preimage]
+  rw [openCoverCechTupleSubcomplex_eq_preimage, SSet.Subcomplex.preimage_obj, Set.mem_preimage]
 
 /-- The inclusion from a restricted tuple summand into the restricted Čech term.
 Its composition with the restriction inclusion is computed by `SSet.Subcomplex.fromPreimage_ι`. -/
@@ -105,7 +107,8 @@ theorem quasiIso_openCoverSubcomplexSingularBicomplexInclusion_f (p : ℕ)
   let cL := Cofan.mk (F.obj (B.left.obj (op ⦋p⦌))) (fun a ↦ F.map (i a))
   have hK : IsColimit cK := isColimitCofanMkObjOfIsColimit F _ _
     (isColimitOpenCoverCechSubcomplexCofan U S p)
-  have hL : IsColimit cL := isColimitOpenCoverSingularColumnCofan U R p
+  have hL : IsColimit cL := isColimitCofanMkObjOfIsColimit F _ _
+    (isColimitOpenCoverTupleSSetCofan U)
   have ha : (HomologicalComplex.quasiIso C (ComplexShape.down ℕ)).functorCategory _ α := by
     intro a
     exact (HomologicalComplex.mem_quasiIso_iff _).mpr (h a.as)
@@ -120,21 +123,10 @@ theorem quasiIso_openCoverSubcomplexSingularBicomplexInclusion_f (p : ℕ)
   rw [openCoverSubcomplexSingularBicomplexInclusion_f]
   exact (HomologicalComplex.mem_quasiIso_iff _).mp hc
 
-private theorem hasExactColimitsOfShape_discrete_tuples [HasExactColimitsOfShape (Discrete ι) C]
-    (p : ℕ) : HasExactColimitsOfShape (Discrete (Fin (p + 1) → ι)) C := by
-  classical
-  rcases finite_or_infinite ι with hι | hι
-  · have : HasFiniteBiproducts C := Abelian.hasFiniteBiproducts
-    infer_instance
-  · have hcard : Cardinal.mk (Fin (p + 1) → ι) = Cardinal.mk ι := by
-      rw [Cardinal.mk_arrow, Cardinal.lift_uzero, Cardinal.lift_mk_fin]
-      exact Cardinal.power_nat_eq (Cardinal.aleph0_le_mk ι) (by omega)
-    let e := (Cardinal.eq.1 hcard).some
-    exact HasExactColimitsOfShape.of_domain_equivalence C (Discrete.equivalence e.symm)
-
 /-- If the restriction compares by quasi-isomorphisms on every tuple intersection of
-an open cover and coproducts indexed by the cover are exact, the chains of the restriction
-compute ordinary singular homology. -/
+an open cover and coproducts indexed by the cover are exact, then the inclusion from the
+chains of the chosen small subcomplex into the singular chains of the space is a
+quasi-isomorphism with coefficients `R`. -/
 theorem quasiIso_openCoverSubcomplexSingularChainMap_of_tuples
     [HasExactColimitsOfShape (Discrete ι) C]
     (hU : ⋃ i, (U i : Set X) = Set.univ)
@@ -145,7 +137,7 @@ theorem quasiIso_openCoverSubcomplexSingularChainMap_of_tuples
   have := hasCoproducts_shrink.{0, u} (C := C)
   apply quasiIso_openCoverSubcomplexSingularChainMap_of_columns U S R hU
   intro p
-  have := hasExactColimitsOfShape_discrete_tuples (C := C) (ι := ι) p
+  have := hasExactColimitsOfShape_discrete_pi C (ι := ι) (Fin (p + 1))
   exact quasiIso_openCoverSubcomplexSingularBicomplexInclusion_f U S R p (h p)
 
 end TauCeti.TopCat

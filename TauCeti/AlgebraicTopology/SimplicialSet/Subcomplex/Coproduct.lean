@@ -9,14 +9,15 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Subcomplex
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 import Mathlib.CategoryTheory.Adjunction.Evaluation
 import Mathlib.CategoryTheory.Limits.Types.Coproducts
-import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
-import Mathlib.Data.Set.Restrict
-import Mathlib.Logic.Equiv.Sigma
 
 /-!
 # Subcomplexes of simplicial coproducts
 
-A subcomplex of a coproduct is the coproduct of its preimages on the summands.
+A subcomplex of a coproduct is the coproduct of its preimages on the summands, with the induced
+inclusions `SSet.Subcomplex.fromPreimage` as coprojections
+(`SSet.Subcomplex.isColimitCofanOfPreimage`). Compatible constructions on the restricted summands
+therefore assemble to the subcomplex; for instance, a restricted term of an unordered Čech nerve
+is the coproduct of the restrictions of its tuple intersections.
 -/
 
 public section
@@ -36,28 +37,30 @@ def isColimitCofanOfPreimage {J : Type w} {X : SSet.{u}} {Y : J → SSet.{u}}
   intro n
   refine (isColimitMapCoconeCofanMkEquiv ((evaluation _ _).obj n) _ _).symm ?_
   refine ((Cofan.nonempty_isColimit_iff_bijective_fromSigma _).mpr ?_).some
-  have hb : Function.Bijective (fun z : Σ j, (Y j).obj n ↦ (f z.fst).app n z.snd) :=
-    (Cofan.nonempty_isColimit_iff_bijective_fromSigma _).mp
-      ⟨(isColimitMapCoconeCofanMkEquiv _ _ _)
-        (isColimitOfPreserves ((evaluation _ _).obj n) h)⟩
-  let T := (fun z : Σ j, (Y j).obj n ↦ (f z.fst).app n z.snd) ⁻¹' S.obj n
-  have hT : Set.univ.sigma (fun j ↦ Sigma.mk j ⁻¹' T) = T :=
-    Set.univ_sigma_preimage_mk T
-  let e : (Σ j, (S.preimage (f j)).obj n) ≃ T :=
-    (Equiv.sigmaCongrLeft (Equiv.Set.univ J)).symm.trans <|
-      (Equiv.Set.sigma Set.univ (fun j ↦ Sigma.mk j ⁻¹' T)).symm.trans (Set.equivOfEq hT)
-  have he (z : Σ j, (S.preimage (f j)).obj n) : (e z).val = ⟨z.fst, z.snd.val⟩ := by
-    obtain ⟨j, x⟩ := z
-    rfl
-  have hc : (fun z : Σ j, (S.preimage (f j)).obj n ↦
-      (⟨(f z.fst).app n z.snd.val, z.snd.property⟩ : S.obj n)) =
-      (S.obj n).restrictPreimage (fun z : Σ j, (Y j).obj n ↦ (f z.fst).app n z.snd) ∘ e := by
-    funext z
-    exact Subtype.ext (congrArg (fun y : Σ j, (Y j).obj n ↦ (f y.fst).app n y.snd) (he z).symm)
-  -- Evaluation and the cofan map in Type give the subtype-valued function on the left of hc.
-  change Function.Bijective (fun z : Σ j, (S.preimage (f j)).obj n ↦
-    (⟨(f z.fst).app n z.snd.val, z.snd.property⟩ : S.obj n))
-  rw [hc]
-  exact (hb.restrictPreimage (S.obj n)).comp e.bijective
+  obtain ⟨hinj, hsurj⟩ := (Cofan.nonempty_isColimit_iff_bijective_fromSigma _).mp
+    ⟨(isColimitMapCoconeCofanMkEquiv _ _ _) (isColimitOfPreserves ((evaluation _ _).obj n) h)⟩
+  simp only [evaluation_obj_obj, evaluation_obj_map, Subfunctor.toFunctor_obj] at hinj hsurj ⊢
+  -- The restricted inclusion of `j` sends `x` to the image of `x` under `f j`.
+  have hS (j : J) (x : (S.preimage (f j)).obj n) :
+      ((S.fromPreimage (f j)).app n x).val = (f j).app n x.val := by
+    simpa only [NatTrans.comp_app, Subfunctor.ι_app, types_comp_apply, ConcreteCategory.hom_ofHom,
+      TypeCat.Fun.coe_mk] using congr_arg (fun g ↦ g.app n x) (S.fromPreimage_ι (f j))
+  refine ⟨fun z₁ z₂ hz ↦ ?_, fun y ↦ ?_⟩
+  · obtain ⟨j₁, x₁⟩ := z₁
+    obtain ⟨j₂, x₂⟩ := z₂
+    have hz' := congr_arg Subtype.val hz
+    simp only [CofanTypes.fromSigma, Cofan.cofanTypes_ι, cofan_mk_inj, hS] at hz'
+    obtain ⟨rfl, hx⟩ := Sigma.mk.inj_iff.mp (@hinj ⟨j₁, x₁.val⟩ ⟨j₂, x₂.val⟩ (by
+      simp only [CofanTypes.fromSigma, Cofan.cofanTypes_ι, cofan_mk_inj]
+      exact hz'))
+    rw [Subtype.ext (eq_of_heq hx)]
+  · obtain ⟨⟨j, x⟩, hx⟩ := hsurj y.val
+    simp only [CofanTypes.fromSigma, Cofan.cofanTypes_ι, cofan_mk_inj] at hx
+    have hxS : x ∈ (S.preimage (f j)).obj n := by
+      rw [preimage_obj, Set.mem_preimage, hx]
+      exact y.property
+    refine ⟨⟨j, ⟨x, hxS⟩⟩, Subtype.ext ?_⟩
+    simp only [CofanTypes.fromSigma, Cofan.cofanTypes_ι, cofan_mk_inj, hS]
+    exact hx
 
 end SSet.Subcomplex
