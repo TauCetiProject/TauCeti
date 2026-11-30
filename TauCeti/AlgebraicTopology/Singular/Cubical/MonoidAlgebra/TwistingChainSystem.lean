@@ -67,6 +67,11 @@ broken trajectories are recorded, carries chain systems and their cocycles.
 * `TauCeti.twistingChainSum_eq_zero_of_le`: the twisting sum of a graded family vanishes when
   `ind x ≤ ind y`, and so does the chain of `(x, y)` in a twisting chain system
   (`TauCeti.TwistingChainSystem.chain_eq_zero_of_le`).
+* `TauCeti.twistingChainSum_eq_zero_of_isEmpty`, `TauCeti.twistingChainSum_eq_zero_of_eq_empty`:
+  the twisting sum of `(x, y)` vanishes when nothing composes into `M x y`, for instance when the
+  composition maps land in an empty set `A x y`; the chain of `(x, y)` of a twisting chain system
+  is then a cycle
+  (`TauCeti.TwistingChainSystem.cubicalChainDifferential_chain_eq_zero_of_eq_empty`).
 * `TauCeti.twistingChainSum_eq_sum_subtype`, `TauCeti.twistingChainSum_congr`: only the `z`
   strictly between `y` and `x` in index contribute to the twisting sum of `(x, y)`, which therefore
   only depends on the chains of the pairs `(x, z)` and `(z, y)` for those `z`.
@@ -192,6 +197,54 @@ theorem chain_eq_zero_of_le (S : TwistingChainSystem ind ι R) {x y : P} (hxy : 
   eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (S.mem_graded x y)
 
 end TwistingChainSystem
+
+/-! ### Vanishing when nothing composes -/
+
+section Empty
+
+variable (ind ι R) in
+/-- **The twisting sum vanishes when nothing composes.** If every product `M x z × M z y` is
+empty, then every term `ι_* (s x z × s z y)` of the twisting sum of `(x, y)` is zero, since one of
+the two factors is a chain of an empty space. -/
+theorem twistingChainSum_eq_zero_of_isEmpty {x y : P} (hM : ∀ z, IsEmpty (M x z × M z y))
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R) :
+    twistingChainSum ind ι R s x y = 0 := by
+  rw [twistingChainSum_def]
+  refine Finset.sum_eq_zero fun z _ ↦ ?_
+  rcases isEmpty_prod.1 (hM z) with h | h
+  · rw [Subsingleton.elim (s x z) 0, map_zero, LinearMap.zero_apply, smul_zero]
+  · rw [Subsingleton.elim (s z y) 0, map_zero, smul_zero]
+
+variable (ind R) in
+/-- **The twisting sum vanishes when the composition maps land in an empty set.** If the
+composition maps land in the sets `A x y` and `A x y` is empty, then every product
+`M x z × M z y` is empty, so the twisting sum of `(x, y)` vanishes. -/
+theorem twistingChainSum_eq_zero_of_eq_empty {A : ∀ x y, Set (M x y)}
+    (hA : ∀ x z y p, ι x z y p ∈ A x y) {x y : P} (hxy : A x y = ∅)
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R) :
+    twistingChainSum ind ι R s x y = 0 :=
+  twistingChainSum_eq_zero_of_isEmpty ind ι R
+    (fun z ↦ ⟨fun p ↦ by simpa [hxy] using hA x z y p⟩) s
+
+namespace TwistingChainSystem
+
+/-- When nothing composes into `M x y`, the chain of `(x, y)` of a twisting chain system is a
+cycle. -/
+theorem cubicalChainDifferential_chain_eq_zero_of_isEmpty (S : TwistingChainSystem ind ι R)
+    {x y : P} (hM : ∀ z, IsEmpty (M x z × M z y)) :
+    cubicalChainDifferential (M x y) R (S.chain x y) = 0 := by
+  rw [S.twisting, twistingChainSum_eq_zero_of_isEmpty ind ι R hM]
+
+/-- When the composition maps land in the sets `A x y` and `A x y` is empty, the chain of `(x, y)`
+of a twisting chain system is a cycle. -/
+theorem cubicalChainDifferential_chain_eq_zero_of_eq_empty (S : TwistingChainSystem ind ι R)
+    {A : ∀ x y, Set (M x y)} (hA : ∀ x z y p, ι x z y p ∈ A x y) {x y : P} (hxy : A x y = ∅) :
+    cubicalChainDifferential (M x y) R (S.chain x y) = 0 := by
+  rw [S.twisting, twistingChainSum_eq_zero_of_eq_empty ind R hA hxy]
+
+end TwistingChainSystem
+
+end Empty
 
 /-! ### The twisting sum is a cycle -/
 

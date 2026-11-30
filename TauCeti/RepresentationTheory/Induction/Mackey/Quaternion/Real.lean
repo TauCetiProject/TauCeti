@@ -382,7 +382,8 @@ theorem not_mackeyDisjoint_quaternionRotationReal :
 instance quaternionRotationReal_simple :
     Simple (FDRep.of quaternionRotationRealRepresentation) := by
   have : NeZero (Nat.card C₄ : ℝ) := ⟨by exact_mod_cast (Nat.card_pos (α := C₄)).ne'⟩
-  exact simple_of_ringEquiv_end _ quaternionRotationRealEndAlgEquiv.toRingEquiv
+  exact simple_of_mulEquiv_end _ (fun _ f _ => .mk' ⟨_, Injective.comp_factorThru (𝟙 _) f⟩)
+    quaternionRotationRealEndAlgEquiv.toMulEquiv
 
 /-- The scalar-Schur hypothesis fails for the real quaternion group, even though Maschke's
 hypothesis holds. Its simple quaternion representation has endomorphism dimension four. -/
