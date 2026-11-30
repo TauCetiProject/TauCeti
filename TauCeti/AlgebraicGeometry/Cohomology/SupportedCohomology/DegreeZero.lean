@@ -152,10 +152,9 @@ private lemma primaryComponentIsoSupportedSubmoduleTop_hom_comp_ι
     ext m; exact (((tildeSheafFunctor R).obj M).supportedSubmoduleι_hom_app_apply _ (op ⊤)
       (primaryComponentEquivSupportedSubmoduleTop hI M m)).trans
       (coe_primaryComponentEquivSupportedSubmoduleTop_apply hI M m)
-  have hcomp : (primaryComponentIsoSupportedSubmoduleTop hI M).hom =
+  rw [show (primaryComponentIsoSupportedSubmoduleTop hI M).hom =
       (I.primaryComponentFunctorObjIso M).hom ≫
-        (primaryComponentEquivSupportedSubmoduleTopIso hI M).hom := rfl
-  rw [hcomp, Category.assoc, he]
+        (primaryComponentEquivSupportedSubmoduleTopIso hI M).hom from rfl, Category.assoc, he]
   exact I.primaryComponentFunctorObjIso_hom_comp_subtype_assoc M (tilde.toOpen M ⊤)
 
 /-- For a finitely generated ideal `I` of `R`, `M ↦ Γ_{V(I)}(Spec R, M~)` is naturally isomorphic
@@ -166,23 +165,16 @@ def tildeCompSupportedSubmoduleSectionsTopIso {I : Ideal R} (hI : I.FG) :
           (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤ ≅
       I.primaryComponentFunctor :=
   (NatIso.ofComponents (primaryComponentIsoSupportedSubmoduleTop hI) fun {M N} f ↦ by
-    refine (cancel_mono
-      ((((tildeSheafFunctor R).obj N).supportedSubmoduleι
-        (Spec.zeroLocusClosed (R := R) (I : Set R))).hom.app (op ⊤))).1 ?_
-    have hcomm : I.primaryComponentFunctor.map f ≫ I.primaryComponentFunctorι.app N ≫
-        tilde.toOpen N ⊤ =
-      I.primaryComponentFunctorι.app M ≫ tilde.toOpen M ⊤ ≫
-        (modulesSpecToSheaf.map (tilde.map f)).hom.app (op ⊤) := by
-      rw [← Category.assoc, I.primaryComponentFunctorι.naturality, Functor.id_map, Category.assoc]
-      exact (congrArg (I.primaryComponentFunctorι.app M ≫ ·)
-        (tilde.toOpen_map_app f ⊤).symm).trans (Category.assoc _ _ _).symm
+    refine (cancel_mono ((((tildeSheafFunctor R).obj N).supportedSubmoduleι
+      (Spec.zeroLocusClosed (R := R) (I : Set R))).hom.app (op ⊤))).1 ?_
     simp only [Category.assoc]
     rw [Functor.comp_map, supportedSubmoduleSectionsFunctor_map_ι_hom_app,
       ← Category.assoc (primaryComponentIsoSupportedSubmoduleTop hI M).hom,
       primaryComponentIsoSupportedSubmoduleTop_hom_comp_ι hI M,
-      primaryComponentIsoSupportedSubmoduleTop_hom_comp_ι hI N,
-      tildeSheafFunctor_map]
-    exact hcomm).symm
+      primaryComponentIsoSupportedSubmoduleTop_hom_comp_ι hI N, tildeSheafFunctor_map]
+    erw [← Category.assoc, I.primaryComponentFunctorι.naturality, Functor.id_map, Category.assoc]
+    exact (congrArg (I.primaryComponentFunctorι.app M ≫ ·)
+      (tilde.toOpen_map_app f ⊤).symm).trans (Category.assoc _ _ _).symm).symm
 
 /-- Under the inverse of `tildeCompSupportedSubmoduleSectionsTopIso`, the inclusion of supported
 global sections of `M~` agrees with `I.primaryComponentFunctorι` followed by `tilde.toOpen`. -/

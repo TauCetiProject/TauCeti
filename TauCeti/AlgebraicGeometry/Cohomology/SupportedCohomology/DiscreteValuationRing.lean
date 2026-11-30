@@ -78,8 +78,7 @@ lemma supportedModuleHOneLinearEquivQuotientFractionRing_apply
     supportedModuleHOneLinearEquivQuotientFractionRing R K x =
       localCohomology.maximalIdealOneObjLinearEquivQuotientFractionRing R K
         (supportedModuleHTopTildeLinearEquivLocalCohomology (R := R) (IsLocalRing.maximalIdeal R)
-          (.of R R) 1 x) :=
-  (rfl)
+          (.of R R) 1 x) := (rfl)
 
 /-- Over a discrete valuation ring `(R, 𝔪)`, `H^{n+2}_{V(𝔪)}(Spec R, 𝒪_{Spec R}) = 0`. -/
 theorem subsingleton_supportedModuleH_add_two_of_isDiscreteValuationRing (n : ℕ) :

@@ -285,6 +285,7 @@ theorem zeroLocusClosed_union (s s' : Set R) :
 
 /-- The bundled zero locus of a supremum of ideals is the intersection of their bundled zero
 loci. -/
+@[simp]
 theorem zeroLocusClosed_sup (I J : Ideal R) :
     zeroLocusClosed ((I ⊔ J : Ideal R) : Set R) = zeroLocusClosed I ⊓ zeroLocusClosed J :=
   TopologicalSpace.Closeds.ext (zeroLocus_sup I J)

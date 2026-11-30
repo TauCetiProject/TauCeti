@@ -70,14 +70,12 @@ def fractionRingInjectiveResolution : InjectiveResolution (ModuleCat.of R R) :=
 
 /-- The degree-zero term of `fractionRingInjectiveResolution R K` is `K`. -/
 def fractionRingInjectiveResolutionCocomplexXZeroIso :
-    (fractionRingInjectiveResolution R K).cocomplex.X 0 ≅ .of R K :=
-  Iso.refl _
+    (fractionRingInjectiveResolution R K).cocomplex.X 0 ≅ .of R K := Iso.refl _
 
 /-- The degree-one term of `fractionRingInjectiveResolution R K` is `K ⧸ R`. -/
 def fractionRingInjectiveResolutionCocomplexXOneIso :
     (fractionRingInjectiveResolution R K).cocomplex.X 1 ≅
-      .of R (K ⧸ LinearMap.range (Algebra.linearMap R K)) :=
-  Iso.refl _
+      .of R (K ⧸ LinearMap.range (Algebra.linearMap R K)) := Iso.refl _
 
 /-- All terms of `fractionRingInjectiveResolution R K` in degrees `≥ 2` vanish. -/
 lemma isZero_fractionRingInjectiveResolution_cocomplex_X_add_two (n : ℕ) :
@@ -94,8 +92,7 @@ lemma fractionRingInjectiveResolution_ι₀_comp :
         (fractionRingInjectiveResolutionCocomplexXZeroIso R K).hom =
       ModuleCat.ofHom (Algebra.linearMap R K) := by
   dsimp only [fractionRingInjectiveResolution, fractionRingInjectiveResolutionCocomplexXZeroIso]
-  rw [InjectiveResolution.ofShortExact_ι₀]
-  exact Category.comp_id _
+  rw [InjectiveResolution.ofShortExact_ι₀]; exact Category.comp_id _
 
 /-- The differential `I⁰ ⟶ I¹` of `fractionRingInjectiveResolution R K` is the quotient map
 `K → K ⧸ R`. -/
@@ -107,11 +104,8 @@ lemma fractionRingInjectiveResolution_cocomplex_d_zero_one :
   let S := (Algebra.linearMap R K).quotientRangeShortComplex
   let _ : Injective S.X₃ := Module.injective_object_of_injective_module R _
   have hd : (fractionRingInjectiveResolution R K).cocomplex.d 0 1 =
-      S.g ≫ (InjectiveResolution.self S.X₃).ι₀ :=
-    CochainComplex.augment_d_zero_one _ _ (by simp)
-  rw [hd, ← InjectiveResolution.ι_f_zero]
-  ext x
-  rfl
+      S.g ≫ (InjectiveResolution.self S.X₃).ι₀ := CochainComplex.augment_d_zero_one _ _ (by simp)
+  rw [hd, ← InjectiveResolution.ι_f_zero]; ext x; rfl
 
 private lemma isZero_fractionRingCocomplex_zero :
     let 𝔪 := IsLocalRing.maximalIdeal R
@@ -167,8 +161,7 @@ lemma homologyπ_comp_maximalIdealOneObjIsoQuotientFractionRing_hom :
         (LinearEquiv.ofTop _
           (TauCeti.IsDiscreteValuationRing.primaryComponent_maximalIdeal_quotient_fractionRing
             R K)).toModuleIso.hom := by
-  intro 𝔪 C
-  dsimp only [𝔪, C]
+  intro 𝔪 C; dsimp only [𝔪, C]
   simp only [maximalIdealOneObjIsoQuotientFractionRing, Iso.trans_hom, Iso.symm_hom,
     Functor.mapIso_hom, Iso.app_hom, Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_assoc,
     HomologicalComplex.isoHomologyπ_hom_inv_id_assoc, HomologicalComplex.iCyclesIso_hom]

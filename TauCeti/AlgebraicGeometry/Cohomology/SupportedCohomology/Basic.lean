@@ -206,8 +206,7 @@ lemma tildeCompSupportedModuleHTopIsoLocalCohomology_hom_app_zero_comp
 def supportedModuleHTopTildeLinearEquivLocalCohomology [IsNoetherianRing R]
     (I : Ideal R) (M : ModuleCat.{u} R) (q : ℕ) :
     (modulesSpecToSheaf.obj (tilde M)).supportedModuleH
-        (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤ q ≃ₗ[R]
-      (localCohomology I q).obj M :=
+        (Spec.zeroLocusClosed (R := R) (I : Set R)) ⊤ q ≃ₗ[R] (localCohomology I q).obj M :=
   ((tildeCompSupportedModuleHTopIsoLocalCohomology I q).app M).toLinearEquiv
 
 /-- `supportedModuleHTopTildeLinearEquivLocalCohomology` acts by the component of
@@ -242,13 +241,11 @@ lemma degreeZeroEquivPrimaryComponent_supportedModuleHTopTildeLinearEquivLocalCo
     ((tildeCompSupportedModuleHTopIsoLocalCohomology I 0).hom.app M x)
   have h2 := ConcreteCategory.congr_hom
     (tildeCompSupportedModuleHTopIsoLocalCohomology_hom_app_zero_comp I M) x
-  simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply,
-    tildeSheafFunctor_obj] at h1 h2
-  rw [← h1]
-  erw [← ModuleCat.comp_apply, h2, ← ModuleCat.comp_apply,
+  simp only [NatTrans.comp_app, ModuleCat.hom_comp, LinearMap.comp_apply, tildeSheafFunctor_obj]
+    at h1 h2
+  rw [← h1]; erw [← ModuleCat.comp_apply, h2, ← ModuleCat.comp_apply,
     ← tildeCompSupportedSubmoduleSectionsTopIso_inv_app_comp_supportedSubmoduleι
-      (IsNoetherian.noetherian I) M,
-    Category.assoc, Iso.hom_inv_id_app_assoc]
+      (IsNoetherian.noetherian I) M, Category.assoc, Iso.hom_inv_id_app_assoc]
   exact (supportedSubmoduleι_hom_app_apply _ _ (op ⊤) _).trans
     (coe_supportedModuleHPresheafZeroIso_hom_app_apply _ _ (op ⊤) x)
 

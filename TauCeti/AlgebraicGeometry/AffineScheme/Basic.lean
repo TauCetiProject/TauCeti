@@ -712,6 +712,7 @@ theorem zeroLocusClosed_union (s s' : Set R) :
 
 /-- The bundled zero locus of a supremum of ideals in `Spec R` is the intersection of their
 bundled zero loci. -/
+@[simp]
 theorem zeroLocusClosed_sup (I J : Ideal R) :
     zeroLocusClosed (R := R) ((I ⊔ J : Ideal R) : Set R) = zeroLocusClosed I ⊓ zeroLocusClosed J :=
   PrimeSpectrum.zeroLocusClosed_sup I J

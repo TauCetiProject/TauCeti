@@ -80,9 +80,7 @@ theorem not_fg_truncatedRing_ideal : ¬ (ideal k).FG := fun hfg ↦ by
     ((primaryComponentEquivSupportedSubmoduleTop hfg (.of A A)).trans
       ((modulesSpecToSheaf.obj (tilde (.of A A))).supportedModuleHZeroEquiv _ ⊤).symm).toEquiv
         |>.symm.subsingleton
-  have := nontrivial_supportedModuleH_zero_truncatedRing k
-  exact false_of_nontrivial_of_subsingleton ((modulesSpecToSheaf.obj (tilde (.of A A)))
-    |>.supportedModuleH (Spec.zeroLocusClosed (R := A) (ideal k : Set A)) ⊤ 0)
+  exact not_nontrivial _ (nontrivial_supportedModuleH_zero_truncatedRing k)
 
 end NonNoetherianCounterexample
 

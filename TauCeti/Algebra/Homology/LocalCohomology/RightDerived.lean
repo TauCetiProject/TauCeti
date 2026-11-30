@@ -98,6 +98,19 @@ lemma ofDiagramIsoRightDerivedColimitLinearCoyoneda_hom (q : ℕ)
         (colimitRightDerivedIso
           ((ringModIdeals I).op ⋙ linearCoyoneda R (ModuleCat.{u} R)) q).hom := (rfl)
 
+/-- On the `t`-th coprojection of `diagram I q`, `ofDiagramIsoRightDerivedColimitLinearCoyoneda`
+is the balance isomorphism followed by the right-derived coprojection. -/
+@[reassoc]
+lemma ι_comp_ofDiagramIsoRightDerivedColimitLinearCoyoneda_hom (q : ℕ) (t : Dᵒᵖ)
+    [HasColimitsOfShape Dᵒᵖ (ModuleCat.{u} R)] [HasExactColimitsOfShape Dᵒᵖ (ModuleCat.{u} R)] :
+    colimit.ι (diagram I q) t ≫ (ofDiagramIsoRightDerivedColimitLinearCoyoneda I q).hom =
+      (extObjIsoRightDerivedLinearCoyoneda R ((ringModIdeals I).obj t.unop) q).hom ≫
+        (colimit.ι ((ringModIdeals I).op ⋙ linearCoyoneda R (ModuleCat.{u} R)) t).rightDerived
+          q := by
+  rw [ofDiagramIsoRightDerivedColimitLinearCoyoneda_hom, ← Category.assoc,
+    HasColimit.ι_isoOfNatIso_hom, Category.assoc, colimitRightDerivedIso_hom,
+    ι_colimitRightDerivedComparison]; rfl
+
 end DiagramComparison
 
 /-- **Local cohomology as right derived `J`-power torsion.** For any commutative ring `R`, ideal
@@ -122,6 +135,27 @@ lemma isoRightDerivedPrimaryComponent_hom (q : ℕ) :
     (isoRightDerivedPrimaryComponent J q).hom =
       (ofDiagramIsoRightDerivedColimitLinearCoyoneda (idealPowersDiagram J) q).hom ≫
         (NatIso.rightDerived (colimitLinearCoyonedaIsoPrimaryComponentFunctor J) q).hom := (rfl)
+
+/-- On the `t`-th coprojection of `diagram (idealPowersDiagram J) q`,
+`isoRightDerivedPrimaryComponent` is the balance isomorphism followed by the right-derived
+torsion identification. -/
+@[reassoc]
+lemma ι_comp_isoRightDerivedPrimaryComponent_hom (q : ℕ) (t : ℕᵒᵖᵒᵖ) :
+    letI : AB5OfSize.{0, 0} (ModuleCat.{u} R) := AB5OfSize_of_univLE.{0, 0, u, u} (ModuleCat.{u} R)
+    letI := Functor.additive_comp_obj (ringModIdeals (idealPowersDiagram J)).op
+      (linearCoyoneda R (ModuleCat.{u} R))
+    colimit.ι (diagram (idealPowersDiagram J) q) t ≫ (isoRightDerivedPrimaryComponent J q).hom =
+      (extObjIsoRightDerivedLinearCoyoneda R
+          ((ringModIdeals (idealPowersDiagram J)).obj t.unop) q).hom ≫
+        (colimit.ι ((ringModIdeals (idealPowersDiagram J)).op ⋙
+            linearCoyoneda R (ModuleCat.{u} R)) t ≫
+          (colimitLinearCoyonedaIsoPrimaryComponentFunctor J).hom).rightDerived q := by
+  let : AB5OfSize.{0, 0} (ModuleCat.{u} R) := AB5OfSize_of_univLE.{0, 0, u, u} (ModuleCat.{u} R)
+  let := Functor.additive_comp_obj (ringModIdeals (idealPowersDiagram J)).op
+    (linearCoyoneda R (ModuleCat.{u} R))
+  rw [isoRightDerivedPrimaryComponent_hom, ← Category.assoc,
+    ι_comp_ofDiagramIsoRightDerivedColimitLinearCoyoneda_hom, Category.assoc,
+    NatIso.rightDerived_hom, ← NatTrans.rightDerived_comp]
 
 /-- For any `R`-module `M`, the `q`-th local cohomology module `H^q_J(M)` is `R`-linearly
 equivalent to `(R^q Γ_J)(M)`. -/
@@ -159,38 +193,30 @@ lemma degreeZeroIsoPrimaryComponentFunctor_hom_comp_toRightDerivedZero :
         J.primaryComponentFunctor.{u}.toRightDerivedZero =
       (isoRightDerivedPrimaryComponent J 0).hom := by
   let : AB5OfSize.{0, 0} (ModuleCat.{u} R) := AB5OfSize_of_univLE.{0, 0, u, u} (ModuleCat.{u} R)
+  let G := (ringModIdeals (idealPowersDiagram J)).op ⋙ linearCoyoneda R (ModuleCat.{u} R)
   let := Functor.additive_comp_obj (ringModIdeals (idealPowersDiagram J)).op
     (linearCoyoneda R (ModuleCat.{u} R))
-  let G := (ringModIdeals (idealPowersDiagram J)).op ⋙ linearCoyoneda R (ModuleCat.{u} R)
-  let α : colimit (diagram (idealPowersDiagram J) 0) ⟶ J.primaryComponentFunctor :=
-    (degreeZeroIsoPrimaryComponentFunctor J).hom
   -- Expose the underlying `colimit` domain of `localCohomology J 0` for `colimit.hom_ext`.
-  change α ≫ J.primaryComponentFunctor.{u}.toRightDerivedZero =
-    (HasColimit.isoOfNatIso (diagramIsoRightDerivedLinearCoyoneda (idealPowersDiagram J) 0)).hom ≫
-      (colimitRightDerivedIso G 0).hom ≫
-      (NatIso.rightDerived (colimitLinearCoyonedaIsoPrimaryComponentFunctor J) 0).hom
+  change (degreeZeroIsoPrimaryComponentFunctor J).hom ≫
+      J.primaryComponentFunctor.{u}.toRightDerivedZero = (isoRightDerivedPrimaryComponent J 0).hom
   refine (colimit.hom_ext fun t ↦ ?_).symm
-  rw [HasColimit.ι_isoOfNatIso_hom_assoc,
-    colimitRightDerivedIso_hom, ι_colimitRightDerivedComparison_assoc, NatIso.rightDerived_hom,
-    ← NatTrans.rightDerived_comp]
-  apply NatTrans.ext
-  funext M
-  simp only [NatTrans.comp_app, diagramIsoRightDerivedLinearCoyoneda_hom_app]
+  rw [ι_comp_isoRightDerivedPrimaryComponent_hom]; apply NatTrans.ext; funext M
+  simp only [NatTrans.comp_app]
   have h0 : (extObjIsoRightDerivedLinearCoyoneda R
         ((ringModIdeals (idealPowersDiagram J)).obj t.unop) 0).hom.app M =
       (extZeroIso ((ringModIdeals (idealPowersDiagram J)).obj t.unop) M).hom ≫
         (G.obj t).toRightDerivedZero.app M := by
     erw [← extZeroIso_inv_comp_extObjIsoRightDerivedLinearCoyoneda_hom_app, Iso.hom_inv_id_assoc]
-  erw [h0, Category.assoc]
   have hnat := NatTrans.congr_app (NatTrans.toRightDerivedZero_comp_rightDerived_zero
     (colimit.ι G t ≫ (colimitLinearCoyonedaIsoPrimaryComponentFunctor J).hom)) M
   simp only [NatTrans.comp_app] at hnat
-  erw [hnat]
+  erw [h0, Category.assoc]; erw [hnat]
   have hcomp : (extZeroIso ((ringModIdeals (idealPowersDiagram J)).obj t.unop) M).hom ≫
       (colimit.ι G t).app M ≫ (colimitLinearCoyonedaIsoPrimaryComponentFunctor J).hom.app M =
-      (colimit.ι (diagram (idealPowersDiagram J) 0) t).app M ≫ α.app M := by
+      (colimit.ι (diagram (idealPowersDiagram J) 0) t).app M ≫
+        (degreeZeroIsoPrimaryComponentFunctor J).hom.app M := by
     erw [ι_app_colimitLinearCoyonedaIsoPrimaryComponentFunctor_hom, Iso.hom_inv_id_assoc]
-  erw [← Category.assoc, hcomp, Category.assoc]
+  erw [← Category.assoc, hcomp, Category.assoc]; rfl
 
 /-- In degree zero, `isoRightDerivedPrimaryComponent` is compatible with
 `Functor.rightDerivedZeroIsoSelf` and `degreeZeroIsoPrimaryComponentFunctor`. -/

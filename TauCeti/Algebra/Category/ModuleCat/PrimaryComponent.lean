@@ -112,11 +112,9 @@ theorem primaryComponentFunctorObjIso_inv_comp_ι_app (M : ModuleCat.{v} R) :
 instance (M : ModuleCat.{v} R) : Mono (J.primaryComponentFunctorι.app M) :=
   (ModuleCat.mono_iff_injective _).2 (Submodule.subtype_injective _)
 
-instance : Mono J.primaryComponentFunctorι :=
-  NatTrans.mono_of_mono_app _
+instance : Mono J.primaryComponentFunctorι := NatTrans.mono_of_mono_app _
 
-instance : J.primaryComponentFunctor.Additive where
-  map_add {_ _ _ _} := by ext; rfl
+instance : J.primaryComponentFunctor.Additive where map_add {_ _ _ _} := by ext; rfl
 
 /-- The `J`-power torsion functor `Γ_J` is left exact: an element of `B` killed by `J ^ n` whose
 image in `C` vanishes lifts along a monomorphism `A ⟶ B` to an element of `A` killed by `J ^ n`. -/
@@ -129,12 +127,10 @@ noncomputable instance preservesFiniteLimits_primaryComponentFunctor :
     (ModuleCat.mono_iff_injective _).mpr fun _ _ hxy ↦ Subtype.ext (hf (congrArg Subtype.val hxy))⟩
   have hyker : y.val ∈ (Ideal.primaryComponent.map J S.g.hom).ker.map
       (J.primaryComponent S.X₂).subtype := ⟨y, hy, rfl⟩
-  rw [Ideal.primaryComponent.map_ker_eq] at hyker
-  obtain ⟨⟨z, hz⟩, hzt, hzx⟩ := hyker
+  rw [Ideal.primaryComponent.map_ker_eq] at hyker; obtain ⟨⟨z, hz⟩, hzt, hzx⟩ := hyker
   let e : S.X₁ ≃ₗ[R] LinearMap.ker S.g.hom := (LinearEquiv.ofInjective S.f.hom hf).trans
     (LinearEquiv.ofEq _ _ hS.exact.moduleCat_range_eq_ker)
-  refine ⟨⟨e.symm ⟨z, hz⟩,
-    Ideal.primaryComponent_map_mem J e.symm.toLinearMap ⟨⟨z, hz⟩, hzt⟩⟩, Subtype.ext ?_⟩
-  exact (congrArg Subtype.val (e.apply_symm_apply ⟨z, hz⟩)).trans hzx
+  exact ⟨⟨e.symm ⟨z, hz⟩, Ideal.primaryComponent_map_mem J e.symm.toLinearMap ⟨⟨z, hz⟩, hzt⟩⟩,
+    Subtype.ext ((congrArg Subtype.val (e.apply_symm_apply ⟨z, hz⟩)).trans hzx)⟩
 
 end Ideal
