@@ -319,10 +319,9 @@ basis of the target. -/
 theorem eLpNormWkp_le_sum_basis_coord {ι : Type*} [Fintype ι] [FiniteDimensional ℝ F]
     (b : Module.Basis ι ℝ F) (hp : 1 ≤ p) :
     eLpNormWkp p U k f ≤
-      ∑ j, ‖(1 : ℝ →L[ℝ] ℝ).smulRight (b j)‖ₑ *
-        eLpNormWkp p U k (LinearMap.toContinuousLinearMap (b.coord j) ∘ f) := by
+      ∑ j, ‖b j‖ₑ * eLpNormWkp p U k (LinearMap.toContinuousLinearMap (b.coord j) ∘ f) := by
   let _ : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
-  let L := fun j ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (b j)
+  let L := fun j ↦ ContinuousLinearMap.toSpanSingleton ℝ (b j)
   let c := fun j ↦ LinearMap.toContinuousLinearMap (b.coord j)
   have hsum : f = ∑ j, L j ∘ c j ∘ f := by
     funext x
@@ -330,7 +329,8 @@ theorem eLpNormWkp_le_sum_basis_coord {ι : Type*} [Fintype ι] [FiniteDimension
   calc
     _ = eLpNormWkp p U k (∑ j, L j ∘ c j ∘ f) := congrArg (eLpNormWkp p U k) hsum
     _ ≤ ∑ j, eLpNormWkp p U k (L j ∘ c j ∘ f) := eLpNormWkp_sum_le hp
-    _ ≤ _ := Finset.sum_le_sum fun j _ ↦ eLpNormWkp_clm_comp_le (L j)
+    _ ≤ _ := Finset.sum_le_sum fun j _ ↦ (eLpNormWkp_clm_comp_le (L j)).trans_eq <| by
+      rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ContinuousLinearMap.nnNorm_toSpanSingleton]
 
 /-- A linear isometric equivalence does not increase the `W^{k,p}` size. -/
 private theorem eLpNormWkp_linearIsometryEquiv_comp_le [CompleteSpace G] (e : F ≃ₗᵢ[ℝ] G)

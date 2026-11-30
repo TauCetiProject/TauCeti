@@ -158,9 +158,8 @@ theorem Wkp.eLpNormWkp_value_le {k : ℕ}
   | succ m =>
     have hD := Wkp.hasWeakFDerivOn_value_toOrderL (show 1 ≤ m + 1 by omega) u
     rw [eLpNormWkp_succ_eq_of_hasWeakFDerivOn hD]
-    have hR : ‖innerSL ℝ (E := ℂ)‖ ≤ 1 :=
-      ContinuousLinearMap.opNorm_le_bound _ zero_le_one (fun q ↦ by simp)
-    have hT := (eLpNormWkp_clm_comp_le_of_norm_le_one (innerSL ℝ (E := ℂ)) hR).trans
+    have hT := (eLpNormWkp_clm_comp_le_of_norm_le_one (innerSL ℝ (E := ℂ))
+      (norm_innerSL_le ℝ)).trans
       (eLpNormWkp_iteratedGradient_toOrderL_le u m 0 (by omega))
     refine (add_le_add hVal hT).trans_eq ?_
     push_cast

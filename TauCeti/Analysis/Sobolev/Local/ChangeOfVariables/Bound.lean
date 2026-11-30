@@ -64,11 +64,10 @@ theorem eLpNormWkp_comp_le_of_isChangeOfVariables
     (b : Module.Basis ι ℝ F) {U V : Opens ℂ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ} {L c : ℝ}
     {e : ℂ → ℂ} (he : Wkp.IsChangeOfVariables k U V e L c) (u : ℂ → F) :
     eLpNormWkp p U k (u ∘ e) ≤
-      (∑ j, ‖(1 : ℝ →L[ℝ] ℝ).smulRight (b j)‖ₑ * ‖LinearMap.toContinuousLinearMap (b.coord j)‖ₑ) *
+      (∑ j, ‖b j‖ₑ * ‖LinearMap.toContinuousLinearMap (b.coord j)‖ₑ) *
         ((k + 1 : ℝ≥0∞) * ENNReal.ofReal (Wkp.compLBound p k L c)) * eLpNormWkp p V k u := by
   let C : ℝ≥0∞ := (k + 1 : ℝ≥0∞) * ENNReal.ofReal (Wkp.compLBound p k L c)
   let coord := fun j ↦ LinearMap.toContinuousLinearMap (b.coord j)
-  let axis := fun j ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (b j)
   have hCoord (j : ι) :
       eLpNormWkp p U k (coord j ∘ (u ∘ e)) ≤ C * (‖coord j‖ₑ * eLpNormWkp p V k u) := by
     have hCLM : eLpNormWkp p V k (coord j ∘ u) ≤ ‖coord j‖ₑ * eLpNormWkp p V k u :=
@@ -76,12 +75,12 @@ theorem eLpNormWkp_comp_le_of_isChangeOfVariables
     exact (eLpNormWkp_real_comp_le_of_isChangeOfVariables (p := p) he (coord j ∘ u)).trans
       (by gcongr)
   calc
-    _ ≤ ∑ j, ‖axis j‖ₑ * eLpNormWkp p U k (coord j ∘ (u ∘ e)) :=
+    _ ≤ ∑ j, ‖b j‖ₑ * eLpNormWkp p U k (coord j ∘ (u ∘ e)) :=
       eLpNormWkp_le_sum_basis_coord b (Fact.out : 1 ≤ p)
-    _ ≤ ∑ j, ‖axis j‖ₑ * (C * (‖coord j‖ₑ * eLpNormWkp p V k u)) := by
+    _ ≤ ∑ j, ‖b j‖ₑ * (C * (‖coord j‖ₑ * eLpNormWkp p V k u)) := by
       gcongr with j
       exact hCoord j
-    _ = (∑ j, ‖axis j‖ₑ * ‖coord j‖ₑ) * C * eLpNormWkp p V k u := by
+    _ = (∑ j, ‖b j‖ₑ * ‖coord j‖ₑ) * C * eLpNormWkp p V k u := by
         simp only [Finset.sum_mul]
         exact Finset.sum_congr rfl fun j _ ↦ by ring
 
