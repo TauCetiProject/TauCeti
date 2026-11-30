@@ -214,7 +214,7 @@ theorem LinearSystem.apply_mulVec (S : LinearSystem n N)
   have hu : DifferentiableAt ℝ (fun y ↦ P t y *ᵥ v t y) x := by
     rw [differentiableAt_pi]
     intro a
-    change DifferentiableAt ℝ (fun y ↦ ∑ b, P t y a b * v t y b) x
+    simp only [mulVec_apply_eq_sum]
     exact DifferentiableAt.fun_sum fun b _ ↦ (hPx a b).mul (differentiableAt_pi.mp hvx b)
   have hspace (j : Fin n) : fderiv ℝ (fun y ↦ P t y *ᵥ v t y) x (EuclideanSpace.single j 1) =
       matDx P j t x *ᵥ v t x + P t x *ᵥ fderiv ℝ (v t) x (EuclideanSpace.single j 1) := by

@@ -61,8 +61,7 @@ example :
   have hsymbol : v ⬝ᵥ ((∑ j : Fin 1, direction j •
       (1 : Matrix (Fin 1) (Fin 1) ℝ)) *ᵥ v) = direction 0 * (v ⬝ᵥ v) := by
     rw [Fin.sum_univ_one, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_smul, smul_eq_mul]
-  change |v ⬝ᵥ ((∑ j : Fin 1, direction j •
-    (1 : Matrix (Fin 1) (Fin 1) ℝ)) *ᵥ v)| ≤ 1 * (v ⬝ᵥ ((1 : Matrix _ _ ℝ) *ᵥ v))
+  dsimp only
   rw [hsymbol, Matrix.one_mulVec, hquad, abs_mul, abs_of_nonneg (mul_self_nonneg (v 0)), one_mul]
   simpa only [one_mul] using mul_le_mul_of_nonneg_right (hcoord.trans hd) (mul_self_nonneg (v 0))
 
