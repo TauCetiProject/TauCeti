@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
+public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Topology.Instances.Matrix
@@ -57,6 +58,16 @@ bound. These inverse-segment arguments are adapted from the
 -/
 
 public section
+
+open scoped ComplexOrder MatrixOrder in
+/-- A matrix above a positive scalar multiple of the identity in Loewner order is
+positive definite. -/
+theorem Matrix.PosDef.of_pos_smul_one_le {ι 𝕜 : Type*} [DecidableEq ι]
+    [RCLike 𝕜] {Q : Matrix ι ι 𝕜} {c : ℝ} (hc : 0 < c)
+    (hQ : c • (1 : Matrix ι ι 𝕜) ≤ Q) : Q.PosDef := by
+  have hI : (c • (1 : Matrix ι ι 𝕜)).PosDef := Matrix.PosDef.one.smul hc
+  simpa only [sub_add_cancel] using Matrix.PosDef.posSemidef_add (Matrix.le_iff.mp hQ) hI
+
 
 noncomputable section
 

@@ -80,6 +80,15 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
 
 public section
 
+open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator in
+/-- The negative half power of a positive definite matrix is the inverse of its square root. -/
+theorem Matrix.PosDef.rpow_neg_half_eq_inv_sqrt {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
+    [RCLike 𝕜] {Q : Matrix ι ι 𝕜} (hQ : Q.PosDef) :
+    Q ^ (-(1 / 2) : ℝ) = (CFC.sqrt Q)⁻¹ := by
+  rw [Matrix.nonsing_inv_eq_ringInverse, CFC.sqrt_eq_rpow,
+    CFC.inverse_rpow _ _ hQ.isStrictlyPositive]
+
+
 noncomputable section
 
 open scoped ComplexOrder InnerProductSpace MatrixOrder Matrix.Norms.L2Operator
