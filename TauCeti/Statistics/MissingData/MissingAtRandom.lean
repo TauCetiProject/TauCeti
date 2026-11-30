@@ -202,15 +202,14 @@ theorem integral_ite_eq [IsFiniteMeasure Q] (h : IsMissingAtRandom Q π) {g : X 
 
 end IsMissingAtRandom
 
-/-- **Tower step for a measurable version.** If `g` is integrable and `m₁`-measurable, and
-`Q[f | m₂] = g` almost everywhere for a larger sub-σ-algebra `m₂`, then also `Q[f | m₁] = g`
-almost everywhere. -/
+/-- **Tower step for a measurable version.** If `g` is `m₁`-measurable and `Q[f | m₂] = g`
+almost everywhere for a larger sub-σ-algebra `m₂`, then also `Q[f | m₁] = g` almost
+everywhere. -/
 private theorem condExp_ae_eq_of_le_of_condExp_ae_eq {Ω : Type*} {m m₁ m₂ : MeasurableSpace Ω}
     {Q : Measure[m] Ω} [IsFiniteMeasure Q] {f g : Ω → ℝ} (h₁₂ : m₁ ≤ m₂) (h₂ : m₂ ≤ m)
-    (hg : StronglyMeasurable[m₁] g) (hgi : Integrable g Q) (hf : Q[f | m₂] =ᵐ[Q] g) :
-    Q[f | m₁] =ᵐ[Q] g := by
+    (hg : StronglyMeasurable[m₁] g) (hf : Q[f | m₂] =ᵐ[Q] g) : Q[f | m₁] =ᵐ[Q] g := by
   refine (condExp_condExp_of_le h₁₂ h₂).symm.trans ((condExp_congr_ae hf).trans ?_)
-  rw [condExp_of_stronglyMeasurable (h₁₂.trans h₂) hg hgi]
+  rw [condExp_of_stronglyMeasurable (h₁₂.trans h₂) hg (integrable_condExp.congr hf)]
 
 /-- **Missingness at random as a conditional expectation.** For a measurable propensity `π` with
 values in `[0, 1]`, `Q` is missing at random with propensity `π` iff `π(X)` is a version of the
@@ -262,9 +261,7 @@ theorem condExp_comap_fst_snd_ae_eq (h : IsMissingAtRandom Q π) :
       =ᵐ[Q] fun w ↦ π w.2.1 :=
   -- the tower property applied to `P(R = 1 | X, Y) = π(X)`
   condExp_ae_eq_of_le_of_condExp_ae_eq comap_fst_snd_le_comap_snd comap_snd_le
-    (h.measurable.comp (comap_measurable _)).stronglyMeasurable
-    (integrable_propensity Q h.measurable fun x ↦ ⟨h.nonneg x, h.le_one x⟩)
-    h.condExp_comap_snd_ae_eq
+    (h.measurable.comp (comap_measurable _)).stronglyMeasurable h.condExp_comap_snd_ae_eq
 
 /-- Under missingness at random, for every set `s` of indicator values,
 `P(R ∈ s | X, Y) = c₀ + (c₁ - c₀) π(X)` almost surely, where `c₀ = 1{false ∈ s}` and
@@ -316,9 +313,7 @@ theorem condIndepFun [StandardBorelSpace X] (h : IsMissingAtRandom Q π) :
   -- the version given `(X, Y)` is a function of `X`, so it is also the version given `X`
   exact hU.trans (condExp_ae_eq_of_le_of_condExp_ae_eq comap_fst_snd_le_comap_snd comap_snd_le
     (measurable_const.add (measurable_const.mul
-      (h.measurable.comp (comap_measurable _)))).stronglyMeasurable
-    ((integrable_const _).add ((integrable_propensity Q h.measurable
-      fun x ↦ ⟨h.nonneg x, h.le_one x⟩).const_mul _)) hU).symm
+      (h.measurable.comp (comap_measurable _)))).stronglyMeasurable hU).symm
 
 /-- **Consequences of missingness at random.** `π(X)` is a version of `P(R = 1 | X)`, and `R` and
 `Y` are conditionally independent given `X`. -/
