@@ -35,7 +35,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
-set_option backward.isDefEq.respectTransparency false in
 /-- On a small ball intersected with the model range, the inverse chart is Lipschitz for
 the extended Riemannian distance. -/
 theorem exists_lipschitzOnWith_extChartAt_symm_ball_inter_range (x : M) :
