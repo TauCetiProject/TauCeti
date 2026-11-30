@@ -120,7 +120,9 @@ theorem terminalCycles_le_cyclesSubobject (pq : ℤ × ℤ) (r : ℤ) (hr : 2 �
 theorem boundariesSubobject_le_terminalBoundaries (pq : ℤ × ℤ) (r : ℤ) (hr : 2 ≤ r) :
     (X.spectralSequence E₂).boundariesSubobject pq r hr ≤ X.terminalBoundaries pq := by
   rw [X.boundariesSubobject_spectralSequence_eq_imageSubobject_δ E₂ pq r hr _ _ _
-    rfl rfl rfl _ rfl, terminalBoundaries_eq_imageSubobject]
+    rfl rfl rfl _ rfl, terminalBoundaries_eq_imageSubobject, terminalShortComplex_f,
+    show X.terminalMiddleIso pq = _ from Iso.ext (X.terminalMiddleIso_hom pq)]
+  dsimp only [coreE₂Cohomological_deg, coreE₂Cohomological_i₁, coreE₂Cohomological_i₂]
   let α : mk₁ (homOfLE (coreE₂Cohomological.le₂₃ r pq)) ⟶
       mk₁ (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤)) :=
     homMk₁ (𝟙 _) (homOfLE le_top) (Subsingleton.elim _ _)
@@ -129,14 +131,8 @@ theorem boundariesSubobject_le_terminalBoundaries (pq : ℤ × ℤ) (r : ℤ) (h
     (homOfLE (coe_le_coe_add_one pq.2)) (homOfLE le_top) (𝟙 _) α
     (pq.1 + pq.2 - 1) (pq.1 + pq.2) (Subsingleton.elim _ _) (by omega)
   rw [Functor.map_id, Category.comp_id] at hnat
-  have heq := congrArg (fun k ↦ k ≫ (X.terminalMiddleIso pq).inv) hnat
-  have heq' := (Category.assoc _ _ _).symm.trans heq
-  calc
-    _ = imageSubobject
-        (((X.H (pq.1 + pq.2 - 1)).map α) ≫
-          (X.terminalShortComplex pq).f ≫ (X.terminalMiddleIso pq).inv) :=
-      congrArg (fun k ↦ imageSubobject k) heq'.symm
-    _ ≤ _ := imageSubobject_comp_le _ _
+  simp only [← hnat, Category.assoc]
+  exact imageSubobject_comp_le _ _
 
 /-- Once the bottom endpoint maps injectively to the page's lower connecting target,
 the finite-stage cycles are the terminal cycles. -/
