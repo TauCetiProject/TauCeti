@@ -7,6 +7,8 @@ module
 
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Statistics.Samples.EmpiricalMean
+import TauCeti.InformationTheory.Hamming
+import TauCeti.MeasureTheory.MeasurableSpace.Ne
 
 /-!
 # Classification risk, empirical risk and the ERM inequality
@@ -54,13 +56,18 @@ data are pairs in `X × Bool`, and real scores are read against a Boolean label 
   integral of the `0`–`1` loss.
 * `TauCeti.classificationError_eq_zero_iff`,
   `TauCeti.classificationError_add_classificationError_not`.
-* `TauCeti.empiricalError_eq_empiricalMean`, `TauCeti.empiricalError_eq_zero_iff`,
+* `TauCeti.classificationError_le_add_measureReal_ne`,
+  `TauCeti.measureReal_ne_le_classificationError_add`: the two triangle bounds relating the error
+  masses of two classifiers to the mass of the set where they disagree.
+* `TauCeti.empiricalError_eq_hammingDist`, `TauCeti.empiricalError_eq_empiricalMean`,
+  `TauCeti.empiricalError_eq_zero_iff`,
   `TauCeti.empiricalError_comp_perm`, `TauCeti.empiricalError_congr`,
   `TauCeti.measurable_empiricalError`, `TauCeti.integrable_empiricalError`,
   `TauCeti.integral_empiricalError`.
 * `TauCeti.le_add_two_mul_add_of_isApproxMin`: the ERM inequality.
 
-The ERM inequality is Devroye–Györfi–Lugosi, Lemma 8.2.
+The ERM inequality generalizes the first inequality of Devroye–Györfi–Lugosi, Lemma 8.2, to
+approximate minimizers and arbitrary criteria.
 
 ## References
 
@@ -149,6 +156,7 @@ theorem classificationError_def (P : Measure (X × Bool)) (h : X → Bool) :
   (rfl)
 
 /-- The error mass is nonnegative. -/
+@[simp]
 theorem classificationError_nonneg (P : Measure (X × Bool)) (h : X → Bool) :
     0 ≤ classificationError P h :=
   measureReal_nonneg
@@ -160,6 +168,7 @@ theorem classificationError_zero (h : X → Bool) :
   measureReal_zero_apply _
 
 /-- Under a probability measure (or the zero measure) the error mass is at most `1`. -/
+@[simp]
 theorem classificationError_le_one (P : Measure (X × Bool)) [IsZeroOrProbabilityMeasure P]
     (h : X → Bool) : classificationError P h ≤ 1 :=
   measureReal_le_one
@@ -175,7 +184,7 @@ theorem classificationError_eq_zero_iff (P : Measure (X × Bool)) [IsFiniteMeasu
 /-- The error set of a measurable classifier is measurable. -/
 private theorem measurableSet_errorSet {h : X → Bool} (hh : Measurable h) :
     MeasurableSet {z : X × Bool | h z.1 ≠ z.2} :=
-  (measurableSet_eq_fun (hh.comp measurable_fst) measurable_snd).compl
+  measurableSet_ne_fun (hh.comp measurable_fst) measurable_snd
 
 omit [MeasurableSpace X] in
 /-- The `0`–`1` loss is the indicator of the error set. -/
@@ -183,7 +192,7 @@ private theorem zeroOneLoss_eq_indicator (h : X → Bool) :
     (fun w : X × Bool ↦ if h w.1 = w.2 then (0 : ℝ) else 1) =
       {z : X × Bool | h z.1 ≠ z.2}.indicator 1 := by
   ext w
-  by_cases hw : h w.1 = w.2 <;> simp [hw]
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply, ne_eq, ite_not]
 
 /-- The `0`–`1` loss of a measurable classifier is measurable. -/
 @[fun_prop]
@@ -217,6 +226,32 @@ theorem classificationError_add_classificationError_not (P : Measure (X × Bool)
   rw [classificationError_def, classificationError_def, hc,
     measureReal_add_measureReal_compl (measurableSet_errorSet hh), probReal_univ]
 
+/-- Under a finite measure, the error mass of `h` is at most that of `g` plus the mass of the
+set where the two classifiers disagree. No measurability is needed. -/
+theorem classificationError_le_add_measureReal_ne (P : Measure (X × Bool)) [IsFiniteMeasure P]
+    (h g : X → Bool) :
+    classificationError P h ≤ classificationError P g + P.real {z | h z.1 ≠ g z.1} := by
+  have hsub : {z : X × Bool | h z.1 ≠ z.2} ⊆ {z | h z.1 ≠ g z.1} ∪ {z | g z.1 ≠ z.2} := by
+    intro z hz
+    by_cases hg : h z.1 = g z.1
+    · exact Or.inr fun he ↦ hz (hg.trans he)
+    · exact Or.inl hg
+  rw [classificationError_def, classificationError_def, add_comm]
+  exact (measureReal_mono hsub).trans (measureReal_union_le _ _)
+
+/-- Under a finite measure, the mass of the set where two classifiers disagree is at most the sum
+of their error masses. No measurability is needed. -/
+theorem measureReal_ne_le_classificationError_add (P : Measure (X × Bool)) [IsFiniteMeasure P]
+    (h g : X → Bool) :
+    P.real {z | h z.1 ≠ g z.1} ≤ classificationError P h + classificationError P g := by
+  have hsub : {z : X × Bool | h z.1 ≠ g z.1} ⊆ {z | h z.1 ≠ z.2} ∪ {z | g z.1 ≠ z.2} := by
+    intro z hz
+    by_cases hh : h z.1 = z.2
+    · exact Or.inr fun hg ↦ hz (hh.trans hg.symm)
+    · exact Or.inl hh
+  rw [classificationError_def, classificationError_def]
+  exact (measureReal_mono hsub).trans (measureReal_union_le _ _)
+
 end ClassificationError
 
 /-! ### Empirical error -/
@@ -236,13 +271,17 @@ theorem empiricalError_def (h : X → Bool) (z : Fin n → X × Bool) :
     empiricalError h z = ((univ.filter fun i ↦ h (z i).1 ≠ (z i).2).card : ℝ) / n :=
   (rfl)
 
+/-- The empirical error is the normalized Hamming distance between the predicted and the observed
+labels. -/
+theorem empiricalError_eq_hammingDist (h : X → Bool) (z : Fin n → X × Bool) :
+    empiricalError h z = (hammingDist (fun i ↦ h (z i).1) (fun i ↦ (z i).2) : ℝ) / n :=
+  (rfl)
+
 /-- The empirical error is the empirical mean of the `0`–`1` loss. -/
 theorem empiricalError_eq_empiricalMean (h : X → Bool) (z : Fin n → X × Bool) :
     empiricalError h z = empiricalMean (fun w ↦ if h w.1 = w.2 then 0 else 1) z := by
   rw [empiricalError_def, empiricalMean_def, ← sum_boole]
-  congr 1
-  refine sum_congr rfl fun i _ ↦ ?_
-  by_cases hi : h (z i).1 = (z i).2 <;> simp [hi]
+  simp_rw [ne_eq, ite_not]
 
 /-- The empirical error on the empty sample is `0`. -/
 @[simp]
@@ -250,10 +289,12 @@ theorem empiricalError_fin_zero (h : X → Bool) (z : Fin 0 → X × Bool) : emp
   simp [empiricalError_def]
 
 /-- The empirical error is nonnegative. -/
+@[simp]
 theorem empiricalError_nonneg (h : X → Bool) (z : Fin n → X × Bool) : 0 ≤ empiricalError h z :=
   div_nonneg (Nat.cast_nonneg _) n.cast_nonneg
 
 /-- The empirical error is at most `1`. -/
+@[simp]
 theorem empiricalError_le_one (h : X → Bool) (z : Fin n → X × Bool) : empiricalError h z ≤ 1 := by
   refine div_le_one_of_le₀ ?_ n.cast_nonneg
   exact_mod_cast hammingDist_le_card_fintype.trans_eq (Fintype.card_fin n)
@@ -271,8 +312,9 @@ theorem empiricalError_eq_zero_iff (h : X → Bool) (z : Fin n → X × Bool) :
 @[simp]
 theorem empiricalError_comp_perm (h : X → Bool) (z : Fin n → X × Bool) (σ : Equiv.Perm (Fin n)) :
     empiricalError h (z ∘ σ) = empiricalError h z := by
-  simp only [empiricalError_eq_empiricalMean, empiricalMean_eq_expect, Function.comp_apply]
-  exact Fintype.expect_equiv σ _ _ fun _ ↦ rfl
+  rw [empiricalError_eq_hammingDist, empiricalError_eq_hammingDist]
+  exact congrArg (fun d : ℕ ↦ (d : ℝ) / n)
+    (Equiv.hammingDist_comp σ (fun i ↦ h (z i).1) fun i ↦ (z i).2)
 
 /-- Two classifiers with the same predictions at every sampled feature have the same empirical
 error. -/
@@ -322,10 +364,11 @@ end EmpiricalError
 
 /-! ### The ERM inequality -/
 
-/-- **The ERM inequality** (Devroye–Györfi–Lugosi, Lemma 8.2): if `t₀` minimizes the empirical
-criterion `Rn` up to `ε` and `Rn` is uniformly within `D` of the criterion `R`, then the
-criterion of `t₀` is at most that of every competitor plus `2 * D + ε`:
-`R t₀ ≤ R t + 2 * D + ε`. -/
+/-- **The ERM inequality**: if `t₀` minimizes the empirical criterion `Rn` up to `ε` and `Rn` is
+uniformly within `D` of the criterion `R`, then the criterion of `t₀` is at most that of every
+competitor plus `2 * D + ε`: `R t₀ ≤ R t + 2 * D + ε`. This generalizes the first inequality of
+Devroye–Györfi–Lugosi, Lemma 8.2, from exact empirical risk minimizers to approximate minimizers
+of arbitrary criteria. -/
 theorem le_add_two_mul_add_of_isApproxMin {T : Type*} (R Rn : T → ℝ) (t₀ : T) (D ε : ℝ)
     (hmin : ∀ t, Rn t₀ ≤ Rn t + ε) (hdev : ∀ t, |Rn t - R t| ≤ D) (t : T) :
     R t₀ ≤ R t + 2 * D + ε := by
