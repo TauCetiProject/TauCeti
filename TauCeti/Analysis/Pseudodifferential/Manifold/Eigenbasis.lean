@@ -44,7 +44,8 @@ known (`TauCeti.hasCompactResolvent_chartSobolevRealization`); self-adjointness 
 resolvent point `i`. A self-adjoint operator with compact resolvent has a Hilbert basis of
 eigenvectors with real eigenvalues
 (`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`), and only finitely
-many of them below any bound (`LinearPMap.HasCompactResolvent.northcott_norm_of_orthonormal`).
+many of them of absolute value below any bound
+(`LinearPMap.HasCompactResolvent.northcott_norm_of_orthonormal`).
 
 **Eigenvectors are smooth.** An element `x` of any Sobolev space `H^s(M)` on which the extension
 of `P` acts as a scalar, `P x = a x`, is a smooth function
