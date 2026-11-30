@@ -13,7 +13,8 @@ public import Mathlib.RingTheory.Ideal.Maps
 
 Let `σ : R →+* S` be a ring homomorphism. A map semilinear along `σ` kills `ker σ • P`
 (`LinearMap.map_eq_zero_of_mem_ker_smul_top`). When `R` acts on `S`-modules through `σ`, a
-`σ`-semilinear map into such a module is `R`-linear (`LinearMap.toLinearMapOfCompHom`), and an
+`σ`-semilinear map into such a module is `R`-linear (`LinearMap.toLinearMapOfCompHom`, with inverse
+`LinearMap.toSemilinearMapOfCompHom`), and an
 `S`-linear map between such modules restricts to an `R`-linear map through Mathlib's
 `LinearMap.restrictScalars` (`LinearMap.CompatibleSMul.of_compHom`). In these results the action
 of `R` is given by hypotheses `a • m = σ a • m` rather than by `Module.compHom`, so they also apply
@@ -65,6 +66,18 @@ def toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : M), a �
 @[simp]
 theorem coe_toLinearMapOfCompHom (g : P →ₛₗ[σ] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
     ⇑(g.toLinearMapOfCompHom hM) = g :=
+  (rfl)
+
+/-- An `R`-linear map into a module on which `R` acts through `σ`, as a `σ`-semilinear map. -/
+def toSemilinearMapOfCompHom (g : P →ₗ[R] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
+    P →ₛₗ[σ] M where
+  toFun := g
+  map_add' := g.map_add
+  map_smul' a x := by rw [g.map_smul, hM]
+
+@[simp]
+theorem coe_toSemilinearMapOfCompHom (g : P →ₗ[R] M) (hM : ∀ (a : R) (m : M), a • m = σ a • m) :
+    ⇑(g.toSemilinearMapOfCompHom hM) = g :=
   (rfl)
 
 /-- An `S`-linear map between modules on which `R` acts through `σ` commutes with the action of

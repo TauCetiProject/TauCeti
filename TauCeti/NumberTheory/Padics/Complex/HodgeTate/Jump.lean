@@ -79,12 +79,12 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 * O. Brinon and B. Conrad, *CMI summer school notes on p-adic Hodge theory* (2009), §2.
 
 The definitions and the argument follow `New.Period.hodgeTateMaps`, `New.Period.jump`,
-`New.Period.HasJumps` (`src/Lib/PadicHodge/Crystalline/Basic.lean`) and
+`New.Period.HasJumps` (`grh/src/Lib/PadicHodge/Crystalline/Basic.lean`) and
 `New.Period.hodgeTateMaps.mem_span_same_weight`, `New.Period.mem_hodgeTateMaps_of_span`,
 `New.Period.hasJumps_of_basis`
 (`grh/src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean`), `New.Period.jump_eq_zero_iff`, and
 `New.Period.hodgeTateMaps.pull`
-(`src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`)
+(`grh/src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`)
 of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/

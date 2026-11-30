@@ -415,13 +415,15 @@ Adapted and generalized from `New.Period.evalOnBasis` in
 noncomputable def semilinearEquivFun : (M →ₛₗ[σ] M') ≃ₗ[S] (ι → M') :=
   letI : Module R M' := Module.compHom M' σ
   haveI : SMulCommClass R S M' := SMul.comp.smulCommClass σ
+  have hM' : ∀ (a : R) (m : M'), a • m = σ a • m := fun a m ↦
+    MulAction.compHom_smul_def σ.toMonoidHom a m
   let toLinear : (M →ₛₗ[σ] M') ≃ₗ[S] (M →ₗ[R] M') :=
-    { toFun := fun f ↦ f.toLinearMapOfCompHom fun _ _ ↦ rfl
-      invFun := fun g ↦ { toFun := g, map_add' := g.map_add, map_smul' := g.map_smul }
+    { toFun := fun f ↦ f.toLinearMapOfCompHom hM'
+      invFun := fun g ↦ g.toSemilinearMapOfCompHom hM'
       left_inv := fun f ↦ LinearMap.ext fun x ↦ by
-        simp [LinearMap.coe_toLinearMapOfCompHom]
+        simp [LinearMap.coe_toLinearMapOfCompHom, LinearMap.coe_toSemilinearMapOfCompHom]
       right_inv := fun g ↦ LinearMap.ext fun x ↦ by
-        simp [LinearMap.coe_toLinearMapOfCompHom]
+        simp [LinearMap.coe_toLinearMapOfCompHom, LinearMap.coe_toSemilinearMapOfCompHom]
       map_add' := fun f₁ f₂ ↦ LinearMap.ext fun x ↦ by
         simp [LinearMap.coe_toLinearMapOfCompHom]
       map_smul' := fun c f ↦ LinearMap.ext fun x ↦ by
@@ -453,8 +455,9 @@ theorem semilinearEquivFun_symm_apply (v : ι → M') (x : M) :
   let _ : Module R M' := Module.compHom M' σ
   have _ : SMulCommClass R S M' := SMul.comp.smulCommClass σ
   simpa only [semilinearEquivFun, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-    LinearEquiv.coe_symm_mk, LinearMap.coe_mk, AddHom.coe_mk] using
-    (b.constr_apply S v x).trans (Finsupp.sum_congr fun _ _ ↦ rfl)
+    LinearEquiv.coe_symm_mk, LinearMap.coe_toSemilinearMapOfCompHom,
+    MulAction.compHom_smul_def, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using
+    b.constr_apply S v x
 
 end SemilinearEquivFun
 

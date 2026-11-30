@@ -73,11 +73,11 @@ noncomputable def hodgeTateMaps.baseChangeEquiv [RingHomCompTriple (algebraMap R
     simp only [MulAction.compHom_smul_def, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
       RingHomCompTriple.comp_apply (σ₁₂ := algebraMap R R') (σ₂₃ := γ') (σ₁₃ := γ)]
   let liftMap (f : T →ₛₗ[γ] ℂ_[p]) : T' →ₛₗ[γ'] ℂ_[p] :=
-    let F₀ : T' →ₗ[R'] ℂ_[p] := hbc.lift (f.toLinearMapOfCompHom hcompat)
-    { toFun := F₀, map_add' := F₀.map_add, map_smul' := F₀.map_smul }
+    (hbc.lift (f.toLinearMapOfCompHom hcompat)).toSemilinearMapOfCompHom fun r c ↦
+      MulAction.compHom_smul_def γ'.toMonoidHom r c
   have hlift_apply (f : T →ₛₗ[γ] ℂ_[p]) (x : T) : liftMap f (h x) = f x := by
-    simpa only [liftMap, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_toLinearMapOfCompHom] using
-      hbc.lift_eq (f.toLinearMapOfCompHom hcompat) x
+    simpa only [liftMap, LinearMap.coe_toSemilinearMapOfCompHom,
+      LinearMap.coe_toLinearMapOfCompHom] using hbc.lift_eq (f.toLinearMapOfCompHom hcompat) x
   let liftHT (f : hodgeTateMaps j ρ γ u) : hodgeTateMaps j ρ' γ' u :=
     ⟨liftMap f.val, by
       refine mem_hodgeTateMaps_of_span hbc.span_range_eq_top hγ' ?_
