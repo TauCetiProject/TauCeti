@@ -503,12 +503,7 @@ theorem BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt {R : Type*} [CommRing
     hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
   have hD_lt : (D.toSquareBlockProp fun j ↦ o j < o k).det = ∏ j : {j // o j < o k}, D j j :=
     hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
-  rw [hD_le, hD_lt,
-    ← Finset.prod_subtype (f := fun j ↦ D j j) (Finset.univ.filter fun j : m ↦ o j ≤ o k)
-      (fun _ ↦ Finset.mem_filter_univ _),
-    Finset.filter_le_eq_insert_filter_lt ho k, Finset.prod_insert (by simp),
-    Finset.prod_subtype (f := fun j ↦ D j j) (Finset.univ.filter fun j : m ↦ o j < o k)
-      (fun _ ↦ Finset.mem_filter_univ _)]
+  rw [hD_le, hD_lt, Finset.prod_subtype_le_eq_mul_prod_subtype_lt ho (fun j ↦ D j j) k]
 
 end Matrix
 

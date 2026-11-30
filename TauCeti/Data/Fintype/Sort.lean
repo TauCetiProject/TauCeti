@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Sort
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Set.Finite.Basic
@@ -21,7 +22,8 @@ the domain with the range given by Mathlib's `Fintype.orderIsoFinOfCardEq`.
 Under any order isomorphism `e : n ≃o Fin N`, the image of a down-closed finset `T : Finset n` is
 the initial segment `{j : Fin N | j.val < #T}` (`Finset.image_orderIso_eq_filter_lt`). For any
 injective map `o : n → α` into a linear order, `{j | o j ≤ o k} = insert k {j | o j < o k}`
-(`Finset.filter_le_eq_insert_filter_lt`).
+(`Finset.filter_le_eq_insert_filter_lt`), so products over `{j // o j ≤ o k}` split off the `k`-th
+factor (`Finset.prod_subtype_le_eq_mul_prod_subtype_lt`).
 -/
 
 public section
@@ -75,5 +77,18 @@ theorem filter_le_eq_insert_filter_lt {n α : Type*} [Fintype n] [DecidableEq n]
   ext j
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, le_iff_lt_or_eq,
     ho.eq_iff, or_comm]
+
+/-- For an injective map `o : n → α` into a linear order and `f : n → M` into a commutative
+monoid, the product of `f` over `{j // o j ≤ o k}` splits as `f k` times the product over
+`{j // o j < o k}`. -/
+theorem prod_subtype_le_eq_mul_prod_subtype_lt {n α M : Type*} [Fintype n] [LinearOrder α]
+    [CommMonoid M] {o : n → α} (ho : Function.Injective o) (f : n → M) (k : n) :
+    (∏ j : {j // o j ≤ o k}, f j) = f k * ∏ j : {j // o j < o k}, f j := by
+  classical
+  rw [← Finset.prod_subtype (f := f) (Finset.univ.filter fun j : n ↦ o j ≤ o k)
+      (fun _ ↦ Finset.mem_filter_univ _),
+    filter_le_eq_insert_filter_lt ho k, Finset.prod_insert (by simp),
+    Finset.prod_subtype (f := f) (Finset.univ.filter fun j : n ↦ o j < o k)
+      (fun _ ↦ Finset.mem_filter_univ _)]
 
 end Finset

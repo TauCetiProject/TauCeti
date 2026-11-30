@@ -84,6 +84,37 @@ section BlockLDU
 
 variable {n α : Type*} [Fintype n] [DecidableEq n]
 
+/-- Principal minor formula for the Gram matrix `Mᴴ * J * M` of an isotropic unitary transvection
+`M = J.unitaryTransvection (starRingEnd ℂ) v (-t)` with `J = diagonal (fun i ↦ (d i : ℂ))`. -/
+private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {v : n → ℂ} {t : ℂ}
+    (hv : star v ⬝ᵥ diagonal (fun i ↦ (d i : ℂ)) *ᵥ v = 0) (P : n → Prop) [DecidablePred P] :
+    ((((diagonal fun i ↦ (d i : ℂ)).unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ *
+        (diagonal fun i ↦ (d i : ℂ)) *
+        (diagonal fun i ↦ (d i : ℂ)).unitaryTransvection (starRingEnd ℂ) v (-t)).toSquareBlockProp
+          P).det =
+      (∏ i : {i // P i}, (d i : ℂ)) *
+        ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter P, d l * ‖v l‖ ^ 2 : ℝ) : ℂ) := by
+  set J : Matrix n n ℂ := diagonal fun i ↦ (d i : ℂ)
+  have hJ : J.IsHermitian :=
+    Matrix.isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _)
+  have hG_eq : (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
+      J.unitaryTransvection (starRingEnd ℂ) v (-t) =
+      J - ((2 * t.re : ℝ) : ℂ) • (J * vecMulVec v (star v) * J) := by
+    have h := Matrix.conjTranspose_unitaryTransvection_mul_mul (v := v) hJ (-t)
+    have hcoeff : -t + star (-t) = -((2 * t.re : ℝ) : ℂ) := by
+      rw [star_neg, ← neg_add, ← starRingEnd_apply, Complex.add_conj]
+    rwa [hv, mul_zero, add_zero, hcoeff, neg_smul, ← sub_eq_add_neg] at h
+  rw [hG_eq, Matrix.det_toSquareBlockProp_diagonal_sub_smul_vecMulVec]
+  have hsum : ∑ l ∈ Finset.univ.filter P, star v l * (d l : ℂ) * v l =
+      ((∑ l ∈ Finset.univ.filter P, d l * ‖v l‖ ^ 2 : ℝ) : ℂ) := by
+    simp only [Complex.ofReal_sum, Complex.ofReal_mul]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    rw [Pi.star_apply, mul_right_comm, RCLike.star_def, RCLike.conj_mul, mul_comm]
+    simp only [Complex.ofReal_pow, Complex.coe_algebraMap]
+  rw [hsum]
+  push_cast
+  ring
+
 /-- Hermitian block `LDU` factorization `G = Uᴴ * D * U` of the transvection Gram matrix `G`, with
 explicit diagonal entries `D k k = d k * (p_le k / p_lt k)`. -/
 private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} {o : n → α} {v : n → ℂ}
@@ -109,46 +140,24 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
       J.unitaryTransvection (starRingEnd ℂ) v (-t)
   have hJ : J.IsHermitian :=
     Matrix.isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _)
-  have hG_eq : G = J - ((2 * t.re : ℝ) : ℂ) • (J * vecMulVec v (star v) * J) := by
-    have h := Matrix.conjTranspose_unitaryTransvection_mul_mul (v := v) hJ (-t)
-    have hcoeff : -t + star (-t) = -((2 * t.re : ℝ) : ℂ) := by
-      rw [star_neg, ← neg_add, ← starRingEnd_apply, Complex.add_conj]
-    rwa [hv, mul_zero, add_zero, hcoeff, neg_smul, ← sub_eq_add_neg] at h
-  have hdet (P : n → Prop) [DecidablePred P] :
-      (G.toSquareBlockProp P).det = (∏ i : {i // P i}, (d i : ℂ)) *
-        ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter P, d l * ‖v l‖ ^ 2 : ℝ) : ℂ) := by
-    rw [hG_eq, Matrix.det_toSquareBlockProp_diagonal_sub_smul_vecMulVec]
-    have hsum : ∑ l ∈ Finset.univ.filter P, star v l * (d l : ℂ) * v l =
-        ((∑ l ∈ Finset.univ.filter P, d l * ‖v l‖ ^ 2 : ℝ) : ℂ) := by
-      simp only [Complex.ofReal_sum, Complex.ofReal_mul]
-      refine Finset.sum_congr rfl fun l _ ↦ ?_
-      rw [Pi.star_apply, mul_right_comm, RCLike.star_def, RCLike.conj_mul, mul_comm]
-      simp only [Complex.ofReal_pow, Complex.coe_algebraMap]
-    rw [hsum]
-    push_cast
-    ring
+  -- Every closed initial-segment principal minor of `G` is nonzero, so `G` admits a Hermitian LDU.
   have hminors : ∀ k : n, IsUnit (G.toSquareBlockProp fun j ↦ o j ≤ o k).det := fun k ↦ by
-    rw [hdet]
+    rw [det_toSquareBlockProp_gram_unitaryTransvection hv]
     refine isUnit_iff_ne_zero.mpr (mul_ne_zero ?_ (Complex.ofReal_ne_zero.mpr (hp_le k).ne'))
     exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i)
   obtain ⟨D, U, hD, hD₁, -, -, hU, hLDU⟩ :=
     Matrix.IsHermitian.exists_blockLDU (G := G) (Matrix.isHermitian_conjTranspose_mul_mul _ hJ)
       hminors
   refine ⟨U, D, hU, hD, hD₁, hLDU, fun k ↦ ?_⟩
+  -- Compare closed and strict initial-segment minors of `G = Uᴴ * D * U` to read off `D k k`.
   have hdet_le := Matrix.det_toSquareBlockProp_blockLDU (D := D) hU.conjTranspose hU
     (p := fun j ↦ o j ≤ o k) (fun _ _ hji hi ↦ hji.trans hi)
   have hdet_lt := Matrix.det_toSquareBlockProp_blockLDU (D := D) hU.conjTranspose hU
     (p := fun j ↦ o j < o k) (fun _ _ hji hi ↦ hji.trans_lt hi)
-  rw [← hLDU, hdet] at hdet_le hdet_lt
-  have hsplit : ∏ j : {j // o j ≤ o k}, (d j : ℂ) =
-      (d k : ℂ) * ∏ j : {j // o j < o k}, (d j : ℂ) := by
-    rw [← Finset.prod_subtype (f := fun j ↦ (d j : ℂ)) (Finset.univ.filter fun j : n ↦ o j ≤ o k)
-        (fun _ ↦ Finset.mem_filter_univ _),
-      filter_le_eq_insert_filter_lt ho k, Finset.prod_insert (by simp),
-      Finset.prod_subtype (f := fun j ↦ (d j : ℂ)) (Finset.univ.filter fun j : n ↦ o j < o k)
-        (fun _ ↦ Finset.mem_filter_univ _)]
+  rw [← hLDU, det_toSquareBlockProp_gram_unitaryTransvection hv] at hdet_le hdet_lt
   have hrel := hD.det_toSquareBlockProp_le_eq_mul_lt ho k
-  rw [← hdet_le, ← hdet_lt, hsplit] at hrel
+  rw [← hdet_le, ← hdet_lt,
+    Finset.prod_subtype_le_eq_mul_prod_subtype_lt ho (fun j ↦ (d j : ℂ)) k] at hrel
   have hne : (∏ j : {j // o j < o k}, (d j : ℂ)) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i)
   have hDkk : D k k * ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k),
