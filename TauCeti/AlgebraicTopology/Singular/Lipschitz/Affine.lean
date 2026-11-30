@@ -62,21 +62,20 @@ theorem simplexOnFull_lipschitzSimplexCompAffine
     simplexOnFull (lipschitzSimplexCompAffine σ v) t =
       simplexOnFull σ ⟨coordinateAffineMap v t,
         mapsTo_coordinateAffineMap v t.property⟩ := by
-  rw [simplexOnFull_apply, toSSetObjEquiv_lipschitzSimplexCompAffine, ContinuousMap.comp_apply,
-    Convexity.StdSimplex.continuousAffineMapMk_apply, simplexOnFull_apply]
-  congr 1
-  apply (fullSimplexEquivStdSimplex n).symm.injective
-  rw [Homeomorph.symm_apply_apply]
-  exact Subtype.ext (coordinateAffineMap_apply v t).symm
+  have h : fullSimplexEquivStdSimplex n
+      ⟨coordinateAffineMap v t, mapsTo_coordinateAffineMap v t.property⟩ =
+        StdSimplex.affineMapMk v (fullSimplexEquivStdSimplex m t) :=
+    (fullSimplexEquivStdSimplex n).eq_symm_apply.1 (Subtype.ext (coordinateAffineMap_apply v t))
+  rw [simplexOnFull_apply, simplexOnFull_apply, h, toSSetObjEquiv_lipschitzSimplexCompAffine,
+    ContinuousMap.comp_apply, StdSimplex.continuousAffineMapMk_apply]
 
 /-- Restricting to an affine piece cannot add points to the simplex image. -/
 theorem range_simplexOnFull_lipschitzSimplexCompAffine_subset
     (σ : (lipschitzSingularSubcomplex Y).obj (.op ⦋n⦌))
     (v : Fin (m + 1) → StdSimplex ℝ (Fin (n + 1))) :
-    range (simplexOnFull (lipschitzSimplexCompAffine σ v)) ⊆ range (simplexOnFull σ) := by
-  rintro _ ⟨t, rfl⟩
-  rw [simplexOnFull_lipschitzSimplexCompAffine]
-  exact mem_range_self _
+    range (simplexOnFull (lipschitzSimplexCompAffine σ v)) ⊆ range (simplexOnFull σ) :=
+  range_subset_range_iff_exists_comp.2
+    ⟨(mapsTo_coordinateAffineMap v).restrict, funext (simplexOnFull_lipschitzSimplexCompAffine σ v)⟩
 
 /-- Barycentric subdivision and its prism restrict to the Lipschitz singular subcomplex. -/
 instance isAffineStable_lipschitzSingularSubcomplex :
