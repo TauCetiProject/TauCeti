@@ -29,6 +29,13 @@ consequences:
 
 ## Pullback and lifting along star homomorphisms
 
+* `PositiveContinuousLinearMap.ofClass_nonUnitalStarAlgHom_id`,
+  `PositiveContinuousLinearMap.ofClass_nonUnitalStarAlgHom_comp`,
+  `PositiveContinuousLinearMap.ofClass_starAlgHom_id`, and
+  `PositiveContinuousLinearMap.ofClass_starAlgHom_comp`: functoriality of
+  `PositiveContinuousLinearMap.ofClass` on non-unital and unital star homomorphisms (allowing
+  `ContinuousLinearMap.pullbackFunctional_id` and `ContinuousLinearMap.pullbackFunctional_comp`
+  to apply directly after rewriting coercions to `→L[ℂ]`).
 * `PositiveContinuousLinearMap.opNorm_comp_ofClass_of_surjective`: a surjective star-algebra
   homomorphism carries increasing approximate units to increasing approximate units, so pulling a
   positive functional back along it does not change the norm. In particular states pull back to
@@ -129,8 +136,23 @@ theorem opNorm_add (τ σ : A →P[ℂ] ℂ) :
   push_cast
   exact (τ.tendsto_nhds_opNorm hl).add (σ.tendsto_nhds_opNorm hl)
 
+/-- Viewing the identity non-unital star homomorphism as a `PositiveContinuousLinearMap` gives
+the identity. -/
+@[simp]
+theorem ofClass_nonUnitalStarAlgHom_id :
+    (ofClass (NonUnitalStarAlgHom.id ℂ A) : A →P[ℂ] A) = .id ℂ A :=
+  rfl
+
 variable {B F : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
+
+/-- Viewing a composite of non-unital star homomorphisms as a `PositiveContinuousLinearMap` is
+the composite of the corresponding positive continuous linear maps. -/
+@[simp]
+theorem ofClass_nonUnitalStarAlgHom_comp {C : Type*} [NonUnitalCStarAlgebra C] [PartialOrder C]
+    [StarOrderedRing C] (g : B →⋆ₙₐ[ℂ] C) (f : A →⋆ₙₐ[ℂ] B) :
+    (ofClass (g.comp f) : A →P[ℂ] C) = (ofClass g).comp (ofClass f) :=
+  rfl
 
 /-- Pulling a positive functional back along a surjective star-algebra homomorphism of
 C⋆-algebras preserves its norm. -/
@@ -252,6 +274,23 @@ theorem opNorm_comp_ofClass {A B F : Type*}
     (ω : B →P[ℂ] ℂ) (f : F) :
     ‖((ω.comp (.ofClass f) : A →P[ℂ] ℂ) : A →L[ℂ] ℂ)‖ = ‖(ω : B →L[ℂ] ℂ)‖ :=
   opNorm_comp_ofClass_of_map_one ω f (map_one f)
+
+/-- Viewing the identity unital star homomorphism as a `PositiveContinuousLinearMap` gives the
+identity. -/
+@[simp]
+theorem ofClass_starAlgHom_id {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] :
+    (ofClass (StarAlgHom.id ℂ A) : A →P[ℂ] A) = .id ℂ A :=
+  rfl
+
+/-- Viewing a composite of unital star homomorphisms as a `PositiveContinuousLinearMap` is the
+composite of the corresponding positive continuous linear maps. -/
+@[simp]
+theorem ofClass_starAlgHom_comp {A B C : Type*} [CStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    [CStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
+    (g : B →⋆ₐ[ℂ] C) (f : A →⋆ₐ[ℂ] B) :
+    (ofClass (g.comp f) : A →P[ℂ] C) = (ofClass g).comp (ofClass f) :=
+  rfl
 
 end Unital
 end PositiveContinuousLinearMap

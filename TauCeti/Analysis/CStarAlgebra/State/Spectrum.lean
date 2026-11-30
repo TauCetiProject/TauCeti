@@ -179,7 +179,8 @@ private theorem exists_positiveContinuousLinearMap_of_ne_zero {x : A} (hx : 0 �
     (ω₀.toWeakDual_mem_stateSpace_iff.2 hω₀_norm) hx0
     (by simpa [ω] using congrArg norm h1)
   exact ⟨ω, ω.toWeakDual_mem_stateSpace_iff.1
-    (by simpa only [pullbackFunctional_toWeakDual, ω] using hω_mem), h1, h2⟩
+    (by simpa only [ContinuousLinearMap.pullbackFunctional_toWeakDual,
+      ← PositiveContinuousLinearMap.toContinuousLinearMap_comp, ω] using hω_mem), h1, h2⟩
 
 /-- On a nontrivial C⋆-algebra, every nonnegative element `a` admits a positive continuous linear
 functional `ω` of norm `1` satisfying `ω a = ‖a‖` and `ω (a * a) = ‖a‖ ^ 2`. -/
@@ -284,7 +285,8 @@ theorem exists_mem_stateSpace_norm_apply_eq_norm_of_isStarNormal_of_ne_zero {a :
     CStarAlgebra.exists_positiveContinuousLinearMap_norm_apply_eq_norm (a : A⁺¹)
   have hωa' : ‖StrongDual.toWeakDual (ω : A⁺¹ →L[ℂ] ℂ) (a : A⁺¹)‖ = ‖a‖ := by
     simpa [Unitization.norm_inr] using hωa
-  exact ⟨pullbackFunctional A (Unitization.inrNonUnitalStarAlgHom ℂ A)
+  exact ⟨(PositiveContinuousLinearMap.ofClass
+        (Unitization.inrNonUnitalStarAlgHom ℂ A) : A →L[ℂ] A⁺¹).pullbackFunctional
       (StrongDual.toWeakDual (ω : A⁺¹ →L[ℂ] ℂ)),
     pullbackFunctional_mem_stateSpace_of_norm_apply_eq_norm_of_ne_zero
       (Unitization.inrNonUnitalStarAlgHom ℂ A)
