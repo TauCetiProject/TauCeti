@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Convolution
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.PoissonSlices
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Contraction
+import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Covariance
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
@@ -27,7 +28,9 @@ function from the bounded family of horizontal slices. The function is the Poiss
 that boundary function, since the Poisson integral at a point is the Hölder pairing with the
 Poisson kernel.
 Fatou's theorem gives its nontangential trace, and Poisson contraction and the lower
-semicontinuity of the slice norm give equality of the Hardy and boundary norms.
+semicontinuity of the slice norm give equality of the Hardy and boundary norms. Each positive
+slice is then the convolution of the trace with a dilation of the Poisson kernel at `i`, so the
+slices converge to the trace in `L^p`.
 
 ## References
 
@@ -200,6 +203,32 @@ theorem toLp_slice_eq_convolutionLp [Fact (1 ≤ p)] (hF : MemUpperHalfPlaneHard
   funext x
   exact hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hp hp_top hlim
     (add_mul_I_mem_upperHalfPlaneSet x hy)
+
+/-- For `1 < p < ∞`, the positive slices of an `H^p` function converge in `L^p` to any measurable
+almost-everywhere vertical trace. -/
+theorem tendsto_eLpNorm_sub_of_ae_tendsto_slice
+    (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp_top : p ≠ ∞)
+    (hf : AEStronglyMeasurable f)
+    (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
+    Tendsto (fun y : ℝ ↦ eLpNorm (fun x : ℝ ↦ F (x + y * I) - f x) p volume)
+      (𝓝[>] 0) (𝓝 0) := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  have hLp : MemLp f p volume := memLp_iff.mpr
+    ((hF.eLpNorm_le_of_ae_tendsto_slice hf hlim).trans_lt hF.upperHalfPlaneHardyNorm_lt_top)
+  -- The Poisson kernels at height `y` are the dilations of the kernel at `i`, which has mass one.
+  have hconv := tendsto_convolutionLp_comp_inv_smul (μ := volume) hp_top
+    (isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel I) (hLp.toLp f)
+  rw [integral_upperHalfPlanePoissonKernel (by simp), one_smul,
+    Lp.tendsto_Lp_iff_tendsto_eLpNorm'] at hconv
+  refine hconv.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with y (hy : 0 < y)
+  have hk : (fun x : ℝ ↦ (y ^ Module.finrank ℝ ℝ)⁻¹ • upperHalfPlanePoissonKernel I (y⁻¹ • x)) =
+      upperHalfPlanePoissonKernel ((y : ℂ) * I) := by
+    funext x
+    rw [Module.finrank_self, pow_one, smul_eq_mul, smul_eq_mul, ← div_eq_inv_mul x y,
+      upperHalfPlanePoissonKernel_div I hy.ne', inv_mul_cancel_left₀ hy.ne']
+  rw [hk, ← hF.toLp_slice_eq_convolutionLp hp hp_top hLp hlim hy]
+  exact eLpNorm_congr_ae ((hF.memLp_slice hy).coeFn_toLp.sub hLp.coeFn_toLp)
 
 end MemUpperHalfPlaneHardy
 
