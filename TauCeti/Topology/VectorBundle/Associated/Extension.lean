@@ -87,7 +87,7 @@ through `ρ`, the identification `[[p, h], v] ↦ [p, h v]` of `(P ×_ρ H) ×_H
 (`TauCeti.PrincipalBundle.Extend.associatedEquiv`) is a continuous linear equivalence. -/
 def associatedContinuousLinearEquiv (b : B) :
     AssociatedBundle H (Extend P ρ hρ) F b ≃L[𝕜] AssociatedBundle G P F b :=
-  have : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+  have := nonempty_fiber_of_nonempty G P b
   { associatedEquiv ρ hρ hF b with
     map_add' z w := by
       simp only [Equiv.toFun_as_coe, associatedEquiv_eq 𝕜 ρ hρ hF (Classical.arbitrary (P b)),
@@ -183,7 +183,7 @@ equivariance makes it `[p, v] ↦ [[p, 1], f v]` in every frame
 (`TauCeti.PrincipalBundle.Extend.associatedEquivOfEquivariant_mk`). -/
 def associatedEquivOfEquivariant (_hf : ∀ (g : G) (v : F), f (g • v) = ρ g • f v) (b : B) :
     AssociatedBundle G P F b ≃SL[σ] AssociatedBundle H (Extend P ρ hρ) F' b :=
-  have : Nonempty (P b) := ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
+  have := nonempty_fiber_of_nonempty G P b
   ((AssociatedBundle.mkContinuousLinearEquiv 𝕜 G (Classical.arbitrary (P b))).symm.trans f).trans
     (AssociatedBundle.mkContinuousLinearEquiv 𝕜 H (inl ρ hρ (Classical.arbitrary (P b))))
 

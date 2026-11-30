@@ -59,6 +59,10 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   forms are isometric.
 * `LinearMap.BilinForm.exists_forall_restrict_eq_of_isInternal`: forms on the summands of an
   internal direct sum are the restrictions of a form for which the summands are orthogonal.
+* `LinearMap.BilinForm.map_subtype_ker_restrict_eq_inf_orthogonal`: the radical of the
+  restriction of a reflexive form to `W` is `W ⊓ W^⊥`.
+* `LinearMap.BilinForm.IsRefl.polar_toQuadraticMap_eq_zero_of_mem_orthogonal`: for a reflexive
+  form, `W` and `W^⊥` are orthogonal for the polar of the associated quadratic map.
 * `LinearMap.BilinForm.mem_map_subtype_ker_restrict_iff`,
   `LinearMap.BilinForm.map_subtype_ker_restrict_sup` and
   `LinearMap.BilinForm.finrank_ker_restrict_sup`: the kernel of a restricted form, and its
@@ -355,6 +359,14 @@ theorem mem_map_subtype_ker_restrict_iff {B : LinearMap.BilinForm K V} {W : Subm
     ext ⟨z, hz⟩
     simpa using h z hz
 
+/-- The radical of the restriction of a reflexive form to `W` is `W ⊓ W^⊥`. -/
+theorem map_subtype_ker_restrict_eq_inf_orthogonal {B : LinearMap.BilinForm K V} (hB : B.IsRefl)
+    (W : Submodule K V) :
+    (LinearMap.ker (B.restrict W)).map W.subtype = W ⊓ B.orthogonal W := by
+  ext x
+  rw [mem_map_subtype_ker_restrict_iff, Submodule.mem_inf]
+  exact and_congr_right fun _ ↦ ⟨fun h y hy ↦ hB _ _ (h y hy), fun h y hy ↦ hB _ _ (h y hy)⟩
+
 /-- **Nullity reduction.** If `C` is right-orthogonal to `A` and the form is anisotropic on `C`,
 then the kernel of the form restricted to `A ⊔ C` is the kernel of its restriction to `A`. -/
 theorem map_subtype_ker_restrict_sup {B : LinearMap.BilinForm K V} {A C : Submodule K V}
@@ -460,6 +472,14 @@ theorem IsAlt.sup_span_singleton_le_orthogonal {B : LinearMap.BilinForm R M} (hB
     {W : Submodule R M} (hW : W ≤ B.orthogonal W) {v : M} (hv : v ∈ B.orthogonal W) :
     W ⊔ R ∙ v ≤ B.orthogonal (W ⊔ R ∙ v) := by
   simpa only [orthogonal] using LinearMap.IsAlt.sup_span_singleton_le_orthogonalBilin hB hW hv
+
+/-- For a reflexive form, the polar of the associated quadratic map vanishes between a submodule
+`W` and its orthogonal complement. -/
+theorem IsRefl.polar_toQuadraticMap_eq_zero_of_mem_orthogonal {B : LinearMap.BilinForm R M}
+    (hB : B.IsRefl) {W : Submodule R M} {a c : M} (ha : a ∈ W) (hc : c ∈ B.orthogonal W) :
+    QuadraticMap.polar B.toQuadraticMap a c = 0 := by
+  have hac : B a c = 0 := hc a ha
+  rw [LinearMap.BilinMap.polar_toQuadraticMap, hac, hB _ _ hac, add_zero]
 
 /-- For a reflexive form, the restriction to a submodule is nondegenerate exactly when the
 submodule meets its orthogonal complement only in zero. Unlike
