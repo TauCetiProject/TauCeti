@@ -161,13 +161,14 @@ while producing their outputs, and main CI restores from the shared channel, so 
 here; the publisher refuses the trusted channel for anything but a scheduled or manual run on
 `main`, and an unset trusted variable never falls back to the shared endpoints.
 
-The channel holds an exact map for exactly these commits, which are the TauCeti commits Palomar
-accepts as pins:
+The TauCeti commits Palomar accepts as pins are these two kinds. The channel holds an exact map
+for each one whose clean build ran and published; a tag without one (an older tag not yet
+backfilled, or one whose build failed) is still accepted, but builds from source:
 
 - `main-YYYY-MM-DD`: the head of `main` when that day's nightly run started (UTC). The tag is
   pushed only after the clean build, its audits and the trusted publication have all passed.
   A re-run keeps its tag; a second run on another commit the same day fails rather than move it.
-- every toolchain tag (`v4.36.0`, `v4.37.0-rc1`, `v4.35.0+patch1`; see
+- toolchain tags (`v4.36.0`, `v4.37.0-rc1`, `v4.35.0+patch1`; see
   [toolchain-tags.md](toolchain-tags.md)). Pushing one dispatches the same clean build for the
   tagged commit, which the publisher checks against the tag itself. Tags made before this existed
   are backfilled by hand: `gh workflow run nightly-verify-schedule.yml --ref main -f tag=v4.36.0`.

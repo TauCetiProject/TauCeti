@@ -37,7 +37,10 @@ accepts no other TauCeti pin:
   verification pushes one each day it builds `main` from source cleanly
   ([cache-infrastructure.md](cache-infrastructure.md#trusted-channel)).
 
-Both kinds have an exact map in the trusted Lake cache channel. The newest snapshot is the last
+A tag gets an exact map in the trusted Lake cache channel once its clean build has run and
+published. Every `main-YYYY-MM-DD` tag has one, since the tag is pushed only after publication.
+A toolchain tag has one only if its clean build ran (automatic for new tags, by hand for older
+ones) and passed; otherwise it is still a valid pin but builds from source. The newest snapshot is the last
 line of `git ls-remote --tags https://github.com/TauCetiProject/TauCeti 'main-*'`; put its commit
 (or the tag name) in the project's `lakefile` and run `lake update TauCeti`.
 
