@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.Remainder
+import TauCeti.Analysis.SpecialFunctions.Log.MixedRate
 
 /-!
 # Extending mixed-exponential estimates for twisted prime sums
@@ -27,27 +28,6 @@ open ArithmeticFunction (vonMangoldt)
 open Real
 
 namespace TauCeti
-
-/-- Outside the range of the explicit formula the mixed-exponential rate stays bounded:
-either the cutoff is bounded, or its logarithm is at most twice the logarithm of the level. -/
-private theorem mixedRate_le_of_cutoff_or_conductor {q x X : ℝ} (hq : 1 < q) (hx : 1 ≤ x)
-    (h : x ≤ X ∨ √x ≤ q) :
-    log x / (√(log x) + log q) ≤ max 2 (√(log X)) := by
-  have hlogq := log_pos hq
-  have hden : 0 < √(log x) + log q := by positivity
-  rcases h with hxX | hqx
-  · have hs := sqrt_le_sqrt (log_le_log (zero_lt_one.trans_le hx) hxX)
-    refine ((div_le_iff₀ hden).mpr ?_ : log x / (√(log x) + log q) ≤ √(log X)).trans
-      (le_max_right _ _)
-    calc
-      log x = √(log x) * √(log x) := by rw [← pow_two, sq_sqrt (log_nonneg hx)]
-      _ ≤ √(log X) * (√(log x) + log q) := by gcongr; linarith
-  · have hlog := log_le_log (sqrt_pos.mpr (zero_lt_one.trans_le hx)) hqx
-    rw [log_sqrt (by positivity : 0 ≤ x)] at hlog
-    have hrate : log x / (√(log x) + log q) ≤ 2 := by
-      apply (div_le_iff₀ hden).mpr
-      linarith [sqrt_nonneg (log x)]
-    exact hrate.trans (le_max_left _ _)
 
 /-- A mixed-exponential bound for a twisted Chebyshev sum minus a correction `E` extends
 from `X ≤ x` and `q ≤ √x` to all real `x ≥ 1`. The enlarged constant is uniform in the
@@ -90,7 +70,7 @@ theorem exists_norm_sum_mul_vonMangoldt_sub_le_of_small_conductor (C c X M : ℝ
     apply exp_le_exp.mpr
     rw [neg_mul, neg_mul]
     exact neg_le_neg ((mul_le_mul_of_nonneg_right (le_max_left c 0) hu).trans
-      (mul_le_mul_of_nonneg_left (mixedRate_le_of_cutoff_or_conductor (by linarith) hx hout)
+      (mul_le_mul_of_nonneg_left (log_div_sqrt_log_add_log_le_max (by linarith) hx hout)
         (le_max_right c 0)))
   have hψ : ‖∑ n ∈ Finset.Icc 1 ⌊x⌋₊, χ n * (vonMangoldt n : ℂ)‖ ≤ (log 4 + 4) * x := by
     refine (norm_sum_le_of_le _ (fun n _ ↦ χ.norm_mul_vonMangoldt_le n)).trans ?_
