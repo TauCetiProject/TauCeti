@@ -48,6 +48,14 @@ phases, which is the invariance `q(u ψ) = q(ψ)` under gauge transformations `u
 orthogonal vectors `C_x(a ∧ b) = i c(a) c(b)` is a product of Clifford multiplications
 (`TauCeti.SpinCStructure.cliffordMul`).
 
+Both maps are natural for equivalences `φ : s ≃ t` of `Spinᶜ` structures on `E`, which keep the
+frames of `E`: the isomorphism `[p, ψ] ↦ [φ p, ψ]` of positive half-spinor bundles satisfies
+`C_x(α) (φ ψ) = φ (C_x(α) ψ)` and `q_x(φ ψ) = q_x(ψ)`
+(`TauCeti.OrthonormalFrameLift.Equiv.cliffordRestriction_associatedContinuousLinearEquiv`,
+`TauCeti.OrthonormalFrameLift.Equiv.quadraticTwoForm_associatedContinuousLinearEquiv`). So the
+quadratic term `q(ψ)` of the curvature equation `F_A⁺ = q(ψ) + η` is the same two-form in two
+equivalent `Spinᶜ` structures.
+
 The self-dual subbundle of `⋀² E` for the orientation chosen by `s`, and the smoothness of `C_x`
 and `q_x` along smooth sections, are not constructed here.
 
@@ -69,6 +77,9 @@ and `q_x` along smooth sections, are not constructed here.
 * `TauCeti.SpinCStructure.norm_quadraticTwoForm_sq`: `‖q_x(ψ)‖² = ‖ψ‖⁴ / 8`.
 * `TauCeti.SpinCStructure.cliffordRestriction_ιMulti_apply_of_inner_eq_zero`:
   `C_x(a ∧ b) ψ = i c(a) c(b) ψ` for `⟪a, b⟫ = 0`.
+* `TauCeti.OrthonormalFrameLift.Equiv.cliffordRestriction_associatedContinuousLinearEquiv`,
+  `TauCeti.OrthonormalFrameLift.Equiv.quadraticTwoForm_associatedContinuousLinearEquiv`:
+  equivalences of `Spinᶜ` structures intertwine `C_x` and preserve `q_x`.
 
 ## References
 
@@ -444,3 +455,50 @@ theorem cliffordRestriction_ιMulti_apply_of_inner_eq_zero (s : SpinCStructure F
   simp [map_mul]
 
 end TauCeti.SpinCStructure
+
+/-! ### Equivalences of `Spinᶜ` structures -/
+
+namespace TauCeti.OrthonormalFrameLift.Equiv
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
+  [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [Fact (finrank ℝ V = 4)] {Q : QuadraticForm ℝ V}
+  {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
+  {b : OrthonormalBasis (Fin 4) ℝ V}
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
+  {s t : SpinCStructure F E 4}
+
+/-- **Equivalences of `Spinᶜ` structures intertwine the Clifford maps**: the isomorphism
+`[p, ψ] ↦ [φ p, ψ]` of positive half-spinor bundles induced by an equivalence `φ : s ≃ t`
+(`TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv`) satisfies
+`C_x(α) (φ ψ) = φ (C_x(α) ψ)` for every `α ∈ ⋀² (E x)`. -/
+@[simp]
+theorem cliffordRestriction_associatedContinuousLinearEquiv (φ : s.Equiv t) {x : X}
+    (α : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    t.cliffordRestriction o hQ b ρ hρ x α
+        (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ 1) x ψ) =
+      φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ 1) x
+        (s.cliffordRestriction o hQ b ρ hρ x α ψ) := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  rw [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    SpinCStructure.cliffordRestriction_mk, SpinCStructure.cliffordRestriction_mk,
+    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk, vectorFrame_toEquiv]
+
+/-- **Equivalences of `Spinᶜ` structures preserve the quadratic two-form**: for the isomorphism
+`[p, ψ] ↦ [φ p, ψ]` of positive half-spinor bundles induced by an equivalence `φ : s ≃ t`,
+`q_x(φ ψ) = q_x(ψ)` in `⋀² (E x)`. -/
+@[simp]
+theorem quadraticTwoForm_associatedContinuousLinearEquiv (φ : s.Equiv t) {x : X}
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    t.quadraticTwoForm o hQ b ρ hρ x
+        (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ 1) x ψ) =
+      s.quadraticTwoForm o hQ b ρ hρ x ψ := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  rw [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    SpinCStructure.quadraticTwoForm_mk, SpinCStructure.quadraticTwoForm_mk, vectorFrame_toEquiv]
+
+end TauCeti.OrthonormalFrameLift.Equiv
