@@ -81,7 +81,7 @@ example : (twistedKasteleyn 3 3 (fun _ => 1) 0 0).det = 0 := by
   have hζ := isPrimitiveRoot_exp 3 (by norm_num)
   set ζ := exp (2 * π * I / (3 : ℕ))
   have hroot : twistedRoot 3 0 1 = ζ := by
-    simp [ζ]
+    simp [twistedRoot_zero_middle, ζ]
   have hsum : 1 + ζ + ζ ^ 2 = 0 := by
     have := hζ.geom_sum_eq_zero (by norm_num)
     simpa [Finset.sum_range_succ, add_assoc] using this

@@ -11,6 +11,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.Algebra.Ring.TwistedPow
 
 /-!
 # Fourier diagonalisation of the twisted Kasteleyn matrices

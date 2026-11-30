@@ -25,8 +25,6 @@ For `c = 0` these are the `n`-th roots of unity, and for `c = 1` the `n`-th root
 * `TauCeti.exp_pi_mul_I_mul_div_pow`: `e^{πic/n}` solves `z^n = (−1)^c`.
 * `TauCeti.twistedRoot_pow`, `TauCeti.twistedRoot_injective`, `TauCeti.range_twistedRoot`: the
   `twistedRoot n c j` are the `n` distinct solutions of `z^n = (−1)^c`.
-* `TauCeti.pow_val_add_one_mul_twist`, `TauCeti.pow_val_sub_one_mul_twist`: twisted periodicity,
-  `z^{i ± 1}` on `Fin n` with the sign `(−1)^c` at the seam is `z^{±1} z^i` when `z^n = (−1)^c`.
 -/
 
 public section
@@ -40,42 +38,6 @@ theorem exp_pi_mul_I_mul_div_pow (c : ℕ) {n : ℕ} (hn : n ≠ 0) :
     exp (π * I * c / n) ^ n = (-1) ^ c := by
   rw [← Complex.exp_natCast_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), mul_comm,
     Complex.exp_natCast_mul, exp_pi_mul_I]
-
-/-- A solution of `z^n = (−1)^c` with `n ≠ 0` is nonzero. -/
-theorem ne_zero_of_pow_eq_neg_one_pow {R : Type*} [Ring R] [Nontrivial R] {n c : ℕ} {z : R}
-    (hn : n ≠ 0) (hz : z ^ n = (-1) ^ c) : z ≠ 0 :=
-  ne_zero_pow hn (hz ▸ neg_one_pow_ne_zero c)
-
-/-- Raising `z` to the index `i + 1` of `Fin n`, multiplied by the twist sign, multiplies
-`z^i` by `z` when `z^n = (−1)^c`. -/
-theorem pow_val_add_one_mul_twist {R : Type*} [Ring R] {n c : ℕ} [NeZero n] {z : R}
-    (hz : z ^ n = (-1) ^ c) (i : Fin n) :
-    (if (i : ℕ) + 1 = n then (-1) ^ c else 1) * z ^ ((i + 1 : Fin n) : ℕ) = z * z ^ (i : ℕ) := by
-  have hv := Fin.val_add i 1
-  rw [Fin.val_one', Nat.add_mod_mod] at hv
-  split_ifs with h
-  · rw [hv, h, Nat.mod_self, pow_zero, mul_one, ← pow_succ', ← hz]
-    exact congrArg (z ^ ·) h.symm
-  · rw [hv, Nat.mod_eq_of_lt (lt_of_le_of_ne i.isLt h), one_mul, pow_succ']
-
-/-- Lowering the index `i` of `Fin n` by one, multiplied by the twist sign at `i = 0`, multiplies
-`z^i` by `z⁻¹` when `z^n = (−1)^c`. -/
-theorem pow_val_sub_one_mul_twist {K : Type*} [Field K] {n c : ℕ} [NeZero n] {z : K}
-    (hz : z ^ n = (-1) ^ c) (i : Fin n) :
-    (if (i : ℕ) = 0 then (-1) ^ c else 1) * z ^ ((i - 1 : Fin n) : ℕ) = z⁻¹ * z ^ (i : ℕ) := by
-  have hz0 := ne_zero_of_pow_eq_neg_one_pow (NeZero.ne n) hz
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
-  rw [Fin.coe_sub_one]
-  by_cases h : i = 0
-  · -- `i - 1` wraps around to the last index `m`, and `z^m (−1)^c = z⁻¹` since `z^{m+1} = (−1)^c`
-    subst h
-    have hsq : ((-1 : K) ^ c) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-    simp only [Fin.val_zero, ite_true, pow_zero, mul_one]
-    exact eq_inv_of_mul_eq_one_left (by linear_combination (-1 : K) ^ c * hz + hsq)
-  · -- otherwise `z^i = z z^{i-1}`
-    have hi : (i : ℕ) ≠ 0 := Fin.val_ne_zero_iff.2 h
-    rw [ite_eq_right hi, ite_eq_right h, one_mul, eq_comm, inv_mul_eq_iff_eq_mul₀ hz0, ← pow_succ',
-      Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hi)]
 
 /-- The `j`-th solution `e^{πic/n} ζ^j`, `ζ = e^{2πi/n}`, of `z^n = (−1)^c`. -/
 noncomputable def twistedRoot (n : ℕ) (c : Fin 2) (j : Fin n) : ℂ :=
@@ -104,7 +66,6 @@ theorem twistedRoot_one_left (c : Fin 2) (j : Fin 1) : twistedRoot 1 c j = (-1) 
 
 /-- Without twist, `twistedRoot n 0 j = ζ^j` is the `j`-th power of the primitive root
 `ζ = e^{2πi/n}`. -/
-@[simp]
 theorem twistedRoot_zero_middle (n : ℕ) (j : Fin n) :
     twistedRoot n 0 j = exp (2 * π * I / n) ^ (j : ℕ) := by
   simp [twistedRoot_def]
