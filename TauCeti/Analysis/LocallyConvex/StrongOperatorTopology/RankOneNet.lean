@@ -10,7 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import Mathlib.Analysis.Normed.Module.RieszLemma
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Order.Filter.AtTopBot.Prod
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
@@ -19,11 +19,15 @@ import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 # Rank-one nets in the strong operator topology
 
 On an infinite-dimensional normed space, finite sets of test vectors have proper closed spans.
-The Hahn–Banach separation theorem `Submodule.exists_dual_forall_mem_eq_zero_eq_one` gives
+The Hahn–Banach separation theorem `Submodule.exists_unit_vector_and_dual_eq_one` gives
 functionals which vanish on these spans and take value one on suitable unit vectors.
 Using reciprocal scalings gives two strongly null nets of rank-one maps whose composition is
 a prescribed rank-one map with a range vector of positive norm. The outer maps have norms
 tending to infinity and the inner maps converge to zero in operator norm.
+
+As a consequence, `PointwiseConvergenceCLM.not_continuousAt_comp_apply_zero` shows that evaluating
+the composition at any nonzero vector is discontinuous at the pair of zero endomorphisms in the
+strong operator topology.
 -/
 
 open Filter Topology
@@ -33,22 +37,6 @@ variable {𝕜 E X Y : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedFiel
   [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
   [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
 
-private theorem exists_dual_vanishing_on_finset (hE : ¬ FiniteDimensional 𝕜 E) (s : Finset E) :
-    ∃ (z : E) (g : StrongDual 𝕜 E), ‖z‖ = 1 ∧ g z = 1 ∧
-      ∀ x ∈ Submodule.span 𝕜 (s : Set E), g x = 0 := by
-  let := IsRCLikeNormedField.rclike 𝕜
-  let M := Submodule.span 𝕜 (s : Set E)
-  let : FiniteDimensional 𝕜 M := FiniteDimensional.span_finset 𝕜 s
-  have hM : M ≠ ⊤ := by
-    intro h
-    have : FiniteDimensional 𝕜 (⊤ : Submodule 𝕜 E) := h ▸ ‹FiniteDimensional 𝕜 M›
-    exact hE Submodule.topEquiv.finiteDimensional
-  have hclosed := M.isClosed_of_finiteDimensional
-  obtain ⟨z, hz, hzn, -⟩ :=
-    riesz_lemma_of_lt_one hclosed (SetLike.exists_notMem_of_ne_top M hM) zero_lt_one
-  obtain ⟨g, hg, hgz⟩ := Submodule.exists_dual_forall_mem_eq_zero_eq_one hclosed hz
-  exact ⟨z, g, hzn, hgz, hg⟩
-
 public section
 
 namespace ContinuousLinearMap
@@ -57,7 +45,7 @@ namespace ContinuousLinearMap
 space via two strongly null rank-one nets. The outer net annihilates each indexed finite span
 and its operator norms tend to infinity. The inner net tends to zero even in operator norm.
 The index is ordered by inclusion of its finite set and increase of its natural number. -/
-theorem exists_tendsto_zero_rank_one_comp (hE : ¬ FiniteDimensional 𝕜 E)
+theorem exists_tendsto_zero_comp_eq_smulRight (hE : ¬ FiniteDimensional 𝕜 E)
     {φ : StrongDual 𝕜 X} (hφ : φ ≠ 0) {y : Y} (hy : 0 < ‖y‖) :
     ∃ (S : Finset E × ℕ → E →L[𝕜] Y) (T : Finset E × ℕ → X →L[𝕜] E),
       (∀ i, Module.finrank 𝕜 (S i).toLinearMap.range = 1 ∧
@@ -67,7 +55,14 @@ theorem exists_tendsto_zero_rank_one_comp (hE : ¬ FiniteDimensional 𝕜 E)
       Tendsto (fun i ↦ ‖S i‖) atTop atTop ∧ Tendsto T atTop (𝓝 0) := by
   classical
   let := IsRCLikeNormedField.rclike 𝕜
-  choose z g hzn hgz hg using exists_dual_vanishing_on_finset hE
+  have hproper (s : Finset E) : Submodule.span 𝕜 (s : Set E) ≠ ⊤ := by
+    intro h
+    have : FiniteDimensional 𝕜 (⊤ : Submodule 𝕜 E) := h ▸ FiniteDimensional.span_finset 𝕜 s
+    exact hE Submodule.topEquiv.finiteDimensional
+  choose z g hzn hgz hg using fun s : Finset E ↦
+    letI := FiniteDimensional.span_finset 𝕜 s
+    (Submodule.span 𝕜 (s : Set E)).exists_unit_vector_and_dual_eq_one
+      (Submodule.isClosed_of_finiteDimensional _) (hproper s)
   let a (i : Finset E × ℕ) : 𝕜 := ((i.2 + 1 : ℕ) : 𝕜)
   have ha (i : Finset E × ℕ) : a i ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)
   have han (i : Finset E × ℕ) : ‖a i‖ = (i.2 : ℝ) + 1 :=
@@ -84,12 +79,8 @@ theorem exists_tendsto_zero_rank_one_comp (hE : ¬ FiniteDimensional 𝕜 E)
       tendsto_atTop_add_const_right atTop (1 : ℝ) (tendsto_natCast_atTop_atTop.comp hsnd)
   have hy₀ : y ≠ 0 := ne_zero_of_norm_ne_zero hy.ne'
   refine ⟨S, T, fun i ↦ ?_, hS, ?_, ?_, ?_⟩
-  · have hg₀ : g i.1 ≠ 0 := by
-      intro h
-      simpa [h] using hgz i.1
-    have hz₀ : z i.1 ≠ 0 := by
-      intro h
-      simpa [h] using hzn i.1
+  · have hg₀ : g i.1 ≠ 0 := fun h ↦ by simpa [h] using hgz i.1
+    have hz₀ : z i.1 ≠ 0 := fun h ↦ by simpa [h] using hzn i.1
     refine ⟨?_, ?_, ?_⟩
     · dsimp only [S]
       rw [range_smulRight_apply hg₀, finrank_span_singleton (smul_ne_zero (ha i) hy₀)]
@@ -126,7 +117,7 @@ theorem not_continuousAt_comp_apply_zero (hE : ¬ FiniteDimensional 𝕜 E) {x :
     intro h
     simp [h] at hgx
   obtain ⟨S, T, hcomp, -, hS, -, hT⟩ :=
-    ContinuousLinearMap.exists_tendsto_zero_rank_one_comp hE hg (norm_pos_iff.2 hx)
+    ContinuousLinearMap.exists_tendsto_zero_comp_eq_smulRight hE hg (norm_pos_iff.2 hx)
   intro h
   let q := ContinuousLinearMap.toPointwiseConvergenceCLM 𝕜 (RingHom.id 𝕜) E E
   have hT' := (q.continuous.tendsto (0 : E →L[𝕜] E)).comp hT
