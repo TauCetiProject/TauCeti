@@ -154,7 +154,7 @@ has zero homology in every degree `q ≠ 0`, as the based path space `P_b Sⁿ` 
 theorem isZero_sphereCellCocycle_loopChain_homology {q : ℤ} (hq : q ≠ 0) :
     IsZero (((sphereCellCocycle h k).coefficientCochainComplex
       (loopChain_isDGAlgebra Sph (spherePolePoint h) k).isDGRightModule).homology q) := by
-  simpa using
+  simpa only [sphereBrownModel_cocycle] using
     (sphereBrownModel h PUnit.{1} k).isZero_coefficientCochainComplex_loopChain_homology hq
 
 /-- **The twisted homology of the sphere with coefficients in its loop chains is `k` in degree

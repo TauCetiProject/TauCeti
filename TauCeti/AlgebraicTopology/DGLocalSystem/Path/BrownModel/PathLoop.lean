@@ -83,14 +83,6 @@ local notation "𝒢" => rowFiniteTotalGrading (cubicalChainGrading (MooreLoopSp
 local notation "aug" u => cubicalChainModuleAugmentation (MoorePathFrom B b) H R
   (Finsupp.linearCombination (loopChainAlgebra B b R) M.comparison u)
 
-/-- The twisted differential with coefficients in the loop chains is the differential of `K_m`. -/
-private theorem coefficientDifferential_eq (u : P →₀ loopChainAlgebra B b R) :
-    M.cocycle.coefficientDifferential (loopChain_isDGAlgebra B b R).isDGRightModule u =
-      rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
-        (d := cubicalChainDifferential (MooreLoopSpace B b) R) M.cocycle.m u :=
-  LinearMap.congr_fun M.cocycle.coefficientDifferential_isDGRightModule u
-
 /-- The augmentation of a vector of nonzero total degree vanishes. -/
 private theorem augmentation_eq_zero {q : ℤ} (hq : q ≠ 0) {u : P →₀ loopChainAlgebra B b R}
     (hu : u ∈ 𝒢 q) : (aug u) = 0 :=
@@ -109,7 +101,7 @@ private theorem linearCombination_pathFromChainAugmentationHom (u : P →₀ loo
 private theorem augmentation_coefficientDifferential (u : P →₀ loopChainAlgebra B b R) :
     (aug (M.cocycle.coefficientDifferential (loopChain_isDGAlgebra B b R).isDGRightModule u)) =
       0 := by
-  rw [coefficientDifferential_eq, M.linearCombination_differential,
+  rw [M.cocycle.coefficientDifferential_isDGRightModule, M.linearCombination_differential,
     ← bimoduleOf_symm_pathFromChainAugmentationHom, pathFromChainAugmentationHom_differential,
     (loopChainAugmentation B b R).bimoduleDifferential_eq_zero rfl, LinearMap.zero_apply,
     map_zero]
@@ -120,9 +112,9 @@ private theorem exists_coefficientDifferential_eq {u : P →₀ loopChainAlgebra
     (hε : (aug u) = 0) :
     ∃ v, M.cocycle.coefficientDifferential (loopChain_isDGAlgebra B b R).isDGRightModule v = u := by
   obtain ⟨v, -, hv, -⟩ := M.exists_differential_eq_and_augmentation_add_eq u 0
-    ((coefficientDifferential_eq M u).symm.trans hu)
+    ((LinearMap.congr_fun M.cocycle.coefficientDifferential_isDGRightModule u).symm.trans hu)
     (by rw [map_zero, linearCombination_pathFromChainAugmentationHom, hε, map_zero])
-  exact ⟨v, (coefficientDifferential_eq M v).trans hv⟩
+  exact ⟨v, (LinearMap.congr_fun M.cocycle.coefficientDifferential_isDGRightModule v).trans hv⟩
 
 /-- The component of total degree `q + 1` of a twisted boundary `D v` is the twisted boundary of
 the component of degree `q` of `v`. -/
@@ -147,7 +139,9 @@ private theorem exists_coefficientDifferential_eq_zero_and_augmentation_eq_one :
       LinearMap.zero_apply])
   rw [(loopChainAugmentation B b R).bimoduleDifferential_eq_zero rfl, LinearMap.zero_apply,
     add_zero, linearCombination_pathFromChainAugmentationHom] at hw
-  replace hu := (coefficientDifferential_eq M u).trans hu
+  replace hu := (LinearMap.congr_fun
+    (M.cocycle.coefficientDifferential_isDGRightModule (hA := loopChain_isDGAlgebra B b R)) u).trans
+      hu
   -- Its component of degree `0` has the same augmentation, since the others have augmentation
   -- zero.
   refine ⟨DirectSum.decompose 𝒢 u 0, SetLike.coe_mem _, ?_, ?_⟩
