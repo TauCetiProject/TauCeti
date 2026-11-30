@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Comatrix
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.BasisChange
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.MatrixUnitLieHom
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Polynomial
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Polynomial
 
 /-!
@@ -33,47 +34,9 @@ open Polynomial
 
 variable {K A : Type*} [CommRing K] [Ring A] [Algebra K A] {n : ℕ}
 
-/-- The comatrix of the quantum minor on all rows and columns, with the cofactors transposed. -/
-noncomputable def quantumComatrix (E : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (u : K) :
-    Matrix (Fin (n + 1)) (Fin (n + 1)) A :=
-  of fun i j ↦ (-1 : ℤ) ^ (i.val + j.val) • E.quantumMinor u (j.removeNth id) (i.removeNth id)
-
-/-- The `(i,j)` entry deletes row `j` and column `i` and applies the cofactor sign. -/
-@[simp] theorem quantumComatrix_apply (E : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (u : K)
-    (i j : Fin (n + 1)) :
-    E.quantumComatrix u i j =
-      (-1 : ℤ) ^ (i.val + j.val) • E.quantumMinor u (j.removeNth id) (i.removeNth id) := (rfl)
-
-/-- The comatrix multiplied on the right by the final shifted generator matrix is the scalar
-matrix of the full quantum determinant. -/
-theorem quantumComatrix_mul_add_scalar (E : Matrix (Fin (n + 1)) (Fin (n + 1)) A)
-    (hE : E.HasMatrixUnitLieRelations) (u : K) :
-    E.quantumComatrix u * (E + scalar _ (algebraMap K A (u - (n : K)))) =
-      scalar _ (E.quantumMinor u id id) := by
-  ext i l
-  simpa only [Matrix.mul_apply, Matrix.add_apply, scalar_apply, diagonal_apply,
-    quantumComatrix_apply, smul_mul_assoc, add_comm, id_eq]
-    using E.quantumMinor_comatrix hE u id id i l
-
-/-- Quantum cofactors commute with algebra homomorphisms on the coefficient algebra. -/
-@[simp] theorem _root_.AlgHom.map_quantumComatrix {B : Type*} [Ring B] [Algebra K B]
-    (f : A →ₐ[K] B) (E : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (u : K) :
-    (E.quantumComatrix u).map f = (E.map f).quantumComatrix u := by
-  ext i j
-  simp
-
-/-- Similarity by scalar matrices, in the convention for changing a family of matrix units. -/
-private theorem scalar_basis_change_apply {ι : Type*} [Fintype ι]
-    (E : Matrix ι ι A) (P Q : Matrix ι ι K) (i j : ι) :
-    (Pᵀ.map (algebraMap K A) * E * Qᵀ.map (algebraMap K A)) i j =
-      ∑ c, ∑ d, (P c i * Q j d) • E c d := by
-  simp only [Matrix.mul_apply, map_apply, transpose_apply, Finset.sum_mul, Algebra.smul_def,
-    map_mul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun d _ ↦ by
-    rw [mul_assoc, ← Algebra.commutes (Q j d) (E c d), mul_assoc]
-
-/-- Over a polynomial coefficient algebra the last shifted matrix is right cancellable. -/
+/-- After adjoining a central indeterminate to the diagonal, the comatrix transforms by the scalar
+similarity. Over the polynomial coefficient algebra the last shifted matrix is right cancellable,
+which is what makes this case work without invertibility assumptions. -/
 private theorem quantumComatrix_conj_with_X
     (E : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (hE : E.HasMatrixUnitLieRelations) (u : K)
     (P Q : Matrix (Fin (n + 1)) (Fin (n + 1)) K) (hQP : Q * P = 1) :
@@ -92,8 +55,10 @@ private theorem quantumComatrix_conj_with_X
   have hST : S * T = 1 := hinv Q P hQP
   have hTS : T * S = 1 := hinv P Q (mul_eq_one_comm.mp hQP)
   have hF : F.HasMatrixUnitLieRelations := hE.map_C_add_diagonal_X
-  have hEq : S * F * T = of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • F c d :=
-    Matrix.ext (scalar_basis_change_apply F P Q)
+  have hEq : S * F * T = of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • F c d := by
+    ext i j
+    rw [map_algebraMap_mul_mul_map_algebraMap_apply, Finset.sum_comm]
+    rfl
   have hG : (S * F * T).HasMatrixUnitLieRelations :=
     hEq ▸ hF.change_of_basis P Q hQP
   have hdet : (S * F * T).quantumMinor u id id = F.quantumMinor u id id :=
@@ -131,13 +96,20 @@ private theorem quantumComatrix_conj_with_X
       ((S * F.quantumComatrix u * T) * S) * (F + D))
   simpa only [mul_assoc, hST, mul_one] using congrArg (· * T) hc
 
-/-- Under the scalar change of basis `E' = Pᵀ E Qᵀ` with `Q * P = 1`, the comatrix is
-transformed by the same similarity. The scalar matrices act via the coefficient algebra map. -/
+/-- Under the scalar change of basis `E' = Pᵀ E Qᵀ` with `Q * P = 1`, written in coordinates as
+in `HasMatrixUnitLieRelations.change_of_basis`, the comatrix is transformed by the same similarity.
+The scalar matrices act via the coefficient algebra map. -/
 theorem quantumComatrix_conj_of_mul_eq_one
     (E : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (hE : E.HasMatrixUnitLieRelations) (u : K)
     (P Q : Matrix (Fin (n + 1)) (Fin (n + 1)) K) (hQP : Q * P = 1) :
-    (Pᵀ.map (algebraMap K A) * E * Qᵀ.map (algebraMap K A)).quantumComatrix u =
+    (of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • E c d).quantumComatrix u =
       Pᵀ.map (algebraMap K A) * E.quantumComatrix u * Qᵀ.map (algebraMap K A) := by
+  have hEq : Pᵀ.map (algebraMap K A) * E * Qᵀ.map (algebraMap K A) =
+      of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • E c d := by
+    ext i j
+    rw [map_algebraMap_mul_mul_map_algebraMap_apply, Finset.sum_comm]
+    rfl
+  rw [← hEq]
   let f : A[X] →ₐ[K] A :=
     { constantCoeff with
       commutes' k := by simp [Polynomial.algebraMap_apply] }
@@ -171,8 +143,6 @@ theorem quantumComatrix_contraction_conj_of_mul_eq_one
       Mᵀ.map (algebraMap K A)) (mul_eq_one_comm.mp hQP)
     simpa only [transpose_mul, ← Matrix.map_mul, transpose_one,
       Matrix.map_one _ (map_zero _) (map_one _), S, T] using h
-  have hmat : (of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • E c d) = S * E * T :=
-    (Matrix.ext (scalar_basis_change_apply E P Q)).symm
   have hx : algebraMap K A ∘ (Q *ᵥ x) = (algebraMap K A ∘ x) ᵥ* T := by
     rw [← vecMul_transpose]
     exact funext fun i ↦ (algebraMap K A).map_vecMul _ _ i
@@ -182,7 +152,7 @@ theorem quantumComatrix_contraction_conj_of_mul_eq_one
     simp only [Matrix.vecMul, Matrix.mulVec, dotProduct, map_apply, S, transpose_apply,
       Function.comp_apply]
     exact Finset.sum_congr rfl fun j _ ↦ Algebra.commutes (ξ j) ((algebraMap K A) (P j i))
-  rw [hx, hξ, hmat, quantumComatrix_conj_of_mul_eq_one E hE u P Q hQP]
+  rw [hx, hξ, quantumComatrix_conj_of_mul_eq_one E hE u P Q hQP]
   have hleft : ((algebraMap K A ∘ x) ᵥ* T) ᵥ* (S * E.quantumComatrix u * T) =
       ((algebraMap K A ∘ x) ᵥ* E.quantumComatrix u) ᵥ* T := by
     rw [← vecMul_vecMul, ← vecMul_vecMul, vecMul_vecMul _ T S, hTS, vecMul_one]
