@@ -318,8 +318,6 @@ theorem finiteGroupClassTrivial_memFinite_iff (H : Type v) [Group H] :
   · intro h
     exact h.elim fun hfinite hH ↦ by
       let _ := hfinite
-      let _ : Finite (Shrink.{w} H) :=
-        Finite.of_surjective (equivShrink.{w} H) (equivShrink.{w} H).surjective
       exact (Shrink.mulEquiv.{w} (α := H)).toEquiv.subsingleton_congr.mp
         (finiteGroupClassTrivial_mem_iff (Shrink.{w} H) |>.mp hH)
   · intro _
