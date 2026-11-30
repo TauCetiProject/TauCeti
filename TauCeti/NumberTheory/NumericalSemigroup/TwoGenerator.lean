@@ -29,8 +29,6 @@ the Frobenius number agrees with Mathlib's `frobeniusNumber_pair`.
 * `AddSubmonoid.aperySet_closure_pair`: `Ap(⟨a, b⟩, a) = {j b | j < a}`.
 * `AddSubmonoid.numericalFrobenius_closure_pair`: `F(⟨a, b⟩) = a b - a - b`.
 * `AddSubmonoid.numericalConductor_closure_pair`: `C(⟨a, b⟩) = (a - 1) (b - 1)`.
-* `Nat.Coprime.exists_le_and_eq_add_mul`: shifting the conductor gives a representation with
-  prescribed lower bounds on both coefficients.
 * `AddSubmonoid.two_mul_numericalGenus_closure_pair`: `2 g(⟨a, b⟩) = (a - 1) (b - 1)`.
 * `AddSubmonoid.isSymmetricNumericalSemigroup_closure_pair`: `⟨a, b⟩` is symmetric.
 
@@ -131,21 +129,6 @@ theorem numericalConductor_closure_pair (hab : a.Coprime b) :
     simpa using this
   zify [ha, hb]
   linear_combination hF - hC
-
-/-- A number at least the two-generator conductor plus the contribution of `r` copies of `q` and
-`s` copies of `h` has a representation with at least those many copies of the two generators. -/
-theorem _root_.Nat.Coprime.exists_le_and_eq_add_mul {q h m r s : ℕ} (hqh : q.Coprime h)
-    (hm : (q - 1) * (h - 1) + (r * q + s * h) ≤ m) :
-    ∃ a b : ℕ, r ≤ a ∧ s ≤ b ∧ m = a * q + b * h := by
-  have hS := (isNumericalSemigroup_closure_pair_iff q h).mpr hqh
-  have hmem := mem_of_numericalConductor_le hS (n := m - (r * q + s * h)) (by
-    rw [numericalConductor_closure_pair hqh]
-    omega)
-  obtain ⟨a, b, hab⟩ := (mem_closure_pair _ _ _).mp hmem
-  simp only [smul_eq_mul] at hab
-  refine ⟨a + r, b + s, Nat.le_add_left _ _, Nat.le_add_left _ _, ?_⟩
-  rw [Nat.add_mul, Nat.add_mul]
-  omega
 
 /-- **Sylvester's formula** for the genus: for coprime `a` and `b`, twice the genus of `⟨a, b⟩` is
 `(a - 1) (b - 1)`. -/

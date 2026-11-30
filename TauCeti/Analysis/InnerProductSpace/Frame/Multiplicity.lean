@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
-import TauCeti.NumberTheory.NumericalSemigroup.TwoGenerator
+import TauCeti.NumberTheory.FrobeniusNumber
 
 /-!
 # Repetition and prescribed tight frame bounds
@@ -28,9 +28,10 @@ namespace TauCeti
 variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [Fintype ι] [Fintype κ]
 
-/-- Given finite families with coprime integral tight frame bounds `q` and `h`, obtain a family
-with bound `m` by repeating each vector of the first family `a` times and each vector of the
-second `b` times. The copies meet the prescribed minima `r` and `s`. -/
+/-- Given finite families with coprime integral tight frame bounds `q` and `h`, any bound `m`
+with `(q - 1) * (h - 1) + (r * q + s * h) ≤ m` is realized by repeating each vector of the first
+family at least `r` times and each vector of the second at least `s` times. The lower bound on `m`
+is the two-generator conductor shifted by the contribution of the reserved copies. -/
 theorem exists_tight_frame_multiplicities_of_coprime {u : ι → E} {v : κ → E} {q h m r s : ℕ}
     (hu : frameOperator 𝕜 u = q • LinearMap.id) (hv : frameOperator 𝕜 v = h • LinearMap.id)
     (hqh : q.Coprime h) (hm : (q - 1) * (h - 1) + (r * q + s * h) ≤ m) :
