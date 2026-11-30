@@ -304,8 +304,9 @@ theorem bijective_markedLineIntersectionMap (hvw : LinearIndependent 𝕜 ![v, w
     simp
 
 /-- **The intersection isomorphism at the marked line**: the intersection map
-`TauCeti.markedLineIntersectionMap` as a linear equivalence, from the tangent space at `[A₀]` of
-the space of marked lines times `T_h H` onto `T_h ℙⁿ × T_p ℙⁿ × T_q ℙⁿ`. -/
+`TauCeti.markedLineIntersectionMap` as a linear equivalence, from the tangent model
+`Hom(𝕜², 𝕜ⁿ⁺¹) ⧸ 𝕜 A₀` (which models the tangent space at `[A₀]` of the space of marked lines)
+times `T_h H` onto `T_h ℙⁿ × T_p ℙⁿ × T_q ℙⁿ`. -/
 noncomputable def markedLineIntersectionEquiv (hvw : LinearIndependent 𝕜 ![v, w])
     (hv : φ v ≠ 0) (hw : φ w ≠ 0) :
     ((((Fin 2 → 𝕜) →ₗ[𝕜] Fin (n + 1) → 𝕜) ⧸ 𝕜 ∙ markedLine φ v w) ×
@@ -323,8 +324,8 @@ section Complex
 
 variable {φ : Dual ℂ (Fin (n + 1) → ℂ)} {v w : Fin (n + 1) → ℂ}
 
-/-- **The marked line counts with sign `+1`.** Over `ℂ`, orient the tangent space of the space of
-marked lines at `[A₀]`, the tangent space `T_h H` of the hyperplane and each tangent space of
+/-- **The marked line counts with sign `+1`.** Over `ℂ`, orient the tangent model
+`Hom(ℂ², ℂⁿ⁺¹) ⧸ ℂ A₀`, the tangent space `T_h H` of the hyperplane and each tangent space of
 `ℙⁿ` by their complex orientations (`TauCeti.complexOrientation`). The intersection isomorphism
 `(Hom(ℂ², ℂⁿ⁺¹) ⧸ ℂ A₀) × T_h H ≃ T_h ℙⁿ × T_p ℙⁿ × T_q ℙⁿ` carries the product orientation of its
 source, the marked lines before the hyperplane, to the product orientation of its target: the
