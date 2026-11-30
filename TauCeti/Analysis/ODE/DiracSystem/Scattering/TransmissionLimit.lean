@@ -33,7 +33,7 @@ full Riccati primitive. The limit is holomorphic in the open upper half-plane.
 public noncomputable section
 
 open Complex MeasureTheory Set Filter
-open scoped Interval Topology
+open scoped ComplexConjugate Interval Topology
 
 namespace TauCeti
 
@@ -131,6 +131,13 @@ theorem differentiableOn_diracScatteringALimit (hq : MemLp q 2 (volume.restrict 
   rw [uIcc_of_le ht]
   exact hq.integrableOn_Icc_of_Ici one_le_two
 
+/-- Finite transmission coefficients converge pointwise to the infinite transmission at each
+point of the open upper half-plane for a square-integrable right-half-line potential. -/
+theorem tendsto_diracScatteringA (hq : MemLp q 2 (volume.restrict (Ici 0)))
+    (hz : 0 < z.im) :
+    Tendsto (fun t ↦ diracScatteringA q t z) atTop (𝓝 (diracScatteringALimit q z)) :=
+  (tendstoUniformlyOn_diracScatteringA hq hz).tendsto_at (by simp)
+
 /-- For a potential square-integrable on the positive half-line and `Im z > 0`, any limit of the
 finite transmission coefficients at `z` is `diracScatteringALimit q z`. When `q` is also
 integrable on the positive half-line, this identifies the first component of the limit from
@@ -138,26 +145,26 @@ integrable on the positive half-line, this identifies the first component of the
 theorem diracScatteringALimit_eq_of_tendsto (hq : MemLp q 2 (volume.restrict (Ici 0)))
     (hz : 0 < z.im) {w : ℂ} (h : Tendsto (fun t ↦ diracScatteringA q t z) atTop (𝓝 w)) :
     diracScatteringALimit q z = w :=
-  tendsto_nhds_unique ((tendstoUniformlyOn_diracScatteringA hq hz).tendsto_at
-    (by simp)) h
+  tendsto_nhds_unique (tendsto_diracScatteringA hq hz) h
 
-/-- The infinite scattering function depends only on the almost-everywhere class of the
-potential on the positive half-line. -/
+/-- The infinite scattering function at every spectral point depends only on the
+almost-everywhere class of the potential on the positive half-line. -/
 theorem diracScatteringALimit_congr_ae {p : ℝ → ℂ}
-    (hq : MemLp q 2 (volume.restrict (Ici 0)))
-    (he : q =ᵐ[volume.restrict (Ici 0)] p) (hz : 0 < z.im) :
+    (he : q =ᵐ[volume.restrict (Ici 0)] p) (z : ℂ) :
     diracScatteringALimit q z = diracScatteringALimit p z := by
-  have hm : z ∈ {w : ℂ | z.im ≤ w.im} := by simp
-  have hA := (tendstoUniformlyOn_diracScatteringA hq hz).tendsto_at hm
-  symm
-  apply diracScatteringALimit_eq_of_tendsto (hq.ae_eq he) hz
-  apply hA.congr'
-  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-  have he' : ∀ᵐ s, s ∈ Ι 0 t → q s = p s := by
-    filter_upwards [(ae_restrict_iff' measurableSet_Ici).mp he] with s hs hs'
-    rw [uIoc_of_le ht] at hs'
-    exact hs (mem_Ici.mpr (mem_Ioc.mp hs').1.le)
-  rw [diracScatteringA_def, diracScatteringA_def, diracScatteringMatrix_congr_ae he']
+  rw [diracScatteringALimit_def, diracScatteringALimit_def]
+  apply congrArg Complex.exp
+  apply setIntegral_congr_ae measurableSet_Ioi
+  have he' := (ae_restrict_iff' measurableSet_Ici).mp he
+  filter_upwards [he'] with t ht htpos
+  have htn : 0 ≤ t := (mem_Ioi.mp htpos).le
+  have htloc : ∀ᵐ s, s ∈ Ι 0 t → q s = p s := by
+    filter_upwards [he'] with s hs hst
+    rw [uIoc_of_le htn] at hst
+    exact hs (mem_Ici.mpr (mem_Ioc.mp hst).1.le)
+  rw [ht (mem_Ici.mpr htn), diracScatteringRiccati_def, diracScatteringRiccati_def,
+    diracScatteringA_def, diracScatteringA_def, diracScatteringB_def, diracScatteringB_def,
+    diracScatteringMatrix_congr_ae htloc z, diracScatteringMatrix_congr_ae htloc (conj z)]
 
 /-- If the potential vanishes almost everywhere after time `T ≥ 0`, then in the closed upper
 half-plane the infinite-time transmission coefficient is the transmission coefficient at
