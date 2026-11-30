@@ -81,11 +81,8 @@ theorem measurePreserving_shearAlong (μ : Measure E) [μ.IsAddHaarMeasure]
     rw [isAddLeftInvariant_eq_smul (μ.map L) ((volume : Measure E').prod (volume : Measure ℝ))]
     simpa using (measurePreserving_skew_add_right (volume : Measure E') (volume : Measure ℝ) 0
       hg).smul_measure _
-  have hL' : MeasurePreserving L μ (μ.map L) := ⟨L.continuous.measurable, rfl⟩
-  have hLs : MeasurePreserving L.symm (μ.map L) μ :=
-    ⟨L.symm.continuous.measurable, by
-      rw [map_map L.symm.continuous.measurable L.continuous.measurable]
-      simp⟩
+  have hL' := L.continuous.measurable.measurePreserving μ
+  have hLs := MeasurableEquiv.measurePreserving_symm μ L.toHomeomorph.toMeasurableEquiv
   convert hLs.comp (hS.comp hL') using 1
   exact funext hshear
 
