@@ -11,8 +11,8 @@ public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.NormalizedE
 /-!
 # Checks for Gallagher's normalized extension
 
-These examples check `Representation.semidirectProduct_extension_det_eq_one_unique` and
-`Representation.existsUnique_semidirectProduct_extension_det_eq_one` in two degenerate cases.
+These examples check the uniqueness of Gallagher's normalized extension,
+`Representation.semidirectProduct_extension_det_eq_one_unique`, in two degenerate cases.
 
 * `Γ = 1`, `V = F = ℚ`, `A = C₂ = Multiplicative (ZMod 2)`: the normalized extension of the
   trivial representation is trivial on `A`. The sign of `A`, `signRep`, also extends it, but has
@@ -30,7 +30,7 @@ namespace TauCeti.Examples.RepresentationTheory.NormalizedExtension
 
 /-- The sign character of `C₂ = Multiplicative (ZMod 2)`, as a representation on `ℚ`: the
 generator acts by `-1`. -/
-def signHom : Multiplicative (ZMod 2) →* Module.End ℚ ℚ where
+private def signHom : Multiplicative (ZMod 2) →* Module.End ℚ ℚ where
   toFun a := if a = 1 then 1 else -1
   map_one' := by simp
   map_mul' a b := by
@@ -66,10 +66,10 @@ example (φ : Multiplicative (ZMod 2) →* MulAut Unit)
   have hcop : (Nat.card (Multiplicative (ZMod 2))).Coprime (finrank ℚ ℚ) := by
     simp
   have := Representation.semidirectProduct_extension_det_eq_one_unique hscalar hcop
-    (ρ₁ := ρ') (ρ₂ := 1) (fun g ↦ by rw [Subsingleton.elim g 1, map_one, map_one]; rfl)
-    (fun _ ↦ rfl) hd (fun _ ↦ by simp)
-  rw [this]
-  rfl
+    (ρ₁ := ρ') (ρ₂ := 1)
+    (fun g ↦ by rw [Subsingleton.elim g 1, map_one, map_one, MonoidHom.one_apply])
+    (fun _ ↦ by simp) hd (fun _ ↦ by simp)
+  simp [this]
 
 /-! ### `A = 1` -/
 
