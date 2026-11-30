@@ -54,10 +54,9 @@ then faithful, is an equivalence whose inverse is `G` and whose unit is `e.symm`
 noncomputable def equivOfCompIso : C ≌ D :=
   haveI : F.IsEquivalence := { faithful := Faithful.of_comp_iso e }
   -- The chosen inverse of `F` is replaced by `G`, through the isomorphism
-  -- `inverse ≅ inverse ⋙ F ⋙ G ≅ (inverse ⋙ F) ⋙ G ≅ G`.
-  let E := F.asEquivalence.changeInverse ((rightUnitor _).symm ≪≫
-    isoWhiskerLeft F.asEquivalence.inverse e.symm ≪≫ (associator _ _ _).symm ≪≫
-    isoWhiskerRight F.asEquivalence.counitIso G ≪≫ leftUnitor G)
+  -- `inverse ≅ inverse ⋙ 𝟭 C ≅ G` obtained from `e.symm : 𝟭 C ≅ F ⋙ G`.
+  let E := F.asEquivalence.changeInverse
+    ((rightUnitor _).symm ≪≫ Iso.inverseCompIso (G := F.asEquivalence) e.symm)
   -- `Equivalence.mk` keeps its counit `e` and adjusts its unit, so the unit of the symmetric
   -- equivalence is `e.symm`.
   (Equivalence.mk G F E.counitIso.symm e).symm
