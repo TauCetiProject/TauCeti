@@ -643,8 +643,8 @@ theorem IsLocallyMemBesovAt.sectionPseudodifferentialDualCLM [SigmaCompactSpace 
     (Distribution.isInvariantMicrolocalRegularity_isLocallyMemBesovAt φ p q s)
     (Distribution.isInvariantMicrolocalRegularity_isLocallyMemBesovAt φ p q (s - m))
     (fun {R} a ha S ↦ htr R a ha S) hP hξ
-    (.inl (isMicrolocallyAt_def.2 (isLocallyAt_def.1 (isLocallyMemBesovAt_def.1 h))))
-  exact isLocallyMemBesovAt_def.2 (isLocallyAt_def.2 (isMicrolocallyAt_def.1 h'))
+    (.inl (isMicrolocallyAt_iff_isLocallyAt.2 (isLocallyMemBesovAt_def.1 h)))
+  exact isLocallyMemBesovAt_def.2 (isMicrolocallyAt_iff_isLocallyAt.1 h')
 
 end BundleTest
 

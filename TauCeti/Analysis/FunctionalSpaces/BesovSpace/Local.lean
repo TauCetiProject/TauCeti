@@ -251,7 +251,8 @@ theorem isLocallyMemBesovAt_of_notMem_singularSupport [Fact (1 ≤ q)] (hx : x �
     simp only [SchwartzMap.toTemperedDistributionCLM_apply_apply]
     congr 1
     ext y
-    simp [hχ', HasCompactSupport.toSchwartzMap_toFun]
+    simp only [SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
+      HasCompactSupport.toSchwartzMap_toFun, smul_eq_mul, hχ']
     ring
   refine isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2
     ⟨χ, Filter.eventually_of_mem (hV.mem_nhds hxV) hV1, ?_⟩
