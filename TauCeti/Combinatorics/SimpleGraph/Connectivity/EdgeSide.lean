@@ -35,8 +35,8 @@ containing `u` but not `v` that no other edge leaves (`SimpleGraph.edgeSide_eq_o
 This identifies the sides of a tree after local changes to its edges. In a tree, the bipartitions
 given by the sides of two edges never cross (`SimpleGraph.IsTree.not_crosses_edgeSide`), so the
 edges of a tree determine a non-crossing family of cuts. The main case needs only
-preconnectedness: two distinct edges each lying on the other's chosen side have sides covering
-every vertex (`SimpleGraph.Preconnected.not_crosses_edgeSide_of_mem`).
+preconnectedness: for two distinct edges, each lying on the other's chosen side, the sides do not
+cross (`SimpleGraph.Preconnected.not_crosses_edgeSide_of_mem`).
 -/
 
 public section
@@ -286,7 +286,7 @@ theorem Reachable.exists_adj_mem_edgeSide {r z : V} (h : G.Reachable r z) (hz : 
 
 /-- **Nested edge sides do not cross.** In a preconnected graph, let `s(a, b)` and `s(c, d)` be
 distinct edges such that `c` lies on the side of `a` and `a` on the side of `c`. Then the sides
-`G.edgeSide a b` and `G.edgeSide c d` together cover every vertex, so they do not cross. -/
+`G.edgeSide a b` and `G.edgeSide c d` do not cross; in the proof, their union is every vertex. -/
 theorem Preconnected.not_crosses_edgeSide_of_mem (hG : G.Preconnected) {a b c d : V}
     (hab : G.Adj a b) (hcd : G.Adj c d) (hne : s(a, b) ≠ s(c, d)) (hc : c ∈ G.edgeSide a b)
     (ha : a ∈ G.edgeSide c d) : ¬(G.edgeSide a b).Crosses (G.edgeSide c d) := by
