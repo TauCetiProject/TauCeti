@@ -378,7 +378,8 @@ theorem connectedComponentOf_eq_induce_reachable {x : α} (hx : x ∈ V(G)) :
     (G.connectedComponentOf x hx).val = G.induce {y | G.Reachable x y} := by
   have hC : V((G.connectedComponentOf x hx).val) = {y | G.Reachable x y} := by
     ext y
-    exact mem_vertexSet_connectedComponentOf_iff hx
+    simpa only [Set.mem_ofPred_eq] using
+      (mem_vertexSet_connectedComponentOf_iff (y := y) hx)
   calc
     (G.connectedComponentOf x hx).val = G.induce V((G.connectedComponentOf x hx).val) :=
       (G.connectedComponentOf x hx).property.isInducedSubgraph.eq_induce_vertexSet
