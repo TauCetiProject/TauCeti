@@ -192,7 +192,9 @@ theorem isGreatest_apply_det_of_pseudoBasis [DecidableEq ι]
   · -- The bound is attained by the vectors `aᵢ • b i`, with `aᵢ ∈ J i` of largest value.
     choose a ha hav using fun i ↦ v.exists_mem_apply_mul_absNorm_pow_eq_one (hJ i)
     refine ⟨fun k ↦ (a k : K) • b k,
-      fun k _ ↦ (hΛ _).2 (b.repr_smul_self_mem_coeSubmodule J ⟨a k, ha k, rfl⟩), ?_⟩
+      fun k _ ↦ (hΛ _).2
+        (b.repr_smul_self_mem (fun i ↦ IsLocalization.coeSubmodule K (J i)) ⟨a k, ha k, rfl⟩),
+      ?_⟩
     have hmat :
         Matrix.of (fun k ↦ (a k : K) • b k) = Matrix.of fun k j ↦ (a k : K) * b k j := by
       ext

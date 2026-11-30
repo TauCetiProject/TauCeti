@@ -115,7 +115,8 @@ theorem IsIntegerPseudoBasis.coe_smul_basis_mem_range {W : Submodule K (ι → K
     (hc : c ∈ IsLocalization.coeSubmodule K (J k)) (i : ι) :
     c * (b k : ι → K) i ∈ range (algebraMap (𝓞 K) K) := by
   simpa [Algebra.smul_def] using
-    (hW.mem_coeSubmodule_iff (c • b k)).2 (b.repr_smul_self_mem_coeSubmodule J hc) i
+    (hW.mem_coeSubmodule_iff (c • b k)).2
+      (b.repr_smul_self_mem (fun i ↦ IsLocalization.coeSubmodule K (J i)) hc) i
 
 /-- **Existence of a pseudo-basis for the integral points of a subspace.** Any `K`-subspace `W` of
 `ι → K` over a number field admits a `K`-basis `b` indexed by `Fin (finrank K W)` and nonzero ideals
