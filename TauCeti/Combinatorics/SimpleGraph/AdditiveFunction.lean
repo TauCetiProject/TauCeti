@@ -30,12 +30,12 @@ turns the quadratic form into a sum of squares over the oriented edges,
 
 (`SimpleGraph.two_mul_dotProduct_graphCartanMatrix_mulVec`). Nonnegativity is immediate; the form
 vanishes exactly when `y` is constant along edges, hence — on a connected graph — constant. To
-avoid dividing by `δ`, the positivity and vanishing results apply this identity to `P • x`, where
-`P = ∏ k, δ k`, so they hold over any linearly ordered commutative ring; only the description of
-the null space as the span of `δ` needs a field. Note
-that `2I - A` is *not* the Laplacian `D - A` unless `G` is `2`-regular, so Mathlib's Laplacian
-results do not apply directly: the additive function replaces `2`-regularity, and `δ i * δ j` is
-the edge weight it induces.
+avoid dividing by `δ`, the positivity and vanishing results write `P • x = δ * y` with
+`P = ∏ k, δ k`, so they hold over any commutative ring with a linear order making it a strict
+ordered ring, such as `ℤ`; only the description of the null space as the span of `δ` needs a
+field. Note that `2I - A` is *not* the Laplacian `D - A` unless `G` is `2`-regular, so Mathlib's
+Laplacian results do not apply directly: the additive function replaces `2`-regularity, and
+`δ i * δ j` is the edge weight it induces.
 
 Kac calls such a `δ` an additive function, and a connected simple graph admits a positive one
 exactly when it is a graphical affine diagram (so excluding the multiplicity-two diagram `A₁`).
@@ -208,11 +208,12 @@ section Ordered
 
 variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {δ : V → R}
 
-/-- **The sum-of-squares identity with denominators cleared.** With `P = ∏ k, δ k`, the vector
-`y i = x i * ∏_{k ≠ i} δ k` satisfies `δ * y = P • x`, so that
-`SimpleGraph.two_mul_dotProduct_graphCartanMatrix_mulVec` expresses `2 * P ^ 2` times the
-quadratic form at `x` as a sum of squares; `y` is constant along an edge exactly when `x` is
-proportional to `δ` there. This replaces the substitution `y = x / δ` without division. -/
+/-- **The sum-of-squares identity with denominators cleared.** For every vector `x` there are a
+positive `c` and a vector `y` such that `c` times the quadratic form of `2I - A` at `x` is
+`∑_i ∑_{j ∼ i} δ i * δ j * (y i - y j) ^ 2`, and `y i = y j` holds exactly when
+`x i * δ j = x j * δ i`, for any two vertices `i` and `j`. The proof takes `P = ∏ k, δ k`,
+`c = 2 * P ^ 2` and `y i = x i * ∏_{k ≠ i} δ k`, so that `δ * y = P • x`, and applies
+`SimpleGraph.two_mul_dotProduct_graphCartanMatrix_mulVec` to `y`. -/
 private theorem exists_mul_dotProduct_graphCartanMatrix_mulVec_eq_sum (hpos : ∀ i, 0 < δ i)
     (hδ : ∀ i, ∑ j ∈ G.neighborFinset i, δ j = 2 * δ i) (x : V → R) :
     ∃ c : R, 0 < c ∧ ∃ y : V → R, (∀ i j, y i = y j ↔ x i * δ j = x j * δ i) ∧
@@ -439,8 +440,8 @@ section CartanNonneg
 
 variable [NonAssocRing R] [PartialOrder R] [IsOrderedAddMonoid R]
 
-/-- A nonnegative vector has nonnegative Cartan image exactly when it is a subadditive weight:
-`∑_{j ∼ i} a j ≤ 2 * a i` at every vertex. -/
+/-- If `0 ≤ C *ᵥ a` for the matrix `C = 2I - A`, then `∑_{j ∼ i} a j ≤ 2 • a i` at every
+vertex `i`. -/
 private theorem sum_le_two_smul_of_graphCartanMatrix_mulVec_nonneg {a : V → R}
     (hCa : 0 ≤ G.graphCartanMatrix R *ᵥ a) (i : V) :
     ∑ j ∈ G.neighborFinset i, a j ≤ (2 : R) • a i := by
