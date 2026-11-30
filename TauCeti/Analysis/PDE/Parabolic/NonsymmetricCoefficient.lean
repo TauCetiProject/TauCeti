@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Parabolic.InteriorRegularity
 import TauCeti.Analysis.Calculus.FDeriv.RowDivergence
 import TauCeti.Analysis.PDE.EnergyForm.Antisymmetric
 import TauCeti.MeasureTheory.Measure.OpenPos
-import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.Instances.Matrix
 
 /-!

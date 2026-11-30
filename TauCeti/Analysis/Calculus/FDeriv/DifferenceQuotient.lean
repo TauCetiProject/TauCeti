@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -18,10 +18,11 @@ directional derivative of `f` at `x` along the sequence of steps `1 / (n + 1)`. 
 family, they keep measurability in parameters: a limit of them is measurable where a derivative need
 not obviously be.
 
+At a point of differentiability they converge to `Df(x) v`: this is Mathlib's
+`HasFDerivAt.lim_real` composed with `n ↦ n + 1`.
+
 ## Main results
 
-* `DifferentiableAt.tendsto_natCast_add_one_smul_sub`: at a point of differentiability the
-  difference quotients converge to `Df(x) v`, by Mathlib's `HasFDerivAt.lim`.
 * `LipschitzOnWith.norm_le_of_tendsto_natCast_add_one_smul_sub`: a limit of the difference
   quotients along `v` of a function `L`-Lipschitz near `x` has norm at most `L ‖v‖`.
 -/
@@ -33,16 +34,6 @@ open scoped NNReal Topology
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {f : E → F} {x : E}
-
-/-- At a point of differentiability of `f`, the difference quotients
-`(n + 1) • (f (x + v / (n + 1)) - f x)` converge to `Df(x) v`. -/
-theorem DifferentiableAt.tendsto_natCast_add_one_smul_sub (hf : DifferentiableAt ℝ f x) (v : E) :
-    Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) • (f (x + ((n : ℝ) + 1)⁻¹ • v) - f x)) atTop
-      (𝓝 (fderiv ℝ f x v)) := by
-  have hc : Tendsto (fun n : ℕ ↦ ‖(n : ℝ) + 1‖) atTop atTop :=
-    (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).congr' (.of_forall fun n ↦
-      (Real.norm_of_nonneg (by positivity)).symm)
-  exact hf.hasFDerivAt.lim v hc
 
 /-- A limit of the difference quotients `(n + 1) • (f (x + v / (n + 1)) - f x)` along a vector
 `v`, of a function `f` that is `L`-Lipschitz on a neighbourhood `s` of `x`, has norm at most

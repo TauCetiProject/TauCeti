@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Analysis.Calculus.FDeriv.DifferenceQuotient
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
@@ -29,7 +30,7 @@ Mathlib's `measurable_fderiv_with_param` gives this when `K` is jointly continuo
 assumed jointly measurable. The row divergence is then replaced by the limit of the difference
 quotients `(n + 1) • (Kᵢⱼ(t, x + eⱼ / (n + 1)) - Kᵢⱼ(t, x))`, where it exists, which is jointly
 measurable (`MeasureTheory.StronglyMeasurable.limUnder`) and is the row divergence wherever `K t` is
-differentiable (`DifferentiableAt.tendsto_natCast_add_one_smul_sub`).
+differentiable (Mathlib's `HasFDerivAt.lim_real`).
 
 ## Main results
 
@@ -128,7 +129,8 @@ theorem exists_stronglyMeasurable_uncurry_eq_sum_fderiv {α : Type*} [Measurable
       Finset.measurable_fun_sum _ fun j _ ↦ (hG i j).measurable)).stronglyMeasurable
   · -- At a point of differentiability the difference quotients converge to the partial derivatives.
     exact fun t x hdiff i ↦ Finset.sum_congr rfl fun j _ ↦
-      hGlim ((hdiff i j).tendsto_natCast_add_one_smul_sub _)
+      hGlim (((hdiff i j).hasFDerivAt.lim_real _).comp
+        (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))
   · -- Near a point where the entries are `L`-Lipschitz, the difference quotients are bounded by
     -- `L`.
     intro t x L s hs hKL
