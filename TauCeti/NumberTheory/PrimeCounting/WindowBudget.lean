@@ -28,10 +28,11 @@ bound for the window count which has lost a factor of `m`.
   `M ≤ m * Y^A` give that hypothesis at every evaluation point `V ≥ √U`.
 * `TauCeti.exists_eventually_exp_neg_mul_log_div_add_exp_neg_mul_sqrt_log_le_mul_rpow`:
   the error factor bound uniformly over a square-root window and its refined moduli.
-* `TauCeti.eventually_rpow_le_mul_div_mul_totient_mul_log`: a depleted count of size
-  `U / (m * φ(m) * log U)` is at least `U^γ` for every `γ < 1`.
+* `TauCeti.eventually_rpow_le_mul_div_mul_totient_mul_log`: for every `c > 0` and `γ < 1`, a
+  depleted count of size `c * U / (m * φ(m) * log U)` is at least `U^γ` for large `Y`, under the
+  scale separation `log Y * (log m + log Y) ≤ log U`.
 * `TauCeti.eventually_logIntegral_sqrt_div_totient_le`: `Li(√U) / φ(m)` is negligible against the
-  depleted count scale.
+  depleted count scale for large `Y`, under the same scale separation.
 
 ## References
 
@@ -145,7 +146,9 @@ theorem exists_eventually_exp_neg_mul_log_div_add_exp_neg_mul_sqrt_log_le_mul_rp
     mul_log_mul_max_log_le_log (zero_le_one.trans hC) hY₁ (zero_lt_one.trans hM) hMY hU hV hsize
 
 /-- A depleted lower bound of size `c * U / (m * φ(m) * log U)` for a prime window
-still implies a lower bound of `U^γ` for any fixed `γ < 1`, uniformly in the base level `m`. -/
+still implies a lower bound of `U^γ` for any fixed `γ < 1`. The bound holds eventually in `Y`,
+uniformly over all `m > 0` and `U > 0` satisfying the scale separation
+`log Y * (log m + log Y) ≤ log U`. -/
 theorem eventually_rpow_le_mul_div_mul_totient_mul_log {c γ : ℝ} (hc : 0 < c) (hγ : γ < 1) :
     ∀ᶠ Y : ℝ in atTop, ∀ (m : ℕ) (U : ℝ), 0 < m → 0 < U →
       log Y * (log m + log Y) ≤ log U →
@@ -177,7 +180,8 @@ theorem eventually_rpow_le_mul_div_mul_totient_mul_log {c γ : ℝ} (hc : 0 < c)
     _ = c * U := by rw [hγδ, rpow_one]
 
 /-- The lower-end logarithmic integral divided by the totient is negligible even compared to
-the depleted size `U / (m * φ(m) * log U)`, uniformly in the base modulus. -/
+the depleted size `U / (m * φ(m) * log U)`. The bound holds eventually in `Y`, uniformly over all
+`m` and `U > 0` satisfying the scale separation `log Y * (log m + log Y) ≤ log U`. -/
 theorem eventually_logIntegral_sqrt_div_totient_le {η : ℝ} (hη : 0 < η) (B : ℝ) :
     ∀ᶠ Y : ℝ in atTop, ∀ (m : ℕ) (U : ℝ), 0 < U →
       log Y * (log m + log Y) ≤ log U →
