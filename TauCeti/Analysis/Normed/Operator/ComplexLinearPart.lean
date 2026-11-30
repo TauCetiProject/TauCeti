@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Topology.Algebra.Module.Complement
@@ -345,6 +345,29 @@ theorem continuous_complexAntilinearPart :
   exact TauCeti.norm_two_inv_smul_add_le (𝕜 := ℝ) (Ψ.le_opNorm v) (by simpa [norm_smul] using h)
 
 end Normed
+
+open Complex in
+open scoped ComplexConjugate in
+/-- For a compatible real and Hermitian metric, the `(0,1)` part of the real covector
+`⟪g, ·⟫_ℝ` is the conjugate-linear covector `w ↦ ½ ⟪w,g⟫_ℂ`. -/
+theorem complexAntilinearPart_ofRealCLM_comp_innerSL_apply
+    {T : Type*} [NormedAddCommGroup T] [InnerProductSpace ℂ T]
+    [InnerProductSpace ℝ T] [IsScalarTower ℝ ℂ T]
+    (hmetric : ∀ v w : T, (inner ℂ v w).re = inner ℝ v w) (g w : T) :
+    (Complex.ofRealCLM.comp (innerSL ℝ g)).complexAntilinearPart w =
+      (2 : ℂ)⁻¹ * inner ℂ w g := by
+  have hc : (inner ℝ g w : ℂ) + I * (inner ℝ g (I • w) : ℂ) = inner ℂ w g := by
+    rw [← hmetric, ← hmetric, inner_smul_right]
+    calc
+      _ = conj (inner ℂ g w) := by
+        apply Complex.ext <;>
+          simp only [Complex.add_re, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im,
+            Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, conj_re, conj_im,
+            zero_mul, mul_zero, one_mul, zero_sub, sub_zero, zero_add, add_zero]
+      _ = inner ℂ w g := inner_conj_symm w g
+  rw [ContinuousLinearMap.complexAntilinearPart_apply]
+  simp only [ContinuousLinearMap.comp_apply, Complex.ofRealCLM_apply, innerSL_apply_apply,
+    smul_eq_mul, hc, ← Complex.coe_smul, Complex.ofReal_inv, Complex.ofReal_ofNat]
 
 /-! ### The complex-linear part of a linear symplectic map -/
 

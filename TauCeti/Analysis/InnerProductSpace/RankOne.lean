@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 /-!
 # Rank-one operators normalized at a vector
@@ -82,6 +84,23 @@ theorem norm_rankOneDivNormSq (y : F) (x : E) :
   field_simp [norm_ne_zero_iff.mpr hx]
 
 end TauCeti
+
+namespace LinearMap
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- On an inner-product line, a linear functional interchanges with a fixed Hermitian covector
+in the product of their evaluations. -/
+theorem inner_mul_apply_eq_swap_of_finrank_eq_one (L : E →ₗ[𝕜] 𝕜)
+    (hE : Module.finrank 𝕜 E = 1) (w v g : E) :
+    inner 𝕜 w v * L g = inner 𝕜 w g * L v := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one hE hv g
+  rw [← hc, map_smul, inner_smul_right, smul_eq_mul]
+  ring
+
+end LinearMap
 
 namespace ContinuousLinearMap
 
