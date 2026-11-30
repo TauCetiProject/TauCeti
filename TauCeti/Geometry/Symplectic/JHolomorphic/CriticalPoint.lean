@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.RealBoundary.VariableStructure
+import TauCeti.Analysis.Complex.ReImTopology
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Convex

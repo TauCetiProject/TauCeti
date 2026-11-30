@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Sobolev.Local.Basic
 public import TauCeti.Analysis.Sobolev.Local.Reflection
 import Mathlib.Analysis.Calculus.Deriv.Abs
@@ -14,61 +15,83 @@ import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.Complex.ReImTopology
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.SequenceL2
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.Sobolev.Local.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.Coordinates
+import TauCeti.Analysis.Sobolev.Local.Haar
 import TauCeti.Analysis.Sobolev.Local.Holomorphic
 import TauCeti.Analysis.Sobolev.Local.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Hyperplane
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
 import TauCeti.Analysis.Sobolev.WeakDeriv.Removable
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.MemLpLoc.NormInv
 import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
 # Membership and non-membership examples for local Sobolev classes
 
-This file tests `TauCeti.MemWkpLoc` against explicit planar functions.
+This file tests `TauCeti.MemWkpLoc` across finite-dimensional real normed domains `E` (including
+`ℂ`, non-inner-product norms, and arbitrary additive Haar measures) and Banach codomains `F`.
 
-* The identity of `ℂ` is in every local Sobolev class, although it is not globally `Lᵖ` for
-  `0 < p`.
-* The map `z ↦ ‖z‖` is in every local `W^{1,p}` class, as a Lipschitz map
-  (`LipschitzWith.memWkpLoc_one`).
-* Polynomials are in every local Sobolev class on every set, as holomorphic maps on the plane
-  (`Differentiable.memWkpLoc`).
-* The map `z ↦ ‖z‖` is in the local class `W^{2,p}` exactly when `p < 2`, on every set whose
-  interior contains the origin: away from the origin its second derivative has norm between
-  `‖z‖⁻¹` and `2 ‖z‖⁻¹`, and `‖z‖ ^ (-p)` is integrable near the origin of the plane exactly when
-  `p < 2`. For `p < 2` the weak second derivative across the origin is that of the unit radial
-  field `z / ‖z‖` (`TauCeti.hasWeakFDerivOn_norm_rpow_mul_inner`).
-* By `TauCeti.not_hasWeakFDerivOn_indicator_pos`, the indicator of the half-plane `{z | 0 < z.re}`
-  is in no local `W^{k,p}` class of positive order on any set whose interior meets the imaginary
-  axis (`TauCeti.not_memWkpLoc_indicator_re_pos`), although it lies in every local `Lᵖ` class
-  (`StrongDual.memLpLoc_indicator_pos`).
-* The rotation `z ↦ i z` is not admissible on half-discs: it does not preserve the real axis
-  (`TauCeti.not_mapsTo_I_mul_setOf_im_eq_zero`), and the indicator of the open upper half-plane is
-  in every local Sobolev class on the closed upper half-disc, while its composition with
-  `z ↦ i z`, the indicator of the right half-plane, is in no class of positive order there.
-* On the closed upper half-disc `D⁺ = ball 0 1 ∩ {z | 0 ≤ z.im}`, the map `z ↦ √z.im` is in the
-  local class `W^{1,p}` exactly when `p < 2`, because the `Lᵖ` bounds reach the real axis. On the
-  open half-disc it is in that class for every `p`, although it is continuous up to the axis.
-* Using `TauCeti.memLpLoc_norm_inv_iff_lt_finrank`, the components `Re z / ‖z‖²` and `Im z / ‖z‖²`
-  of the gradient of `log ‖z‖` are locally `Lᵖ` near the origin exactly when `p < 2`, and
-  `log ‖z‖` is in the local class `W^{1,p}` there exactly when `p < 2`. These are the exponents of
-  the divergence-form equation `Δ log ‖z‖ = ∂ₛ(Re z / ‖z‖²) + ∂ₜ(Im z / ‖z‖²)`
-  (`TauCeti.integral_log_norm_mul_laplacian`).
-* The even reflection does not extend `u = Im z` from the upper half-disc to a local `W^{2,p}`
-  map, for any exponent: it gives `|Im z|`, whose first derivative jumps across the real axis. The
-  order-two reflection `u(s, -t) = -3 u(s, t) + 4 u(s, t / 2)` gives `Im z` back.
+* **Identity, affine maps, and norm:** on any finite-dimensional real normed space `E` with an
+  additive Haar measure `μ`, the identity (`TauCeti.memWkpLoc_id`) and affine maps
+  (`ContinuousLinearMap.memWkpLoc_affine`) belong to every local Sobolev class, although `id` is
+  not globally `Lᵖ` on a nontrivial space for `p ≠ 0` (`TauCeti.not_memLp_id`). The norm
+  `x ↦ ‖x‖` is in every local `W^{1,p}` class as a Lipschitz map (`TauCeti.memWkpLoc_one_norm`),
+  with weak derivative bounded in operator norm by `1` almost everywhere
+  (`TauCeti.ae_norm_le_one_of_hasWeakFDerivOn_norm`).
+* **Haar scaling and non-inner-product model norm (`ℝ × ℝ` vs `EuclideanSpace ℝ (Fin 2)`):**
+  `example` checks confirm scaling invariance under `(2 : ℝ≥0∞) • μ` for `MemLpLoc` and
+  `MemWkpLoc`, and verify that `euclideanPlaneEquivProdL.symm` carries `MemLpLoc` and
+  `MemWkpLoc` between `ℝ × ℝ` (with the supremum norm `max |x₁| |x₂|`) and
+  `EuclideanSpace ℝ (Fin 2)`, while their norm derivatives differ at `(1, 1/2)` in direction
+  `(0, 1)`.
+* **Infinite-dimensional Banach targets without a basis and strong measurability counterexample:**
+  `example` checks verify `x ↦ a x • v` via `MemWkpLoc.smul_const` and
+  `HasWeakFDerivOn.smul_const`. Composing `t ↦ lp.single 2 t 1` with any continuous linear
+  functional on `ℓ²(ℝ)` gives a map in `MemWkpLoc p U k` (`StrongDual.memWkpLoc_comp_lpSingle`),
+  while `t ↦ lp.single 2 t 1` itself lies in no `MemLpLoc p U` or `MemWkpLoc p U k` when
+  `interior U` is nonempty (`TauCeti.not_memLpLoc_lpSingle`, `TauCeti.not_memWkpLoc_lpSingle`,
+  `TauCeti.forall_strongDual_memWkpLoc_one_and_not_memLpLoc_lpSingle`), showing that prior
+  `MemLpLoc` hypotheses in `TauCeti.MemLpLoc.memWkpLoc_one_of_forall_strongDual` cannot be omitted
+  in infinite dimensions.
+* **Unit radial field and radial power maps:** on a real inner product space `E` of dimension at
+  least `2`, `x ↦ ‖x‖⁻¹ • x` belongs to `MemWkpLoc p U 1 μ` near `0` exactly when
+  `p < Module.finrank ℝ E` (`TauCeti.memWkpLoc_one_norm_inv_smul_iff`). For `α > -1`,
+  `x ↦ ‖x‖ ^ α • x` lies in `MemWkpLoc p U 1 μ` whenever `x ↦ ‖x‖ ^ α` lies in `MemLpLoc p U μ`
+  (`TauCeti.memWkpLoc_one_norm_rpow_smul_self`).
+* **Polynomials:** polynomials are in every local Sobolev class on every set in `ℂ`, as holomorphic
+  maps (`Differentiable.memWkpLoc`).
+* **The norm `z ↦ ‖z‖` at order two:** `z ↦ ‖z‖` is in the local class `W^{2,p}` on `ℂ` exactly
+  when `p < 2` on every set whose interior contains the origin (`TauCeti.memWkpLoc_two_norm_iff`).
+* **Half-space indicators:** for nonzero `ℓ : E →L[ℝ] ℝ`, the indicator of `{x | 0 < ℓ x}` lies in
+  every local `Lᵖ` class (`StrongDual.memLpLoc_indicator_pos`) but in no local `W^{k,p}` class of
+  positive order when `interior U` meets `ker ℓ` (`TauCeti.not_memWkpLoc_indicator_clm_pos`).
+* **The rotation `z ↦ i z` on half-discs:** the indicator of `{z | 0 < z.im}` is in every local
+  Sobolev class on `ball 0 1 ∩ {z | 0 ≤ z.im}`, while its composition with `z ↦ i z` is not.
+* **Square-root profile on the half-disc:** `z ↦ √z.im` is in `W^{1,p}` on the closed upper
+  half-disc exactly when `p < 2`, while on the open half-disc it is in `W^{1,p}` for all `p`.
+* **Logarithmic fundamental solution:** `Re z / ‖z‖²`, `Im z / ‖z‖²`, and `log ‖z‖` are locally
+  `Lᵖ` / `W^{1,p}` near the origin in `ℂ` exactly when `p < 2`.
+* **Reflections:** the even reflection does not extend `Im z` from the upper half-disc to a local
+  `W^{2,p}` map, while the order-two reflection gives `Im z` back.
 
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
   Appendix B.1.
+* W. Arendt and M. Kreuter, *Mapping theorems for Sobolev spaces of vector-valued functions*,
+  Studia Math. 240 (2018), §2, pp. 2–3.
 -/
 
 public section
@@ -76,7 +99,7 @@ public section
 noncomputable section
 
 open MeasureTheory Metric Set TopologicalSpace Filter
-open scoped Topology RealInnerProductSpace
+open scoped Topology RealInnerProductSpace ENNReal
 
 namespace TauCeti
 
@@ -84,15 +107,31 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ENNReal} {U
 
 /-! ### The identity and the norm -/
 
-/-- The identity of `ℂ` is in every local Sobolev class on every set, although for `0 < p` it is
-not in `Lᵖ` of the whole plane: the local class imposes no bound at infinity. -/
-theorem memWkpLoc_id (p : ENNReal) (U : Set ℂ) (k : ℕ) : MemWkpLoc p U k (fun z : ℂ => z) :=
-  (contDiff_id.contDiffOn : ContDiffOn ℝ k id ((⊤ : Opens ℂ) : Set ℂ)).memWkpLoc (subset_univ U)
+section IdentityAndNorm
 
-/-- The norm `z ↦ ‖z‖` is in the local class `W^{1,p}` on every set, for every exponent: its
-weak gradient `z / ‖z‖` is bounded. -/
-theorem memWkpLoc_one_norm : MemWkpLoc p U 1 (fun z : ℂ => ‖z‖) :=
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {q : ENNReal} {S : Set E} {k : ℕ}
+
+/-- The identity map on any finite-dimensional real normed space lies in `MemWkpLoc q S k` for
+every exponent `q`, order `k`, and additive Haar measure `μ`, although for `q ≠ 0` on a
+nontrivial space it is not in global `L^q`: the local class imposes no bound at infinity. -/
+theorem memWkpLoc_id (q : ENNReal) (S : Set E) (k : ℕ) : MemWkpLoc q S k (id : E → E) μ :=
+  (contDiff_id.contDiffOn : ContDiffOn ℝ k id ((⊤ : Opens E) : Set E)).memWkpLoc (subset_univ S)
+
+example [Nontrivial E] (hq : q ≠ 0) : ¬ MemLp (id : E → E) q μ :=
+  not_memLp_id hq
+
+/-- On any finite-dimensional real normed space `E`, the norm `x ↦ ‖x‖` is Lipschitz and therefore
+lies in `MemWkpLoc q S 1` for every exponent `q` and additive Haar measure `μ`. -/
+theorem memWkpLoc_one_norm : MemWkpLoc q S 1 (fun x : E => ‖x‖) μ :=
   lipschitzWith_one_norm.memWkpLoc_one
+
+example {Ω : Opens E} {D : E → E →L[ℝ] ℝ} (hD : HasWeakFDerivOn μ Ω (fun x : E => ‖x‖) D) :
+    ∀ᵐ x ∂μ.restrict Ω, ‖D x‖ ≤ 1 :=
+  ae_norm_le_one_of_hasWeakFDerivOn_norm hD
+
+end IdentityAndNorm
 
 /-! ### Polynomials -/
 
@@ -200,11 +239,12 @@ theorem memWkpLoc_two_norm (hp : p < 2) : MemWkpLoc p U 2 (fun z : ℂ => ‖z�
   have hD := hasWeakFDerivOn_norm_rpow (μ := volume) (s := 1)
     (by norm_num [Complex.finrank_real_complex]) (Opens.interior U)
   norm_num only [Real.rpow_one, one_mul] at hD
-  refine continuous_norm.continuousOn.memLpLoc.memWkpLoc_succ_of_hasWeakFDerivOn hD ?_ ?_
-  · simpa only [smul_apply, innerSL_apply_apply, smul_eq_mul] using
-      memWkpLoc_one_norm_rpow_neg_one_mul_inner (U := U) hp 1
-  · simpa only [smul_apply, innerSL_apply_apply, smul_eq_mul] using
-      memWkpLoc_one_norm_rpow_neg_one_mul_inner (U := U) hp Complex.I
+  refine Complex.basisOneI.memWkpLoc_succ_of_hasWeakFDerivOn continuous_norm.continuousOn.memLpLoc
+    hD (Fin.forall_fin_two.2 ?_)
+  simp only [Complex.coe_basisOneI, Matrix.cons_val_zero, Matrix.cons_val_one, smul_apply,
+    innerSL_apply_apply, smul_eq_mul]
+  exact ⟨memWkpLoc_one_norm_rpow_neg_one_mul_inner (U := U) hp 1,
+    memWkpLoc_one_norm_rpow_neg_one_mul_inner (U := U) hp Complex.I⟩
 
 /-- The norm `z ↦ ‖z‖` is in the local class `W^{2,p}` on a set whose interior contains the
 origin exactly when `p < 2`. -/
@@ -212,18 +252,19 @@ theorem memWkpLoc_two_norm_iff (h0 : (0 : ℂ) ∈ interior U) :
     MemWkpLoc p U 2 (fun z : ℂ => ‖z‖) ↔ p < 2 :=
   ⟨fun h => not_le.1 fun hp => not_memWkpLoc_two_norm hp h0 h, memWkpLoc_two_norm⟩
 
-/-! ### A jump across a line -/
+/-! ### A jump across a hyperplane or line -/
 
-/-- The indicator of the right half-plane is in no local Sobolev class of positive order on a
-set whose interior meets the imaginary axis, although it is locally `Lᵖ` there
-(`StrongDual.memLpLoc_indicator_pos`). -/
-theorem not_memWkpLoc_indicator_re_pos {k : ℕ} {z₀ : ℂ} (hz₀ : z₀ ∈ interior U)
-    (hre : z₀.re = 0) :
-    ¬ MemWkpLoc p U (k + 1) ({z : ℂ | 0 < z.re}.indicator fun _ => (1 : ℝ)) := fun h => by
-  obtain ⟨-, D, hD, -⟩ := memWkpLoc_succ_iff.1 h
-  have hne : (Complex.reCLM : StrongDual ℝ ℂ) ≠ 0 := fun h0 =>
-    (one_ne_zero : (1 : ℝ) ≠ 0) (by simpa using congrArg (fun f : StrongDual ℝ ℂ => f 1) h0)
-  exact not_hasWeakFDerivOn_indicator_pos (Ω := Opens.interior U) hne hz₀ hre D hD
+/-- The indicator of the open half-space `{x : E | 0 < ℓ x}` for a nonzero `ℓ : E →L[ℝ] ℝ` lies in
+no positive-order local Sobolev class `MemWkpLoc q S (k + 1) μ` whenever `interior S` meets
+`ker ℓ`. -/
+theorem not_memWkpLoc_indicator_clm_pos {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] {q : ENNReal} {S : Set E} {ℓ : E →L[ℝ] ℝ} (hℓ : ℓ ≠ 0) {k : ℕ}
+    {x₀ : E} (hx₀ : x₀ ∈ interior S) (hker : ℓ x₀ = 0) :
+    ¬ MemWkpLoc q S (k + 1) ({x : E | 0 < ℓ x}.indicator fun _ => (1 : ℝ)) μ := by
+  intro h
+  obtain ⟨D, hD, -⟩ := h.exists_weakFDeriv
+  exact not_hasWeakFDerivOn_indicator_pos hℓ hx₀ hker D hD
 
 /-! ### The rotation `z ↦ i z` on the half-disc -/
 
@@ -255,7 +296,10 @@ theorem not_memWkpLoc_ball_inter_setOf_im_nonneg_indicator_im_pos_comp_I_mul (k 
     rw [interior_inter, isOpen_ball.interior_eq, Complex.interior_setOfPred_le_im]
     exact ⟨by norm_num [Complex.norm_div], by simp⟩
   rw [hfun]
-  exact not_memWkpLoc_indicator_re_pos hz₀ (by simp)
+  exact not_memWkpLoc_indicator_clm_pos (ℓ := Complex.reCLM)
+    (fun h0 => (one_ne_zero : (1 : ℝ) ≠ 0)
+      (by simpa using congrArg (fun f : StrongDual ℝ ℂ => f 1) h0))
+    hz₀ (by simp)
 
 /-! ### A square-root profile on the half-disc -/
 
@@ -510,7 +554,9 @@ theorem not_memWkpLoc_two_abs_im {z₀ : ℂ} (hz₀ : z₀ ∈ interior U) (him
     · rw [(hre.abs_of_pos h).fderiv,
         indicator_of_mem (s := {z : ℂ | 0 < z.re}) h]
       norm_num
-  exact not_memWkpLoc_indicator_re_pos (k := 0) (z₀ := 0)
+  exact not_memWkpLoc_indicator_clm_pos (ℓ := Complex.reCLM)
+    (fun h0 => (one_ne_zero : (1 : ℝ) ≠ 0)
+      (by simpa using congrArg (fun f : StrongDual ℝ ℂ => f 1) h0))
     (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr) rfl hind
 
 
@@ -531,5 +577,285 @@ theorem memWkpLoc_planarReflection_higherReflectionCoeff_two_im (U : Set ℂ) (k
     MemWkpLoc p U k (planarReflection (higherReflectionCoeff 2) fun z => z.im) := by
   rw [planarReflection_higherReflectionCoeff_two_im]
   exact Complex.imCLM.contDiff.memWkpLoc
+
+/-! ### Haar scaling check -/
+
+section HaarScaling
+
+example {α G : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    [NormedAddCommGroup G] {μ : Measure α} {q : ENNReal} {S : Set α} {f : α → G} :
+    MemLpLoc q S f ((2 : ENNReal) • μ) ↔ MemLpLoc q S f μ :=
+  memLpLoc_smul_measure_iff (c := 2) two_ne_zero ENNReal.ofNat_ne_top
+
+example {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [NormedAddCommGroup G] [NormedSpace ℝ G] {μ : Measure E} {q : ENNReal}
+    {S : Set E} {k : ℕ} {f : E → G} :
+    MemWkpLoc q S k f ((2 : ENNReal) • μ) ↔ MemWkpLoc q S k f μ :=
+  memWkpLoc_smul_measure_iff (c := 2) two_ne_zero ENNReal.ofNat_ne_top
+
+end HaarScaling
+
+/-! ### Non-inner-product model norm: `ℝ × ℝ` vs `EuclideanSpace ℝ (Fin 2)` -/
+
+section NonInnerProductModel
+
+-- Local `Lᵖ` membership on `ℝ × ℝ` (with the supremum norm and product Lebesgue measure) matches
+-- `EuclideanSpace ℝ (Fin 2)` under `TauCeti.euclideanPlaneEquivProdL.symm`.
+example {G : Type*} [NormedAddCommGroup G]
+    {q : ENNReal} {V : Set (EuclideanSpace ℝ (Fin 2))} {u : EuclideanSpace ℝ (Fin 2) → G} :
+    MemLpLoc q (euclideanPlaneEquivProdL.symm ⁻¹' V) (u ∘ euclideanPlaneEquivProdL.symm) volume ↔
+      MemLpLoc q V u volume := by
+  have : Measure.IsAddHaarMeasure (volume : Measure (ℝ × ℝ)) :=
+    Measure.prod.instIsAddHaarMeasure _ _
+  exact euclideanPlaneEquivProdL.symm.memLpLoc_comp_right_iff volume volume
+
+-- Local Sobolev membership on `ℝ × ℝ` (with the supremum norm and product Lebesgue measure)
+-- matches `EuclideanSpace ℝ (Fin 2)` under `TauCeti.euclideanPlaneEquivProdL.symm`.
+example {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {q : ENNReal} {V : Set (EuclideanSpace ℝ (Fin 2))} {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin 2) → G} :
+    MemWkpLoc q (euclideanPlaneEquivProdL.symm ⁻¹' V) k
+        (u ∘ euclideanPlaneEquivProdL.symm) volume ↔
+      MemWkpLoc q V k u volume := by
+  have : Measure.IsAddHaarMeasure (volume : Measure (ℝ × ℝ)) :=
+    Measure.prod.instIsAddHaarMeasure _ _
+  exact euclideanPlaneEquivProdL.symm.memWkpLoc_comp_right_iff volume volume
+
+-- At `(1, 1/2)`, the derivative of the supremum norm on `ℝ × ℝ` in direction `(0, 1)` vanishes,
+-- whereas the Euclidean gradient does not.
+example : fderiv ℝ (fun y : ℝ × ℝ => ‖y‖) (1, (1 / 2 : ℝ)) (0, 1) = 0 := by
+  have h := hasFDerivAt_norm_prod_of_norm_snd_lt_norm_fst (y := ((1 : ℝ), (1 / 2 : ℝ)))
+    (by norm_num) (by simpa [Real.norm_eq_abs] using (hasDerivAt_abs_pos zero_lt_one).hasFDerivAt)
+  rw [h.fderiv]
+  simp
+
+example :
+    fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 2) => ‖y‖)
+      (euclideanPlaneEquivProdL.symm (1, (1 / 2 : ℝ)))
+      (euclideanPlaneEquivProdL.symm (0, 1)) ≠ 0 := by
+  set x : EuclideanSpace ℝ (Fin 2) := euclideanPlaneEquivProdL.symm (1, (1 / 2 : ℝ))
+  set v : EuclideanSpace ℝ (Fin 2) := euclideanPlaneEquivProdL.symm (0, 1)
+  have hx : x ≠ 0 := by
+    intro h
+    have h0 := congrArg (fun f : EuclideanSpace ℝ (Fin 2) => f 0) h
+    norm_num [x] at h0
+  have hd : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin 2) => ‖y‖) (‖x‖⁻¹ • innerSL ℝ x) x :=
+    hasFDerivAt_norm_of_ne hx
+  rw [hd.fderiv, smul_apply, innerSL_apply_apply, smul_eq_mul]
+  have hinner : ⟪x, v⟫ = (1 / 2 : ℝ) := by
+    rw [EuclideanSpace.inner_eq_star_dotProduct]
+    simp [Fin.sum_univ_two, x, v, dotProduct]
+  rw [hinner]
+  exact mul_ne_zero (inv_ne_zero (norm_ne_zero_iff.2 hx)) (by norm_num)
+
+end NonInnerProductModel
+
+/-! ### Infinite-dimensional Banach targets without a basis -/
+
+section BanachTarget
+
+variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+  {μ : Measure E} {q : ENNReal} {S : Set E}
+
+-- Banach-valued scalar products `x ↦ a x • v` need no basis, separability, or inner product on `G`.
+example {a : E → ℝ} (ha : MemWkpLoc q S 1 a μ) (v : G) :
+    MemWkpLoc q S 1 (fun x => a x • v) μ :=
+  ha.smul_const v
+
+example {Ω : Opens E} {a : E → ℝ} {Da : E → E →L[ℝ] ℝ}
+    (hDa : HasWeakFDerivOn μ Ω a Da) (v : G) :
+    HasWeakFDerivOn μ Ω (fun x => a x • v) (fun x => (Da x).smulRight v) :=
+  hDa.smul_const v
+
+-- Specialization to the infinite-dimensional Hilbert space `ℓ²(ℕ, ℝ)`.
+example {a : E → ℝ} {Da : E → E →L[ℝ] ℝ} (ha : MemWkpLoc q S 1 a μ)
+    (hDa : HasWeakFDerivOn μ (Opens.interior S) a Da) (v : lp (fun _ : ℕ => ℝ) 2) :
+    MemWkpLoc q S 1 (fun x => a x • v) μ ∧
+      HasWeakFDerivOn μ (Opens.interior S) (fun x => a x • v)
+        (fun x => (Da x).smulRight v) :=
+  ⟨ha.smul_const v, hDa.smul_const v⟩
+
+end BanachTarget
+
+/-! ### Strong measurability counterexample: weakly zero a.e., not locally `Lᵖ` -/
+
+section WeaklyZeroCounterexample
+
+/-- `t ↦ lp.single 2 t 1` fails `MemLpLoc p U` for every exponent `p` (even `p = 0`) on any set
+`U ⊆ ℝ` with nonempty interior, because it sends a compact interval of positive measure inside `U`
+to pairwise `1`-separated vectors. -/
+theorem not_memLpLoc_lpSingle (p : ℝ≥0∞) {U : Set ℝ} (hU : (interior U).Nonempty) :
+    ¬ MemLpLoc p U (fun t : ℝ => lp.single 2 t (1 : ℝ)) := by
+  intro hu
+  obtain ⟨x₀, hx₀⟩ := hU
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 isOpen_interior x₀ hx₀
+  set K : Set ℝ := Icc (x₀ - r / 2) (x₀ + r / 2)
+  have hKU : K ⊆ U := fun x hx =>
+    interior_subset (hball (mem_ball.2
+      (by rw [Real.dist_eq, abs_lt]; constructor <;> linarith [hx.1, hx.2])))
+  refine not_aestronglyMeasurable_restrict_of_pairwise_le_dist (μ := volume)
+    (s := K) (ε := 1)
+    (by simp only [K, Real.volume_Icc, ne_eq, ENNReal.ofReal_eq_zero]; linarith)
+    one_pos (fun x _ y _ hxy => ?_)
+    (memLpLoc_iff.1 hu K hKU isCompact_Icc).aestronglyMeasurable
+  simp only [dist_eq_norm]
+  let d : lp (fun _ : ℝ => ℝ) 2 := lp.single 2 x (1 : ℝ) - lp.single 2 y (1 : ℝ)
+  have hle : |d x| ≤ ‖d‖ := lp.norm_apply_le_norm two_ne_zero d x
+  have heval : d x = 1 := by simp [d, lp.single_apply, hxy]
+  simpa [d, heval] using hle
+
+/-- Every continuous scalar composition of `t ↦ lp.single 2 t 1` lies in `MemWkpLoc q S k` for
+every exponent `q`, set `S`, and order `k`. -/
+theorem _root_.StrongDual.memWkpLoc_comp_lpSingle
+    (ℓ : StrongDual ℝ (lp (fun _ : ℝ => ℝ) 2)) (q : ENNReal) (S : Set ℝ) (k : ℕ) :
+    MemWkpLoc q S k (fun t : ℝ => ℓ (lp.single 2 t (1 : ℝ))) volume :=
+  (memWkpLoc_zero_fun (μ := volume)).congr_ae
+    (ae_restrict_of_ae (ℓ.comp_lpSingle_ae_eq_zero volume).symm)
+
+/-- **Scalar Sobolev regularity does not imply Bochner measurability.** Let
+`u : ℝ → lp (fun _ : ℝ => ℝ) 2` send `t` to the basis vector `lp.single 2 t 1` in non-separable
+`ℓ²(ℝ)`. Every continuous linear functional `ℓ` vanishes on `u t` outside a countable set, so
+`ℓ ∘ u =ᵐ[volume] 0` and `MemWkpLoc p ⊤ 1 (ℓ ∘ u)` holds for every `p : ℝ≥0∞`; yet `u` has
+discrete uncountable essential range on `[0, 1]`, so `u` fails `MemLpLoc p Set.univ` (and hence
+`MemWkpLoc p ⊤ 1`) for every `p : ℝ≥0∞`. -/
+theorem forall_strongDual_memWkpLoc_one_and_not_memLpLoc_lpSingle (p : ℝ≥0∞) :
+    (∀ ℓ : StrongDual ℝ (lp (fun _ : ℝ => ℝ) 2),
+      MemWkpLoc p (Set.univ : Set ℝ) 1 (fun t : ℝ => ℓ (lp.single 2 t (1 : ℝ)))) ∧
+    ¬ MemLpLoc p (Set.univ : Set ℝ) (fun t : ℝ => lp.single 2 t (1 : ℝ)) :=
+  ⟨fun ℓ => ℓ.memWkpLoc_comp_lpSingle p Set.univ 1, not_memLpLoc_lpSingle p (by simp)⟩
+
+/-- `t ↦ lp.single 2 t 1` lies in no `MemWkpLoc q S k` for every exponent `q` (even `q = 0`) on
+any set `S ⊆ ℝ` with nonempty interior: weak scalar membership does not imply strong
+measurability. -/
+theorem not_memWkpLoc_lpSingle (q : ENNReal) {S : Set ℝ} (k : ℕ) (hS : (interior S).Nonempty) :
+    ¬ MemWkpLoc q S k (fun t : ℝ => lp.single 2 t (1 : ℝ)) volume :=
+  fun h => not_memLpLoc_lpSingle q hS h.memLpLoc
+
+end WeaklyZeroCounterexample
+
+/-! ### The inverse norm `x ↦ ‖x‖⁻¹` on general finite-dimensional spaces -/
+
+section InverseNorm
+
+-- In dimension `3`, `x ↦ ‖x‖⁻¹` belongs to `MemLpLoc q S volume` near `0` iff `q < 3`.
+example {q : ENNReal} {S : Set (EuclideanSpace ℝ (Fin 3))}
+    (hS : S ∈ 𝓝 (0 : EuclideanSpace ℝ (Fin 3))) :
+    MemLpLoc q S (fun x : EuclideanSpace ℝ (Fin 3) => ‖x‖⁻¹) volume ↔ q < 3 := by
+  simpa [finrank_euclideanSpace_fin] using memLpLoc_norm_inv_iff_lt_finrank (μ := volume) hS
+
+end InverseNorm
+
+/-! ### Unit radial field `x ↦ ‖x‖⁻¹ • x` on inner product spaces of dimension `≥ 2` -/
+
+section UnitRadial
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {q : ENNReal} {S : Set E}
+
+/-- On a real inner product space `E` of dimension at least `2`, the unit radial field
+`x ↦ ‖x‖⁻¹ • x` belongs to `MemWkpLoc q S 1 μ` for every `q < Module.finrank ℝ E`. -/
+theorem memWkpLoc_one_norm_inv_smul (hd : 1 < Module.finrank ℝ E) (hq : q < Module.finrank ℝ E) :
+    MemWkpLoc q S 1 (fun x : E => ‖x‖⁻¹ • x) μ := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (zero_lt_one.trans hd)
+  let D : E → E →L[ℝ] E := fun x => ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
+    ((-1 * ‖x‖ ^ ((-1 : ℝ) - 2)) • innerSL ℝ x).smulRight x
+  have hweak : HasWeakFDerivOn μ (Opens.interior S) (fun x : E => ‖x‖⁻¹ • x) D := by
+    have hp : -max 1 (Module.finrank ℝ E : ℝ) < -1 := by
+      have : (1 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd
+      linarith [le_max_right (1 : ℝ) (Module.finrank ℝ E)]
+    convert hasWeakFDerivOn_norm_rpow_smul_self (μ := μ) hp (Opens.interior S) using 1
+    funext x
+    rw [Real.rpow_neg_one]
+  refine memWkpLoc_succ_iff.2 ⟨memLpLoc_iff.2 fun K _ hK => ?_, D, hweak,
+    memWkpLoc_zero_iff.2 (memLpLoc_iff.2 fun K _ hK => ?_)⟩
+  · have : IsFiniteMeasure (μ.restrict K) := ⟨by simpa using hK.measure_lt_top⟩
+    refine MemLp.of_bound (by fun_prop : Measurable _).aestronglyMeasurable 1
+      (Eventually.of_forall fun x => ?_)
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    · simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hx)]
+  · have hd_r : -(Module.finrank ℝ E : ℝ) < -1 := by
+      have : (2 : ℝ) ≤ Module.finrank ℝ E := Nat.cast_le.2 hd
+      linarith
+    have hDmeas : AEStronglyMeasurable D (μ.restrict K) :=
+      (locallyIntegrable_rpow_smul_id_add_smulRight (μ := μ) hd_r).aestronglyMeasurable.restrict
+    refine ((hK.isBounded.memLp_norm_inv_restrict (mu := μ) hq).const_mul
+      (1 + |(-1 : ℝ)|)).of_le hDmeas (Eventually.of_forall fun x => ?_)
+    rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_neg_one]
+    exact norm_rpow_smul_id_add_smulRight_le (-1) x
+
+/-- On a real inner product space `E` of dimension at least `2`, the unit radial field
+`x ↦ ‖x‖⁻¹ • x` does not belong to `MemWkpLoc q S 1 μ` when `Module.finrank ℝ E ≤ q` and
+`(0 : E) ∈ interior S`. -/
+theorem not_memWkpLoc_one_norm_inv_smul (hd : 1 < Module.finrank ℝ E)
+    (hq : Module.finrank ℝ E ≤ q) (h0 : (0 : E) ∈ interior S) :
+    ¬ MemWkpLoc q S 1 (fun x : E => ‖x‖⁻¹ • x) μ := by
+  intro h
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (zero_lt_one.trans hd)
+  let D : E → E →L[ℝ] E := fun x => ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
+    ((-1 * ‖x‖ ^ ((-1 : ℝ) - 2)) • innerSL ℝ x).smulRight x
+  have hweak : HasWeakFDerivOn μ (Opens.interior S) (fun x : E => ‖x‖⁻¹ • x) D := by
+    have hp : -max 1 (Module.finrank ℝ E : ℝ) < -1 := by
+      have : (1 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd
+      linarith [le_max_right (1 : ℝ) (Module.finrank ℝ E)]
+    convert hasWeakFDerivOn_norm_rpow_smul_self (μ := μ) hp (Opens.interior S) using 1
+    funext x
+    rw [Real.rpow_neg_one]
+  have hDLp : MemLpLoc q (Opens.interior S) D μ :=
+    (h.mono interior_subset).memLpLoc_of_hasWeakFDerivOn (by simpa using hweak)
+  have htr : (fun x => traceCLM ℝ E (D x)) =
+      fun x : E => ((Module.finrank ℝ E : ℝ) - 1) * ‖x‖⁻¹ := by
+    funext x
+    rw [traceCLM_apply, trace_rpow_smul_id_add_smulRight, Real.rpow_neg_one, ← sub_eq_add_neg]
+  have hscLp : MemLpLoc q (Opens.interior S)
+      (fun x : E => ((Module.finrank ℝ E : ℝ) - 1) * ‖x‖⁻¹) μ :=
+    htr ▸ hDLp.clm_comp (traceCLM ℝ E)
+  have hc_ne : ((Module.finrank ℝ E : ℝ) - 1) ≠ 0 := by
+    have : (2 : ℝ) ≤ Module.finrank ℝ E := Nat.cast_le.2 hd
+    linarith
+  have hinvLp : MemLpLoc q (Opens.interior S) (fun x : E => ‖x‖⁻¹) μ := by
+    simpa [Pi.smul_def, smul_eq_mul, inv_mul_cancel_left₀ hc_ne] using
+      hscLp.const_smul ((Module.finrank ℝ E : ℝ) - 1)⁻¹
+  exact not_lt.2 hq ((memLpLoc_norm_inv_iff_lt_finrank (isOpen_interior.mem_nhds h0)).1 hinvLp)
+
+/-- On a real inner product space `E` of dimension at least `2`, the unit radial field
+`x ↦ ‖x‖⁻¹ • x` belongs to `MemWkpLoc q S 1 μ` on any set whose interior contains `0` exactly when
+`q < Module.finrank ℝ E`. -/
+theorem memWkpLoc_one_norm_inv_smul_iff (hd : 1 < Module.finrank ℝ E) (h0 : (0 : E) ∈ interior S) :
+    MemWkpLoc q S 1 (fun x : E => ‖x‖⁻¹ • x) μ ↔ q < Module.finrank ℝ E :=
+  ⟨fun h => not_le.1 fun hq => not_memWkpLoc_one_norm_inv_smul hd hq h0 h,
+    memWkpLoc_one_norm_inv_smul hd⟩
+
+end UnitRadial
+
+/-! ### Radial power maps `x ↦ ‖x‖ ^ α • x` for `α > -1` -/
+
+section RadialPower
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {q : ENNReal} {S : Set E}
+
+/-- For `α > -1`, the radial power map `x ↦ ‖x‖ ^ α • x` lies in `MemWkpLoc q S 1 μ` whenever
+`x ↦ ‖x‖ ^ α` belongs to `MemLpLoc q S μ`. -/
+theorem memWkpLoc_one_norm_rpow_smul_self {α : ℝ} (hα : -1 < α)
+    (hp : MemLpLoc q S (fun x : E => ‖x‖ ^ α) μ) :
+    MemWkpLoc q S 1 (fun x : E => ‖x‖ ^ α • x) μ := by
+  have hα' : -max 1 (Module.finrank ℝ E : ℝ) < α :=
+    lt_of_le_of_lt (neg_le_neg (le_max_left _ _)) hα
+  refine memWkpLoc_succ_iff.2 ⟨(continuous_norm_rpow_smul_self hα).continuousOn.memLpLoc, _,
+    hasWeakFDerivOn_norm_rpow_smul_self hα' _,
+    memWkpLoc_zero_iff.2 (memLpLoc_iff.2 fun K hKS hK => ?_)⟩
+  have hbase : MemLp (fun x : E => ‖x‖ ^ α) q (μ.restrict K) := memLpLoc_iff.1 hp K hKS hK
+  refine (hbase.const_mul (1 + |α|)).of_le
+    ((hasWeakFDerivOn_norm_rpow_smul_self (μ := μ) hα'
+      (⊤ : Opens E)).locallyIntegrableOn_deriv.mono_set (subset_univ K)).aestronglyMeasurable
+    (Eventually.of_forall fun x => ?_)
+  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (Real.rpow_nonneg (norm_nonneg x) _))]
+  exact norm_rpow_smul_id_add_smulRight_le α x
+
+end RadialPower
 
 end TauCeti

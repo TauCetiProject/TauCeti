@@ -95,8 +95,9 @@ theorem MemWkpLoc.tendsto_eLpNormWkp_comp_sub_of_two_lt_mul (hp : 1 < p)
   have hdiff : eLpNormWkp p V k (w - u) ≤ t n := by
     rwa [← eLpNormWkp_congr_ae (he.sub EventuallyEq.rfl)]
   have hwN : eLpNormWkp p V k w ≤ 1 + N := by
-    calc _ = eLpNormWkp p V k ((w - u) + u) := by rw [sub_add_cancel]
-         _ ≤ _ := (eLpNormWkp_add_le hp1).trans (add_le_add (hdiff.trans hn.le) le_rfl)
+    calc eLpNormWkp p V k w = eLpNormWkp p V k ((w - u) + u) := by rw [sub_add_cancel]
+      _ ≤ eLpNormWkp p V k (w - u) + N := eLpNormWkp_add_le hp1
+      _ ≤ 1 + N := add_le_add (hdiff.trans hn.le) le_rfl
   rw [eLpNormWkp_congr_ae ((heK.fun_comp g).sub EventuallyEq.rfl)]
   refine (hC u w (huc.mono (subset_closure.trans hVΩ)) hwc
     (fun z hz ↦ self_subset_cthickening _ (mem_image_of_mem _ (subset_closure hz)))

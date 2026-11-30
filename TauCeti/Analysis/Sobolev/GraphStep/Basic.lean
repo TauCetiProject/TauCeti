@@ -48,11 +48,13 @@ whose exponent is two whatever `p` is.  That is what makes the squared-norm iden
 * `TauCeti.WeakDerivStep.norm_sq_eq_norm_prev_sq_add_norm_weakFDeriv_sq`,
   `TauCeti.WeakDerivStep.norm_prev_add_norm_weakFDeriv_le`: the graph norm in terms of its
   components, and the bound `‖x‖ + ‖Du‖_p ≤ √2 ‖(x, Du)‖`.
-* `TauCeti.WeakDerivStep.exists_prev_ae_eq_and_weakFDeriv_ae_eq_of_differentiableOn`,
-  `TauCeti.WeakDerivStep.tendsto_of_tendsto_eLpNorm`: over the identity of `Lᵖ`, a field
-  differentiable on the open set, with value and derivative in `Lᵖ`, gives a graph element whose
-  weak derivative is its classical derivative, and graph elements converge when representatives
-  of their fields and weak derivatives converge in `Lᵖ`.
+* `TauCeti.WeakDerivStep.mkOfHasWeakFDerivOn`,
+  `TauCeti.WeakDerivStep.exists_prev_ae_eq_and_weakFDeriv_ae_eq_of_differentiableOn`,
+  `TauCeti.WeakDerivStep.tendsto_iff_eLpNorm_of_ae_eq`: over the identity of `Lᵖ`, a `Lᵖ` field
+  and its `Lᵖ` weak derivative (in particular, a field differentiable on the open set with value
+  and derivative in `Lᵖ`) give a graph element with both almost-everywhere projections, and graph
+  elements converge if and only if representatives of their fields and weak derivatives converge in
+  `Lᵖ`.
 * `TauCeti.WeakDerivStep.restrictBaseL`: restriction of the selected field to an open subdomain,
   with its exact and almost-everywhere characteristic equations.
 * `TauCeti.WeakDerivStep.toIdL`: pushforward along `base` to the weak-derivative graph over the
@@ -469,22 +471,59 @@ end UniformModule
 
 section IdentityBase
 
-/-- Elements of the weak-derivative graph over `Lᵖ(Omega, F)` converge when representatives of
-their fields and of their weak derivatives converge in `Lᵖ`. -/
-theorem tendsto_of_tendsto_eLpNorm {I : Type*} {l : Filter I}
-    {w : I → WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega)))}
-    {u : WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega)))}
-    {g : I → E → F} {G : I → E → E →L[ℝ] F} {g₀ : E → F} {D₀ : E → E →L[ℝ] F}
-    (hw : ∀ i, ⇑(prev _ (w i)) =ᵐ[mu.restrict Omega] g i)
-    (hdw : ∀ i, ⇑(weakFDeriv _ (w i)) =ᵐ[mu.restrict Omega] G i)
-    (hu : ⇑(prev _ u) =ᵐ[mu.restrict Omega] g₀)
-    (hD : ⇑(weakFDeriv _ u) =ᵐ[mu.restrict Omega] D₀)
-    (hconv : Filter.Tendsto (fun i => eLpNorm (g i - g₀) p (mu.restrict Omega)) l (nhds 0))
-    (hdconv : Filter.Tendsto (fun i => eLpNorm (G i - D₀) p (mu.restrict Omega)) l (nhds 0)) :
-    Filter.Tendsto w l (nhds u) := by
-  refine tendsto_iff_prev_weakFDeriv.2 ⟨?_, ?_⟩ <;> rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-  · exact hconv.congr fun i => eLpNorm_congr_ae ((hw i).sub hu).symm
-  · exact hdconv.congr fun i => eLpNorm_congr_ae ((hdw i).sub hD).symm
+/-- **Convergence in `WeakDerivStep` through arbitrary representatives.** A net in the complete
+graph space `WeakDerivStep mu Omega p (id : Lp F p →L Lp F p)` converges exactly when any choice
+of almost-everywhere representatives of the functions and their weak derivatives converge in their
+extended Bochner `Lᵖ` norms. This includes `p = ∞`. -/
+theorem tendsto_iff_eLpNorm_of_ae_eq {I : Type*} {l : Filter I}
+    {v : I → WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega)))}
+    {v₀ : WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega)))}
+    {u : I → E → F} {u₀ : E → F} {D : I → E → E →L[ℝ] F} {D₀ : E → E →L[ℝ] F}
+    (hu : ∀ i, ⇑(prev _ (v i)) =ᵐ[mu.restrict Omega] u i)
+    (hu₀ : ⇑(prev _ v₀) =ᵐ[mu.restrict Omega] u₀)
+    (hD : ∀ i, ⇑(weakFDeriv _ (v i)) =ᵐ[mu.restrict Omega] D i)
+    (hD₀ : ⇑(weakFDeriv _ v₀) =ᵐ[mu.restrict Omega] D₀) :
+    Filter.Tendsto v l (nhds v₀) ↔
+      Filter.Tendsto (fun i => eLpNorm (u i - u₀) p (mu.restrict Omega)) l (nhds 0) ∧
+      Filter.Tendsto (fun i => eLpNorm (D i - D₀) p (mu.restrict Omega)) l (nhds 0) := by
+  rw [tendsto_iff_prev_weakFDeriv,
+    tendsto_iff_edist_tendsto_0, tendsto_iff_edist_tendsto_0]
+  have heu : ∀ i, edist (prev _ (v i)) (prev _ v₀) =
+      eLpNorm (u i - u₀) p (mu.restrict Omega) := fun i => by
+    rw [Lp.edist_def]
+    exact eLpNorm_congr_ae ((hu i).sub hu₀)
+  have heD : ∀ i, edist (weakFDeriv _ (v i)) (weakFDeriv _ v₀) =
+      eLpNorm (D i - D₀) p (mu.restrict Omega) := fun i => by
+    rw [Lp.edist_def]
+    exact eLpNorm_congr_ae ((hD i).sub hD₀)
+  simp only [heu, heD]
+
+/-- Construct a weak-derivative graph element over the identity on `Lp F p (mu.restrict Omega)`
+from an `Lᵖ` function, an `Lᵖ` weak derivative on `Omega`, and their weak-derivative relation. -/
+def mkOfHasWeakFDerivOn {u : E → F} {D : E → E →L[ℝ] F}
+    (hu : MemLp u p (mu.restrict Omega)) (hD : MemLp D p (mu.restrict Omega))
+    (h : HasWeakFDerivOn mu Omega u D) :
+    WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega))) :=
+  mk _ (hu.toLp u) (hD.toLp D)
+    ((h.congr_ae hu.coeFn_toLp.symm).congr_ae_deriv hD.coeFn_toLp.symm)
+
+/-- The field component of `mkOfHasWeakFDerivOn hu hD h` agrees almost everywhere with `u` on
+`Omega`. -/
+theorem prev_mkOfHasWeakFDerivOn_ae {u : E → F} {D : E → E →L[ℝ] F}
+    (hu : MemLp u p (mu.restrict Omega)) (hD : MemLp D p (mu.restrict Omega))
+    (h : HasWeakFDerivOn mu Omega u D) :
+    ⇑(prev _ (mkOfHasWeakFDerivOn hu hD h)) =ᵐ[mu.restrict Omega] u := by
+  rw [show prev _ (mkOfHasWeakFDerivOn hu hD h) = hu.toLp u from prev_mk _ _ _ _]
+  exact hu.coeFn_toLp
+
+/-- The weak-derivative component of `mkOfHasWeakFDerivOn hu hD h` agrees almost everywhere with
+`D` on `Omega`. -/
+theorem weakFDeriv_mkOfHasWeakFDerivOn_ae {u : E → F} {D : E → E →L[ℝ] F}
+    (hu : MemLp u p (mu.restrict Omega)) (hD : MemLp D p (mu.restrict Omega))
+    (h : HasWeakFDerivOn mu Omega u D) :
+    ⇑(weakFDeriv _ (mkOfHasWeakFDerivOn hu hD h)) =ᵐ[mu.restrict Omega] D := by
+  rw [show weakFDeriv _ (mkOfHasWeakFDerivOn hu hD h) = hD.toLp D from weakFDeriv_mk _ _ _ _]
+  exact hD.coeFn_toLp
 
 end IdentityBase
 
@@ -500,16 +539,12 @@ theorem exists_prev_ae_eq_and_weakFDeriv_ae_eq_of_differentiableOn {g : E → F}
     (hdg : MemLp (fderiv ℝ g) p (mu.restrict Omega)) :
     ∃ w : WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega))),
       ⇑(prev _ w) =ᵐ[mu.restrict Omega] g ∧
-        ⇑(weakFDeriv _ w) =ᵐ[mu.restrict Omega] fderiv ℝ g := by
-  have hweak : HasWeakFDerivOn mu Omega
-      (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega)) (hgp.toLp g))
-      (hdg.toLp (fderiv ℝ g)) :=
-    ((hasWeakFDerivOn_of_differentiableOn
-      (locallyIntegrableOn_of_locallyIntegrable_restrict (hdg.locallyIntegrable Fact.out))
-      hg).congr_ae hgp.coeFn_toLp.symm).congr_ae_deriv hdg.coeFn_toLp.symm
-  refine ⟨mk _ _ _ hweak, ?_, ?_⟩
-  · rw [prev_mk]; exact hgp.coeFn_toLp
-  · rw [weakFDeriv_mk]; exact hdg.coeFn_toLp
+        ⇑(weakFDeriv _ w) =ᵐ[mu.restrict Omega] fderiv ℝ g :=
+  let hweak := hasWeakFDerivOn_of_differentiableOn
+    (locallyIntegrableOn_of_locallyIntegrable_restrict (hdg.locallyIntegrable Fact.out)) hg
+  ⟨mkOfHasWeakFDerivOn hgp hdg hweak,
+    prev_mkOfHasWeakFDerivOn_ae hgp hdg hweak,
+    weakFDeriv_mkOfHasWeakFDerivOn_ae hgp hdg hweak⟩
 
 end HaarIdentityBase
 

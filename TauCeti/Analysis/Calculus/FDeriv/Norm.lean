@@ -52,7 +52,10 @@ wherever `b + ‖x - x₀‖² ≠ 0` (`TauCeti.hasFDerivAt_sqrt_add_norm_sub_sq
 On a finite product `ι → ℝ` equipped with the supremum norm, `‖·‖` is Fréchet differentiable at
 any point `x` where a single nonzero coordinate strictly dominates (`|x j| < |x i|` for all
 `j ≠ i`), with derivative `(SignType.sign (x i) : ℝ) • ContinuousLinearMap.proj i`
-(`TauCeti.hasFDerivAt_pi_norm_of_abs_lt`).
+(`TauCeti.hasFDerivAt_pi_norm_of_abs_lt`). On a product `E × G` equipped with the supremum norm,
+where `‖y.2‖ < ‖y.1‖` and `‖·‖ : E → ℝ` has derivative `L` at `y.1`, the product norm has
+derivative `L.comp (ContinuousLinearMap.fst ℝ E G)` at `y`
+(`TauCeti.hasFDerivAt_norm_prod_of_norm_snd_lt_norm_fst`).
 -/
 
 public section
@@ -273,5 +276,20 @@ theorem hasFDerivAt_pi_norm_of_abs_lt {ι : Type*} [Fintype ι] {x : ι → ℝ}
       · exact (hy j hj).le
     · simpa [p, Real.norm_eq_abs] using norm_le_pi_norm y i
   exact (p.hasFDerivAt.abs hi).congr_of_eventuallyEq heq
+
+/-- On a product `E × G` of real normed spaces equipped with the supremum norm
+`y ↦ max ‖y.1‖ ‖y.2‖`, if `‖y.2‖ < ‖y.1‖` and `‖·‖ : E → ℝ` has Fréchet derivative `L` at
+`y.1`, then `‖·‖ : E × G → ℝ` has Fréchet derivative `L.comp (ContinuousLinearMap.fst ℝ E G)` at
+`y`. -/
+theorem hasFDerivAt_norm_prod_of_norm_snd_lt_norm_fst {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {y : E × G} {L : E →L[ℝ] ℝ} (hy : ‖y.2‖ < ‖y.1‖)
+    (hL : HasFDerivAt (‖·‖ : E → ℝ) L y.1) :
+    HasFDerivAt (‖·‖ : E × G → ℝ) (L.comp (ContinuousLinearMap.fst ℝ E G)) y := by
+  have hopen : IsOpen {z : E × G | ‖z.2‖ < ‖z.1‖} :=
+    isOpen_lt (continuous_norm.comp continuous_snd) (continuous_norm.comp continuous_fst)
+  have heq : (‖·‖ : E × G → ℝ) =ᶠ[𝓝 y] (fun z : E × G => ‖z.1‖) := by
+    filter_upwards [hopen.mem_nhds hy] with z hz
+    rw [Prod.norm_def, max_eq_left hz.le]
+  exact (hL.comp y (ContinuousLinearMap.fst ℝ E G).hasFDerivAt).congr_of_eventuallyEq heq
 
 end TauCeti
