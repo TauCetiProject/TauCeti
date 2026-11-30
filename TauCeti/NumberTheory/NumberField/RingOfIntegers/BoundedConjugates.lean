@@ -17,8 +17,6 @@ import TauCeti.RingTheory.Ideal.Span
 Let `K` be a number field with `f′` infinite places and `ι` a finite set. A set of vectors in
 `(𝓞 K) ^ ι` all of whose entries have absolute value at most `r` at every infinite place of `K` has
 at most `(1 + 2r) ^ (2 · #ι · f′)` elements.
-For a finitely generated `𝓞 K`-submodule of `K`, bounding the absolute values separately at each
-infinite place also leaves a finite set.
 
 The proof is a pigeonhole argument. Put `m = ⌊2r⌋₊ + 1`. Two such vectors that are congruent
 modulo `m` are equal: an entry of their difference is `m y` with `y ∈ 𝓞 K`, it has absolute value at
@@ -26,6 +24,10 @@ most `2r < m` at every place, while a nonzero `y` has a conjugate of absolute va
 (`NumberField.exists_conjugate_one_le_norm`). So the set injects into `(𝓞 K / m) ^ ι`, which has
 `m ^ (#ι · [K : ℚ])` elements (`NumberField.RingOfIntegers.natCard_quotient_span_natCast`), and
 `[K : ℚ] ≤ 2 f′`.
+
+For a finitely generated `𝓞 K`-submodule of `K`, bounding the absolute values separately at each
+infinite place also leaves a finite set. Clearing a common denominator reduces this to
+finiteness of algebraic integers with bounded conjugates.
 
 ## Main results
 

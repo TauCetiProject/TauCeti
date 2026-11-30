@@ -10,7 +10,6 @@ public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
 
 /-!
@@ -45,31 +44,44 @@ private theorem ramified_coord_bound {k : Type*} [Field k] {a b : k}
     rw [Real.norm_eq_abs]
     exact Real.abs_le_sqrt ((le_div_iff₀ hd).2 (by simpa [mul_comm] using h))
   obtain ⟨ha, hb⟩ := S.ramified σ hσ
-  have hab : 0 < σ a * σ b := mul_pos_of_neg_of_neg ha hb
-  have hx := congrArg σ
-    ((_root_.QuaternionAlgebra.mem_unitary_iff_normForm_eq_one a 0 b _).1 x.property)
-  simp only [_root_.QuaternionAlgebra.normForm_apply_coordinates, map_add, map_sub, map_mul,
-    map_pow, zero_mul, add_zero, sub_zero, map_one] at hx
-  have hr : (σ (x : ℍ[k,a,b]).re) ^ 2 ≤ 1 := by
-    nlinarith [sq_nonneg (σ (x : ℍ[k,a,b]).imI), sq_nonneg (σ (x : ℍ[k,a,b]).imJ),
-      mul_nonneg hab.le (sq_nonneg (σ (x : ℍ[k,a,b]).imK))]
-  have hi : (-σ a) * (σ (x : ℍ[k,a,b]).imI) ^ 2 ≤ 1 := by
-    nlinarith [sq_nonneg (σ (x : ℍ[k,a,b]).re), sq_nonneg (σ (x : ℍ[k,a,b]).imJ),
-      mul_nonneg hab.le (sq_nonneg (σ (x : ℍ[k,a,b]).imK))]
-  have hj : (-σ b) * (σ (x : ℍ[k,a,b]).imJ) ^ 2 ≤ 1 := by
-    nlinarith [sq_nonneg (σ (x : ℍ[k,a,b]).re), sq_nonneg (σ (x : ℍ[k,a,b]).imI),
-      mul_nonneg hab.le (sq_nonneg (σ (x : ℍ[k,a,b]).imK))]
-  have hk : (σ a * σ b) * (σ (x : ℍ[k,a,b]).imK) ^ 2 ≤ 1 := by
-    nlinarith [sq_nonneg (σ (x : ℍ[k,a,b]).re), sq_nonneg (σ (x : ℍ[k,a,b]).imI),
-      sq_nonneg (σ (x : ℍ[k,a,b]).imJ)]
-  have hr' : ‖σ (x : ℍ[k,a,b]).re‖ ≤ 1 := by
-    simpa using norm_le (d := 1) zero_lt_one (by simpa using hr)
-  have hi' := norm_le (neg_pos.2 ha) hi
-  have hj' := norm_le (neg_pos.2 hb) hj
-  have hk' := norm_le hab hk
-  fin_cases i <;> simp [Module.Basis.coord_apply] at hr' hi' hj' hk' ⊢ <;>
-    linarith [Real.sqrt_nonneg (-(σ a)⁻¹), Real.sqrt_nonneg (-(σ b)⁻¹),
-      Real.sqrt_nonneg ((σ b)⁻¹ * (σ a)⁻¹)]
+  let d : Fin 4 → ℝ := ![1, -σ a, -σ b, σ a * σ b]
+  let y := QuaternionAlgebra.map a 0 b σ rfl (map_zero σ) rfl x
+  let e := _root_.QuaternionAlgebra.normFormIsometryEquivWeightedSumSquares (σ a) (σ b)
+  have hd (j : Fin 4) : 0 < d j := by
+    fin_cases j
+    · exact zero_lt_one
+    · exact neg_pos.mpr ha
+    · exact neg_pos.mpr hb
+    · exact mul_pos_of_neg_of_neg ha hb
+  have hnorm : _root_.QuaternionAlgebra.normForm (σ a) 0 (σ b) y = 1 := by
+    dsimp only [y]
+    rw [QuaternionAlgebra.normForm_map,
+      (_root_.QuaternionAlgebra.mem_unitary_iff_normForm_eq_one a 0 b _).1 x.property, map_one]
+  have hsum : (∑ j, d j * (e y j) ^ 2) = 1 := by
+    simpa only [QuadraticMap.weightedSumSquares_apply, smul_eq_mul, ← pow_two]
+      using (e.map_app y).trans hnorm
+  have hterm : d i * (e y i) ^ 2 ≤ 1 := calc
+    d i * (e y i) ^ 2 ≤ ∑ j, d j * (e y j) ^ 2 :=
+      Finset.single_le_sum (fun j _ => mul_nonneg (hd j).le (sq_nonneg (e y j)))
+        (Finset.mem_univ i)
+    _ = 1 := hsum
+  have hcoord : e y i = σ ((_root_.QuaternionAlgebra.basisOneIJK a 0 b).coord i x) := by
+    simp only [e, y, _root_.QuaternionAlgebra.normFormIsometryEquivWeightedSumSquares_apply,
+      Module.Basis.coord_apply, _root_.QuaternionAlgebra.coe_basisOneIJK_repr,
+      QuaternionAlgebra.re_map, QuaternionAlgebra.imI_map, QuaternionAlgebra.imJ_map,
+      QuaternionAlgebra.imK_map]
+    fin_cases i <;> rfl
+  rw [← hcoord]
+  calc
+    ‖e y i‖ ≤ Real.sqrt (1 / d i) := norm_le (hd i) hterm
+    _ ≤ ∑ j, Real.sqrt (1 / d j) :=
+      Finset.single_le_sum (fun j _ => Real.sqrt_nonneg (1 / d j)) (Finset.mem_univ i)
+    _ = _ := by
+      rw [Fin.sum_univ_four]
+      -- Expose the weight at index zero so `div_one` can simplify its square root.
+      change Real.sqrt (1 / (1 : ℝ)) + _ + _ + _ = _
+      rw [div_one, Real.sqrt_one]
+      rfl
 
 variable {k : Type*} [Field k] {a b : k} (S : RealSplitting k a b)
 
@@ -105,12 +117,21 @@ private theorem one_mem_splitNeighborhood : (1 : SL(2, ℝ)) ∈ S.splitNeighbor
   rw [Matrix.SpecialLinearGroup.coe_one, h, splitCoord_splitting]
   fin_cases i <;> norm_num [Module.Basis.coord_apply]
 
+open Classical in
 /-- A common coordinate bound at each real embedding. -/
-private def coordinateBound (σ : k →+* ℝ) : ℝ := by
-  classical
-  exact if σ = S.place then 2 else
+private def coordinateBound (σ : k →+* ℝ) : ℝ :=
+  if σ = S.place then 2 else
     1 + Real.sqrt (1 / (-σ a)) + Real.sqrt (1 / (-σ b)) +
       Real.sqrt (1 / (σ a * σ b))
+
+private theorem coordinateBound_of_eq_place (σ : k →+* ℝ) (hσ : σ = S.place) :
+    S.coordinateBound σ = 2 := by
+  rw [coordinateBound, ite_eq_left hσ]
+
+private theorem coordinateBound_of_ne_place (σ : k →+* ℝ) (hσ : σ ≠ S.place) :
+    S.coordinateBound σ = 1 + Real.sqrt (1 / (-σ a)) + Real.sqrt (1 / (-σ b)) +
+      Real.sqrt (1 / (σ a * σ b)) := by
+  rw [coordinateBound, ite_eq_right hσ]
 
 /-- Only finitely many norm-one order elements lie in the coordinate neighborhood. -/
 private theorem finite_unitary_preimage [NumberField k] [NumberField.IsTotallyReal k]
@@ -136,11 +157,15 @@ private theorem finite_unitary_preimage [NumberField k] [NumberField.IsTotallyRe
     rw [← NumberField.InfinitePlace.norm_embedding_of_isReal
       (NumberField.IsTotallyReal.isReal w)]
     let σ := NumberField.InfinitePlace.embedding_of_isReal (NumberField.IsTotallyReal.isReal w)
+    -- Express the bound at the real embedding to apply the two branch equations.
+    change ‖σ (B.coord i x)‖ ≤ S.coordinateBound σ
     by_cases hσ : σ = S.place
     · have hi := (hU i).le
       rw [coe_unitaryToSpecialLinear_apply, splitCoord_splitting] at hi
-      simpa [C, coordinateBound, σ, hσ, B] using hi
-    · simpa [C, coordinateBound, σ, hσ, B] using S.ramified_coord_bound σ hσ x i
+      rw [S.coordinateBound_of_eq_place σ hσ, hσ]
+      exact hi
+    · rw [S.coordinateBound_of_ne_place σ hσ]
+      exact S.ramified_coord_bound σ hσ x i
   · intro x _ y _ h
     apply Subtype.ext
     exact B.repr.injective (Finsupp.ext fun i => congrFun h i)
