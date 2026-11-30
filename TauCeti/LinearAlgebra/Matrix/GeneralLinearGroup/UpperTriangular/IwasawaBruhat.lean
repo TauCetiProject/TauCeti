@@ -8,6 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.LinearAlgebra.Matrix.Permutation
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
+
 /-!
 # The Iwasawa–Bruhat decomposition of `GL_m` over a valued field
 
@@ -49,8 +52,15 @@ For `g ∈ I₁` the Iwahori factorization
 `TauCeti.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul` over `𝒪` gives the
 factor `u`, with `t = σ = 1`.
 
+The file also establishes stability of `I₁` under conjugation by an adjacent transposition (after a
+right transvection adjustment), which feeds into the pro-`p` Iwahori–Hecke quadratic relation.
+
 ## Main results
 
+* `TauCeti.conj_swap_mem_map_iwahoriOne_of_valuation_lt_one`: conjugating `g ∈ I₁` by an adjacent
+  transposition `a ⋖ b` stays in `I₁` whenever `v (g a b) < 1`.
+* `TauCeti.exists_conj_swap_mul_transvectionUnit_mem_map_iwahoriOne`: every `g ∈ I₁` admits
+  `c ∈ 𝒪` such that conjugating `g * x_{ab}(c)` by an adjacent transposition stays in `I₁`.
 * `TauCeti.exists_eq_mul_diagGL_mul_permutationGL_mul`: the Iwasawa–Bruhat decomposition
   `g = u * t * σ * k`.
 * `TauCeti.exists_eq_mul_diagGL_mul_permutationGL_mul_and_isLowerTriangular`: the same
@@ -62,9 +72,16 @@ factor `u`, with `t = σ = 1`.
   of p-adic Chevalley groups*, Publ. Math. IHÉS 25 (1965), §2.
 * W. Casselman, *Introduction to admissible representations of p-adic groups: `GL_n`*, notes,
   §13.
-* The proof route follows [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0),
+* The proof route for the Iwasawa–Bruhat decomposition follows
+  [grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0),
   `grh/src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`
-  (`New.exists_row_reduction`, `New.exists_iwasawa_bruhat`); the formalization here is independent.
+  (`New.exists_row_reduction`, `New.exists_iwasawa_bruhat`); the Iwasawa–Bruhat formalization here
+  is independent.
+* `TauCeti.conj_swap_mem_map_iwahoriOne_of_valuation_lt_one` and
+  `TauCeti.exists_conj_swap_mul_transvectionUnit_mem_map_iwahoriOne` are adapted from
+  `src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `New.exists_swap_conj_mem_proIwahori`.
 -/
 
 public section
@@ -74,6 +91,74 @@ namespace TauCeti
 open Matrix
 
 variable {K : Type*} [Field K] (A : ValuationSubring K) {m : Type*} [Fintype m] [LinearOrder m]
+
+/-! ### Adjacent-transposition conjugation in `I₁` -/
+
+/-- Conjugating `g ∈ I₁` by the adjacent transposition `a ⋖ b` keeps it in `I₁` whenever the
+`(a, b)` entry has valuation `< 1`. -/
+theorem conj_swap_mem_map_iwahoriOne_of_valuation_lt_one {a b : m} (hab : a ⋖ b)
+    {g : GL m K} (hg : g ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
+    (hgab : A.valuation (g a b) < 1) :
+    MulAut.conj (permutationGL (Equiv.swap a b)) g ∈
+      (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+  obtain ⟨g', hg', rfl⟩ := Subgroup.mem_map.mp hg
+  refine Subgroup.mem_map.mpr ⟨MulAut.conj (permutationGL (Equiv.swap a b)) g', ?_, ?_⟩
+  · rw [iwahoriOne, ← IsLocalRing.ker_residue,
+      ← comap_generalLinearGroupMap_upperUnitriangularGroup (IsLocalRing.residue A),
+      Subgroup.mem_comap] at hg' ⊢
+    let gr : GL m (IsLocalRing.ResidueField A) :=
+      GeneralLinearGroup.map (IsLocalRing.residue A) g'
+    have hgr_ut : (gr : Matrix m m (IsLocalRing.ResidueField A)).IsUpperUnitriangular :=
+      UpperUnitriangularGroup.mem_iff.mp hg'
+    have hgr_ab : (gr : Matrix m m (IsLocalRing.ResidueField A)) a b = 0 := by
+      have hmem : (g' : Matrix m m A) a b ∈ IsLocalRing.maximalIdeal A :=
+        (A.valuation_lt_one_iff _).mpr (by simpa [GeneralLinearGroup.map_apply] using hgab)
+      simpa [gr, GeneralLinearGroup.map_apply] using
+        (IsLocalRing.residue_eq_zero_iff _).mpr hmem
+    have hconj_eq : GeneralLinearGroup.map (IsLocalRing.residue A)
+            (MulAut.conj (permutationGL (Equiv.swap a b)) g') =
+          MulAut.conj (permutationGL (Equiv.swap a b)) gr := by
+      simp [gr, MulAut.conj_apply, map_permutationGL]
+    rw [hconj_eq, UpperUnitriangularGroup.mem_iff, Matrix.isUpperUnitriangular_iff]
+    refine ⟨?_, fun i ↦ ?_⟩
+    · exact UpperTriangularGroup.mem_iff.mp <| by
+        simpa only [MulAut.conj_apply, permutationGL_swap_inv] using
+          UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero hab
+            (UpperTriangularGroup.mem_iff.mpr hgr_ut.isUpperTriangular) hgr_ab
+    · rw [MulAut.conj_apply, permutationGL_mul_mul_inv]
+      simpa [Equiv.symm_swap] using hgr_ut.apply_diag (Equiv.swap a b i)
+  · simp [MulAut.conj_apply, map_permutationGL]
+
+/-- **Transvection adjustment for adjacent conjugation in `I₁`.** For `a ⋖ b` and any `g ∈ I₁`,
+there exists an integral element `c ∈ A` such that `s * (g * x_{ab}(c)) * s⁻¹ ∈ I₁`, where
+`s = permutationGL (Equiv.swap a b)`. -/
+theorem exists_conj_swap_mul_transvectionUnit_mem_map_iwahoriOne {a b : m} (hab : a ⋖ b)
+    {g : GL m K}
+    (hg : g ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
+    ∃ c : A,
+      MulAut.conj (permutationGL (Equiv.swap a b)) (g * transvectionUnit hab.ne (c : K)) ∈
+        (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+  obtain ⟨hg_int, -, -⟩ := (mem_map_iwahoriOne_iff (A := A)).mp hg
+  have hgaa_val : A.valuation (g a a) = 1 :=
+    valuation_diag_eq_one_of_mem_map_iwahoriOne (A := A) hg a
+  have hgaa_ne : g a a ≠ 0 := fun h0 ↦ by simp [h0] at hgaa_val
+  let c : K := -(g a b) / g a a
+  have hc : A.valuation c ≤ 1 := by
+    simp only [c, map_div₀, Valuation.map_neg, hgaa_val, div_one]
+    exact hg_int a b
+  refine ⟨⟨c, (A.valuation_le_one_iff _).mp hc⟩, ?_⟩
+  have hgc : g * transvectionUnit hab.ne c ∈
+      (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) :=
+    Subgroup.mul_mem _ hg
+      ((transvectionUnit_mem_map_iwahoriOne_iff (A := A) hab.ne c).mpr (.inl ⟨hab.lt, hc⟩))
+  have hzero : A.valuation (((g * transvectionUnit hab.ne c : GL m K) : Matrix m m K) a b) < 1 := by
+    have hkill := Matrix.mul_one_add_single_neg_inv_mul_apply_eq_zero (g : Matrix m m K) (b := b)
+      (u := Units.mk0 (g a a) hgaa_ne) (Units.val_mk0 _).symm
+    have hcoeff : c = -((↑(Units.mk0 (g a a) hgaa_ne)⁻¹ : K) * g a b) := by
+      simp [c, neg_div, inv_mul_eq_div]
+    rw [Units.val_mul, coe_transvectionUnit_eq_one_add_single, hcoeff, hkill, map_zero]
+    exact zero_lt_one
+  exact conj_swap_mem_map_iwahoriOne_of_valuation_lt_one (A := A) hab hgc hzero
 
 /-! ### Pivots -/
 
