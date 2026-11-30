@@ -1,7 +1,8 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Zixiao Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Claude
+Authors: Claude, Zixiao Wang, Rajarshi Mukherjee
 -/
 module
 
@@ -22,6 +23,9 @@ is `α` on `B`. Uniformly most powerful tests maximize the power on the alternat
 level-`α` tests; uniformly most powerful unbiased tests do so among the unbiased level-`α` tests,
 those with power at least `α` on `H₁`.
 
+The weighted sum of Type I and Type II errors `TauCeti.NeymanPearson.npSumError P Q t T`
+evaluates `∫ T dP + t * ∫ (1 - T) dQ` for a test `T` between two measures `P` and `Q`.
+
 The one-sided threshold test rejects when a statistic exceeds a constant, and the two-sided
 interval test rejects inside an interval, both with randomization at the endpoints.
 
@@ -29,6 +33,7 @@ interval test rejects inside an interval, both with randomization at the endpoin
 
 * `TauCeti.IsStatisticalTest φ`: `φ` is a measurable `[0, 1]`-valued function.
 * `TauCeti.testPower P φ θ`: the power `∫ φ dP θ`.
+* `TauCeti.NeymanPearson.npSumError P Q t T`: the weighted sum of errors `∫ T dP + t ∫ (1 - T) dQ`.
 * `TauCeti.HasTestLevel P H₀ α φ`: `φ` is a test of level `α` on `H₀`.
 * `TauCeti.IsSimilarTest P B α φ`: `φ` is a test of power `α` at every `θ ∈ B`.
 * `TauCeti.IsUniformlyMostPowerfulTest P H₀ H₁ α φ`,
@@ -44,6 +49,9 @@ threshold and interval tests are evaluated by `simp` lemmas such as `thresholdTe
 
 ## Main results
 
+* `TauCeti.NeymanPearson.npSumError_const`, `TauCeti.NeymanPearson.npSumError_zero`,
+  `TauCeti.NeymanPearson.npSumError_one`, `TauCeti.NeymanPearson.npSumError_congr_ae`: evaluation
+  and `(P + Q)`-almost-everywhere congruence of the weighted sum of errors.
 * `TauCeti.IsStatisticalTest.const`, `TauCeti.IsStatisticalTest.one_sub`: constants in `[0, 1]`
   and complements of tests are tests.
 * `TauCeti.IsStatisticalTest.integrable`, `TauCeti.IsStatisticalTest.integrable_mul`: a test is
@@ -57,7 +65,8 @@ threshold and interval tests are evaluated by `simp` lemmas such as `thresholdTe
   `TauCeti.IsUniformlyMostPowerfulUnbiasedTest.hasTestLevel`: optimal tests have the level.
 * `TauCeti.IsSimilarTest.hasTestLevel`, `TauCeti.isSimilarTest_const`: a similar test has the
   level, and a constant in `[0, 1]` is similar of its own size under probability laws.
-* `TauCeti.isStatisticalTest_thresholdTest`, `TauCeti.isStatisticalTest_intervalTest`: threshold
+* `TauCeti.measurable_thresholdTest`, `TauCeti.thresholdTest_mem_Icc`,
+  `TauCeti.isStatisticalTest_thresholdTest`, `TauCeti.isStatisticalTest_intervalTest`: threshold
   and interval tests in measurable statistics are tests.
 * `TauCeti.integral_thresholdTest`: the integral `P(T > c) + γ P(T = c)` of a threshold test, when
   the two events have finite measure and are null-measurable.
@@ -70,6 +79,10 @@ The definitions and lemmas are adapted from the lean-CKSD project
 (<https://github.com/bjbraams/lean-CKSD>), files `CKSD/Inference/Basic.lean`,
 `CKSD/Inference/Model.lean`, `CKSD/Inference/Testing.lean` and
 `CKSD/Inference/NeymanPearson.lean`.
+
+The `TauCeti.NeymanPearson.npSumError` definitions and lemmas are adapted from Zixiao Wang and
+Rajarshi Mukherjee's [Mathlib PR #39791](https://github.com/leanprover-community/mathlib4/pull/39791),
+copyright (c) 2026 Zixiao Wang, licensed under Apache 2.0.
 -/
 
 public section
@@ -92,6 +105,49 @@ def testPower (P : Θ → Measure X) (φ : X → ℝ) (θ : Θ) : ℝ := ∫ x, 
 
 theorem testPower_def (P : Θ → Measure X) (φ : X → ℝ) (θ : Θ) :
     testPower P φ θ = ∫ x, φ x ∂P θ := (rfl)
+
+namespace NeymanPearson
+
+variable (P Q : Measure X)
+
+/-- The weighted sum of errors `∫ T dP + t ∫ (1 - T) dQ` for a test `T`.
+
+Adapted from Zixiao Wang and Rajarshi Mukherjee's
+[Mathlib PR #39791](https://github.com/leanprover-community/mathlib4/pull/39791),
+copyright (c) 2026 Zixiao Wang, licensed under Apache 2.0. -/
+def npSumError (t : ℝ) (T : X → ℝ) : ℝ := ∫ x, T x ∂P + t * ∫ x, (1 - T x) ∂Q
+
+/-- Unfolding lemma for `TauCeti.NeymanPearson.npSumError`. -/
+theorem npSumError_apply (t : ℝ) (T : X → ℝ) :
+    npSumError P Q t T = ∫ x, T x ∂P + t * ∫ x, (1 - T x) ∂Q := (rfl)
+
+/-- The weighted sum of errors of a constant test `fun _ ↦ c`. -/
+@[simp]
+theorem npSumError_const (t c : ℝ) :
+    npSumError P Q t (fun _ ↦ c) = P.real univ * c + t * (Q.real univ * (1 - c)) := by
+  simp [npSumError_apply]
+
+/-- The weighted sum of errors of the always-accept test `0`. -/
+@[simp]
+theorem npSumError_zero (t : ℝ) :
+    npSumError P Q t 0 = t * Q.real univ := by
+  simp [npSumError_apply]
+
+/-- The weighted sum of errors of the always-reject test `1`. -/
+@[simp]
+theorem npSumError_one (t : ℝ) :
+    npSumError P Q t 1 = P.real univ := by
+  simp [npSumError_apply]
+
+/-- Two tests agreeing `(P + Q)`-almost everywhere have the same weighted sum of errors. -/
+theorem npSumError_congr_ae {t : ℝ} {T₁ T₂ : X → ℝ} (h : T₁ =ᵐ[P + Q] T₂) :
+    npSumError P Q t T₁ = npSumError P Q t T₂ := by
+  have hP : T₁ =ᵐ[P] T₂ := Measure.absolutelyContinuous_of_le (Measure.le_add_right le_rfl) h
+  have hQ_ae : T₁ =ᵐ[Q] T₂ := Measure.absolutelyContinuous_of_le (Measure.le_add_left le_rfl) h
+  have hQ : (fun x ↦ 1 - T₁ x) =ᵐ[Q] fun x ↦ 1 - T₂ x := hQ_ae.mono fun x hx ↦ by simp [hx]
+  rw [npSumError_apply, npSumError_apply, integral_congr_ae hP, integral_congr_ae hQ]
+
+end NeymanPearson
 
 /-- `φ` is a test of **level** `α` for the null hypothesis `H₀`: its power is at most `α` at every
 `θ ∈ H₀`. This is stated pointwise, so that no supremum over a possibly empty `H₀` is taken. -/
@@ -322,15 +378,26 @@ theorem thresholdTest_of_gt {T : X → α} {c : α} {x : X} (h : T x < c) (γ : 
     thresholdTest T c γ x = 0 := by
   simp [thresholdTest_apply, h.not_gt, h.ne]
 
+omit [MeasurableSpace X] in
+/-- A threshold test with randomization `γ ∈ [0, 1]` takes values in `[0, 1]`. -/
+theorem thresholdTest_mem_Icc {T : X → α} {c : α} {γ : ℝ} (hγ : γ ∈ Icc (0 : ℝ) 1) (x : X) :
+    thresholdTest T c γ x ∈ Icc (0 : ℝ) 1 := by
+  rcases lt_trichotomy (T x) c with h | h | h <;> simp [h, hγ]
+
+/-- A threshold test in a measurable statistic is measurable for every boundary weight `γ`. -/
+@[fun_prop]
+theorem measurable_thresholdTest [TopologicalSpace α] [OrderClosedTopology α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] {T : X → α} (hT : Measurable T) (c : α)
+    (γ : ℝ) : Measurable (thresholdTest T c γ) := by
+  simp_rw [funext (thresholdTest_apply T c γ)]
+  exact Measurable.ite (hT measurableSet_Ioi) measurable_const
+    (Measurable.ite (hT (measurableSet_singleton c)) measurable_const measurable_const)
+
 /-- A threshold test in a measurable statistic, with randomization `γ ∈ [0, 1]`, is a test. -/
 theorem isStatisticalTest_thresholdTest [TopologicalSpace α] [OrderClosedTopology α]
     [MeasurableSpace α] [OpensMeasurableSpace α] {T : X → α} (hT : Measurable T) (c : α)
-    {γ : ℝ} (hγ : γ ∈ Icc (0 : ℝ) 1) : IsStatisticalTest (thresholdTest T c γ) := by
-  refine .mk ?_ fun x ↦ ?_
-  · simp_rw [funext (thresholdTest_apply T c γ)]
-    exact Measurable.ite (hT measurableSet_Ioi) measurable_const
-      (Measurable.ite (hT (measurableSet_singleton c)) measurable_const measurable_const)
-  · rcases lt_trichotomy (T x) c with h | h | h <;> simp [h, hγ]
+    {γ : ℝ} (hγ : γ ∈ Icc (0 : ℝ) 1) : IsStatisticalTest (thresholdTest T c γ) :=
+  .mk (measurable_thresholdTest hT c γ) (thresholdTest_mem_Icc hγ)
 
 /-- **The integral of a threshold test.** For a measure `P` under which the rejection region
 `{T > c}` and the boundary `{T = c}` are null-measurable sets of finite measure, the integral of

@@ -1,15 +1,14 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Zixiao Wang. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Zixiao Wang, Rajarshi Mukherjee
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
+public import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 public import TauCeti.Statistics.Experiments.Density
 public import TauCeti.Statistics.Experiments.Tests
-import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
-import TauCeti.Probability.Quantile
 import TauCeti.Statistics.Testing.Threshold
 
 /-!
@@ -18,37 +17,43 @@ import TauCeti.Statistics.Testing.Threshold
 For testing a simple null hypothesis `P₀` against a simple alternative `P₁` dominated by a
 common measure `μ` with densities `f₀` and `f₁`, a Neyman–Pearson test rejects when `f₁ > k f₀`,
 accepts when `f₁ < k f₀`, and randomizes on the boundary `{f₁ = k f₀}` to achieve a prescribed
-size `α ∈ (0, 1)`. Such a test exists and maximizes power among all tests of level `α`;
-conversely, any most powerful level-`α` test must agree `μ`-almost everywhere with it off
-`{f₁ = k f₀}`, and must have size `α` unless its power is `1`.
+size `α ∈ (0, 1)`. Such a test exists for a probability null `P₀` and finite alternative `P₁`,
+and maximizes power among all tests of level `α`; conversely, for finite measures `P₀` and `P₁`,
+any level-`α` test at least as powerful as a Neyman–Pearson test must agree `μ`-almost everywhere
+with it off `{f₁ = k f₀}`, and must have size `α` unless its power under `P₁` equals
+`P₁.real univ` (`1` when `P₁` is a probability measure).
 
-More generally, with multiple side constraints and signed multipliers `kᵢ`, any test rejecting on
-`{f₀ > ∑ kᵢ fᵢ}` and accepting on `{f₀ < ∑ kᵢ fᵢ}` maximizes `∫ ψ f₀ dμ` among tests
-satisfying `kᵢ ∫ ψ fᵢ dμ ≤ kᵢ ∫ φ fᵢ dμ`.
+More generally, with `μ`-integrable objective `f₀` and constraint functions `fᵢ` and signed
+multipliers `kᵢ`, any test `φ` rejecting on `{f₀ > ∑ kᵢ fᵢ}` and accepting on `{f₀ < ∑ kᵢ fᵢ}`
+maximizes `∫ ψ f₀ dμ` among tests `ψ` satisfying `∑ kᵢ ∫ ψ fᵢ dμ ≤ ∑ kᵢ ∫ φ fᵢ dμ`.
 
 In the Bayes / sum-of-errors formulation without a separate reference measure `μ`, for two finite
-measures `P` and `Q`, the likelihood ratio `npLikelihoodRatio P Q` is taken with respect to
-`P + Q`, and `npTest P Q t η` minimizes the weighted sum of Type I and Type II errors
-`npSumError P Q t T = ∫ T dP + t ∫ (1 - T) dQ` among all measurable `[0, 1]`-valued tests.
+measures `P` and `Q`, error weight `t > 0`, and boundary randomization `η ∈ [0, 1]`, the
+likelihood ratio `TauCeti.NeymanPearson.npLikelihoodRatio P Q` (in
+`TauCeti/MeasureTheory/Measure/Decomposition/RNDeriv.lean`) is taken with respect to `P + Q`, and
+`npTest P Q t η` minimizes the weighted sum of Type I and Type II errors
+`TauCeti.NeymanPearson.npSumError P Q t T = ∫ T dP + t ∫ (1 - T) dQ` (in
+`TauCeti/Statistics/Experiments/Tests.lean`) over `{T | IsStatisticalTest T}`.
 
 ## Main definitions
 
-* `TauCeti.NeymanPearson.npLikelihoodRatio P Q`: the ratio `(dQ / d(P + Q)) / (dP / d(P + Q))`.
-* `TauCeti.NeymanPearson.npTest P Q t η`: the test rejecting where `dP / d(P + Q) = 0` or the
-  likelihood ratio exceeds `t⁻¹`, randomizing with weight `η` at `t⁻¹`, and accepting
-  otherwise.
-* `TauCeti.NeymanPearson.npSumError P Q t T`: the sum of errors `∫ T dP + t ∫ (1 - T) dQ`.
+* `TauCeti.NeymanPearson.npTest P Q t η`: the test rejecting where
+  `(dP / d(P + Q)).toReal = 0` or `npLikelihoodRatio P Q` exceeds `t⁻¹`, randomizing with weight
+  `η` at `t⁻¹`, and accepting otherwise.
 
 ## Main results
 
-* `TauCeti.integral_le_of_generalized_neyman_pearson`: the generalized Neyman–Pearson lemma with
-  signed multipliers.
+* `TauCeti.integral_le_of_generalized_neyman_pearson`: the generalized Neyman–Pearson lemma for
+  `μ`-integrable objective and constraint functions with signed multipliers.
+* `TauCeti.integral_le_of_neyman_pearson`: power comparison for a supplied test satisfying the
+  Neyman–Pearson threshold conditions.
 * `TauCeti.exists_neyman_pearson_test`: existence and optimality of a level-`α` Neyman–Pearson
-  test for `α ∈ (0, 1)`.
-* `TauCeti.ae_eq_of_most_powerful`: necessity of the Neyman–Pearson form on `{f₁ ≠ k f₀}` and
-  exact size `α` below unit power.
-* `TauCeti.NeymanPearson.neyman_pearson`: `npTest P Q t η` minimizes `npSumError P Q t` over
-  measurable `[0, 1]`-valued tests.
+  test for `α ∈ (0, 1)` (probability `P₀` and finite `P₁`).
+* `TauCeti.ae_eq_off_boundary_of_most_powerful`: necessity of the Neyman–Pearson form on
+  `{f₁ ≠ k f₀}` and exact size `α` when power under `P₁` is strictly less than `P₁.real univ`
+  (for finite `P₀` and `P₁`).
+* `TauCeti.NeymanPearson.neyman_pearson`: for finite `P` and `Q`, `t > 0`, and `η ∈ [0, 1]`,
+  `npTest P Q t η` minimizes `npSumError P Q t` over `{T | IsStatisticalTest T}`.
 
 ## References
 
@@ -58,7 +63,14 @@ measures `P` and `Q`, the likelihood ratio `npLikelihoodRatio P Q` is taken with
   Lemma 4.3.12, p. 135.
 * M. J. Schervish, *Theory of Statistics*, Springer (1995), Theorem 3.87 (p. 175), Proposition 3.91
   (p. 178), Lemma 4.45 (p. 234), and Lemma 4.78 (p. 247).
-* The `TauCeti.NeymanPearson` sum-of-errors names follow Mathlib pull request #39791.
+* Y. Ingster and I. A. Suslina, *Nonparametric Goodness-of-Fit Testing under Gaussian Models*,
+  Springer (2012).
+* The sum-of-errors formalization (`TauCeti.NeymanPearson.npTest` and
+  `TauCeti.NeymanPearson.neyman_pearson`, together with `npLikelihoodRatio` in
+  `TauCeti/MeasureTheory/Measure/Decomposition/RNDeriv.lean` and `npSumError` in
+  `TauCeti/Statistics/Experiments/Tests.lean`) is adapted from Zixiao Wang and Rajarshi
+  Mukherjee's [Mathlib PR #39791](https://github.com/leanprover-community/mathlib4/pull/39791),
+  copyright (c) 2026 Zixiao Wang, licensed under Apache 2.0.
 -/
 
 public section
@@ -73,63 +85,142 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X]
 
-/-- Pointwise Neyman–Pearson sign inequality: if `φ` rejects (`1`) when `b < a` and accepts (`0`)
-when `a < b`, then `(φ x - ψ x) * (a - b) ≥ 0` for any test `ψ`. -/
-private lemma np_pointwise_nonneg {φ ψ : X → ℝ} (hψ : IsStatisticalTest ψ)
-    {x : X} {a b : ℝ} (hab : (b < a → φ x = 1) ∧ (a < b → φ x = 0)) :
-    0 ≤ (φ x - ψ x) * (a - b) := by
+/-- Pointwise Neyman–Pearson sign inequality: if `u` is `1` when `b < a` and `0` when `a < b`,
+then `0 ≤ (u - v) * (a - b)` for any `v ∈ [0, 1]`. -/
+private lemma np_pointwise_nonneg {u v a b : ℝ} (hv₀ : 0 ≤ v) (hv₁ : v ≤ 1)
+    (hab : (b < a → u = 1) ∧ (a < b → u = 0)) : 0 ≤ (u - v) * (a - b) := by
   rcases lt_trichotomy b a with h | h | h
-  · exact mul_nonneg (sub_nonneg.2 ((hψ.le_one x).trans_eq (hab.1 h).symm)) (sub_pos.2 h).le
+  · exact mul_nonneg (sub_nonneg.2 (hv₁.trans_eq (hab.1 h).symm)) (sub_pos.2 h).le
   · simp [h]
-  · exact mul_nonneg_of_nonpos_of_nonpos
-      (sub_nonpos.2 ((hab.2 h).symm ▸ hψ.nonneg x)) (sub_neg.2 h).le
+  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 ((hab.2 h).symm ▸ hv₀)) (sub_neg.2 h).le
+
+/-- Real-valued specialization of `HasDensity.integral_eq` with product order `g x * f x`. -/
+private lemma hasDensity_integral_mul_eq {P μ : Measure X} {f : X → ℝ}
+    (h : HasDensity P μ f) (g : X → ℝ) :
+    ∫ x, g x ∂P = ∫ x, g x * f x ∂μ := by
+  simpa only [smul_eq_mul, mul_comm] using h.integral_eq g
+
+/-- Integrability of `(φ - ψ) * f` for tests `φ`, `ψ` and integrable `f`. -/
+private lemma integrable_sub_mul {μ : Measure X} {f φ ψ : X → ℝ} (hf : Integrable f μ)
+    (hφ : IsStatisticalTest φ) (hψ : IsStatisticalTest ψ) :
+    Integrable (fun x ↦ (φ x - ψ x) * f x) μ := by
+  have h : (fun x ↦ (φ x - ψ x) * f x) = (fun x ↦ φ x * f x) - fun x ↦ ψ x * f x :=
+    funext fun x ↦ sub_mul _ _ _
+  rw [h]
+  exact (hφ.integrable_mul hf).sub (hψ.integrable_mul hf)
+
+/-- Difference of test integrals against an integrable function `f`. -/
+private lemma integral_sub_mul_eq (μ : Measure X) {f φ ψ : X → ℝ} (hf : Integrable f μ)
+    (hφ : IsStatisticalTest φ) (hψ : IsStatisticalTest ψ) :
+    ∫ x, (φ x - ψ x) * f x ∂μ = ∫ x, φ x * f x ∂μ - ∫ x, ψ x * f x ∂μ := by
+  simp_rw [sub_mul]
+  exact integral_sub (hφ.integrable_mul hf) (hψ.integrable_mul hf)
+
+/-- Integral expansion of `(φ - ψ) * (f₀ - ∑ i, k i * f i)` for two tests `φ` and `ψ`. -/
+private lemma integral_sub_mul_sub_sum (μ : Measure X) {ι : Type*} [Fintype ι]
+    {f₀ : X → ℝ} {f : ι → X → ℝ} (k : ι → ℝ) (hf₀ : Integrable f₀ μ)
+    (hf : ∀ i, Integrable (f i) μ) {φ ψ : X → ℝ}
+    (hφ : IsStatisticalTest φ) (hψ : IsStatisticalTest ψ) :
+    ∫ x, (φ x - ψ x) * (f₀ x - ∑ i, k i * f i x) ∂μ =
+      (∫ x, φ x * f₀ x ∂μ - ∫ x, ψ x * f₀ x ∂μ) -
+        ∑ i, k i * (∫ x, φ x * f i x ∂μ - ∫ x, ψ x * f i x ∂μ) := by
+  have hii (i : ι) : Integrable (fun x ↦ k i * ((φ x - ψ x) * f i x)) μ :=
+    (integrable_sub_mul (hf i) hφ hψ).const_mul (k i)
+  have hrew (x : X) : (φ x - ψ x) * (f₀ x - ∑ i, k i * f i x) =
+      (φ x - ψ x) * f₀ x - ∑ i, k i * ((φ x - ψ x) * f i x) := by
+    rw [mul_sub, Finset.mul_sum]
+    congr 1
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  simp_rw [hrew]
+  rw [integral_sub (integrable_sub_mul hf₀ hφ hψ) (integrable_finsetSum _ fun i _ ↦ hii i),
+    integral_finsetSum _ fun i _ ↦ hii i, integral_sub_mul_eq μ hf₀ hφ hψ]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [integral_const_mul, integral_sub_mul_eq μ (hf i) hφ hψ]
+
+/-- Ratio threshold test rejecting when `f₀ x = 0` and delegating to `thresholdTest` otherwise. -/
+private def ratioThresholdTest (f₀ f₁ : X → ℝ) (k γ : ℝ) (x : X) : ℝ :=
+  if f₀ x = 0 then 1 else thresholdTest (fun x ↦ f₁ x / f₀ x) k γ x
+
+private lemma measurable_ratioThresholdTest {f₀ f₁ : X → ℝ} (hf₀ : Measurable f₀)
+    (hf₁ : Measurable f₁) (k γ : ℝ) : Measurable (ratioThresholdTest f₀ f₁ k γ) :=
+  Measurable.ite (hf₀ (measurableSet_singleton 0)) measurable_const
+    (measurable_thresholdTest (hf₁.div hf₀) k γ)
+
+omit [MeasurableSpace X] in
+private lemma ratioThresholdTest_mem_Icc (f₀ f₁ : X → ℝ) (k : ℝ) {γ : ℝ}
+    (hγ : γ ∈ Icc (0 : ℝ) 1) (x : X) :
+    ratioThresholdTest f₀ f₁ k γ x ∈ Icc (0 : ℝ) 1 := by
+  by_cases hx : f₀ x = 0
+  · simp [ratioThresholdTest, hx]
+  · simp [ratioThresholdTest, hx, thresholdTest_mem_Icc hγ x]
+
+private lemma isStatisticalTest_ratioThresholdTest {f₀ f₁ : X → ℝ} (hf₀ : Measurable f₀)
+    (hf₁ : Measurable f₁) (k : ℝ) {γ : ℝ} (hγ : γ ∈ Icc (0 : ℝ) 1) :
+    IsStatisticalTest (ratioThresholdTest f₀ f₁ k γ) :=
+  .mk (measurable_ratioThresholdTest hf₀ hf₁ k γ) (ratioThresholdTest_mem_Icc f₀ f₁ k hγ)
+
+omit [MeasurableSpace X] in
+private lemma ratioThresholdTest_threshold {f₀ f₁ : X → ℝ} (k γ : ℝ) {x : X}
+    (hx₀ : 0 ≤ f₀ x) (hx₁ : 0 ≤ f₁ x) :
+    (k * f₀ x < f₁ x → ratioThresholdTest f₀ f₁ k γ x = 1) ∧
+      (f₁ x < k * f₀ x → ratioThresholdTest f₀ f₁ k γ x = 0) := by
+  by_cases h0 : f₀ x = 0
+  · refine ⟨fun _ ↦ by simp [ratioThresholdTest, h0], fun hlt ↦ ?_⟩
+    simp only [h0, mul_zero] at hlt
+    exact absurd hlt hx₁.not_gt
+  · have hx₀pos : 0 < f₀ x := lt_of_le_of_ne hx₀ (Ne.symm h0)
+    refine ⟨fun hgt ↦ ?_, fun hlt ↦ ?_⟩
+    · simp [ratioThresholdTest, h0, (lt_div_iff₀ hx₀pos).2 hgt]
+    · simp [ratioThresholdTest, h0, (div_lt_iff₀ hx₀pos).2 hlt]
 
 /-! ### The generalized and constrained Neyman–Pearson lemmas -/
 
-/-- **Generalized Neyman–Pearson lemma.** If a test `φ` rejects where `f₀ > ∑ kᵢ fᵢ` and
-accepts where `f₀ < ∑ kᵢ fᵢ` almost everywhere with respect to `μ`, then `∫ ψ f₀ dμ ≤ ∫ φ f₀ dμ`
-for every test `ψ` satisfying the signed moment constraints `kᵢ ∫ ψ fᵢ dμ ≤ kᵢ ∫ φ fᵢ dμ`. -/
+/-- **Generalized Neyman–Pearson lemma.** For `μ`-integrable objective `f₀` and constraint
+functions `fᵢ`, if a test `φ` rejects where `f₀ > ∑ kᵢ fᵢ` and accepts where `f₀ < ∑ kᵢ fᵢ`
+almost everywhere with respect to `μ`, then `∫ ψ f₀ dμ ≤ ∫ φ f₀ dμ` for every test `ψ`
+satisfying `∑ kᵢ ∫ ψ fᵢ dμ ≤ ∑ kᵢ ∫ φ fᵢ dμ`. -/
 theorem integral_le_of_generalized_neyman_pearson {ι : Type*} [Fintype ι] (μ : Measure X)
     (f₀ : X → ℝ) (f : ι → X → ℝ) (k : ι → ℝ) (hf₀ : Integrable f₀ μ)
     (hf : ∀ i, Integrable (f i) μ) (φ ψ : X → ℝ) (hφ : IsStatisticalTest φ)
     (hψ : IsStatisticalTest ψ)
     (hthreshold : ∀ᵐ x ∂μ, ((∑ i, k i * f i x) < f₀ x → φ x = 1) ∧
       (f₀ x < ∑ i, k i * f i x → φ x = 0))
-    (hconstraints : ∀ i, k i * ∫ x, ψ x * f i x ∂μ ≤ k i * ∫ x, φ x * f i x ∂μ) :
+    (hconstraints : ∑ i, k i * ∫ x, ψ x * f i x ∂μ ≤ ∑ i, k i * ∫ x, φ x * f i x ∂μ) :
     ∫ x, ψ x * f₀ x ∂μ ≤ ∫ x, φ x * f₀ x ∂μ := by
   have hint_pos : 0 ≤ ∫ x, (φ x - ψ x) * (f₀ x - ∑ i, k i * f i x) ∂μ :=
-    integral_nonneg_of_ae (hthreshold.mono fun x hx ↦ np_pointwise_nonneg hψ hx)
-  have hrew (x : X) : (φ x - ψ x) * (f₀ x - ∑ i, k i * f i x) =
-      (φ x * f₀ x - ψ x * f₀ x) - ∑ i, (k i * (φ x * f i x) - k i * (ψ x * f i x)) := by
-    have hsum : (φ x - ψ x) * ∑ i, k i * f i x =
-        ∑ i, (k i * (φ x * f i x) - k i * (ψ x * f i x)) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      ring
-    linarith
-  have hi₀ : Integrable (fun x ↦ φ x * f₀ x - ψ x * f₀ x) μ :=
-    (hφ.integrable_mul hf₀).sub (hψ.integrable_mul hf₀)
-  have hii (i : ι) : Integrable (fun x ↦ k i * (φ x * f i x) - k i * (ψ x * f i x)) μ :=
-    ((hφ.integrable_mul (hf i)).const_mul (k i)).sub
-      ((hψ.integrable_mul (hf i)).const_mul (k i))
-  have hid : ∫ x, (φ x - ψ x) * (f₀ x - ∑ i, k i * f i x) ∂μ =
-      (∫ x, φ x * f₀ x ∂μ - ∫ x, ψ x * f₀ x ∂μ) -
-        ∑ i, (k i * ∫ x, φ x * f i x ∂μ - k i * ∫ x, ψ x * f i x ∂μ) := by
-    simp_rw [hrew]
-    rw [integral_sub (f := fun x ↦ φ x * f₀ x - ψ x * f₀ x)
-        (g := fun x ↦ ∑ i, (k i * (φ x * f i x) - k i * (ψ x * f i x)))
-        hi₀ (integrable_finsetSum _ fun i _ ↦ hii i),
-      integral_sub (hφ.integrable_mul hf₀) (hψ.integrable_mul hf₀),
-      integral_finsetSum _ fun i _ ↦ hii i]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [integral_sub ((hφ.integrable_mul (hf i)).const_mul (k i))
-      ((hψ.integrable_mul (hf i)).const_mul (k i)),
-      integral_const_mul, integral_const_mul]
-  have hsum_nonneg :
-      0 ≤ ∑ i, (k i * ∫ x, φ x * f i x ∂μ - k i * ∫ x, ψ x * f i x ∂μ) :=
-    Finset.sum_nonneg fun i _ ↦ sub_nonneg.2 (hconstraints i)
+    integral_nonneg_of_ae (hthreshold.mono fun x hx ↦
+      np_pointwise_nonneg (hψ.nonneg x) (hψ.le_one x) hx)
+  have hid := integral_sub_mul_sub_sum μ k hf₀ hf hφ hψ
+  have hsum : ∑ i, k i * (∫ x, φ x * f i x ∂μ - ∫ x, ψ x * f i x ∂μ) =
+      ∑ i, k i * ∫ x, φ x * f i x ∂μ - ∑ i, k i * ∫ x, ψ x * f i x ∂μ := by
+    simp only [mul_sub, Finset.sum_sub_distrib]
   linarith
+
+/-- **Neyman–Pearson power comparison.** Given finite measures `P₀` and `P₁` with densities `f₀`
+and `f₁` with respect to `μ` and a threshold `k : ℝ`, any test `φ` rejecting `μ`-almost
+everywhere on `{k * f₀ < f₁}` and accepting `μ`-almost everywhere on `{f₁ < k * f₀}` maximizes
+`∫ ψ dP₁` among all tests `ψ` with `∫ ψ dP₀ ≤ ∫ φ dP₀`. -/
+theorem integral_le_of_neyman_pearson (P₀ P₁ μ : Measure X) [IsFiniteMeasure P₀]
+    [IsFiniteMeasure P₁] {f₀ f₁ : X → ℝ} (h₀ : HasDensity P₀ μ f₀)
+    (h₁ : HasDensity P₁ μ f₁) {k : ℝ} {φ ψ : X → ℝ}
+    (hφ : IsStatisticalTest φ) (hψ : IsStatisticalTest ψ)
+    (hnp : ∀ᵐ x ∂μ, (k * f₀ x < f₁ x → φ x = 1) ∧ (f₁ x < k * f₀ x → φ x = 0))
+    (hsize : ∫ x, ψ x ∂P₀ ≤ ∫ x, φ x ∂P₀) :
+    ∫ x, ψ x ∂P₁ ≤ ∫ x, φ x ∂P₁ := by
+  by_cases hk : 0 ≤ k
+  · rw [hasDensity_integral_mul_eq h₁ ψ, hasDensity_integral_mul_eq h₁ φ]
+    refine integral_le_of_generalized_neyman_pearson μ f₁ (fun _ : Unit ↦ f₀)
+      (fun _ : Unit ↦ k) h₁.integrable (fun _ ↦ h₀.integrable) φ ψ hφ hψ ?_ ?_
+    · simpa only [Finset.univ_unique, Finset.sum_singleton] using hnp
+    · simp only [Finset.univ_unique, Finset.sum_singleton, ← hasDensity_integral_mul_eq h₀]
+      exact mul_le_mul_of_nonneg_left hsize hk
+  · have hφ1 : φ =ᵐ[P₁] fun _ ↦ 1 := by
+      filter_upwards [h₁.ae_pos, h₁.absolutelyContinuous h₀.ae_nonneg,
+        h₁.absolutelyContinuous hnp] with x hx₁ hx₀ hxnp
+      exact hxnp.1 (lt_of_le_of_lt (mul_nonpos_of_nonpos_of_nonneg (not_le.1 hk).le hx₀) hx₁)
+    rw [integral_congr_ae hφ1]
+    exact integral_mono (hψ.integrable P₁) (integrable_const 1) hψ.le_one
 
 /-- **The Neyman–Pearson lemma (existence and optimality).** Given a probability measure `P₀`
 and a finite measure `P₁` with densities `f₀`, `f₁` with respect to `μ`, and `α ∈ (0, 1)`, there
@@ -154,84 +245,45 @@ theorem exists_neyman_pearson_test (P₀ P₁ μ : Measure X) [IsProbabilityMeas
     have hmap_nonneg : ∀ᵐ y ∂(P₀.map T), y ∈ Ici (0 : ℝ) :=
       (ae_map_iff hT.aemeasurable measurableSet_Ici).2 hT_nonneg
     exact ordConnected_Ici.quantile_mem hmap_nonneg (sub_pos.2 hα.2) (sub_lt_self 1 hα.1)
-  let φ : X → ℝ := fun x ↦ if f₀ x = 0 then 1 else thresholdTest T k γ x
-  have hφ_test : IsStatisticalTest φ := by
-    refine .mk (Measurable.ite (h₀.measurable (measurableSet_singleton 0)) measurable_const
-      (isStatisticalTest_thresholdTest hT k hγ).measurable) fun x ↦ ?_
-    by_cases hx : f₀ x = 0
-    · simp [φ, hx]
-    · simp [φ, hx, (isStatisticalTest_thresholdTest hT k hγ).mem_Icc x]
+  let φ : X → ℝ := ratioThresholdTest f₀ f₁ k γ
+  have hφ_test : IsStatisticalTest φ :=
+    isStatisticalTest_ratioThresholdTest h₀.measurable h₁.measurable k hγ
   have hφ_size : ∫ x, φ x ∂P₀ = α := by
     have hae : φ =ᵐ[P₀] thresholdTest T k γ := by
       filter_upwards [h₀.ae_pos] with x hx
-      simp [φ, hx.ne']
+      simp [φ, ratioThresholdTest, T, hx.ne']
     exact (integral_congr_ae hae).trans hγint
   have hnp :
       ∀ᵐ x ∂μ, (k * f₀ x < f₁ x → φ x = 1) ∧ (f₁ x < k * f₀ x → φ x = 0) := by
     filter_upwards [h₀.ae_nonneg, h₁.ae_nonneg] with x hx₀ hx₁
-    by_cases h0 : f₀ x = 0
-    · refine ⟨fun _ ↦ by simp [φ, h0], fun hlt ↦ ?_⟩
-      simp only [h0, mul_zero] at hlt
-      exact absurd hlt hx₁.not_gt
-    · have hx₀pos : 0 < f₀ x := lt_of_le_of_ne hx₀ (Ne.symm h0)
-      refine ⟨fun hgt ↦ ?_, fun hlt ↦ ?_⟩
-      · have hTgt : k < T x := (lt_div_iff₀ hx₀pos).2 hgt
-        simp [φ, h0, thresholdTest_of_lt hTgt γ]
-      · have hTlt : T x < k := (div_lt_iff₀ hx₀pos).2 hlt
-        simp [φ, h0, thresholdTest_of_gt hTlt γ]
+    exact ratioThresholdTest_threshold k γ hx₀ hx₁
   refine ⟨k, hk, φ, hφ_test, hφ_size, hnp, fun ψ hψ hψα ↦ ?_⟩
-  have hP₁_eq (g : X → ℝ) : ∫ x, g x ∂P₁ = ∫ x, g x * f₁ x ∂μ := by
-    rw [h₁.integral_eq]
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    simp [smul_eq_mul, mul_comm]
-  have hP₀_eq (g : X → ℝ) : ∫ x, g x ∂P₀ = ∫ x, g x * f₀ x ∂μ := by
-    rw [h₀.integral_eq]
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    simp [smul_eq_mul, mul_comm]
-  rw [hP₁_eq ψ, hP₁_eq φ]
-  refine integral_le_of_generalized_neyman_pearson μ f₁ (fun _ : Unit ↦ f₀)
-    (fun _ : Unit ↦ k) h₁.integrable (fun _ ↦ h₀.integrable) φ ψ hφ_test hψ ?_ fun _ ↦ ?_
-  · simpa only [Finset.univ_unique, Finset.sum_singleton] using hnp
-  · rw [← hP₀_eq ψ, ← hP₀_eq φ, hφ_size]
-    exact mul_le_mul_of_nonneg_left hψα hk
+  exact integral_le_of_neyman_pearson P₀ P₁ μ h₀ h₁ hφ_test hψ hnp (hψα.trans_eq hφ_size.symm)
 
-/-- **The Neyman–Pearson lemma (necessity).** Every level-`α` test `ψ` that is at least as
-powerful under `P₁` as a Neyman–Pearson test `φ` (with threshold `k ≥ 0` and size `α` under
-`P₀`) agrees with `φ` `μ`-almost everywhere off `{f₁ = k * f₀}`, and has size `α` under `P₀`
-unless its power under `P₁` is `1`. -/
-theorem ae_eq_of_most_powerful (P₀ P₁ μ : Measure X) [IsFiniteMeasure P₀]
-    [IsProbabilityMeasure P₁] (f₀ f₁ : X → ℝ) (h₀ : HasDensity P₀ μ f₀)
+/-- **The Neyman–Pearson lemma (necessity).** For finite measures `P₀` and `P₁`, every level-`α`
+test `ψ` that is at least as powerful under `P₁` as a Neyman–Pearson test `φ` (with threshold
+`k ≥ 0` and size `α` under `P₀`) agrees with `φ` `μ`-almost everywhere off `{f₁ = k * f₀}`, and
+has size `α` under `P₀` unless its power under `P₁` equals `P₁.real univ` (`1` when `P₁` is a
+probability measure). -/
+theorem ae_eq_off_boundary_of_most_powerful (P₀ P₁ μ : Measure X) [IsFiniteMeasure P₀]
+    [IsFiniteMeasure P₁] (f₀ f₁ : X → ℝ) (h₀ : HasDensity P₀ μ f₀)
     (h₁ : HasDensity P₁ μ f₁) (α : ℝ) (k : ℝ) (hk : 0 ≤ k) (φ : X → ℝ)
     (hφ : IsStatisticalTest φ) (hsize : ∫ x, φ x ∂P₀ = α)
     (hnp : ∀ᵐ x ∂μ, (k * f₀ x < f₁ x → φ x = 1) ∧ (f₁ x < k * f₀ x → φ x = 0))
     (ψ : X → ℝ) (hψ : IsStatisticalTest ψ) (hψα : ∫ x, ψ x ∂P₀ ≤ α)
     (hmp : ∫ x, φ x ∂P₁ ≤ ∫ x, ψ x ∂P₁) :
     (∀ᵐ x ∂μ, f₁ x ≠ k * f₀ x → ψ x = φ x) ∧
-      (∫ x, ψ x ∂P₁ < 1 → ∫ x, ψ x ∂P₀ = α) := by
+      (∫ x, ψ x ∂P₁ < P₁.real univ → ∫ x, ψ x ∂P₀ = α) := by
   have hgnn : ∀ᵐ x ∂μ, 0 ≤ (φ x - ψ x) * (f₁ x - k * f₀ x) :=
-    hnp.mono fun x hx ↦ np_pointwise_nonneg hψ hx
-  have hrew (x : X) : (φ x - ψ x) * (f₁ x - k * f₀ x) =
-      (f₁ x * φ x - f₁ x * ψ x) - k * (f₀ x * φ x - f₀ x * ψ x) := by
-    ring
-  have hf₁φ : Integrable (fun x ↦ f₁ x * φ x) μ := by
-    simpa [mul_comm] using hφ.integrable_mul h₁.integrable
-  have hf₁ψ : Integrable (fun x ↦ f₁ x * ψ x) μ := by
-    simpa [mul_comm] using hψ.integrable_mul h₁.integrable
-  have hf₀φ : Integrable (fun x ↦ f₀ x * φ x) μ := by
-    simpa [mul_comm] using hφ.integrable_mul h₀.integrable
-  have hf₀ψ : Integrable (fun x ↦ f₀ x * ψ x) μ := by
-    simpa [mul_comm] using hψ.integrable_mul h₀.integrable
-  have hint_g : Integrable (fun x ↦ (φ x - ψ x) * (f₁ x - k * f₀ x)) μ := by
-    simp_rw [hrew]
-    exact (hf₁φ.sub hf₁ψ).sub ((hf₀φ.sub hf₀ψ).const_mul k)
+    hnp.mono fun x hx ↦ np_pointwise_nonneg (hψ.nonneg x) (hψ.le_one x) hx
+  have hint_g : Integrable (fun x ↦ (φ x - ψ x) * (f₁ x - k * f₀ x)) μ :=
+    integrable_sub_mul (h₁.integrable.sub (h₀.integrable.const_mul k)) hφ hψ
   have hid : ∫ x, (φ x - ψ x) * (f₁ x - k * f₀ x) ∂μ =
-      (∫ x, φ x ∂P₁ - ∫ x, ψ x ∂P₁) -
-        k * (∫ x, φ x ∂P₀ - ∫ x, ψ x ∂P₀) := by
-    simp_rw [hrew, h₁.integral_eq, h₀.integral_eq, smul_eq_mul]
-    rw [integral_sub (f := fun x ↦ f₁ x * φ x - f₁ x * ψ x)
-        (g := fun x ↦ k * (f₀ x * φ x - f₀ x * ψ x))
-        (hf₁φ.sub hf₁ψ) ((hf₀φ.sub hf₀ψ).const_mul k),
-      integral_sub hf₁φ hf₁ψ, integral_const_mul, integral_sub hf₀φ hf₀ψ]
+      (∫ x, φ x ∂P₁ - ∫ x, ψ x ∂P₁) - k * (∫ x, φ x ∂P₀ - ∫ x, ψ x ∂P₀) := by
+    have hsub := integral_sub_mul_sub_sum μ (fun _ : Unit ↦ k) h₁.integrable
+      (fun _ ↦ h₀.integrable) hφ hψ
+    simpa only [Finset.univ_unique, Finset.sum_singleton, ← hasDensity_integral_mul_eq h₁,
+      ← hasDensity_integral_mul_eq h₀] using hsub
   have hnonneg_int : 0 ≤ ∫ x, (φ x - ψ x) * (f₁ x - k * f₀ x) ∂μ :=
     integral_nonneg_of_ae hgnn
   have hk_term : 0 ≤ k * (∫ x, φ x ∂P₀ - ∫ x, ψ x ∂P₀) :=
@@ -247,9 +299,8 @@ theorem ae_eq_of_most_powerful (P₀ P₁ μ : Measure X) [IsFiniteMeasure P₀]
     · have hφ1 : φ =ᵐ[P₁] fun _ ↦ 1 := by
         filter_upwards [h₁.ae_pos, h₁.absolutelyContinuous hnp] with x hx₁ hxnp
         exact hxnp.1 (by simpa using hx₁)
-      have hφ_pow : ∫ x, φ x ∂P₁ = 1 := by
-        rw [integral_congr_ae hφ1]
-        simp
+      have hφ_pow : ∫ x, φ x ∂P₁ = P₁.real univ := by
+        rw [integral_congr_ae hφ1, integral_const, smul_eq_mul, mul_one]
       linarith
     · have hk_mul_zero : k * (∫ x, φ x ∂P₀ - ∫ x, ψ x ∂P₀) = 0 := by linarith
       have hdiff : ∫ x, φ x ∂P₀ - ∫ x, ψ x ∂P₀ = 0 :=
@@ -262,150 +313,120 @@ namespace NeymanPearson
 
 variable (P Q : Measure X)
 
-/-- The likelihood ratio `(dQ / d(P + Q)) / (dP / d(P + Q))` of `Q` against `P` with respect to
-`P + Q`. Where `dP / d(P + Q) = 0`, division in `ℝ` returns `0`. -/
-def npLikelihoodRatio : X → ℝ := fun x ↦
-  (Q.rnDeriv (P + Q) x).toReal / (P.rnDeriv (P + Q) x).toReal
-
-theorem npLikelihoodRatio_apply (x : X) :
-    npLikelihoodRatio P Q x = (Q.rnDeriv (P + Q) x).toReal / (P.rnDeriv (P + Q) x).toReal := (rfl)
-
-@[fun_prop]
-theorem measurable_npLikelihoodRatio : Measurable (npLikelihoodRatio P Q) :=
-  (Q.measurable_rnDeriv (P + Q)).ennreal_toReal.div
-    (P.measurable_rnDeriv (P + Q)).ennreal_toReal
-
-theorem npLikelihoodRatio_nonneg (x : X) : 0 ≤ npLikelihoodRatio P Q x :=
-  div_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg
-
-/-- For a σ-finite measure `P`, the likelihood ratio `npLikelihoodRatio P P` equals `1`
-`P`-almost everywhere. -/
-theorem npLikelihoodRatio_self [SigmaFinite P] : npLikelihoodRatio P P =ᵐ[P] 1 := by
-  have hP_ac : P ≪ P + P := Measure.absolutelyContinuous_of_le (Measure.le_add_right le_rfl)
-  have hpos : ∀ᵐ x ∂P, 0 < P.rnDeriv (P + P) x := Measure.rnDeriv_pos hP_ac
-  have hlt : ∀ᵐ x ∂P, P.rnDeriv (P + P) x < ⊤ := hP_ac (P.rnDeriv_lt_top (P + P))
-  filter_upwards [hpos, hlt] with x hx_pos hx_lt
-  have hne : (P.rnDeriv (P + P) x).toReal ≠ 0 :=
-    (ENNReal.toReal_pos hx_pos.ne' hx_lt.ne).ne'
-  simp [npLikelihoodRatio_apply, hne]
-
 /-- The Neyman–Pearson test of `P` against `Q` at threshold `t⁻¹` with boundary randomization
 `η`: reject (`1`) where `(dP / d(P + Q)).toReal = 0` or `t⁻¹ < npLikelihoodRatio P Q x`,
 randomize with `η` where `npLikelihoodRatio P Q x = t⁻¹` (with positive denominator), and accept
 (`0`) elsewhere. -/
 def npTest (t η : ℝ) : X → ℝ := fun x ↦
   if (P.rnDeriv (P + Q) x).toReal = 0 then 1
-  else if t⁻¹ < npLikelihoodRatio P Q x then 1
-  else if npLikelihoodRatio P Q x = t⁻¹ then η else 0
+  else thresholdTest (npLikelihoodRatio P Q) t⁻¹ η x
 
+/-- Unfolding lemma for `TauCeti.NeymanPearson.npTest`. -/
 theorem npTest_apply (t η : ℝ) (x : X) :
     npTest P Q t η x =
       if (P.rnDeriv (P + Q) x).toReal = 0 then 1
-      else if t⁻¹ < npLikelihoodRatio P Q x then 1
-      else if npLikelihoodRatio P Q x = t⁻¹ then η else 0 := (rfl)
+      else thresholdTest (npLikelihoodRatio P Q) t⁻¹ η x := (rfl)
 
+/-- On `{x | (P.rnDeriv (P + Q) x).toReal = 0}`, `npTest` always rejects (`1`). -/
 @[simp]
-theorem npTest_of_rnDeriv_eq_zero {t η : ℝ} {x : X}
+theorem npTest_of_toReal_rnDeriv_eq_zero {t η : ℝ} {x : X}
     (h : (P.rnDeriv (P + Q) x).toReal = 0) : npTest P Q t η x = 1 := by
   simp [npTest_apply, h]
 
+/-- Where the likelihood ratio strictly exceeds `t⁻¹`, `npTest` rejects (`1`). -/
 @[simp]
-theorem npTest_of_lt {t η : ℝ} {x : X} (hp : (P.rnDeriv (P + Q) x).toReal ≠ 0)
-    (h : t⁻¹ < npLikelihoodRatio P Q x) : npTest P Q t η x = 1 := by
-  simp [npTest_apply, hp, h]
+theorem npTest_of_lt {t η : ℝ} {x : X} (h : t⁻¹ < npLikelihoodRatio P Q x) :
+    npTest P Q t η x = 1 := by
+  by_cases hp : (P.rnDeriv (P + Q) x).toReal = 0
+  · exact npTest_of_toReal_rnDeriv_eq_zero P Q hp
+  · simp [npTest_apply, hp, thresholdTest_of_lt h]
 
+/-- On the boundary `npLikelihoodRatio P Q x = t⁻¹` with positive denominator, `npTest`
+randomizes with weight `η`. -/
 @[simp]
 theorem npTest_of_eq {t η : ℝ} {x : X} (hp : (P.rnDeriv (P + Q) x).toReal ≠ 0)
     (h : npLikelihoodRatio P Q x = t⁻¹) : npTest P Q t η x = η := by
-  simp [npTest_apply, hp, h]
+  simp [npTest_apply, hp, thresholdTest_of_eq h]
 
+/-- Below the threshold `npLikelihoodRatio P Q x < t⁻¹` with positive denominator, `npTest`
+accepts (`0`). -/
 @[simp]
 theorem npTest_of_gt {t η : ℝ} {x : X} (hp : (P.rnDeriv (P + Q) x).toReal ≠ 0)
     (h : npLikelihoodRatio P Q x < t⁻¹) : npTest P Q t η x = 0 := by
-  simp [npTest_apply, hp, h.not_gt, h.ne]
+  simp [npTest_apply, hp, thresholdTest_of_gt h]
 
+private lemma npTest_eq_ratioThresholdTest (t η : ℝ) :
+    npTest P Q t η = ratioThresholdTest
+      (fun x ↦ (P.rnDeriv (P + Q) x).toReal)
+      (fun x ↦ (Q.rnDeriv (P + Q) x).toReal) t⁻¹ η := by
+  have hlr : npLikelihoodRatio P Q =
+      fun x ↦ (Q.rnDeriv (P + Q) x).toReal / (P.rnDeriv (P + Q) x).toReal :=
+    funext (npLikelihoodRatio_apply P Q)
+  funext x
+  simp [npTest_apply, ratioThresholdTest, hlr]
+
+/-- Where `(P.rnDeriv (P + Q) x).toReal < t * (Q.rnDeriv (P + Q) x).toReal`, `npTest` rejects
+(`1`). -/
+@[simp]
+theorem npTest_of_toReal_rnDeriv_lt_mul {t η : ℝ} {x : X}
+    (h : (P.rnDeriv (P + Q) x).toReal < t * (Q.rnDeriv (P + Q) x).toReal) :
+    npTest P Q t η x = 1 := by
+  have ht : 0 < t := by
+    by_contra! ht0
+    have hmul : t * (Q.rnDeriv (P + Q) x).toReal ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg ht0 ENNReal.toReal_nonneg
+    linarith [ENNReal.toReal_nonneg (a := P.rnDeriv (P + Q) x)]
+  have h' : t⁻¹ * (P.rnDeriv (P + Q) x).toReal < (Q.rnDeriv (P + Q) x).toReal := by
+    rwa [inv_mul_lt_iff₀ ht]
+  rw [npTest_eq_ratioThresholdTest]
+  exact (ratioThresholdTest_threshold
+    (f₀ := fun x ↦ (P.rnDeriv (P + Q) x).toReal)
+    (f₁ := fun x ↦ (Q.rnDeriv (P + Q) x).toReal)
+    t⁻¹ η ENNReal.toReal_nonneg ENNReal.toReal_nonneg).1 h'
+
+/-- For `t > 0`, where `t * (Q.rnDeriv (P + Q) x).toReal < (P.rnDeriv (P + Q) x).toReal`,
+`npTest` accepts (`0`). -/
+@[simp]
+theorem npTest_of_mul_lt_toReal_rnDeriv {t η : ℝ} {x : X} (ht : 0 < t)
+    (h : t * (Q.rnDeriv (P + Q) x).toReal < (P.rnDeriv (P + Q) x).toReal) :
+    npTest P Q t η x = 0 := by
+  have h' : (Q.rnDeriv (P + Q) x).toReal < t⁻¹ * (P.rnDeriv (P + Q) x).toReal := by
+    rwa [lt_inv_mul_iff₀ ht]
+  rw [npTest_eq_ratioThresholdTest]
+  exact (ratioThresholdTest_threshold
+    (f₀ := fun x ↦ (P.rnDeriv (P + Q) x).toReal)
+    (f₁ := fun x ↦ (Q.rnDeriv (P + Q) x).toReal)
+    t⁻¹ η ENNReal.toReal_nonneg ENNReal.toReal_nonneg).2 h'
+
+/-- `npTest P Q t η` is measurable for every `t` and `η`. -/
 @[fun_prop]
 theorem measurable_npTest (t η : ℝ) : Measurable (npTest P Q t η) := by
   simp_rw [funext (npTest_apply P Q t η)]
-  refine Measurable.ite
-    (((P.measurable_rnDeriv (P + Q)).ennreal_toReal) (measurableSet_singleton 0))
-    measurable_const
-    (Measurable.ite ((measurable_npLikelihoodRatio P Q) measurableSet_Ioi) measurable_const
-      (Measurable.ite ((measurable_npLikelihoodRatio P Q) (measurableSet_singleton t⁻¹))
-        measurable_const measurable_const))
+  exact Measurable.ite
+    ((P.measurable_rnDeriv (P + Q)).ennreal_toReal (measurableSet_singleton 0))
+    measurable_const (measurable_thresholdTest (measurable_npLikelihoodRatio P Q) t⁻¹ η)
 
+/-- For `η ∈ [0, 1]`, `npTest P Q t η` takes values in `[0, 1]`. -/
 theorem npTest_mem_Icc {t η : ℝ} (hη : η ∈ Icc (0 : ℝ) 1) (x : X) :
     npTest P Q t η x ∈ Icc (0 : ℝ) 1 := by
-  simp only [npTest_apply]
+  rw [npTest_apply]
   split_ifs
-  exacts [⟨zero_le_one, le_rfl⟩, ⟨zero_le_one, le_rfl⟩, hη, ⟨le_rfl, zero_le_one⟩]
+  · exact ⟨zero_le_one, le_rfl⟩
+  · exact thresholdTest_mem_Icc hη x
 
+/-- For `η ∈ [0, 1]`, `npTest P Q t η` is a statistical test. -/
 theorem isStatisticalTest_npTest {t η : ℝ} (hη : η ∈ Icc (0 : ℝ) 1) :
     IsStatisticalTest (npTest P Q t η) :=
   .mk (measurable_npTest P Q t η) (npTest_mem_Icc P Q hη)
 
-/-- The weighted sum of errors `∫ T dP + t ∫ (1 - T) dQ` for a test `T`. -/
-def npSumError (t : ℝ) (T : X → ℝ) : ℝ := ∫ x, T x ∂P + t * ∫ x, (1 - T x) ∂Q
-
-theorem npSumError_apply (t : ℝ) (T : X → ℝ) :
-    npSumError P Q t T = ∫ x, T x ∂P + t * ∫ x, (1 - T x) ∂Q := (rfl)
-
-@[simp]
-theorem npSumError_const (t c : ℝ) :
-    npSumError P Q t (fun _ ↦ c) = P.real univ * c + t * (Q.real univ * (1 - c)) := by
-  simp [npSumError_apply]
-
-@[simp]
-theorem npSumError_zero (t : ℝ) :
-    npSumError P Q t 0 = t * Q.real univ := by
-  simp [npSumError_apply]
-
-@[simp]
-theorem npSumError_one (t : ℝ) :
-    npSumError P Q t 1 = P.real univ := by
-  simp [npSumError_apply]
-
-private lemma npTest_pointwise_nonneg {t η : ℝ} (ht : 0 < t) {T : X → ℝ}
-    (hT0 : ∀ x, 0 ≤ T x) (hT1 : ∀ x, T x ≤ 1) (x : X) :
-    0 ≤ ((P.rnDeriv (P + Q) x).toReal - t * (Q.rnDeriv (P + Q) x).toReal) *
-      (T x - npTest P Q t η x) := by
-  set p := (P.rnDeriv (P + Q) x).toReal
-  set q := (Q.rnDeriv (P + Q) x).toReal
-  by_cases hp0 : p = 0
-  · have hφ1 : npTest P Q t η x = 1 := npTest_of_rnDeriv_eq_zero P Q hp0
-    have hqnn : 0 ≤ q := ENNReal.toReal_nonneg
-    rw [hp0, hφ1]
-    exact mul_nonneg_of_nonpos_of_nonpos (by linarith [mul_nonneg ht.le hqnn])
-      (sub_nonpos.2 (hT1 x))
-  · have hppos : 0 < p := lt_of_le_of_ne ENNReal.toReal_nonneg (Ne.symm hp0)
-    rcases lt_trichotomy t⁻¹ (npLikelihoodRatio P Q x) with hlt | heq | hgt
-    · have hφ1 : npTest P Q t η x = 1 := npTest_of_lt P Q hp0 hlt
-      have hlt' : p < t * q := by
-        rw [npLikelihoodRatio_apply, inv_eq_one_div, div_lt_div_iff₀ ht hppos] at hlt
-        linarith
-      rw [hφ1]
-      exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 hlt'.le) (sub_nonpos.2 (hT1 x))
-    · have heq' : p = t * q := by
-        have : q / p = t⁻¹ := by simpa [npLikelihoodRatio_apply] using heq.symm
-        field_simp [hppos.ne', ht.ne'] at this
-        linarith
-      simp [heq']
-    · have hφ0 : npTest P Q t η x = 0 := npTest_of_gt P Q hp0 hgt
-      have hgt' : t * q < p := by
-        rw [npLikelihoodRatio_apply, inv_eq_one_div, div_lt_div_iff₀ hppos ht] at hgt
-        linarith
-      rw [hφ0]
-      exact mul_nonneg (sub_nonneg.2 hgt'.le) (sub_nonneg.2 (hT0 x))
-
 /-- **The Neyman–Pearson lemma (sum-of-errors form).** For finite measures `P` and `Q`, `t > 0`,
-and `η ∈ [0, 1]`, the test `npTest P Q t η` minimizes `npSumError P Q t` over all measurable
-`[0, 1]`-valued tests. -/
+and `η ∈ [0, 1]`, the test `npTest P Q t η` minimizes `npSumError P Q t` over
+`{T | IsStatisticalTest T}`. -/
 theorem neyman_pearson [IsFiniteMeasure P] [IsFiniteMeasure Q] (t η : ℝ) (ht : 0 < t)
     (hη : η ∈ Icc (0 : ℝ) 1) :
-    IsMinOn (npSumError P Q t)
-      {T : X → ℝ | Measurable T ∧ (∀ x, 0 ≤ T x) ∧ ∀ x, T x ≤ 1} (npTest P Q t η) := by
+    IsMinOn (npSumError P Q t) {T : X → ℝ | IsStatisticalTest T} (npTest P Q t η) := by
+  rw [isMinOn_iff]
   intro T hT
-  have hT_test : IsStatisticalTest T := .mk hT.1 fun x ↦ ⟨hT.2.1 x, hT.2.2 x⟩
   have hφ_test : IsStatisticalTest (npTest P Q t η) := isStatisticalTest_npTest P Q hη
   let μ := P + Q
   let p : X → ℝ := fun x ↦ (P.rnDeriv μ x).toReal
@@ -414,47 +435,36 @@ theorem neyman_pearson [IsFiniteMeasure P] [IsFiniteMeasure Q] (t η : ℝ) (ht 
     hasDensity_toReal_rnDeriv (Measure.absolutelyContinuous_of_le (Measure.le_add_right le_rfl))
   have hq_dens : HasDensity Q μ q :=
     hasDensity_toReal_rnDeriv (Measure.absolutelyContinuous_of_le (Measure.le_add_left le_rfl))
-  have hp_int (g : X → ℝ) (hg : IsStatisticalTest g) : Integrable (fun x ↦ p x * g x) μ := by
-    simpa [mul_comm] using hg.integrable_mul hp_dens.integrable
-  have hq_int (g : X → ℝ) (hg : IsStatisticalTest g) :
-      Integrable (fun x ↦ q x * (1 - g x)) μ := by
-    simpa [mul_comm] using hg.one_sub.integrable_mul hq_dens.integrable
-  have hrew (x : X) :
-      (p x - t * q x) * (T x - npTest P Q t η x) =
-        (p x * T x - p x * npTest P Q t η x) +
-          t * (q x * (1 - T x) - q x * (1 - npTest P Q t η x)) := by
+  have hscore_int : Integrable (fun x ↦ t * q x - p x) μ :=
+    (hq_dens.integrable.const_mul t).sub hp_dens.integrable
+  have hsum_eq {g : X → ℝ} (hg : IsStatisticalTest g) :
+      npSumError P Q t g = t * Q.real univ - ∫ x, g x * (t * q x - p x) ∂μ := by
+    have hgp : Integrable (fun x ↦ g x * p x) μ := hg.integrable_mul hp_dens.integrable
+    have hgq : Integrable (fun x ↦ g x * (t * q x)) μ :=
+      hg.integrable_mul (hq_dens.integrable.const_mul t)
+    have hmul : ∫ x, g x * (t * q x - p x) ∂μ =
+        t * ∫ x, g x ∂Q - ∫ x, g x ∂P := by
+      simp_rw [mul_sub]
+      rw [integral_sub hgq hgp, ← hasDensity_integral_mul_eq hp_dens]
+      have hqmul : ∫ x, g x * (t * q x) ∂μ = t * ∫ x, g x ∂Q := by
+        have heq : (fun x ↦ g x * (t * q x)) = fun x ↦ t * (g x * q x) := funext fun x ↦ by ring
+        rw [heq, integral_const_mul, ← hasDensity_integral_mul_eq hq_dens]
+      rw [hqmul]
+    have hQone : ∫ x, (1 - g x) ∂Q = Q.real univ - ∫ x, g x ∂Q := by
+      rw [integral_sub (integrable_const 1) (hg.integrable Q), integral_const, smul_eq_mul,
+        mul_one]
+    rw [npSumError_apply, hQone, hmul]
     ring
-  have hdiff :
-      npSumError P Q t T - npSumError P Q t (npTest P Q t η) =
-        ∫ x, (p x - t * q x) * (T x - npTest P Q t η x) ∂μ := by
-    have hsubp : ∫ x, p x * T x ∂μ - ∫ x, p x * npTest P Q t η x ∂μ =
-        ∫ x, (p x * T x - p x * npTest P Q t η x) ∂μ :=
-      (integral_sub (hp_int T hT_test) (hp_int _ hφ_test)).symm
-    have hsubq : t * (∫ x, q x * (1 - T x) ∂μ - ∫ x, q x * (1 - npTest P Q t η x) ∂μ) =
-        ∫ x, t * (q x * (1 - T x) - q x * (1 - npTest P Q t η x)) ∂μ := by
-      rw [← integral_sub (hq_int T hT_test) (hq_int _ hφ_test), ← integral_const_mul]
-    have hsum : ∫ x, (p x * T x - p x * npTest P Q t η x) ∂μ +
-          ∫ x, t * (q x * (1 - T x) - q x * (1 - npTest P Q t η x)) ∂μ =
-        ∫ x, (p x - t * q x) * (T x - npTest P Q t η x) ∂μ := by
-      rw [← integral_add (f := fun x ↦ p x * T x - p x * npTest P Q t η x)
-          (g := fun x ↦ t * (q x * (1 - T x) - q x * (1 - npTest P Q t η x)))
-          ((hp_int T hT_test).sub (hp_int _ hφ_test))
-          (((hq_int T hT_test).sub (hq_int _ hφ_test)).const_mul t)]
-      exact integral_congr_ae (ae_of_all _ fun x ↦ (hrew x).symm)
-    rw [npSumError_apply, npSumError_apply, hp_dens.integral_eq, hp_dens.integral_eq,
-      hq_dens.integral_eq, hq_dens.integral_eq]
-    simp only [smul_eq_mul]
-    linarith
-  have hpos_int : 0 ≤ ∫ x, (p x - t * q x) * (T x - npTest P Q t η x) ∂μ :=
-    integral_nonneg (npTest_pointwise_nonneg P Q ht hT.2.1 hT.2.2)
-  exact sub_nonneg.1 (hdiff ▸ hpos_int)
-
-/-- Convenient form of `TauCeti.NeymanPearson.neyman_pearson` for
-`TauCeti.IsStatisticalTest`. -/
-theorem npSumError_le_of_isStatisticalTest [IsFiniteMeasure P] [IsFiniteMeasure Q] {t η : ℝ}
-    (ht : 0 < t) (hη : η ∈ Icc (0 : ℝ) 1) {T : X → ℝ} (hT : IsStatisticalTest T) :
-    npSumError P Q t (npTest P Q t η) ≤ npSumError P Q t T :=
-  neyman_pearson P Q t η ht hη ⟨hT.measurable, hT.nonneg, hT.le_one⟩
+  have hle : ∫ x, T x * (t * q x - p x) ∂μ ≤ ∫ x, npTest P Q t η x * (t * q x - p x) ∂μ := by
+    refine integral_le_of_generalized_neyman_pearson μ (fun x ↦ t * q x - p x)
+      Empty.elim Empty.elim hscore_int (fun i ↦ i.elim) (npTest P Q t η) T hφ_test hT ?_ ?_
+    · refine ae_of_all _ fun x ↦ ?_
+      simp only [Finset.univ_eq_empty, Finset.sum_empty, sub_pos, sub_neg]
+      exact ⟨fun h ↦ npTest_of_toReal_rnDeriv_lt_mul P Q h,
+        fun h ↦ npTest_of_mul_lt_toReal_rnDeriv P Q ht h⟩
+    · simp
+  rw [hsum_eq hφ_test, hsum_eq hT]
+  exact sub_le_sub_left hle _
 
 end NeymanPearson
 
