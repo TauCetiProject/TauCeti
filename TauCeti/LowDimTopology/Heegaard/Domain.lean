@@ -13,6 +13,8 @@ public import TauCeti.GroupTheory.Perm.Basic
 public import TauCeti.LowDimTopology.Heegaard.Generator
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum.Basic
 import Mathlib.Tactic.Ring
 
 /-!
@@ -153,21 +155,26 @@ theorem IsCrossingCompatible.corner_sum_eq
       D (bLeft (bNext.symm b₀)) + D (bRight (bNext.symm b₀)) + (D (bLeft b₀) + D (bRight b₀)) := by
   rcases h with ⟨h₁, h₂, h₃, h₄⟩ | ⟨h₁, h₂, h₃, h₄⟩ <;> rw [h₁, h₂, h₃, h₄] <;> abel
 
-/-- At a compatible crossing which is not a corner of the `a`-part of `∂D`, that is, where this
-part has the same coefficient on the two arcs of `a`, the sum of the multiplicities of `D` at the
-four corners is twice the sum of the coefficients of the `a`- and `b`-parts of `∂D` on the arcs
-starting there, modulo four. -/
-theorem IsCrossingCompatible.four_dvd_cornerSum_sub
-    (h : IsCrossingCompatible aNext aLeft aRight bNext bLeft bRight a₀ b₀) (D : R → ℤ)
+/-- At a compatible crossing, the sum of the multiplicities of `D` at the four corners is twice the
+sum of the coefficients of the `a`- and `b`-parts of `∂D` on the arcs starting there, modulo four,
+after weighting by `1 - u - v` for `u` and `v` in `{0, 1}` whose difference `v - u` is the jump of
+the `a`-part of `∂D` across the crossing. Where `u = v` the crossing is not a corner of the
+`a`-part, and where `u ≠ v` the weight vanishes. -/
+theorem IsCrossingCompatible.four_dvd_mul_cornerSum_sub
+    (h : IsCrossingCompatible aNext aLeft aRight bNext bLeft bRight a₀ b₀) (D : R → ℤ) {u v : ℤ}
+    (hu : u = 0 ∨ u = 1) (hv : v = 0 ∨ v = 1)
     (ha : D (aLeft (aNext.symm a₀)) - D (aRight (aNext.symm a₀)) - (D (aLeft a₀) - D (aRight a₀)) =
-      0) :
-    (4 : ℤ) ∣ D (aLeft (aNext.symm a₀)) + D (aRight (aNext.symm a₀)) + D (aLeft a₀) +
-        D (aRight a₀) - 2 * (D (aLeft a₀) - D (aRight a₀) + (D (bLeft b₀) - D (bRight b₀))) := by
+      v - u) :
+    (4 : ℤ) ∣ (1 - u - v) * (D (aLeft (aNext.symm a₀)) + D (aRight (aNext.symm a₀)) +
+        D (aLeft a₀) + D (aRight a₀)) -
+      2 * ((1 - u - v) * (D (aLeft a₀) - D (aRight a₀) + (D (bLeft b₀) - D (bRight b₀)))) := by
+  have huv : (1 - u - v) * (v - u) = 0 := by
+    rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;> norm_num
   rcases h with ⟨h₁, -, h₃, -⟩ | ⟨-, h₂, -, h₄⟩
   · rw [← h₁, ← h₃]
-    omega
+    exact ⟨(1 - u - v) * D (aRight a₀), by linear_combination -(1 - u - v) * ha - huv⟩
   · rw [← h₂, ← h₄]
-    omega
+    exact ⟨(1 - u - v) * D (aRight (aNext.symm a₀)), by linear_combination (1 - u - v) * ha + huv⟩
 
 /-- At a compatible crossing, the local intersection number of the `a`-part of `∂D` with the
 `b`-part of `∂E` cancels that of the `b`-part of `∂E` with the `a`-part of `∂D`. Each is the sum of

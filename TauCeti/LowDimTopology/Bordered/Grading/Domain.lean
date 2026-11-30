@@ -13,6 +13,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Data.Int.MulPred
 
 /-!
 # The grading of domains in bordered Heegaard diagrams
@@ -614,26 +615,13 @@ private theorem IsDomainBetween.four_dvd_sum_sub (hD : H.IsDomainBetween x y D) 
             D (H.alphaRight (.inl p))) -
       2 * ∑ p, (1 - H.generatorChain x p - H.generatorChain y p) *
         (H.alphaBoundary D (.inl p) + H.betaBoundary D p) := by
-  classical
-  have hg (z : H.Generator) (p : Point) :
-      H.generatorChain z p = 0 ∨ H.generatorChain z p = 1 := by
-    rw [H.generatorChain_apply]
-    split_ifs <;> simp
   rw [mul_sum, ← sum_sub_distrib]
   refine dvd_sum fun p _ => ?_
   have hc := (isDomainBetween_iff.mp hD).1 p
-  -- Where exactly one of `x` and `y` passes through `p` the weight is zero; elsewhere `p` is not
-  -- a corner of `∂D ∩ α`.
-  have hdvd (hp : H.alphaArcBoundary (H.alphaBoundary D) (.inl p) = 0) :=
-    (H.crossingCompatible p).four_dvd_cornerSum_sub D (by simpa using hp)
+  simp only [alphaArcBoundary_apply, alphaBoundary_apply] at hc
   simp only [alphaBoundary_apply, betaBoundary_apply]
-  rcases hg x p with hx | hx <;> rcases hg y p with hy | hy <;> rw [hx, hy] at hc ⊢
-  · obtain ⟨k, hk⟩ := hdvd (by rw [hc]; simp)
-    exact ⟨k, by linear_combination hk⟩
-  · exact ⟨0, by ring⟩
-  · exact ⟨0, by ring⟩
-  · obtain ⟨k, hk⟩ := hdvd (by rw [hc]; simp)
-    exact ⟨-k, by linear_combination -hk⟩
+  exact (H.crossingCompatible p).four_dvd_mul_cornerSum_sub D
+    (H.generatorChain_eq_zero_or_eq_one x p) (H.generatorChain_eq_zero_or_eq_one y p) hc
 
 /-- **Summation by parts along the `α`-curves of a bordered diagram.** For a domain `D` from `x`
 to `y`, the boundary of `∂D ∩ α` is `y - x` at the intersection points and minus the border class
@@ -699,10 +687,8 @@ private theorem IsDomainBetween.four_dvd_two_mul_sum_add_sum_sub (hD : H.IsDomai
       (congrFun (isDomainBetween_iff.mp hD).2 q)] at h
     simp only [Pi.sub_apply, sum_sub_distrib] at h ⊢
     linarith
-  obtain ⟨s, hs⟩ : Even (∑ p, (H.generatorChain y p - H.generatorChain x p) ^ 2) := by
-    have := Finset.even_sum _ fun p (_ : p ∈ univ) =>
-      Int.even_mul_pred_self (H.generatorChain y p - H.generatorChain x p)
-    simpa [mul_sub, sq, sum_sub_distrib, hsum] using this
+  obtain ⟨s, hs⟩ := (Int.even_sum_sq_iff univ fun p =>
+    H.generatorChain y p - H.generatorChain x p).2 (by simp [hsum])
   obtain ⟨t, ht⟩ := H.even_sum_arcEnd_inr_sub_sq D
   -- The corner sums along `α` and along `β`, and the sums over the boundary points split over the
   -- two ends of the arcs.
@@ -752,8 +738,7 @@ theorem IsDomainBetween.domainGrading_mem_gPrime (χ : Region → ℤ) (hD : H.I
   linarith
 
 /-- **The periodic gradings lie in `G'(n)`.** The gradings `P(x)` of the periodic domains at a
-generator `x` form a subgroup of `G'(n)`, so the grading sets of the bordered invariants are sets
-of cosets in `G'(n)`. -/
+generator `x` form a subgroup of `G'(n)`. -/
 theorem periodicGradings_le_gPrime (χ : Region → ℤ) (x : H.Generator) :
     H.periodicGradings χ x ≤ StrandGradingGroup.gPrime := by
   rintro _ ⟨P, rfl⟩

@@ -14,6 +14,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Data.Int.MulPred
 
 /-!
 # The combinatorial Maslov index of a domain
@@ -691,27 +692,13 @@ private theorem IsDomainBetween.four_dvd_sum_sub (hD : H.IsDomainBetween x y D) 
           D (H.alphaLeft p) + D (H.alphaRight p)) -
       2 * ∑ p, (1 - H.generatorChain x p - H.generatorChain y p) *
         (H.alphaBoundary D p + H.betaBoundary D p) := by
-  classical
-  have hg (g : H.Generator) (p : Point) :
-      H.generatorChain g p = 0 ∨ H.generatorChain g p = 1 := by
-    rw [H.generatorChain_apply]
-    split_ifs <;> simp
   rw [mul_sum, ← sum_sub_distrib]
   refine dvd_sum fun p _ => ?_
   have hc := congrFun (isDomainBetween_iff.mp hD).1 p
-  simp only [Pi.sub_apply] at hc
-  -- Where exactly one of `x` and `y` passes through `p` the weight is zero; elsewhere `p` is not
-  -- a corner of `∂D ∩ α`.
-  have hdvd (hp : H.alphaArcBoundary (H.alphaBoundary D) p = 0) :=
-    (H.crossingCompatible p).four_dvd_cornerSum_sub D (by simpa using hp)
+  simp only [Pi.sub_apply, alphaArcBoundary_apply, alphaBoundary_apply] at hc
   simp only [alphaBoundary_apply, betaBoundary_apply]
-  rcases hg x p with hx | hx <;> rcases hg y p with hy | hy <;> rw [hx, hy] at hc ⊢
-  · obtain ⟨k, hk⟩ := hdvd (by rw [hc]; simp)
-    exact ⟨k, by linear_combination hk⟩
-  · exact ⟨0, by ring⟩
-  · exact ⟨0, by ring⟩
-  · obtain ⟨k, hk⟩ := hdvd (by rw [hc]; simp)
-    exact ⟨-k, by linear_combination -hk⟩
+  exact (H.crossingCompatible p).four_dvd_mul_cornerSum_sub D
+    (H.generatorChain_eq_zero_or_eq_one x p) (H.generatorChain_eq_zero_or_eq_one y p) hc
 
 /-- For a domain `D` from `x` to `y`, the sum of the coefficients of `∂D ∩ α` and `∂D ∩ β` on
 the arcs starting at the points outside `x` and `y`, minus that at their common points, is even. -/
@@ -732,9 +719,7 @@ private theorem IsDomainBetween.even_sum_mul_boundary (hD : H.IsDomainBetween x 
   have hsum : ∑ p, c p = 0 := by
     simp only [hc_def, ← hα, alphaArcBoundary_apply]
     exact H.alphaNext.sum_comp_symm_sub_eq_zero A
-  obtain ⟨s, hs⟩ : Even (∑ p, c p ^ 2) := by
-    have := Finset.even_sum _ fun p (_ : p ∈ univ) => Int.even_mul_pred_self (c p)
-    simpa [mul_sub, sq, sum_sub_distrib, hsum] using this
+  obtain ⟨s, hs⟩ := (Int.even_sum_sq_iff univ c).2 (by simp [hsum])
   obtain ⟨r, hr⟩ : Even (∑ p, (A p + B p)) := H.even_sum_alphaBoundary_add_betaBoundary D
   have e : ∑ p, (1 - H.generatorChain x p - H.generatorChain y p) * (A p + B p) =
       ∑ p, (A p + B p) - ∑ p, c p * A p + ∑ p, c p * B p -
