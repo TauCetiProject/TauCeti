@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.StarAlgebra.GNS.Bounded
+import TauCeti.Algebra.Star.Subalgebra
 
 /-!
 # Bounded GNS operators of star projections
@@ -137,9 +138,7 @@ theorem boundedSubalgebra_eq_top_of_adjoin_isStarProjection (φ : StarPositiveFu
     {s : Set A} (hs : Algebra.adjoin ℂ s = ⊤) (hp : ∀ p ∈ s, IsStarProjection p) :
     φ.boundedSubalgebra = ⊤ :=
   φ.boundedSubalgebra_eq_top_of_adjoin_eq_top
-    (StarSubalgebra.toSubalgebra_injective <| by
-      rw [StarAlgebra.adjoin_toSubalgebra, StarSubalgebra.top_toSubalgebra, eq_top_iff, ← hs]
-      exact Algebra.adjoin_mono Set.subset_union_left)
+    (StarAlgebra.adjoin_eq_top_of_algebra_adjoin_eq_top hs)
     fun p hp' => φ.continuous_leftMul_of_isStarProjection (hp p hp')
 
 /-- If `A` is generated as a `ℂ`-algebra by star projections, left multiplication on `φ.GNS` is

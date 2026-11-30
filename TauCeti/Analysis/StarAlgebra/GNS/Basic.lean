@@ -422,6 +422,18 @@ end NonUnital
 
 namespace StarPositiveFunctional
 
+section Ring
+
+variable {A : Type*} [Ring A] [Module ℂ A] [StarRing A] [StarModule ℂ A]
+  [IsScalarTower ℂ A A] (φ : StarPositiveFunctional A)
+
+/-- Left multiplication by `1` acts as the identity on the algebraic GNS space. -/
+@[simp]
+theorem leftMul_one : φ.leftMul (1 : A) = LinearMap.id :=
+  φ.classMap_ext fun b => by simp
+
+end Ring
+
 variable {A : Type*} [Ring A] [Algebra ℂ A] [StarRing A] [StarModule ℂ A]
   (φ : StarPositiveFunctional A)
 

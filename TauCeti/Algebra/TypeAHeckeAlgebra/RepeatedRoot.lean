@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Star.SelfAdjoint
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Infinite
+import TauCeti.Algebra.Star.Basic
 
 /-!
 # Proper-star collapse at the repeated-root parameter `q + q⁻¹ = 0`
@@ -47,11 +48,9 @@ theorem map_T_eq_algebraMap_of_isStarNormal (hq : (q : R) + ↑q⁻¹ = 0) (φ :
     φ (T q i) = algebraMap R A (q : R) := by
   have hd_sq : (φ (T q i) - algebraMap R A (q : R)) ^ 2 = 0 := by
     rw [← AlgHomClass.commutes φ, ← map_sub, ← map_pow, T_sub_algebraMap_sq_eq_zero hq i, map_zero]
-  have hcomm_star (a : A) : Commute a (star (algebraMap R A (q : R))) :=
-    (Algebra.commute_algebraMap_right (q : R) (star a)).star_right
-  have : IsStarNormal (algebraMap R A (q : R)) := ⟨(hcomm_star _).symm⟩
   have hd_norm : IsStarNormal (φ (T q i) - algebraMap R A (q : R)) :=
-    (hcomm_star _).isStarNormal_sub
+    letI := hφ
+    IsStarNormal.sub_algebraMap (q : R)
   exact sub_eq_zero.mp (hd_norm.eq_zero_of_isNilpotent ⟨2, hd_sq⟩)
 
 /-- **Representations by normal generators at `q + q⁻¹ = 0` factor through `indexCharacter`.** -/

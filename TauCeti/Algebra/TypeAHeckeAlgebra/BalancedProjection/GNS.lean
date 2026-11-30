@@ -73,6 +73,11 @@ def gnsRepresentation :
     BalancedProjectionAlgebra ℂ τ →⋆ₐ[ℂ] (φ.HilbertGNS →L[ℂ] φ.HilbertGNS) :=
   φ.boundedRepresentation (continuous_leftMul φ)
 
+/-- `gnsRepresentation φ` is the bounded GNS representation `φ.boundedRepresentation`. -/
+theorem gnsRepresentation_def :
+    gnsRepresentation φ = φ.boundedRepresentation (continuous_leftMul φ) := by
+  rw [gnsRepresentation]
+
 /-- `gnsRepresentation` acts on GNS classes by left multiplication. -/
 @[simp]
 theorem gnsRepresentation_hilbertClassMap (x y : BalancedProjectionAlgebra ℂ τ) :

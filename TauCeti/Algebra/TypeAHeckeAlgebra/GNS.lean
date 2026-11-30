@@ -79,6 +79,11 @@ def gnsRepresentation :
     InfiniteTypeAHeckeAlgebra ℂ q →⋆ₐ[ℂ] (φ.HilbertGNS →L[ℂ] φ.HilbertGNS) :=
   φ.boundedRepresentation (continuous_leftMul φ)
 
+/-- `gnsRepresentation φ` is the bounded GNS representation `φ.boundedRepresentation`. -/
+theorem gnsRepresentation_def :
+    gnsRepresentation φ = φ.boundedRepresentation (continuous_leftMul φ) := by
+  rw [gnsRepresentation]
+
 /-- `gnsRepresentation` acts on GNS classes by left multiplication. -/
 @[simp]
 theorem gnsRepresentation_hilbertClassMap (x y : InfiniteTypeAHeckeAlgebra ℂ q) :
@@ -121,12 +126,6 @@ namespace UnitCircle
 
 variable {q : ℂˣ} [hq : Fact ((q : ℂ) ∈ unitary ℂ)]
 
-private theorem starAdjoin_range_T :
-    StarAlgebra.adjoin ℂ (Set.range (T (R := ℂ) q)) = ⊤ :=
-  StarSubalgebra.toSubalgebra_eq_top.mp <| eq_top_iff.mpr <| by
-    rw [← adjoin_range_T (R := ℂ) (q := q)]
-    exact Algebra.adjoin_le fun _ hx ↦ StarAlgebra.subset_adjoin ℂ _ hx
-
 section Functional
 
 variable (φ : StarPositiveFunctional (InfiniteTypeAHeckeAlgebra ℂ q))
@@ -155,6 +154,11 @@ fiber) on `φ.HilbertGNS`. -/
 def gnsRepresentation :
     InfiniteTypeAHeckeAlgebra ℂ q →⋆ₐ[ℂ] (φ.HilbertGNS →L[ℂ] φ.HilbertGNS) :=
   φ.boundedRepresentation (continuous_leftMul φ)
+
+/-- `gnsRepresentation φ` is the bounded GNS representation `φ.boundedRepresentation`. -/
+theorem gnsRepresentation_def :
+    gnsRepresentation φ = φ.boundedRepresentation (continuous_leftMul φ) := by
+  rw [gnsRepresentation]
 
 /-- `gnsRepresentation` acts on GNS classes by left multiplication. -/
 @[simp]

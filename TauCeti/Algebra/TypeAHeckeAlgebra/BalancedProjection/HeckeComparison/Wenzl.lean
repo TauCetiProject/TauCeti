@@ -181,6 +181,20 @@ theorem signCharacter_wenzlHeckeEquiv (w : BalancedProjectionAlgebra R τ) :
   rw [wenzlHeckeEquiv_apply, InfiniteTypeAHeckeAlgebra.signCharacter_complementEquiv,
     indexCharacter_heckeEquiv]
 
+/-- Under the inverse of Wenzl's isomorphism `wenzlHeckeEquiv`, the scalar character `e i ↦ 0`
+corresponds to the index character `T i ↦ q`. -/
+@[simp]
+theorem character_zero_wenzlHeckeEquiv_symm (x : InfiniteTypeAHeckeAlgebra R q) :
+    character 0 .zero ((wenzlHeckeEquiv q hτ).symm x) = indexCharacter R q x := by
+  simpa using (indexCharacter_wenzlHeckeEquiv hτ ((wenzlHeckeEquiv q hτ).symm x)).symm
+
+/-- Under the inverse of Wenzl's isomorphism `wenzlHeckeEquiv`, the scalar character `e i ↦ 1`
+corresponds to the sign character `T i ↦ -q⁻¹`. -/
+@[simp]
+theorem character_one_wenzlHeckeEquiv_symm (x : InfiniteTypeAHeckeAlgebra R q) :
+    character 1 .one ((wenzlHeckeEquiv q hτ).symm x) = signCharacter R q x := by
+  simpa using (signCharacter_wenzlHeckeEquiv hτ ((wenzlHeckeEquiv q hτ).symm x)).symm
+
 end BalancedProjectionAlgebra
 
 end TauCeti

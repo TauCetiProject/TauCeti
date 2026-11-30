@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.Subalgebra
 public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Complement
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Algebra.Star.Subalgebra
 
 /-!
 # The unit-circle involution on the infinite type-A Hecke algebra
@@ -159,6 +160,11 @@ theorem braidHom_mem_unitary {n : ℕ} (b : BraidGroup n) :
 theorem star_braidHom {n : ℕ} (b : BraidGroup n) :
     star (braidHom R q n b : InfiniteTypeAHeckeAlgebra R q) = ↑(braidHom R q n b)⁻¹ :=
   Units.mem_unitary_iff_star_eq_inv.1 (braidHom_mem_unitary b)
+
+/-- The generators `T q i` generate `InfiniteTypeAHeckeAlgebra R q` as a `⋆`-algebra over `R`. -/
+theorem starAdjoin_range_T :
+    StarAlgebra.adjoin R (Set.range (T (R := R) q)) = ⊤ :=
+  StarAlgebra.adjoin_eq_top_of_algebra_adjoin_eq_top (adjoin_range_T (R := R) (q := q))
 
 section UniversalProperty
 
