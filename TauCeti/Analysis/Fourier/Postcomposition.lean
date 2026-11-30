@@ -9,9 +9,10 @@ public import TauCeti.Analysis.Fourier.L2Multiplier
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 public import TauCeti.MeasureTheory.Function.Lp.Star
-import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.MeasureTheory.Function.Lp.Multiplication
 
 /-!
 # The Fourier transform on `L²` and maps applied to the values
@@ -20,15 +21,15 @@ Let `E` be a finite-dimensional real inner product space and `F`, `G` complex Hi
 continuous complex-linear map `L : F → G` commutes with the Fourier transform on `L²`,
 `𝓕 (L ∘ f) = L ∘ 𝓕 f`, and with Fourier multipliers, so the Fourier transform of a vector field
 can be computed one component at a time. A conjugate-linear map `L` exchanges the Fourier
-transform and its inverse, `𝓕 (L ∘ f) = L ∘ 𝓕⁻ f`. Since `𝓕⁻ f ξ = 𝓕 f (-ξ)`, it conjugates and
-reflects the symbol of a Fourier multiplier: `T_m (L ∘ f) = L ∘ T_{m'} f` with
-`m'(ξ) = conj (m (-ξ))`.
+transform and its inverse, `𝓕 (L ∘ f) = L ∘ 𝓕⁻ f`. Since `𝓕⁻ f ξ = 𝓕 f (-ξ)`
+(`MeasureTheory.Lp.coeFn_fourierInv`), it conjugates and reflects the symbol of a Fourier
+multiplier: `T_m (L ∘ f) = L ∘ T_{m'} f` with `m'(ξ) = conj (m (-ξ))`.
 
-For `L` the complex conjugation, a multiplier with `m (-ξ) = conj (m ξ)` commutes with
-conjugation, so it maps real functions to real functions. This is how operators defined on
-complex-valued functions, such as the Riesz transforms, act on real functions and fields. Unlike
-the corresponding results for Schwartz functions and tempered distributions, these statements
-allow symbols that are not smooth.
+For `L` a conjugate-linear isometric involution `star` of `F`, such as complex conjugation on `ℂ`,
+a multiplier with `m (-ξ) = conj (m ξ)` commutes with `star`. For `F = ℂ` it therefore maps real
+functions to real functions. This is how operators defined on complex-valued functions, such as
+the Riesz transforms, act on real functions and fields. Unlike the corresponding results for
+Schwartz functions and tempered distributions, these statements allow symbols that are not smooth.
 
 ## Main declarations
 
@@ -38,10 +39,9 @@ allow symbols that are not smooth.
   the complexification of `u`.
 * `MeasureTheory.Lp.fourierMultiplierCLM_compLp`: `T_m (L ∘ f) = L ∘ T_m f` for a linear map `L`.
 * `MeasureTheory.Lp.fourier_conj_compLp`: `𝓕 (L ∘ f) = L ∘ 𝓕⁻ f` for a conjugate-linear map `L`.
-* `MeasureTheory.Lp.coeFn_fourierInv`: `𝓕⁻ f ξ = 𝓕 f (-ξ)` almost everywhere.
 * `MeasureTheory.Lp.fourierMultiplierCLM_conj_compLp`: a conjugate-linear map conjugates and
   reflects the symbol of a multiplier, and `MeasureTheory.Lp.star_fourierMultiplierCLM_apply` is
-  the case of complex conjugation.
+  the case of a conjugate-linear isometric involution `star`.
 -/
 
 public section
@@ -83,12 +83,9 @@ theorem fourierMultiplierCLM_compLp (m : Lp ℂ ∞ (volume : Measure E)) (L : F
     (f : Lp F 2 (volume : Measure E)) :
     fourierMultiplierCLM G m (L.compLp f) = L.compLp (fourierMultiplierCLM F m f) := by
   rw [fourierMultiplierCLM_apply, fourierMultiplierCLM_apply, fourier_compLp, ← fourierInv_compLp]
-  congr 1
-  apply Lp.ext
-  filter_upwards [coeFn_lpSMul (r := 2) m (L.compLp (𝓕 f)), L.coeFn_compLp (𝓕 f),
-    L.coeFn_compLp (m • 𝓕 f : Lp F 2 (volume : Measure E)), coeFn_lpSMul (r := 2) m (𝓕 f)]
-    with ξ h₁ h₂ h₃ h₄
-  rw [h₁, h₃, Pi.smul_apply', h₂, h₄, Pi.smul_apply', map_smul]
+  have h := L.compLpL_multiplicationOperator m (𝓕 f)
+  rw [multiplicationOperator_apply, multiplicationOperator_apply] at h
+  exact congrArg 𝓕⁻ h.symm
 
 /-- **Components of the Fourier transform of a real field.** Let `u` be a square integrable field
 with values in a real Hilbert space `X`. The Fourier transform of its component `⟪v, u⟫` along
@@ -130,27 +127,6 @@ theorem fourierInv_conj_compLp (L : F →L⋆[ℂ] G) (f : Lp F 2 (volume : Meas
   rw [fourierInv_fourier_eq] at h
   rw [← h, fourierInv_fourier_eq]
 
-/-- The inverse Fourier transform on `L²` is the reflection of the Fourier transform:
-`𝓕⁻ f ξ = 𝓕 f (-ξ)` for almost every `ξ`. -/
-theorem coeFn_fourierInv (f : Lp F 2 (volume : Measure E)) :
-    (𝓕⁻ f : Lp F 2 (volume : Measure E)) =ᵐ[volume] fun ξ ↦ 𝓕 f (-ξ) := by
-  have hneg := (Lp.memLp (𝓕 f)).comp_measurePreserving (Measure.measurePreserving_neg volume)
-  refine ae_eq_of_toTemperedDistribution_apply_eq _ (hneg.locallyIntegrable (by norm_num))
-    fun φ ↦ ?_
-  -- Reflecting the test function turns its inverse Fourier transform into its Fourier transform.
-  set ψ : 𝓢(E, ℂ) := SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-    (LinearIsometryEquiv.neg ℝ (E := E)).toContinuousLinearEquiv φ
-  have hψ : 𝓕 ψ = 𝓕⁻ φ := by
-    ext ξ
-    simp [ψ, SchwartzMap.fourierInv_apply_eq_fourier_neg]
-  calc ((𝓕⁻ f : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) φ
-      = ((𝓕 f : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) ψ := by
-        rw [← fourierInv_toTemperedDistribution_eq, TemperedDistribution.fourierInv_apply, ← hψ,
-          ← TemperedDistribution.fourier_apply, fourier_toTemperedDistribution_eq]
-    _ = ∫ ξ, φ ξ • 𝓕 f (-ξ) := by
-        rw [toTemperedDistribution_apply, ← integral_neg_eq_self]
-        simp [ψ, SchwartzMap.compCLMOfContinuousLinearEquiv_apply]
-
 /-- **Conjugation of Fourier multipliers on `L²`.** A conjugate-linear map `L` applied to the
 values conjugates and reflects the symbol of a Fourier multiplier: `T_m (L ∘ f) = L ∘ T_{m'} f`
 for `m'(ξ) = conj (m (-ξ))`. -/
@@ -172,14 +148,17 @@ theorem fourierMultiplierCLM_conj_compLp {m m' : Lp ℂ ∞ (volume : Measure E)
   rw [h₁, Pi.smul_apply', h₂, h₃, h₄, h₅, fourier_fourierMultiplierCLM, h₆, Pi.smul_apply', h₇,
     map_smulₛₗ, Complex.conj_conj, neg_neg]
 
-/-- Complex conjugation conjugates and reflects the symbol of a Fourier multiplier on `L²`:
-`conj (T_m f) = T_{m'} (conj f)` for `m'(ξ) = conj (m (-ξ))`. In particular, if
-`m (-ξ) = conj (m ξ)`, then `T_m` maps real functions to real functions. -/
-theorem star_fourierMultiplierCLM_apply {m m' : Lp ℂ ∞ (volume : Measure E)}
-    (hm : ∀ᵐ ξ, m' ξ = conj (m (-ξ))) (f : Lp ℂ 2 (volume : Measure E)) :
-    star (fourierMultiplierCLM ℂ m f) = fourierMultiplierCLM ℂ m' (star f) := by
+/-- A conjugate-linear isometric involution `star` of the values, such as complex conjugation on
+`ℂ`, conjugates and reflects the symbol of a Fourier multiplier on `L²`:
+`star (T_m f) = T_{m'} (star f)` for `m'(ξ) = conj (m (-ξ))`. In particular, if
+`m (-ξ) = conj (m ξ)`, then `T_m` commutes with `star`, and for `F = ℂ` it maps real functions to
+real functions. -/
+theorem star_fourierMultiplierCLM_apply [StarAddMonoid F] [NormedStarGroup F] [StarModule ℂ F]
+    {m m' : Lp ℂ ∞ (volume : Measure E)} (hm : ∀ᵐ ξ, m' ξ = conj (m (-ξ)))
+    (f : Lp F 2 (volume : Measure E)) :
+    star (fourierMultiplierCLM F m f) = fourierMultiplierCLM F m' (star f) := by
   have h := fourierMultiplierCLM_conj_compLp hm
-    (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap (star f)
+    (starL ℂ : F ≃L⋆[ℂ] F).toContinuousLinearMap (star f)
   rw [starL_compLp, starL_compLp, star_star] at h
   rw [h, star_star]
 

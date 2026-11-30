@@ -28,7 +28,8 @@ The symbol is bounded by `‖v‖` and homogeneous of degree `0`; for `v ≠ 0` 
 the origin. Hence:
 
 * `R_v` is bounded on `L²` with `‖R_v‖ = ‖v‖`, and skew-adjoint: `R_v† = -R_v`.
-* `R_v` commutes with complex conjugation, so it maps real functions to real functions.
+* `R_v` commutes with every conjugate-linear isometric involution of `F`. In particular, for
+  `F = ℂ` it commutes with complex conjugation, so it maps real functions to real functions.
 * `R_v R_w = -T_{m_{v,w}}`, where `T_{m_{v,w}} = ∂_v ∂_w Δ⁻¹` is the Hessian multiplier with
   symbol `⟪ξ, v⟫ ⟪ξ, w⟫ / ‖ξ‖²` (`TauCeti.hessianSymbolLp`). On Schwartz functions this is the
   classical identity `∂_v ∂_w u = -R_v R_w Δu`, through which `Lᵖ` bounds for the Riesz transforms
@@ -47,7 +48,7 @@ identified in `TauCeti.Analysis.Fourier.RieszTransform.Kernel`.
 * `TauCeti.rieszTransform`: the Riesz transform `R_v` on `L²(E, F)`.
 * `TauCeti.norm_rieszTransform`, `TauCeti.adjoint_rieszTransform`: `‖R_v‖ = ‖v‖` and
   `R_v† = -R_v`.
-* `TauCeti.star_rieszTransform_apply`: `conj (R_v f) = R_v (conj f)`.
+* `TauCeti.star_rieszTransform_apply`: `star (R_v f) = R_v (star f)`.
 * `TauCeti.rieszTransform_compL_rieszTransform`: `R_v R_w = -T_{m_{v,w}}`.
 * `TauCeti.sum_rieszTransform_compL_rieszTransform`,
   `TauCeti.sum_norm_rieszTransform_apply_sq`: `∑ⱼ Rⱼ² = -1` and `∑ⱼ ‖Rⱼ f‖² = ‖f‖²`.
@@ -297,11 +298,13 @@ theorem adjoint_rieszTransform (v : E) :
     Lp.fourierMultiplierCLM_smul]
   exact neg_one_smul ℂ _
 
-/-- **The Riesz transform is a real operator**: it commutes with complex conjugation, so it maps
-real functions to real functions. -/
+/-- **The Riesz transform is a real operator**: it commutes with every conjugate-linear isometric
+involution `star` of the values. For `F = ℂ` this is complex conjugation, so the Riesz transform
+maps real functions to real functions. -/
 @[simp]
-theorem star_rieszTransform_apply (v : E) (f : Lp ℂ 2 (volume : Measure E)) :
-    star (rieszTransform ℂ v f) = rieszTransform ℂ v (star f) := by
+theorem star_rieszTransform_apply [StarAddMonoid F] [NormedStarGroup F] [StarModule ℂ F] (v : E)
+    (f : Lp F 2 (volume : Measure E)) :
+    star (rieszTransform F v f) = rieszTransform F v (star f) := by
   refine Lp.star_fourierMultiplierCLM_apply ?_ f
   filter_upwards [coeFn_rieszSymbolLp v, (Measure.measurePreserving_neg
     volume).quasiMeasurePreserving.ae (coeFn_rieszSymbolLp v)] with ξ h₁ h₂

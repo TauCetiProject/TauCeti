@@ -44,27 +44,14 @@ private theorem orthonormal_toLp_ofReal (b : OrthonormalBasis ι ℝ X) :
   rw [complexification_inner_toLp_ofReal, b.inner_eq_ite]
   split_ifs <;> simp
 
-/-- A real orthonormal basis spans the complexification over `ℂ`. -/
-private theorem top_le_span_toLp_ofReal (b : OrthonormalBasis ι ℝ X) :
-    ⊤ ≤ Submodule.span ℂ (Set.range fun i ↦ toLp 2 (Complexification.ofReal (b i))) := by
-  intro z _
-  have hreal (x : X) : complexificationOfRealₗᵢ X x ∈
-      Submodule.span ℂ (Set.range fun i ↦ toLp 2 (Complexification.ofReal (b i))) := by
-    rw [← b.sum_repr x, map_sum]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    rw [map_smul]
-    exact Submodule.smul_of_tower_mem _ _ (Submodule.subset_span ⟨i, by simp⟩)
-  have hz : z = complexificationOfRealₗᵢ X z.ofLp.re +
-      Complex.I • complexificationOfRealₗᵢ X z.ofLp.im := by
-    simp [← toLp_smul, ← toLp_add, Complexification.re_add_I_smul_im]
-  rw [hz]
-  exact add_mem (hreal _) (Submodule.smul_mem _ _ (hreal _))
-
 /-- A real orthonormal basis of `X`, as a complex orthonormal basis of the Hilbert-space
 complexification of `X`. -/
 def complexifyL2 (b : OrthonormalBasis ι ℝ X) :
     OrthonormalBasis ι ℂ (WithLp 2 (Complexification X)) :=
-  .mk b.orthonormal_toLp_ofReal b.top_le_span_toLp_ofReal
+  .mk b.orthonormal_toLp_ofReal <| by
+    have : FiniteDimensional ℝ X := .of_basis b.toBasis
+    exact (b.orthonormal_toLp_ofReal.linearIndependent.span_eq_top_of_card_eq_finrank'
+      (by simp [Module.finrank_eq_card_basis b.toBasis])).ge
 
 @[simp]
 theorem complexifyL2_apply (b : OrthonormalBasis ι ℝ X) (i : ι) :
