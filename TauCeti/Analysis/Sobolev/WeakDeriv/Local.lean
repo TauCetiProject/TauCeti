@@ -237,7 +237,8 @@ private theorem exists_iSup_of_ae_eq {G : Type*} [Zero G] (P : Opens E → (E �
         (fun n ↦ (V (f n)).isOpen.measurableSet) (a := fun n ↦ w (f n))
         (fun k m ↦ ae_eq (mono (h (f k)) (Ω' := V (f k) ⊓ V (f m)) inf_le_left)
           (mono (h (f m)) inf_le_right))
-      exact ⟨w', hcover ▸ iSup (fun n ↦ V (f n)) w' fun n ↦ congr (h (f n)) (hw' n).symm⟩
+      exact ⟨w', hcover ▸ iSup (fun n ↦ V (f n)) w' fun n ↦
+        congr (h (f n)) (Filter.EventuallyEq.symm (hw' n))⟩
     · have hempty : (⨆ i, V i : Opens E) = ⨆ i : Empty, ⊥ := by
         apply SetLike.coe_injective
         simpa [Opens.coe_iSup, not_nonempty_iff_eq_empty.mp hne] using hT.symm
