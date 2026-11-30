@@ -26,6 +26,9 @@ the protected [security audit cursor](security-audit.md). The tool reads fresh r
 refs and repeats the coverage check immediately before publishing. This is a bounded
 source inspection, with the scope and bootstrap limits described in that policy.
 Tag creation is admin-only, and published `v*` tags cannot be changed or deleted.
+Tags made before this requirement keep the coverage they had: `v4.33.0-rc1` to `v4.35.0-rc3`
+name commits at or before the audit's bootstrap snapshot (see [security-audit.md](security-audit.md)),
+and `v4.33.0` and the maintenance release `v4.35.0+patch1` are not on `main`'s history.
 
 ## Which commits to pin
 
@@ -49,8 +52,8 @@ a commit that meets both conditions:
 The security-audit pool in TauCetiWorker pushes the tag, as the security-audit GitHub App,
 when it sees the candidate and again after each cursor advance, re-reading the cursor and `main`
 just before the push. If the audit lags, the tag arrives late but keeps the nightly's date; a nightly the audit has not reached within 30 days is never tagged. The
-nightly is scheduled for 15:25 UTC, 02:25 the next morning in Sydney, so a tag's date is the day
-before the Sydney date. A day with no candidate, or whose candidate is already tagged, gets no tag. Tags are annotated;
+nightly is scheduled for 15:25 UTC, which is the next morning in Australia, so a tag's date is
+the day before the Australian date. A day with no candidate, or whose candidate is already tagged, gets no tag. Tags are annotated;
 the message names the nightly run and the cursor commit it was checked against. A tag is never
 moved or deleted, and each date gets at most one.
 
