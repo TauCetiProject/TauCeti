@@ -492,4 +492,53 @@ theorem hochschildBimoduleCoboundary_two_apply (ψ : (Fin 2 → A) →ₘₗ[R] 
 
 end Coboundary
 
+section Multiderivation
+
+variable {k A : Type*} [CommRing k] [CommRing A] [Algebra k A] {n : ℕ}
+
+/-- A Hochschild cochain of a commutative algebra that satisfies the Leibniz rule in each
+argument has zero coboundary. The two terms from each internal coface telescope against the
+adjacent cofaces. -/
+lemma hochschildBimoduleCoboundary_eq_zero_of_update_mul
+    (ψ : (Fin n → A) →ₘₗ[k] A)
+    (hψ : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
+      ψ (Function.update a i (x * y)) =
+        x * ψ (Function.update a i y) + y * ψ (Function.update a i x)) :
+    hochschildBimoduleCoboundary k A A n ψ = 0 := by
+  ext a
+  rw [zero_apply, hochschildBimoduleCoboundary_apply_eq_add_sum_add]
+  let b (i : Fin (n + 1)) := (-1 : ℤ) ^ (i : ℕ) • (a i * ψ (i.removeNth a))
+  have hinner (j : Fin n) :
+      (-1 : ℤ) ^ ((j : ℕ) + 1) • ψ (Fin.contractNth j.castSucc (· * ·) a) =
+        b j.succ - b j.castSucc := by
+    have hs : j.succ.removeNth a j = a j.castSucc := by
+      rw [Fin.removeNth_apply, Fin.succAbove_succ_self]
+    have hc : Function.update (j.succ.removeNth a) j (a j.succ) = j.castSucc.removeNth a := by
+      funext i
+      rcases lt_trichotomy i j with hi | rfl | hi
+      · rw [Function.update_of_ne hi.ne, Fin.removeNth_apply, Fin.removeNth_apply,
+          Fin.succAbove_succ_of_le _ _ hi.le, Fin.succAbove_castSucc_of_lt _ _ hi]
+      · rw [Function.update_self, Fin.removeNth_apply, Fin.succAbove_castSucc_self]
+      · rw [Function.update_of_ne hi.ne', Fin.removeNth_apply, Fin.removeNth_apply,
+          Fin.succAbove_of_lt_succ _ _ (Fin.succ_lt_succ_iff.mpr hi),
+          Fin.succAbove_castSucc_of_le _ _ hi.le]
+    have hcontract : Fin.contractNth j.castSucc (· * ·) a =
+        Function.update (j.succ.removeNth a) j (a j.castSucc * a j.succ) := by
+      cases n with
+      | zero => exact j.elim0
+      | succ n => exact Fin.contractNth_castSucc_eq_update_removeNth_succ _ j a
+    rw [hcontract, hψ, hc, Function.update_eq_self_iff.2 hs.symm]
+    simp only [b, Fin.val_succ, Fin.val_castSucc, smul_add, sub_eq_add_neg]
+    rw [pow_succ, mul_neg_one, neg_smul, add_comm]
+  simp only [hinner, smul_eq_mul, op_smul_eq_mul, mul_comm (ψ (Fin.init a))]
+  have hfirst : a 0 * ψ (Fin.tail a) = b 0 := by simp [b]
+  have hlast : (-1 : ℤ) ^ (n + 1) • (a (Fin.last n) * ψ (Fin.init a)) = -b (Fin.last n) := by
+    simp [b, pow_succ]
+  rw [hfirst, hlast, Finset.sum_sub_distrib]
+  calc
+    _ = (b 0 + ∑ x : Fin n, b x.succ) - ((∑ x : Fin n, b x.castSucc) + b (Fin.last n)) := by abel
+    _ = 0 := sub_eq_zero.mpr ((Fin.sum_univ_succ b).symm.trans (Fin.sum_univ_castSucc b))
+
+end Multiderivation
+
 end TauCeti
