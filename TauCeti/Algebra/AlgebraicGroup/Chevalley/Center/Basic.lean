@@ -5,36 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Center
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Basic
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Basic
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Normalizer
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 import TauCeti.Algebra.Group.AddChar.Equiv
 import TauCeti.GroupTheory.Subgroup.Centralizer
-import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 import TauCeti.LinearAlgebra.RootSystem.LongestElement
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 
 /-!
-# Normalizer and centralizer of the torus and the centre of a Chevalley group
+# Centre of a Chevalley group
 
 Using the Bruhat decomposition, the opposite-unipotent intersection theorems, and the longest
 Weyl-element action on the positive unipotent subgroup, we determine:
 
-* over any infinite field `K`, the normalizer/centralizer quotient of the actual torus `T(K)` inside
-  `D.extendedElementarySubgroup K`
-  (`ChevalleyDatum.normalizerTorusQuotientMulEquiv : N_E / C_E ≃* W`);
+* over any commutative ring, `U⁺(A) ∩ N(T(A)) ≤ C(T(A))`;
 * over every field `K` (including finite fields such as `𝔽₂`), the full centre of any
   intermediate subgroup `D.elementarySubgroup K ≤ H ≤ D.extendedElementarySubgroup K`, and in
   particular of `D.extendedElementarySubgroup K`, `D.elementarySubgroup K`, and
-  `(t.scChevalleyDatum ht).elementarySubgroup K`.
+  `(t.scChevalleyDatum ht).elementarySubgroup K`, together with the trivial-centre criterion when
+  the coordinate roots span `Fin t.rank → ℤ`.
 
 ## Main definitions
 
-* `ChevalleyDatum.normalizerTorusQuotientMulEquiv`: over any infinite field `K`,
-  `N_{E_D(K)}(T(K)) / C_{E_D(K)}(T(K)) ≃* W`.
 * `ChevalleyDatum.centerEquivOfLe`: over every field `K`, for any intermediate subgroup
   `D.elementarySubgroup K ≤ H ≤ D.extendedElementarySubgroup K` containing the toral centralizer,
   `AddChar (Λ(D) / Q) Kˣ ≃* Subgroup.center H`.
@@ -52,13 +49,6 @@ Weyl-element action on the positive unipotent subgroup, we determine:
 
 * `ChevalleyDatum.positivePoints_inf_normalizer_range_torusPoints_le_centralizer`: over any
   commutative ring, any positive point normalizing `T(A)` centralizes it.
-* `ChevalleyDatum.normalizer_range_torusPoints_subgroupOf_extendedElementarySubgroup` and
-  `ChevalleyDatum.centralizer_range_torusPoints_subgroupOf_extendedElementarySubgroup`:
-  subgroup-inside-`E_D(K)` normalizer and centralizer identifications over infinite fields.
-* `ChevalleyDatum.mem_borelSubgroup_of_mem_extendedElementarySubgroup_of_commute_simpleRoot`,
-  `ChevalleyDatum.mem_range_torusPoints_of_mem_borelSubgroup_of_commute_weylElement`, and
-  `ChevalleyDatum.mem_range_torusPoints_of_mem_extendedElementarySubgroup_of_commute`:
-  commutation with `x_{αᵢ}(1)` and `n_{αᵢ}(1)` forces membership in `B(K)` and `T(K)`.
 * `ChevalleyDatum.extendedElementarySubgroup_inf_centralizer_elementarySubgroup`: over every
   field `K`, every element of `D.extendedElementarySubgroup K` centralizing
   `D.elementarySubgroup K` lies in the actual torus `T(K)` and centralizes
@@ -71,6 +61,9 @@ Weyl-element action on the positive unipotent subgroup, we determine:
   `ChevalleyDatum.torusPoints_mem_center_extendedElementarySubgroup_iff`, and
   `ChevalleyDatum.torusPoints_mem_center_elementarySubgroup_iff`: centre membership criteria for
   arbitrary points and `@[simp]` criteria for torus points in terms of coordinate root characters.
+* `DynkinType.scChevalleyDatum_elementarySubgroup_inf_normalizer_range_torusPoints` and
+  `DynkinType.scChevalleyDatum_elementarySubgroup_inf_centralizer_range_torusPoints`: torus
+  normalizer and centralizer in the simply connected elementary group over infinite fields.
 
 ## References
 
@@ -81,7 +74,7 @@ Weyl-element action on the positive unipotent subgroup, we determine:
 
 public section
 
-open Multiplicative TauCeti.UniversalEnvelopingAlgebra
+open TauCeti.UniversalEnvelopingAlgebra
 
 namespace TauCeti.DynkinType
 
@@ -94,8 +87,6 @@ variable {t : DynkinType} {ht : t.Valid}
 namespace ChevalleyDatum
 
 variable (D : ChevalleyDatum t ht)
-
-/-! ### Normalizer and centralizer of the torus -/
 
 /-- Over any commutative ring, any positive point normalizing the actual torus `T_D(A)`
 centralizes it. -/
@@ -120,197 +111,9 @@ theorem positivePoints_inf_normalizer_range_torusPoints_le_centralizer
     exact ⟨hU, hT⟩
   exact (mul_inv_eq_one.mp (by simpa only [mul_inv_rev, mul_assoc] using hbot)).symm
 
-section InfiniteField
-
-variable (K : Type v) [Field K] [Infinite K]
-
-local notation "T_E" =>
-  Subgroup.subgroupOf (MonoidHom.range (D.torusPoints K)) (D.extendedElementarySubgroup K)
-local notation "N_E" =>
-  Subgroup.normalizer
-    ((T_E : Subgroup (D.extendedElementarySubgroup K)) : Set (D.extendedElementarySubgroup K))
-local notation "C_E" =>
-  Subgroup.centralizer
-    ((T_E : Subgroup (D.extendedElementarySubgroup K)) : Set (D.extendedElementarySubgroup K))
-
-/-- Over an infinite field, the normalizer of the actual torus inside the extended elementary
-group `D.extendedElementarySubgroup K` is `D.weylSubgroup K`. -/
-@[simp]
-theorem normalizer_range_torusPoints_subgroupOf_extendedElementarySubgroup :
-    N_E = (D.weylSubgroup K).subgroupOf (D.extendedElementarySubgroup K) := by
-  rw [← Subgroup.subgroupOf_normalizer_eq (D.range_torusPoints_le_extendedElementarySubgroup K)]
-  ext ⟨x, hx⟩
-  have h := SetLike.ext_iff.mp (D.extendedElementarySubgroup_inf_normalizer_range_torusPoints K) x
-  simp only [Subgroup.mem_inf, hx, true_and] at h
-  simpa only [Subgroup.mem_subgroupOf, MonoidHom.coe_range] using h
-
-/-- Over an infinite field, the actual torus is self-centralizing inside
-`D.extendedElementarySubgroup K`. -/
-@[simp]
-theorem centralizer_range_torusPoints_subgroupOf_extendedElementarySubgroup :
-    C_E = T_E := by
-  ext ⟨g, hgE⟩
-  simp only [Subgroup.mem_centralizer_iff, SetLike.mem_coe, Subgroup.mem_subgroupOf,
-    MonoidHom.mem_range]
-  constructor
-  · intro hc
-    have hgc : g ∈ Subgroup.centralizer (Set.range (D.torusPoints K)) := by
-      rw [Subgroup.mem_centralizer_iff]
-      rintro _ ⟨s, rfl⟩
-      exact congrArg Subtype.val
-        (hc ⟨D.torusPoints K s, D.torusPoints_mem_extendedElementarySubgroup K s⟩ ⟨s, rfl⟩)
-    have hmem : g ∈ D.extendedElementarySubgroup K ⊓
-        Subgroup.centralizer (Set.range (D.torusPoints K)) :=
-      Subgroup.mem_inf.mpr ⟨hgE, hgc⟩
-    rwa [D.extendedElementarySubgroup_inf_centralizer_range_torusPoints K] at hmem
-  · rintro ⟨s, hs⟩ ⟨x, hxE⟩ ⟨r, hr⟩
-    dsimp only at hr
-    exact Subtype.ext (by
-      simpa [← hr, ← hs] using ((Commute.all r s).map (D.torusPoints K)).eq)
-
-private noncomputable def normalizerEquivWeylSubgroup :
-    N_E ≃* D.weylSubgroup K :=
-  (MulEquiv.subgroupCongr
-    (D.normalizer_range_torusPoints_subgroupOf_extendedElementarySubgroup K)).trans
-    (Subgroup.subgroupOfEquivOfLe (D.weylSubgroup_le_extendedElementarySubgroup K))
-
-@[local simp]
-private theorem normalizerEquivWeylSubgroup_apply (n : N_E) :
-    D.normalizerEquivWeylSubgroup K n =
-      ⟨(n : D.extendedElementarySubgroup K),
-        (D.normalizer_range_torusPoints_subgroupOf_extendedElementarySubgroup K).le n.property⟩ :=
-  rfl
-
-private theorem map_range_torusPoints_subgroupOf_normalizerEquiv :
-    (Subgroup.subgroupOf T_E N_E).map ((D.normalizerEquivWeylSubgroup K : _ ≃* _) : _ →* _) =
-      ((D.torusPoints K).range).subgroupOf (D.weylSubgroup K) := by
-  ext n
-  rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv]
-  simp [Subgroup.mem_subgroupOf, normalizerEquivWeylSubgroup, MulEquiv.subgroupCongr_symm_apply]
-
-/-- Over an infinite field, the normalizer of `T_D(K)` inside `E_D(K)` modulo its centralizer is
-canonically isomorphic to the root datum's Weyl group. -/
-noncomputable def normalizerTorusQuotientMulEquiv :
-    (N_E : Subgroup (D.extendedElementarySubgroup K)) ⧸ (Subgroup.subgroupOf C_E N_E) ≃*
-      (t.simplyConnectedRootDatum ht).weylGroup :=
-  (QuotientGroup.quotientMulEquivOfEq (by
-    rw [D.centralizer_range_torusPoints_subgroupOf_extendedElementarySubgroup K])).trans
-    ((QuotientGroup.congr (Subgroup.subgroupOf T_E N_E)
-        (((D.torusPoints K).range).subgroupOf (D.weylSubgroup K))
-        (D.normalizerEquivWeylSubgroup K)
-        (D.map_range_torusPoints_subgroupOf_normalizerEquiv K)).trans
-      (D.weylSubgroupQuotientMulEquiv K))
-
-/-- Evaluating `normalizerTorusQuotientMulEquiv` on the class of a normalizer element returns its
-Weyl projection. -/
-@[simp]
-theorem normalizerTorusQuotientMulEquiv_mk (n : N_E) :
-    D.normalizerTorusQuotientMulEquiv K (QuotientGroup.mk n) =
-      D.weylProjection K
-        ⟨(n : D.extendedElementarySubgroup K),
-          (D.normalizer_range_torusPoints_subgroupOf_extendedElementarySubgroup K).le
-            n.property⟩ := by
-  simp [normalizerTorusQuotientMulEquiv]
-
-end InfiniteField
-
 /-! ### The centre over an arbitrary field -/
 
 variable (K : Type v) [Field K]
-
-/-- Over any field, an element of `D.extendedElementarySubgroup K` that commutes with each simple
-root element `x_{αᵢ}(1)` belongs to `D.borelSubgroup K`. -/
-theorem mem_borelSubgroup_of_mem_extendedElementarySubgroup_of_commute_simpleRoot
-    {g : D.points K} (hg : g ∈ D.extendedElementarySubgroup K)
-    (hcomm : ∀ i : Fin t.rank,
-      Commute g (D.rootSubgroupPoints (t.simpleIndex ht i) K (ofAdd 1))) :
-    g ∈ D.borelSubgroup K := by
-  let _ := t.isReduced_simplyConnectedRootDatum ht
-  obtain ⟨n, u, b, hu, hb, hprod⟩ := D.exists_bruhatNormalForm K hg
-  have hw : D.weylProjection K n = 1 := by
-    by_contra hwne
-    obtain ⟨α, hαsupp, hαinv⟩ := exists_mem_support_mem_inversions_of_ne_one
-      (P := t.simplyConnectedRootDatum ht) (b := t.simplyConnectedBase ht) (inv_ne_one.mpr hwne)
-    obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support (by rwa [support_rationalBase])
-    let x := D.rootSubgroupPoints (t.simpleIndex ht i) K (ofAdd 1)
-    have hx_inv : x ∈ D.inversionPoints K (D.weylProjection K n) :=
-      D.rootSubgroupPoints_mem_inversionPoints K hαinv (ofAdd 1)
-    have hx_B : x ∈ D.borelSubgroup K :=
-      D.positivePoints_le_borelSubgroup K
-        (D.rootSubgroupPoints_mem_positivePoints K (simpleIndex_mem_posRoots i) (ofAdd 1))
-    have hmul : (x * u) * (n : D.points K) * b = u * (n : D.points K) * (b * x) := by
-      calc
-        (x * u) * (n : D.points K) * b = x * (u * (n : D.points K) * b) := by group
-        _ = x * g := by rw [hprod]
-        _ = g * x := (hcomm i).symm.eq
-        _ = u * (n : D.points K) * (b * x) := by rw [← hprod]; group
-    have hle := D.inversionPoints_le_map_negativePoints_conj K n
-    have hxu_eq := (D.eq_and_eq_of_mem_map_negativePoints_conj_of_mul_eq K
-      (hle (mul_mem hx_inv hu)) (hle hu) hb (mul_mem hb hx_B) hmul).1
-    exact D.rootSubgroupPoints_ofAdd_one_ne_one K (t.simpleIndex ht i)
-      (mul_right_cancel (by simpa only [one_mul] using hxu_eq))
-  rw [hw, D.inversionPoints_one K, Subgroup.mem_bot] at hu
-  have hnT : (n : D.points K) ∈ (D.torusPoints K).range :=
-    (D.weylProjection_eq_one_iff_mem_range_torusPoints K n).mp hw
-  rw [← hprod, hu, one_mul]
-  exact mul_mem (D.range_torusPoints_le_borelSubgroup K hnT) hb
-
-/-- Over any field, an element of `D.borelSubgroup K` that commutes with each pinned simple Weyl
-representative `n_{αᵢ}(1)` lies in the actual torus `(D.torusPoints K).range`. -/
-theorem mem_range_torusPoints_of_mem_borelSubgroup_of_commute_weylElement
-    {g : D.points K} (hg : g ∈ D.borelSubgroup K)
-    (hcomm : ∀ i : Fin t.rank, Commute g (D.weylElement (t.simpleIndex ht i) K 1)) :
-    g ∈ (D.torusPoints K).range := by
-  let _ := t.isReduced_simplyConnectedRootDatum ht
-  obtain ⟨u, hu, s, rfl⟩ := (D.mem_borelSubgroup_iff K).mp hg
-  let w₀ := longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht)
-  obtain ⟨l, hl⟩ := t.simplyConnectedWeylWordProd_surjective ht w₀
-  let n₀ : D.weylSubgroup K :=
-    ⟨(l.map fun i => D.weylElement (t.simpleIndex ht i) K 1).prod,
-      D.list_prod_map_weylElement_mem_weylSubgroup K l⟩
-  have hn₀_proj : D.weylProjection K n₀ = w₀ := by
-    rw [D.weylProjection_list_prod K l, hl]
-  have hcomm_n₀ : Commute (u * D.torusPoints K s) (n₀ : D.points K) :=
-    Commute.list_prod_right _ _ fun x hx => by
-      obtain ⟨i, _, rfl⟩ := List.mem_map.mp hx
-      exact hcomm i
-  have hu_neg : (n₀ : D.points K) * u * (n₀ : D.points K)⁻¹ ∈ D.negativePoints K := by
-    rw [← D.map_positivePoints_conj_eq_negativePoints K n₀
-      (by rw [hn₀_proj, inversions_longestElement])]
-    exact ⟨u, hu, rfl⟩
-  obtain ⟨s', hs'⟩ := (Subgroup.mem_normalizer_iff.mp
-    (D.weylSubgroup_le_normalizer_range_torusPoints K n₀.property) (D.torusPoints K s)).mp
-    ⟨s, rfl⟩
-  have hu_eq : u =
-      ((n₀ : D.points K) * u * (n₀ : D.points K)⁻¹) *
-        (D.torusPoints K s' * (D.torusPoints K s)⁻¹) := by
-    rw [hs']
-    calc
-      u = (u * D.torusPoints K s) * (D.torusPoints K s)⁻¹ := by group
-      _ = ((n₀ : D.points K) * (u * D.torusPoints K s) * (n₀ : D.points K)⁻¹) *
-            (D.torusPoints K s)⁻¹ := by rw [hcomm_n₀.symm.eq]; group
-      _ = _ := by group
-  have hu_in_opp : u ∈ D.negativePoints K ⊔ (D.torusPoints K).range := by
-    rw [hu_eq]
-    exact mul_mem (Subgroup.mem_sup_left hu_neg)
-      (Subgroup.mem_sup_right (mul_mem ⟨s', rfl⟩ (inv_mem ⟨s, rfl⟩)))
-  have hu1 : u = 1 := by
-    rw [← Subgroup.mem_bot, ← D.positivePoints_inf_negativePoints_sup_range_torusPoints_eq_bot K]
-    exact ⟨hu, hu_in_opp⟩
-  rw [hu1, one_mul]
-  exact ⟨s, rfl⟩
-
-/-- Over any field, an element of `D.extendedElementarySubgroup K` commuting with the simple root
-elements `x_{αᵢ}(1)` and simple Weyl elements `n_{αᵢ}(1)` belongs to the actual torus
-`T_D(K)`. -/
-theorem mem_range_torusPoints_of_mem_extendedElementarySubgroup_of_commute
-    {g : D.points K} (hg : g ∈ D.extendedElementarySubgroup K)
-    (hroot : ∀ i : Fin t.rank,
-      Commute g (D.rootSubgroupPoints (t.simpleIndex ht i) K (ofAdd 1)))
-    (hweyl : ∀ i : Fin t.rank, Commute g (D.weylElement (t.simpleIndex ht i) K 1)) :
-    g ∈ (D.torusPoints K).range :=
-  D.mem_range_torusPoints_of_mem_borelSubgroup_of_commute_weylElement K
-    (D.mem_borelSubgroup_of_mem_extendedElementarySubgroup_of_commute_simpleRoot K hg hroot) hweyl
 
 /-- Over every field `K`, every element of `D.extendedElementarySubgroup K` centralizing
 `D.elementarySubgroup K` lies in the actual character-lattice torus and centralizes the full
