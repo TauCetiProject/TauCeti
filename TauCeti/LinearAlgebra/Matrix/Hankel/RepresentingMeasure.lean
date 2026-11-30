@@ -11,7 +11,8 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.LinearAlgebra.Matrix.Hankel.PosSemidef
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.LinearAlgebra.Matrix.Vandermonde
+import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
 
@@ -53,8 +54,9 @@ sections of size at least `s` have rank `s`.
   of the coefficient vectors of the polynomials vanishing on the support.
 * `TauCeti.RepresentsUpTo.rank_hankelMatrix_eq_min`: the rank of the section of size `n + 1` is
   `min (n + 1) |supp μ|`.
-* `TauCeti.represents_dirac`, `TauCeti.RepresentsUpTo.add`, `TauCeti.RepresentsUpTo.smul`: Dirac
-  masses represent the sequences of powers, and representing measures add and scale.
+* `TauCeti.represents_dirac`, `TauCeti.represents_zero`, `TauCeti.RepresentsUpTo.add`,
+  `TauCeti.RepresentsUpTo.smul`, `TauCeti.RepresentsUpTo.sum`: Dirac masses represent the
+  sequences of powers, and representing measures add, scale and sum.
 
 ## References
 
@@ -119,6 +121,15 @@ theorem RepresentsUpTo.integral_pow (h : RepresentsUpTo μ m d) {k : ℕ} (hk : 
     ∫ x, x ^ k ∂μ = m k :=
   (h k hk).2
 
+/-- Every power is integrable against a measure representing a sequence. -/
+theorem Represents.integrable_pow (h : Represents μ m) (k : ℕ) :
+    Integrable (fun x : ℝ => x ^ k) μ :=
+  (h k).1
+
+/-- The integral of `x ^ k` against a measure representing `m` is `m k`. -/
+theorem Represents.integral_pow (h : Represents μ m) (k : ℕ) : ∫ x, x ^ k ∂μ = m k :=
+  (h k).2
+
 end Defs
 
 section Constructions
@@ -126,6 +137,14 @@ section Constructions
 /-- The Dirac mass at `a` represents the sequence of powers of `a`. -/
 theorem represents_dirac (a : ℝ) : Represents (Measure.dirac a) (fun k => a ^ k) :=
   fun _ => ⟨integrable_dirac eNorm_lt_top, integral_dirac _ a⟩
+
+/-- The zero measure represents the zero sequence up to every degree. -/
+theorem representsUpTo_zero (d : ℕ) : RepresentsUpTo 0 0 d :=
+  fun _ _ => ⟨integrable_zero_measure, by rw [integral_zero_measure, Pi.zero_apply]⟩
+
+/-- The zero measure represents the zero sequence. -/
+theorem represents_zero : Represents 0 0 :=
+  represents_iff_forall_representsUpTo.mpr representsUpTo_zero
 
 /-- The sum of two measures represents the sum of the sequences they represent. -/
 theorem RepresentsUpTo.add (hμ : RepresentsUpTo μ m d) (hν : RepresentsUpTo ν m' d) :
@@ -151,6 +170,24 @@ theorem Represents.smul (h : Represents μ m) {c : ℝ≥0∞} (hc : c ≠ ∞) 
     Represents (c • μ) (c.toReal • m) :=
   represents_iff_forall_representsUpTo.mpr fun d => (h.representsUpTo d).smul hc
 
+/-- A finite sum of measures represents the sum of the sequences they represent. -/
+theorem RepresentsUpTo.sum {ι : Type*} {s : Finset ι} {μ : ι → Measure ℝ} {m : ι → ℕ → ℝ}
+    (h : ∀ i ∈ s, RepresentsUpTo (μ i) (m i) d) :
+    RepresentsUpTo (∑ i ∈ s, μ i) (∑ i ∈ s, m i) d := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using representsUpTo_zero d
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi]
+    exact (h i (Finset.mem_insert_self i s)).add
+      (ih fun j hj => h j (Finset.mem_insert_of_mem hj))
+
+/-- A finite sum of measures represents the sum of the sequences they represent. -/
+theorem Represents.sum {ι : Type*} {s : Finset ι} {μ : ι → Measure ℝ} {m : ι → ℕ → ℝ}
+    (h : ∀ i ∈ s, Represents (μ i) (m i)) : Represents (∑ i ∈ s, μ i) (∑ i ∈ s, m i) :=
+  represents_iff_forall_representsUpTo.mpr fun d =>
+    RepresentsUpTo.sum fun i hi => (h i hi).representsUpTo d
+
 end Constructions
 
 section Riesz
@@ -175,12 +212,6 @@ theorem RepresentsUpTo.integral_eval (h : RepresentsUpTo μ m d) {p : ℝ[X]}
     sum_over_range' _ (f := fun k a => a * m k) (fun _ => zero_mul _) _ (Nat.lt_succ_of_le hp)]
   exact Finset.sum_congr rfl fun i hi => by rw [integral_const_mul, h.integral_pow (hk hi)]
 
-/-- The polynomial `∑_{i ≤ n} ξᵢ Xⁱ` with coefficient vector `ξ` has degree at most `n`. -/
-private theorem natDegree_sum_monomial_le (ξ : Fin (n + 1) → ℝ) :
-    (∑ i : Fin (n + 1), monomial i (ξ i)).natDegree ≤ n :=
-  natDegree_sum_le_of_forall_le _ _ fun i _ =>
-    (natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.isLt)
-
 /-- If `μ` represents `m` up to degree `2 n`, the Hankel form of the section of size `n + 1` is
 `ξ ⬝ᵥ (hankelMatrix m (n + 1) *ᵥ η) = ∫ p_ξ p_η dμ` for the polynomials
 `p_ξ = ∑_{i ≤ n} ξᵢ Xⁱ` and `p_η`. -/
@@ -191,15 +222,14 @@ theorem RepresentsUpTo.dotProduct_hankelMatrix_mulVec (h : RepresentsUpTo μ m (
   rw [TauCeti.dotProduct_hankelMatrix_mulVec, ← h.integral_eval]
   · simp [eval_finsetSum]
   · exact natDegree_mul_le.trans (by
-      linarith [natDegree_sum_monomial_le ξ, natDegree_sum_monomial_le η])
+      linarith [natDegree_sum_fin_monomial_le ξ, natDegree_sum_fin_monomial_le η])
 
 /-- If `μ` represents `m` up to degree `2 n`, the Hankel section of size `n + 1` is positive
 semidefinite. -/
 theorem RepresentsUpTo.posSemidef_hankelMatrix (h : RepresentsUpTo μ m (2 * n)) :
     (hankelMatrix m (n + 1)).PosSemidef := by
   refine (posSemidef_hankelMatrix_iff m (n + 1)).mpr fun p hp => ?_
-  have hpn : p.natDegree ≤ n := natDegree_le_of_degree_le <| mem_degreeLE.mp <|
-    degreeLT_succ_eq_degreeLE (R := ℝ) ▸ mem_degreeLT.mpr hp
+  have hpn : p.natDegree ≤ n := natDegree_le_of_degree_le (Order.le_of_lt_succ hp)
   rw [← h.integral_eval (natDegree_mul_le.trans (by omega))]
   exact integral_nonneg fun x => by rw [eval_mul]; exact mul_self_nonneg _
 
@@ -225,7 +255,7 @@ theorem RepresentsUpTo.hankelMatrix_mulVec_eq_zero_iff (h : RepresentsUpTo μ m 
   set P : ℝ[X] := ∑ i : Fin (n + 1), monomial i (ξ i)
   have hP (x : ℝ) : P.eval x = ∑ i, ξ i * x ^ (i : ℕ) := by simp [P, eval_finsetSum]
   have hint := h.integrable_eval (p := P * P)
-    (natDegree_mul_le.trans (by linarith [natDegree_sum_monomial_le ξ]))
+    (natDegree_mul_le.trans (by linarith [natDegree_sum_fin_monomial_le ξ]))
   rw [← h.posSemidef_hankelMatrix.dotProduct_mulVec_zero_iff, star_trivial,
     h.dotProduct_hankelMatrix_mulVec]
   simp_rw [← hP, ← eval_mul]
@@ -260,8 +290,7 @@ example (n : ℕ) :
     ((hankelMatrix ((fun k : ℕ => (0 : ℝ) ^ k) + fun k : ℕ => (1 : ℝ) ^ k) (n + 1)).rank : ℕ∞) =
       min ((n : ℕ∞) + 1) 2 := by
   rw [(((represents_dirac 0).add (represents_dirac 1)).representsUpTo
-      (2 * n)).rank_hankelMatrix_eq_min, Measure.support_add, Measure.support_dirac,
-    Measure.support_dirac, closure_singleton, closure_singleton, Set.singleton_union,
-    Set.encard_pair zero_ne_one]
+      (2 * n)).rank_hankelMatrix_eq_min]
+  simp [Measure.support_add, Set.encard_pair one_ne_zero]
 
 end TauCeti
