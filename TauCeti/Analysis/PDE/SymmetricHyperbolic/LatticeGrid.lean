@@ -38,11 +38,15 @@ variable {n N : ℕ}
 abbrev State (n N : ℕ) := (Fin n → ℤ) →₀ (Fin N → ℝ)
 
 /-- Translation of a lattice function by `d` in its argument. -/
-@[expose] def translate {E : Type*} (d : Fin n → ℤ) (w : (Fin n → ℤ) → E) :
+def translate {E : Type*} (d : Fin n → ℤ) (w : (Fin n → ℤ) → E) :
     (Fin n → ℤ) → E := fun j ↦ w (j + d)
 
+/-- Evaluating a translated lattice function translates its argument. -/
+@[simp] theorem translate_apply {E : Type*} (d j : Fin n → ℤ) (w : (Fin n → ℤ) → E) :
+    translate d w j = w (j + d) := (rfl)
+
 /-- The shift whose value at `j` is the original state at `j + d`. -/
-@[expose] noncomputable def shift (d : Fin n → ℤ) : State n N ≃+ State n N :=
+noncomputable def shift (d : Fin n → ℤ) : State n N ≃+ State n N :=
   Finsupp.domCongr (Equiv.subRight d)
 
 /-- Evaluating a shifted state translates its argument. -/
@@ -61,51 +65,76 @@ theorem coe_shift (d : Fin n → ℤ) (v : State n N) :
   ext j
   simp [add_assoc]
 
+/-- Applying an inverse shift and then the shift recovers the original state. -/
+@[simp] theorem shift_shift_neg (d : Fin n → ℤ) (v : State n N) :
+    shift d (shift (-d) v) = v := by
+  ext j
+  simp [add_assoc]
+
+/-- The inverse of a shift is the shift in the opposite direction. -/
+@[simp] theorem shift_symm (d : Fin n → ℤ) : (shift d).symm = shift (N := N) (-d) :=
+  AddEquiv.ext fun v ↦ (AddEquiv.symm_apply_eq _).2 (shift_shift_neg d v).symm
+
 /-- The plain-function forward quotient is the mesh-scaled Mathlib forward difference. -/
-@[expose] noncomputable def fwdQuotFun (h : ℝ) (d : Fin n → ℤ)
+noncomputable def fwdQuotFun (h : ℝ) (d : Fin n → ℤ)
     (w : (Fin n → ℤ) → Fin N → ℝ) : (Fin n → ℤ) → Fin N → ℝ :=
   h⁻¹ • fwdDiff d w
 
 /-- The backward quotient on plain lattice functions compares a point with its predecessor. -/
-@[expose] noncomputable def bwdQuotFun (h : ℝ) (d : Fin n → ℤ)
+noncomputable def bwdQuotFun (h : ℝ) (d : Fin n → ℤ)
     (w : (Fin n → ℤ) → Fin N → ℝ) : (Fin n → ℤ) → Fin N → ℝ :=
   h⁻¹ • (w - translate (-d) w)
 
 /-- The centered quotient on plain lattice functions uses the two opposite translations. -/
-@[expose] noncomputable def ctrQuotFun (h : ℝ) (d : Fin n → ℤ)
+noncomputable def ctrQuotFun (h : ℝ) (d : Fin n → ℤ)
     (w : (Fin n → ℤ) → Fin N → ℝ) : (Fin n → ℤ) → Fin N → ℝ :=
   (2 * h)⁻¹ • (translate d w - translate (-d) w)
+
+/-- Evaluation of the plain-function forward quotient. -/
+@[simp] theorem fwdQuotFun_apply (h : ℝ) (d j : Fin n → ℤ) (w : (Fin n → ℤ) → Fin N → ℝ) :
+    fwdQuotFun h d w j = h⁻¹ • (w (j + d) - w j) := by
+  simp [fwdQuotFun, fwdDiff]
+
+/-- Evaluation of the plain-function backward quotient. -/
+@[simp] theorem bwdQuotFun_apply (h : ℝ) (d j : Fin n → ℤ) (w : (Fin n → ℤ) → Fin N → ℝ) :
+    bwdQuotFun h d w j = h⁻¹ • (w j - w (j - d)) := by
+  simp [bwdQuotFun, sub_eq_add_neg]
+
+/-- Evaluation of the plain-function centered quotient. -/
+@[simp] theorem ctrQuotFun_apply (h : ℝ) (d j : Fin n → ℤ) (w : (Fin n → ℤ) → Fin N → ℝ) :
+    ctrQuotFun h d w j = (2 * h)⁻¹ • (w (j + d) - w (j - d)) := by
+  simp [ctrQuotFun, sub_eq_add_neg]
 
 /-- The forward quotient is the scaled difference between the translated and original function. -/
 theorem fwdQuotFun_eq_translate (h : ℝ) (d : Fin n → ℤ) (w : (Fin n → ℤ) → Fin N → ℝ) :
     fwdQuotFun h d w = h⁻¹ • (translate d w - w) := by
-  unfold fwdQuotFun
-  congr 1
+  funext j
+  simp
 
 /-- Forward difference quotient preserving finite support. -/
-@[expose] noncomputable def fwdQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) : State n N :=
+noncomputable def fwdQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) : State n N :=
   h⁻¹ • (shift d v - v)
 
 /-- Backward difference quotient preserving finite support. -/
-@[expose] noncomputable def bwdQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) : State n N :=
+noncomputable def bwdQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) : State n N :=
   h⁻¹ • (v - shift (-d) v)
 
 /-- Centered difference quotient preserving finite support. -/
-@[expose] noncomputable def ctrQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) : State n N :=
+noncomputable def ctrQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) : State n N :=
   (2 * h)⁻¹ • (shift d v - shift (-d) v)
 
 /-- Evaluation of the forward difference quotient. -/
-theorem fwdQuot_apply (h : ℝ) (d j : Fin n → ℤ) (v : State n N) :
+@[simp] theorem fwdQuot_apply (h : ℝ) (d j : Fin n → ℤ) (v : State n N) :
     fwdQuot h d v j = h⁻¹ • (v (j + d) - v j) := by
   simp [fwdQuot]
 
 /-- Evaluation of the backward difference quotient. -/
-theorem bwdQuot_apply (h : ℝ) (d j : Fin n → ℤ) (v : State n N) :
+@[simp] theorem bwdQuot_apply (h : ℝ) (d j : Fin n → ℤ) (v : State n N) :
     bwdQuot h d v j = h⁻¹ • (v j - v (j - d)) := by
   simp [bwdQuot, sub_eq_add_neg]
 
 /-- Evaluation of the centered difference quotient. -/
-theorem ctrQuot_apply (h : ℝ) (d j : Fin n → ℤ) (v : State n N) :
+@[simp] theorem ctrQuot_apply (h : ℝ) (d j : Fin n → ℤ) (v : State n N) :
     ctrQuot h d v j = (2 * h)⁻¹ • (v (j + d) - v (j - d)) := by
   simp [ctrQuot, sub_eq_add_neg]
 
@@ -113,20 +142,19 @@ theorem ctrQuot_apply (h : ℝ) (d j : Fin n → ℤ) (v : State n N) :
 theorem coe_fwdQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
     (fwdQuot h d v : (Fin n → ℤ) → Fin N → ℝ) = fwdQuotFun h d v := by
   ext j : 1
-  rw [fwdQuot_apply]
-  rfl
+  simp
 
 /-- The backward quotient on finitely supported states agrees with the plain-function quotient. -/
 theorem coe_bwdQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
     (bwdQuot h d v : (Fin n → ℤ) → Fin N → ℝ) = bwdQuotFun h d v := by
   ext j : 1
-  simp [bwdQuot_apply, bwdQuotFun, translate, sub_eq_add_neg]
+  simp
 
 /-- The centered quotient on finitely supported states agrees with the plain-function quotient. -/
 theorem coe_ctrQuot (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
     (ctrQuot h d v : (Fin n → ℤ) → Fin N → ℝ) = ctrQuotFun h d v := by
   ext j : 1
-  simp [ctrQuot_apply, ctrQuotFun, translate, sub_eq_add_neg]
+  simp
 
 /-- Mesh-scaled Euclidean pairing, summed over the support of the first state. -/
 noncomputable def gridPairing (h : ℝ) (v : State n N) (w : (Fin n → ℤ) → Fin N → ℝ) : ℝ :=
@@ -191,7 +219,7 @@ theorem gridPairing_shift_left (h : ℝ) (d : Fin n → ℤ) (v : State n N)
     (w : (Fin n → ℤ) → Fin N → ℝ) :
     gridPairing h (shift d v) w = gridPairing h v (translate (-d) w) := by
   simp only [gridPairing_def, shift, Finsupp.domCongr_apply, Finsupp.sum_equivMapDomain]
-  simp [translate, sub_eq_add_neg]
+  simp [sub_eq_add_neg]
 
 /-- Translating a finitely supported test state and the right function preserves the pairing. -/
 theorem gridPairing_shift_translate (h : ℝ) (d : Fin n → ℤ) (v : State n N)
@@ -200,7 +228,7 @@ theorem gridPairing_shift_translate (h : ℝ) (d : Fin n → ℤ) (v : State n N
   rw [gridPairing_shift_left]
   congr 1
   funext j
-  simp [translate, add_assoc]
+  simp [add_assoc]
 
 /-- Translating both finitely supported states preserves the pairing. -/
 theorem gridPairing_shift_shift (h : ℝ) (d : Fin n → ℤ) (v w : State n N) :
