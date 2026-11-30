@@ -17,7 +17,7 @@ Let `S` be covered by the images of two open immersions `j₁ : W₁ ⟶ S` and 
 overlap `W₁₂ = W₁ ×_S W₂` and inclusions `i₁ : W₁₂ ⟶ W₁`, `i₂ : W₁₂ ⟶ W₂`. Finite étale covers
 `Y₁` of `W₁` and `Y₂` of `W₂` together with an isomorphism `e` between their restrictions to
 `W₁₂` glue to a finite étale cover `Y` of `S` whose restrictions to `W₁` and `W₂` are `Y₁` and `Y₂`,
-compatibly with `e` (`TauCeti.FiniteEtaleScheme.exists_pullbackCompIsoOfEq_of_isPullback`).
+compatibly with `e` (`TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback`).
 
 The glued scheme is the pushout of `Y₁` and `Y₂` along `Y₁ ×_{W₁} W₁₂`, which `e` identifies with
 the open `Y₂ ×_{W₂} W₁₂` of `Y₂`. Its inverse images of `W₁` and `W₂` are `Y₁` and `Y₂`
@@ -81,7 +81,7 @@ immersions covering `S`, with overlap `W₁₂` given by a cartesian square `i�
 restrictions to `W₁₂`. Then there is a finite étale cover `Y` of `S` whose restrictions to `W₁` and
 `W₂` are isomorphic to `Y₁` and `Y₂`, such that the two resulting embeddings of the overlap
 `Y₁ ×_{W₁} W₁₂` into `Y`, directly and through `e`, agree. -/
-private theorem exists_pullback_iso_of_isPullback (h : IsPullback i₁ i₂ j₁ j₂)
+theorem exists_pullback_iso_of_isPullback (h : IsPullback i₁ i₂ j₁ j₂)
     (hcover : j₁.opensRange ⊔ j₂.opensRange = ⊤)
     (e : (pullback i₁).obj Y₁ ≅ (pullback i₂).obj Y₂) :
     ∃ (Y : FiniteEtaleScheme S) (e₁ : (pullback j₁).obj Y ≅ Y₁)
@@ -124,25 +124,5 @@ private theorem exists_pullback_iso_of_isPullback (h : IsPullback i₁ i₂ j₁
   refine ⟨Y, e₁, e₂, ?_⟩
   rw [c₁, c₂, ← overlapIso_hom]
   exact pushout.condition.trans (Category.assoc _ _ _)
-
-/-- **Gluing finite étale covers along two opens.** Let `j₁ : W₁ ⟶ S` and `j₂ : W₂ ⟶ S` be open
-immersions covering `S`, with overlap `W₁₂` given by a cartesian square `i₁ ≫ j₁ = i₂ ≫ j₂`. Let
-`Y₁` and `Y₂` be finite étale covers of `W₁` and `W₂`, and `e` an isomorphism between their
-restrictions to `W₁₂`. Then there is a finite étale cover `Y` of `S` whose restrictions to `W₁` and
-`W₂` are isomorphic to `Y₁` and `Y₂`, compatibly with `e` via `pullbackCompIsoOfEq`. -/
-theorem exists_pullbackCompIsoOfEq_of_isPullback (h : IsPullback i₁ i₂ j₁ j₂)
-    (hcover : j₁.opensRange ⊔ j₂.opensRange = ⊤)
-    {ij : W₁₂ ⟶ S} (hij₁ : i₁ ≫ j₁ = ij) (hij₂ : i₂ ≫ j₂ = ij)
-    (e : (pullback i₁).obj Y₁ ≅ (pullback i₂).obj Y₂) :
-    ∃ (Y : FiniteEtaleScheme S) (e₁ : (pullback j₁).obj Y ≅ Y₁)
-      (e₂ : (pullback j₂).obj Y ≅ Y₂),
-      (pullbackCompIsoOfEq i₁ j₁ ij hij₁).inv.app Y ≫ (pullback i₁).map e₁.hom ≫ e.hom =
-        (pullbackCompIsoOfEq i₂ j₂ ij hij₂).inv.app Y ≫ (pullback i₂).map e₂.hom := by
-  obtain ⟨Y, e₁, e₂, hcompat⟩ := exists_pullback_iso_of_isPullback h hcover e
-  have : IsOpenImmersion (Limits.pullback.fst Y.obj.hom j₂) :=
-    MorphismProperty.of_isPullback (P := @IsOpenImmersion)
-      (IsPullback.of_hasPullback Y.obj.hom j₂).flip inferInstance
-  have : Mono (Limits.pullback.fst Y.obj.hom j₂) := IsOpenImmersion.mono _
-  exact ⟨Y, e₁, e₂, pullbackCompIsoOfEq_inv_map_comp_eq_of_fst_eq hij₁ hij₂ e₁ e₂ e.hom hcompat⟩
 
 end TauCeti.FiniteEtaleScheme
