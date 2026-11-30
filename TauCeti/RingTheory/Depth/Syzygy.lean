@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.Depth.Basic
 
 `TauCeti.ExactStructure.FiniteResolution.inf_depth_add_le_depth_syzygy` iterates the depth
 lemma for short exact sequences. In particular,
-`TauCeti.ExactStructure.FiniteResolution.depth_syzygy_ge_of_finite_free` bounds the depth of
+`TauCeti.ExactStructure.FiniteResolution.inf_depth_add_le_depth_syzygy_of_free` bounds the depth of
 each syzygy in a finite segment of a free resolution, including a minimal free resolution.
 Both bounds also apply beyond the length, where the syzygy stays at its final value and
 the term at the length is that final syzygy.
@@ -71,7 +71,7 @@ theorem inf_depth_add_le_depth_syzygy
 /-- If the first `j` resolving terms are finite free, the `j`-th syzygy has depth at least
 `min (depth R) (depth M + j)`. For `j ≤ r.length` the final syzygy need not be free;
 no nonzero hypothesis is needed. -/
-theorem depth_syzygy_ge_of_finite_free
+theorem inf_depth_add_le_depth_syzygy_of_free
     (r : (ExactStructure.abelian (ModuleCat.{u} R)).FiniteResolution P M)
     {j : ℕ}
     (hterm : ∀ i < j, Module.Finite R (r.term i) ∧ Module.Free R (r.term i)) :
