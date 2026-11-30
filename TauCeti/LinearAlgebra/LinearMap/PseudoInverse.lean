@@ -19,6 +19,10 @@ map of vector spaces over a division ring: the corestriction of `f` to its range
 A pseudo-inverse concretely splits the exact sequence from `ker f` through the range of `f`:
 `1 - g ∘ f` takes values in `ker f` and fixes it. Additive functors preserve split exact
 sequences; in particular, extension of scalars carries this splitting along.
+
+The same splitting lifts any linear map `ι : V → N` through a linear map `f : M → N` out of a
+semisimple module on the subspace of the vectors that `ι` sends into the range of `f`
+(`LinearMap.exists_comp_eq_comp_subtype_comap_range`).
 -/
 
 public section
@@ -37,3 +41,14 @@ theorem LinearMap.exists_comp_comp_eq_self {R M N : Type*} [Ring R] [AddCommGrou
   have hgx : g (f x) = s (f.rangeRestrict x) := by
     simpa using LinearMap.congr_fun hg (f.rangeRestrict x)
   simpa [hgx] using congrArg Subtype.val (LinearMap.congr_fun hs (f.rangeRestrict x))
+
+/-- A linear map `ι : V → N` lifts through a linear map `f : M → N` out of a semisimple module on
+the subspace `(range f).comap ι` of the vectors that `ι` sends into the range of `f`. This applies
+in particular to linear maps of vector spaces over a division ring. -/
+theorem LinearMap.exists_comp_eq_comp_subtype_comap_range {R M N V : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] [IsSemisimpleModule R M] [AddCommGroup N] [Module R N]
+    [AddCommGroup V] [Module R V] (f : M →ₗ[R] N) (ι : V →ₗ[R] N) :
+    ∃ A : (range f).comap ι →ₗ[R] M, f ∘ₗ A = ι ∘ₗ ((range f).comap ι).subtype := by
+  obtain ⟨A, hA⟩ := IsSemisimpleModule.lifting_property f.rangeRestrict f.surjective_rangeRestrict
+    ((ι ∘ₗ ((range f).comap ι).subtype).codRestrict _ fun φ ↦ φ.property)
+  exact ⟨A, ext fun φ ↦ congr(($(LinearMap.congr_fun hA φ) : N))⟩

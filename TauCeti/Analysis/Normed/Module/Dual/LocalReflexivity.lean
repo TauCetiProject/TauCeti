@@ -10,9 +10,9 @@ public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Normed.Module.Annihilator
-import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Helly
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 import TauCeti.LinearAlgebra.Projection
 
 /-!
@@ -272,8 +272,11 @@ theorem exists_continuousLinearMap_of_doubleDual [FiniteDimensional 𝕜 V]
   have : FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range h)) :=
     FiniteDimensional.span_of_finite 𝕜 (Set.finite_range h)
   have : FiniteDimensional 𝕜 G' := Submodule.finiteDimensional_sup _ _
-  obtain ⟨F₀, A, hA, hF₀⟩ := ι.toLinearMap.exists_lift_doubleDual
   let J := inclusionInDoubleDual 𝕜 E
+  let F₀ := (LinearMap.range (J : E →ₗ[𝕜] _)).comap ι.toLinearMap
+  obtain ⟨A, hA⟩ := LinearMap.exists_comp_eq_comp_subtype_comap_range
+    (N := StrongDual 𝕜 (StrongDual 𝕜 E)) (J : E →ₗ[𝕜] _) ι.toLinearMap
+  replace hA (φ : F₀) : J (A φ) = ι φ := LinearMap.congr_fun hA φ
   have hJ : Function.Injective J := (inclusionInDoubleDualLi 𝕜 (E := E)).injective
   obtain ⟨T', hTA, hTG, hTu⟩ := TauCeti.exists_linearMap_norm_apply_lt ι.toLinearMap G' F₀ A hA
     (fun v : t ↦ (v : V))
@@ -301,8 +304,7 @@ theorem exists_continuousLinearMap_of_doubleDual [FiniteDimensional 𝕜 V]
   · exact (hTup v).trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg v))
   · intro v x hv
     apply hJ
-    rw [hT, ← hv, hTA ⟨v, hF₀ v x hv⟩, hA]
-    rfl
+    rw [hT, ← hv, hTA ⟨v, x, hv.symm⟩, hA]
 
 /-- **The principle of local reflexivity**, with multiplicative bounds: under the
 hypotheses of `LinearIsometry.exists_continuousLinearMap_of_doubleDual`, some continuous linear
