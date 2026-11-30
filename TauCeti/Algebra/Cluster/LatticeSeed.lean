@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.Field.Rat
 public import Mathlib.Algebra.Module.Submodule.Equiv
+public import Mathlib.Algebra.Order.Group.PosPart
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.LinearAlgebra.Transvection.Basic
 import Mathlib.Algebra.Order.Group.MinMax
+import Mathlib.Algebra.Order.Ring.Unbundled.Basic
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -17,7 +20,7 @@ import Mathlib.Tactic.Ring
 
 A mutable family consists of vectors in a fixed submodule whose positive integer multiples
 lie in a second fixed submodule. It can contain repetitions and need not span. Relabelling
-this family commutes with mutation. For an
+this family commutes with mutation, as does transport preserving the rational pairing. For an
 alternating rational pairing integral on the required pairs, signed mutation preserves these
 conditions. The two signs give mutually inverse transformations, and two positive
 mutations act by an integral transvection in the pivot direction. The transvection
@@ -173,6 +176,23 @@ theorem weightedPairing_reindex {K' : Type*} (e : K ≃ K') (x : N) (k : K') :
   apply Int.cast_injective (α := ℚ)
   simp
 
+section PairingTransport
+
+variable {N' : Type*} [AddCommGroup N'] {U' L' : Submodule ℤ N'}
+  (e : N ≃ₗ[ℤ] N') (hU : U.map e.toLinearMap = U') (hL : L.map e.toLinearMap = L')
+  (B' : N' →ₗ[ℤ] N' →ₗ[ℤ] ℚ)
+  (hB' : ∀ x y, y ∈ U' ⊓ L' → ∃ n : ℤ, B' x y = n)
+
+/-- Transport preserving the rational forms preserves the integral weighted pairing. -/
+theorem weightedPairing_transport (he : ∀ x y, B' (e x) (e y) = B x y) (x : N) (k : K) :
+    (s.transport e hU hL).weightedPairing B' hB' (e x) k =
+      s.weightedPairing B hB x k := by
+  apply Int.cast_injective (α := ℚ)
+  simp only [weightedPairing_intCast, transport_weight, transport_vector,
+    LinearEquiv.ofSubmodules_apply, ← map_smul, he]
+
+end PairingTransport
+
 /-- The integral functional pairing against the weighted mutable vector at `k`. -/
 noncomputable def weightedPairingHom (k : K) : N →ₗ[ℤ] ℤ where
   toFun x := s.weightedPairing B hB x k
@@ -240,19 +260,19 @@ theorem weight_mul_weightedPairing (hAlt : B.IsAlt) (i k : K) :
   rw [← hAlt.neg (s.vector i : N) (s.vector k : N)]
   ring
 
-private theorem weight_smul_signedPositivePart_mem (hAlt : B.IsAlt) (sign : ℤ) (i k : K) :
+private theorem weight_smul_signedPositivePart (hAlt : B.IsAlt) (sign : ℤ) (i k : K) :
     s.weight i • (max (sign * s.weightedPairing B hB (s.vector i) k) 0 •
-      (s.vector k : N)) ∈ L := by
-  have hm : s.weight i * (sign * s.weightedPairing B hB (s.vector i) k) =
+      (s.vector k : N)) =
+      max (-sign * s.weightedPairing B hB (s.vector k) i) 0 •
+        (s.weight k • (s.vector k : N)) := by
+  have hmul : s.weight i * (sign * s.weightedPairing B hB (s.vector i) k) =
       s.weight k * (-sign * s.weightedPairing B hB (s.vector k) i) := by
     calc
       _ = sign * (s.weight i * s.weightedPairing B hB (s.vector i) k) := by ring
       _ = _ := by rw [s.weight_mul_weightedPairing B hB hAlt i k]; ring
-  rcases le_or_gt 0 (sign * s.weightedPairing B hB (s.vector i) k) with h | h
-  · rw [max_eq_left h, ← mul_smul, hm, mul_comm (s.weight k), mul_smul]
-    exact L.smul_mem _ (s.weight_smul_mem k)
-  · rw [max_eq_right h.le, zero_smul, smul_zero]
-    exact L.zero_mem
+  rw [← mul_smul, ← mul_smul, mul_comm _ (s.weight k),
+    mul_max_of_nonneg _ _ (s.weight_pos i).le, mul_max_of_nonneg _ _ (s.weight_pos k).le,
+    mul_zero, mul_zero, hmul]
 
 open scoped Classical in
 /-- Mutate the family at `k`, negating the chosen vector and adding the positive part of
@@ -270,8 +290,8 @@ noncomputable def signedMutation (hAlt : B.IsAlt) (sign : ℤ) (k : K) :
     · subst i
       simpa using L.neg_mem (s.weight_smul_mem k)
     · simp only [ite_eq_right hik, Submodule.coe_add, Submodule.coe_smul, smul_add]
-      exact L.add_mem (s.weight_smul_mem i)
-        (s.weight_smul_signedPositivePart_mem B hB hAlt sign i k)
+      rw [s.weight_smul_signedPositivePart B hB hAlt sign i k]
+      exact L.add_mem (s.weight_smul_mem i) (L.smul_mem _ (s.weight_smul_mem k))
 
 /-- Signed mutation preserves every weight. -/
 @[simp]
@@ -306,6 +326,38 @@ theorem reindex_signedMutation {K' : Type*} (e : K ≃ K') (hAlt : B.IsAlt) (sig
       simp [hj, h]
   · funext j
     simp
+
+/-- Transport preserving the rational forms commutes with signed mutation. -/
+theorem transport_signedMutation {N' : Type*} [AddCommGroup N'] {U' L' : Submodule ℤ N'}
+    (e : N ≃ₗ[ℤ] N') (hU : U.map e.toLinearMap = U') (hL : L.map e.toLinearMap = L')
+    (B' : N' →ₗ[ℤ] N' →ₗ[ℤ] ℚ) (hB' : ∀ x y, y ∈ U' ⊓ L' → ∃ n : ℤ, B' x y = n)
+    (he : ∀ x y, B' (e x) (e y) = B x y) (hAlt : B.IsAlt) (sign : ℤ) (k : K) :
+    (s.signedMutation B hB hAlt sign k).transport e hU hL =
+      (s.transport e hU hL).signedMutation B' hB' (fun y ↦ by
+        obtain ⟨x, rfl⟩ := e.surjective y
+        exact (he x x).trans (hAlt.self_eq_zero x)) sign k := by
+  have hAlt' : B'.IsAlt := fun y ↦ by
+    obtain ⟨x, rfl⟩ := e.surjective y
+    exact (he x x).trans (hAlt.self_eq_zero x)
+  change (s.signedMutation B hB hAlt sign k).transport e hU hL =
+    (s.transport e hU hL).signedMutation B' hB' hAlt' sign k
+  apply WeightedLatticeFamily.ext
+  · funext i
+    apply Subtype.ext
+    simp only [transport_vector, LinearEquiv.ofSubmodules_apply]
+    by_cases hi : i = k
+    · subst i
+      rw [s.signedMutation_vector_self B hB hAlt sign,
+        (s.transport e hU hL).signedMutation_vector_self B' hB' hAlt' sign]
+      simp
+    · rw [s.signedMutation_vector_of_ne B hB hAlt sign hi,
+        (s.transport e hU hL).signedMutation_vector_of_ne B' hB' hAlt' sign hi]
+      simp only [Submodule.coe_add, Submodule.coe_smul, map_add, map_smul,
+        transport_vector, LinearEquiv.ofSubmodules_apply,
+        s.weightedPairing_transport B hB e hU hL B' hB' he]
+  · funext i
+    rw [transport_weight, s.signedMutation_weight B hB hAlt sign,
+      (s.transport e hU hL).signedMutation_weight B' hB' hAlt' sign, transport_weight]
 
 /-- For every ambient vector, mutation negates the pairing against the weighted pivot. -/
 @[simp]
@@ -346,6 +398,40 @@ theorem signedMutation_weightedPairing_pivot_row (hAlt : B.IsAlt) (sign : ℤ) (
       simpa only [signedMutation_weight, signedMutation_weightedPairing_pivot, mul_neg, neg_neg]
         using (s.signedMutation B hB hAlt sign k).weight_mul_weightedPairing B hB hAlt k i
     _ = _ := by rw [s.weight_mul_weightedPairing B hB hAlt i k, mul_neg]
+
+private theorem signedMutation_weightedPairing_nonpivot_index (hAlt : B.IsAlt) (sign : ℤ)
+    {j k : K} (hj : j ≠ k) (x : N) :
+    (s.signedMutation B hB hAlt sign k).weightedPairing B hB x j =
+      s.weightedPairing B hB x j +
+        max (-sign * s.weightedPairing B hB (s.vector k) j) 0 * s.weightedPairing B hB x k := by
+  apply Int.cast_injective (α := ℚ)
+  simp only [Int.cast_add, Int.cast_mul, weightedPairing_intCast, signedMutation_weight,
+    s.signedMutation_vector_of_ne B hB hAlt sign hj, Submodule.coe_add, Submodule.coe_smul,
+    smul_add, s.weight_smul_signedPositivePart B hB hAlt sign j k,
+    map_add, map_zsmul, zsmul_eq_mul]
+
+/-- Away from the pivot row and column, either mutation sign gives the exchange-matrix
+entry update in the convention of the family pairing. -/
+theorem signedMutation_weightedPairing_of_ne (hAlt : B.IsAlt) (sign : ℤ)
+    (hsign : sign = 1 ∨ sign = -1) {i j k : K} (hi : i ≠ k) (hj : j ≠ k) :
+    (s.signedMutation B hB hAlt sign k).weightedPairing B hB
+      ((s.signedMutation B hB hAlt sign k).vector i) j =
+      s.weightedPairing B hB (s.vector i) j +
+        (s.weightedPairing B hB (s.vector i) k)⁺ * (s.weightedPairing B hB (s.vector k) j)⁺ -
+        (s.weightedPairing B hB (s.vector i) k)⁻ * (s.weightedPairing B hB (s.vector k) j)⁻ := by
+  rw [s.signedMutation_weightedPairing_nonpivot_index B hB hAlt sign hj,
+    s.weightedPairing_signedMutation_vector B hB hAlt sign i k,
+    s.signedMutation_vector_of_ne B hB hAlt sign hi]
+  simp only [Submodule.coe_add, Submodule.coe_smul, weightedPairing_add, weightedPairing_zsmul,
+    Int.zsmul_eq_mul]
+  generalize s.weightedPairing B hB (s.vector i) k = a
+  generalize s.weightedPairing B hB (s.vector k) j = b
+  change _ + (sign * a)⁺ * b + (-sign * b)⁺ * a = _
+  rcases hsign with rfl | rfl
+  · simp only [one_mul, neg_one_mul, posPart_neg]
+    linear_combination -a⁺ * (posPart_sub_negPart b) - b⁻ * (posPart_sub_negPart a)
+  · simp only [neg_one_mul, neg_neg, one_mul, posPart_neg]
+    linear_combination -a⁻ * (posPart_sub_negPart b) - b⁺ * (posPart_sub_negPart a)
 
 /-- Applying a signed mutation and then the opposite signed mutation at the same pivot
 recovers the original weighted family. -/
@@ -483,6 +569,7 @@ theorem mutationSquareEquiv_symm_mem_integral_iff (hAlt : B.IsAlt)
       ((s.mutationSquareEquiv B hB hAlt k).symm x)).symm
 
 /-- The mutation-square transvection maps the mutable submodule onto itself. -/
+@[simp]
 theorem map_mutable_mutationSquareEquiv (hAlt : B.IsAlt) (k : K) :
     U.map (s.mutationSquareEquiv B hB hAlt k).toLinearMap = U := by
   ext x
@@ -491,6 +578,7 @@ theorem map_mutable_mutationSquareEquiv (hAlt : B.IsAlt) (k : K) :
 
 /-- Under the pairing integrality condition the mutation-square transvection
 maps the integral submodule onto itself. -/
+@[simp]
 theorem map_integral_mutationSquareEquiv (hAlt : B.IsAlt)
     (hUL : ∀ x ∈ U, ∀ y ∈ L, ∃ n : ℤ, B x y = n) (k : K) :
     L.map (s.mutationSquareEquiv B hB hAlt k).toLinearMap = L := by
