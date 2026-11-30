@@ -66,7 +66,7 @@ one: at such a place the relation, or its rescaling `(y / x)² + (1 / x)² + 1 =
 theorem Place.degree_ne_one_of_sq_add_sq_add_one_eq_zero (hk : ∀ a b : k, a ^ 2 + b ^ 2 + 1 ≠ 0)
     {x y : F} (hxy : x ^ 2 + y ^ 2 + 1 = 0) (P : Place k F) : P.degree ≠ 1 := by
   intro hdeg
-  have hP : P.IsRational := P.IsRational_iff_degree_eq_one.mpr hdeg
+  have hP : P.IsRational := P.isRational_iff_degree_eq_one.mpr hdeg
   let φ := P.rationalEval hP
   have hy2 : y ^ 2 = -(x ^ 2 + 1) := by linear_combination hxy
   rcases le_or_gt (P.valuation x) 1 with hx | hx

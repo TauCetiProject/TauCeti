@@ -40,7 +40,7 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   subring of `v_P`, where constructions for a general valuation take values.
 * `TauCeti.Place.degree`: the degree `deg P = [F_P : k]` of a place.
 * `TauCeti.Place.IsRational`: the predicate that a place has degree one, expressed by
-  `TauCeti.Place.IsRational_iff_degree_eq_one`.
+  `TauCeti.Place.isRational_iff_degree_eq_one`.
 * `TauCeti.Place.rationalEval`: reduction at a rational place with values in `k`, using
   `TauCeti.Place.residueFieldEquivOfDegreeEqOne`, with computation rule
   `TauCeti.Place.rationalEval_apply`.
@@ -743,36 +743,37 @@ theorem residueFieldEquivOfDegreeEqOne_apply (h : P.degree = 1) (c : k) :
     residueFieldEquivOfDegreeEqOne P h c = algebraMap k P.ResidueField c :=
   AlgEquiv.ofBijective_apply _ _ _
 
-/-- A place `P` is rational if its degree is one (Stichtenoth, Definition 1.1.14). -/
+/-- A place `P` is rational if its degree is one (Stichtenoth, Definition 1.1.14).
+The simp characterization is `isRational_iff_degree_eq_one`. -/
 def IsRational : Prop := P.degree = 1
 
 /-- A place `P` is rational exactly when its degree is `1` (Stichtenoth, Definition 1.1.14). -/
 @[simp]
-theorem IsRational_iff_degree_eq_one : P.IsRational ↔ P.degree = 1 :=
+theorem isRational_iff_degree_eq_one : P.IsRational ↔ P.degree = 1 :=
   Iff.rfl
 
 /-- At a rational place `P`, evaluation sends a function regular at `P` to its residue,
 viewed as an element of `k` (Stichtenoth, Remark 1.1.17). -/
 noncomputable def rationalEval (hP : P.IsRational) : P.integers →ₐ[k] k :=
-  (P.residueFieldEquivOfDegreeEqOne (P.IsRational_iff_degree_eq_one.mp hP)).symm.toAlgHom.comp
+  (P.residueFieldEquivOfDegreeEqOne (P.isRational_iff_degree_eq_one.mp hP)).symm.toAlgHom.comp
     (IsScalarTower.toAlgHom k P.integers P.ResidueField)
 
 /-- Computing `rationalEval` at `z` reduces `z` modulo the maximal ideal, then identifies
-the residue with a constant via `residueFieldEquivOfDegreeEqOne` (Stichtenoth, Remark 1.1.17). -/
-@[simp]
+the residue with a constant via `residueFieldEquivOfDegreeEqOne` (Stichtenoth, Remark 1.1.17).
+This is not a simp rule: evaluation should stay folded so `rationalEval_eq_zero_iff` can fire. -/
 theorem rationalEval_apply (hP : P.IsRational) (z : P.integers) :
     P.rationalEval hP z =
-      (P.residueFieldEquivOfDegreeEqOne (P.IsRational_iff_degree_eq_one.mp hP)).symm
+      (P.residueFieldEquivOfDegreeEqOne (P.isRational_iff_degree_eq_one.mp hP)).symm
         (IsLocalRing.residue P.integers z) := by
   rw [rationalEval, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
     IsScalarTower.toAlgHom_apply, IsLocalRing.ResidueField.algebraMap_eq]
 
 /-- Evaluation at a rational place `P` vanishes exactly when the valuation is less than `1`
 (Stichtenoth, Remark 1.1.17). -/
-@[simp↓]
+@[simp]
 theorem rationalEval_eq_zero_iff (hP : P.IsRational) (z : P.integers) :
     P.rationalEval hP z = 0 ↔ P.valuation (z : F) < 1 := by
-  have hdeg : P.degree = 1 := P.IsRational_iff_degree_eq_one.mp hP
+  have hdeg : P.degree = 1 := P.isRational_iff_degree_eq_one.mp hP
   rw [P.rationalEval_apply,
     map_eq_zero_iff _ (P.residueFieldEquivOfDegreeEqOne hdeg).symm.injective,
     P.residue_eq_zero_iff_valuation_lt_one]
