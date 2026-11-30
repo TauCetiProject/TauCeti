@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Contraction
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import Mathlib.Topology.Order.Monotone
 
 /-!
@@ -33,7 +34,7 @@ variable {F : ℂ → ℂ} {p : ℝ}
 /-- A positive vertical translate of a Hardy function is the Poisson integral of its
 boundary slice. -/
 theorem MemUpperHalfPlaneHardy.eq_upperHalfPlanePoissonIntegralFun_slice
-    (hF : MemUpperHalfPlaneHardy (ENNReal.ofReal p) F) (hp : 1 ≤ p)
+    (hF : MemUpperHalfPlaneHardy (ENNReal.ofReal p) F) (hp : 0 < p)
     {s : ℝ} (hs : 0 < s) {z : ℂ} (hz : z ∈ upperHalfPlaneSet) :
     F (z + s * I) = upperHalfPlanePoissonIntegralFun (fun x : ℝ ↦ F (x + s * I)) z := by
   let G (w : ℂ) := F (w + s * I)
@@ -46,7 +47,6 @@ theorem MemUpperHalfPlaneHardy.eq_upperHalfPlanePoissonIntegralFun_slice
     rw [hshift]
     exact add_pos_of_nonneg_of_pos hw hs
   let C := 2 * (upperHalfPlaneHardyNorm (ENNReal.ofReal p) F).toReal ^ p
-  have hp0 : 0 < p := zero_lt_one.trans_le hp
   have hC : 0 ≤ C := by dsimp only [C]; positivity
   have hnorm : ∀ w ∈ upperHalfPlaneSet, ‖G w‖ ≤ (C / (π * s)) ^ p⁻¹ := by
     intro w hw
@@ -56,8 +56,8 @@ theorem MemUpperHalfPlaneHardy.eq_upperHalfPlanePoissonIntegralFun_slice
     have hr := hb.trans (div_le_div_of_nonneg_left hC (mul_pos Real.pi_pos hs)
       (mul_le_mul_of_nonneg_left hs' Real.pi_pos.le))
     calc
-      ‖G w‖ = (‖G w‖ ^ p) ^ p⁻¹ := (Real.rpow_rpow_inv (norm_nonneg _) hp0.ne').symm
-      _ ≤ _ := Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) hr (inv_nonneg.mpr hp0.le)
+      ‖G w‖ = (‖G w‖ ^ p) ^ p⁻¹ := (Real.rpow_rpow_inv (norm_nonneg _) hp.ne').symm
+      _ ≤ _ := Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) _) hr (inv_nonneg.mpr hp.le)
   have hbd : upperHalfPlaneBoundaryFun G = fun x : ℝ ↦ F (x + s * I) :=
     funext (upperHalfPlaneBoundaryFun_eq_of_continuousOn hd.continuousOn)
   have hsub : upperHalfPlaneSet ⊆ {w : ℂ | 0 ≤ w.im} := by
@@ -78,20 +78,12 @@ theorem MemUpperHalfPlaneHardy.antitoneOn_eLpNorm_slice
   · exact le_rfl
   let u : ℝ := t - s
   have hu : 0 < u := sub_pos.mpr hst
-  have hslice : Continuous (fun x : ℝ ↦ F (x + s * I)) := by
-    apply hF.differentiableOn.continuousOn.comp_continuous (by fun_prop)
-    intro x
-    -- Every point of the line at height `s` lies in the upper half-plane.
-    change 0 < ((x : ℂ) + s * I).im
-    simpa only [add_im, ofReal_im, mul_I_im, ofReal_re, zero_add] using (mem_Ioi.mp hs)
+  have hslice := hF.continuous_slice (mem_Ioi.mp hs)
   have heq : (fun x : ℝ ↦ F (x + t * I)) = fun x : ℝ ↦
       upperHalfPlanePoissonIntegralFun (fun u : ℝ ↦ F (u + s * I)) (x + u * I) := by
     funext x
-    have h := hF.eq_upperHalfPlanePoissonIntegralFun_slice hp hs
-      (z := x + u * I) (by
-        -- This line lies at positive height `t - s`.
-        change 0 < ((x : ℂ) + ↑u * I).im
-        simpa only [add_im, ofReal_im, mul_I_im, ofReal_re, zero_add] using hu)
+    have h := hF.eq_upperHalfPlanePoissonIntegralFun_slice (zero_lt_one.trans_le hp) hs
+      (z := x + u * I) (add_mul_I_mem_upperHalfPlaneSet x hu)
     have hus : u + s = t := sub_add_cancel _ _
     have he : (x : ℂ) + ↑u * I + s * I = x + t * I := by
       rw [add_assoc, ← add_mul, ← ofReal_add, hus]

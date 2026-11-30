@@ -669,14 +669,14 @@ theorem littleBesovBesselPotentialEquiv_symm (t : ℝ) {s' : ℝ} (hs : s' = s -
   ContinuousLinearEquiv.ext <| funext fun _ ↦
     Subtype.ext <| by simp [littleBesovBesselPotentialEquiv]
 
-/-- **Smooth multipliers of little Besov spaces.** Multiplication by a function `g : E → ℂ` of
-temperate growth with bounded derivatives up to order `⌊|s|⌋₊ + 1` maps `b^s_{p,∞}(E, F)` into
-itself for every `1 ≤ p ≤ ∞`. -/
-theorem smulLeftCLM_mem_littleBesov {g : E → ℂ} (hg : g.HasTemperateGrowth)
+/-- **Smooth multipliers of little Besov spaces.** Multiplication by a function `g : E → ℂ` with
+bounded derivatives up to order `⌊|s|⌋₊ + 1` maps `b^s_{p,∞}(E, F)` into itself for every
+`1 ≤ p ≤ ∞`. -/
+theorem smulLeftCLM_mem_littleBesov {g : E → ℂ}
     (hbd : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C)
     {u : BesovSpace F φ s p ∞} (hu : u ∈ littleBesov F φ s p) :
-    smulLeftCLM F φ s p ∞ g hg hbd u ∈ littleBesov F φ s p :=
-  map_mem_littleBesov_of_toBesovSpaceCLM (smulLeftCLM F φ s p ∞ g hg hbd) (fun f ↦ by simp) hu
+    smulLeftCLM F φ s p ∞ g hbd u ∈ littleBesov F φ s p :=
+  map_mem_littleBesov_of_toBesovSpaceCLM (smulLeftCLM F φ s p ∞ g hbd) (fun f ↦ by simp) hu
 
 end Invariance
 
@@ -839,12 +839,11 @@ theorem memLittleBesov_besselPotential_iff {u : 𝓢'(E, F)} {t : ℝ} :
 
 /-- **Unbundled smooth multiplier theorem on `MemLittleBesov`.** -/
 theorem MemLittleBesov.smulLeftCLM {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ s p) {g : E → ℂ}
-    (hg : g.HasTemperateGrowth)
     (hbd : ∀ n ≤ ⌊|s|⌋₊ + 1, ∃ C, ∀ x, ‖iteratedFDeriv ℝ n g x‖ ≤ C) :
     (TemperedDistribution.smulLeftCLM F g u).MemLittleBesov φ s p := by
   obtain ⟨v, hv, rfl⟩ := hu
-  exact ⟨_, TauCeti.BesovSpace.smulLeftCLM_mem_littleBesov hg hbd hv,
-    TauCeti.BesovSpace.toDistr_smulLeftCLM hg hbd v⟩
+  exact ⟨_, TauCeti.BesovSpace.smulLeftCLM_mem_littleBesov hbd hv,
+    TauCeti.BesovSpace.toDistr_smulLeftCLM hbd v⟩
 
 /-- **For `1 ≤ p < ∞`, `H^{s,p}(E, F) ⊆ b^s_{p,∞}(E, F)` on tempered distributions.** -/
 theorem MemSobolev.memLittleBesov (hp : p ≠ ∞) {u : 𝓢'(E, F)} (hu : u.MemSobolev s p)
