@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 
 /-!
 # Vertical globular mates

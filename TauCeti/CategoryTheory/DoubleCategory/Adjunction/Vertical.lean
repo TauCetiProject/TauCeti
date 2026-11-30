@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Quintet.Vertical
-public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
 public import TauCeti.CategoryTheory.Bicategory.Functor.Co
 
