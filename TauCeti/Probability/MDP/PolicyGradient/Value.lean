@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Stochastic
+public import TauCeti.LinearAlgebra.Matrix.Stochastic.Resolvent
 public import TauCeti.Probability.MDP.Basic
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Analysis.Matrix.Stochastic

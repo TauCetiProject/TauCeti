@@ -19,7 +19,7 @@ import TauCeti.Combinatorics.Enumerative.RandomColoring
 import TauCeti.Combinatorics.Hypergraph.Polyad.Perm
 import TauCeti.Combinatorics.Hypergraph.Triadic.Coarsening
 import TauCeti.Data.Fintype.EmbeddingFiber
-import TauCeti.LinearAlgebra.Matrix.Stochastic
+import TauCeti.LinearAlgebra.Matrix.Stochastic.Transport
 
 /-!
 # Coupled triple recoloring and strong top-regular approximation
