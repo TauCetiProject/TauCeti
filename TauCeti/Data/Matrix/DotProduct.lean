@@ -27,12 +27,16 @@ A ring homomorphism carries the bilinear form `v ⬝ᵥ A *ᵥ w` of a (possibly
 to the form of the image matrix at the image vectors. Over a commutative semiring the same form is
 the trace of the rank-one matrix `vecMulVec w v` times `A`.
 
+The dot product of a vector with the characteristic vector of a finset is its sum over the finset.
+
 ## Main results
 
 * `RingHom.map_dotProduct_mulVec`: a ring homomorphism commutes with the bilinear form
   `v ⬝ᵥ A *ᵥ w`.
 * `Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul`: the bilinear form `w ⬝ᵥ M *ᵥ v` is the
   trace of `vecMulVec v w * M`.
+* `Matrix.dotProduct_indicator_one`: the dot product with the characteristic vector of a finset
+  `s` is the sum over `s`.
 * `Matrix.intCast_dotProduct`: the dot product of the casts of integer vectors is the cast of their
   integer dot product.
 * `Matrix.intCast_dotProduct_mulVec`: the form of the cast of an integer matrix, at the casts of
@@ -84,6 +88,14 @@ rank-one matrix `vecMulVec v w` times `M`. -/
 theorem dotProduct_mulVec_eq_trace_vecMulVec_mul {R : Type*} [CommSemiring R] (v : n → R)
     (w : m → R) (M : Matrix m n R) : w ⬝ᵥ M *ᵥ v = (vecMulVec v w * M).trace := by
   rw [vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm]
+
+/-- The dot product of `x` with the characteristic vector of a finset `s` is the sum of `x`
+over `s`. -/
+@[simp]
+theorem dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] (x : m → R) (s : Finset m) :
+    x ⬝ᵥ (s : Set m).indicator 1 = ∑ i ∈ s, x i := by
+  classical
+  simp [dotProduct, Set.indicator_apply, Finset.sum_ite_mem]
 
 end Matrix
 

@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Biclique partitions and the Graham–Pollak inequality
@@ -86,12 +87,6 @@ private theorem indicator_mul_add_indicator_mul (h : G.IsBicliquePartition X Y) 
   have hu : ¬(u ∈ X k ∧ u ∈ Y k) := fun ⟨hX, hY⟩ => Finset.disjoint_left.1 (h.disjoint k) hX hY
   by_cases h₁ : u ∈ X k <;> by_cases h₂ : v ∈ Y k <;> by_cases h₃ : v ∈ X k <;>
     by_cases h₄ : u ∈ Y k <;> simp_all
-
-/-- The dot product of `x` with the characteristic vector of `s` is the sum of `x` over `s`. -/
-private theorem dotProduct_indicator_one [Fintype V] {R : Type*} [NonAssocSemiring R]
-    (x : V → R) (s : Finset V) : x ⬝ᵥ (s : Set V).indicator 1 = ∑ v ∈ s, x v := by
-  classical
-  simp [dotProduct, Set.indicator_apply, Finset.sum_ite_mem]
 
 /-- **Biclique decomposition of the adjacency matrix.** For a biclique partition of `G`, the
 adjacency matrix is `∑ k, (a k b kᵀ + b k a kᵀ)`, where `a k` and `b k` are the characteristic
