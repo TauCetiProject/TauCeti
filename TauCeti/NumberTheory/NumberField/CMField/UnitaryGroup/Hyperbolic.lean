@@ -162,13 +162,12 @@ def hyperbolic {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1) (hε : ε + star ε = 
   star_mul_gram_mul_fst := by
     have hJD : (JD p E).map (algebraMap E (InfiniteAdeleRing E)) = JD p (InfiniteAdeleRing E) := by
       simp [JD, fromBlocks_map]
+    have h2 : invSqrtTwo E * (star (invSqrtTwo E) * 2) = 1 := by
+      rw [star_invSqrtTwo, ← mul_assoc, mul_comm _ 2, two_mul_invSqrtTwo_mul_self]
     rw [val_hyperbolicFrameInf, Matrix.star_eq_conjTranspose, hJD,
-      conjTranspose_hyperbolicFrameInfMat, hyperbolicFrameInfMat, Matrix.smul_mul, Matrix.smul_mul,
-      Matrix.mul_smul, smul_smul, jd_transform, smul_smul, star_invSqrtTwo,
-      mul_comm (invSqrtTwo E * invSqrtTwo E), two_mul_invSqrtTwo_mul_self, one_smul,
-      s_as_blocks, ← Matrix.diagonal_one, Matrix.diagonal_neg, Matrix.fromBlocks_diagonal]
-    congr 1
-    ext (i | i) <;> simp
+      conjTranspose_hyperbolicFrameInfMat, hyperbolicFrameInfMat]
+    simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, jd_transform, h2, one_smul]
+    ext (i | i) (j | j) <;> simp [s_as_blocks, Matrix.one_apply, Matrix.diagonal_apply, apply_ite]
   star_mul_gram_mul_snd := by
     have hJD : (JD p E).map (algebraMap E 𝔸ᶠ[E]) = JD p 𝔸ᶠ[E] := by
       simp [JD, fromBlocks_map]
@@ -186,8 +185,9 @@ theorem gram_hyperbolic : (hyperbolic p hc hε).gram = JD p E :=
 @[simp]
 theorem val_frame_fst_hyperbolic :
     ((hyperbolic p hc hε).frame.1 : Matrix (p ⊕ p) (p ⊕ p) (InfiniteAdeleRing E)) =
-      invSqrtTwo E • fromBlocks 1 (-1) 1 1 :=
-  (rfl)
+      invSqrtTwo E • fromBlocks 1 (-1) 1 1 := by
+  dsimp only [hyperbolic]
+  rw [val_hyperbolicFrameInf, hyperbolicFrameInfMat, PD]
 
 /-- The inverse of the archimedean frame of `H_p` is `(1/√2) (1 1; −1 1)`. -/
 @[simp↓]
@@ -202,15 +202,17 @@ theorem val_inv_frame_fst_hyperbolic :
 @[simp]
 theorem val_frame_snd_hyperbolic :
     ((hyperbolic p hc hε).frame.2 : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) =
-      fromBlocks 1 (-c • 1) (ε • 1) ((c * star ε) • 1) :=
-  (rfl)
+      fromBlocks 1 (-c • 1) (ε • 1) ((c * star ε) • 1) := by
+  dsimp only [hyperbolic]
+  rw [val_hyperbolicFrameFin, hyperbolicFrameFinMat]
 
 /-- The inverse of the finite frame of `H_p` is `(conj ε 1; conj c·ε −conj c)`. -/
 @[simp↓]
 theorem val_inv_frame_snd_hyperbolic :
     (↑(hyperbolic p hc hε).frame.2⁻¹ : Matrix (p ⊕ p) (p ⊕ p) 𝔸ᶠ[E]) =
-      fromBlocks (star ε • 1) 1 ((star c * ε) • 1) (-star c • 1) :=
-  (rfl)
+      fromBlocks (star ε • 1) 1 ((star c * ε) • 1) (-star c • 1) := by
+  dsimp only [hyperbolic]
+  rw [val_inv_hyperbolicFrameFin, hyperbolicFrameFinInvMat]
 
 variable (hcO : c ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
   (hεO : ε ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)

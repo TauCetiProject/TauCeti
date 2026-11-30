@@ -68,6 +68,18 @@ noncomputable section
 open IsDedekindDomain Matrix NumberField LieAlgebra.Orthogonal
 open scoped NumberField.AdeleRing
 
+namespace TauCeti.FramedHermitianSpace
+
+/-- The Gram matrix of `H_q ⊕ V` is `diag((0 1; 1 0), J)`. -/
+theorem gram_hyperbolic_sum {E : Type*} [Field E] [NumberField E] [IsCMField E]
+    (q : Type*) [Fintype q] [DecidableEq q] {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1)
+    (hε : ε + star ε = 1) {n₀ : Type*} [Fintype n₀] [DecidableEq n₀] {s₀ : n₀ → ℤˣ}
+    (V : FramedHermitianSpace E s₀) :
+    ((hyperbolic q hc hε).sum V).gram = fromBlocks (JD q E) 0 0 V.gram := by
+  rw [gram_sum, gram_hyperbolic]
+
+end TauCeti.FramedHermitianSpace
+
 namespace TauCeti.IsotropicSplitting
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
@@ -86,6 +98,13 @@ variable {R : Type*} [CommRing R] [StarRing R]
 private def cols {B : Matrix n n R} {B₀ : Matrix n₀ n₀ R} (D : IsotropicSplitting B B₀ p) :
     Matrix n ((p ⊕ p) ⊕ n₀) R :=
   fromCols (fromCols D.l D.k) D.ι
+
+/-- The reordering `((p ⊕ q) ⊕ (p ⊕ q)) ⊕ n₀ ≃ (p ⊕ p) ⊕ ((q ⊕ q) ⊕ n₀)` matching the columns of a
+composite splitting `D₁.comp D₂` along `p ⊕ q` with the columns of `D₁` followed by those of
+`D₂`. -/
+@[expose] def compColsEquiv (p q n₀ : Type*) :
+    ((p ⊕ q) ⊕ (p ⊕ q)) ⊕ n₀ ≃ (p ⊕ p) ⊕ ((q ⊕ q) ⊕ n₀) :=
+  (Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans (Equiv.sumAssoc _ _ _)
 
 end Cols
 
@@ -198,8 +217,7 @@ private theorem cols_pullback_map_comp (D₁ : IsotropicSplitting A A₁ p)
     cols (((D₁.comp D₂).map hf).pullback hx hx₀) =
       (cols ((D₁.map hf).pullback hx hx₁) *
           fromBlocks 1 0 0 (cols ((D₂.map hf).pullback hx₁ hx₀))).submatrix id
-        ((Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans
-          (Equiv.sumAssoc _ _ _)) := by
+        (compColsEquiv p q n₀) := by
   rw [cols_pullback_map, cols_pullback_map, cols_pullback_map]
   have hmul :
       fromCols
@@ -222,7 +240,7 @@ private theorem cols_pullback_map_comp (D₁ : IsotropicSplitting A A₁ p)
   rw [hmul]
   funext i j
   rcases j with ((a | b) | (a | b)) | c <;>
-    simp [fromCols_map, mul_fromCols, Matrix.map_mul, Matrix.mul_assoc]
+    simp [compColsEquiv, fromCols_map, mul_fromCols, Matrix.map_mul, Matrix.mul_assoc]
 
 private theorem cols_pullback_map_hyperbolic [IsEmpty n₀] {x : GL (p ⊕ p) R} {B : Matrix _ _ R}
     {A' : Matrix (p ⊕ p) (p ⊕ p) E} (A₀ : Matrix n₀ n₀ E) (hA : A' = JD p E)
@@ -290,18 +308,15 @@ private theorem cols_pullback_map_splitOff {x₀' : GL ((q ⊕ q) ⊕ n₀) R} {
     (hy₀ : star (x₀' : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) * A₀'.map f *
       (x₀' : Matrix ((q ⊕ q) ⊕ n₀) ((q ⊕ q) ⊕ n₀) R) = B₀') :
     cols (((D.splitOff.copy rfl hA₀).map hf).pullback hx hy₀) =
-      (cols ((D.map hf).pullback hx hx₀)).submatrix id
-          ((Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans
-            (Equiv.sumAssoc _ _ _)).symm *
+      (cols ((D.map hf).pullback hx hx₀)).submatrix id (compColsEquiv p q n₀).symm *
         fromBlocks 1 0 0 (fromBlocks (xH : Matrix (q ⊕ q) (q ⊕ q) R) 0 0 1) := by
   subst hx₀'
   rw [cols_pullback_map, cols_pullback_map]
   simp only [copy_l, copy_k, copy_ι]
-  let σ := ((Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans
-    (Equiv.sumAssoc _ _ _)).symm
   have hsplit : (fromCols
         (fromCols ((↑x⁻¹ : Matrix n n R) * D.l.map f) ((↑x⁻¹ : Matrix n n R) * D.k.map f))
-        ((↑x⁻¹ : Matrix n n R) * D.ι.map f * (x₀ : Matrix n₀ n₀ R))).submatrix id σ =
+        ((↑x⁻¹ : Matrix n n R) * D.ι.map f * (x₀ : Matrix n₀ n₀ R))).submatrix id
+          (compColsEquiv p q n₀).symm =
       fromCols
         (fromCols ((↑x⁻¹ : Matrix n n R) * D.splitOff.l.map f)
           ((↑x⁻¹ : Matrix n n R) * D.splitOff.k.map f))
@@ -309,7 +324,7 @@ private theorem cols_pullback_map_splitOff {x₀' : GL ((q ⊕ q) ⊕ n₀) R} {
           (fromCols ((↑x⁻¹ : Matrix n n R) * (D.l.submatrix id Sum.inr).map f)
             ((↑x⁻¹ : Matrix n n R) * (D.k.submatrix id Sum.inr).map f))
           ((↑x⁻¹ : Matrix n n R) * D.ι.map f * (x₀ : Matrix n₀ n₀ R))) := by
-    ext i ((j | j) | ((j | j) | j)) : 2 <;> simp [σ, Matrix.mul_apply]
+    ext i ((j | j) | ((j | j) | j)) : 2 <;> simp [compColsEquiv, Matrix.mul_apply]
   rw [hsplit]
   simp only [splitOff_ι, fromCols_map, mul_fromCols, coe_fromBlocksGL,
     fromCols_mul_fromBlocks, Matrix.mul_one, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_assoc]
@@ -369,11 +384,10 @@ theorem adelicFrames_comp (V : FramedHermitianSpace E s) (V₁ : FramedHermitian
     (V₀ : FramedHermitianSpace E s₀) (D₁ : IsotropicSplitting V.gram V₁.gram p)
     (D₂ : IsotropicSplitting V₁.gram V₀.gram q) :
     adelicFrames V V₀ (D₁.comp D₂) =
-      let σ := (Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans
-        (Equiv.sumAssoc _ _ _)
-      (((adelicFrames V V₁ D₁).1 * fromBlocks 1 0 0 (adelicFrames V₁ V₀ D₂).1).submatrix id σ,
-        ((adelicFrames V V₁ D₁).2 *
-          fromBlocks 1 0 0 (adelicFrames V₁ V₀ D₂).2).submatrix id σ) :=
+      (((adelicFrames V V₁ D₁).1 * fromBlocks 1 0 0 (adelicFrames V₁ V₀ D₂).1).submatrix id
+          (compColsEquiv p q n₀),
+        ((adelicFrames V V₁ D₁).2 * fromBlocks 1 0 0 (adelicFrames V₁ V₀ D₂).2).submatrix id
+          (compColsEquiv p q n₀)) :=
 by
   rw [adelicFrames_eq, adelicFrames_eq, adelicFrames_eq]
   exact Prod.ext (cols_pullback_map_comp _ D₁ D₂ _ _ _) (cols_pullback_map_comp _ D₁ D₂ _ _ _)
@@ -391,8 +405,7 @@ theorem IsBaseAdapted.comp {V : FramedHermitianSpace E s} {V₁ : FramedHermitia
   exact ((isBaseAdapted_iff.mp h₁).mul
     ((IsOrthoIntegral.one (n := p ⊕ p)).fromBlocks (isBaseAdapted_iff.mp h₂))).submatrix
       (Equiv.refl n)
-      ((Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans
-        (Equiv.sumAssoc _ _ _)).injective
+      (compColsEquiv p q n₀).injective
 
 /-! ### The hyperbolic splitting and the splitting that removes the planes -/
 
@@ -418,7 +431,7 @@ theorem adelicFrames_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
     (V : FramedHermitianSpace E s₀) :
     adelicFrames ((FramedHermitianSpace.hyperbolic q hc hε).sum V) V
         ((removePlanes (R := E) q V.isHermitian_gram V.isUnit_gram).copy
-          (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic]) rfl) =
+          (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _) rfl) =
       (fromBlocks (↑(FramedHermitianSpace.hyperbolic q hc hε).frame.1⁻¹ :
           Matrix (q ⊕ q) (q ⊕ q) (InfiniteAdeleRing E)) 0 0 1,
         fromBlocks (↑(FramedHermitianSpace.hyperbolic q hc hε).frame.2⁻¹ :
@@ -435,15 +448,12 @@ the columns and right-multiplying by the block sum of `1`, the frame of `H_q`, a
 theorem adelicFrames_splitOff (V : FramedHermitianSpace E s) (V₀ : FramedHermitianSpace E s₀)
     (D : IsotropicSplitting V.gram V₀.gram (p ⊕ q)) :
     adelicFrames V ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀)
-        (D.splitOff.copy rfl
-          (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic])) =
-      let σ := ((Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans
-        (Equiv.sumAssoc _ _ _)).symm
-      ((adelicFrames V V₀ D).1.submatrix id σ *
+        (D.splitOff.copy rfl (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _)) =
+      ((adelicFrames V V₀ D).1.submatrix id (compColsEquiv p q n₀).symm *
           fromBlocks 1 0 0
             (fromBlocks ((FramedHermitianSpace.hyperbolic q hc hε).frame.1 :
               Matrix (q ⊕ q) (q ⊕ q) (InfiniteAdeleRing E)) 0 0 1),
-        (adelicFrames V V₀ D).2.submatrix id σ *
+        (adelicFrames V V₀ D).2.submatrix id (compColsEquiv p q n₀).symm *
           fromBlocks 1 0 0
             (fromBlocks ((FramedHermitianSpace.hyperbolic q hc hε).frame.2 :
               Matrix (q ⊕ q) (q ⊕ q) 𝔸ᶠ[E]) 0 0 1)) := by
@@ -462,10 +472,10 @@ theorem splitOff_copy_comp_removePlanes_copy
     {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
     (D : IsotropicSplitting V.gram V₀.gram (p ⊕ q)) :
     (D.splitOff.copy (A₀' := ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀).gram) rfl
-        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic])).comp
+        (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _)).comp
       ((removePlanes (R := E) q V₀.isHermitian_gram V₀.isUnit_gram).copy
         (A' := ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀).gram)
-        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic]) rfl) =
+        (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _) rfl) =
       D := by
   have h := D.splitOff_comp_removePlanes
   ext1
@@ -494,7 +504,7 @@ theorem isBaseAdapted_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
     (V : FramedHermitianSpace E s₀) :
     IsBaseAdapted ((FramedHermitianSpace.hyperbolic q hc hε).sum V) V
       ((removePlanes (R := E) q V.isHermitian_gram V.isUnit_gram).copy
-        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic]) rfl) := by
+        (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _) rfl) := by
   rw [isBaseAdapted_iff, adelicFrames_removePlanes]
   exact (FramedHermitianSpace.isOrthoIntegral_inv_frame_hyperbolic q hc hε hcO hεO).fromBlocks
     (IsOrthoIntegral.one (n := n₀))
@@ -510,12 +520,10 @@ Composing this transported splitting with the transported plane-removal splittin
 theorem IsBaseAdapted.splitOff {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
     {D : IsotropicSplitting V.gram V₀.gram (p ⊕ q)} (hD : IsBaseAdapted V V₀ D) :
     IsBaseAdapted V ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀)
-      (D.splitOff.copy rfl
-        (by rw [FramedHermitianSpace.gram_sum, FramedHermitianSpace.gram_hyperbolic])) := by
+      (D.splitOff.copy rfl (FramedHermitianSpace.gram_hyperbolic_sum _ hc hε _)) := by
   rw [isBaseAdapted_iff, adelicFrames_splitOff hc hε]
   have h := ((isBaseAdapted_iff.mp hD).submatrix (Equiv.refl n)
-    ((Equiv.sumCongr (Equiv.sumSumSumComm p q p q) (Equiv.refl n₀)).trans
-      (Equiv.sumAssoc _ _ _)).symm.injective).mul
+    (compColsEquiv p q n₀).symm.injective).mul
     ((IsOrthoIntegral.one (n := p ⊕ p)).fromBlocks
       ((FramedHermitianSpace.isOrthoIntegral_frame_hyperbolic q hc hε hcO hεO).fromBlocks
         (IsOrthoIntegral.one (n := n₀))))
