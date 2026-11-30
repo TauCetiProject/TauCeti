@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HyperbolicSet.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.MetricSpace.Bounded
 import TauCeti.Geometry.Diffeomorphism.Group
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
@@ -18,6 +17,11 @@ The forward derivative orbit of a stable vector converges to zero. Conversely, b
 of that orbit forces the unstable component to vanish. Applying the same argument to the
 inverse diffeomorphism characterizes the unstable spaces. The characterizations determine
 the two tangent subspaces independently of the decay constants.
+
+## References
+
+* A. Katok, B. Hasselblatt, *Introduction to the Modern Theory of Dynamical Systems*, Cambridge
+  University Press (1995), §6.4.
 -/
 
 public section
@@ -31,33 +35,26 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M}
 
-private theorem mapsTo_pow (hf : MapsTo f Λ Λ) (n : ℕ) : MapsTo (f ^ n) Λ Λ := by
-  rw [Diffeomorph.coe_pow]
-  exact hf.iterate n
-
 private theorem map_family_pow (hf : MapsTo f Λ Λ)
     (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M)))
     (hV : ∀ x : Λ, (V x).map (mfderiv I I f x).toLinearMap = V ⟨f x, hf x.property⟩)
     (x : Λ) (n : ℕ) :
-    (V x).map (mfderiv I I (f ^ n) x).toLinearMap = V ⟨(f ^ n) x, mapsTo_pow hf n x.property⟩ := by
+    (V x).map (mfderiv I I (f ^ n) x).toLinearMap =
+      V ⟨(f ^ n) x, Diffeomorph.mapsTo_pow hf n x.property⟩ := by
   induction n with
   | zero =>
-    conv_lhs => rw [pow_zero, Diffeomorph.coe_one, mfderiv_id]
-    change (V x).map (LinearMap.id : TangentSpace I (x : M) →ₗ[ℝ] TangentSpace I (x : M)) = V x
-    exact Submodule.map_id (p := V x)
+    conv_lhs => rw [pow_zero, Diffeomorph.coe_one, mfderiv_id, ContinuousLinearMap.coe_id,
+      Submodule.map_id]
+    -- The base point `(f ^ 0) x` is `x` by definition, since `f ^ 0 = 1` acts as the identity.
+    rfl
   | succ n ih =>
-    let y : Λ := ⟨(f ^ n) x, mapsTo_pow hf n x.property⟩
-    have he : (⟨(f ^ (n + 1)) x, mapsTo_pow hf (n + 1) x.property⟩ : Λ) =
+    let y : Λ := ⟨(f ^ n) x, Diffeomorph.mapsTo_pow hf n x.property⟩
+    have he : (⟨(f ^ (n + 1)) x, Diffeomorph.mapsTo_pow hf (n + 1) x.property⟩ : Λ) =
         ⟨f y, hf y.property⟩ := Subtype.ext (by simp [pow_succ', y])
     rw [he]
     conv_lhs => rw [pow_succ', Diffeomorph.coe_mul, f.mfderiv_diffeomorph_comp (by simp),
       ContinuousLinearMap.toLinearMap_comp, Submodule.map_comp, ih]
     exact hV y
-
-private theorem coe_symm_pow (f : M ≃ₘ^1⟮I, I⟯ M) (n : ℕ) :
-    ⇑(f ^ n).symm = (⇑f.symm)^[n] := by
-  change ⇑((f ^ n)⁻¹) = _
-  rw [← inv_pow, Diffeomorph.inv_def, Diffeomorph.coe_pow]
 
 private theorem map_symm_family (hf : MapsTo f Λ Λ) (hf' : MapsTo f.symm Λ Λ)
     (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M)))
@@ -75,11 +72,10 @@ private theorem map_symm_family (hf : MapsTo f Λ Λ) (hf' : MapsTo f.symm Λ Λ
     (mfderiv I I f.symm x).toLinearMap
   have hid : backward.comp forward = LinearMap.id := by
     ext v
+    -- `D(f⁻¹)` at `f y` undoes `Df_y`, and `f y = f (f⁻¹ x)` is `x`.
     have he := f.mfderiv_symm_apply_mfderiv_apply (by simp) (y : M) v
-    change mfderiv I I f.symm (f (f.symm x)) (mfderiv I I f y v) = v at he
-    rw [f.apply_symm_apply] at he
+    rw [show f (y : M) = x from f.apply_symm_apply _] at he
     exact he
-  change (V x).map backward = V y
   calc
     _ = ((V y).map forward).map backward :=
       congrArg (fun U : Submodule ℝ (TangentSpace I (x : M)) ↦ U.map backward) hmap.symm
@@ -93,21 +89,16 @@ variable [RiemannianBundle (TangentSpace I : M → Type _)]
 theorem tendsto_norm_mfderiv_iterate_of_mem_stable (x : Λ) {v : TangentSpace I (x : M)}
     (hv : v ∈ S.stable x) :
     Tendsto (fun n : ℕ ↦ ‖mfderiv I I (⇑f)^[n] x v‖) atTop (𝓝 0) := by
-  have hlim : Tendsto (fun n : ℕ ↦ S.C * S.rate ^ n * ‖v‖) atTop (𝓝 0) := by
-    simpa only [mul_zero, zero_mul] using
-      ((tendsto_pow_atTop_nhds_zero_of_lt_one S.rate_pos.le S.rate_lt_one).const_mul
-        S.C).mul_const ‖v‖
-  exact squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ S.norm_stable_le x n v hv) hlim
+  exact squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ S.norm_stable_le x n v hv)
+    (S.tendsto_C_mul_rate_pow_mul ‖v‖)
 
 /-- A vector is stable exactly when its forward derivative orbit has bounded norm. -/
 theorem mem_stable_iff_exists_bound_norm_mfderiv_iterate (x : Λ) (v : TangentSpace I (x : M)) :
     v ∈ S.stable x ↔ ∃ B : ℝ, ∀ n : ℕ, ‖mfderiv I I (⇑f)^[n] x v‖ ≤ B := by
   constructor
   · intro hv
-    refine ⟨S.C * ‖v‖, fun n ↦ (S.norm_stable_le x n v hv).trans ?_⟩
-    have hpow := pow_le_one₀ S.rate_pos.le S.rate_lt_one.le (n := n)
-    exact mul_le_mul_of_nonneg_right
-      (by simpa only [mul_one] using mul_le_mul_of_nonneg_left hpow S.C_pos.le) (norm_nonneg _)
+    exact ⟨S.C * ‖v‖, fun n ↦
+      (S.norm_stable_le x n v hv).trans (S.C_mul_rate_pow_mul_le n (norm_nonneg _))⟩
   · rintro ⟨B, hB⟩
     have htop : v ∈ S.stable x ⊔ S.unstable x := (S.isCompl x).sup_eq_top ▸ Submodule.mem_top
     obtain ⟨s, hs, u, hu, rfl⟩ := Submodule.mem_sup.mp htop
@@ -118,32 +109,23 @@ theorem mem_stable_iff_exists_bound_norm_mfderiv_iterate (x : Λ) (v : TangentSp
         _ ≤ ‖mfderiv I I (f ^ n) x (s + u)‖ + ‖mfderiv I I (f ^ n) x s‖ := norm_sub_le _ _
         _ ≤ B + S.C * ‖s‖ := by
           rw [Diffeomorph.coe_pow]
-          refine add_le_add (hB n) ((S.norm_stable_le x n s hs).trans ?_)
-          have hpow := pow_le_one₀ S.rate_pos.le S.rate_lt_one.le (n := n)
-          exact mul_le_mul_of_nonneg_right
-            (by simpa only [mul_one] using mul_le_mul_of_nonneg_left hpow S.C_pos.le)
-            (norm_nonneg _)
+          exact add_le_add (hB n)
+            ((S.norm_stable_le x n s hs).trans (S.C_mul_rate_pow_mul_le n (norm_nonneg _)))
     have hgrow (n : ℕ) : ‖u‖ ≤ S.C * S.rate ^ n * (B + S.C * ‖s‖) := by
-      let y : Λ := ⟨(f ^ n) x, mapsTo_pow S.mapsTo n x.property⟩
+      let y : Λ := ⟨(f ^ n) x, Diffeomorph.mapsTo_pow S.mapsTo n x.property⟩
       have hm : mfderiv I I (f ^ n) x u ∈ S.unstable y := by
         rw [← map_family_pow S.mapsTo S.unstable S.map_unstable x n]
         exact Submodule.mem_map_of_mem hu
       have h := S.norm_unstable_le y n (mfderiv I I (f ^ n) x u) hm
-      rw [← coe_symm_pow f n] at h
-      have hinv := (f ^ n).mfderiv_symm_apply_mfderiv_apply (by simp) (x : M) u
+      rw [← Diffeomorph.coe_symm_pow f n] at h
       have hnorm :
           ‖mfderiv I I (f ^ n).symm y (mfderiv I I (f ^ n) x u)‖ = ‖u‖ := by
-        have hlen := congrArg (fun w : TangentSpace I ((f ^ n).symm ((f ^ n) x)) ↦ ‖w‖) hinv
-        have hbase := congrArg (fun q : M ↦ @norm (TangentSpace I q) inferInstance u)
-          ((f ^ n).symm_apply_apply x)
-        exact hlen.trans hbase
+        -- `D(f⁻ⁿ)` undoes `D(fⁿ)`; the result lies in the fibre over `f⁻ⁿ (fⁿ x)`, which is `x`.
+        rw [(f ^ n).mfderiv_symm_apply_mfderiv_apply (by simp) (x : M) u,
+          (f ^ n).symm_apply_apply]
       exact hnorm.symm.le.trans (h.trans (mul_le_mul_of_nonneg_left (huBound n)
         (mul_nonneg S.C_pos.le (pow_nonneg S.rate_pos.le n))))
-    have hlim : Tendsto (fun n : ℕ ↦ S.C * S.rate ^ n * (B + S.C * ‖s‖)) atTop (𝓝 0) := by
-      simpa only [mul_zero, zero_mul] using
-        ((tendsto_pow_atTop_nhds_zero_of_lt_one S.rate_pos.le S.rate_lt_one).const_mul
-          S.C).mul_const (B + S.C * ‖s‖)
-    exact norm_le_zero_iff.mp (ge_of_tendsto' hlim hgrow)
+    exact norm_le_zero_iff.mp (ge_of_tendsto' (S.tendsto_C_mul_rate_pow_mul _) hgrow)
 
 /-- A vector is stable exactly when the norm of its forward derivative orbit tends to zero. -/
 theorem mem_stable_iff_tendsto_norm_mfderiv_iterate (x : Λ) (v : TangentSpace I (x : M)) :
@@ -182,6 +164,22 @@ noncomputable def symm (hf : MapsTo f.symm Λ Λ) : HyperbolicSplitting I f.symm
   map_unstable := map_symm_family S.mapsTo hf S.stable S.map_stable
   norm_stable_le := S.norm_unstable_le
   norm_unstable_le := S.norm_stable_le
+
+/-- The inverse splitting keeps the constant `C`. -/
+@[simp]
+theorem symm_C (hf : MapsTo f.symm Λ Λ) : (S.symm hf).C = S.C := (rfl)
+
+/-- The inverse splitting keeps the contraction rate. -/
+@[simp]
+theorem symm_rate (hf : MapsTo f.symm Λ Λ) : (S.symm hf).rate = S.rate := (rfl)
+
+/-- The stable subspaces of the inverse splitting are the unstable subspaces. -/
+@[simp]
+theorem symm_stable (hf : MapsTo f.symm Λ Λ) : (S.symm hf).stable = S.unstable := (rfl)
+
+/-- The unstable subspaces of the inverse splitting are the stable subspaces. -/
+@[simp]
+theorem symm_unstable (hf : MapsTo f.symm Λ Λ) : (S.symm hf).unstable = S.stable := (rfl)
 
 /-- A vector is unstable exactly when its backward derivative orbit has bounded norm. -/
 theorem mem_unstable_iff_exists_bound_norm_mfderiv_iterate
