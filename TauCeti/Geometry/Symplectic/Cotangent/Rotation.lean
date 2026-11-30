@@ -47,10 +47,10 @@ map of its cotangent lift to `T*V` is the restriction along `so(V) → gl(V)` of
 `TauCeti.cotangentMomentMap`:
 `TauCeti.CotangentBundle.momentMap_unitary_eq_cotangentMomentMap_comp`.
 
-In dimension two every rotation `A` is the multiple `A₁₀ J` of the quarter turn `J`, and the
-rotation moment map is `⟨μ(q, p), A⟩ = A₁₀ (q₀ p₁ - q₁ p₀)`, the planar angular momentum
-(`TauCeti.cotangentPlanarAngularMomentum`, `TauCeti.rotationMomentMap_fin_two`), where
-`pᵢ = p eᵢ`.
+In dimension two every element `A` of `so(2)` (an infinitesimal rotation) is the multiple `A₁₀ J`
+of the quarter turn `J`, and the rotation moment map is `⟨μ(q, p), A⟩ = A₁₀ (q₀ p₁ - q₁ p₀)`, the
+planar angular momentum (`TauCeti.cotangentPlanarAngularMomentum`,
+`TauCeti.rotationMomentMap_fin_two`), where `pᵢ = p eᵢ`.
 
 In dimension three, the hat map `ξ ↦ ξ̂ = (v ↦ ξ ⨯₃ v)` identifies `ℝ³` with `so(3)`
 (`TauCeti.soThreeEquiv`) and the dot product identifies `ℝ³` with `so(3)*`
@@ -346,8 +346,9 @@ theorem cotangentPlanarAngularMomentum_apply (q : Fin 2 → ℝ) (p : StrongDual
     cotangentPlanarAngularMomentum (q, p) = q 0 * p (Pi.single 1 1) - q 1 * p (Pi.single 0 1) :=
   (rfl)
 
-/-- **The lifted rotation moment map of the plane is the angular momentum.** Every rotation `A` of
-`ℝ²` is the multiple `A₁₀ J` of the quarter turn `J = (e₀ ↦ e₁, e₁ ↦ -e₀)`, and
+/-- **The lifted rotation moment map of the plane is the angular momentum.** Every element `A` of
+`so(2)` (an infinitesimal rotation of `ℝ²`) is the multiple `A₁₀ J` of the quarter turn
+`J = (e₀ ↦ e₁, e₁ ↦ -e₀)`, and
 `⟨μ(q, p), A⟩ = p(A q) = A₁₀ (q₀ p₁ - q₁ p₀)`. -/
 theorem rotationMomentMap_fin_two (x : (Fin 2 → ℝ) × StrongDual ℝ (Fin 2 → ℝ))
     (A : so (Fin 2) ℝ) :
