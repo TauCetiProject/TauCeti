@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.ProdStdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 
 /-!
 # The square as a cone and as a cocone

@@ -92,11 +92,20 @@ theorem openCoverSmallAugmentedSingularNerve_hom_app_ι (n : SimplexCategoryᵒ�
   simp [openCoverSmallAugmentedSingularNerve]
 
 /-- The augmented singular map from a tuple intersection to the small singular simplices. -/
-abbrev openCoverCechTupleAugmentation {p : ℕ} (a : Fin (p + 1) → ι) :
+def openCoverCechTupleAugmentation {p : ℕ} (a : Fin (p + 1) → ι) :
     TopCat.toSSet.obj (TopCat.of (openCoverTupleIntersection U a)) ⟶
       (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).toSSet :=
   TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫
     (openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌)
+
+/-- The tuple augmentation factors through the inclusion of the tuple intersection into its
+Čech term, followed by the augmentation of the small singular nerve. -/
+theorem openCoverCechTupleAugmentation_eq {p : ℕ} (a : Fin (p + 1) → ι) :
+    openCoverCechTupleAugmentation U a =
+      TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫
+        (openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌) := by
+  delta openCoverCechTupleAugmentation
+  rfl
 
 /-- The tuple augmentation followed by the small-simplex inclusion is the ambient inclusion. -/
 @[reassoc (attr := simp)]
@@ -111,7 +120,8 @@ theorem openCoverCechTupleAugmentation_ι {p : ℕ} (a : Fin (p + 1) → ι) :
     openCoverSmallAugmentedSingularNerve_hom_app_ι U (op ⦋p⦌)
   calc
     openCoverCechTupleAugmentation U a ≫ j =
-        TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫ (f ≫ j) := Category.assoc _ _ _
+        TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫ (f ≫ j) :=
+      (congrArg (· ≫ j) (openCoverCechTupleAugmentation_eq U a)).trans (Category.assoc _ _ _)
     _ = TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫ TopCat.toSSet.map b :=
       congrArg (fun g ↦ TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫ g) hbase
     _ = TopCat.toSSet.map (openCoverCechTupleInclusion U a ≫ b) := (Functor.map_comp ..).symm
