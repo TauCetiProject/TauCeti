@@ -166,6 +166,89 @@ theorem cyclesSubobject_eq_terminalCycles_of_vanishing_at (pq : ℤ × ℤ) {i r
   exact h.of_iso ((X.H _).mapIso (ComposableArrows.isoMk₁ (Iso.refl _)
     (eqToIso (congrArg (fun j : ℤ ↦ (j : EInt)) he)) (Subsingleton.elim _ _)))
 
+/-- If `H^n(⊥ ≤ j) ⟶ H^n(⊥ ≤ ⊤)` is a monomorphism, then so is `H^n(i ≤ j) ⟶ H^n(i ≤ ⊤)` for
+every `i ≤ j`: both kernels are images of the connecting map from `H^{n-1}(j ≤ ⊤)`, and the
+second connecting map factors through the first. -/
+theorem mono_map_le_top_of_mono_bot (n : ℤ) {i j : EInt} (hij : i ≤ j)
+    (h : Mono ((X.H n).map (twoδ₂Toδ₁' ⊥ j ⊤ bot_le le_top))) :
+    Mono ((X.H n).map (twoδ₂Toδ₁' i j ⊤ hij le_top)) := by
+  have hδ : X.δ (homOfLE (bot_le : (⊥ : EInt) ≤ j)) (homOfLE (le_top : j ≤ ⊤)) (n - 1) n = 0 :=
+    (cancel_mono ((X.H n).map (twoδ₂Toδ₁' ⊥ j ⊤ bot_le le_top))).1 (by
+      rw [zero_comp]
+      exact X.zero₁ _ _ _ rfl (n - 1) n)
+  let α : mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ j)) ⟶ mk₁ (homOfLE hij) :=
+    homMk₁ (homOfLE bot_le) (𝟙 _) (Subsingleton.elim _ _)
+  have hnat := X.δ_naturality (homOfLE (bot_le : (⊥ : EInt) ≤ j)) (homOfLE (le_top : j ≤ ⊤))
+    (homOfLE hij) (homOfLE (le_top : j ≤ ⊤)) α (𝟙 _) (n - 1) n rfl
+  rw [Functor.map_id, Category.id_comp, hδ, zero_comp] at hnat
+  exact (X.exact₁ (homOfLE hij) (homOfLE (le_top : j ≤ ⊤)) _ rfl (n - 1) n).mono_g hnat
+
+/-- **Boundary-side stabilization.** If `H^n(⊥ ≤ j) ⟶ H^n(⊥ ≤ ⊤)` is a monomorphism for an
+integer `j ≥ q + 1`, where `n = p + q`, then the boundaries `B_r(p, q)` are the terminal
+boundaries for every `r ≥ j - q + 1`. -/
+theorem boundariesSubobject_eq_terminalBoundaries_of_mono (pq : ℤ × ℤ) {j r : ℤ}
+    (hj : pq.2 + 1 ≤ j) (hr : j - pq.2 + 1 ≤ r)
+    (h : Mono ((X.H (pq.1 + pq.2)).map
+      (twoδ₂Toδ₁' ⊥ (j : EInt) ⊤ bot_le le_top))) :
+    (X.spectralSequence E₂).boundariesSubobject pq r (by omega) = X.terminalBoundaries pq := by
+  have hr' : 2 ≤ j - pq.2 + 1 := by omega
+  refine le_antisymm (X.boundariesSubobject_le_terminalBoundaries pq r (by omega))
+    (le_trans ?_ ((X.spectralSequence E₂).boundariesSubobject_mono pq hr' hr))
+  have hj' : pq.2 + (j - pq.2 + 1) - 1 = j := by omega
+  have h₁ : ((pq.2 + 1 : ℤ) : EInt) ≤ (j : EInt) := by simpa using hj
+  have hm := X.mono_map_le_top_of_mono_bot (pq.1 + pq.2) (i := (pq.2 : EInt))
+    ((coe_le_coe_add_one pq.2).trans h₁) h
+  rw [X.boundariesSubobject_spectralSequence_eq_kernelSubobject E₂ pq (j - pq.2 + 1) hr'
+    pq.2 ((pq.2 + 1 : ℤ) : EInt) (j : EInt) rfl rfl (by simp [hj']) (pq.1 + pq.2) rfl,
+    terminalBoundaries_eq_imageSubobject]
+  refine le_kernelSubobject _ _ ?_
+  rw [← cancel_mono ((X.H (pq.1 + pq.2)).map
+    (twoδ₂Toδ₁' (pq.2 : EInt) (j : EInt) ⊤ ((coe_le_coe_add_one pq.2).trans h₁) le_top)),
+    zero_comp, ← cancel_epi (factorThruImageSubobject
+      ((X.terminalShortComplex pq).f ≫ (X.terminalMiddleIso pq).inv)), comp_zero]
+  have e : (X.terminalMiddleIso pq).inv ≫ (X.spectralSequenceFirstPageXIso E₂ pq pq.2
+      ((pq.2 + 1 : ℤ) : EInt) rfl rfl (pq.1 + pq.2) rfl).hom = 𝟙 _ :=
+    (X.terminalMiddleIso pq).inv_hom_id
+  simp only [Category.assoc, imageSubobject_arrow_comp_assoc]
+  rw [reassoc_of% e, ← Functor.map_comp]
+  dsimp only [terminalShortComplex, shortComplex_f]
+  rw [Category.id_comp]
+  refine Eq.trans ?_ (X.zero₁ (homOfLE (coe_le_coe_add_one pq.2))
+    (homOfLE (le_top : _ ≤ (⊤ : EInt))) _ rfl (pq.1 + pq.2 - 1) (pq.1 + pq.2) (by omega))
+  -- Morphisms of arrows in a preorder are unique.
+  congr 2
+
+/-- **Boundary-side stabilization from vanishing.** If `H^{n-1}(j ≤ ⊤) = 0` for an integer
+`j ≥ q + 1`, where `n = p + q`, then `B_r(p, q)` is the terminal boundaries for every
+`r ≥ j - q + 1`. -/
+theorem boundariesSubobject_eq_terminalBoundaries_of_top_vanishing (pq : ℤ × ℤ) {j r : ℤ}
+    (hj : pq.2 + 1 ≤ j) (hr : j - pq.2 + 1 ≤ r)
+    (h : IsZero ((X.H (pq.1 + pq.2 - 1)).obj
+      (mk₁ (homOfLE (le_top : (j : EInt) ≤ ⊤))))) :
+    (X.spectralSequence E₂).boundariesSubobject pq r (by omega) = X.terminalBoundaries pq :=
+  X.boundariesSubobject_eq_terminalBoundaries_of_mono pq hj hr
+    ((X.exact₁ (homOfLE (bot_le : (⊥ : EInt) ≤ (j : EInt))) (homOfLE le_top) _ rfl
+      (pq.1 + pq.2 - 1) (pq.1 + pq.2)).mono_g (h.eq_of_src _ _))
+
+/-- **Stabilization at a position.** If `H^{n+1}(⊥ ≤ i) = 0` for an integer `i ≤ q` and
+`H^n(⊥ ≤ j) ⟶ H^n(⊥ ≤ ⊤)` is a monomorphism for an integer `j ≥ q + 1`, where `n = p + q`,
+then the spectral sequence stabilises at `(p, q)` from the page `max (q - i + 2) (j - q + 1)`. -/
+theorem stabilisesAt_of_vanishing_of_mono (pq : ℤ × ℤ) {i j : ℤ} (hi : i ≤ pq.2)
+    (hj : pq.2 + 1 ≤ j)
+    (hZ : IsZero ((X.H (pq.1 + pq.2 + 1)).obj
+      (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ (i : EInt))))))
+    (hB : Mono ((X.H (pq.1 + pq.2)).map
+      (twoδ₂Toδ₁' ⊥ (j : EInt) ⊤ bot_le le_top))) :
+    (X.spectralSequence E₂).StabilisesAt pq (max (pq.2 - i + 2) (j - pq.2 + 1)) (by omega) := by
+  rw [SpectralSequence.stabilisesAt_iff_const_cyclesSubobject_and_boundariesSubobject
+    (hs := by omega)]
+  intro r hr
+  refine ⟨?_, ?_⟩
+  · rw [X.cyclesSubobject_eq_terminalCycles_of_vanishing_at pq hi (by omega) hZ,
+      X.cyclesSubobject_eq_terminalCycles_of_vanishing_at pq hi (by omega) hZ]
+  · rw [X.boundariesSubobject_eq_terminalBoundaries_of_mono pq hj (by omega) hB,
+      X.boundariesSubobject_eq_terminalBoundaries_of_mono pq hj (by omega) hB]
+
 /-- Terminal cycles bound the infinite cycles from below. -/
 theorem terminalCycles_le_infiniteCycles (pq : ℤ × ℤ)
     [(X.spectralSequence E₂).HasInfiniteCyclesAt pq] :
