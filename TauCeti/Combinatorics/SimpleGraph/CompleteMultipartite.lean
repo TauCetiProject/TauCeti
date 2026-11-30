@@ -50,8 +50,7 @@ of `w`. This set is empty when the two parts differ. -/
 theorem commonNeighbors_compl_comap_top (v w : V) :
     (SimpleGraph.comap f ⊤)ᶜ.commonNeighbors v w = f ⁻¹' ({f v} ∩ {f w}) \ {v, w} := by
   ext u
-  simp [commonNeighbors]
-  grind
+  grind [mem_commonNeighbors, compl_adj, comap_adj, top_adj]
 
 /-- In the complement of the complete multipartite graph `comap f ⊤`, the degree of `v` is the
 size of the part of `v` minus one. -/
