@@ -15,7 +15,7 @@ import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.Order.ModularLattice.Crapo
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 import TauCeti.Order.Sublattice
 
 /-!
@@ -108,45 +108,6 @@ theorem moebius_eq_one_of_dim_eq_zero {o : SimilarityClass k} (h : o.dim = 0) : 
     eq_of_dim_eq_zero (c := ofEnd (o.rep.invtRestrict (⊥ : o.rep.invtSubmodule).prop)) (by simp)
       h] at key
 
-open scoped Classical in
-/-- For a nonzero `g`-invariant subspace `X`, the values `μ(g|_U)` at the `g`-invariant subspaces
-`U ≤ X` add up to `0`: they are those of `g|_X`, which add up to `1(g|_X) = 0`. -/
-private theorem sum_moebius_invtRestrict_le_eq_zero (g : Module.End k V)
-    [Fintype g.invtSubmodule] {X : g.invtSubmodule} (hX : X ≠ ⊥) :
-    ∑ U with U ≤ X, moebius (ofEnd (g.invtRestrict U.prop)) = 0 := by
-  -- The invariant subspaces of `g` below `X` are those of `g` on `X`.
-  have hX' : (X : Submodule k V) ≠ ⊥ := fun h ↦ hX (Subtype.ext h)
-  have := Fintype.ofFinite (g.invtRestrict X.prop).invtSubmodule
-  have key := LinearMap.sum_invtSubmodule_comap X.val.subtype
-    (g.coe_invtRestrict_apply X.prop)
-    (fun U ↦ moebius (ofEnd ((g.invtRestrict X.prop).invtRestrict U.prop)))
-  have h_dim : (ofEnd (g.invtRestrict X.prop)).dim ≠ 0 := by
-    simpa [Submodule.finrank_eq_zero] using hX'
-  simp only [Submodule.ker_subtype, bot_le, Finset.filter_true] at key
-  rw [sum_moebius_invtRestrict_eq_one_apply, one_apply] at key
-  simp only [h_dim, ↓reduceIte] at key
-  refine (Finset.sum_congr (Finset.filter_congr fun U _ ↦ ?_) fun U hU ↦ ?_).trans key.symm
-  · rw [Submodule.range_subtype]
-    exact Subtype.coe_le_coe.symm
-  · exact congrArg moebius (ofEnd_invtRestrict_comap _ (g.coe_invtRestrict_apply X.prop)
-      X.val.injective_subtype U.prop (by simpa using (Finset.mem_filter.1 hU).2)).symm
-
-/-- **`μ` vanishes off the semisimple classes.** If `μ(g) ≠ 0`, then `g` is semisimple. -/
-private theorem isSemisimple_of_moebius_ofEnd_ne_zero {g : Module.End k V}
-    (h : moebius (ofEnd g) ≠ 0) : g.IsSemisimple := by
-  classical
-  -- Evaluated at `g`, `μ ∗ 𝟙 = 1` makes `U ↦ μ(g|_U)` the Möbius function `U ↦ μ(⊥, U)` of the
-  -- modular lattice of `g`-invariant subspaces, so by Crapo's complementation theorem this
-  -- lattice is complemented when `μ(g) ≠ 0`.
-  have := Fintype.ofFinite g.invtSubmodule
-  have h_top : ofEnd (g.invtRestrict (⊤ : g.invtSubmodule).prop) = ofEnd g :=
-    ofEnd_invtRestrict_eq_of_injective (g := g) (g' := g) LinearMap.id (fun _ ↦ rfl)
-      (⊤ : g.invtSubmodule).prop Function.injective_id LinearMap.range_id
-  have : ComplementedLattice g.invtSubmodule :=
-    complementedLattice_of_sum_le_eq_zero (μ := fun U ↦ moebius (ofEnd (g.invtRestrict U.prop)))
-      (fun _ hX ↦ sum_moebius_invtRestrict_le_eq_zero g hX) (by rwa [h_top])
-  exact Module.End.isSemisimple_iff'.2 fun p ↦ exists_isCompl p
-
 /-- `μ` takes real values. -/
 @[simp]
 theorem conj_moebius (c : SimilarityClass k) : conj (moebius c) = moebius c := by
@@ -197,7 +158,7 @@ private theorem mul_moebius_blockTriangular (B : HallAlgebra k) (a : Module.End 
       B (ofEnd (a.prodMap b)) * moebius (ofEnd (blockTriangular a b x)) := by
   by_cases h : moebius (ofEnd (blockTriangular a b x)) = 0
   · simp [h]
-  · rw [ofEnd_blockTriangular_of_isSemisimple (isSemisimple_of_moebius_ofEnd_ne_zero h)]
+  · rw [ofEnd_blockTriangular_of_isSemisimple (Module.End.isSemisimple_of_moebius_ne_zero _ h)]
 
 /-- The block averages of `B · μ` only see the block diagonal class:
 `δ(B · μ)(a, b) = μ(a) μ(b) B(a ⊕ b)`. -/
