@@ -29,12 +29,12 @@ integrality of expressions built from binomial coefficients.
 
 ## Main results
 
-* `Nat.choose_mul_mul_pFreeFactorial`: the identity for `C(n p, m p)`, for `p ≠ 0` and all
-  `n` and `m`; for `m > n` both sides are `0`.
-* `Nat.add_sub_one_choose_mul_mul_pFreeFactorial`:
+* `Nat.choose_mul_pFreeFactorial_mul_pFreeFactorial`: the identity for `C(n p, m p)`, for
+  `p ≠ 0` and all `n` and `m`; for `m > n` both sides are `0`.
+* `Nat.add_sub_one_choose_mul_pFreeFactorial_mul_pFreeFactorial`:
   `C(n p + m p - 1, m p) * f_p(m p) * f_p(n p) = C(n + m - 1, m) * f_p(n p + m p)`.
-* `Nat.ringChoose_neg_mul_mul_pFreeFactorial`: the identity for `C(-n p, m p)`, for `p ≠ 0` and
-  all `n` and `m`.
+* `Nat.ringChoose_neg_mul_pFreeFactorial_mul_pFreeFactorial`: the identity for `C(-n p, m p)`,
+  for `p ≠ 0` and all `n` and `m`.
 
 ## References
 
@@ -51,7 +51,7 @@ variable {p : ℕ}
 /-- **Binomial coefficients of multiples of `p`.** For `p ≠ 0` and all `n` and `m`,
 `C(n p, m p) * f_p(m p) * f_p((n - m) p) = C(n, m) * f_p(n p)`, where `f_p` is the `p`-free
 factorial. For `m > n` both binomial coefficients are `0`. -/
-theorem choose_mul_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
+theorem choose_mul_pFreeFactorial_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
     (n * p).choose (m * p) * pFreeFactorial p (m * p) * pFreeFactorial p ((n - m) * p) =
       n.choose m * pFreeFactorial p (n * p) := by
   have hp0 : 0 < p := Nat.pos_of_ne_zero hp
@@ -81,7 +81,7 @@ theorem choose_mul_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
 /-- For `p ≠ 0` and all `n` and `m`,
 `C(n p + m p - 1, m p) * f_p(m p) * f_p(n p) = C(n + m - 1, m) * f_p(n p + m p)`, with truncated
 subtraction: for `n = 0` both sides are `1` if `m = 0` and `0` otherwise. -/
-theorem add_sub_one_choose_mul_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
+theorem add_sub_one_choose_mul_pFreeFactorial_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
     (n * p + m * p - 1).choose (m * p) * pFreeFactorial p (m * p) * pFreeFactorial p (n * p) =
       (n + m - 1).choose m * pFreeFactorial p (n * p + m * p) := by
   have hp0 : 0 < p := Nat.pos_of_ne_zero hp
@@ -91,7 +91,7 @@ theorem add_sub_one_choose_mul_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
     · rw [zero_mul, zero_add, zero_add,
         choose_eq_zero_of_lt (Nat.sub_lt (Nat.mul_pos hm hp0) one_pos),
         choose_eq_zero_of_lt (Nat.sub_lt hm one_pos), zero_mul, zero_mul]
-  have ha := choose_mul_mul_pFreeFactorial hp (n + m) m
+  have ha := choose_mul_pFreeFactorial_mul_pFreeFactorial hp (n + m) m
   rw [Nat.add_sub_cancel, Nat.add_mul] at ha
   -- `C(N - 1, M) * N = C(N, M) * (N - M)` for `N = n p + m p` and for `N = n + m`.
   have h1 := choose_mul_succ_eq (n * p + m * p - 1) (m * p)
@@ -116,7 +116,7 @@ theorem add_sub_one_choose_mul_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
 and `m`,
 `C(-n p, m p) * f_p(m p) * f_p(n p) = (-1) ^ (m (p - 1)) * C(-n, m) * f_p(n p + m p)`, where
 `f_p` is the `p`-free factorial and `C` is `Ring.choose` on the integers. -/
-theorem ringChoose_neg_mul_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
+theorem ringChoose_neg_mul_pFreeFactorial_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
     Ring.choose (-((n * p : ℕ) : ℤ)) (m * p) * pFreeFactorial p (m * p) *
         pFreeFactorial p (n * p) =
       (-1) ^ (m * (p - 1)) * Ring.choose (-(n : ℤ)) m * pFreeFactorial p (n * p + m * p) := by
@@ -129,7 +129,8 @@ theorem ringChoose_neg_mul_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
     have h : 1 ≤ n * p + m * p := Nat.add_pos_left (Nat.mul_pos hn hp0) _
     omega
   have e2 : (n : ℤ) + (m : ℤ) - 1 = ((n + m - 1 : ℕ) : ℤ) := by omega
-  have hc := congrArg (Nat.cast : ℕ → ℤ) (add_sub_one_choose_mul_mul_pFreeFactorial hp n m)
+  have hc := congrArg (Nat.cast : ℕ → ℤ)
+    (add_sub_one_choose_mul_pFreeFactorial_mul_pFreeFactorial hp n m)
   push_cast at hc
   have hsign : (-1 : ℤ) ^ (m * p) = (-1) ^ (m * (p - 1)) * (-1) ^ m := by
     obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp
@@ -146,7 +147,7 @@ theorem ringChoose_neg_mul_mul_pFreeFactorial (hp : p ≠ 0) (n m : ℕ) :
 /-- `p = 3`, `n = 2`, `m = 1`: from `C(6, 3) = 20`, `C(2, 1) = 2` and `f_3(3) = 2`, the identity
 gives `f_3(6) = 40`. -/
 example : pFreeFactorial 3 6 = 40 := by
-  have h := choose_mul_mul_pFreeFactorial (p := 3) (by decide) 2 1
+  have h := choose_mul_pFreeFactorial_mul_pFreeFactorial (p := 3) (by decide) 2 1
   have hC : (2 * 3).choose (1 * 3) = 20 := by decide
   have hc : (2 : ℕ).choose 1 = 2 := by decide
   have hf : pFreeFactorial 3 3 = 2 := by
@@ -158,7 +159,7 @@ example : pFreeFactorial 3 6 = 40 := by
 /-- `p = 2`, `n = m = 1`: with `f_2(2) = 1` and `f_2(4) = 3`, the identity for negative
 arguments reads `C(-2, 2) = (-1) * C(-1, 1) * 3`, and `C(-1, 1) = -1`, so `C(-2, 2) = 3`. -/
 example : Ring.choose (-2 : ℤ) 2 = 3 := by
-  have h := ringChoose_neg_mul_mul_pFreeFactorial (p := 2) (by decide) 1 1
+  have h := ringChoose_neg_mul_pFreeFactorial_mul_pFreeFactorial (p := 2) (by decide) 1 1
   have hf2 : pFreeFactorial 2 2 = 1 := by
     rw [pFreeFactorial_self]
     decide
