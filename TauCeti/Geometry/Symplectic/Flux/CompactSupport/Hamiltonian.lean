@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Endpoint
-public import TauCeti.Geometry.Symplectic.Flux.Cylinder
 
 /-!
 # The compactly supported Hamiltonian group
@@ -43,18 +42,13 @@ of the exact sequence
 
 `1 → Ham_c(M, σ) → Symp_(c,0)(M, σ) → H¹_c(M) / Γ_(σ,c) → 0`,
 
-whose surjectivity is `TauCeti.compactEndpointFlux_surjective`. The reverse inclusion, that a
-compactly supported symplectic isotopy with zero compactly supported flux is homotopic with
-common support to a compactly supported Hamiltonian isotopy, is not proved here.
+whose surjectivity, for a symplectic form `σ`, is `TauCeti.compactEndpointFlux_surjective`. The
+reverse inclusion, that a compactly supported symplectic isotopy with zero compactly supported
+flux is homotopic with common support to a compactly supported Hamiltonian isotopy, is not proved
+here.
 
-Vanishing of the ordinary flux is a weaker condition. On the cylinder `ℝ × AddCircle p` with its
-exact area form, the compactly supported shears `(r, θ) ↦ (r, θ + t g(r))` have zero ordinary flux
-(`TauCeti.flux_cylinderShearDiffeotopy`), but nonzero compactly supported flux when `∫ g ≠ 0`
-(`TauCeti.compactFlux_cylinderShearDiffeotopy_eq_zero_iff`). The compactly supported flux group of
-the cylinder is trivial (`TauCeti.compactFluxGroup_cylinderAreaClosedForm_eq_bot`), so the final
-maps of these shears do not lie in `Ham_c(M, σ)`
-(`TauCeti.final_cylinderShearDiffeotopy_notMem_compactHamiltonianGroup`), although they are
-compactly supported area-preserving diffeomorphisms with zero ordinary flux.
+Vanishing of the ordinary flux is a weaker condition: on the cylinder, compactly supported shears
+with zero ordinary flux do not lie in `Ham_c` (`TauCeti.Geometry.Symplectic.Flux.Cylinder`).
 
 ## Main definitions
 
@@ -72,9 +66,6 @@ compactly supported area-preserving diffeomorphisms with zero ordinary flux.
   maps of compactly supported time-dependent Hamiltonian flows lie in `Ham_c(M, σ)`.
 * `TauCeti.compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux`: `Ham_c(M, σ)` lies in
   the kernel of the compactly supported endpoint flux.
-* `TauCeti.compactFluxGroup_cylinderAreaClosedForm_eq_bot`,
-  `TauCeti.final_cylinderShearDiffeotopy_notMem_compactHamiltonianGroup`: on the cylinder
-  `Γ_(σ,c) = 0`, and a compactly supported shear with `∫ g ≠ 0` does not lie in `Ham_c`.
 
 ## References
 
@@ -278,47 +269,5 @@ theorem compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux [T2Space M
   obtain ⟨Φ, ⟨K, hK, hΦK⟩, hΦ, ⟨F, L, hF, hL, hFL⟩, rfl⟩ :=
     SmoothForm.mem_compactHamiltonianGroup.1 (Subgroup.mem_subgroupOf.1 hφ)
   exact mem_ker_compactEndpointFlux_of_hasHamiltonian hK hΦK hΦ hF hL hFL
-
-/-! ### The cylinder -/
-
-section Cylinder
-
-variable (p : ℝ) [Fact (0 < p)]
-
-/-- **The compactly supported flux group of the cylinder is trivial**: `Γ_(σ,c) = 0` for the area
-form `σ = dr ∧ dθ = d(r dθ)` of `ℝ × AddCircle p`, which is exact. -/
-theorem compactFluxGroup_cylinderAreaClosedForm_eq_bot :
-    compactFluxGroup (cylinderAreaClosedForm p) = ⊥ :=
-  compactFluxGroup_eq_bot_of_mem_exactForms
-    ((coe_cylinderAreaClosedForm p).symm ▸ cylinderAreaForm_mem_exactForms p)
-
-/-- **Compactly supported shears are not compactly supported Hamiltonian.** For a compactly
-supported `g` with `∫ g ≠ 0`, the final map of the shear diffeotopy `(r, θ) ↦ (r, θ + t g(r))` of
-the cylinder does not lie in `Ham_c(ℝ × AddCircle p, dr ∧ dθ)`, although it is the endpoint of a
-compactly supported area-preserving isotopy with zero ordinary flux
-(`TauCeti.flux_cylinderShearDiffeotopy`): its compactly supported flux is nonzero, and the
-compactly supported flux group of the cylinder is trivial. -/
-theorem final_cylinderShearDiffeotopy_notMem_compactHamiltonianGroup (g : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯)
-    (hgc : HasCompactSupport g) (hg : ∫ r, g r ≠ 0) :
-    (cylinderShearDiffeotopy p g).final ∉
-      SmoothForm.compactHamiltonianGroup (cylinderAreaClosedForm p).val := by
-  intro h
-  have hK : IsCompact (tsupport g ×ˢ (univ : Set (AddCircle p))) :=
-    hgc.isCompact.prod isCompact_univ
-  have hΦK := cylinderShearDiffeotopy_eqOn_compl_tsupport p g
-  have hΦ : ∀ t, (cylinderShearDiffeotopy p g).timeSlice t ∈
-      SmoothForm.diffeomorphStabilizer (cylinderAreaClosedForm p).val := by
-    rw [coe_cylinderAreaClosedForm]
-    exact timeSlice_cylinderShearDiffeotopy_mem_diffeomorphStabilizer p g
-  have hker := compactHamiltonianGroup_subgroupOf_le_ker_compactEndpointFlux
-    (cylinderAreaClosedForm p) (x := ⟨_, SmoothForm.final_mem_compactIsotopyStabilizer hK hΦK hΦ⟩)
-    (Subgroup.mem_subgroupOf.2 h)
-  rw [MonoidHom.mem_ker, compactEndpointFlux_apply _ hK hΦK hΦ rfl
-      (fluxForm_cylinderShearDiffeotopy_mem_compactlySupportedForms p g hgc),
-    ofAdd_eq_one, QuotientAddGroup.eq_zero_iff, compactFluxGroup_cylinderAreaClosedForm_eq_bot,
-    AddSubgroup.mem_bot, compactFlux_cylinderShearDiffeotopy_eq_zero_iff p g hgc] at hker
-  exact hg hker
-
-end Cylinder
 
 end TauCeti
