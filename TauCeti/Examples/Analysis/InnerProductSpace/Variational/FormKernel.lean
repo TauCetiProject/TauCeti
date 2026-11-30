@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.FormKernel
+import TauCeti.Examples.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 import TauCeti.Examples.Analysis.InnerProductSpace.Variational.DiagForm
-import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 
 /-!
 # Checks for the kernel-orthogonal Poincaré connector
@@ -32,40 +32,9 @@ open RCLike ComplexConjugate
 
 namespace TauCeti.FormKernelExamples
 
-open VariationalExamples
+open CompactFormPairExamples VariationalExamples
 
 variable {𝕜 : Type*} [RCLike 𝕜]
-
-/-- The compact form pair on `𝕜²` with `j = id`, for a Hermitian form `a` with
-`‖u‖² ≤ re a(u, u) + ω ‖u‖²`. -/
-def idPair (a : EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜)
-    (ha : ∀ u v, a u v = star (a v u)) (ω : ℝ)
-    (hω : ∀ u, ‖u‖ ^ 2 ≤ re (a u u) + ω * ‖u‖ ^ 2) :
-    CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin 2)) (EuclideanSpace 𝕜 (Fin 2)) where
-  inclusion := ContinuousLinearMap.id 𝕜 _
-  injective := Function.injective_id
-  denseRange := Function.Surjective.denseRange Function.surjective_id
-  isCompactOperator := (isCompactOperator_id_iff_finiteDimensional (𝕜 := 𝕜)).2 inferInstance
-  form := a
-  hermitian := ha
-  exists_shifted_coercive := ⟨1, one_pos, ω, fun u ↦ by simpa using hω u⟩
-
-section idPair
-
-variable (a : EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜)
-  (ha : ∀ u v, a u v = star (a v u)) (ω : ℝ) (hω : ∀ u, ‖u‖ ^ 2 ≤ re (a u u) + ω * ‖u‖ ^ 2)
-
-/-- The inclusion of `idPair` is the identity. -/
-@[simp]
-theorem idPair_inclusion : (idPair a ha ω hω).inclusion = ContinuousLinearMap.id 𝕜 _ :=
-  (rfl)
-
-/-- The form of `idPair a` is `a`. -/
-@[simp]
-theorem idPair_form : (idPair a ha ω hω).form = a :=
-  (rfl)
-
-end idPair
 
 /-! ### `diag(1, -1)` -/
 

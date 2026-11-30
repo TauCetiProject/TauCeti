@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.FormKernel
+public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Basic
 import TauCeti.Examples.Analysis.InnerProductSpace.Variational.DiagForm
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
@@ -14,33 +14,71 @@ import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 /-!
 # Checks for compact form pairs and the restricted Euler–Lagrange equation
 
+* **The pairs `(id, a)` on `𝕜²`.** For a Hermitian form `a` on `𝕜²` with
+  `‖u‖² ≤ re a(u, u) + ω ‖u‖²`, `TauCeti.CompactFormPairExamples.idPair` is the compact form pair
+  with `V = H = 𝕜²` and `j = id`; it is shared with the checks of
+  `TauCeti.Examples.Analysis.InnerProductSpace.Variational.FormKernel`.
 * **Non-examples of compact form pairs.** The identity of `ℓ²(ℕ, 𝕜)` is not compact
-  (`TauCeti.EulerLagrangeExamples.not_isCompactOperator_id`), the zero map into a nontrivial space
-  does not have dense range (`TauCeti.EulerLagrangeExamples.not_denseRange_zero`), and neither
+  (`TauCeti.CompactFormPairExamples.not_isCompactOperator_id`), the zero map into a nontrivial space
+  does not have dense range (`TauCeti.CompactFormPairExamples.not_denseRange_zero`), and neither
   does the inclusion `a ↦ a e₀` of the first coordinate line into `ℓ²`, which is
   `ContinuousLinearMap.toSpanSingleton 𝕜 e₀`
-  (`TauCeti.EulerLagrangeExamples.not_denseRange_toSpanSingleton_single`).
+  (`TauCeti.CompactFormPairExamples.not_denseRange_toSpanSingleton_single`).
 * **The pair `(id, diag(1, 2))` on `𝕜²`**, with energy `q(u) = |u₀|² + 2 |u₁|²`. On the unit sphere
   `S_H` the minimum `1` is attained at `e₀`
-  (`TauCeti.EulerLagrangeExamples.isMinOn_energy_e_zero`), which satisfies the
+  (`TauCeti.CompactFormPairExamples.isMinOn_energy_e_zero`), which satisfies the
   Euler–Lagrange equation `a(e₀, v) = q(e₀) ⟪e₀, v⟫` for every `v`
-  (`TauCeti.EulerLagrangeExamples.form_diagOneTwoPair_e_zero_eq_mul_inner`). The unit vector
-  `u = (1, 1)/√2` (`TauCeti.EulerLagrangeExamples.invSqrtTwoVec`) has `q(u) = 3/2`, is not a
+  (`TauCeti.CompactFormPairExamples.form_diagOneTwoPair_e_zero_eq_mul_inner`). The unit vector
+  `u = (1, 1)/√2` (`TauCeti.CompactFormPairExamples.invSqrtTwoVec`) has `q(u) = 3/2`, is not a
   minimizer, and fails the equation at `e₁`: `a(u, e₁) = 2/√2 ≠ (3/2) ⟪u, e₁⟫ = 3/(2√2)`
-  (`TauCeti.EulerLagrangeExamples.form_diagOneTwoPair_invSqrtTwoVec_e_one_ne_mul_inner`).
+  (`TauCeti.CompactFormPairExamples.form_diagOneTwoPair_invSqrtTwoVec_e_one_ne_mul_inner`).
 -/
 
 public section
 
 noncomputable section
 
+open RCLike
 open scoped lp InnerProductSpace
 
-namespace TauCeti.EulerLagrangeExamples
+namespace TauCeti.CompactFormPairExamples
 
-open FormKernelExamples VariationalExamples
+open VariationalExamples
 
 variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-! ### The pairs `(id, a)` on `𝕜²` -/
+
+/-- The compact form pair on `𝕜²` with `j = id`, for a Hermitian form `a` with
+`‖u‖² ≤ re a(u, u) + ω ‖u‖²`. -/
+def idPair (a : EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜)
+    (ha : ∀ u v, a u v = star (a v u)) (ω : ℝ)
+    (hω : ∀ u, ‖u‖ ^ 2 ≤ re (a u u) + ω * ‖u‖ ^ 2) :
+    CompactFormPair 𝕜 (EuclideanSpace 𝕜 (Fin 2)) (EuclideanSpace 𝕜 (Fin 2)) where
+  inclusion := ContinuousLinearMap.id 𝕜 _
+  injective := Function.injective_id
+  denseRange := Function.Surjective.denseRange Function.surjective_id
+  isCompactOperator := (isCompactOperator_id_iff_finiteDimensional (𝕜 := 𝕜)).2 inferInstance
+  form := a
+  hermitian := ha
+  exists_shifted_coercive := ⟨1, one_pos, ω, fun u ↦ by simpa using hω u⟩
+
+section idPair
+
+variable (a : EuclideanSpace 𝕜 (Fin 2) →L⋆[𝕜] EuclideanSpace 𝕜 (Fin 2) →L[𝕜] 𝕜)
+  (ha : ∀ u v, a u v = star (a v u)) (ω : ℝ) (hω : ∀ u, ‖u‖ ^ 2 ≤ re (a u u) + ω * ‖u‖ ^ 2)
+
+/-- The inclusion of `idPair` is the identity. -/
+@[simp]
+theorem idPair_inclusion : (idPair a ha ω hω).inclusion = ContinuousLinearMap.id 𝕜 _ :=
+  (rfl)
+
+/-- The form of `idPair a` is `a`. -/
+@[simp]
+theorem idPair_form : (idPair a ha ω hω).form = a :=
+  (rfl)
+
+end idPair
 
 /-! ### Non-examples -/
 
@@ -186,4 +224,4 @@ theorem form_diagOneTwoPair_invSqrtTwoVec_e_one_ne_mul_inner :
   intro h
   exact hs (by push_cast at h ⊢; linear_combination 2 * h)
 
-end TauCeti.EulerLagrangeExamples
+end TauCeti.CompactFormPairExamples

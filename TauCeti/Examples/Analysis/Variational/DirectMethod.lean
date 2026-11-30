@@ -21,7 +21,7 @@ Compact maps, for the compact injective diagonal map `j = diag(1/(n + 1))` (`j`,
 * the unbounded sequence `uₙ = (n + 1) eₙ` has `‖j uₙ‖ = 1` (`norm_smul_single`,
   `norm_j_smul_single`);
 * the identity of `ℓ²` is not compact: this is
-  `TauCeti.EulerLagrangeExamples.not_isCompactOperator_id (𝕜 := ℝ)`.
+  `TauCeti.CompactFormPairExamples.not_isCompactOperator_id (𝕜 := ℝ)`.
 
 Minimization:
 

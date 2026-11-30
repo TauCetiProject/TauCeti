@@ -14,7 +14,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 The diagonal sesquilinear form `a(u, v) = ⟪u, diag(d₁, d₂) v⟫ = d₁ conj(u₁) v₁ + d₂ conj(u₂) v₂`
 on `𝕜²`, for real `d₁, d₂`, shared by the examples of the variational layer
 (`TauCeti.Examples.Analysis.InnerProductSpace.Variational.Shift`, `.Forcing`, `.FormKernel` and
-`.EulerLagrange`).
+`.CompactFormPair.Basic`).
 -/
 
 public section
