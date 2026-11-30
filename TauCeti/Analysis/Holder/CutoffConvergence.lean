@@ -79,7 +79,7 @@ private theorem norm_le_of_cutoff_sub {f g : E → F} {d : CkHolderSpace k α E 
     exact hfg.contDiff_smul_of_tsupport_subset hU hχ.contDiffOn hχU
   refine norm_le_of_contDiff_of_norm_iteratedFDeriv_le hα hds fun j hj x => ?_
   rw [hd]
-  refine (norm_iteratedFDeriv_cutoff_smul_le_of_forall_mem_tsupport hfg hχ hU hχU hj
+  refine (norm_iteratedFDeriv_cutoff_smul_le hfg hχ hU hχU hj
     (M := δ) (N := N) (fun m hm y hy => ?_) hNb x).trans ?_
   · have hyU := hU.mem_nhds (hχU hy)
     have hm' : (m : WithTop ℕ∞) ≤ k + 1 := by exact_mod_cast hm
