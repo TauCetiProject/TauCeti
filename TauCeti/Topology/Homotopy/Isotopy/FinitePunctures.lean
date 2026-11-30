@@ -9,7 +9,7 @@ public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Relative
 public import TauCeti.Topology.Homeomorph.FinitePunctures
 public import Mathlib.GroupTheory.Index
 import TauCeti.Topology.Homotopy.Isotopy.Restrict
-import TauCeti.GroupTheory.Index.Perm
+import TauCeti.GroupTheory.Index.Ker
 
 /-!
 # Ambient isotopy across finite punctures

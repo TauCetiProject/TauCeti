@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Surface.OrientationMappingClass
 public import Mathlib.GroupTheory.Index
-import TauCeti.GroupTheory.Index.Perm
+import TauCeti.GroupTheory.Index.Ker
 
 /-!
 # The puncture permutation of an oriented mapping class
