@@ -188,7 +188,9 @@ instance preservesFiniteLimits_sheafPullback [HasSheafify (Opens.grothendieckTop
       (Opens.grothendieckTopology X)) :=
   Functor.sheafPullbackConstruction.preservesFiniteLimits (Opens.map f) C _ _
 
-/-- `Opens.map f` is final, being representably flat. -/
+/-- `Opens.map f` is final, being representably flat. This is Mathlib's
+`final_of_representablyFlat` applied to Mathlib's instance `RepresentablyFlat (Opens.map f)`
+(in `Mathlib/Topology/Sheaves/SheafCondition/Sites.lean`). -/
 instance final_opensMap : (Opens.map f).Final :=
   final_of_representablyFlat _
 
