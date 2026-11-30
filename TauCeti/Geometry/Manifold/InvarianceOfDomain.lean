@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Geometry.Manifold.IsManifold.InteriorChart
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 
 /-!
 # Topological dimension and invariance of interior in manifolds
