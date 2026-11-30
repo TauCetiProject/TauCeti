@@ -20,7 +20,9 @@ Gumbel cdf.
 
 The comparison theorem for `generalizedExtremeValueMap` records the inverse relation used both by
 the cdf here and by quantiles of the law.
-The event-probability formulas apply the cdf to any random variable with this law.
+For nonzero shape, `measureReal_le_of_hasLaw_generalizedExtremeValueMeasure` applies the cdf to any
+random variable with this law; at shape zero, rewrite with `generalizedExtremeValueMeasure_zero`
+and use `measureReal_le_of_hasLaw_gumbelMeasure`.
 
 ## References
 
