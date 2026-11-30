@@ -46,6 +46,9 @@ into `ℓ²` has dense proper range, while its adjoint is surjective.
 ## Main declarations
 
 * `ContinuousLinearMap.ker_precomp_eq_orthogonalBilin_range`: `ker T* = (range T)ᗮ`.
+* `ContinuousLinearMap.topologicalClosure_range_eq_orthogonalBilin_ker_precomp`: the norm
+  closure of `range T` is `(ker T*)_⊥`, by the norm double-annihilator theorem
+  `Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure`.
 * `ContinuousLinearMap.injective_precomp_iff_denseRange`: `T*` is injective iff `T` has dense
   range.
 * `ContinuousLinearMap.ker_eq_orthogonalBilin_range_precomp`: `ker T = (range T*)_⊥`.
@@ -112,6 +115,17 @@ theorem injective_precomp_of_denseRange {T : E →L[𝕜] F} (hT : DenseRange T)
     hT.equalizer f.continuous g.continuous (funext fun x ↦ DFunLike.congr_fun hfg x)
 
 end Algebraic
+
+/-- The norm closure of the range of `T` is the preannihilator of the kernel of its transpose
+`precomp 𝕜 T`, by the norm double-annihilator theorem. -/
+theorem topologicalClosure_range_eq_orthogonalBilin_ker_precomp
+    [RCLike 𝕜] [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (T : E →L[𝕜] F) :
+    T.range.topologicalClosure =
+      (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).ker.orthogonalBilin
+        (topDualPairing 𝕜 F) := by
+  rw [T.ker_precomp_eq_orthogonalBilin_range,
+    Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure]
 
 section HahnBanach
 
