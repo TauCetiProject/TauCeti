@@ -50,7 +50,8 @@ finite group `{±1}ʳ`.
   are dense.
 * `Circle.finite_setOf_pow_eq_one`, `Circle.finite_setOf_pow_eq_one_pi`: for `n ≠ 0` the
   `n`-torsion of the circle, and of a finite product of circles, is finite.
-* `Circle.instFiniteMonoidHom`: a finite group has finitely many circle-valued homomorphisms.
+* `Circle.instFiniteMonoidHom`: a finite left-cancellative monoid has finitely many circle-valued
+  homomorphisms.
 * `Circle.infinite_setOf_pow_eq_one_pi`: for `n ≥ 2` the `n`-torsion of an infinite product of
   circles is infinite.
 * `Circle.isEmpty_mulEquiv_pi`: an infinite product of circles is not isomorphic as a group to a
@@ -106,9 +107,10 @@ theorem finite_setOf_pow_eq_one_pi {κ : Type*} [Finite κ] {n : ℕ} (hn : n �
   refine (Finite.pi fun _ ↦ finite_setOf_pow_eq_one hn).subset fun f hf i ↦ ?_
   simpa using congrFun hf i
 
-/-- A finite group has only finitely many circle-valued homomorphisms, since they embed into
-its complex-unit-valued homomorphisms. -/
-instance instFiniteMonoidHom {G : Type*} [Group G] [Finite G] : Finite (G →* Circle) := by
+/-- A finite left-cancellative monoid has only finitely many circle-valued homomorphisms, since
+these embed into its complex-unit-valued homomorphisms. -/
+instance instFiniteMonoidHom {G : Type*} [LeftCancelMonoid G] [Finite G] :
+    Finite (G →* Circle) := by
   have h : Function.Injective Circle.toUnits := fun _ _ he ↦ coe_injective (by
     simpa only [toUnits_apply, Units.val_mk0] using congrArg Units.val he)
   exact .of_injective (Circle.toUnits.comp ·) fun _ _ he ↦ (MonoidHom.cancel_left h).mp he
