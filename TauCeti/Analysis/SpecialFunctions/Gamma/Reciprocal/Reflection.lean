@@ -13,9 +13,9 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 Euler's reflection formula `Γ(x) Γ(1 - x) = π / sin(πx)` (Mathlib's
 `Complex.Gamma_mul_Gamma_one_sub`) becomes, for the entire function `1/Γ`, an identity without
 exceptions: `Γ(x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π` for every complex `x`, both sides vanishing at the
-integers. With `x Γ(1 + x)⁻¹ = Γ(x)⁻¹` it gives `x Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π`, which is
-`sin(πx)/(πx)` at `x ≠ 0` and is the form in which the reflection formula enters series with
-reciprocal Gamma factors.
+integers. With `x Γ(1 + x)⁻¹ = Γ(x)⁻¹` it gives `x Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π`; dividing
+by `x` gives `Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/(πx)` for `x ≠ 0`, the form in which the reflection
+formula enters series with reciprocal Gamma factors.
 
 ## Main results
 
@@ -42,7 +42,7 @@ theorem inv_Gamma_mul_inv_Gamma_one_sub (x : ℂ) :
   rw [← mul_inv, Gamma_mul_Gamma_one_sub, inv_div]
 
 /-- The reflection formula with a shifted argument: `x Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π` for every
-complex `x`, which is `sin(πx)/(πx)` for `x ≠ 0`. -/
+complex `x`. Dividing by `x` gives `Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/(πx)` for `x ≠ 0`. -/
 theorem mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub (x : ℂ) :
     x * ((Gamma (1 + x))⁻¹ * (Gamma (1 - x))⁻¹) = sin (π * x) / π := by
   rw [← mul_assoc, add_comm, ← one_div_Gamma_eq_self_mul_one_div_Gamma_add_one,

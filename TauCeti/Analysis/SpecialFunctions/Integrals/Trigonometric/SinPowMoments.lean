@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Complex.IntegerCompl
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 
 /-!
@@ -173,23 +175,11 @@ private theorem one_sub_sq_mul_integral_sin_mul {ν : ℂ} {g g₁ : ℝ → ℂ
       (1 - ν ^ 2) * ((Real.sin θ : ℂ) * g θ)).intervalIntegrable 0 π)]
   simp
 
-/-- At `θ`, the function `t ↦ e^{ict}` has derivative `ic e^{icθ}`. -/
-private theorem hasDerivAt_exp_mul_ofReal_mul_I (c : ℂ) (θ : ℝ) :
-    HasDerivAt (fun t : ℝ => exp (c * t * I)) (c * I * exp (c * θ * I)) θ :=
-  ((((hasDerivAt_id' (θ : ℂ)).const_mul c).mul_const I).cexp.comp_ofReal).congr_deriv (by ring)
-
 /-- Continuous functions of the order that agree off the integers agree everywhere. -/
 private theorem eq_of_forall_ne_intCast {f g : ℂ → ℂ} (hf : Continuous f) (hg : Continuous g)
     (h : ∀ ν : ℂ, (∀ n : ℤ, ν ≠ n) → f ν = g ν) (ν : ℂ) : f ν = g ν :=
   congrFun (hf.ext_on ((countable_range ((↑) : ℤ → ℂ)).dense_compl ℂ) hg
     fun μ hμ => h μ fun n hn => hμ ⟨n, hn.symm⟩) ν
-
-/-- Off the integers, `k² - ν² ≠ 0` for every natural `k`. -/
-private theorem sq_sub_sq_ne_zero {ν : ℂ} (hν : ∀ m : ℤ, ν ≠ m) (k : ℕ) :
-    (k : ℂ) ^ 2 - ν ^ 2 ≠ 0 := fun h => by
-  rcases mul_eq_zero.1 (show ((k : ℂ) - ν) * (k + ν) = 0 by linear_combination h) with h | h
-  · exact hν k (by push_cast; linear_combination -h)
-  · exact hν (-k) (by push_cast; linear_combination h)
 
 /-- The sine-power moments of `e^{iνθ}`: for every complex `ν` and natural `n`,
 `∫₀^π sinⁿθ e^{iνθ} dθ = π n! e^{iπν/2} / (2ⁿ Γ(1 + (n + ν)/2) Γ(1 + (n - ν)/2))`,
@@ -203,7 +193,11 @@ theorem integral_sin_pow_mul_exp_mul_I (ν : ℂ) (n : ℕ) :
   have key (ν : ℂ) (hν : ∀ m : ℤ, ν ≠ m) (n : ℕ) :
       ∫ θ in (0 : ℝ)..π, (Real.sin θ : ℂ) ^ n * exp (ν * θ * I) =
         exp (π * ν / 2 * I) * sinPowMomentFactor ν n := by
-    have hg := hasDerivAt_exp_mul_ofReal_mul_I ν
+    have hx : ν ∈ integerComplement := fun ⟨m, hm⟩ => hν m hm.symm
+    have hsq (k : ℕ) : (k : ℂ) ^ 2 - ν ^ 2 ≠ 0 := by
+      simpa using sub_ne_zero.mpr (integerComplement_pow_two_ne_pow_two hx k).symm
+    have hg (θ : ℝ) : HasDerivAt (fun t : ℝ => exp (ν * t * I)) (ν * I * exp (ν * θ * I)) θ := by
+      simpa only [mul_right_comm ν I] using hasDerivAt_exp_mul_ofReal (ν * I) θ
     have hg₁ (θ : ℝ) : HasDerivAt (fun t : ℝ => ν * I * exp (ν * t * I))
         (-ν ^ 2 * exp (ν * θ * I)) θ :=
       ((hg θ).const_mul (ν * I)).congr_deriv (by linear_combination ν ^ 2 * exp (ν * θ * I) * I_sq)
@@ -215,17 +209,17 @@ theorem integral_sin_pow_mul_exp_mul_I (ν : ℂ) (n : ℕ) :
     | zero =>
       have h := neg_sq_mul_integral hg hg₁
       simp only [pow_zero, one_mul, ofReal_zero, mul_zero, zero_mul, exp_zero, mul_one] at h ⊢
-      apply mul_left_cancel₀ (by simpa using sq_sub_sq_ne_zero hν 0 : -ν ^ 2 ≠ 0)
+      apply mul_left_cancel₀ (by simpa using hsq 0 : -ν ^ 2 ≠ 0)
       linear_combination h + (ν * exp (π * ν / 2 * I)) * mul_sinPowMomentFactor_zero ν +
         (ν * exp (π * ν / 2 * I)) * two_sin (π * ν / 2) + ν * I * hee' - ν * I * hee
     | one =>
       have h := one_sub_sq_mul_integral_sin_mul hg hg₁
       simp only [pow_one, ofReal_zero, mul_zero, zero_mul, exp_zero] at h ⊢
-      apply mul_left_cancel₀ (by simpa using sq_sub_sq_ne_zero hν 1 : 1 - ν ^ 2 ≠ 0)
+      apply mul_left_cancel₀ (by simpa using hsq 1 : 1 - ν ^ 2 ≠ 0)
       linear_combination h - exp (π * ν / 2 * I) * one_sub_sq_mul_sinPowMomentFactor_one ν -
         exp (π * ν / 2 * I) * two_cos (π * ν / 2) - hee - hee'
     | more m ih _ =>
-      apply mul_left_cancel₀ (by simpa using sq_sub_sq_ne_zero hν (m + 2) :
+      apply mul_left_cancel₀ (by simpa using hsq (m + 2) :
         ((m : ℂ) + 2) ^ 2 - ν ^ 2 ≠ 0)
       rw [integral_sin_pow_add_two_mul hg hg₁ m, ih]
       linear_combination -exp (π * ν / 2 * I) * sinPowMomentFactor_add_two ν m
