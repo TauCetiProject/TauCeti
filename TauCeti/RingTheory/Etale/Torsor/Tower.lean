@@ -49,6 +49,8 @@ transition maps are injective and faithfully flat.
 ## Main definitions
 
 * `TauCeti.FiniteEtaleTorsorTower A`: a finite étale torsor tower over `A`.
+* `TauCeti.FiniteEtaleTorsorTower.colim`: its colimit `A_∞ = colim_i A_i`, with the canonical
+  ring maps `TauCeti.FiniteEtaleTorsorTower.toColim` from the levels.
 
 ## Main results
 
@@ -69,7 +71,7 @@ transition maps are injective and faithfully flat.
 
 public section
 
-universe u
+universe u v w₁ w₂
 
 open TensorProduct PiTensorProduct
 
@@ -82,10 +84,12 @@ nonempty directed preorder `ι`, of finite étale torsors `level i` over `A` und
 that the colimit `colim_i level i` has no nonsplit finite étale covers.
 
 The groups form an inverse system and the levels a directed system: `π` and `transition` are the
-identity at `i ≤ i` and compatible with composition. -/
+identity at `i ≤ i` and compatible with composition. The index set, the groups and the levels may
+live in universes independent of that of `A`; `nonempty_tower` constructs a tower with all of them
+in the universe of `A`. -/
 structure FiniteEtaleTorsorTower (A : Type u) [CommRing A] where
   /-- The index set. -/
-  ι : Type u
+  ι : Type v
   /-- The order on the index set. -/
   [preorder : Preorder ι]
   /-- The index set is directed. -/
@@ -93,7 +97,7 @@ structure FiniteEtaleTorsorTower (A : Type u) [CommRing A] where
   /-- The index set is nonempty. -/
   [nonempty : Nonempty ι]
   /-- The finite group at level `i`. -/
-  G : ι → Type u
+  G : ι → Type w₁
   /-- The group structure at level `i`. -/
   [instGroup : ∀ i, Group (G i)]
   /-- The group at level `i` is finite. -/
@@ -105,7 +109,7 @@ structure FiniteEtaleTorsorTower (A : Type u) [CommRing A] where
   /-- The maps `π` are surjective. -/
   π_surjective : ∀ ⦃i j : ι⦄ (h : i ≤ j), Function.Surjective (π h)
   /-- The finite étale torsor at level `i`. -/
-  level : ι → Type u
+  level : ι → Type w₂
   /-- The ring structure at level `i`. -/
   [commRing : ∀ i, CommRing (level i)]
   /-- The `A`-algebra structure at level `i`. -/
@@ -178,6 +182,31 @@ theorem transition_comp_transition (hij : i ≤ j) (hjk : j ≤ k) :
 
 end Functoriality
 
+section Colimit
+
+variable {A : Type u} [CommRing A] (T : FiniteEtaleTorsorTower A) {i j : T.ι}
+
+/-- The colimit `A_∞ = colim_i level i` of the levels of a finite étale torsor tower. -/
+abbrev colim : Type _ :=
+  Ring.DirectLimit T.level fun _ _ h ↦ T.transition h
+
+/-- The colimit of a finite étale torsor tower has no nonsplit finite étale covers. -/
+instance isFiniteEtaleSplit_colim : IsFiniteEtaleSplit T.colim :=
+  T.isFiniteEtaleSplit
+
+/-- The canonical ring homomorphism from level `i` of a finite étale torsor tower to its
+colimit. -/
+@[expose] noncomputable def toColim (i : T.ι) : T.level i →+* T.colim :=
+  Ring.DirectLimit.of _ _ i
+
+/-- The maps to the colimit are compatible with the transition maps. -/
+@[simp]
+theorem toColim_transition (h : i ≤ j) (a : T.level i) :
+    T.toColim j (T.transition h a) = T.toColim i a :=
+  Ring.DirectLimit.of_f h a
+
+end Colimit
+
 section Transition
 
 variable {A : Type u} [CommRing A] (T : FiniteEtaleTorsorTower A) {i j : T.ι} (h : i ≤ j)
@@ -244,7 +273,7 @@ factors and the restrictions of group elements. -/
 private noncomputable def ofSplittingFamily
     (hsplit : ∀ (S : Type u) [CommRing S] [_root_.Algebra A S] [_root_.Algebra.Etale A S]
       [Module.Finite A S], ∃ t, Algebra.IsTotallySplit (P t) (P t ⊗[A] S)) :
-    FiniteEtaleTorsorTower A where
+    FiniteEtaleTorsorTower.{u, u, u, u} A where
   ι := Finset τ
   G F := ∀ t : F, G t
   π _ _ h := Finset.restrict₂MonoidHom (fun t ↦ G t) h
@@ -328,7 +357,7 @@ private theorem exists_isTotallySplit_splittingTorsor (S : Type u) [CommRing S]
     (Algebra.TensorProduct.congr (AlgEquiv.refl : P ≃ₐ[P] P) e.symm)⟩
 
 /-- **Every commutative ring has a finite étale torsor tower.** -/
-theorem nonempty_tower : Nonempty (FiniteEtaleTorsorTower A) :=
+theorem nonempty_tower : Nonempty (FiniteEtaleTorsorTower.{u, u, u, u} A) :=
   ⟨ofSplittingFamily A (fun t ↦ (splittingTorsor A t).G) (fun t ↦ (splittingTorsor A t).P)
     (exists_isTotallySplit_splittingTorsor A)⟩
 
