@@ -64,9 +64,9 @@ private theorem eqOn_inter_ball_of_forall_real {E : Type*} [NormedAddCommGroup E
   · simp [h]
   -- the real part of a common point is a common real point, where the identity theorem applies
   set w : ι → ℝ := fun i ↦ (z i).re
-  have hwa := Complex.pi_re_mem_ball hza
+  have hwa : w ∈ ball a r := by simpa using Complex.pi_re_mem_ball hza
   have hwa' := Complex.pi_ofReal_re_mem_ball hza
-  have hwb := Complex.pi_re_mem_ball hzb
+  have hwb : w ∈ ball b s := by simpa using Complex.pi_re_mem_ball hzb
   have hwb' := Complex.pi_ofReal_re_mem_ball hzb
   refine (hF.mono inter_subset_left).eqOn_of_preconnected_of_eventuallyEq
     (hG.mono inter_subset_right) ((convex_ball _ _).inter (convex_ball _ _)).isPreconnected
