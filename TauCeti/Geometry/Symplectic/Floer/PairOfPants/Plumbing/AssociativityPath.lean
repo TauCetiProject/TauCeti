@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.MovingEnds
+public import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # A path of moving-end configurations between the two associativity compositions
@@ -265,11 +266,9 @@ in real coordinates, off the three centers `associativityCenter f τ i` form an 
 `ℝ × (ℝ × ℝ)`: the set over which the data of the associativity family are smooth. -/
 theorem isOpen_setOf_forall_ne_associativityCenter (f : ℝ) :
     IsOpen {q : ℝ × (ℝ × ℝ) |
-      ∀ i, Complex.equivRealProdCLM.symm q.2 ≠ associativityCenter f q.1 i} := by
-  rw [ofPred_forall]
-  exact isOpen_iInter_of_finite fun i ↦ isOpen_ne_fun (by fun_prop)
-    ((continuous_apply i).comp ((contDiff_associativityCenter (n := 0) f).continuous.comp
-      continuous_fst))
+      ∀ i, Complex.equivRealProdCLM.symm q.2 ≠ associativityCenter f q.1 i} :=
+  isOpen_forall_ne_fun (by fun_prop)
+    ((contDiff_associativityCenter (n := 0) f).continuous.comp continuous_fst)
 
 /-! #### Norm estimates along the path -/
 

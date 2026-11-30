@@ -16,9 +16,10 @@ propositions, for bounded quantifiers) shows that the simultaneous agreement loc
 doubly indexed family of pairs of continuous maps into Hausdorff spaces is closed. In the same
 vein, if the values of a map `g` near `b` keep meeting the image under a map `f` of every
 neighbourhood of `a`, then `g b = f a` when both maps are continuous there and the target is
-Hausdorff. And if a continuous map `f` avoids at `x` the limits of finitely many converging values,
-it avoids the values themselves, eventually, on a whole neighbourhood of `x`, since the pairs
-`(c, y)` with `f y` off every `c i` form an open set.
+Hausdorff. The points where a continuous map avoids finitely many continuously varying values
+form an open set; so if a continuous map `f` avoids at `x` the limits of finitely many converging
+values, it avoids the values themselves, eventually, on a whole neighbourhood of `x`, since the
+pairs `(c, y)` with `f y` off every `c i` form an open set.
 
 Mathlib's `image_closure_of_isCompact` identifies the image of a compact closure with the closure
 of the image; consequently a map into a Hausdorff space that is continuous on the closure of a
@@ -36,6 +37,8 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   indexed continuous maps into Hausdorff spaces.
 * `TauCeti.eq_of_frequently_mem_image`: if `g y` keeps meeting `f` of every neighbourhood of `a`
   as `y → b`, then `g b = f a` for maps into a Hausdorff space continuous at `a` and `b`.
+* `TauCeti.isOpen_forall_ne_fun`: `{ x : X | ∀ i, f x ≠ g x i }` is open for continuous maps into
+  a Hausdorff space and finitely many indices.
 * `TauCeti.exists_mem_nhds_eventually_subset_setOf_forall_ne`: if `f x` avoids the limits `c₀ i`
   of finitely many converging values `cₙ i`, a neighbourhood of `x` eventually avoids the `cₙ i`.
 * `IsCompact.closure_image`: a map into a Hausdorff space, continuous on the closure of `s`, sends
@@ -82,6 +85,14 @@ theorem eq_of_frequently_mem_image {X Y Z : Type*} [TopologicalSpace X] [Topolog
     (hg.preimage_mem_nhds (hV.mem_nhds hbV))).exists
   exact Set.disjoint_left.1 hVW hyV (hxy ▸ hx)
 
+/-- The points where a continuous map into a Hausdorff space avoids finitely many continuously
+varying values `g x i` form an open set. -/
+theorem isOpen_forall_ne_fun {X Y ι : Type*} [TopologicalSpace X] [TopologicalSpace Y] [T2Space Y]
+    [Finite ι] {f : X → Y} {g : X → ι → Y} (hf : Continuous f) (hg : Continuous g) :
+    IsOpen {x : X | ∀ i, f x ≠ g x i} := by
+  rw [Set.ofPred_forall]
+  exact isOpen_iInter_of_finite fun i ↦ isOpen_ne_fun hf ((continuous_apply i).comp hg)
+
 /-- **Staying off converging values.** Let `f` be a continuous map into a Hausdorff space, and let
 finitely many values `cₙ i` converge to `c₀ i` along `l`. If `f x ≠ c₀ i` for every `i`, then some
 neighbourhood of `x` on which `f` avoids every `cₙ i` eventually exists. For instance, a point of
@@ -92,10 +103,8 @@ theorem exists_mem_nhds_eventually_subset_setOf_forall_ne {X Y ι α : Type*} [T
     {c : α → ι → Y} {c₀ : ι → Y} (hc : Tendsto c l (𝓝 c₀)) {x : X} (hx : ∀ i, f x ≠ c₀ i) :
     ∃ N ∈ 𝓝 x, ∀ᶠ n in l, N ⊆ {y | ∀ i, f y ≠ c n i} := by
   -- The pairs `(c, y)` with `f y` off every value of `c` form an open set containing `(c₀, x)`.
-  have hO : IsOpen {q : (ι → Y) × X | ∀ i, f q.2 ≠ q.1 i} := by
-    rw [Set.ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦
-      isOpen_ne_fun (hf.comp continuous_snd) ((continuous_apply i).comp continuous_fst)
+  have hO : IsOpen {q : (ι → Y) × X | ∀ i, f q.2 ≠ q.1 i} :=
+    isOpen_forall_ne_fun (hf.comp continuous_snd) continuous_fst
   have hmem : (c₀, x) ∈ {q : (ι → Y) × X | ∀ i, f q.2 ≠ q.1 i} := hx
   obtain ⟨U, hU, N, hN, hUN⟩ := mem_nhds_prod_iff.1 (hO.mem_nhds hmem)
   exact ⟨N, hN, (hc.eventually hU).mono fun n hn y hy ↦ hUN (Set.mk_mem_prod hn hy)⟩

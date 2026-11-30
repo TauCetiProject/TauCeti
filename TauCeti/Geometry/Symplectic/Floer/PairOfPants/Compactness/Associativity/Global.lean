@@ -56,7 +56,7 @@ end lift of each input end and through `φ_∞` on the output end, with end stru
 of `τ`. For smooth solutions, the limit is a `C¹` solution of the Floer equation of the limit
 datum off `Z`, by
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Regularity`. The bubbles at
-the points of `Z`, the Floer cylinders breaking off along the three ends and the long-neck ends
+the points of `Z`, the Floer cylinders breaking off along the four ends and the long-neck ends
 `L → ∞` are not treated here.
 
 ## Main results
