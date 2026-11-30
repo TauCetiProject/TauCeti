@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Duality
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Bounds for the real-valued `Lᵖ` norm
@@ -185,6 +187,28 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
   rw [lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top hf,
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
+
+/-- Cauchy–Schwarz bounds the norm of the integral of a product by the product of the two
+quadratic norms. -/
+theorem MemLp.norm_integral_mul_le_lpNorm_mul_lpNorm {R : Type*} [NonUnitalNormedRing R]
+    [NormedSpace ℝ R] {f g : α → R} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ‖∫ s, f s * g s ∂μ‖ ≤ lpNorm f 2 μ * lpNorm g 2 μ := by
+  have h := TauCeti.enorm_integral_mul_le (p := 2) (q := 2) (μ := μ) (u := f) (v := g)
+  simpa only [ENNReal.toReal_mul, toReal_eNorm, toReal_eLpNorm] using
+    ENNReal.toReal_mono (ENNReal.mul_ne_top hf.eLpNorm_ne_top hg.eLpNorm_ne_top) h
+
+open Filter in
+open scoped Topology in
+/-- The quadratic norm of an almost everywhere strongly measurable function restricted to a
+right tail tends to zero as the tail escapes. -/
+theorem tendsto_lpNorm_two_restrict_Ioi_atTop {ν : Measure ℝ} {f : ℝ → F}
+    (hf : AEStronglyMeasurable f ν) :
+    Filter.Tendsto (fun t : ℝ ↦ lpNorm f 2 (ν.restrict (Set.Ioi t))) Filter.atTop (𝓝 0) := by
+  have ht : Filter.Tendsto (fun t : ℝ ↦ ∫ s in Set.Ioi t, ‖f s‖ ^ 2 ∂ν)
+      Filter.atTop (𝓝 0) := tendsto_integral_Ioi_zero tendsto_id
+  have h := Real.continuous_sqrt.continuousAt.tendsto.comp ht
+  rw [Real.sqrt_zero] at h
+  exact h.congr fun t ↦ (lpNorm_two_eq_sqrt_integral_norm_sq hf.restrict).symm
 
 /-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
 square-integrable functions is bounded by the product of their `L²` norms. -/

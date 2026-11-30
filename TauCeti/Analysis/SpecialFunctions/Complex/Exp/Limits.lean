@@ -26,6 +26,24 @@ open scoped Topology
 
 namespace Complex
 
+/-- If `P y` is bounded in norm by `C / y` at positive infinity, then the scaled exponential
+remainder `y * (exp (P y) - 1 - P y)` tends to zero. -/
+theorem tendsto_ofReal_mul_exp_sub_one_sub_self_of_norm_le_div {P : ℝ → ℂ} {C : ℝ}
+    (hP : ∀ᶠ y in atTop, ‖P y‖ ≤ C / y) :
+    Tendsto (fun y : ℝ ↦ (y : ℂ) * (exp (P y) - 1 - P y)) atTop (𝓝 0) := by
+  have hzero : Tendsto (fun y : ℝ ↦ C ^ 2 / y) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_id
+  apply squeeze_zero_norm' _ hzero
+  filter_upwards [eventually_gt_atTop (0 : ℝ), eventually_ge_atTop C, hP] with y hy hyC hPy
+  have h₁ : ‖P y‖ ≤ 1 := hPy.trans ((div_le_one hy).2 hyC)
+  rw [norm_mul, norm_real, Real.norm_of_nonneg hy.le]
+  calc
+    _ ≤ y * ‖P y‖ ^ 2 :=
+      mul_le_mul_of_nonneg_left (Complex.norm_exp_sub_one_sub_id_le h₁) hy.le
+    _ ≤ y * (C / y) ^ 2 := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hPy 2) hy.le
+    _ = _ := by field_simp
+
+
 /-- `exp (-ζ)` tends to `0` as `Re ζ → +∞`. -/
 theorem tendsto_exp_neg_comap_re_atTop :
     Tendsto (fun ζ ↦ exp (-ζ)) (comap re atTop) (𝓝 0) := by

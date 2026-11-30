@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Bound
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Limits
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Function.Lp.Convolution
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # High-frequency asymptotics of the Dirac transmission coefficient
@@ -285,6 +287,28 @@ theorem tendsto_ofReal_mul_diracScatteringA_sub_one_mul_I
   rw [Complex.real_smul]
   congr 1
   push_cast
+  ring
+
+/-- At high imaginary frequency the scaled finite Riccati primitive tends to half
+the quadratic potential energy on the finite cutoff interval. -/
+theorem tendsto_ofReal_mul_intervalIntegral_mul_diracScatteringRiccati_mul_I
+    (hq : MemLp q 2 (volume.restrict (Icc 0 t))) (ht : 0 ≤ t) :
+    Tendsto (fun y : ℝ ↦ (y : ℂ) *
+      ∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s (y * I))
+      atTop (𝓝 (Complex.ofReal ((1 / 2) * ∫ s in (0 : ℝ)..t, ‖q s‖ ^ 2))) := by
+  let P (y : ℝ) := ∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s (y * I)
+  have hP : ∀ᶠ y in atTop, ‖P y‖ ≤ lpNorm q 2 (volume.restrict (Icc 0 t)) ^ 2 / y := by
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with y hy
+    simpa only [P, Complex.mul_I_im, ofReal_re] using
+      norm_intervalIntegral_mul_diracScatteringRiccati_le (z := y * I) hq ht (by simpa using hy)
+  have hfinite := tendsto_ofReal_mul_diracScatteringA_sub_one_mul_I hq ht
+  have h := hfinite.sub (Complex.tendsto_ofReal_mul_exp_sub_one_sub_self_of_norm_le_div hP)
+  rw [sub_zero] at h
+  apply h.congr'
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with y hy
+  have hi := hq.integrable (by norm_num)
+  rw [diracScatteringA_eq_exp_integral_mul_riccati (z := y * I) hi ht (by simpa using hy.le)]
+  dsimp only [P]
   ring
 
 end TauCeti

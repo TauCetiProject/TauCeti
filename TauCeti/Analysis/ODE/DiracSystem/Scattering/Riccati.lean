@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Convolution.CausalExponential
 import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Exp
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
@@ -450,11 +452,11 @@ theorem re_intervalIntegral_mul_diracScatteringRiccati_nonneg (hq : IntegrableOn
   rwa [diracScatteringA_eq_exp_integral_mul_riccati hq ht hz, Complex.norm_exp,
     Real.one_le_exp_iff] at ha
 
-/-- For `t ≥ 0` and `Im z > 0`, the real part of the Riccati primitive on `[0, t]` is at most the
+/-- For `t ≥ 0` and `Im z > 0`, the norm of the Riccati primitive on `[0, t]` is at most the
 squared `L²` norm of the potential on `[0, t]` divided by `Im z`. -/
-theorem re_intervalIntegral_mul_diracScatteringRiccati_le
+theorem norm_intervalIntegral_mul_diracScatteringRiccati_le
     (hq : MemLp q 2 (volume.restrict (Icc 0 t))) (ht : 0 ≤ t) (hz : 0 < z.im) :
-    (∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s z).re ≤
+    ‖∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s z‖ ≤
       lpNorm q 2 (volume.restrict (Icc 0 t)) ^ 2 / z.im := by
   have hi : IntegrableOn q (Icc 0 t) := hq.integrable (by norm_num)
   have hp := integral_mul_norm_le_of_causalExpVolterra_bound (rate := 2 * z.im) (c := 2)
@@ -464,12 +466,18 @@ theorem re_intervalIntegral_mul_diracScatteringRiccati_le
       filter_upwards [ae_restrict_mem (μ := volume) (s := Icc 0 t) measurableSet_Icc] with s hs
       simpa only [neg_mul] using norm_diracScatteringRiccati_le_integral
         (hi.mono_set (Icc_subset_Icc_right (mem_Icc.mp hs).2)) (mem_Icc.mp hs).1 hz.le)
-  refine (Complex.re_le_norm _).trans
-    ((intervalIntegral.norm_integral_le_integral_norm ht).trans ?_)
+  refine (intervalIntegral.norm_integral_le_integral_norm ht).trans ?_
   simp only [norm_mul]
   rw [intervalIntegral.integral_of_le ht, ← integral_Icc_eq_integral_Ioc]
   have hz' := hz.ne'
   exact hp.trans_eq (by field_simp)
+
+/-- The real part of the finite Riccati primitive satisfies the same quadratic bound. -/
+theorem re_intervalIntegral_mul_diracScatteringRiccati_le
+    (hq : MemLp q 2 (volume.restrict (Icc 0 t))) (ht : 0 ≤ t) (hz : 0 < z.im) :
+    (∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s z).re ≤
+      lpNorm q 2 (volume.restrict (Icc 0 t)) ^ 2 / z.im :=
+  (Complex.re_le_norm _).trans (norm_intervalIntegral_mul_diracScatteringRiccati_le hq ht hz)
 
 /-- For `t ≥ 0` and `Im z > 0`, the logarithm of the norm of the finite transmission coefficient
 is at most the squared `L²` norm of the potential on `[0, t]` divided by `Im z`. -/
@@ -577,5 +585,27 @@ theorem integrableOn_mul_diracScatteringRiccati (hq : MemLp q 2 (volume.restrict
     IntegrableOn (fun s ↦ q s * diracScatteringRiccati q s z) (Ioi 0) := by
   obtain ⟨_, _, h⟩ := exists_integrableOn_majorant_mul_diracScatteringRiccati hq hz
   exact (h z le_rfl).1
+
+/-- The norm of the Riccati primitive integrated against a measure dominated by
+half-line Lebesgue measure is bounded by the product of the quadratic norm of the
+potential for that measure and its full half-line quadratic norm, divided by `Im z`. -/
+theorem norm_integral_mul_diracScatteringRiccati_le
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) (hz : 0 < z.im)
+    {ν : Measure ℝ} (hν : ν ≤ volume.restrict (Ici 0)) :
+    ‖∫ s, q s * diracScatteringRiccati q s z ∂ν‖ ≤
+      lpNorm q 2 ν * (lpNorm q 2 (volume.restrict (Ici 0)) / z.im) := by
+  have hr := memLp_diracScatteringRiccati hq hz
+  exact ((hq.mono_measure hν).norm_integral_mul_le_lpNorm_mul_lpNorm (hr.mono_measure hν)).trans
+    (mul_le_mul_of_nonneg_left
+      ((lpNorm_mono_measure hr hν).trans (lpNorm_diracScatteringRiccati_le hq hz)) lpNorm_nonneg)
+
+/-- For `t ≥ 0` and `Im z > 0`, the Riccati primitive tail is bounded by the product
+of the potential's `L²` norms on `(t, ∞)` and `[0, ∞)`, divided by `Im z`. -/
+theorem norm_setIntegral_Ioi_mul_diracScatteringRiccati_le
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) (ht : 0 ≤ t) (hz : 0 < z.im) :
+    ‖∫ s in Ioi t, q s * diracScatteringRiccati q s z‖ ≤
+      lpNorm q 2 (volume.restrict (Ioi t)) * (lpNorm q 2 (volume.restrict (Ici 0)) / z.im) :=
+  norm_integral_mul_diracScatteringRiccati_le hq hz
+    (Measure.restrict_mono (Ioi_subset_Ici_self.trans (Ici_subset_Ici.mpr ht)) le_rfl)
 
 end TauCeti
