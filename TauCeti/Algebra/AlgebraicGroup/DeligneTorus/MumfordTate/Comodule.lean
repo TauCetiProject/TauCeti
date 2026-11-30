@@ -210,11 +210,8 @@ theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom
   apply (TensorProduct.piScalarRight ℚ S S (Fin d)).injective
   have := LinearMap.congr_fun (piScalarRight_comp_endOfPoint ℚ d g) ((1 : S) ⊗ₜ[ℚ] v)
   simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at this
-  have hv' : TensorProduct.piScalarRight ℚ S S (Fin d) ((1 : S) ⊗ₜ[ℚ] v) = algebraMap ℚ S ∘ v := by
-    ext i
-    simp [TensorProduct.piScalarRight_apply, TensorProduct.piScalarRightHom_tmul,
-      Algebra.algebraMap_eq_smul_one]
-  rw [this, Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply, hg, hv', hfix]
+  rw [this, Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply, hg,
+    TensorProduct.piScalarRight_one_tmul ℚ S (Fin d) v, hfix]
 
 end Instance
 
