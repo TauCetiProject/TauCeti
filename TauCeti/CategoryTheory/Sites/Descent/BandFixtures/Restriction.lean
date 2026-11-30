@@ -44,6 +44,8 @@ In the namespace `CategoryTheory.Pseudofunctor.RestrictionBandFixtures`:
 
 ## Main results
 
+* `groupDiagram_id`, `groupDiagram_eqToHom`, `groupDiagram_comp`: in a fibre of `groupDiagram P`,
+  identities and `eqToHom`s are the unit coefficient and composition is reversed multiplication.
 * `groupDiagram_mapId_hom_app`, `groupDiagram_mapComp_hom_app`,
   `groupDiagram_mapComp'_hom_app` and their `_inv_app` forms: the comparison isomorphisms of
   `groupDiagram P` have the unit coefficient; hence `groupDiagram_ofObj_hom` (the transitions of
@@ -113,16 +115,22 @@ variable (P : Cᵒᵖ ⥤ CommGrpCat.{w})
 
 -- The fibre of `groupDiagram P` over `a` is `SingleObj P(a)` only after unfolding
 -- `MonCat.toCat`, so Mathlib's `SingleObj` lemmas apply to it by definition but do not rewrite
--- it; these two lemmas restate them for the fibres.
+-- it; the next three lemmas restate them for the fibres.
+
+/-- An identity in a fibre of `groupDiagram P` is the unit coefficient. -/
+theorem groupDiagram_id {a : LocallyDiscrete Cᵒᵖ} (x : (groupDiagram P).obj a) :
+    𝟙 x = (1 : P.obj a.as) :=
+  SingleObj.id_as_one (P.obj a.as) x
 
 /-- An `eqToHom` in a fibre of `groupDiagram P` is the unit coefficient. -/
-private theorem groupDiagram_eqToHom {a : LocallyDiscrete Cᵒᵖ} {x y : (groupDiagram P).obj a}
+theorem groupDiagram_eqToHom {a : LocallyDiscrete Cᵒᵖ} {x y : (groupDiagram P).obj a}
     (h : x = y) : eqToHom h = (1 : P.obj a.as) := by
   subst h
-  exact SingleObj.id_as_one (P.obj a.as) x
+  exact groupDiagram_id P x
 
-/-- Composition in a fibre of `groupDiagram P` is multiplication of the coefficients. -/
-private theorem groupDiagram_comp {a : LocallyDiscrete Cᵒᵖ} {x y z : (groupDiagram P).obj a}
+/-- Composition in a fibre of `groupDiagram P` is multiplication of the coefficients, in the
+reverse order. -/
+theorem groupDiagram_comp {a : LocallyDiscrete Cᵒᵖ} {x y z : (groupDiagram P).obj a}
     (m : x ⟶ y) (n : y ⟶ z) :
     @Eq (P.obj a.as) (m ≫ n) (HMul.hMul (α := P.obj a.as) (β := P.obj a.as) n m) :=
   SingleObj.comp_as_mul (P.obj a.as) m n
