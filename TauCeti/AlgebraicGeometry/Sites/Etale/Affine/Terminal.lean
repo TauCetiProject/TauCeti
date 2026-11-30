@@ -74,12 +74,12 @@ theorem affineEtaleSourceTerminalBaseChangeIso_id {X : AffineScheme.{u}} (f : X 
 theorem affineEtaleSourceTerminalBaseChangeIso_comp {X Y Z : AffineScheme.{u}} (f : X ⟶ Y)
     (g : Y ⟶ Z) (fg : X ⟶ Z) (h : f ≫ g = fg) :
     (affineEtaleSourceTerminalBaseChangeIso fg).hom ≫ (Cat.Hom.toNatIso ((B).mapComp'
-        g.op.toLoc f.op.toLoc fg.op.toLoc (by rw [← h]; rfl))).hom.app
+        g.op.toLoc f.op.toLoc fg.op.toLoc (by rw [← h, op_comp, Quiver.Hom.comp_toLoc]))).hom.app
           Z.affineEtaleSourceTerminal =
       (affineEtaleSourceTerminalBaseChangeIso f).hom ≫
         ((B).map f.op.toLoc).toFunctor.map (affineEtaleSourceTerminalBaseChangeIso g).hom :=
-  ((isTerminalAffineEtaleSourceTerminalBaseChange fg).ofIso
-    ((Cat.Hom.toNatIso ((B).mapComp' g.op.toLoc f.op.toLoc fg.op.toLoc
-      (by rw [← h]; rfl))).app Z.affineEtaleSourceTerminal)).hom_ext _ _
+  ((isTerminalAffineEtaleSourceTerminalBaseChange f).ofIso
+    (((B).map f.op.toLoc).toFunctor.mapIso
+      (affineEtaleSourceTerminalBaseChangeIso g))).hom_ext _ _
 
 end AlgebraicGeometry.AffineScheme
