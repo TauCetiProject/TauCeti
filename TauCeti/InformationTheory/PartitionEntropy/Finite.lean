@@ -18,8 +18,9 @@ import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 On a label with finitely many values, the extended partition entropies
 `TauCeti.countablePartitionEntropy` and `TauCeti.conditionalPartitionEntropy` are the real
 finite-label entropies `TauCeti.labelEntropy` and `TauCeti.condLabelEntropy`, mapped into `ℝ≥0∞`.
-A label that takes finitely many values almost everywhere, or only finitely many values on each
-fibre of a conditioning label, has its entropy bounded by the logarithm of that number of values.
+Under a probability (or zero) measure, a label taking values almost everywhere in a finite set `s`
+has entropy at most `log (card s)`, and a label taking at most `N` values on each fibre of a
+conditioning label has conditional entropy at most `log N`.
 
 ## Main results
 
@@ -126,8 +127,9 @@ theorem countablePartitionEntropy_le_ofReal_log_card_of_ae {ι : Type*}
     by_cases hx : a x ∈ s <;> simp [a', hx, hx₀]
 
 open Set ProbabilityTheory in
-/-- If a measurable label has at most `N` values on each atom of a measurable
-countable label, its conditional entropy is at most `log N`. -/
+/-- **Conditional support bound.** Under a probability measure (or the zero measure), if a
+measurable label has at most `N` values on each fibre of a measurable countable label, its
+conditional entropy given that label is at most `log N`. -/
 theorem conditionalPartitionEntropy_le_ofReal_log_card {A B : Type*}
     [IsZeroOrProbabilityMeasure μ] [MeasurableSpace A] [MeasurableSingletonClass A]
     [Countable B] [MeasurableSpace B] [MeasurableSingletonClass B]
