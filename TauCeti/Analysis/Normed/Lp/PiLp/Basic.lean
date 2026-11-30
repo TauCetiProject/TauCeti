@@ -20,10 +20,12 @@ evaluations of a vector family with the vector family's `Lᵖ` norm. For constan
 deduce the bound for the image of a family under a map of bounded growth, the norm of a family
 of multiples of one vector (for `p ≠ 0`), and the invariance of the norm under reindexing. For
 `p ≥ 1`, a linear combination `∑ i, s i • v i` with the coordinates of `s` as coefficients has
-norm at most `‖s‖ * ∑ i, ‖v i‖`. For `p ≥ 1`, a real family with a positive coordinate has
-positive `Lᵖ` norm (`PiLp.norm_toLp_pos`), and for `1 ≤ q < ∞` rescaling a positive family `c` to
-`(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it from `ℓ^q` to `ℓ^p` without changing its norm
-(`PiLp.norm_toLp_mul_div_rpow`).
+norm at most `‖s‖ * ∑ i, ‖v i‖`. For constant fibres and `p = 2`, a difference `v i - v j` of two
+coordinates has norm at most `√2 * ‖v‖` (`PiLp.norm_sub_le_sqrt_two_mul_norm`), so
+`v ↦ v i - v j` is `√2`-Lipschitz (`PiLp.lipschitzWith_apply_sub_apply`). For `p ≥ 1`, a real
+family with a positive coordinate has positive `Lᵖ` norm (`PiLp.norm_toLp_pos`), and for
+`1 ≤ q < ∞` rescaling a positive family `c` to `(‖c‖_q (c i / ‖c‖_q) ^ (q / p))_i` moves it
+from `ℓ^q` to `ℓ^p` without changing its norm (`PiLp.norm_toLp_mul_div_rpow`).
 
 For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance. In the other direction, the `L²`
 distance is at most the square root of the number of coordinates times the sup distance.
@@ -336,6 +338,36 @@ theorem norm_sum_smul_le {𝕜 : Type*} [SeminormedAddCommGroup 𝕜] [SMulZeroC
     (norm_smul_le _ _).trans <| mul_le_mul_of_nonneg_right (norm_apply_le s i) (norm_nonneg _)
 
 end Constant
+
+section L2
+
+variable {E : Type*} [SeminormedAddCommGroup E]
+
+/-- In `L²`, a difference of two coordinates has norm at most `√2` times the norm of the
+vector. -/
+theorem norm_sub_le_sqrt_two_mul_norm (v : PiLp 2 fun _ : ι ↦ E) (i j : ι) :
+    ‖v i - v j‖ ≤ √2 * ‖v‖ := by
+  classical
+  rcases eq_or_ne i j with rfl | hij
+  · rw [sub_self, norm_zero]
+    positivity
+  have hpair : ‖v i‖ ^ 2 + ‖v j‖ ^ 2 ≤ ‖v‖ ^ 2 := by
+    have := Finset.sum_le_univ_sum_of_nonneg (s := {i, j}) fun k ↦ sq_nonneg ‖v k‖
+    rwa [Finset.sum_pair hij, ← norm_sq_eq_of_L2] at this
+  have hsq : ‖v i - v j‖ ^ 2 ≤ 2 * ‖v‖ ^ 2 := by
+    nlinarith [norm_sub_le (v i) (v j), norm_nonneg (v i - v j), norm_nonneg (v i),
+      norm_nonneg (v j), sq_nonneg (‖v i‖ - ‖v j‖)]
+  calc ‖v i - v j‖ = √(‖v i - v j‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
+    _ ≤ √(2 * ‖v‖ ^ 2) := Real.sqrt_le_sqrt hsq
+    _ = √2 * ‖v‖ := by rw [Real.sqrt_mul zero_le_two, Real.sqrt_sq (norm_nonneg v)]
+
+/-- In `L²`, the map `v ↦ v i - v j` is `√2`-Lipschitz. -/
+theorem lipschitzWith_apply_sub_apply (i j : ι) :
+    LipschitzWith (NNReal.sqrt 2) fun v : PiLp 2 (fun _ : ι ↦ E) ↦ v i - v j :=
+  LipschitzWith.of_dist_le_mul fun v w ↦ by
+    simpa [dist_eq_norm, sub_sub_sub_comm] using norm_sub_le_sqrt_two_mul_norm (v - w) i j
+
+end L2
 
 section PseudoMetricSpace
 

@@ -79,7 +79,7 @@ ball of the Tate algebra `T = K⟨X⟩`. Overconvergent series are dense in `T°
 * `TauCeti.Dagger.isUnit_intWashnitzerAlgebra_iff`: over a complete ultrametric normed field, `f`
   is a unit of `K°⟨X⟩†` iff its constant coefficient has norm one and all other coefficients have
   norm less than one.
-* `TauCeti.Dagger.mem_jacobson_bot_intWashnitzerAlgebra_iff`: the Jacobson radical of
+* `TauCeti.Dagger.mem_jacobson_intWashnitzerAlgebra_iff`: the Jacobson radical of
   `K°⟨X⟩†` consists of the series all of whose coefficients have norm less than one. In
   particular every constant `π` with `‖π‖ < 1` lies in it, so `1 + π f` is a unit for every
   `f ∈ K°⟨X⟩†`.
@@ -541,10 +541,11 @@ theorem isUnit_intWashnitzerAlgebra_iff {f : intWashnitzerAlgebra σ K} :
 ultrametric normed field, a series in `K°⟨X⟩†` lies in the Jacobson radical iff all its
 coefficients have norm less than one. In particular, for every constant `π` with `‖π‖ < 1` and
 every `f ∈ K°⟨X⟩†`, the series `1 + π f` is a unit. -/
-theorem mem_jacobson_bot_intWashnitzerAlgebra_iff {f : intWashnitzerAlgebra σ K} :
-    f ∈ Ideal.jacobson ⊥ ↔ ∀ t, ‖coeff t (f : MvPowerSeries σ K)‖ < 1 := by
+theorem mem_jacobson_intWashnitzerAlgebra_iff {f : intWashnitzerAlgebra σ K} :
+    f ∈ Ring.jacobson (intWashnitzerAlgebra σ K) ↔
+      ∀ t, ‖coeff t (f : MvPowerSeries σ K)‖ < 1 := by
   classical
-  rw [Ideal.jacobson_bot, Ring.mem_jacobson_iff]
+  rw [Ring.mem_jacobson_iff]
   constructor
   · intro h t
     by_contra! ht
