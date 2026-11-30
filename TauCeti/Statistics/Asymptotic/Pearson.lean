@@ -15,7 +15,7 @@ import TauCeti.Geometry.Convex.ConvexSpace.NNReal
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.CentralLimitTheorem.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
+import TauCeti.Probability.Distributions.Gaussian.Projection
 import TauCeti.Probability.Distributions.Multinomial.Moments
 import TauCeti.Probability.Distributions.Multinomial.Sampling
 import TauCeti.Probability.Independence.ConvolutionPower
