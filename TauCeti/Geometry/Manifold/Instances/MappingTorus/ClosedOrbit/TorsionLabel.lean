@@ -208,15 +208,9 @@ theorem fiberCokernelHom_injective (hφ : ⇑φ = fun y ↦ A • y) :
   rw [fiberCokernelHom_mk] at hv
   have hker : e.symm v ∈ LinearMap.ker (HomologicalComplex.homologyMap
       (MappingTorus.fibreInclusionChainMap ψ (ModuleCat.of ℤ ℤ)) 1).hom := by
-    have h := congrArg (ContinuousMap.singularHomologyMap ℤ 1
-      ⟨homeomorphMappingTorus φ, (homeomorphMappingTorus φ).continuous⟩) hv
     -- through `Y_φ ≃ₜ T_ψ`, the inclusion of the fibre is the fibre inclusion of `T_ψ`
-    rw [← ContinuousMap.singularHomologyMap_comp, homeomorphMappingTorus_comp_fiberInclusion,
-      map_zero] at h
-    rw [LinearMap.mem_ker, MappingTorus.fibreInclusionChainMap_def]
-    -- `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the homology map of the
-    -- singular chain functor, so `h` is the goal.
-    exact h
+    rw [LinearMap.mem_ker, ← singularHomologyMap_homeomorphMappingTorus_fiberInclusion φ, hv,
+      map_zero]
   rw [MappingTorus.ker_homologyMap_fibreInclusionChainMap] at hker
   obtain ⟨z, hz⟩ := hker
   -- `ψ` is `y ↦ A⁻¹ • y`, which acts on `H₁` of the torus by the matrix `A⁻¹`
@@ -231,7 +225,8 @@ theorem fiberCokernelHom_injective (hφ : ⇑φ = fun y ↦ A • y) :
       (Fact.out : 0 < p).ne' z
     rw [← hψ] at h
     rw [MappingTorus.monodromyChainMap_def]
-    -- as for `hker`, `h` is the goal once `ContinuousMap.singularHomologyMap` is unfolded
+    -- `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the homology map of the
+    -- singular chain functor, so `h` is the goal
     exact h
   have hz' : v = e z - ((A⁻¹ : GL ι ℤ) : Matrix ι ι ℤ) *ᵥ e z := by
     rw [LinearMap.sub_apply, LinearMap.id_apply] at hz
