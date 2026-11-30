@@ -26,9 +26,9 @@ the continuous involutive automorphism `k * exp~ X ↦ k * (exp~ X)⁻¹` of `G`
 preimage `π⁻¹(U(n))` pointwise, kernel included, and has exactly that preimage as its fixed points
 (`Matrix.GeneralLinearGroup.coverCartanInvolution`). It is the only continuous homomorphism of `G`
 lifting `g ↦ (gᴴ)⁻¹` that fixes `π⁻¹(U(n))` pointwise. When `π` is surjective and `π⁻¹(U(n))` is
-compact, for instance for a finite cover, `π⁻¹(U(n))` is a maximal compact subgroup of `G`
-(`Matrix.GeneralLinearGroup.maximal_isCompact_comap_unitarySubgroup`, in
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact`).
+compact, for instance for a finite cover, `π⁻¹(U(n))` is a maximal compact subgroup of `G`, by
+`Subgroup.maximal_isCompact_comap` applied to
+`Matrix.GeneralLinearGroup.maximal_isCompact_unitarySubgroup`.
 
 These are the global Cartan decomposition and Cartan involution of a finite central cover of a
 matrix group, with `H = GL(n, 𝕜)`; the general mechanism is `TauCeti.cartanLiftHomeomorph` and
@@ -88,6 +88,7 @@ theorem coverExp_zero : coverExp hcov 0 = 1 :=
   (exists_coverExp hcov).choose_spec.2.1
 
 /-- The lifted exponential lies over `exp X`. -/
+@[simp]
 theorem map_coverExp (X : selfAdjoint (Matrix n n 𝕜)) :
     π (coverExp hcov X) = unitaryCartanHomeomorph n 𝕜 (1, X) :=
   (exists_coverExp hcov).choose_spec.2.2 X
@@ -95,7 +96,7 @@ theorem map_coverExp (X : selfAdjoint (Matrix n n 𝕜)) :
 /-- The lifted exponential lies over `exp X`, as matrices. -/
 theorem val_map_coverExp (X : selfAdjoint (Matrix n n 𝕜)) :
     (π (coverExp hcov X) : Matrix n n 𝕜) = NormedSpace.exp (X : Matrix n n 𝕜) := by
-  simp [map_coverExp, val_unitaryCartanHomeomorph_apply]
+  simp [val_unitaryCartanHomeomorph_apply]
 
 /-- **Uniqueness of the lifted exponential.** A continuous lift `ε` of `X ↦ exp X` along `π` with
 `ε 0 = 1` is `coverExp`. -/
@@ -103,7 +104,7 @@ theorem eq_coverExp {ε : selfAdjoint (Matrix n n 𝕜) → G} (hεc : Continuou
     (hε : ∀ X, (π (ε X) : Matrix n n 𝕜) = NormedSpace.exp (X : Matrix n n 𝕜)) :
     ε = coverExp hcov :=
   hcov.eq_of_comp_eq hεc (continuous_coverExp hcov)
-    (funext fun X ↦ Units.ext <| by simp [hε, val_map_coverExp]) 0
+    (funext fun X ↦ Units.ext <| by simp [hε]) 0
     (hε₀.trans (coverExp_zero hcov).symm)
 
 variable [IsTopologicalGroup G]

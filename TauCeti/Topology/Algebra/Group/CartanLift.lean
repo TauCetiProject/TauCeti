@@ -95,11 +95,6 @@ theorem symm_map_mul_of_mem_comap {k : G} (hk : k ∈ K.comap π) (g : G) :
   · rw [Subgroup.mem_comap, mul_assoc, map_mul, map_mul_inv_cartanLift hΨ hε]
     exact K.mul_mem hk (Ψ.symm (π g)).1.property
 
-omit hΨ in
-/-- `e x₀ = 1` at a point where the lift is `1`. -/
-theorem cartanLift_apply_one_base {x₀ : P} (hx₀ : ε x₀ = 1) : Ψ (1, x₀) = 1 := by
-  rw [← hε, hx₀, map_one]
-
 /-- The coordinates of `π k`, for `k` over `K`, are `(π k, x₀)`, where `ε x₀ = 1`. -/
 theorem symm_map_of_mem_comap {x₀ : P} (hx₀ : ε x₀ = 1) (k : K.comap π) :
     Ψ.symm (π k) = (⟨π k, k.property⟩, x₀) := by
@@ -135,13 +130,13 @@ private theorem cartanLiftInvolutionFun_mul_of_mem_comap {k : G} (hk : k ∈ K.c
     cartanLiftInvolutionFun π Ψ ε (k * g) = k * cartanLiftInvolutionFun π Ψ ε g := by
   simp only [cartanLiftInvolutionFun, symm_map_mul_of_mem_comap hΨ hε hk, mul_assoc]
 
+omit hε in
 /-- A homomorphism `θ_H` of `H` with `θ_H (k * e X) = k * (e X)⁻¹` is involutive. -/
-theorem map_map_of_cartanLift {x₀ : P} (hx₀ : ε x₀ = 1) (θ : H →* H)
+theorem map_map_of_cartanLift (θ : H →* H)
     (hθ : ∀ (k : K) (X : P), θ (k * Ψ (1, X)) = k * (Ψ (1, X))⁻¹) (h : H) : θ (θ h) = h := by
-  have hK (k : K) : θ k = k := by
-    simpa [cartanLift_apply_one_base hε hx₀] using hθ k x₀
   have he (X : P) : θ (Ψ (1, X)) = (Ψ (1, X))⁻¹ := by simpa using hθ 1 X
   obtain ⟨⟨k, X⟩, rfl⟩ := Ψ.surjective h
+  have hK : θ k = k := by simpa [he] using hθ k X
   rw [hΨ, hθ, map_mul, map_inv, hK, he, inv_inv]
 
 end Algebra
@@ -267,7 +262,7 @@ private theorem cartanLiftInvolutionFun_cartanLiftInvolutionFun (g : G) :
   refine congrFun (eq_of_map_eq_of_forall_mem_comap hΨ hε hπ hεc (b := id) (hc.comp hc)
     continuous_id (fun g ↦ ?_) (fun k hk ↦ ?_)) g
   · rw [Function.comp_apply, map_cartanLiftInvolutionFun hΨ hε θ hθ,
-      map_cartanLiftInvolutionFun hΨ hε θ hθ, map_map_of_cartanLift hΨ hε hx₀ θ hθ, id]
+      map_cartanLiftInvolutionFun hΨ hε θ hθ, map_map_of_cartanLift hΨ θ hθ, id]
   · rw [Function.comp_apply, cartanLiftInvolutionFun_of_mem_comap hΨ hε hx₀ hk,
       cartanLiftInvolutionFun_of_mem_comap hΨ hε hx₀ hk, id]
 
