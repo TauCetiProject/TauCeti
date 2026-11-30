@@ -36,7 +36,7 @@ example (x a : ℕ) :
     exact g.injective (ha.trans hx.symm)
   · rintro rfl
     refine ⟨Equiv.swap a 0, fun i => ?_, by simp [Equiv.Perm.smul_def]⟩
-    have hi : (i : ℕ) = 0 := by have := i.isLt; revert this; decide +revert
+    have hi : (i : ℕ) = 0 := by decide +revert
     simp [hi]
 
 -- In particular, for the transposition `g` of `0` and `1`, the code of `g 0 = 1` holds at `1` and
@@ -48,7 +48,7 @@ example : (universalCode (fun n : ℕ => ({n} : Set ℕ)) (Equiv.swap 0 1 • 0)
   have h1 : (Nat.unpair 1).1 = 0 := by decide
   refine ⟨(eval_universalCode_atom_eq_true_iff _ _ _).2
     ⟨Equiv.swap 1 0, fun i => ?_, by simp [Equiv.Perm.smul_def, h1]⟩, ?_⟩
-  · have hi : (i : ℕ) = 0 := by have := i.isLt; revert this; decide +revert
+  · have hi : (i : ℕ) = 0 := by decide +revert
     simp [hi]
   · rw [Bool.eq_false_iff, ne_eq, eval_universalCode_atom_eq_true_iff, h1]
     rintro ⟨g, hg, hx⟩
@@ -60,7 +60,7 @@ example : (universalCode (fun n : ℕ => ({n} : Set ℕ)) (Equiv.swap 0 1 • 0)
 -- entries.
 example {X : Type*} [MulAction (Equiv.Perm ℕ) X] (S : ℕ → Set X) (x : X) (b c : Fin 2 → ℕ) :
     (universalCode S x).eval (atom default b) = (universalCode S x).eval (atom default c) := by
-  have h0 : (Nat.unpair 2).2 = 0 := by rw [show 2 = Nat.pair 1 0 by rfl, Nat.unpair_pair]
+  have h0 : (Nat.unpair 2).2 = 0 := by decide +kernel
   rw [Bool.eq_iff_iff, eval_universalCode_atom_eq_true_iff, eval_universalCode_atom_eq_true_iff]
   refine exists_congr fun g => and_congr_left' ⟨fun _ i => ?_, fun _ i => ?_⟩ <;>
     exact absurd i.isLt (by omega)

@@ -52,7 +52,7 @@ equivariant map (`TauCeti.RelationalConfiguration.isomorphismInvariant_range`).
 * `TauCeti.RelationalConfiguration.isOpen_setOf_eval_universalCode` and
   `TauCeti.RelationalConfiguration.measurable_universalCode`: for open `S n`, each coordinate is
   open, so the coding is measurable.
-* `TauCeti.RelationalConfiguration.injective_universalCode`: for a countable basis `S` of a T₃
+* `TauCeti.RelationalConfiguration.universalCode_injective`: for a countable basis `S` of a T₃
   space with a jointly continuous action, the coding is injective.
 * `TauCeti.RelationalConfiguration.exists_measurableEmbedding_universalCode`: a continuous
   `S∞`-space that is standard Borel embeds equivariantly into the codes of the universal language.
@@ -174,7 +174,7 @@ theorem measurable_universalCode [TopologicalSpace X] [ContinuousConstSMul (Equi
 
 /-- For a countable basis `S` of a T₃ space with a jointly continuous action, the universal coding
 is injective. -/
-theorem injective_universalCode [TopologicalSpace X] [T3Space X]
+theorem universalCode_injective [TopologicalSpace X] [T3Space X]
     [ContinuousSMul (Equiv.Perm ℕ) X] (hS : IsTopologicalBasis (range S)) :
     Function.Injective (universalCode S) := by
   intro x y hxy
@@ -215,7 +215,7 @@ theorem exists_measurableEmbedding_universalCode [TopologicalSpace X]
     ∃ S : ℕ → Set X, MeasurableEmbedding (universalCode S) := by
   obtain ⟨S, hS⟩ := exists_seq_basis X
   exact ⟨S, (measurable_universalCode fun n => hS.isOpen (mem_range_self n)).measurableEmbedding
-    (injective_universalCode hS)⟩
+    (universalCode_injective hS)⟩
 
 /-- The orbit relation of a second countable T₃ space with a jointly continuous action of `S∞`,
 with every open set measurable, is Borel reducible to isomorphism of codes of the universal
@@ -227,6 +227,6 @@ theorem borelReducible_orbitRel_isoSetoid_universalLanguage [TopologicalSpace X]
   obtain ⟨S, hS⟩ := exists_seq_basis X
   rw [isoSetoid_eq_orbitRel]
   exact borelReducible_orbitRel (measurable_universalCode fun n => hS.isOpen (mem_range_self n))
-    (injective_universalCode hS)
+    (universalCode_injective hS)
 
 end TauCeti.RelationalConfiguration
