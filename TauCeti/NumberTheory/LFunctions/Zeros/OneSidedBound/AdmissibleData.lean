@@ -142,7 +142,7 @@ def placeWeight (D : AdmissibleData P vacuumBound x) (σ : (ZMod (P.q₁ (22 * D
 
 /-- The cap weight is `D.b` on the sparse set and `x * D.b / D.x₁` elsewhere.
 Use this equation to apply bounds stated for the explicit conditional. -/
-theorem placeWeight_def (D : AdmissibleData P vacuumBound x)
+theorem placeWeight_eq_ite (D : AdmissibleData P vacuumBound x)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     D.placeWeight σ = if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁ := by
   rw [placeWeight]
@@ -160,7 +160,7 @@ theorem placeWeight_def (D : AdmissibleData P vacuumBound x)
   rw [placeWeight, ite_eq_right h]
 
 /-- The initial cutoff is at most the second cutoff by the power separation in `D`. -/
-private theorem x_le_x₁ (D : AdmissibleData P vacuumBound x) : x ≤ D.x₁ :=
+theorem x_le_x₁ (D : AdmissibleData P vacuumBound x) : x ≤ D.x₁ :=
   (Nat.le_self_pow (by norm_num : (10 : ℕ) ^ 6 ≠ 0) x).trans D.pow_x_le_x₁
 
 /-- The second cutoff divides `x * b` by the divisibility condition on `b` in `D`. -/
@@ -170,13 +170,13 @@ theorem x₁_dvd_mul_b (D : AdmissibleData P vacuumBound x) : D.x₁ ∣ x * D.b
 /-- Every place weight lies between `x * b / x₁` and `b`. -/
 theorem placeWeight_mem_Icc (D : AdmissibleData P vacuumBound x)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : D.placeWeight σ ∈ Icc (x * D.b / D.x₁) D.b := by
-  rw [D.placeWeight_def]
+  rw [D.placeWeight_eq_ite]
   exact (dvd_and_cutoffWeight_mem_Icc (σ ∈ D.bPlaces) D.x_le_x₁ D.order_mul_dvd_b).2
 
 /-- Scaling any place weight by `x₁` gives at least `x * b`. -/
 theorem mul_b_le_x₁_mul_placeWeight (D : AdmissibleData P vacuumBound x)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : x * D.b ≤ D.x₁ * D.placeWeight σ := by
-  rw [D.placeWeight_def]
+  rw [D.placeWeight_eq_ite]
   exact mul_le_mul_cutoffWeight (σ ∈ D.bPlaces) D.x_le_x₁ D.x₁_dvd_mul_b
 
 /-- The cutoff separation in `D` gives `4 * log x₁ ≤ log b`, independently of the place. -/
