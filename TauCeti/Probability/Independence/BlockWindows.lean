@@ -76,9 +76,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.measureReal_inter_biInter_compl_le_of
     _ = μ.real A * ∏ j ∈ t, μ.real (E j)ᶜ := by
       simp only [Set.iInter_option, F, Option.elim_none, Option.elim_some, Set.iInter_subtype,
         Fintype.prod_option] at hprod
-      rw [measureReal_def, hprod, ENNReal.toReal_mul, ENNReal.toReal_prod,
-        Finset.prod_coe_sort t (fun j ↦ (μ (E j)ᶜ).toReal)]
-      rfl
+      simp only [measureReal_def, hprod, ENNReal.toReal_mul, ENNReal.toReal_prod]
+      exact congrArg _ (Finset.prod_coe_sort t fun j ↦ (μ (E j)ᶜ).toReal)
     _ ≤ μ.real A * (1 - q : ℝ) ^ #t := by
       refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
       rw [← Finset.prod_const]
