@@ -28,14 +28,16 @@ Harish-Chandra series `Φ_{±λ}`, it gives the leading behaviour `φ_λ(t) ~ c(
 Jacobi transform. With this normalization `c(-iρ) = 1`.
 
 Mathlib's `Γ` is `0` at its poles. So `c(λ)` is `0` where a factor of the denominator has a pole,
-which is the true value of the quotient there; only at `iλ ∈ {0, -1, -2, …}`, a pole of the
-numerator, is the value junk. `TauCeti.cFunction_eq_zero_iff` records exactly where `c` vanishes.
+which is the true value of the quotient there; where `iλ` or `α + 1` lies in `{0, -1, -2, …}`, a
+pole of a numerator factor, the value `0` is junk. `TauCeti.cFunction_eq_zero_iff` records exactly
+where Lean's `c` is `0`.
 
 This file proves the elementary properties of `c` that need only the Gamma function, and the
 polynomial growth of the Plancherel density, which is Stirling's formula on vertical lines for the
 two Gamma factors of the denominator combined with `|Γ(iλ)|² = π / (λ sinh πλ)`. Near `λ = 0` a
 pole of one denominator factor is cancelled by the zero of `1 / Γ(iλ)`; both factors have a pole
-at `λ = 0` only when `α + 1 ∈ {0, -1, -2, …}`, where `c` vanishes identically.
+at `λ = 0` only when `α + 1 ∈ {0, -1, -2, …}`, where `Γ(α + 1)` has a pole and Lean's `c` is `0`
+only by Mathlib's convention.
 
 ## Main definitions
 
@@ -82,7 +84,8 @@ namespace TauCeti
 /-- **Koornwinder's `c`-function** of the Jacobi functions with parameters `α`, `β`:
 `c(λ) = 2^{ρ - iλ} Γ(α + 1) Γ(iλ) / (Γ((iλ + ρ)/2) Γ((iλ + α - β + 1)/2))` with `ρ = α + β + 1`,
 the reciprocal of the Gamma factor of DLMF 15.9.13 at `iλ`. Mathlib's `Γ` is `0` at its poles,
-so the value is junk where `iλ ∈ {0, -1, -2, …}`. -/
+so the value `0` is junk where `iλ ∈ {0, -1, -2, …}` or `α + 1 ∈ {0, -1, -2, …}`, the poles of the
+numerator factors. -/
 def cFunction (α β lam : ℂ) : ℂ :=
   (2 : ℂ) ^ (α + β + 1 - I * lam) * Gamma (α + 1) * Gamma (I * lam) /
     (Gamma ((I * lam + (α + β + 1)) / 2) * Gamma ((I * lam + α - β + 1) / 2))
@@ -110,10 +113,7 @@ theorem cFunction_ofReal_ne_zero {α : ℝ} (β : ℝ) (hα : ∀ m : ℕ, α + 
   rw [Ne, cFunction_eq_zero_iff]
   rintro (⟨m, hm⟩ | ⟨m, hm⟩ | ⟨m, hm⟩ | ⟨m, hm⟩)
   · exact hα m (by exact_mod_cast hm)
-  all_goals
-    have := congrArg Complex.im hm
-    simp at this
-    exact hlam (by linarith)
+  all_goals exact hlam (by simpa using congrArg Complex.im hm)
 
 /-- Conjugating the `c`-function conjugates the parameters and replaces `λ` by `-conj λ`. -/
 theorem conj_cFunction (α β lam : ℂ) :
@@ -157,14 +157,13 @@ theorem cFunction_neg_one_div_two (α lam : ℂ) :
   have hexp : (2 : ℂ) ^ (α + -1 / 2 + 1 - I * lam) = 2 ^ (2 * α) * P := by
     rw [← cpow_add _ _ two_ne_zero]
     ring_nf
-  rw [cFunction, show (I * lam + α - -1 / 2 + 1) / 2 = (I * lam + (α + -1 / 2 + 1)) / 2 + 1 / 2 by
-      ring, Gamma_mul_Gamma_add_half, hexp,
-    show 2 * ((I * lam + (α + -1 / 2 + 1)) / 2) = I * lam + α + 1 / 2 by ring,
-    show 2 ^ (2 * α) * P * Gamma (α + 1) * Gamma (I * lam) =
-      2 ^ (2 * α) * Gamma (α + 1) * Gamma (I * lam) * P by ring,
-    show Gamma (I * lam + α + 1 / 2) * P * (√π : ℂ) = √π * Gamma (I * lam + α + 1 / 2) * P by
-      ring,
-    mul_div_mul_right _ _ hP]
+  have hdup := Gamma_mul_Gamma_add_half ((I * lam + α + 1 / 2) / 2)
+  rw [mul_div_cancel₀ _ two_ne_zero] at hdup
+  rw [cFunction, show (I * lam + (α + -1 / 2 + 1)) / 2 = (I * lam + α + 1 / 2) / 2 by ring,
+    show (I * lam + α - -1 / 2 + 1) / 2 = (I * lam + α + 1 / 2) / 2 + 1 / 2 by ring, hdup, hexp]
+  linear_combination
+    (2 ^ (2 * α) * Gamma (α + 1) * Gamma (I * lam) / (√π * Gamma (I * lam + α + 1 / 2))) *
+      mul_inv_cancel₀ hP
 
 /-- The `c`-function of the Fourier cosine transform: `c^{(-1/2, -1/2)} ≡ 1/2` away from the junk
 values `iλ ∈ {0, -1, -2, …}`. -/
@@ -205,17 +204,17 @@ theorem norm_cFunction_zero_neg_one_div_two_inv_sq (lam : ℝ) :
     ‖cFunction 0 (-1 / 2) lam‖⁻¹ ^ 2 = π * lam * Real.tanh (π * lam) := by
   rcases eq_or_ne lam 0 with rfl | hlam
   · simp [cFunction_neg_one_div_two]
-  have hhalf : ‖Gamma (I * lam + 0 + 1 / 2)‖ ^ 2 = π / Real.cosh (π * lam) := by
+  have hhalf : ‖Gamma (I * lam + 1 / 2)‖ ^ 2 = π / Real.cosh (π * lam) := by
     rw [norm_Gamma_sq_of_re_eq_one_half (by simp)]
     simp
   have hI : ‖Gamma (I * lam)‖ ^ 2 = π / (lam * Real.sinh (π * lam)) := by
     rw [mul_comm, Real.norm_Gamma_mul_I_sq]
+  have hπ : ‖(√π : ℂ)‖ ^ 2 = π := by
+    rw [norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt Real.pi_pos.le]
   have hsinh : Real.sinh (π * lam) ≠ 0 :=
     Real.sinh_ne_zero.mpr (mul_ne_zero Real.pi_ne_zero hlam)
-  rw [cFunction_neg_one_div_two, mul_zero, cpow_zero, zero_add, Gamma_one, one_mul, one_mul,
-    norm_div, inv_div, div_pow, norm_mul, mul_pow, hhalf, hI, norm_real,
-    Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt Real.pi_pos.le,
-    Real.tanh_eq_sinh_div_cosh]
+  simp only [cFunction_neg_one_div_two, mul_zero, cpow_zero, add_zero, zero_add, Gamma_one, one_mul,
+    norm_div, norm_mul, inv_div, div_pow, mul_pow, hhalf, hI, hπ, Real.tanh_eq_sinh_div_cosh]
   field_simp [(Real.cosh_pos (π * lam)).ne', Real.pi_ne_zero]
 
 /-! ### The Plancherel density -/
@@ -238,8 +237,7 @@ theorem norm_cFunction_ofReal_inv_sq (α β lam : ℝ) :
       Real.norm_eq_abs]
   have hI : ‖Gamma (I * lam)‖ ^ 2 = π / (lam * Real.sinh (π * lam)) := by
     rw [mul_comm, Real.norm_Gamma_mul_I_sq]
-  rw [cFunction, norm_div, inv_div, norm_mul, norm_mul, norm_mul, div_pow, mul_pow, mul_pow,
-    mul_pow, hpow, hΓ, sq_abs, hI, hfour]
+  simp only [cFunction, norm_div, inv_div, norm_mul, div_pow, mul_pow, hpow, hΓ, sq_abs, hI, hfour]
   simp only [div_eq_mul_inv, mul_inv, inv_inv]
   ring
 
@@ -378,12 +376,14 @@ private theorem exists_Gamma_sq_mul_Gamma_sq_mul_sinh_le {a b : ℝ} (hab : ∀ 
           exact le_add_of_nonneg_left (by positivity)
 
 /-- **Polynomial growth of the Plancherel density**: for real `α` and `β`,
-`|c(λ)|⁻² ≤ C (1 + |λ|)^{2α + 1}` on the real line. No condition on `α` is needed: when
-`α + 1 ∈ {0, -1, -2, …}` the `c`-function vanishes identically and the bound holds with `C = 0`. -/
+`|c(λ)|⁻² ≤ C (1 + |λ|)^{2α + 1}` on the real line. The statement is meaningful for
+`α + 1 ∉ {0, -1, -2, …}`; when `α + 1 ∈ {0, -1, -2, …}` it holds with `C = 0` only because of
+Mathlib's convention that `Γ` is `0` at its poles: then `1 / Γ(α + 1) = 0`, so Lean's density
+`|c(λ)|⁻²` is `0`. -/
 theorem exists_norm_cFunction_inv_sq_le (α β : ℝ) :
     ∃ C, ∀ lam : ℝ, ‖cFunction α β lam‖⁻¹ ^ 2 ≤ C * (1 + |lam|) ^ (2 * α + 1) := by
   by_cases hα : ∃ m : ℕ, α + 1 = -m
-  · -- `Γ(α + 1) = 0`, so `c` vanishes identically
+  · -- Mathlib's `Γ(α + 1)` is `0` at the pole, so Lean's density `|c(λ)|⁻²` is `0`
     have hΓ : Real.Gamma (α + 1) = 0 := (Real.Gamma_eq_zero_iff _).mpr hα
     refine ⟨0, fun lam ↦ ?_⟩
     rw [norm_cFunction_ofReal_inv_sq, hΓ]
