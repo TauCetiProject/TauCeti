@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.L2
-import Mathlib.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 
 /-!
@@ -16,8 +16,8 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
 density, and `P` an elliptic classical pseudodifferential operator of order `m ≥ 0` whose
 realization `A` in `L²(M, μ)`, with domain `H^m(M)` (`TauCeti.chartSobolevRealization`), is
-self-adjoint with compact resolvent. This holds when `P` is formally self-adjoint and `m > 0`
-(`TauCeti.IsClassicalElliptic.isSelfAdjoint_chartSobolevRealization`,
+self-adjoint with compact resolvent. This holds when `n ≠ 0`, `P` is formally self-adjoint and
+`m > 0` (`TauCeti.IsClassicalElliptic.isSelfAdjoint_chartSobolevRealization`,
 `TauCeti.IsClassicalElliptic.hasCompactResolvent_chartSobolevRealization`). If `A` is moreover
 strictly positive, `0 ≤ re ⟪A u, u⟫` with `ker A = 0`, it has spectral powers `A^{-s} = G^s`,
 where `G = A⁻¹` is its Green operator (`LinearPMap.negPow`), and `A^s`, the inverse of `A^{-s}`
@@ -127,8 +127,7 @@ theorem IsClassicalElliptic.exists_chartSobolevToLp_eq_greenOperator
   obtain ⟨y, rfl⟩ := hPe.exists_chartSobolevInclusion_eq_of_extension_eq hψ (zero_add m) hst hs
     ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).injective hPw)
   refine ⟨y, ?_⟩
-  rw [← hw, chartSobolevToLp_apply, chartSobolevToLp_apply,
-    chartSobolevInclusion_chartSobolevInclusion_apply]
+  rw [← hw, chartSobolevToLp_chartSobolevInclusion]
 
 /-! ### The range of `G^k` -/
 
@@ -185,8 +184,7 @@ private theorem IsClassicalElliptic.range_greenOperator_pow_eq_of_eq
       refine ⟨g, ?_⟩
       simp only [ContinuousLinearMap.coe_coe] at hg
       rw [pow_succ', mul_apply_eq_comp, hg, A.greenOperator_apply_apply_of_ker_eq_bot
-        hA h hker, Subtype.coe_mk, chartSobolevToLp_apply, chartSobolevToLp_apply,
-        chartSobolevInclusion_chartSobolevInclusion_apply]
+        hA h hker, Subtype.coe_mk, chartSobolevToLp_chartSobolevInclusion]
 
 /-- **The range of `G^k` is `H^{k m}(M)`.** Let `P` be elliptic of order `m ≥ 0`, with a
 self-adjoint injective realization `A` in `L²(M, μ)` that has compact resolvent, and Green
@@ -283,40 +281,21 @@ theorem IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_neg
     ∃ e : Lp ℂ 2 μ ≃L[ℂ] chartSobolevSpace hc ψ (k * m), ∀ f,
       chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm) (e f) =
         (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h k f := by
-  set A := chartSobolevRealization hμ hc ψ hψ P hm
-  set T := chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm)
-  set N := A.negPow hA h k
-  have hT := chartSobolevToLp_injective hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm)
-  have hrange : LinearMap.range (N : Lp ℂ 2 μ →ₗ[ℂ] Lp ℂ 2 μ) =
-      LinearMap.range (T : chartSobolevSpace hc ψ (k * m) →ₗ[ℂ] _) := by
-    rw [← LinearPMap.posPow_domain,
-      hPe.domain_posPow_natCast_chartSobolevRealization hA h hpos hker]
-  -- The linear isomorphism `L² ≃ range A^{-k} = range T ≃ H^{k m}(M)`.
-  let e : Lp ℂ 2 μ ≃ₗ[ℂ] chartSobolevSpace hc ψ (k * m) :=
-    (LinearEquiv.ofInjective _ (LinearPMap.negPow_injective hpos hker k)).trans
-      ((LinearEquiv.ofEq _ _ hrange).trans (LinearEquiv.ofInjective _ hT).symm)
-  have he (f : Lp ℂ 2 μ) : T (e f) = N f := by
-    simp only [e, LinearEquiv.trans_apply]
-    rw [← ContinuousLinearMap.coe_coe T, LinearEquiv.ofInjective_symm_apply]
-    simp [N]
-  -- It is continuous by the closed graph theorem: its graph is `{(f, x) | T x = A^{-k} f}`.
-  have hgraph : ((e : Lp ℂ 2 μ →ₗ[ℂ] chartSobolevSpace hc ψ (k * m)).graph :
-      Set (Lp ℂ 2 μ × chartSobolevSpace hc ψ (k * m))) = {p | T p.2 = N p.1} := by
-    ext ⟨f, x⟩
-    simp only [SetLike.mem_coe, LinearMap.mem_graph_iff, LinearEquiv.coe_coe, mem_ofPred_eq]
-    exact ⟨fun hx ↦ hx ▸ he f, fun hx ↦ hT (hx.trans (he f).symm)⟩
-  have hcont : Continuous e := by
-    refine LinearMap.continuous_of_isClosed_graph _ ?_
-    rw [hgraph]
-    exact isClosed_eq (T.continuous.comp continuous_snd) (N.continuous.comp continuous_fst)
-  exact ⟨e.toContinuousLinearEquivOfContinuous hcont, he⟩
+  -- `A^{-k}` and `H^{k m}(M) ⊆ L²(M, μ)` are injective with the same range, the domain of `A^k`.
+  obtain ⟨e, he⟩ := ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_of_range_eq
+    ((chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h k) _
+    (LinearPMap.negPow_injective hpos hker k)
+    (chartSobolevToLp_injective hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm)) <| by
+      rw [← LinearPMap.posPow_domain,
+        hPe.domain_posPow_natCast_chartSobolevRealization hA h hpos hker]
+  exact ⟨e, DFunLike.congr_fun he⟩
 
 include hpos in
-/-- **The Sobolev norm of `H^{k m}(M)` is the graph norm of `A^k`.** Let `P` be elliptic of order
-`m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(M, μ)` that has compact
-resolvent. For every `k : ℕ` there is a constant `C` such that for all `x ∈ H^{k m}(M)`,
-`‖x‖_{H^{k m}} ≤ C ‖A^k x‖` and `‖A^k x‖ ≤ C ‖x‖_{H^{k m}}`, the norms of `A^k x` taken in
-`L²(M, μ)`. -/
+/-- **The Sobolev norm of `H^{k m}(M)` is equivalent to the norm `‖A^k x‖`.** Let `P` be
+elliptic of order `m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(M, μ)`
+that has compact resolvent. For every `k : ℕ` there is a constant `C` such that for all
+`x ∈ H^{k m}(M)`, `‖x‖_{H^{k m}} ≤ C ‖A^k x‖` and `‖A^k x‖ ≤ C ‖x‖_{H^{k m}}`, the norms of
+`A^k x` taken in `L²(M, μ)`. -/
 theorem IsClassicalElliptic.exists_norm_le_mul_norm_posPow_natCast
     (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
     (k : ℕ) :
