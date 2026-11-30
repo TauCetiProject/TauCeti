@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Convex.Uniform
 public import TauCeti.MeasureTheory.Function.Lp.Duality
+import Mathlib.Analysis.InnerProductSpace.Convex
+import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
@@ -40,6 +42,8 @@ For a real inner product space `E` with a finite orthonormal basis `b`, the dual
 * `MeasureTheory.Lp.dualEquiv`: the isometric isomorphism `Lᵖ(μ) ≃ (Lᵠ(μ))⋆`.
 * `MeasureTheory.Lp.strongDualEquiv`: the isometric isomorphism `Lᵖ(μ; H⋆) ≃ (Lᵠ(μ; H))⋆` for a
   uniformly convex Banach space `H`.
+* `MeasureTheory.Lp.exists_innerLpCLM_eq`: the representation of functionals on `Lᵠ(μ; H)`, for a
+  Hilbert space `H`, by the inner product pairing with `Lᵖ(μ; H)`.
 * `MeasureTheory.Lp.exists_memLp_forall_dual_pi_apply_eq`: the representation of functionals on
   `(Lᵠ)ᶥ` by `Lᵖ(α; E)`.
 
@@ -202,5 +206,22 @@ theorem integral_strongDualEquiv_symm_apply (hq : 1 < q) (hq_top : q ≠ ∞)
   rw [← strongDualEquiv_apply hq hq_top, LinearIsometryEquiv.apply_symm_apply]
 
 end StrongDual
+
+/-- **Duality of Lebesgue spaces with values in a Hilbert space.** For Hölder conjugate exponents
+`1 < p, q < ∞`, every continuous functional on `Lᵠ(μ; H)` is `f ↦ ∫ ⟪g, f⟫` for some
+`g ∈ Lᵖ(μ; H)`. -/
+theorem exists_innerLpCLM_eq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+    [CompleteSpace H] (hq : 1 < q) (hq_top : q ≠ ∞) (Λ : StrongDual 𝕜 (Lp H q μ)) :
+    ∃ g : Lp H p μ, (Lp.memLp g).innerLpCLM 𝕜 = Λ := by
+  let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal 𝕜 H
+  let w := (strongDualEquiv 𝕜 μ p q hq hq_top).symm Λ
+  have hw : MemLp (fun x ↦ (InnerProductSpace.toDual 𝕜 H).symm (w x)) p μ :=
+    (Lp.memLp w).of_le ((InnerProductSpace.toDual 𝕜 H).symm.continuous.comp_aestronglyMeasurable
+      (Lp.aestronglyMeasurable w)) (ae_of_all _ fun x ↦ (LinearIsometryEquiv.norm_map _ _).le)
+  refine ⟨hw.toLp _, ContinuousLinearMap.ext fun f ↦ ?_⟩
+  rw [MemLp.innerLpCLM_apply, ← integral_strongDualEquiv_symm_apply (p := p) hq hq_top Λ f]
+  refine integral_congr_ae ?_
+  filter_upwards [hw.coeFn_toLp] with x hx
+  rw [hx, InnerProductSpace.toDual_symm_apply]
 
 end MeasureTheory.Lp
