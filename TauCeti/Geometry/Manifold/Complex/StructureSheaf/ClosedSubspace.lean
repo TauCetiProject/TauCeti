@@ -317,28 +317,14 @@ private theorem stalkEquiv_stalkMap_ιHom (z : zeroLocus J)
   exact (stalkEquiv_germ (J := J) (W := (Opens.map (ιHom J).base).obj U) hz _).trans
     (TopCat.Presheaf.quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply U g ⟨z, hz⟩)
 
-/-- A germ vanishing at a point of `V(J)` stays a nonunit modulo `J_z`. -/
-private theorem not_isUnit_mk_of_eval_eq_zero (z : zeroLocus J)
-    {a : (holomorphicStructureSheaf I X).presheaf.stalk z.val}
-    (h0 : holomorphicStructureSheaf.eval I X z.val a = 0) :
-    ¬ IsUnit (Ideal.Quotient.mk
-      ((holomorphicStructureSheaf I X).presheaf.stalkIdeal J z.val) a) := by
-  intro ha
-  obtain ⟨c, hc⟩ := ha.exists_right_inv
-  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective c
-  rw [← map_mul, ← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq] at hc
-  have h1 := stalkIdeal_le_ker_eval_iff.mpr z.property hc
-  rw [RingHom.mem_ker, map_sub, map_mul, map_one, h0, zero_mul, zero_sub] at h1
-  exact one_ne_zero (neg_eq_zero.mp h1)
-
 instance (z : (closedAnalyticSubspace J).toPresheafedSpace) :
     IsLocalHom ((ιHom J).stalkMap z).hom :=
   ⟨fun a ha ↦ (holomorphicStructureSheaf.isUnit_stalk_iff I X a).mpr fun h0 ↦
-    not_isUnit_mk_of_eval_eq_zero J z h0 (by
+    isUnit_quotient_mk_stalkIdeal_iff.mp (by
       have := (isUnit_map_iff (stalkEquiv J z) _).mpr ha
       -- As above, `z` is a point of `zeroLocus J` only up to definitional unfolding.
       erw [stalkEquiv_stalkMap_ιHom] at this
-      exact this)⟩
+      exact this) h0⟩
 
 /-- **The inclusion of a closed analytic subspace.** The morphism of locally ringed spaces
 `(V(J), (𝒪_X ⧸ J 𝒪_X)|_{V(J)}) ⟶ (X, 𝒪_X)` which on points is the inclusion of `V(J)` and on
