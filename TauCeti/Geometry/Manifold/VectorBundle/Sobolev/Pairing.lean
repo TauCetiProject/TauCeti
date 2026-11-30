@@ -103,7 +103,7 @@ public section
 noncomputable section
 
 open Bundle Set MeasureTheory OpenPartialHomeomorph ComplexConjugate
-open ContMDiffSection (complexInnerSection complexInnerSection_apply)
+open ContMDiffSection (complexInnerSection complexInnerSection_apply integrable_complexInnerSection)
 open scoped ContDiff Manifold Distributions SchwartzMap BesselPotentialSpace InnerProductSpace
   RealInnerProductSpace
 
@@ -129,16 +129,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 section Bound
 
 variable [BorelSpace M] [IsFiniteMeasure μ]
-
-omit [T2Space M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- On a compact manifold the complex pairing of two smooth sections is integrable against a finite
-measure. -/
-private theorem integrable_complexInnerSection [CompactSpace M]
-    (v u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    Integrable (fun x ↦ complexInnerSection v u x) μ :=
-  (complexInnerSection v u).contMDiff.continuous.integrable_of_hasCompactSupport
-    (.of_compactSpace _)
 
 omit [MeasurableSpace M] [BorelSpace M] in
 /-- **The complex pairing in charts and frames.** If the readings `Ψᵢ = ψᵢ ∘ eᵢ` of the cutoffs add
@@ -171,8 +161,8 @@ private theorem complexInnerSection_apply_eq_sum
   rw [(t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u,
     map_sum, ContMDiffMap.coe_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [ContMDiffSection.complexInnerSection_smul_function, ContMDiffMap.coe_mul, Pi.mul_apply,
-    RCLike.inner_apply, ContMDiffMap.conj_apply]
+  rw [ContMDiffSection.complexInnerSection_smul_function_of_normedAlgebra, ContMDiffMap.coe_mul,
+    Pi.mul_apply, RCLike.inner_apply, ContMDiffMap.conj_apply]
   simp only [LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
     ContMDiffMap.ofReal_apply, RCLike.star_def, Complex.conj_conj]
 
@@ -262,7 +252,8 @@ private def integralComplexInner (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V
   toFun u := ∫ x, complexInnerSection v u x ∂μ
   map_add' u w := by
     simp only [map_add, ContMDiffMap.coe_add, Pi.add_apply]
-    exact integral_add (integrable_complexInnerSection v u) (integrable_complexInnerSection v w)
+    exact integral_add (integrable_complexInnerSection (.inl v.isClosed_tsupport.isCompact))
+      (integrable_complexInnerSection (.inl v.isClosed_tsupport.isCompact))
   map_smul' c u := by
     simp [ContMDiffMap.complex_smul_apply, integral_const_mul]
 
@@ -337,7 +328,8 @@ theorem sectionChartSobolevPairing_add (v w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpa
     rw [FunLike.coe_add, Pi.add_apply,
       sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ,
       sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ,
-      ← integral_add (integrable_complexInnerSection v u) (integrable_complexInnerSection w u)]
+      ← integral_add (integrable_complexInnerSection (.inl v.isClosed_tsupport.isCompact))
+        (integrable_complexInnerSection (.inl w.isClosed_tsupport.isCompact))]
     congr 1
     funext x
     simp only [complexInnerSection_apply, ContMDiffSection.coe_add, Pi.add_apply,

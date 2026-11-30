@@ -45,8 +45,10 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
 * `ContMDiffSection.innerSection`: pairing with a fixed section, linear over the smooth functions.
 * `ContMDiffSection.complexInnerSection`: the complex pairing with a fixed section of a complex
   bundle, complex-linear.
-* `ContMDiffSection.complexInnerSection_smul_function`: it is linear over the complex-valued
-  `C^n` functions.
+* `ContMDiffSection.complexInnerSection_smul_function_of_normedAlgebra`: it is linear over the
+  complex-valued `C^n` functions.
+* `ContMDiffSection.integrable_complexInnerSection`: the complex pairing of two sections, one of
+  which has compact support, is integrable.
 * `ContMDiffSection.integrable_inner`: the pointwise inner product of two sections, one of which
   has compact support, is integrable; `ContMDiff.integrable_inner_bundle` is its form for sections
   given as functions.
@@ -209,10 +211,23 @@ theorem complexInnerSection_apply (s r : Cₛ^n⟮I; F, V⟯) (x : M) :
 
 /-- The complex pairing with a fixed section is linear over the complex-valued `C^n` functions:
 `⟪s, f r⟫_ℂ = f ⟪s, r⟫_ℂ`. -/
-theorem complexInnerSection_smul_function (s : Cₛ^n⟮I; F, V⟯) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯)
-    (r : Cₛ^n⟮I; F, V⟯) : complexInnerSection s (f • r) = f * complexInnerSection s r := by
+theorem complexInnerSection_smul_function_of_normedAlgebra (s : Cₛ^n⟮I; F, V⟯)
+    (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (r : Cₛ^n⟮I; F, V⟯) :
+    complexInnerSection s (f • r) = f * complexInnerSection s r := by
   ext x
   simp [smul_apply_of_normedAlgebra]
+
+/-- The complex pairing `x ↦ ⟪s x, r x⟫_ℂ` of two sections, one of which has compact support, is
+integrable for a measure that is finite on compact sets. -/
+theorem integrable_complexInnerSection [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ] {s r : Cₛ^n⟮I; F, V⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact r.tsupport) :
+    Integrable (fun x ↦ complexInnerSection s r x) μ := by
+  refine (complexInnerSection s r).contMDiff.continuous.integrable_of_hasCompactSupport ?_
+  rcases h with h | h
+  · exact .intro' h s.isClosed_tsupport fun x hx ↦ by
+      simp [s.eq_zero_of_notMem_tsupport hx, Module.Dual.extendRCLike_apply]
+  · exact .intro' h r.isClosed_tsupport fun x hx ↦ by simp [r.eq_zero_of_notMem_tsupport hx]
 
 /-- **Expansion of sections in a Parseval frame.** If sections `s k` satisfy
 `y = ∑ₖ ⟪s k x, y⟫_ℂ • s k x` for every vector `y` of every fibre, then every section `u` is the
