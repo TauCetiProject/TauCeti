@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -62,6 +63,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
 * `TauCeti.WeilData.traceOne_add_star`: `c₀ + conj c₀ = 1`.
 * `TauCeti.WeilData.toFractionalIdeal_scaleIdele`: `j α (conj α)` generates `𝔇⁻¹`.
 * `TauCeti.WeilData.forall_selfDualAddChar_mul_eq_one_iff`: `Ô` is self-dual for `ψ₀`.
+* `TauCeti.WeilData.forall_selfDualAddChar_star_dotProduct_eq_one_iff`: `Ôⁿ` is self-dual for
+  the pairing `ψ₀(y* z)`.
 * `TauCeti.WeilData.selfDualAddChar_eq_one_of_mem`, `TauCeti.WeilData.selfDualAddChar_star`,
   `TauCeti.WeilData.selfDualAddChar_sub_star`: `ψ₀` is trivial on `Ô`, `ψ₀(conj z) = ψ₀(−z)`, and
   `ψ₀(w − conj w) = ψ₀(w)²`.
@@ -478,6 +481,23 @@ theorem semichar_add_of_forall_mem {a b : n → FiniteAdeleRing (𝓞 E) E}
     linear_combination u * hc
   rw [semichar_apply, semichar_apply, semichar_apply, hsum, mul_add, mul_add, hsplit]
   simp only [AddChar.map_add_eq_mul, hw, mul_one]
+
+/-- **`Ôⁿ` is self-dual for `ψ₀`**: a vector `y` lies in `Ôⁿ` exactly when `ψ₀(y* z) = 1` for
+every `z ∈ Ôⁿ`. -/
+theorem forall_selfDualAddChar_star_dotProduct_eq_one_iff (y : n → FiniteAdeleRing (𝓞 E) E) :
+    (∀ z ∈ piIntegralAdeles (𝓞 E) E n, W.selfDualAddChar (star y ⬝ᵥ z) = 1) ↔
+      y ∈ piIntegralAdeles (𝓞 E) E n := by
+  classical
+  rw [mem_piIntegralAdeles]
+  refine ⟨fun h i ↦ ?_, fun hy z hz ↦ W.selfDualAddChar_eq_one_of_mem
+    (dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.2 hy) (mem_piIntegralAdeles.1 hz))⟩
+  -- test on the vectors `u eᵢ`, `u ∈ Ô`
+  rw [← star_mem_integralAdeles_iff, ← W.forall_selfDualAddChar_mul_eq_one_iff]
+  intro u hu
+  have hz : (Pi.single i u : n → FiniteAdeleRing (𝓞 E) E) ∈ piIntegralAdeles (𝓞 E) E n :=
+    mem_piIntegralAdeles.2 fun k ↦ by
+      by_cases hk : k = i <;> simp [hk, hu]
+  simpa only [dotProduct_single, Pi.star_apply] using h _ hz
 
 end WeilData
 
