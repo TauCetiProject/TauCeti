@@ -103,6 +103,18 @@ theorem single_mem_lattice (i : Fin n) (z : ℤ) : EuclideanSpace.single i (z : 
   · exact ⟨z, by simp [h]⟩
   · exact ⟨0, by simp [h]⟩
 
+/-- A nonzero vector of the integer lattice has norm at least one: one of its coordinates is a
+nonzero integer. -/
+theorem one_le_norm_of_mem_lattice {x : ℝ^n} (hx : x ∈ lattice n) (hx0 : x ≠ 0) : 1 ≤ ‖x‖ := by
+  obtain ⟨i, hi⟩ : ∃ i, x i ≠ 0 := by
+    by_contra! h
+    exact hx0 (PiLp.ext h)
+  obtain ⟨k, hk⟩ := mem_lattice_iff.1 hx i
+  have hk0 : k ≠ 0 := by rintro rfl; exact hi (by simp [hk])
+  calc (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hk0
+    _ = ‖x i‖ := by rw [hk, Real.norm_eq_abs]
+    _ ≤ ‖x‖ := PiLp.norm_apply_le x i
+
 /-- A bounded set contains finitely many points of the integer lattice. -/
 theorem finite_inter_lattice {s : Set (ℝ^n)} (hs : Bornology.IsBounded s) :
     (s ∩ lattice n).Finite :=
