@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Presentable.Finite
 
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Algebra.Ring.Shrink
+import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.CategoryTheory.Preadditive.ModCat.Presentable
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 
@@ -30,40 +31,6 @@ open CategoryTheory TauCeti
 
 namespace ModuleCat
 
-private theorem finitePresentation_restrictScalars_of_ringEquiv
-    {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) (M : ModuleCat.{v} S)
-    [Module.FinitePresentation S M] :
-    Module.FinitePresentation R ((restrictScalars e.toRingHom).obj M) := by
-  obtain ⟨n, m, f, g, hf, hfg⟩ := Module.FinitePresentation.exists_fin' S M
-  let E (k : ℕ) : (Fin k → R) ≃+ (Fin k → S) := AddEquiv.piCongrRight fun _ ↦ e.toAddEquiv
-  have hsmul (k : ℕ) (r : R) (x : Fin k → R) : E k (r • x) = e r • E k x :=
-    funext fun i ↦ e.map_mul r (x i)
-  let T := (restrictScalars e.toRingHom).obj M
-  let f' : (Fin n → R) →ₗ[R] T :=
-    { toFun := fun x ↦ f (E n x)
-      map_add' := fun x y ↦ by
-        change f (E n (x + y)) = f (E n x) + f (E n y)
-        simp only [map_add]
-      map_smul' := fun r x ↦ by
-        change f (E n (r • x)) = e r • f (E n x)
-        rw [hsmul, map_smul] }
-  let g' : (Fin m → R) →ₗ[R] (Fin n → R) :=
-    { toFun := fun x ↦ (E n).symm (g (E m x))
-      map_add' := fun x y ↦ by simp only [map_add]
-      map_smul' := fun r x ↦ (E n).injective (by
-        simp only [hsmul, map_smul, AddEquiv.apply_symm_apply, RingHom.id_apply]) }
-  have hexact : Function.Exact g' f' := by
-    intro x
-    change f (E n x) = 0 ↔ x ∈ Set.range g'
-    rw [hfg]
-    constructor
-    · rintro ⟨y, hy⟩
-      exact ⟨(E m).symm y, (E n).injective (by simpa [g'] using hy)⟩
-    · rintro ⟨y, rfl⟩
-      exact ⟨E m y, ((E n).apply_symm_apply _).symm⟩
-  exact Module.finitePresentation_of_free_of_surjective f' (hf.comp (E n).surjective)
-    ((LinearMap.exact_iff.mp hexact).symm ▸ Submodule.fg_range g')
-
 variable {A : Type u} [Ring A]
 
 /-- If the coefficient ring is small in the carrier universe of its modules, finite
@@ -79,11 +46,12 @@ theorem isFinitelyPresentable_iff_finitePresentation [Small.{v} A] (M : ModuleCa
     ((isCardinalPresentable_iff_of_isEquivalence N Cardinal.aleph0 F).symm.trans
       ((TauCeti.ModCat.isFinitelyPresentable_iff_isFinitelyPresentedFunctor (F.obj N)).trans
         ((isFinitelyPresentedFunctor_moduleCatEquivModCat_iff N).trans ?_)))
+  -- Both directions of `E` use the scalar action from `Module.compHom`.
   constructor
   · intro hN
     exact (E.unitIso.app M).toLinearEquiv.finitePresentation_iff.mpr
-      (finitePresentation_restrictScalars_of_ringEquiv e.symm N)
+      (Module.FinitePresentation.restrictScalars_of_ringEquiv (M := N) e.symm)
   · intro hM
-    exact finitePresentation_restrictScalars_of_ringEquiv e M
+    exact Module.FinitePresentation.restrictScalars_of_ringEquiv (M := M) e
 
 end ModuleCat

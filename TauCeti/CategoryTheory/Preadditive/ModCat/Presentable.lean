@@ -92,30 +92,29 @@ theorem isFinitelyPresentable_iff_isFinitelyPresentedFunctor [EssentiallySmall.{
   refine ⟨fun hF ↦ ?_, isFinitelyPresentable_of_isFinitelyPresentedFunctor⟩
   obtain ⟨P, hP, hgen, hY⟩ := exists_small_strongGenerator_yoneda (C := C)
   let ι := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
-  let Q := (isFinitelyPresentedFunctor C).inverseImage ι
-  have hQ (J : Type v) [SmallCategory J] (hJ : HasCardinalLT (Arrow J) Cardinal.aleph0.{v}) :
+  set Q := (isFinitelyPresentedFunctor C).inverseImage ι with hQ
+  have hclosed (J : Type v) [SmallCategory J]
+      (hJ : HasCardinalLT (Arrow J) Cardinal.aleph0.{v}) :
       Q.IsClosedUnderColimitsOfShape J := by
+    rw [hQ]
     obtain ⟨_⟩ := (Arrow.finite_iff J).1 ((hasCardinalLT_aleph0_iff _).1 hJ)
     have : (isFinitelyPresentedFunctor C).IsClosedUnderColimitsOfShape J :=
       ObjectProperty.IsClosedUnderColimitsOfShape.of_equivalence (FinCategory.equivAsType J)
-    exact inferInstanceAs
-      (((isFinitelyPresentedFunctor C).inverseImage ι).IsClosedUnderColimitsOfShape J)
+    infer_instance
   have hPQ : P ≤ Q := by
     intro M hM
     obtain ⟨X, ⟨e⟩⟩ := hY M hM
-    change ((isFinitelyPresentedFunctor C).inverseImage ι) M
-    rw [ObjectProperty.prop_inverseImage_iff]
+    rw [hQ, ObjectProperty.prop_inverseImage_iff]
     refine (isFinitelyPresentedFunctor C).prop_of_iso (ι.mapIso e) ?_
     dsimp only [ι, yoneda]
     rw [ObjectProperty.ι_obj_lift_obj]
     exact isFinitelyPresentedFunctor_preadditiveYoneda_obj X
   have he := IsStrongGenerator.colimitsCardinalClosure_eq_isCardinalPresentable hgen
     (hY.trans le_isCardinalPresentable_yoneda)
-  have hF' : isCardinalPresentable (ModCat.{v} C) Cardinal.aleph0.{v} F := hF
+  have hF' := (isCardinalPresentable_iff (κ := Cardinal.aleph0.{v}) F).2 hF
   rw [he] at hF'
-  have hQF := P.colimitsCardinalClosure_le _ hQ hPQ F hF'
-  change ((isFinitelyPresentedFunctor C).inverseImage ι) F at hQF
-  simpa only [ObjectProperty.prop_inverseImage_iff, ι, ObjectProperty.ι_obj] using hQF
+  have hQF := P.colimitsCardinalClosure_le _ hclosed hPQ F hF'
+  simpa only [hQ, ObjectProperty.prop_inverseImage_iff, ι, ObjectProperty.ι_obj] using hQF
 
 /-- When the source is essentially small in its morphism universe, cokernel presentations by
 finitely generated projectives, presentations by finite sums of representables, and finite

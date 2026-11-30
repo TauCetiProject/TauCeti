@@ -194,8 +194,7 @@ theorem bassDiagram_ι_eq_zero_iff (i : ℕ) :
     have := (isCardinalFiltered_aleph0_iff.{v} ℕ).2 inferInstance
     obtain ⟨j, g, hg⟩ := IsCardinalPresentable.exists_eq_of_isColimit' Cardinal.aleph0.{v}
       (colimit.isColimit F) (i := i) (𝟙 ((yoneda C).obj (c i))) 0 (by
-        change 𝟙 _ ≫ colimit.ι F i = 0 ≫ colimit.ι F i
-        simpa only [id_comp, zero_comp] using hi)
+        simpa only [colimit.cocone_ι, id_comp, zero_comp] using hi)
     refine ⟨j, leOfHom g, (yoneda C).map_injective ?_⟩
     have hg' : F.map g = 0 := by simpa only [id_comp, zero_comp] using hg
     rw [Subsingleton.elim (homOfLE (leOfHom g)) g]
