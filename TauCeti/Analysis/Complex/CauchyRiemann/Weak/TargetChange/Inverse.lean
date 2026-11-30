@@ -35,13 +35,20 @@ private theorem inverse_graph_intertwining
     {x : ℂ × V} (hx : x ∈ e.source)
     (he : DifferentiableAt ℝ e x) (hes : DifferentiableAt ℝ e.symm (e x))
     {J : V →L[ℝ] V} {J' : W →L[ℝ] W} {η : V} {η' : W} :
-    let D := fderiv ℝ (Prod.snd ∘ e) x
-    let H := fderiv ℝ (Prod.snd ∘ e.symm) (e x)
+    let D := fderiv ℝ (fun q ↦ (e q).2) x
+    let H := fderiv ℝ (fun q ↦ (e.symm q).2) (e x)
     let A := D.comp (ContinuousLinearMap.inr ℝ ℂ V)
     let B := H.comp (ContinuousLinearMap.inr ℝ ℂ W)
-    J'.comp A = A.comp J → η' = A η + D (1, 0) + J' (D (I, 0)) →
-      J.comp B = B.comp J' ∧ η = B η' + H (1, 0) + J (H (I, 0)) := by
+    J'.comp A = A.comp J → η' = D (0, η) + D (1, 0) + J' (D (I, 0)) →
+      J.comp B = B.comp J' ∧ η = H (0, η') + H (1, 0) + J (H (I, 0)) := by
   intro D H A B hJ hη
+  -- Restricting the derivatives to the fibre is evaluation at `(0, ·)`.
+  have hA (v : V) : A v = D (0, v) := by
+    simp only [A, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
+  have hB (w : W) : B w = H (0, w) := by
+    simp only [B, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
+  rw [← hA] at hη
+  rw [← hB]
   have hInv := e.fderiv_snd_symm_apply_fderiv_of_fst_eq hfst hx he hes
   have hBA (v : V) : B (A v) = v := hInv (0, v)
   have hfst' : ∀ q ∈ e.symm.source, (e.symm q).1 = q.1 :=
@@ -66,8 +73,9 @@ private theorem inverse_graph_intertwining
     _ = _ := by rw [map_add]; abel
 
 /-- A source-preserving `C¹` graph coordinate change preserves and reflects the weak
-Cauchy–Riemann equation under the forward intertwining and forcing identities. The inverse
-forcing recovers the original forcing by cancelling both source derivative terms. -/
+Cauchy–Riemann equation under the forward intertwining and forcing identities. The graph of `u`
+over `U` must lie in the source of `e`; the intertwining and forcing identities are only required
+almost everywhere on `interior U`. The exponent `p` and the set `U` are the same on both sides. -/
 theorem isWeakCauchyRiemannOn_iff_comp_graph_of_intertwine
     [CompleteSpace V] [CompleteSpace W] (e : OpenPartialHomeomorph (ℂ × V) (ℂ × W))
     (hfst : ∀ q ∈ e.source, (e q).1 = q.1)
@@ -77,11 +85,11 @@ theorem isWeakCauchyRiemannOn_iff_comp_graph_of_intertwine
     {J' : ℂ → W → W →L[ℝ] W} {η' : ℂ → W → W}
     (hu : ∀ z ∈ U, (z, u z) ∈ e.source)
     (hJ : ∀ᵐ z ∂volume.restrict (interior U),
-      let D := fderiv ℝ (Prod.snd ∘ e) (z, u z)
+      let D := fderiv ℝ (fun q ↦ (e q).2) (z, u z)
       let A := D.comp (ContinuousLinearMap.inr ℝ ℂ V)
       (J' z (e (z, u z)).2).comp A = A.comp (J z (u z)))
     (hη : ∀ᵐ z ∂volume.restrict (interior U),
-      let D := fderiv ℝ (Prod.snd ∘ e) (z, u z)
+      let D := fderiv ℝ (fun q ↦ (e q).2) (z, u z)
       η' z (e (z, u z)).2 = D (0, η z (u z)) + D (1, 0) +
         J' z (e (z, u z)).2 (D (I, 0))) :
     IsWeakCauchyRiemannOn p U J η u ↔
@@ -96,7 +104,7 @@ theorem isWeakCauchyRiemannOn_iff_comp_graph_of_intertwine
     exact h.contDiffOn_comp_graph_of_intertwine e.open_source he.snd hu hJ hη
   · intro h
     have hInv : ∀ᵐ z ∂volume.restrict (interior U),
-        let H := fderiv ℝ (Prod.snd ∘ e.symm) (z, w z)
+        let H := fderiv ℝ (fun q ↦ (e.symm q).2) (z, w z)
         let B := H.comp (ContinuousLinearMap.inr ℝ ℂ W)
         (J z (u z)).comp B = B.comp (J' z (w z)) ∧
         η z (u z) = H (0, η' z (w z)) + H (1, 0) + J z (u z) (H (I, 0)) := by
