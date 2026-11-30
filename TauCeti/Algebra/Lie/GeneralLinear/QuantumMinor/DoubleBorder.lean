@@ -39,7 +39,7 @@ private theorem exteriorRow_commutator {E : Matrix ι ι A} (hE : E.HasMatrixUni
 /-- With neither exterior row label occurring in the column tuple, expand the last row
 on the left and the first row on the right. The two deletions are ordered: remove `j`
 first, then remove `l` from the surviving columns. -/
-theorem quantumMinor_cons_snoc_eq_sum (E : Matrix ι ι A) (hE : E.HasMatrixUnitLieRelations)
+theorem quantumMinor_snoc_cons_left_eq_sum (E : Matrix ι ι A) (hE : E.HasMatrixUnitLieRelations)
     {n : ℕ} (u : K) (a : Fin n → ι) (b : Fin (n + 2) → ι) (e f : ι)
     (he : ∀ j, b j ≠ e) (hf : ∀ j, b j ≠ f) :
     E.quantumMinor u (Fin.snoc (Fin.cons e a) f) b =
@@ -90,7 +90,7 @@ private theorem quantumMinor_exterior_corner (E : Matrix ι ι A)
   apply Finset.sum_congr rfl
   intro k _
   rw [Fin.cons_snoc_eq_snoc_cons,
-    E.quantumMinor_cons_snoc_eq_sum hE u (k.removeNth a) b e f hbe hbf]
+    E.quantumMinor_snoc_cons_left_eq_sum hE u (k.removeNth a) b e f hbe hbf]
 
 /-- Expand both borders of a quantum minor with at least two interior positions.
 The terms are the interior minor multiplied by both corners, the contractions against
