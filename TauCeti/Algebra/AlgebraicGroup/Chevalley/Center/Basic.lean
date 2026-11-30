@@ -52,9 +52,6 @@ the coordinate roots span `Fin t.rank → ℤ`.
   `ChevalleyDatum.torusPoints_mem_center_extendedElementarySubgroup_iff`, and
   `ChevalleyDatum.torusPoints_mem_center_elementarySubgroup_iff`: centre membership criteria for
   arbitrary points and `@[simp]` criteria for torus points in terms of coordinate root characters.
-* `DynkinType.scChevalleyDatum_torusPoints_mem_center_elementarySubgroup_iff` and
-  `DynkinType.mem_center_scChevalleyDatum_elementarySubgroup_iff`: centre membership criteria for
-  the simply connected elementary group over arbitrary fields.
 
 ## References
 
@@ -166,15 +163,6 @@ theorem map_center_extendedElementarySubgroup :
     inf_eq_right]
   exact inf_le_left.trans (D.range_torusPoints_le_extendedElementarySubgroup K)
 
-/-- Over any field, `Subgroup.center (D.extendedElementarySubgroup K)` is the restriction of the
-toral centralizer of `D.rootTorusSubgroup K`. -/
-theorem center_extendedElementarySubgroup_eq_subgroupOf :
-    Subgroup.center (D.extendedElementarySubgroup K) =
-      ((D.torusPoints K).range ⊓
-        Subgroup.centralizer (D.rootTorusSubgroup K : Set (D.points K))).subgroupOf
-        (D.extendedElementarySubgroup K) :=
-  D.center_eq_subgroupOf_of_le K (D.elementarySubgroup_le_extendedElementarySubgroup K) le_rfl
-
 /-- Over every field `K`, the centre of `D.elementarySubgroup K` consists of the elementary
 points lying in the toral centralizer `T(K) ∩ C(D.rootTorusSubgroup K)`. -/
 theorem map_center_elementarySubgroup :
@@ -183,15 +171,6 @@ theorem map_center_elementarySubgroup :
         ((D.torusPoints K).range ⊓
           Subgroup.centralizer (D.rootTorusSubgroup K : Set (D.points K))) :=
   D.map_center_subtype_of_le K le_rfl (D.elementarySubgroup_le_extendedElementarySubgroup K)
-
-/-- Over any field, `Subgroup.center (D.elementarySubgroup K)` is the restriction of the toral
-centralizer of `D.rootTorusSubgroup K` to `D.elementarySubgroup K`. -/
-theorem center_elementarySubgroup_eq_subgroupOf :
-    Subgroup.center (D.elementarySubgroup K) =
-      ((D.torusPoints K).range ⊓
-        Subgroup.centralizer (D.rootTorusSubgroup K : Set (D.points K))).subgroupOf
-        (D.elementarySubgroup K) :=
-  D.center_eq_subgroupOf_of_le K le_rfl (D.elementarySubgroup_le_extendedElementarySubgroup K)
 
 /-- Over any field, an element of an intermediate subgroup `D.elementarySubgroup K ≤ H ≤ E_D(K)`
 belongs to `Subgroup.center H` if and only if it is a torus point on which every root character is
@@ -368,29 +347,6 @@ end ChevalleyDatum
 section SimplyConnected
 
 variable (t ht) (K : Type v) [Field K]
-
-/-- Over any field, a simply connected torus point belongs to the centre of the simply connected
-elementary Chevalley group if and only if every root character evaluates to `1` on it. -/
-theorem scChevalleyDatum_torusPoints_mem_center_elementarySubgroup_iff (s : Fin t.rank → Kˣ) :
-    (⟨(t.scChevalleyDatum ht).torusPoints K s,
-        t.scChevalleyDatum_torusPoints_mem_elementarySubgroup ht K s⟩ :
-        (t.scChevalleyDatum ht).elementarySubgroup K) ∈
-      Subgroup.center ((t.scChevalleyDatum ht).elementarySubgroup K) ↔
-    ∀ γ, torusCharacter s ((t.simplyConnectedRootDatum ht).root γ) = 1 := by
-  simpa only [scChevalleyDatum_coordinateRoot] using
-    (t.scChevalleyDatum ht).torusPoints_mem_center_elementarySubgroup_iff K s
-      (t.scChevalleyDatum_torusPoints_mem_elementarySubgroup ht K s)
-
-/-- Over any field, an element of `(t.scChevalleyDatum ht).elementarySubgroup K` belongs to the
-centre if and only if it is a torus point on which every root character is trivial. -/
-theorem mem_center_scChevalleyDatum_elementarySubgroup_iff
-    (g : (t.scChevalleyDatum ht).elementarySubgroup K) :
-    g ∈ Subgroup.center ((t.scChevalleyDatum ht).elementarySubgroup K) ↔
-      ∃ s : Fin t.rank → Kˣ, (g : (t.scChevalleyDatum ht).points K) =
-          (t.scChevalleyDatum ht).torusPoints K s ∧
-        ∀ γ, torusCharacter s ((t.simplyConnectedRootDatum ht).root γ) = 1 := by
-  simpa only [scChevalleyDatum_coordinateRoot] using
-    (t.scChevalleyDatum ht).mem_center_elementarySubgroup_iff K g
 
 /-- Over every field `K`, the centre of the simply connected elementary Chevalley group embeds
 into the ambient points as the toral centralizer. -/
