@@ -313,46 +313,6 @@ theorem ker_mulVecLin_graphCartanMatrix (hG : G.Preconnected) (hpos : ∀ i, 0 <
 
 end Ordered
 
-/-! ### Zero propagation for subadditive weights -/
-
-section Subadditive
-
-variable [Ring R] [PartialOrder R] [IsOrderedAddMonoid R]
-
-/-- For a nonnegative vector with nonnegative Cartan image, a zero coefficient forces every
-neighbouring coefficient to vanish. -/
-theorem eq_zero_of_adj_of_graphCartanMatrix_mulVec_nonneg {a : V → R}
-    (ha : 0 ≤ a) (hCa : 0 ≤ G.graphCartanMatrix R *ᵥ a)
-    {i j : V} (hij : G.Adj i j) (hi : a i = 0) : a j = 0 := by
-  have hs : (∑ j ∈ G.neighborFinset i, a j) ≤ 0 := by
-    have h := hCa i
-    rw [graphCartanMatrix_mulVec_apply, hi, mul_zero] at h
-    simpa using h
-  exact le_antisymm ((single_le_sum (fun j _ ↦ ha j)
-    ((mem_neighborFinset G i j).2 hij)).trans hs) (ha j)
-
-/-- On a preconnected graph, a nonnegative vector with nonnegative Cartan image either has no
-zero coefficient or is identically zero. -/
-theorem Preconnected.eq_zero_of_graphCartanMatrix_mulVec_nonneg {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.Preconnected) {a : V → R}
-    (ha : 0 ≤ a) (hCa : 0 ≤ G.graphCartanMatrix R *ᵥ a) {i : V} (hi : a i = 0) : a = 0 := by
-  funext j
-  obtain ⟨p⟩ := hG i j
-  induction p with
-  | nil => exact hi
-  | cons hij _ ih =>
-    exact ih (G.eq_zero_of_adj_of_graphCartanMatrix_mulVec_nonneg ha hCa hij hi)
-
-/-- Every nonzero nonnegative vector with nonnegative Cartan image on a preconnected graph is
-strictly positive. In particular this applies to nonnegative null vectors. -/
-theorem Preconnected.pos_of_graphCartanMatrix_mulVec_nonneg {G : SimpleGraph V}
-    [DecidableRel G.Adj] (hG : G.Preconnected) {a : V → R}
-    (ha : 0 ≤ a) (hCa : 0 ≤ G.graphCartanMatrix R *ᵥ a) (hne : a ≠ 0) (i : V) : 0 < a i := by
-  exact lt_of_le_of_ne (ha i) fun hi ↦
-    hne (hG.eq_zero_of_graphCartanMatrix_mulVec_nonneg ha hCa hi.symm)
-
-end Subadditive
-
 /-! ### Superadditive weights -/
 
 section Superadditive
@@ -399,11 +359,12 @@ theorem Connected.exists_pos_smul_le_sum (hG : G.Connected) {c : C} {δ : V → 
 
 omit [DecidableEq V] in
 /-- **A positive superadditive weight on a graph excludes isolated vertices.** If a weight `δ` on
-the vertices of a finite simple graph, over an ordered semiring, is positive at
-every vertex and satisfies `2 δ i ≤ ∑_{j ∼ i} δ j` at every vertex, then every vertex of the graph
-has a neighbour. -/
+the vertices of a finite simple graph, valued in a non-associative semiring whose addition is
+ordered, is positive at every vertex and satisfies `2 δ i ≤ ∑_{j ∼ i} δ j` at every vertex, then
+every vertex of the graph has a neighbour. No compatibility of multiplication with the order is
+needed. -/
 theorem exists_adj_of_pos_two_mul_le_sum
-    {S : Type*} [Semiring S] [PartialOrder S] [IsOrderedRing S]
+    {S : Type*} [NonAssocSemiring S] [PartialOrder S] [IsOrderedAddMonoid S]
     (δ : V → S) (hδ : ∀ i, 0 < δ i)
     (hδle : ∀ i, 2 * δ i ≤ ∑ j ∈ G.neighborFinset i, δ j)
     (i : V) : ∃ j, G.Adj i j := by
@@ -454,6 +415,44 @@ theorem Preconnected.pos_of_sum_le_smul (hG : G.Preconnected) (ha0 : 0 ≤ a) (h
   (ha0 i).lt_of_ne' fun hi ↦ ha (hG.eq_zero_of_sum_le_smul ha0 hle hi)
 
 end Subadditive
+
+/-! ### Zero propagation for vectors with nonnegative Cartan image -/
+
+section CartanNonneg
+
+variable [NonAssocRing R] [PartialOrder R] [IsOrderedAddMonoid R]
+
+/-- A nonnegative vector has nonnegative Cartan image exactly when it is a subadditive weight:
+`∑_{j ∼ i} a j ≤ 2 * a i` at every vertex. -/
+private theorem sum_le_two_smul_of_graphCartanMatrix_mulVec_nonneg {a : V → R}
+    (hCa : 0 ≤ G.graphCartanMatrix R *ᵥ a) (i : V) :
+    ∑ j ∈ G.neighborFinset i, a j ≤ (2 : R) • a i := by
+  have h := hCa i
+  rwa [Pi.zero_apply, graphCartanMatrix_mulVec_apply, sub_nonneg, ← smul_eq_mul] at h
+
+/-- For a nonnegative vector with nonnegative Cartan image, a zero coefficient forces every
+neighbouring coefficient to vanish. -/
+theorem eq_zero_of_adj_of_graphCartanMatrix_mulVec_nonneg {a : V → R}
+    (ha : 0 ≤ a) (hCa : 0 ≤ G.graphCartanMatrix R *ᵥ a)
+    {i j : V} (hij : G.Adj i j) (hi : a i = 0) : a j = 0 :=
+  eq_zero_of_adj_of_sum_le_smul ha (G.sum_le_two_smul_of_graphCartanMatrix_mulVec_nonneg hCa)
+    hij hi
+
+/-- On a preconnected graph, a nonnegative vector with nonnegative Cartan image either has no
+zero coefficient or is identically zero. -/
+theorem Preconnected.eq_zero_of_graphCartanMatrix_mulVec_nonneg {G : SimpleGraph V}
+    [DecidableRel G.Adj] (hG : G.Preconnected) {a : V → R}
+    (ha : 0 ≤ a) (hCa : 0 ≤ G.graphCartanMatrix R *ᵥ a) {i : V} (hi : a i = 0) : a = 0 :=
+  hG.eq_zero_of_sum_le_smul ha (G.sum_le_two_smul_of_graphCartanMatrix_mulVec_nonneg hCa) hi
+
+/-- Every nonzero nonnegative vector with nonnegative Cartan image on a preconnected graph is
+strictly positive. In particular this applies to nonnegative null vectors. -/
+theorem Preconnected.pos_of_graphCartanMatrix_mulVec_nonneg {G : SimpleGraph V}
+    [DecidableRel G.Adj] (hG : G.Preconnected) {a : V → R}
+    (ha : 0 ≤ a) (hCa : 0 ≤ G.graphCartanMatrix R *ᵥ a) (hne : a ≠ 0) (i : V) : 0 < a i :=
+  hG.pos_of_sum_le_smul ha hne (G.sum_le_two_smul_of_graphCartanMatrix_mulVec_nonneg hCa) i
+
+end CartanNonneg
 
 /-! ### Copies of a graph carrying a positive superadditive weight -/
 
