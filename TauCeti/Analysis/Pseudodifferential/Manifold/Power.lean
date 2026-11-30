@@ -74,6 +74,16 @@ of `P` to `H^s(M) → H^{s - m}(M)` is bijective for one `s`
 `A` is self-adjoint with compact resolvent and injective, without positivity
 (`TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective`).
 
+The negative powers `A^{-σ}`, `0 < σ < 1`, are Balakrishnan's resolvent integrals
+`(sin (π σ) / π) ∫₀^∞ t ^ (-σ) (A + t)⁻¹ dt`, and the resolvents may be replaced by approximate
+resolvents. If `(A + t) B t = 1 + R t` for `t > 0`, with remainders `R t : L²(M, μ) → H^{k m}(M)`
+bounded uniformly in `t`, then `A^{-σ}` is the integral `(sin (π σ) / π) ∫₀^∞ t ^ (-σ) B t dt` up to
+an operator `L²(M, μ) → H^{k m}(M)`
+(`TauCeti.IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_sub`). This is the
+abstract `LinearPMap.exists_negPow_eq_integral_sub_negPow_mul` for `s = k`, with `A^{-k}` identified
+with the inclusion of `H^{k m}(M)`. It is the form in which a parametrix of `A + t` with remainders
+of order `-k m`, uniformly in `t`, describes `A^{-σ}` modulo an operator of order `-k m`.
+
 ## Main results
 
 * `TauCeti.IsClassicalElliptic.exists_chartSobolevToLp_eq_greenOperator`: the Green operator maps
@@ -98,6 +108,9 @@ of `P` to `H^s(M) → H^{s - m}(M)` is bijective for one `s`
   `TauCeti.IsClassicalElliptic.toLp_mem_domain_posPow_chartSobolevRealization`,
   `TauCeti.IsClassicalElliptic.exists_toLp_eq_posPow_chartSobolevRealization_toLp`: for `m > 0`,
   the real powers preserve smooth functions.
+* `TauCeti.IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_sub`: `A^{-σ}` is
+  the resolvent integral of approximate resolvents of `A + t` up to an operator with values in
+  `H^{k m}(M)`, when their remainders take values in `H^{k m}(M)` uniformly in `t`.
 * `TauCeti.IsClassicalElliptic.posPow_natCast_eq_chartSobolevRealization_pow`: `A^k` is the
   realization of `P^k` with domain `H^{k m}(M)`.
 * `TauCeti.IsClassicalElliptic.mem_domain_posPow_natCast_iff`: the domain of `A^k` is
@@ -477,6 +490,61 @@ theorem IsClassicalElliptic.exists_norm_le_mul_norm_posPow_natCast
       _ ≤ _ := by gcongr; exact le_max_right _ _
 
 end Integer
+
+/-! ### Negative powers from approximate resolvents -/
+
+section ApproximateResolvent
+
+variable {hm : 0 ≤ m} (hA : IsSelfAdjoint (chartSobolevRealization hμ hc ψ hψ P hm))
+  (h : (chartSobolevRealization hμ hc ψ hψ P hm).HasCompactResolvent)
+  (hpos : ∀ u : (chartSobolevRealization hμ hc ψ hψ P hm).domain,
+    0 ≤ RCLike.re ⟪chartSobolevRealization hμ hc ψ hψ P hm u, (u : Lp ℂ 2 μ)⟫_ℂ)
+
+include hpos in
+/-- **Negative powers from approximate resolvents with Sobolev remainders.** Let `P` be elliptic
+of order `m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(M, μ)` that has
+compact resolvent, and let `0 < σ < 1` and `k : ℕ`. Suppose that for every `t > 0` the bounded
+operator `B t` on `L²(M, μ)` inverts `A + t` up to a remainder gaining `k m` orders: `B t` takes
+its values in `H^m(M)` and
+
+`(A + t) B t f = f + R t f`
+
+with `R t : L²(M, μ) → H^{k m}(M)` bounded, a.e. strongly measurable and essentially bounded in
+`t > 0`. Then `A^{-σ}` is Balakrishnan's integral of the approximate resolvents up to an operator
+with values in `H^{k m}(M)`: there is a bounded `S : L²(M, μ) → H^{k m}(M)` with
+
+`A^{-σ} = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) B t dt - S`.
+
+For a resolvent parametrix `B t`, built from symbols depending on the spectral parameter, this
+describes `A^{-σ}` by the integral of the parametrix modulo an operator of order `-k m`. -/
+theorem IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_sub
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    (k : ℕ) {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) {B : ℝ → Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ}
+    {R : ℝ → Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ (k * m)}
+    (hBR : ∀ t > 0, ∀ f, ∃ hf : B t f ∈ (chartSobolevRealization hμ hc ψ hψ P hm).domain,
+      chartSobolevRealization hμ hc ψ hψ P hm ⟨B t f, hf⟩ + (t : ℂ) • B t f =
+        f + chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm) (R t f))
+    (hRm : AEStronglyMeasurable R (volume.restrict (Ioi 0))) {C : ℝ}
+    (hRC : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖R t‖ ≤ C) :
+    ∃ S : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ (k * m),
+      (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h σ =
+        (Real.sin (Real.pi * σ) / Real.pi) • (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • B t) -
+          (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg k.cast_nonneg hm)).comp S := by
+  -- `A^{-k} = ι e` for the inclusion `ι : H^{k m}(M) → L²(M, μ)` and an isomorphism `e`, so the
+  -- remainders are `ι R t = A^{-k} e⁻¹ R t`, of the form of `LinearPMap`'s abstract statement.
+  obtain ⟨e, he⟩ := hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker k
+  set E : chartSobolevSpace hc ψ (k * m) →L[ℂ] Lp ℂ 2 μ := e.symm.toContinuousLinearMap
+  obtain ⟨S, hS⟩ := LinearPMap.exists_negPow_eq_integral_sub_negPow_mul hpos hker k hσ hσ1
+    (R := fun t ↦ E.comp (R t)) (fun t ht f ↦ by simpa [E, ← he] using hBR t ht f)
+    ((ContinuousLinearMap.compL ℂ _ _ _ E).continuous.comp_aestronglyMeasurable hRm)
+    (C := ‖E‖ * C) (hRC.mono fun t ht ↦ (E.opNorm_comp_le _).trans (by gcongr))
+  refine ⟨(e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ (k * m)).comp S, ?_⟩
+  rw [hS]
+  congr 1
+  ext f : 1
+  simp [he]
+
+end ApproximateResolvent
 
 /-! ### Smooth functions -/
 
