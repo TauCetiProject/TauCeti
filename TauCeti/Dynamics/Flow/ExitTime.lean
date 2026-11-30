@@ -60,13 +60,14 @@ index pair `(P, L)` in the Conley–Zehnder argument, the stopped flow is theref
 the pair `(P, L)` homotopic to the identity relative to `L` which carries `E_t` into `L`.
 
 Finally the forward-trapped set `S⁺` is carried by the flow towards the maximal invariant subset
-`Inv(P) = {x | ∀ t, ϕ t x ∈ P}`: when `P` is compact and `α` is Hausdorff, `S⁺` is eventually
-carried into every open neighbourhood of `Inv(P)`
-(`Flow.eventually_mapsTo_setOf_exitTime_eq_top`), by the attraction of sets eventually mapped
-into `P` (`Flow.eventually_mapsTo_of_isCompact_of_isOpen` in
-`TauCeti/Dynamics/Flow/OmegaLimit.lean`). On the forward invariant set `S⁺`
-(`Flow.isForwardInvariant_setOf_exitTime_eq_top`), each time-`t` map with `t ≥ 0` is homotopic to
-the identity (`Flow.homotopic_id_restrict` in `TauCeti/Dynamics/Flow/Basic.lean`).
+`Inv(P) = {x | ∀ t, ϕ t x ∈ P}`, which is closed when `P` is
+(`Flow.isClosed_setOf_forall_apply_mem` in `TauCeti/Dynamics/Flow/OmegaLimit.lean`): when `P` is
+compact and `α` is Hausdorff, `S⁺` is eventually carried into every open neighbourhood of
+`Inv(P)` (`Flow.eventually_mapsTo_setOf_exitTime_eq_top`), by the attraction of sets eventually
+mapped into `P` (`Flow.eventually_mapsTo_of_isCompact_of_isOpen` in the same file). On the
+forward invariant set `S⁺` (`Flow.isForwardInvariant_setOf_exitTime_eq_top`), each time-`t` map
+with `t ≥ 0` is homotopic to the identity (`Flow.homotopic_id_restrict` in
+`TauCeti/Dynamics/Flow/Basic.lean`).
 
 ## Main definitions
 

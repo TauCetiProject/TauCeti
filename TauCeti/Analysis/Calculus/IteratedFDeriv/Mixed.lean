@@ -44,7 +44,10 @@ contributes a factor `t`, each horizontal one none
 `Submodule.mixedIteratedFDeriv_comp_normalDilation_of_ne_zero`, which needs no smoothness). So
 bounds `h ^ (i - a) ‖∂^{a, i - a} g‖ ≤ B` at the scale `h` become, after the normal dilation by
 `h`, unscaled bounds `‖Dⁱ (g ∘ normalDilation V h)‖ ≤ 2ⁱ B`
-(`Submodule.norm_iteratedFDeriv_comp_normalDilation_le`).
+(`Submodule.norm_iteratedFDeriv_comp_normalDilation_le`). Conversely, a cutoff profile
+`y ↦ η (normalDilation V h⁻¹ (y - x))` satisfies such bounds at the scale `h`, with `B` a bound
+on the derivatives of `η`
+(`Submodule.pow_mul_norm_mixedIteratedFDeriv_comp_normalDilation_inv_sub_le`).
 
 **Linearity.** Mixed derivatives commute with negation and scalar multiplication, and with sums
 of functions of class `Cⁿ` (`Submodule.mixedIteratedFDeriv_neg`,
@@ -241,6 +244,25 @@ theorem mixedIteratedFDeriv_comp_normalDilation_of_ne_zero (n a : ℕ) (f : E �
     ContinuousMultilinearMap.compContinuousLinearMap_apply, coe_normalDilationEquiv,
     normalDilationEquiv_apply, Pi.smul_apply, Function.comp_apply, smul_apply,
     mixedIteratedFDeriv_apply, map_normalDilation_mixed]
+
+/-- **The profile of a localization has mixed semiclassical bounds.** For `h > 0` and a function
+`η` whose derivatives through order `j` are bounded by `B`, the profile
+`y ↦ η (N_{h⁻¹} (y - x))`, with `N_t = normalDilation V t`, of the localization about any centre
+`x` satisfies `h ^ (n - a) ‖∂^{a, n - a} (η (N_{h⁻¹} (· - x)))‖ ≤ B` for `a ≤ n ≤ j`: each normal
+derivative of the profile carries a factor `h⁻¹`, which the weight `h` cancels. -/
+theorem pow_mul_norm_mixedIteratedFDeriv_comp_normalDilation_inv_sub_le {j : ℕ} {h B : ℝ}
+    {η : E → F} (hh : 0 < h) (hB : ∀ n ≤ j, ∀ y, ‖iteratedFDeriv ℝ n η y‖ ≤ B) (x : E) :
+    ∀ n ≤ j, ∀ a ≤ n, ∀ y, h ^ (n - a) *
+      ‖V.mixedIteratedFDeriv n a (fun y ↦ η (V.normalDilation h⁻¹ (y - x))) y‖ ≤ B := by
+  intro n hn a _ y
+  have hcomp : (fun y ↦ η (V.normalDilation h⁻¹ (y - x))) =
+      fun y ↦ (η ∘ V.normalDilation h⁻¹) (y - x) := rfl
+  rw [hcomp, mixedIteratedFDeriv_comp_sub,
+    V.mixedIteratedFDeriv_comp_normalDilation_of_ne_zero n a η (inv_ne_zero hh.ne')]
+  simp only [Pi.smul_apply, Function.comp_apply, norm_smul, norm_pow,
+    Real.norm_of_nonneg (inv_nonneg.2 hh.le)]
+  rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hh.ne', one_pow, one_mul]
+  exact (V.norm_mixedIteratedFDeriv_le n a η _).trans (hB n hn _)
 
 /-- **The full derivative is bounded by the mixed derivatives.** For `f` of class `Cⁿ` at `x`,
 `‖Dⁿ f x‖ ≤ ∑_{a ≤ n} (n choose a) ‖∂^{a, n - a} f x‖`. Splitting every argument into its horizontal

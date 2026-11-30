@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Order.Floor.Semifield
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import TauCeti.NumberTheory.Harmonic.Remainder
+public import TauCeti.Order.Northcott.Basic
+import Mathlib.Order.Interval.Finset.SuccPred
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.Harmonic.FloorSum
@@ -32,12 +34,13 @@ the harmonic sum `∑_{a ≤ M} 1 / a` is `log M + γ` up to `1 / (2M)`
 
 ## Main results
 
+* `TauCeti.divisorSummatory` and `TauCeti.divisorError`: the inclusive divisor sum and
+  its difference from the Dirichlet main term.
 * `TauCeti.sum_Ioc_sigma_zero_add_sqrt_sq`: the hyperbola identity
   `∑_{n ≤ N} τ(n) + ⌊√N⌋² = 2 ∑_{a ≤ ⌊√N⌋} ⌊N / a⌋`, and
   `TauCeti.sum_Ioc_sigma_zero_natFloor_add_sq`, the same with a real cutoff.
-* `TauCeti.abs_sum_Ioc_sigma_zero_sub_le`:
-  `|∑_{n ≤ x} τ(n) - (x log x + (2γ - 1) x)| ≤ 6 √x` for `x ≥ 0`.
-* `TauCeti.isBigO_sum_Ioc_sigma_zero_sub`: the error is `O(√x)` as `x → ∞`.
+* `TauCeti.abs_divisorError_le`: `|Δ(x)| ≤ 6 √x` for `x ≥ 0`.
+* `TauCeti.isBigO_divisorError`: the error is `O(√x)` as `x → ∞`.
 
 ## References
 
@@ -51,6 +54,46 @@ open Finset Real
 open scoped ArithmeticFunction.sigma
 
 namespace TauCeti
+
+/-- The inclusive sum `∑_{1 ≤ n ≤ x} τ(n)` at a real cutoff. -/
+noncomputable def divisorSummatory (x : ℝ) : ℝ :=
+  summatory (fun n : ℕ ↦ n) (fun n ↦ (σ 0 n : ℝ)) x
+
+/-- The inclusive divisor sum is the generic summatory function with weight `σ 0`. -/
+theorem divisorSummatory_eq_summatory (x : ℝ) :
+    divisorSummatory x = summatory (fun n : ℕ ↦ n) (fun n ↦ (σ 0 n : ℝ)) x := (rfl)
+
+/-- The divisor summatory function is the sum of `σ 0` over the positive naturals up to `⌊x⌋₊`. -/
+theorem divisorSummatory_def (x : ℝ) :
+    divisorSummatory x = ∑ n ∈ Ioc 0 ⌊x⌋₊, (σ 0 n : ℝ) := by
+  have hinterval : Icc 1 ⌊x⌋₊ = Ioc 0 ⌊x⌋₊ := by
+    simpa only [Nat.succ_eq_succ] using Icc_succ_left_eq_Ioc 0 ⌊x⌋₊
+  rw [divisorSummatory_eq_summatory, summatory_id_eq_sum_Icc (by simp), hinterval]
+
+/-- Replacing a real cutoff by its natural floor does not change the inclusive divisor sum. -/
+@[simp] theorem divisorSummatory_natFloor (x : ℝ) :
+    divisorSummatory (⌊x⌋₊ : ℝ) = divisorSummatory x := by
+  simp only [divisorSummatory_def, Nat.floor_natCast]
+
+/-- The inclusive divisor sum is zero below the first positive integer. -/
+theorem divisorSummatory_eq_zero_of_lt_one {x : ℝ} (hx : x < 1) : divisorSummatory x = 0 := by
+  rw [divisorSummatory_def, Nat.floor_eq_zero.2 hx, Ioc_self, sum_empty]
+
+/-- The inclusive divisor sum vanishes at zero. -/
+@[simp] theorem divisorSummatory_zero : divisorSummatory 0 = 0 :=
+  divisorSummatory_eq_zero_of_lt_one zero_lt_one
+
+/-- The Dirichlet divisor remainder `Δ(x) = D(x) - x (log x + 2γ - 1)`. -/
+noncomputable def divisorError (x : ℝ) : ℝ :=
+  divisorSummatory x - x * (log x + (2 * eulerMascheroniConstant - 1))
+
+/-- The divisor remainder is the inclusive divisor sum minus the Dirichlet main term. -/
+theorem divisorError_def (x : ℝ) :
+    divisorError x = divisorSummatory x - x * (log x + (2 * eulerMascheroniConstant - 1)) := (rfl)
+
+/-- The Dirichlet divisor remainder vanishes at zero. -/
+@[simp] theorem divisorError_zero : divisorError 0 = 0 := by
+  simp only [divisorError_def, divisorSummatory_zero, zero_mul, sub_zero]
 
 /-- For `a` above `√N`, the multiples `a b ≤ N` have `b ≤ √N`, so they are counted by `N / a`. -/
 private theorem card_filter_mul_le_of_sqrt_lt {N a : ℕ} (ha : N.sqrt < a) :
@@ -131,11 +174,10 @@ private theorem abs_mul_log_add_le_of_lt_one {x : ℝ} (hx : 0 ≤ x) (hx1 : x <
 /-- **Dirichlet's theorem on the average order of the divisor function**, with an explicit error:
 `|∑_{n ≤ x} τ(n) - (x log x + (2γ - 1) x)| ≤ 6 √x` for every real `x ≥ 0`, where `γ` is the
 Euler–Mascheroni constant. -/
-theorem abs_sum_Ioc_sigma_zero_sub_le {x : ℝ} (hx : 0 ≤ x) :
-    |∑ n ∈ Ioc 0 ⌊x⌋₊, (σ 0 n : ℝ) - (x * log x + (2 * eulerMascheroniConstant - 1) * x)| ≤
-      6 * √x := by
+theorem abs_divisorError_le {x : ℝ} (hx : 0 ≤ x) : |divisorError x| ≤ 6 * √x := by
+  rw [divisorError_def, mul_add, mul_comm x (2 * eulerMascheroniConstant - 1)]
   rcases lt_or_ge x 1 with hx1 | hx1
-  · rw [Nat.floor_eq_zero.2 hx1, Ioc_self, sum_empty, zero_sub, abs_neg]
+  · rw [divisorSummatory_eq_zero_of_lt_one hx1, zero_sub, abs_neg]
     exact abs_mul_log_add_le_of_lt_one hx hx1
   -- Notation: `N = ⌊x⌋₊`, `M = ⌊√N⌋`, and `H` the `M`-th harmonic number.
   have hM : 0 < ⌊x⌋₊.sqrt := Nat.sqrt_pos.2 (Nat.floor_pos.2 hx1)
@@ -144,8 +186,9 @@ theorem abs_sum_Ioc_sigma_zero_sub_le {x : ℝ} (hx : 0 ≤ x) :
   have hsM := real_sqrt_lt_nat_sqrt_floor_add_one x
   have hxs : x = √x * √x := (mul_self_sqrt hx).symm
   -- The hyperbola identity, with the terms `⌊N / a⌋` compared with `x / a`.
-  have hid : ∑ n ∈ Ioc 0 ⌊x⌋₊, (σ 0 n : ℝ) + (⌊x⌋₊.sqrt : ℕ) ^ 2 =
+  have hid : divisorSummatory x + (⌊x⌋₊.sqrt : ℕ) ^ 2 =
       2 * ∑ a ∈ Ioc 0 ⌊x⌋₊.sqrt, ((⌊x⌋₊ / a : ℕ) : ℝ) := by
+    rw [divisorSummatory_def]
     exact_mod_cast sum_Ioc_sigma_zero_add_sqrt_sq ⌊x⌋₊
   have hup := sum_Ioc_natFloor_div_le_mul_harmonic hx ⌊x⌋₊.sqrt
   have hlo := mul_harmonic_sub_le_sum_Ioc_natFloor_div x ⌊x⌋₊.sqrt
@@ -176,11 +219,9 @@ theorem abs_sum_Ioc_sigma_zero_sub_le {x : ℝ} (hx : 0 ≤ x) :
 
 /-- **Dirichlet's theorem on the average order of the divisor function**:
 `∑_{n ≤ x} τ(n) = x log x + (2γ - 1) x + O(√x)` as `x → ∞`. -/
-theorem isBigO_sum_Ioc_sigma_zero_sub :
-    (fun x : ℝ ↦ ∑ n ∈ Ioc 0 ⌊x⌋₊, (σ 0 n : ℝ) -
-      (x * log x + (2 * eulerMascheroniConstant - 1) * x)) =O[Filter.atTop] fun x ↦ √x :=
+theorem isBigO_divisorError : divisorError =O[Filter.atTop] fun x ↦ √x :=
   Asymptotics.IsBigO.of_bound 6 <| (Filter.eventually_ge_atTop 0).mono fun x hx ↦ by
     rw [norm_eq_abs, norm_eq_abs, abs_of_nonneg (sqrt_nonneg x)]
-    exact abs_sum_Ioc_sigma_zero_sub_le hx
+    exact abs_divisorError_le hx
 
 end TauCeti

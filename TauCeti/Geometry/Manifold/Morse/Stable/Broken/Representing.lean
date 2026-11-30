@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FundamentalChainSystem
-public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face
+public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeFundamentalClass
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 
@@ -36,7 +36,7 @@ boundary is understood: index differences at most two. Writing `ind` for the Mor
   `TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace`), since then every broken
   trajectory is unbroken, and it is discrete when `ind x ≤ ind y + 2`
   (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpaceBoundary`, in
-  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face`): then every broken
+  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic`): then every broken
   trajectory breaks once, at a critical point `z` with `ind x = ind z + 1 = ind y + 2`, and the
   face of `z` is an open copy of the product of two discrete spaces of rigid trajectories. Both
   are in the namespace `TauCeti.IsAdaptedPseudoGradient`.
