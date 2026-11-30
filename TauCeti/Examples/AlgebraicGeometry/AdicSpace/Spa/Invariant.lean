@@ -41,7 +41,8 @@ example (h : ∀ (g : G) (a : A), g • a = a) (P : Pair A) :
     Function.Injective (invariantPair.inclusion G P).spaComap := by
   have : IsInvariantSubring G P.plus := ⟨fun g a ha ↦ (h g a).symm ▸ ha⟩
   intro x y hxy
-  obtain ⟨g, rfl⟩ := (invariantPair.spaComap_inclusion_eq_spaComap_inclusion_iff G P).mp hxy
+  obtain ⟨g, rfl⟩ :=
+    (invariantPair.spaComap_inclusion_eq_spaComap_inclusion_iff_mem_orbit G P).mp hxy
   exact Subtype.ext (by rw [val_smul, smul_eq_self h])
 
 /-- Two points in one orbit have the same image in the orbit space and in `Spa(Aᴳ, A^{+G})`. -/

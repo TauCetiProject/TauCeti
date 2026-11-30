@@ -197,12 +197,6 @@ theorem invariantPair.comap_algebraMap_plus (P : Pair A) :
     P.plus.comap (algebraMap (FixedPoints.subring A G) A) = (invariantPair G P).plus := by
   rw [invariantPair_plus, Algebra.algebraMap_ofSubring]
 
-/-- The inclusion of the invariant pair is injective. -/
-theorem invariantPair.inclusion_injective (P : Pair A) :
-    Function.Injective (invariantPair.inclusion G P).toRingHom := by
-  rw [invariantPair.toRingHom_inclusion]
-  exact FaithfulSMul.algebraMap_injective _ _
-
 end Inclusion
 
 section Functoriality

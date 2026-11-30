@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.FiniteAlgebra
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Generalizing
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Action
 public import TauCeti.RingTheory.Etale.Torsor.Basic
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Invariant
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Invariant.Basic
 
 /-!
 # The adic spectrum of a finite étale torsor

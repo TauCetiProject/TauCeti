@@ -31,10 +31,12 @@ of `Spa(A, A⁺)` with the `G`-orbits of `Spv A` for `(g • y)(a) = y(g⁻¹ �
 Tate ring, a morphism of Huber pairs out of `(R, R⁺)` that is surjective on adic spectra induces a
 quotient map
 (`TauCeti.Huber.Pair.Hom.isQuotientMap_spaComap_of_isTateRing`), so if `G` acts by `R`-algebra
-automorphisms, `Spa(R, R⁺)` is the quotient of `Spa(A, A⁺)` by `G` as a topological space.
-Nothing is assumed about the order of `G`, which may be divisible by the residue characteristic.
-The identification with the orbit space for the action of `G` on `Spa(A, A⁺)` is in
-`TauCeti/AlgebraicGeometry/AdicSpace/Spa/Invariant/Quotient.lean`.
+automorphisms, `Spa(R, R⁺)` is, as a topological space, the quotient of `Spa(A, A⁺)` by the
+relation of lying in one `G`-orbit of `Spv A`. The action is not assumed to preserve `A⁺`, so
+`G` need not act on `Spa(A, A⁺)` itself. Nothing is assumed about the order of `G`, which may be
+divisible by the residue characteristic. When `A⁺` is `G`-stable (`IsInvariantSubring G A⁺`), so
+that `G` acts on `Spa(A, A⁺)`, the identification of `Spa(R, R⁺)` with the orbit space
+`Spa(A, A⁺) / G` is in `TauCeti/AlgebraicGeometry/AdicSpace/Spa/Invariant/Quotient.lean`.
 
 ## Main results
 

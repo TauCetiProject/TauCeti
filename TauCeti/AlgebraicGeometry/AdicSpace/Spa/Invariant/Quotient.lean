@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Action
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Invariant
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Invariant.Basic
 public import TauCeti.RingTheory.Huber.Pair.Invariant
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -38,8 +38,8 @@ invariants gives `Spa(A, A⁺) / G ≅ Spa(Aᴳ, A^{+G})`. Nothing is assumed ab
   `Spa(A, A⁺) → Spa(R, R⁺)` are the orbits of the action of `G` on `Spa(A, A⁺)`.
 * `TauCeti.Huber.Pair.Hom.isOpenQuotientMap_spaComap_of_isInvariant`: over a Tate ring `R`, this
   map is surjective, open and a quotient map.
-* `TauCeti.Huber.invariantPair.spaComap_inclusion_eq_spaComap_inclusion_iff`: the fibres of
-  `Spa(A, A⁺) → Spa(Aᴳ, A^{+G})` are the `G`-orbits.
+* `TauCeti.Huber.invariantPair.spaComap_inclusion_eq_spaComap_inclusion_iff_mem_orbit`: the
+  fibres of `Spa(A, A⁺) → Spa(Aᴳ, A^{+G})` are the `G`-orbits.
 * `TauCeti.Huber.invariantPair.isOpenQuotientMap_spaComap_inclusion`: this map is surjective,
   open and a quotient map.
 * `TauCeti.Huber.invariantPair.spaComap_inclusion_preimage_rationalSubset`: the preimage of the
@@ -137,7 +137,7 @@ variable [IsInvariantSubring G P.plus]
 
 /-- Restriction to the invariants is constant on `G`-orbits of `Spa(A, A⁺)`. -/
 @[simp]
-theorem spaComap_inclusion_smul (g : G) (x : spa P.plus) :
+theorem spaComap_inclusion_smul_eq_spaComap_inclusion (g : G) (x : spa P.plus) :
     (inclusion G P).spaComap (g • x) = (inclusion G P).spaComap x :=
   (inclusion G P).spaComap_smul_eq_spaComap
     (fun g r ↦ by rw [toRingHom_inclusion]; exact smul_algebraMap g r) g x
@@ -145,7 +145,7 @@ theorem spaComap_inclusion_smul (g : G) (x : spa P.plus) :
 /-- **The fibres of `Spa(A, A⁺) → Spa(Aᴳ, A^{+G})` are the `G`-orbits.** Two points of
 `Spa(A, A⁺)` have the same restriction to the invariants exactly when they are conjugate under
 `G`. No hypothesis is made on the order of `G`. -/
-theorem spaComap_inclusion_eq_spaComap_inclusion_iff {x y : spa P.plus} :
+theorem spaComap_inclusion_eq_spaComap_inclusion_iff_mem_orbit {x y : spa P.plus} :
     (inclusion G P).spaComap x = (inclusion G P).spaComap y ↔ x ∈ MulAction.orbit G y :=
   Pair.Hom.spaComap_eq_spaComap_iff_mem_orbit_of_isInvariant (toRingHom_inclusion P)
 
@@ -161,7 +161,8 @@ completeness or sheafiness of `(A, A⁺)`. -/
 noncomputable def invariantSpectrumHomeomorph :
     MulAction.orbitRel.Quotient G (spa P.plus) ≃ₜ spa (invariantPair G P).plus :=
   Pair.Hom.orbitRelQuotientHomeomorphOfIsInvariant (G := G) (invariantPair.toRingHom_inclusion P)
-    (Subring.isInducing_algebraMap _) (invariantPair.comap_algebraMap_plus G P).le
+    (by rw [Algebra.algebraMap_ofSubring]; exact IsInducing.subtypeVal)
+    (invariantPair.comap_algebraMap_plus G P).le
 
 /-- The orbit of a point of `Spa(A, A⁺)` corresponds to its restriction to the invariants. -/
 @[simp]
@@ -183,7 +184,8 @@ namespace invariantPair
 theorem isOpenQuotientMap_spaComap_inclusion :
     IsOpenQuotientMap (inclusion G P).spaComap :=
   Pair.Hom.isOpenQuotientMap_spaComap_of_isInvariant (G := G) (toRingHom_inclusion P)
-    (Subring.isInducing_algebraMap _) (comap_algebraMap_plus G P).le
+    (by rw [Algebra.algebraMap_ofSubring]; exact IsInducing.subtypeVal)
+    (comap_algebraMap_plus G P).le
 
 omit [IsInvariantSubring G P.plus] in
 /-- **Rational subsets of `Spa(Aᴳ, A^{+G})` pull back to rational subsets.** The preimage of the
