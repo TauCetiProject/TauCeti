@@ -24,8 +24,14 @@ Over the same rings, `0 ≤ A ≤ B` forces every null vector of `B` to be a nul
 The results apply in particular to positive-definite kernels, represented directly as matrices,
 but do not depend on Tau Ceti's positive-definite-function theory.
 
+The positive-weights inequality bounds the dot-product square of the weighted vector sum
+by the sum of the weighted quadratic forms. Its real case is used in Friedrichs’
+stability theorem (P. D. Lax,
+*Hyperbolic Partial Differential Equations*, 2006, Theorem 8.1, p. 85).
+
 ## Main declarations
 
+* `Matrix.PosSemidef.sum_mulVec_dotProduct_self_le`: the positive-weights inequality.
 * `Matrix.posSemidef_vecMulVec_self`: the outer product `vecMulVec a a` over a ring with trivial
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
@@ -348,5 +354,27 @@ theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA
   have h := hBA.dotProduct_mulVec_nonneg x
   rw [sub_mulVec, dotProduct_sub, hx, dotProduct_zero, zero_sub, neg_nonneg] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
+
+/-- For positive semidefinite matrix weights summing to the identity, the dot-product square
+of the weighted sum is bounded by the sum of the weighted quadratic forms. -/
+theorem sum_mulVec_dotProduct_self_le {I d A : Type*} [Fintype I] [Fintype d] [DecidableEq d]
+    [CommRing A] [PartialOrder A] [AddLeftMono A] [StarRing A] [TrivialStar A]
+    (W : I → Matrix d d A) (hW : ∀ i, (W i).PosSemidef) (hsum : ∑ i, W i = 1)
+    (v : I → d → A) :
+    (∑ i, W i *ᵥ v i) ⬝ᵥ (∑ i, W i *ᵥ v i) ≤ ∑ i, v i ⬝ᵥ (W i *ᵥ v i) := by
+  let m := ∑ i, W i *ᵥ v i
+  have hswap (i : I) : v i ⬝ᵥ (W i *ᵥ m) = m ⬝ᵥ (W i *ᵥ v i) := by
+    simpa only [(hW i).isHermitian.isSymm.eq] using dotProduct_transpose_mulVec (W i) (v i) m
+  have hmean : ∑ i, m ⬝ᵥ (W i *ᵥ v i) = m ⬝ᵥ m := (dotProduct_sum _ _ _).symm
+  have hmass : ∑ i, m ⬝ᵥ (W i *ᵥ m) = m ⬝ᵥ m := by
+    rw [← dotProduct_sum, ← sum_mulVec, hsum, one_mulVec]
+  change m ⬝ᵥ m ≤ _
+  apply sub_nonneg.mp
+  calc
+    0 ≤ ∑ i, (v i - m) ⬝ᵥ (W i *ᵥ (v i - m)) :=
+      Finset.sum_nonneg fun i _ ↦ by simpa using (hW i).dotProduct_mulVec_nonneg (v i - m)
+    _ = _ := by
+      simp only [mulVec_sub, sub_dotProduct, dotProduct_sub, hswap, Finset.sum_sub_distrib,
+        hmean, hmass, sub_self, sub_zero]
 
 end Matrix.PosSemidef
