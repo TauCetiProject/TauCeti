@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 public import TauCeti.CategoryTheory.Semisimple.UnitSummands.Basic
 public import TauCeti.CategoryTheory.Simple.Rigid
 
@@ -24,8 +25,6 @@ In a finite semisimple monoidal category `C` with `MonoidalPreadditive C`, an ex
 
 * `TauCeti.exists_unitSimpleClasses_ι_comp_coevaluation_ne_zero`: a nonzero object in an exact
   pairing has nonzero coevaluation composite with some canonical unit inclusion `ι I`.
-* `CategoryTheory.ExactPairing.simple_right`: the right member of an exact pairing with a
-  simple object is simple.
 * `TauCeti.not_isZero_tensorObj_iff_rightUnitClass_eq_leftUnitClass`: `X ⊗ Y` is nonzero iff
   `rightUnitClass X = leftUnitClass Y` when `Y` has a right dual.
 * `TauCeti.leftUnitClass_eq_rightUnitClass_of_exactPairing`,
@@ -60,44 +59,6 @@ theorem exists_unitSimpleClasses_ι_comp_coevaluation_ne_zero {C : Type u} [Cate
   (UnitSimpleClasses.ne_zero_iff_exists_ι_comp_ne_zero _).1 (coevaluation_ne_zero hX)
 
 end TauCeti
-
-namespace CategoryTheory.ExactPairing
-
-open TauCeti
-
-variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
-  [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C]
-
-/-- In a finite semisimple monoidal category with `MonoidalPreadditive C`, the right member of an
-exact pairing with a simple object is also simple. -/
-theorem simple_right {X Y : C} (p : ExactPairing X Y) [Simple X] : Simple Y := by
-  refine Simple.mk fun {Z} f _ ↦ ⟨fun _ h0 ↦ ?_, fun hf ↦ ?_⟩
-  · have hY : IsZero Y := (IsZero.of_mono_eq_zero f h0).of_iso (asIso f).symm
-    exact coevaluation_ne_zero (Y := Y) (Simple.not_isZero X)
-      (((tensorLeft X).map_isZero hY).eq_of_tgt _ _)
-  · have := isSplitMono_of_mono f
-    let g : Y ⟶ Z := retraction f
-    let e : Y ⟶ Y := g ≫ f
-    let m : X ⟶ X := ExactPairing.leftMate p p e
-    have hee : e ≫ e = e := by
-      dsimp only [e, g]
-      simp only [Category.assoc, IsSplitMono.id_assoc]
-    have hmm : m ≫ m = m := by
-      dsimp only [m]
-      rw [← ExactPairing.comp_leftMate p p p e e, hee]
-    have hm : m ≠ 0 := fun hm0 ↦ hf <| by
-      have he0 : e = 0 := ExactPairing.rightDualHom_ext (X := X) (Y := Y) <| by
-        simpa [hm0, m] using (ExactPairing.coevaluation_comp_leftMate p p e).symm
-      calc f = (f ≫ g) ≫ f := by rw [IsSplitMono.id, Category.id_comp]
-        _ = f ≫ e := Category.assoc _ _ _
-        _ = 0 := by rw [he0, comp_zero]
-    have : IsIso m := isIso_of_hom_simple hm
-    have hm1 : m = 𝟙 X := (cancel_epi m).1 (by rw [Category.comp_id]; exact hmm)
-    have he1 : e = 𝟙 Y := ExactPairing.rightDualHom_ext (X := X) (Y := Y) <| by
-      simpa [hm1, m] using (ExactPairing.coevaluation_comp_leftMate p p e).symm
-    exact ⟨⟨g, IsSplitMono.id f, he1⟩⟩
-
-end CategoryTheory.ExactPairing
 
 namespace TauCeti
 

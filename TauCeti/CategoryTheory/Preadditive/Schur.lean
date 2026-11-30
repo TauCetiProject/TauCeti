@@ -63,6 +63,14 @@ theorem bijective_algebraMap_end_of_simple (X : C) [Simple X] [FiniteDimensional
   obtain ⟨c, hc⟩ := endomorphism_simple_eq_smul_id k f.asHom
   exact ⟨c, End.ext (by simpa [Algebra.algebraMap_eq_smul_one] using hc)⟩
 
+/-- Over an algebraically closed field, if every simple object has finite-dimensional
+endomorphisms, then `algebraMap k (End S)` is surjective on every simple object `S`. -/
+theorem surjective_algebraMap_end_of_simple
+    (hfin : ∀ (X : C) [Simple X], FiniteDimensional k (X ⟶ X)) (S : C) [Simple S] :
+    Function.Surjective (algebraMap k (End S)) :=
+  let _ := hfin S
+  (bijective_algebraMap_end_of_simple k S).surjective
+
 /-- **Schur's lemma** as an identification of algebras: the endomorphisms of a simple object `X`
 with finite-dimensional endomorphisms over an algebraically closed field `k` are the scalars
 `k`. This is the inverse of the structure map `algebraMap k (End X)`, `c ↦ c • 𝟙 X`. -/

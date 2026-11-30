@@ -304,7 +304,7 @@ private theorem exists_unitSimpleClasses_iso_of_functor (F : C ⥤ C) [F.Additiv
     ∃ I : UnitSimpleClasses C, Nonempty (F.obj I.repr ≅ X) :=
   letI := Limits.preservesBiproductsOfShape_of_finite (UnitSimpleClasses C) F
   (Limits.isBilimitOfPreserves F
-    UnitSimpleClasses.tensorUnitBiconeIsBilimit).exists_iso_of_isBilimit_of_simple u
+    UnitSimpleClasses.tensorUnitBiconeIsBilimit).exists_iso_of_simple u
 
 variable [MonoidalPreadditive C]
 

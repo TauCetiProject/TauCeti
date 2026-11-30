@@ -37,7 +37,9 @@ evaluation. Both choices of the member are available; they control the two categ
 pairings. In a finite semisimple category, a nonzero morphism `η : 𝟙_ C ⟶ Y ⊗ X` is split on some
 simple summand of the unit, and the retraction there is a scalar multiple of the evaluation, so
 composing `η` with the evaluation gives a nonzero endomorphism of the unit. The unit need not be
-simple; when it is, this endomorphism is invertible by Schur's lemma.
+simple; when it is, this endomorphism is invertible by Schur's lemma. In the same finite
+semisimple setting, the right member of any exact pairing with a simple object is also simple
+(`CategoryTheory.ExactPairing.simple_right`).
 
 ## References
 
@@ -138,8 +140,39 @@ theorem hom_tensorUnit_eq_smul_evaluation_of_surjective_left {R : Type*} [CommSe
 
 section FiniteSemisimple
 
-variable {R : Type*} [CommSemiring R] [Abelian C] [MonoidalPreadditive C] [Linear R C]
-  [MonoidalLinear R C] [IsFiniteSemisimpleCategory C]
+variable [Abelian C] [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C]
+
+/-- In a finite semisimple monoidal category with `MonoidalPreadditive C`, the right member of an
+exact pairing with a simple object is also simple. -/
+theorem _root_.CategoryTheory.ExactPairing.simple_right {X Y : C} (p : ExactPairing X Y)
+    [Simple X] : Simple Y := by
+  refine Simple.mk fun {Z} f _ ↦ ⟨fun _ h0 ↦ ?_, fun hf ↦ ?_⟩
+  · have hY : IsZero Y := (IsZero.of_mono_eq_zero f h0).of_iso (asIso f).symm
+    exact coevaluation_ne_zero (Y := Y) (Simple.not_isZero X)
+      (((tensorLeft X).map_isZero hY).eq_of_tgt _ _)
+  · have := isSplitMono_of_mono f
+    let g : Y ⟶ Z := retraction f
+    let e : Y ⟶ Y := g ≫ f
+    let m : X ⟶ X := ExactPairing.leftMate p p e
+    have hee : e ≫ e = e := by
+      dsimp only [e, g]
+      simp only [Category.assoc, IsSplitMono.id_assoc]
+    have hmm : m ≫ m = m := by
+      dsimp only [m]
+      rw [← ExactPairing.comp_leftMate p p p e e, hee]
+    have hm : m ≠ 0 := fun hm0 ↦ hf <| by
+      have he0 : e = 0 := ExactPairing.rightDualHom_ext (X := X) (Y := Y) <| by
+        simpa [hm0, m] using (ExactPairing.coevaluation_comp_leftMate p p e).symm
+      calc f = (f ≫ g) ≫ f := by rw [IsSplitMono.id, Category.id_comp]
+        _ = f ≫ e := Category.assoc _ _ _
+        _ = 0 := by rw [he0, comp_zero]
+    have : IsIso m := isIso_of_hom_simple hm
+    have hm1 : m = 𝟙 X := (cancel_epi m).1 (by rw [Category.comp_id]; exact hmm)
+    have he1 : e = 𝟙 Y := ExactPairing.rightDualHom_ext (X := X) (Y := Y) <| by
+      simpa [hm1, m] using (ExactPairing.coevaluation_comp_leftMate p p e).symm
+    exact ⟨⟨g, IsSplitMono.id f, he1⟩⟩
+
+variable {R : Type*} [CommSemiring R] [Linear R C] [MonoidalLinear R C]
 
 omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 /-- In a finite semisimple category, if every morphism `Z ⟶ 𝟙_ C` is a scalar multiple of `g`,

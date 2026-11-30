@@ -109,7 +109,7 @@ theorem monoidalAutCharacter_characterMonoidalAut (χ : universalGradingGroup C 
     monoidalAutCharacter (hfin := hfin) k (characterMonoidalAut k χ) = χ := by
   rw [monoidalAutCharacter_eq]
   exact monoidalAutCharacterOfSurjective_characterMonoidalAut k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) χ
+    (surjective_algebraMap_end_of_simple k hfin) χ
 
 /-- Extending the character extracted from an automorphism recovers that automorphism. -/
 @[simp]
@@ -117,15 +117,14 @@ theorem characterMonoidalAut_monoidalAutCharacter (a : Aut (LaxMonoidalFunctor.o
     characterMonoidalAut k (monoidalAutCharacter (hfin := hfin) k a) = a := by
   rw [monoidalAutCharacter_eq]
   exact characterMonoidalAut_monoidalAutCharacterOfSurjective k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) a
+    (surjective_algebraMap_end_of_simple k hfin) a
 
 /-- Monoidal natural automorphisms of the identity are the characters of the universal grading
 group, as groups. The forward map extracts the scalar on each simple object; the inverse
 extends a character to every object using finite semisimplicity. -/
 def monoidalAutCharacterEquiv :
     Aut (LaxMonoidalFunctor.of (𝟭 C)) ≃* (universalGradingGroup C →* kˣ) :=
-  monoidalAutCharacterEquivOfSurjective k
-    fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective
+  monoidalAutCharacterEquivOfSurjective k (surjective_algebraMap_end_of_simple k hfin)
 
 /-- The classification sends an automorphism to its character on simple degrees. -/
 @[simp]

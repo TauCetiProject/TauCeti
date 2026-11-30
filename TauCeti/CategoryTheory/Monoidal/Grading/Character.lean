@@ -20,9 +20,10 @@ constituents, so they extend to a character of the universal grading group. In a
 semisimple category the character determines the automorphism, since natural transformations
 out of an additive functor are determined on simple objects.
 
-`TauCeti.monoidalAutCharacter` (generalizing `TauCeti.monoidalAutCharacterOfSurjective`, which
-works over any field whenever `algebraMap k (End S)` is surjective on simple objects) is this
-group homomorphism, and `TauCeti.monoidalAutCharacter_injective` proves its injectivity. The
+`TauCeti.monoidalAutCharacter` (the special case of `TauCeti.monoidalAutCharacterOfSurjective`,
+which works over any field whenever `algebraMap k (End S)` is surjective on simple objects, when
+`k` is algebraically closed and simple endomorphism spaces are finite-dimensional) is this group
+homomorphism, and `TauCeti.monoidalAutCharacter_injective` proves its injectivity. The
 computation rule `TauCeti.monoidalAutCharacter_degree_smul_id` describes its value on the degree of
 any simple object, without referring to the chosen representatives of simple classes. Surjectivity,
 which requires extending a compatible family of scalars to all objects, is not asserted here.
@@ -214,14 +215,13 @@ include hfin
 group: on the degree of a simple object it is the scalar by which the automorphism acts. -/
 def monoidalAutCharacter : Aut (LaxMonoidalFunctor.of (𝟭 C)) →*
     (universalGradingGroup C →* kˣ) :=
-  monoidalAutCharacterOfSurjective k fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective
+  monoidalAutCharacterOfSurjective k (surjective_algebraMap_end_of_simple k hfin)
 
 /-- `monoidalAutCharacter` is `monoidalAutCharacterOfSurjective` applied to the surjective
 scalar map from `k` to simple endomorphism algebras. -/
 theorem monoidalAutCharacter_eq :
     monoidalAutCharacter (hfin := hfin) k (C := C) =
-      monoidalAutCharacterOfSurjective k
-        fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective :=
+      monoidalAutCharacterOfSurjective k (surjective_algebraMap_end_of_simple k hfin) :=
   (rfl)
 
 /-- The value of the character on a simple degree is the scalar of the corresponding component
@@ -236,7 +236,7 @@ theorem monoidalAutCharacter_degree (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
   dsimp only [monoidalAutCharacter]
   simpa only [SimpleClasses.classOf_repr] using
     (monoidalAutCharacterOfSurjective_degree_smul_id k
-      (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) a S.repr).symm
+      (surjective_algebraMap_end_of_simple k hfin) a S.repr).symm
 
 /-- The character on the universal degree of a simple object recovers the component of the
 monoidal automorphism at that object. -/
@@ -246,8 +246,7 @@ theorem monoidalAutCharacter_degree_smul_id (a : Aut (LaxMonoidalFunctor.of (�
     (monoidalAutCharacter (hfin := hfin) k a
         (universalGradingGroup.degree (SimpleClasses.classOf X)) : k) • 𝟙 X =
       (LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom.app X :=
-  monoidalAutCharacterOfSurjective_degree_smul_id k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) a X
+  monoidalAutCharacterOfSurjective_degree_smul_id k (surjective_algebraMap_end_of_simple k hfin) a X
 
 end Character
 
@@ -262,8 +261,7 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
 monoidal natural automorphism of the identity. -/
 theorem monoidalAutCharacter_injective :
     Function.Injective (monoidalAutCharacter (hfin := hfin) k (C := C)) :=
-  monoidalAutCharacterOfSurjective_injective k
-    fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective
+  monoidalAutCharacterOfSurjective_injective k (surjective_algebraMap_end_of_simple k hfin)
 
 end Semisimple
 

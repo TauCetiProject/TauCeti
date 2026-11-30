@@ -25,7 +25,7 @@ simple object isomorphic to the point of a bilimit bicone is isomorphic to one o
 * `TauCeti.exists_simple_hom_ne_zero_of_iso_sigma`: a nonzero object that decomposes as a
   coproduct of simple objects receives a nonzero morphism from a simple object.
 * `CategoryTheory.Limits.Bicone.IsBilimit.exists_isIso_bicone_ι_comp_of_simple` and
-  `CategoryTheory.Limits.Bicone.IsBilimit.exists_iso_of_isBilimit_of_simple`: a simple object
+  `CategoryTheory.Limits.Bicone.IsBilimit.exists_iso_of_simple`: a simple object
   isomorphic to the point of a bilimit bicone is isomorphic to one of its summands.
 -/
 
@@ -79,7 +79,7 @@ theorem exists_isIso_bicone_ι_comp_of_simple {X : C} [Simple X] {ι : Type*} {a
   exact ⟨i, isIso_of_mono_of_ne_zero hi⟩
 
 /-- If the point of a bilimit bicone is simple, then some summand is isomorphic to it. -/
-theorem exists_iso_of_isBilimit_of_simple {X : C} [Simple X] {ι : Type*} {a : ι → C}
+theorem exists_iso_of_simple {X : C} [Simple X] {ι : Type*} {a : ι → C}
     {b : Bicone a} (hb : b.IsBilimit) (u : X ≅ b.pt) : ∃ i : ι, Nonempty (a i ≅ X) :=
   let ⟨i, _⟩ := hb.exists_isIso_bicone_ι_comp_of_simple u
   ⟨i, ⟨asIso (b.ι i ≫ u.inv)⟩⟩

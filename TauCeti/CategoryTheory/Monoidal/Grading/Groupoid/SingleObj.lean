@@ -203,7 +203,9 @@ private def toGradingGroupVertexHom :
 private theorem toGradingGroupVertexHom_apply
     (g : (default : universalGradingGroupoid C) ⟶ default) :
     toGradingGroupVertexHom g = MulOpposite.unop ((toSingleObjGradingGroup (C := C)).map g) := by
-  simp [toGradingGroupVertexHom]; rfl
+  simp only [toGradingGroupVertexHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    SingleObj.vertexGroupOpMulEquiv_apply]
+  rw [Functor.mapVertexGroup_apply]
 
 private theorem fromSingleObj_comp_toSingleObj :
     fromSingleObjGradingGroup (C := C) ⋙ toSingleObjGradingGroup (C := C) =

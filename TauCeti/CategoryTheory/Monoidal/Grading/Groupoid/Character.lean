@@ -206,8 +206,7 @@ variable (k : Type w) [Field k] [IsAlgClosed k] {C : Type u} [Category.{v} C] [A
 automorphism of the identity functor. -/
 def monoidalAutGroupoidCharacter :
     Aut (LaxMonoidalFunctor.of (𝟭 C)) →* (universalGradingGroupoid C ⥤ SingleObj kˣ) :=
-  monoidalAutGroupoidCharacterOfSurjective k
-    fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective
+  monoidalAutGroupoidCharacterOfSurjective k (surjective_algebraMap_end_of_simple k hfin)
 
 /-- `monoidalAutGroupoidCharacter` sends `a` to the functor corresponding to
 `monoidalAutCharacter (hfin := hfin) k a`. -/
@@ -226,7 +225,7 @@ theorem algebraMap_monoidalAutGroupoidCharacter_degree (a : Aut (LaxMonoidalFunc
         (universalGradingGroupoid.degree S))) =
       End.of ((LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom.app S.repr) :=
   algebraMap_monoidalAutGroupoidCharacterOfSurjective_degree k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) a S
+    (surjective_algebraMap_end_of_simple k hfin) a S
 
 /-- The value of the groupoid character on `degree S` is the scalar of the component of the
 monoidal automorphism at `S.repr`. -/
@@ -249,43 +248,41 @@ component of the monoidal automorphism at `X`. -/
         (universalGradingGroupoid.degreeOf X)) • 𝟙 X =
       (LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom.app X :=
   monoidalAutGroupoidCharacterOfSurjective_degreeOf_smul_id k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) a X
+    (surjective_algebraMap_end_of_simple k hfin) a X
 
 /-- In a finite semisimple category, a monoidal automorphism of `𝟭 C` is uniquely determined by its
 groupoid character on `universalGradingGroupoid C`. -/
 theorem monoidalAutGroupoidCharacter_injective :
     Function.Injective (monoidalAutGroupoidCharacter (hfin := hfin) k (C := C)) :=
-  monoidalAutGroupoidCharacterOfSurjective_injective k
-    fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective
+  monoidalAutGroupoidCharacterOfSurjective_injective k (surjective_algebraMap_end_of_simple k hfin)
 
 /-- Extracting the groupoid character of `groupoidCharacterMonoidalAut k F` recovers `F`. -/
 @[simp] theorem monoidalAutGroupoidCharacter_groupoidCharacterMonoidalAut
     (F : universalGradingGroupoid C ⥤ SingleObj kˣ) :
     monoidalAutGroupoidCharacter (hfin := hfin) k (groupoidCharacterMonoidalAut k F) = F :=
   monoidalAutGroupoidCharacterOfSurjective_groupoidCharacterMonoidalAut k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) F
+    (surjective_algebraMap_end_of_simple k hfin) F
 
 /-- Extending the groupoid character of `a` recovers `a`. -/
 @[simp] theorem groupoidCharacterMonoidalAut_monoidalAutGroupoidCharacter
     (a : Aut (LaxMonoidalFunctor.of (𝟭 C))) :
     groupoidCharacterMonoidalAut k (monoidalAutGroupoidCharacter (hfin := hfin) k a) = a :=
   groupoidCharacterMonoidalAut_monoidalAutGroupoidCharacterOfSurjective k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) a
+    (surjective_algebraMap_end_of_simple k hfin) a
 
 /-- Monoidal natural automorphisms of `𝟭 C` are isomorphic as a group to `kˣ`-valued characters of
 `universalGradingGroupoid C` (Penneys, Lemma 3.19(1)). Neither simplicity of `𝟙_ C`, rigidity,
 finiteness of `SimpleClasses C`, nor characteristic zero is required. -/
 def monoidalAutGroupoidCharacterEquiv :
     Aut (LaxMonoidalFunctor.of (𝟭 C)) ≃* (universalGradingGroupoid C ⥤ SingleObj kˣ) :=
-  monoidalAutGroupoidCharacterEquivOfSurjective k
-    fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective
+  monoidalAutGroupoidCharacterEquivOfSurjective k (surjective_algebraMap_end_of_simple k hfin)
 
 /-- `monoidalAutGroupoidCharacterEquiv` sends `a` to `monoidalAutGroupoidCharacter`. -/
 @[simp] theorem monoidalAutGroupoidCharacterEquiv_apply (a : Aut (LaxMonoidalFunctor.of (𝟭 C))) :
     monoidalAutGroupoidCharacterEquiv (hfin := hfin) k a =
       monoidalAutGroupoidCharacter (hfin := hfin) k a :=
   monoidalAutGroupoidCharacterEquivOfSurjective_apply k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) a
+    (surjective_algebraMap_end_of_simple k hfin) a
 
 /-- The inverse of `monoidalAutGroupoidCharacterEquiv` sends `F` to
 `groupoidCharacterMonoidalAut`. -/
@@ -294,7 +291,7 @@ def monoidalAutGroupoidCharacterEquiv :
     (monoidalAutGroupoidCharacterEquiv (hfin := hfin) k).symm F =
       groupoidCharacterMonoidalAut k F :=
   monoidalAutGroupoidCharacterEquivOfSurjective_symm_apply k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) F
+    (surjective_algebraMap_end_of_simple k hfin) F
 
 end Classification
 
