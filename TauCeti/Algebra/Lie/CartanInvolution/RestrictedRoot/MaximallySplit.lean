@@ -49,8 +49,6 @@ with `𝔥 ∩ 𝔨` normalizes `𝔥`, hence lies in `𝔥`.
 ## Main results
 
 * `LieEquiv.exists_isMaximalAbelianInM`: `𝔪` has a maximal abelian subspace.
-* `LieEquiv.IsMaximalAbelianInM.mem_of_forall_lie_eq_zero`: `𝔱` is its own centralizer in `𝔪`.
-* `LieEquiv.IsMaximalAbelianInM.eq_bot_iff`: `𝔱 = 0` exactly when `𝔪 = 0`.
 * `LieEquiv.IsMaximalAbelianInM.isCartanSubalgebra_cartanSubalgebra`: `𝔞 ⊕ 𝔱` is a Cartan
   subalgebra.
 * `LieEquiv.IsMaximalAbelianInM.apply_mem_cartanSubalgebra`: `𝔞 ⊕ 𝔱` is `θ`-stable.
@@ -88,44 +86,21 @@ variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] {θ : L ≃ₗ�
 variable (θ 𝔞) in
 /-- A maximal abelian subspace of `𝔪 = 𝔤_0 ∩ 𝔨`: a submodule `𝔱` of the intersection of the
 centralizer `𝔤_0` of `𝔞` with the fixed subalgebra `𝔨` of `θ` on which the bracket vanishes,
-maximal under inclusion among such submodules (`Submodule.IsMaximalAbelianIn` for `S = 𝔪`). -/
+maximal under inclusion among such submodules (`Submodule.IsMaximalAbelianIn` for `S = 𝔪`).
+Its general API applies by dot notation: `h𝔱.mem_of_forall_lie_eq_zero` says that `𝔱` is its
+own centralizer in `𝔪`, and `h𝔱.eq_bot_iff` that `𝔱 = 0` exactly when `𝔪 = 0`. -/
 def IsMaximalAbelianInM (𝔱 : Submodule R L) : Prop :=
   𝔱.IsMaximalAbelianIn (𝔞.restrictedRootSpace 0 ⊓ θ.toLieHom.fixedSubalgebra.toSubmodule)
 
-/-- `IsMaximalAbelianInM` is `Submodule.IsMaximalAbelianIn` for `S = 𝔪`. -/
-theorem isMaximalAbelianInM_iff_isMaximalAbelianIn :
-    θ.IsMaximalAbelianInM 𝔞 𝔱 ↔
-      𝔱.IsMaximalAbelianIn (𝔞.restrictedRootSpace 0 ⊓ θ.toLieHom.fixedSubalgebra.toSubmodule) :=
-  Iff.rfl
-
 namespace IsMaximalAbelianInM
-
-theorem le_restrictedRootSpace_zero_inf (h𝔱 : θ.IsMaximalAbelianInM 𝔞 𝔱) :
-    𝔱 ≤ 𝔞.restrictedRootSpace 0 ⊓ θ.toLieHom.fixedSubalgebra.toSubmodule :=
-  (isMaximalAbelianInM_iff_isMaximalAbelianIn.mp h𝔱).le
 
 theorem le_restrictedRootSpace_zero (h𝔱 : θ.IsMaximalAbelianInM 𝔞 𝔱) :
     𝔱 ≤ 𝔞.restrictedRootSpace 0 :=
-  h𝔱.le_restrictedRootSpace_zero_inf.trans inf_le_left
+  h𝔱.le.trans inf_le_left
 
 theorem le_fixedSubalgebra (h𝔱 : θ.IsMaximalAbelianInM 𝔞 𝔱) :
     𝔱 ≤ θ.toLieHom.fixedSubalgebra.toSubmodule :=
-  h𝔱.le_restrictedRootSpace_zero_inf.trans inf_le_right
-
-theorem lie_eq_zero (h𝔱 : θ.IsMaximalAbelianInM 𝔞 𝔱) (hx : x ∈ 𝔱) (hy : y ∈ 𝔱) : ⁅x, y⁆ = 0 :=
-  (isMaximalAbelianInM_iff_isMaximalAbelianIn.mp h𝔱).lie_eq_zero hx hy
-
-/-- **`𝔱` is its own centralizer in `𝔪`**: an element of `𝔪 = 𝔤_0 ∩ 𝔨` commuting with every
-element of a maximal abelian subspace `𝔱` of `𝔪` lies in `𝔱`. -/
-theorem mem_of_forall_lie_eq_zero (h𝔱 : θ.IsMaximalAbelianInM 𝔞 𝔱)
-    (hx : x ∈ 𝔞.restrictedRootSpace 0 ⊓ θ.toLieHom.fixedSubalgebra.toSubmodule)
-    (hcomm : ∀ t ∈ 𝔱, ⁅t, x⁆ = 0) : x ∈ 𝔱 :=
-  (isMaximalAbelianInM_iff_isMaximalAbelianIn.mp h𝔱).mem_of_forall_lie_eq_zero hx hcomm
-
-/-- A maximal abelian subspace of `𝔪` is zero exactly when `𝔪` is. -/
-theorem eq_bot_iff (h𝔱 : θ.IsMaximalAbelianInM 𝔞 𝔱) :
-    𝔱 = ⊥ ↔ 𝔞.restrictedRootSpace 0 ⊓ θ.toLieHom.fixedSubalgebra.toSubmodule = ⊥ :=
-  (isMaximalAbelianInM_iff_isMaximalAbelianIn.mp h𝔱).eq_bot_iff
+  h𝔱.le.trans inf_le_right
 
 /-- The sum `𝔞 + 𝔱` of a maximal abelian subspace `𝔞` of `𝔭` and a maximal abelian subspace `𝔱`
 of `𝔪 ⊆ 𝔤_0` is abelian. -/
@@ -212,8 +187,7 @@ end IsMaximalAbelianInM
 variable (θ 𝔞) in
 /-- **`𝔪` has a maximal abelian subspace**, by Zorn's lemma. -/
 theorem exists_isMaximalAbelianInM : ∃ 𝔱, θ.IsMaximalAbelianInM 𝔞 𝔱 :=
-  (exists_isMaximalAbelianIn_ge bot_le (by simp)).imp
-    fun _ h ↦ isMaximalAbelianInM_iff_isMaximalAbelianIn.mpr h.2
+  (exists_isMaximalAbelianIn_ge bot_le (by simp)).imp fun _ h ↦ h.2
 
 /-! ### `𝔞 ⊕ 𝔱` is a Cartan subalgebra -/
 
@@ -310,9 +284,8 @@ theorem isMaximalAbelianInM_inf_fixedSubalgebra (hθ : θ.IsCartanInvolution)
   have hlie {x y : L} (hx : x ∈ 𝔥) (hy : y ∈ 𝔥) : ⁅x, y⁆ = 0 :=
     congrArg Subtype.val (trivial_lie_zero 𝔥 𝔥 ⟨x, hx⟩ ⟨y, hy⟩)
   have h𝔥0 := hθ.toSubmodule_le_restrictedRootSpace_zero h𝔞.le_cartanP 𝔥 h𝔞𝔥
-  refine isMaximalAbelianInM_iff_isMaximalAbelianIn.mpr <|
-    .mk (inf_le_inf_right _ h𝔥0) (fun x hx y hy ↦ hlie hx.1 hy.1)
-      fun 𝔟 h𝔟 h𝔟ab hle x hx ↦ ⟨?_, (h𝔟 hx).2⟩
+  refine IsMaximalAbelianIn.mk (inf_le_inf_right _ h𝔥0) (fun x hx y hy ↦ hlie hx.1 hy.1)
+    fun 𝔟 h𝔟 h𝔟ab hle x hx ↦ ⟨?_, (h𝔟 hx).2⟩
   -- `x ∈ 𝔟` commutes with `𝔥`: with `h + θ h ∈ 𝔥 ∩ 𝔨 ⊆ 𝔟` and with `h - θ h ∈ 𝔥 ∩ 𝔭 ⊆ 𝔞`.
   -- So `x` normalizes `𝔥`, and lies in `𝔥` since `𝔥` is self-normalizing.
   rw [SetLike.mem_coe, LieSubalgebra.mem_toSubmodule,
