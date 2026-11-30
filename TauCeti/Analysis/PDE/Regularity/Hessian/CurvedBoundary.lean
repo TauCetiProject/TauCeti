@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
-# The Calderón–Zygmund estimate up to a `C²` boundary for continuous coefficients
+# The Calderón–Zygmund estimate up to a `C^{1,1}` boundary for continuous coefficients
 
 Let `E` be a finite-dimensional real inner product space, `1 < p < ∞`, and let `Ω ⊆ ℝ × E` be open.
 This file proves the `W^{2,p}` estimate up to the boundary for strong solutions of the
@@ -37,12 +37,15 @@ lower-order coefficients are bounded:
 * `TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_isChangeOfVariables`: the
   same estimate for a change of variables of order two, whose derivative is Lipschitz on compact
   subsets of its domain;
-* near a boundary portion which, in rigid coordinates, is the graph of a `C²` function, the
-  estimate `‖D²u‖_{Lᵖ(Ω ∩ V)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)` holds on a neighbourhood `V` of each of its
-  points (`TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_contDiff_graph`);
-* on a bounded open set with `C²` boundary, `‖D²u‖_{Lᵖ(Ω)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)` for every
+* near a boundary portion which, in rigid coordinates, is the graph of a differentiable function
+  with locally Lipschitz derivative, the estimate `‖D²u‖_{Lᵖ(Ω ∩ V)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)` holds
+  on a neighbourhood `V` of each of its points
+  (`exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph`,
+  in the `TauCeti` namespace);
+* on a bounded open set with `C^{1,1}` boundary, `‖D²u‖_{Lᵖ(Ω)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)` for every
   `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving the equation
-  (`TauCeti.exists_norm_iteratedGradient_le_of_continuousWithinAt_of_contDiff_graph`).
+  (`exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph`, in
+  the `TauCeti` namespace).
 
 Norms without a subscript are those of `Lᵖ(Ω)`. As in the flat case, the principal coefficients
 `A` need only be measurable on `Ω`, continuous within `Ω` at the points where the estimate is taken
@@ -51,8 +54,9 @@ coefficients and `p`, not on `u` or `f`. The global estimate is Gilbarg–Trudin
 Theorem 9.13 with the gradient term still on the right; an interpolation inequality for `‖∇u‖`
 removes it, and it is the a priori estimate behind the solvability of the Dirichlet problem in
 `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` (Gilbarg–Trudinger, Theorem 9.15). The boundary of `Ω` is described
-as in Evans, Appendix C.1, by a height function of class `C²`; the estimate itself only uses
-that the flattening chart and its inverse are of class `C^{1,1}`.
+as in Evans, Appendix C.1, by height functions, here differentiable with locally Lipschitz
+derivative, which is the class `C^{1,1}` of Gilbarg–Trudinger's Theorem 9.13; a `C²` height
+function is one. The flattening chart and its inverse are then of class `C^{1,1}` too.
 
 ## The argument
 
@@ -80,8 +84,9 @@ This is the proof of Gilbarg–Trudinger, Theorem 9.13, by flattening the bounda
   closure in `U` gives a chart of class `C^{1,1}`.
 * **Graphs.** In rigid coordinates `e` the map `Φ = e⁻¹ ∘ G⁻¹`, with `G` graph flattening by
   the height function, carries a neighbourhood of `0` in the half-space `{0 < x.fst}` onto `Ω`
-  near the boundary point; `Φ` and its inverse `Ψ = G ∘ e` are changes of variables of order two
-  (`TauCeti.exists_isChangeOfVariables_normalHalfSpace_of_contDiff`).
+  near the boundary point; `Φ` and its inverse `Ψ = G ∘ e` are changes of variables of order one
+  with Lipschitz derivatives
+  (`TauCeti.exists_isChangeOfVariables_normalHalfSpace_of_locallyLipschitz_fderiv`).
 * **Covering.** Interior points are handled by the same flat estimate on a ball inside `Ω` and
   inside a half-space. Finitely many of the neighbourhoods cover the compact closure of `Ω`, and
   the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces.
@@ -90,7 +95,7 @@ This is the proof of Gilbarg–Trudinger, Theorem 9.13, by flattening the bounda
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Section 6.2 (straightening the boundary) and Theorem 9.13 with its proof.
-* L. C. Evans, *Partial Differential Equations*, 2nd ed., Appendix C.1 (`C²` boundaries).
+* L. C. Evans, *Partial Differential Equations*, 2nd ed., Appendix C.1 (`Cᵏ` boundaries).
 -/
 
 public section
@@ -589,24 +594,25 @@ theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_isChangeOfVar
   exact ⟨C, fun u f hu0 heq => hC u f (fun ψ hψ hψc hψs => hu0 ψ hψ hψc fun x hx => (hψs hx).1)
     heq⟩
 
-/-- **The Calderón–Zygmund estimate near a `C²` boundary graph.** Let `1 < p < ∞` and let
+/-- **The Calderón–Zygmund estimate near a `C^{1,1}` boundary graph.** Let `1 < p < ∞` and let
 `Ω ⊆ ℝ × E` be open. Suppose that inside the normal cylinder of half-height `h₀` and radius `r₀`,
 in rigid coordinates `e` centred at `e⁻¹ 0`, `Ω` is the region `{φ(y) < t}` above the graph of a
-`C²` function `φ : E → ℝ` with `φ 0 = 0`, so that `e⁻¹ 0` is a boundary point. Let `W` be an open
-neighbourhood of `e⁻¹ 0`, let `A` be a measurable field of endomorphisms of `ℝ × E`, continuous
-within `Ω` at every point of `W` and elliptic at every point of `W` in the closure of `Ω`, and let
-`b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `Ω`. Then there are an
-open neighbourhood `V` of `e⁻¹ 0` and a constant `C` such that every `u ∈ W^{2,p}(Ω)` with
-`ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `W` (zero boundary values on
-`∂Ω ∩ W`) and solving
+differentiable function `φ : E → ℝ` with locally Lipschitz derivative and `φ 0 = 0`, so that
+`e⁻¹ 0` is a boundary point. Let `W` be an open neighbourhood of `e⁻¹ 0`, let `A` be a measurable
+field of endomorphisms of `ℝ × E`, continuous within `Ω` at every point of `W` and elliptic at every
+point of `W` in the closure of `Ω`, and let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ`
+almost everywhere on `Ω`. Then there are an open neighbourhood `V` of `e⁻¹ 0` and a constant `C`
+such that every `u ∈ W^{2,p}(Ω)` with `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported
+in `W` (zero boundary values on `∂Ω ∩ W`) and solving
 
 `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
 
 satisfies `‖D²u‖_{Lᵖ(Ω ∩ V)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`. -/
-theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_contDiff_graph
+theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph
     (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega W : Opens (WithLp 2 (ℝ × E))}
     {e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ}
-    {h₀ r₀ : ℝ} (hh₀ : 0 < h₀) (hr₀ : 0 < r₀) (hφ0 : φ 0 = 0) (hφ : ContDiff ℝ 2 φ)
+    {h₀ r₀ : ℝ} (hh₀ : 0 < h₀) (hr₀ : 0 < r₀) (hφ0 : φ 0 = 0) (hφ : Differentiable ℝ φ)
+    (hDφ : LocallyLipschitz (fderiv ℝ φ))
     (hgraph : ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     (hW : e.symm 0 ∈ W)
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
@@ -634,19 +640,25 @@ theorem exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_contDiff_grap
         lpNorm (Wkp.iteratedGradient 1 u) p
             (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ V)) ≤
           C * (‖f‖ + ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + ‖Wkp.value 2 u‖) := by
-  -- Flatten the boundary by `Φ = e⁻¹ ∘ G⁻¹`, `G` graph flattening by `φ`, with inverse `G ∘ e`.
-  obtain ⟨U', U, L, h0, -, hΦ, hΨ, himage⟩ :=
-    exists_isChangeOfVariables_normalHalfSpace_of_contDiff one_le_two hh₀ hr₀ hφ0 hφ hgraph
+  -- Flatten the boundary by `Φ = e⁻¹ ∘ G⁻¹`, `G` graph flattening by `φ`, with inverse `G ∘ e`;
+  -- both are of class `C^{1,1}`.
+  obtain ⟨U', U, L, M, h0, -, hΦ, hΨ, hΦM, hΨM, himage⟩ :=
+    exists_isChangeOfVariables_normalHalfSpace_of_locallyLipschitz_fderiv hh₀ hr₀ hφ0 hφ hDφ
+      hgraph
   set G := graphFlattening φ hφ.continuous
   have hΦ0 : (e.symm ∘ G.symm) 0 = e.symm 0 := by simp [G, hφ0]
   -- Restrict the chart to `U ∩ W` and take a closed ball about `e⁻¹ 0` inside it.
   obtain ⟨U'₂, hΦ₂, hΨ₂, hΨΦ₂, hΦΨ₂, himage₂⟩ :=
     hΦ.exists_inf_of_image_eq hΨ (fun x _ => by simp) (fun y _ => by simp) himage W
+  have hU'₂ : (U'₂ : Set (WithLp 2 (ℝ × E))) ⊆ U' := fun x hx =>
+    hΨΦ₂ hx ▸ hΨ.mapsTo (hΦ₂.mapsTo hx).1
   obtain ⟨ρ, hρ, hρU⟩ := nhds_basis_closedBall.mem_iff.1
     ((U ⊓ W).isOpen.mem_nhds ⟨hΦ0 ▸ hΦ.mapsTo h0, hW⟩)
-  obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_isChangeOfVariables
-    hp hp_top 0 hΦ₂ hΨ₂ hΨΦ₂ hΦΨ₂ himage₂ (isCompact_closedBall _ ρ) hρU hA
-    (fun x hx => hcont x (hρU hx).2) (fun x hx => hell x (hρU hx).2) hb hbβ hc hcγ
+  obtain ⟨C, hC⟩ :=
+    exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_lipschitzOnWith_fderiv hp hp_top 0
+      hΦ₂ (hΦM.mono hU'₂) hΨ₂ (hΨM.mono fun y hy => hy.1) hΨΦ₂ hΦΨ₂ himage₂
+      (isCompact_closedBall _ ρ) hρU hA (fun x hx => hcont x (hρU hx).2)
+      (fun x hx => hell x (hρU hx).2) hb hbβ hc hcγ
   refine ⟨⟨ball (e.symm 0) ρ, isOpen_ball⟩, mem_ball_self hρ, C, fun u f hu0 heq => ?_⟩
   refine (lpNorm_mono_measure ((Lp.memLp _).mono_measure
     (Measure.restrict_mono inter_subset_left le_rfl))
@@ -708,15 +720,17 @@ private theorem exists_lpNorm_iteratedGradient_le_of_mem (hp : 1 < p) (hp_top : 
       (hC u f (fun ψ hψ hψc _ => hu0 ψ hψ hψc) heq)
 
 /-- **The estimate near a point of the closure.** Under the hypotheses of
-`TauCeti.exists_norm_iteratedGradient_le_of_continuousWithinAt_of_contDiff_graph`, with `A`
-continuous within `Ω` everywhere, every point `x` of the closure of `Ω` has an open neighbourhood
-`V` on whose part in `Ω` the `W^{2,p}` estimate holds for solutions in `W^{1,p}_0(Ω)`: by the
-interior estimate at points of `Ω`, by flattening the boundary at points of `∂Ω`. -/
+`TauCeti.exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph`,
+with `A` continuous within `Ω` everywhere, every point `x` of the closure of `Ω` has an open
+neighbourhood `V` on whose part in `Ω` the `W^{2,p}` estimate holds for solutions in
+`W^{1,p}_0(Ω)`: by the interior estimate at points of `Ω`, by flattening the boundary at points of
+`∂Ω`. -/
 private theorem exists_lpNorm_iteratedGradient_le_of_mem_closure (hp : 1 < p) (hp_top : p ≠ ⊤)
     {Omega : Opens (WithLp 2 (ℝ × E))}
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
     (hA : AEStronglyMeasurable A (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
@@ -753,19 +767,20 @@ private theorem exists_lpNorm_iteratedGradient_le_of_mem_closure (hp : 1 < p) (h
   · obtain ⟨V, hV, C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_mem hp hp_top hxΩ hA hcont'
       hell hb hbβ hc hcγ
     exact ⟨V, hV, C, fun u f hu heq => hC u f (hu0 u hu) heq⟩
-  · obtain ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, hφ, hgraph⟩ :=
+  · obtain ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, hφ, hDφ, hgraph⟩ :=
       hbdry x ⟨hx, by rwa [Omega.isOpen.interior_eq]⟩
     have hx₀ : e.symm 0 = x := by rw [← hex, e.symm_apply_apply]
     obtain ⟨V, hV, C, hC⟩ :=
-      exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_contDiff_graph hp hp_top
-        (W := ⊤) hh₀ hr₀ hφ0 hφ hgraph trivial hA (fun y _ => hcont' y)
+      exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph hp
+        hp_top (W := ⊤) hh₀ hr₀ hφ0 hφ hDφ hgraph trivial hA (fun y _ => hcont' y)
         (fun y _ hy => hell y hy) hb hbβ hc hcγ
     exact ⟨V, hx₀ ▸ hV, C, fun u f hu heq => hC u f (fun ψ hψ hψc _ => hu0 u hu ψ hψ hψc) heq⟩
 
-/-- **The global Calderón–Zygmund estimate on a bounded `C²` domain for continuous coefficients.**
-Let `1 < p < ∞` and let `Ω ⊆ ℝ × E` be a bounded open set with `C²` boundary: at every boundary
-point `x`, in rigid coordinates `e` with `e x = 0`, inside a normal cylinder, `Ω` is the region
-above the graph of a `C²` function `φ` with `φ 0 = 0`. Let `A` be a field of endomorphisms of
+/-- **The global Calderón–Zygmund estimate on a bounded `C^{1,1}` domain for continuous
+coefficients.** Let `1 < p < ∞` and let `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary:
+at every boundary point `x`, in rigid coordinates `e` with `e x = 0`, inside a normal cylinder, `Ω`
+is the region above the graph of a differentiable function `φ` with locally Lipschitz derivative and
+`φ 0 = 0`. A `C²` height function is one. Let `A` be a field of endomorphisms of
 `ℝ × E`, measurable on `Ω` and continuous within `Ω` at every point of the closure of `Ω`, with
 `A x` elliptic at every such point: `λₓ ‖ξ‖² ≤ ⟪A x ξ, ξ⟫` for some `λₓ > 0`. Let `b` and `c` be
 measurable with `‖b x‖ ≤ β` and `|c x| ≤ γ` for almost every `x ∈ Ω`. Then there is a constant `C`,
@@ -776,12 +791,13 @@ independent of `u` and `f`, such that every `u ∈ W^{2,p}(Ω)` with `u ∈ W^{1
 
 This is Gilbarg–Trudinger's Theorem 9.13 with the gradient term still on the right; an
 interpolation inequality removes it. -/
-theorem exists_norm_iteratedGradient_le_of_continuousWithinAt_of_contDiff_graph (hp : 1 < p)
-    (hp_top : p ≠ ⊤) {Omega : Opens (WithLp 2 (ℝ × E))}
+theorem exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens (WithLp 2 (ℝ × E))}
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
     (hA : AEStronglyMeasurable A (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
