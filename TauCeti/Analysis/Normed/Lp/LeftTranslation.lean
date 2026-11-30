@@ -45,8 +45,8 @@ Specializing to `X = G` gives the sequence-space counterpart of
 * `lp.norm_leftTranslation_one_sub`: `‖L_g u - u‖₁ = ∑' x, ‖u (g⁻¹ • x) - u x‖`.
 * `lp.bcfPairing_leftTranslation`: `⟨L_g u, f⟩ = ⟨u, f (g • ·)⟩`.
 * `lp.leftTranslationUnitary`, `lp.leftTranslation_mem_unitary`, `lp.coe_leftTranslation_mul`,
-  `lp.star_coe_leftTranslation`: unitary-operator API on `ℓ²(X, E)` for an inner product space
-  `E`.
+  `lp.star_coe_leftTranslation`, `lp.coe_leftTranslation_eq_of_apply`: unitary-operator and
+  uniqueness-by-entrywise-action API on `ℓ²(X, E)`.
 -/
 
 public section
@@ -265,6 +265,17 @@ theorem star_coe_leftTranslation (g : G) :
       (leftTranslation 2 𝕜 (X := X) (E := E) g⁻¹ :
         lp (fun _ : X ↦ E) 2 →L[𝕜] lp (fun _ : X ↦ E) 2) := by
   rw [LinearIsometryEquiv.star_eq_symm, leftTranslation_symm]
+
+/-- Any operator family `lam` on `ℓ²(Γ, E)` satisfying `(lam g ξ) h = ξ (g⁻¹ * h)` coincides
+with `lp.leftTranslation 2 𝕜 g`. -/
+theorem coe_leftTranslation_eq_of_apply {Γ 𝕜 E : Type*} [Group Γ] [NormedRing 𝕜]
+    [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {lam : Γ → (lp (fun _ : Γ ↦ E) 2 →L[𝕜] lp (fun _ : Γ ↦ E) 2)}
+    (hlam : ∀ g ξ h, lam g ξ h = ξ (g⁻¹ * h)) (g : Γ) :
+    (leftTranslation 2 𝕜 (X := Γ) (E := E) g :
+      lp (fun _ : Γ ↦ E) 2 →L[𝕜] lp (fun _ : Γ ↦ E) 2) = lam g := by
+  ext ξ h
+  simp [hlam]
 
 end Hilbert
 

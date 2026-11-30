@@ -39,7 +39,7 @@ automatically, without any countability assumption on `Γ`.
   `TauCeti.reducedGroupCStarAlgebraEquivOfApply` identify `C*_r(Γ)` under
   `(MeasureTheory.L2.countHilbertBasis ℂ Γ).repr` with `generatedCStarAlgebra ℂ lam` for any
   operator family `lam` satisfying `(lam g ξ) h = ξ (g⁻¹ * h)` (by
-  `TauCeti.coe_leftTranslation_eq_of_apply`). Restricting `TauCeti.groupVonNeumannTrace Γ` yields
+  `lp.coe_leftTranslation_eq_of_apply`). Restricting `TauCeti.groupVonNeumannTrace Γ` yields
   the canonical faithful tracial state `TauCeti.reducedGroupCStarAlgebraTrace Γ : C*_r(Γ) →L[ℂ] ℂ`
   (bundled as `TauCeti.reducedGroupCStarAlgebraTracePositive Γ : C*_r(Γ) →P[ℂ] ℂ` with
   `TauCeti.isTracialState_reducedGroupCStarAlgebraTracePositive`), evaluating `f ∈ ℂ[Γ]` at
@@ -228,17 +228,6 @@ theorem denseRange_groupAlgebraToReducedGroupCStarAlgebra :
 
 end MeasurableMul
 
-/-- Any operator family `lam` on `ℓ²(Γ, E)` satisfying `(lam g ξ) h = ξ (g⁻¹ * h)` coincides
-with `lp.leftTranslation 2 𝕜 g`. -/
-theorem coe_leftTranslation_eq_of_apply {Γ 𝕜 E : Type*} [Group Γ] [NormedRing 𝕜]
-    [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
-    {lam : Γ → (lp (fun _ : Γ ↦ E) 2 →L[𝕜] lp (fun _ : Γ ↦ E) 2)}
-    (hlam : ∀ g ξ h, lam g ξ h = ξ (g⁻¹ * h)) (g : Γ) :
-    (lp.leftTranslation 2 𝕜 (X := Γ) (E := E) g :
-      lp (fun _ : Γ ↦ E) 2 →L[𝕜] lp (fun _ : Γ ↦ E) 2) = lam g := by
-  ext ξ h
-  simp [hlam]
-
 section Trace
 
 variable {Γ : Type*} [Group Γ] [MeasurableSpace Γ] [MeasurableMul Γ] [MeasurableSingletonClass Γ]
@@ -267,7 +256,7 @@ def reducedGroupCStarAlgebraEquivOfApply
     (L2.countHilbertBasis ℂ Γ).repr.continuous_conjStarAlgEquiv
     (L2.countHilbertBasis ℂ Γ).repr.symm.continuous_conjStarAlgEquiv
     fun g ↦ (Measure.countHilbertBasis_conjStarAlgEquiv_leftRegular g).trans
-      (coe_leftTranslation_eq_of_apply hlam g)
+      (lp.coe_leftTranslation_eq_of_apply hlam g)
 
 /-- Coercing `reducedGroupCStarAlgebraEquivOfApply hlam x` to `B(ℓ²(Γ, ℂ))` applies conjugation by
 `(L2.countHilbertBasis ℂ Γ).repr`. -/
