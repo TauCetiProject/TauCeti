@@ -513,7 +513,7 @@ theorem IsContained.matchingNum_le_matchingNum (h : G ⊑ H) :
     G.matchingNum ≤ H.matchingNum := by
   obtain ⟨f⟩ := h
   refine matchingNum_le_iff.2 fun M hM ↦ ?_
-  exact (Subgraph.encard_edgeSet_map f.toHom f.injective M).symm.trans_le
+  exact (Subgraph.encard_edgeSet_map f.toHom M f.injective.injOn).symm.trans_le
     (hM.map f.toHom f.injective).encard_edgeSet_le_matchingNum
 
 /-- Edge-order monotonicity for `SimpleGraph.matchingNum`. -/
@@ -660,7 +660,7 @@ theorem Iso.isMaximumMatching_map (f : G ≃g H) (M : G.Subgraph) :
     (M.map f.toHom).IsMaximumMatching ↔ M.IsMaximumMatching := by
   rw [Subgraph.isMaximumMatching_iff_encard_edgeSet_eq,
     Subgraph.isMaximumMatching_iff_encard_edgeSet_eq,
-    Subgraph.Iso.isMatching_map, Subgraph.encard_edgeSet_map f.toHom f.injective,
+    Subgraph.Iso.isMatching_map, Subgraph.encard_edgeSet_map f.toHom M f.injective.injOn,
     matchingNum_congr f]
 
 /-- Every simple graph with finite matching number admits a maximum matching. -/
