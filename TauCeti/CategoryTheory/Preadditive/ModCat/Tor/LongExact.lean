@@ -17,9 +17,10 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Projective
 
 Tensoring a short exact sequence of right modules with a projective resolution of a left
 module gives a degreewise short exact sequence of complexes. Its homology sequence yields
-`torConnecting`, natural in the short exact sequence and the left module. The degree-zero
-comparison with tensor identifies the end of the sequence, which gives the usual kernel
-description of `Tor₁` when the middle right module is representable.
+`CategoryTheory.ShortComplex.ShortExact.torConnecting`, natural in the short exact sequence
+and the left module. The degree-zero comparison with tensor identifies the end of the sequence,
+which gives the usual kernel description of `Tor₁` when `Tor₁(S.X₂, F)` vanishes for the
+middle right module `S.X₂` and the left module `F`.
 
 ## References
 
@@ -42,7 +43,9 @@ namespace TauCeti.ModCat
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
 
 /-- Tensoring a right module degreewise with a complex of left modules. Its slices are
-definitionally the complexes used by `ProjectiveResolution.isoLeftDerivedObj`. -/
+definitionally the complexes used by `ProjectiveResolution.isoLeftDerivedObj`, so the
+resolution formula for the connecting map can compose the comparison maps with the boundary
+directly. -/
 @[expose]
 def tensorChainComplex (K : ChainComplex (ModCat.{w} C) ℕ) :
     ModCat.{w} Cᵒᵖ ⥤ ChainComplex AddCommGrpCat.{w} ℕ where
@@ -68,6 +71,7 @@ instance (K : ChainComplex (ModCat.{w} C) ℕ) : (tensorChainComplex K).Additive
     rw [add_f_apply]
     simp only [tensorChainComplex_map, Functor.map_add, NatTrans.mapHomologicalComplex_app_f,
       NatTrans.app_add]
+    -- The hom group in degree `n` is the hom group between the tensors with `K.X n`.
     rfl
 
 /-- Tensoring a short exact sequence of right modules with a complex of projective left
@@ -86,6 +90,15 @@ theorem shortExact_map_tensorChainComplex (K : ChainComplex (ModCat.{w} C) ℕ)
   -- Evaluating the termwise tensor in degree n gives the tensor with `K.X n`.
   exact hT
 
+end TauCeti.ModCat
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+open TauCeti (ModCat)
+open TauCeti.ModCat (tensor tensorObj tor fromTorZero tensorChainComplex
+  shortExact_map_tensorChainComplex tor_map_app_comp_isoLeftDerivedObj_hom)
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
 variable {S S' : ShortComplex (ModCat.{w} Cᵒᵖ)} {F F' : ModCat.{w} C}
 
 private def torConnectingOfResolution (hS : S.ShortExact) (P : ProjectiveResolution F) (n : ℕ) :
@@ -116,15 +129,24 @@ private theorem torConnecting_resolution_naturality (hS : S.ShortExact)
   have hδ := HomologySequence.δ_naturality (S.mapNatTrans (tensorChainComplexMap φ))
     (shortExact_map_tensorChainComplex P.complex P.projective hS)
     (shortExact_map_tensorChainComplex Q.complex Q.projective hS) (n + 1) n rfl
-  -- The resolution comparisons turn the two derived maps into homology maps.
-  dsimp only [torConnectingOfResolution, tor]
-  rw [Category.assoc, reassoc_of% h₃]
-  refine (P.isoLeftDerivedObj (tensor.obj S.X₃) (n + 1)).hom ≫= ?_
-  calc
-    _ = _ := (reassoc_of% hδ.symm) (Q.isoLeftDerivedObj (tensor.obj S.X₁) n).inv
-    _ = _ :=
-      (shortExact_map_tensorChainComplex P.complex P.projective hS).δ (n + 1) n rfl ≫= h₁.symm
-    _ = _ := (Category.assoc _ _ _).symm
+  let eP₃ := P.isoLeftDerivedObj (tensor.obj S.X₃) (n + 1)
+  let eP₁ := P.isoLeftDerivedObj (tensor.obj S.X₁) n
+  let eQ₃ := Q.isoLeftDerivedObj (tensor.obj S.X₃) (n + 1)
+  let eQ₁ := Q.isoLeftDerivedObj (tensor.obj S.X₁) n
+  let δP := (shortExact_map_tensorChainComplex P.complex P.projective hS).δ (n + 1) n rfl
+  let δQ := (shortExact_map_tensorChainComplex Q.complex Q.projective hS).δ (n + 1) n rfl
+  let m₃ := HomologicalComplex.homologyMap (S.mapNatTrans (tensorChainComplexMap φ)).τ₃ (n + 1)
+  let m₁ := HomologicalComplex.homologyMap (S.mapNatTrans (tensorChainComplexMap φ)).τ₁ n
+  let f₃ := ((tensor.obj S.X₃).leftDerived (n + 1)).map f
+  let f₁ := ((tensor.obj S.X₁).leftDerived n).map f
+  -- State the chain of equalities using the left-derived maps that compute the Tor maps.
+  exact calc
+    f₃ ≫ eQ₃.hom ≫ δQ ≫ eQ₁.inv = eP₃.hom ≫ m₃ ≫ δQ ≫ eQ₁.inv :=
+      (reassoc_of% h₃) (δQ ≫ eQ₁.inv)
+    _ = eP₃.hom ≫ δP ≫ m₁ ≫ eQ₁.inv := eP₃.hom ≫= (reassoc_of% hδ.symm) eQ₁.inv
+    _ = eP₃.hom ≫ δP ≫ eP₁.inv ≫ f₁ := eP₃.hom ≫= (δP ≫= h₁.symm)
+    _ = (eP₃.hom ≫ δP ≫ eP₁.inv) ≫ f₁ :=
+      (eP₃.hom ≫= (Category.assoc δP eP₁.inv f₁).symm).trans (Category.assoc _ _ _).symm
 
 /-- The connecting map is natural in the left module. -/
 @[reassoc]
@@ -145,8 +167,9 @@ theorem torConnecting_eq (hS : S.ShortExact) (P : ProjectiveResolution F) (n : �
   exact h
 
 /-- A projective resolution computes Tor naturally in the right module. -/
+@[simps! hom_app]
 private def torResolutionIso (P : ProjectiveResolution F) (n : ℕ) :
-    (tor n).flip.obj F ≅ tensorChainComplex P.complex ⋙ homologyFunctor _ _ n :=
+    (tor n).flip.obj F ≅ tensorChainComplex P.complex ⋙ HomologicalComplex.homologyFunctor _ _ n :=
   NatIso.ofComponents (fun G ↦ P.isoLeftDerivedObj (tensor.obj G) n)
     (fun f ↦ tor_map_app_comp_isoLeftDerivedObj_hom f P n)
 
@@ -156,14 +179,8 @@ private theorem torConnecting_comp_resolutionIso_hom (hS : S.ShortExact)
     torConnecting hS F n ≫ (torResolutionIso P n).hom.app S.X₁ =
       (torResolutionIso P (n + 1)).hom.app S.X₃ ≫
         (shortExact_map_tensorChainComplex P.complex P.projective hS).δ (n + 1) n rfl := by
-  rw [torConnecting_eq hS P n]
-  let e := P.isoLeftDerivedObj (tensor.obj S.X₁) n
-  let e' := P.isoLeftDerivedObj (tensor.obj S.X₃) (n + 1)
-  let δ := (shortExact_map_tensorChainComplex P.complex P.projective hS).δ (n + 1) n rfl
-  calc
-    _ = e'.hom ≫ δ ≫ e.inv ≫ e.hom :=
-      (Category.assoc _ _ _).trans (e'.hom ≫= Category.assoc _ _ _)
-    _ = _ := e'.hom ≫= (δ ≫= e.inv_hom_id).trans (Category.comp_id δ)
+  rw [torConnecting_eq hS P n, torResolutionIso_hom_app, torResolutionIso_hom_app]
+  exact ((P.isoLeftDerivedObj (tensor.obj S.X₁) n).comp_inv_eq.mp (Category.assoc _ _ _)).symm
 
 /-- The connecting map is natural in morphisms of short exact sequences. -/
 @[reassoc]
@@ -192,7 +209,8 @@ theorem tor_exact (hS : S.ShortExact) (F : ModCat.{w} C) (n : ℕ) :
   let e := torResolutionIso P (n + 1)
   let e' := torResolutionIso P n
   have hT := shortExact_map_tensorChainComplex P.complex P.projective hS
-  refine exact_of_iso (Iso.symm ?_) (HomologySequence.composableArrows₅_exact hT (n + 1) n rfl)
+  refine ComposableArrows.exact_of_iso (Iso.symm ?_)
+    (HomologySequence.composableArrows₅_exact hT (n + 1) n rfl)
   exact isoMk₅
     (e.app S.X₁) (e.app S.X₂) (e.app S.X₃) (e'.app S.X₁) (e'.app S.X₂) (e'.app S.X₃)
     (e.hom.naturality S.f) (e.hom.naturality S.g)
@@ -207,6 +225,26 @@ theorem torConnectingToTensor_def (hS : S.ShortExact) (F : ModCat.{w} C) :
     torConnectingToTensor hS F = torConnecting hS F 0 ≫ (fromTorZero.app S.X₁).app F :=
   (rfl)
 
+/-- The degree-one boundary to the coend tensor product is natural in the left module. -/
+@[reassoc]
+theorem torConnectingToTensor_naturality (hS : S.ShortExact) (f : F ⟶ F') :
+    ((tor 1).obj S.X₃).map f ≫ hS.torConnectingToTensor F' =
+      hS.torConnectingToTensor F ≫ (tensor.obj S.X₁).map f := by
+  simp only [torConnectingToTensor_def, torConnecting_naturality_assoc, Category.assoc,
+    (fromTorZero.app S.X₁).naturality]
+
+/-- The degree-one boundary to the coend tensor product is natural in maps of short exact
+sequences. -/
+@[reassoc]
+theorem torConnectingToTensor_naturality_shortComplex (hS : S.ShortExact) (hS' : S'.ShortExact)
+    (φ : S ⟶ S') (F : ModCat.{w} C) :
+    ((tor 1).map φ.τ₃).app F ≫ hS'.torConnectingToTensor F =
+      hS.torConnectingToTensor F ≫ (tensor.map φ.τ₁).app F := by
+  have h := congrArg (fun α ↦ α.app F) (fromTorZero.naturality φ.τ₁)
+  simp only [NatTrans.comp_app] at h
+  rw [torConnectingToTensor_def, torConnectingToTensor_def,
+    torConnecting_naturality_shortComplex_assoc hS hS' φ F 0, Category.assoc, h]
+
 /-- The degree-one boundary followed by the tensor of the inclusion is zero. -/
 @[reassoc (attr := simp)]
 theorem torConnectingToTensor_comp (hS : S.ShortExact) (F : ModCat.{w} C) :
@@ -217,16 +255,19 @@ theorem torConnectingToTensor_comp (hS : S.ShortExact) (F : ModCat.{w} C) :
     NatTrans.comp_app, ← Category.assoc, hz, zero_comp]
 
 /-- The Tor sequence is exact at the first tensor product. -/
-theorem tor_exactAt_tensor (hS : S.ShortExact) (F : ModCat.{w} C) :
+theorem torConnectingToTensor_exact (hS : S.ShortExact) (F : ModCat.{w} C) :
     (ShortComplex.mk (torConnectingToTensor hS F) ((tensor.map S.f).app F)
       (torConnectingToTensor_comp hS F)).Exact := by
-  let e := ((flipFunctor _ _ _).mapIso (asIso fromTorZero)).app F
   have h := tor_exact hS F 0
   refine ShortComplex.exact_of_iso (S₁ := h.sc 2)
-    (ShortComplex.isoMk (Iso.refl _) (e.app S.X₁) (e.app S.X₂) ?_ ?_) (h.exact 2)
-  · simp only [Iso.refl_hom, Category.id_comp]
+    (ShortComplex.isoMk (Iso.refl _) (asIso ((fromTorZero.app S.X₁).app F))
+      (asIso ((fromTorZero.app S.X₂).app F)) ?_ ?_) (h.exact 2)
+  · rw [Iso.refl_hom, Category.id_comp, asIso_hom]
     exact torConnectingToTensor_def hS F
-  · exact (e.hom.naturality S.f).symm
+  · rw [asIso_hom, asIso_hom]
+    have h := congrArg (fun α ↦ α.app F) (fromTorZero.naturality S.f)
+    simp only [NatTrans.comp_app] at h
+    exact h.symm
 
 private theorem mono_torConnectingToTensor (hS : S.ShortExact) (F : ModCat.{w} C)
     (h₂ : IsZero (((tor 1).obj S.X₂).obj F)) : Mono (torConnectingToTensor hS F) := by
@@ -237,19 +278,48 @@ private theorem mono_torConnectingToTensor (hS : S.ShortExact) (F : ModCat.{w} C
 
 /-- If the middle right module has zero `Tor₁` against `F`, then the boundary identifies
 `Tor₁(S.X₃, F)` with the kernel of the tensor of the inclusion. -/
-def torOneIsoKernel (hS : S.ShortExact) (F : ModCat.{w} C)
+def torOneIsoTensorKernel (hS : S.ShortExact) (F : ModCat.{w} C)
     (h₂ : IsZero (((tor 1).obj S.X₂).obj F)) :
     ((tor 1).obj S.X₃).obj F ≅ kernel ((tensor.map S.f).app F) :=
   have := mono_torConnectingToTensor hS F h₂
-  (tor_exactAt_tensor hS F).fIsKernel.conePointUniqueUpToIso (limit.isLimit _)
+  (torConnectingToTensor_exact hS F).fIsKernel.conePointUniqueUpToIso (limit.isLimit _)
 
+/-- Composing the Tor kernel isomorphism with the kernel inclusion recovers the boundary. -/
 @[reassoc (attr := simp)]
-theorem torOneIsoKernel_hom_comp_ι (hS : S.ShortExact) (F : ModCat.{w} C)
+theorem torOneIsoTensorKernel_hom_comp_ι (hS : S.ShortExact) (F : ModCat.{w} C)
     (h₂ : IsZero (((tor 1).obj S.X₂).obj F)) :
-    (torOneIsoKernel hS F h₂).hom ≫ kernel.ι ((tensor.map S.f).app F) =
+    (torOneIsoTensorKernel hS F h₂).hom ≫ kernel.ι ((tensor.map S.f).app F) =
       torConnectingToTensor hS F := by
   have := mono_torConnectingToTensor hS F h₂
-  exact IsLimit.conePointUniqueUpToIso_hom_comp (tor_exactAt_tensor hS F).fIsKernel
+  exact IsLimit.conePointUniqueUpToIso_hom_comp (torConnectingToTensor_exact hS F).fIsKernel
     (limit.isLimit _) WalkingParallelPair.zero
 
-end TauCeti.ModCat
+/-- The degree-one Tor kernel isomorphism is natural in the left module. -/
+@[reassoc]
+theorem torOneIsoTensorKernel_hom_naturality (hS : S.ShortExact) (f : F ⟶ F')
+    (h₂ : IsZero (((tor 1).obj S.X₂).obj F)) (h₂' : IsZero (((tor 1).obj S.X₂).obj F')) :
+    ((tor 1).obj S.X₃).map f ≫ (hS.torOneIsoTensorKernel F' h₂').hom =
+      (hS.torOneIsoTensorKernel F h₂).hom ≫
+        kernel.map ((tensor.map S.f).app F) ((tensor.map S.f).app F')
+          ((tensor.obj S.X₁).map f) ((tensor.obj S.X₂).map f)
+          ((tensor.map S.f).naturality f).symm := by
+  rw [← cancel_mono (kernel.ι ((tensor.map S.f).app F'))]
+  simpa only [Category.assoc, kernel.lift_ι, torOneIsoTensorKernel_hom_comp_ι,
+    torOneIsoTensorKernel_hom_comp_ι_assoc] using hS.torConnectingToTensor_naturality f
+
+/-- The degree-one Tor kernel isomorphism is natural in maps of short exact sequences. -/
+@[reassoc]
+theorem torOneIsoTensorKernel_hom_naturality_shortComplex (hS : S.ShortExact) (hS' : S'.ShortExact)
+    (φ : S ⟶ S') (F : ModCat.{w} C)
+    (h₂ : IsZero (((tor 1).obj S.X₂).obj F)) (h₂' : IsZero (((tor 1).obj S'.X₂).obj F)) :
+    ((tor 1).map φ.τ₃).app F ≫ (hS'.torOneIsoTensorKernel F h₂').hom =
+      (hS.torOneIsoTensorKernel F h₂).hom ≫
+        kernel.map ((tensor.map S.f).app F) ((tensor.map S'.f).app F)
+          ((tensor.map φ.τ₁).app F) ((tensor.map φ.τ₂).app F)
+          (by simp only [← NatTrans.comp_app, ← Functor.map_comp, φ.comm₁₂]) := by
+  rw [← cancel_mono (kernel.ι ((tensor.map S'.f).app F))]
+  simpa only [Category.assoc, kernel.lift_ι, torOneIsoTensorKernel_hom_comp_ι,
+    torOneIsoTensorKernel_hom_comp_ι_assoc] using
+    hS.torConnectingToTensor_naturality_shortComplex hS' φ F
+
+end CategoryTheory.ShortComplex.ShortExact
