@@ -129,8 +129,10 @@ theorem isTopologicallyIrreducible_iff_dense_span (π : ContRepresentation R G V
     let S : Subrepresentation π.toRepresentation :=
       ⟨C.toSubmodule.topologicalClosure, fun g ↦
         Submodule.topologicalClosure_mem_invtSubmodule (f := π g) (C.apply_mem_toSubmodule g)⟩
+    have hC : v ∈ C.toSubmodule := Subrepresentation.mem_toSubmodule.mpr
+      (π.toRepresentation.mem_cyclicSubrepresentation_self v)
     have hmem : v ∈ S :=
-      C.toSubmodule.le_topologicalClosure (π.toRepresentation.mem_cyclicSubrepresentation_self v)
+      Subrepresentation.mem_toSubmodule.mp (C.toSubmodule.le_topologicalClosure hC)
     rcases h S C.toSubmodule.isClosed_topologicalClosure with hbot | htop
     · exact (hv (by simpa only [hbot, Subrepresentation.mem_bot] using hmem)).elim
     · simpa only [Subrepresentation.toSubmodule_top] using
@@ -141,8 +143,10 @@ theorem isTopologicallyIrreducible_iff_dense_span (π : ContRepresentation R G V
         hbot (Subrepresentation.toSubmodule_injective
           (hb.trans Subrepresentation.toSubmodule_bot.symm))
       obtain ⟨v, hv, hv0⟩ := S.toSubmodule.ne_bot_iff.mp hne
-      have hle := (π.toRepresentation.cyclicSubrepresentation_le_iff (σ := S)).mpr hv
-      have hclosure := Submodule.topologicalClosure_minimal _ hle hS
+      have hle := π.toRepresentation.cyclicSubrepresentation_le_iff.mpr
+        (Subrepresentation.mem_toSubmodule.mp hv)
+      have hclosure := Submodule.topologicalClosure_minimal _
+        (Subrepresentation.toSubmodule_le_toSubmodule.mpr hle) hS
       rw [h v hv0] at hclosure
       exact Or.inr (Subrepresentation.toSubmodule_injective
         ((top_le_iff.mp hclosure).trans Subrepresentation.toSubmodule_top.symm))
