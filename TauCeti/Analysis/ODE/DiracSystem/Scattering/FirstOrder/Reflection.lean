@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
-import TauCeti.MeasureTheory.Integral.Exp.Complex
+import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -54,19 +54,21 @@ theorem norm_diracScatteringRho_sub_integral_le (hq : IntegrableOn q (Icc 0 T))
   have hF : ‖F‖ ≤ L := by
     dsimp only [F, L]
     refine intervalIntegral.norm_integral_le_of_norm_le hT (ae_of_all _ fun s hs ↦ ?_) ?_
-    · exact norm_mul_exp_mul_I_mul_ofReal_mul_le_norm (q s) zero_le_two hs.1.le hz
+    · exact norm_mul_le_of_norm_le_one_right
+        (norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two hs.1.le hz) _
     · exact (intervalIntegrable_iff_integrableOn_Icc_of_le hT).2 hq.norm
   have hInv : ‖A⁻¹ - 1‖ ≤ ‖A - 1‖ := by
     rw [inv_eq_one_div, div_sub_one hA₀, norm_div, norm_sub_rev]
     exact div_le_self (norm_nonneg _) hA
-  rw [diracScatteringRho_def]
+  have hAinv : ‖A⁻¹‖ ≤ 1 := by
+    rw [norm_inv]
+    exact inv_le_one_of_one_le₀ hA
+  rw [diracScatteringRho_def, div_eq_mul_inv]
   calc
-    ‖B / A - F‖ = ‖(B - F) / A + F * (A⁻¹ - 1)‖ := by congr 1; ring
-    _ ≤ ‖B - F‖ + ‖F‖ * ‖A⁻¹ - 1‖ := by
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_div, norm_mul]
-      gcongr
-      exact div_le_self (norm_nonneg _) hA
+    ‖B * A⁻¹ - F‖ ≤ ‖B - F‖ * ‖A⁻¹‖ + ‖F * A⁻¹ - F‖ := norm_mul_sub_le_right A⁻¹ B F F
+    _ = ‖B - F‖ * ‖A⁻¹‖ + ‖F‖ * ‖A⁻¹ - 1‖ := by rw [← mul_sub_one, norm_mul]
+    _ ≤ ‖B - F‖ + ‖F‖ * ‖A⁻¹ - 1‖ :=
+      add_le_add (mul_le_of_le_one_right (norm_nonneg _) hAinv) le_rfl
     _ ≤ Real.sinh L - L + L * (Real.cosh L - 1) := by
       exact add_le_add (norm_diracScatteringB_sub_integral_le hq hT hz)
         (mul_le_mul hF (hInv.trans (norm_diracScatteringA_sub_one_le hq hT hz))
@@ -81,16 +83,15 @@ theorem norm_sub_diracScattering_firstOrder_le_of_tendsto
     ‖R - ∫ s in Ioi (0 : ℝ), q s * exp (2 * I * (s * z))‖ ≤
       Real.sinh (∫ s in Ioi (0 : ℝ), ‖q s‖) - (∫ s in Ioi (0 : ℝ), ‖q s‖) +
         (∫ s in Ioi (0 : ℝ), ‖q s‖) * (Real.cosh (∫ s in Ioi (0 : ℝ), ‖q s‖) - 1) := by
+  have hq' : IntegrableOn q (Ioi 0) := hq.mono_set Ioi_subset_Ici_self
   have hi : IntegrableOn (fun s : ℝ ↦ q s * exp (2 * I * (s * z))) (Ioi 0) := by
-    have h := integrable_cexp_neg_mul_smul_of_re_le (s₀ := 0) (s := -(2 * I * z))
-      (μ := volume.restrict (Ioi 0)) (by simpa using (hq.mono_set Ioi_subset_Ici_self).integrable)
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun _ hs ↦ (mem_Ioi.1 hs).le) (by simpa using hz)
-    refine h.congr (.of_forall fun s ↦ ?_)
-    simp only [neg_neg]
-    ring_nf
+    refine hq'.norm.mono' (hq'.aestronglyMeasurable.mul
+      (by fun_prop : Continuous fun s : ℝ ↦ exp (2 * I * (s * z))).aestronglyMeasurable) ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+    exact norm_mul_le_of_norm_le_one_right
+      (norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (mem_Ioi.1 hs).le hz) _
   have hF := intervalIntegral_tendsto_integral_Ioi 0 hi tendsto_id
-  have hL := intervalIntegral_tendsto_integral_Ioi 0
-    ((hq.mono_set (Ioi_subset_Ici_self : Ioi (0 : ℝ) ⊆ Ici 0)).norm) tendsto_id
+  have hL := intervalIntegral_tendsto_integral_Ioi 0 hq'.norm tendsto_id
   have hC := (Real.continuous_sinh.continuousAt.tendsto.comp hL).sub hL |>.add
     (hL.mul ((Real.continuous_cosh.continuousAt.tendsto.comp hL).sub_const 1))
   refine le_of_tendsto_of_tendsto (hR.sub hF).norm hC ?_

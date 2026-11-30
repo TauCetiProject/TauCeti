@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # Fourier transforms of zero-extended half-line functions
 
-A half-line integral against the oscillation `exp (2 i s x)` is Mathlib's real Fourier transform
-of the zero extension of the integrand to `ℝ`, evaluated at frequency `-x / π`.
+The half-line integral of `f s * exp (2 i s x)` is Mathlib's real Fourier transform of the zero
+extension of `f` from `[0, ∞)` to `ℝ`, evaluated at frequency `-x / π`.
 -/
 
 public section
@@ -26,13 +25,12 @@ namespace TauCeti
 extension of `f` at frequency `-x / π`. -/
 theorem integral_Ioi_mul_exp_eq_fourier_indicator (f : ℝ → ℂ) (x : ℝ) :
     (∫ s in Ioi (0 : ℝ), f s * exp (2 * I * (s * x))) = 𝓕 ((Ici 0).indicator f) (-x / Real.pi) := by
-  rw [← integral_Ici_eq_integral_Ioi, Real.fourier_real_eq_integral_exp_smul,
-    ← integral_indicator measurableSet_Ici, ← indicator_smul]
-  congr 1 with s
-  congr 1 with s
-  rw [smul_eq_mul, mul_comm (f s)]
-  congr 2
-  push_cast
-  field_simp [Real.pi_ne_zero]
+  rw [Real.fourier_real_eq_integral_exp_smul, ← indicator_smul,
+    integral_indicator measurableSet_Ici, ← integral_Ici_eq_integral_Ioi]
+  refine setIntegral_congr_fun measurableSet_Ici fun s _ ↦ ?_
+  have hphase : ((-2 * Real.pi * s * (-x / Real.pi) : ℝ) : ℂ) * I = 2 * I * (s * x) := by
+    push_cast
+    field_simp [Real.pi_ne_zero]
+  rw [hphase, smul_eq_mul, mul_comm]
 
 end TauCeti
