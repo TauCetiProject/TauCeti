@@ -75,6 +75,14 @@ theorem complexifyLinearMap_oneTmulLinearMap (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ
     complexifyLinearMap D (oneTmulLinearMap I F r V s) = oneTmulLinearMap I G r' W (D s) := by
   simp [complexifyLinearMap_apply]
 
+/-- On a section included as an imaginary part, complexification evaluates to the imaginary
+inclusion of the original result. -/
+@[simp]
+theorem complexifyLinearMap_ITmulLinearMap (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯)
+    (s : Cₛ^r⟮I; F, V⟯) :
+    complexifyLinearMap D (ITmulLinearMap I F r V s) = ITmulLinearMap I G r' W (D s) := by
+  simp [complexifyLinearMap_apply]
+
 /-- The real part after the complexified operator is the original operator on the real part. -/
 @[simp]
 theorem realPartLinearMap_complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯)
