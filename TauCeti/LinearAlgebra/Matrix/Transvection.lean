@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.RingTheory.Localization.Integer
+import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
 # Rigidity of additive functions of nonsingular matrices
@@ -19,7 +19,9 @@ transvections. The proof clears denominators to apply Mathlib's diagonal-transve
 over the fraction field.
 
 The file also records the action `Matrix.toLin'_transvection_single` of a transvection on the
-standard basis vectors.
+standard basis vectors, and `Matrix.exists_map_diagonal_mul_transvection_mul_diagonal`, which
+writes a scalar multiple of a transvection over a field `K` with entry `x / t` as the image of a
+transvection over `A` with entry `x` between two diagonal matrices with nonzero entries.
 -/
 
 public section
@@ -38,26 +40,10 @@ theorem toLin'_transvection_single {n A : Type*} [Fintype n] [DecidableEq n] [Co
     simp [transvection, Matrix.single_apply, Matrix.one_apply, h, Pi.single_apply]
   all_goals grind
 
-/-- A diagonal matrix over a fraction ring `K` of `A` with nonzero entries has a multiple, by a
-nonzero divisor of `A`, that is the image of a diagonal matrix over `A` with nonzero entries. -/
-private lemma exists_map_diagonal_eq_smul_diagonal {A K ι : Type*} [CommSemiring A]
-    [CommSemiring K] [Algebra A K] [IsFractionRing A K] [Finite ι] [DecidableEq ι] {D : ι → K}
-    (hD : ∀ i, D i ≠ 0) :
-    ∃ s ∈ nonZeroDivisors A, ∃ d : ι → A, (∀ i, d i ≠ 0) ∧
-      (diagonal d).map (algebraMap A K) = algebraMap A K s • diagonal D := by
-  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors A) D
-  choose d hd using hb
-  have hd' : ∀ i, algebraMap A K (d i) = algebraMap A K b * D i := fun i ↦ by
-    rw [hd, Algebra.smul_def]
-  refine ⟨b, b.property, d, fun i h ↦ hD i ?_, ?_⟩
-  · rw [← (IsLocalization.map_units K b).mul_right_eq_zero, ← hd', h, map_zero]
-  · rw [diagonal_map (map_zero _), ← diagonal_smul]
-    exact congrArg diagonal (funext hd')
-
 /-- Up to the scalar `t`, the transvection over a field `K` with entry `x / t` is the image of a
 transvection over `A` with entry `x`, multiplied on both sides by diagonal matrices with nonzero
 entries. -/
-private lemma exists_map_diagonal_mul_transvection_mul_diagonal {A K ι : Type*} [CommRing A]
+theorem exists_map_diagonal_mul_transvection_mul_diagonal {A K ι : Type*} [CommRing A]
     [Field K] [Algebra A K] [Fintype ι] [DecidableEq ι] {i j : ι} (hij : i ≠ j) (x : A) {t : A}
     (ht : algebraMap A K t ≠ 0) :
     ∃ u v : ι → A, (∀ k, u k ≠ 0) ∧ (∀ k, v k ≠ 0) ∧
@@ -110,8 +96,11 @@ theorem eq_zero_of_map_mul_of_diagonal_of_transvection {G : Type*}
     rw [Matrix.map_mul, hM₁, hM₂, smul_mul_smul_comm, map_mul]
   have hgood_diag : ∀ D : ι → K, (∀ i, D i ≠ 0) → Good (diagonal D) := by
     intro D hD
-    obtain ⟨s, hs, d, hd, hdD⟩ := exists_map_diagonal_eq_smul_diagonal (A := A) hD
-    exact ⟨s, nonZeroDivisors.ne_zero hs, diagonal d, hdet d hd, hdD, hdiag d hd⟩
+    obtain ⟨⟨s, hs⟩, d, hd, hdD⟩ :=
+      TauCeti.IsLocalization.exists_diagonal_map_eq_smul_diagonal (nonZeroDivisors A) D
+    have hd' : ∀ i, d i ≠ 0 := fun i ↦ hd i (hD i)
+    exact ⟨s, nonZeroDivisors.ne_zero hs, diagonal d, hdet d hd', by rwa [algebraMap_smul],
+      hdiag d hd'⟩
   have hgood_transvec : ∀ (i j : ι), i ≠ j → ∀ c : K, Good (transvection i j c) := by
     intro i j hij c
     obtain ⟨x, t, ht, rfl⟩ := IsFractionRing.div_surjective (A := A) c
