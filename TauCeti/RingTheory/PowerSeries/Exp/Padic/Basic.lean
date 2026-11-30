@@ -99,12 +99,11 @@ theorem norm_coeff_exp_mul_pow_prime_pow (k : ℕ) :
   have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.out.one_lt
   rw [coeff_exp, one_div, map_inv₀, map_natCast, norm_inv,
     TauCeti.norm_natCast_eq_norm_padic (p := p),
-    Padic.norm_natCast_eq_zpow (Nat.factorial_ne_zero _), ← Real.rpow_intCast,
+    Padic.norm_natCast_eq_rpow (Nat.factorial_ne_zero _),
     ← Real.rpow_natCast, ← Real.rpow_mul hp0.le, ← Real.rpow_neg hp0.le,
     ← Real.rpow_add hp0]
   congr 1
-  push_cast [padicValRat.of_nat]
-  rw [Nat.padicValNat_def, TauCeti.cast_multiplicity_factorial_pow]
+  rw [Nat.cast_pow, Nat.padicValNat_def, TauCeti.cast_multiplicity_factorial_pow]
   field_simp
   ring
 

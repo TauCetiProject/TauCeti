@@ -491,6 +491,31 @@ theorem norm_diracScatteringA_sq_sub_norm_diracScatteringB_sq (hq : IntegrableOn
   rw [conj_ofReal, mul_conj, mul_conj, normSq_eq_norm_sq, normSq_eq_norm_sq] at h
   exact_mod_cast h
 
+/-- Each entry of the scattering matrix is absolutely continuous in the final time. -/
+theorem absolutelyContinuousOnInterval_diracScatteringMatrix_apply
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
+    (i j : Fin 2) :
+    AbsolutelyContinuousOnInterval (fun s ↦ diracScatteringMatrix q s z i j) 0 t := by
+  have hP := absolutelyContinuousOnInterval_propagator_left
+    (integrableOn_toEuclideanCLM_diracScatteringCoeff hq z) (⟨le_rfl, ht⟩ : (0 : ℝ) ∈ Icc 0 t)
+  simpa only [← toEuclideanCLM_diracScatteringMatrix, Function.comp_def,
+    euclideanEntryCLM_toEuclideanCLM] using
+      (euclideanEntryCLM ℂ i j).lipschitzWith.comp_absolutelyContinuousOnInterval hP
+
+/-- Each entry of the scattering matrix satisfies the scattering differential equation almost
+everywhere in the final time. -/
+theorem ae_hasDerivAt_diracScatteringMatrix_apply (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) :
+    ∀ᵐ s, s ∈ Ioo 0 t → ∀ i j : Fin 2,
+      HasDerivAt (fun r ↦ diracScatteringMatrix q r z i j)
+        ((diracScatteringCoeff q z s * diracScatteringMatrix q s z) i j) s := by
+  filter_upwards [ae_hasDerivAt_propagator_left
+    (integrableOn_toEuclideanCLM_diracScatteringCoeff hq z) (⟨le_rfl, ht⟩ : (0 : ℝ) ∈ Icc 0 t)]
+    with s hs hs' i j
+  rw [← toEuclideanCLM_diracScatteringMatrix, ← ContinuousLinearMap.mul_def, ← map_mul] at hs
+  simpa only [ContinuousLinearMap.coe_restrictScalars', Function.comp_def,
+    euclideanEntryCLM_toEuclideanCLM, ← toEuclideanCLM_diracScatteringMatrix] using
+      (((euclideanEntryCLM ℂ i j).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt s (hs hs'))
+
 /-- **The integral equation of the scattering matrix**, entrywise. If `q` is integrable between
 `0` and `t`, then `G_q(t, z) = 1 + ∫₀ᵗ P(s) G_q(s, z) ds` with `P` the scattering coefficient. -/
 theorem diracScatteringMatrix_apply_eq_add_integral (hq : IntegrableOn q (uIcc 0 t)) (z : ℂ)
