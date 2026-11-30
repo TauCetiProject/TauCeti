@@ -14,6 +14,8 @@ public import TauCeti.Analysis.Fourier.ArchimedeanSelfDual
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Transfer
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 
@@ -50,7 +52,8 @@ of the dual of `V` with `V` is used. The Euclidean coordinates are only an auxil
 With a single pairing the double transform is `f̂̂ (x) = f (-τ x)`, where `B (τ x) y = B y x`, since
 the transform for `B` at `z` is the transform for `B.flip` at `τ z`; for symmetric `B` this is
 `f (-x)` and for alternating `B` it is `f x`, for `f` integrable with integrable transform, at
-points where `f` is continuous.
+points where `f` is continuous. Such a `τ` exists for every nondegenerate `B`
+(`LinearMap.BilinForm.exists_transpose`).
 
 ## Main definitions
 
@@ -68,8 +71,6 @@ points where `f` is continuous.
   `f̂̂ (x) = f (-τ x)`, with the symmetric and alternating cases `..._of_isSymm`, `..._of_isAlt`.
 * `LinearMap.BilinForm.eq_selfDualMeasure`: a Haar measure satisfying inversion for one function
   `f` at one point `x` with `f (-x) ≠ 0` is the self-dual measure.
-* `VectorFourier.fourierIntegral_fourierIntegral_smul_measure`: rescaling the measures by `c`
-  multiplies the double transform by `c ^ 2`.
 * `LinearMap.BilinForm.selfDualMeasure_compLeft`: replacing `B` by `(x, y) ↦ B (A x) y` multiplies
   the self-dual measure by `|det A| ^ (1 / 2)`; `selfDualMeasure_smul`: replacing `B` by `a • B`
   multiplies it by `|a| ^ (dim V / 2)`.
@@ -105,96 +106,12 @@ open MeasureTheory Real FourierTransform
 open scoped ENNReal NNReal RealInnerProductSpace SchwartzMap
 open LinearMap (BilinForm)
 
-/-! ### Rescaling the measure and changing the pairing -/
-
-namespace VectorFourier
-
-section General
-
-variable {𝕜 : Type*} [CommRing 𝕜] {V W U : Type*} [AddCommGroup V] [Module 𝕜 V]
-  [MeasurableSpace V] [AddCommGroup W] [Module 𝕜 W] [AddCommGroup U] [Module 𝕜 U]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- Rescaling the measure by `c` rescales the transform by `c`. -/
-theorem fourierIntegral_smul_measure (e : AddChar 𝕜 Circle) (μ : Measure V)
-    (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (c : ℝ≥0) (f : V → E) :
-    fourierIntegral e ((c : ℝ≥0∞) • μ) L f = (c : ℂ) • fourierIntegral e μ L f := by
-  ext w
-  rw [Pi.smul_apply, fourierIntegral, integral_smul_measure, ENNReal.coe_toReal, fourierIntegral,
-    ← Complex.coe_smul]
-
-/-- **Rescaling the measures by `c` multiplies the double transform by `c ^ 2`.** -/
-theorem fourierIntegral_fourierIntegral_smul_measure [MeasurableSpace W] (e : AddChar 𝕜 Circle)
-    (μ : Measure V) (ν : Measure W) (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (L' : W →ₗ[𝕜] U →ₗ[𝕜] 𝕜)
-    (c : ℝ≥0) (f : V → E) :
-    fourierIntegral e ((c : ℝ≥0∞) • ν) L' (fourierIntegral e ((c : ℝ≥0∞) • μ) L f) =
-      ((c : ℂ) ^ 2) • fourierIntegral e ν L' (fourierIntegral e μ L f) := by
-  rw [fourierIntegral_smul_measure, fourierIntegral_smul_measure, fourierIntegral_const_smul,
-    smul_smul, sq]
-
-/-- For `c ≠ 0`, the transform for `c • μ` is integrable for `c • ν` exactly when the transform
-for `μ` is integrable for `ν`. -/
-theorem integrable_fourierIntegral_smul_measure_iff [MeasurableSpace W] (e : AddChar 𝕜 Circle)
-    (μ : Measure V) (ν : Measure W) (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) {c : ℝ≥0} (hc : c ≠ 0) (f : V → E) :
-    Integrable (fourierIntegral e ((c : ℝ≥0∞) • μ) L f) ((c : ℝ≥0∞) • ν) ↔
-      Integrable (fourierIntegral e μ L f) ν := by
-  rw [fourierIntegral_smul_measure, integrable_smul_measure (by simpa using hc) ENNReal.coe_ne_top,
-    integrable_smul_iff (by exact_mod_cast hc)]
-
-omit [MeasurableSpace V] in
-/-- The transposed pairing of `(x, y) ↦ L (A x) y` evaluates the transform for `L.flip` at
-`A z`. -/
-theorem fourierIntegral_flip_compLeft [MeasurableSpace W] (e : AddChar 𝕜 Circle) (ν : Measure W)
-    (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (A : U →ₗ[𝕜] V) (g : W → E) (z : U) :
-    fourierIntegral e ν (L ∘ₗ A).flip g z = fourierIntegral e ν L.flip g (A z) := by
-  simp [fourierIntegral]
-
-/-- If `L (τ x) y = L y x`, the transform for `L` at `z` is the transform for `L.flip` at
-`τ z`. -/
-theorem fourierIntegral_eq_fourierIntegral_flip (e : AddChar 𝕜 Circle) (μ : Measure V)
-    {L : V →ₗ[𝕜] V →ₗ[𝕜] 𝕜} {τ : V → V} (hτ : ∀ x y, L (τ x) y = L y x) (g : V → E) (z : V) :
-    fourierIntegral e μ L g z = fourierIntegral e μ L.flip g (τ z) := by
-  simp [fourierIntegral, hτ]
-
-end General
-
-variable {V W E : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] [AddCommGroup W] [Module ℝ W] [NormedAddCommGroup E]
-  [NormedSpace ℂ E]
-
-/-- **Changing the pairing.** For a linear automorphism `A` of a finite-dimensional real vector
-space and an additive Haar measure, the transform for the pairing `(x, y) ↦ L (A x) y` is
-`|det A|⁻¹` times the transform of `f ∘ A⁻¹` for `L`. -/
-theorem fourierIntegral_compLeft (e : AddChar ℝ Circle) (μ : Measure V) [μ.IsAddHaarMeasure]
-    (L : V →ₗ[ℝ] W →ₗ[ℝ] ℝ) (A : V ≃ₗ[ℝ] V) (f : V → E) :
-    fourierIntegral e μ (L ∘ₗ (A : V →ₗ[ℝ] V)) f =
-      |LinearMap.det (A : V →ₗ[ℝ] V)|⁻¹ • fourierIntegral e μ L (f ∘ A.symm) := by
-  ext w
-  have h := Measure.integral_comp_linearMap μ (fun x ↦ e (-L x w) • f (A.symm x))
-    (A : V →ₗ[ℝ] V)
-  simpa [fourierIntegral] using h
-
-end VectorFourier
-
 namespace LinearMap.BilinForm
 
 section Real
 
 variable {V E : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-/-- `B.compLeft A` is the composition `B ∘ₗ A` of linear maps. -/
-private theorem compLeft_eq_comp (B : BilinForm ℝ V) (A : V →ₗ[ℝ] V) : B.compLeft A = B ∘ₗ A := by
-  ext x y
-  simp [compLeft_apply]
-
-omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-/-- The transpose `B.flip` of a bilinear form is the transpose `LinearMap.flip B` of the
-underlying bilinear map. -/
-private theorem flip_eq_linearMap_flip (B : BilinForm ℝ V) : B.flip = LinearMap.flip B := by
-  ext x y
-  simp
 
 /-! ### An auxiliary Euclidean structure
 
@@ -279,9 +196,15 @@ private theorem fourierIntegral_fourierIntegral_referenceForm [CompleteSpace E] 
   have hgx : ContinuousAt g (-(e x)) := by
     refine ContinuousAt.comp ?_ e.symm.continuous.continuousAt
     simpa [map_neg] using hx
-  rw [referenceForm_flip, hF, fourierIntegral_referenceForm, ← he, Function.comp_assoc,
-    ContinuousLinearEquiv.self_comp_symm, Function.comp_id, ← neg_neg (e x),
-    ← fourierInv_eq_fourier_neg, hg.fourierInv_fourier_eq hg' hgx]
+  -- In coordinates, the double transform is `𝓕 (𝓕 g)`.
+  have hFF : VectorFourier.fourierIntegral 𝐞 (referenceMeasure V) (referenceForm V).flip
+      (𝓕 g ∘ e) x = 𝓕 (𝓕 g) (e x) := by
+    rw [referenceForm_flip, fourierIntegral_referenceForm, ← he, Function.comp_assoc,
+      ContinuousLinearEquiv.self_comp_symm, Function.comp_id]
+  -- Fourier inversion in coordinates.
+  have hinv : 𝓕 (𝓕 g) (e x) = g (-(e x)) := by
+    rw [← hg.fourierInv_fourier_eq hg' hgx, fourierInv_eq_fourier_neg, neg_neg]
+  rw [hF, hFF, hinv]
   simp [g]
 
 /-! ### The Gram operator and the self-dual measure -/
@@ -298,23 +221,18 @@ private theorem compLeft_gramOperator (B : BilinForm ℝ V) :
   ext x y
   simp [compLeft_apply, gramOperator]
 
-omit [MeasurableSpace V] [BorelSpace V] in
-/-- The Gram operator of a nondegenerate form is injective. -/
-private theorem gramOperator_injective {B : BilinForm ℝ V} (hB : B.Nondegenerate) :
-    Function.Injective B.gramOperator := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ hB.1 x fun y ↦ ?_
-  rw [← symmCompOfNondegenerate_left_apply B referenceForm_nondegenerate, ← gramOperator, hx,
-    map_zero, LinearMap.zero_apply]
-
-/-- The Gram operator of a nondegenerate form, as a linear automorphism. -/
+/-- The Gram operator of a nondegenerate form, as a linear automorphism: `B.toDual hB` followed by
+the inverse of the reference form's `toDual`. -/
 private def gramEquiv {B : BilinForm ℝ V} (hB : B.Nondegenerate) : V ≃ₗ[ℝ] V :=
-  LinearEquiv.ofInjectiveEndo _ (gramOperator_injective hB)
+  B.toDual hB ≪≫ₗ ((referenceForm V).toDual referenceForm_nondegenerate).symm
 
 omit [MeasurableSpace V] [BorelSpace V] in
 /-- The underlying linear map of `gramEquiv hB` is the Gram operator. -/
 private theorem coe_gramEquiv {B : BilinForm ℝ V} (hB : B.Nondegenerate) :
-    (gramEquiv hB : V →ₗ[ℝ] V) = B.gramOperator :=
-  LinearMap.ext fun x ↦ congrFun (LinearEquiv.coe_ofInjectiveEndo _ _) x
+    (gramEquiv hB : V →ₗ[ℝ] V) = B.gramOperator := by
+  ext x
+  refine sub_eq_zero.1 (referenceForm_nondegenerate.1 _ fun y ↦ ?_)
+  simp [gramEquiv, gramOperator, toDual_def]
 
 omit [MeasurableSpace V] [BorelSpace V] in
 /-- The Gram operator of a nondegenerate form has nonzero determinant. -/
@@ -381,10 +299,27 @@ private theorem fourierIntegral_fourierIntegral_compLeft [CompleteSpace E] (A : 
   have h1 : (s : ℂ) ^ 2 * ((d⁻¹ : ℝ) : ℂ) = 1 := by
     rw [sq, ← Complex.ofReal_mul, ← Complex.ofReal_mul, hsd, mul_inv_cancel₀ hd,
       Complex.ofReal_one]
-  rw [VectorFourier.fourierIntegral_fourierIntegral_smul_measure, hF, Pi.smul_apply,
-    flip_eq_linearMap_flip, VectorFourier.fourierIntegral_flip_compLeft, ← flip_eq_linearMap_flip,
-    VectorFourier.fourierIntegral_const_smul, Pi.smul_apply, hGdef, LinearEquiv.coe_coe,
-    fourierIntegral_fourierIntegral_referenceForm hg hG hgx, smul_smul, h1, one_smul]
+  -- Rescaling both measures by `s` multiplies the double transform by `s ^ 2`.
+  have hscale := VectorFourier.fourierIntegral_fourierIntegral_smul_measure 𝐞
+    (referenceMeasure V) (referenceMeasure V) (referenceForm V ∘ₗ (A : V →ₗ[ℝ] V))
+    (BilinForm.flip (referenceForm V ∘ₗ (A : V →ₗ[ℝ] V))) s f
+  -- Precomposing the pairing with `A` multiplies the inner transform by `|det A|⁻¹`.
+  have hdet : VectorFourier.fourierIntegral 𝐞 (referenceMeasure V)
+      (BilinForm.flip (referenceForm V ∘ₗ (A : V →ₗ[ℝ] V)))
+      (VectorFourier.fourierIntegral 𝐞 (referenceMeasure V)
+        (referenceForm V ∘ₗ (A : V →ₗ[ℝ] V)) f) =
+      ((d⁻¹ : ℝ) : ℂ) • VectorFourier.fourierIntegral 𝐞 (referenceMeasure V)
+        (BilinForm.flip (referenceForm V ∘ₗ (A : V →ₗ[ℝ] V))) G := by
+    rw [hF, VectorFourier.fourierIntegral_const_smul]
+  -- The outer transform for the precomposed pairing is the reference one at `A x`.
+  have hflip : VectorFourier.fourierIntegral 𝐞 (referenceMeasure V)
+      (BilinForm.flip (referenceForm V ∘ₗ (A : V →ₗ[ℝ] V))) G x =
+      VectorFourier.fourierIntegral 𝐞 (referenceMeasure V) (referenceForm V).flip G (A x) := by
+    rw [flip_eq_linearMap_flip, VectorFourier.fourierIntegral_flip_compLeft,
+      ← flip_eq_linearMap_flip, LinearEquiv.coe_coe]
+  rw [hscale, hdet]
+  simp only [Pi.smul_apply, smul_smul]
+  rw [h1, one_smul, hflip, hGdef, fourierIntegral_fourierIntegral_referenceForm hg hG hgx]
   simp
 
 /-- **Fourier inversion for the self-dual measure.** For a nondegenerate bilinear form `B` on a
@@ -435,17 +370,7 @@ theorem eq_selfDualMeasure [CompleteSpace E] {B : BilinForm ℝ V} (hB : B.Nonde
     exact (pow_eq_one_iff_of_nonneg c.coe_nonneg two_ne_zero).1 this
   rw [hμ, show c = 1 from NNReal.coe_eq_one.1 hc1, ENNReal.coe_one, one_smul]
 
-/-! ### The transposition `τ` -/
-
-omit [MeasurableSpace V] [BorelSpace V] in
-/-- For a nondegenerate `B` there is a linear automorphism `τ` with `B (τ x) y = B y x`. -/
-theorem exists_transpose {B : BilinForm ℝ V} (hB : B.Nondegenerate) :
-    ∃ τ : V ≃ₗ[ℝ] V, ∀ x y, B (τ x) y = B y x := by
-  have hτ : ∀ x y, B (B.flip.symmCompOfNondegenerate B hB x) y = B y x := fun x y ↦ by simp
-  have hinj : Function.Injective (B.flip.symmCompOfNondegenerate B hB) := by
-    refine (injective_iff_map_eq_zero _).2 fun x hx ↦ hB.2 x fun y ↦ ?_
-    rw [← hτ, hx, map_zero, LinearMap.zero_apply]
-  exact ⟨LinearEquiv.ofInjectiveEndo _ hinj, hτ⟩
+/-! ### A single pairing -/
 
 /-- **Fourier inversion with a single pairing**: `f̂̂ (x) = f (-τ x)` for the self-dual measure,
 where `B (τ x) y = B y x`, for `f` integrable with integrable transform and continuous at
@@ -577,7 +502,7 @@ theorem fourierTransformCLM_bijective [CompleteSpace E] {B : BilinForm ℝ V}
     (hB : B.Nondegenerate) : Function.Bijective (fourierTransformCLM (E := E) hB) := by
   obtain ⟨τ, hτ⟩ := exists_transpose hB
   let ρ : V ≃L[ℝ] V := (τ.trans (LinearEquiv.neg ℝ)).toContinuousLinearEquiv
-  have hρ : ∀ x, ρ x = -τ x := fun x ↦ rfl
+  have hρ : ∀ x, ρ x = -τ x := fun x ↦ by simp [ρ]
   have h2 : ∀ f : 𝓢(V, E), fourierTransformCLM hB (fourierTransformCLM hB f) =
       SchwartzMap.compCLMOfContinuousLinearEquiv ℂ ρ f := fun f ↦ by
     ext x
@@ -646,12 +571,21 @@ theorem fourierIntegral_complexTraceChar_eq (B : BilinForm ℂ V) (μ : Measure 
   simp only [VectorFourier.fourierIntegral, TauCeti.complexTraceChar_apply,
     LinearMap.compBilinForm_apply_apply, Algebra.trace_complex_apply, Complex.neg_re, mul_neg]
 
+omit [FiniteDimensional ℂ V] [BorelSpace V] in
+/-- The transform for `ψ_ℂ` and `B.flip` is the transform for `𝐞` and the transpose of the real
+form `Tr_{ℂ/ℝ} ∘ B`. -/
+private theorem fourierIntegral_complexTraceChar_flip_eq (B : BilinForm ℂ V) (μ : Measure V)
+    (f : V → E) :
+    VectorFourier.fourierIntegral TauCeti.complexTraceChar μ B.flip f =
+      VectorFourier.fourierIntegral 𝐞 μ ((Algebra.trace ℝ ℂ).compBilinForm B).flip f := by
+  simp only [fourierIntegral_complexTraceChar_eq, flip_eq_linearMap_flip,
+    LinearMap.flip_compBilinForm]
+
 omit [FiniteDimensional ℂ V] [MeasurableSpace V] [BorelSpace V] in
-/-- The real form `Tr_{ℂ/ℝ} ∘ B.flip` is the transpose of `Tr_{ℂ/ℝ} ∘ B`. -/
-private theorem compBilinForm_trace_flip (B : BilinForm ℂ V) :
-    (Algebra.trace ℝ ℂ).compBilinForm B.flip = ((Algebra.trace ℝ ℂ).compBilinForm B).flip := by
-  ext
-  simp
+/-- The real form `Tr_{ℂ/ℝ} ∘ B` of a nondegenerate complex form is nondegenerate. -/
+private theorem Nondegenerate.trace_compBilinForm {B : BilinForm ℂ V} (hB : B.Nondegenerate) :
+    ((Algebra.trace ℝ ℂ).compBilinForm B).Nondegenerate :=
+  (LinearMap.nondegenerate_compBilinForm_iff (Algebra.trace_ne_zero ℝ ℂ)).2 hB
 
 /-- **Fourier inversion for the complex self-dual measure**: for a nondegenerate complex bilinear
 form `B`, `f` integrable with integrable transform `f̂ (y) = ∫ ψ_ℂ (-B x y) f x dx`, the transform
@@ -666,11 +600,9 @@ theorem fourierIntegral_fourierIntegral_complexSelfDualMeasure [CompleteSpace E]
     VectorFourier.fourierIntegral TauCeti.complexTraceChar B.complexSelfDualMeasure B.flip
       (VectorFourier.fourierIntegral TauCeti.complexTraceChar B.complexSelfDualMeasure B f) x =
       f (-x) := by
-  have hB' := (LinearMap.nondegenerate_compBilinForm_iff (Algebra.trace_ne_zero ℝ ℂ)).2 hB
   rw [fourierIntegral_complexTraceChar_eq] at hf'
-  rw [fourierIntegral_complexTraceChar_eq, fourierIntegral_complexTraceChar_eq,
-    compBilinForm_trace_flip]
-  exact fourierIntegral_fourierIntegral_selfDualMeasure hB' hf hf' hx
+  rw [fourierIntegral_complexTraceChar_flip_eq, fourierIntegral_complexTraceChar_eq]
+  exact fourierIntegral_fourierIntegral_selfDualMeasure hB.trace_compBilinForm hf hf' hx
 
 /-- **Fourier inversion with a single complex pairing**: `f̂̂ (x) = f (-τ x)` for the complex
 self-dual measure and `ψ_ℂ`, where `B (τ x) y = B y x`, for `f` integrable with integrable
@@ -685,11 +617,8 @@ theorem fourierIntegral_fourierIntegral_complexSelfDualMeasure_of_transpose [Com
     VectorFourier.fourierIntegral TauCeti.complexTraceChar B.complexSelfDualMeasure B
       (VectorFourier.fourierIntegral TauCeti.complexTraceChar B.complexSelfDualMeasure B f) x =
       f (-τ x) := by
-  have hB' := (LinearMap.nondegenerate_compBilinForm_iff (Algebra.trace_ne_zero ℝ ℂ)).2 hB
-  rw [fourierIntegral_complexTraceChar_eq] at hf'
-  rw [fourierIntegral_complexTraceChar_eq, fourierIntegral_complexTraceChar_eq]
-  exact fourierIntegral_fourierIntegral_selfDualMeasure_of_transpose hB'
-    (fun x y ↦ by simp [hτ]) hf hf' hx
+  rw [VectorFourier.fourierIntegral_eq_fourierIntegral_flip _ _ hτ, ← flip_eq_linearMap_flip]
+  exact fourierIntegral_fourierIntegral_complexSelfDualMeasure hB hf hf' hx
 
 /-- For a symmetric nondegenerate complex `B`, `f̂̂ (x) = f (-x)` for the complex self-dual
 measure and `ψ_ℂ`, for `f` integrable with integrable transform, at points `x` where `f` is
@@ -733,16 +662,9 @@ theorem eq_complexSelfDualMeasure [CompleteSpace E] {B : BilinForm ℂ V}
     (h : VectorFourier.fourierIntegral TauCeti.complexTraceChar μ B.flip
       (VectorFourier.fourierIntegral TauCeti.complexTraceChar μ B f) x = f (-x)) :
     μ = B.complexSelfDualMeasure := by
-  rw [fourierIntegral_complexTraceChar_eq, fourierIntegral_complexTraceChar_eq,
-    compBilinForm_trace_flip] at h
+  rw [fourierIntegral_complexTraceChar_flip_eq, fourierIntegral_complexTraceChar_eq] at h
   rw [fourierIntegral_complexTraceChar_eq] at hf'
-  have hB' := (LinearMap.nondegenerate_compBilinForm_iff (Algebra.trace_ne_zero ℝ ℂ)).2 hB
-  exact eq_selfDualMeasure hB' μ hf hf' hx hfx h
-
-/-- The square root of `‖|z| ^ 2‖₊` is `‖z‖₊`. -/
-private theorem sqrt_nnnorm_normSq (z : ℂ) : NNReal.sqrt ‖Complex.normSq z‖₊ = ‖z‖₊ := by
-  ext
-  simp [Complex.normSq_eq_norm_sq]
+  exact eq_selfDualMeasure hB.trace_compBilinForm μ hf hf' hx hfx h
 
 omit [BorelSpace V] in
 /-- **Changing a complex pairing by `A`**: the complex self-dual measure of `(x, y) ↦ B (A x) y`
@@ -755,8 +677,11 @@ theorem complexSelfDualMeasure_compLeft (B : BilinForm ℂ V) (A : V →ₗ[ℂ]
       ((Algebra.trace ℝ ℂ).compBilinForm B).compLeft (A.restrictScalars ℝ) := by
     ext
     simp [compLeft_apply]
+  have hsqrt : NNReal.sqrt ‖Complex.normSq (LinearMap.det A)‖₊ = ‖LinearMap.det A‖₊ := by
+    ext
+    simp [Complex.normSq_eq_norm_sq]
   rw [complexSelfDualMeasure, h, selfDualMeasure_compLeft, LinearMap.det_restrictScalars,
-    Algebra.norm_complex_apply, sqrt_nnnorm_normSq, complexSelfDualMeasure]
+    Algebra.norm_complex_apply, hsqrt, complexSelfDualMeasure]
 
 omit [BorelSpace V] in
 /-- **Rescaling a complex pairing by `a`** rescales the complex self-dual measure by
@@ -780,7 +705,7 @@ theorem complexSelfDualMeasure_mul :
   have hg : ⇑g = fun z : ℂ ↦ Complex.exp (-(2 * π) * ‖z‖ ^ 2) := by
     rw [SchwartzMap.coe_gaussian]
     push_cast
-    rfl
+    ring_nf
   have hF : VectorFourier.fourierIntegral TauCeti.complexTraceChar ((2 : ℝ≥0∞) • volume)
       (LinearMap.mul ℂ ℂ) g = g := by
     rw [hg]
