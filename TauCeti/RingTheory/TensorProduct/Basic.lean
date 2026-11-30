@@ -91,6 +91,13 @@ theorem natCast_mul_tmul_natCast_inv {R A B : Type*} [CommSemiring R] [Semiring 
     (k : A ⊗[R] B) * (a ⊗ₜ[R] (k : B)⁻¹) = a ⊗ₜ[R] (1 : B) := by
   rw [natCast_mul_tmul, mul_inv_cancel₀ hk]
 
+/-- Multiplying a pure tensor `a ⊗ₜ[R] (n ! : B)⁻¹` by `n !` yields `a ⊗ₜ[R] 1` in any
+characteristic-zero division semiring `B`. -/
+theorem factorial_mul_tmul_factorial_inv {R A B : Type*} [CommSemiring R] [Semiring A]
+    [DivisionSemiring B] [CharZero B] [Algebra R A] [Algebra R B] (a : A) (n : ℕ) :
+    (n.factorial : A ⊗[R] B) * (a ⊗ₜ[R] (n.factorial : B)⁻¹) = a ⊗ₜ[R] (1 : B) :=
+  natCast_mul_tmul_natCast_inv (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) a
+
 end Algebra.TensorProduct
 
 namespace TauCeti

@@ -161,8 +161,7 @@ theorem linearIndependent_mul_dpowGen [Module.IsTorsionFree ℤ B]
     simp only [Finset.sum_ite_eq', hi, ↓reduceIte, map_zero, zero_mul] at hcoord
     have hcancel : (g i ⊗ₜ[ℤ] (i.snd ! : ℚ)⁻¹) * (i.snd ! : B ⊗[ℤ] ℚ) = g i ⊗ₜ[ℤ] (1 : ℚ) := by
       rw [mul_comm]
-      exact Algebra.TensorProduct.natCast_mul_tmul_natCast_inv (R := ℤ) (B := ℚ)
-        (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero i.snd)) (g i)
+      exact Algebra.TensorProduct.factorial_mul_tmul_factorial_inv (R := ℤ) (B := ℚ) (g i) i.snd
     simpa [Algebra.TensorProduct.includeLeft_apply, hcancel] using hcoord
   refine LinearIndependent.of_comp ((rationalPDPreEnvelope T {z}).val.restrictScalars B).toLinearMap
     ?_

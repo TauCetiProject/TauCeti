@@ -116,13 +116,13 @@ theorem val_dpowGen {x : T} (hx : x ∈ J) (n : ℕ) :
 /-- `dpowGen hx 0 = 1`. -/
 @[simp]
 theorem dpowGen_zero {x : T} (hx : x ∈ J) : dpowGen hx 0 = 1 :=
-  Subtype.ext (by simp [dpowGen, Algebra.TensorProduct.one_def])
+  Subtype.ext (by simp [Algebra.TensorProduct.one_def])
 
 /-- `dpowGen hx 1 = algebraMap T _ x`. -/
 @[simp]
 theorem dpowGen_one {x : T} (hx : x ∈ J) :
     dpowGen hx 1 = algebraMap T (rationalPDPreEnvelope T J) x :=
-  Subtype.ext (by simp [dpowGen, Algebra.TensorProduct.algebraMap_apply])
+  Subtype.ext (by simp [Algebra.TensorProduct.algebraMap_apply])
 
 /-- Multiplying `dpowGen hx n` by `n !` recovers `(algebraMap T _ x) ^ n`. -/
 theorem factorial_mul_dpowGen {x : T} (hx : x ∈ J) (n : ℕ) :
@@ -130,8 +130,7 @@ theorem factorial_mul_dpowGen {x : T} (hx : x ∈ J) (n : ℕ) :
       algebraMap T (rationalPDPreEnvelope T J) x ^ n :=
   Subtype.ext (by
     simpa [Algebra.TensorProduct.algebraMap_apply] using
-      Algebra.TensorProduct.natCast_mul_tmul_natCast_inv (R := ℤ) (B := ℚ)
-        (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) (x ^ n))
+      Algebra.TensorProduct.factorial_mul_tmul_factorial_inv (R := ℤ) (B := ℚ) (x ^ n) n)
 
 /-- The divided-power multiplication law:
 `dpowGen hx n * dpowGen hx m = (n + m).choose n * dpowGen hx (n + m)`. -/
@@ -142,7 +141,7 @@ theorem mul_dpowGen {x : T} (hx : x ∈ J) (n m : ℕ) :
   have hq : (n ! : ℚ)⁻¹ * (m ! : ℚ)⁻¹ = ((n + m).choose n : ℚ) * ((n + m) ! : ℚ)⁻¹ := by
     rw [Nat.cast_add_choose]
     field_simp [Nat.factorial_ne_zero]
-  simpa [dpowGen, Algebra.TensorProduct.tmul_mul_tmul, pow_add, hq] using
+  simpa [Algebra.TensorProduct.tmul_mul_tmul, pow_add, hq] using
     (Algebra.TensorProduct.natCast_mul_tmul (R := ℤ) ((n + m).choose n) (x ^ (n + m))
       ((n + m) ! : ℚ)⁻¹).symm
 
@@ -230,8 +229,7 @@ theorem AlgHom.map_mem_includeLeft_range_of_mem_rationalPDPreEnvelope
             (Algebra.TensorProduct.includeLeft (R := ℤ) (S := ℤ) (A := B) (B := ℚ)) n !,
           Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
       simpa [mapQ, inclB, hc, hnat] using
-        (Algebra.TensorProduct.natCast_mul_tmul_natCast_inv (R := ℤ) (B := ℚ)
-          (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) c).symm
+        (Algebra.TensorProduct.factorial_mul_tmul_factorial_inv (R := ℤ) (B := ℚ) c n).symm
   exact hle hy
 
 private lemma toIntAlgHom_mem_factorialDvdPowIdeal {S T B : Type*} [CommSemiring S] [CommRing T]
@@ -338,11 +336,8 @@ the unique element of `B` whose `n !`-multiple is `h x ^ n`. -/
 theorem AlgHom.nsmul_liftRationalPDPreEnvelope_dpowGen (h : T →ₐ[S] B)
     (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) {x : T} (hx : x ∈ J) (n : ℕ) :
     n ! • h.liftRationalPDPreEnvelope hJ (dpowGen hx n) = h x ^ n := by
-  apply includeLeftInt_injective B
-  rw [map_nsmul, h.includeLeft_liftRationalPDPreEnvelope hJ, nsmul_eq_mul]
-  simpa [val_dpowGen, Algebra.TensorProduct.includeLeft_apply] using
-    Algebra.TensorProduct.natCast_mul_tmul_natCast_inv (R := ℤ) (B := ℚ)
-      (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) (h x ^ n)
+  rw [← map_nsmul, nsmul_eq_mul, factorial_mul_dpowGen, map_pow,
+    h.liftRationalPDPreEnvelope_algebraMap]
 
 /-- Any `S`-algebra lift of `h` to `rationalPDPreEnvelope T J` equals
 `AlgHom.liftRationalPDPreEnvelope`. -/
