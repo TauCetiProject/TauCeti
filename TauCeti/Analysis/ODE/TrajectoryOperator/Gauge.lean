@@ -262,6 +262,34 @@ private theorem memLp_deriv_of_comp_eq_id (hΦ : ContDiffOn ℝ 1 Φ Omega)
   memLp_top_deriv_of_comp_eq_id Omega.isOpen (hΦ.differentiableOn one_ne_zero)
     ((Lp.memLp Φ'L).ae_eq hΦ'L) ((Lp.memLp ΨL).ae_eq hΨL) hΨΦ (comp_eq_id_of_comp_eq_id hΨΦ)
 
+/-- Multiplication by the pointwise inverse `Ψ` of `Φ`, which is `C¹` with an essentially bounded
+derivative. -/
+private def gaugeInvL (hΦ : ContDiffOn ℝ 1 Φ Omega) (hΦ'L : Φ'L =ᵐ[mu.restrict Omega] deriv Φ)
+    (hΨL : ΨL =ᵐ[mu.restrict Omega] Ψ)
+    (hΨΦ : ∀ s ∈ (Omega : Set ℝ), Ψ s ∘L Φ s = ContinuousLinearMap.id ℝ F) :
+    WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega))) →L[ℝ]
+      WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega))) :=
+  gaugeL (contDiffOn_of_comp_eq_id hΦ hΨΦ (comp_eq_id_of_comp_eq_id hΨΦ)) hΨL
+    (memLp_deriv_of_comp_eq_id hΦ hΦ'L hΨL hΨΦ).coeFn_toLp
+
+/-- Multiplication by `Ψ` undoes multiplication by `Φ`. -/
+private theorem gaugeInvL_gaugeL (hΦ : ContDiffOn ℝ 1 Φ Omega) (hΦL : ΦL =ᵐ[mu.restrict Omega] Φ)
+    (hΦ'L : Φ'L =ᵐ[mu.restrict Omega] deriv Φ) (hΨL : ΨL =ᵐ[mu.restrict Omega] Ψ)
+    (hΨΦ : ∀ s ∈ (Omega : Set ℝ), Ψ s ∘L Φ s = ContinuousLinearMap.id ℝ F)
+    (u : WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega)))) :
+    gaugeInvL hΦ hΦ'L hΨL hΨΦ (gaugeL hΦ hΦL hΦ'L u) = u := by
+  unfold gaugeInvL
+  exact gaugeL_gaugeL_of_comp_eq_id hΦ hΦL hΦ'L _ hΨL _ hΨΦ u
+
+/-- Multiplication by `Φ` undoes multiplication by `Ψ`. -/
+private theorem gaugeL_gaugeInvL (hΦ : ContDiffOn ℝ 1 Φ Omega) (hΦL : ΦL =ᵐ[mu.restrict Omega] Φ)
+    (hΦ'L : Φ'L =ᵐ[mu.restrict Omega] deriv Φ) (hΨL : ΨL =ᵐ[mu.restrict Omega] Ψ)
+    (hΨΦ : ∀ s ∈ (Omega : Set ℝ), Ψ s ∘L Φ s = ContinuousLinearMap.id ℝ F)
+    (u : WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega)))) :
+    gaugeL hΦ hΦL hΦ'L (gaugeInvL hΦ hΦ'L hΨL hΨΦ u) = u := by
+  unfold gaugeInvL
+  exact gaugeL_gaugeL_of_comp_eq_id _ hΨL _ hΦ hΦL hΦ'L (comp_eq_id_of_comp_eq_id hΨΦ) u
+
 /-- **Multiplication by an invertible `C¹` path of operators** as a continuous linear
 automorphism of the weak-derivative graph over `Lᵖ`, with inverse the multiplication by the
 pointwise inverse `Ψ`. Here `Ψ` is a left inverse of `Φ` at every point of `Omega`, with `L∞`
@@ -272,16 +300,9 @@ def gaugeEquiv (hΦ : ContDiffOn ℝ 1 Φ Omega) (hΦL : ΦL =ᵐ[mu.restrict Om
     (hΨΦ : ∀ s ∈ (Omega : Set ℝ), Ψ s ∘L Φ s = ContinuousLinearMap.id ℝ F) :
     WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega))) ≃L[ℝ]
       WeakDerivStep mu Omega p (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega))) :=
-  ContinuousLinearEquiv.ofContinuousLinearMap (gaugeL hΦ hΦL hΦ'L)
-    (gaugeL (contDiffOn_of_comp_eq_id hΦ hΨΦ (comp_eq_id_of_comp_eq_id hΨΦ)) hΨL
-      (memLp_deriv_of_comp_eq_id hΦ hΦ'L hΨL hΨΦ).coeFn_toLp)
-    (ContinuousLinearMap.ext (gaugeL_gaugeL_of_comp_eq_id
-      (contDiffOn_of_comp_eq_id hΦ hΨΦ (comp_eq_id_of_comp_eq_id hΨΦ)) hΨL
-      (memLp_deriv_of_comp_eq_id hΦ hΦ'L hΨL hΨΦ).coeFn_toLp hΦ hΦL hΦ'L
-      (comp_eq_id_of_comp_eq_id hΨΦ)))
-    (ContinuousLinearMap.ext (gaugeL_gaugeL_of_comp_eq_id hΦ hΦL hΦ'L
-      (contDiffOn_of_comp_eq_id hΦ hΨΦ (comp_eq_id_of_comp_eq_id hΨΦ)) hΨL
-      (memLp_deriv_of_comp_eq_id hΦ hΦ'L hΨL hΨΦ).coeFn_toLp hΨΦ))
+  ContinuousLinearEquiv.ofContinuousLinearMap (gaugeL hΦ hΦL hΦ'L) (gaugeInvL hΦ hΦ'L hΨL hΨΦ)
+    (ContinuousLinearMap.ext (gaugeL_gaugeInvL hΦ hΦL hΦ'L hΨL hΨΦ))
+    (ContinuousLinearMap.ext (gaugeInvL_gaugeL hΦ hΦL hΦ'L hΨL hΨΦ))
 
 /-- The automorphism `gaugeEquiv` is multiplication by `Φ`. -/
 @[simp]
@@ -306,8 +327,7 @@ theorem prev_gaugeEquiv_symm_apply (hΦ : ContDiffOn ℝ 1 Φ Omega)
         (prev (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict Omega))) u) := by
   rw [gaugeEquiv, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
     ContinuousLinearEquiv.coe_ofContinuousLinearMap]
-  exact prev_gaugeL (contDiffOn_of_comp_eq_id hΦ hΨΦ (comp_eq_id_of_comp_eq_id hΨΦ)) hΨL
-    (memLp_deriv_of_comp_eq_id hΦ hΦ'L hΨL hΨΦ).coeFn_toLp u
+  exact prev_gaugeL _ hΨL _ u
 
 section Invertible
 

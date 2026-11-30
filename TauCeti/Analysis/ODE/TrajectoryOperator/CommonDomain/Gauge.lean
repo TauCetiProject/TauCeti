@@ -281,7 +281,7 @@ private theorem memLp_deriv_of_comp_eq_id (hU : ContDiffOn ℝ 1 U Omega)
     ((Lp.memLp U'L).ae_eq hU'L) ((Lp.memLp ΨL).ae_eq hΨL) hΨU hUΨ
 
 /-- Multiplication by `W` undoes multiplication by `V` on the graph spaces where `W V = 1`. -/
-private theorem domainGaugeL_domainGaugeL_of_comp_eq_id {U₂ : ℝ → K →L[ℝ] H}
+theorem domainGaugeL_domainGaugeL_of_comp_eq_id {U₂ : ℝ → K →L[ℝ] H}
     {U₂L U₂'L : Lp (K →L[ℝ] H) ∞ (mu.restrict Omega)} (hU : ContDiffOn ℝ 1 U Omega)
     (hUL : UL =ᵐ[mu.restrict Omega] U) (hU'L : U'L =ᵐ[mu.restrict Omega] deriv U)
     (hUV : ∀ᵐ s ∂mu.restrict Omega, ι' ∘L VL s = U s ∘L ι) (hU₂ : ContDiffOn ℝ 1 U₂ Omega)
@@ -302,6 +302,29 @@ variable (hU : ContDiffOn ℝ 1 U Omega) (hUL : UL =ᵐ[mu.restrict Omega] U)
   (hWV : ∀ᵐ s ∂mu.restrict Omega, WL s ∘L VL s = ContinuousLinearMap.id ℝ D)
   (hVW : ∀ᵐ s ∂mu.restrict Omega, VL s ∘L WL s = ContinuousLinearMap.id ℝ D')
 
+/-- Multiplication by the pointwise inverse `W` of `V`, with `ι ∘ W = Ψ ∘ ι'` for the pointwise
+inverse `Ψ` of `U`, which is `C¹` with an essentially bounded derivative. -/
+private def domainGaugeInvL :
+    WeakDerivStep mu Omega p (ι'.compLpL p (mu.restrict Omega)) →L[ℝ]
+      WeakDerivStep mu Omega p (ι.compLpL p (mu.restrict Omega)) :=
+  domainGaugeL (contDiffOn_of_comp_eq_id hU hΨU hUΨ) hΨL
+    (memLp_deriv_of_comp_eq_id hU hU'L hΨL hΨU hUΨ).coeFn_toLp (ae_comp_inv_eq hUV hΨU hVW)
+
+include hWV in
+/-- Multiplication by `W` undoes multiplication by `V`. -/
+private theorem domainGaugeInvL_domainGaugeL
+    (u : WeakDerivStep mu Omega p (ι.compLpL p (mu.restrict Omega))) :
+    domainGaugeInvL hU hU'L hUV hΨL hΨU hUΨ hVW (domainGaugeL hU hUL hU'L hUV u) = u := by
+  unfold domainGaugeInvL
+  exact domainGaugeL_domainGaugeL_of_comp_eq_id hU hUL hU'L hUV _ hΨL _ _ hWV u
+
+/-- Multiplication by `V` undoes multiplication by `W`. -/
+private theorem domainGaugeL_domainGaugeInvL
+    (w : WeakDerivStep mu Omega p (ι'.compLpL p (mu.restrict Omega))) :
+    domainGaugeL hU hUL hU'L hUV (domainGaugeInvL hU hU'L hUV hΨL hΨU hUΨ hVW w) = w := by
+  unfold domainGaugeInvL
+  exact domainGaugeL_domainGaugeL_of_comp_eq_id _ hΨL _ _ hU hUL hU'L hUV hVW w
+
 /-- **Multiplication by an invertible change of trivialization** as an isomorphism from the graph
 space over `ι` to the graph space over `ι'`, with inverse the multiplication by the pointwise
 inverse `W` of `V`. Here `U` has the pointwise two-sided inverse `Ψ` on `Omega`, with `L∞` class
@@ -312,16 +335,9 @@ def domainGaugeEquiv :
     WeakDerivStep mu Omega p (ι.compLpL p (mu.restrict Omega)) ≃L[ℝ]
       WeakDerivStep mu Omega p (ι'.compLpL p (mu.restrict Omega)) :=
   ContinuousLinearEquiv.ofContinuousLinearMap (domainGaugeL hU hUL hU'L hUV)
-    (domainGaugeL (contDiffOn_of_comp_eq_id hU hΨU hUΨ) hΨL
-      (memLp_deriv_of_comp_eq_id hU hU'L hΨL hΨU hUΨ).coeFn_toLp (ae_comp_inv_eq hUV hΨU hVW))
-    (ContinuousLinearMap.ext (domainGaugeL_domainGaugeL_of_comp_eq_id
-      (contDiffOn_of_comp_eq_id hU hΨU hUΨ) hΨL
-      (memLp_deriv_of_comp_eq_id hU hU'L hΨL hΨU hUΨ).coeFn_toLp (ae_comp_inv_eq hUV hΨU hVW)
-      hU hUL hU'L hUV hVW))
-    (ContinuousLinearMap.ext (domainGaugeL_domainGaugeL_of_comp_eq_id hU hUL hU'L hUV
-      (contDiffOn_of_comp_eq_id hU hΨU hUΨ) hΨL
-      (memLp_deriv_of_comp_eq_id hU hU'L hΨL hΨU hUΨ).coeFn_toLp (ae_comp_inv_eq hUV hΨU hVW)
-      hWV))
+    (domainGaugeInvL hU hU'L hUV hΨL hΨU hUΨ hVW)
+    (ContinuousLinearMap.ext (domainGaugeL_domainGaugeInvL hU hUL hU'L hUV hΨL hΨU hUΨ hVW))
+    (ContinuousLinearMap.ext (domainGaugeInvL_domainGaugeL hU hUL hU'L hUV hΨL hΨU hUΨ hWV hVW))
 
 /-- The isomorphism `domainGaugeEquiv` is multiplication by `V`. -/
 @[simp]
@@ -340,7 +356,7 @@ theorem prev_domainGaugeEquiv_symm_apply
       (ContinuousLinearMap.id ℝ (D' →L[ℝ] D)).holder p WL (prev _ w) := by
   rw [domainGaugeEquiv, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
     ContinuousLinearEquiv.coe_ofContinuousLinearMap]
-  exact prev_domainGaugeL _ _ _ _ w
+  exact prev_domainGaugeL _ hΨL _ _ w
 
 variable {A : Lp (D →L[ℝ] H) ∞ (mu.restrict Omega)} {B : Lp (D' →L[ℝ] K) ∞ (mu.restrict Omega)}
   (hAB : ∀ᵐ s ∂mu.restrict Omega, B s ∘L VL s + deriv U s ∘L ι = U s ∘L A s)

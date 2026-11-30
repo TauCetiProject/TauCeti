@@ -59,8 +59,8 @@ fundamental-theorem results to curves.
   `φ (∫ r in s..c, k r)`.
 * `AbsolutelyContinuousOnInterval.exists_forall_clm_apply_eq_add_intervalIntegral`: the
   fundamental theorem of calculus for `Φ v`, with `v` absolutely continuous and `Φ` a `C¹` path of
-  operators between arbitrary real normed spaces: `Φ v` is a constant plus the primitive of
-  `Φ' v + Φ v'`.
+  operators from a real normed space to a real Banach space: `Φ v` is a constant plus the
+  primitive of `Φ' v + Φ v'`.
 * `IntervalIntegrable.integral_mul_pow_integral`: for a real `g` with primitive `G` based at `c`,
   `∫ s in c..d, g s * G s ^ k = G d ^ (k + 1) / (k + 1)`;
   `IntervalIntegrable.abs_integral_mul_abs_pow_integral` is its form with `|G|` for nonnegative `g`.

@@ -38,8 +38,8 @@ on `[a, b]`, which is absolutely continuous with derivative `u'` almost everywhe
 continuous, as the image of the absolutely continuous pair `(Φ, v)` under the smooth evaluation
 map (`AbsolutelyContinuousOnInterval.clm_apply`), and has the derivative `g = Φ' v + Φ u'` almost
 everywhere. So `w` is a constant plus the primitive of `g`
-(`AbsolutelyContinuousOnInterval.exists_forall_clm_apply_eq_add_intervalIntegral`, which holds in
-every normed space), and `Φ u` is almost everywhere a constant plus the primitive of `g`, which has
+(`AbsolutelyContinuousOnInterval.exists_forall_clm_apply_eq_add_intervalIntegral`, for complete
+`G`), and `Φ u` is almost everywhere a constant plus the primitive of `g`, which has
 the weak derivative `g` (`TauCeti.hasWeakLineDerivOn_intervalIntegral_left`).
 
 ## References
