@@ -541,41 +541,9 @@ end TauCeti.SymplecticForm
 
 /-! ### Changing the map over the core -/
 
-namespace TauCeti.Floer
-
-open ThricePuncturedSphere
-
-/-- If a map vanishes on `S` beyond the height `R₀` of every end, it vanishes with its derivative
-at every point of `S` beyond the height `R₀` of some end. -/
-theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {d : ℝ × ℝ → E} {R₀ : ℝ}
-    (hd₀ : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R₀ ≤ (positiveEndCoord q z).1 → d z = 0)
-    {q : Puncture} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
-    (hR : R₀ < (positiveEndCoord q z).1) :
-    d z = 0 ∧ fderiv ℝ d z = 0 := by
-  have hc := continuousAt_fst_positiveEndCoord q
-    (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
-  have hev : d =ᶠ[𝓝 z] 0 := by
-    filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz, hc.eventually (lt_mem_nhds hR)]
-      with w hw hwR
-    exact hd₀ q w hw hwR.le
-  exact ⟨hev.eq_of_nhds, by rw [hev.fderiv_eq]; simp⟩
-
-end TauCeti.Floer
-
 namespace TauCeti.SymplecticForm
 
 open Floer ConformalSobolev
-
-/-- For a `C^n` family `D` of linear maps into `V`, such as the derivatives of a `C^{n+1}` map, and
-a fixed vector `v`, the linear functions `ω(D(x) v, ·)` form a `C^n` function of `(x, y)`. -/
-theorem contDiffAt_apply_clm_apply {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [FiniteDimensional ℝ V] (ω : SymplecticForm V) {X W : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup W] [NormedSpace ℝ W] {D : X → W →L[ℝ] V} {x : X}
-    (v : W) (y : V) {n : WithTop ℕ∞} (hD : ContDiffAt ℝ n D x) :
-    ContDiffAt ℝ n (fun p : X × V ↦ ω (D p.1 v) p.2) (x, y) :=
-  ω.contDiffAt_apply_comp ((hD.clm_apply contDiffAt_const).comp (x, y) contDiffAt_fst)
-    contDiffAt_snd
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
