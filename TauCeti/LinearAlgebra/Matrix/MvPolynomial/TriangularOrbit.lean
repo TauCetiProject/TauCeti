@@ -6,19 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.LinearAlgebra.Matrix.LDU
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.LeadingMinor.Basic
 import TauCeti.Order.Fin.Basic
 
 /-!
 # Polynomial identities on the open triangular orbit of a rectangular matrix
 
 Invertible lower and upper triangular matrices act on rectangular matrices by left and right
-multiplication. The orbit of the rectangular identity determines all polynomials over an
-infinite field. To see this, test on initial rectangular blocks of square matrices with
-nonzero leading principal minors and use the square `LDU` factorization.
+multiplication. The orbit of the rectangular identity `Matrix.rectangularIdentity m n K`
+determines all polynomials over an infinite field. To see this, test on initial rectangular
+blocks of square matrices with nonzero leading principal minors and use the square `LDU`
+factorization.
 -/
 
 public section
@@ -35,17 +38,13 @@ theorem eq_of_eval_eq_on_leadingMinors_ne_zero {ι R : Type*} [Fintype ι] [Line
     (h : ∀ M : Matrix ι ι R, (∀ i, (M.toSquareBlockProp fun j ↦ j ≤ i).det ≠ 0) →
       eval (fun ij ↦ M ij.1 ij.2) p = eval (fun ij ↦ M ij.1 ij.2) q) : p = q := by
   classical
-  let d : MvPolynomial (ι × ι) R := ∏ i : ι,
-    mvPolynomialMinor R (Subtype.val : {j // j ≤ i} → ι) Subtype.val
+  -- Multiply by the product of the leading principal minors, which is a nonzero polynomial.
+  let d : MvPolynomial (ι × ι) R := TauCeti.leadingMinorProd R 1
   have hd (M : Matrix ι ι R) :
       eval (fun ij ↦ M ij.1 ij.2) d = ∏ i, (M.toSquareBlockProp fun j ↦ j ≤ i).det := by
-    simp only [d, ← aeval_eq_eval, map_prod, aeval_mvPolynomialMinor,
-      toSquareBlockProp_eq_submatrix]
-  have hd₀ : d ≠ 0 := by
-    intro hz
-    have he := hd (1 : Matrix ι ι R)
-    simp [hz, toSquareBlockProp_eq_submatrix, submatrix_one, Subtype.val_injective] at he
-  apply mul_left_cancel₀ hd₀
+    simp only [d, TauCeti.leadingMinorProd_def, Pi.one_apply, pow_one, ← aeval_eq_eval,
+      map_prod, aeval_mvPolynomialMinor, toSquareBlockProp_eq_submatrix]
+  apply mul_left_cancel₀ (show d ≠ 0 from TauCeti.leadingMinorProd_ne_zero 1)
   apply MvPolynomial.funext
   intro x
   let M : Matrix ι ι R := Matrix.of fun i j ↦ x (i, j)
@@ -69,8 +68,7 @@ theorem eq_of_eval_eq_on_triangularOrbit {K : Type*} [Field K] [Infinite K] {m n
       let A : Matrix (Fin m) (Fin m) K := L
       let B : Matrix (Fin n) (Fin n) K := U
       A.IsLowerTriangular → B.IsUpperTriangular →
-      let J : Matrix (Fin m) (Fin n) K := Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
-      let M := A * J * B
+      let M := A * rectangularIdentity m n K * B
       eval (fun ij ↦ M ij.1 ij.2) p = eval (fun ij ↦ M ij.1 ij.2) q) :
     p = q := by
   let r := Fin.castLEEmb (le_max_left m n)
@@ -100,14 +98,17 @@ theorem eq_of_eval_eq_on_triangularOrbit {K : Type*} [Field K] [Infinite K] {m n
     (Fin.isLowerSet_range_castLE (le_max_left m n))
     (Fin.isLowerSet_range_castLE (le_max_right m n))
   have hJ : (1 : Matrix (Fin (max m n)) (Fin (max m n)) K).submatrix r c =
-      Matrix.of (fun i j ↦ if i.val = j.val then 1 else 0) := by
-    ext i j
-    simp [r, c, Matrix.one_apply, Fin.ext_iff]
-  simp only [Matrix.mul_one, hJ] at hblock
+      rectangularIdentity m n K :=
+    submatrix_one_castLE_eq_rectangularIdentity (le_max_left m n) (le_max_right m n)
+  rw [Matrix.mul_one, hJ] at hblock
+  -- Evaluating a renamed polynomial at a square matrix evaluates it at the leading block.
+  have hren (P : MvPolynomial (Fin m × Fin n) K) (N : Matrix (Fin (max m n)) (Fin (max m n)) K) :
+      eval (fun ij ↦ N ij.1 ij.2) (rename f P) = eval (fun ij ↦ N.submatrix r c ij.1 ij.2) P := by
+    rw [eval_rename]
+    rfl
   have heval := h (GeneralLinearGroup.mkOfDetNeZero _ hLr')
     (GeneralLinearGroup.mkOfDetNeZero _ hUc') hLr hUc
-  simpa only [GeneralLinearGroup.val_mkOfDetNeZero, eval_rename, f, Function.comp_def,
-    Function.Embedding.coe_prodMap, Prod.map_fst, Prod.map_snd, ← hblock, submatrix_apply] using
-    heval
+  rw [hren, hren, hblock]
+  exact heval
 
 end MvPolynomial

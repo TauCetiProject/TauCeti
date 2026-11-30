@@ -47,6 +47,11 @@ segments. In particular, it applies to weight-space blocks of arbitrary dimensio
 A matrix on a finite index type is indecomposable exactly when its transpose is, because reversing
 a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 
+The rectangular identity `Matrix.rectangularIdentity m n R` is the `m × n` matrix with ones on the
+diagonal `i = j` and zeros elsewhere. It is the leading `m × n` block of any square identity matrix
+of size at least `m` and `n`, and its square blocks along matching row and column indices are
+identity matrices.
+
 ## Main results
 
 * `Matrix.toBlocks₁₁_eq_submatrix`, `Matrix.toBlocks₁₂_eq_submatrix`,
@@ -80,6 +85,11 @@ a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 * `Matrix.forall_isUnit_det_toSquareBlockProp_le_mul_mul_iff`: preservation of the test on
   every leading block.
 * `Matrix.isIndecomposable_transpose`: a matrix is indecomposable exactly when its transpose is.
+* `Matrix.rectangularIdentity`: the `m × n` rectangular identity matrix.
+* `Matrix.submatrix_one_castLE_eq_rectangularIdentity`: the leading `m × n` block of a square
+  identity matrix is the rectangular identity.
+* `Matrix.rectangularIdentity_submatrix_eq_one`: the square blocks of the rectangular identity
+  along matching row and column indices are identity matrices.
 
 ## References
 
@@ -98,6 +108,40 @@ namespace Matrix
 public theorem toBlocks₁₁_eq_submatrix {m n p q α : Type*} (M : Matrix (m ⊕ n) (p ⊕ q) α) :
     M.toBlocks₁₁ = M.submatrix Sum.inl Sum.inl :=
   (rfl)
+
+section RectangularIdentity
+
+variable (m n : ℕ) (R : Type*) [Zero R] [One R]
+
+/-- The `m × n` rectangular identity matrix, with entry `1` at `(i, j)` when `i` and `j` have the
+same value and `0` otherwise. -/
+public def rectangularIdentity : Matrix (Fin m) (Fin n) R :=
+  of fun i j ↦ if i.val = j.val then 1 else 0
+
+variable {m n R}
+
+@[simp]
+public theorem rectangularIdentity_apply (i : Fin m) (j : Fin n) :
+    rectangularIdentity m n R i j = if i.val = j.val then 1 else 0 :=
+  (rfl)
+
+/-- The leading `m × n` block of a square identity matrix is the rectangular identity. -/
+public theorem submatrix_one_castLE_eq_rectangularIdentity {k : ℕ} (hm : m ≤ k) (hn : n ≤ k) :
+    (1 : Matrix (Fin k) (Fin k) R).submatrix (Fin.castLE hm) (Fin.castLE hn) =
+      rectangularIdentity m n R := by
+  ext i j
+  simp [Matrix.one_apply, Fin.ext_iff]
+
+/-- The square block of the rectangular identity on rows `f` and columns `g` is the identity
+matrix when `f` is injective and `f i`, `g i` have the same value for every `i`. -/
+public theorem rectangularIdentity_submatrix_eq_one {ι : Type*} [DecidableEq ι] {f : ι → Fin m}
+    {g : ι → Fin n} (hf : Function.Injective f) (hfg : ∀ i, (f i).val = (g i).val) :
+    (rectangularIdentity m n R).submatrix f g = 1 := by
+  ext i j
+  simp only [submatrix_apply, rectangularIdentity_apply, Matrix.one_apply, ← hfg j, Fin.val_inj,
+    hf.eq_iff]
+
+end RectangularIdentity
 
 /-- The upper-right block restricts rows along the left injection and columns along the right. -/
 public theorem toBlocks₁₂_eq_submatrix {m n p q α : Type*} (M : Matrix (m ⊕ n) (p ⊕ q) α) :
