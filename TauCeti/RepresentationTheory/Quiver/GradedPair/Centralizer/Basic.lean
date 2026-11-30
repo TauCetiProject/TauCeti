@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Image
+import Mathlib.Algebra.DirectSum.Decomposition
 import Mathlib.Algebra.Module.Projective
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Projection
-import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Opposite-degree centralizers of raising and lowering pairs
@@ -265,28 +265,10 @@ namespace GradedPair
 
 variable {S T : GradedCoordSpace} {d : StepDirection}
 
-/-- Any endomorphism commuting with `P.operator` preserves `LinearMap.range (P.operator ^ k)`. -/
-theorem apply_mem_range_pow_of_commute (P : GradedPair S d) (k : ℕ)
-    {L : Module.End ℂ S.Carrier} (hL : Commute L P.operator) {v : S.Carrier}
-    (hv : v ∈ LinearMap.range (P.operator ^ k)) :
-    L v ∈ LinearMap.range (P.operator ^ k) := by
-  have hsem : Function.Semiconj (P.operator ^ k) L L := fun x ↦ by
-    simpa only [mul_apply_eq_comp] using
-      (congrArg (fun f : Module.End ℂ S.Carrier ↦ f x) (hL.pow_right k).eq).symm
-  exact hsem.mapsTo_range hv
-
-/-- Any endomorphism commuting with `P.operator` preserves `LinearMap.range P.operator`. -/
-theorem apply_mem_range_operator_of_commute (P : GradedPair S d)
-    {L : Module.End ℂ S.Carrier} (hL : Commute L P.operator) {v : S.Carrier}
-    (hv : v ∈ LinearMap.range P.operator) :
-    L v ∈ LinearMap.range P.operator := by
-  have hv1 : v ∈ LinearMap.range (P.operator ^ 1) := by simpa only [pow_one] using hv
-  simpa only [pow_one] using P.apply_mem_range_pow_of_commute 1 hL hv1
-
 /-- Every element of `P.centralizer` preserves `LinearMap.range P.operator`. -/
 theorem apply_mem_range_operator_of_mem_centralizer (P : GradedPair S d) :
     ∀ L ∈ P.centralizer, ∀ v ∈ LinearMap.range P.operator, L v ∈ LinearMap.range P.operator :=
-  fun _ hL _ hv ↦ P.apply_mem_range_operator_of_commute (mem_centralizer_iff.1 hL).2 hv
+  fun _ hL ↦ Function.Semiconj.mapsTo_range (LinearMap.congr_fun (mem_centralizer_iff.1 hL).2.symm)
 
 namespace SubmoduleModel
 

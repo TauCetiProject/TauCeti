@@ -193,6 +193,17 @@ theorem standardBasis_repr_standardVector_same_deg {i' i : Fin m.card} {b : ℤ}
     · simp [standardVector_of_notMem hb', heq]
 
 -- Not `@[simp]`: `standardBasis_repr_apply` simplifies the LHS.
+/-- The coefficient of `standardVector m i a` at a valid label `y` of degree `a` in
+`standardBasis m` is `1` if `i = y.1` and `0` otherwise. -/
+theorem standardBasis_repr_standardVector_of_deg_eq {i : Fin m.card} {a : ℤ}
+    {y : StandardIndex m} (hy : (y.2 : ℤ) = a) :
+    (standardBasis m).repr (standardVector m i a) y = if i = y.1 then 1 else 0 := by
+  have hya : a ∈ occurrenceInterval m y.1 := hy ▸ y.mem_occurrenceInterval
+  have hyeq : y = StandardIndex.mk y.1 a hya := by
+    simp [Sigma.subtype_ext_iff, hy]
+  conv_lhs => rw [hyeq, standardBasis_repr_standardVector_same_deg hya]
+
+-- Not `@[simp]`: `standardBasis_repr_apply` simplifies the LHS.
 /-- The coefficient of `standardVector m i' a` at `(i, b)` in `standardBasis m` vanishes whenever
 `a ≠ b`. -/
 theorem standardBasis_repr_standardVector_eq_zero_of_degree_ne {i' i : Fin m.card} {a b : ℤ}
@@ -390,6 +401,49 @@ theorem standardPair_operator_pow_standardBasis (d : StepDirection) (x : Standar
       standardVector m x.1 (x.2 + k * d.step) := by
   rw [standardBasis_eq_standardVector,
     standardPair_operator_pow_standardVector d x.mem_occurrenceInterval]
+
+-- Not `@[simp]`: `standardBasis_repr_apply` simplifies the LHS.
+/-- Applying the standard operator in direction `d` shifts the `(i, a)` coordinate from
+`(i, a - d.step)`. -/
+theorem standardBasis_repr_operator_apply (d : StepDirection) (v : (standardSpace m).Carrier)
+    {i : Fin m.card} {a : ℤ} (haI : a ∈ occurrenceInterval m i) :
+    (standardBasis m).repr ((standardPair m d).operator v) (StandardIndex.mk i a haI) =
+      if h : a - d.step ∈ occurrenceInterval m i then
+        (standardBasis m).repr v (StandardIndex.mk i (a - d.step) h)
+      else 0 := by
+  conv_lhs => rw [← (standardBasis m).sum_repr v]
+  rw [map_sum, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
+  have hterm (x : StandardIndex m) :
+      (standardBasis m).repr
+          ((standardBasis m).repr v x • (standardPair m d).operator (standardBasis m x))
+          (StandardIndex.mk i a haI) =
+        if x.1 = i ∧ (x.2 : ℤ) + d.step = a then (standardBasis m).repr v x else 0 := by
+    rw [map_smul, Finsupp.smul_apply, smul_eq_mul, standardPair_operator_standardBasis]
+    by_cases hxa : (x.2 : ℤ) + d.step = a
+    · rw [hxa, standardBasis_repr_standardVector_same_deg haI]
+      split_ifs <;> simp_all
+    · rw [standardBasis_repr_standardVector_eq_zero_of_degree_ne hxa haI, mul_zero]
+      split_ifs with hcond
+      · exact absurd hcond.2 hxa
+      · rfl
+  simp only [LinearMap.map_smul, hterm]
+  by_cases ha1 : a - d.step ∈ occurrenceInterval m i
+  · simp only [ha1, ↓reduceDIte]
+    rw [Finset.sum_eq_single (StandardIndex.mk i (a - d.step) ha1)]
+    · simp
+    · intro x _ hxne
+      split_ifs with hcond
+      · exact absurd (by simp [Sigma.subtype_ext_iff, hcond.1]; omega) hxne
+      · rfl
+    · intro hmem
+      exact absurd (Finset.mem_univ _) hmem
+  · simp only [ha1, ↓reduceDIte]
+    refine Finset.sum_eq_zero fun x _ ↦ ?_
+    split_ifs with hcond
+    · have hmem : (x.2 : ℤ) ∈ occurrenceInterval m i := hcond.1 ▸ x.mem_occurrenceInterval
+      have heq : (x.2 : ℤ) = a - d.step := by omega
+      exact absurd (heq ▸ hmem) ha1
+    · rfl
 
 end Multisegment
 

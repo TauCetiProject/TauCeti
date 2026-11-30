@@ -245,48 +245,6 @@ private theorem expand_of_isHomogeneous {L : Module.End ℂ (standardSpace m).Ca
       simp [hne]
     · rw [standardVector_of_notMem hai, map_zero, Finsupp.coe_zero, Pi.zero_apply, mul_zero]
 
-/-- Applying the standard raising operator shifts the `(i, a)` coordinate from `(i, a - 1)`. -/
-private theorem standardBasis_repr_operator_apply (v : (standardSpace m).Carrier)
-    {i : Fin m.card} {a : ℤ} (haI : a ∈ occurrenceInterval m i) :
-    (standardBasis m).repr ((standardPair m .up).operator v) (StandardIndex.mk i a haI) =
-      if h : a - 1 ∈ occurrenceInterval m i then
-        (standardBasis m).repr v (StandardIndex.mk i (a - 1) h)
-      else 0 := by
-  conv_lhs => rw [← (standardBasis m).sum_repr v]
-  rw [map_sum, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
-  have hterm (x : StandardIndex m) :
-      (standardBasis m).repr
-          ((standardBasis m).repr v x • (standardPair m .up).operator (standardBasis m x))
-          (StandardIndex.mk i a haI) =
-        if x.1 = i ∧ (x.2 : ℤ) + 1 = a then (standardBasis m).repr v x else 0 := by
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul, standardPair_operator_standardBasis,
-      StepDirection.step_up]
-    by_cases hxa : (x.2 : ℤ) + 1 = a
-    · rw [hxa, standardBasis_repr_standardVector_same_deg haI]
-      split_ifs <;> simp_all
-    · rw [standardBasis_repr_standardVector_eq_zero_of_degree_ne hxa haI, mul_zero]
-      split_ifs with hcond
-      · exact absurd hcond.2 hxa
-      · rfl
-  simp only [LinearMap.map_smul, hterm]
-  by_cases ha1 : a - 1 ∈ occurrenceInterval m i
-  · simp only [ha1, ↓reduceDIte]
-    rw [Finset.sum_eq_single (StandardIndex.mk i (a - 1) ha1)]
-    · simp
-    · intro x _ hxne
-      split_ifs with hcond
-      · exact absurd (by simp [Sigma.subtype_ext_iff, hcond.1]; omega) hxne
-      · rfl
-    · intro hmem
-      exact absurd (Finset.mem_univ _) hmem
-  · simp only [ha1, ↓reduceDIte]
-    refine Finset.sum_eq_zero fun x _ ↦ ?_
-    split_ifs with hcond
-    · have hmem : (x.2 : ℤ) ∈ occurrenceInterval m i := hcond.1 ▸ x.mem_occurrenceInterval
-      have heq : (x.2 : ℤ) = a - 1 := by omega
-      exact absurd (heq ▸ hmem) ha1
-    · rfl
-
 /-- Matrix entry of `T ∘ L` at `(i, a) ← (j, a)`. -/
 private theorem standardBasis_repr_operator_comp_standardVector
     (L : (standardPair m .up).centralizer) {i j : Fin m.card} {a : ℤ}
@@ -295,7 +253,8 @@ private theorem standardBasis_repr_operator_comp_standardVector
         ((standardPair m .up).operator ((L : Module.End ℂ (standardSpace m).Carrier)
           (standardVector m j a))) (StandardIndex.mk i a haI) =
       if a - 1 ∈ occurrenceInterval m i then blockEntry m L i j a else 0 := by
-  rw [standardBasis_repr_operator_apply _ haI]
+  rw [standardBasis_repr_operator_apply .up _ haI]
+  simp only [StepDirection.step_up]
   split_ifs with ha1
   · exact (blockEntry_of_mem haJ ha1).symm
   · rfl
@@ -615,14 +574,6 @@ theorem centralizer_standardPair_up_apply_standardVector (L : (standardPair m .u
           centralizerEquivCoords m L (AllowedPair.mk h) • standardVector m i (a - 1)
         else 0 := by
   exact centralizer_apply_standardVector_coord L ha
-
-private theorem standardBasis_repr_standardVector_of_deg_eq {i : Fin m.card} {a : ℤ}
-    {y : StandardIndex m} (hy : (y.2 : ℤ) = a) :
-    (standardBasis m).repr (standardVector m i a) y = if i = y.1 then 1 else 0 := by
-  have hya : a ∈ occurrenceInterval m y.1 := hy ▸ y.mem_occurrenceInterval
-  have hyeq : y = StandardIndex.mk y.1 a hya := by
-    simp [Sigma.subtype_ext_iff, hy]
-  conv_lhs => rw [hyeq, standardBasis_repr_standardVector_same_deg hya]
 
 open Classical in
 /-- Cut-entry formula for `(standardPair m .up).centralizer` in `standardBasis m`: the `(y, x)`
