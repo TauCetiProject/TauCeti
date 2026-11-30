@@ -386,8 +386,8 @@ theorem ofReal_integral_le_weightedVariation_of_contDiff (hW : ContDiff ℝ 1 W)
         (LinearMap.trace ℝ E (fderiv ℝ Y x : E →ₗ[ℝ] E) - fderiv ℝ W x (Y x)) *
           Real.exp (-W x) :=
     trace_fderiv_exp_neg_smul (hWd x) (hY.differentiable one_ne_zero x)
-  have key := ofReal_integral_trace_fderiv_fun_smul_mul_le_iSup hu (contDiff_exp_neg hW)
-    continuousOn_const (fun _ _ => one_pos) hX hXc hXΩ hX1
+  have key := ofReal_integral_trace_fderiv_fun_smul_mul_le_iSup hu (contDiff_exp_neg hW) hX hXc
+    hXΩ (fun _ _ => lowerSemicontinuousAt_const) (fun _ _ => one_pos) hX1
   simp_rw [hdiv hX] at key
   refine key.trans (iSup₂_le fun φ hφ => ?_)
   simp_rw [hdiv (φ.contDiff.of_le (by simp)), ← divergenceCLM_apply]
@@ -427,9 +427,10 @@ theorem weightedVariation_eq_iSup_norm_le_exp_neg (hW : ContDiff ℝ 1 W)
     refine iSup₂_le fun X hX => ?_
     -- The field `e^{−W} X` is only `C¹`; approximate it by test fields bounded by `e^{−W}`.
     have key := ofReal_integral_trace_fderiv_fun_smul_mul_le_iSup (g := fun _ => 1) hu
-      contDiff_const (contDiff_exp_neg hW).continuous.continuousOn (fun _ _ => Real.exp_pos _)
-      ((contDiff_exp_neg hW).fun_smul (X.contDiff.of_le (by simp))) X.hasCompactSupport.smul_left
-      ((tsupport_smul_subset_right _ _).trans X.tsupport_subset) fun x => by
+      contDiff_const ((contDiff_exp_neg hW).fun_smul (X.contDiff.of_le (by simp)))
+      X.hasCompactSupport.smul_left ((tsupport_smul_subset_right _ _).trans X.tsupport_subset)
+      (fun _ _ => (contDiff_exp_neg hW).continuous.continuousAt.lowerSemicontinuousAt)
+      (fun _ _ => Real.exp_pos _) fun x => by
         rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
         exact mul_le_of_le_one_right (Real.exp_pos _).le (hX x)
     simp only [one_smul] at key
