@@ -33,6 +33,9 @@ integration-by-parts arguments:
   continuous bilinear maps applied to an `L^p` function and an `L^q` function is integrable.
 * `MeasureTheory.MemLp.integrable_inner_of_holderConjugate`: Hölder's inequality makes the
   pointwise inner product `⟪h, g⟫` of `h ∈ L^q` and `g ∈ L^{q'}` integrable.
+* `MeasureTheory.MemLp.integrable_inner_apply_mul_inner_apply`: a product `⟪a, A v⟫ ⟪b, B w⟫` of
+  matrix coefficients of operator fields `A ∈ Lᵖ` and `B ∈ L^q` with Hölder conjugate exponents is
+  integrable.
 * `ContinuousLinearMap.lpPairing_mul_eq_integral`: the Hölder pairing
   `ContinuousLinearMap.lpPairing` of the multiplication of a complete normed algebra is the
   integral of the product.
@@ -179,6 +182,20 @@ theorem MemLp.integrable_inner_of_holderConjugate {q q' : ℝ≥0∞} [q.HolderC
     Integrable (fun x => ⟪h x, g x⟫_𝕜) μ :=
   memLp_one_iff_integrable.1 <| hh.of_bilin (fun a b => ⟪a, b⟫_𝕜) 1 hg continuous_inner
     (ae_of_all _ fun x => by simpa [← NNReal.coe_le_coe] using norm_inner_le_norm (h x) (g x))
+
+/-- **Products of matrix coefficients of operator fields are integrable.** If `A ∈ Lᵖ` and
+`B ∈ L^q` are fields of continuous linear maps and `p`, `q` are Hölder conjugate, then
+`x ↦ ⟪a, A x v⟫ ⟪b, B x w⟫` is integrable for all fixed vectors `a`, `v`, `b`, `w`. -/
+theorem MemLp.integrable_inner_apply_mul_inner_apply {V W K : Type*} [NormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W] [NormedAddCommGroup K]
+    [InnerProductSpace 𝕜 K] {p q : ℝ≥0∞} [p.HolderConjugate q] {A : α → V →L[𝕜] H}
+    {B : α → W →L[𝕜] K} (hA : MemLp A p μ) (hB : MemLp B q μ) (a : H) (v : V) (b : K) (w : W) :
+    Integrable (fun x ↦ ⟪a, A x v⟫_𝕜 * ⟪b, B x w⟫_𝕜) μ := by
+  have hA' := ((innerSL 𝕜 a).comp (ContinuousLinearMap.apply 𝕜 H v)).comp_memLp' hA
+  have hB' := ((innerSL 𝕜 b).comp (ContinuousLinearMap.apply 𝕜 K w)).comp_memLp' hB
+  simp only [Function.comp_def, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+    innerSL_apply_apply] at hA' hB'
+  exact hA'.integrable_mul hB'
 
 /-- Hölder's inequality in three factors makes `‖w‖ ‖g‖ ‖f‖` integrable for `w ∈ Lᵖ`, `g ∈ Lʳ`
 and `f ∈ L^q` with `1/p + 1/q = 1/s` and `1/r + 1/s = 1`. -/
