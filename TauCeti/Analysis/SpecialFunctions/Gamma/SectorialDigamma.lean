@@ -204,7 +204,7 @@ private theorem norm_integral_fract_div_add_sq_le {s : ℂ} (hs : s ∈ slitPlan
     simp only [mul_inv_rev, one_div]
     ring
   rw [heq, intervalIntegral.integral_const_mul,
-    Real.integral_one_div_add_sq hs0 (Nat.cast_nonneg N)]
+    Real.integral_one_div_add_sq (Set.notMem_uIcc_of_lt hs0 (by positivity))]
   have hN : 0 ≤ (‖s‖ + (N : ℝ))⁻¹ := by positivity
   calc
     (c ^ 2)⁻¹ * (‖s‖⁻¹ - (‖s‖ + (N : ℝ))⁻¹) ≤ (c ^ 2)⁻¹ * ‖s‖⁻¹ := by

@@ -21,6 +21,10 @@ The pointwise criterion is Mathlib's
 Almost everywhere finite strong measurability implies almost everywhere strong measurability
 (`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable`), and the converse holds for a
 σ-finite measure (`MeasureTheory.AEStronglyMeasurable.aefinStronglyMeasurable`).
+
+Both notions pass to smaller measures (`MeasureTheory.FinStronglyMeasurable.mono_measure`,
+`MeasureTheory.AEFinStronglyMeasurable.mono_measure`), in particular to restrictions: the same
+approximating simple functions work, and their supports keep finite measure.
 -/
 
 public section
@@ -60,3 +64,26 @@ theorem aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFin
   simp only [Set.indicator, hx]
 
 end TauCeti
+
+namespace MeasureTheory
+
+variable {α β : Type*} [MeasurableSpace α] [TopologicalSpace β] [Zero β] {f : α → β}
+  {μ ν : Measure α}
+
+/-- Finite strong measurability passes to a smaller measure. -/
+theorem FinStronglyMeasurable.mono_measure (hf : FinStronglyMeasurable f μ) (h : ν ≤ μ) :
+    FinStronglyMeasurable f ν :=
+  ⟨hf.approx, fun n ↦ (Measure.le_iff'.1 h _).trans_lt (hf.fin_support_approx n),
+    hf.tendsto_approx⟩
+
+/-- Almost everywhere finite strong measurability passes to a smaller measure. -/
+theorem AEFinStronglyMeasurable.mono_measure (hf : AEFinStronglyMeasurable f μ) (h : ν ≤ μ) :
+    AEFinStronglyMeasurable f ν :=
+  ⟨hf.mk f, hf.finStronglyMeasurable_mk.mono_measure h, ae_mono h hf.ae_eq_mk⟩
+
+/-- Almost everywhere finite strong measurability passes to the restriction to any set. -/
+theorem AEFinStronglyMeasurable.restrict (hf : AEFinStronglyMeasurable f μ) (s : Set α) :
+    AEFinStronglyMeasurable f (μ.restrict s) :=
+  hf.mono_measure Measure.restrict_le_self
+
+end MeasureTheory
