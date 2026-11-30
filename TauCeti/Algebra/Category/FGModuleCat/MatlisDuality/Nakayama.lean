@@ -123,6 +123,15 @@ def nakayamaFunctor :
   ObjectProperty.lift _ (ObjectProperty.lift _ (nakayamaAux.{u, v, w, z} R A E)
     hi.isFG_nakayamaAux_obj) hi.injective_nakayamaAux_obj
 
+/-- The Nakayama functor, followed by the inclusions, is the regular dual followed by the right
+Matlis dual, applied after the inclusions. -/
+theorem nakayamaFunctor_comp_ι :
+    hi.nakayamaFunctor.{u, v, w, z} (A := A) ⋙ (isInjective _).ι ⋙ (ModuleCat.isFG A).ι =
+      (isProjective _).ι ⋙ (ModuleCat.isFG A).ι ⋙ ModuleCat.regularDual A ⋙
+        ModuleCat.matlisDualOp R E := by
+  unfold nakayamaFunctor nakayamaAux
+  rfl
+
 /-- Identify the underlying module of a Nakayama image with the Matlis dual of the regular dual. -/
 def nakayamaFunctorObjIso (P : (isProjective (FGModuleCat.{max v w z} A)).FullSubcategory) :
     (hi.nakayamaFunctor.obj P).obj.obj ≅
@@ -145,6 +154,9 @@ theorem nakayamaFunctorObjIso_map_apply
     (ModuleCat.ofHom (g.hom.hom.hom.lcomp Aᵐᵒᵖ A)) φ ψ
   have h₃ := ModuleCat.matlisDualOpObjEquivOfLinearEquiv_apply R E
     (ModuleCat.of Aᵐᵒᵖ (Module.Dual A P.obj)) (LinearEquiv.refl _ _) φ (ψ.comp g.hom.hom.hom)
+  -- `(hi.nakayamaFunctor.map g).hom.hom` is, through the two lifts and the composite
+  -- `nakayamaAux`, the right Matlis dual of `(ModuleCat.regularDual A).map g.hom.hom`, which is
+  -- the map `h₂` evaluates (`nakayamaFunctor_comp_ι`).
   exact h₁.trans (h₂.trans h₃.symm)
 
 /-- The underlying map of a Nakayama morphism is the Matlis dual of precomposition on regular
