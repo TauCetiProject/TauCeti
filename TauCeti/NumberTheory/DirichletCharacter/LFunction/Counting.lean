@@ -69,7 +69,7 @@ theorem sum_zeroCount_le_of_level_le {q Q : ℕ} [NeZero q] (hq : q ≤ Q) {S : 
       unfold w
       conv_lhs => rw [← PrimitiveDirichletCharacter.changeLevel_character_of χ]
       exact DirichletCharacter.zeroCount_LFunction_changeLevel _ _ hS
-    _ = ∑ᶠ ψ ∈ D, w ψ := PrimitiveDirichletCharacter.sum_apply_of_eq_finsum_level_dvd w
+    _ = ∑ᶠ ψ ∈ D, w ψ := PrimitiveDirichletCharacter.sum_comp_of_eq_finsum_setOf_level_dvd w
     _ ≤ ∑ᶠ ψ ∈ B, w ψ := by
       rw [finsum_mem_eq_finite_toFinset_sum _ hD, finsum_mem_eq_finite_toFinset_sum _ hB]
       exact Finset.sum_le_sum_of_subset (Set.Finite.toFinset_mono hDB)

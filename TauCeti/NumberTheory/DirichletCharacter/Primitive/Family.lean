@@ -45,7 +45,7 @@ theorem finite_setOf_level_le (Q : ℕ) :
 
 /-- Summing a weight over the primitive sources of all characters modulo `q` gives the sum over
 those primitive characters whose conductors divide `q`, each counted once. -/
-theorem sum_apply_of_eq_finsum_level_dvd {q : ℕ} [NeZero q] {A : Type*} [AddCommMonoid A]
+theorem sum_comp_of_eq_finsum_setOf_level_dvd {q : ℕ} [NeZero q] {A : Type*} [AddCommMonoid A]
     (w : PrimitiveDirichletCharacter → A) :
     ∑ χ : DirichletCharacter ℂ q, w (of χ) =
       ∑ᶠ ψ ∈ {ψ : PrimitiveDirichletCharacter | (ψ.level : ℕ) ∣ q}, w ψ := by
