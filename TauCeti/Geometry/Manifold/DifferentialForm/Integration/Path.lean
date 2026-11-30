@@ -636,11 +636,13 @@ variable [CompleteSpace F]
 
 /-- **The fundamental theorem of calculus along a moving family with exact pullbacks.** Let
 `i s : N → M` be a family of maps, jointly differentiable in `(s, y)`, pulling the one-form `φ`
-back to the differentials of the functions `f s`, jointly `C¹`. For a `C¹` curve `c` in `N`, the
-line integral of `φ` along `s ↦ i s (c s)` from `a` to `b` is the change of the moving primitive
-`f s (c s)`, plus the integral of the moving-primitive term
-`TauCeti.movingPrimitiveTerm φ i f s (c s) = φ(∂_s i) - ∂_s f`. For a family constant in `s` this
-is `TauCeti.pathIntegral_comp_eq_sub_of_mpullback_eq`. -/
+back to the differentials of the functions `f s`, jointly `C¹`. For a `C¹` curve `c` in `N`,
+provided `φ` is interval-integrable along `s ↦ i s (c s)` on `[a, b]`, the line integral of `φ`
+along `s ↦ i s (c s)` from `a` to `b` is the change of the moving primitive `f s (c s)`, plus the
+integral of the moving-primitive term
+`TauCeti.movingPrimitiveTerm φ i f s (c s) = φ(∂_s i) - ∂_s f`.
+For a family constant in `s` this specialises `TauCeti.pathIntegral_comp_eq_sub_of_mpullback_eq`,
+up to the integrability hypothesis, which that theorem does not need. -/
 theorem pathIntegral_eq_sub_add_integral_movingPrimitiveTerm {φ : RoughForm I M F 1}
     {i : ℝ → N → M} {f : ℝ → N → F}
     (hi : MDifferentiable (𝓘(ℝ, ℝ).prod J) I (Function.uncurry i))

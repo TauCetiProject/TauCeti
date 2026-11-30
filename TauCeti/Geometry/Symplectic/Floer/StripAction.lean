@@ -475,11 +475,8 @@ theorem
   -- The corrections on the rectangles converge to their integrals over the strip.
   have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   have hg : Tendsto (fun n : ℕ ↦ ∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1, g z) atTop
-      (𝓝 (∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, g z)) := by
-    have h := tendsto_setIntegral_of_monotone (μ := volume) (f := g)
-      (fun _ ↦ measurableSet_Icc.prod measurableSet_Icc) (monotone_Icc_neg_prod (Icc (0 : ℝ) 1))
-      (by rwa [iUnion_Icc_neg_prod])
-    rwa [iUnion_Icc_neg_prod] at h
+      (𝓝 (∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, g z)) :=
+    tendsto_setIntegral_Icc_neg_prod measurableSet_Icc hint
   have hG : Tendsto G atTop (𝓝 ((∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, g z) -
       ((∫ s, K₀ s) - ∫ s, K₁ s))) :=
     hg.sub ((intervalIntegral_tendsto_integral hK₀ (tendsto_neg_atTop_atBot.comp hn) hn).sub
