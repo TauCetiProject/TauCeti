@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.AB
 public import Mathlib.CategoryTheory.Abelian.LeftDerived
+public import TauCeti.Algebra.Homology.ChainComplex.Exact
 public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Corepresentable
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Zero
@@ -116,8 +117,11 @@ lemma categoryChainComplexToSingle₀_homologyMap_zero (M : C ⥤ A) [HasColimit
     πCategoryHomology₀_categoryHomology₀IsoColimit_hom]
   simp only [πCategoryHomology₀_def, assoc, ChainComplex.isoHomologyι₀_inv_naturality_assoc,
     p_opcyclesMap_assoc, categoryChainComplexToSingle₀_f_zero]
+  -- Express the single-complex comparison through opcycles to cancel the homology inclusion.
   rw [← homologyι_singleObjOpcyclesSelfIso_inv]
-  simp [ChainComplex.isoHomologyι₀, -homologyι_singleObjOpcyclesSelfIso_inv]
+  dsimp only [ChainComplex.isoHomologyι₀]
+  rw [isoHomologyι_inv_hom_id_assoc, pOpcycles_singleObjOpcyclesSelfIso_inv]
+  simp
 
 /-- **The category chain complex resolves the colimit exactly when higher homology vanishes.**
 The augmentation `categoryChainComplex M ⟶ colimit M` is a quasi-isomorphism if and only if
@@ -233,14 +237,17 @@ private lemma quasiIso_resolutionBicomplex_row [AB4OfSize.{max u v} A] (q : ℕ)
             (resolutionBicomplex_d_comp_resolutionAugmentation P) q⟩) := by
   let G := categoryChainComplexFunctor C A ⋙ HomologicalComplex.eval A _ q
   -- The row `q` is by definition the image of `P.complex` under `G`.
-  have e : (ChainComplex.toSingle₀Equiv (G.mapHomologicalComplex _ |>.obj P.complex)
-      (G.obj M)).symm ⟨G.map (P.π.f 0), HomologicalComplex₂.row_d_comp_f_eq_zero _ _
-        (resolutionBicomplex_d_comp_resolutionAugmentation P) q⟩ =
+  have e : (ChainComplex.toSingle₀Equiv
+      (((HomologicalComplex.eval A _ q).mapHomologicalComplex _).obj (resolutionBicomplex P))
+        ((categoryChainComplex M).X q)).symm ⟨(resolutionAugmentation P).f q,
+          HomologicalComplex₂.row_d_comp_f_eq_zero _ _
+            (resolutionBicomplex_d_comp_resolutionAugmentation P) q⟩ =
       (G.mapHomologicalComplex _).map P.π ≫ (singleMapHomologicalComplex G _ 0).hom.app M := by
     refine HomologicalComplex.to_single_hom_ext ?_
     rw [ChainComplex.toSingle₀Equiv_symm_apply_f_zero]
-    simp
-  exact e ▸ inferInstance
+    simp [G, resolutionAugmentation]
+  rw [e]
+  infer_instance
 
 private instance [AB4OfSize.{max u v} A] : QuasiIso (totalAugmentation₁ P) :=
   HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _
@@ -285,8 +292,10 @@ private lemma total_map_totalAugmentation₂ {P : ProjectiveResolution M} {N : C
 private instance : QuasiIso (totalAugmentation₂ P) :=
   HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _ fun p ↦
     -- The row `p` of the flip is by definition `categoryChainComplex (P.complex.X p)`.
-    (quasiIso_categoryChainComplexToSingle₀_iff (P.complex.X p)).2
-      (isZero_categoryHomology_succ_of_projective _)
+    ChainComplex.quasiIso_toSingle₀Equiv_symm _ (categoryChainComplexε _)
+      (d_categoryChainComplexε _) (exact_categoryChainComplexε _) fun n ↦
+        (exactAt_iff_isZero_homology _ _).2
+          (isZero_categoryHomology_succ_of_projective (P.complex.X p) n)
 
 end Comparison
 

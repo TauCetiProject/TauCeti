@@ -318,6 +318,9 @@ theorem quasiIso_kunnethBicomplexAugmentation : QuasiIso (kunnethBicomplexAugmen
   intro n
   -- The row theorem targets `K ⊗ kernels L 0`, and `kernels L 0` is `L`.
   convert quasiIso_kunnethBicomplex_row K L n using 1 <;>
-    simp [kunnethBicomplexε_def, cartanEilenbergResolutionπ_eq, kernels]; rfl
+    simp only [kunnethBicomplexε_def, cartanEilenbergResolutionπ_eq, kernels_zero]
+  -- Only heterogeneous equality of the augmentation maps remains; their boundary witnesses
+  -- are proofs of the same proposition after identifying `kernels L 0` with `L`.
+  rfl
 
 end HomologicalComplex
