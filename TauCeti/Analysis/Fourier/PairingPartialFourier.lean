@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fourier.PairingSelfDual
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.SchwartzSpace.PartialFourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Slice
@@ -101,13 +102,6 @@ theorem eq_prodMap_of_transpose {B₁ : BilinForm R M} {B₂ : BilinForm R N}
 
 end Transpose
 
-/-- A real bilinear form on a finite-dimensional space is jointly continuous. -/
-private theorem continuous_apply₂ {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [FiniteDimensional ℝ V] (B : BilinForm ℝ V) : Continuous fun p : V × V ↦ B p.1 p.2 :=
-  (LinearMap.toContinuousLinearMap
-    ((LinearMap.toContinuousLinearMap : (V →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (V →L[ℝ] ℝ)).toLinearMap ∘ₗ
-      B)).continuous₂
-
 /-! ### The partial transform in the second variable -/
 
 section Snd
@@ -152,7 +146,8 @@ theorem partialFourierSnd_add (B : BilinForm ℝ V) {f g : X × V → F} {p : X 
     B.partialFourierSnd (f + g) p = B.partialFourierSnd f p + B.partialFourierSnd g p := by
   simp only [partialFourierSnd_apply, Pi.add_apply]
   exact congrFun (VectorFourier.fourierIntegral_add (f := fun y ↦ f (p.1, y))
-    (g := fun y ↦ g (p.1, y)) continuous_fourierChar (continuous_apply₂ B) hf hg) p.2
+    (g := fun y ↦ g (p.1, y)) continuous_fourierChar B.toContinuousBilinearMap.continuous₂ hf hg)
+    p.2
 
 variable [CompleteSpace F]
 
@@ -353,7 +348,7 @@ theorem fourierIntegral_eq_partialFourierFst_partialFourierSnd {B₁ : BilinForm
       B₁.partialFourierFst (B₂.partialFourierSnd f) := by
   ext ξ
   have hi := (VectorFourier.fourierIntegral_convergent_iff continuous_fourierChar
-    (continuous_apply₂ (B₁.prod B₂)) ξ).2 hf
+    (B₁.prod B₂).toContinuousBilinearMap.continuous₂ ξ).2 hf
   rw [selfDualMeasure_prod] at hi ⊢
   rw [VectorFourier.fourierIntegral, integral_prod _ hi]
   simp only [Circle.smul_def, fourierIntegrand_prod, partialFourierFst_apply,
@@ -368,7 +363,7 @@ theorem fourierIntegral_eq_partialFourierSnd_partialFourierFst {B₁ : BilinForm
       B₂.partialFourierSnd (B₁.partialFourierFst f) := by
   ext ξ
   have hi := (VectorFourier.fourierIntegral_convergent_iff continuous_fourierChar
-    (continuous_apply₂ (B₁.prod B₂)) ξ).2 hf
+    (B₁.prod B₂).toContinuousBilinearMap.continuous₂ ξ).2 hf
   rw [selfDualMeasure_prod] at hi ⊢
   rw [VectorFourier.fourierIntegral, integral_prod_symm _ hi]
   simp only [Circle.smul_def, fourierIntegrand_prod, smul_comm (𝐞 (-B₁ _ ξ.1) : ℂ),
@@ -494,22 +489,6 @@ theorem coe_schwartzPartialFourierFst (B₁ : BilinForm ℝ V₁) (f : 𝓢(V₁
   ext p
   simp [schwartzPartialFourierFst, partialFourierFst_apply, partialFourierSnd_apply]
 
-/-- A map of Schwartz space whose square is composition with a linear automorphism is
-bijective. -/
-private theorem bijective_of_apply_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {T : 𝓢(E, F) → 𝓢(E, F)} (ρ : E ≃L[ℝ] E)
-    (h : ∀ f, T (T f) = SchwartzMap.compCLMOfContinuousLinearEquiv ℂ ρ f) :
-    Function.Bijective T := by
-  refine ⟨fun f g hfg ↦ ?_, fun g ↦
-    ⟨T (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ ρ.symm g), ?_⟩⟩
-  · have hT := congrArg T hfg
-    rw [h, h] at hT
-    ext x
-    simpa using congrArg (fun φ : 𝓢(E, F) ↦ φ (ρ.symm x)) hT
-  · rw [h]
-    ext x
-    simp
-
 variable [CompleteSpace F]
 
 omit [MeasurableSpace V₁] [BorelSpace V₁] in
@@ -540,7 +519,7 @@ space. -/
 theorem schwartzPartialFourierSnd_bijective {B₂ : BilinForm ℝ V₂} (hB₂ : B₂.Nondegenerate) :
     Function.Bijective (B₂.schwartzPartialFourierSnd (V₁ := V₁) (F := F)) := by
   obtain ⟨τ, hτ⟩ := exists_transpose hB₂
-  refine bijective_of_apply_apply ((ContinuousLinearEquiv.refl ℝ V₁).prodCongr
+  refine SchwartzMap.bijective_of_apply_apply ((ContinuousLinearEquiv.refl ℝ V₁).prodCongr
     (τ.trans (LinearEquiv.neg ℝ)).toContinuousLinearEquiv) fun f ↦ ?_
   ext p
   rw [schwartzPartialFourierSnd_schwartzPartialFourierSnd hB₂ hτ]
@@ -578,8 +557,9 @@ space. -/
 theorem schwartzPartialFourierFst_bijective {B₁ : BilinForm ℝ V₁} (hB₁ : B₁.Nondegenerate) :
     Function.Bijective (B₁.schwartzPartialFourierFst (V₂ := V₂) (F := F)) := by
   obtain ⟨τ, hτ⟩ := exists_transpose hB₁
-  refine bijective_of_apply_apply ((τ.trans (LinearEquiv.neg ℝ)).toContinuousLinearEquiv.prodCongr
-    (ContinuousLinearEquiv.refl ℝ V₂)) fun f ↦ ?_
+  refine SchwartzMap.bijective_of_apply_apply
+    ((τ.trans (LinearEquiv.neg ℝ)).toContinuousLinearEquiv.prodCongr
+      (ContinuousLinearEquiv.refl ℝ V₂)) fun f ↦ ?_
   ext p
   rw [schwartzPartialFourierFst_schwartzPartialFourierFst hB₁ hτ]
   simp
