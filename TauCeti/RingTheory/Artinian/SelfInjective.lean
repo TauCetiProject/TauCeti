@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Ideal.Annihilator
+public import TauCeti.Algebra.Module.Injective.SelfInjective
 public import Mathlib.RingTheory.Artinian.Module
 
 /-!
@@ -21,7 +21,7 @@ then proves that the ring is finite.
 Thus finite coefficient duality applies to noetherian self-injective local rings with
 finite residue field, without an additional finiteness assumption on the ring.
 
-The double-annihilator theorem in `TauCeti.RingTheory.Ideal.Annihilator` uses the
+The double-annihilator theorem in `TauCeti.Algebra.Module.Injective.SelfInjective` uses the
 Ikeda--Nakayama annihilator criterion for self-injective rings.
 
 ## References

@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Regular.LinearMap
-public import Mathlib.Algebra.Module.Injective
-import TauCeti.Algebra.Module.Injective.SelfInjective
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.Ideal.Colon
 import Mathlib.RingTheory.Nilpotent.Defs
@@ -27,18 +25,12 @@ A nilpotent ideal of a nontrivial ring, at the other extreme, kills a nonzero el
 nonzero power does. For a submodule and its quotient, the product of their
 annihilators annihilates the ambient module.
 
-Over a self-injective commutative ring, every finitely generated ideal is its double
-annihilator, by the Ikeda--Nakayama criterion
-`TauCeti.exists_eq_sum_mul_of_forall_mul_eq_zero`.
-
 ## Main results
 
 * `Ideal.exists_mem_annihilator_sup_isSMulRegular`: in a reduced Noetherian ring, every ideal
   together with its annihilator contains a nonzerodivisor.
 * `Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent`: a nilpotent ideal of a nontrivial
   ring kills a nonzero element.
-* `Ideal.annihilator_annihilator_of_fg`: a finitely generated ideal of a self-injective
-  commutative ring equals its double annihilator.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
 -/
 
@@ -75,26 +67,6 @@ theorem Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent {R : Type*} [Comm
   have hmem := Ideal.mul_mem_mul hx hsmem
   rwa [← pow_succ', Nat.sub_add_cancel (pos_nilpotencyClass_iff.mpr hI), pow_nilpotencyClass hI,
     Ideal.zero_eq_bot, Ideal.mem_bot] at hmem
-
-/-- A finitely generated ideal in a self-injective commutative ring is its double
-annihilator. -/
-@[simp]
-theorem Ideal.annihilator_annihilator_of_fg {R : Type*} [CommRing R] [Module.Injective R R]
-    (I : Ideal R) (hI : I.FG) : I.annihilator.annihilator = I := by
-  obtain ⟨n, a, ha⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hI
-  apply le_antisymm
-  · intro x hx
-    obtain ⟨c, hc⟩ := TauCeti.exists_eq_sum_mul_of_forall_mul_eq_zero (a := a) (x := x)
-      fun r hr ↦ by
-        rw [mul_comm, ← smul_eq_mul]
-        exact Submodule.mem_annihilator.mp hx r (by
-          rw [← ha, Submodule.mem_annihilator_span]
-          rintro ⟨_, i, rfl⟩
-          simpa only [smul_eq_mul] using hr i)
-    rw [← ha]
-    exact Ideal.mem_span_range_iff_exists_fun.mpr ⟨c, by simpa only [mul_comm] using hc.symm⟩
-  · rw [Submodule.le_annihilator_iff, Ideal.smul_eq_mul]
-    exact Submodule.mul_annihilator I
 
 /-- The product of the annihilators of a submodule and its quotient annihilates the
 ambient module. -/
