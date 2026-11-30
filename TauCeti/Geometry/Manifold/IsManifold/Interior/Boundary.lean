@@ -31,7 +31,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E H : Type*} [NormedAddC
 
 /-- On a model space, a point is an interior point exactly when the model sends it into the
 interior of its range. -/
-theorem isInteriorPoint_iff_mem_interior_range_self {z : H} :
+@[simp] theorem isInteriorPoint_iff_mem_interior_range_self {z : H} :
     I.IsInteriorPoint z ↔ I z ∈ interior (range I) := by
   rw [IsInteriorPoint, extChartAt_self_apply]
 
