@@ -276,8 +276,8 @@ theorem exact_relativeCohomologyMap (n : ℕ) :
       (connectingHom_comp_relativeCohomologyMap R M A n)).Exact :=
   (shortExact_shortComplex R M A).homology_exact₁ n (n + 1) (by simp)
 
-/-- **Exactness at `H⁰(X, A; M)`**: the map `H⁰(X, A; M) ⟶ H⁰(X; M)` is injective. In degree zero
-there are no coboundaries, and the relative cochain inclusion is injective. -/
+/-- **Exactness at `H⁰(X, A; M)`**: the map `H⁰(X, A; M) ⟶ H⁰(X; M)` is injective, i.e. the long
+exact sequence of the pair starts with `0 → H⁰(X, A; M)`. -/
 theorem relativeCohomologyMap_zero_injective :
     Function.Injective (relativeCohomologyMap R M A 0).hom := by
   refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_

@@ -14,8 +14,8 @@ import Mathlib.Data.Fintype.Option
 
 Let `Y` be a compact uniform space, for instance a compact metric space, and `N` a finite type with
 `K` elements. Since `Y × [0, 1]^{Option N}` with its boundary is the relative cylinder over
-`(Y × [0, 1]^N, Y × ∂[0, 1]^N)` (`TauCeti.AlexanderSpanier.cylinderBoundary`), induction on the
-number `K` of coordinates, using the relative suspension isomorphism
+`(Y × [0, 1]^N, Y × ∂[0, 1]^N)` (`TauCeti.AlexanderSpanier.relativeCylinderBoundary`),
+induction on the number `K` of coordinates, using the relative suspension isomorphism
 (`TauCeti.AlexanderSpanier.bijective_relativeCohomologyCup_relativeSuspension`) and the transport
 of shifted cup modules along homotopy equivalences of pairs, here homeomorphisms
 (`TauCeti.AlexanderSpanier.bijective_relativeCohomologyCup_homologyMap_of_homotopicWith`), gives
@@ -151,16 +151,17 @@ private lemma HasCubeClass.option {α : Type} [Finite α] {K : ℕ} (h : HasCube
   let H : Y × (Option α → I) ≃ₜ (Y × (α → I)) × I :=
     ((Homeomorph.refl Y).prodCongr ((piOptionEquivProdHomeomorph fun _ : Option α ↦ I).trans
       (Homeomorph.prodComm I (α → I)))).trans (Homeomorph.prodAssoc Y (α → I) I).symm
-  have hH (p : Y × (Option α → I)) : H p ∈ cylinderBoundary (Set.univ ×ˢ Cube.boundary α) ↔
-      p ∈ Set.univ ×ˢ Cube.boundary (Option α) := by
+  have hH (p : Y × (Option α → I)) :
+      H p ∈ relativeCylinderBoundary (Set.univ ×ˢ Cube.boundary α) ↔
+        p ∈ Set.univ ×ˢ Cube.boundary (Option α) := by
     simp [H, ← Homeomorph.coe_symm_toEquiv, Cube.boundary_option_iff, or_assoc]
   have hf : Set.MapsTo H (Set.univ ×ˢ Cube.boundary (Option α))
-      (cylinderBoundary (Set.univ ×ˢ Cube.boundary α)) := fun p hp ↦ (hH p).2 hp
-  have hg : Set.MapsTo H.symm (cylinderBoundary (Set.univ ×ˢ Cube.boundary α))
+      (relativeCylinderBoundary (Set.univ ×ˢ Cube.boundary α)) := fun p hp ↦ (hH p).2 hp
+  have hg : Set.MapsTo H.symm (relativeCylinderBoundary (Set.univ ×ˢ Cube.boundary α))
       (Set.univ ×ˢ Cube.boundary (Option α)) := fun q hq ↦
     (hH _).1 (by rwa [Homeomorph.apply_symm_apply])
   exact ⟨_, fun j ↦ bijective_relativeCohomologyCup_homologyMap_homeomorph
-    (isClosed_cylinderBoundary hD) (isClosed_univ.prod Cube.isClosed_boundary) H hf hg
+    (isClosed_relativeCylinderBoundary hD) (isClosed_univ.prod Cube.isClosed_boundary) H hf hg
     (ContinuousMap.fst.comp ContinuousMap.fst) (relativeSuspension R Λ hD _ u)
     (bijective_relativeCohomologyCup_relativeSuspension hD ContinuousMap.fst u (hu j))⟩
 
@@ -171,9 +172,7 @@ projection `p : Y × [0, 1]^N → Y` is a bijection
 
 `Hʲ(Y; Λ) → H^{j+K}(Y × [0, 1]^N, Y × ∂[0, 1]^N; Λ)`, `v ↦ p^* v ⌣ u`,
 
-in every degree `j`. The proof builds `u` by induction on the coordinates, as an iterated relative
-suspension (`TauCeti.AlexanderSpanier.relativeSuspension`) of the class of `(Y, ∅)` corresponding
-to the unit class of `Y`. -/
+in every degree `j`. -/
 theorem exists_bijective_relativeCohomologyCup_cubeBoundary (N : Type) [Fintype N] :
     ∃ u : relativeCohomology R Λ (Set.univ ×ˢ Cube.boundary N : Set (Y × (N → I)))
         (Fintype.card N),
