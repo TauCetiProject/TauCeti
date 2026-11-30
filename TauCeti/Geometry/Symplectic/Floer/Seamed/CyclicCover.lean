@@ -32,7 +32,7 @@ more precisely, transport around a loop `a` fixes a point of the cover, any poin
 divides `ν` of the torus class of `a` (`TauCeti.Floer.CyclicTorusClassCover.mk_smul_eq_mk_iff`).
 Loops sweeping out torsion classes always lift
 (`TauCeti.Floer.pi1MulEquivFundamentalGroup_mem_cyclicTorusClassCoverSubgroup_of_mem_torsion`): the
-covers kill the finite torsion subgroup of `H`. The torus-class cover covers every cyclic
+covers kill the torsion subgroup of `H`. The torus-class cover covers every cyclic
 torus-class cover (`TauCeti.Floer.exists_isCoveringMap_cyclicTorusClassCoverProj_comp_eq`).
 
 **Deck group and degree.** The cover is regular, with deck group the actual image of the cyclic
@@ -67,6 +67,8 @@ degree `3` breaks the slide, while that of degree `2` does not.
 
 * `TauCeti.Floer.mem_range_mapOfEq_cyclicTorusClassCoverProj_iff`,
   `TauCeti.Floer.CyclicTorusClassCover.mk_smul_eq_mk_iff`: the lifting criterion.
+* `TauCeti.Floer.cyclicTorusClass_vadd_mk`, `TauCeti.Floer.CyclicTorusClassCover.vsub_mk`: the
+  deck action and the fibre differences are given by the cyclic torus class.
 * `TauCeti.Floer.card_cyclicTorusClassCoverProj_fiber`,
   `TauCeti.Floer.card_cyclicTorusClassCoverProj_fiber_of_surjective`: the degree of the cover.
 * `TauCeti.Floer.exists_cyclicTorusClassCover_of_notMem_torsion`: the slide-breaking covers of a
@@ -111,8 +113,8 @@ theorem cyclicTorusClassHom_apply
 torus the loop sweeps out. -/
 theorem cyclicTorusClassHom_eq_zero_iff
     (a : Additive (HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))) :
-    cyclicTorusClassHom γ₀ ν m a = 0 ↔ (m : ℤ) ∣ ν (seamedTorusClass γ₀ a) := by
-  rw [cyclicTorusClassHom_apply, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    cyclicTorusClassHom γ₀ ν m a = 0 ↔ (m : ℤ) ∣ ν (seamedTorusClass γ₀ a) :=
+  ν.mem_ker_castZMod_iff m (seamedTorusClass γ₀ a)
 
 /-- The cyclic torus class is onto when the reduction of `ν` modulo `m` is, for instance when `ν`
 is onto `ℤ`. -/
@@ -129,15 +131,11 @@ def cyclicTorusClassGroup : AddSubgroup (ZMod m) :=
 being the torus class of a loop. -/
 theorem cyclicTorusClassGroup_eq_map_range :
     cyclicTorusClassGroup γ₀ ν m = ν.range.map (Int.castAddHom (ZMod m)) := by
-  ext x
-  simp only [cyclicTorusClassGroup, AddMonoidHom.mem_range, AddSubgroup.mem_map,
-    cyclicTorusClassHom_apply, Int.coe_castAddHom, exists_exists_eq_and]
-  constructor
-  · rintro ⟨a, rfl⟩
-    exact ⟨_, rfl⟩
-  · rintro ⟨A, rfl⟩
-    obtain ⟨a, rfl⟩ := seamedTorusClass_surjective γ₀ A
-    exact ⟨a, rfl⟩
+  have hcast : ν.castZMod m = (Int.castAddHom (ZMod m)).comp ν := AddMonoidHom.ext fun x ↦ by
+    rw [AddMonoidHom.castZMod_apply, AddMonoidHom.comp_apply, Int.coe_castAddHom]
+  rw [cyclicTorusClassGroup, cyclicTorusClassHom, ← AddMonoidHom.map_range,
+    AddMonoidHom.range_eq_top.2 (seamedTorusClass_surjective γ₀), ← AddMonoidHom.range_eq_map,
+    hcast, ← AddMonoidHom.map_range]
 
 /-- When the reduction of `ν` modulo `m` is onto, the image of the cyclic torus class is all of
 `ℤ/m`. -/
@@ -259,11 +257,43 @@ def cyclicTorusClassCoverDeckEquiv :
     Multiplicative (cyclicTorusClassGroup γ₀ ν m) ≃* deck (cyclicTorusClassCoverProj γ₀ ν m) :=
   deckAdditiveKerEquiv _ (cyclicTorusClass γ₀ ν m) (cyclicTorusClass_surjective γ₀ ν m)
 
+/-- The deck transformation of the cyclic torus class of a loop `a` of seamed paths acts on the
+cyclic torus-class cover through the action of `a` on the universal cover of the path component
+of `γ₀`. -/
+@[simp]
+theorem cyclicTorusClassCoverDeckEquiv_cyclicTorusClass_apply_mk
+    (a : HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))
+    (e : UniversalCover (pathComponentSelf γ₀)) :
+    (cyclicTorusClassCoverDeckEquiv γ₀ ν m (Multiplicative.ofAdd
+        (cyclicTorusClass γ₀ ν m (Additive.ofMul a)))).val (Quotient.mk'' e) =
+      Quotient.mk'' (HomotopyGroup.pi1MulEquivFundamentalGroup a • e) :=
+  deckAdditiveKerEquiv_apply_mk _ _ (cyclicTorusClass_surjective γ₀ ν m) a e
+
+/-- The inverse of the deck transformation of the cyclic torus class of a loop `a` of seamed paths
+acts on the cyclic torus-class cover through the action of `a⁻¹` on the universal cover of the
+path component of `γ₀`. -/
+@[simp]
+theorem cyclicTorusClassCoverDeckEquiv_cyclicTorusClass_symm_apply_mk
+    (a : HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))
+    (e : UniversalCover (pathComponentSelf γ₀)) :
+    (cyclicTorusClassCoverDeckEquiv γ₀ ν m (Multiplicative.ofAdd
+        (cyclicTorusClass γ₀ ν m (Additive.ofMul a)))).val.symm (Quotient.mk'' e) =
+      Quotient.mk'' ((HomotopyGroup.pi1MulEquivFundamentalGroup a)⁻¹ • e) := by
+  rw [Homeomorph.symm_apply_eq, cyclicTorusClassCoverDeckEquiv_cyclicTorusClass_apply_mk,
+    smul_inv_smul]
+
 /-- The image of the cyclic torus class acts on the cyclic torus-class cover through its deck
 group. -/
 noncomputable instance instAddActionCyclicTorusClassCover :
     AddAction (cyclicTorusClassGroup γ₀ ν m) (CyclicTorusClassCover γ₀ ν m) :=
   Deck.addActionOfMulEquiv (cyclicTorusClassCoverDeckEquiv γ₀ ν m)
+
+/-- The image of the cyclic torus class acts on the cyclic torus-class cover by the deck
+transformations of `cyclicTorusClassCoverDeckEquiv`. -/
+theorem CyclicTorusClassCover.vadd_def (g : cyclicTorusClassGroup γ₀ ν m)
+    (e : CyclicTorusClassCover γ₀ ν m) :
+    g +ᵥ e = (cyclicTorusClassCoverDeckEquiv γ₀ ν m (Multiplicative.ofAdd g)).val e :=
+  Deck.addActionOfMulEquiv_vadd (cyclicTorusClassCoverDeckEquiv γ₀ ν m) g e
 
 /-- The action of the image of the cyclic torus class preserves the projection of the cyclic
 torus-class cover. -/
@@ -301,12 +331,34 @@ theorem CyclicTorusClassCover.coe_vadd_fiber {γ : pathComponent γ₀}
       g +ᵥ (e : CyclicTorusClassCover γ₀ ν m) :=
   Deck.coe_fiberAddTorsorOfMulEquiv_vadd _ _ (cyclicTorusClassCoverDeckEquiv γ₀ ν m) g e
 
+/-- The difference of two points of a fibre of the cyclic torus-class cover carries the second to
+the first on the cover. -/
+@[simp]
+theorem CyclicTorusClassCover.vsub_vadd_coe {γ : pathComponent γ₀}
+    (e₁ e₂ : cyclicTorusClassCoverProj γ₀ ν m ⁻¹' {γ}) :
+    (e₁ -ᵥ e₂) +ᵥ (e₂ : CyclicTorusClassCover γ₀ ν m) = e₁ := by
+  rw [← CyclicTorusClassCover.coe_vadd_fiber, vsub_vadd]
+
+/-- **The difference of two points of a fibre of the cyclic torus-class cover is the cyclic torus
+class of the loop relating them**: transporting `e` around a loop `a` of seamed paths gives the
+point whose difference from `e` is the cyclic torus class of `a`. -/
+@[simp]
+theorem CyclicTorusClassCover.vsub_mk {γ : pathComponent γ₀}
+    (a : HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))
+    (e : UniversalCover (pathComponentSelf γ₀))
+    (h₁ : (Quotient.mk'' (HomotopyGroup.pi1MulEquivFundamentalGroup a • e) :
+      CyclicTorusClassCover γ₀ ν m) ∈ cyclicTorusClassCoverProj γ₀ ν m ⁻¹' {γ})
+    (h₂ : (Quotient.mk'' e : CyclicTorusClassCover γ₀ ν m) ∈
+      cyclicTorusClassCoverProj γ₀ ν m ⁻¹' {γ}) :
+    (⟨_, h₁⟩ : cyclicTorusClassCoverProj γ₀ ν m ⁻¹' {γ}) -ᵥ ⟨_, h₂⟩ =
+      cyclicTorusClass γ₀ ν m (Additive.ofMul a) :=
+  deckAdditiveKerEquiv_vsub_mk _ _ (cyclicTorusClass_surjective γ₀ ν m) a e h₁ h₂
+
 /-- The image of the cyclic torus class acts freely on the cyclic torus-class cover. -/
 theorem CyclicTorusClassCover.vadd_eq_self_iff (g : cyclicTorusClassGroup γ₀ ν m)
-    (e : CyclicTorusClassCover γ₀ ν m) : g +ᵥ e = e ↔ g = 0 := by
-  let e' : cyclicTorusClassCoverProj γ₀ ν m ⁻¹' {cyclicTorusClassCoverProj γ₀ ν m e} := ⟨e, rfl⟩
-  rw [← vadd_right_cancel_iff e', zero_vadd, ← Subtype.coe_inj,
-    CyclicTorusClassCover.coe_vadd_fiber]
+    (e : CyclicTorusClassCover γ₀ ν m) : g +ᵥ e = e ↔ g = 0 :=
+  Deck.addActionOfMulEquiv_vadd_eq_self_iff (isCoveringMap_cyclicTorusClassCoverProj γ₀ ν m)
+    (cyclicTorusClassCoverDeckEquiv γ₀ ν m) g e
 
 /-- **Transport around a loop of seamed paths fixes a point of the cyclic torus-class cover exactly
 when `m` divides the value of `ν` on the torus the loop sweeps out.** This holds at every point of
@@ -325,10 +377,8 @@ theorem CyclicTorusClassCover.mk_smul_eq_mk_iff
 class**: every fibre is a torsor under it. -/
 theorem card_cyclicTorusClassCoverProj_fiber (γ : pathComponent γ₀) :
     Nat.card (cyclicTorusClassCoverProj γ₀ ν m ⁻¹' {γ}) =
-      Nat.card (cyclicTorusClassGroup γ₀ ν m) := by
-  obtain ⟨e, he⟩ := subgroupQuotientProj_surjective (pathComponentSelf γ₀)
-    (cyclicTorusClassCoverSubgroup γ₀ ν m) γ
-  exact Nat.card_congr (Equiv.vaddConst (⟨e, he⟩ : cyclicTorusClassCoverProj γ₀ ν m ⁻¹' {γ})).symm
+      Nat.card (cyclicTorusClassGroup γ₀ ν m) :=
+  card_subgroupQuotientProj_additiveKerSubgroup_fiber _ _ (cyclicTorusClass_surjective γ₀ ν m) γ
 
 /-- **The cyclic torus-class cover is a connected cover of degree `m`** when the reduction of `ν`
 modulo `m` is onto, for instance when `ν` is onto `ℤ`. -/
@@ -345,6 +395,19 @@ def cyclicTorusClassCoverDeckEquivOfSurjective (hν : Function.Surjective (ν.ca
   ((AddEquiv.addSubgroupCongr (cyclicTorusClassGroup_eq_top γ₀ ν m hν)).trans
     AddSubgroup.topEquiv).symm.toMultiplicative.trans (cyclicTorusClassCoverDeckEquiv γ₀ ν m)
 
+/-- For `ν` with onto reduction modulo `m`, the deck transformation labelled by `x ∈ ℤ/m` is that
+of `x` read in the image of the cyclic torus class, which is all of `ℤ/m`. -/
+theorem cyclicTorusClassCoverDeckEquivOfSurjective_apply
+    (hν : Function.Surjective (ν.castZMod m)) (x : ZMod m) :
+    cyclicTorusClassCoverDeckEquivOfSurjective γ₀ ν m hν (Multiplicative.ofAdd x) =
+      cyclicTorusClassCoverDeckEquiv γ₀ ν m
+        (Multiplicative.ofAdd ⟨x, by rw [cyclicTorusClassGroup_eq_top γ₀ ν m hν]; trivial⟩) := by
+  rw [cyclicTorusClassCoverDeckEquivOfSurjective, MulEquiv.trans_apply,
+    AddEquiv.toMultiplicative_apply_apply, AddEquiv.symm_trans_apply, toAdd_ofAdd]
+  refine congrArg (fun y ↦ cyclicTorusClassCoverDeckEquiv γ₀ ν m (Multiplicative.ofAdd y))
+    (Subtype.ext ?_)
+  rw [AddEquiv.addSubgroupCongr_symm_apply, AddSubgroup.topEquiv_symm_apply_coe]
+
 /-- The deck transformation of the cyclic torus class of a loop `a`, for `ν` with onto reduction
 modulo `m`, acts on the cover through the action of `a` on the universal cover of the path
 component of `γ₀`. -/
@@ -357,10 +420,25 @@ theorem cyclicTorusClassCoverDeckEquivOfSurjective_apply_mk
         (Multiplicative.ofAdd (ν (seamedTorusClass γ₀ (Additive.ofMul a)) : ZMod m))).val
         (Quotient.mk'' e) =
       Quotient.mk'' (HomotopyGroup.pi1MulEquivFundamentalGroup a • e) := by
-  rw [← cyclicTorusClassHom_apply]
-  -- the identification of `ℤ/m` with the image `⊤` sends `x` to `⟨x, _⟩`, which is the cyclic
-  -- torus class of `a` restricted to its range
-  exact deckAdditiveKerEquiv_apply_mk _ _ (cyclicTorusClass_surjective γ₀ ν m) a e
+  rw [cyclicTorusClassCoverDeckEquivOfSurjective_apply,
+    ← cyclicTorusClassCoverDeckEquiv_cyclicTorusClass_apply_mk γ₀ ν m a e]
+  congr 4
+  exact Subtype.ext (cyclicTorusClassHom_apply γ₀ ν m _).symm
+
+/-- The inverse of the deck transformation of the cyclic torus class of a loop `a`, for `ν` with
+onto reduction modulo `m`, acts on the cover through the action of `a⁻¹` on the universal cover
+of the path component of `γ₀`. -/
+@[simp]
+theorem cyclicTorusClassCoverDeckEquivOfSurjective_symm_apply_mk
+    (hν : Function.Surjective (ν.castZMod m))
+    (a : HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))
+    (e : UniversalCover (pathComponentSelf γ₀)) :
+    (cyclicTorusClassCoverDeckEquivOfSurjective γ₀ ν m hν
+        (Multiplicative.ofAdd (ν (seamedTorusClass γ₀ (Additive.ofMul a)) : ZMod m))).val.symm
+        (Quotient.mk'' e) =
+      Quotient.mk'' ((HomotopyGroup.pi1MulEquivFundamentalGroup a)⁻¹ • e) := by
+  rw [Homeomorph.symm_apply_eq, cyclicTorusClassCoverDeckEquivOfSurjective_apply_mk,
+    smul_inv_smul]
 
 variable {γ₀} in
 /-- **Slide-breaking cyclic covers of a class of infinite order.** Let the group of swept classes

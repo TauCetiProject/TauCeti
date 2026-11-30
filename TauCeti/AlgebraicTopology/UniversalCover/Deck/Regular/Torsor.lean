@@ -27,6 +27,8 @@ structure keeps track of both.
 * `TauCeti.Deck.addActionOfMulEquiv`, `TauCeti.Deck.fiberAddTorsorOfMulEquiv`: an isomorphism
   `Multiplicative A ≃* deck p` makes the additive group `A` act on the total space, and each
   fibre of a regular preconnected covering an `A`-torsor.
+* `TauCeti.Deck.addActionOfMulEquiv_vadd_eq_self_iff`: on a preconnected covering that action is
+  free.
 
 ## References
 
@@ -95,6 +97,15 @@ lemma proj_addActionOfMulEquiv_vadd (φ : Multiplicative A ≃* deck p) (a : A) 
     letI := addActionOfMulEquiv φ
     p (a +ᵥ e) = p e :=
   deck.proj_smul (φ (Multiplicative.ofAdd a)) e
+
+/-- On a covering map with preconnected total space, the action `addActionOfMulEquiv φ` is
+free: `a` fixes a point only when `a = 0`. -/
+lemma addActionOfMulEquiv_vadd_eq_self_iff [PreconnectedSpace E] (hp : IsCoveringMap p)
+    (φ : Multiplicative A ≃* deck p) (a : A) (e : E) :
+    letI := addActionOfMulEquiv φ
+    a +ᵥ e = e ↔ a = 0 := by
+  rw [addActionOfMulEquiv_vadd, ← ofAdd_eq_one, ← φ.map_eq_one_iff]
+  exact ⟨fun h ↦ eq_of_apply_eq hp _ 1 h, fun h ↦ by rw [h]; rfl⟩
 
 /-- An isomorphism `Multiplicative A ≃* deck p` makes each fibre of a regular preconnected
 covering a torsor for the additive group `A`: `a` acts by the deck transformation labelled by

@@ -44,6 +44,8 @@ homomorphisms, such as the cap cover `TauCeti.Floer.CapCover` and the reference-
   the universal cover.
 * `TauCeti.UniversalCover.deckAdditiveKerEquiv_vsub_mk`: the difference of two points of a fibre
   is the value of `f` on the loop relating them.
+* `TauCeti.UniversalCover.card_subgroupQuotientProj_additiveKerSubgroup_fiber`: every fibre has
+  the cardinality of `A`.
 
 ## References
 
@@ -175,5 +177,16 @@ theorem deckAdditiveKerEquiv_vsub_mk (hf : Function.Surjective f) {x : X}
   exact Subtype.ext ((deckAdditiveKerEquiv_vadd_mk x₀ f hf a e).symm.trans
     (Deck.coe_fiberAddTorsorOfMulEquiv_vadd _ _ (deckAdditiveKerEquiv x₀ f hf)
       (f (Additive.ofMul a)) ⟨_, h₂⟩).symm)
+
+/-- **Every fibre of the cover attached to the kernel of an onto `f : π₁(X, x₀) → A` has the
+cardinality of `A`**: it is a torsor under the deck group `A`. -/
+theorem card_subgroupQuotientProj_additiveKerSubgroup_fiber (hf : Function.Surjective f) (x : X) :
+    Nat.card (subgroupQuotientProj x₀ (additiveKerSubgroup x₀ f) ⁻¹' {x}) = Nat.card A := by
+  let := Deck.fiberAddTorsorOfMulEquiv (isCoveringMap_subgroupQuotientProj x₀ _)
+    ((isRegular_subgroupQuotientProj_iff_normal _ _).mpr inferInstance)
+    (deckAdditiveKerEquiv x₀ f hf) x
+  obtain ⟨e, he⟩ := subgroupQuotientProj_surjective x₀ (additiveKerSubgroup x₀ f) x
+  exact Nat.card_congr
+    (Equiv.vaddConst (⟨e, he⟩ : subgroupQuotientProj x₀ (additiveKerSubgroup x₀ f) ⁻¹' {x})).symm
 
 end TauCeti.UniversalCover
