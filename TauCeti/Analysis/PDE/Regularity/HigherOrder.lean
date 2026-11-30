@@ -18,8 +18,6 @@ import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 import TauCeti.Analysis.Sobolev.Wkp.BoundedMultiplication
 import TauCeti.Analysis.Sobolev.Wkp.Classical
-import TauCeti.Analysis.Sobolev.Wkp.Leibniz
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # Interior `Hᵏ` regularity and estimates

@@ -32,9 +32,11 @@ coefficients the derivative also falls on `a`, and `∂ₑu` solves
 
 The commutator `∂ᵢ((∂ₑaⁱʲ) ∂ⱼu)` is a distribution in general. Once `u` has second weak
 derivatives it is the function `∑ᵢⱼ (∂ᵢ∂ₑaⁱʲ ∂ⱼu + ∂ₑaⁱʲ ∂ᵢ∂ⱼu)`, which lies in `L²_loc(Ω)` when
-`u ∈ H²_loc(Ω)`. This is the induction step of interior `Hᵏ` regularity for differentiable
-coefficients: interior `H²` regularity for `∂ₑu`, a solution of an equation with `L²` data, puts
-`u` in `H³`, and so on.
+`u ∈ H²_loc(Ω)`. This computation serves the tangential step of half-space regularity
+(`TauCeti.Analysis.PDE.Regularity.HalfSpace.Basic`). Interior `Hᵏ` regularity is proved in
+`TauCeti.Analysis.PDE.Regularity.SobolevCoefficients` for coefficients in `W^{k+1,∞}`, where
+the derivative `∂ᵢ` falls on the Sobolev product `(∂ₑaⁱʲ) ∂ⱼu` instead
+(`TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top`).
 
 All three statements are identities against test functions and need neither ellipticity, nor
 boundedness of the coefficients, nor a boundary condition on `u`. Moving a derivative across the

@@ -34,8 +34,8 @@ Gilbarg–Trudinger's Theorem 8.10, whose coefficients are of class `C^{k,1}`, w
 `W^{k+1,∞}` locally. A coefficient of class `C^{k+1}` on `Ω` lies in `W^{k+1,∞}` on every open set
 with compact closure in `Ω`, so interior `Hᵏ` regularity for coefficients of class `C^{k+1}`
 (`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiffOn`, Evans, §6.3.1,
-Theorem 2) is a case of this result. At `k = 0` the principal coefficients are Lipschitz and the
-drift and mass only bounded, which is interior `H²` regularity.
+Theorem 2) is a case of this result. At `k = 0` the principal coefficients are in `W^{1,∞}`, so
+locally Lipschitz, and the drift and mass only bounded, which is interior `H²` regularity.
 
 ## The argument
 
@@ -508,7 +508,7 @@ compact and contained in `Ω`, the restriction of `u` is the value of an element
 `W^{k+2,2}(V)`.
 
 No regularity of `∂Ω`, sign of `c` or smallness of `b` is assumed. At `k = 0` the principal
-coefficients are Lipschitz and the lower-order coefficients bounded. -/
+coefficients are in `W^{1,∞}`, so locally Lipschitz, and the lower-order coefficients bounded. -/
 theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top [DecidableEq ι]
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam) (k : ℕ)
