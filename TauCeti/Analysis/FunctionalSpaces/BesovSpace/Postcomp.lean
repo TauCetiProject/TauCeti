@@ -74,15 +74,7 @@ theorem memBesov_iff_forall_postcomp_coord [FiniteDimensional ℂ F] {ι : Type*
         (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) (b.coord j).toContinuousLinearMap u) := by
   refine ⟨fun hu j ↦ hu.postcomp _, fun h ↦ ?_⟩
   have := FiniteDimensional.fintypeBasisIndex b
-  -- `u` is the sum of its coordinates times the basis vectors.
-  have hu : u = ∑ j, PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ)
-      (ContinuousLinearMap.toSpanSingleton ℂ (b j))
-        (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) (b.coord j).toContinuousLinearMap u) := by
-    ext ψ
-    simp only [_root_.sum_apply, PointwiseConvergenceCLM.postcomp_apply_apply,
-      ContinuousLinearMap.toSpanSingleton_apply]
-    exact (b.sum_repr (u ψ)).symm
-  rw [hu]
+  rw [← PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord b u]
   exact MemBesov.sum fun j _ ↦ (h j).postcomp _
 
 end TemperedDistribution
