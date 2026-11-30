@@ -285,9 +285,8 @@ theorem maslovIndex_pointStabilizationDomain_eq_zero {χ : Region → ℤ} {z : 
     (hχβ : H.swap.alphaComponentEuler χ (H.basepoint z) =
       2 - H.swap.alphaComponentBoundaryCount (H.basepoint z)) (x y : H.Generator) :
     H.maslovIndex χ x y (H.pointStabilizationDomain z) = 0 := by
-  rw [maslovIndex_pointStabilizationDomain, hχα, hχβ]
-  push_cast
-  ring
+  rw [pointStabilizationDomain_def, map_sub, H.maslovIndex_alphaComponentDomain_eq_two hχα,
+    ← maslovIndex_swap, H.swap.maslovIndex_alphaComponentDomain_eq_two hχβ, sub_self]
 
 end Maslov
 
