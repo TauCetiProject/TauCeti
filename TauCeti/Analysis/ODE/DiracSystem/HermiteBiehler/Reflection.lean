@@ -12,10 +12,11 @@ public import TauCeti.Analysis.ODE.DiracSystem.Symmetry
 # Reflections of the Hermite–Biehler functions of a Dirac system
 
 Let `M_q(t, z) = [[A, B], [C, D]]` be the fundamental matrix of the Dirac system with potential `q`,
-integrable on `[0, t]`, and let `E = A - iC` and `E~ = B - iD` be its Hermite–Biehler
+and let `E = A - iC` and `E~ = B - iD` be its Hermite–Biehler
 functions (`TauCeti.diracHermiteBiehler`, `TauCeti.diracHermiteBiehlerDirichlet`). Write
-`H#(z) = conj H(conj z)` for the reflection of an entire function `H`. For `t ≥ 0`, the entries of
-`M_q(t, ·)` are real entire functions (`TauCeti.diracFundamentalMatrix_conj`), so:
+`H#(z) = conj H(conj z)` for the reflection of an entire function `H`. For `t ≥ 0` and `q`
+integrable on `[0, t]`, the entries of `M_q(t, ·)` are real entire functions
+(`TauCeti.diracFundamentalMatrix_conj`), so:
 
 * `E# = A + iC` and `E~# = B + iD` (`TauCeti.conj_diracHermiteBiehler_conj`,
   `TauCeti.conj_diracHermiteBiehlerDirichlet_conj`), hence
@@ -28,12 +29,14 @@ functions (`TauCeti.diracHermiteBiehler`, `TauCeti.diracHermiteBiehlerDirichlet`
   (`TauCeti.diracHermiteBiehler_eq_one_add_integral_conj`,
   `TauCeti.diracHermiteBiehlerDirichlet_eq_neg_I_add_integral_conj`).
 
-**Sign of the potential.** Conjugation by `Ω` changes the sign of the potential
-(`TauCeti.diracFundamentalMatrix_neg_potential`), so `E_{-q} = i E~_q` and `E~_{-q} = -i E_q`
+**Sign of the potential.** For `q` locally integrable on `[0, ∞)`, conjugation by `Ω` changes
+the sign of the potential (`TauCeti.diracFundamentalMatrix_neg_potential`), so
+`E_{-q} = i E~_q` and `E~_{-q} = -i E_q`
 (`TauCeti.diracHermiteBiehler_neg_potential`, `TauCeti.diracHermiteBiehlerDirichlet_neg_potential`).
 
 **Conjugate potential.** Combining the reflection with the parity of the fundamental matrix
-(`TauCeti.diracFundamentalMatrix_neg_of_eqOn_conj`), for `q'` equal to `conj q` on `[0, ∞)`,
+(`TauCeti.diracFundamentalMatrix_neg_of_eqOn_conj`), for `q` locally integrable on `[0, ∞)` and
+`q'` equal to `conj q` on `[0, ∞)`,
 `E_{q'}(t, -conj z) = conj E_q(t, z)` and `E~_{q'}(t, -conj z) = -conj E~_q(t, z)`
 (`TauCeti.diracHermiteBiehler_neg_conj_of_eqOn_conj`,
 `TauCeti.diracHermiteBiehlerDirichlet_neg_conj_of_eqOn_conj`).
