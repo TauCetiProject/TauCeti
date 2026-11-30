@@ -271,11 +271,14 @@ private theorem associatedTwistedChainMap_comp_associatedLocalSystemSignIso
     (associatedLocalSystemSignIso (F := F) (E := E) hι k).hom
   rw [Functor.id_map] at hn₁ hn₂
   rw [← reassoc_of% hn₁, ← hn₂]
-  -- `erw`: the pull-back along `𝟙 B` reads its map as `(𝟙 B).hom` or as `ContinuousMap.id B`, which
-  -- agree only after unfolding the identity of `TopCat`.
-  erw [IsQuotientCoveringMap.associatedLocalSystemMapOver_comp_pullback_map_assoc]
-  -- What remains compares the coefficient maps `𝟙 A ≫ β` and `β ≫ 𝟙`.
-  congr 2
+  -- The pull-back lemma pulls back along `(𝟙 B).hom`, the goal along `ContinuousMap.id B`; these
+  -- agree by `TopCat.hom_id`, which `rw` cannot apply because the type of
+  -- `associatedLocalSystemMapOver` depends on that map, so unify the two through `Eq.trans`.
+  refine (IsQuotientCoveringMap.associatedLocalSystemMapOver_comp_pullback_map_assoc ..).trans ?_
+  -- Restriction along `MonoidHom.id` is the identity on morphisms (`Rep.resMap_id`); `β.hom` is
+  -- read with target the sign representation restricted along `MonoidHom.id`.
+  rw [Rep.resMap_id, Category.id_comp,
+    Category.comp_id (Y := Rep.res (MonoidHom.id _) (Rep.ofDistribMulAction k _ k)) β.hom]
 
 /-- **Naturality of the chain-level Thom map with orientation-twisted coefficients.** Let
 `φ b : E'_b ≃ E_b` be a fibrewise isomorphism with continuous total-space map, with map of Thom
