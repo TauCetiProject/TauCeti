@@ -57,7 +57,7 @@ private theorem exteriorPowerCoords_doubleAlongCoordChange (C : FiniteRankBundle
     (k : ℕ) (i j y : DoubleAlong A) :
     (doubleAlongCoordChange C A i j y).exteriorPowerCoords k =
       doubleAlongCoordChange ((exteriorPower ℂ X k).obj C) A i j y := by
-  simp only [doubleAlongCoordChange_apply]
+  rw [doubleAlongCoordChange, doubleAlongCoordChange]
   rw [show ((exteriorPower ℂ X k).obj C).core.coordChange
       (DoubleAlong.fold A i) (DoubleAlong.fold A j) =
       (fun x ↦ exteriorPowerCoords k
@@ -98,6 +98,24 @@ theorem fiberMap_exteriorPowerDoubleAlongIso_inv (C : FiniteRankBundleCore ℂ X
       ContinuousLinearMap.id ℂ (Fin (C.rank.choose k) → ℂ) := by
   rw [exteriorPowerDoubleAlongIso]
   exact fiberMap_constIso_inv _ _ _ y
+
+/-- The forward exterior-power comparison does not change compound coordinates. -/
+@[simp]
+theorem fiberMap_exteriorPowerDoubleAlongIso_hom_apply (C : FiniteRankBundleCore ℂ X)
+    (hC : C.IsRealAlong A) (k : ℕ) (y : DoubleAlong A)
+    (v : Fin ((exteriorPower ℂ (DoubleAlong A) k).obj (C.doubleAlong hC)).rank → ℂ) :
+    (exteriorPowerDoubleAlongIso C hC k).hom.fiberMap y v = v := by
+  rw [fiberMap_exteriorPowerDoubleAlongIso_hom]
+  rfl
+
+/-- The inverse exterior-power comparison does not change compound coordinates. -/
+@[simp]
+theorem fiberMap_exteriorPowerDoubleAlongIso_inv_apply (C : FiniteRankBundleCore ℂ X)
+    (hC : C.IsRealAlong A) (k : ℕ) (y : DoubleAlong A)
+    (v : Fin (((exteriorPower ℂ X k).obj C).doubleAlong (hC.exteriorPower k)).rank → ℂ) :
+    (exteriorPowerDoubleAlongIso C hC k).inv.fiberMap y v = v := by
+  rw [fiberMap_exteriorPowerDoubleAlongIso_inv]
+  rfl
 
 /-- Exterior powers of real-along-seam maps still commute with the seam conjugation. -/
 theorem fiberMap_exteriorPower_map_star {C C' : FiniteRankBundleCore ℂ X} (f : C ⟶ C')
@@ -164,7 +182,7 @@ theorem fiberMap_detDoubleAlongIso_hom_apply (C : FiniteRankBundleCore ℂ X)
     ContinuousLinearMap.comp_apply, fiberMap_eqToHom_apply]
   -- In compound coordinates the comparison is the identity. The endpoint casts
   -- preserve the underlying Fin value even though the rank expressions differ.
-  erw [fiberMap_exteriorPowerDoubleAlongIso_hom]
+  rw [fiberMap_exteriorPowerDoubleAlongIso_hom_apply]
   exact (fiberMap_eqToHom_apply _ y v _).trans (congrArg v (Fin.ext rfl))
 
 /-- At a determinant coordinate, the inverse comparison reads the corresponding input
@@ -178,7 +196,7 @@ theorem fiberMap_detDoubleAlongIso_inv_apply (C : FiniteRankBundleCore ℂ X)
     ContinuousLinearMap.comp_apply, fiberMap_eqToHom_apply]
   -- In compound coordinates the comparison is the identity. The endpoint casts
   -- preserve the underlying Fin value even though the rank expressions differ.
-  erw [fiberMap_exteriorPowerDoubleAlongIso_inv]
+  rw [fiberMap_exteriorPowerDoubleAlongIso_inv_apply]
   exact (fiberMap_eqToHom_apply _ y v _).trans (congrArg v (Fin.ext rfl))
 
 /-- The determinant line of the double restricts to the original determinant line on the

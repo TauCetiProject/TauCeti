@@ -96,17 +96,9 @@ theorem isRealAlong_trivial (n : ℕ) (A : Set X) : (trivial ℂ X n).IsRealAlon
 
 /-- The transitions of the doubled core: those of `C` at the folded points on the first sheet, and
 their intrinsic conjugates elsewhere (`DoubleAlong.conjExtend`). -/
-noncomputable def doubleAlongCoordChange (C : FiniteRankBundleCore ℂ X) (A : Set X)
+@[expose] noncomputable def doubleAlongCoordChange (C : FiniteRankBundleCore ℂ X) (A : Set X)
     (i j : DoubleAlong A) : DoubleAlong A → (Fin C.rank → ℂ) →L[ℂ] (Fin C.rank → ℂ) :=
   DoubleAlong.conjExtend A (C.core.coordChange (DoubleAlong.fold A i) (DoubleAlong.fold A j))
-
-/-- A doubled transition is the conjugation extension of the corresponding original transition
-in the folded charts. -/
-theorem doubleAlongCoordChange_apply (C : FiniteRankBundleCore ℂ X) (i j y : DoubleAlong A) :
-    doubleAlongCoordChange C A i j y =
-      DoubleAlong.conjExtend A (C.core.coordChange (DoubleAlong.fold A i) (DoubleAlong.fold A j))
-        y :=
-  (rfl)
 
 @[simp] theorem doubleAlongCoordChange_inl (C : FiniteRankBundleCore ℂ X) (i j : DoubleAlong A)
     (x : X) :

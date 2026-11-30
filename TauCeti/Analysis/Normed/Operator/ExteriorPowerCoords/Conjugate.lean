@@ -35,13 +35,10 @@ theorem exteriorPowerCoords_intrinsicStar {m n : ℕ} (j : ℕ)
   simp only [Pi.basisFun_apply, ContinuousLinearMap.coe_coe, intrinsicStar_apply,
     Pi.star_single, star_one, Pi.star_apply, exteriorPowerCoords_apply,
     LinearMap.exteriorPowerCoords_single_apply]
-  let M : Matrix (Fin j) (Fin j) 𝕜 := Matrix.of fun i k ↦ f
-    (Pi.single (Set.powersetCard.ofFinEmbEquiv.symm
-      ((Set.powersetCard.finChooseEquiv m j).symm t) i) 1)
-    (Set.powersetCard.ofFinEmbEquiv.symm ((Set.powersetCard.finChooseEquiv n j).symm s) k)
-  -- Matrix.map applies the scalar star to each entry of the minor just computed.
-  change (M.map (starRingEnd 𝕜)).det = (starRingEnd 𝕜) M.det
-  exact ((starRingEnd 𝕜).map_det M).symm
+  -- Pull the star through the determinant. `RingHom.mapMatrix` applies `starRingEnd` entrywise,
+  -- so both sides are the determinant of the same conjugated minor, entry by entry.
+  rw [← starRingEnd_apply, RingHom.map_det]
+  exact congrArg Matrix.det (Matrix.ext fun _ _ ↦ (starRingEnd_apply _).symm)
 
 /-- Taking exterior powers preserves self-adjointness for the intrinsic star of coordinate
 operators. -/
