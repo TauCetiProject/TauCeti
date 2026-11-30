@@ -54,8 +54,9 @@ image of the adjoint of a map `Sⁿ → Sⁿ` of degree one. That comparison is 
   the entry of the Barraud–Cornea cocycle is a multiple of the attaching cycle up to a boundary.
 * `TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add`:
   when the entry of the Barraud–Cornea cocycle is homologous to a unit multiple of the attaching
-  cycle, the DG Morse complex of the sphere with coefficients in the chains on its Moore loops has
-  the homology of a point.
+  cycle, every cycle of the DG Morse complex of the sphere with coefficients in the chains on its
+  Moore loops whose coefficient of the south pole has augmentation zero is a boundary (the
+  vanishing half of the homology of a point).
 
 ## References
 
@@ -97,8 +98,7 @@ omit hq in
 private theorem manifoldMorseIndex_eq_of_coe_eq_self :
     (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) p : ℤ) = m + 2 := by
   rw [hp, manifoldMorseIndex_sphereHeight_self]
-  push_cast
-  rfl
+  omega
 
 omit hp in
 private theorem manifoldMorseIndex_eq_of_coe_eq_neg :
@@ -145,17 +145,19 @@ theorem exists_smul_sphereAttachingChain_add_eq_barraudCorneaCocycle_m :
     (TwistingCocycle.d_m_eq_zero_of_forall_eq_or_eq
       (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S) (eq_or_eq_of_coe_eq hp hq))
 
-/-- **The DG Morse complex of the sphere with coefficients in the chains on its Moore loops has the
-homology of a point**, once the entry of the Barraud–Cornea cocycle is homologous to a unit
-multiple of the attaching cycle. Let `p` and `q` be the north and south poles of the height
-function on `Sⁿ`, `n = m + 2`, as critical points, `θ` a map sending them to the pole `b` of the
-CW structure, and suppose that the entry of the Barraud–Cornea cocycle of `S` at `(p, q)` is
-`a x + d y` for a unit `a` of `k` and the attaching cycle `x` of the top cell
-(`TauCeti.sphereAttachingChain`); some scalar `a` always works
+/-- **Cycles of the DG Morse complex of the sphere with coefficients in the chains on its Moore
+loops whose south-pole coefficient has augmentation zero are boundaries**, once the entry of the
+Barraud–Cornea cocycle is homologous to a unit multiple of the attaching cycle. Let `p` and `q` be
+the north and south poles of the height function on `Sⁿ`, `n = m + 2`, as critical points, `θ` a
+map sending them to the pole `b` of the CW structure, and suppose that the entry of the
+Barraud–Cornea cocycle of `S` at `(p, q)` is `a x + d y` for a unit `a` of `k` and the attaching
+cycle `x` of the top cell (`TauCeti.sphereAttachingChain`); some scalar `a` always works
 (`TauCeti.IsAdaptedPseudoGradient.exists_smul_sphereAttachingChain_add_eq_barraudCorneaCocycle_m`).
 Then every cycle `u` of the DG Morse complex with coefficients in `C_*(Ω_b Sⁿ; k)`, the DG local
 system of the path fibration of `Sⁿ`, whose coefficient of the south pole has augmentation zero is
-a boundary, as in the homology `k` of the contractible total space. -/
+a boundary. This is the vanishing half of `H_*(Sⁿ; C_*(Ω_b Sⁿ)) ≅ k`, the homology of the
+contractible total space; that the augmentation detects the class of `1 ⊗ (-v)` is not proved
+here. -/
 theorem exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add {a : k} (ha : IsUnit a)
     {y : loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k}
     (hS : (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m p q =

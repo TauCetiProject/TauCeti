@@ -85,12 +85,6 @@ theorem exists_cycleCellCocycle_differential_eq_of_eq_smul_add {x : loopChainAlg
   have hcyc {β : loopChainAlgebra B b R} (hβ : d β = 0) : ∃ c, d c = β * d y :=
     (loopChain_isDGAlgebra B b R).isDGLeftModule.smul_mem_range_of_map_eq_zero hβ
       (LinearMap.mem_range_self d y)
-  -- `Algebra.mul_smul_comm` and `Algebra.smul_mul_assoc` hold for the module scalar action of the
-  -- direct sum, which instance search does not identify with the algebra scalar action.
-  have hmul (r : R) (p q : loopChainAlgebra B b R) : p * (r • q) = r • (p * q) :=
-    Algebra.mul_smul_comm r p q
-  have hsmul (r : R) (p q : loopChainAlgebra B b R) : (r • p) * q = r • (p * q) :=
-    Algebra.smul_mul_assoc r p q
   have hinv (p : loopChainAlgebra B b R) : a⁻¹.val • a.val • p = p := inv_smul_smul a p
   refine exists_cycleCellCocycle_differential_eq_of_loopCellAugmentation_eq_zero hx' hdx'
     (by rw [hxy, map_add, map_smul, hεx, smul_zero, DGAlgAugmentation.map_d, add_zero])
@@ -98,13 +92,14 @@ theorem exists_cycleCellCocycle_differential_eq_of_eq_smul_add {x : loopChainAlg
   · -- `β x' = a β x + d c`, so `β x` is the boundary of `a⁻¹ (w - c)`.
     obtain ⟨c, hc⟩ := hcyc hβ
     refine hinj β (a⁻¹.val • (w - c)) hβ ?_
-    rw [map_smul, map_sub, hw, hc, ← mul_sub, hxy, add_sub_cancel_right, hmul, hinv]
+    rw [map_smul, map_sub, hw, hc, ← mul_sub, hxy, add_sub_cancel_right, mul_smul_comm, hinv]
   · -- `α = β x + d w = (a⁻¹ β) x' + d (w - a⁻¹ c)`.
     obtain ⟨β, w, hβ, hβw⟩ := hsurj α hα hεα
     obtain ⟨c, hc⟩ := hcyc hβ
     refine ⟨a⁻¹.val • β, w - a⁻¹.val • c, by
       rw [map_smul, hβ]; exact smul_zero (M := R) (A := loopChainAlgebra B b R) _, ?_⟩
-    rw [map_sub, map_smul, hc, hxy, mul_add, hsmul, hsmul, hmul, hinv, ← hβw]
+    rw [map_sub, map_smul, hc, hxy, mul_add, smul_mul_assoc, smul_mul_assoc, mul_smul_comm, hinv,
+      ← hβw]
     abel
 
 end TauCeti

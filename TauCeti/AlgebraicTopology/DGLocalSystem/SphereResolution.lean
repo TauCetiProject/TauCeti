@@ -357,14 +357,11 @@ theorem exists_smul_sphereAttachingChain_add_cubicalChainDifferential_eq
     rw [cubicalChainDifferential_lof_succ, hs, map_sub, map_smul, cubicalChainLof_one,
       add_sub_cancel]
   -- So `β₀ x = ε(β₀) x + d (s x)`, since `x` is a cycle.
-  have hsmul (r : k) (p q : loopChainAlgebra Sph (spherePolePoint h) k) :
-      (r • p) * q = r • (p * q) :=
-    Algebra.smul_mul_assoc r p q
   refine ⟨e, cubicalChainLof _ k 1 s * sphereAttachingChain h k +
     cubicalChainLof _ k (m + 1 + 1) (w (m + 1 + 1)), ?_⟩
   rw [map_add, hdg.leibniz (cubicalChainLof_mem _ k s),
     cubicalChainDifferential_sphereAttachingChain, mul_zero, smul_zero, add_zero, hα', hβ₀, add_mul,
-    hsmul, one_mul]
+    smul_mul_assoc, one_mul]
   exact (add_assoc _ _ _).symm
 
 /-- **Brown's resolution of the ground ring over the chains on the loops of a sphere.** For the
