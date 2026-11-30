@@ -568,10 +568,19 @@ theorem exists_seq_isQuasicentralApproximateUnit [TopologicalSpace.SeparableSpac
       ⟨f n prev.val prev.property.1 prev.property.2,
         hf_nonneg n prev.val prev.property.1 prev.property.2,
         hf_norm n prev.val prev.property.1 prev.property.2⟩
+  -- Equation lemma for the `Nat.rec` step so monotonicity and approximation proofs
+  -- rewrite explicitly.
+  have seq_succ (n : ℕ) :
+      seq (n + 1) =
+        ⟨f n (seq n).val (seq n).property.1 (seq n).property.2,
+          hf_nonneg n (seq n).val (seq n).property.1 (seq n).property.2,
+          hf_norm n (seq n).val (seq n).property.1 (seq n).property.2⟩ := rfl
   let u : ℕ → A := fun n => (seq (n + 1)).val.val
   have hu_mono : Monotone u :=
-    monotone_nat_of_le_succ fun n =>
-      hf_ge (n + 1) (seq (n + 1)).val (seq (n + 1)).property.1 (seq (n + 1)).property.2
+    monotone_nat_of_le_succ fun n => by
+      dsimp only [u]
+      rw [seq_succ (n + 1)]
+      exact hf_ge (n + 1) (seq (n + 1)).val (seq (n + 1)).property.1 (seq (n + 1)).property.2
   have hu_prop : ∀ n, u n ∈ I ∧ 0 ≤ u n ∧ ‖u n‖ < 1 := fun n =>
     ⟨I.mem_toNonUnitalStarSubalgebra.mp (seq (n + 1)).val.property,
       (seq (n + 1)).property.1, (seq (n + 1)).property.2⟩
@@ -585,12 +594,16 @@ theorem exists_seq_isQuasicentralApproximateUnit [TopologicalSpace.SeparableSpac
     hdA (by simpa only [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)) ?_ ?_
   · rintro _ ⟨k, rfl⟩
     exact (eventually_ge_atTop k).mono fun n hn => by
-      simpa only [Function.comp_apply, u, seq, ← MulMemClass.coe_mul, ← AddSubgroupClass.coe_sub,
+      dsimp only [Function.comp_apply, u]
+      rw [seq_succ n]
+      simpa only [← MulMemClass.coe_mul, ← AddSubgroupClass.coe_sub,
         AddSubgroupClass.coe_norm, Nat.cast_add, Nat.cast_one] using
         (hf_approx n (seq n).val (seq n).property.1 (seq n).property.2 k hn).le
   · rintro _ ⟨k, rfl⟩
     exact (eventually_ge_atTop k).mono fun n hn => by
-      simpa only [u, seq, Nat.cast_add, Nat.cast_one] using
+      dsimp only [u]
+      rw [seq_succ n]
+      simpa only [Nat.cast_add, Nat.cast_one] using
         (hf_comm n (seq n).val (seq n).property.1 (seq n).property.2 k hn).le
 
 end Quasicentral

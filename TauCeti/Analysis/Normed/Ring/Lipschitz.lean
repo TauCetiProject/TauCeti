@@ -26,7 +26,9 @@ multiplication are eventually `K`-Lipschitz (`TauCeti.eventually_lipschitzWith_m
 `TauCeti.eventually_lipschitzWith_mul_right`), and the commutator maps `a ↦ e * a - a * e` are
 eventually `(2 * K)`-Lipschitz (`TauCeti.eventually_lipschitzWith_commutator_left`), so commutator
 convergence to `0` extends from a subset `sA` to `closure sA`
-(`TauCeti.tendsto_commutator_of_mem_closure`).
+(`TauCeti.tendsto_commutator_of_mem_closure`). Similarly, left and right approximate-unit
+convergence `e * y → y` and `y * e → y` extend from a subset `s` to `closure s`
+(`TauCeti.tendsto_mul_right_of_mem_closure` and `TauCeti.tendsto_mul_left_of_mem_closure`).
 -/
 
 public section
@@ -72,6 +74,22 @@ theorem eventually_lipschitzWith_commutator_left {l : Filter A} {K : ℝ≥0}
     (hnorm : ∀ᶠ e in l, ‖e‖₊ ≤ K) :
     ∀ᶠ e in l, LipschitzWith (2 * K) (fun a => e * a - a * e) :=
   hnorm.mono fun e he => (lipschitzWith_commutator_left e).weaken (by gcongr)
+
+/-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K` and `e * y → y` for `y` in a
+subset `s`, then `e * x → x` for every `x ∈ closure s`. -/
+theorem tendsto_mul_right_of_mem_closure {l : Filter A} {K : ℝ≥0} (hnorm : ∀ᶠ e in l, ‖e‖₊ ≤ K)
+    {s : Set A} (hs : ∀ y ∈ s, Tendsto (· * y) l (𝓝 y)) {x : A} (hx : x ∈ closure s) :
+    Tendsto (· * x) l (𝓝 x) :=
+  tendsto_of_mem_closure_of_lipschitzWith
+    (eventually_lipschitzWith_mul_left hnorm) continuousWithinAt_id hs hx
+
+/-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K` and `y * e → y` for `y` in a
+subset `s`, then `x * e → x` for every `x ∈ closure s`. -/
+theorem tendsto_mul_left_of_mem_closure {l : Filter A} {K : ℝ≥0} (hnorm : ∀ᶠ e in l, ‖e‖₊ ≤ K)
+    {s : Set A} (hs : ∀ y ∈ s, Tendsto (y * ·) l (𝓝 y)) {x : A} (hx : x ∈ closure s) :
+    Tendsto (x * ·) l (𝓝 x) :=
+  tendsto_of_mem_closure_of_lipschitzWith
+    (eventually_lipschitzWith_mul_right hnorm) continuousWithinAt_id hs hx
 
 /-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K` and commutators `e * b - b * e`
 tend to `0` for `b` in a subset `sA`, then `e * a - a * e → 0` for every `a ∈ closure sA`. -/

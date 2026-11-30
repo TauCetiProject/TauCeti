@@ -10,8 +10,6 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 public import TauCeti.Topology.ApproximateUnit
 public import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 import Mathlib.Analysis.Normed.Ring.Lemmas
-import TauCeti.Analysis.Normed.Ring.Lipschitz
-import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Bounded approximate identities in normed rings
@@ -26,9 +24,7 @@ We prove:
 * the finite-set criteria: `A` has a left, right or two-sided approximate identity bounded by
   `C` iff every finite subset of `A` is approximately fixed, to any accuracy, by a single
   element of norm at most `C`; equivalently, iff there is such an approximate identity in the
-  form of a net indexed by `Finset A × ℕ`, all of whose terms have norm at most `C`; together with
-  `TauCeti.eventually_forall_mem_norm_mul_sub_lt` for simultaneous two-sided approximation on a
-  `Finset A`;
+  form of a net indexed by `Finset A × ℕ`, all of whose terms have norm at most `C`;
 * Dixon's combination: if `(e)` is a left approximate identity bounded by `C` and `(f)` a right
   one bounded by `D`, then `e + f - f * e` is a two-sided approximate identity bounded by
   `C + D + C * D`. In the unitization, `1 - (e + f - f * e) = (1 - f) * (1 - e)`;
@@ -39,9 +35,7 @@ We prove:
   approximate identity (`Filter.IsApproximateUnit.map_mul_self`);
 * `IsClosed.mem_of_tendsto_mul`: if an eventually norm-bounded filter of elements `e` is a
   two-sided approximate unit for `x` and `e * x * e` eventually lies in a closed set `s`, then
-  `x ∈ s`;
-* `TauCeti.tendsto_mul_right_of_dense`: extending left approximate-unit convergence from a dense
-  subset for any eventually norm-bounded family.
+  `x ∈ s`.
 
 ## References
 
@@ -59,18 +53,6 @@ namespace TauCeti
 variable {A : Type*} [NonUnitalSeminormedRing A] {C D : ℝ}
 
 /-! ### Finite-set and net criteria -/
-
-/-- Along a filter `l` on `α`, if `φ a * x → x` and `x * φ a → x` for every `x` in a finite set
-`G : Finset A`, then for every `ε > 0`, eventually `‖φ a * x - x‖ < ε` and `‖x * φ a - x‖ < ε`
-simultaneously for all `x ∈ G`. -/
-theorem eventually_forall_mem_norm_mul_sub_lt {α : Type*} {l : Filter α} {φ : α → A}
-    (G : Finset A) {ε : ℝ} (hε : 0 < ε)
-    (hmr : ∀ x ∈ G, Tendsto (fun a => φ a * x) l (𝓝 x))
-    (hml : ∀ x ∈ G, Tendsto (fun a => x * φ a) l (𝓝 x)) :
-    ∀ᶠ a in l, ∀ x ∈ G, ‖φ a * x - x‖ < ε ∧ ‖x * φ a - x‖ < ε :=
-  G.eventually_all.mpr fun x hx =>
-    ((Metric.tendsto_nhds.mp (hmr x hx) ε hε).mono fun _ h => by rwa [← dist_eq_norm]).and
-      ((Metric.tendsto_nhds.mp (hml x hx) ε hε).mono fun _ h => by rwa [← dist_eq_norm])
 
 /-- A normed ring has a left approximate identity bounded by `C` iff every finite set of
 elements is approximately fixed under left multiplication, to any accuracy, by a single element
@@ -229,18 +211,6 @@ theorem tendsto_mul_mul_of_isBoundedUnder {ι : Type*} {l : Filter ι} {u v : ι
   have hzero : Tendsto (fun i => u i * (a * v i - a)) l (𝓝 0) :=
     Filter.isBoundedUnder_le_mul_tendsto_zero hu (by simpa using hright.sub_const a)
   simpa only [mul_sub, ← mul_assoc, sub_add_cancel, zero_add] using hzero.add hleft
-
-/-- If `u` is eventually norm-bounded along `l` and `u i * d → d` for every `d` in a dense set `D`
-of a seminormed ring, then `u i * x → x` for every `x`. -/
-theorem tendsto_mul_right_of_dense {ι : Type*} {l : Filter ι} {u : ι → A} {D : Set A}
-    (hD : Dense D) (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
-    (hlim : ∀ d ∈ D, Tendsto (fun i => u i * d) l (𝓝 d)) (x : A) :
-    Tendsto (fun i => u i * x) l (𝓝 x) :=
-  tendsto_map'_iff.mp <|
-    tendsto_of_mem_closure_of_lipschitzWith (l := l.map u) (F := fun e y => e * y) (f := id)
-      (TauCeti.eventually_lipschitzWith_mul_left (l := l.map u) (K := ‖C‖₊)
-        (eventually_map.mpr <| hC.mono fun _ hi => by exact_mod_cast hi.trans (le_abs_self C)))
-      continuousWithinAt_id (fun d hd => tendsto_map'_iff.mpr (hlim d hd)) (hD x)
 
 end TauCeti
 
