@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Regularity.Boundary.GradientLp
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
@@ -148,6 +149,12 @@ section Shear
 
 variable {γ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {ν : EuclideanSpace ℝ (Fin (n + 1))} {K : ℝ≥0}
   {F F' : Type*} [NormedAddCommGroup F] [NormedAddCommGroup F']
+
+/-- A differentiable function with `‖Dγ‖ ≤ K` is `K`-Lipschitz: the mean value theorem
+`lipschitzWith_of_norm_hasFDerivAt_le`, in the form of the hypotheses on the shears below. -/
+private theorem lipschitzWith_of_norm_fderiv_le (hγ : Differentiable ℝ γ)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) : LipschitzWith K γ :=
+  lipschitzWith_of_norm_hasFDerivAt_le (fun x => (hγ x).hasFDerivAt) hK
 
 /-- The principal coefficient transformed by the shear `Φ = shearAlong γ ν` is measurable on the
 half-space `H = Φ⁻¹(Ω)` when the coefficient is measurable on `Ω`. -/
@@ -493,9 +500,7 @@ private theorem integrableOn_comp_shearAlong_and_setIntegral_le (hν : ‖ν‖ 
       ∫ y in ball c r ∩ H, f (shearAlong γ ν y) ≤
         ∫ x in ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω, f x := by
   set S' := ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω
-  have hLip : LipschitzWith K γ := lipschitzWith_of_nnNorm_fderiv_le hγ fun x => by
-    rw [← NNReal.coe_le_coe, coe_nnNorm]
-    exact hK x
+  have hLip : LipschitzWith K γ := lipschitzWith_of_norm_fderiv_le hγ hK
   -- The shear carries `B(c, r) ∩ H` into `S'`.
   have hmaps : ball c r ∩ H ⊆ shearAlong γ ν ⁻¹' S' := fun y hy =>
     ⟨dist_shearAlong_lt hν.le hLip hy.1, (Set.ext_iff.1 hpre y).2 hy.2⟩
@@ -1024,7 +1029,7 @@ private theorem exists_w1p0_value_ae_eq_mul_of_shearAlong (hν : ‖ν‖ = 1)
   rw [h1, h2, h3, h4, h5]
   by_cases hy : y ∈ tsupport χ
   · have h := dist_shearAlong_lt hν.le
-      (lipschitzWith_of_nnNorm_fderiv_le hγ fun x => by exact_mod_cast hK x) (hχs hy)
+      (lipschitzWith_of_norm_fderiv_le hγ hK) (hχs hy)
     rw [shearAlong_shearAlong_neg hγν] at h
     rw [hψ1 (ball_subset_closedBall (h.trans_le hr)), Pi.one_apply, one_mul]
   · rw [image_eq_zero_of_notMem_tsupport hy, zero_mul, zero_mul]
@@ -1041,7 +1046,7 @@ private theorem preimage_inter_ball_inter_ball_eq (hν : ‖ν‖ = 1) (hγ : Di
   refine Set.ext fun y => and_congr_left fun hy => ?_
   have hb : shearAlong γ ν y ∈ ball x₀ ρ := by
     have h := dist_shearAlong_lt hν.le
-      (lipschitzWith_of_nnNorm_fderiv_le hγ fun x => by exact_mod_cast hK x) hy
+      (lipschitzWith_of_norm_fderiv_le hγ hK) hy
     rw [shearAlong_shearAlong_neg hγν] at h
     exact h.trans_le hr
   rw [mem_preimage, mem_inter_iff, and_iff_left hb, SetLike.mem_coe, hΩ _ hb, mem_ofPred_eq,
@@ -1057,8 +1062,7 @@ private theorem preimage_inter_ball_subset (hν : ‖ν‖ = 1) (hγ : Different
       shearAlong γ ν ⁻¹' ((Ω : Set E) ∩ ball x₀ ρ) ∩ ball (shearAlong (-γ) ν x₀) s :=
   fun y ⟨hyΩ, hyb⟩ => by
     refine ⟨⟨hyΩ, ball_subset_ball hr hyb⟩, ?_⟩
-    have h := dist_shearAlong_lt hν.le (lipschitzWith_of_nnNorm_fderiv_le hγ.neg fun x => by
-      rw [fderiv_neg, nnNorm_neg]; exact_mod_cast hK x) hyb
+    have h := dist_shearAlong_lt hν.le (lipschitzWith_of_norm_fderiv_le hγ hK).neg hyb
     rw [shearAlong_neg_shearAlong hγν] at h
     exact h.trans_le hrs
 
