@@ -42,7 +42,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.sq_add_add_half_div_sq_sub_add_half_le_exp_two_div`:
   the quadratic quotient `(t² + t + 1/2) / (t² - t + 1/2)` is bounded by `exp (2 / t)`
   for `t ≥ 0`.
-* `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`.
+* `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`, and its
+  half-scale form `TauCeti.min_one_div_four_le_one_sub_exp_neg_half`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
@@ -62,6 +63,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.pow_mul_exp_neg_mul_le`: `t ^ m exp (-a t) ≤ m! / a ^ m` for `0 < a`, `0 ≤ t`.
 * `TauCeti.pow_mul_exp_neg_mul_div_factorial_le_profile`: a sharper bound for the factorial-
   normalized kernel, expressed in the rescaled coordinate `t = a u / k`.
+* `TauCeti.exp_neg_mul_mul_pow_div_factorial_le_one`: `exp (-(u t)) (u ^ k / k!) ≤ 1` for
+  `0 ≤ u ≤ 1` and `0 ≤ t`.
 * `TauCeti.one_add_pow_mul_exp_neg_mul_le`, `TauCeti.one_add_pow_mul_exp_neg_add_mul_le`:
   `(1 + t) ^ n exp (-a t) ≤ n! exp a / a ^ n` and
   `(1 + t) ^ n exp (-(a + b) t) ≤ (n! exp a / a ^ n) exp (-b t)` for `0 < a`, `-1 ≤ t`.
@@ -236,6 +239,16 @@ theorem min_one_div_two_le_one_sub_exp_neg {t : ℝ} (ht : 0 ≤ t) :
     _ = 1 - (1 + t)⁻¹ := by field_simp; ring
     _ ≤ _ := sub_le_sub_left hinv _
 
+/-- For nonnegative `u`, the gap `1 - exp (-(u / 2))` is at least a quarter of `min 1 u`: the
+half-scale form of `TauCeti.min_one_div_two_le_one_sub_exp_neg`. -/
+theorem min_one_div_four_le_one_sub_exp_neg_half {u : ℝ} (hu : 0 ≤ u) :
+    min 1 u / 4 ≤ 1 - exp (-(u / 2)) := by
+  have hmin : min 1 u / 2 ≤ min 1 (u / 2) :=
+    le_min (by linarith [min_le_left (1 : ℝ) u]) (by linarith [min_le_right (1 : ℝ) u])
+  calc
+    _ ≤ min 1 (u / 2) / 2 := by linarith
+    _ ≤ _ := min_one_div_two_le_one_sub_exp_neg (by positivity)
+
 /-- For `0 ≤ y` and `0 < ε`, the power `y ^ ε` reaches the level `exp (-t)` exactly when `y`
 reaches the level `exp (-(t / ε))`. -/
 theorem exp_neg_le_rpow_iff {y ε t : ℝ} (hy : 0 ≤ y) (hε : 0 < ε) :
@@ -389,6 +402,16 @@ theorem pow_mul_exp_neg_mul_div_factorial_le_profile {a u : ℝ} (ha : 0 < a) (h
             (k ! : ℝ) := by ring
         _ = _ := by rw [hpow, hexp, ← mul_assoc, inv_mul_cancel₀ (pow_ne_zero _ ha.ne'), one_mul]
     _ ≤ (a ^ k)⁻¹ * (t * exp (1 - t)) ^ k := mul_le_of_le_one_right (by positivity) hmode
+
+/-- For `0 ≤ u ≤ 1` and `0 ≤ t`, the factor `exp (-(u t)) * (u ^ k / k!)` is at most `1`. -/
+theorem exp_neg_mul_mul_pow_div_factorial_le_one {u t : ℝ} (hu₀ : 0 ≤ u) (hu₁ : u ≤ 1)
+    (ht : 0 ≤ t) (k : ℕ) : exp (-(u * t)) * (u ^ k / k !) ≤ 1 := by
+  have hw : u ^ k / k ! ≤ 1 :=
+    (div_nat_le_self_of_nonneg (pow_nonneg hu₀ k) k !).trans (pow_le_one₀ hu₀ hu₁)
+  calc exp (-(u * t)) * (u ^ k / k !) ≤ 1 * 1 :=
+        mul_le_mul (exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hu₀ ht))) hw (by positivity)
+          zero_le_one
+    _ = 1 := one_mul 1
 
 /-- For `0 < a` and `-1 ≤ t`, `(1 + t) ^ n * exp (-a * t) ≤ n! * exp a / a ^ n`. -/
 theorem one_add_pow_mul_exp_neg_mul_le {a t : ℝ} (ha : 0 < a) (ht : -1 ≤ t) (n : ℕ) :

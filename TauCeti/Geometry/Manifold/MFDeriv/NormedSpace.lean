@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Derivatives of vector-valued functions
@@ -86,6 +87,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
   differentiable at `x` is the derivative of its coordinate expression within the extended chart
   target.
 * `TauCeti.mvfderiv_eq_zero_iff`: `mvfderiv I g x = 0 ↔ mfderiv I 𝓘(𝕜, F) g x = 0`.
+* `TauCeti.range_mvfderiv_eq_top_of_mfderiv_ne_zero`: the derivative of a scalar function at a
+  noncritical point is onto the scalars.
 * `TauCeti.range_mvfderiv`: the tangent-space identification transports derivative ranges.
 * `TauCeti.injective_mvfderiv_iff`:
   `Function.Injective (mvfderiv I g x) ↔ Function.Injective (mfderiv I 𝓘(𝕜, F) g x)`.
@@ -571,6 +574,13 @@ theorem mvfderiv_eq_zero_iff {g : M → F} {x : M} :
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [mvfderiv, h]⟩
   ext u
   simpa [mvfderiv] using congrArg (fun L ↦ L u) h
+
+/-- At a point where a scalar function is not critical, its derivative, read in the scalars, is
+onto: it is a nonzero linear form. -/
+theorem range_mvfderiv_eq_top_of_mfderiv_ne_zero {g : M → 𝕜} {x : M}
+    (h : mfderiv I 𝓘(𝕜) g x ≠ 0) : (mvfderiv I g x).range = ⊤ :=
+  LinearMap.range_eq_top_of_surjective _
+    (ContinuousLinearMap.surjective_iff_ne_zero.2 (mvfderiv_eq_zero_iff.not.2 h))
 
 /-- The derivative of a vector-valued function, read in the target space, is injective if and only
 if its manifold derivative is. -/
