@@ -38,7 +38,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 private def yonedaCompToPresheafIso {J : Type*} [Category* J] (D : J ⥤ C) :
     (D ⋙ yoneda C) ⋙ toPresheaf C ≅ D ⋙ CategoryTheory.yoneda :=
-  Functor.associator _ _ _ ≪≫ isoWhiskerLeft D (eqToIso (yoneda_comp_toPresheaf C))
+  Functor.associator _ _ _ ≪≫ isoWhiskerLeft D (eqToIso (whiskering_preadditiveYoneda (C := C)))
 
 private instance {A : Cᵒᵖ ⥤ Type v} (p : IndObjectPresentation A) :
     Flat (colimit (p.F ⋙ yoneda C)) := by
@@ -47,8 +47,8 @@ private instance {A : Cᵒᵖ ⥤ Type v} (p : IndObjectPresentation A) :
 
 private def indPresentationColimitIso {A : Cᵒᵖ ⥤ Type v} (p : IndObjectPresentation A) :
     (toPresheaf C).obj (colimit (p.F ⋙ yoneda C)) ≅ A :=
-  preservesColimitIso (toPresheaf C) _ ≪≫ HasColimit.isoOfNatIso (yonedaCompToPresheafIso p.F) ≪≫
-    colimit.isoColimitCocone ⟨_, p.coconeIsColimit⟩
+  IsColimit.coconePointsIsoOfNatIso (isColimitOfPreserves (toPresheaf C) (colimit.isColimit _))
+    p.coconeIsColimit (yonedaCompToPresheafIso p.F)
 
 private def indPresentationModuleIso {M : ModCat.{v} C}
     (p : IndObjectPresentation ((toPresheaf C).obj M)) : colimit (p.F ⋙ yoneda C) ≅ M := by
@@ -71,15 +71,10 @@ attribute [local instance] Abelian.hasFiniteBiproducts
 theorem Flat.isIndObject [HasFiniteBiproducts C] [EssentiallySmall.{v} C]
     {M : ModCat.{v} C} [M.Flat] : IsIndObject ((toPresheaf C).obj M) := by
   obtain ⟨J, _, _, p, hp⟩ := Flat.ind_isFiniteFree (F := M)
-  have hrep (j : J) : (yoneda C).essImage (p.diag.obj j) := by
-    obtain ⟨n, X, ⟨e⟩⟩ := isFiniteFree_iff_exists_iso_biproduct.mp (hp j)
-    exact ⟨⨁ X, ⟨(yoneda C).mapBiproduct X ≪≫ e.symm⟩⟩
-  let D := Functor.essImage.liftFunctor p.diag (yoneda C) hrep
-  let e : D ⋙ CategoryTheory.yoneda ≅ p.diag ⋙ toPresheaf C :=
-    (yonedaCompToPresheafIso D).symm ≪≫
-      isoWhiskerRight (Functor.essImage.liftFunctorCompIso _ _ hrep) (toPresheaf C)
-  let q := (p.map (toPresheaf C)).changeDiag e
-  exact .mk (.ofCocone q.cocone q.isColimit)
+  refine ObjectProperty.prop_of_isColimit IsIndObject (p.map (toPresheaf C)).isColimit fun j ↦ ?_
+  obtain ⟨n, X, ⟨e⟩⟩ := isFiniteFree_iff_exists_iso_biproduct.mp (hp j)
+  exact ObjectProperty.prop_of_iso (IsIndObject (C := C))
+    ((toPresheaf C).mapIso ((yoneda C).mapBiproduct X ≪≫ e.symm)) (isIndObject_yoneda (⨁ X))
 
 /-- Equational flatness agrees with the ind-object condition on the underlying presheaf. -/
 theorem flat_iff_isIndObject [HasFiniteBiproducts C] [EssentiallySmall.{v} C]
@@ -93,9 +88,9 @@ private def flatToIndPresheaf :
   ObjectProperty.lift (IsIndObject (C := C)) ((flat C).ι ⋙ toPresheaf C) fun M ↦
     (flat_iff_isIndObject M.obj).mp M.property
 
-private instance : (flatToIndPresheaf C).Faithful where
-  map_injective h := ObjectProperty.hom_ext _ ((toPresheaf C).map_injective
-    (congrArg (fun f ↦ f.hom) h))
+private instance : (flatToIndPresheaf C).Faithful := by
+  unfold flatToIndPresheaf
+  infer_instance
 
 private instance : (flatToIndPresheaf C).Full where
   map_surjective {M N} f := by
@@ -125,9 +120,7 @@ def flatEquivIndCompInclusion :
   unfold flatEquivInd Ind.inclusion
   exact Functor.associator _ _ _ ≪≫
     isoWhiskerLeft (flatToIndPresheaf C)
-      ((Functor.associator _ _ _).symm ≪≫
-        isoWhiskerRight (Ind.equivalence C).counitIso (ObjectProperty.ι (IsIndObject (C := C))) ≪≫
-        Functor.leftUnitor _)
+      (Iso.inverseCompIso (G := Ind.equivalence C) (Iso.refl (Ind.inclusion C)))
 
 /-- The equivalence sends the module represented by an object to its representable ind-object,
 naturally in the representing object. -/
@@ -138,7 +131,7 @@ def flatEquivIndYonedaIso :
       isoWhiskerLeft _ (flatEquivIndCompInclusion C) ≪≫
       (Functor.associator _ _ _).symm ≪≫
       isoWhiskerRight ((flat.{v} C).liftCompιIso _ _) (toPresheaf C) ≪≫
-      eqToIso (yoneda_comp_toPresheaf C) ≪≫ Ind.yonedaCompInclusion.symm)
+      eqToIso (whiskering_preadditiveYoneda (C := C)) ≪≫ Ind.yonedaCompInclusion.symm)
 
 end
 

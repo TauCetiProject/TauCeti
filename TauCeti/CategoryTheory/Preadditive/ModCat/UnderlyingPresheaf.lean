@@ -36,13 +36,6 @@ abbrev toPresheaf : ModCat.{w} C ⥤ Cᵒᵖ ⥤ Type w :=
 instance : PreservesFilteredColimitsOfSize.{w, w} (toPresheaf.{w} C) where
   preserves_filtered_colimits _ _ _ := inferInstance
 
-/-- The underlying presheaf of a representable module is the ordinary representable presheaf. -/
-@[simp]
-theorem yoneda_comp_toPresheaf :
-    yoneda C ⋙ toPresheaf.{v} C = CategoryTheory.yoneda := by
-  rw [← Functor.assoc]
-  exact whiskering_preadditiveYoneda
-
 variable {C}
 
 /-- Every map of underlying presheaves out of a representable lifts to a module morphism. -/
