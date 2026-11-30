@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.CompleteMultipartite
+import TauCeti.Combinatorics.SimpleGraph.Maps
+import TauCeti.Data.Set.Card
 
 /-!
 # Common neighbours in complete multipartite graphs
@@ -19,8 +21,6 @@ equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is t
 
 ## Main results
 
-* `SimpleGraph.commonNeighbors_comap`: the common neighbours in `G.comap f` are the preimage
-  under `f` of the common neighbours in `G`.
 * `TauCeti.commonNeighbors_comap_top`: the common neighbours of `v` and `w` in `comap f ⊤` are
   the vertices outside the parts of `v` and `w`.
 * `TauCeti.commonNeighbors_compl_comap_top`: the common neighbours of `v` and `w` in the
@@ -31,16 +31,6 @@ equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is t
 -/
 
 public section
-
-namespace SimpleGraph
-
-/-- The common neighbours of `v` and `w` in `G.comap f` are the preimage under `f` of the common
-neighbours of `f v` and `f w` in `G`. -/
-theorem commonNeighbors_comap {V W : Type*} (G : SimpleGraph W) (f : V → W) (v w : V) :
-    (G.comap f).commonNeighbors v w = f ⁻¹' G.commonNeighbors (f v) (f w) :=
-  rfl
-
-end SimpleGraph
 
 namespace TauCeti
 
@@ -67,15 +57,15 @@ theorem commonNeighbors_compl_comap_top (v w : V) :
 size of the part of `v` minus one. -/
 theorem degree_compl_comap_top (v : V) [Fintype ((SimpleGraph.comap f ⊤)ᶜ.neighborSet v)] :
     (SimpleGraph.comap f ⊤)ᶜ.degree v = (f ⁻¹' {f v}).ncard - 1 := by
-  have h : f ⁻¹' {f v} = insert v ((SimpleGraph.comap f ⊤)ᶜ.neighborSet v) := by
-    ext u
-    by_cases hu : v = u <;> simp [hu, eq_comm]
-  rw [h, Set.ncard_insert_of_notMem (by simp), Nat.add_sub_cancel, ncard_neighborSet]
+  have h := commonNeighbors_compl_comap_top f v v
+  rw [commonNeighbors_eq, Set.inter_self, Set.inter_self, Set.pair_eq_singleton] at h
+  rw [← ncard_neighborSet, h, Set.ncard_sdiff_singleton_of_mem (by simp)]
 
 /-- Every vertex of the complement `m K_a` of `K_{m × a}` has degree `a - 1`. -/
 @[simp]
 theorem degree_compl_completeEquipartiteGraph {m a : ℕ} (v : Fin m × Fin a) :
     (completeEquipartiteGraph m a)ᶜ.degree v = a - 1 := by
-  simp [degree_compl_comap_top, ← Set.prod_univ, Set.ncard_prod]
+  rw [degree_compl_comap_top, Set.preimage, Set.ncard_setOf_fst]
+  simp
 
 end TauCeti

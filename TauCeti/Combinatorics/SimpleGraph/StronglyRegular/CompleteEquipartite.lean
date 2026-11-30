@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
 public import TauCeti.Combinatorics.SimpleGraph.CompleteMultipartite
+import TauCeti.Data.Set.Card
 
 /-!
 # Complete equipartite graphs are strongly regular
@@ -48,9 +49,9 @@ theorem completeEquipartiteGraph_isSRGWith (m a : ℕ) :
   have hcard (v w : Fin m × Fin a) :
       Fintype.card ((completeEquipartiteGraph m a).commonNeighbors v w) =
         (m - ({v.1, w.1} : Set (Fin m)).ncard) * a := by
-    rw [Set.fintypeCard_eq_ncard, commonNeighbors_comap_top,
-      ← Set.prod_univ, Set.ncard_prod, Set.ncard_compl]
-    simp
+    rw [Set.fintypeCard_eq_ncard, commonNeighbors_comap_top, Set.preimage, Set.ncard_setOf_fst,
+      Set.ofPred_mem_eq, Set.ncard_compl]
+    simp [mul_comm]
   refine ⟨by simp, degree_completeEquipartiteGraph, fun v w h ↦ ?_, fun v w _ h ↦ ?_⟩
   · rw [hcard, Set.ncard_pair (completeEquipartiteGraph_adj.1 h)]
   · rw [hcard, not_not.1 (completeEquipartiteGraph_adj.not.1 h), Set.pair_eq_singleton,
@@ -67,8 +68,9 @@ theorem compl_completeEquipartiteGraph_isSRGWith (m a : ℕ) :
     have hsub : ({v, w} : Set (Fin m × Fin a)) ⊆ Prod.fst ⁻¹' {w.1} := by
       simp [Set.insert_subset_iff, hvw]
     rw [Set.fintypeCard_eq_ncard, commonNeighbors_compl_comap_top, hvw,
-      Set.inter_self, Set.ncard_sdiff hsub, Set.ncard_pair hne]
-    simp [← Set.prod_univ, Set.ncard_prod]
+      Set.inter_self, Set.ncard_sdiff hsub, Set.ncard_pair hne, Set.preimage,
+      Set.ncard_setOf_fst]
+    simp
   of_not_adj v w hne h := by
     have hvw : v.1 ≠ w.1 := fun hvw ↦ h (by simp [hne, hvw])
     simp [commonNeighbors_compl_comap_top, hvw]

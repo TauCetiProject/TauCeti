@@ -35,6 +35,8 @@ its Boolean adjacency array. The automorphism group `G ≃g G` acts on the edges
 
 * `SimpleGraph.comap_eq_iff_inf_map_top` — prescribing a pullback along an embedding is
   prescribing the intersection with the window;
+* `SimpleGraph.commonNeighbors_comap`: the common neighbours in a pullback are the preimage of
+  the common neighbours in the graph;
 * `SimpleGraph.map_sup` — pushing forward along any map commutes with joins;
 * `SimpleGraph.restrictFin_adj` — two labels are joined in a window exactly when they are joined
   in the graph;
@@ -55,6 +57,12 @@ graph with the window seen by the embedding. -/
 theorem comap_eq_iff_inf_map_top (f : V ↪ W) (G : SimpleGraph W) (H : SimpleGraph V) :
     G.comap ⇑f = H ↔ G ⊓ (⊤ : SimpleGraph V).map ⇑f = H.map ⇑f := by
   rw [← (map_injective f).eq_iff, G.map_comap_eq_inf f]
+
+/-- The common neighbours of `v` and `w` in `G.comap f` are the preimage under `f` of the common
+neighbours of `f v` and `f w` in `G`. -/
+theorem commonNeighbors_comap (G : SimpleGraph W) (f : V → W) (v w : V) :
+    (G.comap f).commonNeighbors v w = f ⁻¹' G.commonNeighbors (f v) (f w) :=
+  rfl
 
 /-- Pushing a graph forward along any map commutes with joins: an edge of the image of `G ⊔ H`
 is the image of an edge of `G` or of an edge of `H`. -/
