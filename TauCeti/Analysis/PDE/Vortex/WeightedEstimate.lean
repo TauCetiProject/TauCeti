@@ -856,25 +856,25 @@ theorem exists_integral_exp_mul_infDist_sq_mul_norm_sq_gaugeFixedAdjoint_le_mul_
 
 /-! ### Weighted gradient estimates -/
 
-/-- **The integrated Leibniz bound for `L_x` under a weight.** For a continuous `x`, a `C²`
-weight `w` with `|dw| ≤ |c| |w|` and a compactly supported `C²` variation `y`,
+/-- **The integrated Leibniz bound for `L_x` under a weight.** For a continuous `x`, a `C¹`
+weight `w` with `|dw| ≤ |c| |w|` and a compactly supported `C¹` variation `y`,
 
 `∫ |L_x (w y)|² ≤ 2 ∫ w² |L_x y|² + 2 c² ∫ w² |y|²`. -/
 theorem integral_norm_sq_gaugeFixedOperator_fun_smul_le (hx : Continuous x) {c : ℝ}
-    (hw : ContDiff ℝ 2 w) (hdw : ∀ z, ‖fderiv ℝ w z‖ ^ 2 ≤ c ^ 2 * w z ^ 2)
-    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : ContDiff ℝ 2 y) (hyc : HasCompactSupport y) :
+    (hw : ContDiff ℝ 1 w) (hdw : ∀ z, ‖fderiv ℝ w z‖ ^ 2 ≤ c ^ 2 * w z ^ 2)
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : ContDiff ℝ 1 y) (hyc : HasCompactSupport y) :
     ∫ z, ‖gaugeFixedOperator x (fun t ↦ w t • y t) z‖ ^ 2 ∂μ ≤
       2 * ∫ z, w z ^ 2 * ‖gaugeFixedOperator x y z‖ ^ 2 ∂μ +
         2 * c ^ 2 * ∫ z, w z ^ 2 * ‖y z‖ ^ 2 ∂μ := by
   have hwy := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := μ)
     hy.continuous hyc
   have hwL := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := μ)
-    (continuous_gaugeFixedOperator hx (hy.of_le (by norm_num)))
+    (continuous_gaugeFixedOperator hx hy)
     (hasCompactSupport_gaugeFixedOperator hyc)
   rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hwL.const_mul _)
     (hwy.const_mul _)]
   refine integral_mono ((continuous_gaugeFixedOperator hx
-    ((hw.smul hy).of_le (by norm_num))).integrable_norm_sq_of_hasCompactSupport
+    (hw.smul hy)).integrable_norm_sq_of_hasCompactSupport
       (hasCompactSupport_gaugeFixedOperator (hyc.smul_left (f := w))))
     ((hwL.const_mul _).add (hwy.const_mul _)) fun z ↦ ?_
   -- Pointwise, `|L_x (w y)|² ≤ 2 w² |L_x y|² + 2 c² w² |y|²` by the Leibniz rule.
@@ -912,7 +912,8 @@ theorem exists_integral_gaugeFixedGradientDensity_fun_smul_le
     simp [v, norm_smul, mul_pow]
   have hwy := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := μ)
     hy.continuous hyc
-  have hL := integral_norm_sq_gaugeFixedOperator_fun_smul_le (μ := μ) hx.continuous hw hdw hy hyc
+  have hL := integral_norm_sq_gaugeFixedOperator_fun_smul_le (μ := μ) hx.continuous
+    (hw.of_le (by norm_num)) hdw (hy.of_le (by norm_num)) hyc
   -- The mass of `w y` on the disc is at most its total mass.
   have hB : K * ∫ z in Metric.closedBall 0 R, ‖v z‖ ^ 2 ∂μ ≤
       max K 0 * ∫ z, w z ^ 2 * ‖y z‖ ^ 2 ∂μ := by

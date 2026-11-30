@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.Decay
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 
 /-!

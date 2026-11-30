@@ -380,8 +380,8 @@ theorem integral_gaugeFixedGradientDensity_fun_smul_le_of_tendsto_sectionValue_m
   have hnv : ∫ z, ‖v z‖ ^ 2 = ∫ z, w z ^ 2 * ‖y z‖ ^ 2 := by
     congr 1 with z
     simp [v, norm_smul, mul_pow]
-  have hL := integral_norm_sq_gaugeFixedOperator_fun_smul_le (μ := volume) hx.continuous hw hdw
-    hy hyc
+  have hL := integral_norm_sq_gaugeFixedOperator_fun_smul_le (μ := volume) hx.continuous
+    (hw.of_le (by norm_num)) hdw (hy.of_le (by norm_num)) hyc
   have hI : 0 ≤ ∫ z, w z ^ 2 * ‖y z‖ ^ 2 := integral_nonneg fun z ↦ by positivity
   rw [hnv] at hG
   nlinarith
