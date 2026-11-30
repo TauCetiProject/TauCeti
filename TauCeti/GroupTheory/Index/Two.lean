@@ -8,7 +8,7 @@ module
 public import TauCeti.Data.ZMod.IntUnitsPower
 public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.GroupTheory.QuotientGroup.Basic
-import TauCeti.Data.ZMod.Two
+import TauCeti.GroupTheory.Index.DomRestrict
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.NthRewrite
 
@@ -356,12 +356,13 @@ open Multiplicative
 kernel of index two. -/
 theorem index_ker_eq_two {χ : G →* Multiplicative (ZMod 2)} {a : G} (ha : χ a = ofAdd 1) :
     χ.ker.index = 2 := by
-  have hrange : χ.range = ⊤ := eq_top_iff.mpr fun b _ ↦ by
-    rcases b.eq_one_or_eq_ofAdd_one with rfl | rfl
-    · exact one_mem _
-    · exact ⟨a, ha⟩
-  rw [Subgroup.index_ker, hrange, Subgroup.card_top, Nat.card_eq_fintype_card,
-    Fintype.card_multiplicative, ZMod.card]
+  have hχ : χ.toAdditiveLeft ≠ 0 := fun h ↦ by
+    simpa [MonoidHom.coe_toAdditiveLeft, ha] using DFunLike.congr_fun h (Additive.ofMul a)
+  have hker : χ.toAdditiveLeft.ker = Subgroup.toAddSubgroup χ.ker := by
+    ext
+    simp
+  have := AddMonoidHom.index_ker_zmod hχ
+  rwa [hker, Subgroup.index_toAddSubgroup] at this
 
 /-- **Two characters to `ZMod 2`.** If `χq` is nontrivial on the kernel of `χd`, then
 `Nat.card χd.ker = 2 * Nat.card (χq.ker ⊓ χd.ker)`. For a finite group this says the kernel of
