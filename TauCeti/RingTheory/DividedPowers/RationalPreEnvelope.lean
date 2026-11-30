@@ -63,7 +63,6 @@ semiring `S`, any `S`-algebra homomorphism `h : T →ₐ[S] B` into a `ℤ`-tors
 * `AlgHom.includeLeft_liftRationalPDPreEnvelope`, `AlgHom.liftRationalPDPreEnvelope_algebraMap`,
   `AlgHom.liftRationalPDPreEnvelope_comp_toAlgHom`,
   `AlgHom.nsmul_liftRationalPDPreEnvelope_dpowGen`,
-  `AlgHom.nsmul_liftRationalPDPreEnvelope_tmul_factorial_inv`,
   `AlgHom.liftRationalPDPreEnvelope_unique`, `AlgHom.existsUnique_lift_rationalPDPreEnvelope`:
   characterization, computation rules, and uniqueness of `AlgHom.liftRationalPDPreEnvelope`.
 
@@ -351,14 +350,6 @@ theorem AlgHom.nsmul_liftRationalPDPreEnvelope_dpowGen (h : T →ₐ[S] B)
   rw [map_nsmul, h.includeLeft_liftRationalPDPreEnvelope hJ, nsmul_eq_mul]
   simpa [val_dpowGen, Algebra.TensorProduct.includeLeft_apply] using
     factorial_mul_tmul_factorial_inv (h x ^ n) n
-
-/-- On a divided-power generator `(x ^ n) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹`, `AlgHom.liftRationalPDPreEnvelope`
-sends it to the unique element of `B` whose `n !`-multiple is `h x ^ n`. -/
-theorem AlgHom.nsmul_liftRationalPDPreEnvelope_tmul_factorial_inv (h : T →ₐ[S] B)
-    (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) {x : T} (hx : x ∈ J) (n : ℕ) :
-    n ! • h.liftRationalPDPreEnvelope hJ
-      ⟨(x ^ n) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹, tmul_factorial_inv_mem hx n⟩ = h x ^ n :=
-  h.nsmul_liftRationalPDPreEnvelope_dpowGen hJ hx n
 
 /-- Any `S`-algebra lift of `h` to `rationalPDPreEnvelope T J` equals
 `AlgHom.liftRationalPDPreEnvelope`. -/
