@@ -133,7 +133,7 @@ theorem eq_zero_of_pderiv_eq_zero_of_subst_eq_zero [DecidableEq σ] {i : σ}
     (h₁ : subst (Function.update (X : σ → MvPowerSeries σ R) i 0) f = 0) : f = 0 := by
   ext n
   by_cases hn : n i = 0
-  · simpa using coeff_eq_zero_of_subst_update_eq_zero h₁ hn
+  · simpa [coeff_subst_update_X_zero f hn] using congrArg (coeff n) h₁
   -- the others are read off the vanishing derivative, since `n i` is nonzero
   · have := congrArg (coeff (n - single i 1)) h₀
     rwa [map_zero, coeff_pderiv_eq_zero_iff, sub_add_single_one_cancel hn] at this
@@ -146,7 +146,7 @@ theorem eq_zero_of_pderiv_eq_pderiv_of_subst_eq_zero [DecidableEq σ] {i j : σ}
   ext n
   -- induction on the exponent of `X i`, which the transport equation lowers by one
   induction hk : n i generalizing n with
-  | zero => simpa using coeff_eq_zero_of_subst_update_eq_zero h₁ hk
+  | zero => simpa [coeff_subst_update_X_zero f hk] using congrArg (coeff n) h₁
   | succ k ih =>
     have hn : n i ≠ 0 := by lia
     set d := n - single i 1
