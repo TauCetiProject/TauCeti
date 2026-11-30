@@ -59,15 +59,15 @@ which `n` acts as `1`, for instance where `γ` acts by a scalar `y` with `c₁ (
   row and the tie rows are tied for the tie ideal.
 * `TauCeti.sum_tiedNormalizerRow_mul_sub_mem`: the row of the tied normalizer gives coordinates of
   the tied normalizer.
-* `TauCeti.sub_one_smul_tiedNormalizerRow_mem_tiedRows`,
-  `TauCeti.sub_one_smul_tiedNormalizerRow_mem_tiedRows_tieIdeal`: the multiples of the normalizer
-  row by the `g - 1` are tied.
+* `TauCeti.smul_tiedNormalizerRow_mem_tiedRows`,
+  `TauCeti.smul_tiedNormalizerRow_mem_tiedRows_tieIdeal`: the multiples of the normalizer row by
+  the `c` with `c ρ₀` in the ideal, such as the elements of `I` for the tie ideal, are tied.
 * `AlgHom.map_tiedNormalizer_of_map_smul_eq_one`, `AlgHom.map_tiedNormalizer_of_eq_algebraMap`,
   `AlgHom.map_tiedNormalizer_of_eq_one`, `TauCeti.augmentation_tiedNormalizer`: the values of the
   tied normalizer.
 * `AlgHom.map_sub_one_mul_tiedNormalizerRow`: where `n` acts as `1`, the entries of
   `(γ - 1)` times the normalizer row have the images of the entries of `z γ`. That row is tied by
-  `TauCeti.sub_one_smul_tiedNormalizerRow_mem_tiedRows_tieIdeal`, under its coordinate hypotheses.
+  `TauCeti.smul_tiedNormalizerRow_mem_tiedRows_tieIdeal`, under its coordinate hypotheses.
 
 ## Provenance
 
@@ -276,33 +276,33 @@ theorem sum_tiedNormalizerRow_mul_sub_mem (c₁ : O)
     (by simpa only [Finset.forall_mem_union, Finset.mem_singleton, forall_eq] using ⟨hγ, ha⟩)
 
 /-- If the rows `z γ` and `z a` are coordinates of `γ - 1` and `a - 1` in the `gen i - 1` modulo
-`𝔞`, and `(g - 1)` times the tied normalizer lies in `𝔞`, then `(g - 1)` times the row of the tied
-normalizer is tied modulo `𝔞`. -/
-theorem sub_one_smul_tiedNormalizerRow_mem_tiedRows {c₁ : O}
+`𝔞`, and `c` times the tied normalizer lies in `𝔞`, then `c` times the row of the tied normalizer
+is tied modulo `𝔞`. -/
+theorem smul_tiedNormalizerRow_mem_tiedRows {c₁ : O}
     (hγ : ∑ i, z γ i * (single (gen i) 1 - 1) - (single γ 1 - 1) ∈ 𝔞)
-    (ha : ∑ i, z a i * (single (gen i) 1 - 1) - (single a 1 - 1) ∈ 𝔞) {g : G}
-    (hg : (single g 1 - 1) * tiedNormalizer γ a c₁ ∈ 𝔞) :
-    (single g (1 : R) - 1) • tiedNormalizerRow z γ a c₁ ∈ MonoidAlgebra.tiedRows gen 𝔞 := by
+    (ha : ∑ i, z a i * (single (gen i) 1 - 1) - (single a 1 - 1) ∈ 𝔞) {c : R[G]}
+    (hc : c * tiedNormalizer γ a c₁ ∈ 𝔞) :
+    c • tiedNormalizerRow z γ a c₁ ∈ MonoidAlgebra.tiedRows gen 𝔞 := by
   rw [MonoidAlgebra.tiedRows_def, Submodule.mem_comap, map_smul, smul_eq_mul,
     Fintype.linearCombination_apply]
-  have h := add_mem (Ideal.mul_mem_left 𝔞 (single g 1 - 1)
-    (sum_tiedNormalizerRow_mul_sub_mem c₁ hγ ha)) hg
+  have h := add_mem (Ideal.mul_mem_left 𝔞 c (sum_tiedNormalizerRow_mul_sub_mem c₁ hγ ha)) hc
   simpa only [← mul_add, sub_add_cancel, smul_eq_mul] using h
 
 /-- If the rows `z γ` and `z a` are coordinates of `γ - 1` and `a - 1` in the `gen i - 1` modulo
 the tie ideal for the tied normalizer `ρ₀` of `(γ, a, c₁)`, then every multiple of the row of `ρ₀`
-by `g - 1` is tied for that tie ideal. -/
-theorem sub_one_smul_tiedNormalizerRow_mem_tiedRows_tieIdeal {J Y A K : Type*} [Semiring A]
+by an element of the augmentation ideal is tied for that tie ideal. -/
+theorem smul_tiedNormalizerRow_mem_tiedRows_tieIdeal {J Y A K : Type*} [Semiring A]
     [Algebra (MvPolynomial J O) A] {u : Y → (MvPolynomial J O)[G] →ₐ[MvPolynomial J O] A} {p : O}
     {κ : K → J} {τ φ : K → G} {ε : J → Polynomial O} {z : G → ι → (MvPolynomial J O)[G]}
     {c₁ : O}
     (hγ : ∑ i, z γ i * (single (gen i) 1 - 1) - (single γ 1 - 1) ∈
       tieIdeal u p κ τ φ ε (tiedNormalizer γ a c₁))
     (ha : ∑ i, z a i * (single (gen i) 1 - 1) - (single a 1 - 1) ∈
-      tieIdeal u p κ τ φ ε (tiedNormalizer γ a c₁)) (g : G) :
-    (single g (1 : MvPolynomial J O) - 1) • tiedNormalizerRow z γ a c₁ ∈
+      tieIdeal u p κ τ φ ε (tiedNormalizer γ a c₁)) {r : (MvPolynomial J O)[G]}
+    (hr : r ∈ RingHom.ker (augmentation (MvPolynomial J O) G)) :
+    r • tiedNormalizerRow z γ a c₁ ∈
       MonoidAlgebra.tiedRows gen (tieIdeal u p κ τ φ ε (tiedNormalizer γ a c₁)) :=
-  sub_one_smul_tiedNormalizerRow_mem_tiedRows hγ ha (mul_mem_tieIdeal (by simp [RingHom.mem_ker]))
+  smul_tiedNormalizerRow_mem_tiedRows hγ ha (mul_mem_tieIdeal hr)
 
 end TiedNormalizer
 
@@ -346,7 +346,7 @@ theorem map_tiedNormalizer_of_eq_one {C : Type*} [Ring C] [Algebra O C] (f : R[G
 
 /-- Where `n = c₁ (γ - 1)` acts as `1`, the entries of `(γ - 1)` times the row of the tied
 normalizer have the images of the entries of `z γ`. This is an identity of images; that row is
-tied by `TauCeti.sub_one_smul_tiedNormalizerRow_mem_tiedRows_tieIdeal`, under its coordinate
+tied by `TauCeti.smul_tiedNormalizerRow_mem_tiedRows_tieIdeal`, under its coordinate
 hypotheses. -/
 theorem map_sub_one_mul_tiedNormalizerRow {ι : Type*} {z : G → ι → R[G]}
     (hn : f (c₁ • (single γ 1 - 1)) = 1) (a : G) (i : ι) :
