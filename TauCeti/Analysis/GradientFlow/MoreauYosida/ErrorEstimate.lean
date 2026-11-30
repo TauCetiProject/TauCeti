@@ -36,6 +36,10 @@ the `-m` metric shift terms. Subtracting the weighted energy drops via
 energy dissipated by `U` up to step `⌊t / τ⌋₊ + 1`, and `η` times the energy dissipated by `V` up
 to step `⌊t / η⌋₊ + 1`.
 
+## Main definitions
+* `TauCeti.twoStepRate`, `TauCeti.twoStepErrorBound`: exponential growth rate and scalar upper
+  bound for the discrete two-step comparison estimate.
+
 ## Main results
 * `TauCeti.dist_ceil_sq_le_of_penalizedConvex`: quantitative two-step error bound between two
   minimizing movement sequences under penalized convexity.
@@ -95,7 +99,9 @@ private theorem div_sub_half_dist_sq_le {X : Type*} [PseudoMetricSpace X] {m : �
       ev - eU (n + 1) - dist (U n) (U (n + 1)) ^ 2 / (2 * τ) -
         m * (dist (U (n + 1)) v ^ 2 / 2) := by
   have hvi := h.apply_add_le_of_mem_moreauYosidaResolvent hτ (hU n) (hev ▸ EReal.coe_ne_top ev)
-  rw [heU (n + 1), hev, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at hvi
+  rw [heU (n + 1), hev] at hvi
+  norm_cast at hvi
+  push_cast at hvi
   have hτr : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
   rw [div_le_iff₀ hτr]; have := mul_le_mul_of_nonneg_right hvi hτr.le
   field_simp at this ⊢; linarith
@@ -140,9 +146,51 @@ private theorem bilin_deriv_algebraic_le {a₀₀ a₁₀ a₀₁ a₁₁ eU₀ 
     mul_le_mul_of_nonneg_left hs1 hβ0, mul_le_mul_of_nonneg_left hs2 hβ1,
     mul_le_mul_of_nonneg_left hs3 hα0, mul_le_mul_of_nonneg_left hs4 hα1]
 
-/-- Exponential growth rate for the discrete two-step comparison at time steps `τ` and `η`. -/
-private def twoStepRate (m : ℝ) (τ η : ℝ≥0) : ℝ :=
+/-- Exponential growth rate `max 0 (-2 * m + 2 * m² * τ + 2 * m² * η)` for the discrete two-step
+comparison at time steps `τ` and `η`. -/
+@[expose] def twoStepRate (m τ η : ℝ) : ℝ :=
   max 0 (-2 * m + 2 * m ^ 2 * τ + 2 * m ^ 2 * η)
+
+/-- Zero-step simplification of `TauCeti.twoStepRate` at `η = 0`. -/
+theorem twoStepRate_zero_right (m τ : ℝ) :
+    twoStepRate m τ 0 = max 0 (-2 * m + 2 * m ^ 2 * τ) := by
+  simp [twoStepRate]
+
+/-- Scalar right-hand side of the quantitative two-step comparison estimate
+(`TauCeti.dist_ceil_sq_le_of_penalizedConvex`), for convexity parameter `m`, time steps `τ` and `η`,
+time `t`, initial distance `d₀`, and energy drops `ΔU`, `ΔV`. -/
+@[expose] def twoStepErrorBound (m τ η t d₀ ΔU ΔV : ℝ) : ℝ :=
+  2 * exp (twoStepRate m τ η * t) * d₀ ^ 2 +
+    (2 * exp (twoStepRate m τ η * t) + 8) * (τ * ΔU + η * ΔV)
+
+/-- Zero-step simplification of `TauCeti.twoStepErrorBound` at `η = 0`. -/
+theorem twoStepErrorBound_zero_right (m τ t d₀ ΔU ΔV : ℝ) :
+    twoStepErrorBound m τ 0 t d₀ ΔU ΔV =
+      2 * exp (max 0 (-2 * m + 2 * m ^ 2 * τ) * t) * d₀ ^ 2 +
+        (2 * exp (max 0 (-2 * m + 2 * m ^ 2 * τ) * t) + 8) * (τ * ΔU) := by
+  simp [twoStepErrorBound, twoStepRate_zero_right]
+
+/-- Monotonicity of `TauCeti.twoStepErrorBound` in the energy drops `ΔU` and `ΔV` for nonnegative
+time steps `τ, η ≥ 0`. -/
+theorem twoStepErrorBound_mono {m τ η t d₀ ΔU ΔU' ΔV ΔV' : ℝ}
+    (hτ : 0 ≤ τ) (hη : 0 ≤ η) (hU : ΔU ≤ ΔU') (hV : ΔV ≤ ΔV') :
+    twoStepErrorBound m τ η t d₀ ΔU ΔV ≤ twoStepErrorBound m τ η t d₀ ΔU' ΔV' := by
+  unfold twoStepErrorBound
+  gcongr
+
+/-- Bounds `TauCeti.twoStepErrorBound` with equal nonnegative energy-drop cap `B` when
+`exp (twoStepRate m τ η * t) ≤ E`. -/
+theorem twoStepErrorBound_le_of_exp_le {m τ η t d₀ B E : ℝ}
+    (hτ : 0 ≤ τ) (hη : 0 ≤ η) (hB : 0 ≤ B) (hexp : exp (twoStepRate m τ η * t) ≤ E) :
+    twoStepErrorBound m τ η t d₀ B B ≤
+      2 * E * d₀ ^ 2 + (2 * E + 8) * (B * (τ + η)) := by
+  unfold twoStepErrorBound
+  have h1 : 2 * exp (twoStepRate m τ η * t) * d₀ ^ 2 ≤ 2 * E * d₀ ^ 2 := by gcongr
+  have h2 : (2 * exp (twoStepRate m τ η * t) + 8) * (τ * B + η * B) ≤
+      (2 * E + 8) * (B * (τ + η)) := by
+    rw [show τ * B + η * B = B * (τ + η) by ring]
+    gcongr
+  exact add_le_add h1 h2
 
 /-- Matrix of half-squared distances `d(U n, V k)² / 2` between two discrete trajectories. -/
 private def halfDistSq {X : Type*} [PseudoMetricSpace X] (U V : ℕ → X) (n k : ℕ) : ℝ :=

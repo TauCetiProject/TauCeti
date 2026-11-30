@@ -89,17 +89,19 @@ theorem stepWeightDiffPrimitive_def {E : Type*} [AddCommGroup E] [Module ℝ E]
   gridPiecewise_def τ (fun n t ↦
     (τ / 2) • (c 0 - c (n + 1) + stepWeight τ n t ^ 2 • (c (n + 1) - c n))) t
 
-/-- At `0` (with `τ ≠ 0`), `stepWeightDiffPrimitive τ c` vanishes. -/
-@[simp] theorem stepWeightDiffPrimitive_apply_zero {E : Type*} [AddCommGroup E] [Module ℝ E]
-    {τ : ℝ} (hτ : τ ≠ 0) (c : ℕ → E) : stepWeightDiffPrimitive τ c 0 = 0 := by
-  simp [stepWeightDiffPrimitive_def, hτ]
-
-/-- At `n * τ` (with `τ ≠ 0`), `stepWeightDiffPrimitive τ c` equals `(τ / 2) • (c 0 - c n)`. -/
+/-- At `n * τ`, `stepWeightDiffPrimitive τ c` equals `(τ / 2) • (c 0 - c n)`. -/
 @[simp] theorem stepWeightDiffPrimitive_natCast_mul {E : Type*} [AddCommGroup E] [Module ℝ E]
-    {τ : ℝ} (hτ : τ ≠ 0) (c : ℕ → E) (n : ℕ) :
+    (τ : ℝ) (c : ℕ → E) (n : ℕ) :
     stepWeightDiffPrimitive τ c ((n : ℝ) * τ) = (τ / 2) • (c 0 - c n) := by
-  simp only [stepWeightDiffPrimitive_eq_gridPiecewise, gridPiecewise_natCast_mul hτ,
-    stepWeight_natCast_mul hτ, one_pow, one_smul]; module
+  by_cases hτ : τ = 0
+  · subst hτ; simp [stepWeightDiffPrimitive_def]
+  · simp only [stepWeightDiffPrimitive_eq_gridPiecewise, gridPiecewise_natCast_mul hτ,
+      stepWeight_natCast_mul hτ, one_pow, one_smul]; module
+
+/-- At `0`, `stepWeightDiffPrimitive τ c` vanishes. -/
+@[simp] theorem stepWeightDiffPrimitive_apply_zero {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (τ : ℝ) (c : ℕ → E) : stepWeightDiffPrimitive τ c 0 = 0 := by
+  simpa using stepWeightDiffPrimitive_natCast_mul τ c 0
 
 /-- For antitone `c` and `τ ≥ 0`, `stepWeightDiffPrimitive τ c t` is bounded by
 `(τ / 2) • (c 0 - c (⌊t / τ⌋₊ + 1))`. -/

@@ -63,8 +63,9 @@ sequentially lower semicontinuous for each `z`, and corollaries under pointwise 
   `TauCeti.eviDomain_eq_closure_of_penalizedConvex` (Ambrosio–Gigli–Savaré, Theorem 4.0.4).
 * `TauCeti.ConvexWithDistSq.exists_isEVISolution_tendstoUniformlyOn`,
   `TauCeti.ConvexWithDistSq.eviDomain_eq_closure`,
-  `TauCeti.ConvexWithDistSq.exists_isEVISolution_of_mem_closure` (generalizing Ambrosio–Gigli,
-  Theorem 3.25 from Assumption 3.24 to the pointwise relaxation `ConvexWithDistSq`).
+  `TauCeti.ConvexWithDistSq.exists_isEVISolution_of_mem_closure` (proving the EVI generation,
+  domain identification, and locally uniform convergence conclusions of Ambrosio–Gigli,
+  Theorem 3.25 under the pointwise relaxation `ConvexWithDistSq` of Assumption 3.24).
 * `TauCeti.GeodesicallyConvex.exists_isEVISolution_tendstoUniformlyOn`,
   `TauCeti.GeodesicallyConvex.exists_isEVISolution_of_mem_closure`,
   `TauCeti.GeodesicallyConvex.eviDomain_eq_closure` (Jost; Mayer, Theorem 1.13).
@@ -73,7 +74,7 @@ sequentially lower semicontinuous for each `z`, and corollaries under pointwise 
 * L. Ambrosio, N. Gigli, G. Savaré, *Gradient Flows in Metric Spaces and in the Space of
   Probability Measures*, 2nd ed., Birkhäuser 2008, Chapter 4 (Theorems 4.0.4, 4.1.2, Secs. 4.1–4.2).
 * L. Ambrosio, N. Gigli, *A user's guide to optimal transport*, Lecture Notes in Math. 2062,
-  Springer 2013, Section 3.3 (Assumption 3.24, Theorem 3.25).
+  Springer 2013, Section 3.2.4 (Assumption 3.24, Theorem 3.25).
 * J. Jost, *Convex functionals and generalized harmonic maps into spaces of nonpositive curvature*,
   Comment. Math. Helv. 70 (1995), 659--673.
 * U. F. Mayer, *Gradient flows on nonpositively curved metric spaces and harmonic maps*, Comm.
@@ -340,23 +341,18 @@ private lemma dist_ceil_sq_le_of_same_init {τ' τ σ : ℝ≥0} {x₀ : X} {T A
       cauchyConst lam τ' A E T * ((τ : ℝ) + σ) := by
   obtain ⟨eU, heU, hU0', hdropU⟩ :=
     exists_toReal_apply_and_sub_le hτ hττ' hU (hU0 ▸ hA.ge) (hU0 ▸ hE.le) ht.1 ht.2
-  obtain ⟨eV, heV, hV0', hdropV⟩ :=
+  obtain ⟨eV, heV, -, hdropV⟩ :=
     exists_toReal_apply_and_sub_le hσ hστ' hV (hV0 ▸ hA.ge) (hV0 ▸ hE.le) ht.1 ht.2
   have hbd := TauCeti.dist_ceil_sq_le_of_penalizedConvex hτc hσc hτ hσ hmτ hmσ hU hV heU heV ht.1
-  rw [hU0, hV0, dist_self, zero_pow two_ne_zero, mul_zero, zero_add] at hbd
+  rw [hU0, hV0, dist_self] at hbd
   have h4τ : (4 : ℝ) * τ ≤ τ' := by exact_mod_cast hττ'
   have h4σ : (4 : ℝ) * σ ≤ τ' := by exact_mod_cast hστ'
   have hexp := exp_max_zero_mul_le (B := lam ^ 2 * (τ' : ℝ)) ht.1 ht.2
     (NNReal.coe_nonneg τ) (NNReal.coe_nonneg σ) (by nlinarith [h4τ, h4σ, sq_nonneg lam])
-  have hdrop : (τ : ℝ) * (eU 0 - eU (⌊t / (τ : ℝ)⌋₊ + 1)) +
-      σ * (eV 0 - eV (⌊t / (σ : ℝ)⌋₊ + 1)) ≤
-      (E - A) * energyDropFactor τ' T * (τ + σ) := by
-    nlinarith [NNReal.coe_nonneg τ, NNReal.coe_nonneg σ]
-  refine hbd.trans ?_
-  rw [cauchyConst, mul_assoc (2 * Real.exp ((2 * |lam| + lam ^ 2 * τ') * T) + 8)]
-  exact mul_le_mul (by gcongr) hdrop
-    (add_nonneg (mul_nonneg (NNReal.coe_nonneg _) hU0') (mul_nonneg (NNReal.coe_nonneg _) hV0'))
-    (by positivity)
+  refine hbd.trans <| (twoStepErrorBound_mono (NNReal.coe_nonneg _) (NNReal.coe_nonneg _)
+    hdropU hdropV).trans <| (twoStepErrorBound_le_of_exp_le (NNReal.coe_nonneg _)
+      (NNReal.coe_nonneg _) (hU0'.trans hdropU) hexp).trans_eq ?_
+  simp [cauchyConst, mul_assoc]
 
 /-- Uniform Cauchy property on `[0, T]` for minimizing movement interpolants from `x₀`. -/
 private lemma uniformCauchySeqOn_of_same_init {τ' τ₁ : ℝ≥0} {x₀ : X} {A E : ℝ}
@@ -392,7 +388,8 @@ private lemma exists_limit_const_of_penalizedConvex [CompleteSpace X]
         Tendsto τc atTop (𝓝 0) ∧ (∀ j, Jc j 0 = x₀) ∧
         (∀ j k, Jc j (k + 1) ∈ moreauYosidaResolvent φ (τc j) (Jc j k)) ∧
         ∀ T ≥ (0 : ℝ), TendstoUniformlyOn (fun j t ↦ Jc j ⌈t / (τc j : ℝ)⌉₊) u atTop (Icc 0 T) := by
-  -- Choose reference scale `τ' < min τ₀ τ₁` with `|lam| * τ' ≤ 1 / 4` and dyadic steps `τc j`.
+  -- Choose reference scale `τ' < min τ₀ τ₁` with `|lam| * τ' ≤ 1 / 4` and steps
+  -- `τc j = τ' / (4 * (j + 1))`.
   obtain ⟨τ'r, hτ'r, hτ'min, hlamτ'r⟩ :=
     exists_pos_abs_mul_le lam (by norm_num : (0 : ℝ) < 1 / 4) (NNReal.coe_pos.2 (lt_min hτ₀ hτ₁))
   let τ' : ℝ≥0 := τ'r.toNNReal
@@ -468,24 +465,26 @@ private theorem dist_ceil_sq_le_of_isEVISolution_of_apply_ne_top {X : Type*}
   -- Pass `τc j → 0` in `TauCeti.dist_ceil_sq_le_of_penalizedConvex` between `U` and `Jc j`.
   obtain ⟨hA, hE⟩ := moreauYosida_and_apply_eq_toReal hτ'τ₀ h₀ hu0
   set A : ℝ := (moreauYosida φ τ' (u 0)).toReal; set E : ℝ := (φ (u 0)).toReal
-  set K : ℝ → ℝ := fun r ↦ max 0 (-2 * lam + 2 * lam ^ 2 * τ + 2 * lam ^ 2 * r)
-  set R : ℝ → ℝ := fun r ↦ 2 * exp (K r * t) * dist (U 0) (u 0) ^ 2 +
-    (2 * exp (K r * t) + 8) *
-      (τ * (eU 0 - eU (⌊t / τ⌋₊ + 1)) + r * ((E - A) * energyDropFactor τ' t))
-  have hev : ∀ j, dist (U ⌈t / τ⌉₊) (Jc j ⌈t / (τc j : ℝ)⌉₊) ^ 2 ≤ R (τc j) := fun j ↦ by
+  have hev : ∀ j, dist (U ⌈t / τ⌉₊) (Jc j ⌈t / (τc j : ℝ)⌉₊) ^ 2 ≤
+      twoStepErrorBound lam τ (τc j) t (dist (U 0) (u 0))
+        (eU 0 - eU (⌊t / τ⌋₊ + 1)) ((E - A) * energyDropFactor τ' t) := fun j ↦ by
     obtain ⟨eJ, heJ, -, hdropJ⟩ := exists_toReal_apply_and_sub_le (hτc_pos j) (hτcτ' j) (hJc j)
       (hJc0 j ▸ hA.ge) (hJc0 j ▸ hE.le) ht le_rfl
     have hbd := TauCeti.dist_ceil_sq_le_of_penalizedConvex hτc
       (hconv_lt ⟨hτc_pos j, (le_of_four_mul_le (hτcτ' j)).trans_lt hτ'τ₁⟩)
       hτ (hτc_pos j) hmτ (hmτc j) hU (hJc j) heU heJ ht
     rw [hJc0 j] at hbd
-    have hmulJ := mul_le_mul_of_nonneg_left
-      (mul_le_mul_of_nonneg_left hdropJ (NNReal.coe_nonneg (τc j)))
-      (by positivity : 0 ≤ 2 * exp (K (τc j) * t) + 8)
-    dsimp only [R, K] at hmulJ ⊢; linarith [hbd, hmulJ]
-  rw [(dist_congr_left hd_vu).symm]
-  simpa [R, K] using le_of_tendsto_of_tendsto ((tendsto_const_nhds.dist hlim).pow 2)
-    (((by fun_prop : Continuous R).tendsto 0).comp (NNReal.tendsto_coe.2 hτc0)) (.of_forall hev)
+    exact hbd.trans
+      (twoStepErrorBound_mono (NNReal.coe_nonneg _) (NNReal.coe_nonneg _) le_rfl hdropJ)
+  rw [(dist_congr_left hd_vu).symm,
+    ← twoStepErrorBound_zero_right lam τ t (dist (U 0) (u 0)) (eU 0 - eU (⌊t / τ⌋₊ + 1))
+      ((E - A) * energyDropFactor τ' t)]
+  refine le_of_tendsto_of_tendsto ((tendsto_const_nhds.dist hlim).pow 2) ?_ (.of_forall hev)
+  have hcont : Continuous fun r ↦ twoStepErrorBound lam τ r t (dist (U 0) (u 0))
+      (eU 0 - eU (⌊t / τ⌋₊ + 1)) ((E - A) * energyDropFactor τ' t) := by
+    dsimp only [twoStepErrorBound, twoStepRate]
+    fun_prop
+  exact (hcont.tendsto 0).comp (NNReal.tendsto_coe.2 hτc0)
 
 /-- **Quantitative error bound between a minimizing movement sequence and an `EVI_λ` solution.**
 On a complete pseudometric space, if `φ` is lower semicontinuous, satisfies `φ_{τ₀}(x₁) > -∞` for
@@ -518,7 +517,7 @@ theorem IsEVISolution.dist_ceil_sq_le_of_penalizedConvex {X : Type*}
   exact dist_ceil_sq_le_of_isEVISolution_of_apply_ne_top (hu.comp_add_const hs.le) hφ hτ₀ h₀
     hconv ((zero_add s).symm ▸ hu.apply_ne_top hs) hτc hτ hmτ hU heU ht
 
-/-- A resolvent iterate at step `τ > 0` has finite energy `φ y ≠ ⊤` whenever some point `v` at
+/-- A resolvent iterate `y` at step `τ > 0` satisfies `φ y ≠ ⊤` whenever some point `v` at
 finite distance from `x` has `φ v ≠ ⊤`. -/
 private lemma apply_ne_top_of_mem_moreauYosidaResolvent_of_ne_top {X : Type*}
     [PseudoMetricSpace X] {φ : X → EReal} {τ : ℝ≥0} (hτ : 0 < τ) {x y v : X}
@@ -542,8 +541,8 @@ private lemma toReal_apply_add_le_of_mem_moreauYosidaResolvent {X : Type*} [Pseu
   have hy_eq := apply_eq_toReal_of_mem_moreauYosidaResolvent hτ hy_bot hy hv
   have hv_eq : φ v = ((φ v).toReal : EReal) := (EReal.coe_toReal hv hv_bot).symm
   have hmin := apply_add_le_apply_add_of_mem_moreauYosidaResolvent hτ hy v
-  rw [hy_eq, hv_eq, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at hmin
-  exact hmin
+  rw [hy_eq, hv_eq] at hmin
+  norm_cast at hmin
 
 /-- One-step distance comparison for `y ∈ J_τ x` against any finite-energy point `v` under a
 coercive reference step `4 * τ ≤ τ₀`. -/
@@ -707,20 +706,15 @@ private lemma dist_shifted_ceil_sq_le {X : Type*} [PseudoMetricSpace X] [Complet
     exists_toReal_apply_and_sub_le hτ hj4 hV hAj hV0_eq.le hs.1 hs.2
   rw [mul_comm ((φ (V 0)).toReal - A)] at hdropB
   have hbd := hu.dist_ceil_sq_le_of_penalizedConvex hφ hτ₀ h₀ hconv hτc hτ hmτ hV heV hs.1
-  have hexp : exp (max 0 (-2 * lam + 2 * lam ^ 2 * (τ : ℝ)) * s) ≤
-      exp ((2 * |lam| + 2 * lam ^ 2) * T) := by
-    simpa only [mul_zero, add_zero] using exp_max_zero_mul_le hs.1 hs.2
+  have hexp : exp (twoStepRate lam τ 0 * s) ≤ exp ((2 * |lam| + 2 * lam ^ 2) * T) := by
+    simpa only [twoStepRate_zero_right, mul_zero, add_zero] using exp_max_zero_mul_le hs.1 hs.2
       (NNReal.coe_nonneg τ) le_rfl (by nlinarith [hτ1, sq_nonneg lam])
-  have hm1 := mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_left hdropB (NNReal.coe_nonneg τ))
-    (by positivity : 0 ≤ 2 * exp ((2 * |lam| + 2 * lam ^ 2) * T) + 8)
-  have hm2 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp zero_le_two)
-    (sq_nonneg (dist (V 0) (u 0)))
-  have hm3 := mul_le_mul_of_nonneg_right (add_le_add_right
-    (mul_le_mul_of_nonneg_left hexp zero_le_two) 8)
-    (mul_nonneg (NNReal.coe_nonneg τ) hdrop0)
-  dsimp only [shiftedErrorBound]; dsimp only [V] at hbd hm1 hm2 hm3
-  simp only [zero_add] at hbd hm1 hm2 hm3; linarith
+  rw [← twoStepErrorBound_zero_right lam τ s (dist (V 0) (u 0))
+    (eV 0 - eV (⌊s / τ⌋₊ + 1)) 0] at hbd
+  refine hbd.trans <| (twoStepErrorBound_mono (NNReal.coe_nonneg _) le_rfl hdropB
+    (hdrop0.trans hdropB)).trans <| (twoStepErrorBound_le_of_exp_le (NNReal.coe_nonneg _) le_rfl
+      (hdrop0.trans hdropB) hexp).trans_eq ?_
+  simp [shiftedErrorBound, V, add_zero, mul_assoc, mul_left_comm, mul_comm]
 
 /-- Core uniform convergence on `[0, T]` (`0 ≤ T`) without requiring bounded initial energy or
 finite energy at `u 0`. -/
@@ -821,13 +815,8 @@ private lemma isEVISolution_of_edist_eq_zero {X : Type*} [PseudoMetricSpace X] {
     refine ⟨δ, hδ, fun s hs hst ↦ ?_⟩
     rw [dist_congr (hd s hs) (hd t ht)]
     exact hu_cont s hs hst
-  · have hev : (fun s ↦ ((slope (fun r ↦ dist (v r) y ^ 2 / 2) t s : ℝ) : EReal)) =ᶠ[𝓝[>] t]
-        fun s ↦ ((slope (fun r ↦ dist (u r) y ^ 2 / 2) t s : ℝ) : EReal) := by
-      filter_upwards [self_mem_nhdsWithin] with s (hs : t < s)
-      simp only [slope_def_field, dist_congr_right (hd t ht.le),
-        dist_congr_right (hd s (ht.trans hs).le)]
-    rw [limsup_congr hev, hφeq t ht.le, dist_congr_right (hd t ht.le)]
-    exact hu.limsup_slope_add_le hy ht
+  · exact hu.limsup_slope_add_le_of_eqOn
+      (fun r hr ↦ by dsimp only; rw [dist_congr_right (hd r hr)]) (hφeq t ht.le).le hy ht
 
 /-- On a complete pseudometric space, under coercivity and `TauCeti.PenalizedConvex` for small time
 steps, every generalized minimizing movement of a lower semicontinuous energy with respect to an
@@ -911,15 +900,15 @@ theorem exists_isEVISolution_tendstoUniformlyOn_of_penalizedConvex {X : Type*}
   exact ⟨u, hu0, hu, fun τ J hτ hτ0 hJ0 hJ T ↦
     hu.tendstoUniformlyOn_of_penalizedConvex hφ hτ₀ h₀ hconv_nhds hτ hτ0 (hu0.symm ▸ hJ0) hJ T⟩
 
-/-- **Generation of `EVI_λ` flows under `ConvexWithDistSq`** (generalizing Ambrosio–Gigli,
-Theorem 3.25 from Assumption 3.24 to the pointwise relaxation `TauCeti.ConvexWithDistSq`). Let
-`φ` be a lower semicontinuous energy on a complete pseudometric space satisfying the pointwise
-interpolation condition `TauCeti.ConvexWithDistSq lam φ` (a pointwise relaxation implied by
-Assumption 3.24; no path continuity is required) and never equal to `⊥`. Then for every
-`x₀ ∈ closure {y | φ y ≠ ⊤}` there is an `EVI_lam` solution `u` from `x₀` to which minimizing
-movement interpolants along any filter `l` with eventually positive step sizes `τ j → 0` and
-converging initial points `U j 0 → x₀` converge uniformly on `[0, T]`, without bounded initial
-energy. -/
+/-- **Generation of `EVI_λ` flows under `ConvexWithDistSq`** (establishing the EVI generation and
+locally uniform convergence conclusions of Ambrosio–Gigli, Theorem 3.25 under the pointwise
+relaxation `TauCeti.ConvexWithDistSq` of Assumption 3.24). Let `φ` be a lower semicontinuous energy
+on a complete pseudometric space satisfying the pointwise interpolation condition
+`TauCeti.ConvexWithDistSq lam φ` (a pointwise relaxation implied by Assumption 3.24; no path
+continuity is required) and never equal to `⊥`. Then for every `x₀ ∈ closure {y | φ y ≠ ⊤}` there
+is an `EVI_lam` solution `u` from `x₀` to which minimizing movement interpolants along any filter
+`l` with eventually positive step sizes `τ j → 0` and converging initial points `U j 0 → x₀`
+converge uniformly on `[0, T]`, without bounded initial energy. -/
 theorem ConvexWithDistSq.exists_isEVISolution_tendstoUniformlyOn {X : Type*}
     [PseudoMetricSpace X] [CompleteSpace X] {lam : ℝ} {φ : X → EReal}
     (hφ : LowerSemicontinuous φ) (hconv : ConvexWithDistSq lam φ)
