@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Comma.Over
+public import TauCeti.CategoryTheory.Comma.Over.Opposite
 public import TauCeti.CategoryTheory.Elements.WeightedPresheaf
 public import TauCeti.CategoryTheory.Elements.FilteredColimit
 public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
@@ -520,7 +520,7 @@ variable (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v₁, u₁}) (D : I ⥤ Cᵒ�
 /-- The fixed-stage Hom diagram indexed by arrows emanating from the stage. -/
 abbrev sourceRowHomDiagram (V : F.obj (.mk (D.obj i))) :
     Under i ⥤ F.obj (.mk (D.obj i)) ⥤ Type v₁ :=
-  (Under.opOverEquivalence i).functor ⋙ F.stageHomDiagram (i := op i) D.leftOp V
+  (Under.equivOpOverOp i).functor ⋙ F.stageHomDiagram (i := op i) D.leftOp V
 
 /-- The Hom weight on the row acts on its variable by postcomposition. -/
 theorem sourceRowHomDiagram_obj_map_apply (V : F.obj (.mk (D.obj i))) (a : Under i)
@@ -531,7 +531,7 @@ theorem sourceRowHomDiagram_obj_map_apply (V : F.obj (.mk (D.obj i))) (a : Under
   -- The under/over equivalence reverses the structure map, and postcomposition by D.leftOp
   -- reverses it back to the base-change arrow D.map a.hom.
   F.presheafHomPostcomp_app_apply V f ((Over.post D.leftOp).op.obj
-    ((Under.opOverEquivalence i).functor.obj a)) g
+    ((Under.equivOpOverOp i).functor.obj a)) g
 
 /-- The fixed-source Hom transition pulls back along the right side of the square. -/
 theorem sourceRowHomDiagram_map_app_apply (V : F.obj (.mk (D.obj i))) {a b : Under i}
@@ -543,7 +543,7 @@ theorem sourceRowHomDiagram_map_app_apply (V : F.obj (.mk (D.obj i))) {a b : Und
         (D.map_under_w_unop f) :=
   -- The reversed comma map has left component f.right.op. Applying D.leftOp therefore
   -- gives the pullback transition D.map f.right.
-  F.stageHomDiagram_map_apply D.leftOp V W ((Under.opOverEquivalence i).functor.map f) g
+  F.stageHomDiagram_map_apply D.leftOp V W ((Under.equivOpOverOp i).functor.map f) g
 
 section WeightedHomCocone
 
@@ -557,7 +557,7 @@ abbrev sourceRowWeightedHomCocone :
     Cocone (F.sourceRowHomDiagram D V ⋙ Elements.colimitWithWeight P) :=
   ((Elements.colimitWithWeight P).mapCocone
     (F.stageHomCocone (i := op i) D.leftOp V (coneLeftOpOfCocone c))).whisker
-      (Under.opOverEquivalence i).functor
+      (Under.equivOpOverOp i).functor
 
 /-- Fixed-stage Hom descent makes the weighted Hom cocone on the source row
 colimiting. -/
@@ -565,7 +565,7 @@ def isColimitSourceRowWeightedHomCocone
     (h : ∀ W : F.obj (.mk (D.obj i)), IsColimit (((evaluation _ _).obj W).mapCocone
       (F.stageHomCocone (i := op i) D.leftOp V (coneLeftOpOfCocone c)))) :
     IsColimit (F.sourceRowWeightedHomCocone D V c P) := by
-  exact (Functor.Final.isColimitWhiskerEquiv (Under.opOverEquivalence i).functor _).symm
+  exact (Functor.Final.isColimitWhiskerEquiv (Under.equivOpOverOp i).functor _).symm
     (Elements.isColimitMapCoconeColimitWithWeight P _ h)
 
 /-- The source-row weighted Hom cocone maps each generator by the canonical
@@ -578,7 +578,7 @@ theorem ι_sourceRowWeightedHomCocone (a : Under i)
     colimit.ι ((Elements.π (F.coneHomWeight (i := op i) D.leftOp V
       (coneLeftOpOfCocone c))).op ⋙ P)
       (((F.stageHomComparison (i := op i) D.leftOp V (coneLeftOpOfCocone c)).app
-        ((Under.opOverEquivalence i).functor.obj a)).mapElements.op.obj x) := by
+        ((Under.equivOpOverOp i).functor.obj a)).mapElements.op.obj x) := by
   unfold sourceRowWeightedHomCocone
   exact Elements.ι_colimitWithWeight_map _ _ _
 
