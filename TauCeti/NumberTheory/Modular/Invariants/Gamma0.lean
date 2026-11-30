@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Nat.Totient
 public import TauCeti.NumberTheory.Modular.Invariants.Geometry
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
 import TauCeti.NumberTheory.Modular.CuspOrbits
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
 
