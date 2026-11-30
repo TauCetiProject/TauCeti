@@ -59,9 +59,8 @@ solutions of divergence-form equations with `C^{1,α}` coefficients are classica
   everywhere by continuity.
 * **Boundary values.** Since `u ∈ H¹₀(Ω)` has bounded gradient near `z`, and `z` is a limit of
   points outside `closure Ω` because a `C^{2,α}` domain is a Lipschitz domain, `u` has a Lipschitz
-  representative near `z` vanishing at `z`
-  (`TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`). It is `g` on `Ω` near `z`,
-  so `g` is bounded there and tends to `0` at `z`.
+  representative near `z` vanishing at `z`. It is `g` on `Ω` near `z`, so `g` is bounded there and
+  tends to `0` at `z` (`TauCeti.W1p0.norm_le_and_tendsto_nhdsWithin_zero_of_norm_fderiv_le`).
 * **Gluing.** The local Hölder bounds near the points of the compact set `closure Ω` patch to one
   Hölder bound on `Ω` (`IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter`), and the local
   bounds on `g`, `Dg` and `D²g` patch in the same way.
@@ -150,47 +149,14 @@ private theorem exists_eqOn_gradient_and_eqOn_iteratedFDeriv_two_of_mem_frontier
     ((Wkp.value_lowerOrder_one w).symm ▸ hwg), hGae] with y h1 h2
   rw [← IteratedGradient.toContinuousMultilinearMapₗᵢ_iteratedGradientChain, ← h1, h2]
 
-/-- **Boundary values.** On a domain with `C^{2,α}` boundary, let `g` be a `C¹` representative in
-`Ω` of a function `u ∈ H¹₀(Ω)` whose derivative is bounded by `M` on `Ω ∩ B(z, ρ)` for a frontier
-point `z`. Then `|g| ≤ M ρ` on `Ω ∩ B(z, ρ)`, and `g` tends to `0` at `z`. -/
-private theorem norm_le_and_tendsto_of_mem_frontier (hbdry : (Ω : Set E).HasC2HolderBoundary α)
-    (u : W1p0 volume Ω 2) {g : E → ℝ} (hg : ContDiffOn ℝ 1 g Ω)
-    (hug : W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict Ω] g) {z : E}
-    (hz : z ∈ frontier (Ω : Set E)) {ρ : ℝ} (hρ : 0 < ρ) {M : ℝ≥0}
-    (hM : ∀ y ∈ (Ω : Set E) ∩ ball z ρ, ‖fderiv ℝ g y‖ ≤ M) :
-    (∀ y ∈ (Ω : Set E) ∩ ball z ρ, ‖g y‖ ≤ M * ρ) ∧ Tendsto g (𝓝[Ω] z) (𝓝 0) := by
-  -- Every frontier point of a Lipschitz domain is a limit of points outside its closure.
-  have hzc : z ∈ closure (closure (Ω : Set E))ᶜ := by
-    rw [(hbdry.hasLipschitzGraphBoundary.isLipschitzDomain (n := n)
-      (by simp)).closure_compl_closure]
-    exact fun hzΩ => (Ω.isOpen.frontier_eq ▸ hz).2 hzΩ
-  -- The weak gradient of `u` is `∇g` on `Ω`, so it is bounded by `M` on `Ω ∩ B(z, ρ)`.
-  have hgrad := (ae_restrict_iff' Ω.isOpen.measurableSet).1
-    (W1p.gradient_ae_eq_of_contDiffOn _ hg hug)
-  obtain ⟨u', hu', hL, hu'z⟩ := W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le
-    isClosed_closure subset_closure u hzc hρ (M := M) (by
-      filter_upwards [hgrad] with y hy hyS
-      rw [hy hyS.1, norm_gradient_eq_norm_fderiv]
-      exact hM y hyS)
-  -- The Lipschitz representative vanishing at `z` is `g` on `Ω ∩ B(z, ρ)`.
-  have heq : EqOn u' g ((Ω : Set E) ∩ ball z ρ) := by
-    set S := (Ω : Set E) ∩ ball z ρ
-    have h₁ : W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict S] u' :=
-      ae_restrict_of_ae_restrict_of_subset inter_subset_left hu'
-    have h₂ : W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict S] g :=
-      ae_restrict_of_ae_restrict_of_subset inter_subset_left hug
-    exact Measure.eqOn_open_of_ae_eq (μ := volume) (h₁.symm.trans h₂)
-      (Ω.isOpen.inter isOpen_ball) (hL.continuousOn.mono inter_subset_right)
-      (hg.continuousOn.mono inter_subset_left)
-  refine ⟨fun y hy => ?_, ?_⟩
-  · rw [← heq hy, ← sub_zero (u' y), ← hu'z]
-    exact (hL.norm_sub_le hy.2 (mem_ball_self hρ)).trans
-      (mul_le_mul_of_nonneg_left (mem_ball.1 hy.2).le M.coe_nonneg)
-  refine (((hL.continuousOn.continuousAt (ball_mem_nhds z hρ)).tendsto.mono_left
-    nhdsWithin_le_nhds).congr' ?_).trans (by rw [hu'z])
-  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (ball_mem_nhds z hρ)]
-    with y hyΩ hyb
-  exact heq ⟨hyΩ, hyb⟩
+/-- Every frontier point of a domain with `C^{2,α}` boundary, a Lipschitz domain, is a limit of
+points outside its closure. -/
+private theorem mem_closure_compl_closure_of_mem_frontier
+    (hbdry : (Ω : Set E).HasC2HolderBoundary α) {z : E} (hz : z ∈ frontier (Ω : Set E)) :
+    z ∈ closure (closure (Ω : Set E))ᶜ := by
+  rw [(hbdry.hasLipschitzGraphBoundary.isLipschitzDomain (n := n)
+    (by simp)).closure_compl_closure]
+  exact fun hzΩ => (Ω.isOpen.frontier_eq ▸ hz).2 hzΩ
 
 /-- **Regularity near each point of the closure.** In the setting of
 `exists_eqOn_gradient_and_eqOn_iteratedFDeriv_two_of_mem_frontier`, with `closure Ω ⊆ W`, let `g`
@@ -249,7 +215,10 @@ private theorem exists_mem_nhds_holderOnWith_iteratedFDeriv_two_inter_and_norm_l
   have hD : ∀ x ∈ (Ω : Set E) ∩ ball y ρ', ‖fderiv ℝ g x‖ ≤ MQ.toNNReal := fun x hx => by
     rw [← norm_gradient_eq_norm_fderiv, hgQ (hTS x ⟨hx.2, hx.1⟩)]
     exact (hMQ _ (mem_image_of_mem _ (hTc x ⟨hx.2, hx.1⟩))).trans (Real.le_coe_toNNReal _)
-  have hval := (norm_le_and_tendsto_of_mem_frontier hbdry u (hg.of_le one_le_two) hug hyF hρ' hD).1
+  have hval := (W1p0.norm_le_and_tendsto_nhdsWithin_zero_of_norm_fderiv_le u
+    (mem_closure_compl_closure_of_mem_frontier hbdry hyF) hρ'
+    ((hg.of_le one_le_two).mono inter_subset_left)
+    (ae_restrict_of_ae_restrict_of_subset inter_subset_left hug) hD).1
   refine ⟨ball y ρ', ball_mem_nhds y hρ',
     ⟨CG, (hG.mono fun x hx => (hTc x hx).1).congr fun x hx => (hgG (hTS x hx)).symm⟩,
     max (MQ.toNNReal * ρ') (max (MQ.toNNReal : ℝ) MG), fun x hx => ⟨?_, ?_, ?_⟩⟩
@@ -311,9 +280,12 @@ theorem exists_contDiffOn_two_ae_eq_and_holderOnWith_iteratedFDeriv_two_of_hasC2
     hc.exists_holderOnWith_of_forall_mem_nhds_inter subset_closure fun y hy => ?_⟩
   · obtain ⟨T, hT, -, M, hM⟩ := hloc z (frontier_subset_closure hz)
     obtain ⟨ρ, hρ, hρT⟩ := Metric.mem_nhds_iff.1 hT
-    exact (norm_le_and_tendsto_of_mem_frontier hbdry u (hg.of_le one_le_two) hug hz hρ
-      (M := M.toNNReal) fun y hy =>
-        ((hM y ⟨hρT hy.2, hy.1⟩).2.1).trans (Real.le_coe_toNNReal M)).2
+    rw [nhdsWithin_restrict' _ (ball_mem_nhds z hρ)]
+    exact (W1p0.norm_le_and_tendsto_nhdsWithin_zero_of_norm_fderiv_le u
+      (mem_closure_compl_closure_of_mem_frontier hbdry hz) hρ
+      ((hg.of_le one_le_two).mono inter_subset_left)
+      (ae_restrict_of_ae_restrict_of_subset inter_subset_left hug) (M := M.toNNReal)
+      fun y hy => ((hM y ⟨hρT hy.2, hy.1⟩).2.1).trans (Real.le_coe_toNNReal M)).2
   · -- The local bounds near the points of the compact `closure Ω` give one bound on `Ω`.
     obtain ⟨M, hM⟩ := hc.exists_forall_of_forall_exists_eventually (r := (· ≤ ·))
       (p := fun M x => x ∈ (Ω : Set E) →
