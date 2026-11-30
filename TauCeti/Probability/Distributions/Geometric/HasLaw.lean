@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Geometric.Basic
-import TauCeti.Probability.Moments.IntegrableExpMul
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Observable formulas for the geometric distribution

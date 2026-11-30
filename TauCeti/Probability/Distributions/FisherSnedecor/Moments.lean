@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Probability.Distributions.Beta.Basic
 import TauCeti.Probability.GeneratingFunction
 import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!

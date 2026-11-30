@@ -26,6 +26,11 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   moment-generating function of any real-valued statistic equals `1` at zero.
 * `TauCeti.isFiniteMeasure_of_zero_mem_integrableExpSet`: a measure with an exponential moment at
   `0` is finite.
+* `ProbabilityTheory.mem_integrableExpSet_iff`: membership in the exponential-integrability
+  domain is equivalent to integrability of the corresponding exponential.
+* `ProbabilityTheory.HasLaw.integrableExpSet_eq` and `ProbabilityTheory.HasLaw.mgf_eq`:
+  exponential-integrability domains and moment-generating functions can be computed on the law of
+  a random variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
 * `TauCeti.mgf_lt_one_of_nonneg_of_neg`: under a probability measure, the moment-generating
@@ -65,6 +70,26 @@ open MeasureTheory ProbabilityTheory
 namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
+
+/-- Membership in the exponential-integrability domain is equivalent to integrability of the
+corresponding exponential. -/
+@[simp] theorem _root_.ProbabilityTheory.mem_integrableExpSet_iff {t : ℝ} :
+    t ∈ integrableExpSet X μ ↔ Integrable (fun ω ↦ Real.exp (t * X ω)) μ :=
+  Iff.rfl
+
+/-- Random variables with a given law have the same exponential-integrability domain as that
+law. -/
+theorem _root_.ProbabilityTheory.HasLaw.integrableExpSet_eq {ν : Measure ℝ}
+    (hX : HasLaw X ν μ) :
+    integrableExpSet X μ = integrableExpSet id ν := by
+  ext t
+  simp only [mem_integrableExpSet_iff, id_eq]
+  rw [← hX.map_eq, integrable_map_measure (by fun_prop) hX.aemeasurable, Function.comp_def]
+
+/-- A random variable with a given law has the same moment-generating function as that law. -/
+theorem _root_.ProbabilityTheory.HasLaw.mgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :
+    mgf X μ t = mgf id ν t := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq]
 
 /-- A measure is a probability measure if the moment-generating function of any real-valued
 statistic equals `1` at zero. -/

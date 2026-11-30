@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
-public import Mathlib.Probability.Moments.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import Mathlib.Probability.Moments.Basic
 
 /-!
 # Exponential moments of a statistic that is bounded below, and from even moments
@@ -43,11 +43,6 @@ moments are dominated by those of a measure for which it is finite.
   real, respectively natural, moment of `X` fails to exist;
 * `TauCeti.integrableExpSet_eq_Iic_of_not_integrable_pow` — a statistic bounded below with an
   infinite natural moment has exponential-integrability domain `Set.Iic 0`.
-* `ProbabilityTheory.mem_integrableExpSet_iff` — membership in the exponential-integrability
-  domain is equivalent to integrability of the corresponding exponential.
-* `ProbabilityTheory.HasLaw.integrableExpSet_eq` and `ProbabilityTheory.HasLaw.mgf_eq` —
-  exponential-integrability domains and moment-generating
-  functions can be computed on the law of a random variable.
 * `TauCeti.lintegral_ofReal_cosh_mul_eq_tsum` — the `cosh` series integrated termwise against any
   measure on `ℝ`.
 * `TauCeti.integrable_exp_mul_abs_of_integral_pow_le` — a measure on `ℝ` whose even moments are
@@ -63,26 +58,6 @@ open MeasureTheory ProbabilityTheory
 namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
-
-/-- Membership in the exponential-integrability domain is equivalent to integrability of the
-corresponding exponential. -/
-@[simp] theorem _root_.ProbabilityTheory.mem_integrableExpSet_iff {t : ℝ} :
-    t ∈ integrableExpSet X μ ↔ Integrable (fun ω ↦ Real.exp (t * X ω)) μ :=
-  Iff.rfl
-
-/-- Random variables with a given law have the same exponential-integrability domain as that
-law. -/
-theorem _root_.ProbabilityTheory.HasLaw.integrableExpSet_eq {ν : Measure ℝ}
-    (hX : HasLaw X ν μ) :
-    integrableExpSet X μ = integrableExpSet id ν := by
-  ext t
-  simp only [mem_integrableExpSet_iff, id_eq]
-  rw [← hX.map_eq, integrable_map_measure (by fun_prop) hX.aemeasurable, Function.comp_def]
-
-/-- A random variable with a given law has the same moment-generating function as that law. -/
-theorem _root_.ProbabilityTheory.HasLaw.mgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :
-    mgf X μ t = mgf id ν t := by
-  rw [← mgf_id_map hX.aemeasurable, hX.map_eq]
 
 /-- An a.e.-measurable real statistic bounded almost surely in a compact interval has exponential
 moments at every real rate. -/
