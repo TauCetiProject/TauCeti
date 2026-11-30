@@ -48,9 +48,10 @@ the real chart of a map injective on a set, on the corresponding set
 of its image (`TauCeti.Complex.image_realChart_preimage`).
 Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in real coordinates
 (`TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero`,
-`TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`). In real coordinates, every part
-`‖w‖ > r` of the plane contains a part `‖w‖ > exp (2πa)` with `a` as large as desired
-(`TauCeti.exists_le_exp_lt_norm_subset`).
+`TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`), and the point reflection `w ↦ c - w`
+is `z ↦ (c, 0) - z` (`TauCeti.Complex.equivRealProdCLM_symm_prodMk_zero_sub`). In real
+coordinates, every part `‖w‖ > r` of the plane contains a part `‖w‖ > exp (2πa)` with `a` as
+large as desired (`TauCeti.exists_le_exp_lt_norm_subset`).
 -/
 
 public section
@@ -259,6 +260,12 @@ theorem realChart_injective {f : ℂ → ℂ} (hf : Function.Injective f) :
 /-- In real coordinates, subtracting `(c, 0)` is subtracting the real number `c`. -/
 theorem equivRealProdCLM_symm_sub_prodMk_zero (z : ℝ × ℝ) (c : ℝ) :
     Complex.equivRealProdCLM.symm (z - (c, 0)) = Complex.equivRealProdCLM.symm z - c := by
+  apply Complex.ext <;> simp
+
+/-- In real coordinates, `z ↦ (c, 0) - z` is the point reflection `w ↦ c - w` through the real
+number `c`. -/
+theorem equivRealProdCLM_symm_prodMk_zero_sub (c : ℝ) (z : ℝ × ℝ) :
+    Complex.equivRealProdCLM.symm ((c, 0) - z) = c - Complex.equivRealProdCLM.symm z := by
   apply Complex.ext <;> simp
 
 /-- In real coordinates, adding `(c, 0)` is adding the real number `c`. -/

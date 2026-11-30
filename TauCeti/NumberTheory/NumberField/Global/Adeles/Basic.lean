@@ -161,6 +161,31 @@ theorem InfiniteAdeleRing.coe_homeomorphMixedSpace_symm :
     rw [InfiniteAdeleRing.homeomorphMixedSpace]
     rfl
 
+/-- The homeomorphism from the infinite adeles to the Minkowski mixed space as a continuous
+additive equivalence. -/
+noncomputable def InfiniteAdeleRing.continuousAddEquivMixedSpace :
+    InfiniteAdeleRing K ≃ₜ+ mixedEmbedding.mixedSpace K :=
+  ContinuousAddEquiv.mk' (InfiniteAdeleRing.homeomorphMixedSpace K) fun x y ↦ by
+    simpa only [InfiniteAdeleRing.homeomorphMixedSpace_apply] using
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).map_add x y
+
+/-- The continuous additive equivalence agrees with the standard ring equivalence. -/
+@[simp]
+theorem InfiniteAdeleRing.continuousAddEquivMixedSpace_apply (x : InfiniteAdeleRing K) :
+    InfiniteAdeleRing.continuousAddEquivMixedSpace K x =
+      InfiniteAdeleRing.ringEquiv_mixedSpace K x := by
+  unfold InfiniteAdeleRing.continuousAddEquivMixedSpace
+  exact InfiniteAdeleRing.homeomorphMixedSpace_apply K x
+
+/-- The inverse continuous additive equivalence agrees with the inverse ring equivalence. -/
+@[simp]
+theorem InfiniteAdeleRing.continuousAddEquivMixedSpace_symm_apply
+    (x : mixedEmbedding.mixedSpace K) :
+    (InfiniteAdeleRing.continuousAddEquivMixedSpace K).symm x =
+      (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm x := by
+  unfold InfiniteAdeleRing.continuousAddEquivMixedSpace
+  exact InfiniteAdeleRing.homeomorphMixedSpace_symm_apply K x
+
 /-- The standard ring equivalence from the infinite adele ring to the Minkowski mixed space is
 continuous. -/
 @[continuity, fun_prop]

@@ -19,7 +19,8 @@ Let `M` be a compact Hausdorff manifold modelled on a finite-dimensional real sp
 finite Borel measure on `M`. A smooth function on `M` with values in `𝕜 = ℝ` or `ℂ` is continuous,
 hence square-integrable, so it has a class in `L²(M, μ)`; for `𝕜 = ℂ` this is the complex-linear
 map `ContMDiffMap.toL2`, and the `L²` inner product of two such classes is the integral of the
-pointwise inner product (`ContMDiffMap.inner_toL2`). This file proves that these classes are dense
+pointwise inner product (`ContMDiffMap.inner_toL2`). This map is injective when `μ` is positive on
+nonempty open sets (`ContMDiffMap.toL2_injective`). This file proves that these classes are dense
 (`ContMDiffMap.denseRange_toLp`, and `ContMDiffMap.denseRange_toL2` for `ℂ`): they form a
 `𝕜`-subspace, and a function in `L²(M, μ)` orthogonal to it has zero integral against every
 real-valued smooth function, and therefore vanishes almost everywhere by the fundamental lemma of
@@ -67,6 +68,15 @@ theorem inner_toL2 (u v : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
     ⟪toL2 μ u, toL2 μ v⟫_ℂ = ∫ x, ⟪u x, v x⟫_ℂ ∂μ := by
   rw [toL2_apply, toL2_apply, ContinuousMap.inner_toLp]
   simp [RCLike.inner_apply]
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
+/-- A complex-valued smooth function on a compact manifold is determined by its class in
+`L²(M, μ)` when `μ` is positive on nonempty open sets. -/
+theorem toL2_injective [μ.IsOpenPosMeasure] : Function.Injective (toL2 (I := I) μ) :=
+  fun u v h ↦ ext fun x ↦ by
+    have h' : (u : C(M, ℂ)) = v :=
+      ContinuousMap.toLp_injective μ (by simpa only [toL2_apply] using h)
+    rw [← ContinuousMap.coe_apply u, ← ContinuousMap.coe_apply v, h']
 
 /-- **Smooth functions are dense in `L²`.** On a compact Hausdorff manifold modelled on a
 finite-dimensional real space, the classes in `L²(M, μ)` of the `𝕜`-valued smooth functions are
