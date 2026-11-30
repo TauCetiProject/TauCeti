@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.SpecialFunctions.GramSchmidt
@@ -19,9 +20,11 @@ import TauCeti.Topology.MetricSpace.Antilipschitz
 # Integer-rectifiable currents of bi-Lipschitz patches
 
 A measurable bi-Lipschitz patch `f : ℝᵏ → V` on a parameter set `s` of finite volume, in any
-codimension, defines an integer-rectifiable `k`-current. Its multiplicity is the indicator of
-`f '' s`, its orientation is the wedge of the derivative of `f`, and it acts on a test form
-`ω` by the pullback integral `∫ x in s, ω (f x) (Df(x) e₁, …, Df(x) eₖ)`.
+codimension, defines an integer-rectifiable `k`-current acting on a test form `ω` by the
+pullback integral `∫ x in s, ω (f x) (Df(x) e₁, …, Df(x) eₖ)`. The current constructed is the
+frame current of the indicator of the image of the regular part of `s`, where `f` is
+differentiable with nonzero Jacobian, against a measurable orthonormal frame oriented by the
+derivative of `f`.
 
 The construction first treats regular patches, those differentiable with injective derivative
 at every point of `s`. There the derivative orients the image: normalized Gram–Schmidt gives a
@@ -96,10 +99,9 @@ theorem exists_measurable_oriented_frame_of_continuousOn {f : D → V} {s : Set 
     rw [hτ_at x hx, hA_at x hx]
     refine ⟨?_, fun ω ↦
       ω.apply_comp_orthonormalBasis_eq_normDet_mul (fderiv ℝ f x).toLinearMap b⟩
-    rw [InnerProductSpace.span_gramSchmidtNormed_range,
-      InnerProductSpace.span_gramSchmidt, range_comp, ← b.coe_toBasis,
-      ← ContinuousLinearMap.coe_coe, ← Submodule.map_span, b.toBasis.span_eq,
-      ← LinearMap.range_eq_map]
+    rw [InnerProductSpace.span_gramSchmidtNormed_range, InnerProductSpace.span_gramSchmidt]
+    simpa only [OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe] using
+      (b.toBasis.range_eq_span_comp (fderiv ℝ f x).toLinearMap).symm
 
 /-- Integration over one regular bi-Lipschitz patch of finite Hausdorff measure defines an
 integer-rectifiable current. Its evaluation is the integral of the pulled-back test form
