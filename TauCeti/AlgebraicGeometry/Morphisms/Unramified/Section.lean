@@ -7,9 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
-import TauCeti.AlgebraicGeometry.IdealSheaf.Section
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Images of sections of unramified morphisms
@@ -21,7 +22,7 @@ sends such a subscheme to the inverse of its structure map followed by its inclu
 
 Let `f : X ⟶ Y` be an unramified morphism with preconnected fibres. Every section
 `s : Y ⟶ X` of `f` is an isomorphism
-(`TauCeti.AlgebraicGeometry.isIso_of_comp_eq_id_of_unramified`), and hence so is `f`. Indeed `s`
+(`AlgebraicGeometry.Scheme.Hom.isIso_of_comp_eq_id_of_unramified`), and hence so is `f`. Indeed `s`
 is an open immersion, since `s ≫ f = 𝟙 Y` is one and open immersions cancel against unramified
 morphisms on the right. The fibres of `f` are discrete, since `f` is locally quasi-finite, and
 preconnected, so each of them is the single point it shares with the image of `s`; thus `s` is
@@ -44,18 +45,17 @@ open TauCeti.AlgebraicGeometry TopologicalSpace
 
 variable {X S : Scheme.{u}}
 
-private def clopenSectionImage (s : S ⟶ X) [IsOpenImmersion s] [IsClosedImmersion s] :
-    Clopens X :=
-  ⟨s.opensRange, by rw [Scheme.Hom.coe_opensRange]; exact s.isClosedMap.isClosed_range,
-    s.opensRange.isOpen⟩
+private noncomputable def sectionOfClopen (f : X ⟶ S)
+    (U : {U : Clopens X // IsIso (Scheme.Opens.ι U.toOpens ≫ f)}) : SplitEpi f :=
+  have := U.property
+  ⟨inv (Scheme.Opens.ι U.val.toOpens ≫ f) ≫ Scheme.Opens.ι U.val.toOpens, by simp⟩
 
-private theorem clopenSectionImage_toOpens (s : S ⟶ X) [IsOpenImmersion s]
-    [IsClosedImmersion s] : (clopenSectionImage s).toOpens = s.opensRange :=
+private theorem sectionOfClopen_section_ (f : X ⟶ S)
+    (U : {U : Clopens X // IsIso (Scheme.Opens.ι U.toOpens ≫ f)}) :
+    letI := U.property
+    (sectionOfClopen f U).section_ =
+      inv (Scheme.Opens.ι U.val.toOpens ≫ f) ≫ Scheme.Opens.ι U.val.toOpens :=
   (rfl)
-
-private theorem coe_clopenSectionImage (s : S ⟶ X) [IsOpenImmersion s] [IsClosedImmersion s] :
-    (clopenSectionImage s : Set X) = Set.range s :=
-  Scheme.Hom.coe_opensRange s
 
 /-- Sections of a separated unramified morphism correspond to the open and closed
 subschemes of its source that map isomorphically to its target. -/
@@ -64,12 +64,10 @@ noncomputable def splitEpiEquivClopensWithIsoToBase (f : X ⟶ S) [Unramified f]
   toFun s := by
     have := s.section_.isOpenImmersion_of_comp_eq_id s.id
     have := s.section_.isClosedImmersion_of_comp_eq_id s.id
-    refine ⟨clopenSectionImage s.section_, ?_⟩
-    rw [clopenSectionImage_toOpens, s.section_.isIso_opensRange_ι_comp_iff, s.id]
+    refine ⟨s.section_.clopensRange, ?_⟩
+    rw [clopensRange_toOpens, s.section_.isIso_opensRange_ι_comp_iff, s.id]
     infer_instance
-  invFun U :=
-    have := U.property
-    ⟨inv (Scheme.Opens.ι U.val.toOpens ≫ f) ≫ Scheme.Opens.ι U.val.toOpens, by simp⟩
+  invFun := sectionOfClopen f
   left_inv s := by
     have := s.section_.isOpenImmersion_of_comp_eq_id s.id
     have : IsIso (s.section_.opensRange.ι ≫ f) :=
@@ -82,19 +80,20 @@ noncomputable def splitEpiEquivClopensWithIsoToBase (f : X ⟶ S) [Unramified f]
       rw [hinv, s.section_.isoOpensRange_hom_ι]
     have := s.section_.isClosedImmersion_of_comp_eq_id s.id
     apply SplitEpi.ext
-    exact @h _ (clopenSectionImage_toOpens _) (by
-      rw [clopenSectionImage_toOpens]
+    rw [sectionOfClopen_section_]
+    exact @h _ (clopensRange_toOpens _) (by
+      rw [clopensRange_toOpens]
       infer_instance)
   right_inv U := by
     have := U.property
     apply Subtype.ext
-    apply SetLike.coe_injective
+    apply Clopens.ext
+    rw [coe_clopensRange, sectionOfClopen_section_]
     let i := Scheme.Opens.ι U.val.toOpens
     have hcomp : ⇑(inv (i ≫ f) ≫ i) = i ∘ inv (i ≫ f) :=
       funext (Scheme.Hom.comp_apply _ _)
-    dsimp only
-    rw [coe_clopenSectionImage, hcomp]
-    exact ((inv (i ≫ f)).surjective.range_comp i).trans (Scheme.Opens.range_ι _)
+    rw [hcomp, (inv (i ≫ f)).surjective.range_comp i, Scheme.Opens.range_ι]
+    exact Clopens.coe_toOpens _
 
 /-- The underlying set of the clopen subscheme attached to a section is its image. -/
 @[simp]
@@ -103,21 +102,40 @@ theorem coe_splitEpiEquivClopensWithIsoToBase_apply (f : X ⟶ S) [Unramified f]
       Set.range s.section_ := by
   have := s.section_.isOpenImmersion_of_comp_eq_id s.id
   have := s.section_.isClosedImmersion_of_comp_eq_id s.id
-  exact coe_clopenSectionImage _
+  exact coe_clopensRange _
+
+/-- A point belongs to the clopen subscheme attached to a section exactly when it is in its
+image. -/
+@[simp]
+theorem mem_splitEpiEquivClopensWithIsoToBase_apply (f : X ⟶ S) [Unramified f] [IsSeparated f]
+    (s : SplitEpi f) {x : X} :
+    x ∈ (f.splitEpiEquivClopensWithIsoToBase s).val ↔ x ∈ Set.range s.section_ := by
+  rw [← SetLike.mem_coe, coe_splitEpiEquivClopensWithIsoToBase_apply]
 
 /-- Recover the section by inverting the structure map on the clopen subscheme. -/
-@[simp]
 theorem splitEpiEquivClopensWithIsoToBase_symm_apply_section_ (f : X ⟶ S)
     [Unramified f] [IsSeparated f]
     (U : {U : Clopens X // IsIso (Scheme.Opens.ι U.toOpens ≫ f)}) :
     letI := U.property
     (f.splitEpiEquivClopensWithIsoToBase.symm U).section_ =
       inv (Scheme.Opens.ι U.val.toOpens ≫ f) ≫ Scheme.Opens.ι U.val.toOpens :=
-  (rfl)
+  sectionOfClopen_section_ f U
 
-end AlgebraicGeometry.Scheme.Hom
+/-- The section recovered from a clopen subscheme has that subscheme as its image. -/
+@[simp]
+theorem range_splitEpiEquivClopensWithIsoToBase_symm_apply_section_ (f : X ⟶ S)
+    [Unramified f] [IsSeparated f]
+    (U : {U : Clopens X // IsIso (Scheme.Opens.ι U.toOpens ≫ f)}) :
+    Set.range (f.splitEpiEquivClopensWithIsoToBase.symm U).section_ = U.val := by
+  rw [← coe_splitEpiEquivClopensWithIsoToBase_apply, Equiv.apply_symm_apply]
 
-namespace TauCeti.AlgebraicGeometry
+/-- A section equals the one recovered from a clopen subscheme exactly when its image is that
+subscheme. -/
+theorem eq_splitEpiEquivClopensWithIsoToBase_symm_iff (f : X ⟶ S) [Unramified f] [IsSeparated f]
+    (s : SplitEpi f) (U : {U : Clopens X // IsIso (Scheme.Opens.ι U.toOpens ≫ f)}) :
+    s = f.splitEpiEquivClopensWithIsoToBase.symm U ↔ Set.range s.section_ = U.val := by
+  rw [Equiv.eq_symm_apply, Subtype.ext_iff, ← SetLike.coe_injective.eq_iff,
+    coe_splitEpiEquivClopensWithIsoToBase_apply]
 
 /-- A section of an unramified morphism with preconnected fibres is an isomorphism. -/
 theorem isIso_of_comp_eq_id_of_unramified {X Y : Scheme.{u}} (f : X ⟶ Y) [Unramified f]
@@ -132,4 +150,4 @@ theorem isIso_of_comp_eq_id_of_unramified {X Y : Scheme.{u}} (f : X ⟶ Y) [Unra
   rw [Set.mem_preimage, Set.mem_singleton_iff, ← Scheme.Hom.comp_apply, hs]
   simp
 
-end TauCeti.AlgebraicGeometry
+end AlgebraicGeometry.Scheme.Hom

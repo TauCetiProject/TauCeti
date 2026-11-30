@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
 public import TauCeti.AlgebraicGeometry.ResidueField
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 
 /-!
 # Base change and geometric fibres of finite étale schemes
@@ -296,20 +297,27 @@ theorem natCard_fiber_obj (Y : FiniteEtaleScheme S) (x : Spec (.of Ω) ⟶ S) :
         (Over.pullback_obj_hom x Y.obj)).trans
         (Y.obj.hom.finrank_pullback_snd x default)
 
+/-- The cardinality of the geometric fibre is locally constant along a family of geometric points
+whose underlying points vary continuously. -/
+theorem isLocallyConstant_natCard_fiber_obj_of_continuous (Y : FiniteEtaleScheme S)
+    {T : Type*} [TopologicalSpace T] {K : T → Type u} [∀ t, Field (K t)] [∀ t, IsSepClosed (K t)]
+    (x : ∀ t, Spec (.of (K t)) ⟶ S) (hx : Continuous fun t ↦ x t default) :
+    IsLocallyConstant fun t ↦ Nat.card ((fiber (x t)).obj Y) := by
+  simpa only [natCard_fiber_obj, Function.comp_def] using
+    Y.obj.hom.isLocallyConstant_finrank.comp_continuous hx
+
 /-- The cardinality of the fibre over the geometric point defined by an algebraic closure of the
 residue field is locally constant as the underlying base point varies. -/
 theorem isLocallyConstant_natCard_fiber_obj (Y : FiniteEtaleScheme S) :
     IsLocallyConstant fun s : S ↦ Nat.card ((fiber (S.fromSpecAlgebraicClosure s)).obj Y) := by
-  simpa only [natCard_fiber_obj, Scheme.fromSpecAlgebraicClosure_apply] using
-    Y.obj.hom.isLocallyConstant_finrank
+  apply Y.isLocallyConstant_natCard_fiber_obj_of_continuous
+  simpa only [Scheme.fromSpecAlgebraicClosure_apply] using (continuous_id' (X := S))
 
 /-- A finite étale scheme over a connected base maps isomorphically to the base exactly when
 its fibre at one chosen geometric point has cardinality one. -/
 theorem isIso_hom_iff_natCard_fiber_obj_eq_one [PreconnectedSpace S] (Y : FiniteEtaleScheme S)
     (x : Spec (.of Ω) ⟶ S) : IsIso Y.obj.hom ↔ Nat.card ((fiber x).obj Y) = 1 := by
-  rw [natCard_fiber_obj, Y.obj.hom.isIso_iff_finrank_eq]
-  exact ⟨fun h ↦ congrFun h _, fun h ↦ funext fun s ↦
-    (Y.obj.hom.isLocallyConstant_finrank.apply_eq_of_preconnectedSpace s (x default)).trans h⟩
+  rw [natCard_fiber_obj, Y.obj.hom.isIso_iff_finrank_eq_one (x default)]
 
 /-- The **étale fundamental group** `π₁(S, x)` of a scheme `S` at a geometric point
 `x : Spec Ω ⟶ S`: the group of automorphisms of the geometric fibre functor at `x` on finite

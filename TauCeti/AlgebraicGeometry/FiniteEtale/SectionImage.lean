@@ -32,7 +32,7 @@ variable {S : Scheme.{u}} {Ω : Type u} [Field Ω] [IsSepClosed Ω]
 
 /-- A clopen subscheme of a finite étale scheme over a connected base maps isomorphically
 to the base exactly when it has one point in a chosen geometric fibre. -/
-theorem isIso_clopenSubscheme_ι_comp_iff [PreconnectedSpace S] (Y : FiniteEtaleScheme S)
+theorem isIso_toOpens_ι_comp_iff [PreconnectedSpace S] (Y : FiniteEtaleScheme S)
     (x : Spec (.of Ω) ⟶ S) (U : Clopens Y.obj.left) :
     IsIso (Scheme.Opens.ι U.toOpens ≫ Y.obj.hom) ↔
       Nat.card ((fiber x).obj (clopenSubscheme (Y := Y) U.toOpens U.isClosed)) = 1 := by
@@ -47,7 +47,7 @@ noncomputable def splitEpiEquivClopensWithSingletonFiber [PreconnectedSpace S]
     SplitEpi Y.obj.hom ≃ {U : Clopens Y.obj.left //
       Nat.card ((fiber x).obj (clopenSubscheme (Y := Y) U.toOpens U.isClosed)) = 1} :=
   Y.obj.hom.splitEpiEquivClopensWithIsoToBase.trans <|
-    Equiv.subtypeEquivRight (Y.isIso_clopenSubscheme_ι_comp_iff x)
+    Equiv.subtypeEquivRight (Y.isIso_toOpens_ι_comp_iff x)
 
 /-- The clopen selected by the geometric fibre criterion is the image of the section. -/
 @[simp]
@@ -58,12 +58,21 @@ theorem coe_splitEpiEquivClopensWithSingletonFiber_apply [PreconnectedSpace S]
   rw [splitEpiEquivClopensWithSingletonFiber, Equiv.trans_apply, Equiv.subtypeEquivRight_apply]
   exact Y.obj.hom.coe_splitEpiEquivClopensWithIsoToBase_apply s
 
+/-- A point belongs to the clopen subscheme selected by a section exactly when it is in its
+image. -/
+@[simp]
+theorem mem_splitEpiEquivClopensWithSingletonFiber_apply [PreconnectedSpace S]
+    (Y : FiniteEtaleScheme S) (x : Spec (.of Ω) ⟶ S) (s : SplitEpi Y.obj.hom)
+    {y : Y.obj.left} :
+    y ∈ (Y.splitEpiEquivClopensWithSingletonFiber x s).val ↔ y ∈ Set.range s.section_ := by
+  rw [← SetLike.mem_coe, coe_splitEpiEquivClopensWithSingletonFiber_apply]
+
 /-- The section recovered from the one-point fibre criterion is the inverse of the clopen's
 structure map followed by its inclusion. -/
 theorem splitEpiEquivClopensWithSingletonFiber_symm_apply_section_ [PreconnectedSpace S]
     (Y : FiniteEtaleScheme S) (x : Spec (.of Ω) ⟶ S) (U : {U : Clopens Y.obj.left //
       Nat.card ((fiber x).obj (clopenSubscheme (Y := Y) U.toOpens U.isClosed)) = 1}) :
-    letI := (Y.isIso_clopenSubscheme_ι_comp_iff x U.val).2 U.property
+    letI := (Y.isIso_toOpens_ι_comp_iff x U.val).2 U.property
     ((Y.splitEpiEquivClopensWithSingletonFiber x).symm U).section_ =
       inv (Scheme.Opens.ι U.val.toOpens ≫ Y.obj.hom) ≫ Scheme.Opens.ι U.val.toOpens := by
   simp only [splitEpiEquivClopensWithSingletonFiber, Equiv.symm_trans_apply,
@@ -72,10 +81,23 @@ theorem splitEpiEquivClopensWithSingletonFiber_symm_apply_section_ [Preconnected
 
 /-- The inverse correspondence recovers the section with the prescribed clopen image. -/
 @[simp]
-theorem range_splitEpiEquivClopensWithSingletonFiber_symm_section [PreconnectedSpace S]
+theorem range_splitEpiEquivClopensWithSingletonFiber_symm_apply_section_ [PreconnectedSpace S]
     (Y : FiniteEtaleScheme S) (x : Spec (.of Ω) ⟶ S) (U : {U : Clopens Y.obj.left //
       Nat.card ((fiber x).obj (clopenSubscheme (Y := Y) U.toOpens U.isClosed)) = 1}) :
     Set.range ((Y.splitEpiEquivClopensWithSingletonFiber x).symm U).section_ = U.val := by
-  rw [← Y.coe_splitEpiEquivClopensWithSingletonFiber_apply x, Equiv.apply_symm_apply]
+  simp only [splitEpiEquivClopensWithSingletonFiber, Equiv.symm_trans_apply,
+    Equiv.subtypeEquivRight_symm_apply,
+    Scheme.Hom.range_splitEpiEquivClopensWithIsoToBase_symm_apply_section_]
+
+/-- A section equals the one recovered by the fibre criterion exactly when its image is the
+prescribed clopen subscheme. -/
+theorem eq_splitEpiEquivClopensWithSingletonFiber_symm_iff [PreconnectedSpace S]
+    (Y : FiniteEtaleScheme S) (x : Spec (.of Ω) ⟶ S) (s : SplitEpi Y.obj.hom)
+    (U : {U : Clopens Y.obj.left //
+      Nat.card ((fiber x).obj (clopenSubscheme (Y := Y) U.toOpens U.isClosed)) = 1}) :
+    s = (Y.splitEpiEquivClopensWithSingletonFiber x).symm U ↔
+      Set.range s.section_ = U.val := by
+  simp only [splitEpiEquivClopensWithSingletonFiber, Equiv.symm_trans_apply,
+    Equiv.subtypeEquivRight_symm_apply, Scheme.Hom.eq_splitEpiEquivClopensWithIsoToBase_symm_iff]
 
 end TauCeti.FiniteEtaleScheme

@@ -28,6 +28,8 @@ The inclusion of an open subscheme is a closed immersion exactly when its underl
 closed (an instance when closedness is recorded by `Fact`), so every member of a
 pairwise-disjoint open cover has a closed-immersion inclusion.
 These inclusions support clopen decompositions.
+An immersion which is both open and closed has a bundled clopen range
+(`AlgebraicGeometry.Scheme.Hom.clopensRange`).
 -/
 
 public section
@@ -78,6 +80,32 @@ instance AlgebraicGeometry.IsClosedImmersion.isClosedImmersion_lift {X Y Z : Sch
   .of_comp_isClosedImmersion _ f
 
 namespace AlgebraicGeometry.Scheme.Hom
+
+open TopologicalSpace
+
+/-- The range of a scheme morphism which is both an open and a closed immersion. -/
+def clopensRange {U X : Scheme.{u}} (s : U ⟶ X) [IsOpenImmersion s] [IsClosedImmersion s] :
+    Clopens X :=
+  ⟨s.opensRange, by rw [coe_opensRange]; exact s.isClosedEmbedding.isClosed_range,
+    s.opensRange.isOpen⟩
+
+/-- The open underlying the clopen range is the open range. -/
+@[simp]
+theorem clopensRange_toOpens {U X : Scheme.{u}} (s : U ⟶ X) [IsOpenImmersion s]
+    [IsClosedImmersion s] : s.clopensRange.toOpens = s.opensRange :=
+  (rfl)
+
+/-- The set underlying the clopen range is the range on points. -/
+@[simp]
+theorem coe_clopensRange {U X : Scheme.{u}} (s : U ⟶ X) [IsOpenImmersion s]
+    [IsClosedImmersion s] : (s.clopensRange : Set X) = Set.range s :=
+  coe_opensRange s
+
+/-- Membership in the clopen range is membership in the range on points. -/
+@[simp]
+theorem mem_clopensRange {U X : Scheme.{u}} (s : U ⟶ X) [IsOpenImmersion s]
+    [IsClosedImmersion s] {x : X} : x ∈ s.clopensRange ↔ x ∈ Set.range s := by
+  rw [← SetLike.mem_coe, coe_clopensRange]
 
 /-- A closed immersion preserves the height of points for the specialization order, that is, the
 dimension of the closure of a point, since its underlying map is a closed embedding. -/
