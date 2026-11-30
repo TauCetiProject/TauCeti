@@ -34,10 +34,10 @@ theorem norm_exp_mul_I_mul_ofReal_mul_le_one {c z : ℂ} {u : ℝ}
     (hc : 0 ≤ c) (hu : 0 ≤ u) (hz : 0 ≤ z.im) :
     ‖exp (c * I * (u * z))‖ ≤ 1 := by
   obtain ⟨hre, him⟩ := nonneg_iff.1 hc
-  rw [norm_exp, Real.exp_le_one_iff]
-  simp only [mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, ← him, mul_zero, zero_mul,
-    sub_zero, add_zero, mul_one, zero_sub]
-  exact neg_nonpos.mpr (mul_nonneg hre (mul_nonneg hu hz))
+  have hc' : c = (c.re : ℂ) := Complex.ext rfl him.symm
+  rw [mul_right_comm, hc', norm_exp_mul_I, im_ofReal_mul, im_ofReal_mul, Real.exp_le_one_iff,
+    neg_nonpos]
+  exact mul_nonneg hre (mul_nonneg hu hz)
 
 /-- Multiplication by the same upper-half-plane exponential does not increase the norm. -/
 theorem norm_mul_exp_mul_I_mul_ofReal_mul_le_norm (a : ℂ) {c z : ℂ} {u : ℝ}

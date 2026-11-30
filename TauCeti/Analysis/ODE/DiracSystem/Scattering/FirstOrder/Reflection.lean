@@ -6,20 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
-import TauCeti.Analysis.ODE.DiracSystem.Scattering.Bound
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
-public import Mathlib.Analysis.Fourier.FourierTransform
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # First-order approximation of Dirac reflection
 
-The finite reflection differs from its linear exponential integral by at most
+On the closed upper half-plane, for a nonnegative cutoff `T` and a potential integrable on
+`[0, T]`, the finite reflection differs from its linear exponential integral by at most
 `sinh L - L + L * (cosh L - 1)`, with `L` the mass of the potential through the cutoff.
-This estimate uses the numerator and transmission bounds from `Scattering/Bound` and
-passes to any pointwise limit of the finite reflections for an integrable half-line
-potential. On the real axis the linear term is Mathlib's Fourier transform of the
-zero-extended potential at frequency `-x / π`.
+This estimate uses the numerator and transmission bounds from `Scattering/Bound`. For a
+potential integrable on `[0, ∞)`, it passes to any pointwise limit of the finite reflections
+on the closed upper half-plane, with `L` the half-line mass. On the real axis the half-line
+linear integral is a Fourier transform, by `integral_Ioi_mul_exp_eq_fourier_indicator` in
+`Analysis/Fourier/HalfLine`.
 
 ## References
 
@@ -30,14 +31,15 @@ zero-extended potential at frequency `-x / π`.
 public section
 
 open Complex Filter MeasureTheory Set
-open scoped ComplexOrder FourierTransform Interval Topology
+open scoped ComplexOrder Interval Topology
 
 namespace TauCeti
 
 variable {q : ℝ → ℂ} {z : ℂ} {T : ℝ}
 
-/-- The finite reflection differs from the linear integral by at most
-`sinh L - L + L (cosh L - 1)`, where `L = ∫₀ᵀ ‖q‖` is the mass through the cutoff. -/
+/-- For `0 ≤ T`, `q` integrable on `[0, T]` and `0 ≤ Im z`, the finite reflection differs
+from the linear integral by at most `sinh L - L + L (cosh L - 1)`, where `L = ∫₀ᵀ ‖q‖` is the
+mass through the cutoff. -/
 theorem norm_diracScatteringRho_sub_integral_le (hq : IntegrableOn q (Icc 0 T))
     (hT : 0 ≤ T) (hz : 0 ≤ z.im) :
     ‖diracScatteringRho q T z - ∫ s in (0 : ℝ)..T, q s * exp (2 * I * (s * z))‖ ≤
@@ -48,15 +50,14 @@ theorem norm_diracScatteringRho_sub_integral_le (hq : IntegrableOn q (Icc 0 T))
   let F := ∫ s in (0 : ℝ)..T, q s * exp (2 * I * (s * z))
   let L := ∫ s in (0 : ℝ)..T, ‖q s‖
   have hA : 1 ≤ ‖A‖ := one_le_norm_diracScatteringA hq hT hz
-  have hA₀ : A ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans_le hA)
+  have hA₀ : A ≠ 0 := diracScatteringA_ne_zero_of_im_nonneg hq hT hz
   have hF : ‖F‖ ≤ L := by
     dsimp only [F, L]
     refine intervalIntegral.norm_integral_le_of_norm_le hT (ae_of_all _ fun s hs ↦ ?_) ?_
     · exact norm_mul_exp_mul_I_mul_ofReal_mul_le_norm (q s) zero_le_two hs.1.le hz
     · exact (intervalIntegrable_iff_integrableOn_Icc_of_le hT).2 hq.norm
   have hInv : ‖A⁻¹ - 1‖ ≤ ‖A - 1‖ := by
-    have hEq : A⁻¹ - 1 = (1 - A) / A := by field_simp
-    rw [hEq, norm_div, norm_sub_rev]
+    rw [inv_eq_one_div, div_sub_one hA₀, norm_div, norm_sub_rev]
     exact div_le_self (norm_nonneg _) hA
   rw [diracScatteringRho_def]
   calc
@@ -71,8 +72,9 @@ theorem norm_diracScatteringRho_sub_integral_le (hq : IntegrableOn q (Icc 0 T))
         (mul_le_mul hF (hInv.trans (norm_diracScatteringA_sub_one_le hq hT hz))
           (norm_nonneg _) ((norm_nonneg F).trans hF))
 
-/-- Any pointwise infinite limit of the finite reflections on the closed upper half-plane
-satisfies the same first-order bound with the full half-line mass `L = ∫_{(0, ∞)} ‖q‖`. -/
+/-- For `q` integrable on `[0, ∞)` and `0 ≤ Im z`, any pointwise infinite limit of the finite
+reflections satisfies the same first-order bound with the full half-line mass
+`L = ∫_{(0, ∞)} ‖q‖`. -/
 theorem norm_sub_diracScattering_firstOrder_le_of_tendsto
     (hq : IntegrableOn q (Ici 0)) (hz : 0 ≤ z.im) {R : ℂ}
     (hR : Tendsto (fun T ↦ diracScatteringRho q T z) atTop (𝓝 R)) :
@@ -80,11 +82,12 @@ theorem norm_sub_diracScattering_firstOrder_le_of_tendsto
       Real.sinh (∫ s in Ioi (0 : ℝ), ‖q s‖) - (∫ s in Ioi (0 : ℝ), ‖q s‖) +
         (∫ s in Ioi (0 : ℝ), ‖q s‖) * (Real.cosh (∫ s in Ioi (0 : ℝ), ‖q s‖) - 1) := by
   have hi : IntegrableOn (fun s : ℝ ↦ q s * exp (2 * I * (s * z))) (Ioi 0) := by
-    have hmeas : Continuous (fun s : ℝ ↦ exp (2 * I * (s * z))) := by fun_prop
-    refine (hq.mono_set Ioi_subset_Ici_self).norm.mono'
-      ((hq.mono_set Ioi_subset_Ici_self).aestronglyMeasurable.mul hmeas.aestronglyMeasurable) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-    exact norm_mul_exp_mul_I_mul_ofReal_mul_le_norm (q s) zero_le_two hs.le hz
+    have h := integrable_cexp_neg_mul_smul_of_re_le (s₀ := 0) (s := -(2 * I * z))
+      (μ := volume.restrict (Ioi 0)) (by simpa using (hq.mono_set Ioi_subset_Ici_self).integrable)
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun _ hs ↦ (mem_Ioi.1 hs).le) (by simpa using hz)
+    refine h.congr (.of_forall fun s ↦ ?_)
+    simp only [neg_neg]
+    ring_nf
   have hF := intervalIntegral_tendsto_integral_Ioi 0 hi tendsto_id
   have hL := intervalIntegral_tendsto_integral_Ioi 0
     ((hq.mono_set (Ioi_subset_Ici_self : Ioi (0 : ℝ) ⊆ Ici 0)).norm) tendsto_id
@@ -93,22 +96,5 @@ theorem norm_sub_diracScattering_firstOrder_le_of_tendsto
   refine le_of_tendsto_of_tendsto (hR.sub hF).norm hC ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with T hT
   exact norm_diracScatteringRho_sub_integral_le (hq.mono_set Icc_subset_Ici_self) hT hz
-
-/-- On the real axis the first-order integral is Mathlib's real Fourier transform of the
-zero-extended potential at frequency `-x / π`. -/
-theorem diracScattering_firstOrder_real_eq_fourier (q : ℝ → ℂ) (x : ℝ) :
-    (∫ s in Ioi (0 : ℝ), q s * exp (2 * I * (s * x))) = 𝓕 ((Ici 0).indicator q) (-x / Real.pi) := by
-  rw [← integral_Ici_eq_integral_Ioi, Real.fourier_real_eq_integral_exp_smul,
-    ← integral_indicator measurableSet_Ici]
-  apply integral_congr_ae
-  refine .of_forall fun s ↦ ?_
-  by_cases hs : s ∈ Ici (0 : ℝ)
-  · simp only [indicator_of_mem hs, smul_eq_mul]
-    rw [mul_comm (q s)]
-    congr 1
-    apply congrArg Complex.exp
-    push_cast
-    field_simp [Real.pi_ne_zero]
-  · simp [indicator_of_notMem hs]
 
 end TauCeti
