@@ -29,11 +29,11 @@ of continuous bilinear forms applies to paths of matrices.
 ## Main definitions
 
 * `Matrix.toContinuousLinearMap₂'`: the continuous bilinear form of a square matrix.
-* `Matrix.ofContinuousLinearMap₂`: the matrix of a continuous bilinear form on `n → 𝕜`, as a
+* `ContinuousLinearMap.toMatrix₂'`: the matrix of a continuous bilinear form on `n → 𝕜`, as a
   continuous linear map; its entries are the values on standard basis vectors
-  (`Matrix.ofContinuousLinearMap₂_apply`), and it is inverse to `Matrix.toContinuousLinearMap₂'`
-  (`Matrix.ofContinuousLinearMap₂_toContinuousLinearMap₂'`,
-  `Matrix.toContinuousLinearMap₂'_ofContinuousLinearMap₂`).
+  (`ContinuousLinearMap.toMatrix₂'_apply`), and it is inverse to `Matrix.toContinuousLinearMap₂'`
+  (`ContinuousLinearMap.toMatrix₂'_toContinuousLinearMap₂'`,
+  `Matrix.toContinuousLinearMap₂'_toMatrix₂'`).
 
 ## Main results
 
@@ -142,8 +142,11 @@ theorem continuousOn_toContinuousLinearMap₂' {X : Type*} [TopologicalSpace X]
 
 end ContinuousBilinearForm
 
-noncomputable section OfContinuousBilinearForm
+end Matrix
 
+noncomputable section
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 
 private local instance : NormedAddCommGroup ((n → 𝕜) →L[𝕜] 𝕜) :=
@@ -155,11 +158,13 @@ private local instance : NormedAddCommGroup ((n → 𝕜) →L[𝕜] (n → 𝕜
 private local instance : NormedSpace 𝕜 ((n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) :=
   ContinuousLinearMap.toNormedSpace
 
+namespace ContinuousLinearMap
+
 variable (n 𝕜) in
 /-- The matrix `(B (eᵢ, eⱼ))ᵢⱼ` of a continuous bilinear form `B` on `n → 𝕜`, as a continuous
 linear map. It is `toMatrix'` of the underlying bilinear form, and it is inverse to
 `Matrix.toContinuousLinearMap₂'`. -/
-def ofContinuousLinearMap₂ :
+def toMatrix₂' :
     ((n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) →L[𝕜] Matrix n n 𝕜 :=
   (show ((n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) →ₗ[𝕜] Matrix n n 𝕜 from
     { toFun := fun B ↦ B.toBilinForm.toMatrix'
@@ -167,32 +172,33 @@ def ofContinuousLinearMap₂ :
       map_smul' := by intro c B; ext i j; simp [LinearMap.BilinForm.toMatrix'_apply] }
     ).toContinuousLinearMap
 
-theorem ofContinuousLinearMap₂_eq_toMatrix' (B : (n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) :
-    ofContinuousLinearMap₂ n 𝕜 B = B.toBilinForm.toMatrix' := (rfl)
+theorem toMatrix₂'_eq_toMatrix' (B : (n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) :
+    toMatrix₂' n 𝕜 B = B.toBilinForm.toMatrix' := (rfl)
 
 @[simp]
-theorem ofContinuousLinearMap₂_apply (B : (n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) (i j : n) :
-    ofContinuousLinearMap₂ n 𝕜 B i j = B (Pi.single i 1) (Pi.single j 1) := by
-  simp [ofContinuousLinearMap₂, LinearMap.BilinForm.toMatrix'_apply]
+theorem toMatrix₂'_apply (B : (n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) (i j : n) :
+    toMatrix₂' n 𝕜 B i j = B (Pi.single i 1) (Pi.single j 1) := by
+  simp [toMatrix₂', LinearMap.BilinForm.toMatrix'_apply]
 
 /-- The matrix of the bilinear form of `M` is `M`. -/
 @[simp]
-theorem ofContinuousLinearMap₂_toContinuousLinearMap₂' (M : Matrix n n 𝕜) :
-    ofContinuousLinearMap₂ n 𝕜 M.toContinuousLinearMap₂' = M := by
+theorem toMatrix₂'_toContinuousLinearMap₂' (M : Matrix n n 𝕜) :
+    toMatrix₂' n 𝕜 M.toContinuousLinearMap₂' = M := by
   ext i j
-  simp [mulVec_single, single_dotProduct]
+  simp [Matrix.mulVec_single, single_dotProduct]
+
+end ContinuousLinearMap
 
 /-- The bilinear form of the matrix of `B` is `B`. -/
 @[simp]
-theorem toContinuousLinearMap₂'_ofContinuousLinearMap₂
+theorem Matrix.toContinuousLinearMap₂'_toMatrix₂'
     (B : (n → 𝕜) →L[𝕜] (n → 𝕜) →L[𝕜] 𝕜) :
-    (ofContinuousLinearMap₂ n 𝕜 B).toContinuousLinearMap₂' = B := by
-  have h : (ofContinuousLinearMap₂ n 𝕜 B).toContinuousLinearMap₂'.toBilinForm = B.toBilinForm := by
-    rw [toBilinForm_toContinuousLinearMap₂', ofContinuousLinearMap₂_eq_toMatrix']
+    (ContinuousLinearMap.toMatrix₂' n 𝕜 B).toContinuousLinearMap₂' = B := by
+  have h : (ContinuousLinearMap.toMatrix₂' n 𝕜 B).toContinuousLinearMap₂'.toBilinForm =
+      B.toBilinForm := by
+    rw [Matrix.toBilinForm_toContinuousLinearMap₂', ContinuousLinearMap.toMatrix₂'_eq_toMatrix']
     exact Matrix.toBilin'_toMatrix' _
   ext x y
   exact LinearMap.congr_fun₂ h x y
 
-end OfContinuousBilinearForm
-
-end Matrix
+end

@@ -214,7 +214,7 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) (r Λ : ℝ) :
       rw [ball_eq_empty.2 hr] at hx
       exact hx.elim
   -- Step 1: the Cauchy estimate bounds the Hessian of `g` by `D` on `ball 0 r`.
-  let T := Matrix.ofContinuousLinearMap₂ (Fin n) ℂ
+  let T := ContinuousLinearMap.toMatrix₂' (Fin n) ℂ
   obtain ⟨C, -, hC⟩ := exists_norm_iteratedFDeriv_le_of_analyticOnNhd_ball
     (E := Fin n → ℂ) (F := ℂ) 2 (c := 0) (show r < 2 * r by linarith)
   let D := max 0 (C * Λ)
@@ -231,7 +231,7 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) (r Λ : ℝ) :
   have hb := analyticOnNhd_averagedHessian hlocal hnorm
   have heq (Q : (Fin n → ℂ) →L[ℂ] (Fin n → ℂ) →L[ℂ] ℂ) :
       (T Q).toBilin' = Q.toBilinForm := by
-    rw [Matrix.ofContinuousLinearMap₂_eq_toMatrix', Matrix.toBilin'_toMatrix']
+    rw [ContinuousLinearMap.toMatrix₂'_eq_toMatrix', Matrix.toBilin'_toMatrix']
   refine ⟨T ∘ B, fun x hx ↦ (T.analyticAt (B x)).comp (hb x hx), ?_, ?_, ?_, ?_⟩
   · intro x hx
     have hB : ‖B x‖ ≤ 2 * D := by
@@ -244,7 +244,7 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) (r Λ : ℝ) :
         (convex_ball 0 _).smul_mem_of_zero_mem (mem_ball_self (pos_of_mem_ball hx)) hx ht
       exact mul_le_mul (by linarith [ht.1]) (hnorm (t • x) htx) (norm_nonneg _) (by norm_num)
     have hentry (i j : Fin n) : ‖T (B x) i j‖ ≤ 2 * D := by
-      rw [Matrix.ofContinuousLinearMap₂_apply]
+      rw [ContinuousLinearMap.toMatrix₂'_apply]
       exact ((ContinuousLinearMap.le_opNorm _ _).trans (by
         rw [Pi.norm_single, norm_one, mul_one]
         exact (ContinuousLinearMap.le_opNorm _ _).trans_eq
@@ -259,7 +259,7 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) (r Λ : ℝ) :
     change (∑ j : Fin n, ‖T (B x) i j‖) ≤ n * (2 * D)
     exact (Finset.sum_le_sum fun j _ ↦ hentry i j).trans_eq (by simp)
   · ext i j
-    rw [Function.comp_apply, Matrix.ofContinuousLinearMap₂_apply]
+    rw [Function.comp_apply, ContinuousLinearMap.toMatrix₂'_apply]
     simp [B, averagedHessian_zero, iteratedFDeriv_two_apply]
   · intro x hx
     rw [← Matrix.isSymm_toBilin'_iff_isSymm, Function.comp_apply, heq]

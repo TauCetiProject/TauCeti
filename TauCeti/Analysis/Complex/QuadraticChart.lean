@@ -19,10 +19,10 @@ import TauCeti.Topology.Instances.Matrix
 matrices on a ball in `ℂⁿ`, bounded by `M` and with `B 0` in a compact set of nonsingular
 matrices, admits an analytic chart `f` with `f 0 = 0` and `Df 0 = id`, bounded on a ball of
 uniform radius, such that `(B x) (x, x) = (B 0) (f x, f x)`. The chart is `f x = R (B x) x` for the
-square-root congruence `R` of `TauCeti.eventually_complex_symmetric_congr`, and the uniform radius
-comes from the Cauchy estimates for `B`. Applied to the Taylor matrix of a holomorphic function
-(`TauCeti.exists_bounded_analytic_taylor_matrix`), this is a holomorphic Morse lemma with uniform
-bounds.
+square-root congruence `R` of `TauCeti.exists_continuousAt_eventually_transpose_mul_mul_eq`, and the
+uniform radius comes from the Cauchy estimates for `B`. Applied to the Taylor matrix of a
+holomorphic function (`TauCeti.exists_bounded_analytic_taylor_matrix`), this is a holomorphic Morse
+lemma with uniform bounds.
 -/
 
 public section
@@ -132,7 +132,7 @@ theorem exists_bounded_analytic_quadratic_chart {n : ℕ} {K : Set (Matrix (Fin 
     change ((1 : Mat) *ᵥ x) i = x i
     rw [Matrix.one_mulVec]
   · intro x hx
-    have hcon := sqrtNearOne_matrix_congr (hsym 0 (Metric.mem_ball_self hr))
+    have hcon := transpose_sqrtNearOne_mul_mul_sqrtNearOne (hsym 0 (Metric.mem_ball_self hr))
       (hsym x (hsub hx)) ((hZ x hx).trans_le (min_le_left ..))
     rw [ha, ← LinearMap.BilinForm.comp_apply, Matrix.toBilin'_comp, hcon]
 

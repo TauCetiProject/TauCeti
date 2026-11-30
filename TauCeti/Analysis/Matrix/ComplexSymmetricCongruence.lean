@@ -22,9 +22,10 @@ A nonsingular complex symmetric matrix `H` is congruent to the identity: its qua
 `∑ (L x)ᵢ ^ 2` for a linear automorphism `L` of `ℂⁿ` whose real Jacobian is `‖det H‖`
 (`TauCeti.exists_complex_quadratic_normalization`). Near a fixed symmetric `A`, the square root
 `R = √(A⁻¹ H)` (`TauCeti.sqrtNearOne`) is a congruence `Rᵀ A R = H`
-(`TauCeti.sqrtNearOne_matrix_congr`, `TauCeti.eventually_complex_symmetric_congr`), so on a
-compact set of nonsingular symmetric matrices the normalizing coordinates and their inverses can
-be chosen with a common norm bound (`TauCeti.exists_bounded_complex_quadratic_normalization`).
+(`TauCeti.transpose_sqrtNearOne_mul_mul_sqrtNearOne`,
+`TauCeti.exists_continuousAt_eventually_transpose_mul_mul_eq`), so on a compact set of nonsingular
+symmetric matrices the normalizing coordinates and their inverses can be chosen with a common norm
+bound (`TauCeti.exists_bounded_complex_quadratic_normalization`).
 -/
 
 public section
@@ -38,7 +39,7 @@ open scoped Matrix.Norms.Operator
 /-- For complex symmetric `A` and `H` with `A⁻¹ * H` within distance `1` of `1`, the square root
 `R = sqrtNearOne (A⁻¹ * H)` is a congruence from `A` to `H`: `Rᵀ * A * R = H`. The closeness
 forces `A` to be invertible. -/
-theorem sqrtNearOne_matrix_congr {n : ℕ} {A H : Matrix (Fin n) (Fin n) ℂ}
+theorem transpose_sqrtNearOne_mul_mul_sqrtNearOne {n : ℕ} {A H : Matrix (Fin n) (Fin n) ℂ}
     (hA : A.IsSymm) (hH : H.IsSymm) (hclose : ‖A⁻¹ * H - 1‖ < 1) :
     (sqrtNearOne _ (A⁻¹ * H))ᵀ * A * sqrtNearOne _ (A⁻¹ * H) = H := by
   have hdet : IsUnit A.det := by
@@ -129,7 +130,7 @@ theorem exists_complex_quadratic_normalization {n : ℕ} {H : Matrix (Fin n) (Fi
 open scoped Matrix.Norms.Operator in
 /-- For an invertible matrix `A`, there is a map `R`, continuous at `A`, with `R A = 1`, such that
 `(R H)ᵀ * A * R H = H` for every symmetric `H` near `A` (vacuous if `A` is not symmetric). -/
-theorem eventually_complex_symmetric_congr {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ}
+theorem exists_continuousAt_eventually_transpose_mul_mul_eq {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ}
     (hdet : IsUnit A.det) :
     ∃ R : Matrix (Fin n) (Fin n) ℂ → Matrix (Fin n) (Fin n) ℂ,
       ContinuousAt R A ∧ R A = 1 ∧
@@ -145,7 +146,7 @@ theorem eventually_complex_symmetric_congr {n : ℕ} {A : Matrix (Fin n) (Fin n)
   -- congruence from `A` to `H`.
   by_cases hA : A.IsSymm
   · filter_upwards [hca.eventually (Metric.ball_mem_nhds 1 one_pos)] with H hH hsym
-    exact sqrtNearOne_matrix_congr hA hsym (by simpa [C, dist_eq_norm] using hH)
+    exact transpose_sqrtNearOne_mul_mul_sqrtNearOne hA hsym (by simpa [C, dist_eq_norm] using hH)
   · -- Symmetric matrices form a closed set, so no symmetric matrix is near `A`.
     filter_upwards [(isClosed_eq continuous_id.matrix_transpose continuous_id).isOpen_compl.mem_nhds
       (show A ∈ {H : Matrix (Fin n) (Fin n) ℂ | Hᵀ = H}ᶜ from hA)] with H hH hsym
@@ -159,7 +160,8 @@ private theorem eventually_exists_bounded_complex_quadratic_normalization
         (∀ x, H.toBilin' x x = ∑ i, (L x i) ^ 2) ∧
         LinearMap.det (L.toLinearEquiv.toLinearMap.restrictScalars ℝ) = ‖H.det‖ := by
   obtain ⟨L₀, hL₀, hdet₀⟩ := exists_complex_quadratic_normalization hA hdet
-  obtain ⟨R, hR, hR₁, hcongr⟩ := eventually_complex_symmetric_congr (isUnit_iff_ne_zero.mpr hdet)
+  obtain ⟨R, hR, hR₁, hcongr⟩ :=
+    exists_continuousAt_eventually_transpose_mul_mul_eq (isUnit_iff_ne_zero.mpr hdet)
   -- Step 1: near `A`, `R H` and `(R H)⁻¹` are close to `1`, hence bounded and invertible.
   let toCLM := (Matrix.toLin' (R := ℂ) (m := Fin n) (n := Fin n)).trans
     (LinearMap.toContinuousLinearMap (𝕜 := ℂ) (E := Fin n → ℂ) (F' := Fin n → ℂ))

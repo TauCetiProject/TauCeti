@@ -18,7 +18,8 @@ For a compactly supported function `a` on `E × E` with bounded derivatives, the
 of the slice `y ↦ a (0, y)` is integrable once `a` has more than `dim E` derivatives
 (`TauCeti.integrable_fourier_slice_zero`), and the slice Fourier transforms depend Lipschitz
 continuously on the slice parameter, with polynomial decay in the frequency
-(`TauCeti.fourier_slice_sub_bound`, `TauCeti.norm_fourier_slice_scaled_sub_le`).
+(`TauCeti.one_add_norm_pow_mul_norm_fourier_slice_sub_le`,
+`TauCeti.norm_fourier_slice_scaled_sub_le`).
 -/
 
 public section
@@ -61,7 +62,7 @@ theorem integrable_fourier_slice_zero {a : E × E → V} {R S : ℝ} {N : ℕ}
 
 /-- The Fourier transforms of the slices `y ↦ a (x, y)` and `y ↦ a (0, y)` of a compactly
 supported `C^(N+1)` function differ by `O(‖x‖)`, with weight `(1 + ‖w‖) ^ N`. -/
-theorem fourier_slice_sub_bound {a : E × E → V} {R S : ℝ} {N : ℕ}
+theorem one_add_norm_pow_mul_norm_fourier_slice_sub_le {a : E × E → V} {R S : ℝ} {N : ℕ}
     (ha : ContDiff ℝ (N + 1 : ℕ) a) (hc : tsupport a ⊆ Metric.closedBall 0 R)
     (hS : ∀ i ≤ N + 1, ∀ p, ‖iteratedFDeriv ℝ i a p‖ ≤ S) (x w : E) :
     (1 + ‖w‖) ^ N * ‖𝓕 (fun y ↦ a (x, y)) w - 𝓕 (fun y ↦ a (0, y)) w‖ ≤
@@ -96,7 +97,7 @@ theorem norm_fourier_slice_scaled_sub_le {a : E × E → V} {R S : ℝ} {d : ℕ
     ‖𝓕 (fun y ↦ a (s • w, y)) w - 𝓕 (fun y ↦ a (0, y)) w‖ ≤
       2 ^ (d + 2) * volume.real (Metric.closedBall (0 : E) R) * S * |s| *
         (1 + ‖w‖) ^ (-(d + 1 : ℝ)) := by
-  have h := fourier_slice_sub_bound (N := d + 2) ha hc hS (s • w) w
+  have h := one_add_norm_pow_mul_norm_fourier_slice_sub_le (N := d + 2) ha hc hS (s • w) w
   rw [norm_smul, Real.norm_eq_abs] at h
   have hp : 0 < 1 + ‖w‖ := by positivity
   rw [Real.rpow_neg hp.le, show (d + 1 : ℝ) = ((d + 1 : ℕ) : ℝ) by simp,
