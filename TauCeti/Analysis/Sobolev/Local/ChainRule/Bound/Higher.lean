@@ -28,7 +28,10 @@ the local bound that accompanies the membership statement
 The constant depends on `g` only through a bound `B` for the norms of its derivatives of orders
 `0` through `k + 1` on `u(Ω)` (`TauCeti.exists_eLpNormWkp_succ_comp_le_of_norm_le`), so the bound
 is uniform along a sequence of maps with uniformly bounded derivatives, as in the uniform
-estimates for sequences of nonlinear elliptic equations with converging data.
+estimates for sequences of nonlinear elliptic equations with converging data. Along graphs
+`z ↦ (z, u z)`, for `Ω` with compact closure, one constant bounds
+`‖g(z, u z)‖_{W^{k+1,p}(U)}` for all `u` with `‖u‖_{W^{k+1,p}(Ω)} ≤ M`
+(`TauCeti.exists_eLpNormWkp_comp_graph_le`).
 
 ## Proof
 
@@ -46,11 +49,15 @@ product bound `TauCeti.exists_eLpNormWkp_succ_compL_le` for `(A, T) ↦ A ∘L T
   `W^{k+1,p}`, uniform over maps `g` with derivatives bounded by `B` on `u(Ω)`.
 * `TauCeti.exists_eLpNormWkp_succ_comp_le`: the local bound for a fixed `g` and `u(Ω)` in a fixed
   compact set.
+* `TauCeti.exists_eLpNormWkp_succ_comp_le_of_norm_le_of_shape`: the uniform bound for any domain
+  shape whose sets agree almost everywhere with their interiors and carry a product bound.
+* `TauCeti.exists_eLpNormWkp_comp_graph_le_of_comp_le`: a uniform composition estimate gives a
+  uniform estimate along graphs `z ↦ (z, u z)`.
+* `TauCeti.exists_eLpNormWkp_comp_graph_le`: the uniform bound along graphs on planar domains.
 * `TauCeti.exists_eLpNormWkp_one_comp_le_one_add`: the order-one bound for a fixed outer map.
   The shared induction starts with the uniform order-one estimate.
 * `TauCeti.eLpNormWkp_succ_succ_comp_le_of_le`: the inductive step, for sets that agree almost
-  everywhere with their interior. The induction is shared with the bounds on half-discs by
-  `TauCeti.exists_eLpNormWkp_succ_comp_le_of_norm_le_of_shape`.
+  everywhere with their interior.
 
 ## References
 
@@ -265,9 +272,11 @@ theorem exists_eLpNormWkp_succ_comp_le_of_norm_le_of_shape
   rw [← Function.comp_def e g, e.norm_iteratedFDeriv_comp_left]
   exact hB z hz i hi
 
-/-- A local Sobolev composition estimate applies along the graph of a planar map. The graph's
-norm is bounded by the norm of the map plus that of the identity on the larger set. A compact
-closure of the larger set makes the latter finite. -/
+/-- **Composition bounds along graphs.** Let `S` have compact closure and let `hC` be a uniform
+composition estimate from `S` to `T`: `‖g ∘ v‖_{W^{k+1,q}(T)} ≤ C (1 + ‖v‖_{W^{k+1,q}(S)})^{k+1}`
+for every `g : ℂ × V → H` of class `C^{k+1}` on an open `W` with derivatives through order `k + 1`
+bounded by `B` along `v(S) ⊆ W`. Then one constant bounds `‖g(z, u z)‖_{W^{k+1,q}(T)}` for all
+such `g` and all `u` continuous on `S` with graph in `W` and `‖u‖_{W^{k+1,q}(S)} ≤ M`. -/
 theorem exists_eLpNormWkp_comp_graph_le_of_comp_le {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [CompleteSpace V] {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
     {q : ℝ≥0∞} (hq : 1 ≤ q) {S T : Set ℂ} (hS : IsCompact (closure S)) (k : ℕ) (B M : ℝ≥0)
@@ -315,8 +324,12 @@ theorem exists_eLpNormWkp_succ_comp_le_of_norm_le (hp : 2 < p) (k : ℕ) (B : �
       exact exists_eLpNormWkp_succ_compL_le hp (one_lt_two.trans hp) le_rfl j hAc hAW)
     k B hU hUΩ
 
-/-- Uniform Sobolev bounds along graphs on a smaller planar set. The constant uses the
-derivative bound for the outer map and the Sobolev norm bound for the inner map. -/
+/-- **Uniform composition bound along graphs.** Let `p > 2`, let `Ω` have compact closure and let
+`U` have compact closure contained in `Ω`. There is a constant `C`, depending on `B`, `M`, `p`,
+`k`, `U` and `Ω`, such that `‖g(z, u z)‖_{W^{k+1,p}(U)} ≤ C` for every `g : ℂ × V → G` of class
+`C^{k+1}` on an open set `W` and every `u` continuous on `Ω` whose graph lies in `W`, provided
+the derivatives of `g` of orders `0` through `k + 1` have norm at most `B` at the points
+`(z, u z)` with `z ∈ Ω` and `‖u‖_{W^{k+1,p}(Ω)} ≤ M`. -/
 theorem exists_eLpNormWkp_comp_graph_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [FiniteDimensional ℝ V] (hp : 2 < p) (k : ℕ) (hΩc : IsCompact (closure (Ω : Set ℂ)))
     {U : Set ℂ} (hUc : IsCompact (closure U)) (hUΩ : closure U ⊆ Ω) (B M : ℝ≥0) :

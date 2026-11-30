@@ -27,8 +27,8 @@ anticommutes at the seam.
 The induction chooses two intermediate opens whose closures are compactly contained. The
 uniform half-plane composition estimate bounds the two coefficients along the solution
 graphs. The rough linear boundary estimate on the inner open then gives the next bound. The
-last two theorems specialize to concentric balls and families eventually defined on a common
-open target.
+last two theorems specialize to concentric balls and to families that eventually, along any
+filter, satisfy the hypotheses on a common open set.
 
 ## References
 
@@ -175,32 +175,33 @@ theorem exists_eLpNormWkp_succ_le_of_isWeakCauchyRiemannOn_halfPlane
         (fun z hz i hi => hBJ z hz i (hi.trans (Nat.le_succ m)))
         (fun z hz i hi => hBη z hz i (hi.trans (Nat.le_succ m))) hJ2 hu huR hJR hBase)
 
-/-- Uniform finite-order Sobolev estimates on the closed upper half of a smaller ball.
-The centre lies on the real axis and the larger ball contains the closed smaller ball. For
-`2 < p < ∞`, one bound on the data through order `ℓ - 1` gives a common `W^{ℓ,p}` bound and
-native local Sobolev membership on the closed half-ball. -/
+/-- **Uniform estimates on a closed half-ball.** Let `r < radius`, let the centre `x` lie on
+the real axis, and let `2 < p < ∞`. One `W^{ℓ,p}` bound on `closedBall x r ∩ {0 ≤ im}` holds for
+all weak solutions on `ball x radius ∩ {0 ≤ im}` with `W^{1,p}` bound `M₀` and data derivatives
+of orders `0, …, ℓ - 1` bounded by `B` along their graphs, and every such solution is in
+`W^{ℓ,p}_loc` on the closed half-ball. The solutions are fixed by `R` at the seam, where the
+principal coefficient anticommutes with `R`. -/
 theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_closedHalfBall
     {p : ℝ≥0∞} (hp : 2 < p) (hpfin : p ≠ ⊤) (ℓ : ℕ)
     (x : ℝ) {radius r : ℝ} (hr : r < radius) (R : V ≃ₗᵢ[ℝ] V) (hR : Involutive R)
-    {W : Set (ℂ × V)} (hW : IsOpen W) (B M₀ : ℝ≥0)
-    {J : ℕ → ℂ → V → V →L[ℝ] V} {η : ℕ → ℂ → V → V} {u : ℕ → ℂ → V}
-    (hJ : ∀ n, ContDiffOn ℝ (ℓ - 1 : ℕ) (fun x : ℂ × V => J n x.1 x.2) W)
-    (hη : ∀ n, ContDiffOn ℝ (ℓ - 1 : ℕ) (fun x : ℂ × V => η n x.1 x.2) W)
-    (hg : ∀ n z, z ∈ ball (x : ℂ) radius ∩ {z | 0 ≤ z.im} → (z, u n z) ∈ W)
-    (hBJ : ∀ n z, z ∈ ball (x : ℂ) radius ∩ {z | 0 ≤ z.im} → ∀ i ≤ ℓ - 1,
-      ‖iteratedFDeriv ℝ i (fun x : ℂ × V => J n x.1 x.2) (z, u n z)‖ ≤ B)
-    (hBη : ∀ n z, z ∈ ball (x : ℂ) radius ∩ {z | 0 ≤ z.im} → ∀ i ≤ ℓ - 1,
-      ‖iteratedFDeriv ℝ i (fun x : ℂ × V => η n x.1 x.2) (z, u n z)‖ ≤ B)
-    (hJ2 : ∀ n, ∀ᵐ z ∂volume.restrict (ball (x : ℂ) radius ∩ {z | 0 ≤ z.im}),
-      J n z (u n z) * J n z (u n z) = -1)
-    (hu : ∀ n, IsWeakCauchyRiemannOn p (ball (x : ℂ) radius ∩ {z | 0 ≤ z.im}) (J n) (η n) (u n))
-    (huR : ∀ n (s : ℝ), (s : ℂ) ∈ ball (x : ℂ) radius → R (u n s) = u n s)
-    (hJR : ∀ n (s : ℝ), (s : ℂ) ∈ ball (x : ℂ) radius → ∀ v,
-      R (J n s (u n s) v) = -J n s (u n s) (R v))
-    (hBase : ∀ n, eLpNormWkp p (ball (x : ℂ) radius ∩ {z | 0 ≤ z.im}) 1 (u n) ≤ M₀) :
-    ∃ M : ℝ≥0, ∀ n,
-      MemWkpLoc p (closedBall (x : ℂ) r ∩ {z | 0 ≤ z.im}) ℓ (u n) ∧
-      eLpNormWkp p (closedBall (x : ℂ) r ∩ {z | 0 ≤ z.im}) ℓ (u n) ≤ M := by
+    (B M₀ : ℝ≥0) :
+    ∃ M : ℝ≥0, ∀ (J : ℂ → V → V →L[ℝ] V) (η : ℂ → V → V) (u : ℂ → V)
+      (W : Set (ℂ × V)), IsOpen W →
+      ContDiffOn ℝ (ℓ - 1 : ℕ) (fun x : ℂ × V => J x.1 x.2) W →
+      ContDiffOn ℝ (ℓ - 1 : ℕ) (fun x : ℂ × V => η x.1 x.2) W →
+      (∀ z ∈ ball (x : ℂ) radius ∩ {z | 0 ≤ z.im}, (z, u z) ∈ W) →
+      (∀ z ∈ ball (x : ℂ) radius ∩ {z | 0 ≤ z.im}, ∀ i ≤ ℓ - 1,
+        ‖iteratedFDeriv ℝ i (fun x : ℂ × V => J x.1 x.2) (z, u z)‖ ≤ B) →
+      (∀ z ∈ ball (x : ℂ) radius ∩ {z | 0 ≤ z.im}, ∀ i ≤ ℓ - 1,
+        ‖iteratedFDeriv ℝ i (fun x : ℂ × V => η x.1 x.2) (z, u z)‖ ≤ B) →
+      (∀ᵐ z ∂volume.restrict (ball (x : ℂ) radius ∩ {z | 0 ≤ z.im}),
+        J z (u z) * J z (u z) = -1) →
+      IsWeakCauchyRiemannOn p (ball (x : ℂ) radius ∩ {z | 0 ≤ z.im}) J η u →
+      (∀ s : ℝ, (s : ℂ) ∈ ball (x : ℂ) radius → R (u s) = u s) →
+      (∀ s : ℝ, (s : ℂ) ∈ ball (x : ℂ) radius → ∀ v, R (J s (u s) v) = -J s (u s) (R v)) →
+      eLpNormWkp p (ball (x : ℂ) radius ∩ {z | 0 ≤ z.im}) 1 u ≤ M₀ →
+      MemWkpLoc p (closedBall (x : ℂ) r ∩ {z | 0 ≤ z.im}) ℓ u ∧
+      eLpNormWkp p (closedBall (x : ℂ) r ∩ {z | 0 ≤ z.im}) ℓ u ≤ M := by
   lift p to ℝ≥0 using hpfin
   have hp' : 2 < p := by exact_mod_cast hp
   let Ω : Opens ℂ := ⟨ball (x : ℂ) radius, isOpen_ball⟩
@@ -213,25 +214,27 @@ theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_closedHalfBall
     exact closedBall_subset_ball hr
   obtain ⟨M, hM⟩ := exists_eLpNormWkp_succ_le_of_isWeakCauchyRiemannOn_halfPlane hp' (ℓ - 1)
     hΩ R hR B M₀ hc hsub
-  refine ⟨M, fun n => ?_⟩
-  have hn := hM (J n) (η n) (u n) W hW (hJ n) (hη n) (hg n) (hBJ n) (hBη n)
-    (hJ2 n) (hu n) (huR n) (hJR n) (hBase n)
+  refine ⟨M, fun J η u W hW hJ hη hg hBJ hBη hJ2 hu huR hJR hBase => ?_⟩
+  have hn := hM J η u W hW hJ hη hg hBJ hBη hJ2 hu huR hJR hBase
   have h := (eLpNormWkp_mono_order (show ℓ ≤ ℓ - 1 + 1 by omega)).trans hn
   exact ⟨memWkpLoc_of_eLpNormWkp_ne_top (ne_top_of_le_ne_top ENNReal.coe_ne_top h), h⟩
 
-/-- For a family eventually satisfying the uniform weak boundary hypotheses on one open
-`T`, choose a single positive radius at the real point `x ∈ T`. The closed upper half of that
-ball is contained in the input region, and one `W^{ℓ,p}` bound applies throughout the tail. -/
+/-- **Uniform estimates near a seam point, along a filter.** Let `T` be open, `x` a real point
+of `T` and `2 < p < ∞`. Let `(J i, η i, u i)` be a family that, eventually along `l`, consists
+of weak solutions on `T ∩ {0 ≤ im}` with `W^{1,p}` bound `M₀`, data derivatives of orders
+`0, …, ℓ - 1` bounded by `B` along their graphs in open sets `W i`, and the seam conditions for
+`R`. Then some closed ball `closedBall x r ⊆ T` with `r > 0` carries one `W^{ℓ,p}` bound on its
+upper half, eventually along `l`. -/
 theorem exists_pos_eventually_eLpNormWkp_le_of_isWeakCauchyRiemannOn_closedHalfBall
     {p : ℝ≥0∞} (hp : 2 < p) (hpfin : p ≠ ⊤) (ℓ : ℕ)
     {T : Set ℂ} (hT : IsOpen T) {x : ℝ} (hx : (x : ℂ) ∈ T)
-    (R : V ≃ₗᵢ[ℝ] V) (hR : Involutive R)
-    {W : Set (ℂ × V)} (hW : IsOpen W) (B M₀ : ℝ≥0)
-    {J : ℕ → ℂ → V → V →L[ℝ] V} {η : ℕ → ℂ → V → V} {u : ℕ → ℂ → V}
-    (hFamily : ∀ᶠ n in atTop,
-      ContDiffOn ℝ (ℓ - 1 : ℕ) (fun x : ℂ × V => J n x.1 x.2) W ∧
-      ContDiffOn ℝ (ℓ - 1 : ℕ) (fun x : ℂ × V => η n x.1 x.2) W ∧
-      (∀ z ∈ (T ∩ {z | 0 ≤ z.im}), (z, u n z) ∈ W) ∧
+    (R : V ≃ₗᵢ[ℝ] V) (hR : Involutive R) (B M₀ : ℝ≥0) {ι : Type*} {l : Filter ι}
+    {W : ι → Set (ℂ × V)} (hW : ∀ i, IsOpen (W i))
+    {J : ι → ℂ → V → V →L[ℝ] V} {η : ι → ℂ → V → V} {u : ι → ℂ → V}
+    (hFamily : ∀ᶠ n in l,
+      ContDiffOn ℝ (ℓ - 1 : ℕ) (fun x : ℂ × V => J n x.1 x.2) (W n) ∧
+      ContDiffOn ℝ (ℓ - 1 : ℕ) (fun x : ℂ × V => η n x.1 x.2) (W n) ∧
+      (∀ z ∈ (T ∩ {z | 0 ≤ z.im}), (z, u n z) ∈ W n) ∧
       (∀ z ∈ (T ∩ {z | 0 ≤ z.im}), ∀ i ≤ ℓ - 1,
         ‖iteratedFDeriv ℝ i (fun x : ℂ × V => J n x.1 x.2) (z, u n z)‖ ≤ B) ∧
       (∀ z ∈ (T ∩ {z | 0 ≤ z.im}), ∀ i ≤ ℓ - 1,
@@ -241,33 +244,21 @@ theorem exists_pos_eventually_eLpNormWkp_le_of_isWeakCauchyRiemannOn_closedHalfB
       (∀ s : ℝ, (s : ℂ) ∈ T → R (u n s) = u n s) ∧
       (∀ s : ℝ, (s : ℂ) ∈ T → ∀ v, R (J n s (u n s) v) = -J n s (u n s) (R v)) ∧
       eLpNormWkp p (T ∩ {z | 0 ≤ z.im}) 1 (u n) ≤ M₀) :
-    ∃ r > 0, closedBall (x : ℂ) r ⊆ T ∧ ∃ M : ℝ≥0, ∀ᶠ n in atTop,
+    ∃ r > 0, closedBall (x : ℂ) r ⊆ T ∧ ∃ M : ℝ≥0, ∀ᶠ n in l,
       MemWkpLoc p (closedBall (x : ℂ) r ∩ {z | 0 ≤ z.im}) ℓ (u n) ∧
       eLpNormWkp p (closedBall (x : ℂ) r ∩ {z | 0 ≤ z.im}) ℓ (u n) ≤ M := by
   obtain ⟨radius, hradius, hb⟩ := Metric.mem_nhds_iff.1 (hT.mem_nhds hx)
-  let r := radius / 2
-  have hr : 0 < r := half_pos hradius
-  have hrr : r < radius := half_lt_self hradius
+  have hrr : radius / 2 < radius := half_lt_self hradius
   have hHalf : (ball (x : ℂ) radius ∩ {z | 0 ≤ z.im}) ⊆ (T ∩ {z | 0 ≤ z.im}) :=
     inter_subset_inter_left _ hb
-  obtain ⟨N, hN⟩ := eventually_atTop.1 hFamily
-  have ht := fun n : ℕ => hN (N + n) (Nat.le_add_right N n)
-  simp only [forall_and] at ht
-  obtain ⟨hJ, hη, hg, hBJ, hBη, hJ2, hu, huR, hJR, hBase⟩ := ht
   obtain ⟨M, hM⟩ := exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_closedHalfBall hp hpfin ℓ
-    x hrr R hR hW B M₀ (J := fun n => J (N + n)) (η := fun n => η (N + n)) (u := fun n => u (N + n))
-    hJ hη
-    (fun n z hz => hg n z (hHalf hz))
-    (fun n z hz => hBJ n z (hHalf hz))
-    (fun n z hz => hBη n z (hHalf hz))
-    (fun n => ae_restrict_of_ae_restrict_of_subset hHalf (hJ2 n))
-    (fun n => (hu n).mono hHalf)
-    (fun n s hs => huR n s (hb hs))
-    (fun n s hs => hJR n s (hb hs))
-    (fun n => (eLpNormWkp_mono_set hHalf).trans (hBase n))
-  refine ⟨r, hr, (closedBall_subset_ball hrr).trans hb, M, eventually_atTop.2 ⟨N, ?_⟩⟩
-  intro n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
-  exact hM m
+    x hrr R hR B M₀
+  refine ⟨radius / 2, half_pos hradius, (closedBall_subset_ball hrr).trans hb, M,
+    hFamily.mono fun n ⟨hJ, hη, hg, hBJ, hBη, hJ2, hu, huR, hJR, hBase⟩ => ?_⟩
+  exact hM (J n) (η n) (u n) (W n) (hW n) hJ hη (fun z hz => hg z (hHalf hz))
+    (fun z hz => hBJ z (hHalf hz)) (fun z hz => hBη z (hHalf hz))
+    (ae_restrict_of_ae_restrict_of_subset hHalf hJ2) (hu.mono hHalf)
+    (fun s hs => huR s (hb hs)) (fun s hs => hJR s (hb hs))
+    ((eLpNormWkp_mono_set hHalf).trans hBase)
 
 end TauCeti

@@ -28,7 +28,9 @@ axis. There is a constant `C`, depending on `g`, `L`, `U`, `Ω`, `p` and `k`, su
 for every `u` continuous on `Ω⁺` with `u(Ω⁺) ⊆ L`
 (`TauCeti.exists_eLpNormWkp_succ_comp_le_halfPlane`). The same estimate holds uniformly for
 outer maps with a common bound on their derivatives through order `k + 1` along `u(Ω⁺)`
-(`TauCeti.exists_eLpNormWkp_succ_comp_le_of_norm_le_halfPlane`).
+(`TauCeti.exists_eLpNormWkp_succ_comp_le_of_norm_le_halfPlane`). Along graphs `z ↦ (z, u z)`,
+for `Ω` with compact closure, one constant bounds `‖g(z, u z)‖_{W^{k+1,p}(U⁺)}` for all `u` with
+`‖u‖_{W^{k+1,p}(Ω⁺)} ≤ M` (`TauCeti.exists_eLpNormWkp_comp_graph_le_halfPlane`).
 This is the local bound that accompanies `TauCeti.MemWkpLoc.contDiffOn_comp_succ_halfPlane`.
 It is the half-disc form of `TauCeti.exists_eLpNormWkp_succ_comp_le`.
 
@@ -59,6 +61,8 @@ is its case `U ↦ U ∩ {0 ≤ im}`, with the half-disc product bounds
   outer maps with derivatives bounded along the inner map.
 * `TauCeti.exists_eLpNormWkp_succ_comp_le_halfPlane`: the local bound for `g ∘ u` in
   `W^{k+1,p}` on half-discs.
+* `TauCeti.exists_eLpNormWkp_comp_graph_le_halfPlane`: the uniform bound along graphs
+  `z ↦ (z, u z)` of maps with bounded `W^{k+1,p}` norm.
 * `TauCeti.exists_eLpNormWkp_comp_le_of_two_lt_mul_halfPlane`: the local bound for `g ∘ u` in
   `W^{k,p}` on half-discs for `kp > 2`.
 
@@ -82,7 +86,7 @@ variable {F : Type uF} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensi
 
 variable {G : Type uG} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
 
-/-- **Uniform composition bound on a closed-side planar domain.** The local
+/-- **Uniform composition bound on half-discs.** The local
 `W^{k+1,p}` bound on `U ∩ {0 ≤ im}` holds for all outer maps `g` of class `C^{k+1}` on an open
 neighborhood of `u(Ω ∩ {0 ≤ im})`. The constant depends on `g` only through `B`, a common bound
 on its derivatives through order `k + 1` along that image. The closure of `U` is compact
@@ -103,7 +107,13 @@ theorem exists_eLpNormWkp_succ_comp_le_of_norm_le_halfPlane (hp : 2 < p) (k : �
       exact exists_eLpNormWkp_succ_compL_le_halfPlane hp (one_lt_two.trans hp) le_rfl j hAc hAW)
     k B hU hUΩ
 
-/-- Uniform Sobolev bounds along graphs on a smaller closed-side planar domain. -/
+/-- **Uniform composition bound along graphs on half-discs.** Let `p > 2`, let `Ω` have compact
+closure and let `U` have compact closure contained in `Ω`. There is a constant `C`, depending on
+`B`, `M`, `p`, `m`, `U` and `Ω`, such that `‖g(z, u z)‖_{W^{m+1,p}(U ∩ {0 ≤ im})} ≤ C` for every
+`g : ℂ × V → G` of class `C^{m+1}` on an open set `W` and every `u` continuous on
+`Ω ∩ {0 ≤ im}` whose graph lies in `W`, provided the derivatives of `g` of orders `0` through
+`m + 1` have norm at most `B` at the points `(z, u z)` with `z ∈ Ω ∩ {0 ≤ im}` and
+`‖u‖_{W^{m+1,p}(Ω ∩ {0 ≤ im})} ≤ M`. -/
 theorem exists_eLpNormWkp_comp_graph_le_halfPlane {G : Type*}
     [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] (hp : 2 < p)
