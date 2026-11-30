@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
-import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
+public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
-import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
 # Smooth sections as the intersection of the bundle Sobolev spaces
@@ -18,6 +17,9 @@ smooth section if it lifts to every higher Sobolev order. At sufficiently high o
 evaluation of each basis-coordinate row is continuous. The rows reconstruct a section by a finite
 sum in the cut-off frames. Density shows that the reconstructed section has the original chart
 readings. All-order lifts make each row smooth by the Euclidean Sobolev embedding theorem.
+
+This adapts the scalar argument in `TauCeti.Geometry.Manifold.Sobolev.Smooth`
+(`TauCeti.mem_range_toChartSobolevSpace_iff`) to bundle-frame coordinates.
 -/
 
 public section
@@ -44,26 +46,26 @@ local notation "Rows" r:max => (PiLp 2 fun _ : ι × κ ↦ H^{r}(CoordinateSpac
 local notation "Sections" => Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯
 local notation "Hs" r:max => sectionChartSobolevSpace he ψ t ρ hρ b r
 
-omit [T2Space M] in
-private theorem mem_of_forall_sectionChartReading_mem {r : ℝ} {S : Set (Rows r)} (hS : IsClosed S)
-    (h : ∀ u, sectionChartReading he ψ t ρ hρ b r u ∈ S) (z : Hs r) : (z : Rows r) ∈ S :=
-  closure_minimal (range_subset_iff.2 h) hS
-    ((sectionChartReading he ψ t ρ hρ b r).mem_rangeClosure_iff.1 z.property)
-
 variable {r : ℝ} (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
 
-omit [Fintype ι] [Fintype κ] in
-private theorem continuous_toZeroAtInfty_row_apply (ik : ι × κ) (w : CoordinateSpace n) :
-    Continuous fun z : Rows r ↦ toZeroAtInfty hr (z ik) w :=
-  ((ZeroAtInftyContinuousMap.evalCLM ℂ w ∘L toZeroAtInfty hr).continuous.comp
-    (PiLp.continuous_apply 2 _ ik)).congr fun _ ↦ by simp
+omit [T2Space M] [Fintype ι] [Fintype κ] in
+/-- The continuous representative of a smooth section's chart coordinate is the cut-off frame
+coefficient composed with the inverse chart, multiplied by the chart cutoff. -/
+theorem toZeroAtInfty_sectionChartReading_apply (u : Sections) (ik : ι × κ)
+    (w : CoordinateSpace n) :
+    toZeroAtInfty hr (sectionChartReading he ψ t ρ hρ b r u ik) w = ψ ik.1 w •
+      (t ik.1).cutoffFrameCoeff (ρ ik.1) (hρ ik.1) (b.coord ik.2).toContinuousLinearMap
+        u ((e ik.1).symm w) := by
+  rw [sectionChartReading_apply, toZeroAtInfty_toBesselPotentialSpaceCLM,
+    SchwartzMap.toZeroAtInfty_apply, cutoffPushforwardSchwartz_apply]
 
 omit [T2Space M] in
 private theorem toZeroAtInfty_row_eq_zero_of_notMem_tsupport (z : Hs r)
     (ik : ι × κ) {w : CoordinateSpace n} (hw : w ∉ tsupport (ψ ik.1)) :
     toZeroAtInfty hr ((z : Rows r) ik) w = 0 := by
-  apply mem_of_forall_sectionChartReading_mem (S := {a | toZeroAtInfty hr (a ik) w = 0})
-    (isClosed_eq (continuous_toZeroAtInfty_row_apply hr ik w) continuous_const) _ z
+  apply (sectionChartReading he ψ t ρ hρ b r).mem_of_mem_rangeClosure_of_forall
+    (S := {a | toZeroAtInfty hr (a ik) w = 0})
+    (isClosed_eq (continuous_toZeroAtInfty_piLp_apply hr ik w) continuous_const) _ z.property
   intro u
   simp [image_eq_zero_of_notMem_tsupport hw]
 
@@ -84,7 +86,7 @@ private theorem continuous_rowValue (ik : ι × κ) (x : M) :
     Continuous fun z : Rows r ↦ evalRow hr z ik x := by
   by_cases hx : x ∈ (e ik.1).source
   · simpa only [rowValue, indicator_of_mem hx] using
-      continuous_toZeroAtInfty_row_apply hr ik (e ik.1 x)
+      continuous_toZeroAtInfty_piLp_apply hr ik (e ik.1 x)
   · simp only [rowValue, indicator_of_notMem hx]
     exact continuous_const
 
@@ -112,13 +114,12 @@ private theorem reconstructRows_sectionChartReading
     unfold rowValue
     dsimp only
     by_cases hx : x ∈ (e i).source
-    · rw [indicator_of_mem hx, sectionChartReading_apply, toZeroAtInfty_toBesselPotentialSpaceCLM,
-        SchwartzMap.toZeroAtInfty_apply, cutoffPushforwardSchwartz_apply_eq_of_mem _ _ _ hx]
-      change (c i x : ℂ) * _ = _
-      rw [Trivialization.cutoffFrameCoeff_apply, Trivialization.cutoffFrameCoeff_apply]
+    · have hcx : c i x = ψ i (e i x) := cutoffPullback_one_apply_of_mem (he i) (ψ i) hx
+      rw [indicator_of_mem hx, toZeroAtInfty_sectionChartReading_apply hr, (e i).left_inv hx,
+        ← hcx, Trivialization.cutoffFrameCoeff_apply, Trivialization.cutoffFrameCoeff_apply]
       by_cases h0 : c i x = 0
       · simp [h0]
-      · rw [hρc i x (subset_tsupport _ h0), one_smul, Complex.real_smul]
+      · rw [hρc i x (subset_tsupport _ h0), one_smul]
     · rw [indicator_of_notMem hx, Trivialization.cutoffFrameCoeff_apply,
         show c i x = 0 from cutoffPullback_apply_of_notMem (he i) (ψ i) 1 hx, zero_smul]
   unfold reconstructRows
@@ -149,11 +150,10 @@ private theorem toZeroAtInfty_row_eq_reconstructRows
     exact ((((b.coord jk.2).toContinuousLinearMap.comp
       ((t jk.1).continuousLinearMapAt ℂ x)).continuous.comp hrec).const_smul
       (ρ jk.1 x)).const_smul (ψ jk.1 w)
-  refine mem_of_forall_sectionChartReading_mem (S := {a | toZeroAtInfty hr (a jk) w = R a})
-    (isClosed_eq (continuous_toZeroAtInfty_row_apply hr jk w) hR) (fun u ↦ ?_) z
-  simp only [mem_ofPred_eq, R, x, sectionChartReading_apply,
-    toZeroAtInfty_toBesselPotentialSpaceCLM, SchwartzMap.toZeroAtInfty_apply,
-    cutoffPushforwardSchwartz_apply,
+  refine (sectionChartReading he ψ t ρ hρ b r).mem_of_mem_rangeClosure_of_forall
+    (S := {a | toZeroAtInfty hr (a jk) w = R a})
+    (isClosed_eq (continuous_toZeroAtInfty_piLp_apply hr jk w) hR) (fun u ↦ ?_) z.property
+  simp only [mem_ofPred_eq, R, x, toZeroAtInfty_sectionChartReading_apply hr,
     Trivialization.cutoffFrameCoeff_apply, reconstructRows_sectionChartReading hr hψ hρψ]
 
 private theorem exists_toSectionChartSobolevSpace_eq_of_contDiff
@@ -170,19 +170,18 @@ private theorem exists_toSectionChartSobolevSpace_eq_of_contDiff
       ((ψ ik.1).hasCompactSupport.mono' ((subset_tsupport _).trans (hgs ik)))
       (by rw [extend_target', modelWithCornersSelf_coe, image_id]
           exact (hgs ik).trans (ψ ik.1).tsupport_subset)⟩
+  have hU (ik : ι × κ) (x : M) : U ik x = evalRow hr (z : Rows r) ik x := rfl
   let u : Sections := ∑ i, ∑ k, U (i, k) • (t i).cutoffFrameSection (ρ i) (hρ i) (b k)
   have hu (x : M) : u x = reconstruct hr (z : Rows r) x := by
     simp only [u, reconstructRows, ContMDiffSection.coe_sum, Finset.sum_apply,
-      ContMDiffSection.smul_apply_of_normedAlgebra]
-    rfl
+      ContMDiffSection.smul_apply_of_normedAlgebra, hU]
   refine ⟨u, ?_⟩
   ext1
   ext1 ik
-  rw [LinearMap.coe_toRangeClosure, sectionChartReading_apply]
+  rw [LinearMap.coe_toRangeClosure]
   refine (toZeroAtInfty_injective (hs := hr) ?_).symm
   ext w
-  rw [toZeroAtInfty_toBesselPotentialSpaceCLM, SchwartzMap.toZeroAtInfty_apply,
-    cutoffPushforwardSchwartz_apply, Trivialization.cutoffFrameCoeff_apply, hu]
+  rw [toZeroAtInfty_sectionChartReading_apply hr, Trivialization.cutoffFrameCoeff_apply, hu]
   exact toZeroAtInfty_row_eq_reconstructRows hr hψ hρψ z ik w
 
 /-- In the chart Sobolev space of a finite-rank complex bundle, the image of smooth sections
@@ -198,21 +197,9 @@ theorem mem_range_toSectionChartSobolevSpace_iff
   have hyx (a : ℝ) (h : s ≤ a) (ik : ι × κ) :
       ((y a h : Rows a) ik).toDistr = ((x : Rows s) ik).toDistr := by
     rw [← hy a h, LinearMap.coe_rangeClosureMap_apply, PiLp.piMap_apply, toDistr_inclusion]
-  let T (k : ℕ) : ℝ := max s (n + k + 1)
-  have hsT (k : ℕ) : s ≤ T k := le_max_left _ _
-  have hTk (k : ℕ) : finrank ℝ (CoordinateSpace n) + 2 * (k : ℝ) < 2 * T k := by
-    rw [finrank_euclideanSpace_fin]
-    have := le_max_right s ((n : ℝ) + k + 1)
-    linarith
-  have hT (k : ℕ) : (finrank ℝ (CoordinateSpace n) : ℝ) < 2 * T k := by
-    have := hTk k
-    have : (0 : ℝ) ≤ k := k.cast_nonneg
-    linarith
-  obtain ⟨u, hu⟩ := exists_toSectionChartSobolevSpace_eq_of_contDiff (hT 0) hψ hρψ (y (T 0) (hsT 0))
-    fun ik ↦ contDiff_infty.2 fun k ↦ by
-      rw [toZeroAtInfty_congr (hr := hT k) (v := (y (T k) (hsT k) : Rows (T k)) ik)
-        (by rw [hyx, hyx])]
-      exact contDiff_toZeroAtInfty (hTk k) _
-  exact ⟨u, by rw [← hy (T 0) (hsT 0), ← hu, LinearMap.rangeClosureMap_toRangeClosure]⟩
+  obtain ⟨a, hsa, ha, hrep⟩ := exists_contDiff_toZeroAtInfty_of_forall_toDistr_eq
+    (fun ik : ι × κ ↦ (x : Rows s) ik) (fun a h ik ↦ (y a h : Rows a) ik) hyx
+  obtain ⟨u, hu⟩ := exists_toSectionChartSobolevSpace_eq_of_contDiff ha hψ hρψ (y a hsa) hrep
+  exact ⟨u, by rw [← hy a hsa, ← hu, LinearMap.rangeClosureMap_toRangeClosure]⟩
 
 end TauCeti

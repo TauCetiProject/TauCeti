@@ -44,7 +44,7 @@ example (s : ℝ) (x y : M) (hxy : x ≠ y) :
     ⟨fun p ↦ (f p : ℂ), Complex.ofRealCLM.contMDiff.comp f.contMDiff⟩
   let u₀ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); ℂ, Bundle.Trivial M ℂ⟯ :=
     ContMDiffSection.trivialEquiv.symm g
-  have heval (p : M) : u₀ p = g p := ContMDiffSection.trivialEquiv_symm_apply g p
+  have heval (p : M) : u₀ p = (f p : ℂ) := ContMDiffSection.trivialEquiv_symm_apply g p
   let z := toSectionChartSobolevSpace he ψ t ρ hρ b s u₀
   have hlift : ∀ a (h : s ≤ a), z ∈ range (sectionChartSobolevInclusion he ψ t ρ hρ b h) :=
     fun a h ↦ ⟨toSectionChartSobolevSpace he ψ t ρ hρ b a u₀,
@@ -53,11 +53,11 @@ example (s : ℝ) (x y : M) (hxy : x ≠ y) :
   have hu₀ := toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ hρψ s hu
   have hfy : f y = 0 := image_eq_zero_of_notMem_tsupport (fun h ↦ (hf h) rfl)
   refine ⟨z, hlift, u, hu, ?_, ?_⟩
-  · change u x = (1 : ℂ)
+  · -- The fibre of the trivial line is definitionally `ℂ`.
+    change u x = (1 : ℂ)
     rw [hu₀, heval]
-    change (f x : ℂ) = 1
     simp
-  · change u y = (0 : ℂ)
+  · -- Read the zero in the same complex fibre.
+    change u y = (0 : ℂ)
     rw [hu₀, heval]
-    change (f y : ℂ) = 0
     simp [hfy]
