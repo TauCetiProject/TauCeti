@@ -26,17 +26,17 @@ open Real Set
 
 namespace Finset
 
-/-- Some window `[Y, Y²]` avoids the finite exceptional set `T` in the sense that every
-`x` in the window separates each `e ∈ T` into `x < e` or `e ≤ x ^ (1 / B)`. -/
-theorem exists_forall_mem_Icc_lt_or_le_rpow (T : Finset ℝ) {X B : ℝ} (hX : 1 ≤ X)
-    (hB : 1 ≤ 2 * B) :
-    ∃ Y ∈ Set.Icc (X ^ (1 / (2 ^ (T.card + 2) * B ^ T.card) : ℝ)) (X ^ (1 / 2 : ℝ)),
+/-- Some window `[Y, Y²]` avoids a finite exceptional set `T` of at most `R` elements in the
+sense that every `x` in the window separates each `e ∈ T` into `x < e` or `e ≤ x ^ (1 / B)`. -/
+theorem exists_forall_mem_Icc_lt_or_le_rpow (T : Finset ℝ) {R : ℕ} (hT : T.card ≤ R)
+    {X B : ℝ} (hX : 1 ≤ X) (hB : 1 ≤ 2 * B) :
+    ∃ Y ∈ Set.Icc (X ^ (1 / (2 ^ (R + 2) * B ^ R) : ℝ)) (X ^ (1 / 2 : ℝ)),
       ∀ x ∈ Set.Icc Y (Y ^ 2), ∀ e ∈ T, x < e ∨ e ≤ x ^ (1 / B) := by
   classical
   have hX₀ : 0 < X := zero_lt_one.trans_le hX
   have hB₀ : 0 < B := by linarith
   obtain ⟨y, hy, hgap⟩ := (T.image log).exists_mem_Icc_forall_two_mul_lt_or_mul_le hB
-    (log_nonneg hX) card_image_le
+    (log_nonneg hX) (card_image_le.trans hT)
   refine ⟨exp y, ?_, ?_⟩
   · simpa only [Set.mem_Icc, rpow_def_of_pos hX₀, mul_one_div, exp_le_exp] using hy
   · intro x hx e he
@@ -63,17 +63,11 @@ theorem exists_forall_mem_Icc_lt_rpow_or_le_rpow (T : Finset ℝ) {R : ℕ} (hT 
       ∀ x ∈ Set.Icc Y (Y ^ 2), ∀ e ∈ T, x ^ κ < e ∨ e ≤ x ^ (κ / B) := by
   classical
   let U := T.image fun e ↦ e ^ κ⁻¹
-  obtain ⟨Y, hY, hsep⟩ := U.exists_forall_mem_Icc_lt_or_le_rpow hX hB
-  have hden : (2 : ℝ) ^ (U.card + 2) * B ^ U.card = 4 * (2 * B) ^ U.card := by
-    rw [pow_add, mul_pow]
-    ring
-  have hY₀ : X ^ (1 / (4 * (2 * B) ^ U.card) : ℝ) ≤ Y := hden ▸ hY.1
-  have hd : (4 : ℝ) * (2 * B) ^ U.card ≤ 4 * (2 * B) ^ R :=
-    mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hB (card_image_le.trans hT)) (by norm_num)
-  have hY₁ : 1 ≤ Y := (one_le_rpow hX (by positivity)).trans hY₀
-  refine ⟨Y, ⟨?_, hY.2⟩, ?_⟩
-  · exact (rpow_le_rpow_of_exponent_le hX
-      (one_div_le_one_div_of_le (by positivity) hd)).trans hY₀
+  obtain ⟨Y, hY, hsep⟩ := U.exists_forall_mem_Icc_lt_or_le_rpow (card_image_le.trans hT) hX hB
+  have hden : (2 : ℝ) ^ (R + 2) * B ^ R = 4 * (2 * B) ^ R := by ring
+  rw [hden] at hY
+  have hY₁ : 1 ≤ Y := (one_le_rpow hX (by positivity)).trans hY.1
+  refine ⟨Y, hY, ?_⟩
   intro x hx e he
   have hx₀ : 0 ≤ x := zero_le_one.trans (hY₁.trans hx.1)
   rcases hκ.eq_or_lt with rfl | hκ
