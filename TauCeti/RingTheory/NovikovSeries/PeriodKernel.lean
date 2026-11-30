@@ -50,7 +50,9 @@ of a non-zero-divisor vanishes
 (`TauCeti.NovikovSeries.minimalPrimeReduction_apply_ne_zero_of_mem_nonZeroDivisors`): if the
 coefficients of a series all lie in a minimal prime `𝔭`, a single element `s ∉ 𝔭` of `A` kills them
 all, so `s` kills the series. For injective `N` the reduction therefore sends non-zero-divisors to
-units (`TauCeti.NovikovSeries.isUnit_minimalPrimeReduction`).
+units (`TauCeti.NovikovSeries.isUnit_minimalPrimeReduction`), so the reduction extends to any total
+ring of fractions of `Nov(A, F, N)` (`TauCeti.NovikovSeries.fractionReduction`), and this extension
+is injective (`TauCeti.NovikovSeries.fractionReduction_injective`).
 
 Combined with the splitting, when `R[T]` is reduced with finitely many minimal primes and `N` is
 injective on `F`, the reduction extends to any total ring of fractions of `Nov(R, H, N)`
@@ -69,6 +71,8 @@ and the embedding reads it in Novikov fields, where every nonzero element has a 
 * `TauCeti.NovikovSeries.splitRingEquiv e hN`: `Nov(R, H, N) ≃+* Nov(R[T], F, splitPeriod N e)`.
 * `TauCeti.NovikovSeries.minimalPrimeReduction A N`: the reduction of the coefficients modulo the
   minimal primes of `A`, into the Novikov rings over the fraction fields of the quotients.
+* `TauCeti.NovikovSeries.fractionReduction`: its extension to a total ring of fractions of
+  `Nov(A, F, N)`.
 * `TauCeti.NovikovSeries.splitFractionReduction`: the extension of the reduction after the
   splitting to a total ring of fractions of `Nov(R, H, N)`.
 
@@ -83,6 +87,9 @@ and the embedding reads it in Novikov fields, where every nonzero element has a 
 * `TauCeti.NovikovSeries.minimalPrimeReduction_apply_ne_zero_of_mem_nonZeroDivisors`,
   `TauCeti.NovikovSeries.isUnit_minimalPrimeReduction`: no component of the reduction of a
   non-zero-divisor vanishes, so it is a unit when `N` is injective.
+* `TauCeti.NovikovSeries.fractionReduction_injective`: when `A` is reduced with finitely many
+  minimal primes and `N` is injective, the total ring of fractions of `Nov(A, F, N)` embeds into a
+  finite product of Novikov fields.
 * `TauCeti.NovikovSeries.splitFractionReduction_injective`: when `R[T]` is reduced with finitely
   many minimal primes and `N` is injective on `F`, the total ring of fractions embeds into a finite
   product of Novikov fields.
@@ -130,6 +137,12 @@ theorem apply_eq_splitPeriod (hN : ∀ t, N (e.symm (0, t)) = 0) (h : H) :
   conv_lhs => rw [← e.symm_apply_apply h, he, map_add, map_add, hN, add_zero]
   exact (splitPeriod_apply e _).symm
 
+/-- The first component of `e` rescales periods by `1`, so it maps Novikov series on `H` to
+Novikov series on `F` for the period map `splitPeriod N e`. -/
+private theorem exists_splitPeriod_rescale (hN : ∀ t, N (e.symm (0, t)) = 0) :
+    ∃ c > 0, ∀ h, splitPeriod N e (((AddMonoidHom.fst F T).comp e.toAddMonoidHom) h) = c * N h :=
+  ⟨1, one_pos, fun h => by simp [apply_eq_splitPeriod hN h]⟩
+
 variable (R e)
 
 /-- The character `h ↦ e^t` of `H` with values in `R[T]`, for the `T`-component `t` of `e h`. -/
@@ -145,7 +158,7 @@ homomorphism: include the coefficients in `R[T]`, multiply the coefficient at `h
 private def splitRingHom (hN : ∀ t, N (e.symm (0, t)) = 0) :
     NovikovSeries R H N →+* NovikovSeries (AddMonoidAlgebra R T) F (splitPeriod N e) :=
   (mapRingHom (RingHom.id _) ((AddMonoidHom.fst F T).comp e.toAddMonoidHom)
-      ⟨1, one_pos, fun h => by simp [apply_eq_splitPeriod hN h]⟩).comp
+      (exists_splitPeriod_rescale hN)).comp
     ((twist (splitCharacter R e)).comp
       (mapRingHom (algebraMap R (AddMonoidAlgebra R T)) (AddMonoidHom.id H)
         exists_period_rescale_id))
@@ -157,8 +170,7 @@ private theorem coeff_coeff_splitRingHom (hN : ∀ t, N (e.symm (0, t)) = 0)
   classical
   -- The exponents of nonzero coefficient over `x` form a finite set `s`.
   set φ := (AddMonoidHom.fst F T).comp e.toAddMonoidHom
-  have hφ : ∃ c > 0, ∀ h, splitPeriod N e (φ h) = c * N h :=
-    ⟨1, one_pos, fun h => by simp [φ, apply_eq_splitPeriod hN h]⟩
+  have hφ : ∃ c > 0, ∀ h, splitPeriod N e (φ h) = c * N h := exists_splitPeriod_rescale hN
   set s := (a.finite_support_inter_preimage_singleton hφ x).toFinset
   have hs : ∀ h ∈ s, a.coeff h ≠ 0 ∧ (e h).1 = x := fun h hh => by
     simpa [s, φ, mem_support] using hh
@@ -222,8 +234,9 @@ theorem coeff_coeff_splitRingEquiv (a : NovikovSeries R H N) (x : F) (t : T) :
 at the components of `e h`. -/
 @[simp]
 theorem coeff_splitRingEquiv_symm (b : NovikovSeries (AddMonoidAlgebra R T) F (splitPeriod N e))
-    (h : H) : ((splitRingEquiv e hN).symm b).coeff h = (b.coeff (e h).1).coeff (e h).2 :=
-  (rfl)
+    (h : H) : ((splitRingEquiv e hN).symm b).coeff h = (b.coeff (e h).1).coeff (e h).2 := by
+  obtain ⟨a, rfl⟩ := (splitRingEquiv e hN).surjective b
+  simp
 
 /-- `splitRingEquiv` sends the monomial `r e^g` to the monomial `(r e^t) e^x`, where
 `e g = (x, t)`. -/
@@ -273,11 +286,7 @@ theorem coeff_minimalPrimeReduction (a : NovikovSeries A F N) (𝔭 : minimalPri
 lies in `𝔭`. -/
 theorem minimalPrimeReduction_apply_eq_zero_iff (a : NovikovSeries A F N) (𝔭 : minimalPrimes A) :
     minimalPrimeReduction A N a 𝔭 = 0 ↔ ∀ x, a.coeff x ∈ 𝔭.val := by
-  rw [NovikovSeries.ext_iff]
-  refine forall_congr' fun x => ?_
-  rw [coeff_minimalPrimeReduction, coeff_zero, ← map_zero (algebraMap (A ⧸ 𝔭.val) _),
-    (IsFractionRing.injective (A ⧸ 𝔭.val) (FractionRing (A ⧸ 𝔭.val))).eq_iff,
-    Ideal.Quotient.eq_zero_iff_mem]
+  simp [NovikovSeries.ext_iff, Ideal.Quotient.eq_zero_iff_mem]
 
 /-- **The components of the reduction are fields** when the period map is injective: the
 coefficients form the fraction field of the domain `A ⧸ 𝔭`. -/
@@ -308,7 +317,7 @@ theorem minimalPrimeReduction_apply_ne_zero_of_mem_nonZeroDivisors [IsReduced A]
     Ideal.exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes hfin 𝔭.property
   have hcoeff := (minimalPrimeReduction_apply_eq_zero_iff a 𝔭).1 h0
   have hsa : single 0 s * a = 0 := ext fun x => by
-    rw [mul_comm, coeff_mul_single_zero, mul_comm, hs _ (hcoeff x), coeff_zero]
+    rw [coeff_single_zero_mul, hs _ (hcoeff x), coeff_zero]
   rw [mul_right_mem_nonZeroDivisors_eq_zero_iff ha, single_eq_zero_iff] at hsa
   exact hs𝔭 (hsa ▸ 𝔭.val.zero_mem)
 
@@ -324,9 +333,44 @@ theorem isUnit_minimalPrimeReduction [IsReduced A] (hfin : (minimalPrimes A).Fin
 
 end MinimalPrimes
 
-/-! ### The total ring of fractions after splitting off the period kernel -/
+/-! ### The total ring of fractions -/
 
 section Fraction
+
+variable {A F : Type*} [CommRing A] [AddCommGroup F] {N : F →+ ℝ} [IsReduced A]
+  (hfin : (minimalPrimes A).Finite) (hN : Injective N)
+  (Q : Type*) [CommRing Q] [Algebra (NovikovSeries A F N) Q]
+  [IsFractionRing (NovikovSeries A F N) Q]
+
+/-- The extension of the reduction modulo the minimal primes to a total ring of fractions `Q` of
+`Nov(A, F, N)`, for a reduced ring `A` with finitely many minimal primes and an injective period
+map. Its target is a finite product of Novikov fields
+(`TauCeti.NovikovSeries.isField_fractionRing_quotient`). -/
+def fractionReduction :
+    Q →+* ∀ 𝔭 : minimalPrimes A, NovikovSeries (FractionRing (A ⧸ 𝔭.val)) F N :=
+  IsLocalization.lift (M := nonZeroDivisors (NovikovSeries A F N))
+    (g := minimalPrimeReduction A N) fun a => isUnit_minimalPrimeReduction hfin hN a.property
+
+/-- On series, the extension is the reduction modulo the minimal primes. -/
+@[simp]
+theorem fractionReduction_algebraMap (a : NovikovSeries A F N) :
+    fractionReduction hfin hN Q (algebraMap _ Q a) = minimalPrimeReduction A N a :=
+  IsLocalization.lift_eq _ a
+
+/-- **The total ring of fractions of a Novikov ring embeds into a finite product of Novikov
+fields** over the fraction fields of the components of `A`, for a reduced ring `A` with finitely
+many minimal primes and an injective period map. -/
+theorem fractionReduction_injective : Injective (fractionReduction hfin hN Q) := by
+  rw [fractionReduction, IsLocalization.lift_injective_iff]
+  intro a b
+  rw [(IsFractionRing.injective _ Q).eq_iff]
+  exact minimalPrimeReduction_injective.eq_iff.symm
+
+end Fraction
+
+/-! ### The total ring of fractions after splitting off the period kernel -/
+
+section SplitFraction
 
 variable {R H F T : Type*} [CommRing R] [AddCommGroup H] [AddCommGroup F] [AddCommGroup T]
   {N : H →+ ℝ} {e : H ≃+ F × T} (hN : ∀ t, N (e.symm (0, t)) = 0)
@@ -338,35 +382,33 @@ variable {R H F T : Type*} [CommRing R] [AddCommGroup H] [AddCommGroup F] [AddCo
 /-- The extension to a total ring of fractions `Q` of `Nov(R, H, N)` of the splitting
 `Nov(R, H, N) ≃+* Nov(R[T], F, N|F)` followed by the reduction modulo the minimal primes of
 `R[T]`, for a reduced group ring `R[T]` with finitely many minimal primes and an injective period
-map on `F`. Its target is a finite product of Novikov fields
+map on `F`: the splitting extended to the total rings of fractions, followed by
+`TauCeti.NovikovSeries.fractionReduction`. Its target is a finite product of Novikov fields
 (`TauCeti.NovikovSeries.isField_fractionRing_quotient`). -/
 def splitFractionReduction :
     Q →+* ∀ 𝔭 : minimalPrimes (AddMonoidAlgebra R T),
       NovikovSeries (FractionRing (AddMonoidAlgebra R T ⧸ 𝔭.val)) F (splitPeriod N e) :=
-  IsLocalization.lift (M := nonZeroDivisors (NovikovSeries R H N))
-    (g := (minimalPrimeReduction _ _).comp (splitRingEquiv e hN).toRingHom) fun a =>
-    isUnit_minimalPrimeReduction hfin hinj <| by
-      rw [← MulEquivClass.map_nonZeroDivisors (splitRingEquiv e hN)]
-      exact Submonoid.mem_map_of_mem _ a.property
+  (fractionReduction hfin hinj
+      (FractionRing (NovikovSeries (AddMonoidAlgebra R T) F (splitPeriod N e)))).comp
+    (IsFractionRing.ringEquivOfRingEquiv (K := Q)
+      (L := FractionRing (NovikovSeries (AddMonoidAlgebra R T) F (splitPeriod N e)))
+      (splitRingEquiv (R := R) e hN)).toRingHom
 
 /-- On series, the extension is the splitting followed by the reduction modulo the minimal
 primes. -/
 @[simp]
 theorem splitFractionReduction_algebraMap (a : NovikovSeries R H N) :
     splitFractionReduction hN hfin hinj Q (algebraMap _ Q a) =
-      minimalPrimeReduction _ _ (splitRingEquiv e hN a) :=
-  IsLocalization.lift_eq _ a
+      minimalPrimeReduction _ _ (splitRingEquiv e hN a) := by
+  simp [splitFractionReduction]
 
 /-- **The total ring of fractions of a Novikov ring embeds into a finite product of Novikov
 fields** over the fraction fields of the components of `R[T]`, on an exponent group with injective
 period map. -/
-theorem splitFractionReduction_injective : Injective (splitFractionReduction hN hfin hinj Q) := by
-  rw [splitFractionReduction, IsLocalization.lift_injective_iff]
-  intro a b
-  rw [(IsFractionRing.injective _ Q).eq_iff]
-  exact (minimalPrimeReduction_injective.comp (splitRingEquiv e hN).injective).eq_iff.symm
+theorem splitFractionReduction_injective : Injective (splitFractionReduction hN hfin hinj Q) :=
+  (fractionReduction_injective hfin hinj _).comp (RingEquiv.injective _)
 
-end Fraction
+end SplitFraction
 
 end NovikovSeries
 
