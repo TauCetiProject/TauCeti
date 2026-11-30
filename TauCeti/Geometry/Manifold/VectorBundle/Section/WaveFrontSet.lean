@@ -79,6 +79,9 @@ notions of microlocal regularity on bundles (`TauCeti.BundleTest.isMicrolocallyA
 * `TauCeti.BundleTest.waveFrontSet`: the wave front set of `T`, a subset of the cotangent bundle,
   with its defining property `TauCeti.BundleTest.waveFrontSet_eq_microlocalSingularSet`, empty
   for `T = 0` on a manifold without boundary (`TauCeti.BundleTest.waveFrontSet_zero`).
+* `TauCeti.BundleTest.mem_waveFrontSet_or_of_mem_chartComponent`: a covector read in a chart as a
+  wave front covector of a component of `T`, or as a zero covector over its support, is a wave
+  front covector of `T` or a zero covector over the support of `T`.
 * `TauCeti.BundleTest.mk_smul_mem_waveFrontSet_iff`: the wave front set is conic.
 * `TauCeti.BundleTest.isMicrolocallySmoothAt_neg_iff`,
   `TauCeti.BundleTest.mk_neg_mem_waveFrontSet_iff`: the wave front set of a real functional is
@@ -258,6 +261,28 @@ theorem mem_waveFrontSet_iff {T : BundleTest I F V →L_c[ℝ] ℝ} {p : Cotange
 @[simp]
 theorem waveFrontSet_zero [I.Boundaryless] : waveFrontSet I (0 : BundleTest I F V →L_c[ℝ] ℝ) = ∅ :=
   microlocalSingularSet_zero isInvariantMicrolocalRegularity_isMicrolocallySmoothAt
+
+/-- **Wave front covectors of the chart components.** Let `c` be a smooth chart with smooth inverse
+and `t` a frame over its source. If a covector `ξ` at a point `x` of the chart source, read in the
+chart, is a wave front covector of the component of `T` along some `v`, or a zero covector over the
+support of that component, then `ξ` is a wave front covector of `T`, or `ξ = 0` and `x` lies in the
+support of `T`. -/
+theorem mem_waveFrontSet_or_of_mem_chartComponent {T : BundleTest I F V →L_c[ℝ] ℝ}
+    {t : Trivialization F (π F V)} [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M E}
+    (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
+    (hct : c.source ⊆ t.baseSet) {x : M} (hx : x ∈ c.source) {ξ : TangentSpace I x →L[ℝ] ℝ}
+    {v : F}
+    (h : (c x, (toDual ℝ E).symm (ξ ∘L mfderiv 𝓘(ℝ, E) I c.symm (c x))) ∈
+      (t.chartComponent c hc hct T v).waveFrontSet ∪
+        Distribution.dsupport (t.chartComponent c hc hct T v) ×ˢ {0}) :
+    TotalSpace.mk x ξ ∈ waveFrontSet I T ∨ (ξ = 0 ∧ x ∈ BundleTest.dsupport T) := by
+  rcases h with h | ⟨hS, h0⟩
+  · obtain ⟨-, hne, hns⟩ := Distribution.mem_waveFrontSet_iff.1 h
+    exact Or.inl (BundleTest.mem_waveFrontSet_iff.2 ⟨mt (c.toDual_symm_comp_mfderiv_symm_eq_zero_iff
+      hc hcs hx).2 hne, fun hs ↦ hns ((isMicrolocallySmoothAt_iff T hc hcs hct hx ξ).1 hs v)⟩)
+  · refine Or.inr ⟨(c.toDual_symm_comp_mfderiv_symm_eq_zero_iff hc hcs hx).1 h0, ?_⟩
+    simpa [c.left_inv hx] using
+      t.dsupport_chartComponent_inter_target_subset c hc hct T v ⟨hS, c.map_source hx⟩
 
 /-! ### Conicity and linearity -/
 
