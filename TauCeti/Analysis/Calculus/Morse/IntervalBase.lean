@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Fredholm
 public import TauCeti.Analysis.Calculus.Morse.OneDimensional
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
+public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Topology.Order.MonotoneContinuity
 
 /-!
 # The interval base of a continuation: its flow and the regularity of its scalar operators
@@ -70,6 +72,8 @@ bijective.
   `TauCeti.intervalBaseOrbit_one_intervalBaseTimeCoordinate`: `U` identifies `(0, 1)` with `ℝ`.
 * `TauCeti.exists_intervalBaseOrbit_eq`: for `C ≠ 0`, the trajectory `q` passes through every
   point of `(0, 1)`.
+* `TauCeti.intervalBaseOrbitEReal` and `TauCeti.continuous_intervalBaseOrbitEReal`: the unit-rate
+  trajectory `q` at extended times, by its limits `0` at `⊥` and `1` at `⊤`, continuous on `EReal`.
 * `TauCeti.intervalBaseSourceGluing`, `TauCeti.intervalBaseTargetGluing`,
   `TauCeti.intervalBaseOrbit_one_add_log`, `TauCeti.intervalBaseOrbit_one_sub_log`,
   `TauCeti.hasDerivAt_intervalBaseSourceGluing_zero`,
@@ -595,6 +599,13 @@ theorem hasDerivAt_intervalBaseOrbit (C s : ℝ) :
       (C * intervalBaseOrbit C s * (1 - intervalBaseOrbit C s ^ 2)) s := by
   rw [funext (intervalBaseOrbit_eq_intervalBaseFlow C)]
   exact hasDerivAt_intervalBaseFlow C s inv_sqrt_two_mem_Icc
+
+/-- For `C > 0`, the trajectory `q` is strictly increasing. -/
+theorem strictMono_intervalBaseOrbit (hC : 0 < C) : StrictMono (intervalBaseOrbit C) :=
+  strictMono_of_deriv_pos fun s ↦ by
+    have ho := intervalBaseOrbit_mem_Ioo C s
+    rw [(hasDerivAt_intervalBaseOrbit C s).deriv]
+    exact mul_pos (mul_pos hC ho.1) (by nlinarith [ho.1, ho.2])
 
 theorem tendsto_intervalBaseOrbit_atBot (hC : 0 < C) :
     Tendsto (intervalBaseOrbit C) atBot (𝓝 0) := by
@@ -1175,6 +1186,60 @@ theorem exists_intervalBaseOrbit_eq (hC : C ≠ 0) {t : ℝ} (ht : t ∈ Ioo 0 1
   ⟨intervalBaseTimeCoordinate t / C, by
     rw [intervalBaseOrbit_eq_intervalBaseOrbit_one, mul_div_cancel₀ _ hC,
       intervalBaseOrbit_one_intervalBaseTimeCoordinate ht]⟩
+
+/-! ### The trajectory at extended times -/
+
+/-- The unit-rate trajectory `q = intervalBaseOrbit 1` at an extended time, extended by its limits
+`0` at `⊥` and `1` at `⊤`. -/
+noncomputable def intervalBaseOrbitEReal (a : EReal) : ℝ :=
+  EReal.rec 0 (intervalBaseOrbit 1) 1 a
+
+@[simp]
+theorem intervalBaseOrbitEReal_bot : intervalBaseOrbitEReal ⊥ = 0 := (rfl)
+
+@[simp]
+theorem intervalBaseOrbitEReal_top : intervalBaseOrbitEReal ⊤ = 1 := (rfl)
+
+@[simp]
+theorem intervalBaseOrbitEReal_coe (s : ℝ) : intervalBaseOrbitEReal s = intervalBaseOrbit 1 s :=
+  (rfl)
+
+theorem intervalBaseOrbitEReal_mem_Icc (a : EReal) : intervalBaseOrbitEReal a ∈ Icc 0 1 := by
+  induction a with
+  | bot => simp
+  | top => simp
+  | coe s => exact Ioo_subset_Icc_self (by simpa using intervalBaseOrbit_mem_Ioo 1 s)
+
+/-- The extended trajectory is strictly increasing. -/
+theorem strictMono_intervalBaseOrbitEReal : StrictMono intervalBaseOrbitEReal := by
+  intro a b hab
+  induction a with
+  | top => exact absurd hab not_top_lt
+  | bot =>
+    induction b with
+    | bot => exact absurd hab (lt_irrefl _)
+    | top => simp
+    | coe s => simpa using (intervalBaseOrbit_mem_Ioo 1 s).1
+  | coe s =>
+    induction b with
+    | bot => exact absurd hab not_lt_bot
+    | top => simpa using (intervalBaseOrbit_mem_Ioo 1 s).2
+    | coe s' => simpa using strictMono_intervalBaseOrbit one_pos (EReal.coe_lt_coe_iff.1 hab)
+
+/-- The extended trajectory is continuous: a strictly increasing map of `EReal` onto `[0, 1]`. -/
+theorem continuous_intervalBaseOrbitEReal : Continuous intervalBaseOrbitEReal := by
+  let g : EReal → Icc (0 : ℝ) 1 := fun a ↦ ⟨_, intervalBaseOrbitEReal_mem_Icc a⟩
+  have hg : Continuous g := by
+    refine Monotone.continuous_of_surjective
+      (fun a b hab ↦ strictMono_intervalBaseOrbitEReal.monotone hab) ?_
+    rintro ⟨y, hy⟩
+    rcases hy.1.eq_or_lt with rfl | h₀
+    · exact ⟨⊥, rfl⟩
+    rcases hy.2.eq_or_lt with rfl | h₁
+    · exact ⟨⊤, rfl⟩
+    obtain ⟨s, hs⟩ := exists_intervalBaseOrbit_eq one_ne_zero ⟨h₀, h₁⟩
+    exact ⟨s, Subtype.ext hs⟩
+  exact continuous_subtypeVal.comp hg
 
 /-- **The trajectories from `0` to `1` are the translates of `q`.** For `C > 0`, every negative
 gradient trajectory of the base potential tending to `0` at `-∞` and to `1` at `+∞` is
