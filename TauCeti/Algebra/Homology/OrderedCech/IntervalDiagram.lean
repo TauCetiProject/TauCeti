@@ -746,93 +746,27 @@ private lemma flagComplex_d_flagComplexDescCocone (c : Cocone A) :
 
 variable [HasFiniteCoproducts D]
 
-/-- The components of `IntervalDiagram.totalDesc`: the map of column `0` on the summands of
-column `0`, and zero on the other columns. -/
-private def totalDescX (c : Cocone A) (n : ℕ) : A.total.X n ⟶ c.pt.X n :=
-  HomologicalComplex₂.totalDesc A.flagComplex fun p q h ↦ if hp : p = 0 then
-    ((A.flagComplex.XIsoOfEq hp).hom ≫ flagComplexDescCocone c).f q ≫
-      (c.pt.XIsoOfEq (show q = n by subst hp; simpa using h)).hom else 0
-
-private lemma ιTotal_totalDescX_zero (c : Cocone A) (q : ℕ) :
-    HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 0 q q (zero_add q) ≫
-      totalDescX c q = (flagComplexDescCocone c).f q := by
-  simp [totalDescX]
-
-@[reassoc]
-private lemma ιTotal_totalDescX_of_ne_zero (c : Cocone A) {p q n : ℕ} (hp : p ≠ 0)
-    (h : ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ) (p, q) =
-      n) :
-    HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) p q n h ≫
-      totalDescX c n = 0 := by
-  simp [totalDescX, hp]
-
-@[reassoc]
-private lemma ιTotalOrZero_totalDescX_of_ne_zero (c : Cocone A) {p : ℕ} (q n : ℕ) (hp : p ≠ 0) :
-    HomologicalComplex₂.ιTotalOrZero A.flagComplex (ComplexShape.down ℕ) p q n ≫
-      totalDescX c n = 0 := by
-  by_cases h : ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)
-      (p, q) = n
-  · rw [HomologicalComplex₂.ιTotalOrZero_eq _ _ _ _ _ h, ιTotal_totalDescX_of_ne_zero c hp]
-  · rw [HomologicalComplex₂.ιTotalOrZero_eq_zero _ _ _ _ _ h, zero_comp]
-
 /-- **The map from the total to the point of a cocone.** A cocone `c` over an interval diagram `A`
-of chain complexes induces a chain map `Tot A ⟶ c.pt`. On the summand `A[s, s]` of a one-vertex
-flag `s` it is the leg of `c` at `[s, s]` (`IntervalDiagram.ιTotal_totalDesc_f_zero`), and it
-vanishes on the summands of the flags with at least two vertices
-(`IntervalDiagram.ιTotal_totalDesc_f_of_ne_zero`). -/
-def totalDesc (c : Cocone A) : A.total ⟶ c.pt where
-  f := totalDescX c
-  comm' := by
-    rintro _ n rfl
-    ext p q h : 1
-    rw [HomologicalComplex₂.total_d, Preadditive.add_comp, Preadditive.comp_add,
-      HomologicalComplex₂.ι_D₁_assoc, HomologicalComplex₂.ι_D₂_assoc]
-    obtain _ | p := p
-    · -- on column `0` only the internal differential survives
-      obtain rfl : q = n + 1 := by simpa using h
-      rw [HomologicalComplex₂.d₁_eq_zero _ _ _ _ _ (by simp), zero_comp, zero_add,
-        HomologicalComplex₂.d₂_eq _ _ 0 (ComplexShape.down_mk _ _ rfl) n (by simp),
-        ← Category.assoc, ιTotal_totalDescX_zero]
-      simp [ιTotal_totalDescX_zero]
-    · rw [ιTotal_totalDescX_of_ne_zero_assoc c p.succ_ne_zero, zero_comp]
-      have h₂ : HomologicalComplex₂.d₂ A.flagComplex (ComplexShape.down ℕ) (p + 1) q n ≫
-          totalDescX c n = 0 := by
-        obtain _ | q := q
-        · rw [HomologicalComplex₂.d₂_eq_zero _ _ _ _ _ (by simp), zero_comp]
-        · rw [HomologicalComplex₂.d₂_eq' _ _ _ (ComplexShape.down_mk _ _ rfl), Units.smul_def,
-            Preadditive.zsmul_comp, Category.assoc,
-            ιTotalOrZero_totalDescX_of_ne_zero c _ _ p.succ_ne_zero, comp_zero, smul_zero]
-      rw [h₂, add_zero, HomologicalComplex₂.d₁_eq' _ _ (ComplexShape.down_mk _ _ rfl),
-        Units.smul_def, Preadditive.zsmul_comp, Category.assoc]
-      obtain _ | p := p
-      · -- a two-vertex flag goes to `0`, as the legs of `c` agree on its two faces
-        obtain rfl : q = n := by simp at h; omega
-        rw [HomologicalComplex₂.ιTotalOrZero_eq _ _ _ _ _ (zero_add _), ιTotal_totalDescX_zero,
-          ← HomologicalComplex.comp_f]
-        simp
-      · rw [ιTotalOrZero_totalDescX_of_ne_zero c _ _ p.succ_ne_zero, comp_zero, smul_zero]
+of chain complexes induces a chain map `Tot A ⟶ c.pt`, the augmentation of the total complex
+(`HomologicalComplex₂.totalAugmentation`) by the map of column `0` given by the legs of `c`. On the
+summand `A[s, s]` of a one-vertex flag `s` it is the leg of `c` at `[s, s]`
+(`IntervalDiagram.flagComplexι_f_ιTotal_totalDesc_f`), and it vanishes on the summands of the flags
+with at least two vertices (`HomologicalComplex₂.ιTotal_totalAugmentation_f_succ`). -/
+def totalDesc (c : Cocone A) : A.total ⟶ c.pt :=
+  HomologicalComplex₂.totalAugmentation A.flagComplex (flagComplexDescCocone c)
+    (flagComplex_d_flagComplexDescCocone c)
 
 /-- On the summand `A[s, s]` of a one-vertex flag `s`, the map from the total to the point of a
 cocone is the leg of the cocone. -/
 @[reassoc (attr := simp)]
-lemma ιTotal_totalDesc_f_zero (c : Cocone A) {s : Finset (LinearExtension S)} (hs : IsFlag s)
-    (hp : #s = 0 + 1) (q : ℕ) :
+lemma flagComplexι_f_ιTotal_totalDesc_f (c : Cocone A) {s : Finset (LinearExtension S)}
+    (hs : IsFlag s) (hp : #s = 0 + 1) (q : ℕ) :
     (A.flagComplexι hs hp).f q ≫
         HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) 0 q q (zero_add q) ≫
           (totalDesc c).f q =
       (c.ι.app (op (flagInterval hs))).f q := by
-  rw [totalDesc, ιTotal_totalDescX_zero, ← HomologicalComplex.comp_f,
-    flagComplexι_flagComplexDescCocone]
-
-/-- The map from the total to the point of a cocone vanishes on the summands of the flags with at
-least two vertices. -/
-@[reassoc (attr := simp)]
-lemma ιTotal_totalDesc_f_of_ne_zero (c : Cocone A) {p q n : ℕ} (hp : p ≠ 0)
-    (h : ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ) (p, q) =
-      n) :
-    HomologicalComplex₂.ιTotal A.flagComplex (ComplexShape.down ℕ) p q n h ≫
-      (totalDesc c).f n = 0 :=
-  ιTotal_totalDescX_of_ne_zero c hp h
+  rw [totalDesc, HomologicalComplex₂.ιTotal_totalAugmentation_f_zero,
+    ← HomologicalComplex.comp_f, flagComplexι_flagComplexDescCocone]
 
 /-- On a poset with a greatest element, the map from the total to the point of a cocone restricts
 on the top value `A[⊤, ⊤]` to the leg of the cocone. -/
@@ -841,7 +775,7 @@ lemma topι_totalDesc [OrderTop S] (c : Cocone A) :
     A.topι ≫ totalDesc c = c.ι.app (op (NonemptyInterval.pure ⊤)) := by
   ext q : 1
   rw [HomologicalComplex.comp_f, topι_f, HomologicalComplex.comp_f]
-  simp only [Category.assoc, ιTotal_totalDesc_f_zero]
+  simp only [Category.assoc, flagComplexι_f_ιTotal_totalDesc_f]
   rw [← HomologicalComplex.comp_f, Cocone.w]
 
 end CoconeDesc

@@ -274,6 +274,15 @@ theorem virtualComplexTopι_app_globalTrace (B : Finset A) :
 
 /-! ### The trace on cohomology in the virtual dimension -/
 
+omit [DecidableEq A] in
+/-- The degree equation behind `τ_B`: since `m_B = dim (∏_(α ∈ B) E_α) = ∑_(α ∈ B) dim E_α`, the
+shift `n + m_B` minus `m_B` is `n`. For `n = d` it identifies the cohomology of `T_B` in degree `d`
+with the top local homology of `E_B` (`TauCeti.ImplicitAtlas.globalTraceHomology`). -/
+lemma add_sum_finrank_sub_finrank_pi (n : ℤ) (B : Finset A) :
+    n + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) - finrank ℝ ((α : B) → E α) = n := by
+  rw [Module.finrank_pi_fintype, Nat.cast_sum,
+    Finset.sum_coe_sort B fun α ↦ (finrank ℝ (E α) : ℤ), add_sub_cancel_right]
+
 variable (𝒜 k) in
 /-- **The trace on cohomology in the virtual dimension** `τ_B : H_vir^d(X; B) ⟶ H^0(B_B)`, for an
 implicit atlas of virtual dimension `d` on a compact space `X` and a finite set `B` of indices
@@ -286,10 +295,8 @@ is `+1` in degree `d`. -/
 def globalTraceHomology (B : Finset A) :
     ((𝒜.virtualComplex k hΓ B).obj (op ⊤)).homology d ⟶ (obstructionComplex ρ k B).homology 0 :=
   HomologicalComplex.homologyMap (𝒜.globalTrace k hΓ B) d ≫
-    -- `m_B = dim (∏_(α ∈ B) E_α) = ∑_(α ∈ B) dim E_α`, so `H^d(T_B)` is the top local homology
     (invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B _
-      (by rw [Module.finrank_pi_fintype, Nat.cast_sum,
-        Finset.sum_coe_sort B fun α ↦ (finrank ℝ (E α) : ℤ), add_sub_cancel_right])).hom ≫
+      (add_sum_finrank_sub_finrank_pi (E := E) d B)).hom ≫
     (obstructionComplexHomologyZeroIso ρ hΓ B).inv
 
 /-- The trace on cohomology in the virtual dimension is the map induced by the global trace,
@@ -299,8 +306,7 @@ theorem globalTraceHomology_def (B : Finset A) :
     𝒜.globalTraceHomology k hΓ B =
       HomologicalComplex.homologyMap (𝒜.globalTrace k hΓ B) d ≫
         (invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B _
-          (by rw [Module.finrank_pi_fintype, Nat.cast_sum,
-            Finset.sum_coe_sort B fun α ↦ (finrank ℝ (E α) : ℤ), add_sub_cancel_right])).hom ≫
+          (add_sum_finrank_sub_finrank_pi (E := E) d B)).hom ≫
         (obstructionComplexHomologyZeroIso ρ hΓ B).inv :=
   (rfl)
 
