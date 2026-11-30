@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.FiniteAbelian.Duality
 public import TauCeti.NumberTheory.DirichletCharacter.Primitive.CyclicFamily.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.NumberTheory.MulChar.Lemmas
 
 /-!
 # Coset characters of a primitive cyclic family
