@@ -37,6 +37,8 @@ theorem ofMulDistribMulAction_ρ_eq_neg_of_smul_eq_inv [Monoid G] [CommGroup M]
     [MulDistribMulAction G M] {g : G} (hinv : ∀ m : M, g • m = m⁻¹)
     (x : Rep.ofMulDistribMulAction G M) :
     (Rep.ofMulDistribMulAction G M).ρ g x = -x := by
+  -- `Rep.toAdditive` is `AddEquiv.refl _`, so `Rep.ofMulDistribMulAction_ρ_apply_apply` applies
+  -- at `Rep.toAdditive x` and `Rep.toAdditive_apply` bridges `Additive M` back to `Rep`.
   have h := Rep.ofMulDistribMulAction_ρ_apply_apply g (Rep.toAdditive (M := G) (G := M) x)
   rw [hinv, ofMul_inv, ofMul_toMul, ← map_neg, Rep.toAdditive_apply, Rep.toAdditive_apply] at h
   exact h
@@ -48,12 +50,10 @@ theorem mem_ker_applyAsHom_sub_of_smul_eq_self [CommMonoid G] [CommGroup M]
     (Rep.toAdditive (M := G) (G := M)).symm (Additive.ofMul a) ∈ LinearMap.ker
       (Rep.applyAsHom (Rep.ofMulDistribMulAction G M) g - 𝟙 _).hom.toLinearMap := by
   rw [LinearMap.mem_ker, Rep.applyAsHom_sub_id_apply, sub_eq_zero]
-  have hsymm : (Rep.toAdditive (M := G) (G := M)).symm (Additive.ofMul a) = Additive.ofMul a :=
-    (Rep.toAdditive_apply _).symm.trans ((Rep.toAdditive (M := G) (G := M)).apply_symm_apply _)
-  refine ((congrArg _ hsymm).trans
-    ((Rep.ofMulDistribMulAction_ρ_apply_apply (M := G) g (Additive.ofMul a)).trans ?_)).trans
-    hsymm.symm
-  rw [toMul_ofMul, ha]
+  -- `Rep.toAdditive` is `AddEquiv.refl _`, so `(Rep.toAdditive).symm (Additive.ofMul a)` is
+  -- definitionally `Additive.ofMul a`.
+  exact (Rep.ofMulDistribMulAction_ρ_apply_apply (M := G) g (Additive.ofMul a)).trans
+    (by rw [toMul_ofMul, ha]; rfl)
 
 end NormAndAction
 

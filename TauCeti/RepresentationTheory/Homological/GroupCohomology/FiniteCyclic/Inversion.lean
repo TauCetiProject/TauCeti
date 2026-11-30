@@ -9,6 +9,7 @@ public import TauCeti.Algebra.GroupAction.Inversion
 public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.ZMod.Torsion
 
 /-!
@@ -72,19 +73,7 @@ noncomputable def groupCohomologyTwoInvEquivTorsionBy (d : ℕ) :
       ZMod d :=
     (Rep.toAdditive (M := Multiplicative (ZMod 2)) (G := Multiplicative (ZMod d))).trans
       (AddEquiv.additiveMultiplicative (ZMod d))
-  let e₂ : Submodule.torsionBy ℤ
-      (Rep.ofMulDistribMulAction (Multiplicative (ZMod 2)) (Multiplicative (ZMod d))).V 2 ≃+
-      AddSubgroup.torsionBy (ZMod d) 2 :=
-    { toFun x := ⟨e x.val, AddSubgroup.torsionBy.nsmul_iff.2 <| by
-        rw [two_nsmul, ← map_add, ← two_smul ℤ x.val,
-          (Submodule.mem_torsionBy_iff (2 : ℤ) x.val).1 x.property, map_zero]⟩
-      invFun y := ⟨e.symm y.val, (Submodule.mem_torsionBy_iff (2 : ℤ) (e.symm y.val)).2 <| by
-        rw [two_smul, ← map_add, ← two_nsmul, AddSubgroup.torsionBy.nsmul_iff.1 y.property,
-          map_zero]⟩
-      left_inv x := Subtype.ext (e.symm_apply_apply x.val)
-      right_inv y := Subtype.ext (e.apply_symm_apply y.val)
-      map_add' x₁ x₂ := Subtype.ext (e.map_add x₁.val x₂.val) }
-  e₁.trans e₂
+  e₁.trans (AddEquiv.torsionByCongr e 2)
 
 /-- Under `groupCohomologyTwoInvEquivTorsionBy d`, the periodic-resolution class of an element `y`
 fixed by the generator `Multiplicative.ofAdd 1` (equivalently, killed by `2`) corresponds to `y`
@@ -100,9 +89,7 @@ theorem coe_groupCohomologyTwoInvEquivTorsionBy_groupCohomologyπEven (d : ℕ)
         (Multiplicative.ofAdd (1 : ZMod 2)) Multiplicative.mem_zpowers_ofAdd_one 2 even_two y) :
       ZMod d) =
       Multiplicative.toAdd (Additive.toMul (Rep.toAdditive y.val)) := by
-  rw [groupCohomologyTwoInvEquivTorsionBy, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv]
-  dsimp only [AddEquiv.coe_mk]
-  rw [LinearEquiv.coe_addEquiv_apply, groupCohomologyEvenEquivTorsionBy_groupCohomologyπEven]
+  refine (AddEquiv.torsionByCongr_apply_coe _ 2 _).trans ?_
   simp [AddEquiv.additiveMultiplicative_apply, -Rep.toAdditive_apply]
 
 /-- An element of `ZMod d` killed by `2` is fixed by `Multiplicative.ofAdd 1` under the
