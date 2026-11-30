@@ -62,7 +62,8 @@ reading `ψᵢ · (u ∘ eᵢ⁻¹)`, supported in `K`, where it is controlled b
   bounded by the chart norm of order `0`.
 * `TauCeti.chartSobolevSpaceZeroEquivLp`: the isomorphism `H⁰(M) ≃ L²(M, μ)` extending the
   identity of smooth functions (`TauCeti.chartSobolevSpaceZeroEquivLp_toChartSobolevSpace`).
-* `TauCeti.chartSobolevToLp`: the injection `H^s(M) → L²(M, μ)` for `s ≥ 0`.
+* `TauCeti.chartSobolevToLp`: the injection `H^s(M) → L²(M, μ)` for `s ≥ 0`, a compact operator
+  for `s > 0` (`TauCeti.isCompactOperator_chartSobolevToLp`).
 * `TauCeti.range_chartSobolevToLp_subset`: the images of the `H^s(M)` in `L²(M, μ)` decrease.
 * `TauCeti.exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp`: an element of `L²(M, μ)` is
   smooth exactly when it lies in the image of every `H^s(M)`, `s ≥ 0`.
