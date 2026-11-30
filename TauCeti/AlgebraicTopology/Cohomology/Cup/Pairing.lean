@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
-public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
+public import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Basic
 
 /-!
 # The cup pairing on the middle cohomology of a compact oriented manifold

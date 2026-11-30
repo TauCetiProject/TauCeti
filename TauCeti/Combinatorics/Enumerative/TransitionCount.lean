@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Fintype.Fiber
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.List.GetD
+import TauCeti.Data.Set.Finite
 
 /-!
 # Occurrence and transition counts of a finite word
@@ -206,23 +207,12 @@ theorem sum_transitionCount_left {n : ℕ} (w : Fin (n + 1) → α) {S : Finset 
   rw [transitionCount_eq_card_filter, filter_filter]
   exact congrArg _ (filter_congr fun i _ => by simp [and_comm])
 
-/-- Implementation helper: two words over a common alphabet take all their values in one common
-`Finset`, namely the union of their images. This supplies the index set that
-`sum_transitionCount_left`, `sum_transitionCount_right`, and `prod_transitionCount` ask for when
-two words are compared. -/
-private theorem exists_finset_forall_mem {N : ℕ} (u v : Fin N → α) :
-    ∃ S : Finset α, (∀ i, u i ∈ S) ∧ ∀ i, v i ∈ S := by
-  classical
-  exact ⟨image u univ ∪ image v univ,
-    fun i => mem_union_left _ (mem_image_of_mem u (mem_univ i)),
-    fun i => mem_union_right _ (mem_image_of_mem v (mem_univ i))⟩
-
 /-- **The transition counts and the first letter determine the occurrence counts.** -/
 theorem occCount_eq_of_transitionCount_eq {n : ℕ} {u v : Fin (n + 1) → α} (h0 : u 0 = v 0)
     (h : ∀ a b, transitionCount u a b = transitionCount v a b) (a : α) :
     occCount u a = occCount v a := by
   classical
-  obtain ⟨S, hSu, hSv⟩ := exists_finset_forall_mem u v
+  obtain ⟨S, hSu, hSv⟩ := Function.exists_finset_forall_mem u v
   have hin : occCount (u ∘ Fin.succ) a = occCount (v ∘ Fin.succ) a := by
     rw [← sum_transitionCount_left u (fun i => hSu i.castSucc) a,
       ← sum_transitionCount_left v (fun i => hSv i.castSucc) a]
@@ -260,7 +250,7 @@ theorem prod_transitionCount {M : Type*} [CommMonoid M] {n : ℕ} (w : Fin (n + 
 theorem prod_eq_of_transitionCount_eq {M : Type*} [CommMonoid M] {n : ℕ} {u v : Fin (n + 1) → α}
     (h : ∀ a b, transitionCount u a b = transitionCount v a b) (p : α → α → M) :
     ∏ i : Fin n, p (u i.castSucc) (u i.succ) = ∏ i : Fin n, p (v i.castSucc) (v i.succ) := by
-  obtain ⟨S, hSu, hSv⟩ := exists_finset_forall_mem u v
+  obtain ⟨S, hSu, hSv⟩ := Function.exists_finset_forall_mem u v
   rw [prod_transitionCount u (fun i : Fin n => ⟨hSu i.castSucc, hSu i.succ⟩) p,
     prod_transitionCount v (fun i : Fin n => ⟨hSv i.castSucc, hSv i.succ⟩) p]
   exact prod_congr rfl fun ab _ => by rw [h ab.1 ab.2]

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
-public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
+public import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Modular

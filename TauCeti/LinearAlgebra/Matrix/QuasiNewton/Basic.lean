@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
-import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Symmetric.Basic
 
 /-!
 # The BFGS and DFP updates and their secant equations

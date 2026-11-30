@@ -30,7 +30,9 @@ A map from a finite type with the same range as an injective map is injective
 If only finitely many points of a set have values of `f` below some cutoff, then `f` is bounded
 below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`). If this holds for every cutoff and
 for two functions `f` and `g`, it also holds for `f x + g y` on pairs
-(`Set.Finite.setOf_and_add_lt`).
+(`Set.Finite.setOf_and_add_lt`). Any two functions on finite types have a common finite set
+covering their ranges (`Function.exists_finset_forall_mem`,
+`Function.exists_finset_mem_and_forall_mem`).
 -/
 
 public section
@@ -107,3 +109,27 @@ theorem exists_embedding_fin_comp_eq {δ γ : Type*} [Finite δ] (h : δ → γ)
     by ext; simp, e.surjective.comp Set.rangeFactorization_surjective⟩
 
 end TauCeti
+
+namespace Function
+
+/-- A finite set containing the ranges of two finite families. -/
+theorem exists_finset_forall_mem {X Y S : Type*} [Finite X] [Finite Y]
+    (u : X → S) (v : Y → S) :
+    ∃ T : Finset S, (∀ x, u x ∈ T) ∧ (∀ y, v y ∈ T) := by
+  classical
+  let := Fintype.ofFinite X
+  let := Fintype.ofFinite Y
+  exact ⟨Finset.univ.image u ∪ Finset.univ.image v,
+    fun _ ↦ Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ _)),
+    fun _ ↦ Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))⟩
+
+/-- A finite set containing a distinguished value `z` and the ranges of two finite families. -/
+theorem exists_finset_mem_and_forall_mem {X Y S : Type*} [Finite X] [Finite Y]
+    (u : X → S) (v : Y → S) (z : S) :
+    ∃ T : Finset S, z ∈ T ∧ (∀ x, u x ∈ T) ∧ (∀ y, v y ∈ T) := by
+  classical
+  obtain ⟨T, hu, hv⟩ := exists_finset_forall_mem u v
+  exact ⟨insert z T, Finset.mem_insert_self z _,
+    fun x ↦ Finset.mem_insert_of_mem (hu x), fun y ↦ Finset.mem_insert_of_mem (hv y)⟩
+
+end Function

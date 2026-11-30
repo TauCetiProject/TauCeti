@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 public import TauCeti.NumberTheory.Padics.PadicIntegers
-import TauCeti.LinearAlgebra.BilinearForm.Characteristic
+import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Basic
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.NumberTheory.Padics.RingHoms
 

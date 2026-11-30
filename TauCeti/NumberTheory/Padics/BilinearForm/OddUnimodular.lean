@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.NumberTheory.Padics.RingHoms
-public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
+public import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Basic
 import TauCeti.Data.ZMod.Eight
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Isometry

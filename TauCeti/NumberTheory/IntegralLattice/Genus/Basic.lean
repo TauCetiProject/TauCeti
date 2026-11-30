@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
 public import Mathlib.Data.Nat.PrimeFin
 import Mathlib.Data.Int.Associated
 import TauCeti.NumberTheory.IntegralLattice.Localization.Ideals
-import TauCeti.LinearAlgebra.BilinearForm.Characteristic
+import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.NumberTheory.Padics.PadicIntegers
 

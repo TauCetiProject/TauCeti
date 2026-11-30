@@ -194,9 +194,13 @@ private theorem exists_invariants_of_two_nsmul_eq_zero {A : FiniteQuadraticModul
       Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     rw [pow_add, pow_mul, pow_add]
     norm_num
-  · rw [← f.gaussSign_eq, gaussSign_prod ((isNondegenerate_pi_iff _).2 hcyc)
-        (by simp [isNondegenerate_dyadicU, isNondegenerate_dyadicV]),
-      gaussSign_prod (by simp [isNondegenerate_dyadicU]) (by simp [isNondegenerate_dyadicV]),
+  · rw [← f.gaussSign_eq, gaussSign_prod ((FiniteBilinearModule.isNondegenerate_pi_iff _).2 hcyc)
+        ((isNondegenerate_prod _ _).2
+          ⟨(FiniteBilinearModule.isNondegenerate_pi_iff _).2 fun _ ↦ isNondegenerate_dyadicU _,
+            (FiniteBilinearModule.isNondegenerate_pi_iff _).2 fun _ ↦ isNondegenerate_dyadicV _⟩),
+      gaussSign_prod
+        ((FiniteBilinearModule.isNondegenerate_pi_iff _).2 fun _ ↦ isNondegenerate_dyadicU _)
+        ((FiniteBilinearModule.isNondegenerate_pi_iff _).2 fun _ ↦ isNondegenerate_dyadicV _),
       gaussSign_pi _ hcyc, gaussSign_pi _ fun _ ↦ isNondegenerate_dyadicU _,
       gaussSign_pi _ fun _ ↦ isNondegenerate_dyadicV _]
     simp [gaussSign_dyadicU, gaussSign_dyadicV, mul_comm]

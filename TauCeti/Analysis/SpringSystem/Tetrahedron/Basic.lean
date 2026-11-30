@@ -18,7 +18,7 @@ public import TauCeti.LinearAlgebra.Matrix.CrossProduct
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
-import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Symmetric.Basic
 
 /-!
 # The spring tetrahedron: its symmetry, its force matrix and its normal modes

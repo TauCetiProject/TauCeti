@@ -7,9 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Quadratic
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Basic
+import TauCeti.Algebra.BigOperators.Finset.Fiber
 import TauCeti.Algebra.Group.Even
-import TauCeti.Data.Fintype.Fiber
-import TauCeti.LinearAlgebra.BilinearForm.Henselian
 import TauCeti.LinearAlgebra.FiniteBilinearModule.Primary.Component
 import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Refinement
 import TauCeti.NumberTheory.IntegralLattice.Diagonalization
@@ -81,8 +80,8 @@ private theorem localIntegralForm_equivalent_of_isometry
     L.exists_basis_iIsOrtho_localIntegralForm_eq_unit_mul_pow hp L.form_nondegenerate
   obtain ⟨c, v, l, hc, hcv⟩ :=
     M.exists_basis_iIsOrtho_localIntegralForm_eq_unit_mul_pow hp M.form_nondegenerate
-  obtain ⟨_, hpos⟩ :=
-    sum_eq_and_forall_pos_occCount_eq_and_isSquare_of_primaryDiscriminantBilinear
+  have hpos :=
+    forall_pos_occCount_eq_and_isSquare_of_primaryDiscriminantBilinear
       hp hb hbu hc hcv ⟨f⟩
   have hcard_idx : Nat.card (Fin (finrank ℤ_[p] (L.LocalCarrier p))) =
       Nat.card (Fin (finrank ℤ_[p] (M.LocalCarrier p))) := by

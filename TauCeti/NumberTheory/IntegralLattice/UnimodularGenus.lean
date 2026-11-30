@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 public import TauCeti.NumberTheory.IntegralLattice.Genus.Basic
+import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Existence
 import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.VanDerBlij
 import TauCeti.NumberTheory.IntegralLattice.Dyadic.Unimodular
 

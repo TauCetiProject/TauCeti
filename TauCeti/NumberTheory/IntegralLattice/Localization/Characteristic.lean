@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
+public import TauCeti.LinearAlgebra.BilinearForm.Characteristic.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Basic
 import TauCeti.NumberTheory.Padics.RingHoms

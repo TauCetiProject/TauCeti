@@ -43,10 +43,8 @@ used for codes.
   modules, built over `TauCeti.FiniteBilinearModule.pi`.
 * `TauCeti.FiniteQuadraticModule.pi_toFiniteBilinearModule`: taking the polar bilinear module
   commutes with orthogonal sums.
-* `TauCeti.FiniteQuadraticModule.pi_quadratic` and `TauCeti.FiniteQuadraticModule.pi_pairing`: its
-  quadratic map and pairing are the sums of the coordinate ones.
-* `TauCeti.FiniteQuadraticModule.isNondegenerate_pi_iff`: the orthogonal sum is nondegenerate
-  exactly when every summand is.
+* `TauCeti.FiniteQuadraticModule.pi_quadratic`: its quadratic map is the sum of the coordinate
+  ones.
 
 ## References
 
@@ -73,26 +71,29 @@ sum reduces to the product of the carriers. -/
 abbrev pi : FiniteBilinearModule.{max u v} where
   carrier := ∀ i, A i
   pairing :=
-    { toFun := fun x ↦
-        { toFun := fun y ↦ ∑ i, (A i).pairing (x i) (y i)
-          map_zero' := by simp
-          map_add' := fun y z ↦ by
-            simp only [Pi.add_apply, pairing_add_right, Finset.sum_add_distrib] }
-      map_zero' := by
-        ext y
-        exact Finset.sum_eq_zero fun i _ ↦ (A i).pairing_zero_left (y i)
-      map_add' := fun x y ↦ by
-        ext z
-        exact (Finset.sum_congr rfl fun i _ ↦ by
-          rw [Pi.add_apply, pairing_add_left]).trans Finset.sum_add_distrib }
-  pairing_comm x y :=
-    Finset.sum_congr rfl fun i _ ↦ (A i).pairing_comm (x i) (y i)
+    let π i := Pi.evalAddMonoidHom (fun i ↦ (A i : Type u)) i
+    ∑ i, ((A i).pairing.comp (π i)).compl₂ (π i)
+  pairing_comm x y := by
+    let π i := Pi.evalAddMonoidHom (fun i ↦ (A i : Type u)) i
+    change ((∑ i, (((A i).pairing.comp (π i) :
+        (∀ j, A j) →+ (A i →+ AddCircle (1 : ℚ))).compl₂ (π i)) :
+        (∀ j, A j) →+ (∀ j, A j) →+ AddCircle (1 : ℚ)) x) y =
+      ((∑ i, (((A i).pairing.comp (π i) :
+        (∀ j, A j) →+ (A i →+ AddCircle (1 : ℚ))).compl₂ (π i)) :
+        (∀ j, A j) →+ (∀ j, A j) →+ AddCircle (1 : ℚ)) y) x
+    simp only [AddMonoidHom.finsetSum_apply]
+    exact Finset.sum_congr rfl fun i _ ↦ (A i).pairing_comm (x i) (y i)
 
 /-- The pairing of an orthogonal sum of finite bilinear modules is the sum of the coordinate
 pairings. -/
 theorem pi_pairing (x y : pi A) :
-    (pi A).pairing x y = ∑ i, (A i).pairing (x i) (y i) :=
-  rfl
+    (pi A).pairing x y = ∑ i, (A i).pairing (x i) (y i) := by
+  let π i := Pi.evalAddMonoidHom (fun i ↦ (A i : Type u)) i
+  change ((∑ i, (((A i).pairing.comp (π i) :
+      (∀ j, A j) →+ (A i →+ AddCircle (1 : ℚ))).compl₂ (π i)) :
+      (∀ j, A j) →+ (∀ j, A j) →+ AddCircle (1 : ℚ)) x) y = _
+  simp only [AddMonoidHom.finsetSum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ rfl
 
 /-- **An orthogonal sum of finite bilinear modules is nondegenerate exactly when every summand
 is.** -/
@@ -210,18 +211,6 @@ theorem pi_toFiniteBilinearModule :
 /-- The quadratic map of an orthogonal sum is the sum of the coordinate quadratic maps. -/
 theorem pi_quadratic (x : pi A) : (pi A).quadratic x = ∑ i, (A i).quadratic (x i) :=
   QuadraticMap.pi_apply _ x
-
-/-- The pairing of an orthogonal sum is the sum of the coordinate pairings. -/
-theorem pi_pairing (x y : pi A) :
-    (pi A).toFiniteBilinearModule.pairing x y =
-      ∑ i, (A i).toFiniteBilinearModule.pairing (x i) (y i) :=
-  FiniteBilinearModule.pi_pairing _ x y
-
-/-- **An orthogonal sum is nondegenerate exactly when every summand is.** -/
-@[simp]
-theorem isNondegenerate_pi_iff :
-    (pi A).IsNondegenerate ↔ ∀ i, (A i).IsNondegenerate :=
-  FiniteBilinearModule.isNondegenerate_pi_iff _
 
 /-- An orthogonal sum has quadratic form with values in `½ℤ/ℤ` exactly when every summand
 does. -/

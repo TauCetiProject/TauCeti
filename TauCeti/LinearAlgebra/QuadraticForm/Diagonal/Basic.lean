@@ -10,7 +10,8 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Algebra.Regular.Pi
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.DotProduct
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Data.Set.Finite
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.Logic.Equiv.Set
 
@@ -250,6 +251,7 @@ theorem equivalent_weightedSumSquares_mul_of_forall_fiber {S : Type*} [Decidable
   simp only [QuadraticMap.weightedSumSquares_apply, smul_eq_mul]
   rw [← Function.sum_fiber_subtype l hlT, ← Function.sum_fiber_subtype k hkT]
   refine Finset.sum_congr rfl fun m _ => ?_
+  have hfiber := LinearEquiv.piFiberCongr_fiber k l (fun m ↦ (e m).toLinearEquiv) x m
   have hmap := (e m).map_app (fun i => x i.val)
   simp only [QuadraticMap.weightedSumSquares_apply, smul_eq_mul] at hmap
   calc ∑ j : {j : κ // l j = m},
@@ -257,10 +259,9 @@ theorem equivalent_weightedSumSquares_mul_of_forall_fiber {S : Type*} [Decidable
       = s m * ∑ j : {j : κ // l j = m},
           v j.val * (e m (fun i => x i.val) j * e m (fun i => x i.val) j) := by
         rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun ⟨j, hj⟩ _ => ?_
-        subst hj
-        rw [LinearEquiv.piFiberCongr_apply, IsometryEquiv.coe_toLinearEquiv,
-          mul_comm (v j) (s (l j)), mul_assoc]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        have hEj : E x j.val = e m (fun i => x i.val) j := congrFun hfiber j
+        rw [hEj, j.property, mul_comm (v j.val) (s m), mul_assoc]
     _ = s m * ∑ i : {i : ι // k i = m}, u i.val * (x i.val * x i.val) := by
         rw [hmap]
     _ = ∑ i : {i : ι // k i = m}, (u i.val * s (k i.val)) * (x i.val * x i.val) := by

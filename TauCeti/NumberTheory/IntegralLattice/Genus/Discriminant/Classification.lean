@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.IntegralLattice.Genus.Discriminant.Basic
 import TauCeti.LinearAlgebra.FiniteBilinearModule.Primary.Component
 import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Refinement
+import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Existence
 import TauCeti.NumberTheory.IntegralLattice.Dyadic.Oddity
 import TauCeti.NumberTheory.IntegralLattice.Dyadic.Unimodular
 import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.OddPrime

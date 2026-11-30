@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.NormTwoShell.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.Submatrix
-import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Symmetric.Basic
 
 /-!
 # The folded Cartan matrix of a diagram automorphism

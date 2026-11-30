@@ -11,8 +11,7 @@ import Mathlib.GroupTheory.Perm.DomMulAct
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.Multiset.Fintype
-public import TauCeti.Algebra.BigOperators.Finset.Fiber
-import TauCeti.Algebra.Group.Even
+import TauCeti.Data.Set.Finite
 
 /-! # Occurrence counts in finite families
 
@@ -35,10 +34,7 @@ covering the range is weighted by its occurrence count.
 * `Function.exists_equiv_of_occCount_eq`, `Function.exists_perm_of_occCount_eq`: equal counts on
   finite families give a bijection of their index types.
 * `Function.occCount_subtype_ne`, `Function.exists_equiv_subtype_ne_of_occCount_eq`,
-  `Function.exists_finset_forall_mem`, `Function.exists_finset_mem_and_forall_mem`,
   `Function.occCount_eq_of_forall_ne`: occurrence counts away from `z` and equality at `z`.
-* `Function.isSquare_prod_fiber_subtype_mul_of_forall_ne`: square fiber products away from `z`
-  force a square fiber product at `z`.
 * `Finset.prod_filter_subtype_ne`, `Finset.prod_filter_subtype_ne_equiv`: fiber products ignore
   the deletion of another value `z`.
 * `Function.occCount_eq_count_map_univ`: occurrence counts as multiset multiplicities.
@@ -215,26 +211,6 @@ theorem exists_equiv_subtype_ne_of_occCount_eq {Y : Type*} [Finite X] [Finite Y]
       · rw [occCount_subtype_ne u ha, occCount_subtype_ne v ha, h a ha]
   exact ⟨σ, congrFun hσ⟩
 
-/-- A finite set containing the ranges of two finite families. -/
-theorem exists_finset_forall_mem {Y : Type*} [Finite X] [Finite Y]
-    (u : X → S) (v : Y → S) :
-    ∃ T : Finset S, (∀ x, u x ∈ T) ∧ (∀ y, v y ∈ T) := by
-  classical
-  let := Fintype.ofFinite X
-  let := Fintype.ofFinite Y
-  exact ⟨Finset.univ.image u ∪ Finset.univ.image v,
-    fun _ => Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ _)),
-    fun _ => Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))⟩
-
-/-- A finite set containing a distinguished value `z` and the ranges of two finite families. -/
-theorem exists_finset_mem_and_forall_mem {Y : Type*} [Finite X] [Finite Y]
-    (u : X → S) (v : Y → S) (z : S) :
-    ∃ T : Finset S, z ∈ T ∧ (∀ x, u x ∈ T) ∧ (∀ y, v y ∈ T) := by
-  classical
-  obtain ⟨T, hu, hv⟩ := exists_finset_forall_mem u v
-  exact ⟨insert z T, Finset.mem_insert_self z _,
-    fun x => Finset.mem_insert_of_mem (hu x), fun y => Finset.mem_insert_of_mem (hv y)⟩
-
 /-- Two finite families on index types of the same cardinality with equal occurrence counts away
 from `z` also have equal occurrence count at `z`. -/
 theorem occCount_eq_of_forall_ne {Y : Type*} [Finite X] [Finite Y] {u : X → S} {v : Y → S}
@@ -249,23 +225,6 @@ theorem occCount_eq_of_forall_ne {Y : Type*} [Finite X] [Finite Y] {u : X → S}
   have herase : ∑ a ∈ T.erase z, occCount u a = ∑ a ∈ T.erase z, occCount v a :=
     Finset.sum_congr rfl fun a ha => h a (Finset.mem_erase.mp ha).1
   omega
-
-/-- If the product of two finite families in a commutative group is a square and their fiber
-products multiply to a square away from `z`, then their fiber products at `z` also multiply to a
-square. -/
-theorem isSquare_prod_fiber_subtype_mul_of_forall_ne {Y G : Type*} [Fintype X] [Fintype Y]
-    [DecidableEq S] [CommGroup G] {u : X → S} {v : Y → S} {f : X → G} {g : Y → G} {z : S}
-    (hall : IsSquare ((∏ x, f x) * ∏ y, g y))
-    (hne : ∀ a, a ≠ z →
-      IsSquare ((∏ x : {x // u x = a}, f x.val) * ∏ y : {y // v y = a}, g y.val)) :
-    IsSquare ((∏ x : {x // u x = z}, f x.val) * ∏ y : {y // v y = z}, g y.val) := by
-  obtain ⟨T, hzT, huT, hvT⟩ := exists_finset_mem_and_forall_mem u v z
-  simpa only [div_one] using TauCeti.isSquare_div_of_isSquare_prod_div_prod
-    (a := fun a => (∏ x : {x // u x = a}, f x.val) * ∏ y : {y // v y = a}, g y.val)
-    (b := fun _ => (1 : G)) hzT
-    (fun a _ ha => by simpa only [div_one] using hne a ha)
-    (by simpa only [Finset.prod_mul_distrib, prod_fiber_subtype u huT f,
-      prod_fiber_subtype v hvT g, Finset.prod_const_one, div_one] using hall)
 
 /-- Occurrence counts are the multiplicities in the multiset of values of a finite family. -/
 theorem occCount_eq_count_map_univ [Fintype X] [DecidableEq S] (f : X → S) (y : S) :

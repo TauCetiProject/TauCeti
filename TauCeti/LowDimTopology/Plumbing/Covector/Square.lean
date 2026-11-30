@@ -12,7 +12,7 @@ public import TauCeti.LowDimTopology.Plumbing.Weight.Sublevel
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.Linarith
-import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.LinearAlgebra.Matrix.Symmetric.Basic
 
 /-!
 # The rational square of a plumbing covector and the lattice correction term

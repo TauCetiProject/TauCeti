@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
-import Mathlib.Algebra.Module.FinitePresentation
-import Mathlib.Algebra.Module.Projective
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.RingTheory.VonNeumannRegular
@@ -20,8 +19,8 @@ Over a Boolean ring (`x * x = x`), every finite symmetric matrix equation `A *�
 solution (`Matrix.IsSymm.exists_mulVec_eq_diag`).
 
 The proof reindexes to `Fin k`, observes that the cokernel of `A.mulVecLin` is finitely presented
-over a von Neumann regular ring and hence projective, splits the quotient map, and tests linear
-functionals vanishing on the range against `A.diag` via `dotProductEquiv` and
+over a von Neumann regular ring and hence projective, and tests linear functionals vanishing on the
+range against `A.diag` via `Module.forall_dual_apply_eq_zero_iff`, `dotProductEquiv`, and
 `Finset.sum_sum_erase_eq_zero`.
 -/
 
@@ -48,8 +47,6 @@ theorem IsSymm.exists_mulVec_eq_diag {n S : Type*} [Fintype n] [BooleanRing S]
   have : Module.Projective S ((Fin k → S) ⧸ R) :=
     (TauCeti.isVonNeumannRegularRing_iff_finitelyPresented_projective S).mp
       inferInstance _ inferInstance
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property R.mkQ LinearMap.id
-    (Submodule.mkQ_surjective R)
   have hvan (φ : Module.Dual S (Fin k → S)) (hφ : ∀ y ∈ R, φ y = 0) : φ A'.diag = 0 := by
     obtain ⟨z, rfl⟩ := (dotProductEquiv S (Fin k)).surjective φ
     have hmul : z ⬝ᵥ (A' *ᵥ z) = 0 := by
@@ -77,14 +74,10 @@ theorem IsSymm.exists_mulVec_eq_diag {n S : Type*} [Fintype n] [BooleanRing S]
             ∑ i : Fin k, ∑ j ∈ Finset.univ.erase i, z i * A' i j * z j := by rw [hoff, add_zero]
       _ = z ⬝ᵥ (A' *ᵥ z) := hexpand.symm
       _ = 0 := hmul
-  have hs0 : s (R.mkQ A'.diag) = 0 := by
-    ext i
-    have hφ : ∀ y ∈ R, ((LinearMap.proj i).comp (s.comp R.mkQ)) y = 0 := fun y hy ↦ by
-      simp [(Submodule.Quotient.mk_eq_zero R).mpr hy]
-    simpa using hvan ((LinearMap.proj i).comp (s.comp R.mkQ)) hφ
-  have hmk : R.mkQ A'.diag = 0 := by
-    have h := congrArg R.mkQ hs0
-    rwa [← LinearMap.comp_apply, hs, LinearMap.id_apply, map_zero] at h
+  have hmk : R.mkQ A'.diag = 0 :=
+    (Module.forall_dual_apply_eq_zero_iff S (R.mkQ A'.diag)).mp fun ψ ↦
+      hvan (ψ.comp R.mkQ) fun y hy ↦ by
+        simp [(Submodule.Quotient.mk_eq_zero R).mpr hy]
   obtain ⟨u', hu'⟩ := (Submodule.Quotient.mk_eq_zero R).mp hmk
   refine ⟨u' ∘ e, funext fun j ↦ ?_⟩
   have hj := congrFun hu' (e j)

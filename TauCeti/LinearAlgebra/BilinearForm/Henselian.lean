@@ -8,9 +8,7 @@ module
 public import TauCeti.Data.Fintype.Fiber
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Henselian
-import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Odd.LocalRing
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -182,24 +180,6 @@ open Finset
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   {B : BilinForm R M} {b : Basis ι R M} {π : R} {u : ι → Rˣ} {k : ι → ℕ}
 
-omit [HenselianLocalRing R] [Finite (IsLocalRing.ResidueField R)] in
-/-- In an orthogonal basis with self-pairings `u i * π ^ k i`, the span of the basis vectors with
-`k i = m` carries `π ^ m` times the diagonal form of the units `u i`. -/
-private theorem restrict_span_image_fiber_eq_smul [DecidableEq ι] (hb : B.iIsOrtho b)
-    (hbu : ∀ i, B (b i) (b i) = u i * π ^ k i) (m : ℕ) :
-    B.restrict (Submodule.span R (b '' {i | k i = m})) =
-      π ^ m • Matrix.toBilin (b.spanImageFiber k m) (Matrix.diagonal fun i ↦ (u i : R)) := by
-  refine ext_basis (b.spanImageFiber k m) fun i j ↦ ?_
-  have hD := congrFun₂ (toMatrix_toBilin (b.spanImageFiber k m)
-    (Matrix.diagonal fun i : {i // k i = m} ↦ (u i : R))) i j
-  rw [toMatrix_apply] at hD
-  rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul, hD, restrict_apply,
-    LinearMap.domRestrict_apply, Basis.spanImageFiber_apply, Basis.spanImageFiber_apply]
-  obtain rfl | hij := eq_or_ne i j
-  · rw [hbu, Matrix.diagonal_apply_eq, i.property, mul_comm]
-  · rw [Matrix.diagonal_apply_ne _ hij, mul_zero]
-    exact hb fun h ↦ hij (Subtype.ext h)
-
 omit [HenselianLocalRing R] [Finite (IsLocalRing.ResidueField R)] [Fintype ι] in
 /-- The diagonal form of a family of units is symmetric, and its Gram determinant in any reindexing
 of the basis is the product of the units. -/
@@ -228,7 +208,7 @@ theorem iIsOrtho.equivalent_of_card_eq_of_isSquare_prod_mul_prod (h2 : IsUnit (2
     (c.isInternal_span_image_fiber l) (fun m m' hm _ hx _ hy ↦
       hb.apply_eq_zero_of_mem_span_image_fiber hm hx hy) (fun m m' hm _ hx _ hy ↦
       hc.apply_eq_zero_of_mem_span_image_fiber hm hx hy) fun m ↦ ?_
-  rw [restrict_span_image_fiber_eq_smul hb hbu, restrict_span_image_fiber_eq_smul hc hcv]
+  rw [hb.restrict_span_image_fiber_eq_smul hbu, hc.restrict_span_image_fiber_eq_smul hcv]
   -- The constituents are `π ^ m` times diagonal unimodular forms with determinants the products
   -- of the units, which the rank and determinant classification compares.
   obtain ⟨hC, hdet⟩ := isSymm_toBilin_diagonal_and_det_toMatrix_reindex (b.spanImageFiber k m)
@@ -265,31 +245,23 @@ theorem iIsOrtho.equivalent_iff_forall_occCount_eq_and_isSquare [IsDomain R]
         prod_subtype (univ.filter (l · = m)) (fun _ ↦ mem_filter_univ _) v]
       exact (h m).2)⟩
   have : Module.Free R M := .of_basis b; have : Module.Finite R M := .of_basis b
-  have hS := hb.isJordanSplitting_span hπ hbu
-  have hS' := hc.isJordanSplitting_span hπ hcv
+  have hS := hb.isJordanSplitting_span hbu
+  have hS' := hc.isJordanSplitting_span hcv
   obtain ⟨e⟩ := hS.equivalent_restrict_of_equivalent hS' hb.isSymm h2 hπ hπ' hBB' m
-  have hlib : LinearIndependent R (fun i : {i // k i = m} ↦ b i.val) :=
-    b.linearIndependent.comp _ Subtype.val_injective
-  have hlic : LinearIndependent R (fun j : {j // l j = m} ↦ c j.val) :=
-    c.linearIndependent.comp _ Subtype.val_injective
-  let bm := Basis.span hlib; let cm := Basis.span hlic
+  let bm := b.spanImageFiber k m; let cm := c.spanImageFiber l m
   have hcard : Fintype.card {i // k i = m} = Fintype.card {j // l j = m} := by
     rw [← Module.finrank_eq_card_basis bm, ← Module.finrank_eq_card_basis cm,
       e.toLinearEquiv.finrank_eq]
   refine ⟨by simpa only [Function.occCount_def, Nat.card_eq_fintype_card] using hcard, ?_⟩
   -- Divide out `π ^ m` on the `m`-th Jordan constituents and compare their diagonal determinants.
-  obtain ⟨UB, hUB, -⟩ := isModular_def.mp (hS.isModular m)
-  obtain ⟨UC, hUC, -⟩ := isModular_def.mp (hS'.isModular m)
-  have hπm : IsRegular (π ^ m) := IsRegular.of_ne_zero (pow_ne_zero m hπ)
-  have heq : (B.restrict _).Equivalent (B'.restrict _) := ⟨e⟩
-  rw [← hUB, ← hUC] at heq
-  have hUeq : UB.Equivalent UC := (equivalent_smul_iff hπm).mp heq
-  have hdet := hUeq.isSquare_det_mul_det bm cm
-  have hdetB := hb.det_toMatrix_span_of_smul_eq Subtype.val_injective hπm.left
-    (fun i ↦ by rw [hbu i.val, i.property, mul_comm]) hUB
-  have hdetC := hc.det_toMatrix_span_of_smul_eq Subtype.val_injective hπm.left
-    (fun j ↦ by rw [hcv j.val, j.property, mul_comm]) hUC
-  simpa only [bm, cm, hdetB, hdetC, ← Units.coe_prod, ← Units.val_mul,
+  have heq : (B.restrict (Submodule.span R (b '' {i | k i = m}))).Equivalent
+      (B'.restrict (Submodule.span R (c '' {j | l j = m}))) := ⟨e⟩
+  rw [hb.restrict_span_image_fiber_eq_smul hbu m,
+    hc.restrict_span_image_fiber_eq_smul hcv m] at heq
+  have hdet :=
+    ((equivalent_smul_iff (IsRegular.of_ne_zero (pow_ne_zero m hπ))).mp heq).isSquare_det_mul_det
+      bm cm
+  simpa only [bm, cm, toMatrix_toBilin, Matrix.det_diagonal, ← Units.coe_prod, ← Units.val_mul,
     Units.isSquare_coe_iff] using hdet
 
 end OrthogonalBasis

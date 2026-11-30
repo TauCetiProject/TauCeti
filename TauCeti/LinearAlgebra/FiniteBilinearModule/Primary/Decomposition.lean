@@ -80,7 +80,9 @@ noncomputable def primaryDecomposition : Isometry A.primaryComponents A where
     -- Unfolding the carrier variables and goal together aligns the bundled carrier's synthesized
     -- additive instance with the dependent-product instance used by the group decomposition.
     unfold primaryComponents at x y ⊢
-    rw [AddCommGroup.primaryDecomposition_apply, AddCommGroup.primaryDecomposition_apply]
+    rw [AddCommGroup.primaryDecomposition_apply, AddCommGroup.primaryDecomposition_apply,
+      pi_pairing]
+    simp_rw [A.restrict_pairing]
     change A.pairing (∑ p, (x p : A)) (∑ p, (y p : A)) =
       ∑ p, A.pairing (x p) (y p)
     exact A.pairing_sum_eq_sum_pairing_of_mem_primaryComponent
@@ -218,25 +220,12 @@ theorem primaryDecomposition_apply (x : A.primaryComponents) :
   exact AddCommGroup.primaryDecomposition_apply A x
 
 /-- Forgetting the quadratic structure of `primaryDecomposition` gives the bilinear
-`primaryDecomposition` after transport along `primaryComponents_toFiniteBilinearModule`. -/
+`primaryDecomposition`. -/
 theorem primaryDecomposition_toFiniteBilinearModule :
     A.primaryDecomposition.toFiniteBilinearModule =
-      (FiniteBilinearModule.Isometry.ofEq A.primaryComponents_toFiniteBilinearModule).trans
-        A.toFiniteBilinearModule.primaryDecomposition := by
-  refine FiniteBilinearModule.Isometry.ext fun x ↦ ?_
-  -- `primaryComponents` and `FiniteQuadraticModule.restrict` are `@[expose]` over `abbrev pi`,
-  -- and `CoeSort` / `AddCommGroup` on `FiniteQuadraticModule` project directly to
-  -- `toFiniteBilinearModule`. Both bundled carriers therefore reduce structurally to
-  -- `∀ p : (Nat.card A).primeFactors, AddCommGroup.primaryComponent A p.val`, so `cast_eq` holds.
-  have hcast : ∀ p : (Nat.card A).primeFactors,
-      (FiniteBilinearModule.Isometry.ofEq A.primaryComponents_toFiniteBilinearModule x p).val =
-        (x p).val := fun p ↦ by
-    rw [FiniteBilinearModule.Isometry.ofEq_apply]
-    exact congrArg Subtype.val (congrFun (cast_eq _ x) p)
-  rw [FiniteBilinearModule.Isometry.trans_apply,
-    A.toFiniteBilinearModule.primaryDecomposition_apply,
-    Isometry.toFiniteBilinearModule_apply, A.primaryDecomposition_apply]
-  exact Finset.sum_congr rfl fun p _ ↦ (hcast p).symm
+      A.toFiniteBilinearModule.primaryDecomposition :=
+  FiniteBilinearModule.Isometry.toAddEquiv_injective
+    A.primaryDecomposition.toFiniteBilinearModule_toAddEquiv
 
 /-- The orthogonal product of primary components is nondegenerate exactly when the original
 finite quadratic module is nondegenerate. -/
