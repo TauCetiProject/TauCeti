@@ -34,7 +34,7 @@ of Dedekind sums `s(d, c) = TauCeti.dedekindSum d c` (complementing the `c = 0` 
   upper half-plane when `c > 0`, so `√(-i (c τ + d)) = e^{-π i / 4} √(c τ + d)`
   (`Complex.sqrt_neg_I_mul`); using the principal root `√(c τ + d)` rather than Apostol's
   `√(-i (c τ + d))` normalization accounts for the `-1/4` shift in the exponent.
-* For arbitrary `c ≠ 0`, combining `etaMultiplier_of_c_pos` with `etaMultiplier_neg_of_c_pos`
+* For arbitrary `c ≠ 0`, combining `etaMultiplier_of_c_pos` with `etaMultiplier_neg`
   yields the `c < 0` formula (`etaMultiplier_of_c_neg`) and Rademacher's sign-unified formula
   $$\varepsilon(\gamma) =
     \exp\!\left(\pi i \left(\frac{a + d}{12 c}
@@ -122,8 +122,8 @@ theorem etaMultiplier_of_c_neg (γ : SL(2, ℤ)) (hc : γ 1 0 < 0) :
   have hc' : 0 < (-γ) 1 0 := by
     simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, Left.neg_pos_iff]
     exact hc
-  have hneg := etaMultiplier_neg_of_c_pos (-γ) hc'
-  rw [neg_neg, ← exp_pi_div_two_mul_I] at hneg
+  have hneg := etaMultiplier_neg (-γ)
+  rw [ite_eq_left (Or.inl hc'), neg_neg, ← exp_pi_div_two_mul_I] at hneg
   rw [hneg, etaMultiplier_of_c_pos (-γ) hc', ← Complex.exp_add]
   simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply, dedekindSum_neg]
   have hcC : (γ 1 0 : ℂ) ≠ 0 := Int.cast_ne_zero.mpr hc.ne

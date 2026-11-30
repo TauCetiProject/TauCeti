@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.Rect
+public import TauCeti.Combinatorics.Young.Rect.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.JacobiTrudi
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Pieri
