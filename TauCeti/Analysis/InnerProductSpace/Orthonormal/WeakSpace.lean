@@ -35,9 +35,9 @@ open scoped InnerProductSpace Topology
 
 namespace Orthonormal
 
-variable {𝕜 E ι : Type*} [RCLike 𝕜]
+variable {𝕜 E ι : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  {v : ι → E}
 
-variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {v : ι → E} in
 /-- **The coefficients of a vector along an orthonormal family tend to zero.** By Bessel's
 inequality `⟪v i, x⟫ → 0` along the cofinite filter. -/
 theorem tendsto_inner_cofinite (hv : Orthonormal 𝕜 v) (x : E) :
@@ -47,8 +47,6 @@ theorem tendsto_inner_cofinite (hv : Orthonormal 𝕜 v) (x : E) :
   have h2 : Tendsto (fun r : ℝ ↦ √r) (𝓝 0) (𝓝 0) := by
     simpa using Real.continuous_sqrt.tendsto 0
   exact (h2.comp h).congr fun i ↦ by simp [Real.sqrt_sq (norm_nonneg _)]
-
-variable [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] {v : ι → E}
 
 /-- **An orthonormal family tends weakly to zero.** An orthonormal family in a seminormed inner
 product space satisfies `v i ⇀ 0` along the cofinite filter. -/
