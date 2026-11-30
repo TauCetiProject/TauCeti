@@ -83,6 +83,18 @@ theorem isometryEquivBaseChangeExteriorPower_tmul_ιMulti {n : ℕ} (a : 𝓞 L)
   rw [← IsometryEquiv.coe_toLinearEquiv, toLinearEquiv_isometryEquivBaseChangeExteriorPower,
     equivBaseChange_symm_tmul_ιMulti]
 
+/-- The inverse comparison sends a wedge of pure tensors to the product of their scalars
+tensored with the original wedge. -/
+@[simp]
+theorem isometryEquivBaseChangeExteriorPower_symm_ιMulti_tmul {n : ℕ}
+    (a : Fin n → 𝓞 L) (x : Fin n → E) :
+    (h.isometryEquivBaseChangeExteriorPower n).symm
+        (exteriorPower.ιMulti (𝓞 L) n (fun i ↦ a i ⊗ₜ x i)) =
+      (∏ i, a i) ⊗ₜ exteriorPower.ιMulti (𝓞 K) n x := by
+  rw [← IsometryEquiv.coe_toLinearEquiv, IsometryEquiv.toLinearEquiv_symm,
+    toLinearEquiv_isometryEquivBaseChangeExteriorPower, LinearEquiv.symm_symm,
+    TauCeti.exteriorPower.equivBaseChange_ιMulti_tmul]
+
 namespace IsometryEquiv
 
 variable {h} {h' : HermitianMetric K F}
@@ -152,15 +164,40 @@ theorem isometryEquivBaseChangeDet_tmul_ιMulti {L : Type*} [Field L] [Algebra K
     Ē.isometryEquivBaseChangeDet (L := L) (a ⊗ₜ exteriorPower.ιMulti (𝓞 K) Ē.rank x) =
       a • exteriorPower.ιMulti (𝓞 L) (Ē.baseChange (L := L)).rank
         (fun i ↦ (1 : 𝓞 L) ⊗ₜ x (Fin.cast (rank_baseChange Ē) i)) := by
-  -- Read the determinant metrics as exterior powers before applying the wedge formulas.
-  change ((Ē.metric.isometryEquivBaseChangeExteriorPower (L := L) Ē.rank).trans
-    ((Ē.metric.baseChange (L := L)).isometryEquivExteriorPowerOfEq
-      (rank_baseChange (L := L) Ē).symm)) (a ⊗ₜ exteriorPower.ιMulti (𝓞 K) Ē.rank x) = _
-  simp only [HermitianMetric.IsometryEquiv.trans_apply,
-    HermitianMetric.isometryEquivBaseChangeExteriorPower_tmul_ιMulti, map_smul,
-    HermitianMetric.isometryEquivExteriorPowerOfEq_apply_ιMulti]
-  -- Evaluate the composition of the wedge factors with the index cast.
-  rfl
+  refine (congrArg (fun e : (𝓞 L ⊗[𝓞 K] (⋀[𝓞 K]^Ē.rank Ē)) ≃ₗ[𝓞 L]
+    ⋀[𝓞 L]^(Ē.baseChange (L := L)).rank (𝓞 L ⊗[𝓞 K] Ē) ↦
+      e (a ⊗ₜ exteriorPower.ιMulti (𝓞 K) Ē.rank x))
+    (toLinearEquiv_isometryEquivBaseChangeDet (L := L) Ē)).trans ?_
+  simp only [LinearEquiv.trans_apply, TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti,
+    map_smul]
+  exact congrArg (a • ·) (exteriorPower.ofEq_ιMulti (rank_baseChange (L := L) Ē).symm
+    (fun i ↦ (1 : 𝓞 L) ⊗ₜ x i))
+
+/-- The inverse determinant comparison collects the scalars of a wedge of pure tensors
+and transports its factors along `rank_baseChange`. -/
+@[simp]
+theorem isometryEquivBaseChangeDet_symm_ιMulti_tmul {L : Type*} [Field L] [Algebra K L]
+    (Ē : HermitianBundle.{u, v} K)
+    (a : Fin (Ē.baseChange (L := L)).rank → 𝓞 L)
+    (x : Fin (Ē.baseChange (L := L)).rank → Ē) :
+    (Ē.isometryEquivBaseChangeDet (L := L)).symm
+        (exteriorPower.ιMulti (𝓞 L) (Ē.baseChange (L := L)).rank (fun i ↦ a i ⊗ₜ x i)) =
+      ((∏ i, a i) ⊗ₜ exteriorPower.ιMulti (𝓞 K) Ē.rank
+        (x ∘ Fin.cast (rank_baseChange (L := L) Ē).symm) :
+          𝓞 L ⊗[𝓞 K] (⋀[𝓞 K]^Ē.rank Ē)) := by
+  rw [← HermitianMetric.IsometryEquiv.coe_toLinearEquiv,
+    HermitianMetric.IsometryEquiv.toLinearEquiv_symm]
+  refine (congrArg (fun e : (𝓞 L ⊗[𝓞 K] (⋀[𝓞 K]^Ē.rank Ē)) ≃ₗ[𝓞 L]
+    ⋀[𝓞 L]^(Ē.baseChange (L := L)).rank (𝓞 L ⊗[𝓞 K] Ē) ↦
+      e.symm (exteriorPower.ιMulti (𝓞 L) (Ē.baseChange (L := L)).rank (fun i ↦ a i ⊗ₜ x i)))
+    (toLinearEquiv_isometryEquivBaseChangeDet (L := L) Ē)).trans ?_
+  rw [LinearEquiv.trans_symm, LinearEquiv.trans_apply, LinearEquiv.symm_symm]
+  rw [LinearEquiv.ofEq_symm, exteriorPower.ofEq_ιMulti (rank_baseChange (L := L) Ē)]
+  simp only [Function.comp_def]
+  rw [TauCeti.exteriorPower.equivBaseChange_ιMulti_tmul]
+  have hprod : (∏ i, a (Fin.cast (rank_baseChange (L := L) Ē).symm i)) = ∏ i, a i :=
+    (finCongr (rank_baseChange (L := L) Ē).symm).prod_comp a
+  rw [hprod]
 
 end HermitianBundle
 
