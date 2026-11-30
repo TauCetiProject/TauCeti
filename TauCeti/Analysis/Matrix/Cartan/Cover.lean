@@ -143,7 +143,7 @@ theorem coe_coverCartanHomeomorph_symm_apply_fst (g : G) :
 automorphism `k * exp~ X ↦ k * (exp~ X)⁻¹`, lifting `g ↦ (gᴴ)⁻¹` and fixing `π⁻¹(U(n))`
 pointwise. -/
 def coverCartanInvolution : G ≃* G :=
-  haveI := hcov.discreteTopology_ker
+  haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   TauCeti.cartanLiftInvolution π (unitaryCartanHomeomorph n 𝕜) (coverExp hcov)
     unitaryCartanHomeomorph_apply_eq_mul (map_coverExp hcov) hcov.continuous
     (continuous_coverExp hcov) (coverExp_zero hcov) (TauCeti.starInv (GL n 𝕜)).toMonoidHom
@@ -154,52 +154,52 @@ def coverCartanInvolution : G ≃* G :=
 theorem coverCartanInvolution_mul_coverExp (k : (unitarySubgroup (GL n 𝕜)).comap π)
     (X : selfAdjoint (Matrix n n 𝕜)) :
     coverCartanInvolution hcov (k * coverExp hcov X) = k * (coverExp hcov X)⁻¹ :=
-  haveI := hcov.discreteTopology_ker
+  haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   TauCeti.cartanLiftInvolution_mul_cartanLift _ _ _ _ _ _ _ k X
 
 /-- The lifted Cartan involution sends `exp~ X` to `(exp~ X)⁻¹`. -/
 @[simp]
 theorem coverCartanInvolution_coverExp (X : selfAdjoint (Matrix n n 𝕜)) :
     coverCartanInvolution hcov (coverExp hcov X) = (coverExp hcov X)⁻¹ :=
-  haveI := hcov.discreteTopology_ker
+  haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   TauCeti.cartanLiftInvolution_cartanLift _ _ _ _ _ _ _ X
 
 /-- The lifted Cartan involution is its own inverse. -/
 @[simp]
 theorem coverCartanInvolution_symm :
     (coverCartanInvolution hcov).symm = coverCartanInvolution hcov :=
-  haveI := hcov.discreteTopology_ker
+  haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   TauCeti.cartanLiftInvolution_symm _ _ _ _ _ _ _
 
 /-- The lifted Cartan involution lifts `g ↦ (gᴴ)⁻¹`. -/
 @[simp]
 theorem map_coverCartanInvolution (g : G) :
     π (coverCartanInvolution hcov g) = (star (π g))⁻¹ :=
-  haveI := hcov.discreteTopology_ker
+  haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   (TauCeti.map_cartanLiftInvolution _ _ _ _ _ _ _ g).trans (TauCeti.starInv_apply _)
 
 /-- The lifted Cartan involution fixes `π⁻¹(U(n))` pointwise, including the kernel of `π`. -/
 theorem coverCartanInvolution_of_mem_comap {k : G} (hk : k ∈ (unitarySubgroup (GL n 𝕜)).comap π) :
     coverCartanInvolution hcov k = k :=
-  haveI := hcov.discreteTopology_ker
+  haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   TauCeti.cartanLiftInvolution_of_mem_comap _ _ _ _ _ _ _ hk
 
 /-- The lifted Cartan involution is continuous. -/
 theorem continuous_coverCartanInvolution : Continuous (coverCartanInvolution hcov) :=
-  haveI := hcov.discreteTopology_ker
+  haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   TauCeti.continuous_cartanLiftInvolution _ _ _ _ _ _ _
 
 /-- The lifted Cartan involution is involutive. -/
 @[simp]
 theorem coverCartanInvolution_coverCartanInvolution (g : G) :
     coverCartanInvolution hcov (coverCartanInvolution hcov g) = g :=
-  haveI := hcov.discreteTopology_ker
+  haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   TauCeti.cartanLiftInvolution_cartanLiftInvolution _ _ _ _ _ _ _ g
 
 /-- The fixed points of the lifted Cartan involution are exactly `π⁻¹(U(n))`. -/
 theorem coverCartanInvolution_eq_self_iff (g : G) :
     coverCartanInvolution hcov g = g ↔ g ∈ (unitarySubgroup (GL n 𝕜)).comap π :=
-  haveI := hcov.discreteTopology_ker
+  haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   TauCeti.cartanLiftInvolution_eq_self_iff _ _ _ _ _ _ _
     (fun h hh ↦ (TauCeti.mem_unitarySubgroup_iff_starInv_eq h).2 hh) g
 
@@ -210,7 +210,7 @@ theorem eq_coverCartanInvolution {θ : G →* G} (hθc : Continuous θ)
     (hθπ : ∀ g, π (θ g) = (star (π g))⁻¹)
     (hθK : ∀ k ∈ (unitarySubgroup (GL n 𝕜)).comap π, θ k = k) :
     θ = (coverCartanInvolution hcov).toMonoidHom :=
-  haveI := hcov.discreteTopology_ker
+  haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   TauCeti.eq_cartanLiftInvolution _ _ _ _ _ _ _ hθc
     (fun g ↦ (hθπ g).trans (TauCeti.starInv_apply _).symm) hθK
 

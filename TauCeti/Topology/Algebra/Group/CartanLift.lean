@@ -132,7 +132,7 @@ private theorem cartanLiftInvolutionFun_mul_of_mem_comap {k : G} (hk : k ∈ K.c
 
 omit hε in
 /-- A homomorphism `θ_H` of `H` with `θ_H (k * e X) = k * (e X)⁻¹` is involutive. -/
-theorem map_map_of_cartanLift (θ : H →* H)
+theorem map_map_of_map_mul_eq_mul_inv (θ : H →* H)
     (hθ : ∀ (k : K) (X : P), θ (k * Ψ (1, X)) = k * (Ψ (1, X))⁻¹) (h : H) : θ (θ h) = h := by
   have he (X : P) : θ (Ψ (1, X)) = (Ψ (1, X))⁻¹ := by simpa using hθ 1 X
   obtain ⟨⟨k, X⟩, rfl⟩ := Ψ.surjective h
@@ -262,7 +262,7 @@ private theorem cartanLiftInvolutionFun_cartanLiftInvolutionFun (g : G) :
   refine congrFun (eq_of_map_eq_of_forall_mem_comap hΨ hε hπ hεc (b := id) (hc.comp hc)
     continuous_id (fun g ↦ ?_) (fun k hk ↦ ?_)) g
   · rw [Function.comp_apply, map_cartanLiftInvolutionFun hΨ hε θ hθ,
-      map_cartanLiftInvolutionFun hΨ hε θ hθ, map_map_of_cartanLift hΨ θ hθ, id]
+      map_cartanLiftInvolutionFun hΨ hε θ hθ, map_map_of_map_mul_eq_mul_inv hΨ θ hθ, id]
   · rw [Function.comp_apply, cartanLiftInvolutionFun_of_mem_comap hΨ hε hx₀ hk,
       cartanLiftInvolutionFun_of_mem_comap hΨ hε hx₀ hk, id]
 
