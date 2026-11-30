@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.ReflectionTail
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Reflection.Tail
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import Mathlib.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # The Dirac reflection limit
@@ -124,9 +125,8 @@ theorem tendstoUniformlyOn_diracScatteringRho (hq : MemLp q 2 (volume.restrict (
       (tendsto_id.const_mul_atTop (show 0 < 2 * η by positivity))
     simpa only [Function.comp_def, id_eq, neg_mul, zero_div, zero_mul] using
       (h.div_const (2 * Real.sqrt η)).mul_const (lpNorm q 2 (volume.restrict (Ici 0)))
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  filter_upwards [eventually_ge_atTop (0 : ℝ), hdecay.eventually_lt_const hε] with t ht hεt z hz
+  refine tendstoUniformlyOn_of_dist_le hdecay ?_
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht z hz
   have hz' : 0 < z.im := hη.trans_le hz
   have hnorm := lpNorm_mono_measure hq
     (Measure.restrict_mono (Ioi_subset_Ici_self.trans (Ici_subset_Ici.mpr ht)) le_rfl)
@@ -134,9 +134,9 @@ theorem tendstoUniformlyOn_diracScatteringRho (hq : MemLp q 2 (volume.restrict (
       Real.exp (-(2 * η) * t) / (2 * Real.sqrt η) := by
     gcongr
     linarith [show η ≤ z.im from hz]
-  rw [dist_eq_norm_sub]
-  exact (norm_diracScatteringRhoLimit_sub_le hq ht hz').trans_lt <|
-    (mul_le_mul hrate hnorm (lpNorm_nonneg ..) (by positivity)).trans_lt hεt
+  rw [dist_comm, dist_eq_norm_sub]
+  exact (norm_diracScatteringRhoLimit_sub_le hq ht hz').trans
+    (mul_le_mul hrate hnorm lpNorm_nonneg (by positivity))
 
 /-- Time truncations of the reflection coefficient converge locally uniformly in the upper
 half-plane. -/
