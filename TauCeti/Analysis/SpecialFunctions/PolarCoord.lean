@@ -73,9 +73,9 @@ theorem lintegral_Ioo_cos_mul_sin_comp_two_mul (g : ℝ → ℝ≥0∞) :
     refine setLIntegral_congr_fun measurableSet_Ioo fun ψ _ ↦ ?_
     simp [F, mul_div_cancel_left₀ ψ two_ne_zero]
   have hRHS (β : ℝ) : F β = (2 : ℝ≥0∞)⁻¹ * (ENNReal.ofReal (Real.sin β) * g β) := by
-    have hsin : Real.sin β = 2 * Real.sin (β / 2) * Real.cos (β / 2) := by
-      simpa [mul_div_cancel₀] using Real.sin_two_mul (β / 2)
-    have h : Real.cos (β / 2) * Real.sin (β / 2) = 2⁻¹ * Real.sin β := by linarith
+    have h : Real.cos (β / 2) * Real.sin (β / 2) = 2⁻¹ * Real.sin β := by
+      conv_rhs => rw [← mul_div_cancel₀ β two_ne_zero, Real.sin_two_mul]
+      ring
     simp only [F, h, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2⁻¹),
       ENNReal.ofReal_inv_of_pos zero_lt_two, ENNReal.ofReal_ofNat, mul_assoc]
   rw [hLHS, hdil]

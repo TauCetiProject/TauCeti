@@ -535,10 +535,20 @@ theorem measurableSet_Ioo_smul_image_coe_sphere {E : Type*} [NormedAddCommGroup 
   · have hcone_eq :
         Ioo (0 : ℝ) r • ((↑) '' s : Set E) =
           (↑) '' (homeomorphUnitSphereProd E ⁻¹' (s ×ˢ Iio (⟨r, hr⟩ : Ioi (0 : ℝ)))) := by
-      rw [← image2_smul, image2_image_right, ← Homeomorph.image_symm, image_image,
-        ← image_subtype_val_Ioi_Iio (b := (⟨r, hr⟩ : Ioi (0 : ℝ))),
-        image2_image_left, image2_swap, ← image_prod]
-      rfl
+      ext x
+      constructor
+      · rintro ⟨t, ht, _, ⟨u, hu, rfl⟩, rfl⟩
+        have htu : t • (u : E) ≠ 0 :=
+          smul_ne_zero ht.1.ne' (ne_zero_of_mem_sphere (r := 1) one_ne_zero u)
+        refine ⟨⟨t • (u : E), htu⟩, ?_, rfl⟩
+        have hpair : (u, ⟨t, ht.1⟩) = homeomorphUnitSphereProd E ⟨t • (u : E), htu⟩ :=
+          (homeomorphUnitSphereProd E).symm_apply_eq.mp <| Subtype.ext <|
+            homeomorphUnitSphereProd_symm_apply_coe E (u, ⟨t, ht.1⟩)
+        simpa [← hpair] using ⟨hu, ht.2⟩
+      · rintro ⟨y, ⟨hy1, hy2⟩, rfl⟩
+        refine ⟨(homeomorphUnitSphereProd E y).2, ⟨(homeomorphUnitSphereProd E y).2.property, hy2⟩,
+          ((homeomorphUnitSphereProd E y).1 : E), ⟨(homeomorphUnitSphereProd E y).1, hy1, rfl⟩,
+          TauCeti.homeomorphUnitSphereProd_snd_smul_fst y⟩
     rw [hcone_eq]
     exact (MeasurableEmbedding.subtypeVal
       (measurableSet_singleton (0 : E)).compl).measurableSet_image.mpr

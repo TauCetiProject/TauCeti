@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.ConjugacyClasses
-import TauCeti.Algebra.Quaternion.ComplexMatrix
+import TauCeti.RepresentationTheory.SU2.Euler.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -71,7 +71,6 @@ public section
 noncomputable section
 
 open Matrix
-open scoped Quaternion
 
 namespace TauCeti
 
@@ -79,32 +78,15 @@ namespace SU2
 
 /-! ### Commutators of torus elements with real rotations -/
 
-/-- The real rotation matrix `!![cos φ, sin φ; -sin φ, cos φ]`, viewed as a complex matrix. -/
-private def rotationMatrix (φ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  !![(Real.cos φ : ℂ), Real.sin φ; -Real.sin φ, Real.cos φ]
-
-/-- The real rotation by `φ` is the matrix of the unit quaternion `cos φ + sin φ j`. -/
-private theorem rotationMatrix_mem (φ : ℝ) :
-    rotationMatrix φ ∈ specialUnitaryGroup (Fin 2) ℂ := by
-  have hq : (⟨Real.cos φ, 0, Real.sin φ, 0⟩ : ℍ[ℝ]) ∈ unitary ℍ[ℝ] := by
-    rw [Quaternion.mem_unitary_iff_normSq_eq_one, Quaternion.normSq_def']
-    linear_combination Real.cos_sq_add_sin_sq φ
-  convert Quaternion.mem_specialUnitaryGroup_toComplexMatrix hq using 1
-  rw [Quaternion.toComplexMatrix_apply, rotationMatrix]
-  simp
-
-/-- The real rotation `!![cos φ, sin φ; -sin φ, cos φ]` as an element of `SU(2)`. -/
-private def rotation (φ : ℝ) : SU2 := ⟨rotationMatrix φ, rotationMatrix_mem φ⟩
-
-/-- The commutator of the torus element `diag (e^{iθ}, e^{-iθ})` with the real rotation by `φ`
+/-- The commutator of the torus element `diag (e^{iθ}, e^{-iθ})` with `eulerMiddle (2 * φ)`
 has trace `2 - 4 sin² φ sin² θ`. -/
 private theorem trace_torusExp_mul_rotation_mul_inv_mul_inv (θ φ : ℝ) :
-    Matrix.trace ((torusExp θ * rotation φ * (torusExp θ)⁻¹ * (rotation φ)⁻¹ : SU2) :
-        Matrix (Fin 2) (Fin 2) ℂ) =
+    Matrix.trace ((torusExp θ * eulerMiddle (2 * φ) * (torusExp θ)⁻¹ *
+        (eulerMiddle (2 * φ))⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
       ((2 - 4 * Real.sin φ ^ 2 * Real.sin θ ^ 2 : ℝ) : ℂ) := by
   rw [← torusExp_neg, ← Matrix.star_eq_inv]
-  simp only [Submonoid.coe_mul, Matrix.specialUnitaryGroup.coe_star, coe_torusExp, rotation,
-    rotationMatrix, Matrix.trace_fin_two]
+  simp only [Submonoid.coe_mul, Matrix.specialUnitaryGroup.coe_star, coe_torusExp, coe_eulerMiddle,
+    mul_div_cancel_left₀ φ two_ne_zero, Matrix.trace_fin_two]
   simp only [Complex.ofReal_neg, neg_mul, neg_neg, star_eq_conjTranspose, Fin.isValue,
     Matrix.mul_apply, of_apply, cons_val', cons_val_fin_one, Fin.sum_univ_two, diagonal_apply_eq,
     cons_val_zero, ne_eq, zero_ne_one, not_false_eq_true, diagonal_apply_ne, cons_val_one, zero_mul,
@@ -140,15 +122,16 @@ private theorem torusExp_mem_of_abs_le {N : Subgroup SU2} [N.Normal] {θ ψ : �
   obtain ⟨hs₁, hs₂⟩ := abs_le.mp hs
   have hφ := Real.sin_arcsin hs₁ hs₂
   set φ := Real.arcsin (Real.sin (ψ / 2) / Real.sin θ)
-  -- The commutator of `diag (e^{iθ}, e^{-iθ})` with the rotation by `φ` lies in `N`.
-  have hmem : torusExp θ * rotation φ * (torusExp θ)⁻¹ * (rotation φ)⁻¹ ∈ N := by
+  -- The commutator of `diag (e^{iθ}, e^{-iθ})` with `eulerMiddle (2 * φ)` lies in `N`.
+  have hmem : torusExp θ * eulerMiddle (2 * φ) * (torusExp θ)⁻¹ * (eulerMiddle (2 * φ))⁻¹ ∈ N := by
     rw [mul_assoc, mul_assoc]
     refine N.mul_mem hθ ?_
     rw [← mul_assoc]
     exact ‹N.Normal›.conj_mem _ (N.inv_mem hθ) _
   -- Its trace `2 - 4 sin² φ sin² θ = 2 - 4 sin² (ψ / 2)` is `2 cos ψ`, the trace of the target.
-  have htr : Matrix.trace ((torusExp θ * rotation φ * (torusExp θ)⁻¹ * (rotation φ)⁻¹ : SU2) :
-      Matrix (Fin 2) (Fin 2) ℂ) = Matrix.trace ((torusExp ψ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) := by
+  have htr : Matrix.trace ((torusExp θ * eulerMiddle (2 * φ) * (torusExp θ)⁻¹ *
+        (eulerMiddle (2 * φ))⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
+      Matrix.trace ((torusExp ψ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) := by
     have hcos : Real.cos ψ = 1 - 2 * Real.sin (ψ / 2) ^ 2 := by
       rw [← Real.cos_two_mul_eq_one_sub, mul_div_cancel₀ ψ two_ne_zero]
     have key : 2 - 4 * (Real.sin (ψ / 2) / Real.sin θ) ^ 2 * Real.sin θ ^ 2 = 2 * Real.cos ψ := by

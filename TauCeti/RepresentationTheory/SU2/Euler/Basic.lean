@@ -362,7 +362,7 @@ theorem coe_toSO3_eulerMiddle (β : ℝ) :
     rw [TauCeti.cos_half_sq, TauCeti.sin_half_sq]
     ring
   have hsin : 2 * Real.sin (β / 2) * Real.cos (β / 2) = Real.sin β := by
-    simpa [mul_div_cancel₀] using (Real.sin_two_mul (β / 2)).symm
+    rw [← Real.sin_two_mul, mul_div_cancel₀ _ two_ne_zero]
   have hmat : rotationY (-β) =
       !![Real.cos (β / 2) ^ 2 - Real.sin (β / 2) ^ 2, 0,
           -(2 * Real.sin (β / 2) * Real.cos (β / 2));

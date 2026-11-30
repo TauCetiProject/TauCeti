@@ -103,6 +103,15 @@ private theorem measurable_ennreal_ofReal_sin_snd_fst :
     Measurable fun p : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sin p.2.1) := by
   fun_prop
 
+private theorem setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral
+    {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b) (hf : IntervalIntegrable f volume a b)
+    (hf_nonneg : ∀ x ∈ Ioo a b, 0 ≤ f x) :
+    ∫⁻ x in Ioo a b, ENNReal.ofReal (f x) = ENNReal.ofReal (∫ x in a..b, f x) := by
+  rw [← ofReal_integral_eq_lintegral_ofReal
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).mp hf)
+    (ae_restrict_of_forall_mem measurableSet_Ioo hf_nonneg),
+    setIntegral_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le hab]
+
 /-- The integral of `sin β` over `eulerBox` equals `16π²`. -/
 private theorem setLIntegral_sin_eulerBox :
     ∫⁻ p in eulerBox, ENNReal.ofReal (Real.sin p.2.1) = ENNReal.ofReal (16 * Real.pi ^ 2) := by
@@ -121,14 +130,10 @@ private theorem setLIntegral_sin_eulerBox :
   simp_rw [hgamma]
   rw [lintegral_mul_const _ (by fun_prop)]
   have hsin : ∫⁻ β in Ioo 0 Real.pi, ENNReal.ofReal (Real.sin β) = ENNReal.ofReal 2 := by
-    rw [← ofReal_integral_eq_lintegral_ofReal]
-    · rw [setIntegral_congr_set Ioo_ae_eq_Ioc,
-        ← intervalIntegral.integral_of_le Real.pi_pos.le, integral_sin]
-      norm_num
-    · exact (intervalIntegrable_iff_integrableOn_Ioo_of_le Real.pi_pos.le).mp
-        (Real.continuous_sin.intervalIntegrable 0 Real.pi)
-    · exact ae_restrict_of_forall_mem measurableSet_Ioo fun β hβ ↦
-        (Real.sin_pos_of_pos_of_lt_pi hβ.1 hβ.2).le
+    rw [setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral Real.pi_pos.le
+      (Real.continuous_sin.intervalIntegrable 0 Real.pi)
+      fun β hβ ↦ (Real.sin_pos_of_pos_of_lt_pi hβ.1 hβ.2).le, integral_sin]
+    norm_num
   rw [hsin, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   ring
@@ -514,13 +519,11 @@ private theorem lintegral_Ioi_rpow_three_indicator_Ioo :
     by_cases hr : r ∈ Ioo (0 : ℝ) 1 <;> simp [hr]
   simp_rw [h_ind]
   have hinter : Ioo (0 : ℝ) 1 ∩ Ioi (0 : ℝ) = Ioo 0 1 := inter_eq_left.mpr fun _ h ↦ h.1
-  rw [setLIntegral_indicator measurableSet_Ioo, hinter, ← ofReal_integral_eq_lintegral_ofReal]
-  · rw [setIntegral_congr_set Ioo_ae_eq_Ioc,
-      ← intervalIntegral.integral_of_le zero_le_one, integral_pow]
-    norm_num
-  · exact (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).mp
-      ((continuous_pow 3).intervalIntegrable 0 1)
-  · exact ae_restrict_of_forall_mem measurableSet_Ioo fun r hr ↦ pow_nonneg hr.1.le 3
+  rw [setLIntegral_indicator measurableSet_Ioo, hinter,
+    setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral zero_le_one
+      ((continuous_pow 3).intervalIntegrable 0 1) fun r hr ↦ pow_nonneg hr.1.le 3,
+    integral_pow]
+  norm_num
 
 private theorem lintegral_Ioi_prod_Ioo_rpow_three (f : ℝ → ℝ≥0∞) (hf : Measurable f) :
     (4 : ℝ≥0∞) * ∫⁻ u in Ioi (0 : ℝ) ×ˢ Ioo 0 (Real.pi / 2),
