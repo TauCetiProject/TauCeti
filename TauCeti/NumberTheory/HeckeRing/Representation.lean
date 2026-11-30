@@ -58,6 +58,9 @@ the function itself and the sum acts on invariants rather than descending to coi
 * `HeckeCoset.heckeSum_comp_of_mem`: the Hecke sum of a `Γ₁`-invariant map is `Γ₂`-invariant.
 * `HeckeCoset.heckeSum_comp_of_mem_normalizer`: an element normalizing both flanks and fixing
   the double coset intertwines the Hecke sum with its induced target action.
+* `HeckeCoset.heckeSum_eq_comp_of_mem_normalizer` and `HeckeCoset.heckeSum_mk_eq_comp_of_normal`:
+  when the double coset `Γ g Γ` is the single right coset `Γ g` (for `g` normalizing `Γ`, for
+  instance `Γ` normal), the Hecke sum of a `Γ`-invariant map is `q ∘ ρ(g)`.
 
 ## References
 
@@ -211,6 +214,39 @@ theorem heckeSum_comp_of_mem_normalizer {g : G} (hg : g ∈ Δ')
   congr 3
   apply Subtype.ext
   simp [mul_assoc]
+
+end HeckeCoset
+
+namespace HeckeCoset
+
+variable {G : Type*} [Group G] {Δ Δ' : Submonoid G} {Γ : Subgroup G}
+  {R S V W : Type*} [Semiring R] [Semiring S] [AddCommMonoid V] [Module R V]
+  [AddCommMonoid W] [Module S W] {σ : R →+* S}
+  (ρ : Representation R Δ' V) (hΓ : Γ.toSubmonoid ≤ Δ') {q : V →ₛₗ[σ] W}
+
+/-- **At a normalizing element the Hecke sum is a single term.** If `g ∈ Δ'` lies in the double
+coset `Γ D.out Γ` and normalizes `Γ`, the double coset is the single right coset `Γ g`, so for a
+`Γ`-invariant `q` the Hecke sum is `q ∘ ρ(g)`. -/
+theorem heckeSum_eq_comp_of_mem_normalizer (D : HeckeCoset Δ Γ Γ) (hD : (D.out : G) ∈ Δ')
+    [Finite (DecompQuotient Γ Γ (D.out : G)⁻¹)]
+    (hq : ∀ γ (hγ : γ ∈ Γ), q ∘ₛₗ ρ ⟨γ, hΓ hγ⟩ = q) {g : G} (hg : g ∈ Δ')
+    (hgD : g ∈ doubleCoset (D.out : G) Γ Γ) (hgN : g ∈ Subgroup.normalizer (Γ : Set G)) :
+    heckeSum D ρ hD hΓ q = q ∘ₛₗ ρ ⟨g, hg⟩ := by
+  have hcover : doubleCoset (D.out : G) Γ Γ = ⋃ _ : Unit, MulOpposite.op g • (Γ : Set G) := by
+    rw [Set.iUnion_const, ← doubleCoset_eq_rightCoset_of_mem_normalizer hgN,
+      doubleCoset_eq_of_mem hgD]
+  rw [heckeSum_eq_sum_of_rightCosets D ρ hD hΓ hΓ hq (fun _ : Unit ↦ g) (fun _ ↦ hg) hcover
+    (Function.injective_of_subsingleton _), Fintype.sum_unique]
+
+/-- **For a normal subgroup the Hecke sum of `Γ g Γ = Γ g` is `q ∘ ρ(g)`.** For `Γ` normal and
+`q` a `Γ`-invariant map, the Hecke sum over the double coset of `g` is `q ∘ ρ(g)`, whichever
+representative the double coset has chosen. -/
+theorem heckeSum_mk_eq_comp_of_normal [Γ.Normal] (g : Δ) (hg : (g : G) ∈ Δ')
+    (hD : ((mk Γ Γ g).out : G) ∈ Δ') [Finite (DecompQuotient Γ Γ ((mk Γ Γ g).out : G)⁻¹)]
+    (hq : ∀ γ (hγ : γ ∈ Γ), q ∘ₛₗ ρ ⟨γ, hΓ hγ⟩ = q) :
+    heckeSum (mk Γ Γ g) ρ hD hΓ q = q ∘ₛₗ ρ ⟨g, hg⟩ :=
+  heckeSum_eq_comp_of_mem_normalizer ρ hΓ _ hD hq hg (rep_def (mk Γ Γ g) ▸ mem_doubleCoset_rep_mk g)
+    (by rw [Subgroup.normalizer_eq_top]; exact Subgroup.mem_top _)
 
 end HeckeCoset
 
