@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import TauCeti.Analysis.Matrix.Trace.Normalized
+public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.Polynomial.Eval.Defs
 import TauCeti.Algebra.Lie.Orthogonal.Basic
-import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
 import TauCeti.Data.Matrix.Block
 
@@ -25,8 +23,8 @@ The two diagonal blocks of the resolvent of an off-diagonal matrix have the same
 the two index sets agree. We use the totalized matrix inverse, which is zero at a singular
 shift, including at height zero for a singular dilation. On the imaginary axis the trace
 of a Hermitian off-diagonal resolvent is purely imaginary. Conjugation by the diagonal sign
-matrix relates opposite shifts. The square and operator norm of the dilation of a scalar
-matrix give the coefficients and bounds for the scalar-shift resolvent equation.
+matrix relates opposite shifts. The square of the dilation of a scalar matrix gives the
+coefficient in the scalar-shift resolvent equation.
 -/
 
 public section
@@ -134,10 +132,10 @@ open Complex in
 /-- The normalized trace of a Hermitian dilation resolvent is purely imaginary at an
 imaginary shift, including singular shifts where the totalized inverse is zero. -/
 @[simp↓]
-theorem re_normalizedTraceCLM_inv_fromBlocks_zero_conjTranspose_sub_smul_one
+theorem re_normalizedResolventTrace_fromBlocks_zero_conjTranspose
     (A : Matrix n m ℂ) (η : ℝ) :
-    (normalizedTraceCLM (fromBlocks 0 Aᴴ A 0 - ((η : ℂ) * I) • 1)⁻¹).re = 0 := by
-  simp [normalizedTraceCLM_apply, Complex.mul_re]
+    ((fromBlocks 0 Aᴴ A 0).normalizedResolventTrace ((η : ℂ) * I)).re = 0 := by
+  simp [normalizedResolventTrace_eq_normalizedTraceCLM, normalizedTraceCLM_apply, Complex.mul_re]
 
 section Scalar
 
@@ -153,37 +151,19 @@ theorem fromBlocks_zero_conjTranspose_smul_one_mul_self (n : Type*) [Fintype n] 
   intro D H
   have hD : Dᴴ = star z • 1 := by simp [D, conjTranspose_smul]
   dsimp only [H]
-  rw [fromBlocks_multiply, hD]
-  simp only [D, Matrix.zero_mul, Matrix.mul_zero, zero_add, add_zero, smul_mul_smul_comm,
-    Matrix.mul_one, RCLike.star_def, RCLike.mul_conj, RCLike.conj_mul, ← RCLike.ofReal_pow]
+  rw [fromBlocks_zero_conjTranspose_mul_self, hD]
+  simp only [D, smul_mul_smul_comm, Matrix.mul_one, RCLike.star_def, RCLike.mul_conj,
+    RCLike.conj_mul, ← RCLike.ofReal_pow]
   rw [← fromBlocks_one, fromBlocks_smul, smul_zero]
-
-open scoped Matrix.Norms.L2Operator in
-/-- The Euclidean operator norm of the Hermitian dilation of `z • 1` is at most `‖z‖`,
-including when the index type is empty. -/
-theorem l2_opNorm_fromBlocks_zero_conjTranspose_smul_one_le
-    (n : Type*) [Fintype n] [DecidableEq n] (z : K) :
-    let D : Matrix n n K := z • 1
-    ‖fromBlocks 0 Dᴴ D 0‖ ≤ ‖z‖ := by
-  intro D
-  let H := fromBlocks 0 Dᴴ D 0
-  have hH : H.IsHermitian := isHermitian_fromBlocks_zero_conjTranspose D
-  have h := hH.isSelfAdjoint.norm_mul_self
-  rw [fromBlocks_zero_conjTranspose_smul_one_mul_self n z, norm_smul, RCLike.norm_ofReal,
-    abs_of_nonneg (sq_nonneg _)] at h
-  have hsq : ‖H‖ ^ 2 ≤ ‖z‖ ^ 2 := h.symm.le.trans <|
-    mul_le_of_le_one_right (sq_nonneg _) l2_opNorm_one_le
-  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
 
 /-- For a resolvent of an off-diagonal matrix with square blocks, the normalized trace
 of the full matrix equals the normalized trace of its upper-left block. -/
-theorem normalizedTraceCLM_inv_fromBlocks_zero_sub_smul_one_eq (A B : Matrix n n K) (w : K) :
-    let R := (fromBlocks 0 A B 0 - w • 1)⁻¹
-    normalizedTraceCLM R = normalizedTraceCLM R.toBlocks₁₁ := by
-  intro R
-  have htrace : R.trace = 2 * R.toBlocks₁₁.trace :=
-    trace_inv_fromBlocks_zero_sub_smul_one_eq_two_mul A B w
-  rw [normalizedTraceCLM_apply, normalizedTraceCLM_apply, htrace, Fintype.card_sum,
+theorem normalizedResolventTrace_fromBlocks_zero_eq_normalizedTraceCLM_toBlocks₁₁
+    (A B : Matrix n n K) (w : K) :
+    (fromBlocks 0 A B 0).normalizedResolventTrace w =
+      normalizedTraceCLM ((fromBlocks 0 A B 0 - w • 1)⁻¹.toBlocks₁₁) := by
+  rw [normalizedResolventTrace_def, normalizedTraceCLM_apply,
+    trace_inv_fromBlocks_zero_sub_smul_one_eq_two_mul A B w, Fintype.card_sum,
     Nat.cast_add, ← two_mul]
   by_cases hn : (Fintype.card n : K) = 0
   · simp [hn]
@@ -192,7 +172,8 @@ theorem normalizedTraceCLM_inv_fromBlocks_zero_sub_smul_one_eq (A B : Matrix n n
 /-- In positive dimension, the matrix equation `(H - c • 1) * M = 1 + E` for the dilation
 `H` of a scalar matrix yields a scalar equation for the normalized trace of `M` with
 error `normalizedTraceCLM ((H + c • 1) * E)`. -/
-theorem normalizedTraceCLM_fromBlocks_zero_conjTranspose_smul_one_polynomial [Nonempty n] (z c : K)
+theorem mul_normalizedTraceCLM_sub_eq_of_fromBlocks_zero_conjTranspose_smul_one [Nonempty n]
+    (z c : K)
     (M E : Matrix (n ⊕ n) (n ⊕ n) K)
     (h : let D : Matrix n n K := z • 1
          (fromBlocks 0 Dᴴ D 0 - c • 1) * M = 1 + E) :

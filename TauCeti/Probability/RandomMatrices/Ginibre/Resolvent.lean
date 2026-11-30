@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
-public import TauCeti.Analysis.Matrix.Trace.Normalized
+public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 import TauCeti.Analysis.Matrix.Resolvent.Derivative
 import TauCeti.Analysis.Matrix.Resolvent.DilationTrace
 import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
@@ -448,12 +448,15 @@ theorem mul_integral_ginibreComplex_dilationResolvent_eq {n : ℕ}
   have hN : Integrable (fun G ↦ N G * R G) P :=
     ((integrable_const 1).sub (L.integrable_comp hint)).congr (.of_forall fun G ↦ (hnoise G).symm)
   have hC : Integrable C P := by
-    have ht : Integrable (fun G ↦ normalizedTraceCLM (R G) • R G) P :=
-      (continuous_ginibreDilation D a).integrable_normalizedTraceCLM_smul_inv_sub_smul_one
-        (isHermitian_ginibreDilation D a) hw
+    have ht : Integrable (fun G ↦ normalizedTraceCLM (R G) • R G) P := by
+      simpa only [normalizedResolventTrace_eq_normalizedTraceCLM] using
+        (continuous_ginibreDilation D a).integrable_normalizedResolventTrace_smul_inv_sub_smul_one
+          (isHermitian_ginibreDilation D a) hw
     refine (ht.fun_smul (n : ℂ)).congr (.of_forall fun G ↦ ?_)
-    have htrace : normalizedTraceCLM (R G) = normalizedTraceCLM (R G).toBlocks₁₁ :=
-      normalizedTraceCLM_inv_fromBlocks_zero_sub_smul_one_eq _ _ w
+    have htrace : normalizedTraceCLM (R G) = normalizedTraceCLM (R G).toBlocks₁₁ := by
+      simpa only [normalizedResolventTrace_eq_normalizedTraceCLM] using
+        normalizedResolventTrace_fromBlocks_zero_eq_normalizedTraceCLM_toBlocks₁₁
+          (D + a • G)ᴴ (D + a • G) w
     simp only [C, htrace, normalizedTraceCLM_apply, Fintype.card_fin, smul_smul]
     by_cases hn : n = 0
     · subst n
@@ -577,27 +580,28 @@ private theorem variance_im_normalizedDilationTrace_resolvent_le {n : ℕ}
 /-- The variance of the imaginary part of the normalized dilation resolvent trace under the
 complex Ginibre law is bounded by `a ^ 2 / |w.im| ^ 4` for arbitrary deterministic shift
 `D` and noise scale `a`. -/
-theorem variance_im_normalizedTrace_ginibreComplex_dilationResolvent_le {n : ℕ}
+theorem variance_im_normalizedResolventTrace_ginibreComplex_le {n : ℕ}
     (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) {w : ℂ} (hw : w.im ≠ 0) :
-    let R (G : Matrix (Fin n) (Fin n) ℂ) :=
-      (fromBlocks 0 (D + a • G)ᴴ (D + a • G) 0 - w • 1)⁻¹
-    variance (fun G ↦ (normalizedTraceCLM (R G)).im) (ginibreComplex n n) ≤
+    let H (G : Matrix (Fin n) (Fin n) ℂ) := fromBlocks 0 (D + a • G)ᴴ (D + a • G) 0
+    variance (fun G ↦ ((H G).normalizedResolventTrace w).im) (ginibreComplex n n) ≤
       a ^ 2 * |w.im|⁻¹ ^ 4 := by
+  simp only [normalizedResolventTrace_eq_normalizedTraceCLM]
   cases n with
   | zero =>
     simp only [normalizedTraceCLM_apply, Fintype.card_sum, Fintype.card_fin, add_zero,
       Nat.cast_zero, _root_.inv_zero, zero_mul, Complex.zero_im, ← Pi.zero_def, variance_zero]
     positivity
   | succ n =>
-    intro R
-    have hR_eq : R = ginibreResolvent D a w := by
-      funext G
-      simp only [R, ginibreResolvent]
+    have htrace (G : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
+        normalizedTraceCLM (fromBlocks 0 (D + a • G)ᴴ (D + a • G) 0 - w • 1)⁻¹ =
+          normalizedTraceCLM (ginibreResolvent D a w G) := by
+      simp only [ginibreResolvent]
     have hR := continuous_ginibreResolvent D a hw
     have hcont : Continuous fun G ↦ (normalizedTraceCLM (ginibreResolvent D a w G)).im :=
       continuous_im.comp (normalizedTraceCLM.continuous.comp hR)
     have hmap := measurePreserving_ginibreComplexOfCoordinates (n + 1) (n + 1)
-    rw [hR_eq, ← hmap.map_eq,
+    simp only [htrace]
+    rw [← hmap.map_eq,
       variance_map hcont.measurable.aemeasurable hmap.measurable.aemeasurable]
     simp only [Function.comp_def, resolvent_ginibreComplexOfCoordinates]
     refine (variance_im_normalizedDilationTrace_resolvent_le D _ hw).trans_eq ?_
@@ -605,34 +609,35 @@ theorem variance_im_normalizedTrace_ginibreComplex_dilationResolvent_le {n : ℕ
 
 /-- At height `η > 0`, the expected absolute deviation of the normalized dilation
 resolvent trace from its mean under the complex Ginibre law is at most `|a| / η ^ 2`. -/
-theorem integral_norm_centered_normalizedTrace_ginibreComplex_dilationResolvent_le {n : ℕ}
+theorem integral_norm_centered_normalizedResolventTrace_ginibreComplex_le {n : ℕ}
     (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) {η : ℝ} (hη : 0 < η) :
     let P := ginibreComplex n n
-    let R (G : Matrix (Fin n) (Fin n) ℂ) :=
-      (fromBlocks 0 (D + a • G)ᴴ (D + a • G) 0 - ((η : ℂ) * I) • 1)⁻¹
-    let t G := normalizedTraceCLM (R G)
+    let H (G : Matrix (Fin n) (Fin n) ℂ) := fromBlocks 0 (D + a • G)ᴴ (D + a • G) 0
+    let t G := (H G).normalizedResolventTrace ((η : ℂ) * I)
     let m := ∫ G, t G ∂P
     (∫ G, ‖t G - m‖ ∂P) ≤ |a| * η⁻¹ ^ 2 := by
-  intro P R t m
+  intro P H t m
   let f G := (t G).im
   have hw : ((η : ℂ) * I).im ≠ 0 := im_ofReal_mul_I_ne_zero hη.ne'
   have ht : Continuous t :=
-    normalizedTraceCLM.continuous.comp (continuous_ginibreResolvent D a hw)
+    (continuous_ginibreDilation D a).matrix_normalizedResolventTrace_of_isHermitian
+      (isHermitian_ginibreDilation D a) hw
   have hf : Continuous f := continuous_im.comp ht
-  have hb (G) : ‖t G‖ ≤ η⁻¹ :=
-    (norm_normalizedTraceCLM_apply_le (R G)).trans (norm_ginibreResolvent_le_of_pos D a hη G)
+  have hb (G) : ‖t G‖ ≤ η⁻¹ := by
+    dsimp only [t, H]
+    rw [normalizedResolventTrace_eq_normalizedTraceCLM]
+    exact (norm_normalizedTraceCLM_apply_le _).trans (norm_ginibreResolvent_le_of_pos D a hη G)
   have ht_int : Integrable t P :=
-    (continuous_ginibreDilation D a).integrable_normalizedTraceCLM_inv_sub_smul_one
+    (continuous_ginibreDilation D a).integrable_normalizedResolventTrace
       (isHermitian_ginibreDilation D a) hw
   have hm_re : m.re = 0 :=
-    re_integral_normalizedTraceCLM_inv_fromBlocks_zero_conjTranspose_sub_smul_one
-      (fun G ↦ D + a • G) η P
+    re_integral_normalizedResolventTrace_fromBlocks_zero_conjTranspose (fun G ↦ D + a • G) η P
   have hm_im : m.im = ∫ G, f G ∂P := by
     simpa only [imCLM_apply] using (imCLM.integral_comp_comm ht_int).symm
   have heq (G) : ‖t G - m‖ ^ 2 = (f G - ∫ Y, f Y ∂P) ^ 2 := by
     have hz : (t G - m).re = 0 := by
       rw [sub_re, hm_re, sub_zero]
-      exact re_normalizedTraceCLM_inv_fromBlocks_zero_conjTranspose_sub_smul_one (D + a • G) η
+      exact re_normalizedResolventTrace_fromBlocks_zero_conjTranspose (D + a • G) η
     rw [← Complex.abs_im_eq_norm.mpr hz, sq_abs, sub_im, hm_im]
   have hL : MemLp f 2 P := MemLp.of_bound hf.aestronglyMeasurable η⁻¹
     (.of_forall fun G ↦ (abs_im_le_norm _).trans (hb G))
@@ -643,8 +648,8 @@ theorem integral_norm_centered_normalizedTrace_ginibreComplex_dilationResolvent_
       rw [variance_eq_integral hf.measurable.aemeasurable]
       exact integral_congr_ae (.of_forall heq)
     rw [he]
-    simpa only [f, t, P, mul_I_im, ofReal_re, abs_of_pos hη] using
-      variance_im_normalizedTrace_ginibreComplex_dilationResolvent_le D a hw
+    simpa only [f, t, H, P, mul_I_im, ofReal_re, abs_of_pos hη] using
+      variance_im_normalizedResolventTrace_ginibreComplex_le D a hw
   calc
     _ ≤ √(∫ G, ‖t G - m‖ ^ 2 ∂P) := by
       have hh := hsq.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul (k := 1) (by simp [P])
@@ -657,19 +662,20 @@ theorem integral_norm_centered_normalizedTrace_ginibreComplex_dilationResolvent_
 /-- At height `η > 0`, the Euclidean operator norm of the expectation of the product of the
 centered normalized trace and the sample dilation resolvent is at most `|a| / η ^ 3` under the
 complex Ginibre law. -/
-theorem norm_integral_centered_normalizedTrace_smul_ginibreComplex_dilationResolvent_le {n : ℕ}
+theorem norm_integral_centered_normalizedResolventTrace_smul_ginibreComplex_dilationResolvent_le
+    {n : ℕ}
     (D : Matrix (Fin n) (Fin n) ℂ) (a : ℝ) {η : ℝ} (hη : 0 < η) :
     let P := ginibreComplex n n
-    let R (G : Matrix (Fin n) (Fin n) ℂ) :=
-      (fromBlocks 0 (D + a • G)ᴴ (D + a • G) 0 - ((η : ℂ) * I) • 1)⁻¹
-    let t G := normalizedTraceCLM (R G)
+    let H (G : Matrix (Fin n) (Fin n) ℂ) := fromBlocks 0 (D + a • G)ᴴ (D + a • G) 0
+    let R G := (H G - ((η : ℂ) * I) • 1)⁻¹
+    let t G := (H G).normalizedResolventTrace ((η : ℂ) * I)
     let m := ∫ G, t G ∂P
     ‖∫ G, (t G - m) • R G ∂P‖ ≤ |a| * η⁻¹ ^ 3 := by
-  intro P R t m
+  intro P H R t m
   have hw : ((η : ℂ) * I).im ≠ 0 := im_ofReal_mul_I_ne_zero hη.ne'
   have hb (G) : ‖R G‖ ≤ η⁻¹ := norm_ginibreResolvent_le_of_pos D a hη G
   have hti : Integrable t P :=
-    (continuous_ginibreDilation D a).integrable_normalizedTraceCLM_inv_sub_smul_one
+    (continuous_ginibreDilation D a).integrable_normalizedResolventTrace
       (isHermitian_ginibreDilation D a) hw
   calc
     _ ≤ ∫ G, η⁻¹ * ‖t G - m‖ ∂P := by
@@ -679,7 +685,7 @@ theorem norm_integral_centered_normalizedTrace_smul_ginibreComplex_dilationResol
       exact mul_le_mul_of_nonneg_left (hb G) (norm_nonneg _)
     _ ≤ η⁻¹ * (|a| * η⁻¹ ^ 2) := by
       rw [integral_const_mul]
-      have h := integral_norm_centered_normalizedTrace_ginibreComplex_dilationResolvent_le D a hη
+      have h := integral_norm_centered_normalizedResolventTrace_ginibreComplex_le D a hη
       exact mul_le_mul_of_nonneg_left h (by positivity)
     _ = _ := by ring
 
@@ -699,9 +705,10 @@ private theorem mul_integral_normalized_ginibreResolvent_eq {n : ℕ}
   let H := fromBlocks 0 Dᴴ D 0
   let a := (Real.sqrt ((n : ℝ) + 1))⁻¹
   have hint : Integrable R P := integrable_ginibreResolvent D a hw
-  have htR : Integrable (fun G ↦ t G • R G) P :=
-    (continuous_ginibreDilation D a).integrable_normalizedTraceCLM_smul_inv_sub_smul_one
-      (isHermitian_ginibreDilation D a) hw
+  have htR : Integrable (fun G ↦ t G • R G) P := by
+    simpa only [t, R, ginibreResolvent, normalizedResolventTrace_eq_normalizedTraceCLM] using
+      (continuous_ginibreDilation D a).integrable_normalizedResolventTrace_smul_inv_sub_smul_one
+        (isHermitian_ginibreDilation D a) hw
   have ha : (a : ℂ) ^ 2 = ((n + 1 : ℕ) : ℂ)⁻¹ := by
     have ha' : a ^ 2 = (((n + 1 : ℕ) : ℝ))⁻¹ := by
       simp only [a, inv_pow, Real.sq_sqrt (by positivity : 0 ≤ (n : ℝ) + 1), Nat.cast_succ]
@@ -710,7 +717,8 @@ private theorem mul_integral_normalized_ginibreResolvent_eq {n : ℕ}
   have htrace (G : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
       t G = ((n + 1 : ℕ) : ℂ)⁻¹ * (R G).toBlocks₁₁.trace := by
     dsimp only [t, R, ginibreResolvent]
-    rw [normalizedTraceCLM_inv_fromBlocks_zero_sub_smul_one_eq,
+    rw [← normalizedResolventTrace_eq_normalizedTraceCLM,
+      normalizedResolventTrace_fromBlocks_zero_eq_normalizedTraceCLM_toBlocks₁₁,
       normalizedTraceCLM_apply, Fintype.card_fin]
   have hmain : (H - w • 1) * (∫ G, R G ∂P) = 1 + ∫ G, t G • R G ∂P := by
     have h := mul_integral_ginibreComplex_dilationResolvent_eq D a hw
@@ -737,12 +745,13 @@ private theorem mean_normalizedDilationTrace_ginibreResolvent {n : ℕ}
     simpa only [probReal_univ, mul_one] using
       norm_integral_le_of_norm_le_const (μ := P) (f := t) (.of_forall fun G ↦
         (norm_normalizedTraceCLM_apply_le (R G)).trans (hRb G))
-  have hpos : 0 < m.im :=
-    (continuous_ginibreDilation D a).im_integral_normalizedTraceCLM_inv_sub_smul_one_pos (ρ := P)
-      (isHermitian_ginibreDilation D a) (z := w) (by simpa [w] using hη)
-  have hre : m.re = 0 :=
-    re_integral_normalizedTraceCLM_inv_fromBlocks_zero_conjTranspose_sub_smul_one
-      (fun G ↦ D + a • G) η P
+  have hpos : 0 < m.im := by
+    simpa only [m, R, ginibreResolvent, normalizedResolventTrace_eq_normalizedTraceCLM] using
+      (continuous_ginibreDilation D a).im_integral_normalizedResolventTrace_pos (ρ := P)
+        (isHermitian_ginibreDilation D a) (z := w) (by simpa [w] using hη)
+  have hre : m.re = 0 := by
+    simpa only [m, R, w, ginibreResolvent, normalizedResolventTrace_eq_normalizedTraceCLM] using
+      re_integral_normalizedResolventTrace_fromBlocks_zero_conjTranspose (fun G ↦ D + a • G) η P
   exact ⟨hre, hpos, hm⟩
 
 private theorem norm_mean_normalizedDilationTrace_polynomial_le (n : ℕ) (z : ℂ) {η : ℝ}
@@ -766,12 +775,16 @@ private theorem norm_mean_normalizedDilationTrace_polynomial_le (n : ℕ) (z : �
   have hm : ‖m‖ ≤ η⁻¹ := (mean_normalizedDilationTrace_ginibreResolvent D a hη).2.2
   have hM : normalizedTraceCLM M = m := (normalizedTraceCLM.integral_comp_comm hRi).symm
   have heq : (H - c • 1) * M = 1 + E := mul_integral_normalized_ginibreResolvent_eq D hw
-  have he := norm_integral_centered_normalizedTrace_smul_ginibreComplex_dilationResolvent_le D a hη
+  have he : ‖E‖ ≤ |a| * η⁻¹ ^ 3 := by
+    simpa only [E, t, m, R, w, P, ginibreResolvent,
+      normalizedResolventTrace_eq_normalizedTraceCLM] using
+      norm_integral_centered_normalizedResolventTrace_smul_ginibreComplex_dilationResolvent_le
+        D a hη
   have ha : |a| = a := abs_of_nonneg (by positivity)
   have hpoly : (((‖z‖ ^ 2 : ℝ) : ℂ) - c ^ 2) * normalizedTraceCLM M - c =
       normalizedTraceCLM ((H + c • 1) * E) := by
     simpa only [H, D, neg_smul, norm_neg, RCLike.ofReal_eq_complex_ofReal] using
-      normalizedTraceCLM_fromBlocks_zero_conjTranspose_smul_one_polynomial (-z) c M E
+      mul_normalizedTraceCLM_sub_eq_of_fromBlocks_zero_conjTranspose_smul_one (-z) c M E
         (by simpa only [neg_smul] using heq)
   rw [← hM, hpoly]
   refine (norm_normalizedTraceCLM_apply_le _).trans ((norm_mul_le _ _).trans ?_)
@@ -783,8 +796,9 @@ private theorem norm_mean_normalizedDilationTrace_polynomial_le (n : ℕ) (z : �
     simp [w, abs_of_pos hη]
   calc
     _ ≤ ‖z‖ + ‖c‖ := add_le_add (by
-      simpa only [H, D, neg_smul, norm_neg] using
-        l2_opNorm_fromBlocks_zero_conjTranspose_smul_one_le (Fin (n + 1)) (-z)) (by
+      dsimp only [H, D]
+      rw [l2_opNorm_fromBlocks_zero_conjTranspose, norm_neg, norm_smul]
+      exact mul_le_of_le_one_right (norm_nonneg _) l2_opNorm_one_le) (by
       rw [norm_smul]
       exact mul_le_of_le_one_right (norm_nonneg _) l2_opNorm_one_le)
     _ ≤ _ := by rw [add_assoc]; gcongr
@@ -794,15 +808,16 @@ trace at `iη` for `G / √(n+1) - z • 1`. Then `u` is positive and the residu
 `u * ((η + u)^2 + ‖z‖^2) = η + u` has an explicit bound of order `1 / √(n+1)` at fixed
 `η` and `z`. The motivation is the samplewise Stieltjes-transform interpretation for
 symmetrized singular values in Bordenave and Chafaï, §4.5. -/
-theorem abs_ginibreComplex_shifted_resolvent_cubic_sub_le (n : ℕ) (z : ℂ) {η : ℝ} (hη : 0 < η) :
+theorem ginibreComplex_normalizedResolventTrace_im_pos_and_le_and_abs_cubic_sub_le
+    (n : ℕ) (z : ℂ) {η : ℝ} (hη : 0 < η) :
     let X (G : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :=
       (Real.sqrt (n + 1))⁻¹ • G - z • 1
-    let R G := (fromBlocks 0 (X G)ᴴ (X G) 0 - ((η : ℂ) * I) • 1)⁻¹
-    let u := (∫ G, normalizedTraceCLM (R G) ∂ginibreComplex (n + 1) (n + 1)).im
+    let H G := fromBlocks 0 (X G)ᴴ (X G) 0
+    let u := (∫ G, (H G).normalizedResolventTrace ((η : ℂ) * I) ∂ginibreComplex (n + 1) (n + 1)).im
     0 < u ∧ u ≤ η⁻¹ ∧
       |u * ((η + u) ^ 2 + ‖z‖ ^ 2) - (η + u)| ≤
         (‖z‖ + η + η⁻¹) * (Real.sqrt (n + 1))⁻¹ * η⁻¹ ^ 3 := by
-  intro X R u
+  intro X H u
   let D : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ := -(z • 1)
   let a := (Real.sqrt ((n : ℝ) + 1))⁻¹
   let w := (η : ℂ) * I
@@ -829,11 +844,11 @@ theorem abs_ginibreComplex_shifted_resolvent_cubic_sub_le (n : ℕ) (z : ℂ) {�
       Complex.ofReal_add, Complex.ofReal_pow]
     ring
   rw [hpoly, norm_mul, norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs] at hbound
-  have htdef : ∀ G, t G = normalizedTraceCLM (R G) := by
+  have htdef : ∀ G, t G = (H G).normalizedResolventTrace w := by
     intro G
     have hshift : D + a • G = X G := by
       simp only [D, X, a, sub_eq_add_neg, add_comm]
-    simp only [t, ginibreResolvent, R, hshift, w]
+    simp only [t, ginibreResolvent, H, hshift, normalizedResolventTrace_eq_normalizedTraceCLM]
   have hu : u = m.im := by
     apply congrArg Complex.im
     exact integral_congr_ae (.of_forall fun G ↦ (htdef G).symm)
