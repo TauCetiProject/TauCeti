@@ -218,6 +218,16 @@ private def reductionCompletionIso :
     HasLimit.isoOfNatIso (reductionQuotientIso I) ≪≫
     (preservesLimitIso G D).symm ≪≫ (G).mapIso ((F).completionAlgebraIsoLimit (R := R)).symm
 
+-- Keep the projection at the diagram object so limit-preservation equations match directly.
+private theorem reductionCompletionIso_hom_projection (k : ℕᵒᵖ) :
+    (reductionCompletionIso I).hom ≫
+        (G).map ((F).completionAlgebraIsoLimit.hom ≫ limit.π D k) =
+      (reduction I A).limCone.π.app k ≫ (reductionQuotientIso I).hom.app k := by
+  simp only [reductionCompletionIso, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_symm,
+    Functor.map_comp, Category.assoc, ← Functor.mapIso_hom,
+    Iso.inv_hom_id_assoc, preservesLimitIso_inv_π, HasLimit.isoOfNatIso_hom_π,
+    limit.isoLimitCone_inv_π_assoc]
+
 /-- The completion of the extended ideal filtration agrees, as an `R`-module, with the
 module-adic completion. No commutativity of `A` is needed. -/
 def extendedIdealCompletionEquiv :
@@ -228,32 +238,28 @@ private theorem projection_extendedIdealCompletionEquiv (k : ℕ) (x : AdicCompl
     (F).projection k (extendedIdealCompletionEquiv I x) =
       reductionQuotientEquiv I k
         ((reduction I A).limπ k ((limReductionEquiv I A).symm x)) := by
-  let y := (limReductionEquiv I A).symm x
-  -- Pin the composite equivalence's underlying carrier before using categorical projections.
-  change (F).projection k ((reductionCompletionIso I).toLinearEquiv y) =
-    reductionQuotientEquiv I k ((reduction I A).limπ k y)
-  have h : (reductionCompletionIso I).hom ≫ (G).map (AlgCat.ofHom ((F).projectionₐ k)) =
-      (reduction I A).limCone.π.app (Opposite.op k) ≫
-        (reductionQuotientIso I).hom.app (Opposite.op k) := by
-    simp only [reductionCompletionIso, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
-      Category.assoc]
-    -- `erw` aligns the reducible `AlgCat.ofHom` and forgotten limit-object wrappers.
-    erw [← Functor.map_comp, AlgFiltration.completionAlgebraIsoLimit_inv_projection,
-      preservesLimitIso_inv_π, HasLimit.isoOfNatIso_hom_π, ← Category.assoc,
-      limit.isoLimitCone_inv_π]
-    -- The remaining component of `NatIso.ofComponents` is the corresponding module morphism.
-    rfl
-  have hy := congrArg (fun f : (reduction I A).limCone.pt ⟶ _ => f y) h
-  -- Evaluation crosses the reducible `ModuleCat.ofHom` and forgotten algebra-hom wrappers.
-  erw [ModuleCat.comp_apply (reductionCompletionIso I).hom,
-    ModuleCat.comp_apply ((reduction I A).limCone.π.app (Opposite.op k)),
-    AlgCat.forget₂_module_map, AlgCat.hom_ofHom, ModuleCat.ofHom_apply,
-    AlgHom.toLinearMap_apply, AlgFiltration.projectionₐ_apply] at hy
-  have hπ := LinearMap.congr_fun ((reduction I A).limCone_π_app k) y
-  -- `limCone_π_app` is an equation of linear maps; evaluation here uses module morphisms.
-  erw [hπ] at hy
-  -- The iso's linear equivalence and its morphism have the same underlying function.
-  erw [CategoryTheory.Iso.toLinearEquiv_apply (reductionCompletionIso I)]
+  -- Specify the quotient carrier once when passing from categorical arrows to linear maps.
+  have h :
+      ((F).projectionₐ k).toLinearMap.comp (reductionCompletionIso I).hom.hom =
+        (reductionQuotientEquiv I k).toLinearMap.comp ((reduction I A).limπ k) := by
+    have h := congrArg ModuleCat.Hom.hom
+      (reductionCompletionIso_hom_projection (A := A) I (Opposite.op k))
+    simp only [ModuleCat.hom_comp, AlgFiltration.completionAlgebraIsoLimit_hom_π,
+      reductionQuotientIso, NatIso.ofComponents_hom_app,
+      ModuleTower.limCone_π_app] at h
+    exact h
+  have he : extendedIdealCompletionEquiv I x =
+      (reductionCompletionIso I).hom ((limReductionEquiv I A).symm x) :=
+    (LinearEquiv.trans_apply (e₁₂ := (limReductionEquiv I A).symm)
+      (e₂₃ := (reductionCompletionIso I).toLinearEquiv) x).trans
+        (CategoryTheory.Iso.toLinearEquiv_apply (reductionCompletionIso I) _)
+  rw [he]
+  have hy : ((F).projectionₐ k).toLinearMap
+        ((reductionCompletionIso I).hom ((limReductionEquiv I A).symm x)) =
+      reductionQuotientEquiv I k
+        ((reduction I A).limπ k ((limReductionEquiv I A).symm x)) :=
+    LinearMap.congr_fun h ((limReductionEquiv I A).symm x)
+  simp only [AlgHom.toLinearMap_apply, AlgFiltration.projectionₐ_apply] at hy
   exact hy
 
 /-- After the canonical identification of quotient ideals, the completion comparison preserves
