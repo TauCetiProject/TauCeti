@@ -178,14 +178,16 @@ theorem mem_covectorChainGrading_piece_iff {p : ℚ} {c : P.CovectorChain} :
 theorem single_monomial_mem_covectorChainGrading_piece (C : P.CovectorCube) (j : ℕ)
     (a : ZMod 2) :
     Finsupp.single C (Polynomial.monomial j a) ∈
-      P.covectorChainGrading.piece (P.covectorGrading C j) :=
-  single_monomial_mem_monomialGradedPiece C j a
+      P.covectorChainGrading.piece (P.covectorGrading C j) := by
+  rw [covectorChainGrading, monomialGrading_piece]
+  exact single_monomial_mem_monomialGradedPiece C j a
 
 /-- Multiplication by `U` lowers the absolute grading by two. -/
 theorem X_smul_mem_covectorChainGrading_piece {p : ℚ} {c : P.CovectorChain}
     (hc : c ∈ P.covectorChainGrading.piece p) :
-    (Polynomial.X : PlumbingCoefficient) • c ∈ P.covectorChainGrading.piece (p - 2) :=
-  X_smul_mem_monomialGradedPiece P.covectorGrading_succ hc
+    (Polynomial.X : PlumbingCoefficient) • c ∈ P.covectorChainGrading.piece (p - 2) := by
+  rw [covectorChainGrading, monomialGrading_piece] at hc ⊢
+  exact X_smul_mem_monomialGradedPiece P.covectorGrading_succ hc
 
 variable {P}
 

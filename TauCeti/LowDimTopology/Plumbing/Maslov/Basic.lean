@@ -110,15 +110,18 @@ theorem mem_latticeChainMaslovGrading_piece_iff (P : PlumbingGraph V)
 theorem single_monomial_mem_latticeChainMaslovGrading_piece (P : PlumbingGraph V)
     (k : P.characteristicVectors) (C : PlumbingCube V) (j : ℕ) (a : ZMod 2) :
     Finsupp.single C (Polynomial.monomial j a) ∈
-      (P.latticeChainMaslovGrading k).piece (PlumbingCube.maslovDegree P k C j) :=
-  single_monomial_mem_monomialGradedPiece C j a
+      (P.latticeChainMaslovGrading k).piece (PlumbingCube.maslovDegree P k C j) := by
+  rw [latticeChainMaslovGrading, monomialGrading_piece]
+  exact single_monomial_mem_monomialGradedPiece C j a
 
 /-- Multiplication by `U` lowers relative Maslov degree by two. -/
 theorem X_smul_mem_latticeChainMaslovGrading_piece (P : PlumbingGraph V)
     (k : P.characteristicVectors) {p : ℤ} {c : PlumbingChain V}
     (hc : c ∈ (P.latticeChainMaslovGrading k).piece p) :
-    (Polynomial.X : PlumbingCoefficient) • c ∈ (P.latticeChainMaslovGrading k).piece (p - 2) :=
-  X_smul_mem_monomialGradedPiece (PlumbingCube.maslovDegree_succ P k) hc
+    (Polynomial.X : PlumbingCoefficient) • c ∈
+      (P.latticeChainMaslovGrading k).piece (p - 2) := by
+  rw [latticeChainMaslovGrading, monomialGrading_piece] at hc ⊢
+  exact X_smul_mem_monomialGradedPiece (PlumbingCube.maslovDegree_succ P k) hc
 
 /-- The differential of a single monomial is homogeneous of relative degree one less. -/
 theorem latticeDifferential_single_monomial_mem_maslov_piece (P : PlumbingGraph V)

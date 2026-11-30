@@ -50,13 +50,13 @@ variable (R : Type*) [CommSemiring R] {σ ι : Type*} (deg : σ → ℕ → ι)
 
 /-- The degree-`a` piece of the free `R[U]`-module on `σ` for a degree `deg x k` of each chain
 `U ^ k x`: the `R`-span of the chains `U ^ k x` with `deg x k = a`. -/
-@[expose] noncomputable def monomialGradedPiece (a : ι) : Submodule R (σ →₀ R[X]) :=
+noncomputable def monomialGradedPiece (a : ι) : Submodule R (σ →₀ R[X]) :=
   Submodule.span R
     (Finsupp.basis (fun _ : σ => basisMonomials R) '' {i | deg i.1 i.2 = a})
 
 /-- The grading of the free `R[U]`-module on `σ` in which `U ^ k x` has degree `deg x k`: the
 grading of its `R`-basis of the chains `U ^ k x` by these degrees. -/
-@[expose] noncomputable def monomialGrading [DecidableEq ι] : InternalGrading R (σ →₀ R[X]) ι where
+noncomputable def monomialGrading [DecidableEq ι] : InternalGrading R (σ →₀ R[X]) ι where
   piece := monomialGradedPiece R deg
   isInternal := (Finsupp.basis fun _ : σ => basisMonomials R)
     |>.isInternal_span_image_fiber fun i => deg i.1 i.2

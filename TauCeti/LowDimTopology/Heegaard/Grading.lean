@@ -547,6 +547,11 @@ noncomputable def infinityGradedPiece (q : ℚ) :
 
 variable {H gr}
 
+/-- The pieces of `CF⁻` are the monomial pieces for the degree `gr(x) - 2 k` of `U ^ k x`. -/
+theorem minusGradedPiece_eq_monomialGradedPiece :
+    H.minusGradedPiece gr = monomialGradedPiece (ZMod 2) fun x k => gr x - 2 * k :=
+  (rfl)
+
 /-- A chain of `CF⁻` lies in the piece of degree `k` of the grading coarsened along `f : ℚ → κ`
 exactly when each of its terms `U ^ j x` has `f (gr(x) - 2 j) = k`. -/
 @[simp]
@@ -557,7 +562,7 @@ theorem mem_coarsenGrading_minusGradedPiece_iff {κ : Type*} {f : ℚ → κ} {k
   have h := coarsenGrading_span_image_fiber (R := ZMod 2) f
     (Finsupp.basis fun _ : H.Generator => basisMonomials (ZMod 2))
     fun i : (Σ _ : H.Generator, ℕ) => gr i.1 - 2 * i.2
-  unfold minusGradedPiece monomialGradedPiece
+  rw [minusGradedPiece_eq_monomialGradedPiece, monomialGradedPiece_eq_span]
   simp only [h, Module.Basis.mem_span_image]
   simp [Set.subset_def, basisMonomials, Sigma.forall]
 
@@ -606,12 +611,7 @@ noncomputable def infinityGrading :
 
 @[simp]
 theorem minusGrading_piece : (H.minusGrading gr).piece = H.minusGradedPiece gr :=
-  (rfl)
-
-/-- The pieces of `CF⁻` are the monomial pieces for the degree `gr(x) - 2 k` of `U ^ k x`. -/
-theorem minusGradedPiece_eq_monomialGradedPiece :
-    H.minusGradedPiece gr = monomialGradedPiece (ZMod 2) fun x k => gr x - 2 * k :=
-  (rfl)
+  monomialGrading_piece
 
 @[simp]
 theorem infinityGrading_piece : (H.infinityGrading gr).piece = H.infinityGradedPiece gr :=
@@ -665,6 +665,7 @@ theorem isHomogeneous_mapRange_toLaurent :
       (Finsupp.mapRange.linearMap (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]))
       (H.minusGradedPiece gr) (H.infinityGradedPiece gr) 0 := by
   -- Check the degree on the basis `U ^ k x` of `CF⁻`, which spans its pieces.
+  rw [minusGradedPiece_eq_monomialGradedPiece, monomialGradedPiece_eq_span]
   refine LinearMap.isHomogeneous_span_iff.2 ?_
   rintro p _ ⟨⟨x, k⟩, hi, rfl⟩
   have hb : Finsupp.mapRange.linearMap (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])
@@ -911,6 +912,7 @@ theorem isHomogeneous_minusDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
       (coarsenGrading (H.minusGradedPiece gr) (QuotientAddGroup.mk' Λ))
       (QuotientAddGroup.mk' Λ (-1)) := by
   -- Check the degree on the basis `U ^ k x` of `CF⁻`, which spans its pieces.
+  nth_rw 1 [minusGradedPiece_eq_monomialGradedPiece, monomialGradedPiece_eq_span]
   refine LinearMap.isHomogeneous_coarsenGrading_span_iff.2 ?_
   rintro ⟨x, k⟩
   rw [mem_coarsenGrading_minusGradedPiece_iff]
