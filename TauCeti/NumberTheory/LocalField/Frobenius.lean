@@ -119,6 +119,17 @@ theorem frobeniusAlgEquiv_apply_of_pow_eq_one [IsUnramified K L] {n : ℕ}
   have h' := congrArg Subtype.val h
   rwa [AlgEquiv.coe_smul_integerRing, SubmonoidClass.coe_pow] at h'
 
+/-- Iterates of arithmetic Frobenius on a root of unity of order prime to the residue
+characteristic: `(Frob ^ m) x = x ^ q ^ m`. -/
+theorem frobeniusAlgEquiv_pow_apply_of_pow_eq_one [IsUnramified K L] {n : ℕ}
+    (hn : IsUnit (n : 𝒪[L])) {x : L} (hx : x ^ n = 1) (m : ℕ) :
+    (frobeniusAlgEquiv (K := K) (L := L) ^ m) x = x ^ Nat.card 𝓀[K] ^ m := by
+  have hcomm : Function.Commute (frobeniusAlgEquiv (K := K) (L := L)) (· ^ Nat.card 𝓀[K]) :=
+    fun y ↦ map_pow _ y _
+  rw [AlgEquiv.coe_pow,
+    hcomm.iterate_eq_of_map_eq m (frobeniusAlgEquiv_apply_of_pow_eq_one hn hx)]
+  exact congrFun (pow_iterate (Nat.card 𝓀[K]) m) x
+
 /-- **Arithmetic Frobenius on the roots of `X^{q^g} − X`.** In a finite unramified Galois extension
 `L / K`, if `x ^ (q ^ g) = x` for some `g ≠ 0`, then `Frob x = x ^ q`, where `q` is the cardinality
 of the residue field of `K`. -/
@@ -133,6 +144,16 @@ theorem frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self [IsUnramified K L] {g
   · simpa using (isUnit_natCast_natCard_pow_sub_one K hg).map (algebraMap 𝒪[K] 𝒪[L])
   · refine mul_right_cancel₀ hx0 ?_
     rw [one_mul, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ Nat.card_pos), hx]
+
+/-- Iterates of arithmetic Frobenius on roots of `X^{q^g} − X`: `(Frob ^ m) x = x ^ q ^ m`. -/
+theorem frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self [IsUnramified K L] {g : ℕ}
+    (hg : g ≠ 0) {x : L} (hx : x ^ Nat.card 𝓀[K] ^ g = x) (m : ℕ) :
+    (frobeniusAlgEquiv (K := K) (L := L) ^ m) x = x ^ Nat.card 𝓀[K] ^ m := by
+  have hcomm : Function.Commute (frobeniusAlgEquiv (K := K) (L := L)) (· ^ Nat.card 𝓀[K]) :=
+    fun y ↦ map_pow _ y _
+  rw [AlgEquiv.coe_pow,
+    hcomm.iterate_eq_of_map_eq m (frobeniusAlgEquiv_apply_of_pow_natCard_pow_eq_self hg hx)]
+  exact congrFun (pow_iterate (Nat.card 𝓀[K]) m) x
 
 end Teichmuller
 

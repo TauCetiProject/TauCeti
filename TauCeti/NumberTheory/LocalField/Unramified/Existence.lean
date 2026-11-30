@@ -302,12 +302,8 @@ theorem finrank_unramifiedExtension_of_isPrimitiveRoot {f : ℕ} (hf : f ≠ 0) 
   -- Frobenius acts on `ζ` as the `q`-th power map.
   have hnL : IsUnit ((Nat.card 𝓀[K] ^ f - 1 : ℕ) : 𝒪[L]) := by
     simpa using (isUnit_natCast_natCard_pow_sub_one K hf).map (algebraMap 𝒪[K] 𝒪[L])
-  have hσ (m : ℕ) : (σ ^ m) ζL = ζL ^ Nat.card 𝓀[K] ^ m := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [pow_succ', AlgEquiv.mul_apply, ih, map_pow,
-        frobeniusAlgEquiv_apply_of_pow_eq_one hnL hζL.pow_eq_one, ← pow_mul, pow_succ']
+  have hσ (m : ℕ) : (σ ^ m) ζL = ζL ^ Nat.card 𝓀[K] ^ m :=
+    frobeniusAlgEquiv_pow_apply_of_pow_eq_one hnL hζL.pow_eq_one m
   refine le_antisymm (orderOf_le_of_pow_eq_one (Nat.pos_of_ne_zero hf) ?_) ?_
   · -- `σ ^ f` fixes the generator `ζ`, since `ζ ^ (q ^ f) = ζ`.
     refine AlgEquiv.coe_toAlgHom_injective (algHom_ext_of_eq_adjoin K hL fun x hx ↦ ?_)
@@ -368,6 +364,25 @@ theorem _root_.AlgHom.fieldRange_eq_unramifiedExtension {F : Type*} [Field F] [V
   have : IsUnramified K ι.fieldRange := IsUnramified.of_algEquiv ι.equivFieldRange
   rw [ι.fieldRange.eq_unramifiedExtension_finrank,
     ← ι.equivFieldRange.toLinearEquiv.finrank_eq, IsUnramified.inertiaDegree_eq_finrank]
+
+variable {K Ω} in
+/-- Every root of `X^{q^f} − X` (`f ≠ 0`) in `Ω` lies in `unramifiedExtension K Ω f`. -/
+theorem mem_unramifiedExtension_of_pow_natCard_pow_eq_self {f : ℕ} (hf : f ≠ 0) {x : Ω}
+    (hx : x ^ Nat.card 𝓀[K] ^ f = x) : x ∈ unramifiedExtension K Ω f := by
+  rw [unramifiedExtension_def]
+  refine IntermediateField.subset_adjoin K _ ?_
+  rw [Polynomial.mem_rootSet]
+  refine ⟨((Polynomial.monic_X_pow _).sub_of_left (by
+    rw [Polynomial.degree_X, Polynomial.degree_X_pow]
+    exact_mod_cast Nat.one_lt_pow hf Finite.one_lt_card)).ne_zero, ?_⟩
+  simp [hx]
+
+variable {K Ω} in
+/-- Every `(q^f − 1)`-st root of unity (`f ≠ 0`) in `Ω` lies in `unramifiedExtension K Ω f`. -/
+theorem mem_unramifiedExtension_of_pow_eq_one {f : ℕ} (hf : f ≠ 0) {ζ : Ω}
+    (hζ : ζ ^ (Nat.card 𝓀[K] ^ f - 1) = 1) : ζ ∈ unramifiedExtension K Ω f := by
+  rw [unramifiedExtension_eq_adjoin_setOf_pow_eq_one hf]
+  exact IntermediateField.subset_adjoin K _ hζ
 
 section IsSepClosed
 
@@ -438,6 +453,51 @@ theorem existsUnique_isUnramified_finrank_eq {f : ℕ} (hf : f ≠ 0) :
   have := finiteIntermediateField_isNonarchimedeanLocalField K Ω E
   have := finiteIntermediateField_valuativeExtension K Ω E
   exact E.eq_unramifiedExtension_finrank
+
+variable {K Ω} in
+/-- Every root `x : Ω` of `X^{q^f} − X` (`f ≠ 0`) has minimal polynomial over `K` of degree
+dividing `f`. -/
+theorem natDegree_minpoly_dvd_of_pow_natCard_pow_eq_self {f : ℕ} (hf : f ≠ 0) {x : Ω}
+    (hx : x ^ Nat.card 𝓀[K] ^ f = x) :
+    (minpoly K x).natDegree ∣ f := by
+  let L := unramifiedExtension K Ω f
+  have hxL : x ∈ L := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx
+  have hmin : minpoly K (⟨x, hxL⟩ : L) = minpoly K x := by
+    simpa only [IntermediateField.val_mk] using
+      (minpoly.algHom_eq L.val L.val.injective ⟨x, hxL⟩).symm
+  rw [← hmin, ← finrank_unramifiedExtension (K := K) (Ω := Ω) hf]
+  exact minpoly.degree_dvd (Algebra.IsIntegral.isIntegral (⟨x, hxL⟩ : L))
+
+variable {K Ω} in
+/-- Every `K`-automorphism `σ` of `Ω` acts on all roots of `X^{q^f} − X` (`f ≠ 0`) as a single
+Frobenius power `x ↦ x ^ q ^ j` with `j < f`. -/
+theorem exists_lt_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f : ℕ} (hf : f ≠ 0)
+    (σ : Ω ≃ₐ[K] Ω) :
+    ∃ j < f, ∀ x : Ω, x ^ Nat.card 𝓀[K] ^ f = x → σ x = x ^ Nat.card 𝓀[K] ^ j := by
+  classical
+  let L := unramifiedExtension K Ω f
+  let _ := finiteIntermediateFieldValuativeRel K Ω L
+  let _ := finiteIntermediateFieldTopology K Ω L
+  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω L
+  have := finiteIntermediateField_valuativeExtension K Ω L
+  have : IsUnramified K L := isUnramified_unramifiedExtension
+  let frob := frobeniusAlgEquiv (K := K) (L := L)
+  have hord : orderOf frob = f := by
+    rw [orderOf_frobeniusAlgEquiv, IsUnramified.inertiaDegree_eq_finrank,
+      finrank_unramifiedExtension hf]
+  have hτ_mem : σ.restrictNormal L ∈ Subgroup.zpowers frob := by
+    rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top _
+  have hfin : IsOfFinOrder frob := orderOf_pos_iff.mp (hord ▸ Nat.pos_of_ne_zero hf)
+  obtain ⟨j, hj_lt, hτ_eq⟩ := Finset.mem_image.mp
+    ((hfin.mem_zpowers_iff_mem_range_orderOf).mp hτ_mem)
+  refine ⟨j, hord ▸ Finset.mem_range.mp hj_lt, fun x hx ↦ ?_⟩
+  have hxL : x ∈ L := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx
+  have hxL_pow : (⟨x, hxL⟩ : L) ^ Nat.card 𝓀[K] ^ f = ⟨x, hxL⟩ :=
+    Subtype.ext (by rw [L.coe_pow]; exact hx)
+  have hval := congrArg (algebraMap L Ω)
+    ((AlgEquiv.ext_iff.mp hτ_eq.symm (⟨x, hxL⟩ : L)).trans
+      (frobeniusAlgEquiv_pow_apply_of_pow_natCard_pow_eq_self hf hxL_pow j))
+  simpa [AlgEquiv.restrictNormal_commutes] using hval
 
 end IsSepClosed
 

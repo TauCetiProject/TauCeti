@@ -549,6 +549,19 @@ theorem X_pow_sub_C_irreducible_unramifiedExtension {π : Kˣ} (hπ : IsUniformi
     exact Valuation.HasExtension.val_algebraMap (vA := valuation L) ϖ
   rwa [e] at h
 
+variable {K Ω} in
+/-- Every `K`-automorphism `σ` of `Ω` acts on all `m`-th roots of unity (for `m` coprime to
+`q = Nat.card 𝓀[K]`) as a single Frobenius power `ζ ↦ ζ ^ q ^ j`. -/
+theorem exists_apply_eq_pow_natCard_pow_of_pow_eq_one {m : ℕ}
+    (hm : (Nat.card 𝓀[K]).Coprime m) (σ : Ω ≃ₐ[K] Ω) :
+    ∃ j : ℕ, ∀ ζ : Ω, ζ ^ m = 1 → σ ζ = ζ ^ Nat.card 𝓀[K] ^ j := by
+  have hm0 : m ≠ 0 := fun h0 ↦
+    (Finite.one_lt_card (α := 𝓀[K])).ne' ((Nat.coprime_zero_right _).mp (h0 ▸ hm))
+  have htot_ne : m.totient ≠ 0 := (Nat.totient_pos.mpr (Nat.pos_of_ne_zero hm0)).ne'
+  obtain ⟨j, -, hj⟩ :=
+    exists_lt_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self (K := K) htot_ne σ
+  exact ⟨j, fun ζ hζ ↦ hj ζ (pow_pow_totient_eq_self hm hζ)⟩
+
 end IsSepClosed
 
 /-! ### Radicals of a uniformizer over `K^{ur}` -/
