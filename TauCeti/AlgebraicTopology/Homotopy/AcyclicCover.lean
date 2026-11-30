@@ -5,19 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.NConnectedCover
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
 public import TauCeti.Topology.PathComponent
 import TauCeti.AlgebraicTopology.EilenbergMacLane.PathFibration
-import TauCeti.AlgebraicTopology.EilenbergMacLane.UniquelyDivisible
 import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
-import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.ZMod
 import TauCeti.AlgebraicTopology.Homotopy.WhiteheadTower
 import TauCeti.AlgebraicTopology.Singular.Homotopy.CWApproximation
 import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
-import TauCeti.Data.ZMod.RingHoms
 import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
 
 /-!
@@ -42,14 +38,10 @@ The step up the tower is `TauCeti.isIso_singularHomologyMap_nConnectedCoverProj_
 from the `(n + 2)`-connected cover is a fibration whose fibres are `K(πₙ₊₂(Z), n + 1)` spaces
 (`TauCeti.isEilenbergMacLaneSpace_fiber_nConnectedCoverProj`). When these are `k`-acyclic it is a
 `k`-homology isomorphism, so the cover inherits `k`-acyclicity in each degree `i` in the finite
-range. For coefficients in a ring `k ≃+* ZMod m`,
-`TauCeti.subsingleton_singularHomology_nConnectedCover_cwApproximation_of_ringEquiv` discharges the
-fibre premise via the mod-`m` Hurewicz theorem and Eilenberg--Mac Lane acyclicity, giving the
-one-step acyclicity transfer directly for the `(n + 2)`-connected cover of the CW approximation of
-an `(n + 1)`-connected space. The cover is `(n + 2)`-connected and has the homotopy groups of `Z`
-above `n + 2`, so the first input applies to it in the next degree. Initially the space is replaced
-by the CW approximation of its base point's path component, which is path-connected and preserves
-positive homotopy groups and homology vanishing; the shared induction along the Whitehead tower,
+range. The cover is `(n + 2)`-connected and has the homotopy groups of `Z` above `n + 2`, so the
+first input applies to it in the next degree. Initially the space is replaced by the CW
+approximation of its base point's path component, which is path-connected and preserves positive
+homotopy groups and homology vanishing; the shared induction along the Whitehead tower,
 `TauCeti.whiteheadTower_induction`, then replaces each stage by its CW approximation.
 
 The Eilenberg--Mac Lane fibre sits over the `(n + 1)`-connected stage `Z`, never over the original
@@ -64,9 +56,6 @@ and no spectral sequence is needed.
 * `TauCeti.subsingleton_singularHomology_nConnectedCover_of_fiber`: vanishing of `H_i(-; k)`
   transfers to the `(n + 2)`-connected cover of an `(n + 1)`-connected Hausdorff space when the
   `K(πₙ₊₂, n + 1)` spaces are `k`-acyclic.
-* `TauCeti.subsingleton_singularHomology_nConnectedCover_cwApproximation_of_ringEquiv`: one-step
-  mod-`m` acyclicity transfer to the `(n + 2)`-connected cover of the CW approximation of an
-  `(n + 1)`-connected space.
 * `TauCeti.prop_homotopyGroup_of_subsingleton_singularHomology`: given the two inputs, every
   homotopy group `πₙ₊₂(Y, y)` of a pointed space with trivial `π₁(Y, y)` and vanishing
   `k`-homology in `2 ≤ q ≤ n + 2 + r` has the property `P`.
@@ -110,7 +99,7 @@ theorem isIso_singularHomologyMap_nConnectedCoverProj_of_fiber (X : TopCat.{u}) 
     (serreFibrations_nConnectedCoverProj (m + 2) X x)
     (isEilenbergMacLaneSpace_fiber_nConnectedCoverProj X x m hX) hK i
 
-/-- **The `(n + 2)`-connected cover of a `k`-acyclic space.** Let `X` be a Hausdorff,
+/-- **Connected-cover homology vanishing in a single degree.** Let `X` be a Hausdorff,
 path-connected space whose homotopy groups `πⱼ` vanish for `1 ≤ j < m + 2`, and whose
 `i`-th `k`-homology vanishes. If every `K(πₘ₊₂(X), m + 1)` space has the `k`-homology of a point,
 then the `i`-th `k`-homology of the `(m + 2)`-connected cover `X⟨m + 2⟩` also vanishes. -/
@@ -125,43 +114,6 @@ theorem subsingleton_singularHomology_nConnectedCover_of_fiber (X : TopCat.{u}) 
   have := isIso_singularHomologyMap_nConnectedCoverProj_of_fiber k X x m hX hK i
   exact (subsingleton_singularChains_homology_iff_of_isIso _
     (nConnectedCoverProj (m + 2) X x) _).2 hXk
-
-/-- **One-step mod-`m` acyclicity transfer along the Whitehead tower.** For a commutative ring
-`k ≃+* ZMod m` in the universe of `X`, if `X` is path-connected with trivial homotopy groups
-`πⱼ(X, x)` for `1 ≤ j < n + 2` and vanishing `H_{n + 2}(X; k)` and `H_{n + 3}(X; k)`, then
-vanishing of `H_i(X; k)` transfers to the `(n + 2)`-connected cover of the CW approximation of
-`(X, x)`. -/
-theorem subsingleton_singularHomology_nConnectedCover_cwApproximation_of_ringEquiv {k : Type u}
-    [CommRing k] {m : ℕ} (e : k ≃+* ZMod m) (X : TopCat.{u}) [PathConnectedSpace X] (x : X)
-    (n : ℕ) (hX : ∀ j, j ≠ 0 → j < n + 2 → Subsingleton (π_ j X x))
-    (hn : Subsingleton (((singularChains k).obj X).homology (n + 2)))
-    (hn' : Subsingleton (((singularChains k).obj X).homology (n + 3)))
-    (i : ℕ) (hi : Subsingleton (((singularChains k).obj X).homology i)) :
-    Subsingleton (((singularChains k).obj
-      (nConnectedCover (n + 2) (cwApproximation X x)
-        (cwApproximationBasepoint X x))).homology i) := by
-  let W := cwApproximation X x
-  let w := cwApproximationBasepoint X x
-  have hw : (cwApproximationMap X x).hom.IsWeakHomotopyEquivalence :=
-    isWeakHomotopyEquivalence_cwApproximationMap X x
-  have hW : ∀ j, j ≠ 0 → j < n + 2 → Subsingleton (π_ j W w) := fun j hj0 hj ↦ by
-    have : NeZero j := ⟨hj0⟩
-    have := hX j hj0 hj
-    exact (cwApproximationHomotopyGroupMulEquiv X x j).toEquiv.subsingleton
-  have hWk (q : ℕ) (hq : Subsingleton (((singularChains k).obj X).homology q)) :
-      Subsingleton (((singularChains k).obj W).homology q) := by
-    have := hw.isIso_singularHomologyMap (ModuleCat.of k k) q
-    exact (subsingleton_singularChains_homology_iff_of_isIso k (cwApproximationMap X x) q).2 hq
-  have hbij : Function.Bijective fun a : Additive (π_ (n + 2) W w) ↦ (m : ℤ) • a :=
-    bijective_zsmul_homotopyGroup_of_subsingleton_lower_homotopyGroups_of_isZero_ringEquiv e
-      (fun j hj1 hj2 ↦ hW j (by omega) hj2)
-      (ModuleCat.isZero_iff_subsingleton.2 (hWk (n + 2) hn))
-      (ModuleCat.isZero_iff_subsingleton.2 (hWk (n + 3) hn'))
-  exact subsingleton_singularHomology_nConnectedCover_of_fiber k W w n hW
-    (fun hY' ↦ IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_bijective_zsmul k
-      e.intCast_eq_zero_of_zmod hbij
-      (hY'.of_mulEquiv (MulEquiv.multiplicativeAdditive _).symm))
-    i (hWk i hi)
 
 section
 

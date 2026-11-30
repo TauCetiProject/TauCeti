@@ -20,7 +20,8 @@ import TauCeti.AlgebraicTopology.Singular.Cubical.Based.Retraction
 # Eilenberg--Mac Lane spaces of uniquely divisible groups
 
 Let `m : ℤ`, let `A` be an abelian group on which multiplication by `m` is bijective, and let
-`n ≥ 1` (with `A`, the space, and the coefficient rings/modules in arbitrary universes). Then
+`n ≥ 1`, with `A`, the space, and the coefficient module `M` (or ring `k`) in one arbitrary
+universe `u`, and the scalar ring `R` in any universe. Then
 every Eilenberg--Mac Lane space `X` of type `K(A, n)` (with no hypothesis of CW type) satisfies:
 
 * multiplication by `m` is bijective on positive-degree integral singular homology `Hᵢ(X; ℤ)`

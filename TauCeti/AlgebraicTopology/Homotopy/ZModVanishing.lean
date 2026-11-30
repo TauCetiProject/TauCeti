@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Topology.Homotopy.HomotopyGroup
 public import TauCeti.Algebra.Module.LocalizedModule.TwoDivisible
+public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Basic
+public import TauCeti.AlgebraicTopology.Homotopy.NConnectedCover
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
@@ -15,10 +17,13 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 public import TauCeti.Topology.Homotopy.SerreFibration.Exact
 public import TauCeti.Topology.PathComponent
 import TauCeti.Algebra.Group.Equiv.Pow
+import TauCeti.AlgebraicTopology.EilenbergMacLane.PathFibration
 import TauCeti.AlgebraicTopology.EilenbergMacLane.UniquelyDivisible
 import TauCeti.AlgebraicTopology.Homotopy.AcyclicCover
+import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Sigma
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.ZMod
 import TauCeti.AlgebraicTopology.Singular.Coefficients.ZModCoefficientSequence
+import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
 import TauCeti.Data.ZMod.RingHoms
 
 /-!
@@ -61,7 +66,8 @@ homotopy group at a time, along the Whitehead tower
   `π_{j + 2} W` is uniquely `m`-divisible, every such fibre is acyclic modulo `m`
   (`TauCeti.IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_bijective_zsmul`), so
   `TauCeti.isIso_singularHomologyMap_of_isEilenbergMacLaneSpace_fiber` makes `W⟨j + 2⟩ → W` an
-  isomorphism on `H_*(-; k)`.
+  isomorphism on `H_*(-; k)`. Exposed as a standalone one-step transfer, this gives
+  `TauCeti.subsingleton_singularHomology_nConnectedCover_cwApproximation_of_ringEquiv`.
 
 The hypothesis on mod-two homology cannot be dropped: for `n ≥ 2`, the sphere `Sⁿ` is simply
 connected, its `πₙ ≅ ℤ` is not uniquely two-divisible
@@ -71,6 +77,9 @@ connected, its `πₙ ≅ ℤ` is not uniquely two-divisible
 
 ## Main results
 
+* `TauCeti.subsingleton_singularHomology_nConnectedCover_cwApproximation_of_ringEquiv`: one-step
+  mod-`m` acyclicity transfer to the `(n + 2)`-connected cover of the CW approximation of an
+  `(n + 1)`-connected space.
 * `TauCeti.bijective_zsmul_homotopyGroup_of_isZero_singularHomology_ringEquiv`,
   `TauCeti.bijective_zsmul_homotopyGroup_of_isZero_singularHomology_zmod`,
   `TauCeti.bijective_pow_homotopyGroup_of_isZero_singularHomology_zmod`,
@@ -104,6 +113,43 @@ open scoped Topology Topology.Homotopy
 universe u
 
 namespace TauCeti
+
+/-- **One-step mod-`m` acyclicity transfer along the Whitehead tower.** For a commutative ring
+`k ≃+* ZMod m` in the universe of `X`, if `X` is path-connected with trivial homotopy groups
+`πⱼ(X, x)` for `1 ≤ j < n + 2` and vanishing `H_{n + 2}(X; k)` and `H_{n + 3}(X; k)`, then
+vanishing of `H_i(X; k)` transfers to the `(n + 2)`-connected cover of the CW approximation of
+`(X, x)`. -/
+theorem subsingleton_singularHomology_nConnectedCover_cwApproximation_of_ringEquiv {k : Type u}
+    [CommRing k] {m : ℕ} (e : k ≃+* ZMod m) (X : TopCat.{u}) [PathConnectedSpace X] (x : X)
+    (n : ℕ) (hX : ∀ j, j ≠ 0 → j < n + 2 → Subsingleton (π_ j X x))
+    (hn : Subsingleton (((singularChains k).obj X).homology (n + 2)))
+    (hn' : Subsingleton (((singularChains k).obj X).homology (n + 3)))
+    (i : ℕ) (hi : Subsingleton (((singularChains k).obj X).homology i)) :
+    Subsingleton (((singularChains k).obj
+      (nConnectedCover (n + 2) (cwApproximation X x)
+        (cwApproximationBasepoint X x))).homology i) := by
+  let W := cwApproximation X x
+  let w := cwApproximationBasepoint X x
+  have hw : (cwApproximationMap X x).hom.IsWeakHomotopyEquivalence :=
+    isWeakHomotopyEquivalence_cwApproximationMap X x
+  have hW : ∀ j, j ≠ 0 → j < n + 2 → Subsingleton (π_ j W w) := fun j hj0 hj ↦ by
+    have : NeZero j := ⟨hj0⟩
+    have := hX j hj0 hj
+    exact (cwApproximationHomotopyGroupMulEquiv X x j).toEquiv.subsingleton
+  have hWk (q : ℕ) (hq : Subsingleton (((singularChains k).obj X).homology q)) :
+      Subsingleton (((singularChains k).obj W).homology q) := by
+    have := hw.isIso_singularHomologyMap (ModuleCat.of k k) q
+    exact (subsingleton_singularChains_homology_iff_of_isIso k (cwApproximationMap X x) q).2 hq
+  have hbij : Function.Bijective fun a : Additive (π_ (n + 2) W w) ↦ (m : ℤ) • a :=
+    bijective_zsmul_homotopyGroup_of_subsingleton_lower_homotopyGroups_of_isZero_ringEquiv e
+      (fun j hj1 hj2 ↦ hW j (by omega) hj2)
+      (ModuleCat.isZero_iff_subsingleton.2 (hWk (n + 2) hn))
+      (ModuleCat.isZero_iff_subsingleton.2 (hWk (n + 3) hn'))
+  exact subsingleton_singularHomology_nConnectedCover_of_fiber k W w n hW
+    (fun hY' ↦ IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_bijective_zsmul k
+      e.intCast_eq_zero_of_zmod hbij
+      (hY'.of_mulEquiv (MulEquiv.multiplicativeAdditive _).symm))
+    i (hWk i hi)
 
 /-- **Sharp finite-range mod-`m` vanishing theorem with ring coefficients.** Let `Y` be a space in
 any universe `u` with a base point `y` such that `π₁(Y, y)` is trivial, and let `k ≃+* ZMod m` be
