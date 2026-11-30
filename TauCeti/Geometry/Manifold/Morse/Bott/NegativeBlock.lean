@@ -27,9 +27,11 @@ component of `L` is contracted. The negative block `P⁻ ∘ L` restricted to `�
 (`IsNondegenerateCriticalSubmanifold.negativeBlock`) is the part of `L` that survives.
 
 * Since `ν⁻` and `ν⁺` are orthogonal for `Hessₛ`, which is nonnegative on `ν⁺`, the vectors
-  `P⁻ w + τ (w - P⁻ w)` with `|τ| ≤ 1` have `Hessₛ` at most `Hessₛ (w, w)`
-  (`normalHessian_negativeNormalProjection_add_smul_apply_self_le`); for `τ = 0`, projecting onto
-  `ν⁻` only lowers `Hessₛ` (`normalHessian_negativeNormalProjection_apply_self_le`).
+  `P⁻ w + τ (w - P⁻ w)` with `|τ| ≤ 1` have `Hessₛ` at most `Hessₛ (w, w)`; for `τ = 0`,
+  projecting onto `ν⁻` only lowers `Hessₛ`. These bounds
+  (`normalHessian_negativeNormalProjection_add_smul_apply_self_le` and
+  `normalHessian_negativeNormalProjection_apply_self_le`) are proved with the splitting, in
+  `TauCeti.Geometry.Manifold.Morse.Bott.Splitting`.
 * If `L` keeps `Hessₛ` negative on the nonzero vectors of `ν⁻`, its negative block is injective,
   hence a linear automorphism of each fibre of `ν⁻` (`negativeBlockEquiv`); if `L` does not raise
   `Hessₛ` on `ν⁻`, neither does its negative block (`normalHessian_negativeBlock_apply_self_le`).
@@ -77,40 +79,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [I.Boundaryless] [IsManifold I 2 M] [FiniteDimensional ℝ E]
   (h : i.IsNondegenerateCriticalSubmanifold f)
   (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn) {s : S}
-
-/-- **Shrinking the positive component does not raise the normal Hessian.** For every normal
-vector `w` and every `τ` with `τ² ≤ 1`, the vector `P⁻ w + τ (w - P⁻ w)`, whose negative component
-is that of `w` and whose positive component is `τ` times that of `w`, has normal Hessian at most
-`Hessₛ (w, w)`. -/
-theorem normalHessian_negativeNormalProjection_add_smul_apply_self_le {τ : ℝ} (hτ : τ ^ 2 ≤ 1)
-    (w : i.isImmersion.NormalSpace s hn) :
-    h.normalHessian hn s
-        (h.negativeNormalProjection hn g s w + τ • (w - h.negativeNormalProjection hn g s w))
-        (h.negativeNormalProjection hn g s w + τ • (w - h.negativeNormalProjection hn g s w)) ≤
-      h.normalHessian hn s w w := by
-  set a := h.negativeNormalProjection hn g s w
-  -- The cross terms vanish: the two components are orthogonal for the normal Hessian.
-  have h₁ : h.normalHessian hn s a (w - a) = 0 :=
-    h.normalHessian_eq_zero_of_mem_negativeNormalSpace hn g
-      (h.negativeNormalProjection_apply_mem hn g w)
-      (h.sub_negativeNormalProjection_apply_mem hn g w)
-  have h₂ : h.normalHessian hn s (w - a) a = 0 := by
-    rw [(h.isSymm_normalHessian hn s).eq]
-    exact h₁
-  have hpos : 0 ≤ h.normalHessian hn s (w - a) (w - a) :=
-    h.normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace hn g
-      (h.sub_negativeNormalProjection_apply_mem hn g w)
-  have hsplit := h.normalHessian_apply_eq_normalHessian_negativeNormalProjection_add hn g w w
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, h₁, h₂,
-    mul_zero, add_zero, zero_add]
-  nlinarith
-
-/-- **Projecting onto the negative normal space does not raise the normal Hessian.** -/
-theorem normalHessian_negativeNormalProjection_apply_self_le (w : i.isImmersion.NormalSpace s hn) :
-    h.normalHessian hn s (h.negativeNormalProjection hn g s w)
-        (h.negativeNormalProjection hn g s w) ≤ h.normalHessian hn s w w := by
-  simpa using h.normalHessian_negativeNormalProjection_add_smul_apply_self_le hn g
-    (τ := 0) (by norm_num) w
 
 /-- The **negative block** of a linear map `L` of the normal space at `s`: the restriction of
 `P⁻ ∘ L` to the negative normal space, as an endomorphism of it, where `P⁻` is the projection onto
