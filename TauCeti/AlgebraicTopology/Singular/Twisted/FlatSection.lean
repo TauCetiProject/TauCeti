@@ -111,22 +111,20 @@ lemma singularHomologyπ_comp_sectionHomologyMap (k : ℕ) :
     P.singularHomologyπ M k ≫ sectionHomologyMap f K s k =
       LocalCoefficientSystem.sectionHomologyMap (Hom.fst f) K s k ≫ Q.twistedHomologyπ K k := by
   -- Ordinary homology as twisted homology with constant coefficients commutes with the quotient
-  -- maps. The two sides are stated on different but definitionally equal presentations of the
-  -- singular homology of `P.fst`, so the equation is assembled in term mode.
+  -- maps (`hc`). The source of `P.singularHomologyπ M k` is a different but definitionally equal
+  -- presentation of the singular homology of `P.fst`, so rewriting cannot reassociate across it:
+  -- `hc` is assembled in term mode, and the rewriting first brings the right side, whose
+  -- composites share one presentation, into the form of `hc`.
   have hc : P.singularHomologyπ M k ≫ (P.twistedHomologyConstantIso M k).inv =
       (LocalCoefficientSystem.twistedHomologyConstantIso P.fst M k).inv ≫
         P.twistedHomologyπ ((constantFunctor P.fst).obj M) k :=
     (Iso.comp_inv_eq _).2 (((Iso.eq_inv_comp _).2
       (P.twistedHomologyπ_comp_twistedHomologyConstantIso_hom M k).symm).trans
         (Category.assoc _ _ _).symm)
-  have key : (LocalCoefficientSystem.twistedHomologyConstantIso P.fst M k).inv ≫
-      P.twistedHomologyπ ((constantFunctor P.fst).obj M) k ≫ P.twistedHomologyCoefficientMap s k ≫
-        twistedHomologyMap f K k =
-      LocalCoefficientSystem.sectionHomologyMap (Hom.fst f) K s k ≫ Q.twistedHomologyπ K k := by
-    rw [LocalCoefficientSystem.sectionHomologyMap_def, Category.assoc, Category.assoc,
-      twistedHomologyπ_naturality,
-      ← P.twistedHomologyπ_comp_twistedHomologyCoefficientMap_assoc s k]
-  exact ((Category.assoc _ _ _).symm.trans (hc =≫ _)).trans ((Category.assoc _ _ _).trans key)
+  rw [LocalCoefficientSystem.sectionHomologyMap_def, Category.assoc, Category.assoc,
+    twistedHomologyπ_naturality, ← P.twistedHomologyπ_comp_twistedHomologyCoefficientMap_assoc,
+    sectionHomologyMap_def, ← Category.assoc, hc]
+  exact Category.assoc _ _ _
 
 /-- The pushforward along a flat section followed by a change of coefficients on the target is the
 pushforward along the section followed by the pulled-back change of coefficients. -/
@@ -164,34 +162,27 @@ lemma singularHomologyδ_comp_sectionHomologyMap (n m : ℕ) (h : m + 1 = n) :
           (subspaceSection f K s) m =
       sectionHomologyMap f K s n ≫ Q.twistedHomologyδ K n m h := by
   -- The comparison of constant twisted coefficients with ordinary coefficients commutes with
-  -- the connecting morphisms, up to restricting the constant system to the subspace. The two sides
-  -- are stated on different but definitionally equal presentations of the singular homology of
-  -- `P.snd`, so the equations are assembled in term mode.
-  have hc : (P.twistedHomologyConstantIso M n).inv ≫
-      P.twistedHomologyδ ((constantFunctor P.fst).obj M) n m h ≫
+  -- the connecting morphisms, up to restricting the constant system to the subspace. The target of
+  -- `P.singularHomologyδ` is a different but definitionally equal presentation of the singular
+  -- homology of `P.snd`; the goal is first restated in the presentation used by
+  -- `LocalCoefficientSystem.sectionHomologyMap`.
+  have hc : P.singularHomologyδ M n m h = (P.twistedHomologyConstantIso M n).inv ≫
+        P.twistedHomologyδ ((constantFunctor P.fst).obj M) n m h ≫
         LocalCoefficientSystem.twistedHomologyCoefficientMap
           (pullbackConstantIso P.map.hom M).hom m ≫
-        (LocalCoefficientSystem.twistedHomologyConstantIso P.snd M m).hom =
-      P.singularHomologyδ M n m h := by
+        (LocalCoefficientSystem.twistedHomologyConstantIso P.snd M m).hom := by
     rw [P.twistedHomologyδ_comp_twistedHomologyConstantIso_hom M n m h]
-    exact Iso.inv_hom_id_assoc _ _
-  have key : (P.twistedHomologyConstantIso M n).inv ≫
-      P.twistedHomologyδ ((constantFunctor P.fst).obj M) n m h ≫
-        LocalCoefficientSystem.twistedHomologyCoefficientMap ((pullback P.map.hom).map s) m ≫
-        LocalCoefficientSystem.twistedHomologyCoefficientMap
-          (subspaceSystemPullbackIso f K).hom m ≫
-        LocalCoefficientSystem.twistedHomologyMap (Hom.snd f) (Q.subspaceSystem K) m =
-      sectionHomologyMap f K s n ≫ Q.twistedHomologyδ K n m h := by
-    rw [sectionHomologyMap_def, Category.assoc, Category.assoc,
-      ← twistedHomologyδ_naturality f K n m h,
-      ← P.twistedHomologyδ_naturality_coefficient_assoc s n m h]
-  refine (hc.symm =≫ _).trans (((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ?_)).trans key)
-  refine (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ?_)
-  refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) (Iso.hom_inv_id_assoc _ _)).trans ?_)
+    exact (Iso.inv_hom_id_assoc _ _).symm
+  change CategoryStruct.comp
+    (Y := ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{max v w} R) m).obj M).obj P.snd)
+    (P.singularHomologyδ M n m h) _ = _
+  rw [hc, sectionHomologyMap_def, LocalCoefficientSystem.sectionHomologyMap_def]
   simp only [subspaceSection, LocalCoefficientSystem.twistedHomologyCoefficientMap_comp,
-    Category.assoc]
+    Category.assoc, Iso.hom_inv_id_assoc]
   rw [← LocalCoefficientSystem.twistedHomologyCoefficientMap_comp_assoc, Iso.hom_inv_id,
-    LocalCoefficientSystem.twistedHomologyCoefficientMap_id, Category.id_comp]
+    LocalCoefficientSystem.twistedHomologyCoefficientMap_id, Category.id_comp,
+    ← twistedHomologyδ_naturality f K n m h,
+    ← P.twistedHomologyδ_naturality_coefficient_assoc s n m h]
 
 end TopPair
 

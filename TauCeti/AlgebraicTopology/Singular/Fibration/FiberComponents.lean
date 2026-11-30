@@ -47,8 +47,6 @@ path-connected fibres `H₀(F)` is the constant system `R` and this row is compu
 
 * `TauCeti.TopCat.serreFiberClassSection`: the flat section `e ↦ [e]` of the pullback to `E` of
   the local system `b ↦ H₀(p⁻¹(b); M)`, more generally along any map `φ : X ⟶ E`.
-* `TauCeti.TopCat.preimageSkeletonTriple`, `TauCeti.TopCat.preimageSkeletonTripleProj`: the triple
-  `(p⁻¹(Xⁿ⁺¹), p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` and its projection onto `(Xⁿ⁺¹, Xⁿ, Xⁿ⁻¹)`.
 * `TauCeti.TopCat.serreSkeletonFiberClassSection`: the flat section over the skeletal pairs.
 * `TauCeti.TopCat.serreFiberClassMap`: `Hₙ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R) ⟶ Hₙ(Xⁿ, Xⁿ⁻¹; H₀(F))`.
 
@@ -78,8 +76,11 @@ universe u
 
 namespace TauCeti.TopCat
 
-variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (hp : serreFibrations p) {R : Type u} [Ring R]
-  (M : ModuleCat.{u} R)
+variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (hp : serreFibrations p)
+
+section FiberClass
+
+variable {R : Type*} [Ring R] (M : ModuleCat.{u} R)
 
 include hp
 
@@ -143,50 +144,27 @@ def serreFiberClassSection :
       singularHomology₀Section_comp_fiberHomologyTransport hp M
         (γ.map g.hom.continuous) (γ.map φ.hom.continuous) (fun t ↦ apply_mem_fiber hφ (γ t))
         (apply_mem_fiber hφ x₀.as) (apply_mem_fiber hφ x₁.as)]
+    -- The two sides now differ only in writing the points `φ x₁` and `g x₁` through
+    -- `ConcreteCategory.hom` or through `TopCat.Hom.hom`.
     rfl
 
 include hφ in
 /-- The section `TauCeti.TopCat.serreFiberClassSection` takes at `x` the class of `φ x` in the
 zeroth homology of its fibre. -/
+@[simp]
 lemma serreFiberClassSection_app (x : FundamentalGroupoid X) :
     (serreFiberClassSection hp M hφ).app x = singularHomology₀Section M
         (⟨φ x.as, ConcreteCategory.congr_hom hφ x.as⟩ : p.fiber (g x.as)) ≫
       (serreFiberLocalSystemObjIso hp M 0 ⟨g x.as⟩).inv :=
   (rfl)
 
-omit hp
+end FiberClass
 
 /-! ### The skeletal filtration -/
 
 section Skeleton
 
-variable [T2Space B] (C : Set B) {D : Set B} [RelCWComplex C D]
-
-variable (p) in
-/-- The triple `(p⁻¹(Xⁿ⁺¹), p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` of three consecutive preimages of skeleta. Its
-outer pair is `TauCeti.TopCat.preimageSkeletonPair p C (n + 1)` and its inner pair is
-`TauCeti.TopCat.preimageSkeletonPair p C n`; its connecting morphism is the first differential of
-the Serre spectral sequence. -/
-abbrev preimageSkeletonTriple (n : ℕ) : TauCeti.TopTriple.{u} :=
-  TauCeti.TopTriple.ofInclusions (X := E)
-    (Set.preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C n))
-    (Set.preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C (n + 1)))
-
-variable (p) in
-/-- The projection `(p⁻¹(Xⁿ⁺¹), p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ⟶ (Xⁿ⁺¹, Xⁿ, Xⁿ⁻¹)` of the triple of
-consecutive preimages of skeleta onto the triple of consecutive skeleta, induced by `p`. -/
-def preimageSkeletonTripleProj (n : ℕ) : preimageSkeletonTriple p C n ⟶ skeletonTriple C n :=
-  TauCeti.TopTriple.homMk
-    (_root_.TopCat.ofHom (p.hom.restrictPreimage (skeletonLT C (n : ℕ∞))))
-    (_root_.TopCat.ofHom (p.hom.restrictPreimage (skeletonLT C ((n + 1 : ℕ) : ℕ∞))))
-    (_root_.TopCat.ofHom (p.hom.restrictPreimage (skeletonLT C ((n + 1 + 1 : ℕ) : ℕ∞)))) rfl rfl
-
-variable (p) in
-/-- The projection `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹)) ⟶ (Xⁿ, Xⁿ⁻¹)` of the pair of consecutive preimages of
-skeleta onto the pair of consecutive skeleta, induced by `p`: the inner pair of
-`TauCeti.TopCat.preimageSkeletonTripleProj`. -/
-abbrev preimageSkeletonPairProj (n : ℕ) : preimageSkeletonPair p C n ⟶ skeletonPair C n :=
-  TauCeti.TopTriple.innerPair.map (preimageSkeletonTripleProj p C n)
+variable {R : Type u} [Ring R] [T2Space B] (C : Set B) {D : Set B} [RelCWComplex C D]
 
 /-- The inclusion of a subset of `B` into `B`, the map along which `serreFiberLocalSystemOn`
 restricts the local system of fibre homology. -/
@@ -225,6 +203,25 @@ def serreSkeletonFiberClassSection (n : ℕ) :
             (serreFiberLocalSystem hp (ModuleCat.of R R) 0))
 
 include hp in
+/-- The section `TauCeti.TopCat.serreSkeletonFiberClassSection` takes at a point `x` of `p⁻¹(Xⁿ)`
+the class of `x` in the zeroth homology of its fibre. -/
+@[simp]
+lemma serreSkeletonFiberClassSection_app (n : ℕ)
+    (x : FundamentalGroupoid (preimageSkeletonPair p C n).fst) :
+    (serreSkeletonFiberClassSection p hp R C n).app x =
+      singularHomology₀Section (ModuleCat.of R R) (⟨x.as.val, rfl⟩ : p.fiber (p x.as.val)) ≫
+        (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 ⟨p x.as.val⟩).inv := by
+  simp only [serreSkeletonFiberClassSection]
+  erw [NatTrans.comp_app, NatTrans.comp_app, serreFiberClassSection_app,
+    LocalCoefficientSystem.pullback_map_app,
+    LocalCoefficientSystem.pullbackCompIso_hom_app_app,
+    LocalCoefficientSystem.pullbackCompIso_hom_app_app]
+  -- What remains composes with the two identities left by the comparisons of iterated pullbacks,
+  -- which `Category.comp_id` cannot rewrite on these unfolded objects, and reads the point
+  -- `Subtype.val x` in the fibre over `p x`, presented as the base point of `x` in `B`.
+  rfl
+
+include hp in
 variable (p R) in
 /-- **The fibre-class map on the row `q = 0` of the first page.** For a Serre fibration `p` over a
 relative CW complex `C`, the map `Hₙ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R) ⟶ Hₙ(Xⁿ, Xⁿ⁻¹; H₀(F))` to the cellular
@@ -260,18 +257,13 @@ private lemma subspaceSection_serreSkeletonFiberClassSection (n : ℕ) :
         (skeletonPairSubspaceSystemIso C (serreFiberLocalSystemOn C R hp 0) (n + 1)).hom =
       serreSkeletonFiberClassSection p hp R C n := by
   refine NatTrans.ext (funext fun x ↦ ?_)
-  erw [NatTrans.comp_app, TopPair.subspaceSection_app]
-  simp only [serreSkeletonFiberClassSection]
-  erw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app]
-  simp only [TopPair.subspaceSystemPullbackIso_hom_app]
-  erw [LocalCoefficientSystem.pullback_map_app, LocalCoefficientSystem.pullback_map_app,
-    LocalCoefficientSystem.pullback_map_app, LocalCoefficientSystem.pullbackCompIso_hom_app_app,
-    LocalCoefficientSystem.pullbackCompIso_hom_app_app,
-    LocalCoefficientSystem.pullbackCompIso_hom_app_app,
-    LocalCoefficientSystem.pullbackCompIso_hom_app_app, skeletonPairSubspaceSystemIso_hom_app]
-  -- What remains are identities, the transport `eqToHom` between two definitionally equal fibres,
-  -- and the classes of the same point read in two presentations of its fibre.
-  rfl
+  -- Both sides take the class of `x` in its fibre; the restriction to the subspace adds the
+  -- transport `eqToHom` between two definitionally equal fibres, which the closing `rfl` of
+  -- `erw` absorbs. The objects are only matched up to unfolding the pullbacks, hence `erw`.
+  erw [NatTrans.comp_app, TopPair.subspaceSection_app, serreSkeletonFiberClassSection_app,
+    serreSkeletonFiberClassSection_app, LocalCoefficientSystem.pullback_map_app,
+    skeletonPairSubspaceSystemIso_hom_app, TopPair.subspaceSystemPullbackIso_hom_app,
+    Category.comp_id]
 
 include hp in
 /-- **The fibre-class map commutes with the first differentials.** On the row `q = 0` of the first
