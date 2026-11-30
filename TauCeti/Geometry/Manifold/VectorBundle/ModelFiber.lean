@@ -24,6 +24,8 @@ public noncomputable section
 open Bundle Set Topology Filter
 open scoped Manifold ContDiff
 
+namespace Bundle
+
 section SectionRegularity
 
 variable {𝕜 B H X F G : Type*}
@@ -168,6 +170,8 @@ theorem contMDiff_modelFiber_section_iff
 
 end SectionRegularity
 
+end Bundle
+
 section TangentHom
 
 variable {𝕜 B H X F G : Type*} [NontriviallyNormedField 𝕜]
@@ -202,14 +206,8 @@ theorem ContMDiffCovariantDerivativeOn.ofModelFiberContinuousLinearEquiv
   intro y
   ext v
   simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
-  -- Rewriting a chart must also transport the proof that it is fibrewise linear.
-  have congrChart (t t' : Trivialization G (π G V)) [t.IsLinear 𝕜] [t'.IsLinear 𝕜]
-      (h : t = t') : t.continuousLinearMapAt 𝕜 y = t'.continuousLinearMapAt 𝕜 y := by
-    subst t'
-    rfl
-  have h := (congrChart _ _ (FiberBundle.trivializationAt_ofModelFiberHomeomorph
-    F L.toHomeomorph hi x)).trans
-    ((trivializationAt F V x).continuousLinearMapAt_transModelFiber L hi y)
-  exact DFunLike.congr_fun h _
+  exact DFunLike.congr_fun
+    (FiberBundle.trivializationAt_ofModelFiberContinuousLinearEquiv_continuousLinearMapAt
+      F L hi x y) _
 
 end TangentHom

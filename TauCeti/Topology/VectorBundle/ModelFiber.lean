@@ -71,7 +71,6 @@ theorem coordChangeL_transModelFiber (t₁ t₂ : Trivialization F (π F E)) [t�
     simp
   · simp [coordChangeL, hb]
 
-
 end Bundle.Trivialization
 
 namespace Bundle.Trivialization
@@ -84,6 +83,7 @@ variable {𝕜 B F G : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B
 
 /-- Changing the model fibre postcomposes the forward fibre coordinate map with `L`,
 including its zero extension off the trivialization's base set. -/
+@[simp]
 theorem continuousLinearMapAt_transModelFiber (t : Trivialization F (π F E)) [t.IsLinear 𝕜]
     (L : F ≃L[𝕜] G)
     (hi : IsInducing fun p : TotalSpace G E ↦ TotalSpace.mk' F p.proj p.snd) (b : B) :
@@ -155,6 +155,28 @@ theorem VectorBundle.ofModelFiberContinuousLinearEquiv {𝕜 : Type*} [Nontrivia
     simp only [Function.comp_apply, Trivialization.coordChangeL_transModelFiber]
     ext v
     simp [ContinuousLinearEquiv.arrowCongr_apply]
+
+/-- The preferred chart of the changed model reads the fibre coordinate map of the original
+preferred chart through `L`, including its zero extension off the chart's base set. -/
+theorem FiberBundle.trivializationAt_ofModelFiberContinuousLinearEquiv_continuousLinearMapAt
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)]
+    [FiberBundle F E] [VectorBundle 𝕜 F E] [TopologicalSpace (TotalSpace F' E)] (L : F ≃L[𝕜] F')
+    (h_ind : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) (b y : B) :
+    letI := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph h_ind
+    letI := VectorBundle.ofModelFiberContinuousLinearEquiv F L h_ind
+    (trivializationAt F' E b).continuousLinearMapAt 𝕜 y =
+      L.toContinuousLinearMap.comp ((trivializationAt F E b).continuousLinearMapAt 𝕜 y) := by
+  let := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph h_ind
+  let := VectorBundle.ofModelFiberContinuousLinearEquiv F L h_ind
+  -- Rewriting the chart also transports its `IsLinear` instance, so generalize over both.
+  have congrChart (t t' : Trivialization F' (π F' E)) [t.IsLinear 𝕜] [t'.IsLinear 𝕜]
+      (h : t = t') : t.continuousLinearMapAt 𝕜 y = t'.continuousLinearMapAt 𝕜 y := by
+    subst t'
+    rfl
+  exact (congrChart _ _ (FiberBundle.trivializationAt_ofModelFiberHomeomorph
+    F L.toHomeomorph h_ind b)).trans
+    ((trivializationAt F E b).continuousLinearMapAt_transModelFiber L h_ind y)
 
 /-- A vector bundle with model fibre `F` is a vector bundle with any model fibre `F'` continuously
 linearly equivalent to `F`, for a topology on `TotalSpace F' E` induced along the identity of
