@@ -9,7 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CommutingFlow
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
+import TauCeti.Geometry.Manifold.Flow.Related
 
 /-!
 # Defined composites of commuting flows on a cover of the punctured plane
@@ -40,16 +42,18 @@ source with `ℂ × ℂ`, with coordinates `(w, p)`, carrying the pullback `Φ^*
 * **Their flows.** Wherever it is defined, the flow of the lift of `⟪a, p⟫` lies over the
   translation `q ↦ q + t a` (`TauCeti.Examples.CommutingFlow.coverMap_flowOf_coverForm_inner`).
   So it is not defined beyond a time at which `exp w + t a` hits the puncture
-  (`TauCeti.Examples.CommutingFlow.notMem_flowDomain_coverForm_inner`). When the line
-  `exp w + t a` misses the origin, the flow is defined for all times and equals
+  (`TauCeti.Examples.CommutingFlow.notMem_flowDomain_coverForm_inner`). When `a e^{-w}` is not
+  real, that is, when `a ≠ 0` and the line `exp w + t a` misses the origin, the flow is defined for
+  all times (`TauCeti.Examples.CommutingFlow.mem_flowDomain_coverForm_inner`) and equals
   `t ↦ (w + log (1 + t a e^{-w}), p)` (`TauCeti.Examples.CommutingFlow.flowOf_coverForm_inner`).
 * **Two routes around the puncture.** Start at `x = (log (-1 - I), 0)`, over `q = (-1, -1)`.
   Moving by `2` in `q₁` and then by `2` in `q₂` follows two sides of the square `[-1, 1]²`, and
-  ends at `(log (-1 - I) + π * I, 0)` (`TauCeti.Examples.CommutingFlow.flowOf_im_flowOf_re`). The
-  other order follows the other two sides and ends at `(log (-1 - I) - π * I, 0)`
-  (`TauCeti.Examples.CommutingFlow.flowOf_re_flowOf_im`). Both composites are defined, both lie
-  over `q = (1, 1)`, but they differ by `2π I`, since the two routes enclose the puncture
-  (`TauCeti.Examples.CommutingFlow.exists_flowOf_flowOf_ne`). The hypothesis of
+  ends at `(log (-1 - I) + π * I, 0)`
+  (`TauCeti.Examples.CommutingFlow.mem_flowDomain_and_flowOf_im_flowOf_re`). The other order
+  follows the other two sides and ends at `(log (-1 - I) - π * I, 0)`
+  (`TauCeti.Examples.CommutingFlow.mem_flowDomain_and_flowOf_re_flowOf_im`). Both composites are
+  defined, both lie over `q = (1, 1)`, but they differ by `2π I`, since the two routes enclose the
+  puncture (`TauCeti.Examples.CommutingFlow.exists_flowOf_flowOf_ne`). The hypothesis of
   `TauCeti.SmoothTwoForm.IsSymplectic.flowOf_flowOf_comm` fails for this square: after moving by
   `1` in `q₂` the flow in `q₁` for time `2` would pass through the puncture, so it is undefined
   (`TauCeti.Examples.CommutingFlow.notMem_flowDomain_re_flowOf_im`).
@@ -169,13 +173,6 @@ private theorem contMDiff_hamiltonianVectorField_coverForm_inner (a : ℂ) :
   isSymplectic_coverForm.isNondegenerate.contMDiff_hamiltonianVectorField (by simp)
     ((contMDiff_inner_snd a).of_le (by simp))
 
-/-- `1 + t c` lies in the slit plane for every real `t` when `c` is not real. -/
-private theorem one_add_mul_mem_slitPlane {c : ℂ} (hc : c.im ≠ 0) (t : ℝ) :
-    1 + t * c ∈ slitPlane := by
-  rcases eq_or_ne t 0 with rfl | ht
-  · simp
-  · exact mem_slitPlane_iff.2 (Or.inr (by simpa [ht] using hc))
-
 /-- The explicit integral curve `t ↦ (w + log (1 + t a e^{-w}), p)` of the Hamiltonian vector
 field of `⟪a, p⟫` through `(w, p)`, when `a e^{-w}` is not real. -/
 theorem isMIntegralCurve_coverForm_inner (a : ℂ) {x : ℂ × ℂ} (hx : (a * exp (-x.1)).im ≠ 0) :
@@ -184,33 +181,34 @@ theorem isMIntegralCurve_coverForm_inner (a : ℂ) {x : ℂ × ℂ} (hx : (a * e
   rw [hamiltonianVectorField_coverForm_inner]
   refine isMIntegralCurve_iff_isMIntegralCurveOn.2
     (isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t _ ↦ ?_)
-  set c := a * exp (-x.1)
-  have hmem := one_add_mul_mem_slitPlane hx t
+  set c := a * exp (-x.1) with hc
+  have hmem := one_add_ofReal_mul_mem_slitPlane hx t
   have hne : (1 + t * c : ℂ) ≠ 0 := slitPlane_ne_zero hmem
   have hlog : HasDerivAt (fun s : ℝ ↦ x.1 + log (1 + s * c)) (c / (1 + t * c)) t := by
     simpa using ((((hasDerivAt_id t).ofReal_comp).mul_const c).const_add 1).clog_real
       hmem |>.const_add x.1
   refine (HasDerivAt.prodMk hlog (hasDerivAt_const t x.2)).hasDerivWithinAt.congr_deriv ?_
   simp only [Prod.mk.injEq, and_true]
-  rw [neg_add, exp_add, exp_neg (log _), exp_log hne, div_eq_mul_inv, mul_assoc]
+  rw [neg_add, exp_add, exp_neg (log _), exp_log hne, hc]
+  ring
 
-/-- **The flow of the lifted momentum `⟪a, p⟫`.** If `a e^{-w}` is not real, that is, if the line
-`exp w + t a` misses the origin, the Hamiltonian flow of `⟪a, p⟫` for `Φ^* ω₀` through `(w, p)` is
-defined for all times, and at time `t` it is `(w + log (1 + t a e^{-w}), p)`. -/
+/-- **The flow of the lifted momentum `⟪a, p⟫` is defined for all times.** If
+`a e^{-w}` is not real, that is, if `a ≠ 0` and the line `exp w + t a` misses the origin, the
+Hamiltonian flow of `⟪a, p⟫` for `Φ^* ω₀` through `(w, p)` is defined for all times. -/
+theorem mem_flowDomain_coverForm_inner (a : ℂ) {x : ℂ × ℂ} (hx : (a * exp (-x.1)).im ≠ 0)
+    (t : ℝ) : (t, x) ∈ flowDomain (coverForm.hamiltonianVectorField fun y ↦ ⟪a, y.2⟫_ℝ) :=
+  mem_flowDomain.2 ((isMIntegralCurve_coverForm_inner a hx).maximalIntegralCurveInterval_eq_univ
+    (x := x) (by simp) ▸ mem_univ t)
+
+/-- **The flow of the lifted momentum `⟪a, p⟫`.** If `a e^{-w}` is not real, that is, if `a ≠ 0`
+and the line `exp w + t a` misses the origin, the Hamiltonian flow of `⟪a, p⟫` for `Φ^* ω₀`
+through `(w, p)` is `(w + log (1 + t a e^{-w}), p)` at time `t`. -/
 theorem flowOf_coverForm_inner (a : ℂ) {x : ℂ × ℂ} (hx : (a * exp (-x.1)).im ≠ 0) (t : ℝ) :
-    (t, x) ∈ flowDomain (coverForm.hamiltonianVectorField fun y ↦ ⟪a, y.2⟫_ℝ) ∧
-      flowOf (coverForm.hamiltonianVectorField fun y ↦ ⟪a, y.2⟫_ℝ) t x =
-        (x.1 + log (1 + t * (a * exp (-x.1))), x.2) := by
-  have hγ := (isMIntegralCurve_coverForm_inner a hx).isMIntegralCurveOn (Ioo (-|t| - 1) (|t| + 1))
-  have h0 : (0 : ℝ) ∈ Ioo (-|t| - 1) (|t| + 1) := ⟨by linarith [abs_nonneg t], by
-    linarith [abs_nonneg t]⟩
-  have ht : t ∈ Ioo (-|t| - 1) (|t| + 1) := ⟨by linarith [neg_abs_le t], by
-    linarith [le_abs_self t]⟩
-  have hx0 : ((x.1 + log (1 + ((0 : ℝ) : ℂ) * (a * exp (-x.1))), x.2) : ℂ × ℂ) = x := by simp
-  have hv := contMDiff_hamiltonianVectorField_coverForm_inner a
-  refine ⟨mem_flowDomain.2 (hγ.subset_maximalIntegralCurveInterval h0 hx0 ht), ?_⟩
-  rw [flowOf_apply]
-  exact hγ.eqOn_maximalIntegralCurve hv h0 hx0 ht
+    flowOf (coverForm.hamiltonianVectorField fun y ↦ ⟪a, y.2⟫_ℝ) t x =
+      (x.1 + log (1 + t * (a * exp (-x.1))), x.2) := by
+  simpa only [ofReal_zero, zero_mul, add_zero, log_one] using
+    flowOf_eq_of_isMIntegralCurve (contMDiff_hamiltonianVectorField_coverForm_inner a)
+      (isMIntegralCurve_coverForm_inner a hx) t
 
 /-- **The flow of `⟪a, p⟫` covers the translation by `a`.** Wherever it is defined, the
 Hamiltonian flow of `⟪a, p⟫` for `Φ^* ω₀` lies over the translation `(q, p) ↦ (q + t a, p)` of
@@ -219,28 +217,16 @@ theorem coverMap_flowOf_coverForm_inner (a : ℂ) {t : ℝ} {x : ℂ × ℂ}
     (ht : (t, x) ∈ flowDomain (coverForm.hamiltonianVectorField fun y ↦ ⟪a, y.2⟫_ℝ)) :
     coverMap (flowOf (coverForm.hamiltonianVectorField fun y ↦ ⟪a, y.2⟫_ℝ) t x) =
       coverMap x + (t * a, 0) := by
-  set X := coverForm.hamiltonianVectorField fun y ↦ ⟪a, y.2⟫_ℝ
-  set S := {s : ℝ | (s, x) ∈ flowDomain X}
-  have hS : S = maximalIntegralCurveInterval X x := Set.ext fun _ ↦ mem_flowDomain
-  have hSo : IsOpen S := hS ▸ isOpen_maximalIntegralCurveInterval
-  have hSc : IsPreconnected S := hS ▸ ordConnected_maximalIntegralCurveInterval.isPreconnected
-  have hv := contMDiff_hamiltonianVectorField_coverForm_inner a
-  have hγ := isMIntegralCurveOn_iff_isIntegralCurveOn.1 (isMIntegralCurveOn_flowOf hv x)
-  -- Along the flow, `Φ` moves with the constant velocity `(a, 0)`.
-  have hderiv (s : ℝ) (hs : s ∈ S) :
-      HasDerivAt (fun s ↦ coverMap (flowOf X s x)) ((a, 0) : ℂ × ℂ) s := by
-    have h := (hasFDerivAt_coverMap _).comp_hasDerivAt s ((hγ s hs).hasDerivAt (hSo.mem_nhds hs))
-    refine h.congr_deriv ?_
-    simp only [hamiltonianVectorField_coverForm_inner]
+  -- `Φ` carries the Hamiltonian field to the constant field `(a, 0)`, whose flow is translation.
+  have hXY (y : ℂ × ℂ) : mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ) coverMap y
+      (coverForm.hamiltonianVectorField (fun y ↦ ⟪a, y.2⟫_ℝ) y) = ((a, 0) : ℂ × ℂ) := by
+    -- `mvfderiv` is `mfderiv` read through the identification of tangent spaces with `ℂ × ℂ`.
+    refine (mvfderiv_coverMap_apply y _).trans ?_
+    rw [hamiltonianVectorField_coverForm_inner]
     simp [mul_left_comm _ a, ← exp_add]
-  have hlin (s : ℝ) : HasDerivAt (fun s : ℝ ↦ coverMap x + ((s * a : ℂ), (0 : ℂ)))
-      ((a, 0) : ℂ × ℂ) s := by
-    simpa using (HasDerivAt.prodMk (((hasDerivAt_id s).ofReal_comp).mul_const a)
-      (hasDerivAt_const s (0 : ℂ))).const_add (coverMap x)
-  have h0 : (0 : ℝ) ∈ S := hS ▸ zero_mem_maximalIntegralCurveInterval_of_mem (mem_flowDomain.1 ht)
-  refine hSo.eqOn_of_deriv_eq hSc (fun s hs ↦ (hderiv s hs).differentiableAt.differentiableWithinAt)
-    (fun s _ ↦ (hlin s).differentiableAt.differentiableWithinAt)
-    (fun s hs ↦ (hderiv s hs).deriv.trans (hlin s).deriv.symm) h0 ?_ ht
+  rw [contMDiff_coverMap.mdifferentiable (by simp) |>.apply_flowOf
+    (Y := fun _ ↦ ((a, 0) : ℂ × ℂ)) (contMDiff_vectorSpace_iff_contDiff.mpr contDiff_const) hXY ht,
+    flowOf_const]
   simp
 
 /-- **The flow of `⟪a, p⟫` cannot cross the puncture.** If the line `exp w + s a` passes through
@@ -298,11 +284,15 @@ private theorem exp_neg_log_neg_one_sub_I : exp (-log (-1 - I)) = (-1 + I) / 2 :
   refine inv_eq_of_mul_eq_one_right ?_
   linear_combination (-1 / 2 : ℂ) * I_sq
 
+private theorem exp_neg_log_neg_one_sub_I_add (c : ℂ) :
+    exp (-(log (-1 - I) + c)) = (-1 + I) / 2 * exp (-c) := by
+  rw [neg_add, exp_add, exp_neg_log_neg_one_sub_I]
+
 /-- **Moving by `2` in `q₁` and then by `2` in `q₂`.** From the point `(log (-1 - I), 0)`, which
 lies over `(q, p) = ((-1, -1), 0)`, the flow of the lift of `p₁` is defined at time `2`, the flow
 of the lift of `p₂` is then defined at time `2`, and the composite ends at
 `(log (-1 - I) + π * I, 0)`. -/
-theorem flowOf_im_flowOf_re :
+theorem mem_flowDomain_and_flowOf_im_flowOf_re :
     (2, ((log (-1 - I), 0) : ℂ × ℂ)) ∈
         flowDomain (coverForm.hamiltonianVectorField fun y ↦ y.2.re) ∧
       (2, flowOf (coverForm.hamiltonianVectorField fun y ↦ y.2.re) 2 (log (-1 - I), 0)) ∈
@@ -311,32 +301,32 @@ theorem flowOf_im_flowOf_re :
           (flowOf (coverForm.hamiltonianVectorField fun y ↦ y.2.re) 2 (log (-1 - I), 0)) =
         (log (-1 - I) + π * I, 0) := by
   rw [re_eq_inner, im_eq_inner]
-  obtain ⟨h₁, e₁⟩ := flowOf_coverForm_inner 1 (x := (log (-1 - I), 0))
-    (by rw [exp_neg_log_neg_one_sub_I]; norm_num) 2
+  have hx₁ : (1 * exp (-(log (-1 - I), (0 : ℂ)).1)).im ≠ 0 := by
+    rw [exp_neg_log_neg_one_sub_I]; norm_num
   have hA : (1 : ℂ) + ((2 : ℝ) : ℂ) * (1 * exp (-log (-1 - I))) = I := by
     rw [exp_neg_log_neg_one_sub_I]
     push_cast
     ring
-  rw [e₁]
+  rw [flowOf_coverForm_inner 1 hx₁]
   simp only [hA, log_I]
   have hB : exp (-(log (-1 - I) + π / 2 * I)) = (-1 + I) / 2 * -I := by
-    rw [neg_add, exp_add, exp_neg_log_neg_one_sub_I, exp_neg, exp_pi_div_two_mul_I, inv_I]
-  obtain ⟨h₂, e₂⟩ := flowOf_coverForm_inner I (x := (log (-1 - I) + π / 2 * I, 0))
-    (by rw [hB]; norm_num) 2
+    rw [exp_neg_log_neg_one_sub_I_add]
+    simp [exp_neg, exp_pi_div_two_mul_I]
+  have hx₂ : (I * exp (-(log (-1 - I) + π / 2 * I, (0 : ℂ)).1)).im ≠ 0 := by
+    rw [hB]; norm_num
   have hC : (1 : ℂ) + ((2 : ℝ) : ℂ) * (I * exp (-(log (-1 - I) + π / 2 * I))) = I := by
     rw [hB]
     push_cast
     linear_combination (1 - I) * I_sq
-  refine ⟨h₁, h₂, ?_⟩
-  rw [e₂]
+  refine ⟨mem_flowDomain_coverForm_inner 1 hx₁ 2, mem_flowDomain_coverForm_inner I hx₂ 2, ?_⟩
+  rw [flowOf_coverForm_inner I hx₂]
   simp only [hC, log_I]
-  ext <;> simp
-  ring
+  exact Prod.ext (by ring) rfl
 
 /-- **Moving by `2` in `q₂` and then by `2` in `q₁`.** From the point `(log (-1 - I), 0)`, the
 flow of the lift of `p₂` is defined at time `2`, the flow of the lift of `p₁` is then defined at
 time `2`, and the composite ends at `(log (-1 - I) - π * I, 0)`. -/
-theorem flowOf_re_flowOf_im :
+theorem mem_flowDomain_and_flowOf_re_flowOf_im :
     (2, ((log (-1 - I), 0) : ℂ × ℂ)) ∈
         flowDomain (coverForm.hamiltonianVectorField fun y ↦ y.2.im) ∧
       (2, flowOf (coverForm.hamiltonianVectorField fun y ↦ y.2.im) 2 (log (-1 - I), 0)) ∈
@@ -345,27 +335,27 @@ theorem flowOf_re_flowOf_im :
           (flowOf (coverForm.hamiltonianVectorField fun y ↦ y.2.im) 2 (log (-1 - I), 0)) =
         (log (-1 - I) - π * I, 0) := by
   rw [re_eq_inner, im_eq_inner]
-  obtain ⟨h₁, e₁⟩ := flowOf_coverForm_inner I (x := (log (-1 - I), 0))
-    (by rw [exp_neg_log_neg_one_sub_I]; norm_num) 2
+  have hx₁ : (I * exp (-(log (-1 - I), (0 : ℂ)).1)).im ≠ 0 := by
+    rw [exp_neg_log_neg_one_sub_I]; norm_num
   have hA : (1 : ℂ) + ((2 : ℝ) : ℂ) * (I * exp (-log (-1 - I))) = -I := by
     rw [exp_neg_log_neg_one_sub_I]
     push_cast
     linear_combination I_sq
-  rw [e₁]
+  rw [flowOf_coverForm_inner I hx₁]
   simp only [hA, log_neg_I]
   have hB : exp (-(log (-1 - I) + -(π / 2) * I)) = (-1 + I) / 2 * I := by
-    rw [neg_add, exp_add, exp_neg_log_neg_one_sub_I, neg_mul, neg_neg, exp_pi_div_two_mul_I]
-  obtain ⟨h₂, e₂⟩ := flowOf_coverForm_inner 1 (x := (log (-1 - I) + -(π / 2) * I, 0))
-    (by rw [hB]; norm_num) 2
+    rw [exp_neg_log_neg_one_sub_I_add]
+    simp [exp_pi_div_two_mul_I]
+  have hx₂ : (1 * exp (-(log (-1 - I) + -(π / 2) * I, (0 : ℂ)).1)).im ≠ 0 := by
+    rw [hB]; norm_num
   have hC : (1 : ℂ) + ((2 : ℝ) : ℂ) * (1 * exp (-(log (-1 - I) + -(π / 2) * I))) = -I := by
     rw [hB]
     push_cast
     linear_combination I_sq
-  refine ⟨h₁, h₂, ?_⟩
-  rw [e₂]
+  refine ⟨mem_flowDomain_coverForm_inner I hx₁ 2, mem_flowDomain_coverForm_inner 1 hx₂ 2, ?_⟩
+  rw [flowOf_coverForm_inner 1 hx₂]
   simp only [hC, log_neg_I]
-  ext <;> simp
-  ring
+  exact Prod.ext (by ring) rfl
 
 /-- **Defined composites of Poisson-commuting flows need not agree.** There are a point `x` and
 times `s`, `t` for which both composites of the flows of the lifts of `p₁` and `p₂` are defined,
@@ -388,8 +378,8 @@ theorem exists_flowOf_flowOf_ne :
           (flowOf (coverForm.hamiltonianVectorField fun y ↦ y.2.re) s x) ≠
         flowOf (coverForm.hamiltonianVectorField fun y ↦ y.2.re) s
           (flowOf (coverForm.hamiltonianVectorField fun y ↦ y.2.im) t x) := by
-  obtain ⟨h₁, h₂, e⟩ := flowOf_im_flowOf_re
-  obtain ⟨h₃, h₄, e'⟩ := flowOf_re_flowOf_im
+  obtain ⟨h₁, h₂, e⟩ := mem_flowDomain_and_flowOf_im_flowOf_re
+  obtain ⟨h₃, h₄, e'⟩ := mem_flowDomain_and_flowOf_re_flowOf_im
   refine ⟨(log (-1 - I), 0), 2, 2, h₁, h₂, h₃, h₄, ?_, ?_⟩ <;> rw [e, e']
   · simp [sub_eq_add_neg, exp_add, exp_neg, exp_pi_mul_I]
   · intro h
@@ -405,7 +395,7 @@ theorem notMem_flowDomain_re_flowOf_im :
     (2, flowOf (coverForm.hamiltonianVectorField fun y ↦ y.2.im) 1 (log (-1 - I), 0)) ∉
       flowDomain (coverForm.hamiltonianVectorField fun y ↦ y.2.re) := by
   rw [re_eq_inner, im_eq_inner]
-  obtain ⟨h₁, -⟩ := flowOf_coverForm_inner I (x := (log (-1 - I), 0))
+  have h₁ := mem_flowDomain_coverForm_inner I (x := (log (-1 - I), 0))
     (by rw [exp_neg_log_neg_one_sub_I]; norm_num) 1
   have hc := congrArg Prod.fst (coverMap_flowOf_coverForm_inner I h₁)
   simp only [coverMap_apply, Prod.fst_add, exp_log neg_one_sub_I_ne_zero] at hc
