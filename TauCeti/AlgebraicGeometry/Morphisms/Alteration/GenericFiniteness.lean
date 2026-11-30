@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-public import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 public import TauCeti.AlgebraicGeometry.Morphisms.Alteration
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
@@ -21,8 +20,7 @@ whose stalk is a field has no proper generization
 (`AlgebraicGeometry.Scheme.eq_genericPoint_of_isField_stalk`). If `f` is moreover proper, it is
 finite over an open neighbourhood of `η_Y` (Mathlib's
 `AlgebraicGeometry.exists_isFinite_morphismRestrict_of_finite_preimage_singleton`, from Zariski's
-main theorem), so `f` is an alteration. This applies when `f` has nonzero topological degree, as
-`f^*` is then finite.
+main theorem), so `f` is an alteration.
 
 ## Main results
 
@@ -34,8 +32,6 @@ main theorem), so `f` is an alteration. This applies when `f` has nonzero topolo
 * `AlgebraicGeometry.Scheme.Hom.isAlteration_of_isIntegral_functionFieldMap`: **generic
   finiteness**, a proper dominant morphism of integral schemes with `f^*` integral is an
   alteration.
-* `AlgebraicGeometry.Scheme.Hom.isAlteration_of_topologicalDegree_ne_zero`: a proper dominant
-  morphism of integral schemes of nonzero topological degree is an alteration.
 
 -/
 
@@ -118,13 +114,6 @@ theorem isAlteration_of_isIntegral_functionFieldMap (f : X ⟶ Y) [IsProper f] [
     (hf : f.functionFieldMap.hom.IsIntegral) : IsAlteration f := by
   obtain ⟨V, hV, _⟩ := f.exists_isFinite_morphismRestrict_of_isIntegral_functionFieldMap hf
   exact (isAlteration_iff f).2 ⟨inferInstance, inferInstance, V, ⟨_, hV⟩, inferInstance⟩
-
-/-- **Proper morphisms of nonzero topological degree are alterations.** A proper dominant morphism
-`g : X ⟶ Y` of integral schemes with `e(g) ≠ 0` is finite over a nonempty open of `Y`. -/
-theorem isAlteration_of_topologicalDegree_ne_zero (g : X ⟶ Y) [IsProper g] [IsDominant g]
-    (h : g.toRationalMap.topologicalDegree ≠ 0) : IsAlteration g :=
-  g.isAlteration_of_isIntegral_functionFieldMap
-    (.of_finite (g.finite_functionFieldMap_of_topologicalDegree_ne_zero h))
 
 end Scheme.Hom
 

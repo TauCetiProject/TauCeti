@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Birational.CompositeCorrespondence.Degree
-public import TauCeti.AlgebraicGeometry.Morphisms.Alteration.GenericFiniteness
+public import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Alteration
 
 /-!
 # `(q_Y, q_Z)` is an alteration
@@ -24,6 +24,12 @@ When `e(f) ≠ 0` it is therefore an alteration of generic degree `e(f)`
 * `AlgebraicGeometry.Scheme.RationalMap.isAlteration_compositeCorrespondenceToGraphYZ`: for
   `e(f) ≠ 0`, `(q_Y, q_Z) : W_{f,g} → Γ_g` is an alteration; it is generically finite of generic
   degree `e(f)`.
+
+## References
+
+* N.-B. Dang, *Degrees of iterates of rational maps on normal projective varieties*, Proc. London
+  Math. Soc. 121 (2020), [arXiv:1701.07760](https://arxiv.org/abs/1701.07760), §5 and
+  diagram (5.1).
 -/
 
 public section

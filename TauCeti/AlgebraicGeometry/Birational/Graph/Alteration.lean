@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Birational.Graph.Degree
-public import TauCeti.AlgebraicGeometry.Morphisms.Alteration.GenericFiniteness
+public import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Alteration
 
 /-!
 # The second projection of a graph is an alteration
@@ -24,6 +24,15 @@ locally of finite type over a field, `e(f) ≠ 0` exactly when the dimensions ag
   over the base.
 * `AlgebraicGeometry.Scheme.RationalMap.isAlteration_graphSnd`: for `e(f) ≠ 0`, `π_2` is an
   alteration.
+
+## References
+
+* T.-C. Dinh and N. Sibony, *Une borne supérieure pour l'entropie topologique d'une application
+  rationnelle*, Ann. of Math. 161 (2005), [arXiv:math/0303271](https://arxiv.org/abs/math/0303271),
+  the graph of a rational map and its projections.
+* N.-B. Dang, *Degrees of iterates of rational maps on normal projective varieties*, Proc. London
+  Math. Soc. 121 (2020), [arXiv:1701.07760](https://arxiv.org/abs/1701.07760), the generic degree
+  of the second projection.
 -/
 
 public section
