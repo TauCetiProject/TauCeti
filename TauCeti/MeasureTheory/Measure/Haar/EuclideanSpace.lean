@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import Mathlib.Analysis.Normed.Affine.MazurUlam
 
 /-!
 # Additive Haar measures on Euclidean space and Lebesgue measure on `ι → ℝ`
@@ -151,27 +152,20 @@ theorem measurePreserving_consEquivL (n : ℕ) : MeasurePreserving (consEquivL �
 /-- For any `RCLike` field `𝕜`, identifying `EuclideanSpace 𝕜 (Fin 2)` with `WithLp 2 (𝕜 × 𝕜)`
 via `EuclideanSpace.finTwoEquivProd 𝕜` preserves Lebesgue volume. -/
 theorem measurePreserving_finTwoEquivProd (𝕜 : Type*) [RCLike 𝕜] [MeasurableSpace 𝕜]
-    [BorelSpace 𝕜] : MeasurePreserving (finTwoEquivProd 𝕜) := by
-  let eℝ : EuclideanSpace 𝕜 (Fin 2) ≃ₗᵢ[ℝ] WithLp 2 (𝕜 × 𝕜) :=
-    { toLinearEquiv := (finTwoEquivProd 𝕜).toLinearEquiv.restrictScalars ℝ
-      norm_map' := (finTwoEquivProd 𝕜).norm_map }
-  exact eℝ.measurePreserving
+    [BorelSpace 𝕜] : MeasurePreserving (finTwoEquivProd 𝕜) :=
+  ((finTwoEquivProd 𝕜).toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+    (map_zero (finTwoEquivProd 𝕜))).measurePreserving
 
 /-- For any `RCLike` field `𝕜`, the map `z ↦ WithLp.toLp 2 ![z.1, z.2]` from `𝕜 × 𝕜` to
 `EuclideanSpace 𝕜 (Fin 2)` preserves Lebesgue volume. -/
 theorem measurePreserving_toLp_finTwo (𝕜 : Type*) [RCLike 𝕜] [MeasurableSpace 𝕜]
     [BorelSpace 𝕜] :
     MeasurePreserving (fun z : 𝕜 × 𝕜 ↦ (WithLp.toLp 2 ![z.1, z.2] : EuclideanSpace 𝕜 (Fin 2))) := by
-  let eℝ : EuclideanSpace 𝕜 (Fin 2) ≃ₗᵢ[ℝ] WithLp 2 (𝕜 × 𝕜) :=
-    { toLinearEquiv := (finTwoEquivProd 𝕜).toLinearEquiv.restrictScalars ℝ
-      norm_map' := (finTwoEquivProd 𝕜).norm_map }
-  convert eℝ.symm.measurePreserving.comp (WithLp.volume_preserving_toLp 𝕜 𝕜) using 1
+  have hsymm : MeasurePreserving (finTwoEquivProd 𝕜).toHomeomorph.toMeasurableEquiv.symm :=
+    (measurePreserving_finTwoEquivProd 𝕜).symm _
+  convert hsymm.comp (WithLp.volume_preserving_toLp 𝕜 𝕜) using 1
   funext z
-  dsimp
-  rw [eq_comm, eℝ.symm_apply_eq, eq_comm]
-  change finTwoEquivProd 𝕜 (WithLp.toLp 2 ![z.1, z.2]) = WithLp.toLp 2 z
-  exact WithLp.ofLp_injective 2 <| Prod.ext
-    (by simp [finTwoEquivProd_apply_fst]) (by simp [finTwoEquivProd_apply_snd])
+  simp [finTwoEquivProd_symm_apply]
 
 /-- Integrating over `EuclideanSpace 𝕜 (Fin 2)` reduces to integrating over `𝕜 × 𝕜` via
 `z ↦ WithLp.toLp 2 ![z.1, z.2]`. -/

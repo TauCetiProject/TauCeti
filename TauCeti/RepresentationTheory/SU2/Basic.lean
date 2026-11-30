@@ -26,8 +26,7 @@ matrix group; Hausdorffness is inherited from the ambient matrix topology, `SU(2
 subtype topology.
 
 Every element of `SU(2)` is determined by its first row (`TauCeti.SU2.eq_ofPair`,
-`TauCeti.SU2.eq_of_zero_zero_eq_of_zero_one_eq`) or by its first column
-(`TauCeti.SU2.eq_of_zero_zero_eq_of_one_zero_eq`), via the second-row conjugation identities from
+`TauCeti.SU2.eq_of_zero_zero_eq_of_zero_one_eq`), via the second-row conjugation identities from
 `Quaternion.exists_eq_toComplexMatrix_of_mem_specialUnitaryGroup`; conversely, any pair `(a, b)`
 with `|a|² + |b|² = 1` defines an element `TauCeti.SU2.ofPair a b h`.
 
@@ -123,27 +122,16 @@ open scoped ComplexConjugate
 /-- Construct an element `!![a, b; -conj b, conj a]` of `SU(2)` from complex numbers `a, b` with
 `normSq a + normSq b = 1`. -/
 noncomputable def ofPair (a b : ℂ) (h : Complex.normSq a + Complex.normSq b = 1) : SU2 :=
-  ⟨!![a, b; -conj b, conj a], by
-    rw [Matrix.mem_specialUnitaryGroup_iff, Matrix.mem_unitaryGroup_iff]
-    have hc : a * conj a + b * conj b = 1 := by
-      rw [Complex.mul_conj, Complex.mul_conj, ← Complex.ofReal_add, h, Complex.ofReal_one]
-    have hca : conj a * a + conj b * b = 1 := by
-      simpa only [mul_comm] using hc
-    refine ⟨?_, ?_⟩
-    · ext i j
-      fin_cases i <;> fin_cases j
-      · simpa [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply] using hc
-      · simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, mul_comm]
-      · simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, mul_comm]
-      · simpa [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, add_comm] using hca
-    · simp only [Matrix.det_fin_two_of, mul_neg, sub_neg_eq_add]
-      exact hc⟩
+  ⟨Quaternion.toComplexMatrix (Quaternion.ofFirstColumn ![a, -conj b]),
+    Quaternion.mem_specialUnitaryGroup_toComplexMatrix
+      ((Quaternion.ofFirstColumn_mem_unitary_iff _).mpr <| by
+        simpa [Complex.sq_norm] using h)⟩
 
 /-- The underlying matrix of `ofPair a b h` is `!![a, b; -conj b, conj a]`. -/
 @[simp]
 theorem coe_ofPair (a b : ℂ) (h : Complex.normSq a + Complex.normSq b = 1) :
-    (ofPair a b h : Matrix (Fin 2) (Fin 2) ℂ) = !![a, b; -conj b, conj a] :=
-  (rfl)
+    (ofPair a b h : Matrix (Fin 2) (Fin 2) ℂ) = !![a, b; -conj b, conj a] := by
+  simpa [ofPair] using Quaternion.toComplexMatrix_ofFirstColumn ![a, -conj b]
 
 /-- `ofPair` depends continuously on its complex entries. -/
 @[fun_prop]
@@ -225,14 +213,6 @@ theorem eq_of_zero_zero_eq_of_zero_one_eq {g h : SU2}
     g = h := by
   rw [eq_ofPair g, eq_ofPair h]
   simp_rw [h00, h01]
-
-/-- An element of `SU(2)` is determined by the two entries of its first column. -/
-theorem eq_of_zero_zero_eq_of_one_zero_eq {g h : SU2}
-    (h00 : (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = (h : Matrix (Fin 2) (Fin 2) ℂ) 0 0)
-    (h10 : (g : Matrix (Fin 2) (Fin 2) ℂ) 1 0 = (h : Matrix (Fin 2) (Fin 2) ℂ) 1 0) :
-    g = h :=
-  eq_of_zero_zero_eq_of_zero_one_eq h00 <| by
-    rw [apply_zero_one_eq_neg_conj_one_zero g, apply_zero_one_eq_neg_conj_one_zero h, h10]
 
 end FirstRow
 
