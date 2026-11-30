@@ -92,6 +92,14 @@ private theorem two_mul_enorm_quotient_mk_eq_ofReal (a : E) :
       ENNReal.ofReal (2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖) := by
   rw [ENNReal.ofReal_mul zero_le_two, ofReal_norm, ENNReal.ofReal_ofNat]
 
+private theorem exists_edist_eq_two_mul_enorm_quotient_mk (he : IsOrderUnitNorm e) (a : E) :
+    ∃ φ ∈ OrderUnit.stateSpace e, ∃ ψ ∈ OrderUnit.stateSpace e,
+      edist (φ a) (ψ a) = 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ := by
+  obtain ⟨φ, hφ, ψ, hψ, hφψ⟩ := he.exists_apply_sub_apply_eq_two_mul_norm_quotient_mk a
+  refine ⟨φ, hφ, ψ, hψ, ?_⟩
+  rw [edist_dist, Real.dist_eq, hφψ, two_mul_enorm_quotient_mk_eq_ofReal,
+    abs_of_nonneg (by positivity)]
+
 /-- **The radius identity.** The diameter of the state space for the state distance of `L` is
 twice the supremum of the quotient norms modulo the order unit over the unit ball of `L`. -/
 theorem ediam_eq_two_mul_iSup_enorm_quotient_mk (he : IsOrderUnitNorm e) :
@@ -111,10 +119,8 @@ theorem ediam_eq_two_mul_iSup_enorm_quotient_mk (he : IsOrderUnitNorm e) :
             a ha
   · simp only [ENNReal.mul_iSup]
     refine iSup₂_le fun a ha => ?_
-    obtain ⟨φ, hφ, ψ, hψ, hφψ⟩ := he.exists_apply_sub_apply_eq_two_mul_norm_quotient_mk a
-    calc 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ = edist (φ a) (ψ a) := by
-          rw [edist_dist, Real.dist_eq, hφψ, two_mul_enorm_quotient_mk_eq_ofReal,
-            abs_of_nonneg (by positivity)]
+    obtain ⟨φ, hφ, ψ, hψ, hφψ⟩ := exists_edist_eq_two_mul_enorm_quotient_mk he a
+    calc 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ = edist (φ a) (ψ a) := hφψ.symm
       _ ≤ L.stateEDist φ ψ := edist_apply_le_stateEDist ha
       _ ≤ ⨆ (φ : OrderUnit.stateSpace e) (ψ : OrderUnit.stateSpace e), L.stateEDist φ ψ :=
           le_iSup₂ (f := fun φ ψ : OrderUnit.stateSpace e => L.stateEDist φ ψ)
@@ -128,13 +134,11 @@ theorem ediam_le_two_mul_iff (he : IsOrderUnitNorm e) (r : ℝ≥0∞) :
     ediam (univ : Set (OrderUnit.stateSpace e)) ≤ 2 * r) ↔
       ∀ a : E, ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ ≤ r * L a := by
   refine ⟨fun hd a => ?_, fun h => ?_⟩
-  · obtain ⟨φ, hφ, ψ, hψ, hφψ⟩ := he.exists_apply_sub_apply_eq_two_mul_norm_quotient_mk a
+  · obtain ⟨φ, hφ, ψ, hψ, hφψ⟩ := exists_edist_eq_two_mul_enorm_quotient_mk he a
     have h1 : φ e = ψ e := by
       rw [OrderUnit.apply_eq_one_of_mem_stateSpace hφ, OrderUnit.apply_eq_one_of_mem_stateSpace hψ]
     refine (ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).1 ?_
-    calc 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ = edist (φ a) (ψ a) := by
-          rw [edist_dist, Real.dist_eq, hφψ, two_mul_enorm_quotient_mk_eq_ofReal,
-            abs_of_nonneg (by positivity)]
+    calc 2 * ‖(Submodule.Quotient.mk a : E ⧸ (ℝ ∙ e))‖ₑ = edist (φ a) (ψ a) := hφψ.symm
       _ ≤ L a * L.stateEDist φ ψ := L.edist_apply_le_mul_stateEDist h1 a
       _ ≤ L a * (2 * r) := by gcongr; exact (L.stateEDist_le_ediam ⟨φ, hφ⟩ ⟨ψ, hψ⟩).trans hd
       _ = 2 * (r * L a) := by ring
