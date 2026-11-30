@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Basic
 public import TauCeti.Combinatorics.Graph.Connectivity.Walk.Maps
 public import TauCeti.Combinatorics.Graph.Delete
 
@@ -91,39 +92,6 @@ theorem isEdgeSeparator_iff_isEdgeSetSeparator :
     G.IsEdgeSeparator F s t ↔ G.IsEdgeSetSeparator F {s} {t} := by
   simp [IsEdgeSeparator, IsEdgeSetSeparator]
 
-/-- A vertex set separates two terminals exactly when every walk between actual terminals meets
-the separator. -/
-theorem isVertexSeparator_iff_forall_walk :
-    G.IsVertexSeparator X s t ↔ s ∉ X ∧ t ∉ X ∧
-      (s ∈ V(G) → ∀ p : G.Walk s t, ∃ z ∈ p.support, z ∈ X) := by
-  rw [isVertexSeparator_def]
-  constructor
-  · rintro ⟨hsX, htX, h⟩
-    refine ⟨hsX, htX, fun hs p ↦ ?_⟩
-    by_contra hp
-    push Not at hp
-    exact h (reachable_deleteVerts_iff_exists_walk.mpr ⟨p, hs, hp⟩)
-  · rintro ⟨hsX, htX, h⟩
-    refine ⟨hsX, htX, fun hst ↦ ?_⟩
-    obtain ⟨p, hs, hp⟩ := reachable_deleteVerts_iff_exists_walk.mp hst
-    obtain ⟨z, hz, hzX⟩ := h hs p
-    exact hp z hz hzX
-
-/-- An edge set separates two terminals exactly when every walk between actual terminals uses a
-separating edge. -/
-theorem isEdgeSeparator_iff_forall_walk :
-    G.IsEdgeSeparator F s t ↔ s ∈ V(G) → ∀ p : G.Walk s t, ∃ e ∈ p.edges, e ∈ F := by
-  rw [isEdgeSeparator_def]
-  constructor
-  · intro h hs p
-    by_contra hp
-    push Not at hp
-    exact h (reachable_deleteEdges_iff_exists_walk.mpr ⟨hs, p, hp⟩)
-  · intro h hst
-    obtain ⟨hs, p, hp⟩ := reachable_deleteEdges_iff_exists_walk.mp hst
-    obtain ⟨e, he, heF⟩ := h hs p
-    exact hp e he heF
-
 /-- A vertex set separates two terminal sets exactly when every walk from an actual vertex of the
 first set to the second set meets the separator. -/
 theorem isVertexSetSeparator_iff_forall_walk :
@@ -155,6 +123,24 @@ theorem isEdgeSetSeparator_iff_forall_walk :
     obtain ⟨haG, p, hp⟩ := reachable_deleteEdges_iff_exists_walk.mp hab
     obtain ⟨e, he, heF⟩ := h a ha b hb haG p
     exact hp e he heF
+
+/-- A vertex set separates two terminals exactly when it avoids both and every walk from an
+actual first terminal to the second meets the separator. -/
+theorem isVertexSeparator_iff_forall_walk :
+    G.IsVertexSeparator X s t ↔ s ∉ X ∧ t ∉ X ∧
+      (s ∈ V(G) → ∀ p : G.Walk s t, ∃ z ∈ p.support, z ∈ X) := by
+  simp [isVertexSeparator_iff_isVertexSetSeparator, isVertexSetSeparator_iff_forall_walk]
+
+/-- An edge set separates two terminals exactly when every walk between actual terminals uses a
+separating edge. -/
+theorem isEdgeSeparator_iff_forall_walk :
+    G.IsEdgeSeparator F s t ↔ s ∈ V(G) → ∀ p : G.Walk s t, ∃ e ∈ p.edges, e ∈ F := by
+  simp [isEdgeSeparator_iff_isEdgeSetSeparator, isEdgeSetSeparator_iff_forall_walk]
+
+/-- An edge cut separates its two sides. -/
+theorem isEdgeSetSeparator_edgeCut (G : Graph α β) (S : Set α) :
+    G.IsEdgeSetSeparator (G.edgeCut S) S Sᶜ :=
+  fun _ hx _ hy ↦ G.not_reachable_deleteEdges_edgeCut hx hy
 
 namespace IsVertexSetSeparator
 
@@ -219,11 +205,11 @@ theorem anti (h : G.IsEdgeSetSeparator F A B) (hA : A' ⊆ A) (hB : B' ⊆ B) :
 theorem symm (h : G.IsEdgeSetSeparator F A B) : G.IsEdgeSetSeparator F B A :=
   fun _ hb _ ha hba ↦ h.not_reachable ha hb hba.symm
 
-/-- Two sets of actual vertices separated by edges are disjoint. -/
-theorem disjoint (h : G.IsEdgeSetSeparator F A B) (hAB : A ∩ B ⊆ V(G)) : Disjoint A B := by
-  rw [Set.disjoint_left]
-  intro v hvA hvB
-  exact h.not_reachable hvA hvB (Reachable.refl (by simpa using hAB ⟨hvA, hvB⟩))
+/-- No actual vertex belongs to both terminal sets separated by edges. -/
+theorem inter_vertexSet_eq_empty (h : G.IsEdgeSetSeparator F A B) : A ∩ B ∩ V(G) = ∅ := by
+  rw [eq_empty_iff_forall_notMem]
+  rintro v ⟨⟨hvA, hvB⟩, hvG⟩
+  exact h.not_reachable hvA hvB (Reachable.refl (by simpa using hvG))
 
 /-- A set-to-set separator in a graph is also one in any subgraph. -/
 theorem of_le (h : G.IsEdgeSetSeparator F A B) (hHG : H ≤ G) :
@@ -293,6 +279,14 @@ namespace IsEdgeSeparator
 theorem not_reachable (h : G.IsEdgeSeparator F s t) :
     ¬(G.deleteEdges F).Reachable s t :=
   h
+
+/-- An edge separator from an actual first terminal contains an edge cut separating the
+terminals. -/
+theorem exists_edgeCut_subset (h : G.IsEdgeSeparator F s t) (hs : s ∈ V(G)) :
+    ∃ S : Set α, s ∈ S ∧ t ∉ S ∧ G.edgeCut S ⊆ F := by
+  refine ⟨{v | (G.deleteEdges F).Reachable s v}, ?_, h.not_reachable,
+    G.edgeCut_setOf_reachable_deleteEdges_subset F s⟩
+  exact Reachable.refl (by simpa using hs)
 
 /-- Actual terminals separated by edges are distinct. -/
 theorem ne (h : G.IsEdgeSeparator F s t) (hs : s ∈ V(G)) : s ≠ t := by
@@ -397,7 +391,8 @@ end IsEdgeSetSeparator
 
 /-! ### Compatibility with deletion -/
 
-/-- Separating after prior vertex deletion is equivalent to deleting the union at once. -/
+/-- For terminals outside the previously deleted set, separating after prior vertex deletion is
+equivalent to separating by the union. -/
 @[simp]
 theorem isVertexSeparator_deleteVerts_iff (hs : s ∉ Y) (ht : t ∉ Y) :
     (G.deleteVerts Y).IsVertexSeparator X s t ↔ G.IsVertexSeparator (Y ∪ X) s t := by

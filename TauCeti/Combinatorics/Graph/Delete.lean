@@ -175,7 +175,8 @@ theorem deleteVerts_deleteVerts (G : Graph α β) (X Y : Set α) :
 @[gcongr]
 theorem deleteVerts_anti_right (G : Graph α β) {X Y : Set α} (h : X ⊆ Y) :
     G.deleteVerts Y ≤ G.deleteVerts X := by
-  simpa [union_eq_right.mpr h] using (G.deleteVerts X).deleteVerts_le (X := Y)
+  have hle := (G.deleteVerts X).deleteVerts_le (X := Y)
+  rwa [deleteVerts_deleteVerts, union_eq_right.mpr h] at hle
 
 /-- Deleting vertices outside the actual vertex set has no effect. -/
 @[simp]
