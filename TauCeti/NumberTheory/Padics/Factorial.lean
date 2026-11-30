@@ -37,6 +37,8 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
 * `TauCeti.div_sub_log_le_multiplicity_factorial`: Legendre's lower bound with the number of
   base-`p` digits, `v_p(n!) ≥ n / (p - 1) - (⌊log_p n⌋ + 1)`, and its form in `ℕ`,
   `TauCeti.le_sub_one_mul_multiplicity_factorial_add_log`.
+* `Nat.padicValNat_factorial_mem_Icc` packages the two multiplicity bounds as a closed interval
+  for the natural valuation `padicValNat p n!`, using `Nat.padicValNat_def`.
 * `TauCeti.div_sub_log_le_multiplicity_prod_factorial`,
   `TauCeti.div_sub_logb_le_multiplicity_prod_factorial`: its form for a multi-index `κ`,
   `v_p(∏ᵢ κᵢ!) ≥ |κ| / (p - 1) - #supp(κ) (⌊log_p |κ|⌋ + 1)`, and the weaker form with
@@ -228,6 +230,21 @@ theorem factorial_dvd_factorial_div_mul_pow {p : ℕ} [hp : Fact p.Prime] (h n :
     exact (norm_factorial_eq_norm_factorial_div_mul_pow h n).ge
 
 end TauCeti
+
+namespace Nat
+
+/-- For prime `p`, Legendre’s bounds place `padicValNat p n!` between
+`n / (p - 1) - (Nat.log p n + 1)` and `n / (p - 1)` in `ℝ`.
+The base-`p` digit-count bound also holds at `n = 0`.
+See Kedlaya, *Fourier transforms and p-adic Weil II*, Lemma 4.1.1. -/
+theorem padicValNat_factorial_mem_Icc (p : ℕ) [Fact p.Prime] (n : ℕ) :
+    (padicValNat p n.factorial : ℝ) ∈
+      Set.Icc ((n : ℝ) / ((p : ℝ) - 1) - (Nat.log p n + 1)) (n / ((p : ℝ) - 1)) := by
+  rw [Nat.padicValNat_def]
+  exact ⟨TauCeti.div_sub_log_le_multiplicity_factorial p n,
+    TauCeti.multiplicity_factorial_le_div p n⟩
+
+end Nat
 
 namespace Padic
 
