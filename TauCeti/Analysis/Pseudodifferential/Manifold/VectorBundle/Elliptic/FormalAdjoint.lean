@@ -159,19 +159,33 @@ private theorem bijective_segment_sectionClassicalPrincipalSymbol_comp
 /-- **`P' ∘ P` has index zero.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an elliptic
 classical pseudodifferential operator of order `m` with a formal adjoint `P'` for a measure `μ` with
 a smooth positive density and fibre inner products invariant under multiplication by `i`. Then the
-extension of `P' ∘ P` to `H^s(M; E) → H^{s - (m + m)}(M; E)` has index `0`, for every real `s`. -/
+extension of `P' ∘ P` to `H^s(M; E) → H^{s - (m + m)}(M; E)` has index `0`, for every real `s` and
+any two choices of chart and frame data for `E`. -/
 theorem index_sectionChartSobolevExtension_comp_eq_zero_of_isFormalAdjoint
+    {ν₂ ϖ₂ : Type*} [Fintype ν₂] [Fintype ϖ₂]
+    {e₂ : ν₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he₂ : ∀ j, e₂ j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    {φ₂ : ∀ j, 𝓓(⟨(e₂ j).target, (e₂ j).open_target⟩, ℝ)} {t₂ : ν₂ → Trivialization V (π V E)}
+    [∀ j, MemTrivializationAtlas (t₂ j)] {χ₂ : ν₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+    {hχ₂ : ∀ j, tsupport (χ₂ j) ⊆ (t₂ j).baseSet} {b₂ : Module.Basis ϖ₂ ℂ V}
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
     (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hPP' : (P.restrictScalars ℝ).IsFormalAdjoint (P'.restrictScalars ℝ) μ)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ) :
-    (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P' ∘ₗ P) s
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ₂ : ∀ x, ∑ j, (e₂ j).cutoffPullback (he₂ j) (φ₂ j) 1 x = 1)
+    (hχφ₂ : ∀ j, ∀ y ∈ tsupport (φ₂ j), χ₂ j ((e₂ j).symm y) = 1) (s : ℝ) :
+    (sectionChartSobolevExtension he ψ t ρ hρ b he₂ φ₂ t₂ χ₂ hχ₂ b₂ (P' ∘ₗ P) s
       (s - (m + m))).index = 0 := by
   have hP' := mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
     (.of_compactSpace P') hPP'
+  -- Reduce to the same data on both sides.
+  rw [index_sectionChartSobolevExtension_congr_eq_of_mem (t := t) (hρ := hρ) (b := b) (t' := t)
+    (hχ := hρ) (b' := b) (t₂ := t) (hρ₂ := hρ) (b₂ := b) (t₂' := t₂) (hχ₂ := hχ₂) (b₂' := b₂)
+    (comp_mem_sectionClassicalPseudodifferentialOperators hP' hP) hψ hρψ hψ hρψ hψ hρψ hφ₂ hχφ₂
+    le_rfl]
   -- A positive scalar symbol `a` of order `m + m`, and `Λ` with principal symbol `a • 1`.
   obtain ⟨A, -, hA⟩ :=
     exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_pos (n := n) (M := M)
@@ -197,8 +211,21 @@ theorem index_sectionChartSobolevExtension_comp_eq_zero_of_isFormalAdjoint
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m` with a formal
 adjoint `P'` for a measure `μ` with a smooth positive density and fibre inner products invariant
 under multiplication by `i`. Then the extension `H^u(M; F) → H^{u - m}(M; E)` of `P'` has minus the
-index of the extension `H^s(M; E) → H^{s - m}(M; F)` of `P`, for all real `s` and `u`. -/
+index of the extension `H^s(M; E) → H^{s - m}(M; F)` of `P`, for all real `s` and `u` and any
+choices of chart and frame data for the two extensions. -/
 theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq_neg_of_isFormalAdjoint
+    {κ₂ ι₂ ν₂ ϖ₂ : Type*} [Fintype κ₂] [Fintype ι₂] [Fintype ν₂] [Fintype ϖ₂]
+    {e₂ : κ₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he₂ : ∀ i, e₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    {ψ₂ : ∀ i, 𝓓(⟨(e₂ i).target, (e₂ i).open_target⟩, ℝ)} {t₂ : κ₂ → Trivialization W (π W F)}
+    [∀ i, MemTrivializationAtlas (t₂ i)] {ρ₂ : κ₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+    {hρ₂ : ∀ i, tsupport (ρ₂ i) ⊆ (t₂ i).baseSet} {b₂ : Module.Basis ι₂ ℂ W}
+    {e₂' : ν₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he₂' : ∀ j, e₂' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    {φ₂ : ∀ j, 𝓓(⟨(e₂' j).target, (e₂' j).open_target⟩, ℝ)}
+    {t₂' : ν₂ → Trivialization V (π V E)} [∀ j, MemTrivializationAtlas (t₂' j)]
+    {χ₂ : ν₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+    {hχ₂ : ∀ j, tsupport (χ₂ j) ⊆ (t₂' j).baseSet} {b₂' : Module.Basis ϖ₂ ℂ V}
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
     (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
@@ -207,11 +234,18 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq_neg_of_
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
     (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
-    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) (s u : ℝ) :
-    (sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b P' u (u - m)).index =
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
+    (hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1)
+    (hρψ₂ : ∀ i, ∀ y ∈ tsupport (ψ₂ i), ρ₂ i ((e₂ i).symm y) = 1)
+    (hφ₂ : ∀ x, ∑ j, (e₂' j).cutoffPullback (he₂' j) (φ₂ j) 1 x = 1)
+    (hχφ₂ : ∀ j, ∀ y ∈ tsupport (φ₂ j), χ₂ j ((e₂' j).symm y) = 1) (s u : ℝ) :
+    (sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' P' u (u - m)).index =
       -(sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).index := by
   have hP' := mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
     (.of_compactSpace P') hPP'
+  -- Measure `P'` with the data of `P`, swapped.
+  rw [index_sectionChartSobolevExtension_congr_eq_of_mem (t := t') (hρ := hχ) (b := b') (t' := t)
+    (hχ := hρ) (b' := b) hP' hφ hχφ hψ₂ hρψ₂ hψ hρψ hφ₂ hχφ₂ le_rfl]
   have hP'e : IsSectionClassicalElliptic m P' :=
     (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace P') hPP').2
       hPe
@@ -219,7 +253,7 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq_neg_of_
   have h := hP'e.index_sectionChartSobolevExtension_comp (t := t) (hρ := hρ) (b := b) (t' := t')
     (hχ := hχ) (b' := b') (t'' := t) (hσ := hρ) (b'' := b) hP' hP hPe hψ hρψ hφ hχφ hψ hρψ s
   have h₀ := index_sectionChartSobolevExtension_comp_eq_zero_of_isFormalAdjoint (t := t) (hρ := hρ)
-    (b := b) hμ hE hF hP hPe hPP' hψ hρψ s
+    (b := b) (t₂ := t) (hχ₂ := hρ) (b₂ := b) hμ hE hF hP hPe hPP' hψ hρψ hψ hρψ s
   rw [show s - (m + m) = s - m - m by ring] at h₀
   rw [h₀] at h
   rw [hP'e.index_sectionChartSobolevExtension_eq hP' hφ hχφ hψ hρψ (s - m) u]
@@ -229,18 +263,27 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq_neg_of_
 `A : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m` which is its own
 formal adjoint for a measure `μ` with a smooth positive density and fibre inner products invariant
 under multiplication by `i`. Then its extension `H^s(M; E) → H^{s - m}(M; E)` has index `0`, for
-every real `s`. -/
+every real `s` and any two choices of chart and frame data for `E`. -/
 theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq_zero_of_isFormalAdjoint
+    {ν₂ ϖ₂ : Type*} [Fintype ν₂] [Fintype ϖ₂]
+    {e₂ : ν₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he₂ : ∀ j, e₂ j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    {φ₂ : ∀ j, 𝓓(⟨(e₂ j).target, (e₂ j).open_target⟩, ℝ)} {t₂ : ν₂ → Trivialization V (π V E)}
+    [∀ j, MemTrivializationAtlas (t₂ j)] {χ₂ : ν₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+    {hχ₂ : ∀ j, tsupport (χ₂ j) ⊆ (t₂ j).baseSet} {b₂ : Module.Basis ϖ₂ ℂ V}
     {A : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
     (hA : A ∈ sectionClassicalPseudodifferentialOperators m) (hAe : IsSectionClassicalElliptic m A)
     (hAA : (A.restrictScalars ℝ).IsFormalAdjoint (A.restrictScalars ℝ) μ)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ) :
-    (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b A s (s - m)).index = 0 := by
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ₂ : ∀ x, ∑ j, (e₂ j).cutoffPullback (he₂ j) (φ₂ j) 1 x = 1)
+    (hχφ₂ : ∀ j, ∀ y ∈ tsupport (φ₂ j), χ₂ j ((e₂ j).symm y) = 1) (s : ℝ) :
+    (sectionChartSobolevExtension he ψ t ρ hρ b he₂ φ₂ t₂ χ₂ hχ₂ b₂ A s (s - m)).index = 0 := by
   have h := hAe.index_sectionChartSobolevExtension_eq_neg_of_isFormalAdjoint (t := t) (hρ := hρ)
-    (b := b) (t' := t) (hχ := hρ) (b' := b) hμ hE hE hA hAA hψ hρψ hψ hρψ s s
+    (b := b) (t' := t₂) (hχ := hχ₂) (b' := b₂) (t₂ := t) (hρ₂ := hρ) (b₂ := b) (t₂' := t₂)
+    (hχ₂ := hχ₂) (b₂' := b₂) hμ hE hE hA hAA hψ hρψ hφ₂ hχφ₂ hψ hρψ hφ₂ hχφ₂ s s
   omega
 
 end TauCeti
