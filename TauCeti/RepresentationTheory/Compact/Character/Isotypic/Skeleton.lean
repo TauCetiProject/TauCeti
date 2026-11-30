@@ -32,7 +32,7 @@ This is the finite-dimensional step of
 `G`-finite vectors of a locally convex representation into their isotypic parts: there a
 `G`-finite vector is the image of a vector of such a `ρ` along an intertwiner, along which the
 isotypic projectors are compatible. A Banach representation uses it through
-`ContRepresentation.continuous_prod_of_continuous_apply`.
+`ContRepresentation.continuous_apply_prod`.
 -/
 
 public section

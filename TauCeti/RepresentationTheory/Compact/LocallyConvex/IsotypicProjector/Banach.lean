@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated.Bana
 
 Let `π` be a representation of a compact group `G` on a Banach space `V` over `ℝ` or `ℂ` whose
 action `(g, v) ↦ π g v` is jointly continuous; a strongly continuous representation has this
-property (`ContRepresentation.continuous_prod_of_continuous_apply`). For a finite-dimensional
+property (`ContRepresentation.continuous_apply_prod`). For a finite-dimensional
 continuous representation `σ`, the isotypic projector
 `e_σ = ContRepresentation.locallyConvexIsotypicProjector π hπ σ hσ` and its algebraic properties
 (idempotence, orthogonality, `G`-finiteness of its outputs, and the decomposition of the

@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.Compact.LocallyConvex.Integrated.Basi
 Let `π` be a representation of a compact group `G` on a Banach space `V` over `ℝ` or `ℂ` whose
 action `(g, v) ↦ π g v` is jointly continuous. A strongly continuous representation, one whose
 orbits `g ↦ π g v` are continuous, has this property by the Banach–Steinhaus theorem
-(`ContRepresentation.continuous_prod_of_continuous_apply`), even though `g ↦ π g` need not be
+(`ContRepresentation.continuous_apply_prod`), even though `g ↦ π g` need not be
 continuous in the operator norm. The locally convex integrated operator
 `ContRepresentation.locallyConvexIntegratedOperator` of a continuous function `f` on `G` is then
 given by the Bochner integral
