@@ -65,6 +65,12 @@ For a scalar symbol `a`, the same argument runs once on all tempered distributio
   (`TemperedDistribution.MemBesov.quantizeTempered`). For an elliptic scalar symbol and a scalar
   tempered distribution `u`, the hypothesis `u ∈ B^r_{p,q}` can be dropped
   (`TauCeti.Symbol.IsEllipticAbove.memBesov_smulLeftCLM_of_memBesov_quantizeTempered`).
+* `TauCeti.Symbol.memLittleBesov_smulLeftCLM_of_memLittleBesov_quantizeTempered`: interior
+  regularity on the little Besov spaces `b^s_{p,∞}`, the closures of the Schwartz functions in
+  `B^s_{p,∞}`: if `u ∈ b^r_{p,∞}` and `Op(c) u ∈ b^s_{p,∞}`, then `ψ u ∈ b^{s + m}_{p,∞}`, by the
+  little Besov mapping (`TemperedDistribution.MemLittleBesov.quantizeTempered`). The a priori
+  regularity of `u` is asked in a little space because the remainder `Op(R) u` gains orders but
+  stays in the closure of the Schwartz functions only if `u` does.
 * `TauCeti.Symbol.exists_norm_besov_le_of_toDistr_eq_smulLeftCLM`: the interior estimate
   `‖ψ u‖_{B^{s + m}_{p,q}} ≤ C (‖Op(c) u‖_{B^s_{p,q}} + ‖u‖_{B^r_{p,q}})` for `u ∈ B^{s + m}_{p,q}`,
   by the quantization on Besov spaces (`TauCeti.Symbol.quantizeBesov`).
@@ -487,6 +493,28 @@ theorem memBesov_smulLeftCLM_of_memBesov_quantizeTempered [CompleteSpace F]
     {r s : ℝ} {u : 𝓢'(CoordinateSpace n, F)} (hu : u.MemBesov φ r p q)
     (hcu : (quantizeTempered F c hc.isUniform u).MemBesov φ s p q) :
     (smulLeftCLM F (ψ : CoordinateSpace n → ℂ) u).MemBesov φ (s + m) p q := by
+  obtain ⟨R, hR, hψu⟩ :=
+    exists_smulLeftCLM_eq_quantizeTempered_sub_quantizeTempered (F := F) hab hψ hc hca (r - (s + m))
+  -- `Op(ψ b)` has order `-m` and `Op(R)` has order `r - (s + m)`.
+  have h₁ := hcu.quantizeTempered (hasCompactSpatialSupport_smulLeft (ψ.smooth ⊤) hψ b).isUniform
+  have h₂ := hu.quantizeTempered hR.isUniform
+  rw [sub_neg_eq_add] at h₁
+  rw [sub_sub_cancel] at h₂
+  exact hψu u ▸ h₁.sub h₂
+
+/-- **Interior elliptic regularity on little Besov spaces.** Let `b` be a formal left parametrix
+of the scalar symbol `a` of order `m`, `1 ∼ ∑ₖ sharpTerm b a k`, let `ψ` be a compactly supported
+Schwartz function, and `c` a symbol with compact spatial support which agrees with `a` at all
+positions near the support of `ψ`. If the tempered distribution `u` lies in `b^r_{p,∞}` and
+`Op(c) u` lies in `b^s_{p,∞}`, then `ψ u ∈ b^{s + m}_{p,∞}`. -/
+theorem memLittleBesov_smulLeftCLM_of_memLittleBesov_quantizeTempered [CompleteSpace F]
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k)
+      (inclusion (by simp) (const (.id ℂ ℂ))) (b.sharpTerm a))
+    (hψ : HasCompactSupport ψ) (hc : c.HasCompactSpatialSupport)
+    (hca : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ∀ ξ, c.coefficient (x, ξ) = a.coefficient (x, ξ))
+    {r s : ℝ} {u : 𝓢'(CoordinateSpace n, F)} (hu : u.MemLittleBesov φ r p)
+    (hcu : (quantizeTempered F c hc.isUniform u).MemLittleBesov φ s p) :
+    (smulLeftCLM F (ψ : CoordinateSpace n → ℂ) u).MemLittleBesov φ (s + m) p := by
   obtain ⟨R, hR, hψu⟩ :=
     exists_smulLeftCLM_eq_quantizeTempered_sub_quantizeTempered (F := F) hab hψ hc hca (r - (s + m))
   -- `Op(ψ b)` has order `-m` and `Op(R)` has order `r - (s + m)`.
