@@ -132,7 +132,6 @@ def IsAutMinimal (U : Ω.Solution) : Prop :=
 theorem isAutMinimal_iff {U : Ω.Solution} : IsAutMinimal M U ↔ ∀ U', ¬ AutLT M U' U :=
   Iff.rfl
 
-
 /-- Every solution is `M`-minimal or lies above an `M`-minimal solution. -/
 theorem exists_isAutMinimal (U : Ω.Solution) :
     ∃ U₀ : Ω.Solution, IsAutMinimal M U₀ ∧ (U₀ = U ∨ AutLT M U₀ U) :=
@@ -164,7 +163,7 @@ theorem isAutMinimal_bot (U : Ω.Solution) : IsAutMinimal ⊥ U := by
   rintro U' ⟨⟨σ, hσ, h⟩, -, k, hk⟩
   obtain rfl : σ = 1 := Subgroup.mem_bot.1 hσ
   obtain rfl : U' = U := point_injective <| funext fun j ↦ by
-    simpa using (h (CoordGroup.genericPoint _ _ j)).symm
+    simpa [CoordGroup.genericPoint_apply] using (h (CoordGroup.genericPoint _ _ j)).symm
   exact lt_irrefl _ hk
 
 end TauCeti.GenEq.Solution
@@ -235,7 +234,7 @@ variable {M K S}
 theorem AutLT.endLT {U₁ U₂ : Ω.Solution} (h : AutLT M U₁ U₂) : EndLT M K S U₁ U₂ := by
   obtain ⟨⟨σ, hσ, h⟩, hle, hlt⟩ := h
   refine ⟨⟨σ, hσ, .id _, fun _ _ ↦ rfl, fun _ _ ↦ rfl, fun k ↦ ?_⟩, hle, hlt⟩
-  simp [← h]
+  simp [← h, CoordGroup.genericPoint_apply]
 
 /-- For a group of automorphisms defined over `K` and fixing the items of `S`, the relation
 `<_{M,K,S}` is transitive. -/
@@ -253,10 +252,10 @@ theorem EndLT.trans (hM : M ≤ Ω.autOver K S) {U₁ U₂ U₃ : Ω.Solution} (
       (s := Set.range (CoordGroup.genericPoint (.id (FreeGroup A)) Ω.toSystem) ∪
         CoordGroup.coeff (.id (FreeGroup A)) Ω.toSystem '' (FreeGroup.of '' K)) <| by
     rintro _ (⟨j, rfl⟩ | ⟨_, ⟨a, ha, rfl⟩, rfl⟩)
-    · simpa using h₁ j
+    · simpa [CoordGroup.genericPoint_apply] using h₁ j
     · simp [-CoordGroup.coeff_apply, hσK a ha, hK₁ a ha]
   have hS₂₁ : ∀ j ∈ S, U₂.point j = U₁.point j := fun j hj ↦ by
-    rw [h₁ j, hσS j hj]
+    rw [h₁ j, hσS j hj, CoordGroup.genericPoint_apply, toHom_inr_of]
     simpa using hS₁ j hj
   refine ⟨⟨σ₁ * σ₂, M.mul_mem hσ₁ hσ₂, π₂.comp π₁, fun a ha ↦ by simp [hK₁ a ha, hK₂ a ha],
     fun j hj ↦ ?_, fun j ↦ ?_⟩, fun j ↦ (hle j).trans (hle' j), k, hk.trans_le (hle' k)⟩

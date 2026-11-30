@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.FreeGroup.GenEq.Minimal.Basic
-import Mathlib.Data.Fin.VecNotation
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.FreeGroup.Nielsen
-import TauCeti.GroupTheory.GroupAlgGeom.Automorphism
 import TauCeti.GroupTheory.GroupAlgGeom.FreeDiscrimination
 import TauCeti.GroupTheory.GroupAlgGeom.Separated
 
@@ -146,8 +144,8 @@ example : ¬ IsEndMinimal ⊥ {0} ∅ solBA := by
   refine fun h ↦ (isEndMinimal_iff _ _ _).1 h solB <| (endLT_iff _ _ _).2
     ⟨⟨1, one_mem _, (FreeGroup.nielsenMul 1 0 (by decide) 1).toMonoidHom, by simp, by simp,
       fun k ↦ ?_⟩, by simp [solB, solBA], 0, by simp [solB, solBA]⟩
-  rw [Subsingleton.elim k 0, MulAut.one_apply, toHom_genericPoint,
-    show solB.point 0 = FreeGroup.of 1 by simp [point_apply, solB, FreeGroup.of],
+  rw [Subsingleton.elim k 0, MulAut.one_apply, CoordGroup.genericPoint_apply, toHom_inr_of,
+    show FreeGroup.mk (solB.word 0) = FreeGroup.of 1 by simp [solB, FreeGroup.of],
     MulEquiv.coe_toMonoidHom, FreeGroup.nielsenMul_of_left]
   simp [solBA, FreeGroup.of, FreeGroup.mul_mk]
 
@@ -195,7 +193,7 @@ example :
     have h0 := h 0
     rw [MonoidHom.id_apply] at h0
     rcases (Subgroup.mem_zpowers_iff_of_sq_eq_one coordInv_sq).1 hσ with rfl | rfl
-    · rw [MulAut.one_apply, toHom_genericPoint] at h0
+    · rw [MulAut.one_apply, CoordGroup.genericPoint_apply, toHom_inr_of] at h0
       have := congrArg FreeGroup.toWord h0
       simp [solB, solBAA, FreeGroup.toWord_mk] at this
     · rw [toHom_coordInv] at h0
