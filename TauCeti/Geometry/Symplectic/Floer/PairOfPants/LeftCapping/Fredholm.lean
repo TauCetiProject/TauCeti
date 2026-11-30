@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
 import TauCeti.Analysis.Calculus.BumpFunction.Punctured.Plane
 import TauCeti.Analysis.Complex.RealChart
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Domain
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
@@ -278,36 +278,6 @@ private theorem setIntegral_norm_sq_le_of_capped (hc₀ : 0 ≤ c) (hc₁ : c �
   have hle := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hlin
   linarith
 
-
-/-! ### The weight against the cutoffs -/
-
-/-- The cylindrical weight `ρ` of the capped surface satisfies `ρ^{-1/2} ≤ 1 + |w|`. -/
-private theorem inv_sqrt_cappedCylindricalWeight_le (z : ℝ × ℝ) :
-    (√(cappedCylindricalWeight z))⁻¹ ≤ 1 + ‖Complex.equivRealProdCLM.symm z‖ := by
-  set w := Complex.equivRealProdCLM.symm z
-  have hA : 0 < max (Complex.normSq w) (1 / 4) := lt_max_of_lt_right (by norm_num)
-  have hle : (max (Complex.normSq w) (1 / 4))⁻¹ ≤ cappedCylindricalWeight z := by
-    rw [cappedCylindricalWeight_apply]
-    exact le_add_of_nonneg_right (inv_nonneg.2 (Complex.normSq_nonneg _))
-  rw [← Real.sqrt_inv, Real.sqrt_le_left (by positivity)]
-  refine (inv_anti₀ (inv_pos.2 hA) hle).trans ?_
-  rw [inv_inv, Complex.normSq_eq_norm_sq]
-  exact max_le (by nlinarith [norm_nonneg w]) (by nlinarith [norm_nonneg w])
-
-/-- On the capped surface, the cylindrical weight `ρ` satisfies `ρ^{-1/2} ≤ |w - 1|`. -/
-private theorem inv_sqrt_cappedCylindricalWeight_le_norm_sub_one {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ 1) :
-    (√(cappedCylindricalWeight z))⁻¹ ≤ ‖Complex.equivRealProdCLM.symm z - 1‖ := by
-  set w := Complex.equivRealProdCLM.symm z
-  have hpos : 0 < Complex.normSq (w - 1) := Complex.normSq_pos.2 (sub_ne_zero.2 hz)
-  have hle : (Complex.normSq (w - 1))⁻¹ ≤ cappedCylindricalWeight z := by
-    rw [cappedCylindricalWeight_apply]
-    exact le_add_of_nonneg_left (inv_nonneg.2 ((Complex.normSq_nonneg _).trans (le_max_left _ _)))
-  rw [← Real.sqrt_inv, Real.sqrt_le_left (norm_nonneg _)]
-  refine (inv_anti₀ (inv_pos.2 hpos) hle).trans ?_
-  rw [inv_inv, Complex.normSq_eq_norm_sq]
-
-
 /-! ### Cokernel elements are controlled on the core -/
 
 /-- For `c ≥ 0`, the height `|w| + 2 / |w - 1|` of the capped surface, with the single center `1`,
@@ -416,7 +386,8 @@ private theorem exists_setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_ze
   refine ⟨max 1 ((1 + B) ^ 2) * max C 0 * max 1 1, T + 1, fun η hη hD hηi ↦
     setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff ω
       isWeight_cappedCylindricalWeight.isOpen isWeight_cappedCylindricalWeight.pos hJ hu hB
-      (measurable_puncturedPlaneHeight _) hM (isCompact_cappedCore c (T + 1)).measurableSet
+      (measurable_puncturedPlaneHeight _) (hM.mono fun _ ⟨χ, hχ, h⟩ ↦ ⟨χ, hχ.of_le (by simp), h⟩)
+      (isCompact_cappedCore c (T + 1)).measurableSet
       (fun z hz ↦ mem_cappedDomain.1 (cappedCore_subset c (T + 1) hz))
       (fun z hz ↦ puncturedPlaneHeight_le_of_mem_cappedCore hc₀ hz)
       (by positivity) (fun g hg hgc hgU ↦ ?_) hη hD hηi⟩

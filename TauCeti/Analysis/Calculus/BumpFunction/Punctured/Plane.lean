@@ -22,7 +22,7 @@ Let `c i` be finitely many distinct points of the plane `ℂ ≅ ℝ × ℝ`, an
 `ρ^{-1/2} ≤ 1 + |w|` everywhere and `ρ^{-1/2} ≤ |w - c i|` away from `c i`, such as a cylindrical
 weight of the plane punctured at the centres. The height `|w| + ∑ i 2 / |w - c i|`
 (`TauCeti.puncturedPlaneHeight`) is large exactly near the centres and near `∞`. This file
-builds, for every large `n`, a `C²` cutoff `χ_n` with compact support in the plane minus the
+builds, for every large `n`, a smooth cutoff `χ_n` with compact support in the plane minus the
 centres, equal to `1` at its points of height less than `n`, with `ρ^{-1/2} |dχ_n|` bounded
 uniformly in `n` and supported where the height is at least `n`
 (`TauCeti.exists_cutoff_puncturedPlaneHeight`).
@@ -42,7 +42,7 @@ the plane, on the sphere with moving input ends and on the capped surface.
 public section
 
 open Set Function Filter
-open scoped Topology
+open scoped Topology ContDiff
 
 namespace TauCeti
 
@@ -221,7 +221,7 @@ private theorem inv_sqrt_mul_norm_fderiv_sub_sum_comp_le {c : ι → ℂ}
 /-- **Cutoffs on the plane minus finitely many points.** Let the centres `c i` be distinct,
 and let the weight `ρ` satisfy `ρ^{-1/2} ≤ 1 + |w|` and
 `ρ^{-1/2} ≤ |w - c i|` away from `c i`. There is `M` such that for every large `n` there is a
-`C²` function `χ` with compact support in the plane minus the centers, equal to `1` at its points
+smooth function `χ` with compact support in the plane minus the centers, equal to `1` at its points
 of height `|w| + ∑ i 2 / |w - c i|` (`TauCeti.puncturedPlaneHeight`) less than `n`, with
 `ρ^{-1/2} |dχ| ≤ M` at its points of height at least `n` and `ρ^{-1/2} |dχ| = 0` at the
 others. The cutoff is `χ = θ - ∑ i β(· - c i)`, for a radial cutoff `θ` at scale `n` and a radial
@@ -230,7 +230,7 @@ theorem exists_cutoff_puncturedPlaneHeight {c : ι → ℂ} (hc : Function.Injec
     (hρ : ∀ z, (√(ρ z))⁻¹ ≤ 1 + ‖Complex.equivRealProdCLM.symm z‖)
     (hρc : ∀ z i, Complex.equivRealProdCLM.symm z ≠ c i →
       (√(ρ z))⁻¹ ≤ ‖Complex.equivRealProdCLM.symm z - c i‖) :
-    ∃ M, ∀ᶠ n : ℕ in atTop, ∃ χ : ℝ × ℝ → ℝ, ContDiff ℝ 2 χ ∧ HasCompactSupport χ ∧
+    ∃ M, ∀ᶠ n : ℕ in atTop, ∃ χ : ℝ × ℝ → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧
       tsupport χ ⊆ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} ∧
       (∀ z ∈ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
         puncturedPlaneHeight c z < n → χ z = 1) ∧
@@ -273,8 +273,7 @@ theorem exists_cutoff_puncturedPlaneHeight {c : ι → ℂ} (hc : Function.Injec
       fun z hz ↦ hz.1
   have hzero (z : ℝ × ℝ) (hz : z ∉ K) : χ z = 0 :=
     sub_sum_comp_sub_eq_zero_of_notMem hr hsep hn1 hci hθ1 hθ0 hβ1 hβ0 hz
-  refine ⟨χ, (hθs.of_le (by simp)).sub (ContDiff.sum fun i _ ↦
-      (hβs.of_le (by simp)).comp (contDiff_id.sub contDiff_const)),
+  refine ⟨χ, hθs.sub (ContDiff.sum fun i _ ↦ hβs.comp (contDiff_id.sub contDiff_const)),
     HasCompactSupport.intro hK hzero, ?_, fun z hz hν ↦ ?_, fun z hz ↦
       inv_sqrt_mul_norm_fderiv_sub_sum_comp_le hρ hρc hn1 (norm_nonneg _) (hθs.of_le (by simp))
         (hβs.of_le (by simp)) hθd0 hθd2 hθM hβd0 hβd2 hβM hz⟩

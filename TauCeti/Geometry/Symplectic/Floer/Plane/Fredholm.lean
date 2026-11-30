@@ -296,7 +296,8 @@ private theorem exists_integral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero
     (setIntegral_univ (f := fun z ↦ ‖η z‖ ^ 2)).symm.trans_le
     (setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff ω isOpen_univ
       (fun z _ ↦ hρ z) (fun z _ ↦ hJ z) (fun z _ ↦ hu.contDiffAt) (fun z _ ↦ hB z)
-      Complex.equivRealProdCLM.symm.continuous.norm.measurable hM
+      Complex.equivRealProdCLM.symm.continuous.norm.measurable
+      (hM.mono fun _ ⟨χ, hχ, h⟩ ↦ ⟨χ, hχ.of_le (by simp), h⟩)
       (isCompact_setOf_norm_equivRealProdCLM_symm_le _).measurableSet (subset_univ _)
       (fun z hz ↦ hz) hA (fun g hg hgc _ ↦ (setIntegral_univ (f := fun z ↦ ‖g z‖ ^ 2)).trans_le
         (integral_norm_sq_le_mul_integral_floerLinearizationAdjoint_add ω hJ hu hB hadj hg hgc))

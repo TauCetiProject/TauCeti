@@ -492,7 +492,8 @@ private theorem
     half_pos (mul_pos (norm_pos_iff.2 (ha i)) (Real.exp_pos _))
   refine ⟨max 1 ((1 + B) ^ 2) * max C 0 * max Kw 1, T + 1, fun η hη hD hηi ↦
     setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff ω hρ.isOpen
-      (fun z _ ↦ movingEndsWeight_pos c z) hJ hu hB (measurable_puncturedPlaneHeight c) hM
+      (fun z _ ↦ movingEndsWeight_pos c z) hJ hu hB (measurable_puncturedPlaneHeight c)
+      (hM.mono fun _ ⟨χ, hχ, h⟩ ↦ ⟨χ, hχ.of_le (by simp), h⟩)
       (isCompact_preimage_puncturedSphereTruncation c a (T + 1)).measurableSet ?_
       (N := 2 * Real.exp (2 * π * (T + 1)) +
         ∑ i, 2 / (‖a i‖ * Real.exp (-(2 * π * (T + 1))) / 2)) ?_ (by positivity)

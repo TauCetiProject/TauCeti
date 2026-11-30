@@ -192,6 +192,32 @@ theorem norm_sub_sq_le_inv_cappedCylindricalWeight {c : ℝ} (hc₀ : 0 ≤ c) (
     linarith
   linarith
 
+/-- The cylindrical weight `ρ` of the capped surface satisfies `ρ^{-1/2} ≤ 1 + |w|`. -/
+theorem inv_sqrt_cappedCylindricalWeight_le (z : ℝ × ℝ) :
+    (√(cappedCylindricalWeight z))⁻¹ ≤ 1 + ‖Complex.equivRealProdCLM.symm z‖ := by
+  set w := Complex.equivRealProdCLM.symm z
+  have hA : 0 < max (Complex.normSq w) (1 / 4) := lt_max_of_lt_right (by norm_num)
+  have hle : (max (Complex.normSq w) (1 / 4))⁻¹ ≤ cappedCylindricalWeight z := by
+    rw [cappedCylindricalWeight_apply]
+    exact le_add_of_nonneg_right (inv_nonneg.2 (Complex.normSq_nonneg _))
+  rw [← Real.sqrt_inv, Real.sqrt_le_left (by positivity)]
+  refine (inv_anti₀ (inv_pos.2 hA) hle).trans ?_
+  rw [inv_inv, Complex.normSq_eq_norm_sq]
+  exact max_le (by nlinarith [norm_nonneg w]) (by nlinarith [norm_nonneg w])
+
+/-- On the capped surface, the cylindrical weight `ρ` satisfies `ρ^{-1/2} ≤ |w - 1|`. -/
+theorem inv_sqrt_cappedCylindricalWeight_le_norm_sub_one {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ 1) :
+    (√(cappedCylindricalWeight z))⁻¹ ≤ ‖Complex.equivRealProdCLM.symm z - 1‖ := by
+  set w := Complex.equivRealProdCLM.symm z
+  have hpos : 0 < Complex.normSq (w - 1) := Complex.normSq_pos.2 (sub_ne_zero.2 hz)
+  have hle : (Complex.normSq (w - 1))⁻¹ ≤ cappedCylindricalWeight z := by
+    rw [cappedCylindricalWeight_apply]
+    exact le_add_of_nonneg_left (inv_nonneg.2 ((Complex.normSq_nonneg _).trans (le_max_left _ _)))
+  rw [← Real.sqrt_inv, Real.sqrt_le_left (norm_nonneg _)]
+  refine (inv_anti₀ (inv_pos.2 hpos) hle).trans ?_
+  rw [inv_inv, Complex.normSq_eq_norm_sq]
+
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- A function with compact support in `ℂ ∖ {1}` vanishes, in the positive end chart of the input
