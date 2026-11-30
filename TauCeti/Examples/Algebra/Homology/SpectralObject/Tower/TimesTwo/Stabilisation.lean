@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralObject.Tower.Terminal
 public import TauCeti.Examples.Algebra.Homology.SpectralObject.Tower.TimesTwo.Basic
+import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stabilization
 import TauCeti.CategoryTheory.Subobject.Limits
@@ -61,11 +62,8 @@ theorem not_isZero_H_neg_one_zero :
     rw [h₀, filtrationFunctorObjIsoOfEqMk_hom_comp]
     exact filtrationFunctor_map_comp_arrow _ _ f
   -- The source of `φ` vanishes in degree `0`.
-  have hne (i : ℕ) : (ComplexShape.embeddingUpIntGE 1).f i ≠ 0 := by
-    simp only [ComplexShape.embeddingUpIntGE_f]
-    lia
   have hs₀ : IsZero ((filtrationFunctor.obj ((-1 : ℤ) : EInt)).X 0) :=
-    (complex.isZero_stupidTrunc_X (ComplexShape.embeddingUpIntGE 1) 0 hne).of_iso
+    (complex.isZero_stupidTrunc_embeddingUpIntGE_X 1 (by norm_num : (0 : ℤ) < 1)).of_iso
       ((HomologicalComplex.eval _ _ 0).mapIso e₁)
   have hK : (ComplexShape.up ℤ).Rel 0 1 := ComplexShape.up_mk 0 1 (zero_add 1)
   -- The target of `φ` is `K`: `ℤ` in degree `0` and zero in degree `-1`.
