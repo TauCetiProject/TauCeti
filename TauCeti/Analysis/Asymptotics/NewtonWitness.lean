@@ -156,6 +156,18 @@ end NormFunction
 
 section Rate
 
+/-- At `h > 0`, a quantity `0 ≤ x ≤ c h^(θ + a)` is at most `(c / k) h^θ δ` once
+`h^a ≤ δ / k`: this compares a product with `δ` after dividing by the constant `k` of its rate. -/
+private theorem le_div_mul_rpow_mul_of_le_mul_rpow {x c θ a h δ k : ℝ} (hh : 0 < h)
+    (hx₀ : 0 ≤ x) (hx : x ≤ c * h ^ (θ + a)) (hha : h ^ a ≤ δ / k) :
+    x ≤ c / k * h ^ θ * δ := by
+  rw [Real.rpow_add hh, ← mul_assoc] at hx
+  have hc : 0 ≤ c * h ^ θ :=
+    nonneg_of_mul_nonneg_left (hx₀.trans hx) (Real.rpow_pos_of_pos hh a)
+  calc x ≤ c * h ^ θ * h ^ a := hx
+    _ ≤ c * h ^ θ * (δ / k) := by gcongr
+    _ = c / k * h ^ θ * δ := by ring
+
 /-- At a scale `h > 0` where the constants obey their polynomial rates, each of the four products
 of `TauCeti.IsNewtonWitness.of_le` is bounded by a single power of `h`, those compared with `δ`
 after dividing by the constant `k` of its rate. -/
@@ -169,51 +181,37 @@ private theorem products_le_of_le_mul_rpow {C L δ ε R h q p a b e Kc Kl Ke Kr 
       C * L * (R * ε) ≤ Kc * Kl * Ke * Kr * h ^ (e - q - p - b) := by
   have hKc : 0 ≤ Kc * h ^ (-q) := hC₀.le.trans hC
   have hKl : 0 ≤ Kl * h ^ (-p) := hL₀.le.trans hL
+  have hKr : 0 ≤ Kr * h ^ (-b) := hR₀.trans hR
   have hha : h ^ a ≤ δ / k := (le_div_iff₀' hk).2 hδ
   -- Each product of the constants is at most the corresponding product of the rates, which is a
-  -- single power of `h`, times `h ^ a ≤ δ / k` when it is compared with `δ`.
-  refine ⟨?_, ?_, ?_, ?_⟩
+  -- single power of `h`; those compared with `δ` then trade `h ^ a` for `δ / k`.
+  refine ⟨?_, le_div_mul_rpow_mul_of_le_mul_rpow hh (mul_nonneg hC₀.le hε₀) ?_ hha,
+    le_div_mul_rpow_mul_of_le_mul_rpow hh (mul_nonneg hR₀ hε₀) ?_ hha, ?_⟩
   · calc C ^ 2 * L * ε ≤ (Kc * h ^ (-q)) ^ 2 * (Kl * h ^ (-p)) * (Ke * h ^ e) := by gcongr
-      _ = Kc ^ 2 * Kl * Ke * (h ^ (-q) * h ^ (-q) * h ^ (-p) * h ^ e) := by ring
       _ = Kc ^ 2 * Kl * Ke * h ^ (e - 2 * q - p) := by
-          rw [← Real.rpow_add hh, ← Real.rpow_add hh, ← Real.rpow_add hh]
-          congr 2
+          rw [show e - 2 * q - p = -q + -q + -p + e by ring, Real.rpow_add hh, Real.rpow_add hh,
+            Real.rpow_add hh]
           ring
-  · have hCε : C * ε ≤ Kc * Ke * h ^ (e - q - a) * h ^ a := by
-      calc C * ε ≤ Kc * h ^ (-q) * (Ke * h ^ e) := by gcongr
-        _ = Kc * Ke * (h ^ (-q) * h ^ e) := by ring
-        _ = Kc * Ke * h ^ (e - q - a) * h ^ a := by
-            rw [mul_assoc (Kc * Ke) (h ^ (e - q - a)), ← Real.rpow_add hh, ← Real.rpow_add hh]
-            congr 2
-            ring
-    have hpos : 0 ≤ Kc * Ke * h ^ (e - q - a) :=
-      nonneg_of_mul_nonneg_left ((mul_nonneg hC₀.le hε₀).trans hCε) (Real.rpow_pos_of_pos hh a)
-    calc C * ε ≤ Kc * Ke * h ^ (e - q - a) * h ^ a := hCε
-      _ ≤ Kc * Ke * h ^ (e - q - a) * (δ / k) := by gcongr
-      _ = Kc * Ke / k * h ^ (e - q - a) * δ := by ring
-  · have hRε : R * ε ≤ Ke * Kr * h ^ (e - a - b) * h ^ a := by
-      calc R * ε ≤ Kr * h ^ (-b) * (Ke * h ^ e) := by
-            gcongr
-            exact hR₀.trans hR
-        _ = Ke * Kr * (h ^ e * h ^ (-b)) := by ring
-        _ = Ke * Kr * h ^ (e - a - b) * h ^ a := by
-            rw [mul_assoc (Ke * Kr) (h ^ (e - a - b)), ← Real.rpow_add hh, ← Real.rpow_add hh]
-            congr 2
-            ring
-    have hpos : 0 ≤ Ke * Kr * h ^ (e - a - b) :=
-      nonneg_of_mul_nonneg_left ((mul_nonneg hR₀ hε₀).trans hRε) (Real.rpow_pos_of_pos hh a)
-    calc R * ε ≤ Ke * Kr * h ^ (e - a - b) * h ^ a := hRε
-      _ ≤ Ke * Kr * h ^ (e - a - b) * (δ / k) := by gcongr
-      _ = Ke * Kr / k * h ^ (e - a - b) * δ := by ring
+  · calc C * ε ≤ Kc * h ^ (-q) * (Ke * h ^ e) := by gcongr
+      _ = Kc * Ke * h ^ (e - q - a + a) := by
+          rw [show e - q - a + a = -q + e by ring, Real.rpow_add hh]
+          ring
+  · calc R * ε ≤ Kr * h ^ (-b) * (Ke * h ^ e) := by gcongr
+      _ = Ke * Kr * h ^ (e - a - b + a) := by
+          rw [show e - a - b + a = -b + e by ring, Real.rpow_add hh]
+          ring
   · calc C * L * (R * ε) ≤
-          Kc * h ^ (-q) * (Kl * h ^ (-p)) * (Kr * h ^ (-b) * (Ke * h ^ e)) := by
-          gcongr
-          exact hR₀.trans hR
-      _ = Kc * Kl * Ke * Kr * (h ^ (-q) * h ^ (-p) * h ^ e * h ^ (-b)) := by ring
+          Kc * h ^ (-q) * (Kl * h ^ (-p)) * (Kr * h ^ (-b) * (Ke * h ^ e)) := by gcongr
       _ = Kc * Kl * Ke * Kr * h ^ (e - q - p - b) := by
-          rw [← Real.rpow_add hh, ← Real.rpow_add hh, ← Real.rpow_add hh]
-          congr 2
+          rw [show e - q - p - b = -q + -p + -b + e by ring, Real.rpow_add hh, Real.rpow_add hh,
+            Real.rpow_add hh]
           ring
+
+/-- A monomial `|A| h^θ` at `h > 0` is nonnegative and bounds `A h^θ`. -/
+private theorem abs_mul_rpow_nonneg_and_mul_rpow_le (A θ : ℝ) {h : ℝ} (hh : 0 < h) :
+    0 ≤ |A| * h ^ θ ∧ A * h ^ θ ≤ |A| * h ^ θ :=
+  have hθ := (Real.rpow_pos_of_pos hh θ).le
+  ⟨mul_nonneg (abs_nonneg A) hθ, mul_le_mul_of_nonneg_right (le_abs_self A) hθ⟩
 
 variable {ι : Type*} {C L δ : ι → ℝ → ℝ} {q p a Kc Kl k : ℝ}
 
@@ -244,34 +242,24 @@ theorem eventually_forall_isNewtonWitness {ε R : ι → ℝ → ℝ} {b e Ke Kr
       (hmono (Ke * Kr / k) (e - a - b) (by linarith))).add
       (hmono (Kc * Kl * Ke * Kr) (e - q - p - b) (by linarith))
     rwa [add_zero, add_zero, add_zero] at h
+  have hpos : ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ i, 0 < δ i h := by
+    filter_upwards [hδ, self_mem_nhdsWithin] with h hδ (hh : 0 < h) i
+    exact (mul_pos hk (Real.rpow_pos_of_pos hh a)).trans_le (hδ i)
   -- Each product is at most its own monomial, and the four monomials are nonnegative.
   have hprod : ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ i,
       C i h ^ 2 * L i h * ε i h ≤ u h ∧ C i h * ε i h ≤ u h * δ i h ∧
         R i h * ε i h ≤ u h * δ i h ∧ C i h * L i h * (R i h * ε i h) ≤ u h := by
-    filter_upwards [hC, hL, hδ, hε, hR, self_mem_nhdsWithin] with h hC hL hδ hε hR (hh : 0 < h) i
+    filter_upwards [hC, hL, hδ, hε, hR, hpos, self_mem_nhdsWithin]
+      with h hC hL hδ hε hR hpos (hh : 0 < h) i
     obtain ⟨e₁, e₂, e₃, e₄⟩ := products_le_of_le_mul_rpow hh hk (hC i).1 (hC i).2 (hL i).1
       (hL i).2 (hδ i) (hε i).1 (hε i).2 (hR i).1 (hR i).2
-    have hδ₀ : 0 ≤ δ i h := (mul_pos hk (Real.rpow_pos_of_pos hh a)).le.trans (hδ i)
-    have m₁ := mul_nonneg (abs_nonneg (Kc ^ 2 * Kl * Ke)) (Real.rpow_pos_of_pos hh
-      (e - 2 * q - p)).le
-    have m₂ := mul_nonneg (abs_nonneg (Kc * Ke / k)) (Real.rpow_pos_of_pos hh (e - q - a)).le
-    have m₃ := mul_nonneg (abs_nonneg (Ke * Kr / k)) (Real.rpow_pos_of_pos hh (e - a - b)).le
-    have m₄ := mul_nonneg (abs_nonneg (Kc * Kl * Ke * Kr)) (Real.rpow_pos_of_pos hh
-      (e - q - p - b)).le
-    have a₁ := mul_le_mul_of_nonneg_right (le_abs_self (Kc ^ 2 * Kl * Ke))
-      (Real.rpow_pos_of_pos hh (e - 2 * q - p)).le
-    have a₂ := mul_le_mul_of_nonneg_right (le_abs_self (Kc * Ke / k))
-      (Real.rpow_pos_of_pos hh (e - q - a)).le
-    have a₃ := mul_le_mul_of_nonneg_right (le_abs_self (Ke * Kr / k))
-      (Real.rpow_pos_of_pos hh (e - a - b)).le
-    have a₄ := mul_le_mul_of_nonneg_right (le_abs_self (Kc * Kl * Ke * Kr))
-      (Real.rpow_pos_of_pos hh (e - q - p - b)).le
+    obtain ⟨m₁, a₁⟩ := abs_mul_rpow_nonneg_and_mul_rpow_le (Kc ^ 2 * Kl * Ke) (e - 2 * q - p) hh
+    obtain ⟨m₂, a₂⟩ := abs_mul_rpow_nonneg_and_mul_rpow_le (Kc * Ke / k) (e - q - a) hh
+    obtain ⟨m₃, a₃⟩ := abs_mul_rpow_nonneg_and_mul_rpow_le (Ke * Kr / k) (e - a - b) hh
+    obtain ⟨m₄, a₄⟩ := abs_mul_rpow_nonneg_and_mul_rpow_le (Kc * Kl * Ke * Kr) (e - q - p - b) hh
     refine ⟨by simp only [u]; linarith, ?_, ?_, by simp only [u]; linarith⟩
-    · exact e₂.trans (mul_le_mul_of_nonneg_right (by simp only [u]; linarith) hδ₀)
-    · exact e₃.trans (mul_le_mul_of_nonneg_right (by simp only [u]; linarith) hδ₀)
-  have hpos : ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ i, 0 < δ i h := by
-    filter_upwards [hδ, self_mem_nhdsWithin] with h hδ (hh : 0 < h) i
-    exact (mul_pos hk (Real.rpow_pos_of_pos hh a)).trans_le (hδ i)
+    · exact e₂.trans (mul_le_mul_of_nonneg_right (by simp only [u]; linarith) (hpos i).le)
+    · exact e₃.trans (mul_le_mul_of_nonneg_right (by simp only [u]; linarith) (hpos i).le)
   have hCL : ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ i, 0 < C i h * L i h := by
     filter_upwards [hC, hL] with h hC hL i
     exact mul_pos (hC i).1 (hL i).1
