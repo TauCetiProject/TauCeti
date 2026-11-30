@@ -25,8 +25,8 @@ on the circle.
 
 Multiplication of both components by the positive real weight `exp (2 * t * z.re)` is a bounded
 real-linear automorphism of `RealTracePair p` (`TauCeti.DiscRealTraceGauge.gaugeEquiv`). It
-conjugates the weak equation `∂̄u + t * u = 0` (`TauCeti.DiscRealTraceGauge.Solves t`) to the
-unperturbed equation `∂̄u = 0`. Weyl's lemma then writes every solution as the antiholomorphic
+conjugates the weak equation `\bar∂u + t * u = 0` (`TauCeti.DiscRealTraceGauge.Solves t`) to the
+unperturbed equation `\bar∂u = 0`. Weyl's lemma then writes every solution as the antiholomorphic
 exponential `exp (-t * conj z)` times a holomorphic function, and the gauge of the constant section
 one is a nonzero solution for every `t`.
 
@@ -253,7 +253,7 @@ theorem pairValue_gaugeEquiv_symm (t : ℝ) (u : RealTracePair p) :
   rw [gaugeEquiv_symm_apply]
   simpa only [weight, mul_neg, neg_mul] using pairValue_gaugeL (-t) u
 
-/-- The weak equation `∂̄u + t * u = 0` on the disc. -/
+/-- The weak equation `\bar∂u + t * u = 0` on the disc. -/
 def Solves (t : ℝ) (u : RealTracePair p) : Prop :=
   HasWeakConjWirtingerDerivOn volume D (pairValue u) (fun z ↦ -(t : ℂ) * pairValue u z)
 
@@ -384,7 +384,7 @@ theorem solves_zero_constantOne : Solves 0 (constantOne (p := p)) := by
       (μ := volume) (Ω := D) (u := fun _ ↦ (1 : ℂ)) contDiffOn_const).2 (differentiableOn_const 1)
   exact (solves_zero_iff _).2 (hc.congr_ae (pairValue_constantOne (p := p)).symm)
 
-/-- For every `t`, the weak equation `∂̄u + t * u = 0` has the nonzero real Sobolev solution
+/-- For every `t`, the weak equation `\bar∂u + t * u = 0` has the nonzero real Sobolev solution
 `exp (-2 * t * z.re)`, the inverse gauge of the constant section one. -/
 theorem exists_nonzero_solves (t : ℝ) : ∃ u : RealTracePair p, u ≠ 0 ∧ Solves t u ∧
     pairValue u =ᵐ[volume.restrict D] fun z : ℂ ↦ ((Real.exp (-2 * t * z.re) : ℝ) : ℂ) := by
