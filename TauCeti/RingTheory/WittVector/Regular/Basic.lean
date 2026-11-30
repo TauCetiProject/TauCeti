@@ -42,8 +42,6 @@ For weakly regular and regular pairs `[p, x]` and `[x, p]`, see
   `WittVector.isSMulRegular_quotient_natCast_of_coeff_zero`: over a perfect ring of
   characteristic `p`, if `x.coeff 0 ∈ R⁰`, then `p` is regular on `QuotSMulTop x (𝕎 R)` and
   `𝕎 R ⧸ (x)`.
-* `WittVector.mk_natCast_mem_nonZeroDivisors`: over a perfect ring of characteristic `p`, if
-  `x.coeff 0 ∈ R⁰`, then `p` is a nonzerodivisor on `𝕎 R ⧸ (x)`.
 * `WittVector.span_pair_natCast_eq_top_iff`: `(p, x) = ⊤ ↔ IsUnit (x.coeff 0)`.
 -/
 
@@ -109,16 +107,6 @@ theorem isSMulRegular_quotient_natCast_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 
     IsSMulRegular (𝕎 R ⧸ span {x}) (p : 𝕎 R) :=
   ((QuotSMulTop.equivQuotSpanSingleton x).isSMulRegular_congr (p : 𝕎 R)).mp
     (isSMulRegular_quotSMulTop_natCast_of_coeff_zero hx)
-
-/-- If the zeroth Witt coordinate of `x : 𝕎 R` is a nonzerodivisor, then `p` is a nonzerodivisor on
-`𝕎 R ⧸ (x)`. -/
-theorem mk_natCast_mem_nonZeroDivisors (x : 𝕎 R) (hx : x.coeff 0 ∈ R⁰) :
-    Ideal.Quotient.mk (span {x}) (p : 𝕎 R) ∈ (𝕎 R ⧸ span {x})⁰ := by
-  have hp : IsSMulRegular (𝕎 R ⧸ span {x}) (Ideal.Quotient.mk (span {x}) (p : 𝕎 R)) := by
-    rw [← Ideal.Quotient.algebraMap_eq, isSMulRegular_algebraMap_iff]
-    exact isSMulRegular_quotient_natCast_of_coeff_zero hx
-  exact isRegular_iff_mem_nonZeroDivisors.mp
-    ((Commute.isRegular_iff (Commute.all _)).mpr (isLeftRegular_iff.mpr hp))
 
 omit [PerfectRing R p] in
 /-- The ideal `(p, x)` of `𝕎 R` is the unit ideal iff `x.coeff 0` is a unit of `R`. -/

@@ -28,14 +28,15 @@ whenever `x.coeff 0 ∈ R⁰`:
 * `WittVector.isWeaklyRegular_pair_natCast_of_coeff_zero` and
   `WittVector.isWeaklyRegular_pair_natCast_right_of_coeff_zero`: `[p, x]` and `[x, p]` are
   weakly regular.
-* `WittVector.isRegular_natCast_cons_singleton`,
-  `WittVector.isRegular_natCast_cons_singleton_of_map_eq_zero`, and
+* `WittVector.isRegular_pair_natCast_of_coeff_zero`,
+  `WittVector.isRegular_pair_natCast_of_coeff_zero_of_map_eq_zero`, and
   `WittVector.isRegular_pair_natCast_right_of_coeff_zero`: `[p, x]` and `[x, p]` are regular when
   `x.coeff 0 ∈ R⁰` and `¬ IsUnit (x.coeff 0)`.
 
 ## References
 
-* B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, Proposition 3.17 and Lemma 3.23.
+* B. Bhatt, M. Morrow, P. Scholze, *Integral `p`-adic Hodge theory*, Proposition 3.17 and
+  Lemma 3.23.
 -/
 
 public section
@@ -65,7 +66,7 @@ theorem isWeaklyRegular_pair_natCast_right_of_coeff_zero {x : 𝕎 R} (hx : x.co
 /-- **Regular pairs `(p, x)`.** Over a perfect ring `R` of characteristic `p`, if the zeroth Witt
 coordinate of `x : 𝕎 R` is a nonzerodivisor and not a unit, then `p, x` is a regular sequence in
 `𝕎 R`. -/
-theorem isRegular_natCast_cons_singleton (x : 𝕎 R) (hx : x.coeff 0 ∈ R⁰)
+theorem isRegular_pair_natCast_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰)
     (hu : ¬IsUnit (x.coeff 0)) : IsRegular (𝕎 R) [(p : 𝕎 R), x] :=
   (isRegular_pair_iff_isWeaklyRegular_of_span_ne_top
     ((span_pair_natCast_eq_top_iff x).not.mpr hu)).mpr
@@ -73,10 +74,10 @@ theorem isRegular_natCast_cons_singleton (x : 𝕎 R) (hx : x.coeff 0 ∈ R⁰)
 
 /-- If the zeroth Witt coordinate of `x : 𝕎 R` is a nonzerodivisor and `x` is killed by a ring
 homomorphism to a nontrivial ring, then `p, x` is a regular sequence in `𝕎 R`. -/
-theorem isRegular_natCast_cons_singleton_of_map_eq_zero (x : 𝕎 R) (hx : x.coeff 0 ∈ R⁰)
+theorem isRegular_pair_natCast_of_coeff_zero_of_map_eq_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰)
     {B : Type*} [CommRing B] [Nontrivial B] (f : 𝕎 R →+* B) (hf : f x = 0) :
     IsRegular (𝕎 R) [(p : 𝕎 R), x] := by
-  refine isRegular_natCast_cons_singleton x hx fun hu ↦ ?_
+  refine isRegular_pair_natCast_of_coeff_zero hx fun hu ↦ ?_
   have := (isUnit_iff_isUnit_coeff_zero.mpr hu).map f
   rw [hf] at this
   exact not_isUnit_zero this

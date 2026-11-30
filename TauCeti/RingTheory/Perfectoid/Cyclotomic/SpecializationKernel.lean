@@ -213,7 +213,7 @@ theorem iInf_span_cyclotomicXiLevel_eq_span_cyclotomicMu
     refine iInf_span_eq_span_of_coeff_zero (ι := {r : ℕ // 1 ≤ r})
       (fun r ↦ mem_span_singleton.mpr (cyclotomicXiLevel_dvd_cyclotomicMu p ε r.val))
       (fun r ↦ cyclotomicXiLevel_coeff_zero_mem_nonZeroDivisors p
-        (PreTilt.sub_one_mem_nonZeroDivisors_of_ne_one hε) r.val) ?_
+        (mem_nonZeroDivisors_iff_ne_zero.mpr (sub_ne_zero.mpr hε)) r.val) ?_
     simpa only [iInf_subtype', cyclotomicMu_coeff_zero] using
       iInf_span_coeff_zero_cyclotomicXiLevel_eq_span_sub hv ε
 

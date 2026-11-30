@@ -105,7 +105,7 @@ theorem isSMulRegular_quotient_natCast_cyclotomicXiTildeLevel {ε : S} (hε : ε
 /-- If `ε - 1 ∈ S⁰` and `¬ IsUnit (ε - 1)`, then `[p, μ]` is regular on `W(S)`. -/
 theorem isRegular_pair_natCast_cyclotomicMu {ε : S} (hε : ε - 1 ∈ S⁰) (hnu : ¬ IsUnit (ε - 1)) :
     IsRegular (𝕎 S) [(p : 𝕎 S), cyclotomicMu p ε] :=
-  isRegular_natCast_cons_singleton _ (by simpa using hε) (by simpa using hnu)
+  isRegular_pair_natCast_of_coeff_zero (by simpa using hε) (by simpa using hnu)
 
 /-- If `ε - 1 ∈ S⁰` and `¬ IsUnit (ε - 1)`, then `[μ, p]` is regular on `W(S)`. -/
 theorem isRegular_pair_cyclotomicMu_natCast {ε : S} (hε : ε - 1 ∈ S⁰) (hnu : ¬ IsUnit (ε - 1)) :
@@ -115,7 +115,7 @@ theorem isRegular_pair_cyclotomicMu_natCast {ε : S} (hε : ε - 1 ∈ S⁰) (hn
 /-- If `ε - 1 ∈ S⁰` and `¬ IsUnit (ε - 1)`, then `[p, ξ]` is regular on `W(S)`. -/
 theorem isRegular_pair_natCast_cyclotomicXi {ε : S} (hε : ε - 1 ∈ S⁰) (hnu : ¬ IsUnit (ε - 1)) :
     IsRegular (𝕎 S) [(p : 𝕎 S), cyclotomicXi p ε] :=
-  isRegular_natCast_cons_singleton _ (cyclotomicXi_coeff_zero_mem_nonZeroDivisors p hε)
+  isRegular_pair_natCast_of_coeff_zero (cyclotomicXi_coeff_zero_mem_nonZeroDivisors p hε)
     (not_isUnit_coeff_zero_cyclotomicXi p hnu)
 
 /-- If `ε - 1 ∈ S⁰` and `¬ IsUnit (ε - 1)`, then `[ξ, p]` is regular on `W(S)`. -/
@@ -128,7 +128,7 @@ theorem isRegular_pair_cyclotomicXi_natCast {ε : S} (hε : ε - 1 ∈ S⁰) (hn
 theorem isRegular_pair_natCast_cyclotomicXiTilde {ε : S} (hε : ε - 1 ∈ S⁰)
     (hnu : ¬ IsUnit (ε - 1)) :
     IsRegular (𝕎 S) [(p : 𝕎 S), cyclotomicXiTilde p ε] :=
-  isRegular_natCast_cons_singleton _ (cyclotomicXiTilde_coeff_zero_mem_nonZeroDivisors p hε)
+  isRegular_pair_natCast_of_coeff_zero (cyclotomicXiTilde_coeff_zero_mem_nonZeroDivisors p hε)
     (not_isUnit_coeff_zero_cyclotomicXiTilde p hnu)
 
 /-- If `ε - 1 ∈ S⁰` and `¬ IsUnit (ε - 1)`, then `[ξ', p]` is regular on `W(S)`. -/
@@ -142,7 +142,7 @@ theorem isRegular_pair_cyclotomicXiTilde_natCast {ε : S} (hε : ε - 1 ∈ S⁰
 theorem isRegular_pair_natCast_cyclotomicXiLevel {ε : S} (hε : ε - 1 ∈ S⁰)
     (hnu : ¬ IsUnit (ε - 1)) {r : ℕ} (hr : 1 ≤ r) :
     IsRegular (𝕎 S) [(p : 𝕎 S), cyclotomicXiLevel p ε r] :=
-  isRegular_natCast_cons_singleton _ (cyclotomicXiLevel_coeff_zero_mem_nonZeroDivisors p hε r)
+  isRegular_pair_natCast_of_coeff_zero (cyclotomicXiLevel_coeff_zero_mem_nonZeroDivisors p hε r)
     (not_isUnit_coeff_zero_cyclotomicXiLevel p hnu hr)
 
 /-- If `ε - 1 ∈ S⁰`, `¬ IsUnit (ε - 1)`, and `1 ≤ r`, then `[ξ_r, p]` is regular on `W(S)`. -/
@@ -157,7 +157,7 @@ theorem isRegular_pair_cyclotomicXiLevel_natCast {ε : S} (hε : ε - 1 ∈ S⁰
 theorem isRegular_pair_natCast_cyclotomicXiTildeLevel {ε : S} (hε : ε - 1 ∈ S⁰)
     (hnu : ¬ IsUnit (ε - 1)) {r : ℕ} (hr : 1 ≤ r) :
     IsRegular (𝕎 S) [(p : 𝕎 S), cyclotomicXiTildeLevel p ε r] :=
-  isRegular_natCast_cons_singleton _
+  isRegular_pair_natCast_of_coeff_zero
     (cyclotomicXiTildeLevel_coeff_zero_mem_nonZeroDivisors p hε r)
     (not_isUnit_coeff_zero_cyclotomicXiTildeLevel p hnu hr)
 

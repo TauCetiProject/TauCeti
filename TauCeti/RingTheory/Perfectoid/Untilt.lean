@@ -46,9 +46,8 @@ same holds without the nonzerodivisor hypothesis, and the sharp map induces
   `∑_{j < p} ζ ^ j = 0`, then `ε♯ = 1`.
 * `PreTilt.sub_one_mem_jacobson_of_untilt_eq_one`, `PreTilt.not_isUnit_sub_one_of_untilt_eq_one`:
   if `ε♯ = 1`, then `ε - 1 ∈ Ring.jacobson A♭`, and hence `¬IsUnit (ε - 1)`.
-* `PreTilt.mem_nonZeroDivisors_of_untilt`, `PreTilt.sub_one_mem_nonZeroDivisors_of_ne_one`:
-  `ϖ` is a nonzerodivisor of `PreTilt A p` whenever `ϖ.untilt` is a nonzerodivisor of `A`, and
-  over a domain `A`, `ε ≠ 1` implies `ε - 1 ∈ (PreTilt A p)⁰`.
+* `PreTilt.mem_nonZeroDivisors_of_untilt`: `ϖ` is a nonzerodivisor of `PreTilt A p` whenever
+  `ϖ.untilt` is a nonzerodivisor of `A`.
 * `PreTilt.untilt_eq_zero_iff`, `PreTilt.untilt_ne_zero_iff`, `PreTilt.isUnit_untilt_iff`,
   `PreTilt.instIsDomain`: zero detection for reduced `A`, unit detection by `untilt`, and
   `PreTilt A p` is a domain when `A` is.
@@ -188,12 +187,6 @@ instance instIsDomain [IsDomain A] : IsDomain (PreTilt A p) :=
     have h0 : x.untilt * y.untilt = 0 := by rw [← map_mul, hxy, untilt_zero]
     simpa only [untilt_eq_zero_iff] using mul_eq_zero.mp h0⟩
   NoZeroDivisors.to_isDomain _
-
-/-- For a `p`-adically complete domain `A`, if `ε : A♭` satisfies `ε ≠ 1`, then `ε - 1` is a
-nonzerodivisor in `A♭`. -/
-theorem sub_one_mem_nonZeroDivisors_of_ne_one [IsDomain A] {ε : PreTilt A p} (hε : ε ≠ 1) :
-    ε - 1 ∈ (PreTilt A p)⁰ :=
-  mem_nonZeroDivisors_iff_ne_zero.mpr (sub_ne_zero.mpr hε)
 
 /-- **Approximation modulo `π p` by untilts** (Bhatt–Morrow–Scholze, *Integral `p`-adic Hodge
 theory*, Lemma 3.9). In a `π`-adically complete ring `A` with `π ^ p ∣ p` in which every element is
