@@ -76,9 +76,8 @@ theorem _root_.Ideal.isDomain_and_isIntegrallyClosed_atPrime_of_isGeometricallyN
   (TensorProduct.lid k A).toRingEquiv.forall_isDomain_and_isIntegrallyClosed
     (fun P _ ↦ forall_isDomain_and_isIntegrallyClosed (A := A) k P) q
 
-/-- **A geometrically normal algebra is geometrically reduced**: for every field extension
-`K / k`, the normal ring `K ⊗[k] A` is reduced, its localizations at maximal ideals being
-domains. -/
+/-- If `A` is geometrically normal over `k`, then for every field extension `K / k` (in the
+universe of `k`), `K ⊗[k] A` is reduced. -/
 theorem isReduced_tensorProduct [IsGeometricallyNormal k A] (K : Type u) [Field K] [Algebra k K] :
     IsReduced (K ⊗[k] A) :=
   isReduced_ofLocalizationMaximal _ fun P _ ↦

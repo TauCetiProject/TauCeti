@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.AlgebraicGeometry.Scheme.NormalBaseChange
+public import TauCeti.FieldTheory.Separable.GeometricallyReduced
 public import TauCeti.RingTheory.Normal.TranscendentalSeparable
 public import TauCeti.RingTheory.TensorProduct.IsDomain
 public import TauCeti.RingTheory.TensorProduct.Reduced
@@ -53,7 +54,7 @@ theorem not_isDomain_tensorProduct_rat_adjoin_I :
 /-- **Check.** For every field `k`, `k(s)` is geometrically normal over `k`. -/
 theorem isGeometricallyNormal_fractionRing_polynomial (k : Type u) [Field k] :
     Algebra.IsGeometricallyNormal k (FractionRing (Polynomial k)) :=
-  isGeometricallyNormal_of_isSeparablyGenerated
+  isGeometricallyNormal_of_isTranscendentalSeparable
 
 /-- **Check.** The zero ring is geometrically normal. -/
 theorem isGeometricallyNormal_punit (k : Type u) [Field k] :

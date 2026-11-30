@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Normal.GeometricallyNormal
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.FieldTheory.IntermediateField.FG
-import TauCeti.FieldTheory.Separable.GeometricallyReduced
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.Normal.DirectLimit
 import TauCeti.RingTheory.Normal.SeparablyGenerated
@@ -26,9 +25,7 @@ finitely generated. This file proves:
   for a `k`-algebra `B` that is a normal ring (every localization at a prime is an integrally
   closed domain), so is `K ⊗[k] B`;
 * `TauCeti.isGeometricallyNormal_of_isTranscendentalSeparable`: `K` is geometrically normal over
-  `k`;
-* `TauCeti.isGeometricallyNormal_of_isSeparablyGenerated`: the same for a separably generated
-  `K / k`, such as `k(s) / k`.
+  `k`.
 
 The ring `K ⊗[k] B` is the directed union of the subrings `L ⊗[k] B` over the finitely generated
 subextensions `L` of `K / k` (injective, as every `k`-module is flat). Each `L ⊗[k] B` is normal
@@ -141,14 +138,5 @@ theorem isGeometricallyNormal_of_isTranscendentalSeparable
     (Algebra.TensorProduct.comm k K F).toRingEquiv.forall_isDomain_and_isIntegrallyClosed
       (fun _ _ ↦ forall_isDomain_and_isIntegrallyClosed_tensorProduct_of_isTranscendentalSeparable
         (forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed F) _) P
-
-/-- **A separably generated field extension is geometrically normal**: if `K / k` has a separating
-transcendence basis (`Algebra.IsSeparablyGenerated`, not necessarily finitely generated), then
-`F ⊗[k] K` is normal for every field extension `F / k`. For instance `k(s) / k` is geometrically
-normal for every field `k`. -/
-theorem isGeometricallyNormal_of_isSeparablyGenerated [Algebra.IsSeparablyGenerated k K] :
-    Algebra.IsGeometricallyNormal k K :=
-  have := isTranscendentalSeparable_of_isSeparablyGenerated k K
-  isGeometricallyNormal_of_isTranscendentalSeparable
 
 end TauCeti
