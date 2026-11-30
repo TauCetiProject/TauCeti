@@ -56,8 +56,7 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
   continuous star involution and a seminormed `𝕜`-module `E` with `‖c • x‖ = ‖c‖ * ‖x‖` (for
   instance a normed space over a normed field, or a quaternionic module), for an a.e. strongly
   measurable `u : α → E`, `t ↦ star (f t) • u t` is a.e. strongly measurable if and only if
-  `t ↦ f t • u t` is, with no measurability hypothesis on `f`. The scalar `f t` is recovered
-  continuously from `(u t, f t • u t)` where `‖u t‖ ≠ 0`, and both sides have norm zero elsewhere.
+  `t ↦ f t • u t` is, with no measurability hypothesis on `f`.
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
   strongly measurable on that set.
@@ -297,16 +296,20 @@ namespace MeasureTheory
 
 section StarSMul
 
+/-- Pairs `(x, c • x)` with `‖x‖ ≠ 0` and `c : 𝕜`, the domain of `pairScalar`. -/
+private abbrev ScalarPairs (𝕜 E : Type*) [Norm E] [SMul 𝕜 E] : Type _ :=
+  {r : E × E // ‖r.1‖ ≠ 0 ∧ ∃ c : 𝕜, r.2 = c • r.1}
+
 variable {𝕜 E : Type*} [SeminormedRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
   [NormSMulClass 𝕜 E]
 
 omit [NormSMulClass 𝕜 E] in
 /-- The scalar `c` of a pair `(x, c • x)` with `‖x‖ ≠ 0`; it is unique up to inseparability. -/
-private def pairScalar (q : {r : E × E // ‖r.1‖ ≠ 0 ∧ ∃ c : 𝕜, r.2 = c • r.1}) : 𝕜 :=
+private def pairScalar (q : ScalarPairs 𝕜 E) : 𝕜 :=
   q.property.2.choose
 
 omit [NormSMulClass 𝕜 E] in
-private theorem pairScalar_spec (q : {r : E × E // ‖r.1‖ ≠ 0 ∧ ∃ c : 𝕜, r.2 = c • r.1}) :
+private theorem pairScalar_spec (q : ScalarPairs 𝕜 E) :
     q.val.2 = pairScalar q • q.val.1 :=
   q.property.2.choose_spec
 
@@ -314,11 +317,10 @@ private theorem continuous_pairScalar :
     Continuous (pairScalar (𝕜 := 𝕜) (E := E)) := by
   refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
   rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
-  have hval : Continuous fun q : {r : E × E // ‖r.1‖ ≠ 0 ∧ ∃ c : 𝕜, r.2 = c • r.1} ↦ q.val :=
-    continuous_subtypeVal
-  have hx : Tendsto (fun q : {r : E × E // ‖r.1‖ ≠ 0 ∧ ∃ c : 𝕜, r.2 = c • r.1} ↦ ‖q.val.1‖)
-      (𝓝 q₀) (𝓝 ‖q₀.val.1‖) := (continuous_norm.comp (continuous_fst.comp hval)).tendsto q₀
-  have hnum : Tendsto (fun q : {r : E × E // ‖r.1‖ ≠ 0 ∧ ∃ c : 𝕜, r.2 = c • r.1} ↦
+  have hval : Continuous fun q : ScalarPairs 𝕜 E ↦ q.val := continuous_subtypeVal
+  have hx : Tendsto (fun q : ScalarPairs 𝕜 E ↦ ‖q.val.1‖) (𝓝 q₀) (𝓝 ‖q₀.val.1‖) :=
+    (continuous_norm.comp (continuous_fst.comp hval)).tendsto q₀
+  have hnum : Tendsto (fun q : ScalarPairs 𝕜 E ↦
       ‖q.val.2 - q₀.val.2‖ + ‖pairScalar q₀‖ * ‖q.val.1 - q₀.val.1‖) (𝓝 q₀) (𝓝 0) := by
     have h₁ := tendsto_iff_norm_sub_tendsto_zero.1 ((continuous_snd.comp hval).tendsto q₀)
     have h₂ := tendsto_iff_norm_sub_tendsto_zero.1 ((continuous_fst.comp hval).tendsto q₀)
@@ -338,6 +340,11 @@ section Measure
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
+private theorem nullMeasurableSet_norm_ne_zero {F : Type*} [SeminormedAddGroup F] {u : α → F}
+    (hu : AEStronglyMeasurable u μ) : NullMeasurableSet {t | ‖u t‖ ≠ 0} μ :=
+  (continuous_norm.comp_aestronglyMeasurable hu).aemeasurable.nullMeasurableSet_preimage
+    (measurableSet_singleton 0).compl
+
 /-- Over a seminormed ring `𝕜` acting on a seminormed module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`,
 if `t ↦ f t • u t` and `u` are a.e. strongly measurable, then the scalar coefficient `f` is a.e.
 strongly measurable on the set where `‖u t‖ ≠ 0` (with no measurability hypothesis on `f`). -/
@@ -348,9 +355,8 @@ theorem AEStronglyMeasurable.of_smul_restrict_norm_ne_zero {f : α → 𝕜} {u 
   set A := {t | ‖u t‖ ≠ 0}
   rcases A.eq_empty_or_nonempty with hA | ⟨t₀, ht₀⟩
   · simp [hA]
-  have hAm : NullMeasurableSet A μ :=
-    hu.norm.aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0).compl
-  let G : α → {r : E × E // ‖r.1‖ ≠ 0 ∧ ∃ c : 𝕜, r.2 = c • r.1} := fun t ↦
+  have hAm : NullMeasurableSet A μ := nullMeasurableSet_norm_ne_zero hu
+  let G : α → ScalarPairs 𝕜 E := fun t ↦
     if ht : t ∈ A then ⟨(u t, f t • u t), ht, f t, rfl⟩ else ⟨(u t₀, f t₀ • u t₀), ht₀, f t₀, rfl⟩
   have hG : AEStronglyMeasurable G (μ.restrict A) := by
     refine Topology.IsEmbedding.subtypeVal.aestronglyMeasurable_comp_iff.1
@@ -376,16 +382,15 @@ theorem aestronglyMeasurable_star_smul_of_aestronglyMeasurable [Star 𝕜] [Cont
     AEStronglyMeasurable (fun t ↦ star (f t) • u t) μ := by
   classical
   set A := {t | ‖u t‖ ≠ 0}
-  have hAm : NullMeasurableSet A μ :=
-    hu.norm.aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0).compl
+  have hAm : NullMeasurableSet A μ := nullMeasurableSet_norm_ne_zero hu
   rw [← A.piecewise_same fun t ↦ star (f t) • u t]
   refine AEStronglyMeasurable.piecewise hAm ?_ ?_
   · exact (continuous_star.comp_aestronglyMeasurable
       (hfu.of_smul_restrict_norm_ne_zero hu)).smul hu.restrict
   · refine (aestronglyMeasurable_const (b := (0 : E))).congr_inseparable ?_
     filter_upwards [ae_restrict_mem₀ hAm.compl] with t ht
-    rw [Metric.inseparable_iff, dist_eq_norm, zero_sub, norm_neg, norm_smul,
-      show ‖u t‖ = 0 by simpa [A] using ht, mul_zero]
+    have hut : ‖u t‖ = 0 := by simpa [A] using ht
+    simp [Metric.inseparable_iff, dist_eq_norm, norm_smul, hut]
 
 /-- Over a seminormed ring `𝕜` with a continuous star involution, acting on a seminormed module
 `E` with `‖c • x‖ = ‖c‖ * ‖x‖`, for an almost-everywhere strongly measurable vector function
