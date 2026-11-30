@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.L2
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
+import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 
 /-!
 # Integer powers of a positive elliptic operator on a compact manifold
@@ -32,10 +33,17 @@ every `k : ℕ`,
 (`TauCeti.IsClassicalElliptic.posPow_natCast_eq_chartSobolevRealization_pow`). In particular the
 domain of `A^k` is the Sobolev space `H^{k m}(M)`
 (`TauCeti.IsClassicalElliptic.mem_domain_posPow_natCast_iff`). The extension of `P^k` is an
-isomorphism `H^{k m}(M) → H⁰(M) = L²(M, μ)`
-(`TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective`), inverse to `G^k` for the
-Green operator `G = A⁻¹`; this needs only that `A` is self-adjoint with compact resolvent and
-injective, and under positivity `G^k = A^{-k}` (`LinearPMap.negPow_natCast`).
+isomorphism `H^t(M) → H^{t - k m}(M)` for every real `t`
+(`TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective`); for `t = k m` it is inverse,
+through `H⁰(M) = L²(M, μ)`, to `G^k` for the Green operator `G = A⁻¹`. This needs only that `A`
+is self-adjoint with compact resolvent and injective, and under positivity `G^k = A^{-k}`
+(`LinearPMap.negPow_natCast`). More generally, the extension of `P^k` to
+`H^t(M) → H^{t - k m}(M)` is bijective for every `k` and `t` as soon as that of `P` to
+`H^s(M) → H^{s - m}(M)` is bijective for one `s`
+(`TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective_of_bijective`): invertibility of
+an elliptic operator does not depend on the Sobolev order
+(`TauCeti.IsClassicalElliptic.chartSobolevExtension_bijective_of_bijective`), and the extension of
+`P^k` is a composite of extensions of `P`.
 
 The proof is by induction on `k`, through the Green operator `G = A⁻¹` and its natural powers
 `G^{k + 1} = G G^k`. The realization of `P^{k + 1} = P^k ∘ P` has domain the `f ∈ H^m(M)`
@@ -53,8 +61,11 @@ on this domain. These two identities say that the realization of `P^{k + 1}` is 
   realization of `P^k` with domain `H^{k m}(M)`.
 * `TauCeti.IsClassicalElliptic.mem_domain_posPow_natCast_iff`: the domain of `A^k` is
   `H^{k m}(M)`.
+* `TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective_of_bijective`: if `P` is an
+  isomorphism `H^s(M) → H^{s - m}(M)` for one `s`, then `P^k` is an isomorphism
+  `H^t(M) → H^{t - k m}(M)` for all `k` and `t`.
 * `TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective`: `P^k` is an isomorphism
-  `H^{k m}(M) → H⁰(M)`, without the positivity assumption.
+  `H^t(M) → H^{t - k m}(M)`, without the positivity assumption.
 
 ## References
 
@@ -177,37 +188,82 @@ theorem IsClassicalElliptic.mem_domain_posPow_natCast_iff (k : ℕ) {f : Lp ℂ 
   rw [hPe.posPow_natCast_eq_chartSobolevRealization_pow hμ hc ψ hψ hm hA h hpos hker]
   exact mem_domain_chartSobolevRealization_iff hμ hc ψ hψ _ _
 
+include hψ in
+omit hker [MeasurableSpace M] [BorelSpace M] in
+/-- **Powers of an invertible elliptic operator are invertible on the Sobolev scale.** On a compact
+manifold, let `P` be an elliptic classical pseudodifferential operator of order `m` whose extension
+`H^s(M) → H^{s - m}(M)` is bijective for one real `s`. Then for every `k : ℕ` and every real `t`
+the extension of `P^k` to `H^t(M) → H^{t - k m}(M)` is bijective: it is the composite of the
+extensions of `P` to `H^{t - j m}(M) → H^{t - (j + 1) m}(M)` for `j < k`, each bijective
+(`TauCeti.IsClassicalElliptic.chartSobolevExtension_bijective_of_bijective`). -/
+theorem IsClassicalElliptic.chartSobolevExtension_pow_bijective_of_bijective {s : ℝ}
+    (hPb : Function.Bijective (chartSobolevExtension hc ψ hc ψ P s (s - m))) (k : ℕ) (t : ℝ) :
+    Function.Bijective (chartSobolevExtension hc ψ hc ψ (P ^ k) t (t - k * m)) := by
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  -- The target order is a variable so that it can be matched after each step.
+  suffices key : ∀ (k : ℕ) (t r : ℝ), r = t - k * m →
+      Function.Bijective (chartSobolevExtension hc ψ hc ψ (P ^ k) t r) from key k t _ rfl
+  intro k
+  induction k with
+  | zero =>
+    rintro t r hr
+    obtain rfl : r = t := by simpa using hr
+    have h1 : chartSobolevExtension hc ψ hc ψ (P ^ 0) r r = 1 := by
+      rw [pow_zero, Module.End.one_eq_id]
+      exact LinearMap.rangeClosureExtension_id_self
+    rw [h1]
+    exact Function.bijective_id
+  | succ k ih =>
+    rintro t r hr
+    -- `P^{k + 1} = P^k ∘ P`, extended through `H^{t - m}(M)`.
+    rw [pow_succ P k, Module.End.mul_eq_comp, ← chartSobolevExtension_comp_of_mem
+      (pow_mem_classicalPseudodifferentialOperators hP k) hP hψ hψ le_rfl
+      (by rw [hr]; push_cast; linarith)]
+    exact (ih (t - m) r (by rw [hr]; push_cast; ring)).comp
+      (hPe.chartSobolevExtension_bijective_of_bijective hP hψ hψ hPb t)
+
+omit hPe in
 include hA h in
-/-- **`P^k` is an isomorphism `H^{k m}(M) → L²(M, μ)`.** On a compact manifold, let `P` be an
-elliptic classical pseudodifferential operator of order `m ≥ 0` whose realization `A` in
-`L²(M, μ)`, with domain `H^m(M)`, is self-adjoint with compact resolvent and injective. Then for
-every `k : ℕ` the extension of `P^k` to `H^{k m}(M) → H⁰(M)` is bijective. Read in `L²(M, μ)`
-through `H⁰(M) = L²(M, μ)`, its inverse is `G^k` for the Green operator `G = A⁻¹`
-(`LinearPMap.greenOperator`); when `A` is moreover positive, this is the spectral power `A^{-k}`
-(`LinearPMap.negPow_natCast`), and `A^k` is the realization of `P^k`
-(`TauCeti.IsClassicalElliptic.posPow_natCast_eq_chartSobolevRealization_pow`). -/
-theorem IsClassicalElliptic.chartSobolevExtension_pow_bijective (k : ℕ) :
-    Function.Bijective (chartSobolevExtension hc ψ hc ψ (P ^ k) (k * m) 0) := by
-  have hkm : (0 : ℝ) ≤ k * m := mul_nonneg k.cast_nonneg hm
-  obtain ⟨h₁, h₂⟩ := chartSobolevRealization_pow_greenOperator_pow hμ hc ψ hψ hPe hm hA h hker k
-    hkm rfl
+/-- The extension of `P` to `H^m(M) → H⁰(M)` is bijective when its realization `A` in
+`L²(M, μ)` is self-adjoint with compact resolvent and injective: through `H⁰(M) = L²(M, μ)`, its
+inverse is the Green operator `G = A⁻¹`. -/
+private theorem chartSobolevExtension_bijective_of_ker_eq_bot :
+    Function.Bijective (chartSobolevExtension hc ψ hc ψ P m 0) := by
+  have h₁ := LinearPMap.apply_greenOperator_of_ker_eq_bot hA h hker
+  have h₂ := LinearPMap.greenOperator_apply_apply_of_ker_eq_bot hA h hker
   set J₀ := chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ
-  -- The realization of `P^k` sends the image of `x ∈ H^{k m}(M)` to that of `P^k x`.
-  have happ (x : chartSobolevSpace hc ψ (k * m)) :
-      chartSobolevRealization hμ hc ψ hψ (P ^ k) hkm
-          ⟨_, chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ _ hkm x⟩ =
-        J₀ (chartSobolevExtension hc ψ hc ψ (P ^ k) (k * m) 0 x) :=
-    chartSobolevRealization_apply hμ hc ψ hψ _ hkm rfl
-  refine ⟨fun x y hxy ↦ chartSobolevToLp_injective hc ψ hμ hψ hkm ?_, fun y ↦ ?_⟩
-  · -- `x = G^k (P^k x)`, and likewise for `y`.
-    have hx := h₂ ⟨_, chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ _ hkm x⟩
-    have hy := h₂ ⟨_, chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ _ hkm y⟩
+  -- The realization of `P` sends the image of `x ∈ H^m(M)` to that of `P x`.
+  have happ (x : chartSobolevSpace hc ψ m) :
+      chartSobolevRealization hμ hc ψ hψ P hm
+          ⟨_, chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ _ hm x⟩ =
+        J₀ (chartSobolevExtension hc ψ hc ψ P m 0 x) :=
+    chartSobolevRealization_apply hμ hc ψ hψ _ hm rfl
+  refine ⟨fun x y hxy ↦ chartSobolevToLp_injective hc ψ hμ hψ hm ?_, fun y ↦ ?_⟩
+  · -- `x = G (P x)`, and likewise for `y`.
+    have hx := h₂ ⟨_, chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ _ hm x⟩
+    have hy := h₂ ⟨_, chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ _ hm y⟩
     rw [happ] at hx hy
     exact hx.symm.trans (hxy ▸ hy)
-  · -- `G^k (J₀ y)` is the image of some `x ∈ H^{k m}(M)`, with `P^k x = y`.
-    obtain ⟨hf, hPf⟩ := h₁ (J₀ y)
-    obtain ⟨x, hx⟩ := (mem_domain_chartSobolevRealization_iff hμ hc ψ hψ _ hkm).1 hf
+  · -- `G (J₀ y)` is the image of some `x ∈ H^m(M)`, with `P x = y`.
+    have hf := LinearPMap.greenOperator_mem_domain hA h (J₀ y)
+    obtain ⟨x, hx⟩ := (mem_domain_chartSobolevRealization_iff hμ hc ψ hψ _ hm).1 hf
     refine ⟨x, J₀.injective ?_⟩
-    rw [← chartSobolevRealization_apply hμ hc ψ hψ _ hkm (y := ⟨_, hf⟩) hx, hPf]
+    rw [← chartSobolevRealization_apply hμ hc ψ hψ _ hm (y := ⟨_, hf⟩) hx, h₁]
+
+include hA h in
+/-- **`P^k` is an isomorphism `H^t(M) → H^{t - k m}(M)`.** On a compact manifold, let `P` be an
+elliptic classical pseudodifferential operator of order `m ≥ 0` whose realization `A` in
+`L²(M, μ)`, with domain `H^m(M)`, is self-adjoint with compact resolvent and injective. Then for
+every `k : ℕ` and every real `t` the extension of `P^k` to `H^t(M) → H^{t - k m}(M)` is bijective.
+For `t = k m`, read in `L²(M, μ)` through `H⁰(M) = L²(M, μ)`, its inverse is `G^k` for the Green
+operator `G = A⁻¹` (`LinearPMap.greenOperator`); when `A` is moreover positive, this is the
+spectral power `A^{-k}` (`LinearPMap.negPow_natCast`), and `A^k` is the realization of `P^k`
+(`TauCeti.IsClassicalElliptic.posPow_natCast_eq_chartSobolevRealization_pow`). -/
+theorem IsClassicalElliptic.chartSobolevExtension_pow_bijective (k : ℕ) (t : ℝ) :
+    Function.Bijective (chartSobolevExtension hc ψ hc ψ (P ^ k) t (t - k * m)) :=
+  hPe.chartSobolevExtension_pow_bijective_of_bijective hc ψ hψ (s := m)
+    (by
+      rw [sub_self]
+      exact chartSobolevExtension_bijective_of_ker_eq_bot hμ hc ψ hψ hm hA h hker) k t
 
 end TauCeti
