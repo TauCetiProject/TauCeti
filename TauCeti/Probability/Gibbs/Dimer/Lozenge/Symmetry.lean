@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Basic
 
 /-!
 # Translations, rotation and limits of lozenge Gibbs measures
@@ -92,8 +92,7 @@ theorem IsLozengeGibbs.map_edgePermConfig {μ : Measure (TriEdge → Bool)} (h :
     exact not_congr (htile η)
   · rw [(edgePermConfig π).map_apply, (edgePermConfig π).map_apply, hpre, hpre]
     refine hcyl (F.map π.symm.toEmbedding) _ (ω ∘ π) (ω' ∘ π) ?_ ?_ ?_ ?_
-    · have := (htile (ω ∘ π)).1
-      simpa using (htile (ω ∘ π)).1 (by simpa using hω)
+    · simpa using (htile (ω ∘ π)).1 (by simpa using hω)
     · simpa using (htile (ω' ∘ π)).1 (by simpa using hω')
     · intro e he
       exact hF (π e) (by simpa using he)
@@ -149,29 +148,26 @@ private theorem IsLozengeGibbs.measure_cylinder_face {μ : Measure (TriEdge → 
   have := (TriFace.existsUnique_mem_edges_iff f _).1 (hηt.existsUnique (mem_univ f))
   simpa [hk] using this
 
-/-- **Lozenge Gibbs measures are preserved by limits of cylinder probabilities**: if the masses of
-all cylinders under lozenge Gibbs measures `μ k` converge to their masses under `ν`, then `ν` is
-lozenge Gibbs. -/
-theorem isLozengeGibbs_of_tendsto {μ : ℕ → Measure (TriEdge → Bool)}
-    (hμ : ∀ k, IsLozengeGibbs (μ k)) {ν : Measure (TriEdge → Bool)}
+/-- **Lozenge Gibbs measures are preserved by limits of cylinder probabilities**: if, along a
+non-trivial filter, the masses of all cylinders under measures `μ k` that are eventually lozenge
+Gibbs converge to their masses under `ν`, then `ν` is lozenge Gibbs. -/
+theorem isLozengeGibbs_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {μ : ι → Measure (TriEdge → Bool)} (hμ : ∀ᶠ k in l, IsLozengeGibbs (μ k))
+    {ν : Measure (TriEdge → Bool)}
     (hν : ∀ (E : Finset TriEdge) (ω : TriEdge → Bool),
-      Tendsto (fun k => μ k {η | ∀ e ∈ E, η e = ω e}) atTop (𝓝 (ν {η | ∀ e ∈ E, η e = ω e}))) :
+      Tendsto (fun k => μ k {η | ∀ e ∈ E, η e = ω e}) l (𝓝 (ν {η | ∀ e ∈ E, η e = ω e}))) :
     IsLozengeGibbs ν := by
   refine isLozengeGibbs_iff.2 ⟨⟨?_⟩, ?_, fun F E ω ω' hω hω' hF hE => ?_⟩
   · have h₁ := hν ∅ (fun _ => true)
     simp only [Finset.notMem_empty, IsEmpty.forall_iff, implies_true, ofPred_true] at h₁
-    have : (fun k => μ k univ) = fun _ => 1 := funext fun k =>
-      (hμ k).isProbabilityMeasure.measure_univ
-    rw [this] at h₁
-    exact tendsto_nhds_unique h₁ tendsto_const_nhds
+    exact tendsto_nhds_unique h₁ <| tendsto_const_nhds.congr' <|
+      hμ.mono fun k hk => hk.isProbabilityMeasure.measure_univ.symm
   · refine measure_mono_null setOf_not_isTiling_subset ?_
     refine measure_iUnion_null fun f => measure_iUnion_null fun p =>
       measure_iUnion_null fun hp => ?_
-    have h₀ := hν f.edges fun e => p e.k
-    simp only [(hμ _).measure_cylinder_face f hp] at h₀
-    exact tendsto_nhds_unique h₀ tendsto_const_nhds
-  · refine tendsto_nhds_unique (hν E ω) ?_
-    simp only [(hμ _).cylinder hω hω' hF hE]
-    exact hν E ω'
+    exact tendsto_nhds_unique (hν f.edges fun e => p e.k) <| tendsto_const_nhds.congr' <|
+      hμ.mono fun k hk => (hk.measure_cylinder_face f hp).symm
+  · exact tendsto_nhds_unique (hν E ω) <| (hν E ω').congr' <|
+      hμ.mono fun k hk => (hk.cylinder hω hω' hF hE).symm
 
 end TauCeti
