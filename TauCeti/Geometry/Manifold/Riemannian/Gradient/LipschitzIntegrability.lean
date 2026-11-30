@@ -27,11 +27,12 @@ open scoped ContDiff Manifold NNReal
 namespace TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
 
 section Measurability
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [BoundarylessManifold I M]
   [MeasurableSpace M] [BorelSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
@@ -53,9 +54,14 @@ private theorem aestronglyMeasurable_norm_sq_mgradient_chart
       (he.aemeasurable hs)).aestronglyMeasurable
   have hform (x : M) (hx : x ∈ (chartAt H a).source) :
       ‖mgradient I f x‖ ^ 2 = ∑ i, d x i * (∑ j, chartInvGramMatrix (I := I) a x i j * d x j) := by
+    have hrange : range I ∈ nhds (extChartAt I a x) := by
+      apply Filter.mem_of_superset (mem_interior_iff_mem_nhds.1
+        ((I.isInteriorPoint_iff_of_mem_atlas one_ne_zero (chart_mem_atlas H a) hx).1
+          BoundarylessManifold.isInteriorPoint))
+      exact extChartAt_target_subset_range a
     have hcoord (j : Fin (Module.finrank ℝ E)) :
         mvfderiv I f x (chartLocalFrame (I := I) a j x) = d x j := by
-      simpa only [chartLocalFrame_def, I.range_eq_univ, fderivWithin_univ] using
+      simpa only [chartLocalFrame_def, fderivWithin_of_mem_nhds hrange] using
         (Module.finBasis ℝ E).mvfderiv_localFrame_trivializationAt_eq_fderivWithin (I := I) a hx f j
     rw [norm_mgradient_eq_norm_mvfderiv,
       norm_sq_eq_dotProduct_chartInvGramMatrix_mulVec a hx]
@@ -75,6 +81,7 @@ private theorem aestronglyMeasurable_norm_sq_mgradient_chart
 end Measurability
 
 variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [BoundarylessManifold I M]
   [MeasurableSpace M] [BorelSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
