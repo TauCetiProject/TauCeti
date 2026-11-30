@@ -91,26 +91,30 @@ theorem canonicalHeightRat_exists_unique :
   simpa only [canonicalHeightQuadratic_apply] using
     (canonicalHeightQuadratic W).existsUnique_liftBaseChange (A := ℚ)
 
+/-- Every `x : ℚ ⊗[ℤ] W.Point` is a fraction `(1 ⊗ₜ P) / n`, so its extended height is
+`P.canonicalHeight / n ^ 2`. -/
+private theorem exists_smul_eq_one_tmul (x : ℚ ⊗[ℤ] W.Point) :
+    ∃ (n : ℤ) (P : W.Point), n ≠ 0 ∧ n • x = 1 ⊗ₜ P ∧
+      (n : ℝ) ^ 2 * canonicalHeightRat W x = P.canonicalHeight := by
+  obtain ⟨n, P, hP, h⟩ :=
+    (canonicalHeightQuadratic W).exists_smul_liftBaseChange_eq (nonZeroDivisors ℤ) x
+  exact ⟨n, P, nonZeroDivisors.ne_zero n.property, hP, by
+    simpa [canonicalHeightRat, sq, zsmul_eq_mul] using h⟩
+
 /-- **The extended canonical height is nonnegative.** -/
 theorem canonicalHeightRat_nonneg (x : ℚ ⊗[ℤ] W.Point) : 0 ≤ canonicalHeightRat W x := by
-  obtain ⟨n, P, -, h⟩ :=
-    (canonicalHeightQuadratic W).exists_smul_liftBaseChange_eq (nonZeroDivisors ℤ) x
-  rw [canonicalHeightQuadratic_apply, zsmul_eq_mul, Int.cast_mul] at h
-  have hn : (n : ℝ) ≠ 0 := Int.cast_ne_zero.mpr (nonZeroDivisors.ne_zero n.property)
-  exact nonneg_of_mul_nonneg_right (h ▸ P.canonicalHeight_nonneg) (mul_self_pos.mpr hn)
+  obtain ⟨n, P, hn, -, h⟩ := exists_smul_eq_one_tmul x
+  exact nonneg_of_mul_nonneg_right (h ▸ P.canonicalHeight_nonneg) (by positivity)
 
 /-- **Under Northcott finiteness, the extended canonical height vanishes only at `0`.** Torsion
 points already become `0` in `ℚ ⊗[ℤ] W.Point`. -/
 theorem canonicalHeightRat_eq_zero_iff [Northcott (Point.canonicalHeight (W := W))]
     (x : ℚ ⊗[ℤ] W.Point) : canonicalHeightRat W x = 0 ↔ x = 0 := by
   refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ QuadraticMap.map_zero _⟩
-  obtain ⟨n, P, hP, h⟩ :=
-    (canonicalHeightQuadratic W).exists_smul_liftBaseChange_eq (nonZeroDivisors ℤ) x
-  rw [canonicalHeightRat] at hx
-  rw [hx, smul_zero, eq_comm, canonicalHeightQuadratic_apply,
-    Point.canonicalHeight_eq_zero_iff_isOfFinAddOrder] at h
-  rw [TauCeti.tmul_eq_zero_of_isOfFinAddOrder _ h, ← Int.cast_smul_eq_zsmul ℚ, smul_eq_zero] at hP
-  exact hP.resolve_left (Int.cast_ne_zero.mpr (nonZeroDivisors.ne_zero n.property))
+  obtain ⟨n, P, hn, hP, h⟩ := exists_smul_eq_one_tmul x
+  have hP0 : IsOfFinAddOrder P := by
+    simpa [hx, eq_comm (a := (0 : ℝ)), Point.canonicalHeight_eq_zero_iff_isOfFinAddOrder] using h
+  simpa [TauCeti.tmul_eq_zero_of_isOfFinAddOrder _ hP0, ← Int.cast_smul_eq_zsmul ℚ, hn] using hP
 
 /-- **Under Northcott finiteness, the extended canonical height is positive definite.** -/
 theorem posDef_canonicalHeightRat [Northcott (Point.canonicalHeight (W := W))] :
@@ -131,10 +135,11 @@ theorem neronTatePairingRat_tmul (a b : ℚ) (P Q : W.Point) :
 
 /-- The extended pairing is the bilinear map associated with the extended height. -/
 theorem neronTatePairingRat_eq_associated :
-    neronTatePairingRat W = QuadraticMap.associated (canonicalHeightRat W) :=
-  (LinearMap.BilinMap.eq_liftBaseChange_iff.mpr fun P Q ↦ by
-    simp [QuadraticMap.associated_apply, ← tmul_add, neronTatePairing_apply, div_eq_inv_mul,
-      Rat.smul_def]).symm
+    neronTatePairingRat W = QuadraticMap.associated (canonicalHeightRat W) := by
+  have h : neronTatePairing W = QuadraticMap.associated (canonicalHeightQuadratic W) :=
+    LinearMap.ext₂ fun P Q ↦ by
+      simp [neronTatePairing_apply, QuadraticMap.associated_apply, div_eq_inv_mul]
+  rw [neronTatePairingRat, h, canonicalHeightRat, QuadraticMap.associated_liftBaseChange]
 
 /-- **The extended pairing recovers the extended height on the diagonal.** -/
 @[simp]

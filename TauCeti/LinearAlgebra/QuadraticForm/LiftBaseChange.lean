@@ -21,11 +21,13 @@ extends to the unique `A`-quadratic map on `A ⊗[R] M` taking the value `Q m` a
 hence the value `(a * a) • Q m` at `a ⊗ₜ m`. It is half the diagonal of the extension of the polar
 form of `Q`.
 
-This needs no hypothesis on `R`: Mathlib's `QuadraticForm.baseChange` asks for `2`
-to be invertible in `R` because its values lie in `A ⊗[R] N`, while here the values stay in the
-`A`-module `N`, and `2` need only be invertible in `A`. The basic example is `R = ℤ`, `A = ℚ` and
-`N = ℝ`, which extends a `ℤ`-quadratic map on an abelian group `M`, such as the canonical height
-on the Mordell–Weil group of an elliptic curve, to the `ℚ`-vector space `ℚ ⊗[ℤ] M`.
+This needs no hypothesis on `R`. Mathlib's `QuadraticForm.baseChange` applies only to forms
+with values in `R`, and asks for `2` to be invertible in `R`; so does the more general
+`QuadraticMap.tensorDistrib`, whose values lie in a tensor product. Here the values stay in
+an arbitrary `A`-module `N`, and `2` need only be invertible in `A`. The basic example is
+`R = ℤ`, `A = ℚ` and `N = ℝ`, which extends a `ℤ`-quadratic map on an abelian group `M`, such as
+the canonical height on the Mordell–Weil group of an elliptic curve, to the `ℚ`-vector space
+`ℚ ⊗[ℤ] M`.
 
 When `A` is a localization of `R` at a submonoid `S`, every element of `A ⊗[R] M` becomes a
 pure tensor `1 ⊗ₜ m` after multiplication by an element `s` of `S`, so every value of the
@@ -63,18 +65,15 @@ variable (A) in
 /-- The extension of an `R`-quadratic map `Q : M → N` with values in an `A`-module to an
 `A`-quadratic map on `A ⊗[R] M`, taking the value `(a * a) • Q m` at `a ⊗ₜ m`. It is half the
 diagonal of the extension of the polar form of `Q`. Unlike Mathlib's `QuadraticForm.baseChange`,
-whose values lie in `A ⊗[R] N`, it needs `2` to be invertible only in `A`, so it applies for
-`R = ℤ`. -/
+which applies only to forms with values in `R`, it allows values in any `A`-module, and it needs
+`2` to be invertible only in `A`, so it applies for `R = ℤ`. -/
 noncomputable def liftBaseChange (Q : QuadraticMap R M N) : QuadraticMap A (A ⊗[R] M) N :=
   (⅟(2 : A) • (polarBilin Q).liftBaseChange A).toQuadraticMap
 
 @[simp]
 theorem liftBaseChange_tmul (Q : QuadraticMap R M N) (a : A) (m : M) :
     Q.liftBaseChange A (a ⊗ₜ m) = (a * a) • Q m := by
-  rw [liftBaseChange, LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.smul_apply,
-    LinearMap.smul_apply, LinearMap.BilinMap.liftBaseChange_tmul, polarBilin_apply_apply,
-    polar_self, smul_comm, ← ofNat_smul_eq_nsmul (R := A), smul_smul ⅟(2 : A), invOf_mul_self,
-    one_smul]
+  simp [liftBaseChange, polar_self, smul_comm (a * a), ← ofNat_smul_eq_nsmul (R := A), smul_smul]
 
 theorem liftBaseChange_one_tmul (Q : QuadraticMap R M N) (m : M) :
     Q.liftBaseChange A (1 ⊗ₜ m) = Q m := by
