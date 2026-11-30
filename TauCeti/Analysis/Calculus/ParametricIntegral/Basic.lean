@@ -69,7 +69,8 @@ manifold.
 For a family `f : Y → E → F` with compact topological parameter `Y`, smooth slices on an
 open set and jointly continuous spatial jets, integration preserves smoothness
 (`TauCeti.contDiffOn_integral_of_continuous_jets`) and has the integrated spatial Taylor series
-(`TauCeti.hasFTaylorSeriesUpToOn_integral_of_continuous_jets`), whose first-order step is
+(`TauCeti.hasFTaylorSeriesUpToOn_integral_of_continuous_jets`), whose derivative clause,
+differentiating each integrated `k`-th jet into the curried integrated `(k + 1)`-th jet, is
 `TauCeti.hasFDerivAt_integral_iteratedFDeriv_of_continuous_jets`. All iterated spatial derivatives
 commute with integration (`TauCeti.iteratedFDeriv_integral_of_continuous_jets`).
 
