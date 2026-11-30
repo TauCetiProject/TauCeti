@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Projection.Trace
 public import TauCeti.Probability.Moments.HansonWright
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.LinearAlgebra.Matrix.StarProjection
 import TauCeti.Probability.Independence.Integration
-import Mathlib.Analysis.InnerProductSpace.Positive
 
 /-!
 # Concentration of distances to subspaces
@@ -20,8 +20,11 @@ squared distance and, consequently, concentration of the distance around the squ
 codimension. The estimates also apply to independent random subspaces with varying codimension;
 measurability and independence are imposed on their orthogonal-complement projections.
 For complex coordinates that are sub-Gaussian in every real direction, the complex
-Hanson–Wright inequality gives the same concentration of the squared distance. The real and
-imaginary parts of a coordinate may then be dependent.
+Hanson–Wright inequality gives concentration of the squared distance of the same form, with a
+larger absolute constant, and a lower tail for the distance that is exponentially small in any
+lower bound on the codimension. The real and imaginary parts of a coordinate may then be
+dependent. Two-sided concentration of the distance itself around the square root of codimension
+is stated only for real coordinates.
 
 These estimates supply distance bounds in invertibility arguments for random matrices.
 
@@ -35,6 +38,9 @@ These estimates supply distance bounds in invertibility arguments for random mat
 * `ProbabilityTheory.iIndepFun.measureReal_abs_infDist_sq_sub_finrank_orthogonal_gt_le_complex`
   and `ProbabilityTheory.iIndepFun.measureReal_infDist_sq_lt_finrank_orthogonal_sub_le_complex`:
   concentration and the lower tail of the squared distance for complex coordinates.
+* `ProbabilityTheory.iIndepFun.measureReal_infDist_lt_one_sub_mul_sqrt_le_of_indepFun_complex`:
+  the lower-tail bound for the distance under a lower bound on codimension, for complex
+  coordinates.
 
 ## References
 
@@ -280,12 +286,10 @@ private lemma additive_lower_tail_subset [DecidableEq ι]
   have hs : 0 < s (A ω) := (sq_pos_of_pos ht).trans_le (le_max_right _ _)
   have htr : (A ω).trace = (Module.finrank ℝ (U ω)ᗮ : ℝ) :=
     (U ω)ᗮ.trace_toEuclideanCLM_symm_starProjection
-  have hdiag (i : ι) : 0 ≤ A ω i i := by
-    simp only [A, ContinuousLinearMap.toEuclideanCLM_symm_eq_toMatrix]
-    exact ((LinearMap.posSemidef_toMatrix_iff (EuclideanSpace.basisFun ι ℝ)).mpr
-      (U ω)ᗮ.isSymmetricProjection_starProjection.isPositive).diag_nonneg
+  have hp : IsStarProjection (A ω) :=
+    isStarProjection_starProjection.map (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).symm
   have hm : (A ω).trace ≤ ∑ i, A ω i i * ∫ ω', X i ω' ^ 2 ∂P :=
-    Finset.sum_le_sum fun i _ ↦ le_mul_of_one_le_right (hdiag i) (hvar i)
+    Finset.sum_le_sum fun i _ ↦ le_mul_of_one_le_right (hp.diag_nonneg i) (hvar i)
   have hquad : (fun i ↦ X i ω) ⬝ᵥ A ω *ᵥ (fun i ↦ X i ω) =
       Metric.infDist (WithLp.toLp 2 (fun i ↦ X i ω)) (U ω : Set _) ^ 2 := by
     simpa only [star_trivial, RCLike.ofReal_real_eq_id, id_eq] using
@@ -449,10 +453,9 @@ theorem measureReal_abs_infDist_sq_sub_finrank_orthogonal_gt_le_of_indepFun_comp
       (U ω)ᗮ.starProjection i i = (Module.finrank ℂ (U ω)ᗮ : ℂ) := by
     simpa only [Matrix.trace, Matrix.diag] using
       (U ω)ᗮ.trace_toEuclideanCLM_symm_starProjection
-  convert measureReal_norm_infDist_sq_sub_sum_diag_gt_le_complex hindep hZ U hU hUZ hd t
-    using 4 with ω
-  simp only [hvar, Complex.ofReal_one, mul_one, htr]
-  norm_cast
+  have hbound := measureReal_norm_infDist_sq_sub_sum_diag_gt_le_complex hindep hZ U hU hUZ hd t
+  simp only [hvar, Complex.ofReal_one, mul_one, htr] at hbound
+  exact_mod_cast hbound
 
 /-- Squared distance from a complex random vector to a fixed subspace concentrates around its
 codimension, for independent directionally sub-Gaussian coordinates with unit second
@@ -470,6 +473,35 @@ theorem measureReal_abs_infDist_sq_sub_finrank_orthogonal_gt_le_complex
   exact hindep.measureReal_abs_infDist_sq_sub_finrank_orthogonal_gt_le_of_indepFun_complex
     hZ hvar (fun _ ↦ U) aemeasurable_const (indepFun_const_left _ _)
     (.of_forall fun _ ↦ le_rfl) t
+
+-- Second moments at least one make the real part of the Hanson–Wright center at least the
+-- codimension, since the projection matrix has nonnegative diagonal.
+private lemma finrank_orthogonal_sub_infDist_sq_le_norm_complex [DecidableEq ι]
+    (hvar : ∀ i, 1 ≤ ∫ ω, ‖Z i ω‖ ^ 2 ∂P) (U : Submodule ℂ (EuclideanSpace ℂ ι)) (z : ι → ℂ) :
+    (Module.finrank ℂ Uᗮ : ℝ) - Metric.infDist (WithLp.toLp 2 z) (U : Set _) ^ 2 ≤
+      ‖(Metric.infDist (WithLp.toLp 2 z) (U : Set _) : ℂ) ^ 2 -
+        ∑ i, (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm Uᗮ.starProjection i i *
+          ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)‖ := by
+  let A := (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm Uᗮ.starProjection
+  let a := Metric.infDist (WithLp.toLp 2 z) (U : Set _)
+  have hp : IsStarProjection A :=
+    isStarProjection_starProjection.map (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm
+  have hcenter : (Module.finrank ℂ Uᗮ : ℝ) ≤
+      (∑ i, A i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)).re := by
+    have htr : (Module.finrank ℂ Uᗮ : ℝ) = ∑ i, (A i i).re := by
+      have h := congrArg Complex.re Uᗮ.trace_toEuclideanCLM_symm_starProjection
+      simpa only [Matrix.trace, Matrix.diag, Complex.re_sum, Complex.natCast_re] using h.symm
+    rw [htr, Complex.re_sum]
+    exact Finset.sum_le_sum fun i _ ↦ by
+      rw [Complex.re_mul_ofReal]
+      exact le_mul_of_one_le_right (Complex.nonneg_iff.mp (hp.diag_nonneg i)).1 (hvar i)
+  calc (Module.finrank ℂ Uᗮ : ℝ) - a ^ 2
+      ≤ (∑ i, A i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)).re - a ^ 2 := by linarith
+    _ = ((∑ i, A i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)) - (a : ℂ) ^ 2).re := by
+      rw [Complex.sub_re, ← Complex.ofReal_pow, Complex.ofReal_re]
+    _ ≤ ‖(a : ℂ) ^ 2 - ∑ i, A i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)‖ := by
+      rw [norm_sub_rev]
+      exact Complex.re_le_norm _
 
 /-- Lower tail of the squared distance from a complex random vector to an independent random
 subspace of codimension at most `d`. The coordinates are independent and directionally
@@ -489,33 +521,9 @@ theorem measureReal_infDist_sq_lt_finrank_orthogonal_sub_le_of_indepFun_complex
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   refine (measureReal_mono fun ω hω ↦ ?_).trans
     (measureReal_norm_infDist_sq_sub_sum_diag_gt_le_complex hindep hZ U hU hUZ hd t)
-  let A := (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm (U ω)ᗮ.starProjection
-  let a := Metric.infDist (WithLp.toLp 2 (fun i ↦ Z i ω)) (U ω : Set _)
-  have hdiag (i : ι) : 0 ≤ (A i i).re := by
-    have hA : A.PosSemidef := by
-      simp only [A, ContinuousLinearMap.toEuclideanCLM_symm_eq_toMatrix]
-      exact (LinearMap.posSemidef_toMatrix_iff (EuclideanSpace.basisFun ι ℂ)).mpr
-        (U ω)ᗮ.isSymmetricProjection_starProjection.isPositive
-    exact (Complex.nonneg_iff.mp hA.diag_nonneg).1
-  -- The center of the Hanson–Wright bound has real part at least the codimension.
-  have hcenter : (Module.finrank ℂ (U ω)ᗮ : ℝ) ≤
-      (∑ i, A i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)).re := by
-    have htr : (Module.finrank ℂ (U ω)ᗮ : ℝ) = ∑ i, (A i i).re := by
-      have h := congrArg Complex.re (U ω)ᗮ.trace_toEuclideanCLM_symm_starProjection
-      simpa only [Matrix.trace, Matrix.diag, Complex.re_sum, Complex.natCast_re] using h.symm
-    rw [htr, Complex.re_sum]
-    exact Finset.sum_le_sum fun i _ ↦ by
-      rw [Complex.re_mul_ofReal]
-      exact le_mul_of_one_le_right (hdiag i) (hvar i)
-  have hlt : t < (∑ i, A i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)).re - a ^ 2 := by
-    simp only [Set.mem_ofPred_eq] at hω
-    linarith
-  calc t < (∑ i, A i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)).re - a ^ 2 := hlt
-    _ = ((∑ i, A i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)) - (a : ℂ) ^ 2).re := by
-      rw [Complex.sub_re, ← Complex.ofReal_pow, Complex.ofReal_re]
-    _ ≤ ‖(a : ℂ) ^ 2 - ∑ i, A i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)‖ := by
-      rw [norm_sub_rev]
-      exact Complex.re_le_norm _
+  simp only [Set.mem_ofPred_eq] at hω
+  exact lt_of_lt_of_le (by linarith)
+    (finrank_orthogonal_sub_infDist_sq_le_norm_complex hvar (U ω) (fun i ↦ Z i ω))
 
 /-- Lower tail of the squared distance from a complex random vector to a fixed subspace, for
 independent directionally sub-Gaussian coordinates with second moments at least one. -/
@@ -532,6 +540,119 @@ theorem measureReal_infDist_sq_lt_finrank_orthogonal_sub_le_complex
   exact hindep.measureReal_infDist_sq_lt_finrank_orthogonal_sub_le_of_indepFun_complex
     hZ hvar (fun _ ↦ U) aemeasurable_const (indepFun_const_left _ _)
     (.of_forall fun _ ↦ le_rfl) t
+
+-- Below `(1 - ε) * √d` with `d` at most the codimension, the squared distance normalized by the
+-- codimension falls more than `ε` below the normalized Hanson–Wright center.
+private lemma infDist_lt_normalized_deviation_complex [DecidableEq ι]
+    (hvar : ∀ i, 1 ≤ ∫ ω, ‖Z i ω‖ ^ 2 ∂P) (U : Submodule ℂ (EuclideanSpace ℂ ι)) (z : ι → ℂ)
+    {d : ℕ} (hd0 : 0 < d) (hd : d ≤ Module.finrank ℂ Uᗮ) {ε : ℝ}
+    (hdist : Metric.infDist (WithLp.toLp 2 z) (U : Set _) < (1 - ε) * √d) :
+    let B := ((Module.finrank ℂ Uᗮ : ℝ) : ℂ)⁻¹ •
+      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm Uᗮ.starProjection
+    ε < ‖star z ⬝ᵥ B *ᵥ z - ∑ i, B i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)‖ := by
+  intro B
+  have hdpos : (0 : ℝ) < d := by exact_mod_cast hd0
+  have hr : (d : ℝ) ≤ Module.finrank ℂ Uᗮ := by exact_mod_cast hd
+  have hrpos : (0 : ℝ) < Module.finrank ℂ Uᗮ := hdpos.trans_le hr
+  have hgap := finrank_orthogonal_sub_infDist_sq_le_norm_complex hvar U z
+  simp only [B, Matrix.smul_mulVec, dotProduct_smul, Matrix.smul_apply, smul_eq_mul, mul_assoc,
+    ← Finset.mul_sum, U.star_dotProduct_toEuclideanCLM_symm_starProjection_orthogonal, ← mul_sub,
+    norm_mul, norm_inv, Complex.norm_real, Real.norm_natCast]
+  rw [inv_mul_eq_div, lt_div_iff₀ hrpos]
+  rcases lt_or_ge ε 0 with hε | hε
+  · exact (mul_neg_of_neg_of_pos hε hrpos).trans_le (norm_nonneg _)
+  -- Here `0 ≤ ε < 1`, so the squared distance is below `(1 - ε) ^ 2 * d ≤ (1 - ε) * r`.
+  have ha : 0 ≤ Metric.infDist (WithLp.toLp 2 z) (U : Set _) := Metric.infDist_nonneg
+  have hroot : 0 ≤ √(d : ℝ) := sqrt_nonneg _
+  have hε1 : 0 < 1 - ε := by
+    by_contra! h
+    nlinarith [mul_nonpos_of_nonpos_of_nonneg h hroot]
+  have hsq : Metric.infDist (WithLp.toLp 2 z) (U : Set _) ^ 2 < (1 - ε) ^ 2 * d := by
+    have h := mul_self_lt_mul_self ha hdist
+    nlinarith [sq_sqrt hdpos.le]
+  have h1 := mul_nonneg (mul_nonneg hε1.le hε) hdpos.le
+  have h2 := mul_nonneg hε1.le (sub_nonneg.mpr hr)
+  exact lt_of_lt_of_le (by nlinarith) hgap
+
+/-- The distance from a complex random vector to an independent random subspace falls below
+`(1 - ε) * √d` with probability exponentially small in any almost sure lower bound `d` on the
+codimension. The coordinates are independent and directionally sub-Gaussian, their second
+moments need only be at least one, and the subspace may have varying rank. -/
+theorem measureReal_infDist_lt_one_sub_mul_sqrt_le_of_indepFun_complex
+    (hindep : iIndepFun Z P)
+    (hZ : ∀ i (u : ℂ), HasSubgaussianMGF (fun ω ↦ (star u * Z i ω).re) (‖u‖₊ ^ 2 * K) P)
+    (hvar : ∀ i, 1 ≤ ∫ ω, ‖Z i ω‖ ^ 2 ∂P)
+    (U : Ω → Submodule ℂ (EuclideanSpace ℂ ι))
+    (hU : AEMeasurable (fun ω ↦ (U ω)ᗮ.starProjection) P)
+    (hUZ : IndepFun (fun ω ↦ (U ω)ᗮ.starProjection) (fun ω i ↦ Z i ω) P)
+    {d : ℕ} (hd : ∀ᵐ ω ∂P, d ≤ Module.finrank ℂ (U ω)ᗮ) (ε : ℝ) :
+    P.real {ω | Metric.infDist (WithLp.toLp 2 (fun i ↦ Z i ω)) (U ω : Set _) < (1 - ε) * √d} ≤
+      2 * exp (-(1 / 150528) * min (ε ^ 2 * d / (K : ℝ) ^ 2) (ε * d / K)) := by
+  classical
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  rcases Nat.eq_zero_or_pos d with rfl | hd0
+  · simp only [CharP.cast_eq_zero, mul_zero, zero_div, min_self, exp_zero, mul_one]
+    exact (measureReal_mono (Set.subset_univ _)).trans (by rw [probReal_univ]; norm_num)
+  have hdpos : (0 : ℝ) < d := by exact_mod_cast hd0
+  -- Normalize the projection matrix by its trace, which is the codimension.
+  let g (T : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι) : Matrix ι ι ℂ :=
+    ((Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm T).trace⁻¹ •
+      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm T
+  have hg : Measurable g := by
+    have he : Measurable (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm :=
+      Matrix.continuous_toEuclideanCLM_symm.measurable
+    dsimp only [g]
+    fun_prop
+  have hB (ω : Ω) : g (U ω)ᗮ.starProjection = ((Module.finrank ℂ (U ω)ᗮ : ℝ) : ℂ)⁻¹ •
+      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm (U ω)ᗮ.starProjection := by
+    simp only [g, (U ω)ᗮ.trace_toEuclideanCLM_symm_starProjection, Complex.ofReal_natCast]
+  have hinv (ω : Ω) : ‖((Module.finrank ℂ (U ω)ᗮ : ℝ) : ℂ)⁻¹‖ =
+      (Module.finrank ℂ (U ω)ᗮ : ℝ)⁻¹ := by
+    rw [norm_inv, Complex.norm_real, Real.norm_natCast]
+  have hd' : ∀ᵐ ω ∂P, (d : ℝ) ≤ Module.finrank ℂ (U ω)ᗮ := hd.mono fun _ h ↦ by exact_mod_cast h
+  have hF : ∀ᵐ ω ∂P, ∑ i, ∑ j, ‖g (U ω)ᗮ.starProjection i j‖ ^ 2 ≤ (d : ℝ)⁻¹ := by
+    filter_upwards [hd'] with ω hr
+    simp only [hB, Matrix.smul_apply, smul_eq_mul, norm_mul, mul_pow, ← Finset.mul_sum,
+      (U ω)ᗮ.sum_norm_sq_toEuclideanCLM_symm_starProjection, hinv]
+    rw [sq, mul_assoc, inv_mul_cancel₀ (hdpos.trans_le hr).ne', mul_one]
+    exact inv_anti₀ hdpos hr
+  have hop : ∀ᵐ ω ∂P, ‖g (U ω)ᗮ.starProjection‖ ≤ (d : ℝ)⁻¹ := by
+    filter_upwards [hd'] with ω hr
+    rw [hB, norm_smul, hinv]
+    exact (mul_le_of_le_one_right (by positivity)
+      (U ω)ᗮ.l2_opNorm_toEuclideanCLM_symm_starProjection_le).trans (inv_anti₀ hdpos hr)
+  have hbound := hindep.measureReal_norm_star_dotProduct_mulVec_sub_sum_diag_gt_le_of_ae_bound
+    hZ (A := fun ω ↦ g (U ω)ᗮ.starProjection) (hg.comp_aemeasurable hU)
+    (hUZ.comp hg measurable_id) hF hop (t := ε)
+  have hmin : min (ε ^ 2 / ((K : ℝ) ^ 2 * (d : ℝ)⁻¹)) (ε / ((K : ℝ) * (d : ℝ)⁻¹)) =
+      min (ε ^ 2 * d / (K : ℝ) ^ 2) (ε * d / K) := by
+    congr 1 <;> rw [div_mul_eq_div_div, div_inv_eq_mul, div_mul_eq_mul_div]
+  -- Below `(1 - ε) * √d`, the normalized squared distance falls `ε` below its center.
+  have hsub : {ω | Metric.infDist (WithLp.toLp 2 (fun i ↦ Z i ω)) (U ω : Set _) <
+      (1 - ε) * √d} ≤ᵐ[P]
+      {ω | ε < ‖star (fun i ↦ Z i ω) ⬝ᵥ g (U ω)ᗮ.starProjection *ᵥ (fun i ↦ Z i ω) -
+        ∑ i, g (U ω)ᗮ.starProjection i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)‖} := by
+    filter_upwards [hd] with ω hω hdist
+    rw [hB]
+    exact infDist_lt_normalized_deviation_complex hvar (U ω) (fun i ↦ Z i ω) hd0 hω hdist
+  simpa only [Measure.real, hmin] using
+    (ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae hsub)).trans hbound
+
+/-- The distance from a complex random vector to a fixed subspace falls below a fixed fraction of
+the square root of its codimension with probability exponentially small in the codimension. The
+coordinate second moments need only be bounded below by one. -/
+theorem measureReal_infDist_lt_one_sub_mul_sqrt_finrank_orthogonal_le_complex
+    (hindep : iIndepFun Z P)
+    (hZ : ∀ i (u : ℂ), HasSubgaussianMGF (fun ω ↦ (star u * Z i ω).re) (‖u‖₊ ^ 2 * K) P)
+    (hvar : ∀ i, 1 ≤ ∫ ω, ‖Z i ω‖ ^ 2 ∂P)
+    (U : Submodule ℂ (EuclideanSpace ℂ ι)) (ε : ℝ) :
+    P.real {ω | Metric.infDist (WithLp.toLp 2 (fun i ↦ Z i ω)) (U : Set _) <
+        (1 - ε) * √(Module.finrank ℂ Uᗮ : ℝ)} ≤
+      2 * exp (-(1 / 150528) * min (ε ^ 2 * Module.finrank ℂ Uᗮ / (K : ℝ) ^ 2)
+        (ε * Module.finrank ℂ Uᗮ / K)) := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  exact hindep.measureReal_infDist_lt_one_sub_mul_sqrt_le_of_indepFun_complex hZ hvar
+    (fun _ ↦ U) aemeasurable_const (indepFun_const_left _ _) (.of_forall fun _ ↦ le_rfl) ε
 
 end Complex
 
