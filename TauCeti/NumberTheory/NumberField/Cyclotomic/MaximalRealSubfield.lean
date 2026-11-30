@@ -69,6 +69,8 @@ the namespace `TauCeti.IsCyclotomicExtension.Rat`.
   the maximal real subfield.
 * `finrank_rat_maximalRealSubfield`: for `n > 2` the maximal real subfield has degree `φ(n) / 2`
   over `ℚ`.
+* `finrank_rat_maximalRealSubfield_two_pow`: at level `2 ^ (k + 2)` the maximal real subfield
+  has degree `2 ^ k` over `ℚ`.
 * `IsPrimitiveRoot.finrank_adjoin_add_inv_rat`: for a primitive root of unity `ζ` of order
   `m > 2` in any field of characteristic zero, `ℚ(ζ + ζ⁻¹)` has degree `φ(m) / 2` over `ℚ`.
 
@@ -222,6 +224,16 @@ theorem finrank_rat_maximalRealSubfield (hn : 2 < n) :
     _root_.IsCyclotomicExtension.finrank K (Polynomial.cyclotomic.irreducible_rat (NeZero.pos n))]
     at h
   omega
+
+/-- **The degree of a dyadic maximal real subfield.** The maximal real subfield of the
+`2 ^ (k + 2)`-th cyclotomic field has degree `2 ^ k` over `ℚ`. -/
+theorem finrank_rat_maximalRealSubfield_two_pow (k : ℕ) (F : Type*) [Field F] [NumberField F]
+    [_root_.IsCyclotomicExtension {2 ^ (k + 2)} ℚ F] :
+    Module.finrank ℚ (maximalRealSubfield F) = 2 ^ k := by
+  have hk : 2 < 2 ^ (k + 2) :=
+    (by decide : 2 < 2 ^ 2).trans_le (Nat.pow_le_pow_right (by decide) (by omega))
+  rw [finrank_rat_maximalRealSubfield _ F hk, Nat.totient_prime_pow_succ Nat.prime_two]
+  simp [pow_succ' 2 k]
 
 variable (R : Type*) [CommRing R] [HasEnoughRootsOfUnity R (Monoid.exponent (ZMod n)ˣ)]
   [IsAbelianGalois ℚ K]
