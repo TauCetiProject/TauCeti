@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Basic
 import TauCeti.Algebra.Module.LinearMap.End
+import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Conj
 import TauCeti.LinearAlgebra.Determinant.SMul.TensorProduct
 import TauCeti.RingTheory.NormTrace.BaseChange
 import TauCeti.RingTheory.Unramified.TraceRepresentation
@@ -27,12 +29,16 @@ isomorphic (`TauCeti.exists_linearEquiv_of_trace_eq`). The determinant over `E` 
 `V ⊕ V'` is the product of the reflex norms (`TauCeti.smulDet_prod`), and on `k ⊗_ℚ E` it is
 `Nm_{k/ℚ}(a)` (`TauCeti.smulDet_tensorProduct`).
 
-With `N_{k,ιΦ} = ι_E ∘ N_{k,Φ}` this is Milne's identity `N_{k,Φ}(a) · ι_E(N_{k,Φ}(a)) =
-Nm_{k/ℚ}(a)` on rational points (Milne, *Complex Multiplication*, Remark 1.24(b), p.16).
+With `N_{k,ιΦ} = ι_E ∘ N_{k,Φ}` (`TauCeti.CMType.reflexNorm_star_apply_complexConj`) this gives
+Milne's identity `N_{k,Φ}(a) · ι_E(N_{k,Φ}(a)) = Nm_{k/ℚ}(a)` on rational points of a CM field
+(`TauCeti.CMType.reflexNorm_mul_complexConj_reflexNorm`; Milne, *Complex Multiplication*,
+Remark 1.24(b), p.16).
 
 ## Main results
 
 * `TauCeti.CMType.reflexNorm_mul_reflexNorm_star`: `N_{k,Φ}(a) · N_{k,ιΦ}(a) = Nm_{k/ℚ}(a)`.
+* `TauCeti.CMType.reflexNorm_mul_complexConj_reflexNorm`: on a CM field,
+  `N_{k,Φ}(a) · ι_E(N_{k,Φ}(a)) = Nm_{k/ℚ}(a)`.
 
 ## References
 
@@ -94,6 +100,15 @@ theorem reflexNorm_mul_reflexNorm_star (Φ : CMType E) (hk : Φ.reflexField ≤ 
     simpa only [RingHom.toRatAlgHom_apply, Module.toModuleEnd_apply,
       DistribSMul.toLinearMap_apply] using he c v
   rw [hN, hN', ← smulDet_prod, smulDet_congr e he', smulDet_tensorProduct]
+
+/-- **Milne's identity for the reflex norm of a CM field.** For a CM type `Φ` on a CM field `E`
+and a subfield `k ⊆ ℂ` containing the reflex field, `N_{k,Φ}(a) · ι_E(N_{k,Φ}(a)) = Nm_{k/ℚ}(a)`,
+where `ι_E` is complex conjugation of `E`. -/
+theorem reflexNorm_mul_complexConj_reflexNorm [NumberField.IsCMField E] (Φ : CMType E)
+    (hk : Φ.reflexField ≤ k) (a : k) :
+    Φ.reflexNorm hk a * NumberField.IsCMField.complexConj E (Φ.reflexNorm hk a) =
+      algebraMap ℚ E (Algebra.norm ℚ a) := by
+  rw [← reflexNorm_star_apply_complexConj, reflexNorm_mul_reflexNorm_star]
 
 end Field
 
