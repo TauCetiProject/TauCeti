@@ -121,24 +121,6 @@ private theorem exists_wkp_coord_higherHom_apply (hℓn : ℓ - 1 ≤ n) (hrn : 
     ← A.halfCoord_hom_apply h j φ s (A.mem_halfImage.1 hzj).1,
     LinearMap.coe_toContinuousLinearMap']
 
-omit [IsManifold closedUpperHalfPlaneModel n M]
-  [ContMDiffVectorBundle n F₁ V₁ closedUpperHalfPlaneModel]
-  [ContMDiffVectorBundle n F₂ V₂ closedUpperHalfPlaneModel] in
-/-- The chart product of the hom action is the application of the chart data. -/
-private theorem chartProduct_higherHom (α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p (ℓ - 1))
-    (ξ : BorderedSobolevSection A q (r + 1)) (i : Fin A.n) (z : ℂ) :
-    (A.ofBaseSet h).halfSectionChartData.chartProduct (A.hom (𝕜 := ℝ) h).halfSectionChartData
-      A.halfSectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
-      α ξ i z = (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p (ℓ - 1) i α z
-        (A.halfSectionChartData.chartValueL volume q (r + 1) i ξ z) := by
-  -- The chart indices of the three chart data agree only after unfolding the hom atlas, so
-  -- `chartProduct_apply` is instantiated explicitly rather than found by `rw` or `simp`.
-  refine (SectionChartData.chartProduct_apply (C₃ := (A.ofBaseSet h).halfSectionChartData)
-    (C₁ := (A.hom (𝕜 := ℝ) h).halfSectionChartData) (C₂ := A.halfSectionChartData)
-    (b := ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (e₁ := fun i ↦ i) (e₂ := fun i ↦ i)
-    α ξ i z).trans ?_
-  rw [ContinuousLinearMap.id_apply]
-
 /-- A local product rule in the half-plane induces compatible atlas products. -/
 private theorem hasAeProducts_higherHom (hℓn : ℓ - 1 ≤ n) (hrn : r + 1 ≤ n)
     (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
@@ -165,7 +147,7 @@ private theorem hasAeProducts_higherHom (hℓn : ℓ - 1 ≤ n) (hrn : r + 1 ≤
   -- `ContinuousLinearMap.id` applies as the identity, so the product is `φ z (s z)`.
   exact ((congrArg₂ (fun (f : F₁ →L[ℝ] F₂) (v : F₁) ↦ f v) hφz hsz).trans
     (A.halfCoord_hom_apply h i φ s (A.mem_halfImage.1 hz).1)).symm.trans
-      (chartProduct_higherHom A h α ξ i z).symm
+      (chartProduct_hom A h α ξ i z).symm
 
 private def homMulAtLowerOrderL (hℓn : ℓ - 1 ≤ n) (hrn : r + 2 ≤ n)
     (hp : 2 < p) (hq : 1 < q) (hrℓ : r + 2 ≤ ℓ)
@@ -219,7 +201,7 @@ theorem chartValueL_higherHomMulL_ae (hℓn : ℓ - 1 ≤ n) (hrn : r + 2 ≤ n)
     ((SectionChartData.chartValueL_bilinOfAeEq_ae (subset_hom A h) (subset_self A h)
       (hasAeProducts_higherHom A h hℓn (by omega) hp hq hrℓ had) α ξ' j).trans ?_)
   filter_upwards [] with z
-  rw [chartProduct_higherHom A h α ξ' j z]
+  rw [chartProduct_hom A h α ξ' j z]
   apply congrArg ((A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p (ℓ - 1) j α z)
   have hξ : A.halfSectionChartData.chartValueL volume q (r + 1) j ξ' =
       A.halfSectionChartData.chartValueL volume q (r + 2) j ξ :=

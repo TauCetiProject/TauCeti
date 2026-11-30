@@ -158,13 +158,15 @@ theorem subset_self (i : Fin A.n) :
 omit [IsManifold closedUpperHalfPlaneModel n M]
   [ContMDiffVectorBundle n F₁ V₁ closedUpperHalfPlaneModel]
   [ContMDiffVectorBundle n F₂ V₂ closedUpperHalfPlaneModel] in
-/-- The chart product of the hom action is the application of the chart data. -/
-private theorem chartProduct_hom (α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p k)
-    (ξ : BorderedSobolevSection A p k) (i : Fin A.n) (z : ℂ) :
+/-- The chart product of the hom action is the application of the chart data. The coefficient
+and the section may have different exponents and orders. -/
+theorem chartProduct_hom {p₁ p₂ : ℝ≥0} [Fact (1 ≤ (p₁ : ℝ≥0∞))] [Fact (1 ≤ (p₂ : ℝ≥0∞))]
+    {k₁ k₂ : ℕ} (α : BorderedSobolevSection (A.hom (𝕜 := ℝ) h) p₁ k₁)
+    (ξ : BorderedSobolevSection A p₂ k₂) (i : Fin A.n) (z : ℂ) :
     (A.ofBaseSet h).halfSectionChartData.chartProduct (A.hom (𝕜 := ℝ) h).halfSectionChartData
       A.halfSectionChartData (ContinuousLinearMap.id ℝ (F₁ →L[ℝ] F₂)) (fun i ↦ i) (fun i ↦ i)
-      α ξ i z = (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p k i α z
-        (A.halfSectionChartData.chartValueL volume p k i ξ z) := by
+      α ξ i z = (A.hom (𝕜 := ℝ) h).halfSectionChartData.chartValueL volume p₁ k₁ i α z
+        (A.halfSectionChartData.chartValueL volume p₂ k₂ i ξ z) := by
   -- The chart indices of the three chart data agree only after unfolding the hom atlas, so
   -- `chartProduct_apply` is instantiated explicitly rather than found by `rw` or `simp`.
   refine (SectionChartData.chartProduct_apply (C₃ := (A.ofBaseSet h).halfSectionChartData)
