@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Mul
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.Erase
 
 /-!
 # Negative semidefiniteness from a positive null vector
@@ -80,14 +81,6 @@ private lemma mul_sq_sub_nonneg [Ring K] [LinearOrder K] [IsOrderedRing K]
   · simp
   · exact mul_nonneg (mul_nonneg (mul_nonneg (hnonneg i j hij) (hm i)) (hm j)) (sq_nonneg _)
 
-/-- Multiplying a vector `x` by `∏ₖ mₖ` puts it in the form `m * y` of
-`Matrix.two_mul_dotProduct_mulVec_eq_neg_sum`, with `yᵢ = xᵢ ∏_{k ≠ i} mₖ`. -/
-private lemma prod_smul_eq_mul [CommMonoid K] [DecidableEq C] (m x : C → K) :
-    (∏ k, m k) • x = m * fun i ↦ x i * ∏ k ∈ univ.erase i, m k := by
-  funext i
-  rw [Pi.smul_apply, smul_eq_mul, Pi.mul_apply, ← mul_prod_erase univ m (mem_univ i),
-    mul_assoc, mul_comm (∏ k ∈ univ.erase i, m k)]
-
 /-- The identity `Matrix.two_mul_dotProduct_mulVec_eq_neg_sum` at an arbitrary vector `x`: if a
 matrix `A` over a commutative ring kills `m` on both sides, then `(∏ₖ mₖ) • x = m * y` for some
 `y` with `2 (∏ₖ mₖ)² xᵀ A x = -∑ᵢⱼ aᵢⱼ mᵢ mⱼ (yᵢ - yⱼ)²`. -/
@@ -96,9 +89,11 @@ private lemma exists_prod_smul_eq_mul_and_two_mul_eq_neg_sum [CommRing K]
     ∃ y, (∏ k, m k) • x = m * y ∧
       2 * ((∏ k, m k) ^ 2 * (x ⬝ᵥ A *ᵥ x)) = -∑ i, ∑ j, A i j * m i * m j * (y i - y j) ^ 2 := by
   classical
-  refine ⟨_, prod_smul_eq_mul m x, ?_⟩
-  rw [← two_mul_dotProduct_mulVec_eq_neg_sum hAm hmA, ← prod_smul_eq_mul, mulVec_smul,
-    dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul, sq, mul_assoc]
+  have hy : (∏ k, m k) • x = m * fun i ↦ (∏ k ∈ univ.erase i, m k) * x i :=
+    Fintype.prod_smul_eq_smul_prod_erase_smul m x
+  refine ⟨_, hy, ?_⟩
+  rw [← two_mul_dotProduct_mulVec_eq_neg_sum hAm hmA, ← hy, mulVec_smul, dotProduct_smul,
+    smul_dotProduct, smul_eq_mul, smul_eq_mul, sq, mul_assoc]
 
 variable [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
 
