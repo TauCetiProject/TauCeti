@@ -12,9 +12,11 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.IntegerEstimate
 # The signed prime remainder at integer cutoffs
 
 The bound on the total remainder over cyclotomic place labels implies a power bound at integer
-cutoffs when the two signed remainders decay as inverse powers of the logarithm. The transfer uses
-`Parameters.primeRemainder_le_of_totalRemainder_bound` to isolate the short cutoff and
-`eventually_le_rpow_natCast_of_two_cutoffs` to estimate the terms at the long cutoff.
+cutoffs when the two signed remainders decay as inverse powers of the logarithm. The transfer also
+requires witnesses with controlled cutoff scales and enough lifts, including the fixed-order decay
+condition `24 ≤ ε * B`. It uses `Parameters.primeRemainder_le_of_totalRemainder_bound` to isolate
+the short cutoff and `eventually_le_rpow_natCast_of_two_cutoffs` to estimate the terms at the long
+cutoff.
 
 The bound follows `New.eventually_primeRemainder_natCast_le` in
 `grh/src/New/Reduction/OneSidedBound.lean` of grh-lean at revision `72fead1`
@@ -27,10 +29,11 @@ open Filter Real
 
 namespace TauCeti.OneSidedBound.Parameters
 
-/-- If the cyclotomic total remainder satisfies its scaled upper bound at sufficiently large
-integer cutoffs, logarithmic decay at levels `q₀` and `1` gives the one-sided bound with
-coefficient `64 * φ(q₀) + 3` and exponent `-1/2 + 6 * ε`. Only the cardinality and residue
-class of the exceptional labels enter this transfer. -/
+/-- If the cyclotomic total remainder satisfies its scaled upper bound at sufficiently large integer
+cutoffs, and witnesses have the stated cutoff and lift-count bounds, inverse-log decay of order `B`
+at levels `q₀` and `1` gives the one-sided bound with coefficient `64 * φ(q₀) + 3` and exponent
+`-1/2 + 6 * ε`, provided `24 ≤ ε * B`. Only the cardinality and residue class of the exceptional
+labels enter this transfer. -/
 theorem eventually_primeRemainder_natCast_le_of_totalRemainder_bound (P : Parameters)
     {ε : ℝ} {B : ℕ} (hB : 24 ≤ ε * (B : ℝ))
     (hR : ∀ᶠ y : ℝ in atTop, |primeRemainder P.d P.q₀ y| ≤ log y ^ (-(B : ℝ)))
@@ -53,14 +56,16 @@ theorem eventually_primeRemainder_natCast_le_of_totalRemainder_bound (P : Parame
   have hlog₁pos : 0 < log (x₁ : ℝ) := by
     have hpow := one_lt_rpow (by exact_mod_cast hx_gt_one : (1 : ℝ) < x) (by positivity : 0 < ε / 6)
     linarith only [hpow, hlog₁]
-  have hx₁ : 0 < x₁ := Nat.pos_of_ne_zero fun h ↦ by
-    simp only [h, Nat.cast_zero, log_zero, lt_irrefl] at hlog₁pos
+  have hx₁ : 0 < x₁ := by
+    have hx₁_gt_one : 1 < (x₁ : ℝ) :=
+      (Real.log_pos_iff (Nat.cast_nonneg x₁)).mp hlog₁pos
+    exact_mod_cast (lt_trans (by norm_num : (0 : ℝ) < 1) hx₁_gt_one)
   have ha : 0 < x * b := hx₁.trans_le hcut
   have hxN : x ≤ x * b := Nat.le_mul_of_pos_right _ (Nat.pos_of_mul_pos_left ha)
   have hN : ⌊max (x : ℝ) x₁⌋₊ ≤ x * b := by
     have hmax : max (x : ℝ) x₁ ≤ ((x * b : ℕ) : ℝ) :=
       max_le (by exact_mod_cast hxN) (by exact_mod_cast hcut)
-    exact (Nat.floor_mono hmax).trans_eq (Nat.floor_natCast _)
+    exact Nat.floor_le_of_le hmax
   have hm₀ : (0 : ℝ) < m := (sqrt_pos.mpr (Nat.cast_pos.mpr hx₀)).trans_le hm
   exact ⟨x₁, Nat.cast_pos.mpr hx₁, log b, log_natCast_nonneg _, m, hlog₁, hlogb, hm,
     P.primeRemainder_le_of_totalRemainder_bound hclass (Nat.cast_pos.mpr ha)
