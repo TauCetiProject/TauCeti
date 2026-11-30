@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Functional
+public import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Gram
 public import TauCeti.Analysis.CStarAlgebra.State.Space
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
@@ -21,8 +21,8 @@ product of two such Gram matrices, which is positive semidefinite by the Schur p
 so it is nonnegative. By density and continuity the tensor product `φ ⊗ ψ` of completely positive
 functionals is positive on `A ⊗min B` (`TauCeti.MinTensorProduct.tensorFunctionalCP_nonneg`,
 bundled as `TauCeti.MinTensorProduct.tensorPositiveFunctional`). With
-`TauCeti.MinTensorProduct.norm_tensorFunctionalCP` this gives the first check of C5.2 in the
-`CStarAlgebras` roadmap: the tensor product of two states is a state
+`TauCeti.MinTensorProduct.norm_tensorFunctionalCP` this shows that the tensor product of two
+states is a state
 (`TauCeti.MinTensorProduct.tensorFunctionalCP_mem_stateSpace`).
 -/
 
@@ -32,32 +32,6 @@ noncomputable section
 
 open scoped CStarAlgebra ComplexOrder Matrix TensorProduct
 
-namespace TauCeti
-
-variable {A F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-  [FunLike F A ℂ] [LinearMapClass F ℂ A ℂ] [OrderHomClass F A ℂ]
-
-/-- **The Gram matrix of a positive functional is positive semidefinite**:
-`[f (aᵢ⋆ aⱼ)]ᵢⱼ ≥ 0`. -/
-theorem posSemidef_map_star_mul {ι : Type*} [Finite ι] (f : F) (a : ι → A) :
-    (Matrix.of fun i j ↦ f (star (a i) * a j)).PosSemidef := by
-  have := Fintype.ofFinite ι
-  refine .of_dotProduct_mulVec_nonneg ?_ fun x ↦ ?_
-  · ext i j
-    simp [Matrix.conjTranspose_apply, ← map_star f]
-  · have h : star x ⬝ᵥ (Matrix.of (fun i j ↦ f (star (a i) * a j)) *ᵥ x) =
-        f (star (∑ i, x i • a i) * ∑ j, x j • a j) := by
-      simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, star_sum, star_smul,
-        Finset.sum_mul, Finset.mul_sum, smul_mul_smul_comm, map_sum, map_smul, smul_eq_mul,
-        Pi.star_apply]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      ring
-    rw [h]
-    exact map_nonneg f (star_mul_self_nonneg _)
-
-end TauCeti
-
 namespace TauCeti.MinTensorProduct
 
 open CStarTensorProduct
@@ -65,8 +39,8 @@ open CStarTensorProduct
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] [PartialOrder A]
   [StarOrderedRing A] [PartialOrder B] [StarOrderedRing B]
 
-/-- `(φ ⊗ ψ)(z⋆ z) ≥ 0` for `z` in the algebraic tensor product: it is the sum of the entries of
-the Hadamard product of the Gram matrices of `φ` and `ψ`. -/
+/-- `(φ ⊗ ψ)(z⋆ z) ≥ 0` for `z` in the algebraic tensor product `A ⊗[ℂ] B`, viewed in
+`A ⊗min B`. -/
 theorem tensorFunctionalCP_of_star_mul_self_nonneg (φ : A →CP ℂ) (ψ : B →CP ℂ)
     (z : A ⊗[ℂ] B) :
     0 ≤ tensorFunctionalCP φ ψ (of (minCStarTensorNorm A B) (star z * z)) := by
@@ -100,20 +74,24 @@ variable [PartialOrder (MinTensorProduct A B)] [StarOrderedRing (MinTensorProduc
 
 /-- The tensor product `φ ⊗ ψ` of completely positive functionals, as a positive continuous
 functional on `A ⊗min B`. -/
-@[expose] def tensorPositiveFunctional (φ : A →CP ℂ) (ψ : B →CP ℂ) : MinTensorProduct A B →P[ℂ] ℂ :=
+def tensorPositiveFunctional (φ : A →CP ℂ) (ψ : B →CP ℂ) : MinTensorProduct A B →P[ℂ] ℂ :=
   .mk₀ (tensorFunctionalCP φ ψ) fun _ ↦ tensorFunctionalCP_nonneg φ ψ
 
 @[simp]
 theorem tensorPositiveFunctional_apply (φ : A →CP ℂ) (ψ : B →CP ℂ) (x : MinTensorProduct A B) :
     tensorPositiveFunctional φ ψ x = tensorFunctionalCP φ ψ x :=
-  rfl
+  (rfl)
+
+@[simp]
+theorem toContinuousLinearMap_tensorPositiveFunctional (φ : A →CP ℂ) (ψ : B →CP ℂ) :
+    (tensorPositiveFunctional φ ψ).toContinuousLinearMap = tensorFunctionalCP φ ψ :=
+  PositiveContinuousLinearMap.toContinuousLinearMap_mk₀ _ _
 
 /-- **Product states**: the tensor product of two states is a state of `A ⊗min B`. -/
 theorem tensorFunctionalCP_mem_stateSpace (φ : A →CP ℂ) (ψ : B →CP ℂ)
     (hφ : ‖φ.toContinuousLinearMap‖ = 1) (hψ : ‖ψ.toContinuousLinearMap‖ = 1) :
     StrongDual.toWeakDual (tensorFunctionalCP φ ψ) ∈ stateSpace (MinTensorProduct A B) :=
   (tensorPositiveFunctional φ ψ).toWeakDual_mem_stateSpace_iff.2 <| by
-    change ‖tensorFunctionalCP φ ψ‖ = 1
-    rw [norm_tensorFunctionalCP, hφ, hψ, mul_one]
+    rw [toContinuousLinearMap_tensorPositiveFunctional, norm_tensorFunctionalCP, hφ, hψ, mul_one]
 
 end TauCeti.MinTensorProduct
