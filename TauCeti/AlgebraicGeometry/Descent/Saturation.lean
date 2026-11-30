@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.Open
-public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 
 /-!
 # Saturating opens of a descent datum
@@ -34,15 +33,12 @@ local notation "l" => pullback.fst p (X.hom ≫ p)
 private noncomputable def actionSwap : A ⟶ A :=
   pullback.lift (r ≫ X.hom) a (by rw [Category.assoc, D.act_comp_hom_comp])
 
-private theorem actionSwap_comp_act : D.actionSwap ≫ a = r := D.lift_act_comp_act
-
-private theorem actionSwap_comp_snd : D.actionSwap ≫ r = a := pullback.lift_snd _ _ _
-
-private theorem actionSwap_comp_self : D.actionSwap ≫ D.actionSwap = 𝟙 _ :=
-  pullback.hom_ext (by
-    rw [Category.assoc, show D.actionSwap ≫ l = r ≫ X.hom from pullback.lift_fst _ _ _,
-      ← Category.assoc, D.actionSwap_comp_snd, D.act_hom, Category.id_comp])
-    (by rw [Category.assoc, D.actionSwap_comp_snd, D.actionSwap_comp_act, Category.id_comp])
+private theorem actionSwap_comp_self : D.actionSwap ≫ D.actionSwap = 𝟙 _ := by
+  apply pullback.hom_ext
+  · simp only [Category.assoc, actionSwap, pullback.lift_fst, pullback.lift_snd_assoc, D.act_hom,
+      Category.id_comp]
+  · simp only [Category.assoc, actionSwap, pullback.lift_snd, D.lift_act_comp_act,
+      Category.id_comp]
 
 private noncomputable def actionSwapIso : A ≅ A where
   hom := D.actionSwap
@@ -51,7 +47,8 @@ private noncomputable def actionSwapIso : A ≅ A where
   inv_hom_id := D.actionSwap_comp_self
 
 private theorem isOpenMap_act [UniversallyOpen p] : IsOpenMap a := by
-  rw [← D.actionSwap_comp_snd]
+  have hsnd : D.actionSwap ≫ r = a := by simp only [actionSwap, pullback.lift_snd]
+  rw [← hsnd]
   exact (Scheme.Hom.isOpenMap r).comp (Scheme.homeoOfIso D.actionSwapIso).isOpenMap
 
 /-- The saturation of an open under a descent datum with universally open change of base. -/
@@ -115,13 +112,15 @@ theorem isStable_saturation [UniversallyOpen p] (U : X.left.Opens) :
       · simp only [Category.assoc, pullback.lift_snd, r', reassoc_of% hg₂, f]
     rw [hleft, hright] at h
     exact h.symm
+  have hfr : f ≫ r = j ≫ r := pullback.lift_snd _ _ _
   refine (D.mem_saturation U _).mpr ⟨f w, ?_, ?_⟩
-  · rw [← Scheme.Hom.comp_apply, show f ≫ r = j ≫ r from pullback.lift_snd _ _ _,
-      Scheme.Hom.comp_apply, show j w = v from hw₂]
-    exact hv
-  · rw [← Scheme.Hom.comp_apply, hfi, Scheme.Hom.comp_apply, show i w = z from hw₁]
+  · rw [← Scheme.Hom.comp_apply, hfr, Scheme.Hom.comp_apply]
+    exact (congrArg r hw₂).symm ▸ hv
+  · rw [← Scheme.Hom.comp_apply, hfi, Scheme.Hom.comp_apply]
+    exact congrArg a hw₁
 
 /-- A stable open contains a saturation exactly when it contains the original open. -/
+@[simp]
 theorem saturation_le_iff [UniversallyOpen p] {U V : X.left.Opens} (hV : D.IsStable V) :
     D.saturation U ≤ V ↔ U ≤ V := by
   refine ⟨(D.le_saturation U).trans, fun h x hx => ?_⟩
@@ -135,8 +134,8 @@ theorem isCompact_saturation [UniversallyOpen p] [QuasiCompact p] (U : X.left.Op
   exact (Scheme.Hom.isCompact_preimage r hU).image (Scheme.Hom.continuous a)
 
 
-/-- Saturations of affine opens give a stable quasi-compact open cover. -/
-theorem iSup_saturation_affineOpens [UniversallyOpen p] :
+/-- Saturations of affine opens give a stable open cover. -/
+theorem iSup_saturation_affineOpens_eq_top [UniversallyOpen p] :
     (⨆ U : X.left.affineOpens, D.saturation U.val) = ⊤ := by
   apply top_unique
   intro x _

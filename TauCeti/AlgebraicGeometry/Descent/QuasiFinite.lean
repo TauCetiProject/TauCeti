@@ -7,14 +7,14 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.QuasiAffine
 public import TauCeti.AlgebraicGeometry.Descent.Saturation
-public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
-import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 
 /-!
 # Stable affine-open saturations of separated locally quasi-finite descent data
 
 Over affine bases, a separated locally quasi-finite descent datum has a stable cover with
-effective restrictions. Saturating affine opens makes them stable and quasi-compact.
+effective restrictions. Over a universally open, quasi-compact change of base,
+saturating affine opens gives stable quasi-compact opens.
 Zariski's main theorem then makes each saturation quasi-affine over the affine covering scheme,
 so quasi-affine descent applies. This is the local step of [Stacks, Lemma 37.57.1](https://stacks.math.columbia.edu/tag/02W8).
 -/
@@ -47,10 +47,10 @@ theorem exists_isQuasiAffine_baseChange_hom_isIso_restrict [IsAffine S] [IsAffin
   exact (D.restrict U hU).exists_isQuasiAffine_baseChange_hom_isIso
 
 /-- Saturations of affine opens cover the object of a separated locally quasi-finite descent
-datum over a flat, surjective, universally open quasi-compact map of affine schemes, and the
+datum over a flat, surjective, universally open map of affine schemes, and the
 restriction to each saturation descends to a quasi-affine scheme. -/
 theorem exists_isQuasiAffine_baseChange_hom_isIso_affineSaturation [IsAffine S] [IsAffine S']
-    [Flat p] [Surjective p] [UniversallyOpen p] [QuasiCompact p] [IsSeparated X.hom]
+    [Flat p] [Surjective p] [UniversallyOpen p] [IsSeparated X.hom]
     [LocallyOfFiniteType X.hom] [LocallyQuasiFinite X.hom] (U : X.left.affineOpens) :
     ∃ X₀ : Over S, X₀.left.IsQuasiAffine ∧
       ∃ f : Hom (baseChange p X₀) (D.restrict (D.saturation U.val)
