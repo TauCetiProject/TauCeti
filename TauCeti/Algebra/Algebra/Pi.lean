@@ -59,10 +59,10 @@ determinant (`TauCeti.AlgHom.pi_bijective_of_isUnit_det`); for a finite étale a
 splitting of `R ⊗ 𝓞 L`, that determinant squares to a discriminant.
 
 When a family of characters `χ` separates the elements of `C` and a finite family `ψ` of
-characters of `D` identifies `D` with a function algebra, `Algebra.TensorProduct.eq_of_pi_bijective`
-says that the products `Algebra.TensorProduct.lift (χ i) (ψ j)` separate the elements of
-`C ⊗[R] D`: they are the characters `χ i` applied to the coordinates of
-`C ⊗[R] D ≅ C ⊗[R] (κ → R) ≅ (κ → C)`.
+characters of `D` identifies `D` with a function algebra,
+`Algebra.TensorProduct.eq_of_pi_injective_of_pi_bijective` says that the products
+`Algebra.TensorProduct.lift (χ i) (ψ j)` separate the elements of `C ⊗[R] D`: they are the
+characters `χ i` applied to the coordinates of `C ⊗[R] D ≅ C ⊗[R] (κ → R) ≅ (κ → C)`.
 
 A standard basis vector of `ι → A` has its coordinates in the base ring: it is the image of the
 standard basis vector of `ι → R` under `algebraMap R A` (`Pi.single_one_eq_algebraMap_comp`).
@@ -85,8 +85,8 @@ algebra map `R → (ι → A)` of the product algebra.
 * `Pi.evalAlgHom_injective`: distinct coordinates give distinct evaluation homomorphisms.
 * `Pi.evalAlgHomEquiv`: the coordinates of `ι → R` are exactly the `R`-algebra homomorphisms
   `(ι → R) →ₐ[R] R`.
-* `Algebra.TensorProduct.eq_of_pi_bijective`: separating characters of `C` and characters
-  identifying `D` with a function algebra give separating characters of `C ⊗[R] D`.
+* `Algebra.TensorProduct.eq_of_pi_injective_of_pi_bijective`: separating characters of `C` and
+  characters identifying `D` with a function algebra give separating characters of `C ⊗[R] D`.
 * `TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card`: a finite-dimensional algebra over a field
   with at least as many characters as its dimension is the algebra of functions on its characters.
 * `TauCeti.AlgHom.funLeft`: precomposition of a dependent product algebra with an index map.
@@ -299,7 +299,7 @@ characters of `D` identifies `D` with the function algebra `κ → R`, then the 
 `lift (χ i) (ψ j)` separate the elements of `C ⊗[R] D`: through
 `C ⊗[R] D ≅ C ⊗[R] (κ → R) ≅ (κ → C)` they are the characters `χ i` applied to the
 coordinates. -/
-theorem eq_of_pi_bijective {χ : ι → C →ₐ[R] R} {ψ : κ → D →ₐ[R] R}
+theorem eq_of_pi_injective_of_pi_bijective {χ : ι → C →ₐ[R] R} {ψ : κ → D →ₐ[R] R}
     (hχ : Function.Injective (AlgHom.pi χ)) (hψ : Function.Bijective (AlgHom.pi ψ))
     {x y : C ⊗[R] D}
     (h : ∀ i j,
