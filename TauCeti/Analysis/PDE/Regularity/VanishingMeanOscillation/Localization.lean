@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.W
 import TauCeti.Analysis.SpecificLimits.Absorption
 import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Interior `W^{1,p}` estimates below `p = 2` for coefficients of vanishing mean oscillation

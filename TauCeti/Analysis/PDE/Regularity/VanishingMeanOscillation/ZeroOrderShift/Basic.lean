@@ -197,29 +197,6 @@ theorem exists_field_forall_energyFormH1_restrictL_eq
   -- The scalar datum is replaced by the pairing with `H`.
   rw [← hHφ φ (φ.contDiff.of_le (by simp)) φ.tsupport_subset]
 
-/-- If `‖H‖_{Lᵖ} ≤ c R ‖f‖_{Lᵖ}` with `1 ≤ c`, then the field `H` that replaces a scalar datum `f`
-is absorbed into the constant: `C (‖G + H‖ + R⁻¹ U) ≤ c C (‖G‖ + R ‖f‖ + R⁻¹ U)`. -/
-theorem mul_eLpNorm_add_le_of_eLpNorm_le {α F F' : Type*} {mα : MeasurableSpace α}
-    [NormedAddCommGroup F] [NormedAddCommGroup F'] {μ : Measure α} {p : ℝ≥0∞} (hp1 : 1 ≤ p)
-    {R : ℝ} (C c : ℝ≥0) (hc1 : 1 ≤ c) {G H : α → F} {f : α → F'} {U : ℝ≥0∞}
-    (hH : eLpNorm H p μ ≤ ENNReal.ofReal (c * R) * eLpNorm f p μ) :
-    (C : ℝ≥0∞) * (eLpNorm (fun x => G x + H x) p μ + ENNReal.ofReal R⁻¹ * U) ≤
-      ((C * c : ℝ≥0) : ℝ≥0∞) *
-        (eLpNorm G p μ + ENNReal.ofReal R * eLpNorm f p μ + ENNReal.ofReal R⁻¹ * U) := by
-  have hc1' : (1 : ℝ≥0∞) ≤ c := ENNReal.one_le_coe_iff.2 hc1
-  rw [ENNReal.ofReal_mul c.coe_nonneg, ENNReal.ofReal_coe_nnreal] at hH
-  calc (C : ℝ≥0∞) * (eLpNorm (fun x => G x + H x) p μ + ENNReal.ofReal R⁻¹ * U)
-      ≤ C * (c * eLpNorm G p μ + c * (ENNReal.ofReal R * eLpNorm f p μ) +
-          c * (ENNReal.ofReal R⁻¹ * U)) := by
-        refine mul_le_mul_right (add_le_add ?_ (le_mul_of_one_le_left' hc1')) _
-        refine (eLpNorm_add_le (f := G) (g := H) hp1).trans ?_
-        rw [← mul_assoc]
-        exact add_le_add (le_mul_of_one_le_left' hc1') hH
-    _ = ((C * c : ℝ≥0) : ℝ≥0∞) *
-          (eLpNorm G p μ + ENNReal.ofReal R * eLpNorm f p μ + ENNReal.ofReal R⁻¹ * U) := by
-        rw [ENNReal.coe_mul]
-        ring
-
 /-- **The interior `W^{1,p}` estimate with a scalar datum, for coefficients of small mean
 oscillation.** Let `2 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only
 on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a measurable coefficient matrix
