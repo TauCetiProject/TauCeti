@@ -460,6 +460,21 @@ section DiracSymbol
 
 variable {ι : Type*} [Fintype ι]
 
+omit [ContinuousFiberNorm F E] in
+include hJc in
+/-- On a fibre with an orthonormal basis `f`, the real and imaginary parts of a real-linear
+`L : E x → ℂ` are represented by vectors `g₁` and `p`, and `(g₁ + J p)♭ = 2 ∂bar L`. -/
+private theorem exists_zeroOneFlat_add_apply_eq {x : X} (f : OrthonormalBasis ι ℝ (E x))
+    (L : E x →L[ℝ] ℂ) :
+    ∃ g₁ p : E x, (∀ v, ⟪g₁, v⟫ = (L v).re) ∧ (∀ v, ⟪p, v⟫ = (L v).im) ∧
+      ∀ w, (Jc.almostComplexStructureAt x).zeroOneFlat (g₁ + Jc.almostComplexStructureAt x p) w =
+        L w + Complex.I * L (J x w) := by
+  obtain ⟨g₁, p, hre, him⟩ := f.exists_inner_eq_re_and_inner_eq_im L
+  refine ⟨g₁, p, hre, him, fun w ↦ ?_⟩
+  rw [AlmostComplexStructure.zeroOneFlat_add_apply_apply
+      (inner_almostComplexStructureAt_apply hJc x) hre him,
+    Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc]
+
 include hJV hu hJc in
 /-- **The Dirac symbol on the canonical spinor is Clifford multiplication by the vector dual to
 `2 ∂bar L`.** For a real-linear `L : E x → ℂ`, such as the covariant derivative of `α` at `x`, and
@@ -515,23 +530,16 @@ theorem norm_sum_smul_cliffordMul_canonicalSpinor {x : X} (f : OrthonormalBasis 
         (ε' := -1) rfl x (f i)
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)‖ =
       2 * ‖D‖ * ‖u‖ := by
-  have hJx := inner_almostComplexStructureAt_apply hJc x
-  -- The basis makes `E x` finite-dimensional, hence complete, so `L` has metric gradients.
-  have := Module.Finite.of_basis f.toBasis
-  have := FiniteDimensional.completeSpace ℝ (E x)
+  obtain ⟨g₁, p, hre, him, hv⟩ := exists_zeroOneFlat_add_apply_eq hJc f L
   rw [sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
-      hJc f L (v := L.reGradient + Jc.almostComplexStructureAt x L.imGradient) fun w ↦ by
-      rw [AlmostComplexStructure.zeroOneFlat_add_apply_apply hJx L.inner_reGradient
-          L.inner_imGradient, Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply,
-          hJc],
-    SpinCStructure.norm_cliffordMul, norm_canonicalSpinor,
-    AlmostComplexStructure.norm_eq_norm_add_apply_div_two hJx L.inner_reGradient
-      L.inner_imGradient fun v ↦ by
+      hJc f L hv, SpinCStructure.norm_cliffordMul, norm_canonicalSpinor,
+    AlmostComplexStructure.norm_eq_norm_add_apply_div_two
+      (inner_almostComplexStructureAt_apply hJc x) hre him fun v ↦ by
       rw [hD, Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc]]
   ring
 
 include hJV hu hJc in
-/-- **The Dirac equation on `α u₀ + β` determines `∂bar α`**: if `D v = (L v + i L (J v)) / 2` is
+/-- **The Dirac equation on `α u₀ + β` determines `‖∂bar α‖`**: if `D v = (L v + i L (J v)) / 2` is
 the complex-antilinear part of a real-linear `L : E x → ℂ` and the positive spinors `wᵢ` satisfy
 `∑ᵢ c(fᵢ) (L(fᵢ) u₀ + wᵢ) = 0` in an orthonormal basis `f` of `E x`, then
 `2 ‖D‖ ‖u‖ = ‖∑ᵢ c(fᵢ) wᵢ‖`. For the Dirac equation `D_A (α u₀ + β) = 0` at `x`, `L` is the
@@ -559,27 +567,20 @@ theorem sum_smul_cliffordMul_canonicalSpinor_eq_zero_iff (hu₀ : u ≠ 0) {x : 
         (ε' := -1) rfl x (f i)
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) = 0 ↔
       ∀ w, L (J x w) = Complex.I * L w := by
-  have hJx := inner_almostComplexStructureAt_apply hJc x
-  -- The basis makes `E x` finite-dimensional, hence complete, so `L` has metric gradients.
-  have := Module.Finite.of_basis f.toBasis
-  have := FiniteDimensional.completeSpace ℝ (E x)
-  set v := L.reGradient + Jc.almostComplexStructureAt x L.imGradient
-  have hv (w : E x) :
-      (Jc.almostComplexStructureAt x).zeroOneFlat v w = L w + Complex.I * L (J x w) := by
-    rw [AlmostComplexStructure.zeroOneFlat_add_apply_apply hJx L.inner_reGradient
-      L.inner_imGradient, Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc]
-  -- The symbol is `c(v) u₀`, of norm `‖v‖ ‖u‖`, and `v = 0` exactly when `v♭ = 0`.
+  obtain ⟨g₁, p, -, -, hv⟩ := exists_zeroOneFlat_add_apply_eq hJc f L
+  -- `v = g₁ + J p` vanishes exactly when `v♭ = 2 ∂bar L` does, that is when `L` is complex linear.
+  have hv₀ : g₁ + Jc.almostComplexStructureAt x p = 0 ↔ ∀ w, L (J x w) = Complex.I * L w := by
+    rw [← (AlmostComplexStructure.zeroOneFlat_injective
+      (J := Jc.almostComplexStructureAt x)).eq_iff, map_zero, ContinuousLinearMap.ext_iff]
+    refine forall_congr' fun w ↦ ?_
+    rw [hv, zero_apply]
+    constructor <;> intro h
+    · linear_combination (-Complex.I) * h + L (J x w) * Complex.I_sq
+    · linear_combination Complex.I * h + L w * Complex.I_sq
+  -- The symbol is `c(v) u₀`, of norm `‖v‖ ‖u‖`, and `u ≠ 0`.
   rw [sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
-      hJc f L hv, ← norm_eq_zero, SpinCStructure.norm_cliffordMul, norm_canonicalSpinor,
-    mul_eq_zero, or_iff_left (norm_ne_zero_iff.2 hu₀), norm_eq_zero,
-    ← (AlmostComplexStructure.zeroOneFlat_injective (J := Jc.almostComplexStructureAt x)).eq_iff,
-    map_zero,
-    ContinuousLinearMap.ext_iff]
-  refine forall_congr' fun w ↦ ?_
-  rw [hv, zero_apply]
-  constructor <;> intro h
-  · linear_combination (-Complex.I) * h + L (J x w) * Complex.I_sq
-  · linear_combination Complex.I * h + L w * Complex.I_sq
+      hJc f L hv, ← hv₀, ← norm_eq_zero, SpinCStructure.norm_cliffordMul, norm_canonicalSpinor]
+  simp [hu₀]
 
 end DiracSymbol
 

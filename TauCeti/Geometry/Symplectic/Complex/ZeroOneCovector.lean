@@ -313,23 +313,12 @@ theorem sum_smul_apply_eq_apply_of_zeroOneFlat_apply_eq {M : Type*} [AddCommGrou
     (b : OrthonormalBasis ι ℝ V) (T : V →ₗ[ℝ] M) (hT : ∀ v, T (J v) = I • T v) (L : V →L[ℝ] ℂ)
     {v : V} (hv : ∀ w, zeroOneFlat J v w = L w + I * L (J w)) :
     ∑ i, L (b i) • T (b i) = T v := by
-  -- The basis makes `V` finite-dimensional, hence complete, so `L` has metric gradients.
-  have := Module.Finite.of_basis b.toBasis
-  have := FiniteDimensional.completeSpace ℝ V
   -- `v` is `g₁ + J p` for the vectors `g₁` and `p` dual to the real and imaginary parts of `L`.
-  have hv' : v = L.reGradient + J L.imGradient := zeroOneFlat_injective <| by
+  obtain ⟨g₁, p, h₁, h₂⟩ := b.exists_inner_eq_re_and_inner_eq_im L
+  have hv' : v = g₁ + J p := zeroOneFlat_injective <| by
     ext w
-    rw [hv, zeroOneFlat_add_apply_apply hJ L.inner_reGradient L.inner_imGradient]
-  -- Expand `g₁` and `p` in the basis `b`.
-  have hexp (g : V) : T g = ∑ i, ⟪g, b i⟫ • T (b i) := by
-    conv_lhs => rw [← b.sum_repr' g]
-    simp only [map_sum, map_smul, real_inner_comm g]
-  rw [hv', map_add, hT, hexp, hexp, Finset.smul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [L.inner_reGradient, L.inner_imGradient, RCLike.real_smul_eq_coe_smul (K := ℂ),
-    RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul, ← add_smul]
-  conv_lhs => rw [← Complex.re_add_im (L (b i))]
-  simp [mul_comm]
+    rw [hv, zeroOneFlat_add_apply_apply hJ h₁ h₂]
+  rw [hv', map_add, hT, b.sum_smul_apply_eq_add T h₁ h₂]
 
 /-- **The `(0,1)`-duals of an orthonormal basis expand `2 ∂bar L`**: for a real-linear
 `L : V → ℂ`, in every orthonormal basis `∑ᵢ L(bᵢ) bᵢ♭ = 2 ∂bar L`, that is
@@ -337,11 +326,8 @@ theorem sum_smul_apply_eq_apply_of_zeroOneFlat_apply_eq {M : Type*} [AddCommGrou
 theorem sum_smul_zeroOneFlat_apply {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
     (L : V →L[ℝ] ℂ) (w : V) :
     (∑ i, L (b i) • zeroOneFlat J (b i)) w = L w + I * L (J w) := by
-  -- The basis makes `V` finite-dimensional, hence complete, so `L` has metric gradients.
-  have := Module.Finite.of_basis b.toBasis
-  have := FiniteDimensional.completeSpace ℝ V
+  obtain ⟨g₁, p, h₁, h₂⟩ := b.exists_inner_eq_re_and_inner_eq_im L
   rw [sum_smul_apply_eq_apply_of_zeroOneFlat_apply_eq hJ b (zeroOneFlat J) zeroOneFlat_apply_left L
-      (zeroOneFlat_add_apply_apply hJ L.inner_reGradient L.inner_imGradient),
-    zeroOneFlat_add_apply_apply hJ L.inner_reGradient L.inner_imGradient]
+      (zeroOneFlat_add_apply_apply hJ h₁ h₂), zeroOneFlat_add_apply_apply hJ h₁ h₂]
 
 end TauCeti.AlmostComplexStructure
