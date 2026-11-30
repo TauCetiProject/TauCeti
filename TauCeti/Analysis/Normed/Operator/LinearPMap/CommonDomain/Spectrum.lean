@@ -325,15 +325,15 @@ open Module
 variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddCommGroup H]
   [NormedSpace ℝ H] {ι B : D →L[ℝ] H} {c₀ : ℝ}
 
-/-- `c` contributes nothing to the eigenvalue count when `B - c ι` is invertible. -/
-private theorem finrank_ker_sub_smul_eq_zero {c : ℝ} (h : (B - c • ι).IsInvertible) :
+/-- `c` contributes nothing to the eigenvalue count when `B - c ι` has trivial kernel. -/
+private theorem finrank_ker_sub_smul_eq_zero {c : ℝ} (h : (B - c • ι).ker = ⊥) :
     (finrank ℝ (B - c • ι).ker : ℤ) = 0 := by
-  rw [LinearMap.ker_eq_bot.2 h.injective, finrank_bot, Nat.cast_zero]
+  rw [h, finrank_bot, Nat.cast_zero]
 
 /-- There are no eigenvalues of the pencil `B x = c ι x` in `(x, y)` if every shift `B - c ι` with
-`c` in `(x, y)` is invertible. -/
+`c` in `(x, y)` has trivial kernel. -/
 theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero {x y : ℝ}
-    (h : ∀ c ∈ Ioo x y, (B - c • ι).IsInvertible) :
+    (h : ∀ c ∈ Ioo x y, (B - c • ι).ker = ⊥) :
     ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
   finsum_mem_eq_zero_of_forall_eq_zero fun c hc ↦ finrank_ker_sub_smul_eq_zero (h c hc)
 
@@ -346,7 +346,8 @@ theorem finite_inter_support_finrank_ker_sub_smul (hι : IsCompactOperator ι)
     (s ∩ support fun c ↦ (finrank ℝ (B - c • ι).ker : ℤ)).Finite :=
   (finite_inter_setOf_not_isInvertible_smul_sub hι (isInvertible_sub_comm.1 h₀) hs).subset
     (inter_subset_inter_right _ fun _ hc hinv ↦
-      hc (finrank_ker_sub_smul_eq_zero (isInvertible_sub_comm.1 hinv)))
+      hc (finrank_ker_sub_smul_eq_zero (LinearMap.ker_eq_bot.2
+        (isInvertible_sub_comm.1 hinv).injective)))
 
 /-- **The eigenvalue count is additive.** For `x ≤ y ≤ z` with `y` not an eigenvalue of the
 pencil `B x = c ι x`, the number of eigenvalues in `(x, z)`, counted with multiplicity, is the
@@ -367,7 +368,7 @@ theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_add (hι : IsCompactOperator ι)
     refine ⟨fun ⟨⟨hxc, hcz⟩, hc⟩ ↦ ?_, ?_⟩
     · have hcy : c ≠ y := by
         rintro rfl
-        exact hc (show (finrank ℝ (B - c • ι).ker : ℤ) = 0 by rw [hy, finrank_bot, Nat.cast_zero])
+        exact hc (finrank_ker_sub_smul_eq_zero hy)
       rcases hcy.lt_or_gt with h | h
       exacts [Or.inl ⟨⟨hxc, h⟩, hc⟩, Or.inr ⟨⟨h, hcz⟩, hc⟩]
     · rintro (⟨⟨hxc, hcy⟩, hc⟩ | ⟨⟨hyc, hcz⟩, hc⟩)

@@ -138,9 +138,9 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum
       ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 ∧
         ∑ᶠ c ∈ Ioo y x, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
     ⟨finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
-      h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc),
+      ker_sub_smul_eq_bot (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc)),
     finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
-      h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc' hc)⟩
+      ker_sub_smul_eq_bot (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc' hc))⟩
   -- The signed count from `λ a` to `λ b` splits at `c₋` and `c₊`.
   have h₁ := finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add hι hBbot
     (ker_sub_smul_eq_bot hla) (ker_sub_smul_eq_bot hBbot) (ker_sub_smul_eq_bot hlb)
