@@ -79,8 +79,8 @@ theorem im_diracScatteringALimit_I_mul
   rw [map_mul, conj_I, conj_ofReal, neg_mul, neg_neg] at hs
   exact conj_eq_iff_im.mp hs.symm
 
-/-- The real part of the infinite transmission of an almost-everywhere real potential is at
-least one on the positive imaginary axis. -/
+/-- For a square-integrable, almost-everywhere real potential on the positive half-line, the
+real part of the infinite transmission is at least one on the positive imaginary axis. -/
 theorem one_le_re_diracScatteringALimit_I_mul
     (hq : MemLp q 2 (volume.restrict (Ici 0)))
     (hre : ∀ᵐ s ∂volume.restrict (Ici 0), (q s).im = 0)
