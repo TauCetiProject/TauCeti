@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.Action
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.HomBaseChange
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.FiberHomTransport
-public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.SelfHomTransport
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.SelfHom.Transport
 
 /-!
 # Base change of the self-morphism sheaves and transport along isomorphisms

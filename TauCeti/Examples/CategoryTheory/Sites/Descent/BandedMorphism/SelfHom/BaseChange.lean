@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.SelfHomBaseChange
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.SelfHom.BaseChange
 
 /-!
 # Checks for base change of the self-morphism sheaves and transport
