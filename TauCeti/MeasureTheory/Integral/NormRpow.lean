@@ -46,7 +46,8 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
-  ball, and `TauCeti.integral_norm_rpow_compl_closedBall`: the exact integral there for
+  ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
+  `s < -d`, and `TauCeti.integral_norm_rpow_compl_closedBall`: the exact integral there for
   `s < -d`.
 * `MeasureTheory.Measure.not_integrable_norm_sub_rpow`: a power of the distance to a point is
   never integrable over the whole space, for an additive Haar measure on a nontrivial space.
@@ -81,6 +82,8 @@ at most `|x - Re e| ^ s`.
 * `Bornology.IsBounded.memLp_norm_rpow_restrict`,
   `Bornology.IsBounded.memLp_norm_rpow_restrict_iff`: `‖x‖ ^ s` is `Lᵖ` on a bounded
   neighbourhood of the origin exactly when `-d < s p`.
+* `TauCeti.not_memLp_id`: on a nontrivial finite-dimensional space with an additive Haar measure,
+  the identity map does not belong to global `Lᵖ` for any nonzero exponent `p`.
 * `Complex.setLIntegral_closedBall_enorm_ofReal_sub_rpow_lt_top`: for `e ∈ ℂ` and `s > -1`,
   `∫⁻ x in closedBall c R, ‖(x : ℂ) - e‖ₑ ^ s < ∞` over the real line.
 
@@ -196,6 +199,15 @@ theorem integrableOn_norm_rpow_compl_closedBall_iff [Nontrivial E] {s R : ℝ} (
     integrableOn_iff_integrable_of_support_subset hsupp,
     integrable_indicator_iff measurableSet_Ioi, integrableOn_Ioi_rpow_iff hR] at hrad
   exact hrad.trans (by dsimp [d]; constructor <;> intro h <;> linarith)
+
+/-- A norm power is integrable at infinity when its exponent is below the negative dimension. -/
+theorem integrableAtFilter_norm_rpow_cobounded {s : ℝ} (hs : s < -(Module.finrank ℝ E : ℝ)) :
+    IntegrableAtFilter (fun x : E => ‖x‖ ^ s) (Bornology.cobounded E) mu := by
+  refine ⟨(closedBall 0 1)ᶜ, (hasBasis_cobounded_compl_closedBall 0).mem_of_mem trivial, ?_⟩
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- On the trivial space, the exterior of the unit ball is empty.
+    exact integrableOn_empty.mono_set fun x hx => hx (by simp [Subsingleton.elim x 0])
+  · exact (integrableOn_norm_rpow_compl_closedBall_iff one_pos).2 hs
 
 /-- For a finite nonzero exponent `p`, a norm power lies in `Lᵖ` outside a positive-radius closed
 ball exactly when `s p < -dim E`. -/
@@ -641,6 +653,42 @@ theorem setLIntegral_closedBall_enorm_ofReal_sub_rpow_lt_top (e : ℂ) {s : ℝ}
 
 end Complex
 
+namespace MeasureTheory.Measure
+
+open MeasureTheory Metric
+
+/-- The quadratic radial profile `(1 - ‖x‖²) / 2` integrates over the unit ball to
+the ball measure divided by dimension plus two. -/
+theorem integral_one_sub_norm_sq_div_two_unitBall {A : Type*}
+    [NormedAddCommGroup A] [NormedSpace ℝ A] [FiniteDimensional ℝ A]
+    [MeasurableSpace A] [BorelSpace A] (μ : Measure A) [μ.IsAddHaarMeasure] :
+    (∫ y in ball (0 : A) 1, (1 - ‖y‖ ^ 2) / 2 ∂μ) =
+      μ.real (ball 0 1) / (Module.finrank ℝ A + 2) := by
+  let d : ℝ := Module.finrank ℝ A
+  have hd : 0 < d + 2 := by dsimp [d]; positivity
+  have hint : IntegrableOn (fun y : A ↦ ‖y‖ ^ 2) (ball 0 1) μ := by
+    refine (?_ : IntegrableOn (fun y : A ↦ ‖y‖ ^ (2 : ℕ)) (closedBall 0 1) μ).mono_set
+      ball_subset_closedBall
+    exact (continuous_norm.pow 2).continuousOn.integrableOn_compact (isCompact_closedBall _ _)
+  have hp : (∫ y in ball (0 : A) 1, ‖y‖ ^ (2 : ℕ) ∂μ) =
+      d * μ.real (ball 0 1) / (d + 2) := by
+    have hdim : 0 ≤ d := by dsimp [d]; positivity
+    have hpow := TauCeti.integral_norm_rpow_ball (mu := μ) (s := 2)
+      (by exact (neg_nonpos.2 hdim).trans_lt (by norm_num)) (R := 1) zero_le_one
+    simpa only [Real.rpow_two, Real.one_rpow, one_mul, one_div, div_eq_mul_inv] using hpow
+  simp_rw [div_eq_mul_inv]
+  rw [integral_mul_const, integral_sub (integrableOn_const measure_ball_lt_top.ne) hint,
+    integral_const, hp]
+  simp only [smul_eq_mul, mul_one, Measure.real, Measure.restrict_apply_univ]
+  -- Identify the dimension cast with `d` for the scalar simplification.
+  change ((μ (ball 0 1)).toReal -
+    d * (μ (ball 0 1)).toReal / (d + 2)) * 2⁻¹ =
+    (μ (ball 0 1)).toReal * (d + 2)⁻¹
+  field_simp
+  ring
+
+end MeasureTheory.Measure
+
 namespace TauCeti
 
 open MeasureTheory Metric Set
@@ -705,3 +753,32 @@ theorem not_integrable_norm_sub_rpow [Nontrivial E] (μ : Measure E) [μ.IsAddHa
   linarith
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+open MeasureTheory
+open scoped ENNReal
+
+/-- On a nontrivial finite-dimensional real normed space with an additive Haar measure, the
+identity map does not belong to global `Lᵖ` for any nonzero exponent `p`. -/
+theorem not_memLp_id {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
+    {mu : Measure E} [mu.IsAddHaarMeasure] {p : ℝ≥0∞} (hp : p ≠ 0) :
+    ¬ MemLp (id : E → E) p mu := by
+  intro h
+  rcases eq_or_ne p ∞ with rfl | hptop
+  · have htop : eLpNormEssSup (id : E → E) mu < ⊤ := by
+      simpa [eLpNorm_exponent_top h.aestronglyMeasurable] using h.eLpNorm_lt_top
+    obtain ⟨C, hC⟩ := eLpNormEssSup_lt_top_iff_isBoundedUnder.1 htop
+    obtain ⟨x, hx⟩ := exists_norm_eq E (by positivity : (0 : ℝ) ≤ (C : ℝ) + 1)
+    have hU : IsOpen {y : E | (C : ℝ) < ‖y‖} := isOpen_lt continuous_const continuous_norm
+    have hUne : {y : E | (C : ℝ) < ‖y‖}.Nonempty := ⟨x, by simp [hx]⟩
+    have hnull : mu {y : E | (C : ℝ) < ‖y‖} = 0 := by
+      rw [measure_eq_zero_iff_ae_notMem]
+      filter_upwards [hC] with y hy
+      exact not_lt.2 (NNReal.coe_le_coe.2 hy)
+    exact (hU.measure_pos mu hUne).ne' hnull
+  · exact mu.not_integrable_norm_sub_rpow p.toReal 0 <| by
+      simpa using (integrable_norm_rpow_iff h.aestronglyMeasurable hp hptop).2 h
+
+end TauCeti

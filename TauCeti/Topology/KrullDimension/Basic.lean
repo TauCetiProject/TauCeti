@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
+import Mathlib.Topology.LocalAtTarget
 
 /-!
 # Krull dimension of topological spaces: open covers and closed points
@@ -45,13 +46,22 @@ closed, since a proper specialization of such a point would have codimension at 
   Krull dimension at least one.
 * `TauCeti.topologicalKrullDim_eq_iSup_coheight`: on a quasi-sober space, the Krull dimension is
   the supremum of the codimensions of the points for the specialization preorder.
+* `TauCeti.topologicalKrullDim_le_of_forall_coheight_le`: on a quasi-sober space all of whose
+  points have codimension at most `n`, the Krull dimension is at most `n`.
 * `TauCeti.height_eq_topologicalKrullDim_closure_singleton`: on a quasi-sober space, the height
   of a point for the specialization preorder is the Krull dimension of its closure.
+* `IsGenericPoint.height_eq_topologicalKrullDim`: on a quasi-sober space, the height of a generic
+  point of the whole space is the Krull dimension of the space.
 * `TauCeti.topologicalKrullDim_closure_singleton_le_of_not_isMax`: on a quasi-sober space all
   of whose points have codimension at most `d + 1`, the closure of a point that is not a generic
   point of an irreducible component has dimension at most `d`.
 * `SpecializingMap.height_apply_le_height`: a specializing map from a T₀ space cannot
   increase point height.
+* `Topology.IsInducing.height_apply_eq_height`: an inducing specializing map preserves point
+  height; `Topology.IsClosedEmbedding.height_apply_eq_height` is the case of a closed embedding.
+* `Topology.IsInducing.coheight_apply_eq_coheight`: dually, an inducing generalizing map
+  preserves the codimension of a point, with no sobriety or separation axiom;
+  `Topology.IsInducing.coheight_subtype_eq` is its version for subsets matched by the map.
 * `SpecializingMap.topologicalKrullDim_le_of_surjective`: a surjective specializing map from
   a T₀ space to a quasi-sober space cannot increase dimension; source sobriety is unnecessary.
 * `GeneralizingMap.coheight_apply_le_coheight`: a continuous generalizing map cannot increase
@@ -155,6 +165,14 @@ theorem topologicalKrullDim_eq_iSup_coheight (α : Type*) [TopologicalSpace α] 
   exact krullDim_le_of_strictMono g hmono
 
 attribute [local instance] specializationPreorder in
+/-- On a quasi-sober topological space all of whose points have codimension at most `n` for the
+specialization preorder, the Krull dimension is at most `n`. -/
+theorem topologicalKrullDim_le_of_forall_coheight_le {α : Type*} [TopologicalSpace α]
+    [QuasiSober α] {n : ℕ∞} (h : ∀ x : α, coheight x ≤ n) : topologicalKrullDim α ≤ n := by
+  rw [topologicalKrullDim_eq_iSup_coheight]
+  exact iSup_le fun x ↦ by exact_mod_cast h x
+
+attribute [local instance] specializationPreorder in
 /-- On a quasi-sober topological space, the height of a point for the specialization preorder
 (`x ≤ y ↔ y ⤳ x`) is the Krull dimension of its closure: the points below `x` are the points of
 `closure {x}`, whose Krull dimension for the specialization preorder is the topological one. -/
@@ -193,6 +211,15 @@ theorem topologicalKrullDim_closure_singleton_le_of_not_isMax {α : Type*} [Topo
 end TauCeti
 
 attribute [local instance] specializationPreorder in
+/-- On a quasi-sober topological space, the height of a generic point `x` of the whole space for the
+specialization preorder is the Krull dimension of the space, the closure of `x`. -/
+theorem IsGenericPoint.height_eq_topologicalKrullDim {α : Type*} [TopologicalSpace α]
+    [QuasiSober α] {x : α} (hx : IsGenericPoint x ⊤) :
+    (height x : WithBot ℕ∞) = topologicalKrullDim α := by
+  rw [TauCeti.height_eq_topologicalKrullDim_closure_singleton, hx.def, Set.top_eq_univ,
+    (Homeomorph.Set.univ α).isHomeomorph.topologicalKrullDim_eq]
+
+attribute [local instance] specializationPreorder in
 /-- A continuous generalizing map cannot increase the coheight of a point for the specialization
 preorders: chains of proper generalizations lift along the map. -/
 theorem GeneralizingMap.coheight_apply_le_coheight {X Y : Type*}
@@ -224,23 +251,6 @@ theorem GeneralizingMap.topologicalKrullDim_le_of_surjective {X Y : Type*}
   exact (WithBot.coe_le_coe.mpr (hf.coheight_apply_le_coheight hcont x)).trans
     (TauCeti.coheight_le_topologicalKrullDim x)
 
-attribute [local instance] specializationPreorder in
-/-- Along an open embedding `f`, the coheight of a point `x` of a subset `T` of the source, in the
-specialization order of `T`, is the coheight of `f x` in a subset `F` of the target with
-`v ∈ T ↔ f v ∈ F`: open sets are closed under generization, so chains of generizations in `F` lift
-to `T`. For `T = f ⁻¹' F` this is the subset version of `Topology.IsOpenEmbedding.coheight_eq`. -/
-theorem Topology.IsOpenEmbedding.coheight_subtype_eq {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {f : X → Y} (hf : IsOpenEmbedding f) {T : Set X} {F : Set Y}
-    (hTF : ∀ v, v ∈ T ↔ f v ∈ F) {x : X} (hx : x ∈ T) :
-    coheight (⟨x, hx⟩ : T) = coheight (⟨f x, (hTF x).1 hx⟩ : F) := by
-  have hlt {a b : X} : f a < f b ↔ a < b :=
-    and_congr hf.isInducing.specializes_iff (not_congr hf.isInducing.specializes_iff)
-  refine coheight_eq_of_strictMono (fun v : T ↦ (⟨f v, (hTF v).1 v.property⟩ : F))
-    (fun _ _ h ↦ Subtype.coe_lt_coe.mp (hlt.mpr h)) (fun v b h ↦ ?_) _
-  obtain ⟨v', hv'⟩ : (b : Y) ∈ Set.range f :=
-    h.le.mem_open hf.isOpen_range ⟨v, rfl⟩
-  exact ⟨⟨v', (hTF v').2 (hv' ▸ b.property)⟩, hlt.mp (by rw [hv']; exact h), Subtype.ext hv'⟩
-
 namespace Topology.IsEmbedding
 
 /-- The preimage of a set `Z` under an embedding `e` is homeomorphic to the part of `Z` in the
@@ -270,6 +280,56 @@ theorem SpecializingMap.height_apply_le_height {X Y : Type*}
     have hx'x : x' < x := lt_of_le_of_ne hxx' (by rintro rfl; exact hlt.ne hx'.symm)
     grw [RelSeries.snoc_length, Nat.cast_add, Nat.cast_one, ih x' hx'.symm]
     exact height_add_one_le hx'x
+
+attribute [local instance] specializationPreorder in
+/-- An inducing specializing map preserves the height of a point in the specialization preorders:
+it reflects specializations, and every specialization of `f x` lifts to one of `x`. No continuity
+or separation axiom is needed. -/
+theorem Topology.IsInducing.height_apply_eq_height {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
+    (hf : IsInducing f) (hs : SpecializingMap f) (x : X) : height (f x) = height x := by
+  have hle {a b : X} : f a ≤ f b ↔ a ≤ b := hf.specializes_iff
+  have hlt {a b : X} : f a < f b ↔ a < b := lt_iff_lt_of_le_iff_le' hle hle
+  refine (height_eq_of_strictMono f (fun _ _ ↦ hlt.mpr) (fun a b hb ↦ ?_) x).symm
+  obtain ⟨a', -, rfl⟩ := hs hb.le
+  exact ⟨a', hlt.mp hb, rfl⟩
+
+attribute [local instance] specializationPreorder in
+/-- An inducing generalizing map preserves the codimension of a point in the specialization
+preorders: it reflects specializations, and every generalization of `f x` lifts to one of `x`.
+Unlike `Topology.IsOpenEmbedding.coheight_eq`, no sobriety or separation axiom is needed. -/
+theorem Topology.IsInducing.coheight_apply_eq_coheight {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
+    (hf : IsInducing f) (hg : GeneralizingMap f) (x : X) : coheight (f x) = coheight x := by
+  have hle {a b : X} : f a ≤ f b ↔ a ≤ b := hf.specializes_iff
+  have hlt {a b : X} : f a < f b ↔ a < b := lt_iff_lt_of_le_iff_le' hle hle
+  refine (coheight_eq_of_strictMono f (fun _ _ ↦ hlt.mpr) (fun a b hb ↦ ?_) x).symm
+  obtain ⟨a', -, rfl⟩ := hg hb.le
+  exact ⟨a', hlt.mp hb, rfl⟩
+
+attribute [local instance] specializationPreorder in
+/-- Along an inducing generalizing map `f`, the coheight of a point `x` of a subset `T` of the
+source, in the specialization order of `T`, is the coheight of `f x` in a subset `F` of the target
+with `v ∈ T ↔ f v ∈ F`: the restriction `T → F` of `f` is again inducing and generalizing. For
+`T = f ⁻¹' F` and an open embedding `f` this is the subset version of
+`Topology.IsOpenEmbedding.coheight_eq`. -/
+theorem Topology.IsInducing.coheight_subtype_eq {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {f : X → Y} (hf : IsInducing f) (hg : GeneralizingMap f) {T : Set X}
+    {F : Set Y} (hTF : ∀ v, v ∈ T ↔ f v ∈ F) {x : X} (hx : x ∈ T) :
+    coheight (⟨x, hx⟩ : T) = coheight (⟨f x, (hTF x).1 hx⟩ : F) := by
+  obtain rfl : T = f ⁻¹' F := Set.ext hTF
+  rw [← specializationPreorder_subtype, ← specializationPreorder_subtype]
+  exact ((hf.restrictPreimage F).coheight_apply_eq_coheight (hg.restrictPreimage F) ⟨x, hx⟩).symm
+
+attribute [local instance] specializationPreorder in
+/-- A closed embedding preserves the height of a point in the specialization preorders: the
+specializations of `f x` lie in the closed range of `f`. On quasi-sober spaces this height is the
+dimension of the closure of the point (`TauCeti.height_eq_topologicalKrullDim_closure_singleton`).
+-/
+theorem Topology.IsClosedEmbedding.height_apply_eq_height {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : X → Y}
+    (hf : IsClosedEmbedding f) (x : X) : height (f x) = height x :=
+  hf.isInducing.height_apply_eq_height hf.isClosedMap.specializingMap x
 
 attribute [local instance] specializationPreorder specializationOrder in
 /-- A surjective specializing map from a T₀ space to a quasi-sober space cannot increase

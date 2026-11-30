@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.PiTensorProduct.Finite
+public import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 public import Mathlib.LinearAlgebra.TensorPower.Symmetric
 
 /-!
@@ -15,7 +16,8 @@ public import Mathlib.LinearAlgebra.TensorPower.Symmetric
 This file equips Mathlib's symmetric tensor power with the linear map induced by a linear map of
 the underlying modules, and the linear equivalence induced by a linear equivalence. It proves the
 expected action on pure tensors, identity law, and composition law. It also records that a
-symmetric power indexed by a finite type is finitely generated when its underlying module is.
+symmetric power indexed by a finite type is finitely generated when its underlying module is, and
+that it is spanned by the pure symmetric tensors of elements of any spanning family.
 
 It then builds the map back, `SymmetricPower.toTensorPower : Sym[R] ι M →ₗ[R] ⨂[R] (_ : ι), M`,
 for a finite index type. The **symmetrization** `∑_σ σ` of the tensor power is constant on the
@@ -26,9 +28,10 @@ tensor to the sum of the pure tensors over all orderings of its factors.
 
 Composing back the other way multiplies by the order of the permutation group: `mk ∘ toTensorPower`
 is `(card ι)!`, because each of the `(card ι)!` reorderings becomes the same symmetric tensor
-again. So as soon as `(card ι)!` is a unit -- for instance over a `ℚ`-algebra -- the symmetrization
-is injective, and it identifies the symmetric power with the image of the symmetrization operator
-inside the tensor power. That is the statement a Young symmetrizer of a one-row shape consumes.
+again. So as soon as multiplication by `(card ι)!` is injective on the symmetric power -- for
+instance when `(card ι)!` is a unit, as over a `ℚ`-algebra -- the symmetrization is injective, and
+it identifies the symmetric power with the image of the symmetrization operator inside the tensor
+power. That is the statement a Young symmetrizer of a one-row shape consumes.
 
 ## Main definitions
 
@@ -42,12 +45,14 @@ inside the tensor power. That is the statement a Young symmetrizer of a one-row 
 * `SymmetricPower.ext`: linear maps out of a symmetric power are determined by pure tensors.
 * `LinearMap.apply_mem_of_forall_symmetricPower_tprod`: a linear map out of a symmetric power
   lands in a submodule once every pure tensor does.
+* `SymmetricPower.span_tprod_comp_eq_top_of_span_eq_top`: the pure symmetric tensors of elements
+  of a spanning family span the symmetric power.
 * `SymmetricPower.toTensorPower_tprod`: the symmetrization of a pure symmetric tensor is the sum
   of the pure tensors over all orderings of its factors.
 * `SymmetricPower.mk_comp_toTensorPower`: composing the symmetrization with the quotient map is
   multiplication by `(card ι)!`.
-* `SymmetricPower.toTensorPower_injective`: the symmetrization is injective once `(card ι)!` is a
-  unit.
+* `SymmetricPower.toTensorPower_injective`: the symmetrization is injective once multiplication
+  by `(card ι)!` is injective on the symmetric power, for instance when `(card ι)!` is a unit.
 * `SymmetricPower.range_toTensorPower`: its image is the image of the symmetrization operator on
   the tensor power.
 * `SymmetricPower.toTensorPower_comp_map`: the symmetrization is natural in the module.
@@ -172,6 +177,14 @@ is finitely generated. -/
 noncomputable instance finite [Finite ι] [Module.Finite R M] : Module.Finite R (Sym[R] ι M) :=
   Module.Finite.of_surjective (mk R ι M) (LinearMap.range_eq_top.mp (range_mk R ι M))
 
+/-- The pure symmetric tensors of elements of a spanning family span the symmetric power. -/
+theorem span_tprod_comp_eq_top_of_span_eq_top [Finite ι] {κ : Type*} {s : κ → M}
+    (hs : Submodule.span R (Set.range s) = ⊤) :
+    Submodule.span R (Set.range fun r : ι → κ ↦ ⨂ₛ[R] i, s (r i)) = ⊤ := by
+  simp only [tprod, LinearMap.compMultilinearMap_apply]
+  rw [Set.range_comp' (mk R ι M), Submodule.span_image,
+    PiTensorProduct.submodule_span_eq_top fun _ ↦ hs, Submodule.map_top, range_mk]
+
 /-! ### The symmetrization back into the tensor power -/
 
 section Symmetrization
@@ -253,15 +266,15 @@ theorem mk_comp_toTensorPower :
     tprod_equiv σ m
   simp [h, Fintype.card_perm]
 
-/-- The symmetrization is injective as soon as `(card ι)!` is a unit in the base ring, for
-instance over a `ℚ`-algebra. -/
-theorem toTensorPower_injective (h : IsUnit ((Fintype.card ι).factorial : R)) :
-    Function.Injective (toTensorPower R ι M) := by
-  obtain ⟨u, hu⟩ := h
-  -- Rescaling the quotient map by `u⁻¹` makes it a left inverse of the symmetrization.
-  refine LinearMap.injective_of_comp_eq_id _ (((u⁻¹ : Rˣ) : R) • mk R ι M) ?_
-  rw [LinearMap.smul_comp, mk_comp_toTensorPower, ← Nat.cast_smul_eq_nsmul R, smul_smul, ← hu]
-  simp
+/-- The symmetrization is injective as soon as multiplication by `(card ι)!` is injective on the
+symmetric power, for instance when `(card ι)!` is a unit in the base ring, as over a `ℚ`-algebra
+(see `IsUnit.isSMulRegular`). -/
+theorem toTensorPower_injective (h : IsSMulRegular (Sym[R] ι M) ((Fintype.card ι).factorial : R)) :
+    Function.Injective (toTensorPower R ι M) := fun x y hxy => h <| by
+  -- Projecting back with the quotient map multiplies by `(card ι)!`.
+  have hxy' : ((mk R ι M) ∘ₗ toTensorPower R ι M) x = ((mk R ι M) ∘ₗ toTensorPower R ι M) y :=
+    congrArg (mk R ι M) hxy
+  simpa [Nat.cast_smul_eq_nsmul] using hxy'
 
 /-- The symmetrization is natural in the module. -/
 theorem toTensorPower_comp_map (f : M →ₗ[R] N) :

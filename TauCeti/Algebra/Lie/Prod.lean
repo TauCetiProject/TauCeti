@@ -10,9 +10,13 @@ public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Prod
+public import TauCeti.Algebra.Lie.Basic
+public import TauCeti.Algebra.Lie.Hom
+
+import Mathlib.LinearAlgebra.Projection
 
 /-!
-# Products of Lie modules
+# Products of Lie modules and Lie algebras
 
 Mathlib gives the product of two Lie *algebras* its Lie ring structure
 (`Mathlib/Algebra/Lie/Prod.lean`) and the direct sum of a *family* of Lie modules its Lie module
@@ -27,6 +31,11 @@ not. The first consumer is the uniqueness of the irreducible highest weight modu
 weight, which compares two such modules by cutting out the graph of an isomorphism inside their
 product.
 
+The file also packages product and direct-sum equivalences for Lie algebras: products of Lie
+algebra equivalences (`LieEquiv.prodCongr`), the identification `I × J ≃ₗ⁅R⁆ L` for complementary
+ideals (`LieIdeal.prodEquivOfIsCompl`), and combining automorphisms on complementary ideals
+(`LieEquiv.ofIsCompl`).
+
 ## Main definitions
 
 * `TauCeti.LieModuleHom.fst` and `TauCeti.LieModuleHom.snd`: the two projections.
@@ -40,6 +49,11 @@ product.
 * `TauCeti.lie_prod_apply`: the componentwise bracket on a product.
 * `LieHom.prodRepresentation`: the product of two explicit Lie representations.
 * `LieHom.piRepresentation`: the product of a family of explicit Lie representations.
+* `LieIdeal.prodEquivOfIsCompl`: for complementary ideals `I` and `J` of a Lie algebra `L`,
+  addition `I × J ≃ₗ⁅R⁆ L`; its inverse is natural for Lie maps preserving both ideals
+  (`LieIdeal.prodEquivOfIsCompl_symm_map`).
+* `LieEquiv.prodCongr`: product of two Lie algebra equivalences.
+* `LieEquiv.ofIsCompl`: combine automorphisms of complementary ideals into an automorphism of `L`.
 -/
 
 public section
@@ -394,3 +408,129 @@ theorem piRepresentation_injective_iff
 end Pi
 
 end LieHom
+
+namespace LieIdeal
+
+variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L'] [LieAlgebra R L']
+
+variable (I J : LieIdeal R L) (h : IsCompl I J)
+
+/-- For complementary ideals `I` and `J` of a Lie algebra `L`, addition `I × J → L` is an
+equivalence of Lie algebras: the cross brackets vanish because `I ⊓ J = ⊥`. -/
+noncomputable def prodEquivOfIsCompl : (I × J) ≃ₗ⁅R⁆ L :=
+  { Submodule.prodEquivOfIsCompl I.toSubmodule J.toSubmodule
+      (LieSubmodule.isCompl_toSubmodule.mpr h) with
+    map_lie' := by
+      rintro ⟨a, b⟩ ⟨c, d⟩
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+        Submodule.coe_prodEquivOfIsCompl', LieAlgebra.Prod.bracket_apply, lie_add, add_lie,
+        lie_eq_zero_of_disjoint h.disjoint a.property d.property,
+        lie_eq_zero_of_disjoint h.symm.disjoint b.property c.property]
+      abel }
+
+/-- `prodEquivOfIsCompl` is addition. -/
+@[simp]
+theorem prodEquivOfIsCompl_apply (p : I × J) : prodEquivOfIsCompl I J h p = (p.1 : L) + p.2 :=
+  (rfl)
+
+/-- The inverse of `prodEquivOfIsCompl` on an element of the first ideal. -/
+@[simp]
+theorem prodEquivOfIsCompl_symm_apply_left (x : I) : (prodEquivOfIsCompl I J h).symm x = (x, 0) :=
+  (prodEquivOfIsCompl I J h).symm_apply_eq.2 <| by simp
+
+/-- The inverse of `prodEquivOfIsCompl` on an element of the second ideal. -/
+@[simp]
+theorem prodEquivOfIsCompl_symm_apply_right (x : J) :
+    (prodEquivOfIsCompl I J h).symm x = (0, x) :=
+  (prodEquivOfIsCompl I J h).symm_apply_eq.2 <| by simp
+
+/-- The two components of the inverse of `prodEquivOfIsCompl` add up to the original element. -/
+@[simp]
+theorem prodEquivOfIsCompl_symm_fst_add_snd (x : L) :
+    (((prodEquivOfIsCompl I J h).symm x).1 : L) + ((prodEquivOfIsCompl I J h).symm x).2 = x := by
+  rw [← prodEquivOfIsCompl_apply I J h, LieEquiv.apply_symm_apply]
+
+/-- The inverse of `prodEquivOfIsCompl` composed with the inclusion of the first ideal is the first
+factor inclusion. -/
+@[simp]
+theorem prodEquivOfIsCompl_symm_comp_incl_left :
+    (prodEquivOfIsCompl I J h).symm.toLieHom.comp I.incl = LieHom.inl R I J := by
+  ext x <;> simp
+
+/-- The inverse of `prodEquivOfIsCompl` composed with the inclusion of the second ideal is the
+second factor inclusion. -/
+@[simp]
+theorem prodEquivOfIsCompl_symm_comp_incl_right :
+    (prodEquivOfIsCompl I J h).symm.toLieHom.comp J.incl = LieHom.inr R I J := by
+  ext x <;> simp
+
+/-- The inverse of `prodEquivOfIsCompl` is natural for Lie maps `f` sending `I` into `I'` and `J`
+into `J'`: it acts on the components through the restrictions of `f`. -/
+theorem prodEquivOfIsCompl_symm_map {I' J' : LieIdeal R L'} (h' : IsCompl I' J')
+    (f : L →ₗ⁅R⁆ L') (hI : ∀ x ∈ I, f x ∈ I') (hJ : ∀ x ∈ J, f x ∈ J') (x : L) :
+    (prodEquivOfIsCompl I' J' h').symm (f x) =
+      (f.restrictIdeal hI ((prodEquivOfIsCompl I J h).symm x).1,
+        f.restrictIdeal hJ ((prodEquivOfIsCompl I J h).symm x).2) := by
+  rw [LieEquiv.symm_apply_eq, prodEquivOfIsCompl_apply, LieHom.coe_restrictIdeal_apply,
+    LieHom.coe_restrictIdeal_apply, ← map_add, prodEquivOfIsCompl_symm_fst_add_snd]
+
+end LieIdeal
+
+namespace LieEquiv
+
+variable {R L L₁ L₂ L₃ L₄ : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [LieRing L₁] [LieAlgebra R L₁] [LieRing L₂] [LieAlgebra R L₂]
+  [LieRing L₃] [LieAlgebra R L₃] [LieRing L₄] [LieAlgebra R L₄]
+
+/-- The product of two Lie algebra equivalences. -/
+def prodCongr (e₁ : L₁ ≃ₗ⁅R⁆ L₂) (e₂ : L₃ ≃ₗ⁅R⁆ L₄) : (L₁ × L₃) ≃ₗ⁅R⁆ (L₂ × L₄) where
+  __ := e₁.toLinearEquiv.prodCongr e₂.toLinearEquiv
+  map_lie' {p q} := Prod.ext (e₁.map_lie p.1 q.1) (e₂.map_lie p.2 q.2)
+
+/-- `prodCongr` acts componentwise. -/
+@[simp]
+theorem prodCongr_apply (e₁ : L₁ ≃ₗ⁅R⁆ L₂) (e₂ : L₃ ≃ₗ⁅R⁆ L₄) (p : L₁ × L₃) :
+    e₁.prodCongr e₂ p = (e₁ p.1, e₂ p.2) :=
+  LinearEquiv.prodCongr_apply e₁.toLinearEquiv e₂.toLinearEquiv p
+
+/-- The inverse of `prodCongr` is the product of the inverses. -/
+@[simp]
+theorem prodCongr_symm (e₁ : L₁ ≃ₗ⁅R⁆ L₂) (e₂ : L₃ ≃ₗ⁅R⁆ L₄) :
+    (e₁.prodCongr e₂).symm = e₁.symm.prodCongr e₂.symm :=
+  LieEquiv.toLinearEquiv_injective (LinearEquiv.prodCongr_symm e₁.toLinearEquiv e₂.toLinearEquiv)
+
+/-- Combine automorphisms of two complementary ideals `I` and `J` into an automorphism of `L`. -/
+noncomputable def ofIsCompl {I J : LieIdeal R L} (h : IsCompl I J)
+    (θI : I ≃ₗ⁅R⁆ I) (θJ : J ≃ₗ⁅R⁆ J) : L ≃ₗ⁅R⁆ L :=
+  ((LieIdeal.prodEquivOfIsCompl I J h).symm.trans (θI.prodCongr θJ)).trans
+    (LieIdeal.prodEquivOfIsCompl I J h)
+
+/-- `ofIsCompl` acts as `θI` on `I`. -/
+@[simp]
+theorem ofIsCompl_apply_left {I J : LieIdeal R L} (h : IsCompl I J)
+    (θI : I ≃ₗ⁅R⁆ I) (θJ : J ≃ₗ⁅R⁆ J) (x : I) :
+    ofIsCompl h θI θJ (x : L) = θI x := by
+  simp [ofIsCompl]
+
+/-- `ofIsCompl` acts as `θJ` on `J`. -/
+@[simp]
+theorem ofIsCompl_apply_right {I J : LieIdeal R L} (h : IsCompl I J)
+    (θI : I ≃ₗ⁅R⁆ I) (θJ : J ≃ₗ⁅R⁆ J) (y : J) :
+    ofIsCompl h θI θJ (y : L) = θJ y := by
+  simp [ofIsCompl]
+
+/-- `ofIsCompl` is involutive if and only if both factors are involutive. -/
+theorem involutive_ofIsCompl_iff {I J : LieIdeal R L} (h : IsCompl I J)
+    (θI : I ≃ₗ⁅R⁆ I) (θJ : J ≃ₗ⁅R⁆ J) :
+    Function.Involutive (ofIsCompl h θI θJ) ↔
+      Function.Involutive θI ∧ Function.Involutive θJ := by
+  constructor
+  · intro hinv
+    refine ⟨fun x ↦ Subtype.ext ?_, fun y ↦ Subtype.ext ?_⟩
+    · simpa using hinv (x : L)
+    · simpa using hinv (y : L)
+  · rintro ⟨hI, hJ⟩ x
+    obtain ⟨⟨a, b⟩, rfl⟩ := (LieIdeal.prodEquivOfIsCompl I J h).surjective x
+    simp [map_add, hI a, hJ b]
+
+end LieEquiv
