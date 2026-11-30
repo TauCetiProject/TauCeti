@@ -17,6 +17,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.OrdConnected
 import TauCeti.Algebra.Homology.Embedding.Restriction.Sequence
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # The critical-value filtration of the Bott complex
@@ -101,6 +102,8 @@ manifold by sublevel sets, are not attempted here.
   critical-value filtration of the Bott complex and its spectral sequence.
 * `TauCeti.BottChainData.spectralSequenceFirstPageXIso`,
   `TauCeti.BottChainData.spectralSequenceFirstPageXIsoBiproduct`: its first page.
+* `TauCeti.BottChainData.isZero_spectralSequence_page_two_X_of_forall_eq_zero`: its first page
+  vanishes in the total degrees in which the Bott complex vanishes.
 * `TauCeti.BottChainData.filtrationAbutmentIso`,
   `TauCeti.BottChainData.spectralSequencePageXIsoGraded`: its convergence to the homology of the
   Bott complex.
@@ -1085,6 +1088,17 @@ theorem spectralSequenceFirstPageXIso_def (pq : ℤ × ℤ) (n : ℤ) (hn : pq.1
           (pq.1 + pq.2 + 1) (by simp) (by simp) (i' := n + 1) (k' := n - 1) (by simp; omega)
           (by simp; omega) (by simp; omega) (by simp) (by simp) :=
   (rfl)
+
+/-- **The first page vanishes where the Bott complex does.** If the only chain of total degree `n`
+is zero, then on the first page of the critical-value spectral sequence the object at every
+`(p, q)` with `p + q = -n` vanishes, since the band complexes are subcomplexes of the Bott complex.
+-/
+theorem isZero_spectralSequence_page_two_X_of_forall_eq_zero (pq : ℤ × ℤ) (n : ℤ)
+    (hn : pq.1 + pq.2 = -n) (h : ∀ x ∈ B.totalDegree S n, x = 0) :
+    IsZero (((B.spectralSequence v hv hboundary hpushforward ha).page 2).X pq) :=
+  (ShortComplex.isZero_homology_of_isZero_X₂ _ (ModuleCat.isZero_of_forall_mem_eq_zero
+    fun _ hx ↦ h _ (B.restrict_totalDegree_le_totalDegree _ _ n hx))).of_iso
+    (B.spectralSequenceFirstPageXIso v hv hboundary hpushforward ha pq n hn)
 
 /-- **The abutment of the critical-value spectral sequence** in degree `-n` is the homology in
 total degree `n` of the Bott complex. -/

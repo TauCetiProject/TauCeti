@@ -33,9 +33,10 @@ is trivial and the two trajectory families cancel already on chains.
 
 **Cellular chains.** On each critical circle take one vertex `v` and one positively oriented edge
 `e`, with coefficient frames chosen at `v` and along `e`. The cellular chains are `R × R`, the
-coefficients of `v` and `e` in degrees `0` and `1` (`TauCeti.circleCellGrading`), and the boundary
-of `e` is `ρ(g) v - v = (u - 1) v` (`TauCeti.circleCellBoundary`): `0` for trivial coefficients and
-`-2` for the sign local system (`TauCeti.circleCellBoundary_neg_one_apply`).
+coefficients of `v` and `e` in degrees `0` and `1` (`TauCeti.sphereCellGrading` with `d = 1`),
+and the boundary of `e` is `ρ(g) v - v = (u - 1) v` (`TauCeti.circleCellBoundary`): `0` for
+trivial coefficients and `-2` for the sign local system
+(`TauCeti.circleCellBoundary_neg_one_apply`).
 
 **The Bott differential.** The internal boundary of `C₁` is twisted by `(-1)^1`, so the Bott
 differential sends the edge of `C₁` to `(1 - u)` times its vertex
@@ -82,7 +83,7 @@ the model and singular chains inducing the comparison.
 ## Main definitions
 
 * `TauCeti.circleCellBoundary`: the boundary of the cellular chains of the circle with one vertex
-  and one edge, graded by `TauCeti.circleCellGrading`, with coefficients in a rank-one local system
+  and one edge, graded by `TauCeti.sphereCellGrading`, with coefficients in a rank-one local system
   of monodromy `u`.
 * `TauCeti.BottChainData.circleMappingTorus`: the finite Bott model.
 * `TauCeti.BottChainData.circleMappingTorusComplex`: its Bott complex, whose term of degree `k` is
@@ -176,10 +177,10 @@ theorem circleCellBoundary_comp_circleCellBoundary (u : ℤˣ) :
   LinearMap.ext fun x ↦ by simp
 
 /-- The cellular boundary of the circle lowers the degree by one. -/
-theorem circleCellBoundary_mem_circleCellGrading (u : ℤˣ) {j : ℤ} {x : R × R}
-    (hx : x ∈ circleCellGrading R R R j) :
-    circleCellBoundary R u x ∈ circleCellGrading R R R (j - 1) := by
-  rw [mem_circleCellGrading_iff] at hx ⊢
+theorem circleCellBoundary_mem_sphereCellGrading (u : ℤˣ) {j : ℤ} {x : R × R}
+    (hx : x ∈ sphereCellGrading R R R 1 j) :
+    circleCellBoundary R u x ∈ sphereCellGrading R R R 1 (j - 1) := by
+  rw [mem_sphereCellGrading_iff] at hx ⊢
   exact ⟨fun h ↦ by simp [hx.2 (by omega)], fun _ ↦ by simp⟩
 
 end CircleCell
@@ -260,7 +261,7 @@ theorem differential_circleMappingTorus_neg_one_apply_one (x : Fin 2 → R × R)
 variable (R) in
 /-- The chains of the model of total degree `k`, a submodule of `Fin 2 → R × R`. -/
 abbrev circleMappingTorusChains (k : ℤ) : Submodule R (Fin 2 → R × R) :=
-  (circleMappingTorus R u).totalDegree (fun _ ↦ circleCellGrading R R R) k
+  (circleMappingTorus R u).totalDegree (fun _ ↦ sphereCellGrading R R R 1) k
 
 /-- A chain of the model has total degree `k` exactly when its vertex and edge coefficients on
 `C₀`, in chain degrees `0` and `1`, vanish unless `k = 0` and `k = 1`, and those on `C₁`, shifted
@@ -269,7 +270,7 @@ theorem mem_totalDegree_circleMappingTorus_iff {k : ℤ} {x : Fin 2 → R × R} 
     x ∈ circleMappingTorusChains R u k ↔
       (k ≠ 0 → (x 0).1 = 0) ∧ (k ≠ 1 → (x 0).2 = 0) ∧ (k ≠ 1 → (x 1).1 = 0) ∧
         (k ≠ 2 → (x 1).2 = 0) := by
-  simp only [mem_totalDegree_iff, Fin.forall_fin_two, mem_circleCellGrading_iff,
+  simp only [mem_totalDegree_iff, Fin.forall_fin_two, mem_sphereCellGrading_iff,
     circleMappingTorus_rank, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one, sub_zero]
   constructor
   · rintro ⟨⟨h₁, h₂⟩, h₃, h₄⟩
@@ -293,11 +294,11 @@ total degree `1` (the edge of `C₀` and the vertex of `C₁`) and `R` in total 
 of `C₀`). Its term of degree `k` is `ModuleCat.of R (circleMappingTorusChains R u k)` by
 definition (`TauCeti.BottChainData.chainComplex_X`). -/
 @[expose] noncomputable def circleMappingTorusComplex : ChainComplex (ModuleCat R) ℤ :=
-  (circleMappingTorus R u).chainComplex (S := fun _ ↦ circleCellGrading R R R)
+  (circleMappingTorus R u).chainComplex (S := fun _ ↦ sphereCellGrading R R R 1)
     (fun C _ _ hx ↦ by
       fin_cases C
       · simp
-      · simpa using circleCellBoundary_mem_circleCellGrading u hx)
+      · simpa using circleCellBoundary_mem_sphereCellGrading u hx)
     (fun _ _ _ _ _ ↦ by simp)
 
 /-- The differential of the Bott complex of the model is the Bott differential. -/
