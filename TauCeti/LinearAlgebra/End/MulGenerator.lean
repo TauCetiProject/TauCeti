@@ -64,7 +64,7 @@ theorem smul_mem_of_mem_invtSubmodule_lsmul (hz : Algebra.adjoin k {z} = ⊤) {W
 variable (V) in
 /-- If `z` generates `F` as a `k`-algebra, the `k`-subspaces of an `F`-vector space `V` that are
 invariant under multiplication by `z` are the `F`-subspaces of `V`. -/
-@[expose] def invtSubmoduleLsmulOrderIso (hz : Algebra.adjoin k {z} = ⊤) :
+def invtSubmoduleLsmulOrderIso (hz : Algebra.adjoin k {z} = ⊤) :
     (Algebra.lsmul k k V z).invtSubmodule ≃o Submodule F V where
   toFun W :=
     { toAddSubmonoid := (W : Submodule k V).toAddSubmonoid
@@ -86,14 +86,14 @@ theorem mem_invtSubmoduleLsmulOrderIso (hz : Algebra.adjoin k {z} = ⊤)
 theorem restrictScalars_invtSubmoduleLsmulOrderIso (hz : Algebra.adjoin k {z} = ⊤)
     (W : (Algebra.lsmul k k V z).invtSubmodule) :
     (invtSubmoduleLsmulOrderIso V hz W).restrictScalars k = W :=
-  rfl
+  (rfl)
 
 /-- The invariant subspace attached to an `F`-subspace `U` is `U` viewed as a `k`-subspace. -/
 @[simp]
 theorem coe_invtSubmoduleLsmulOrderIso_symm_apply (hz : Algebra.adjoin k {z} = ⊤)
     (U : Submodule F V) :
     ((invtSubmoduleLsmulOrderIso V hz).symm U : Submodule k V) = U.restrictScalars k :=
-  rfl
+  (rfl)
 
 end Module.End
 
@@ -171,8 +171,8 @@ theorem charpoly_lsmul_eq_minpoly_pow [FiniteDimensional k F] [Module.Finite k V
     rw [← IntermediateField.adjoin.finrank hz_int,
       IntermediateField.adjoin_eq_top_of_algebra k {z} hz, IntermediateField.finrank_top']
   have h_dim : finrank k F * j = finrank k F * finrank F V := by
-    rw [Module.finrank_mul_finrank k F V, mul_comm, ← h_deg, ← natDegree_pow, ← hj,
+    rw [Module.finrank_mul_finrank k F V, ← h_deg, mul_comm, ← natDegree_pow, ← hj,
       LinearMap.charpoly_natDegree]
-  rw [hj, Nat.eq_of_mul_eq_mul_left (finrank_pos (R := k) (M := F)) h_dim]
+  rw [hj, Nat.eq_of_mul_eq_mul_left finrank_pos h_dim]
 
 end Module.End
