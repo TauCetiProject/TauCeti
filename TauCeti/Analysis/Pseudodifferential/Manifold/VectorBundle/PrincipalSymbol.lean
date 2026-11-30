@@ -514,11 +514,11 @@ private theorem coord_sectionClassicalPrincipalSymbol
   simp
 
 /-- **Reading the principal symbol through one matrix entry.** For a linear functional `ℓ` on
-`F_x` and a vector `w ∈ E_x`, there is one matrix entry of the operators, in the preferred
-trivializations at `x` with cutoffs equal to `1` at `x`, whose principal symbol at `ξ` is
-`ℓ (σ_r(R)(x, ξ) w)` for every order `r`, every classical pseudodifferential operator `R` of
-order `r` and every covector `ξ ∈ T*ₓM`. Its input vector is the coordinate vector of `w` and its
-output functional is `ℓ` read through the trivialization of `F`. -/
+`F_x` and a vector `w ∈ E_x`, there are cutoffs `ψ`, `χ`, a vector `v` and a functional `ℓ'`
+such that the matrix entry of each operator `R` in the preferred trivializations at `x` with these
+data has principal symbol `ℓ (σ_r(R)(x, ξ) w)` at `ξ`, for every order `r`, every classical
+pseudodifferential operator `R` of order `r` and every covector `ξ ∈ T*ₓM`. The point is that the
+entry data do not depend on `r`, `R` or `ξ`. -/
 theorem exists_sectionEntry_classicalPrincipalSymbol_eq (x : M) (ℓ : F x →ₗ[ℂ] ℂ) (w : E x) :
     ∃ (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ (trivializationAt V E x).baseSet)
       (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ (trivializationAt W F x).baseSet)
