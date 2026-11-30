@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 public import TauCeti.Data.Int.Interval
+public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 
 /-!
 # The index filtration of the Bott complex
@@ -87,7 +87,7 @@ noncomputable abbrev indexSpectralSequence :=
 negative-normal rank is `q + 1`. -/
 theorem natCast_rank_mem_indexBand_iff (C : ι) (q : ℤ) :
     (B.rank C : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ) ↔ (B.rank C : ℤ) = q + 1 :=
-  natCast_mem_Ioc_intCast_iff
+  natCast_mem_Ioc_intCast_iff _ _
 
 /-- Two components in the same band `Ioc q (q + 1)` of the index filtration have the same
 negative-normal rank. -/

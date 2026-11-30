@@ -35,6 +35,15 @@ limiting equations
 how the solutions of the flat limiting equations, among them the pulled-back plane vortices,
 arise from sequences of Seiberg–Witten solutions with `r → ∞`.
 
+When the blown-up fields are smooth and bounded in every order, one subsequence converges in every
+order, and the limit is smooth
+(`TauCeti.SeibergWitten.exists_strictMono_contDiff_tendstoLocallyUniformly_radialGauge_rescale`).
+This rests on the compactness modulo gauge in every order, a diagonal extraction from the
+compactness in each finite order
+(`exists_strictMono_contDiff_tendstoLocallyUniformly_iteratedFDeriv_radialGauge_mul`, in the
+namespace `TauCeti.SeibergWitten`). Smoothness of the limit is what
+the classification of flat limits through their holomorphic gauge requires.
+
 The identification of the limit rests on the gauge invariance of the flat limiting equations and
 their passage to limits of `1`-jets, proved in `TauCeti.Analysis.PDE.SeibergWitten.Rescaling`: a
 limit of gauge transforms of blown-up solutions, converging with first derivatives at a point,
@@ -54,6 +63,8 @@ treated here.
 
 * `TauCeti.SeibergWitten.exists_strictMono_tendstoLocallyUniformly_radialGauge_rescale`: Taubes's
   compactness modulo gauge for blown-up large-parameter solutions.
+* `TauCeti.SeibergWitten.exists_strictMono_contDiff_tendstoLocallyUniformly_radialGauge_rescale`:
+  the same in every order, with a smooth limit.
 
 ## References
 
@@ -217,6 +228,77 @@ theorem exists_strictMono_tendstoLocallyUniformly_radialGauge_rescale (e : ν �
     ((tendstoContDiffAt_iff_tendstoLocallyUniformlyOn isOpen_univ fun m hm ↦
       (hα'.continuous_iteratedFDeriv (by exact_mod_cast hl₁ m hm)).continuousOn).2
       (fun m hm ↦ tendstoLocallyUniformlyOn_univ.2 (hconvα m (hl₁ m hm))) y (mem_univ y))
+    ((hη y).comp hφ.tendsto_atTop) (hφ.tendsto_atTop.eventually (hD y))
+    (hφ.tendsto_atTop.eventually (hF y))
+
+/-- **Smooth compactness modulo gauge for blown-up large-parameter solutions.** Let
+`(b n, ∑ⱼ αₙⱼ wⱼ)` be smooth fields on `V` with `h n ^ 2 * r n = 1 / 2`, blown up by `h n` about
+`x n`: `Bₙ z = h n • b n (x n + h n • z)`, `Aₙⱼ z = αₙⱼ (x n + h n • z)`. Suppose that
+
+* at each point `y`, for all large `n`, the fields solve the large-parameter equations
+  `∑ₖ ∑ⱼ (∇_{b n} αₙⱼ)(eₖ) c(eₖ) wⱼ = 0`, `F + ⋆F = (r n / 4) ω - q(√(r n) ∑ⱼ αₙⱼ wⱼ) - η n` at
+  `x n + h n • y`, with blown-up forcing `h n ^ 2 • η n (x n + h n • y) → 0`;
+* for every order `m` and on every ball about the origin, the derivatives of order `m` of the
+  blown-up curvatures `dBₙ` and the iterated covariant derivatives `∇ᵐ_{Bₙ} Aₙⱼ` are bounded
+  uniformly in `n` and `j`.
+
+Then along one subsequence the blown-up fields in radial gauge centred at the origin converge on
+all of `V` in every order: the radial connections `K (dBₙ)` and the transformed sections
+`(uₙ Aₙⱼ)ⱼ`, `uₙ = exp (i K Bₙ)`, with their derivatives of every order, locally uniformly. The
+limit `(b', α')` is smooth and solves the unforced flat limiting equations
+`∑ₖ ∑ⱼ (∇_{b'} α'ⱼ)(eₖ) c(eₖ) wⱼ = 0`, `F + ⋆F = ω / 8 - q(∑ⱼ α'ⱼ wⱼ) / 2` everywhere. -/
+theorem exists_strictMono_contDiff_tendstoLocallyUniformly_radialGauge_rescale (e : ν → V)
+    (w : κ → positiveHalfSpinors o ρ) (ω : ⋀[ℝ]^2 V) {h r : ℕ → ℝ} {x : ℕ → V}
+    {b : ℕ → V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : ℕ → κ → V → ℂ} {η : ℕ → V → ⋀[ℝ]^2 V}
+    (hr : ∀ n, h n ^ 2 * r n = 1 / 2)
+    (hb : ∀ n, ContDiff ℝ (⊤ : ℕ∞) (b n)) (hα : ∀ n j, ContDiff ℝ (⊤ : ℕ∞) (α n j))
+    (hD : ∀ y, ∀ᶠ n in atTop, ∑ i, ∑ j,
+      covariantDeriv (b n) (α n j) (x n + h n • y) (e i) • ρ (ι Q (e i)) (w j : W) = 0)
+    (hF : ∀ y, ∀ᶠ n in atTop,
+      (alternatingFormEquiv V 2).symm (-extDeriv (b n) (x n + h n • y)) +
+          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv (b n) (x n + h n • y))) =
+        (r n / 4) • ω - (quadraticTwoForm o ρ hkl
+          (((√(r n) : ℝ) : ℂ) • ∑ j, α n j (x n + h n • y) • w j) : ⋀[ℝ]^2 V) -
+          η n (x n + h n • y))
+    (hη : ∀ y, Tendsto (fun n ↦ h n ^ 2 • η n (x n + h n • y)) atTop (𝓝 0))
+    (hFb : ∀ m R, ∃ A, ∀ n, ∀ z ∈ ball (0 : V) R,
+      ‖iteratedFDeriv ℝ m (extDeriv fun z ↦ h n • b n (x n + h n • z)) z‖ ≤ A)
+    (hcov : ∀ m R, ∃ C, ∀ n j, ∀ z ∈ ball (0 : V) R,
+      ‖iteratedCovariantDeriv (fun z ↦ h n • b n (x n + h n • z))
+        (fun z ↦ α n j (x n + h n • z)) m z‖ ≤ C) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ (b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (α' : V → κ → ℂ),
+      ContDiff ℝ (⊤ : ℕ∞) b' ∧ ContDiff ℝ (⊤ : ℕ∞) α' ∧
+      (∀ m, TendstoLocallyUniformly (fun n ↦ iteratedFDeriv ℝ m
+        (radialConnection 0 fun z ↦ h (φ n) • b (φ n) (x (φ n) + h (φ n) • z)))
+          (iteratedFDeriv ℝ m b') atTop) ∧
+      (∀ m, TendstoLocallyUniformly (fun n ↦ iteratedFDeriv ℝ m
+        (fun z j ↦ radialGauge 0 (fun z ↦ h (φ n) • b (φ n) (x (φ n) + h (φ n) • z)) z *
+          α (φ n) j (x (φ n) + h (φ n) • z)))
+          (iteratedFDeriv ℝ m α') atTop) ∧
+      ∀ y, ∑ i, ∑ j, covariantDeriv b' (fun z ↦ α' z j) y (e i) • ρ (ι Q (e i)) (w j : W) = 0 ∧
+        (alternatingFormEquiv V 2).symm (-extDeriv b' y) +
+            o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b' y)) =
+          (8⁻¹ : ℝ) • ω -
+            (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (∑ j, α' y j • w j) : ⋀[ℝ]^2 V) := by
+  -- The blown-up fields are smooth.
+  have hdil (n : ℕ) : ContDiff ℝ (⊤ : ℕ∞) fun z : V ↦ x n + h n • z :=
+    contDiff_const.add (contDiff_const.smul contDiff_id)
+  obtain ⟨φ, hφ, b', α', hb'', hα'', hconv, hconvα⟩ :=
+    exists_strictMono_contDiff_tendstoLocallyUniformly_iteratedFDeriv_radialGauge_mul (0 : V)
+      (fun n ↦ ((hb n).comp (hdil n)).const_smul (h n)) (fun n j ↦ (hα n j).comp (hdil n)) hFb
+      hcov
+  refine ⟨φ, hφ, b', α', hb'', hα'', hconv, hconvα, fun y ↦ ?_⟩
+  -- The fields in radial gauge converge in `C¹` at `y`, so the limit solves the flat equations.
+  refine flat_of_tendstoContDiffAt_radialGauge_rescale hkl e w ω (fun n ↦ hr (φ n))
+    (fun n ↦ by exact_mod_cast contDiff_infty.1 (hb (φ n)) 2)
+    (fun n j ↦ by exact_mod_cast contDiff_infty.1 (hα (φ n) j) 1)
+    ((hα''.differentiable (by simp)) y)
+    ((tendstoContDiffAt_iff_tendstoLocallyUniformlyOn isOpen_univ fun m _ ↦
+      (hb''.continuous_iteratedFDeriv (by simp)).continuousOn).2
+      (fun m _ ↦ tendstoLocallyUniformlyOn_univ.2 (hconv m)) y (mem_univ y))
+    ((tendstoContDiffAt_iff_tendstoLocallyUniformlyOn isOpen_univ fun m _ ↦
+      (hα''.continuous_iteratedFDeriv (by simp)).continuousOn).2
+      (fun m _ ↦ tendstoLocallyUniformlyOn_univ.2 (hconvα m)) y (mem_univ y))
     ((hη y).comp hφ.tendsto_atTop) (hφ.tendsto_atTop.eventually (hD y))
     (hφ.tendsto_atTop.eventually (hF y))
 

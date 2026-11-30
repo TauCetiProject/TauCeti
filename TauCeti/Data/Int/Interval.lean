@@ -28,7 +28,7 @@ and at most `3 Y` of them once `Y ≥ 1`. This is the one-coefficient count behi
 polynomials with real coefficient bounds.
 
 The only integer in the half-open interval `(q - 1, q]` of an ordered ring is `q`
-(`TauCeti.intCast_mem_Ioc_sub_one_iff`), so the only natural number in `(q, q + 1]` is `q + 1`
+(`TauCeti.intCast_mem_Ioc_sub_one_iff`), the only natural number in `(q, q + 1]` is `q + 1`
 (`TauCeti.natCast_mem_Ioc_intCast_iff`), and the cut values `q ↦ q - c` are monotone
 (`TauCeti.monotone_intCast_sub`).
 -/
@@ -83,11 +83,10 @@ theorem intCast_mem_Ioc_sub_one_iff {K : Type*} [Ring K] [LinearOrder K] [IsStri
   rw [Set.mem_Ioc, ← Int.cast_one, ← Int.cast_sub, Int.cast_lt, Int.cast_le]
   omega
 
-/-- **The only natural number in `(q, q + 1]` is `q + 1`**, for an integer `q`, in any strictly
-ordered ring. -/
+/-- **The only natural number in `(q, q + 1]` is `q + 1`**, in any strictly ordered ring. -/
 theorem natCast_mem_Ioc_intCast_iff {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
-    {m : ℕ} {q : ℤ} : (m : K) ∈ Set.Ioc (q : K) ((q + 1 : ℤ) : K) ↔ (m : ℤ) = q + 1 := by
-  rw [← Int.cast_natCast, Set.mem_Ioc, Int.cast_lt, Int.cast_le]
+    (m : ℕ) (q : ℤ) : (m : K) ∈ Set.Ioc (q : K) ((q + 1 : ℤ) : K) ↔ (m : ℤ) = q + 1 := by
+  rw [Set.mem_Ioc, ← Int.cast_natCast, Int.cast_lt, Int.cast_le]
   omega
 
 /-- The map `q ↦ q - c` from the integers to an ordered ring is monotone. -/
