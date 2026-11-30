@@ -55,18 +55,6 @@ private noncomputable def tensorSwapInv (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w}
             (tmul_balance (G := G) (F := F) f.unop x y).symm
         _ = _ := (LinearMap.flip_apply _ _ _).symm
 
-private lemma tensorSwapHom_tmul (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) (X : C)
-    (x : G.obj.obj (op (op X))) (y : F.obj.obj (op X)) :
-    tensorSwapHom G F (tmul X x y) = tmul (op X) y x :=
-  (tensorDesc_tmul (G := G) (F := F) _ _ X x y).trans
-    (LinearMap.flip_apply (tmulLinear (G := (opOpEquiv C).functor.obj F) (F := G) (op X)) y x)
-
-private lemma tensorSwapInv_tmul (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) (X : Cᵒᵖ)
-    (y : ((opOpEquiv C).functor.obj F).obj.obj (op (op X))) (x : G.obj.obj (op X)) :
-    tensorSwapInv G F (tmul X y x) = tmul X.unop x y :=
-  (tensorDesc_tmul (G := (opOpEquiv C).functor.obj F) (F := G) _ _ X y x).trans
-    (LinearMap.flip_apply (tmulLinear (G := G) (F := F) X.unop) x y)
-
 /-- Swap the factors of the tensor product over `C`, reindexing the left module `F` along
 `unopUnop` so that it serves as the right module over `Cᵒᵖ`. -/
 noncomputable def tensorObjSwapIso (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
@@ -77,28 +65,41 @@ noncomputable def tensorObjSwapIso (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
     apply tensorObj_hom_ext
     intro X x y
     rw [AddCommGrpCat.comp_apply, AddCommGrpCat.id_apply]
-    exact (congrArg (tensorSwapInv G F) (tensorSwapHom_tmul G F X x y)).trans
-      (tensorSwapInv_tmul G F (op X) y x)
+    calc
+      _ = tensorSwapInv G F (tmul (op X) y x) :=
+        congrArg (tensorSwapInv G F) <|
+          (tensorDesc_tmul (G := G) (F := F) _ _ X x y).trans
+            (LinearMap.flip_apply
+              (tmulLinear (G := (opOpEquiv C).functor.obj F) (F := G) (op X)) y x)
+      _ = _ := (tensorDesc_tmul (G := (opOpEquiv C).functor.obj F) (F := G) _ _ (op X) y x).trans
+        (LinearMap.flip_apply (tmulLinear (G := G) (F := F) X) x y)
   inv_hom_id := by
     apply tensorObj_hom_ext
     intro X y x
     rw [AddCommGrpCat.comp_apply, AddCommGrpCat.id_apply]
-    exact (congrArg (tensorSwapHom G F) (tensorSwapInv_tmul G F X y x)).trans
-      (tensorSwapHom_tmul G F X.unop x y)
+    calc
+      _ = tensorSwapHom G F (tmul X.unop x y) :=
+        congrArg (tensorSwapHom G F) <|
+          (tensorDesc_tmul (G := (opOpEquiv C).functor.obj F) (F := G) _ _ X y x).trans
+            (LinearMap.flip_apply (tmulLinear (G := G) (F := F) X.unop) x y)
+      _ = _ := (tensorDesc_tmul (G := G) (F := F) _ _ X.unop x y).trans
+        (LinearMap.flip_apply (tmulLinear (G := (opOpEquiv C).functor.obj F) (F := G) X) y x)
 
 /-- The tensor swap exchanges the entries of a pure tensor at `X`. -/
 @[simp]
 lemma tensorObjSwapIso_hom_tmul (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) (X : C)
     (x : G.obj.obj (op (op X))) (y : F.obj.obj (op X)) :
     (tensorObjSwapIso G F).hom (tmul X x y) = tmul (op X) y x :=
-  tensorSwapHom_tmul G F X x y
+  (tensorDesc_tmul (G := G) (F := F) _ _ X x y).trans
+    (LinearMap.flip_apply (tmulLinear (G := (opOpEquiv C).functor.obj F) (F := G) (op X)) y x)
 
 /-- The inverse tensor swap exchanges the entries of a pure tensor at `X`. -/
 @[simp]
 lemma tensorObjSwapIso_inv_tmul (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) (X : Cᵒᵖ)
     (y : ((opOpEquiv C).functor.obj F).obj.obj (op (op X))) (x : G.obj.obj (op X)) :
     (tensorObjSwapIso G F).inv (tmul X y x) = tmul X.unop x y :=
-  tensorSwapInv_tmul G F X y x
+  (tensorDesc_tmul (G := (opOpEquiv C).functor.obj F) (F := G) _ _ X y x).trans
+    (LinearMap.flip_apply (tmulLinear (G := G) (F := F) X.unop) x y)
 
 /-- Swapping the factors is natural in the right and left module. -/
 noncomputable def tensorSwapIso :
@@ -107,20 +108,19 @@ noncomputable def tensorSwapIso :
   · intro F F' f
     apply tensorObj_hom_ext
     intro X x y
-    simp only [Functor.flip_obj_map, Functor.comp_map, AddCommGrpCat.comp_apply,
-      tensor_obj_map_tmul]
-    rw [tensorObjSwapIso_hom_tmul, tensorObjSwapIso_hom_tmul,
-      ← opOpEquiv_map_hom_app_apply f (op X) y]
-    exact (tensor_map_app_tmul ((opOpEquiv C).functor.map f) G (op X) y x).symm
+    simp only [Functor.flip_obj_obj, Functor.comp_obj, Functor.flip_obj_map, Functor.comp_map,
+      AddCommGrpCat.comp_apply, tensor_obj_map_tmul, tensorObjSwapIso_hom_tmul]
+    rw [← opOpEquiv_map_hom_app_apply f (op X) y,
+      tensor_map_app_tmul ((opOpEquiv C).functor.map f) G (op X) y x]
   · intro G G' g
     apply NatTrans.ext
     funext F
     apply tensorObj_hom_ext
     intro X x y
     simp only [NatTrans.comp_app, NatIso.ofComponents_hom_app, Functor.flip_map_app,
-      Functor.comp_obj, AddCommGrpCat.comp_apply, tensor_map_app_tmul]
-    rw [tensorObjSwapIso_hom_tmul, tensorObjSwapIso_hom_tmul]
-    exact (tensor_obj_map_tmul ((opOpEquiv C).functor.obj F) g (op X) y x).symm
+      Functor.flip_obj_obj, Functor.comp_obj, AddCommGrpCat.comp_apply, tensor_map_app_tmul,
+      tensorObjSwapIso_hom_tmul]
+    rw [tensor_obj_map_tmul ((opOpEquiv C).functor.obj F) g (op X) y x]
 
 /-- The component of the bifunctor comparison is the tensor swap at the given modules. -/
 @[simp]
