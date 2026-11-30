@@ -10,11 +10,17 @@ public import TauCeti.Analysis.PDE.Regularity.Boundary.GradientLp
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
+import TauCeti.Analysis.InnerProductSpace.GraphPatch
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
+import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 import TauCeti.Analysis.Sobolev.W1p.Localization
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Average
 
 /-!
 # The `W^{1,p}` estimate up to a differentiable graph
@@ -53,8 +59,19 @@ and `u ∈ H¹(Ω)` solves the equation in `Ω` and vanishes on `∂Ω ∩ B(x�
 `  C (‖G‖_{Lᵖ(Ω ∩ B(x₀, ρ))} + |B(x₀, ρ)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(x₀, ρ))})`,
 
 with `C`, `θ` and the tolerance `δ` depending only on `n`, `p`, `λ, Λ` and `K`. Nothing is assumed
-about `Ω` or `a` away from `B(x₀, ρ)`. This is the estimate at a boundary point that a covering of
-`∂Ω` assembles into a global `W^{1,p}` estimate on a domain with `C¹` boundary.
+about `Ω` or `a` away from `B(x₀, ρ)`.
+
+A covering of `closure Ω` by such balls assembles these local estimates into the global estimate
+on a bounded domain with `C¹` boundary
+(`TauCeti.PDE.exists_eLpNorm_gradient_le_of_continuousWithinAt_of_contDiff_graph`): if near each
+frontier point `Ω` is the region above the graph of a `C¹` function with bounded derivative, and
+`a` is uniformly elliptic on `closure Ω` and continuous within `Ω` at its points, then every
+`u ∈ H¹₀(Ω)` solving the equation, with `u`, `∇u` and `G` in `Lᵖ(Ω)`, satisfies
+
+`‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`,
+
+with `C` depending on `Ω`, `p` and `a`. This is the global `W^{1,p}` estimate of the Dirichlet
+problem for `2 < p < ∞` on a `C¹` domain with coefficients continuous up to the boundary.
 
 ## The argument
 
@@ -80,6 +97,16 @@ equation in `U'`, and it vanishes on the flat boundary portion: for a cutoff `ψ
 local estimate near a flat boundary portion
 `TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le` then applies to `v`
 on the ball of radius `R`, and the norms are carried back by the shear.
+
+For the global estimate, around each point `x` of `closure Ω` the coefficient `a` is within the
+tolerance `δ` of the elliptic matrix `a(x)` on `Ω ∩ B(x, ρ)` for small `ρ`. At a frontier point the
+local estimate near a curved boundary portion applies, with `Dγ` within `δ` of `Dγ(x)`; at an
+interior point the interior estimate for coefficients of small mean oscillation
+(`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le`) applies to the
+restriction of `u` to a ball, with `a` replaced by `a(x)` outside it. Finitely many of these balls
+cover the compact set `closure Ω`, and the `Lᵖ` norm on `Ω` is at most the sum of those on the
+pieces. This bounds `‖∇u‖_{Lᵖ(Ω)}` by `C (‖G‖_{Lᵖ(Ω)} + ‖∇u‖_{L²(Ω)})`, and the energy estimate
+`λ ‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} ≤ |Ω|^(1/2 - 1/p) ‖G‖_{Lᵖ(Ω)}` removes the last term.
 
 ## References
 
@@ -851,6 +878,393 @@ theorem exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le_of_grap
   simp [c₄, ENNReal.ofReal_add, ENNReal.ofReal_coe_nnreal]
 
 end Local
+
+/-! ### The global estimate on a bounded domain with `C¹` boundary -/
+
+section Global
+
+open Metric InnerProductSpace
+open scoped Distributions Gradient Topology
+
+/-- On an open `B ⊆ Ω`, the restriction of a weak solution `u ∈ H¹(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G`
+in `Ω` solves `-∂ᵢ(a'ⁱʲ ∂ⱼu) = -div G` weakly in `B` for every coefficient `a'` equal to `a` on
+`B`, provided `a` is bounded on `B` and `G ∈ L²(B)`. -/
+private theorem forall_energyFormH1_restrictL_eq_of_eqOn {Ω B : Opens E} (hBΩ : B ≤ Ω)
+    {a a' : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (haa' : EqOn a' a B) {M : ℝ} (hM : 0 ≤ M)
+    (ha : AEStronglyMeasurable a (volume.restrict B))
+    (hbd : ∀ x ∈ (B : Set E), ‖matrixBilinearForm (a x)‖ ≤ M) {u : W1p volume Ω 2} {G : E → E}
+    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+      ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ)
+    (hG : MemLp G 2 (volume.restrict B)) (φ : 𝓓(B, ℝ)) :
+    energyFormH1 a' 0 0 (W1p.restrictL hBΩ u) (W1p.ofTestFunctionₗ volume B 2 φ) =
+      ∫ x in B, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ := by
+  have ha'a : a' =ᵐ[volume.restrict (B : Set E)] a := by
+    filter_upwards [ae_restrict_mem B.isOpen.measurableSet] with x hx
+    exact haa' hx
+  rw [energyFormH1_congr_ae ha'a .rfl .rfl,
+    forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hBΩ
+      (memLp_energyIntegrand_zero_zero_of_norm_le hM ha hbd) (f := 0) (fun φ => by simp [hu φ])
+      hG MemLp.zero ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
+  simp only [Pi.zero_apply, zero_mul, integral_zero, inner_neg_left, integral_neg, neg_neg,
+    zero_sub]
+  refine integral_congr_ae ?_
+  filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) (Omega := B) 2 φ] with x hx
+  rw [W1p.gradient_ofTestFunctionₗ, hx]
+
+/-- **The local `W^{1,p}` estimate at an interior point, near an elliptic matrix.** Let
+`2 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ`
+and `Λ`, with the following property. Let `B(x₀, ρ) ⊆ Ω`, let `A` be a constant matrix, uniformly
+elliptic with constants `λ, Λ`, and let `a` be measurable on `B(x₀, ρ)` with bilinear form within
+`δ` of that of `A` there. If `u ∈ H¹(Ω)` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, and `u`, `∇u`
+and `G` lie in `Lᵖ(B(x₀, ρ))`, then
+
+`‖∇u‖_{Lᵖ(B(x₀, ρ/2))} ≤ C (‖G‖_{Lᵖ(B(x₀, ρ))} + |B(x₀, ρ)|^(1/p - 1/2) ‖∇u‖_{L²(B(x₀, ρ))})`.
+
+The coefficient equal to `a` on the ball and to `A` elsewhere is within `δ` of `A` everywhere, so
+the interior estimate for coefficients of small mean oscillation applies to the restriction of `u`
+to the ball. -/
+private theorem exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_norm_sub_le {p : ℝ≥0∞} (hp : 2 < p)
+    (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {Ω : Opens E} {x₀ : E} {ρ : ℝ} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
+        0 < ρ → ball x₀ ρ ⊆ Ω → AEStronglyMeasurable a (volume.restrict (ball x₀ ρ)) →
+        UniformlyEllipticOn univ (fun _ : E => A) lam Lam →
+        (∀ x ∈ ball x₀ ρ, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ) →
+        ∀ (u : W1p volume Ω 2) (G : E → E),
+          (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+            ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+          MemLp (W1p.value u) p (volume.restrict (ball x₀ ρ)) →
+          MemLp (W1p.gradient u) p (volume.restrict (ball x₀ ρ)) →
+          MemLp G p (volume.restrict (ball x₀ ρ)) →
+          eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ (ρ / 2))) ≤
+            C * (eLpNorm G p (volume.restrict (ball x₀ ρ)) +
+              volume (ball x₀ ρ) ^ (p.toReal⁻¹ - 2⁻¹) *
+                eLpNorm (W1p.gradient u) 2 (volume.restrict (ball x₀ ρ))) := by
+  obtain ⟨C, δ, hδ, h⟩ :=
+    exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_setAverage_le (n := n) hp hp_top lam (Lam + 1)
+  have hm : 0 ≤ min δ 1 := (lt_min hδ one_pos).le
+  refine ⟨C, min δ 1, lt_min hδ one_pos, ?_⟩
+  intro Ω x₀ ρ a A hρ hball ham hA haA u G hu hvp hgp hGp
+  classical
+  let B : Opens E := ⟨ball x₀ ρ, isOpen_ball⟩
+  have hBΩ : B ≤ Ω := hball
+  have : IsFiniteMeasure (volume.restrict (ball x₀ ρ)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  -- The coefficient equal to `a` on the ball and to `A` elsewhere is within `min δ 1` of `A`.
+  set a' := (ball x₀ ρ).piecewise a (fun _ => A) with ha'def
+  have ha'A (y : E) : ‖matrixBilinearForm (a' y) - matrixBilinearForm A‖ ≤ min δ 1 := by
+    by_cases hy : y ∈ ball x₀ ρ
+    · rw [ha'def, piecewise_eq_of_mem _ _ _ hy]
+      exact haA y hy
+    · rw [ha'def, piecewise_eq_of_notMem _ _ _ hy]
+      refine ContinuousLinearMap.opNorm_le_bound₂ _ hm fun η ξ => ?_
+      simp only [FunLike.coe_sub, Pi.sub_apply, sub_self, zero_apply, norm_zero]
+      positivity
+  have ha'm : AEStronglyMeasurable a' volume :=
+    ham.piecewise measurableSet_ball.nullMeasurableSet aestronglyMeasurable_const
+  -- The restriction of `u` to the ball solves the equation with `a'`.
+  have hbd (x : E) (hx : x ∈ (B : Set E)) : ‖matrixBilinearForm (a x)‖ ≤ Lam + 1 :=
+    hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((haA x hx).trans (min_le_right _ _))
+  have hu' := forall_energyFormH1_restrictL_eq_of_eqOn hBΩ
+    (fun x hx => piecewise_eq_of_mem _ _ _ hx : EqOn a' a (B : Set E))
+    (by linarith [hA.upper_nonneg] : (0 : ℝ) ≤ Lam + 1) ham hbd hu (hGp.mono_exponent hp.le)
+  have hosc (c : E) (r : ℝ) (_ : 0 < r) (_ : r ≤ 4 * ρ) :
+      ∃ A' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+        UniformlyEllipticOn (ball c r) (fun _ => A') lam (Lam + 1) ∧
+          ⨍ x in ball c r, ‖matrixBilinearForm (a' x) - matrixBilinearForm A'‖ ≤ δ :=
+    ⟨A, (hA.mono_set (subset_univ _)).mono_constants hA.pos le_rfl (by linarith),
+      (Real.le_norm_self _).trans ((norm_setAverage_le_of_norm_le_const hm fun x _ => by
+        rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+        exact ha'A x).trans (min_le_left _ _))⟩
+  have hmain := h ha'm
+    (fun x => hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((ha'A x).trans (min_le_right _ _)))
+    hosc (Ω := B) (x₀ := x₀) hρ le_rfl subset_rfl (W1p.restrictL hBΩ u) G hu'
+    (hvp.ae_eq (W1p.value_restrictL_ae hBΩ u).symm)
+    (hgp.ae_eq (W1p.gradient_restrictL_ae hBΩ u).symm) hGp
+  -- On the ball the gradient of the restriction is that of `u`.
+  have hg' : W1p.gradient (W1p.restrictL hBΩ u) =ᵐ[volume.restrict (ball x₀ ρ)] W1p.gradient u :=
+    W1p.gradient_restrictL_ae hBΩ u
+  rwa [eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset
+    (ball_subset_ball (by linarith)) hg'), eLpNorm_congr_ae hg'] at hmain
+
+/-- A bound `X ≤ C₀ (g' + W w')` with a finite factor `W`, and `g' ≤ g`, `w' ≤ w`, give
+`X ≤ C (g + w)` with the single constant `C = C₀ max 1 W`. -/
+private theorem le_coe_mul_add_of_le {X g g' w w' W : ℝ≥0∞} {C₀ : ℝ≥0} (hW : W ≠ ⊤)
+    (hX : X ≤ C₀ * (g' + W * w')) (hg : g' ≤ g) (hw : w' ≤ w) :
+    X ≤ ((C₀ * (max 1 W).toNNReal : ℝ≥0) : ℝ≥0∞) * (g + w) := by
+  have hM : ((max 1 W).toNNReal : ℝ≥0∞) = max 1 W :=
+    ENNReal.coe_toNNReal (max_ne_top ENNReal.one_ne_top hW)
+  rw [ENNReal.coe_mul, hM]
+  calc X ≤ C₀ * (g' + W * w') := hX
+    _ ≤ C₀ * (max 1 W * g + max 1 W * w) := by
+        gcongr
+        · exact hg.trans (le_mul_of_one_le_left' (le_max_left _ _))
+        · exact le_max_right _ _
+    _ = C₀ * max 1 W * (g + w) := by ring
+
+/-- A coefficient continuous within `Ω` at `x` stays within `δ` of its value at `x` on the part of
+`Ω` in a small ball about `x`. -/
+private theorem exists_ball_norm_matrixBilinearForm_sub_lt {Ω : Set E}
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {x : E}
+    (hcont : ContinuousWithinAt a Ω x) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ ε > 0, ∀ y ∈ ball x ε, y ∈ Ω →
+      ‖matrixBilinearForm (a y) - matrixBilinearForm (a x)‖ < δ := by
+  -- The codomain is given explicitly, so that the norm is the operator norm of the forms.
+  have hc : Continuous fun M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ => ‖matrixBilinearForm M‖ :=
+    @Continuous.norm _ (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ)
+      _ _ _ continuous_matrixBilinearForm
+  have h1 : ContinuousWithinAt (fun y => ‖matrixBilinearForm (a y - a x)‖) Ω x :=
+    hc.continuousAt.comp_continuousWithinAt (hcont.sub continuousWithinAt_const)
+  have hev : ∀ᶠ y in 𝓝[Ω] x, ‖matrixBilinearForm (a y - a x)‖ < δ :=
+    h1.tendsto.eventually_lt_const
+      (by rwa [sub_self, matrixBilinearForm_zero, ContinuousLinearMap.opNorm_zero])
+  simp only [matrixBilinearForm_sub] at hev
+  obtain ⟨ε, hε, h⟩ := Metric.eventually_nhds_iff_ball.1 (eventually_nhdsWithin_iff.1 hev)
+  exact ⟨ε, hε, fun y hy hyΩ => h y hy hyΩ⟩
+
+/-- The local form of the global estimate at a point `x`, with radius `r` and constant `C`: for
+every `u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, with `u`, `∇u` and `G` in
+`Lᵖ(Ω)`, `‖∇u‖_{Lᵖ(Ω ∩ B(x, r))} ≤ C (‖G‖_{Lᵖ(Ω)} + ‖∇u‖_{L²(Ω)})`. -/
+private def HasLocalGradientLpEstimate (p : ℝ≥0∞) (Ω : Opens E)
+    (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (x : E) (r : ℝ) (C : ℝ≥0) : Prop :=
+  ∀ (u : W1p volume Ω 2) (G : E → E), u ∈ w1p0Submodule volume Ω 2 →
+    (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+      ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+    MemLp (W1p.value u) p (volume.restrict Ω) → MemLp (W1p.gradient u) p (volume.restrict Ω) →
+    MemLp G p (volume.restrict Ω) →
+    eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball x r)) ≤
+      C * (eLpNorm G p (volume.restrict Ω) + eLpNorm (W1p.gradient u) 2 (volume.restrict Ω))
+
+/-- **The local estimate at an interior point**, where the coefficients are continuous. -/
+private theorem exists_hasLocalGradientLpEstimate_of_mem {p : ℝ≥0∞} (hp : 2 < p)
+    (hp_top : p ≠ ⊤) {Ω : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (ha : AEStronglyMeasurable a (volume.restrict Ω)) {x : E}
+    (hcont : ContinuousWithinAt a Ω x) {lam Lam : ℝ}
+    (hA : UniformlyEllipticOn univ (fun _ : E => a x) lam Lam) (hx : x ∈ (Ω : Set E)) :
+    ∃ r : ℝ, 0 < r ∧ ∃ C : ℝ≥0, HasLocalGradientLpEstimate p Ω a x r C := by
+  obtain ⟨C₀, δ, hδ, h⟩ :=
+    exists_eLpNorm_gradient_ball_le_eLpNorm_two_of_norm_sub_le (n := n) hp hp_top lam Lam
+  obtain ⟨ε₁, hε₁, hε₁a⟩ := exists_ball_norm_matrixBilinearForm_sub_lt hcont hδ
+  obtain ⟨ε₂, hε₂, hε₂Ω⟩ := Metric.isOpen_iff.1 Ω.isOpen x hx
+  set ρ := min ε₁ ε₂
+  have hρ : 0 < ρ := lt_min hε₁ hε₂
+  have hball : ball x ρ ⊆ Ω := (ball_subset_ball (min_le_right _ _)).trans hε₂Ω
+  set W := volume (ball x ρ) ^ (p.toReal⁻¹ - 2⁻¹)
+  have hW : W ≠ ⊤ :=
+    ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume x hρ).ne' measure_ball_lt_top.ne
+  refine ⟨ρ / 2, half_pos hρ, C₀ * (max 1 W).toNNReal, fun u G _ hu hvp hgp hGp => ?_⟩
+  have hle : volume.restrict (ball x ρ) ≤ volume.restrict (Ω : Set E) :=
+    Measure.restrict_mono hball le_rfl
+  refine (eLpNorm_mono_measure _ (Measure.restrict_mono inter_subset_right le_rfl)).trans
+    (le_coe_mul_add_of_le hW (h hρ hball (ha.mono_measure hle) hA (fun y hy => ?_) u G hu
+      (hvp.mono_measure hle) (hgp.mono_measure hle) (hGp.mono_measure hle))
+      (eLpNorm_mono_measure _ hle) (eLpNorm_mono_measure _ hle))
+  exact (hε₁a y (ball_subset_ball (min_le_left _ _) hy) (hball hy)).le
+
+/-- **The local estimate at a frontier point**, where `Ω` is the region above a `C¹` graph and
+the coefficients are continuous up to the boundary. -/
+private theorem exists_hasLocalGradientLpEstimate_of_graph {p : ℝ≥0∞} (hp : 2 < p)
+    (hp_top : p ≠ ⊤) {Ω : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (ha : AEStronglyMeasurable a (volume.restrict Ω)) {x : E}
+    (hcont : ContinuousWithinAt a Ω x) {lam Lam : ℝ}
+    (hA : UniformlyEllipticOn univ (fun _ : E => a x) lam Lam) (hx : x ∈ frontier (Ω : Set E))
+    {ν : E} {γ : E → ℝ} {K : ℝ≥0} {r : ℝ} (hν : ‖ν‖ = 1) (hγ : ContDiff ℝ 1 γ)
+    (hγν : ∀ z (t : ℝ), γ (z + t • ν) = γ z) (hK : ∀ z, ‖fderiv ℝ γ z‖ ≤ K) (hr : 0 < r)
+    (hpatch : ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ}) :
+    ∃ r : ℝ, 0 < r ∧ ∃ C : ℝ≥0, HasLocalGradientLpEstimate p Ω a x r C := by
+  obtain ⟨C₀, δ, θ, hδ, hθ, h⟩ :=
+    exists_eLpNorm_gradient_inter_ball_le_eLpNorm_two_of_norm_sub_le_of_graph (n := n) hp hp_top
+      lam Lam K
+  have hxγ : γ x = ⟪x, ν⟫_ℝ :=
+    ((Set.ext_iff.1 (inter_frontier_eq_inter_setOf_inner_eq isOpen_ball
+      (norm_ne_zero_iff.1 (by rw [hν]; exact one_ne_zero)) hγ.continuous.continuousOn hγν hpatch)
+        x).1 ⟨mem_ball_self hr, hx⟩).2.symm
+  have hε₁ : ∃ ε > 0, ∀ y : E, dist y x < ε → dist (fderiv ℝ γ y) (fderiv ℝ γ x) < δ :=
+    Metric.continuous_iff.1 (hγ.continuous_fderiv one_ne_zero) x δ hδ
+  obtain ⟨ε₁, hε₁, hε₁γ⟩ := hε₁
+  obtain ⟨ε₂, hε₂, hε₂a⟩ := exists_ball_norm_matrixBilinearForm_sub_lt hcont hδ
+  set ρ := min r (min ε₁ ε₂)
+  have hρ : 0 < ρ := lt_min hr (lt_min hε₁ hε₂)
+  have hρr : ρ ≤ r := min_le_left _ _
+  have hρ₁ : ρ ≤ ε₁ := (min_le_right _ _).trans (min_le_left _ _)
+  have hρ₂ : ρ ≤ ε₂ := (min_le_right _ _).trans (min_le_right _ _)
+  have hΩ (y : E) (hy : y ∈ ball x ρ) : y ∈ Ω ↔ γ y < ⟪y, ν⟫_ℝ := by
+    have hyr : y ∈ ball x r := ball_subset_ball hρr hy
+    have h' := congrArg (y ∈ ·) hpatch
+    simp only [mem_inter_iff, eq_iff_iff, and_iff_right hyr] at h'
+    exact h'
+  set W := volume (ball x ρ) ^ (p.toReal⁻¹ - 2⁻¹)
+  have hW : W ≠ ⊤ :=
+    ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume x hρ).ne' measure_ball_lt_top.ne
+  refine ⟨θ * ρ, mul_pos hθ hρ, C₀ * (max 1 W).toNNReal, fun u G hu0 hu hvp hgp hGp => ?_⟩
+  have hle : volume.restrict ((Ω : Set E) ∩ ball x ρ) ≤ volume.restrict (Ω : Set E) :=
+    Measure.restrict_mono inter_subset_left le_rfl
+  refine le_coe_mul_add_of_le hW (h hν (hγ.differentiable one_ne_zero) hγν hK hxγ hρ hΩ
+    (ha.mono_measure hle) hA (fun y hy => ?_) (fun y hy hyΩ => ?_) u G hu
+    (fun χ hχ hχc _ => W1p.exists_w1p0_value_ae_eq_mul_of_mem_w1p0Submodule hχ hχc hu0)
+    (hvp.mono_measure hle) (hgp.mono_measure hle) (hGp.mono_measure hle))
+    (eLpNorm_mono_measure _ hle) (eLpNorm_mono_measure _ hle)
+  · have hy' := hε₁γ y (lt_of_lt_of_le (mem_ball.1 hy) hρ₁)
+    rw [dist_eq_norm] at hy'
+    exact hy'.le
+  · exact (hε₂a y (ball_subset_ball hρ₂ hy) hyΩ).le
+
+/-- **The local estimate at every point of the closure.** -/
+private theorem exists_hasLocalGradientLpEstimate_of_mem_closure {p : ℝ≥0∞} (hp : 2 < p)
+    (hp_top : p ≠ ⊤) {Ω : Opens E}
+    (hbdry : ∀ x ∈ frontier (Ω : Set E), ∃ (ν : E) (γ : E → ℝ) (K : ℝ≥0) (r : ℝ),
+      ‖ν‖ = 1 ∧ ContDiff ℝ 1 γ ∧ (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧
+        (∀ z, ‖fderiv ℝ γ z‖ ≤ K) ∧ 0 < r ∧ ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ})
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (ha : AEStronglyMeasurable a (volume.restrict Ω))
+    (hcont : ∀ x ∈ closure (Ω : Set E), ContinuousWithinAt a Ω x)
+    {lam Lam : ℝ} (hell : UniformlyEllipticOn (closure (Ω : Set E)) a lam Lam) {x : E}
+    (hx : x ∈ closure (Ω : Set E)) :
+    ∃ r : ℝ, 0 < r ∧ ∃ C : ℝ≥0, HasLocalGradientLpEstimate p Ω a x r C := by
+  have hA : UniformlyEllipticOn univ (fun _ : E => a x) lam Lam :=
+    uniformlyEllipticOn_iff.2
+      ⟨hell.pos, hell.le, fun _ _ => (uniformlyEllipticOn_iff.1 hell).2.2 hx⟩
+  by_cases hxΩ : x ∈ (Ω : Set E)
+  · exact exists_hasLocalGradientLpEstimate_of_mem hp hp_top ha (hcont x hx) hA hxΩ
+  · have hxf : x ∈ frontier (Ω : Set E) := ⟨hx, by rwa [Ω.isOpen.interior_eq]⟩
+    obtain ⟨ν, γ, K, r, hν, hγ, hγν, hK, hr, hpatch⟩ := hbdry x hxf
+    exact exists_hasLocalGradientLpEstimate_of_graph hp hp_top ha (hcont x hx) hA hxf hν hγ hγν
+      hK hr hpatch
+
+/-- **The covering argument.** Finitely many of the local estimates cover the compact closure of
+`Ω`, which bounds `‖∇u‖_{Lᵖ(Ω)}` by `C (‖G‖_{Lᵖ(Ω)} + ‖∇u‖_{L²(Ω)})`. -/
+private theorem exists_eLpNorm_gradient_le_eLpNorm_two_of_contDiff_graph {p : ℝ≥0∞} (hp : 2 < p)
+    (hp_top : p ≠ ⊤) {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
+    (hbdry : ∀ x ∈ frontier (Ω : Set E), ∃ (ν : E) (γ : E → ℝ) (K : ℝ≥0) (r : ℝ),
+      ‖ν‖ = 1 ∧ ContDiff ℝ 1 γ ∧ (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧
+        (∀ z, ‖fderiv ℝ γ z‖ ≤ K) ∧ 0 < r ∧ ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ})
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (ha : AEStronglyMeasurable a (volume.restrict Ω))
+    (hcont : ∀ x ∈ closure (Ω : Set E), ContinuousWithinAt a Ω x)
+    {lam Lam : ℝ} (hell : UniformlyEllipticOn (closure (Ω : Set E)) a lam Lam) :
+    ∃ C : ℝ≥0, ∀ (u : W1p volume Ω 2) (G : E → E), u ∈ w1p0Submodule volume Ω 2 →
+      (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+        ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+      MemLp (W1p.value u) p (volume.restrict Ω) → MemLp (W1p.gradient u) p (volume.restrict Ω) →
+      MemLp G p (volume.restrict Ω) →
+      eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤
+        C * (eLpNorm G p (volume.restrict Ω) + eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) := by
+  choose! r hr C hC using fun x hx =>
+    exists_hasLocalGradientLpEstimate_of_mem_closure hp hp_top hbdry ha hcont hell (x := x) hx
+  obtain ⟨t, htΩ, hcover⟩ := hΩ.isCompact_closure.elim_nhds_subcover (fun x => ball x (r x))
+    fun x hx => ball_mem_nhds x (hr x hx)
+  refine ⟨∑ x ∈ t, C x, fun u G hu0 hu hvp hgp hGp => ?_⟩
+  have hcoverΩ : (Ω : Set E) ⊆ ⋃ x ∈ t, (Ω : Set E) ∩ ball x (r x) := fun y hy => by
+    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover (subset_closure hy))
+    exact mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
+  calc eLpNorm (W1p.gradient u) p (volume.restrict Ω)
+      ≤ eLpNorm (W1p.gradient u) p (volume.restrict (⋃ x ∈ t, (Ω : Set E) ∩ ball x (r x))) :=
+        eLpNorm_mono_measure _ (Measure.restrict_mono_set volume hcoverΩ)
+    _ ≤ ∑ x ∈ t, eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball x (r x))) :=
+        eLpNorm_restrict_biUnion_finset_le _ (one_le_two.trans hp.le) t _
+    _ ≤ ∑ x ∈ t, (C x : ℝ≥0∞) *
+          (eLpNorm G p (volume.restrict Ω) + eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) :=
+        Finset.sum_le_sum fun x hxt => hC x (htΩ x hxt) u G hu0 hu hvp hgp hGp
+    _ = _ := by rw [← Finset.sum_mul]; push_cast; rfl
+
+/-- **The energy estimate, with the datum in `Lᵖ`.** On an open set `Ω` of finite measure, let `a`
+be measurable and uniformly elliptic with constants `λ, Λ` on `Ω`, and let `2 ≤ p`. Every
+`u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, with `G ∈ Lᵖ(Ω)`, satisfies
+`‖∇u‖_{L²(Ω)} ≤ |Ω|^(1/2 - 1/p) λ⁻¹ ‖G‖_{Lᵖ(Ω)}`. This removes `‖∇u‖_{L²(Ω)}` from the right-hand
+side of the global estimate. -/
+private theorem eLpNorm_gradient_two_le_of_mem_w1p0Submodule {p : ℝ≥0∞} (hp : 2 ≤ p)
+    {Ω : Opens E} (hΩ : volume (Ω : Set E) ≠ ⊤) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {lam Lam : ℝ} (hell : UniformlyEllipticOn (Ω : Set E) a lam Lam)
+    (ha : AEStronglyMeasurable a (volume.restrict Ω)) {u : W1p volume Ω 2} {G : E → E}
+    (hu0 : u ∈ w1p0Submodule volume Ω 2)
+    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+      ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ)
+    (hGp : MemLp G p (volume.restrict Ω)) :
+    eLpNorm (W1p.gradient u) 2 (volume.restrict Ω) ≤
+      volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹ *
+        eLpNorm G p (volume.restrict Ω) := by
+  have : IsFiniteMeasure (volume.restrict (Ω : Set E)) := isFiniteMeasure_restrict.2 hΩ
+  have hG2 : MemLp G 2 (volume.restrict Ω) := hGp.mono_exponent hp
+  -- The weak equation holds against all of `H¹₀(Ω)`.
+  have hueq (v : W1p0 volume Ω 2) : energyFormH1 a 0 0 (⟨u, hu0⟩ : W1p0 volume Ω 2)
+      (v : W1p volume Ω 2) = -∫ x in Ω, ⟪(-G) x, W1p.gradient (v : W1p volume Ω 2) x⟫_ℝ := by
+    have h' := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl
+      (memLp_energyIntegrand_zero_zero_of_norm_le hell.upper_nonneg ha
+        fun x hx => hell.opNorm_matrixBilinearForm_le hx)
+      (u := u) (f := 0) (fun φ => by simp [hu φ]) hG2 MemLp.zero v
+    rw [W1p.restrictL_self] at h'
+    simpa using h'
+  -- The energy estimate `‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} / λ`.
+  have hE := hell.lintegral_enorm_gradient_sq_le_of_forall_energyFormH1_eq_divergence ha hG2.neg
+    hueq
+  have hsq : ∀ {f : E → ℝ≥0∞}, AEMeasurable f (volume.restrict Ω) →
+      ∫⁻ x in Ω, f x ^ (2 : ℝ) = eLpNorm f 2 (volume.restrict Ω) ^ (2 : ℝ) := fun hf => by
+    simpa using (eLpNorm_rpow_eq_lintegral two_ne_zero ENNReal.ofNat_ne_top hf).symm
+  rw [hsq (Lp.aestronglyMeasurable _).eNorm,
+    hsq (hG2.neg.aestronglyMeasurable.eNorm.div_const _),
+    ENNReal.rpow_le_rpow_iff two_pos, eLpNorm_eNorm _ (Lp.aestronglyMeasurable _),
+    eLpNorm_enorm_div_const two_ne_zero hG2.neg.aestronglyMeasurable, eLpNorm_neg] at hE
+  -- Hölder's inequality on `Ω` passes from `‖G‖_{L²(Ω)}` to `‖G‖_{Lᵖ(Ω)}`.
+  have hGV : eLpNorm G 2 (volume.restrict Ω) ≤
+      eLpNorm G p (volume.restrict Ω) * volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) := by
+    simpa [Measure.restrict_apply_univ, one_div] using
+      eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := volume.restrict (Ω : Set E)) hp
+        hGp.aestronglyMeasurable
+  calc eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)
+      ≤ eLpNorm G 2 (volume.restrict Ω) / ENNReal.ofReal lam := hE
+    _ ≤ eLpNorm G p (volume.restrict Ω) * volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) /
+        ENNReal.ofReal lam := by gcongr
+    _ = _ := by rw [div_eq_mul_inv]; ring
+
+/-- **The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary.** Let `2 < p < ∞` and
+let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C¹` boundary: near each frontier point `x`, inside a
+ball `B(x, r)`, `Ω` is the region `{z | γ z < ⟪z, ν⟫}` above the graph of a `C¹` function `γ` with
+bounded derivative, invariant under translation along a unit vector `ν`. Let `a` be measurable on
+`Ω`, uniformly elliptic with constants `λ, Λ` on `closure Ω`, not necessarily symmetric, and
+continuous within `Ω` at every point of `closure Ω`. There is a constant `C` such that every
+`u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, that is
+`∫_Ω ⟨a ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩` for every test function `φ`, with `u`, `∇u` and `G` in `Lᵖ(Ω)`,
+satisfies
+
+`‖∇u‖_{Lᵖ(Ω)} ≤ C ‖G‖_{Lᵖ(Ω)}`.
+
+The constant depends on `Ω`, its boundary charts, `p`, `λ`, `Λ` and `a`, but not on `u` or `G`. As
+in the local estimates it is assembled from, the membership of `u` and `∇u` in `Lᵖ(Ω)` is assumed:
+the theorem bounds the norm of `∇u`, it does not prove that it is finite. -/
+theorem exists_eLpNorm_gradient_le_of_continuousWithinAt_of_contDiff_graph {p : ℝ≥0∞}
+    (hp : 2 < p) (hp_top : p ≠ ⊤) {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
+    (hbdry : ∀ x ∈ frontier (Ω : Set E), ∃ (ν : E) (γ : E → ℝ) (K : ℝ≥0) (r : ℝ),
+      ‖ν‖ = 1 ∧ ContDiff ℝ 1 γ ∧ (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧
+        (∀ z, ‖fderiv ℝ γ z‖ ≤ K) ∧ 0 < r ∧ ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ})
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (ha : AEStronglyMeasurable a (volume.restrict Ω))
+    (hcont : ∀ x ∈ closure (Ω : Set E), ContinuousWithinAt a Ω x)
+    {lam Lam : ℝ} (hell : UniformlyEllipticOn (closure (Ω : Set E)) a lam Lam) :
+    ∃ C : ℝ≥0, ∀ (u : W1p volume Ω 2) (G : E → E), u ∈ w1p0Submodule volume Ω 2 →
+      (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+        ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+      MemLp (W1p.value u) p (volume.restrict Ω) → MemLp (W1p.gradient u) p (volume.restrict Ω) →
+      MemLp G p (volume.restrict Ω) →
+      eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤ C * eLpNorm G p (volume.restrict Ω) := by
+  obtain ⟨C₀, h⟩ :=
+    exists_eLpNorm_gradient_le_eLpNorm_two_of_contDiff_graph hp hp_top hΩ hbdry ha hcont hell
+  -- The factor `|Ω|^(1/2 - 1/p) / λ` of the energy estimate is finite.
+  set V : ℝ≥0∞ := volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹
+  have hpR : 2 < p.toReal :=
+    (ENNReal.ofReal_lt_iff_lt_toReal zero_le_two hp_top).1 (by rwa [ENNReal.ofReal_ofNat])
+  have hV : V ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg
+      (sub_nonneg.2 (inv_strictAnti₀ two_pos hpR).le) hΩ.measure_lt_top.ne)
+    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hell.pos).ne')
+  refine ⟨C₀ * (1 + V.toNNReal), fun u G hu0 hu hvp hgp hGp => ?_⟩
+  have hw := eLpNorm_gradient_two_le_of_mem_w1p0Submodule hp.le hΩ.measure_lt_top.ne
+    (hell.mono_set subset_closure) ha hu0 hu hGp
+  calc eLpNorm (W1p.gradient u) p (volume.restrict Ω)
+      ≤ C₀ * (eLpNorm G p (volume.restrict Ω) + eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) :=
+        h u G hu0 hu hvp hgp hGp
+    _ ≤ C₀ * (eLpNorm G p (volume.restrict Ω) + V * eLpNorm G p (volume.restrict Ω)) := by gcongr
+    _ = ((C₀ * (1 + V.toNNReal) : ℝ≥0) : ℝ≥0∞) * eLpNorm G p (volume.restrict Ω) := by
+        rw [ENNReal.coe_mul, ENNReal.coe_add, ENNReal.coe_one, ENNReal.coe_toNNReal hV]
+        ring
+
+end Global
 
 end PDE
 
