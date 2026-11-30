@@ -19,12 +19,13 @@ the orbit spaces `M ⧸ K` and `M ⧸ G` are smooth manifolds
 (`Subgroup.orbitRelQuotientChartedSpaceOfIsClosed`, `ProperSMul.orbitRelQuotientChartedSpace`).
 This file relates them.
 
-* **The projection.** The map `M ⧸ K → M ⧸ G`, `[x] ↦ [x]` (`Subgroup.orbitRelQuotientProj`),
-  is a submersion (`Subgroup.isSubmersion_orbitRelQuotientProj`), since composed with the
+* **The projection.** The map `M ⧸ K → M ⧸ G`, `[x] ↦ [x]`, is the map of orbit spaces
+  `MulActionHom.orbitRelQuotientMap` induced by the identity of `M`, equivariant along `K → G`. It
+  is a submersion (`Subgroup.isSubmersion_orbitRelQuotientMap`), since composed with the
   submersion `ρ_K : M → M ⧸ K` it is the orbit projection of `G`. Its fibres are the images of the
   `G`-orbits, and its vertical tangent vectors at `ρ_K x` are the images under `dρ_K` of the orbit
   directions `ξ_M(x)` of `G`
-  (`Subgroup.ker_mfderiv_orbitRelQuotientProj`).
+  (`Subgroup.ker_mfderiv_orbitRelQuotientMap`).
 * **Descending exterior derivatives.** A one-form `α` on `M` that is invariant under `K` and pairs
   every fundamental vector field of `G` with a constant, `α(ξ_M) = a(ξ)`, has `dα = ρ_K^* β` for a
   unique two-form `β` on `M ⧸ K`
@@ -43,15 +44,9 @@ For the cotangent moment map of a free proper action on `M = Q` and the coadjoin
 `K = G_c` of a value `c`, the space `Q ⧸ G_c` is the orbit bundle of cotangent reduction, fibred
 over `Q ⧸ G` by copies of the coadjoint orbit of `c`.
 
-## Main definitions
-
-* `Subgroup.orbitRelQuotientProj G M K`: the projection `M ⧸ K → M ⧸ G`, the map of orbit spaces
-  `MulActionHom.orbitRelQuotientMap` induced by the identity
-  (`Subgroup.orbitRelQuotientProj_eq_orbitRelQuotientMap`).
-
 ## Main results
 
-* `Subgroup.isSubmersion_orbitRelQuotientProj`, `Subgroup.ker_mfderiv_orbitRelQuotientProj`: the
+* `Subgroup.isSubmersion_orbitRelQuotientMap`, `Subgroup.ker_mfderiv_orbitRelQuotientMap`: the
   projection `M ⧸ K → M ⧸ G` is a submersion whose vertical vectors are the images of the orbit
   directions of `G`.
 * `Subgroup.existsUnique_mpullback_orbitRelQuotientMk_eq_mextDerivₗ`: descent of `dα` to `M ⧸ K`.
@@ -87,49 +82,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### The projection `M ⧸ K → M ⧸ G` -/
 
-variable (G M K) in
-/-- **The projection** `M ⧸ K → M ⧸ G`, `[x] ↦ [x]`, from the orbits of a subgroup `K` to those
-of `G`: the map of orbit spaces `MulActionHom.orbitRelQuotientMap` induced by the identity of `M`,
-equivariant along `K → G`. Its fibres are the images of the `G`-orbits. -/
-def orbitRelQuotientProj : MulAction.orbitRel.Quotient K M → MulAction.orbitRel.Quotient G M :=
-  MulActionHom.orbitRelQuotientMap (σ := K.subtype) ⟨id, fun _ _ ↦ rfl⟩
-
-omit [TopologicalSpace G] [LieGroup I ∞ G] [TopologicalSpace M] [IsManifold I' ∞ M]
-  [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] [IsCancelSMul G M] hK in
-/-- The projection `M ⧸ K → M ⧸ G` is the map of orbit spaces `MulActionHom.orbitRelQuotientMap`
-induced by the identity of `M`, equivariant along `K → G`. -/
-theorem orbitRelQuotientProj_eq_orbitRelQuotientMap :
-    orbitRelQuotientProj G M K =
-      MulActionHom.orbitRelQuotientMap (σ := K.subtype) ⟨id, fun _ _ ↦ rfl⟩ :=
-  (rfl)
-
-omit [TopologicalSpace G] [LieGroup I ∞ G] [TopologicalSpace M] [IsManifold I' ∞ M]
-  [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] [IsCancelSMul G M] hK in
-/-- The projection `M ⧸ K → M ⧸ G` sends the `K`-orbit of `x` to its `G`-orbit. -/
-@[simp]
-theorem orbitRelQuotientProj_mk (x : M) :
-    orbitRelQuotientProj G M K (Quotient.mk _ x) = Quotient.mk _ x :=
-  MulActionHom.orbitRelQuotientMap_mk _ x
-
-omit [TopologicalSpace G] [LieGroup I ∞ G] [TopologicalSpace M] [IsManifold I' ∞ M]
-  [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] [IsCancelSMul G M] hK in
-/-- The projection `M ⧸ K → M ⧸ G` composed with the orbit projection of `K` is the orbit
-projection of `G`. -/
-@[simp]
-theorem orbitRelQuotientProj_comp_mk :
-    orbitRelQuotientProj G M K ∘ Quotient.mk (MulAction.orbitRel K M) =
-      Quotient.mk (MulAction.orbitRel G M) :=
-  MulActionHom.orbitRelQuotientMap_comp_mk _
-
 /-- **The projection `M ⧸ K → M ⧸ G` is a submersion**: composed with the orbit projection of `K`
 it is the orbit projection of `G`, which is a submersion. -/
-theorem isSubmersion_orbitRelQuotientProj :
+theorem isSubmersion_orbitRelQuotientMap :
     letI : T2Space G := I.t2Space_of_lieGroup ∞
     letI := ProperSMul.orbitRelQuotientChartedSpace I G I' M
     letI := orbitRelQuotientChartedSpaceOfIsClosed I I' M hK
     IsSubmersion
       𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule E')
-      𝓘(ℝ, ProperSMul.QuotientModelSpace E E') ∞ (orbitRelQuotientProj G M K) := by
+      𝓘(ℝ, ProperSMul.QuotientModelSpace E E') ∞
+      (MulActionHom.orbitRelQuotientMap (σ := K.subtype) (X := M) (Y := M)
+        ⟨id, fun _ _ ↦ rfl⟩) := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   let _ := ProperSMul.orbitRelQuotientChartedSpace I G I' M
   let _ := orbitRelQuotientChartedSpaceOfIsClosed I I' M hK
@@ -137,8 +100,9 @@ theorem isSubmersion_orbitRelQuotientProj :
   have hρK := isSubmersion_orbitRelQuotientMkOfIsClosed (I := I) (I' := I') (M := M) hK
   -- Composed with the submersion `ρ_K`, the projection is the orbit projection of `G`.
   have hρ : IsSubmersion I' 𝓘(ℝ, ProperSMul.QuotientModelSpace E E') ∞
-      (orbitRelQuotientProj G M K ∘ Quotient.mk _) := by
-    rw [orbitRelQuotientProj_comp_mk]
+      (MulActionHom.orbitRelQuotientMap (σ := K.subtype) (X := M) (Y := M)
+        ⟨id, fun _ _ ↦ rfl⟩ ∘ Quotient.mk _) := by
+    rw [MulActionHom.orbitRelQuotientMap_comp_mk]
     exact ProperSMul.isSubmersion_quotientMk
   exact IsSubmersion.of_comp hρ hρK.contMDiff Quotient.mk_surjective
     ((hρK.contMDiff_comp_iff Quotient.mk_surjective le_rfl).1 hρ.contMDiff) (by simp)
@@ -146,13 +110,15 @@ theorem isSubmersion_orbitRelQuotientProj :
 /-- **The vertical vectors of `M ⧸ K → M ⧸ G` are the images of the orbit directions.** At
 `ρ_K x`, the kernel of the differential of the projection is the image under `dρ_K` of the orbit
 tangent space `𝔤 · x` of `G`. -/
-theorem ker_mfderiv_orbitRelQuotientProj (x : M) :
+theorem ker_mfderiv_orbitRelQuotientMap (x : M) :
     letI : T2Space G := I.t2Space_of_lieGroup ∞
     letI := ProperSMul.orbitRelQuotientChartedSpace I G I' M
     letI := orbitRelQuotientChartedSpaceOfIsClosed I I' M hK
     (mfderiv
         𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule E')
-        𝓘(ℝ, ProperSMul.QuotientModelSpace E E') (orbitRelQuotientProj G M K)
+        𝓘(ℝ, ProperSMul.QuotientModelSpace E E')
+        (MulActionHom.orbitRelQuotientMap (σ := K.subtype) (X := M) (Y := M)
+          ⟨id, fun _ _ ↦ rfl⟩)
         (Quotient.mk _ x)).ker =
       ((InfinitesimalAction.fundamental I G I' M).orbitTangent x).map
         (mfderiv I' 𝓘(ℝ,
@@ -165,19 +131,24 @@ theorem ker_mfderiv_orbitRelQuotientProj (x : M) :
   let _ := ProperSMul.orbitRelQuotientChartedSpace I G I' M
   let _ := orbitRelQuotientChartedSpaceOfIsClosed I I' M hK
   have hρK := isSubmersion_orbitRelQuotientMkOfIsClosed (I := I) (I' := I') (M := M) hK
-  have hσ := (isSubmersion_orbitRelQuotientProj (I := I) (I' := I') (M := M) (K := K)).contMDiff
+  have hσ := (isSubmersion_orbitRelQuotientMap (I := I) (I' := I') (M := M) (K := K)).contMDiff
   -- By the chain rule `dρ = dσ ∘ dρ_K`; the kernel of `dρ` is the orbit tangent space of `G`, and
   -- `dρ_K` is onto, so `ker dσ = dρ_K (dρ_K⁻¹ (ker dσ)) = dρ_K (ker dρ)`.
   have hcomp :
       mfderiv I' 𝓘(ℝ, ProperSMul.QuotientModelSpace E E') (Quotient.mk (MulAction.orbitRel G M)) x =
         (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace
             (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule E')
-          𝓘(ℝ, ProperSMul.QuotientModelSpace E E') (orbitRelQuotientProj G M K)
+          𝓘(ℝ, ProperSMul.QuotientModelSpace E E')
+          (MulActionHom.orbitRelQuotientMap (σ := K.subtype) (X := M) (Y := M)
+            ⟨id, fun _ _ ↦ rfl⟩)
           (Quotient.mk _ x)).comp
           (mfderiv I' 𝓘(ℝ, ProperSMul.QuotientModelSpace
             (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule E')
             (Quotient.mk (MulAction.orbitRel K M)) x) := by
-    rw [← orbitRelQuotientProj_comp_mk (K := K)]
+    have hmk : MulActionHom.orbitRelQuotientMap (σ := K.subtype) (X := M) (Y := M)
+        ⟨id, fun _ _ ↦ rfl⟩ ∘ Quotient.mk _ = Quotient.mk (MulAction.orbitRel G M) :=
+      MulActionHom.orbitRelQuotientMap_comp_mk _
+    rw [← hmk]
     exact mfderiv_comp x (hσ.mdifferentiableAt (by simp))
       (hρK.contMDiff.mdifferentiableAt (by simp))
   rw [← ProperSMul.ker_mfderiv_quotientMk (I := I) (G := G) (I' := I') (M := M) x, hcomp,

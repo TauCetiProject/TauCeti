@@ -20,7 +20,7 @@ over `Q ⧸ G` with fibre the coadjoint orbit `G / G_c` of `c`: it is the *orbit
 `Q ×_G O_c = Q ⧸ G_c`. The coadjoint stabilizer is closed
 (`TauCeti.Lie.isClosed_stabilizer_coadjointRepresentation`), so `Q ⧸ G_c` is a smooth manifold
 (`Subgroup.orbitRelQuotientChartedSpaceOfIsClosed`), fibred over `Q ⧸ G` by a submersion
-(`Subgroup.isSubmersion_orbitRelQuotientProj`). This file studies the two-form `β_c` on it that
+(`Subgroup.isSubmersion_orbitRelQuotientMap`). This file studies the two-form `β_c` on it that
 enters the reduced symplectic form.
 
 * **The form `β_c`.** Let `α` be a one-form on `Q` that pairs every fundamental vector field with
@@ -32,7 +32,7 @@ enters the reduced symplectic form.
 * **The fibres.** Along the fibres of `Q ⧸ G_c → Q ⧸ G`, the form `β_c` is minus the
   Kirillov–Kostant–Souriau form of the orbit of `c`. The tangent spaces of the fibres at `ρ_c q`
   are spanned by the images `dρ_c(ξ_Q)` of the fundamental vector fields
-  (`Subgroup.ker_mfderiv_orbitRelQuotientProj`), and
+  (`Subgroup.ker_mfderiv_orbitRelQuotientMap`), and
 
   `β_c(dρ_c(ξ_Q), dρ_c(η_Q)) = -c ⁅ξ, η⁆`
 
