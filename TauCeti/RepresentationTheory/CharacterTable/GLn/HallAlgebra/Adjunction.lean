@@ -427,8 +427,7 @@ theorem mulAdjoint_mul (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0) (F H : HallA
     mulAdjoint d c (F * H) = mulAdjoint d c F * H + F * mulAdjoint d c H := by
   refine ext_ofEnd fun _ g ↦ ?_
   have := Fintype.ofFinite g.invtSubmodule
-  let o : SimilarityClass k := ofEnd (0 : Module.End k (Fin 0 → k))
-  have ho : o.dim = 0 := by simp [o]
+  obtain ⟨o, ho⟩ := exists_dim_eq_zero (k := k)
   -- By Mackey's formula both sides are sums over the `g`-invariant subspaces `W`.
   have h_mackey : blockAverage (F * H) (ofEnd g) =
       ∑ W : g.invtSubmodule, blockAverage F (ofEnd (g.invtRestrict W.prop)) *

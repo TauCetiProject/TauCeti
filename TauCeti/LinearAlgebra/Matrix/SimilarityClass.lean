@@ -196,6 +196,10 @@ noncomputable def rep (c : SimilarityClass k) : Module.End k (Fin c.dim → k) :
 theorem ofEnd_rep (c : SimilarityClass k) : ofEnd c.rep = c := by
   rw [rep, ofEnd_toLin', Classical.choose_spec (ConjClasses.exists_rep c.2)]
 
+/-- There is a class of size `0`, that of the endomorphism of the zero space. -/
+theorem exists_dim_eq_zero : ∃ c : SimilarityClass k, c.dim = 0 :=
+  ⟨ofEnd (0 : Module.End k (Fin 0 → k)), by simp⟩
+
 /-- Two classes of size `0` are equal. -/
 theorem eq_of_dim_eq_zero {c c' : SimilarityClass k} (h : c.dim = 0) (h' : c'.dim = 0) :
     c = c' := by

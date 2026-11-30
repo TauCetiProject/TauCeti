@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 import Mathlib.NumberTheory.MulChar.Duality
+import Mathlib.NumberTheory.MulChar.Lemmas
+import Mathlib.RingTheory.IntegralDomain
 
 /-!
 # Root-indexed multiplicative characters for Green's cuspidal functions
@@ -38,6 +41,10 @@ polynomials `P` (with `n = Q - 1`).
 * `MulChar.thetaCharRestrict`, `MulChar.thetaCharEquiv`: for a finite field `F` with `q` elements
   and a ring homomorphism `φ : F →+* K`, the homomorphism `a ↦ θ_{φ a} ∘ φ` from `Fˣ` to the
   characters of `F` (with `n = q - 1`), and, for injective `T`, the isomorphism it then is.
+* `MulChar.expect_conj_mul_thetaCharRestrict`: for injective `T`, the characters `θ_{φ a} ∘ φ`,
+  `a ∈ Fˣ`, are orthonormal on `Fˣ`.
+* `FiniteField.map_pow_card_sub_one_eq_one`: the image `φ a` of a unit `a` of `F` is a
+  `(q - 1)`-th root of unity.
 
 ## References
 
@@ -50,12 +57,14 @@ polynomials `P` (with `n = Q - 1`).
   PBC), file `src/Lib/LocalGL/Green/TauFunctions.lean` (`New.thetaExponent`,
   `New.apply_eq_exp_pow_thetaExponent`, `New.thetaChar`, `New.thetaChar_apply_pow`,
   `New.thetaChar_mul`, `New.thetaChar_eq_apply_norm_pow`,
-  `New.eq_one_of_thetaChar_algebraMap_eq_one`, `New.charName`, `New.thetaChar_charName`).
+  `New.eq_one_of_thetaChar_algebraMap_eq_one`, `New.charName`, `New.thetaChar_charName`,
+  `New.finMean_conj_mul_eq_ite`).
 -/
 
 public section
 
-open Complex Finset
+open Complex Finset ComplexConjugate
+open scoped BigOperators
 
 namespace MulChar
 
@@ -195,11 +204,19 @@ section FiniteField
 
 variable {F K : Type*} [Field F] [Fintype F] [Field K] (T : MulChar K ℂ) (φ : F →+* K)
 
-private theorem pow_card_sub_one_map (a : Fˣ) : φ a ^ (Fintype.card F - 1) = 1 := by
+omit [Field K] in
+/-- The image under a ring homomorphism of a unit `a` of a finite field `F` with `q` elements is a
+`(q - 1)`-th root of unity. -/
+theorem _root_.FiniteField.map_pow_card_sub_one_eq_one {K : Type*} [Semiring K] (φ : F →+* K)
+    (a : Fˣ) : φ a ^ (Fintype.card F - 1) = 1 := by
   rw [← map_pow, _root_.FiniteField.pow_card_sub_one_eq_one _ a.ne_zero, map_one]
 
-private theorem card_sub_one_ne_zero : Fintype.card F - 1 ≠ 0 :=
+variable (F) in
+/-- A finite field `F` has `Fintype.card F - 1 ≠ 0`. -/
+theorem _root_.FiniteField.card_sub_one_ne_zero : Fintype.card F - 1 ≠ 0 :=
   Nat.sub_ne_zero_of_lt Fintype.one_lt_card
+
+open _root_.FiniteField (map_pow_card_sub_one_eq_one card_sub_one_ne_zero)
 
 /-- The homomorphism `a ↦ θ_{φ a} ∘ φ` from the units of a finite field `F` with `q` elements to the
 characters of `F`, the characters `θ` taken with `n = q - 1`. -/
@@ -208,14 +225,14 @@ noncomputable def thetaCharRestrict : Fˣ →* MulChar F ℂ where
   map_one' := by
     refine MulChar.ext fun y ↦ ?_
     simp only [ofUnitHom_coe, MonoidHom.coe_comp, Function.comp_apply, coe_toUnitHom,
-      Units.coe_map, Units.val_one, map_one, T.thetaChar_one card_sub_one_ne_zero]
+      Units.coe_map, Units.val_one, map_one, T.thetaChar_one (card_sub_one_ne_zero F)]
     exact (one_apply ((y.map (φ : F →* K)).isUnit)).trans (one_apply_coe y).symm
   map_mul' a b := by
     refine MulChar.ext fun y ↦ ?_
     simp only [ofUnitHom_coe, MonoidHom.coe_comp, Function.comp_apply, coe_toUnitHom,
       Units.coe_map, Units.val_mul, map_mul, mul_apply]
-    exact T.thetaChar_mul card_sub_one_ne_zero (pow_card_sub_one_map φ a)
-      (pow_card_sub_one_map φ b) (pow_card_sub_one_map φ y)
+    exact T.thetaChar_mul (card_sub_one_ne_zero F) (map_pow_card_sub_one_eq_one φ a)
+      (map_pow_card_sub_one_eq_one φ b) (map_pow_card_sub_one_eq_one φ y)
 
 /-- The value of `T.thetaCharRestrict φ a` at `y` is `θ_{φ a} (φ y)`. -/
 @[simp]
@@ -226,25 +243,27 @@ theorem thetaCharRestrict_apply (a : Fˣ) (y : F) :
   · lift y to Fˣ using Ne.isUnit hy
     simp [thetaCharRestrict]
 
-/-- For injective `T`, `a ↦ θ_{φ a} ∘ φ` is injective: if `θ_{φ a} = T ^ e` is trivial on `φ(Fˣ)`,
-then every `y ∈ Fˣ` has `y ^ e = 1`, so `q - 1` divides `e` and `T (φ a) = 1`. -/
+/-- For injective `T`, `a ↦ θ_{φ a} ∘ φ` is injective. -/
 theorem thetaCharRestrict_injective (hT : Function.Injective T) :
     Function.Injective (T.thetaCharRestrict φ) := by
   classical
+  -- If `θ_{φ a} = T ^ e` is trivial on `φ(Fˣ)`, then every `y ∈ Fˣ` has `y ^ e = 1`, so `q - 1`
+  -- divides `e` and `T (φ a) = 1`.
   refine (injective_iff_map_eq_one _).2 fun a ha ↦ ?_
   have hT_one {w : K} (hw : T w = 1) : w = 1 := hT (hw.trans (map_one T).symm)
   -- Every unit `y` of `F` has `y ^ e = 1`, for `e` the exponent of `θ_{φ a}`.
   have h_pow (y : Fˣ) : y ^ T.thetaExponent (Fintype.card F - 1) (φ a) = 1 := by
     have hy : T.thetaCharRestrict φ a y = 1 := by rw [ha, one_apply_coe]
-    have h_unit : φ y = ((y.map (φ : F →* K) : Kˣ) : K) := rfl
+    have h_unit : φ y = ((y.map (φ : F →* K) : Kˣ) : K) := by
+      rw [Units.coe_map, MonoidHom.coe_ofClass]
     rw [thetaCharRestrict_apply, thetaChar_def, h_unit, pow_apply_coe, ← map_pow] at hy
     exact Units.ext (φ.injective (by simpa using hT_one hy))
   have h_dvd : Fintype.card F - 1 ∣ T.thetaExponent (Fintype.card F - 1) (φ a) := by
     have h_exp := Monoid.exponent_dvd_of_forall_pow_eq_one h_pow
     rwa [IsCyclic.exponent_eq_card, Nat.card_eq_fintype_card, Fintype.card_units] at h_exp
   have h_one : T (φ a) = 1 := by
-    rw [T.apply_eq_exp_pow_thetaExponent card_sub_one_ne_zero (pow_card_sub_one_map φ a),
-      ((Complex.isPrimitiveRoot_exp _ card_sub_one_ne_zero).pow_eq_one_iff_dvd _).2 h_dvd]
+    rw [T.apply_eq_exp_pow_thetaExponent (card_sub_one_ne_zero F) (map_pow_card_sub_one_eq_one φ a),
+      ((Complex.isPrimitiveRoot_exp _ (card_sub_one_ne_zero F)).pow_eq_one_iff_dvd _).2 h_dvd]
   exact Units.val_eq_one.1 (φ.injective (by simpa using hT_one h_one))
 
 /-- For injective `T`, the isomorphism `a ↦ θ_{φ a} ∘ φ` from the units of a finite field `F` onto
@@ -263,15 +282,37 @@ noncomputable def thetaCharEquiv (hT : Function.Injective T) : Fˣ ≃* MulChar 
 @[simp]
 theorem coe_thetaCharEquiv (hT : Function.Injective T) :
     ⇑(T.thetaCharEquiv φ hT) = T.thetaCharRestrict φ := by
-  unfold thetaCharEquiv
   funext a
-  rfl
+  rw [thetaCharEquiv, MulEquiv.ofBijective_apply]
 
 /-- The unit `x_χ = (T.thetaCharEquiv φ hT).symm χ` names `χ`: `θ_{φ x_χ} (φ y) = χ y`. -/
 @[simp]
 theorem thetaChar_thetaCharEquiv_symm (hT : Function.Injective T) (χ : MulChar F ℂ) (y : F) :
     T.thetaChar (Fintype.card F - 1) (φ ((T.thetaCharEquiv φ hT).symm χ)) (φ y) = χ y := by
   rw [← thetaCharRestrict_apply, ← coe_thetaCharEquiv _ _ hT, MulEquiv.apply_symm_apply]
+
+/-- **Orthogonality of the characters `θ_{φ a} ∘ φ`.** For injective `T` and `a, c ∈ Fˣ`, the
+mean of `conj (θ_{φ a} (φ z)) θ_{φ c} (φ z)` over `z ∈ Fˣ` is `1` if `a = c` and `0` otherwise. -/
+theorem expect_conj_mul_thetaCharRestrict [Fintype Fˣ] [DecidableEq Fˣ]
+    (hT : Function.Injective T) (a c : Fˣ) :
+    𝔼 z : Fˣ, conj (T.thetaCharRestrict φ a z) * T.thetaCharRestrict φ c z =
+      if a = c then 1 else 0 := by
+  set ψ := T.thetaCharRestrict φ
+  have h_term (z : Fˣ) : conj (ψ a z) * ψ c z = ψ (a⁻¹ * c) z := by
+    rw [map_mul, map_inv, mul_apply, ← star_apply', starRingEnd_apply]
+  simp_rw [h_term]
+  split_ifs with hac
+  · simp [hac]
+  -- `ψ (a⁻¹ * c)` is a nontrivial character of `F`, as `ψ` is injective, so it sums to `0` on `Fˣ`.
+  have h_ne : (ψ (a⁻¹ * c)).toMonoidHom.comp (Units.coeHom F) ≠ 1 := by
+    refine fun h ↦ hac (inv_mul_eq_one.1 ((T.thetaCharRestrict_injective φ hT).eq_iff.1 ?_))
+    rw [map_one, eq_one_iff]
+    exact fun z ↦ by
+      simpa only [MonoidHom.comp_apply, Units.coeHom_apply, coe_toMonoidHom,
+        MonoidHom.one_apply] using DFunLike.congr_fun h z
+  have h_sum := sum_hom_units_eq_zero _ h_ne
+  simp only [MonoidHom.comp_apply, Units.coeHom_apply, coe_toMonoidHom] at h_sum
+  rw [Finset.expect_eq_sum_div_card, h_sum, zero_div]
 
 end FiniteField
 

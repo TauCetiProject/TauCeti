@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.MulChar.ThetaChar
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
 import Mathlib.FieldTheory.Finite.GaloisField
-import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.FieldTheory.Finite.CharpolyMulLeft
 import TauCeti.FieldTheory.Finite.MinpolyOrbit
@@ -27,17 +26,18 @@ is `τ_P = (-1) ^ d (C_{θ_x})|_d`, the part in rank `d` of Green's cuspidal fun
 * It does not depend on the root `x`: the roots of `P` are the Frobenius conjugates
   `x ^ q ^ i`, `θ_{x ^ q ^ i}` agrees with `z ↦ θ_x (z ^ q ^ i)` on the eigenvalues that matter
   (`TauCeti.HallAlgebra.greenCuspidal_ofEnd_eq_mul`), and precomposing with the Frobenius does not
-  change an eigenvalue sum.
-* For injective `T`, the `τ_P` are orthonormal on `GL_d(k)`. With `L = k[X]/(P)`, every
-  irreducible `S` of degree `d` with `S(0) ≠ 0` has a root `b ∈ Lˣ`; writing
-  `C_{θ_b} = (β · μ) ∗ 𝟙`, the Leibniz rule for the pairing with the cuspidal `C_{θ_a}`
+  change `C_η` (`TauCeti.HallAlgebra.greenCuspidal_comp_pow_card_pow`).
+* For injective `T`, the `τ_P` are orthonormal on `GL_d(k)`. Let `L = k[X]/(P)`, with the root `a`
+  of `P` mapping to `x`. Every irreducible `S` of degree `d` with `S(0) ≠ 0` has a root `b ∈ Lˣ`;
+  writing `C_{θ_b} = (β · μ) ∗ 𝟙`, the Leibniz rule for the pairing with the cuspidal `C_{θ_a}`
   (`TauCeti.HallAlgebra.rankInner_mul_of_isCuspidal`) and the torus identity
   `TauCeti.HallAlgebra.rankInner_greenCuspidal_fun_mul_moebius` turn `⟨τ_P, τ_S⟩_d` into a mean
-  over `Lˣ` of products of characters `a ↦ θ_a`, which by the orthogonality of the characters of
-  `Lˣ` counts the `i < d` with `a = b ^ q ^ i`.
-* For injective `T` and `P(1) ≠ 0`, `⟨τ_P, 𝟙⟩_d = 0`, so `∂_{d,τ_P} 𝟙 = 0`: by the same Leibniz
-  rule applied to `1 = μ ∗ 𝟙`, `⟨τ_P, 𝟙⟩_d` is the mean of the nontrivial character
-  `conj θ_x` over `Lˣ`.
+  over `Lˣ` of products of characters `c ↦ θ_c`, which by the orthogonality of the characters of
+  `Lˣ` (`MulChar.expect_conj_mul_thetaCharRestrict`) counts the `i < d` with `a = b ^ q ^ i`.
+* For injective `T` and `P(1) ≠ 0`, `⟨τ_P, 𝟙⟩_d = 0`, so `∂_{d,τ_P} 𝟙 = 0`. With `L = k[X]/(P)`
+  and `a` as above, the same Leibniz rule applied to `1 = μ ∗ 𝟙` shows that `⟨τ_P, 𝟙⟩_d` is, up
+  to the sign `(-1) ^ (d + 1)`, the mean over `z ∈ Lˣ` of the nontrivial character
+  `z ↦ conj (θ_x z)`, which vanishes.
 
 ## Main definitions
 
@@ -45,9 +45,6 @@ is `τ_P = (-1) ^ d (C_{θ_x})|_d`, the part in rank `d` of Green's cuspidal fun
 
 ## Main results
 
-* `TauCeti.HallAlgebra.eigenvalueSum_comp_pow_card_pow`,
-  `TauCeti.HallAlgebra.greenCuspidal_comp_pow_card_pow`: `β_η` and `C_η` do not change when `η`
-  is precomposed with a power of the Frobenius.
 * `TauCeti.HallAlgebra.isCuspidal_greenTau`: `τ_P` is cuspidal.
 * `TauCeti.HallAlgebra.greenTau_eq`: `τ_P = (-1) ^ d (C_{θ_x})|_d` for every root `x` of `P`.
 * `TauCeti.HallAlgebra.rankInner_greenTau`: `⟨τ_P, τ_S⟩_d = 1` if `S = P` and `0` otherwise.
@@ -64,9 +61,8 @@ The parametrisation `χ ↦ x_χ` of the characters of `k` by `kˣ` is `MulChar.
 * Adapted from `src/Lib/LocalGL/Green/TauFunctions.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.greenTau`, `New.chosenRoot`, `New.isCuspidal_greenTau`, `New.greenTau_eq_zero_of_dim_ne`,
-  `New.aroots_map_frobenius_pow`, `New.root_pow_card_pow_pred_eq_one`,
-  `New.rankPart_greenCuspidal_pow`, `New.greenTau_eq`, `New.finMean_conj_mul_eq_ite` and
-  `New.rankInner_greenTau`.
+  `New.root_pow_card_pow_pred_eq_one`,
+  `New.rankPart_greenCuspidal_pow`, `New.greenTau_eq` and `New.rankInner_greenTau`.
 -/
 
 public section
@@ -79,50 +75,6 @@ universe u
 namespace TauCeti.HallAlgebra
 
 variable {k : Type u} {K : Type*} [Field k] [Fintype k] [Field K] [Algebra k K]
-
-/-! ### Eigenvalue sums are invariant under the Frobenius -/
-
-section Frobenius
-
-/-- The roots in `K` of a polynomial over `k`, with multiplicity, are permuted by the `q`-th power
-map. -/
-private theorem aroots_map_pow_card (p : k[X]) :
-    (p.aroots K).map (· ^ Fintype.card k) = p.aroots K := by
-  let σ := _root_.FiniteField.frobeniusAlgHom k K
-  -- The roots of `p` map into the roots of `σ p = p`, and there are as many of them.
-  have h_le : (p.aroots K).map σ ≤ p.aroots K := by
-    have h := map_roots_le_of_injective (p.map (algebraMap k K)) (σ : K →+* K).injective
-    rwa [Polynomial.map_map, AlgHom.comp_algebraMap] at h
-  exact Multiset.eq_of_le_of_card_le h_le (by simp)
-
-variable (K) in
-/-- The eigenvalue sum of `z ↦ η (z ^ q ^ i)` is that of `η`: the roots of a characteristic
-polynomial over `k` are permuted by the Frobenius. -/
-theorem eigenvalueSum_comp_pow_card_pow (η : K → ℂ) (i : ℕ) :
-    (eigenvalueSum K (fun z ↦ η (z ^ Fintype.card k ^ i)) : HallAlgebra k) =
-      eigenvalueSum K η := by
-  induction i generalizing η with
-  | zero => simp
-  | succ i ih =>
-    have h_pow (z : K) : z ^ Fintype.card k ^ (i + 1) = (z ^ Fintype.card k ^ i) ^ Fintype.card k :=
-      by rw [← pow_mul, ← pow_succ]
-    simp_rw [h_pow]
-    rw [ih fun z ↦ η (z ^ Fintype.card k)]
-    refine ext_ofEnd fun _ g ↦ ?_
-    rw [eigenvalueSum_ofEnd, eigenvalueSum_ofEnd]
-    conv_rhs => rw [← aroots_map_pow_card g.charpoly, Multiset.map_map]
-    rfl
-
-variable (K) in
-/-- Green's cuspidal function of `z ↦ η (z ^ q ^ i)` is that of `η`. -/
-theorem greenCuspidal_comp_pow_card_pow (η : K → ℂ) (i : ℕ) :
-    (greenCuspidal K (fun z ↦ η (z ^ Fintype.card k ^ i)) : HallAlgebra k) =
-      greenCuspidal K η := by
-  rw [greenCuspidal_eq_mul_constOne K _ (F := fun c ↦ eigenvalueSum K η c * moebius c)
-    fun c ↦ by rw [eigenvalueSum_comp_pow_card_pow],
-    greenCuspidal_eq_mul_constOne K η fun _ ↦ rfl]
-
-end Frobenius
 
 /-! ### The definition and independence of the root -/
 
@@ -150,12 +102,6 @@ theorem isCuspidal_greenTau : (greenTau T P).IsCuspidal :=
 
 variable {T P}
 
-/-- A nonzero `z` with `z ^ N = z`, `N ≠ 0`, is an `(N - 1)`-th root of unity. -/
-private theorem pow_sub_one_eq_one {z : K} {N : ℕ} (hN : N ≠ 0) (h : z ^ N = z) (hz : z ≠ 0) :
-    z ^ (N - 1) = 1 := by
-  rw [← Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hN), pow_succ] at h
-  exact mul_right_cancel₀ hz (h.trans (one_mul z).symm)
-
 omit [Algebra k K] in
 private theorem card_pow_ne_zero (d : ℕ) : Fintype.card k ^ d ≠ 0 :=
   pow_ne_zero _ Fintype.card_ne_zero
@@ -167,8 +113,8 @@ private theorem card_pow_sub_one_ne_zero {d : ℕ} (hd : d ≠ 0) : Fintype.card
 /-- A nonzero root `x` of an irreducible `P` of degree `d` is a `(q ^ d - 1)`-th root of unity. -/
 private theorem pow_card_pow_sub_one_eq_one (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
     (hx0 : x ≠ 0) : x ^ (Fintype.card k ^ P.natDegree - 1) = 1 :=
-  pow_sub_one_eq_one (card_pow_ne_zero _)
-    ((TauCeti.FiniteField.pow_card_pow_eq_self_iff hP hx).2 dvd_rfl) hx0
+  (mul_eq_right₀ hx0).1 ((pow_sub_one_mul (card_pow_ne_zero _) x).trans
+    ((TauCeti.FiniteField.pow_card_pow_eq_self_iff hP hx).2 dvd_rfl))
 
 /-- In rank `d = deg P`, replacing the root `x` of `P` by `x ^ a` in `θ_x` has the same effect on
 `C_{θ_x}` as precomposing `θ_x` with the `a`-th power map. -/
@@ -192,17 +138,19 @@ private theorem rankPart_greenCuspidal_thetaChar_pow (hP : Irreducible P) {x : K
     by_cases hz : z = 0
     · simp [hz, ha, MulChar.map_zero]
     · rw [Module.finrank_fin_fun] at hz_fix
-      have hz_pow : z ^ n = 1 := pow_sub_one_eq_one (card_pow_ne_zero _) hz_fix hz
+      have hz_pow : z ^ n = 1 :=
+        (mul_eq_right₀ hz).1 ((pow_sub_one_mul (card_pow_ne_zero _) z).trans hz_fix)
       rw [T.thetaChar_pow_left hn hx_pow hz_pow, map_pow]
   · rfl
 
 /-- **`τ_P` does not depend on the root.** For irreducible `P` of degree `d` and any root `x` of
-`P` in `K`, `τ_P = (-1) ^ d (C_{θ_x})|_d`. The chosen root is a Frobenius conjugate `x ^ q ^ i`,
-`θ_{x ^ q ^ i}` agrees with `z ↦ θ_x (z ^ q ^ i)` where it matters, and precomposing with the
-Frobenius does not change `C`. -/
+`P` in `K`, `τ_P = (-1) ^ d (C_{θ_x})|_d`. -/
 theorem greenTau_eq (hP : Irreducible P) {x : K} (hx : aeval x P = 0) :
     greenTau T P = (-1 : ℂ) ^ P.natDegree • rankPart P.natDegree
       (greenCuspidal K (T.thetaChar (Fintype.card k ^ P.natDegree - 1) x)) := by
+  -- The chosen root is a Frobenius conjugate `x ^ q ^ i`, `θ_{x ^ q ^ i}` agrees with
+  -- `z ↦ θ_x (z ^ q ^ i)` where it matters, and precomposing with the Frobenius does not change
+  -- `C`.
   unfold greenTau
   set x₀ := Classical.epsilon fun x : K ↦ aeval x P = 0
   have hx₀ : aeval x₀ P = 0 :=
@@ -227,72 +175,41 @@ attribute [local instance low] Fintype.ofFinite
 
 variable {T : MulChar K ℂ} {L : Type*} [Field L] [Finite L]
 
-/-- Orthogonality of the characters `θ_{φ a} ∘ φ` of `Lˣ`: for injective `T`, the mean of
-`conj (θ_{φ a} (φ z)) θ_{φ c} (φ z)` over `z ∈ Lˣ` is `1` if `a = c` and `0` otherwise. -/
-private theorem expect_conj_mul_thetaCharRestrict [DecidableEq Lˣ] (hT : Function.Injective T)
-    (φ : L →+* K) (a c : Lˣ) :
-    𝔼 z : Lˣ, conj (T.thetaCharRestrict φ a z) * T.thetaCharRestrict φ c z =
-      if a = c then 1 else 0 := by
-  set ψ := T.thetaCharRestrict φ
-  have h_term (z : Lˣ) : conj (ψ a z) * ψ c z = ψ (a⁻¹ * c) z := by
-    rw [map_mul, map_inv, MulChar.mul_apply, ← MulChar.star_apply']
-    rfl
-  -- `ψ (a⁻¹ * c)` is trivial exactly when `a = c`, as `ψ` is injective.
-  have h_one : (ψ (a⁻¹ * c)).toMonoidHom.comp (Units.coeHom L) = 1 ↔ a = c := by
-    rw [← inv_mul_eq_one (a := a) (b := c),
-      ← (T.thetaCharRestrict_injective φ hT).eq_iff (a := a⁻¹ * c) (b := 1), map_one,
-      MulChar.eq_one_iff, MonoidHom.ext_iff]
-    rfl
-  have h_card : (Fintype.card Lˣ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  simp_rw [h_term]
-  rw [Finset.expect_eq_sum_div_card, Finset.card_univ]
-  let := Classical.decEq (Lˣ →* ℂ)
-  have h_sum := sum_hom_units ((ψ (a⁻¹ * c)).toMonoidHom.comp (Units.coeHom L))
-  simp only [MonoidHom.comp_apply, Units.coeHom_apply, h_one] at h_sum
-  change ∑ z : Lˣ, ψ (a⁻¹ * c) z = _ at h_sum
-  rw [h_sum]
-  split_ifs
-  · exact div_self h_card
-  · simp
-
 variable [Algebra k L]
 
-omit [Fintype k] in
-/-- The units of `L` are `(|L| - 1)`-th roots of unity, and so are their images in `K`. -/
-private theorem pow_card_sub_one_map (φ : L →ₐ[k] K) (u : Lˣ) :
-    φ u ^ (Fintype.card L - 1) = 1 := by
-  rw [← map_pow, _root_.FiniteField.pow_card_sub_one_eq_one _ u.ne_zero, map_one]
-
 /-- The eigenvalue sum of `θ_{φ b}` at multiplication by `z ∈ Lˣ` on `L` is the sum of the
-characters `θ_{φ (b ^ q ^ i)} ∘ φ` at `z` over `i < [L : k]`: the eigenvalues of multiplication by
-`z` are the Frobenius conjugates `φ z ^ q ^ i`. -/
+characters `θ_{φ (b ^ q ^ i)} ∘ φ` at `z` over `i < [L : k]`. -/
 private theorem eigenvalueSum_thetaChar_ofEnd_lmul (φ : L →ₐ[k] K) (b z : Lˣ) :
     eigenvalueSum K (T.thetaChar (Fintype.card L - 1) (φ b)) (ofEnd (Algebra.lmul k L z)) =
       ∑ i ∈ Finset.range (finrank k L),
         T.thetaCharRestrict (φ : L →+* K) (b ^ Fintype.card k ^ i) (z : L) := by
-  have hn : Fintype.card L - 1 ≠ 0 := Nat.sub_ne_zero_of_lt Fintype.one_lt_card
-  have h_lmul : Algebra.lmul k L z = LinearMap.mulLeft k (z : L) := rfl
+  -- The eigenvalues of multiplication by `z` are the Frobenius conjugates `φ z ^ q ^ i`.
+  have h_lmul : Algebra.lmul k L z = LinearMap.mulLeft k (z : L) :=
+    LinearMap.ext fun w ↦ by rw [Algebra.coe_lmul_eq_mul, LinearMap.mul_apply',
+      LinearMap.mulLeft_apply]
+  have h_pow (u : Lˣ) := _root_.FiniteField.map_pow_card_sub_one_eq_one (φ : L →+* K) u
+  rw [AlgHom.coe_toRingHom] at h_pow
   rw [eigenvalueSum_ofEnd, h_lmul, φ.aroots_charpoly_mulLeft, Multiset.map_map,
     Nat.card_eq_fintype_card, Finset.sum_eq_multiset_sum, Finset.range_val]
   refine congrArg Multiset.sum (Multiset.map_congr rfl fun i _ ↦ ?_)
   rw [Function.comp_apply, MulChar.thetaCharRestrict_apply, AlgHom.coe_toRingHom,
     Units.val_pow_eq_pow_val, map_pow, map_pow,
-    T.thetaChar_pow_left hn (pow_card_sub_one_map φ b) (pow_card_sub_one_map φ z)]
+    T.thetaChar_pow_left (_root_.FiniteField.card_sub_one_ne_zero L) (h_pow b) (h_pow z)]
 
 variable [DecidableEq k]
 
 /-- For injective `T` and `a, b ∈ Lˣ`, `⟨C_{θ_{φ a}}, C_{θ_{φ b}}⟩_{[L : k]}` counts the
-`i < [L : k]` with `a = b ^ q ^ i`. Writing `C_{θ_{φ b}} = (β · μ) ∗ 𝟙`, the Leibniz rule for the
-cuspidal `C_{θ_{φ a}}` leaves `⟨C_{θ_{φ a}}, β · μ⟩`, which the torus identity turns into a mean
-over `Lˣ` of products of the characters `θ_{φ c} ∘ φ`. -/
+`i < [L : k]` with `a = b ^ q ^ i`. -/
 private theorem rankInner_greenCuspidal_thetaChar [DecidableEq Lˣ] (hT : Function.Injective T)
     (φ : L →ₐ[k] K) (a b : Lˣ) :
     rankInner (finrank k L)
         (greenCuspidal K (T.thetaChar (Fintype.card L - 1) (φ a)) : HallAlgebra k)
         (greenCuspidal K (T.thetaChar (Fintype.card L - 1) (φ b))) =
       ∑ i ∈ Finset.range (finrank k L), if a = b ^ Fintype.card k ^ i then 1 else 0 := by
-  obtain ⟨o, ho⟩ : ∃ o : SimilarityClass k, o.dim = 0 :=
-    ⟨ofEnd (0 : Module.End k (Fin 0 → k)), by simp⟩
+  -- Writing `C_{θ_{φ b}} = (β · μ) ∗ 𝟙`, the Leibniz rule for the cuspidal `C_{θ_{φ a}}` leaves
+  -- `⟨C_{θ_{φ a}}, β · μ⟩`, which the torus identity turns into a mean over `Lˣ` of products of
+  -- the characters `θ_{φ c} ∘ φ`.
+  obtain ⟨o, ho⟩ := exists_dim_eq_zero (k := k)
   set η := T.thetaChar (Fintype.card L - 1) (φ b)
   set ψ := T.thetaCharRestrict (φ : L →+* K)
   rw [greenCuspidal_eq_mul_constOne K η (F := fun c ↦ eigenvalueSum K η c * moebius c)
@@ -308,18 +225,18 @@ private theorem rankInner_greenCuspidal_thetaChar [DecidableEq Lˣ] (hT : Functi
   simp_rw [h_term]
   rw [Finset.expect_sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  exact expect_conj_mul_thetaCharRestrict hT (φ : L →+* K) a (b ^ Fintype.card k ^ i)
+  exact MulChar.expect_conj_mul_thetaCharRestrict T (φ : L →+* K) hT a (b ^ Fintype.card k ^ i)
 
 /-- For injective `T` and `a ∈ Lˣ`, `⟨C_{θ_{φ a}}, 𝟙⟩_{[L : k]}` is `-1` if `a = 1` and `0`
-otherwise: pairing `C_{θ_{φ a}}` with `1 = (𝟙 · μ) ∗ 𝟙`, the Leibniz rule and the torus identity
-give `0 = 𝔼 z, conj (θ_{φ a} (φ z)) + ⟨C_{θ_{φ a}}, 𝟙⟩`. -/
+otherwise. -/
 private theorem rankInner_greenCuspidal_thetaChar_constOne [DecidableEq Lˣ]
     (hT : Function.Injective T) (φ : L →ₐ[k] K) (a : Lˣ) :
     rankInner (finrank k L)
         (greenCuspidal K (T.thetaChar (Fintype.card L - 1) (φ a)) : HallAlgebra k) constOne =
       -(if a = 1 then 1 else 0) := by
-  obtain ⟨o, ho⟩ : ∃ o : SimilarityClass k, o.dim = 0 :=
-    ⟨ofEnd (0 : Module.End k (Fin 0 → k)), by simp⟩
+  -- Pairing `C_{θ_{φ a}}` with `1 = (𝟙 · μ) ∗ 𝟙`, the Leibniz rule and the torus identity give
+  -- `0 = 𝔼 z, conj (θ_{φ a} (φ z)) + ⟨C_{θ_{φ a}}, 𝟙⟩`.
+  obtain ⟨o, ho⟩ := exists_dim_eq_zero (k := k)
   have hd : finrank k L ≠ 0 := finrank_pos.ne'
   have h_mu : (show HallAlgebra k from fun c ↦ constOne c * moebius c) = moebius :=
     ext fun c ↦ by rw [constOne_apply, one_mul]
@@ -331,7 +248,7 @@ private theorem rankInner_greenCuspidal_thetaChar_constOne [DecidableEq Lˣ]
     moebius_eq_one_of_dim_eq_zero ho, constOne_apply, one_mul, mul_one] at h
   have h_mean : 𝔼 z : Lˣ, conj (T.thetaChar (Fintype.card L - 1) (φ a) (φ z)) *
       (constOne : HallAlgebra k) (ofEnd (Algebra.lmul k L z)) = if a = 1 then 1 else 0 := by
-    convert expect_conj_mul_thetaCharRestrict hT (φ : L →+* K) a 1 using 2 with z
+    convert MulChar.expect_conj_mul_thetaCharRestrict T (φ : L →+* K) hT a 1 using 2 with z
     rw [map_one, MulChar.one_apply_coe, constOne_apply, MulChar.thetaCharRestrict_apply,
       AlgHom.coe_toRingHom]
   rw [h_mean] at h
@@ -345,22 +262,14 @@ section Irreducible
 
 variable [DecidableEq k] {T : MulChar K ℂ} {P : k[X]}
 
-omit [Fintype k] [DecidableEq k] in
-/-- A root of a polynomial with nonzero constant term is nonzero. -/
-private theorem ne_zero_of_aeval_eq_zero (hP0 : P.coeff 0 ≠ 0) {x : K} (hx : aeval x P = 0) :
-    x ≠ 0 := by
-  rintro rfl
-  exact hP0 ((algebraMap k K).injective ((coeff_zero_eq_aeval_zero' P).trans
-    (hx.trans (map_zero _).symm)))
-
 open scoped Classical in
 /-- Let `x` be a root of `P` and `y` a root of `S`, both monic irreducible. The number of
-`i < deg S` with `x = y ^ q ^ i` is `1` if `P = S` and `0` otherwise, as the roots of `S` are the
-distinct Frobenius conjugates `y ^ q ^ i`, `i < deg S`. -/
+`i < deg S` with `x = y ^ q ^ i` is `1` if `P = S` and `0` otherwise. -/
 private theorem sum_ite_eq_pow_card_pow {S : k[X]} (hP : Irreducible P) (hPm : P.Monic) {x : K}
     (hx : aeval x P = 0) (hS : Irreducible S) (hSm : S.Monic) {y : K} (hy : aeval y S = 0) :
     ∑ i ∈ Finset.range S.natDegree, (if x = y ^ Fintype.card k ^ i then 1 else 0 : ℂ) =
       if P = S then 1 else 0 := by
+  -- The roots of `S` are the distinct Frobenius conjugates `y ^ q ^ i`, `i < deg S`.
   have h_roots := TauCeti.FiniteField.aroots_eq_map_pow_card_pow hS hy
   split_ifs with hPS
   · subst hPS
@@ -383,23 +292,6 @@ private theorem sum_ite_eq_pow_card_pow {S : k[X]} (hP : Irreducible P) (hPm : P
 private theorem conj_neg_one_pow_mul_neg_one_pow (d : ℕ) :
     conj ((-1 : ℂ) ^ d) * (-1) ^ d = 1 := by
   rw [map_pow, map_neg, map_one, ← mul_pow, neg_one_mul, neg_neg, one_pow]
-
-omit [Fintype k] [DecidableEq k] in
-/-- A root `x ≠ 0` of an irreducible `P` is the image of a unit `a` of a finite extension `L` of `k`
-of degree `deg P` (namely `L = k[X]/(P)`) under a `k`-algebra map `φ : L → K`. -/
-private theorem exists_algHom_units_eq [Finite k] (hP : Irreducible P) (hP0 : P.coeff 0 ≠ 0) {x : K}
-    (hx : aeval x P = 0) :
-    ∃ (L : Type u) (_ : Field L) (_ : Finite L) (_ : Algebra k L) (φ : L →ₐ[k] K) (a : Lˣ),
-      φ a = x ∧ finrank k L = P.natDegree := by
-  have := Fact.mk hP
-  have : Module.Finite k (AdjoinRoot P) := (AdjoinRoot.powerBasis hP.ne_zero).finite
-  let φ : AdjoinRoot P →ₐ[k] K :=
-    AdjoinRoot.liftAlgHom P (Algebra.ofId k K) x (by rwa [aeval_def] at hx)
-  have hφ : φ (AdjoinRoot.root P) = x := AdjoinRoot.liftAlgHom_root ..
-  refine ⟨AdjoinRoot P, inferInstance, Module.finite_of_finite k, inferInstance, φ,
-    Units.mk0 (AdjoinRoot.root P) fun h ↦ ne_zero_of_aeval_eq_zero hP0 hx ?_, hφ,
-    (AdjoinRoot.powerBasis hP.ne_zero).finrank⟩
-  rw [← hφ, h, map_zero]
 
 attribute [local instance low] Fintype.ofFinite
 
@@ -428,7 +320,8 @@ theorem rankInner_greenTau (hT : Function.Injective T) (hP : Irreducible P) (hPm
     exact rankInner_eq_zero_of_right _ fun c hc ↦
       greenTau_apply_of_dim_ne T S (hc.trans_ne (Ne.symm hdeg))
   -- Write `x = φ a` for a unit `a` of `L`, and find a root `φ b` of `S` with `b ∈ Lˣ`.
-  obtain ⟨L, _, _, _, φ, a, rfl, hd⟩ := exists_algHom_units_eq hP hP0 hx
+  obtain ⟨L, _, _, _, φ, a, rfl, hd⟩ := TauCeti.FiniteField.exists_algHom_units_eq hP hx
+    fun h ↦ by simp [h, ← coeff_zero_eq_aeval_zero', hP0] at hx
   have := Fact.mk hS
   obtain ⟨ψ⟩ : Nonempty (AdjoinRoot S →ₐ[k] L) :=
     FiniteField.nonempty_algHom_of_finrank_dvd (by
@@ -437,7 +330,7 @@ theorem rankInner_greenTau (hT : Function.Injective T) (hP : Irreducible P) (hPm
   have hy : aeval (φ (ψ (AdjoinRoot.root S))) S = 0 := by
     rw [aeval_algHom_apply, hw, map_zero]
   let b : Lˣ := Units.mk0 (ψ (AdjoinRoot.root S))
-    fun h ↦ ne_zero_of_aeval_eq_zero hS0 hy (by rw [h, map_zero])
+    fun h ↦ by simp [h, ← coeff_zero_eq_aeval_zero', hS0] at hy
   rw [greenTau_eq_units hP φ a hx hd, greenTau_eq_units hS φ b hy (hd.trans hdeg.symm), ← hd,
     rankInner_smul_left, rankInner_smul_right, rankInner_rankPart_left,
     rankInner_rankPart_right, ite_eq_left rfl, ite_eq_left rfl, ← mul_assoc,
@@ -445,8 +338,8 @@ theorem rankInner_greenTau (hT : Function.Injective T) (hP : Irreducible P) (hPm
     hd, ← hdeg]
   -- `a = b ^ q ^ i` exactly when `φ a = φ b ^ q ^ i`.
   have h_iff (i : ℕ) : a = b ^ Fintype.card k ^ i ↔ φ a = φ b ^ Fintype.card k ^ i := by
-    rw [Units.ext_iff, Units.val_pow_eq_pow_val, ← φ.injective.eq_iff, map_pow]
-    rfl
+    rw [Units.ext_iff, Units.val_pow_eq_pow_val, ← φ.injective.eq_iff, map_pow, Units.val_mk0,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
   simp_rw [h_iff]
   exact sum_ite_eq_pow_card_pow hP hPm hx hS hSm hy
 
@@ -456,7 +349,8 @@ theorem rankInner_greenTau_constOne (hT : Function.Injective T) (hP : Irreducibl
     (hP0 : P.coeff 0 ≠ 0) {x : K} (hx : aeval x P = 0) (hP1 : P.eval 1 ≠ 0) :
     rankInner P.natDegree (greenTau T P) constOne = 0 := by
   classical
-  obtain ⟨L, _, _, _, φ, a, rfl, hd⟩ := exists_algHom_units_eq hP hP0 hx
+  obtain ⟨L, _, _, _, φ, a, rfl, hd⟩ := TauCeti.FiniteField.exists_algHom_units_eq hP hx
+    fun h ↦ by simp [h, ← coeff_zero_eq_aeval_zero', hP0] at hx
   -- The root `a` is not `1`, as `1` is not a root of `P`.
   have ha : a ≠ 1 := fun h ↦ hP1 (by
     rw [h, Units.val_one, map_one, ← map_one (algebraMap k K), aeval_algebraMap_apply,
@@ -467,11 +361,11 @@ theorem rankInner_greenTau_constOne (hT : Function.Injective T) (hP : Irreducibl
     neg_zero, mul_zero]
 
 /-- **`∂_{d,τ_P} 𝟙 = 0` if `P(1) ≠ 0`.** Under the hypotheses of `rankInner_greenTau_constOne`,
-the adjoint of multiplication by `τ_P` kills the constant function `𝟙`, as the block averages of
-`𝟙` are `𝟙`. -/
+the adjoint of multiplication by `τ_P` kills the constant function `𝟙`. -/
 theorem mulAdjoint_greenTau_constOne (hT : Function.Injective T) (hP : Irreducible P)
     (hP0 : P.coeff 0 ≠ 0) {x : K} (hx : aeval x P = 0) (hP1 : P.eval 1 ≠ 0) :
     mulAdjoint P.natDegree (greenTau T P) constOne = 0 :=
+  -- The block averages of `𝟙` are `𝟙`.
   ext fun c ↦ by
     rw [mulAdjoint_apply, blockAverage_constOne, rankInner_greenTau_constOne hT hP hP0 hx hP1,
       zero_apply]

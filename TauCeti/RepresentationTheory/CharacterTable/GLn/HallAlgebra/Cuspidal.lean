@@ -48,6 +48,11 @@ the Fitting component `ker P(g)^N` and on the quotient are similar to `g`, since
   characteristic polynomial of `g` is a power of an irreducible polynomial.
 * `TauCeti.HallAlgebra.greenCuspidal_ofEnd_eq_mul`: `C_η(g)` only depends on `η` at the elements
   whose Frobenius orbit lists the eigenvalues of `g`.
+* `TauCeti.HallAlgebra.eigenvalueSum_comp_algHom`,
+  `TauCeti.HallAlgebra.greenCuspidal_comp_algHom`: `β_η` and `C_η` do not change when `η` is
+  precomposed with a `k`-algebra endomorphism of `K`;
+  `TauCeti.HallAlgebra.eigenvalueSum_comp_pow_card_pow` and
+  `TauCeti.HallAlgebra.greenCuspidal_comp_pow_card_pow` are the case of a power of the Frobenius.
 
 ## References
 
@@ -352,5 +357,49 @@ theorem greenCuspidal_ofEnd_eq_mul {η η' : K → ℂ} {a : ℂ} {g : Module.En
   rw [eigenvalueSum_ofEnd, eigenvalueSum_ofEnd, h_map, Multiset.sum_map_mul_left, mul_assoc]
 
 end GreenFintype
+
+/-! ### Invariance under algebra endomorphisms and the Frobenius -/
+
+section Frobenius
+
+variable (K : Type*) [Field K] [Algebra k K]
+
+/-- The eigenvalue sum of `η ∘ σ` is that of `η`, for every `k`-algebra endomorphism `σ` of `K`. -/
+theorem eigenvalueSum_comp_algHom (σ : K →ₐ[k] K) (η : K → ℂ) :
+    (eigenvalueSum K (η ∘ σ) : HallAlgebra k) = eigenvalueSum K η :=
+  ext_ofEnd fun _ g ↦ by
+    rw [eigenvalueSum_ofEnd, eigenvalueSum_ofEnd, ← Multiset.map_map,
+      TauCeti.FiniteField.aroots_map_algHom]
+
+/-- Green's cuspidal function of `η ∘ σ` is that of `η`, for every `k`-algebra endomorphism `σ`
+of `K`. -/
+theorem greenCuspidal_comp_algHom [Finite k] (σ : K →ₐ[k] K) (η : K → ℂ) :
+    (greenCuspidal K (η ∘ σ) : HallAlgebra k) = greenCuspidal K η := by
+  rw [greenCuspidal_eq_mul_constOne K _ (F := fun c ↦ eigenvalueSum K η c * moebius c)
+    fun c ↦ by rw [eigenvalueSum_comp_algHom],
+    greenCuspidal_eq_mul_constOne K η fun _ ↦ rfl]
+
+variable [Fintype k]
+
+/-- `z ↦ η (z ^ q ^ i)` is `η` composed with the `i`-th power of the Frobenius. -/
+private theorem comp_pow_card_pow_eq_comp_frobeniusAlgHom_pow (η : K → ℂ) (i : ℕ) :
+    (fun z ↦ η (z ^ Fintype.card k ^ i)) =
+      η ∘ (_root_.FiniteField.frobeniusAlgHom k K ^ i) := by
+  funext z
+  simp [_root_.FiniteField.coe_frobeniusAlgHom]
+
+/-- The eigenvalue sum of `z ↦ η (z ^ q ^ i)` is that of `η`. -/
+theorem eigenvalueSum_comp_pow_card_pow (η : K → ℂ) (i : ℕ) :
+    (eigenvalueSum K (fun z ↦ η (z ^ Fintype.card k ^ i)) : HallAlgebra k) =
+      eigenvalueSum K η := by
+  rw [comp_pow_card_pow_eq_comp_frobeniusAlgHom_pow, eigenvalueSum_comp_algHom]
+
+/-- Green's cuspidal function of `z ↦ η (z ^ q ^ i)` is that of `η`. -/
+theorem greenCuspidal_comp_pow_card_pow (η : K → ℂ) (i : ℕ) :
+    (greenCuspidal K (fun z ↦ η (z ^ Fintype.card k ^ i)) : HallAlgebra k) =
+      greenCuspidal K η := by
+  rw [comp_pow_card_pow_eq_comp_frobeniusAlgHom_pow, greenCuspidal_comp_algHom]
+
+end Frobenius
 
 end TauCeti.HallAlgebra
