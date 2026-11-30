@@ -133,12 +133,12 @@ theorem morseYSlice_of_subsingleton (p q r : M) :
     stableSet_flow_of_subsingleton]
 
 /-- The Y-slice from `p` to `q` and `r` is `{p}` when `q = r = p`. -/
-theorem morseYSlice_of_subsingleton_of_eq {p q r : M} (hq : q = p) (hr : r = p) :
+theorem morseYSlice_eq_singleton_of_subsingleton {p q r : M} (hq : q = p) (hr : r = p) :
     hX₀.morseYSlice hX₁ hX₂ p q r = {p} := by
   rw [morseYSlice_of_subsingleton, hq, hr, inter_self, inter_self]
 
 /-- The Y-slice from `p` to `q` and `r` is empty unless `q = r = p`. -/
-theorem morseYSlice_of_subsingleton_of_not {p q r : M} (h : ¬(q = p ∧ r = p)) :
+theorem morseYSlice_eq_empty_of_subsingleton {p q r : M} (h : ¬(q = p ∧ r = p)) :
     hX₀.morseYSlice hX₁ hX₂ p q r = ∅ := by
   rw [morseYSlice_of_subsingleton]
   refine eq_empty_of_forall_notMem fun y hy ↦ h ?_
@@ -154,8 +154,8 @@ theorem morseDiagonalCoeff_morseYSlice_of_subsingleton (p : criticalPoints 𝓘(
       if (q : M) = p ∧ (r : M) = p then 1 else 0 := by
   rw [morseDiagonalCoeff_eq_ncard (by simp)]
   split_ifs with h
-  · rw [morseYSlice_of_subsingleton_of_eq hX₀ hX₁ hX₂ h.1 h.2, ncard_singleton, Nat.cast_one]
-  · rw [morseYSlice_of_subsingleton_of_not hX₀ hX₁ hX₂ h, ncard_empty, Nat.cast_zero]
+  · rw [morseYSlice_eq_singleton_of_subsingleton hX₀ hX₁ hX₂ h.1 h.2, ncard_singleton, Nat.cast_one]
+  · rw [morseYSlice_eq_empty_of_subsingleton hX₀ hX₁ hX₂ h, ncard_empty, Nat.cast_zero]
 
 /-- **The mod-two Morse cup product in dimension zero is the pointwise product.** For critical
 points `p`, `q` and `r` of `f₀`, `f₁` and `f₂` at the same point of `M`, the value of `a ∪ b` at
@@ -203,13 +203,13 @@ theorem signedMorseDiagonalCoeff_of_subsingleton (p : criticalPoints 𝓘(ℝ, E
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r := by simp
   rw [signedMorseDiagonalCoeff_eq_signedMorseYCount hpqr, signedMorseYCount_def]
   split_ifs with h
-  · rw [morseYSlice_of_subsingleton_of_eq hX₀ hX₁ hX₂ h.1 h.2, finsum_mem_singleton,
+  · rw [morseYSlice_eq_singleton_of_subsingleton hX₀ hX₁ hX₂ h.1 h.2, finsum_mem_singleton,
       morseYSign_of_morseIndex_eq_zero_left (by simp),
       pairSign_of_morseIndex_eq_zero (by simp), 𝔬₀.augmentationSign_of_morseIndex_eq_zero (by simp),
       𝔬₁.augmentationSign_of_morseIndex_eq_zero (by simp),
       𝔬₂.augmentationSign_of_morseIndex_eq_zero (by simp)]
     ring
-  · rw [morseYSlice_of_subsingleton_of_not hX₀ hX₁ hX₂ h, finsum_mem_empty]
+  · rw [morseYSlice_eq_empty_of_subsingleton hX₀ hX₁ hX₂ h, finsum_mem_empty]
 
 variable (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
   {R : Type*} [CommRing R]
