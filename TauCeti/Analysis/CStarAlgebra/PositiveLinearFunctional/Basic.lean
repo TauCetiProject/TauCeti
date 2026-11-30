@@ -25,10 +25,10 @@ consequences:
 * `PositiveContinuousLinearMap.opNorm_add`: the operator norm is additive on positive functionals,
   `‖ω₁ + ω₂‖ = ‖ω₁‖ + ‖ω₂‖`.
 * `PositiveContinuousLinearMap.opNorm_smul`: positive functionals form an `ℝ≥0`-module, and
-  scaling by a nonnegative real multiplies the norm. Rescaling by the reciprocal of a positive
-  real mass (`PositiveContinuousLinearMap.normalize`) produces a state when normalized by its
-  value at `1` (`PositiveContinuousLinearMap.normalize_map_one`) or its operator norm
-  (`PositiveContinuousLinearMap.opNorm_normalize`).
+  scaling by a nonnegative real multiplies the norm. Normalizing a nonzero positive functional by
+  its operator norm (`PositiveContinuousLinearMap.normalize`) produces a norm-one functional
+  (`PositiveContinuousLinearMap.opNorm_normalize`), and a state on a unital C⋆-algebra
+  (`PositiveContinuousLinearMap.normalize_map_one`).
 
 ## Pullback and lifting along star homomorphisms
 
@@ -112,45 +112,60 @@ theorem toContinuousLinearMap_smul (c : ℝ≥0) (τ : E →P[ℂ] ℂ) :
 noncomputable instance instModuleNNReal : Module ℝ≥0 (E →P[ℂ] ℂ) :=
   fast_instance% FunLike.module
 
-/-- Scaling a positive continuous functional by `t⁻¹` for `t > 0`, and by `0` when `t ≤ 0`. -/
-noncomputable def normalize (ψ : E →P[ℂ] ℂ) (t : ℝ) : E →P[ℂ] ℂ :=
-  Real.toNNReal t⁻¹ • ψ
-
-/-- Evaluating a normalized positive continuous functional scales by `t⁻¹` when `0 < t`. -/
-@[simp]
-theorem normalize_apply (ψ : E →P[ℂ] ℂ) {t : ℝ} (ht : 0 < t) (a : E) :
-    ψ.normalize t a = ((t⁻¹ : ℝ) : ℂ) * ψ a := by
-  simp [normalize, NNReal.smul_def, Complex.real_smul,
-    Real.coe_toNNReal _ (inv_nonneg.mpr ht.le)]
-
-/-- Normalizing a positive continuous functional by a nonpositive mass yields `0`. -/
-@[simp]
-theorem normalize_eq_zero_of_nonpos (ψ : E →P[ℂ] ℂ) {t : ℝ} (ht : t ≤ 0) :
-    ψ.normalize t = 0 := by
-  ext x
-  simp [normalize, Real.toNNReal_of_nonpos (inv_nonpos.mpr ht)]
-
-/-- Normalizing a positive functional by its positive value at `1` yields value `1` at `1`. -/
-theorem normalize_map_one [One E] (ψ : E →P[ℂ] ℂ) {t : ℝ} (ht : 0 < t)
-    (h1 : ψ 1 = (t : ℂ)) : ψ.normalize t 1 = 1 := by
-  simp [normalize_apply ψ ht, h1, Complex.ofReal_ne_zero.mpr ht.ne']
-
 end NNRealSMul
 
+section Normed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [PartialOrder E] [IsOrderedAddMonoid E]
+  [NormedSpace ℂ E]
+
 /-- Scaling a positive functional by a nonnegative real `c` multiplies its norm by `c`. -/
-theorem opNorm_smul {E : Type*} [SeminormedAddCommGroup E] [PartialOrder E]
-    [IsOrderedAddMonoid E] [NormedSpace ℂ E] (c : ℝ≥0) (τ : E →P[ℂ] ℂ) :
+theorem opNorm_smul (c : ℝ≥0) (τ : E →P[ℂ] ℂ) :
     ‖((c • τ : E →P[ℂ] ℂ) : E →L[ℂ] ℂ)‖ = c * ‖(τ : E →L[ℂ] ℂ)‖ := by
   rw [toContinuousLinearMap_smul, NNReal.smul_def, norm_smul, NNReal.norm_eq]
 
-/-- Normalizing a positive functional by its positive operator norm yields a norm-one positive
-functional. -/
-theorem opNorm_normalize {E : Type*} [SeminormedAddCommGroup E] [PartialOrder E]
-    [IsOrderedAddMonoid E] [NormedSpace ℂ E] (ψ : E →P[ℂ] ℂ) {t : ℝ} (ht : 0 < t)
-    (hnorm : ‖(ψ : E →L[ℂ] ℂ)‖ = t) :
-    ‖((ψ.normalize t : E →P[ℂ] ℂ) : E →L[ℂ] ℂ)‖ = 1 := by
-  rw [normalize, opNorm_smul, Real.coe_toNNReal _ (inv_nonneg.mpr ht.le), hnorm,
-    inv_mul_cancel₀ ht.ne']
+/-- Normalize a positive continuous functional by its operator norm (`‖ψ‖⁻¹ • ψ`, or `0` when
+`ψ = 0`). -/
+noncomputable def normalize (ψ : E →P[ℂ] ℂ) : E →P[ℂ] ℂ :=
+  Real.toNNReal ‖(ψ : E →L[ℂ] ℂ)‖⁻¹ • ψ
+
+/-- The continuous linear map underlying `ψ.normalize` is `‖ψ‖⁻¹ • ψ`. -/
+@[simp]
+theorem toContinuousLinearMap_normalize (ψ : E →P[ℂ] ℂ) :
+    ((ψ.normalize : E →P[ℂ] ℂ) : E →L[ℂ] ℂ) = ‖(ψ : E →L[ℂ] ℂ)‖⁻¹ • (ψ : E →L[ℂ] ℂ) := by
+  rw [normalize, toContinuousLinearMap_smul, NNReal.smul_def,
+    Real.coe_toNNReal _ (inv_nonneg.mpr (norm_nonneg _))]
+
+/-- Evaluating a normalized positive continuous functional scales by `‖ψ‖⁻¹`. -/
+@[simp]
+theorem normalize_apply (ψ : E →P[ℂ] ℂ) (a : E) :
+    ψ.normalize a = ((‖(ψ : E →L[ℂ] ℂ)‖⁻¹ : ℝ) : ℂ) * ψ a := by
+  simp [normalize, NNReal.smul_def, Complex.real_smul,
+    Real.coe_toNNReal _ (inv_nonneg.mpr (norm_nonneg _))]
+
+/-- Normalizing the zero positive continuous functional yields `0`. -/
+@[simp]
+theorem normalize_zero : (0 : E →P[ℂ] ℂ).normalize = 0 := by
+  ext x
+  simp
+
+/-- Normalizing a nonzero positive functional yields a norm-one positive functional. -/
+theorem opNorm_normalize (ψ : E →P[ℂ] ℂ) (hψ : (ψ : E →L[ℂ] ℂ) ≠ 0) :
+    ‖((ψ.normalize : E →P[ℂ] ℂ) : E →L[ℂ] ℂ)‖ = 1 := by
+  have hnorm : 0 < ‖(ψ : E →L[ℂ] ℂ)‖ := (ContinuousLinearMap.opNorm_nonneg _).lt_of_ne' fun h =>
+    hψ <| by ext x; simpa [h] using (ψ : E →L[ℂ] ℂ).le_opNorm x
+  rw [normalize, opNorm_smul, Real.coe_toNNReal _ (inv_nonneg.mpr hnorm.le),
+    inv_mul_cancel₀ hnorm.ne']
+
+/-- Normalizing a nonzero positive functional whose value at `1` equals its operator norm yields
+value `1` at `1`. -/
+theorem normalize_map_one [One E] (ψ : E →P[ℂ] ℂ) (hψ : (ψ : E →L[ℂ] ℂ) ≠ 0)
+    (h1 : ψ 1 = (‖(ψ : E →L[ℂ] ℂ)‖ : ℂ)) : ψ.normalize 1 = 1 := by
+  have hnorm : ‖(ψ : E →L[ℂ] ℂ)‖ ≠ 0 := fun h =>
+    hψ <| by ext x; simpa [h] using (ψ : E →L[ℂ] ℂ).le_opNorm x
+  simp [normalize_apply, h1, Complex.ofReal_ne_zero.mpr hnorm]
+
+end Normed
 
 section NonUnital
 

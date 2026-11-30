@@ -161,16 +161,15 @@ theorem apply_action_of_analytic_kms {φ : A →ₚ[ℂ] ℂ} (hβ : β ≠ 0)
   · have hφc0 : (φc : A →L[ℂ] ℂ) = 0 := norm_eq_zero.mp hr0.symm
     have hφ0 (x : A) : φ x = 0 := by simpa [φc] using DFunLike.congr_fun hφc0 x
     rw [hφ0, hφ0]
-  · have hψ_kms : α.IsKMSState β (φc.normalize ‖(φc : A →L[ℂ] ℂ)‖) := by
+  · have hψ_ne : (φc : A →L[ℂ] ℂ) ≠ 0 := norm_pos_iff.mp hr_pos
+    have hψ_kms : α.IsKMSState β φc.normalize := by
       refine isKMSState_iff_forall_isEntireAnalytic.mpr
-        ⟨φc.opNorm_normalize hr_pos rfl, fun x hx y hy => ?_⟩
-      rw [PositiveContinuousLinearMap.normalize_apply _ hr_pos,
-        PositiveContinuousLinearMap.normalize_apply _ hr_pos]
-      simp only [φc, PositiveContinuousLinearMap.coe_ofClass, hkms x hx y hy]
+        ⟨φc.opNorm_normalize hψ_ne, fun x hx y hy => ?_⟩
+      simp only [PositiveContinuousLinearMap.normalize_apply, φc,
+        PositiveContinuousLinearMap.coe_ofClass, hkms x hx y hy]
     have hinv := hψ_kms.apply_action hβ t a
-    rw [PositiveContinuousLinearMap.normalize_apply _ hr_pos,
-      PositiveContinuousLinearMap.normalize_apply _ hr_pos] at hinv
-    simp only [φc, PositiveContinuousLinearMap.coe_ofClass] at hinv
+    simp only [PositiveContinuousLinearMap.normalize_apply, φc,
+      PositiveContinuousLinearMap.coe_ofClass] at hinv
     exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr (inv_ne_zero hr_pos.ne')) hinv
 
 end TauCeti.CStarAction

@@ -25,8 +25,9 @@ For `β = 0` (tracial states), this specializes the tracial GNS conjugation theo
 `IsKMSState.modularConjugation_eq_gnsConj`. For `β ≠ 0`,
 `ω` is invariant with strongly continuous implementing unitary group `U_t` commuting with `J₀`;
 every `R ∈ M'` is approximated strongly by Gaussian smearings `R_c(z) = ∫ k_c(t - z) U_t R U_{-t}`
-in `M'`, for which analytic continuation gives `J₀ (S(0) Ω) = S(iβ/2)⋆ Ω` and commutation of
-`J₀ R J₀` with `M'`.
+in `M'`, for which analytic continuation (via a bounded-operator Rieffel–van Daele strip argument
+on analytic commutant families, following Bratteli–Robinson 1, Section 2.5.2) gives
+`J₀ (S(0) Ω) = S(iβ/2)⋆ Ω` and commutation of `J₀ R J₀` with `M'`.
 
 ## Main statements
 
@@ -45,6 +46,10 @@ in `M'`, for which analytic continuation gives `J₀ (S(0) Ω) = S(iβ/2)⋆ Ω`
 
 * O. Bratteli and D. W. Robinson, *Operator Algebras and Quantum Statistical Mechanics 2*,
   second edition, Section 5.3.1 and Theorem 5.3.30.
+* O. Bratteli and D. W. Robinson, *Operator Algebras and Quantum Statistical Mechanics 1*,
+  second edition, Section 2.5.2.
+* M. A. Rieffel and A. van Daele, *A bounded operator approach to Tomita–Takesaki theory*,
+  Pacific J. Math. 69 (1977).
 -/
 
 public section
