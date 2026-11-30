@@ -244,12 +244,15 @@ noncomputable def _root_.Representation.dualInvariantsEquivOfProjection :
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- The projection equivalence restricts an invariant functional to the fixed space. -/
 @[simp]
 theorem _root_.Representation.dualInvariantsEquivOfProjection_apply (ψ : ρ.dual.invariants)
     (v : ρ.invariants) :
     ρ.dualInvariantsEquivOfProjection hp hact hdual ψ v = ψ.val v :=
   (rfl)
 
+/-- The inverse projection equivalence extends a functional by precomposing with the
+projection onto the fixed space. -/
 @[simp]
 theorem _root_.Representation.dualInvariantsEquivOfProjection_symm_apply
     (χ : Module.Dual k ρ.invariants) (v : V) :
