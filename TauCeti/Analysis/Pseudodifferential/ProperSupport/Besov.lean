@@ -78,7 +78,8 @@ For the nested cutoffs `φ`, `ψ` and `χ` of `TauCeti.Symbol.exists_cutoffs_of_
 Besov scale (`TauCeti.Symbol.memBesov_smulLeftCLM_of_memBesov_quantizeSobolev`) then places `φ u`,
 whose coordinates are `φ (c_j ∘ T)`, in `B^{s + m}_{p,q}`. The Sobolev order `r` of `u` plays no
 role there: the remainder of the local parametrix is smoothing, and maps `H^r` into every Besov
-space, so no restriction on `p` is needed.
+space, so no restriction on `p` is needed. The localization steps are shared with the `H^s` scale
+(`Distribution.exists_eventually_eq_one_and_forall_cutoffTempered_of_quantizeDistribution`).
 
 ## References
 
@@ -144,29 +145,19 @@ theorem isLocallyMemBesovAt_mapCLM_of_quantizeDistribution {a : Symbol n V W m}
     (mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyMemBesovAt φ (s + m) p q x := by
   set bV := Module.finBasis ℂ V
   set bW := Module.finBasis ℂ W
-  -- The coordinates of `Op(a) T` are `B^s_{p,q}` on a common neighbourhood `⋂ₖ U'ₖ` of `x`.
-  choose U' hU' _ hU's using fun k ↦
-    isLocallyMemBesovAt_iff.1 (h (bW.coord k).toContinuousLinearMap)
-  obtain ⟨φ₀, ψ, χ, φS, hφ₀x, hψU, hφψ, hχψ, hφS, hφSc, hpa⟩ :=
-    exists_cutoffs_of_mem_nhds a R (Filter.iInter_mem.2 hU')
-  -- Some `u ∈ H^r` has the cut-off coordinates `χ (c_j ∘ T)`, and `Op(ψ a) u ∈ B^s_{p,q}`.
-  obtain ⟨r, u, hu⟩ := exists_toDistr_postcomp_coord_eq_cutoffTempered bV T χ
-  have hp := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
-  have hv : ((smulLeft ψ.contDiff a).quantizeSobolev hp r u).toDistr.MemBesov φ s p q := by
-    refine (memBesov_iff_forall_postcomp_coord bW).2 fun k ↦ ?_
-    rw [← BesselPotentialSpace.toDistr_postcomp,
-      toDistr_postcomp_quantizeSobolev_smulLeft bV ha hχψ T u hu]
-    exact hU's k ψ (hψU.trans (iInter_subset U' k))
-  -- Interior regularity gives `φS u ∈ B^{s + m}_{p,q}`, with coordinates `φ₀ (c_j ∘ T)`.
-  have hreg := memBesov_smulLeftCLM_of_memBesov_quantizeSobolev hab hφSc hp hpa u hv
-  rw [hφS] at hreg
+  -- Interior regularity on the Besov scale places `φ₀ (c_j ∘ T)` in `B^{s + m}_{p,q}`.
+  obtain ⟨φ₀, hφ₀x, hφ₀⟩ :=
+    exists_eventually_eq_one_and_forall_cutoffTempered_of_quantizeDistribution bV bW ha
+      (P := (·.MemBesov φ s p q)) (Q := (·.MemBesov φ (s + m) p q)) Filter.univ_mem
+      (fun k ↦ (isLocallyMemBesovAt_iff.1 (h (bW.coord k).toContinuousLinearMap)).imp
+        fun _ ⟨hU', _, hU's⟩ ↦ ⟨hU', hU's⟩)
+      fun ψ _ _ _ hφSc hpa _ u hv _ ↦ (memBesov_smulLeftCLM_of_memBesov_quantizeSobolev hab hφSc
+        (hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a) hpa u
+        ((memBesov_iff_forall_postcomp_coord bW).2 hv)).postcomp _
   have hj (j : Fin (Module.finrank ℂ V)) :
       (mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ) T).IsLocallyMemBesovAt φ
-        (s + m) p q x := by
-    refine isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2 ⟨φ₀, hφ₀x, ?_⟩
-    rw [← postcomp_smulLeftCLM_toDistr bV T
-      (fun y hy ↦ hχψ y (Metric.self_subset_cthickening _ (hφψ hy))) u hu j]
-    exact hreg.postcomp _
+        (s + m) p q x :=
+    isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2 ⟨φ₀, hφ₀x, hφ₀ j⟩
   rw [mapCLM_eq_sum_basis bV]
   exact IsLocallyMemBesovAt.sum (mem_univ x) fun j _ ↦ (hj j).smul _
 
