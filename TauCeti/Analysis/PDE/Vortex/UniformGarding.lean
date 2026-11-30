@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.PDE.Vortex.Flux.Basic
 import TauCeti.Analysis.PDE.Vortex.ScalarEquation
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Sobolev.Ladyzhenskaya
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -150,18 +151,6 @@ theorem integral_norm_covariantDerivative_sq_add_le_of_tendsto_sectionValue_mul_
 
 /-! ### Ladyzhenskaya's inequality with the covariant gradient -/
 
-/-- The regularized modulus `√(t² + ε²) - ε` of `t ≥ 0` lies between `0` and `t`. -/
-private theorem sqrt_sq_add_sq_sub_mem_Icc {t ε : ℝ} (ht : 0 ≤ t) (hε : 0 ≤ ε) :
-    √(t ^ 2 + ε ^ 2) - ε ∈ Set.Icc 0 t :=
-  ⟨sub_nonneg.2 (Real.le_sqrt_of_sq_le (by nlinarith [sq_nonneg t])),
-    sub_le_iff_le_add.2 (Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [mul_nonneg ht hε]⟩)⟩
-
-/-- A positive power of the norm of a continuous compactly supported field is integrable. -/
-private theorem integrable_norm_pow_of_hasCompactSupport (hy : Continuous y)
-    (hyc : HasCompactSupport y) {n : ℕ} (hn : n ≠ 0) : Integrable fun z ↦ ‖y z‖ ^ n :=
-  Continuous.integrable_of_hasCompactSupport (f := fun z ↦ ‖y z‖ ^ n) (hy.norm.pow n)
-    (hyc.comp_left (g := fun v ↦ ‖v‖ ^ n) (by simp [hn]))
-
 /-- **Kato's inequality** for the regularized modulus `√(|y|² + ε²)` of a variation: its
 gradient is at most the covariant gradient of `y`, since the connection of `x` rotates the
 section components `(p, q)` and does not change `|y|`. -/
@@ -215,8 +204,8 @@ private theorem integral_sqrt_sq_sub_pow_four_le (hx : Continuous x) (hy : ContD
   have hhc : HasCompactSupport h := hyc.mono fun w hw hzero ↦ hw (by
     simp [h, hzero, Real.sqrt_sq hε.le])
   -- `0 ≤ h ≤ |y|`.
-  have hh0 (w : ℂ) : 0 ≤ h w := (sqrt_sq_add_sq_sub_mem_Icc (norm_nonneg (y w)) hε.le).1
-  have hhy (w : ℂ) : h w ≤ ‖y w‖ := (sqrt_sq_add_sq_sub_mem_Icc (norm_nonneg (y w)) hε.le).2
+  have hh0 (w : ℂ) : 0 ≤ h w := (Real.sqrt_sq_add_sq_sub_mem_Icc (norm_nonneg (y w)) hε.le).1
+  have hhy (w : ℂ) : h w ≤ ‖y w‖ := (Real.sqrt_sq_add_sq_sub_mem_Icc (norm_nonneg (y w)) hε.le).2
   have hL := integral_norm_pow_four_le_of_finrank_eq_two Complex.finrank_real_complex hhc hh
   have hy2 : Integrable (fun w ↦ ‖y w‖ ^ 2) :=
     hy.continuous.integrable_norm_sq_of_hasCompactSupport hyc
@@ -249,14 +238,14 @@ theorem integral_norm_pow_four_le_mul_integral_gaugeFixedGradientDensity (hx : C
   set ε : ℕ → ℝ := fun n ↦ 1 / ((n : ℝ) + 1)
   have hε (n : ℕ) : 0 < ε n := by positivity
   have hε0 : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
-  have hy4 := integrable_norm_pow_of_hasCompactSupport hy.continuous hyc four_ne_zero
+  have hy4 := hy.continuous.integrable_norm_pow_of_hasCompactSupport (μ := volume) hyc four_ne_zero
   have hlim : Tendsto (fun n ↦ ∫ w, (√(‖y w‖ ^ 2 + ε n ^ 2) - ε n) ^ 4) atTop
       (𝓝 (∫ w, ‖y w‖ ^ 4)) := by
     refine tendsto_integral_of_dominated_convergence (fun w ↦ ‖y w‖ ^ 4) (fun n ↦ ?_) hy4
       (fun n ↦ ae_of_all _ fun w ↦ ?_) (ae_of_all _ fun w ↦ ?_)
     · exact (((((hy.continuous.norm.pow 2).add continuous_const).sqrt).sub
         continuous_const).pow 4).aestronglyMeasurable
-    · obtain ⟨h0, h1⟩ := sqrt_sq_add_sq_sub_mem_Icc (norm_nonneg (y w)) (hε n).le
+    · obtain ⟨h0, h1⟩ := Real.sqrt_sq_add_sq_sub_mem_Icc (norm_nonneg (y w)) (hε n).le
       rw [Real.norm_eq_abs, abs_of_nonneg (pow_nonneg h0 4)]
       exact pow_le_pow_left₀ h0 h1 4
     · have hc : Continuous fun t : ℝ ↦ (√(‖y w‖ ^ 2 + t ^ 2) - t) ^ 4 := by fun_prop
@@ -298,7 +287,8 @@ private theorem integral_mul_norm_sq_le_of_tendsto_sectionValue_mul_inv_pow
   have hB : 0 ≤ B := integral_nonneg fun z ↦ gaugeFixedGradientDensity_nonneg x y z
   -- `J² ≤ (∫ k²) (∫ |y|⁴) ≤ 2π m A B`, by Cauchy–Schwarz and Ladyzhenskaya.
   have hJ2 : J ^ 2 ≤ 2 * π * m * (A * B) := by
-    have hy4 := integrable_norm_pow_of_hasCompactSupport hy.continuous hyc four_ne_zero
+    have hy4 :=
+      hy.continuous.integrable_norm_pow_of_hasCompactSupport (μ := volume) hyc four_ne_zero
     have hcs := sq_integral_mul_le_integral_sq_mul_integral_sq
       ((memLp_two_iff_integrable_sq hkc.aestronglyMeasurable).2 hk2i)
       ((memLp_two_iff_integrable_sq (f := fun z ↦ ‖y z‖ ^ 2)

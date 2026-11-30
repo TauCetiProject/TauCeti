@@ -19,7 +19,8 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 The Laplacian of a compactly supported twice continuously differentiable function has integral
 zero. More generally, an integrable `C²` scalar function whose Laplacian is bounded below by an
 integrable function has an integrable Laplacian. Dilated cutoffs turn the one-sided
-bound into a global mass bound. The Laplacian of an integrable `C²` function has integral zero.
+bound into a global mass bound. The Laplacian of an integrable `C²` function, when integrable,
+has integral zero.
 These statements allow integrated Bochner estimates without
 assuming derivative decay at infinity.
 
@@ -183,14 +184,16 @@ theorem integrable_laplacian_of_integrable_of_le {f g : E → ℝ} (hf : ContDif
       (by simp) hχ hχc hχ1 hΔ hχrange
   simpa only [Pi.sub_def, add_sub_cancel_right] using hki.sub hgi
 
-/-- The Laplacian of an integrable `C²` function has integral zero. No decay of its first
-derivatives at infinity is required: against the dilated cutoffs `χ_R`, both derivatives move to
-the cutoff, whose Laplacian is `O(R⁻²)`. -/
+/-- If `f` is an integrable `C²` function and `Δ f` is integrable, then `∫ Δ f = 0`; no decay
+of the first derivatives of `f` at infinity is assumed. The statement omits the integrability of
+`Δ f` because the Bochner integral of a non-integrable function is `0` anyway. -/
 theorem integral_laplacian_eq_zero_of_integrable (hf : ContDiff ℝ 2 f)
     (hfi : Integrable f μ) : ∫ x, Δ f x ∂μ = 0 := by
   by_cases hΔ : Integrable (Δ f) μ
   swap
   · exact integral_undef hΔ
+  -- Against the dilated cutoffs `χ_R`, both derivatives move to the cutoff, whose Laplacian is
+  -- `O(R⁻²)`.
   obtain ⟨C, hC⟩ := exists_forall_contDiff_cutoff_ball_norm_laplacian_le (E := E)
   choose χ hχ hχc hχ1 _ _ hΔχ hχr using fun n : ℕ ↦ hC (n + 1) (by positivity)
   -- `∫ χₙ Δf → ∫ Δf` by dominated convergence, since `χₙ = 1` on the ball of radius `n + 1`.
