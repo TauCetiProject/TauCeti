@@ -313,21 +313,6 @@ theorem liftFiberEquiv_thomPairSignLocalSystemIsoOfFiberwise_inv_app_apply
     ((signLocalSystemObjEquiv_signLocalSystemIsoOfFiberwise_inv_app_apply hι hι hφ
       (FundamentalGroupoid.mk w.as.proj) y o).trans (liftFiberEquiv_apply hι _ _ _).symm)
 
-omit [FiniteDimensional ℝ F] in
-/-- Transport along `TauCeti.thomPairSignLocalSystem_def`, pulled back along any map, does not
-change an element of a fibre. -/
-private theorem pullback_map_eqToHom_app_apply {E : B → Type w}
-    [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)]
-    [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] {Y : TopCat.{w}}
-    (f : C(Y, TopCat.of (TotalSpace F E))) (v : FundamentalGroupoid Y)
-    (z : ((LocalCoefficientSystem.pullback f).obj (thomPairSignLocalSystem F E R hι)).obj v) :
-    ((LocalCoefficientSystem.pullback f).map (eqToHom (thomPairSignLocalSystem_def hι))).app v z =
-      z := by
-  rw [LocalCoefficientSystem.pullback_map_app, eqToHom_app]
-  -- The two sides of the transport are the same fibre once `thomPairSignLocalSystem` is unfolded.
-  erw [eqToHom_refl]
-  rfl
-
 /-- The square of `TauCeti.thomPairSignFiberMap_comp_twistedHomologyMap_thomPairMapOfFiberwise`
 with the constant coefficients of the fibre pairs left twisted: both composites are the map of
 pairs `(E'_b, E'_b ∖ {0}) ⟶ (E, E₀)` of `x ↦ φ b x`, and their coefficient changes agree, since
@@ -377,7 +362,7 @@ private theorem twistedHomologyCoefficientMap_comp_twistedHomologyMap_fiberThomP
       ModuleCat.comp_apply, ModuleCat.comp_apply]
     have key := liftFiberEquiv_fiberThomPairSignLocalSystemIso_inv_app_apply (E := E') hι b o v
       (1 : R)
-    erw [pullback_map_eqToHom_app_apply] at key
+    erw [pullback_map_eqToHom_thomPairSignLocalSystem_app_apply] at key
     -- What remains is the evaluation of `TauCeti.thomPairSignLocalSystemIsoOfFiberwise`.
     exact (liftFiberEquiv_thomPairSignLocalSystemIsoOfFiberwise_inv_app_apply R hι hφ
       (FundamentalGroupoid.mk (TotalSpace.mk b v.as)) o _).trans key
@@ -388,7 +373,7 @@ private theorem twistedHomologyCoefficientMap_comp_twistedHomologyMap_fiberThomP
     have key := liftFiberEquiv_fiberThomPairSignLocalSystemIso_inv_app_apply (E := E) hι b
       (Orientation.map ι (φ b).toLinearEquiv o)
       ((FundamentalGroupoid.map (TopPair.Hom.fst (φ b).complZeroPairIso.hom).hom).obj v) (1 : R)
-    erw [pullback_map_eqToHom_app_apply] at key
+    erw [pullback_map_eqToHom_thomPairSignLocalSystem_app_apply] at key
     exact key.symm
 
 /-- **The map of Thom pairs of a fibrewise isomorphism on the fibre maps.** For an orientation `o`
