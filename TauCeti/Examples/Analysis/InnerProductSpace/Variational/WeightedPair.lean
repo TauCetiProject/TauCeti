@@ -9,7 +9,9 @@ public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Bas
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 
 /-!
 # Examples: the weighted compact form pair
@@ -23,8 +25,7 @@ form is the inner product of `V`, so the energy is `q(u) = ‖u‖²`. The weigh
 corresponds to `(n+1) eₙ` here: it has energy `(n+1)²` and `‖j·‖ = 1`.
 
 * `TauCeti.Examples.WeightedPair.weightedPair`: the pair, with `c = 1` and `ω = 0`; `j` is
-  compact (its coefficients tend to `0`), injective and of dense range (its range contains the
-  coordinate vectors).
+  compact (its coefficients tend to `0`), injective and, being self-adjoint, of dense range.
 * `TauCeti.Examples.WeightedPair.isMinOn_energy_unitConstraint_top`: on the sphere `S_H` the minimum
   of the energy is `1`, attained at `e₀`.
 * `TauCeti.Examples.WeightedPair.isMinOn_energy_unitConstraint_orthogonal`: on the sphere of
@@ -84,20 +85,12 @@ theorem isCompactOperator_j : IsCompactOperator (j 𝕜) := by
 theorem injective_j : Function.Injective (j 𝕜) :=
   (lp.injective_diagonalCLM_ofAntitone_iff 𝕜 _).2 fun n ↦ by positivity
 
-/-- `j` has dense range: its range contains every coordinate vector `eₙ = j ((n + 1) eₙ)`, and
-these span a dense subspace of `ℓ²`. -/
+/-- `j` has dense range, since it is self-adjoint and injective. -/
 theorem denseRange_j : DenseRange (j 𝕜) := by
-  let b : HilbertBasis ℕ 𝕜 (L2 𝕜) := default
-  have hle : Submodule.span 𝕜 (range b) ≤ LinearMap.range (j 𝕜 : L2 𝕜 →ₗ[𝕜] L2 𝕜) :=
-    Submodule.span_le.2 <| by
-      rintro _ ⟨n, rfl⟩
-      refine ⟨lp.single 2 n ((n : 𝕜) + 1), ?_⟩
-      rw [HilbertBasis.default_apply, ContinuousLinearMap.coe_coe, j_single,
-        div_self (by exact_mod_cast n.succ_ne_zero)]
-  have htop := b.dense_span
-  rw [eq_top_iff] at htop
-  exact Submodule.dense_iff_topologicalClosure_eq_top.2
-    (eq_top_iff.2 (htop.trans (Submodule.topologicalClosure_mono hle)))
+  refine ContinuousLinearMap.adjoint_injective_iff_denseRange.1 ?_
+  rw [j, (lp.isPositive_diagonalCLM_ofAntitone (𝕜 := 𝕜) antitone_one_div_add_one).isSelfAdjoint
+    |>.adjoint_eq]
+  exact injective_j
 
 /-- `‖j u‖ ≤ ‖u‖`. -/
 theorem norm_j_le (u : L2 𝕜) : ‖j 𝕜 u‖ ≤ ‖u‖ := by
@@ -166,9 +159,7 @@ theorem j_mem_orthogonal_iff (u : L2 𝕜) :
 
 /-- If `u₀ = 0`, then `4 ‖j u‖² ≤ ‖u‖²`: every remaining coefficient of `j` is at most `1/2`. -/
 theorem four_mul_norm_j_sq_le (u : L2 𝕜) (hu : u 0 = 0) : 4 * ‖j 𝕜 u‖ ^ 2 ≤ ‖u‖ ^ 2 := by
-  have h (w : L2 𝕜) : HasSum (fun n ↦ ‖w n‖ ^ 2) (‖w‖ ^ 2) := by
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using lp.hasSum_norm (p := 2) (by simp) w
-  refine hasSum_le (fun n ↦ ?_) ((h (j 𝕜 u)).mul_left 4) (h u)
+  refine hasSum_le (fun n ↦ ?_) ((lp.hasSum_norm_sq (j 𝕜 u)).mul_left 4) (lp.hasSum_norm_sq u)
   rcases n with _ | n
   · simp [j_apply, hu]
   · rw [j_apply, norm_div, div_pow]
@@ -233,8 +224,7 @@ theorem unitConstraint_span_eq_empty : (weightedPair 𝕜).unitConstraint (𝕜 
     field_simp at h
     exact h.symm
   have hs : Summable fun _ : ℕ ↦ ‖c‖ ^ 2 := by
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two, hcoord] using
-      (lp.hasSum_norm (p := 2) (by simp) u).summable
+    simpa only [hcoord] using (lp.hasSum_norm_sq u).summable
   have hc0 : c = 0 := by
     simpa using (summable_const_iff (‖c‖ ^ 2)).1 hs
   have hu0 : j 𝕜 u = 0 := by rw [← hc, hc0, zero_smul]
