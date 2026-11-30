@@ -91,27 +91,13 @@ open Fin.CommRing
 variable [NeZero n₁] [NeZero n₂]
 
 variable (n₁ n₂) in
-/-- The class of `p ∈ ℤ²` modulo `L = n₁ℤ × n₂ℤ`, in the fundamental domain
-`Fin n₁ × Fin n₂`. -/
-def torusIndex (p : ℤ × ℤ) : Fin n₁ × Fin n₂ :=
-  ((p.1 : Fin n₁), (p.2 : Fin n₂))
+/-- The reduction of `p ∈ ℤ²` modulo `L = n₁ℤ × n₂ℤ` onto the fundamental domain
+`Fin n₁ × Fin n₂`, as an additive homomorphism. -/
+def torusIndex : ℤ × ℤ →+ Fin n₁ × Fin n₂ :=
+  (Int.castAddHom (Fin n₁)).prodMap (Int.castAddHom (Fin n₂))
 
 theorem torusIndex_def (p : ℤ × ℤ) : torusIndex n₁ n₂ p = ((p.1 : Fin n₁), (p.2 : Fin n₂)) :=
   (rfl)
-
-@[simp] theorem torusIndex_zero : torusIndex n₁ n₂ 0 = 0 := by
-  simp [torusIndex_def]
-
-@[simp] theorem torusIndex_add (p q : ℤ × ℤ) :
-    torusIndex n₁ n₂ (p + q) = torusIndex n₁ n₂ p + torusIndex n₁ n₂ q := by
-  simp [torusIndex_def]
-
-@[simp] theorem torusIndex_neg (p : ℤ × ℤ) : torusIndex n₁ n₂ (-p) = -torusIndex n₁ n₂ p := by
-  simp [torusIndex_def]
-
-@[simp] theorem torusIndex_sub (p q : ℤ × ℤ) :
-    torusIndex n₁ n₂ (p - q) = torusIndex n₁ n₂ p - torusIndex n₁ n₂ q := by
-  simp [torusIndex_def]
 
 @[simp] theorem torusIndex_torusPoint (u : Fin n₁ × Fin n₂) :
     torusIndex n₁ n₂ (torusPoint u) = u := by
@@ -135,7 +121,7 @@ theorem torusIndex_eq_zero_iff {p : ℤ × ℤ} :
 /-- `p` and `q` have the same class exactly when they differ by an element of `L`. -/
 theorem torusIndex_eq_torusIndex_iff {p q : ℤ × ℤ} :
     torusIndex n₁ n₂ p = torusIndex n₁ n₂ q ↔ ∃ m₁ m₂ : ℤ, p = (m₁ * n₁, m₂ * n₂) + q := by
-  simp_rw [← sub_eq_zero (a := torusIndex n₁ n₂ p), ← torusIndex_sub, torusIndex_eq_zero_iff,
+  simp_rw [← sub_eq_zero (a := torusIndex n₁ n₂ p), ← map_sub, torusIndex_eq_zero_iff,
     sub_eq_iff_eq_add]
 
 /-- A point of the fundamental domain is the representative of its class. -/

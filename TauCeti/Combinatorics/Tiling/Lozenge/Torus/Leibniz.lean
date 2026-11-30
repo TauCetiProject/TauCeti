@@ -103,17 +103,17 @@ theorem mem_choiceEdges {f : Fin n₁ × Fin n₂ → Fin 3} {e : TriEdge} :
 
 /-- An edge of the white face `W(p)` is in `choiceEdges f` iff its direction is
 `f (p mod L)`. -/
-theorem edge_true_mem_choiceEdges {f : Fin n₁ × Fin n₂ → Fin 3} (p : ℤ × ℤ) (k : Fin 3) :
+theorem edge_mk_true_mem_choiceEdges {f : Fin n₁ × Fin n₂ → Fin 3} (p : ℤ × ℤ) (k : Fin 3) :
     (⟨p, true⟩ : TriFace).edge k ∈ choiceEdges n₁ n₂ f ↔ k = f (torusIndex n₁ n₂ p) := by
   rw [mem_choiceEdges]
   fin_cases k <;> simp
 
 /-- An edge of the black face `B(p)` along direction `k` is in `choiceEdges f` iff `k` is the
 direction chosen at the white face across it, of class `p − δ_k`. -/
-theorem edge_false_mem_choiceEdges {f : Fin n₁ × Fin n₂ → Fin 3} (p : ℤ × ℤ) (k : Fin 3) :
+theorem edge_mk_false_mem_choiceEdges {f : Fin n₁ × Fin n₂ → Fin 3} (p : ℤ × ℤ) (k : Fin 3) :
     (⟨p, false⟩ : TriFace).edge k ∈ choiceEdges n₁ n₂ f ↔
       k = f (torusIndex n₁ n₂ p - torusIndex n₁ n₂ (acrossOffset k)) := by
-  rw [mem_choiceEdges, ← torusIndex_sub]
+  rw [mem_choiceEdges, ← map_sub]
   fin_cases k <;> simp [sub_eq_add_neg, Prod.mk_zero_zero]
 
 /-- `choiceEdges f` is invariant under `L`. -/
@@ -121,7 +121,7 @@ theorem vadd_choiceEdges (f : Fin n₁ × Fin n₂ → Fin 3) (m₁ m₂ : ℤ) 
     (m₁ * n₁, m₂ * n₂) +ᵥ choiceEdges n₁ n₂ f = choiceEdges n₁ n₂ f := by
   ext e
   rw [Set.mem_vadd_set_iff_neg_vadd_mem, mem_choiceEdges, mem_choiceEdges,
-    TriEdge.whiteFace_vadd, TriFace.vadd_v, torusIndex_add, torusIndex_neg, torusIndex_mul_mul,
+    TriEdge.whiteFace_vadd, TriFace.vadd_v, map_add, map_neg, torusIndex_mul_mul,
     neg_zero, zero_add, TriEdge.vadd_k]
 
 /-- For a choice `f`, the black face `B(p)` contains exactly one edge of `choiceEdges f` iff
@@ -129,7 +129,7 @@ exactly one white face of the fundamental domain is matched to the class of `p`.
 private theorem existsUnique_edge_false_iff (f : Fin n₁ × Fin n₂ → Fin 3) (p : ℤ × ℤ) :
     (∃! k : Fin 3, (⟨p, false⟩ : TriFace).edge k ∈ choiceEdges n₁ n₂ f) ↔
       ∃! u, torusColumn u (f u) = torusIndex n₁ n₂ p := by
-  simp_rw [edge_false_mem_choiceEdges]
+  simp_rw [edge_mk_false_mem_choiceEdges]
   set P := torusIndex n₁ n₂ p
   constructor
   · rintro ⟨k, hk, hu⟩
@@ -168,7 +168,7 @@ theorem isTorusTiling_choiceEdges_iff (f : Fin n₁ × Fin n₂ → Fin 3) :
     obtain ⟨p, c⟩ := F
     cases c
     · exact (existsUnique_edge_false_iff f p).2 (h _)
-    · simp_rw [edge_true_mem_choiceEdges]
+    · simp_rw [edge_mk_true_mem_choiceEdges]
       exact existsUnique_eq
 
 open Classical in
@@ -209,8 +209,8 @@ theorem IsTiling.edge_mem_iff_eq_torusChoice {M : Set TriEdge} (h : IsTiling Set
 @[simp] theorem torusChoice_choiceEdges (f : Fin n₁ × Fin n₂ → Fin 3) :
     torusChoice n₁ n₂ (choiceEdges n₁ n₂ f) = f := by
   funext u
-  refine torusChoice_eq_of_unique ((edge_true_mem_choiceEdges _ _).2 (by simp)) fun k hk => ?_
-  simpa using (edge_true_mem_choiceEdges _ k).1 hk
+  refine torusChoice_eq_of_unique ((edge_mk_true_mem_choiceEdges _ _).2 (by simp)) fun k hk => ?_
+  simpa using (edge_mk_true_mem_choiceEdges _ k).1 hk
 
 /-- **Every torus tiling is the choice edge set of its directions.** -/
 theorem IsTorusTiling.choiceEdges_torusChoice {M : Set TriEdge} (h : IsTorusTiling n₁ n₂ M) :
@@ -254,10 +254,8 @@ omit [NeZero n₁] [NeZero n₂] in
 /-- The twist signs are `±1`. -/
 theorem torusTwist_eq_one_or_neg_one (a b : Fin 2) (u : Fin n₁ × Fin n₂) (k : Fin 3) :
     torusTwist a b u k = 1 ∨ torusTwist a b u k = -1 := by
-  have hc : ∀ c : Fin 2, ((-1 : ℝ) ^ (c : ℕ) = 1 ∨ (-1 : ℝ) ^ (c : ℕ) = -1) := fun c => by
-    fin_cases c <;> simp
   rw [torusTwist_def]
-  split_ifs <;> simp [hc]
+  split_ifs <;> simp [neg_one_pow_eq_or]
 
 /-- **The entries of `K_{ab}` as sums of edge contributions**: the entry at `(W(u), B(c))` is the
 sum, over the directions `k` with `torusColumn u k = c`, of the signed weight
@@ -356,8 +354,9 @@ theorem det_twistedKasteleyn_eq_sum (w : TriEdge → ℝ) (a b : Fin 2) :
       IsTorusTiling.bijective_torusColumn_torusChoice ((Set.Finite.mem_toFinset _).1 hM)⟩
   · exact ((Set.Finite.mem_toFinset _).1 hM).choiceEdges_torusChoice
   · have hb := (Finset.mem_filter.1 hf).2
-    rw [dite_eq_left hb, torusTilingSign, torusChoice_choiceEdges, dite_eq_left hb, mul_assoc,
-      Finset.prod_mul_distrib]
+    rw [dite_eq_left hb, torusTilingSign_of_bijective a b (by simpa using hb)]
+    simp only [torusChoice_choiceEdges]
+    rw [mul_assoc, Finset.prod_mul_distrib]
 
 /-! ### Periodic weights -/
 
@@ -389,16 +388,14 @@ theorem prod_edge_torusChoice_eq_prod {M : Set TriEdge} (h : IsTorusTiling n₁ 
   · simp only [torusRep, TriFace.edge_mk_true, TriEdge.whiteFace_mk]
     split_ifs <;> simp
   · rw [Finset.mem_filter, Set.Finite.mem_toFinset] at he
-    have hk : e.k = torusChoice n₁ n₂ M (torusIndex n₁ n₂ e.whiteFace.v) := by
-      have := he.2
-      rw [← h.choiceEdges_torusChoice] at this
-      exact this
+    have hk : e.k = torusChoice n₁ n₂ M (torusIndex n₁ n₂ e.whiteFace.v) :=
+      mem_choiceEdges.1 (h.choiceEdges_torusChoice.symm ▸ he.2)
     rw [← hk]
     obtain ⟨⟨x, y⟩, k⟩ := e
     simp only [torusRep, TriFace.edge_mk_true, TriEdge.whiteFace_mk]
     split_ifs with h₁
     · subst h₁
-      simp only [sub_add_cancel, torusIndex_sub, torusIndex_add, torusIndex_torusPoint]
+      simp only [sub_add_cancel, map_sub, map_add, torusIndex_torusPoint]
       rw [torusPoint_torusIndex_of_mem he.1]
     · simp only [torusIndex_torusPoint]
       rw [torusPoint_torusIndex_of_mem he.1]
