@@ -23,23 +23,22 @@ is isotopy through homeomorphisms.
 
 There are two steps.
 
-* **Point-set topology.** If `Y` is compact Hausdorff and every time slice of an isotopy `F`
-  starting at `f₀` is onto, then `(t, y) ↦ F (t, f₀⁻¹ y)` is an ambient isotopy of `Y`
-  (`TauCeti.AmbientIsotopy.ofIsotopy`): its level-preserving total map is a continuous bijection of
-  the compact Hausdorff space `[0, 1] × Y`, hence a homeomorphism.
-* **Invariance of domain.** If `Y` is moreover a connected manifold, every time slice is onto
-  (`TauCeti.Isotopy.surjective_apply`): read through `f₀`, it is a continuous injection of `Y` into
-  itself, which is onto by invariance of domain (`Continuous.surjective_of_injective`).
+* **Invariance of domain.** If `Y` is a compact connected manifold, every time slice of an isotopy
+  `F` starting at `f₀` is onto (`TauCeti.Isotopy.surjective_apply`): read through `f₀`, it is a
+  continuous injection of `Y` into itself, which is onto by invariance of domain
+  (`Continuous.surjective_of_injective`).
+* **Ambient isotopy.** An isotopy of a homeomorphism onto a boundaryless manifold through onto
+  slices traces an ambient isotopy (`TauCeti.Isotopy.ambientIsotopic_of_surjective`, in
+  `TauCeti.Topology.Homotopy.Isotopy.Manifold`).
 
-## Main definitions
-
-* `TauCeti.Isotopy.isHomeomorph_totalMap_of_compactSpace`: the level-preserving total map
-  is a homeomorphism when the target is compact Hausdorff and the time slices are onto.
+Separately, when `Y` is compact Hausdorff, the level-preserving total map of an isotopy with onto
+slices is a continuous bijection of the compact Hausdorff space `[0, 1] × Y`, hence a
+homeomorphism, with no manifold structure needed.
 
 ## Main results
 
-* `TauCeti.AmbientIsotopy.final_ofIsotopy_apply`: it moves the initial homeomorphism to the end of
-  the isotopy.
+* `TauCeti.Isotopy.isHomeomorph_totalMap_of_compactSpace`: the level-preserving total map
+  is a homeomorphism when the target is compact Hausdorff and the time slices are onto.
 * `TauCeti.Isotopy.surjective_apply`: an isotopy of a homeomorphism onto a compact connected
   manifold is onto at every time.
 * `TauCeti.isotopic_iff_ambientIsotopic`: a map is isotopic to a homeomorphism `f₀` onto a
@@ -67,12 +66,9 @@ total map is a homeomorphism by compactness. -/
 theorem Isotopy.isHomeomorph_totalMap_of_compactSpace [CompactSpace Y] [T2Space Y]
     (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy (f₀ : C(X, Y)) f₁)
     (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
-    IsHomeomorph fun p : I × Y ↦ (p.1, F (p.1, f₀.symm p.2)) := by
-  refine isHomeomorph_iff_continuous_bijective.2
-    ⟨continuous_fst.prodMk (F.continuous.comp (by fun_prop)), ?_, F.surjective_totalMap f₀ hF⟩
-  rintro ⟨t, y⟩ ⟨t', y'⟩ h
-  obtain ⟨rfl, h⟩ := Prod.mk.inj h
-  exact Prod.ext rfl (f₀.symm.injective ((F.isEmbedding_apply t).injective h))
+    IsHomeomorph (F.totalMap f₀) :=
+  isHomeomorph_iff_continuous_bijective.2
+    ⟨(F.totalMap f₀).continuous, F.injective_totalMap f₀, F.surjective_totalMap f₀ hF⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [ChartedSpace E Y] [CompactSpace Y] [T2Space Y] [ConnectedSpace Y]
