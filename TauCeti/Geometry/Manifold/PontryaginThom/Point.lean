@@ -80,7 +80,8 @@ theorem isLocalHomeomorphOn_pontryaginThomCollapse_point (h : IsFramedTube (fun 
   have hν : IsLocalHomeomorphOn (Prod.snd ∘ e.symm) (range τ) := by
     have hs : ν.source = range τ := by
       simp [ν, e]
-    exact hs ▸ IsLocalHomeomorphOn.OpenPartialHomeomorph.isLocalHomeomorphOn ν
+    have := hs ▸ IsLocalHomeomorphOn.OpenPartialHomeomorph.isLocalHomeomorphOn ν
+    simpa [ν, OpenPartialHomeomorph.coe_trans, Homeomorph.coe_punitProd] using this
   exact isLocalHomeomorphOn_pontryaginThomCollapse_comp (σ := id) h.isOpenEmbedding.injective
     (fun m hm ↦ Filter.eventually_of_mem (h.isOpenEmbedding.isOpen_range.mem_nhds hm)
       fun y hy ↦ h.isOpenEmbedding.toOpenPartialHomeomorph_right_inv τ hy) hν
@@ -120,7 +121,8 @@ variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M] [NormedA
   [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {k : ℕ}
 
 /-- **A map of degree `±1` onto the sphere.** A nonempty compact oriented `k`-manifold, `k ≥ 1`,
-has a map of degree `1` or `-1` onto `Sᵏ`: the Pontryagin–Thom collapse of any of its points. -/
+has a map of degree `1` or `-1` onto `Sᵏ`; for instance, the Pontryagin–Thom collapse of a point
+(`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_one_or_eq_neg_one`). -/
 theorem exists_degree_eq_one_or_eq_neg_one_sphere [Nonempty M] (o : HomologicalOrientation M E k)
     (o' : HomologicalOrientation (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)
       (EuclideanSpace ℝ (Fin k)) k)

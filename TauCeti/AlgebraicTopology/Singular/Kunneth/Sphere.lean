@@ -48,8 +48,7 @@ with a sphere, such as the loop space of a quaternionic projective space, is com
   isomorphism if and only if `Hₙ(B) = 0`.
 * `TauCeti.isZero_singularHomology_sphere_prod_iff`: `H_{n+d}(S × B) = 0` if and only if
   `H_{n+d}(B) = 0` and `Hₙ(B) = 0`.
-* `TauCeti.not_isZero_singularHomology_sphere_prod`: `H_d(S × B) ≠ 0` for nonempty `B` and
-  nonzero coefficients.
+* `TauCeti.not_isZero_singularHomology_sphere_prod`: `H_{n+d}(S × B) ≠ 0` when `Hₙ(B) ≠ 0`.
 * `TauCeti.singularHomologySphereProdIso`: `H_{n+d}(S × B) ≅ Hₙ(B)` when `H_{n+d}(B) = 0`.
 
 ## References
@@ -177,18 +176,15 @@ theorem isZero_singularHomology_sphere_prod_iff_of_lt (hE : finrank ℝ E = d + 
   rw [isZero_singularHomology_sphere_prod_iff_isZero,
     and_iff_left (isZero_singularHomology_prodThomPair R B E (by omega))]
 
-/-- **`H_d(S × B)` does not vanish** for a nonempty space `B` and nonzero coefficients `R`, for
-`S` the unit sphere of a real normed space of dimension `d + 1`: it contains `H₀(B)`, of which the
-class of a point splits off a copy of `R`. For `B = S¹ = S` this is the nonvanishing of the first
-homology of the torus. -/
-theorem not_isZero_singularHomology_sphere_prod [Nonempty B] (hE : finrank ℝ E = d + 1)
-    (hR : ¬IsZero R) :
-    ¬IsZero (((singularHomologyFunctor A d).obj R).obj (TopCat.of (sphere (0 : E) 1 × B))) := by
-  rw [isZero_singularHomology_sphere_prod_iff R hE (zero_add d)]
-  rintro ⟨-, h₀⟩
-  refine hR ?_
-  rw [IsZero.iff_id_eq_zero, ← singularHomology₀Section_singularHomology₀ε R (X := TopCat.of B)
-    (Classical.arbitrary B), h₀.eq_of_src (TopCat.singularHomology₀ε _ _) 0, Limits.comp_zero]
+/-- **`H_{n+d}(S × B)` does not vanish when `Hₙ(B)` does not**, for `S` the unit sphere of a real
+normed space of dimension `d + 1`. With `n = 0`, `B` nonempty and nonzero coefficients
+(`TauCeti.not_isZero_singularHomology_zero`), for `B = S¹ = S` this is the nonvanishing of the
+first homology of the torus. -/
+theorem not_isZero_singularHomology_sphere_prod (hE : finrank ℝ E = d + 1) {n m : ℕ}
+    (h : n + d = m) (hB : ¬IsZero (((singularHomologyFunctor A n).obj R).obj (TopCat.of B))) :
+    ¬IsZero (((singularHomologyFunctor A m).obj R).obj (TopCat.of (sphere (0 : E) 1 × B))) := by
+  rw [isZero_singularHomology_sphere_prod_iff R hE h]
+  exact fun h' ↦ hB h'.2
 
 /-- **`H_{n+d}(S × B) ≅ Hₙ(B)` when `H_{n+d}(B)` vanishes**, for `S` the unit sphere of a real
 normed space `E` of dimension `d + 1`, with coefficients in any abelian category with coproducts.
