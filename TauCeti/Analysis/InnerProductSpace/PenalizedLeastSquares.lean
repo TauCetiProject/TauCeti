@@ -18,11 +18,14 @@ least-squares objective
 `f(z) = c ‖y - A z‖² / 2 + h(z)`,
 
 which covers the lasso (`h` a multiple of the `ℓ¹` norm) and nuclear-norm penalized trace
-regression. For `c ≥ 0` and a convex penalty `h`, a point `x` minimizes `f` iff `c A*(y - A x)`
-is a subgradient of `h` at `x`, written without adjoints as the variational inequality
-`c ⟪y - A x, A (b - x)⟫ ≤ h b - h x` for every `b`. For `c > 0` the strict convexity of the
-quadratic part forces all minimizers to have the same image under `A`, and then the same
-penalty; for `c = 0` the minimizers of `h` trivially have the same penalty.
+regression. For `c ≥ 0` and a convex penalty `h`, a point `x` minimizes `f` iff the linear
+functional `v ↦ c ⟪y - A x, A v⟫` on `E` is a subgradient of `h` at `x`, that is, iff the
+variational inequality `c ⟪y - A x, A (b - x)⟫ ≤ h b - h x` holds for every `b`. No adjoint of
+`A` is needed: `E` carries no inner product. For `c > 0` the squared loss `c ‖y - w‖² / 2` is
+strictly convex in the fitted value `w = A z` (not in the parameter `z`), which forces all
+minimizers to have the same fit `A z` even when they differ in parameter, and then the same
+penalty; for `c = 0` the minimizers of `h` trivially have the same penalty. The expansion
+`TauCeti.penalized_sub_eq` of the change of `f` between two points underlies these results.
 
 ## Main results
 
@@ -31,7 +34,10 @@ penalty; for `c = 0` the minimizers of `h` trivially have the same penalty.
   that `h` lies below its chord from `x` to `b`.
 * `TauCeti.isMinOn_of_forall_mul_inner_le`: the converse, for `c ≥ 0` and any `h`;
   `TauCeti.isMinOn_iff_forall_mul_inner_le` combines the two.
-* `IsMinOn.mul_norm_sq_le`: the sharper form `c ‖A (x - b)‖² ≤ c ⟪y - A b, A (x - b)⟫ + h b - h x`.
+* `IsMinOn.mul_norm_sq_le`: the equivalent form centred at the comparison fit `A b`,
+  `c ‖A (x - b)‖² ≤ c ⟪y - A b, A (x - b)⟫ + h b - h x`.
+* `TauCeti.penalized_sub_eq`: the exact change of the objective between `x` and `b`,
+  `f b - f x = c ‖A (b - x)‖² / 2 - c ⟪y - A x, A (b - x)⟫ + (h b - h x)`.
 * `IsMinOn.map_eq_of_isMinOn`, `IsMinOn.apply_eq_of_isMinOn`: for a convex `h`, any two
   minimizers have the same image under `A` if `c > 0`, and the same penalty if `c ≥ 0`.
 -/
@@ -44,13 +50,19 @@ open scoped RealInnerProductSpace
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [NormedAddCommGroup F]
   [InnerProductSpace ℝ F] {A : E →ₗ[ℝ] F} {y : F} {c : ℝ} {h : E → ℝ} {x x' : E}
 
-/-- The change of the penalized least-squares objective between `x` and `b`. -/
-private theorem penalized_sub_eq (A : E →ₗ[ℝ] F) (y : F) (c : ℝ) (h : E → ℝ) (x b : E) :
+namespace TauCeti
+
+/-- The exact change of the penalized least-squares objective `c ‖y - A z‖² / 2 + h z` between
+`x` and `b`: a quadratic term in `A (b - x)`, a linear term in `A (b - x)` and the change of the
+penalty. -/
+theorem penalized_sub_eq (A : E →ₗ[ℝ] F) (y : F) (c : ℝ) (h : E → ℝ) (x b : E) :
     c * ‖y - A b‖ ^ 2 / 2 + h b - (c * ‖y - A x‖ ^ 2 / 2 + h x) =
       c * ‖A (b - x)‖ ^ 2 / 2 - c * ⟪y - A x, A (b - x)⟫ + (h b - h x) := by
   have hy : y - A b = (y - A x) - A (b - x) := by rw [map_sub]; abel
   rw [hy, norm_sub_sq_real]
   ring
+
+end TauCeti
 
 namespace IsMinOn
 
@@ -66,7 +78,7 @@ theorem mul_inner_le_of_forall_mem_Ioo
   set Q := c * ‖A (b - x)‖ ^ 2 / 2
   have key : ∀ s ∈ Ioo (0 : ℝ) 1, 0 ≤ D + s * Q := by
     intro s hs
-    have h1 := penalized_sub_eq A y c h x (x + s • (b - x))
+    have h1 := TauCeti.penalized_sub_eq A y c h x (x + s • (b - x))
     have h2 := isMinOn_univ_iff.1 hx (x + s • (b - x))
     simp only [add_sub_cancel_left, map_smul, norm_smul, inner_smul_right, Real.norm_eq_abs,
       mul_pow, sq_abs] at h1
@@ -83,8 +95,8 @@ theorem mul_inner_le_of_forall_mem_Ioo
   linarith
 
 /-- At a minimizer `x` of `c ‖y - A z‖² / 2 + h z` with `h` convex, the variational inequality
-`c ⟪y - A x, A (b - x)⟫ ≤ h b - h x` holds for every `b`: `c A*(y - A x)` is a subgradient
-of `h` at `x`. -/
+`c ⟪y - A x, A (b - x)⟫ ≤ h b - h x` holds for every `b`: the linear functional
+`v ↦ c ⟪y - A x, A v⟫` is a subgradient of `h` at `x`. -/
 theorem mul_inner_le (hx : IsMinOn (fun z ↦ c * ‖y - A z‖ ^ 2 / 2 + h z) univ x)
     (hh : ConvexOn ℝ univ h) (b : E) : c * ⟪y - A x, A (b - x)⟫ ≤ h b - h x :=
   hx.mul_inner_le_of_forall_mem_Ioo fun s hs ↦ by
@@ -94,7 +106,8 @@ theorem mul_inner_le (hx : IsMinOn (fun z ↦ c * ‖y - A z‖ ^ 2 / 2 + h z) u
     linarith
 
 /-- At a minimizer `x` of `c ‖y - A z‖² / 2 + h z` with `h` convex, for every `b`,
-`c ‖A (x - b)‖² ≤ c ⟪y - A b, A (x - b)⟫ + (h b - h x)`. -/
+`c ‖A (x - b)‖² ≤ c ⟪y - A b, A (x - b)⟫ + (h b - h x)`: the variational inequality
+`IsMinOn.mul_inner_le`, rewritten around the comparison fit `A b`. -/
 theorem mul_norm_sq_le (hx : IsMinOn (fun z ↦ c * ‖y - A z‖ ^ 2 / 2 + h z) univ x)
     (hh : ConvexOn ℝ univ h) (b : E) :
     c * ‖A (x - b)‖ ^ 2 ≤ c * ⟪y - A b, A (x - b)⟫ + (h b - h x) := by

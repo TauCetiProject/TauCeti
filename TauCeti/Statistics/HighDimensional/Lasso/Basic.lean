@@ -17,8 +17,10 @@ penalty level `λ`, the lasso objective is
 
 `L(β) = ‖y - Xβ‖² / (2n) + λ ‖β‖₁`
 
-(Wainwright, (7.18), p. 206), and a lasso solution is any global minimizer of `L`. No
-measurable selection of a solution is made: later results are stated for every solution.
+(Wainwright, (7.18), p. 206), and a lasso solution is any global minimizer of `L`. With no
+observations (`n = 0`) the squared-loss term is `0`, since division by `0` gives `0` in Lean, and
+only the penalty `λ ‖β‖₁` remains. No measurable selection of a solution is made: later results
+are stated for every solution.
 
 ## Main definitions
 
@@ -77,7 +79,8 @@ variable {n : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
   {X : Matrix (Fin n) ι ℝ} {y : EuclideanSpace ℝ (Fin n)} {lam : ℝ} {βh βh' : EuclideanSpace ℝ ι}
 
 /-- The lasso objective `L(β) = ‖y - Xβ‖² / (2n) + λ ‖β‖₁` for the design `X`, the observations
-`y` and the penalty level `λ`. -/
+`y` and the penalty level `λ`. For `n = 0` the squared-loss term is `0` (division by zero), so
+the objective is the penalty `λ ‖β‖₁` alone. -/
 def lassoObjective (X : Matrix (Fin n) ι ℝ) (y : EuclideanSpace ℝ (Fin n)) (lam : ℝ)
     (β : EuclideanSpace ℝ ι) : ℝ :=
   ‖y - Matrix.toEuclideanLin X β‖ ^ 2 / (2 * n) + lam * β.restrictedL1Norm Finset.univ
@@ -96,8 +99,10 @@ theorem lassoObjective_zero (X : Matrix (Fin n) ι ℝ) (y : EuclideanSpace ℝ 
   simp [lassoObjective_def]
 
 /-- The lasso objective is continuous. -/
+@[fun_prop]
 theorem continuous_lassoObjective (X : Matrix (Fin n) ι ℝ) (y : EuclideanSpace ℝ (Fin n))
     (lam : ℝ) : Continuous (lassoObjective X y lam) := by
+  rw [show lassoObjective X y lam = _ from funext (lassoObjective_def X y lam)]
   have hX := (Matrix.toEuclideanLin X).continuous_of_finiteDimensional
   exact (((continuous_const.sub hX).norm.pow 2).div_const _).add
     (continuous_const.mul (EuclideanSpace.continuous_restrictedL1Norm _))
@@ -124,8 +129,8 @@ theorem isLassoSolution_def :
 
 /-- `β̂` is a lasso solution iff its objective value is at most that of every `β`. -/
 theorem isLassoSolution_iff_forall_le :
-    IsLassoSolution X y lam βh ↔ ∀ β, lassoObjective X y lam βh ≤ lassoObjective X y lam β :=
-  isMinOn_univ_iff
+    IsLassoSolution X y lam βh ↔ ∀ β, lassoObjective X y lam βh ≤ lassoObjective X y lam β := by
+  rw [isLassoSolution_def, isMinOn_univ_iff]
 
 /-- The objective value of a lasso solution is at most that of every `β`. -/
 theorem IsLassoSolution.le (h : IsLassoSolution X y lam βh) (β : EuclideanSpace ℝ ι) :
@@ -168,6 +173,14 @@ private theorem convexOn_penalty (hlam : 0 ≤ lam) :
     ConvexOn ℝ univ fun β : EuclideanSpace ℝ ι ↦ lam * β.restrictedL1Norm Finset.univ := by
   simpa only [smul_eq_mul] using (EuclideanSpace.convexOn_restrictedL1Norm _).smul hlam
 
+/-- The inner product `⟪r, X d⟫ / n` as the coordinate pairing of `Xᵀ r / n` with `d`, the form
+in which the subgradient inequality of `λ ‖·‖₁` is computed coordinatewise. -/
+private theorem inner_toEuclideanLin_div_eq_sum (X : Matrix (Fin n) ι ℝ)
+    (r : EuclideanSpace ℝ (Fin n)) (d : EuclideanSpace ℝ ι) :
+    ⟪r, Matrix.toEuclideanLin X d⟫ / n = ∑ j, Matrix.toEuclideanLin Xᵀ r j / n * d j := by
+  rw [Matrix.inner_toEuclideanLin_eq_sum, Finset.sum_div]
+  simp only [div_mul_eq_mul_div]
+
 /-- If `⟪y - Xβ̂, X(b - β̂)⟫ / n ≤ λ (‖b‖₁ - ‖β̂‖₁)` for every `b`, then `β̂` is a lasso
 solution. -/
 theorem isLassoSolution_of_forall_inner_le
@@ -201,10 +214,10 @@ theorem isLassoSolution_iff (X : Matrix (Fin n) ι ℝ) (y : EuclideanSpace ℝ 
         (βh j = 0 → |Matrix.toEuclideanLin Xᵀ (y - Matrix.toEuclideanLin X βh) j / n| ≤ lam) := by
   rw [isLassoSolution_iff_forall_inner_le hlam,
     ← EuclideanSpace.forall_sum_mul_sub_le_iff βh _ hlam]
-  simp only [Matrix.inner_toEuclideanLin_eq_sum, Finset.sum_div, div_mul_eq_mul_div,
-    PiLp.sub_apply]
+  simp only [inner_toEuclideanLin_div_eq_sum, PiLp.sub_apply]
 
 /-- The zero vector is a lasso solution iff `|(Xᵀy)ⱼ| / n ≤ λ` for every `j`. -/
+@[simp]
 theorem isLassoSolution_zero_iff :
     IsLassoSolution X y lam 0 ↔ ∀ j, |Matrix.toEuclideanLin Xᵀ y j| / n ≤ lam := by
   have hsum := EuclideanSpace.forall_sum_mul_sub_le_iff_forall_mul_sub_le (0 : EuclideanSpace ℝ ι)
@@ -219,17 +232,16 @@ theorem isLassoSolution_zero_iff :
         simp only [zero_add, sub_zero, EuclideanSpace.restrictedL1Norm_smul, abs_of_pos hs.1,
           EuclideanSpace.restrictedL1Norm_zero, mul_zero]
         exact le_of_eq (by ring)
-      simpa [Matrix.inner_toEuclideanLin_eq_sum, Finset.sum_div, div_mul_eq_mul_div,
-        inv_mul_eq_div] using hb) j
+      simpa [inv_mul_eq_div, inner_toEuclideanLin_div_eq_sum] using hb) j
     rw [← Nat.abs_cast n, ← abs_div]
-    exact forall_mul_le_mul_abs_iff.1 H
+    exact Real.forall_mul_le_mul_abs_iff.1 H
   · intro h
     refine isLassoSolution_of_forall_inner_le fun b ↦ ?_
     have hj (j : ι) : |Matrix.toEuclideanLin Xᵀ y j / n| ≤ lam := by
       rw [abs_div, Nat.abs_cast]
       exact h j
-    simpa [Matrix.inner_toEuclideanLin_eq_sum, Finset.sum_div, div_mul_eq_mul_div] using
-      hsum.2 (fun j ↦ forall_mul_le_mul_abs_iff.2 (hj j)) b
+    simpa [inner_toEuclideanLin_div_eq_sum] using
+      hsum.2 (fun j ↦ Real.forall_mul_le_mul_abs_iff.2 (hj j)) b
 
 /-- For `λ ≥ 0`, any two lasso solutions have the same fit `Xβ̂`. -/
 theorem IsLassoSolution.toEuclideanLin_eq (hlam : 0 ≤ lam) (h : IsLassoSolution X y lam βh)

@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
-public import Mathlib.Basic.Real.Sign
+public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Basic.Real.Sign
 import TauCeti.InformationTheory.Hamming
 
 /-!
@@ -38,11 +39,13 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
   truncation of `x` to `S` is the restricted norm of `x` on `T ∩ S`.
 * `EuclideanSpace.restrictedL1Norm_univ_add_restrictedL1Norm_compl_le`: for `β` vanishing
   outside `S`, `‖β‖₁ + ‖Δ_{Sᶜ}‖₁ ≤ ‖β + Δ‖₁ + ‖Δ_S‖₁`.
-* `EuclideanSpace.forall_sum_mul_sub_le_iff`: the subgradients of `λ ‖·‖₁` at `x` for `λ ≥ 0`,
+* `EuclideanSpace.mem_subdifferential_restrictedL1Norm_iff`: the subdifferential
+  `TauCeti.subdifferential` of `λ ‖·‖₁` at `x` for `λ ≥ 0` and the inner product pairing,
   computed coordinatewise: `cⱼ = λ sign xⱼ` where `xⱼ ≠ 0` and `|cⱼ| ≤ λ` where `xⱼ = 0`.
-  `EuclideanSpace.forall_sum_mul_sub_le_iff_forall_mul_sub_le` is the reduction to one
-  coordinate, valid for every `λ`, and `forall_mul_le_mul_abs_iff` is the scalar case at `0`:
-  `d t ≤ λ |t|` for every `t` iff `|d| ≤ λ`.
+  `EuclideanSpace.forall_sum_mul_sub_le_iff` is the same statement for the raw subgradient
+  inequality, and `EuclideanSpace.forall_sum_mul_sub_le_iff_forall_mul_sub_le` is the reduction
+  to one coordinate, valid for every `λ`; the scalar case is
+  `Real.forall_mul_sub_le_mul_abs_sub_abs_iff`.
 * `EuclideanSpace.bestSparseL1Error_le_restrictedL1Norm_sub`,
   `EuclideanSpace.le_bestSparseL1Error_iff_forall_sparse`: `σₛ(x)₁` is the greatest lower bound
   of the `ℓ¹` distances from `x` to `s`-sparse vectors.
@@ -259,17 +262,6 @@ theorem forall_sum_mul_sub_le_iff_forall_mul_sub_le (x : EuclideanSpace ℝ ι) 
     sum_eq_single j (fun k _ hk ↦ by simp [hk]) (by simp)] at hb
   simpa using hb
 
-/-- The bound `d t ≤ λ |t|` holds for every real `t` iff `|d| ≤ λ`: the subgradients of `λ |·|`
-at `0` form the interval `[-λ, λ]`. -/
-theorem _root_.forall_mul_le_mul_abs_iff {d lam : ℝ} :
-    (∀ t : ℝ, d * t ≤ lam * |t|) ↔ |d| ≤ lam := by
-  refine ⟨fun H ↦ abs_le.2 ⟨?_, by simpa using H 1⟩, fun h t ↦ ?_⟩
-  · have h1 := H (-1)
-    simp only [mul_neg, mul_one, abs_neg, abs_one] at h1
-    linarith
-  · calc d * t ≤ |d| * |t| := (le_abs_self _).trans (abs_mul d t).le
-      _ ≤ lam * |t| := by gcongr
-
 /-- For `λ ≥ 0`, the subgradients of `λ‖·‖₁` at `x`, for the pairing `(c, d) ↦ ∑ⱼ cⱼ dⱼ`: the
 inequality `∑ⱼ cⱼ (bⱼ - xⱼ) ≤ λ (‖b‖₁ - ‖x‖₁)` holds for every `b` iff for every `j`,
 `cⱼ = λ sign xⱼ` when `xⱼ ≠ 0` and `|cⱼ| ≤ λ` when `xⱼ = 0`. -/
@@ -279,37 +271,22 @@ theorem forall_sum_mul_sub_le_iff (x : EuclideanSpace ℝ ι) (c : ι → ℝ) {
         ∑ j, c j * (b j - x j) ≤ lam * (b.restrictedL1Norm univ - x.restrictedL1Norm univ)) ↔
       ∀ j, (x j ≠ 0 → c j = lam * Real.sign (x j)) ∧ (x j = 0 → |c j| ≤ lam) := by
   rw [forall_sum_mul_sub_le_iff_forall_mul_sub_le]
-  refine forall_congr' fun j ↦ ?_
-  generalize x j = a
-  generalize c j = d
-  constructor
-  · intro H
-    refine ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩
-    · -- Test with `t = 0` and `t = 2a`.
-      have h0 := H 0
-      have h2 := H (2 * a)
-      rw [abs_mul, abs_two] at h2
-      rcases ha.lt_or_gt with ha' | ha'
-      · rw [abs_of_neg ha'] at h0 h2
-        have hda : (d + lam) * a = 0 := by simp only [abs_zero] at h0; linarith
-        rw [Real.sign_of_neg ha']
-        linarith [(mul_eq_zero.1 hda).resolve_right ha]
-      · rw [abs_of_pos ha'] at h0 h2
-        have hda : (d - lam) * a = 0 := by simp only [abs_zero] at h0; linarith
-        rw [Real.sign_of_pos ha']
-        linarith [(mul_eq_zero.1 hda).resolve_right ha]
-    · subst ha
-      exact forall_mul_le_mul_abs_iff.1 fun t ↦ by simpa using H t
-  · rintro ⟨h1, h2⟩ t
-    rcases eq_or_ne a 0 with rfl | ha
-    · rw [sub_zero, abs_zero, sub_zero]
-      exact forall_mul_le_mul_abs_iff.2 (h2 rfl) t
-    · rw [h1 ha]
-      rcases ha.lt_or_gt with ha' | ha'
-      · rw [Real.sign_of_neg ha', abs_of_neg ha']
-        nlinarith [neg_abs_le t]
-      · rw [Real.sign_of_pos ha', abs_of_pos ha']
-        nlinarith [le_abs_self t]
+  exact forall_congr' fun j ↦ Real.forall_mul_sub_le_mul_abs_sub_abs_iff hlam
+
+/-- **The subdifferential of `λ‖·‖₁`**, for `λ ≥ 0` and the inner product pairing: `c` is a
+subgradient of `b ↦ λ ‖b‖₁` at `x` iff for every `j`, `cⱼ = λ sign xⱼ` when `xⱼ ≠ 0` and
+`|cⱼ| ≤ λ` when `xⱼ = 0`. -/
+theorem mem_subdifferential_restrictedL1Norm_iff (x c : EuclideanSpace ℝ ι) {lam : ℝ}
+    (hlam : 0 ≤ lam) :
+    c ∈ TauCeti.subdifferential (innerₗ (EuclideanSpace ℝ ι))
+        (fun b ↦ ((lam * b.restrictedL1Norm univ : ℝ) : EReal)) x ↔
+      ∀ j, (x j ≠ 0 → c j = lam * Real.sign (x j)) ∧ (x j = 0 → |c j| ≤ lam) := by
+  rw [TauCeti.mem_subdifferential_coe_iff, ← forall_sum_mul_sub_le_iff x c hlam]
+  refine forall_congr' fun b ↦ ?_
+  have hinner : innerₗ (EuclideanSpace ℝ ι) (b - x) c = ∑ j, c j * (b j - x j) := by
+    simp [PiLp.inner_apply, mul_sub, sum_sub_distrib]
+  rw [hinner]
+  constructor <;> intro h <;> linarith
 
 /-! ### The best `s`-sparse `ℓ¹` error -/
 
