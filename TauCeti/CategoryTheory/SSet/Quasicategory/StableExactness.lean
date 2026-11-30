@@ -8,12 +8,15 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable
 
 /-!
-# Square preservation in stable quasicategories
+# Stable exactness: square preservation
 
-Using the pullback–pushout comparison in `SSet.IsStable`, we show that a map between
-stable quasicategories preserves pullback squares exactly when it preserves pushout
-squares. This is the square comparison in the finite exactness criterion of Lurie,
-*Higher Algebra*, Proposition 1.1.4.1.
+`SSet.PreservesFiniteLimits` and `SSet.PreservesFiniteColimits` imply preservation
+of pullback and pushout squares, respectively. Using the square comparison in
+`SSet.IsStable`, `SSet.preservesPullbackSquares_iff_preservesPushoutSquares` shows
+that the two square-preservation properties agree for maps between stable
+quasicategories. This is a prerequisite for finite exactness, not an equivalence
+between the two finite preservation classes: square preservation alone does not
+assert preservation of a zero vertex.
 -/
 
 public section
@@ -69,7 +72,8 @@ lemma PreservesFiniteColimits.isPushoutSquare_comp (F : X ⟶ Y) [PreservesFinit
   exact PreservesFiniteColimits.isColimit_map h ((isPushoutSquare_iff σ).mp hσ)
 
 /-- A map `F` between stable quasicategories preserves pullback squares if and only if
-it preserves pushout squares (Lurie, *Higher Algebra*, Proposition 1.1.4.1). -/
+it preserves pushout squares, by the square comparison in `SSet.IsStable` in both
+the source and target. This statement concerns squares only. -/
 theorem preservesPullbackSquares_iff_preservesPushoutSquares (F : X ⟶ Y)
     [X.Quasicategory] [Y.Quasicategory] [X.IsStable] [Y.IsStable] :
     (∀ ⦃σ : Δ[1] ⊗ Δ[1] ⟶ X⦄, IsPullbackSquare σ → IsPullbackSquare (σ ≫ F)) ↔
