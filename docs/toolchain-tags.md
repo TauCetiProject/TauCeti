@@ -56,7 +56,9 @@ just before the push. If the audit lags, the tag arrives late but keeps the nigh
 nightly is scheduled for 15:25 UTC, which is the next morning in Australia, so a tag's date is
 the day before the Australian date. A day with no candidate, or whose candidate is already tagged, gets no tag. Tags are annotated;
 the message names the nightly run and the cursor commit it was checked against. A tag is never
-moved or deleted, and each date gets at most one.
+moved or deleted, and each date gets at most one. Repository rulesets enforce this: only the
+security-audit App may create a `main-*` tag, and nobody may update or delete one. No `main-*`
+tag existed before this rule, so every one is covered by it.
 
 A tag gets an exact map in the trusted Lake cache channel once its clean build has run and
 published. Every `main-YYYY-MM-DD` tag has one, since only a published nightly is a candidate.
