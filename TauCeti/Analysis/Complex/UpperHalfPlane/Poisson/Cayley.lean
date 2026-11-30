@@ -20,6 +20,11 @@ line. Under it, the circle average of `h ∘ inverseCayleyCoord` over the unit c
 integral `∫ P(i, x) h(x) dx` at `i` (`TauCeti.circleAverage_comp_inverseCayleyCoord`), and
 circle integrability of `h ∘ inverseCayleyCoord` gives integrability of `h` for the Poisson measure
 `dx / (1 + x ^ 2)` (`TauCeti.integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable`).
+
+For a finite circle measure `μ`, the real part of its Herglotz transform at the Cayley point
+`(z - i) / (z + i)` is the Poisson representation `μ {1} Im z + P[ρ](z)`, where `ρ` is the Cayley
+pushforward of `μ` with the Poisson weight removed
+(`MeasureTheory.Measure.im_I_mul_herglotzTransform_cayley_eq`).
 -/
 
 public section
@@ -70,5 +75,19 @@ theorem integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable {h : ℝ →
   rw [abs_of_pos (by positivity)]
   congr 1
   ring
+
+/-- The imaginary Cayley Herglotz expression is the Poisson representation with linear
+coefficient equal to the mass of the missing boundary point. -/
+theorem _root_.MeasureTheory.Measure.im_I_mul_herglotzTransform_cayley_eq (μ : Measure Circle)
+    [IsFiniteMeasure μ] {z : ℂ} (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) :
+    (I * μ.herglotzTransform ((z - I) / (z + I))).im =
+      μ.real {1} * z.im +
+        upperHalfPlanePoissonIntegral μ.cayleyPushforward.withPoissonDensityInv z := by
+  rw [I_mul_herglotzTransform_cayley_eq μ hz,
+    Measure.upperHalfPlanePoissonIntegral_withPoissonDensityInv]
+  simp only [add_im, mul_im, ofReal_re, ofReal_im, zero_mul, add_zero]
+  have h := integral_im (𝕜 := ℂ) (integrable_nevanlinnaKernel hz μ.cayleyPushforward)
+  simpa only [RCLike.im_to_complex] using
+    congrArg (fun x ↦ μ.real {1} * z.im + x) h.symm
 
 end TauCeti
