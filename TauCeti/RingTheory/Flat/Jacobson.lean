@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
 
@@ -20,9 +21,23 @@ henselization of a pair `(A, J)` with `J` in the Jacobson radical, and to an adi
 `A` along such an ideal once that completion is known to be flat. In both cases the factorization
 through `A ⧸ J` comes from the identification of the closed fibre.
 
+The same argument works for modules with the factorization replaced by faithful flatness of the
+reduction: a flat `A`-module `M` is faithfully flat as soon as `M ⧸ J M` is faithfully flat over
+`A ⧸ J`. If `𝔪 M = M` for a maximal ideal `𝔪 ⊇ J`, then the maximal ideal `𝔪 ⧸ J` of `A ⧸ J`
+would satisfy the same equation on `M ⧸ J M`. Together with the infinitesimal local flatness
+criterion (`Module.Flat.of_forall_flat_quotient_pow_of_isHausdorff`), this gives faithful flatness
+of a module from faithful flatness of its reduction, as in the proof of Bosch–Lütkebohmert's
+flatness criterion for formal schemes.
+
 ## Main results
 
-* `Module.FaithfullyFlat.of_le_jacobson_of_algHom`: the criterion above.
+* `Module.FaithfullyFlat.of_le_jacobson_of_algHom`: the criterion for algebras above.
+* `Module.FaithfullyFlat.of_faithfullyFlat_quotient_smul_top`: the criterion for modules.
+
+## References
+
+* S. Bosch, W. Lütkebohmert, *Formal and rigid geometry I. Rigid spaces*, Math. Ann. 295 (1993),
+  §1, Lemma 1.6.
 -/
 
 public section
@@ -43,5 +58,27 @@ theorem of_le_jacobson_of_algHom [Module.Flat A B] {J : Ideal A}
     rw [← Ideal.Quotient.algebraMap_eq, ← f.comp_algebraMap, ← Ideal.map_map, h, Ideal.map_top]
   have := Ideal.comap_map_of_surjective' (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective m
   rwa [hmap, Ideal.comap_top, Ideal.mk_ker, sup_eq_left.mpr hJm, eq_comm] at this
+
+variable {M : Type*} [AddCommGroup M] [Module A M]
+
+/-- A flat `A`-module `M` is faithfully flat if, for an ideal `J` in the Jacobson radical of `A`,
+the reduction `M ⧸ J M` is faithfully flat over `A ⧸ J`. -/
+theorem of_faithfullyFlat_quotient_smul_top [Module.Flat A M] {J : Ideal A}
+    (hJ : J ≤ (⊥ : Ideal A).jacobson)
+    [Module.FaithfullyFlat (A ⧸ J) (M ⧸ J • (⊤ : Submodule A M))] :
+    Module.FaithfullyFlat A M := by
+  refine ⟨fun m hm h ↦ ?_⟩
+  have hJm : J ≤ m := hJ.trans (sInf_le ⟨bot_le, hm⟩)
+  -- The image of `m` in `A ⧸ J` is maximal, and it would act surjectively on `M ⧸ J M`.
+  have : (m.map (Ideal.Quotient.mk J)).IsMaximal :=
+    hm.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective (by rwa [Ideal.mk_ker])
+  refine Module.FaithfullyFlat.submodule_ne_top (M := M ⧸ J • (⊤ : Submodule A M)) this
+    (eq_top_iff.mpr fun x _ ↦ ?_)
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  have hx : x ∈ m • (⊤ : Submodule A M) := by rw [h]; exact Submodule.mem_top
+  -- The quotient map sends `m M` into `m (M ⧸ J M)`, which is `(m ⧸ J) (M ⧸ J M)`.
+  rw [← Submodule.restrictScalars_mem A, ← Ideal.Quotient.algebraMap_eq,
+    Ideal.smul_restrictScalars, Submodule.restrictScalars_top]
+  exact Submodule.smul_top_le_comap_smul_top m (J • ⊤ : Submodule A M).mkQ hx
 
 end Module.FaithfullyFlat
