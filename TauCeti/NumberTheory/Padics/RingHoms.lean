@@ -662,10 +662,11 @@ theorem tendsto_of_forall_unitsToZModPow_eq {f : ℕ → ℤ_[p]ˣ} {a : ℤ_[p]
     (h : ∀ k, unitsToZModPow k (f k) = unitsToZModPow k a) :
     Filter.Tendsto f Filter.atTop (nhds a) := by
   rw [Units.isInducing_embedProduct.tendsto_nhds_iff, Prod.tendsto_iff]
+  simp only [Function.comp_def, Units.embedProduct_apply]
   refine ⟨tendsto_of_forall_toZModPow_eq fun k ↦ ?_,
     MulOpposite.continuous_op.continuousAt.tendsto.comp
       (tendsto_of_forall_toZModPow_eq fun k ↦ ?_)⟩
-  · simp only [Function.comp_apply, Units.embedProduct_apply, ← coe_unitsToZModPow_apply, h k]
+  · simp only [← coe_unitsToZModPow_apply, h k]
   · simp only [← coe_unitsToZModPow_apply, map_inv, h k]
 
 /-- Every `p`-adically separated commutative ring admits at most one ring homomorphism from `ℤ_[p]`:

@@ -138,13 +138,14 @@ theorem isGeneratorModKer_of_topologicalClosure_zpowers_eq_range
     (hγ : (Subgroup.zpowers (κ γ)).topologicalClosure = κ.range) :
     κ.IsGeneratorModKer γ := by
   intro S hS_closed hS_ker hγS
-  have hmap_closed : IsClosed ((S.map κ : Subgroup A) : Set A) :=
-    (hS_closed.isCompact.image hκ).isClosed
+  have hmap_closed : IsClosed ((S.map κ : Subgroup A) : Set A) := by
+    rw [Subgroup.coe_map]
+    exact (hS_closed.isCompact.image hκ).isClosed
   have hle : κ.range ≤ S.map κ :=
     hγ ▸ Subgroup.topologicalClosure_minimal _
-      (Subgroup.zpowers_le.mpr ⟨γ, hγS, rfl⟩) hmap_closed
+      (Subgroup.zpowers_le.mpr (Subgroup.mem_map.mpr ⟨γ, hγS, rfl⟩)) hmap_closed
   refine (eq_top_iff' S).mpr fun g ↦ ?_
-  obtain ⟨s, hs, hseq⟩ := hle ⟨g, rfl⟩
+  obtain ⟨s, hs, hseq⟩ := Subgroup.mem_map.mp (hle ⟨g, rfl⟩)
   have hker : s⁻¹ * g ∈ S := hS_ker (by simp [hseq])
   simpa using S.mul_mem hs hker
 

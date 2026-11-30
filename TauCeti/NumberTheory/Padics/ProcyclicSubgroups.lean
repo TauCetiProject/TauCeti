@@ -85,7 +85,8 @@ theorem exists_topologicalClosure_zpowers_eq_of_isCompact_of_ne_two
     obtain ⟨⟨_, u, hu, rfl⟩, hgen⟩ :=
       (inferInstance : IsCyclic (A.map (PadicInt.unitsToZModPow k).toMonoidHom)).exists_generator
     exact ⟨u, hu, fun a ha ↦
-      (Subgroup.mem_zpowers_iff.mp (hgen ⟨_, a, ha, rfl⟩)).imp fun n hn ↦ Subtype.ext_iff.mp hn⟩
+      (Subgroup.mem_zpowers_iff.mp (hgen ⟨_, a, ha, rfl⟩)).imp fun n hn ↦ by
+        simpa using congrArg Subtype.val hn⟩
   choose u hu_mem hu_gen using hexists_gen
   have : CompactSpace A := isCompact_iff_compactSpace.mp hA
   obtain ⟨u₀, hu₀⟩ : ∃ u₀ : A,
