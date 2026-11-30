@@ -39,8 +39,8 @@ map `E → C'` whose kernel meets any `W₀` on whose product with `K` the map `
 * `Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq`: if moreover `W` has the dimension of the
   quotient by `S`, then `0` is the only vector of `W` sent into `S`.
 * `LinearMap.range_comp_eq_top_and_disjoint_ker`: eliminating the first coordinate of an onto
-  map `K × E → C` and projecting away the line of `A (1, 0)` leaves an onto map with kernel
-  transverse to `W₀`.
+  map `K × E → C` and projecting away the line of `A (1, 0)` leaves an onto map whose kernel
+  meets `W₀` only in `0`.
 * `LinearMap.quotientComapEquivOfSupEqTop`: a linear map `f` whose range spans the target together
   with `W` induces an isomorphism `M ⧸ f⁻¹(W) ≃ N ⧸ W`.
 * `Submodule.comap_le_ker`: a linear map vanishing at the `v` with `Φ v ∈ N` vanishes on
