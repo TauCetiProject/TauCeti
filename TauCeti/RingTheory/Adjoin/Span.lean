@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
+public import Mathlib.Data.Int.Interval
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.Adjoin.Basic
 
 import Mathlib.Algebra.Algebra.Operations
+import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.Order.Filter.AtTopBot.Finset
+import Mathlib.Tactic.Ring
 
 /-!
 # Submodule spans and powers of adjoined subalgebras
@@ -20,10 +23,19 @@ General commutative-algebra facts relating `Algebra.adjoin` and `Submodule.span`
 
 * `Submodule.toSubmodule_adjoin_eq_iSup_pow`: the underlying `R`-submodule of
   `Algebra.adjoin R (F : Set D)` for an `R`-submodule `F ⊆ D` is `⨆ n : ℕ, F ^ n`.
-* `Submodule.eventually_mem_span_subringClosure`: an element of `span A (range f)` eventually lies
-  in `span (Subring.closure S) (f '' T)` for sufficiently large finite sets `T` and `S`.
+* `Submodule.eventually_mem_span_subringClosure`, `Submodule.eventually_mem_span_Icc`:
+  elements of a span eventually lie in the span over a finitely generated subring, and for a
+  finite family indexed by `ℤ`, on a symmetric interval `[-k, k]`.
 * `Submodule.mem_span_range_zpowers_of_mem_adjoin`: every element of `Algebra.adjoin A {τ, τ⁻¹}`
   lies in the `A`-span of the integer powers of `τ : Dˣ`.
+* `Submodule.exists_binom_remainder`: binomial expansion
+  `(1 + ϖ • c) ^ m * (1 + ϖ • g) = 1 + ϖ • (g + m • c + ϖ • Φ)` with remainder `Φ ∈ T ^ (m + 1)`.
+
+## Provenance
+
+`Submodule.eventually_mem_span_Icc` and `Submodule.exists_binom_remainder` are adapted from
+`src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -47,6 +59,24 @@ theorem eventually_mem_span_subringClosure {A D κ : Type*} [CommRing A] [CommRi
     Subring.subset_closure (hS (Finset.mem_image_of_mem a hi))
   exact smul_mem _ (⟨a i, h_coeff⟩ : Subring.closure (S : Set A)) (subset_span ⟨i, hT hi, rfl⟩)
 
+/-- Eventually in `k : ℤ`, a finite family of elements in `span A (range T)` has all coefficients
+supported in `[-k, k]` over a finitely generated subring of `A`. -/
+theorem eventually_mem_span_Icc {A D ι : Type*} [CommRing A] [CommRing D] [Algebra A D] [Finite ι]
+    (T : ℤ → D) (f : ι → D) (hf : ∀ i : ι, f i ∈ span A (range T)) :
+    ∀ᶠ k : ℤ in atTop, ∀ i : ι, ∀ᶠ U : Finset A in atTop,
+      f i ∈ span (Subring.closure (U : Set A)) (T '' Finset.Icc (-k) k) := by
+  have hall := eventually_all.mpr fun i : ι ↦ eventually_mem_span_subringClosure T (f i) (hf i)
+  rw [Filter.eventually_atTop] at hall ⊢
+  obtain ⟨E, hE⟩ := hall
+  refine ⟨((E.sup Int.natAbs : ℕ) : ℤ), fun k hk ↦ ?_⟩
+  have hEsub : E ⊆ Finset.Icc (-k) k := fun z hz ↦ by
+    rw [Finset.mem_Icc]
+    have habs : (z.natAbs : ℤ) ≤ k :=
+      (Int.ofNat_le.mpr (Finset.le_sup (f := Int.natAbs) hz)).trans hk
+    rw [Int.natCast_natAbs] at habs
+    exact abs_le.mp habs
+  exact hE (Finset.Icc (-k) k) hEsub
+
 /-- Every element of `Algebra.adjoin A {τ, τ⁻¹}` lies in the `A`-span of the integer powers of
 `τ : Dˣ`. -/
 theorem mem_span_range_zpowers_of_mem_adjoin {A D : Type*} [CommRing A] [CommRing D] [Algebra A D]
@@ -64,22 +94,15 @@ theorem toSubmodule_adjoin_eq_iSup_pow {R D : Type*} [CommRing R] [CommRing D] [
     (F : Submodule R D) :
     (Algebra.adjoin R (F : Set D)).toSubmodule = ⨆ n : ℕ, F ^ n := by
   apply le_antisymm
-  · let S : Subalgebra R D :=
-      { carrier := (⨆ n : ℕ, F ^ n : Submodule R D)
-        mul_mem' := fun {a b} ha hb ↦ by
-          have h : (⨆ m : ℕ, F ^ m) * (⨆ n : ℕ, F ^ n) ≤ ⨆ k : ℕ, F ^ k := by
-            rw [Submodule.iSup_mul]
-            refine iSup_le fun m ↦ ?_
-            rw [Submodule.mul_iSup]
-            exact iSup_le fun n ↦ (pow_add F m n).symm.le.trans (le_iSup (fun k ↦ F ^ k) (m + n))
-          exact h (Submodule.mul_mem_mul ha hb)
-        one_mem' := le_iSup (fun k ↦ F ^ k) 0 (Submodule.one_le.mp le_rfl)
-        add_mem' := fun ha hb ↦ (⨆ n : ℕ, F ^ n : Submodule R D).add_mem ha hb
-        zero_mem' := (⨆ n : ℕ, F ^ n : Submodule R D).zero_mem
-        algebraMap_mem' := fun r ↦ by
-          rw [Algebra.algebraMap_eq_smul_one]
-          exact (⨆ n : ℕ, F ^ n : Submodule R D).smul_mem r
-            (le_iSup (fun k ↦ F ^ k) 0 (Submodule.one_le.mp le_rfl)) }
+  · let S : Subalgebra R D := (⨆ n : ℕ, F ^ n).toSubalgebra
+      (le_iSup (fun k ↦ F ^ k) 0 (Submodule.one_le.mp le_rfl))
+      (fun {a b} ha hb ↦ by
+        have h : (⨆ m : ℕ, F ^ m) * (⨆ n : ℕ, F ^ n) ≤ ⨆ k : ℕ, F ^ k := by
+          rw [Submodule.iSup_mul]
+          refine iSup_le fun m ↦ ?_
+          rw [Submodule.mul_iSup]
+          exact iSup_le fun n ↦ (pow_add F m n).symm.le.trans (le_iSup (fun k ↦ F ^ k) (m + n))
+        exact h (Submodule.mul_mem_mul ha hb))
     exact Algebra.adjoin_le (S := S) fun _ hx ↦ le_iSup_of_le 1 (pow_one F).ge hx
   · refine iSup_le fun n ↦ ?_
     induction n with
@@ -90,5 +113,25 @@ theorem toSubmodule_adjoin_eq_iSup_pow {R D : Type*} [CommRing R] [CommRing D] [
       rw [pow_succ, Submodule.mul_le]
       intro x hx y hy
       exact (Algebra.adjoin R (F : Set D)).mul_mem (ih hx) (Algebra.subset_adjoin hy)
+
+/-- Binomial expansion `(1 + ϖ • c) ^ m * (1 + ϖ • g) = 1 + ϖ • (g + m • c + ϖ • Φ)` with remainder
+`Φ` in `T ^ (m + 1)` whenever `1, g, c ∈ T`. -/
+theorem exists_binom_remainder {R S M : Type*} [CommRing R] [CommRing S] [CommRing M]
+    [Algebra R S] [Algebra R M] [Algebra S M] [IsScalarTower R S M]
+    (T : Submodule S M) (ϖ : R) {g c : M} (h1 : (1 : M) ∈ T) (hg : g ∈ T) (hc : c ∈ T) (m : ℕ) :
+    ∃ Φ ∈ T ^ (m + 1), (1 + ϖ • c) ^ m * (1 + ϖ • g) = 1 + ϖ • (g + m • c + ϖ • Φ) := by
+  induction m with
+  | zero => exact ⟨0, by simp⟩
+  | succ m ih =>
+    obtain ⟨Φ, hΦ, ih⟩ := ih
+    refine ⟨Φ * (1 + ϖ • c) + c * (g + m • c), add_mem ?_ ?_, ?_⟩
+    · exact Submodule.mul_mem_mul hΦ (add_mem h1 (smul_of_tower_mem _ ϖ hc))
+    · have h_mem : (1 : M) ^ m * c * (g + m • c) ∈ T ^ m * T * T :=
+        Submodule.mul_mem_mul (Submodule.mul_mem_mul (Submodule.pow_mem_pow _ h1 m) hc)
+          (add_mem hg (nsmul_mem hc m))
+      rwa [one_pow, one_mul, ← pow_succ, ← pow_succ] at h_mem
+    · rw [pow_succ', mul_assoc, ih]
+      simp only [Algebra.smul_def, map_add, map_one]
+      ring
 
 end Submodule

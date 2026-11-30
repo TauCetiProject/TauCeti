@@ -62,8 +62,8 @@ of `u`.
   the radical of `(x)` has a nonzerodivisor generator.
 * `Subring.isIntegrallyClosedIn_comap`: the preimage of an integrally closed subring is integrally
   closed.
-* `Subring.integralClosure_adjoin_toSubring_le_iff`: for a subring `U` integrally closed in `K`,
-  `(integralClosure (Algebra.adjoin S {s}) K).toSubring ≤ U ↔ S ≤ U ∧ s ∈ U`.
+* `Subring.integralClosure_adjoin_toSubring_le_iff`: for a subring `U` integrally closed in `K`
+  and a set `s : Set K`, `(integralClosure (Algebra.adjoin S s) K).toSubring ≤ U ↔ S ≤ U ∧ s ⊆ U`.
 * `Subring.isIntegrallyClosedIn_map_of_ker_le`: a surjective ring homomorphism carries an
   integrally closed subring containing its kernel to an integrally closed subring.
 * `Subring.mem_of_pow_mem_of_isIntegrallyClosedIn`: a subring integrally closed in `A` contains

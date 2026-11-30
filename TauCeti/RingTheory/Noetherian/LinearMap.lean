@@ -40,6 +40,12 @@ have trivial common kernel with every finite subintersection nonzero.
 
 * K. Buzzard, *Eigenvarieties*, in *L-functions and Galois representations*, London Math. Soc.
   Lecture Note Ser. 320 (2007), Lemma 2.2.
+
+## Provenance
+
+`Submodule.exists_pow_smul_mem_range_of_pow_succ_smul_mem_range` is adapted from
+`src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -122,3 +128,18 @@ theorem Submodule.exists_finset_eq_zero_of_apply_eq_zero {R M ι : Type*} [CommR
     (fun i : ι ↦ (LinearMap.proj i).comp P.subtype)
     (fun p hp ↦ Subtype.ext (funext hp))
   exact ⟨S, fun f hf hfS ↦ congrArg Subtype.val (hS ⟨f, hf⟩ hfS)⟩
+
+/-- Stabilization of `ϖ`-torsion modulo the range of a linear map `φ : M →ₗ[A] D` on a Noetherian
+`R`-submodule `F ⊆ D` for a subring `R ≤ A`. -/
+theorem Submodule.exists_pow_smul_mem_range_of_pow_succ_smul_mem_range {A M D : Type*} [CommRing A]
+    [AddCommMonoid M] [Module A M] [AddCommGroup D] [Module A D] (R : Subring A)
+    (F : Submodule R D) [IsNoetherian R F] (φ : M →ₗ[A] D) (ϖ : A) :
+    ∃ k : ℕ, ∀ z : F, ϖ ^ (k + 1) • z.val ∈ (LinearMap.range φ).restrictScalars R →
+      ϖ ^ k • z.val ∈ (LinearMap.range φ).restrictScalars R := by
+  let chain (m : ℕ) : Submodule R F :=
+    ((LinearMap.range φ).restrictScalars R).comap (ϖ ^ m • F.subtype)
+  obtain ⟨k, h_not_lt⟩ : ∃ k : ℕ, ¬chain (k + 1) > chain k := WellFounded.not_rel_apply_succ chain
+  have h_mono : chain k ≤ chain (k + 1) := by
+    rintro z ⟨v, hv⟩
+    exact ⟨ϖ • v, by simp [hv, pow_succ', mul_smul]⟩
+  exact ⟨k, not_lt_iff_le_imp_ge.mp h_not_lt h_mono⟩

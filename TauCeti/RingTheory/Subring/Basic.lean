@@ -74,11 +74,13 @@ theorem exists_notMem_and_inv_notMem_of_not_isUnit {K : Type*} [Field K] {S : Su
     (b : S) (hb : ¬IsUnit b) (h1 : ¬IsUnit (1 - b)) :
     ∃ t : K, t ∉ S ∧ t⁻¹ ∉ S ∧ (b : K) * (1 - t) = 1 := by
   have hb0 : (b : K) ≠ 0 := fun h ↦ h1 (by simp [ZeroMemClass.coe_eq_zero.mp h])
-  have h10 : ((1 - b : S) : K) ≠ 0 := fun h ↦
-    hb (by simp [show b = 1 from Subtype.ext (sub_eq_zero.mp (by simpa using h)).symm])
+  have h10 : ((1 - b : S) : K) ≠ 0 := fun h ↦ by
+    have hb1 : b = 1 := Subtype.ext (sub_eq_zero.mp (by simpa using h)).symm
+    exact hb (by simp [hb1])
   have hb' : (b : K) * (1 - (1 - (b : K)⁻¹)) = 1 := by simp [hb0]
-  have ht : 1 - (b : K)⁻¹ ≠ 0 := fun h ↦
-    h10 (by simp [show (b : K) = 1 from inv_eq_one.mp (sub_eq_zero.mp h).symm])
+  have ht : 1 - (b : K)⁻¹ ≠ 0 := fun h ↦ by
+    have hb1 : (b : K) = 1 := inv_eq_one.mp (sub_eq_zero.mp h).symm
+    exact h10 (by simp [hb1])
   refine ⟨1 - (b : K)⁻¹, fun hmem ↦ hb ?_, fun hmem ↦ h1 ?_, hb'⟩
   · exact (Submonoid.isUnit_iff_of_ne_zero hb0).mpr (by simpa using S.sub_mem S.one_mem hmem)
   · have hinv : (1 - (b : K))⁻¹ = 1 - (1 - (b : K)⁻¹)⁻¹ :=

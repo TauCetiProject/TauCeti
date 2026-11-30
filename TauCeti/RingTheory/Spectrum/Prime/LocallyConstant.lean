@@ -208,18 +208,18 @@ theorem algebraMap_residueField_fiberIdempotent (c : α) (p : PrimeSpectrum R)
   · rw [p.asIdeal.algebraMap_residueField_eq_zero, fiberIdempotent_mem_iff]
     exact h
 
-/-- For an `R`-algebra `S` where `ℓ` is a unit in `R` and `ζ : R` is a root of the `ℓ`-th
+/-- For an `R`-algebra `S` where `ℓ` is a unit in `S` and `ζ : R` is a root of the `ℓ`-th
 cyclotomic polynomial, any `ℓ`-th root of unity `y : S` agrees locally constantly on `Spec S` with
 powers of `algebraMap R S ζ`, with exponents strictly less than `ℓ`. -/
-theorem exists_locallyConstant_sub_pow_mem_of_pow_eq_one {ℓ : ℕ} [NeZero ℓ]
-    (hℓ : IsUnit (ℓ : R)) {ζ : R} (hζ : (Polynomial.cyclotomic ℓ R).IsRoot ζ)
-    {S : Type*} [CommRing S] [Algebra R S] {y : S} (hy : y ^ ℓ = 1) :
+theorem exists_locallyConstant_sub_pow_mem_of_pow_eq_one {S : Type*} [CommRing S] [Algebra R S]
+    {ℓ : ℕ} [NeZero ℓ] (hℓ : IsUnit (ℓ : S)) {ζ : R} (hζ : (Polynomial.cyclotomic ℓ R).IsRoot ζ)
+    {y : S} (hy : y ^ ℓ = 1) :
     ∃ e : LocallyConstant (PrimeSpectrum S) ℕ,
       (∀ p : PrimeSpectrum S, e p < ℓ) ∧
       ∀ p : PrimeSpectrum S, y - algebraMap R S ζ ^ e p ∈ p.asIdeal := by
   have h_prim (p : PrimeSpectrum S) : IsPrimitiveRoot (algebraMap R (S ⧸ p.asIdeal) ζ) ℓ := by
     have : NeZero (ℓ : S ⧸ p.asIdeal) :=
-      ⟨by simpa using (hℓ.map (algebraMap R (S ⧸ p.asIdeal))).ne_zero⟩
+      ⟨by simpa using (hℓ.map (Ideal.Quotient.mk p.asIdeal)).ne_zero⟩
     exact Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ _
   have h_exists (p : PrimeSpectrum S) :
       ∃ i < ℓ, algebraMap R (S ⧸ p.asIdeal) ζ ^ i = Ideal.Quotient.mk p.asIdeal y :=

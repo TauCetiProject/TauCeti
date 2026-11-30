@@ -72,17 +72,15 @@ private theorem map_commSq_shortComplex'_f_apply {P : Type v} [Preorder P]
   let S := (F.map_commSq
     (CommSq.mk (Subsingleton.elim (l₁.hom ≫ h₁.hom) (l₂.hom ≫ h₂.hom)))).shortComplex'
   let e := AddCommGrpCat.biprodIsoProd (F.obj b₁) (F.obj b₂)
-  have hfst : S.f ≫ Limits.biprod.fst = F.map l₁.hom := by simp [S, CommSq.shortComplex']
-  have hsnd : S.f ≫ Limits.biprod.snd = F.map l₂.hom := by simp [S, CommSq.shortComplex']
+  have hproj {X : AddCommGrpCat} (π : F.obj b₁ ⊞ F.obj b₂ ⟶ X) {g : F.obj a ⟶ X}
+      (h : S.f ≫ π = g) : (e.inv ≫ π) (e.hom (S.f z)) = g z := by
+    rw [← ConcreteCategory.comp_apply, ← Category.assoc, Iso.hom_inv_id, Category.id_comp,
+      ← ConcreteCategory.comp_apply, h]
   refine Prod.ext ?_ ?_
-  · have h1 : (e.hom (S.f z)).1 = (e.inv ≫ Limits.biprod.fst) (e.hom (S.f z)) := by
-      simp [e, AddCommGrpCat.biprodIsoProd_inv_comp_fst]
-    rw [h1, ← ConcreteCategory.comp_apply, ← Category.assoc, Iso.hom_inv_id, Category.id_comp,
-      ← ConcreteCategory.comp_apply, hfst]
-  · have h2 : (e.hom (S.f z)).2 = (e.inv ≫ Limits.biprod.snd) (e.hom (S.f z)) := by
-      simp [e, AddCommGrpCat.biprodIsoProd_inv_comp_snd]
-    rw [h2, ← ConcreteCategory.comp_apply, ← Category.assoc, Iso.hom_inv_id, Category.id_comp,
-      ← ConcreteCategory.comp_apply, hsnd]
+  · simpa [S, e, AddCommGrpCat.biprodIsoProd_inv_comp_fst] using
+      hproj Limits.biprod.fst (by simp [S, CommSq.shortComplex'])
+  · simpa [S, e, AddCommGrpCat.biprodIsoProd_inv_comp_snd] using
+      hproj Limits.biprod.snd (by simp [S, CommSq.shortComplex'])
 
 /-- Under `biprodIsoProd`, the right map of the Mayer–Vietoris short complex is
 `(x, y) ↦ F.map h₁.hom x - F.map h₂.hom y`. -/
@@ -128,11 +126,10 @@ theorem shortExact_map_commSq_shortComplex'_iff {P : Type v} [Preorder P]
     have hsurj : Function.Surjective S.g := (AddCommGrpCat.epi_iff_surjective S.g).mp h.epi_g
     have hexact := (ShortComplex.ab_exact_iff S).mp h.exact
     refine ⟨fun x hx₁ hx₂ ↦ hinj (he_inj ?_), fun x y hxy ↦ ?_, fun z ↦ ?_⟩
-    · rw [hf_eq, hx₁, hx₂, map_zero, map_zero]; rfl
+    · rw [hf_eq, hx₁, hx₂, map_zero, map_zero, Prod.mk_zero_zero]
     · obtain ⟨f, hfx⟩ := hexact (e.inv (x, y)) (by rw [hg_eq]; exact sub_eq_zero.mpr hxy)
       have hpair : (F.map l₁.hom f, F.map l₂.hom f) = (x, y) := by
-        rw [← hf_eq, hfx, ← ConcreteCategory.comp_apply, Iso.inv_hom_id]
-        rfl
+        rw [← hf_eq, hfx, ← ConcreteCategory.comp_apply, Iso.inv_hom_id, ConcreteCategory.id_apply]
       exact ⟨f, congrArg Prod.fst hpair, congrArg Prod.snd hpair⟩
     · obtain ⟨w, rfl⟩ := hsurj z
       obtain ⟨⟨x, y⟩, rfl⟩ := he_surj w
@@ -142,7 +139,7 @@ theorem shortExact_map_commSq_shortComplex'_iff {P : Type v} [Preorder P]
     have : Mono S.f := (AddCommGrpCat.mono_iff_injective S.f).mpr <|
       (injective_iff_map_eq_zero S.f.hom).mpr fun x hx ↦ by
         have h0 : (F.map l₁.hom x, F.map l₂.hom x) = (0, 0) := by
-          rw [← hf_eq, hx, map_zero]; rfl
+          rw [← hf_eq, hx, map_zero, Prod.mk_zero_zero]
         exact h.eq_zero x (congrArg Prod.fst h0) (congrArg Prod.snd h0)
     have : Epi S.g := (AddCommGrpCat.epi_iff_surjective S.g).mpr fun z ↦ by
       obtain ⟨x, y, rfl⟩ := h.exists_eq_sub z
