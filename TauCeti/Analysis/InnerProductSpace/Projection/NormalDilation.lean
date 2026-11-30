@@ -162,6 +162,16 @@ theorem normalDilationEquiv_apply {t : ℝ} (ht : t ≠ 0) (x : E) :
     V.normalDilationEquiv ht x = V.normalDilation t x :=
   (rfl)
 
+/-- For `t ≠ 0` the normal dilation by `t` is surjective. -/
+theorem normalDilation_surjective {t : ℝ} (ht : t ≠ 0) :
+    Function.Surjective (V.normalDilation t) :=
+  (V.normalDilationEquiv ht).surjective
+
+/-- For `t ≠ 0` the normal dilation by `t` maps the whole space onto itself. -/
+theorem normalDilation_image_univ {t : ℝ} (ht : t ≠ 0) :
+    V.normalDilation t '' Set.univ = Set.univ :=
+  Set.image_univ_of_surjective (V.normalDilation_surjective ht)
+
 /-- The inverse of the normal dilation by `t ≠ 0` is the normal dilation by `t⁻¹`. -/
 @[simp]
 theorem normalDilationEquiv_symm {t : ℝ} (ht : t ≠ 0) :
