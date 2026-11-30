@@ -38,8 +38,8 @@ every finite family `U` of members.
   `mayerVietorisShortComplex_X₃`, `mayerVietorisShortComplex_f_fst`,
   `mayerVietorisShortComplex_f_snd`, `mayerVietorisShortComplex_inl_g`, and
   `mayerVietorisShortComplex_inr_g`.
-* `CategoryTheory.Subfunctor.shortExact_mayerVietoris`: the Mayer–Vietoris short complex is
-  short exact.
+* `CategoryTheory.Subfunctor.shortExact_mayerVietorisShortComplex`: the Mayer–Vietoris short complex
+  is short exact.
 * `CategoryTheory.ObjectProperty.IsClosedClass.prop_free_sup`: a closed class containing
   `ℤ[U ⊓ V]`, `ℤ[U]`, and `ℤ[V]` contains `ℤ[U ⊔ V]`.
 * `CategoryTheory.ObjectProperty.IsClosedClass.prop_free_finset_sup`: a closed class containing
@@ -130,7 +130,7 @@ lemma Subfunctor.mayerVietorisShortComplex_inr_g (U V : Subfunctor Y) :
 
 /-- **Mayer–Vietoris**: for two subfunctors `U, V` of `Y`, the sequence
 `0 ⟶ ℤ[U ⊓ V] ⟶ ℤ[U] ⊞ ℤ[V] ⟶ ℤ[U ⊔ V] ⟶ 0` is short exact. -/
-theorem Subfunctor.shortExact_mayerVietoris (U V : Subfunctor Y) :
+theorem Subfunctor.shortExact_mayerVietorisShortComplex (U V : Subfunctor Y) :
     (U.mayerVietorisShortComplex V).ShortExact := by
   have hpush : IsPushout
       (Functor.whiskerRight (Subfunctor.homOfLe (inf_le_left : U ⊓ V ≤ U)) AddCommGrpCat.free)
@@ -154,7 +154,7 @@ theorem ObjectProperty.IsClosedClass.prop_free_sup
     (hV : P (V.toFunctor ⋙ AddCommGrpCat.free)) :
     P ((U ⊔ V).toFunctor ⋙ AddCommGrpCat.free) :=
   (ObjectProperty.IsClosedClass.prop_X₂_iff_prop_X₃
-    (U.shortExact_mayerVietoris V) hinf).mp (P.prop_biprod hU hV)
+    (U.shortExact_mayerVietorisShortComplex V) hinf).mp (P.prop_biprod hU hV)
 
 /-- If `P` is a closed class of functors `C ⥤ AddCommGrpCat.{w}` and `S` is a family of
 subfunctors of `Y` closed under binary intersections with `ℤ[U] ∈ P` for every `U ∈ S`, then
