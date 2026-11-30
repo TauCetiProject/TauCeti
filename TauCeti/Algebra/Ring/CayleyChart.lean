@@ -422,10 +422,6 @@ unit: `f (cayleyCoord j J) = cayleyCoord (f j) (f J)`. -/
 theorem map_cayleyCoord_of_isUnit {S F : Type*} [Ring S] [FunLike F A S] [RingHomClass F A S]
     (f : F) {j J : A} (hJ : IsUnit (j + J)) :
     f (cayleyCoord j J) = cayleyCoord (f j) (f J) := by
-  obtain ⟨u, hu⟩ := hJ
-  have hfu : (Units.map (f : A →* S) u : S) = f j + f J := by
-    rw [Units.coe_map, MonoidHom.coe_ofClass, hu, map_add]
-  rw [cayleyCoord_def, cayleyCoord_def, ← hu, ← hfu, Ring.inverse_unit, Ring.inverse_unit,
-    map_mul, map_sub, Units.coe_map_inv, MonoidHom.coe_ofClass]
+  simp only [cayleyCoord_def, map_mul, map_sub, map_add, hJ.map_ringInverse f]
 
 end TauCeti

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Data.Fin.Rev
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
@@ -23,9 +22,6 @@ is an anti-involution of the matrix ring and of the special linear group.
 * `Matrix.antitranspose_one`, `Matrix.antitranspose_add`: the antitranspose fixes `1` and is
   additive.
 * `Matrix.antitranspose_mul`: the antitranspose reverses products.
-* `Matrix.antitranspose_pow`, `Matrix.antitranspose_algebraMap`, `Matrix.antitranspose_aeval`:
-  the antitranspose commutes with powers, fixes scalar matrices, and commutes with evaluating
-  polynomials.
 * `Matrix.det_antitranspose`: the antitranspose preserves determinants.
 * `Matrix.antitranspose_fin_two`: the antitranspose of `(a b; c d)` is `(d b; c a)`.
 -/
@@ -93,33 +89,6 @@ theorem antitranspose_mul [AddCommMonoid α] [CommMagma α] (A B : Matrix (Fin m
   unfold antitranspose
   rw [transpose_mul]
   exact (submatrix_mul_equiv _ _ _ Fin.revPerm _).symm
-
-/-- The antitranspose commutes with powers. -/
-@[simp]
-theorem antitranspose_pow [CommSemiring α] (A : Matrix (Fin m) (Fin m) α) (n : ℕ) :
-    (A ^ n).antitranspose = A.antitranspose ^ n := by
-  induction n with
-  | zero => rw [pow_zero, pow_zero, antitranspose_one]
-  | succ n ih => rw [pow_succ, pow_succ', antitranspose_mul, ih]
-
-/-- The antitranspose fixes scalar matrices. -/
-@[simp]
-theorem antitranspose_algebraMap {R : Type*} [CommSemiring R] [Semiring α] [Algebra R α]
-    (c : R) : (algebraMap R (Matrix (Fin m) (Fin m) α) c).antitranspose = algebraMap R _ c := by
-  ext i j
-  simp [algebraMap_matrix_apply, eq_comm]
-
-/-- The antitranspose of a polynomial in `A` is the same polynomial in the antitranspose of
-`A`. -/
-@[simp]
-theorem antitranspose_aeval {R : Type*} [CommSemiring R] (A : Matrix (Fin m) (Fin m) R)
-    (p : Polynomial R) :
-    (Polynomial.aeval A p).antitranspose = Polynomial.aeval A.antitranspose p := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => rw [map_add, map_add, antitranspose_add, hp, hq]
-  | monomial n c =>
-    rw [Polynomial.aeval_monomial, Polynomial.aeval_monomial, antitranspose_mul,
-      antitranspose_algebraMap, antitranspose_pow, Algebra.commutes]
 
 /-- The antitranspose preserves determinants. -/
 @[simp]

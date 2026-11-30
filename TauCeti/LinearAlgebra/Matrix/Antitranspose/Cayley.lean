@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Ring.CayleyChart
 public import TauCeti.LinearAlgebra.Matrix.Antitranspose
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # The Cayley coordinate and the antitranspose
@@ -18,37 +19,37 @@ points of the orthogonal group of `J_l`, since `J_l Yᵀ J_l = Yᴬ`.
 
 ## Main results
 
-* `Matrix.cayleyCoord_one_mul_antitranspose_cayleyCoord_one`: for nilpotent `Y` with `Yᴬ = -Y`,
-  the Cayley coordinate `u` of `Y` satisfies `u * uᴬ = 1`.
+* `Matrix.cayleyCoord_one_mul_antitranspose_cayleyCoord_one`: for `Yᴬ = -Y` with `1 + Y`
+  invertible, the Cayley coordinate `u` of `Y` satisfies `u * uᴬ = 1`.
 * `Matrix.antitranspose_cayleyCoord_one`: for `u * uᴬ = 1` and `1 + u` invertible, the Cayley
   coordinate `Y` of `u` satisfies `Yᴬ = -Y`.
 -/
 
 public section
 
-open TauCeti Polynomial
+open TauCeti
 
 namespace Matrix
 
 variable {R : Type*} [CommRing R] {m : ℕ}
 
-open Finset in
-/-- **The Cayley coordinate of a nilpotent `Y` with `Yᴬ = -Y` is inverted by its
-antitranspose.** -/
+/-- **The Cayley coordinate of `Y` with `Yᴬ = -Y` is inverted by its antitranspose**, for
+`1 + Y` invertible. -/
 theorem cayleyCoord_one_mul_antitranspose_cayleyCoord_one {Y : Matrix (Fin m) (Fin m) R}
-    (hY : IsNilpotent Y) (hA : Y.antitranspose = -Y) :
+    (hY : IsUnit (1 + Y)) (hA : Y.antitranspose = -Y) :
     cayleyCoord 1 Y * (cayleyCoord 1 Y).antitranspose = 1 := by
-  obtain ⟨n, hn⟩ := hY
-  have hc : cayleyCoord 1 Y = aeval Y ((1 - X) * ∑ i ∈ range n, (-X : R[X]) ^ i) := by
-    simp [cayleyCoord_one_eq_mul_geom_sum hn, map_sum]
-  have h3 : aeval (-Y) ((1 - X) * ∑ i ∈ range n, (-X : R[X]) ^ i) =
-      aeval Y ((1 + X) * ∑ i ∈ range n, (X : R[X]) ^ i) := by
-    simp [map_sum]
-  have h4 : ((1 - X) * ∑ i ∈ range n, (-X : R[X]) ^ i) *
-      ((1 + X) * ∑ i ∈ range n, (X : R[X]) ^ i) = (1 - (-X) ^ n) * (1 - X ^ n) := by
-    rw [← mul_neg_geom_sum, ← mul_neg_geom_sum]; ring
-  rw [hc, antitranspose_aeval, hA, h3, ← map_mul, h4]
-  simp [neg_pow Y, hn]
+  set u := cayleyCoord 1 Y
+  -- The antitranspose of `1 - Y` is `1 + Y`, so `1 - Y` is invertible as well.
+  have hY' : IsUnit (1 - Y) := by
+    rw [isUnit_iff_isUnit_det, ← det_antitranspose, antitranspose_sub, antitranspose_one, hA,
+      sub_neg_eq_add, ← isUnit_iff_isUnit_det]
+    exact hY
+  have h1 := congrArg antitranspose (one_add_mul_cayleyCoord_one hY)
+  rw [antitranspose_mul, antitranspose_add, antitranspose_sub, antitranspose_one, hA,
+    sub_neg_eq_add, ← sub_eq_add_neg] at h1
+  have h2 : (u * u.antitranspose - 1) * (1 - Y) = 0 := by
+    rw [sub_mul, mul_assoc, h1, cayleyCoord_mul_add hY, one_mul, sub_self]
+  exact sub_eq_zero.mp (hY'.mul_left_eq_zero.mp h2)
 
 /-- **The Cayley coordinate of a matrix inverted by its antitranspose is anti-fixed by the
 antitranspose**: for `u * uᴬ = 1` with `1 + u` invertible, `Y = (1 - u)(1 + u)⁻¹` satisfies

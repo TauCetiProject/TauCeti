@@ -111,32 +111,6 @@ private theorem eq_nilMatrix [Invertible (2 : A)] {Y : Matrix (Fin l) (Fin l) A}
     · exact hY h4
     · rw [h4, hd]
 
-/-- Mirror-image diagonal entries of a diagonal-torus point are inverse to each other. -/
-private theorem torusCharacter_mul_rev (s : ULift.{0} (Fin (l / 2)) → Aˣ) (i : Fin l) :
-    (torusCharacter s (diagonalTorusWeight l i) : A) *
-        torusCharacter s (diagonalTorusWeight l (Fin.rev i)) = 1 := by
-  rw [diagonalTorusWeight_rev, torusCharacter_neg, Units.mul_inv]
-
-/-- The diagonal entries of a diagonal-torus point multiply to `1`. -/
-private theorem prod_torusCharacter (s : ULift.{0} (Fin (l / 2)) → Aˣ) :
-    ∏ i, (torusCharacter s (diagonalTorusWeight l i) : A) = 1 := by
-  rw [← Units.coe_prod, ← torusCharacter_sum, sum_diagonalTorusWeight_eq_zero, torusCharacter_zero,
-    Units.val_one]
-
-/-- The diagonal entries of the inverse point invert the entries. -/
-private theorem torusCharacter_inv_mul (s : ULift.{0} (Fin (l / 2)) → Aˣ) (i : Fin l) :
-    (torusCharacter s⁻¹ (diagonalTorusWeight l i) : A) *
-        torusCharacter s (diagonalTorusWeight l i) = 1 := by
-  rw [← Units.val_mul, ← torusCharacter_mul, inv_mul_cancel, torusCharacter_one, Units.val_one]
-
-/-- The diagonal matrix of a diagonal-torus point preserves `J_l`. -/
-private theorem diagonal_torusCharacter_mul_formMatrix_mul_transpose
-    (s : ULift.{0} (Fin (l / 2)) → Aˣ) :
-    diagonal (fun i ↦ (torusCharacter s (diagonalTorusWeight l i) : A)) * formMatrix A l *
-        (diagonal fun i ↦ (torusCharacter s (diagonalTorusWeight l i) : A))ᵀ =
-      formMatrix A l :=
-  (diagonal_mul_formMatrix_mul_transpose_diagonal_eq_iff _).mpr (torusCharacter_mul_rev s)
-
 section Decomposition
 
 variable {g : Matrix (Fin l) (Fin l) A} (hg : g.IsUpperTriangular)
@@ -190,7 +164,7 @@ private theorem apply_self_eq_torusCharacter (hdet : g.det = 1) (i : Fin l) :
     have h2 := Finset.mul_prod_erase Finset.univ
       (fun j ↦ (torusCharacter (torusPoint hg hform) (diagonalTorusWeight l j) : A))
       (Finset.mem_univ i)
-    rw [hmid, one_mul, prod_torusCharacter] at h2
+    rw [hmid, one_mul, prod_torusCharacter_diagonalTorusWeight] at h2
     rw [← det_of_isUpperTriangular hg, hdet, hrest, h2, mul_one] at h1
     rw [hmid, h1]
   · exact hoff i hi
@@ -207,13 +181,13 @@ private theorem diagonal_torusCharacter_mul_unipotentPart :
   rw [← diagonal_one]
   congr 1
   ext i
-  rw [mul_comm, torusCharacter_inv_mul]
+  rw [torusCharacter_inv, Units.mul_inv]
 
 private theorem isUpperUnitriangular_unipotentPart (hdet : g.det = 1) :
     (unipotentPart hg hform).IsUpperUnitriangular := by
   refine (isUpperUnitriangular_iff _).mpr ⟨(blockTriangular_diagonal _).mul hg, fun i ↦ ?_⟩
   rw [unipotentPart, diagonal_mul, apply_self_eq_torusCharacter hg hform hdet,
-    torusCharacter_inv_mul]
+    torusCharacter_inv, Units.inv_mul]
 
 private theorem unipotentPart_mul_antitranspose :
     unipotentPart hg hform * (unipotentPart hg hform).antitranspose = 1 :=
@@ -273,7 +247,7 @@ private noncomputable def paramMatrix (s : ULift.{0} (Fin (l / 2)) → Aˣ)
 
 private theorem det_paramMatrix (s : ULift.{0} (Fin (l / 2)) → Aˣ) (x : Fin l × Fin l → A) :
     (paramMatrix s x).det = 1 := by
-  rw [paramMatrix, det_mul, det_diagonal, prod_torusCharacter,
+  rw [paramMatrix, det_mul, det_diagonal, prod_torusCharacter_diagonalTorusWeight,
     (isUpperUnitriangular_cayleyCoord_one_nilMatrix x).det_eq_one, one_mul]
 
 private theorem paramMatrix_mem (s : ULift.{0} (Fin (l / 2)) → Aˣ) (x : Fin l × Fin l → A) :
@@ -282,7 +256,7 @@ private theorem paramMatrix_mem (s : ULift.{0} (Fin (l / 2)) → Aˣ) (x : Fin l
   have hC := (mul_formMatrix_mul_transpose_eq_iff _).mpr
     (cayleyCoord_one_mul_antitranspose_cayleyCoord_one
       (isNilpotent_of_isUpperTriangular_of_diag_eq_zero (isUpperTriangular_nilMatrix x)
-        (nilMatrix_apply_self x))
+        (nilMatrix_apply_self x)).isUnit_one_add
       (antitranspose_nilMatrix x))
   exact ⟨mul_mul_formMatrix_mul_transpose_mul
     (diagonal_torusCharacter_mul_formMatrix_mul_transpose s) hC,
