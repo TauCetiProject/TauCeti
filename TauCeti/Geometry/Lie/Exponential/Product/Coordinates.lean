@@ -17,9 +17,11 @@ its coordinate map is the ordered product of the basis one-parameter subgroups.
 
 ## Main results
 
+* `lieExpProd_def`: the product of the one-parameter subgroups at the given times.
 * `lieExpProd_mem`: a submonoid containing every factor contains the product.
 * `lieExpProd_zero` and `lieExpProd_single`: evaluation at zero and on a coordinate axis.
 * `contMDiff_lieExpProd`: the product is smooth for any ordered family.
+* `mfderiv_lieExpProd_zero_apply`: its differential at zero sends `t` to `∑ i, t i • v i`.
 * `isLocalDiffeomorphAt_lieExpProd_zero`: for a basis the product is a local diffeomorphism at zero.
 
 ## References
@@ -48,6 +50,12 @@ subgroups of `v 0, …, v (n - 1)` at independent times: coordinates of the seco
 noncomputable def lieExpProd {n : ℕ} (v : Fin n → LeftInvariantDerivation I G)
     (t : Fin n → ℝ) : G :=
   ((List.finRange n).map fun i ↦ lieExp (t i • v i)).prod
+
+/-- The coordinate map evaluated at `t` is the ordered product of the factors
+`lieExp (t i • v i)`; the body of `lieExpProd` is not exposed to importing modules. -/
+theorem lieExpProd_def {n : ℕ} (v : Fin n → LeftInvariantDerivation I G) (t : Fin n → ℝ) :
+    lieExpProd v t = ((List.finRange n).map fun i ↦ lieExp (t i • v i)).prod :=
+  (rfl)
 
 /-- A submonoid containing each factor `lieExp (t i • v i)` contains their ordered product. -/
 theorem lieExpProd_mem {S : Type*} [SetLike S G] [SubmonoidClass S G] {s : S} {n : ℕ}
@@ -109,11 +117,13 @@ private theorem mfderiv_lieExpProd_single {n : ℕ} (v : Fin n → LeftInvariant
       BoundarylessManifold.isInteriorPoint (v i) at h
   rwa [one_smul] at h
 
-/-- The differential at `0` of the product of the one-parameter subgroups of a linearly
-independent family is injective. -/
-private theorem injective_mfderiv_lieExpProd {n : ℕ} {v : Fin n → LeftInvariantDerivation I G}
-    (hv : LinearIndependent ℝ v) :
-    Function.Injective (mfderiv 𝓘(ℝ, Fin n → ℝ) I (lieExpProd v) 0) := by
+/-- The differential at `0` of the product sends a tangent vector `t` to the combination
+`∑ i, t i • v i`, read in the tangent space at the identity. -/
+theorem mfderiv_lieExpProd_zero_apply {n : ℕ} (v : Fin n → LeftInvariantDerivation I G)
+    (t : Fin n → ℝ) :
+    mfderiv 𝓘(ℝ, Fin n → ℝ) I (lieExpProd v) 0 t =
+      leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint (∑ i, t i • v i) := by
   let eG := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   have h : (mfderiv 𝓘(ℝ, Fin n → ℝ) I (lieExpProd v) 0).toLinearMap =
@@ -128,9 +138,19 @@ private theorem injective_mfderiv_lieExpProd {n : ℕ} {v : Fin n → LeftInvari
         eG (Fintype.linearCombination ℝ v (Pi.single i 1))
       rw [Fintype.linearCombination_apply_single, one_smul]
       exact mfderiv_lieExpProd_single v i
-  have hinj : Function.Injective (eG.toLinearMap ∘ₗ Fintype.linearCombination ℝ v) :=
-    eG.injective.comp (linearIndependent_iff_injective_fintypeLinearCombination.mp hv)
-  rwa [← h] at hinj
+  rw [← Fintype.linearCombination_apply]
+  exact LinearMap.congr_fun h t
+
+/-- The differential at `0` of the product of the one-parameter subgroups of a linearly
+independent family is injective. -/
+private theorem injective_mfderiv_lieExpProd {n : ℕ} {v : Fin n → LeftInvariantDerivation I G}
+    (hv : LinearIndependent ℝ v) :
+    Function.Injective (mfderiv 𝓘(ℝ, Fin n → ℝ) I (lieExpProd v) 0) := fun s t hst ↦ by
+  have h := (mfderiv_lieExpProd_zero_apply v s).symm.trans (hst.trans
+    (mfderiv_lieExpProd_zero_apply v t))
+  refine linearIndependent_iff_injective_fintypeLinearCombination.mp hv ?_
+  exact (Fintype.linearCombination_apply ℝ v s).trans ((LinearEquiv.injective _ h).trans
+    (Fintype.linearCombination_apply ℝ v t).symm)
 
 /-- An ordered basis of the Lie algebra gives local coordinates of the second kind at the
 identity. The coordinate map takes the ordered product of the basis one-parameter subgroups. -/
