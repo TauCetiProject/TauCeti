@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.Cartan.Basic
 public import TauCeti.Topology.Algebra.Group.CartanLift
-public import TauCeti.Analysis.Matrix.SelfAdjoint.SimplyConnected
+public import TauCeti.Topology.Algebra.Star.SelfAdjoint.SimplyConnected
+public import TauCeti.Topology.Instances.Matrix.LocallyConvex
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Topology.Algebra.Group.Covering
 
@@ -24,7 +25,7 @@ matrices form a real vector space, and `(k, X) ↦ k * exp~ X` is a homeomorphis
 The Cartan involution `g ↦ (gᴴ)⁻¹` of `GL(n, 𝕜)` (`TauCeti.starInv`) lifts to
 the continuous involutive automorphism `k * exp~ X ↦ k * (exp~ X)⁻¹` of `G`, which fixes the whole
 preimage `π⁻¹(U(n))` pointwise, kernel included, and has exactly that preimage as its fixed points
-(`Matrix.GeneralLinearGroup.coverCartanInvolution`). It is the only continuous homomorphism of `G`
+(`Matrix.GeneralLinearGroup.coverCartanInvolution`). It is the only continuous map `G → G`
 lifting `g ↦ (gᴴ)⁻¹` that fixes `π⁻¹(U(n))` pointwise. When `π` is surjective and `π⁻¹(U(n))` is
 compact, for instance for a finite cover, `π⁻¹(U(n))` is a maximal compact subgroup of `G`, by
 `Subgroup.maximal_isCompact_comap` applied to
@@ -203,13 +204,12 @@ theorem coverCartanInvolution_eq_self_iff (g : G) :
   TauCeti.cartanLiftInvolution_eq_self_iff _ _ _ _ _ _ _
     (fun h hh ↦ (TauCeti.mem_unitarySubgroup_iff_starInv_eq h).2 hh) g
 
-/-- **Uniqueness of the lifted Cartan involution.** A continuous homomorphism of `G` lifting
-`g ↦ (gᴴ)⁻¹` that fixes `π⁻¹(U(n))` pointwise is the underlying homomorphism of
-`coverCartanInvolution`. -/
-theorem eq_coverCartanInvolution {θ : G →* G} (hθc : Continuous θ)
+/-- **Uniqueness of the lifted Cartan involution.** A continuous map `G → G` lifting
+`g ↦ (gᴴ)⁻¹` that fixes `π⁻¹(U(n))` pointwise is `coverCartanInvolution`. -/
+theorem eq_coverCartanInvolution {θ : G → G} (hθc : Continuous θ)
     (hθπ : ∀ g, π (θ g) = (star (π g))⁻¹)
     (hθK : ∀ k ∈ (unitarySubgroup (GL n 𝕜)).comap π, θ k = k) :
-    θ = (coverCartanInvolution hcov).toMonoidHom :=
+    θ = coverCartanInvolution hcov :=
   haveI := π.discreteTopology_ker_of_isLocalHomeomorph hcov.isLocalHomeomorph
   TauCeti.eq_cartanLiftInvolution _ _ _ _ _ _ _ hθc
     (fun g ↦ (hθπ g).trans (TauCeti.starInv_apply _).symm) hθK

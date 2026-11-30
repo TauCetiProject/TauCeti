@@ -24,7 +24,7 @@ The Cartan involution lifts as well. Suppose `H` carries a homomorphism `θ_H` w
 with a point `x₀` at which `ε x₀ = 1`, and that the kernel of `π` is discrete. Then
 `k * ε X ↦ k * (ε X)⁻¹` is a continuous involutive automorphism `θ` of `G` lifting `θ_H`, it fixes
 the whole preimage `π⁻¹(K)` pointwise (`TauCeti.cartanLiftInvolution`), and it is the only
-continuous homomorphism lifting `θ_H` with this property
+continuous map lifting `θ_H` with this property
 (`TauCeti.eq_cartanLiftInvolution`). Its fixed points are exactly `π⁻¹(K)` when those of `θ_H`
 are `K`.
 
@@ -334,18 +334,15 @@ theorem continuous_cartanLiftInvolution :
     Continuous (cartanLiftInvolution π Ψ ε hΨ hε hπ hεc hx₀ θ hθ) :=
   continuous_cartanLiftInvolutionFun hπ hεc
 
-/-- **Uniqueness of the lifted Cartan involution.** A continuous homomorphism of `G` which lifts
-`θ_H` and fixes `π⁻¹(K)` pointwise is the underlying homomorphism of
-`TauCeti.cartanLiftInvolution`. -/
-theorem eq_cartanLiftInvolution {θ' : G →* G} (hθ'c : Continuous θ')
+/-- **Uniqueness of the lifted Cartan involution.** A continuous map `G → G` which lifts `θ_H`
+and fixes `π⁻¹(K)` pointwise is `TauCeti.cartanLiftInvolution`; no multiplicativity is needed. -/
+theorem eq_cartanLiftInvolution {θ' : G → G} (hθ'c : Continuous θ')
     (hθ'π : ∀ g, π (θ' g) = θ (π g)) (hθ'K : ∀ k ∈ K.comap π, θ' k = k) :
-    θ' = (cartanLiftInvolution π Ψ ε hΨ hε hπ hεc hx₀ θ hθ).toMonoidHom :=
-  DFunLike.coe_injective <| (eq_of_map_eq_of_forall_mem_comap hΨ hε hεc hθ'c
+    θ' = cartanLiftInvolution π Ψ ε hΨ hε hπ hεc hx₀ θ hθ :=
+  eq_of_map_eq_of_forall_mem_comap hΨ hε hεc hθ'c
     (continuous_cartanLiftInvolution hΨ hε hπ hεc hx₀ θ hθ)
     (fun g ↦ by rw [hθ'π, map_cartanLiftInvolution])
-    (fun k hk ↦ by
-      rw [hθ'K k hk, cartanLiftInvolution_of_mem_comap hΨ hε hπ hεc hx₀ θ hθ hk])).trans
-    (MulEquiv.coe_toMonoidHom _).symm
+    (fun k hk ↦ by rw [hθ'K k hk, cartanLiftInvolution_of_mem_comap hΨ hε hπ hεc hx₀ θ hθ hk])
 
 /-- The lifted Cartan involution is involutive. -/
 @[simp]
