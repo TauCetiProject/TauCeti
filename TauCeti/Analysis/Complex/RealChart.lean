@@ -46,6 +46,13 @@ The real chart of an injective map is injective (`TauCeti.Complex.realChart_inje
 the real chart of a map injective on a set, on the corresponding set
 (`TauCeti.Complex.injOn_realChart`). The real chart maps the real coordinates of a set onto those
 of its image (`TauCeti.Complex.image_realChart_preimage`).
+An affine map `w ↦ c + a w` with `a ≠ 0` is inverted in real coordinates by `w ↦ (w - c) / a`
+(`TauCeti.Complex.realChart_add_mul_realChart_sub_div`,
+`TauCeti.Complex.realChart_sub_div_realChart_add_mul`), so it is injective and open there
+(`TauCeti.Complex.injective_realChart_add_mul`, `TauCeti.Complex.isOpenMap_realChart_add_mul`);
+affine maps with converging coefficients converge jointly in the point, and so do their inverses
+when the limit scale is nonzero (`TauCeti.Complex.tendsto_realChart_add_mul`,
+`TauCeti.Complex.tendsto_realChart_sub_div`).
 Adding or subtracting a real number `c` is adding or subtracting `(c, 0)` in real coordinates
 (`TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero`,
 `TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero`). In real coordinates, every part
@@ -281,6 +288,59 @@ theorem image_realChart_preimage (f : ℂ → ℂ) (s : Set ℂ) :
   rw [realChart, Set.image_comp, Set.image_comp,
     Set.image_preimage_eq _ Complex.equivRealProdCLM.symm.surjective,
     Complex.equivRealProdCLM.image_eq_preimage_symm]
+
+section Affine
+
+open Filter Function Set Topology
+
+/-- The affine map `w ↦ c + a w`, `a ≠ 0`, read in real coordinates, is inverted by
+`w ↦ (w - c) / a`. -/
+theorem realChart_add_mul_realChart_sub_div {c a : ℂ} (ha : a ≠ 0) (z : ℝ × ℝ) :
+    realChart (fun w ↦ c + a * w) (realChart (fun w ↦ (w - c) / a) z) = z := by
+  simp only [realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
+  rw [mul_div_cancel₀ _ ha, add_sub_cancel, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The map `w ↦ (w - c) / a`, `a ≠ 0`, read in real coordinates, is inverted by `w ↦ c + a w`. -/
+theorem realChart_sub_div_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) (z : ℝ × ℝ) :
+    realChart (fun w ↦ (w - c) / a) (realChart (fun w ↦ c + a * w) z) = z := by
+  simp only [realChart_apply, ContinuousLinearEquiv.symm_apply_apply]
+  rw [add_sub_cancel_left, mul_div_cancel_left₀ _ ha, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The affine map `w ↦ c + a w`, `a ≠ 0`, is injective in real coordinates. -/
+theorem injective_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) :
+    Injective (realChart fun w ↦ c + a * w) := fun z z' h ↦ by
+  rw [← realChart_sub_div_realChart_add_mul (c := c) ha z, h,
+    realChart_sub_div_realChart_add_mul ha]
+
+/-- Affine maps `w ↦ cₙ + aₙ w` with converging coefficients converge jointly in the point. -/
+theorem tendsto_realChart_add_mul {ι : Type*} {l : Filter ι} {c a : ι → ℂ} {c₀ a₀ : ℂ}
+    (hc : Tendsto c l (𝓝 c₀)) (ha : Tendsto a l (𝓝 a₀)) (y : ℝ × ℝ) :
+    Tendsto (fun p : ι × (ℝ × ℝ) ↦ realChart (fun w ↦ c p.1 + a p.1 * w) p.2) (l ×ˢ 𝓝 y)
+      (𝓝 (realChart (fun w ↦ c₀ + a₀ * w) y)) := by
+  simp only [realChart_apply]
+  exact Complex.equivRealProdCLM.continuous.continuousAt.tendsto.comp ((hc.comp tendsto_fst).add
+    ((ha.comp tendsto_fst).mul
+      ((Complex.equivRealProdCLM.symm.continuous.tendsto y).comp tendsto_snd)))
+
+/-- The inverses `w ↦ (w - cₙ) / aₙ` of affine maps with converging coefficients, `aₙ → a₀ ≠ 0`,
+converge jointly in the point. -/
+theorem tendsto_realChart_sub_div {ι : Type*} {l : Filter ι} {c a : ι → ℂ} {c₀ a₀ : ℂ}
+    (hc : Tendsto c l (𝓝 c₀)) (ha : Tendsto a l (𝓝 a₀)) (ha₀ : a₀ ≠ 0) (y : ℝ × ℝ) :
+    Tendsto (fun p : ι × (ℝ × ℝ) ↦ realChart (fun w ↦ (w - c p.1) / a p.1) p.2) (l ×ˢ 𝓝 y)
+      (𝓝 (realChart (fun w ↦ (w - c₀) / a₀) y)) := by
+  simp only [realChart_apply]
+  exact Complex.equivRealProdCLM.continuous.continuousAt.tendsto.comp
+    ((((Complex.equivRealProdCLM.symm.continuous.tendsto y).comp tendsto_snd).sub
+      (hc.comp tendsto_fst)).div (ha.comp tendsto_fst) ha₀)
+
+/-- An affine map `w ↦ c + a w` with `a ≠ 0` is an open map in real coordinates. -/
+theorem isOpenMap_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) :
+    IsOpenMap (realChart fun w ↦ c + a * w) := fun U hU ↦ by
+  rw [image_eq_preimage_of_inverse (realChart_sub_div_realChart_add_mul (c := c) ha)
+    (realChart_add_mul_realChart_sub_div ha)]
+  exact hU.preimage (contDiff_realChart (n := 0) (by fun_prop)).continuous
+
+end Affine
 
 end TauCeti.Complex
 

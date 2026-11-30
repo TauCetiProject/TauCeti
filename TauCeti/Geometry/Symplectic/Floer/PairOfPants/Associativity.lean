@@ -56,7 +56,9 @@ stated, and `N`, `N'` are the neck data of the two compositions
   (`TauCeti.Floer.associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`);
 * for `L > 4` it is `C^n` jointly in the neck length `L`, `τ`, the domain point and the target
   point, away from the three moving input punctures
-  (`TauCeti.Floer.contMDiffAt_associativityPerturbation`, and
+  (`TauCeti.Floer.contMDiffAt_associativityPerturbation`, with
+  `TauCeti.Floer.contMDiffAt_uncurry_associativityPerturbation_apply` for its components jointly
+  in `τ`, the domain point in real coordinates and the target point, and
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation` for its components on a normed
   space target, in real coordinates on the domain);
 * for `L > 4` its integrated curvature along any map is bounded uniformly in `τ` and `L`, by
@@ -560,6 +562,32 @@ theorem contMDiffAt_associativityPerturbation {n : ℕ∞} (hH : ∀ i, Periodic
       exact smoothTransition.zero_of_nonpos (by linarith)
   simp only [associativityPerturbation_def]
   exact (hS.add hN).add hN'
+
+/-- For `L > 4`, a component of the associativity family, read in the real coordinates of the
+domain, is `C³` jointly in the parameter `τ`, the domain point off the input punctures of the
+configuration at `τ` and the target point. -/
+theorem contMDiffAt_uncurry_associativityPerturbation_apply (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry G')) (hL : 4 < L) (v : ℂ)
+    {q : ℝ × (ℝ × ℝ)}
+    (hq : ∀ i, Complex.equivRealProdCLM.symm q.2 ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) q.1 i) (x : M) :
+    ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) 3
+      (uncurry fun (q : ℝ × (ℝ × ℝ)) x ↦
+        associativityPerturbation H Hout G G' L q.1 (Complex.equivRealProdCLM.symm q.2) x v)
+      (q, x) := by
+  -- The coordinates `((τ, z), x) ↦ ((L, τ), (z, x))` of the family are smooth.
+  have hφ : ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) (𝓘(ℝ, ℝ × ℝ).prod (𝓘(ℝ, ℂ).prod I)) 3
+      (fun p : (ℝ × (ℝ × ℝ)) × M ↦ ((L, p.1.1), (Complex.equivRealProdCLM.symm p.1.2, p.2)))
+      (q, x) :=
+    (contMDiffAt_const.prodMk_space
+      (contDiff_fst.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk
+      ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.contMDiffAt.comp _
+        (contDiff_snd.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk contMDiffAt_snd)
+  exact ((contMDiffAt_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq x).comp
+    (q, x) hφ).clm_apply contMDiffAt_const
 
 end Manifold
 

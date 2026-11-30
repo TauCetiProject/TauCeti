@@ -59,7 +59,9 @@ On an open set on which the limit is continuous, locally uniform convergence is 
 continuous convergence at every point of the set
 (`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn`). In a topological additive
 group it therefore survives translations of the domain that converge, to the translated limit on the
-translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`). Convergence of
+translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`), and more generally
+reparametrizations `gᵢ` converging jointly in the point to `g` carry it to `Fᵢ ∘ gᵢ → f ∘ g`
+(`TendstoLocallyUniformlyOn.comp_of_tendsto`). Convergence of
 `Fᵢ ∘ g` on an open set `s`, for an open map `g` injective on `s`, is convergence of `Fᵢ` on
 `g '' s` (`TendstoLocallyUniformlyOn.image_of_isOpenMap`). Locally uniform limits on open windows
 `Uᵢ \ Zᵢ` glue to a locally uniform limit on `(⋃ᵢ Uᵢ) \ Z` for every closed set `Z` containing
@@ -144,6 +146,22 @@ theorem TendstoLocallyUniformlyOn.comp_sub_of_tendsto {ι α β : Type*} [AddGro
   have hsub : Tendsto (fun p : ι × α ↦ p.2 - o p.1) (l ×ˢ 𝓝 (x + o₀)) (𝓝 x) := by
     simpa using (tendsto_snd (f := l) (g := 𝓝 (x + o₀))).sub (ho.comp tendsto_fst)
   exact (h x hx).comp (tendsto_fst.prodMk hsub)
+
+/-- **Locally uniform convergence along converging reparametrizations.** If `Fᵢ → f` locally
+uniformly on an open set `s`, with `f` continuous on `s`, and maps `gᵢ` converge to `g` jointly in
+the index and the point at every point of an open set `t`, with `g` continuous on `t` and mapping
+`t` into `s`, then `Fᵢ ∘ gᵢ → f ∘ g` locally uniformly on `t`. -/
+theorem TendstoLocallyUniformlyOn.comp_of_tendsto {ι α γ β : Type*} [TopologicalSpace α]
+    [TopologicalSpace γ] [UniformSpace β] {F : ι → α → β} {f : α → β} {l : Filter ι}
+    {s : Set α} (hs : IsOpen s) (hf : ContinuousOn f s) (h : TendstoLocallyUniformlyOn F f l s)
+    {t : Set γ} (ht : IsOpen t) {g : ι → γ → α} {g₀ : γ → α} (hg₀ : ContinuousOn g₀ t)
+    (hgt : MapsTo g₀ t s)
+    (hg : ∀ x ∈ t, Tendsto (fun p : ι × γ ↦ g p.1 p.2) (l ×ˢ 𝓝 x) (𝓝 (g₀ x))) :
+    TendstoLocallyUniformlyOn (fun i y ↦ F i (g i y)) (f ∘ g₀) l t := by
+  rw [ht.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn (hf.comp hg₀ hgt)]
+  rw [hs.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn hf] at h
+  intro x hx
+  exact (h _ (hgt hx)).comp (tendsto_fst.prodMk (hg x hx))
 
 /-- A locally uniform limit `w` of maps `e ∘ uᵢ`, where the `uᵢ` take values in a set
 `K ⊆ e.source` and `w` takes values in `e '' K`, is read back through the inverse of `e`:
