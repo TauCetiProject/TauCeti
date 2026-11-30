@@ -54,6 +54,8 @@ the root-system case is irreducibility, which Mathlib packages as
 * `TauCeti.IsFiniteType.isTree_diagramGraph` and
   `TauCeti.IsFiniteType.card_edgeFinset_add_one_eq_card`: a connected finite-type diagram is a tree,
   and so has one fewer edge than it has vertices.
+* `TauCeti.isFiniteType_cartanMatrix_of_isIrreducible`: **the Cartan matrix of an irreducible
+  finite crystallographic root pairing is of finite type**, without requiring `Nonempty ι`.
 * `TauCeti.isTree_diagramGraph_cartanMatrix` and
   `TauCeti.card_edgeFinset_add_one_eq_card_support`: **the Dynkin diagram of an irreducible reduced
   crystallographic finite root system is a tree**, whose edges number one fewer than its simple
@@ -309,6 +311,21 @@ section RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]
+
+/-- **The Cartan matrix of a base of an irreducible finite crystallographic root pairing is of
+finite type**, without requiring `Nonempty ι` (for empty `ι`, the support is empty so finite type
+holds vacuously). -/
+theorem isFiniteType_cartanMatrix_of_isIrreducible [P.IsIrreducible] (b : P.Base) :
+    IsFiniteType b.cartanMatrix := by
+  by_cases hne : Nonempty ι
+  · have : NeZero (2 : R) := ⟨by norm_num⟩
+    exact isFiniteType_cartanMatrix b
+  · have : IsEmpty ι := not_nonempty_iff.mp hne
+    have : IsEmpty b.support := ⟨fun i ↦ IsEmpty.false i.val⟩
+    exact isFiniteType_of (fun i ↦ (IsEmpty.false i).elim)
+      (fun i _ _ ↦ (IsEmpty.false i).elim) (d := fun _ ↦ 1) (fun i ↦ (IsEmpty.false i).elim)
+      ⟨Matrix.ext fun i _ ↦ (IsEmpty.false i).elim,
+        fun _ hx ↦ (hx (Finsupp.ext fun i ↦ (IsEmpty.false i).elim)).elim⟩
 
 /-- **The Dynkin diagram of an irreducible root system is connected.** Irreducibility of a root
 pairing says that the roots do not split into two mutually orthogonal families, and Mathlib records

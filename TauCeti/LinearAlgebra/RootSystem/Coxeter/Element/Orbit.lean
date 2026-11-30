@@ -88,6 +88,14 @@ variable {ι R M N : Type*} [CommRing R] [CharZero R] [IsDomain R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic] [P.IsReduced]
 
+private theorem exists_fin_orderOf_pow_eq (b : P.Base) {c : P.weylGroup} {j k : ι}
+    (h : Equiv.Perm.SameCycle (P.weylGroupToPerm c) j k) :
+    ∃ m : Fin (orderOf c), P.weylGroupToPerm (c ^ (m : ℕ)) j = k :=
+  have := P.finite_weylGroup_of_base b
+  let ⟨i, hi⟩ := h.exists_fin_pow_eq
+  ⟨⟨i, i.isLt.trans_le (Nat.le_of_dvd (orderOf_pos c) (orderOf_map_dvd _ c))⟩, by
+    simpa [map_pow] using hi⟩
+
 section FiniteType
 
 variable (b : P.Base) (hft : IsFiniteType b.cartanMatrix)
@@ -154,11 +162,7 @@ private theorem card_quotient_sameCycle_bipartite_of_isFiniteType
   rw [← Nat.card_eq_of_bijective (fun k : inversions P b c₀ ↦
       Quotient.mk (Equiv.Perm.SameCycle.setoid (P.weylGroupToPerm c₀)) k.val)
     ⟨fun k₁ k₂ hk ↦ Subtype.ext <| by
-      obtain ⟨i, hi⟩ := (Quotient.exact hk).exists_fin_pow_eq
-      let m : Fin (orderOf c₀) :=
-        ⟨i, i.isLt.trans_le (Nat.le_of_dvd (orderOf_pos c₀) (orderOf_map_dvd _ c₀))⟩
-      have hm : P.weylGroupToPerm (c₀ ^ (m : ℕ)) k₁.val = k₂.val := by
-        simpa [m, map_pow] using hi
+      obtain ⟨m, hm⟩ := b.exists_fin_orderOf_pow_eq (Quotient.exact hk)
       have hm0 : m = ⟨0, orderOf_pos c₀⟩ :=
         (b.subsingleton_fin_pow_mem_inversions_bipartite_of_isFiniteType hft hconn col k₁.val
           (m₁ := ⟨0, orderOf_pos c₀⟩) (m₂ := m) (by simp) (hm ▸ k₂.property)).symm
@@ -311,10 +315,7 @@ theorem existsUnique_pow_mem_inversions_of_isFiniteType (j : ι) :
   have := P.finite_weylGroup_of_base b
   obtain ⟨k, ⟨hk_sc, hk_inv⟩, hk_uniq⟩ :=
     b.existsUnique_sameCycle_mem_inversions_of_isFiniteType hft hconn hc j
-  obtain ⟨i, hi⟩ := hk_sc.exists_fin_pow_eq
-  let m₀ : Fin (orderOf c) :=
-    ⟨i, i.isLt.trans_le (Nat.le_of_dvd (orderOf_pos c) (orderOf_map_dvd _ c))⟩
-  have hm₀ : P.weylGroupToPerm (c ^ (m₀ : ℕ)) j = k := by simpa [m₀, map_pow] using hi
+  obtain ⟨m₀, hm₀⟩ := b.exists_fin_orderOf_pow_eq hk_sc
   have hper := (b.minimalPeriod_weylGroupToPerm_of_isFiniteType hft hconn hc j).symm
   refine ⟨m₀, by rwa [← hm₀] at hk_inv, fun m hm ↦ Fin.ext <|
     (Function.iterate_eq_iterate_iff_of_lt_minimalPeriod (lt_of_lt_of_eq m.isLt hper)
@@ -333,16 +334,14 @@ include hc
 index `j : ι`, the power `c ^ k` fixes `j` if and only if `orderOf c ∣ k`. -/
 theorem weylGroupToPerm_pow_apply_eq_self_iff (j : ι) (k : ℕ) :
     P.weylGroupToPerm (c ^ k) j = j ↔ orderOf c ∣ k :=
-  have : Nonempty ι := ⟨j⟩; have : NeZero (2 : R) := ⟨by norm_num⟩
   b.weylGroupToPerm_pow_apply_eq_self_iff_of_isFiniteType
-    (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc j k
+    (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc j k
 
 /-- Every root index `j : ι` has minimal period `orderOf c` under a Coxeter element `c`. -/
 theorem minimalPeriod_weylGroupToPerm (j : ι) :
     Function.minimalPeriod (P.weylGroupToPerm c) j = orderOf c :=
-  have : Nonempty ι := ⟨j⟩; have : NeZero (2 : R) := ⟨by norm_num⟩
   b.minimalPeriod_weylGroupToPerm_of_isFiniteType
-    (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc j
+    (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc j
 
 /-- Every `⟨c⟩`-orbit of a root index has cardinality `orderOf c`. -/
 theorem ncard_setOf_sameCycle_weylGroupToPerm (j : ι) :
@@ -353,22 +352,17 @@ theorem ncard_setOf_sameCycle_weylGroupToPerm (j : ι) :
 reduced root pairing and any Coxeter element `c` (`b.IsCoxeterElement c`), the number of roots
 equals `b.support.card * orderOf c`. -/
 theorem natCard_eq_card_support_mul_orderOf :
-    Nat.card ι = b.support.card * orderOf c := by
-  by_cases hne : Nonempty ι
-  · have : NeZero (2 : R) := ⟨by norm_num⟩
-    exact b.natCard_eq_card_support_mul_orderOf_of_isFiniteType
-      (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc
-  · have : IsEmpty ι := not_nonempty_iff.mp hne
-    simp [Finset.eq_empty_iff_forall_notMem.mpr fun x _ ↦ IsEmpty.false x]
+    Nat.card ι = b.support.card * orderOf c :=
+  b.natCard_eq_card_support_mul_orderOf_of_isFiniteType
+    (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc
 
 /-- **Coxeter number as `h = |Φ| / r`**: for any nonempty irreducible finite crystallographic
 reduced root pairing and any Coxeter element `c` (`b.IsCoxeterElement c`), the order of `c` equals
 `Nat.card ι / b.support.card`. -/
 theorem orderOf_eq_natCard_div_card_support [Nonempty ι] :
     orderOf c = Nat.card ι / b.support.card :=
-  have : NeZero (2 : R) := ⟨by norm_num⟩
   b.orderOf_eq_natCard_div_card_support_of_isFiniteType
-    (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc
+    (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc
 
 /-- **Positive-root count formula `2 |Φ⁺| = r · h`** for an irreducible finite crystallographic
 reduced root pairing. -/
@@ -384,32 +378,24 @@ theorem ncard_posRoots_eq_card_support_mul_orderOf_div_two :
 /-- **Number of Coxeter orbits on roots.** Every Coxeter element `c` (`b.IsCoxeterElement c`)
 partitions the root indices `ι` into `b.support.card` cyclic orbits. -/
 theorem card_quotient_sameCycle_weylGroupToPerm :
-    Nat.card (Quotient (Equiv.Perm.SameCycle.setoid (P.weylGroupToPerm c))) = b.support.card := by
-  by_cases hne : Nonempty ι
-  · have : NeZero (2 : R) := ⟨by norm_num⟩
-    exact b.card_quotient_sameCycle_weylGroupToPerm_of_isFiniteType
-      (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc
-  · have : IsEmpty ι := not_nonempty_iff.mp hne
-    have : IsEmpty (Quotient (Equiv.Perm.SameCycle.setoid (P.weylGroupToPerm c))) :=
-      ⟨Quotient.ind IsEmpty.false⟩
-    simp [Finset.eq_empty_iff_forall_notMem.mpr fun x _ ↦ IsEmpty.false x]
+    Nat.card (Quotient (Equiv.Perm.SameCycle.setoid (P.weylGroupToPerm c))) = b.support.card :=
+  b.card_quotient_sameCycle_weylGroupToPerm_of_isFiniteType
+    (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc
 
 /-- **Steinberg's unique inversion per Coxeter orbit.** For any Coxeter element `c`
 (`b.IsCoxeterElement c`) and any root index `j : ι`, the `⟨c⟩`-orbit of `j` contains a unique root
 index in `inversions P b c`. -/
 theorem existsUnique_sameCycle_mem_inversions (j : ι) :
     ∃! k : ι, Equiv.Perm.SameCycle (P.weylGroupToPerm c) j k ∧ k ∈ inversions P b c :=
-  have : Nonempty ι := ⟨j⟩; have : NeZero (2 : R) := ⟨by norm_num⟩
   b.existsUnique_sameCycle_mem_inversions_of_isFiniteType
-    (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc j
+    (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc j
 
 /-- For any Coxeter element `c` (`b.IsCoxeterElement c`) and any root index `j : ι`, a unique
 `m : Fin (orderOf c)` sends `j` under `P.weylGroupToPerm (c ^ (m : ℕ))` into `inversions P b c`. -/
 theorem existsUnique_pow_mem_inversions (j : ι) :
     ∃! m : Fin (orderOf c), P.weylGroupToPerm (c ^ (m : ℕ)) j ∈ inversions P b c :=
-  have : Nonempty ι := ⟨j⟩; have : NeZero (2 : R) := ⟨by norm_num⟩
   b.existsUnique_pow_mem_inversions_of_isFiniteType
-    (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc j
+    (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc j
 
 end Irreducible
 

@@ -290,10 +290,8 @@ theorem exists_coxeterPlane_bipartiteCoxeterElement [P.IsIrreducible]
       (∀ φ : ℝ, 0 < φ →
         φ < Real.pi / orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement col) →
         ∀ k : b.support, 0 < b.corootEval ℝ (k : ι) (Real.cos φ • e₁ + Real.sin φ • e₂)) :=
-  (exists_pair_ne b.support).elim fun i₀ _ ↦
-    have : Nonempty ι := ⟨i₀.val⟩; have : NeZero (2 : R) := ⟨by norm_num⟩
-    b.exists_coxeterPlane_bipartiteCoxeterElement_of_isFiniteType
-      (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) col
+  b.exists_coxeterPlane_bipartiteCoxeterElement_of_isFiniteType
+    (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) col
 
 end CoxeterPlane
 
@@ -438,9 +436,8 @@ theorem exists_eigenvector_exp_two_pi_I_div_orderOf
       (∀ j : ι, b.corootEval ℂ j v ≠ 0) ∧
       (∀ (g : P.weylGroup) (G : Matrix b.support b.support ℤ),
         b.ActsBy g G → (G.map (Int.castRingHom ℂ)) *ᵥ v = v → g = 1) :=
-  have : NeZero (2 : R) := ⟨by norm_num⟩
   b.exists_eigenvector_exp_two_pi_I_div_orderOf_of_isFiniteType
-    (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc hW
+    (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc hW
 
 end RegularEigenvector
 

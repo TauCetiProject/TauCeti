@@ -167,9 +167,8 @@ theorem exists_eigenvector_baseChange_weylGroupRootRep [P.IsIrreducible] (b : P.
         LinearMap.liftBaseChange ℂ (Algebra.linearMap R ℂ ∘ₗ P.coroot' j) v ≠ 0) ∧
       (∀ g : P.weylGroup, P.weylGroupRootRep.baseChange ℂ g v = v → g = 1) := by
   by_cases hne : Nonempty ι
-  · have : NeZero (2 : R) := ⟨by norm_num⟩
-    exact b.exists_eigenvector_baseChange_weylGroupRootRep_of_isFiniteType
-      (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc
+  · exact b.exists_eigenvector_baseChange_weylGroupRootRep_of_isFiniteType
+      (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc
   · have : IsEmpty ι := not_nonempty_iff.mp hne; exact exists_eigenvector_baseChange_isEmpty b hc
 
 end BaseChangeWeightSpace
@@ -192,61 +191,6 @@ private theorem exists_isRegularWeight_eigenvector_isEmpty [Nontrivial M] [IsEmp
   refine ⟨v, hv, by simp [hc1], by simp [hc1], (P.isRegularWeight_iff v).mpr
     fun j ↦ (IsEmpty.false j).elim, eq_bot_iff.mpr fun g _ ↦
       RootPairing.weylGroup.eq_one_of_isEmpty g⟩
-
-/-- **Steinberg's regular primitive-root eigenvector in `M` along a ring homomorphism
-`ℂ →+* K`** (Cartan-matrix form): for a base `b` of a finite crystallographic reduced root pairing
-over a field `K` equipped with `φ : ℂ →+* K` with nontrivial weight space `M`, when `b.cartanMatrix`
-is of finite type with preconnected Dynkin diagram, every Coxeter element `c`
-(`b.IsCoxeterElement c`) of order `h = orderOf c` has a regular `φ (exp (2πi / h))`-eigenvector
-in `M` with trivial Weyl stabilizer. -/
-theorem exists_isRegularWeight_eigenvector_of_ringHom_of_isFiniteType [Nontrivial M]
-    (b : P.Base) (hft : IsFiniteType b.cartanMatrix)
-    (hconn : (diagramGraph b.cartanMatrix).Preconnected)
-    {c : P.weylGroup} (hc : b.IsCoxeterElement c) (φ : ℂ →+* K) :
-    ∃ v : M, v ≠ 0 ∧ c • v = φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c)) • v ∧
-      IsPrimitiveRoot (φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c))) (orderOf c) ∧
-      P.IsRegularWeight v ∧ MulAction.stabilizer P.weylGroup v = ⊥ := by
-  by_cases hne : Nonempty ι
-  · classical
-    have := charZero_of_injective_ringHom φ.injective
-    obtain ⟨W, hW⟩ := b.exists_actsBy c
-    obtain ⟨y, -, hy_eig, hprim, hy_reg, hy_stab⟩ :=
-      b.exists_eigenvector_exp_two_pi_I_div_orderOf_of_isFiniteType hft hconn hc hW
-    let v : M := ∑ i : b.support, φ (y i) • P.root i; obtain ⟨j₀⟩ := ‹Nonempty ι›
-    refine ⟨v, fun hv0 ↦ (map_ne_zero φ).mpr (hy_reg j₀)
-        ((b.coroot'_sum_map_smul_root φ j₀ y).symm.trans ((congrArg _ hv0).trans (map_zero _))),
-      by rw [hW.smul_sum_map_smul_root φ y, hy_eig, Finset.smul_sum]
-         refine Finset.sum_congr rfl fun k _ ↦ ?_
-         rw [Pi.smul_apply, smul_eq_mul, map_mul, smul_smul],
-      hprim.map_of_injective φ.injective,
-      (P.isRegularWeight_iff v).mpr fun j ↦ by
-        rw [b.coroot'_sum_map_smul_root φ j y]; exact (map_ne_zero φ).mpr (hy_reg j),
-      eq_bot_iff.mpr fun g hg ↦ ?_⟩
-    obtain ⟨G, hG⟩ := b.exists_actsBy g
-    rw [MulAction.mem_stabilizer_iff, hG.smul_sum_map_smul_root φ y] at hg
-    exact hy_stab g G hG
-      (b.sum_map_smul_root_injective (hft.det_map_mem_nonZeroDivisors ℂ) φ φ.injective hg)
-  · have : IsEmpty ι := not_nonempty_iff.mp hne
-    simpa [RootPairing.weylGroup.eq_one_of_isEmpty c, Complex.exp_two_pi_mul_I] using
-      exists_isRegularWeight_eigenvector_isEmpty b hc
-
-/-- **Steinberg's regular primitive-root eigenvector in `M` along a ring homomorphism
-`ℂ →+* K`**: every Coxeter element of an irreducible finite crystallographic reduced root pairing
-over a field `K` equipped with `φ : ℂ →+* K` has a regular `φ (exp (2πi / h))`-eigenvector with
-trivial Weyl stabilizer. -/
-theorem exists_isRegularWeight_eigenvector_of_ringHom [P.IsIrreducible] (b : P.Base)
-    {c : P.weylGroup} (hc : b.IsCoxeterElement c) (φ : ℂ →+* K) :
-    ∃ v : M, v ≠ 0 ∧ c • v = φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c)) • v ∧
-      IsPrimitiveRoot (φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c))) (orderOf c) ∧
-      P.IsRegularWeight v ∧ MulAction.stabilizer P.weylGroup v = ⊥ := by
-  have := charZero_of_injective_ringHom φ.injective
-  have := IsIrreducible.nontrivial (P := P)
-  by_cases hne : Nonempty ι
-  · exact b.exists_isRegularWeight_eigenvector_of_ringHom_of_isFiniteType
-      (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc φ
-  · have : IsEmpty ι := not_nonempty_iff.mp hne
-    simpa [RootPairing.weylGroup.eq_one_of_isEmpty c, Complex.exp_two_pi_mul_I] using
-      exists_isRegularWeight_eigenvector_isEmpty b hc
 
 section PrimitiveRoot
 
@@ -377,17 +321,10 @@ theorem exists_isRegularWeight_eigenvector_of_isPrimitiveRoot [P.IsIrreducible] 
     {c : P.weylGroup} (hc : b.IsCoxeterElement c)
     {μ : K} (hμ : IsPrimitiveRoot μ (orderOf c)) :
     ∃ v : M, v ≠ 0 ∧ c • v = μ • v ∧
-      P.IsRegularWeight v ∧ MulAction.stabilizer P.weylGroup v = ⊥ := by
+      P.IsRegularWeight v ∧ MulAction.stabilizer P.weylGroup v = ⊥ :=
   have := IsIrreducible.nontrivial (P := P)
-  by_cases hne : Nonempty ι
-  · exact b.exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_of_isFiniteType
-      (isFiniteType_cartanMatrix b) (preconnected_diagramGraph_cartanMatrix b) hc hμ
-  · have : IsEmpty ι := not_nonempty_iff.mp hne
-    have hμ1 : μ = 1 := by
-      simpa [RootPairing.weylGroup.eq_one_of_isEmpty c] using hμ.pow_eq_one
-    obtain ⟨v, hv_ne, hv_eig, -, hv_reg, hv_stab⟩ :=
-      exists_isRegularWeight_eigenvector_isEmpty (K := K) b hc
-    exact ⟨v, hv_ne, hμ1 ▸ hv_eig, hv_reg, hv_stab⟩
+  b.exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_of_isFiniteType
+    (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc hμ
 
 section AlgClosed
 
@@ -428,6 +365,40 @@ theorem exists_isRegularWeight_eigenvector [P.IsIrreducible] (b : P.Base)
 end AlgClosed
 
 end PrimitiveRoot
+
+/-- **Steinberg's regular primitive-root eigenvector in `M` along a ring homomorphism
+`ℂ →+* K`** (Cartan-matrix form): for a base `b` of a finite crystallographic reduced root pairing
+over a field `K` equipped with `φ : ℂ →+* K` with nontrivial weight space `M`, when `b.cartanMatrix`
+is of finite type with preconnected Dynkin diagram, every Coxeter element `c`
+(`b.IsCoxeterElement c`) of order `h = orderOf c` has a regular `φ (exp (2πi / h))`-eigenvector
+in `M` with trivial Weyl stabilizer. -/
+theorem exists_isRegularWeight_eigenvector_of_ringHom_of_isFiniteType [Nontrivial M]
+    (b : P.Base) (hft : IsFiniteType b.cartanMatrix)
+    (hconn : (diagramGraph b.cartanMatrix).Preconnected)
+    {c : P.weylGroup} (hc : b.IsCoxeterElement c) (φ : ℂ →+* K) :
+    ∃ v : M, v ≠ 0 ∧ c • v = φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c)) • v ∧
+      IsPrimitiveRoot (φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c))) (orderOf c) ∧
+      P.IsRegularWeight v ∧ MulAction.stabilizer P.weylGroup v = ⊥ := by
+  have := charZero_of_injective_ringHom φ.injective
+  have := P.finite_weylGroup_of_base b
+  have hprim := (Complex.isPrimitiveRoot_exp _ (orderOf_pos c).ne').map_of_injective φ.injective
+  obtain ⟨v, hv_ne, hv_eig, hv_reg, hv_stab⟩ :=
+    b.exists_isRegularWeight_eigenvector_of_isPrimitiveRoot_of_isFiniteType hft hconn hc hprim
+  exact ⟨v, hv_ne, hv_eig, hprim, hv_reg, hv_stab⟩
+
+/-- **Steinberg's regular primitive-root eigenvector in `M` along a ring homomorphism
+`ℂ →+* K`**: every Coxeter element of an irreducible finite crystallographic reduced root pairing
+over a field `K` equipped with `φ : ℂ →+* K` has a regular `φ (exp (2πi / h))`-eigenvector with
+trivial Weyl stabilizer. -/
+theorem exists_isRegularWeight_eigenvector_of_ringHom [P.IsIrreducible] (b : P.Base)
+    {c : P.weylGroup} (hc : b.IsCoxeterElement c) (φ : ℂ →+* K) :
+    ∃ v : M, v ≠ 0 ∧ c • v = φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c)) • v ∧
+      IsPrimitiveRoot (φ (Complex.exp (2 * Real.pi * Complex.I / orderOf c))) (orderOf c) ∧
+      P.IsRegularWeight v ∧ MulAction.stabilizer P.weylGroup v = ⊥ :=
+  have := charZero_of_injective_ringHom φ.injective
+  have := IsIrreducible.nontrivial (P := P)
+  b.exists_isRegularWeight_eigenvector_of_ringHom_of_isFiniteType
+    (isFiniteType_cartanMatrix_of_isIrreducible b) (preconnected_diagramGraph_cartanMatrix b) hc φ
 
 end FieldRootPairing
 
