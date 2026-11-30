@@ -103,6 +103,17 @@ not belong to any particular application.
 public section
 
 open MeasureTheory Set
+open scoped ComplexConjugate
+
+/-- Conjugating an interval-integrable real or complex scalar function preserves
+interval integrability for any measure on the real line. -/
+theorem IntervalIntegrable.conj {K : Type*} [RCLike K] {f : ℝ → K}
+    {μ : Measure ℝ} {a b : ℝ} (hf : IntervalIntegrable f μ a b) :
+    IntervalIntegrable (fun x ↦ conj (f x)) μ a b := by
+  have h : IntervalIntegrable (fun x ↦ (RCLike.conjCLE : K ≃L[ℝ] K) (f x)) μ a b :=
+    ⟨(RCLike.conjCLE : K ≃L[ℝ] K).toContinuousLinearMap.integrable_comp hf.1,
+      (RCLike.conjCLE : K ≃L[ℝ] K).toContinuousLinearMap.integrable_comp hf.2⟩
+  simpa only [RCLike.conjCLE_apply] using h
 
 namespace TauCeti
 

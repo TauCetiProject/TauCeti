@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.HermitianSignature.Continuity
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 public import Mathlib.Topology.Connected.Basic
 import Mathlib.Geometry.Manifold.VectorBundle.Hom
