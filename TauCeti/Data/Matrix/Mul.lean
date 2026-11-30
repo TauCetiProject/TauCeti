@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Matrix.Mul
+import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
 
 /-!
@@ -77,6 +78,8 @@ its entry covariance `∑ p, E p a b * E p c d`. If a rectangular matrix `U` int
   entrywise ring homomorphisms.
 * `Matrix.map_algebraMap_mul_mul_map_algebraMap_apply`: the entries of `F * u * G`, for `F` and
   `G` with entries in `R` and `u` over an `R`-algebra, are `∑ q, ∑ p, (F i p * G q j) • u p q`.
+* `Matrix.map_smul_mul_map_smul`: matrices of multiples of `a` and of `b` multiply to the matrix
+  of multiples of `a * b`.
 * `Matrix.sum_mul_mul_apply`: the entries of `∑ p, E p * M * E p` through the entry covariance
   `∑ p, E p a b * E p c d` of the family `E`.
 * `Matrix.list_prod_map_mul_eq_mul_list_prod_map`: list products preserve rectangular intertwiners.
@@ -318,6 +321,15 @@ theorem map_algebraMap_mul_mul_map_algebraMap_apply {R A l m n o : Type*} [CommS
   simp only [Matrix.mul_apply, map_apply, Finset.sum_mul, Algebra.smul_def, map_mul]
   refine Finset.sum_congr rfl fun q _ ↦ Finset.sum_congr rfl fun p _ ↦ ?_
   rw [mul_assoc, ← Algebra.commutes (G q j), ← mul_assoc]
+
+/-- The product of a matrix of `R`-multiples of `a` and a matrix of `R`-multiples of `b`, in an
+`R`-algebra `A`, is the matrix of `R`-multiples of `a * b` given by the product of the matrices of
+scalars. -/
+theorem map_smul_mul_map_smul {R A l m n : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Fintype m] (F : Matrix l m R) (G : Matrix m n R) (a b : A) :
+    F.map (· • a) * G.map (· • b) = (F * G).map (· • (a * b)) := by
+  ext i j
+  simp [Matrix.mul_apply, Finset.sum_smul, smul_smul, mul_comm]
 
 /-- The entries of `∑ p, E p * M * E p` through the entry covariance `∑ p, E p a b * E p c d` of
 the family `E`. -/

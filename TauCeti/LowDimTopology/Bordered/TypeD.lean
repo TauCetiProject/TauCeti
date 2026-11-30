@@ -92,6 +92,7 @@ one and so does not apply to an ungraded differential algebra.
   identity morphism.
 * `TauCeti.TypeDStructure.cone`: the mapping cone of a homomorphism.
 * `TauCeti.TypeDStructure.restrict`: the restriction to generators closed under `δ¹`.
+* `TauCeti.TypeDStructure.reindex`: the relabelling of the generators along an equivalence.
 * `TauCeti.TypeDStructure.boxTensor`, `TauCeti.TypeDStructure.boxDifferential`: the box tensor
   product with a right module and its differential, and
   `TauCeti.TypeDStructure.boxTensorDifferential`: the differential restricted to `M ⊗ N`.
@@ -500,6 +501,35 @@ theorem morphismDifferential_submatrix {p' : X' → Prop} [DecidablePred p']
   simp only [Matrix.submatrix_add, Pi.add_apply]
 
 end Restrict
+
+/-! ### Relabelling the generators -/
+
+section Reindex
+
+variable (N) (e : X ≃ X')
+
+/-- The type `D` structure `N` with its generators relabelled along an equivalence `e : X ≃ X'`:
+the generator `x'` has the idempotent and the coefficients of `e.symm x'`. -/
+def reindex : TypeDStructure d ι X' where
+  idem := N.idem ∘ e.symm
+  coeff := Matrix.reindex e e N.coeff
+  idem_mul_coeff x y := N.idem_mul_coeff (e.symm x) (e.symm y)
+  coeff_mul_idem x y := N.coeff_mul_idem (e.symm x) (e.symm y)
+  map_coeff_add_coeff_mul_coeff := by
+    rw [Matrix.reindex_apply, Matrix.submatrix_mul_equiv N.coeff N.coeff _ e.symm,
+      ← Matrix.submatrix_map]
+    ext x y
+    simpa using congrFun (congrFun N.map_coeff_add_coeff_mul_coeff (e.symm x)) (e.symm y)
+
+@[simp]
+theorem reindex_idem (x : X') : (N.reindex e).idem x = N.idem (e.symm x) :=
+  (rfl)
+
+@[simp]
+theorem reindex_coeff (x y : X') : (N.reindex e).coeff x y = N.coeff (e.symm x) (e.symm y) :=
+  (rfl)
+
+end Reindex
 
 /-! ### The box tensor product -/
 
