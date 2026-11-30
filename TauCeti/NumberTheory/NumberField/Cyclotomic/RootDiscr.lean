@@ -116,4 +116,27 @@ theorem rootDiscr_eq_mul_of_coprime_level (K L : Type*) [Field K] [Field L]
     (hζ.isCoprime_discr_adjoin_fieldRange K hcop), ← eB.toRingEquiv.rootDiscr_eq,
     eF.toRingEquiv.rootDiscr_eq, mul_comm]
 
+/-- At an even level `n`, the factor at `2` improves the root discriminant bound for
+`ℚ(μₙ)` to `n / 2`. -/
+theorem Rat.rootDiscr_le_half_of_even (n : ℕ) [NeZero n] (F : Type*) [Field F] [NumberField F]
+    [IsCyclotomicExtension {n} ℚ F] (hn : Even n) : rootDiscr F ≤ (n : ℝ) / 2 := by
+  have h₂ : 2 ∣ n := even_iff_two_dvd.mp hn
+  have hb : 2 ^ n.totient ≤ ∏ p ∈ n.primeFactors, p ^ (n.totient / (p - 1)) := by
+    have h := Finset.single_le_prod (f := fun p ↦ p ^ (n.totient / (p - 1)))
+      (fun p hp ↦ Nat.one_le_pow _ _ (Nat.pos_of_mem_primeFactors hp))
+      (Nat.prime_two.mem_primeFactors' h₂)
+    simpa using h
+  have hd : (NumberField.discr F).natAbs ≤ (n / 2) ^ n.totient := by
+    rw [Rat.natAbs_discr (n := n) (K := F)]
+    apply (Nat.div_le_div_left hb (by positivity)).trans
+    apply Nat.div_le_of_le_mul
+    rw [← mul_pow, Nat.mul_div_cancel' h₂]
+  rw [rootDiscr_def, Rat.finrank n F, ← Int.natCast_natAbs, Int.cast_natCast]
+  calc
+    _ ≤ (((n / 2 : ℕ) : ℝ) ^ n.totient) ^ (n.totient : ℝ)⁻¹ := by
+      exact Real.rpow_le_rpow (by positivity) (by exact_mod_cast hd) (by positivity)
+    _ = (n : ℝ) / 2 := by
+      rw [Real.pow_rpow_inv_natCast (by positivity) (NeZero.ne n.totient)]
+      exact Nat.cast_div h₂ (by norm_num)
+
 end IsCyclotomicExtension
