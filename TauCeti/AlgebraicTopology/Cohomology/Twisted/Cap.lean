@@ -87,7 +87,8 @@ when the Thom class `u` is a relative class with coefficients in the orientation
 * `TopPair.twistedPushforwardCap`: a change of coefficients `K ⟶ L ⊗ N`, the relative cap
   product with a class twisted by the pull-back of `L` and a push-forward, with its naturality in
   maps of pairs `TopPair.twistedPushforwardCap_naturality` and in the coefficient systems
-  `TopPair.twistedPushforwardCap_coefficient_naturality`.
+  `TopPair.twistedPushforwardCap_coefficient_naturality`, and its comparison along equal maps
+  `TopPair.twistedPushforwardCap_congr`.
 
 ## References
 
@@ -362,6 +363,22 @@ lemma twistedPushforwardCap_apply {n p m : ℕ} (h : n + p = m)
             (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom p ≫
             LocalCoefficientSystem.twistedHomologyMap p₀ N p :=
   (rfl)
+
+variable {p₀ L ε} in
+/-- **The twisted push-forward cap product along equal maps**: if `p₀ = p₀'`, capping with `u`
+and pushing forward along `p₀` is capping with `u`, read with coefficients pulled back along `p₀'`,
+and pushing forward along `p₀'`, after identifying `p₀^*K` with `p₀'^*K`. -/
+lemma twistedPushforwardCap_congr {p₀' : P.fst ⟶ Y} (hp : p₀ = p₀') {n p m : ℕ} (h : n + p = m)
+    (u : P.twistedCohomology ((LocalCoefficientSystem.pullback p₀.hom).obj L) R
+      (ModuleCat.of R R) n) :
+    P.twistedPushforwardCap p₀ L ε n p m h u =
+      P.twistedHomologyCoefficientMap (eqToHom (congrArg (fun q : P.fst ⟶ Y ↦
+          (LocalCoefficientSystem.pullback q.hom).obj K) hp)) m ≫
+        P.twistedPushforwardCap p₀' L ε n p m h
+          (P.twistedCohomologyCoefficientMap R (ModuleCat.of R R) (eqToHom (congrArg
+            (fun q : P.fst ⟶ Y ↦ (LocalCoefficientSystem.pullback q.hom).obj L) hp.symm)) n u) := by
+  subst hp
+  simp
 
 variable {P' : TopPair.{v}} (φ : P' ⟶ P)
 
