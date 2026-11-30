@@ -12,7 +12,8 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Card
 /-!
 # Criteria for multiple transitivity
 
-This file collects two criteria for an action to be multiply transitive.
+This file collects two criteria for an action to be multiply transitive, and the elementwise form
+of triple transitivity.
 
 The full permutation group of a type is `n`-pretransitive for every `n`
 (`Equiv.Perm.isMultiplyPretransitive`). Hence so is every action whose permutation representation
@@ -26,10 +27,15 @@ that its `p`-th power fixes, then the orbit of that point under its powers has `
 are all the points but one. The remaining point is fixed, and its stabilizer is transitive on the
 other points.
 
+An action is `3`-pretransitive exactly when it carries any three distinct points to any three
+distinct points, as Mathlib's `MulAction.is_two_pretransitive_iff` says for two points.
+
 ## Main results
 
 * `MulAction.isMultiplyPretransitive_of_surjective_toPermHom`: an action inducing every
   permutation is `n`-pretransitive for every `n`.
+* `MulAction.is_three_pretransitive_iff`: an action is `3`-pretransitive if and only if it moves
+  any three distinct points to any three distinct points.
 * `TauCeti.is_two_pretransitive_of_card_eq_succ_of_smul_ne`: a transitive action on `p + 1`
   points, `p` prime, is doubly transitive if some element `a` moves a point that `a ^ p` fixes.
 
@@ -54,6 +60,29 @@ theorem isMultiplyPretransitive_of_surjective_toPermHom
   obtain ⟨g, rfl⟩ := h π
   exact ⟨g, Function.Embedding.ext fun i ↦ by
     simpa [smul_apply] using DFunLike.congr_fun hπ i⟩
+
+/-- An action is `3`-pretransitive if and only if it can move any three distinct elements to any
+three distinct elements. -/
+theorem is_three_pretransitive_iff :
+    IsMultiplyPretransitive G α 3 ↔
+      ∀ {a b c a' b' c' : α}, a ≠ b → a ≠ c → b ≠ c → a' ≠ b' → a' ≠ c' → b' ≠ c' →
+        ∃ g : G, g • a = a' ∧ g • b = b' ∧ g • c = c' := by
+  refine ⟨fun _ a b c a' b' c' hab hac hbc hab' hac' hbc' ↦ ?_, fun H ↦ ⟨fun x y ↦ ?_⟩⟩
+  · -- The two triples as embeddings of `Fin 3`; injectivity is checked index by index.
+    let x : Fin 3 ↪ α := ⟨![a, b, c], by
+      simp [Function.Injective, Fin.forall_fin_succ, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]⟩
+    let y : Fin 3 ↪ α := ⟨![a', b', c'], by
+      simp [Function.Injective, Fin.forall_fin_succ, hab', hac', hbc', hab'.symm, hac'.symm,
+        hbc'.symm]⟩
+    obtain ⟨g, hg⟩ := exists_smul_eq G x y
+    exact ⟨g, DFunLike.congr_fun hg 0, DFunLike.congr_fun hg 1, DFunLike.congr_fun hg 2⟩
+  · obtain ⟨g, h0, h1, h2⟩ := H (x.injective.ne (by decide : (0 : Fin 3) ≠ 1))
+      (x.injective.ne (by decide : (0 : Fin 3) ≠ 2)) (x.injective.ne (by decide : (1 : Fin 3) ≠ 2))
+      (y.injective.ne (by decide : (0 : Fin 3) ≠ 1)) (y.injective.ne (by decide : (0 : Fin 3) ≠ 2))
+      (y.injective.ne (by decide : (1 : Fin 3) ≠ 2))
+    refine ⟨g, Function.Embedding.ext fun i ↦ ?_⟩
+    fin_cases i
+    exacts [h0, h1, h2]
 
 end MulAction
 
