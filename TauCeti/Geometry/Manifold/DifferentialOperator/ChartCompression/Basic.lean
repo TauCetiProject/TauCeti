@@ -577,13 +577,6 @@ theorem tsupport_complexCutoffPullback_subset_inter (ψ : 𝓓(⟨e.target, e.op
   exact ⟨e x, ⟨subset_tsupport _ (left_ne_zero_of_smul hx),
     subset_tsupport _ (right_ne_zero_of_smul hx)⟩, e.left_inv hxs⟩
 
-/-- The complex pullback of the constant `1` by a cutoff is the complexification of the real
-pullback of `1`. -/
-theorem complexCutoffPullback_one (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
-    e.complexCutoffPullback he ψ 1 = ContMDiffMap.ofReal (e.cutoffPullback he ψ 1) := by
-  ext x
-  rw [complexCutoffPullback_one_apply, ContMDiffMap.ofReal_apply]
-
 /-- The complex pullback `(ψ f) ∘ e` is supported in the image of the support of `ψ` under the
 inverse of the chart. -/
 theorem tsupport_complexCutoffPullback_subset (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))

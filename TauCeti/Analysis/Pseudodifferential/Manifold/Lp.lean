@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Lp.CalderonZygmund
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ChartQuantization
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
-import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
 import TauCeti.Geometry.Manifold.Sobolev.L2
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 
@@ -40,15 +38,14 @@ functions in the chart is bounded on `Lᵖ` in both directions
 `TauCeti.exists_eLpNorm_mulLeft_ofReal_cutoffPullback_le`), because over a compact subset of the
 chart target the measure `μ`, read in the chart `e`, is comparable to Lebesgue measure.
 
-For the global statement, a partition of unity `ρ_x` subordinate to preferred charts splits `P` as
-`∑ₓ ρ_x P`. Each `ρ_x P` is split further by a partition of unity `σ_{x,i}` of `M` whose pieces lie
-in the sources of charts `E_{x,i}` of the maximal atlas that also contain the support of `ρ_x`
-(`IsCompact.exists_smoothPartition_mem_maximalAtlas_eqOn_symm`); such charts join two distant
-regions of `M` when needed. In the chart `E_{x,i}` the operator `ρ_x P σ_{x,i}` is the chart
+For the global statement, `P` splits as a finite sum `∑ᵢⱼ φᵢⱼ P ψᵢⱼ` with cutoffs `φᵢⱼ`, `ψᵢⱼ`
+read through charts `Eᵢⱼ` of the maximal atlas
+(`TauCeti.exists_forall_apply_eq_sum_complexCutoffPullback_mul_apply_mul`); such charts join two
+distant regions of `M` when needed. In the chart `Eᵢⱼ` the operator `φᵢⱼ P ψᵢⱼ` is the chart
 quantization of a chart symbol of `P`
 (`OpenPartialHomeomorph.chartQuantization_eq_mulLeft_comp_comp_mulLeft`), so `P` is a finite sum of
 operators bounded on `Lᵖ(μ)`. No separate estimate of the smoothing part of `P` between distant
-points is needed: it is part of the chart symbols in the charts `E_{x,i}`. In dimension `0` the
+points is needed: it is part of the chart symbols in the charts `Eᵢⱼ`. In dimension `0` the
 charts cannot join distant points, but then `M` is a finite discrete space whose points have
 positive measure, and every linear operator is bounded.
 
@@ -149,32 +146,6 @@ namespace TauCeti
 variable {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
   C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 
-/-- If `ρ` and `σ` have compact supports in the source of one chart of the maximal atlas, then
-`ρ P σ` is the chart quantization of a chart symbol of `P`, hence bounded on `Lᵖ(μ)`. -/
-private theorem exists_eLpNorm_mulLeft_comp_comp_mulLeft_le
-    [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hP : P ∈ classicalPseudodifferentialOperators m) (hm : m ≤ 0) (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {E : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (hE : E ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {ρ σ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρc : HasCompactSupport ρ)
-    (hρ : tsupport ρ ⊆ E.source) (hσc : HasCompactSupport σ) (hσ : tsupport σ ⊆ E.source) :
-    ∃ C : ℝ≥0, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      eLpNorm ((LinearMap.mulLeft ℂ (ContMDiffMap.ofReal ρ) ∘ₗ P ∘ₗ
-        LinearMap.mulLeft ℂ (ContMDiffMap.ofReal σ)) u) p μ ≤ C * eLpNorm u p μ := by
-  obtain ⟨φ, hφ⟩ := E.exists_cutoffPullback_one_eq hE hρc hρ
-  obtain ⟨ψ, hψ⟩ := E.exists_cutoffPullback_one_eq hE hσc hσ
-  obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).2 E hE φ ψ
-  obtain ⟨φ₁, hφ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
-    φ.hasCompactSupport.isCompact φ.tsupport_subset
-  obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
-    ψ.hasCompactSupport.isCompact ψ.tsupport_subset
-  obtain ⟨C, hC⟩ := E.exists_eLpNorm_chartQuantization_le hE hμ φ₁ ψ₁ a hm hp hp_top
-  refine ⟨C, fun u ↦ ?_⟩
-  rw [← hφ, ← hψ, ← E.complexCutoffPullback_one hE φ, ← E.complexCutoffPullback_one hE ψ,
-    ← E.chartQuantization_eq_mulLeft_comp_comp_mulLeft hE ha
-    (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) (fun y hy ↦ hψ₁.self_of_nhdsSet y hy)]
-  exact hC u
-
 omit [T2Space M] in
 /-- **Dimension zero.** A compact manifold modelled on `ℝ⁰` is a finite discrete space, each point
 of which has positive measure, and every linear operator on its smooth functions is bounded on
@@ -243,51 +214,43 @@ theorem exists_eLpNorm_le_of_mem_classicalPseudodifferentialOperators
     (hP : P ∈ classicalPseudodifferentialOperators m) (hm : m ≤ 0) (hp : 1 < p) (hp_top : p ≠ ⊤) :
     ∃ C : ℝ≥0, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
       eLpNorm (P u) p μ ≤ C * eLpNorm u p μ := by
-  classical
   rcases eq_or_ne n 0 with hn | hn
   · exact exists_eLpNorm_le_of_dim_eq_zero hn hμ hp.le hp_top
+  rcases isEmpty_or_nonempty M with hM | hM
+  · exact ⟨0, fun u ↦ by simp [Measure.eq_zero_of_isEmpty μ]⟩
   have : NeZero n := ⟨hn⟩
-  -- A partition of unity `f` subordinate to the preferred charts, with finitely many nonzero
-  -- functions `f x`, `x ∈ s`.
-  obtain ⟨f, hf⟩ :=
-    SmoothPartitionOfUnity.exists_isSubordinate_chartAt_source 𝓘(ℝ, CoordinateSpace n) M
-  have hs := f.locallyFinite.finite_nonempty_of_compact
-  have hfc (x : M) : IsCompact (tsupport (f x)) :=
-    isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _)
-  -- For each `x`, a partition of unity `σ x i` of `M` whose pieces lie in charts `E x i` that
-  -- also contain the support of `f x`.
-  choose ι hι σ E hσ1 hE using fun x : M ↦
-    isCompact_univ.exists_smoothPartition_mem_maximalAtlas_eqOn_symm
-      (IsManifold.chart_mem_maximalAtlas x)
-      ((hfc x).image_of_continuousOn ((chartAt (CoordinateSpace n) x).continuousOn.mono (hf x)))
-      (image_subset_iff.2 fun y hy ↦ (chartAt (CoordinateSpace n) x).map_source (hf x hy))
-  choose hEm hσc hσE hCt hEq using hE
-  have hfE (x : M) (i : ι x) : tsupport (f x) ⊆ (E x i).source := fun z hz ↦ by
-    have hz' := hf x hz
-    rw [← (chartAt (CoordinateSpace n) x).left_inv hz', ← hEq x i (mem_image_of_mem _ hz)]
-    exact (E x i).map_target (hCt x i (mem_image_of_mem _ hz))
-  choose C hC using fun x i ↦ exists_eLpNorm_mulLeft_comp_comp_mulLeft_le hμ hP hm hp hp_top
-    (hEm x i) (hfc x) (hfE x i) (hσc x i) (hσE x i)
-  refine ⟨∑ x ∈ hs.toFinset, ∑ i, C x i, fun u ↦ ?_⟩
-  -- `P = ∑ₓ ∑ᵢ (f x) P (σ x i)`.
-  have hfs : ∑ x ∈ hs.toFinset, ContMDiffMap.ofReal (f x) = 1 := by
-    rw [← map_sum, f.sum_eq_one_of_forall_finsupport_subset fun z x hx ↦
-      hs.mem_toFinset.2 ⟨z, (f.mem_finsupport z).1 hx⟩, map_one]
-  have hσs (x : M) : ∑ i, ContMDiffMap.ofReal (σ x i) = 1 := by
-    ext z
-    simp [← Complex.ofReal_sum, hσ1 x z (mem_univ z)]
-  have hdec : P u = ∑ x ∈ hs.toFinset, ∑ i, (LinearMap.mulLeft ℂ (ContMDiffMap.ofReal (f x)) ∘ₗ
-      P ∘ₗ LinearMap.mulLeft ℂ (ContMDiffMap.ofReal (σ x i))) u := by
-    conv_lhs => rw [← one_mul (P u), ← hfs, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ← Finset.mul_sum, ← map_sum,
-      ← Finset.sum_mul, hσs, one_mul]
-  rw [hdec, ContMDiffMap.coe_sum]
+  -- Split `P` as `∑ᵢⱼ φᵢⱼ P ψᵢⱼ`, with cutoffs `φᵢⱼ`, `ψᵢⱼ` in charts `Eᵢⱼ` of the maximal atlas.
+  obtain ⟨ι, _, κ, _, E, hE, φ, ψ, hsplit⟩ :=
+    exists_forall_apply_eq_sum_complexCutoffPullback_mul_apply_mul (E := CoordinateSpace n) (M := M)
+  -- Each piece `φᵢⱼ P ψᵢⱼ` is the chart quantization of a chart symbol of `P`, so it is bounded on
+  -- `Lᵖ(μ)`.
+  have hpiece (i : ι) (j : κ i) : ∃ C : ℝ≥0, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      eLpNorm ((LinearMap.mulLeft ℂ ((E i j).complexCutoffPullback (hE i j) (φ i j) 1) ∘ₗ P ∘ₗ
+        LinearMap.mulLeft ℂ ((E i j).complexCutoffPullback (hE i j) (ψ i j) 1)) u) p μ ≤
+          C * eLpNorm u p μ := by
+    obtain ⟨a, ha⟩ :=
+      (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (E i j) (hE i j) (φ i j) (ψ i j)
+    obtain ⟨φ₁, hφ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+      (φ i j).hasCompactSupport.isCompact (φ i j).tsupport_subset
+    obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+      (ψ i j).hasCompactSupport.isCompact (ψ i j).tsupport_subset
+    rw [← (E i j).chartQuantization_eq_mulLeft_comp_comp_mulLeft (hE i j) ha
+      (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) (fun y hy ↦ hψ₁.self_of_nhdsSet y hy)]
+    exact (E i j).exists_eLpNorm_chartQuantization_le (hE i j) hμ φ₁ ψ₁ a hm hp hp_top
+  choose C hC using hpiece
+  refine ⟨∑ i, ∑ j, C i j, fun u ↦ ?_⟩
+  have hdec : ⇑(P u) = ∑ i, ∑ j, ⇑((LinearMap.mulLeft ℂ
+      ((E i j).complexCutoffPullback (hE i j) (φ i j) 1) ∘ₗ P ∘ₗ
+        LinearMap.mulLeft ℂ ((E i j).complexCutoffPullback (hE i j) (ψ i j) 1)) u) :=
+    funext fun x ↦ by
+      simp only [hsplit P u x, Finset.sum_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+        ContMDiffMap.coe_mul, Pi.mul_apply]
+  rw [hdec]
   refine (eLpNorm_sum_le hp.le).trans ?_
   push_cast
   rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun x _ ↦ ?_
-  rw [ContMDiffMap.coe_sum, Finset.sum_mul]
-  exact (eLpNorm_sum_le hp.le).trans (Finset.sum_le_sum fun i _ ↦ hC x i u)
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [Finset.sum_mul]
+  exact (eLpNorm_sum_le hp.le).trans (Finset.sum_le_sum fun j _ ↦ hC i j u)
 
 end TauCeti
