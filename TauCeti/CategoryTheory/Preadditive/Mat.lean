@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Preadditive.Mat
+public import Mathlib.CategoryTheory.Preadditive.Opposite
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Restriction
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
@@ -28,7 +30,9 @@ permutes and rescales its entries: `Mat_.isoOfEquiv_hom_comp_apply` and
 
 An additive functor into a category with finite biproducts extends to matrices by taking
 biproducts of the images of the entries of each finite family. The source and target may have
-independent object and morphism universes.
+independent object and morphism universes. Restriction along the one-term embedding is an
+equivalence on additive functors to such a category. Categorical transposition gives the
+corresponding equivalence for contravariant additive functors.
 
 ## Main declarations
 
@@ -46,6 +50,8 @@ independent object and morphism universes.
   equipped with a restriction isomorphism.
 * `CategoryTheory.Mat_.objIsoBiproductEmbedding`: the biproduct decomposition of the image
   of a matrix object under an additive functor.
+* `CategoryTheory.Mat_.opFunctor`: transposition gives an equivalence from the opposite
+  matrix category to the matrix category of the opposite.
 
 The file also records the entries of the zero matrix (`Mat_.zero_apply`) and of the one-by-one
 matrices `(Mat_.embedding C).map f` (`Mat_.embedding_map_apply`), with the indices typed as those of
@@ -53,6 +59,11 @@ the one-term families `(Mat_.embedding C).obj X`, whose index types are singleto
 
 `CategoryTheory.Mat_.ext_hom_app` gives the components of the isomorphism `Mat_.ext α` of
 additive functors out of `Mat_ C`.
+
+## References
+
+* B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), §1, pp. 10–12
+  (the matrix category and restriction along the one-term embedding).
 -/
 
 public section
@@ -306,6 +317,18 @@ theorem natTrans_ext_on_embedding {L G : Mat_ C ⥤ E} [L.Additive] {α β : L �
   intro i
   simp only [ι_objIsoBiproductEmbedding_inv_assoc, α.naturality, β.naturality, h]
 
+/-- The projection from a one-term matrix to its sole summand is the identity. -/
+theorem isoBiproductEmbedding_hom_π_default (X : C) :
+    let M := (embedding C).obj X
+    M.isoBiproductEmbedding.hom ≫ biproduct.π _ default = 𝟙 M := by
+  dsimp only
+  rw [isoBiproductEmbedding_hom_π]
+  apply Mat_.hom_ext
+  intro i j
+  obtain rfl : i = default := Subsingleton.elim _ _
+  obtain rfl : j = default := Subsingleton.elim _ _
+  exact (dite_eq_left rfl).trans ((eqToHom_refl _ _).trans (Mat_.id_apply_self _ _).symm)
+
 end Biproduct
 
 end CategoryTheory.Mat_
@@ -475,14 +498,8 @@ theorem liftToBiproductsUnique_restrict (F : C ⥤ E) [F.Additive] (L : Mat_ C �
   apply Iso.ext
   ext X
   let M := (Mat_.embedding C).obj X
-  have h : M.isoBiproductEmbedding.hom ≫ biproduct.π _ default = 𝟙 M := by
-    have hp := Mat_.isoBiproductEmbedding_hom_π M (default : M.ι)
-    refine hp.trans ?_
-    apply Mat_.hom_ext
-    intro i j
-    obtain rfl : i = default := Subsingleton.elim _ _
-    obtain rfl : j = default := Subsingleton.elim _ _
-    exact (dite_eq_left rfl).trans ((eqToHom_refl _ _).trans (Mat_.id_apply_self _ _).symm)
+  have h : M.isoBiproductEmbedding.hom ≫ biproduct.π _ default = 𝟙 M :=
+    Mat_.isoBiproductEmbedding_hom_π_default X
   simp only [Iso.trans_hom, NatTrans.comp_app, isoWhiskerLeft_hom, whiskerLeft_app,
     liftToBiproductsUnique_hom_app, embeddingLiftToBiproductsIso_hom_app]
   let a (i : M.ι) : L.obj ((Mat_.embedding C).obj (M.X i)) ⟶ F.obj (M.X i) :=
@@ -508,3 +525,147 @@ theorem eq_liftToBiproductsUnique (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) 
     congrArg (fun e ↦ e.hom.app X) (h.trans (F.liftToBiproductsUnique_restrict L α).symm)
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Mat_
+
+open Limits Opposite
+
+variable {C : Type*} [Category* C] [Preadditive C]
+
+private abbrev opObj (X : Mat_ C) : Mat_ Cᵒᵖ := ⟨X.ι, fun i ↦ op (X.X i)⟩
+
+private abbrev transposeOp {X Y : Mat_ C} (f : X ⟶ Y) : opObj Y ⟶ opObj X :=
+  fun i j ↦ (f j i).op
+
+/-- Transpose a matrix of morphisms and take the opposite of each entry. -/
+-- The object formula is exposed so the row and column types reduce to those of the input.
+@[expose]
+def opFunctor : (Mat_ C)ᵒᵖ ⥤ Mat_ Cᵒᵖ where
+  obj X := ⟨X.unop.ι, fun i ↦ op (X.unop.X i)⟩
+  map f i j := (f.unop j i).op
+  map_id X := by
+    apply hom_ext
+    intro i j
+    -- Compare entries of the transposed identity and the identity of the opposite family.
+    change ((𝟙 X.unop) j i).op = (𝟙 (opObj X.unop)) i j
+    by_cases h : i = j
+    · subst j
+      simp
+    · simp [h, Ne.symm h]
+  map_comp f g := by
+    apply hom_ext
+    intro i j
+    -- Composition in the source opposite reverses the order of the two matrices.
+    change ((g.unop ≫ f.unop) j i).op = (transposeOp f.unop ≫ transposeOp g.unop) i j
+    simp only [comp_apply, op_sum, op_comp]
+
+/-- The opposite matrix family is obtained by taking the opposite of each object. -/
+@[simp]
+theorem opFunctor_obj_X (X : (Mat_ C)ᵒᵖ) (i : X.unop.ι) :
+    (opFunctor.obj X).X i = op (X.unop.X i) :=
+  (rfl)
+
+/-- Each entry of the transposed morphism is the opposite of the exchanged entry. -/
+@[simp]
+theorem opFunctor_map_apply {X Y : (Mat_ C)ᵒᵖ} (f : X ⟶ Y) (i : X.unop.ι) (j : Y.unop.ι) :
+    opFunctor.map f i j = (f.unop j i).op :=
+  (rfl)
+
+/-- Transposition preserves addition of matrices. -/
+instance : (opFunctor (C := C)).Additive where
+  map_add := by
+    intros
+    exact hom_ext _ _ (fun _ _ ↦ rfl)
+
+/-- Transposition is an equivalence. A matrix in the target lifts by transposing and taking
+the original morphism at each entry. -/
+instance : (opFunctor (C := C)).IsEquivalence where
+  full := ⟨by
+    intro X Y f
+    let g : Y.unop ⟶ X.unop := fun i j ↦ (f j i).unop
+    exact ⟨Quiver.Hom.op g, hom_ext _ _ (fun _ _ ↦ rfl)⟩⟩
+  faithful := ⟨by
+    intro X Y f g h
+    apply Quiver.Hom.unop_inj
+    exact hom_ext _ _ fun i j ↦ Quiver.Hom.op_inj (congrFun (congrFun h j) i)⟩
+  essSurj := ⟨fun X ↦ ⟨op (⟨X.ι, fun i ↦ (X.X i).unop⟩ : Mat_ C),
+    ⟨isoOfEquiv (Equiv.refl X.ι) (fun _ ↦ Iso.refl _)⟩⟩⟩
+
+/-- Transposition commutes with embedding as a one-term family. -/
+def embeddingOpCompOpFunctorIso :
+    (embedding C).op ⋙ opFunctor ≅ embedding Cᵒᵖ :=
+  NatIso.ofComponents (fun X ↦ Iso.refl ((embedding Cᵒᵖ).obj X)) (by
+    intro X Y f
+    refine (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)
+    apply hom_ext
+    intro i j
+    -- Both matrices have one entry, namely the original arrow in the opposite category.
+    change (((embedding C).map f.unop) j i).op = (embedding Cᵒᵖ).map f i j
+    exact (congrArg Quiver.Hom.op (embedding_map_apply f.unop j i)).trans
+      ((Quiver.Hom.op_unop f).trans (embedding_map_apply f i j).symm))
+
+variable {E : Type*} [Category* E] [Preadditive E] [HasFiniteBiproducts E]
+
+private def extendNatTrans {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
+    (α : embedding C ⋙ F ⟶ embedding C ⋙ G) : F ⟶ G where
+  app X := (X.objIsoBiproductEmbedding F).hom ≫
+    biproduct.map (fun i ↦ α.app (X.X i)) ≫ (X.objIsoBiproductEmbedding G).inv
+  naturality X Y f := by
+    apply (cancel_mono (Y.objIsoBiproductEmbedding G).hom).1
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id,
+      objIsoBiproductEmbedding_naturality_assoc, Iso.inv_hom_id_assoc,
+      objIsoBiproductEmbedding_naturality, biproduct.matrix_map, biproduct.map_matrix]
+    congr 2
+    funext i j
+    exact α.naturality (f i j)
+
+private theorem extendNatTrans_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
+    (α : embedding C ⋙ F ⟶ embedding C ⋙ G) (X : C) :
+    (extendNatTrans α).app ((embedding C).obj X) = α.app X := by
+  let M := (embedding C).obj X
+  let A (L : Mat_ C ⥤ E) (i : M.ι) := L.obj ((embedding C).obj (M.X i))
+  have hπ (L : Mat_ C ⥤ E) [L.Additive] :
+      (M.objIsoBiproductEmbedding L).hom ≫ biproduct.π (A L) default = 𝟙 (L.obj M) :=
+    (objIsoBiproductEmbedding_hom_π M L default).trans
+      ((congrArg L.map (isoBiproductEmbedding_hom_π_default X)).trans (L.map_id M))
+  let e : G.obj M ≅ A G default := M.objIsoBiproductEmbedding G ≪≫ biproductUniqueIso (A G)
+  apply (cancel_mono e.hom).1
+  -- Keep the codomain of the singleton biproduct comparison explicit for the projection lemmas.
+  let a (i : M.ι) : A F i ⟶ A G i := α.app (M.X i)
+  change ((M.objIsoBiproductEmbedding F).hom ≫ biproduct.map a ≫
+    (M.objIsoBiproductEmbedding G).inv) ≫ e.hom = a default ≫ e.hom
+  simp only [e, Iso.trans_hom, Category.assoc, Iso.inv_hom_id_assoc,
+    biproductUniqueIso_hom_eq_π, biproduct.map_π]
+  exact ((Category.assoc _ _ _).symm.trans
+    ((congrArg (· ≫ a default) (hπ F)).trans (Category.id_comp _))).trans
+      ((congrArg (a default ≫ ·) (hπ G)).trans (Category.comp_id _)).symm
+
+/-- An additive functor on the matrix category is determined by its restriction to the one-term
+families, and every additive functor into a category with finite biproducts extends. -/
+instance : ((embedding C).additiveWhiskeringLeft E).IsEquivalence where
+  full := ⟨by
+    intro F G α
+    let β := extendNatTrans (F := F.obj) (G := G.obj) α.hom
+    refine ⟨ObjectProperty.homMk β, ?_⟩
+    ext X
+    exact extendNatTrans_app_embedding (F := F.obj) (G := G.obj) α.hom X⟩
+  faithful := ⟨fun {F G} α β h ↦ by
+    apply ObjectProperty.hom_ext
+    exact natTrans_ext_on_embedding (L := F.obj) (G := G.obj)
+      (fun X ↦ congrArg (fun α ↦ α.hom.app X) h)⟩
+  essSurj := ⟨fun F ↦
+    ⟨⟨F.obj.liftToBiproducts, (additiveFunctor_iff _).2 inferInstance⟩, ⟨(additiveFunctor C E).isoMk
+      F.obj.embeddingLiftToBiproductsIso⟩⟩⟩
+
+/-- Restriction from the opposite of the matrix category is an equivalence on additive functors
+to a preadditive category with finite biproducts. -/
+instance : ((embedding C).op.additiveWhiskeringLeft E).IsEquivalence := by
+  let J := (embedding C).op
+  have h : ((J ⋙ opFunctor).additiveWhiskeringLeft E).IsEquivalence :=
+    (Functor.isEquivalence_iff_of_iso
+      (NatIso.additiveWhiskeringLeft (E := E) embeddingOpCompOpFunctorIso)).2 inferInstance
+  rw [Functor.additiveWhiskeringLeft_comp] at h
+  exact Functor.isEquivalence_of_comp_left (opFunctor.additiveWhiskeringLeft E)
+    (J.additiveWhiskeringLeft E)
+
+end CategoryTheory.Mat_

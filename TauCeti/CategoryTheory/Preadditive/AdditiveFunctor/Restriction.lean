@@ -47,6 +47,23 @@ theorem additiveWhiskeringLeft_map_hom (J : C ⥤ D) [J.Additive] {F G : D ⥤+ 
 instance (J : C ⥤ D) [J.Additive] : (J.additiveWhiskeringLeft E).Additive :=
   inferInstanceAs (ObjectProperty.lift _ (_ ⋙ (whiskeringLeft C D E).obj J) _).Additive
 
+/-- Restriction along a composite of additive functors is successive restriction. -/
+theorem additiveWhiskeringLeft_comp {B : Type*} [Category* B] [Preadditive B]
+    (J : C ⥤ D) (K : D ⥤ B) [J.Additive] [K.Additive] :
+    (J ⋙ K).additiveWhiskeringLeft E =
+      K.additiveWhiskeringLeft E ⋙ J.additiveWhiskeringLeft E :=
+  (rfl)
+
+/-- Isomorphic additive functors induce naturally isomorphic restriction functors. -/
+def _root_.CategoryTheory.NatIso.additiveWhiskeringLeft
+    {J K : C ⥤ D} [J.Additive] [K.Additive] (e : J ≅ K) :
+    J.additiveWhiskeringLeft E ≅ K.additiveWhiskeringLeft E :=
+  NatIso.ofComponents
+    (fun F ↦ (additiveFunctor C E).isoMk (isoWhiskerRight e F.obj))
+    (fun f ↦ by
+      ext X
+      exact (f.hom.naturality (e.hom.app X)).symm)
+
 /-- If every object of the target of a full additive functor `J` is a retract of some `J.obj X`,
 then additivity of a functor out of the target can be tested by precomposing with `J`. -/
 theorem additive_of_full_comp_of_retract (J : C ⥤ D) [J.Full] [J.Additive]
@@ -82,5 +99,11 @@ theorem isEquivalence_additiveWhiskeringLeft_of_retract (J : C ⥤ D) [J.Full] [
     exact ⟨fun (_ : (J ⋙ G).Additive) ↦ J.additive_of_full_comp_of_retract hJ G,
       fun (_ : G.Additive) ↦ (inferInstance : (J ⋙ G).Additive)⟩
   exact (e.congrFullSubcategory h).isEquivalence_functor
+
+/-- Restriction along an additive equivalence is an equivalence of additive functor categories. -/
+instance (J : C ⥤ D) [J.Additive] [J.IsEquivalence] :
+    (J.additiveWhiskeringLeft E).IsEquivalence :=
+  J.isEquivalence_additiveWhiskeringLeft_of_retract
+    (fun X ↦ ⟨_, ⟨(J.objObjPreimageIso X).symm.retract⟩⟩)
 
 end CategoryTheory.Functor

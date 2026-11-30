@@ -249,6 +249,16 @@ def karoubiMatEquivProjRestrictIso :
     (proj C).liftCompιIso ((yoneda C).liftToBiproducts) proj_liftToBiproducts_yoneda_obj
 
 variable (C) in
+/-- The one-term families in the additive idempotent completion correspond to the representable
+modules under the equivalence with the finitely generated projectives. -/
+def embeddingCompKaroubiMatEquivProjIso :
+    Mat_.embedding C ⋙ toKaroubi (Mat_ C) ⋙ (karoubiMatEquivProj C).functor ≅ projYoneda C :=
+  ((proj C).fullyFaithfulι.whiskeringRight C).preimageIso
+    (Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft (Mat_.embedding C) (karoubiMatEquivProjRestrictIso C) ≪≫
+      (yoneda C).embeddingLiftToBiproductsIso)
+
+variable (C) in
 /-- The category of finitely generated projective modules is equivalent to
 `Karoubi (Mat_ C)`. -/
 theorem nonempty_projEquivKaroubiMat :
