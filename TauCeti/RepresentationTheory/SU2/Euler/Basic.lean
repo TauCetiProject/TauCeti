@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.AxisRotation
 public import TauCeti.RepresentationTheory.SU2.RotationTorus
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
@@ -29,12 +30,13 @@ Euler parametrization bijects onto the generic locus where both first-row entrie
 (`TauCeti.SU2.bijOn_euler`).
 
 Through the double cover `TauCeti.SU2.toSO3 : SU(2) →* SO(3)`, `torusExp (α / 2)` maps to the
-rotation `rotationZ (-α)` about the third axis and `eulerMiddle β` maps to `rotationY (-β)`
+third-axis rotation `rotationTorusHom (Circle.exp α)` and `eulerMiddle β` maps to `rotationY (-β)`
 about the second axis (`TauCeti/LinearAlgebra/Matrix/SpecialOrthogonalGroup/AxisRotation.lean`),
-giving `toSO3 (euler α β γ) = R_z(-α) R_y(-β) R_z(-γ)` (`TauCeti.SU2.coe_toSO3_euler`). Since
-`toSO3` is surjective and `R_z(-γ)` is `2π`-periodic, every rotation in `SO(3)` has the form
-`rotationZ (-α) * rotationY (-β) * rotationZ (-γ)` with `0 ≤ α < 2π`, `0 ≤ β ≤ π`, and
-`0 ≤ γ < 2π` (`TauCeti.SU2.exists_eq_rotationZ_mul_rotationY_mul_rotationZ`).
+giving `toSO3 (euler α β γ) = rotationTorusHom (Circle.exp α) * rotationY (-β) *
+rotationTorusHom (Circle.exp γ)` (`TauCeti.SU2.coe_toSO3_euler`). Since `toSO3` is surjective and
+`Circle.exp` is `2π`-periodic, every rotation in `SO(3)` has this form with `0 ≤ α < 2π`,
+`0 ≤ β ≤ π`, and `0 ≤ γ < 2π`
+(`TauCeti.SU2.exists_eq_rotationTorusHom_mul_rotationY_mul_rotationTorusHom`).
 
 ## Main definitions
 
@@ -50,7 +52,8 @@ giving `toSO3 (euler α β γ) = R_z(-α) R_y(-β) R_z(-γ)` (`TauCeti.SU2.coe_t
 * `TauCeti.SU2.exists_euler_eq`: surjectivity of the Euler parametrization on `SU(2)`.
 * `TauCeti.SU2.bijOn_euler`: bijection between `eulerBox` and `{g : SU2 | g 0 0 * g 0 1 ≠ 0}`.
 * `TauCeti.SU2.coe_toSO3_euler`: image of `euler α β γ` under `SU(2) → SO(3)`.
-* `TauCeti.SU2.exists_eq_rotationZ_mul_rotationY_mul_rotationZ`: Euler-angle coverage of `SO(3)`.
+* `TauCeti.SU2.exists_eq_rotationTorusHom_mul_rotationY_mul_rotationTorusHom`: Euler-angle coverage
+  of `SO(3)`.
 
 ## References
 
@@ -175,17 +178,17 @@ theorem euler_zero : euler 0 0 0 = 1 := by
 
 /-- Fixing `β = γ = 0` recovers the maximal-torus element `torusExp (α / 2)`. -/
 @[simp]
-theorem euler_zero_zero (α : ℝ) : euler α 0 0 = torusExp (α / 2) := by
+theorem euler_left_zero_zero (α : ℝ) : euler α 0 0 = torusExp (α / 2) := by
   simp [euler_def]
 
 /-- Fixing `α = γ = 0` recovers the middle Euler factor `eulerMiddle β`. -/
 @[simp]
-theorem euler_zero_left_zero (β : ℝ) : euler 0 β 0 = eulerMiddle β := by
+theorem euler_zero_middle_zero (β : ℝ) : euler 0 β 0 = eulerMiddle β := by
   simp [euler_def]
 
 /-- Fixing `α = β = 0` recovers the maximal-torus element `torusExp (γ / 2)`. -/
 @[simp]
-theorem euler_zero_zero_left (γ : ℝ) : euler 0 0 γ = torusExp (γ / 2) := by
+theorem euler_zero_zero_right (γ : ℝ) : euler 0 0 γ = torusExp (γ / 2) := by
   simp [euler_def]
 
 /-- Inverting an Euler element negates and reverses the Euler angles. -/
@@ -373,22 +376,19 @@ theorem coe_toSO3_eulerMiddle (β : ℝ) :
   have hsin : 2 * Real.sin (β / 2) * Real.cos (β / 2) = Real.sin β := by
     simpa [h2] using (Real.sin_two_mul (β / 2)).symm
   ext i
-  fin_cases i
-  · simp [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply, rotationY_def, Matrix.mulVec,
+  fin_cases i <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply, rotationY_def, Matrix.mulVec,
       dotProduct, Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
-    linear_combination x 0 * hcos - x 2 * hsin
-  · simp [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply, rotationY_def, Matrix.mulVec,
-      dotProduct, Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
-    linear_combination x 1 * hsq
-  · simp [Matrix.mul_apply, Fin.sum_univ_two, pauli_apply, rotationY_def, Matrix.mulVec,
-      dotProduct, Fin.sum_univ_three, -Complex.ofReal_cos, -Complex.ofReal_sin]
-    linear_combination x 2 * hcos + x 0 * hsin
+  · linear_combination x 0 * hcos - x 2 * hsin
+  · linear_combination x 1 * hsq
+  · linear_combination x 2 * hcos + x 0 * hsin
 
 /-- **Euler angles on `SO(3)`.** The double cover sends `euler α β γ` to
-`rotationZ (-α) * rotationY (-β) * rotationZ (-γ)`. -/
+`rotationTorusHom (Circle.exp α) * rotationY (-β) * rotationTorusHom (Circle.exp γ)`. -/
 theorem coe_toSO3_euler (α β γ : ℝ) :
     (toSO3 (euler α β γ) : Matrix (Fin 3) (Fin 3) ℝ) =
-      rotationZ (-α) * rotationY (-β) * rotationZ (-γ) := by
+      (rotationTorusHom (Circle.exp α) : Matrix (Fin 3) (Fin 3) ℝ) * rotationY (-β) *
+        (rotationTorusHom (Circle.exp γ) : Matrix (Fin 3) (Fin 3) ℝ) := by
   rw [euler_def, map_mul, map_mul, Submonoid.coe_mul, Submonoid.coe_mul,
     coe_toSO3_torusExp, coe_toSO3_eulerMiddle, coe_toSO3_torusExp]
   simp [mul_div_cancel₀]
@@ -400,23 +400,24 @@ theorem coe_toSO3_euler_mulVec_single_two (α β γ : ℝ) :
   rw [coe_toSO3_euler]
   ext i
   fin_cases i <;>
-    simp [rotationZ_def, rotationY_def, Matrix.mul_apply, Matrix.mulVec, dotProduct,
-      Fin.sum_univ_three] <;>
+    simp [rotationY_def, Matrix.mul_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_three] <;>
     ring
 
 /-- **Euler angles cover `SO(3)`.** Every rotation in `SO(3)` has the form
-`rotationZ (-α) * rotationY (-β) * rotationZ (-γ)` with `0 ≤ α < 2π`, `0 ≤ β ≤ π`, and
-`0 ≤ γ < 2π`. -/
-theorem exists_eq_rotationZ_mul_rotationY_mul_rotationZ
+`rotationTorusHom (Circle.exp α) * rotationY (-β) * rotationTorusHom (Circle.exp γ)` with
+`0 ≤ α < 2π`, `0 ≤ β ≤ π`, and `0 ≤ γ < 2π`. -/
+theorem exists_eq_rotationTorusHom_mul_rotationY_mul_rotationTorusHom
     (R : Matrix.specialOrthogonalGroup (Fin 3) ℝ) :
     ∃ α β γ, α ∈ Set.Ico 0 (2 * Real.pi) ∧ β ∈ Set.Icc 0 Real.pi ∧
       γ ∈ Set.Ico 0 (2 * Real.pi) ∧
-      (R : Matrix (Fin 3) (Fin 3) ℝ) = rotationZ (-α) * rotationY (-β) * rotationZ (-γ) := by
+      (R : Matrix (Fin 3) (Fin 3) ℝ) =
+        (rotationTorusHom (Circle.exp α) : Matrix (Fin 3) (Fin 3) ℝ) * rotationY (-β) *
+          (rotationTorusHom (Circle.exp γ) : Matrix (Fin 3) (Fin 3) ℝ) := by
   obtain ⟨g, rfl⟩ := toSO3_surjective R
   obtain ⟨α, β, γ, hα, hβ, hγ, rfl⟩ := exists_euler_eq g
   by_cases hγ0 : 0 ≤ γ
   · exact ⟨α, β, γ, hα, hβ, ⟨hγ0, hγ.2⟩, coe_toSO3_euler α β γ⟩
   · refine ⟨α, β, γ + 2 * Real.pi, hα, hβ, ⟨by linarith [hγ.1], by linarith⟩, ?_⟩
-    rw [coe_toSO3_euler, neg_add, ← sub_eq_add_neg, rotationZ_sub_two_pi (-γ)]
+    rw [coe_toSO3_euler, Circle.exp_add, Circle.exp_two_pi, mul_one]
 
 end TauCeti.SU2
