@@ -99,6 +99,13 @@ theorem exists_fenchelConjugate_eq_of_superlinear (hc : Continuous h)
   exact ⟨x, by simpa only [innerₗ_apply_apply, ← EReal.coe_sub] using
     fenchelConjugate_eq_of_mem_subdifferential (innerₗ E) hsub⟩
 
+/-- The conjugate of a continuous superlinear function is finite at every point. -/
+theorem fenchelConjugate_coe_ne_top_of_superlinear (hc : Continuous h)
+    (hh : Tendsto (fun x ↦ h x / ‖x‖) (cocompact E) atTop) (y : E) :
+    fenchelConjugate (innerₗ E) (fun x ↦ (h x : EReal)) y ≠ ⊤ := by
+  obtain ⟨x, hx⟩ := exists_fenchelConjugate_eq_of_superlinear hc hh y
+  exact hx ▸ EReal.coe_ne_top _
+
 end InnerProduct
 
 section FiniteDimensional

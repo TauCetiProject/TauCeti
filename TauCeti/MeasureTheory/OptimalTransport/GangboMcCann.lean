@@ -123,9 +123,7 @@ theorem eq_graphPlan_of_ae_mem_cSuperdifferential_of_strictConvexOn (hπ : π.fs
     filter_upwards [hμ.ae_le (ae_eventually_ne_bot_and_differentiableAt_toReal_cTransformSymm ρ
       h_strict.convexOn h_superlinear h_cone (cTransform c φ)), hφ_eq ▸ hdom] with x hx hx'
       using hx hx'
-  have hconj_top : ∀ q, fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q ≠ ⊤ := fun q ↦ by
-    obtain ⟨w, hw⟩ := exists_fenchelConjugate_eq_of_superlinear hc hsuper_cc q
-    exact hw ▸ EReal.coe_ne_top _
+  have hconj_top := fenchelConjugate_coe_ne_top_of_superlinear hc hsuper_cc
   have hconj_diff : Differentiable ℝ
       (fun q ↦ (fenchelConjugate (innerₗ E) (fun z ↦ (h z : EReal)) q).toReal) :=
     (contDiff_fenchelConjugate_toReal_of_superlinear h_strict hsuper_cc).differentiable one_ne_zero
