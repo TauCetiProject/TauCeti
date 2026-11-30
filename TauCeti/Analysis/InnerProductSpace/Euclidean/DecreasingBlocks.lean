@@ -6,30 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Sparsity
-import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
-# Truncations and blocks of decreasing coordinates
+# Blocks of decreasing coordinates
 
 The truncation of `x : EuclideanSpace ℝ ι` to a finite set `B` of coordinates is
 `WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))`, which replaces the coordinates outside
-`B` by zero. This file collects its sparsity, its norm, and the comparison of its norm with the
-restricted `ℓ¹` norm `‖x_B‖₁`.
+`B` by zero; its sparsity and norms are in `TauCeti.Analysis.InnerProductSpace.Euclidean.Sparsity`.
 
 The block argument of compressive sensing sorts the coordinates of `x` by decreasing absolute
-value and cuts them into consecutive blocks of `s` coordinates: the leading block carries `s`
-largest coordinates of `|x|`, and every coordinate of a block is at most the average of `|x|`
-over the preceding block. `EuclideanSpace.exists_decreasing_blocks` constructs the block index of
-every coordinate.
+value and cuts them into consecutive blocks of at most `s` coordinates: the leading block carries
+the `min s (card ι)` largest coordinates of `|x|` (all of them if there are fewer than `s`), and
+every coordinate of a block is at most the average of `|x|` over the preceding block.
+`EuclideanSpace.exists_decreasing_blocks` constructs the block index of every coordinate.
 
 ## Main results
 
-* `EuclideanSpace.hammingNorm_indicator_le`, `EuclideanSpace.norm_sq_toLp_indicator`: the
-  truncation of `x` to `B` is `#B`-sparse, and its squared norm is `∑_{j ∈ B} xⱼ²`.
-* `EuclideanSpace.restrictedL1Norm_le_sqrt_card_mul_norm`: `‖x_B‖₁ ≤ √#B ‖x_B‖`.
-* `EuclideanSpace.norm_toLp_indicator_le_div_sqrt`: if `#B ≤ s` and `s |xⱼ| ≤ c ≥ 0` on `B`,
-  then `‖x_B‖ ≤ c / √s`.
 * `EuclideanSpace.sum_toLp_indicator_fiber`, `EuclideanSpace.sum_restrictedL1Norm_fiber`: `x`
   and `‖x‖₁` are the sums over the fibres of a map `ℓ : ι → ℕ` with values below `N`.
 * `EuclideanSpace.exists_decreasing_blocks`: the decomposition into blocks of decreasing absolute
@@ -62,55 +55,6 @@ namespace EuclideanSpace
 
 variable {ι : Type*}
 
-/-- The truncation of `x` to `B` has at most `#B` nonzero coordinates. -/
-theorem hammingNorm_indicator_le (x : EuclideanSpace ℝ ι) [Fintype ι] (B : Finset ι) :
-    hammingNorm ((B : Set ι).indicator (WithLp.ofLp x)) ≤ #B := by
-  classical
-  refine card_le_card fun j hj ↦ ?_
-  simp only [mem_filter, mem_univ, true_and] at hj
-  by_contra h
-  exact hj (Set.indicator_of_notMem (by simpa using h) _)
-
-/-- The squared norm of the truncation of `x` to `B` is `∑_{j ∈ B} xⱼ²`. -/
-theorem norm_sq_toLp_indicator (x : EuclideanSpace ℝ ι) [Fintype ι] (B : Finset ι) :
-    ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ ^ 2 = ∑ j ∈ B, x j ^ 2 := by
-  classical
-  rw [EuclideanSpace.real_norm_sq_eq, ← sum_filter_add_sum_filter_not univ (· ∈ B),
-    filter_mem_eq_inter, univ_inter, sum_eq_zero (s := filter (· ∉ B) univ), add_zero]
-  · refine sum_congr rfl fun j hj ↦ ?_
-    rw [WithLp.ofLp_toLp, Set.indicator_of_mem (mem_coe.2 hj)]
-  · intro j hj
-    rw [WithLp.ofLp_toLp, Set.indicator_of_notMem (by simpa using hj), sq, zero_mul]
-
-/-- **Cauchy–Schwarz on a set of coordinates.** `‖x_B‖₁ ≤ √#B ‖x_B‖`. -/
-theorem restrictedL1Norm_le_sqrt_card_mul_norm (x : EuclideanSpace ℝ ι) [Fintype ι]
-    (B : Finset ι) :
-    x.restrictedL1Norm B ≤ √(#B : ℝ) * ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ := by
-  refine (pow_le_pow_iff_left₀ (x.restrictedL1Norm_nonneg B) (by positivity)
-    two_ne_zero).1 ?_
-  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), norm_sq_toLp_indicator,
-    restrictedL1Norm_def]
-  simpa only [sq_abs] using sq_sum_le_card_mul_sum_sq (s := B) (f := fun j ↦ |x j|)
-
-/-- If `B` has at most `s` coordinates and `s |xⱼ| ≤ c` for every `j ∈ B`, then the truncation
-of `x` to `B` has norm at most `c / √s`. -/
-theorem norm_toLp_indicator_le_div_sqrt (x : EuclideanSpace ℝ ι) [Fintype ι] {B : Finset ι}
-    {s : ℕ} {c : ℝ} (hc : 0 ≤ c) (hB : #B ≤ s) (h : ∀ j ∈ B, s * |x j| ≤ c) :
-    ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ ≤ c / √(s : ℝ) := by
-  rcases Nat.eq_zero_or_pos s with rfl | hs
-  · obtain rfl : B = ∅ := card_eq_zero.1 (Nat.le_zero.1 hB)
-    simp [← Pi.zero_def]
-  have hs' : (0 : ℝ) < s := Nat.cast_pos.2 hs
-  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-  rw [norm_sq_toLp_indicator, div_pow, Real.sq_sqrt hs'.le]
-  calc ∑ j ∈ B, x j ^ 2 ≤ ∑ _j ∈ B, (c / s) ^ 2 := by
-        refine sum_le_sum fun j hj ↦ ?_
-        rw [← sq_abs]
-        exact pow_le_pow_left₀ (abs_nonneg _) ((le_div_iff₀' hs').2 (h j hj)) 2
-    _ = #B * (c / s) ^ 2 := by rw [sum_const, nsmul_eq_mul]
-    _ ≤ s * (c / s) ^ 2 := by gcongr
-    _ = c ^ 2 / s := by field_simp
-
 /-- A vector is the sum of its truncations to the fibres of a map `ℓ : ι → ℕ` with values
 below `N`. -/
 theorem sum_toLp_indicator_fiber (x : EuclideanSpace ℝ ι) [Fintype ι] {ℓ : ι → ℕ} {N : ℕ}
@@ -121,7 +65,7 @@ theorem sum_toLp_indicator_fiber (x : EuclideanSpace ℝ ι) [Fintype ι] {ℓ :
   rw [WithLp.ofLp_sum, Finset.sum_apply, sum_eq_single (ℓ j)]
   · simp
   · intro k _ hk
-    exact Set.indicator_of_notMem (by simpa using Ne.symm hk) _
+    rw [WithLp.ofLp_toLp, Set.indicator_of_notMem (by simpa using Ne.symm hk)]
   · exact fun h ↦ absurd (mem_range.2 (hℓ j)) h
 
 /-- The `ℓ¹` norm of `x` is the sum of its restricted norms on the fibres of a map
@@ -134,27 +78,37 @@ theorem sum_restrictedL1Norm_fiber (x : EuclideanSpace ℝ ι) [Fintype ι] {ℓ
 
 /-- **The later blocks.** Let `ℓ` cut the coordinates of `x` into blocks of at most `s`
 coordinates, decreasing in `|x|`, every block followed by a nonempty block being full. Then the
-truncations of `x` to the blocks after the first have norms summing to at most `‖x‖₁ / √s`:
-every coordinate of block `k + 1` is at most the average of `|x|` over block `k`. -/
+truncations of `x` to the blocks `1, …, N` have norms summing to at most `‖x‖₁ / √s`: every
+coordinate of block `k + 1` is at most the average of `|x|` over block `k`. -/
 theorem sum_norm_toLp_indicator_succ_le (x : EuclideanSpace ℝ ι) [Fintype ι] {s : ℕ}
     {ℓ : ι → ℕ} (hcmp : ∀ i j, ℓ j < ℓ i → |x i| ≤ |x j|)
     (hcard : ∀ k, #{j | ℓ j = k} ≤ s) (hfull : ∀ k, (∃ i, k < ℓ i) → #{j | ℓ j = k} = s)
-    {N : ℕ} (hℓ : ∀ j, ℓ j < N) :
+    (N : ℕ) :
     ∑ k ∈ range N, ‖WithLp.toLp 2 (((({j | ℓ j = k + 1} : Finset ι)) : Set ι).indicator
       (WithLp.ofLp x))‖ ≤ x.restrictedL1Norm univ / √(s : ℝ) := by
-  rw [← x.sum_restrictedL1Norm_fiber hℓ, sum_div]
-  refine sum_le_sum fun k _ ↦ x.norm_toLp_indicator_le_div_sqrt (x.restrictedL1Norm_nonneg _)
-    (hcard (k + 1)) fun j hj ↦ ?_
-  have hj : ℓ j = k + 1 := by simpa using hj
-  rw [← hfull k ⟨j, by omega⟩, ← nsmul_eq_mul, restrictedL1Norm_def]
-  refine card_nsmul_le_sum {i | ℓ i = k} _ _ fun i hi ↦ hcmp j i ?_
-  rw [(mem_filter.1 hi).2, hj]
-  omega
+  calc ∑ k ∈ range N, ‖WithLp.toLp 2 (((({j | ℓ j = k + 1} : Finset ι)) : Set ι).indicator
+        (WithLp.ofLp x))‖
+      ≤ ∑ k ∈ range N, x.restrictedL1Norm {j | ℓ j = k} / √(s : ℝ) := by
+        refine sum_le_sum fun k _ ↦ x.norm_toLp_indicator_le_div_sqrt
+          (x.restrictedL1Norm_nonneg _) (hcard (k + 1)) fun j hj ↦ ?_
+        have hj : ℓ j = k + 1 := by simpa using hj
+        rw [← hfull k ⟨j, by omega⟩, ← nsmul_eq_mul, restrictedL1Norm_def]
+        refine card_nsmul_le_sum {i | ℓ i = k} _ _ fun i hi ↦ hcmp j i ?_
+        rw [(mem_filter.1 hi).2, hj]
+        omega
+    _ ≤ x.restrictedL1Norm univ / √(s : ℝ) := by
+        -- The fibres over `range N` are disjoint, so their restricted norms add up to at most
+        -- `‖x‖₁`.
+        rw [← sum_div]
+        gcongr
+        simp only [restrictedL1Norm_def]
+        exact sum_fiberwise_le_sum_of_sum_fiber_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ abs_nonneg _
 
 /-- **The leading block.** Let `ℓ` cut the coordinates of `x` into blocks of at most `s`
 coordinates, decreasing in `|x|`, the first block being full if another block is nonempty. Then
 `‖x_S‖₁ ≤ √s ‖x_{B₀}‖` for every set `S` of at most `s` coordinates, where `B₀` is the first
-block: it carries `s` largest coordinates of `|x|`. -/
+block: it carries the `min s (card ι)` largest coordinates of `|x|` (all of them if there are
+fewer than `s`). -/
 theorem restrictedL1Norm_le_sqrt_mul_norm_toLp_indicator (x : EuclideanSpace ℝ ι) [Fintype ι]
     {s : ℕ} {ℓ : ι → ℕ} (hcmp : ∀ i j, ℓ j < ℓ i → |x i| ≤ |x j|) (hcard : #{j | ℓ j = 0} ≤ s)
     (hfull : (∃ i, 0 < ℓ i) → #{j | ℓ j = 0} = s) {S : Finset ι} (hS : #S ≤ s) :
@@ -180,8 +134,9 @@ theorem exists_decreasing_blocks (x : EuclideanSpace ℝ ι) [Fintype ι] {s : �
       (∀ k, (∃ i, k < ℓ i) → #{j | ℓ j = k} = s) ∧ ∀ j, ℓ j < Fintype.card ι := by
   -- Rank the coordinates by decreasing `|x|` and cut the ranks into intervals of length `s`.
   set e := Fintype.equivFin ι
-  obtain ⟨σ, hmono⟩ : ∃ σ : Equiv.Perm (Fin (Fintype.card ι)),
-      Monotone ((fun j ↦ -|x (e.symm j)|) ∘ σ) := ⟨_, Tuple.monotone_sort _⟩
+  set f : Fin (Fintype.card ι) → ℝ := fun j ↦ |x (e.symm j)|
+  set σ := Tuple.sortDesc f
+  have hanti : Antitone (f ∘ σ) := Tuple.antitone_sortDesc f
   set r : ι → Fin (Fintype.card ι) := fun j ↦ σ.symm (e j)
   have hrinj : Function.Injective r := σ.symm.injective.comp e.injective
   set ℓ : ι → ℕ := fun j ↦ (r j : ℕ) / s
@@ -197,11 +152,10 @@ theorem exists_decreasing_blocks (x : EuclideanSpace ℝ ι) [Fintype ι] {s : �
     fun j ↦ (Nat.div_le_self _ _).trans_lt (r j).isLt⟩
   · have hle : r j ≤ r i := by
       by_contra h
-      exact absurd (Nat.div_le_div_right (c := s) (le_of_lt (show (r i : ℕ) < r j from
-        not_le.1 h))) (not_le.2 hij)
-    have := hmono hle
-    simp only [Function.comp, r, Equiv.apply_symm_apply, Equiv.symm_apply_apply] at this
-    linarith
+      exact absurd (Nat.div_le_div_right (c := s) (Fin.val_fin_lt.2 (not_le.1 h)).le)
+        (not_le.2 hij)
+    have := hanti hle
+    simpa only [Function.comp, f, r, Equiv.apply_symm_apply, Equiv.symm_apply_apply] using this
   -- A block followed by a nonempty block contains the `s` ranks `k s, …, k s + s - 1`.
   refine le_antisymm (hcard k) ?_
   have hbound : (k + 1) * s ≤ (r i : ℕ) :=

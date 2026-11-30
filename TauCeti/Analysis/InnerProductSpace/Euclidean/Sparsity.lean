@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
+import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.InformationTheory.Hamming
 
 /-!
@@ -33,6 +34,12 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
   `Finset.univ` it is the norm of `PiLp 1`.
 * `EuclideanSpace.restrictedL1Norm_toLp_indicator`: on `T`, the restricted norm of the
   truncation of `x` to `S` is the restricted norm of `x` on `T ∩ S`.
+* `EuclideanSpace.toLp_indicator_apply_of_notMem`, `EuclideanSpace.norm_sq_toLp_indicator`: the
+  truncation of `x` to `B` vanishes off `B`, and its squared norm is `∑_{j ∈ B} xⱼ²`; by
+  `TauCeti.hammingNorm_indicator_le` it is `#B`-sparse.
+* `EuclideanSpace.restrictedL1Norm_le_sqrt_card_mul_norm`: `‖x_B‖₁ ≤ √#B ‖x_B‖`.
+* `EuclideanSpace.norm_toLp_indicator_le_div_sqrt`: if `#B ≤ s`, `c ≥ 0` and `s |xⱼ| ≤ c` on
+  `B`, then `‖x_B‖ ≤ c / √s`.
 * `EuclideanSpace.restrictedL1Norm_univ_add_restrictedL1Norm_compl_le`: for `β` vanishing
   outside `S`, `‖β‖₁ + ‖Δ_{Sᶜ}‖₁ ≤ ‖β + Δ‖₁ + ‖Δ_S‖₁`.
 * `EuclideanSpace.bestSparseL1Error_le_restrictedL1Norm_sub`,
@@ -178,7 +185,48 @@ theorem restrictedL1Norm_toLp_indicator [DecidableEq ι] (x : EuclideanSpace ℝ
   simp only [restrictedL1Norm_def, Set.indicator_apply, mem_coe, apply_ite,
     abs_zero, sum_ite_mem]
 
+/-- The truncation of `x` to `B` vanishes at every coordinate outside `B`. -/
+theorem toLp_indicator_apply_of_notMem (x : EuclideanSpace ℝ ι) {B : Finset ι} {j : ι}
+    (hj : j ∉ B) : WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x)) j = 0 := by
+  rw [PiLp.toLp_apply, Set.indicator_of_notMem (mem_coe.not.2 hj)]
+
 variable [Fintype ι]
+
+/-- The squared norm of the truncation of `x` to `B` is `∑_{j ∈ B} xⱼ²`. -/
+@[simp]
+theorem norm_sq_toLp_indicator (x : EuclideanSpace ℝ ι) (B : Finset ι) :
+    ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ ^ 2 = ∑ j ∈ B, x j ^ 2 := by
+  rw [EuclideanSpace.real_norm_sq_eq]
+  exact sum_indicator_subset_of_eq_zero _ (fun _ a ↦ a ^ 2) (subset_univ B)
+    fun _ ↦ zero_pow two_ne_zero
+
+/-- **Cauchy–Schwarz on a set of coordinates.** `‖x_B‖₁ ≤ √#B ‖x_B‖`. -/
+theorem restrictedL1Norm_le_sqrt_card_mul_norm (x : EuclideanSpace ℝ ι) (B : Finset ι) :
+    x.restrictedL1Norm B ≤ √(#B : ℝ) * ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ := by
+  refine (pow_le_pow_iff_left₀ (x.restrictedL1Norm_nonneg B) (by positivity)
+    two_ne_zero).1 ?_
+  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), norm_sq_toLp_indicator,
+    restrictedL1Norm_def]
+  simpa only [sq_abs] using sq_sum_le_card_mul_sum_sq (s := B) (f := fun j ↦ |x j|)
+
+/-- If `B` has at most `s` coordinates, `c ≥ 0`, and `s |xⱼ| ≤ c` for every `j ∈ B`, then the
+truncation of `x` to `B` has norm at most `c / √s`. -/
+theorem norm_toLp_indicator_le_div_sqrt (x : EuclideanSpace ℝ ι) {B : Finset ι}
+    {s : ℕ} {c : ℝ} (hc : 0 ≤ c) (hB : #B ≤ s) (h : ∀ j ∈ B, s * |x j| ≤ c) :
+    ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ ≤ c / √(s : ℝ) := by
+  rcases Nat.eq_zero_or_pos s with rfl | hs
+  · obtain rfl : B = ∅ := card_eq_zero.1 (Nat.le_zero.1 hB)
+    simp [← Pi.zero_def]
+  have hs' : (0 : ℝ) < s := Nat.cast_pos.2 hs
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
+  rw [norm_sq_toLp_indicator, div_pow, Real.sq_sqrt hs'.le]
+  calc ∑ j ∈ B, x j ^ 2 ≤ ∑ _j ∈ B, (c / s) ^ 2 := by
+        refine sum_le_sum fun j hj ↦ ?_
+        rw [← sq_abs]
+        exact pow_le_pow_left₀ (abs_nonneg _) ((le_div_iff₀' hs').2 (h j hj)) 2
+    _ = #B * (c / s) ^ 2 := by rw [sum_const, nsmul_eq_mul]
+    _ ≤ s * (c / s) ^ 2 := by gcongr
+    _ = c ^ 2 / s := by field_simp
 
 /-- On all coordinates, the restricted norm is the norm of `x` in `PiLp 1`. -/
 theorem restrictedL1Norm_univ_eq_norm (x : EuclideanSpace ℝ ι) :
@@ -231,8 +279,8 @@ theorem exists_hammingNorm_le_card_and_restrictedL1Norm_sub_eq_restrictedL1Norm_
     ∃ y : EuclideanSpace ℝ ι, hammingNorm (WithLp.ofLp y) ≤ #T ∧
       (x - y).restrictedL1Norm univ = x.restrictedL1Norm Tᶜ := by
   refine ⟨WithLp.toLp 2 ((T : Set ι).indicator (WithLp.ofLp x)), ?_, ?_⟩
-  · rw [TauCeti.hammingNorm_eq_ncard_support, WithLp.ofLp_toLp, ← Set.ncard_coe_finset T]
-    exact Set.ncard_le_ncard Set.support_indicator_subset T.finite_toSet
+  · rw [WithLp.ofLp_toLp]
+    exact TauCeti.hammingNorm_indicator_le T _
   · -- The residual `x - y` is the truncation of `x` to `Tᶜ`.
     have hres : WithLp.ofLp (x - WithLp.toLp 2 ((T : Set ι).indicator (WithLp.ofLp x))) =
         ((Tᶜ : Finset ι) : Set ι).indicator (WithLp.ofLp x) := by
