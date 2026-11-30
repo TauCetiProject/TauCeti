@@ -230,7 +230,7 @@ noncomputable def multiplierStarAlgEquiv :
 /-- The left centralizer of `multiplierStarAlgEquiv A E T` acts on `K_A(E)` by left
 multiplication by `T`. -/
 @[simp]
-theorem coe_multiplierStarAlgEquiv_fst (T : AdjointableMap A E E)
+theorem coe_multiplierStarAlgEquiv_fst_apply (T : AdjointableMap A E E)
     (k : (compactOperatorIdeal A E).toNonUnitalStarSubalgebra) :
     ((multiplierStarAlgEquiv A E T).fst k : AdjointableMap A E E) =
       T * (k : AdjointableMap A E E) :=
@@ -239,7 +239,7 @@ theorem coe_multiplierStarAlgEquiv_fst (T : AdjointableMap A E E)
 /-- The right centralizer of `multiplierStarAlgEquiv A E T` acts on `K_A(E)` by right
 multiplication by `T`. -/
 @[simp]
-theorem coe_multiplierStarAlgEquiv_snd (T : AdjointableMap A E E)
+theorem coe_multiplierStarAlgEquiv_snd_apply (T : AdjointableMap A E E)
     (k : (compactOperatorIdeal A E).toNonUnitalStarSubalgebra) :
     ((multiplierStarAlgEquiv A E T).snd k : AdjointableMap A E E) =
       (k : AdjointableMap A E E) * T :=
@@ -272,7 +272,7 @@ theorem multiplierStarAlgEquiv_symm_mul_coe
     (k : (compactOperatorIdeal A E).toNonUnitalStarSubalgebra) :
     (multiplierStarAlgEquiv A E).symm m * (k : AdjointableMap A E E) =
       (m.fst k : AdjointableMap A E E) := by
-  rw [← coe_multiplierStarAlgEquiv_fst, StarAlgEquiv.apply_symm_apply]
+  rw [← coe_multiplierStarAlgEquiv_fst_apply, StarAlgEquiv.apply_symm_apply]
 
 /-- Multiplying `(multiplierStarAlgEquiv A E).symm m` on the left by `k : K_A(E)` yields
 `(m.snd k : L_A(E))`. -/
@@ -282,7 +282,7 @@ theorem coe_mul_multiplierStarAlgEquiv_symm
     (m : 𝓜(ℂ, (compactOperatorIdeal A E).toNonUnitalStarSubalgebra)) :
     (k : AdjointableMap A E E) * (multiplierStarAlgEquiv A E).symm m =
       (m.snd k : AdjointableMap A E E) := by
-  rw [← coe_multiplierStarAlgEquiv_snd, StarAlgEquiv.apply_symm_apply]
+  rw [← coe_multiplierStarAlgEquiv_snd_apply, StarAlgEquiv.apply_symm_apply]
 
 /-- Evaluating `(multiplierStarAlgEquiv A E).symm m` on a factored vector `k y` gives
 `(m.fst k : L_A(E)) y`. -/
@@ -348,7 +348,7 @@ theorem multiplierMulOppositeStarAlgEquiv_trans_congr (A : Type*) [NonUnitalCSta
         simpa [mul_apply_eq_comp, MulOpposite.smul_eq_mul_unop] using
           (T.map_smul_coeff (MulOpposite.op x) (e.symm k)).symm
     _ = ((multiplierStarAlgEquiv Aᵐᵒᵖ A T).fst k : AdjointableMap Aᵐᵒᵖ A A) := by
-        rw [coe_multiplierStarAlgEquiv_fst]
+        rw [coe_multiplierStarAlgEquiv_fst_apply]
 
 end MultiplierIso
 
@@ -476,12 +476,12 @@ theorem tendsto_multiplierStrictStarAlgEquiv_of_eventually_norm_le {ι : Type*} 
   refine ⟨fun k ↦ ?_, fun k ↦ ?_⟩
   · rw [isometry_subtypeVal.tendsto_nhds_iff]
     simpa only [Function.comp_def, toDoubleCentralizer_multiplierStrictStarAlgEquiv,
-      coe_multiplierStarAlgEquiv_fst, mul_def] using
+      coe_multiplierStarAlgEquiv_fst_apply, mul_def] using
       tendsto_comp_compactOperator_of_eventually_norm_le hC hf
         (mem_compactOperatorIdeal_toNonUnitalStarSubalgebra.mp k.property)
   · rw [isometry_subtypeVal.tendsto_nhds_iff]
     simpa only [Function.comp_def, toDoubleCentralizer_multiplierStrictStarAlgEquiv,
-      coe_multiplierStarAlgEquiv_snd, mul_def] using
+      coe_multiplierStarAlgEquiv_snd_apply, mul_def] using
       tendsto_compactOperator_comp_of_eventually_norm_le hC hf_adj
         (mem_compactOperatorIdeal_toNonUnitalStarSubalgebra.mp k.property)
 
