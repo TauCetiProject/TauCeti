@@ -84,4 +84,33 @@ theorem abs_birkhoffSum_sub_le_of_holder_of_geometric_tracking {f : X → X} {φ
       mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsum hA) (by norm_num)
     _ = _ := by rw [div_eq_mul_inv]; dsimp only [A, q]; ring
 
+/-- A Hölder observable has the Bowen property when every pair of `ε`-close orbit segments
+is tracked by a third orbit with geometric forward and backward errors. -/
+theorem hasBowenProperty_of_holder_of_geometric_tracking {f : X → X} {φ : X → ℝ}
+    {C θ : ℝ≥0} (hφ : HolderWith C θ φ) (hθ : 0 < (θ : ℝ))
+    {B r ε : ℝ} (hB : 0 ≤ B) (hr₀ : 0 ≤ r) (hr₁ : r < 1) (hε : 0 < ε)
+    (htrack : ∀ (n : ℕ) ⦃x y : X⦄, (∀ j < n, dist (f^[j] x) (f^[j] y) < ε) →
+      ∃ z, (∀ j < n, dist (f^[j] x) (f^[j] z) ≤ B * r ^ j) ∧
+        ∀ j < n, dist (f^[j] z) (f^[j] y) ≤ B * r ^ (n - 1 - j)) :
+    HasBowenProperty f φ := by
+  have hq : 0 < 1 - r ^ (θ : ℝ) := sub_pos.2 (Real.rpow_lt_one hr₀ hr₁ hθ)
+  refine ⟨ε, hε, 2 * C * B ^ (θ : ℝ) / (1 - r ^ (θ : ℝ)), by positivity, fun n x y hxy ↦ ?_⟩
+  obtain ⟨z, hx, hy⟩ := htrack n hxy
+  exact abs_birkhoffSum_sub_le_of_holder_of_geometric_tracking hφ hθ hB hr₀ hr₁ n hx hy
+
+/-- A Hölder observable has the Bowen property for a Lipschitz map with constant below one. -/
+theorem hasBowenProperty_of_holder_of_lipschitzWith {f : X → X} {φ : X → ℝ}
+    {C θ K : ℝ≥0} (hφ : HolderWith C θ φ) (hθ : 0 < (θ : ℝ))
+    (hf : LipschitzWith K f) (hK : K < 1) :
+    HasBowenProperty f φ := by
+  refine hasBowenProperty_of_holder_of_geometric_tracking hφ hθ zero_le_one K.coe_nonneg hK
+    one_pos fun n x y hxy ↦ ⟨y, fun j hj ↦ ?_, fun j _ ↦ ?_⟩
+  · have h₀ := hxy 0 (by omega)
+    simp only [iterate_zero, id_eq] at h₀
+    calc dist (f^[j] x) (f^[j] y) ≤ (K : ℝ) ^ j * dist x y := by
+          simpa using (hf.iterate j).dist_le_mul x y
+      _ ≤ 1 * (K : ℝ) ^ j := by rw [one_mul]; exact mul_le_of_le_one_right (by positivity) h₀.le
+  · rw [dist_self]
+    positivity
+
 end TauCeti
