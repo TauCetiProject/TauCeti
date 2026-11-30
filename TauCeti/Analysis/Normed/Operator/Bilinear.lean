@@ -61,7 +61,9 @@ For a continuous bilinear map `B : G × V → H`, the expression `B(A ∘ D, v)`
 Composing a bilinear map `f` with linear maps `g` and `h` gives a bilinear map of norm at most
 `‖f‖ ‖g‖ ‖h‖` (`ContinuousLinearMap.norm_bilinearComp_le`), and the bilinear map
 `(h, k) ↦ B h k • c` has norm at most `‖c‖ ‖B‖`
-(`ContinuousLinearMap.norm_smulRightL_flip_comp_le`).
+(`ContinuousLinearMap.norm_smulRightL_flip_comp_le`). Composing a bilinear map `B` with a linear
+map `A`, `(h, k) ↦ A (B h k)`, gives norm at most `‖A‖ ‖B‖`
+(`ContinuousLinearMap.norm_compL_comp_le`).
 
 Pulling back along continuous linear equivalences keeps a bilinear map `B₀ : V →L V' →L G`
 invertible as a map to the dual (`ContinuousLinearMap.IsInvertible.bilinearComp`), and
@@ -455,6 +457,14 @@ theorem norm_smulRightL_flip_comp_le (c : H) (B : E →L[𝕜] StrongDual 𝕜 E
   refine (le_opNorm _ c).trans (mul_le_of_le_one_left (norm_nonneg _) ?_)
   rw [opNorm_flip]
   exact norm_smulRightL_le
+
+/-- Composing a bilinear map with a linear map, `(h, k) ↦ A (B h k)`, multiplies the
+norms. -/
+theorem norm_compL_comp_le (A : F →L[𝕜] G) (B : E →L[𝕜] E' →L[𝕜] F) :
+    ‖(compL 𝕜 E' F G A).comp B‖ ≤ ‖A‖ * ‖B‖ :=
+  opNorm_le_bound _ (by positivity) fun v ↦ by
+    rw [comp_apply, compL_apply, mul_assoc]
+    exact (opNorm_comp_le _ _).trans (by gcongr; exact le_opNorm _ _)
 
 end Comp
 

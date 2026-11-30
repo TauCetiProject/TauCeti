@@ -213,14 +213,6 @@ theorem holderOnWith_bilinearComp {α Kf Kg Kh Mf Mg Mh : ℝ≥0} {f : X → E 
       push_cast
       ring
 
-/-- Composing a family of bilinear maps with a linear map, `(h, k) ↦ A (B h k)`, multiplies the
-norms. -/
-theorem norm_compL_comp_le (A : F →L[𝕜] G) (B : E →L[𝕜] E' →L[𝕜] F) :
-    ‖(compL 𝕜 E' F G A).comp B‖ ≤ ‖A‖ * ‖B‖ :=
-  opNorm_le_bound _ (by positivity) fun v ↦ by
-    rw [comp_apply, compL_apply, mul_assoc]
-    exact (opNorm_comp_le _ _).trans (by gcongr; exact le_opNorm _ _)
-
 /-- Composing a family of bilinear maps with a family of linear maps, `(h, k) ↦ f x (g x h k)`,
 preserves Hölder continuity on a set when both families are bounded there. The constant is
 `Kf Mg + Mf Kg`. Together with `ContinuousLinearMap.holderOnWith_bilinearComp`, this is how a
