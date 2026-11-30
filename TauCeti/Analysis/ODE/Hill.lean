@@ -495,7 +495,8 @@ theorem hillWII_neg (hQ : Continuous Q) (heven : ∀ x, Q (-x) = Q x) (lam : ℂ
     hillWII Q lam (-x) = -hillWII Q lam x := by
   have hs := ((isHillSolution_hillWII hQ lam).comp_neg_of_even heven).neg
   have h1 : deriv (fun t ↦ -hillWII Q lam (-t)) 0 = 1 := by
-    have hneg : (fun t ↦ -hillWII Q lam (-t)) = -(fun t ↦ hillWII Q lam (-t)) := rfl
+    have hneg : (fun t ↦ -hillWII Q lam (-t)) = -(fun t ↦ hillWII Q lam (-t)) :=
+      funext fun _ ↦ (Pi.neg_apply _ _).symm
     rw [hneg, deriv.neg, deriv_comp_neg, neg_zero, neg_neg, deriv_hillWII_zero hQ]
   exact neg_eq_iff_eq_neg.mp (congrFun (eq_hillWII hQ hs (by simp [hillWII_zero hQ]) h1) x)
 
@@ -590,7 +591,9 @@ private lemma eq_propagator_of_isHillSolution (hQ : Continuous Q) (lam : ℂ) {w
       HasDerivAt (fun s ↦ (w s, deriv w s)) (P t (w t, deriv w t)) t := by
     intro t _
     refine ((hw.hasDerivAt t).prodMk (hw.hasDerivAt_deriv t)).congr_deriv ?_
-    ext <;> simp [P, hillA_apply, hillB_apply, add_mul]; ring
+    ext
+    · simp [P, hillA_apply, hillB_apply]
+    · simp [P, hillA_apply, hillB_apply, add_mul]; ring
   have hI : IntervalIntegrable (fun t ↦ P t (w t, deriv w t)) volume 0 r :=
     (hPc.clm_apply (hw.continuous.prodMk hw.continuous_deriv)).intervalIntegrable 0 r
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd hI]
@@ -651,6 +654,16 @@ private lemma hasDerivAt_const_mul_sub_ofReal (μ : ℂ) (x t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ μ * ((x : ℂ) - s)) (-μ) t :=
   (((hasDerivAt_id t).ofReal_comp.const_sub (x : ℂ)).const_mul μ).congr_deriv (by simp)
 
+private lemma hasDerivAt_cos_const_mul_sub (μ : ℂ) (x t : ℝ) :
+    HasDerivAt (fun s : ℝ ↦ Complex.cos (μ * (x - s))) (μ * Complex.sin (μ * (x - t))) t := by
+  have hc := (Complex.hasDerivAt_cos (μ * (x - t))).comp t (hasDerivAt_const_mul_sub_ofReal μ x t)
+  exact hc.congr_deriv (by ring)
+
+private lemma hasDerivAt_sin_const_mul_sub (μ : ℂ) (x t : ℝ) :
+    HasDerivAt (fun s : ℝ ↦ Complex.sin (μ * (x - s))) (-μ * Complex.cos (μ * (x - t))) t := by
+  have hs := (Complex.hasDerivAt_sin (μ * (x - t))).comp t (hasDerivAt_const_mul_sub_ofReal μ x t)
+  exact hs.congr_deriv (by ring)
+
 private lemma continuous_potential_mul_of_isHillSolution {lam : ℂ} {w : ℝ → ℂ}
     (hw : IsHillSolution Q lam w) : Continuous (fun t ↦ (Q t : ℂ) * w t) := by
   have heq : (fun t ↦ (Q t : ℂ) * w t) = fun t ↦ -(iteratedDeriv 2 w t + lam * w t) := by
@@ -673,17 +686,12 @@ theorem IsHillSolution.eq_cos_add_sin_div_sub_integral {lam μ : ℂ}
   have hF : ∀ t ∈ uIcc 0 x,
       HasDerivAt F (-((Q t : ℂ) * w t * (Complex.sin (μ * (x - t)) / μ))) t := by
     intro t _
-    have harg := hasDerivAt_const_mul_sub_ofReal μ x t
     have hsin : HasDerivAt (fun s : ℝ ↦ Complex.sin (μ * (x - s)) / μ)
-        (-Complex.cos (μ * (x - t))) t := by
-      have hc := (Complex.hasDerivAt_sin (μ * (x - t))).comp t harg
-      exact (hc.div_const μ).congr_deriv
-        (by rw [mul_neg, neg_div, mul_div_cancel_right₀ _ hμ])
-    have hcos : HasDerivAt (fun s : ℝ ↦ Complex.cos (μ * (x - s)))
-        (μ * Complex.sin (μ * (x - t))) t := by
-      have hc := (Complex.hasDerivAt_cos (μ * (x - t))).comp t harg
-      exact hc.congr_deriv (by ring)
-    refine (((hw.hasDerivAt_deriv t).mul hsin).add ((hw.hasDerivAt t).mul hcos)).congr_deriv ?_
+        (-Complex.cos (μ * (x - t))) t :=
+      ((hasDerivAt_sin_const_mul_sub μ x t).div_const μ).congr_deriv
+        (by rw [neg_mul, neg_div, mul_div_cancel_left₀ _ hμ])
+    refine (((hw.hasDerivAt_deriv t).mul hsin).add
+      ((hw.hasDerivAt t).mul (hasDerivAt_cos_const_mul_sub μ x t))).congr_deriv ?_
     rw [← hsq]
     field_simp
     ring
@@ -709,17 +717,8 @@ theorem IsHillSolution.deriv_eq_neg_sin_add_cos_sub_integral {lam μ : ℂ}
   have hG : ∀ t ∈ uIcc 0 x,
       HasDerivAt G (-((Q t : ℂ) * w t * Complex.cos (μ * (x - t)))) t := by
     intro t _
-    have harg := hasDerivAt_const_mul_sub_ofReal μ x t
-    have hcos : HasDerivAt (fun s : ℝ ↦ Complex.cos (μ * (x - s)))
-        (μ * Complex.sin (μ * (x - t))) t := by
-      have hc := (Complex.hasDerivAt_cos (μ * (x - t))).comp t harg
-      exact hc.congr_deriv (by ring)
-    have hsin : HasDerivAt (fun s : ℝ ↦ Complex.sin (μ * (x - s)))
-        (-μ * Complex.cos (μ * (x - t))) t := by
-      have hs := (Complex.hasDerivAt_sin (μ * (x - t))).comp t harg
-      exact hs.congr_deriv (by ring)
-    refine (((hw.hasDerivAt_deriv t).mul hcos).sub
-      (((hw.hasDerivAt t).mul_const μ).mul hsin)).congr_deriv ?_
+    refine (((hw.hasDerivAt_deriv t).mul (hasDerivAt_cos_const_mul_sub μ x t)).sub
+      (((hw.hasDerivAt t).mul_const μ).mul (hasDerivAt_sin_const_mul_sub μ x t))).congr_deriv ?_
     rw [← hsq]
     ring
   have hI : IntervalIntegrable
@@ -748,10 +747,13 @@ private lemma norm_cos_mul_ofReal_le (μ : ℂ) {t : ℝ} (ht : 0 ≤ t) :
       Complex.norm_sin_le_exp_abs_im ((π : ℂ) / 2 - μ * t)
   rwa [abs_im_mul_ofReal μ ht] at hc
 
+private lemma cpow_one_half_sq (lam : ℂ) : (lam ^ (1 / 2 : ℂ)) ^ 2 = lam := by
+  rw [one_div, Complex.cpow_ofNat_inv_pow]
+
 private lemma one_le_norm_cpow_half {lam : ℂ} (hlam : 1 ≤ ‖lam‖) :
     1 ≤ ‖lam ^ (1 / 2 : ℂ)‖ := by
   have hsqn : ‖lam ^ (1 / 2 : ℂ)‖ ^ 2 = ‖lam‖ := by
-    rw [← norm_pow, one_div, Complex.cpow_ofNat_inv_pow]
+    rw [← norm_pow, cpow_one_half_sq]
   nlinarith [norm_nonneg (lam ^ (1 / 2 : ℂ))]
 
 private lemma norm_integral_sin_div_le {Q : ℝ → ℝ} {w : ℝ → ℂ} (hw : Continuous w)
@@ -799,8 +801,7 @@ private lemma exp_neg_mul_norm_le_integral {Q : ℝ → ℝ} {M s : ℝ} (hM : 0
   set μ : ℂ := lam ^ (1 / 2 : ℂ)
   have hμ_ge : 1 ≤ ‖μ‖ := one_le_norm_cpow_half hlam
   have hμ0 : μ ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le zero_lt_one hμ_ge)
-  have hvoc := hw.eq_cos_add_sin_div_sub_integral hμ0
-    (by dsimp only [μ]; rw [one_div, Complex.cpow_ofNat_inv_pow]) s
+  have hvoc := hw.eq_cos_add_sin_div_sub_integral hμ0 (cpow_one_half_sq lam) s
   have h1 : ‖w 0 * Complex.cos (μ * s)‖ ≤ ‖w 0‖ * Real.exp (s * |μ.im|) := by
     rw [norm_mul]; exact mul_le_mul_of_nonneg_left (norm_cos_mul_ofReal_le μ hs0) (norm_nonneg _)
   have h2 : ‖deriv w 0 * (Complex.sin (μ * s) / μ)‖ ≤
@@ -940,7 +941,7 @@ theorem hillWI_zero_potential (lam : ℂ) (x : ℝ) :
     refine hs.congr_deriv ?_
     calc -μ * (Complex.cos (μ * t) * μ)
         = -(μ ^ 2) * Complex.cos (μ * t) := by ring
-      _ = -lam * w t := by simp [μ, one_div, w]
+      _ = -lam * w t := by simp only [μ, cpow_one_half_sq, w]
   have hw : IsHillSolution 0 lam w := isHillSolution_of_hasDerivAt continuous_zero hd1 fun t ↦ by
     simpa [Pi.zero_apply] using hd2 t
   have h1 : deriv w 0 = 0 := by simpa using (hd1 0).deriv
@@ -959,9 +960,7 @@ theorem hillWII_zero_potential_zero (x : ℝ) : hillWII 0 0 x = x := by
 theorem hillWII_zero_potential {lam : ℂ} (hlam : lam ≠ 0) (x : ℝ) :
     hillWII 0 lam x = Complex.sin (lam ^ (1 / 2 : ℂ) * x) / lam ^ (1 / 2 : ℂ) := by
   set μ : ℂ := lam ^ (1 / 2 : ℂ)
-  have hμsq : μ ^ 2 = lam := by
-    dsimp only [μ]
-    rw [one_div, Complex.cpow_ofNat_inv_pow]
+  have hμsq : μ ^ 2 = lam := cpow_one_half_sq lam
   have hμ : μ ≠ 0 := by
     intro h
     apply hlam
