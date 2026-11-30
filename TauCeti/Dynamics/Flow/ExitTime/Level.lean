@@ -92,6 +92,19 @@ theorem exitTime_preimage_Icc_eq_top_iff (hanti : Antitone fun t ↦ g (ϕ t x))
   exact ⟨fun h t ht ↦ (h t ht).1,
     fun h t ht ↦ apply_mem_preimage_Icc hanti hx ⟨ht, le_rfl⟩ (h t ht)⟩
 
+/-- **No arrival at the lower level before the exit.** If the orbits through the level `g⁻¹(a)`
+strictly decrease below it, the orbit of a point is not on `g⁻¹(a)` at a time `s ≥ 0` before its
+exit time from the band `g⁻¹[a, b]`: it would be below `a`, outside the band, right after `s`. -/
+theorem apply_ne_of_ofReal_lt_exitTime (ha : ∀ y, g y = a → ∀ t, 0 < t → g (ϕ t y) < a)
+    {s : ℝ} (hs : 0 ≤ s) (hlt : ENNReal.ofReal s < ϕ.exitTime (g ⁻¹' Icc a b) x) :
+    g (ϕ s x) ≠ a := fun h ↦ by
+  obtain ⟨r, -, hsr, hr⟩ := ENNReal.lt_iff_exists_real_btwn.1 hlt
+  have hsr' : s < r := (ENNReal.ofReal_lt_ofReal_iff'.1 hsr).1
+  have hmem := apply_mem_of_lt_exitTime (hs.trans hsr'.le) hr
+  have := ha _ h (r - s) (sub_pos.2 hsr')
+  rw [← map_add, sub_add_cancel] at this
+  exact this.not_ge hmem.1
+
 section LowerLevel
 
 variable (hg : Continuous g) (hanti : ∀ y, Antitone fun t ↦ g (ϕ t y))
@@ -127,14 +140,8 @@ theorem exitTime_preimage_Icc_eq_ofReal_iff (hx : x ∈ g ⁻¹' Icc a b) {t : �
     rw [h, ENNReal.toReal_ofReal ht] at hy
     exact (exitTime_preimage_Icc_eq_zero_iff hg hanti ha
       (apply_mem_of_le_exitTime hP hx ht h.ge)).1 hy
-  · -- after the time `t` the orbit is below the level `a`, outside the band
-    by_contra! hlt
-    obtain ⟨s, -, hts, hs⟩ := ENNReal.lt_iff_exists_real_btwn.1 hlt
-    have hts' : t < s := ((ENNReal.ofReal_lt_ofReal_iff'.1 hts).1)
-    have hmem := apply_mem_of_lt_exitTime (ht.trans hts'.le) hs
-    have := ha _ h (s - t) (sub_pos.2 hts')
-    rw [← map_add, sub_add_cancel] at this
-    exact this.not_ge hmem.1
+  · by_contra! hlt
+    exact apply_ne_of_ofReal_lt_exitTime ha ht hlt h
 
 /-- **The exit is on the lower level.** At a finite exit time from the band `g⁻¹[a, b]`, the orbit
 of a point of the band lies on the lower level `g⁻¹(a)`. -/
@@ -167,17 +174,11 @@ strictly decrease, the orbit of a point of the band `g⁻¹[a, b]` lies in the o
 at every positive time before its exit time. -/
 theorem apply_mem_preimage_Ioo_of_lt_exitTime (hx : x ∈ g ⁻¹' Icc a b) {s : ℝ} (hs : 0 < s)
     (hlt : ENNReal.ofReal s < ϕ.exitTime (g ⁻¹' Icc a b) x) : ϕ s x ∈ g ⁻¹' Ioo a b := by
-  refine ⟨lt_of_le_of_ne (apply_mem_of_lt_exitTime hs.le hlt).1 fun h ↦ ?_, ?_⟩
-  · -- an orbit reaching the level `a` before its exit time would leave the band too early
-    obtain ⟨r, -, hsr, hr⟩ := ENNReal.lt_iff_exists_real_btwn.1 hlt
-    have hsr' : s < r := (ENNReal.ofReal_lt_ofReal_iff'.1 hsr).1
-    have hmem := apply_mem_of_lt_exitTime (hs.le.trans hsr'.le) hr
-    have := ha _ h.symm (r - s) (sub_pos.2 hsr')
-    rw [← map_add, sub_add_cancel] at this
-    exact this.not_ge hmem.1
-  · rcases hx.2.lt_or_eq with hxb | hxb
-    · exact ((hanti x hs.le).trans_eq (by simp only [map_zero_apply])).trans_lt hxb
-    · exact hb x hxb s hs
+  refine ⟨lt_of_le_of_ne (apply_mem_of_lt_exitTime hs.le hlt).1
+    (apply_ne_of_ofReal_lt_exitTime ha hs.le hlt).symm, ?_⟩
+  rcases hx.2.lt_or_eq with hxb | hxb
+  · exact ((hanti x hs.le).trans_eq (by simp only [map_zero_apply])).trans_lt hxb
+  · exact hb x hxb s hs
 
 include hg
 

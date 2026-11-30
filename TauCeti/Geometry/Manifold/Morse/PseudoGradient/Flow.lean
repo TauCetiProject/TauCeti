@@ -40,6 +40,9 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_of_mfderiv_eq_zero`: critical points are rest points.
 * `TauCeti.IsAdaptedPseudoGradient.mfderiv_flow_ne_zero`: so the orbit of a regular point consists
   of regular points.
+* `TauCeti.IsAdaptedPseudoGradient.strictAnti_flow_of_mfderiv_ne_zero` and
+  `TauCeti.IsAdaptedPseudoGradient.apply_flow_lt_of_isRegularValue`: `f` strictly decreases along
+  the orbit of a regular point, so an orbit through a regular level lies below it at positive times.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_eq_of_isMIntegralCurve`: every integral curve is an
   orbit, and `TauCeti.IsAdaptedPseudoGradient.eqOn_flow_of_isMIntegralCurveOn`: so is every
   integral curve on an open interval, on that interval;
@@ -200,6 +203,21 @@ theorem mfderiv_flow_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y �
   have := hX.flow_apply_of_mfderiv_eq_zero h (-t)
   rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply] at this
   rwa [this]
+
+/-- **`f` strictly decreases along the orbit of a regular point.** The orbit of a regular point
+of `f` consists of regular points, along which `f` strictly decreases. -/
+theorem strictAnti_flow_of_mfderiv_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
+    StrictAnti fun t ↦ f (hX.flow t y) :=
+  hX.strictAnti_comp (hX.isMIntegralCurve_flow y) (hX.mfderiv_flow_ne_zero hy)
+
+/-- The orbit of a point on a regular level `f⁻¹(c)` lies strictly below that level at every
+positive time. -/
+theorem apply_flow_lt_of_isRegularValue {c : ℝ} (hc : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f c) (y : M)
+    (hy : f y = c) (t : ℝ) (ht : 0 < t) : f (hX.flow t y) < c := by
+  have hreg : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0 := fun h ↦
+    isRegularPoint_iff_notMem_criticalPoints.1 (hc.isRegularPoint hy)
+      (mem_criticalPoints_iff_mfderiv_eq_zero.2 h)
+  simpa [Flow.map_zero_apply, hy] using hX.strictAnti_flow_of_mfderiv_ne_zero hreg ht
 
 /-- **Integral curves are orbits.** Every integral curve of an adapted pseudo-gradient on a compact
 boundaryless manifold is the orbit of its value at time `0`. -/

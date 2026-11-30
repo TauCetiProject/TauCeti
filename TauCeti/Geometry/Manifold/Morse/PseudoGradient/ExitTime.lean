@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.ExitTime.Level
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Flow
 
 /-!
@@ -21,14 +20,15 @@ their first exit through `W₀`: the flow `Flow.stopAtExit` stopped at the exit 
 `Flow.exitTime` from `W`. This file specializes the exit times from a band of a function decreasing
 along a flow (`TauCeti.Dynamics.Flow.ExitTime.Level`) to the flow of `X`.
 
-* Along the orbit of a regular point, `f` strictly decreases
-  (`TauCeti.IsAdaptedPseudoGradient.strictAnti_flow_of_mfderiv_ne_zero`), so the orbits through a
-  regular level strictly decrease below it
+* Along the orbit of a regular point, `f` strictly decreases, so the orbits through a regular
+  level strictly decrease below it
   (`TauCeti.IsAdaptedPseudoGradient.apply_flow_lt_of_isRegularValue`). These are the hypotheses
   of the band results for the flow of `X`.
 * **Exits are through `W₀`.** A point of `W` leaves it at once exactly when it lies on `W₀`
-  (`TauCeti.IsAdaptedPseudoGradient.exitTime_preimage_Icc_eq_zero_iff`), and at a finite exit time
-  the orbit of a point of `W` is on `W₀`
+  (`TauCeti.IsAdaptedPseudoGradient.exitTime_preimage_Icc_eq_zero_iff`). The exit time is the time
+  at which the orbit reaches `W₀`
+  (`TauCeti.IsAdaptedPseudoGradient.exitTime_preimage_Icc_eq_ofReal_iff`), so at a finite exit
+  time the orbit of a point of `W` is on `W₀`
   (`TauCeti.IsAdaptedPseudoGradient.apply_flow_exitTime_preimage_Icc`).
 * **The orbits that never exit.** A point of `W` never leaves it exactly when it lies on the
   stable manifold of a critical point `p` of `f` with `a < f p`
@@ -38,7 +38,8 @@ along a flow (`TauCeti.Dynamics.Flow.ExitTime.Level`) to the flow of `X`.
   (`TauCeti.IsAdaptedPseudoGradient.continuousOn_exitTime_preimage_Icc`), so the stopped flow is a
   continuous self-map of `W`, homotopic to the identity relative to `W₀`
   (`TauCeti.IsAdaptedPseudoGradient.homotopicRel_stopAtExitMap_preimage_Icc`), which carries every
-  point leaving `W` by time `t` to `W₀` (`Flow.mapsTo_stopAtExit_preimage_Icc`).
+  point leaving `W` by time `t` to `W₀`
+  (`TauCeti.IsAdaptedPseudoGradient.mapsTo_stopAtExit_preimage_Icc`).
 
 Here the band lies in a compact boundaryless manifold, on which the flow of `X` is defined for all
 times. The results of `TauCeti.Dynamics.Flow.ExitTime.Level` apply to any flow along which `f`
@@ -46,17 +47,17 @@ decreases.
 
 ## Main results
 
-* `TauCeti.IsAdaptedPseudoGradient.strictAnti_flow_of_mfderiv_ne_zero`: `f` strictly decreases
-  along the orbit of a regular point.
 * `TauCeti.IsAdaptedPseudoGradient.exitTime_preimage_Icc_eq_zero_iff`,
+  `TauCeti.IsAdaptedPseudoGradient.exitTime_preimage_Icc_eq_ofReal_iff`,
   `TauCeti.IsAdaptedPseudoGradient.apply_flow_exitTime_preimage_Icc`: exits are through the lower
-  level.
+  level, at the time of arrival there.
 * `TauCeti.IsAdaptedPseudoGradient.exitTime_preimage_Icc_eq_top_iff`: the points never leaving
   the band are those on the stable manifolds of the critical points in the band.
 * `TauCeti.IsAdaptedPseudoGradient.continuousOn_exitTime_preimage_Icc`: the exit time is
   continuous on the band.
-* `TauCeti.IsAdaptedPseudoGradient.homotopicRel_stopAtExitMap_preimage_Icc`: the stopped flow is
-  homotopic to the identity of the band relative to the lower level.
+* `TauCeti.IsAdaptedPseudoGradient.homotopicRel_stopAtExitMap_preimage_Icc`,
+  `TauCeti.IsAdaptedPseudoGradient.mapsTo_stopAtExit_preimage_Icc`: the stopped flow is homotopic
+  to the identity of the band relative to the lower level, and ends on it.
 
 ## References
 
@@ -83,28 +84,22 @@ namespace IsAdaptedPseudoGradient
 variable (hX : IsAdaptedPseudoGradient f X)
 include hX
 
-/-- **`f` strictly decreases along the orbit of a regular point.** The orbit of a regular point
-of `f` consists of regular points, along which `f` strictly decreases. -/
-theorem strictAnti_flow_of_mfderiv_ne_zero (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x ≠ 0) :
-    StrictAnti fun t ↦ f (hX.flow t x) :=
-  hX.strictAnti_comp (hX.isMIntegralCurve_flow x) (hX.mfderiv_flow_ne_zero hx)
-
-/-- The orbit of a point on a regular level `f⁻¹(c)` lies strictly below that level at every
-positive time. -/
-theorem apply_flow_lt_of_isRegularValue {c : ℝ} (hc : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f c)
-    (hx : f x = c) {t : ℝ} (ht : 0 < t) : f (hX.flow t x) < c := by
-  have hreg : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x ≠ 0 := fun h ↦
-    isRegularPoint_iff_notMem_criticalPoints.1 (hc.isRegularPoint hx)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.2 h)
-  simpa [Flow.map_zero_apply, hx] using hX.strictAnti_flow_of_mfderiv_ne_zero hreg ht
-
 /-- **Exits are through the lower level.** If `a` is a regular value of `f`, a point of the band
 `f⁻¹[a, b]` leaves the band at once under the flow of `X` exactly when it lies on the lower level
 `f⁻¹(a)`. -/
 theorem exitTime_preimage_Icc_eq_zero_iff (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f a)
     (hx : x ∈ f ⁻¹' Icc a b) : hX.flow.exitTime (f ⁻¹' Icc a b) x = 0 ↔ f x = a :=
   Flow.exitTime_preimage_Icc_eq_zero_iff hX.mdifferentiable.continuous hX.antitone_flow
-    (fun _ hy _ ht ↦ hX.apply_flow_lt_of_isRegularValue ha hy ht) hx
+    (hX.apply_flow_lt_of_isRegularValue ha) hx
+
+/-- **The exit time is the time of arrival at the lower level.** If `a` is a regular value of `f`,
+the exit time of a point of the band `f⁻¹[a, b]` from the band under the flow of `X` is `t ≥ 0`
+exactly when its orbit is on the lower level `f⁻¹(a)` at time `t`. -/
+theorem exitTime_preimage_Icc_eq_ofReal_iff (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f a)
+    (hx : x ∈ f ⁻¹' Icc a b) {t : ℝ} (ht : 0 ≤ t) :
+    hX.flow.exitTime (f ⁻¹' Icc a b) x = ENNReal.ofReal t ↔ f (hX.flow t x) = a :=
+  Flow.exitTime_preimage_Icc_eq_ofReal_iff hX.mdifferentiable.continuous hX.antitone_flow
+    (hX.apply_flow_lt_of_isRegularValue ha) hx ht
 
 /-- **The exit is on the lower level.** If `a` is a regular value of `f`, a point of the band
 `f⁻¹[a, b]` leaving the band under the flow of `X` does so on the lower level `f⁻¹(a)`. -/
@@ -112,7 +107,7 @@ theorem apply_flow_exitTime_preimage_Icc (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(
     (hx : x ∈ f ⁻¹' Icc a b) (h : hX.flow.exitTime (f ⁻¹' Icc a b) x ≠ ⊤) :
     f (hX.flow (hX.flow.exitTime (f ⁻¹' Icc a b) x).toReal x) = a :=
   Flow.apply_exitTime_preimage_Icc hX.mdifferentiable.continuous hX.antitone_flow
-    (fun _ hy _ ht ↦ hX.apply_flow_lt_of_isRegularValue ha hy ht) hx h
+    (hX.apply_flow_lt_of_isRegularValue ha) hx h
 
 /-- **The orbits that never leave the band.** If `a` is a regular value of `f`, a point of the
 band `f⁻¹[a, b]` never leaves the band under the flow of `X` exactly when it lies on the stable
@@ -130,9 +125,11 @@ theorem exitTime_preimage_Icc_eq_top_iff (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(
   obtain ⟨p, hp, hlim⟩ := hX.exists_tendsto_atTop x
   have hle : a ≤ f p :=
     ge_of_tendsto ((hf.tendsto p).comp hlim) ((eventually_ge_atTop 0).mono h)
+  -- a critical point is a rest point, so it does not lie on the regular level `f⁻¹(a)`
   refine ⟨p, hp, lt_of_le_of_ne hle fun hpa ↦ ?_, Flow.mem_stableSet.2 hlim⟩
-  exact isRegularPoint_iff_notMem_criticalPoints.1 (ha.isRegularPoint hpa.symm)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.2 hp)
+  have := hX.apply_flow_lt_of_isRegularValue ha p hpa.symm 1 one_pos
+  rw [hX.flow_apply_of_mfderiv_eq_zero hp] at this
+  exact this.ne' hpa
 
 /-- **Continuity of the exit time.** If `a` and `b` are regular values of `f`, the exit time from
 the band `f⁻¹[a, b]` under the flow of `X` is continuous on the band as a map to `[0, ∞]`. -/
@@ -140,8 +137,8 @@ theorem continuousOn_exitTime_preimage_Icc (ha : IsRegularValue 𝓘(ℝ, E) �
     (hb : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f b) :
     ContinuousOn (hX.flow.exitTime (f ⁻¹' Icc a b)) (f ⁻¹' Icc a b) :=
   Flow.continuousOn_exitTime_preimage_Icc hX.mdifferentiable.continuous hX.antitone_flow
-    (fun _ hy _ ht ↦ hX.apply_flow_lt_of_isRegularValue ha hy ht)
-    (fun _ hy _ ht ↦ hX.apply_flow_lt_of_isRegularValue hb hy ht)
+    (hX.apply_flow_lt_of_isRegularValue ha)
+    (hX.apply_flow_lt_of_isRegularValue hb)
 
 /-- **The stopped flow is a deformation of the band relative to its lower level.** If `a` and `b`
 are regular values of `f`, the flow of `X` stopped at the exit from the band `f⁻¹[a, b]` is
@@ -153,8 +150,17 @@ theorem homotopicRel_stopAtExitMap_preimage_Icc (ha : IsRegularValue 𝓘(ℝ, E
         (hX.continuousOn_exitTime_preimage_Icc ha hb) t)
       {x | f x = a} :=
   Flow.homotopicRel_stopAtExitMap_preimage_Icc hX.mdifferentiable.continuous hX.antitone_flow
-    (fun _ hy _ ht ↦ hX.apply_flow_lt_of_isRegularValue ha hy ht)
-    (fun _ hy _ ht ↦ hX.apply_flow_lt_of_isRegularValue hb hy ht) t
+    (hX.apply_flow_lt_of_isRegularValue ha)
+    (hX.apply_flow_lt_of_isRegularValue hb) t
+
+/-- **The stopped flow ends on the lower level.** If `a` is a regular value of `f`, at time `t` the
+flow of `X` stopped at the exit from the band `f⁻¹[a, b]` sends the points of the band leaving it
+by time `t` to the lower level `f⁻¹(a)`. -/
+theorem mapsTo_stopAtExit_preimage_Icc (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f a) (t : ℝ≥0) :
+    MapsTo (hX.flow.stopAtExit (f ⁻¹' Icc a b) t)
+      {x ∈ f ⁻¹' Icc a b | hX.flow.exitTime (f ⁻¹' Icc a b) x ≤ t} (f ⁻¹' {a}) :=
+  Flow.mapsTo_stopAtExit_preimage_Icc hX.mdifferentiable.continuous hX.antitone_flow
+    (hX.apply_flow_lt_of_isRegularValue ha) t
 
 end IsAdaptedPseudoGradient
 
