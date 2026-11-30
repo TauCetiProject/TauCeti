@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Unitary
-public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
+public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Data.Finset.Basic
 
 /-!
 # Quadratic Casimir lower bound for `K`-highest vectors in discrete series
@@ -33,28 +32,18 @@ and `x ≠ 0` is a `K`-highest vector of shifted weight `Λ + ν` satisfying
 `0 ≤ ∑ a, ((Fintype.card n : ℤ) ^ 2 + ν a * (ν a + l a))`
 (`TauCeti.IsKHighest.sum_card_sq_add_mul_nonneg`).
 
-For any parameter `(s, l)` with `l` injective and `Even (l a + Fintype.card n - 1)` (in particular
-any `TauCeti.DiscreteSeries.HasGap gap s l`), the integer lowest `K`-type
-`TauCeti.lowestKType s l a = paramAddRho l a - twoRhoOn l (fun i j ↦ s i = s j) a`
-satisfies the exact doubled identity (`TauCeti.two_mul_lowestKType`,
-`TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType`), yielding the specialized quadratic Casimir
-lower bound `TauCeti.DiscreteSeries.HasGap.sum_card_sq_add_mul_nonneg`.
+For any `TauCeti.DiscreteSeries.HasGap gap s l` parameter `(s, l)`, specializing `Λ` to
+`TauCeti.lowestKType s l` via `TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType` yields
+`TauCeti.DiscreteSeries.HasGap.sum_card_sq_add_mul_nonneg`.
 
 ## Main definitions
 
-* `TauCeti.paramAddRho`: the integer shift `(l a + twoRhoOn l (fun _ _ ↦ True) a) / 2`.
-* `TauCeti.lowestKType`: the integer lowest `K`-type `paramAddRho l - 2ρ_c`.
 * `TauCeti.IsSignatureAdjointWithCasimirLowerBoundAt`: global signed adjointness on `H` for
   noncompact lowering pairs `ε a ≠ ε b ∧ l b < l a` together with the full-Casimir lower bound at
   `x : H`.
 
 ## Main results
 
-* `TauCeti.paramAddRho_def`, `TauCeti.lowestKType_def`: unfolding lemmas for `paramAddRho` and
-  `lowestKType`.
-* `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestKType`,
-  `TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType`: exact doubled identities for `paramAddRho`
-  and `lowestKType` under injectivity and parity (`HasGap`).
 * `TauCeti.IsKHighest.sum_card_sq_add_mul_nonneg`: quadratic Casimir lower bound for a nonzero
   `K`-highest vector of shifted weight `Λ + ν` satisfying
   `IsSignatureAdjointWithCasimirLowerBoundAt ρ ε l x`.
@@ -63,12 +52,10 @@ lower bound `TauCeti.DiscreteSeries.HasGap.sum_card_sq_add_mul_nonneg`.
 
 ## Provenance
 
-Adapted from `New.paramAddRho`, `New.HCParam.lowestKType`, `New.two_mul_paramAddRho`,
-`New.two_mul_lowestKType` (`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`), and
-`New.IsUnitaryCasimirGe`, `New.HCParam.IsKHighest.sum_card_sq_add_mul_nonneg`
+Adapted from `New.IsUnitaryCasimirGe` and `New.HCParam.IsKHighest.sum_card_sq_add_mul_nonneg`
 (`src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean`) of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over
-TauCeti's `Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H`, `TauCeti.IsKHighest`, and
+TauCeti's `Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H`, `TauCeti.IsKHighest`, `TauCeti.lowestKType`, and
 `TauCeti.DiscreteSeries.HasGap`, with signed adjointness on all of `H` restricted to the noncompact
 lowering pairs `ε a ≠ ε b ∧ l b < l a` and the full-Casimir lower bound imposed at `x`.
 -/
@@ -82,67 +69,8 @@ open scoped InnerProductSpace
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable {n : Type*} [Fintype n]
-
-/-- The integer shift `(l a + 2ρ a) / 2`, where `2ρ = twoRhoOn l (fun _ _ ↦ True)` is the sum of
-all positive roots for the ordering `l`. When `l` is injective and `l a ≡ card n - 1 [MOD 2]`,
-the division by `2` is exact (`TauCeti.two_mul_paramAddRho`). -/
-def paramAddRho (l : n → ℤ) (a : n) : ℤ :=
-  (l a + twoRhoOn l (fun _ _ ↦ True) a) / 2
-
-/-- Unfolding lemma for `paramAddRho`. -/
-theorem paramAddRho_def (l : n → ℤ) (a : n) :
-    paramAddRho l a = (l a + twoRhoOn l (fun _ _ ↦ True) a) / 2 :=
-  (rfl)
-
-/-- The integer **lowest `K`-type** `Λ = paramAddRho l - 2ρ_c` attached to a signature `s : n → α`
-and ordering `l : n → ℤ`, where `2ρ_c = twoRhoOn l (fun i j ↦ s i = s j)` is the sum of the
-compact roots positive for `l`. -/
-def lowestKType {α : Type*} [DecidableEq α] (s : n → α) (l : n → ℤ) (a : n) : ℤ :=
-  paramAddRho l a - twoRhoOn l (fun i j ↦ s i = s j) a
-
-/-- Unfolding lemma for `lowestKType`. -/
-theorem lowestKType_def {α : Type*} [DecidableEq α] (s : n → α) (l : n → ℤ) (a : n) :
-    lowestKType s l a = paramAddRho l a - twoRhoOn l (fun i j ↦ s i = s j) a :=
-  (rfl)
-
-/-- When `l : n → ℤ` is injective and `Even (l a + Fintype.card n - 1)`, the division by `2` in
-`paramAddRho l a` is exact: `2 * paramAddRho l a = l a + twoRhoOn l (fun _ _ ↦ True) a`. -/
-theorem two_mul_paramAddRho {l : n → ℤ} (hl : Function.Injective l) (a : n)
-    (hpar : Even (l a + Fintype.card n - 1)) :
-    2 * paramAddRho l a = l a + twoRhoOn l (fun _ _ ↦ True) a := by
-  classical
-  have hcard : #{b : n | l b < l a} + #{b : n | l a < l b} + 1 = Fintype.card n := by
-    have h := Finset.card_filter_lt_add_card_filter_gt_add_one
-      (Finset.mem_image_of_mem l (Finset.mem_univ a))
-    rwa [Finset.filter_image, Finset.filter_image, Finset.card_image_of_injective _ hl,
-      Finset.card_image_of_injective _ hl, Finset.card_image_of_injective _ hl,
-      Finset.card_univ] at h
-  have heven : Even (l a + twoRhoOn l (fun _ _ ↦ True) a) := by
-    obtain ⟨k, hk⟩ := hpar
-    refine ⟨k - #{b : n | l a < l b}, ?_⟩
-    simp only [twoRhoOn_def, true_and]
-    omega
-  rw [paramAddRho_def, Int.mul_ediv_cancel' heven.two_dvd]
-
-/-- Exact doubled identity for `lowestKType s l`: when `l` is injective and
-`Even (l a + Fintype.card n - 1)`,
-`2 * lowestKType s l a = l a + twoRhoOn l (fun _ _ ↦ True) a`
-`  - 2 * twoRhoOn l (fun i j ↦ s i = s j) a`. -/
-theorem two_mul_lowestKType {α : Type*} [DecidableEq α] (s : n → α) {l : n → ℤ}
-    (hl : Function.Injective l) (a : n) (hpar : Even (l a + Fintype.card n - 1)) :
-    2 * lowestKType s l a =
-      l a + twoRhoOn l (fun _ _ ↦ True) a - 2 * twoRhoOn l (fun i j ↦ s i = s j) a := by
-  rw [lowestKType_def, mul_sub, two_mul_paramAddRho hl a hpar]
-
-/-- Exact doubled identity for `lowestKType s l` on any `HasGap` parameter `(s, l)`. -/
-theorem DiscreteSeries.HasGap.two_mul_lowestKType {gap : ℕ} {s : n → ℤˣ} {l : n → ℤ}
-    (hg : DiscreteSeries.HasGap gap s l) (a : n) :
-    2 * lowestKType s l a =
-      l a + twoRhoOn l (fun _ _ ↦ True) a - 2 * twoRhoOn l (fun i j ↦ s i = s j) a :=
-  TauCeti.two_mul_lowestKType s hg.injective a (hg.parity a)
-
-variable [DecidableEq n] {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+variable {n : Type*} [Fintype n] [DecidableEq n]
+  {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 /-- Signed adjointness on all of `H` for noncompact lowering pairs `ε a ≠ ε b ∧ l b < l a`,
 together with the full-Casimir lower bound at the vector `x : H`, for a complex representation
@@ -174,9 +102,9 @@ private theorem IsKHighest.glRelationCasimir_top_apply {ρ : Matrix n n ℂ →�
     {ε : n → Bool} {l μ : n → ℤ} (hl : Function.Injective l) {x : H}
     (hx : IsKHighest ρ ε l (fun a ↦ (μ a : ℂ)) x) :
     glRelationCasimir ρ (fun _ _ ↦ True) x =
-      (RCLike.ofReal (∑ a : n,
-        ((twoRhoOn (-l) (fun a b ↦ ε a ≠ ε b) a * μ a +
-          μ a * (μ a + twoRhoOn l (fun a b ↦ ε a = ε b) a) : ℤ) : ℝ)) : ℂ) • x +
+      ((∑ a : n,
+        (twoRhoOn (-l) (fun a b ↦ ε a ≠ ε b) a * μ a +
+          μ a * (μ a + twoRhoOn l (fun a b ↦ ε a = ε b) a)) : ℤ) : ℂ) • x +
         (glRelationCasimir ρ (fun a b ↦ ε a ≠ ε b ∧ l b < l a) x +
           glRelationCasimir ρ (fun a b ↦ ε a ≠ ε b ∧ l b < l a) x) := by
   let rem : Module.End ℂ H := glRelationCasimir ρ (fun a b ↦ ε a ≠ ε b ∧ l b < l a)
@@ -196,16 +124,9 @@ private theorem IsKHighest.glRelationCasimir_top_apply {ρ : Matrix n n ℂ →�
   congr 1
   simp only [← Int.cast_smul_eq_zsmul ℂ, smul_smul, ← Finset.sum_smul, ← add_smul,
     ← Finset.sum_add_distrib]
-  have hscal : (∑ a : n,
-      ((twoRhoOn (-l) (fun a b ↦ ε a ≠ ε b) a : ℂ) * (μ a : ℂ) +
-        (μ a : ℂ) * ((μ a : ℂ) + (twoRhoOn l (fun a b ↦ ε a = ε b) a : ℂ)))) =
-      (RCLike.ofReal (∑ a : n,
-        ((twoRhoOn (-l) (fun a b ↦ ε a ≠ ε b) a * μ a +
-          μ a * (μ a + twoRhoOn l (fun a b ↦ ε a = ε b) a) : ℤ) : ℝ)) : ℂ) := by
-    simp only [Complex.coe_algebraMap]
-    push_cast
-    ring
-  rw [hscal]
+  congr 1
+  push_cast
+  rfl
 
 /-- **Casimir lower bound for `K`-highest vectors.** Let `l : n → ℤ` be injective and let
 `Λ : n → ℤ` satisfy
@@ -225,20 +146,18 @@ theorem IsKHighest.sum_card_sq_add_mul_nonneg {ρ : Matrix n n ℂ →ₗ⁅ℂ�
     twoRhoOn (-l) (fun a b ↦ ε a ≠ ε b) a * μ a + μ a * (μ a + twoRhoOn l (fun a b ↦ ε a = ε b) a)
   let rem : Module.End ℂ H := glRelationCasimir ρ (fun a b ↦ ε a ≠ ε b ∧ l b < l a)
   have hcas_x : glRelationCasimir ρ (fun _ _ ↦ True) x =
-      (RCLike.ofReal (∑ a : n, (c a : ℝ)) : ℂ) • x + (rem x + rem x) :=
+      ((∑ a : n, c a : ℤ) : ℂ) • x + (rem x + rem x) :=
     hx.glRelationCasimir_top_apply (μ := μ) hl
-  have hrem_nonpos : RCLike.re ⟪x, rem x + rem x⟫_ℂ ≤ 0 := by
-    have h1 : RCLike.re ⟪x, rem x⟫_ℂ ≤ 0 :=
+  have hrem_nonpos : (⟪x, rem x⟫_ℂ).re ≤ 0 := by
+    simpa only [RCLike.re_to_complex] using
       re_inner_glRelationCasimir_nonpos hbound.isSignatureAdjointOn (fun _ _ h ↦ h.1) x
-    rw [inner_add_right, map_add]
-    linarith
   have hval_le :
       (∑ a : n, ((l a : ℝ) ^ 2 - (twoRhoOn l (fun _ _ ↦ True) a : ℝ) ^ 2) / 4) ≤
         ∑ a : n, (c a : ℝ) := by
     have hle := hbound.casimir_le
-    rw [hcas_x, inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K, Complex.add_re,
-      ← RCLike.ofReal_pow, ← RCLike.ofReal_mul] at hle
-    simp only [RCLike.re_to_complex.symm, RCLike.ofReal_re] at hle
+    rw [hcas_x] at hle
+    simp [inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K,
+      ← Complex.ofReal_pow] at hle
     exact le_of_mul_le_mul_right (by linarith) (pow_pos (norm_pos_iff.mpr hx_ne) 2)
   have hentry : ∀ a : n,
       4 * c a - (l a ^ 2 - twoRhoOn l (fun _ _ ↦ True) a ^ 2) ≤

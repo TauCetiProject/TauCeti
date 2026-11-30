@@ -206,22 +206,21 @@ theorem map_single_mem_glBlockFiltration {ρ : Matrix n n R →ₗ⁅R⁆ Module
       · rw [Submodule.mem_comap]
         have hcomm : ρ (single a b (1 : R)) (ρ (single c d (1 : R)) z) =
             ρ (single c d (1 : R)) (ρ (single a b (1 : R)) z) +
-              ρ ⁅single a b (1 : R), single c d (1 : R)⁆ z := by
-          have h := LinearMap.congr_fun
-            ((ρ.map_lie (single a b (1 : R)) (single c d (1 : R))).trans
-              (LieRing.of_associative_ring_bracket _ _)).symm z
-          simp only [LinearMap.sub_apply, mul_apply_eq_comp] at h
+              ((if b = c then ρ (single a d (1 : R)) z else 0) -
+                (if d = a then ρ (single c b (1 : R)) z else 0)) := by
+          have h := LinearMap.congr_fun (ρ.map_single_mul_sub_mul a b c d) z
+          simp only [LinearMap.sub_apply, mul_apply_eq_comp,
+            apply_ite (fun T : Module.End R M ↦ T z), LinearMap.zero_apply] at h
           exact sub_eq_iff_eq_add'.mp h
         rw [hcomm]
-        refine Submodule.add_mem _ (map_single_mem_glBlockFiltration_succ (ih hz) c d) ?_
-        rw [Matrix.lie_single_single, map_sub, LinearMap.sub_apply]
-        refine Submodule.sub_mem _ ?_ ?_
+        refine Submodule.add_mem _ (map_single_mem_glBlockFiltration_succ (ih hz) c d)
+          (Submodule.sub_mem _ ?_ ?_)
         · split_ifs
-          · simpa only [mul_one] using map_single_mem_glBlockFiltration_succ hz a d
-          · simp
+          · exact map_single_mem_glBlockFiltration_succ hz a d
+          · exact zero_mem _
         · split_ifs
-          · simpa only [mul_one] using map_single_mem_glBlockFiltration_succ hz c b
-          · simp
+          · exact map_single_mem_glBlockFiltration_succ hz c b
+          · exact zero_mem _
     exact Submodule.mem_comap.mp (hle hy)
 
 end TauCeti

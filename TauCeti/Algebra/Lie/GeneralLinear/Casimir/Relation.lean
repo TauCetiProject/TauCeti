@@ -143,8 +143,9 @@ theorem commute_map_single_glBlockCasimir (ρ : Matrix n n R →ₗ⁅R⁆ Modul
       simp [(Finset.mem_filter.mp ha).2, eq_comm]
     · refine Finset.sum_congr rfl fun a ha ↦ Finset.sum_congr ?_ fun _ _ ↦ rfl
       ext b
-      have _ : ε a ≠ ε i := (Finset.mem_filter.mp ha).2
-      cases h1 : ε i <;> cases h2 : ε a <;> cases h3 : ε b <;> simp_all
+      have hε : ε a ≠ ε i := (Finset.mem_filter.mp ha).2
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      cases h1 : ε i <;> cases h2 : ε a <;> simp [h1, h2] at hε ⊢
   rw [hsplit]
   refine Commute.add_right ?_ ?_
   · exact ρ.commute_map_single_sum_mul_single _ (by simp) (by simp [hij])
@@ -153,8 +154,7 @@ theorem commute_map_single_glBlockCasimir (ρ : Matrix n n R →ₗ⁅R⁆ Modul
     have hb' : ε b ≠ ε i := (Finset.mem_filter.mp hb).2
     have hdisj : ∀ u v : n, ε u ≠ ε i → ε v ≠ ε i →
         Commute (ρ (single i j 1)) (ρ (single u v 1)) := fun u v hu hv ↦ by
-      rw [Commute, SemiconjBy, ← sub_eq_zero, ← LieRing.of_associative_ring_bracket, ← ρ.map_lie,
-        Matrix.lie_single_single]
+      rw [Commute, SemiconjBy, ← sub_eq_zero, ρ.map_single_mul_sub_mul]
       have h1 : j ≠ u := fun h ↦ hu (h ▸ hij.symm)
       have h2 : v ≠ i := fun h ↦ hv (h ▸ rfl)
       simp [h1, h2]
@@ -280,8 +280,7 @@ private theorem glRelationCasimir_lower_sub_upper
   have hcomm : ∀ a b : n,
       ρ (single a b 1) * ρ (single b a 1) - ρ (single b a 1) * ρ (single a b 1) =
         ρ (single a a 1) - ρ (single b b 1) := fun a b ↦ by
-    rw [← LieRing.of_associative_ring_bracket, ← ρ.map_lie, Matrix.lie_single_single_eq_sub,
-      map_sub]
+    simpa only [↓reduceIte] using ρ.map_single_mul_sub_mul a b b a
   have hswap : ∀ f : n → n → Module.End R M,
       ∑ a : n, ∑ b ∈ Finset.univ.filter (fun b ↦ r a b ∧ l b < l a), f b a =
         ∑ a : n, ∑ b ∈ Finset.univ.filter (fun b ↦ r a b ∧ l a < l b), f a b := fun f ↦ by
@@ -337,8 +336,9 @@ theorem IsKHighest.glBlockCasimir_apply {ρ : Matrix n n R →ₗ⁅R⁆ Module.
     hraise, smul_zero, add_zero, hx.map_single_self_apply, Finset.filter_true]
   rw [← Finset.sum_add_distrib, Finset.sum_smul]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [map_smul, hx.map_single_self_apply, smul_smul, ← Int.cast_smul_eq_zsmul R, smul_smul,
-    ← add_smul, mul_add, mul_comm (ν a) (twoRhoOn _ _ a : R)]
+  simp only [← Int.cast_smul_eq_zsmul R, map_smul, hx.map_single_self_apply, smul_smul, ← add_smul]
+  congr 1
+  ring
 
 end KHighestCasimir
 

@@ -106,6 +106,19 @@ theorem glCasimir_def :
     glCasimir K n = ∑ i, ∑ j, ι K (Matrix.single i j 1) * ι K (Matrix.single j i 1) :=
   (rfl)
 
+/-- In any associative `K`-algebra `A`, the commutator of the images of two matrix units under a
+Lie homomorphism `Matrix n n K →ₗ⁅K⁆ A` is `(if b = c then f (E a d) else 0) -
+(if d = a then f (E c b) else 0)`. -/
+theorem _root_.LieHom.map_single_mul_sub_mul {K : Type*} [CommRing K] {n : Type*}
+    [Fintype n] [DecidableEq n] {A : Type*} [Ring A] [Algebra K A] (f : Matrix n n K →ₗ⁅K⁆ A)
+    (a b c d : n) :
+    f (Matrix.single a b 1) * f (Matrix.single c d 1) -
+        f (Matrix.single c d 1) * f (Matrix.single a b 1) =
+      (if b = c then f (Matrix.single a d 1) else 0) -
+        (if d = a then f (Matrix.single c b 1) else 0) := by
+  rw [← LieRing.of_associative_ring_bracket, ← f.map_lie, Matrix.lie_single_single, map_sub]
+  simp only [apply_ite f, map_zero, mul_one]
+
 /-- In any associative `K`-algebra `A`, the image `f (Eᵢⱼ)` of a matrix unit with `i, j ∈ S`
 commutes with the block Casimir sum `∑ a ∈ S, ∑ b ∈ S, f (Eₐb) * f (E_ba)`. -/
 theorem _root_.LieHom.commute_map_single_sum_mul_single {K : Type*} [CommRing K] {n : Type*}
@@ -116,17 +129,17 @@ theorem _root_.LieHom.commute_map_single_sum_mul_single {K : Type*} [CommRing K]
   rw [Commute, SemiconjBy, ← sub_eq_zero, Finset.mul_sum, Finset.sum_mul,
     ← Finset.sum_sub_distrib]
   simp_rw [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
-  have hleibniz : ∀ X Y : Matrix n n K,
-      f (Matrix.single i j (1 : K)) * (f X * f Y) -
-          f X * f Y * f (Matrix.single i j (1 : K)) =
-        f ⁅Matrix.single i j (1 : K), X⁆ * f Y +
-          f X * f ⁅Matrix.single i j (1 : K), Y⁆ := fun X Y ↦ by
-    rw [f.map_lie, f.map_lie, LieRing.of_associative_ring_bracket,
-      LieRing.of_associative_ring_bracket]
+  have hleibniz (a b : n) :
+      f (Matrix.single i j 1) * (f (Matrix.single a b 1) * f (Matrix.single b a 1)) -
+        f (Matrix.single a b 1) * f (Matrix.single b a 1) * f (Matrix.single i j 1) =
+      (f (Matrix.single i j 1) * f (Matrix.single a b 1) -
+          f (Matrix.single a b 1) * f (Matrix.single i j 1)) * f (Matrix.single b a 1) +
+        f (Matrix.single a b 1) * (f (Matrix.single i j 1) * f (Matrix.single b a 1) -
+          f (Matrix.single b a 1) * f (Matrix.single i j 1)) := by
     noncomm_ring
-  simp_rw [hleibniz, Matrix.lie_single_single]
-  simp only [map_sub, apply_ite f, map_zero, mul_one, sub_mul, zero_mul, mul_sub, mul_zero,
-    ite_mul, mul_ite, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+  simp_rw [hleibniz, f.map_single_mul_sub_mul]
+  simp only [sub_mul, mul_sub, ite_mul, mul_ite, zero_mul, mul_zero,
+    Finset.sum_add_distrib, Finset.sum_sub_distrib]
   simp [hi, hj, eq_comm]
 
 private theorem ι_single_mul_glCasimir (a b : n) :
