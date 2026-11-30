@@ -18,7 +18,7 @@ smooth topology of the trivial representation is the norm topology.
 
 ## Main definitions
 
-* `ContRepresentation.LieSmoothSpace.trivialEquiv`: for the trivial representation, the inclusion
+* `ContRepresentation.LieSmoothSpace.trivialCLE`: for the trivial representation, the inclusion
   `LieSmoothSpace I (trivial 𝕜 G V) X ≃L[𝕜] V`.
 
 ## References
@@ -43,7 +43,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   [T2Space G] [BoundarylessManifold I G]
-  {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {𝕜 : Type*} [NormedField 𝕜]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
   {ι : Type*} [Fintype ι]
 
@@ -53,7 +53,7 @@ variable (𝕜 V) in
 /-- **The smooth topology of the trivial representation is the norm topology.** For the trivial
 representation every vector is smooth and every word seminorm is the norm, so the inclusion of
 `LieSmoothSpace I (trivial 𝕜 G V) X` into `V` is an isomorphism of topological vector spaces. -/
-def trivialEquiv (X : ι → LeftInvariantDerivation I G) :
+def trivialCLE (X : ι → LeftInvariantDerivation I G) :
     LieSmoothSpace I (trivial 𝕜 G V) X ≃L[𝕜] V where
   toLinearEquiv := (linearEquiv I (trivial 𝕜 G V) X).trans
     (LinearEquiv.ofTop _ (lieSmoothVectors_trivial I))
@@ -67,17 +67,17 @@ def trivialEquiv (X : ι → LeftInvariantDerivation I G) :
 
 variable (X : ι → LeftInvariantDerivation I G)
 
-/-- `trivialEquiv` is the inclusion of the smooth vectors. -/
+/-- `trivialCLE` is the inclusion of the smooth vectors. -/
 @[simp]
-theorem trivialEquiv_apply (v : LieSmoothSpace I (trivial 𝕜 G V) X) :
-    trivialEquiv 𝕜 V X v = v.toSmooth := by
-  simp [trivialEquiv, linearEquiv_apply]
+theorem trivialCLE_apply (v : LieSmoothSpace I (trivial 𝕜 G V) X) :
+    trivialCLE 𝕜 V X v = v.toSmooth := by
+  simp [trivialCLE, linearEquiv_apply]
 
-/-- The inverse of `trivialEquiv` sees every vector as a smooth vector. -/
+/-- The inverse of `trivialCLE` sees every vector as a smooth vector. -/
 @[simp]
-theorem toSmooth_trivialEquiv_symm_apply (v : V) :
-    ((trivialEquiv 𝕜 V X).symm v).toSmooth = v := by
-  simpa only [trivialEquiv_apply] using (trivialEquiv 𝕜 V X).apply_symm_apply v
+theorem toSmooth_trivialCLE_symm_apply (v : V) :
+    ((trivialCLE 𝕜 V X).symm v).toSmooth = v := by
+  simpa only [trivialCLE_apply] using (trivialCLE 𝕜 V X).apply_symm_apply v
 
 end LieSmoothSpace
 
