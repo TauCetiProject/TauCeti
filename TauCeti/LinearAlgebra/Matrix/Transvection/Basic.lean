@@ -18,8 +18,9 @@ nonsingular matrices over a domain vanishes if it vanishes on nonsingular diagon
 transvections. The proof clears denominators to apply Mathlib's diagonal-transvection induction
 over the fraction field.
 
-The file also records the action `Matrix.toLin'_transvection_single` of a transvection on the
-standard basis vectors, and
+The file also records the `(i, j)` entry identity `Matrix.one_add_single_apply_same` for
+`1 + Matrix.single i j c` (`i ≠ j`), the action `Matrix.toLin'_transvection_single` of a
+transvection on the standard basis vectors, and
 `TauCeti.exists_map_diagonal_mul_transvection_mul_diagonal_eq_smul_transvection`, which
 writes a scalar multiple of a transvection over a field `K` with entry `x / t` as the image of a
 transvection over `A` with entry `x` between two diagonal matrices with nonzero entries.
@@ -40,6 +41,13 @@ theorem toLin'_transvection_single {n A : Type*} [Fintype n] [DecidableEq n] [Co
   by_cases h : a = j <;>
     simp [transvection, Matrix.single_apply, Matrix.one_apply, h, Pi.single_apply]
   all_goals grind
+
+
+/-- The `(i, j)` entry of `1 + Matrix.single i j c` (`i ≠ j`) is `c`. -/
+theorem one_add_single_apply_same {n : Type*} [DecidableEq n] {A : Type*}
+    [Semiring A] {i j : n} (hij : i ≠ j) (c : A) :
+    (1 + Matrix.single i j c : Matrix n n A) i j = c := by
+  rw [Matrix.add_apply, Matrix.one_apply_ne hij, Matrix.single_apply_same, zero_add]
 
 end Matrix
 
