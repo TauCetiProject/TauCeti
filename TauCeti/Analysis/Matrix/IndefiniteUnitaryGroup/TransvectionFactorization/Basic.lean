@@ -18,6 +18,7 @@ import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Data.Fintype.Sort
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.LDU
 
 /-!
@@ -89,12 +90,6 @@ section BlockLDU
 
 variable {n α : Type*} [Fintype n] [DecidableEq n]
 
-omit [Fintype n] in
-/-- A real diagonal matrix cast to `ℂ` is Hermitian. -/
-private theorem isHermitian_diagonal_ofReal (d : n → ℝ) :
-    (diagonal fun i ↦ (d i : ℂ)).IsHermitian :=
-  Matrix.isHermitian_diagonal_of_self_adjoint _ (funext fun _ ↦ Complex.conj_ofReal _)
-
 omit [DecidableEq n] in
 /-- A product of nonzero real numbers cast to `ℂ` over any subtype is nonzero. -/
 private theorem prod_ofReal_ne_zero {d : n → ℝ} (hd : ∀ i : n, d i ≠ 0) (P : n → Prop)
@@ -115,8 +110,9 @@ private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {
   have hG_eq : (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
       J.unitaryTransvection (starRingEnd ℂ) v (-t) =
       J - ((2 * t.re : ℝ) : ℂ) • (J * vecMulVec v (star v) * J) := by
-    have h := Matrix.conjTranspose_unitaryTransvection_mul_mul (v := v)
-      (isHermitian_diagonal_ofReal d) (-t)
+    have hJ : J.IsHermitian := by
+      simpa only [J, Complex.coe_algebraMap] using Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d
+    have h := Matrix.conjTranspose_unitaryTransvection_mul_mul (v := v) hJ (-t)
     have hcoeff : -t + star (-t) = -((2 * t.re : ℝ) : ℂ) := by
       rw [star_neg, ← neg_add, ← starRingEnd_apply, Complex.add_conj]
     rwa [hv, mul_zero, add_zero, hcoeff, neg_smul, ← sub_eq_add_neg] at h
@@ -161,7 +157,8 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
       (Complex.ofReal_ne_zero.mpr (hp_le k).ne'))
   obtain ⟨D, U, hD, hD₁, -, -, hU, hLDU⟩ :=
     Matrix.IsHermitian.exists_blockLDU (G := G)
-      (Matrix.isHermitian_conjTranspose_mul_mul _ (isHermitian_diagonal_ofReal d)) hminors
+      (Matrix.isHermitian_conjTranspose_mul_mul _
+        (Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d)) hminors
   refine ⟨U, D, hU, hD, hD₁, hLDU, fun k ↦ ?_⟩
   -- Compare closed and strict initial-segment minors of `G = Uᴴ * D * U` to read off `D k k`.
   have hdet_le := Matrix.det_toSquareBlockProp_blockLDU (D := D) hU.conjTranspose hU
