@@ -54,15 +54,11 @@ theorem invariants_trivial_tprod_eq_range (ρ : Representation k G W) [Module.Pr
   · -- Push `x` into the free module retracting onto `V`, and pull the witness back.
     intro hx
     obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective k V›
-    have hcomm (g : G) (y : V ⊗[k] W) :
-        (ρ g).lTensor (V →₀ k) (s.rTensor W y) = s.rTensor W ((ρ g).lTensor V y) := by
-      rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.comp_apply,
-        LinearMap.rTensor_comp_lTensor]
-    obtain ⟨z, hz⟩ := (hfree (s.rTensor W x)).mp fun g ↦ by rw [hcomm, hx]
+    obtain ⟨z, hz⟩ := (hfree (s.rTensor W x)).mp fun g ↦ by
+      rw [LinearMap.lTensor_rTensor_comm, hx]
     refine ⟨(Finsupp.linearCombination k id).rTensor _ z, ?_⟩
-    rw [← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor,
-      LinearMap.comp_apply, hz, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hs,
-      LinearMap.rTensor_id, LinearMap.id_apply]
+    rw [LinearMap.lTensor_rTensor_comm, hz, ← LinearMap.rTensor_comp_apply, hs,
+      LinearMap.rTensor_id_apply]
   · rintro ⟨z, rfl⟩ g
     rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp]
     congr 2
