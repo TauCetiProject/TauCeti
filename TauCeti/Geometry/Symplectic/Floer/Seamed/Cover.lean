@@ -45,12 +45,13 @@ points of a fibre being the period class of the loop relating them
 (`TauCeti.Floer.ReferenceCylinderCover.vsub_mk`).
 
 **Reversal.** Reversing time turns `φ`-seamed paths into `φ⁻¹`-seamed paths
-(`TauCeti.SeamedPath.symmHomeomorph`), and maps the path component `C` of `γ₀` to the path
-component `C⁻` of the reversed path `γ₀⁻` (`TauCeti.Floer.seamedPathComponentSymm`), onto on
-fundamental groups (`TauCeti.Floer.surjective_map_seamedPathComponentSymm`). The torus swept out by
-a reversed loop is, through the homeomorphism `Y_φ ≃ₜ Y_{φ⁻¹}`, `[x, t] ↦ [x, 1 - t]`
-(`TauCeti.MappingTorus.symmHomeomorph`), the torus swept out by the loop with the opposite
-orientation (`TauCeti.Floer.seamedTorusClassHom_ofMul_map_seamedPathComponentSymm`). So for
+(`TauCeti.SeamedPath.symmHomeomorph`), and maps the path component `C` of `γ₀` homeomorphically
+onto the path component `C⁻` of the reversed path `γ₀⁻` (`TauCeti.Floer.seamedPathComponentSymm`),
+bijectively on fundamental groups (`TauCeti.Floer.map_seamedPathComponentSymm_bijective`). The
+torus swept out by a reversed loop is, through the homeomorphism `Y_φ ≃ₜ Y_{φ⁻¹}`,
+`[x, t] ↦ [x, 1 - t]` (`TauCeti.MappingTorus.symmHomeomorph`), the torus swept out by the loop
+with the opposite orientation
+(`TauCeti.Floer.seamedTorusClassHom_ofMul_map_seamedPathComponentSymm`). So for
 transgressions `Iω'`, `Ic'` on `H₂(Y_{φ⁻¹}; ℤ)` that read through this homeomorphism as `Iω`, `Ic`,
 the period class of a reversed loop is the negative of the period class of the loop
 (`TauCeti.Floer.seamedPeriodHom_ofMul_map_seamedPathComponentSymm`), and the period groups of `C`
@@ -73,8 +74,8 @@ cylinder replaces the cap. Both are covers attached to the kernel of an onto hom
 * `TauCeti.Floer.ReferenceCylinderCover`, `TauCeti.Floer.referenceCylinderCoverProj`: the
   reference-cylinder cover and its projection to `C`.
 * `TauCeti.Floer.referenceCylinderCoverDeckEquiv`: the deck group of the cover is `Γ`.
-* `TauCeti.Floer.seamedPathComponentSymm`: reversal, from the path component of `γ₀` to that of
-  the reversed `φ⁻¹`-seamed path.
+* `TauCeti.Floer.seamedPathComponentSymm`: reversal, a homeomorphism from the path component of
+  `γ₀` to that of the reversed `φ⁻¹`-seamed path.
 
 ## Main results
 
@@ -88,10 +89,14 @@ cylinder replaces the cap. Both are covers attached to the kernel of an onto hom
   cover as the loop acts on the universal cover.
 * `TauCeti.Floer.ReferenceCylinderCover.vsub_mk`: the difference of two points of a fibre is the
   period class of the loop relating them.
-* `TauCeti.Floer.seamedPeriodHom_ofMul_map_seamedPathComponentSymm`: reversing a loop of seamed
-  paths negates its period class.
-* `TauCeti.Floer.seamedPeriodGroup_symmHomeomorph`: the period group does not change under
-  reversal.
+* `TauCeti.Floer.map_seamedPathComponentSymm_bijective`: reversal is bijective on fundamental
+  groups of the path components.
+* `TauCeti.Floer.seamedPeriodHom_ofMul_map_seamedPathComponentSymm`: for transgressions on
+  `H₂(Y_{φ⁻¹})` that read through `TauCeti.MappingTorus.symmHomeomorph` as `Iω`, `Ic`,
+  reversing a loop of seamed paths negates its period class.
+* `TauCeti.Floer.seamedPeriodGroup_symmHomeomorph`: for transgressions on `H₂(Y_{φ⁻¹})` that read
+  through `TauCeti.MappingTorus.symmHomeomorph` as `Iω`, `Ic`, the period group does not change
+  under reversal.
 
 ## References
 
@@ -416,57 +421,34 @@ end Covering
 section Symm
 
 /-- **Reversal on the path component of `γ₀`**: reversing time maps the path component of a
-`φ`-seamed path `γ₀` to the path component of the reversed `φ⁻¹`-seamed path
+`φ`-seamed path `γ₀` homeomorphically onto the path component of the reversed `φ⁻¹`-seamed path
 (`TauCeti.SeamedPath.symmHomeomorph`). -/
 def seamedPathComponentSymm :
-    C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)) :=
-  ((SeamedPath.symmHomeomorph φ : C(SeamedPath φ, SeamedPath φ.symm)).comp
-    (ContinuousMap.subtypeVal (pathComponent γ₀))).codRestrictPathComponent
-      (x₀ := pathComponentSelf γ₀) rfl
+    pathComponent γ₀ ≃ₜ pathComponent (SeamedPath.symmHomeomorph φ γ₀) :=
+  (SeamedPath.symmHomeomorph φ).pathComponent rfl
 
 /-- Reversal on the path component of `γ₀` reverses each seamed path. -/
 @[simp]
 theorem coe_seamedPathComponentSymm_apply (γ : pathComponent γ₀) :
     (seamedPathComponentSymm γ₀ γ : SeamedPath φ.symm) = SeamedPath.symmHomeomorph φ γ :=
-  ContinuousMap.coe_codRestrictPathComponent_apply _ _ γ
+  Homeomorph.coe_pathComponent_apply _ _ γ
 
 /-- Reversal on the path component of `γ₀` sends `γ₀` to the reversed path. -/
 @[simp]
 theorem seamedPathComponentSymm_self :
     seamedPathComponentSymm γ₀ (pathComponentSelf γ₀) =
       pathComponentSelf (SeamedPath.symmHomeomorph φ γ₀) :=
-  Subtype.ext (coe_seamedPathComponentSymm_apply γ₀ _)
+  Homeomorph.pathComponent_apply_self _ _
 
-/-- Reversal on the path component of `γ₀`, followed by the inclusion, is the inclusion followed
-by reversal. -/
-private theorem subtypeVal_comp_seamedPathComponentSymm :
-    (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(pathComponent (SeamedPath.symmHomeomorph φ γ₀), SeamedPath φ.symm)).comp
-        (seamedPathComponentSymm γ₀) =
-      (SeamedPath.symmHomeomorph φ : C(SeamedPath φ, SeamedPath φ.symm)).comp
-        ⟨Subtype.val, continuous_subtypeVal⟩ :=
-  ContinuousMap.ext (coe_seamedPathComponentSymm_apply γ₀)
-
-/-- **Reversal is onto on fundamental groups of path components**: every loop of `φ⁻¹`-seamed
-paths at the reversed path `γ₀⁻` is, up to homotopy, the reversal of a loop of `φ`-seamed paths
-at `γ₀`. -/
-theorem surjective_map_seamedPathComponentSymm :
-    Function.Surjective (HomotopyGroup.map (N := Fin 1) (seamedPathComponentSymm γ₀)
-      (seamedPathComponentSymm_self γ₀)) := by
-  -- Reversal on the path component of `γ₀⁻` undoes reversal on the path component of `γ₀`.
-  let g : C(pathComponent (SeamedPath.symmHomeomorph φ γ₀), pathComponent γ₀) :=
-    (((SeamedPath.symmHomeomorph φ).symm : C(SeamedPath φ.symm, SeamedPath φ)).comp
-      (ContinuousMap.subtypeVal _)).codRestrictPathComponent
-        (x₀ := pathComponentSelf _) ((SeamedPath.symmHomeomorph φ).symm_apply_apply γ₀)
-  have hg : g (pathComponentSelf (SeamedPath.symmHomeomorph φ γ₀)) = pathComponentSelf γ₀ :=
-    ContinuousMap.codRestrictPathComponent_apply_self _ _
-  have hgf : (seamedPathComponentSymm γ₀).comp g = ContinuousMap.id _ :=
-    ContinuousMap.ext fun γ ↦ Subtype.ext <|
-      (coe_seamedPathComponentSymm_apply γ₀ (g γ)).trans <|
-      (congrArg _ (ContinuousMap.coe_codRestrictPathComponent_apply _ _ γ)).trans
-        ((SeamedPath.symmHomeomorph φ).apply_symm_apply γ)
-  exact fun b ↦ ⟨HomotopyGroup.map g hg b,
-    HomotopyGroup.map_map_of_comp_eq_id _ _ hg (seamedPathComponentSymm_self γ₀) hgf b⟩
+/-- **Reversal is bijective on fundamental groups of path components**: loops of `φ⁻¹`-seamed
+paths at the reversed path `γ₀⁻` correspond, up to homotopy, to loops of `φ`-seamed paths at
+`γ₀`. -/
+theorem map_seamedPathComponentSymm_bijective :
+    Function.Bijective (HomotopyGroup.map (N := Fin 1)
+      (seamedPathComponentSymm γ₀ :
+        C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)))
+      (seamedPathComponentSymm_self γ₀)) :=
+  (HomotopyGroup.homeomorphEquivOfEq _ (seamedPathComponentSymm_self γ₀)).bijective
 
 /-- **The torus class of a reversed loop of seamed paths**, in the path component of `γ₀`: the
 torus class of the reversal of a loop of `φ`-seamed paths at `γ₀` is the negative of the image of
@@ -474,8 +456,9 @@ its torus class under `Y_φ ≃ₜ Y_{φ⁻¹}` (`TauCeti.MappingTorus.symmHomeo
 theorem seamedTorusClassHom_ofMul_map_seamedPathComponentSymm
     (a : Additive (HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))) :
     seamedTorusClassHom (SeamedPath.symmHomeomorph φ γ₀) (Additive.ofMul
-        (HomotopyGroup.map (seamedPathComponentSymm γ₀) (seamedPathComponentSymm_self γ₀)
-          a.toMul)) =
+        (HomotopyGroup.map (seamedPathComponentSymm γ₀ :
+          C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)))
+          (seamedPathComponentSymm_self γ₀) a.toMul)) =
       -ContinuousMap.singularHomologyMap ℤ 2
         (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm))
         (seamedTorusClassHom γ₀ a) := by
@@ -483,13 +466,14 @@ theorem seamedTorusClassHom_ofMul_map_seamedPathComponentSymm
   -- reversal, also on homotopy classes.
   have hmap : HomotopyGroup.map (⟨Subtype.val, continuous_subtypeVal⟩ :
         C(pathComponent (SeamedPath.symmHomeomorph φ γ₀), SeamedPath φ.symm)) rfl
-      (HomotopyGroup.map (seamedPathComponentSymm γ₀) (seamedPathComponentSymm_self γ₀)
-        a.toMul) =
+      (HomotopyGroup.map (seamedPathComponentSymm γ₀ :
+        C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)))
+        (seamedPathComponentSymm_self γ₀) a.toMul) =
       HomotopyGroup.map (SeamedPath.symmHomeomorph φ : C(SeamedPath φ, SeamedPath φ.symm)) rfl
         (HomotopyGroup.map (⟨Subtype.val, continuous_subtypeVal⟩ :
           C(pathComponent γ₀, SeamedPath φ)) rfl a.toMul) := by
     rw [HomotopyGroup.map_comp_apply, HomotopyGroup.map_comp_apply]
-    exact HomotopyGroup.map_congr (subtypeVal_comp_seamedPathComponentSymm γ₀) _ _ _
+    exact HomotopyGroup.map_congr (ContinuousMap.ext (coe_seamedPathComponentSymm_apply γ₀)) _ _ _
   rw [seamedTorusClassHom_apply, seamedTorusClassHom_apply, toMul_ofMul, hmap]
   exact SeamedPath.torusClassHom_symm_ofMul_map_symmHomeomorph φ γ₀ _
 
@@ -510,8 +494,9 @@ theorem seamedPeriodHom_ofMul_map_seamedPathComponentSymm
       (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm)) A) = Ic A)
     (a : Additive (HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))) :
     seamedPeriodHom (SeamedPath.symmHomeomorph φ γ₀) Iω' Ic' (Additive.ofMul
-        (HomotopyGroup.map (seamedPathComponentSymm γ₀) (seamedPathComponentSymm_self γ₀)
-          a.toMul)) =
+        (HomotopyGroup.map (seamedPathComponentSymm γ₀ :
+          C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)))
+          (seamedPathComponentSymm_self γ₀) a.toMul)) =
       -seamedPeriodHom γ₀ Iω Ic a := by
   rw [seamedPeriodHom_eq_comp, AddMonoidHom.comp_apply,
     seamedTorusClassHom_ofMul_map_seamedPathComponentSymm]
@@ -519,12 +504,11 @@ theorem seamedPeriodHom_ofMul_map_seamedPathComponentSymm
   -- the homology of the singular chains rather than as the domain of the transgressions.
   exact (map_neg (Iω'.prod Ic') _).trans (congrArg Neg.neg (Prod.ext (hω _) (hc _)))
 
-/-- **Reversal preserves the period group.** Under the hypotheses of period-sign transport, the
-period group of the path component of the reversed path `γ₀⁻` with the transgressions `Iω'` and
-`Ic'` is the period group of the path component of `γ₀` with `Iω` and `Ic`: a period class and
-its negative lie in the same subgroup, and reversal is onto on fundamental groups. So the
-reference-cylinder covers of `γ₀` and of `γ₀⁻` have the same deck group `Γ`, and the period class
-of a reversed loop is the negative of the period class of the loop. -/
+/-- **Reversal preserves the period group.** Let `Iω'` and `Ic'` be transgressions on
+`H₂(Y_{φ⁻¹}; ℤ)` that read, through `Y_φ ≃ₜ Y_{φ⁻¹}` (`TauCeti.MappingTorus.symmHomeomorph`), as
+`Iω` and `Ic`. Then the period group of the path component of the reversed path `γ₀⁻` with `Iω'`
+and `Ic'` is the period group of the path component of `γ₀` with `Iω` and `Ic`, so the
+reference-cylinder covers of `γ₀` and of `γ₀⁻` have the same deck group `Γ`. -/
 theorem seamedPeriodGroup_symmHomeomorph
     (hω : ∀ A, Iω' (ContinuousMap.singularHomologyMap ℤ 2
       (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm)) A) = Iω A)
@@ -536,12 +520,13 @@ theorem seamedPeriodGroup_symmHomeomorph
   constructor
   · rintro ⟨b, rfl⟩
     induction b using Additive.rec with | ofMul b =>
-    obtain ⟨a, rfl⟩ := surjective_map_seamedPathComponentSymm γ₀ b
+    obtain ⟨a, rfl⟩ := (map_seamedPathComponentSymm_bijective γ₀).2 b
     refine ⟨-Additive.ofMul a, ?_⟩
     rw [map_neg]
     exact (seamedPeriodHom_ofMul_map_seamedPathComponentSymm γ₀ hω hc (Additive.ofMul a)).symm
   · rintro ⟨a, rfl⟩
-    refine ⟨-Additive.ofMul (HomotopyGroup.map (seamedPathComponentSymm γ₀)
+    refine ⟨-Additive.ofMul (HomotopyGroup.map (seamedPathComponentSymm γ₀ :
+      C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)))
       (seamedPathComponentSymm_self γ₀) a.toMul), ?_⟩
     rw [map_neg, seamedPeriodHom_ofMul_map_seamedPathComponentSymm γ₀ hω hc, neg_neg]
 
