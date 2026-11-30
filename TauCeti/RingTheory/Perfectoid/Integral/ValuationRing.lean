@@ -42,9 +42,10 @@ of `A♭`, so it is total. The unit multiples of sharps, and hence the totality 
   if divisibility in `A♭` is total, every element of `A` is associated to a sharp.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.preValuationRing_of_preValuationRing_preTilt`: if
   divisibility in `A♭` is total, so is divisibility in `A`.
-* `TauCeti.Perfectoid.IsIntegralPerfectoid.isDomain_of_valuationRing_preTilt`,
-  `TauCeti.Perfectoid.IsIntegralPerfectoid.valuationRing_of_valuationRing_preTilt`: if `A♭` is a
-  valuation ring, so is `A`.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.valuationRing_of_preValuationRing_preTilt`: if `A` is a
+  domain and divisibility in `A♭` is total, then `A` is a valuation ring.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.isDomain_of_valuationRing_preTilt`: if `A♭` is a
+  valuation ring, then `A` is a domain.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.valuationRing_iff_preTilt`: `A` is a valuation ring if
   and only if `A♭` is.
 * `PreTilt.valueGroupMap_surjective`, `PreTilt.valueGroupMap_bijective`: for an integral
@@ -128,6 +129,14 @@ theorem preValuationRing_of_preValuationRing_preTilt : PreValuationRing A :=
     rw [hb.dvd_iff_dvd_left, hb.dvd_iff_dvd_right, hd.dvd_iff_dvd_left, hd.dvd_iff_dvd_right]
     exact (ValuationRing.dvd_total b d).imp (map_dvd PreTilt.untilt) (map_dvd PreTilt.untilt)⟩
 
+variable (p) in
+include p in
+/-- **A domain whose tilt has total divisibility is a valuation ring** (Česnavičius–Scholze,
+*Purity for flat cohomology*, Proposition 2.1.9). If `A` is an integral perfectoid domain with `p`
+not a unit and divisibility in its tilt `A♭` is total, then `A` is a valuation ring. -/
+theorem valuationRing_of_preValuationRing_preTilt [IsDomain A] : ValuationRing A :=
+  { toPreValuationRing := preValuationRing_of_preValuationRing_preTilt p }
+
 end PreValuationRing
 
 section Domain
@@ -150,15 +159,6 @@ theorem isDomain_of_valuationRing_preTilt : IsDomain A := by
   · exact Or.inl (hb.eq_zero_iff.mpr PreTilt.untilt_zero)
   · exact Or.inr (hd.eq_zero_iff.mpr PreTilt.untilt_zero)
 
-variable (p) in
-include p in
-/-- **An integral perfectoid ring whose tilt is a valuation ring is a valuation ring**
-(Česnavičius–Scholze, *Purity for flat cohomology*, Proposition 2.1.9). If `A` is integral
-perfectoid with `p` not a unit, `A` is a domain and its tilt `A♭` is a valuation domain, then `A`
-is a valuation ring. -/
-theorem valuationRing_of_valuationRing_preTilt [IsDomain A] : ValuationRing A :=
-  { toPreValuationRing := preValuationRing_of_preValuationRing_preTilt p }
-
 end Domain
 
 variable (p A) in
@@ -170,7 +170,7 @@ theorem valuationRing_iff_preTilt :
       ∃ _ : IsDomain (PreTilt A p), ValuationRing (PreTilt A p) := by
   refine ⟨fun ⟨_, _⟩ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ ↦ ?_⟩
   have := isDomain_of_valuationRing_preTilt p (A := A)
-  exact ⟨this, valuationRing_of_valuationRing_preTilt p⟩
+  exact ⟨this, valuationRing_of_preValuationRing_preTilt p⟩
 
 end TauCeti.Perfectoid.IsIntegralPerfectoid
 
