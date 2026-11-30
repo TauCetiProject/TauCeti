@@ -425,15 +425,6 @@ private theorem exists_frame_eq_mfderiv_proj_apply {Y : Type*} [TopologicalSpace
     (Bundle.contMDiff_proj (n := 1) _).continuous_tangentMap le_rfl
   exact hπ.comp (hχ.comp (continuous_fst.prodMk (j.continuous.comp continuous_snd)))
 
-omit [FiniteDimensional ℝ E] in
-/-- Two points equal in the base carry the same differential of the projection. -/
-private theorem mfderiv_proj_apply_congr {z z' : CotangentBundle I M} (h : z = z')
-    (u : E × (E →L[ℝ] ℝ)) :
-    mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) z u =
-      mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) z' u := by
-  subst h
-  rfl
-
 variable [T2Space M] [SigmaCompactSpace M]
 
 /-- **Periodic vertical frames exist exactly along the loops whose projection pulls back a trivial
@@ -467,7 +458,8 @@ theorem exists_isSymplecticFrame_loop_map_eq_ker_mfderiv_proj_iff
   obtain ⟨ρ, hρ, hρχ⟩ := exists_frame_eq_mfderiv_proj_apply hχ.continuous hχL j hj
   refine ⟨ρ, hρ, fun v ↦ ?_⟩
   rw [hρχ, hρχ, ← hχper]
-  exact mfderiv_proj_apply_congr hγ₀₁ _
+  exact congrArg (fun z ↦ mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+    (TotalSpace.proj : CotangentBundle I M → M) z _) hγ₀₁
 
 end Converse
 
