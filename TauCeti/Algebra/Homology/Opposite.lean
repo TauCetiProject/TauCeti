@@ -59,7 +59,7 @@ variable {V : Type*} [Category* V] [Limits.HasZeroMorphisms V] {ι : Type*} {c :
 /-- The inverse of the identification of the cycles of `K.op` with the opposite of the opcycles of
 `K`, followed by the inclusion of the cycles of `K.op`, is the opposite of the projection onto the
 opcycles. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem cyclesOpIso_inv_op_iCycles (K : HomologicalComplex V c) (i : ι) [K.HasHomology i] :
     (K.cyclesOpIso i).inv ≫ K.op.iCycles i = (K.pOpcycles i).op :=
   -- `K.op.sc i` is `(K.sc i).op` by definition.
