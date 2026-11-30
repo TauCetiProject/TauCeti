@@ -98,21 +98,13 @@ theorem coe_unitaryRootVector_apply_apply (j k a b : ι) (z : ℂ) :
       (if j = a ∧ k = b then z else 0) - if k = a ∧ j = b then conj z else 0 := by
   simp [single]
 
-/-- The trace form `Re tr(X Yᴴ)` of `𝔲(n)` in matrix entries. -/
-private theorem reTraceForm_unitaryLieAlgebra_eq_sum (X Y : unitaryLieAlgebra ι) :
-    (unitaryLieAlgebra ι).reTraceForm X Y =
-      ∑ a, ∑ b, (conj ((X : Matrix ι ι ℂ) a b) * (Y : Matrix ι ι ℂ) a b).re := by
-  rw [LieSubalgebra.reTraceForm_apply, reTraceForm_eq_frobenius_real_inner,
-    frobenius_real_inner_eq_re_inner, frobenius_inner_eq_sum_conj_mul]
-  simp
-
 /-- **The trace form identifies `i diag(s)` with the covector `⟨diag(s), ·⟩`**: for the trace
 pairing `⟨H, X⟩ = -i tr(H X)` of `𝔲(n)*` with the Hermitian matrices, `Re tr(i diag(s) Xᴴ)` is
 `⟨diag(s), X⟩`. -/
 theorem reTraceForm_unitaryTorusLieMap (s : ι → ℝ) :
     (unitaryLieAlgebra ι).reTraceForm (unitaryTorusLieMap ι s) = unitaryTorusDualInclusion ι s := by
   ext X
-  rw [unitaryTorusDualInclusion_apply_apply, reTraceForm_unitaryLieAlgebra_eq_sum]
+  rw [unitaryTorusDualInclusion_apply_apply, LieSubalgebra.reTraceForm_apply_eq_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [Finset.sum_eq_single a (fun b _ hb ↦ by simp [diagonal_apply_ne _ (Ne.symm hb)])
     (by simp)]
@@ -161,7 +153,7 @@ orthogonal for the trace form unless `(j, k)` is `(l, m)` or `(m, l)`. -/
 theorem reTraceForm_unitaryRootVector_unitaryRootVector {j k l m : ι} (h₁ : ¬(j = l ∧ k = m))
     (h₂ : ¬(j = m ∧ k = l)) (z w : ℂ) :
     (unitaryLieAlgebra ι).reTraceForm (unitaryRootVector j k z) (unitaryRootVector l m w) = 0 := by
-  rw [reTraceForm_unitaryLieAlgebra_eq_sum]
+  rw [LieSubalgebra.reTraceForm_apply_eq_sum]
   refine Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
   -- The two root vectors have disjoint supports `{(j, k), (k, j)}` and `{(l, m), (m, l)}`.
   by_cases hx : (j = a ∧ k = b) ∨ (k = a ∧ j = b)
@@ -202,12 +194,7 @@ theorem unitaryTorusLieMap_add_sum_unitaryRootVector [LinearOrder ι] (X : unita
   · rw [heq hab, hne hab.not_gt]
     simp [diagonal_apply_ne _ hab.ne]
   · rw [hne (lt_irrefl a), hne (lt_irrefl a)]
-    -- The diagonal entries of a skew-Hermitian matrix are imaginary.
-    have hre : ((X : Matrix ι ι ℂ) a a).re = 0 := by
-      have h := congrArg re (coe_unitaryLieAlgebra_apply_swap X a a)
-      rw [neg_re, conj_re] at h
-      linarith
-    apply Complex.ext <;> simp [hre]
+    apply Complex.ext <;> simp
   · rw [hne hab.not_gt, heq hab]
     simp [diagonal_apply_ne _ hab.ne', coe_unitaryLieAlgebra_apply_swap X b a]
 
@@ -219,7 +206,7 @@ abbrev unitaryTorusLieSubspace : Submodule ℝ (unitaryLieAlgebra ι) :=
   LinearMap.range (unitaryTorusLieMap ι)
 
 /-- The **root** `α_(j k)` of `𝔲(n)` on the Lie algebra of the diagonal torus,
-`α_(j k)(i diag(θ)) = θ_j - θ_k` (`TauCeti.unitaryRoot_rangeRestrict`): the trace form paired
+`α_(j k)(i diag(θ)) = θ_j - θ_k` (`TauCeti.unitaryRoot_mk`): the trace form paired
 with the coroot direction `i (E_(j j) - E_(k k))`. -/
 def unitaryRoot (j k : ι) : Dual ℝ (unitaryTorusLieSubspace ι) :=
   ((unitaryLieAlgebra ι).reTraceForm
@@ -229,8 +216,7 @@ def unitaryRoot (j k : ι) : Dual ℝ (unitaryTorusLieSubspace ι) :=
 theorem unitaryRoot_mk (j k : ι) (θ : ι → ℝ)
     (h : unitaryTorusLieMap ι θ ∈ unitaryTorusLieSubspace ι) :
     unitaryRoot j k ⟨unitaryTorusLieMap ι θ, h⟩ = θ j - θ k := by
-  rw [unitaryRoot, LinearMap.domRestrict_apply, reTraceForm_unitaryTorusLieMap_unitaryTorusLieMap,
-    sub_dotProduct, single_dotProduct, single_dotProduct, one_mul, one_mul]
+  simp [unitaryRoot, Pi.single_apply]
 
 /-- The torus element `i E_(j j)` preserves the root plane of `(j, k)`. -/
 private theorem lie_mem_range_unitaryRootVector (j k : ι) {v : unitaryLieAlgebra ι}
@@ -326,25 +312,6 @@ theorem sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap (s x : ι → ℝ
     ⟨_, LinearMap.mem_range_self _ x⟩
   simpa only [unitaryRoot_mk] using h
 
-/-- **Nondegenerate critical points of heights on the coadjoint orbits of `U(n)`.** The Hessian of
-the height of `X = i diag(x)` at `p = i diag(s)` has kernel exactly the centralizer of `p`, so that
-it descends to a nondegenerate form on the tangent model of the orbit, exactly when `x_j ≠ x_k`
-for every pair with `s_j ≠ s_k`. -/
-theorem ker_heightHessian_unitaryTorusLieMap_eq_ker_ad_iff (s x : ι → ℝ) :
-    LinearMap.ker ((unitaryLieAlgebra ι).reTraceForm.heightHessian (unitaryTorusLieMap ι s)
-        (unitaryTorusLieMap ι x)) =
-        LinearMap.ker (ad ℝ (unitaryLieAlgebra ι) (unitaryTorusLieMap ι s)) ↔
-      ∀ j k, j < k → s j ≠ s k → x j ≠ x k := by
-  have h := isRootPlaneDecomposition_unitaryLieAlgebra.ker_heightHessian_eq_ker_ad_iff
-    (fun p h ↦ by
-      have h₂ := finrank_range_unitaryRootVector p.property.ne
-      rw [h, finrank_bot] at h₂
-      exact two_ne_zero h₂.symm)
-    ⟨_, LinearMap.mem_range_self _ s⟩ ⟨_, LinearMap.mem_range_self _ x⟩
-  simp only [unitaryRoot_mk, sub_ne_zero] at h
-  rw [h]
-  exact ⟨fun h j k hjk ↦ h ⟨(j, k), hjk⟩, fun h p ↦ h p.val.1 p.val.2 p.property⟩
-
 /-- **The Morse indices of a regular height on the full flag manifold of `U(n)`.** Let `μ` and `x`
 be strictly antitone, so that `X = i diag(x)` is regular and `i diag(μ)` lies in the same open
 Weyl chamber. At the point `i diag(μ ∘ σ)` of the orbit of `i diag(μ)`, the Morse index of the
@@ -362,6 +329,31 @@ theorem sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_comp_perm {μ x :
     Function.comp_apply, hμ.lt_iff_gt]
 
 end LinearOrder
+
+/-- **Nondegenerate critical points of heights on the coadjoint orbits of `U(n)`.** The Hessian of
+the height of `X = i diag(x)` at `p = i diag(s)` has kernel exactly the centralizer of `p`, so that
+it descends to a nondegenerate form on the tangent model of the orbit, exactly when `x_j ≠ x_k`
+for every pair with `s_j ≠ s_k`. -/
+theorem ker_heightHessian_unitaryTorusLieMap_eq_ker_ad_iff (s x : ι → ℝ) :
+    LinearMap.ker ((unitaryLieAlgebra ι).reTraceForm.heightHessian (unitaryTorusLieMap ι s)
+        (unitaryTorusLieMap ι x)) =
+        LinearMap.ker (ad ℝ (unitaryLieAlgebra ι) (unitaryTorusLieMap ι s)) ↔
+      ∀ j k, s j ≠ s k → x j ≠ x k := by
+  -- Any linear order of the indices gives a root-plane decomposition.
+  let := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
+  have h := isRootPlaneDecomposition_unitaryLieAlgebra.ker_heightHessian_eq_ker_ad_iff
+    (fun p h ↦ by
+      have h₂ := finrank_range_unitaryRootVector p.property.ne
+      rw [h, finrank_bot] at h₂
+      exact two_ne_zero h₂.symm)
+    ⟨_, LinearMap.mem_range_self _ s⟩ ⟨_, LinearMap.mem_range_self _ x⟩
+  simp only [unitaryRoot_mk, sub_ne_zero] at h
+  rw [h]
+  refine ⟨fun h j k hs ↦ ?_, fun h p ↦ h p.val.1 p.val.2⟩
+  rcases lt_trichotomy j k with hjk | rfl | hjk
+  · exact h ⟨(j, k), hjk⟩ hs
+  · exact absurd rfl hs
+  · exact (h ⟨(k, j), hjk⟩ hs.symm).symm
 
 /-! ### Examples -/
 
@@ -396,8 +388,8 @@ theorem sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_single {n : ℕ} 
 
 /-- **The Poincaré polynomial check for `U(3)`.** For strictly antitone `μ` and `x` in `ℝ³`, the
 Morse indices of the height of `i diag(x)` at the six torus points `i diag(μ ∘ σ)` of the full flag
-manifold `U(3) / T` are `6, 4, 4, 2, 2, 0`, giving the Poincaré polynomial
-`1 + 2 t² + 2 t⁴ + t⁶`. -/
+manifold `U(3) / T` are `6, 4, 4, 2, 2, 0`, matching the Poincaré polynomial
+`1 + 2 t² + 2 t⁴ + t⁶` of `U(3) / T`. -/
 theorem map_sigNeg_toQuadraticMap_heightHessian_unitaryTorusLieMap_fin_three {μ x : Fin 3 → ℝ}
     (hμ : StrictAnti μ) (hx : StrictAnti x) :
     (Finset.univ : Finset (Equiv.Perm (Fin 3))).val.map (fun σ : Equiv.Perm (Fin 3) ↦

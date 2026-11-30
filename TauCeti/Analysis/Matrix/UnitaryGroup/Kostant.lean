@@ -122,15 +122,10 @@ theorem mem_range_unitaryTorusLieMap_iff {X : unitaryLieAlgebra ι} :
     X ∈ LinearMap.range (unitaryTorusLieMap ι) ↔ (X : Matrix ι ι ℂ).IsDiag := by
   refine ⟨fun ⟨θ, hθ⟩ => hθ ▸ isDiag_diagonal _, fun hX => ⟨fun k => ((X : Matrix ι ι ℂ) k k).im,
     Subtype.ext ?_⟩⟩
-  -- The diagonal entries of a skew-Hermitian matrix are purely imaginary.
-  have hre (k : ι) : ((X : Matrix ι ι ℂ) k k).re = 0 := by
-    have h := congrArg re (congrFun₂ (conjTranspose_coe_unitaryLieAlgebra X) k k)
-    rw [conjTranspose_apply, Matrix.neg_apply, star_def, conj_re, neg_re] at h
-    linarith
   rw [coe_unitaryTorusLieMap_apply, ← hX.diagonal_diag]
   congr 1
   ext k
-  apply Complex.ext <;> simp [hre k]
+  apply Complex.ext <;> simp
 
 /-! ### Restriction of covectors to the torus -/
 
