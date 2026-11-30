@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import Mathlib.Topology.Algebra.Algebra
+public import TauCeti.RingTheory.Valuation.Pair
 public import TauCeti.Topology.Algebra.Algebra.Subalgebra
 public import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Approximation
@@ -57,6 +58,8 @@ approximates `a`.
   instance `compactSpace_integralAdeles`.
 * `IsDedekindDomain.FiniteAdeleRing.integralEmbedding`: the continuous embedding of the product of
   the local integer rings into the finite adeles, with range `integralAdeles`.
+* `IsDedekindDomain.FiniteAdeleRing.isValuationPair_integralAdeles`: the integral finite adeles
+  form a valuation pair (`Subring.IsValuationPair`) inside the finite adeles.
 * `IsDedekindDomain.FiniteAdeleRing.one_apply`, `add_apply`, `sub_apply`, and `mul_apply`: the
   corresponding operations are computed place by place.
 * `IsDedekindDomain.FiniteAdeleRing.continuous_ofAdicCompletion`: the embedding of the completion
@@ -201,6 +204,30 @@ theorem continuous_integralEmbedding :
 theorem range_integralEmbedding :
     Set.range (integralEmbedding (R := R) (K := K)) = integralAdeles R K :=
   RestrictedProduct.range_structureMap _ _
+
+variable (R K) in
+/-- The integral finite adeles `Ô` form a valuation pair inside the finite adeles: for any two
+finite adeles `a` and `b` there is an idempotent `e ∈ Ô` such that `a` and `b` are `Ô`-multiples
+of `a - e (a - b)`. -/
+theorem isValuationPair_integralAdeles : (integralAdeles R K).toSubring.IsValuationPair := by
+  -- the injection of `𝔸_f` into the full product of the completions
+  let f : FiniteAdeleRing R K →+* ∀ v : HeightOneSpectrum R, v.adicCompletion K :=
+    RingHom.pi (fun v ↦ RestrictedProduct.evalRingHom _ v)
+  have hf (a : FiniteAdeleRing R K) (v : HeightOneSpectrum R) : f a v = a v := rfl
+  let O : Subring (∀ v : HeightOneSpectrum R, v.adicCompletion K) :=
+    ⨅ v : HeightOneSpectrum R, (v.adicCompletionIntegers K).toSubring.comap (Pi.evalRingHom _ v)
+  have hO (x : ∀ v : HeightOneSpectrum R, v.adicCompletion K) :
+      x ∈ O ↔ ∀ v, x v ∈ v.adicCompletionIntegers K := by
+    simp [O, Subring.mem_iInf]
+  have hOf : O ≤ f.range := fun x hx ↦
+    ⟨integralEmbedding fun v ↦ ⟨x v, (hO x).1 hx v⟩, funext fun v ↦ by simp [hf]⟩
+  have hcomap : (integralAdeles R K).toSubring = O.comap f := by
+    ext a
+    simp [hO, hf]
+  rw [hcomap]
+  exact (Subring.IsValuationPair.pi fun v ↦
+    (v.adicCompletionIntegers K).isValuationPair_toSubring).comap
+      (fun a b h ↦ DFunLike.ext _ _ fun v ↦ by simpa [hf] using congrFun h v) hOf
 
 variable (K) in
 /-- The embedding of the completion at a finite place into the finite adele ring is continuous: it
