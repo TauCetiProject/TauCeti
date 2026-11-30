@@ -116,9 +116,7 @@ theorem injective_precomp_of_denseRange {T : E →L[𝕜] F} (hT : DenseRange T)
 end Algebraic
 
 /-- Over real or complex scalars, the closure of the range of `T` in a polynormable codomain
-is the preannihilator of the kernel of its transpose `precomp 𝕜 T`. This uses the
-polynormable double-annihilator identity
-`Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure`. -/
+is the preannihilator of the kernel of its transpose `precomp 𝕜 T`. -/
 theorem topologicalClosure_range_eq_orthogonalBilin_ker_precomp
     [NormedField 𝕜] [IsRCLikeNormedField 𝕜]
     [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]

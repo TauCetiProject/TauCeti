@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.LocallyConvex.Polar
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
-public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
+public import TauCeti.Topology.Algebra.Module.Orthogonal
 
 /-!
 # The bipolar theorem
@@ -116,24 +116,6 @@ theorem mem_closedAbsConvexHull_iff {s : Set E} (hne : s.Nonempty) {x : E} :
 end StrongDual
 
 namespace Submodule
-
-/-- Closing a submodule does not change its continuous annihilator over `T1` scalars. -/
-@[simp]
-theorem orthogonalBilin_topologicalClosure_topDualPairing_flip
-    {𝕜 V : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
-    [ContinuousConstSMul 𝕜 𝕜] [T1Space 𝕜] [AddCommMonoid V] [TopologicalSpace V]
-    [ContinuousAdd V] [Module 𝕜 V] [ContinuousConstSMul 𝕜 V] (S : Submodule 𝕜 V) :
-    S.topologicalClosure.orthogonalBilin (topDualPairing 𝕜 V).flip =
-      S.orthogonalBilin (topDualPairing 𝕜 V).flip := by
-  refine le_antisymm (Submodule.orthogonalBilin_le S.le_topologicalClosure) (fun f hf ↦ ?_)
-  simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply] at hf ⊢
-  have hker : (S : Set V) ⊆ f ⁻¹' {0} := hf
-  have hclosed : IsClosed (f ⁻¹' {0}) := isClosed_singleton.preimage f.continuous
-  have hclosure : (S.topologicalClosure : Set V) ⊆ f ⁻¹' {0} := by
-    rw [topologicalClosure_coe]
-    exact closure_minimal hker hclosed
-  simpa only [Set.subset_def, Set.mem_preimage, Set.mem_singleton_iff, SetLike.mem_coe]
-    using hclosure
 
 /-- Over real or complex scalars, the preannihilator of the continuous annihilator of `S`
 is its closure in a polynormable space. -/
