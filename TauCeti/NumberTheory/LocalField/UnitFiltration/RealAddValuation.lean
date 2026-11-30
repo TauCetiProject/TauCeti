@@ -28,10 +28,10 @@ and logarithm are inverse isometries.
 
 ## Main results
 
-* `TauCeti.mem_unitFiltration_zero_iff_realAddVal_eq_zero`: `x ∈ U(K,0)` iff `v_K(x) = 0`.
-* `TauCeti.mem_unitFiltration_iff_le_realAddVal_sub_one`: for `i ≠ 0`, `x ∈ U(K,i)` iff
+* `TauCeti.mem_unitFiltration_zero_iff_realAddVal_valuation_eq_zero`: `x ∈ U(K,0)` iff `v_K(x) = 0`.
+* `TauCeti.mem_unitFiltration_iff_le_realAddVal_valuation_sub_one`: for `i ≠ 0`, `x ∈ U(K,i)` iff
   `i ≤ v_K(x - 1)`.
-* `TauCeti.le_realAddVal_pow_natCard_sub_one_mul_pow_sub_one`: if `v_K(x) = 0`, then
+* `TauCeti.le_realAddVal_valuation_pow_natCard_sub_one_mul_pow_sub_one`: if `v_K(x) = 0`, then
   `n + 1 ≤ v_K(x ^ ((q - 1) q ^ n) - 1)`.
 
 ## References
@@ -50,7 +50,7 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
 /-- The units of `𝒪[K]` are the elements of valuation `0`: `x ∈ U(K,0)` iff `v_K(x) = 0`. -/
-theorem mem_unitFiltration_zero_iff_realAddVal_eq_zero (x : Kˣ) :
+theorem mem_unitFiltration_zero_iff_realAddVal_valuation_eq_zero (x : Kˣ) :
     x ∈ unitFiltration K 0 ↔ (valuation K).realAddVal (x : K) = 0 := by
   rw [mem_unitFiltration_zero, ← normalizedValuation_eq_one_iff, realAddVal_valuation_coe,
     ← WithTop.coe_zero, WithTop.coe_eq_coe, Int.cast_eq_zero, toAdd_eq_zero]
@@ -58,7 +58,7 @@ theorem mem_unitFiltration_zero_iff_realAddVal_eq_zero (x : Kˣ) :
 /-- **Positive steps of the unit filtration through the valuation.** For `i ≠ 0`,
 `x ∈ U(K,i)` iff `i ≤ v_K(x - 1)`. At `x = 1` both sides hold, the right one because
 `v_K(0) = ⊤`. -/
-theorem mem_unitFiltration_iff_le_realAddVal_sub_one {i : ℕ} (hi : i ≠ 0) (x : Kˣ) :
+theorem mem_unitFiltration_iff_le_realAddVal_valuation_sub_one {i : ℕ} (hi : i ≠ 0) (x : Kˣ) :
     x ∈ unitFiltration K i ↔ ((i : ℝ) : WithTop ℝ) ≤ (valuation K).realAddVal ((x : K) - 1) := by
   rcases eq_or_ne x 1 with rfl | hx
   · simp
@@ -75,7 +75,7 @@ n + 1 ≤ v_K(x ^ ((q - 1) q ^ n) - 1),
 ```
 
 since `(q - 1) q ^ n` is the index of `U(K,n+1)` in `U(K,0)`. -/
-theorem le_realAddVal_pow_natCard_sub_one_mul_pow_sub_one {x : K}
+theorem le_realAddVal_valuation_pow_natCard_sub_one_mul_pow_sub_one {x : K}
     (hx : (valuation K).realAddVal x = 0) (n : ℕ) :
     ((n + 1 : ℝ) : WithTop ℝ) ≤
       (valuation K).realAddVal (x ^ ((Nat.card 𝓀[K] - 1) * Nat.card 𝓀[K] ^ n) - 1) := by
@@ -83,8 +83,8 @@ theorem le_realAddVal_pow_natCard_sub_one_mul_pow_sub_one {x : K}
     rintro rfl
     simp at hx
   have hu : Units.mk0 x hx0 ∈ unitFiltration K 0 :=
-    (mem_unitFiltration_zero_iff_realAddVal_eq_zero _).mpr hx
-  have h := (mem_unitFiltration_iff_le_realAddVal_sub_one n.succ_ne_zero _).mp
+    (mem_unitFiltration_zero_iff_realAddVal_valuation_eq_zero _).mpr hx
+  have h := (mem_unitFiltration_iff_le_realAddVal_valuation_sub_one n.succ_ne_zero _).mp
     (pow_natCard_sub_one_mul_pow_mem_unitFiltration_succ hu n)
   simpa using h
 

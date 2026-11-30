@@ -51,8 +51,8 @@ with `f` the residue degree, the exponent `M` is `(p ^ f - 1) p ^ (f m)`.
 
 ## Main results
 
-* `TauCeti.le_realAddVal_sum_mul_prod_zpow`: the valuation bound above.
-* `TauCeti.le_realAddVal_sum_mul_prod_pow_zpow`: the same bound for the residue-field
+* `TauCeti.le_realAddVal_valuation_sum_mul_prod_zpow`: the valuation bound above.
+* `TauCeti.le_realAddVal_valuation_sum_mul_prod_pow_zpow`: the same bound for the residue-field
   powers `αⱼ ^ ((#𝓀[K] - 1) #𝓀[K] ^ m)` of units `αⱼ`.
 
 ## References
@@ -82,7 +82,7 @@ v_K(∑_l a_l (x_l ^ k / k!) ∏ⱼ αⱼ ^ (lⱼ z)) ≥ k ρ + μ + (T - k) ((
 ```
 
 Here `T - k` and `q - 1` are natural-number subtractions, truncated at zero. -/
-theorem le_realAddVal_sum_mul_prod_zpow {κ : Type*} {t : Finset κ} {α : κ → K} {ρ : ℝ}
+theorem le_realAddVal_valuation_sum_mul_prod_zpow {κ : Type*} {t : Finset κ} {α : κ → K} {ρ : ℝ}
     (hρ : 0 ≤ ρ)
     (hα : ∀ j ∈ t, ((ρ + absoluteRamificationIndex K p / (p - 1 : ℝ) : ℝ) : WithTop ℝ) <
       (valuation K).realAddVal (α j - 1))
@@ -147,7 +147,7 @@ v_K(∑_l a_l (x_l ^ k / k!) ∏ⱼ (αⱼ ^ M) ^ (lⱼ z))
 ```
 
 Here `T - k` and `q - 1` are natural-number subtractions, truncated at zero. -/
-theorem le_realAddVal_sum_mul_prod_pow_zpow {κ : Type*} {t : Finset κ} {α : κ → K}
+theorem le_realAddVal_valuation_sum_mul_prod_pow_zpow {κ : Type*} {t : Finset κ} {α : κ → K}
     (hα : ∀ j ∈ t, (valuation K).realAddVal (α j) = 0) {ρ : ℝ} (hρ : 0 ≤ ρ) {m : ℕ}
     (hm : ρ + absoluteRamificationIndex K p / (p - 1 : ℝ) < m + 1)
     {Λ : Finset (κ → ℤ)} {a : (κ → ℤ) → K} {μ : ℝ}
@@ -162,9 +162,9 @@ theorem le_realAddVal_sum_mul_prod_pow_zpow {κ : Type*} {t : Finset κ} {α : �
       (valuation K).realAddVal (∑ l ∈ Λ, a l *
         ((∑ j ∈ t, (l j : K) * log (α j ^ ((Nat.card 𝓀[K] - 1) * Nat.card 𝓀[K] ^ m))) ^ k / k !) *
           ∏ j ∈ t, (α j ^ ((Nat.card 𝓀[K] - 1) * Nat.card 𝓀[K] ^ m)) ^ (l j * z)) :=
-  le_realAddVal_sum_mul_prod_zpow hρ
+  le_realAddVal_valuation_sum_mul_prod_zpow hρ
     (fun j hj ↦ (WithTop.coe_lt_coe.mpr hm).trans_le
-      (le_realAddVal_pow_natCard_sub_one_mul_pow_sub_one (hα j hj) m))
+      (le_realAddVal_valuation_pow_natCard_sub_one_mul_pow_sub_one (hα j hj) m))
     ha hq hzero k z
 
 end TauCeti

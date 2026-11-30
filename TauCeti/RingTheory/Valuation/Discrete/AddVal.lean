@@ -16,25 +16,27 @@ public import TauCeti.RingTheory.Valuation.ToAdditive
 For a rank-one discrete valuation `v : Valuation R Γ` with value-group generator
 `γ = IsRankOneDiscrete.generator v < 1`, transporting `v.restrict` along
 `IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v` gives a `ℤᵐ⁰`-valued valuation
-`v.intValuation` equivalent to `v` sending `γ ^ m` to `WithZero.exp (-m)`. Passing to additive
+`v.normalizedValuation` equivalent to `v`, sending `γ ^ m` to `WithZero.exp (-m)`. Passing to
+additive
 notation yields `v.intAddVal : AddValuation R (WithTop ℤ)` (value `1` on uniformizers) and
 `v.realAddVal : AddValuation R (WithTop ℝ)`.
 
 ## Main definitions
 
-* `Valuation.intValuation`: the normalized `ℤᵐ⁰`-valued valuation attached to `v`.
+* `Valuation.normalizedValuation`: the normalized `ℤᵐ⁰`-valued valuation attached to `v`.
 * `Valuation.intAddVal`: the normalized additive valuation `AddValuation R (WithTop ℤ)`.
 * `Valuation.realAddVal`: the normalized real additive valuation `AddValuation R (WithTop ℝ)`.
 
 ## Main results
 
-* `Valuation.isRankOneDiscrete_intValuation`, `Valuation.compatible_intValuation`, and
-  `Valuation.IsEquiv.{intValuation_eq, intAddVal_eq, realAddVal_eq}`: discreteness, `ValuativeRel`
+* `Valuation.isRankOneDiscrete_normalizedValuation`, `Valuation.compatible_normalizedValuation`, and
+  `Valuation.IsEquiv.{normalizedValuation_eq, intAddVal_eq, realAddVal_eq}`: discreteness,
+  `ValuativeRel`
   compatibility, and equivalence invariance on any ring.
-* `Valuation.intValuation_eq_exp_neg_iff`, `Valuation.intAddVal_eq_coe_iff`,
+* `Valuation.normalizedValuation_eq_exp_neg_iff`, `Valuation.intAddVal_eq_coe_iff`,
   `Valuation.realAddVal_eq_intCast_iff`, and `Valuation.isUniformizer_iff_{int,real}AddVal_eq_one`:
   characterizations by generator powers and uniformizers.
-* `Valuation.intValuation_surjective` and `Valuation.intAddVal_surjective`: surjectivity on
+* `Valuation.normalizedValuation_surjective` and `Valuation.intAddVal_surjective`: surjectivity on
   division rings.
 * `Valuation.Integers.intAddVal_algebraMap_eq_map_addVal` and
   `Valuation.intAddVal_coe_valuationSubring`: compatibility with `IsDiscreteValuationRing.addVal`.
@@ -59,11 +61,11 @@ variable {R Γ : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ]
 
 /-- The normalized `ℤᵐ⁰`-valued valuation attached to a rank-one discrete valuation `v`: it sends
 an element of value `(IsRankOneDiscrete.generator v) ^ m` to `WithZero.exp (-m)`. -/
-noncomputable def intValuation : Valuation R ℤᵐ⁰ :=
+noncomputable def normalizedValuation : Valuation R ℤᵐ⁰ :=
   v.restrict.map (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v)
 
 /-- The normalized integer additive valuation attached to `v`, with value `1` on uniformizers. -/
-noncomputable def intAddVal : AddValuation R (WithTop ℤ) := v.intValuation.addVal
+noncomputable def intAddVal : AddValuation R (WithTop ℤ) := v.normalizedValuation.addVal
 
 /-- The normalized real additive valuation attached to `v`, obtained by casting `v.intAddVal`. -/
 noncomputable def realAddVal : AddValuation R (WithTop ℝ) :=
@@ -72,20 +74,23 @@ noncomputable def realAddVal : AddValuation R (WithTop ℝ) :=
       monotone' := WithTop.monotone_map_iff.mpr fun _ _ h ↦ Int.cast_le.mpr h }
     rfl
 
-/-- The defining formula of `Valuation.intValuation`. -/
-theorem intValuation_def :
-    v.intValuation = v.restrict.map (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v) := (rfl)
+/-- The defining formula of `Valuation.normalizedValuation`. -/
+theorem normalizedValuation_def :
+    v.normalizedValuation =
+      v.restrict.map (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v) := (rfl)
 
-/-- Pointwise evaluation of `Valuation.intValuation`. -/
-theorem intValuation_apply (x : R) :
-    v.intValuation x = IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v (v.restrict x) := (rfl)
+/-- Pointwise evaluation of `Valuation.normalizedValuation`. -/
+theorem normalizedValuation_apply (x : R) :
+    v.normalizedValuation x =
+      IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v (v.restrict x) := (rfl)
 
 /-- The defining formula of `Valuation.intAddVal`. -/
-theorem intAddVal_def : v.intAddVal = v.intValuation.addVal := (rfl)
+theorem intAddVal_def : v.intAddVal = v.normalizedValuation.addVal := (rfl)
 
-/-- Pointwise evaluation of `Valuation.intAddVal` as the negative logarithm of `v.intValuation`. -/
-theorem intAddVal_apply (x : R) : v.intAddVal x = WithZero.negLog (v.intValuation x) :=
-  v.intValuation.addVal_apply x
+/-- Pointwise evaluation of `Valuation.intAddVal` as the negative logarithm of
+`v.normalizedValuation`. -/
+theorem intAddVal_apply (x : R) : v.intAddVal x = WithZero.negLog (v.normalizedValuation x) :=
+  v.normalizedValuation.addVal_apply x
 
 /-- The defining formula of `Valuation.realAddVal`. -/
 theorem realAddVal_def :
@@ -99,87 +104,92 @@ theorem realAddVal_def :
 theorem realAddVal_eq_map (x : R) : v.realAddVal x = (v.intAddVal x).map ((↑) : ℤ → ℝ) := (rfl)
 
 /-- The normalized `ℤᵐ⁰`-valued valuation is equivalent to `v`. -/
-theorem isEquiv_intValuation : v.intValuation.IsEquiv v :=
+theorem isEquiv_normalizedValuation : v.normalizedValuation.IsEquiv v :=
   (isEquiv_map_self_of_strictMono _
     (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_strictMono v).injective).trans
     v.isEquiv_restrict.symm
 
-/-- `v.intValuation` is rank-one discrete. -/
-instance isRankOneDiscrete_intValuation : v.intValuation.IsRankOneDiscrete :=
-  .of_isEquiv v.isEquiv_intValuation.symm
+/-- `v.normalizedValuation` is rank-one discrete. -/
+instance isRankOneDiscrete_normalizedValuation : v.normalizedValuation.IsRankOneDiscrete :=
+  .of_isEquiv v.isEquiv_normalizedValuation.symm
 
-/-- Compatibility with `ValuativeRel R` passes from `v` to `v.intValuation`. -/
-instance compatible_intValuation [ValuativeRel R] [v.Compatible] : v.intValuation.Compatible :=
-  v.isEquiv_intValuation.symm.compatible
+/-- Compatibility with `ValuativeRel R` passes from `v` to `v.normalizedValuation`. -/
+instance compatible_normalizedValuation [ValuativeRel R] [v.Compatible] :
+    v.normalizedValuation.Compatible :=
+  v.isEquiv_normalizedValuation.symm.compatible
 
-/-- `v.intValuation` vanishes on the same elements as `v`. -/
+/-- `v.normalizedValuation` vanishes on the same elements as `v`. -/
 @[simp]
-theorem intValuation_eq_zero_iff {x : R} : v.intValuation x = 0 ↔ v x = 0 :=
-  v.isEquiv_intValuation.eq_zero
+theorem normalizedValuation_eq_zero_iff {x : R} : v.normalizedValuation x = 0 ↔ v x = 0 :=
+  v.isEquiv_normalizedValuation.eq_zero
 
-/-- `v.intValuation` induces the same preorder as `v`. -/
-theorem intValuation_le_intValuation_iff {x y : R} :
-    v.intValuation x ≤ v.intValuation y ↔ v x ≤ v y := v.isEquiv_intValuation x y
+/-- `v.normalizedValuation` induces the same preorder as `v`. -/
+theorem normalizedValuation_le_normalizedValuation_iff {x y : R} :
+    v.normalizedValuation x ≤ v.normalizedValuation y ↔ v x ≤ v y :=
+  v.isEquiv_normalizedValuation x y
 
-/-- `v.intValuation` induces the same strict order as `v`. -/
-theorem intValuation_lt_intValuation_iff {x y : R} :
-    v.intValuation x < v.intValuation y ↔ v x < v y := v.isEquiv_intValuation.lt_iff_lt
+/-- `v.normalizedValuation` induces the same strict order as `v`. -/
+theorem normalizedValuation_lt_normalizedValuation_iff {x y : R} :
+    v.normalizedValuation x < v.normalizedValuation y ↔ v x < v y :=
+  v.isEquiv_normalizedValuation.lt_iff_lt
 
-/-- `v.intValuation x ≤ 1` is equivalent to `v x ≤ 1`. -/
+/-- `v.normalizedValuation x ≤ 1` is equivalent to `v x ≤ 1`. -/
 @[simp]
-theorem intValuation_le_one_iff {x : R} : v.intValuation x ≤ 1 ↔ v x ≤ 1 :=
-  v.isEquiv_intValuation.le_one_iff_le_one
+theorem normalizedValuation_le_one_iff {x : R} : v.normalizedValuation x ≤ 1 ↔ v x ≤ 1 :=
+  v.isEquiv_normalizedValuation.le_one_iff_le_one
 
-/-- `v.intValuation x < 1` is equivalent to `v x < 1`. -/
+/-- `v.normalizedValuation x < 1` is equivalent to `v x < 1`. -/
 @[simp]
-theorem intValuation_lt_one_iff {x : R} : v.intValuation x < 1 ↔ v x < 1 :=
-  v.isEquiv_intValuation.lt_one_iff_lt_one
+theorem normalizedValuation_lt_one_iff {x : R} : v.normalizedValuation x < 1 ↔ v x < 1 :=
+  v.isEquiv_normalizedValuation.lt_one_iff_lt_one
 
-/-- `v.intValuation x = 1` is equivalent to `v x = 1`. -/
+/-- `v.normalizedValuation x = 1` is equivalent to `v x = 1`. -/
 @[simp]
-theorem intValuation_eq_one_iff {x : R} : v.intValuation x = 1 ↔ v x = 1 :=
-  v.isEquiv_intValuation.eq_one_iff_eq_one
+theorem normalizedValuation_eq_one_iff {x : R} : v.normalizedValuation x = 1 ↔ v x = 1 :=
+  v.isEquiv_normalizedValuation.eq_one_iff_eq_one
 
-/-- `v.intValuation` takes the value `WithZero.exp (-m)` exactly on the elements of value
+/-- `v.normalizedValuation` takes the value `WithZero.exp (-m)` exactly on the elements of value
 `γ ^ m`, where `γ < 1` generates `v.valueGroup`. -/
-theorem intValuation_eq_exp_neg_iff {x : R} {m : ℤ} :
-    v.intValuation x = WithZero.exp (-m) ↔ v x = (hv.generator : Γ) ^ m := by
-  rw [intValuation_apply,
+theorem normalizedValuation_eq_exp_neg_iff {x : R} {m : ℤ} :
+    v.normalizedValuation x = WithZero.exp (-m) ↔ v x = (hv.generator : Γ) ^ m := by
+  rw [normalizedValuation_apply,
     ← IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_apply_zpow v m,
     (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_strictMono v).injective.eq_iff,
     ← ValueGroup₀.embedding_inj, v.embedding_restrict, map_zpow₀,
     IsRankOneDiscrete.embedding_generator']
 
-/-- Outside the valuation support, `ord v.intValuation x = m` means `v x = γ ^ m`. -/
-theorem ord_intValuation_eq_iff {x : R} (hx : v x ≠ 0) {m : ℤ} :
-    ord v.intValuation x = m ↔ v x = (hv.generator : Γ) ^ m := by
-  rw [ord_eq_iff_valuation_eq_exp_neg v.intValuation (v.intValuation_eq_zero_iff.not.mpr hx),
-    intValuation_eq_exp_neg_iff]
+/-- Outside the valuation support, `ord v.normalizedValuation x = m` means `v x = γ ^ m`. -/
+theorem ord_normalizedValuation_eq_iff {x : R} (hx : v x ≠ 0) {m : ℤ} :
+    ord v.normalizedValuation x = m ↔ v x = (hv.generator : Γ) ^ m := by
+  rw [ord_eq_iff_valuation_eq_exp_neg v.normalizedValuation
+      (v.normalizedValuation_eq_zero_iff.not.mpr hx),
+    normalizedValuation_eq_exp_neg_iff]
 
 /-- `v.intAddVal` takes the value `⊤` exactly on the valuation support of `v`. -/
 @[simp]
 theorem intAddVal_eq_top_iff {x : R} : v.intAddVal x = ⊤ ↔ v x = 0 := by
-  rw [intAddVal_apply, WithZero.negLog_eq_top, intValuation_eq_zero_iff]
+  rw [intAddVal_apply, WithZero.negLog_eq_top, normalizedValuation_eq_zero_iff]
 
 /-- **Characteristic equation of `v.intAddVal`**: `v.intAddVal x = m` if and only if
 `v x = γ ^ m`, where `γ < 1` generates `v.valueGroup`. -/
 theorem intAddVal_eq_coe_iff {x : R} {m : ℤ} :
     v.intAddVal x = (m : WithTop ℤ) ↔ v x = (hv.generator : Γ) ^ m := by
-  rw [intAddVal_def, addVal_eq_coe, intValuation_eq_exp_neg_iff]
+  rw [intAddVal_def, addVal_eq_coe, normalizedValuation_eq_exp_neg_iff]
 
-/-- Outside the valuation support, `v.intAddVal x` is `ord v.intValuation x`. -/
+/-- Outside the valuation support, `v.intAddVal x` is `ord v.normalizedValuation x`. -/
 theorem intAddVal_of_map_ne_zero {x : R} (hx : v x ≠ 0) :
-    v.intAddVal x = (ord v.intValuation x : WithTop ℤ) :=
-  v.intAddVal_eq_coe_iff.mpr ((v.ord_intValuation_eq_iff hx).mp rfl)
+    v.intAddVal x = (ord v.normalizedValuation x : WithTop ℤ) :=
+  v.intAddVal_eq_coe_iff.mpr ((v.ord_normalizedValuation_eq_iff hx).mp rfl)
 
 /-- Outside the valuation support, `v.intAddVal` takes an integer value. -/
 theorem exists_int_intAddVal {x : R} (hx : v x ≠ 0) :
     ∃ m : ℤ, v.intAddVal x = (m : WithTop ℤ) :=
-  ⟨ord v.intValuation x, v.intAddVal_of_map_ne_zero hx⟩
+  ⟨ord v.normalizedValuation x, v.intAddVal_of_map_ne_zero hx⟩
 
 /-- `v.intAddVal` reverses the preorder of `v`. -/
 theorem intAddVal_le_intAddVal_iff {x y : R} : v.intAddVal x ≤ v.intAddVal y ↔ v y ≤ v x := by
-  rw [intAddVal_apply, intAddVal_apply, WithZero.negLog_le_negLog, intValuation_le_intValuation_iff]
+  rw [intAddVal_apply, intAddVal_apply, WithZero.negLog_le_negLog,
+    normalizedValuation_le_normalizedValuation_iff]
 
 /-- `v.intAddVal` reverses the strict order of `v`. -/
 theorem intAddVal_lt_intAddVal_iff {x y : R} : v.intAddVal x < v.intAddVal y ↔ v y < v x := by
@@ -211,15 +221,15 @@ theorem realAddVal_eq_intCast_iff {x : R} {m : ℤ} :
   rw [realAddVal_eq_map, ← v.intAddVal_eq_coe_iff]
   cases v.intAddVal x <;> simp
 
-/-- Outside the valuation support, `v.realAddVal x` is `(ord v.intValuation x : ℝ)`. -/
+/-- Outside the valuation support, `v.realAddVal x` is `(ord v.normalizedValuation x : ℝ)`. -/
 theorem realAddVal_of_map_ne_zero {x : R} (hx : v x ≠ 0) :
-    v.realAddVal x = ((ord v.intValuation x : ℝ) : WithTop ℝ) := by
+    v.realAddVal x = ((ord v.normalizedValuation x : ℝ) : WithTop ℝ) := by
   rw [realAddVal_eq_map, v.intAddVal_of_map_ne_zero hx, WithTop.map_coe]
 
 /-- Outside the valuation support, `v.realAddVal` takes an integer value. -/
 theorem exists_int_realAddVal {x : R} (hx : v x ≠ 0) :
     ∃ m : ℤ, v.realAddVal x = ((m : ℝ) : WithTop ℝ) :=
-  ⟨ord v.intValuation x, v.realAddVal_of_map_ne_zero hx⟩
+  ⟨ord v.normalizedValuation x, v.realAddVal_of_map_ne_zero hx⟩
 
 /-- `v.realAddVal` reverses the preorder of `v`. -/
 theorem realAddVal_le_realAddVal_iff {x y : R} : v.realAddVal x ≤ v.realAddVal y ↔ v y ≤ v x := by
@@ -251,20 +261,21 @@ variable {v} {π : R}
 
 /-- Uniformizers of `v` are precisely the elements of normalized `ℤᵐ⁰`-valuation
 `WithZero.exp (-1)`. -/
-theorem isUniformizer_iff_intValuation_eq_exp_neg_one :
-    v.IsUniformizer π ↔ v.intValuation π = WithZero.exp (-1) := by
-  rw [IsUniformizer.iff, v.intValuation_eq_exp_neg_iff, zpow_one]
+theorem isUniformizer_iff_normalizedValuation_eq_exp_neg_one :
+    v.IsUniformizer π ↔ v.normalizedValuation π = WithZero.exp (-1) := by
+  rw [IsUniformizer.iff, v.normalizedValuation_eq_exp_neg_iff, zpow_one]
 
 /-- A uniformizer of `v` has normalized `ℤᵐ⁰`-valuation `WithZero.exp (-1)`. -/
 @[simp]
-theorem IsUniformizer.intValuation_eq_exp_neg_one (hπ : v.IsUniformizer π) :
-    v.intValuation π = WithZero.exp (-1) :=
-  isUniformizer_iff_intValuation_eq_exp_neg_one.mp hπ
+theorem IsUniformizer.normalizedValuation_eq_exp_neg_one (hπ : v.IsUniformizer π) :
+    v.normalizedValuation π = WithZero.exp (-1) :=
+  isUniformizer_iff_normalizedValuation_eq_exp_neg_one.mp hπ
 
-/-- A uniformizer of `v` has order `1` for `v.intValuation`. -/
+/-- A uniformizer of `v` has order `1` for `v.normalizedValuation`. -/
 @[simp]
-theorem IsUniformizer.ord_intValuation (hπ : v.IsUniformizer π) : ord v.intValuation π = 1 := by
-  rw [ord_def, hπ.intValuation_eq_exp_neg_one, WithZero.log_exp, neg_neg]
+theorem IsUniformizer.ord_normalizedValuation (hπ : v.IsUniformizer π) :
+    ord v.normalizedValuation π = 1 := by
+  rw [ord_def, hπ.normalizedValuation_eq_exp_neg_one, WithZero.log_exp, neg_neg]
 
 /-- Uniformizers of `v` are precisely the elements of normalized integer additive valuation `1`. -/
 theorem isUniformizer_iff_intAddVal_eq_one : v.IsUniformizer π ↔ v.intAddVal π = 1 := by
@@ -296,10 +307,10 @@ section IsEquiv
 variable {Γ₁ Γ₂ : Type*}
   [LinearOrderedCommGroupWithZero Γ₁] [LinearOrderedCommGroupWithZero Γ₂]
 
-/-- **Equivalent rank-one discrete valuations on a ring have equal `intValuation`.** -/
-theorem IsEquiv.intValuation_eq {v₁ : Valuation R Γ₁} {v₂ : Valuation R Γ₂}
+/-- **Equivalent rank-one discrete valuations on a ring have equal `normalizedValuation`.** -/
+theorem IsEquiv.normalizedValuation_eq {v₁ : Valuation R Γ₁} {v₂ : Valuation R Γ₂}
     [hv₁ : v₁.IsRankOneDiscrete] [hv₂ : v₂.IsRankOneDiscrete] (h : v₁.IsEquiv v₂) :
-    v₁.intValuation = v₂.intValuation := by
+    v₁.normalizedValuation = v₂.normalizedValuation := by
   have hgen : h.orderMonoidIso hv₁.generator' = hv₂.generator' := by
     rw [LinearOrderedCommGroup.genLTOne_unique _ hv₁.generator'_lt_one
       hv₁.generator'_zpowers_eq_top, LinearOrderedCommGroup.genLTOne_unique _
@@ -317,10 +328,10 @@ theorem IsEquiv.intValuation_eq {v₁ : Valuation R Γ₁} {v₂ : Valuation R �
       refine (MonoidHom.eq_iff_eq_on_generator
         ((Subgroup.eq_top_iff' _).mp hv₁.generator'_zpowers_eq_top) _ _).mpr ?_
       ext
-      change (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v₁)
-          (hv₁.generator' : v₁.ValueGroup₀) =
-        (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v₂)
-          (h.orderMonoidIso₀ (hv₁.generator' : v₁.ValueGroup₀))
+      simp only [f₁, f₂, MonoidHom.coe_toHomUnits, MonoidHom.comp_apply,
+        WithZero.coeMonoidHom_apply, MonoidHom.coe_mk, OneHom.coe_mk, ZeroHom.toFun_eq_coe,
+        toZeroHom_coe, coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidWithZeroHom,
+        OrderMonoidIso.coe_mulEquiv]
       rw [h.orderMonoidIso₀_coe, hgen, ← zpow_one (hv₁.generator' : v₁.ValueGroup₀),
         ← zpow_one (hv₂.generator' : v₂.ValueGroup₀),
         IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_apply_zpow,
@@ -328,14 +339,14 @@ theorem IsEquiv.intValuation_eq {v₁ : Valuation R Γ₁} {v₂ : Valuation R �
     ext g
     exact congrArg (fun φ : v₁.valueGroup →* ℤᵐ⁰ˣ ↦ ((φ g : ℤᵐ⁰ˣ) : ℤᵐ⁰)) hu
   ext x
-  simp only [intValuation_apply, ← h.orderMonoidIso₀_spec x]
+  simp only [normalizedValuation_apply, ← h.orderMonoidIso₀_spec x]
   exact congr($hf (v₁.restrict x))
 
 /-- **Equivalent rank-one discrete valuations on a ring have equal `intAddVal`.** -/
 theorem IsEquiv.intAddVal_eq {v₁ : Valuation R Γ₁} {v₂ : Valuation R Γ₂}
     [v₁.IsRankOneDiscrete] [v₂.IsRankOneDiscrete] (h : v₁.IsEquiv v₂) :
     v₁.intAddVal = v₂.intAddVal := by
-  rw [intAddVal_def, intAddVal_def, h.intValuation_eq]
+  rw [intAddVal_def, intAddVal_def, h.normalizedValuation_eq]
 
 /-- **Equivalent rank-one discrete valuations on a ring have equal `realAddVal`.** -/
 theorem IsEquiv.realAddVal_eq {v₁ : Valuation R Γ₁} {v₂ : Valuation R Γ₂}
@@ -347,10 +358,10 @@ end IsEquiv
 
 section SurjectiveWithZeroMulInt
 
-/-- A surjective `ℤᵐ⁰`-valued discrete valuation equals its own `intValuation`. -/
+/-- A surjective `ℤᵐ⁰`-valued discrete valuation equals its own `normalizedValuation`. -/
 @[simp]
-theorem intValuation_eq_self_of_surjective {u : Valuation R ℤᵐ⁰} [u.IsRankOneDiscrete]
-    (hu : Function.Surjective u) : u.intValuation = u :=
+theorem normalizedValuation_eq_self_of_surjective {u : Valuation R ℤᵐ⁰} [u.IsRankOneDiscrete]
+    (hu : Function.Surjective u) : u.normalizedValuation = u :=
   Valuation.ext fun x ↦
     IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_restrict_apply_of_surjective hu x
 
@@ -359,7 +370,7 @@ theorem intValuation_eq_self_of_surjective {u : Valuation R ℤᵐ⁰} [u.IsRank
 @[simp]
 theorem intAddVal_eq_addVal_of_surjective {u : Valuation R ℤᵐ⁰} [u.IsRankOneDiscrete]
     (hu : Function.Surjective u) : u.intAddVal = u.addVal := by
-  rw [intAddVal_def, intValuation_eq_self_of_surjective hu]
+  rw [intAddVal_def, normalizedValuation_eq_self_of_surjective hu]
 
 end SurjectiveWithZeroMulInt
 
@@ -370,31 +381,30 @@ section DivisionRing
 variable {F Γ : Type*} [DivisionRing F] [LinearOrderedCommGroupWithZero Γ]
   (v : Valuation F Γ) [v.IsRankOneDiscrete]
 
-/-- On a division ring, `v.intValuation` is surjective onto `ℤᵐ⁰`. -/
-theorem intValuation_surjective : Function.Surjective v.intValuation :=
+/-- On a division ring, `v.normalizedValuation` is surjective onto `ℤᵐ⁰`. -/
+theorem normalizedValuation_surjective : Function.Surjective v.normalizedValuation :=
   (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v).surjective.comp
     (ValueGroup₀.restrict₀_surjective (f := (v : F →*₀ Γ)))
 
 /-- On a division ring, `v.intAddVal` is surjective onto `WithTop ℤ`. -/
 theorem intAddVal_surjective : Function.Surjective v.intAddVal := by
   have hcomp : (v.intAddVal : F → WithTop ℤ) =
-      WithZero.orderAddIsoWithTop ℤ ∘ OrderDual.toDual ∘ Additive.ofMul ∘ v.intValuation := by
-    ext x
-    rw [intAddVal_def, Valuation.addVal_def]
-    rfl
+      WithZero.orderAddIsoWithTop ℤ ∘ OrderDual.toDual ∘ Additive.ofMul ∘ v.normalizedValuation :=
+    funext fun x ↦ (v.intAddVal_apply x).trans (WithZero.orderAddIsoWithTop_apply _).symm
   rw [hcomp]
   exact (WithZero.orderAddIsoWithTop ℤ).surjective.comp <|
     OrderDual.toDual.surjective.comp <|
-      Additive.ofMul.surjective.comp v.intValuation_surjective
+      Additive.ofMul.surjective.comp v.normalizedValuation_surjective
 
-/-- On a division ring, `v.intAddVal x` equals `ord v.intValuation x` for every nonzero `x`. -/
+/-- On a division ring, `v.intAddVal x` equals `ord v.normalizedValuation x` for every nonzero
+`x`. -/
 theorem intAddVal_of_ne_zero {x : F} (hx : x ≠ 0) :
-    v.intAddVal x = (ord v.intValuation x : WithTop ℤ) :=
+    v.intAddVal x = (ord v.normalizedValuation x : WithTop ℤ) :=
   v.intAddVal_of_map_ne_zero (v.ne_zero_iff.mpr hx)
 
-/-- On a division ring, `v.realAddVal x` equals `(ord v.intValuation x : ℝ)` for `x ≠ 0`. -/
+/-- On a division ring, `v.realAddVal x` equals `(ord v.normalizedValuation x : ℝ)` for `x ≠ 0`. -/
 theorem realAddVal_of_ne_zero {x : F} (hx : x ≠ 0) :
-    v.realAddVal x = ((ord v.intValuation x : ℝ) : WithTop ℝ) :=
+    v.realAddVal x = ((ord v.normalizedValuation x : ℝ) : WithTop ℝ) :=
   v.realAddVal_of_map_ne_zero (v.ne_zero_iff.mpr hx)
 
 end DivisionRing
@@ -404,10 +414,11 @@ section Field
 variable {K R Γ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ]
   (v : Valuation K Γ) [hv : v.IsRankOneDiscrete]
 
-/-- `v.intValuation` has the same valuation subring as `v`. -/
+/-- `v.normalizedValuation` has the same valuation subring as `v`. -/
 @[simp]
-theorem valuationSubring_intValuation : v.intValuation.valuationSubring = v.valuationSubring :=
-  (isEquiv_iff_valuationSubring _ _).mp v.isEquiv_intValuation
+theorem valuationSubring_normalizedValuation :
+    v.normalizedValuation.valuationSubring = v.valuationSubring :=
+  (isEquiv_iff_valuationSubring _ _).mp v.isEquiv_normalizedValuation
 
 /-- If `R` is a discrete valuation ring of integers for `v`, every irreducible element of `R` maps
 to a uniformizer of `v` in `K`. -/
@@ -440,6 +451,17 @@ theorem Integers.intAddVal_algebraMap_eq_map_addVal [CommRing R] [IsDomain R]
   simp [IsDiscreteValuationRing.addVal_def' u hϖ n,
     (hvR.isUniformizer_algebraMap_of_irreducible hϖ).intAddVal_eq_one, hvR.one_of_isUnit u.isUnit]
 
+/-- **Compatibility with `IsDiscreteValuationRing.addVal`.** For any discrete valuation ring `R` of
+integers for `v` on `K`, `v.realAddVal` on `algebraMap R K r` agrees with
+`IsDiscreteValuationRing.addVal R r` cast from `ℕ` to `ℝ`. -/
+theorem Integers.realAddVal_algebraMap_eq_map_addVal [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] [Algebra R K] {v : Valuation K Γ} [v.IsRankOneDiscrete]
+    (hvR : v.Integers R) (r : R) :
+    v.realAddVal (algebraMap R K r) = (IsDiscreteValuationRing.addVal R r).map ((↑) : ℕ → ℝ) := by
+  rw [realAddVal_eq_map, hvR.intAddVal_algebraMap_eq_map_addVal]
+  exact (WithTop.map_map ((↑) : ℤ → ℝ) ((↑) : ℕ → ℤ) _).trans
+    (congrArg (WithTop.map · _) (funext Int.cast_natCast))
+
 /-- On `v.valuationSubring`, `v.intAddVal` is `IsDiscreteValuationRing.addVal` cast to `ℤ`. -/
 theorem intAddVal_coe_valuationSubring (x : v.valuationSubring) :
     v.intAddVal (x : K) =
@@ -449,10 +471,8 @@ theorem intAddVal_coe_valuationSubring (x : v.valuationSubring) :
 /-- On `v.valuationSubring`, `v.realAddVal` is `IsDiscreteValuationRing.addVal` cast to `ℝ`. -/
 theorem realAddVal_coe_valuationSubring (x : v.valuationSubring) :
     v.realAddVal (x : K) =
-      (IsDiscreteValuationRing.addVal v.valuationSubring x).map ((↑) : ℕ → ℝ) := by
-  rw [realAddVal_eq_map, intAddVal_coe_valuationSubring]
-  exact (WithTop.map_map ((↑) : ℤ → ℝ) ((↑) : ℕ → ℤ) _).trans
-    (congrArg (WithTop.map · _) (funext Int.cast_natCast))
+      (IsDiscreteValuationRing.addVal v.valuationSubring x).map ((↑) : ℕ → ℝ) :=
+  (Valuation.valuationSubring.integers v).realAddVal_algebraMap_eq_map_addVal x
 
 end Field
 

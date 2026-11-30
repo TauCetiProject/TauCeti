@@ -54,7 +54,7 @@ private theorem localField_norm_hypotheses (K : Type*) [Field K] [ValuativeRel K
         ‖x‖ = (Nat.card 𝓀[K] : ℝ) ^ (-((valuation K).realAddVal x).untop₀) :=
   ⟨normalizedNormedField_isUltrametricDist K, normalizedNormedField_completeSpace K,
     Nat.one_lt_cast.mpr Finite.one_lt_card,
-    fun _ hx ↦ normalizedNormedField_norm_eq_rpow_neg_realAddVal hx⟩
+    fun _ hx ↦ normalizedNormedField_norm_eq_rpow_neg_realAddVal_valuation hx⟩
 
 section SingleField
 

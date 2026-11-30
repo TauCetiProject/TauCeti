@@ -130,7 +130,7 @@ theorem dvd_of_isFiniteFace_newtonPolygon_ramificationPolynomial {φ : K[X]} {α
     (hq_eq ▸ Rat.den_div_eq_of_coprime (Int.natCast_pos.mpr hm) (by simpa using hcop))
   simpa [hden] using hdvd
 
-private theorem realAddVal_mul_zpow_of_isFiniteFace {φ : K[X]} {α : L} {k l h m : ℕ}
+private theorem realAddVal_valuation_mul_zpow_of_isFiniteFace {φ : K[X]} {α : L} {k l h m : ℕ}
     (hm : 0 < m) (hα : (valuation L).realAddVal α = 1)
     (hface : IsFiniteFace ((ramificationPolynomial φ α).newtonPolygon (valuation L).realAddVal)
       (-(h : ℝ) / m) k (k + l)) (j : ℕ) :
@@ -178,7 +178,7 @@ theorem mem_integer_mul_zpow_of_isFiniteFace {φ : K[X]} {α : L} {k l h m : ℕ
       α ^ ((j * h : ℤ) - WithZero.log (normalizedValuationWithZero L
         ((ramificationPolynomial φ α).coeff k))) ∈ 𝒪[L] :=
   mem_integer_iff_realAddVal_valuation_nonneg.mpr
-    (realAddVal_mul_zpow_of_isFiniteFace hm hα hface j).1
+    (realAddVal_valuation_mul_zpow_of_isFiniteFace hm hα hface j).1
 
 /-- On a finite face `[k, k + l]` of slope `-h / m` (`0 < m`) with a uniformizer `α`,
 `(residualPolynomial φ α k l h m).coeff j ≠ 0` iff `j ≤ l / m` and `(j * m + k, v_L(ρ_{j m + k}))`
@@ -192,7 +192,7 @@ theorem coeff_residualPolynomial_ne_zero_iff {φ : K[X]} {α : L} {k l h m j : �
         (((WithZero.log (normalizedValuationWithZero L
           ((ramificationPolynomial φ α).coeff k)) - (j * h : ℤ) : ℤ) : ℝ) : WithTop ℝ) := by
   rcases le_or_gt j (l / m) with hj | hj
-  · obtain ⟨h0, hiff⟩ := realAddVal_mul_zpow_of_isFiniteFace hm hα hface j
+  · obtain ⟨h0, hiff⟩ := realAddVal_valuation_mul_zpow_of_isFiniteFace hm hα hface j
     rw [coeff_residualPolynomial_of_mem_integer hj
         (mem_integer_mul_zpow_of_isFiniteFace hm hα hface j),
       ne_eq, IsLocalRing.residue_eq_zero_iff, mem_maximalIdeal_iff_realAddVal_valuation_pos,
@@ -338,7 +338,7 @@ theorem exists_eq_pow_of_coeff_residualPolynomial_ne_zero {φ : 𝒪[K][X]}
     {j : ℕ} (hj : (residualPolynomial (φ.map (algebraMap 𝒪[K] K)) α k l h m).coeff j ≠ 0) :
     ∃ i : ℕ, k + j * m = (ringChar 𝓀[K]) ^ i := by
   obtain ⟨-, -, -, -, hα, -⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   obtain ⟨-, hjval⟩ := (coeff_residualPolynomial_ne_zero_iff hm hα hface).mp hj
   set ρ := ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α
   set N := ρ.newtonPolygon (valuation L).realAddVal
@@ -412,7 +412,7 @@ theorem coeff_tame_residualPolynomial {φ : 𝒪[K][X]}
   have hlog0 : WithZero.log (normalizedValuationWithZero L
       ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff k)) = 0 := by
     simpa [untop₀_realAddVal_valuation] using congrArg WithTop.untop₀
-      (realAddVal_coeff_pow_padicValNat_ramificationPolynomial hφ hroot hgen)
+      (realAddVal_valuation_coeff_pow_padicValNat_ramificationPolynomial hφ hroot hgen)
   rw [coeff_residualPolynomial_of_mem_integer (by simpa using hj) (by
     simpa [hlog0, add_comm] using coeff_ramificationPolynomial_mem_integer hφ hroot hgen (k + j))]
   exact congrArg (residue 𝒪[L]) (Subtype.ext (by simp [hlog0, add_comm]))
@@ -449,7 +449,7 @@ theorem coeff_X_pow_mul_tame_residualPolynomial {φ : 𝒪[K][X]}
     · exact (Subtype.ext (coeff_zero_ramificationPolynomial_of_isRoot hroot) :
         (⟨_, _⟩ : 𝒪[L]) = 0) ▸ Ideal.zero_mem _
     · exact mem_maximalIdeal_iff_one_le_realAddVal_valuation.mpr
-        (one_le_realAddVal_coeff_of_lt_pow_padicValNat hφ hroot hgen
+        (one_le_realAddVal_valuation_coeff_of_lt_pow_padicValNat hφ hroot hgen
           (Nat.one_le_iff_ne_zero.mpr hj0) (not_le.mp hle))
 
 end Eisenstein

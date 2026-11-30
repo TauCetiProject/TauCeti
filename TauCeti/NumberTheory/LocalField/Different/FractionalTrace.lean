@@ -32,7 +32,7 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 /-- An element of `K` has a trace preimage of valuation at least `m` exactly when its valuation
 is at least `⌊(m + d) / e⌋`. Each valuation assigns one to a uniformizer of its own field. -/
-theorem exists_trace_eq_iff_le_realAddVal [Algebra.IsSeparable K L] (m : ℤ) (y : K) :
+theorem exists_trace_eq_iff_le_realAddVal_valuation [Algebra.IsSeparable K L] (m : ℤ) (y : K) :
     (∃ x : L, ((m : ℝ) : WithTop ℝ) ≤ (valuation L).realAddVal x ∧ Algebra.trace K L x = y) ↔
       ((((m + differentExponent K L) / ramificationIndex K L : ℤ) : ℝ) : WithTop ℝ) ≤
         (valuation K).realAddVal y := by
@@ -42,7 +42,7 @@ theorem exists_trace_eq_iff_le_realAddVal [Algebra.IsSeparable K L] (m : ℤ) (y
 
 /-- Measured in the extension field, the valuation of a trace gains at least the different
 exponent minus `e - 1`. This includes zero inputs and zero traces, with valuation `⊤`. -/
-theorem realAddVal_add_differentExponent_le_realAddVal_trace_add (x : L) :
+theorem realAddVal_valuation_add_differentExponent_le_realAddVal_valuation_trace_add (x : L) :
     (valuation L).realAddVal x + differentExponent K L ≤
       (valuation L).realAddVal (algebraMap K L (Algebra.trace K L x)) +
         (ramificationIndex K L - 1 : ℕ) := by
@@ -54,7 +54,7 @@ theorem realAddVal_add_differentExponent_le_realAddVal_trace_add (x : L) :
   have hx : x ≠ 0 := fun h ↦ ht (h ▸ map_zero _)
   obtain ⟨m, hm⟩ := (valuation L).exists_int_realAddVal ((valuation L).ne_zero_iff.mpr hx)
   obtain ⟨n, hn⟩ := (valuation K).exists_int_realAddVal ((valuation K).ne_zero_iff.mpr ht)
-  have h := (exists_trace_eq_iff_le_realAddVal (K := K) (L := L) m _).mp ⟨x, hm.ge, rfl⟩
+  have h := (exists_trace_eq_iff_le_realAddVal_valuation (K := K) (L := L) m _).mp ⟨x, hm.ge, rfl⟩
   rw [hn, WithTop.coe_le_coe] at h
   have he : (0 : ℤ) < ramificationIndex K L := by exact_mod_cast ramificationIndex_pos
   have hdiv : (m + differentExponent K L) / ramificationIndex K L ≤ n := by exact_mod_cast h

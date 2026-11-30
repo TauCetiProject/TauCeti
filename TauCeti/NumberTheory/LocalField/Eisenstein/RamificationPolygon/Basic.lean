@@ -111,7 +111,7 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 /-- Greve–Pauli's coefficient inequality: for `p = ringChar 𝓀[K]` and `p ∤ u`, `v_L(ρ_{p^r}) ≤
 v_L(ρ_{p^r u})`. -/
-theorem realAddVal_coeff_pow_le_coeff_pow_mul {φ : 𝒪[K][X]}
+theorem realAddVal_valuation_coeff_pow_le_coeff_pow_mul {φ : 𝒪[K][X]}
     (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
     (r : ℕ) {u : ℕ} (hu : ¬ ringChar 𝓀[K] ∣ u) :
@@ -130,8 +130,8 @@ theorem realAddVal_coeff_pow_le_coeff_pow_mul {φ : 𝒪[K][X]}
   rcases lt_or_ge φ.natDegree (p ^ r * u) with hgt | _
   · simp [coeff_ramificationPolynomial_eq_zero_of_lt (hdeg.symm ▸ hgt)]
   refine (WithTop.add_le_add_iff_right (WithTop.natCast_ne_top φ.natDegree)).mp ?_
-  rw [realAddVal_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen hpr,
-    realAddVal_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen (hpr.trans hpru),
+  rw [realAddVal_valuation_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen hpr,
+    realAddVal_valuation_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen (hpr.trans hpru),
     Finset.le_inf_iff]
   intro h hh
   obtain ⟨hh₁, hh₂⟩ := Finset.mem_Icc.mp hh
@@ -176,7 +176,7 @@ theorem exists_eq_pow_of_mem_supportingFace_of_neg {φ : 𝒪[K][X]}
     (Nat.lt_of_le_of_ne (Nat.pos_of_ne_zero fun h ↦ hm0 (by rw [← hmu, h, mul_zero]))
       (Ne.symm fun h ↦ hne (by rw [← hmu, h, mul_one])))
   have hline := (isSupportingLine_iff_forall.mp hc (p ^ i)).trans
-    ((realAddVal_coeff_pow_le_coeff_pow_mul hφ hroot hgen i
+    ((realAddVal_valuation_coeff_pow_le_coeff_pow_mul hφ hroot hgen i
       (Nat.not_dvd_ordCompl hp hm0)).trans_eq (hmu.symm ▸ mem_supportingFace.mp hm))
   rw [hmu, WithTop.coe_le_coe] at hline
   have : ((p ^ i : ℕ) : ℝ) < m := Nat.cast_lt.mpr hlt
@@ -184,20 +184,20 @@ theorem exists_eq_pow_of_mem_supportingFace_of_neg {φ : 𝒪[K][X]}
 
 /-- At `p ^ w` (`w = padicValNat p φ.natDegree`),
 `(ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff (p ^ w)` has valuation `0`. -/
-theorem realAddVal_coeff_pow_padicValNat_ramificationPolynomial {φ : 𝒪[K][X]}
+theorem realAddVal_valuation_coeff_pow_padicValNat_ramificationPolynomial {φ : 𝒪[K][X]}
     (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤) :
     (valuation L).realAddVal ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff
       ((ringChar 𝓀[K]) ^ padicValNat (ringChar 𝓀[K]) φ.natDegree)) = 0 := by
   obtain ⟨-, -, -, -, -, he⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   set p := ringChar 𝓀[K]; set n := φ.natDegree; set w := padicValNat p n
   have hp : p.Prime := CharP.char_is_prime 𝓀[K] p
   have hnpos : 0 < n := he ▸ ramificationIndex_pos (K := K) (L := L)
   have hfac : n.factorization p = w := (Nat.factorization_def n hp).trans Nat.padicValNat_def.symm
   refine le_antisymm ((WithTop.add_le_add_iff_right (WithTop.natCast_ne_top n)).mp ?_)
-    (realAddVal_coeff_ramificationPolynomial_nonneg hφ hroot hgen (p ^ w))
-  rw [zero_add, realAddVal_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen
+    (realAddVal_valuation_coeff_ramificationPolynomial_nonneg hφ hroot hgen (p ^ w))
+  rw [zero_add, realAddVal_valuation_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen
     (Nat.one_le_pow w p hp.pos)]
   refine (Finset.inf_le (Finset.mem_Icc.mpr
     ⟨hfac ▸ Nat.le_of_dvd hnpos (Nat.ordProj_dvd n p), le_rfl⟩)).trans ?_
@@ -209,7 +209,7 @@ theorem realAddVal_coeff_pow_padicValNat_ramificationPolynomial {φ : 𝒪[K][X]
 
 /-- For `1 ≤ i < p ^ padicValNat p φ.natDegree`,
 `(ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff i` has valuation at least `1`. -/
-theorem one_le_realAddVal_coeff_of_lt_pow_padicValNat {φ : 𝒪[K][X]}
+theorem one_le_realAddVal_valuation_coeff_of_lt_pow_padicValNat {φ : 𝒪[K][X]}
     (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
     {i : ℕ} (hi1 : 1 ≤ i) (hi : i < (ringChar 𝓀[K]) ^ padicValNat (ringChar 𝓀[K]) φ.natDegree) :
@@ -219,7 +219,7 @@ theorem one_le_realAddVal_coeff_of_lt_pow_padicValNat {φ : 𝒪[K][X]}
   have hfac : n.factorization p = padicValNat p n :=
     (Nat.factorization_def n (CharP.char_is_prime 𝓀[K] p)).trans Nat.padicValNat_def.symm
   refine (WithTop.add_le_add_iff_right (WithTop.natCast_ne_top n)).mp ?_
-  rw [realAddVal_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen hi1,
+  rw [realAddVal_valuation_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen hi1,
     Finset.le_inf_iff]
   intro h hh
   obtain ⟨hih, hhn⟩ := Finset.mem_Icc.mp hh
@@ -248,7 +248,7 @@ theorem isFiniteFace_zero_newtonPolygon_ramificationPolynomial {φ : 𝒪[K][X]}
         (valuation L).realAddVal) 0
       ((ringChar 𝓀[K]) ^ padicValNat (ringChar 𝓀[K]) φ.natDegree) φ.natDegree := by
   obtain ⟨-, -, -, hα0, -, he⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   have hdeg : (φ.map (algebraMap 𝒪[K] K)).natDegree = φ.natDegree :=
     natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K) φ
   set p := ringChar 𝓀[K]; set n := φ.natDegree
@@ -258,7 +258,7 @@ theorem isFiniteFace_zero_newtonPolygon_ramificationPolynomial {φ : 𝒪[K][X]}
   have henv := ρ.isLowerConvexEnvelope_newtonPolygon (valuation L).realAddVal
   have hca : IsSupportingLine (fun m ↦ (valuation L).realAddVal (ρ.coeff m)) 0 0 :=
     isSupportingLine_iff_forall.mpr fun m ↦ by
-      simpa using realAddVal_coeff_ramificationPolynomial_nonneg hφ hroot hgen m
+      simpa using realAddVal_valuation_coeff_ramificationPolynomial_nonneg hφ hroot hgen m
   have hcN := henv.isSupportingLine_iff.mpr hca
   refine isFiniteFace_iff.mpr ⟨hfac ▸ Nat.le_of_dvd (he ▸ ramificationIndex_pos (K := K) (L := L))
     (Nat.ordProj_dvd n p), 0, hcN,
@@ -268,7 +268,7 @@ theorem isFiniteFace_zero_newtonPolygon_ramificationPolynomial {φ : 𝒪[K][X]}
       simpa using mem_supportingFace.mp hk
     rcases eq_or_ne k 0 with rfl | hk_ne
     · simp [ρ, coeff_zero_ramificationPolynomial_of_isRoot hroot] at hk0
-    · exact absurd (hk0 ▸ one_le_realAddVal_coeff_of_lt_pow_padicValNat hφ hroot hgen
+    · exact absurd (hk0 ▸ one_le_realAddVal_valuation_coeff_of_lt_pow_padicValNat hφ hroot hgen
         (Nat.one_le_iff_ne_zero.mpr hk_ne) (hkm.trans_lt hlt)) (by simp)
   · exact WithTop.top_ne_coe <| (ρ.newtonPolygon_eq_top_of_natDegree_lt (valuation L).realAddVal
       (((natDegree_ramificationPolynomial_le _ α).trans_eq hdeg).trans_lt hgt)) ▸
@@ -276,9 +276,9 @@ theorem isFiniteFace_zero_newtonPolygon_ramificationPolynomial {φ : 𝒪[K][X]}
   · exact ((ρ.isConvexSeq_newtonPolygon (valuation L).realAddVal).ordConnected_supportingFace
         hcN).out
       (henv.supportingFace_subset hca (by simpa using
-        realAddVal_coeff_pow_padicValNat_ramificationPolynomial hφ hroot hgen))
+        realAddVal_valuation_coeff_pow_padicValNat_ramificationPolynomial hφ hroot hgen))
       (henv.supportingFace_subset hca (by simpa using
-        realAddVal_coeff_natDegree_ramificationPolynomial hφ.isUnit_leadingCoeff hα0))
+        realAddVal_valuation_coeff_natDegree_ramificationPolynomial hφ.isUnit_leadingCoeff hα0))
 
 /-- The slope `0` occurs in `newtonSlopes` of `ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α`
 with multiplicity `φ.natDegree - p ^ padicValNat p φ.natDegree`. -/
@@ -359,7 +359,7 @@ theorem newtonPolygon_ramificationPolynomial_natDegree {φ : 𝒪[K][X]}
     natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K) φ
   rw [← hdeg, ← natDegree_ramificationPolynomial _ hα, newtonPolygon_natDegree,
     Polynomial.leadingCoeff, natDegree_ramificationPolynomial _ hα, hdeg,
-    realAddVal_coeff_natDegree_ramificationPolynomial hu hα]
+    realAddVal_valuation_coeff_natDegree_ramificationPolynomial hu hα]
 
 section SeparablePolygon
 
@@ -375,7 +375,7 @@ theorem newtonPolygon_ramificationPolynomial_one {φ : 𝒪[K][X]}
   have htr := natTrailingDegree_ramificationPolynomial hroot
     (separable_ramificationPolynomial_of_eisenstein hφ hroot (Algebra.IsSeparable.isSeparable K α))
   rw [← htr, newtonPolygon_natTrailingDegree, trailingCoeff, htr,
-    realAddVal_coeff_one_ramificationPolynomial hφ hroot hgen]
+    realAddVal_valuation_coeff_one_ramificationPolynomial hφ hroot hgen]
 
 /-- In a separable Eisenstein extension, the unit slopes of the ramification polygon are constant
 on every `p`-power interval `[p ^ k, p ^ (k + 1))` inside `[1, φ.natDegree)`. -/
@@ -392,7 +392,7 @@ theorem unitSlope_newtonPolygon_ramificationPolynomial_eq_on_Ico_pow {φ : 𝒪[
         ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
           (valuation L).realAddVal) j := by
   obtain ⟨-, -, -, hα0, -, -⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   have hinj : Function.Injective (algebraMap 𝒪[K] K) := FaithfulSMul.algebraMap_injective 𝒪[K] K
   have hdeg : (φ.map (algebraMap 𝒪[K] K)).natDegree = φ.natDegree :=
     natDegree_map_eq_of_injective hinj φ
@@ -494,7 +494,7 @@ theorem conjugateBreaks_eq_of_irreducible [Module.Finite K L] (h : IsTotallyRami
   rw [conjugateBreaks_def, conjugateBreaks_def]
   refine Multiset.map_congr rfl fun σ _ ↦ ?_
   have heq := congrArg WithTop.untop₀
-    (realAddVal_sub_algebraMap_eq_of_irreducible (M := M) h hξ hξ' σ)
+    (realAddVal_valuation_sub_algebraMap_eq_of_irreducible (M := M) h hξ hξ' σ)
   rw [untop₀_realAddVal_valuation, untop₀_realAddVal_valuation] at heq
   rw [Int.cast_injective heq]
 
@@ -507,7 +507,7 @@ private theorem map_univ_algHom_eq_roots [Algebra.IsSeparable K L] [Module.Finit
       ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K M)).roots := by
   classical
   obtain ⟨hα, hroot', -, -, -, -⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   set ξ : 𝒪[L] := ⟨α, hα⟩
   have hint : IsIntegral 𝒪[K] ξ := IsIntegral.of_finite 𝒪[K] ξ
   have hassoc := hφ.associated_minpoly hφ.isUnit_leadingCoeff hroot'
@@ -548,7 +548,7 @@ theorem newtonSlopes_ramificationPolynomial_eq_map_conjugateBreaks
   classical
   have : ValuativeExtension K M := ValuativeExtension.trans K L M
   obtain ⟨-, -, -, hα0, hvα, -⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   have hepos : 0 < (ramificationIndex L M : ℝ) := Nat.cast_pos.mpr (ramificationIndex_pos (K := L))
   refine Multiset.map_injective (mul_right_injective₀ hepos.ne') ?_
   rw [← newtonSlopes_map_eq_map_mul (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α)
@@ -623,7 +623,7 @@ theorem card_filter_conjugateBreaks_eq_zero [Algebra.IsSeparable K L] [Normal K 
   classical
   obtain ⟨hφ, hroot, hgen, hsplit⟩ := minpoly_eisenstein_data (M := M) h hξ
   obtain ⟨-, -, -, -, -, he⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   rw [Multiset.filter_congr (fun _ _ ↦ eq_comm (b := (0 : ℚ))), ← Multiset.count_eq_card_filter_eq,
     ← Multiset.count_map_eq_count' (fun q : ℚ ↦ -(q : ℝ)) _ (neg_injective.comp Rat.cast_injective),
     ← newtonSlopes_ramificationPolynomial_eq_map_conjugateBreaks hφ hroot hgen hsplit]
@@ -652,9 +652,9 @@ theorem newtonSlopes_ramificationPolynomial_eq {φ φ' : 𝒪[K][X]}
         (valuation L).realAddVal := by
   have : Module.Finite K L := finite_of_valuativeExtension K L
   obtain ⟨hα, hroot_int, hξ, -, -, -⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   obtain ⟨hα', -, hξ', -, -, -⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ' hroot' hgen'
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ' hroot' hgen'
   set f := (φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)
   set f' := (φ'.map (algebraMap 𝒪[K] K)).map (algebraMap K L)
   set M := (f * f').SplittingField
@@ -693,9 +693,9 @@ theorem newtonPolygon_ramificationPolynomial_eq {φ φ' : 𝒪[K][X]}
       (ramificationPolynomial (φ'.map (algebraMap 𝒪[K] K)) α').newtonPolygon
         (valuation L).realAddVal := by
   obtain ⟨-, -, -, hα0, -, he⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   obtain ⟨-, -, -, hα0', -, he'⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ' hroot' hgen'
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ' hroot' hgen'
   have hdeg : φ.natDegree = φ'.natDegree := he.symm.trans he'
   have hn1 : 1 ≤ φ.natDegree := he ▸ ramificationIndex_pos (K := K) (L := L)
   have hdom {g : 𝒪[K][X]} (hgeis : g.IsEisensteinAt 𝓂[K]) {β : L} (hβ0 : β ≠ 0)

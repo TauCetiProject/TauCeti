@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.RingTheory.Valuation.Discrete.Normalize
-public import TauCeti.RingTheory.Valuation.RamificationIdx
+public import TauCeti.RingTheory.Valuation.Ramification.Idx
 
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Algebra.GroupWithZero.Range
@@ -56,7 +56,7 @@ This file develops two complementary parts of the extension theory of discrete v
 * `Valuation.generator_comap_eq_pow_ramificationIdx`, `Valuation.intAddVal_algebraMap`, and
   `Valuation.ramificationIdx_eq_ideal_ramificationIdx`: generator scaling, additive scaling, and
   agreement with `Ideal.ramificationIdx`.
-* `Valuation.normalization_comap_intValuation` and `Valuation.ramificationIdx_eq_ordIndex`:
+* `Valuation.normalization_comap_normalizedValuation` and `Valuation.ramificationIdx_eq_ordIndex`:
   compatibility with `ordIndex` and `normalization` on a division ring over a field.
 * `Valuation.extRealAddVal_algebraMap`, `Valuation.exists_extRealAddVal_eq_ratCast_iff_of_pos`,
   and `Valuation.den_le_finrank_of_extRealAddVal_eq_ratCast`: restriction, rational range
@@ -137,18 +137,20 @@ section Scaling
 variable {K L ΓK ΓL : Type*} [CommRing K] [Ring L] [Algebra K L]
   [LinearOrderedCommGroupWithZero ΓK] [LinearOrderedCommGroupWithZero ΓL]
 
-/-- Restricting `w.intValuation` along `algebraMap K L` produces a valuation equivalent to `v`. -/
-theorem isEquiv_comap_intValuation (v : Valuation K ΓK)
+/-- Restricting `w.normalizedValuation` along `algebraMap K L` produces a valuation equivalent to
+`v`. -/
+theorem isEquiv_comap_normalizedValuation (v : Valuation K ΓK)
     (w : Valuation L ΓL) [w.IsRankOneDiscrete] [v.HasExtension w] :
-    (w.intValuation.comap (algebraMap K L)).IsEquiv v :=
-  (w.isEquiv_intValuation.comap (algebraMap K L)).trans
+    (w.normalizedValuation.comap (algebraMap K L)).IsEquiv v :=
+  (w.isEquiv_normalizedValuation.comap (algebraMap K L)).trans
     (HasExtension.val_isEquiv_comap (vR := v) (vA := w)).symm
 
-/-- Restricting `w.intValuation` along `algebraMap K L` produces a rank-one discrete valuation. -/
-theorem isRankOneDiscrete_comap_intValuation (v : Valuation K ΓK) [v.IsRankOneDiscrete]
+/-- Restricting `w.normalizedValuation` along `algebraMap K L` produces a rank-one discrete
+valuation. -/
+theorem isRankOneDiscrete_comap_normalizedValuation (v : Valuation K ΓK) [v.IsRankOneDiscrete]
     (w : Valuation L ΓL) [w.IsRankOneDiscrete] [v.HasExtension w] :
-    (w.intValuation.comap (algebraMap K L)).IsRankOneDiscrete :=
-  .of_isEquiv (isEquiv_comap_intValuation v w).symm
+    (w.normalizedValuation.comap (algebraMap K L)).IsRankOneDiscrete :=
+  .of_isEquiv (isEquiv_comap_normalizedValuation v w).symm
 
 /-- When both `w` and `w.comap (algebraMap K L)` are rank-one discrete, the generator of
 `(w.comap (algebraMap K L)).valueGroup` is `hw.generator ^ w.ramificationIdx K`. -/
@@ -177,39 +179,42 @@ theorem HasExtension.ramificationIdx_pos (v : Valuation K ΓK) [v.IsRankOneDiscr
 variable (v : Valuation K ΓK) [hv : v.IsRankOneDiscrete]
   (w : Valuation L ΓL) [hw : w.IsRankOneDiscrete] [v.HasExtension w]
 
-/-- On `algebraMap K L x`, `w.intValuation` raises `v.intValuation x` to the power
+/-- On `algebraMap K L x`, `w.normalizedValuation` raises `v.normalizedValuation x` to the power
 `w.ramificationIdx K`. -/
-theorem intValuation_algebraMap (x : K) :
-    w.intValuation (algebraMap K L x) = v.intValuation x ^ w.ramificationIdx K := by
+theorem normalizedValuation_algebraMap (x : K) :
+    w.normalizedValuation (algebraMap K L x) = v.normalizedValuation x ^ w.ramificationIdx K := by
   have hequiv := HasExtension.val_isEquiv_comap (vR := v) (vA := w)
   have hu := isRankOneDiscrete_comap_of_hasExtension v w
   rcases eq_or_ne (v x) 0 with hx | hx
   · have hwx : w (algebraMap K L x) = 0 := by
       simpa only [comap_apply] using hequiv.eq_zero.mp hx
-    rw [w.intValuation_eq_zero_iff.mpr hwx, v.intValuation_eq_zero_iff.mpr hx,
+    rw [w.normalizedValuation_eq_zero_iff.mpr hwx, v.normalizedValuation_eq_zero_iff.mpr hx,
       zero_pow (HasExtension.ramificationIdx_pos v w).ne']
   · set u := w.comap (algebraMap K L)
-    set m := ord u.intValuation x
+    set m := ord u.normalizedValuation x
     have hux_val : u x = (hu.generator : ΓL) ^ m :=
-      (u.ord_intValuation_eq_iff (hequiv.eq_zero.ne.mp hx)).mp rfl
+      (u.ord_normalizedValuation_eq_iff (hequiv.eq_zero.ne.mp hx)).mp rfl
     have hwx_val : w (algebraMap K L x) = (hw.generator : ΓL) ^ (w.ramificationIdx K * m) := by
       rw [← comap_apply (algebraMap K L) w x, hux_val, generator_comap_eq_pow_ramificationIdx w,
         Units.val_pow_eq_pow_val, ← zpow_natCast, ← zpow_mul]
-    rw [w.intValuation_eq_exp_neg_iff.mpr hwx_val, hequiv.intValuation_eq,
-      u.intValuation_eq_exp_neg_iff.mpr hux_val, ← WithZero.exp_nsmul, nsmul_eq_mul,
+    rw [w.normalizedValuation_eq_exp_neg_iff.mpr hwx_val, hequiv.normalizedValuation_eq,
+      u.normalizedValuation_eq_exp_neg_iff.mpr hux_val, ← WithZero.exp_nsmul, nsmul_eq_mul,
       neg_mul_eq_mul_neg]
 
-/-- On `algebraMap K L x`, the order for `w.intValuation` is `w.ramificationIdx K` times the order
-for `v.intValuation`. -/
-theorem ord_intValuation_algebraMap (x : K) :
-    ord w.intValuation (algebraMap K L x) = w.ramificationIdx K * ord v.intValuation x := by
-  rw [ord_def, intValuation_algebraMap v w x, WithZero.log_pow, nsmul_eq_mul, ord_def, mul_neg]
+/-- On `algebraMap K L x`, the order for `w.normalizedValuation` is `w.ramificationIdx K` times
+the order
+for `v.normalizedValuation`. -/
+theorem ord_normalizedValuation_algebraMap (x : K) :
+    ord w.normalizedValuation (algebraMap K L x) =
+      w.ramificationIdx K * ord v.normalizedValuation x := by
+  rw [ord_def, normalizedValuation_algebraMap v w x, WithZero.log_pow, nsmul_eq_mul, ord_def,
+    mul_neg]
 
 /-- **Ramification scaling of `intAddVal`.** Restricting `w.intAddVal` along `algebraMap K L`
 multiplies `v.intAddVal` by `w.ramificationIdx K`. -/
 theorem intAddVal_algebraMap (x : K) :
     w.intAddVal (algebraMap K L x) = w.ramificationIdx K • v.intAddVal x := by
-  rw [intAddVal_apply, intValuation_algebraMap v w x, ← map_pow, ← intAddVal_apply,
+  rw [intAddVal_apply, normalizedValuation_algebraMap v w x, ← map_pow, ← intAddVal_apply,
     AddValuation.map_pow]
 
 /-- **Ramification scaling of `realAddVal`.** Restricting `w.realAddVal` along `algebraMap K L`
@@ -235,8 +240,8 @@ theorem ramificationIdx_eq_iff_forall_intAddVal {e : ℕ} :
   obtain ⟨r, hr, s, hs, hrs⟩ :=
     (mem_valueGroup_iff_of_comm' (v : K →*₀ ΓK)).mp (IsRankOneDiscrete.generator_mem_valueGroup v)
   rw [coe_toMonoidWithZeroHom] at hr hs hrs
-  have hord : ord v.intValuation s = ord v.intValuation r + 1 := by
-    rw [v.ord_intValuation_eq_iff hs, ← hrs, (v.ord_intValuation_eq_iff hr).mp rfl,
+  have hord : ord v.normalizedValuation s = ord v.normalizedValuation r + 1 := by
+    rw [v.ord_normalizedValuation_eq_iff hs, ← hrs, (v.ord_normalizedValuation_eq_iff hr).mp rfl,
       zpow_add_one₀ (Units.ne_zero _)]
   have h1 := h r; have h2 := h s
   simp only [intAddVal_algebraMap v w, v.intAddVal_of_map_ne_zero hr, v.intAddVal_of_map_ne_zero hs,
@@ -252,29 +257,34 @@ variable {K L ΓK ΓL : Type*} [Field K] [DivisionRing L] [Algebra K L]
   (w : Valuation L ΓL) [w.IsRankOneDiscrete]
 
 /-- **Comparison with `Valuation.ordIndex`.** For a rank-one discrete valuation `w` on a division
-ring `L` over a field `K`, `w.ramificationIdx K = ordIndex (w.intValuation.comap (algebraMap K L))`.
+ring `L` over a field `K`,
+`w.ramificationIdx K = ordIndex (w.normalizedValuation.comap (algebraMap K L))`.
 -/
 theorem ramificationIdx_eq_ordIndex :
-    w.ramificationIdx K = ordIndex (w.intValuation.comap (algebraMap K L)) := by
-  have htop := w.intValuation.valueGroup_eq_top_of_surjective w.intValuation_surjective
-  have hg₀ := IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective w.intValuation_surjective
+    w.ramificationIdx K = ordIndex (w.normalizedValuation.comap (algebraMap K L)) := by
+  have htop :=
+    w.normalizedValuation.valueGroup_eq_top_of_surjective w.normalizedValuation_surjective
+  have hg₀ :=
+    IsRankOneDiscrete.generator_eq_exp_neg_one_of_surjective w.normalizedValuation_surjective
   have hzpow : Subgroup.zpowers (Units.mk0 (WithZero.exp (-1 : ℤ)) (by simp)) = ⊤ := by
     rw [← hg₀, IsRankOneDiscrete.generator_zpowers_eq_valueGroup, htop]
-  rw [w.isEquiv_intValuation.symm.ramificationIdx_eq, ramificationIdx_def, htop,
+  rw [w.isEquiv_normalizedValuation.symm.ramificationIdx_eq, ramificationIdx_def, htop,
     Subgroup.relIndex_top_right, valueGroup_eq_zpowers_ordIndex,
     Subgroup.index_zpowers_zpow hzpow, orderOf_eq_zero
       (not_isOfFinOrder_of_isMulTorsionFree (hg₀ ▸ IsRankOneDiscrete.generator_ne_one _)),
     Nat.cast_zero, Int.gcd_zero_right, Int.natAbs_natCast]
 
-/-- Normalizing the restriction of `w.intValuation` to `K` recovers `v.intValuation`. -/
-theorem normalization_comap_intValuation (v : Valuation K ΓK) [v.IsRankOneDiscrete]
+/-- Normalizing the restriction of `w.normalizedValuation` to `K` recovers
+`v.normalizedValuation`. -/
+theorem normalization_comap_normalizedValuation (v : Valuation K ΓK) [v.IsRankOneDiscrete]
     [v.HasExtension w] :
-    normalization (w.intValuation.comap (algebraMap K L)) = v.intValuation := by
-  have := isRankOneDiscrete_comap_intValuation v w
+    normalization (w.normalizedValuation.comap (algebraMap K L)) = v.normalizedValuation := by
+  have := isRankOneDiscrete_comap_normalizedValuation v w
   exact eq_of_isEquiv_of_surjective
-    (normalization_surjective _ (ordIndex_ne_zero_of_isNontrivial _)) v.intValuation_surjective
-    ((isEquiv_normalization _).trans ((isEquiv_comap_intValuation v w).trans
-      v.isEquiv_intValuation.symm))
+    (normalization_surjective _ (ordIndex_ne_zero_of_isNontrivial _))
+    v.normalizedValuation_surjective
+    ((isEquiv_normalization _).trans ((isEquiv_comap_normalizedValuation v w).trans
+      v.isEquiv_normalizedValuation.symm))
 
 end OrdIndex
 
@@ -298,9 +308,10 @@ theorem map_maximalIdeal_valuationSubring :
     Set.image_singleton, Ideal.span_singleton_eq_span_singleton]
   have hval : w ((algebraMap v.valuationSubring w.valuationSubring πK : L)) =
       w (((πL ^ w.ramificationIdx K : w.valuationSubring) : L)) := by
-    apply w.isEquiv_intValuation.eq_iff.mp
-    rw [HasExtension.coe_algebraMap_valuationSubring_eq, intValuation_algebraMap v w,
-      hπK.intValuation_eq_exp_neg_one, ← hπL.intValuation_eq_exp_neg_one, SubmonoidClass.coe_pow,
+    apply w.isEquiv_normalizedValuation.eq_iff.mp
+    rw [HasExtension.coe_algebraMap_valuationSubring_eq, normalizedValuation_algebraMap v w,
+      hπK.normalizedValuation_eq_exp_neg_one, ← hπL.normalizedValuation_eq_exp_neg_one,
+      SubmonoidClass.coe_pow,
       map_pow]
   exact associated_of_dvd_dvd
     ((Valuation.valuationSubring.integers w).dvd_iff_le.mpr hval.ge)
@@ -360,10 +371,10 @@ theorem extRealAddVal_eq_top_iff {y : L} : w.extRealAddVal K y = ⊤ ↔ w y = 0
   rw [extRealAddVal_apply, WithTop.map_eq_top_iff, intAddVal_eq_top_iff]
 
 /-- Outside the valuation support, `w.extRealAddVal K y` is
-`(ord w.intValuation y : ℝ) / w.ramificationIdx K`. -/
+`(ord w.normalizedValuation y : ℝ) / w.ramificationIdx K`. -/
 theorem extRealAddVal_of_map_ne_zero {y : L} (hy : w y ≠ 0) :
     w.extRealAddVal K y =
-      (((ord w.intValuation y : ℝ) / (w.ramificationIdx K : ℝ)) : WithTop ℝ) := by
+      (((ord w.normalizedValuation y : ℝ) / (w.ramificationIdx K : ℝ)) : WithTop ℝ) := by
   rw [extRealAddVal_apply, w.intAddVal_of_map_ne_zero hy, WithTop.map_coe]
 
 /-- Multiplying `w.extRealAddVal K` by `w.ramificationIdx K` recovers `w.realAddVal` whenever the
@@ -438,17 +449,17 @@ variable {K L ΓL : Type*} [CommRing K] [DivisionRing L] [Algebra K L]
   (w : Valuation L ΓL) [w.IsRankOneDiscrete]
 
 /-- On a division ring `L`, `w.extRealAddVal K y` equals
-`(ord w.intValuation y : ℝ) / w.ramificationIdx K` for every nonzero `y`. -/
+`(ord w.normalizedValuation y : ℝ) / w.ramificationIdx K` for every nonzero `y`. -/
 theorem extRealAddVal_of_ne_zero {y : L} (hy : y ≠ 0) :
     w.extRealAddVal K y =
-      (((ord w.intValuation y : ℝ) / (w.ramificationIdx K : ℝ)) : WithTop ℝ) :=
+      (((ord w.normalizedValuation y : ℝ) / (w.ramificationIdx K : ℝ)) : WithTop ℝ) :=
   w.extRealAddVal_of_map_ne_zero (w.ne_zero_iff.mpr hy)
 
 /-- Every nonzero element of `L` has `w.extRealAddVal K` of the form `n / w.ramificationIdx K` for
 an integer `n`. -/
 theorem exists_div_ramificationIdx_extRealAddVal {y : L} (hy : y ≠ 0) :
     ∃ n : ℤ, w.extRealAddVal K y = ((n / (w.ramificationIdx K : ℝ) : ℝ) : WithTop ℝ) :=
-  ⟨ord w.intValuation y, w.extRealAddVal_of_ne_zero hy⟩
+  ⟨ord w.normalizedValuation y, w.extRealAddVal_of_ne_zero hy⟩
 
 /-- **Exact rational range of `w.extRealAddVal K`.** When `0 < w.ramificationIdx K`, a rational
 number `q` is attained by `w.extRealAddVal K` on `L` if and only if `q.den ∣ w.ramificationIdx K`.
@@ -586,9 +597,9 @@ theorem ord_normalizedExtension_algebraMap (a : F) :
   have := IsRankOneDiscrete.of_surjective hv
   have := isRankOneDiscrete_normalizedExtension v E hv
   have := hasExtension_normalizedExtension v E hv
-  simpa [intValuation_eq_self_of_surjective hv,
-    intValuation_eq_self_of_surjective (normalizedExtension_surjective v E hv)] using
-    ord_intValuation_algebraMap v (v.normalizedExtension E hv) a
+  simpa [normalizedValuation_eq_self_of_surjective hv,
+    normalizedValuation_eq_self_of_surjective (normalizedExtension_surjective v E hv)] using
+    ord_normalizedValuation_algebraMap v (v.normalizedExtension E hv) a
 
 /-- **The ramification index of the normalized extension is positive.** -/
 theorem ramificationIdx_normalizedExtension_pos :

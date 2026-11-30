@@ -37,8 +37,9 @@ expanding `φ(α X + α)`.
   `Polynomial.Separable.ramificationPolynomial` and
   `TauCeti.natTrailingDegree_ramificationPolynomial`: roots, splitting, separability and
   trailing degree `1`.
-* `TauCeti.realAddVal_coeff_ramificationPolynomial_add_natDegree` and
-  `TauCeti.realAddVal_coeff_one_ramificationPolynomial`: coefficient valuations and `v_L(ρ₁)`.
+* `TauCeti.realAddVal_valuation_coeff_ramificationPolynomial_add_natDegree` and
+  `TauCeti.realAddVal_valuation_coeff_one_ramificationPolynomial`: coefficient valuations and
+  `v_L(ρ₁)`.
 
 ## References
 
@@ -308,7 +309,7 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [Field L] [ValuativeRel L]
 /-- When `φ.leadingCoeff` is a unit of `𝒪[K]` and `α ≠ 0`,
 `(ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff φ.natDegree` has
 `(valuation L).realAddVal` equal to `0`. -/
-theorem realAddVal_coeff_natDegree_ramificationPolynomial {φ : 𝒪[K][X]}
+theorem realAddVal_valuation_coeff_natDegree_ramificationPolynomial {φ : 𝒪[K][X]}
     (hu : IsUnit φ.leadingCoeff) {α : L} (hα : α ≠ 0) :
     (valuation L).realAddVal
       ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff φ.natDegree) = 0 := by
@@ -347,7 +348,7 @@ private theorem exists_isRoot_integerRing_of_eisenstein {φ : 𝒪[K][X]} (hφ :
 /-- If `α : L` is a root of an Eisenstein `φ : 𝒪[K][X]` with `K⟮α⟯ = ⊤`, then `α ∈ 𝒪[L]` is a
 root of `φ.map (algebraMap 𝒪[K] 𝒪[L])` and a uniformizer of `𝒪[L]`, with `α ≠ 0`,
 `(valuation L).realAddVal α = 1`, and `e(L/K) = φ.natDegree`. -/
-theorem irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top {φ : 𝒪[K][X]}
+theorem irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top {φ : 𝒪[K][X]}
     (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤) :
     ∃ hα : α ∈ 𝒪[L], (φ.map (algebraMap 𝒪[K] 𝒪[L])).IsRoot ⟨α, hα⟩ ∧
@@ -361,7 +362,7 @@ theorem irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top {φ : 𝒪[K][X]}
 
 /-- Exact valuation formula for `1 ≤ i`:
 `v_L(ρ_i) + n = min_{i ≤ h ≤ n} (n · v_K(C(h, i) φ_h) + h)`, where `n = φ.natDegree`. -/
-theorem realAddVal_coeff_ramificationPolynomial_add_natDegree {φ : 𝒪[K][X]}
+theorem realAddVal_valuation_coeff_ramificationPolynomial_add_natDegree {φ : 𝒪[K][X]}
     (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
     {i : ℕ} (hi : 1 ≤ i) :
@@ -372,7 +373,7 @@ theorem realAddVal_coeff_ramificationPolynomial_add_natDegree {φ : 𝒪[K][X]}
         ((valuation K).realAddVal (((h.choose i : 𝒪[K]) * φ.coeff h : 𝒪[K]) : K)).map
           ((φ.natDegree : ℝ) * ·) + (h : WithTop ℝ) := by
   obtain ⟨-, -, -, hα0, hvα, he⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   have hdeg : (φ.map (algebraMap 𝒪[K] K)).natDegree = φ.natDegree :=
     natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K) φ
   set n := φ.natDegree; let c (h : ℕ) : 𝒪[K] := (h.choose i : 𝒪[K]) * φ.coeff h
@@ -420,7 +421,7 @@ theorem realAddVal_coeff_ramificationPolynomial_add_natDegree {φ : 𝒪[K][X]}
 
 /-- Every coefficient of `ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α` for an Eisenstein
 root has `0 ≤ v_L`. -/
-theorem realAddVal_coeff_ramificationPolynomial_nonneg {φ : 𝒪[K][X]}
+theorem realAddVal_valuation_coeff_ramificationPolynomial_nonneg {φ : 𝒪[K][X]}
     (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
     (i : ℕ) :
@@ -435,7 +436,7 @@ theorem realAddVal_coeff_ramificationPolynomial_nonneg {φ : 𝒪[K][X]}
   have hmono : Monotone (WithTop.map ((φ.natDegree : ℝ) * ·)) :=
     WithTop.monotone_map_iff.mpr fun _ _ hab ↦ mul_le_mul_of_nonneg_left hab (Nat.cast_nonneg _)
   refine (WithTop.add_le_add_iff_right (WithTop.natCast_ne_top φ.natDegree)).mp ?_
-  rw [zero_add, realAddVal_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen
+  rw [zero_add, realAddVal_valuation_coeff_ramificationPolynomial_add_natDegree hφ hroot hgen
     (Nat.one_le_iff_ne_zero.mpr hi0), Finset.le_inf_iff]
   intro h hh
   rcases eq_or_lt_of_le (Finset.mem_Icc.mp hh).2 with h_eq | hlt
@@ -452,7 +453,7 @@ theorem coeff_ramificationPolynomial_mem_integer {φ : 𝒪[K][X]}
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
     (i : ℕ) : (ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff i ∈ 𝒪[L] :=
   mem_integer_iff_realAddVal_valuation_nonneg.mpr
-    (realAddVal_coeff_ramificationPolynomial_nonneg hφ hroot hgen i)
+    (realAddVal_valuation_coeff_ramificationPolynomial_nonneg hφ hroot hgen i)
 
 section Separable
 
@@ -460,14 +461,14 @@ variable [Algebra.IsSeparable K L]
 
 /-- In separable `L = K(α)`, `(ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff 1` has
 height `d(L/K) + 1 - n`. -/
-theorem realAddVal_coeff_one_ramificationPolynomial {φ : 𝒪[K][X]}
+theorem realAddVal_valuation_coeff_one_ramificationPolynomial {φ : 𝒪[K][X]}
     (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤) :
     (valuation L).realAddVal
         ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff 1) =
       (((differentExponent K L : ℝ) + 1 - φ.natDegree : ℝ) : WithTop ℝ) := by
   obtain ⟨hα, hroot', -, hα0, hvα, -⟩ :=
-    irreducible_and_realAddVal_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_realAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   set ξ : 𝒪[L] := ⟨α, hα⟩
   have hdeg : (φ.map (algebraMap 𝒪[K] K)).natDegree = φ.natDegree :=
     natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K) φ
@@ -485,11 +486,9 @@ theorem realAddVal_coeff_one_ramificationPolynomial {φ : 𝒪[K][X]}
     rw [coeff_one_ramificationPolynomial, hdeg, derivative_map, hcoe, mul_right_comm, inv_pow,
       inv_mul_cancel₀ (pow_ne_zero _ hα0), one_mul]
   have hval := congrArg (valuation L).realAddVal hmul
-  have hdiff' : (differentExponent K L : ℕ∞) =
-      IsDiscreteValuationRing.addVal (valuation L).valuationSubring (aeval ξ φ.derivative) :=
-    hdiff
   rw [(valuation L).realAddVal.map_mul, (valuation L).realAddVal.map_pow, hvα, nsmul_one,
-    (valuation L).realAddVal.map_mul, Valuation.realAddVal_coe_valuationSubring, ← hdiff',
+    (valuation L).realAddVal.map_mul, ← Algebra.algebraMap_ofSubsemiring_apply,
+    (Valuation.integer.integers (valuation L)).realAddVal_algebraMap_eq_map_addVal, ← hdiff,
     ENat.map_natCast, hvα] at hval
   refine (WithTop.add_right_inj (WithTop.natCast_ne_top φ.natDegree)).mp ?_
   rw [hval, ← WithTop.coe_natCast, ← WithTop.coe_one, ← WithTop.coe_add, ← WithTop.coe_add]

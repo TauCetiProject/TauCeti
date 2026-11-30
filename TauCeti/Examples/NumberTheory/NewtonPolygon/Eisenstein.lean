@@ -118,7 +118,7 @@ theorem dvd_ramificationIndex_of_pow_eq [ValuativeRel L] [TopologicalSpace L]
   refine dvd_of_pow_eq (fun x ↦ ?_)
     (fun _ hy ↦ (ValuativeRel.valuation L).exists_div_ramificationIdx_extRealAddVal hy) hα
   rw [Valuation.extRealAddVal_algebraMap (ValuativeRel.valuation ℚ_[p])
-    (ValuativeRel.valuation L), realAddVal_valuation_padic]
+    (ValuativeRel.valuation L), Padic.realAddVal_valuation]
 
 /-- Any compatible nonarchimedean local-field extension `L / ℚ_[p]` of degree `p` containing a
 `p`-th root of `p` is totally ramified. -/

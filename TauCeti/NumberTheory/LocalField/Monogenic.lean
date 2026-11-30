@@ -35,9 +35,9 @@ extension this valuation is independent of the choice of uniformizer.
 * `TauCeti.IsTotallyRamified.addVal_eq_iInf_integralPowerBasis_repr`: the additive valuation of
   `x ∈ 𝒪[L]` is the least of `e(L/K) · v_K(a_i) + i` over the coordinates `a_i` of `x` in that
   basis.
-* `TauCeti.realAddVal_sub_algebraMap_le_of_adjoin_eq_top`: an integral generator `x` of
+* `TauCeti.realAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top`: an integral generator `x` of
   `𝒪[L]` over `𝒪[K]` minimizes `v_M(σ y - y)` over `y ∈ 𝒪[L]` for every `σ : L →ₐ[K] M`.
-* `TauCeti.realAddVal_sub_algebraMap_eq_of_irreducible`: in a totally ramified extension
+* `TauCeti.realAddVal_valuation_sub_algebraMap_eq_of_irreducible`: in a totally ramified extension
   `L/K`, any two uniformizers have equal root-difference valuation at every `σ : L →ₐ[K] M`.
 
 ## References
@@ -138,7 +138,7 @@ variable {M : Type*} [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchi
 
 /-- If `x ∈ 𝒪[L]` generates `𝒪[L]` over `𝒪[K]`, then `v_M(σ x - x) ≤ v_M(σ y - y)` for every
 `y ∈ 𝒪[L]` and `σ : L →ₐ[K] M`. -/
-theorem realAddVal_sub_algebraMap_le_of_adjoin_eq_top
+theorem realAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top
     {x : 𝒪[L]} (hx : Algebra.adjoin 𝒪[K] {x} = ⊤) (y : 𝒪[L]) (σ : L →ₐ[K] M) :
     (valuation M).realAddVal (σ (x : L) - algebraMap L M (x : L)) ≤
       (valuation M).realAddVal (σ (y : L) - algebraMap L M (y : L)) := by
@@ -174,14 +174,16 @@ theorem realAddVal_sub_algebraMap_le_of_adjoin_eq_top
 
 /-- **Uniformizer invariance of root-difference valuations.** In a totally ramified extension
 `L/K`, any two uniformizers of `𝒪[L]` have equal root-difference valuation at `σ : L →ₐ[K] M`. -/
-theorem realAddVal_sub_algebraMap_eq_of_irreducible
+theorem realAddVal_valuation_sub_algebraMap_eq_of_irreducible
     (h : IsTotallyRamified K L) {ξ ξ' : 𝒪[L]} (hξ : Irreducible ξ) (hξ' : Irreducible ξ')
     (σ : L →ₐ[K] M) :
     (valuation M).realAddVal (σ (ξ : L) - algebraMap L M (ξ : L)) =
       (valuation M).realAddVal (σ (ξ' : L) - algebraMap L M (ξ' : L)) :=
   le_antisymm
-    (realAddVal_sub_algebraMap_le_of_adjoin_eq_top (h.adjoin_eq_top_of_irreducible hξ) ξ' σ)
-    (realAddVal_sub_algebraMap_le_of_adjoin_eq_top (h.adjoin_eq_top_of_irreducible hξ') ξ σ)
+    (realAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top
+      (h.adjoin_eq_top_of_irreducible hξ) ξ' σ)
+    (realAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top
+      (h.adjoin_eq_top_of_irreducible hξ') ξ σ)
 
 end Tower
 
