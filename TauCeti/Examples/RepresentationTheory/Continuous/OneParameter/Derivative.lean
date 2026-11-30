@@ -28,7 +28,7 @@ extension `ContRepresentation.lieSmoothVectorsBaseChangeDerivedAction`, for char
 * `TauCeti.OneParameterSmoothChecks.lieDerivative_expRep`: `dπ(X) v = v` for `π(t)v = eᵗv`.
 * `TauCeti.OneParameterSmoothChecks.charRep`: the character `π(t)v = e^{it}v` of `ℝ` on `ℂ`.
 * `TauCeti.OneParameterSmoothChecks.lieDerivative_charRep`: `dπ(X) v = i v` for it.
-* `TauCeti.OneParameterSmoothChecks.baseChangeDerivedAction_charRep_I_tmul`:
+* `TauCeti.OneParameterSmoothChecks.coe_lieSmoothVectorsBaseChangeDerivedAction_I_tmul_charRep`:
   `dπ(i ⊗ X) v = −v` for it.
 
 ## References
@@ -97,11 +97,12 @@ theorem lieDerivative_charRep (v : ℂ) :
 
 /-- **The complexified element `i ⊗ X` acts by `−1`** on the character `π(t)v = e^{it}v`:
 `dπ(i ⊗ X) = i · dπ(X) = i · i = −1`. -/
-theorem baseChangeDerivedAction_charRep_I_tmul (v : lieSmoothVectors 𝓘(ℝ) charRep) :
+theorem coe_lieSmoothVectorsBaseChangeDerivedAction_I_tmul_charRep
+    (v : lieSmoothVectors 𝓘(ℝ) charRep) :
     (lieSmoothVectorsBaseChangeDerivedAction 𝓘(ℝ) charRep
       (Complex.I ⊗ₜ[ℝ] realLineExpGenerator) v : ℂ) = -v := by
   rw [lieSmoothVectorsBaseChangeDerivedAction_tmul, LinearMap.smul_apply, Submodule.coe_smul,
-    coe_lieSmoothVectorsDerivative_apply, lieDerivative_charRep, smul_eq_mul, ← mul_assoc,
-    Complex.I_mul_I, neg_one_mul]
+    coe_lieSmoothVectorsDerivative_apply, lieDerivative_charRep]
+  simp [smul_eq_mul, ← mul_assoc]
 
 end TauCeti.OneParameterSmoothChecks
