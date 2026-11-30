@@ -796,9 +796,9 @@ theorem waveFrontSet_eq_empty_of_forall_apply_eq_re_quantizeTestFunctionCLM
   have hQ (S : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (x η : CoordinateSpace n) (hη : η ≠ 0) :
       (Q S).IsMicrolocallySmoothAt x η :=
     isMicrolocallySmoothAt_of_notMem_waveFrontSet trivial hη
-      (notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub _ (b := 0)
-        (by simpa using has.properAdjoint ha) S Filter.univ_mem isOpen_univ (mem_univ η)
-        (fun _ _ _ _ ↦ mem_univ _) (R' := 0) fun _ _ _ _ _ ↦ by simp)
+      ((singularSupport_eq_empty_iff_waveFrontSet_eq_empty.1
+        ((has.properAdjoint ha).singularSupport_quantizeDistribution_eq_empty _ S)).symm ▸
+          notMem_empty _)
   refine eq_empty_iff_forall_notMem.2 fun p hp ↦ ?_
   obtain ⟨-, hη, hnot⟩ := mem_waveFrontSet_iff.1 hp
   rw [hDQ] at hnot
