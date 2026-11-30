@@ -27,9 +27,9 @@ for the injective complex-linear endomorphisms
 
 Two complex numbers `ω₁`, `ω₂` are linearly independent over `ℝ` exactly when their real
 determinant, the oriented area `Im (conj ω₁ ω₂)` of the parallelogram they span, is nonzero
-(`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`). Passing to the integral combinations
+(`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`). Passing to the real combinations
 `a ω₁ + b ω₂`, `c ω₁ + d ω₂` multiplies this oriented area by the determinant `a d - b c`
-(`TauCeti.im_conj_intCast_mul_add_mul_intCast_mul_add`). Oriented areas also give the coordinates
+(`TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add`). Oriented areas also give the coordinates
 of any `x` in the frame `u, v` (`TauCeti.im_mul_conj_mul`).
 
 ## Provenance
@@ -104,30 +104,11 @@ open Complex ComplexConjugate
 area `Im (conj ω₁ ω₂)` of the parallelogram they span is nonzero. -/
 theorem linearIndependent_pair_iff_im_conj_mul_ne_zero {ω₁ ω₂ : ℂ} :
     LinearIndependent ℝ ![ω₁, ω₂] ↔ (conj ω₁ * ω₂).im ≠ 0 := by
-  have hD : (conj ω₁ * ω₂).im = ω₁.re * ω₂.im - ω₁.im * ω₂.re := by
-    simp only [mul_im, conj_re, conj_im]
+  have hD : basisOneI.det ![ω₁, ω₂] = (conj ω₁ * ω₂).im := by
+    simp [Module.Basis.det_apply, Matrix.det_fin_two, Module.Basis.toMatrix_apply]
     ring
-  rw [LinearIndependent.pair_iff, hD]
-  constructor
-  · intro h hω
-    obtain ⟨-, ht⟩ := h (ω₁.re * ω₂.re + ω₁.im * ω₂.im) (-(ω₁.re * ω₁.re + ω₁.im * ω₁.im)) <| by
-      apply Complex.ext <;> simp only [add_re, add_im, real_smul, mul_re, mul_im, ofReal_re,
-        ofReal_im, zero_re, zero_im] <;> [linear_combination ω₁.im * hω;
-        linear_combination -ω₁.re * hω]
-    have hω₁ : ω₁ = 0 := by
-      rw [← normSq_eq_zero, normSq_apply]
-      linarith
-    simpa [hω₁] using h 1 0
-  · intro hω s t hst
-    have hre := congrArg re hst
-    have hi := congrArg im hst
-    simp only [add_re, add_im, real_smul, mul_re, mul_im, ofReal_re, ofReal_im, zero_mul,
-      sub_zero, zero_re, zero_im] at hre hi
-    have h0 : s * (ω₁.re * ω₂.im - ω₁.im * ω₂.re) = 0 := by
-      linear_combination ω₂.im * hre - ω₂.re * hi
-    have h1 : t * (ω₁.re * ω₂.im - ω₁.im * ω₂.re) = 0 := by
-      linear_combination ω₁.re * hi - ω₁.im * hre
-    exact ⟨by simpa [hω] using h0, by simpa [hω] using h1⟩
+  rw [← hD, ← isUnit_iff_ne_zero, ← Module.Basis.is_basis_iff_det, and_iff_left_of_imp]
+  exact fun h ↦ h.span_eq_top_of_card_eq_finrank (by simp)
 
 /-- Swapping which factor is conjugated negates the imaginary part:
 `Im (u conj v) = -Im (conj u v)`. -/
@@ -140,14 +121,12 @@ theorem im_mul_conj_mul (u v x : ℂ) :
     ((u * conj v).im : ℂ) * x = (x * conj v).im * u - (x * conj u).im * v := by
   apply Complex.ext <;> simp <;> ring
 
-/-- **The orientation of a sublattice basis.** For integers `a, b, c, d`,
+/-- **The orientation of a change of basis.** For real numbers `a, b, c, d`,
 `Im (conj (a ω₁ + b ω₂) (c ω₁ + d ω₂)) = (a d - b c) Im (conj ω₁ ω₂)`. -/
-theorem im_conj_intCast_mul_add_mul_intCast_mul_add {ω₁ ω₂ : ℂ} (a b c d : ℤ) :
-    (conj (a * ω₁ + b * ω₂) * (c * ω₁ + d * ω₂)).im =
-      ((a * d - b * c : ℤ) : ℝ) * (conj ω₁ * ω₂).im := by
-  simp only [map_add, map_mul, map_intCast, mul_im, add_im, add_re, mul_re, conj_re, conj_im,
-    intCast_re, intCast_im]
-  push_cast
+theorem im_conj_ofReal_mul_add_mul_ofReal_mul_add {ω₁ ω₂ : ℂ} (a b c d : ℝ) :
+    (conj (a * ω₁ + b * ω₂) * (c * ω₁ + d * ω₂)).im = (a * d - b * c) * (conj ω₁ * ω₂).im := by
+  simp only [map_add, map_mul, conj_ofReal, mul_im, add_im, add_re, mul_re, conj_re, conj_im,
+    ofReal_re, ofReal_im]
   ring
 
 end TauCeti

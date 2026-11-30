@@ -148,13 +148,14 @@ private theorem im_hermitianForm_periods (L : PeriodPair) (a b c d : ℤ) :
     (hermitianForm L.lattice (a * L.ω₁ + b * L.ω₂) (c * L.ω₁ + d * L.ω₂)).im = (a * d - b * c : ℤ) ∨
       (hermitianForm L.lattice (a * L.ω₁ + b * L.ω₂) (c * L.ω₁ + d * L.ω₂)).im =
         (-(a * d - b * c) : ℤ) := by
-  rw [im_hermitianForm, TauCeti.im_mul_conj_eq_neg_im_conj_mul,
-    TauCeti.im_conj_intCast_mul_add_mul_intCast_mul_add, ← mul_neg,
+  have h := TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add (ω₁ := L.ω₁) (ω₂ := L.ω₂) a b c d
+  push_cast at h
+  rw [im_hermitianForm, TauCeti.im_mul_conj_eq_neg_im_conj_mul, h, ← mul_neg,
     ← TauCeti.im_mul_conj_eq_neg_im_conj_mul, mul_div_assoc]
   rcases im_hermitianForm_basis_eq_one_or_eq_neg_one L.lattice L.latticeBasis with hk | hk <;>
     rw [PeriodPair.latticeBasis_zero, PeriodPair.latticeBasis_one, im_hermitianForm] at hk <;>
     rw [hk]
-  · exact Or.inl (mul_one _)
+  · exact Or.inl (by push_cast; ring)
   · exact Or.inr (by push_cast; ring)
 
 /-- **The imaginary part of `H` is integral on `Λ`.** -/
