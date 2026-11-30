@@ -100,6 +100,14 @@ noncomputable def doubleAlongCoordChange (C : FiniteRankBundleCore ℂ X) (A : S
     (i j : DoubleAlong A) : DoubleAlong A → (Fin C.rank → ℂ) →L[ℂ] (Fin C.rank → ℂ) :=
   DoubleAlong.conjExtend A (C.core.coordChange (DoubleAlong.fold A i) (DoubleAlong.fold A j))
 
+/-- A doubled transition is the conjugation extension of the corresponding original transition
+in the folded charts. -/
+theorem doubleAlongCoordChange_apply (C : FiniteRankBundleCore ℂ X) (i j y : DoubleAlong A) :
+    doubleAlongCoordChange C A i j y =
+      DoubleAlong.conjExtend A (C.core.coordChange (DoubleAlong.fold A i) (DoubleAlong.fold A j))
+        y :=
+  (rfl)
+
 @[simp] theorem doubleAlongCoordChange_inl (C : FiniteRankBundleCore ℂ X) (i j : DoubleAlong A)
     (x : X) :
     doubleAlongCoordChange C A i j (DoubleAlong.inl A x) =
