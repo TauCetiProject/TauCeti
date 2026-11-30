@@ -21,10 +21,10 @@ dominates, and of every tree it refines dominating itself; in particular a tree 
 refinement of each of its collapses dominating itself.
 
 Guirardel and Levitt construct, when `T₁` is elliptic with respect to `T₂` (the stabilizer of every
-dart of `T₁` fixes a vertex of `T₂`, their Definition 2.1), a standard refinement by blowing up
-each vertex `v` of `T₁` into a `G_v`-invariant subtree of `T₂` (Proposition 2.2); the construction
-is not in this file. This file proves Assertions (i), (ii) and (iv) of their Proposition 2.2 and
-their consequences:
+dart of `T₁` fixes a vertex of `T₂`, their Definition 2.1, `GTree.IsEllipticWith`), a standard
+refinement by blowing up each vertex `v` of `T₁` into a `G_v`-invariant subtree of `T₂`
+(Proposition 2.2); the construction is not in this file. This file proves Assertions (i), (ii)
+and (iv) of their Proposition 2.2 and their consequences:
 
 * a standard refinement refines `T₁` and dominates `T₂`;
 * the stabilizer of each of its darts fixes a dart of `T₁` or a dart of `T₂`: it fixes the images

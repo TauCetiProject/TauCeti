@@ -37,8 +37,9 @@ outside a convex set `C` into `C` all start with the same dart, so a vertex `m` 
 In an acyclic graph the darts crossed from `a` to `b` and the vertices between them are those of
 a reduced path from `a` to `b`, when there is one, since it is a shortest path. A set of vertices
 is then convex exactly when it contains the vertices between any two of its vertices. So the
-vertices between `a` and `b` form a convex set, and the image of a convex set whose vertices are
-joined by paths, under a map sending each dart to a dart or to a vertex, is convex.
+vertices between `a` and `b` form a convex set, and a map from the vertices of any graph to those
+of an acyclic graph sends a convex set whose vertices are joined by paths onto a convex set, when
+it sends each dart between two vertices of the set to a dart or to a vertex.
 For a third vertex `c` in the same component, a vertex between `a` and `b` nearest to `c` is a
 gate, so it lies between any two of `a`, `b` and `c`. This median is unique because a vertex
 between `a` and `b` is determined by its distance from `a`, and for a median `m` the three
@@ -54,8 +55,8 @@ equations of betweenness force `2 dist a m = dist a b + dist a c - dist b c`.
 * `TauCeti.SerreGraph.isBetween_iff_exists_length_eq_dist`,
   `TauCeti.SerreGraph.crosses_iff_exists_length_eq_dist`: the vertices between `a` and `b` and
   the darts crossed from `a` to `b` are those of the shortest paths from `a` to `b`.
-* `TauCeti.SerreGraph.IsConvex.isBetween_of_forall_dist_le`: a vertex of a convex set nearest to
-  `v` lies between `v` and every vertex of the set.
+* `TauCeti.SerreGraph.IsConvex.isBetween_of_forall_dist_le`: a vertex `m` of a convex set nearest
+  to a vertex `v` joined to `m` lies between `v` and every vertex of the set joined to `m`.
 * `TauCeti.SerreGraph.IsAcyclic.crosses_iff_mem_darts`: in an acyclic graph, the darts crossed
   from `a` to `b` are the darts of a reduced path `p` from `a` to `b`.
 * `TauCeti.SerreGraph.IsAcyclic.natCard_crosses`: in an acyclic graph, `dist a b` darts are
@@ -67,13 +68,14 @@ equations of betweenness force `2 dist a m = dist a b + dist a c - dist b c`.
   `a` and `b`.
 * `TauCeti.SerreGraph.IsAcyclic.isConvex_iff_forall_isBetween`: in an acyclic graph, the convex
   sets are the sets containing the vertices between any two of their vertices.
-* `TauCeti.SerreGraph.IsAcyclic.isConvex_image`: in an acyclic graph, the image of a convex set
-  whose vertices are joined by paths, under a map sending each dart to a dart or to a vertex, is
-  convex.
+* `TauCeti.SerreGraph.IsAcyclic.isConvex_image`: a map of vertices to an acyclic graph sends a
+  convex set whose vertices are joined by paths onto a convex set, when it sends each dart between
+  two vertices of the set to a dart or to a vertex.
 * `TauCeti.SerreGraph.IsAcyclic.existsUnique_isBetween`: in an acyclic graph, three vertices joined
   by paths have a unique median.
 * `TauCeti.SerreGraph.IsAcyclic.isBetween_of_isConvex_preimage`: a map of vertices to an acyclic
-  graph under which preimages of convex sets are convex preserves betweenness.
+  graph under which preimages of convex sets are convex preserves betweenness between two vertices
+  whose images are joined by a path.
 
 ## References
 
