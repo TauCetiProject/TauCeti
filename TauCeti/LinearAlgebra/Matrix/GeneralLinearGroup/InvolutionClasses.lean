@@ -80,38 +80,42 @@ theorem natCard_conjugacyClass_mzmod_two_GL_fin_two :
     Nat.card (MonoidHom.ConjugacyClass (Multiplicative (ZMod 2)) (GL (Fin 2) F)) = 3 := by
   have h1 := Units.ne_neg_self_of_two_ne_zero hF 1
   let v : Fin 3 → GL (Fin 2) F := ![1, -1, diagGL ![1, -1]]
-  have hv : ∀ i, v i ^ 2 = 1 := fun i ↦ match i with
-    | 0 => one_pow 2
-    | 1 => neg_one_sq
-    | 2 => diagGL_one_neg_one_sq
+  have hv0 : v 0 = 1 := by simp [v]
+  have hv1 : v 1 = -1 := by simp [v]
+  have hv2 : v 2 = diagGL ![1, -1] := by simp [v]
+  have hv : ∀ i, v i ^ 2 = 1 := by
+    intro i
+    fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, hv0, hv1, hv2,
+      one_pow, neg_one_sq, diagGL_one_neg_one_sq]
   let f : Fin 3 → MonoidHom.ConjugacyClass (Multiplicative (ZMod 2)) (GL (Fin 2) F) :=
     fun i ↦ ((zmodMonoidHomEquiv 2 _).symm ⟨v i, hv i⟩).conjugacyClass
   have hf (i : Fin 3) (ρ : Multiplicative (ZMod 2) →* GL (Fin 2) F) :
       f i = ρ.conjugacyClass ↔ IsConj (v i) (ρ (.ofAdd 1)) := by
+    simp only [f]
     rw [MonoidHom.conjugacyClass_eq_iff_isConj_mzmod, zmodMonoidHomEquiv_symm_apply_ofAdd_one]
   have hinj : Function.Injective f := by
     intro i j hij
     have key : IsConj (v i) (v j) := by
+      simp only [f] at hij
       rwa [hf, zmodMonoidHomEquiv_symm_apply_ofAdd_one] at hij
-    match i, j, key with
-    | 0, 0, _ => rfl
-    | 1, 1, _ => rfl
-    | 2, 2, _ => rfl
-    | 0, 1, h => exact absurd h (not_isConj_one_neg_one_GL hF)
-    | 1, 0, h => exact absurd h.symm (not_isConj_one_neg_one_GL hF)
-    | 0, 2, h => exact absurd h (not_isConj_one_diagGL h1)
-    | 2, 0, h => exact absurd h.symm (not_isConj_one_diagGL h1)
-    | 1, 2, h => exact absurd h (not_isConj_neg_one_diagGL h1)
-    | 2, 1, h => exact absurd h.symm (not_isConj_neg_one_diagGL h1)
+    fin_cases i <;> fin_cases j <;>
+      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, hv0, hv1, hv2] at key ⊢
+    all_goals first
+      | exact absurd key (not_isConj_one_neg_one_GL hF)
+      | exact absurd key.symm (not_isConj_one_neg_one_GL hF)
+      | exact absurd key (not_isConj_one_diagGL h1)
+      | exact absurd key.symm (not_isConj_one_diagGL h1)
+      | exact absurd key (not_isConj_neg_one_diagGL h1)
+      | exact absurd key.symm (not_isConj_neg_one_diagGL h1)
   have hsurj : Function.Surjective f := by
     intro c
     refine c.induction_on fun ρ ↦ ?_
     have hρ : ρ (.ofAdd 1) ^ 2 = 1 := by
       rw [← map_pow, Multiplicative.ofAdd_one_pow, map_one]
     rcases eq_one_or_eq_neg_one_or_isConj_diagGL_of_sq_eq_one hF hρ with h | h | h
-    · exact ⟨0, (hf 0 ρ).mpr (h ▸ IsConj.refl _)⟩
-    · exact ⟨1, (hf 1 ρ).mpr (h ▸ IsConj.refl _)⟩
-    · exact ⟨2, (hf 2 ρ).mpr h.symm⟩
+    · exact ⟨0, (hf 0 ρ).mpr (by rw [hv0, h])⟩
+    · exact ⟨1, (hf 1 ρ).mpr (by rw [hv1, h])⟩
+    · exact ⟨2, (hf 2 ρ).mpr (by rw [hv2]; exact h.symm)⟩
   rw [← Nat.card_eq_of_bijective f ⟨hinj, hsurj⟩, Nat.card_eq_fintype_card, Fintype.card_fin]
 
 end TauCeti

@@ -104,8 +104,9 @@ theorem mul_inv_eq_inv_mul_sub_inv {p : R} {u : Rˣ} (h : p * u = u * p + u) :
 
 /-- When `2 ≠ 0` in a ring, no unit equals its negative: `u = -u` would give `2 * u = 0`. -/
 theorem ne_neg_self_of_two_ne_zero (h : (2 : R) ≠ 0) (u : Rˣ) : u ≠ -u := by
-  rwa [ne_eq, Units.ext_iff, Units.val_neg, eq_neg_iff_add_eq_zero, ← two_mul,
-    Units.mul_left_eq_zero]
+  intro hu
+  apply h
+  simpa [Units.ext_iff, eq_neg_iff_add_eq_zero, ← two_mul] using hu
 
 variable [NoZeroDivisors R]
 

@@ -62,7 +62,7 @@ theorem scalar_injective [Semiring R] [Nonempty n] :
 `-1`. -/
 @[simp]
 theorem scalar_neg [Ring R] (u : Rˣ) : scalar n (-u) = -scalar n u :=
-  Units.ext <| by rw [Units.val_neg, coe_scalar, coe_scalar, Units.val_neg, map_neg]
+  Units.ext <| by simp [coe_scalar]
 
 /-- Conjugating a matrix by `g` and applying it to a vector is the same as applying the original
 matrix to the vector moved by `g⁻¹`: if `A = g * B * g⁻¹` then
