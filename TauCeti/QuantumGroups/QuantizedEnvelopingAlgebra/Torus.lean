@@ -75,38 +75,6 @@ namespace QuantizedEnvelopingAlgebra
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
   (D : CartanDatum ι X Y) (q : K)
 
-/-! ### The torus scalings -/
-
-/-- The coefficients `j ↦ q^(-⟨αⱼ, y⟩)` of the diagonal scaling by which `K_y` acts on the
-negative half. -/
-def torusScale (y : Y) : ι → K := fun j => q ^ (-D.pairing (D.root j) y)
-
-@[simp]
-theorem torusScale_apply (y : Y) (j : ι) : torusScale D q y j = q ^ (-D.pairing (D.root j) y) :=
-  (rfl)
-
-@[simp]
-theorem torusScale_zero : torusScale D q 0 = 1 := by
-  ext; simp
-
-variable {q} in
-/-- For `q ≠ 0`, the torus scalings form a group action: `s_(y + z) = sᵧ s_z`. -/
-theorem torusScale_add (hq : q ≠ 0) (y z : Y) :
-    torusScale D q (y + z) = torusScale D q y * torusScale D q z := by
-  ext; simp [zpow_add₀ hq, mul_comm]
-
-/-- The scaling `s_(-dᵢhᵢ)` of `Kᵢ⁻¹` is the scaling `θⱼ ↦ χ i j θⱼ` of the skew Leibniz rules. -/
-theorem torusScale_neg_simpleTorus (i : ι) :
-    torusScale D q (-D.simpleTorus i) = cartanBraiding D q i := by
-  ext j
-  rw [torusScale_apply, map_neg, neg_neg, zpow_pairing_simpleTorus, cartanBraiding_apply]
-
-variable {q} in
-/-- The scalings of `Kᵢ` and `Kᵢ⁻¹` are mutually inverse. -/
-theorem cartanBraiding_mul_torusScale_simpleTorus (hq : q ≠ 0) (i : ι) :
-    cartanBraiding D q i * torusScale D q (D.simpleTorus i) = 1 := by
-  rw [← torusScale_neg_simpleTorus, ← torusScale_add D hq, neg_add_cancel, torusScale_zero]
-
 /-! ### The representation on `Y →₀ f` -/
 
 section HalfTorus

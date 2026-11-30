@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
 import Mathlib.Tactic.LinearCombination
@@ -31,7 +32,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 
 ## Main definitions and results
 
-* `TauCeti.QuantizedEnvelopingAlgebra`, `Generator`, `Rel`: presentation and quotient algebra.
+* `TauCeti.QuantizedEnvelopingAlgebra`, `Rel`: presentation and quotient algebra, on the generator
+  alphabet `TauCeti.QuantizedEnvelopingAlgebra.Generator`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e`, `f`, `k`, `simpleK`, `simpleKInv`, `normalizedE`,
   `normalizedF`, `kUnitsHom`: generators, normalized root operators, and toral units.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum`, `serreSum_add`: quantum Serre combinations and
@@ -40,7 +42,6 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   universal property and generator induction.
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `map`: diagonal rescaling,
   Chevalley involution, and functoriality along `CartanDatum.Hom`.
-* `TauCeti.cartanBraiding`: the symmetric bicharacter `χ i j = qᵢ^(aᵢⱼ)` on the simple roots.
 
 ## References
 
@@ -57,13 +58,6 @@ open Finset
 namespace TauCeti
 
 namespace QuantizedEnvelopingAlgebra
-
-/-- The generator alphabet of a quantized enveloping algebra: raising generators `Eᵢ`, lowering
-generators `Fᵢ`, and a toral generator `K_y` for every `y ∈ Y`. -/
-inductive Generator (ι Y : Type*)
-  | e (i : ι)
-  | f (i : ι)
-  | k (y : Y)
 
 section SerreSum
 
@@ -461,15 +455,6 @@ theorem f_mul_k (y : Y) (i : ι) :
   rw [← mul_smul_comm, ← neg_neg (D.pairing (D.root i) y), ← map_neg (D.pairing (D.root i)),
     ← k_mul_f_mul_k_neg D q (-y) i, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k_neg, one_mul]
 
-/-- Symmetrizability in exponent form: `qᵢ^(aᵢⱼ) = qⱼ^(aⱼᵢ)`. -/
-theorem zpow_symmetrizer_cartan_comm (i j : ι) :
-    (q ^ D.symmetrizer i) ^ D.cartan i j = (q ^ D.symmetrizer j) ^ D.cartan j i := by
-  simp only [← zpow_natCast, ← zpow_mul, D.symmetrizer_mul_cartan]
-
-/-- The toral direction `Kᵢ = K_(dᵢhᵢ)` scales `Eⱼ` by `q^⟨αⱼ, dᵢhᵢ⟩ = qᵢ^(aᵢⱼ)`. -/
-theorem zpow_pairing_simpleTorus (i j : ι) :
-    q ^ D.pairing (D.root j) (D.simpleTorus i) = (q ^ D.symmetrizer i) ^ D.cartan i j := by
-  rw [D.pairing_root_simpleTorus, ← D.symmetrizer_mul_cartan, ← zpow_natCast, ← zpow_mul]
 private theorem zpow_neg_pairing_simpleTorus (i j : ι) :
     q ^ (-D.pairing (D.root j) (D.simpleTorus i)) = (q ^ D.symmetrizer i) ^ (-D.cartan i j) := by
   rw [zpow_neg, zpow_pairing_simpleTorus, ← zpow_neg]
@@ -872,32 +857,5 @@ end Functoriality
 
 end QuantizedEnvelopingAlgebra
 
-/-! ### The bicharacter of a Cartan datum -/
-
-section CartanBraiding
-
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
-
-/-- The bicharacter `χ(αᵢ, αⱼ) = qᵢ^(aᵢⱼ) = q^(dᵢ aᵢⱼ)` on the simple roots of a Cartan datum.
-It is symmetric by symmetrizability (`TauCeti.cartanBraiding_symm`), and the positive part of the
-quantized enveloping algebra is the free algebra modulo the radical of Lusztig's form for it. -/
-def cartanBraiding (D : CartanDatum ι X Y) (q : K) (i j : ι) : K :=
-  (q ^ D.symmetrizer i) ^ D.cartan i j
-
-@[simp]
-theorem cartanBraiding_apply (D : CartanDatum ι X Y) (q : K) (i j : ι) :
-    cartanBraiding D q i j = (q ^ D.symmetrizer i) ^ D.cartan i j := (rfl)
-
-/-- The bicharacter of a Cartan datum is symmetric: `qᵢ^(aᵢⱼ) = qⱼ^(aⱼᵢ)`. -/
-theorem cartanBraiding_symm (D : CartanDatum ι X Y) (q : K) (i j : ι) :
-    cartanBraiding D q i j = cartanBraiding D q j i :=
-  QuantizedEnvelopingAlgebra.zpow_symmetrizer_cartan_comm D q i j
-
-/-- On the diagonal, the bicharacter of a Cartan datum is `qᵢ²`. -/
-theorem cartanBraiding_self (D : CartanDatum ι X Y) (q : K) (i : ι) :
-    cartanBraiding D q i i = (q ^ D.symmetrizer i) ^ 2 := by
-  simp
-
-end CartanBraiding
 
 end TauCeti

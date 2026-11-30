@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
+public import Mathlib.Algebra.RingQuot
+public import Mathlib.Algebra.FreeAlgebra
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 /-!
 # The quantized enveloping algebra without Serre relations

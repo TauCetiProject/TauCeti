@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Torus
+public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.WithoutSerre
 
 /-!
@@ -50,6 +50,8 @@ needed.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.triangularMap_bijective`: the triangular map
   `T ⊗ K[Y] ⊗ T → U'` is bijective for `q ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.torusAlgHom_injective`,
+  `negativeAlgHom_injective`, `positiveAlgHom_injective`: the three factors embed into `U'`.
 * `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.e_mul_negativeAlgHom_sub_negativeAlgHom_mul_e`:
   the commutator formula for `Eᵢ` and a word in the `Fⱼ`.
 
@@ -408,6 +410,59 @@ def triangularEquiv (hq : q ≠ 0) : TriangularModule K ι Y ≃ₗ[K] WithoutSe
 @[simp]
 theorem triangularEquiv_apply (hq : q ≠ 0) (v : TriangularModule K ι Y) :
     triangularEquiv hq v = triangularMap D q v := (rfl)
+
+/-- The inverse of the triangular decomposition is the orbit map `u ↦ u · (1 ⊗ e_0 ⊗ 1)`. -/
+theorem triangularEquiv_symm_apply [DecidableEq ι] (hq : q ≠ 0) (u : WithoutSerre D q) :
+    (triangularEquiv hq).symm u =
+      triangularRep D hq u (1 ⊗ₜ (AddMonoidAlgebra.single 0 1 ⊗ₜ 1)) := by
+  rw [LinearEquiv.symm_apply_eq, triangularEquiv_apply, triangularMap_triangularRep,
+    triangularMap_tmul]
+  simp
+
+/-- The augmentation `K[Y] → K`, `e_y ↦ 1`. -/
+private def torusAugmentation : AddMonoidAlgebra K Y →ₗ[K] K :=
+  (AddMonoidAlgebra.lift K K Y (1 : Multiplicative Y →* K)).toLinearMap
+
+private theorem torusAugmentation_one : torusAugmentation (Y := Y) (1 : AddMonoidAlgebra K Y) = 1 :=
+  map_one (AddMonoidAlgebra.lift K K Y (1 : Multiplicative Y →* K))
+
+/-- For `q ≠ 0`, the toral generators of `U'` span a copy of the group algebra: `K[Y] → U'`,
+`e_y ↦ K_y`, is injective. -/
+theorem torusAlgHom_injective (hq : q ≠ 0) : Function.Injective (torusAlgHom D q) := by
+  let π : TriangularModule K ι Y →ₗ[K] AddMonoidAlgebra K Y :=
+    (TensorProduct.lid K _).toLinearMap ∘ₗ TensorProduct.map FreeAlgebra.algebraMapInv.toLinearMap
+      ((TensorProduct.rid K _).toLinearMap ∘ₗ TensorProduct.map LinearMap.id
+        FreeAlgebra.algebraMapInv.toLinearMap)
+  have key (a : AddMonoidAlgebra K Y) : torusAlgHom D q a = triangularMap D q (1 ⊗ₜ (a ⊗ₜ 1)) := by
+    simp
+  intro a b h
+  rw [key, key] at h
+  simpa [π] using congrArg π ((triangularMap_bijective hq).1 h)
+
+/-- For `q ≠ 0`, the `Fᵢ` generate a copy of the free algebra: `T → U'`, `θᵢ ↦ Fᵢ`, is
+injective. -/
+theorem negativeAlgHom_injective (hq : q ≠ 0) : Function.Injective (negativeAlgHom D q) := by
+  let π : TriangularModule K ι Y →ₗ[K] FreeAlgebra K ι :=
+    (TensorProduct.rid K _).toLinearMap ∘ₗ
+      LinearMap.lTensor _ ((TensorProduct.lid K K).toLinearMap ∘ₗ
+        TensorProduct.map torusAugmentation FreeAlgebra.algebraMapInv.toLinearMap)
+  have key (x : FreeAlgebra K ι) : negativeAlgHom D q x = triangularMap D q (x ⊗ₜ (1 ⊗ₜ 1)) := by
+    simp
+  intro x x' h
+  rw [key, key] at h
+  simpa [π, torusAugmentation_one] using congrArg π ((triangularMap_bijective hq).1 h)
+
+/-- For `q ≠ 0`, the `Eᵢ` generate a copy of the free algebra: `T → U'`, `θᵢ ↦ Eᵢ`, is
+injective. -/
+theorem positiveAlgHom_injective (hq : q ≠ 0) : Function.Injective (positiveAlgHom D q) := by
+  let π : TriangularModule K ι Y →ₗ[K] FreeAlgebra K ι :=
+    (TensorProduct.lid K _).toLinearMap ∘ₗ TensorProduct.map FreeAlgebra.algebraMapInv.toLinearMap
+      ((TensorProduct.lid K _).toLinearMap ∘ₗ LinearMap.rTensor _ torusAugmentation)
+  have key (z : FreeAlgebra K ι) : positiveAlgHom D q z = triangularMap D q (1 ⊗ₜ (1 ⊗ₜ z)) := by
+    simp
+  intro z z' h
+  rw [key, key] at h
+  simpa [π, torusAugmentation_one] using congrArg π ((triangularMap_bijective hq).1 h)
 
 end WithoutSerre
 
