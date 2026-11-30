@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Norm
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Grid
 import Mathlib.Tactic.FinCases
 
 /-!

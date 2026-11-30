@@ -11,17 +11,25 @@ public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Group.Equiv.Basic
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
 
 /-!
-# Summation by parts on the integer lattice
+# Difference quotients and summation by parts on the integer lattice
 
 The grid pairing sums over the support of the first argument. The second argument is
 an arbitrary lattice function. A translation of a finitely supported state is an
 additive equivalence, and reindexing this pairing gives the signed adjoint rules. Shifts
-compose additively and commute with the difference quotients; the backward quotient is the
-forward one after the opposite shift, and the centered quotient is their average.
+compose additively and commute with the forward and backward difference quotients, and these
+quotients commute with each other in any two directions; the backward quotient is the forward
+one after the opposite shift, and the centered quotient is their average.
+
+If a state vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` and its difference quotients in
+direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`. A lattice matrix field `a` acts
+pointwise on states (`fieldMulVec a v`), and the matrix Leibniz rule
+`D₊(a v) = (τ a) (D₊ v) + (D₊ a) v` holds (`fwdQuot_fieldMulVec`), where
+`D₊ a = h⁻¹ • fwdDiff d a` and `τ a` is the translate of `a`.
 
 This develops the lattice pairing and summation by parts from Kim Morrison's
 [earlier formalization](https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/8009).
@@ -218,6 +226,120 @@ theorem ctrQuot_eq_smul_add (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
   simp only [ctrQuot_apply, Finsupp.smul_apply, Finsupp.add_apply, fwdQuot_apply, bwdQuot_apply,
     mul_inv]
   module
+
+/-- Shifts commute with backward difference quotients. -/
+theorem shift_bwdQuot (h : ℝ) (d d' : Fin n → ℤ) (v : State n N) :
+    shift d (bwdQuot h d' v) = bwdQuot h d' (shift d v) := by
+  rw [bwdQuot_eq_fwdQuot_shift_neg, bwdQuot_eq_fwdQuot_shift_neg, shift_fwdQuot, shift_comm]
+
+/-- Backward difference quotients in two directions commute. -/
+theorem bwdQuot_comm (h : ℝ) (d d' : Fin n → ℤ) (v : State n N) :
+    bwdQuot h d (bwdQuot h d' v) = bwdQuot h d' (bwdQuot h d v) := by
+  ext j : 1
+  simp only [bwdQuot_apply, sub_right_comm j d d']
+  module
+
+/-- Forward and backward difference quotients commute: `D₊ D₋ = D₋ D₊`. -/
+theorem fwdQuot_bwdQuot_comm (h : ℝ) (d d' : Fin n → ℤ) (v : State n N) :
+    fwdQuot h d (bwdQuot h d' v) = bwdQuot h d' (fwdQuot h d v) := by
+  ext j : 1
+  simp only [fwdQuot_apply, bwdQuot_apply, add_sub_right_comm j d d']
+  module
+
+/-! ### Supports -/
+
+/-- If `v` vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` vanishes outside the box
+`|jᵢ| ≤ J + |dᵢ|`. -/
+theorem abs_le_of_mem_support_shift {J : ℤ} {v : State n N}
+    (hv : ∀ j ∈ v.support, ∀ i, |j i| ≤ J) (d : Fin n → ℤ) :
+    ∀ j ∈ (shift d v).support, ∀ i, |j i| ≤ J + |d i| := by
+  intro j hj i
+  rw [Finsupp.mem_support_iff, shift_apply] at hj
+  have := hv (j + d) (Finsupp.mem_support_iff.2 hj) i
+  have h2 := abs_sub (j i + d i) (d i)
+  simp only [Pi.add_apply, add_sub_cancel_right] at this h2
+  linarith
+
+/-- If `v` vanishes outside the box `|jᵢ| ≤ J`, its forward difference quotient in direction `d`
+vanishes outside the box `|jᵢ| ≤ J + |dᵢ|`. -/
+theorem abs_le_of_mem_support_fwdQuot {J : ℤ} {v : State n N}
+    (hv : ∀ j ∈ v.support, ∀ i, |j i| ≤ J) (h : ℝ) (d : Fin n → ℤ) :
+    ∀ j ∈ (fwdQuot h d v).support, ∀ i, |j i| ≤ J + |d i| := by
+  classical
+  intro j hj i
+  rw [fwdQuot_eq_smul_sub] at hj
+  rcases Finset.mem_union.1 (Finsupp.support_sub (Finsupp.support_smul hj)) with hj | hj
+  · exact abs_le_of_mem_support_shift hv d j hj i
+  · exact (hv j hj i).trans (le_add_of_nonneg_right (abs_nonneg _))
+
+/-- If `v` vanishes outside the box `|jᵢ| ≤ J`, its backward difference quotient in direction
+`d` vanishes outside the box `|jᵢ| ≤ J + |dᵢ|`. -/
+theorem abs_le_of_mem_support_bwdQuot {J : ℤ} {v : State n N}
+    (hv : ∀ j ∈ v.support, ∀ i, |j i| ≤ J) (h : ℝ) (d : Fin n → ℤ) :
+    ∀ j ∈ (bwdQuot h d v).support, ∀ i, |j i| ≤ J + |d i| := by
+  classical
+  intro j hj i
+  rw [bwdQuot_eq_smul_sub] at hj
+  rcases Finset.mem_union.1 (Finsupp.support_sub (Finsupp.support_smul hj)) with hj | hj
+  · exact (hv j hj i).trans (le_add_of_nonneg_right (abs_nonneg _))
+  · simpa using abs_le_of_mem_support_shift hv (-d) j hj i
+
+/-! ### The matrix Leibniz rule -/
+
+/-- The pointwise action `(a v)(j) = a j *ᵥ v j` of a lattice matrix field on states, as a linear
+map. -/
+noncomputable def fieldMulVec (a : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) :
+    State n N →ₗ[ℝ] State n N where
+  toFun v := Finsupp.onFinset v.support (fun j ↦ a j *ᵥ v j) fun j hj ↦ by
+    rw [Finsupp.mem_support_iff]
+    rintro h0
+    exact hj (by rw [h0, mulVec_zero])
+  map_add' v w := by
+    ext j : 1
+    simp [mulVec_add]
+  map_smul' c v := by
+    ext j : 1
+    simp [mulVec_smul]
+
+/-- Evaluation of the pointwise action of a matrix field. -/
+@[simp] theorem fieldMulVec_apply (a : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (v : State n N)
+    (j : Fin n → ℤ) : fieldMulVec a v j = a j *ᵥ v j :=
+  (rfl)
+
+/-- The pointwise action of a matrix field does not enlarge the support of a state. -/
+theorem support_fieldMulVec_subset (a : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ)
+    (v : State n N) : (fieldMulVec a v).support ⊆ v.support := fun j hj ↦
+  Finsupp.mem_support_iff.2 fun h0 ↦
+    Finsupp.mem_support_iff.1 hj (by rw [fieldMulVec_apply, h0, mulVec_zero])
+
+/-- Shifting the action of a matrix field translates the field and shifts the state. -/
+@[simp] theorem shift_fieldMulVec (d : Fin n → ℤ) (a : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ)
+    (v : State n N) : shift d (fieldMulVec a v) = fieldMulVec (translate d a) (shift d v) := by
+  ext j : 1
+  simp
+
+/-- **Matrix Leibniz rule**: `D₊(a v) = (τ a) (D₊ v) + (D₊ a) v`, with the first factor the
+translate of `a` and `D₊ a = h⁻¹ • fwdDiff d a`. -/
+theorem fwdQuot_fieldMulVec (h : ℝ) (d : Fin n → ℤ)
+    (a : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (v : State n N) :
+    fwdQuot h d (fieldMulVec a v) =
+      fieldMulVec (translate d a) (fwdQuot h d v) + fieldMulVec (h⁻¹ • fwdDiff d a) v := by
+  ext j : 1
+  simp only [fwdQuot_apply, fieldMulVec_apply, translate_apply, Finsupp.add_apply, Pi.smul_apply,
+    fwdDiff, mulVec_smul, smul_mulVec, mulVec_sub, sub_mulVec]
+  module
+
+/-- **Matrix Leibniz rule** at a lattice point:
+`D₊(a v)(j) = a(j + d) *ᵥ D₊ v (j) + (D₊ a)(j) *ᵥ v j`, with the first factor evaluated at the
+shifted point. -/
+theorem fwdQuot_fieldMulVec_apply (h : ℝ) (d : Fin n → ℤ)
+    (a : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (v : State n N) (j : Fin n → ℤ) :
+    fwdQuot h d (fieldMulVec a v) j =
+      a (j + d) *ᵥ fwdQuot h d v j + (h⁻¹ • fwdDiff d a j) *ᵥ v j := by
+  rw [fwdQuot_fieldMulVec, Finsupp.add_apply, fieldMulVec_apply, fieldMulVec_apply,
+    translate_apply, Pi.smul_apply]
+
+/-! ### Summation by parts -/
 
 /-- Mesh-scaled Euclidean pairing, summed over the support of the first state. -/
 noncomputable def gridPairing (h : ℝ) (v : State n N) (w : (Fin n → ℤ) → Fin N → ℝ) : ℝ :=
