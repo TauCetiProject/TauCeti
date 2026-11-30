@@ -27,7 +27,7 @@ of `ℂ` and possibly with boundary, need not be Lindelöf or second countable.
 The glued field takes at each point the value of the member that comes first in a well-order of
 the index type. Weak differentials of the same map agree almost everywhere on overlaps, and in
 each preferred chart only countably many members are first at some point
-(`TauCeti.countable_range_min_of_isOpen_cover`), so the glued field differs from each member's
+(`WellFounded.countable_range_min_of_isOpen_cover`), so the glued field differs from each member's
 field on a null set.
 -/
 
@@ -69,7 +69,7 @@ theorem exists_hasWeakMFDerivOnGroupoid_iUnion [IsManifold J 1 X] [HasGroupoid X
     (IsEmbedding.inclusion (inter_subset_left : t ⊆ (chartAt H' x).source)).secondCountableTopology
   have ht : t ⊆ ⋃ j, V j := inter_subset_right.trans (subset_iUnion V i)
   let q (y : t) := first y.val (ht y.property)
-  have hq : (range q).Countable := countable_range_min_of_isOpen_cover wf hV ht
+  have hq : (range q).Countable := wf.countable_range_min_of_isOpen_cover hV ht
   refine (IsNullSet.biUnion hq fun j _ ↦ ((hd i).mono inter_subset_left).isNullSet_ne
     ((hV i).inter (hV j)) ((hd j).mono inter_subset_right)).mono ?_
   rintro y ⟨⟨hyi, hyne⟩, hyt⟩

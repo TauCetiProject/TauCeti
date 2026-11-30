@@ -26,8 +26,8 @@ of a preconnected space from second-countable pieces with countably many neighbo
 * `TauCeti.secondCountableTopology_of_preimage_isOpen_cover`: a preconnected space mapping into a
   second-countable space whose image is covered by open sets with preimages covered by pairwise
   disjoint open second-countable pieces is second countable.
-* `TauCeti.countable_range_min_of_isOpen_cover`: a least-index choice in a well-ordered open cover
-  takes countably many values on any second-countable subset of the union.
+* `WellFounded.countable_range_min_of_isOpen_cover`: a least-index choice in a well-ordered open
+  cover takes countably many values on any second-countable subset of the union.
 * `TauCeti.mk_le_continuum_of_secondCountableTopology`: a second-countable `T₀` space has at most
   `𝔠` points; in particular so does every Polish space.
 * `Pairwise.lift_mk_le_of_isOpen_disjoint_of_denseRange`: a pairwise disjoint family of nonempty
@@ -158,7 +158,7 @@ theorem secondCountableTopology_of_preimage_isOpen_cover [PreconnectedSpace E]
 /-- Let `V` be an open cover, indexed by a well-founded trichotomous order, of a subset `t` of
 `X` that is second countable in the subspace topology. Choosing for each point of `t` the least
 index of a cover member containing it takes only countably many values. -/
-theorem countable_range_min_of_isOpen_cover {X ι : Type*} [TopologicalSpace X]
+theorem _root_.WellFounded.countable_range_min_of_isOpen_cover {X ι : Type*} [TopologicalSpace X]
     {r : ι → ι → Prop} [Std.Trichotomous r] (wf : WellFounded r) {V : ι → Set X}
     (hV : ∀ i, IsOpen (V i)) {t : Set X} [SecondCountableTopology t] (ht : t ⊆ ⋃ i, V i) :
     (range fun x : t ↦ wf.min {i | x.val ∈ V i} (mem_iUnion.mp (ht x.property))).Countable := by
