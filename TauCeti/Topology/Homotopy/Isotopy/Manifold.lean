@@ -19,13 +19,9 @@ An isotopy starting at a homeomorphism onto a finite-dimensional boundaryless ma
 with onto slices, induces an ambient isotopy. Its endpoints are therefore ambient isotopic.
 The level-preserving total map is a homeomorphism: extend the time parameter to the real line
 using the endpoint maps, apply invariance of domain there, and restrict back to the unit interval.
-See Hatcher, *Algebraic Topology*, Theorem 2B.3, for invariance of domain.
-
-## Main definitions
-
-* `TauCeti.Isotopy.totalMap`: the level-preserving total map `(t, y) ↦ (t, F (t, f₀⁻¹ y))`.
-* `TauCeti.AmbientIsotopy.ofIsotopy`: the ambient isotopy induced by an isotopy whose
-  total map is a homeomorphism.
+See Hatcher, *Algebraic Topology*, Theorem 2B.3, for invariance of domain. The total map
+`TauCeti.Isotopy.totalMap` and the induced ambient isotopy `TauCeti.AmbientIsotopy.ofIsotopy` are
+defined in `TauCeti.Topology.Homotopy.Isotopy.Basic`.
 
 ## Main results
 
@@ -43,61 +39,7 @@ open Function Module Set Topology unitInterval
 namespace TauCeti
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-  (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy (f₀ : C(X, Y)) f₁)
-
-namespace Isotopy
-
-/-- The level-preserving total map `(t, y) ↦ (t, F (t, f₀⁻¹ y))` of an isotopy starting at a
-homeomorphism `f₀`. -/
-def totalMap : C(I × Y, I × Y) where
-  toFun p := (p.1, F (p.1, f₀.symm p.2))
-  continuous_toFun := continuous_fst.prodMk (F.continuous.comp (by fun_prop))
-
-@[simp]
-theorem totalMap_apply (p : I × Y) : F.totalMap f₀ p = (p.1, F (p.1, f₀.symm p.2)) := (rfl)
-
-/-- The level-preserving total map is injective, since every time slice is. -/
-theorem injective_totalMap : Injective (F.totalMap f₀) := by
-  rintro ⟨t, y⟩ ⟨t', y'⟩ h
-  obtain ⟨rfl, h⟩ := Prod.mk.inj h
-  exact Prod.ext rfl (f₀.symm.injective ((F.isEmbedding_apply t).injective h))
-
-/-- Onto time slices give a surjective level-preserving total map. -/
-theorem surjective_totalMap (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
-    Surjective (F.totalMap f₀) := by
-  rintro ⟨t, y⟩
-  obtain ⟨x, hx⟩ := hF t y
-  exact ⟨(t, f₀ x), by simpa using hx⟩
-
-end Isotopy
-
-namespace AmbientIsotopy
-
-variable (htotal : IsHomeomorph (F.totalMap f₀))
-
-/-- An isotopy starting at a homeomorphism induces an ambient isotopy if its
-level-preserving total map is a homeomorphism. -/
-def ofIsotopy : AmbientIsotopy Y where
-  toFun p := F (p.1, f₀.symm p.2)
-  continuous_toFun := F.continuous.comp (by fun_prop)
-  isHomeomorph_total' := htotal
-  map_zero_left' := fun y ↦ by simp
-
-@[simp]
-theorem ofIsotopy_apply (p : I × Y) :
-    (ofIsotopy f₀ F htotal).toContinuousMap p = F (p.1, f₀.symm p.2) := by
-  rfl
-
-/-- The total map of the induced ambient isotopy is the total map of the isotopy. -/
-@[simp]
-theorem totalMap_ofIsotopy : (ofIsotopy f₀ F htotal).totalMap = F.totalMap f₀ :=
-  ContinuousMap.ext fun p ↦ by simp
-
-/-- The ambient isotopy traced by an isotopy carries its starting map to its endpoint. -/
-theorem final_ofIsotopy_apply (x : X) : (ofIsotopy f₀ F htotal).final (f₀ x) = f₁ x := by
-  simp
-
-end AmbientIsotopy
+  (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)}
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [ChartedSpace E Y]
@@ -118,7 +60,7 @@ theorem Isotopy.isEmbedding_totalMap (F : Isotopy (f₀ : C(X, Y)) f₁) :
   have hinj : Injective Q := by
     rintro ⟨s, y⟩ ⟨s', y'⟩ h
     obtain ⟨rfl, he⟩ := Prod.mk.inj h
-    have h' : F.totalMap f₀ (t s, y) = F.totalMap f₀ (t s, y') := Prod.ext rfl he
+    have h' : F.totalMap f₀ (t s, y) = F.totalMap f₀ (t s, y') := Prod.ext (by simp) he
     exact Prod.ext rfl (Prod.ext_iff.1 (F.injective_totalMap f₀ h')).2
   -- `ModelProd ℝ E` is a type synonym for `ℝ × E`; re-type the product charts so that
   -- invariance of domain applies with model `ℝ × E`, whose finrank matches by `rfl`.

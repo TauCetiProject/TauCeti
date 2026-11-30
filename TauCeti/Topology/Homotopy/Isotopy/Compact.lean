@@ -32,14 +32,8 @@ There are two steps.
   (`TauCeti.Isotopy.ambientIsotopic_of_surjective`, in
   `TauCeti.Topology.Homotopy.Isotopy.Manifold`).
 
-Separately, when `Y` is compact Hausdorff, the level-preserving total map of an isotopy with onto
-slices is a continuous bijection of the compact Hausdorff space `[0, 1] × Y`, hence a
-homeomorphism, with no manifold structure needed.
-
 ## Main results
 
-* `TauCeti.Isotopy.isHomeomorph_totalMap_of_compactSpace`: the level-preserving total map
-  is a homeomorphism when the target is compact Hausdorff and the time slices are onto.
 * `TauCeti.Isotopy.surjective_apply`: an isotopy of a homeomorphism onto a compact connected
   manifold is onto at every time.
 * `TauCeti.isotopic_iff_ambientIsotopic`: a map is isotopic to a homeomorphism `f₀` onto a
@@ -61,15 +55,6 @@ open Function Module Set unitInterval
 namespace TauCeti
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-
-/-- If the target is compact Hausdorff and the slices are onto, the level-preserving
-total map is a homeomorphism by compactness. -/
-theorem Isotopy.isHomeomorph_totalMap_of_compactSpace [CompactSpace Y] [T2Space Y]
-    (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy (f₀ : C(X, Y)) f₁)
-    (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
-    IsHomeomorph (F.totalMap f₀) :=
-  isHomeomorph_iff_continuous_bijective.2
-    ⟨(F.totalMap f₀).continuous, F.injective_totalMap f₀, F.surjective_totalMap f₀ hF⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [ChartedSpace E Y] [CompactSpace Y] [T2Space Y] [ConnectedSpace Y]
