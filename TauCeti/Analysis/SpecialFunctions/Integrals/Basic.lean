@@ -66,9 +66,7 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.integral_exp_neg_mul_le`: `∫ t in 0..T, exp (-(r t)) ≤ 1 / r` for `0 < r`.
 * `TauCeti.norm_integral_le_of_exp_bound`, `TauCeti.norm_integral_le_of_exp_terminal_bound`:
   a function bounded by `M e^{-r t}` (or by `M e^{-r (T - t)}`) on `[0, T]` has integral of norm
-  at most `M / r`; `TauCeti.norm_integral_sub_integral_le_of_exp_bound` and
-  `TauCeti.norm_integral_sub_integral_le_of_exp_terminal_bound` bound the distance between the
-  integrals of two integrable functions in the same way.
+  at most `M / r`.
 * `TauCeti.integral_inv_mul_one_add_mul`:
   `∫ σ in s..t, 1 / (σ (1 + C σ)) = log (t / (1 + C t)) - log (s / (1 + C s))` when
   `σ (1 + C σ)` does not vanish on `[[s, t]]`.
@@ -415,28 +413,6 @@ theorem norm_integral_le_of_exp_terminal_bound {E : Type*} [NormedAddCommGroup E
   have hb := norm_integral_le_of_exp_bound (u := fun t ↦ u (T - t)) hr hT fun t ht ↦ by
     simpa only [sub_sub_cancel] using hbound (T - t) ⟨sub_nonneg.2 ht.2, sub_le_self _ ht.1⟩
   simpa only [intervalIntegral.integral_comp_sub_left, sub_self, sub_zero] using hb
-
-open MeasureTheory Set in
-/-- Two integrable functions whose difference is bounded by `M e^{-r t}` on `[0, T]` have
-integrals over `[0, T]` at distance at most `M / r`, uniformly in `T`. -/
-theorem norm_integral_sub_integral_le_of_exp_bound {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f h : ℝ → E} {M r T : ℝ} (hf : IntervalIntegrable f volume 0 T)
-    (hh : IntervalIntegrable h volume 0 T) (hr : 0 < r) (hT : 0 ≤ T)
-    (hbound : ∀ t ∈ Icc 0 T, ‖f t - h t‖ ≤ M * Real.exp (-(r * t))) :
-    ‖(∫ t in 0..T, f t) - ∫ t in 0..T, h t‖ ≤ M / r := by
-  rw [← intervalIntegral.integral_sub hf hh]
-  exact norm_integral_le_of_exp_bound hr hT hbound
-
-open MeasureTheory Set in
-/-- Two integrable functions whose difference is bounded by `M e^{-r (T - t)}` on `[0, T]` have
-integrals over `[0, T]` at distance at most `M / r`. -/
-theorem norm_integral_sub_integral_le_of_exp_terminal_bound {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f h : ℝ → E} {M r T : ℝ} (hf : IntervalIntegrable f volume 0 T)
-    (hh : IntervalIntegrable h volume 0 T) (hr : 0 < r) (hT : 0 ≤ T)
-    (hbound : ∀ t ∈ Icc 0 T, ‖f t - h t‖ ≤ M * Real.exp (-(r * (T - t)))) :
-    ‖(∫ t in 0..T, f t) - ∫ t in 0..T, h t‖ ≤ M / r := by
-  rw [← intervalIntegral.integral_sub hf hh]
-  exact norm_integral_le_of_exp_terminal_bound hr hT hbound
 
 /-- The integral of `σ ↦ 1 / (σ (1 + C σ))` between limits `s` and `t` such that `σ (1 + C σ)`
 does not vanish on `[[s, t]]`: an antiderivative is `σ ↦ log (σ / (1 + C σ))` (recall that
