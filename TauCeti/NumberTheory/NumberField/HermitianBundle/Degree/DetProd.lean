@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Line
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.ExteriorPower.Prod
 
@@ -23,8 +22,6 @@ Arakelov degree on orthogonal sums (Bost, Appendice A.3).
 
 ## Main results
 
-* `TauCeti.HermitianBundle.instInvertibleDet`: the determinant of a hermitian vector bundle is an
-  invertible module.
 * `TauCeti.HermitianBundle.lineDegree_det_prod`: the degree of the determinant of an orthogonal
   sum is the sum of the degrees of the determinants.
 
@@ -44,14 +41,9 @@ universe u v
 
 variable {K : Type u} [Field K]
 
-/-- **The determinant of a hermitian vector bundle is invertible**: the top exterior power of a
-finite projective module of constant rank over the domain `𝓞 K`. -/
-instance instInvertibleDet (E : HermitianBundle.{u, v} K) : Module.Invertible (𝓞 K) E.det :=
-  exteriorPower.invertible_of_rankAtStalk_eq fun p ↦ by
-    rw [rankAtStalk_eq, p.asIdeal.finrank_fiber_eq_finrank, rank_def]
-
 /-- **The degree of the determinant of an orthogonal sum**:
 `deg^(det(E ⊕ F)) = deg^(det E) + deg^(det F)`. -/
+@[simp]
 theorem lineDegree_det_prod [NumberField K] (E F : HermitianBundle.{u, v} K) :
     (E.prod F).det.metric.lineDegree = E.det.metric.lineDegree + F.det.metric.lineDegree := by
   rw [← HermitianMetric.lineDegree_tmul]

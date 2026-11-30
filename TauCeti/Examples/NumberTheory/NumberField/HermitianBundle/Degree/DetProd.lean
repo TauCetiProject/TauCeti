@@ -33,10 +33,10 @@ example (E F : HermitianBundle K) :
     (E.prod F).det.metric.lineDegree = (F.prod E).det.metric.lineDegree := by
   rw [lineDegree_det_prod, lineDegree_det_prod, add_comm]
 
-/-- Additivity over three summands. -/
+/-- Additivity over three summands, by `simp`. -/
 example (E F G : HermitianBundle K) :
     ((E.prod F).prod G).det.metric.lineDegree =
       E.det.metric.lineDegree + F.det.metric.lineDegree + G.det.metric.lineDegree := by
-  rw [lineDegree_det_prod, lineDegree_det_prod]
+  simp
 
 end TauCeti.Examples.HermitianDetProdDegree

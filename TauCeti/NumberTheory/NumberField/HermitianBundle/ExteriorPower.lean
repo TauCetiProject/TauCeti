@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.GramForm
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.Basic
 
 import TauCeti.LinearAlgebra.ExteriorPower.Localization
@@ -44,6 +45,8 @@ vector bundle of higher rank.
   `⋀ⁿ E` is a multiple of the form of a metric once it is so on decomposable vectors.
 * `TauCeti.HermitianMetric.exteriorPower_rescale`: `⋀ⁿ (Ē(c)) = (⋀ⁿ Ē)(n c)`.
 * `TauCeti.HermitianBundle.rank_det`: the determinant of a hermitian vector bundle is a line.
+* `TauCeti.HermitianBundle.instInvertibleDet`: the determinant of a hermitian vector bundle is an
+  invertible module.
 
 ## References
 
@@ -324,6 +327,12 @@ theorem det_def (Ē : HermitianBundle.{u, v} K) : Ē.det = Ē.exteriorPower Ē.r
 @[simp]
 theorem rank_det (Ē : HermitianBundle.{u, v} K) : Ē.det.rank = 1 := by
   rw [det_def, rank_exteriorPower, Nat.choose_self]
+
+/-- **The determinant of a hermitian vector bundle is invertible**: the top exterior power of a
+finite projective module of constant rank over the domain `𝓞 K`. -/
+instance instInvertibleDet (E : HermitianBundle.{u, v} K) : Module.Invertible (𝓞 K) E.det :=
+  exteriorPower.invertible_of_rankAtStalk_eq fun p ↦ by
+    rw [Module.rankAtStalk_eq, p.asIdeal.finrank_fiber_eq_finrank, rank_def]
 
 end HermitianBundle
 
