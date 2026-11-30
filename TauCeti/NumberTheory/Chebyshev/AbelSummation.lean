@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 public import TauCeti.NumberTheory.Chebyshev.ResidueClass
+import TauCeti.NumberTheory.AbelSummation
 
 /-!
 # From weighted to unweighted prime counts in progressions
@@ -17,7 +18,7 @@ the Chebyshev sum can be depleted by an exceptional real zero. Transferring both
 main term together preserves the relative error, up to terms from the lower cutoff and from
 higher prime powers.
 
-The partial summation follows Mathlib's `Chebyshev.primeCounting_eq_theta_div_log_add_integral`.
+The partial summation specializes `TauCeti.sum_Icc_div_log_eq` to primes in a residue class.
 For the exceptional main term, see P. X. Gallagher, *A large sieve density estimate near σ = 1*,
 Invent. Math. 11 (1970), 329–339.
 -/
@@ -32,77 +33,54 @@ namespace Chebyshev
 open Real (log sqrt)
 open TauCeti.Real (logIntegral intervalIntegrable_div_mul_log_sq)
 
--- Abel summation from `2`, as in Mathlib's `Chebyshev.primeCounting_eq_theta_div_log_add_integral`.
-private theorem primeCountAP_eq_thetaAP_div_log_add_integral_of_two_le
-    (q : ℕ) (a : ZMod q) {x : ℝ} (hx : 2 ≤ x) :
-    (primeCountAP q a x : ℝ) =
-      thetaAP q a x / log x + ∫ t in (2 : ℝ)..x, thetaAP q a t / (t * log t ^ 2) := by
-  classical
-  let P : ℕ → Prop := fun n ↦ n.Prime ∧ (n : ZMod q) = a
-  let c : ℕ → ℝ := fun n ↦ if P n then log n else 0
-  have hθ (t : ℝ) : ∑ n ∈ Icc 0 ⌊t⌋₊, c n = thetaAP q a t := by
-    simp [c, P, thetaAP_def, Nat.primesLE_eq_filter_Icc_zero, filter_filter, sum_filter]
-  have hπ (t : ℝ) : ∑ n ∈ Icc 0 ⌊t⌋₊, (log n)⁻¹ * c n = (primeCountAP q a t : ℝ) := by
-    rw [primeCountAP_def, card_eq_sum_ones, Nat.cast_sum, Nat.primesLE_eq_filter_Icc_zero,
-      filter_filter, sum_filter]
-    refine sum_congr rfl fun n _ ↦ ?_
-    by_cases h : P n
-    · have hn : 1 < (n : ℝ) := by exact_mod_cast h.1.one_lt
-      simp [c, h, P, (Real.log_pos hn).ne']
-    · simp [c, h, P]
-  have hd (t : ℝ) (ht : t ∈ Set.Icc 2 x) :=
-    Real.hasDerivAt_inv_log (by linarith [ht.1] : t ≠ 0) (by linarith [ht.1] : t ≠ 1)
-      (by linarith [ht.1] : t ≠ -1)
-  have hi : IntegrableOn (deriv fun t : ℝ ↦ (log t)⁻¹) (Set.Icc 2 x) := by
-    rw [← intervalIntegrable_iff_integrableOn_Icc_of_le hx]
-    have hk := intervalIntegrable_div_mul_log_sq (by norm_num) (by linarith)
-      (f := fun _ ↦ (1 : ℝ)) (intervalIntegrable_const (a := 2) (b := x))
-    refine hk.neg.congr fun t ht ↦ ?_
-    rw [uIoc_of_le hx] at ht
-    simp only [Pi.neg_apply, (hd t ⟨ht.1.le, ht.2⟩).deriv, div_eq_mul_inv, mul_inv, one_mul,
-      neg_mul]
-  have h := sum_mul_eq_sub_integral_mul₁ c (f := fun t : ℝ ↦ (log t)⁻¹)
-    (by simp [c, P, Nat.not_prime_zero]) (by simp [c, P, Nat.not_prime_one]) x
-    (fun t ht ↦ (hd t ht).differentiableAt) hi
-  rw [hπ, hθ, ← intervalIntegral.integral_of_le hx] at h
-  simp_rw [hθ] at h
-  have hker : (∫ t in (2 : ℝ)..x, deriv (fun t : ℝ ↦ (log t)⁻¹) t * thetaAP q a t) =
-      -(∫ t in (2 : ℝ)..x, thetaAP q a t / (t * log t ^ 2)) := by
-    rw [← intervalIntegral.integral_neg]
-    refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    simp only [Real.deriv_inv_log_apply, div_eq_mul_inv, mul_inv, neg_mul]
-    ring
-  rw [h, hker, div_eq_inv_mul]
-  ring
-
 /-- Abel summation between two real cutoffs for primes in a residue class. The count and the
 integrand vanish below `2`, so the endpoints need not lie above the logarithmic singularity. -/
 theorem primeCountAP_sub_eq_thetaAP_div_log_add_integral (q : ℕ) (a : ZMod q) (u x : ℝ) :
     (primeCountAP q a x : ℝ) - primeCountAP q a u =
       thetaAP q a x / log x - thetaAP q a u / log u +
         ∫ t in u..x, thetaAP q a t / (t * log t ^ 2) := by
-  let f : ℝ → ℝ := fun t ↦ thetaAP q a t / (t * log t ^ 2)
+  classical
+  let P (n : ℕ) : Prop := n.Prime ∧ (n : ZMod q) = a
+  let c (n : ℕ) : ℝ := if P n then log n else 0
+  have hθ (t : ℝ) : ∑ n ∈ Icc 2 ⌊t⌋₊, c n = thetaAP q a t := by
+    simp only [thetaAP_def, Nat.primesLE_eq_filter_Icc_two, filter_filter, c, P, sum_filter]
+  have hπ (t : ℝ) : ∑ n ∈ Icc 2 ⌊t⌋₊, c n / log n = (primeCountAP q a t : ℝ) := by
+    rw [primeCountAP_def, card_eq_sum_ones, Nat.cast_sum, Nat.primesLE_eq_filter_Icc_two,
+      filter_filter, sum_filter]
+    refine sum_congr rfl fun n _ ↦ ?_
+    by_cases hn : P n
+    · have hn₁ : 1 < (n : ℝ) := by exact_mod_cast hn.1.one_lt
+      simp [c, P, hn.1, hn.2, (Real.log_pos hn₁).ne']
+    · simp [c, P, hn]
+  let f (t : ℝ) : ℝ := thetaAP q a t / (t * log t ^ 2)
   have h (t : ℝ) : IntervalIntegrable f volume 2 t ∧
-      (primeCountAP q a t : ℝ) = thetaAP q a t / log t + ∫ s in (2 : ℝ)..t, f s := by
+      (∫ s in Set.Ioc 2 t, f s) = ∫ s in (2 : ℝ)..t, f s := by
     rcases le_or_gt 2 t with ht | ht
     · exact ⟨intervalIntegrable_div_mul_log_sq (by norm_num) (by linarith)
-        (thetaAP_mono q a).intervalIntegrable,
-        primeCountAP_eq_thetaAP_div_log_add_integral_of_two_le q a ht⟩
-    -- Below `2` the integrand vanishes off the endpoint `2`, a null set.
+        (thetaAP_mono q a).intervalIntegrable, (intervalIntegral.integral_of_le ht).symm⟩
+    -- For the oriented interval below `2`, the possible nonzero endpoint is a null set.
     · have hz : ∀ᵐ s ∂volume, s ∈ Ι (2 : ℝ) t → f s = 0 := by
         filter_upwards [(Set.countable_singleton (2 : ℝ)).ae_notMem volume] with s hs hst
         rw [uIoc_of_ge ht.le] at hst
-        have hs2 : s < 2 := lt_of_le_of_ne hst.2 hs
-        simp [f, thetaAP_eq_zero_of_lt_two hs2]
-      have hint : (∫ s in (2 : ℝ)..t, f s) = 0 := by
-        rw [intervalIntegral.integral_congr_ae (g := fun _ ↦ (0 : ℝ)) hz,
+        simp [f, thetaAP_eq_zero_of_lt_two (lt_of_le_of_ne hst.2 hs)]
+      refine ⟨(intervalIntegrable_const (c := (0 : ℝ))).congr_ae ?_, ?_⟩
+      · rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_uIoc]
+        exact hz.mono fun s hs hst ↦ (hs hst).symm
+      · rw [Set.Ioc_eq_empty_of_le ht.le, setIntegral_empty,
+          intervalIntegral.integral_congr_ae (g := fun _ ↦ (0 : ℝ)) hz,
           intervalIntegral.integral_zero]
-      refine ⟨(intervalIntegrable_const (c := (0 : ℝ))).congr_ae ?_, by
-        simp [hint, primeCountAP_eq_zero_of_lt_two ht, thetaAP_eq_zero_of_lt_two ht]⟩
-      rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_uIoc]
-      exact hz.mono fun s hs hst ↦ (hs hst).symm
+  have hend (t : ℝ) : (primeCountAP q a t : ℝ) =
+      thetaAP q a t / log t + ∫ s in (2 : ℝ)..t, f s := by
+    have he := TauCeti.sum_Icc_div_log_eq c t
+    rw [hπ, hθ] at he
+    simp_rw [hθ] at he
+    rw [he, ← (h t).2]
+    congr 1
+    refine setIntegral_congr_fun measurableSet_Ioc fun s _ ↦ ?_
+    dsimp only [f]
+    ring
   have hsub := intervalIntegral.integral_interval_sub_left (h x).1 (h u).1
-  rw [(h x).2, (h u).2]
+  rw [hend x, hend u]
   dsimp only [f] at hsub
   linarith
 
