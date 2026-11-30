@@ -52,7 +52,8 @@ of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
 
 For a real measure, a finite second moment implies integrability of `log (x² + 1)`.
 For a finite measure, that logarithmic moment suffices for integrability of the regularized
-kernel `log (x² + t²) / 2` at nonzero height.
+kernel `log (x² + t²) / 2` at nonzero height. Taking the absolute-value pushforward of a real
+measure preserves integrability and the integral of the real logarithm.
 
 ## Main declarations
 
@@ -82,6 +83,26 @@ kernel `log (x² + t²) / 2` at nonzero height.
 public section
 
 namespace MeasureTheory
+
+namespace Measure
+
+/-- Taking the absolute-value pushforward preserves integrability of the real logarithm. -/
+@[simp]
+theorem integrable_log_map_abs_iff (μ : Measure ℝ) :
+    Integrable Real.log (μ.map abs) ↔ Integrable Real.log μ := by
+  have hlog : Real.log ∘ abs = Real.log := funext Real.log_abs
+  rw [integrable_map_measure Real.measurable_log.aestronglyMeasurable
+    continuous_abs.measurable.aemeasurable, hlog]
+
+/-- The logarithmic integral is invariant under the absolute-value pushforward. -/
+@[simp]
+theorem integral_log_map_abs (μ : Measure ℝ) :
+    (∫ x, Real.log x ∂μ.map abs) = ∫ x, Real.log x ∂μ := by
+  simpa only [Function.comp_apply, Real.log_abs] using
+    (integral_map (μ := μ) continuous_abs.measurable.aemeasurable
+      Real.measurable_log.aestronglyMeasurable)
+
+end Measure
 
 variable {μ : Measure ℝ}
 
