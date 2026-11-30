@@ -187,41 +187,6 @@ structure UnitaryPair (θ : ℝ) (B : Type*) [CStarAlgebra B] where
   /-- The relation `U V = exp(2πiθ) V U`. -/
   snd_mul_fst : (snd : B) * fst = (𝐞 θ : ℂ) • (fst * snd)
 
-/-- The relation `U V = exp(2πiθ) V U` for `U⁻¹ = U⋆`: `U⁻¹ V = exp(-2πiθ) V U⁻¹`, obtained by
-conjugating `V U = exp(-2πiθ) U V` by `U⋆`. -/
-private theorem inv_snd_mul_fst (p : UnitaryPair θ B) :
-    ((p.snd⁻¹ : unitary B) : B) * p.fst = (𝐞 (-θ) : ℂ) • (p.fst * (p.snd⁻¹ : unitary B)) := by
-  have hVU : (p.fst : B) * p.snd = (𝐞 (-θ) : ℂ) • ((p.snd : B) * p.fst) := by
-    rw [p.snd_mul_fst, smul_smul, ← Circle.coe_mul, ← AddChar.map_add_eq_mul, neg_add_cancel,
-      AddChar.map_zero_eq_one, Circle.coe_one, one_smul]
-  calc ((p.snd⁻¹ : unitary B) : B) * p.fst
-      = star (p.snd : B) * (p.fst * p.snd) * star (p.snd : B) := by
-        rw [← Unitary.star_eq_inv, Unitary.coe_star, mul_assoc, mul_assoc,
-          Unitary.mul_star_self_of_mem p.snd.property, mul_one]
-    _ = (𝐞 (-θ) : ℂ) • (p.fst * (p.snd⁻¹ : unitary B)) := by
-        rw [hVU, mul_smul_comm, smul_mul_assoc, ← mul_assoc,
-          Unitary.star_mul_self_of_mem p.snd.property, one_mul,
-          ← Unitary.star_eq_inv, Unitary.coe_star]
-
-/-- The relation `U V = exp(2πiθ) V U` propagates to the powers of `U`:
-`Uⁿ V = exp(2πiθ n) V Uⁿ`. -/
-private theorem zpow_mul_eq_smul (p : UnitaryPair θ B) (n : ℤ) :
-    ((p.snd ^ n : unitary B) : B) * p.fst =
-      (𝐞 (n * θ) : ℂ) • (p.fst * (p.snd ^ n : unitary B)) := by
-  induction n using Int.induction_on with
-  | zero => simp
-  | succ n ih =>
-    rw [zpow_add_one, Submonoid.coe_mul, mul_mul_eq_smul_of_mul_eq_smul_left ih p.snd_mul_fst,
-      ← Circle.coe_mul, ← AddChar.map_add_eq_mul]
-    push_cast
-    ring_nf
-  | pred n ih =>
-    rw [zpow_sub_one, Submonoid.coe_mul,
-      mul_mul_eq_smul_of_mul_eq_smul_left ih (inv_snd_mul_fst p), ← Circle.coe_mul,
-      ← AddChar.map_add_eq_mul]
-    push_cast
-    ring_nf
-
 /-- The continuous functional calculus of `V` and the powers of `U` form a covariant pair for the
 rotation action: `Uⁿ f(V) = f(exp(2πiθ n) V) Uⁿ`. -/
 private theorem covariance (p : UnitaryPair θ B) (g : Multiplicative ℤ) (f : C(Circle, ℂ)) :
@@ -236,7 +201,12 @@ private theorem covariance (p : UnitaryPair θ B) (g : Multiplicative ℤ) (f : 
     simp only [StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply,
       Unitary.conjStarAlgAut_apply, Unitary.circleStarAlgHom_coordinate, action_coordinate,
       map_smul]
-    rw [zpow_mul_eq_smul p, smul_mul_assoc, mul_assoc,
+    -- The relation `U V = exp(2πiθ) V U` propagates to `Uⁿ V = exp(2πiθ n) V Uⁿ`.
+    have hn := zpow_mul_eq_smul_of_mul_eq_smul_left (u := Unitary.toUnits p.snd) (c := 𝐞 θ)
+      p.snd_mul_fst g.toAdd
+    rw [← map_zpow, Unitary.val_toUnits_apply, Circle.smul_def, ← AddChar.map_zsmul_eq_zpow,
+      zsmul_eq_mul] at hn
+    rw [hn, smul_mul_assoc, mul_assoc,
       Unitary.mul_star_self_of_mem (p.snd ^ g.toAdd).property, mul_one]
   have hf := congr($h f * ((p.snd ^ g.toAdd : unitary B) : B))
   simp only [StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply,
