@@ -41,6 +41,8 @@ The regular-sequence transfer lemmas for linear maps live in
 
 ## Main results
 
+* `Ideal.depth_self_le_depth_of_projective`: the depth along an ideal of a finite projective
+  module is at least the depth of the ring along that ideal.
 * `RingTheory.Sequence.IsRegular.mem_maximalIdeal`: over a local ring, every element of an
   `M`-regular sequence lies in the maximal ideal.
 * `IsLocalRing.depth_le_supportDim`: the depth of a finite nonzero module over a Noetherian local
@@ -265,6 +267,19 @@ theorem depth_min_fst_trd_le_snd_of_exact (first : M →ₗ[R] N) (second : N �
 
 end Exact
 
+/-- A finitely generated projective module has depth along `I` at least that of the ring. -/
+theorem depth_self_le_depth_of_projective {R : Type u} [CommRing R] [Small.{v} R]
+    (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
+    [Module.Finite R M] [Module.Projective R M] :
+    I.depth (ModuleCat.of R R) ≤ I.depth (ModuleCat.of R M) := by
+  rw [← I.depth_shrink]
+  have : TauCeti.Module.IsGenerator R (ModuleCat.of R (Shrink.{v} R)) :=
+    TauCeti.Module.IsGenerator.of_linearEquiv (Shrink.linearEquiv R R)
+  apply le_sSup
+  intro i hi
+  exact TauCeti.subsingleton_ext_of_subsingleton_ext_generator
+    (ModuleCat.subsingleton_ext_of_lt_depth hi)
+
 end Ideal
 
 namespace IsLocalRing
@@ -342,15 +357,6 @@ theorem depth_eq_depth_self_of_free (M : Type v) [AddCommGroup M] [Module R M] [
   have := b.index_nonempty
   rw [depth_eq_of_linearEquiv (b.equivFun.trans
     (LinearEquiv.funCongrLeft R R (Fintype.equivFin _).symm)), key _ Fintype.card_pos]
-
-/-- A finite free module, including the zero module, has depth at least that of the local ring. -/
-theorem depth_self_le_depth_of_free (M : Type v) [AddCommGroup M] [Module R M]
-    [Module.Free R M] [Module.Finite R M] :
-    depth (ModuleCat.of R R) ≤ depth (ModuleCat.of R M) := by
-  rcases subsingleton_or_nontrivial M with hM | hM
-  · rw [depth_eq_top_of_subsingleton (ModuleCat.of R M)]
-    exact le_top
-  · exact (depth_eq_depth_self_of_free M).ge
 
 open CategoryTheory Abelian in
 /-- If `0 → K → F → M → 0` is a free presentation with `K` finite free and `K ⊆ 𝔪 F`, then
@@ -791,7 +797,7 @@ namespace TauCeti
 
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] {M : Type v} [AddCommGroup M] [Module R M]
 
-open Module
+open _root_.Module
 
 /-- For a module `M` over a Noetherian ring `R` and a prime `p`, the localization `M_p` has depth
 zero over `R_p` exactly when `p` is an associated prime of `M`. -/
