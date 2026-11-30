@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Stabilizer
+public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -33,6 +34,10 @@ a vector `v` of a representation `ρ` fixed by `U`, there is a unique intertwini
 
 * `Representation.IntertwiningMap.ofMulAction_quotient_ext`: an intertwining map out of `A[G ⧸ U]`
   is determined by its value on the coset `U`.
+* `Representation.le_stabilizer_ofMulAction_single_one`: the basis vector of the coset `U` in
+  `A[G ⧸ U]` is fixed by `U`.
+* `Representation.single_one_mem_weightSpace_ofMulAction`: over a commutative semiring, the basis
+  vector of the coset `U` in `A[G ⧸ U]` lies in the `U`-fixed vectors.
 * `Representation.IntertwiningMap.eq_cosetLift`: every intertwining map out of `A[G ⧸ U]` is a
   `cosetLift`.
 -/
@@ -68,6 +73,12 @@ theorem IntertwiningMap.le_stabilizer_apply_single_one
     QuotientGroup.eq.2 (by simpa using U.inv_mem hu)
   rw [mem_stabilizer, ← f.isIntertwining, ofMulAction_single, hu']
 
+variable (A U) in
+/-- The basis vector of the coset `U` in `A[G ⧸ U]` is fixed by `U`. -/
+theorem le_stabilizer_ofMulAction_single_one :
+    U ≤ (ofMulAction A G (G ⧸ U)).stabilizer (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1) :=
+  (IntertwiningMap.id _).le_stabilizer_apply_single_one
+
 variable (ρ) in
 /-- For a subgroup `U` fixing `v`, the intertwining map `A[G ⧸ U] → V` sending the basis vector
 of the coset `g U` to `ρ g v`. -/
@@ -97,6 +108,20 @@ theorem IntertwiningMap.eq_cosetLift
   simp
 
 end Semiring
+
+section CommSemiring
+
+variable (A : Type*) {G : Type*} [CommSemiring A] [Group G] (U : Subgroup G)
+
+/-- Over a commutative semiring, the basis vector of the coset `U` in `A[G ⧸ U]` lies in the
+`U`-fixed vectors. -/
+theorem single_one_mem_weightSpace_ofMulAction :
+    MonoidAlgebra.single ((1 : G) : G ⧸ U) 1 ∈
+      weightSpace ((ofMulAction A G (G ⧸ U)).comp U.subtype) 1 :=
+  mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun _ hg ↦
+    mem_stabilizer.1 (le_stabilizer_ofMulAction_single_one A U hg)
+
+end CommSemiring
 
 section CommRing
 
