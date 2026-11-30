@@ -269,8 +269,12 @@ theorem map_topologicalAbelianizationEquivMaximalAbelianExtension_artinMap_unitF
     have hres_le {M N : FiniteGaloisIntermediateField K Kab} (hMN : M ≤ N) : T N ⊆ T M := by
       intro u hu
       have hle := (FiniteGaloisIntermediateField.le_iff M N).1 hMN
+      have hval : N.toIntermediateField.val.comp (inclusion hle) = M.toIntermediateField.val :=
+        AlgHom.ext fun _ ↦ rfl
       simpa only [T, Set.mem_preimage, Set.mem_singleton_iff,
-        IntermediateField.restrictNormalHom_inclusion_restrictNormalHom] using
+        ← IntermediateField.restrictNormalHom_val M.toIntermediateField, ← hval,
+        ← AlgHom.restrictNormalHom_restrictNormalHom,
+        IntermediateField.restrictNormalHom_val N.toIntermediateField] using
         congrArg (inclusion hle).restrictNormalHom (Set.mem_singleton_iff.1 hu)
     have hdir : Directed (· ⊇ ·) T := fun M₁ M₂ ↦
       ⟨M₁ ⊔ M₂, hres_le le_sup_left, hres_le le_sup_right⟩

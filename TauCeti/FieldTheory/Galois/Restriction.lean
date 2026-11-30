@@ -177,18 +177,6 @@ theorem _root_.AlgHom.restrictNormalHom_restrictNormalHom {N : Type*} [Field N] 
     rw [AlgHom.comp_apply, AlgHom.comp_apply, h.restrictNormalHom_commutes,
       f.restrictNormalHom_commutes]).symm
 
-/-- Restricting an automorphism through nested normal intermediate fields gives the direct
-restriction to the smaller field. -/
-@[simp]
-theorem _root_.IntermediateField.restrictNormalHom_inclusion_restrictNormalHom
-    {L M : IntermediateField F K} [Normal F L] [Normal F M] (h : L ≤ M) (σ : Gal(K/F)) :
-    (IntermediateField.inclusion h).restrictNormalHom (AlgEquiv.restrictNormalHom M σ) =
-      AlgEquiv.restrictNormalHom L σ := by
-  have hval : M.val.comp (IntermediateField.inclusion h) = L.val :=
-    AlgHom.ext (IntermediateField.coe_inclusion h)
-  rw [← IntermediateField.restrictNormalHom_val M, AlgHom.restrictNormalHom_restrictNormalHom,
-    hval, IntermediateField.restrictNormalHom_val]
-
 /-- **The normal closure of a normal extension is its image**: every `F`-embedding of a normal
 extension `M/F` into `K` has image the normal closure of `M` in `K`, so all of them have the
 same image. -/
