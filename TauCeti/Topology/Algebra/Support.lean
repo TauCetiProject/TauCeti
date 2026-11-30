@@ -8,6 +8,9 @@ module
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.Topology.Algebra.Group.Pointwise
+import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.ProjIcc
 
 /-!
 # Topological support of a translate
@@ -58,6 +61,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
   `HasCompactMulSupport.mono_of_eq_one`.
 * `HasCompactSupport.of_forall_mem_support_eq_one`: a function is compactly supported when a
   compactly supported function is equal to `1` on its support.
+* `IsCompact.hasCompactSupport_indicator_sub`: a translate `x ↦ s.indicator f (x - a)` of the
+  indicator of a compact set in a topological additive group is compactly supported.
 * `TauCeti.hasCompactSupport_pi_iff`: a function with values in a finite product is compactly
   supported exactly when every coordinate is, with multiplicative version
   `TauCeti.hasCompactMulSupport_pi_iff`.
@@ -67,6 +72,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.apply_sum_smul_eq_sum_sq_mul_of_notMem_tsupport`: a functional that depends only on
   the germ at `x` and is quadratic under scaling does not mix functions whose topological
   supports at `x` are disjoint.
+* `TauCeti.exists_continuous_abs_le_fun_smul_eq`: a continuous scalar function multiplying a
+  compactly supported function can be replaced by a globally bounded continuous one.
 -/
 
 public section
@@ -260,6 +267,17 @@ theorem HasCompactSupport.of_forall_mem_support_eq_one {X β γ : Type*} [Topolo
     rw [Function.mem_support, hfg x hx]
     exact one_ne_zero
 
+/-- The indicator of a compact set `s`, translated by `a`, has compact support: the support of
+`x ↦ s.indicator f (x - a)` lies in the compact set `s + a`. -/
+theorem IsCompact.hasCompactSupport_indicator_sub {G M : Type*} [AddGroup G] [TopologicalSpace G]
+    [IsTopologicalAddGroup G] [Zero M] {s : Set G} (hs : IsCompact s) (f : G → M) (a : G) :
+    HasCompactSupport fun x ↦ s.indicator f (x - a) := by
+  refine HasCompactSupport.of_support_subset_isCompact
+    (hs.image (f := fun x : G ↦ x + a) (continuous_id.add continuous_const))
+    fun x hx ↦ ⟨x - a, ?_, sub_add_cancel x a⟩
+  by_contra h
+  exact hx (Set.indicator_of_notMem h _)
+
 namespace TauCeti
 
 /-- A function with values in a finite product has compact multiplicative support exactly when
@@ -314,5 +332,28 @@ theorem apply_sum_smul_eq_sum_sq_mul_of_notMem_tsupport {X R M κ : Type*} [Topo
     refine hzero _ ((Filter.eventually_all.2 fun j ↦
       notMem_tsupport_iff_eventuallyEq.1 (hx j)).mono fun y hy ↦ ?_)
     simp [Finset.sum_apply, hy]
+
+/-- For a continuous real scalar function `g` and a function `f` with compact topological support,
+there exists a globally bounded continuous function `g'` (with `0 ≤ C` and `∀ x, |g' x| ≤ C`) such
+that `(fun x ↦ g' x • f x) = fun x ↦ g x • f x`, obtained by clamping `g` with `Set.projIcc`. -/
+theorem exists_continuous_abs_le_fun_smul_eq {X V : Type*} [TopologicalSpace X]
+    [AddCommMonoid V] [Module ℝ V] {f : X → V} (hf : IsCompact (tsupport f))
+    {g : X → ℝ} (hg : Continuous g) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∃ g' : X → ℝ, Continuous g' ∧ (∀ x, |g' x| ≤ C) ∧
+      (fun x ↦ g' x • f x) = fun x ↦ g x • f x := by
+  obtain ⟨C₁, hC₁⟩ := hf.bddAbove_image hg.continuousOn
+  obtain ⟨C₂, hC₂⟩ := hf.bddBelow_image hg.continuousOn
+  set C := max C₁ (max (-C₂) 0)
+  have hC0 : 0 ≤ C := (le_max_right _ _).trans (le_max_right _ _)
+  have hC : -C ≤ C := neg_le_self hC0
+  refine ⟨C, hC0, fun x ↦ Set.projIcc (-C) C hC (g x),
+    continuous_subtypeVal.comp (continuous_projIcc.comp hg),
+    fun x ↦ abs_le.2 (Set.projIcc (-C) C hC (g x)).property, funext fun x ↦ ?_⟩
+  by_cases hx : x ∈ tsupport f
+  · refine congrArg (· • f x) (congrArg Subtype.val (Set.projIcc_of_mem hC ⟨?_, ?_⟩))
+    · exact neg_le.1 ((le_max_left (-C₂) 0).trans (le_max_right _ _)) |>.trans
+        (hC₂ (Set.mem_image_of_mem _ hx))
+    · exact (hC₁ (Set.mem_image_of_mem _ hx)).trans (le_max_left _ _)
+  · simp [image_eq_zero_of_notMem_tsupport hx]
 
 end TauCeti

@@ -85,6 +85,10 @@ with two elements the line has exactly three points, and the marked line is stil
 `p = q`, an injective `A` cannot send the distinct points `[1 : 1]` and `[1 : 0]` to the same
 point.
 
+For `V = Rⁿ⁺¹` the homogeneous coordinates `A : R² → Rⁿ⁺¹` of marked lines are themselves
+identified with `R²ⁿ⁺²` by their two columns (`TauCeti.markedLineCoords`), and the value of `A` at
+a fixed vector is linear in these coordinates (`TauCeti.markedLineValue`).
+
 ## Main definitions
 
 * `TauCeti.markedLine`: the homogeneous coordinates of the line through `[v]` and `[w]` marked at
@@ -92,6 +96,8 @@ point.
 * `TauCeti.markedLineIncidence`: the linear incidence conditions of a marked line.
 * `TauCeti.markedLineIncidenceEquiv`: the incidence isomorphism from the quotient by the line of
   the marked line.
+* `TauCeti.markedLineCoords`, `TauCeti.markedLineValue`: homogeneous coordinates of marked lines
+  of `ℙⁿ`, and their value at a fixed vector.
 
 ## Main results
 
@@ -372,5 +378,71 @@ theorem not_exists_markedLine_of_mem_projectivization {p q : ℙ K V}
   have hb₀ : b = 0 := (mul_eq_zero.1 hφb).resolve_right hq
   have : A (Pi.single 0 1) = 0 := by rw [← hb, hb₀, zero_smul]
   exact (Pi.single_ne_zero_iff.2 one_ne_zero) (hA (this.trans (map_zero A).symm))
+
+/-! ### Homogeneous coordinates of marked lines of `ℙⁿ` -/
+
+section Coordinates
+
+variable {R : Type*} [CommSemiring R] {n : ℕ}
+
+/-- The identification of `Fin 2 × Fin (n + 1)` with `Fin (2 * n + 1 + 1)` that lists the first
+column of a linear map `R² → Rⁿ⁺¹` before the second. -/
+def markedLineIndexEquiv (n : ℕ) : Fin 2 × Fin (n + 1) ≃ Fin (2 * n + 1 + 1) :=
+  finProdFinEquiv.trans (finCongr (by omega))
+
+/-- The entry `j` of the column `i` sits at position `j + (n + 1) i`. -/
+@[simp]
+theorem coe_markedLineIndexEquiv_apply (n : ℕ) (i : Fin 2) (j : Fin (n + 1)) :
+    (markedLineIndexEquiv n (i, j) : ℕ) = j + (n + 1) * i :=
+  (rfl)
+
+/-- Position `k` lies in the column `k / (n + 1)`. -/
+@[simp]
+theorem coe_markedLineIndexEquiv_symm_apply_fst (n : ℕ) (k : Fin (2 * n + 1 + 1)) :
+    (((markedLineIndexEquiv n).symm k).1 : ℕ) = k / (n + 1) :=
+  (rfl)
+
+/-- Position `k` is the entry `k % (n + 1)` of its column. -/
+@[simp]
+theorem coe_markedLineIndexEquiv_symm_apply_snd (n : ℕ) (k : Fin (2 * n + 1 + 1)) :
+    (((markedLineIndexEquiv n).symm k).2 : ℕ) = k % (n + 1) :=
+  (rfl)
+
+variable (R) in
+/-- **Homogeneous coordinates of marked lines.** The linear isomorphism between `R²ⁿ⁺²` and the
+linear maps `A : R² → Rⁿ⁺¹` reading the coordinates of `A [1 : 0]` and then of `A [0 : 1]` as a
+single vector (`TauCeti.markedLineCoords_single`). -/
+noncomputable def markedLineCoords (n : ℕ) :
+    (Fin (2 * n + 1 + 1) → R) ≃ₗ[R] (Fin 2 → R) →ₗ[R] Fin (n + 1) → R :=
+  (LinearEquiv.funCongrLeft R R (markedLineIndexEquiv n)).trans <|
+    (LinearEquiv.curry R R (Fin 2) (Fin (n + 1))).trans
+      (LinearEquiv.piRing R (Fin (n + 1) → R) (Fin 2) R).symm
+
+/-- The column `i` of the linear map with homogeneous coordinates `v` is the block `i` of `v`. -/
+@[simp]
+theorem markedLineCoords_single (v : Fin (2 * n + 1 + 1) → R) (i : Fin 2) (j : Fin (n + 1)) :
+    markedLineCoords R n v (Pi.single i 1) j = v (markedLineIndexEquiv n (i, j)) := by
+  fin_cases i <;> simp [markedLineCoords]
+
+/-- The homogeneous coordinates of a linear map `A : R² → Rⁿ⁺¹` list the entries of its columns
+`A [1 : 0]` and `A [0 : 1]`. -/
+@[simp]
+theorem markedLineCoords_symm_apply (A : (Fin 2 → R) →ₗ[R] Fin (n + 1) → R) (i : Fin 2)
+    (j : Fin (n + 1)) :
+    (markedLineCoords R n).symm A (markedLineIndexEquiv n (i, j)) = A (Pi.single i 1) j := by
+  simpa using (markedLineCoords_single ((markedLineCoords R n).symm A) i j).symm
+
+/-- The value at `t ∈ R²` of the linear map with homogeneous coordinates `v`, as a linear function
+of `v`. -/
+noncomputable def markedLineValue (n : ℕ) (t : Fin 2 → R) :
+    (Fin (2 * n + 1 + 1) → R) →ₗ[R] Fin (n + 1) → R :=
+  LinearMap.applyₗ t ∘ₗ (markedLineCoords R n).toLinearMap
+
+@[simp]
+theorem markedLineValue_apply (t : Fin 2 → R) (v : Fin (2 * n + 1 + 1) → R) :
+    markedLineValue n t v = markedLineCoords R n v t :=
+  (rfl)
+
+end Coordinates
 
 end TauCeti
