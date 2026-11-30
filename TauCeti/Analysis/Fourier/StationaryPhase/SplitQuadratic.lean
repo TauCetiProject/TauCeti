@@ -6,16 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.Inversion
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
-import TauCeti.Analysis.Calculus.IteratedFDeriv.SliceLimit
-import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.Slice
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 
 /-!
 # Stationary phase for the split quadratic form
 
-Partial Fourier inversion gives the leading term for the phase `⟪y, x⟫`.
+`TauCeti.exists_norm_integral_splitQuadratic_sub_le` is the leading-term stationary-phase
+estimate for the split pairing `⟪y, x⟫` on `E × E`: for a Banach-valued amplitude `a` supported in
+`closedBall 0 R`, with derivatives of order at most `dim E + 3` bounded by `S`,
+`‖∫ 𝐞(-⟪y, x / s⟫) • a (x, y) - |s| ^ dim E • a (0, 0)‖ ≤ C * S * |s| ^ (dim E + 1)` for every
+`s ≠ 0`, with `C` depending only on `R` (and `E`). The proof is partial Fourier inversion in the
+second variable.
+
+It feeds the complex quadratic model `TauCeti.exists_norm_integral_sum_sq_sub_le`, which reduces
+the phase `∑ zᵢ²` on `ℂⁿ` to this split pairing.
 -/
 
 public section
@@ -32,8 +37,10 @@ variable {E : Type*} {V : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ 
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
-/-- The leading-term stationary-phase estimate for the split pairing. Partial Fourier inversion
-uses only `dim E + 3` derivatives of the amplitude and works for Banach-valued amplitudes. -/
+/-- Leading-term stationary phase for the split pairing: for an amplitude `a` supported in
+`closedBall 0 R` whose derivatives of order at most `dim E + 3` are bounded by `S`,
+`∫ 𝐞(-⟪y, x / s⟫) • a (x, y)` differs from `|s| ^ dim E • a (0, 0)` by at most
+`C * S * |s| ^ (dim E + 1)`, with `C` depending only on `R`. -/
 theorem exists_norm_integral_splitQuadratic_sub_le (R : ℝ) :
     ∃ C : ℝ, ∀ (V : Type u) [NormedAddCommGroup V] [NormedSpace ℂ V]
       [CompleteSpace V] (a : E × E → V) (S : ℝ),

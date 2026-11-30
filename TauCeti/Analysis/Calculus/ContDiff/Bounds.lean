@@ -629,6 +629,23 @@ theorem norm_iteratedFDeriv_comp_le_of_contDiffAt {n : ℕ} {f : E → F}
     rw [iteratedFDerivWithin_of_isOpen j hU hxU]
     exact hD j hj₁ hj
 
+/-- Uniform composition bound up to order `N`: if the derivatives of `g` of order at most `N` are
+bounded by `A` at `f x`, and the derivatives of `f` of orders `1, …, N` are bounded by `D ≥ 1`
+at `x`, then every derivative of `g ∘ f` at `x` of order at most `N` is bounded by
+`N! * A * D ^ N`. -/
+theorem norm_iteratedFDeriv_comp_le_factorial_mul_pow {N i : ℕ} {g : F → G} {f : E → F}
+    (hg : ContDiff 𝕜 N g) (hf : ContDiff 𝕜 N f) (hi : i ≤ N) (x : E) {A D : ℝ}
+    (hD : 1 ≤ D) (hA : ∀ k ≤ N, ‖iteratedFDeriv 𝕜 k g (f x)‖ ≤ A)
+    (hfD : ∀ k, 1 ≤ k → k ≤ N → ‖iteratedFDeriv 𝕜 k f x‖ ≤ D) :
+    ‖iteratedFDeriv 𝕜 i (g ∘ f) x‖ ≤ N.factorial * A * D ^ N := by
+  have hA₀ : 0 ≤ A := (norm_nonneg _).trans (hA 0 (Nat.zero_le N))
+  calc
+    _ ≤ i.factorial * A * D ^ i :=
+      norm_iteratedFDeriv_comp_le hg hf (by exact_mod_cast hi) x
+        (fun k hk ↦ hA k (hk.trans hi))
+        (fun k hk hk' ↦ (hfD k hk (hk'.trans hi)).trans (le_self_pow₀ hD (Nat.ne_of_gt hk)))
+    _ ≤ _ := by gcongr
+
 /-- On a compact set `K`, the derivatives of order at most `n` of finitely many `C^n` maps
 `f i`, `i ∈ s`, are bounded by a single nonnegative constant. -/
 theorem exists_forall_norm_iteratedFDeriv_le_of_isCompact {ι : Type*} (s : Finset ι)

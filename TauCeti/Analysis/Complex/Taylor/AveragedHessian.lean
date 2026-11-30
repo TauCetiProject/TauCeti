@@ -12,11 +12,11 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.TaylorIntegral
+import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 import TauCeti.Analysis.Matrix.ContinuousBilinearForm
-import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
@@ -69,7 +69,8 @@ private theorem continuousOn_averagedHessian_integrand {g : E → ℂ} {r : ℝ}
   (by fun_prop : Continuous fun t : ℝ ↦ 2 * (1 - t)).continuousOn.smul
     ((hg.fderiv_of_isOpen isOpen_ball |>.fderiv_of_isOpen isOpen_ball).continuousOn.comp
       ((continuous_id.smul continuous_const).continuousOn)
-        (fun _ ht ↦ smul_mem_ball_zero_of_mem_Icc hx ht))
+        (fun _ ht ↦ (convex_ball (0 : E) r).smul_mem_of_zero_mem
+          (mem_ball_self (pos_of_mem_ball hx)) hx ht))
 
 omit [FiniteDimensional ℂ E] in
 private theorem averagedHessian_apply {g : E → ℂ} {r : ℝ}
@@ -100,8 +101,9 @@ private theorem analyticOnNhd_averagedHessian {g : E → ℂ} {r : ℝ}
     refine ⟨ball 0 r, isOpen_ball.mem_nhds hx, fun _ ↦ 2 * M, integrable_const _, ?_⟩
     filter_upwards [hAE] with t ht y hy
     rw [norm_smul, Real.norm_of_nonneg (by linarith [ht.2])]
-    exact mul_le_mul (by linarith [ht.1]) (hM _ (smul_mem_ball_zero_of_mem_Icc hy ht))
-      (norm_nonneg _) (by positivity)
+    have hty : t • y ∈ ball (0 : E) r :=
+      (convex_ball (0 : E) r).smul_mem_of_zero_mem (mem_ball_self (pos_of_mem_ball hy)) hy ht
+    exact mul_le_mul (by linarith [ht.1]) (hM _ hty) (norm_nonneg _) (by positivity)
   · filter_upwards [hAE] with t ht
     have hlin : DifferentiableOn ℂ (fun x : E ↦ t • x) (ball 0 r) := by
       have heq : (fun x : E ↦ t • x) = (t : ℂ) • id := by
@@ -110,7 +112,8 @@ private theorem analyticOnNhd_averagedHessian {g : E → ℂ} {r : ℝ}
       rw [heq]
       exact differentiableOn_id.const_smul (t : ℂ)
     have hD := ((hg.fderiv_of_isOpen isOpen_ball).fderiv_of_isOpen isOpen_ball).differentiableOn
-    have hcomp := hD.comp hlin (fun _ hx ↦ smul_mem_ball_zero_of_mem_Icc hx ht)
+    have hcomp := hD.comp hlin (fun _ hx ↦ (convex_ball (0 : E) r).smul_mem_of_zero_mem
+      (mem_ball_self (pos_of_mem_ball hx)) hx ht)
     exact hcomp.const_smul (2 * (1 - t))
 
 omit [FiniteDimensional ℂ E] in
@@ -136,16 +139,19 @@ private theorem averagedHessian_symmetric {g : E → ℂ} {r : ℝ}
   rw [averagedHessian_apply hg hx, averagedHessian_apply hg hx]
   apply setIntegral_congr_fun measurableSet_Icc
   intro t ht
-  have h : ContDiffAt ℂ ω g (t • x) :=
-    (hg _ (smul_mem_ball_zero_of_mem_Icc hx ht)).contDiffAt
+  have htx : t • x ∈ ball (0 : E) r :=
+    (convex_ball (0 : E) r).smul_mem_of_zero_mem (mem_ball_self (pos_of_mem_ball hx)) hx ht
+  have h : ContDiffAt ℂ ω g (t • x) := (hg _ htx).contDiffAt
   exact congrArg ((2 * (1 - t)) • ·) (h.isSymmSndFDerivAt_of_omega u v)
 
 omit [FiniteDimensional ℂ E] in
 private theorem taylor_averagedHessian {g : E → ℂ} {r : ℝ} (hr : 0 < r)
     (hg : AnalyticOnNhd ℂ g (ball 0 r)) {x : E} (hx : x ∈ ball 0 r) :
     g x = g 0 + fderiv ℂ g 0 x + (2 : ℝ)⁻¹ • averagedHessian g x x x := by
-  have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : AnalyticAt ℂ g (0 + t • x) :=
-    hg _ (by simpa only [zero_add] using smul_mem_ball_zero_of_mem_Icc hx ht)
+  have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : AnalyticAt ℂ g (0 + t • x) := by
+    rw [zero_add]
+    exact hg _ ((convex_ball (0 : E) r).smul_mem_of_zero_mem
+      (mem_ball_self (pos_of_mem_ball hx)) hx ht)
   have h := map_add_eq_sum_add_integral_iteratedFDeriv (n := 1) (x := 0) (y := x)
     (fun t ht ↦ ((hseg t ht).restrictScalars (𝕜 := ℝ)).contDiffAt)
   simp only [zero_add, Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial_zero,
@@ -163,8 +169,9 @@ private theorem taylor_averagedHessian {g : E → ℂ} {r : ℝ} (hr : 0 < r)
       congr 1
       apply setIntegral_congr_fun measurableSet_Icc
       intro t ht
-      have hdiff : ContDiffAt ℂ 2 g (t • x) :=
-        (hg _ (smul_mem_ball_zero_of_mem_Icc hx ht)).contDiffAt
+      have htx : t • x ∈ ball (0 : E) r :=
+        (convex_ball (0 : E) r).smul_mem_of_zero_mem (mem_ball_self (pos_of_mem_ball hx)) hx ht
+      have hdiff : ContDiffAt ℂ 2 g (t • x) := (hg _ htx).contDiffAt
       dsimp only
       rw [← hdiff.restrictScalars_iteratedFDeriv (𝕜 := ℝ), smul_smul]
       -- Restricting scalars does not change the values of the second derivative.
@@ -233,8 +240,9 @@ theorem exists_bounded_analytic_taylor_matrix (n : ℕ) (r Λ : ℝ) :
         (isCompact_Icc.measure_lt_top) fun t ht ↦ ?_).trans_eq
         (by simp [Real.volume_real_Icc])
       rw [norm_smul, Real.norm_of_nonneg (by linarith [ht.2])]
-      exact mul_le_mul (by linarith [ht.1]) (hnorm (t • x) (smul_mem_ball_zero_of_mem_Icc hx ht))
-        (norm_nonneg _) (by norm_num)
+      have htx : t • x ∈ ball 0 _ :=
+        (convex_ball 0 _).smul_mem_of_zero_mem (mem_ball_self (pos_of_mem_ball hx)) hx ht
+      exact mul_le_mul (by linarith [ht.1]) (hnorm (t • x) htx) (norm_nonneg _) (by norm_num)
     have hentry (i j : Fin n) : ‖T (B x) i j‖ ≤ 2 * D := by
       rw [Matrix.ofContinuousLinearMap₂_apply]
       exact ((ContinuousLinearMap.le_opNorm _ _).trans (by

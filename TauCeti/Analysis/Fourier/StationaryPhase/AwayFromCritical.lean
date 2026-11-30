@@ -209,7 +209,7 @@ theorem norm_integral_oscillation_le_of_directional_coefficients
         simpa only [mul_inv_cancel_left₀ hsabs.ne'] using
           mul_le_mul_of_nonneg_left hstep hsabs.le
       _ ≤ |s| * (D ^ N * μ.real K * (D * S) * |s| ^ N) := by gcongr
-      _ = _ := by change _ = D ^ (N + 1) * μ.real K * S * |s| ^ (N + 1); ring
+      _ = _ := by simp only [D]; ring
 
 section Gradient
 
@@ -303,8 +303,8 @@ private theorem exists_directional_coefficients {δ : ℝ} (hδ : 0 < δ) :
 
 variable [MeasurableSpace H] [BorelSpace H] {ν : Measure H} [ν.IsAddHaarMeasure]
 
-/-- A (C^{N+1}) phase with gradient bounded away from zero on a fixed compact set gives an
-(O(|s|^N)) bound for (C^N) complex Banach-valued amplitudes supported there. The constant is
+/-- A `C^(N+1)` phase with gradient bounded away from zero on a fixed compact set gives an
+`O(|s| ^ N)` bound for `C^N` complex Banach-valued amplitudes supported there. The constant is
 uniform under bounds on the derivatives of the phase and is independent of the amplitude. -/
 theorem exists_norm_integral_oscillation_le_of_fderiv_lower (K : Set H) (hK : IsCompact K)
     (N : ℕ) {δ : ℝ} (hδ : 0 < δ) (M : ℝ) :
@@ -342,17 +342,11 @@ theorem exists_norm_integral_oscillation_le_of_fderiv_lower (K : Set H) (hK : Is
       rw [Metric.mem_closedBall, dist_zero_right, ← norm_iteratedFDeriv_one (𝕜 := ℝ)]
       exact (hhi 0 (Nat.zero_le N) x hx).trans (le_max_right ..)
     have hBi : B i ≤ A := Finset.single_le_sum (fun k _ ↦ hB k) (Finset.mem_univ _)
-    calc
-      _ ≤ j.factorial * A * D ^ j :=
-        norm_iteratedFDeriv_comp_le (hqN i) hf (by exact_mod_cast hj) x
-          (fun k hk ↦ (hqb i k (by exact_mod_cast (hk.trans hj)) _ hmem).trans hBi)
-          (fun k hk hk' ↦ by
-            rw [norm_iteratedFDeriv_fderiv]
-            exact (hhi k (hk'.trans hj) x hx).trans
-              ((le_max_right _ _).trans (le_self_pow₀ hD (Nat.ne_of_gt hk))))
-      _ ≤ P := by
-        dsimp [P]
-        gcongr
+    exact norm_iteratedFDeriv_comp_le_factorial_mul_pow (hqN i) hf hj x hD
+      (fun k hk ↦ (hqb i k (by exact_mod_cast hk) _ hmem).trans hBi)
+      (fun k _ hk ↦ by
+        rw [norm_iteratedFDeriv_fderiv]
+        exact (hhi k hk x hx).trans (le_max_right _ _))
   simpa only [Fintype.card_fin] using
     norm_integral_oscillation_le_of_directional_coefficients (μ := ν)
       (hφ.of_le (by exact_mod_cast Nat.succ_pos N)) hK hw

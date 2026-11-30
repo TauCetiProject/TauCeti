@@ -74,7 +74,6 @@ theorem exists_bounded_transported_amplitude (n N : ℕ) {ρ : ℝ} (hρ : 0 < �
   refine ⟨(2 ^ N * B) * (2 ^ N * (M * P)) * M, by positivity, ?_⟩
   -- Step 2: derivative bounds for the Jacobian `jaco` and for `a ∘ ψ`.
   intro e hsrc ht he0 he hei hen hinv V _ _ a S ha has hab
-  have hS : 0 ≤ S := (norm_nonneg _).trans (hab 0 (Nat.zero_le _) 0)
   obtain ⟨ψ, hψn, hψε, hψb⟩ := hψ e.symm he hei
   let jaco (x : E) := (fderiv ℝ ψ x).det
   have hDψ : ContDiff ℝ N (fderiv ℝ ψ) := hψn.fderiv_right (by exact_mod_cast le_rfl)
@@ -85,29 +84,19 @@ theorem exists_bounded_transported_amplitude (n N : ℕ) {ρ : ℝ} (hρ : 0 < �
     have hs : fderiv ℝ ψ x ∈ closedBall (0 : E →L[ℝ] E) D := by
       rw [mem_closedBall, dist_zero_right, ← norm_iteratedFDeriv_one (𝕜 := ℝ)]
       exact (hψb 1 (by omega) x).trans (le_max_right ..)
-    calc
-      _ ≤ i.factorial * P * D ^ i :=
-        norm_iteratedFDeriv_comp_le hdet hDψ (by exact_mod_cast hi) x
-          (fun k hk ↦ hPb k (by exact_mod_cast hk.trans hi) _ hs)
-          (fun k hk hk' ↦ by
-            rw [norm_iteratedFDeriv_fderiv]
-            exact (hψb (k + 1) (Nat.succ_le_succ (hk'.trans hi)) x).trans
-              ((le_max_right _ _).trans (le_self_pow₀ hD (Nat.ne_of_gt hk))))
-      _ ≤ _ := by
-        dsimp [M]
-        rw [mul_right_comm]
-        gcongr
+    refine (norm_iteratedFDeriv_comp_le_factorial_mul_pow hdet hDψ hi x hD
+      (fun k hk ↦ hPb k (by exact_mod_cast hk) _ hs)
+      (fun k _ hk ↦ by
+        rw [norm_iteratedFDeriv_fderiv]
+        exact (hψb (k + 1) (Nat.succ_le_succ hk) x).trans (le_max_right _ _))).trans_eq ?_
+    dsimp [M]
+    ring
   have hbA (i : ℕ) (hi : i ≤ N) (x : E) : ‖iteratedFDeriv ℝ i (a ∘ ψ) x‖ ≤ M * S := by
-    calc
-      _ ≤ i.factorial * S * D ^ i :=
-        norm_iteratedFDeriv_comp_le ha hψN (by exact_mod_cast hi) x
-          (fun k hk ↦ hab k (hk.trans hi) _)
-          (fun k hk hk' ↦ (hψb k (by omega) x).trans
-            ((le_max_right _ _).trans (le_self_pow₀ hD (Nat.ne_of_gt hk))))
-      _ ≤ _ := by
-        dsimp [M]
-        rw [mul_right_comm]
-        gcongr
+    refine (norm_iteratedFDeriv_comp_le_factorial_mul_pow ha hψN hi x hD
+      (fun k hk ↦ hab k hk _)
+      (fun k _ hk ↦ (hψb k (by omega) x).trans (le_max_right _ _))).trans_eq ?_
+    dsimp [M]
+    ring
   -- Step 3: the transported amplitude `b`, its value at `0`, its support and derivative bounds,
   -- and the change of variables along `e.symm`.
   let d (x : E) := jaco x • a (ψ x)

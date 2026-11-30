@@ -127,8 +127,8 @@ theorem exists_complex_quadratic_normalization {n : ℕ} {H : Matrix (Fin n) (Fi
     simpa only [norm_pow] using (congrArg norm h).symm
 
 open scoped Matrix.Norms.Operator in
-/-- Near an invertible matrix `A`, a continuous choice `R` of matrices with `R A = 1` is a
-congruence from `A` to every nearby symmetric `H`. -/
+/-- For an invertible matrix `A`, there is a map `R`, continuous at `A`, with `R A = 1`, such that
+`(R H)ᵀ * A * R H = H` for every symmetric `H` near `A` (vacuous if `A` is not symmetric). -/
 theorem eventually_complex_symmetric_congr {n : ℕ} {A : Matrix (Fin n) (Fin n) ℂ}
     (hdet : IsUnit A.det) :
     ∃ R : Matrix (Fin n) (Fin n) ℂ → Matrix (Fin n) (Fin n) ℂ,

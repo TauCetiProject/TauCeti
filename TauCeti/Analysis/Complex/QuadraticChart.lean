@@ -9,12 +9,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Matrix.ComplexSymmetricCongruence
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.LinearAlgebra.BilinearForm.Basic
-import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
-import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Topology.Instances.Matrix
 
 /-!
