@@ -121,9 +121,8 @@ noncomputable def hurwitzHeadIntegral (M : ℕ) (s c : ℂ) : ℂ :=
   ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ (s + M - 1) * hurwitzTaylorQuot M c t
 
 /-- Defining equation for `hurwitzHeadIntegral`. -/
-theorem hurwitzHeadIntegral_def (M : ℕ) (s c : ℂ) :
-    hurwitzHeadIntegral M s c =
-      ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ (s + M - 1) * hurwitzTaylorQuot M c t := (rfl)
+theorem hurwitzHeadIntegral_def (M : ℕ) (s c : ℂ) : hurwitzHeadIntegral M s c =
+    ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ (s + M - 1) * hurwitzTaylorQuot M c t := (rfl)
 
 private theorem norm_cpow_mul_hurwitzTaylorQuot_eq (M : ℕ) (s c : ℂ) {t : ℝ} (ht : 0 < t) :
     ‖(t : ℂ) ^ (s + M - 1) * hurwitzTaylorQuot M c t‖ =
@@ -131,8 +130,7 @@ private theorem norm_cpow_mul_hurwitzTaylorQuot_eq (M : ℕ) (s c : ℂ) {t : �
   rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht, sub_re, add_re, natCast_re, one_re, mul_comm]
 
 private theorem aestronglyMeasurable_Ioc_cpow_mul_hurwitzTaylorQuot (M : ℕ) (s c : ℂ) :
-    AEStronglyMeasurable
-      (fun t : ℝ => (t : ℂ) ^ (s + M - 1) * hurwitzTaylorQuot M c t)
+    AEStronglyMeasurable (fun t : ℝ => (t : ℂ) ^ (s + M - 1) * hurwitzTaylorQuot M c t)
       (volume.restrict (Ioc 0 1)) := by
   refine ContinuousOn.aestronglyMeasurable (fun t ht => ?_) measurableSet_Ioc
   refine ((continuous_ofReal.continuousAt.cpow continuousAt_const
@@ -145,8 +143,7 @@ private theorem aestronglyMeasurable_Ioc_cpow_mul_hurwitzTaylorQuot (M : ℕ) (s
 `t ↦ t ^ (s + M - 1) * hurwitzTaylorQuot M c t` is integrable on `Ioc 0 1`. -/
 theorem integrableOn_Ioc_cpow_mul_hurwitzTaylorQuot (M : ℕ) {s c : ℂ} (hs : -(M : ℝ) < s.re) :
     IntegrableOn (fun t : ℝ => (t : ℂ) ^ (s + M - 1) * hurwitzTaylorQuot M c t) (Ioc 0 1) := by
-  obtain ⟨B, _, hB⟩ :=
-    exists_norm_hurwitzTaylorQuot_le_on_Icc (isCompact_singleton (x := c)) M
+  obtain ⟨B, _, hB⟩ := exists_norm_hurwitzTaylorQuot_le_on_Icc (isCompact_singleton (x := c)) M
   have hint : IntegrableOn (fun t : ℝ => B * t ^ (s.re + M - 1)) (Ioc 0 1) :=
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp
       (intervalIntegral.intervalIntegrable_rpow' (by linarith))).const_mul B
@@ -167,8 +164,7 @@ theorem analyticOnNhd_hurwitzHeadIntegral (M : ℕ) :
     rw [mem_ofPred_eq] at hp₀
     let δ := (p₀.1.re + (M : ℝ)) / 2
     have hδ : 0 < δ := by dsimp [δ]; linarith
-    obtain ⟨B, hB0, hB⟩ :=
-      exists_norm_hurwitzTaylorQuot_le_on_Icc (isCompact_closedBall p₀.2 1) M
+    obtain ⟨B, hB0, hB⟩ := exists_norm_hurwitzTaylorQuot_le_on_Icc (isCompact_closedBall p₀.2 1) M
     refine ⟨{p | δ - M < p.1.re} ∩ (Prod.snd ⁻¹' closedBall p₀.2 1),
       Filter.inter_mem ((isOpen_lt continuous_const (continuous_re.comp continuous_fst)).mem_nhds
         (by dsimp [δ]; linarith)) (continuous_snd.continuousAt.preimage_mem_nhds
@@ -361,8 +357,7 @@ theorem analyticOnNhd_complexHurwitzZeta_sub_inv_Gamma_div :
     AnalyticOnNhd ℂ
       (fun p : ℂ × ℂ => complexHurwitzZeta p.1 p.2 - (Gamma p.1)⁻¹ / (p.1 - 1))
       {p | 0 < p.2.re} := by
-  simp_rw [complexHurwitzZeta_sub_inv_Gamma_div]
-  exact analyticOnNhd_hurwitzCore
+  simp_rw [complexHurwitzZeta_sub_inv_Gamma_div]; exact analyticOnNhd_hurwitzCore
 
 /-- `(s, c) ↦ complexHurwitzZeta₁ s c` is jointly analytic on
 `{p : ℂ × ℂ | 0 < p.2.re}`. -/
@@ -514,9 +509,7 @@ theorem deriv_complexHurwitzZeta₁_one_left {c : ℂ} (hc : 0 < c.re) :
   have hmul : HasDerivAt (fun s : ℂ => (s - 1) * hurwitzCore s c) (hurwitzCore 1 c) 1 := by
     refine (((hasDerivAt_id 1).sub_const 1).mul hcore_an.differentiableAt.hasDerivAt).congr_deriv ?_
     simp
-  have h1 : complexHurwitzZeta 1 c = hurwitzCore 1 c := by
-    simp [complexHurwitzZeta]
-  rw [h1]
+  rw [show complexHurwitzZeta 1 c = hurwitzCore 1 c by simp [complexHurwitzZeta]]
   exact (hΓ.add hmul).deriv
 
 /-! ### Mellin–Laplace integral representation and agreement with `complexHurwitzSeries` -/
@@ -533,8 +526,7 @@ private theorem eqOn_cpow_mul_hurwitzTaylorQuot_zero_add_cpow (s c : ℂ) :
   have hpow : (t : ℂ) ^ (s - 1) = (t : ℂ) ^ (s - 2) * (t : ℂ) := by
     have hexp : s - 1 = (s - 2) + 1 := by ring
     rw [hexp, TauCeti.cpow_add_one ht_ne]
-  rw [hpow, mul_assoc, ← hdecomp, hurwitzKernel_of_ne_zero c ht_ne]
-  ring
+  rw [hpow, mul_assoc, ← hdecomp, hurwitzKernel_of_ne_zero c ht_ne]; ring
 
 private theorem hurwitzHeadIntegral_zero_add_one_div {s : ℂ} (hs : 1 < s.re) (c : ℂ) :
     hurwitzHeadIntegral 0 s c + 1 / (s - 1) =
@@ -542,8 +534,7 @@ private theorem hurwitzHeadIntegral_zero_add_one_div {s : ℂ} (hs : 1 < s.re) (
   have hs0 : -((0 : ℕ) : ℝ) < s.re := by simp; linarith
   have h1div : (1 : ℂ) / (s - 1) = ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ (s - 2) := by
     have hexp : s - (2 : ℂ) + 1 = s - 1 := by ring
-    rw [integral_Ioc_zero_cpow (by simp; linarith) zero_le_one, hexp]
-    simp
+    rw [integral_Ioc_zero_cpow (by simp; linarith) zero_le_one, hexp]; simp
   unfold hurwitzHeadIntegral
   rw [h1div, ← integral_add (integrableOn_Ioc_cpow_mul_hurwitzTaylorQuot 0 hs0)
     (intervalIntegral.intervalIntegrable_cpow' (a := 0) (b := 1) (r := s - 2)
@@ -555,18 +546,15 @@ private theorem hurwitzHeadIntegral_zero_add_one_div {s : ℂ} (hs : 1 < s.re) (
 `1 < s.re` and `0 < c.re`, `complexHurwitzZeta s c` equals `(Gamma s)⁻¹` times the integral of
 `t ^ (s - 1) * exp (-c * t) / (1 - exp (-t))` over `(0, ∞)`. -/
 theorem complexHurwitzZeta_eq_inv_Gamma_mul_integral_Ioi {s c : ℂ} (hs : 1 < s.re)
-    (hc : 0 < c.re) :
-    complexHurwitzZeta s c =
-      (Gamma s)⁻¹ *
-        ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * (exp (-c * t) / (1 - exp (-t))) := by
+    (hc : 0 < c.re) : complexHurwitzZeta s c = (Gamma s)⁻¹ *
+      ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * (exp (-c * t) / (1 - exp (-t))) := by
   have hs0 : -((0 : ℕ) : ℝ) < s.re := by simp; linarith
   have hint_Ioc : IntegrableOn
       (fun t : ℝ => (t : ℂ) ^ (s - 1) * (exp (-c * t) / (1 - exp (-t)))) (Ioc 0 1) :=
     (integrableOn_cpow_mul_exp_neg_mul_div_one_sub_exp_neg hs hc).mono_set Ioc_subset_Ioi_self
   rw [complexHurwitzZeta, hurwitzCore_eq_hurwitzStageCore hs0 c]
   unfold hurwitzStageCore
-  rw [hurwitzTailIntegral_def]
-  rw [Finset.Icc_eq_empty_of_lt one_pos, Finset.sum_empty, add_zero]
+  rw [hurwitzTailIntegral_def, Finset.Icc_eq_empty_of_lt one_pos, Finset.sum_empty, add_zero]
   let tail := ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (s - 1) * (exp (-c * t) / (1 - exp (-t)))
   have hcomb : (Gamma s)⁻¹ / (s - 1) + (Gamma s)⁻¹ * (hurwitzHeadIntegral 0 s c + tail) =
       (Gamma s)⁻¹ * ((hurwitzHeadIntegral 0 s c + 1 / (s - 1)) + tail) := by ring
@@ -603,8 +591,7 @@ private theorem complexHurwitzZeta_neg_nat_eq_hurwitzBernoulliCoeff_mul (m : ℕ
     by_cases hkm : k = m + 1
     · subst hkm; simp
     · simp [hkm, heq.not.mpr hkm]
-  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' (Finset.Icc 1 (m + 1)) (m + 1)]
-  simp
+  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' (Finset.Icc 1 (m + 1)) (m + 1)]; simp
 
 /-- At every nonpositive integer `-m`, `complexHurwitzZeta (-m) c = -B_{m + 1}(c) / (m + 1)`
 (the canonical continuation value when `0 < c.re`). -/
@@ -661,9 +648,10 @@ theorem eq_complexHurwitzZeta_of_eqOn_re_gt {c : ℂ} (hc : 0 < c.re) {H : ℂ �
     {s : ℂ} (hs : s ≠ 1) :
     H s = complexHurwitzZeta s c := by
   refine hH.eqOn_compl_singleton_of_eqOn_re_gt (b := max 1 b)
-    (differentiableOn_complexHurwitzZeta_left hc) (fun z hz => ?_) hs
-  dsimp only
-  rw [hagree hz.2, complexHurwitzZeta_eq_complexHurwitzSeries ((le_max_left 1 b).trans_lt hz.2) hc]
+    (differentiableOn_complexHurwitzZeta_left hc) (fun z hz => by
+      dsimp only
+      rw [hagree hz.2, complexHurwitzZeta_eq_complexHurwitzSeries
+        ((le_max_left 1 b).trans_lt hz.2) hc]) hs
 
 /-- Uniqueness of the regularized companion `complexHurwitzZeta₁ · c` for `0 < c.re`: any
 function continuous at `s = 1` and equal to `(s - 1) * complexHurwitzZeta s c` away from `s = 1`
@@ -676,8 +664,7 @@ theorem eq_complexHurwitzZeta₁_of_eq_sub_one_mul {c : ℂ} (hc : 0 < c.re) {R 
   · subst hs
     have heq : R =ᶠ[𝓝[≠] 1] fun z => complexHurwitzZeta₁ z c :=
       eventually_mem_nhdsWithin.mono fun z hz => by
-        dsimp only
-        rw [hrel hz, complexHurwitzZeta₁_eq_sub_one_mul hz c]
+        dsimp only; rw [hrel hz, complexHurwitzZeta₁_eq_sub_one_mul hz c]
     exact ((hRc.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
       (differentiable_complexHurwitzZeta₁_left hc 1).continuousAt).mp heq).eq_of_nhds
   · rw [hrel hs, complexHurwitzZeta₁_eq_sub_one_mul hs c]
@@ -720,23 +707,17 @@ theorem complexHurwitzZeta_add_natCast_right {s c : ℂ} (hc : 0 < c.re) (k : �
       (isOpen_lt continuous_const continuous_re).mem_nhds (by norm_num)
     refine ((Filter.eventually_of_mem hmem fun z hz => ?_).filter_mono
       nhdsWithin_le_nhds).frequently
-    have hz1 : 1 < z.re := hz
-    have hseries := complexHurwitzSeries_add_natCast_cpow_of_re_pos hz1 hc k
+    have hseries := complexHurwitzSeries_add_natCast_cpow (c := c) hz k fun j _ h ↦
+      hc_ne j (by rw [h, add_neg_cancel])
     dsimp [f, g]
     rw [← complexHurwitzZeta_sub_inv_Gamma_div z (c + k),
       ← complexHurwitzZeta_sub_inv_Gamma_div z c,
-      complexHurwitzZeta_eq_complexHurwitzSeries hz1 hck,
-      complexHurwitzZeta_eq_complexHurwitzSeries hz1 hc, hseries]
+      complexHurwitzZeta_eq_complexHurwitzSeries hz hck,
+      complexHurwitzZeta_eq_complexHurwitzSeries hz hc, hseries]
     ring
   have hcore := hf.eqOn_of_isOpen_of_isPreconnected_of_frequently_eq hg isOpen_univ
     isPreconnected_univ (mem_univ (2 : ℂ)) hfreq (mem_univ s)
-  dsimp [f, g] at hcore
-  calc
-    complexHurwitzZeta s (c + k)
-        = (Gamma s)⁻¹ / (s - 1) + hurwitzCore s (c + k) := rfl
-    _ = ((Gamma s)⁻¹ / (s - 1) + hurwitzCore s c) -
-          ∑ j ∈ Finset.range k, ((j : ℂ) + c) ^ (-s) := by rw [hcore]; ring
-    _ = complexHurwitzZeta s c - ∑ j ∈ Finset.range k, ((j : ℂ) + c) ^ (-s) := rfl
+  dsimp [f, g] at hcore; unfold complexHurwitzZeta; rw [hcore]; ring
 
 /-- The `c ↦ c + 1` shift identity extends to all `s : ℂ` and `0 < c.re` (including `s = 1`). -/
 theorem complexHurwitzZeta_add_one_right {s c : ℂ} (hc : 0 < c.re) :

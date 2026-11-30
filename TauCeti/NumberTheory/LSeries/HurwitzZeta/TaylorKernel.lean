@@ -141,8 +141,7 @@ theorem analyticOnNhd_hurwitzKernel :
       {p : ℂ × ℂ | dslope Complex.exp 0 (-p.2) ≠ 0} := by
   have heq : (fun p : ℂ × ℂ => hurwitzKernel p.1 p.2) =
       fun p : ℂ × ℂ => Complex.exp (-p.1 * p.2) / dslope Complex.exp 0 (-p.2) := by
-    ext p
-    simp [hurwitzKernel, Complex.oneSubExpNegDivSelf_eq_dslope_exp_zero_neg]
+    ext p; simp [hurwitzKernel, Complex.oneSubExpNegDivSelf_eq_dslope_exp_zero_neg]
   rw [heq]
   intro p hp
   exact (((analyticAt_fst.neg).mul analyticAt_snd).cexp).div
@@ -190,8 +189,7 @@ theorem hurwitzBernoulliCoeff_one (c : ℂ) : hurwitzBernoulliCoeff 1 c = 1 / 2 
   push_cast; ring
 
 example (c : ℂ) : hurwitzBernoulliCoeff 2 c = (c ^ 2 - c + 1 / 6) / 2 := by
-  simp [hurwitzBernoulliCoeff_def, Polynomial.bernoulli_def, Finset.sum_range_succ]
-  ring
+  simp [hurwitzBernoulliCoeff_def, Polynomial.bernoulli_def, Finset.sum_range_succ]; ring
 
 private theorem iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub (m : ℕ) (c : ℂ) :
     iteratedDeriv m (hurwitzKernel c) 0 =
@@ -213,8 +211,7 @@ private theorem iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub (m : ℕ) (c :
     NormedSpace.taylorSeries_exp_const_mul_at_zero (1 - c),
     ← Polynomial.bernoulli_generating_function (A := ℂ) (1 - c)] at ht
   have hne : PowerSeries.exp ℂ - (1 : PowerSeries ℂ) ≠ 0 := fun h0 => by
-    have := congrArg (PowerSeries.coeff 1) h0
-    simp [PowerSeries.coeff_exp] at this
+    have := congrArg (PowerSeries.coeff 1) h0; simp [PowerSeries.coeff_exp] at this
   have hcoeff := congrArg (PowerSeries.coeff m) (mul_right_cancel₀ hne ht)
   rw [hf.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv m,
     PowerSeries.coeff_mk] at hcoeff
@@ -222,9 +219,7 @@ private theorem iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub (m : ℕ) (c :
   apply mul_left_cancel₀ hfm
   simp only [smul_eq_mul, map_smul, Rat.smul_def, Rat.cast_div, Rat.cast_one,
     Rat.cast_natCast] at hcoeff
-  rw [inv_mul_eq_iff_eq_mul₀ hfm] at hcoeff
-  rw [hcoeff]
-  field_simp
+  rw [inv_mul_eq_iff_eq_mul₀ hfm] at hcoeff; rw [hcoeff]; field_simp
 
 /-- The `n`-th derivative of `hurwitzKernel c` at `0` is `(-1) ^ n * B_n(c)`. -/
 @[simp]
@@ -258,8 +253,7 @@ noncomputable def hurwitzTaylorQuot (M : ℕ) (c z : ℂ) : ℂ :=
 
 /-- Defining equation for `hurwitzTaylorQuot`. -/
 theorem hurwitzTaylorQuot_def (M : ℕ) (c z : ℂ) :
-    hurwitzTaylorQuot M c z =
-      (Function.swap dslope (0 : ℂ))^[M + 1] (hurwitzKernel c) z := (rfl)
+    hurwitzTaylorQuot M c z = (Function.swap dslope (0 : ℂ))^[M + 1] (hurwitzKernel c) z := (rfl)
 
 /-- `(c, z) ↦ hurwitzTaylorQuot M c z` is jointly analytic on the full nonvanishing locus
 `{p : ℂ × ℂ | dslope Complex.exp 0 (-p.2) ≠ 0}`. -/
@@ -308,10 +302,9 @@ theorem hurwitzTaylorQuot_eq_add_mul_succ (M : ℕ) (c z : ℂ) :
 /-- For every fixed `c`-derivative order `d`,
 `(c, z) ↦ iteratedDeriv d (fun w => hurwitzTaylorQuot M w z) c` is jointly analytic on
 `{p : ℂ × ℂ | dslope Complex.exp 0 (-p.2) ≠ 0}`. -/
-theorem analyticOnNhd_iteratedDeriv_hurwitzTaylorQuot (M d : ℕ) :
-    AnalyticOnNhd ℂ
-      (fun p : ℂ × ℂ => iteratedDeriv d (fun c => hurwitzTaylorQuot M c p.2) p.1)
-      {p : ℂ × ℂ | dslope Complex.exp 0 (-p.2) ≠ 0} :=
+theorem analyticOnNhd_iteratedDeriv_hurwitzTaylorQuot (M d : ℕ) : AnalyticOnNhd ℂ
+    (fun p : ℂ × ℂ => iteratedDeriv d (fun c => hurwitzTaylorQuot M c p.2) p.1)
+    {p : ℂ × ℂ | dslope Complex.exp 0 (-p.2) ≠ 0} :=
   (analyticOnNhd_hurwitzTaylorQuot M).iteratedDeriv_fst d
 
 /-- Compact-uniform bound on a compact subset `S` of the nonvanishing locus for the `d`-th
@@ -328,8 +321,7 @@ theorem exists_norm_iteratedDeriv_hurwitzTaylorQuot_le {S : Set (ℂ × ℂ)} (h
 theorem exists_norm_hurwitzTaylorQuot_le {S : Set (ℂ × ℂ)} (hS : IsCompact S)
     (hS_sub : S ⊆ {p : ℂ × ℂ | dslope Complex.exp 0 (-p.2) ≠ 0}) (M : ℕ) :
     ∃ B ≥ 0, ∀ p ∈ S, ‖hurwitzTaylorQuot M p.1 p.2‖ ≤ B := by
-  simpa only [iteratedDeriv_zero] using
-    exists_norm_iteratedDeriv_hurwitzTaylorQuot_le hS hS_sub M 0
+  simpa only [iteratedDeriv_zero] using exists_norm_iteratedDeriv_hurwitzTaylorQuot_le hS hS_sub M 0
 
 /-- At any `(c, (t : ℂ))` with real `t`, `hurwitzTaylorQuot M` is jointly analytic. -/
 theorem analyticAt_hurwitzTaylorQuot_ofReal (M : ℕ) (c : ℂ) (t : ℝ) :

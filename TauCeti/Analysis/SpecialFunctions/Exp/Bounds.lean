@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 
 /-!
 # Elementary bounds for the real exponential
@@ -208,11 +209,10 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
 /-- For `t ≠ 0`, `(1 - exp (-t))⁻¹ = 1 + (exp t - 1)⁻¹`. -/
 theorem inv_one_sub_exp_neg_eq_one_add_inv_exp_sub_one {t : ℝ} (ht : t ≠ 0) :
     (1 - exp (-t))⁻¹ = 1 + (exp t - 1)⁻¹ := by
-  have h1 : exp t - 1 ≠ 0 := sub_ne_zero.2 ((exp_eq_one_iff t).not.2 ht)
-  have h2 : exp t ≠ 0 := (exp_pos t).ne'
-  rw [exp_neg]
-  field_simp
-  ring
+  have hq : (1 - exp (-t))⁻¹ = exp t / (exp t - 1) := by
+    simpa [Real.exp_eq_exp_ℝ] using NormedSpace.exp_neg_mul_div_one_sub_exp_neg (0 : ℝ) t
+  calc (1 - exp (-t))⁻¹ = ((exp t - 1) + 1) / (exp t - 1) := by rw [hq, sub_add_cancel]
+    _ = 1 + (exp t - 1)⁻¹ := by rw [add_div, div_self (exp_sub_one_ne_zero ht), one_div]
 
 /-- For `0 < t`, `(1 - exp (-t))⁻¹ ≤ 1 + t⁻¹`. -/
 theorem inv_one_sub_exp_neg_le {t : ℝ} (ht : 0 < t) : (1 - exp (-t))⁻¹ ≤ 1 + t⁻¹ := by

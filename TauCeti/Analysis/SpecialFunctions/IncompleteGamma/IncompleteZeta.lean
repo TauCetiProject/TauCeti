@@ -40,8 +40,6 @@ Each finite integral is rescaled to a lower incomplete Gamma function by
 
 * NIST Digital Library of Mathematical Functions, §8.22,
   <https://dlmf.nist.gov/8.22>.
-
-The proofs are new.
 -/
 
 public section

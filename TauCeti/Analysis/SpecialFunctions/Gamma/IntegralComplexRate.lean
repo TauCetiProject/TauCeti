@@ -63,8 +63,8 @@ is the Fourier integral of `t^{s-1}`, regularised at `∞`.
   integrable on `(δ, ∞)` for `Re γ < -1`.
 * `Complex.integral_cpow_mul_exp_mul_I_add_sum_eq`: the Fourier integral of `t^{s-1}`,
   regularised by integration by parts, is `e^{iπs/2} Γ(s) x^{-s}`.
-* `TauCeti.integral_norm_cpow_mul_exp_neg_mul_Ioi`: the integral of the norm of the integrand is
-  `(1 / Re w)^{Re s} Γ(Re s)`.
+* `TauCeti.integral_norm_cpow_mul_exp_neg_mul_Ioi`: for `0 < s.re` and `0 < w.re`, the integral
+  of the norm of the integrand is `(1 / Re w)^{Re s} Γ(Re s)`.
 
 ## References
 
