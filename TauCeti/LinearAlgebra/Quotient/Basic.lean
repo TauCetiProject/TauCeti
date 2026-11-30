@@ -41,6 +41,8 @@ map `E → C'` whose kernel meets any `W₀` on whose product with `K` the map `
 * `LinearMap.range_comp_eq_top_and_disjoint_ker`: eliminating the first coordinate of an onto
   map `K × E → C` and projecting away the line of `A (1, 0)` leaves an onto map with kernel
   transverse to `W₀`.
+* `LinearMap.quotientComapEquivOfSupEqTop`: a linear map `f` whose range spans the target together
+  with `W` induces an isomorphism `M ⧸ f⁻¹(W) ≃ N ⧸ W`.
 * `Submodule.comap_le_ker`: a linear map vanishing at the `v` with `Φ v ∈ N` vanishes on
   `Φ⁻¹(N)`.
 * `Submodule.smul_quotient_comap_eq_zero`: if `Φ (p • v) ∈ N` for all `v`, then `p` kills
@@ -142,6 +144,32 @@ theorem range_comp_eq_top_and_disjoint_ker {K E C C' : Type*} [Field K] [AddComm
     have h0 := hinj _ (Submodule.mem_prod.2 ⟨trivial, hvW⟩)
       ((hB v).symm.trans (by simp [← ht, ht0]))
     exact congrArg Prod.snd h0
+
+open Submodule
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- **The normal isomorphism of a transverse linear map.** A linear map `f : M → N` whose range
+spans `N` together with a submodule `W` induces an isomorphism from `M ⧸ f⁻¹(W)` onto `N ⧸ W`.
+For the derivative of a map transverse to a submanifold with tangent space `W`, it identifies
+the normal space of the preimage with the normal space of the submanifold. -/
+noncomputable def quotientComapEquivOfSupEqTop (f : M →ₗ[R] N) (W : Submodule R N)
+    (h : range f ⊔ W = ⊤) : (M ⧸ W.comap f) ≃ₗ[R] N ⧸ W :=
+  LinearEquiv.ofBijective ((W.comap f).mapQ W f le_rfl)
+    ⟨(mapQ_injective_iff _ _ f le_rfl).2 le_rfl, by
+      intro y
+      obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective W y
+      obtain ⟨_, ⟨x, rfl⟩, z, hz, rfl⟩ := mem_sup.1 (h.symm ▸ mem_top : y ∈ range f ⊔ W)
+      refine ⟨Submodule.Quotient.mk x, ?_⟩
+      rw [mapQ_apply, Submodule.Quotient.eq]
+      simpa using W.neg_mem hz⟩
+
+@[simp]
+theorem quotientComapEquivOfSupEqTop_mk (f : M →ₗ[R] N) (W : Submodule R N)
+    (h : range f ⊔ W = ⊤) (x : M) :
+    quotientComapEquivOfSupEqTop f W h (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (f x) :=
+  (rfl)
 
 end LinearMap
 
