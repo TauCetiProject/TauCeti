@@ -67,7 +67,8 @@ the spectral sequence of the skeletal filtration of `C`, by tensoring with the h
   (`TauCeti.TopCat.cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso`). The filtration of
   `Hₙ(B × F; K)` starts at `0` and ends at the `n`-skeleton, so adding up the graded pieces gives
   the Künneth formula for ranks, `rank Hₙ(B × F; K) = ∑_{a + b = n} rank H_a(B; K) · rank H_b(F; K)`
-  (`TauCeti.TopCat.rank_singularHomology_tensor`).
+  (`TauCeti.TopCat.rank_singularHomology_tensor_of_serreSpectralSequence`). For any two spaces
+  the same count follows from the Künneth theorem (`TopCat.rank_singularHomology_tensor`).
 
 The cross product takes values in homology with coefficients in `K ⊗ K`. The two spectral sequences
 of `p` with coefficients in `K ⊗ K` and in `K` are identified by the isomorphism of spectral
@@ -105,8 +106,8 @@ is the page numbered `2`, the second page is the page numbered `3`, and the clas
 * `TauCeti.TopCat.serreSpectralSequence_fst_page_d_eq_zero`,
   `TauCeti.TopCat.serreSpectralSequence_fst_degeneratesAt`: the Serre spectral sequence of a
   product collapses from the second page on.
-* `TauCeti.TopCat.rank_singularHomology_tensor`: the Künneth formula for ranks, read off the
-  abutment.
+* `TauCeti.TopCat.rank_singularHomology_tensor_of_serreSpectralSequence`: the Künneth formula for
+  ranks, read off the abutment.
 
 ## References
 
@@ -908,10 +909,10 @@ complex `B`, a space `F` and a field `K`, the rank of `Hₙ(B × F; K)` is the s
 the products of the ranks of `H_a(B; K)` and `H_b(F; K)`, with no finiteness assumption. This is the
 abutment of the Serre spectral sequence of the first projection: the graded pieces of the
 filtration of `Hₙ(B × F; K)` by the skeleta of `B` are the `H_a(B; K) ⊗ H_b(F; K)`
-(`TauCeti.TopCat.cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso`). The same count follows
-from the Künneth map `TopCat.singularHomologyKunneth`, an isomorphism over a field
-(`TopCat.isIso_singularHomologyKunneth_of_projective_homology`). -/
-theorem rank_singularHomology_tensor (n : ℕ) :
+(`TauCeti.TopCat.cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso`). For any two spaces, the
+same count follows from the Künneth theorem instead (`TopCat.rank_singularHomology_tensor`, with
+coefficients in `K ⊗ K`). -/
+theorem rank_singularHomology_tensor_of_serreSpectralSequence (n : ℕ) :
     Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
       (B ⊗ F)) =
       ∑ x ∈ Finset.antidiagonal n,
