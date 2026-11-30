@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.SliceMeasure
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Localization
+public import TauCeti.MeasureTheory.Integral.Tent
 
 /-!
 # Roots of the Newton polynomial of a slice and the zeros of the field
@@ -88,18 +89,13 @@ theorem exists_mem_closedBall_dist_lt_ne_zero {f : ℂ → ℝ} {R ε ρ : ℝ} 
   set t := min ρ 1
   have hεt : ε < t := lt_min hερ hε
   set g : ℂ → ℝ := fun w ↦ max (t - dist w V) 0 with hg
-  have hgL : LipschitzWith 1 g := by
-    simpa using ((LipschitzWith.const t).sub (LipschitzWith.dist_left V)).max_const 0
   have hg₀ (w : ℂ) : 0 ≤ g w := le_max_right _ _
-  have hg₁ (w : ℂ) : |g w| ≤ 1 := by
-    rw [abs_of_nonneg (hg₀ w)]
-    exact max_le (by linarith [dist_nonneg (x := w) (y := V), min_le_right ρ 1]) zero_le_one
   have hint : ∫ w in closedBall 0 R, f w * g w = 0 := by
     refine setIntegral_eq_zero_of_forall_eq_zero fun w hw ↦ ?_
     rcases lt_or_ge (dist w V) t with hlt | hge
     · rw [hf w hw (hlt.trans_le (min_le_left _ _)), zero_mul]
     · rw [show g w = 0 from max_eq_right (by linarith), mul_zero]
-  have := hS g hgL hg₁
+  have := hS g (lipschitzWith_max_sub_dist V t) (abs_max_sub_dist_le_one (min_le_right ρ 1) · V)
   have ht₀ : 0 ≤ t := by linarith [(abs_nonneg _).trans this]
   have hgV : g V = t := by
     simp only [hg, dist_self, sub_zero]
