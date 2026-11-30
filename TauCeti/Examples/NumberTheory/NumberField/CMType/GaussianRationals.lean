@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
+public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
+import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.Star
 
 /-!
 # CM types, the reflex field and the reflex norm of `ℚ(i)`
@@ -32,6 +34,11 @@ the selected embedding: `N_Φ(φ c) = c` (`reflexNorm_Φ`), so `N_Φ(2 + I) = 2 
 (`reflexNorm_Φ_two_add_I`). For the complementary type `ιΦ = {i ↦ -I}`,
 `N_{ιΦ}(2 + I) = 2 - i` (`reflexNorm_star_Φ_two_add_I`), the conjugate of `N_Φ(2 + I)`; in
 particular `N_{ιΦ}(2 + I) ≠ 2 + i` (`reflexNorm_star_Φ_two_add_I_ne`).
+
+`ℚ(i)` is a CM field (`isCMField_K`), and Milne's identity `N_Φ(a) · ι(N_Φ(a)) = Nm(a)`
+(`TauCeti.CMType.reflexNorm_mul_complexConj_reflexNorm`) reads `(2 + i)(2 - i) = 5` at
+`a = 2 + I` (`reflexNorm_Φ_mul_complexConj_two_add_I`), so the norm of `2 + I` from the reflex
+field `ℚ(I)` to `ℚ` is `5` (`norm_two_add_I`).
 -/
 
 public section
@@ -190,4 +197,31 @@ theorem reflexNorm_star_Φ_two_add_I_ne (h : 2 + Complex.I ∈ (star Φ).reflexF
     linear_combination -this / 2
   simp at this
 
+/-- `ℚ(i)` is a CM field. -/
+theorem isCMField_K : IsCMField K :=
+  IsCyclotomicExtension.Rat.isCMField K (S := {4}) ⟨4, rfl, by norm_num⟩
+
+attribute [local instance] isCMField_K
+
+theorem complexConj_two_add_ζ : IsCMField.complexConj K (2 + ζ) = 2 - ζ := by
+  apply φ.injective
+  simp [map_ofNat, φ_ζ, sub_eq_add_neg]
+
+/-- **The Check `N_Φ(2 + I) · ι(N_Φ(2 + I)) = (2 + i)(2 - i) = 5`.** -/
+theorem reflexNorm_Φ_mul_complexConj_two_add_I (h : 2 + Complex.I ∈ Φ.reflexField) :
+    Φ.reflexNorm le_rfl ⟨2 + Complex.I, h⟩ *
+      IsCMField.complexConj K (Φ.reflexNorm le_rfl ⟨2 + Complex.I, h⟩) = 5 := by
+  have hζ : ζ ^ 2 = -1 := φ.injective (by simp [φ_ζ])
+  rw [reflexNorm_Φ_two_add_I, complexConj_two_add_ζ]
+  linear_combination -hζ
+
+/-- **The Check `Nm_{ℚ(I)/ℚ}(2 + I) = 5`**, from Milne's identity
+`N_Φ(a) · ι(N_Φ(a)) = Nm(a)`. -/
+theorem norm_two_add_I (h : 2 + Complex.I ∈ Φ.reflexField) :
+    Algebra.norm ℚ (⟨2 + Complex.I, h⟩ : Φ.reflexField) = 5 := by
+  apply (algebraMap ℚ K).injective
+  rw [← CMType.reflexNorm_mul_complexConj_reflexNorm Φ le_rfl,
+    reflexNorm_Φ_mul_complexConj_two_add_I, map_ofNat]
+
 end TauCeti.GaussianRationalsCMType
+
