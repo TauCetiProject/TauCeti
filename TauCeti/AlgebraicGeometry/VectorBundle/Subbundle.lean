@@ -161,17 +161,22 @@ private theorem finrank_baseChange_inf_eq
   have : JacobsonSpace (PrimeSpectrum Γ(X, U)) := JacobsonSpace.of_isOpenEmbedding hopen
   have := PrimeSpectrum.isJacobsonRing_iff_jacobsonSpace.mpr this
   refine Submodule.finrank_baseChange_inf_eq_of_isJacobsonRing h₁ h₂
-    (ha.comp_continuous U.property.fromSpec.continuous) (fun m hm ↦ ?_) p
+    (ha.comp_continuous hU.fromSpec.continuous) (fun m hm ↦ ?_) p
   -- The point of `U` corresponding to the maximal ideal `m` is closed in `X`.
-  let x : U.val := ⟨U.property.fromSpec m, U.property.range_fromSpec.le ⟨m, rfl⟩⟩
+  let x : U.val := ⟨hU.fromSpec m, hU.range_fromSpec.le ⟨m, rfl⟩⟩
+  have hxX : (x : X) = hU.fromSpec m := rfl
   have hx : IsClosed {(x : X)} := by
     have hm : m ∈ closedPoints (PrimeSpectrum Γ(X, U)) :=
-      (PrimeSpectrum.isClosed_singleton_iff_isMaximal m).mpr hm
-    exact (Set.ext_iff.mp hopen.preimage_closedPoints m).mpr hm
-  have hxm : U.property.primeIdealOf x = m := hopen.injective (U.property.fromSpec_primeIdealOf x)
-  change _ = a x
+      mem_closedPoints_iff.mpr ((PrimeSpectrum.isClosed_singleton_iff_isMaximal m).mpr hm)
+    -- `fromSpec` is an open embedding of a Jacobson space, so it preserves closed points.
+    have hm' : m ∈ hU.fromSpec ⁻¹' closedPoints X :=
+      (Set.ext_iff.mp hopen.preimage_closedPoints m).mpr hm
+    rw [hxX]
+    exact mem_closedPoints_iff.mp (Set.mem_preimage.mp hm')
+  have hxm : U.property.primeIdealOf x = m := hopen.injective (hU.fromSpec_primeIdealOf x)
   rw [← hxm]
-  exact h x hx
+  -- `fromSpec` sends the prime of `Γ(X, U)` corresponding to `x` back to `x`.
+  exact (h x hx).trans (congrArg a (hU.fromSpec_primeIdealOf x).symm)
 
 omit [IsReduced X] in
 /-- Under the hypothesis of `finrank_baseChange_inf_eq`, the dimension of the intersection of the
