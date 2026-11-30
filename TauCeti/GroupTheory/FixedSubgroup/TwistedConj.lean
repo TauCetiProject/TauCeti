@@ -55,7 +55,8 @@ theorem mem_stabilizer_fixedSubgroupPowEnd_twistedConjAction_iff_inv (y δ : G�
 abbrev FixedSubgroupPowTwistedConjClasses :=
   @MulAction.orbitRel.Quotient Gₙ Gₙ _ (F.fixedSubgroupPowEnd d).twistedConjAction
 
-/-- Equality of twisted classes means conjugacy by `y⁻¹ * δ * F y` inside the fixed subgroup. -/
+/-- The twisted classes of `a` and `b` coincide exactly when some `y` in the `F^d`-fixed subgroup
+satisfies `y⁻¹ * a * F y = b` in the ambient group. -/
 theorem fixedSubgroupPowTwistedConjClasses_mk_eq_mk_iff {a b : Gₙ} :
     (⟦a⟧ : F.FixedSubgroupPowTwistedConjClasses d) = ⟦b⟧ ↔
       ∃ y : Gₙ, (y : G)⁻¹ * a * F y = b := by
