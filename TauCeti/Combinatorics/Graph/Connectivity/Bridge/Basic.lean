@@ -141,6 +141,81 @@ theorem IsLink.reachable_deleteEdges_bridgeSet (h : G.IsLink e x y) (he : ¬ G.I
 
 /-! ### Bridges and connected components -/
 
+/-- The map from components after deleting `e` to components of the original graph. -/
+noncomputable def deleteEdgeComponentMap (G : Graph α β) (e : β) :
+    (G.deleteEdges {e}).ConnectedComponent → G.ConnectedComponent :=
+  ConnectedComponent.mapOfLE deleteEdges_le
+
+/-- The component of a vertex after edge deletion maps to its component in the original graph. -/
+@[simp]
+theorem deleteEdgeComponentMap_connectedComponentOf (G : Graph α β) (e : β) (z : α)
+    (hz : z ∈ V(G.deleteEdges {e})) :
+    G.deleteEdgeComponentMap e ((G.deleteEdges {e}).connectedComponentOf z hz) =
+      G.connectedComponentOf z (deleteEdges_le.vertexSet_mono hz) :=
+  ConnectedComponent.mapOfLE_connectedComponentOf deleteEdges_le hz
+
+/-- Deleting one edge does not remove any connected component: every original component is the
+image of a component after deletion. -/
+theorem deleteEdgeComponentMap_surjective (G : Graph α β) (e : β) :
+    Function.Surjective (G.deleteEdgeComponentMap e) := by
+  intro C
+  obtain ⟨z, hzC⟩ := C.property.nonempty
+  have hzG : z ∈ V(G) := C.property.le.vertexSet_mono hzC
+  have hz : z ∈ V(G.deleteEdges {e}) := by simpa using hzG
+  refine ⟨(G.deleteEdges {e}).connectedComponentOf z hz, ?_⟩
+  rw [deleteEdgeComponentMap_connectedComponentOf]
+  exact ConnectedComponent.eq_of_mem_of_mem
+    (mem_vertexSet_connectedComponentOf_self hzG) hzC
+
+/-- The components after deleting an edge that map to the original component of its ends are
+exactly the components containing the two ends. They may coincide when the edge is not a bridge. -/
+theorem IsLink.deleteEdgeComponentMap_eq_iff (h : G.IsLink e x y)
+    (C : (G.deleteEdges {e}).ConnectedComponent) :
+    G.deleteEdgeComponentMap e C = G.connectedComponentOf x h.left_mem ↔
+      C = (G.deleteEdges {e}).connectedComponentOf x (by simpa using h.left_mem) ∨
+      C = (G.deleteEdges {e}).connectedComponentOf y (by simpa using h.right_mem) := by
+  have hx : x ∈ V(G.deleteEdges {e}) := by simpa using h.left_mem
+  have hy : y ∈ V(G.deleteEdges {e}) := by simpa using h.right_mem
+  constructor
+  · intro hC
+    obtain ⟨z, hzC⟩ := C.property.nonempty
+    have hz : z ∈ V(G.deleteEdges {e}) := C.property.le.vertexSet_mono hzC
+    have hxz : G.Reachable x z := by
+      apply Reachable.symm
+      rw [← connectedComponentOf_eq_connectedComponentOf_iff
+        (deleteEdges_le.vertexSet_mono hz) h.left_mem]
+      calc
+        G.connectedComponentOf z (deleteEdges_le.vertexSet_mono hz) =
+            G.deleteEdgeComponentMap e
+              ((G.deleteEdges {e}).connectedComponentOf z hz) :=
+          (deleteEdgeComponentMap_connectedComponentOf G e z hz).symm
+        _ = G.deleteEdgeComponentMap e C :=
+          congrArg (G.deleteEdgeComponentMap e) (C.eq_connectedComponentOf hzC).symm
+        _ = G.connectedComponentOf x h.left_mem := hC
+    rcases h.reachable_iff_reachable_deleteEdges_or.mp hxz with hxz | hyz
+    · left
+      rw [C.eq_connectedComponentOf hzC,
+        connectedComponentOf_eq_connectedComponentOf_iff hz hx]
+      exact hxz.symm
+    · right
+      rw [C.eq_connectedComponentOf hzC,
+        connectedComponentOf_eq_connectedComponentOf_iff hz hy]
+      exact hyz.symm
+  · rintro (rfl | rfl)
+    · exact deleteEdgeComponentMap_connectedComponentOf G e x hx
+    · rw [deleteEdgeComponentMap_connectedComponentOf,
+        connectedComponentOf_eq_connectedComponentOf_iff]
+      exact h.reachable.symm
+
+/-- An edge is a bridge exactly when deleting it puts its two ends in distinct connected
+components. -/
+theorem IsLink.isBridge_iff_connectedComponentOf_deleteEdges_ne (h : G.IsLink e x y) :
+    G.IsBridge e ↔
+      (G.deleteEdges {e}).connectedComponentOf x (by simpa using h.left_mem) ≠
+        (G.deleteEdges {e}).connectedComponentOf y (by simpa using h.right_mem) := by
+  rw [h.isBridge_iff_not_reachable_deleteEdges, ne_eq,
+    connectedComponentOf_eq_connectedComponentOf_iff]
+
 /-- Deleting an edge that is not a bridge does not change reachability. -/
 theorem reachable_deleteEdges_iff_of_not_isBridge (he : ¬ G.IsBridge e) :
     (G.deleteEdges {e}).Reachable u v ↔ G.Reachable u v := by
