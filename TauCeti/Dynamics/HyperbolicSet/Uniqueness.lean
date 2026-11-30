@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HyperbolicSet.Basic
+public import TauCeti.Geometry.Diffeomorphism.Group
 import Mathlib.Topology.MetricSpace.Bounded
-import TauCeti.Geometry.Diffeomorphism.Group
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
 /-!
@@ -63,6 +63,9 @@ private theorem map_symm_family (hf : MapsTo f Λ Λ) (hf' : MapsTo f.symm Λ Λ
     (V x).map (mfderiv I I f.symm x).toLinearMap = V ⟨f.symm x, hf' x.property⟩ := by
   let y : Λ := ⟨f.symm x, hf' x.property⟩
   have hxy : (⟨f y, hf y.property⟩ : Λ) = x := Subtype.ext (f.apply_symm_apply _)
+  -- `hxy` equates base points, but `V z` lives in the fibre over `z`, so `congrArg V hxy` would
+  -- need a dependent motive. Every fibre `TangentSpace I z` is definitionally `E`, so `W` views
+  -- each `V z` in the fibre over `x`, giving a non-dependent motive for `congrArg`.
   let W (z : Λ) : Submodule ℝ (TangentSpace I (x : M)) := V z
   have hmap : (V y).map (mfderiv I I f y).toLinearMap = V x :=
     (hV y).trans (congrArg W hxy)
@@ -84,6 +87,32 @@ private theorem map_symm_family (hf : MapsTo f Λ Λ) (hf' : MapsTo f.symm Λ Λ
 
 variable [RiemannianBundle (TangentSpace I : M → Type _)]
   (S : HyperbolicSplitting I f Λ)
+
+/-- The derivative of `fⁿ` maps the stable subspace at `x` onto the stable subspace at `fⁿ x`. -/
+theorem map_stable_pow (x : Λ) (n : ℕ) :
+    (S.stable x).map (mfderiv I I (f ^ n) x).toLinearMap =
+      S.stable ⟨(f ^ n) x, Diffeomorph.mapsTo_pow S.mapsTo n x.property⟩ :=
+  map_family_pow S.mapsTo S.stable S.map_stable x n
+
+/-- The derivative of `fⁿ` maps the unstable subspace at `x` onto the unstable subspace at
+`fⁿ x`. -/
+theorem map_unstable_pow (x : Λ) (n : ℕ) :
+    (S.unstable x).map (mfderiv I I (f ^ n) x).toLinearMap =
+      S.unstable ⟨(f ^ n) x, Diffeomorph.mapsTo_pow S.mapsTo n x.property⟩ :=
+  map_family_pow S.mapsTo S.unstable S.map_unstable x n
+
+/-- When `f⁻¹` maps `Λ` into itself, the derivative of `f⁻¹` maps the stable subspace at `x`
+onto the stable subspace at `f⁻¹ x`. -/
+theorem map_stable_symm (hf : MapsTo f.symm Λ Λ) (x : Λ) :
+    (S.stable x).map (mfderiv I I f.symm x).toLinearMap = S.stable ⟨f.symm x, hf x.property⟩ :=
+  map_symm_family S.mapsTo hf S.stable S.map_stable x
+
+/-- When `f⁻¹` maps `Λ` into itself, the derivative of `f⁻¹` maps the unstable subspace at `x`
+onto the unstable subspace at `f⁻¹ x`. -/
+theorem map_unstable_symm (hf : MapsTo f.symm Λ Λ) (x : Λ) :
+    (S.unstable x).map (mfderiv I I f.symm x).toLinearMap =
+      S.unstable ⟨f.symm x, hf x.property⟩ :=
+  map_symm_family S.mapsTo hf S.unstable S.map_unstable x
 
 /-- Every stable vector decays under forward iteration of the derivative. -/
 theorem tendsto_norm_mfderiv_iterate_of_mem_stable (x : Λ) {v : TangentSpace I (x : M)}
@@ -114,7 +143,7 @@ theorem mem_stable_iff_exists_bound_norm_mfderiv_iterate (x : Λ) (v : TangentSp
     have hgrow (n : ℕ) : ‖u‖ ≤ S.C * S.rate ^ n * (B + S.C * ‖s‖) := by
       let y : Λ := ⟨(f ^ n) x, Diffeomorph.mapsTo_pow S.mapsTo n x.property⟩
       have hm : mfderiv I I (f ^ n) x u ∈ S.unstable y := by
-        rw [← map_family_pow S.mapsTo S.unstable S.map_unstable x n]
+        rw [← S.map_unstable_pow x n]
         exact Submodule.mem_map_of_mem hu
       have h := S.norm_unstable_le y n (mfderiv I I (f ^ n) x u) hm
       rw [← Diffeomorph.coe_symm_pow f n] at h
@@ -150,6 +179,7 @@ theorem stable_eq (T : HyperbolicSplitting I f Λ) : S.stable = T.stable := by
   exact S.stable_eq_at T x.property x.property
 
 /-- A splitting for the inverse diffeomorphism, with its stable and unstable directions swapped. -/
+@[expose, simps C rate stable unstable]
 noncomputable def symm (hf : MapsTo f.symm Λ Λ) : HyperbolicSplitting I f.symm Λ where
   C := S.C
   rate := S.rate
@@ -160,26 +190,10 @@ noncomputable def symm (hf : MapsTo f.symm Λ Λ) : HyperbolicSplitting I f.symm
   rate_pos := S.rate_pos
   rate_lt_one := S.rate_lt_one
   isCompl x := (S.isCompl x).symm
-  map_stable := map_symm_family S.mapsTo hf S.unstable S.map_unstable
-  map_unstable := map_symm_family S.mapsTo hf S.stable S.map_stable
+  map_stable := S.map_unstable_symm hf
+  map_unstable := S.map_stable_symm hf
   norm_stable_le := S.norm_unstable_le
   norm_unstable_le := S.norm_stable_le
-
-/-- The inverse splitting keeps the constant `C`. -/
-@[simp]
-theorem symm_C (hf : MapsTo f.symm Λ Λ) : (S.symm hf).C = S.C := (rfl)
-
-/-- The inverse splitting keeps the contraction rate. -/
-@[simp]
-theorem symm_rate (hf : MapsTo f.symm Λ Λ) : (S.symm hf).rate = S.rate := (rfl)
-
-/-- The stable subspaces of the inverse splitting are the unstable subspaces. -/
-@[simp]
-theorem symm_stable (hf : MapsTo f.symm Λ Λ) : (S.symm hf).stable = S.unstable := (rfl)
-
-/-- The unstable subspaces of the inverse splitting are the stable subspaces. -/
-@[simp]
-theorem symm_unstable (hf : MapsTo f.symm Λ Λ) : (S.symm hf).unstable = S.stable := (rfl)
 
 /-- A vector is unstable exactly when its backward derivative orbit has bounded norm. -/
 theorem mem_unstable_iff_exists_bound_norm_mfderiv_iterate
