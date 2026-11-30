@@ -40,9 +40,11 @@ initial in every positive level.
   whiskerings to Day convolutions with an identity.
 * `LawfulDayConvolutionMonoidalCategoryStruct.ι_map_associator_inv_eq_associator_inv`: `ι`
   carries the inverse associator to the inverse Day convolution associator.
-* `DayFunctor.isIso_of_isIso_app`: componentwise invertibility of a morphism of Day functors.
-* `DayFunctor.associator_hom_whiskerLeft_comp_rightUnitor_action`:
-  compatibility of a Day-convolution action with right-unitor transport along a unit-degree map.
+* `DayFunctor.isIso_iff_isIso_app`: a morphism of Day functors is invertible if and only if it
+  is componentwise invertible.
+* `DayFunctor.associator_hom_whiskerLeft_comp_rightUnitor_action`: compatibility of a morphism
+  `F ⊗ G ⟶ G'`, such as a Day-convolution action, with right-unitor transport along a unit-degree
+  map.
 * `DayFunctor.tensor_tensor_hom_ext`, `DayFunctor.unit_tensor_hom_ext`,
   `DayFunctor.tensor_unit_hom_ext`: extensionality for morphisms out of iterated Day convolutions.
 * `Functor.isIso_dayConvolutionUnitCan`: the structure map of a Day convolution unit is an
@@ -172,15 +174,12 @@ section
 variable {C : Type u₁} [Category.{v₁} C] {V : Type u₂} [Category.{v₂} V]
   [MonoidalCategory C] [MonoidalCategory V]
 
-/-- A morphism of Day functors is an isomorphism if each component of its underlying natural
-transformation is an isomorphism. -/
-lemma isIso_of_isIso_app {F G : C ⊛⥤ V} (α : F ⟶ G)
-    (h : ∀ c : C, IsIso (α.natTrans.app c)) :
-    IsIso α := by
-  have : ∀ c : C, IsIso (((equiv C V).functor.map α).app c) := h
-  have : IsIso ((equiv C V).functor.map α) :=
-    NatIso.isIso_of_isIso_app ((equiv C V).functor.map α)
-  exact isIso_of_reflects_iso α (equiv C V).functor
+/-- A morphism of Day functors is an isomorphism if and only if each component of its underlying
+natural transformation is an isomorphism. -/
+lemma isIso_iff_isIso_app {F G : C ⊛⥤ V} (α : F ⟶ G) :
+    IsIso α ↔ ∀ c : C, IsIso (α.natTrans.app c) := by
+  rw [← isIso_iff_of_reflects_iso α (equiv C V).functor, equiv_functor_map]
+  exact NatTrans.isIso_iff_isIso_app _
 
 end
 
@@ -286,11 +285,13 @@ lemma associator_hom_whiskerLeft_η_app_comp_rightUnitor_comp_associator_inv_nat
   rw [reassoc_of% hη, hnat, whiskerLeft_η_app_comp_η_app_comp_associator_inv_natTrans_app_assoc]
   simp only [Iso.hom_inv_id_assoc, ← Functor.map_comp, ← rightUnitor_tensor_hom]
 
-/-- Compatibility of a Day-convolution action map `μ : F ⊗ G ⟶ G` with right-unitor transport
-along a morphism `ι : L ⟶ H.functor.obj (𝟙_ C)` into the unit degree of `H`. -/
+/-- Compatibility of a morphism `μ : F ⊗ G ⟶ G'` out of a Day convolution, such as an action map
+`F ⊗ G ⟶ G`, with right-unitor transport along a morphism `ι : L ⟶ H.functor.obj (𝟙_ C)` into
+the unit degree of `H`. -/
 @[reassoc]
 lemma associator_hom_whiskerLeft_comp_rightUnitor_action
-    (F G H : C ⊛⥤ V) (μ : F ⊗ G ⟶ G) {L : V} (ι : L ⟶ H.functor.obj (𝟙_ C)) (p q : C) :
+    (F G H : C ⊛⥤ V) {G' : C ⊛⥤ V} (μ : F ⊗ G ⟶ G') {L : V} (ι : L ⟶ H.functor.obj (𝟙_ C))
+    (p q : C) :
     (α_ (F.functor.obj p) (G.functor.obj q) L).hom ≫
       F.functor.obj p ◁
         (G.functor.obj q ◁ ι ≫ (η G H).app (q, 𝟙_ C) ≫ (G ⊗ H).functor.map (ρ_ q).hom) ≫
@@ -298,8 +299,8 @@ lemma associator_hom_whiskerLeft_comp_rightUnitor_action
       (α_ F G H).inv.natTrans.app (p ⊗ q) ≫
       (μ ▷ H).natTrans.app (p ⊗ q) =
     ((η F G).app (p, q) ≫ μ.natTrans.app (p ⊗ q)) ▷ L ≫
-      (G.functor.obj (p ⊗ q) ◁ ι ≫ (η G H).app (p ⊗ q, 𝟙_ C) ≫
-        (G ⊗ H).functor.map (ρ_ (p ⊗ q)).hom) := by
+      (G'.functor.obj (p ⊗ q) ◁ ι ≫ (η G' H).app (p ⊗ q, 𝟙_ C) ≫
+        (G' ⊗ H).functor.map (ρ_ (p ⊗ q)).hom) := by
   simp only [whiskerLeft_comp, Category.assoc]
   rw [← associator_naturality_right_assoc, ← whisker_exchange_assoc,
     associator_hom_whiskerLeft_η_app_comp_rightUnitor_comp_associator_inv_natTrans_app_assoc,

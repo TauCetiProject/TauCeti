@@ -243,7 +243,7 @@ private lemma isIso_freeTensorFreeZeroHom_app (n m : ℕ) (K L : PointedSSet.{0}
 
 private lemma isIso_freeTensorFreeZeroHom (n : ℕ) (K L : PointedSSet.{0}) :
     IsIso (freeTensorFreeZeroHom n K L) :=
-  DayFunctor.isIso_of_isIso_app (freeTensorFreeZeroHom n K L) fun ⟨m⟩ ↦
+  (DayFunctor.isIso_iff_isIso_app (freeTensorFreeZeroHom n K L)).2 fun ⟨m⟩ ↦
     isIso_freeTensorFreeZeroHom_app n m K L
 
 private lemma freeTensorFreeZeroHom_naturality (n : ℕ) (K : PointedSSet.{0})
