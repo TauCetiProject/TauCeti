@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
-import Mathlib.SetTheory.Cardinal.Arithmetic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Exact coproducts indexed by finite powers
@@ -16,22 +16,13 @@ every finite nonempty type `κ` (`CategoryTheory.Limits.hasColimitsOfShape_discr
 exactness of the former gives exactness of the latter
 (`CategoryTheory.Limits.hasExactColimitsOfShape_discrete_pi`). For finite `ι` these are finite
 coproducts, which exist and are exact in any abelian category; for infinite `ι` the type `κ → ι`
-has the cardinality of `ι`. Coproducts indexed by the tuples of a Čech nerve are of this form.
+is equivalent to `ι` (`TauCeti.nonempty_pi_equiv_of_infinite`). Coproducts indexed by the tuples
+of a Čech nerve are of this form.
 -/
 
 public section
 
 namespace CategoryTheory.Limits
-
-/-- A finite nonempty power of an infinite type is equivalent to the type. -/
-private lemma nonempty_pi_equiv_of_infinite (ι κ : Type*) [Infinite ι] [Finite κ] [Nonempty κ] :
-    Nonempty ((κ → ι) ≃ ι) := by
-  have := Fintype.ofFinite κ
-  have hcard : Cardinal.mk (κ → ι) = Cardinal.lift (Cardinal.mk ι) := by
-    rw [Cardinal.mk_arrow, Cardinal.mk_fintype κ, Cardinal.lift_natCast]
-    exact Cardinal.power_nat_eq (Cardinal.aleph0_le_lift.mpr (Cardinal.aleph0_le_mk ι))
-      Fintype.card_pos
-  exact Cardinal.lift_mk_eq'.mp (by rw [hcard, Cardinal.lift_lift])
 
 variable (C : Type*) [Category* C] [Abelian C]
 
@@ -43,7 +34,7 @@ theorem hasColimitsOfShape_discrete_pi {ι : Type*} (κ : Type*) [Finite κ] [No
   · have : HasFiniteBiproducts C := Abelian.hasFiniteBiproducts
     infer_instance
   · exact hasColimitsOfShape_of_equivalence
-      (Discrete.equivalence (nonempty_pi_equiv_of_infinite ι κ).some.symm)
+      (Discrete.equivalence (TauCeti.nonempty_pi_equiv_of_infinite ι κ).some.symm)
 
 /-- In an abelian category, exactness of the coproducts indexed by `ι` gives exactness of the
 coproducts indexed by `κ → ι` for a finite nonempty type `κ`. -/
@@ -55,6 +46,6 @@ theorem hasExactColimitsOfShape_discrete_pi {ι : Type*} (κ : Type*) [Finite κ
   · have : HasFiniteBiproducts C := Abelian.hasFiniteBiproducts
     infer_instance
   · exact HasExactColimitsOfShape.of_domain_equivalence C
-      (Discrete.equivalence (nonempty_pi_equiv_of_infinite ι κ).some.symm)
+      (Discrete.equivalence (TauCeti.nonempty_pi_equiv_of_infinite ι κ).some.symm)
 
 end CategoryTheory.Limits

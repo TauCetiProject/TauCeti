@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Cech.Subcomplex
 public import TauCeti.AlgebraicTopology.Singular.Cech.UnorderedColumns
 import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
+import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Coproducts
 import TauCeti.CategoryTheory.Subfunctor.Coproduct
 
@@ -43,13 +44,19 @@ def openCoverCechTupleSubcomplex {p : ℕ} (a : Fin (p + 1) → ι) :
     (TopCat.toSSet.obj (TopCat.of (openCoverTupleIntersection U a))).Subcomplex :=
   S.preimage (openCoverCechTupleAugmentation U a)
 
+/-- The restriction of a tuple summand is the preimage of the chosen subcomplex under the tuple
+augmentation. -/
+theorem openCoverCechTupleSubcomplex_def {p : ℕ} (a : Fin (p + 1) → ι) :
+    openCoverCechTupleSubcomplex U S a = S.preimage (openCoverCechTupleAugmentation U a) := by
+  rw [openCoverCechTupleSubcomplex]
+
 /-- The restriction of a tuple summand is the preimage, along the inclusion of the tuple
 intersection into its Čech term, of the restricted Čech term. -/
 theorem openCoverCechTupleSubcomplex_eq_preimage_preimage {p : ℕ} (a : Fin (p + 1) → ι) :
     openCoverCechTupleSubcomplex U S a =
       (S.preimage ((openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌))).preimage
         (TopCat.toSSet.map (openCoverCechTupleInclusion U a)) := by
-  rw [openCoverCechTupleSubcomplex]
+  rw [openCoverCechTupleSubcomplex_def]
   exact (congrArg S.preimage (openCoverCechTupleAugmentation_eq U a)).trans (S.preimage_comp _ _)
 
 /-- The restriction of a tuple summand is the preimage, along the inclusion of the tuple
@@ -60,7 +67,7 @@ theorem openCoverCechTupleSubcomplex_eq_preimage {p : ℕ} (a : Fin (p + 1) → 
         (TopCat.toSSet.map
           (TopCat.ofHom (ContinuousMap.subtypeVal (openCoverTupleIntersection U a)))) := by
   rw [← openCoverCechTupleAugmentation_ι U a, SSet.Subcomplex.preimage_comp,
-    SSet.Subcomplex.preimage_image, openCoverCechTupleSubcomplex]
+    SSet.Subcomplex.preimage_image, openCoverCechTupleSubcomplex_def]
 
 /-- A tuple simplex belongs to the restriction iff its ambient image lies in the image of the
 chosen small subcomplex. -/
@@ -79,11 +86,9 @@ preimage of the chosen subcomplex under the augmentation (`restrictSubcomplex_le
 def openCoverCechTupleSubcomplexInclusion {p : ℕ} (a : Fin (p + 1) → ι) :
     (openCoverCechTupleSubcomplex U S a).toSSet ⟶
       (S.preimage ((openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌))).toSSet :=
-  SSet.Subcomplex.lift
-    ((openCoverCechTupleSubcomplex U S a).ι ≫ TopCat.toSSet.map (openCoverCechTupleInclusion U a))
-    (by
-      rintro q _ ⟨x, rfl⟩
-      exact (openCoverCechTupleSubcomplex_eq_preimage_preimage U S a).le q x.property)
+  SSet.Subcomplex.homOfLE (openCoverCechTupleSubcomplex_eq_preimage_preimage U S a).le ≫
+    (S.preimage ((openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌))).fromPreimage
+      (TopCat.toSSet.map (openCoverCechTupleInclusion U a))
 
 /-- The restricted tuple inclusion followed by the inclusion of the restricted Čech term is the
 inclusion of the restricted tuple summand followed by the ambient tuple inclusion. -/
@@ -92,8 +97,18 @@ theorem openCoverCechTupleSubcomplexInclusion_ι {p : ℕ} (a : Fin (p + 1) → 
     openCoverCechTupleSubcomplexInclusion U S a ≫
         (S.preimage ((openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌))).ι =
       (openCoverCechTupleSubcomplex U S a).ι ≫
-        TopCat.toSSet.map (openCoverCechTupleInclusion U a) :=
-  SSet.Subcomplex.lift_ι _ _
+        TopCat.toSSet.map (openCoverCechTupleInclusion U a) := by
+  rw [openCoverCechTupleSubcomplexInclusion, Category.assoc]
+  exact (_ ≫= SSet.Subcomplex.fromPreimage_ι _ _).trans (SSet.Subcomplex.homOfLE_ι_assoc _ _)
+
+/-- The restricted tuple inclusion sends a restricted tuple simplex to its image under the ambient
+tuple inclusion. -/
+@[simp]
+theorem openCoverCechTupleSubcomplexInclusion_app_coe {p : ℕ} (a : Fin (p + 1) → ι)
+    (q : SimplexCategoryᵒᵖ) (x : (openCoverCechTupleSubcomplex U S a).obj q) :
+    dsimp% ((openCoverCechTupleSubcomplexInclusion U S a).app q x).val =
+      (TopCat.toSSet.map (openCoverCechTupleInclusion U a)).app q x.val :=
+  congr_arg (fun k ↦ k.app q x) (openCoverCechTupleSubcomplexInclusion_ι U S a)
 
 /-- The restricted Čech term, which is the preimage of the chosen subcomplex under the
 augmentation (`restrictSubcomplex_left_obj`), is the coproduct of the restricted tuple
@@ -104,7 +119,8 @@ def isColimitOpenCoverCechSubcomplexCofan (p : ℕ) :
       (fun a : Fin (p + 1) → ι ↦ openCoverCechTupleSubcomplexInclusion U S a)) :=
   Subfunctor.isColimitCofanOfPreimageLE _ _ (isColimitOpenCoverTupleSSetCofan U) _
     -- Both preimages consist of the simplices whose image lies in the restricted Čech term.
-    (fun a q _ hx ↦ (openCoverCechTupleSubcomplex_eq_preimage_preimage U S a).ge q hx)
+    (fun a ↦ (SSet.Subcomplex.preimage_eq_subfunctor_preimage _ _).symm.trans_le
+      (openCoverCechTupleSubcomplex_eq_preimage_preimage U S a).ge)
     _ (fun a ↦ openCoverCechTupleSubcomplexInclusion_ι U S a)
 
 variable {C : Type v} [Category C] [Abelian C] [HasCoproducts.{u} C]

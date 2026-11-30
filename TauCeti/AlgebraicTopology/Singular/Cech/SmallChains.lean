@@ -127,6 +127,16 @@ theorem openCoverCechTupleAugmentation_ι {p : ℕ} (a : Fin (p + 1) → ι) :
     _ = TopCat.toSSet.map (openCoverCechTupleInclusion U a ≫ b) := (Functor.map_comp ..).symm
     _ = _ := congrArg TopCat.toSSet.map (openCoverTupleInclusion_base U a)
 
+/-- The tuple augmentation sends a singular simplex of the tuple intersection to the same simplex
+in the space. -/
+@[simp]
+theorem openCoverCechTupleAugmentation_app_coe {p : ℕ} (a : Fin (p + 1) → ι)
+    (q : SimplexCategoryᵒᵖ)
+    (x : (TopCat.toSSet.obj (TopCat.of (openCoverTupleIntersection U a))).obj q) :
+    dsimp% ((openCoverCechTupleAugmentation U a).app q x).val =
+      (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal _))).app q x :=
+  congr_arg (fun k ↦ k.app q x) (openCoverCechTupleAugmentation_ι U a)
+
 /-- A singular simplex is small for a family of open subsets exactly when, as a map out of the
 topological simplex, it lifts along the map from the disjoint union of the family. -/
 theorem mem_smallSingularSubcomplex_iff_exists_comp_openCoverMap {q : ℕ}

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.Geometry.Manifold.SmoothSingular.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 import TauCeti.CategoryTheory.Subfunctor.Coproduct
 
 /-!
@@ -82,7 +83,9 @@ def isColimitCofanSmoothSingularOpens (hs : Pairwise (Disjoint on s)) :
         (contMDiff_inclusion _)) :
       Cofan fun i ↦ (smoothSingularSubcomplex I (s i) : SSet)) :=
   Subfunctor.isColimitCofanOfPreimageLE _ _ (isColimitCofanToSSetOpens s hs) _
-    (fun i n _ hσ ↦ (smoothSingularSubcomplex_preimage_inclusion (le_iSup s i)).le n hσ) _
+    (fun i ↦ by
+      rw [← SSet.Subcomplex.preimage_eq_subfunctor_preimage]
+      exact (smoothSingularSubcomplex_preimage_inclusion (le_iSup s i)).le) _
     (fun i ↦ smoothSingularSubcomplexMap_ι (contMDiff_inclusion (le_iSup s i)))
 
 variable (I) in
