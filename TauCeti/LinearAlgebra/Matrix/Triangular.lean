@@ -43,6 +43,8 @@ Lie-algebra theory.
   ranking of its indices has the product of its diagonal entries as determinant.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
+* `Matrix.BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt` — for an injective ranking `o`,
+  `(D.toSquareBlockProp (o · ≤ o k)).det = D k k * (D.toSquareBlockProp (o · < o k)).det`.
 * `Matrix.mul_apply_diag_of_isUpperTriangular` — the diagonal of a product of upper-triangular
   matrices is the pointwise product of the diagonals.
 * `Matrix.mul_apply_diag_of_isLowerTriangular` — the corresponding formula for lower-triangular

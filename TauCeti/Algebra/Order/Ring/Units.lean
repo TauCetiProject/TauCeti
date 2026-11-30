@@ -31,6 +31,8 @@ Being of index `2`, the quotient `Rˣ ⧸ Units.posSubgroup R` is *the* two-elem
   off the sign of a unit.
 * `Units.signAddHom`: the same sign written additively, `Additive Rˣ →+ ZMod 2`, sending negative
   units to `1` and positive units to `0` (`Units.signAddHom_ofMul`).
+* `Units.nonneg_and_nonpos_of_intUnits_mul_nonneg`: from `0 ≤ (s : R) * x` for `s : ℤˣ`, extracts
+  `s = 1 → 0 ≤ x` and `s ≠ 1 → x ≤ 0`.
 -/
 
 public section

@@ -98,6 +98,8 @@ identity matrices.
   identity matrix is the rectangular identity.
 * `Matrix.rectangularIdentity_submatrix_eq_one`: the square blocks of the rectangular identity
   along matching row and column indices are identity matrices.
+* `Matrix.eq_diagonal_of_blockTriangular`: a matrix that is both block upper and block lower
+  triangular for an injective ranking is diagonal.
 
 ## References
 

@@ -23,7 +23,8 @@ group element and the action on row vectors hold over an arbitrary ring, where t
 product sits between the two vectors: `vecMulVec u (c • v)` has entries `u i * c * v j`. The
 quadratic relation, the determinant, the matrix inverse `⁻¹` and the induced linear automorphisms
 are stated over a commutative ring. The action of a scaled perturbation `1 - c • vecMulVec v w` on
-a column vector is computed for vectors in any algebra over a commutative ring.
+a column vector is computed for vectors in any algebra over a commutative ring. The file also
+computes leading block minors of rank-one perturbations of a diagonal matrix.
 
 ## Main definitions
 
@@ -43,6 +44,8 @@ a column vector is computed for vectors in any algebra over a commutative ring.
   vectors, and `TauCeti.vecMul_one_sub_vecMulVec` the vector-matrix product on row vectors.
 * `Matrix.one_sub_smul_vecMulVec_mulVec`: the matrix `1 - c v wᵀ`, such as a Householder
   reflection, sends `x` to `x - c v (w ⬝ᵥ x)`.
+* `Matrix.det_toSquareBlockProp_diagonal_sub_smul_vecMulVec`: leading block determinant of
+  `diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)`.
 -/
 
 public section

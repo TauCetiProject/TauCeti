@@ -112,10 +112,12 @@ import TauCeti.Data.Set.PowersetCard
   replacement by a point outside the finset does not change injectivity.
 * `Finset.sdiff_coe_filter_mem_eq`: removing from a set `U` the points of a finset `S` lying in
   `U` is removing all of `S`.
-* `Finset.filter_le_eq_insert_filter_lt` and `Finset.filter_lt_eq_empty_or_exists_filter_le`: for
-  a ranking `o : ι → α` into a linear order on a finite type, `{l | o l ≤ o k}` splits as
-  `insert k {l | o l < o k}` (when `o` is injective), and every strict initial segment
-  `{l | o l < o k}` is empty or a closed initial segment `{l | o l ≤ o m}`.
+* `Finset.filter_le_eq_insert_filter_lt`, `Finset.filter_lt_eq_empty_or_exists_filter_le`, and
+  `Finset.forall_filter_lt_of_forall_filter_le`: for a ranking `o : ι → α` into a linear order on a
+  finite type, `{l | o l ≤ o k}` splits as `insert k {l | o l < o k}` (when `o` is injective),
+  every strict initial segment `{l | o l < o k}` is empty or a closed initial segment
+  `{l | o l ≤ o m}`, and any property holding on `∅` and on all closed initial segments holds on
+  all strict initial segments.
 -/
 
 public section
@@ -950,5 +952,16 @@ theorem filter_lt_eq_empty_or_exists_filter_le {ι α : Type*} [Fintype ι] [Lin
     simp only [mem_filter, mem_univ, true_and]
     exact ⟨fun hl ↦ hmax l (mem_filter.mpr ⟨mem_univ l, hl⟩),
       fun hl ↦ hl.trans_lt (mem_filter.mp hm).2⟩
+
+/-- In a finite type with a ranking `o : ι → α` into a linear order, a property holding on `∅` and
+on every closed initial segment `{l | o l ≤ o k}` also holds on every strict initial segment
+`{l | o l < o k}`. -/
+theorem forall_filter_lt_of_forall_filter_le {ι α : Type*} [Fintype ι] [LinearOrder α]
+    (o : ι → α) {P : Finset ι → Prop}
+    (hle : ∀ k, P (Finset.univ.filter (fun l ↦ o l ≤ o k))) (h0 : P ∅) (k : ι) :
+    P (Finset.univ.filter (fun l ↦ o l < o k)) := by
+  rcases filter_lt_eq_empty_or_exists_filter_le o k with h | ⟨m, h⟩
+  · exact h ▸ h0
+  · exact h ▸ hle m
 
 end Finset

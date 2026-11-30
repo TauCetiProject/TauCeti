@@ -18,7 +18,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 * `Real.mul_log_div`: `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0`.
 * `TauCeti.one_le_mul_abs_log_div_of_le_abs_sub`: a lower bound on `|log (x / y)|` when
   positive `x` and `y` are separated by at least `d > 0`.
-* `Real.mul_log_sub_nonneg`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
+* `Real.mul_log_sub_log_nonneg`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
   `0 ≤ c * (log b - log a)`.
 
 ## Upper boundedness of `Real.log` on bounded and compact sets
@@ -56,7 +56,7 @@ theorem coe_toNNReal_log_one_add {r : ℝ} (hr : 0 ≤ r) :
 
 /-- Sign transfer through `Real.log`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
 `0 ≤ c * (log b - log a)`. -/
-theorem mul_log_sub_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 ≤ c * (b - a)) :
+theorem mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 ≤ c * (b - a)) :
     0 ≤ c * (log b - log a) := by
   rw [mul_nonneg_iff] at hc ⊢
   rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩

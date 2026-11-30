@@ -31,6 +31,8 @@ row per component has sum at most `b`.
   `∏ i, f i (x i)` over `x ∈ Fintype.piFinset t`, and likewise for sums.
 * `TauCeti.sum_filter_nonneg_of_sum_eq_zero`: every prefix sum of a zero-sum signed family whose
   nonnegative terms precede its negative terms is nonnegative.
+* `TauCeti.sum_filter_le_sum_filter_of_nonneg_of_nonpos`: any filtered sum of a signed family is
+  bounded above by the sum over its nonnegative part.
 -/
 
 public section
@@ -106,5 +108,19 @@ theorem sum_filter_nonneg_of_sum_eq_zero {ι R : Type*} [AddCommMonoid R] [Parti
     split_ifs with hqi
     · exact le_rfl
     · exact hneg i hi fun hpi ↦ hqi (hq i hi j hjS hpi hnpj hqj)
+
+/-- **Upper bound by the nonnegative part.** If `x ≥ 0` on `p` and `x ≤ 0` on `¬p`, then for any
+predicate `q`, `∑ k ∈ S with q k, x k ≤ ∑ k ∈ S with p k, x k`. -/
+theorem sum_filter_le_sum_filter_of_nonneg_of_nonpos {ι R : Type*} [AddCommMonoid R] [Preorder R]
+    [IsOrderedAddMonoid R] {S : Finset ι} {p q : ι → Prop} [DecidablePred p] [DecidablePred q]
+    {x : ι → R} (hpos : ∀ k ∈ S, p k → 0 ≤ x k) (hneg : ∀ k ∈ S, ¬p k → x k ≤ 0) :
+    ∑ k ∈ S with q k, x k ≤ ∑ k ∈ S with p k, x k := by
+  rw [Finset.sum_filter, Finset.sum_filter]
+  refine Finset.sum_le_sum fun k hk ↦ ?_
+  split_ifs with hqk hpk hpk
+  · exact le_rfl
+  · exact hneg k hk hpk
+  · exact hpos k hk hpk
+  · exact le_rfl
 
 end TauCeti

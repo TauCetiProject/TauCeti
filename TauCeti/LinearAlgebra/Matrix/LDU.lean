@@ -466,8 +466,9 @@ theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHe
   have hU_conj : Uᴴ.BlockUnitriangular (toDual ∘ b) := hU.conjTranspose
   have hD_conj : Dᴴ.BlockTriangular b := by
     rw [← Matrix.transpose_map_starRingEnd]
-    exact fun i j hij ↦ (hD'.map (starRingEnd R)).transpose
-      (toDual_lt_toDual.mpr (toDual_lt_toDual.mpr hij))
+    exact (Matrix.blockTriangular_transpose_iff (M := (D.map (starRingEnd R))ᵀ)
+      (b := toDual ∘ b)).mp
+      (by simpa only [Matrix.transpose_transpose] using hD'.map (starRingEnd R))
   have hD'_conj : Dᴴ.BlockTriangular (toDual ∘ b) := by
     rw [← Matrix.transpose_map_starRingEnd]
     exact (hD.map (starRingEnd R)).transpose

@@ -10,7 +10,6 @@ public import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Finset.Max
 
 /-!
@@ -52,9 +51,6 @@ not necessarily associative ring with monotone addition satisfying `c * f k ≤ 
 
 `TauCeti.sum_mul_le_of_bipartition_gap` bounds `∑ k ∈ S, L k * u k` for a zero-sum signed family
 `L` separated by a gap `δ` between its positive and negative parts `p` and `¬p`.
-
-`TauCeti.one_sub_mul_sum_filter_pos` deduces positivity of `1 - τ * ∑ l ∈ S with q l, x l` for any
-bipartition-downward-closed predicate `q` from positivity on the positive part `p`.
 -/
 
 public section
@@ -214,31 +210,5 @@ theorem sum_mul_le_of_bipartition_gap {ι R : Type*} [CommRing R] [LinearOrder R
   refine (Finset.sum_le_sum hterm).trans_eq ?_
   simp only [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_filter, hsum,
     zero_mul, zero_sub]
-
-/-- For a zero-sum signed family `x` with `x ≥ 0` on `p` and `x ≤ 0` on `¬p`, positivity of
-`1 - τ * ∑ k ∈ S with p k, x k` implies positivity of `1 - τ * ∑ l ∈ S with q l, x l` for every
-bipartition-downward-closed predicate `q`. -/
-theorem one_sub_mul_sum_filter_pos {ι R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
-    [Nontrivial R] {S : Finset ι} {p q : ι → Prop} [DecidablePred p] [DecidablePred q]
-    {x : ι → R} {τ : R} (hq : ∀ i ∈ S, ∀ j ∈ S, p i → ¬p j → q j → q i)
-    (hsum : ∑ k ∈ S, x k = 0) (hpos : ∀ k ∈ S, p k → 0 ≤ x k) (hneg : ∀ k ∈ S, ¬p k → x k ≤ 0)
-    (h1 : 0 < 1 - τ * ∑ k ∈ S with p k, x k) :
-    0 < 1 - τ * ∑ l ∈ S with q l, x l := by
-  have hnn : 0 ≤ ∑ l ∈ S with q l, x l :=
-    sum_filter_nonneg_of_sum_eq_zero hq hsum hpos hneg
-  have hle : ∑ l ∈ S with q l, x l ≤ ∑ l ∈ S with p l, x l := by
-    rw [Finset.sum_filter, Finset.sum_filter]
-    refine Finset.sum_le_sum fun l hl ↦ ?_
-    split_ifs with hql hpl hpl
-    · exact le_rfl
-    · exact hneg l hl hpl
-    · exact hpos l hl hpl
-    · exact le_rfl
-  rcases le_total τ 0 with hc | hc
-  · have hcmul : τ * ∑ l ∈ S with q l, x l ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hc hnn
-    exact sub_pos.mpr (hcmul.trans_lt zero_lt_one)
-  · have hcmul : τ * ∑ l ∈ S with q l, x l ≤ τ * ∑ l ∈ S with p l, x l :=
-      mul_le_mul_of_nonneg_left hle hc
-    exact h1.trans_le (sub_le_sub_left hcmul 1)
 
 end TauCeti
