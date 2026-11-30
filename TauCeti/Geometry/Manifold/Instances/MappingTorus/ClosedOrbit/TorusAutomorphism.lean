@@ -279,10 +279,10 @@ private theorem sign_det_id_sub_fixedPointDerivative_iterate (m : ℕ)
         (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[m] y)) =
       SignType.sign (1 - (A : Matrix ι ι ℤ) ^ m).det := by
   revert y
-  rw [hφ, smul_iterate]
+  rw [hφ]
   intro y
-  rw [AddCircle.det_id_sub_fixedPointDerivative_generalLinearGroup_smul p (A ^ m) y, sign_intCast,
-    Units.val_pow_eq_pow_val]
+  rw [AddCircle.det_id_sub_fixedPointDerivative_iterate_generalLinearGroup_smul p A m y,
+    sign_intCast]
 
 include hA hxd hd hrep in
 /-- The orbit zeta function indexed by `H₁(Y_φ; ℤ)` is the pushforward of the one indexed by
