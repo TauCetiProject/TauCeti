@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Lipschitz.ManifoldChartCurrent.
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Volume.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.AreaFormula
 import Mathlib.Analysis.Calculus.Rademacher
-import Mathlib.Analysis.Convex.Measure
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -61,12 +61,7 @@ private theorem ae_simplexChartJacobian_eq
           ((extChartAt I x).symm ∘ simplexInChart (I := I) σ x) t := by
   let s := fullSimplex n
   have hs : IsClosed s := (isCompact_fullSimplex n).isClosed
-  have hnull : volume (s \ interior s) = 0 := by
-    simpa only [s, frontier, (isCompact_fullSimplex n).isClosed.closure_eq] using
-      (convex_fullSimplex n).addHaar_frontier volume
-  have hrestrict : (volume : Measure D).restrict s = volume.restrict (interior s) :=
-    Measure.restrict_congr_set (ae_eq_set.mpr
-      ⟨hnull, by rw [sdiff_eq_empty.mpr interior_subset, measure_empty]⟩)
+  have hrestrict := (convex_fullSimplex n).restrict_eq_restrict_interior volume
   have hInt : ∀ᵐ t ∂(volume.restrict s), t ∈ interior s := by
     rw [hrestrict]
     exact ae_restrict_mem isOpen_interior.measurableSet
@@ -125,8 +120,8 @@ theorem lintegral_simplexChartJacobian_eq_lipschitzSimplexVolume
       exact htq
     · rintro ⟨v, hv, rfl⟩
       refine ⟨v.property, ?_⟩
-      rw [show g v = (extChartAt I x).symm (simplexInChart (I := I) σ x v) from rfl,
-        extChartAt_symm_simplexInChart_of_mem hx v.property, simplexOnFull_apply]
+      dsimp only [g, Function.comp_apply]
+      rw [extChartAt_symm_simplexInChart_of_mem hx v.property, simplexOnFull_apply]
       exact hv
   rw [hset, Subtype.val_injective.encard_image, encard_preimage_of_bijective a.bijective]
 
