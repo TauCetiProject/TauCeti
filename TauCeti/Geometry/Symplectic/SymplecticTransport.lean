@@ -35,6 +35,8 @@ transport. The underlying form transport reuses Mathlib's `LinearMap.BilinForm.c
   `ω₂(e v, e w) = ω₁(v, w)`, together with its pointwise and transport characterizations.
 * `TauCeti.SymplecticForm.IsSymplectomorphism.exists_iff_of_forall_apply_eq`: endomorphisms
   conjugate by a symplectomorphism have Hamiltonians `v ↦ ω(A v, v)` with the same values.
+* `TauCeti.SymplecticForm.injective_of_apply_apply_eq`: a linear map intertwining two symplectic
+  forms is injective.
 * `TauCeti.SymplecticForm.apply_apply_of_leftInverse`: in finite dimension, a left inverse of a
   linear map preserving `ω` preserves `ω`.
 * `TauCeti.SymplecticForm.Invariant.transport`, `Tames.transport`, `Compatible.transport`:
@@ -177,6 +179,12 @@ theorem IsSymplectomorphism.exists_iff_of_forall_apply_eq {A : Module.End ℝ V}
     (hAB : ∀ v, e (A v) = B (e v)) (P : ℝ → Prop) : (∃ v, P (ω₁ (A v) v)) ↔ ∃ w, P (ω₂ (B w) w) :=
   ⟨fun ⟨v, hv⟩ ↦ ⟨e v, by rwa [← hAB, he.apply]⟩,
     fun ⟨w, hw⟩ ↦ ⟨e.symm w, by rwa [← he.apply, hAB, e.apply_symm_apply]⟩⟩
+
+/-- A linear map intertwining `ω₁` with `ω₂` is injective, since `ω₁` is nondegenerate. -/
+theorem injective_of_apply_apply_eq {f : V →ₗ[ℝ] W} (hf : ∀ u v, ω₂ (f u) (f v) = ω₁ u v) :
+    Function.Injective f :=
+  (injective_iff_map_eq_zero f).2 fun u hu ↦ ω₁.nondegenerate.1 u fun v ↦ by
+    simpa [hu] using (hf u v).symm
 
 /-- A left inverse `f'` of a linear map `f` preserving `ω` preserves `ω`, since in finite
 dimension it is also a right inverse. -/

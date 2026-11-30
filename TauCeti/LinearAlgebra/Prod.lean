@@ -40,6 +40,8 @@ quadratic forms with the subgroup preserving both summands.
   basis `(b × c) × d` to `b × (c × d)`, up to relabelling the index.
 * `LinearEquiv.det_skewProd`: the same determinant formula for block triangular
   automorphisms, independently of the off-diagonal block.
+* `LinearEquiv.map_range_inr_eq_of_fst_apply_inr`: when `M₂` is finite-dimensional, an
+  automorphism of `M₁ × M₂` mapping `0 × M₂` into itself maps it onto itself.
 * `LinearEquiv.nonempty_linearEquiv_of_isUnit_snd_comp_inr`: a linear equivalence `M × P ≃ N × P`
   whose lower-right block is invertible gives `M ≃ N`.
 * `LinearMap.det_eq_det_mul_det_of_fst_apply_inr`: a block lower triangular endomorphism
@@ -405,6 +407,23 @@ theorem nonempty_linearEquiv_of_isUnit_snd_comp_inr (e₁ : (M × P) ≃ₗ[A] (
   exact ⟨LinearEquiv.ofBijective s ⟨hs_injective, hs_surjective⟩⟩
 
 end Cancellation
+
+section DivisionRing
+
+variable {K M₁ M₂ : Type*} [DivisionRing K] [AddCommGroup M₁] [Module K M₁] [AddCommGroup M₂]
+  [Module K M₂] [FiniteDimensional K M₂]
+
+/-- When `M₂` is finite-dimensional, a linear automorphism of `M₁ × M₂` that maps `0 × M₂` into
+itself maps it onto itself. -/
+theorem map_range_inr_eq_of_fst_apply_inr (g : (M₁ × M₂) ≃ₗ[K] M₁ × M₂)
+    (hg : ∀ y, (g (0, y)).1 = 0) :
+    (LinearMap.range (LinearMap.inr K M₁ M₂)).map (g : (M₁ × M₂) →ₗ[K] M₁ × M₂) =
+      LinearMap.range (LinearMap.inr K M₁ M₂) := by
+  refine Submodule.eq_of_le_of_finrank_eq ?_ (g.finrank_map_eq _)
+  rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
+  exact ⟨(g (0, y)).2, Prod.ext (hg y).symm rfl⟩
+
+end DivisionRing
 
 end LinearEquiv
 

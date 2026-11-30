@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Kernel
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Lagrangian
 import TauCeti.Geometry.Symplectic.WittExtension
+import TauCeti.LinearAlgebra.Prod
 import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.VectorBundle.Contractible
@@ -176,16 +177,6 @@ private theorem exists_continuous_ker_eq_comap_ker_mfderiv_proj {Y : Type*} [Top
   · ext v
     simp [dπ]
 
-/-- The coordinate subspace `0 × F` is Lagrangian for the standard symplectic form of `F × F`. -/
-private theorem isLagrangian_range_inr {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] :
-    (stdSymplecticForm (V := F)).IsLagrangian (LinearMap.range (LinearMap.inr ℝ F F)) := by
-  have h0F : LinearMap.range (LinearMap.inr ℝ F F) = (⊥ : Submodule ℝ F).prod ⊤ := by
-    ext ⟨a, b⟩
-    simp [eq_comm]
-  rw [h0F]
-  exact SymplecticForm.isLagrangian_prod_bot_top
-
 variable [T2Space M] [SigmaCompactSpace M]
 
 /-- **Vertical frames exist over contractible spaces.** Let `f : Y → T*M` be a continuous map from a
@@ -223,7 +214,7 @@ theorem exists_isSymplecticFrame_map_eq_ker_mfderiv_proj {Y : Type*} [Topologica
     rw [hW, Module.finrank_prod, finrank_euclideanSpace_fin]
     ring
   obtain ⟨s, hs, hsL⟩ := SymplecticForm.exists_isSymplectomorphism_map_eq ω₀ stdSymplecticForm
-    hdimW hL₀ isLagrangian_range_inr
+    hdimW hL₀ SymplecticForm.isLagrangian_range_inr
   refine ⟨fun y ↦ (s.toContinuousLinearEquiv.trans (A y)).trans (φ y),
     hφ.trans_of_continuous (A := fun y ↦ s.toContinuousLinearEquiv.trans (A y))
       ((hA.clm_comp (continuous_const (y := (s.toContinuousLinearEquiv : W →L[ℝ] F × F)))).congr
@@ -297,46 +288,6 @@ end Existence
 
 section Periodic
 
-/-- A linear endomorphism preserving a symplectic form is injective. -/
-private theorem injective_of_apply_apply_eq {V : Type*} [AddCommGroup V] [Module ℝ V]
-    (θ : SymplecticForm V) {g : V →ₗ[ℝ] V} (hg : ∀ v w, θ (g v) (g w) = θ v w) :
-    Function.Injective g :=
-  (injective_iff_map_eq_zero g).2 fun v hv ↦ θ.nondegenerate.1 v fun w ↦ by
-    simpa [hv] using (hg v w).symm
-
-/-- An endomorphism of `F × F` preserving the standard symplectic form, as a linear equivalence: it
-is injective, hence bijective. -/
-private noncomputable def stdSymplecticEquiv {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (g : F × F →L[ℝ] F × F)
-    (hg : ∀ v w, stdSymplecticForm (g v) (g w) = stdSymplecticForm v w) : (F × F) ≃L[ℝ] F × F :=
-  (LinearEquiv.ofInjectiveEndo (g : F × F →ₗ[ℝ] F × F)
-    (injective_of_apply_apply_eq stdSymplecticForm hg)).toContinuousLinearEquiv
-
-/-- The linear equivalence `stdSymplecticEquiv g hg` is `g`. -/
-private theorem coe_stdSymplecticEquiv {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [FiniteDimensional ℝ F] (g : F × F →L[ℝ] F × F)
-    (hg : ∀ v w, stdSymplecticForm (g v) (g w) = stdSymplecticForm v w) :
-    (stdSymplecticEquiv g hg : F × F →L[ℝ] F × F) = g :=
-  ContinuousLinearMap.ext fun _ ↦ rfl
-
-/-- An injective endomorphism of `F × F` mapping `0 × F` into itself maps it onto itself. -/
-private theorem map_range_inr_eq {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [FiniteDimensional ℝ F] (G : (F × F) ≃L[ℝ] F × F) (hG : ∀ b, (G (0, b)).1 = 0) :
-    (LinearMap.range (LinearMap.inr ℝ F F)).map (G : F × F →ₗ[ℝ] F × F) =
-      LinearMap.range (LinearMap.inr ℝ F F) := by
-  refine Submodule.eq_of_le_of_finrank_eq ?_
-    (LinearEquiv.finrank_map_eq G.toLinearEquiv _)
-  rintro _ ⟨_, ⟨b, rfl⟩, rfl⟩
-  exact ⟨(G (0, b)).2, Prod.ext (hG b).symm rfl⟩
-
-/-- The image of a subspace under a composite `χ ∘ G` of linear equivalences. -/
-private theorem map_coe_trans {A B C : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A]
-    [NormedAddCommGroup B] [NormedSpace ℝ B] [AddCommGroup C] [Module ℝ C] [TopologicalSpace C]
-    (G : A ≃L[ℝ] B) (χ : B ≃L[ℝ] C) (L : Submodule ℝ A) :
-    L.map ((G.trans χ : A ≃L[ℝ] C) : A →ₗ[ℝ] C) = (L.map (G : A →ₗ[ℝ] B)).map (χ : B →ₗ[ℝ] C) := by
-  rw [← Submodule.map_comp]
-  rfl
-
 omit [FiniteDimensional ℝ W] in
 /-- **The horizontal part of a vertical frame.** If `χ` is a continuous frame of `T(T*M)` along `f`
 carrying `L₀` onto the vertical tangent spaces, and `j : V → W` is a linear map from a space of the
@@ -369,29 +320,6 @@ private theorem exists_frame_eq_mfderiv_proj_apply {Y : Type*} [TopologicalSpace
     (Bundle.contMDiff_proj (n := 1) _).continuous_tangentMap le_rfl
   exact hπ.comp (hχ.comp (continuous_fst.prodMk (j.continuous.comp continuous_snd)))
 
-/-- A product map `(x, y) ↦ (P x, P'† y)` with `P' ∘ P = id` preserves the standard symplectic
-form. -/
-private theorem stdSymplecticForm_prodMap_adjoint {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [CompleteSpace F] {P P' : F →L[ℝ] F} (hP : ∀ x, P' (P x) = x)
-    (v w : F × F) :
-    stdSymplecticForm (P.prodMap (ContinuousLinearMap.adjoint P') v)
-        (P.prodMap (ContinuousLinearMap.adjoint P') w) = stdSymplecticForm v w := by
-  simp [ContinuousLinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_inner_left, hP]
-
-/-- If `id + N` preserves the standard symplectic form of `F × F` and `N` takes values in `0 × F`,
-then so does `id + t N` for every `t`. -/
-private theorem stdSymplecticForm_add_smul {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] {N : F × F → F × F} (hN : ∀ v, (N v).1 = 0)
-    (hω : ∀ v w, stdSymplecticForm (v + N v) (w + N w) = stdSymplecticForm v w) (t : ℝ)
-    (v w : F × F) :
-    stdSymplecticForm (v + t • N v) (w + t • N w) = stdSymplecticForm v w := by
-  have h := hω v w
-  simp only [stdSymplecticForm_apply, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
-    hN, smul_zero, add_zero, inner_add_left, inner_add_right, inner_smul_left,
-    inner_smul_right] at h ⊢
-  simp only [RCLike.conj_to_real]
-  linear_combination t * h
-
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
 /-- **Prescribing the horizontal part of a vertical frame.** Let `χ` be a symplectic frame of
@@ -422,28 +350,39 @@ private theorem exists_isSymplecticFrame_mfderiv_proj_apply_eq {Y : Type*} [Topo
   let P' := fun y ↦ ((ρ y).trans (ψ y).symm : F →L[ℝ] F)
   have hP : Continuous P := continuous_trans_symm_of_continuous_frame hψ hρ
   have hP' : Continuous P' := continuous_trans_symm_of_continuous_frame hρ hψ
-  -- The correction `g y (x, z) = (P x, P'† z)` is symplectic and preserves `0 × F`.
+  -- The correction `g y (x, z) = (P x, P'† z)` is symplectic, hence invertible, and preserves
+  -- `0 × F`.
   let g := fun y ↦ (P y).prodMap (ContinuousLinearMap.adjoint (P' y))
-  have hg (y : Y) (v w : F × F) : stdSymplecticForm (g y v) (g y w) = stdSymplecticForm v w :=
-    stdSymplecticForm_prodMap_adjoint (fun x ↦ by simp [P, P']) v w
-  let G := fun y ↦ stdSymplecticEquiv (g y) (hg y)
+  have hg (y : Y) (v w : F × F) : stdSymplecticForm (g y v) (g y w) = stdSymplecticForm v w := by
+    simp only [g, ContinuousLinearMap.coe_prodMap']
+    refine stdSymplecticForm_prodMap (fun x z ↦ ?_) v w
+    rw [ContinuousLinearMap.adjoint_inner_right]
+    simp [P, P']
+  let G := fun y ↦ (LinearEquiv.ofInjectiveEndo (g y : F × F →ₗ[ℝ] F × F)
+    (SymplecticForm.injective_of_apply_apply_eq (hg y))).toContinuousLinearEquiv
+  have hGg (y : Y) (v : F × F) : G y v = g y v := by simp [G]
   have hGc : Continuous fun y ↦ (G y : F × F →L[ℝ] F × F) := by
-    simp only [G, coe_stdSymplecticEquiv]
+    have hGg' : (fun y ↦ (G y : F × F →L[ℝ] F × F)) = g :=
+      funext fun y ↦ ContinuousLinearMap.ext (hGg y)
+    rw [hGg']
     exact (ContinuousLinearMap.prodMapL ℝ F F F F).continuous.comp
       (hP.prodMk (ContinuousLinearMap.adjoint.continuous.comp hP'))
-  refine ⟨fun y ↦ (G y).trans (χ y), hχ.trans_of_continuous hGc fun y ↦ hg y, fun y ↦ ?_,
-    fun y v ↦ ?_⟩
-  · have hG := map_range_inr_eq (G y) fun b ↦ by simp [G, stdSymplecticEquiv, g]
-    rw [map_coe_trans, hG, hL]
+  refine ⟨fun y ↦ (G y).trans (χ y),
+    hχ.trans_of_continuous hGc fun y v w ↦ by rw [hGg, hGg, hg], fun y ↦ ?_, fun y v ↦ ?_⟩
+  · have hG := LinearEquiv.map_range_inr_eq_of_fst_apply_inr (G y).toLinearEquiv
+      fun b ↦ by simp [hGg, g]
+    rw [ContinuousLinearEquiv.trans_toLinearEquiv, LinearEquiv.coe_trans, Submodule.map_comp, hG,
+      hL]
   · -- `χ y (P x, P'† z)` is `χ y (P x, 0)` plus a vertical vector.
     have hv : G y v = (P y v.1, 0) + (0, ContinuousLinearMap.adjoint (P' y) v.2) := by
-      simp [G, stdSymplecticEquiv, g]
+      ext <;> simp [hGg, g]
     have hvert : χ y (0, ContinuousLinearMap.adjoint (P' y) v.2) ∈
         (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
           (f y)).ker :=
       hL y ▸ Submodule.mem_map_of_mem ⟨_, rfl⟩
     have h0 : mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) (f y)
-        (χ y (0, ContinuousLinearMap.adjoint (P' y) v.2)) = 0 := hvert
+        (χ y (0, ContinuousLinearMap.adjoint (P' y) v.2)) = 0 :=
+      LinearMap.mem_ker.1 hvert
     rw [ContinuousLinearEquiv.trans_apply, hv, map_add, map_add, h0, add_zero,
       ← ContinuousLinearMap.inl_apply (R := ℝ) (M₂ := F), ← hρχ]
     simp [P]
@@ -495,8 +434,17 @@ private theorem exists_periodic_isSymplecticFrame_of_mfderiv_proj_apply_eq
   have hS (v : F × F) : χ 1 (S v) = χ 0 v := (χ 1).apply_symm_apply _
   -- `S` keeps the horizontal part, since `ψ` is periodic, so `N` takes values in `0 × F`.
   have hN (v : F × F) : (N v).1 = 0 := by
-    have h := (hχψ 1 (S v)).symm.trans ((congrArg _ (hS v)).trans
-      ((mfderiv_proj_apply_congr hγ₀₁.symm (χ 0 v)).trans ((hχψ 0 v).trans (hψper v.1))))
+    -- `dπ (χ 0 v)` is `ψ 0 v.1 = ψ 1 v.1`, read at `γ 0 = γ 1`.
+    have h0 : mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+        (γ 1) (χ 0 v) = ψ 1 v.1 :=
+      (mfderiv_proj_apply_congr hγ₀₁.symm (χ 0 v)).trans ((hχψ 0 v).trans (hψper v.1))
+    have h : ψ 1 (S v).1 = ψ 1 v.1 :=
+      calc ψ 1 (S v).1
+          = mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) (γ 1)
+              (χ 1 (S v)) := (hχψ 1 (S v)).symm
+        _ = mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) (γ 1)
+              (χ 0 v) := by rw [hS]
+        _ = ψ 1 v.1 := h0
     simp [N, (ψ 1).injective h]
   -- `S` is symplectic, as a change of symplectic frames at the point `γ 0 = γ 1`.
   have hSω (v w : F × F) : stdSymplecticForm (v + N v) (w + N w) = stdSymplecticForm v w := by
@@ -508,17 +456,23 @@ private theorem exists_periodic_isSymplecticFrame_of_mfderiv_proj_apply_eq
   have hh (t : unitInterval) (v w : F × F) :
       stdSymplecticForm (h t v) (h t w) = stdSymplecticForm v w :=
     stdSymplecticForm_add_smul hN hSω t v w
-  let H := fun t ↦ stdSymplecticEquiv (h t) (hh t)
+  let H := fun t ↦ (LinearEquiv.ofInjectiveEndo (h t : F × F →ₗ[ℝ] F × F)
+    (SymplecticForm.injective_of_apply_apply_eq (hh t))).toContinuousLinearEquiv
+  have hHh (t : unitInterval) (v : F × F) : H t v = h t v := by simp [H]
   have hHc : Continuous fun t ↦ (H t : F × F →L[ℝ] F × F) := by
-    simp only [H, coe_stdSymplecticEquiv, h]
+    have hHh' : (fun t ↦ (H t : F × F →L[ℝ] F × F)) = h :=
+      funext fun t ↦ ContinuousLinearMap.ext (hHh t)
+    rw [hHh']
     exact continuous_const.add (continuous_subtypeVal.smul continuous_const)
-  refine ⟨fun t ↦ (H t).trans (χ t), hχ.trans_of_continuous hHc fun t ↦ hh t, fun v ↦ ?_,
-    fun t ↦ ?_⟩
-  · have h1 : H 1 v = S v := by simp [H, stdSymplecticEquiv, h, N]
+  refine ⟨fun t ↦ (H t).trans (χ t),
+    hχ.trans_of_continuous hHc fun t v w ↦ by rw [hHh, hHh, hh], fun v ↦ ?_, fun t ↦ ?_⟩
+  · have h1 : H 1 v = S v := by simp [hHh, h, N]
     simp only [ContinuousLinearEquiv.trans_apply, h1, hS]
-    simp [H, stdSymplecticEquiv, h]
-  · have hG := map_range_inr_eq (H t) fun b ↦ by simp [H, stdSymplecticEquiv, h, hN]
-    rw [map_coe_trans, hG, hL]
+    simp [hHh, h]
+  · have hG := LinearEquiv.map_range_inr_eq_of_fst_apply_inr (H t).toLinearEquiv
+      fun b ↦ by simp [hHh, h, hN]
+    rw [ContinuousLinearEquiv.trans_toLinearEquiv, LinearEquiv.coe_trans, Submodule.map_comp, hG,
+      hL]
 
 variable [T2Space M] [SigmaCompactSpace M]
 
@@ -546,7 +500,7 @@ theorem exists_periodic_isSymplecticFrame_map_eq_ker_mfderiv_proj
   -- A vertical frame along the path `γ`, its horizontal part made the periodic frame `ψ`, then
   -- closed up into a periodic vertical frame, all with model `(F × F, ω_std, 0 × F)`.
   obtain ⟨χ₀, hχ₀, hχ₀L⟩ := exists_isSymplecticFrame_map_eq_ker_mfderiv_proj hγ
-    isLagrangian_range_inr hdim
+    SymplecticForm.isLagrangian_range_inr hdim
   let e : F ≃L[ℝ] E := ContinuousLinearEquiv.ofFinrankEq hF
   obtain ⟨χ₁, hχ₁, hχ₁L, hχ₁ψ⟩ := exists_isSymplecticFrame_mfderiv_proj_apply_eq hχ₀ hχ₀L hF
     (ψ := fun t ↦ e.trans (ψ t)) (hψ.comp (continuous_fst.prodMk (e.continuous.comp
@@ -555,10 +509,11 @@ theorem exists_periodic_isSymplecticFrame_map_eq_ker_mfderiv_proj
     hχ₁ hχ₁L (ψ := fun t ↦ e.trans (ψ t)) (fun x ↦ hψper (e x)) hχ₁ψ
   -- Move the model to `(W, ω₀, L₀)` by Witt's theorem.
   obtain ⟨s, hs, hsL⟩ := SymplecticForm.exists_isSymplectomorphism_map_eq ω₀ stdSymplecticForm
-    (hW.trans hdim.symm) hL₀ isLagrangian_range_inr
+    (hW.trans hdim.symm) hL₀ SymplecticForm.isLagrangian_range_inr
   refine ⟨fun t ↦ s.toContinuousLinearEquiv.trans (χ t),
     hχ.trans s.toContinuousLinearEquiv hs.apply, fun v ↦ hχper (s v), fun t ↦ ?_⟩
-  rw [map_coe_trans, LinearEquiv.coe_toContinuousLinearEquiv, hsL, hχL]
+  rw [ContinuousLinearEquiv.trans_toLinearEquiv, LinearEquiv.coe_trans, Submodule.map_comp,
+    LinearEquiv.coe_toContinuousLinearEquiv, hsL, hχL]
 
 /-- **Periodic vertical frames exist exactly along the loops whose projection pulls back a trivial
 tangent bundle.** Let `γ` be a loop in `T*M` and `L₀` a Lagrangian subspace of a symplectic vector
