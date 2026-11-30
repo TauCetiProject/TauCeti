@@ -19,7 +19,8 @@ including repeated indices and empty intersections. No covering condition is nee
 
 The map commutes with actual refinement functions, with the homotopies between the maps
 induced by two refinement functions, and with coefficient morphisms, and it is an isomorphism when
-the coefficient morphism is (`TopCat.Hom.isIso_cechComplexPullback`).
+the coefficient morphism is (`TopCat.Hom.isIso_cechComplexPullback`). Its inverse on homology then
+also commutes with refinement maps (`TopCat.Hom.inv_homologyMap_cechComplexPullback_comp`).
 Consequently, restriction to an open subspace can be performed before or after a
 refinement. `TopologicalSpace.Opens.cechComplexRestrict` is this restriction map, with the
 presheaf on the subspace obtained by evaluating on its open subsets regarded as opens of the
@@ -143,6 +144,20 @@ theorem cechComplexPullback_f_comp_cechComplexMapHomotopy_hom {κ : Type u} {V :
     ← Category.assoc, ← HomologicalComplex.comp_f, ← HomologicalComplex.comp_f,
     cechComplexPullback_comp_comparison, cechComplexPullback_comp_comparison]
   exact cechComplexMapHomotopy_hom_naturality P α φ ψ i j
+
+/-- When the coefficient map is an isomorphism, the inverse of pullback on homology commutes with
+the maps induced by an actual refinement and by its inverse-image refinement. -/
+@[reassoc]
+theorem inv_homologyMap_cechComplexPullback_comp [CategoryWithHomology A] (n : ℕ)
+    {κ : Type u} {V : κ → Opens Y} (φ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U)
+    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) [IsIso α] :
+    inv (HomologicalComplex.homologyMap (cechComplexPullback f U α) n) ≫
+        HomologicalComplex.homologyMap (cechComplexMap P φ) n =
+      HomologicalComplex.homologyMap (cechComplexMap Q (comapRefinement f φ)) n ≫
+        inv (HomologicalComplex.homologyMap (cechComplexPullback f V α) n) := by
+  rw [IsIso.inv_comp_eq, ← Category.assoc, IsIso.eq_comp_inv,
+    ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
+    cechComplexMap_comp_cechComplexPullback]
 
 /-- A commutative square of coefficient maps induces a commutative square of pullback maps. -/
 @[reassoc]
