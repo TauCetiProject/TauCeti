@@ -17,11 +17,15 @@ import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 /-!
 # The zonal polynomials of `SO(n)`
 
-The normalized zonal polynomial `ω_{n,l}(t) = ₂F₁(-l, l + n - 2; (n - 1)/2; (1 - t)/2)` is the
-zonal spherical function of the pair `(SO(n), SO(n - 1))`, as a function of `t = ⟪η, g η⟫`
-(Vilenkin–Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2, §9.3.2 (2)–(4),
-p. 47; Wawrzyńczyk, *Group Representations and Special Functions*, (9.2.11), p. 330). It is
-defined here by its terminating hypergeometric sum
+The normalized zonal polynomial `ω_{n,l}(t) = ₂F₁(-l, l + n - 2; (n - 1)/2; (1 - t)/2)` is, for
+`n ≥ 3`, the zonal spherical function of the pair `(SO(n), SO(n - 1))`, as a function of
+`t = ⟪η, g η⟫` (Vilenkin–Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2,
+§9.3.2 (2)–(4), p. 47; Wawrzyńczyk, *Group Representations and Special Functions*, (9.2.11),
+p. 330). For `n = 2` the spherical functions of `(SO(2), SO(1))` are the characters
+`exp (i l θ)` and `exp (-i l θ)` of the abelian group `SO(2)`, and `ω_{2,l}(cos θ) = cos (l θ)` is
+their average rather than a spherical function.
+
+The zonal polynomial is defined here by its terminating hypergeometric sum
 `∑_{k ≤ l} (-l)ₖ (l + n - 2)ₖ / (((n - 1)/2)ₖ k!) ((1 - t)/2)ᵏ`, so that it is a real polynomial
 for every `n`. For `n ≤ 1` the lower parameter `(n - 1)/2` is not positive, a denominator may
 vanish, and the value is junk.
