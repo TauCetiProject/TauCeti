@@ -111,22 +111,6 @@ noncomputable abbrev fourComponentSphereIndexFiltration (n : ℤ) :
     (S := fun C ↦ coordinateGrading R (FourComponentSphereComponent.dim C))
     fourComponentSphere_boundary_mem fourComponentSphere_pushforward_mem).homologyFiltration n
 
-/-- A submodule of `H₀` of the four-component model containing the class of `pt_(C₀)` is
-everything: that class generates `H₀`. -/
-private theorem eq_top_of_fourComponentSphereCycleZero_mem
-    {P : Submodule R ((fourComponentSphereComplex R).homology 0)}
-    (hP : (fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
-      (fourComponentSphereCycleZero R) ∈ P) : P = ⊤ := by
-  refine Submodule.eq_top_iff'.2 fun σ ↦ ?_
-  have hσ : σ = fourComponentSphereHomologyZeroEquiv R σ •
-      (fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
-        (fourComponentSphereCycleZero R) :=
-    (fourComponentSphereHomologyZeroEquiv R).injective (by
-      rw [map_smul, fourComponentSphereHomologyZeroEquiv_fourComponentSphereCycleZero,
-        smul_eq_mul, mul_one])
-  rw [hσ]
-  exact P.smul_mem _ hP
-
 /-! ### The critical-value filtration -/
 
 /-- In total degree `0` the critical-value filtration is everything from level `0` on: the class of
@@ -209,33 +193,15 @@ theorem fourComponentSphereIndexFiltration_two_eq_bot {b : ℝ} (hb : b < 2) :
 
 variable [Nontrivial R]
 
-/-- The class of `pt_(C₀)` is nonzero: it generates `H₀`. -/
-private theorem moduleCatKerHomologyClass_fourComponentSphereCycleZero_ne_zero :
-    (fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
-      (fourComponentSphereCycleZero R) ≠ 0 := fun h ↦ by
-  have h₁ := fourComponentSphereHomologyZeroEquiv_fourComponentSphereCycleZero (R := R)
-  rw [h, map_zero] at h₁
-  exact zero_ne_one h₁
-
-/-- The class of `[C₃] + S` is nonzero: it generates `H₂`. -/
-private theorem moduleCatKerHomologyClass_fourComponentSphereCycleTwo_ne_zero :
-    (fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
-      (fourComponentSphereCycleTwo R) ≠ 0 := fun h ↦ by
-  have h₁ := fourComponentSphereHomologyTwoEquiv_fourComponentSphereCycleTwo (R := R)
-  rw [h, map_zero] at h₁
-  exact zero_ne_one h₁
-
 /-- The class of `pt_(C₀)` has spectral invariant `0` for the critical-value filtration. -/
 theorem spectralInvariant_fourComponentSphereValueFiltration_zero :
     spectralInvariant (fourComponentSphereValueFiltration R 0)
       ((fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
         (fourComponentSphereCycleZero R)) = 0 := by
-  have h := spectralInvariant_eq_of_mem_of_forall_lt_eq_bot
-    (I := fourComponentSphereValueFiltration R 0) (c := 0)
-    ((fourComponentSphereValueFiltration_zero_eq_top (R := R) le_rfl).symm ▸ Submodule.mem_top)
-    (fun _ ha ↦ fourComponentSphereValueFiltration_zero_eq_bot ha)
+  exact_mod_cast spectralInvariant_eq_of_eq_top_of_forall_lt_eq_bot
+    (fourComponentSphereValueFiltration_zero_eq_top le_rfl)
+    (fun _ ↦ fourComponentSphereValueFiltration_zero_eq_bot)
     moduleCatKerHomologyClass_fourComponentSphereCycleZero_ne_zero
-  exact_mod_cast h
 
 /-- **The class of `[C₃] + S` has spectral invariant `3` for the critical-value filtration**: the
 level of `C₃`. -/
@@ -243,24 +209,20 @@ theorem spectralInvariant_fourComponentSphereValueFiltration_two :
     spectralInvariant (fourComponentSphereValueFiltration R 2)
       ((fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
         (fourComponentSphereCycleTwo R)) = 3 := by
-  have h := spectralInvariant_eq_of_mem_of_forall_lt_eq_bot
-    (I := fourComponentSphereValueFiltration R 2) (c := 3)
-    ((fourComponentSphereValueFiltration_two_eq_top (R := R) le_rfl).symm ▸ Submodule.mem_top)
-    (fun _ ha ↦ fourComponentSphereValueFiltration_two_eq_bot ha)
+  exact_mod_cast spectralInvariant_eq_of_eq_top_of_forall_lt_eq_bot
+    (fourComponentSphereValueFiltration_two_eq_top le_rfl)
+    (fun _ ↦ fourComponentSphereValueFiltration_two_eq_bot)
     moduleCatKerHomologyClass_fourComponentSphereCycleTwo_ne_zero
-  exact_mod_cast h
 
 /-- The class of `pt_(C₀)` has spectral invariant `0` for the index filtration. -/
 theorem spectralInvariant_fourComponentSphereIndexFiltration_zero :
     spectralInvariant (fourComponentSphereIndexFiltration R 0)
       ((fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
         (fourComponentSphereCycleZero R)) = 0 := by
-  have h := spectralInvariant_eq_of_mem_of_forall_lt_eq_bot
-    (I := fourComponentSphereIndexFiltration R 0) (c := 0)
-    ((fourComponentSphereIndexFiltration_zero_eq_top (R := R) le_rfl).symm ▸ Submodule.mem_top)
-    (fun _ ha ↦ fourComponentSphereIndexFiltration_zero_eq_bot ha)
+  exact_mod_cast spectralInvariant_eq_of_eq_top_of_forall_lt_eq_bot
+    (fourComponentSphereIndexFiltration_zero_eq_top le_rfl)
+    (fun _ ↦ fourComponentSphereIndexFiltration_zero_eq_bot)
     moduleCatKerHomologyClass_fourComponentSphereCycleZero_ne_zero
-  exact_mod_cast h
 
 /-- **The class of `[C₃] + S` has spectral invariant `2` for the index filtration**: the rank of
 `S`, not the rank `1` of `C₃`. -/
@@ -268,12 +230,10 @@ theorem spectralInvariant_fourComponentSphereIndexFiltration_two :
     spectralInvariant (fourComponentSphereIndexFiltration R 2)
       ((fourComponentSphereComplex R).moduleCatKerHomologyClass (by simp)
         (fourComponentSphereCycleTwo R)) = 2 := by
-  have h := spectralInvariant_eq_of_mem_of_forall_lt_eq_bot
-    (I := fourComponentSphereIndexFiltration R 2) (c := 2)
-    ((fourComponentSphereIndexFiltration_two_eq_top (R := R) le_rfl).symm ▸ Submodule.mem_top)
-    (fun _ ha ↦ fourComponentSphereIndexFiltration_two_eq_bot ha)
+  exact_mod_cast spectralInvariant_eq_of_eq_top_of_forall_lt_eq_bot
+    (fourComponentSphereIndexFiltration_two_eq_top le_rfl)
+    (fun _ ↦ fourComponentSphereIndexFiltration_two_eq_bot)
     moduleCatKerHomologyClass_fourComponentSphereCycleTwo_ne_zero
-  exact_mod_cast h
 
 end BottChainData
 

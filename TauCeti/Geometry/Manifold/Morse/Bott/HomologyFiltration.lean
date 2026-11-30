@@ -178,6 +178,10 @@ theorem range_abutmentFiltrationι_comp_filtrationAbutmentIso_hom {a : ℤ → �
     CochainComplex.toFiltrationAbutmentFiltration_comp_filtrationAbutmentIso_hom_assoc,
     filtration_eq_mk, harrow, filtrationι_def, restrictionHomologyIso_hom_naturality,
     ModuleCat.hom_comp, LinearMap.range_comp_of_range_eq_top]
+  -- both sides are the range of the inclusion of the sublevel complex in homology; they differ
+  -- only in how its source and target are written, as `(B.sublevelFunctor …).obj (a q)` and
+  -- `(Functor.const _).obj (B.chainComplex …)` on the right, which unfold to the sublevel complex
+  -- and the Bott complex
   · rfl
   -- the identification of the homology of the regraded sublevel complex is an isomorphism
   · exact LinearMap.range_eq_top.2 ((ModuleCat.epi_iff_surjective _).1 (by infer_instance))
@@ -261,13 +265,9 @@ of the components with value at most `b` is injective in total degree `n`, then 
 theorem homologyFiltration_sublevelCocone_eq_bot_of_injective {n m : ℤ}
     (hm : (ComplexShape.down ℤ).next n = m) {b : ℝ}
     (h : Function.Injective ((B.complexOn v hv hboundary hpushforward (Iic b)).d n m).hom) :
-    (B.sublevelCocone v hv hboundary hpushforward).homologyFiltration n b = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun σ hσ ↦ ?_
-  obtain ⟨τ, rfl⟩ := Cocone.mem_homologyFiltration_iff.1 hσ
-  have : Subsingleton (((B.sublevelFunctor v hv hboundary hpushforward).obj b).homology n) :=
-    ModuleCat.isZero_iff_subsingleton.1
-      ((B.complexOn v hv hboundary hpushforward (Iic b)).isZero_homology_of_injective_d hm h)
-  rw [Subsingleton.elim τ 0, map_zero]
+    (B.sublevelCocone v hv hboundary hpushforward).homologyFiltration n b = ⊥ :=
+  Cocone.homologyFiltration_eq_bot_of_isZero
+    ((B.complexOn v hv hboundary hpushforward (Iic b)).isZero_homology_of_injective_d hm h)
 
 /-- **Below all values the filtration vanishes**: there are no components with value at most `b`
 when all values exceed `b`. -/
