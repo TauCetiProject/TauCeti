@@ -452,7 +452,7 @@ theorem starProjection_topologicalClosure_range_eq_adjointComp_greenOperator
     (hd₀ : Dense (d₀.domain : Set E)) (hc₀ : d₀.IsClosable) (hd₁ : Dense (d₁.domain : Set F))
     (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker)
     (hA : IsSelfAdjoint (hodgeLaplacian d₀ d₁)) (hres : (hodgeLaplacian d₀ d₁).HasCompactResolvent)
-    [(LinearMap.range d₀.toFun).topologicalClosure.HasOrthogonalProjection] (f : F) :
+    (f : F) :
     (LinearMap.range d₀.toFun).topologicalClosure.starProjection f =
       d₀†.adjointComp ⟨greenOperator _ hA hres f,
         hodgeLaplacian_domain_le_adjointComp_adjoint_domain
@@ -479,7 +479,7 @@ theorem starProjection_topologicalClosure_range_adjoint_eq_adjointComp_greenOper
     (hd₀ : Dense (d₀.domain : Set E)) (hc₀ : d₀.IsClosable) (hd₁ : Dense (d₁.domain : Set F))
     (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker)
     (hA : IsSelfAdjoint (hodgeLaplacian d₀ d₁)) (hres : (hodgeLaplacian d₀ d₁).HasCompactResolvent)
-    [(LinearMap.range d₁†.toFun).topologicalClosure.HasOrthogonalProjection] (f : F) :
+    (f : F) :
     (LinearMap.range d₁†.toFun).topologicalClosure.starProjection f =
       d₁.adjointComp ⟨greenOperator _ hA hres f,
         hodgeLaplacian_domain_le_adjointComp_domain (greenOperator_mem_domain hA hres f)⟩ := by
