@@ -42,6 +42,8 @@ numbers to the first power.
 * `TauCeti.sum_filter_modEq_jacobiSym_eq_zero_of_squarefree`: for odd squarefree `s > 1` prime
   to `m₀`, the sum of `J(b | s)` over `b < m₀ s` with `b ≡ a₀ (mod m₀)` and `b` prime to `m₀ s`
   is `0`.
+* `TauCeti.apply_eq_changeLevel_jacobiChar_apply_of_mem_ker`: a character whose product with
+  the lifted `J(· | s)` factors through `m₀` agrees with the lifted `J(· | s)` on that kernel.
 * `TauCeti.exists_mem_ker_unitsMap_changeLevel_jacobiChar_eq_neg_one`: a value witness:
   `J(· | s)`, lifted to modulus `m₀ s`, takes the value `-1` at some unit in the kernel of
   `(ZMod (m₀ * s))ˣ →* (ZMod m₀)ˣ`.
@@ -161,6 +163,20 @@ The unit classes modulo `m₀ s` above the class of `1` modulo `m₀` form the k
 reduction `ZMod.unitsMap : (ZMod (m₀ * s))ˣ →* (ZMod m₀)ˣ`, and `u ↦ J(u | s)` on them is the
 Jacobi character `jacobiChar R s` lifted to modulus `m₀ * s` by `DirichletCharacter.changeLevel`.
 -/
+
+/-- **Values on the class of `1`.** If the product of a character `χ` modulo `m₀ s` with the
+lifted Jacobi character `J(· | s)` factors through `m₀`, then `χ` agrees with that lifted
+character on the units of `ZMod (m₀ * s)` that reduce to `1` modulo `m₀`. -/
+theorem apply_eq_changeLevel_jacobiChar_apply_of_mem_ker {R : Type*} [CommRing R] {m₀ s : ℕ}
+    [NeZero m₀] [NeZero s] {χ : DirichletCharacter R (m₀ * s)}
+    (hχ : ((jacobiChar R s).changeLevel (dvd_mul_left s m₀) * χ).FactorsThrough m₀)
+    {u : (ZMod (m₀ * s))ˣ} (hu : u ∈ (ZMod.unitsMap (dvd_mul_right m₀ s)).ker) :
+    χ u = (jacobiChar R s).changeLevel (dvd_mul_left s m₀) u := by
+  have hJ : ((jacobiChar R s).changeLevel (dvd_mul_left s m₀))⁻¹ =
+      (jacobiChar R s).changeLevel (dvd_mul_left s m₀) := by
+    rw [← map_inv, jacobiChar_isQuadratic.inv]
+  refine (DirichletCharacter.factorsThrough_div_iff_forall_mem_ker_unitsMap _ _ _).mp ?_ u hu
+  rwa [div_eq_mul_inv, hJ, mul_comm χ]
 
 /-- **A value `-1` on the class of `1`.** For odd squarefree `s > 1` prime to `m₀`, the Jacobi
 character `J(· | s)`, lifted to modulus `m₀ s`, takes the value `-1` at some unit of

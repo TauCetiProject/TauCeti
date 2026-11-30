@@ -250,6 +250,15 @@ imaginary axis, including at `s = 1` for principal characters. -/
   rw [meromorphicOrderAt_congr (LFunction_changeLevel_eventuallyEq_nhdsNE χ hMN s),
     meromorphicOrderAt_mul_of_ne_zero (hPdiff.analyticAt s) hPs]
 
+/-- A Dirichlet character and its inducing primitive character have the same meromorphic order
+of the continued L-function off the imaginary axis, including at `s = 1` for principal
+characters. -/
+theorem meromorphicOrderAt_LFunction_primitiveCharacter {N : ℕ} [NeZero N]
+    (χ : DirichletCharacter ℂ N) {s : ℂ} (hs : s.re ≠ 0) :
+    meromorphicOrderAt χ.primitiveCharacter.LFunction s = meromorphicOrderAt χ.LFunction s := by
+  conv_rhs => rw [← χ.changeLevel_primitiveCharacter]
+  exact (meromorphicOrderAt_LFunction_changeLevel _ χ.conductor_dvd_level hs).symm
+
 /-- Uniform comparison of the L-functions before and after a level change in either direction.
 In particular it applies to the primitive character at its conductor and the original character
 at its ambient level. -/

@@ -175,6 +175,18 @@ theorem apply_eq_apply_of_factorsThrough {R : Type*} [CommMonoidWithZero R] {N d
   rw [changeLevel_eq_cast_of_dvd' psi hd ha, changeLevel_eq_cast_of_dvd' psi hd hb]
   exact congrArg psi ((ZMod.intCast_eq_intCast_iff' a b d).2 hab)
 
+/-- The quotient of two characters factors through a divisor `d` of the level exactly when the
+two characters agree on the level-units that reduce to `1` modulo `d`. -/
+theorem factorsThrough_div_iff_forall_mem_ker_unitsMap {R : Type*} [CommMonoidWithZero R]
+    {N d : ℕ} [NeZero N] (hd : d ∣ N) (χ ψ : DirichletCharacter R N) :
+    (χ / ψ).FactorsThrough d ↔ ∀ u ∈ (ZMod.unitsMap hd).ker, χ u = ψ u := by
+  rw [factorsThrough_iff_ker_unitsMap hd]
+  refine forall₂_congr fun u _ ↦ ?_
+  have hψ : IsUnit (ψ u) := by simpa only [MulChar.coe_toUnitHom] using (ψ.toUnitHom u).isUnit
+  rw [MonoidHom.mem_ker, ← Units.val_eq_one, MulChar.coe_toUnitHom, div_eq_mul_inv,
+    MulChar.coeToFun_mul, Pi.mul_apply, MulChar.inv_apply_eq_inv, ← hψ.mul_left_inj, mul_assoc,
+    Ring.inverse_mul_cancel _ hψ, mul_one, one_mul]
+
 /-- **A primitivity criterion at a prime-power level.** A character of level `p ^ k` taking
 different values on two level-units congruent modulo `p ^ (k - 1)` cannot factor through a proper
 divisor of its level, so its conductor is the full level `p ^ k`. -/
