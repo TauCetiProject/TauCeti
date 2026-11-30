@@ -22,7 +22,8 @@ product `L²(M) ⊗̂ L²(N)`, through the unitary sending `f ⊗ g` to `(x, y) 
 ## Main results
 
 * `TauCeti.Manifold.prodL2Equiv`: the unitary `L²(M) ⊗̂ L²(N) ≃ L²(M × N)`.
-* `TauCeti.Manifold.prodL2Equiv_coe_tmul`: its values on elementary tensors.
+* `TauCeti.Manifold.prodL2Equiv_coe_tmul`, `TauCeti.Manifold.prodL2Equiv_symm_cast_prodMul`: its
+  values on elementary tensors, and those of its inverse on pointwise products.
 
 ## References
 
@@ -65,11 +66,25 @@ def prodL2Equiv :
 
 /-- `prodL2Equiv` sends `f ⊗ g` to the class of the pointwise product `(x, y) ↦ f x * g y`
 (`MeasureTheory.Lp.prodMul`), read in `L²(M × N)`. -/
+@[simp]
 theorem prodL2Equiv_coe_tmul (f : Lp ℝ 2 (riemannianVolume I M))
     (g : Lp ℝ 2 (riemannianVolume J N)) :
     prodL2Equiv I M J N ((f ⊗ₜ[ℝ] g : Lp ℝ 2 (riemannianVolume I M) ⊗[ℝ]
       Lp ℝ 2 (riemannianVolume J N)) : Completion _) =
       castLpₗᵢ (𝕜 := ℝ) riemannianVolume_prod.symm (Lp.prodMul f g) := by
   rw [prodL2Equiv, LinearIsometryEquiv.trans_apply, Lp.completedTensorProdEquiv_coe_tmul]
+
+/-- The inverse of `prodL2Equiv` sends the class of the pointwise product `(x, y) ↦ f x * g y`,
+read in `L²(M × N)`, back to `f ⊗ g`. The left-hand side is the `simp` normal form
+(`TauCeti.castLpₗᵢ_apply`) of `(prodL2Equiv I M J N).symm (castLpₗᵢ _ (Lp.prodMul f g))`. -/
+@[simp]
+theorem prodL2Equiv_symm_cast_prodMul (f : Lp ℝ 2 (riemannianVolume I M))
+    (g : Lp ℝ 2 (riemannianVolume J N)) :
+    (prodL2Equiv I M J N).symm
+        (cast (congrArg (fun m : Measure (M × N) => (Lp ℝ 2 m : Type _)) riemannianVolume_prod.symm)
+          (Lp.prodMul f g)) =
+      ((f ⊗ₜ[ℝ] g : Lp ℝ 2 (riemannianVolume I M) ⊗[ℝ] Lp ℝ 2 (riemannianVolume J N)) :
+        Completion _) := by
+  rw [← castLpₗᵢ_apply (𝕜 := ℝ), LinearIsometryEquiv.symm_apply_eq, prodL2Equiv_coe_tmul]
 
 end TauCeti.Manifold
