@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Complex.Basic
@@ -137,6 +138,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   under polynomial–exponential decay on `v`.
 * `Complex.norm_ofReal_cpow_sub_ofReal_cpow_le` -- for `b ≥ 1` and exponents with `re ≤ M`,
   `‖b ^ z - b ^ w‖ ≤ log b · b ^ M · ‖z - w‖`.
+* `Complex.norm_sub_cpow_div_le_sub_rpow_div` -- for `1 ≤ a ≤ b`, a nonzero real `σ` and
+  `re z ≤ σ`, `‖(b ^ z - a ^ z) / z‖ ≤ (b ^ σ - a ^ σ) / σ`, with no loss as `z → 0`.
 * `Complex.hasDerivAt_add_cpow_mul_exp_mul` -- the derivative of `w ↦ (w + c) ^ b e^{k w}` where
   `z + c` is in the slit plane.
 * `Complex.norm_one_sub_mul_ofReal_cpow_le` -- for `‖z‖ ≤ 1`, `0 ≤ t < 1`, and any `s : ℂ`,
@@ -1023,6 +1026,34 @@ theorem norm_ofReal_cpow_sub_ofReal_cpow_le {b : ℝ} (hb : 1 ≤ b) {z w : ℂ}
   rw [norm_mul, norm_cpow_eq_rpow_re_of_pos hb0, ← ofReal_log hb0.le, norm_real,
     Real.norm_of_nonneg (Real.log_nonneg hb), mul_comm]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hb hx) (Real.log_nonneg hb)
+
+/-- For `1 ≤ a ≤ b`, a nonzero real `σ` and `re z ≤ σ`,
+`‖(b ^ z - a ^ z) / z‖ ≤ (b ^ σ - a ^ σ) / σ`. Both sides are integrals of the power
+derivative over `[a, b]`, so the bound does not degrade as `z → 0`, unlike bounding the two
+endpoint powers separately. At `z = 0` the quotient is totalized to zero. -/
+theorem norm_sub_cpow_div_le_sub_rpow_div {a b σ : ℝ} {z : ℂ}
+    (ha : 1 ≤ a) (hab : a ≤ b) (hσ : σ ≠ 0) (hz : z.re ≤ σ) :
+    ‖((b : ℂ) ^ z - (a : ℂ) ^ z) / z‖ ≤ (b ^ σ - a ^ σ) / σ := by
+  have ha₀ : 0 < a := zero_lt_one.trans_le ha
+  have hI : (0 : ℝ) ∉ Set.uIcc a b := by
+    rw [Set.uIcc_of_le hab]
+    exact fun h ↦ ha₀.not_ge h.1
+  have hσ' : σ - 1 ≠ -1 := fun h ↦ hσ (by linarith)
+  have hreal : ∫ t in a..b, t ^ (σ - 1) = (b ^ σ - a ^ σ) / σ := by
+    simpa only [sub_add_cancel] using integral_rpow (.inr ⟨hσ', hI⟩)
+  rw [← hreal]
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · rw [div_zero, norm_zero]
+    exact intervalIntegral.integral_nonneg hab fun t ht ↦ Real.rpow_nonneg (ha₀.le.trans ht.1) _
+  have hcomp : ‖∫ t in a..b, (t : ℂ) ^ (z - 1)‖ ≤ ∫ t in a..b, t ^ (σ - 1) := by
+    refine intervalIntegral.norm_integral_le_of_norm_le hab (Filter.Eventually.of_forall ?_)
+      (intervalIntegral.intervalIntegrable_rpow (.inr hI))
+    intro t ht
+    have ht₁ := ha.trans ht.1.le
+    rw [norm_cpow_eq_rpow_re_of_pos (zero_lt_one.trans_le ht₁), sub_re, one_re]
+    exact Real.rpow_le_rpow_of_exponent_le ht₁ (sub_le_sub_right hz _)
+  have hz' : z - 1 ≠ -1 := fun h ↦ hz₀ (by linear_combination h)
+  simpa only [integral_cpow (.inr ⟨hz', hI⟩), sub_add_cancel] using hcomp
 
 /-- On the closed unit disk `‖z‖ ≤ 1` and for `0 ≤ t < 1`, the principal power `(1 - z * t) ^ s`
 has norm at most `exp (π * |s.im|) * (2 ^ s.re + (1 - t) ^ s.re)` for any complex exponent `s`. -/

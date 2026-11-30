@@ -263,11 +263,11 @@ private theorem whole_range_perron_budget_le {x T q ell F A W a e : ℝ}
   have h1 := mul_le_mul_of_nonneg_left hW (by positivity : 0 ≤ 2 * F)
   have h2 : |e| * T ≤ T := mul_le_of_le_one_left hT he
   have h2' := mul_le_mul_of_nonneg_left haT (abs_nonneg e)
-  have h3 := mul_le_mul_of_nonneg_right (show 2 * A ≤ M from le_max_right ..)
+  have h3 := mul_le_mul_of_nonneg_right (le_max_right 2 (2 * A))
     (by positivity : 0 ≤ ell ^ 2 * F)
   have h4 := mul_le_mul_of_nonneg_right (by dsimp [M]; linarith [le_max_right 2 (2 * A)] :
     A ≤ M) (mul_nonneg (div_nonneg hx₀ hT) (sq_nonneg (log (q * x))))
-  have h5 := mul_le_mul_of_nonneg_right (show 2 ≤ M from le_max_left ..) hT
+  have h5 := mul_le_mul_of_nonneg_right (le_max_left 2 (2 * A)) hT
   have h6 : 0 ≤ M * (log x * log (q * x) ^ 2) := mul_nonneg hM (mul_nonneg hlog (sq_nonneg _))
   dsimp [M] at h3 h4 h5 h6
   linarith only [h1, h2, h2', h3, h4, h5, h6]
@@ -294,6 +294,7 @@ theorem exists_norm_add_exceptionalTerm_le_of_perron_estimate {d : ℝ} (hd : 0 
   let b := min (d' / 3) 1 / 2
   have hd' : 0 < d' := lt_min hd (by norm_num)
   have hb : 0 < b := half_pos (lt_min (by positivity) zero_lt_one)
+  have hb_le : b ≤ 1 / 2 := div_le_div_of_nonneg_right (min_le_right _ _) zero_le_two
   obtain ⟨K, hK, hbudget⟩ := exists_perron_height_mem_Icc_and_error_le hd'
   let M := max 2 (2 * A)
   refine ⟨b, hb, M * K + max A 0 * 18 ^ 3, by dsimp [M]; positivity, ?_⟩
@@ -303,7 +304,7 @@ theorem exists_norm_add_exceptionalTerm_le_of_perron_estimate {d : ℝ} (hd : 0 
   have hx₀ : 0 < x := (exp_pos _).trans_le hx
   have hu := (le_log_iff_exp_le hq₀).mpr hq
   have hx1 : 1 ≤ x := by linarith [add_one_le_exp (4 : ℝ)]
-  have hTx : T ≤ x := hT.2.trans (sqrt_le_iff.mpr ⟨hx₀.le, le_self_pow₀ hx1 (by decide)⟩)
+  have hTx : T ≤ x := hT.2.trans (Real.sqrt_le_self_iff.mpr (Or.inr hx1))
   have hT₂ : 2 ≤ T := (le_max_left _ _).trans hT.1
   have hT₀ : 0 ≤ T := by linarith
   have hell : 1 ≤ ell := by
@@ -321,7 +322,7 @@ theorem exists_norm_add_exceptionalTerm_le_of_perron_estimate {d : ℝ} (hd : 0 
     (sub_le_sub_left (div_le_div_of_nonneg_right (min_le_left _ _) (by linarith)) _)
   have hA : 0 ≤ A := nonneg_of_mul_nonneg_left
     ((Finset.sum_nonneg fun _ _ ↦ by positivity).trans hcount) (by positivity)
-  have hmain := norm_add_exceptionalTerm_le_of_subtractedPerron S m ha (haT.trans hTx)
+  have hmain := S.norm_add_exceptionalTerm_le_of_subtractedPerron m ha (haT.trans hTx)
     hσ hβ₀ hβ₁ hS' hP
   rw [hxσ] at hmain
   rw [max_eq_left hA]
@@ -330,8 +331,7 @@ theorem exists_norm_add_exceptionalTerm_le_of_perron_estimate {d : ℝ} (hd : 0 
         log x * log (q * x) ^ 2) + A * (T * log (q * x) ^ 3) :=
       hmain.trans (whole_range_perron_budget_le hx1 hT₀ (by positivity) hcount haT he)
     _ ≤ _ := by
-      have htail := perron_whole_range_error_tail_le hq hx hqx hT.2
-        (show b ≤ 1 / 2 by dsimp [b]; linarith [min_le_right (d' / 3) (1 : ℝ)])
+      have htail := perron_whole_range_error_tail_le hq hx hqx hT.2 hb_le
       have hpow : 1 ≤ log q ^ 4 := one_le_pow₀ hu
       have htail' := htail.trans (by
         gcongr

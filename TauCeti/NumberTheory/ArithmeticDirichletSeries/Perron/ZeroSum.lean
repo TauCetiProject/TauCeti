@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Analysis.SpecialFunctions.Pow.DifferenceQuotient
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Zero sums for whole-interval Perron formulas
@@ -39,7 +39,7 @@ theorem norm_subtractedPerron_le {a X σ : ℝ} {ρ : ℂ} (ha : 1 ≤ a) (haX :
   apply le_min
   · rw [mul_one]
     calc
-      _ ≤ (X ^ σ - a ^ σ) / σ := Complex.norm_sub_cpow_div_le_sub_rpow_div ha haX hσ₀ hρ
+      _ ≤ (X ^ σ - a ^ σ) / σ := Complex.norm_sub_cpow_div_le_sub_rpow_div ha haX hσ₀.ne' hρ
       _ ≤ X ^ σ / σ := div_le_div_of_nonneg_right (sub_le_self _ (by positivity)) hσ₀.le
       _ ≤ 2 * X ^ σ := by
         rw [div_le_iff₀ hσ₀]
@@ -51,6 +51,12 @@ theorem norm_subtractedPerron_le {a X σ : ℝ} {ρ : ℂ} (ha : 1 ≤ a) (haX :
     exact add_le_add h ((Real.rpow_le_rpow_of_exponent_le ha hρ).trans
       (Real.rpow_le_rpow ha₀.le haX hσ₀.le))
 
+end TauCeti
+
+namespace Finset
+
+open Complex Real TauCeti
+
 /-- The weighted whole-interval zero sum is bounded by the capped reciprocal mass of its
 spectrum. In particular the left half of the strip can be treated with `σ = 1/2`, without
 any logarithmic factor from the kernel itself. -/
@@ -59,8 +65,8 @@ theorem norm_sum_subtractedPerron_le (S : Finset ℂ) (m : ℂ → ℕ) {a X σ 
     (hS : ∀ ρ ∈ S, ρ.re ≤ σ) :
     ‖∑ ρ ∈ S, (m ρ : ℂ) * (((X : ℂ) ^ ρ - (a : ℂ) ^ ρ) / ρ)‖ ≤
       2 * X ^ σ * ∑ ρ ∈ S, (m ρ : ℝ) * min 1 ‖ρ‖⁻¹ := by
-  rw [Finset.mul_sum]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun ρ hρ ↦ ?_)
+  rw [mul_sum]
+  refine (norm_sum_le _ _).trans (sum_le_sum fun ρ hρ ↦ ?_)
   rw [norm_mul, Complex.norm_natCast, mul_left_comm]
   exact mul_le_mul_of_nonneg_left (norm_subtractedPerron_le ha haX hσ (hS ρ hρ))
     (Nat.cast_nonneg _)
@@ -82,7 +88,7 @@ theorem norm_add_exceptionalTerm_le_of_subtractedPerron (S : Finset ℂ) (m : �
   have htail : a ^ β / β ≤ 2 * a := by
     have hp : a ^ β ≤ a := by simpa using rpow_le_rpow_of_exponent_le ha hβ₁
     rw [div_le_iff₀ hβ]
-    nlinarith [mul_nonneg (show 0 ≤ a by linarith) (sub_nonneg.mpr hβ₀)]
+    nlinarith [mul_nonneg (zero_le_one.trans ha) (sub_nonneg.mpr hβ₀)]
   have hterm : ‖((e * (a ^ β / β) : ℝ) : ℂ)‖ ≤ 2 * |e| * a := by
     rw [norm_real, Real.norm_eq_abs, abs_mul,
       abs_of_nonneg (div_nonneg (rpow_nonneg (zero_le_one.trans ha) _) hβ.le)]
@@ -98,6 +104,6 @@ theorem norm_add_exceptionalTerm_le_of_subtractedPerron (S : Finset ℂ) (m : �
   calc
     _ ≤ (‖R‖ + ‖Z‖) + ‖((e * (a ^ β / β) : ℝ) : ℂ)‖ :=
       (norm_add_le _ _).trans (add_le_add_left (norm_sub_le _ _) _)
-    _ ≤ _ := by linarith [norm_sum_subtractedPerron_le S m ha haX hσ hS]
+    _ ≤ _ := by linarith [S.norm_sum_subtractedPerron_le m ha haX hσ hS]
 
-end TauCeti
+end Finset
