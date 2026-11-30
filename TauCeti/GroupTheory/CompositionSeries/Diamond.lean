@@ -13,7 +13,7 @@ public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 If a subgroup `A` and a normal subgroup `B` with simple quotient generate the group, then
 `A ⊓ B` gives a composition step to `A`, with factor identified with `G ⧸ B` by
-`Subgroup.quotientSubgroupOfEquivOfSupEqTop`. Distinct maximal proper normal subgroups therefore
+`Subgroup.quotientSubgroupOfMulEquivOfSupEqTop`. Distinct maximal proper normal subgroups therefore
 meet in a normal subgroup giving a composition step to each.
 
 The intersection step is used in the proof of Glauberman independence of the series.
@@ -44,7 +44,7 @@ theorem isCompositionStep_inf_of_sup_eq_top (A B : Subgroup G) [B.Normal]
     [IsSimpleGroup (G ⧸ B)] (h : A ⊔ B = ⊤) : (A ⊓ B).IsCompositionStep A := by
   have he : (A ⊓ B).subgroupOf A = B.subgroupOf A := Subgroup.inf_subgroupOf_left B A
   let hN : ((A ⊓ B).subgroupOf A).Normal := he ▸ inferInstance
-  let e := (quotientMulEquivOfEq he).trans (quotientSubgroupOfEquivOfSupEqTop A B h)
+  let e := (quotientMulEquivOfEq he).trans (quotientSubgroupOfMulEquivOfSupEqTop A B h)
   have hsimple : IsSimpleGroup (A ⧸ (A ⊓ B).subgroupOf A) := e.isSimpleGroup
   exact (isCompositionStep_iff_isCoatom inf_le_left hN).2
     (TauCeti.NormalSubgroup.isCoatom_iff_isSimpleGroup.2 hsimple)
