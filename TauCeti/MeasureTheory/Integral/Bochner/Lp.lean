@@ -33,10 +33,11 @@ Such representatives always exist. An integrable curve `F` in `Lp E p P` has a j
 measurable representative `X`, with `F t = X t` almost everywhere for almost every `t`, whose
 sample functions are integrable and integrate to the Bochner integral of `F` at almost every sample
 point. This holds for arbitrary measures when `p < ∞`, and for an arbitrary parameter measure and
-a σ-finite sample measure when `p = ∞`. The representative is the pointwise limit of the joint
+an s-finite sample measure when `p = ∞`. The representative is the pointwise limit of the joint
 functions `(t, ω) ↦ G k t ω` of simple approximants `G k` of `F` converging at a summable rate in
-`L¹`, as in the proof of the Riesz–Fischer theorem. Both measures can then be restricted to
-σ-finite pieces carrying `F` and its representative.
+`L¹`, as in the proof of the Riesz–Fischer theorem. The parameter measure can then be restricted to
+a σ-finite piece carrying `F`, and the sample measure to an s-finite piece carrying the
+representative.
 
 ## Main results
 
@@ -153,6 +154,13 @@ private theorem Integrable.exists_stronglyMeasurable_ae_eq_Lp [CompleteSpace E]
     simp only [hzero]
     exact tendsto_const_nhds.limUnder_eq
 
+/-- A property holding almost everywhere for every finite summand `sfiniteSeq P n` of an s-finite
+measure `P` holds `P`-almost everywhere. -/
+private theorem ae_of_forall_ae_sfiniteSeq [SFinite P] {q : Ω → Prop}
+    (h : ∀ n, ∀ᵐ ω ∂sfiniteSeq P n, q ω) : ∀ᵐ ω ∂P, q ω := by
+  rw [← sum_sfiniteSeq P]
+  exact Measure.ae_sum_iff.2 h
+
 section SFinite
 
 variable [SFinite μ] [NormedSpace ℝ E] [CompleteSpace E]
@@ -194,11 +202,8 @@ theorem Integrable.coeFn_integral_Lp [SFinite P] (hF : Integrable F μ)
     (heq : ∀ᵐ t ∂μ, ⇑(F t) =ᵐ[P] X t) :
     ⇑(∫ t, F t ∂μ) =ᵐ[P] fun ω ↦ ∫ t, X t ω ∂μ := by
   -- On each finite summand `sfiniteSeq P n` of `P`, map the curve into its `Lp` space.
-  have hP : ae P = ⨆ n, ae (sfiniteSeq P n) := by
-    rw [← Measure.ae_sum_eq, sum_sfiniteSeq]
-  rw [EventuallyEq, hP, eventually_iSup]
-  intro n
-  have hle : sfiniteSeq P n ≤ (1 : ℝ≥0∞) • P := (one_smul ℝ≥0∞ P).symm ▸ sfiniteSeq_le P n
+  refine ae_of_forall_ae_sfiniteSeq fun n ↦ ?_
+  have hle : sfiniteSeq P n ≤ (1 : ℝ≥0∞) • P := (sfiniteSeq_le P n).trans_eq (one_smul _ _).symm
   set R := Lp.LpToLpOfMeasureLeSMul (E := E) (p := p) ENNReal.one_ne_top hle
   have h := (R.integrable_comp hF).coeFn_integral_Lp_of_isFiniteMeasure
     (hX.mono_measure (Measure.prod_mono le_rfl (sfiniteSeq_le P n))) <| by
@@ -215,11 +220,8 @@ theorem Integrable.ae_integrable_of_ae_eq_Lp [SFinite P] (hF : Integrable F μ)
     (heq : ∀ᵐ t ∂μ, ⇑(F t) =ᵐ[P] X t) :
     ∀ᵐ ω ∂P, Integrable (fun t ↦ X t ω) μ := by
   -- On each finite summand `sfiniteSeq P n` of `P`, map the curve into its `Lp` space.
-  have hP : ae P = ⨆ n, ae (sfiniteSeq P n) := by
-    rw [← Measure.ae_sum_eq, sum_sfiniteSeq]
-  rw [hP, eventually_iSup]
-  intro n
-  have hle : sfiniteSeq P n ≤ (1 : ℝ≥0∞) • P := (one_smul ℝ≥0∞ P).symm ▸ sfiniteSeq_le P n
+  refine ae_of_forall_ae_sfiniteSeq fun n ↦ ?_
+  have hle : sfiniteSeq P n ≤ (1 : ℝ≥0∞) • P := (sfiniteSeq_le P n).trans_eq (one_smul _ _).symm
   set R := Lp.LpToLpOfMeasureLeSMul (E := E) (p := p) ENNReal.one_ne_top hle
   refine Integrable.prod_left_ae (f := Function.uncurry X) ?_
   refine (R.integrable_comp hF).integrable_uncurry_of_ae_eq_Lp
@@ -230,11 +232,11 @@ theorem Integrable.ae_integrable_of_ae_eq_Lp [SFinite P] (hF : Integrable F μ)
 end SFinite
 
 /-- The samplewise integrals of a representative vanishing outside `S × Ω` represent the integral
-on a set `T` of samples, when `F` vanishes almost everywhere outside `S` and `μ.restrict S`,
-`P.restrict T` are σ-finite. -/
+on a set `T` of samples, when `F` vanishes almost everywhere outside `S`, `μ.restrict S` is
+σ-finite and `P.restrict T` is s-finite. -/
 private theorem Integrable.ae_restrict_integral_Lp_eq [NormedSpace ℝ E] [CompleteSpace E]
     (hF : Integrable F μ) {S : Set α} {T : Set Ω} [SigmaFinite (μ.restrict S)]
-    [SigmaFinite (P.restrict T)] (hFS : ∀ᵐ t ∂μ, t ∉ S → F t = 0) {X : α × Ω → E}
+    [SFinite (P.restrict T)] (hFS : ∀ᵐ t ∂μ, t ∉ S → F t = 0) {X : α × Ω → E}
     (hX : StronglyMeasurable X) (hXS : ∀ t ω, t ∉ S → X (t, ω) = 0)
     (heq : ∀ᵐ t ∂μ, ⇑(F t) =ᵐ[P] fun ω ↦ X (t, ω)) :
     ∀ᵐ ω ∂P.restrict T,
@@ -285,17 +287,18 @@ private theorem Integrable.ae_restrict_compl_integral_Lp_eq [NormedSpace ℝ E] 
 representative `X`: `F t = X t` almost everywhere for almost every `t`. At almost every
 sample point `ω` the function `t ↦ X t ω` is integrable and its integral is the value at `ω` of
 the Bochner integral of `F`. The parameter measure `μ` is arbitrary; the sample measure `P` is
-arbitrary when `p < ∞` and σ-finite when `p = ∞`. -/
+arbitrary when `p < ∞` and s-finite when `p = ∞`. -/
 theorem Integrable.exists_integral_Lp_representative [NormedSpace ℝ E] [CompleteSpace E]
-    (hF : Integrable F μ) (hpP : p ≠ ∞ ∨ SigmaFinite P) :
+    (hF : Integrable F μ) (hpP : p ≠ ∞ ∨ SFinite P) :
     ∃ X : α → Ω → E, StronglyMeasurable (Function.uncurry X) ∧ (∀ᵐ t ∂μ, ⇑(F t) =ᵐ[P] X t) ∧
       ∀ᵐ ω ∂P, Integrable (fun t ↦ X t ω) μ ∧ (∫ t, F t ∂μ) ω = ∫ t, X t ω ∂μ := by
   obtain ⟨X₀, hX₀, heq₀, hsupp⟩ := hF.exists_stronglyMeasurable_ae_eq_Lp
-  -- A set of samples `T` with `P.restrict T` σ-finite, outside of which `X₀` vanishes.
-  obtain ⟨T, hT, hTσ, hX₀T⟩ : ∃ T, MeasurableSet T ∧ SigmaFinite (P.restrict T) ∧
+  -- A set of samples `T` with `P.restrict T` s-finite, outside of which `X₀` vanishes.
+  obtain ⟨T, hT, hTσ, hX₀T⟩ : ∃ T, MeasurableSet T ∧ SFinite (P.restrict T) ∧
       ∀ z : α × Ω, z.2 ∉ T → X₀ z = 0 := by
     rcases hpP with hp | hP
-    · exact hsupp hp
+    · obtain ⟨T, hT, hTσ, hX₀T⟩ := hsupp hp
+      exact ⟨T, hT, inferInstance, hX₀T⟩
     · exact ⟨Set.univ, .univ, inferInstance, fun z hz ↦ absurd (Set.mem_univ _) hz⟩
   -- A set of parameters `S` with `μ.restrict S` σ-finite, outside of which `F` vanishes a.e.
   have hFfin := hF.aefinStronglyMeasurable
