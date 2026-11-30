@@ -265,8 +265,8 @@ private theorem isFixedPt_mfderiv_timeDependentHamiltonianFlow_mul_norm_sq_iff (
 
 /-- **The origin is nondegenerate off the resonances.** If `a (t - s)` is not a multiple of `π`,
 the origin is a nondegenerate fixed point of the evolution of `a ‖z‖²` from time `s` to time `t`:
-the evolution is multiplication by `e^{-2 i a (t - s)} ≠ 1`, which fixes no nonzero vector. On the
-zero space this holds for every `a`. -/
+the evolution is multiplication by `e^{-2 i a (t - s)} ≠ 1`, which fixes no nonzero vector. No
+`Nontrivial` assumption is needed, so this also applies on the zero space. -/
 theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (a : ℝ) {K : ℝ≥0}
     (hX : LipschitzWith K
       ((imInnerSymplecticForm G).timeDependentHamiltonianSuspension fun _ y ↦ a * ‖y‖ ^ 2))
