@@ -381,10 +381,7 @@ theorem dirac_zero_freeConv (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : 
 /-- The free convolution of two point masses is the point mass at the sum. -/
 @[simp]
 theorem dirac_freeConv_dirac (x y : ℝ) : (dirac x).freeConv (dirac y) = dirac (x + y) := by
-  have hx : IsCompact (dirac x).support := by
-    rw [support_dirac, closure_singleton]
-    exact isCompact_singleton
-  rw [freeConv_dirac _ hx y, map_dirac' (measurable_add_const y)]
+  rw [freeConv_dirac _ (isCompact_support_dirac x) y, map_dirac' (measurable_add_const y)]
 
 /-- **Affine equivariance of free additive convolution** (valid for all real slopes `b`, including
 `b = 0` and `b < 0`). -/
