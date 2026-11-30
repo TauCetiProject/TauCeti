@@ -36,7 +36,6 @@ public section
 noncomputable section
 
 open MeasureTheory Set SimpleGraph TauCeti.MeasureTheory
-open scoped ENNReal
 
 namespace TauCeti
 
@@ -46,13 +45,11 @@ def lozengeConfigHomeomorph : (TriEdge → Bool) ≃ₜ (hexGraph.edgeSet → Bo
   toEquiv := lozengeConfigEquiv.toEquiv
   continuous_toFun := by
     refine continuous_pi fun s => ?_
-    change Continuous fun ω : TriEdge → Bool => lozengeConfigEquiv ω s
-    simp_rw [lozengeConfigEquiv_apply']
+    simp_rw [Equiv.toFun_as_coe, MeasurableEquiv.coe_toEquiv, lozengeConfigEquiv_apply']
     exact continuous_apply _
   continuous_invFun := by
     refine continuous_pi fun e => ?_
-    change Continuous fun ω : hexGraph.edgeSet → Bool => lozengeConfigEquiv.symm ω e
-    simp_rw [lozengeConfigEquiv_symm_apply]
+    simp_rw [Equiv.invFun_as_coe, MeasurableEquiv.coe_toEquiv_symm, lozengeConfigEquiv_symm_apply]
     exact continuous_apply _
 
 @[simp] theorem coe_lozengeConfigHomeomorph :
@@ -74,12 +71,10 @@ private theorem setOf_eq_image_map_symm (P : Measure (TriEdge → Bool) → Prop
   constructor
   · intro hμ
     refine ⟨μ.map lozengeConfigEquiv, ?_, ?_⟩
-    · rwa [ProbabilityMeasure.toMeasure_map, Measure.map_map lozengeConfigEquiv.symm.measurable
-        lozengeConfigEquiv.measurable, MeasurableEquiv.symm_comp_self, Measure.map_id]
+    · rwa [ProbabilityMeasure.toMeasure_map, lozengeConfigEquiv.map_symm_map]
     · apply ProbabilityMeasure.toMeasure_injective
       rw [ProbabilityMeasure.toMeasure_map, ProbabilityMeasure.toMeasure_map,
-        Measure.map_map lozengeConfigEquiv.symm.measurable lozengeConfigEquiv.measurable,
-        MeasurableEquiv.symm_comp_self, Measure.map_id]
+        lozengeConfigEquiv.map_symm_map]
   · rintro ⟨ν, hν, rfl⟩
     rwa [ProbabilityMeasure.toMeasure_map]
 
@@ -93,8 +88,7 @@ theorem setOf_isLozengeGibbs_eq_image :
   congr 1
   ext ν
   rw [mem_ofPred_eq, mem_ofPred_eq, isLozengeGibbs_iff_isDimerGibbs,
-    Measure.map_map lozengeConfigEquiv.measurable lozengeConfigEquiv.symm.measurable,
-    MeasurableEquiv.self_comp_symm, Measure.map_id]
+    lozengeConfigEquiv.map_map_symm]
 
 /-- **Lozenge Gibbs measures form a weakly compact set.** -/
 theorem isCompact_setOf_isLozengeGibbs :
@@ -118,18 +112,13 @@ theorem setOf_mem_lozengeGibbsInvariant_eq_image :
   rw [setOf_eq_image_map_symm]
   congr 1
   ext ν
-  change (ν : Measure (hexGraph.edgeSet → Bool)).map lozengeConfigEquiv.symm ∈
-      lozengeGibbsInvariant ↔ (ν : Measure (hexGraph.edgeSet → Bool)) ∈
-      hexGraph.dimerGibbsInvariant (Multiplicative (ℤ × ℤ)) 1
-  have hmap : ((ν : Measure (hexGraph.edgeSet → Bool)).map lozengeConfigEquiv.symm).map
-      lozengeConfigEquiv = ν := by
-    rw [Measure.map_map lozengeConfigEquiv.measurable lozengeConfigEquiv.symm.measurable,
-      MeasurableEquiv.self_comp_symm, Measure.map_id]
-  rw [mem_lozengeGibbsInvariant_iff, isLozengeGibbs_iff_isDimerGibbs, hmap,
+  simp only [mem_ofPred_eq]
+  rw [mem_lozengeGibbsInvariant_iff, isLozengeGibbs_iff_isDimerGibbs,
+    lozengeConfigEquiv.map_map_symm,
     mem_dimerGibbsInvariant_iff, mem_invariantMeasuresOfMeasureUnivEq_iff,
     vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative,
     ← lozengeConfigEquiv.measurableEmbedding.smulInvariantMeasure_map_iff
-      fun g ω => lozengeConfigEquiv_vadd g.toAdd ω, hmap]
+      fun g ω => lozengeConfigEquiv_vadd g.toAdd ω, lozengeConfigEquiv.map_map_symm]
   simp only [measure_univ, and_true]
   exact and_comm
 
@@ -143,13 +132,5 @@ theorem isCompact_setOf_mem_lozengeGibbsInvariant :
   exact (isCompact_setOf_mem_dimerGibbsInvariant hexGraphConfigMulAction_smul
     fun _ => one_pos).image
     (ProbabilityMeasure.continuous_map lozengeConfigHomeomorph.symm.continuous)
-
-/-- The invariant lozenge Gibbs measures form a convex set. -/
-theorem convex_lozengeGibbsInvariant : Convex ℝ≥0∞ lozengeGibbsInvariant := by
-  intro μ hμ ν hν a b ha hb hab
-  rw [mem_lozengeGibbsInvariant_iff] at hμ hν ⊢
-  have := hμ.2
-  have := hν.2
-  exact ⟨convex_setOf_isLozengeGibbs hμ.1 hν.1 ha hb hab, inferInstance⟩
 
 end TauCeti

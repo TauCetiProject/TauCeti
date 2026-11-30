@@ -34,8 +34,9 @@ equal mass. It is `IsDimerGibbs hexGraph 1` read along `lozengeConfigEquiv`
 (`TauCeti.isLozengeGibbs_iff_isDimerGibbs`), and the lozenge Gibbs measures form a convex set
 (`TauCeti.convex_setOf_isLozengeGibbs`).
 
-The translation-invariant lozenge Gibbs measures `TauCeti.lozengeGibbsInvariant` form a face of the
-translation-invariant probability measures (`TauCeti.isExtreme_lozengeGibbsInvariant`), and an
+The translation-invariant lozenge Gibbs measures `TauCeti.lozengeGibbsInvariant` form a convex set
+(`TauCeti.convex_lozengeGibbsInvariant`) and a face of the translation-invariant probability
+measures (`TauCeti.isExtreme_lozengeGibbsInvariant`), and an
 invariant lozenge Gibbs measure is extreme among them if and only if it is ergodic under the
 translations (`TauCeti.mem_extremePoints_lozengeGibbsInvariant_iff_ergodicVAdd`). Both are
 transported from the dimer statements `SimpleGraph.isExtreme_dimerGibbsInvariant` and
@@ -254,6 +255,14 @@ theorem mem_lozengeGibbsInvariant_iff {μ : Measure (TriEdge → Bool)} :
     μ ∈ lozengeGibbsInvariant ↔
       IsLozengeGibbs μ ∧ VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ :=
   Iff.rfl
+
+/-- The invariant lozenge Gibbs measures form a convex set. -/
+theorem convex_lozengeGibbsInvariant : Convex ℝ≥0∞ lozengeGibbsInvariant := by
+  intro μ hμ ν hν a b ha hb hab
+  rw [mem_lozengeGibbsInvariant_iff] at hμ hν ⊢
+  have := hμ.2
+  have := hν.2
+  exact ⟨convex_setOf_isLozengeGibbs hμ.1 hν.1 ha hb hab, inferInstance⟩
 
 /-- **The face property for lozenge tilings.** The invariant lozenge Gibbs measures form a face of
 the translation-invariant probability measures on configurations. -/
