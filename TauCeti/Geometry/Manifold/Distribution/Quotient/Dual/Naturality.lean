@@ -88,6 +88,7 @@ diffeomorphism at `x` with `D x` the preimage of `D' (f x)` under `df_x`. The fu
 `T_x M ⧸ D x` given by the pulled-back covector `p ∘ df_x` takes at `a` the value that the
 functional on `T_(f x) N ⧸ D' (f x)` given by `p` takes at the image of `a` under the isomorphism
 of normal spaces `[v] ↦ [df_x v]`. -/
+@[simp]
 theorem annihilatorSpaceEquivDualQuotient_annihilatorPullback_apply {n : WithTop ℕ∞} {f : M → N}
     {x : M} (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0)
     (hD : (D' (f x)).comap (mfderiv I J f x).toLinearMap = D x)
