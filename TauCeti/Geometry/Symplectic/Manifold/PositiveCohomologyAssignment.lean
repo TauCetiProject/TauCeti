@@ -58,8 +58,8 @@ that is constant near none of the points of a finite `σ⁻¹(Z)`, every local c
 `Z` (`TauCeti.PositiveCohomologyAssignment.charge_eq_zero_iff`). These are the multiplicities that
 the reconstruction attaches to the components of the curve.
 
-Positive cohomology assignments to closed sets can be added. A nonconstant `J`-holomorphic disc
-has nonnegative integer (`TauCeti.PositiveCohomologyAssignment.charge_nonneg`). So the integers
+Positive cohomology assignments to closed sets can be added. A `J`-holomorphic disc has
+nonnegative integer (`TauCeti.PositiveCohomologyAssignment.charge_nonneg`). So the integers
 of assignments `A₁` and `A₂` to closed sets `Z₁` and `Z₂` add up to an assignment to `Z₁ ∪ Z₂`
 (`TauCeti.PositiveCohomologyAssignment.add`), and more generally those of finitely many
 assignments `A i` to closed sets `Zs i` to an assignment to `⋃ i, Zs i`
@@ -113,8 +113,8 @@ built.
   is zero exactly when `σ` misses `Z`.
 * `TauCeti.PositiveCohomologyAssignment.localCharge_pos_of_finite`: a `J`-holomorphic disc meeting
   `Z` in a finite set has positive local charge at each point of `σ⁻¹(Z)`.
-* `TauCeti.PositiveCohomologyAssignment.charge_nonneg`: a nonconstant `J`-holomorphic disc has
-  nonnegative integer.
+* `TauCeti.PositiveCohomologyAssignment.charge_nonneg`: a `J`-holomorphic disc has nonnegative
+  integer.
 * `TauCeti.PositiveCohomologyAssignment.localCharge_add`,
   `TauCeti.PositiveCohomologyAssignment.localCharge_sum`,
   `TauCeti.PositiveCohomologyAssignment.localCharge_smul`: local charges at isolated points add
@@ -486,14 +486,19 @@ theorem localCharge_nonneg_of_finite {σ : C(𝔻, Y)} (s : Finset 𝔻) (hs : �
 
 /-! ### Sums and positive multiples -/
 
-/-- A nonconstant `J`-holomorphic disc has nonnegative integer. -/
+/-- A `J`-holomorphic disc has nonnegative integer. A constant disc meeting `Z` cannot occur,
+since its preimage of `Z` would be the whole noncompact disc. -/
 theorem charge_nonneg (σ : C(𝔻, Y)) (h : IsCompact (σ ⁻¹' Z)) (u : ℂ → Y)
     (hu : ∀ z : 𝔻, u z = σ z)
     (hhol : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
-      (ball 0 1))
-    (hnc : ∃ z w, σ z ≠ σ w) : 0 ≤ A.charge σ h := by
+      (ball 0 1)) : 0 ≤ A.charge σ h := by
   by_cases hZ : ∃ z, σ z ∈ Z
-  · exact (A.charge_pos σ h u hu hhol hnc hZ).le
+  · by_cases hnc : ∃ z w, σ z ≠ σ w
+    · exact (A.charge_pos σ h u hu hhol hnc hZ).le
+    · obtain ⟨z, hz⟩ := hZ
+      refine absurd (h.of_isClosed_subset isClosed_univ fun w _ ↦ ?_) (noncompact_univ 𝔻)
+      by_contra hw
+      exact hnc ⟨z, w, fun e ↦ hw (show σ w ∈ Z from e ▸ hz)⟩
   · exact (A.charge_eq_zero σ h fun z hz ↦ hZ ⟨z, hz⟩).ge
 
 /-- The **positive multiple** `m • A` of a positive cohomology assignment, giving a disc `m` times
@@ -554,8 +559,8 @@ def add {Z₁ Z₂ : Set Y} (A₁ : PositiveCohomologyAssignment J Z₁)
   charge_pos σ _ u hu hhol hnc hZ := by
     obtain ⟨z, hz | hz⟩ := hZ
     · exact add_pos_of_pos_of_nonneg (A₁.charge_pos σ _ u hu hhol hnc ⟨z, hz⟩)
-        (A₂.charge_nonneg σ _ u hu hhol hnc)
-    · exact add_pos_of_nonneg_of_pos (A₁.charge_nonneg σ _ u hu hhol hnc)
+        (A₂.charge_nonneg σ _ u hu hhol)
+    · exact add_pos_of_nonneg_of_pos (A₁.charge_nonneg σ _ u hu hhol)
         (A₂.charge_pos σ _ u hu hhol hnc ⟨z, hz⟩)
 
 /-- The integer of a disc for `A₁.add A₂` is the sum of its integers for `A₁` and for `A₂`. -/
@@ -616,7 +621,7 @@ def sum {ι : Type*} [Fintype ι] {Zs : ι → Set Y} (A : ∀ i, PositiveCohomo
   charge_pos σ _ u hu hhol hnc hZ' := by
     obtain ⟨z, hz⟩ := hZ'
     obtain ⟨i, hi⟩ := mem_iUnion.1 hz
-    exact Finset.sum_pos' (fun j _ ↦ (A j).charge_nonneg σ _ u hu hhol hnc)
+    exact Finset.sum_pos' (fun j _ ↦ (A j).charge_nonneg σ _ u hu hhol)
       ⟨i, Finset.mem_univ i, (A i).charge_pos σ _ u hu hhol hnc ⟨z, hi⟩⟩
 
 /-- The integer of a disc for the sum of the `A i` is the sum of its integers for the `A i`. -/
