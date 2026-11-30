@@ -27,9 +27,9 @@ of `Bᵏ⁺¹ v` is the torus norm of its image `Tᴺ⁽ᵏ⁺¹⁾ d`, which is
 
 ## Main results
 
-* `TauCeti.UnitAddTorus.norm_coe_pi_of_abs_le`: on vectors with coordinates in `[-1/2, 1/2]`,
+* `UnitAddTorus.norm_coe_pi_of_abs_le`: on vectors with coordinates in `[-1/2, 1/2]`,
   the quotient map to the torus preserves the sup norm.
-* `TauCeti.UnitAddTorus.exists_coe_pi_eq`: every point of the torus lifts to such a vector of
+* `UnitAddTorus.exists_coe_pi_eq`: every point of the torus lifts to such a vector of
   the same norm.
 * `TauCeti.eq_zero_of_forall_norm_toralEndomorphism_iterate_le`: the key step, for a power of
   the matrix that doubles norms.
@@ -41,11 +41,9 @@ public section
 
 open Matrix Polynomial
 
-namespace TauCeti
+namespace UnitAddTorus
 
 variable {ι : Type*} [Fintype ι]
-
-namespace UnitAddTorus
 
 /-- On vectors with coordinates in `[-1/2, 1/2]`, the quotient map `ℝ^ι → (ℝ / ℤ)^ι` preserves
 the sup norm. -/
@@ -74,17 +72,9 @@ theorem exists_coe_pi_eq (d : UnitAddTorus ι) :
 
 end UnitAddTorus
 
-/-- The iterates of a toral endomorphism are additive. -/
-theorem toralEndomorphism_iterate_sub (A : Matrix ι ι ℤ) (n : ℕ) (a b : UnitAddTorus ι) :
-    (toralEndomorphism A)^[n] (a - b) =
-      (toralEndomorphism A)^[n] a - (toralEndomorphism A)^[n] b := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [Function.iterate_succ_apply', ih, map_sub, Function.iterate_succ_apply',
-      Function.iterate_succ_apply']
+namespace TauCeti
 
-variable [DecidableEq ι]
-
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The toral endomorphism of `A` intertwines the real matrix action with the quotient map, for
 all iterates. -/
@@ -156,7 +146,7 @@ theorem isPositivelyExpansive_toralEndomorphism (A : Matrix ι ι ℤ)
     (δ := 1 / (4 * (K + 1))) ?_ fun n ↦ ?_))
   · rw [show K * (1 / (4 * (K + 1))) = K / (4 * (K + 1)) by ring, div_lt_iff₀ (by positivity)]
     linarith
-  · rw [toralEndomorphism_iterate_sub, ← dist_eq_norm]
+  · rw [iterate_map_sub, ← dist_eq_norm]
     exact hclose n
 
 end TauCeti
