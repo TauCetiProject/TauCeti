@@ -30,6 +30,9 @@ partial diffeomorphism onto an open subset of the normed space, such as a straig
 * `PartialDiffeomorph.exists_contMDiff_mfderiv_apply_eq`: a compactly supported vector field on
   the target of a partial diffeomorphism into a normed space is the image of a vector field on the
   manifold, of the same regularity, vanishing off the preimage of its support.
+* `PartialDiffeomorph.exists_linearMap_contMDiff_mfderiv_apply_eq`: the same for a family of
+  vector fields depending linearly on a parameter, with a family on the manifold that is linear in
+  the parameter.
 * `PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`: the inverse of a partial
   diffeomorphism carrying `X` to `Y` carries `Y` to `X` on its target.
 -/
@@ -101,6 +104,63 @@ theorem exists_contMDiff_mfderiv_apply_eq {m : ℕ∞ω} (Φ : PartialDiffeomorp
   · simp only [W, hx, ↓reduceIte]
     rw [VectorField.mpullback_apply]
     exact (Φ.isInvertible_mfderiv hn hx).self_apply_inverse _
+
+/-- **Transplanting a linear family of vector fields.** Let `Φ` be a `C^n` partial diffeomorphism
+from `M` onto an open subset of a normed space `V`, and let `Z : V → (P →L[ℝ] V)` be a `C^m` family
+of linear maps with compact support in the target of `Φ`, where `m + 1 ≤ n`, so that each
+`y ↦ Z y w` is a vector field on `V`. Then there is a family `W` of vector fields on `M`, linear in
+the parameter `w`, such that each `W w` is `C^m`, vanishes outside the compact set
+`Φ⁻¹ (tsupport Z)`, and is carried by `Φ` to `y ↦ Z y w`: `dΦ_x (W w x) = Z (Φ x) w` for
+`x ∈ Φ.source`. -/
+theorem exists_linearMap_contMDiff_mfderiv_apply_eq {m : ℕ∞ω}
+    (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V n) (hmn : m + 1 ≤ n) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {Z : V → P →L[ℝ] V} (hZ : ContDiff ℝ m Z)
+    (hc : HasCompactSupport Z) (hsupp : tsupport Z ⊆ Φ.target) :
+    ∃ W : P →ₗ[ℝ] ((x : M) → TangentSpace I x),
+      (∀ w, CMDiff m (fun x ↦ (⟨x, W w x⟩ : TangentBundle I M))) ∧
+        (∀ w, ∀ x ∉ Φ.symm '' tsupport Z, W w x = 0) ∧
+        ∀ w, ∀ x ∈ Φ.source, mfderiv I 𝓘(ℝ, V) Φ x (W w x) = Z (Φ x) w := by
+  classical
+  have hn : n ≠ 0 := ne_bot_of_le_ne_bot (by simp) hmn
+  -- On the source, `W w` is the pullback of `y ↦ Z y w` by the differentials of `Φ`, which is
+  -- linear in `w`; it is extended by zero.
+  let W : P →ₗ[ℝ] ((x : M) → TangentSpace I x) :=
+    { toFun := fun w x ↦
+        if x ∈ Φ.source then (mfderiv I 𝓘(ℝ, V) Φ x).inverse (Z (Φ x) w) else 0
+      map_add' := fun w w' ↦ funext fun x ↦ by
+        by_cases hx : x ∈ Φ.source
+        · simp only [hx, ↓reduceIte, map_add, Pi.add_apply]
+          exact map_add _ _ _
+        · simp [hx]
+      map_smul' := fun c w ↦ funext fun x ↦ by
+        by_cases hx : x ∈ Φ.source
+        · simp only [hx, ↓reduceIte, map_smul, Pi.smul_apply]
+          exact map_smul _ _ _
+        · simp [hx] }
+  have hWs {w : P} {x : M} (hx : x ∈ Φ.source) :
+      mfderiv I 𝓘(ℝ, V) Φ x (W w x) = Z (Φ x) w := by
+    simp only [W, LinearMap.coe_mk, AddHom.coe_mk, hx, ↓reduceIte]
+    exact (Φ.isInvertible_mfderiv hn hx).self_apply_inverse _
+  have hW0 (w : P) {x : M} (hx : x ∉ Φ.source) : W w x = 0 := by
+    simp [W, hx]
+  refine ⟨W, fun w ↦ ?_, fun w x hx ↦ ?_, fun w x hx ↦ hWs hx⟩
+  · -- Each `W w` is the field transplanted from `y ↦ Z y w`, which is determined by its image
+    -- under the injective differentials of `Φ` on the source and vanishes off the source.
+    have htsupp : tsupport (fun y ↦ Z y w) ⊆ tsupport Z :=
+      closure_mono fun y hy h ↦ hy (by simp [h])
+    obtain ⟨W', hW', hW'K, hW'Φ⟩ := Φ.exists_contMDiff_mfderiv_apply_eq hmn
+      (hZ.clm_apply contDiff_const) (hc.mono' ((subset_tsupport _).trans htsupp))
+      (htsupp.trans hsupp)
+    convert hW' using 3 with x
+    by_cases hx : x ∈ Φ.source
+    · exact (Φ.isInvertible_mfderiv hn hx).injective ((hWs hx).trans (hW'Φ x hx).symm)
+    · rw [hW0 w hx, hW'K x fun ⟨y, hy, hyx⟩ ↦ hx (hyx ▸ Φ.map_target (hsupp (htsupp hy)))]
+  · by_cases hxs : x ∈ Φ.source
+    · have hZx : Z (Φ x) = 0 :=
+        image_eq_zero_of_notMem_tsupport fun h ↦ hx ⟨Φ x, h, Φ.left_inv hxs⟩
+      simp only [W, LinearMap.coe_mk, AddHom.coe_mk, hxs, ↓reduceIte, hZx]
+      exact map_zero _
+    · exact hW0 w hxs
 
 end Transplant
 

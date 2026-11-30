@@ -9,6 +9,11 @@ public import TauCeti.Analysis.ODE.Straightening
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorField.LieBracket
+public import TauCeti.Geometry.Manifold.Flow.Basic
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
+import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -32,8 +37,13 @@ become constant.
 
 For a boundaryless model the chart, followed by the model and a translation, is a partial
 diffeomorphism onto an open subset of the model space sending `x` to `0`
-(`TauCeti.exists_partialDiffeomorph_mfderiv_eq_const`); in it the trajectory of `v` through `x` is
-the line `t ↦ t • u` for as long as it stays in the chart.
+(`TauCeti.exists_partialDiffeomorph_mfderiv_eq_const`); in it the trajectories of `v` are the lines
+`t ↦ z + t • u` for as long as they stay in the chart
+(`PartialDiffeomorph.flowOf_symm_eq_symm_add_smul`). Such a chart centred at a point `p` with
+`v p ≠ 0` carries an initial piece of the trajectory of `p` onto an axis segment `[0, σ] • u`, with
+`σ` below any given `T₀ > 0` (`TauCeti.exists_partialDiffeomorph_flowOf_eq_symm_smul`). For a
+trajectory that does not return to `p` in `(0, T₀)`, as on a closed orbit of least period `T₀`,
+this is the flow box in which closed orbits are perturbed.
 
 The same holds for finitely many `C^m` vector fields `V i` whose values at `x` are linearly
 independent and whose pairwise Lie brackets vanish near `x`: one chart carries every `V i` to a
@@ -58,6 +68,10 @@ interior chart of the model, it is a chart of the manifold
 * `TauCeti.exists_chart_mfderiv_eq_const_of_eventually_mlieBracket_eq_zero`: finitely many
   pointwise independent `C^m` vector fields with vanishing brackets are simultaneously constant in a
   suitable chart of the `C^m` maximal atlas.
+* `PartialDiffeomorph.flowOf_symm_eq_symm_add_smul`: in a straightening chart the trajectories are
+  straight lines.
+* `TauCeti.exists_partialDiffeomorph_flowOf_eq_symm_smul`: a centred straightening chart in which
+  an initial piece of the trajectory of a non-rest point runs along an axis segment.
 
 ## References
 
@@ -70,7 +84,7 @@ public section
 
 noncomputable section
 
-open Set Filter Topology VectorField
+open Metric Set Filter Topology VectorField
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -213,5 +227,66 @@ theorem exists_partialDiffeomorph_mfderiv_eq_const [I.Boundaryless] {m : ℕ∞}
     ((hasFDerivAt_id _).sub_const _).hasMFDerivAt
   rw [hcomp, (hsub.comp y hd.hasMFDerivAt).mfderiv]
   exact heu y hy
+
+/-! ### Trajectories in a straightening chart -/
+
+/-- **Trajectories in a straightening chart.** Let a partial diffeomorphism `φ` onto an open subset
+of the model space carry a `C¹` vector field `v` to the constant field `u`. If the segment from `z`
+to `z + t • u`, with `t ≥ 0`, lies in the target of `φ`, then the trajectory of `φ⁻¹ z` is defined
+up to time `t` and its time-`t` point is `φ⁻¹ (z + t • u)`. -/
+theorem _root_.PartialDiffeomorph.flowOf_symm_eq_symm_add_smul [T2Space M] [IsManifold I 1 M]
+    [BoundarylessManifold I M] {n : ℕ∞ω} (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n) (hn : n ≠ 0)
+    {v : (x : M) → TangentSpace I x} (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    {u : E} (hφv : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) {t : ℝ} (ht : 0 ≤ t)
+    {z : E} (hz : ∀ s ∈ Icc 0 t, z + s • u ∈ φ.target) :
+    (t, φ.symm z) ∈ flowDomain v ∧ flowOf v t (φ.symm z) = φ.symm (z + t • u) := by
+  have hz0 : z ∈ φ.target := by simpa using hz 0 ⟨le_rfl, ht⟩
+  have h := φ.flowOf_eq_symm_flowOf hn hv (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const)
+    hφv (φ.map_target hz0) ((isCompleteVectorField_const u).mem_flowDomain t _) fun s hs ↦ by
+      rw [φ.right_inv hz0, flowOf_const]
+      rw [uIcc_of_le ht] at hs
+      exact hz s hs
+  rwa [φ.right_inv hz0, flowOf_const] at h
+
+/-- **A centred straightening chart at a non-rest point.** Let `v` be a smooth field with
+`v p ≠ 0`, let `T₀ > 0`, and let `N` be a neighbourhood of `p`. There are a smooth partial
+diffeomorphism `φ` with `φ p = 0` carrying `v` to a constant field `u`, a functional `ℓ` with
+`ℓ u = 1`, a ball `ball 0 r` in the target of `φ` which `φ⁻¹` maps into the interior of `N`, and a
+time `0 < σ < T₀` such that the axis segment `[0, σ] • u` lies in the ball and `φ⁻¹` carries it
+onto the trajectory of `p` up to time `σ`, the time-`σ` map of `v` having derivative
+`dφ⁻¹ ∘ dφ_p` at `p`. For a trajectory that does not return to `p` in `(0, T₀)`, as on a closed
+orbit of least period `T₀`, `TauCeti.apply_ne_zero_of_forall_flowOf_ne` gives `v p ≠ 0`. -/
+theorem exists_partialDiffeomorph_flowOf_eq_symm_smul [T2Space M] [I.Boundaryless]
+    [IsManifold I ∞ M] {v : (x : M) → TangentSpace I x} {p : M} {T₀ : ℝ}
+    (hv : ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    (hvp : v p ≠ 0) (hT₀ : 0 < T₀) {N : Set M} (hN : N ∈ 𝓝 p) :
+    ∃ (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞) (u : E) (ℓ : StrongDual ℝ E) (r σ : ℝ),
+      p ∈ φ.source ∧ φ p = 0 ∧ ℓ u = 1 ∧ (∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) ∧
+      ball (0 : E) r ⊆ φ.target ∩ φ.symm ⁻¹' interior N ∧ 0 < σ ∧ σ < T₀ ∧
+      (∀ τ ∈ Icc 0 σ, τ • u ∈ ball (0 : E) r) ∧
+      (∀ t ∈ Icc 0 σ, (t, p) ∈ flowDomain v ∧ flowOf v t p = φ.symm (t • u)) ∧
+      ∀ ξ : TangentSpace I p, @Eq E (mfderiv I I (flowOf v σ) p ξ)
+        (mfderiv 𝓘(ℝ, E) I φ.symm (σ • u) (mfderiv I 𝓘(ℝ, E) φ p ξ)) := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have hv1 : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) := hv.of_le (by simp)
+  -- A partial diffeomorphism `φ` centred at `p` carries `v` to a constant field `u`.
+  obtain ⟨φ, u, hpφ, hφp, hu, hφv⟩ := exists_partialDiffeomorph_mfderiv_eq_const (m := ⊤)
+    (n := ∞) le_top (by simp) hv.contMDiffOn univ_mem hvp
+  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu
+  -- A ball around `0 = φ p` in the target of `φ`, which `φ⁻¹` maps into the interior of `N`.
+  have hO : φ.target ∩ φ.symm ⁻¹' interior N ∈ 𝓝 (0 : E) := by
+    refine (φ.symm.contMDiffOn.continuousOn.isOpen_inter_preimage φ.symm.open_source
+      isOpen_interior).mem_nhds ⟨hφp ▸ φ.map_source hpφ, ?_⟩
+    rw [mem_preimage, ← hφp, PartialDiffeomorph.symm_toPartialEquiv, φ.left_inv hpφ]
+    exact mem_interior_iff_mem_nhds.2 hN
+  obtain ⟨r, hr, hrO⟩ := Metric.mem_nhds_iff.1 hO
+  obtain ⟨σ, hσ, hσT, hball⟩ := exists_forall_smul_mem_ball u hr hT₀
+  -- In `φ`, the flow of `v` is translation along `u`.
+  obtain ⟨hv_axis, hv_deriv⟩ := φ.flowOf_eq_symm_smul_of_axis (by simp) hpφ hφp hv1
+    (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) hφv hσ.le
+    (fun t ht ↦ (hrO (hball t ht)).1) (fun t _ ↦ ⟨(isCompleteVectorField_const u).mem_flowDomain
+      t 0, by rw [flowOf_const, zero_add]⟩) (L := ContinuousLinearMap.id ℝ E)
+    (by rw [funext (flowOf_const u σ)]; exact (hasFDerivAt_id (0 : E)).add_const (σ • u))
+  exact ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, hv_deriv⟩
 
 end TauCeti
