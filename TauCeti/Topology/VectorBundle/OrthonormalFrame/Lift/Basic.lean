@@ -571,6 +571,7 @@ theorem Equiv.lift_pullback_toHomeomorph {s t : OrthonormalFrameLift F E n G ρ}
     -- The pulled-back lift carriers reduce to pullback fibres only at default transparency.
     erw [toHomeomorph_apply, Equiv.pullback_toEquiv, Pullback.lift_mk, Pullback.lift_mk,
       toHomeomorph_apply]
+    -- Each occurrence of the pulled-back fibre at `y` is the original fibre at `f y`.
     rfl
 
 end Pullback

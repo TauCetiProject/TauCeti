@@ -45,6 +45,8 @@ theorem pullback_toEquiv (ψ : PrincipalBundle.Equiv G P Q) (f : B' → B) (x : 
     (ψ.pullback f).toEquiv x = ψ.toEquiv (f x) :=
   (rfl)
 
+-- After rewriting the fibre equivalences, `rfl` identifies the fibre at `x` of each
+-- pullback with its original fibre at `f x` in the following three laws.
 @[simp]
 theorem pullback_refl (f : B' → B) :
     (refl G P).pullback f = refl G (f *ᵖ P) :=

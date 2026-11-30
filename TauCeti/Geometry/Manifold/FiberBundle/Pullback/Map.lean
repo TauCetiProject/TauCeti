@@ -77,6 +77,7 @@ theorem contMDiff_fiberwiseMap_pullback (f : K) (hf : ContMDiff IB' IB n f)
     refine (contMDiff_pullback_iff f hf).2 ⟨?_, ?_⟩
     · exact (contMDiff_proj n F ((f : B' → B) *ᵖ P) IB' IF).congr fun x ↦ by
         dsimp only [q]
+        -- The computation lemma matches the fibre map after unfolding the pullback alias.
         erw [homeomorph_symm_fiberwiseMap]
     · exact (hφ.comp (contMDiff_pullbackLift (E := P) n IF f hf)).congr fun x ↦
         lift_comp_fiberwiseMap_pullback (F := F) (F' := F') (f : B' → B) φ x

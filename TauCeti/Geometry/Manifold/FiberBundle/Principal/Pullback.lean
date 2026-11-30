@@ -23,7 +23,8 @@ comparisons for identity and composite base maps.
 
 Mathlib's pullback charts use a nonemptiness instance for each fibre of the original bundle.
 These instances are derived locally from the nonempty structure group, so the public construction
-requires no additional fibre nonemptiness assumptions.
+requires no additional fibre nonemptiness assumptions. The witnesses name the structure group
+explicitly because the goal `Nonempty (P b)` leaves it undetermined.
 -/
 
 public section
@@ -166,6 +167,7 @@ theorem lift_comp_pullbackDiffeomorphOfEquivariant (x : ManifoldTotalSpace G ((f
   let (b : B) := nonempty_fiber_of_nonempty G P b
   let (b : B) := nonempty_fiber_of_nonempty G Q b
   rw [pullbackDiffeomorphOfEquivariant_eq]
+  -- The generic coercion equation matches the pulled-back fibre maps at default transparency.
   erw [coe_diffeomorphOfEquivariant, coe_diffeomorphOfEquivariant]
   exact lift_comp_fiberwiseMap_pullback (F := G) (F' := G) (f : B' → B) (fun b ↦ e b) x
 
@@ -193,6 +195,7 @@ theorem pullbackDiffeomorphOfEquivariant_refl :
       contMDiff_fiberwiseMap_refl =
         Diffeomorph.refl (IB'.prod IG) (ManifoldTotalSpace G ((f : B' → B) *ᵖ P)) n := by
   let (b : B) := nonempty_fiber_of_nonempty G P b
+  -- Matching the identity equivariance proof requires unfolding the identity equivalence.
   erw [pullbackDiffeomorphOfEquivariant_eq]
   exact diffeomorphOfEquivariant_refl
 
@@ -234,8 +237,6 @@ theorem pullbackDiffeomorphOfEquivariant_unique
         (homeomorph G P (Pullback.lift f
           ((homeomorph G ((f : B' → B) *ᵖ P)).symm x)))) :
     d = ⇑(pullbackDiffeomorphOfEquivariant e he f hf) := by
-  let (b : B) := nonempty_fiber_of_nonempty G P b
-  let (b : B) := nonempty_fiber_of_nonempty G Q b
   funext x
   apply (homeomorph G ((f : B' → B) *ᵖ Q)).symm.injective
   apply Pullback.totalSpace_ext
@@ -253,23 +254,16 @@ theorem pullbackDiffeomorphOfEquivariant_id :
         (diffeomorphOfEquivariant G e he hf) := by
   let (b : B) := nonempty_fiber_of_nonempty G P b
   let (b : B) := nonempty_fiber_of_nonempty G Q b
-  apply Diffeomorph.coeFn_injective
-  erw [Diffeomorph.coe_trans
-    (pullbackDiffeomorphOfEquivariant e he ContMDiffMap.id hf)
-    (idDiffeomorph (n := n) (F := G) (E := Q) IB IG),
-    Diffeomorph.coe_trans (idDiffeomorph (n := n) (F := G) (E := P) IB IG)
-      (diffeomorphOfEquivariant G e he hf)]
-  funext x
-  simp only [Function.comp_apply]
+  apply Diffeomorph.ext
+  intro x
   obtain ⟨p, rfl⟩ := (homeomorph G ((ContinuousMap.id B : B → B) *ᵖ P)).surjective x
-  -- The smooth and continuous identities induce the same fibre at each base point.
-  let q : TotalSpace G ((ContinuousMap.id B : B → B) *ᵖ Q) := ⟨p.proj, e p.proj p.snd⟩
-  have hPullback := pullbackDiffeomorphOfEquivariant_apply e he ContMDiffMap.id hf p
-  have hP := idDiffeomorph_homeomorph (n := n) (IB := IB) (IF := IG) p
-  have hQ := idDiffeomorph_homeomorph (n := n) (IB := IB) (IF := IG) q
-  have hOriginal := diffeomorphOfEquivariant_apply e he hf ⟨p.proj, p.snd⟩
-  exact ((congrArg _ hPullback).trans hQ).trans
-    (((congrArg _ hP).trans hOriginal).symm)
+  -- Expose both composites as applications so the comparison equations can match.
+  change idDiffeomorph (n := n) (F := G) (E := Q) IB IG _ =
+    diffeomorphOfEquivariant G e he hf _
+  -- The smooth and continuous identities give definitionally equal pullback fibres.
+  erw [pullbackDiffeomorphOfEquivariant_apply, idDiffeomorph_homeomorph,
+    idDiffeomorph_homeomorph, diffeomorphOfEquivariant_apply]
+  rfl
 
 variable {B'' EB'' HB'' : Type*} [NormedAddCommGroup EB''] [NormedSpace 𝕜 EB'']
   [TopologicalSpace HB''] {IB'' : ModelWithCorners 𝕜 EB'' HB''}
@@ -289,33 +283,18 @@ theorem pullbackDiffeomorphOfEquivariant_comp (g : C^n⟮IB'', B''; IB', B'⟯) 
           (contMDiff_fiberwiseMap_pullback f f.contMDiff hf)) := by
   let (b : B) := nonempty_fiber_of_nonempty G P b
   let (b : B) := nonempty_fiber_of_nonempty G Q b
-  apply Diffeomorph.coeFn_injective
-  erw [Diffeomorph.coe_trans
-    (pullbackDiffeomorphOfEquivariant e he (f.comp g) hf)
-    (compDiffeomorph (n := n) (F := G) (E := Q) IB'' IG
-      ⟨f, f.contMDiff.continuous⟩ ⟨g, g.contMDiff.continuous⟩),
-    Diffeomorph.coe_trans
-      (compDiffeomorph (n := n) (F := G) (E := P) IB'' IG
-        ⟨f, f.contMDiff.continuous⟩ ⟨g, g.contMDiff.continuous⟩)
-      (pullbackDiffeomorphOfEquivariant (P := (f : B' → B) *ᵖ P)
-        (Q := (f : B' → B) *ᵖ Q) (fun b ↦ e (f b)) (fun b a p ↦ he (f b) a p) g
-        (contMDiff_fiberwiseMap_pullback f f.contMDiff hf))]
-  funext x
-  simp only [Function.comp_apply]
-  -- Both composites evaluate to `f (g x)`, so the comparison and pullback use the same fibres.
+  apply Diffeomorph.ext
+  intro x
   let fC : C(B', B) := ⟨f, f.contMDiff.continuous⟩
   let gC : C(B'', B') := ⟨g, g.contMDiff.continuous⟩
   obtain ⟨p, rfl⟩ := (homeomorph G ((fC.comp gC : B'' → B) *ᵖ P)).surjective x
-  let q : TotalSpace G ((fC.comp gC : B'' → B) *ᵖ Q) :=
-    ⟨p.proj, e (f (g p.proj)) p.snd⟩
-  have hPullback := pullbackDiffeomorphOfEquivariant_apply e he (f.comp g) hf p
-  have hP := compDiffeomorph_homeomorph (n := n) (IB'' := IB'') (IF := IG) fC gC p
-  have hQ := compDiffeomorph_homeomorph (n := n) (IB'' := IB'') (IF := IG) fC gC q
-  have hSuccessive := pullbackDiffeomorphOfEquivariant_apply
-    (P := (f : B' → B) *ᵖ P) (Q := (f : B' → B) *ᵖ Q)
-    (fun b ↦ e (f b)) (fun b a p ↦ he (f b) a p) g
-    (contMDiff_fiberwiseMap_pullback f f.contMDiff hf) ⟨p.proj, p.snd⟩
-  exact ((congrArg _ hPullback).trans hQ).trans
-    (((congrArg _ hP).trans hSuccessive).symm)
+  -- Expose both composites as applications so the comparison equations can match.
+  change compDiffeomorph (n := n) (F := G) (E := Q) IB'' IG fC gC _ =
+    pullbackDiffeomorphOfEquivariant (P := (f : B' → B) *ᵖ P)
+      (Q := (f : B' → B) *ᵖ Q) (IG := IG) (fun b ↦ e (f b)) _ g _ _
+  -- Smooth and continuous composition give definitionally equal pullback fibres.
+  erw [pullbackDiffeomorphOfEquivariant_apply, compDiffeomorph_homeomorph,
+    compDiffeomorph_homeomorph, pullbackDiffeomorphOfEquivariant_apply]
+  rfl
 
 end TauCeti.PrincipalBundle
