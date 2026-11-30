@@ -267,9 +267,7 @@ theorem abs_mul_exp_add_mul_le {a b t t₀ δ : ℝ} (hδ : 0 < δ) (ht : |t - t
     |b * exp (a + t * b)| ≤ δ⁻¹ * (exp (a + (t₀ + 2 * δ) * b) + exp (a + (t₀ - 2 * δ) * b)) := by
   -- The bound `|b| ≤ δ⁻¹ exp (δ |b|)` gives `|b e^(a + t b)| ≤ δ⁻¹ e^(a + t₀ b) e^|2 δ b|`, and
   -- `e^|x| ≤ e^x + e^(-x)`.
-  have hv1 : |b| ≤ δ⁻¹ * exp (δ * |b|) := by
-    rw [le_inv_mul_iff₀ hδ]
-    linarith [add_one_le_exp (δ * |b|)]
+  have hv1 : |b| ≤ δ⁻¹ * exp (δ * |b|) := le_inv_mul_exp |b| hδ
   have htv : t * b ≤ t₀ * b + δ * |b| := by
     have : (t - t₀) * b ≤ δ * |b| := by
       calc (t - t₀) * b ≤ |(t - t₀) * b| := le_abs_self _
