@@ -80,8 +80,9 @@ private def toLongitude : C(SolidTorus, Circle × Circle) :=
 onto the core circle. -/
 private def contractHomotopy : boundaryInclusionContinuousMap.Homotopy toCore where
   toFun x := (⟨Complex.ofReal (1 - x.1) * (x.2.1 : ℂ), by
-    simp [-Complex.ofReal_sub, abs_le, unitInterval.nonneg x.1]
-    linarith [unitInterval.le_one x.1]⟩, x.2.2)
+    simp only [mem_closedBall_zero_iff, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
+      Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [unitInterval.nonneg x.1, unitInterval.le_one x.1]⟩, x.2.2)
   continuous_toFun := by fun_prop
   map_zero_left q := Prod.ext (Subtype.ext (by simp)) (boundaryInclusion_snd q).symm
   map_one_left q := Prod.ext (Subtype.ext (by simp [toCore])) rfl
@@ -143,7 +144,7 @@ theorem ker_singularHomologyMap_boundaryInclusion :
 
 section Embedded
 
-variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace M]
+variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace M]
   [ChartedSpace E M] {A S : Set M}
 
 /-- The solid torus as the subset `D² × S¹` of the `3`-manifold `ℂ × S¹`. -/
@@ -208,6 +209,14 @@ theorem boundaryInclusion_frontierHomeomorph_symm_apply (y : S) :
   ext
   rw [← coe_frontierHomeomorph_apply hE φ hSA hS, Homeomorph.apply_symm_apply]
 
+end Embedded
+
+section EmbeddedHomology
+
+variable {E : Type*} {M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace M]
+  [ChartedSpace E M] {A S : Set M} (hE : finrank ℝ E = 3) (φ : A ≃ₜ SolidTorus) (hSA : S ⊆ A)
+  (hS : frontier A = S)
+
 /-- **The meridian of a solid torus in a `3`-manifold generates the kernel on first homology.**
 For a homeomorphism `φ : A ≃ₜ D² × S¹` from a subset `A` of a manifold without boundary charted on
 a three-dimensional real normed space, with frontier `S`, the kernel of the map
@@ -245,7 +254,7 @@ theorem ker_singularHomologyMap_inclusion_frontier :
     rw [LinearMap.map_smul, hmap, singularHomologyMap_boundaryInclusion_torusClass_one_zero,
       map_zero, smul_zero]
 
-end Embedded
+end EmbeddedHomology
 
 end SolidTorus
 

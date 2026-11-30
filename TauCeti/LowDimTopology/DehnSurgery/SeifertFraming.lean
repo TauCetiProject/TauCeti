@@ -232,7 +232,7 @@ private def halveMap (h : IsSolidTorusNeighborhood f Φ) :
     C(SolidTorus, ↥(Φ '' {p | ‖(p.1 : ℂ)‖ < 1})) :=
   ⟨fun p ↦ ⟨Φ (SolidTorus.halve p), _, by
       have := mem_closedBall_zero_iff.1 p.1.property
-      simp
+      rw [mem_ofPred_eq, SolidTorus.coe_halve_fst, norm_smul, Real.norm_of_nonneg (by norm_num)]
       linarith, rfl⟩,
     (h.isEmbedding.continuous.comp SolidTorus.isEmbedding_halve.continuous).subtype_mk _⟩
 

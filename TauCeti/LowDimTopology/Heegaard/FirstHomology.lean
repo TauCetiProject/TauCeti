@@ -171,7 +171,7 @@ end HeegaardSplitting
 
 namespace HeegaardSplitting
 
-variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace M]
+variable {E : Type*} {M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace M]
   [ChartedSpace E M] (s : HeegaardSplitting M) (hE : finrank ℝ E = 3)
   (φ : s.left ≃ₜ SolidTorus) (ψ : s.right ≃ₜ SolidTorus)
 
