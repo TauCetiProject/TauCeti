@@ -53,8 +53,9 @@ change of coefficients `map f` acts on the constant coefficient.
   polynomial-to-power-series coercion.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
   power series, has zero coefficients from `s` on.
-* `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
-  commutes with finite sums, and a polynomial acts on power series by multiplication.
+* `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`, `Polynomial.coe_eq_sum_one_add_X_pow`:
+  viewing polynomials as power series commutes with finite sums, a polynomial acts on power
+  series by multiplication, and a polynomial expands in powers of `1 + X`.
 -/
 
 public section
@@ -291,5 +292,18 @@ theorem smul_eq_coe_mul {R : Type*} [CommSemiring R] (p : R[X]) (φ : R⟦X⟧) 
     p • φ = (p : R⟦X⟧) * φ := by
   rw [Algebra.smul_def, PowerSeries.algebraMap_apply', Algebra.algebraMap_self, PowerSeries.map_id,
     id_eq]
+
+/-- Expanding a polynomial `P ∈ R[X]` in powers of `1 + X` inside `R⟦X⟧`, via `P.comp (X - 1)`. -/
+theorem coe_eq_sum_one_add_X_pow {R : Type*} [CommRing R] (P : R[X]) :
+    (P : R⟦X⟧) =
+      ∑ n ∈ (P.comp (X - 1)).support,
+        (P.comp (X - 1)).coeff n • (1 + PowerSeries.X : R⟦X⟧) ^ n := by
+  have hP : P = (P.comp (X - 1)).comp (1 + X) := by
+    rw [comp_assoc]
+    simp [sub_comp]
+  conv_lhs => rw [hP, (P.comp (X - 1)).as_sum_support_C_mul_X_pow]
+  rw [sum_comp, coe_sum]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  simp [PowerSeries.smul_eq_C_mul]
 
 end Polynomial

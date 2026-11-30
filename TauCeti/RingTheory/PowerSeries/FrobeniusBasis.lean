@@ -194,9 +194,16 @@ theorem eval₂_frobeniusSubst
     [CompleteSpace S] [IsTopologicalRing S] [IsLinearTopology S S]
     {ζ : S} (hζp : ζ ^ p = 1) (hζ_nil : IsTopologicallyNilpotent (ζ - 1)) (i : ℕ) (g : S⟦X⟧) :
     eval₂ C (C (ζ ^ i) * (1 + X) - 1) (frobeniusSubst S p g) = frobeniusSubst S p g := by
-  rw [← eval₂CPowMulOneAddXSubOneHom_apply hζ_nil i]
+  let hev := hasEval_C_pow_mul_one_add_X_sub_one hζ_nil i
+  let ev : S⟦X⟧ →+* S⟦X⟧ := eval₂Hom PowerSeries.WithPiTopology.continuous_C hev
+  have hev_apply (f : S⟦X⟧) : ev f = eval₂ C (C (ζ ^ i) * (1 + X) - 1) f :=
+    congrFun (coe_eval₂Hom PowerSeries.WithPiTopology.continuous_C hev) f
+  have hev_C (c : S) : ev (C c) = C c := by rw [hev_apply, eval₂_C]
+  have hev_X : ev X = C (ζ ^ i) * (1 + X) - 1 := by rw [hev_apply, eval₂_X]
+  rw [← hev_apply]
   refine congrFun ((PowerSeries.WithPiTopology.denseRange_toPowerSeries S).equalizer
-    ((continuous_eval₂CPowMulOneAddXSubOneHom hζ_nil i).comp (continuous_frobeniusSubst p))
+    ((continuous_eval₂ PowerSeries.WithPiTopology.continuous_C hev).congr
+      (fun f ↦ (hev_apply f).symm) |>.comp (continuous_frobeniusSubst p))
     (continuous_frobeniusSubst p) ?_) g
   funext P; simp only [Function.comp_apply]
   induction P using Polynomial.induction_on' with
@@ -204,12 +211,12 @@ theorem eval₂_frobeniusSubst
   | monomial n a =>
     have hζ_pow : ((C ζ : S⟦X⟧) ^ i) ^ p = 1 := by
       rw [← pow_mul, mul_comm, pow_mul, ← map_pow, hζp, map_one, one_pow]
-    have hX : eval₂CPowMulOneAddXSubOneHom hζ_nil i (frobeniusSubst S p X) =
-        frobeniusSubst S p X := by
-      simp [mul_pow, hζ_pow]
+    have hev1X : ev (1 + X) = C (ζ ^ i) * (1 + X) := by simp [hev_X]
+    have hX : ev (frobeniusSubst S p X) = frobeniusSubst S p X := by
+      simp [hev1X, mul_pow, hζ_pow]
     rw [← Polynomial.C_mul_X_pow_eq_monomial]
     simp only [Polynomial.coe_mul, Polynomial.coe_C, Polynomial.coe_pow, Polynomial.coe_X,
-      map_mul, map_pow, frobeniusSubst_C, hX, eval₂CPowMulOneAddXSubOneHom_C]
+      map_mul, map_pow, frobeniusSubst_C, hX, hev_C]
 
 end Topology
 

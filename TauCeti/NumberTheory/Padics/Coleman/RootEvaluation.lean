@@ -69,14 +69,103 @@ private theorem eval₂Hom_map_frobeniusSubst_mul_pow
     [CompleteSpace S] [IsTopologicalRing S] [IsLinearTopology S S]
     {ζ : S} (hζp : ζ ^ p = 1) (hζ_nil : IsTopologicallyNilpotent (ζ - 1))
     (ρ : O →+* S) (i n : ℕ) (a : O⟦X⟧) :
-    eval₂CPowMulOneAddXSubOneHom hζ_nil i
+    eval₂ C (C (ζ ^ i) * (1 + X) - 1)
         (PowerSeries.map ρ ((1 + X) ^ n * frobeniusSubst O p a)) =
       PowerSeries.map ρ (frobeniusSubst O p a) * (C (ζ ^ i) * (1 + X)) ^ n := by
+  let hev := hasEval_C_pow_mul_one_add_X_sub_one hζ_nil i
+  let ev := eval₂Hom PowerSeries.WithPiTopology.continuous_C hev
+  have hev_apply (f : S⟦X⟧) : ev f = eval₂ C (C (ζ ^ i) * (1 + X) - 1) f :=
+    congrFun (coe_eval₂Hom PowerSeries.WithPiTopology.continuous_C hev) f
   have h1 : PowerSeries.map ρ (1 + X) = 1 + X := by simp
-  simp only [map_mul, map_pow, h1, map_frobeniusSubst,
-    eval₂CPowMulOneAddXSubOneHom_one_add_X]
-  rw [eval₂CPowMulOneAddXSubOneHom_apply, eval₂_frobeniusSubst hζp hζ_nil i]
-  simp [mul_comm]
+  have hev_X : ev X = C (ζ ^ i) * (1 + X) - 1 := by rw [hev_apply, eval₂_X]
+  have hev1 : ev (1 + X) = C (ζ ^ i) * (1 + X) := by simp [hev_X]
+  rw [← hev_apply, map_mul, map_pow, h1, map_mul, map_pow, hev1, map_frobeniusSubst, hev_apply,
+    eval₂_frobeniusSubst hζp hζ_nil i, ← map_frobeniusSubst, mul_comm]
+
+omit [Fact p.Prime] in
+private def rootLiftSection {S : Type*} [CommRing S] {P : Polynomial S⟦X⟧} {ζ : S}
+    (hζ : ζ ^ p = 1) (a : S⟦X⟧) (hP : P = Polynomial.X ^ p - Polynomial.C (a ^ p))
+    (i : Fin p) :
+    AdjoinRoot P →ₐ[S⟦X⟧] S⟦X⟧ :=
+  AdjoinRoot.liftAlgHom P (AlgHom.id S⟦X⟧ S⟦X⟧) (C (ζ ^ (i : ℕ)) * a) <| by
+    rw [hP, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C,
+      AlgHom.coe_toRingHom, AlgHom.id_apply, mul_pow, ← map_pow, ← pow_mul, mul_comm (i : ℕ) p,
+      pow_mul, hζ, one_pow, map_one, one_mul, sub_self]
+
+omit [Fact p.Prime] in
+private theorem rootLiftSection_root {S : Type*} [CommRing S] {P : Polynomial S⟦X⟧} {ζ : S}
+    (hζ : ζ ^ p = 1) (a : S⟦X⟧) (hP : P = Polynomial.X ^ p - Polynomial.C (a ^ p))
+    (i : Fin p) :
+    rootLiftSection hζ a hP i (AdjoinRoot.root P) = C (ζ ^ (i : ℕ)) * a :=
+  AdjoinRoot.liftAlgHom_root _ _ _ _
+
+private theorem isFullSetOfSections_rootLiftSection
+    {S : Type*} [CommRing S] [IsDomain S] {P : Polynomial S⟦X⟧} {ζ : S}
+    (hζ : IsPrimitiveRoot ζ p) (a : S⟦X⟧) (hP : P = Polynomial.X ^ p - Polynomial.C (a ^ p)) :
+    TauCeti.IsFullSetOfSections (rootLiftSection hζ.pow_eq_one a hP) := by
+  have hmonic : P.Monic := hP ▸ Polynomial.monic_X_pow_sub_C _ (Fact.out : p.Prime).ne_zero
+  rw [TauCeti.isFullSetOfSections_iff_eq_prod_X_sub_C hmonic]
+  have hprod := X_pow_sub_C_eq_prod (hζ.map_of_injective C_injective) (α := a)
+    (Fact.out : p.Prime).pos rfl
+  simp only [rootLiftSection_root, Fin.prod_univ_eq_prod_range
+    (fun i ↦ Polynomial.X - Polynomial.C (C (ζ ^ i) * a)) p]
+  simpa only [hP, map_pow] using hprod
+
+private def adjoinRootBaseChangeEquiv
+    {R B : Type*} (A : Type*) [CommRing R] [CommRing A] [CommRing B]
+    [Algebra R A] [Algebra R B] (P : Polynomial R) (eB : AdjoinRoot P ≃ₐ[R] B) :
+    AdjoinRoot (P.map (algebraMap R A)) ≃ₐ[A] A ⊗[R] B :=
+  (AdjoinRoot.algebraTensorAlgEquiv A P).symm.trans
+    (Algebra.TensorProduct.congr AlgEquiv.refl eB)
+
+private theorem adjoinRootBaseChangeEquiv_sum_frobeniusCoord
+    {O : Type*} [CommRing O] [IsAdicComplete (Ideal.span {(p : O)}) O] [Nontrivial O]
+    {S : Type*} [CommRing S] (ψ : O⟦X⟧ →+* S⟦X⟧) (F : O⟦X⟧) :
+    let : Algebra O⟦X⟧ S⟦X⟧ := ψ.toAlgebra
+    let : Algebra O⟦X⟧ O⟦X⟧ := frobeniusAlgebra O p
+    let : Module O⟦X⟧ O⟦X⟧ := (frobeniusAlgebra O p).toModule
+    adjoinRootBaseChangeEquiv S⟦X⟧ (Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧))
+        (adjoinRootEquiv p O)
+        (∑ j : Fin p,
+          AdjoinRoot.of ((Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧)).map ψ)
+            (ψ (frobeniusCoord O p j F)) *
+            AdjoinRoot.root ((Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧)).map ψ) ^
+              (j : ℕ)) =
+      (1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] F := by
+  let : Algebra O⟦X⟧ S⟦X⟧ := ψ.toAlgebra
+  let : Algebra O⟦X⟧ O⟦X⟧ := frobeniusAlgebra O p
+  let : Module O⟦X⟧ O⟦X⟧ := (frobeniusAlgebra O p).toModule
+  let P : Polynomial O⟦X⟧ := Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧)
+  let e := adjoinRootBaseChangeEquiv S⟦X⟧ P (adjoinRootEquiv p O)
+  have he_root : e (AdjoinRoot.root (P.map (algebraMap O⟦X⟧ S⟦X⟧))) =
+      (1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] (1 + X : O⟦X⟧) := by
+    rw [show e = adjoinRootBaseChangeEquiv S⟦X⟧ P (adjoinRootEquiv p O) from rfl,
+      adjoinRootBaseChangeEquiv, AlgEquiv.trans_apply,
+      AdjoinRoot.algebraTensorAlgEquiv_symm_root]
+    dsimp [P]
+    rw [adjoinRootEquiv_root]
+  have he_of (x : S⟦X⟧) : e (AdjoinRoot.of _ x) = x ⊗ₜ[O⟦X⟧] (1 : O⟦X⟧) := by
+    rw [← AdjoinRoot.algebraMap_eq, AlgEquiv.commutes, Algebra.TensorProduct.algebraMap_apply,
+      Algebra.algebraMap_self_apply]
+  have he_alg (c y : O⟦X⟧) :
+      (ψ c ⊗ₜ[O⟦X⟧] (1 : O⟦X⟧)) * ((1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] y) =
+        (1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] (frobeniusSubst O p c * y) := by
+    rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul,
+      ← RingHom.algebraMap_toAlgebra ψ, ← mul_one (algebraMap O⟦X⟧ S⟦X⟧ c),
+      ← Algebra.smul_def]
+    have h₁ : (c • (1 : S⟦X⟧)) ⊗ₜ[O⟦X⟧] y = c • ((1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] y) := by
+      simpa only [TensorProduct.mk_apply, LinearMap.flip_apply] using
+        ((TensorProduct.mk O⟦X⟧ S⟦X⟧ O⟦X⟧).flip y).map_smul c 1
+    have h₂ := (TensorProduct.mk O⟦X⟧ S⟦X⟧ O⟦X⟧ (1 : S⟦X⟧)).map_smul c y
+    simp only [TensorProduct.mk_apply] at h₂
+    rw [h₁, ← h₂, @Algebra.smul_def O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p) c y,
+      @algebraMap_frobeniusAlgebra_apply O _ p c]
+  change e (∑ j : Fin p,
+    AdjoinRoot.of (P.map (algebraMap O⟦X⟧ S⟦X⟧)) (ψ (frobeniusCoord O p j F)) *
+      AdjoinRoot.root (P.map (algebraMap O⟦X⟧ S⟦X⟧)) ^ (j : ℕ)) = _
+  simp only [map_sum, map_mul, map_pow, he_of, he_root, Algebra.TensorProduct.tmul_pow, one_pow]
+  simp_rw [he_alg, mul_comm (frobeniusSubst O p _), ← TensorProduct.tmul_sum,
+    sum_one_add_X_pow_mul_frobeniusSubst_frobeniusCoord]
 
 private theorem trace_and_norm_eval₂_map
     {O : Type*} [CommRing O] [IsAdicComplete (Ideal.span {(p : O)}) O]
@@ -89,100 +178,56 @@ private theorem trace_and_norm_eval₂_map
       (∏ i : Fin p, eval₂ C (C (ζ ^ (i : ℕ)) * (1 + X) - 1) (PowerSeries.map ρ F) =
         PowerSeries.map ρ (frobeniusSubst O p (norm p O F))) := by
   have : Nontrivial O := ρ.domain_nontrivial
-  -- 1. Set up the base-change algebra along `ψ = (map ρ) ∘ Φ` and the `AdjoinRoot` equivalence `e`.
   let ψ : O⟦X⟧ →+* S⟦X⟧ := (PowerSeries.map ρ).comp (frobeniusSubst O p).toRingHom
-  have hψ (x : O⟦X⟧) : ψ x = PowerSeries.map ρ (frobeniusSubst O p x) := rfl
   let : Algebra O⟦X⟧ S⟦X⟧ := ψ.toAlgebra
-  let g : Polynomial O⟦X⟧ := Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧)
-  have hg : g.Monic := Polynomial.monic_X_pow_sub_C _ (Fact.out : p.Prime).ne_zero
-  have hgψ : (g.map (algebraMap O⟦X⟧ S⟦X⟧)).Monic := hg.map (algebraMap O⟦X⟧ S⟦X⟧)
-  have : Module.Free S⟦X⟧ (AdjoinRoot (g.map (algebraMap O⟦X⟧ S⟦X⟧))) := hgψ.free_adjoinRoot
-  have : Module.Finite S⟦X⟧ (AdjoinRoot (g.map (algebraMap O⟦X⟧ S⟦X⟧))) := hgψ.finite_adjoinRoot
-  have h1X : (1 + X : S⟦X⟧) ^ p = ψ (1 + X) := by simp [ψ]
-  let e := (AdjoinRoot.algebraTensorAlgEquiv S⟦X⟧ g).symm.trans
-    (@Algebra.TensorProduct.congr O⟦X⟧ S⟦X⟧ S⟦X⟧ (AdjoinRoot g) S⟦X⟧ O⟦X⟧
-      _ _ ψ.toAlgebra _ ψ.toAlgebra _ _ _ _ _ ψ.toAlgebra _ _ _ (frobeniusAlgebra O p)
-      AlgEquiv.refl (adjoinRootEquiv p O))
-  have he_root :
-      e (AdjoinRoot.root (g.map (algebraMap O⟦X⟧ S⟦X⟧))) =
-        @TensorProduct.tmul O⟦X⟧ _ S⟦X⟧ O⟦X⟧ _ _ _ (frobeniusAlgebra O p).toModule
-          (1 : S⟦X⟧) (1 + X : O⟦X⟧) := by
-    rw [AlgEquiv.trans_apply, AdjoinRoot.algebraTensorAlgEquiv_symm_root]
-    exact congrArg
-      (@TensorProduct.tmul O⟦X⟧ _ S⟦X⟧ O⟦X⟧ _ _ _ (frobeniusAlgebra O p).toModule (1 : S⟦X⟧))
-      adjoinRootEquiv_root
   let : Algebra O⟦X⟧ O⟦X⟧ := frobeniusAlgebra O p
   let : Module O⟦X⟧ O⟦X⟧ := (frobeniusAlgebra O p).toModule
   have : Module.Free O⟦X⟧ O⟦X⟧ := module_free_frobeniusAlgebra p
   have : Module.Finite O⟦X⟧ O⟦X⟧ := module_finite_frobeniusAlgebra p
-  -- 2. Construct the full set of `S⟦X⟧`-algebra sections `s i` sending `root ↦ ζ ^ i * (1 + X)`.
-  let s (i : Fin p) : AdjoinRoot (g.map (algebraMap O⟦X⟧ S⟦X⟧)) →ₐ[S⟦X⟧] S⟦X⟧ :=
-    AdjoinRoot.liftAlgHom (g.map (algebraMap O⟦X⟧ S⟦X⟧)) (AlgHom.id S⟦X⟧ S⟦X⟧)
-      (C (ζ ^ (i : ℕ)) * (1 + X)) <| by
-      have hid : ((AlgHom.id S⟦X⟧ S⟦X⟧ : S⟦X⟧ →+* S⟦X⟧)).comp (algebraMap O⟦X⟧ S⟦X⟧) = ψ :=
-        RingHom.ext fun _ ↦ rfl
-      dsimp only [g]
-      rw [Polynomial.eval₂_map, hid, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow,
-        Polynomial.eval₂_C, ← h1X, mul_pow, ← map_pow, ← pow_mul, mul_comm (i : ℕ) p, pow_mul,
-        hζ.pow_eq_one, one_pow, map_one, one_mul, sub_self]
-  have hs_root (i : Fin p) :
-      s i (AdjoinRoot.root (g.map (algebraMap O⟦X⟧ S⟦X⟧))) = C (ζ ^ (i : ℕ)) * (1 + X) :=
-    AdjoinRoot.liftAlgHom_root _ _ _ _
-  have hfull : TauCeti.IsFullSetOfSections s := by
-    rw [TauCeti.isFullSetOfSections_iff_eq_prod_X_sub_C hgψ]
-    have hprod := X_pow_sub_C_eq_prod (hζ.map_of_injective C_injective)
-      (Fact.out : p.Prime).pos h1X
-    simp only [hs_root, Fin.prod_univ_eq_prod_range
-      (fun i ↦ Polynomial.X - Polynomial.C (C (ζ ^ i) * (1 + X))) p]
-    simpa only [g, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C,
-      RingHom.algebraMap_toAlgebra, map_pow] using hprod
-  -- 3. Lift `F` along its Frobenius coordinates to `b` and check `e b = 1 ⊗ₜ F` and `s i b`.
+  let g : Polynomial O⟦X⟧ := Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧)
+  have hgψ : (g.map (algebraMap O⟦X⟧ S⟦X⟧)).Monic :=
+    (Polynomial.monic_X_pow_sub_C _ (Fact.out : p.Prime).ne_zero).map _
+  have : Module.Free S⟦X⟧ (AdjoinRoot (g.map (algebraMap O⟦X⟧ S⟦X⟧))) := hgψ.free_adjoinRoot
+  have : Module.Finite S⟦X⟧ (AdjoinRoot (g.map (algebraMap O⟦X⟧ S⟦X⟧))) := hgψ.finite_adjoinRoot
+  have hP : g.map (algebraMap O⟦X⟧ S⟦X⟧) =
+      Polynomial.X ^ p - Polynomial.C ((1 + X : S⟦X⟧) ^ p) := by
+    simp [g, RingHom.algebraMap_toAlgebra, ψ]
+  let e := adjoinRootBaseChangeEquiv S⟦X⟧ g (adjoinRootEquiv p O)
+  let s := rootLiftSection hζ.pow_eq_one (1 + X : S⟦X⟧) hP
+  have hfull : TauCeti.IsFullSetOfSections s :=
+    isFullSetOfSections_rootLiftSection hζ (1 + X : S⟦X⟧) hP
   let b : AdjoinRoot (g.map (algebraMap O⟦X⟧ S⟦X⟧)) :=
     ∑ j : Fin p, AdjoinRoot.of (g.map (algebraMap O⟦X⟧ S⟦X⟧)) (ψ (frobeniusCoord O p j F)) *
       AdjoinRoot.root (g.map (algebraMap O⟦X⟧ S⟦X⟧)) ^ (j : ℕ)
-  have heb : e b = (1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] F := by
-    have he_of (x : S⟦X⟧) : e (AdjoinRoot.of _ x) = x ⊗ₜ[O⟦X⟧] (1 : O⟦X⟧) := by
-      rw [← AdjoinRoot.algebraMap_eq, AlgEquiv.commutes, Algebra.TensorProduct.algebraMap_apply,
-        Algebra.algebraMap_self_apply]
-    have he_alg (c : O⟦X⟧) (y : O⟦X⟧) :
-        (ψ c ⊗ₜ[O⟦X⟧] (1 : O⟦X⟧)) * ((1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] y) =
-          (1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] (frobeniusSubst O p c * y) := by
-      calc (ψ c ⊗ₜ[O⟦X⟧] (1 : O⟦X⟧)) * ((1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] y)
-          = (c • (1 : S⟦X⟧)) ⊗ₜ[O⟦X⟧] y := by
-              rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul,
-                show ψ c = c • (1 : S⟦X⟧) from
-                  (mul_one (ψ c)).symm.trans (Algebra.smul_def c 1).symm]
-        _ = c • ((1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] y) :=
-              ((TensorProduct.mk O⟦X⟧ S⟦X⟧ O⟦X⟧).flip y).map_smul c 1
-        _ = (1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] (frobeniusSubst O p c * y) := by
-              rw [← @algebraMap_frobeniusAlgebra_apply O _ p c,
-                ← @Algebra.smul_def O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p) c y]
-              exact ((TensorProduct.mk O⟦X⟧ S⟦X⟧ O⟦X⟧ (1 : S⟦X⟧)).map_smul c y).symm
-    simp only [b, map_sum, map_mul, map_pow, he_of, he_root, Algebra.TensorProduct.tmul_pow,
-      one_pow]
-    simp_rw [he_alg, mul_comm (frobeniusSubst O p _), ← TensorProduct.tmul_sum,
-      sum_one_add_X_pow_mul_frobeniusSubst_frobeniusCoord]
+  have heb : e b = (1 : S⟦X⟧) ⊗ₜ[O⟦X⟧] F :=
+    adjoinRootBaseChangeEquiv_sum_frobeniusCoord (p := p) ψ F
   have hsb (i : Fin p) :
       s i b = eval₂ C (C (ζ ^ (i : ℕ)) * (1 + X) - 1) (PowerSeries.map ρ F) := by
-    rw [← eval₂CPowMulOneAddXSubOneHom_apply hζ_nil (i : ℕ)]
+    let hev := hasEval_C_pow_mul_one_add_X_sub_one hζ_nil (i : ℕ)
+    let ev := eval₂Hom PowerSeries.WithPiTopology.continuous_C hev
+    have hev_apply (f : S⟦X⟧) : ev f = eval₂ C (C (ζ ^ (i : ℕ)) * (1 + X) - 1) f :=
+      congrFun (coe_eval₂Hom PowerSeries.WithPiTopology.continuous_C hev) f
+    rw [← hev_apply]
     conv_rhs =>
       rw [← sum_one_add_X_pow_mul_frobeniusSubst_frobeniusCoord p F, map_sum, map_sum]
     conv_lhs =>
-      simp only [b, map_sum, map_mul, map_pow, ← AdjoinRoot.algebraMap_eq, AlgHom.commutes,
-        AlgHom.id_apply, hs_root]
+      simp only [b, s, rootLiftSection, map_sum, map_mul, map_pow, ← AdjoinRoot.algebraMap_eq,
+        AlgHom.commutes, AlgHom.id_apply, AdjoinRoot.liftAlgHom_root]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [eval₂Hom_map_frobeniusSubst_mul_pow hζ.pow_eq_one hζ_nil, Algebra.algebraMap_self_apply,
-      hψ, map_pow]
-  -- 4. Deduce the trace and norm identities from `hfull` by base change along `e` and `ψ`.
+    rw [hev_apply, eval₂Hom_map_frobeniusSubst_mul_pow hζ.pow_eq_one hζ_nil,
+      Algebra.algebraMap_self_apply]
+    simp [ψ]
   constructor
   · have htr := hfull.trace_eq_sum b
     simp_rw [hsb] at htr
     rw [← htr, ← Algebra.trace_eq_of_algEquiv e, heb, TauCeti.Algebra.trace_baseChange_tmul,
-      trace_def, RingHom.algebraMap_toAlgebra, hψ]
+      trace_def, RingHom.algebraMap_toAlgebra]
+    rfl
   · have hnm := hfull.norm_eq_prod b
     simp_rw [hsb] at hnm
     rw [← hnm, ← Algebra.norm_eq_of_algEquiv e, heb, TauCeti.Algebra.norm_baseChange_tmul,
-      norm_def, RingHom.algebraMap_toAlgebra, hψ]
+      norm_def, RingHom.algebraMap_toAlgebra]
+    rfl
 
 /-- **Root-of-unity sum equals Frobenius of Coleman's trace** (Sharifi, Lemma 5.4.14; RJW,
 Lemma 10.8): for prime `p`, `(p)`-adically complete `O`, a homomorphism `ρ : O →+* S` into a

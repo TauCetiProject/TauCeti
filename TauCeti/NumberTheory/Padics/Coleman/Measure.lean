@@ -32,8 +32,6 @@ to:
   `TauCeti.Coleman.trace_eq_p_mul_self_iff_psiSeries_eq_self`,
   `TauCeti.Coleman.trace_eq_zero_iff_psiSeries_eq_zero`: bridge between `frobeniusCoord`/`trace`
   and `ψ`.
-* `TauCeti.IwasawaAveraging.rootTranslation_frobeniusSubst`: `p`-th root translations fix power
-  series in the image of `Φ`.
 * `IsPrimitiveRoot.sum_rootTranslation_eq_map_frobeniusSubst_trace`,
   `IsPrimitiveRoot.prod_rootTranslation_eq_map_frobeniusSubst_norm`,
   `IsPrimitiveRoot.map_frobeniusSubst_eq_prod_rootTranslation_iff`: `rootTranslation`
@@ -66,16 +64,7 @@ theorem frobeniusCoord_zero_eq_psiSeries (F : ℤ_[p]⟦X⟧) :
   refine congrFun ((PowerSeries.WithPiTopology.denseRange_toPowerSeries ℤ_[p]).equalizer
     (continuous_frobeniusCoord hAdic _) TauCeti.continuous_psiSeries ?_) F
   funext P
-  let Q : Polynomial ℤ_[p] := P.comp (Polynomial.X - 1)
-  have hPQ : P = Q.comp (1 + Polynomial.X) := by
-    rw [Polynomial.comp_assoc]
-    simp [Polynomial.sub_comp]
-  have hP : (P : ℤ_[p]⟦X⟧) = ∑ n ∈ Q.support, Q.coeff n • ((1 + X : ℤ_[p]⟦X⟧) ^ n) := by
-    conv_lhs => rw [hPQ, Q.as_sum_support_C_mul_X_pow]
-    rw [Polynomial.sum_comp, ← Polynomial.coeToPowerSeries.ringHom_apply, map_sum]
-    exact Finset.sum_congr rfl fun n _ ↦ by
-      simp [Polynomial.coeToPowerSeries.ringHom_apply, PowerSeries.smul_eq_C_mul]
-  simp only [Function.comp_apply, hP, map_sum, map_smul]
+  simp only [Function.comp_apply, Polynomial.coe_eq_sum_one_add_X_pow P, map_sum, map_smul]
   refine Finset.sum_congr rfl fun n _ ↦ congrArg _ ?_
   simp only [frobeniusCoord_one_add_X_pow, TauCeti.psiSeries_one_add_X_pow, eq_comm (a := 0),
     Nat.dvd_iff_mod_eq_zero]
@@ -98,22 +87,6 @@ theorem trace_eq_zero_iff_psiSeries_eq_zero (F : ℤ_[p]⟦X⟧) :
     or_iff_right (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)]
 
 end TauCeti.Coleman
-
-namespace TauCeti.IwasawaAveraging
-
-open PadicComplex (integralCoefficientMap)
-
-/-- Every `p`-th root translation fixes series in the image of `Φ`, up to `ℤ_[p] → 𝓞_ℂ_[p]`. -/
-@[simp]
-theorem rootTranslation_frobeniusSubst (p : ℕ) [Fact p.Prime] (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1)
-    (i : ℕ) (g : ℤ_[p]⟦X⟧) :
-    rootTranslation p ζ hζ i (frobeniusSubst ℤ_[p] p g) =
-      PowerSeries.map (integralCoefficientMap p) (frobeniusSubst ℤ_[p] p g) := by
-  rw [rootTranslation_eq_eval₂_map, map_frobeniusSubst,
-    PowerSeries.eval₂_frobeniusSubst hζ (PadicComplex.isTopologicallyNilpotent_sub_one p ζ hζ) i,
-    ← map_frobeniusSubst]
-
-end TauCeti.IwasawaAveraging
 
 namespace IsPrimitiveRoot
 

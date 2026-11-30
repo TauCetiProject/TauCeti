@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.LinearTopology
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.RingTheory.PowerSeries.Evaluation
+public import TauCeti.RingTheory.PowerSeries.FrobeniusBasis
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.PowerSeries.PiTopology
 
@@ -46,7 +47,7 @@ theorem hasEval_rootTranslation (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) (i : ℕ)
 /-- Integral translation `F(X) ↦ F(ζ ^ i * (1 + X) - 1)`, by topological evaluation. -/
 noncomputable def rootTranslation (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) (i : ℕ) :
     PowerSeries ℤ_[p] →+* PowerSeries 𝓞_ℂ_[p] :=
-  (eval₂CPowMulOneAddXSubOneHom (PadicComplex.isTopologicallyNilpotent_sub_one p ζ hζ) i).comp
+  (eval₂Hom PowerSeries.WithPiTopology.continuous_C (hasEval_rootTranslation p ζ hζ i)).comp
     (PowerSeries.map (integralCoefficientMap p))
 
 /-- An integral root translation is topological evaluation after extending coefficients to
@@ -55,7 +56,8 @@ theorem rootTranslation_eq_eval₂_map (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) (i
     (F : PowerSeries ℤ_[p]) :
     rootTranslation p ζ hζ i F =
       eval₂ C (C (ζ ^ i) * (1 + X) - 1) (PowerSeries.map (integralCoefficientMap p) F) :=
-  eval₂CPowMulOneAddXSubOneHom_apply _ i _
+  congrFun (coe_eval₂Hom PowerSeries.WithPiTopology.continuous_C
+    (hasEval_rootTranslation p ζ hζ i)) _
 
 /-- The root translation is topological evaluation at the translated variable. -/
 theorem rootTranslation_apply (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) (i : ℕ)
@@ -68,8 +70,10 @@ theorem rootTranslation_apply (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) (i : ℕ)
 
 /-- Integral root translation is continuous in the coefficientwise p-adic topologies. -/
 theorem continuous_rootTranslation (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1) (i : ℕ) :
-    Continuous (rootTranslation p ζ hζ i) :=
-  (continuous_eval₂CPowMulOneAddXSubOneHom _ i).comp
+    Continuous (rootTranslation p ζ hζ i) := by
+  simp_rw [funext (rootTranslation_eq_eval₂_map p ζ hζ i)]
+  exact (continuous_eval₂ PowerSeries.WithPiTopology.continuous_C
+    (hasEval_rootTranslation p ζ hζ i)).comp
     (PowerSeries.WithPiTopology.continuous_map (continuous_integralCoefficientMap p))
 
 /-- On polynomials, root translation is polynomial evaluation at `ζ ^ i * (1 + X) - 1`. -/
@@ -142,6 +146,16 @@ theorem rootTranslation_zero_apply (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1)
     rootTranslation p ζ hζ 0 F = PowerSeries.map (integralCoefficientMap p) F := by
   rw [rootTranslation_eq_eval₂_map]
   simp [PowerSeries.eval₂_C_X]
+
+/-- Every `p`-th root translation fixes series in the image of `Φ`, up to `ℤ_[p] → 𝓞_ℂ_[p]`. -/
+@[simp]
+theorem rootTranslation_frobeniusSubst (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1)
+    (i : ℕ) (g : ℤ_[p]⟦X⟧) :
+    rootTranslation p ζ hζ i (frobeniusSubst ℤ_[p] p g) =
+      PowerSeries.map (integralCoefficientMap p) (frobeniusSubst ℤ_[p] p g) := by
+  rw [rootTranslation_eq_eval₂_map, map_frobeniusSubst,
+    PowerSeries.eval₂_frobeniusSubst hζ (PadicComplex.isTopologicallyNilpotent_sub_one p ζ hζ) i,
+    ← map_frobeniusSubst]
 
 /-! Sanity checks: the zeroth translation fixes `X`; the dyadic first translation retains its
 nonzero constant term and its root-of-unity scalar. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Measure.PhiPsi
 public import TauCeti.RingTheory.RootsOfUnity.Basic
-import Mathlib.Algebra.Polynomial.Taylor
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Root averaging of integral polynomials
@@ -47,33 +47,28 @@ theorem sum_eval₂_mul_one_add_X_sub_one {ζ : R} (hζ : IsPrimitiveRoot ζ p)
     (j : ℤ_[p] →+* R) (P : Polynomial ℤ_[p]) :
     ∑ i : Fin p, P.eval₂ (C.comp j) (C (ζ ^ (i : ℕ)) * (1 + X) - 1) =
       (p : R⟦X⟧) * map j (frobeniusSubst ℤ_[p] p (psiSeries p (P : ℤ_[p]⟦X⟧))) := by
-  -- Taylor translation reduces the identity to the known psi formula on `(1 + X)^n`.
-  obtain ⟨Q, hP⟩ : ∃ Q, Polynomial.taylor 1 Q = P :=
-    ⟨Polynomial.taylor (-1) P, by
-      simp only [Polynomial.taylor_taylor, add_neg_cancel, Polynomial.taylor_zero]⟩
-  rw [← hP]
-  clear hP P
-  induction Q using Polynomial.induction_on' with
-  | add Q S hQ hS =>
-      simpa only [map_add, Polynomial.coe_add, Polynomial.eval₂_add, Finset.sum_add_distrib,
-        mul_add] using congrArg₂ (· + ·) hQ hS
-  | monomial n a =>
-      rw [Polynomial.taylor_monomial]
-      simp only [Polynomial.eval₂_mul, Polynomial.eval₂_C, RingHom.comp_apply,
-        Polynomial.eval₂_pow, Polynomial.eval₂_add, Polynomial.eval₂_X, Polynomial.eval₂_one,
-        map_one, sub_add_cancel, Polynomial.coe_mul, Polynomial.coe_C,
-        Polynomial.coe_pow, Polynomial.coe_add, Polynomial.coe_X, Polynomial.coe_one]
-      have hsmul : C a * (X + 1 : ℤ_[p]⟦X⟧) ^ n = a • (1 + X) ^ n := by
-        simp [Algebra.smul_def, add_comm]
-      rw [hsmul, map_smul, psiSeries_one_add_X_pow]
-      simp only [mul_pow, ← map_pow, ← Finset.mul_sum, ← Finset.sum_mul, ← map_sum]
-      have hsum : ∑ i : Fin p, (ζ ^ (i : ℕ)) ^ n = if p ∣ n then (p : R) else 0 := by
-        simpa only [← pow_mul, Nat.mul_comm] using hζ.sum_pow_pow_eq n
-      rw [hsum]
-      split_ifs with hn
-      · rw [map_smul, frobeniusSubst_one_add_X_pow, Nat.mul_div_cancel' hn]
-        simp [Algebra.smul_def, mul_comm, mul_assoc]
-      · simp
+  set Q : Polynomial ℤ_[p] := P.comp (Polynomial.X - 1)
+  have hL (i : Fin p) : P.eval₂ (C.comp j) (C (ζ ^ (i : ℕ)) * (1 + X) - 1) =
+      ∑ n ∈ Q.support, C (j (Q.coeff n)) * (C (ζ ^ (i : ℕ)) * (1 + X)) ^ n := by
+    have hcomp : Q.eval₂ (C.comp j) (C (ζ ^ (i : ℕ)) * (1 + X)) =
+        P.eval₂ (C.comp j) (C (ζ ^ (i : ℕ)) * (1 + X) - 1) := by
+      simp [Q, Polynomial.eval₂_comp]
+    rw [← hcomp]
+    conv_lhs => rw [Q.as_sum_support_C_mul_X_pow]
+    rw [← Polynomial.coe_eval₂RingHom, map_sum]
+    simp
+  simp_rw [hL]
+  rw [Finset.sum_comm, Polynomial.coe_eq_sum_one_add_X_pow P, map_sum, map_sum, map_sum,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [map_smul, psiSeries_one_add_X_pow]
+  have hsum : ∑ i : Fin p, (ζ ^ (i : ℕ)) ^ n = if p ∣ n then (p : R) else 0 := by
+    simpa only [← pow_mul, Nat.mul_comm] using hζ.sum_pow_pow_eq n
+  simp_rw [mul_pow, ← map_pow, ← Finset.mul_sum, ← Finset.sum_mul, ← map_sum, hsum]
+  split_ifs with hn
+  · rw [map_smul, frobeniusSubst_one_add_X_pow, Nat.mul_div_cancel' hn]
+    simp [Q, Algebra.smul_def, mul_comm, mul_assoc]
+  · simp
 
 end IsPrimitiveRoot
 

@@ -67,17 +67,33 @@ section Operators
 
 variable (p : ℕ) [Fact p.Prime] (O : Type*) [CommRing O] [IsAdicComplete (Ideal.span {(p : O)}) O]
 
+omit [Fact (Nat.Prime p)] [IsAdicComplete (Ideal.span {(p : O)}) O] in
+private theorem isScalarTower_frobeniusAlgebra :
+    @IsScalarTower O O⟦X⟧ O⟦X⟧ _ (frobeniusAlgebra O p).toSMul _ :=
+  @IsScalarTower.of_algebraMap_eq O O⟦X⟧ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p) _ fun c ↦ by
+    rw [algebraMap_frobeniusAlgebra_apply, algebraMap_eq, frobeniusSubst_C]
+
+private def restrictLeftMulMatrix {O R B : Type*} [CommRing O] [CommRing R] [CommRing B]
+    [Algebra O R] [Algebra O B] (alg : Algebra R B) (st : @IsScalarTower O R B _ alg.toSMul _)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : @Module.Basis ι R B _ _ alg.toModule) :
+    B →ₐ[O] Matrix ι ι R :=
+  letI := alg
+  letI := st
+  AlgHom.restrictScalars O (Algebra.leftMulMatrix b)
+
+private def restrictTrace {O R B : Type*} [CommRing O] [CommRing R] [CommRing B]
+    [Algebra O R] [Algebra O B] (alg : Algebra R B) (st : @IsScalarTower O R B _ alg.toSMul _) :
+    B →ₗ[O] R :=
+  letI := alg
+  letI := st
+  LinearMap.restrictScalars O (Algebra.trace R B)
+
 /-- The `O`-algebra map `O⟦X⟧ →ₐ[O] Matrix (Fin p) (Fin p) O⟦X⟧` of left multiplication in
 `frobeniusBasis O p`: entry `(i, j)` is `c_{i - j}(f)` (`j ≤ i`) and `c_{p + i - j}(f) * (1 + X)`
 (`i < j`). -/
 def leftMulMatrix : O⟦X⟧ →ₐ[O] Matrix (Fin p) (Fin p) O⟦X⟧ :=
-  @AlgHom.restrictScalars O O⟦X⟧ O⟦X⟧ (Matrix (Fin p) (Fin p) O⟦X⟧)
-    _ _ _ _ _ (frobeniusAlgebra O p) _ _ _
-    (@IsScalarTower.of_algebraMap_eq O O⟦X⟧ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p) _ fun c ↦ by
-      rw [algebraMap_frobeniusAlgebra_apply, algebraMap_eq, frobeniusSubst_C])
-    inferInstance
-    (@Algebra.leftMulMatrix O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p) (Fin p) _ _
-      (frobeniusBasis O p))
+  restrictLeftMulMatrix (frobeniusAlgebra O p) (isScalarTower_frobeniusAlgebra p O)
+    (frobeniusBasis O p)
 
 /-- Coleman's multiplicative norm `N : O⟦X⟧ →* O⟦X⟧` for prime `p` and `(p)`-adically complete `O`,
 defined as `@Algebra.norm O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)`. -/
@@ -92,16 +108,7 @@ def normUnits : O⟦X⟧ˣ →* O⟦X⟧ˣ :=
 /-- Coleman's trace `τ : O⟦X⟧ →ₗ[O] O⟦X⟧` for prime `p` and `(p)`-adically complete `O`, defined
 as `@Algebra.trace O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)` restricted to `O`. -/
 def trace : O⟦X⟧ →ₗ[O] O⟦X⟧ :=
-  @LinearMap.restrictScalars O O⟦X⟧ O⟦X⟧ O⟦X⟧
-    _ _ _ _ _ _
-    (frobeniusAlgebra O p).toModule
-    inferInstance
-    (@LinearMap.IsScalarTower.compatibleSMul O⟦X⟧ O⟦X⟧ _ _ O O⟦X⟧ _ _
-      (frobeniusAlgebra O p).toModule _ inferInstance _
-      (@IsScalarTower.of_algebraMap_eq O O⟦X⟧ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p) _ fun c ↦ by
-        rw [algebraMap_frobeniusAlgebra_apply, algebraMap_eq, frobeniusSubst_C])
-      inferInstance)
-    (@Algebra.trace O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p))
+  restrictTrace (frobeniusAlgebra O p) (isScalarTower_frobeniusAlgebra p O)
 
 omit [Fact (Nat.Prime p)] [IsAdicComplete (Ideal.span {(p : O)}) O] in
 private theorem eval₂_ofId_X_pow_sub_C_one_add_X :
@@ -131,49 +138,58 @@ private theorem adjoinRootLiftHom_root :
     (@Algebra.ofId O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p))
     (1 + X) (eval₂_ofId_X_pow_sub_C_one_add_X p O)
 
+omit [Fact (Nat.Prime p)] [IsAdicComplete (Ideal.span {(p : O)}) O] in
+private theorem adjoinRootLiftHom_of (g : O⟦X⟧) :
+    adjoinRootLiftHom p O (AdjoinRoot.of (Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧)) g) =
+      frobeniusSubst O p g := by
+  rw [← AdjoinRoot.algebraMap_eq]
+  exact (@AlgHom.commutes O⟦X⟧
+    (AdjoinRoot (Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧))) O⟦X⟧
+    _ _ _ _ (frobeniusAlgebra O p) (adjoinRootLiftHom p O) g).trans
+    (algebraMap_frobeniusAlgebra_apply p g)
+
+private theorem adjoinRootLiftHom_bijective [Nontrivial O] :
+    Function.Bijective (adjoinRootLiftHom p O) := by
+  let P : Polynomial O⟦X⟧ := Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧)
+  let hp := Polynomial.monic_X_pow_sub_C (1 + X : O⟦X⟧) (Fact.out : p.Prime).ne_zero
+  let pb := AdjoinRoot.powerBasis' hp
+  have hdim : pb.dim = p :=
+    (AdjoinRoot.powerBasis'_dim hp).trans (Polynomial.natDegree_X_pow_sub_C _)
+  refine ⟨(injective_iff_map_eq_zero (adjoinRootLiftHom p O)).2 fun z hz ↦ ?_, fun f ↦ ?_⟩
+  · have hrepr : frobeniusAssembly O p (fun i : Fin p ↦ pb.basis.repr z (finCongr hdim.symm i)) =
+        0 := by
+      rw [frobeniusAssembly_apply]
+      have hsum : (∑ i : Fin p, (1 + X : O⟦X⟧) ^ (i : ℕ) *
+          frobeniusSubst O p (pb.basis.repr z (finCongr hdim.symm i))) =
+          adjoinRootLiftHom p O z := by
+        conv_rhs => rw [← pb.basis.sum_repr z]
+        rw [map_sum, ← Equiv.sum_comp (finCongr hdim.symm)]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        rw [Algebra.smul_def, AdjoinRoot.algebraMap_eq, pb.basis_eq_pow,
+          AdjoinRoot.powerBasis'_gen, map_mul, map_pow, adjoinRootLiftHom_of,
+          adjoinRootLiftHom_root, mul_comm]
+        simp [finCongr_apply]
+      exact hsum.trans hz
+    have h0 := (frobeniusAssembly_bijective p).injective (hrepr.trans (map_zero _).symm)
+    rw [← pb.basis.sum_repr z]
+    exact Finset.sum_eq_zero fun j _ ↦ by
+      have hj := congrFun h0 (finCongr hdim j)
+      simp only [finCongr_apply, Fin.cast_cast, Fin.cast_eq_self, Pi.zero_apply] at hj
+      rw [hj, zero_smul]
+  · refine ⟨∑ i : Fin p, AdjoinRoot.of P (frobeniusCoord O p i f) *
+        AdjoinRoot.root P ^ (i : ℕ), ?_⟩
+    rw [map_sum]
+    conv_rhs => rw [← sum_one_add_X_pow_mul_frobeniusSubst_frobeniusCoord p f]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [map_mul, map_pow, adjoinRootLiftHom_of, adjoinRootLiftHom_root, mul_comm]
+
 /-- For nontrivial `O`, `AdjoinRoot (X ^ p - C (1 + X)) ≃ₐ[O⟦X⟧] O⟦X⟧` under
 `frobeniusAlgebra O p`, sending `AdjoinRoot.root` to `1 + X`. -/
 def adjoinRootEquiv [Nontrivial O] :
     @AlgEquiv O⟦X⟧ (AdjoinRoot (Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧))) O⟦X⟧ _ _ _ _
       (frobeniusAlgebra O p) :=
-  let P : Polynomial O⟦X⟧ := Polynomial.X ^ p - Polynomial.C (1 + X : O⟦X⟧)
-  have hlift_of (g : O⟦X⟧) : adjoinRootLiftHom p O (AdjoinRoot.of P g) = frobeniusSubst O p g := by
-    rw [← AdjoinRoot.algebraMap_eq]
-    exact (@AlgHom.commutes O⟦X⟧ (AdjoinRoot P) O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p)
-      (adjoinRootLiftHom p O) g).trans (algebraMap_frobeniusAlgebra_apply p g)
-  have hbij : Function.Bijective (adjoinRootLiftHom p O) := by
-    let hp := Polynomial.monic_X_pow_sub_C (1 + X : O⟦X⟧) (Fact.out : p.Prime).ne_zero
-    let pb := AdjoinRoot.powerBasis' hp
-    have hdim : pb.dim = p :=
-      (AdjoinRoot.powerBasis'_dim hp).trans (Polynomial.natDegree_X_pow_sub_C _)
-    refine ⟨(injective_iff_map_eq_zero (adjoinRootLiftHom p O)).2 fun z hz ↦ ?_, fun f ↦ ?_⟩
-    · have hrepr : frobeniusAssembly O p (fun i : Fin p ↦ pb.basis.repr z (finCongr hdim.symm i)) =
-          0 := by
-        rw [frobeniusAssembly_apply]
-        have hsum : (∑ i : Fin p, (1 + X : O⟦X⟧) ^ (i : ℕ) *
-            frobeniusSubst O p (pb.basis.repr z (finCongr hdim.symm i))) =
-            adjoinRootLiftHom p O z := by
-          conv_rhs => rw [← pb.basis.sum_repr z]
-          rw [map_sum, ← Equiv.sum_comp (finCongr hdim.symm)]
-          refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [Algebra.smul_def, AdjoinRoot.algebraMap_eq, pb.basis_eq_pow,
-            AdjoinRoot.powerBasis'_gen, map_mul, map_pow, hlift_of, adjoinRootLiftHom_root,
-            mul_comm]
-          simp [finCongr_apply]
-        exact hsum.trans hz
-      have h0 := (frobeniusAssembly_bijective p).injective (hrepr.trans (map_zero _).symm)
-      rw [← pb.basis.sum_repr z]
-      exact Finset.sum_eq_zero fun j _ ↦ by
-        have hj := congrFun h0 (finCongr hdim j)
-        simp only [finCongr_apply, Fin.cast_cast, Fin.cast_eq_self, Pi.zero_apply] at hj
-        rw [hj, zero_smul]
-    · refine ⟨∑ i : Fin p, AdjoinRoot.of P (frobeniusCoord O p i f) *
-          AdjoinRoot.root P ^ (i : ℕ), ?_⟩
-      rw [map_sum]
-      conv_rhs => rw [← sum_one_add_X_pow_mul_frobeniusSubst_frobeniusCoord p f]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [map_mul, map_pow, hlift_of, adjoinRootLiftHom_root, mul_comm]
-  @AlgEquiv.ofBijective O⟦X⟧ _ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p) (adjoinRootLiftHom p O) hbij
+  @AlgEquiv.ofBijective O⟦X⟧ _ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p) (adjoinRootLiftHom p O)
+    (adjoinRootLiftHom_bijective p O)
 
 variable {p O}
 
@@ -208,7 +224,7 @@ theorem trace_frobeniusSubst_mul (a f : O⟦X⟧) :
 
 private theorem leftMulMatrix_eq_frobeniusCoord_mul (f : O⟦X⟧) (i j : Fin p) :
     leftMulMatrix p O f i j = frobeniusCoord O p i (f * (1 + X) ^ (j : ℕ)) := by
-  rw [leftMulMatrix, AlgHom.restrictScalars_apply,
+  rw [leftMulMatrix, restrictLeftMulMatrix, AlgHom.restrictScalars_apply,
     @Algebra.leftMulMatrix_eq_repr_mul _ _ _ _ (frobeniusAlgebra O p) (Fin p) _ _
       (frobeniusBasis O p),
     frobeniusBasis_repr_apply, frobeniusBasis_apply]
@@ -233,7 +249,8 @@ theorem adjoinRootEquiv_of [Nontrivial O] (g : O⟦X⟧) :
 @[simp]
 theorem leftMulMatrix_frobeniusSubst (a : O⟦X⟧) :
     leftMulMatrix p O (frobeniusSubst O p a) = Matrix.diagonal fun _ ↦ a := by
-  rw [leftMulMatrix, AlgHom.restrictScalars_apply, ← algebraMap_frobeniusAlgebra_apply,
+  rw [leftMulMatrix, restrictLeftMulMatrix, AlgHom.restrictScalars_apply,
+    ← algebraMap_frobeniusAlgebra_apply,
     @AlgHom.commutes O⟦X⟧ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p)]
   ext i j; simp [Matrix.algebraMap_eq_diagonal, Pi.algebraMap_def]
 
