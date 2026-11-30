@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Etale
+public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 import TauCeti.AlgebraicGeometry.Sites.Small
@@ -213,19 +214,20 @@ section EtaleCoproduct
 
 variable {ι : Type*} [Small.{u} ι] (V : ι → X.Etale)
 
-/-- The disjoint union of a small family of étale `X`-schemes is étale over `X`. -/
-instance etale_sigmaDesc_hom : AlgebraicGeometry.Etale (Sigma.desc fun i ↦ (V i).hom) := by
-  -- `IsZariskiLocalAtSource` is not found for `@Etale` directly, whose binders differ from
-  -- those of `MorphismProperty`, so it is instantiated by hand.
-  have : IsZariskiLocalAtSource (@AlgebraicGeometry.Etale : MorphismProperty Scheme.{u}) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Etale)
-  exact IsZariskiLocalAtSource.sigmaDesc (P := @AlgebraicGeometry.Etale) fun i ↦
-    inferInstanceAs (AlgebraicGeometry.Etale (V i).hom)
-
 /-- The coproduct of a small family of objects of the small étale site: the disjoint union of
 the underlying schemes, étale over `X`. -/
 @[expose] def sigma : X.Etale :=
   Etale.mk (Sigma.desc fun i ↦ (V i).hom)
+
+/-- The underlying scheme of the disjoint union is the coproduct of the underlying schemes. -/
+@[simp]
+theorem sigma_left : (sigma V).left = ∐ fun i ↦ (V i).left :=
+  (rfl)
+
+/-- The structure map of the disjoint union is induced by the structure maps of the pieces. -/
+@[simp]
+theorem sigma_hom : (sigma V).hom = Sigma.desc fun i ↦ (V i).hom :=
+  (rfl)
 
 /-- The inclusion of a piece into the disjoint union in the small étale site. -/
 def sigmaι (i : ι) : V i ⟶ sigma V :=
@@ -263,8 +265,10 @@ def isColimitSigma : IsColimit (Cofan.mk (sigma V) (sigmaι V)) :=
       exact (MorphismProperty.Comma.comp_left (sigmaι V i) m).symm
 
 /-- A finite disjoint union of affine étale `X`-schemes is affine. -/
-instance isAffine_sigma_left [Finite ι] [∀ i, IsAffine (V i).left] : IsAffine (sigma V).left :=
-  inferInstanceAs (IsAffine (∐ fun i ↦ (V i).left))
+instance isAffine_sigma_left [Finite ι] [∀ i, IsAffine (V i).left] :
+    IsAffine (sigma V).left := by
+  rw [sigma_left]
+  infer_instance
 
 /-- The induced map out of the disjoint union is surjective when the pieces cover the target. -/
 theorem surjective_sigmaDesc_left {U : X.Etale} (f : ∀ i, V i ⟶ U)

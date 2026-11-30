@@ -355,8 +355,6 @@ theorem AtWorstNodalOfRelativeDimensionOne.of_etale_cover
     [∀ i, Etale (e i)] (he : ∀ x : X, ∃ i, x ∈ Set.range (e i))
     (h : ∀ i, AtWorstNodalOfRelativeDimensionOne (e i ≫ f)) :
     AtWorstNodalOfRelativeDimensionOne f := by
-  have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
-  have : Etale (Sigma.desc e) := IsZariskiLocalAtSource.sigmaDesc fun _ ↦ inferInstance
   have : Surjective (Sigma.desc e) := Surjective.sigmaDesc_of_union_range_eq_univ
     (Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr (he x))
   refine AtWorstNodalOfRelativeDimensionOne.of_comp_surjective (Sigma.desc e) ?_

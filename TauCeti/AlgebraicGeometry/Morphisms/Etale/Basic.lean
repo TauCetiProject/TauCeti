@@ -67,7 +67,8 @@ point factors through `κ`, so the base change `L ⊗[A] B` is the base change o
 (`TauCeti.AlgebraicGeometry.isZariskiLocalAtTarget_etale`); this is recorded as an instance because
 instance search does not derive it from Mathlib's ring-map description of `Etale`.
 Since étaleness is also local on the source, a morphism out of a binary coproduct is étale when its
-restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`).
+restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`), and likewise
+for the coproduct of a small family (`TauCeti.AlgebraicGeometry.etale_sigmaDesc`).
 
 ## Main results
 
@@ -84,6 +85,7 @@ restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`)
 * `TauCeti.AlgebraicGeometry.etaleSpecAlgebraMapHomEquiv`: morphisms in `(Spec (.of R)).Etale`
   between affine étale `R`-schemes `Spec A` and `Spec B` correspond to `B →ₐ[R] A`.
 * `TauCeti.AlgebraicGeometry.etale_coprodDesc`: `coprod.desc f g` is étale when `f` and `g` are.
+* `TauCeti.AlgebraicGeometry.etale_sigmaDesc`: `Sigma.desc f` is étale when every `f i` is.
 * `AlgebraicGeometry.Scheme.etaleEquivOfIsEmpty`: equivalence `X.Etale ≌ Discrete PUnit` when `X`
   is empty.
 * `AlgebraicGeometry.Scheme.Hom.etale_of_finrank_le_natCard`: a finite morphism `f : X ⟶ Spec K`
@@ -326,6 +328,16 @@ instance etale_coprodDesc {A B Y : _root_.AlgebraicGeometry.Scheme.{u}} (f : A �
   have : _root_.AlgebraicGeometry.IsZariskiLocalAtSource @_root_.AlgebraicGeometry.Etale.{u} :=
     _root_.AlgebraicGeometry.HasRingHomProperty.instIsZariskiLocalAtSource (Q := RingHom.Etale)
   _root_.AlgebraicGeometry.IsZariskiLocalAtSource.coprodDesc ‹_› ‹_›
+
+/-- A morphism out of the coproduct of a small family of schemes is étale when its restrictions
+to all summands are. -/
+instance etale_sigmaDesc {ι : Type*} [Small.{u} ι] {A : ι → _root_.AlgebraicGeometry.Scheme.{u}}
+    {Y : _root_.AlgebraicGeometry.Scheme.{u}} (f : ∀ i, A i ⟶ Y)
+    [∀ i, _root_.AlgebraicGeometry.Etale (f i)] :
+    _root_.AlgebraicGeometry.Etale (CategoryTheory.Limits.Sigma.desc f) :=
+  have : _root_.AlgebraicGeometry.IsZariskiLocalAtSource @_root_.AlgebraicGeometry.Etale.{u} :=
+    _root_.AlgebraicGeometry.HasRingHomProperty.instIsZariskiLocalAtSource (Q := RingHom.Etale)
+  _root_.AlgebraicGeometry.IsZariskiLocalAtSource.sigmaDesc fun _ ↦ inferInstance
 
 section ClosedFibre
 
