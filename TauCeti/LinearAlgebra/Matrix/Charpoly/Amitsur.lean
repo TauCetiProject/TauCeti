@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Composition
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import Mathlib.Algebra.Polynomial.Inductions
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Adjugate
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.TensorProduct.Tower
@@ -79,26 +79,16 @@ variable {B A n Λ : Type*} [CommRing B] [CommRing A] [Fintype n] [DecidableEq n
 theorem exists_mul_eq_smul_one_of_charpoly_coeff_mem_range (ρ : Λ →ₐ[B] Matrix n n A) {w : Λ}
     (hw : ∀ k : ℕ, (ρ w).charpoly.coeff k ∈ (algebraMap B A).range) :
     ∃ (v : Λ) (F : B), (ρ w).det = algebraMap B A F ∧ ρ v * ρ w = F • 1 ∧ ρ w * ρ v = F • 1 := by
-  obtain ⟨Q, hQ⟩ : ∃ Q : B[X], Q.map (algebraMap B A) = (ρ w).charpoly :=
-    (lifts_iff_coeff_lifts _).2 hw
-  let c : B := (-1) ^ Fintype.card n
-  let v : Λ := (-c) • Q.divX.aeval w
-  let F : B := c * Q.coeff 0
+  obtain ⟨v, hv⟩ := (AlgHom.mem_range ρ).1
+    (ρ.adjugate_mem_range_of_charpoly_coeff_succ_mem_range fun k ↦ hw (k + 1))
+  obtain ⟨b, hb⟩ := RingHom.mem_range.mp (hw 0)
+  let F : B := (-1) ^ Fintype.card n * b
   have hdet : (ρ w).det = algebraMap B A F := by
-    rw [det_eq_sign_charpoly_coeff, ← hQ, coeff_map]
-    simp [F, c]
-  have hvanish : aeval (ρ w) ((Q.divX * X + C (Q.coeff 0)).map (algebraMap B A)) = 0 := by
-    rw [Q.divX_mul_X_add, hQ, aeval_self_charpoly]
-  have hch : ρ (Q.divX.aeval w) * ρ w = -(Q.coeff 0 • (1 : Matrix n n A)) := by
-    rw [eq_neg_iff_add_eq_zero]
-    simpa [← aeval_algHom_apply, algebraMap_eq_smul_one] using hvanish
-  have hvw : ρ v * ρ w = F • 1 := by
-    simp [v, F, hch, mul_smul]
-  have hcomm : ρ w * ρ v = ρ v * ρ w := by
-    have hmul : ρ w * ρ (Q.divX.aeval w) = ρ (Q.divX.aeval w) * ρ w := by
-      simpa [← aeval_algHom_apply] using congrArg (aeval (ρ w)) (X_mul (p := Q.divX))
-    simp [v, hmul]
-  exact ⟨v, F, hdet, hvw, hcomm.trans hvw⟩
+    rw [det_eq_sign_charpoly_coeff, ← hb]
+    simp only [F, map_mul, map_pow, map_neg, map_one]
+  refine ⟨v, F, hdet, ?_, ?_⟩
+  · rw [hv, adjugate_mul, hdet, IsScalarTower.algebraMap_smul]
+  · rw [hv, mul_adjugate, hdet, IsScalarTower.algebraMap_smul]
 
 /-- The image of `B[X]` in `AdjoinRoot (X ^ e : A[X])`. -/
 private noncomputable abbrev amitsurSubalg (B A : Type*) [CommRing B] [CommRing A] [Algebra B A]
