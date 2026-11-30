@@ -26,7 +26,8 @@ sheaf functor and global sections (`CategoryTheory.constantSheafAdj`), followed 
 from `X` to the tuple intersection. It is the canonical map from `A` to the sheafification of the
 constant presheaf (`TauCeti.Topology.cechTupleConstantSection_eq`), so it commutes with every
 restriction map between tuple intersections, such as the face maps of the Čech complex and the
-maps induced by refinements (`TauCeti.Topology.cechTupleConstantSection_comp_map`).
+maps induced by refinements (`TauCeti.Topology.cechTupleConstantSection_comp_map`, elementwise
+`TauCeti.Topology.cechTupleConstantSection_map_apply`).
 
 When the tuple intersection is preconnected, a locally constant function on it is constant, so the
 constant section map is a bijection exactly when the intersection is nonempty, for `A` with two
@@ -42,7 +43,8 @@ functions on ordered tuples vanishing on the tuples with empty intersection.
   a tuple.
 * `TauCeti.Topology.cechTupleConstantSection_eq`: it is the sheafification map of the constant
   presheaf.
-* `TauCeti.Topology.cechTupleConstantSection_comp_map`: it commutes with restriction.
+* `TauCeti.Topology.cechTupleConstantSection_comp_map`: it commutes with restriction; its
+  elementwise form is `TauCeti.Topology.cechTupleConstantSection_map_apply`.
 * `TauCeti.Topology.cechTupleConstantSection_bijective_iff`: over a preconnected tuple
   intersection it is bijective exactly when the intersection is nonempty.
 
@@ -87,14 +89,12 @@ theorem cechTupleConstantSection_eq {ι : Type*} (U : ι → Opens X) (A : D) {n
     cechTupleConstantSection U A i =
       (toSheafify (Opens.grothendieckTopology X) ((Functor.const _).obj A)).app
         (op (∏ᶜ fun j ↦ U (i j))) := by
-  rw [cechTupleConstantSection, ← toSheafify_app_const_comp_map _ A (isTerminalTop.from _).op]
-  congr 1
-  simp [constantSheafAdj, constantPresheafAdj]
+  rw [cechTupleConstantSection, constantSheafAdj_unit_app, toSheafify_app_const_comp_map]
 
 /-- The constant section maps commute with restriction from one tuple intersection to a smaller
 one, for tuples of indices of two possibly different families of opens. This covers the face maps
 of a Čech complex and the maps induced by refinements of covers. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem cechTupleConstantSection_comp_map {ι κ : Type*} (U : ι → Opens X) (V : κ → Opens X)
     (A : D) {m n : ℕ} (i : Fin (m + 1) → ι) (k : Fin (n + 1) → κ)
     (f : op (∏ᶜ fun j ↦ U (i j)) ⟶ op (∏ᶜ fun j ↦ V (k j))) :
@@ -104,7 +104,20 @@ theorem cechTupleConstantSection_comp_map {ι κ : Type*} (U : ι → Opens X) (
   rw [cechTupleConstantSection_eq, cechTupleConstantSection_eq, toSheafify_app_const_comp_map]
 
 variable {FD : D → D → Type*} {CD : D → Type*} [∀ X Y, FunLike (FD X Y) (CD X) (CD Y)]
-  [ConcreteCategory D FD] [(Opens.grothendieckTopology X).WEqualsLocallyBijective D]
+  [ConcreteCategory D FD]
+
+/-- The elementwise form of `cechTupleConstantSection_comp_map`: restricting the constant section
+of `a : A` over one tuple intersection to a smaller one gives the constant section of `a` there. -/
+@[simp]
+theorem cechTupleConstantSection_map_apply {ι κ : Type*} (U : ι → Opens X) (V : κ → Opens X)
+    (A : D) {m n : ℕ} (i : Fin (m + 1) → ι) (k : Fin (n + 1) → κ)
+    (f : op (∏ᶜ fun j ↦ U (i j)) ⟶ op (∏ᶜ fun j ↦ V (k j))) (a : ToType A) :
+    ((constantSheaf (Opens.grothendieckTopology X) D).obj A).obj.map f
+        (cechTupleConstantSection U A i a) =
+      cechTupleConstantSection V A k a := by
+  rw [← ConcreteCategory.comp_apply, cechTupleConstantSection_comp_map]
+
+variable [(Opens.grothendieckTopology X).WEqualsLocallyBijective D]
   [(Opens.grothendieckTopology X).HasSheafCompose (forget D)]
 
 /-- Over a preconnected tuple intersection, and for `A` with two distinct elements, the constant

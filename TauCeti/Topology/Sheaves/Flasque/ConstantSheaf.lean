@@ -39,6 +39,8 @@ A spectral space with a generic point is irreducible, so this applies to it.
 
 * `TauCeti.Topology.injective_toSheafify_app_const`: on any space, the map `A ⟶ A_X(U)` is
   injective when `U` is nonempty.
+* `TauCeti.Topology.subsingleton_constantSheaf_obj_of_eq_empty`: over the empty open the sections
+  of `A_X` form a subsingleton.
 * `TauCeti.Topology.bijective_toSheafify_app_const`: the map `A ⟶ A_X(U)` is bijective when `U`
   is nonempty and preconnected; by `TauCeti.Topology.bijective_toSheafify_app_const_iff`, for a
   preconnected `U` and `A` with two distinct elements, exactly when `U` is nonempty.
@@ -81,6 +83,18 @@ theorem injective_toSheafify_app_const (A : D) {U : Opens X} (hU : (U : Set X).N
   obtain ⟨V, f, hf, -⟩ :=
     Presheaf.equalizerSieve_mem (Opens.grothendieckTopology X) _ a b h x hx
   simpa using hf
+
+omit [(Opens.grothendieckTopology X).WEqualsLocallyBijective D] in
+/-- Over an empty open `U`, the sections of the constant sheaf `A_X` form a subsingleton: the
+sections of a sheaf over the empty open are a terminal object. -/
+theorem subsingleton_constantSheaf_obj_of_eq_empty
+    [(Opens.grothendieckTopology X).HasSheafCompose (forget D)] (A : D) {U : Opens X}
+    (hU : (U : Set X) = ∅) :
+    Subsingleton
+      (ToType (((constantSheaf (Opens.grothendieckTopology X) D).obj A).obj.obj (op U))) :=
+  (Types.isTerminalEquivUnique _ (TopCat.Sheaf.isTerminalOfEqEmpty
+    ((sheafCompose _ (forget D)).obj ((constantSheaf _ D).obj A))
+    (SetLike.coe_injective hU))).instSubsingleton
 
 /-- Over a nonempty preconnected open `U`, the canonical map from `A` to the sections of the
 constant sheaf `A_X` over `U` is bijective: a locally constant function on a connected space is
@@ -133,9 +147,7 @@ theorem bijective_toSheafify_app_const [(Opens.grothendieckTopology X).HasSheafC
   rw [← hb]
   refine (toSheafify_app_const_map_apply J A g.op a).trans ?_
   rcases (W : Set X).eq_empty_or_nonempty with hW | ⟨w, hw⟩
-  · -- Over the empty open the sections of a sheaf form a terminal object.
-    exact (Types.isTerminalEquivUnique _ (TopCat.Sheaf.isTerminalOfEqEmpty
-      ((sheafCompose J (forget D)).obj F) (SetLike.coe_injective hW))).instSubsingleton.elim _ _
+  · exact (subsingleton_constantSheaf_obj_of_eq_empty A hW).elim _ _
   · rw [huniq (hall w (g.le hw)) ⟨W, g, hw, hb⟩]
 
 /-- Over a preconnected open `U`, if `A` has two distinct elements, the canonical map from `A` to
@@ -150,10 +162,7 @@ theorem bijective_toSheafify_app_const_iff
   refine ⟨fun h ↦ Set.ne_empty_iff_nonempty.1 fun hU' ↦ ?_,
     fun hne ↦ bijective_toSheafify_app_const A hne hU⟩
   obtain ⟨a, b, hab⟩ := exists_pair_ne (ToType A)
-  -- Over the empty open the sections of a sheaf form a terminal object.
-  exact hab (h.1 ((Types.isTerminalEquivUnique _ (TopCat.Sheaf.isTerminalOfEqEmpty
-    ((sheafCompose _ (forget D)).obj ((presheafToSheaf _ D).obj ((Functor.const _).obj A)))
-    (SetLike.coe_injective hU'))).instSubsingleton.elim _ _))
+  exact hab (h.1 ((subsingleton_constantSheaf_obj_of_eq_empty A hU').elim _ _))
 
 /-- Over a nonempty preconnected open `U`, the sections of the constant sheaf `A_X` over `U` are
 `A`. -/
