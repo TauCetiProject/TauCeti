@@ -216,10 +216,8 @@ theorem floerLinearizationAdjoint_congr_map_of_eventuallyEq (ω : SymplecticForm
     ω.floerLinearizationAdjoint J Ks Kt u₁ η z = ω.floerLinearizationAdjoint J Ks Kt u₂ η z := by
   have hc : (fun w ↦ (η w).comp (J w (u₁ w))) =ᶠ[𝓝 z] fun w ↦ (η w).comp (J w (u₂ w)) :=
     h.mono fun w hw ↦ by simp only [hw]
-  have hC : ω.floerLinearizationCoeff J Ks Kt u₁ z = ω.floerLinearizationCoeff J Ks Kt u₂ z := by
-    ext v
-    simp only [floerLinearizationCoeff_apply, h.fderiv_eq, h.eq_of_nhds]
-  rw [floerLinearizationAdjoint_def, floerLinearizationAdjoint_def, hc.fderiv_eq, hC]
+  rw [floerLinearizationAdjoint_def, floerLinearizationAdjoint_def, hc.fderiv_eq,
+    ω.floerLinearizationCoeff_congr_of_eventuallyEq J Ks Kt h]
 
 /-- The formal adjoint at `z` depends on the structures `J` only near `z`, through the
 `t`-derivative of `w ↦ η w ∘ J(w, u w)`, and on the perturbation `Ks`, `Kt` only at `z`, through
