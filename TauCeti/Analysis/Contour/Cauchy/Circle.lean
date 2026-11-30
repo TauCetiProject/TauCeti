@@ -21,7 +21,8 @@ rectangles:
 * the signed-kernel conversion `TauCeti.Contour.circleIntegral_sub_inv_smul_eq_neg`;
 * off-circle complex differentiability of `s ↦ ∮ w in C(c, r), (s - w)⁻¹ • f w`
   (`TauCeti.Contour.differentiableAt_circleIntegral_sub_inv_smul_left`), and of finite sums of
-  such integrals outside their closed discs (`TauCeti.Contour.differentiableAt_sum_exteriorCauchy`);
+  such integrals off the circles `sphere ρ |r|`
+  (`TauCeti.Contour.differentiableAt_sum_exteriorCauchy`);
 * the annulus subtraction formula
   (`TauCeti.Contour.sub_two_pi_I_inv_smul_circleIntegral_sub_inv_smul_eq`) expressing
   `f w - (2πi)⁻¹ • ∮ z in C(c, r), (w - z)⁻¹ • f z` as the interior Cauchy integral over
@@ -65,6 +66,9 @@ theorem circleIntegral_dslope_eq {f : ℂ → E} {c w : ℂ} {ρ : ℝ}
   have hi₂ : CircleIntegrable (fun z => (z - w)⁻¹ • f w) c ρ := by
     simpa only [zpow_neg_one] using (circleIntegrable_const (f w) c ρ).sub_zpow_smul (-1) hw
   rw [← circleIntegral.integral_smul_const, ← circleIntegral.integral_sub hi₁ hi₂]
+  -- Compare the parametrized integrands over `[0, 2π]`: unlike `circleIntegral.integral_congr`,
+  -- this needs no `0 ≤ ρ`, since `circleMap c ρ θ` lies on `sphere c |ρ|` for every real `ρ`.
+  simp only [circleIntegral]
   refine intervalIntegral.integral_congr fun θ _ ↦ ?_
   simp only [eq_sub_of_add_eq (sub_inv_smul_eq_dslope_add_sub_inv_smul f
     (ne_of_mem_of_not_mem (circleMap_mem_sphere' c ρ θ) hw)).symm]
