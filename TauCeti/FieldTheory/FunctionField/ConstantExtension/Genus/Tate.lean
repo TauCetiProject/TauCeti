@@ -96,19 +96,17 @@ private theorem sub_one_dvd_two_mul_genus_sub_genus_of_finrank_eq_prime {k : Typ
   have hfin := finite_setOf_singularityDegree_ne_zero hF hex h hn
   have heq := genus_sub_one_eq_finrank_mul_genus_sub_one_add_finsum_singularityDegree
     hF hex h hn hex''
-  rw [finsum_eq_sum_of_support_subset _ (s := hfin.toFinset)
-    (fun _ hP ↦ by simpa [Function.mem_support] using hP)] at heq
+  rw [finsum_eq_sum_of_support_subset _ (s := hfin.toFinset) fun _ hP ↦ by simpa using hP] at heq
   have hgle : genus k'' F' ≤ genus k F := by
     have hm1 : (1 : ℤ) ≤ finrank k' k'' := mod_cast finrank_pos (R := k') (M := k'')
     have hsum : (0 : ℤ) ≤ ∑ P ∈ hfin.toFinset, (P.singularityDegree k' F' : ℤ) :=
       Finset.sum_nonneg fun _ _ ↦ Nat.cast_nonneg _
     by_cases hg0 : genus k'' F' = 0 <;> [omega; nlinarith]
   have hdvd_z : ((p : ℤ) - 1) ∣ 2 * ((genus k F : ℤ) - genus k'' F') := by
-    have hz : (2 * ((genus k F : ℤ) - genus k'' F') : ℤ) =
+    rw [show (2 * ((genus k F : ℤ) - genus k'' F') : ℤ) =
         2 * ((finrank k' k'' : ℤ) - 1) * ((genus k'' F' : ℤ) - 1) +
-          ∑ P ∈ hfin.toFinset, (2 * (P.singularityDegree k' F' : ℤ)) := by
-      rw [← Finset.mul_sum]; linarith
-    rw [hz]
+          ∑ P ∈ hfin.toFinset, (2 * (P.singularityDegree k' F' : ℤ)) by
+      rw [← Finset.mul_sum]; linarith]
     refine dvd_add ?_ (Finset.dvd_sum fun P _ ↦ ?_)
     · rw [hm, Nat.cast_pow]
       exact (dvd_mul_of_dvd_right (by simpa using sub_dvd_pow_sub_pow (p : ℤ) 1 m) 2).mul_right _
@@ -118,26 +116,26 @@ private theorem sub_one_dvd_two_mul_genus_sub_genus_of_finrank_eq_prime {k : Typ
 
 /-- Single prime-step decomposition inside a nontrivial finite purely inseparable constant
 extension `K → M` with exact constants on both sides: given an intermediate field `L` of degree `p`
-over `K`, cutting out `L₁ = (E · L) ∩ M` as an intermediate field over `L` produces a strict
-subextension `L₁ → M` with exact constants in `E · L` whose genus drop from `E / K` satisfies
-Tate's divisibility. -/
-private theorem exists_step_of_finrank_eq_prime {K M : Type u'} {E F' : Type v'} [Field K]
+over `K`, `L₁ = TauCeti.constantCompositumConstants E L M F'` yields a strict subextension
+`L₁ → M` with exact constants in `EL = E · L` whose genus drop from `E / K` satisfies Tate's
+divisibility. -/
+private theorem step_of_finrank_eq_prime {K M : Type u'} {E F' : Type v'} [Field K]
     [Field M] [Field E] [Field F'] [Algebra K M] [Algebra K E] [Algebra K F'] [Algebra M F']
-    [Algebra E F'] [IsScalarTower K M F'] [IsScalarTower K E F'] {p : ℕ} [Fact p.Prime] [CharP K p]
-    [IsPurelyInseparable K M] [FiniteDimensional K M] (L : IntermediateField K M)
+    [Algebra E F'] [IsScalarTower K M F'] [IsScalarTower K E F'] {p : ℕ} [Fact p.Prime]
+    [CharP K p] [IsPurelyInseparable K M] [FiniteDimensional K M] (L : IntermediateField K M)
     (hL : finrank K L = p) (hE : IsFunctionField K E) (hexK : IsIntegrallyClosedIn K E)
     (hEM : constantCompositum E M F' = ⊤) (hexM : IsIntegrallyClosedIn M F') :
-    ∃ (L₁ : IntermediateField L M) (EL : Type v') (_ : Field EL) (_ : Algebra L₁ EL)
-      (_ : Algebra EL F') (_ : IsScalarTower L₁ EL F'),
-      finrank L₁ M < finrank K M ∧ IsFunctionField L₁ EL ∧ IsIntegrallyClosedIn L₁ EL ∧
-        constantCompositum EL M F' = ⊤ ∧ genus L₁ EL ≤ genus K E ∧
-        (p - 1) ∣ 2 * (genus K E - genus L₁ EL) := by
+    let L₁ := constantCompositumConstants E L M F'
+    let EL := constantCompositum E L F'
+    finrank L₁ M < finrank K M ∧ IsFunctionField L₁ EL ∧ IsIntegrallyClosedIn L₁ EL ∧
+      constantCompositum EL M F' = ⊤ ∧ genus L₁ EL ≤ genus K E ∧
+      (p - 1) ∣ 2 * (genus K E - genus L₁ EL) := by
   let EL := constantCompositum E L F'; let _ := constantCompositumAlgebra E L F'
   have := isScalarTower_constantCompositum E L F'
   have := isScalarTower_base_constantCompositum K E L F'
   have hEL : constantCompositum E L EL = ⊤ := (constantCompositum_eq_top_iff E L F' EL).2 rfl
-  obtain ⟨L₁, _, _, hst, hexL₁⟩ := exists_intermediateField_isIntegrallyClosedIn_constantCompositum
-    (E := E) (M := L) (k'' := M) (F' := F') hexM
+  let L₁ := constantCompositumConstants E L M F'
+  have hexL₁ := isIntegrallyClosedIn_constantCompositumConstants (E := E) (M := L) hexM
   have := FiniteDimensional.right K L M; have := FiniteDimensional.left L L₁ M
   have := FiniteDimensional.right L L₁ M
   obtain ⟨hgle₁, hdvd₁⟩ :=
@@ -146,8 +144,7 @@ private theorem exists_step_of_finrank_eq_prime {K M : Type u'} {E F' : Type v'}
     have := finrank_mul_finrank K L M; have := finrank_mul_finrank L L₁ M
     have := finrank_pos (R := L) (M := L₁); have := finrank_pos (R := L₁) (M := M)
     nlinarith [(Fact.out : p.Prime).one_lt]
-  exact ⟨L₁, EL, inferInstance, inferInstance, inferInstance, hst, hlt,
-    (hE.of_constantCompositum_eq_top hEL).of_isAlgebraic, hexL₁,
+  exact ⟨hlt, (hE.of_constantCompositum_eq_top hEL).of_isAlgebraic, hexL₁,
     constantCompositum_eq_top_of_eq_top E M F' EL hEM, hgle₁, hdvd₁⟩
 
 /-- Induction over finite purely inseparable constant extensions with exact constants on both
@@ -160,8 +157,7 @@ private theorem sub_one_dvd_two_mul_genus_sub_genus_of_isPurelyInseparable_of_fi
       finrank K M = n → IsFunctionField K E → IsIntegrallyClosedIn K E →
       constantCompositum E M F' = ⊤ → IsIntegrallyClosedIn M F' →
       (p - 1) ∣ 2 * (genus K E - genus M F') := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
+  induction n using Nat.strong_induction_on with | _ n ih =>
   intro K M E F' _ _ _ _ _ _ _ _ _ _ _ _ _ _ hn hE hexK hEM hexM
   by_cases hsurj : Function.Surjective (algebraMap K M)
   · have : Algebra.IsSeparable K M := AlgEquiv.Algebra.isSeparable
@@ -169,16 +165,21 @@ private theorem sub_one_dvd_two_mul_genus_sub_genus_of_isPurelyInseparable_of_fi
     simp [genus_eq_genus_of_constantCompositum_eq_top hE hexK hEM]
   · obtain ⟨L, hL⟩ :=
       TauCeti.IsPurelyInseparable.exists_intermediateField_finrank_eq_expChar p hsurj
-    obtain ⟨L₁, EL, _, _, _, _, hlt, hFEL₁, hexL₁, hELM_top, hgle₁, hdvd₁⟩ :=
-      exists_step_of_finrank_eq_prime L hL hE hexK hEM hexM
+    let EL := constantCompositum E L F'
+    let L₁ := constantCompositumConstants E L M F'
+    obtain ⟨hlt, hFEL₁, hexL₁, hELM_top, hgle₁, hdvd₁⟩ :=
+      step_of_finrank_eq_prime L hL hE hexK hEM hexM
     have : CharP L p := charP_of_injective_algebraMap (algebraMap K L).injective p
     have : CharP L₁ p := charP_of_injective_algebraMap (algebraMap L L₁).injective p
     have := IsPurelyInseparable.tower_top K L M; have := IsPurelyInseparable.tower_top L L₁ M
     have := FiniteDimensional.right K L M; have := FiniteDimensional.right L L₁ M
     have hdvd₂ := ih _ (hn ▸ hlt) L₁ M EL F' rfl hFEL₁ hexL₁ hELM_top hexM
-    have hgle₂ := genus_le_genus_of_constantCompositum_eq_top hFEL₁ hELM_top
-    exact (by omega : 2 * (genus K E - genus M F') =
-      2 * (genus K E - genus L₁ EL) + 2 * (genus L₁ EL - genus M F')) ▸ dvd_add hdvd₁ hdvd₂
+    have hgle₁ : genus L₁ EL ≤ genus K E := hgle₁
+    have hgle₂ : genus M F' ≤ genus L₁ EL :=
+      genus_le_genus_of_constantCompositum_eq_top hFEL₁ hELM_top
+    exact (by omega : 2 * (genus K E - genus M F') = 2 * (genus K E - genus L₁ EL) +
+      2 * (genus L₁ EL - genus M F')) ▸
+      dvd_add (hdvd₁ : (p - 1) ∣ 2 * (genus K E - genus L₁ EL)) hdvd₂
 
 /-- Tate's genus-change divisibility for a finite algebraic constant field extension with exact
 constants on both sides, splitting `k → M` at the separable closure of `k` in `M`. -/
@@ -252,7 +253,7 @@ theorem sub_one_dvd_two_mul_genus_sub_genus_of_constantCompositum_eq_top {p : �
 
 /-- **Tate's genus-change theorem for `algebraicClosure k' F'`**: specialization of
 `TauCeti.sub_one_dvd_two_mul_genus_sub_genus_of_constantCompositum_eq_top` to
-`k'' = algebraicClosure k' F'` for an algebraic constant field extension `F' = F · k'` of a function
+`k'' = algebraicClosure k' F'` for an algebraic constant extension `F' = F · k'` of a function
 field `F / k` in prime characteristic `p` with `k` exact in `F`, requiring no exactness hypothesis
 on `k'` in `F'`. -/
 theorem sub_one_dvd_two_mul_genus_sub_genus_algebraicClosure_of_constantCompositum_eq_top {p : ℕ}
@@ -293,11 +294,11 @@ theorem genus_eq_genus_of_two_mul_genus_lt_sub_one {p : ℕ} [Fact p.Prime] [Cha
 characteristic `p` with `k` exact in `F`, if `g(F / k) < (p - 1) / 2`, then
 `g(F' / k'') = g(F / k)` for every algebraic constant field extension `F' = F · k'` and every
 algebraic extension `k'' / k'` inside `F'` that is exact in `F'`. -/
-theorem genus_eq_genus_of_genus_lt_sub_one_div_two {p : ℕ} [Fact p.Prime] [CharP k p] (hp2 : p ≠ 2)
-    [Algebra.IsAlgebraic k k'] (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
-    (h : constantCompositum F k' F' = ⊤) (hlt : genus k F < (p - 1) / 2)
-    {k'' : Type*} [Field k''] [Algebra k' k''] [Algebra k'' F'] [IsScalarTower k' k'' F']
-    [Algebra.IsAlgebraic k' k''] (hex'' : IsIntegrallyClosedIn k'' F') :
+theorem genus_eq_genus_of_genus_lt_sub_one_div_two {p : ℕ} [Fact p.Prime] [CharP k p]
+    (hp2 : p ≠ 2) [Algebra.IsAlgebraic k k'] (hF : IsFunctionField k F)
+    (hex : IsIntegrallyClosedIn k F) (h : constantCompositum F k' F' = ⊤)
+    (hlt : genus k F < (p - 1) / 2) {k'' : Type*} [Field k''] [Algebra k' k''] [Algebra k'' F']
+    [IsScalarTower k' k'' F'] [Algebra.IsAlgebraic k' k''] (hex'' : IsIntegrallyClosedIn k'' F') :
     genus k'' F' = genus k F :=
   have := Nat.two_mul_div_two_of_even ((Fact.out : p.Prime).even_sub_one hp2)
   genus_eq_genus_of_two_mul_genus_lt_sub_one hF hex h (by omega) hex''

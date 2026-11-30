@@ -102,7 +102,7 @@ open scoped IntermediateField
 
 namespace TauCeti
 
-universe u u' v v' w
+universe u u' v v'
 
 variable {k : Type u} {k' : Type u'} {F : Type v} {F' : Type v'}
 variable [Field k] [Field k'] [Field F] [Field F']
@@ -309,8 +309,7 @@ private theorem exists_divisor_adeleFiltration_sup_eq_of_isAlgebraic
   have hdim' : ((Divisor.conorm k' F' E).dim : ℤ) = (finrank k' k'' : ℤ) *
       ((Divisor.conorm k'' F' (Divisor.conorm k' F' E)).dim : ℤ) :=
     mod_cast Divisor.dim_eq_finrank_mul_dim_conorm (Divisor.conorm k' F' E)
-  refine ⟨E, hEeq, ?_, by nlinarith⟩
-  rw [Divisor.indexOfSpecialty_def] at hiE; omega
+  exact ⟨E, hEeq, by rw [Divisor.indexOfSpecialty_def] at hiE; omega, by nlinarith⟩
 
 omit hex in
 /-- The `k'`-dimension of the preimage of `L(D) · k'` inside `L(Con D)` equals `D.dim`. -/
@@ -318,10 +317,9 @@ private theorem finrank_span_comap_eq_dim (hn : finrank F F' = finrank k k')
     [FiniteDimensional F F'] (D : Divisor k F) :
     finrank k' ((Submodule.span k' (algebraMap F F' '' riemannRochSpace D)).comap
       (riemannRochSpace (Divisor.conorm k' F' D)).subtype) = D.dim := by
-  have hF' := hF.of_constantCompositum_eq_top h
   have hspan_le : Submodule.span k' (algebraMap F F' '' riemannRochSpace D) ≤
-      riemannRochSpace (Divisor.conorm k' F' D) :=
-    Submodule.span_le.2 fun _ ⟨f, hf, hfz⟩ ↦ hfz ▸ (mem_riemannRochSpace_conorm_iff hF' D f).2 hf
+      riemannRochSpace (Divisor.conorm k' F' D) := Submodule.span_le.2 fun _ ⟨f, hf, hfz⟩ ↦
+    hfz ▸ (mem_riemannRochSpace_conorm_iff (hF.of_constantCompositum_eq_top h) D f).2 hf
   rw [(Submodule.comapSubtypeEquivOfLe hspan_le).finrank_eq,
     finrank_span_image_riemannRochSpace_of_linearDisjoint hF
       (linearDisjoint_fieldRange_of_finrank_constantCompositum_eq
@@ -421,8 +419,7 @@ theorem genus_sub_one_eq_finrank_mul_genus_sub_one_add_finsum_singularityDegree
   have hfin := finite_setOf_singularityDegree_ne_zero hF hex h hn
   have heq := (sum_singularityDegree_le_and_eq hF hex h hn hex'' hfin.toFinset).2.2
     fun _ ↦ constantSpanIntegers_eq_of_not_mem_toFinset hF hex h hn
-  rw [finsum_eq_sum_of_support_subset _ (s := hfin.toFinset)
-    (fun _ hP ↦ by simpa [Function.mem_support] using hP)]; linarith
+  rw [finsum_eq_sum_of_support_subset _ (s := hfin.toFinset) fun _ hP ↦ by simpa using hP]; linarith
 
 /-- **Schröer's genus-change formula in `ℕ`**: subtraction-free form of
 `TauCeti.genus_sub_one_eq_finrank_mul_genus_sub_one_add_finsum_singularityDegree`, stating
@@ -562,21 +559,18 @@ end Genus
 
 section GenusAlgebraic
 
-/-- Cutting out the exact constant field `M₁ = (E · M) ∩ k''` inside `k''` over any intermediate
-field `M` of an algebraic constant extension `k' / K`: when `g(F' / k'') = g(E / K)`, both
-`g(E · M / M₁)` and `g(E · M / M)` are sandwiched equal to `g(E / K)`. -/
-private theorem exists_intermediate_exact_genus_eq {K E : Type*} {k'' : Type w} [Field K] [Field E]
+/-- Cutting out `M₁ = TauCeti.constantCompositumConstants E M k'' F'` over any intermediate field
+`M` of `k' / K`: when `g(F' / k'') = g(E / K)`, both `g(E · M / M₁)` and `g(E · M / M)` equal
+`g(E / K)`. -/
+private theorem genus_constantCompositumConstants_eq {K E k'' : Type*} [Field K] [Field E]
     [Field k''] [Algebra K k'] [Algebra K E] [Algebra K F'] [Algebra E F']
     [IsScalarTower K k' F'] [IsScalarTower K E F'] [Algebra.IsAlgebraic K k']
     [Algebra k' k''] [Algebra k'' F'] [IsScalarTower k' k'' F'] [Algebra.IsAlgebraic k' k'']
     (hE : IsFunctionField K E) (h : constantCompositum E k' F' = ⊤)
-    (hex'' : IsIntegrallyClosedIn k'' F') (hg : genus k'' F' = genus K E)
-    (M : IntermediateField K k') :
+    (hg : genus k'' F' = genus K E) (M : IntermediateField K k') :
     let EM := constantCompositum E M F'
     letI := constantCompositumAlgebra E M F'
-    ∃ (M₁ : Type w) (_ : Field M₁) (_ : Algebra M M₁) (_ : Algebra M₁ EM)
-      (_ : IsScalarTower M M₁ EM) (_ : Algebra.IsAlgebraic M M₁),
-      IsIntegrallyClosedIn M₁ EM ∧ genus M₁ EM = genus K E ∧ genus M EM = genus K E := by
+    genus (constantCompositumConstants E M k'' F') EM = genus K E ∧ genus M EM = genus K E := by
   let EM := constantCompositum E M F'; let := constantCompositumAlgebra E M F'
   have := isScalarTower_constantCompositum E M F'
   have := isScalarTower_base_constantCompositum K E M F'
@@ -584,19 +578,15 @@ private theorem exists_intermediate_exact_genus_eq {K E : Type*} {k'' : Type w} 
   have hFEM : IsFunctionField M EM := hE.of_constantCompositum_eq_top hEM
   have : Algebra.IsAlgebraic M k' := .tower_top (K := K) M
   have : Algebra.IsAlgebraic M k'' := Algebra.IsAlgebraic.trans M k' k''
-  obtain ⟨M₁, _, hstM, _, hexM₁⟩ :=
-    exists_intermediateField_isIntegrallyClosedIn_constantCompositum (E := E) (M := M) hex''
-  have halgM₁ : Algebra.IsAlgebraic M M₁ := .tower_bot M M₁ k''
+  let M₁ := constantCompositumConstants E M k'' F'
   have : Algebra.IsAlgebraic M₁ k'' := .tower_top (K := M) M₁
   have hg1 : genus k'' F' ≤ genus M₁ EM := genus_le_genus_of_constantCompositum_eq_top
     hFEM.of_isAlgebraic
     (constantCompositum_eq_top_of_isScalarTower (constantCompositum_eq_top_of_eq_top E k' F' EM h))
   have hg2 : genus M₁ EM ≤ genus M EM := genus_le_genus_of_constantCompositum_eq_top hFEM
-    (eq_top_iff.2 fun x _ ↦ IntermediateField.algebraMap_mem _ x)
+    (eq_top_iff.2 fun _ _ ↦ IntermediateField.algebraMap_mem _ _)
   have hg3 : genus M EM ≤ genus K E := genus_le_genus_of_constantCompositum_eq_top hE hEM
-  have hgM₁ : genus M₁ EM = genus K E := (by omega)
-  have hgM : genus M EM = genus K E := (by omega)
-  exact ⟨M₁, inferInstance, inferInstance, inferInstance, hstM, halgM₁, hexM₁, hgM₁, hgM⟩
+  exact ⟨le_antisymm (hg2.trans hg3) (hg ▸ hg1), le_antisymm hg3 (hg ▸ hg1.trans hg2)⟩
 
 /-- Strong induction on `[k' : K]` along simple steps `L = K⟮α⟯`: when `1 ≤ g(E / K)` and
 `g(F' / k'') = g(E / K)` for an exact algebraic extension `k'' / k'`, `k'` is exact in `F'` and
@@ -609,8 +599,7 @@ private theorem finite_exact_and_finrank_eq_of_one_le_genus_aux {k'' : Type*} [F
       [FiniteDimensional K k'], finrank K k' = n → IsFunctionField K E →
       IsIntegrallyClosedIn K E → 1 ≤ genus K E → constantCompositum E k' F' = ⊤ →
       genus k'' F' = genus K E → IsIntegrallyClosedIn k' F' ∧ finrank E F' = finrank K k' := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
+  induction n using Nat.strong_induction_on with | _ n ih =>
   intro K E _ _ _ _ _ _ _ _ _ hn hE hexK hg1 h hg
   by_cases hsurj : Function.Surjective (algebraMap K k')
   · have : Algebra.IsSeparable K k' := AlgEquiv.Algebra.isSeparable
@@ -639,10 +628,11 @@ private theorem finite_exact_and_finrank_eq_of_one_le_genus_aux {k'' : Type*} [F
     rw [← IntermediateField.finrank_top' (F := E) (E := EL), ← hEL]
     exact finrank_constantCompositum_eq_finrank_of_adjoin_simple_eq_top E L EL hexK
       (Algebra.IsIntegral.isIntegral _) hα_top
-  obtain ⟨L₁, _, _, _, _, _, hexL₁, hgL₁, hgL⟩ := exists_intermediate_exact_genus_eq hE h hex'' hg L
+  obtain ⟨hgL₁, hgL⟩ := genus_constantCompositumConstants_eq hE h hg L
+  have : Algebra.IsAlgebraic L k'' := .trans L k' k''
   have hexL := isIntegrallyClosedIn_of_forall_constantSpanIntegers_eq hE hexK hEL hEEL
-    (forall_constantSpanIntegers_eq_of_one_le_genus_of_genus_eq_of_finrank_eq
-      hE hexK hEL hEEL hg1 hexL₁ hgL₁)
+    (forall_constantSpanIntegers_eq_of_one_le_genus_of_genus_eq_of_finrank_eq hE hexK hEL hEEL hg1
+      (isIntegrallyClosedIn_constantCompositumConstants (E := E) (M := L) hex'') hgL₁)
   have hEL_top := constantCompositum_eq_top_of_eq_top E k' F' EL h
   obtain ⟨hex', hELF'⟩ := ih _ hlt L EL rfl (hE.of_constantCompositum_eq_top hEL) hexL
     (hgL.symm ▸ hg1) hEL_top (hg.trans hgL.symm)
@@ -674,8 +664,7 @@ private theorem finite_exact_and_finrank_eq_of_one_le_genus [FiniteDimensional k
   obtain ⟨hex', hdeg⟩ := finite_exact_and_finrank_eq_of_one_le_genus_aux hex'' _ L₀ E₀ rfl
     (hF.of_constantCompositum_eq_top hE₀) (hex.of_ringEquiv eK.toRingEquiv eF.toRingEquiv hστ)
     (hg₀.symm ▸ hg1) (constantCompositum_eq_top_of_eq_top F k' F' E₀ h) (hg.trans hg₀.symm)
-  have hE₀_fin : finrank F E₀ = 1 := by
-    have hbot : E₀ = ⊥ := constantCompositum_bot; rw [hbot, IntermediateField.finrank_bot]
+  have hE₀_fin : finrank F E₀ = 1 := eF.toLinearEquiv.finrank_eq.symm.trans (Module.finrank_self F)
   have := finiteDimensional_of_constantCompositum_eq_top (k := k) hE₀
   have := finiteDimensional_of_constantCompositum_eq_top (k := k) h
   have : FiniteDimensional E₀ F' := FiniteDimensional.right F E₀ F'
@@ -700,9 +689,12 @@ private theorem exists_finiteDimensional_exact_genus_eq_of_mem [Algebra.IsAlgebr
   let FM := constantCompositum F M F'; let := constantCompositumAlgebra F M F'
   have := isScalarTower_constantCompositum F M F'
   have := isScalarTower_base_constantCompositum k F M F'
-  obtain ⟨M₁, _, _, _, _, _, hexM₁, hgM₁, hgM⟩ := exists_intermediate_exact_genus_eq hF h hex'' hg M
+  have : Algebra.IsAlgebraic M k' := .tower_top (K := k) M
+  have : Algebra.IsAlgebraic M k'' := .trans M k' k''
+  obtain ⟨hgM₁, hgM⟩ := genus_constantCompositumConstants_eq hF h hg M
   obtain ⟨hexM, hnM⟩ := finite_exact_and_finrank_eq_of_one_le_genus hF hex
-    ((constantCompositum_eq_top_iff F M F' FM).2 rfl) hg1 hexM₁ hgM₁
+    ((constantCompositum_eq_top_iff F M F' FM).2 rfl) hg1
+    (isIntegrallyClosedIn_constantCompositumConstants (E := F) (M := M) hex'') hgM₁
   exact ⟨M, ‹_›, hzM, hexM, hnM, hgM⟩
 
 /-- **In genus at least `1`, preserving the genus preserves the degree of a finite constant
@@ -777,10 +769,9 @@ theorem isIntegrallyClosedIn_of_one_le_genus_of_genus_eq [Algebra.IsAlgebraic k 
     (isIntegral_algHom_iff (IsScalarTower.toAlgHom k FM F')
       (algebraMap FM F').injective).1 (isIntegral_trans z hz)
   obtain ⟨c, hc⟩ := IsIntegrallyClosedIn.isIntegral_iff.1 (hz_FM.tower_top (A := M))
-  refine ⟨c.val, ?_⟩
-  have hc' := congrArg Subtype.val hc
-  rwa [← IntermediateField.algebraMap_apply (S := FM), ← IsScalarTower.algebraMap_apply M FM F',
-    IsScalarTower.algebraMap_apply M k' F', IntermediateField.algebraMap_apply] at hc'
+  exact ⟨c.val, by simpa [← IntermediateField.algebraMap_apply (S := FM),
+    ← IsScalarTower.algebraMap_apply M FM F', IsScalarTower.algebraMap_apply M k' F',
+    IntermediateField.algebraMap_apply] using congrArg Subtype.val hc⟩
 
 end GenusAlgebraic
 
