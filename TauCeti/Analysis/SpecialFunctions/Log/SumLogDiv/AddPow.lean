@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Interval
 import TauCeti.Analysis.SumIntegralComparisons
 
 /-!
@@ -16,14 +15,14 @@ import TauCeti.Analysis.SumIntegralComparisons
 `TauCeti.sum_Ioc_log_div_add_pow_div_le` bounds the sum of
 `(log (x / d) + a)^k / d` over positive integers `d ≤ x` for `x ≥ 1` and `a ≥ 0`.
 Taking `a = k` supplies the logarithmic estimate in the Nicolas–Tenenbaum bound for summatory
-ordered divisor functions. The estimate uses `AntitoneOn.sum_Ioc_le_integral` and Mathlib's
-`intervalIntegral.integral_comp_mul_deriv`, `integral_pow` and `pow_add_mul_le_add_pow`.
+ordered divisor functions. The estimate uses `AntitoneOn.sum_Ioc_le_integral` and
+`TauCeti.integral_log_div_add_pow_div`, which follows from Mathlib's
+`intervalIntegral.integral_comp_mul_deriv` and `integral_pow`.
 -/
 
 public section
 
 namespace TauCeti
-
 open Finset
 
 /-- For `x ≥ 1` and `a ≥ 0`, the sum of `(log (x / d) + a)^k / d` over positive integers
@@ -49,28 +48,12 @@ theorem sum_Ioc_log_div_add_pow_div_le (k : ℕ) {x a : ℝ} (hx : 1 ≤ x) (ha 
     gcongr
   have hsum := hanti.sum_Ioc_le_integral hN
   rw [Nat.cast_one] at hsum
-  let u (t : ℝ) := Real.log x - Real.log t + a
-  let P (t : ℝ) := u t ^ (k + 1) / (k + 1 : ℕ)
-  have hint : (∫ t in (1 : ℝ)..(⌊x⌋₊ : ℝ), f t) = P 1 - P ⌊x⌋₊ := by
-    have hne : ∀ t ∈ Set.uIcc (1 : ℝ) (⌊x⌋₊ : ℝ), t ≠ 0 := fun t ht =>
-      (zero_lt_one.trans_le ((Set.uIcc_of_le hN₁ ▸ ht).1)).ne'
-    calc
-      _ = ∫ t in (1 : ℝ)..(⌊x⌋₊ : ℝ), -(u t ^ k) * -t⁻¹ := by
-        refine intervalIntegral.integral_congr fun t ht => ?_
-        simp only [f, u, Real.log_div hx₀.ne' (hne t ht), neg_mul_neg]
-        rw [div_eq_mul_inv]
-      _ = ∫ v in u 1..u ⌊x⌋₊, -(v ^ k) :=
-        intervalIntegral.integral_comp_mul_deriv (f := u) (g := fun v => -(v ^ k))
-          (fun t ht => ((Real.hasDerivAt_log (hne t ht)).const_sub (Real.log x)).add_const a)
-          (continuousOn_inv₀.neg.mono hne) (continuous_pow k).neg
-      _ = _ := by
-        simp only [intervalIntegral.integral_neg, integral_pow, neg_sub, sub_div,
-          ← Nat.cast_succ, P]
-  have hP : 0 ≤ P ⌊x⌋₊ := by
-    have hpos := zero_lt_one.trans_le hN₁
-    have hu : 0 ≤ u ⌊x⌋₊ := by
-      simpa only [u, Real.log_div hx₀.ne' hpos.ne'] using hbase hpos hNx
-    exact div_nonneg (pow_nonneg hu _) (by positivity)
+  let P (t : ℝ) := (Real.log (x / t) + a) ^ (k + 1) / (k + 1 : ℕ)
+  have hN₀ : (0 : ℝ) < ⌊x⌋₊ := zero_lt_one.trans_le hN₁
+  have hint : (∫ t in (1 : ℝ)..(⌊x⌋₊ : ℝ), f t) = P 1 - P ⌊x⌋₊ :=
+    integral_log_div_add_pow_div k hx₀.ne'
+      (fun h ↦ (not_le_of_gt (lt_min zero_lt_one hN₀)) h.1)
+  have hP : 0 ≤ P ⌊x⌋₊ := div_nonneg (pow_nonneg (hbase hN₀ hNx) _) (by positivity)
   have hlog : 0 ≤ Real.log x + a := add_nonneg (Real.log_nonneg hx) ha
   have hpow := pow_add_mul_le_add_pow (b := 1) hlog (by positivity) (k + 1)
   rw [← insert_Ioc_add_one_left_eq_Ioc (a := 0) hN, zero_add, sum_insert (by simp), Nat.cast_one]
@@ -78,9 +61,10 @@ theorem sum_Ioc_log_div_add_pow_div_le (k : ℕ) {x a : ℝ} (hx : 1 ≤ x) (ha 
     _ ≤ f 1 + (P 1 - P ⌊x⌋₊) := hint ▸ add_le_add_right hsum _
     _ ≤ f 1 + P 1 := by linarith only [hP]
     _ = (Real.log x + a) ^ k + (Real.log x + a) ^ (k + 1) / (k + 1 : ℕ) := by
-      simp only [f, P, u, Real.log_one, sub_zero, div_one]
+      simp only [f, P, div_one]
     _ ≤ _ := by
       rw [add_div' _ _ _ (by positivity), div_le_div_iff_of_pos_right (by positivity)]
-      simpa only [Nat.add_sub_cancel, mul_one, one_mul, add_comm, mul_comm] using hpow
+      simp only [Nat.add_sub_cancel, mul_one] at hpow
+      nlinarith only [hpow]
 
 end TauCeti
