@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteCompo
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Weight
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Primitive
-import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Ideal
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Ideal
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Character.Conductor
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -46,6 +46,9 @@ coincide on the nose.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.unitaryIdealWeight_apply_prime`: at a prime outside
   the finite conductor, the unitary ideal weight equals the local component of `χ.unitaryPart` on
   any uniformizer.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.unitaryIdealWeight_apply_of_mem_idealsPrimeTo`: on
+  every integral ideal prime to the finite conductor, the unitary ideal weight equals the ideal
+  character of `χ.unitaryPart`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.toUnitaryIdealWeightAt_eq_restrictAway`:
   the weight of a finite-order character at a ray modulus `𝔪` is the restriction of
   `unitaryIdealWeight` away from `𝔪.support`.
@@ -105,6 +108,29 @@ theorem unitaryIdealWeight_apply_prime (χ : HeckeCharacter K) (v : HeightOneSpe
     unitaryOnIntegralIdeals, MonoidHom.comp_apply,
     χ.unitaryPart.idealCharacter_apply_prime _ v
       (NumberFieldArithmetic.coe_integralIdealsAwayHom _ _) u hu]
+
+open scoped nonZeroDivisors in
+/-- On an integral ideal whose fractional ideal is prime to `χ.unitaryPart.finiteConductor`,
+`χ.unitaryIdealWeight` evaluates the ideal character of `χ.unitaryPart`. -/
+theorem unitaryIdealWeight_apply_of_mem_idealsPrimeTo (χ : HeckeCharacter K) {𝔟 : (Ideal (𝓞 K))⁰}
+    (h𝔟 : FractionalIdeal.mk0 K 𝔟 ∈
+      idealsPrimeTo ⟨χ.unitaryPart.finiteConductor, χ.unitaryPart.finiteConductor_ne_bot, ∅⟩) :
+    χ.unitaryIdealWeight.val 𝔟 =
+      (χ.unitaryPart.idealCharacter ⟨FractionalIdeal.mk0 K 𝔟, h𝔟⟩ : ℂ) := by
+  have hgood : Ideal.IsPrimeTo (𝔟 : Ideal (𝓞 K))
+      ((⟨χ.unitaryPart.finiteConductor, χ.unitaryPart.finiteConductor_ne_bot, ∅⟩ :
+        Modulus K).support : Set (HeightOneSpectrum (𝓞 K))) :=
+    NumberFieldArithmetic.mem_integralIdealsAway_iff_isPrimeTo.mp
+      (NumberFieldArithmetic.mem_integralIdealsAway_iff_count_eq_zero.mpr
+        ⟨nonZeroDivisors.coe_ne_zero 𝔟, fun v hv ↦ by
+          simpa [FractionalIdeal.coe_mk0] using
+            NumberFieldArithmetic.mem_idealsAway_iff.mp h𝔟 v hv⟩)
+  rw [unitaryIdealWeight,
+    MultiplicativeIdealWeight.ofIntegralIdealsAway_apply_of_isPrimeTo _ hgood,
+    unitaryOnIntegralIdeals, MonoidHom.comp_apply]
+  refine congrArg (fun x : ℂˣ ↦ (x : ℂ)) (congrArg χ.unitaryPart.idealCharacter ?_)
+  exact Subtype.ext (Units.ext (by
+    rw [NumberFieldArithmetic.coe_integralIdealsAwayHom, FractionalIdeal.coe_mk0]))
 
 /-- **A prime is bad for `χ.unitaryIdealWeight` exactly when it divides `χ.finiteConductor`.** -/
 theorem mem_badPrimes_unitaryIdealWeight_iff (χ : HeckeCharacter K)
