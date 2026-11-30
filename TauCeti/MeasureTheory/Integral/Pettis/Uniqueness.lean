@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.PiSystem
-import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import Mathlib.Analysis.RCLike.Lemmas
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.MeasureTheory.Integral.PiSystem
 
 /-!
@@ -28,8 +26,8 @@ Pettis set integrals. The measure is arbitrary.
 For a.e. strongly measurable functions this needs no integrability of `f` itself, only of its
 scalar evaluations. Each scalar evaluation is determined almost everywhere by the π-system step
 `TauCeti.ae_eq_zero_of_setIntegral_eq_zero_of_isPiSystem`, with a null set depending on the
-functional; essential separability lets countably many functionals, and hence one null set,
-suffice (`TauCeti.ae_eq_of_separating_tests`).
+functional; essential separability of `f - g` lets countably many functionals, and hence one
+null set, suffice (Mathlib's `ae_eq_zero_of_forall_dual_of_isSeparable`).
 
 ## References
 
@@ -66,16 +64,10 @@ theorem ae_eq_of_forall_setIntegral_strongDual_apply_eq [Countable κ]
         rw [integral_sub (hf ℓ).integrableOn (hg ℓ).integrableOn, heq t ht ℓ, sub_self]
     filter_upwards [h] with a ha
     exact sub_eq_zero.1 ha
-  -- Both functions take values a.e. in one closed separable subspace.
-  obtain ⟨u, hu, hfu⟩ := hfm.isSeparable_ae_range
-  obtain ⟨v, hv, hgv⟩ := hgm.isSeparable_ae_range
-  let E := (Submodule.span 𝕜 (u ∪ v)).topologicalClosure
-  have : ProperSpace 𝕜 := FiniteDimensional.proper_rclike 𝕜 𝕜
-  have : SeparableSpace E := ((hu.union hv).span (R := 𝕜)).closure.separableSpace
-  have huvE : u ∪ v ⊆ E := Submodule.subset_span.trans (Submodule.le_topologicalClosure _)
-  refine ae_eq_of_separating_tests (Y := univ)
-    (fun x _ hx ↦ SeparatingDual.eq_zero_of_forall_dual_eq_zero fun ℓ ↦ hx ℓ (mem_univ ℓ))
-    (hfu.mono fun _ ha ↦ huvE (Or.inl ha)) (hgv.mono fun _ ha ↦ huvE (Or.inr ha))
-    fun ℓ _ ↦ htest ℓ
+  -- `f - g` is essentially separably valued, so countably many functionals detect it.
+  obtain ⟨t, ht, hft⟩ := (hfm.sub hgm).isSeparable_ae_range
+  refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_forall_dual_of_isSeparable 𝕜 ht (fun ℓ ↦ ?_) hft)
+  filter_upwards [htest ℓ] with a ha
+  simp [ha]
 
 end TauCeti

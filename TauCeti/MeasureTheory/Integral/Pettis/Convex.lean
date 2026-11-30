@@ -46,6 +46,13 @@ statement in the real space `X × ℝ`: the pair `(x, ∫ a, g (f a) ∂μ)` is 
 `a ↦ (f a, g (f a))` (`TauCeti.strongDual_apply_prodMk_eq_integral`), and the values of this
 function lie in the closed convex epigraph of `g` over `C`.
 
+The convex-detection proof adapts the Bochner proof of HvNVW Proposition 1.2.13 originally
+written for `TauCeti.ae_mem_of_set_averages` in
+`TauCeti.MeasureTheory.Integral.Bochner.ConvexDetection`, which is deduced from the weak version:
+countably many half-spaces cut out `C` on the closed separable span of a strongly measurable
+representative, and scalar set-integral inequalities give a single exceptional null set. The weak
+average on each set lies in that span by the membership theorem.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
@@ -143,21 +150,13 @@ theorem mem_closedConvexHull_image_of_forall_strongDual_apply_eq_average [IsFini
 
 /-! ### Jensen's inequality -/
 
-/-- A continuous real-linear functional on `X × ℝ` is a functional on `X` plus a multiple of the
-second coordinate. -/
-private theorem strongDual_prod_apply (L : StrongDual ℝ (X × ℝ)) (y : X) (r : ℝ) :
-    L (y, r) = L.comp (ContinuousLinearMap.inl ℝ X ℝ) y + r * L (0, 1) := by
-  rw [← L.comp_inl_add_comp_inr]
-  congr 1
-  simpa using (L.comp (ContinuousLinearMap.inr ℝ X ℝ)).map_smul r 1
-
 /-- If `f` has integrable scalar evaluations and `φ` is integrable, then `a ↦ (f a, φ a)` has
 integrable evaluations by the real functionals on `X × ℝ`. -/
 theorem integrable_strongDual_apply_prodMk {φ : α → ℝ}
     (hf : ∀ ℓ : StrongDual 𝕜 X, Integrable (fun a ↦ ℓ (f a)) μ) (hφ : Integrable φ μ)
     (L : StrongDual ℝ (X × ℝ)) : Integrable (fun a ↦ L (f a, φ a)) μ := by
-  rw [funext fun a ↦ strongDual_prod_apply L (f a) (φ a)]
-  exact (integrable_strongDual_real_apply hf _).add (hφ.mul_const _)
+  simp_rw [← L.comp_inl_add_comp_inr]
+  exact (integrable_strongDual_real_apply hf _).add ((L.comp (.inr ℝ X ℝ)).integrable_comp hφ)
 
 /-- If `x` is a weak integral of `f` and `φ` is integrable, then `(x, ∫ a, φ a ∂μ)` is a weak
 integral of `a ↦ (f a, φ a)` for the real dual of `X × ℝ`. -/
@@ -165,9 +164,10 @@ theorem strongDual_apply_prodMk_eq_integral {φ : α → ℝ}
     (hf : ∀ ℓ : StrongDual 𝕜 X, Integrable (fun a ↦ ℓ (f a)) μ)
     (hx : ∀ ℓ : StrongDual 𝕜 X, ℓ x = ∫ a, ℓ (f a) ∂μ) (hφ : Integrable φ μ)
     (L : StrongDual ℝ (X × ℝ)) : L (x, ∫ a, φ a ∂μ) = ∫ a, L (f a, φ a) ∂μ := by
-  rw [funext fun a ↦ strongDual_prod_apply L (f a) (φ a), strongDual_prod_apply,
-    integral_add (integrable_strongDual_real_apply hf _) (hφ.mul_const _), integral_mul_const,
-    strongDual_real_apply_eq_integral hf hx]
+  simp_rw [← L.comp_inl_add_comp_inr]
+  rw [integral_add (integrable_strongDual_real_apply hf _)
+      ((L.comp (.inr ℝ X ℝ)).integrable_comp hφ),
+    (L.comp (.inr ℝ X ℝ)).integral_comp_comm hφ, strongDual_real_apply_eq_integral hf hx]
 
 end TauCeti
 
@@ -247,13 +247,15 @@ private theorem ae_mem_of_weak_set_averages_finite [IsFiniteMeasure μ]
     have hyS : y ∈ S := (S.restrictScalars ℝ).convex.mem_of_forall_strongDual_apply_eq_setAverage
       hSc h0 hfin.ne (ae_restrict_of_ae (hfg.mono fun a ha ↦ ha ▸ hgS a))
       (fun ℓ ↦ (hf ℓ).integrableOn) hy
-    have hyl : re (l n ⟨y, hyS⟩) ≤ c n := by
+    have hyl : re (L n y) ≤ c n := by
       have hmem : (⟨y, hyS⟩ : S) ∈ ⋂ n, {z | re (l n z) ≤ c n} := by rw [hrep]; exact hyC
-      exact mem_iInter.1 hmem n
-    have hpos : 0 < μ.real s := ENNReal.toReal_pos h0 hfin.ne
-    rw [← (hL n).1, hy, setAverage_eq, smul_re, ← integral_re (hf (L n)).integrableOn,
-      inv_mul_le_iff₀ hpos] at hyl
-    simpa [setIntegral_const, mul_comm] using hyl
+      exact (congrArg re ((hL n).1 ⟨y, hyS⟩)).trans_le (mem_iInter.1 hmem n)
+    -- The set integral of `re ∘ L n ∘ f` is `μ.real s` times the value at the weak average `y`.
+    calc ∫ a in s, re (L n (f a)) ∂μ = μ.real s * re (L n y) := by
+          rw [integral_re (hf (L n)).integrableOn, ← measure_smul_setAverage _ hfin.ne, smul_re,
+            hy]
+      _ ≤ μ.real s * c n := by gcongr
+      _ = ∫ _ in s, c n ∂μ := by rw [setIntegral_const, smul_eq_mul]
   filter_upwards [ae_all_iff.2 htest, hfg] with a ha hfa
   rw [hfa] at ha ⊢
   have hmem : (⟨g a, hgS a⟩ : S) ∈ ⋂ n, {z | re (l n z) ≤ c n} :=
