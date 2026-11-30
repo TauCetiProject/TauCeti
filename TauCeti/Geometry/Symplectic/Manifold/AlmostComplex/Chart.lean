@@ -66,6 +66,11 @@ part of the equivalence; native tangent-frame transitions give coordinate conjug
   inverse of class `C^r` for some `r ≥ n + 1`, is `C^n` on the chart target.
 
 * `TauCeti.SmoothAlmostComplexStructure.inChart`: the almost complex structure read in a chart.
+* `TauCeti.SmoothAlmostComplexStructure.contDiffAt_inChart`: on a boundaryless model it is
+  smooth at each point of the chart target.
+* `SmoothAlmostComplexStructure.eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart`:
+  on a boundaryless model, the derivative of a chart transition intertwines it with the field in
+  the other chart.
 * `TauCeti.SmoothAlmostComplexStructure.chartPushforward`: the smooth structure pushed forward
   along a chart with values in a normed space.
 * `TauCeti.SmoothAlmostComplexStructure.inChart_apply_eq_mfderiv`,
@@ -636,6 +641,25 @@ end Pushforward
 /-- The smooth coordinate field is smooth on its full chart target. -/
 theorem contDiffOn_inChart : ContDiffOn ℝ ∞ (J.inChart x) (extChartAt I x).target := by
   simpa only [toContMDiff_inChart] using (J.toContMDiff ⊤).contDiffOn_inChart x
+
+/-- At each point of a boundaryless chart target the smooth coordinate field is an ordinary smooth
+map. -/
+theorem contDiffAt_inChart [I.Boundaryless] {z : E} (hz : z ∈ (extChartAt I x).target) :
+    ContDiffAt ℝ ∞ (J.inChart x) z :=
+  (J.contDiffOn_inChart x z hz).contDiffAt ((isOpen_extChartAt_target x).mem_nhds hz)
+
+/-- On a boundaryless manifold, near the image of a point of two chart sources under the first
+chart, the derivative of the change of extended charts intertwines the smooth chart-coordinate
+fields. This is the `ContMDiffAlmostComplexStructure` lemma of the same name for a smooth
+structure. -/
+theorem eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart [I.Boundaryless]
+    {p q y : M} (hp : y ∈ (extChartAt I p).source) (hq : y ∈ (extChartAt I q).source) :
+    ∀ᶠ z in 𝓝 (extChartAt I p y),
+      fderiv ℝ (extChartAt I q ∘ (extChartAt I p).symm) z ∘L J.inChart p z =
+        J.inChart q ((extChartAt I q ∘ (extChartAt I p).symm) z) ∘L
+          fderiv ℝ (extChartAt I q ∘ (extChartAt I p).symm) z := by
+  simpa only [toContMDiff_inChart] using
+    (J.toContMDiff ⊤).eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart hp hq
 
 /-- At the image of a point `y` of the chart at `x`, the almost complex structure read in the chart
 is `J y` in the coordinates of the trivialization of the tangent bundle at `x`. -/

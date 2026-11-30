@@ -68,6 +68,25 @@ local notation "j" => (lsmul ℝ ℂ Complex.I : ℂ →L[ℝ] ℂ)
 
 section Regularity
 
+/-- An ambient section that is `C^n` at the point over `z`, read in the tangent trivialization at
+`q` through the inverse chart at `p`, is `C^n` at `z`, when `f` maps that point into the source of
+the chart at `q`. This lifts the section from the pullback bundle with
+`Bundle.Pullback.contMDiffAt_lift` and applies
+`Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm`. -/
+private theorem contDiffAt_sectionCoord_pullback_comp_extChartAt_symm {n : ℕ∞ω}
+    [IsManifold 𝓘(ℝ, ℂ) n S] [ContMDiffVectorBundle n E (TangentSpace I : N → Type _) I]
+    (hn : n ≤ ∞)
+    {ξ : ∀ y : S, V y} {p : S} {q : N} {z : ℂ} (hz : z ∈ (extChartAt 𝓘(ℝ, ℂ) p).target)
+    (hξ : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) n
+      (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)) ((extChartAt 𝓘(ℝ, ℂ) p).symm z))
+    (hq : f ((extChartAt 𝓘(ℝ, ℂ) p).symm z) ∈ (extChartAt I q).source) :
+    ContDiffAt ℝ n (Manifold.sectionCoord ℝ (F := E) f ξ q ∘ (extChartAt 𝓘(ℝ, ℂ) p).symm) z := by
+  have hf : ContMDiffAt 𝓘(ℝ, ℂ) I n f ((extChartAt 𝓘(ℝ, ℂ) p).symm z) :=
+    (f.contMDiff.of_le hn).contMDiffAt
+  exact Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm (F := E) f ξ hz hf
+    ((Bundle.Pullback.contMDiffAt_lift f hf).comp _ hξ)
+    (by simpa only [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I] using hq)
+
 variable [IsManifold 𝓘(ℂ) ∞ S]
 
 /-- The normalized linearization applied to a smooth ambient section is smooth in a fixed
@@ -86,10 +105,8 @@ theorem contDiffOn_normalizedCauchyRiemannLinearization_writtenInExtChartAt [I.B
       (f ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) ⁻¹' (extChartAt I (f x)).source) := hU
   exact contDiffOn_normalizedCauchyRiemannLinearization (n := ∞) j hU'
     (isOpen_extChartAt_target (f x)) hwMaps (J.contDiffOn_inChart (f x)) hw
-    (fun z hz ↦ (Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm (F := E) f ξ hz.1
-      (f.contMDiff _) ((Bundle.Pullback.contMDiffAt_lift f (f.contMDiff _)).comp _ (hξ _))
-      (by simpa only [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I,
-        mem_preimage, Function.comp_apply] using hz.2)).contDiffWithinAt)
+    (fun z hz ↦ (contDiffAt_sectionCoord_pullback_comp_extChartAt_symm f le_rfl hz.1 (hξ _)
+      hz.2).contDiffWithinAt)
 
 end Regularity
 
@@ -141,32 +158,24 @@ theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoord
   have hdw : DifferentiableAt ℝ w c :=
     (hw.contDiffAt (hU.mem_nhds hUmem)).differentiableAt (by simp)
   have hdη : DifferentiableAt ℝ η c := by
-    have hf1 : ContMDiff 𝓘(ℝ, ℂ) I 1 f := f.contMDiff.of_le (by simp)
     rw [← (extChartAt 𝓘(ℝ, ℂ) b).left_inv hb] at hξ
-    exact (Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm (F := E) f ξ hUmem.1 (hf1 _)
-      ((Bundle.Pullback.contMDiffAt_lift f (hf1 _)).comp _ hξ)
-      (by simpa only [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I,
-        mem_preimage] using hUmem.2)).differentiableAt one_ne_zero
+    exact (contDiffAt_sectionCoord_pullback_comp_extChartAt_symm f (by simp) hUmem.1 hξ
+      hUmem.2).differentiableAt one_ne_zero
   have hdΦ : ContDiffAt ℝ 2 Φ (w c) := by
     rw [hwb]
     exact contDiffAt_ext_coord_change_extChartAt
       (by simpa only [extChartAt_source] using mem_extChartAt_source (I := I) (f x))
       (by simpa only [extChartAt_source] using hfb)
-  have hDZ : DifferentiableAt ℝ Z (w c) := by
-    have h := (J.toContMDiff ⊤).contDiffAt_inChart (f b) ((extChartAt I (f b)).map_source hfb)
-    rw [SmoothAlmostComplexStructure.toContMDiff_inChart] at h
-    exact hwb ▸ h.differentiableAt (by simp)
-  have hDW : DifferentiableAt ℝ W (Φ (w c)) := by
-    have h := (J.toContMDiff ⊤).contDiffAt_inChart (f x) (mem_extChartAt_target (f x))
-    rw [SmoothAlmostComplexStructure.toContMDiff_inChart] at h
-    exact hwx ▸ h.differentiableAt (by simp)
+  have hDZ : DifferentiableAt ℝ Z (w c) := hwb ▸
+    (J.contDiffAt_inChart (f b) ((extChartAt I (f b)).map_source hfb)).differentiableAt (by simp)
+  have hDW : DifferentiableAt ℝ W (Φ (w c)) := hwx ▸
+    (J.contDiffAt_inChart (f x) (mem_extChartAt_target (f x))).differentiableAt (by simp)
   -- Target chain rule: near `w c` the target transition intertwines the chart fields, and the
   -- Cauchy–Riemann defect of `w` vanishes at `c`, so `Φ` transports the linearization.
   have hcompat : ∀ᶠ z in 𝓝 (w c), fderiv ℝ Φ z ∘L Z z = W (Φ z) ∘L fderiv ℝ Φ z := by
     rw [hwb]
-    simpa only [SmoothAlmostComplexStructure.toContMDiff_inChart] using
-      (J.toContMDiff ⊤).eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart hfb
-        (mem_extChartAt_source (f x))
+    exact J.eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart hfb
+      (mem_extChartAt_source (f x))
   have hhol : cauchyRiemannOperator j Z w c = 0 := by
     have hfx' : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f
         ((extChartAt 𝓘(ℝ, ℂ) b).symm c) := by
@@ -305,12 +314,10 @@ theorem manifoldCauchyRiemannLinearization_add (J : SmoothAlmostComplexStructure
       (fun y ↦ TotalSpace.mk' E (E := V) y (ζ y)) x) :
       DifferentiableAt ℝ (Manifold.sectionCoord ℝ (F := E) f ζ (f x) ∘
         (extChartAt 𝓘(ℝ, ℂ) x).symm) (extChartAt 𝓘(ℝ, ℂ) x x) := by
-    have hf1 : ContMDiff 𝓘(ℝ, ℂ) I 1 f := f.contMDiff.of_le (by simp)
     rw [← extChartAt_to_inv (I := 𝓘(ℝ, ℂ)) x] at hζ
-    exact (Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm (F := E) f ζ
-      (mem_extChartAt_target x) (hf1 _) ((Bundle.Pullback.contMDiffAt_lift f (hf1 _)).comp _ hζ)
-      (by simpa only [extChartAt_to_inv] using
-        mem_baseSet_trivializationAt E (TangentSpace I) (f x))).differentiableAt one_ne_zero
+    refine (contDiffAt_sectionCoord_pullback_comp_extChartAt_symm f (by simp)
+      (mem_extChartAt_target x) hζ ?_).differentiableAt one_ne_zero
+    simpa only [extChartAt_to_inv] using mem_extChartAt_source (I := I) (f x)
   have h : Manifold.sectionCoord ℝ (F := E) f (ξ + η) (f x) =
       Manifold.sectionCoord ℝ (F := E) f ξ (f x) + Manifold.sectionCoord ℝ (F := E) f η (f x) :=
     Manifold.sectionCoord_add _ _ _ _
