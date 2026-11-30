@@ -39,6 +39,8 @@ space has a countable generating π-system containing the whole space
 
 ## Main results
 
+* `MeasurableSpace.CountablyGenerated.iSup` — a countable supremum of countably generated
+  σ-algebras is countably generated;
 * `MeasurableSpace.CountablySeparated.of_injective` — a space with a measurable injection into a
   countably separated space is countably separated;
 * `MeasurableSpace.instCountablySeparatedPi` — countable products of countably separated measurable
@@ -61,6 +63,15 @@ space has a countable generating π-system containing the whole space
 public section
 
 open MeasurableSpace MeasureTheory Set
+
+/-- A countable supremum of countably generated σ-algebras is countably generated. -/
+theorem MeasurableSpace.CountablyGenerated.iSup {α ι : Type*} [Countable ι]
+    {m : ι → MeasurableSpace α} (hm : ∀ i, @CountablyGenerated α (m i)) :
+    @CountablyGenerated α (⨆ i, m i) := by
+  choose b hbc hbm using fun i => (hm i).isCountablyGenerated
+  refine @CountablyGenerated.mk _ (⨆ i, m i) ⟨⋃ i, b i, countable_iUnion hbc, ?_⟩
+  simp_rw [hbm]
+  exact iSup_generateFrom b
 
 /-- **Countable separation pulls back along a measurable injection.** If `f : α → β` is a
 measurable injection into a countably separated space, the preimages of a countable separating
