@@ -363,23 +363,26 @@ theorem commutatorElement_h_h_eq_steinbergSymbol {i j k : ℕ} (hij : i ≠ j) (
   obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair e₁ e₂ he₁ e₂.injective
   let g := StableGeneralLinearGroup.of R n (permutationGL σ)
   -- Conjugation by `g` turns `h_{ij}(u)` and `h_{ik}(v)` into `h_{01}(u)` and `h_{02}(v)`.
-  have hconj {a b : Fin 3} (hab : a ≠ b) (w : Rˣ) :
-      toElementarySubgroup R (h (Fin.val_ne_of_ne (e₂.injective.ne hab)) w) =
-        MulAut.conjNormal g (toElementarySubgroup R (h (Fin.val_ne_of_ne (he₁.ne hab)) w)) := by
+  have hconj {a b : Fin 3} {p q r s : ℕ}
+      (hp : (e₁ a : ℕ) = p) (hq : (e₁ b : ℕ) = q)
+      (hr : (e₂ a : ℕ) = r) (hs : (e₂ b : ℕ) = s)
+      (hpq : p ≠ q) (hrs : r ≠ s) (w : Rˣ) :
+      toElementarySubgroup R (h hrs w) =
+        MulAut.conjNormal g (toElementarySubgroup R (h hpq w)) := by
+    have hab : e₁ a ≠ e₁ b := fun h ↦ hpq (hp.symm.trans ((congrArg Fin.val h).trans hq))
+    rw [h_congr (hij' := Fin.val_ne_of_ne hab) hp.symm hq.symm rfl]
     refine Subtype.ext ?_
     rw [MulAut.conjNormal_apply, coe_toElementarySubgroup, coe_toElementarySubgroup,
-      of_permutationGL_mul_toStableGL_h_mul_inv σ (he₁.ne hab) w]
-    exact congrArg _ (h_congr (congrArg Fin.val (hσ a).symm) (congrArg Fin.val (hσ b).symm) rfl)
-  -- Evaluate both embeddings explicitly at the three coordinates used below.
+      of_permutationGL_mul_toStableGL_h_mul_inv σ hab w]
+    exact congrArg _ (h_congr (hr.symm.trans (congrArg Fin.val (hσ a).symm))
+      (hs.symm.trans (congrArg Fin.val (hσ b).symm)) rfl)
+  -- The index equations evaluate the embeddings at the three chosen coordinates by `rfl`.
   have hu : toElementarySubgroup R (h (by decide : (0 : ℕ) ≠ 1) u) =
-      MulAut.conjNormal g (toElementarySubgroup R (h hij u)) := by
-    simpa only [e₁, e₂, Fin.castLEEmb_apply, Fin.val_castLE, Matrix.cons_val_zero,
-      Matrix.cons_val_one] using hconj (a := 0) (b := 1) (by decide) u
+      MulAut.conjNormal g (toElementarySubgroup R (h hij u)) :=
+    hconj (a := 0) (b := 1) (p := i) (q := j) (r := 0) (s := 1) rfl rfl rfl rfl hij (by decide) u
   have hv : toElementarySubgroup R (h (by decide : (0 : ℕ) ≠ 2) v) =
-      MulAut.conjNormal g (toElementarySubgroup R (h hik v)) := by
-    simpa only [e₁, e₂, Fin.castLEEmb_apply, Fin.val_castLE, Matrix.cons_val_zero,
-      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons] using
-      hconj (a := 0) (b := 2) (by decide) v
+      MulAut.conjNormal g (toElementarySubgroup R (h hik v)) :=
+    hconj (a := 0) (b := 2) (p := i) (q := k) (r := 0) (s := 2) rfl rfl rfl rfl hik (by decide) v
   -- The images of `h_{01}(u)` and `h_{02}(v)` commute, since their commutator `{u, v}` lies in
   -- `K₂(R)`; conjugating back by `g`, so do the images of `h_{ij}(u)` and `h_{ik}(v)`.
   have hcomm₀ : Commute (toElementarySubgroup R (h (by decide : (0 : ℕ) ≠ 1) u))

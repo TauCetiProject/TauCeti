@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.UniversalCentralExtension
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
+import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.Algebra.Ring.Commute
 import TauCeti.GroupTheory.Commutator
 
@@ -816,22 +817,18 @@ theorem commutatorElement_h_h_of_add_eq_one {i j k : ℕ} (hij : i ≠ j) (hik :
   have hv : (v : R) ∈ S := by
     rw [eq_sub_of_add_eq' huv]
     exact sub_mem (one_mem _) hu
-  -- The lifts of `u` and `v` to units of `S`.
-  let uS : Sˣ := Units.mkOfMulEqOne ⟨u, hu⟩ ⟨_, hu'⟩ (Subtype.ext u.mul_inv)
-  let vS : Sˣ := Units.mkOfMulEqOne ⟨v, hv⟩ ⟨_, hv'⟩ (Subtype.ext v.mul_inv)
-  have huS : Units.map (S.subtype : S →* R) uS = u := by
-    ext
-    simp only [uS, Units.coe_map, MonoidHom.coe_ofClass, Subring.coe_subtype,
-      Units.val_mkOfMulEqOne]
-  have hvS : Units.map (S.subtype : S →* R) vS = v := by
-    ext
-    simp only [vS, Units.coe_map, MonoidHom.coe_ofClass, Subring.coe_subtype,
-      Units.val_mkOfMulEqOne]
-  -- The lifts still add up to one.
+  -- A subring and its underlying submonoid have the same units and inclusion, so the
+  -- submonoid range criterion lifts both units without constructing their inverses again.
+  obtain ⟨uS, huS⟩ : ∃ w : Sˣ, Units.map (S.subtype : S →* R) w = u :=
+    MonoidHom.mem_range.mp (S.toSubmonoid.range_units_map_subtype.symm ▸ ⟨hu, hu'⟩)
+  obtain ⟨vS, hvS⟩ : ∃ w : Sˣ, Units.map (S.subtype : S →* R) w = v :=
+    MonoidHom.mem_range.mp (S.toSubmonoid.range_units_map_subtype.symm ▸ ⟨hv, hv'⟩)
+  -- Taking values of the two map equations shows that the lifts still add up to one.
   have huvS : (uS : S) + vS = 1 := by
-    ext
-    simp only [uS, vS, Subring.coe_add, Subring.coe_one, Units.val_mkOfMulEqOne]
-    exact huv
+    apply Subtype.ext
+    simpa only [Units.coe_map, MonoidHom.coe_ofClass, Subring.coe_subtype,
+      Subring.coe_add, Subring.coe_one] using
+      (congrArg₂ (· + ·) (congrArg Units.val huS) (congrArg Units.val hvS)).trans huv
   have key : ⁅h hij uS, h hik vS⁆ = 1 := by
     have hmul := commutatorElement_h_h_mul_right hij hik hjk uS vS vS⁻¹
     rwa [mul_inv_cancel, h_one, commutatorElement_one_right,
