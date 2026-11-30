@@ -17,6 +17,7 @@ import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
 /-!
@@ -180,30 +181,18 @@ private theorem forall_exists_setAverage_inter_le {lam Lam δ : ℝ}
   have hhalf : volume (ball c r) / 2 ≤ volume (ball c r ∩ H) := by
     rw [← volume.addHaar_setOf_lt_inner_inter_ball hν (x := c) (r := r) rfl]
     exact measure_mono fun y hy => ⟨hy.2, (hH y).2 (hc.trans_lt hy.1)⟩
-  have hB : 0 < volume.real (ball c r) :=
-    ENNReal.toReal_pos (measure_ball_pos volume c hr).ne' measure_ball_lt_top.ne
-  have hhalf' : volume.real (ball c r) / 2 ≤ volume.real (ball c r ∩ H) := by
-    have h2 : (volume (ball c r) / 2).toReal = (volume (ball c r)).toReal / 2 := by
-      rw [ENNReal.toReal_div, ENNReal.toReal_ofNat]
-    rw [measureReal_def, measureReal_def, ← h2]
-    exact ENNReal.toReal_mono ((measure_mono inter_subset_left).trans_lt measure_ball_lt_top).ne
-      hhalf
-  have hI : ∫ x in ball c r ∩ H, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤
-      ∫ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ :=
-    setIntegral_mono_set hint (ae_of_all _ fun _ => by positivity)
-      (Filter.Eventually.of_forall inter_subset_left)
-  have hI0 : 0 ≤ ∫ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ :=
-    setIntegral_nonneg measurableSet_ball fun _ _ => by positivity
-  rw [setAverage_eq, smul_eq_mul] at hδ ⊢
-  calc (volume.real (ball c r ∩ H))⁻¹ *
-        ∫ x in ball c r ∩ H, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖
-      ≤ (volume.real (ball c r) / 2)⁻¹ *
-          ∫ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ := by
-        gcongr
-    _ = 2 * ((volume.real (ball c r))⁻¹ *
-          ∫ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖) := by
-        field_simp
-    _ ≤ 2 * δ := by gcongr
+  have hhalf' : volume.real (ball c r) ≤ 2 * volume.real (ball c r ∩ H) := by
+    have h := ENNReal.toReal_mono
+      ((measure_mono inter_subset_left).trans_lt measure_ball_lt_top).ne hhalf
+    rw [ENNReal.toReal_div, ENNReal.toReal_ofNat, ← measureReal_def, ← measureReal_def] at h
+    linarith
+  calc ⨍ x in ball c r ∩ H, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖
+      ≤ volume.real (ball c r) / volume.real (ball c r ∩ H) *
+          ⨍ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ :=
+        setAverage_le_div_mul_setAverage_of_subset inter_subset_left measure_ball_lt_top.ne hint
+          (ae_of_all _ fun _ => by positivity)
+    _ ≤ 2 * δ := mul_le_mul (div_le_of_le_mul₀ measureReal_nonneg zero_le_two hhalf') hδ
+        (average_nonneg fun _ => by positivity) zero_le_two
 
 /-- **The half-space estimate near a flat boundary portion.** Let `2 < p < ∞`, let `a` be
 uniformly elliptic everywhere with small mean oscillation on every ball, and let `Ω ∩ B = H ∩ B`
@@ -431,7 +420,7 @@ theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_vmoModulus_le {p : ℝ�
               (volume.restrict ((Omega : Set E) ∩ ball x₀ R))) := by
   obtain ⟨C, δ, hδ, hloc⟩ :=
     exists_lpNorm_smul_iteratedGradient_inter_ball_le (n := n) hp hp_top lam Lam
-  obtain ⟨c, hc0, hcut⟩ := @exists_forall_contDiff_cutoff_closedBall E _ _ _
+  obtain ⟨c, hc0, hcut⟩ := exists_forall_contDiff_cutoff_closedBall («E» := E)
   have hD : (0 : ℝ) < 2 + 20 * 8 ^ Module.finrank ℝ E := by positivity
   set K : ℝ := C * ((n + 1 : ℕ) : ℝ) ^ 2 * Lam + 1
   refine ⟨(C + 16 * c * K).toNNReal, δ / (2 + 20 * 8 ^ Module.finrank ℝ E), div_pos hδ hD,
