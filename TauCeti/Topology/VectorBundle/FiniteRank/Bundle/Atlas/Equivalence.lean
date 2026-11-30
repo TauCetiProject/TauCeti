@@ -188,17 +188,12 @@ of `E` with `(Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).symm`. -/
     ((atlasEquivalence.{w} 𝕜 X).unitIso.hom.app E).fiberMap x =
       (Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).symm.toLinearMap ∘ₗ
         (E.fiberContinuousLinearEquiv x).toLinearMap := by
-  have h :
-      ((toAtlasFunctorCompToBundleFunctorIso.{w} 𝕜 X).inv.app E).fiberMap x =
-        (Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).symm.toLinearMap ∘ₗ
-          (E.fiberContinuousLinearEquiv x).toLinearMap := by
-    rw [toAtlasFunctorCompToBundleFunctorIso_inv_app]
-    exact LinearMap.ext fun v ↦ by
-      rw [fiberMap_ofAtlasMap_apply, FiniteRankAtlas.fiberMap_toAtlasToBundleIso_inv,
-        LinearMap.id_apply, fiberContinuousLinearEquiv_toBundle]
-      simp only [LinearMap.comp_apply]
-      rfl
-  exact h
+  dsimp only [atlasEquivalence]
+  rw [Iso.symm_hom, toAtlasFunctorCompToBundleFunctorIso_inv_app]
+  refine LinearMap.ext fun v ↦ ?_
+  rw [fiberMap_ofAtlasMap_apply, FiniteRankAtlas.fiberMap_toAtlasToBundleIso_inv,
+    LinearMap.id_apply, fiberContinuousLinearEquiv_toBundle]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 /-- On every fibre, the inverse unit component of `atlasEquivalence` composes
 `Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)` with the inverse preferred chart of `E`. -/
@@ -207,17 +202,16 @@ of `E` with `(Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).symm`. -/
     ((atlasEquivalence.{w} 𝕜 X).unitIso.inv.app E).fiberMap x =
       (E.fiberContinuousLinearEquiv x).symm.toLinearMap ∘ₗ
         (Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).toLinearMap := by
-  have h :
-      ((toAtlasFunctorCompToBundleFunctorIso.{w} 𝕜 X).hom.app E).fiberMap x =
-        (E.fiberContinuousLinearEquiv x).symm.toLinearMap ∘ₗ
-          (Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)).toLinearMap := by
-    rw [toAtlasFunctorCompToBundleFunctorIso_hom_app]
-    exact LinearMap.ext fun v ↦ by
-      rw [fiberMap_ofAtlasMap_apply, FiniteRankAtlas.fiberMap_toAtlasToBundleIso_hom,
-        LinearMap.id_apply, fiberContinuousLinearEquiv_toBundle]
-      simp only [LinearMap.comp_apply]
-      rfl
-  exact h
+  dsimp only [atlasEquivalence]
+  refine LinearMap.ext fun v ↦ (E.fiberContinuousLinearEquiv x).injective ?_
+  have h := DFunLike.congr_fun (congrArg (fun f ↦ f.fiberMap x)
+    ((toAtlasFunctorCompToBundleFunctorIso.{w} 𝕜 X).symm.inv_hom_id_app E)) v
+  have hhom := fiberMap_atlasEquivalence_unitIso_hom_app E x
+  dsimp only [atlasEquivalence] at hhom
+  rw [fiberMap_comp, LinearMap.comp_apply, hhom, fiberMap_id, LinearMap.id_apply] at h
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+    ContinuousLinearEquiv.apply_symm_apply] using
+    congrArg (Shrink.continuousLinearEquiv 𝕜 (E.toAtlas.Fiber x)) h
 
 /-- On every coordinate fibre, the forward counit component of `atlasEquivalence` is the
 identity. -/
@@ -284,10 +278,7 @@ theorem essImage_toAtlasFunctor_iff_small_or_rank_eq_zero (A : FiniteRankAtlas �
         fun _ _ hc ↦ congrFun hc (Classical.arbitrary _)
   · rintro (h𝕜 | h0) x
     · infer_instance
-    · have : Subsingleton (A.Fiber x) := by
-        change Subsingleton (Fin (A.rank x) → 𝕜)
-        rw [h0 x]
-        infer_instance
+    · have : Subsingleton (Fin (A.rank x) → 𝕜) := by rw [h0 x]; infer_instance
       infer_instance
 
 end FiniteRankBundle

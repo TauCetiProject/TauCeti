@@ -67,11 +67,8 @@ variable (V : FiniteRankBundle.{w} 𝕜 X)
   have h := DFunLike.congr_fun
     (TauCeti.continuousLinearEquivAt_ulift (𝕜 := 𝕜) (Fin (V.rank x) → 𝕜)
       (V.StratumFiber (V.rank x)) ⟨x, rfl⟩) v
-  rw [VectorBundle.continuousLinearEquivAt_apply, ContinuousLinearEquiv.trans_apply,
-    ContinuousLinearEquiv.ulift_apply, VectorBundle.continuousLinearEquivAt_apply] at h
-  rw [FiniteRankBundle.fiberContinuousLinearEquiv_apply, ContinuousLinearEquiv.trans_apply,
-    ContinuousLinearEquiv.ulift_apply, FiniteRankBundle.fiberContinuousLinearEquiv_apply]
-  exact h
+  simpa only [VectorBundle.continuousLinearEquivAt_apply, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.ulift_apply, FiniteRankBundle.fiberContinuousLinearEquiv_apply] using h
 
 /-- The glued total space of `V.ulift` is homeomorphic over `X` to `TotalSpace Unit V.Fiber` via
 `ULift.down` on fibres. -/

@@ -173,7 +173,8 @@ section Transfer
 
 /-- Transfer a `FiberBundle F E` structure to `E'` along fibrewise homeomorphisms
 `e : ∀ b, E' b ≃ₜ E b` inducing the total-space topology on `TotalSpace F E'`. -/
-@[instance_reducible]
+-- Exposed so downstream `VectorBundle` transports match `FiberBundle.ofHomeomorph` across modules.
+@[expose, instance_reducible]
 def FiberBundle.ofHomeomorph {B : Type*} [TopologicalSpace B] (F : Type*) [TopologicalSpace F]
     {E : B → Type*} [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
     [FiberBundle F E] {E' : B → Type*} [∀ b, TopologicalSpace (E' b)]
