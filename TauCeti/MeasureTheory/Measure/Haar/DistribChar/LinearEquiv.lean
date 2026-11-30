@@ -18,12 +18,10 @@ import TauCeti.Topology.Algebra.Module.ModuleTopology
 `LinearEquiv.map_addHaar_eq_smul` computes the pushforward of additive Haar measure under
 a linear automorphism of a finite-dimensional vector space over a locally compact second
 countable field: the scaling factor is the Haar character of the inverse determinant.
-The reduction via `Module.Basis.toGL_smul_equivFun` follows the real-case precedent
-`MeasureTheory.Measure.map_linearMap_addHaar_eq_smul_addHaar` in Mathlib. The proof uses
- `MeasureTheory.distribHaarChar_eq_distribHaarChar_det` and
-`MeasureTheory.Measure.map_smul_eq_inv_distribHaarChar_smul` in a basis.
-`LinearEquiv.measurePreserving_addHaar_of_det_sq_eq_one` deduces invariance when the
-determinant squares to one, and `LinearMap.BilinForm.measurePreserving_isometryGroup`
+`LinearEquiv.measurePreserving_addHaar_of_distribHaarChar_det_eq_one` gives invariance when the
+determinant has Haar character one, in particular when it squares to one by
+`LinearEquiv.measurePreserving_addHaar_of_det_sq_eq_one`.
+The theorem `LinearMap.BilinForm.measurePreserving_isometryGroup`
 applies this to left-separating forms using `TauCeti.BilinForm.IsIsometry.det_sq_eq_one`.
 
 ## References
@@ -49,6 +47,7 @@ inverse determinant. See Weil,
 theorem map_addHaar_eq_smul (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMeasure] :
     μ.map e = distribHaarChar K e.det⁻¹ • μ := by
   classical
+  -- Pass to coordinates as in Mathlib’s real-case `Measure.map_linearMap_addHaar_eq_smul_addHaar`.
   let b := Module.finBasis K V
   let g := b.toGL e
   let c := b.equivFun.toContinuousLinearEquivOfIsModuleTopology
@@ -62,8 +61,7 @@ theorem map_addHaar_eq_smul (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMe
   have hcoord : c ∘ e = (g • ·) ∘ c := by
     funext v
     simp only [Function.comp_apply, c, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
-      g]
-    exact (b.toGL_smul_equivFun e v).symm
+      Module.Basis.equivFun_apply, g, Module.Basis.toGL_smul_repr]
   have hmeas : Measurable e :=
     (IsModuleTopology.continuous_of_linearMap e.toLinearMap).measurable
   -- Compare the two measures after pushing both to the same basis coordinates.
@@ -74,6 +72,14 @@ theorem map_addHaar_eq_smul (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMe
     ← Measure.map_map (measurable_const_smul g) c.continuous.measurable]
   exact hg
 
+/-- A linear automorphism whose determinant has Haar character one preserves additive Haar
+measure on a finite-dimensional vector space over a locally compact second countable field. -/
+theorem measurePreserving_addHaar_of_distribHaarChar_det_eq_one (e : V ≃ₗ[K] V) (μ : Measure V)
+    [μ.IsAddHaarMeasure] (hchar : distribHaarChar K e.det = 1) : MeasurePreserving e μ μ := by
+  have := IsModuleTopology.isTopologicalAddGroup K V
+  refine ⟨(IsModuleTopology.continuous_of_linearMap e.toLinearMap).measurable, ?_⟩
+  simp only [e.map_addHaar_eq_smul μ, map_inv, hchar, inv_one, one_smul]
+
 /-- A linear automorphism whose determinant squares to one preserves additive Haar measure
 on a finite-dimensional vector space over a locally compact second countable field. -/
 theorem measurePreserving_addHaar_of_det_sq_eq_one (e : V ≃ₗ[K] V) (μ : Measure V)
@@ -81,9 +87,7 @@ theorem measurePreserving_addHaar_of_det_sq_eq_one (e : V ≃ₗ[K] V) (μ : Mea
   have hchar : distribHaarChar K e.det = 1 := by
     apply (pow_eq_one_iff_of_nonneg (by positivity : 0 ≤ distribHaarChar K e.det) two_ne_zero).mp
     rw [← map_pow, hdet, map_one]
-  have := IsModuleTopology.isTopologicalAddGroup K V
-  refine ⟨(IsModuleTopology.continuous_of_linearMap e.toLinearMap).measurable, ?_⟩
-  simp only [e.map_addHaar_eq_smul μ, map_inv, hchar, inv_one, one_smul]
+  exact measurePreserving_addHaar_of_distribHaarChar_det_eq_one e μ hchar
 
 end LinearEquiv
 
