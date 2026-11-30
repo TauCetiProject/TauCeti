@@ -109,7 +109,7 @@ theorem IsHillSolution.hasDerivAt_deriv (hw : IsHillSolution Q lam w) (x : ℝ) 
     HasDerivAt (deriv w) (-(lam + Q x) * w x) x := by
   have h := (hw.contDiff.contDiffOn.hasDerivAt_and_hasDerivAt_deriv isOpen_univ (mem_univ x)).2
   rw [iteratedDeriv_succ, iteratedDeriv_one] at h
-  exact h.congr_deriv (eq_neg_of_add_eq_zero_left (hw.eq x) ▸ by ring)
+  exact h.congr_deriv (by linear_combination hw.eq x)
 
 /-- A Hill solution is differentiable on `ℝ`. -/
 theorem IsHillSolution.differentiable (hw : IsHillSolution Q lam w) : Differentiable ℝ w :=
@@ -515,35 +515,39 @@ theorem hillWII_star (hQ : Continuous Q) (lam : ℂ) (x : ℝ) :
     rw [deriv.star, deriv_hillWII_zero hQ, star_one]
   exact (congrFun (eq_hillWII hQ hs (by simp [hillWII_zero hQ]) hd) x).symm
 
+/-- For real `λ`, `star (w_I(x, λ)) = w_I(x, λ)`. -/
+theorem star_hillWI_ofReal (hQ : Continuous Q) (lam x : ℝ) :
+    star (hillWI Q lam x) = hillWI Q lam x := by
+  simpa only [Complex.star_def, Complex.conj_ofReal] using (hillWI_star hQ lam x).symm
+
+/-- For real `λ`, `star (w_II(x, λ)) = w_II(x, λ)`. -/
+theorem star_hillWII_ofReal (hQ : Continuous Q) (lam x : ℝ) :
+    star (hillWII Q lam x) = hillWII Q lam x := by
+  simpa only [Complex.star_def, Complex.conj_ofReal] using (hillWII_star hQ lam x).symm
+
 /-- For real `λ`, `w_I(x, λ)` is real. -/
 @[simp]
 theorem hillWI_ofReal_im (hQ : Continuous Q) (lam x : ℝ) : (hillWI Q lam x).im = 0 := by
-  rw [← Complex.conj_eq_iff_im]
-  simpa only [Complex.star_def, Complex.conj_ofReal] using (hillWI_star hQ lam x).symm
+  rw [← Complex.conj_eq_iff_im, ← Complex.star_def, star_hillWI_ofReal hQ]
 
 /-- For real `λ`, `w_II(x, λ)` is real. -/
 @[simp]
 theorem hillWII_ofReal_im (hQ : Continuous Q) (lam x : ℝ) : (hillWII Q lam x).im = 0 := by
-  rw [← Complex.conj_eq_iff_im]
-  simpa only [Complex.star_def, Complex.conj_ofReal] using (hillWII_star hQ lam x).symm
+  rw [← Complex.conj_eq_iff_im, ← Complex.star_def, star_hillWII_ofReal hQ]
 
 /-- For real `λ`, `w_I'(x, λ)` is real. -/
 @[simp]
 theorem deriv_hillWI_ofReal_im (hQ : Continuous Q) (lam x : ℝ) :
     (deriv (hillWI Q lam) x).im = 0 := by
   rw [← Complex.conj_eq_iff_im, ← Complex.star_def, ← deriv.star]
-  have hfun : (fun t ↦ star (hillWI Q lam t)) = hillWI Q lam := funext fun t ↦ by
-    simpa only [Complex.star_def, Complex.conj_ofReal] using (hillWI_star hQ lam t).symm
-  rw [hfun]
+  simp only [star_hillWI_ofReal hQ]
 
 /-- For real `λ`, `w_II'(x, λ)` is real. -/
 @[simp]
 theorem deriv_hillWII_ofReal_im (hQ : Continuous Q) (lam x : ℝ) :
     (deriv (hillWII Q lam) x).im = 0 := by
   rw [← Complex.conj_eq_iff_im, ← Complex.star_def, ← deriv.star]
-  have hfun : (fun t ↦ star (hillWII Q lam t)) = hillWII Q lam := funext fun t ↦ by
-    simpa only [Complex.star_def, Complex.conj_ofReal] using (hillWII_star hQ lam t).symm
-  rw [hfun]
+  simp only [star_hillWII_ofReal hQ]
 
 end BasicSolutions
 
@@ -693,7 +697,8 @@ theorem IsHillSolution.eq_cos_add_sin_div_sub_integral {lam μ : ℂ}
     Complex.cos_zero, mul_one, zero_add, Complex.ofReal_zero, sub_zero] at hFTC
   linear_combination -hFTC
 
-/-- **Variation of constants for the derivative.** Under the same hypotheses,
+/-- **Variation of constants for the derivative.** For any `μ` with `μ² = λ`
+(including `μ = 0`), a solution `w` satisfies
 `w'(x) = -w(0) μ sin(μx) + w'(0) cos(μx) - ∫₀ˣ Q(t) w(t) cos(μ(x - t)) dt`. -/
 theorem IsHillSolution.deriv_eq_neg_sin_add_cos_sub_integral {lam μ : ℂ}
     (hsq : μ ^ 2 = lam) {w : ℝ → ℂ} (hw : IsHillSolution Q lam w) (x : ℝ) :
@@ -954,12 +959,13 @@ theorem hillWII_zero_potential_zero (x : ℝ) : hillWII 0 0 x = x := by
 theorem hillWII_zero_potential {lam : ℂ} (hlam : lam ≠ 0) (x : ℝ) :
     hillWII 0 lam x = Complex.sin (lam ^ (1 / 2 : ℂ) * x) / lam ^ (1 / 2 : ℂ) := by
   set μ : ℂ := lam ^ (1 / 2 : ℂ)
+  have hμsq : μ ^ 2 = lam := by
+    dsimp only [μ]
+    rw [one_div, Complex.cpow_ofNat_inv_pow]
   have hμ : μ ≠ 0 := by
     intro h
     apply hlam
-    rw [← Complex.cpow_ofNat_inv_pow lam 2, ← one_div]
-    change μ ^ 2 = 0
-    simp [h]
+    rw [← hμsq, h, zero_pow two_ne_zero]
   set w : ℝ → ℂ := fun t ↦ Complex.sin (μ * t) / μ
   have hd1 (t : ℝ) : HasDerivAt w (Complex.cos (μ * t)) t := by
     have hs := ((Complex.hasDerivAt_sin (μ * t)).comp t
@@ -970,7 +976,7 @@ theorem hillWII_zero_potential {lam : ℂ} (hlam : lam ≠ 0) (x : ℝ) :
     refine hc.congr_deriv ?_
     calc -Complex.sin (μ * t) * μ
         = -(μ ^ 2) * (Complex.sin (μ * t) / μ) := by field_simp
-      _ = -lam * w t := by simp [μ, one_div, w]
+      _ = -lam * w t := by simp only [hμsq, w]
   have hw : IsHillSolution 0 lam w := isHillSolution_of_hasDerivAt continuous_zero hd1 fun t ↦ by
     simpa [Pi.zero_apply] using hd2 t
   have h1 : deriv w 0 = 1 := by simpa using (hd1 0).deriv
