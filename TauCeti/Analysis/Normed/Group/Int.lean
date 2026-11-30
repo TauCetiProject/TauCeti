@@ -5,30 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Constructions
-public import Mathlib.Analysis.Normed.Group.Int
+public import Mathlib.Analysis.Normed.Module.Basic
 
 /-!
 # The sup norm of an integer vector
 
-The norm on `ℤ` is the restriction of the norm on `ℝ` (`Int.norm_cast_real`). Coordinatewise, the
-sup norm of an integer vector `z : ι → ℤ` is the sup norm of the real vector with the same
-coordinates (`TauCeti.pi_norm_intCast_real`). A nonzero integer vector has sup norm at least `1`
-(`TauCeti.one_le_pi_norm_of_ne_zero`).
+The norm on `ℤ` is the restriction of the norm on `ℝ` (`Int.norm_cast_real`), and more generally of
+the norm on any seminormed ring `α` with `‖1‖ = 1` and `‖n • a‖ = ‖n‖ * ‖a‖` for `n : ℤ`.
+Coordinatewise, the sup norm of an integer vector `z : ι → ℤ` is the sup norm of the vector over
+`α` with the same coordinates (`TauCeti.pi_norm_intCast`). A nonzero integer vector has sup norm at
+least `1` (`TauCeti.one_le_pi_norm_of_ne_zero`).
 -/
 
 public section
 
 namespace TauCeti
 
-/-- The sup norm of an integer vector is the sup norm of its cast to a real vector. -/
-theorem pi_norm_intCast_real {ι : Type*} [Fintype ι] (z : ι → ℤ) :
-    ‖fun i ↦ (z i : ℝ)‖ = ‖z‖ :=
-  le_antisymm
-    ((pi_norm_le_iff_of_nonneg (norm_nonneg z)).2 fun i ↦
-      (Int.norm_cast_real (z i)).trans_le (norm_le_pi_norm z i))
-    ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦
-      (Int.norm_cast_real (z i)).symm.trans_le (norm_le_pi_norm (fun i ↦ (z i : ℝ)) i))
+/-- The sup norm of an integer vector is the sup norm of its cast to a vector over any seminormed
+ring in which the norm of an integer cast is its absolute value, such as `ℝ`, `ℂ`, or `ℤ` itself. -/
+theorem pi_norm_intCast {ι α : Type*} [Fintype ι] [SeminormedRing α] [NormOneClass α]
+    [NormSMulClass ℤ α] (z : ι → ℤ) : ‖fun i ↦ (z i : α)‖ = ‖z‖ := by
+  have h (n : ℤ) : ‖(n : α)‖₊ = ‖n‖₊ := by
+    ext
+    simp [norm_intCast_eq_abs_mul_norm_one, Int.norm_eq_abs]
+  simp only [Pi.norm_def, h]
 
 /-- A nonzero integer vector has sup norm at least `1`. -/
 theorem one_le_pi_norm_of_ne_zero {ι : Type*} [Fintype ι] {z : ι → ℤ} (hz : z ≠ 0) :
