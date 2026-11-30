@@ -167,11 +167,15 @@ private theorem card_downSteps_eq_card_upSteps (h : ℤ) :
   rw [hterm, Finset.sum_sub_distrib, Finset.sum_boole, Finset.sum_boole, sub_eq_zero] at htel
   exact_mod_cast htel
 
+private theorem degree_of_recordedHeights_eq_map {Q : Parameters} (c : ℤ)
+    (hrec : Q.recordedHeights = P.recordedHeights.map (c - ·)) :
+    Q.degree = P.degree := by
+  rw [← Q.card_recordedHeights, hrec, Multiset.card_map, P.card_recordedHeights]
+
 private theorem minHeight_of_recordedHeights_eq_map {Q : Parameters} (hd : 0 < P.degree)
     (c : ℤ) (hrec : Q.recordedHeights = P.recordedHeights.map (c - ·)) :
     Q.minHeight = c - P.maxHeight := by
-  have hQd : 0 < Q.degree := by
-    rwa [← Q.card_recordedHeights, hrec, Multiset.card_map, P.card_recordedHeights]
+  have hQd : 0 < Q.degree := (P.degree_of_recordedHeights_eq_map c hrec).symm ▸ hd
   refine (Q.isLeast_minHeight hQd).unique ⟨?_, ?_⟩
   · exact hrec ▸ Multiset.mem_map.mpr ⟨P.maxHeight, P.maxHeight_mem hd, rfl⟩
   · intro x hx
@@ -181,8 +185,7 @@ private theorem minHeight_of_recordedHeights_eq_map {Q : Parameters} (hd : 0 < P
 private theorem maxHeight_of_recordedHeights_eq_map {Q : Parameters} (hd : 0 < P.degree)
     (c : ℤ) (hrec : Q.recordedHeights = P.recordedHeights.map (c - ·)) :
     Q.maxHeight = c - P.minHeight := by
-  have hQd : 0 < Q.degree := by
-    rwa [← Q.card_recordedHeights, hrec, Multiset.card_map, P.card_recordedHeights]
+  have hQd : 0 < Q.degree := (P.degree_of_recordedHeights_eq_map c hrec).symm ▸ hd
   refine (Q.isGreatest_maxHeight hQd).unique ⟨?_, ?_⟩
   · exact hrec ▸ Multiset.mem_map.mpr ⟨P.minHeight, P.minHeight_mem hd, rfl⟩
   · intro x hx
@@ -192,8 +195,7 @@ private theorem maxHeight_of_recordedHeights_eq_map {Q : Parameters} (hd : 0 < P
 private theorem weight_of_recordedHeights_eq_map {Q : Parameters} (c : ℤ)
     (hrec : Q.recordedHeights = P.recordedHeights.map (c - ·)) :
     Q.weight = P.weight := by
-  have hdeg : Q.degree = P.degree := by
-    rw [← Q.card_recordedHeights, hrec, Multiset.card_map, P.card_recordedHeights]
+  have hdeg := P.degree_of_recordedHeights_eq_map c hrec
   rcases Nat.eq_zero_or_pos P.degree with hd | hd
   · rw [Q.weight_of_degree_eq_zero (hdeg.trans hd), P.weight_of_degree_eq_zero hd]
   · simp [weight_def, P.minHeight_of_recordedHeights_eq_map hd c hrec,
@@ -202,8 +204,7 @@ private theorem weight_of_recordedHeights_eq_map {Q : Parameters} (c : ℤ)
 private theorem hodgeNumber_of_recordedHeights_eq_map {Q : Parameters} (c : ℤ)
     (hrec : Q.recordedHeights = P.recordedHeights.map (c - ·)) (hp : p ≤ P.weight) :
     Q.hodgeNumber p = P.hodgeNumber (P.weight - p) := by
-  have hdeg : Q.degree = P.degree := by
-    rw [← Q.card_recordedHeights, hrec, Multiset.card_map, P.card_recordedHeights]
+  have hdeg := P.degree_of_recordedHeights_eq_map c hrec
   rcases Nat.eq_zero_or_pos P.degree with hd | hd
   · rw [Q.hodgeNumber_of_degree_eq_zero (hdeg.trans hd) p,
       P.hodgeNumber_of_degree_eq_zero hd]
@@ -275,29 +276,8 @@ theorem hodgeVector_swap : P.swap.hodgeVector = P.hodgeVector.reverse :=
 
 /-! ### Negation symmetry and Hodge symmetry -/
 
-private theorem count_filter_rep_neg_le (s : Multiset (AddCircle (1 : ℚ)))
-    {a : AddCircle (1 : ℚ)} (ha : a ≠ 0) :
-    ((s.map Neg.neg).filter fun y ↦ rep y ≤ 1 - rep a).card +
-        (s.filter fun x ↦ rep x < rep a).card + s.count 0 = s.card := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons x s ih =>
-    rw [Multiset.map_cons, Multiset.filter_cons, Multiset.filter_cons, Multiset.count_cons,
-      Multiset.card_cons]
-    by_cases hx : x = 0
-    · subst hx
-      have h1 : ¬rep (-(0 : AddCircle (1 : ℚ))) ≤ 1 - rep a := by
-        simpa [neg_zero, rep_zero] using rep_pos a
-      have h2 : ¬rep (0 : AddCircle (1 : ℚ)) < rep a := by
-        simpa [rep_zero] using rep_le_one a
-      simp only [h1, ↓reduceIte, h2, Multiset.zero_add]
-      omega
-    · have ha1 : rep a < 1 := (rep_le_one a).lt_of_ne (mt rep_eq_one_iff.mp ha)
-      rw [rep_neg_of_ne_zero hx]
-      simp only [Multiset.card_add]
-      split_ifs with h₁ h₂ h₃ <;> simp_all <;> linarith
-
-/-- How the counting function behaves under negation at nonzero parameters. -/
+/-- For `a ∈ α`, the counting function of `-P` at `rep (-a)` is
+`β.count 0 - α.count 0 - Z(rep a) + α.count a`. -/
 private theorem countingFunction_neg (a : AddCircle (1 : ℚ)) (ha : a ∈ P.α) :
     (-P).countingFunction (rep (-a)) =
       (P.β.count 0 : ℤ) - P.α.count 0 - P.countingFunction (rep a) + P.α.count a := by
@@ -308,8 +288,8 @@ private theorem countingFunction_neg (a : AddCircle (1 : ℚ)) (ha : a ∈ P.α)
       Multiset.count_eq_zero.mpr (P.notMem_β_of_mem_α ha)]
     ring
   rw [countingFunction_def, neg_α, neg_β, rep_neg_of_ne_zero ha0]
-  have hα := count_filter_rep_neg_le P.α ha0
-  have hβ := count_filter_rep_neg_le P.β ha0
+  have hα := count_filter_rep_neg_le P.α a
+  have hβ := count_filter_rep_neg_le P.β a
   have hα' := (card_filter_rep_le P.α a).symm
   have hβ' := (card_filter_rep_le P.β a).symm
   have hcard : P.α.card = P.β.card := P.card_eq

@@ -12,9 +12,10 @@ import Mathlib.Tactic.Ring
 /-!
 # Parity laws, Hodge twist, and motive type
 
-For a negation-stable parameter pair of positive degree, the height-reflection identity
-`minHeight + maxHeight = β.count 0 - α.count 0 - 1` yields both parity laws and the Hodge
-twist `δ`:
+For every parameter pair, the least recorded height is at most `-α.count 0` and
+`α.count 0 + β.count 0 ≤ w + 1`. For a negation-stable parameter pair of positive degree, the
+height-reflection identity `minHeight + maxHeight = β.count 0 - α.count 0 - 1` yields both parity
+laws and the Hodge twist `δ`:
 
 * **First parity law**: `w` is even if and only if `m_A + m_B` is odd, where `m_A`, `m_B` are the
   multiplicities of `1` in `A`, `B` (the multiplicities of `0` in `α`, `β`). Consequently
@@ -29,10 +30,12 @@ twist `δ`:
 ## Main declarations
 
 * `TauCeti.Hypergeometric.Parameters.minHeight_add_count_zero_nonpos`,
-  `TauCeti.Hypergeometric.Parameters.count_zero_add_count_zero_le_weight_add_one`,
-  `TauCeti.Hypergeometric.Parameters.even_weight_iff_odd_count_zero`,
-  `TauCeti.Hypergeometric.Parameters.even_degree_of_odd_weight`: multiplicity bounds and the two
-  parity laws for negation-stable parameter pairs.
+  `TauCeti.Hypergeometric.Parameters.minHeight_nonpos`,
+  `TauCeti.Hypergeometric.Parameters.count_zero_add_count_zero_le_weight_add_one`:
+  multiplicity bounds for every parameter pair.
+* `TauCeti.Hypergeometric.Parameters.even_weight_iff_odd_count_zero_add_count_zero`,
+  `TauCeti.Hypergeometric.Parameters.even_degree_of_odd_weight`: the two parity laws for
+  negation-stable parameter pairs.
 * `TauCeti.Hypergeometric.CyclotomicData.even_weight_iff`,
   `TauCeti.Hypergeometric.CyclotomicData.hodgeTwist`,
   `TauCeti.Hypergeometric.CyclotomicData.two_mul_hodgeTwist`,
@@ -114,11 +117,11 @@ private theorem count_zero_le_weight_add_one : P.α.count 0 ≤ P.weight + 1 := 
 /-- The total multiplicity of `0` in `α + β` cannot exceed `w + 1`. -/
 theorem count_zero_add_count_zero_le_weight_add_one :
     P.α.count 0 + P.β.count 0 ≤ P.weight + 1 := by
-  by_cases h0 : (0 : AddCircle (1 : ℚ)) ∈ P.α
-  · rw [Multiset.count_eq_zero.mpr (P.notMem_β_of_mem_α h0), add_zero]
-    exact P.count_zero_le_weight_add_one
-  · rw [Multiset.count_eq_zero.mpr h0, zero_add]
+  rcases P.count_α_eq_zero_or_count_β_eq_zero 0 with h0 | h0
+  · rw [h0, zero_add]
     simpa [swap_α, weight_swap] using P.swap.count_zero_le_weight_add_one
+  · rw [h0, add_zero]
+    exact P.count_zero_le_weight_add_one
 
 private theorem two_dvd_weight_add_one_sub_count_zero {P : Parameters} (hneg : -P = P)
     (hd : 0 < P.degree) :
@@ -129,53 +132,12 @@ private theorem two_dvd_weight_add_one_sub_count_zero {P : Parameters} (hneg : -
 
 /-- **First parity law** for negation-stable parameter pairs of positive degree: the weight is even
 if and only if `0` occurs an odd number of times in `α + β`. -/
-theorem even_weight_iff_odd_count_zero {P : Parameters} (hneg : -P = P) (hd : 0 < P.degree) :
+theorem even_weight_iff_odd_count_zero_add_count_zero {P : Parameters} (hneg : -P = P)
+    (hd : 0 < P.degree) :
     Even P.weight ↔ Odd (P.α.count 0 + P.β.count 0) := by
   have hid := two_dvd_weight_add_one_sub_count_zero hneg hd
   rw [Nat.even_iff, Nat.odd_iff]
   omega
-
-private theorem card_eq_card_lt_half_add_gt_half_add_count (s : Multiset (AddCircle (1 : ℚ))) :
-    s.card = (s.filter fun x ↦ rep x < 1 / 2).card +
-      (s.filter fun x ↦ 1 / 2 < rep x ∧ rep x < 1).card +
-      s.count 0 + s.count ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons x s ih =>
-    have hxmem := rep_mem_Ioc x
-    have hx0 : (0 = x) ↔ rep x = 1 := by rw [eq_comm, ← rep_eq_one_iff]
-    have hxh : (((1 / 2 : ℚ) : AddCircle (1 : ℚ)) = x) ↔ rep x = 1 / 2 := by
-      rw [eq_comm, ← rep_inj, rep_coe_of_mem (by norm_num)]
-    simp only [Multiset.card_cons, Multiset.filter_cons, Multiset.count_cons, hx0, hxh]
-    split_ifs <;> simp only [Multiset.card_add, Multiset.card_singleton, Multiset.card_zero] <;>
-      first | omega | (simp only [not_and, not_lt] at *; linarith [hxmem.1, hxmem.2]) |
-        (exfalso; grind)
-
-/-- Partitioning a negation-stable multiset in `ℚ/ℤ` around `1/2` pairs elements outside
-`{0, 1/2}` with their negatives, so `s.card ≡ s.count 0 + s.count (1/2) (mod 2)`. -/
-private theorem card_eq_two_mul_add_count_zero_add_half {s : Multiset (AddCircle (1 : ℚ))}
-    (hs : s.map Neg.neg = s) :
-    s.card = 2 * (s.filter fun x ↦ rep x < 1 / 2).card +
-      s.count 0 + s.count ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
-  classical
-  have hmap : (s.map Neg.neg).filter (fun y ↦ rep y < 1 / 2) =
-      (s.filter fun x ↦ 1 / 2 < rep x ∧ rep x < 1).map Neg.neg := by
-    rw [Multiset.filter_map]
-    congr 1
-    refine Multiset.filter_congr fun x _ ↦ ?_
-    simp only [Function.comp_apply]
-    by_cases hx : x = 0
-    · subst hx
-      simp only [neg_zero, rep_zero]
-      norm_num
-    · rw [rep_neg_of_ne_zero hx]
-      have hx1 : rep x < 1 := (rep_le_one x).lt_of_ne (mt rep_eq_one_iff.mp hx)
-      exact ⟨fun h ↦ ⟨by linarith, hx1⟩, fun h ↦ by linarith⟩
-  have hupper := congrArg Multiset.card hmap
-  rw [hs, Multiset.card_map, eq_comm] at hupper
-  have hpart := card_eq_card_lt_half_add_gt_half_add_count s
-  rw [hupper] at hpart
-  linarith
 
 /-- **Second parity law** for negation-stable parameter pairs: odd weight forces even degree. -/
 theorem even_degree_of_odd_weight {P : Parameters} (hneg : -P = P) (hw : Odd P.weight) :
@@ -185,34 +147,19 @@ theorem even_degree_of_odd_weight {P : Parameters} (hneg : -P = P) (hw : Odd P.w
     rw [P.weight_of_degree_eq_zero h] at hw
     exact Nat.not_odd_zero hw
   have hodd : ¬ Odd (P.α.count 0 + P.β.count 0) :=
-    (even_weight_iff_odd_count_zero hneg hd).not.mp (Nat.not_even_iff_odd.mpr hw)
+    (even_weight_iff_odd_count_zero_add_count_zero hneg hd).not.mp (Nat.not_even_iff_odd.mpr hw)
   have heven0 : Even (P.α.count 0 + P.β.count 0) := Nat.not_odd_iff_even.mp hodd
-  have hdisj0 : P.α.count 0 = 0 ∨ P.β.count 0 = 0 := by
-    by_cases h : (0 : AddCircle (1 : ℚ)) ∈ P.α
-    · exact .inr (Multiset.count_eq_zero.mpr (P.notMem_β_of_mem_α h))
-    · exact .inl (Multiset.count_eq_zero.mpr h)
-  have hα0 : Even (P.α.count 0) := by
-    rcases hdisj0 with h | h
-    · exact h ▸ Even.zero
-    · rwa [h, add_zero] at heven0
-  have hβ0 : Even (P.β.count 0) := by
-    rcases hdisj0 with h | h
-    · rwa [h, zero_add] at heven0
-    · exact h ▸ Even.zero
-  have hnegα : P.α.map Neg.neg = P.α := congrArg Parameters.α hneg
-  have hnegβ : P.β.map Neg.neg = P.β := congrArg Parameters.β hneg
-  have hcα := card_eq_two_mul_add_count_zero_add_half hnegα
-  have hcβ := card_eq_two_mul_add_count_zero_add_half hnegβ
-  let half : AddCircle (1 : ℚ) := ((1 / 2 : ℚ) : AddCircle (1 : ℚ))
-  have hdisjh : P.α.count half = 0 ∨ P.β.count half = 0 := by
-    by_cases h : half ∈ P.α
-    · exact .inr (Multiset.count_eq_zero.mpr (P.notMem_β_of_mem_α h))
-    · exact .inl (Multiset.count_eq_zero.mpr h)
-  rcases hdisjh with h | h
+  have hαβ : Even (P.α.count 0) ∧ Even (P.β.count 0) := by
+    rcases P.count_α_eq_zero_or_count_β_eq_zero 0 with h | h
+    · exact ⟨h ▸ Even.zero, by rwa [h, zero_add] at heven0⟩
+    · exact ⟨by rwa [h, add_zero] at heven0, h ▸ Even.zero⟩
+  have hcα := card_eq_two_mul_add_count_zero_add_half (congrArg Parameters.α hneg)
+  have hcβ := card_eq_two_mul_add_count_zero_add_half (congrArg Parameters.β hneg)
+  rcases P.count_α_eq_zero_or_count_β_eq_zero ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) with h | h
   · rw [← card_α, hcα, h, add_zero]
-    exact (even_two_mul _).add hα0
+    exact (even_two_mul _).add hαβ.1
   · rw [← card_β, hcβ, h, add_zero]
-    exact (even_two_mul _).add hβ0
+    exact (even_two_mul _).add hαβ.2
 
 end Parameters
 
@@ -229,16 +176,6 @@ namespace CyclotomicData
 
 variable (D : CyclotomicData)
 
-private theorem count_zero_toParameters_α : D.toParameters.α.count 0 = D.multOneA := by
-  classical
-  rw [toParameters_α, count_primitiveClasses]
-  simp [count_one_A]
-
-private theorem count_zero_toParameters_β : D.toParameters.β.count 0 = D.multOneB := by
-  classical
-  rw [toParameters_β, count_primitiveClasses]
-  simp [count_one_B]
-
 /-- The total multiplicity `m_A + m_B` of `1` in `A + B` is at most `w + 1`. -/
 theorem multOneA_add_multOneB_le_weight_add_one : D.multOneA + D.multOneB ≤ D.weight + 1 := by
   rw [← D.count_zero_toParameters_α, ← D.count_zero_toParameters_β, weight_def]
@@ -248,7 +185,8 @@ theorem multOneA_add_multOneB_le_weight_add_one : D.multOneA + D.multOneB ≤ D.
 is odd. -/
 theorem even_weight_iff (hd : 0 < D.degree) : Even D.weight ↔ Odd (D.multOneA + D.multOneB) := by
   rw [weight_def, ← D.count_zero_toParameters_α, ← D.count_zero_toParameters_β]
-  exact Parameters.even_weight_iff_odd_count_zero D.neg_toParameters (by rwa [degree_toParameters])
+  exact Parameters.even_weight_iff_odd_count_zero_add_count_zero D.neg_toParameters
+    (by rwa [degree_toParameters])
 
 /-- The Hodge-normalisation exponent `δ = (w + 1 - m_A - m_B) / 2`: the power of `q` turning the
 finite hypergeometric sum `H_q` into the Frobenius trace of the Hodge-normalised motive. For
@@ -353,11 +291,11 @@ theorem type_eq_symplectic_iff : D.type = .symplectic ↔ Odd D.weight := by
   · exact iff_of_false (by decide) (Nat.not_odd_iff_even.mpr hw)
   · exact iff_of_true rfl (Nat.not_even_iff_odd.mp hw)
 
-theorem type_eq_orthogonal_iff_odd_multOne (hd : 0 < D.degree) :
+theorem type_eq_orthogonal_iff_odd_multOneA_add_multOneB (hd : 0 < D.degree) :
     D.type = .orthogonal ↔ Odd (D.multOneA + D.multOneB) := by
   rw [D.type_eq_orthogonal_iff, D.even_weight_iff hd]
 
-theorem type_eq_symplectic_iff_even_multOne (hd : 0 < D.degree) :
+theorem type_eq_symplectic_iff_even_multOneA_add_multOneB (hd : 0 < D.degree) :
     D.type = .symplectic ↔ Even (D.multOneA + D.multOneB) := by
   rw [D.type_eq_symplectic_iff, ← Nat.not_even_iff_odd, D.even_weight_iff hd, Nat.not_odd_iff_even]
 

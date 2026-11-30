@@ -25,26 +25,13 @@ open TauCeti.Hypergeometric
 
 namespace TauCeti.Hypergeometric.Examples
 
-/-- Given least and greatest elements `m` and `M` of `P.recordedHeights`, read off `P.minHeight`,
-`P.maxHeight`, and `P.weight`. -/
-theorem minHeight_maxHeight_weight_of_recordedHeights {P : Parameters} {m M : ℤ}
-    (hm : m ∈ P.recordedHeights) (hM : M ∈ P.recordedHeights)
-    (hlo : ∀ h ∈ P.recordedHeights, m ≤ h) (hhi : ∀ h ∈ P.recordedHeights, h ≤ M) :
-    P.minHeight = m ∧ P.maxHeight = M ∧ P.weight = (M - m).toNat := by
-  have hd : 0 < P.degree := by
-    rw [← P.card_recordedHeights, Multiset.card_pos_iff_exists_mem]
-    exact ⟨m, hm⟩
-  have hmin : P.minHeight = m := (P.isLeast_minHeight hd).unique ⟨hm, hlo⟩
-  have hmax : P.maxHeight = M := (P.isGreatest_maxHeight hd).unique ⟨hM, hhi⟩
-  exact ⟨hmin, hmax, by rw [Parameters.weight_def, hmin, hmax]⟩
-
 /-- The weight and the Hodge vector of a pair of positive degree whose recorded heights are
 `{m, m + 1}`. -/
-theorem weight_hodgeVector_of_recordedHeights {P : Parameters} {m : ℤ}
+private theorem weight_hodgeVector_of_recordedHeights {P : Parameters} {m : ℤ}
     (hP : P.recordedHeights = {m, m + 1}) :
     P.minHeight = m ∧ P.weight = 1 ∧ P.hodgeVector = [1, 1] := by
-  obtain ⟨hmin, _, hw⟩ := minHeight_maxHeight_weight_of_recordedHeights
-    (P := P) (m := m) (M := m + 1)
+  obtain ⟨hmin, _, hw⟩ := P.minHeight_maxHeight_weight_of_recordedHeights
+    (m := m) (M := m + 1)
     (by simp [hP]) (by simp [hP]) (by simp [hP]) (by simp [hP])
   have hw1 : P.weight = 1 := by rw [hw]; omega
   refine ⟨hmin, hw1, ?_⟩

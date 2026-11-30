@@ -54,9 +54,8 @@ example : oneTwoHodge.degree = 1 ∧ oneTwoHodge.weight = 0 ∧ oneTwoHodge.hodg
   have hrec : oneTwoHodge.toParameters.recordedHeights = {-1} := by
     rw [Parameters.recordedHeights_def, hα, Multiset.toFinset_singleton, Finset.sum_singleton]
     simp [oneTwoHodge.toParameters.countingFunction_of_one_le le_rfl]
-  obtain ⟨hmin, hmax, hw0⟩ := minHeight_maxHeight_weight_of_recordedHeights
-    (P := oneTwoHodge.toParameters) (m := -1) (M := -1)
-    (by simp [hrec]) (by simp [hrec]) (by simp [hrec]) (by simp [hrec])
+  obtain ⟨hmin, hmax, hw0⟩ := oneTwoHodge.toParameters.minHeight_maxHeight_weight_of_recordedHeights
+    (m := -1) (M := -1) (by simp [hrec]) (by simp [hrec]) (by simp [hrec]) (by simp [hrec])
   have hw : oneTwoHodge.weight = 0 := by rw [CyclotomicData.weight_def, hw0]; omega
   have hv : oneTwoHodge.hodgeVector = [1] := by
     simp [CyclotomicData.hodgeVector_def, Parameters.hodgeVector_def, ← CyclotomicData.weight_def,
@@ -103,9 +102,12 @@ example : twoTwoFour.degree = 2 ∧ twoTwoFour.weight = 1 ∧ twoTwoFour.hodgeVe
   have hrec : twoTwoFour.toParameters.recordedHeights = {-1, 0} := by
     rw [twoTwoFour_toParameters]
     exact recordedHeights_zigzagHalfQuarter
-  obtain ⟨_, hw, hv⟩ := weight_hodgeVector_of_recordedHeights (m := -1) (by simpa using hrec)
-  rw [← CyclotomicData.weight_def] at hw
-  rw [← CyclotomicData.hodgeVector_def] at hv
+  obtain ⟨hmin, _, hw0⟩ := twoTwoFour.toParameters.minHeight_maxHeight_weight_of_recordedHeights
+    (m := -1) (M := 0) (by simp [hrec]) (by simp [hrec]) (by simp [hrec]) (by simp [hrec])
+  have hw : twoTwoFour.weight = 1 := by rw [CyclotomicData.weight_def, hw0]; omega
+  have hv : twoTwoFour.hodgeVector = [1, 1] := by
+    simp [CyclotomicData.hodgeVector_def, Parameters.hodgeVector_def, ← CyclotomicData.weight_def,
+      hw, List.range_succ, Parameters.hodgeNumber_def, hmin, hrec]
   have hmA : twoTwoFour.multOneA = 0 := by simp [← CyclotomicData.count_one_A, twoTwoFour_A]
   have hmB : twoTwoFour.multOneB = 0 := by simp [← CyclotomicData.count_one_B, twoTwoFour_B]
   have hA1 : 1 ∉ twoTwoFour.A := by simp [twoTwoFour_A]
