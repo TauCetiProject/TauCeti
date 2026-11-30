@@ -9,7 +9,6 @@ public import TauCeti.Analysis.AffineBoundTightening.Optimum
 public import TauCeti.Analysis.AffineBoundTightening.Examples
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
 
 /-!
 # Checks for the joint-width optimum
@@ -22,6 +21,9 @@ width, so the full-assignment conclusion uses both variable and row widths.
 
 These are finite controls for the qualified joint construction of Belotti, Cafieri, Lee and
 Liberti, *Feasibility-Based Bounds Tightening via Fixed Points*, COCOA 2010, §4, pp. 71–73.
+The recurrence adapts Example 2.4 of their *On feasibility based bounds tightening* (2012)
+to simultaneous updates. The variable-only objective from equation (31) of that paper is
+here tested on the joint feasible set; the joint objective also includes row widths.
 -/
 
 public section
@@ -103,65 +105,103 @@ def widthComparisonInitial : Raw 2 1 :=
 def widthComparisonSmaller : Raw 2 1 :=
   (Sum.elim (fun _ => 0) (fun _ => 1 / 2), Sum.elim (fun _ => 1) (fun _ => 3 / 2))
 
+/-- Every coefficient in the width-comparison row is one. -/
+@[simp]
+theorem widthComparisonMatrix_apply (i : Fin 1) (j : Fin 2) :
+    widthComparisonMatrix i j = 1 :=
+  (rfl)
+
+/-- Initial variable lower endpoints are zero. -/
+@[simp]
+theorem widthComparisonInitial_fst_inl (j : Fin 2) :
+    widthComparisonInitial.1 (.inl j) = 0 :=
+  (rfl)
+
+/-- Initial variable upper endpoints are one. -/
+@[simp]
+theorem widthComparisonInitial_snd_inl (j : Fin 2) :
+    widthComparisonInitial.2 (.inl j) = 1 :=
+  (rfl)
+
+/-- Initial row lower endpoints are zero. -/
+@[simp]
+theorem widthComparisonInitial_fst_inr (i : Fin 1) :
+    widthComparisonInitial.1 (.inr i) = 0 :=
+  (rfl)
+
+/-- Initial row upper endpoints are two. -/
+@[simp]
+theorem widthComparisonInitial_snd_inr (i : Fin 1) :
+    widthComparisonInitial.2 (.inr i) = 2 :=
+  (rfl)
+
+/-- Smaller-box variable lower endpoints are zero. -/
+@[simp]
+theorem widthComparisonSmaller_fst_inl (j : Fin 2) :
+    widthComparisonSmaller.1 (.inl j) = 0 :=
+  (rfl)
+
+/-- Smaller-box variable upper endpoints are one. -/
+@[simp]
+theorem widthComparisonSmaller_snd_inl (j : Fin 2) :
+    widthComparisonSmaller.2 (.inl j) = 1 :=
+  (rfl)
+
+/-- Smaller-box row lower endpoints are one half. -/
+@[simp]
+theorem widthComparisonSmaller_fst_inr (i : Fin 1) :
+    widthComparisonSmaller.1 (.inr i) = 1 / 2 :=
+  (rfl)
+
+/-- Smaller-box row upper endpoints are three halves. -/
+@[simp]
+theorem widthComparisonSmaller_snd_inr (i : Fin 1) :
+    widthComparisonSmaller.2 (.inr i) = 3 / 2 :=
+  (rfl)
+
 /-- Variable width alone, deliberately omitting the row width from the joint objective. -/
 def variableWidth (p : Assignment 2 1) : ℝ :=
   ∑ j : Fin 2, (p.endpoints.2 (.inl j) - p.endpoints.1 (.inl j))
 
-private theorem widthComparison_products (q : Raw 2 1)
-    (hq : q = widthComparisonInitial ∨ q = widthComparisonSmaller) (i : Fin 1) (j : Fin 2) :
-    zLo widthComparisonMatrix q i j = 0 ∧ zHi widthComparisonMatrix q i j = 1 := by
-  have hA : 0 ≤ widthComparisonMatrix i j := by norm_num [widthComparisonMatrix]
-  constructor
-  · rw [zLo_of_nonneg hA]
-    rcases hq with rfl | rfl <;>
-      norm_num [widthComparisonMatrix, widthComparisonInitial, widthComparisonSmaller]
-  · rw [zHi_of_nonneg hA]
-    rcases hq with rfl | rfl <;>
-      norm_num [widthComparisonMatrix, widthComparisonInitial, widthComparisonSmaller]
+/-- Variable width is the sum of the two variable endpoint differences. -/
+theorem variableWidth_def (p : Assignment 2 1) :
+    variableWidth p = ∑ j : Fin 2, (p.endpoints.2 (.inl j) - p.endpoints.1 (.inl j)) :=
+  (rfl)
 
-private theorem widthComparison_feasible (q : Raw 2 1)
-    (hq : q = widthComparisonInitial ∨ q = widthComparisonSmaller) :
+/-- Variable width of a canonical assignment is computed directly from its raw endpoints. -/
+@[simp]
+theorem variableWidth_canonical (A : Matrix (Fin 1) (Fin 2) ℝ) (q : Raw 2 1) :
+    variableWidth (canonical A q) = ∑ j : Fin 2, (q.2 (.inl j) - q.1 (.inl j)) := by
+  simp only [variableWidth_def, canonical_endpoints]
+
+private theorem widthComparison_feasible (l u : ℝ)
+    (hl : 0 ≤ l) (hl1 : l ≤ 1) (hu1 : 1 ≤ u) (hu : u ≤ 2) :
     IsFeasible widthComparisonMatrix widthComparisonInitial
-      (canonical widthComparisonMatrix q) := by
-  have hzLo (i : Fin 1) (j : Fin 2) : zLo widthComparisonMatrix q i j = 0 :=
-    (widthComparison_products q hq i j).1
-  have hzHi (i : Fin 1) (j : Fin 2) : zHi widthComparisonMatrix q i j = 1 :=
-    (widthComparison_products q hq i j).2
-  -- Enumerate the two indices with a kernel-checked decision, independently of the univ encoding.
-  have hFin2 : (Finset.univ : Finset (Fin 2)) = {0, 1} := by decide
-  rcases hq with rfl | rfl <;>
-    refine
-      { fst_le_snd := by
-          simp only [canonical_endpoints]
-          intro c; cases c <;> norm_num [widthComparisonInitial, widthComparisonSmaller]
-        within := by
-          apply within_iff.mpr
-          constructor <;> intro c <;> cases c <;>
-            norm_num [canonical_endpoints, widthComparisonInitial, widthComparisonSmaller]
-        zL_eq := fun _ _ => by simp only [canonical_zL, canonical_endpoints]
-        zU_eq := fun _ _ => by simp only [canonical_zU, canonical_endpoints]
-        sum_zL_le := by
-          intro i
-          simp only [canonical_zL, canonical_endpoints, hzLo]
-          norm_num [widthComparisonInitial, widthComparisonSmaller, Fin.sum_univ_two]
-        le_sum_zU := by
-          intro i
-          simp only [canonical_zU, canonical_endpoints, hzHi]
-          norm_num [widthComparisonInitial, widthComparisonSmaller, Fin.sum_univ_two]
-        div_le_of_pos := by
-          intro i j _
-          simp only [canonical_zU, canonical_endpoints, hzHi]
-          fin_cases j <;> norm_num [widthComparisonMatrix, widthComparisonInitial,
-            widthComparisonSmaller, hFin2]
-        le_div_of_pos := by
-          intro i j _
-          simp only [canonical_zL, canonical_endpoints, hzLo]
-          fin_cases j <;> norm_num [widthComparisonMatrix, widthComparisonInitial,
-            widthComparisonSmaller, hFin2]
-        div_le_of_neg := by
-          intro i j h; norm_num [widthComparisonMatrix] at h
-        le_div_of_neg := by
-          intro i j h; norm_num [widthComparisonMatrix] at h }
+      (canonical widthComparisonMatrix
+        (Sum.elim (fun _ => 0) (fun _ => l), Sum.elim (fun _ => 1) (fun _ => u))) := by
+  let q : Raw 2 1 :=
+    (Sum.elim (fun _ => 0) (fun _ => l), Sum.elim (fun _ => 1) (fun _ => u))
+  have hzLo (i : Fin 1) (j : Fin 2) : zLo widthComparisonMatrix q i j = 0 := by
+    rw [zLo_of_nonneg (by simp)]
+    simp [q]
+  have hzHi (i : Fin 1) (j : Fin 2) : zHi widthComparisonMatrix q i j = 1 := by
+    rw [zHi_of_nonneg (by simp)]
+    simp [q]
+  apply isFeasible_canonical_iff.mpr
+  refine ⟨?_, isFixedPt_step_iff.mpr ⟨?_, ?_, ?_⟩⟩
+  · intro c
+    cases c <;> simp only [Sum.elim_inl, Sum.elim_inr]
+    · norm_num
+    · exact hl1.trans hu1
+  · apply within_iff.mpr
+    constructor <;> intro c <;> cases c <;> simp [hl, hu]
+  · intro i
+    simpa [imageLo_def, imageHi_def, hzLo, hzHi, q] using And.intro hl hu
+  · intro i j
+    rw [inverseLo_of_pos (by simp), inverseHi_of_pos (by simp)]
+    fin_cases j <;>
+      simpa [restLo_def, restHi_def, hzLo, hzHi, q, Finset.univ_fin2] using
+        And.intro (sub_nonpos.mpr hl1) hu1
 
 /-- The two feasible width-comparison assignments have joint widths four and three but equal
 variable width two, which is an upper bound for every feasible assignment. -/
@@ -175,7 +215,15 @@ theorem joint_and_variable_widths :
     variableWidth (canonical widthComparisonMatrix widthComparisonInitial) = 2 ∧
     variableWidth (canonical widthComparisonMatrix widthComparisonSmaller) = 2 ∧
     (∀ p, IsFeasible widthComparisonMatrix widthComparisonInitial p → variableWidth p ≤ 2) := by
-  refine ⟨widthComparison_feasible _ (Or.inl rfl), widthComparison_feasible _ (Or.inr rfl),
+  have hq₀ : ((Sum.elim (fun _ => 0) (fun _ => 0),
+      Sum.elim (fun _ => 1) (fun _ => 2)) : Raw 2 1) = widthComparisonInitial := by
+    ext c <;> cases c <;> rfl
+  have hf₀ := widthComparison_feasible 0 2 (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num)
+  rw [hq₀] at hf₀
+  refine ⟨hf₀,
+    widthComparison_feasible (1 / 2) (3 / 2) (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num),
     by norm_num [objective_eq_sum_add_sum, widthComparisonInitial],
     by norm_num [objective_eq_sum_add_sum, widthComparisonSmaller],
     by norm_num [variableWidth, widthComparisonInitial],

@@ -23,8 +23,6 @@ remaining coordinates. No affine graph point or optimization oracle is assumed.
   iterates and existence of a scalar-feasible assignment.
 * `TauCeti.AffineBoundTightening.unique_full_width_optimum`: feasibility, maximum joint width
   and uniqueness of the entire canonical limit assignment.
-* `TauCeti.AffineBoundTightening.unique_full_width_optimum_of_isFixedPt`: the same optimum
-  conclusion at an ordered fixed starting box.
 
 ## References
 
@@ -84,17 +82,6 @@ theorem unique_full_width_optimum (A : Matrix (Fin m) (Fin n) ℝ) (q₀ : Raw n
         (le_antisymm (hwithin p hp).width_le hle)
     rw [hp.eq_canonical, he]
 
-/-- If the ordered starting box is already fixed, its canonical assignment is the unique entire
-assignment maximizing the joint variable-and-row width. -/
-theorem unique_full_width_optimum_of_isFixedPt (A : Matrix (Fin m) (Fin n) ℝ) (q₀ : Raw n m)
-    (hord : q₀.1 ≤ q₀.2) (hfix : Function.IsFixedPt (step A q₀) q₀) :
-    IsFeasible A q₀ (canonical A q₀) ∧
-    IsMaxOn objective (feasibleSet A q₀) (canonical A q₀) ∧
-    (∀ p, IsFeasible A q₀ p → IsMaxOn objective (feasibleSet A q₀) p →
-      p = canonical A q₀) := by
-  have hrun := coe_publicRun_nonempty_of_isFixedPt_step hord hfix
-  simpa only [endpointLimit_eq_self_of_isFixedPt hfix] using
-    unique_full_width_optimum A q₀ hrun
 
 end
 

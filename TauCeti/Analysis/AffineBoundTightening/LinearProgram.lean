@@ -42,6 +42,9 @@ The objective is the total width over variables and rows.
   graph point lies in the initial box. The converse fails: a feasible program need not have an
   enclosed graph point.
 
+* `TauCeti.AffineBoundTightening.unique_full_width_optimum_of_isFixedPt`: unique entire-assignment
+  joint-width maximization at an ordered fixed starting box.
+
 ## References
 
 * P. Belotti, S. Cafieri, J. Lee, and L. Liberti, *Feasibility-Based Bounds Tightening via Fixed
@@ -264,6 +267,29 @@ theorem isFeasible_canonical_iff {A : Matrix (Fin m) (Fin n) ℝ} {q₀ q : Raw 
     · simpa [restLo_def] using (hhi i j).1
     · simpa [restLo_def] using (hlo i j).2
     · simpa [restHi_def] using (hhi i j).2
+
+/-- If the ordered starting box is already fixed, its canonical assignment is the unique entire
+assignment maximizing the joint variable-and-row width. -/
+theorem unique_full_width_optimum_of_isFixedPt (A : Matrix (Fin m) (Fin n) ℝ) (q₀ : Raw n m)
+    (hord : q₀.1 ≤ q₀.2) (hfix : Function.IsFixedPt (step A q₀) q₀) :
+    IsFeasible A q₀ (canonical A q₀) ∧
+    IsMaxOn objective (feasibleSet A q₀) (canonical A q₀) ∧
+    (∀ p, IsFeasible A q₀ p → IsMaxOn objective (feasibleSet A q₀) p →
+      p = canonical A q₀) := by
+  have hfeas : IsFeasible A q₀ (canonical A q₀) :=
+    isFeasible_canonical_iff.mpr ⟨hord, hfix⟩
+  refine ⟨hfeas, ?_, ?_⟩
+  · apply isMaxOn_iff.mpr
+    intro p hp
+    simpa only [objective_def, canonical_endpoints] using
+      (mem_feasibleSet.mp hp).within.width_le
+  · intro p hp hmax
+    have hle : width q₀ ≤ width p.endpoints := by
+      simpa only [objective_def, canonical_endpoints] using
+        (isMaxOn_iff.mp hmax) _ (mem_feasibleSet.mpr hfeas)
+    have he : p.endpoints = q₀ :=
+      eq_of_within_of_width_eq hp.within (le_antisymm hp.within.width_le hle)
+    rw [hp.eq_canonical, he]
 
 /-- **Feasibility is ordered fixedness.** An assignment satisfies the scalar constraints exactly
 when it is the canonical assignment of ordered endpoints fixed by `step A q₀`. -/
