@@ -71,8 +71,10 @@ onto `D_ε` and `S_ε` by the inclusion of `ν⁻` into `ν`
 `IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge`). With it, `Θ` restricted to `ν⁻`
 is a map of pairs `(D_{ρ_ε}(ν⁻), S_{ρ_ε}(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`, the
 characteristic map of `Θ` (`IsCriticalSubmanifold.negativeDiscCharacteristicMap`). For every such
-normal form `Θ` and small `ε` it is an isomorphism on relative singular homology and on relative
-singular cohomology (`exists_isIso_singularHomologyMap_negativeDiscCharacteristicMap` and
+normal form `Θ` there is an `ε₀ > 0` such that for `0 < ε < ε₀` with the band `f⁻¹[c - ε, c + ε]`
+compact and all its critical points on `i`, it is an isomorphism on relative singular homology and
+on relative singular cohomology
+(`exists_isIso_singularHomologyMap_negativeDiscCharacteristicMap` and
 `exists_isIso_singularCohomologyMap_negativeDiscCharacteristicMap`, in the namespace
 `IsNondegenerateCriticalSubmanifold`). Hence
 for regular levels `a < c < b` around the critical level `c` with compact band `f⁻¹[a, b]` whose

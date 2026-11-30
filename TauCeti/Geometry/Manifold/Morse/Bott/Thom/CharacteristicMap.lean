@@ -28,9 +28,11 @@ Morse–Bott normal form `f (Θ v) = c + ½ Hessₛ (v, v)` there sends `D_ε` b
 `S_ε` into the level `c - ε`. So it is a map of pairs
 `(D_{ρ_ε}(ν⁻), S_{ρ_ε}(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`, the characteristic map of `Θ`
 (`IsCriticalSubmanifold.negativeDiscCharacteristicMap`), whose restriction to `S_ε` attaches `D_ε`
-to the lower sublevel. Crossing the level of a compact Morse–Bott submanifold, the characteristic
-map of any smooth normal form is an isomorphism on relative singular homology and cohomology for
-small `ε` (`exists_isIso_singularHomologyMap_negativeDiscCharacteristicMap` and
+to the lower sublevel. Crossing the level of a compact Morse–Bott submanifold, for any smooth
+normal form there is an `ε₀ > 0` such that for `0 < ε < ε₀` with the band `f⁻¹[c - ε, c + ε]`
+compact and all its critical points on `i`, the characteristic map is an isomorphism on relative
+singular homology and cohomology
+(`exists_isIso_singularHomologyMap_negativeDiscCharacteristicMap` and
 `exists_isIso_singularCohomologyMap_negativeDiscCharacteristicMap`, in the namespace
 `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`, in
 `TauCeti.Geometry.Manifold.Morse.Bott.Thom.Pair`). It is the only map of pairs whose map of
@@ -186,8 +188,9 @@ of the normal bundle. Then `v ↦ Θ v` is the map of pairs
 `D_ε` and `S_ε`: the normal form puts `D_ε` below the level `c` and its boundary `S_ε` on the
 level `c - ε`.
 
-For a smooth normal form across the level of a compact Morse–Bott submanifold and small `ε`, it
-is an isomorphism on relative singular homology and cohomology
+For a smooth normal form across the level of a compact Morse–Bott submanifold there is an
+`ε₀ > 0` such that for `0 < ε < ε₀` with the band `f⁻¹[c - ε, c + ε]` compact and all its critical
+points on `i`, it is an isomorphism on relative singular homology and cohomology
 (`exists_isIso_singularHomologyMap_negativeDiscCharacteristicMap` and
 `exists_isIso_singularCohomologyMap_negativeDiscCharacteristicMap`, in the namespace
 `IsNondegenerateCriticalSubmanifold`). -/
