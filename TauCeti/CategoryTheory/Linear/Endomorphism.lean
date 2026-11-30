@@ -35,8 +35,9 @@ An endomorphism with a scalar multiple equal to the identity is invertible
 `n` that is a unit of the ground semiring (`CategoryTheory.Linear.isIso_nsmul_id`).
 
 An additive linear functor induces an algebra homomorphism on endomorphisms,
-`Functor.mapEndAlgHom`, which is injective when the functor is faithful and bijective
-when the functor is bijective on the object's endomorphisms.
+`Functor.mapEndAlgHom`, which is injective, respectively bijective, when the functor is
+injective, respectively bijective, on the object's endomorphisms (for instance, injective when the
+functor is faithful).
 -/
 
 public section
@@ -45,7 +46,9 @@ namespace CategoryTheory.End
 
 universe w v u
 
-variable {C : Type u} [Category.{v} C] {X : C}
+section CategoryStruct
+
+variable {C : Type u} [CategoryStruct.{v} C] {X : C}
 
 /-- `End.of` sends the identity to `1`. -/
 @[simp]
@@ -58,9 +61,11 @@ theorem of_id : End.of (𝟙 X) = 1 :=
 theorem of_comp (f g : X ⟶ X) : End.of (f ≫ g) = End.of g * End.of f :=
   rfl
 
+end CategoryStruct
+
 section Preadditive
 
-variable [Preadditive C]
+variable {C : Type u} [Category.{v} C] [Preadditive C] {X : C}
 
 /-- `End.of` sends the zero morphism to `0`. -/
 @[simp]
@@ -186,27 +191,24 @@ theorem mapEndAlgHom_asHom (X : C) (f : End X) :
     (F.mapEndAlgHom R X f).asHom = F.map f.asHom :=
   (rfl)
 
-/-- A faithful additive linear functor embeds each endomorphism algebra. -/
-theorem mapEndAlgHom_injective [F.Faithful] (X : C) :
+/-- An additive linear functor injective on an object's endomorphisms, for instance a faithful
+one, embeds its endomorphism algebra. -/
+theorem mapEndAlgHom_injective (X : C)
+    (h : Function.Injective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X))) :
     Function.Injective (F.mapEndAlgHom R X) := by
-  intro f g h
+  intro f g hfg
   apply End.ext
-  apply F.map_injective
-  simpa only [mapEndAlgHom_asHom] using congrArg End.asHom h
+  apply h
+  simpa only [mapEndAlgHom_asHom] using congrArg End.asHom hfg
 
 /-- An additive linear functor bijective on an object's endomorphisms induces a
 bijective algebra homomorphism on its endomorphism algebra. -/
 theorem mapEndAlgHom_bijective (X : C)
     (h : Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X))) :
     Function.Bijective (F.mapEndAlgHom R X) := by
-  constructor
-  · intro f g hfg
-    apply End.ext
-    apply h.injective
-    simpa only [mapEndAlgHom_asHom] using congrArg End.asHom hfg
-  · intro g
-    obtain ⟨f, hf⟩ := h.surjective g.asHom
-    refine ⟨End.of f, End.ext ?_⟩
-    simpa only [mapEndAlgHom_asHom] using hf
+  refine ⟨F.mapEndAlgHom_injective R X h.injective, fun g ↦ ?_⟩
+  obtain ⟨f, hf⟩ := h.surjective g.asHom
+  refine ⟨End.of f, End.ext ?_⟩
+  simpa only [mapEndAlgHom_asHom] using hf
 
 end CategoryTheory.Functor

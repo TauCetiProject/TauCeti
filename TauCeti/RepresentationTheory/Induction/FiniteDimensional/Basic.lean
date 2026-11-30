@@ -592,7 +592,7 @@ theorem indEndAlgHom_asHom [H.FiniteIndex] (A : FDRep k H) (f : CategoryTheory.E
 /-- Induction from a finite-index subgroup embeds the endomorphism algebra. -/
 theorem indEndAlgHom_injective [H.FiniteIndex] (A : FDRep k H) :
     Function.Injective A.indEndAlgHom :=
-  indFDRepFunctor.mapEndAlgHom_injective k A
+  indFDRepFunctor.mapEndAlgHom_injective k A indFDRepFunctor.map_injective
 
 end FDRep
 
