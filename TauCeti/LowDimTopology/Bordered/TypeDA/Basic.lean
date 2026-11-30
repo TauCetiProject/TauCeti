@@ -196,20 +196,37 @@ theorem boxMatrix_apply (p : Y × X) (q : Y' × X) :
   (rfl)
 
 /-- The terms of `boxMatrix φ N` vanish from some length on when `N` is bounded or `φ` vanishes
+from some arity on: some `K` makes `φₖ` vanish on the iterates `δᵏ` of `N` for all `k ≥ K`. -/
+theorem exists_forall_lift_iteratedCoeff_eq_zero (hφ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → φ k = 0) :
+    ∃ K, ∀ k, K ≤ k → ∀ x x', PiTensorProduct.lift (φ k) (N.iteratedCoeff k x x') = 0 := by
+  rcases hφ with hN | ⟨K, hK⟩
+  · obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
+    exact ⟨K, fun k hk x x' => by rw [hK k hk, map_zero]⟩
+  · exact ⟨K, fun k hk x x' => by rw [hK k hk, map_zero, LinearMap.zero_apply]⟩
+
+/-- **The box of a family as a finite sum.** When the terms of length at least `K` vanish, the
+entries of `boxMatrix φ N` are the sums over the lengths `k < K`. -/
+theorem boxMatrix_eq_sum {K : ℕ}
+    (hK : ∀ k, K ≤ k → ∀ x x', PiTensorProduct.lift (φ k) (N.iteratedCoeff k x x') = 0)
+    (p : Y × X) (q : Y' × X) :
+    boxMatrix φ N p q =
+      ∑ k ∈ range K, PiTensorProduct.lift (φ k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 := by
+  refine finsum_eq_sum_of_support_subset _ fun k hk => ?_
+  rw [Function.mem_support] at hk
+  simp only [coe_range, Set.mem_Iio]
+  by_contra hlt
+  exact hk (by simp only [hK k (not_lt.mp hlt), Matrix.zero_apply])
+
+/-- The terms of `boxMatrix φ N` vanish from some length on when `N` is bounded or `φ` vanishes
 from some arity on. -/
 private theorem finite_support_boxMatrix (hφ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → φ k = 0)
     (p : Y × X) (q : Y' × X) :
     (Function.support fun k =>
       PiTensorProduct.lift (φ k) (N.iteratedCoeff k p.2 q.2) p.1 q.1).Finite := by
-  obtain ⟨K, hK⟩ : ∃ K, ∀ k, K ≤ k →
-      PiTensorProduct.lift (φ k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 = 0 := by
-    rcases hφ with hN | ⟨K, hK⟩
-    · obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
-      exact ⟨K, fun k hk => by rw [hK k hk, map_zero, Matrix.zero_apply]⟩
-    · exact ⟨K, fun k hk => by rw [hK k hk, map_zero, LinearMap.zero_apply, Matrix.zero_apply]⟩
+  obtain ⟨K, hK⟩ := exists_forall_lift_iteratedCoeff_eq_zero φ N hφ
   refine (Set.finite_Iio K).subset fun k hk => ?_
   by_contra hlt
-  exact hk (hK k (not_lt.mp hlt))
+  exact hk (by simp only [hK k (not_lt.mp hlt), Matrix.zero_apply])
 
 /-- Boxing with `N` is additive in the family, when `N` is bounded or both families vanish from
 some arity on. -/
@@ -449,12 +466,8 @@ theorem boxCoeff_eq_sum {K : ℕ}
     (hK : ∀ k, K ≤ k → ∀ x x', PiTensorProduct.lift (P.coeff k) (N.iteratedCoeff k x x') = 0)
     (p q : Y × X) :
     P.boxCoeff N p q =
-      ∑ k ∈ range K, PiTensorProduct.lift (P.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 := by
-  refine finsum_eq_sum_of_support_subset _ fun k hk => ?_
-  rw [Function.mem_support] at hk
-  simp only [coe_range, Set.mem_Iio]
-  by_contra hlt
-  exact hk (by simp only [hK k (not_lt.mp hlt), Matrix.zero_apply])
+      ∑ k ∈ range K, PiTensorProduct.lift (P.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 :=
+  boxMatrix_eq_sum P.coeff N hK p q
 
 theorem idem_mul_boxCoeff (p q : Y × X) : ιB (P.idem p.1) * P.boxCoeff N p q = P.boxCoeff N p q :=
   idem_mul_boxMatrix P.coeff N (ι := fun y => ιB (P.idem y)) P.idem_mul_coeff p q
