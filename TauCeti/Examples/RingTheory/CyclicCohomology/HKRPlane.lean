@@ -34,10 +34,8 @@ noncomputable abbrev xy : Fin 2 → MvPolynomial (Fin 2) k :=
 theorem antisymmetrizedChain_xy :
     antisymmetrizedChain k (MvPolynomial (Fin 2) k) 2 1 (xy k) =
       tensor k (MvPolynomial (Fin 2) k) 2 ![1, X 0, X 1] -
-        tensor k (MvPolynomial (Fin 2) k) 2 ![1, X 1, X 0] := by
-  have huniv : (Finset.univ : Finset (Equiv.Perm (Fin 2))) = {1, Equiv.swap 0 1} := by decide
-  rw [antisymmetrizedChain_apply, huniv, Finset.sum_pair (by decide)]
-  simp [sub_eq_add_neg]
+        tensor k (MvPolynomial (Fin 2) k) 2 ![1, X 1, X 0] :=
+  antisymmetrizedChain_two _ _ _ _
 
 /-- `ε_2 (dx ∧ dy)` is the class of `1 ⊗ x ⊗ y - 1 ⊗ y ⊗ x`. -/
 theorem hkrAntisymmetrization_dx_dy :
