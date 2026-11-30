@@ -65,7 +65,7 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `FixedPoints.subgroup_quotient_map_subtype`: quotient fixed points on the normal subgroup's
   fixed subgroup give the original group's fixed subgroup inside the group acted on.
 * `FixedPoints.coprime_natCard_quotient`: for any subgroup `H`, the fixed subgroup of `H` and the
-  quotient `G ⧸ H` have coprime cardinalities when `α` and `G` do; when `H` is normal, these are
+  quotient `G ⧸ H` have coprime `Nat.card` when `α` and `G` do; when `H` is normal, these are
   the group acted on and the acting group of the induced quotient action.
 -/
 
@@ -265,10 +265,11 @@ group's fixed points, as subgroups of the group acted on. -/
       using ((FixedPoints.mem_subgroup G α x).1 hx g)
 
 omit [H.Normal] in
-/-- For any subgroup `H`, if `α` and `G` have coprime cardinalities, then so do the fixed
-subgroup of `H` and the quotient `G ⧸ H`. When `H` is normal, these are the group acted on and the
-acting group of the induced quotient action, so a coprime action induces a coprime quotient
-action. -/
+/-- For any subgroup `H`, if `Nat.card α` and `Nat.card G` are coprime, then so are the `Nat.card`
+of the fixed subgroup of `H` and of the quotient `G ⧸ H`. No finiteness assumption is needed
+(`Nat.card` is `0` when infinite). When `H` is normal and the groups are finite, these are the
+group acted on and the acting group of the induced quotient action, so a coprime action induces a
+coprime quotient action in the usual sense. -/
 theorem _root_.FixedPoints.coprime_natCard_quotient (h : (Nat.card α).Coprime (Nat.card G)) :
     (Nat.card (FixedPoints.subgroup H α)).Coprime (Nat.card (G ⧸ H)) := by
   rw [← H.index_eq_card]
