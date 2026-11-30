@@ -132,6 +132,22 @@ theorem coe_cutoffL {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ} (hβB
       jetOperator p stripMeasure (cutoffCoeff V β) (x : Lp (V × V × V) p stripMeasure) :=
   (rfl)
 
+/-- As a function on the strip, `cutoffL` multiplies the jet of a section by `β(s)`: almost
+everywhere it is `cutoffCoeff V β z` applied to the jet. -/
+theorem coeFn_cutoffL {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ} (hβB : ∀ s, |β s| ≤ B)
+    (hβ'B : ∀ s, |deriv β s| ≤ B) (x : W1p V p) :
+    (cutoffL p hβ hβB hβ'B x : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure]
+      fun z ↦ cutoffCoeff V β z ((x : Lp (V × V × V) p stripMeasure) z) := by
+  rw [coe_cutoffL]
+  exact coeFn_jetOperator (memLp_cutoffCoeff (hβ.of_le one_le_two) hβB hβ'B) _
+
+/-- A bounded continuous function `γ(s)` of the first variable is essentially bounded on the
+strip. -/
+theorem memLp_comp_fst {γ : ℝ → ℝ} (hγ : Continuous γ) {B : ℝ} (hγB : ∀ s, |γ s| ≤ B) :
+    MemLp (fun z : ℝ × ℝ ↦ γ z.1) ∞ stripMeasure :=
+  memLp_top_of_bound (hγ.comp continuous_fst).aestronglyMeasurable B
+    (ae_of_all _ fun z ↦ by simpa using hγB z.1)
+
 /-- The cutoff operator does not depend on the bound used to define it. -/
 theorem cutoffL_congr {β : ℝ → ℝ} (hβ hβ' : ContDiff ℝ 2 β) {B B' : ℝ}
     (hβB : ∀ s, |β s| ≤ B) (hβ'B : ∀ s, |deriv β s| ≤ B) (hβB' : ∀ s, |β s| ≤ B')
@@ -411,11 +427,6 @@ private theorem smul_apply_eq {L L' : V × V × V →L[ℝ] W}
   rw [apply_cutoffCoeff (fun _ _ ↦ rfl), apply_eq_add_sub_apply h v, errCoeff_apply,
     errCoeff_apply, sub_self, smul_zero, zero_add, smul_add, neg_smul]
   abel
-
-private theorem memLp_comp_fst {γ : ℝ → ℝ} (hγ : Continuous γ) {B : ℝ} (hγB : ∀ s, |γ s| ≤ B) :
-    MemLp (fun z : ℝ × ℝ ↦ γ z.1) ∞ stripMeasure :=
-  memLp_top_of_bound (hγ.comp continuous_fst).aestronglyMeasurable B
-    (ae_of_all _ fun z ↦ by simpa using hγB z.1)
 
 /-- Multiplication by a bounded continuous function `γ(s)`, as an operator on `Lᵖ`. -/
 private def mulL {γ : ℝ → ℝ} (hγ : Continuous γ) {B : ℝ} (hγB : ∀ s, |γ s| ≤ B) :
