@@ -1042,10 +1042,12 @@ theorem restrictContinuousAlternatingLinearMap_apply (U : TopologicalSpace.Opens
     (φ : Cₛ^n⟮I; F [⋀^ι]→L[𝕜] G, fun x ↦ V x [⋀^ι]→L[𝕜] G⟯) (x : U) :
     dsimp% only [ContinuousMap.coe_mk]
       (restrictContinuousAlternatingLinearMap I F n V G U ι φ x = φ (x : M)) := by
-  unfold restrictContinuousAlternatingLinearMap
-  simp [pullbackContinuousAlternatingEquiv_apply
-    (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)]
-  rfl
+  simp only [restrictContinuousAlternatingLinearMap, LinearMap.comp_apply,
+    LinearMap.restrictScalars_apply, LinearEquiv.coe_coe,
+    pullbackContinuousAlternatingEquiv_apply
+      (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)]
+  rw [restrictLinearMap_apply]
+  exact ContMDiffSection.restrict_apply φ U x
 
 /-- Restricting a contraction with a section `a` restricts the alternating section and the
 contracting section. -/
@@ -1058,7 +1060,10 @@ theorem restrictContinuousAlternatingLinearMap_interior (U : TopologicalSpace.Op
       (restrictContinuousAlternatingLinearMap I F n V G U (Fin (k + 1)) φ).interior
         (a.restrict U) := by
   ext x
-  simp [interior_apply']
+  simp only [restrictContinuousAlternatingLinearMap_apply, interior_apply', ContinuousMap.coe_mk,
+    restrict_apply]
+  -- Pullback fibres `((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) x` and `V (x : M)`
+  -- have definitionally equal `AddCommGroup`, `Module`, and `TopologicalSpace` instances.
   rfl
 
 /-- Restricting a scalar fibrewise wedge product is the wedge product of the restrictions. -/
@@ -1076,7 +1081,9 @@ theorem restrictContinuousAlternatingLinearMap_wedge
       (restrictContinuousAlternatingLinearMap I F n V ℝ U (Fin k) φ).wedge
         (restrictContinuousAlternatingLinearMap I F n V ℝ U (Fin l) ψ) := by
   ext x
-  simp [wedge_apply]
+  simp only [restrictContinuousAlternatingLinearMap_apply, wedge_apply]
+  -- Pullback fibres `((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) x` and `V (x : M)`
+  -- have definitionally equal `AddCommGroup`, `Module`, and `TopologicalSpace` instances.
   rfl
 
 end Pullback

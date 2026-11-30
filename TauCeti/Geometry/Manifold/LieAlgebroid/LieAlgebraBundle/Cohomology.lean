@@ -339,11 +339,13 @@ def trivialLieAlgebraEvalCochainComplexHom (x : M) :
 
 /-- On degree-`k` components, `(trivialLieAlgebraEvalCochainComplexHom I M 𝔤 x).f k` lifts
 `trivialLieAlgebraEvalCochain I M 𝔤 x k` applied to `cochainComplexXIso.hom`. -/
+@[simp]
 theorem trivialLieAlgebraEvalCochainComplexHom_f_apply (x : M) (k : ℕ)
     (φ : (trivialLieAlgebra I M 𝔤).cochainComplex.X k) :
-    (trivialLieAlgebraEvalCochainComplexHom I M 𝔤 x).f k φ =
-      ULift.up (trivialLieAlgebraEvalCochain I M 𝔤 x k
-        (((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).hom φ)) :=
+    dsimp% only [Functor.mapHomologicalComplex_obj_X]
+      ((trivialLieAlgebraEvalCochainComplexHom I M 𝔤 x).f k φ =
+        ULift.up (trivialLieAlgebraEvalCochain I M 𝔤 x k
+          (((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).hom φ))) :=
   (rfl)
 
 /-- Extending Lie algebra cochains as constant sections, as a morphism of Chevalley–Eilenberg
@@ -374,11 +376,13 @@ def trivialLieAlgebraConstCochainComplexHom :
 
 /-- On degree-`k` components, `(trivialLieAlgebraConstCochainComplexHom I M 𝔤).f k` inserts
 `trivialLieAlgebraConstCochain I M 𝔤 k α.down` via `cochainComplexXIso.inv`. -/
+@[simp]
 theorem trivialLieAlgebraConstCochainComplexHom_f_apply (k : ℕ)
     (α : ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)) :
-    (trivialLieAlgebraConstCochainComplexHom I M 𝔤).f k α =
-      ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).inv
-        (trivialLieAlgebraConstCochain I M 𝔤 k α.down) :=
+    dsimp% only [Functor.mapHomologicalComplex_obj_X]
+      ((trivialLieAlgebraConstCochainComplexHom I M 𝔤).f k α =
+        ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).inv
+          (trivialLieAlgebraConstCochain I M 𝔤 k α.down)) :=
   (rfl)
 
 /-- Evaluation at `x : M` is a left inverse to constant-cochain extension at the cochain-complex
@@ -409,6 +413,7 @@ def trivialLieAlgebraCochainComplexIso [Unique M] :
   hom_inv_id := HomologicalComplex.hom_ext _ _ fun k ↦
     ModuleCat.hom_ext <| LinearMap.ext fun φ ↦ by
       simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+        Functor.mapHomologicalComplex_obj_X,
         trivialLieAlgebraEvalCochainComplexHom_f_apply,
         trivialLieAlgebraConstCochainComplexHom_f_apply, HomologicalComplex.id_f,
         ModuleCat.hom_id, LinearMap.id_apply]

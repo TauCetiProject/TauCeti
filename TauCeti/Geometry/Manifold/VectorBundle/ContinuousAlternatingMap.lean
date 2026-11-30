@@ -454,8 +454,7 @@ theorem contMDiff_const_continuousAlternatingMap_trivialModel
   ext v
   simp only [TrivialModel.trivializationAt_eq]
   rw [(TrivialModel.trivialization 𝕜 B W).symmL_apply (by simp),
-    TrivialModel.trivialization_symm_apply]
-  rfl
+    TrivialModel.trivialization_symm_apply, ContinuousLinearEquiv.coe_coe]
 
 end TrivialDomain
 
