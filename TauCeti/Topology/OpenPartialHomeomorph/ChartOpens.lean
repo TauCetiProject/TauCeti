@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.Topology.MetricSpace.ProperSpace
+public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 public import Mathlib.Topology.OpenPartialHomeomorph.Continuity
 public import Mathlib.Topology.Sets.Opens
 import TauCeti.Topology.OpenPartialHomeomorph.Basic
@@ -21,8 +22,10 @@ metric model space pull back to coordinate balls of `X`. This file records both 
 spaces can be indexed by them and nested covers by coordinate balls can be built.
 
 * `OpenPartialHomeomorph.imageOpens`: the open `e '' (e.source ∩ V)` of `Y` for an open `V` of
-  `X`, written as `e.target ∩ e.symm ⁻¹' V`. When `Y` is R₁ and `closure V'` is compact and
-  lies in `e.source`, `e.imageOpens V'` has compact closure
+  `X`, written as `e.target ∩ e.symm ⁻¹' V`. If `V ≤ V'` and `V` lies in `e.source`, the
+  transition `e ∘ e'⁻¹` sends `e'.imageOpens V` into `e.imageOpens V'`
+  (`OpenPartialHomeomorph.mapsTo_symm_trans_imageOpens`). When `Y` is R₁ and `closure V'` is
+  compact and lies in `e.source`, `e.imageOpens V'` has compact closure
   (`OpenPartialHomeomorph.isCompact_closure_imageOpens`), contained in `e.imageOpens V` whenever
   `closure V' ⊆ V` (`OpenPartialHomeomorph.closure_imageOpens_subset`). For every measure finite
   on compact sets, if `closure V'` is compact and inside `e.source`, the image has finite
@@ -71,6 +74,19 @@ theorem imageOpens_subset_target : (e.imageOpens V : Set Y) ⊆ e.target :=
 theorem map_mem_imageOpens {x : X} (hxe : x ∈ e.source) (hx : x ∈ V) :
     e x ∈ e.imageOpens V :=
   mem_imageOpens.2 ⟨e.map_source hxe, by rwa [e.left_inv hxe]⟩
+
+/-- If `V` lies in `e.source`, the open read from `V` through `e'` lies in the source of the
+transition `e ∘ e'⁻¹`. -/
+theorem imageOpens_subset_source_symm_trans {e' : OpenPartialHomeomorph X Y}
+    (hV : (V : Set X) ⊆ e.source) : (e'.imageOpens V : Set Y) ⊆ (e'.symm.trans e).source :=
+  fun _ hz ↦ ⟨hz.1, hV hz.2⟩
+
+/-- If `V ≤ V'` and `V` lies in `e.source`, the transition `e ∘ e'⁻¹` sends the open read from `V`
+through `e'` into the open read from `V'` through `e`. -/
+theorem mapsTo_symm_trans_imageOpens {e' : OpenPartialHomeomorph X Y} (hVV' : V ≤ V')
+    (hV : (V : Set X) ⊆ e.source) :
+    MapsTo (e'.symm.trans e) (e'.imageOpens V) (e.imageOpens V') :=
+  fun _ hz ↦ map_mem_imageOpens (hV hz.2) (hVV' hz.2)
 
 /-- If `closure V'` is compact and lies in `e.source`, the closure of `e.imageOpens V'` lies in the
 image of `closure V'`. -/

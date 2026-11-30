@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
+public import TauCeti.Topology.OpenPartialHomeomorph.ChartOpens
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
 # Distributions read in preferred density charts
@@ -38,9 +40,6 @@ such as pullback along smooth maps, glue to operations on `M`.
 
 * `TauCeti.densityChart`: the preferred density chart at a point, with its smoothness and the
   derivative of the transitions (`TauCeti.fderiv_densityChart_symm_trans`).
-* `TauCeti.densityChartOpens`: the open set of the target of a preferred density chart read from an
-  open set of `M`, sent by the chart transitions into one another
-  (`TauCeti.mapsTo_densityChartOpens`).
 * `TauCeti.BundleTest.densityChartComponent`: the reading of a distribution in the preferred
   density chart at a point.
 * `TauCeti.BundleTest.restrictCLM_densityChartComponent`: readings in two preferred density charts
@@ -132,50 +131,6 @@ theorem contDiffOn_densityChart_symm_trans_symm (x₁ x₂ : M) :
     (contMDiffOn_densityChart x₂) (contMDiffOn_densityChart_symm x₂)
     (contMDiffOn_densityChart x₁) (contMDiffOn_densityChart_symm x₁)).2
 
-variable (I) in
-/-- The open set of the target of the preferred density chart `c` at `x` read from an open set `W`
-of `M`: the points `z` of the target with `c⁻¹ z ∈ W`. -/
-def densityChartOpens (x : M) (W : Opens M) : Opens E :=
-  ⟨(densityChart I M x).target ∩ (densityChart I M x).symm ⁻¹' W,
-    (densityChart I M x).isOpen_inter_preimage_symm W.isOpen⟩
-
-/-- A point `z` lies in the open set read from `W` in the preferred density chart `c` at `x` when it
-lies in the target of `c` and `c⁻¹ z ∈ W`. -/
-@[simp]
-theorem mem_densityChartOpens {x : M} {W : Opens M} {z : E} :
-    z ∈ densityChartOpens I x W ↔
-      z ∈ (densityChart I M x).target ∧ (densityChart I M x).symm z ∈ W :=
-  Iff.rfl
-
-/-- The open set read from `W` in the preferred density chart lies in the chart target. -/
-theorem densityChartOpens_le (x : M) (W : Opens M) :
-    densityChartOpens I x W ≤ ⟨(densityChart I M x).target, (densityChart I M x).open_target⟩ :=
-  fun _ hz ↦ hz.1
-
-/-- A point `y` of `W` in the source of the preferred density chart `c` at `x` is read as a point
-`c y` of the open set read from `W`. -/
-theorem densityChart_mem_densityChartOpens {x y : M} {W : Opens M}
-    (hy : y ∈ (densityChart I M x).source) (hyW : y ∈ W) :
-    densityChart I M x y ∈ densityChartOpens I x W :=
-  ⟨(densityChart I M x).map_source hy, by rwa [mem_preimage, (densityChart I M x).left_inv hy]⟩
-
-/-- If `W` lies in the source of the preferred density chart at `x₁`, the open set read from `W`
-in the chart at `x₂` lies in the source of the transition `c₁ ∘ c₂⁻¹`. -/
-theorem densityChartOpens_subset_source_trans {x₁ x₂ : M} {W : Opens M}
-    (hW : (W : Set M) ⊆ (densityChart I M x₁).source) :
-    (densityChartOpens I x₂ W : Set E) ⊆
-      ((densityChart I M x₂).symm.trans (densityChart I M x₁)).source :=
-  fun _ hz ↦ ⟨hz.1, hW hz.2⟩
-
-/-- If `W ≤ V` and `W` lies in the source of the preferred density chart at `x₁`, the transition
-`c₁ ∘ c₂⁻¹` sends the open set read from `W` in the chart at `x₂` into the one read from `V` in the
-chart at `x₁`. -/
-theorem mapsTo_densityChartOpens {x₁ x₂ : M} {W V : Opens M} (hWV : W ≤ V)
-    (hW : (W : Set M) ⊆ (densityChart I M x₁).source) :
-    MapsTo ((densityChart I M x₂).symm.trans (densityChart I M x₁)) (densityChartOpens I x₂ W)
-      (densityChartOpens I x₁ V) :=
-  fun _ hz ↦ densityChart_mem_densityChartOpens (hW hz.2) (hWV hz.2)
-
 /-- The derivative of the transition `c₁ ∘ c₂⁻¹` between preferred density charts is the tangent
 coordinate change. -/
 theorem fderiv_densityChart_symm_trans {x₁ x₂ p : M}
@@ -218,9 +173,8 @@ theorem abs_det_fderiv_densityChart_symm_trans_mul_coordChangeL {x₁ x₂ p : M
   have hid : ((tangentCoordChange I x₂ x₁ p : E →ₗ[ℝ] E) ∘ₗ
       (tangentCoordChange I x₁ x₂ p : E →ₗ[ℝ] E)) = LinearMap.id := by
     ext v
-    exact (tangentCoordChange_comp (w := x₁) (x := x₂) (y := x₁) (z := p)
-      (by simp [hp.1, hp.2])).trans
-      (tangentCoordChange_self (by simpa [extChartAt_source] using hp.1))
+    exact tangentCoordChange_tangentCoordChange (by simpa [extChartAt_source] using hp.1)
+      (by simpa [extChartAt_source] using hp.2) v
   rw [hid, LinearMap.det_id, abs_one]
 
 end DensityChart
@@ -270,7 +224,7 @@ theorem restrictCLM_densityChartComponent_congr
     {T T' : BundleTest I ℝ (DensityBundle I M) →L_c[ℝ] ℝ} (W : Opens M)
     (h : ∀ s : BundleTest I ℝ (DensityBundle I M), closure {y | s y ≠ 0} ⊆ W → T s = T' s)
     (x : M) :
-    (restrictCLM (densityChartComponent T x) : 𝓓'(densityChartOpens I x W, ℂ)) =
+    (restrictCLM (densityChartComponent T x) : 𝓓'((densityChart I M x).imageOpens W, ℂ)) =
       restrictCLM (densityChartComponent T' x) := by
   have hvan : BundleTest.IsVanishingOn ⇑(T - T') (W : Set M) :=
     BundleTest.isVanishingOn_iff.2 fun s hs ↦ by rw [_root_.sub_apply, h s hs, sub_self]
@@ -278,7 +232,8 @@ theorem restrictCLM_densityChartComponent_congr
     (densityChart I M x) (contMDiffOn_densityChart x) (densityChart_source_subset x) hvan 1
   ext φ
   have hφ := h' (TestFunction.monoCLM ℝ φ) (by
-    rw [TestFunction.coe_monoCLM_of_le le_rfl (densityChartOpens_le x W)]
+    rw [TestFunction.coe_monoCLM_of_le (Ω₁ := (densityChart I M x).imageOpens W) le_rfl
+      OpenPartialHomeomorph.imageOpens_subset_target, ← OpenPartialHomeomorph.coe_imageOpens]
     exact φ.tsupport_subset)
   rw [Bundle.Trivialization.chartComponent_sub, _root_.sub_apply, sub_eq_zero] at hφ
   simpa only [restrictCLM_apply, densityChartComponent_def] using hφ
