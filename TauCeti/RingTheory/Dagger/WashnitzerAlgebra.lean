@@ -66,7 +66,7 @@ the Tate algebra `T = R{X/1}` and carries the restricted Gauss norm.
   coefficients at any set of exponents, and by
   `TauCeti.Dagger.eventually_isRestricted_forall_norm_coeff_mul_pow_lt` at every radius close
   enough to `1`.
-* `TauCeti.Dagger.isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff` and
+* `TauCeti.Dagger.isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff_and_norm_coeff_lt` and
   `TauCeti.Dagger.washnitzerAlgebra.isUnit_toTate_iff`: over an ultrametric normed ring with
   multiplicative norm an overconvergent series is a unit of `W` iff it is a unit of the Tate
   algebra, iff its constant coefficient is a unit and strictly dominates all others, so
@@ -539,7 +539,7 @@ private theorem isUnit_constantCoeff_of_isUnit_toTate {f : washnitzerAlgebra σ 
 /-- **Units of the Monsky–Washnitzer algebra.** Over an ultrametric normed commutative ring with
 multiplicative norm, an overconvergent series is a unit of `W` iff its constant coefficient is a
 unit and strictly dominates the norm of every other coefficient. -/
-theorem isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff [Nontrivial R]
+theorem isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff_and_norm_coeff_lt [Nontrivial R]
     (f : washnitzerAlgebra σ R) :
     IsUnit f ↔ IsUnit (constantCoeff (f : MvPowerSeries σ R)) ∧
       ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ R)‖ < ‖constantCoeff (f : MvPowerSeries σ R)‖ := by
@@ -585,7 +585,7 @@ theorem washnitzerAlgebra.isUnit_toTate_iff (f : washnitzerAlgebra σ R) :
     have : Subsingleton (washnitzerAlgebra σ R) :=
       ⟨fun x y ↦ Subtype.ext (MvPowerSeries.ext fun _ ↦ Subsingleton.elim _ _)⟩
     exact isUnit_of_subsingleton f
-  exact (isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff f).2
+  exact (isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff_and_norm_coeff_lt f).2
     ⟨isUnit_constantCoeff_of_isUnit_toTate hf, fun _ ht ↦ norm_coeff_lt_of_isUnit_toTate hf ht⟩
 
 /-- The inclusion of the Monsky–Washnitzer algebra into the Tate algebra is a local
@@ -603,7 +603,7 @@ dominates the norm of every other coefficient. -/
 theorem isUnit_washnitzerAlgebra_iff (f : washnitzerAlgebra σ K) :
     IsUnit f ↔ constantCoeff (f : MvPowerSeries σ K) ≠ 0 ∧
       ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ K)‖ < ‖constantCoeff (f : MvPowerSeries σ K)‖ := by
-  rw [isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff, isUnit_iff_ne_zero]
+  rw [isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff_and_norm_coeff_lt, isUnit_iff_ne_zero]
 
 /-- **The unit criterion in Gauss norm form.** An overconvergent series `f` is a unit of `W` iff
 `|f - f(0)| < |f(0)|` for the Gauss norm of the Tate algebra. -/
@@ -620,34 +620,17 @@ overconvergent series `f`, `1 + c • f` is a unit of the Monsky–Washnitzer al
 `c` near `0`. -/
 theorem washnitzerAlgebra.eventually_isUnit_one_add_smul (f : washnitzerAlgebra σ K) :
     ∀ᶠ c in 𝓝 (0 : K), IsUnit (1 + c • f) := by
-  -- Once `‖c‖ M < 1` for a bound `M` on the coefficients of `f`, every coefficient of `c • f` has
-  -- norm less than one, so the constant coefficient `1 + c f(0)` has norm one and dominates.
-  set M := ‖washnitzerAlgebra.toTate σ K f‖
-  have hM (t : σ →₀ ℕ) : ‖coeff t (f : MvPowerSeries σ K)‖ ≤ M := by
-    simpa using MvPowerSeries.norm_coeff_mul_prod_le (washnitzerAlgebra.toTate σ K f) t
-  have hc : ∀ᶠ c in 𝓝 (0 : K), ‖c‖ * M < 1 :=
+  have hc : ∀ᶠ c in 𝓝 (0 : K), ‖c‖ * ‖washnitzerAlgebra.toTate σ K f‖ < 1 :=
     ((continuous_norm.mul continuous_const).tendsto' (0 : K) 0 (by simp)).eventually
       (gt_mem_nhds zero_lt_one)
+  have hC : (⟨C 1, isRestricted_C _ 1⟩ : IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ))) =
+      1 :=
+    Subtype.ext (by simp)
   filter_upwards [hc] with c hc
-  have hlt (t : σ →₀ ℕ) : ‖c * coeff t (f : MvPowerSeries σ K)‖ < 1 := by
-    rw [norm_mul]
-    exact (mul_le_mul_of_nonneg_left (hM t) (norm_nonneg c)).trans_lt hc
-  have h0 : ‖1 + c * constantCoeff (f : MvPowerSeries σ K)‖ = 1 := by
-    have h := hlt 0
-    rw [coeff_zero_eq_constantCoeff_apply] at h
-    rw [IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm (by simpa using h.ne'), norm_one,
-      max_eq_left h.le]
-  have hcoe : ((1 + c • f : washnitzerAlgebra σ K) : MvPowerSeries σ K) =
-      1 + c • (f : MvPowerSeries σ K) := rfl
-  have hconst : constantCoeff ((1 + c • f : washnitzerAlgebra σ K) : MvPowerSeries σ K) =
-      1 + c * constantCoeff (f : MvPowerSeries σ K) := by
-    rw [hcoe, map_add, map_one, constantCoeff_smul, smul_eq_mul]
-  classical
-  refine (isUnit_washnitzerAlgebra_iff _).2 ⟨fun h ↦ ?_, fun t ht ↦ ?_⟩
-  · rw [hconst] at h
-    simp [h] at h0
-  · rw [hconst, h0, hcoe, map_add, coeff_one, ite_eq_right ht, zero_add, coeff_smul]
-    exact hlt t
+  -- `1 + c • f` is within `‖c‖ ‖f‖ < 1` of the constant `1` in the Tate algebra.
+  refine (washnitzerAlgebra.isUnit_toTate_iff _).1 (isUnit_of_norm_sub_C_lt (a := (1 : K)) ?_)
+  rw [hC, map_add, map_one, add_sub_cancel_left, map_smul, norm_one]
+  exact (norm_smul_le c _).trans_lt hc
 
 end Units
 
