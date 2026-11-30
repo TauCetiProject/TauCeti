@@ -11,8 +11,9 @@ public import TauCeti.RingTheory.Huber.Padic.Basic
 /-!
 # The `p`-adic integers as a complete adic ring
 
-This module supplies the complete separated adic-ring structure (`TauCeti.IsAdicRing`) on
-`ℤ_[p]`, with ideal of definition `(p)`, from `IsLocalRing.isAdic_maximalIdeal ℤ_[p]`.
+This bridge module combines `TauCeti.Huber.PadicInt.isAdic_maximalIdeal` with
+`TauCeti.IsAdicRing` so that clients needing `IsAdicRing ℤ_[p]` can import it without pulling
+`TauCeti.RingTheory.AdicRing.Basic` into `TauCeti.RingTheory.Huber.Padic.Basic`.
 
 ## Main instances
 
@@ -29,6 +30,6 @@ namespace TauCeti.IsAdicRing
 instance padicInt (p : ℕ) [Fact p.Prime] : IsAdicRing ℤ_[p] :=
   ⟨IsLocalRing.maximalIdeal ℤ_[p],
     PadicInt.maximalIdeal_eq_span_p (p := p) ▸ Submodule.fg_span_singleton _,
-    IsLocalRing.isAdic_maximalIdeal ℤ_[p], inferInstance⟩
+    Huber.PadicInt.isAdic_maximalIdeal, inferInstance⟩
 
 end TauCeti.IsAdicRing
