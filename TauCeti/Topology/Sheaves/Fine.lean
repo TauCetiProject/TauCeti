@@ -319,7 +319,8 @@ private theorem exists_cokernel_toGodement_partitionOfUnity
     rw [← Category.assoc, hnat, Category.assoc, cokernel.condition, comp_zero])
   have hcomm (i : ι) : π ≫ ζ i = η' i ≫ π := cokernel.π_desc _ _ _
   have hzeroZ (i : ι) : ∀ ⦃W : Opens X⦄, W ≤ V i → (ζ i).hom.app (op W) = 0 :=
-    TopCat.Sheaf.app_eq_zero_of_epi_comp π π (η' i) (ζ i) (hcomm i) (hzero' i)
+    TopCat.Sheaf.app_eq_zero_of_epi_comp π π (η' i) (ζ i) (hcomm i) (Functor.map_epi _ π)
+      (hzero' i)
   refine ⟨ζ, V, hcomm, htop, hzero', hzeroZ, fun x ↦ ?_⟩
   obtain ⟨N, hxN, s, hsV, hsumG⟩ := hlocG x
   have hδG : ∀ ⦃W : Opens X⦄, W ≤ N → ((∑ i ∈ s, η' i) - 𝟙 G).hom.app (op W) = 0 :=
@@ -329,7 +330,7 @@ private theorem exists_cokernel_toGodement_partitionOfUnity
       Category.comp_id, Category.id_comp]
     exact congrArg (· - π) (Finset.sum_congr rfl fun i _ ↦ hcomm i)
   have hδZ : ∀ ⦃W : Opens X⦄, W ≤ N → ((∑ i ∈ s, ζ i) - 𝟙 Z).hom.app (op W) = 0 :=
-    TopCat.Sheaf.app_eq_zero_of_epi_comp π π _ _ hcommδ hδG
+    TopCat.Sheaf.app_eq_zero_of_epi_comp π π _ _ hcommδ (Functor.map_epi _ π) hδG
   exact ⟨N, hxN, s, hsV, hsumG,
     fun W hW ↦ (TopCat.Sheaf.sum_sub_id_app_eq_zero_iff s ζ W).1 (hδZ hW)⟩
 
@@ -363,8 +364,7 @@ theorem surjective_cokernel_π_toGodement_top (F : X.Sheaf AddCommGrpCat.{u}) [F
   -- Lift `z` locally near every point `x : X`, then extend each local lift to `⊤` by flasqueness.
   choose U _ hxU _ g₀ hg₀ using fun x : X ↦
     TopCat.Sheaf.exists_mem_lift_of_epi (B := Set.univ)
-      (fun _ _ V _ y hy ↦ ⟨V, Set.mem_univ _, hy, le_rfl⟩)
-      π (Set.mem_univ (⊤ : Opens X)) z x (Set.mem_univ x)
+      (fun V _ y hy ↦ ⟨V, Set.mem_univ _, hy, le_rfl⟩) π z x (Set.mem_univ x)
   have hflasque : G.IsFlasque := isFlasque_godement_obj AddCommGrpCat.{u} X F
   choose g hg using fun x : X ↦
     (AddCommGrpCat.epi_iff_surjective (G.obj.map (homOfLE (le_top : U x ≤ ⊤)).op)).1
