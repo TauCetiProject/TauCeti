@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.FundamentalGroup.RepresentationAction
 public import TauCeti.GroupTheory.GroupAction.Orbit.Card
 public import TauCeti.Topology.Homotopy.Isotopy.FinitePunctures
-import Mathlib.Data.Finite.Perm
 
 /-!
 # Finite orbits of representation classes under pure mapping classes
@@ -18,7 +17,7 @@ puncture basis. The ambient mapping classes of the punctured complement `Pᶜ` p
 punctures (`TauCeti.punctureMappingClassPerm`); the kernel of this permutation homomorphism is
 the group of pure mapping classes, those with a representative fixing every puncture
 (`TauCeti.mem_punctureMappingClassPerm_ker_iff_exists`). Since the punctures form a finite set,
-the pure mapping classes have finite index, dividing `(#P)!`.
+the pure mapping classes have finite index (`TauCeti.finiteIndex_punctureMappingClassPerm_ker`).
 
 Consequently a conjugacy class of representations of `π₁(Pᶜ, x)` has finite orbit under the pure
 mapping classes exactly when it has finite orbit under all ambient mapping classes of `Pᶜ`. This is
@@ -27,9 +26,6 @@ finiteness of the mapping class orbit of a representation.
 
 ## Main results
 
-* `TauCeti.index_punctureMappingClassPerm_ker_dvd`: the pure mapping classes have index dividing
-  `(#P)!`.
-* `TauCeti.finiteIndex_punctureMappingClassPerm_ker`: the pure mapping classes have finite index.
 * `TauCeti.finite_orbit_punctureMappingClassPerm_ker_iff`: a representation class has finite
   orbit under the pure mapping classes if and only if it has finite orbit under all ambient
   mapping classes.
@@ -42,22 +38,6 @@ open FundamentalGroup MonoidHom
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X] {P : Set X}
-
-/-- The pure mapping classes of a space with finitely many punctures have index dividing the
-factorial of the number of punctures. -/
-theorem index_punctureMappingClassPerm_ker_dvd (hP : P.Finite)
-    (hloc : HasConnectedPunctureBasis P) :
-    (punctureMappingClassPerm hP hloc).ker.index ∣ (Nat.card P).factorial := by
-  have : Finite P := hP.to_subtype
-  rw [Subgroup.index_ker, ← Nat.card_perm]
-  exact Subgroup.card_subgroup_dvd_card _
-
-/-- The pure mapping classes of a space with finitely many punctures have finite index. -/
-theorem finiteIndex_punctureMappingClassPerm_ker (hP : P.Finite)
-    (hloc : HasConnectedPunctureBasis P) :
-    (punctureMappingClassPerm hP hloc).ker.FiniteIndex :=
-  ⟨Nat.pos_iff_ne_zero.mp (Nat.pos_of_dvd_of_pos (index_punctureMappingClassPerm_ker_dvd hP hloc)
-    (Nat.factorial_pos _))⟩
 
 /-- **Finite orbits under pure mapping classes.** A conjugacy class of representations of the
 fundamental group of the punctured complement has finite orbit under the pure mapping classes if

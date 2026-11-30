@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Surface.OrientationMappingClass
+public import Mathlib.GroupTheory.Index
+import TauCeti.GroupTheory.Index.Perm
 
 /-!
 # The puncture permutation of an oriented mapping class
@@ -14,7 +16,8 @@ The restriction equivalence identifies the orientation-preserving subgroup of
 the marked compact surface with the corresponding subgroup of ambient mapping
 classes of the punctured carrier. The puncture permutation restricts to this
 subgroup, and its kernel consists of the classes with pointwise-fixed punctures
-(Farb and Margalit, *A Primer on Mapping Class Groups*, §4.2).
+(Farb and Margalit, *A Primer on Mapping Class Groups*, §4.2). Since the punctures form a finite
+set, the pure group has finite index, dividing the factorial of the number of punctures.
 -/
 
 public noncomputable section
@@ -40,9 +43,24 @@ def pureOrientationPreservingMappingClasses :
     Subgroup S.orientationPreservingCarrierMappingClasses :=
   S.orientationPreservingPuncturePerm.ker
 
+/-- The pure group is the kernel of the puncture action on orientation-preserving classes. -/
+theorem pureOrientationPreservingMappingClasses_eq_ker :
+    S.pureOrientationPreservingMappingClasses = S.orientationPreservingPuncturePerm.ker :=
+  (rfl)
+
 /-- The pure group is normal, as the kernel of the puncture action. -/
 instance : S.pureOrientationPreservingMappingClasses.Normal :=
   MonoidHom.normal_ker _
+
+/-- The pure group has index dividing the factorial of the number of punctures. -/
+theorem index_pureOrientationPreservingMappingClasses_dvd :
+    S.pureOrientationPreservingMappingClasses.index ∣ (Nat.card S.punctures).factorial := by
+  rw [pureOrientationPreservingMappingClasses_eq_ker]
+  exact S.orientationPreservingPuncturePerm.index_ker_dvd_factorial
+
+/-- The pure group has finite index, as the kernel of an action on finitely many punctures. -/
+instance : S.pureOrientationPreservingMappingClasses.FiniteIndex :=
+  Subgroup.finiteIndex_ker _
 
 /-- A class is pure exactly when it acts trivially on the punctures. -/
 @[simp]
