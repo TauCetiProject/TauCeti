@@ -117,6 +117,8 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
 * `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule`: associativity,
   `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`, on row vectors and through the type `D` structure `P ⊠ N`.
+* `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_single_apply`: the coefficients of
+  `P ⊠ N` are the box tensor differential of `B ⊠ P` with `N` on the unit rows.
 * `TauCeti.TypeDAStructure.boxCoeff_eq_add_of_coeff_eq_zero`: for a bimodule whose operations
   vanish from arity three on, `δ¹(y ⊗ x) = δ¹₁(y) ⊗ x + ∑_z δ¹₂(y, δ x z) ⊗ z`.
 * `TauCeti.TypeDAStructure.boxCoeff_eq_zero_of_isRightIdemCompatible`: `δ¹` of `P ⊠ N` does not
@@ -625,6 +627,25 @@ theorem typeABoxDifferential_boxModule (hM : IsUngradedDGRightModule dB dM)
       (P.boxTypeD N hdB h).boxDifferential dM (fun p => φ p.2 p.1) (y', z) := by
   rw [P.typeABoxDifferential_boxModule_apply N hM h, TypeDStructure.boxDifferential_apply,
     Pi.add_apply, boxTypeD_coeff]
+
+/-- **The coefficients of `P ⊠ N` on the unit rows.** The box tensor differential of `B` with `N`
+through the type `A` module `B ⊠ P` sends the unit row at a generator `y ⊗ x` to the row of the
+coefficient matrix of `P ⊠ N` at `(y, x)`. -/
+theorem typeABoxDifferential_boxModule_single_apply [DecidableEq Y] (hdB : IsUngradedDGAlgebra dB)
+    (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (p : Y × X) (x' : X) (y' : Y) :
+    N.typeABoxDifferential (P.boxModule hdB.isUngradedDGRightModule)
+        (Pi.single p.2 (Pi.single p.1 1)) x' y' = P.boxCoeff N p (y', x') := by
+  have hsingle (q : Y × X) :
+      (Pi.single p.2 (Pi.single p.1 (1 : B)) : X → Y → B) q.2 q.1 = if q = p then 1 else 0 := by
+    by_cases h2 : q.2 = p.2
+    · rw [h2, Pi.single_eq_same, Pi.single_apply]
+      simp [Prod.ext_iff, h2]
+    · rw [Pi.single_eq_of_ne h2, Pi.zero_apply, ite_eq_right fun h => h2 (by rw [h])]
+  rw [P.typeABoxDifferential_boxModule_apply N _ h, hsingle (y', x'), apply_ite dB, hdB.map_one,
+    map_zero, ite_self, zero_add]
+  refine (continuationMap_apply _ _ _).trans ?_
+  simp only [hsingle, smul_ite, smul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+    op_smul_eq_mul, one_mul]
 
 end Associativity
 
