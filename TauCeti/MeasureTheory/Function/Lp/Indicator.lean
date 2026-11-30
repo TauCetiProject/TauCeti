@@ -310,6 +310,21 @@ theorem sum_indicatorConstLp (t : Finset ι) (hs : ∀ i, MeasurableSet (s i))
     congr 1
     rw [Finset.set_biUnion_insert]
 
+/-- For an increasing family of measurable sets whose union has finite measure, the measure of
+the symmetric difference of each set with the union tends to zero. -/
+private theorem tendsto_measure_symmDiff_iUnion_of_monotone [Preorder ι]
+    [IsCountablyGenerated (atTop : Filter ι)] {t : ι → Set α} (ht : ∀ i, MeasurableSet (t i))
+    (hmono : Monotone t) (hμ : μ (⋃ i, t i) ≠ ∞) :
+    Tendsto (fun i ↦ μ (t i ∆ ⋃ j, t j)) atTop (𝓝 0) := by
+  have hdiff (i : ι) : μ (t i ∆ ⋃ j, t j) = μ (⋃ j, t j) - μ (t i) := by
+    rw [symmDiff_of_le (Set.subset_iUnion t i),
+      measure_sdiff (Set.subset_iUnion t i) (ht i).nullMeasurableSet
+        (ne_top_of_le_ne_top hμ (measure_mono (Set.subset_iUnion t i)))]
+  simp_rw [hdiff]
+  have := ENNReal.Tendsto.sub tendsto_const_nhds (tendsto_measure_iUnion_atTop (μ := μ) hmono)
+    (.inl hμ)
+  rwa [tsub_self] at this
+
 /-- For a finite exponent, the indicator classes of an increasing family of measurable sets
 converge to the indicator class of their union, provided the union has finite measure. -/
 theorem tendsto_indicatorConstLp_of_monotone [Fact (1 ≤ p)] (hp : p ≠ ∞) [Preorder ι]
@@ -320,15 +335,7 @@ theorem tendsto_indicatorConstLp_of_monotone [Fact (1 ≤ p)] (hp : p ≠ ∞) [
         (ne_top_of_le_ne_top hμu (measure_mono (htu ▸ Set.subset_iUnion t i))) c) atTop
       (𝓝 (indicatorConstLp p hu hμu c)) := by
   subst htu
-  have hμt (i : ι) : μ (t i) ≠ ∞ := ne_top_of_le_ne_top hμu (measure_mono (Set.subset_iUnion t i))
-  refine tendsto_indicatorConstLp_set hp ?_
-  have hdiff (i : ι) : μ (t i ∆ ⋃ j, t j) = μ (⋃ j, t j) - μ (t i) := by
-    rw [symmDiff_of_le (Set.subset_iUnion t i),
-      measure_sdiff (Set.subset_iUnion t i) (ht i).nullMeasurableSet (hμt i)]
-  simp_rw [hdiff]
-  have := ENNReal.Tendsto.sub tendsto_const_nhds (tendsto_measure_iUnion_atTop (μ := μ) hmono)
-    (.inl hμu)
-  rwa [tsub_self] at this
+  exact tendsto_indicatorConstLp_set hp (tendsto_measure_symmDiff_iUnion_of_monotone ht hmono hμu)
 
 /-- **Countable additivity of indicator classes.** For a finite exponent, the classes in `Lᵖ` of
 the indicators of countably many pairwise disjoint measurable sets whose union has finite measure
@@ -391,15 +398,10 @@ theorem hasSum_indicatorConstLpL [Countable ι] [Fact (1 ≤ p)] (hp : p ≠ ∞
   have hmono : Monotone fun t : Finset ι ↦ ⋃ i ∈ t, s i :=
     fun t t' h ↦ Set.biUnion_subset_biUnion_left h
   have hlim : Tendsto (fun t : Finset ι ↦ μ ((⋃ i ∈ t, s i) ∆ ⋃ i, s i)) atTop (𝓝 0) := by
-    have hdiff (t : Finset ι) :
-        μ ((⋃ i ∈ t, s i) ∆ ⋃ i, s i) = μ (⋃ i, s i) - μ (⋃ i ∈ t, s i) := by
-      rw [symmDiff_of_le (hsub t), measure_sdiff (hsub t)
-        (t.measurableSet_biUnion fun i _ ↦ hs i).nullMeasurableSet (hμt t)]
-    simp_rw [hdiff]
     have hU : ⋃ t : Finset ι, ⋃ i ∈ t, s i = ⋃ i, s i := (Set.iUnion_eq_iUnion_finset s).symm
-    have := ENNReal.Tendsto.sub tendsto_const_nhds
-      (hU ▸ tendsto_measure_iUnion_atTop (μ := μ) hmono) (.inl hμ)
-    rwa [tsub_self] at this
+    have := tendsto_measure_symmDiff_iUnion_of_monotone (μ := μ)
+      (fun t : Finset ι ↦ t.measurableSet_biUnion fun i _ ↦ hs i) hmono (hU ▸ hμ)
+    rwa [hU] at this
   have hp0 : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
   have hlim' : Tendsto (fun t : Finset ι ↦ μ.real ((⋃ i ∈ t, s i) ∆ ⋃ i, s i) ^ (1 / p.toReal))
       atTop (𝓝 0) := by
