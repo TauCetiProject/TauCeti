@@ -15,7 +15,7 @@ import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Ideal.Int
 import Mathlib.RingTheory.RamificationInertia.Inertia
 import TauCeti.Algebra.CharZero.ModuleFinite
-import TauCeti.LinearAlgebra.Pi.Submodule
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.Length
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.RingTheory.Norm.Congruence
@@ -100,8 +100,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   `Nat.Prime.count_normalizedFactors_le_factorization`: in a Dedekind domain that is infinite and
   finite over `ℤ`, a prime factor of an ideal `I` lies over a prime factor `p` of the norm of `I`,
   with multiplicity at most the exponent of `p` in the norm.
-* `IsDedekindDomain.HeightOneSpectrum.absNorm_eq_residueCard`: the norm of a height-one prime is
-  the cardinality of the residue field of its localisation.
+* `IsDedekindDomain.HeightOneSpectrum.absNorm_eq_natCard_residueField`: the norm of a
+  height-one prime is the cardinality of the residue field of its localisation.
 * `IsDedekindDomain.HeightOneSpectrum.finite_residueField`: this residue field is finite over a
   Dedekind domain with finite quotients.
 * `IsDedekindDomain.HeightOneSpectrum.one_lt_absNorm`: in that case the norm is greater than one.
@@ -551,7 +551,7 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 
 /-- The absolute norm of a height-one prime is the cardinality of the residue field at it. -/
-theorem absNorm_eq_residueCard (P : HeightOneSpectrum R) :
+theorem absNorm_eq_natCard_residueField (P : HeightOneSpectrum R) :
     Ideal.absNorm P.asIdeal =
       Nat.card (IsLocalRing.ResidueField (Localization.AtPrime P.asIdeal)) :=
   (Ideal.absNorm_of_ne_bot P.ne_bot).trans ((Submodule.cardQuot_apply P.asIdeal).trans
@@ -571,7 +571,7 @@ is greater than one. -/
 theorem one_lt_absNorm [Ring.HasFiniteQuotients R] (P : HeightOneSpectrum R) :
     1 < Ideal.absNorm P.asIdeal := by
   have := P.finite_residueField
-  rw [P.absNorm_eq_residueCard]
+  rw [P.absNorm_eq_natCard_residueField]
   exact Finite.one_lt_card
 
 end IsDedekindDomain.HeightOneSpectrum

@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
 
 /-!
@@ -158,7 +159,7 @@ private theorem absNorm_lengthIdeal
     (hN : ∀ P, (N P).cardQuot ≠ 0) :
     absNorm (lengthIdeal N : Ideal R) = ∏ P, (N P).cardQuot := by
   simp only [lengthIdeal, map_prod, map_pow, cardQuot_eq_pow_length (hN _),
-    HeightOneSpectrum.absNorm_eq_residueCard]
+    HeightOneSpectrum.absNorm_eq_natCard_residueField]
 
 /-- Ideal-fibre characterization: for tuples of nonzero index, `lengthIdeal N = J` exactly when
 each local index is the residue cardinality raised to the multiplicity of `J`. -/
@@ -174,7 +175,7 @@ private theorem lengthIdeal_eq_iff [Ring.HasFiniteQuotients R]
   rw [Subtype.ext_iff, lengthIdeal,
     Ideal.prod_asIdeal_pow_eq_iff (mem_nonZeroDivisors_iff_ne_zero.mp J.property) hS]
   exact forall_congr' fun P ↦ by
-    rw [cardQuot_eq_pow_length (hN P), ← P.val.absNorm_eq_residueCard]
+    rw [cardQuot_eq_pow_length (hN P), ← P.val.absNorm_eq_natCard_residueField]
     exact (Nat.pow_right_injective P.val.one_lt_absNorm).eq_iff.symm
 
 /-- Group local tuples by the ideal whose prime multiplicities are their quotient lengths. -/
@@ -279,7 +280,7 @@ theorem card_submodule_cardQuot_eq_sum_gaussianBinomial_of_isDedekindDomain
   have := P.val.finite_residueField
   have : Module.Free (PrimeLocalRing P.val) (Stalk P.val M) := Module.free_of_flat_of_isLocalRing
   unfold localCount
-  rw [P.val.absNorm_eq_residueCard]
+  rw [P.val.absNorm_eq_natCard_residueField]
   exact IsDiscreteValuationRing.card_submodule_cardQuot_eq_gaussianBinomial
     ((TensorProduct.isBaseChange R M (PrimeLocalRing P.val)).finrank_eq.trans hM) _
 
