@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.NormLeOneLipschitz
 public import TauCeti.NumberTheory.NumberField.Global.Counting.RayFundamentalDomain.Basic
-public import TauCeti.Topology.Order.OrderClosed
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # A Lipschitz parametrization of the frontier of the ray fundamental domain
