@@ -841,11 +841,10 @@ theorem isPretransitive_range_monodromyRepresentation_of_pathConnectedSpace
 pretransitive, hence transitive on `Fin n` whenever the fibre is nonempty. -/
 theorem isPretransitive_range_monodromyRepresentation [LocallyPathConnectedSpace X]
     (c : ConnectedFiberNumberedCover x n) :
-    MulAction.IsPretransitive c.monodromyRepresentation.range (Fin n) := by
-  let _ : LocallyPathConnectedSpace (c.cover : TopCat) :=
-    c.cover.isCoveringMap_proj.isLocalHomeomorph.locallyPathConnectedSpace
-  let _ : PathConnectedSpace (c.cover : TopCat) := PathConnectedSpace.of_locallyPathConnectedSpace
-  exact c.isPretransitive_range_monodromyRepresentation_of_pathConnectedSpace
+    MulAction.IsPretransitive c.monodromyRepresentation.range (Fin n) :=
+  letI := c.cover.isCoveringMap_proj.fundamentalGroupMulAction x
+  (c.ν.isPretransitive_range_permutationRepresentation_iff).2
+    (c.cover.isPretransitive_fiberAction x)
 
 end ConnectedFiberNumberedCover
 
