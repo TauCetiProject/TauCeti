@@ -443,11 +443,19 @@ along maps `k : ι → S` and `l : κ → S` into a linear equivalence `(ι → 
 public def piFiberCongr (k : ι → S) (l : κ → S)
     (e : ∀ m : S, ({i : ι // k i = m} → M) ≃ₗ[R] ({j : κ // l j = m} → N)) :
     (ι → M) ≃ₗ[R] (κ → N) :=
-  (funCongrLeft R M (Equiv.sigmaFiberEquiv k)).trans <|
-    (piCurry R fun (m : S) (_ : {i : ι // k i = m}) ↦ M).trans <|
-      (piCongrRight e).trans <|
-        (piCurry R fun (m : S) (_ : {j : κ // l j = m}) ↦ N).symm.trans
-          (funCongrLeft R N (Equiv.sigmaFiberEquiv l).symm)
+  { (Equiv.piCongrFiberwise (f := k) fun m ↦ (e m).toEquiv).trans
+      (Equiv.piCongrFiberwise (f := l) fun m ↦ Equiv.refl ({j : κ // l j = m} → N)).symm with
+    map_add' := fun x y ↦ funext fun j ↦ by
+      simp only [Equiv.toFun_as_coe, Equiv.trans_apply, Equiv.piCongrFiberwise_symm_apply,
+        Equiv.piCongrFiberwise_apply, Equiv.refl_symm, Equiv.refl_apply, LinearEquiv.coe_toEquiv,
+        Pi.add_apply]
+      exact (congrFun ((e (l j)).map_add (fun i ↦ x i.val) (fun i ↦ y i.val)) ⟨j, rfl⟩).trans
+        rfl
+    map_smul' := fun c x ↦ funext fun j ↦ by
+      simp only [Equiv.toFun_as_coe, Equiv.trans_apply, Equiv.piCongrFiberwise_symm_apply,
+        Equiv.piCongrFiberwise_apply, Equiv.refl_symm, Equiv.refl_apply, LinearEquiv.coe_toEquiv,
+        Pi.smul_apply, RingHom.id_apply]
+      exact (congrFun ((e (l j)).map_smul c (fun i ↦ x i.val)) ⟨j, rfl⟩).trans rfl }
 
 /-- Evaluating `piFiberCongr` at `j : κ` applies the `l j`-fiber equivalence to the `l j`-fiber
 of the input vector. -/
@@ -456,21 +464,20 @@ public theorem piFiberCongr_apply (k : ι → S) (l : κ → S)
     (e : ∀ m : S, ({i : ι // k i = m} → M) ≃ₗ[R] ({j : κ // l j = m} → N))
     (x : ι → M) (j : κ) :
     piFiberCongr k l e x j = e (l j) (fun i ↦ x i.val) ⟨j, rfl⟩ := by
-  have hsymm : (Equiv.sigmaFiberEquiv l).symm j = ⟨l j, ⟨j, rfl⟩⟩ :=
-    (Equiv.sigmaFiberEquiv l).symm_apply_eq.mpr
-      (Equiv.sigmaFiberEquiv_apply l ⟨l j, ⟨j, rfl⟩⟩).symm
-  have hcur : (piCurry R fun m (_ : {i : ι // k i = m}) ↦ M)
-      ((funCongrLeft R M (Equiv.sigmaFiberEquiv k)) x) =
-      fun _ i ↦ x i.val := by
-    rw [piCurry_apply]
-    ext m i
-    exact (congrFun (funCongrLeft_apply R M (Equiv.sigmaFiberEquiv k) x) ⟨m, i⟩).trans
-      (congrArg x (Equiv.sigmaFiberEquiv_apply k ⟨m, i⟩))
-  rw [piFiberCongr, trans_apply, trans_apply, trans_apply, trans_apply,
-    funCongrLeft_apply, LinearMap.funLeft_apply, hsymm, piCurry_symm_apply]
-  -- `Sigma.uncurry` applies at `⟨l j, ⟨j, rfl⟩⟩` as its two curried arguments.
-  dsimp only [Sigma.uncurry]
-  rw [piCongrRight_apply, hcur]
+  let eqv : (ι → M) ≃ (κ → N) :=
+    (Equiv.piCongrFiberwise (f := k) fun m ↦ (e m).toEquiv).trans
+      (Equiv.piCongrFiberwise (f := l) fun m ↦ Equiv.refl ({j : κ // l j = m} → N)).symm
+  change eqv x j = _
+  simp only [eqv, Equiv.trans_apply, Equiv.piCongrFiberwise_symm_apply,
+    Equiv.piCongrFiberwise_apply, Equiv.refl_symm, Equiv.refl_apply, LinearEquiv.coe_toEquiv]
+
+/-- Assembling identity fiberwise linear equivalences gives the identity linear equivalence. -/
+@[simp]
+public theorem piFiberCongr_refl (k : ι → S) :
+    (piFiberCongr k k fun m ↦ LinearEquiv.refl R ({i : ι // k i = m} → M)) =
+      LinearEquiv.refl R (ι → M) := by
+  ext x i
+  simp [piFiberCongr_apply]
 
 /-- The inverse of `piFiberCongr` is `piFiberCongr` of the inverse fiberwise equivalences. -/
 @[simp]
@@ -488,6 +495,25 @@ public theorem piFiberCongr_symm (k : ι → S) (l : κ → S)
     subst hi
     exact piFiberCongr_apply l k (fun s ↦ (e s).symm) y i
   rw [hfiber, LinearEquiv.apply_symm_apply]
+
+/-- Composing two fiberwise linear equivalences gives the fiberwise linear equivalence of their
+coordinatewise composites. -/
+@[simp]
+public theorem piFiberCongr_trans {μ P : Type*} [AddCommMonoid P] [Module R P]
+    (k : ι → S) (l : κ → S) (p : μ → S)
+    (e₁ : ∀ m : S, ({i : ι // k i = m} → M) ≃ₗ[R] ({j : κ // l j = m} → N))
+    (e₂ : ∀ m : S, ({j : κ // l j = m} → N) ≃ₗ[R] ({t : μ // p t = m} → P)) :
+    (piFiberCongr k l e₁).trans (piFiberCongr l p e₂) =
+      piFiberCongr k p fun m ↦ (e₁ m).trans (e₂ m) := by
+  ext x t
+  have hfiber (m : S) : (fun j : {j : κ // l j = m} ↦
+      piFiberCongr k l e₁ x j.val) =
+      e₁ m (fun i : {i : ι // k i = m} ↦ x i.val) := by
+    funext ⟨j, hj⟩
+    subst hj
+    exact piFiberCongr_apply k l e₁ x j
+  rw [trans_apply, piFiberCongr_apply, piFiberCongr_apply, hfiber (p t)]
+  rfl
 
 end FiberCongr
 

@@ -284,12 +284,12 @@ theorem iIsOrtho.equivalent_iff_forall_occCount_eq_and_isSquare [IsDomain R]
   have heq : (B.restrict _).Equivalent (B'.restrict _) := ⟨e⟩
   rw [← hUB, ← hUC] at heq
   have hUeq : UB.Equivalent UC := (equivalent_smul_iff hπm).mp heq
-  have hdet := hUeq.isSquare_det_mul_det bm (cm.reindex (Fintype.equivOfCardEq hcard.symm))
+  have hdet := hUeq.isSquare_det_mul_det bm cm
   have hdetB := hb.det_toMatrix_span_of_smul_eq Subtype.val_injective hπm.left
     (fun i ↦ by rw [hbu i.val, i.property, mul_comm]) hUB
   have hdetC := hc.det_toMatrix_span_of_smul_eq Subtype.val_injective hπm.left
     (fun j ↦ by rw [hcv j.val, j.property, mul_comm]) hUC
-  simpa only [bm, cm, det_toMatrix_reindex, hdetB, hdetC, ← Units.coe_prod, ← Units.val_mul,
+  simpa only [bm, cm, hdetB, hdetC, ← Units.coe_prod, ← Units.val_mul,
     Units.isSquare_coe_iff] using hdet
 
 end OrthogonalBasis

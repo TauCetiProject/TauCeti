@@ -8,13 +8,10 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
-public import Mathlib.RingTheory.Finiteness.Defs
-import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.Matrix.Symmetric
-import TauCeti.RingTheory.Ideal.Quotient.Defs
+import TauCeti.LinearAlgebra.Matrix.Symmetric.BooleanRing
+import TauCeti.RingTheory.Ideal.Quotient.BooleanRing
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 
 /-!

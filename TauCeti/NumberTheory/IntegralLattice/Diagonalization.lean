@@ -94,12 +94,9 @@ theorem exists_unit_determinant_eq_sq_mul_prod
       (L.determinant : ℤ_[p]) =
         (d : ℤ_[p]) ^ 2 * ((∏ i, (u i : ℤ_[p])) * (p : ℤ_[p]) ^ ∑ i, k i) := by
   classical
-  have hcard : Fintype.card ι = finrank ℤ L := by
-    rw [← Module.finrank_eq_card_basis b, Module.finrank_baseChange]
-  let b₀ := ((Module.finBasis ℤ L).baseChange ℤ_[p]).reindex (Fintype.equivFinOfCardEq hcard).symm
-  obtain ⟨d, hd⟩ := (LinearMap.BilinForm.Equivalent.refl _).exists_det_eq_unit_sq_mul_det b₀ b
-  rw [LinearMap.BilinForm.det_toMatrix_reindex, L.det_toMatrix_localIntegralForm,
-    hb.det_toMatrix] at hd
+  obtain ⟨d, hd⟩ := (LinearMap.BilinForm.Equivalent.refl _).exists_det_eq_unit_sq_mul_det
+    ((Module.finBasis ℤ L).baseChange ℤ_[p]) b
+  rw [L.det_toMatrix_localIntegralForm, hb.det_toMatrix] at hd
   simp_rw [hbu, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum] at hd
   exact ⟨d, hd⟩
 

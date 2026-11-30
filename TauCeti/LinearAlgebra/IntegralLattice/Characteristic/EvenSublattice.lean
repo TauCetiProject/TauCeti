@@ -5,7 +5,6 @@ Authors: Wentao Li
 -/
 module
 
-public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import TauCeti.LinearAlgebra.IntegralLattice.Norm
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction

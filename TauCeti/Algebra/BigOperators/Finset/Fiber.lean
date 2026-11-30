@@ -29,6 +29,8 @@ for the fibre sums over the range holds for the fibre sum over every value of th
 
 ## Main results
 
+* `Function.prod_fiber_subtype`, `Function.sum_fiber_subtype`: regroup a product or sum over
+  subtype fibers of a finite set covering the range.
 * `TauCeti.prod_eq_prod_image_fiber`, `TauCeti.sum_eq_sum_image_fiber`: `∏ i, F i` is the
   product, over the values `g` takes, of the products of `F` over the fibres of `g`.
 * `Equiv.prod_fiber_eq`, `Equiv.sum_fiber_eq`: taking a product or sum over a fibre of an
@@ -67,6 +69,17 @@ theorem _root_.Equiv.prod_fiber_eq {ι κ M : Type*} [Fintype ι] [DecidableEq �
   rw [filter_eq' univ (e.symm j)]
   simp
 
+/-- Regrouping a product over the subtype fibers of a finite set covering the range gives the
+product over all indices. -/
+@[to_additive
+  /-- Regrouping a sum over the subtype fibers of a finite set covering the range gives the sum
+  over all indices. -/]
+theorem _root_.Function.prod_fiber_subtype {ι κ M : Type*} [Fintype ι] [DecidableEq κ]
+    [CommMonoid M] (g : ι → κ) {T : Finset κ} (hT : ∀ i, g i ∈ T) (F : ι → M) :
+    ∏ k ∈ T, ∏ i : {i // g i = k}, F i.val = ∏ i, F i := by
+  simpa only [fun k => prod_subtype (p := (g · = k)) (univ.filter (g · = k)) (by simp) F] using
+    prod_fiberwise_of_maps_to (s := univ) (t := T) (g := g) (fun i _ ↦ hT i) F
+
 /-- **A finite product is the product over the values actually taken of the products over their
 fibres.** Multiplying `F` over all of `ι` is multiplying, over each `k` in the image of `g`, the
 contribution of the indices `g` sends to `k`.
@@ -81,9 +94,8 @@ The outer index is `Finset.univ.image g` rather than all of `κ`, so no finitene
 needed; that is the difference from `Fintype.sum_fiberwise`. -/]
 theorem prod_eq_prod_image_fiber {ι κ M : Type*} [Fintype ι] [DecidableEq κ] [CommMonoid M]
     (g : ι → κ) (F : ι → M) :
-    ∏ i, F i = ∏ k ∈ univ.image g, ∏ i : {i // g i = k}, F i := by
-  rw [← prod_fiberwise_of_maps_to (g := g) fun i _ ↦ mem_image_of_mem _ (mem_univ i)]
-  exact prod_congr rfl fun k _ ↦ prod_subtype _ (by simp) _
+    ∏ i, F i = ∏ k ∈ univ.image g, ∏ i : {i // g i = k}, F i :=
+  (Function.prod_fiber_subtype g (fun i ↦ mem_image_of_mem _ (mem_univ i)) F).symm
 
 /-- **A product of values along a map, counted by fibres.** If `g` maps `s` into `t`, then
 `∏ i ∈ s, f (g i)` is the product over `j ∈ t` of `f j` raised to the number of `i ∈ s` that `g`

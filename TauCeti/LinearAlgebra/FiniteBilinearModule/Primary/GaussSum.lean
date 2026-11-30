@@ -67,11 +67,13 @@ theorem gaussSign_eq_sum_of_primeFactors_subset {A : FiniteQuadraticModule}
   refine Finset.sum_subset hS fun p hpS hpnot ↦ ?_
   have hp := hS_prime p hpS
   have : Subsingleton (A.restrict (AddCommGroup.primaryComponent A p)) :=
-    Finite.card_le_one_iff_subsingleton.mp
-      (by rw [A.natCard_restrict, TauCeti.AddCommGroup.natCard_primaryComponent A hp,
-        Nat.factorization_eq_zero_of_not_dvd fun h ↦
-          hpnot (hp.mem_primeFactors h Nat.card_pos.ne'),
-        pow_zero])
+    Finite.card_le_one_iff_subsingleton.mp <|
+      show Nat.card (A.restrict (AddCommGroup.primaryComponent A p)).toFiniteBilinearModule ≤ 1 by
+        rw [FiniteQuadraticModule.restrict_toFiniteBilinearModule,
+          FiniteBilinearModule.natCard_restrict, TauCeti.AddCommGroup.natCard_primaryComponent A hp,
+          Nat.factorization_eq_zero_of_not_dvd fun h ↦
+            hpnot (hp.mem_primeFactors h Nat.card_pos.ne'),
+          pow_zero]
   exact gaussSign_eq_zero_of_subsingleton _
 
 end TauCeti.FiniteQuadraticModule

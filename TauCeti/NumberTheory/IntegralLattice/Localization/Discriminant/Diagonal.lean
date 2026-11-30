@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Basic
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Pi
 public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Bilinear
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Basic
-import Mathlib.NumberTheory.Padics.RingHoms
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.FiniteBilinearModule.OddCyclic.Bilinear
 import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Form

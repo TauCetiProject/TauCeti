@@ -207,18 +207,6 @@ theorem discriminantQuadraticModule_toFiniteBilinearModule (L : IntegralLattice 
       L.discriminantBilinearModule :=
   rfl
 
-/-- The cardinality of the discriminant quadratic module is that of the discriminant group. -/
-@[simp]
-theorem natCard_discriminantQuadraticModule (L : IntegralLattice V)
-    [L.IsNondegenerate] (hL : L.IsEven) :
-    Nat.card (L.discriminantQuadraticModule hL) = Nat.card L.DiscriminantGroup :=
-  calc
-    Nat.card (L.discriminantQuadraticModule hL) =
-        Nat.card (L.discriminantQuadraticModule hL).toFiniteBilinearModule := rfl
-    _ = Nat.card L.discriminantBilinearModule := by
-        rw [L.discriminantQuadraticModule_toFiniteBilinearModule hL]
-    _ = Nat.card L.DiscriminantGroup := L.natCard_discriminantBilinearModule
-
 /-- The discriminant quadratic module of an even nondegenerate lattice is nondegenerate. -/
 theorem isNondegenerate_discriminantQuadraticModule (L : IntegralLattice V)
     [L.IsNondegenerate] (hL : L.IsEven) :

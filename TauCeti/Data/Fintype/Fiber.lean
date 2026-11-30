@@ -11,6 +11,7 @@ import Mathlib.GroupTheory.Perm.DomMulAct
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.Multiset.Fintype
+public import TauCeti.Algebra.BigOperators.Finset.Fiber
 import TauCeti.Algebra.Group.Even
 
 /-! # Occurrence counts in finite families
@@ -27,8 +28,6 @@ covering the range is weighted by its occurrence count.
   and zero outside.
 * `Function.occCount_le_of_comp`, `Function.occCount_lt_of_comp`: comparison along embeddings.
 * `Function.occCount_eq_card_preimage`: the count as the cardinality of a singleton preimage.
-* `Function.prod_fiber_subtype` and its additive form `Function.sum_fiber_subtype`:
-  regroup a product or sum over subtype fibers of a finite set covering the range.
 * `Function.prod_occCount_pow` and its additive form `Function.sum_occCount_nsmul`:
   regroup a product or sum by counting the occurrences of each value.
 * `Function.occCount_castSucc`, `Function.occCount_succ`: split off the last or first position.
@@ -36,6 +35,7 @@ covering the range is weighted by its occurrence count.
 * `Function.exists_equiv_of_occCount_eq`, `Function.exists_perm_of_occCount_eq`: equal counts on
   finite families give a bijection of their index types.
 * `Function.occCount_subtype_ne`, `Function.exists_equiv_subtype_ne_of_occCount_eq`,
+  `Function.exists_finset_forall_mem`, `Function.exists_finset_mem_and_forall_mem`,
   `Function.occCount_eq_of_forall_ne`: occurrence counts away from `z` and equality at `z`.
 * `Function.isSquare_prod_fiber_subtype_mul_of_forall_ne`: square fiber products away from `z`
   force a square fiber product at `z`.
@@ -136,18 +136,6 @@ theorem occCount_apply_of_injective (f : X → S) (hinj : Function.Injective f) 
   classical
   rw [occCount_of_injective f hinj, ite_eq_left ⟨x, rfl⟩]
 
-/-- Regrouping a product over the subtype fibers of a finite set covering the range gives the
-product over all indices. -/
-@[to_additive
-  /-- Regrouping a sum over the subtype fibers of a finite set covering the range gives the sum
-  over all indices. -/]
-theorem prod_fiber_subtype [Fintype X] [DecidableEq S] {K : Type*} [CommMonoid K]
-    (f : X → S) {T : Finset S} (hT : ∀ x, f x ∈ T) (w : X → K) :
-    ∏ y ∈ T, ∏ x : {x // f x = y}, w x.val = ∏ x, w x := by
-  simpa only [fun y => Finset.prod_subtype (p := (f · = y)) (Finset.univ.filter (f · = y))
-    (by simp) w] using
-    Finset.prod_fiberwise_of_maps_to (s := Finset.univ) (t := T) (g := f) (fun x _ => hT x) w
-
 /-- Raising each weight to its occurrence count gives the product over all indices. -/
 @[to_additive
   /-- Weighting each value by its occurrence count gives the sum over all indices. -/]
@@ -227,15 +215,25 @@ theorem exists_equiv_subtype_ne_of_occCount_eq {Y : Type*} [Finite X] [Finite Y]
       · rw [occCount_subtype_ne u ha, occCount_subtype_ne v ha, h a ha]
   exact ⟨σ, congrFun hσ⟩
 
-/-- A finite set containing a distinguished value `z` and the ranges of two finite families. -/
-private theorem exists_finset_mem_and_forall_mem {Y : Type*} [Finite X] [Finite Y]
-    (u : X → S) (v : Y → S) (z : S) :
-    ∃ T : Finset S, z ∈ T ∧ (∀ x, u x ∈ T) ∧ (∀ y, v y ∈ T) := by
+/-- A finite set containing the ranges of two finite families. -/
+theorem exists_finset_forall_mem {Y : Type*} [Finite X] [Finite Y]
+    (u : X → S) (v : Y → S) :
+    ∃ T : Finset S, (∀ x, u x ∈ T) ∧ (∀ y, v y ∈ T) := by
   classical
   let := Fintype.ofFinite X
   let := Fintype.ofFinite Y
-  exact ⟨insert z (Finset.univ.image u ∪ Finset.univ.image v), Finset.mem_insert_self z _,
-    fun _ => Finset.mem_insert_of_mem (by simp), fun _ => Finset.mem_insert_of_mem (by simp)⟩
+  exact ⟨Finset.univ.image u ∪ Finset.univ.image v,
+    fun _ => Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ _)),
+    fun _ => Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ _))⟩
+
+/-- A finite set containing a distinguished value `z` and the ranges of two finite families. -/
+theorem exists_finset_mem_and_forall_mem {Y : Type*} [Finite X] [Finite Y]
+    (u : X → S) (v : Y → S) (z : S) :
+    ∃ T : Finset S, z ∈ T ∧ (∀ x, u x ∈ T) ∧ (∀ y, v y ∈ T) := by
+  classical
+  obtain ⟨T, hu, hv⟩ := exists_finset_forall_mem u v
+  exact ⟨insert z T, Finset.mem_insert_self z _,
+    fun x => Finset.mem_insert_of_mem (hu x), fun y => Finset.mem_insert_of_mem (hv y)⟩
 
 /-- Two finite families on index types of the same cardinality with equal occurrence counts away
 from `z` also have equal occurrence count at `z`. -/

@@ -6,16 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.IntegralLattice.Genus.Discriminant.Basic
+import TauCeti.LinearAlgebra.FiniteBilinearModule.Primary.Component
 import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Refinement
 import TauCeti.NumberTheory.IntegralLattice.Dyadic.Oddity
 import TauCeti.NumberTheory.IntegralLattice.Dyadic.Unimodular
-import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Classification
+import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.OddPrime
 
 /-!
 # Classification of genera via discriminant forms
 
-This file establishes the even-lattice dyadic reduction of the genus via the discriminant quadratic
-form and the odd-discriminant cases of Nikulin's Corollaries 1.9.4 and 1.16.3.
+This file establishes the dyadic reduction of the genus via the discriminant bilinear and quadratic
+forms, and the odd-discriminant cases of Nikulin's Corollaries 1.9.4 and 1.16.3.
+
+## Main results
+
+* `TauCeti.IntegralLattice.sameGenus_iff_nonempty_isometry_and_localIntegralForm_two_equivalent`:
+  the genus of a nondegenerate lattice is determined by its signature, its discriminant bilinear
+  form, and its localization at `2`.
+* `TauCeti.IntegralLattice.sameGenus_iff_localIntegralForm_two_and_discriminantQuadratic`:
+  the even-lattice dyadic reduction of the genus via the discriminant quadratic form.
+* `TauCeti.IntegralLattice.sameGenus_iff_discriminantBilinear_of_odd_discriminant`:
+  the genus of lattices of odd discriminant (Nikulin, Corollary 1.16.3, odd-discriminant case).
+* `TauCeti.IntegralLattice.sameGenus_iff_discriminantQuadratic_of_isEven_of_odd_discriminant`:
+  the genus of even lattices of odd discriminant (Nikulin, Corollary 1.9.4, odd-discriminant case).
 
 ## References
 
@@ -30,6 +43,30 @@ namespace TauCeti.IntegralLattice
 variable {V W : Type*} [AddCommGroup V] [Module ℚ V] [AddCommGroup W] [Module ℚ W]
 
 /-! ### Dyadic reduction of the genus -/
+
+/-- **The genus away from `2`.** Two nondegenerate lattices lie in one genus exactly when their
+signatures agree, their discriminant bilinear modules are isometric, and their localizations at
+`2` are isometric. So away from `2` the genus is determined by the signature and the discriminant
+bilinear form. -/
+theorem sameGenus_iff_nonempty_isometry_and_localIntegralForm_two_equivalent
+    {L : IntegralLattice V} {M : IntegralLattice W} [L.IsNondegenerate] [M.IsNondegenerate] :
+    L.SameGenus M ↔ L.signature = M.signature ∧
+      Nonempty (FiniteBilinearModule.Isometry L.discriminantBilinearModule
+        M.discriminantBilinearModule) ∧
+      (L.localIntegralForm 2).Equivalent (M.localIntegralForm 2) := by
+  refine ⟨fun h ↦ ⟨h.signature_eq, h.nonempty_isometry_discriminantBilinearModule,
+    h.localIntegralForm_equivalent 2⟩, fun ⟨hsig, ⟨f⟩, h2⟩ ↦ (sameGenus_iff L M).mpr
+    ⟨hsig, fun p _ ↦ ?_⟩⟩
+  obtain rfl | hp := eq_or_ne p 2
+  · exact h2
+  -- At an odd prime the signature supplies the rank, the signature together with the order of the
+  -- discriminant group supplies the determinant, and `f` supplies the `p`-primary component.
+  have hdet : L.determinant = M.determinant :=
+    determinant_eq_of_signature_eq_of_discriminant_eq hsig
+      (discriminant_eq_of_isometry_discriminantBilinearModule f)
+  exact (localIntegralForm_equivalent_iff_nonempty_isometry_primaryComponent hp).mpr
+    ⟨L.finrank_eq_of_signature_eq hsig, ⟨L.determinant, by rw [hdet]⟩,
+      ⟨f.restrictPrimaryComponent p⟩⟩
 
 /-- **Dyadic reduction of the genus for even lattices via the discriminant quadratic form.** Two
 even nondegenerate integral lattices lie in one genus if and only if their real signatures agree,
@@ -88,8 +125,10 @@ theorem sameGenus_iff_discriminantQuadratic_of_isEven_of_odd_discriminant
   rw [sameGenus_iff_discriminantBilinear_of_odd_discriminant L M hL,
     ← L.discriminantQuadraticModule_toFiniteBilinearModule hLe,
     ← M.discriminantQuadraticModule_toFiniteBilinearModule hMe,
-    ← FiniteQuadraticModule.nonempty_isometry_iff_bilinear_isometry_of_odd
-      (by rwa [L.natCard_discriminantQuadraticModule hLe, L.natCard_discriminantGroup])]
-  simp [hLe, hMe]
+    ← FiniteQuadraticModule.nonempty_isometry_iff_bilinear_isometry_of_odd ?_]
+  · simp [hLe, hMe]
+  · rw [L.discriminantQuadraticModule_toFiniteBilinearModule hLe,
+      L.natCard_discriminantBilinearModule, L.natCard_discriminantGroup]
+    exact hL
 
 end TauCeti.IntegralLattice

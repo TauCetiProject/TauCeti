@@ -5,11 +5,9 @@ Authors: Wentao Li, The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Torsion
 public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.Unimodular
 public import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.EvenSublattice
 public import TauCeti.LinearAlgebra.IntegralLattice.Milgram
-import TauCeti.Algebra.Group.Primary.Card
 import TauCeti.LinearAlgebra.FiniteBilinearModule.GaussSum.AffineLagrangian
 import TauCeti.LinearAlgebra.FiniteBilinearModule.Primary.GaussSum
 import TauCeti.LinearAlgebra.FiniteBilinearModule.Primary.Subgroup
@@ -166,15 +164,17 @@ private theorem natCard_comap_primaryComponent_two_evenSublattice_sq [L.IsNondeg
     rcases hidx_cases with h1 | h2
     · exact AddCommGroup.mem_primaryComponent.mpr ⟨0, by simpa [h1] using hx0⟩
     · exact AddCommGroup.mem_primaryComponent.mpr ⟨1, by simpa [h2] using hx0⟩
-  have hcardH₂ : Nat.card (evenSublatticePrimaryTwoSubgroup L) = idx :=
-    (Nat.card_congr
-      { toFun := fun x ↦ ⟨x.val.val, (AddSubgroup.mem_primaryPart_iff _ _ _).mp x.property⟩
-        invFun := fun x ↦ ⟨⟨x.val, hHP x.property⟩,
-          (AddSubgroup.mem_primaryPart_iff _ _ _).mpr x.property⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl }).trans hcardH
+  have hcardH₂ : Nat.card (evenSublatticePrimaryTwoSubgroup L) = idx := by
+    have hsub : evenSublatticePrimaryTwoSubgroup L =
+        (evenSublatticeSubgroup L).addSubgroupOf
+          (AddCommGroup.primaryComponent (evenSublatticeQuadratic L) 2) := by
+      ext x
+      exact AddSubgroup.mem_primaryPart_iff _ _ x
+    exact (congrArg (fun S : AddSubgroup (evenSublatticePrimaryTwo L) ↦ Nat.card S) hsub).trans
+      ((Nat.card_congr (AddSubgroup.addSubgroupOfEquivOfLe hHP).toEquiv).trans hcardH)
   have hcardA : Nat.card (evenSublatticeQuadratic L) = L.discriminant * idx ^ 2 := by
-    rw [L.evenSublattice.natCard_discriminantQuadraticModule L.isEven_evenSublattice,
+    rw [L.evenSublattice.discriminantQuadraticModule_toFiniteBilinearModule,
+      L.evenSublattice.natCard_discriminantBilinearModule,
       L.evenSublattice.natCard_discriminantGroup,
       L.evenSublattice.discriminant_eq_mul_relIndex_sq L L.evenSublattice_form
         L.evenSublattice_carrier_le]
@@ -183,7 +183,9 @@ private theorem natCard_comap_primaryComponent_two_evenSublattice_sq [L.IsNondeg
   have hidx_ne : idx ≠ 0 := by rcases hidx_cases with h | h <;> simp [h]
   have hfac : (L.discriminant * idx ^ 2).factorization 2 = 2 * idx.factorization 2 := by
     simp [hodd.pos.ne', hidx_ne, hfac0, Nat.factorization_mul, Nat.factorization_pow]
-  rw [hcardH₂, (evenSublatticeQuadratic L).natCard_restrict _,
+  rw [hcardH₂]
+  change _ = Nat.card ((evenSublatticeQuadratic L).restrict _).toFiniteBilinearModule
+  rw [FiniteQuadraticModule.restrict_toFiniteBilinearModule, FiniteBilinearModule.natCard_restrict,
     TauCeti.AddCommGroup.natCard_primaryComponent (evenSublatticeQuadratic L) Nat.prime_two,
     hcardA, hfac]
   rcases hidx_cases with h | h <;> simp [h, Nat.prime_two.factorization_self]
@@ -264,7 +266,8 @@ theorem gaussSign_evenSublattice_eq_sum_insert_two_primeFactors [L.IsNondegenera
     (L.evenSublattice.isNondegenerate_discriminantQuadraticModule L.isEven_evenSublattice)
     (fun p hp ↦ (Finset.mem_insert.mp hp).elim (· ▸ Nat.prime_two) Nat.prime_of_mem_primeFactors)
     ?_
-  rw [L.evenSublattice.natCard_discriminantQuadraticModule L.isEven_evenSublattice,
+  rw [L.evenSublattice.discriminantQuadraticModule_toFiniteBilinearModule,
+    L.evenSublattice.natCard_discriminantBilinearModule,
     L.evenSublattice.natCard_discriminantGroup]
   exact L.primeFactors_discriminant_evenSublattice_subset
 

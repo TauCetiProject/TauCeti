@@ -157,6 +157,23 @@ theorem pi_symm (f : ∀ i, Isometry (A i) (B i)) :
   apply EquivLike.injective (f i)
   rw [← pi_apply f, apply_symm_apply, pi_apply, apply_symm_apply]
 
+/-- The orthogonal sum of identity isometries is the identity isometry. -/
+@[simp]
+theorem pi_refl (A : ι → FiniteBilinearModule.{u}) :
+    (pi fun i ↦ Isometry.refl (A i)) = Isometry.refl (FiniteBilinearModule.pi A) := by
+  ext x i
+  rw [pi_apply, Isometry.refl_apply, Isometry.refl_apply]
+
+/-- Composing two orthogonal sums of finite bilinear module isometries gives the orthogonal sum of
+their coordinatewise composites. -/
+@[simp]
+theorem pi_trans {A : ι → FiniteBilinearModule.{u}}
+    {B : ι → FiniteBilinearModule.{w}} {C : ι → FiniteBilinearModule}
+    (f : ∀ i, Isometry (A i) (B i)) (g : ∀ i, Isometry (B i) (C i)) :
+    (pi f).trans (pi g) = pi fun i ↦ (f i).trans (g i) := by
+  ext x i
+  rw [Isometry.trans_apply, pi_apply, pi_apply, pi_apply, Isometry.trans_apply]
+
 end Pi
 
 end Isometry

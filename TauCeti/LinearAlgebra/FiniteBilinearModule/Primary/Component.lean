@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Primary.Basic
-public import TauCeti.GroupTheory.Torsion
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 import TauCeti.Algebra.Group.Primary.Card
@@ -270,7 +269,8 @@ theorem isNondegenerate_primaryComponent (hA : A.IsNondegenerate) {p : ℕ}
 cardinality. -/
 theorem odd_natCard_restrict_primaryComponent {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) :
     Odd (Nat.card (A.restrict (AddCommGroup.primaryComponent A p))) := by
-  rw [A.natCard_restrict, TauCeti.AddCommGroup.natCard_primaryComponent A hp]
+  rw [FiniteQuadraticModule.restrict_toFiniteBilinearModule, FiniteBilinearModule.natCard_restrict,
+    TauCeti.AddCommGroup.natCard_primaryComponent A hp]
   exact (hp.odd_of_ne_two hp2).pow
 
 /-- A quadratic map is additive on elements belonging to primary components for distinct primes. -/

@@ -72,7 +72,7 @@ theorem MulEquiv.coe_primaryComponent_apply {G H : Type*} [CommGroup G] [CommGro
 
 /-- Applying `(MulEquiv.primaryComponent e n).symm` agrees with `e.symm` on the underlying
 elements. -/
-@[to_additive (attr := simp)
+@[to_additive
   /-- Applying `(AddEquiv.primaryComponent e n).symm` agrees with `e.symm` on the underlying
   elements. -/]
 theorem MulEquiv.coe_primaryComponent_symm_apply {G H : Type*} [CommGroup G] [CommGroup H]
@@ -81,13 +81,13 @@ theorem MulEquiv.coe_primaryComponent_symm_apply {G H : Type*} [CommGroup G] [Co
   simp [MulEquiv.primaryComponent]
 
 /-- The inverse of the restriction to `n`-primary components is the restriction of the inverse. -/
-@[to_additive
+@[to_additive (attr := simp)
   /-- The inverse of the restriction to `n`-primary components is the restriction of the
   inverse. -/]
 theorem MulEquiv.symm_primaryComponent {G H : Type*} [CommGroup G] [CommGroup H]
     (e : G ≃* H) (n : ℕ) :
     (e.primaryComponent n).symm = e.symm.primaryComponent n :=
-  MulEquiv.ext fun _ ↦ Subtype.ext (by simp)
+  MulEquiv.ext fun _ ↦ Subtype.ext (by simp [coe_primaryComponent_symm_apply])
 
 /-- Restricting the identity multiplicative equivalence to `n`-primary components gives the
 identity. -/

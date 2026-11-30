@@ -246,10 +246,9 @@ theorem equivalent_weightedSumSquares_mul_of_forall_fiber {S : Type*} [Decidable
   let e m := (h m).some
   let E := LinearEquiv.piFiberCongr k l fun m => (e m).toLinearEquiv
   refine ⟨{ toLinearEquiv := E, map_app' := fun x => ?_ }⟩
-  let T : Finset S := Finset.univ.image k ∪ Finset.univ.image l
+  obtain ⟨T, hkT, hlT⟩ := Function.exists_finset_forall_mem k l
   simp only [QuadraticMap.weightedSumSquares_apply, smul_eq_mul]
-  rw [← Function.sum_fiber_subtype l (T := T) (by simp [T]),
-    ← Function.sum_fiber_subtype k (T := T) (by simp [T])]
+  rw [← Function.sum_fiber_subtype l hlT, ← Function.sum_fiber_subtype k hkT]
   refine Finset.sum_congr rfl fun m _ => ?_
   have hmap := (e m).map_app (fun i => x i.val)
   simp only [QuadraticMap.weightedSumSquares_apply, smul_eq_mul] at hmap
