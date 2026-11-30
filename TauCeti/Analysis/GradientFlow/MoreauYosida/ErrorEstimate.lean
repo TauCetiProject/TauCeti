@@ -148,8 +148,12 @@ private theorem bilin_deriv_algebraic_le {a₀₀ a₁₀ a₀₁ a₁₁ eU₀ 
 
 /-- Exponential growth rate `max 0 (-2 * m + 2 * m² * τ + 2 * m² * η)` for the discrete two-step
 comparison at time steps `τ` and `η`. -/
-@[expose] def twoStepRate (m τ η : ℝ) : ℝ :=
+def twoStepRate (m τ η : ℝ) : ℝ :=
   max 0 (-2 * m + 2 * m ^ 2 * τ + 2 * m ^ 2 * η)
+
+/-- Defining equation of `TauCeti.twoStepRate`. -/
+theorem twoStepRate_def (m τ η : ℝ) :
+    twoStepRate m τ η = max 0 (-2 * m + 2 * m ^ 2 * τ + 2 * m ^ 2 * η) := (rfl)
 
 /-- Zero-step simplification of `TauCeti.twoStepRate` at `η = 0`. -/
 theorem twoStepRate_zero_right (m τ : ℝ) :
@@ -159,9 +163,21 @@ theorem twoStepRate_zero_right (m τ : ℝ) :
 /-- Scalar right-hand side of the quantitative two-step comparison estimate
 (`TauCeti.dist_ceil_sq_le_of_penalizedConvex`), for convexity parameter `m`, time steps `τ` and `η`,
 time `t`, initial distance `d₀`, and energy drops `ΔU`, `ΔV`. -/
-@[expose] def twoStepErrorBound (m τ η t d₀ ΔU ΔV : ℝ) : ℝ :=
+def twoStepErrorBound (m τ η t d₀ ΔU ΔV : ℝ) : ℝ :=
   2 * exp (twoStepRate m τ η * t) * d₀ ^ 2 +
     (2 * exp (twoStepRate m τ η * t) + 8) * (τ * ΔU + η * ΔV)
+
+/-- Defining equation of `TauCeti.twoStepErrorBound`. -/
+theorem twoStepErrorBound_def (m τ η t d₀ ΔU ΔV : ℝ) :
+    twoStepErrorBound m τ η t d₀ ΔU ΔV =
+      2 * exp (twoStepRate m τ η * t) * d₀ ^ 2 +
+        (2 * exp (twoStepRate m τ η * t) + 8) * (τ * ΔU + η * ΔV) := (rfl)
+
+/-- Continuity of `TauCeti.twoStepErrorBound` in the second step size `η`. -/
+theorem continuous_twoStepErrorBound (m τ t d₀ ΔU ΔV : ℝ) :
+    Continuous fun η ↦ twoStepErrorBound m τ η t d₀ ΔU ΔV := by
+  simp only [twoStepErrorBound_def, twoStepRate_def]
+  fun_prop
 
 /-- Zero-step simplification of `TauCeti.twoStepErrorBound` at `η = 0`. -/
 theorem twoStepErrorBound_zero_right (m τ t d₀ ΔU ΔV : ℝ) :
@@ -347,9 +363,8 @@ theorem dist_ceil_sq_le_of_penalizedConvex {X : Type*} [PseudoMetricSpace X]
     {eU eV : ℕ → ℝ} (heU : ∀ n, φ (U n) = eU n) (heV : ∀ k, φ (V k) = eV k)
     {t : ℝ} (ht : 0 ≤ t) :
     dist (U ⌈t / τ⌉₊) (V ⌈t / η⌉₊) ^ 2 ≤
-      2 * exp (max 0 (-2 * m + 2 * m ^ 2 * τ + 2 * m ^ 2 * η) * t) * dist (U 0) (V 0) ^ 2 +
-        (2 * exp (max 0 (-2 * m + 2 * m ^ 2 * τ + 2 * m ^ 2 * η) * t) + 8) *
-          (τ * (eU 0 - eU (⌊t / τ⌋₊ + 1)) + η * (eV 0 - eV (⌊t / η⌋₊ + 1))) := by
+      twoStepErrorBound m τ η t (dist (U 0) (V 0))
+        (eU 0 - eU (⌊t / τ⌋₊ + 1)) (eV 0 - eV (⌊t / η⌋₊ + 1)) := by
   have hstep {δ : ℝ≥0} {W : ℕ → X} (hW : ∀ i, W (i + 1) ∈ moreauYosidaResolvent φ δ (W i))
       {e : ℕ → ℝ} (he : ∀ i, φ (W i) = e i) (i : ℕ) :
       dist (W i) (W (i + 1)) ^ 2 ≤ 2 * δ * (e 0 - e (i + 1)) := by
@@ -381,7 +396,8 @@ theorem dist_ceil_sq_le_of_penalizedConvex {X : Type*} [PseudoMetricSpace X]
     (hcell n k (.inl rfl) (.inl rfl)) (hcell (n + 1) k (.inr rfl) (.inl rfl))
     (hcell n (k + 1) (.inl rfl) (.inr rfl)) (hcell (n + 1) (k + 1) (.inr rfl) (.inr rfl))
   have hb := two_mul_bilinInterp_le_of_penalizedConvex hτc hηc hτ hη hmτ hmη hU hV heU heV ht
-  dsimp only [twoStepRate] at hb; linarith [hΔU, hΔV, hb, hbilin]
+  rw [twoStepErrorBound_def]
+  linarith [hΔU, hΔV, hb, hbilin]
 
 end TwoStepBound
 

@@ -311,12 +311,13 @@ private lemma moreauYosida_and_apply_eq_toReal {X : Type*} [PseudoMetricSpace X]
       (moreauYosida_ne_bot_of_lt hτ'τ₀ (edist_ne_top x₀ x₁) h₀)).symm,
     (EReal.coe_toReal hx₀ (apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top x₁ x₀) h₀)).symm⟩
 
-private lemma exp_max_zero_mul_le {lam r₁ r₂ B t T : ℝ} (ht0 : 0 ≤ t) (htT : t ≤ T)
+private lemma exp_twoStepRate_mul_le {lam r₁ r₂ B t T : ℝ} (ht0 : 0 ≤ t) (htT : t ≤ T)
     (hr₁ : 0 ≤ r₁) (hr₂ : 0 ≤ r₂) (hr : 2 * lam ^ 2 * (r₁ + r₂) ≤ B) :
-    exp (max 0 (-2 * lam + 2 * lam ^ 2 * r₁ + 2 * lam ^ 2 * r₂) * t) ≤
+    exp (twoStepRate lam r₁ r₂ * t) ≤
       exp ((2 * |lam| + B) * T) := by
   have : 0 ≤ B := (by positivity : 0 ≤ 2 * lam ^ 2 * (r₁ + r₂)).trans hr
   have : 0 ≤ T := ht0.trans htT
+  rw [twoStepRate_def]
   exact exp_le_exp.2 <| mul_le_mul
     (max_le (by positivity) (by linarith [neg_le_abs lam])) htT ht0 (by positivity)
 
@@ -347,7 +348,7 @@ private lemma dist_ceil_sq_le_of_same_init {τ' τ σ : ℝ≥0} {x₀ : X} {T A
   rw [hU0, hV0, dist_self] at hbd
   have h4τ : (4 : ℝ) * τ ≤ τ' := by exact_mod_cast hττ'
   have h4σ : (4 : ℝ) * σ ≤ τ' := by exact_mod_cast hστ'
-  have hexp := exp_max_zero_mul_le (B := lam ^ 2 * (τ' : ℝ)) ht.1 ht.2
+  have hexp := exp_twoStepRate_mul_le (B := lam ^ 2 * (τ' : ℝ)) ht.1 ht.2
     (NNReal.coe_nonneg τ) (NNReal.coe_nonneg σ) (by nlinarith [h4τ, h4σ, sq_nonneg lam])
   refine hbd.trans <| (twoStepErrorBound_mono (NNReal.coe_nonneg _) (NNReal.coe_nonneg _)
     hdropU hdropV).trans <| (twoStepErrorBound_le_of_exp_le (NNReal.coe_nonneg _)
@@ -480,11 +481,8 @@ private theorem dist_ceil_sq_le_of_isEVISolution_of_apply_ne_top {X : Type*}
     ← twoStepErrorBound_zero_right lam τ t (dist (U 0) (u 0)) (eU 0 - eU (⌊t / τ⌋₊ + 1))
       ((E - A) * energyDropFactor τ' t)]
   refine le_of_tendsto_of_tendsto ((tendsto_const_nhds.dist hlim).pow 2) ?_ (.of_forall hev)
-  have hcont : Continuous fun r ↦ twoStepErrorBound lam τ r t (dist (U 0) (u 0))
-      (eU 0 - eU (⌊t / τ⌋₊ + 1)) ((E - A) * energyDropFactor τ' t) := by
-    dsimp only [twoStepErrorBound, twoStepRate]
-    fun_prop
-  exact (hcont.tendsto 0).comp (NNReal.tendsto_coe.2 hτc0)
+  exact ((continuous_twoStepErrorBound lam τ t (dist (U 0) (u 0)) (eU 0 - eU (⌊t / τ⌋₊ + 1))
+    ((E - A) * energyDropFactor τ' t)).tendsto 0).comp (NNReal.tendsto_coe.2 hτc0)
 
 /-- **Quantitative error bound between a minimizing movement sequence and an `EVI_λ` solution.**
 On a complete pseudometric space, if `φ` is lower semicontinuous, satisfies `φ_{τ₀}(x₁) > -∞` for
@@ -706,9 +704,8 @@ private lemma dist_shifted_ceil_sq_le {X : Type*} [PseudoMetricSpace X] [Complet
     exists_toReal_apply_and_sub_le hτ hj4 hV hAj hV0_eq.le hs.1 hs.2
   rw [mul_comm ((φ (V 0)).toReal - A)] at hdropB
   have hbd := hu.dist_ceil_sq_le_of_penalizedConvex hφ hτ₀ h₀ hconv hτc hτ hmτ hV heV hs.1
-  have hexp : exp (twoStepRate lam τ 0 * s) ≤ exp ((2 * |lam| + 2 * lam ^ 2) * T) := by
-    simpa only [twoStepRate_zero_right, mul_zero, add_zero] using exp_max_zero_mul_le hs.1 hs.2
-      (NNReal.coe_nonneg τ) le_rfl (by nlinarith [hτ1, sq_nonneg lam])
+  have hexp := exp_twoStepRate_mul_le (B := 2 * lam ^ 2) hs.1 hs.2
+    (NNReal.coe_nonneg τ) le_rfl (by nlinarith [hτ1, sq_nonneg lam])
   rw [← twoStepErrorBound_zero_right lam τ s (dist (V 0) (u 0))
     (eV 0 - eV (⌊s / τ⌋₊ + 1)) 0] at hbd
   refine hbd.trans <| (twoStepErrorBound_mono (NNReal.coe_nonneg _) le_rfl hdropB
