@@ -256,7 +256,7 @@ theorem specializeExcept_monomial (x : MvPolynomial σ R →+* S) (β : σ →�
       monomial (β.filter p) (x (monomial (β.filter fun v ↦ ¬p v) c)) := by
   let f : σ → ℕ → MvPolynomial σ S := fun v d ↦ (if p v then X v else C (x (X v))) ^ d
   rw [specializeExcept, eval₂Hom_monomial]
-  change C (x (C c)) * β.prod f = _
+  simp only [RingHom.comp_apply]
   rw [← Finsupp.prod_filter_mul_prod_filter_not p β f]
   have h_keep : (β.filter p).prod f = (β.filter p).prod fun v d ↦ (X v) ^ d := by
     apply Finset.prod_congr rfl
@@ -270,7 +270,17 @@ theorem specializeExcept_monomial (x : MvPolynomial σ R →+* S) (β : σ →�
     simp [f, (Finset.mem_filter.mp (Finsupp.support_filter (fun v ↦ ¬p v) β ▸ hv)).2]
   rw [h_keep, h_eval]
   simp only [monomial_eq, map_mul]
-  ac_rfl
+  calc
+    C (x (C c)) * (((β.filter p).prod fun v d ↦ (X v) ^ d) *
+        C (x ((β.filter fun v ↦ ¬p v).prod fun v d ↦ (X v) ^ d))) =
+      C (x (C c)) *
+        (C (x ((β.filter fun v ↦ ¬p v).prod fun v d ↦ (X v) ^ d)) *
+          (β.filter p).prod fun v d ↦ (X v) ^ d) := by
+        exact congrArg (fun z : MvPolynomial σ S ↦ C (x (C c)) * z)
+          (mul_comm ((β.filter p).prod fun v d ↦ (X v) ^ d)
+            (C (x ((β.filter fun v ↦ ¬p v).prod fun v d ↦ (X v) ^ d))))
+    _ = C (x (C c)) * C (x ((β.filter fun v ↦ ¬p v).prod fun v d ↦ (X v) ^ d)) *
+        (β.filter p).prod fun v d ↦ (X v) ^ d := (mul_assoc _ _ _).symm
 
 /-- Each exponent in the support of the specialization comes from a supported exponent of the
 original polynomial by filtering its variables. -/

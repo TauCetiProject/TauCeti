@@ -94,7 +94,7 @@ private theorem prod_deepOrder [NeZero N] (T : FrobeniusCycle W R N) (r m : ℕ)
     ring
   have h_sum : ∑ x : Fin (2 * r + m) × ZMod N, T.deepOrderExponent r x =
       N * (r * (m + 1)) := by
-    change (∑ x : Fin (2 * r + m) × ZMod N, if T.IsDeep r x then c x.1 else 0) = _
+    simp only [deepOrderExponent]
     refine Nat.eq_of_mul_eq_mul_left two_pos ?_
     calc 2 * ∑ x : Fin (2 * r + m) × ZMod N, (if T.IsDeep r x then c x.1 else 0)
         = ∑ b, c b * N := by
@@ -190,6 +190,15 @@ private noncomputable def entryForm (y : Fin r × Option (Fin m) → IsLocalRing
     (v : Fin (2 * r + m) × ZMod N) : MvPolynomial (Fin (2 * r + m) × ZMod N) K :=
   ∑ t, C (T.ι v.2 (lift (y t))) * T.entryCoeff v t
 
+private theorem odd_entryCoeff_sum
+    (y : Fin r × Option (Fin m) → IsLocalRing.ResidueField W) (c : Fin (2 * r + m))
+    (s : ZMod N) (hs : T.isEven s = false) (t : Fin r × Option (Fin m)) :
+    (∑ b, -(if entryRow t.1 = c ∧ entryCol t = b then
+      C (T.ι s (lift (y t))) * X (b, s) else 0)) =
+      C (T.ι s (lift (y t))) * T.entryCoeff (c, s) t := by
+  by_cases h : entryRow t.1 = c <;>
+    simp [entryCoeff, hs, h, eq_comm]
+
 private theorem sum_one_smul_X (s : ZMod N) (c : Fin (2 * r + m)) :
     ∑ b, T.ι s ((1 : Matrix (Fin (2 * r + m)) (Fin (2 * r + m)) W) b c) •
       (X (b, s) : MvPolynomial _ K) = X (c, s) := by
@@ -208,10 +217,7 @@ private theorem sum_entryMatrix_smul_X
     simp_rw [← Finset.sum_neg_distrib]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
-    simp only [Function.comp_apply, Finset.sum_neg_distrib, entryCoeff, hs, Bool.false_eq_true,
-      ite_false, ite_and, Finset.sum_ite_irrel, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
-      mul_ite, mul_neg, mul_zero]
-    rw [neg_ite, Finset.sum_const_zero, neg_zero]
+    simpa only [Function.comp_apply] using T.odd_entryCoeff_sum y c s hs t
   · simp only [ite_true, entryMatrix_apply, map_sum, Finset.sum_smul, smul_eq_C_mul,
       apply_ite (T.ι s), map_zero, apply_ite C, ite_mul, zero_mul]
     rw [Finset.sum_comm]
@@ -290,7 +296,7 @@ private theorem specialize_mem_vanishingIdeal_pow {L' : Type*} [Field L']
   let ψ := (specializeExcept (T.IsDeep r) x').comp (T.twistedAction g⁻¹).toRingHom
   let I := vanishingIdeal L' {T.entryValue x' y}
   have hX (v) (hv : T.IsDeep r v) : ψ (X v) ∈ I := by
-    change specializeExcept (T.IsDeep r) x' (T.twistedAction g⁻¹ (X v)) ∈ I
+    change specializeExcept (T.IsDeep r) x' (T.twistedAction g⁻¹ (X v)) ∈ I -- ψ unfolds
     rw [T.specialize_twistedAction_unipotent_inv_X x' y v hv, mem_vanishingIdeal_singleton_iff]
     simp
   have hF_eq : formToMvPolynomial F =
@@ -298,9 +304,9 @@ private theorem specialize_mem_vanishingIdeal_pow {L' : Type*} [Field L']
     rw [← twistedAction_formToMvPolynomial, ← AlgHom.mul_apply, ← map_mul, inv_mul_cancel,
       map_one, AlgHom.one_apply]
   let φ := formToMvPolynomial (T.letterRep n g *ᵥ F)
-  change specializeExcept (T.IsDeep r) x' (formToMvPolynomial F) ∈ I ^ τ
+  change specializeExcept (T.IsDeep r) x' (formToMvPolynomial F) ∈ I ^ τ -- I unfolds
   rw [hF_eq]
-  change ψ φ ∈ I ^ τ
+  change ψ φ ∈ I ^ τ -- Unfold ψ and the AlgHom-to-RingHom coercion after translating the form.
   rw [φ.as_sum, map_sum]
   refine Ideal.sum_mem _ fun α hα ↦ ?_
   obtain ⟨β, rfl, hβ⟩ := exists_of_mem_support_formToMvPolynomial hα
@@ -325,8 +331,8 @@ private theorem specialize_mem_vanishingIdeal_pow {L' : Type*} [Field L']
       (fun v : {v // T.IsDeep r v} ↦ hX v.val v.property) hdegree
   rw [hcomp] at hmem
   have hrename : η (monomial δ 1) = monomial (β.val.filter (T.IsDeep r)) (1 : K) := by
-    change rename Subtype.val (MvPolynomial.map (Nat.castRingHom K) (monomial δ 1)) = _
-    rw [map_monomial, map_one, rename_monomial, hδ]
+    simp only [η, RingHom.comp_apply, map_monomial, map_one, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom, rename_monomial, hδ]
   rw [RingHom.comp_apply, hrename] at hmem
   have hfactor : monomial β.val (φ.coeff β.val) =
       monomial (β.val.filter fun v ↦ ¬T.IsDeep r v) (φ.coeff β.val) *
