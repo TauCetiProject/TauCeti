@@ -14,10 +14,19 @@ import TauCeti.NumberTheory.Chebyshev.ExceptionalMainTerm
 /-!
 # Relative explicit-formula errors in Linnik's range
 
-At height `T = q² exp (√(log x))`, the truncation, endpoint, small-real-part zero and
-change-of-level errors fit inside the depleted Chebyshev main term. The factor `q²` in
-`T` compensates for dividing by a main term which can be as small as a constant times
-`x / q^(7/4)`. In fact it works down to the scale `x / q²`, giving a relative bound
+At height `T = q² exp (√(log x))`, four errors in the truncated explicit formula fit inside
+the depleted Chebyshev main term. In the bounded sum
+
+`x / T * log (q * x) ^ 2 + T * log (q * x) ^ 3 + √x * log x * log (q * (T + 2)) ^ 2 + log q * log x`
+
+the summands are, in order:
+* `x / T * log (q * x) ^ 2`, the truncation error;
+* `T * log (q * x) ^ 3`, the endpoint error;
+* `√x * log x * log (q * (T + 2)) ^ 2`, the error from zeros with small real part;
+* `log q * log x`, the change-of-level error.
+
+The factor `q²` in `T` compensates for dividing by a main term which can be as small as a
+constant times `x / q^(7/4)`. In fact it works down to the scale `x / q²`, giving a relative bound
 even with an exceptional gap of order `1/q`. The bound still saves an exponential in `√(log x)`.
 
 For the use of relative errors and the exceptional main term, see P. X. Gallagher,
@@ -31,9 +40,16 @@ namespace TauCeti
 
 open _root_.Real
 
+-- Taking logarithms compares the height `q² exp (√(log x))` with `√x`.
+private theorem sq_mul_exp_sqrt_log_le_sqrt_iff {q x : ℝ} (hq : 0 < q) (hx : 0 < x) :
+    q ^ 2 * exp (√(log x)) ≤ √x ↔ 2 * log q + √(log x) ≤ log x / 2 := by
+  rw [← log_le_log_iff (by positivity) (sqrt_pos_of_pos hx),
+    log_mul (pow_ne_zero 2 hq.ne') (exp_ne_zero _), log_pow, log_exp, log_sqrt hx.le,
+    Nat.cast_ofNat]
+
 /-- In the range `q^16 ≤ x` and `exp 16 ≤ x`, the height `q² exp (√(log x))` is between
 `2` and `√x`. -/
-theorem linnikPerronHeight_mem_Icc {q x : ℝ} (hq : 1 ≤ q) (hx : exp 16 ≤ x)
+theorem sq_mul_exp_sqrt_log_mem_Icc {q x : ℝ} (hq : 1 ≤ q) (hx : exp 16 ≤ x)
     (hqx : q ^ (16 : ℕ) ≤ x) : q ^ 2 * exp (√(log x)) ∈ Set.Icc 2 (√x) := by
   have hx₀ := (exp_pos _).trans_le hx
   have hq₀ := zero_lt_one.trans_le hq
@@ -45,18 +61,16 @@ theorem linnikPerronHeight_mem_Icc {q x : ℝ} (hq : 1 ≤ q) (hx : exp 16 ≤ x
   refine ⟨?_, ?_⟩
   · exact (show 2 ≤ exp (√(log x)) by linarith [add_one_le_exp (√(log x))]).trans
       (le_mul_of_one_le_left (exp_pos _).le (one_le_pow₀ hq))
-  · rw [← log_le_log_iff (by positivity) (sqrt_pos_of_pos hx₀),
-      log_mul (pow_ne_zero 2 hq₀.ne') (exp_ne_zero _), log_pow, log_exp, log_sqrt hx₀.le]
-    norm_num at hqL ⊢
+  · rw [sq_mul_exp_sqrt_log_le_sqrt_iff hq₀ hx₀]
+    norm_num at hqL
     nlinarith only [hvsq, hqL, mul_nonneg (show 0 ≤ √(log x) by positivity) (sub_nonneg.mpr hv)]
 
 -- Apart from the degenerate endpoint, the height comparison already forces the lower cutoff.
-private theorem exp_four_le_of_linnikPerronHeight_le_sqrt {q x : ℝ} (hq : 1 ≤ q) (hx : 1 < x)
+private theorem exp_four_le_of_sq_mul_exp_sqrt_log_le_sqrt {q x : ℝ} (hq : 1 ≤ q) (hx : 1 < x)
     (hT : q ^ 2 * exp (√(log x)) ≤ √x) : exp 4 ≤ x := by
   have hq₀ := zero_lt_one.trans_le hq
   have hx₀ := zero_lt_one.trans hx
-  have h := log_le_log (by positivity) hT
-  rw [log_mul (pow_ne_zero 2 hq₀.ne') (exp_ne_zero _), log_pow, log_exp, log_sqrt hx₀.le] at h
+  have h := (sq_mul_exp_sqrt_log_le_sqrt_iff hq₀ hx₀).mp hT
   have hL := log_pos hx
   have hv := sqrt_pos_of_pos hL
   have hsq := sq_sqrt hL.le
@@ -65,7 +79,7 @@ private theorem exp_four_le_of_linnikPerronHeight_le_sqrt {q x : ℝ} (hq : 1 �
   exact (le_log_iff_exp_le hx₀).mp (by nlinarith)
 
 -- Collect the four errors with a common logarithmic factor before choosing the height.
-private theorem linnikPerronError_le_envelope {q x T : ℝ} (hq : 1 ≤ q) (hx : exp 4 ≤ x)
+private theorem perron_errors_le_envelope {q x T : ℝ} (hq : 1 ≤ q) (hx : exp 4 ≤ x)
     (hqT : q ≤ T) (hT : T ≤ √x) :
     x / T * log (q * x) ^ 2 + T * log (q * x) ^ 3 +
         √x * log x * log (q * (T + 2)) ^ 2 + log q * log x ≤
@@ -98,9 +112,11 @@ private theorem linnikPerronError_le_envelope {q x T : ℝ} (hq : 1 ≤ q) (hx :
   rw [add_mul, mul_assoc]
   linarith only [h₁, h₂, h₃, h₄]
 
-/-- The two truncation errors, the small-real-part zero error and the level-change error at
-height `T = q² exp (√(log x))` decay uniformly on the scale `x / q²` when `T ≤ √x`. -/
-theorem linnikPerronError_le {q x : ℝ} (hq : 1 ≤ q) (hT : q ^ 2 * exp (√(log x)) ≤ √x) :
+/-- The four explicit-formula errors listed in the module docstring (truncation, endpoint, zeros
+with small real part, change of level) at height `T = q² exp (√(log x))` decay uniformly on the
+scale `x / q²` when `T ≤ √x`. -/
+theorem perron_errors_le_mul_exp_neg_sqrt_log {q x : ℝ} (hq : 1 ≤ q)
+    (hT : q ^ 2 * exp (√(log x)) ≤ √x) :
     let T := q ^ 2 * exp (√(log x))
     x / T * log (q * x) ^ 2 + T * log (q * x) ^ 3 +
         √x * log x * log (q * (T + 2)) ^ 2 + log q * log x ≤
@@ -110,9 +126,12 @@ theorem linnikPerronError_le {q x : ℝ} (hq : 1 ≤ q) (hT : q ^ 2 * exp (√(l
     (le_mul_of_one_le_right (by positivity) (one_le_exp_iff.2 (sqrt_nonneg _)))
   have hx₁ : 1 ≤ x := one_le_sqrt.mp (hq.trans (hqT.trans hT))
   rcases hx₁.eq_or_lt with rfl | hx₁'
-  · have hq₁ : q ≤ 1 := by simpa using hqT.trans hT
-    simp [T, hq.antisymm' hq₁]
-  have hx := exp_four_le_of_linnikPerronHeight_le_sqrt hq hx₁' hT
+  · -- At `q = x = 1` every error term contains a factor `log 1 = 0`.
+    obtain rfl : q = 1 := hq.antisymm' (by simpa using hqT.trans hT)
+    simp only [log_one, mul_one, one_mul, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      zero_pow, mul_zero, zero_mul, add_zero]
+    positivity
+  have hx := exp_four_le_of_sq_mul_exp_sqrt_log_le_sqrt hq hx₁' hT
   have hx₀ := zero_lt_one.trans hx₁'
   have hq₀ := zero_lt_one.trans_le hq
   have hL := (le_log_iff_exp_le hx₀).2 hx
@@ -130,7 +149,7 @@ theorem linnikPerronError_le {q x : ℝ} (hq : 1 ≤ q) (hT : q ^ 2 * exp (√(l
     exact pow_le_pow_left₀ hw (by linarith) 3
   have hdiv : x / T = x / q ^ 2 * exp (-v) := by rw [exp_neg, ← div_eq_mul_inv, div_div]
   calc
-    _ ≤ (x / T + 3 * √x) * log (q * x) ^ 3 := linnikPerronError_le_envelope hq hx hqT hT
+    _ ≤ (x / T + 3 * √x) * log (q * x) ^ 3 := perron_errors_le_envelope hq hx hqT hT
     _ ≤ (x / T + 3 * (x / T)) * (8 * v ^ 6) :=
       mul_le_mul (add_le_add_right (mul_le_mul_of_nonneg_left hsxT (by norm_num : (0 : ℝ) ≤ 3)) _)
         hpoly (pow_nonneg hw _) (by positivity)
@@ -146,10 +165,11 @@ theorem linnikPerronError_le {q x : ℝ} (hq : 1 ≤ q) (hT : q ^ 2 * exp (√(l
         _ = _ := by ring
 
 /-- Relative to the Chebyshev main term `(x - a * x^β/β) / φ(q)`, the four explicit-formula errors
+listed in the module docstring (truncation, endpoint, zeros with small real part, change of level)
 at height `q² exp (√(log x))` save `exp (-√(log x)/2)`. The constant is uniform in the level and
 in the possible exceptional zero, given a polynomial gap of size `d / q`. Take `a = 0`
 and `β = d = 1/2` to use the estimate with no exceptional term. -/
-theorem exists_linnikPerronError_le_mul_exceptionalMainTerm {d : ℝ} (hd : 0 < d) :
+theorem exists_perron_errors_le_mul_sub_mul_rpow_div {d : ℝ} (hd : 0 < d) :
     ∃ C > 0, ∀ {q : ℕ} {x β a : ℝ}, 1 ≤ q → exp 16 ≤ x → (q : ℝ) ^ (16 : ℕ) ≤ x →
       1 / 2 ≤ β → d / (q : ℝ) ≤ 1 - β → a ≤ 1 →
       let T := (q : ℝ) ^ 2 * exp (√(log x))
@@ -185,8 +205,8 @@ theorem exists_linnikPerronError_le_mul_exceptionalMainTerm {d : ℝ} (hd : 0 < 
         hq₀.le
       _ ≤ _ := div_le_div_of_nonneg_left
         ((by positivity : 0 ≤ x * (min 1 ((1 - β) * log x) / 4)).trans hmodel) hφ hφq
-  have hT := (linnikPerronHeight_mem_Icc hq₁ hx hqx).2
-  refine (linnikPerronError_le hq₁ hT).trans ?_
+  have hT := (sq_mul_exp_sqrt_log_mem_Icc hq₁ hx hqx).2
+  refine (perron_errors_le_mul_exp_neg_sqrt_log hq₁ hT).trans ?_
   calc
     _ = (4 * K / D) * exp (-√(log x) / 2) * ((x / (q : ℝ) ^ 2) * (D / 4)) := by
       field_simp
