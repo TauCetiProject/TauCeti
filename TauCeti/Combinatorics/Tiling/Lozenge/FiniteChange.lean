@@ -30,6 +30,8 @@ other two directions by applying the rotation `ρ`, which permutes the direction
 * `TauCeti.IsTiling.ncard_sdiff_inter_eq`: if two plane tilings differ on finitely many edges,
   then for each direction `k` the sets `M ∖ M'` and `M' ∖ M` contain equally many edges of
   direction `k`.
+* `TauCeti.IsTiling.eq_false_of_finite_of_forall_eq_false`: so a plane tiling at finite distance
+  from a plane tiling with no edge of some direction has no edge of that direction either.
 
 ## References
 
@@ -204,5 +206,33 @@ theorem IsTiling.ncard_sdiff_inter_eq (h : IsTiling Set.univ M) (h' : IsTiling S
     exact ncard_sdiff_inter_edgesOfDir_zero_eq h.image_rot.image_rot h'.image_rot.image_rot hS₂
   · rw [hρ M M', hρ M' M]
     exact ncard_sdiff_inter_edgesOfDir_zero_eq h.image_rot h'.image_rot hS₁
+
+open Set in
+/-- **A finite change keeps a direction absent.** If a plane tiling has no edge of direction `j`,
+neither has a plane tiling differing from it on finitely many edges: by
+`TauCeti.IsTiling.ncard_sdiff_inter_eq` both have equally many edges of direction `j` in their
+difference. -/
+theorem IsTiling.eq_false_of_finite_of_forall_eq_false {ω ω' : TriEdge → Bool}
+    (hω : IsTiling Set.univ {e | ω e = true}) (hω' : IsTiling Set.univ {e | ω' e = true})
+    (hfin : {e | ω e ≠ ω' e}.Finite) {j : Fin 3} (hj : ∀ v, ω ⟨v, j⟩ = false) (v : ℤ × ℤ) :
+    ω' ⟨v, j⟩ = false := by
+  have hS : (symmDiff {e | ω e = true} {e | ω' e = true}).Finite := by
+    refine hfin.subset fun e he => ?_
+    rcases he with ⟨h, h'⟩ | ⟨h, h'⟩ <;> simp_all
+  have hcount := hω.ncard_sdiff_inter_eq hω' hS j
+  have hempty : {e | ω e = true} \ {e | ω' e = true} ∩ edgesOfDir j = ∅ := by
+    refine eq_empty_of_forall_notMem fun ⟨u, k⟩ he => ?_
+    obtain ⟨⟨h, -⟩, hk⟩ := he
+    rw [mem_edgesOfDir] at hk
+    subst hk
+    simp [hj u] at h
+  rw [hempty, ncard_empty, eq_comm,
+    ncard_eq_zero (hS.subset fun e he => mem_symmDiff.2 (Or.inr (mem_of_mem_inter_left he)))]
+    at hcount
+  by_contra h
+  have hv : (⟨v, j⟩ : TriEdge) ∈ {e | ω' e = true} \ {e | ω e = true} ∩ edgesOfDir j :=
+    ⟨⟨by simpa using h, by simp [hj v]⟩, by simp⟩
+  rw [hcount] at hv
+  exact hv
 
 end TauCeti
