@@ -9,9 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Integral.IntegrableOn
-import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorFieldComp
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 

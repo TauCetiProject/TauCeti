@@ -16,11 +16,12 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 /-!
 # Compositions of operator fields in `Lᵖ`
 
-For fields of continuous linear maps `A : X → F →L[ℝ] G` and `B : X → E →L[ℝ] F`, the pointwise
-composition satisfies the Hölder bound `‖A ∘ B‖_p ≤ ‖A‖_∞ ‖B‖_p`
-(`TauCeti.eLpNorm_clm_comp_le_eLpNorm_top_mul_eLpNorm`). Consequently, if `A_j → A` in `L^∞` with
-`A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B ∈ Lᵖ`, then `A_j ∘ B_j → A ∘ B` in `Lᵖ`
-(`TauCeti.tendsto_eLpNorm_comp_sub_comp`), by `A_j B_j - A B = A_j (B_j - B) + (A_j - A) B`.
+Over a nontrivially normed field `𝕜`, for fields of continuous linear maps `A : X → F →L[𝕜] G` and
+`B : X → E →L[𝕜] F`, the pointwise composition satisfies the Hölder bound
+`‖A ∘ B‖_p ≤ ‖A‖_∞ ‖B‖_p` (`TauCeti.eLpNorm_clm_comp_le_eLpNorm_top_mul_eLpNorm`). Consequently,
+if `A_j → A` in `L^∞` with `A ∈ L^∞` and `B_j → B` in `Lᵖ` with `B ∈ Lᵖ`, then
+`A_j ∘ B_j → A ∘ B` in `Lᵖ` (`TauCeti.tendsto_eLpNorm_comp_sub_comp`), by
+`A_j B_j - A B = A_j (B_j - B) + (A_j - A) B`.
 This holds for every exponent `p`, including `p = ∞`.
 -/
 
@@ -31,23 +32,23 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {X ι E F G : Type*} [MeasurableSpace X] {ν : Measure X} {l : Filter ι} {p : ℝ≥0∞}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedAddCommGroup G] [NormedSpace ℝ G]
+variable {𝕜 X ι E F G : Type*} [NontriviallyNormedField 𝕜] [MeasurableSpace X] {ν : Measure X}
+  {l : Filter ι} {p : ℝ≥0∞} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
 
 /-- **Hölder bound for compositions of operator fields.** `‖A ∘ B‖_p ≤ ‖A‖_∞ ‖B‖_p`. -/
-theorem eLpNorm_clm_comp_le_eLpNorm_top_mul_eLpNorm {A : X → F →L[ℝ] G} {B : X → E →L[ℝ] F}
+theorem eLpNorm_clm_comp_le_eLpNorm_top_mul_eLpNorm {A : X → F →L[𝕜] G} {B : X → E →L[𝕜] F}
     (hA : AEStronglyMeasurable A ν) :
     eLpNorm (fun x ↦ (A x).comp (B x)) p ν ≤ eLpNorm A ∞ ν * eLpNorm B p ν := by
   simpa only [ENNReal.coe_one, one_mul] using
-    eLpNorm_le_eLpNorm_top_mul_eLpNorm p (fun (a : F →L[ℝ] G) (b : E →L[ℝ] F) ↦ a.comp b) 1
-      (ContinuousLinearMap.compL ℝ E F G).continuous₂ hA
+    eLpNorm_le_eLpNorm_top_mul_eLpNorm p (fun (a : F →L[𝕜] G) (b : E →L[𝕜] F) ↦ a.comp b) 1
+      (ContinuousLinearMap.compL 𝕜 E F G).continuous₂ hA
       (Eventually.of_forall fun x ↦ by simpa using (A x).opNNNorm_comp_le (B x))
 
 /-- **Products of operator fields converge in `Lᵖ`.** If `A_j → A` in `L^∞` with `A ∈ L^∞`, and
 `B_j → B` in `Lᵖ` with `B ∈ Lᵖ`, then `A_j ∘ B_j → A ∘ B` in `Lᵖ`. -/
-theorem tendsto_eLpNorm_comp_sub_comp {A : ι → X → F →L[ℝ] G} {A₀ : X → F →L[ℝ] G}
-    {B : ι → X → E →L[ℝ] F} {B₀ : X → E →L[ℝ] F}
+theorem tendsto_eLpNorm_comp_sub_comp {A : ι → X → F →L[𝕜] G} {A₀ : X → F →L[𝕜] G}
+    {B : ι → X → E →L[𝕜] F} {B₀ : X → E →L[𝕜] F}
     (hA : ∀ᶠ j in l, AEStronglyMeasurable (A j) ν) (hA₀ : AEStronglyMeasurable A₀ ν)
     (hAA : Tendsto (fun j ↦ eLpNorm (A j - A₀) ∞ ν) l (𝓝 0)) (hA₀t : eLpNorm A₀ ∞ ν ≠ ∞)
     (hBB : Tendsto (fun j ↦ eLpNorm (B j - B₀) p ν) l (𝓝 0)) (hB₀t : eLpNorm B₀ p ν ≠ ∞) :
