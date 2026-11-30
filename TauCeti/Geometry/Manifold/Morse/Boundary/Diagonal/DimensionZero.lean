@@ -49,7 +49,10 @@ consequences make the componentwise structure explicit:
   signs, is a unit on each side when the root and the other leaf carry the same orientation data
   (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
   `signedMorseCupProduct_signedMorseAugmentation_left_of_subsingleton` and its right
-  counterpart): for two isolated points with the orientations of the empty bases it is `(1, 1)`.
+  counterpart, the specializations of
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_left`
+  and its right counterpart): for two isolated points with the orientations of the empty bases it
+  is `(1, 1)`.
 
 ## Main declarations
 
@@ -268,32 +271,18 @@ orientations, when the root and the second leaf carry the same pseudo-gradient a
 data. -/
 theorem signedMorseCupProduct_signedMorseAugmentation_left_of_subsingleton
     (b : (criticalPoints 𝓘(ℝ, E) f₀ →₀ R) →ₗ[R] R) :
-    hX₀.signedMorseCupProduct hX₁ hX₀ 𝔬₀ 𝔬₁ 𝔬₀ hf₁ hf₀ R (𝔬₁.signedMorseAugmentation R) b = b := by
-  refine Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_
-  have hp₁ : (p : M) ∈ criticalPoints 𝓘(ℝ, E) f₁ := by simp
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply]
-  rw [signedMorseCupProduct_apply_single_of_subsingleton hf₁ hf₀ _ _ (p := p) (q := ⟨p, hp₁⟩)
-    (r := p) rfl rfl, MorseOrientation.signedMorseAugmentation_single]
-  push_cast
-  linear_combination ((𝔬₁.augmentationSign ⟨p, hp₁⟩ : R) * 𝔬₁.augmentationSign ⟨p, hp₁⟩ *
-      b (Finsupp.single p 1)) * 𝔬₀.augmentationSign_mul_self (R := R) (q := p) (by simp) +
-    b (Finsupp.single p 1) * 𝔬₁.augmentationSign_mul_self (R := R) (q := ⟨p, hp₁⟩) (by simp)
+    hX₀.signedMorseCupProduct hX₁ hX₀ 𝔬₀ 𝔬₁ 𝔬₀ hf₁ hf₀ R (𝔬₁.signedMorseAugmentation R) b = b :=
+  (isMorseSmale_of_subsingleton hX₀).signedMorseCupProduct_signedMorseAugmentation_left hf₀ hf₁
+    (fun _ _ _ _ hc ↦ (hc manifoldMorseIndex_eq_zero_of_subsingleton).elim) b
 
 /-- **The augmentation is a right unit for the cup product in dimension zero**, whatever the
 orientations, when the root and the first leaf carry the same pseudo-gradient and orientation
 data. -/
 theorem signedMorseCupProduct_signedMorseAugmentation_right_of_subsingleton
     (a : (criticalPoints 𝓘(ℝ, E) f₀ →₀ R) →ₗ[R] R) :
-    hX₀.signedMorseCupProduct hX₀ hX₁ 𝔬₀ 𝔬₀ 𝔬₁ hf₀ hf₁ R a (𝔬₁.signedMorseAugmentation R) = a := by
-  refine Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_
-  have hp₁ : (p : M) ∈ criticalPoints 𝓘(ℝ, E) f₁ := by simp
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply]
-  rw [signedMorseCupProduct_apply_single_of_subsingleton hf₀ hf₁ _ _ (p := p) (q := p)
-    (r := ⟨p, hp₁⟩) rfl rfl, MorseOrientation.signedMorseAugmentation_single]
-  push_cast
-  linear_combination ((𝔬₁.augmentationSign ⟨p, hp₁⟩ : R) * 𝔬₁.augmentationSign ⟨p, hp₁⟩ *
-      a (Finsupp.single p 1)) * 𝔬₀.augmentationSign_mul_self (R := R) (q := p) (by simp) +
-    a (Finsupp.single p 1) * 𝔬₁.augmentationSign_mul_self (R := R) (q := ⟨p, hp₁⟩) (by simp)
+    hX₀.signedMorseCupProduct hX₀ hX₁ 𝔬₀ 𝔬₀ 𝔬₁ hf₀ hf₁ R a (𝔬₁.signedMorseAugmentation R) = a :=
+  (isMorseSmale_of_subsingleton hX₀).signedMorseCupProduct_signedMorseAugmentation_right hf₀ hf₁
+    (fun _ _ _ _ hc ↦ (hc manifoldMorseIndex_eq_zero_of_subsingleton).elim) a
 
 end Unit
 
