@@ -191,12 +191,7 @@ private theorem hasDerivAt_cfc_add_smul_of_eq_zero {A H : Matrix n n 𝕜} (hA :
   have hO (k : n) : (fun t : ℝ ↦ (hM t).eigenvalues k - hA.eigenvalues k) =O[𝓝 0] fun t ↦ t := by
     have h := isBigO_eigenvalues₀_sub (M := fun t : ℝ ↦ A + t • H) (x₀ := 0) hM
       fun a b ↦ by simp
-    have h0 : (hM 0).eigenvalues₀ = hA.eigenvalues₀ := by
-      have key : ∀ (B : Matrix n n 𝕜) (hB : B.IsHermitian), B = A →
-          hB.eigenvalues₀ = hA.eigenvalues₀ := by
-        rintro _ _ rfl
-        rfl
-      exact key _ _ (by simp)
+    have h0 := IsHermitian.eigenvalues₀_congr (by simp) (hM 0) hA
     simpa [IsHermitian.eigenvalues, h0] using isBigO_pi.1 h _
   -- Hence `g` is `o(t)` at each eigenvalue of `A + t • H`.
   have ho (k : n) : (fun t : ℝ ↦ g ((hM t).eigenvalues k)) =o[𝓝 0] fun t ↦ t := by
