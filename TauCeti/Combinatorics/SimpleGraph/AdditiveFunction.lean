@@ -29,7 +29,10 @@ turns the quadratic form into a sum of squares over the oriented edges,
 `2 * (δy)ᵀ (2I - A) (δy) = ∑_i ∑_{j ∼ i} δ i * δ j * (y i - y j)²`
 
 (`SimpleGraph.two_mul_dotProduct_graphCartanMatrix_mulVec`). Nonnegativity is immediate; the form
-vanishes exactly when `y` is constant along edges, hence — on a connected graph — constant. Note
+vanishes exactly when `y` is constant along edges, hence — on a connected graph — constant. To
+avoid dividing by `δ`, the positivity and vanishing results apply this identity to `P • x`, where
+`P = ∏ k, δ k`, so they hold over any linearly ordered commutative ring; only the description of
+the null space as the span of `δ` needs a field. Note
 that `2I - A` is *not* the Laplacian `D - A` unless `G` is `2`-regular, so Mathlib's Laplacian
 results do not apply directly: the additive function replaces `2`-regularity, and `δ i * δ j` is
 the edge weight it induces.
@@ -203,52 +206,60 @@ theorem two_mul_dotProduct_graphCartanMatrix_mulVec [CommRing R] {δ : V → R}
 
 section Ordered
 
-variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] {δ : V → R}
+variable [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {δ : V → R}
+
+/-- **The sum-of-squares identity with denominators cleared.** With `P = ∏ k, δ k`, the vector
+`y i = x i * ∏_{k ≠ i} δ k` satisfies `δ * y = P • x`, so that
+`SimpleGraph.two_mul_dotProduct_graphCartanMatrix_mulVec` expresses `2 * P ^ 2` times the
+quadratic form at `x` as a sum of squares; `y` is constant along an edge exactly when `x` is
+proportional to `δ` there. This replaces the substitution `y = x / δ` without division. -/
+private theorem exists_mul_dotProduct_graphCartanMatrix_mulVec_eq_sum (hpos : ∀ i, 0 < δ i)
+    (hδ : ∀ i, ∑ j ∈ G.neighborFinset i, δ j = 2 * δ i) (x : V → R) :
+    ∃ c : R, 0 < c ∧ ∃ y : V → R, (∀ i j, y i = y j ↔ x i * δ j = x j * δ i) ∧
+      c * (x ⬝ᵥ (graphCartanMatrix G R *ᵥ x)) =
+        ∑ i, ∑ j ∈ G.neighborFinset i, δ i * δ j * (y i - y j) ^ 2 := by
+  have hP : 0 < ∏ k, δ k := prod_pos fun k _ ↦ hpos k
+  have hPi (i : V) : δ i * ∏ k ∈ univ.erase i, δ k = ∏ k, δ k := mul_prod_erase _ _ (mem_univ i)
+  refine ⟨2 * (∏ k, δ k) ^ 2, by positivity, fun i ↦ x i * ∏ k ∈ univ.erase i, δ k,
+    fun i j ↦ ?_, ?_⟩
+  · have hi : δ i * δ j * (x i * ∏ k ∈ univ.erase i, δ k) = (∏ k, δ k) * (x i * δ j) := by
+      rw [← hPi i]; ring
+    have hj : δ i * δ j * (x j * ∏ k ∈ univ.erase j, δ k) = (∏ k, δ k) * (x j * δ i) := by
+      rw [← hPi j]; ring
+    rw [← mul_left_cancel_iff_of_pos (mul_pos (hpos i) (hpos j)), hi, hj,
+      mul_left_cancel_iff_of_pos hP]
+  · have h := two_mul_dotProduct_graphCartanMatrix_mulVec G hδ
+      fun i ↦ x i * ∏ k ∈ univ.erase i, δ k
+    have hy : δ * (fun i ↦ x i * ∏ k ∈ univ.erase i, δ k) = (∏ k, δ k) • x := funext fun i ↦ by
+      rw [Pi.mul_apply, Pi.smul_apply, smul_eq_mul, ← hPi i]
+      ring
+    rw [hy, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul] at h
+    rw [← h]
+    ring
 
 /-- **The quadratic form of `2I - A` is nonnegative** on a graph with a positive additive
 function. -/
 theorem dotProduct_graphCartanMatrix_mulVec_nonneg (hpos : ∀ i, 0 < δ i)
     (hδ : ∀ i, ∑ j ∈ G.neighborFinset i, δ j = 2 * δ i) (x : V → R) :
     0 ≤ x ⬝ᵥ (graphCartanMatrix G R *ᵥ x) := by
-  have hx := two_mul_dotProduct_graphCartanMatrix_mulVec G hδ fun i ↦ x i / δ i
-  have hscale : δ * (fun i ↦ x i / δ i) = x :=
-    funext fun i ↦ mul_div_cancel₀ (x i) (hpos i).ne'
-  rw [hscale] at hx
-  have hnonneg : 0 ≤ ∑ i, ∑ j ∈ G.neighborFinset i, δ i * δ j * (x i / δ i - x j / δ j) ^ 2 :=
-    Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦
-      mul_nonneg (mul_nonneg (hpos i).le (hpos j).le) (sq_nonneg _)
-  linarith
+  obtain ⟨c, hc, y, -, h⟩ := G.exists_mul_dotProduct_graphCartanMatrix_mulVec_eq_sum hpos hδ x
+  refine nonneg_of_mul_nonneg_right (h ▸ sum_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ ?_) hc
+  exact mul_nonneg (mul_pos (hpos i) (hpos j)).le (sq_nonneg _)
 
 /-- **The quadratic form of `2I - A` vanishes exactly on the vectors proportional to `δ` along
 every edge.** The stated condition is `x i / δ i = x j / δ j` cleared of denominators. -/
 theorem dotProduct_graphCartanMatrix_mulVec_eq_zero_iff_forall_adj (hpos : ∀ i, 0 < δ i)
     (hδ : ∀ i, ∑ j ∈ G.neighborFinset i, δ j = 2 * δ i) (x : V → R) :
     x ⬝ᵥ (graphCartanMatrix G R *ᵥ x) = 0 ↔ ∀ i j, G.Adj i j → x i * δ j = x j * δ i := by
-  have hx := two_mul_dotProduct_graphCartanMatrix_mulVec G hδ fun i ↦ x i / δ i
-  have hscale : δ * (fun i ↦ x i / δ i) = x :=
-    funext fun i ↦ mul_div_cancel₀ (x i) (hpos i).ne'
-  rw [hscale] at hx
-  have hiff : x ⬝ᵥ (graphCartanMatrix G R *ᵥ x) = 0 ↔
-      ∑ i, ∑ j ∈ G.neighborFinset i, δ i * δ j * (x i / δ i - x j / δ j) ^ 2 = 0 := by
-    rw [← hx, mul_eq_zero]
-    simp
-  rw [hiff, Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦
-    mul_nonneg (mul_nonneg (hpos i).le (hpos j).le) (sq_nonneg _)]
-  constructor
-  · intro h i j hij
-    have hj := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦
-        mul_nonneg (mul_nonneg (hpos i).le (hpos j).le)
-          (sq_nonneg (x i / δ i - x j / δ j))).1 (h i (Finset.mem_univ i)) j
-      ((SimpleGraph.mem_neighborFinset ..).2 hij)
-    have hdiv : x i / δ i = x j / δ j :=
-      sub_eq_zero.1 (sq_eq_zero_iff.1
-        ((mul_eq_zero.1 hj).resolve_left (mul_pos (hpos i) (hpos j)).ne'))
-    rwa [div_eq_div_iff (hpos i).ne' (hpos j).ne'] at hdiv
-  · intro h i _
-    refine Finset.sum_eq_zero fun j hj ↦ ?_
-    have hij := (SimpleGraph.mem_neighborFinset ..).1 hj
-    have heq := (div_eq_div_iff (hpos i).ne' (hpos j).ne').2 (h i j hij)
-    simp [heq]
+  obtain ⟨c, hc, y, hy, h⟩ := G.exists_mul_dotProduct_graphCartanMatrix_mulVec_eq_sum hpos hδ x
+  have hterm (i j : V) : 0 ≤ δ i * δ j * (y i - y j) ^ 2 :=
+    mul_nonneg (mul_pos (hpos i) (hpos j)).le (sq_nonneg _)
+  have hterm0 (i j : V) : δ i * δ j * (y i - y j) ^ 2 = 0 ↔ x i * δ j = x j * δ i := by
+    rw [mul_eq_zero_iff_left (mul_pos (hpos i) (hpos j)).ne', sq_eq_zero_iff, sub_eq_zero, hy]
+  rw [← mul_eq_zero_iff_left hc.ne', h,
+    sum_eq_zero_iff_of_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ hterm i j]
+  simp only [sum_eq_zero_iff_of_nonneg fun j _ ↦ hterm _ j, mem_univ, true_implies,
+    mem_neighborFinset, hterm0]
 
 /-- **`2I - A` is positive semidefinite** on a graph with a positive additive function. -/
 theorem posSemidef_graphCartanMatrix [StarRing R] [TrivialStar R] (hpos : ∀ i, 0 < δ i)
@@ -283,6 +294,12 @@ theorem graphCartanMatrix_mulVec_eq_zero_iff_forall_adj (hpos : ∀ i, 0 < δ i)
         _ = δ i * (2 * x i) := by ring
     rw [mul_left_cancel₀ (hpos i).ne' hsum, sub_self]
 
+end Ordered
+
+section OrderedField
+
+variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] {δ : V → R}
+
 /-- **On a preconnected graph the null space of `2I - A` is the line spanned by the additive
 function.** This also covers the empty graph, where both subspaces are zero. Since `2I - A` is
 positive semidefinite, this is the radical of its bilinear form. -/
@@ -311,7 +328,7 @@ theorem ker_mulVecLin_graphCartanMatrix (hG : G.Preconnected) (hpos : ∀ i, 0 <
       Matrix.mulVecLin_apply]
     exact graphCartanMatrix_mulVec_eq_zero G hδ
 
-end Ordered
+end OrderedField
 
 /-! ### Superadditive weights -/
 
