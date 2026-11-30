@@ -214,10 +214,8 @@ theorem strictAnti_flow_of_mfderiv_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) �
 positive time. -/
 theorem apply_flow_lt_of_isRegularValue {c : ℝ} (hc : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f c) (y : M)
     (hy : f y = c) (t : ℝ) (ht : 0 < t) : f (hX.flow t y) < c := by
-  have hreg : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0 := fun h ↦
-    isRegularPoint_iff_notMem_criticalPoints.1 (hc.isRegularPoint hy)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.2 h)
-  simpa [Flow.map_zero_apply, hy] using hX.strictAnti_flow_of_mfderiv_ne_zero hreg ht
+  simpa [Flow.map_zero_apply, hy] using
+    hX.strictAnti_flow_of_mfderiv_ne_zero (hc.mfderiv_ne_zero hy) ht
 
 /-- **Integral curves are orbits.** Every integral curve of an adapted pseudo-gradient on a compact
 boundaryless manifold is the orbit of its value at time `0`. -/

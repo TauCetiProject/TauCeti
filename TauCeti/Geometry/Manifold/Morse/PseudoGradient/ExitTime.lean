@@ -126,11 +126,9 @@ theorem exitTime_preimage_Icc_eq_top_iff (ha : IsRegularValue 𝓘(ℝ, E) 𝓘(
   obtain ⟨p, hp, hlim⟩ := hX.exists_tendsto_atTop x
   have hle : a ≤ f p :=
     ge_of_tendsto ((hf.tendsto p).comp hlim) ((eventually_ge_atTop 0).mono h)
-  -- a critical point is a rest point, so it does not lie on the regular level `f⁻¹(a)`
-  refine ⟨p, hp, lt_of_le_of_ne hle fun hpa ↦ ?_, Flow.mem_stableSet.2 hlim⟩
-  have := hX.apply_flow_lt_of_isRegularValue ha p hpa.symm 1 one_pos
-  rw [hX.flow_apply_of_mfderiv_eq_zero hp] at this
-  exact this.ne' hpa
+  -- a critical point does not lie on the regular level `f⁻¹(a)`
+  exact ⟨p, hp, lt_of_le_of_ne hle fun hpa ↦ ha.mfderiv_ne_zero hpa.symm hp,
+    Flow.mem_stableSet.2 hlim⟩
 
 /-- **Continuity of the exit time.** If `a` and `b` are regular values of `f`, the exit time from
 the band `f⁻¹[a, b]` under the flow of `X` is continuous on the band as a map to `[0, ∞]`. -/

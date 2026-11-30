@@ -68,12 +68,18 @@ namespace Flow
 
 variable {α : Type*} [TopologicalSpace α] {ϕ : Flow ℝ α} {g : α → ℝ} {a b : ℝ} {x : α}
 
+/-- If `g` is antitone along the orbit of `x`, it is at most `g x` along the orbit at every time
+`s ≥ 0`. -/
+theorem apply_le_of_nonneg (hanti : Antitone fun t ↦ g (ϕ t x)) {s : ℝ} (hs : 0 ≤ s) :
+    g (ϕ s x) ≤ g x :=
+  (hanti hs).trans_eq (by simp only [map_zero_apply])
+
 /-- An orbit starting in the band `g⁻¹[a, b]`, along which `g` is antitone, lies in the band
 during `[0, t]` as long as it is at least `a` at time `t`. -/
 theorem apply_mem_preimage_Icc (hanti : Antitone fun t ↦ g (ϕ t x))
     (hx : x ∈ g ⁻¹' Icc a b) {s t : ℝ} (hs : s ∈ Icc 0 t) (ht : a ≤ g (ϕ t x)) :
     ϕ s x ∈ g ⁻¹' Icc a b :=
-  ⟨ht.trans (hanti hs.2), ((hanti hs.1).trans_eq (by simp only [map_zero_apply])).trans hx.2⟩
+  ⟨ht.trans (hanti hs.2), (apply_le_of_nonneg hanti hs.1).trans hx.2⟩
 
 /-- An orbit strictly above `a` at time `0` is strictly above `a` at some positive time. -/
 theorem exists_pos_lt_apply (hg : Continuous g) (h : a < g x) : ∃ δ > 0, a < g (ϕ δ x) := by
@@ -177,7 +183,7 @@ theorem apply_mem_preimage_Ioo_of_lt_exitTime (hx : x ∈ g ⁻¹' Icc a b) {s :
   refine ⟨lt_of_le_of_ne (apply_mem_of_lt_exitTime hs.le hlt).1
     (apply_ne_of_ofReal_lt_exitTime ha hs.le hlt).symm, ?_⟩
   rcases hx.2.lt_or_eq with hxb | hxb
-  · exact ((hanti x hs.le).trans_eq (by simp only [map_zero_apply])).trans_lt hxb
+  · exact (apply_le_of_nonneg (hanti x) hs.le).trans_lt hxb
   · exact hb x hxb s hs
 
 include hg
