@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Complex.Basic
@@ -135,9 +136,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   under polynomial–exponential decay on `v`.
 * `Complex.norm_ofReal_cpow_sub_ofReal_cpow_le` -- for `b ≥ 1` and exponents with `re ≤ M`,
   `‖b ^ z - b ^ w‖ ≤ log b · b ^ M · ‖z - w‖`.
-* `Complex.norm_cpow_sub_div_le_mul_min`, `Complex.norm_cpow_sub_div_le_mul_min_one_inv` -- for
-  positive real endpoints, `‖(x ^ z - a ^ z) / z‖` is at most the larger endpoint norm times
-  `min |log (x / a)| (2 / ‖z‖)`, or times `max 2 |log (x / a)| * min 1 ‖z‖⁻¹`.
+* `Complex.norm_sub_cpow_div_le_sub_rpow_div` -- for `1 ≤ a ≤ b`, a nonzero real `σ` and
+  `re z ≤ σ`, `‖(b ^ z - a ^ z) / z‖ ≤ (b ^ σ - a ^ σ) / σ`, with no loss as `z → 0`.
 * `Complex.hasDerivAt_add_cpow_mul_exp_mul` -- the derivative of `w ↦ (w + c) ^ b e^{k w}` where
   `z + c` is in the slit plane.
 * `Complex.norm_one_sub_mul_ofReal_cpow_le` -- for `‖z‖ ≤ 1`, `0 ≤ t < 1`, and any `s : ℂ`,
@@ -1008,66 +1008,33 @@ theorem norm_ofReal_cpow_sub_ofReal_cpow_le {b : ℝ} (hb : 1 ≤ b) {z w : ℂ}
     Real.norm_of_nonneg (Real.log_nonneg hb), mul_comm]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hb hx) (Real.log_nonneg hb)
 
-/-- For positive real endpoints `a` and `x`, the normalized power difference
-`(x ^ z - a ^ z) / z` is bounded by the larger endpoint norm `max (x ^ re z) (a ^ re z)` times
-the smaller of the logarithmic distance `|log (x / a)|` and `2 / ‖z‖`. The first bound comes from
-`norm_ofReal_cpow_sub_ofReal_cpow_le` at base `x / a`, the second from the two endpoints. -/
-theorem norm_cpow_sub_div_le_mul_min (z : ℂ) {a x : ℝ} (ha : 0 < a) (hx : 0 < x) :
-    ‖((x : ℂ) ^ z - (a : ℂ) ^ z) / z‖ ≤
-      max (x ^ z.re) (a ^ z.re) * min |Real.log (x / a)| (2 * ‖z‖⁻¹) := by
-  wlog hax : a ≤ x generalizing a x
-  · have hnorm : ‖((x : ℂ) ^ z - (a : ℂ) ^ z) / z‖ = ‖((a : ℂ) ^ z - (x : ℂ) ^ z) / z‖ := by
-      rw [← neg_sub, neg_div, norm_neg]
-    have hlog : |Real.log (x / a)| = |Real.log (a / x)| := by
-      rw [Real.log_div hx.ne' ha.ne', Real.log_div ha.ne' hx.ne', abs_sub_comm]
-    rw [hnorm, hlog, max_comm]
-    exact this hx ha (le_of_not_ge hax)
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp
-  have hM : 0 ≤ max (x ^ z.re) (a ^ z.re) := (Real.rpow_nonneg hx.le _).trans (le_max_left ..)
-  have hz₀ := norm_pos_iff.mpr hz
-  rw [mul_min_of_nonneg _ _ hM]
-  refine le_min ?_ ?_ <;> rw [norm_div, div_le_iff₀ hz₀]
-  · -- Factor out `a ^ z`; the remaining difference has base `x / a ≥ 1`.
-    have hxa : 1 ≤ x / a := (one_le_div ha).mpr hax
-    have hfactor : (x : ℂ) ^ z - (a : ℂ) ^ z =
-        (a : ℂ) ^ z * (((x / a : ℝ) : ℂ) ^ z - ((x / a : ℝ) : ℂ) ^ (0 : ℂ)) := by
-      rw [cpow_zero, mul_sub, mul_one, ← ofReal_mul_cpow ha.le, ← ofReal_mul,
-        mul_div_cancel₀ x ha.ne']
-    have hscale : a ^ z.re * (x / a) ^ max z.re 0 = max (x ^ z.re) (a ^ z.re) := by
-      rcases le_total 0 z.re with h₀ | h₀
-      · rw [max_eq_left h₀, Real.div_rpow hx.le ha.le, mul_div_cancel₀ _ (by positivity),
-          max_eq_left (Real.rpow_le_rpow ha.le hax h₀)]
-      · rw [max_eq_right h₀, Real.rpow_zero, mul_one,
-          max_eq_right (Real.rpow_le_rpow_of_nonpos ha hax h₀)]
-    have h := norm_ofReal_cpow_sub_ofReal_cpow_le hxa (le_max_left z.re 0)
-      (by simp : (0 : ℂ).re ≤ max z.re 0)
-    rw [sub_zero] at h
-    rw [hfactor, norm_mul, norm_cpow_eq_rpow_re_of_pos ha, abs_of_nonneg (Real.log_nonneg hxa),
-      ← hscale]
-    calc
-      _ ≤ a ^ z.re * (Real.log (x / a) * (x / a) ^ max z.re 0 * ‖z‖) := by gcongr
-      _ = _ := by ring
-  · calc
-      _ ≤ ‖(x : ℂ) ^ z‖ + ‖(a : ℂ) ^ z‖ := norm_sub_le ..
-      _ ≤ max (x ^ z.re) (a ^ z.re) + max (x ^ z.re) (a ^ z.re) := by
-        rw [norm_cpow_eq_rpow_re_of_pos hx, norm_cpow_eq_rpow_re_of_pos ha]
-        exact add_le_add (le_max_left ..) (le_max_right ..)
-      _ = _ := by rw [mul_assoc, mul_assoc, inv_mul_cancel₀ hz₀.ne']; ring
-
-/-- A capped form of `norm_cpow_sub_div_le_mul_min`: the normalized power difference is at most
-the larger endpoint norm times `max 2 |log (x / a)|` times the capped reciprocal `min 1 ‖z‖⁻¹`. -/
-theorem norm_cpow_sub_div_le_mul_min_one_inv (z : ℂ) {a x : ℝ} (ha : 0 < a) (hx : 0 < x) :
-    ‖((x : ℂ) ^ z - (a : ℂ) ^ z) / z‖ ≤
-      max (x ^ z.re) (a ^ z.re) * max 2 |Real.log (x / a)| * min 1 ‖z‖⁻¹ := by
-  have hM : 0 ≤ max (x ^ z.re) (a ^ z.re) := (Real.rpow_nonneg hx.le _).trans (le_max_left ..)
-  have hcap : min |Real.log (x / a)| (2 * ‖z‖⁻¹) ≤ max 2 |Real.log (x / a)| * min 1 ‖z‖⁻¹ := by
-    rw [mul_min_of_nonneg _ _ ((abs_nonneg _).trans (le_max_right ..)), mul_one]
-    exact le_min ((min_le_left ..).trans (le_max_right ..))
-      ((min_le_right ..).trans (mul_le_mul_of_nonneg_right (le_max_left ..) (by positivity)))
-  refine (norm_cpow_sub_div_le_mul_min z ha hx).trans ?_
-  rw [mul_assoc]
-  exact mul_le_mul_of_nonneg_left hcap hM
+/-- For `1 ≤ a ≤ b`, a nonzero real `σ` and `re z ≤ σ`,
+`‖(b ^ z - a ^ z) / z‖ ≤ (b ^ σ - a ^ σ) / σ`. Both sides are integrals of the power
+derivative over `[a, b]`, so the bound does not degrade as `z → 0`, unlike bounding the two
+endpoint powers separately. At `z = 0` the quotient is totalized to zero. -/
+theorem norm_sub_cpow_div_le_sub_rpow_div {a b σ : ℝ} {z : ℂ}
+    (ha : 1 ≤ a) (hab : a ≤ b) (hσ : σ ≠ 0) (hz : z.re ≤ σ) :
+    ‖((b : ℂ) ^ z - (a : ℂ) ^ z) / z‖ ≤ (b ^ σ - a ^ σ) / σ := by
+  have ha₀ : 0 < a := zero_lt_one.trans_le ha
+  have hI : (0 : ℝ) ∉ Set.uIcc a b := by
+    rw [Set.uIcc_of_le hab]
+    exact fun h ↦ ha₀.not_ge h.1
+  have hσ' : σ - 1 ≠ -1 := fun h ↦ hσ (by linarith)
+  have hreal : ∫ t in a..b, t ^ (σ - 1) = (b ^ σ - a ^ σ) / σ := by
+    simpa only [sub_add_cancel] using integral_rpow (.inr ⟨hσ', hI⟩)
+  rw [← hreal]
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · rw [div_zero, norm_zero]
+    exact intervalIntegral.integral_nonneg hab fun t ht ↦ Real.rpow_nonneg (ha₀.le.trans ht.1) _
+  have hcomp : ‖∫ t in a..b, (t : ℂ) ^ (z - 1)‖ ≤ ∫ t in a..b, t ^ (σ - 1) := by
+    refine intervalIntegral.norm_integral_le_of_norm_le hab (Filter.Eventually.of_forall ?_)
+      (intervalIntegral.intervalIntegrable_rpow (.inr hI))
+    intro t ht
+    have ht₁ := ha.trans ht.1.le
+    rw [norm_cpow_eq_rpow_re_of_pos (zero_lt_one.trans_le ht₁), sub_re, one_re]
+    exact Real.rpow_le_rpow_of_exponent_le ht₁ (sub_le_sub_right hz _)
+  have hz' : z - 1 ≠ -1 := fun h ↦ hz₀ (by linear_combination h)
+  simpa only [integral_cpow (.inr ⟨hz', hI⟩), sub_add_cancel] using hcomp
 
 /-- On the closed unit disk `‖z‖ ≤ 1` and for `0 ≤ t < 1`, the principal power `(1 - z * t) ^ s`
 has norm at most `exp (π * |s.im|) * (2 ^ s.re + (1 - t) ^ s.re)` for any complex exponent `s`. -/
