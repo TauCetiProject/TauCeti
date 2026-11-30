@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
-public import TauCeti.LinearAlgebra.BilinearForm.Prod
 
 /-!
 # The Minkowski form
@@ -17,10 +16,13 @@ For a real inner product space `E`, the Minkowski form on `ℝ × E` is
 the time axis and the inner product on the spatial factor. Its quadratic form is `-t² + ‖x‖²`.
 It is the scalar product of Minkowski space `ℝ^{1+n}` in the signature convention `(−, +, …, +)`,
 and the model of every Lorentzian form: it is Lorentzian exactly when `E` is finite-dimensional.
+The same form, as a continuous bilinear map, is the Lorentz form `TauCeti.lorentzForm`; the
+Minkowski form is its underlying bilinear form.
 
 ## Main definitions
 
-* `TauCeti.minkowskiForm`: the Minkowski form on `ℝ × E`.
+* `TauCeti.lorentzForm`: the Lorentz form on `ℝ × E`, as a continuous bilinear map.
+* `TauCeti.minkowskiForm`: the Minkowski form on `ℝ × E`, the bilinear form of `lorentzForm`.
 
 ## Main results
 
@@ -41,19 +43,35 @@ open scoped InnerProductSpace
 
 namespace TauCeti
 
-variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The Minkowski form on `ℝ × E`: `((t, x), (s, y)) ↦ -t s + ⟪x, y⟫`, the orthogonal sum of the
-form `-t s` on `ℝ` and the inner product of `E`. -/
+/-- The Lorentz form with negative time direction on `ℝ × E`, as a continuous bilinear map:
+`((t, x), (s, y)) ↦ ⟪x, y⟫ - t s`. -/
+noncomputable def lorentzForm : (ℝ × E) →L[ℝ] (ℝ × E) →L[ℝ] ℝ :=
+  (innerSL ℝ).bilinearComp (ContinuousLinearMap.snd ℝ ℝ E)
+      (ContinuousLinearMap.snd ℝ ℝ E) -
+    (innerSL ℝ).bilinearComp (ContinuousLinearMap.fst ℝ ℝ E)
+      (ContinuousLinearMap.fst ℝ ℝ E)
+
+/-- Evaluation of the Lorentz form. -/
+@[simp] theorem lorentzForm_apply (p q : ℝ × E) :
+    lorentzForm p q = ⟪p.2, q.2⟫_ℝ - p.1 * q.1 := by
+  simp [lorentzForm, mul_comm]
+
+/-- The Lorentz form is symmetric. -/
+theorem lorentzForm_comm (p q : ℝ × E) : lorentzForm p q = lorentzForm q p := by
+  simp [real_inner_comm, mul_comm]
+
+variable (E) in
+/-- The Minkowski form on `ℝ × E`: `((t, x), (s, y)) ↦ -t s + ⟪x, y⟫`, the bilinear form of the
+Lorentz form `TauCeti.lorentzForm`. -/
 noncomputable def minkowskiForm : LinearMap.BilinForm ℝ (ℝ × E) :=
-  LinearMap.BilinForm.prod (-LinearMap.mul ℝ ℝ) (innerₗ E)
-
-variable {E}
+  lorentzForm.toBilinForm
 
 @[simp]
 theorem minkowskiForm_apply (v w : ℝ × E) :
     minkowskiForm E v w = -(v.1 * w.1) + ⟪v.2, w.2⟫_ℝ := by
-  simp [minkowskiForm]
+  simp [minkowskiForm, neg_add_eq_sub]
 
 /-- The quadratic form of the Minkowski form is `-t² + ‖x‖²`. -/
 theorem minkowskiForm_apply_self (v : ℝ × E) : minkowskiForm E v v = -v.1 ^ 2 + ‖v.2‖ ^ 2 := by
@@ -61,7 +79,7 @@ theorem minkowskiForm_apply_self (v : ℝ × E) : minkowskiForm E v v = -v.1 ^ 2
 
 /-- The Minkowski form is symmetric. -/
 theorem isSymm_minkowskiForm : (minkowskiForm E).IsSymm :=
-  ⟨fun v w ↦ by simp [mul_comm, real_inner_comm]⟩
+  ⟨lorentzForm_comm⟩
 
 /-- The Minkowski form of a finite-dimensional inner product space is Lorentzian: the time
 direction `(1, 0)` has square `-1` and the form is the inner product on its orthogonal complement

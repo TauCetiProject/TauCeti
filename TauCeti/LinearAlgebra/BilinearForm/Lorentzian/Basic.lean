@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Real
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
 
 /-!
@@ -46,7 +47,8 @@ proves three characterizations of Lorentzian forms on a finite-dimensional space
   not negative definite on any subspace of dimension at least two.
 * `LinearMap.BilinForm.isLorentzian_iff_exists_basis_toMatrix_eq_diagonal`: the normal form.
 * `LinearMap.BilinForm.isLorentzian_iff_exists_apply_self_neg`: the timelike-vector criterion.
-* `LinearMap.BilinForm.isLorentzian_iff_det_toMatrix_neg`: the determinant criterion.
+* `LinearMap.BilinForm.isLorentzian_iff_det_toMatrix_neg`: the determinant criterion, and
+  `LinearMap.BilinForm.isLorentzian_iff_det_toMatrix_neg_of_finrank_eq_one` in dimension one.
 
 ## References
 
@@ -151,10 +153,8 @@ theorem isLorentzian_iff_exists_basis_toMatrix_eq_diagonal :
     obtain ⟨e, he⟩ := exists_basis_toMatrix_eq_diagonal_ite_lt_sigNeg hb.isSymm hb.nondegenerate
     let σ := finCongr hb.sigPos_add_one.symm
     refine ⟨_, e.reindex σ, ?_⟩
+    rw [toMatrix_reindex, he, hb.sigNeg_eq_one]
     ext i j
-    have h := congrFun (congrFun he (σ.symm i)) (σ.symm j)
-    rw [toMatrix_apply] at h ⊢
-    rw [Basis.reindex_apply, Basis.reindex_apply, h, hb.sigNeg_eq_one]
     cases i using Fin.cases <;> cases j using Fin.cases <;>
       simp [σ, Matrix.diagonal_apply, Fin.ext_iff]
   · rintro ⟨n, e, he⟩
@@ -239,5 +239,18 @@ theorem isLorentzian_iff_det_toMatrix_neg {ι : Type*} [Fintype ι] [DecidableEq
     · rw [he.neg_one_pow] at h
       exact absurd h (by decide)
     · exact ho.pos
+
+/-- **Determinant criterion in dimension one.** On a one-dimensional space, a symmetric real
+bilinear form is Lorentzian exactly when the determinant of its Gram matrix in a basis `e` is
+negative. -/
+theorem isLorentzian_iff_det_toMatrix_neg_of_finrank_eq_one {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (e : Basis ι ℝ V) (hsymm : b.IsSymm) (h : finrank ℝ V = 1) :
+    b.IsLorentzian ↔ (b.toMatrix e).det < 0 := by
+  have := e.finiteDimensional_of_finite
+  rw [isLorentzian_iff_det_toMatrix_neg e hsymm, and_iff_left_iff_imp]
+  -- There is no two-dimensional subspace.
+  intro _ W hW
+  have := W.finrank_le
+  omega
 
 end LinearMap.BilinForm

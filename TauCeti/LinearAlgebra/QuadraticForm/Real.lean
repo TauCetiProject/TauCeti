@@ -73,8 +73,6 @@ criteria for real orthogonal groups with the usual order-theoretic notion of def
 * `LinearMap.BilinForm.exists_basis_toMatrix_eq_diagonal_ite_lt_sigNeg`: a symmetric nondegenerate
   real bilinear form has a basis in which its Gram matrix is `diag(-1, …, -1, 1, …, 1)`, with
   `sigNeg` entries `-1`.
-* `LinearMap.BilinForm.sign_det_toMatrix_eq_neg_one_pow_sigNeg`: the sign of the Gram determinant of
-  a symmetric nondegenerate real bilinear form, in any basis, is `(-1) ^ sigNeg`.
 * `QuadraticForm.equivalent_realSignatureForm_iff_sigPos_eq_and_sigNeg_eq`: a regular real form is
   isometric to a prescribed normal form exactly when it has the prescribed signature.
 * `QuadraticForm.equivalent_realSignatureForm_iff`: distinct signatures give non-isometric normal
@@ -452,40 +450,6 @@ theorem exists_basis_toMatrix_eq_diagonal_ite_lt_sigNeg (hB : B.IsSymm) (hnd : B
   · subst hij
     simpa [Pi.single_apply, Matrix.diagonal_apply] using h
   · simpa [Pi.single_apply, Matrix.diagonal_apply, hij, Ne.symm hij] using h
-
-omit [FiniteDimensional ℝ V] in
-/-- **The sign of the Gram determinant.** For a symmetric nondegenerate real bilinear form, the
-determinant of its Gram matrix in any basis has sign `(-1) ^ sigNeg`: a change of basis multiplies
-the determinant by a positive square, and the normal form has `sigNeg` entries `-1`. -/
-theorem sign_det_toMatrix_eq_neg_one_pow_sigNeg {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (e : Module.Basis ι ℝ V) (hB : B.IsSymm) (hnd : B.Nondegenerate) :
-    SignType.sign (B.toMatrix e).det = (-1) ^ sigNeg B.toQuadraticMap := by
-  have := e.finiteDimensional_of_finite
-  obtain ⟨e', he'⟩ := exists_basis_toMatrix_eq_diagonal_ite_lt_sigNeg hB hnd
-  have hq : sigNeg B.toQuadraticMap ≤ Module.finrank ℝ V := by
-    have := QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _
-      (hnd.toQuadraticMap (isSymm_iff_flip.mp hB))
-    omega
-  set q := sigNeg B.toQuadraticMap
-  -- Compare the Gram matrices in `e` and in the normal-form basis `e'`, reindexed by `ι`.
-  let σ : Fin (Module.finrank ℝ V) ≃ ι :=
-    Fintype.equivOfCardEq (by rw [Fintype.card_fin, Module.finrank_eq_card_basis e])
-  let P := (e'.reindex σ).toMatrix e
-  have hP : P.det ≠ 0 := by
-    let := Module.Basis.invertibleToMatrix (e'.reindex σ) e
-    exact (Matrix.isUnit_det_of_invertible P).ne_zero
-  have hD : B.toMatrix (e'.reindex σ) =
-      Matrix.diagonal fun i ↦ if (σ.symm i).val < q then -1 else 1 := by
-    ext i j
-    simpa [toMatrix_apply, Matrix.diagonal_apply] using
-      congrFun (congrFun he' (σ.symm i)) (σ.symm j)
-  rw [← toMatrix_mul_basis_toMatrix (e'.reindex σ) e B, Matrix.det_mul, Matrix.det_mul,
-    Matrix.det_transpose, hD, Matrix.det_diagonal,
-    Fintype.prod_equiv σ.symm _ (fun k : Fin (Module.finrank ℝ V) ↦ if k.val < q then -1 else 1)
-      fun _ ↦ rfl,
-    mul_comm, ← mul_assoc, sign_mul, sign_pos (mul_self_pos.mpr hP), one_mul, ← signHom_apply,
-    map_prod]
-  simp [apply_ite, Finset.prod_ite, Fin.card_filter_val_lt, hq]
 
 end LinearMap.BilinForm
 
