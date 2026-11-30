@@ -107,6 +107,8 @@ manifold by sublevel sets, are not attempted here.
 * `TauCeti.BottChainData.componentChains`,
   `TauCeti.BottChainData.componentComplexHomologyIso`: the chain complex of a single component
   and the homology of the Bott complex of that component.
+* `TauCeti.BottChainData.restrictTotalDegreeEquiv`: the chains of a single component in a given
+  total degree are its chains of the shifted degree.
 * `TauCeti.BottChainData.isZero_chainComplexOn_X_coordinateGrading`,
   `TauCeti.BottChainData.restrictTotalDegreeCoordinateEquiv`: for chains graded by coordinates, the
   Bott complex of a set of components vanishes off the coordinates, and the chains of a single
@@ -1209,18 +1211,13 @@ section Coordinate
 
 variable (p : ι → Prop) [DecidablePred p]
 
-/-- **The chains of a single component graded by coordinates.** If `p` holds exactly at the
-component `C`, whose chains are `Fin (d C + 1) → R` graded by coordinates, the chains of total
-degree `n = i + λ_C` on the components of `p` are the multiples of the coordinate `i` on `C`: the
-coefficient of that coordinate is a linear isomorphism onto `R`. It is the evaluation at `C`
-(`TauCeti.BottChainData.componentTotalDegreeEquiv`) followed by the coefficient of the coordinate
-`i` (`TauCeti.coordinateGradingEquiv`). -/
-noncomputable def restrictTotalDegreeCoordinateEquiv {d : ι → ℕ}
-    (B : BottChainData R ι fun C ↦ Fin (d C + 1) → R)
+/-- **The chains of a single component.** If `p` holds exactly at the component `C`, the chains of
+total degree `n` on the components of `p` are, by evaluation at `C`, the chains of degree
+`j = n - λ_C` on `C` (`TauCeti.BottChainData.componentTotalDegreeEquiv`). -/
+noncomputable def restrictTotalDegreeEquiv
     (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ B.pushforward C E = 0) {C : ι}
-    (hC : ∀ D, p D ↔ D = C) (i : Fin (d C + 1)) {n : ℤ} (hn : n = i + B.rank C) :
-    (B.restrict p hp).totalDegree (restrictGrading p fun C ↦ coordinateGrading R (d C)) n ≃ₗ[R]
-      R :=
+    (hC : ∀ D, p D ↔ D = C) {n j : ℤ} (hn : n - B.rank C = j) :
+    (B.restrict p hp).totalDegree (restrictGrading p S) n ≃ₗ[R] S C j :=
   LinearEquiv.ofEq _ _ (by
       ext x
       simp only [mem_totalDegree_iff, restrict_rank]
@@ -1229,7 +1226,38 @@ noncomputable def restrictTotalDegreeCoordinateEquiv {d : ι → ℕ}
       · rw [restrictGrading_of_pos _ ((hC D).2 hD), restrictGrading_of_pos (p := (· = C)) _ hD]
       · rw [restrictGrading_of_neg _ (mt (hC D).1 hD),
           restrictGrading_of_neg (p := (· = C)) _ hD]) ≪≫ₗ
-    B.componentTotalDegreeEquiv C 1 (j := i) (by omega) ≪≫ₗ coordinateGradingEquiv i rfl
+    B.componentTotalDegreeEquiv C 1 hn
+
+@[simp]
+theorem restrictTotalDegreeEquiv_apply_coe
+    (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ B.pushforward C E = 0) {C : ι}
+    (hC : ∀ D, p D ↔ D = C) {n j : ℤ} (hn : n - B.rank C = j)
+    (x : (B.restrict p hp).totalDegree (restrictGrading p S) n) :
+    (B.restrictTotalDegreeEquiv p hp hC hn x : M C) = x.val C := by
+  simp [restrictTotalDegreeEquiv]
+
+@[simp]
+theorem restrictTotalDegreeEquiv_symm_apply_coe
+    (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ B.pushforward C E = 0) {C : ι}
+    (hC : ∀ D, p D ↔ D = C) {n j : ℤ} (hn : n - B.rank C = j) (y : S C j) :
+    ((B.restrictTotalDegreeEquiv p hp hC hn).symm y).val = Pi.single C (y : M C) := by
+  -- The inverse of the evaluation at `C` is `Pi.single C ((1 : ℤˣ) • ·)` by definition.
+  change Pi.single C ((1 : ℤˣ) • (y : M C)) = _
+  rw [one_smul]
+
+/-- **The chains of a single component graded by coordinates.** If `p` holds exactly at the
+component `C`, whose chains are `Fin (d C + 1) → R` graded by coordinates, the chains of total
+degree `n = i + λ_C` on the components of `p` are the multiples of the coordinate `i` on `C`: the
+coefficient of that coordinate is a linear isomorphism onto `R`. It is the evaluation at `C`
+(`TauCeti.BottChainData.restrictTotalDegreeEquiv`) followed by the coefficient of the coordinate
+`i` (`TauCeti.coordinateGradingEquiv`). -/
+noncomputable def restrictTotalDegreeCoordinateEquiv {d : ι → ℕ}
+    (B : BottChainData R ι fun C ↦ Fin (d C + 1) → R)
+    (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ B.pushforward C E = 0) {C : ι}
+    (hC : ∀ D, p D ↔ D = C) (i : Fin (d C + 1)) {n : ℤ} (hn : n = i + B.rank C) :
+    (B.restrict p hp).totalDegree (restrictGrading p fun C ↦ coordinateGrading R (d C)) n ≃ₗ[R]
+      R :=
+  B.restrictTotalDegreeEquiv p hp hC (j := i) (by omega) ≪≫ₗ coordinateGradingEquiv i rfl
 
 @[simp]
 theorem restrictTotalDegreeCoordinateEquiv_apply {d : ι → ℕ}
@@ -1247,10 +1275,7 @@ theorem restrictTotalDegreeCoordinateEquiv_symm_apply_coe {d : ι → ℕ}
     (hC : ∀ D, p D ↔ D = C) (i : Fin (d C + 1)) {n : ℤ} (hn : n = i + B.rank C) (r : R) :
     ((B.restrictTotalDegreeCoordinateEquiv p hp hC i hn).symm r).val =
       Pi.single C (Pi.single i r) := by
-  -- The inverse of the evaluation at `C` is `Pi.single C ((1 : ℤˣ) • ·)` by definition.
-  change Pi.single (M := fun C ↦ Fin (d C + 1) → R) C
-    ((1 : ℤˣ) • ((coordinateGradingEquiv i rfl).symm r).val) = _
-  rw [one_smul, coordinateGradingEquiv_symm_apply_coe]
+  simp [restrictTotalDegreeCoordinateEquiv]
 
 end Coordinate
 
