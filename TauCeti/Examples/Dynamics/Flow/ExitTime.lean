@@ -38,25 +38,33 @@ def descentFlow : Flow ℝ ℝ where
 theorem descentFlow_apply (t x : ℝ) : descentFlow t x = x - t :=
   (rfl)
 
-private theorem antitone_descentFlow (y : ℝ) : Antitone fun t ↦ id (descentFlow t y) :=
-  fun _ _ h ↦ by simp only [id, descentFlow_apply]; linarith
+private theorem antitone_descentFlow (y : ℝ) : Antitone fun t ↦ descentFlow t y :=
+  fun _ _ h ↦ by simp only [descentFlow_apply]; linarith
 
-private theorem descentFlow_lt {c y : ℝ} (hy : id y = c) (t : ℝ) (ht : 0 < t) :
-    id (descentFlow t y) < c := by
-  simp only [id, descentFlow_apply] at hy ⊢
+private theorem descentFlow_lt {c y : ℝ} (hy : y = c) (t : ℝ) (ht : 0 < t) :
+    descentFlow t y < c := by
+  simp only [descentFlow_apply]
   linarith
 
 /-- **Check.** A point `x ∈ [0, 1]` leaves `[0, 1]` under the flow of `-∂ₜ` at time `x`. -/
 theorem exitTime_descentFlow {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
-    descentFlow.exitTime (Icc 0 1) x = ENNReal.ofReal x :=
-  (Flow.exitTime_preimage_Icc_eq_ofReal_iff (g := id) continuous_id antitone_descentFlow
-    (fun _ ↦ descentFlow_lt) hx hx.1).2 (by simp)
+    descentFlow.exitTime (Icc 0 1) x = ENNReal.ofReal x := by
+  -- The generic lemma is stated for the band `id ⁻¹' [0, 1]` of `f = id`; rewrite it to `[0, 1]`.
+  have h := Flow.exitTime_preimage_Icc_eq_ofReal_iff (g := id) (a := 0) (b := 1) continuous_id
+    (by simpa only [id_eq] using antitone_descentFlow)
+    (by simpa only [id_eq] using fun _ ↦ descentFlow_lt) (by rwa [preimage_id]) hx.1
+  rw [preimage_id, id_eq] at h
+  exact h.2 (by simp)
 
 /-- **Check.** The exit time from `[0, 1]` under the flow of `-∂ₜ` is continuous on `[0, 1]`. -/
 theorem continuousOn_exitTime_descentFlow :
-    ContinuousOn (descentFlow.exitTime (Icc 0 1)) (Icc (0 : ℝ) 1) :=
-  Flow.continuousOn_exitTime_preimage_Icc (g := id) continuous_id antitone_descentFlow
-    (fun _ ↦ descentFlow_lt) (fun _ ↦ descentFlow_lt)
+    ContinuousOn (descentFlow.exitTime (Icc 0 1)) (Icc (0 : ℝ) 1) := by
+  -- The generic lemma is stated for the band `id ⁻¹' [0, 1]` of `f = id`; rewrite it to `[0, 1]`.
+  have h := Flow.continuousOn_exitTime_preimage_Icc (g := id) (a := 0) (b := 1) continuous_id
+    (by simpa only [id_eq] using antitone_descentFlow)
+    (by simpa only [id_eq] using fun _ ↦ descentFlow_lt)
+    (by simpa only [id_eq] using fun _ ↦ descentFlow_lt)
+  rwa [preimage_id] at h
 
 /-- **Check.** The point `1/2` leaves `[0, 1]` at time `1/2`. -/
 theorem exitTime_descentFlow_half :
