@@ -95,9 +95,9 @@ theorem isOpen_forall_ne_fun {X Y ι : Type*} [TopologicalSpace X] [TopologicalS
 
 /-- **Staying off converging values.** Let `f` be a continuous map into a Hausdorff space, and let
 finitely many values `cₙ i` converge to `c₀ i` along `l`. If `f x ≠ c₀ i` for every `i`, then some
-neighbourhood of `x` on which `f` avoids every `cₙ i` eventually exists. For instance, a point of
-the plane off the limits of finitely many moving punctures has a neighbourhood which eventually
-avoids the punctures. -/
+neighbourhood `N` of `x` satisfies: eventually, `f` avoids every `cₙ i` on `N`. For instance, a
+point of the plane off the limits of finitely many moving punctures has one neighbourhood which
+eventually avoids the punctures. -/
 theorem exists_mem_nhds_eventually_subset_setOf_forall_ne {X Y ι α : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] [T2Space Y] [Finite ι] {f : X → Y} (hf : Continuous f) {l : Filter α}
     {c : α → ι → Y} {c₀ : ι → Y} (hc : Tendsto c l (𝓝 c₀)) {x : X} (hx : ∀ i, f x ≠ c₀ i) :
