@@ -121,11 +121,10 @@ theorem subRef_dilate (h : 0 ≤ s) (ht : 0 < t) (x : SobolevFieldSpace f m s) (
   have hx : (fun z ↦ inclusionLp h (subRef x j) (t • z)) =ᵐ[volume]
       fun z ↦ ((x (t • z) j - referenceField f m (t • z) j : ℝ) : ℂ) :=
     (Measure.quasiMeasurePreserving_smul volume ht.ne').ae_eq_comp
-      (toLp_inclusion h (subRef x j) ▸ coeFn_toLp_inclusion_subRef h x j)
-  have hr := toLp_inclusion h (subRef (dilate ht (reference f m s)) j) ▸
-    coeFn_toLp_inclusion_subRef h (dilate ht (reference f m s)) j
+      (coeFn_inclusionLp_subRef h x j)
   refine (coeFn_inclusionLp_add_ae_eq h (coeFn_inclusionLp_smul_ae_eq h _
-    ((coeFn_inclusionLp_dilate h (subRef x j)).trans hx)) hr).trans (.of_forall fun z ↦ ?_)
+    ((coeFn_inclusionLp_dilate h (subRef x j)).trans hx))
+    (coeFn_inclusionLp_subRef h (dilate ht (reference f m s)) j)).trans (.of_forall fun z ↦ ?_)
   fin_cases j <;> simp <;> ring
 
 /-- **Differences of coordinates are dilated linearly.** For `s ≥ 0` and `t > 0`, the difference

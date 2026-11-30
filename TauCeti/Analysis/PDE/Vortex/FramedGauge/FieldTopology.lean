@@ -207,6 +207,14 @@ theorem coeFn_toLp_inclusion_subRef (h : 0 ≤ s) (x : SobolevFieldSpace f m s) 
   rw [← hux, toLp_inclusion_toBesselPotentialSpace h _ rfl]
   exact hae
 
+/-- The `inclusionLp` function of `subRef x j` is the complexification of
+`z ↦ x(z)ⱼ - x_m(z)ⱼ`. -/
+theorem coeFn_inclusionLp_subRef (h : 0 ≤ s) (x : SobolevFieldSpace f m s) (j : Fin 4) :
+    ⇑(inclusionLp h (subRef x j)) =ᵐ[volume]
+      fun z ↦ ((x z j - referenceField f m z j : ℝ) : ℂ) := by
+  rw [← toLp_inclusion]
+  exact coeFn_toLp_inclusion_subRef h x j
+
 /-- **The Sobolev embedding of the coordinate `subRef x j`**: for `s > 1`, the continuous
 representative of `subRef x j` is the complexification of `z ↦ x(z)ⱼ - x_m(z)ⱼ`, at every
 point. -/
@@ -215,7 +223,7 @@ theorem toZeroAtInfty_subRef_apply (hs : finrank ℝ ℂ < 2 * s) (x : SobolevFi
     toZeroAtInfty hs (subRef x j) w = ((x w j - referenceField f m w j : ℝ) : ℂ) := by
   have h0 : 0 ≤ s := TauCeti.nonneg_of_finrank_lt_two_mul hs
   have hae := (coeFn_inclusionLp_ae_eq_toZeroAtInfty (hs := hs) h0 (subRef x j)).symm.trans
-    (toLp_inclusion h0 (subRef x j) ▸ coeFn_toLp_inclusion_subRef h0 x j)
+    (coeFn_inclusionLp_subRef h0 x j)
   exact congrFun ((Continuous.ae_eq_iff_eq volume (toZeroAtInfty hs _).continuous
     (continuous_ofReal_sub x j)).1 hae) w
 
