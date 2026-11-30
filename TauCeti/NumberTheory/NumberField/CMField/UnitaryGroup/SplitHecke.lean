@@ -98,6 +98,12 @@ def sphericalSubgroup (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) 
     Subgroup (finiteAdelicUnitaryGroup E ι) :=
   (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι).map (ofSplitPlace E ι w hw)
 
+/-- The spherical subgroup at `w` is the image of the local integral general linear group. -/
+theorem sphericalSubgroup_def :
+    sphericalSubgroup E ι w hw =
+      (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι).map
+        (ofSplitPlace E ι w hw) := (rfl)
+
 /-- `ι_w(k)` lies in `K_w` exactly when `k ∈ GL_n(𝒪_w)`. -/
 @[simp]
 theorem ofSplitPlace_mem_sphericalSubgroup_iff {k : GL ι (w.adicCompletion E)} :
