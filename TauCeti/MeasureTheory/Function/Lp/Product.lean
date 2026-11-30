@@ -18,7 +18,10 @@ normed ring is square-integrable for the product measure. Neither measure needs 
 and `MeasureTheory.MemLp.mul_prod` gives membership. `MeasureTheory.Lp.prodMul` packages the
 product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws,
 and commutes with precomposition by measure-preserving maps
-(`MeasureTheory.Lp.prodMul_compMeasurePreserving`). The norm is at most the product of the factor
+(`MeasureTheory.Lp.prodMul_compMeasurePreserving`). It maps pairs of constant classes to the
+constant class of their product (`MeasureTheory.Lp.prodMul_const`), and over an `RCLike` field
+its integral on s-finite factors equals the product of the factor integrals
+(`MeasureTheory.Lp.integral_prodMul`). The norm is at most the product of the factor
 norms. Over a nontrivially normed field, `MeasureTheory.Lp.prodMulL` bundles this construction as a
 bounded bilinear map of norm at most one.
 
@@ -158,6 +161,19 @@ theorem prodMul_compMeasurePreserving {α' β' : Type*} [MeasurableSpace α'] [M
   simp only [Function.comp_apply] at h₁ h₂ h₃ h₄ h₅
   rw [h₁, h₂, h₃, h₄, h₅, Prod.map_apply]
 
+/-- The pointwise product of two constant `L²` classes is the constant class of their product. -/
+@[simp]
+theorem prodMul_const [IsFiniteMeasure μ] [IsFiniteMeasure ν] (c₁ c₂ : 𝕜) :
+    prodMul (Lp.const 2 μ c₁) (Lp.const 2 ν c₂) = Lp.const 2 (μ.prod ν) (c₁ * c₂) := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_prodMul (Lp.const 2 μ c₁) (Lp.const 2 ν c₂),
+    Lp.coeFn_const 2 (μ.prod ν) (c₁ * c₂),
+    (Measure.quasiMeasurePreserving_fst (β := β) (ν := ν)).tendsto_ae.eventually
+      (Lp.coeFn_const 2 μ c₁),
+    (Measure.quasiMeasurePreserving_snd (α := α) (μ := μ)).tendsto_ae.eventually
+      (Lp.coeFn_const 2 ν c₂)] with p h₁ h₂ h₃ h₄
+  simp only [h₁, h₃, h₄, h₂, Function.const_apply]
+
 end NonUnitalNormedRing
 
 section NormedRing
@@ -207,6 +223,8 @@ theorem prodMul_smul_right (c : 𝕜) (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) :
 
 end NormedCommRing
 
+section NontriviallyNormedField
+
 variable [NontriviallyNormedField 𝕜]
 
 /-- **The tensor as a bounded bilinear map.** `prodMulL F G = prodMul F G`, packaged so that
@@ -231,5 +249,21 @@ theorem prodMulL_apply (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) :
 /-- The bilinear tensor map has operator norm at most one. -/
 theorem norm_prodMulL_le : ‖prodMulL (𝕜 := 𝕜) (μ := μ) (ν := ν)‖ ≤ 1 :=
   LinearMap.mkContinuous₂_norm_le _ zero_le_one _
+
+end NontriviallyNormedField
+
+section Integral
+
+variable [RCLike 𝕜] [SFinite μ] [SFinite ν]
+
+/-- The integral of a pointwise-product vector `prodMul F G` over `μ.prod ν` factors as the
+product of the integrals of `F` and `G`. -/
+@[simp]
+theorem integral_prodMul (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2 ν) :
+    ∫ p, prodMul F G p ∂(μ.prod ν) = (∫ x, F x ∂μ) * ∫ y, G y ∂ν := by
+  rw [integral_congr_ae (coeFn_prodMul F G)]
+  exact integral_prod_mul F G
+
+end Integral
 
 end MeasureTheory.Lp

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+public import Mathlib.Order.Filter.EventuallyConst
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
@@ -29,6 +30,9 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
 ## Main results
 
 * `MeasureTheory.Measure.one_sub_measure_compl_le`
+* `MeasureTheory.Measure.eventuallyEmptyOrUniv_of_measureReal_sq_eq`: a null-measurable set under a
+  zero-or-probability measure satisfying `μ.real s * μ.real s = μ.real s` is almost everywhere
+  empty or almost everywhere `univ`.
 * `MeasureTheory.Measure.measure_singleton_add_measure_singleton_le`: the masses of two distinct
   points add up to at most one.
 * `MeasureTheory.not_isProbabilityMeasure_zero`
@@ -69,6 +73,19 @@ on `s`: this is `μ univ ≤ μ s + μ sᶜ` (`MeasureTheory.measure_univ_le_add
 theorem one_sub_measure_compl_le {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     [IsProbabilityMeasure μ] (s : Set Ω) : 1 - μ sᶜ ≤ μ s :=
   tsub_le_iff_right.mpr (by simpa using measure_univ_le_add_compl (μ := μ) s)
+
+/-- Under a zero-or-probability measure, a null-measurable set with `μ.real s * μ.real s = μ.real s`
+is almost everywhere empty or almost everywhere `univ`. -/
+theorem eventuallyEmptyOrUniv_of_measureReal_sq_eq {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) [IsZeroOrProbabilityMeasure μ] {s : Set Ω} (hs : NullMeasurableSet s μ)
+    (hsq : μ.real s * μ.real s = μ.real s) : Filter.EventuallyEmptyOrUniv s (ae μ) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp
+  · rw [Filter.eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ, prob_compl_eq_zero_iff₀ hs]
+    rcases eq_zero_or_one_of_sq_eq_self (by simpa only [pow_two] using hsq) with h0 | h1
+    · exact .inl ((measureReal_eq_zero_iff (measure_ne_top μ s)).1 h0)
+    · rw [measureReal_def] at h1
+      exact .inr ((ENNReal.toReal_eq_one_iff _).1 h1)
 
 /-- Under a probability measure on a space with measurable singletons, the masses of two distinct
 points add up to at most `1`. -/

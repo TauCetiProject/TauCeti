@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Ergodic.AddCircleAdd
 public import TauCeti.Dynamics.Ergodic.WeakMixing
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Basic
 public import TauCeti.MeasureTheory.Measure.AddCircle
+import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 
 /-!
 # Checks: weak mixing of a measure-preserving map
@@ -49,9 +50,7 @@ open TauCeti.MeasureEntropyExamples
 /-- The swap `Bool.not` is ergodic for the fair bit measure on `Bool`. -/
 theorem ergodic_not_fairBit : Ergodic Bool.not fairBit := by
   refine Ergodic.of_preimage_eq measurePreserving_not_fairBit fun s _ hs ↦ ?_
-  have hmem : ∀ x, x ∈ s ↔ (!x) ∈ s := fun x ↦ by
-    conv_lhs => rw [← hs]
-    rfl
+  have hmem : ∀ x, x ∈ s ↔ (!x) ∈ s := fun x ↦ by rw [← Set.mem_preimage, hs]
   by_cases ht : true ∈ s
   · have hf : false ∈ s := by simpa using (hmem true).mp ht
     rw [show s = univ by ext b; cases b <;> simp [ht, hf]]
@@ -66,15 +65,14 @@ theorem abs_sub_not_fairBit (n : ℕ) :
     |fairBit.real ({true} ∩ Bool.not^[n] ⁻¹' {true}) -
         fairBit.real {true} * fairBit.real {true}| = 1 / 4 := by
   rw [fairBit_real_singleton]
+  have h2 : Bool.not^[2] = id := funext fun b ↦ by cases b <;> rfl
   rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
-  · have h2 : Bool.not^[2] = id := funext fun b ↦ by cases b <;> rfl
-    have hiter : Bool.not^[k + k] = id := by
+  · have hiter : Bool.not^[k + k] = id := by
       rw [← two_mul, Function.iterate_mul, h2, Function.iterate_id]
     rw [hiter, preimage_id, inter_self, fairBit_real_singleton]
     norm_num
-  · have h2' : Bool.not^[2] = id := funext fun b ↦ by cases b <;> rfl
-    have h2k : Bool.not^[2 * k] = id := by
-      rw [Function.iterate_mul, h2', Function.iterate_id]
+  · have h2k : Bool.not^[2 * k] = id := by
+      rw [Function.iterate_mul, h2, Function.iterate_id]
     have hiter : Bool.not^[2 * k + 1] = Bool.not := by
       funext b
       rw [Function.iterate_add_apply]
@@ -120,7 +118,9 @@ theorem not_exists_density_one_tendsto_id_fairBit :
   rw [fairBit_real_singleton] at heq
   norm_num at heq
 
-/-- **The two-point identity is not weakly mixing**, witnessing the failure of item 4. -/
+/-- **The two-point identity is not weakly mixing**: the correlation does not converge to
+`μ A * μ B` along any set of natural density one (the condition of
+`TauCeti.weakMixing_iff_exists_hasNaturalDensity_one_tendsto`). -/
 theorem not_weakMixing_id_fairBit : ¬WeakMixing id fairBit := by
   intro h
   have h4 :=
@@ -136,49 +136,70 @@ theorem ergodic_vadd_unitAddCircle {α : ℝ} (hα : Irrational α) :
   rw [AddCircle.ergodic_vadd_iff, div_one]
   exact hα
 
-/-- **No rotation of `UnitAddCircle` is weakly mixing** (in particular, irrational rotations are
-ergodic but not weakly mixing): its Cartesian square preserves
+private theorem volume_unitAddCircle_equivIco_lt_half :
+    (volume : Measure UnitAddCircle)
+        ((fun θ : UnitAddCircle ↦ (AddCircle.equivIco 1 0 θ : ℝ)) ⁻¹' Iio (1 / 2)) =
+      (1 / 2 : ℝ≥0∞) := by
+  have hmchart : Measurable (fun θ : UnitAddCircle ↦ (AddCircle.equivIco 1 0 θ : ℝ)) :=
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable
+  rw [← Measure.map_apply hmchart measurableSet_Iio, AddCircle.map_coe_equivIco_volume,
+    Measure.restrict_apply measurableSet_Iio]
+  have hinter : Iio (1 / 2 : ℝ) ∩ Ico 0 (0 + 1) = Ico 0 (1 / 2) := by
+    ext x
+    simp only [mem_inter_iff, mem_Iio, mem_Ico, zero_add]
+    grind
+  rw [hinter, Real.volume_Ico, sub_zero, one_div, ENNReal.ofReal_inv_of_pos zero_lt_two]
+  norm_num
+
+private theorem volume_prod_unitAddCircle_diff_lt_half :
+    let A : Set UnitAddCircle :=
+      (fun θ : UnitAddCircle ↦ (AddCircle.equivIco 1 0 θ : ℝ)) ⁻¹' Iio (1 / 2)
+    ((volume : Measure UnitAddCircle).prod volume) {p : UnitAddCircle × UnitAddCircle |
+        p.1 - p.2 ∈ A} = 1 / 2 := by
+  intro A
+  have hmchart : Measurable (fun θ : UnitAddCircle ↦ (AddCircle.equivIco 1 0 θ : ℝ)) :=
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable
+  have hmA : MeasurableSet A := measurableSet_Iio.preimage hmchart
+  have hmS : MeasurableSet {p : UnitAddCircle × UnitAddCircle | p.1 - p.2 ∈ A} :=
+    hmA.preimage (measurable_fst.sub measurable_snd)
+  have hvol1 : (volume : Measure UnitAddCircle) univ = 1 := by
+    rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul, measure_univ]
+  rw [Measure.prod_apply_symm hmS]
+  have hslice : ∀ y : UnitAddCircle,
+      volume ((fun x : UnitAddCircle ↦ (x, y)) ⁻¹' {p | p.1 - p.2 ∈ A}) =
+        (1 / 2 : ℝ≥0∞) := fun y ↦ by
+    have hpre : ((fun x : UnitAddCircle ↦ (x, y)) ⁻¹' {p | p.1 - p.2 ∈ A}) =
+        (fun x : UnitAddCircle ↦ x - y) ⁻¹' A := by ext x; simp
+    rw [hpre, (measurePreserving_sub_right (volume : Measure UnitAddCircle)
+      y).measure_preimage hmA.nullMeasurableSet]
+    exact volume_unitAddCircle_equivIco_lt_half
+  simp_rw [hslice, lintegral_const, hvol1, mul_one]
+
+/-- **No rotation of `UnitAddCircle` is weakly mixing** (see `ergodic_vadd_unitAddCircle` for
+ergodicity of irrational rotations): its Cartesian square preserves
 `{(x, y) | (AddCircle.equivIco 1 0 (x - y) : ℝ) < 1 / 2}`, which has measure `1 / 2`. -/
 theorem not_weakMixing_vadd_unitAddCircle (α : ℝ) :
     ¬WeakMixing (fun x : UnitAddCircle ↦ α +ᵥ x) volume := by
   intro h
-  let chart : UnitAddCircle → ℝ := fun θ ↦ (AddCircle.equivIco 1 0 θ : ℝ)
-  have hmchart : Measurable chart :=
-    measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable
-  let A : Set UnitAddCircle := chart ⁻¹' Iio (1 / 2)
+  let A : Set UnitAddCircle :=
+    (fun θ : UnitAddCircle ↦ (AddCircle.equivIco 1 0 θ : ℝ)) ⁻¹' Iio (1 / 2)
   let S : Set (UnitAddCircle × UnitAddCircle) := {p | p.1 - p.2 ∈ A}
-  have hmA : MeasurableSet A := measurableSet_Iio.preimage hmchart
-  have hmS : MeasurableSet S := hmA.preimage (measurable_fst.sub measurable_snd)
+  have hmS : MeasurableSet S :=
+    (measurableSet_Iio.preimage (measurable_subtypeVal.comp
+      (AddCircle.measurableEquivIco 1 0).measurable)).preimage (measurable_fst.sub measurable_snd)
   have hSinv :
       Prod.map (fun x : UnitAddCircle ↦ α +ᵥ x) (fun x : UnitAddCircle ↦ α +ᵥ x) ⁻¹' S = S := by
     ext ⟨x, y⟩
     simp only [mem_preimage, Prod.map_apply, mem_ofPred_eq, S, AddCircle.vadd_eq_add]
     have hsub : ((α : UnitAddCircle) + x) - ((α : UnitAddCircle) + y) = x - y := by abel
     rw [hsub]
-  have hvol1 : (volume : Measure UnitAddCircle) univ = 1 := by
-    rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul, measure_univ]
-  have hvolA : (volume : Measure UnitAddCircle) A = (1 / 2 : ℝ≥0∞) := by
-    dsimp only [A]
-    rw [← Measure.map_apply hmchart measurableSet_Iio, AddCircle.map_coe_equivIco_volume,
-      Measure.restrict_apply measurableSet_Iio]
-    have hinter : Iio (1 / 2 : ℝ) ∩ Ico 0 (0 + 1) = Ico 0 (1 / 2) := by
-      ext x
-      simp only [mem_inter_iff, mem_Iio, mem_Ico, zero_add]
-      grind
-    rw [hinter, Real.volume_Ico, sub_zero, one_div, ENNReal.ofReal_inv_of_pos zero_lt_two]
-    norm_num
-  have hvolS : ((volume : Measure UnitAddCircle).prod volume) S = 1 / 2 := by
-    rw [Measure.prod_apply_symm hmS]
-    have hslice : ∀ y : UnitAddCircle,
-        volume ((fun x : UnitAddCircle ↦ (x, y)) ⁻¹' S) = (1 / 2 : ℝ≥0∞) := fun y ↦ by
-      have hpre : ((fun x : UnitAddCircle ↦ (x, y)) ⁻¹' S) =
-          (fun x : UnitAddCircle ↦ x - y) ⁻¹' A := rfl
-      rw [hpre, (measurePreserving_sub_right (volume : Measure UnitAddCircle)
-        y).measure_preimage hmA.nullMeasurableSet, hvolA]
-    simp_rw [hslice, lintegral_const, hvol1, mul_one]
+  have hvolS : ((volume : Measure UnitAddCircle).prod volume) S = 1 / 2 :=
+    volume_prod_unitAddCircle_diff_lt_half
   have hconst := h.ergodic_prodMap.aeconst_set hmS.nullMeasurableSet hSinv.eventuallyEqSet
   rcases eventuallyEmptyOrUniv_iff.1 hconst with huniv | hemp
   · have h1 : ((volume : Measure UnitAddCircle).prod volume) Sᶜ = 0 := ae_iff.1 huniv
+    have hvol1 : (volume : Measure UnitAddCircle) univ = 1 := by
+      rw [AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul, measure_univ]
     have : IsProbabilityMeasure (volume : Measure UnitAddCircle) := ⟨hvol1⟩
     rw [prob_compl_eq_zero_iff hmS, hvolS] at h1
     norm_num at h1

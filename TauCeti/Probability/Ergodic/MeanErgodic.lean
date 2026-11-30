@@ -11,6 +11,7 @@ public import Mathlib.Dynamics.BirkhoffSum.NormedSpace
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.InnerProductSpace.MeanErgodic
 import Mathlib.Dynamics.Ergodic.Function
+import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
@@ -25,9 +26,10 @@ composition operator converge in `L²` to this projection. It specializes Mathli
 mean ergodic theorem
 `ContinuousLinearMap.tendsto_birkhoffAverage_orthogonalProjection` to the `L²` composition
 isometry, whose inner products with Birkhoff averages expand as Cesàro sums of correlations
-(`inner_birkhoffAverage_compMeasurePreserving`). When `T` is ergodic on a probability space,
-`metProjection_eq_const_integral` identifies the projection with the constant class of the
-integral.
+(`inner_birkhoffAverage_compMeasurePreserving`, `inner_birkhoffAverage_eq_of_fixed`). When `T` is
+ergodic on a probability space, `metProjection_eq_const_integral` identifies the projection with
+the constant class of the integral, giving Cesàro convergence of correlations
+`tendsto_cesaro_measureReal_inter_of_ergodic`.
 -/
 
 public section
@@ -154,6 +156,60 @@ theorem birkhoffAverage_tendsto_metProjection (T : Ω → Ω)
       (fixedSpace_eq_eqLocus (𝕜 := 𝕜) (E := E) (p := 2) T hT).symm
   simpa only [U, Uᵢ, metProjection, hspace,
     Submodule.coe_orthogonalProjectionOnto_apply] using hU
+
+omit [CompleteSpace E] in
+/-- Pairing a Birkhoff average with an `L²` vector fixed by every iterate of `U` recovers the
+original inner product when `0 < N`. -/
+theorem inner_birkhoffAverage_eq_of_fixed {U : Ω → Ω} (hU : MeasurePreserving U μ μ)
+    (g F : Lp E 2 μ)
+    (hUF : ∀ n : ℕ, Lp.compMeasurePreserving (U^[n]) (hU.iterate n) F = F) {N : ℕ}
+    (hN : 0 < N) :
+    inner 𝕜 (birkhoffAverage 𝕜
+        (Lp.compMeasurePreservingₗᵢ 𝕜 U hU).toContinuousLinearMap id N g) F =
+      inner 𝕜 g F := by
+  simp only [birkhoffAverage, birkhoffSum, id_eq, inner_smul_left, sum_inner, map_inv₀,
+    map_natCast]
+  have hterm : ∀ n ∈ Finset.range N,
+      inner 𝕜 (((Lp.compMeasurePreservingₗᵢ 𝕜 U hU).toContinuousLinearMap^[n]) g) F =
+        inner 𝕜 g F := fun n _ ↦ by
+    rw [LinearIsometry.coe_toContinuousLinearMap, Lp.coe_compMeasurePreservingₗᵢ,
+      Lp.compMeasurePreserving_iterate]
+    calc
+      inner 𝕜 (Lp.compMeasurePreserving (U^[n]) (hU.iterate n) g) F
+          = inner 𝕜 (Lp.compMeasurePreserving (U^[n]) (hU.iterate n) g)
+              (Lp.compMeasurePreserving (U^[n]) (hU.iterate n) F) := by rw [hUF n]
+      _ = inner 𝕜 g F := Lp.inner_compMeasurePreserving (hU.iterate n) g F
+  rw [Finset.sum_congr rfl hterm]
+  exact cesaro_const (inner 𝕜 g F) hN
+
+end Probability
+
+namespace Probability
+
+/-- For an ergodic transformation on a zero-or-probability space, the Cesàro means of
+`μ.real (A ∩ T^[n] ⁻¹' B)` converge to `μ.real A * μ.real B`. -/
+theorem tendsto_cesaro_measureReal_inter_of_ergodic {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsZeroOrProbabilityMeasure μ] {T : Ω → Ω} (hT : Ergodic T μ)
+    {A B : Set Ω} (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, μ.real (A ∩ T^[n] ⁻¹' B))
+      atTop (𝓝 (μ.real A * μ.real B)) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp
+  · have hS_birk :=
+      ((Continuous.inner continuous_const continuous_id :
+          Continuous fun f : Lp ℝ 2 μ ↦
+            inner ℝ (indicatorConstLp 2 hA (measure_ne_top μ A) (1 : ℝ)) f).tendsto _).comp
+        (birkhoffAverage_tendsto_metProjection (𝕜 := ℝ) T hT.toMeasurePreserving
+          (indicatorConstLp 2 hB (measure_ne_top μ B) (1 : ℝ)))
+    rw [metProjection_eq_const_integral (𝕜 := ℝ) hT] at hS_birk
+    simp only [L2.inner_const_right, integral_indicatorConstLp, smul_eq_mul, mul_one,
+      RCLike.inner_apply, conj_trivial] at hS_birk
+    rw [mul_comm] at hS_birk
+    refine hS_birk.congr fun N ↦ ?_
+    rw [Function.comp_apply, inner_birkhoffAverage_compMeasurePreserving hT.toMeasurePreserving]
+    congr 1
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    simp [Lp.indicatorConstLp_compMeasurePreserving, L2.inner_indicatorConstLp_indicatorConstLp]
 
 end Probability
 
