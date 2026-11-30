@@ -83,35 +83,31 @@ noncomputable def polyvectorPairingEquiv [Module.Finite A Ω[A⁄k]] [Module.Pro
     exteriorPower.coe_pairingDualEquiv, LinearMap.comp_apply, ← LinearEquiv.coe_coe,
     LinearEquiv.exteriorPower_toLinearMap]
 
+/-- The linear map underlying `KaehlerDifferential.polyvectorPairingEquiv` is
+`KaehlerDifferential.polyvectorPairing`. -/
+@[simp] lemma toLinearMap_polyvectorPairingEquiv
+    [Module.Finite A Ω[A⁄k]] [Module.Projective A Ω[A⁄k]] (n : ℕ) :
+    (polyvectorPairingEquiv k A n).toLinearMap = polyvectorPairing k A n :=
+  LinearMap.ext (polyvectorPairingEquiv_apply k A n)
+
 /-- Under the degree-one identifications, the exterior pairing is the Kähler pairing. -/
+@[simp]
 lemma polyvectorPairing_one (w : Polyvector k A 1) (z : ⋀[A]^1 Ω[A⁄k]) :
     polyvectorPairing k A 1 w z =
       (exteriorPower.oneEquiv A (Derivation k A A) w).liftKaehlerDifferential
         (exteriorPower.oneEquiv A Ω[A⁄k] z) := by
-  have hw : exteriorPower.ιMulti A 1 (fun _ ↦ exteriorPower.oneEquiv A (Derivation k A A) w) = w :=
-    (exteriorPower.oneEquiv A (Derivation k A A)).injective (by simp)
-  have hz : exteriorPower.ιMulti A 1 (fun _ ↦ exteriorPower.oneEquiv A Ω[A⁄k] z) = z :=
-    (exteriorPower.oneEquiv A Ω[A⁄k]).injective (by simp)
-  conv_lhs => rw [← hw, ← hz, polyvectorPairing_ιMulti_ιMulti, Matrix.det_fin_one,
-    Matrix.of_apply]
+  rw [polyvectorPairing, LinearMap.comp_apply, exteriorPower.pairingDual_one,
+    ← LinearEquiv.coe_coe (exteriorPower.oneEquiv A (Dual A Ω[A⁄k])), ← LinearMap.comp_apply,
+    exteriorPower.oneEquiv_naturality]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, linearMapEquivDerivation_symm_apply]
 
 /-- Under the degree-zero identifications, the exterior pairing is scalar multiplication. -/
+@[simp]
 lemma polyvectorPairing_zero (w : Polyvector k A 0) (z : ⋀[A]^0 Ω[A⁄k]) :
     polyvectorPairing k A 0 w z =
       exteriorPower.zeroEquiv A (Derivation k A A) w * exteriorPower.zeroEquiv A Ω[A⁄k] z := by
-  let dw : Fin 0 → Derivation k A A := Fin.elim0
-  let dz : Fin 0 → Ω[A⁄k] := Fin.elim0
-  have hw : exteriorPower.zeroEquiv A (Derivation k A A) w • exteriorPower.ιMulti A 0 dw = w :=
-    (exteriorPower.zeroEquiv A (Derivation k A A)).injective (by simp)
-  have hz : exteriorPower.zeroEquiv A Ω[A⁄k] z • exteriorPower.ιMulti A 0 dz = z :=
-    (exteriorPower.zeroEquiv A Ω[A⁄k]).injective (by simp)
-  calc
-    _ = polyvectorPairing k A 0
-        (exteriorPower.zeroEquiv A (Derivation k A A) w • exteriorPower.ιMulti A 0 dw)
-        (exteriorPower.zeroEquiv A Ω[A⁄k] z • exteriorPower.ιMulti A 0 dz) := by rw [hw, hz]
-    _ = _ := by
-      rw [(polyvectorPairing k A 0).map_smul, LinearMap.smul_apply, map_smul,
-        polyvectorPairing_ιMulti_ιMulti, Matrix.det_fin_zero]
-      simp only [smul_eq_mul, mul_one]
+  rw [polyvectorPairing, LinearMap.comp_apply, exteriorPower.pairingDual_zero,
+    ← LinearEquiv.coe_coe (exteriorPower.zeroEquiv A (Dual A Ω[A⁄k])), ← LinearMap.comp_apply,
+    exteriorPower.zeroEquiv_naturality, LinearEquiv.coe_coe]
 
 end KaehlerDifferential
