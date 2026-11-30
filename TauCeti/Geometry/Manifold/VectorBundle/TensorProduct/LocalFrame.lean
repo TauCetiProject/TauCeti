@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
-import TauCeti.LinearAlgebra.TensorProduct.BigOperators
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Local frames of a tensor product trivialization

@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct.LocalFrame
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.LinearAlgebra.TensorProduct.BigOperators
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The induced connection on a tensor product bundle
@@ -45,7 +46,9 @@ the coefficients `σⁱʲ = sⁱ tʲ` are differentiated by the product rule, an
 The covariant-derivative axioms concern one point at a time, so `∇ σ x` is defined as `∇^U σ x`
 for the trivializations at `x` when `σ` is differentiable at `x`, and as `0` otherwise. No
 partition of unity is needed, and the construction works over any complete nontrivially normed
-field.
+field. Over a smooth real manifold, the local frame formula
+`∇σ = ∑ dσⁱʲ ⊗ eᵢ ⊗ fⱼ + ∑ σⁱʲ (∇¹eᵢ ⊗ fⱼ + eᵢ ⊗ ∇²fⱼ)` near each point shows that smooth
+connections on `E₁` and `E₂` induce a smooth connection on `E₁ ⊗ E₂`.
 
 An external tensor product `E ⊠ F` of bundles over `M` and `N` (`TauCeti.ExternalTensor`) is
 the tensor product of the pullbacks of `E` and `F` to `M × N`, so applied to the pullback
@@ -61,6 +64,9 @@ connections (`CovariantDerivative.pullback`) this construction gives the connect
 * `CovariantDerivative.eq_tensorProduct_apply`, `CovariantDerivative.eq_tensorProduct`: the
   Leibniz rule characterizes it, at a point on differentiable sections, and globally among
   covariant derivatives vanishing on nondifferentiable sections.
+* `CovariantDerivative.contMDiff_tensorProduct` and the accompanying
+  `ContMDiffCovariantDerivative` instance: over a smooth real manifold, smooth connections on `E₁`
+  and `E₂` induce a smooth connection on `E₁ ⊗ E₂`.
 
 ## References
 
@@ -74,6 +80,8 @@ open Bundle FiberBundle Module Set
 open scoped Manifold ContDiff Topology TensorProduct
 
 noncomputable section
+
+section General
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -289,6 +297,73 @@ theorem tensorProduct_tmul_apply {s : Π x : M, E₁ x} {t : Π x : M, E₂ x} {
   exact tensorProductOn_tmul_apply cov₁ cov₂ _ _ _ _
     ⟨mem_baseSet_trivializationAt F₁ E₁ x, mem_baseSet_trivializationAt F₂ E₂ x⟩ hs ht v
 
+section Frame
+
+variable (e₁ : Trivialization F₁ (π F₁ E₁)) [MemTrivializationAtlas e₁]
+  (e₂ : Trivialization F₂ (π F₂ E₂)) [MemTrivializationAtlas e₂]
+  {ι κ : Type*} [Fintype ι] [Fintype κ] (b₁ : Basis ι 𝕜 F₁) (b₂ : Basis κ 𝕜 F₂)
+
+omit [Fintype ι] [Fintype κ] in
+/-- Over the common base set of `e₁` and `e₂`, a covariant derivative on `E₁ ⊗ E₂` takes the same
+value on the frame section `eᵢ ⊗ fⱼ` of the tensor product trivialization as on the pure tensor of
+the frame sections `eᵢ` and `fⱼ`, since the two agree near the point. -/
+private theorem apply_localFrame_tensorProduct (cov : CovariantDerivative I PF TE) {x : M}
+    (hx : x ∈ e₁.baseSet ∩ e₂.baseSet) (k : ι × κ) :
+    cov ((e₁.tensorProduct 𝕜 e₂).localFrame (TauCeti.ProjectiveTensor.basis b₁ b₂) k) x =
+      cov (fun y ↦ e₁.localFrame b₁ k.1 y ⊗ₜ[𝕜] e₂.localFrame b₂ k.2 y) x := by
+  have hx' : x ∈ (e₁.tensorProduct 𝕜 e₂).baseSet := by
+    rwa [Bundle.Trivialization.baseSet_tensorProduct]
+  have hs : MDiffAt (T% (e₁.localFrame b₁ k.1)) x :=
+    (contMDiffAt_localFrame_of_mem (n := 1) e₁ b₁ k.1 hx.1).mdifferentiableAt one_ne_zero
+  have ht : MDiffAt (T% (e₂.localFrame b₂ k.2)) x :=
+    (contMDiffAt_localFrame_of_mem (n := 1) e₂ b₂ k.2 hx.2).mdifferentiableAt one_ne_zero
+  have hk : MDifferentiableAt I (I.prod 𝓘(𝕜, PF)) (fun y ↦ TotalSpace.mk' PF (E := TE) y
+      ((e₁.tensorProduct 𝕜 e₂).localFrame (TauCeti.ProjectiveTensor.basis b₁ b₂) k y)) x :=
+    (contMDiffAt_localFrame_of_mem (n := 1) _ _ k hx').mdifferentiableAt one_ne_zero
+  have heq : ∀ᶠ y in 𝓝 x, (e₁.tensorProduct 𝕜 e₂).localFrame
+      (TauCeti.ProjectiveTensor.basis b₁ b₂) k y =
+        e₁.localFrame b₁ k.1 y ⊗ₜ[𝕜] e₂.localFrame b₂ k.2 y := by
+    filter_upwards [(e₁.open_baseSet.inter e₂.open_baseSet).mem_nhds hx] with y hy
+    exact Bundle.Trivialization.localFrame_tensorProduct b₁ b₂ hy k.1 k.2
+  exact cov.isCovariantDerivativeOn.congr_of_eventuallyEq hk (hs.tmul_section ht) Filter.univ_mem
+    heq
+
+omit [Fintype ι] [Fintype κ] in
+/-- The induced covariant derivative differentiates the frame section `eᵢ ⊗ fⱼ` of the tensor
+product trivialization by `∇_v (eᵢ ⊗ fⱼ) = ∇¹_v eᵢ ⊗ fⱼ + eᵢ ⊗ ∇²_v fⱼ`. -/
+private theorem tensorProduct_localFrame_apply {x : M} (hx : x ∈ e₁.baseSet ∩ e₂.baseSet)
+    (k : ι × κ) (v : TangentSpace I x) :
+    cov₁.tensorProduct cov₂
+        ((e₁.tensorProduct 𝕜 e₂).localFrame (TauCeti.ProjectiveTensor.basis b₁ b₂) k) x v =
+      cov₁ (e₁.localFrame b₁ k.1) x v ⊗ₜ[𝕜] e₂.localFrame b₂ k.2 x +
+        e₁.localFrame b₁ k.1 x ⊗ₜ[𝕜] cov₂ (e₂.localFrame b₂ k.2) x v := by
+  rw [apply_localFrame_tensorProduct e₁ e₂ b₁ b₂ _ hx k, tensorProduct_tmul_apply cov₁ cov₂
+    ((contMDiffAt_localFrame_of_mem (n := 1) e₁ b₁ k.1 hx.1).mdifferentiableAt one_ne_zero)
+    ((contMDiffAt_localFrame_of_mem (n := 1) e₂ b₂ k.2 hx.2).mdifferentiableAt one_ne_zero)]
+
+/-- **The local frame formula.** Over the common base set of `e₁` and `e₂`, the induced covariant
+derivative of a section `σ = ∑ σⁱʲ eᵢ ⊗ fⱼ` differentiable at the point is
+`∑ dσⁱʲ ⊗ eᵢ ⊗ fⱼ + ∑ σⁱʲ (∇¹eᵢ ⊗ fⱼ + eᵢ ⊗ ∇²fⱼ)`. -/
+private theorem tensorProduct_apply_eq_frameCovariantDerivative_add_sum
+    {σ : Π x : M, E₁ x ⊗[𝕜] E₂ x} {x : M} (hx : x ∈ e₁.baseSet ∩ e₂.baseSet)
+    (hσ : MDifferentiableAt I (I.prod 𝓘(𝕜, PF)) (fun y ↦ TotalSpace.mk' PF (E := TE) y (σ y)) x)
+    (v : TangentSpace I x) :
+    cov₁.tensorProduct cov₂ σ x v =
+      TauCeti.Manifold.frameCovariantDerivative I (TauCeti.ProjectiveTensor.basis b₁ b₂)
+          (e₁.tensorProduct 𝕜 e₂) σ x v +
+        ∑ k, (e₁.tensorProduct 𝕜 e₂).localFrameCoeff I (TauCeti.ProjectiveTensor.basis b₁ b₂) k x
+            (σ x) •
+          (cov₁ (e₁.localFrame b₁ k.1) x v ⊗ₜ[𝕜] e₂.localFrame b₂ k.2 x +
+            e₁.localFrame b₁ k.1 x ⊗ₜ[𝕜] cov₂ (e₂.localFrame b₂ k.2) x v) := by
+  have hx' : x ∈ (e₁.tensorProduct 𝕜 e₂).baseSet := by
+    rwa [Bundle.Trivialization.baseSet_tensorProduct]
+  rw [TauCeti.Manifold.covariantDerivative_eq_frameCovariantDerivative_add_sum
+    (TauCeti.ProjectiveTensor.basis b₁ b₂) (cov₁.tensorProduct cov₂).isCovariantDerivativeOn hx'
+    hσ, add_apply, sum_apply]
+  simp only [smul_apply, tensorProduct_localFrame_apply cov₁ cov₂ e₁ e₂ b₁ b₂ hx]
+
+end Frame
+
 /-- **The Leibniz rule characterizes the induced covariant derivative.** If a covariant
 derivative on `E₁ ⊗ E₂` differentiates pure tensors of sections differentiable at `x` by
 `∇_v (s ⊗ t) = ∇¹_v s ⊗ t + s ⊗ ∇²_v t`, then it agrees at `x` with
@@ -309,32 +384,16 @@ theorem eq_tensorProduct_apply {cov : CovariantDerivative I PF TE} {x : M}
     ⟨mem_baseSet_trivializationAt F₁ E₁ x, mem_baseSet_trivializationAt F₂ E₂ x⟩
   have hx' : x ∈ (e₁.tensorProduct 𝕜 e₂).baseSet := by
     rwa [Bundle.Trivialization.baseSet_tensorProduct]
-  have hU : e₁.baseSet ∩ e₂.baseSet ∈ 𝓝 x :=
-    (e₁.open_baseSet.inter e₂.open_baseSet).mem_nhds hx
   refine TauCeti.Manifold.covariantDerivative_eq_of_localFrame_eq
     (TauCeti.ProjectiveTensor.basis b₁ b₂) (e := e₁.tensorProduct 𝕜 e₂) cov.isCovariantDerivativeOn
     (cov₁.tensorProduct cov₂).isCovariantDerivativeOn hx' (fun k ↦ ?_) hσ
-  -- Near `x` the frame vector `eᵢ ⊗ fⱼ` is the pure tensor of the frame sections.
-  have hs : MDiffAt (T% (e₁.localFrame b₁ k.1)) x :=
-    (contMDiffAt_localFrame_of_mem (n := 1) e₁ b₁ k.1 hx.1).mdifferentiableAt one_ne_zero
-  have ht : MDiffAt (T% (e₂.localFrame b₂ k.2)) x :=
-    (contMDiffAt_localFrame_of_mem (n := 1) e₂ b₂ k.2 hx.2).mdifferentiableAt one_ne_zero
-  have hst : MDifferentiableAt I (I.prod 𝓘(𝕜, PF)) (fun y ↦ TotalSpace.mk' PF (E := TE) y
-      (e₁.localFrame b₁ k.1 y ⊗ₜ[𝕜] e₂.localFrame b₂ k.2 y)) x :=
-    hs.tmul_section ht
-  have hk : MDifferentiableAt I (I.prod 𝓘(𝕜, PF)) (fun y ↦ TotalSpace.mk' PF (E := TE) y
-      ((e₁.tensorProduct 𝕜 e₂).localFrame (TauCeti.ProjectiveTensor.basis b₁ b₂) k y)) x :=
-    (contMDiffAt_localFrame_of_mem (n := 1) _ _ k hx').mdifferentiableAt one_ne_zero
-  have heq : ∀ᶠ y in 𝓝 x, (e₁.tensorProduct 𝕜 e₂).localFrame
-      (TauCeti.ProjectiveTensor.basis b₁ b₂) k y =
-        e₁.localFrame b₁ k.1 y ⊗ₜ[𝕜] e₂.localFrame b₂ k.2 y := by
-    filter_upwards [hU] with y hy
-    exact Bundle.Trivialization.localFrame_tensorProduct b₁ b₂ hy k.1 k.2
-  rw [cov.isCovariantDerivativeOn.congr_of_eventuallyEq hk hst Filter.univ_mem heq,
-    (cov₁.tensorProduct cov₂).isCovariantDerivativeOn.congr_of_eventuallyEq hk hst
-      Filter.univ_mem heq]
+  -- Near `x` the frame vector `eᵢ ⊗ fⱼ` is the pure tensor of the frame sections, on which both
+  -- covariant derivatives follow the Leibniz rule.
   ext v
-  rw [h _ _ hs ht v, tensorProduct_tmul_apply cov₁ cov₂ hs ht v]
+  rw [apply_localFrame_tensorProduct e₁ e₂ b₁ b₂ cov hx k,
+    h _ _ ((contMDiffAt_localFrame_of_mem (n := 1) e₁ b₁ k.1 hx.1).mdifferentiableAt one_ne_zero)
+      ((contMDiffAt_localFrame_of_mem (n := 1) e₂ b₂ k.2 hx.2).mdifferentiableAt one_ne_zero) v,
+    tensorProduct_localFrame_apply cov₁ cov₂ e₁ e₂ b₁ b₂ hx k v]
 
 /-- **The Leibniz rule characterizes the induced covariant derivative.** A covariant derivative on
 `E₁ ⊗ E₂` that differentiates pure tensors of differentiable sections by
@@ -355,3 +414,92 @@ theorem eq_tensorProduct {cov : CovariantDerivative I PF TE}
   · rw [h₀ σ x hσ, tensorProduct_eq_zero_of_not_mdifferentiableAt cov₁ cov₂ hσ]
 
 end CovariantDerivative
+
+end General
+
+/-! ### Smoothness -/
+
+section Smooth
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁]
+  {E₁ : M → Type*} [∀ x, AddCommGroup (E₁ x)] [∀ x, Module ℝ (E₁ x)]
+  [∀ x, TopologicalSpace (E₁ x)] [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁]
+  [VectorBundle ℝ F₁ E₁] [ContMDiffVectorBundle ∞ F₁ E₁ I]
+  [∀ x, IsTopologicalAddGroup (E₁ x)] [∀ x, ContinuousSMul ℝ (E₁ x)]
+  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [FiniteDimensional ℝ F₂]
+  {E₂ : M → Type*} [∀ x, AddCommGroup (E₂ x)] [∀ x, Module ℝ (E₂ x)]
+  [∀ x, TopologicalSpace (E₂ x)] [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂]
+  [VectorBundle ℝ F₂ E₂] [ContMDiffVectorBundle ∞ F₂ E₂ I]
+  [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul ℝ (E₂ x)]
+  [∀ x, TopologicalSpace (E₁ x ⊗[ℝ] E₂ x)] [∀ x, IsModuleTopology ℝ (E₁ x ⊗[ℝ] E₂ x)]
+
+namespace CovariantDerivative
+
+variable (cov₁ : CovariantDerivative I F₁ E₁) (cov₂ : CovariantDerivative I F₂ E₂)
+  [ContMDiffCovariantDerivative cov₁ ∞] [ContMDiffCovariantDerivative cov₂ ∞]
+
+/-- The induced covariant derivative of a smooth section of `E₁ ⊗ E₂` is a smooth section of
+`Hom(TM, E₁ ⊗ E₂)`. Smoothness of the connections on `E₁` and `E₂` suffices. -/
+theorem contMDiff_tensorProduct {σ : Π x : M, E₁ x ⊗[ℝ] E₂ x}
+    (hσ : ContMDiff I (I.prod 𝓘(ℝ, TauCeti.ProjectiveTensor ℝ F₁ F₂)) ∞
+      (fun x ↦ TotalSpace.mk' (TauCeti.ProjectiveTensor ℝ F₁ F₂)
+        (E := fun y ↦ E₁ y ⊗[ℝ] E₂ y) x (σ x))) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] TauCeti.ProjectiveTensor ℝ F₁ F₂)) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] TauCeti.ProjectiveTensor ℝ F₁ F₂)
+        (E := fun y ↦ TangentSpace I y →L[ℝ] (E₁ y ⊗[ℝ] E₂ y)) x
+        (cov₁.tensorProduct cov₂ σ x)) := by
+  -- Test against smooth vector fields `X`, and read `∇_X σ` near each point in the frame
+  -- `eᵢ ⊗ fⱼ` of the trivializations at that point.
+  refine (TauCeti.Manifold.contMDiff_hom_iff _).2 fun X hX x₀ ↦ ?_
+  set e₁ := trivializationAt F₁ E₁ x₀
+  set e₂ := trivializationAt F₂ E₂ x₀
+  set b₁ := Module.finBasis ℝ F₁
+  set b₂ := Module.finBasis ℝ F₂
+  have hU : IsOpen (e₁.baseSet ∩ e₂.baseSet) := e₁.open_baseSet.inter e₂.open_baseSet
+  have hUe : e₁.baseSet ∩ e₂.baseSet ⊆ (e₁.tensorProduct ℝ e₂).baseSet := by
+    rw [Bundle.Trivialization.baseSet_tensorProduct]
+  refine ContMDiffOn.contMDiffAt ?_ (hU.mem_nhds
+    ⟨mem_baseSet_trivializationAt F₁ E₁ x₀, mem_baseSet_trivializationAt F₂ E₂ x₀⟩)
+  have hflat := (((TauCeti.Manifold.contMDiffCovariantDerivativeOn_frameCovariantDerivative
+    (I := I) (TauCeti.ProjectiveTensor.basis b₁ b₂)
+    (e := e₁.tensorProduct ℝ e₂) (m := ∞) (k := ∞) (n := ∞) le_rfl le_rfl).contMDiff
+      (hσ.of_le (by simp)).contMDiffOn).mono hUe).clm_bundle_apply hX.contMDiffOn
+  have hframe (k : Fin (finrank ℝ F₁) × Fin (finrank ℝ F₂)) :
+      ContMDiffOn I (I.prod 𝓘(ℝ, TauCeti.ProjectiveTensor ℝ F₁ F₂)) ∞
+        (fun y ↦ TotalSpace.mk' (TauCeti.ProjectiveTensor ℝ F₁ F₂) (E := fun y ↦ E₁ y ⊗[ℝ] E₂ y) y
+          (cov₁ (e₁.localFrame b₁ k.1) y (X y) ⊗ₜ[ℝ] e₂.localFrame b₂ k.2 y +
+            e₁.localFrame b₁ k.1 y ⊗ₜ[ℝ] cov₂ (e₂.localFrame b₂ k.2) y (X y)))
+        (e₁.baseSet ∩ e₂.baseSet) := by
+    have hs := e₁.contMDiffOn_localFrame_baseSet (I := I) ∞ b₁ k.1
+    have ht := e₂.contMDiffOn_localFrame_baseSet (I := I) ∞ b₂ k.2
+    have h₁ := (cov₁.contMDiffOn_apply e₁.open_baseSet hX.contMDiffOn
+      (hs.of_le (by simp))).mono (inter_subset_left (t := e₂.baseSet))
+    have h₂ := (cov₂.contMDiffOn_apply e₂.open_baseSet hX.contMDiffOn
+      (ht.of_le (by simp))).mono (inter_subset_right (s := e₁.baseSet))
+    exact (h₁.tmul_section (ht.mono inter_subset_right)).add_section
+      ((hs.mono inter_subset_left).tmul_section h₂)
+  have hcoeff (k : Fin (finrank ℝ F₁) × Fin (finrank ℝ F₂)) :=
+    (contMDiffOn_baseSet_localFrameCoeff (e := e₁.tensorProduct ℝ e₂)
+      (TauCeti.ProjectiveTensor.basis b₁ b₂) hσ.contMDiffOn k).mono hUe
+  have hsum := ContMDiffOn.sum_section (s := Finset.univ) (t := fun k y ↦
+      (e₁.tensorProduct ℝ e₂).localFrameCoeff I (TauCeti.ProjectiveTensor.basis b₁ b₂) k y
+        (σ y) •
+        (cov₁ (e₁.localFrame b₁ k.1) y (X y) ⊗ₜ[ℝ] e₂.localFrame b₂ k.2 y +
+          e₁.localFrame b₁ k.1 y ⊗ₜ[ℝ] cov₂ (e₂.localFrame b₂ k.2) y (X y)))
+    fun k _ ↦ (hcoeff k).smul_section (hframe k)
+  refine (hflat.add_section hsum).congr fun y hy ↦ ?_
+  simp only [tensorProduct_apply_eq_frameCovariantDerivative_add_sum cov₁ cov₂ e₁ e₂ b₁ b₂ hy
+    ((hσ y).mdifferentiableAt (by simp)), Pi.add_apply]
+
+/-- Smooth connections on `E₁` and `E₂` induce a smooth connection on `E₁ ⊗ E₂`. -/
+instance : ContMDiffCovariantDerivative (cov₁.tensorProduct cov₂) ∞ where
+  contMDiff.contMDiff {σ} hσ := by
+    rw [contMDiffOn_univ] at hσ ⊢
+    exact contMDiff_tensorProduct cov₁ cov₂ (by simpa using hσ)
+
+end CovariantDerivative
+
+end Smooth
