@@ -169,7 +169,7 @@ private theorem tendsto_measure_lintegral_stoppedProcess_diag [IsFiniteMeasure P
           if (s : WithTop ℝ≥0) ≤ dyadicCeilTime k (σ ω) then H s ω else 0)
         ((Finance.isStronglyPredictable_simpleHolding (hcm k)).sub
           (hH.ite_le (hσ.dyadicCeilTime k)).isStronglyPredictable)).aemeasurable)
-    he₁ (hH.tendsto_measure_lintegral_ite_le_dyadicCeilTime_sub_sq hσ T) hε
+    he₁ (fun _ hδ ↦ hH.tendsto_measure_lintegral_dyadicCeilTime hσ T hδ) hε
 
 /-- **Optional stopping for the continuous Brownian Itô integral**: stopping `I` at a stopping time
 `σ` yields an Itô integral of `H · 1_{[0, σ]}`, without path continuity of `W` or moment bounds. -/

@@ -522,9 +522,9 @@ theorem IsFilteredPreBrownianReal.tendsto_measure_exists_abs_simpleGains_gt_of_e
       hW.measure_exists_abs_simpleGains_gt_le hcont (hgrid k) (hheight k) hε hδ.le
 
 /-- **Finite-horizon uniform elementary energy estimate.** Large gains at any observation time
-up to `T` require large lower square energy on `(0, T]`, or a fluctuation of outer probability
-at most `δ / ε²`. Heights need only be known at the left endpoints of their intervals, and the
-grid may extend beyond `T`. -/
+up to `T` require lower square energy on `(0, T]` exceeding `ENNReal.ofReal δ`, or a fluctuation
+of outer probability at most `ENNReal.ofReal (δ / ε ^ 2)`. Heights need only be known at the left
+endpoints of their intervals, and the grid may extend beyond `T`. -/
 theorem IsFilteredPreBrownianReal.measure_exists_le_abs_simpleGains_gt_le
     (hW : IsFilteredPreBrownianReal ℱ W P)
     (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
@@ -570,10 +570,10 @@ theorem IsFilteredPreBrownianReal.measure_exists_le_abs_simpleGains_gt_le
       exact (ENNReal.ofReal_lt_ofReal_iff (hδ.trans_lt hω)).2 hω)
 
 /-- **Finite-horizon two-grid uniform elementary energy estimate.** Large differences between the
-elementary gains of two simple holdings at any observation time up to `T` require large lower square
-energy of their difference on `(0, T]`, or a fluctuation of outer probability at most `δ / ε²`.
-Heights need only be known at the left endpoints of their intervals, and the grids may extend beyond
-`T`. -/
+elementary gains of two simple holdings at any observation time up to `T` require lower square
+energy of their difference on `(0, T]` exceeding `ENNReal.ofReal δ`, or a fluctuation of outer
+probability at most `ENNReal.ofReal (δ / ε ^ 2)`. Heights need only be known at the left endpoints
+of their intervals, and the grids may extend beyond `T`. -/
 theorem IsFilteredPreBrownianReal.measure_exists_le_abs_simpleGains_sub_gt_le
     (hW : IsFilteredPreBrownianReal ℱ W P)
     (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))

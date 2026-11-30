@@ -27,8 +27,8 @@ the local-martingale property on a raw filtration
 (`TauCeti.Probability.IsItoIntegral.locally_martingale`) for any filtered pre-Brownian motion
 `W`, `TauCeti.LocallyBrownianIntegrable.exists_isItoIntegral` constructs a strongly
 progressive continuous local-martingale Itô integral whenever `W` has a.s. continuous paths, and
-`TauCeti.Probability.exists_isItoIntegral_iff` characterizes existence of an Itô integral as
-`LocallyBrownianIntegrable`.
+`TauCeti.Probability.exists_isItoIntegral_iff` characterizes existence of an Itô integral against a
+filtered pre-Brownian motion `W` with almost surely continuous paths as `LocallyBrownianIntegrable`.
 
 ## Main results
 
@@ -37,7 +37,8 @@ progressive continuous local-martingale Itô integral whenever `W` has a.s. cont
 * `TauCeti.LocallyBrownianIntegrable.exists_isItoIntegral`: existence of a strongly progressive
   continuous local-martingale Itô integral for `LocallyBrownianIntegrable` integrands.
 * `TauCeti.Probability.exists_isItoIntegral_iff`: characterization of existence of an Itô integral
-  as `LocallyBrownianIntegrable`.
+  against a filtered pre-Brownian motion `W` with almost surely continuous paths as
+  `LocallyBrownianIntegrable`.
 
 ## References
 
@@ -156,9 +157,7 @@ private theorem isItoIntegral_of_stopped_stages
       tendsto_measure_lintegral_of_ae_eventually_eqOn
         (fun k ↦ Finance.isStronglyPredictable_simpleHolding (ha k))
         (fun k ↦ (hHs k).isStronglyPredictable) hH (fun _ hε ↦
-          IsStronglyPredictable.tendsto_measure_lintegral_enorm_sub_sq_of_tendsto_eLpNorm
-            (fun k ↦ Finance.isStronglyPredictable_simpleHolding (ha k))
-            (fun k ↦ (hHs k).isStronglyPredictable) hl2_hold hε)
+          TauCeti.tendsto_measure_lintegral_enorm_pow_of_tendsto_eLpNorm two_ne_zero hl2_hold hε)
         (heq.mono fun _ hω ↦ hω T),
       ((tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) hl2_gain).add
         (MeasureTheory.tendstoInMeasure_of_stoppedProcess_ae_eq hτ_top

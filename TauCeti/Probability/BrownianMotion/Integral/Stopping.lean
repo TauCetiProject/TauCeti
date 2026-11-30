@@ -22,14 +22,13 @@ cutoff integrands, zero after the stopping time, not stopped processes retaining
 value. Neither completeness nor right continuity of the filtration is required.
 
 Along stopping times tending almost surely to infinity, the cutoffs recover an integrand in
-expected square-energy norm on every finite horizon. Along stopping times converging almost surely
-to a stopping time `τ` eventually from above, the cutoffs of a `LocallyBrownianIntegrable`
-integrand converge to the `[0, τ]` cutoff in pathwise square energy in probability on every finite
-horizon (`LocallyBrownianIntegrable.tendsto_measure_lintegral_ite_le_of_tendsto_of_le`, specialized
-to `LocallyBrownianIntegrable.tendsto_measure_lintegral_dyadicCeilTime`), and under a finite
-measure `P`, cutting off at the upward dyadic approximations `dyadicCeilTime k ∘ σ` converges in
-probability in pathwise square energy on `(0, T]` to the cutoff at `σ`
-(`TauCeti.LocallyBrownianIntegrable.tendsto_measure_lintegral_ite_le_dyadicCeilTime_sub_sq`).
+expected square-energy norm on every finite horizon. Under a finite measure `P` and along a
+countably generated filter of stopping times converging almost surely to a stopping time `τ`
+eventually from above, the cutoffs of a `LocallyBrownianIntegrable` integrand converge to the
+`[0, τ]` cutoff in pathwise square energy in probability on every finite horizon
+(`LocallyBrownianIntegrable.tendsto_measure_lintegral_ite_le_of_tendsto_of_le`); under a finite
+measure `P`, this specializes to cutting off at the upward dyadic approximations
+`dyadicCeilTime k ∘ τ` (`LocallyBrownianIntegrable.tendsto_measure_lintegral_dyadicCeilTime`).
 These facts allow approximation and localization of stochastic-integral inputs. The
 pathwise-domain closure results impose no moment assumptions. No stochastic integral is
 constructed here.
@@ -149,52 +148,5 @@ theorem LocallyBrownianIntegrable.tendsto_measure_lintegral_dyadicCeilTime [IsFi
   hH.tendsto_measure_lintegral_ite_le_of_tendsto_of_le (fun d ↦ hτ.dyadicCeilTime d) hτ
     (.of_forall fun ω ↦ tendsto_dyadicCeilTime (τ ω))
     (.of_forall fun ω ↦ .of_forall fun d ↦ le_dyadicCeilTime d (τ ω)) T hε
-
-/-- On a finite measure space `P`, stopping a locally Brownian-integrable integrand at the dyadic
-ceilings `dyadicCeilTime k ∘ σ` converges in probability in pathwise square energy on `(0, T]` to
-the cutoff at `σ`. -/
-theorem LocallyBrownianIntegrable.tendsto_measure_lintegral_ite_le_dyadicCeilTime_sub_sq
-    [IsFiniteMeasure P] (hH : LocallyBrownianIntegrable ℱ P H) (hσ : IsStoppingTime ℱ σ)
-    (T : ℝ≥0) (ε : ℝ≥0∞) (hε : 0 < ε) :
-    Tendsto (fun k ↦ P {ω | ε ≤ ∫⁻ s,
-      ‖(if (s : WithTop ℝ≥0) ≤ dyadicCeilTime k (σ ω) then H s ω else 0) -
-        if (s : WithTop ℝ≥0) ≤ σ ω then H s ω else 0‖ₑ ^ 2
-      ∂Probability.timeMeasure T}) atTop (𝓝 0) := by
-  let D (k : ℕ) (ω : Ω) : ℝ≥0∞ := ∫⁻ s,
-    ‖(if (s : WithTop ℝ≥0) ≤ dyadicCeilTime k (σ ω) then H s ω else 0) -
-      if (s : WithTop ℝ≥0) ≤ σ ω then H s ω else 0‖ₑ ^ 2 ∂Probability.timeMeasure T
-  have hpred (k : ℕ) : IsStronglyPredictable ℱ (fun s ω ↦
-      (if (s : WithTop ℝ≥0) ≤ dyadicCeilTime k (σ ω) then H s ω else 0) -
-        if (s : WithTop ℝ≥0) ≤ σ ω then H s ω else 0) :=
-    (hH.ite_le (hσ.dyadicCeilTime k)).isStronglyPredictable.sub
-      (hH.ite_le hσ).isStronglyPredictable
-  have hDm (k : ℕ) : Measurable (D k) := (hpred k).measurable_lintegral_enorm_sq
-  simpa only [measure_empty] using tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure atTop
-    MeasurableSet.empty (fun k ↦ measurableSet_le measurable_const (hDm k)) <| by
-    filter_upwards [hH.ae_memLp] with ω hω
-    have hT : MemLp (fun s ↦ H s ω) 2 (Probability.timeMeasure T) := by
-      simpa only [NNReal.comap_volume_restrict_Ioc, Probability.timeMeasure_def] using hω T
-    have hdom (k : ℕ) (s : ℝ≥0) :
-        ‖(if (s : WithTop ℝ≥0) ≤ dyadicCeilTime k (σ ω) then H s ω else 0) -
-          if (s : WithTop ℝ≥0) ≤ σ ω then H s ω else 0‖ₑ ^ 2 ≤ ‖H s ω‖ₑ ^ 2 := by
-      by_cases hs : (s : WithTop ℝ≥0) ≤ σ ω
-      · rw [ite_eq_left (hs.trans (le_dyadicCeilTime k (σ ω))), ite_eq_left hs]; simp
-      · rw [ite_eq_right hs, sub_zero]; split_ifs <;> simp
-    have hpt (s : ℝ≥0) : Tendsto (fun k ↦
-        ‖(if (s : WithTop ℝ≥0) ≤ dyadicCeilTime k (σ ω) then H s ω else 0) -
-          if (s : WithTop ℝ≥0) ≤ σ ω then H s ω else 0‖ₑ ^ 2) atTop (𝓝 0) := by
-      by_cases hs : (s : WithTop ℝ≥0) ≤ σ ω
-      · refine tendsto_const_nhds.congr fun k ↦ ?_
-        rw [ite_eq_left (hs.trans (le_dyadicCeilTime k (σ ω))), ite_eq_left hs]; simp
-      · refine tendsto_const_nhds.congr' <|
-          ((tendsto_dyadicCeilTime (σ ω)).eventually (eventually_lt_nhds (lt_of_not_ge hs))).mono
-            fun k hk ↦ by dsimp only; rw [ite_eq_right hk.not_ge, ite_eq_right hs]; simp
-    have hD0 : Tendsto (fun k ↦ D k ω) atTop (𝓝 0) := by
-      simpa [D] using tendsto_lintegral_of_dominated_convergence (fun s ↦ ‖H s ω‖ₑ ^ 2)
-        (fun k ↦ (hpred k).measurable_enorm_sq_path)
-        (fun k ↦ .of_forall (hdom k))
-        ((AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top
-          hT.aestronglyMeasurable).mp hT).ne (.of_forall hpt)
-    exact (hD0.eventually (eventually_lt_nhds hε)).mono fun k hk ↦ by simp [hk.not_ge]
 
 end TauCeti

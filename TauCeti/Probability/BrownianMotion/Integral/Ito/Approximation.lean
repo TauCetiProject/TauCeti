@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.UniformConvergence
+import TauCeti.Probability.BrownianMotion.Integral.Energy.Bound
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Process.ContinuousAE
-import TauCeti.Probability.Process.UniformLimit
 
 /-!
 # Pathwise uniform approximation of the Brownian Itô integral
@@ -24,8 +25,9 @@ No `L²` construction of the Itô integral is used: the result rests on the path
 energy estimate
 `TauCeti.Probability.IsFilteredPreBrownianReal.tendsto_measure_exists_le_norm_simpleGains_sub_prod`,
 extraction of an almost surely uniformly Cauchy subsequence
-`TauCeti.exists_tendsto_uniformlyInMeasure_Iic_of_cauchy`, and identification of the continuous
-limit with `I` via `TauCeti.Probability.IsItoIntegral.tendstoInMeasure_simpleGains_of_le`.
+`TauCeti.MeasureTheory.exists_tendsto_uniformlyInMeasure_of_cauchy`, and identification of the
+continuous limit with `I` via
+`TauCeti.Probability.IsItoIntegral.tendstoInMeasure_simpleGains_of_le`.
 
 ## References
 
@@ -63,7 +65,7 @@ private theorem IsItoIntegral.exists_approx_subseq_tendsto_ae
   obtain ⟨n₂, τ₂, a₂, hτ₂, ha₂, hE₂, _⟩ := hI.exists_approx T
   let G₂ (m : ℕ) := Finance.simpleGains (τ₂ m) (n₂ m) (a₂ m) W
   have hC (ε : ℝ) (hε : 0 < ε) (δ : ℝ≥0∞) (hδ : 0 < δ) : ∃ N, ∀ p ≥ N, ∀ q ≥ N,
-      P {ω | ∃ t ≤ T, ε < ‖G₂ p t ω - G₂ q t ω‖} ≤ δ := by
+      P {ω | ∃ t ∈ Iic T, ε < ‖G₂ p t ω - G₂ q t ω‖} ≤ δ := by
     have hlim := hW.tendsto_measure_exists_le_norm_simpleGains_sub_prod hWc
       hI.isStronglyPredictable hτ₂ ha₂ hτ₂ ha₂ hE₂ hE₂ hε
     obtain ⟨U, hU, hUU⟩ := mem_prod_self_iff.1 (hlim (gt_mem_nhds hδ))
@@ -71,8 +73,9 @@ private theorem IsItoIntegral.exists_approx_subseq_tendsto_ae
     exact ⟨N, fun p hp q hq ↦ by
       have hpq : (p, q) ∈ U ×ˢ U := ⟨hN p hp, hN q hq⟩
       exact (hUU hpq).le⟩
-  obtain ⟨L, -, k, hk_mono, hL_ae⟩ := exists_tendsto_uniformlyInMeasure_Iic_of_cauchy
-    (fun m ↦ hWc.mono fun _ hω ↦ (Finance.continuous_simpleGains hω).continuousOn) hC
+  obtain ⟨L, -, k, hk_mono, hL_ae⟩ :=
+    TauCeti.MeasureTheory.exists_tendsto_uniformlyInMeasure_of_cauchy
+      (fun m ↦ hWc.mono fun _ hω ↦ (Finance.continuous_simpleGains hω).continuousOn) hC
   -- Identify the extracted continuous limit `L` with `I` on `[0, T]` via indistinguishability.
   have hW_meas : ∀ s, AEStronglyMeasurable (W s) P :=
     fun s ↦ ((hW.martingale.stronglyAdapted s).mono (ℱ.le s)).aestronglyMeasurable
@@ -114,7 +117,8 @@ theorem IsItoIntegral.tendsto_measure_exists_le_norm_simpleGains_sub_gt
   obtain ⟨n₂, τ₂, a₂, k, hτ₂, ha₂, hE₂, hk, hlim_ae⟩ :=
     hI.exists_approx_subseq_tendsto_ae hW hWc T
   let G₂ (m : ℕ) := Finance.simpleGains (τ₂ m) (n₂ m) (a₂ m) W
-  refine tendsto_uniformlyInMeasure_of_subseq_tendsto_ae (X := G₂) (ns := k) ?_ hk hlim_ae
+  refine TauCeti.MeasureTheory.tendsto_uniformlyInMeasure_of_subseq_tendsto_ae
+    (s := Iic T) (X := G₂) (ns := k) ?_ hk hlim_ae
   intro δ hδ
   have hlim := hW.tendsto_measure_exists_le_norm_simpleGains_sub_prod hWc
     hI.isStronglyPredictable hτ ha hτ₂ ha₂ hE hE₂ (half_pos (NNReal.coe_pos.2 hε))

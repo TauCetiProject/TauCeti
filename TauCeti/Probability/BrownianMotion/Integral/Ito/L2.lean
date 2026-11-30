@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
-public import TauCeti.Probability.BrownianMotion.Integral.L2
 public import TauCeti.Probability.BrownianMotion.Integral.Wiener
 import Mathlib.Topology.Sequences
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
@@ -27,12 +25,12 @@ of a `BrownianIntegrable` integrand, without assuming path continuity of the int
 
 Where only single-horizon expected square energy
 `MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P)`
-holds, it proves zero expectation (`integral_eq_zero_of_memLp`), covariance
-(`integral_mul_of_memLp`), increment square integrability (`memLp_sub`, `memLp_sub_restrict`),
-unconditional, event-wise, and conditional increment Itô isometries (`integral_sub_sq_of_memLp`,
-`setIntegral_sub_sq_of_memLp`, `condExp_sub_sq_of_memLp`), finite-horizon `L²(P)` continuity
-(`continuous_toLp_of_memLp`), and for deterministic `L²` integrands identification with
-`wienerIntegral` (`ae_eq_wienerIntegral`) and its centered Gaussian law (`hasLaw_gaussianReal`).
+holds, it proves zero expectation (`integral_eq_zero_of_memLp`), increment square integrability
+(`memLp_sub`, `memLp_sub_restrict`), unconditional, event-wise, and conditional increment Itô
+isometries (`integral_sub_sq`, `integral_sub_sq_of_memLp`, `setIntegral_sub_sq_of_memLp`,
+`condExp_sub_sq_of_memLp`), finite-horizon `L²(P)` continuity (`continuous_toLp_of_memLp`), and
+for deterministic `L²` integrands identification with `wienerIntegral` (`ae_eq_wienerIntegral`)
+and its centered Gaussian law (`hasLaw_gaussianReal`).
 
 ## References
 
@@ -96,13 +94,6 @@ theorem continuous_toLp (hW : IsFilteredPreBrownianReal ℱ W P)
   · rw [← eLpNorm_neg, neg_sub, hI.eLpNorm_sub_eq hW hH hle, uIoc_of_ge hle]
     exact eLpNorm_mono_measure _ (Measure.prod_mono (timeMeasure_mono le_self_add) le_rfl)
 
-/-- Every continuous Itô integral of a `BrownianIntegrable` integrand has expectation zero at every
-horizon, without assuming path continuity of `W` or adaptation of `I`. -/
-theorem integral_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I) (T : ℝ≥0) :
-    ∫ ω, I T ω ∂P = 0 :=
-  (integral_congr_ae (hI.ae_eq_l2Integral hW hH T)).trans (hW.integral_l2Integral T _)
-
 /-- Against a filtered pre-Brownian motion, every Itô integral of a deterministic `L²` integrand
 `u` agrees almost surely at horizon `t` with `hW.toIsPreBrownianReal.wienerIntegral`. -/
 theorem ae_eq_wienerIntegral (hW : IsFilteredPreBrownianReal ℱ W P) {u : ℝ≥0 → ℝ}
@@ -134,27 +125,12 @@ theorem integral_eq_zero_of_memLp (hW : IsFilteredPreBrownianReal ℱ W P)
     (hH : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P)) : ∫ ω, I t ω ∂P = 0 :=
   (integral_congr_ae (hI.ae_eq_l2Integral_of_memLp hW hH)).trans (hW.integral_l2Integral t _)
 
-/-- **Itô's covariance identity.** Against a filtered pre-Brownian motion, the inner product of two
-Itô integrals at horizon `t` with finite expected square energy on `(0, t]` equals the time-product
-integral of `H * K` on `(0, t] × Ω`. -/
-theorem integral_mul_of_memLp (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) {t : ℝ≥0}
-    (hH : MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P))
-    (hK : MemLp (Function.uncurry K) 2 ((timeMeasure t).prod P)) :
-    ∫ ω, I t ω * J t ω ∂P =
-      ∫ p, H p.1 p.2 * K p.1 p.2 ∂(timeMeasure t).prod P := by
-  let := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let hHp := (ℱ.memLp_predictableMeasure_iff P hI.isStronglyPredictable t 2).2 hH
-  let hKp := (ℱ.memLp_predictableMeasure_iff P hJ.isStronglyPredictable t 2).2 hK
-  have hlhs : ∫ ω, I t ω * J t ω ∂P =
-      ⟪hW.l2Integral t (hHp.toLp _), hW.l2Integral t (hKp.toLp _)⟫_ℝ :=
-    (integral_congr_ae <| (hI.ae_eq_l2Integral_of_memLp hW hH).mp <|
-      (hJ.ae_eq_l2Integral_of_memLp hW hK).mono fun _ h₂ h₁ ↦ by simp [h₁, h₂, mul_comm]).trans
-      (L2.inner_def _ _).symm
-  rw [hlhs, (hW.l2Integral t).inner_map_map, L2.inner_def]
-  exact (integral_congr_ae <| hHp.coeFn_toLp.mp <|
-    hKp.coeFn_toLp.mono fun _ h₂ h₁ ↦ by simp [h₁, h₂, Function.uncurry, mul_comm]).trans
-    (ℱ.integral_predictableMeasure P (hI.isStronglyPredictable.mul hJ.isStronglyPredictable) t)
+/-- Every continuous Itô integral of a `BrownianIntegrable` integrand has expectation zero at every
+horizon, without assuming path continuity of `W` or adaptation of `I`. -/
+theorem integral_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I) (T : ℝ≥0) :
+    ∫ ω, I T ω ∂P = 0 :=
+  hI.integral_eq_zero_of_memLp hW (hH.memLp_timeMeasure T)
 
 private theorem isItoIntegral_ite_lt_indicator_memLp (hW : IsFilteredPreBrownianReal ℱ W P)
     (hI : IsItoIntegral ℱ P W H I) {s t : ℝ≥0} {A : Set Ω} (hA : MeasurableSet[ℱ s] A)
@@ -227,6 +203,18 @@ theorem integral_sub_sq_of_memLp (hW : IsFilteredPreBrownianReal ℱ W P)
       ∫ p in Ioc s t ×ˢ Set.univ, H p.1 p.2 ^ 2 ∂(timeMeasure t).prod P := by
   simpa only [setIntegral_univ] using
     hI.setIntegral_sub_sq_of_memLp hW hst (MeasurableSet.univ : MeasurableSet[ℱ s] Set.univ) hH
+
+/-- **`(s, t]`-increment Bochner-integral Itô isometry**: for `s ≤ t`,
+`E[(I t - I s)²] = E[∫_{(s, t]} H²]`, without assuming path continuity of `W`. -/
+theorem integral_sub_sq (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I) {s t : ℝ≥0} (hst : s ≤ t) :
+    ∫ ω, (I t ω - I s ω) ^ 2 ∂P =
+      ∫ p, (Ioc s t).indicator (H · p.2) p.1 ^ 2 ∂(timeMeasure t).prod P := by
+  rw [hI.integral_sub_sq_of_memLp hW hst
+    ((hH.memLp_timeMeasure t).mono_measure Measure.restrict_le_self),
+    ← integral_indicator (measurableSet_Ioc.prod MeasurableSet.univ)]
+  refine integral_congr_ae (.of_forall fun p ↦ ?_)
+  by_cases hp : p.1 ∈ Ioc s t <;> simp [hp]
 
 /-- **Conditional Itô increment `L²` isometry.** For `s ≤ t`, if `H` has finite expected square
 energy on `(s, t]`, then the conditional second moment of `I t - I s` given `ℱ s` equals the

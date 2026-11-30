@@ -9,7 +9,6 @@ public import TauCeti.Probability.Process.TimeMeasure
 public import TauCeti.Probability.Process.Predictable.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Integral.Prod
@@ -33,19 +32,16 @@ different ambient measurable spaces.
 Native `lintegral_trim`, `integral_trim`, and `eLpNorm_trim` then identify predictable
 integrands' energies and norms with their ambient time-product counterparts; the dictionary
 lemmas below retain the predictable measurability hypothesis, since trimming does not preserve
-integrals of arbitrary ambient-product-measurable functions. For `ℱ s`-strongly measurable
-variables in `Lᵖ(P)`, extending by zero outside `(s, t]` lands in predictable `Lᵖ` with exact
-`Lᵖ` norm determined by the truncated interval length and the spatial `Lᵖ` integral.
+integrals of arbitrary ambient-product-measurable functions. Under an s-finite sample measure `P`,
+extending an `ℱ s`-strongly measurable `Lᵖ(P)` variable by zero outside `(s, t]` belongs to
+predictable `Lᵖ`; for `0 < p < ∞`, the `p`-th power of its predictable `Lᵖ` norm equals
+`(timeMeasure T).real (Ioc s t)` times its spatial `Lᵖ` integral.
 
 The horizon operators `predictableMeasureExtendLp` and `predictableMeasureRestrictLp`
 transport native predictable `Lᵖ` classes without exposing measure-equality casts. Extension
 by zero is an isometry; restriction is a contraction and is a left inverse to extension.
 The extension construction transports `TauCeti.extendByZeroLpₗᵢ` together with its
 representative identity, and its API follows the deterministic `timeMeasureExtendLp` API.
-
-Product-`L²` convergence to zero of differences between two strongly predictable process
-families implies that the pathwise square energy of their difference tends to zero in measure
-(`MeasureTheory.IsStronglyPredictable.tendsto_measure_lintegral_enorm_sub_sq_of_tendsto_eLpNorm`).
 
 ## References
 
@@ -591,9 +587,6 @@ end MeasureTheory.Filtration
 
 namespace MeasureTheory.IsStronglyPredictable
 
-open Filter
-open scoped Topology
-
 /-- For a strongly predictable process `H` and an s-finite measure `μ` on time, the pathwise
 square energy `ω ↦ ∫⁻ s, ‖H s ω‖ₑ ^ 2 ∂μ` is measurable. -/
 theorem measurable_lintegral_enorm_sq
@@ -604,37 +597,5 @@ theorem measurable_lintegral_enorm_sq
     {H : ι → Ω' → E} (hH : IsStronglyPredictable ℱ' H) :
     Measurable fun ω ↦ ∫⁻ s, ‖H s ω‖ₑ ^ 2 ∂μ :=
   ((hH.mono ℱ'.predictable_le_prod).eNorm.pow_const 2).lintegral_prod_left'
-
-/-- Product-`L²` convergence to zero of differences between two families of strongly predictable
-processes implies that the pathwise square energy of their difference tends to zero in
-`Q`-measure. -/
-theorem tendsto_measure_lintegral_enorm_sub_sq_of_tendsto_eLpNorm
-    {ι Ω' E κ : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
-    [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
-    {mΩ' : MeasurableSpace Ω'} {ℱ' : Filtration ι mΩ'}
-    {μ : Measure ι} {Q : Measure Ω'} [SFinite μ] [SFinite Q] [SeminormedAddCommGroup E]
-    {l : Filter κ} {F G : κ → ι → Ω' → E}
-    (hF : ∀ k, IsStronglyPredictable ℱ' (F k))
-    (hG : ∀ k, IsStronglyPredictable ℱ' (G k))
-    (hl2 : Tendsto (fun k ↦ eLpNorm (fun p : ι × Ω' ↦ F k p.1 p.2 - G k p.1 p.2) 2
-      (μ.prod Q)) l (𝓝 0))
-    {ε : ℝ≥0∞} (hε : 0 < ε) :
-    Tendsto (fun k ↦ Q {ω | ε ≤ ∫⁻ s, ‖F k s ω - G k s ω‖ₑ ^ 2 ∂μ}) l (𝓝 0) := by
-  have hf (k : κ) :
-      AEStronglyMeasurable (fun p : ι × Ω' ↦ F k p.1 p.2 - G k p.1 p.2) (μ.prod Q) :=
-    (((hF k).sub (hG k)).mono ℱ'.predictable_le_prod).aestronglyMeasurable
-  set c := min ε 1
-  have hc : c ≠ 0 := (lt_min hε one_pos).ne'
-  have hc' : c ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
-  have hbound (k : κ) : Q {ω | ε ≤ ∫⁻ s, ‖F k s ω - G k s ω‖ₑ ^ 2 ∂μ} ≤
-      eLpNorm (fun p : ι × Ω' ↦ F k p.1 p.2 - G k p.1 p.2) 2 (μ.prod Q) ^ 2 / c := by
-    rw [← TauCeti.lintegral_lintegral_enorm_sq_eq_eLpNorm_prod_sq (hf k)]
-    exact (measure_mono fun y hy ↦ (min_le_left ε 1).trans hy).trans
-      (meas_ge_le_lintegral_div ((hf k).eNorm.pow_const 2).lintegral_prod_left' hc hc')
-  have hlim : Tendsto (fun k ↦
-      eLpNorm (fun p : ι × Ω' ↦ F k p.1 p.2 - G k p.1 p.2) 2 (μ.prod Q) ^ 2 / c) l (𝓝 0) := by
-    simpa using ENNReal.Tendsto.div_const (((ENNReal.continuous_pow 2).tendsto 0).comp hl2)
-      (Or.inr hc)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ bot_le) hbound
 
 end MeasureTheory.IsStronglyPredictable

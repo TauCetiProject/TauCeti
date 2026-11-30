@@ -8,18 +8,16 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Probability.BrownianMotion.Filtered
-public import TauCeti.Probability.BrownianMotion.Integral.Energy.Bound
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
-import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.Probability.BrownianMotion.Integral.Energy.Bound
 import TauCeti.Probability.Finance.SimpleStrategy.Refinement
 import TauCeti.Probability.Process.ContinuousAE
-import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Itô integrals against Brownian motion: specification, algebra, and uniqueness
@@ -38,10 +36,10 @@ holdings on nondecreasing deterministic grids (allowing repeated dates) with lef
 converging in pathwise square energy on `(0, T]` along a filter converge in probability at every
 earlier horizon `v ≤ T` to `I v` (`TauCeti.Probability.IsItoIntegral.tendstoInMeasure_simpleGains`,
 `TauCeti.Probability.IsItoIntegral.tendstoInMeasure_simpleGains_of_le`), so any limit in
-probability of them agrees almost surely with the Itô integral at `t`
+probability of them agrees almost surely with the Itô integral at `v`
 (`TauCeti.Probability.IsItoIntegral.ae_eq_of_tendstoInMeasure`). Such approximants and the ones
 witnessing the Itô integral are compared on one common grid. Their difference has square energy
-converging to zero in probability, so its elementary integral at `t` converges to zero in
+converging to zero in probability, so its elementary integral at the horizon converges to zero in
 probability by the energy estimate
 `TauCeti.Probability.IsFilteredPreBrownianReal.tendstoInMeasure_simpleGains_of_energy`. Hence
 the predicate determines the integral up to indistinguishability
@@ -51,9 +49,10 @@ usual conditions on the filtration are needed. Conversely, the predicate is inva
 indistinguishability (`TauCeti.Probability.IsItoIntegral.congr`), so it determines its
 integrals exactly up to indistinguishability (`TauCeti.Probability.isItoIntegral_iff_indist`).
 
-Against an adapted integrator (or any integrator with almost-everywhere strongly measurable
-marginals) the Itô integral is almost everywhere strongly measurable at each time
-(`TauCeti.Probability.IsItoIntegral.aestronglyMeasurable`).
+Against any integrator with almost-everywhere strongly measurable marginals
+(`TauCeti.Probability.IsItoIntegral.aestronglyMeasurable_of_aestronglyMeasurable`) or an adapted
+integrator (`TauCeti.Probability.IsItoIntegral.aestronglyMeasurable`), the Itô integral is almost
+everywhere strongly measurable at each time.
 
 The elementary integral of a simple holding on a nondecreasing grid with left-measurable heights
 is its Itô integral against every process with almost surely continuous paths
@@ -61,12 +60,11 @@ is its Itô integral against every process with almost surely continuous paths
 satisfies `LocallyBrownianIntegrable` (`IsItoIntegral.locallyBrownianIntegrable`), and
 `IsItoIntegral` is closed under filtration enlargement (`IsItoIntegral.mono_filtration`),
 integrand congruence (`IsItoIntegral.congr_integrand`, `IsItoIntegral.congr_ae`), linearity
-(`IsItoIntegral.smul`, `IsItoIntegral.const_mul`, `IsItoIntegral.add`, `IsItoIntegral.sub`),
-bounded initial and post-`u` multipliers (`IsItoIntegral.bdd_mul`,
-`IsItoIntegral.indicator_Ioi_bdd_mul`), sequential limits (`IsItoIntegral.of_seq`), and against
-a filtered pre-Brownian motion `W`, `(s, ∞)` multiplication by arbitrary `ℱ s`-measurable variables
-(`IsItoIntegral.ite_lt_mul`). Against a filtered pre-Brownian integrator with almost surely
-continuous paths, existence of the integral is proved in
+(`IsItoIntegral.smul`, `IsItoIntegral.add`, `IsItoIntegral.sub`), bounded initial multipliers
+(`IsItoIntegral.bdd_mul`), sequential limits (`IsItoIntegral.of_seq`), and against a filtered
+pre-Brownian motion `W`, `(s, ∞)` multiplication by arbitrary `ℱ s`-measurable variables
+(`IsItoIntegral.ite_lt_mul`, specialized to `IsItoIntegral.indicator_Ioi`). Against a filtered
+pre-Brownian integrator with almost surely continuous paths, existence of the integral is proved in
 `TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for square-integrable integrands and in
 `TauCeti.Probability.BrownianMotion.Integral.Ito.Local` for localized integrands.
 
@@ -397,11 +395,6 @@ theorem smul (hI : IsItoIntegral ℱ P W H I) (c : ℝ) :
     IsItoIntegral ℱ P W (c • H) (c • I) :=
   hI.bdd_mul stronglyMeasurable_const ⟨‖c‖, fun _ ↦ le_rfl⟩
 
-/-- Scaling an integrand by a constant scales its Itô integral (pointwise multiplication form). -/
-theorem const_mul (hI : IsItoIntegral ℱ P W H I) (c : ℝ) :
-    IsItoIntegral ℱ P W (fun t ω ↦ c * H t ω) (fun t ω ↦ c * I t ω) :=
-  hI.smul c
-
 /-- Negating an integrand negates its Itô integral. -/
 theorem neg (hI : IsItoIntegral ℱ P W H I) :
     IsItoIntegral ℱ P W (-H) (-I) := by
@@ -498,41 +491,6 @@ theorem tendstoInMeasure_simpleGains_of_le (hW : IsFilteredPreBrownianReal ℱ W
 
 /-! ### Uniqueness, congruence, and post-`u` multipliers -/
 
-/-- Multiplying an integrand after time `u` by a bounded `ℱ u`-measurable `ξ` yields the post-`u`
-Itô integral `t ↦ ξ * (I t - I (min u t))`, without assuming path continuity of `W`. -/
-theorem indicator_Ioi_bdd_mul (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsItoIntegral ℱ P W H I) {u : ℝ≥0} {ξ : Ω → ℝ}
-    (hξ : StronglyMeasurable[ℱ u] ξ) (hb : ∃ C : ℝ, ∀ ω, ‖ξ ω‖ ≤ C) :
-    IsItoIntegral ℱ P W (fun t ω ↦ (Ioi u).indicator (fun s ↦ ξ ω * H s ω) t)
-      (fun t ω ↦ ξ ω * (I t ω - I (min u t) ω)) := by
-  obtain ⟨Cξ, hCξ⟩ := hb
-  refine ⟨hI.isStronglyPredictable.indicator_Ioi_mul hξ,
-    hI.ae_continuous.mono fun _ hω ↦ by fun_prop, fun t ↦ ?_⟩
-  obtain ⟨n, τ, a, hτ, ha, henergy, hgains⟩ := hI.exists_approx t
-  have hgains_min := hI.tendstoInMeasure_simpleGains (t := min u t) hW hτ ha fun ε hε ↦
-    MeasureTheory.tendsto_measure_lintegral_mono (timeMeasure_mono (min_le_right u t)) henergy hε
-  refine ⟨n, fun k i ↦ max (τ k i) u, fun k i ω ↦ ξ ω * a k i ω,
-    fun k _ hi _ hj hij ↦ max_le_max_right u (hτ k hi hj hij),
-    fun k i hi ↦ (hξ.mono (ℱ.mono (le_max_right _ _))).mul
-      ((ha k i hi).mono (ℱ.mono (le_max_left _ _))),
-    fun _ hε ↦ MeasureTheory.tendsto_measure_lintegral_enorm_sq_bdd_mul
-      (μ := timeMeasure t) (ν := P) hCξ henergy (fun k s ω ↦ by
-        rw [Finance.simpleHolding_mul_left, Finance.simpleHolding_max_eq]
-        by_cases hs : u < s
-        · simp [Set.mem_Ioi.mpr hs, ← mul_sub, eNorm_mul]
-        · simp [Set.mem_Ioi, hs]) hε,
-    ((hgains.sub hgains_min).bdd_smul hCξ).congr (fun k ↦ .of_forall fun ω ↦ by
-      rw [Finance.simpleGains_mul_left, Finance.simpleGains_max_eq, smul_eq_mul]) .rfl⟩
-
-/-- Restricting an integrand to `(u, ∞)` yields the post-`u` Itô integral
-`t ↦ I t - I (min u t)`, without assuming path continuity of `W`. -/
-theorem indicator_Ioi (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hI : IsItoIntegral ℱ P W H I) (u : ℝ≥0) :
-    IsItoIntegral ℱ P W (fun t ω ↦ (Ioi u).indicator (H · ω) t)
-      (fun t ω ↦ I t ω - I (min u t) ω) := by
-  simpa only [one_mul] using hI.indicator_Ioi_bdd_mul hW (u := u) (ξ := fun _ ↦ 1)
-    stronglyMeasurable_const ⟨1, fun _ ↦ by norm_num⟩
-
 /-- **Predictable `ℱ s`-multiplier rule on `(s, ∞)`.** Against a filtered pre-Brownian motion,
 multiplying `H` on `(s, ∞)` by an `ℱ s`-measurable `ξ` yields the Itô integral
 `t ↦ ξ * (I t - I (min s t))`, with no path continuity on `W` or moment bounds on `ξ`. -/
@@ -581,6 +539,15 @@ theorem ite_lt_mul (hW : IsFilteredPreBrownianReal ℱ W P)
   refine sum_congr rfl fun j _ ↦ by
     dsimp only [a', τ']; rw [← mul_sub, mul_assoc]; congr 2
     linarith [hpt (τ m (j + 1)), hpt (τ m j)]
+
+/-- Restricting an integrand to `(u, ∞)` yields the post-`u` Itô integral
+`t ↦ I t - I (min u t)`, without assuming path continuity of `W`. -/
+theorem indicator_Ioi (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) (u : ℝ≥0) :
+    IsItoIntegral ℱ P W (fun t ω ↦ (Ioi u).indicator (H · ω) t)
+      (fun t ω ↦ I t ω - I (min u t) ω) := by
+  simpa only [indicator_apply, Set.mem_Ioi, one_mul] using
+    hI.ite_lt_mul hW u (ξ := fun _ ↦ 1) stronglyMeasurable_const
 
 /-- **Filtration invariance.** If `ℱ ≤ 𝒢` and `W` remains filtered pre-Brownian on `𝒢`, any Itô
 integral of `H` on `ℱ` is indistinguishable from any Itô integral of `H` on `𝒢`. -/

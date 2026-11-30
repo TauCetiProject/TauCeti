@@ -148,10 +148,6 @@ theorem _root_.Continuous.memLp_timeMeasure {E : Type*} [NormedAddCommGroup E] {
 theorem timeMeasure_zero : timeMeasure 0 = 0 := by
   simp [timeMeasure_def]
 
-/-- The initial time carries no mass, independently of the horizon. -/
-theorem timeMeasure_singleton_zero (T : ℝ≥0) : timeMeasure T {0} = 0 := by
-  simp
-
 /-- Restricting time measure again clips the horizon to the smaller endpoint. -/
 @[simp]
 theorem timeMeasure_restrict (T S : ℝ≥0) :
