@@ -30,19 +30,19 @@ zero-extended potential at frequency `-x / π`.
 public section
 
 open Complex Filter MeasureTheory Set
-open scoped FourierTransform Interval Topology
+open scoped ComplexOrder FourierTransform Interval Topology
 
 namespace TauCeti
 
 variable {q : ℝ → ℂ} {z : ℂ} {T : ℝ}
 
 /-- The finite reflection differs from the linear integral by at most
-`sinh L - L + L (cosh L - 1)`, where `L` is the mass through the cutoff. -/
+`sinh L - L + L (cosh L - 1)`, where `L = ∫₀ᵀ ‖q‖` is the mass through the cutoff. -/
 theorem norm_diracScatteringRho_sub_integral_le (hq : IntegrableOn q (Icc 0 T))
     (hT : 0 ≤ T) (hz : 0 ≤ z.im) :
     ‖diracScatteringRho q T z - ∫ s in (0 : ℝ)..T, q s * exp (2 * I * (s * z))‖ ≤
-      let L := ∫ s in (0 : ℝ)..T, ‖q s‖
-      Real.sinh L - L + L * (Real.cosh L - 1) := by
+      Real.sinh (∫ s in (0 : ℝ)..T, ‖q s‖) - (∫ s in (0 : ℝ)..T, ‖q s‖) +
+        (∫ s in (0 : ℝ)..T, ‖q s‖) * (Real.cosh (∫ s in (0 : ℝ)..T, ‖q s‖) - 1) := by
   let A := diracScatteringA q T z
   let B := diracScatteringB q T z
   let F := ∫ s in (0 : ℝ)..T, q s * exp (2 * I * (s * z))
@@ -52,8 +52,7 @@ theorem norm_diracScatteringRho_sub_integral_le (hq : IntegrableOn q (Icc 0 T))
   have hF : ‖F‖ ≤ L := by
     dsimp only [F, L]
     refine intervalIntegral.norm_integral_le_of_norm_le hT (ae_of_all _ fun s hs ↦ ?_) ?_
-    · simpa only [ofReal_ofNat] using
-        norm_mul_exp_ofReal_mul_I_mul_le_norm (q s) (c := 2) zero_le_two hs.1.le hz
+    · exact norm_mul_exp_mul_I_mul_ofReal_mul_le_norm (q s) zero_le_two hs.1.le hz
     · exact (intervalIntegrable_iff_integrableOn_Icc_of_le hT).2 hq.norm
   have hInv : ‖A⁻¹ - 1‖ ≤ ‖A - 1‖ := by
     have hEq : A⁻¹ - 1 = (1 - A) / A := by field_simp
@@ -73,20 +72,19 @@ theorem norm_diracScatteringRho_sub_integral_le (hq : IntegrableOn q (Icc 0 T))
           (norm_nonneg _) ((norm_nonneg F).trans hF))
 
 /-- Any pointwise infinite limit of the finite reflections on the closed upper half-plane
-satisfies the same first-order bound with the full half-line mass. -/
+satisfies the same first-order bound with the full half-line mass `L = ∫_{(0, ∞)} ‖q‖`. -/
 theorem norm_sub_diracScattering_firstOrder_le_of_tendsto
     (hq : IntegrableOn q (Ici 0)) (hz : 0 ≤ z.im) {R : ℂ}
     (hR : Tendsto (fun T ↦ diracScatteringRho q T z) atTop (𝓝 R)) :
     ‖R - ∫ s in Ioi (0 : ℝ), q s * exp (2 * I * (s * z))‖ ≤
-      let L := ∫ s in Ioi (0 : ℝ), ‖q s‖
-      Real.sinh L - L + L * (Real.cosh L - 1) := by
+      Real.sinh (∫ s in Ioi (0 : ℝ), ‖q s‖) - (∫ s in Ioi (0 : ℝ), ‖q s‖) +
+        (∫ s in Ioi (0 : ℝ), ‖q s‖) * (Real.cosh (∫ s in Ioi (0 : ℝ), ‖q s‖) - 1) := by
   have hi : IntegrableOn (fun s : ℝ ↦ q s * exp (2 * I * (s * z))) (Ioi 0) := by
     have hmeas : Continuous (fun s : ℝ ↦ exp (2 * I * (s * z))) := by fun_prop
     refine (hq.mono_set Ioi_subset_Ici_self).norm.mono'
       ((hq.mono_set Ioi_subset_Ici_self).aestronglyMeasurable.mul hmeas.aestronglyMeasurable) ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
-    simpa only [ofReal_ofNat] using
-      norm_mul_exp_ofReal_mul_I_mul_le_norm (q s) (c := 2) zero_le_two hs.le hz
+    exact norm_mul_exp_mul_I_mul_ofReal_mul_le_norm (q s) zero_le_two hs.le hz
   have hF := intervalIntegral_tendsto_integral_Ioi 0 hi tendsto_id
   have hL := intervalIntegral_tendsto_integral_Ioi 0
     ((hq.mono_set (Ioi_subset_Ici_self : Ioi (0 : ℝ) ⊆ Ici 0)).norm) tendsto_id

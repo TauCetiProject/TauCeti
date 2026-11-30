@@ -60,7 +60,7 @@ this smallness through the coupled equations. At `s = 0`, `m(0) = a(t, z)` and
 public section
 
 open MeasureTheory Set Matrix Complex ComplexConjugate Filter intervalIntegral
-open scoped Interval Topology
+open scoped ComplexOrder Interval Topology
 
 namespace TauCeti
 
@@ -178,8 +178,8 @@ private theorem bounds_aux (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 
     rw [norm_mul, norm_mul]
     calc ‖exp (2 * I * ((r - s) * z))‖ * ‖q r‖ * ‖bm q z t r‖ ≤ 1 * ‖q r‖ * ‖bm q z t r‖ := by
           gcongr
-          simpa only [ofReal_ofNat, ofReal_sub] using
-            norm_exp_ofReal_mul_I_mul_le_one (c := 2) zero_le_two (sub_nonneg.mpr hr.1.le) hz
+          simpa only [ofReal_sub] using
+            norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.mpr hr.1.le) hz
       _ = ‖q r‖ * ‖bm q z t r‖ := by rw [one_mul]
   have hmle (s : ℝ) (hs : s ∈ Icc 0 t) : ‖bm q z t s‖ ≤ 1 + ∫ r in s..t, ‖q r‖ * ‖bn q z t r‖ := by
     calc ‖bm q z t s‖ = ‖1 + (bm q z t s - 1)‖ := by rw [add_sub_cancel]
@@ -263,8 +263,8 @@ private theorem norm_bn_sub_backwardFree_le (hq : IntegrableOn q (Icc 0 t))
   refine norm_integral_le_of_norm_le hr.2 (ae_of_all _ fun u hu ↦ ?_)
     (hqi.norm.mul_continuousOn (hmc.sub continuousOn_const).norm)
   simp only [k, norm_mul]
-  have hk := norm_exp_ofReal_mul_I_mul_le_one (c := 2) zero_le_two (sub_nonneg.mpr hu.1.le) hz
-  rw [ofReal_ofNat, ofReal_sub] at hk
+  have hk := norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.mpr hu.1.le) hz
+  rw [ofReal_sub] at hk
   calc
     _ ≤ (1 * ‖q u‖) * ‖bm q z t u - 1‖ := by gcongr
     _ = _ := by rw [one_mul]
@@ -339,14 +339,14 @@ private theorem norm_backwardFree_le_add (hq : IntegrableOn q (Icc 0 t)) (hz : 0
     refine norm_integral_le_of_norm_le hsu (ae_of_all _ fun r hr ↦ ?_)
       (hqn.mono_set (uIcc_subset_Icc hs hu)).intervalIntegrable
     dsimp only [k]
-    simpa only [ofReal_ofNat, ofReal_sub] using
-      norm_mul_exp_ofReal_mul_I_mul_le_norm (q r) (c := 2) zero_le_two
+    simpa only [ofReal_sub] using
+      norm_mul_exp_mul_I_mul_ofReal_mul_le_norm (q r) zero_le_two
         (sub_nonneg.mpr hr.1.le) hz
   have htail_le : ‖∫ r in u..t, k r‖ ≤ ‖backwardFree q t u z‖ := by
     rw [htail, norm_mul]
     exact mul_le_of_le_one_left (norm_nonneg _) (by
-      simpa only [ofReal_ofNat, ofReal_sub] using
-        norm_exp_ofReal_mul_I_mul_le_one (c := 2) zero_le_two (sub_nonneg.mpr hsu) hz)
+      simpa only [ofReal_sub] using
+        norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.mpr hsu) hz)
   unfold backwardFree
   rw [← integral_add_adjacent_intervals (hi hs hu) (hi hu ⟨hu.1.trans hu.2, le_rfl⟩)]
   calc
@@ -709,13 +709,13 @@ private theorem norm_bn_sub_le_cutoff {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · rw [norm_mul]
     refine mul_le_of_le_one_left (norm_nonneg _) ?_
-    simpa only [ofReal_ofNat, ofReal_sub] using
-      norm_exp_ofReal_mul_I_mul_le_one (c := 2) zero_le_two (sub_nonneg.mpr hs.2) hz
+    simpa only [ofReal_sub] using
+      norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.mpr hs.2) hz
   · refine norm_integral_le_of_norm_le hs.2 (ae_of_all _ fun r hr ↦ ?_)
       (hi.norm.mul_continuousOn (hmcT.sub hmct).norm)
     simp only [k, norm_mul]
-    have hk := norm_exp_ofReal_mul_I_mul_le_one (c := 2) zero_le_two (sub_nonneg.mpr hr.1.le) hz
-    rw [ofReal_ofNat, ofReal_sub] at hk
+    have hk := norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.mpr hr.1.le) hz
+    rw [ofReal_sub] at hk
     calc
       _ ≤ (1 * ‖q r‖) * ‖bm q z T r - bm q z t r‖ := by gcongr
       _ = _ := by rw [one_mul]

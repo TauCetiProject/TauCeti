@@ -26,21 +26,24 @@ theorem hasDerivAt_exp_mul_ofReal (c : ℂ) (s : ℝ) :
   have h := ((hasDerivAt_id (s : ℂ)).const_mul c).cexp.comp_ofReal
   simpa [mul_comm] using h
 
-/-- For nonnegative `c`, `u`, and imaginary part of `z`, `exp (c * I * (u * z))`
-has norm at most one. -/
-theorem norm_exp_ofReal_mul_I_mul_le_one {c u : ℝ} {z : ℂ}
+open scoped ComplexOrder
+
+/-- For `0 ≤ c` in the complex order and nonnegative `u` and imaginary part of `z`,
+`exp (c * I * (u * z))` has norm at most one. -/
+theorem norm_exp_mul_I_mul_ofReal_mul_le_one {c z : ℂ} {u : ℝ}
     (hc : 0 ≤ c) (hu : 0 ≤ u) (hz : 0 ≤ z.im) :
     ‖exp (c * I * (u * z))‖ ≤ 1 := by
+  obtain ⟨hre, him⟩ := nonneg_iff.1 hc
   rw [norm_exp, Real.exp_le_one_iff]
-  simp only [mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, mul_zero, zero_mul,
+  simp only [mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, ← him, mul_zero, zero_mul,
     sub_zero, add_zero, mul_one, zero_sub]
-  exact neg_nonpos.mpr (mul_nonneg hc (mul_nonneg hu hz))
+  exact neg_nonpos.mpr (mul_nonneg hre (mul_nonneg hu hz))
 
 /-- Multiplication by the same upper-half-plane exponential does not increase the norm. -/
-theorem norm_mul_exp_ofReal_mul_I_mul_le_norm (a : ℂ) {c u : ℝ} {z : ℂ}
+theorem norm_mul_exp_mul_I_mul_ofReal_mul_le_norm (a : ℂ) {c z : ℂ} {u : ℝ}
     (hc : 0 ≤ c) (hu : 0 ≤ u) (hz : 0 ≤ z.im) :
     ‖a * exp (c * I * (u * z))‖ ≤ ‖a‖ := by
   rw [norm_mul]
-  exact mul_le_of_le_one_right (norm_nonneg _) (norm_exp_ofReal_mul_I_mul_le_one hc hu hz)
+  exact mul_le_of_le_one_right (norm_nonneg _) (norm_exp_mul_I_mul_ofReal_mul_le_one hc hu hz)
 
 end Complex
