@@ -210,6 +210,7 @@ theorem sumCircleTimesSphere_betaRight :
   · fin_cases k <;> simp
 
 /-- The basepoints of the connected sum are the old ones, in the old regions. -/
+@[simp]
 theorem sumCircleTimesSphere_basepoint :
     (H.sumCircleTimesSphere r₀).basepoint = Sum.inl ∘ H.basepoint :=
   (rfl)
