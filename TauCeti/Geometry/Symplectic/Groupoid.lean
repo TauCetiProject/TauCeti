@@ -19,7 +19,7 @@ Let `Γ ⇉ M` be a Lie groupoid (`TauCeti.IsLieGroupoid I J C`, with objects `C
 `m(a, b) = a ≫ b` and projections `pr₁`, `pr₂`. A two-form `Ω` on `Γ` is **multiplicative**
 (`TauCeti.SmoothTwoForm.IsMultiplicative`) when
 
-`m^* Ω = pr₁^* Ω + pr₂^* Ω` on `Γ⁽²⁾`.
+`m^* Ω = pr₁^* Ω + pr₂^* Ω` on `Γ⁽²⁾` (`TauCeti.SmoothTwoForm.isMultiplicative_iff_mpullback`).
 
 A **symplectic groupoid** (`TauCeti.SmoothTwoForm.IsSymplecticGroupoid`) is a Lie groupoid with a
 multiplicative symplectic form. The cotangent groupoids, among them the cotangent groupoid
@@ -138,6 +138,24 @@ structure IsSymplecticGroupoid (Ω : SmoothTwoForm J (Quiver.Total C))
 variable {I : ModelWithCorners ℝ E H} [I.Boundaryless] [IsManifold I ∞ C] [IsLieGroupoid I J C]
   {Ω : SmoothTwoForm J (Quiver.Total C)}
 
+/-- **Multiplicativity, unfolded.** A two-form is multiplicative exactly when
+`m^* Ω = pr₁^* Ω + pr₂^* Ω` on the manifold of composable pairs. -/
+theorem isMultiplicative_iff_mpullback :
+    letI := IsLieGroupoid.composablePairsChartedSpace I J C
+    haveI := IsLieGroupoid.isManifold_composablePairs I J C
+    Ω.IsMultiplicative I ↔
+      SmoothForm.mpullback
+          (fun p : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
+            p.val.1.comp p.val.2 p.property)
+          (IsLieGroupoid.contMDiff_comp_composablePairs I J C) Ω =
+        SmoothForm.mpullback
+            (fun p : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦ p.val.1)
+            (IsLieGroupoid.isSubmersion_fst_composablePairs I J C).contMDiff Ω +
+          SmoothForm.mpullback
+            (fun p : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦ p.val.2)
+            (IsLieGroupoid.isSubmersion_snd_composablePairs I J C).contMDiff Ω :=
+  Iff.rfl
+
 /-- **Multiplicativity, pointwise.** A two-form is multiplicative exactly when
 `Ω(dm ξ, dm η) = Ω(dpr₁ ξ, dpr₁ η) + Ω(dpr₂ ξ, dpr₂ η)` for all tangent vectors `ξ`, `η` of the
 manifold of composable pairs. -/
@@ -169,13 +187,13 @@ theorem isMultiplicative_iff :
                   p.val.2) p η) := by
   let := IsLieGroupoid.composablePairsChartedSpace I J C
   have := IsLieGroupoid.isManifold_composablePairs I J C
-  rw [IsMultiplicative, SmoothBundleForm.ext_eval₂_iff]
+  rw [isMultiplicative_iff_mpullback, SmoothBundleForm.ext_eval₂_iff]
   simp only [SmoothBundleForm.eval₂_add, SmoothForm.eval₂_mpullback]
 
 /-- The zero two-form is multiplicative. -/
 @[simp]
 theorem isMultiplicative_zero : (0 : SmoothTwoForm J (Quiver.Total C)).IsMultiplicative I := by
-  simp only [IsMultiplicative, map_zero, add_zero]
+  simp only [isMultiplicative_iff_mpullback, map_zero, add_zero]
 
 namespace IsMultiplicative
 
@@ -184,18 +202,18 @@ variable {Ω' : SmoothTwoForm J (Quiver.Total C)}
 /-- The sum of two multiplicative two-forms is multiplicative. -/
 protected theorem add (hΩ : Ω.IsMultiplicative I) (hΩ' : Ω'.IsMultiplicative I) :
     (Ω + Ω').IsMultiplicative I := by
-  simp only [IsMultiplicative, map_add] at hΩ hΩ' ⊢
+  simp only [isMultiplicative_iff_mpullback, map_add] at hΩ hΩ' ⊢
   rw [hΩ, hΩ']
   abel
 
 /-- A real multiple of a multiplicative two-form is multiplicative. -/
 protected theorem smul (c : ℝ) (hΩ : Ω.IsMultiplicative I) : (c • Ω).IsMultiplicative I := by
-  simp only [IsMultiplicative, map_smul] at hΩ ⊢
+  simp only [isMultiplicative_iff_mpullback, map_smul] at hΩ ⊢
   rw [hΩ, smul_add]
 
 /-- The negative of a multiplicative two-form is multiplicative. -/
 protected theorem neg (hΩ : Ω.IsMultiplicative I) : (-Ω).IsMultiplicative I := by
-  simp only [IsMultiplicative, map_neg] at hΩ ⊢
+  simp only [isMultiplicative_iff_mpullback, map_neg] at hΩ ⊢
   rw [hΩ, neg_add]
 
 /-- The difference of two multiplicative two-forms is multiplicative. -/
@@ -367,20 +385,6 @@ theorem eval₂_eq_zero_of_mem_ker (hΩ : Ω.IsMultiplicative I) (g : Quiver.Tot
 
 /-! ### Nondegenerate multiplicative forms -/
 
-/-- The source kernel `ker ds_g` has dimension `dim Γ - dim M`. -/
-private theorem finrank_ker_mfderiv_left_add (g : Quiver.Total C) :
-    finrank ℝ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) g).ker + finrank ℝ E =
-      finrank ℝ E' :=
-  (isRegularPoint_iff.2 (IsLieGroupoid.surjective_mfderiv_source I J C g))
-    |>.finrank_ker_mfderiv_add_finrank
-
-/-- The target kernel `ker dt_g` has dimension `dim Γ - dim M`. -/
-private theorem finrank_ker_mfderiv_right_add (g : Quiver.Total C) :
-    finrank ℝ (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) g).ker + finrank ℝ E =
-      finrank ℝ E' :=
-  (isRegularPoint_iff.2 (IsLieGroupoid.surjective_mfderiv_target I J C g))
-    |>.finrank_ker_mfderiv_add_finrank
-
 section Nondegenerate
 
 variable (hΩ : Ω.IsMultiplicative I) (hnd : Ω.IsNondegenerate)
@@ -400,8 +404,8 @@ theorem ker_mfderiv_right_le_orthogonal (g : Quiver.Total C) :
 source kernel, of dimension `dim M`, so `dim Γ ≤ 2 dim M`. -/
 private theorem finrank_le_two_mul_finrank (g : Quiver.Total C) :
     finrank ℝ E' ≤ 2 * finrank ℝ E := by
-  have hs := finrank_ker_mfderiv_left_add (I := I) (J := J) g
-  have ht := finrank_ker_mfderiv_right_add (I := I) (J := J) g
+  have hs := IsLieGroupoid.finrank_ker_mfderiv_source_add I J g
+  have ht := IsLieGroupoid.finrank_ker_mfderiv_target_add I J g
   have := Submodule.finrank_mono (hΩ.ker_mfderiv_right_le_orthogonal hnd g)
   rw [SymplecticForm.finrank_orthogonal, finrank_tangentSpace] at this
   omega
@@ -426,8 +430,8 @@ theorem ker_mfderiv_right_eq_orthogonal (g : Quiver.Total C) :
       (hnd.symplecticFormAt g).orthogonal
         (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) g).ker := by
   have : Nonempty C := ⟨g.left⟩
-  have hs := finrank_ker_mfderiv_left_add (I := I) (J := J) g
-  have ht := finrank_ker_mfderiv_right_add (I := I) (J := J) g
+  have hs := IsLieGroupoid.finrank_ker_mfderiv_source_add I J g
+  have ht := IsLieGroupoid.finrank_ker_mfderiv_target_add I J g
   have hdim := hΩ.finrank_eq_two_mul hnd
   refine Submodule.eq_of_le_of_finrank_eq (hΩ.ker_mfderiv_right_le_orthogonal hnd g) ?_
   rw [SymplecticForm.finrank_orthogonal, finrank_tangentSpace]
@@ -460,7 +464,6 @@ end Nondegenerate
 
 end IsMultiplicative
 
-
 /-- **Coboundaries are multiplicative.** For every two-form `σ` on the objects of a Lie groupoid,
 the two-form `t^* σ - s^* σ` on its arrows is multiplicative, since `t(a ≫ b) = t(b)`,
 `s(a ≫ b) = s(a)` and `t(a) = s(b)`. -/
@@ -475,7 +478,7 @@ theorem isMultiplicative_mpullback_right_sub_mpullback_left (σ : SmoothTwoForm 
   have hm := IsLieGroupoid.contMDiff_comp_composablePairs I J C
   have ht := IsLieGroupoid.contMDiff_target I J C
   have hs := IsLieGroupoid.contMDiff_source I J C
-  simp only [IsMultiplicative, map_sub]
+  simp only [isMultiplicative_iff_mpullback, map_sub]
   rw [SmoothForm.mpullback_mpullback_of_comp_eq hm ht h₂ ht
       (funext fun p ↦ Quiver.Total.comp_right p.val.1 p.val.2 p.property),
     SmoothForm.mpullback_mpullback_of_comp_eq hm hs h₁ hs
