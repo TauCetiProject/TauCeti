@@ -12,23 +12,12 @@ import TauCeti.Topology.Algebra.ProperAction.Injectivity
 /-!
 # Injectivity of the slice map after shrinking, by properness
 
-Let a topological group `G` act properly on a space `M`, let `K` be the stabilizer of a point
-`x = ι z₀`, and let `ι : Z → M` be a `K`-equivariant map from a `K`-space `Z`, continuous at a
-`K`-fixed point `z₀`. Suppose the action map `[g, z] ↦ g • ι z` of the balanced product
-`G ×_K Z` (`TauCeti.BalancedProduct.liftRightTranslation`) is injective on a neighbourhood of
-`[1, z₀]`, as it is when it is a local diffeomorphism there (the local half of the slice theorem).
-Then it is injective on all of `G ×_K V` for some neighbourhood `V` of `z₀`
-(`TauCeti.BalancedProduct.exists_mem_nhds_injOn_liftRightTranslation`).
-
-Choose the neighbourhood of `[1, z₀]` of the form `[O × V₀]`. Since `K` is compact
-(`ProperSMul.isCompact_stabilizer`) and fixes `z₀`, a smaller neighbourhood `V₁` of `z₀` has
-`K • V₁ ⊆ V₀`. The set `O K` is a neighbourhood of `K`, so by properness some neighbourhood `W` of
-`x` is moved to meet itself only by elements of `O K` (`ProperSMul.mem_nhdsSet_stabilizer_iff`).
-Take `V = V₁ ∩ ι⁻¹ W`. If `g • ι z = g' • ι z'` with `z, z' ∈ V`, then `h = g'⁻¹ g` moves `ι z ∈ W`
-to `ι z' ∈ W`, so `h = o k` with `o ∈ O` and `k ∈ K`, and `[h, z] = [o, k • z]` and `[1, z']` lie
-in the neighbourhood where the map is injective and have the same image. So `[h, z] = [1, z']`,
-and translating by `g'` gives `[g, z] = [g', z']`.
-
+Let a topological group `G` act properly on a space `M` and let `ι : Z → M` be a `K`-equivariant
+map continuous at `z₀`, where the stabilizer of `ι z₀` is contained in `K` and fixes `z₀`.
+If the action map `[g, z] ↦ g • ι z` is injective on a neighbourhood of `[1, z₀]`, then it is
+injective on the classes represented by `G × V` for some neighbourhood `V` of `z₀`.
+This follows from `ProperSMul.exists_isOpen_injOn_smul_of_le_stabilizer` by pulling back the open
+neighbourhood it supplies along the map `z ↦ [1, z]`.
 ## Main results
 
 * `TauCeti.BalancedProduct.exists_mem_nhds_injOn_liftRightTranslation`: injectivity on
@@ -48,50 +37,44 @@ open scoped Pointwise
 namespace TauCeti.BalancedProduct
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {K : Subgroup G}
-  {Z : Type*} [MulAction K Z] [TopologicalSpace Z] [ContinuousSMul K Z]
+  {Z : Type*} [MulAction K Z] [TopologicalSpace Z] [ContinuousConstSMul K Z]
   {M : Type*} [MulAction G M] [TopologicalSpace M] [ProperSMul G M]
   {ι : Z →ₑ[((↑) : K → G)] M}
 
-/-- **The slice map is injective after shrinking the slice.** Let `G` act properly on `M`, let `K`
-be the stabilizer of `ι z₀` for a `K`-equivariant `ι : Z → M` continuous at the `K`-fixed point
-`z₀`, and let `[g, z] ↦ g • ι z` be injective on a neighbourhood of `[1, z₀]` in `G ×_K Z`. Then it
-is injective on the classes `[g, z]` with `z` in some neighbourhood `V` of `z₀`. -/
-theorem exists_mem_nhds_injOn_liftRightTranslation {z₀ : Z} (hz₀ : ∀ k : K, k • z₀ = z₀)
-    (hK : (K : Set G) = MulAction.stabilizer G (ι z₀)) (hι : ContinuousAt ι z₀)
+/-- **The slice map is injective after shrinking the slice.** Let `G` act properly on `M` and let
+`ι : Z → M` be `K`-equivariant and continuous at `z₀`. Suppose the stabilizer of `ι z₀` is contained
+in `K` and fixes `z₀`, and the slice map is injective near `[1, z₀]`. Then it is injective on the
+classes `[g, z]` with `z` in some neighbourhood of `z₀`. -/
+theorem exists_mem_nhds_injOn_liftRightTranslation {z₀ : Z}
+    (hz₀ : ∀ k : K, (k : G) ∈ MulAction.stabilizer G (ι z₀) → k • z₀ = z₀)
+    (hK : MulAction.stabilizer G (ι z₀) ≤ K) (hι : ContinuousAt ι z₀)
     {U : Set (BalancedProduct K K.RightTranslation Z)}
     (hU : U ∈ 𝓝 (mk K (K.toRightTranslation 1) z₀)) (hinj : InjOn (liftRightTranslation ι) U) :
     ∃ V ∈ 𝓝 z₀, InjOn (liftRightTranslation ι)
       {y | ∃ g, ∃ z ∈ V, y = mk K (K.toRightTranslation g) z} := by
-  -- A product neighbourhood `O × V₀` of `(1, z₀)` maps into `U`.
-  have hp := (isOpenQuotientMap_mk_toRightTranslation (K := K) (Z := Z)).continuous
-  obtain ⟨O, hO, V₀, hV₀, hOV⟩ := mem_nhds_prod_iff.mp (hp.continuousAt.preimage_mem_nhds hU)
-  -- `K` is compact and fixes `z₀`, so some neighbourhood `V₁` of `z₀` has `K • V₁ ⊆ V₀`.
-  have : CompactSpace K := isCompact_iff_compactSpace.mp
-    (hK ▸ ProperSMul.isCompact_stabilizer (G := G) (ι z₀))
-  have hV₁ : ∀ᶠ z in 𝓝 z₀, ∀ k ∈ (univ : Set K), k • z ∈ V₀ := by
-    refine isCompact_univ.eventually_forall_of_forall_eventually fun k _ ↦ ?_
-    have hc : ContinuousAt (fun p : Z × K ↦ p.2 • p.1) (z₀, k) :=
-      (continuous_snd.smul continuous_fst).continuousAt
-    exact hc.preimage_mem_nhds (by simpa [hz₀ k] using hV₀)
-  have hOK : O * (K : Set G) ∈ 𝓝ˢ (MulAction.stabilizer G (ι z₀) : Set G) := by
-    rw [← hK]
-    exact subset_interior_iff_mem_nhdsSet.mp fun k hk ↦
-      subset_interior_mul_left ⟨1, mem_interior_iff_mem_nhds.mpr hO, k, hk, one_mul k⟩
-  let W := mk K (K.toRightTranslation 1) '' {z | ∀ k ∈ (univ : Set K), k • z ∈ V₀}
-  have hOW : (O * (K : Set G)) • W ⊆ U := by
-    refine Set.smul_subset_iff.mpr fun a ha y hy ↦ ?_
-    obtain ⟨o, ho, k, hk, rfl⟩ := Set.mem_mul.mp ha
-    obtain ⟨z, hz, rfl⟩ := hy
-    rw [smul_mk_toRightTranslation, mul_one, ← Subgroup.coe_mk K k hk, mk_toRightTranslation_mul]
-    exact hOV (mk_mem_prod ho (hz ⟨k, hk⟩ (mem_univ _)))
-  obtain ⟨B, hB, hinjB⟩ := ProperSMul.exists_mem_nhds_injOn_smul_inter_preimage
-    (liftRightTranslation_smul ι) hOK hOW hinj
-  refine ⟨_, inter_mem hV₁ (hι.preimage_mem_nhds hB), hinjB.mono ?_⟩
-  rintro _ ⟨g, z, ⟨hz, hzB⟩, rfl⟩
-  refine mem_smul.mpr
-    ⟨g, mem_univ _, mk K (K.toRightTranslation 1) z, ⟨mem_image_of_mem _ hz, ?_⟩, ?_⟩
-  · rw [mem_preimage, liftRightTranslation_mk_one]
-    exact hzB
-  · rw [smul_mk_toRightTranslation, mul_one]
+  have hρ := isOpenQuotientMap_mk_toRightTranslation (K := K) (Z := Z)
+  have hcont : ContinuousAt (liftRightTranslation ι) (mk K (K.toRightTranslation 1) z₀) := by
+    apply (hρ.continuousAt_comp_iff (x := (1, z₀))).mp
+    have hrep : ContinuousAt (fun p : G × Z ↦ p.1 • ι p.2) (1, z₀) :=
+      continuousAt_fst.fun_smul (hι.comp continuousAt_snd)
+    have hcomp : liftRightTranslation ι ∘ (fun p : G × Z ↦ mk K (K.toRightTranslation p.1) p.2) =
+        (fun p : G × Z ↦ p.1 • ι p.2) :=
+      funext fun p ↦ liftRightTranslation_mk ι p.1 p.2
+    rw [hcomp]
+    exact hrep
+  have hstab : MulAction.stabilizer G (liftRightTranslation ι (mk K (K.toRightTranslation 1) z₀)) ≤
+      MulAction.stabilizer G (mk K (K.toRightTranslation 1) z₀) := by
+    rw [liftRightTranslation_mk_one, stabilizer_mk_toRightTranslation_one]
+    intro g hg
+    let k : K := ⟨g, hK hg⟩
+    exact Subgroup.mem_map.mpr ⟨k, MulAction.mem_stabilizer_iff.mpr (hz₀ k hg), rfl⟩
+  obtain ⟨W, hW, hzW, -, hinjW⟩ := ProperSMul.exists_isOpen_injOn_smul_of_le_stabilizer
+    hcont (liftRightTranslation_smul ι) hstab hU hinj
+  have hsection : Continuous (mk K (K.toRightTranslation 1) : Z → _) :=
+    hρ.continuous.comp (continuous_const.prodMk continuous_id)
+  refine ⟨_, hsection.continuousAt.preimage_mem_nhds (hW.mem_nhds hzW), hinjW.mono ?_⟩
+  rintro _ ⟨g, z, hz, rfl⟩
+  refine mem_smul.mpr ⟨g, mem_univ _, mk K (K.toRightTranslation 1) z, hz, ?_⟩
+  rw [smul_mk_toRightTranslation, mul_one]
 
 end TauCeti.BalancedProduct

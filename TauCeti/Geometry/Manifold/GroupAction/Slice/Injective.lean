@@ -73,6 +73,8 @@ theorem exists_mem_nhds_injOn_liftRightTranslation_of_isCompl [CompleteSpace EM]
   have := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := IZ) (G := K) (M := Z) ∞
   obtain ⟨U, hU, hUinj⟩ :=
     (isLocalDiffeomorphAt_liftRightTranslation_one hι hinj hcompl hF).exists_mem_nhds_injOn
-  exact exists_mem_nhds_injOn_liftRightTranslation hz₀ hK hι.continuous.continuousAt hU hUinj
+  have hle : MulAction.stabilizer G (ι z₀) ≤ K := hK.ge
+  exact exists_mem_nhds_injOn_liftRightTranslation (fun k _ ↦ hz₀ k) hle
+    hι.continuous.continuousAt hU hUinj
 
 end TauCeti.BalancedProduct

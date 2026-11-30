@@ -159,9 +159,10 @@ theorem surjective_mfderiv_smul_slice_of_surjective_one [LieGroup I 1 G]
 /-- **Shrinking a transverse slice of a proper action.** If the slice map `(g, s) ↦ g • σ s` is a
 `C^n` local diffeomorphism at `(1, s₀)` and `σ s₀` has trivial stabilizer under a proper action of
 `G`, then on some open neighbourhood `U` of `s₀` the slice map is both injective and a `C^n` local
-diffeomorphism on the whole tube `G × U`. -/
-theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω} [LieGroup I n G]
-    [ContMDiffSMul I I' n G M] [ProperSMul G M]
+diffeomorphism on the whole tube `G × U`, assuming multiplication in `G` is continuous and
+left translations on `G` and the action by each fixed group element on `M` are `C^n`. -/
+theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω} [ContinuousMul G]
+    [ContMDiffConstSMul I n G G] [ContMDiffConstSMul I' n G M] [ProperSMul G M]
     (h : IsLocalDiffeomorphAt (I.prod J) I' n (fun p : G × S ↦ p.1 • σ p.2) (1, s₀))
     (hfree : MulAction.stabilizer G (σ s₀) = ⊥) :
     ∃ U : Set S, IsOpen U ∧ s₀ ∈ U ∧
@@ -170,12 +171,10 @@ theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω} [Lie
   let : MulAction G (G × S) := Prod.leftMulAction G S
   have hsmul (g : G) (p : G × S) : g • p = (g * p.1, p.2) :=
     Prod.leftMulAction_smul g p
-  have := continuousMul_of_contMDiffMul I n (G := G)
-  have : ContMDiffConstSMul I' n G M := ContMDiffSMul.contMDiffConstSMul I
   let : ContinuousSMul G (G × S) :=
     ⟨(continuous_fst.mul continuous_snd.fst).prodMk continuous_snd.snd⟩
   let : ContMDiffConstSMul (I.prod J) n G (G × S) :=
-    ⟨fun g ↦ (contMDiff_const.mul contMDiff_fst).prodMk contMDiff_snd⟩
+    ⟨fun g ↦ ((contMDiff_const_smul g).comp contMDiff_fst).prodMk contMDiff_snd⟩
   let f : G × S → M := fun p ↦ p.1 • σ p.2
   have hequiv (g : G) (p : G × S) : f (g • p) = g • f p := by
     simp only [hsmul, f, mul_smul]

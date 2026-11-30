@@ -240,6 +240,8 @@ private theorem exists_sliceDomain {x : M} (hx : _root_.MulAction.stabilizer G x
       IsLocalDiffeomorphOn (I.prod 𝓘(ℝ, QuotientModelSpace E E')) I' ∞
         (fun p : G × QuotientModelSpace E E' ↦ p.1 • slice I G I' hx p.2) (univ ×ˢ U) := by
   have hloc := isLocalDiffeomorphAt_smul_slice (I := I) (G := G) (I' := I') hx
+  have : ContinuousMul G := continuousMul_of_contMDiffMul I ∞
+  have : ContMDiffConstSMul I' ∞ G M := ContMDiffSMul.contMDiffConstSMul I
   obtain ⟨U₁, hU₁, h0U₁, hinj, hlocOn⟩ :=
     hloc.exists_isOpen_smul_slice (by rwa [slice_zero])
   set B := (fun v ↦ extChartAt I' x x + (sliceEquiv I G I' hx v : E')) ⁻¹'
