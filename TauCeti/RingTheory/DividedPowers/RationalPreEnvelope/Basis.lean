@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
-public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope
+public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basic
 import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.RingTheory.Flat.TorsionFree

@@ -31,7 +31,8 @@ independent family `b j ⊗ₜ[R] c j` in `M ⊗[R] K`.
 * `Algebra.TensorProduct.basis_repr_rTensor`: the coordinates of `(φ ⊗ id) x` are `φ` applied to
   the coordinates of `x`.
 * `Algebra.TensorProduct.linearIndependent_basis_tmul`: rescaling a `B`-basis `b` of `M` by
-  nonzero scalars `c j : K` preserves `B`-linear independence in `M ⊗[R] K`.
+  nonzero scalars `c j : K` preserves `B`-linear independence in `M ⊗[R] K` when
+  `includeLeft : B →ₐ[R] B ⊗[R] K` is injective.
 -/
 
 public section

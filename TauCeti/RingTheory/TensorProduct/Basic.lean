@@ -22,9 +22,9 @@ Commuting the factors turns the action of `a : A` on `A ⊗[R] B` into multiplic
 (`Algebra.TensorProduct.comm_smul_left`).
 
 Multiplying `a ⊗ₜ b` by `k : ℕ` scales the right factor (`Algebra.TensorProduct.natCast_mul_tmul`),
-so `k * (a ⊗ₜ k⁻¹) = a ⊗ₜ 1` in a division semiring
-(`Algebra.TensorProduct.natCast_mul_tmul_natCast_inv`,
-`Algebra.TensorProduct.factorial_mul_tmul_factorial_inv`).
+so `k * (a ⊗ₜ k⁻¹) = a ⊗ₜ 1` when `(k : B) ≠ 0` in a division semiring `B`
+(`Algebra.TensorProduct.natCast_mul_tmul_natCast_inv`; in particular for `k = n !` when `B` has
+characteristic zero, `Algebra.TensorProduct.factorial_mul_tmul_factorial_inv`).
 
 For any `A ⊗[R] B`-algebra `Q` forming scalar towers with both `A` and `B`,
 `TauCeti.algebraMap_tensorProduct_tmul` expands `algebraMap (A ⊗[R] B) Q (a ⊗ₜ b)` as the product
