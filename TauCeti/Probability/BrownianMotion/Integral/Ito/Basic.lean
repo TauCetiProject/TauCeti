@@ -273,6 +273,68 @@ theorem isItoIntegral_of_elementaryProcess
   · simpa only [← hhold] using hKE
   · simpa only [← hgain] using hKI
 
+/-- On a finite measure space, any left-measurable simple holding can be truncated at a large
+height threshold to yield a bounded canonical `ElementaryProcess` agreeing with the original
+holding and its elementary gains outside a bad event of probability `< δ`. -/
+private theorem exists_elementaryProcess_approx_of_simpleHolding [IsFiniteMeasure P]
+    {n : ℕ} {τ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ}
+    (hτ : MonotoneOn τ (Set.Iic n))
+    (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
+    {δ : ℝ≥0∞} (hδ : 0 < δ) :
+    ∃ (K : ElementaryProcess ℱ) (S : Set Ω), P S < δ ∧
+      ∀ ω ∉ S, (∀ s, K.toProcess s ω = Finance.simpleHolding τ n a s ω) ∧
+        ∀ (X : ℝ≥0 → Ω → ℝ) t, K.integral X t ω = Finance.simpleGains τ n a X t ω := by
+  let M (ω : Ω) : ℝ := ∑ j ∈ Finset.range n, |a j ω|
+  have hM_meas : Measurable M :=
+    Finset.measurable_sum _ fun j hj ↦ by
+      simpa only [← Real.norm_eq_abs] using
+        ((ha j (Finset.mem_range.mp hj)).mono (ℱ.le _)).measurable.norm
+  have hM_tendsto : Tendsto (fun R : ℕ ↦ P {ω | (R : ℝ) < M ω}) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      ((MeasureTheory.tendsto_measure_dist_ge_atTop hM_meas.aestronglyMeasurable 0).comp
+        tendsto_natCast_atTop_atTop)
+      (fun _ ↦ zero_le) fun R ↦ measure_mono fun ω (hω : (R : ℝ) < M ω) ↦ by
+        simpa only [mem_ofPred_eq, Real.dist_eq, sub_zero] using hω.le.trans (le_abs_self _)
+  obtain ⟨R, hR⟩ := ((hM_tendsto.eventually (gt_mem_nhds hδ))).exists
+  let b (j : ℕ) (ω : Ω) : ℝ := if |a j ω| ≤ (R : ℝ) then a j ω else 0
+  have hb_meas (j : ℕ) (hj : j < n) : StronglyMeasurable[ℱ (τ j)] (b j) :=
+    StronglyMeasurable.ite
+      ((by simpa only [Real.norm_eq_abs] using (ha j hj).norm.measurable :
+        Measurable[ℱ (τ j)] (fun ω ↦ |a j ω|)) measurableSet_Iic)
+      (ha j hj) stronglyMeasurable_const
+  have hb_bdd (j : ℕ) (_ : j < n) : ∃ C : ℝ, ∀ ω, |b j ω| ≤ C :=
+    ⟨R, fun ω ↦ by
+      dsimp only [b]
+      split_ifs with h
+      · exact h
+      · simp⟩
+  let K : ElementaryProcess ℱ := ElementaryProcess.ofSimpleHolding hτ hb_meas hb_bdd
+  refine ⟨K, {ω | (R : ℝ) < M ω}, hR, fun ω hω ↦ ?_⟩
+  have hMle : M ω ≤ (R : ℝ) := not_lt.mp hω
+  have h_hold (s : ℝ≥0) : K.toProcess s ω = Finance.simpleHolding τ n a s ω := by
+    rw [ElementaryProcess.toProcess_ofSimpleHolding, Finance.simpleHolding_def,
+      Finance.simpleHolding_def]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hle : |a j ω| ≤ (R : ℝ) :=
+      (Finset.single_le_sum (fun _ _ ↦ abs_nonneg _) hj).trans hMle
+    simp [b, hle]
+  refine ⟨h_hold, fun X t ↦ ?_⟩
+  rw [ElementaryProcess.integral_ofSimpleHolding]
+  exact Finance.simpleGains_congr_of_ae_eq_nnvolume hτ hτ ω
+    (ae_of_all _ fun s ↦ by
+      simpa only [K, ElementaryProcess.toProcess_ofSimpleHolding] using h_hold s) t
+
+/-- Squeeze `P (A k) → 0` by covering `A k` with `S k ∪ B k` where both `P (S k)` and `P (B k)`
+tend to `0`. -/
+private theorem tendsto_measure_of_subset_union {A S B : ℕ → Set Ω}
+    (hS : Tendsto (fun k ↦ P (S k)) atTop (𝓝 0))
+    (hB : Tendsto (fun k ↦ P (B k)) atTop (𝓝 0))
+    (hsub : ∀ k, A k ⊆ S k ∪ B k) :
+    Tendsto (fun k ↦ P (A k)) atTop (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa only [add_zero] using hS.add hB) (fun _ ↦ zero_le) fun k ↦
+      (measure_mono (hsub k)).trans (measure_union_le _ _)
+
 /-- On a finite measure space, `IsItoIntegral ℱ P W H I` is equivalent to predictability of `H`,
 almost sure path continuity of `I`, and per-horizon approximation by sequences of canonical
 bounded `ElementaryProcess`es in square energy in probability and elementary-integral convergence
@@ -289,70 +351,28 @@ theorem isItoIntegral_iff_elementaryProcess [IsFiniteMeasure P] :
   · intro hI
     refine ⟨hI.isStronglyPredictable, hI.ae_continuous, fun t ↦ ?_⟩
     obtain ⟨n, τ, a, hτ, ha, hE, hG⟩ := hI.exists_approx t
-    let M (k : ℕ) (ω : Ω) : ℝ := ∑ j ∈ Finset.range (n k), |a k j ω|
-    have hM_meas (k : ℕ) : Measurable (M k) :=
-      Finset.measurable_sum _ fun j hj ↦ by
-        simpa only [← Real.norm_eq_abs] using
-          ((ha k j (Finset.mem_range.mp hj)).mono (ℱ.le _)).measurable.norm
-    have hM_tendsto (k : ℕ) :
-        Tendsto (fun R : ℕ ↦ P {ω | (R : ℝ) < M k ω}) atTop (𝓝 0) :=
-      tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        ((MeasureTheory.tendsto_measure_dist_ge_atTop (hM_meas k).aestronglyMeasurable 0).comp
-          tendsto_natCast_atTop_atTop)
-        (fun _ ↦ zero_le) fun R ↦ measure_mono fun ω (hω : (R : ℝ) < M k ω) ↦ by
-          simpa only [mem_ofPred_eq, Real.dist_eq, sub_zero] using hω.le.trans (le_abs_self _)
-    choose R hR using fun k : ℕ ↦ ((hM_tendsto k).eventually
-      (gt_mem_nhds (ENNReal.inv_pos.mpr (ENNReal.natCast_ne_top (k + 1))))).exists
-    let b (k j : ℕ) (ω : Ω) : ℝ := if |a k j ω| ≤ (R k : ℝ) then a k j ω else 0
-    have hb_meas (k j : ℕ) (hj : j < n k) : StronglyMeasurable[ℱ (τ k j)] (b k j) :=
-      StronglyMeasurable.ite
-        ((by simpa only [Real.norm_eq_abs] using (ha k j hj).norm.measurable :
-          Measurable[ℱ (τ k j)] (fun ω ↦ |a k j ω|)) measurableSet_Iic)
-        (ha k j hj) stronglyMeasurable_const
-    have hb_bdd (k j : ℕ) (_ : j < n k) : ∃ C : ℝ, ∀ ω, |b k j ω| ≤ C :=
-      ⟨R k, fun ω ↦ by
-        dsimp only [b]
-        split_ifs with h
-        · exact h
-        · simp⟩
-    let K (k : ℕ) : ElementaryProcess ℱ :=
-      ElementaryProcess.ofSimpleHolding (hτ k) (hb_meas k) (hb_bdd k)
-    have h_eq_hold (k : ℕ) {ω : Ω} (hω : M k ω ≤ (R k : ℝ)) (s : ℝ≥0) :
-        (K k).toProcess s ω = Finance.simpleHolding (τ k) (n k) (a k) s ω := by
-      rw [ElementaryProcess.toProcess_ofSimpleHolding, Finance.simpleHolding_def,
-        Finance.simpleHolding_def]
-      refine Finset.sum_congr rfl fun j hj ↦ ?_
-      have hle : |a k j ω| ≤ (R k : ℝ) :=
-        (Finset.single_le_sum (fun _ _ ↦ abs_nonneg _) hj).trans hω
-      simp [b, hle]
-    have h_eq_gain (k : ℕ) {ω : Ω} (hω : M k ω ≤ (R k : ℝ)) :
-        (K k).integral W t ω = Finance.simpleGains (τ k) (n k) (a k) W t ω := by
-      rw [ElementaryProcess.integral_ofSimpleHolding]
-      exact Finance.simpleGains_congr_of_ae_eq_nnvolume (hτ k) (hτ k) ω
-        (ae_of_all _ fun s ↦ by
-          simpa only [K, ElementaryProcess.toProcess_ofSimpleHolding] using h_eq_hold k hω s) t
-    have hR_zero : Tendsto (fun k ↦ P {ω | (R k : ℝ) < M k ω}) atTop (𝓝 0) :=
+    -- Truncate each unbounded simple-holding approximant `(n k, τ k, a k)` to a bounded
+    -- `ElementaryProcess` agreeing off a bad set `S k` of measure `< (k + 1)⁻¹`.
+    choose K S hS hagree using fun k : ℕ ↦
+      exists_elementaryProcess_approx_of_simpleHolding (ℱ := ℱ) (P := P) (hτ k) (ha k)
+        (ENNReal.inv_pos.mpr (ENNReal.natCast_ne_top (k + 1)))
+    have hS_zero : Tendsto (fun k ↦ P (S k)) atTop (𝓝 0) :=
       tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
         (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1))
-        (fun _ ↦ zero_le) fun k ↦ (hR k).le
-    refine ⟨K, fun ε hε ↦ ?_, fun ε hε ↦ ?_⟩
-    · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (by simpa only [add_zero] using hR_zero.add (hE ε hε)) (fun _ ↦ zero_le) fun k ↦ ?_
-      refine (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
-      by_cases hM : (R k : ℝ) < M k ω
-      · exact Or.inl hM
+        (fun _ ↦ zero_le) fun k ↦ (hS k).le
+    -- Transfer both energy and integral convergence in probability via union bounds with `S k`.
+    refine ⟨K, fun ε hε ↦ tendsto_measure_of_subset_union hS_zero (hE ε hε) fun k ω hω ↦ ?_,
+      fun ε hε ↦ tendsto_measure_of_subset_union hS_zero (hG ε hε) fun k ω hω ↦ ?_⟩
+    · by_cases hωS : ω ∈ S k
+      · exact Or.inl hωS
       · refine Or.inr ?_
         simp only [mem_ofPred_eq] at hω ⊢
-        refine hω.trans_eq (lintegral_congr fun s ↦ ?_)
-        rw [h_eq_hold k (not_lt.mp hM) s]
-    · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (by simpa only [add_zero] using hR_zero.add (hG ε hε)) (fun _ ↦ zero_le) fun k ↦ ?_
-      refine (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
-      by_cases hM : (R k : ℝ) < M k ω
-      · exact Or.inl hM
+        exact hω.trans_eq (lintegral_congr fun s ↦ by rw [(hagree k ω hωS).1 s])
+    · by_cases hωS : ω ∈ S k
+      · exact Or.inl hωS
       · refine Or.inr ?_
         simp only [mem_ofPred_eq] at hω ⊢
-        rwa [← h_eq_gain k (not_lt.mp hM)]
+        rwa [← (hagree k ω hωS).2 W t]
   · rintro ⟨hHp, hIc, hK⟩
     exact isItoIntegral_of_elementaryProcess hHp hIc hK
 
