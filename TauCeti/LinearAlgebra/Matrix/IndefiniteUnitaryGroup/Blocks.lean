@@ -20,16 +20,6 @@ namespace TauCeti.Matrix.indefiniteUnitaryGroup
 variable {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
 variable {R : Type*} [CommRing R] [StarRing R]
 
-/-- The identity element of the indefinite unitary group has the identity matrix. -/
-theorem val_one :
-    ((1 : indefiniteUnitaryGroup p q R).val : Matrix (p ⊕ q) (p ⊕ q) R) = 1 := by
-  rw [Subgroup.coe_one, GeneralLinearGroup.coe_one]
-
-/-- Multiplication in the indefinite unitary group is matrix multiplication on the values. -/
-theorem val_mul (g h : indefiniteUnitaryGroup p q R) :
-    ((g * h).val : Matrix (p ⊕ q) (p ⊕ q) R) = (g.val : Matrix (p ⊕ q) (p ⊕ q) R) * h.val := by
-  rw [Subgroup.coe_mul, GeneralLinearGroup.coe_mul]
-
 /-- The diagonal blocks of the two indefinite-unitary identities give these Gram identities. -/
 private theorem block_gram (g : indefiniteUnitaryGroup p q R) :
     let M : Matrix (p ⊕ q) (p ⊕ q) R := g.val

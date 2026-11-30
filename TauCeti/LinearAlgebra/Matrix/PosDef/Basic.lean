@@ -43,6 +43,8 @@ matrix is positive definite if its diagonal entries and order-two principal mino
   minors imply positive definiteness on at most two indices.
 * `Matrix.posDef_one_add_mul_conjTranspose`: `1 + A Aᴴ` is positive definite over a star-ordered
   ring with a proper star.
+* `Matrix.posDef_one_sub_conjTranspose_mul_iff`: `1 - Zᴴ * Z` and `1 - Z * Zᴴ` are positive
+  definite simultaneously.
 * `Matrix.IsHermitian.posDef_one_add_mul_self`: `1 + A²` is positive definite for Hermitian `A`
   over such a ring.
 * `TauCeti.Matrix.posDef_map_intCast`: an integer matrix that is positive definite over `ℤ` is

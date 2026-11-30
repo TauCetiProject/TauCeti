@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Gram.Complex
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Blocks
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -111,7 +110,8 @@ private theorem denominator_gram (g : U p q) (Z : Mat p q) :
   simpa using congrArg Neg.neg h
 
 /-- The denominator in the fractional-linear action is an invertible matrix. -/
-theorem isUnit_denominator (g : indefiniteUnitaryGroup p q ℂ) (Z : IndefiniteUnitaryDomain p q) :
+theorem isUnit_toBlocks₂₁_mul_add_toBlocks₂₂ (g : indefiniteUnitaryGroup p q ℂ)
+    (Z : IndefiniteUnitaryDomain p q) :
     let M : Matrix (p ⊕ q) (p ⊕ q) ℂ := g.val
     IsUnit (M.toBlocks₂₁ * Z.val + M.toBlocks₂₂) := by
   have h := (posDef_one_sub_conjTranspose_mul_iff Z.val).2 Z.posDef_defect
@@ -133,7 +133,7 @@ private theorem posDef_fractionalLinear (g : U p q) (Z : IndefiniteUnitaryDomain
       (numerator g Z.val * (denominator g Z.val)⁻¹)ᴴ).PosDef := by
   let V := denominator g Z.val
   let Y := numerator g Z.val * V⁻¹
-  have hV : IsUnit V := isUnit_denominator g Z
+  have hV : IsUnit V := isUnit_toBlocks₂₁_mul_add_toBlocks₂₂ g Z
   have hdet := (isUnit_iff_isUnit_det V).1 hV
   have hYV : Y * V = numerator g Z.val := nonsing_inv_mul_cancel_right V _ hdet
   apply (posDef_one_sub_conjTranspose_mul_iff Y).1
@@ -152,7 +152,7 @@ private theorem graph_fractionalLinear (g : U p q) (Z : IndefiniteUnitaryDomain 
   rw [mul_graph, fromRows_mul]
   simp only [fractionalLinear, IndefiniteUnitaryDomain.val_mk, Matrix.one_mul]
   rw [nonsing_inv_mul_cancel_right (denominator g Z.val) _
-    ((isUnit_iff_isUnit_det _).1 (isUnit_denominator g Z))]
+    ((isUnit_iff_isUnit_det _).1 (isUnit_toBlocks₂₁_mul_add_toBlocks₂₂ g Z))]
 
 private theorem eq_fractionalLinear_of_graph_mul {g : U p q} {Z W : IndefiniteUnitaryDomain p q}
     {V : Mat q q} (h : fromRows W.val 1 * V = matrix g * fromRows Z.val (1 : Mat q q)) :
@@ -162,7 +162,7 @@ private theorem eq_fractionalLinear_of_graph_mul {g : U p q} {Z W : IndefiniteUn
   apply IndefiniteUnitaryDomain.ext
   rw [fractionalLinear, IndefiniteUnitaryDomain.val_mk, ← hW,
     mul_nonsing_inv_cancel_right (denominator g Z.val) _
-      ((isUnit_iff_isUnit_det _).1 (isUnit_denominator g Z))]
+      ((isUnit_iff_isUnit_det _).1 (isUnit_toBlocks₂₁_mul_add_toBlocks₂₂ g Z))]
 
 /-- The fractional linear action of `U(p, q)` on its matrix domain. -/
 @[no_expose] instance instMulActionDomain :
@@ -246,7 +246,7 @@ theorem det_defect_smul (g : indefiniteUnitaryGroup p q ℂ) (Z : IndefiniteUnit
         Complex.normSq (M.toBlocks₂₁ * Z.val + M.toBlocks₂₂).det := by
   let V := denominator g Z.val
   let W := (g • Z).val
-  have hV : IsUnit V := isUnit_denominator g Z
+  have hV : IsUnit V := isUnit_toBlocks₂₁_mul_add_toBlocks₂₂ g Z
   have hdet := (isUnit_iff_isUnit_det V).1 hV
   have hWV : W * V = numerator g Z.val := by
     dsimp only [W]

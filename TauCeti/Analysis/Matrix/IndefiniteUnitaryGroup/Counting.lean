@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BlockBounds
 import TauCeti.Analysis.Normed.Module.CoveringNumber
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Blocks
 
 /-!
 # Counting entry-separated subgroups of products of indefinite unitary groups
@@ -97,9 +96,9 @@ private theorem exists_entry_sub_ge {c R : ℝ} (hc : 0 < c) (hR : 0 < R)
   exact (hδ.trans (hsum.trans_eq (congrArg (n * ·) hfactor))).not_gt hlt
 
 
-/-- A bounded right translate of an entry-separated subgroup has polynomially many points
-in the box of radius `R`. -/
-theorem card_coset_le [Fintype F] {c R : ℝ} (hc : 0 < c) (hR : 1 ≤ R)
+/-- A finite subset of an entry-separated subgroup has cardinality bounded polynomially in `R`
+if the entries of its right translates have norm at most `R`. -/
+theorem card_le_of_forall_norm_mul_apply_le [Fintype F] {c R : ℝ} (hc : 0 < c) (hR : 1 ≤ R)
     {Γ : Subgroup (F → indefiniteUnitaryGroup p q ℂ)} (hΓ : EntrySeparated c Γ)
     (G : F → indefiniteUnitaryGroup p q ℂ) (t : Finset Γ)
     (hbox : ∀ γ ∈ t, ∀ k i j,

@@ -182,7 +182,7 @@ private theorem exists_uniform_coset_sum_le (p q F : Type*) [Fintype p] [Fintype
     let T := t.filter fun γ ↦ shell γ = j
     have hT (γ : Γ) (hγ : γ ∈ T) : shell γ = j := (Finset.mem_filter.mp hγ).2
     have hcard : (T.card : ℝ) ≤ (A * ((2 : ℝ) ^ j) ^ 2) ^ d :=
-      card_coset_le hc (one_le_pow₀ (by norm_num)) hΓ G T fun γ hγ k i l ↦ by
+      card_le_of_forall_norm_mul_apply_le hc (one_le_pow₀ (by norm_num)) hΓ G T fun γ hγ k i l ↦ by
         simpa only [hT γ hγ] using hbox γ k i l
     calc
       _ ≤ ∑ _γ ∈ T, B ^ s / ((4 : ℝ) ^ s) ^ j :=
