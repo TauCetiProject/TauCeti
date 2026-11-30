@@ -38,7 +38,8 @@ differentiability of a rectangular matrix field `M : E → Matrix κ ι 𝕜` al
 differentiability of the induced continuous-linear-map family `x ↦ (M x).mulVecCLM`
 (`Matrix.differentiableWithinAt_mulVecCLM`, `Matrix.differentiableAt_mulVecCLM`,
 `Matrix.differentiableOn_mulVecCLM`, `Matrix.differentiable_mulVecCLM`), and hence of the
-matrix-vector product with a differentiable vector field (`Matrix.differentiableAt_mulVec`).
+matrix-vector product with a differentiable vector field (`Matrix.differentiableAt_mulVec`),
+whose derivative in any direction obeys the product rule (`Matrix.fderiv_mulVec_apply`).
 Over `RCLike 𝕜`, the real entrywise derivative of a family of Hermitian matrices is Hermitian in
 every direction (`Matrix.isHermitian_fderiv_apply`). For the elementwise norm, the entries of the
 self-adjoint part `(X + Xᴴ) / 2` of a matrix are smooth real-linear functions of `X`
@@ -139,6 +140,34 @@ theorem differentiableAt_mulVec {κ : Type*} [Finite κ]
     DifferentiableAt 𝕜 (fun y ↦ M y *ᵥ v y) x := by
   cases nonempty_fintype κ
   simpa only [mulVecCLM_apply] using (differentiableAt_mulVecCLM hM).clm_apply hv
+
+/-- **Directional product rule for `mulVec`.** If every entry of `M : E → Matrix κ ι 𝕜` and the
+vector field `v` are differentiable at `x`, then the derivative of `y ↦ M y *ᵥ v y` in the
+direction `d` is the matrix of directional entry derivatives applied to `v x`, plus `M x` applied
+to the directional derivative of `v`. -/
+theorem fderiv_mulVec_apply {κ : Type*} [Finite κ]
+    {M : E → Matrix κ ι 𝕜} {v : E → ι → 𝕜} {x : E}
+    (hM : ∀ i j, DifferentiableAt 𝕜 (fun y ↦ M y i j) x) (hv : DifferentiableAt 𝕜 v x)
+    (d : E) :
+    fderiv 𝕜 (fun y ↦ M y *ᵥ v y) x d =
+      of (fun i j ↦ fderiv 𝕜 (fun y ↦ M y i j) x d) *ᵥ v x + M x *ᵥ fderiv 𝕜 v x d := by
+  cases nonempty_fintype κ
+  have hvj (j : ι) : DifferentiableAt 𝕜 (fun y ↦ v y j) x := differentiableAt_pi.1 hv j
+  have hcomp {Φ : E → κ → 𝕜} (hΦ : DifferentiableAt 𝕜 Φ x) (i : κ) :
+      fderiv 𝕜 Φ x d i = fderiv 𝕜 (fun y ↦ Φ y i) x d := by
+    rw [fderiv_apply hΦ i, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
+  have hvd (j : ι) : fderiv 𝕜 v x d j = fderiv 𝕜 (fun y ↦ v y j) x d := by
+    rw [fderiv_apply hv j, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
+  ext i
+  rw [hcomp (differentiableAt_mulVec hM hv) i]
+  simp only [mulVec_apply_eq_sum, Pi.add_apply, of_apply, hvd]
+  rw [fderiv_fun_sum (u := Finset.univ) (A := fun j y ↦ M y i j * v y j)
+      fun j _ ↦ (hM i j).mul (hvj j), ← Finset.sum_add_distrib]
+  simp only [sum_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [fderiv_fun_mul (hM i j) (hvj j)]
+  simp only [add_apply, smul_apply, smul_eq_mul]
+  ring
 
 /-- If every entry of `M : E → Matrix κ ι 𝕜` is differentiable on `s`, then the induced operator
 family `y ↦ (M y).mulVecCLM` is differentiable on `s`. -/

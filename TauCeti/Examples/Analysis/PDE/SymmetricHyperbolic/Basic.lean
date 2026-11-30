@@ -7,6 +7,7 @@ module
 
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Algebra.Order.Star.Real
 
 /-!
 # Checks for symmetric hyperbolicity
@@ -54,15 +55,13 @@ example :
   apply (LinearSystem.isPropagationSpeed_iff _ 1).mpr
   refine ⟨zero_le_one, ?_⟩
   intro t x direction hd v
-  have hcoord : |direction 0| ≤ ‖direction‖ := by
-    simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le direction (0 : Fin 1)
-  have hquad : v ⬝ᵥ (v : Fin 1 → ℝ) = v 0 * v 0 := Fin.sum_univ_one _
-  have hsymbol : v ⬝ᵥ ((∑ j : Fin 1, direction j •
-      (1 : Matrix (Fin 1) (Fin 1) ℝ)) *ᵥ v) = direction 0 * (v ⬝ᵥ v) := by
-    rw [Fin.sum_univ_one, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_smul, smul_eq_mul]
+  have hcoord : |direction 0| ≤ 1 := by
+    simpa only [Real.norm_eq_abs] using (PiLp.norm_apply_le direction (0 : Fin 1)).trans hd
+  have hv : 0 ≤ v ⬝ᵥ v := by simpa only [star_trivial] using dotProduct_self_star_nonneg v
   dsimp only
-  rw [hsymbol, Matrix.one_mulVec, hquad, abs_mul, abs_of_nonneg (mul_self_nonneg (v 0)), one_mul]
-  simpa only [one_mul] using mul_le_mul_of_nonneg_right (hcoord.trans hd) (mul_self_nonneg (v 0))
+  simp only [Fin.sum_univ_one, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_smul,
+    smul_eq_mul, abs_mul, abs_of_nonneg hv, one_mul]
+  exact mul_le_of_le_one_left hv hcoord
 
 example {S : LinearSystem 1 1} {F u v : ℝ → EuclideanSpace ℝ (Fin 1) → Fin 1 → ℝ}
     {T T' : ℝ} (hu : S.IsClassicalSolution F T u) (hv : S.IsClassicalSolution F T v)

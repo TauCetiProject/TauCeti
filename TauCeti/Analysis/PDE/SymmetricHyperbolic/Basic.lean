@@ -9,19 +9,13 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.LinearAlgebra.Matrix.Symmetric
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.FDeriv.Prod
+public import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Ext
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Linear symmetric hyperbolic systems
@@ -30,6 +24,9 @@ A linear system on spacetime has a time coefficient, one coefficient for each sp
 and a zeroth-order coefficient. Symmetric hyperbolicity requires symmetry of the principal
 coefficients and a uniform positive lower bound for the time coefficient. A classical solution
 is jointly `C¹` on the closed time slab and satisfies the forced equation on its interior.
+Symmetric hyperbolicity makes the time coefficient positive definite, and a change of unknown
+`u = P v` yields the expression with coefficients `A0 * P`, `A j * P` and a collected
+zeroth-order coefficient.
 
 ## References
 
@@ -123,6 +120,29 @@ theorem LinearSystem.isSymmetricHyperbolic_iff (S : LinearSystem n N) (lowerBoun
         ∀ ξ : Fin N → ℝ, lowerBound * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (S.A0 t x *ᵥ ξ) :=
   Iff.rfl
 
+/-- Symmetric hyperbolicity with constant `lowerBound` makes `A0 - lowerBound • 1` positive
+semidefinite at every point. -/
+theorem LinearSystem.IsSymmetricHyperbolic.posSemidef_sub {S : LinearSystem n N}
+    {lowerBound : ℝ} (hS : S.IsSymmetricHyperbolic lowerBound) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : (S.A0 t x - lowerBound • 1).PosSemidef := by
+  obtain ⟨-, hco⟩ := (S.isSymmetricHyperbolic_iff lowerBound).mp hS
+  refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
+    (isHermitian_iff_isSymm.mpr ((hco t x).1.sub (isSymm_one.smul lowerBound))) fun ξ ↦ ?_
+  rw [star_trivial, sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul,
+    smul_eq_mul, sub_nonneg]
+  exact (hco t x).2.2 ξ
+
+/-- Under symmetric hyperbolicity the time coefficient is positive definite at every point. -/
+theorem LinearSystem.IsSymmetricHyperbolic.posDef_A0 {S : LinearSystem n N}
+    {lowerBound : ℝ} (hS : S.IsSymmetricHyperbolic lowerBound) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : (S.A0 t x).PosDef := by
+  obtain ⟨hLower, hco⟩ := (S.isSymmetricHyperbolic_iff lowerBound).mp hS
+  refine Matrix.PosDef.of_dotProduct_mulVec_pos (isHermitian_iff_isSymm.mpr (hco t x).1)
+    fun ξ hξ ↦ ?_
+  have hξξ : 0 < ξ ⬝ᵥ ξ := by simpa only [star_trivial] using dotProduct_self_star_pos_iff.mpr hξ
+  rw [star_trivial]
+  exact (mul_pos hLower hξξ).trans_le ((hco t x).2.2 ξ)
+
 /-- The bound of the spatial principal symbol by the time coefficient with constant `c`. -/
 def LinearSystem.IsPropagationSpeed (S : LinearSystem n N) (c : ℝ) : Prop :=
   0 ≤ c ∧ ∀ t x (direction : EuclideanSpace ℝ (Fin n)), ‖direction‖ ≤ 1 →
@@ -197,8 +217,9 @@ theorem LinearSystem.apply_smul (S : LinearSystem n N)
   simp only [LinearSystem.apply, deriv_fun_const_smul_field, hx,
     smul_apply, Matrix.mulVec_smul, Finset.smul_sum, smul_add]
 
-/-- Applying the differential expression after the change of unknown `u = P v`
-differentiates the matrix field and the vector field separately. -/
+/-- Change of unknown: applying the differential expression to `u = P v` gives the expression
+with principal coefficients `A0 * P` and `A j * P` applied to `v`, whose zeroth-order coefficient
+`A0 * matDt P + ∑ j, A j * matDx P j + B * P` collects the derivatives of the matrix field. -/
 theorem LinearSystem.apply_mulVec (S : LinearSystem n N)
     (P : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ)
     (v : ℝ → EuclideanSpace ℝ (Fin n) → Fin N → ℝ)
@@ -208,29 +229,22 @@ theorem LinearSystem.apply_mulVec (S : LinearSystem n N)
     (hvt : DifferentiableAt ℝ (fun s ↦ v s x) t)
     (hvx : DifferentiableAt ℝ (v t) x) :
     S.apply (fun s y ↦ P s y *ᵥ v s y) t x =
-      S.A0 t x *ᵥ (matDt P t x *ᵥ v t x + P t x *ᵥ deriv (fun s ↦ v s x) t) +
-        (∑ j, S.A j t x *ᵥ (matDx P j t x *ᵥ v t x +
-          P t x *ᵥ fderiv ℝ (v t) x (EuclideanSpace.single j 1))) +
-        S.B t x *ᵥ (P t x *ᵥ v t x) := by
+      (S.A0 t x * P t x) *ᵥ deriv (fun s ↦ v s x) t +
+        (∑ j, (S.A j t x * P t x) *ᵥ fderiv ℝ (v t) x (EuclideanSpace.single j 1)) +
+        (S.A0 t x * matDt P t x + ∑ j, S.A j t x * matDx P j t x + S.B t x * P t x) *ᵥ
+          v t x := by
   have htime : deriv (fun s ↦ P s x *ᵥ v s x) t =
       matDt P t x *ᵥ v t x + P t x *ᵥ deriv (fun s ↦ v s x) t := by
     apply (Matrix.hasDerivAt_mulVec_of_entries (A := fun s ↦ P s x) ?_ hvt.hasDerivAt).deriv
     intro a b
     rw [matDt_apply]
     exact (hPt a b).hasDerivAt
-  have hu : DifferentiableAt ℝ (fun y ↦ P t y *ᵥ v t y) x :=
-    Matrix.differentiableAt_mulVec hPx hvx
   have hspace (j : Fin n) : fderiv ℝ (fun y ↦ P t y *ᵥ v t y) x (EuclideanSpace.single j 1) =
       matDx P j t x *ᵥ v t x + P t x *ᵥ fderiv ℝ (v t) x (EuclideanSpace.single j 1) := by
-    let d : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single j 1
-    have h := Matrix.hasDerivAt_mulVec_of_entries (A := fun s : ℝ ↦ P t (x + s • d))
-      (A' := matDx P j t x) (t := 0) (by
-        intro a b
-        rw [matDx_apply]
-        exact (hPx a b).hasFDerivAt.hasLineDerivAt d) (hvx.hasFDerivAt.hasLineDerivAt d)
-    simpa only [zero_smul, add_zero] using
-      (hu.hasFDerivAt.hasLineDerivAt d).deriv.symm.trans h.deriv
-  simp only [LinearSystem.apply_def, htime, hspace]
+    rw [Matrix.fderiv_mulVec_apply hPx hvx, matDx]
+  simp only [LinearSystem.apply_def, htime, hspace, Matrix.mulVec_add, Matrix.mulVec_mulVec,
+    Matrix.add_mulVec, Matrix.sum_mulVec, Finset.sum_add_distrib]
+  abel
 
 /-- For a jointly differentiable function, the differential expression uses the joint
 derivative in the time and spatial coordinate directions. -/
@@ -331,19 +345,16 @@ theorem LinearSystem.IsSymmetricHyperbolic.isPropagationSpeed_of_bound
   have hsum : (∑ j : Fin n, |direction j|) ≤ Real.sqrt n := by
     simpa [Real.norm_eq_abs] using (PiLp.sum_norm_le_sqrt_card_mul_norm direction).trans
       (mul_le_of_le_one_right (Real.sqrt_nonneg _) hd)
-  have hv : 0 ≤ v ⬝ᵥ v := Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (v i)
-  simp only [sum_mulVec, smul_mulVec, dotProduct_sum, dotProduct_smul, smul_eq_mul]
+  have hv : 0 ≤ v ⬝ᵥ v := by simpa only [star_trivial] using dotProduct_self_star_nonneg v
+  have hbound : |∑ j : Fin n, direction j • (v ⬝ᵥ (S.A j t x *ᵥ v))| ≤
+      (∑ j : Fin n, |direction j|) * (M * (v ⬝ᵥ v)) := by
+    simpa only [Real.norm_eq_abs] using norm_sum_smul_le_sum_norm_mul
+      (s := Finset.univ) (a := fun j ↦ direction j) (u := fun j ↦ v ⬝ᵥ (S.A j t x *ᵥ v))
+      fun j _ ↦ by simpa only [Real.norm_eq_abs] using hA j t x v
+  simp only [sum_mulVec, smul_mulVec, dotProduct_sum, dotProduct_smul]
   calc
-    |∑ j : Fin n, direction j * (v ⬝ᵥ (S.A j t x *ᵥ v))| ≤
-        ∑ j : Fin n, |direction j * (v ⬝ᵥ (S.A j t x *ᵥ v))| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ j : Fin n, |direction j| * (M * (v ⬝ᵥ v)) := by
-      apply Finset.sum_le_sum
-      intro j _
-      rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left (hA j t x v) (abs_nonneg _)
-    _ ≤ Real.sqrt n * (M * (v ⬝ᵥ v)) := by
-      rw [← Finset.sum_mul]
-      exact mul_le_mul_of_nonneg_right hsum (mul_nonneg hM hv)
+    |∑ j : Fin n, direction j • (v ⬝ᵥ (S.A j t x *ᵥ v))| ≤ Real.sqrt n * (M * (v ⬝ᵥ v)) :=
+      hbound.trans (mul_le_mul_of_nonneg_right hsum (mul_nonneg hM hv))
     _ = (Real.sqrt n * M / lowerBound) * (lowerBound * (v ⬝ᵥ v)) := by
       field_simp [hLower.ne']
     _ ≤ _ := mul_le_mul_of_nonneg_left ((hco t x).2.2 v) hc
