@@ -22,7 +22,7 @@ nonempty bounded `Ω` with `Γ = ∅` the constants are such functions, so `λ�
 (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`). When the zero-gradient functions of
 `H¹_Γ(Ω)` have values spanning at least two dimensions, `λ₀(Γ) = λ₁(Γ) = 0`, as on
 `(0, 1) ∪ (2, 3)` with `Γ = ∅` (`Examples/Analysis/PDE/Neumann/TwoIntervals.lean`). No Rellich
-property is used, so these statements hold on every open set.
+property is used; only `λ₀(∅) = 0` needs `Ω` to be bounded and nonempty.
 
 ## Main declarations
 
