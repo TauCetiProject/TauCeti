@@ -116,15 +116,15 @@ theorem extendGradedShiftClosureForgetIso_inv_mem (X : GradedShiftClosure G) :
 variable (L : GradedShiftClosure G ⥤ H.DegreeZero)
   (q : L ⋙ H.forget ≅ GradedShiftClosure.forget G ⋙ F)
   (hq : ∀ X, q.hom.app X ∈ (H.hom (L.obj X).obj (F.obj X.obj)).piece (-X.shift))
-  (hq' : ∀ X, q.inv.app X ∈ (H.hom (F.obj X.obj) (L.obj X).obj).piece X.shift)
 
 /-- A homogeneous comparison identifies any extension with the chosen one. -/
 def extendGradedShiftClosureUniqueIso : L ≅ F.extendGradedShiftClosure G H hF S :=
   NatIso.ofComponents (fun X ↦
     ({ hom := ⟨q.hom.app X ≫ (S (F.obj X.obj) X.shift).iso.inv,
-         H.comp_mem_zero (hq X) (S (F.obj X.obj) X.shift).inv_mem⟩
+         H.comp_mem_of_eq (hq X) (S (F.obj X.obj) X.shift).inv_mem (by omega)⟩
        inv := ⟨(S (F.obj X.obj) X.shift).iso.hom ≫ q.inv.app X,
-         H.comp_mem_zero (S (F.obj X.obj) X.shift).hom_mem (hq' X)⟩
+         H.comp_mem_of_eq (S (F.obj X.obj) X.shift).hom_mem
+           (H.inv_mem_of_hom_mem (q.app X) (hq X)) (by omega)⟩
        hom_inv_id := Subtype.ext (by simp [Category.assoc, HomGrading.forget])
        inv_hom_id := Subtype.ext (by simp [Category.assoc]) } :
         L.obj X ≅ (⟨(S (F.obj X.obj) X.shift).obj⟩ : H.DegreeZero)))
@@ -136,20 +136,20 @@ def extendGradedShiftClosureUniqueIso : L ≅ F.extendGradedShiftClosure G H hF 
           (fun g ↦ g ≫ (S (F.obj Y.obj) Y.shift).iso.inv) hn))
 
 @[simp] theorem extendGradedShiftClosureUniqueIso_hom_app_val (X : GradedShiftClosure G) :
-    ((F.extendGradedShiftClosureUniqueIso G H hF S L q hq hq').hom.app X).val =
+    ((F.extendGradedShiftClosureUniqueIso G H hF S L q hq).hom.app X).val =
       q.hom.app X ≫ (S (F.obj X.obj) X.shift).iso.inv := (rfl)
 
 @[simp] theorem extendGradedShiftClosureUniqueIso_inv_app_val (X : GradedShiftClosure G) :
-    ((F.extendGradedShiftClosureUniqueIso G H hF S L q hq hq').inv.app X).val =
+    ((F.extendGradedShiftClosureUniqueIso G H hF S L q hq).inv.app X).val =
       (S (F.obj X.obj) X.shift).iso.hom ≫ q.inv.app X := (rfl)
 
-include hq hq' in
+include hq in
 /-- The canonical comparison is the unique natural isomorphism respecting the given
 comparison with the original functor. -/
 theorem existsUnique_extendGradedShiftClosure_iso :
     ∃! α : L ≅ F.extendGradedShiftClosure G H hF S,
       ∀ X, (α.hom.app X).val ≫ (S (F.obj X.obj) X.shift).iso.hom = q.hom.app X := by
-  refine ⟨F.extendGradedShiftClosureUniqueIso G H hF S L q hq hq', ?_, ?_⟩
+  refine ⟨F.extendGradedShiftClosureUniqueIso G H hF S L q hq, ?_, ?_⟩
   · intro X
     simp [Category.assoc]
   · intro α hα

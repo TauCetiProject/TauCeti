@@ -51,11 +51,22 @@ namespace HomGrading
 
 variable {k C} (G : HomGrading k C)
 
-/-- Composing maps of opposite degrees gives a degree-zero map. -/
-theorem comp_mem_zero {X Y Z : C} {p : ℤ} {f : X ⟶ Y} {g : Y ⟶ Z}
-    (hf : f ∈ (G.hom X Y).piece (-p)) (hg : g ∈ (G.hom Y Z).piece p) :
-    f ≫ g ∈ (G.hom X Z).piece 0 := by
-  simpa using G.comp_mem hf hg
+/-- Composition has any degree equal to the sum of the degrees of its factors. -/
+theorem comp_mem_of_eq {X Y Z : C} {p q r : ℤ} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hf : f ∈ (G.hom X Y).piece p) (hg : g ∈ (G.hom Y Z).piece q)
+    (h : p + q = r) : f ≫ g ∈ (G.hom X Z).piece r :=
+  h ▸ G.comp_mem hf hg
+
+/-- The inverse of a homogeneous isomorphism has the opposite degree. -/
+theorem inv_mem_of_hom_mem {X Y : C} {a : ℤ} (e : X ≅ Y)
+    (h : e.hom ∈ (G.hom X Y).piece (-a)) : e.inv ∈ (G.hom Y X).piece a := by
+  have hf : LinearMap.IsHomogeneous (CategoryTheory.Linear.leftComp k X e.hom)
+      (G.hom Y X).piece (G.hom X X).piece (-a) := by
+    rw [LinearMap.isHomogeneous_def]
+    intro p f hf
+    simpa only [CategoryTheory.Linear.leftComp_apply, add_comm] using G.comp_mem h hf
+  apply hf.mem_of_injective (fun _ _ hfg ↦ (cancel_epi e.hom).mp hfg)
+  simpa using G.id_mem X
 
 /-- The objects of the degree-zero category associated to an internally graded category. -/
 @[ext]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Linear.ShiftClosure.Basic
-public import Mathlib.CategoryTheory.Equivalence
+public import Mathlib.CategoryTheory.Adjunction.Unique
 
 /-!
 # Evaluating formal internal shifts
@@ -24,7 +24,8 @@ identity and cocycle laws. A degree-preserving functor into a category with repr
 shifts therefore extends to the formal shift closure.
 
 The construction restricts Mathlib’s `CategoryTheory.Linear.homCongr` using
-`LinearEquiv.ofSubmodules`.
+`LinearEquiv.ofSubmodules`. Comparisons of choices use
+`CategoryTheory.Adjunction.leftAdjointUniq`.
 
 The sign convention is `(M{a})_d = M_(d-a)`, with unsigned composition throughout.
 -/
@@ -50,12 +51,17 @@ structure ShiftRepresentation (X : C) (a : ℤ) where
   iso : obj ≅ X
   /-- The comparison removes the shift. -/
   hom_mem : iso.hom ∈ (G.hom obj X).piece (-a)
-  /-- The inverse comparison inserts the shift. -/
-  inv_mem : iso.inv ∈ (G.hom X obj).piece a
 
 namespace ShiftRepresentation
 
-variable {G} (S : ∀ X a, G.ShiftRepresentation X a)
+variable {G}
+
+/-- The inverse comparison inserts the shift and has degree equal to that shift. -/
+theorem inv_mem {X : C} {a : ℤ} (s : G.ShiftRepresentation X a) :
+    s.iso.inv ∈ (G.hom X s.obj).piece a :=
+  G.inv_mem_of_hom_mem s.iso s.hom_mem
+
+variable (S : ∀ X a, G.ShiftRepresentation X a)
 
 /-- Conjugation by shift comparisons identifies the prescribed homogeneous piece with
 degree-zero maps between the representing objects. -/
@@ -70,15 +76,12 @@ def homEquiv (X Y : GradedShiftClosure G) :
       · rintro _ ⟨f, hf, rfl⟩
         simp only [LinearEquiv.coe_coe, CategoryTheory.Linear.homCongr_apply,
           Iso.symm_inv, Iso.symm_hom, Category.assoc]
-        convert G.comp_mem (S X.obj X.shift).hom_mem
-          (G.comp_mem hf (S Y.obj Y.shift).inv_mem) using 1
-        congr 1
-        omega
+        exact G.comp_mem_of_eq (S X.obj X.shift).hom_mem
+          (G.comp_mem hf (S Y.obj Y.shift).inv_mem) (by omega)
       · intro f hf
         refine ⟨(S X.obj X.shift).iso.inv ≫ f ≫ (S Y.obj Y.shift).iso.hom, ?_, ?_⟩
-        · simpa only [SetLike.mem_coe, zero_add, sub_eq_add_neg] using
-            G.comp_mem (S X.obj X.shift).inv_mem
-              (G.comp_mem hf (S Y.obj Y.shift).hom_mem)
+        · exact G.comp_mem_of_eq (S X.obj X.shift).inv_mem
+            (G.comp_mem hf (S Y.obj Y.shift).hom_mem) (by omega)
         · simp [CategoryTheory.Linear.homCongr_apply, Category.assoc])
 
 /-- Evaluation of a homogeneous morphism is conjugation by the representing isomorphisms. -/
@@ -182,36 +185,32 @@ variable (T U : ∀ X a, G.ShiftRepresentation X a)
 /-- Evaluation is independent of its chosen representing objects up to the canonical
 comparison through the underlying object. -/
 def evaluationIso : evaluation S ≅ evaluation T :=
-  NatIso.ofComponents (fun X ↦
-    ({ hom := ⟨(S X.obj X.shift).iso.hom ≫ (T X.obj X.shift).iso.inv,
-        G.comp_mem_zero (S X.obj X.shift).hom_mem (T X.obj X.shift).inv_mem⟩
-       inv := ⟨(T X.obj X.shift).iso.hom ≫ (S X.obj X.shift).iso.inv,
-        G.comp_mem_zero (T X.obj X.shift).hom_mem (S X.obj X.shift).inv_mem⟩
-       hom_inv_id := Subtype.ext (by simp [Category.assoc])
-       inv_hom_id := Subtype.ext (by simp [Category.assoc]) } :
-       (⟨(S X.obj X.shift).obj⟩ : G.DegreeZero) ≅ ⟨(T X.obj X.shift).obj⟩))
-    (fun f ↦ Subtype.ext (by simp [Category.assoc]))
+  Adjunction.leftAdjointUniq (equivalence S).toAdjunction (equivalence T).toAdjunction
 
 @[simp] theorem evaluationIso_hom_app_val (X : GradedShiftClosure G) :
     ((evaluationIso S T).hom.app X).val =
-      (S X.obj X.shift).iso.hom ≫ (T X.obj X.shift).iso.inv := (rfl)
+      (S X.obj X.shift).iso.hom ≫ (T X.obj X.shift).iso.inv := by
+  have h := Adjunction.unit_leftAdjointUniq_hom_app
+    (equivalence S).toAdjunction (equivalence T).toAdjunction X
+  have hv := congrArg Subtype.val h
+  simpa [evaluationIso, equivalence, GradedShiftClosure.inclusion, Category.assoc] using
+    congrArg (fun f ↦ (S X.obj X.shift).iso.hom ≫ f) hv
 
 @[simp] theorem evaluationIso_inv_app_val (X : GradedShiftClosure G) :
     ((evaluationIso S T).inv.app X).val =
-      (T X.obj X.shift).iso.hom ≫ (S X.obj X.shift).iso.inv := (rfl)
+      (T X.obj X.shift).iso.hom ≫ (S X.obj X.shift).iso.inv := by
+  exact evaluationIso_hom_app_val T S X
 
 /-- Comparing a choice with itself is the identity. -/
 @[simp] theorem evaluationIso_refl : evaluationIso S S = Iso.refl (evaluation S) := by
-  ext X
-  apply Subtype.ext
-  simp [evaluationIso, evaluation]
+  apply Iso.ext
+  exact Adjunction.leftAdjointUniq_refl _
 
 /-- Comparisons between three choices satisfy the cocycle law. -/
 @[simp] theorem evaluationIso_trans :
     evaluationIso S T ≪≫ evaluationIso T U = evaluationIso S U := by
-  ext X
-  apply Subtype.ext
-  simp [Category.assoc]
+  apply Iso.ext
+  exact Adjunction.leftAdjointUniq_trans _ _ _
 
 end ShiftRepresentation
 end TauCeti.HomGrading
