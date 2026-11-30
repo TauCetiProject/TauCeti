@@ -10,14 +10,10 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 /-!
 # Capped prime sums at cyclotomic places
 
-For the ShortGRH roadmap step in `ShortGRH/README.md`, “The prime sums at one length”,
-fix the cutoff, caps, and place and write `S y` for the sum at order `y`.
-Both order estimates use `primeWeight_nonneg`.
-In the remaining jet-size estimate (cf. `New.Data.jetSize_sub_primeSum_mem_Icc`),
-`placePrimeSum_nonneg` gives `J - S y ≤ J` for the jet size `J` at order `y`.
-An upper bound for the full-order sum `S a` also bounds the amount subtracted
-at any smaller order: `placePrimeSum_monotone` gives `J - S a ≤ J - S y`
-for `y ≤ a` at the same cutoff and caps.
+Fix the cutoff, caps, and place and write `S y` for the sum at order `y`.
+For the jet size `J` at order `y` (cf. `New.Data.jetSize_sub_primeSum_mem_Icc` in grh-lean),
+`placePrimeSum_nonneg` gives `J - S y ≤ J`, and `placePrimeSum_monotone` gives
+`J - S a ≤ J - S y` when `y ≤ a`.
 
 At a place `τ`, each prime power `n` is charged against the cutoff weight at the
 translated place `[-n] * τ`. The cap can therefore depend on `n`, unlike in a Riesz
