@@ -45,7 +45,7 @@ is integrable on every right tail `(t, ∞)` with `t ≥ 0`. -/
 theorem integrableOn_mul_cexp_div_diracScatteringA_sq (hq : MemLp q 2 (volume.restrict (Ici 0)))
     (ht : 0 ≤ t) (hz : 0 < z.im) : IntegrableOn (integrand(q, z)) (Ioi t) := by
   have hqI (s : ℝ) : IntegrableOn q (Icc 0 s) :=
-    hq.integrableOn_of_subset (by norm_num) Icc_subset_Ici_self measure_Icc_lt_top.ne
+    hq.integrableOn_Icc_of_Ici one_le_two
   have hac : ContinuousOn (fun s : ℝ ↦ diracScatteringA q s z) (Ioi t) := by
     intro s hs
     have hs0 : 0 < s := ht.trans_lt hs
@@ -83,6 +83,12 @@ theorem diracScatteringRhoLimit_def (q : ℝ → ℂ) (z : ℂ) :
     diracScatteringRhoLimit q z = ∫ s in Ioi 0, integrand(q, z) s := by
   rw [diracScatteringRhoLimit]
 
+/-- The infinite-time reflection ratio vanishes for the zero potential. -/
+@[simp]
+theorem diracScatteringRhoLimit_zero_potential (z : ℂ) :
+    diracScatteringRhoLimit 0 z = 0 := by
+  simp [diracScatteringRhoLimit_def]
+
 /-- At each point in the upper half-plane, the time truncations tend to the infinite reflection
 ratio. -/
 theorem tendsto_diracScatteringRho (hq : MemLp q 2 (volume.restrict (Ici 0)))
@@ -93,7 +99,7 @@ theorem tendsto_diracScatteringRho (hq : MemLp q 2 (volume.restrict (Ici 0)))
     (integrableOn_mul_cexp_div_diracScatteringA_sq hq le_rfl hz) tendsto_id).congr' ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with T hT
   have hqT : IntegrableOn q (Icc 0 T) :=
-    hq.integrableOn_of_subset (by norm_num) Icc_subset_Ici_self measure_Icc_lt_top.ne
+    hq.integrableOn_Icc_of_Ici one_le_two
   exact (diracScatteringRho_eq_integral hqT hT hz.le).symm
 
 /-- For `t ≥ 0` and `Im z > 0`, the reflection truncation error is bounded by
@@ -126,12 +132,8 @@ theorem tendstoUniformlyOn_diracScatteringRho (hq : MemLp q 2 (volume.restrict (
     (Measure.restrict_mono (Ioi_subset_Ici_self.trans (Ici_subset_Ici.mpr ht)) le_rfl)
   have hrate : Real.exp (-2 * z.im * t) / (2 * Real.sqrt z.im) ≤
       Real.exp (-(2 * η) * t) / (2 * Real.sqrt η) := by
-    have harg : -2 * z.im * t ≤ -(2 * η) * t := by
-      apply mul_le_mul_of_nonneg_right _ ht
-      linarith [show η ≤ z.im from hz]
-    exact (div_le_div_of_nonneg_right (Real.exp_le_exp.mpr harg) (by positivity)).trans
-      (div_le_div_of_nonneg_left (Real.exp_pos _).le (by positivity)
-        (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hz) (by norm_num)))
+    gcongr
+    linarith [show η ≤ z.im from hz]
   rw [dist_eq_norm_sub]
   exact (norm_diracScatteringRhoLimit_sub_le hq ht hz').trans_lt <|
     (mul_le_mul hrate hnorm (lpNorm_nonneg ..) (by positivity)).trans_lt hεt
@@ -158,7 +160,7 @@ theorem differentiableOn_diracScatteringRhoLimit (hq : MemLp q 2 (volume.restric
     (isOpen_lt continuous_const continuous_im)
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   have hqt : IntegrableOn q (Icc 0 t) :=
-    hq.integrableOn_of_subset (by norm_num) Icc_subset_Ici_self measure_Icc_lt_top.ne
+    hq.integrableOn_Icc_of_Ici one_le_two
   simp only [diracScatteringRho_def]
   obtain ⟨U, -, hsub, hd⟩ :=
     exists_isOpen_differentiableOn_diracScatteringB_div_diracScatteringA hqt ht
@@ -173,7 +175,7 @@ theorem norm_diracScatteringRhoLimit_le_one (hq : MemLp q 2 (volume.restrict (Ic
   apply le_of_tendsto (continuous_norm.continuousAt.tendsto.comp (tendsto_diracScatteringRho hq hz))
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   have hqt : IntegrableOn q (Icc 0 t) :=
-    hq.integrableOn_of_subset (by norm_num) Icc_subset_Ici_self measure_Icc_lt_top.ne
+    hq.integrableOn_Icc_of_Ici one_le_two
   have hA := zero_lt_one.trans_le (one_le_norm_diracScatteringA hqt ht hz.le)
   rw [Function.comp_apply, diracScatteringRho_def, norm_div]
   exact (div_le_one hA).2 (norm_diracScatteringB_lt_norm_diracScatteringA hqt ht hz.le).le

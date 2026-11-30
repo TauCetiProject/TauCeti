@@ -41,7 +41,7 @@ theorem norm_integral_sub_integral_div_diracScatteringA_sq_le {q : ℝ → ℂ} 
   let g (s : ℝ) := q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2
   have hT := ht.trans htT
   have hqT : IntegrableOn q (Icc 0 T) :=
-    hq.integrableOn_of_subset (by norm_num) Icc_subset_Ici_self measure_Icc_lt_top.ne
+    hq.integrableOn_Icc_of_Ici one_le_two
   have hqint : IntervalIntegrable q volume 0 T :=
     (intervalIntegrable_iff_integrableOn_Icc_of_le hT).mpr hqT
   have hphase : Continuous fun s : ℝ ↦ exp (2 * I * (s * z)) := by fun_prop
@@ -81,7 +81,7 @@ theorem norm_sub_diracScatteringRho_le {q : ℝ → ℂ} {t T : ℝ} {z : ℂ}
     ‖diracScatteringRho q T z - diracScatteringRho q t z‖ ≤
       (Real.exp (-2 * z.im * t) / (2 * Real.sqrt z.im)) * lpNorm q 2 (volume.restrict (Ioi t)) := by
   have hqT : IntegrableOn q (Icc 0 T) :=
-    hq.integrableOn_of_subset (by norm_num) Icc_subset_Ici_self measure_Icc_lt_top.ne
+    hq.integrableOn_Icc_of_Ici one_le_two
   rw [diracScatteringRho_eq_integral hqT (ht.trans htT) hz.le,
     diracScatteringRho_eq_integral (hqT.mono_set (Icc_subset_Icc_right htT)) ht hz.le]
   exact norm_integral_sub_integral_div_diracScatteringA_sq_le hq ht htT hz
