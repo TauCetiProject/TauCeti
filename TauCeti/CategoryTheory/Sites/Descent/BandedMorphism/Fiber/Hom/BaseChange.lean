@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.Action
-public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.HomSheaf
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.Hom.Sheaf
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.FiberHomTransport
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Restriction
 public import TauCeti.CategoryTheory.Sites.Descent.IsomTorsor.Basic

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.HomEndpointBaseChange
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.Hom.EndpointBaseChange
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.SelfHom.Transport
 
 /-!

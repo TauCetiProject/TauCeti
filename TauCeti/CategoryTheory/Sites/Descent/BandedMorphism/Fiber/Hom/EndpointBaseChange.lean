@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.HomBaseChange
-public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.HomEndpointTransport
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.Hom.BaseChange
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.Hom.EndpointTransport
 
 /-!
 # Base change of the fibre morphism sheaves commutes with endpoint transport
