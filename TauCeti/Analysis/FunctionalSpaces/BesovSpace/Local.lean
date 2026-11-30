@@ -158,6 +158,13 @@ theorem IsLocallyMemBesovAt.add {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemBesovAt
   exists_mem_nhds_forall_cutoffTempered_add (P := (·.MemBesov φ s p q))
     (fun _ _ ↦ MemBesov.add) hS hT
 
+/-- A finite sum of distributions `B^s_{p,q}` near a point `x ∈ Ω` is `B^s_{p,q}` near `x`. -/
+theorem IsLocallyMemBesovAt.sum {ι : Type*} {t : Finset ι} {T : ι → 𝓓'(Ω, ℂ)} (hx : x ∈ Ω)
+    (h : ∀ i ∈ t, (T i).IsLocallyMemBesovAt φ s p q x) :
+    (∑ i ∈ t, T i).IsLocallyMemBesovAt φ s p q x :=
+  Finset.sum_induction _ (fun S : 𝓓'(Ω, ℂ) ↦ S.IsLocallyMemBesovAt φ s p q x) (fun _ _ ↦ .add)
+    (isLocallyMemBesovAt_zero_iff.2 hx) h
+
 /-- The difference of two distributions `B^s_{p,q}` near `x` is `B^s_{p,q}` near `x`. -/
 theorem IsLocallyMemBesovAt.sub {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemBesovAt φ s p q x)
     (hT : T.IsLocallyMemBesovAt φ s p q x) : (S - T).IsLocallyMemBesovAt φ s p q x := by
