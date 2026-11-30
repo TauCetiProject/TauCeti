@@ -127,17 +127,6 @@ theorem twistedKillingForm_self_pos (hθ : θ.IsCartanInvolution) {x : L} (hx : 
     0 < θ.twistedKillingForm x x :=
   hθ.posDef_twistedKillingForm x hx
 
-/-- A Lie algebra admitting a Cartan involution has trivial centre. -/
-theorem center_eq_bot (hθ : θ.IsCartanInvolution) : center K L = ⊥ := by
-  refine eq_bot_iff.mpr fun x hx ↦ (LieSubmodule.mem_bot x).mpr (by_contra fun hx0 ↦ ?_)
-  have had : ad K L x = 0 := LinearMap.ext fun z ↦ by
-    rw [ad_apply, ← lie_skew, (LieModule.mem_maxTrivSubmodule K L L x).mp hx z, neg_zero,
-      LinearMap.zero_apply]
-  have hpos := hθ.twistedKillingForm_self_pos hx0
-  rw [twistedKillingForm_apply, killingForm_apply_apply, had, LinearMap.zero_comp, map_zero,
-    neg_zero] at hpos
-  exact lt_irrefl 0 hpos
-
 end IsCartanInvolution
 
 variable [IsStrictOrderedRing K]

@@ -84,7 +84,7 @@ private theorem exists_mem_cartanP_ad_basis {ι : Type*}
     (LinearEquiv.involutive_sq_trans_conj_left θ.toLinearEquiv θ'.toLinearEquiv
       hθ.involutive hθ') y
   have hZ₀P : Z₀ ∈ θ.cartanP :=
-    mem_cartanP_of_center_eq_bot hθ.involutive hθ.center_eq_bot fun y ↦ by
+    mem_cartanP_of_center_eq_bot hθ.involutive (LieAlgebra.center_eq_bot ℝ L) fun y ↦ by
       rw [hZ₀_apply, hD_anti, hZ₀_apply]
   refine ⟨(-(1 / 4 : ℝ)) • Z₀, θ.cartanP.smul_mem _ hZ₀P, fun i ↦ ?_⟩
   rw [smul_lie, hZ₀_apply, P.logDerivation_apply_basis b hb hlam i, smul_smul]

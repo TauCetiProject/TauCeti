@@ -12,12 +12,10 @@ public import TauCeti.Algebra.Lie.Subalgebra.Fixed.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.InvariantForm.Basic
-import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.FixedSubmodule
-import Mathlib.Order.Minimal
 
 /-!
 # The Cartan decomposition of a Lie algebra automorphism
@@ -52,17 +50,14 @@ self-adjoint.
   `LieEquiv.projection_cartanP_fixedSubalgebra_eq_eigenProjOfInvolutive`,
   `LieEquiv.projection_cartanP_fixedSubalgebra_apply`: the canonical projections onto `𝔨` and `𝔭`
   are the involution eigenprojections `x ↦ ½ (x ± θ x)`.
-* `LieEquiv.map_cartanP`, `LieEquiv.maximal_abelian_submodule_cartanP_iff`,
-  `LieEquiv.maximal_isLieAbelian_cartanP_iff`: intertwining equivalences transport `𝔭` and its
-  maximal abelian subspaces.
 * `LieEquiv.lie_mem_cartanP`, `LieEquiv.lie_mem_fixedSubalgebra_of_mem_cartanP`: the bracket
   relations `[𝔨, 𝔭] ⊆ 𝔭` and `[𝔭, 𝔭] ⊆ 𝔨`.
 * `LieEquiv.isLieAbelian_of_le_cartanP`: a Lie subalgebra of `𝔭` is abelian when `2` is a unit.
 * `LieEquiv.killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0`.
 * `LieEquiv.twistedKillingForm_map_map_of_intertwine`,
-  `LieEquiv.twistedKillingForm_map_map_of_commute`, `LieEquiv.twistedKillingForm_conj`,
+  `LieEquiv.twistedKillingForm_map_map_of_commute`,
   `LieEquiv.isSelfAdjoint_twistedKillingForm_trans`: invariance under intertwining equivalences and
-  commuting automorphisms, conjugation pullback, and self-adjointness of `θ ∘ θ'` for `B_θ`.
+  commuting automorphisms, and self-adjointness of `θ ∘ θ'` for `B_θ`.
 * `LieEquiv.isSymm_twistedKillingForm`: `B_θ` is symmetric when `θ` is involutive.
 * `LieEquiv.isAdjointPair_twistedKillingForm_ad`, `LieEquiv.twistedKillingForm_lie_apply`:
   the `B_θ`-adjoint of `ad x` is `-ad (θ.symm x)` (and `ad (-θ x)` when `θ` is involutive).
@@ -246,55 +241,6 @@ theorem mem_cartanP_of_center_eq_bot (hθ : Function.Involutive θ) (hcent : cen
   rw [hcent, LieSubmodule.mem_bot] at hmem
   exact mem_cartanP.mpr (eq_neg_of_add_eq_zero_left hmem)
 
-/-- An intertwining Lie equivalence preserves maximal abelian subspaces inside `𝔭`. -/
-theorem maximal_abelian_submodule_cartanP_iff {M : Type*} [LieRing M] [LieAlgebra R M]
-    (e : L ≃ₗ⁅R⁆ M) {θ' : M ≃ₗ⁅R⁆ M} (h : ∀ x, θ' (e x) = e (θ x)) (𝔞 : Submodule R L) :
-    Maximal (fun 𝔟 : Submodule R M ↦ 𝔟 ≤ θ'.cartanP ∧ ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0)
-        (𝔞.map (e : L →ₗ[R] M)) ↔
-      Maximal (fun 𝔟 : Submodule R L ↦ 𝔟 ≤ θ.cartanP ∧ ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0) 𝔞 := by
-  let φ : Submodule R L ≃o Submodule R M := Submodule.orderIsoMapComap e.toLinearEquiv
-  have he_lin : (e.toLinearEquiv : L →ₗ[R] M) = (e : L →ₗ[R] M) := LinearMap.ext fun _ ↦ by simp
-  have hP (𝔟 : Submodule R L) :
-      (φ 𝔟 ≤ θ'.cartanP ∧ ∀ x ∈ φ 𝔟, ∀ y ∈ φ 𝔟, ⁅x, y⁆ = 0) ↔
-        (𝔟 ≤ θ.cartanP ∧ ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0) := by
-    have hsub : φ 𝔟 ≤ θ'.cartanP ↔ 𝔟 ≤ θ.cartanP := by
-      rw [← map_cartanP (θ := θ) e h, ← he_lin]; exact φ.le_iff_le
-    refine and_congr hsub ⟨fun hab x hx y hy ↦ e.injective ?_, fun hab x hx y hy ↦ ?_⟩
-    · rw [e.toLieHom.map_lie, map_zero]; exact hab (e x) ⟨x, hx, by simp⟩ (e y) ⟨y, hy, by simp⟩
-    · obtain ⟨x₀, hx₀, rfl⟩ := hx; obtain ⟨y₀, hy₀, rfl⟩ := hy
-      simp only [LinearEquiv.coe_coe, coe_toLinearEquiv]
-      rw [← e.map_lie, hab x₀ hx₀ y₀ hy₀, map_zero]
-  simpa only [φ, Submodule.orderIsoMapComap_apply, he_lin, OrderIso.coe_toOrderEmbedding,
-      Set.mem_ofPred_eq] using
-    (φ.toOrderEmbedding.maximal_apply_mem_iff
-      (t := {𝔟 | 𝔟 ≤ θ'.cartanP ∧ ∀ x ∈ 𝔟, ∀ y ∈ 𝔟, ⁅x, y⁆ = 0})
-      (by simp [φ.surjective.range_eq])).trans
-      (by simp only [OrderIso.coe_toOrderEmbedding, Set.mem_ofPred_eq, hP])
-
-/-- An intertwining Lie equivalence preserves maximal abelian Lie subalgebras inside `𝔭`. -/
-theorem maximal_isLieAbelian_cartanP_iff {M : Type*} [LieRing M] [LieAlgebra R M]
-    (e : L ≃ₗ⁅R⁆ M) {θ' : M ≃ₗ⁅R⁆ M} (h : ∀ x, θ' (e x) = e (θ x)) (𝔞 : LieSubalgebra R L) :
-    Maximal (fun 𝔟 : LieSubalgebra R M ↦ 𝔟.toSubmodule ≤ θ'.cartanP ∧ IsLieAbelian 𝔟)
-        (𝔞.map e.toLieHom) ↔
-      Maximal (fun 𝔟 : LieSubalgebra R L ↦ 𝔟.toSubmodule ≤ θ.cartanP ∧ IsLieAbelian 𝔟) 𝔞 := by
-  let φ : LieSubalgebra R L ≃o LieSubalgebra R M := LieSubalgebra.orderIsoMapComap e
-  have hφ (𝔟 : LieSubalgebra R L) : φ 𝔟 = 𝔟.map e.toLieHom :=
-    LieSubalgebra.orderIsoMapComap_apply e 𝔟
-  have he_lin : (e.toLieHom : L →ₗ[R] M) = (e : L →ₗ[R] M) := LinearMap.ext fun _ ↦ by simp
-  have hP (𝔟 : LieSubalgebra R L) :
-      ((φ 𝔟).toSubmodule ≤ θ'.cartanP ∧ IsLieAbelian (φ 𝔟)) ↔
-        (𝔟.toSubmodule ≤ θ.cartanP ∧ IsLieAbelian 𝔟) := by
-    have hsub : (φ 𝔟).toSubmodule ≤ θ'.cartanP ↔ 𝔟.toSubmodule ≤ θ.cartanP := by
-      rw [hφ, LieSubalgebra.map_toSubmodule, ← map_cartanP (θ := θ) e h, ← he_lin]
-      exact Submodule.map_le_map_iff_of_injective e.injective _ _
-    exact and_congr hsub
-      (hφ 𝔟 ▸ (lie_abelian_iff_equiv_lie_abelian (e.lieSubalgebraMap 𝔟)).symm)
-  simpa only [hφ, OrderIso.coe_toOrderEmbedding, Set.mem_ofPred_eq] using
-    (φ.toOrderEmbedding.maximal_apply_mem_iff
-      (t := {𝔟 | 𝔟.toSubmodule ≤ θ'.cartanP ∧ IsLieAbelian 𝔟})
-      (by simp [φ.surjective.range_eq])).trans
-      (by simp only [OrderIso.coe_toOrderEmbedding, Set.mem_ofPred_eq, hP])
-
 /-- `[𝔨, 𝔭] ⊆ 𝔭`. -/
 theorem lie_mem_cartanP {x y : L} (hx : x ∈ θ.toLieHom.fixedSubalgebra) (hy : y ∈ θ.cartanP) :
     ⁅x, y⁆ ∈ θ.cartanP := by
@@ -342,15 +288,6 @@ noncomputable def twistedKillingForm : LinearMap.BilinForm R L :=
 theorem twistedKillingForm_apply (x y : L) :
     θ.twistedKillingForm x y = -killingForm R L x (θ y) := by
   simp [twistedKillingForm]
-
-/-- Pulling back the twisted Killing form of a conjugate automorphism `e.conj θ` along `e`
-recovers `θ.twistedKillingForm`. -/
-theorem twistedKillingForm_conj {M : Type*} [LieRing M] [LieAlgebra R M]
-    (θ : L ≃ₗ⁅R⁆ L) (e : L ≃ₗ⁅R⁆ M) (x y : M) :
-    (e.conj θ).twistedKillingForm x y =
-      θ.twistedKillingForm (e.symm x) (e.symm y) := by
-  simp only [twistedKillingForm_apply, conj_apply]
-  rw [← killingForm_of_equiv_apply e (e.symm x) (θ (e.symm y)), e.apply_symm_apply]
 
 /-- The twisted Killing form of the identity automorphism is minus the Killing form. -/
 @[simp]
