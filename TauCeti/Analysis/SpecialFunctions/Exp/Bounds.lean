@@ -93,8 +93,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.two_mul_mul_exp_lt_of_le_two_pow`: numerical exponential bound
   `2 * cardI * q * exp (-2 * (η * N)² / N) < 1` when `cardI ≤ 2 ^ m` and `m + q + 1 ≤ 2 η² N`
   (used as a union bound at deviation threshold `|η| * N`).
-* `TauCeti.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot` and
-  `TauCeti.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop`: a continuous function
+* `Continuous.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot` and
+  `Continuous.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop`: a continuous function
   bounded by an exponential near an end is bounded by a two-sided exponential `C exp (-μ |s|)` on
   every half-line towards that end.
 -/
@@ -641,6 +641,10 @@ theorem two_mul_mul_exp_lt_of_le_two_pow {cardI q m : ℕ} {η N : ℝ}
     _ ≤ exp 0 := exp_le_exp.2 (by push_cast; linarith)
     _ = 1 := exp_zero
 
+end TauCeti
+
+namespace Continuous
+
 /-- **An exponential bound at `-∞` extends to a half-line.** If a continuous function `g` is
 bounded by `C exp (μ s)` for all sufficiently negative `s`, with `μ ≥ 0`, then on every half-line
 `s ≤ b` it is bounded by `C' exp (-μ |s|)` for some constant `C'`. -/
@@ -692,7 +696,7 @@ theorem exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop {g : ℝ → �
     filter_upwards [tendsto_neg_atBot_atTop.eventually h] with s hs
     simpa using hs
   obtain ⟨C', hC'⟩ :=
-    exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot (hg.comp continuous_neg) hμ h' (-b)
+    (hg.comp continuous_neg).exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot hμ h' (-b)
   exact ⟨C', fun s hs ↦ by simpa using hC' (-s) (neg_le_neg hs)⟩
 
-end TauCeti
+end Continuous

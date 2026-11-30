@@ -34,9 +34,9 @@ exponentially to its ends, and so does the Hessian along it
 `‖Hess f(γ s) - Hess f(p)‖ ≤ C exp (κ s)` as `s → -∞`, for some rate `κ > 0`. Since the Hessian
 along `γ` is continuous, this bound extends, with a larger constant, to every half-line
 `s ≤ b` in the two-sided form `C' exp (-κ |s|)`
-(`TauCeti.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot`). For a weight growing at most
-like `δ |s| + c` on the support of the cutoff with `δ < κ`, the end tail is then dominated by the
-integrable function `C'' exp (-(κ - δ) |s|)`.
+(`Continuous.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot`). For a weight growing at
+most like `δ |s| + c` on the support of the cutoff with `δ < κ`, the end tail is then dominated by
+the integrable function `C'' exp (-(κ - δ) |s|)`.
 
 So there is a rate `κ > 0` such that, for every weight of slope less than `κ` at an end, the end
 tails of all free variables in the kernel of the limiting Hessian lie in every `Lᵖ`
@@ -121,7 +121,7 @@ theorem exists_forall_memLp_endTail_hessianOperator_atBot
     (((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous).sub
       continuous_const).norm
   refine ⟨κ, hκ, fun {w χ b c δ} hw hχ hχ' hχ₁ hsupp hwδ hδ v hv r ↦ ?_⟩
-  obtain ⟨C', hC'⟩ := exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot hA hκ.le hdecay b
+  obtain ⟨C', hC'⟩ := hA.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot hκ.le hdecay b
   exact memLp_endTail_hessianOperator_of_forall_le hγ hf hw hχ hχ' hχ₁ hwδ hδ
     (fun s hs ↦ hC' s (hsupp hs)) hv r
 
@@ -148,7 +148,7 @@ theorem exists_forall_memLp_endTail_hessianOperator_atTop
     (((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous).sub
       continuous_const).norm
   refine ⟨κ, hκ, fun {w χ b c δ} hw hχ hχ' hχ₁ hsupp hwδ hδ v hv r ↦ ?_⟩
-  obtain ⟨C', hC'⟩ := exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop hA hκ.le hdecay b
+  obtain ⟨C', hC'⟩ := hA.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop hκ.le hdecay b
   exact memLp_endTail_hessianOperator_of_forall_le hγ hf hw hχ hχ' hχ₁ hwδ hδ
     (fun s hs ↦ hC' s (hsupp hs)) hv r
 

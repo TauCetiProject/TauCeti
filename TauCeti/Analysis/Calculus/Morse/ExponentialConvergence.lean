@@ -226,14 +226,21 @@ private theorem exists_time_of_tendsto
     exact hanti ht (le_trans ht hs) hs
   exact ⟨lam, hlam, T, hTa, hderiv, hdiff, hcont, fun t ht ↦ (hT t ht).1.1, hge⟩
 
-/-- Łojasiewicz's inequality at `p` for `f` is the same inequality for `-f`, which is what reversing
-time along a trajectory needs. -/
-private theorem lojasiewicz_neg
-    (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2) :
-    ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |(-f) x - (-f) p| ≤ ‖∇ (-f) x‖ ^ 2 := by
-  obtain ⟨lam, hlam, h⟩ := hloj
-  refine ⟨lam, hlam, h.mono fun x hx ↦ ?_⟩
-  rwa [gradient_neg, norm_neg, Pi.neg_apply, Pi.neg_apply, neg_sub_neg, abs_sub_comm]
+/-- **A bound on the distance to `p` gives one on the Hessian.** For `f` of class `C³` at `p`, the
+Hessian operator is Lipschitz near `p`, so a bound `‖γ t - p‖ ≤ C * e t` along a curve converging
+to `p` carries over, with a larger constant, to `Hess f (γ t) - Hess f (p)`. -/
+private theorem exists_norm_hessianOperator_sub_le_of_norm_sub_le {l : Filter ℝ} {C : ℝ}
+    {e : ℝ → ℝ} (hf : ContDiffAt ℝ 3 f p) (hconv : Tendsto γ l (𝓝 p))
+    (h : ∀ᶠ t in l, ‖γ t - p‖ ≤ C * e t) :
+    ∃ K > 0, ∀ᶠ t in l, ‖hessianOperator f (γ t) - hessianOperator f p‖ ≤ K * (C * e t) := by
+  obtain ⟨K, U, hU, hK⟩ :=
+    (hf.contDiffAt_hessianOperator (m := 1) (by norm_num)).exists_lipschitzOnWith
+  refine ⟨K + 1, by positivity, ?_⟩
+  filter_upwards [h, hconv.eventually hU] with t ht htU
+  refine (hK.norm_sub_le_of_le htU (mem_of_mem_nhds hU) ht).trans ?_
+  gcongr
+  · exact (norm_nonneg _).trans ht
+  · linarith
 
 /-- **The energy along a trajectory converging to a critical point with a Łojasiewicz inequality
 decays exponentially.** -/
@@ -341,8 +348,8 @@ theorem exists_sub_le_mul_exp_atBot (hγ : IsIntegralCurveOn γ (fun _ x ↦ -�
   have hrev : IsIntegralCurveOn (fun t ↦ γ (-t)) (fun _ x ↦ -∇ (-f) x) (Ici (-a)) := by
     simpa using hγ.comp_neg_neg_gradient
   have hconv' : Tendsto (fun t ↦ γ (-t)) atTop (𝓝 p) := hconv.comp tendsto_neg_atTop_atBot
-  obtain ⟨μ, hμ, C, hC, hbound⟩ :=
-    exists_sub_le_mul_exp_atTop hrev hf.neg (lojasiewicz_neg hloj) hconv'
+  obtain ⟨μ, hμ, C, hC, hbound⟩ := exists_sub_le_mul_exp_atTop hrev hf.neg
+    (exists_mul_abs_sub_le_norm_gradient_sq_neg hloj) hconv'
   refine ⟨μ, hμ, C, hC, ?_⟩
   filter_upwards [tendsto_neg_atBot_atTop.eventually hbound] with t ht
   simpa [sub_eq_add_neg, add_comm] using ht
@@ -358,8 +365,8 @@ theorem exists_norm_sub_le_mul_exp_atBot (hγ : IsIntegralCurveOn γ (fun _ x �
   have hrev : IsIntegralCurveOn (fun t ↦ γ (-t)) (fun _ x ↦ -∇ (-f) x) (Ici (-a)) := by
     simpa using hγ.comp_neg_neg_gradient
   have hconv' : Tendsto (fun t ↦ γ (-t)) atTop (𝓝 p) := hconv.comp tendsto_neg_atTop_atBot
-  obtain ⟨μ, hμ, C, hC, hbound⟩ :=
-    exists_norm_sub_le_mul_exp_atTop hrev hf.neg (lojasiewicz_neg hloj) hconv'
+  obtain ⟨μ, hμ, C, hC, hbound⟩ := exists_norm_sub_le_mul_exp_atTop hrev hf.neg
+    (exists_mul_abs_sub_le_norm_gradient_sq_neg hloj) hconv'
   refine ⟨μ, hμ, C, hC, ?_⟩
   filter_upwards [tendsto_neg_atBot_atTop.eventually hbound] with t ht
   simpa using ht
@@ -405,18 +412,9 @@ theorem exists_norm_hessianOperator_sub_le_mul_exp_atTop
       ‖hessianOperator f (γ t) - hessianOperator f p‖ ≤ C * Real.exp (-(μ * t)) := by
   obtain ⟨μ, hμ, C, hC, hpos⟩ :=
     exists_norm_sub_le_mul_exp_atTop hγ (hf.of_le (by norm_num)) hloj hconv
-  obtain ⟨K, U, hU, hK⟩ :=
-    (hf.contDiffAt_hessianOperator (m := 1) (by norm_num)).exists_lipschitzOnWith
-  refine ⟨μ, hμ, (K + 1) * C, by positivity, ?_⟩
-  filter_upwards [hpos, hconv.eventually hU] with t ht htU
-  rw [← dist_eq_norm]
-  calc dist (hessianOperator f (γ t)) (hessianOperator f p) ≤ K * dist (γ t) p :=
-        hK.dist_le_mul _ htU _ (mem_of_mem_nhds hU)
-    _ ≤ (K + 1) * (C * Real.exp (-(μ * t))) := by
-        rw [dist_eq_norm]
-        gcongr
-        linarith
-    _ = (K + 1) * C * Real.exp (-(μ * t)) := by ring
+  obtain ⟨K, hK, hbound⟩ := exists_norm_hessianOperator_sub_le_of_norm_sub_le hf hconv hpos
+  refine ⟨μ, hμ, K * C, by positivity, ?_⟩
+  simpa only [mul_assoc] using hbound
 
 /-- **The Hessian along a backward trajectory converging to a critical point with a Łojasiewicz
 inequality converges exponentially.** -/
@@ -428,17 +426,8 @@ theorem exists_norm_hessianOperator_sub_le_mul_exp_atBot
       ‖hessianOperator f (γ t) - hessianOperator f p‖ ≤ C * Real.exp (μ * t) := by
   obtain ⟨μ, hμ, C, hC, hpos⟩ :=
     exists_norm_sub_le_mul_exp_atBot hγ (hf.of_le (by norm_num)) hloj hconv
-  obtain ⟨K, U, hU, hK⟩ :=
-    (hf.contDiffAt_hessianOperator (m := 1) (by norm_num)).exists_lipschitzOnWith
-  refine ⟨μ, hμ, (K + 1) * C, by positivity, ?_⟩
-  filter_upwards [hpos, hconv.eventually hU] with t ht htU
-  rw [← dist_eq_norm]
-  calc dist (hessianOperator f (γ t)) (hessianOperator f p) ≤ K * dist (γ t) p :=
-        hK.dist_le_mul _ htU _ (mem_of_mem_nhds hU)
-    _ ≤ (K + 1) * (C * Real.exp (μ * t)) := by
-        rw [dist_eq_norm]
-        gcongr
-        linarith
-    _ = (K + 1) * C * Real.exp (μ * t) := by ring
+  obtain ⟨K, hK, hbound⟩ := exists_norm_hessianOperator_sub_le_of_norm_sub_le hf hconv hpos
+  refine ⟨μ, hμ, K * C, by positivity, ?_⟩
+  simpa only [mul_assoc] using hbound
 
 end IsIntegralCurveOn
