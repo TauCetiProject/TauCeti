@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Functoriality
-import TauCeti.AlgebraicTopology.ClassifyingSpace.HomotopyFunctor
+import TauCeti.AlgebraicTopology.ClassifyingSpace.CWComplex
 import TauCeti.AlgebraicTopology.EilenbergMacLane.Homotopic
 
 /-!
