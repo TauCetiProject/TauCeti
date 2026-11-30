@@ -85,9 +85,12 @@ theorem congruenceClasses_Gamma_eq_bot {R : Type*} [Semiring R] [Module R A] {N 
   have hf : Function.Surjective f := fun x ↦
     let ⟨γ, hγ, hγx⟩ := exists_mem_Gamma_map_intCast_zmod_eq hc x
     ⟨⟨γ, hγ⟩, hγx⟩
-  have hker : f.ker ≤ (AddMonoidHom.toMultiplicativeRight ψ).ker := fun g hg ↦
-    apply_eq_zero_of_mem_Gamma_mul hN (mul_dvd_mul_right ha c) (mem_congruenceClassesOfLevel.mp hψ)
-      ((Gamma_mul_eq_inf_of_coprime hc.symm).ge ⟨g.property, Gamma_mem'.mpr hg⟩)
+  have hker : f.ker ≤ (AddMonoidHom.toMultiplicativeRight ψ).ker := fun g hg ↦ by
+    have hgc : red g = 1 := by simpa [f, MonoidHom.comp_apply] using MonoidHom.mem_ker.mp hg
+    simpa [MonoidHom.mem_ker] using
+      apply_eq_zero_of_mem_Gamma_mul hN (mul_dvd_mul_right ha c)
+        (mem_congruenceClassesOfLevel.mp hψ)
+        ((Gamma_mul_eq_inf_of_coprime hc.symm).ge ⟨g.property, Gamma_mem'.mpr hgc⟩)
   -- so `ψ` is the restriction of a character `χ` of `SL₂(ℤ)`, which is killed by `12`
   let χ := (f.liftOfSurjective hf ⟨_, hker⟩).comp red
   have hχ (g : Gamma N) : ψ (Additive.ofMul g) = (χ g).toAdd := by
