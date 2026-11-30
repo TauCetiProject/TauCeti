@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Frozen
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Corner
 
 /-!
 # Checks for row codes and frozen tilings
@@ -138,22 +138,17 @@ theorem not_isLozengeGibbs_two_smul_dirac_frozen :
   norm_num at this
 
 /-- The frozen tilings are fixed by every translation. -/
-theorem vadd_frozen (w : ℤ × ℤ) (k : Fin 3) : w +ᵥ frozen k = frozen k := by
-  funext e
-  simp [frozen]
+theorem vadd_frozen (w : ℤ × ℤ) (k : Fin 3) : w +ᵥ frozen k = frozen k :=
+  vadd_decide_k_eq w k
 
 instance vaddInvariantMeasure_dirac_frozen (k : Fin 3) :
     VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (Measure.dirac (frozen k)) :=
-  ⟨fun w s hs => by
-    rw [Measure.dirac_apply' _ (hs.preimage (measurable_const_vadd _)), Measure.dirac_apply' _ hs]
-    by_cases h : frozen k ∈ s
-    · rw [indicator_of_mem h, indicator_of_mem (by rwa [mem_preimage, vadd_frozen])]
-    · rw [indicator_of_notMem h, indicator_of_notMem (by rwa [mem_preimage, vadd_frozen])]⟩
+  instVAddInvariantMeasureDiracDecideKEq k
 
 /-- The point masses at the frozen tilings are invariant lozenge Gibbs measures. -/
 theorem dirac_frozen_mem_lozengeGibbsInvariant (k : Fin 3) :
     Measure.dirac (frozen k) ∈ lozengeGibbsInvariant :=
-  mem_lozengeGibbsInvariant_iff.2 ⟨(isFrozenTiling_frozen k).isLozengeGibbs_dirac, inferInstance⟩
+  dirac_decide_k_eq_mem_lozengeGibbsInvariant k
 
 /-- The average of the three frozen point masses. -/
 def frozenAverage : Measure (TriEdge → Bool) :=
