@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Star.Projection.Pair
 public import TauCeti.Analysis.CStarAlgebra.Unitary.Polar
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
-import TauCeti.Analysis.CStarAlgebra.SelfAdjointSpectrumInterval
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.InvSqrtOneSub
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Continuity
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
@@ -135,7 +135,6 @@ theorem norm_projectionConjugacyUnitary_sub_one_le (hp : IsStarProjection p)
   set u := hp.projectionConjugacyUnitary hq h; set z := intertwiner p q
   set a := 1 - (p - q) ^ 2; set w := cfc (fun x : ℝ ↦ (√x)⁻¹) a
   have hd : IsSelfAdjoint (p - q) := hp.isSelfAdjoint.sub hq.isSelfAdjoint
-  have ha : IsSelfAdjoint a := (IsSelfAdjoint.one A).sub (hd.pow 2)
   have ha_nonneg : 0 ≤ a := by
     dsimp [a]
     rw [← hp.star_intertwiner_mul_intertwiner hq]
@@ -146,13 +145,29 @@ theorem norm_projectionConjugacyUnitary_sub_one_le (hp : IsStarProjection p)
       ((hp.isIdempotentElem.commute_intertwiner_one_sub_sub_sq
         hq.isIdempotentElem).symm.cfc_real (fun x : ℝ ↦ (√x)⁻¹)).eq
   have haw : a * w = CFC.sqrt a := by
-    rw [CFC.sqrt_eq_real_sqrt _ ha_nonneg, cfcₙ_eq_cfc]
-    conv_lhs => lhs; rw [← cfc_id' ℝ a ha]
-    rw [← cfc_mul (fun x : ℝ ↦ x) (fun x : ℝ ↦ (√x)⁻¹) a (continuousOn_id' _)
-      (Real.continuous_sqrt.continuousOn.inv₀
-        fun _ hx ↦ (Real.sqrt_pos.mpr (hd.pos_of_mem_spectrum_one_sub_sq h hx)).ne')]
-    refine cfc_congr fun x hx ↦ ?_; have hx_pos := hd.pos_of_mem_spectrum_one_sub_sq h hx
-    field_simp [(Real.sqrt_pos.mpr hx_pos).ne']; exact (Real.sq_sqrt hx_pos.le).symm
+    have hd2_sa : IsSelfAdjoint ((p - q) ^ 2) := hd.pow 2
+    have hd2_norm : ‖(p - q) ^ 2‖ < 1 := TauCeti.norm_pow_lt_one h two_ne_zero
+    have hc_inv : ContinuousOn (fun x : ℝ ↦ (√x)⁻¹)
+        ((fun t : ℝ ↦ 1 - t) '' spectrum ℝ ((p - q) ^ 2)) :=
+      ContinuousOn.inv₀ (by fun_prop) <| by
+        rintro _ ⟨t, ht, rfl⟩
+        have hle := spectrum.norm_le_norm_of_mem ht; rw [Real.norm_eq_abs] at hle
+        exact (Real.sqrt_pos.2 (by linarith [le_abs_self t])).ne'
+    have h1 : cfc (fun t : ℝ ↦ (√(1 - t))⁻¹) ((p - q) ^ 2) = w := by
+      have heq := cfc_comp (fun x : ℝ ↦ (√x)⁻¹) (fun t : ℝ ↦ 1 - t) ((p - q) ^ 2)
+        hd2_sa hc_inv (by fun_prop)
+      rwa [cfc_sub (fun _ : ℝ ↦ (1 : ℝ)) (fun t : ℝ ↦ t) ((p - q) ^ 2),
+        cfc_const_one ℝ _, cfc_id' ℝ _ hd2_sa] at heq
+    have h2 : cfc (fun t : ℝ ↦ √(1 - t)) ((p - q) ^ 2) = CFC.sqrt a := by
+      rw [CFC.sqrt_eq_real_sqrt _ ha_nonneg, cfcₙ_eq_cfc]
+      have heq := cfc_comp (fun x : ℝ ↦ √x) (fun t : ℝ ↦ 1 - t) ((p - q) ^ 2)
+        hd2_sa (by fun_prop) (by fun_prop)
+      rwa [cfc_sub (fun _ : ℝ ↦ (1 : ℝ)) (fun t : ℝ ↦ t) ((p - q) ^ 2),
+        cfc_const_one ℝ _, cfc_id' ℝ _ hd2_sa] at heq
+    rw [((Commute.refl a).cfc_real (fun x : ℝ ↦ (√x)⁻¹)).eq.symm]
+    change w * a = CFC.sqrt a
+    rw [← h1, ← h2]
+    exact TauCeti.cfc_inv_sqrt_one_sub_mul_one_sub hd2_sa hd2_norm
   have hu_add : (u : A) + star (u : A) = 2 * CFC.sqrt a := by
     rw [hp.coe_projectionConjugacyUnitary hq h, star_mul, hw_sa.star_eq, ← hstar_z_comm_w,
       ← add_mul, hp.intertwiner_add_star_intertwiner hq, mul_assoc, haw]

@@ -19,16 +19,13 @@ import TauCeti.Analysis.CStarAlgebra.Unitary.Connected
 /-!
 # Nearby and homotopic projections
 
-Two star projections `p` and `q` in a unital C⋆-algebra with `‖p - q‖ < 1` are conjugate by a
-unitary `u` with `‖u - 1‖ ≤ √2 * ‖p - q‖`. The unitary is the unitary part of the polar
-decomposition of the intertwiner `z = q * p + (1 - q) * (1 - p)`: since
-`star z * z = z * star z = 1 - (p - q) ^ 2` commutes with `p` and `q`, the element
-`u = z * (1 - (p - q) ^ 2) ^ (-1 / 2)` is a unitary with `u * p * star u = q`, and its real part
-`(1 - (p - q) ^ 2) ^ (1 / 2)` gives the norm estimate. Since `‖u - 1‖ < 2`, the unitary lies in
-the path component of the identity of the unitary group.
+Unitary conjugacy of nearby projections in a unital C⋆-algebra with `‖p - q‖ < 1` and the bound
+`‖u - 1‖ ≤ √2 * ‖p - q‖` (`IsStarProjection.exists_unitary_conjugate_of_norm_sub_lt_one`) are
+established in `TauCeti.Analysis.CStarAlgebra.Projection.Conjugacy`.
 
-Consequently the values of a norm-continuous family of projections over a preconnected space are
-mutually unitarily equivalent, through unitaries joined to `1`. In a C⋆-algebra without unit,
+This module applies that conjugacy to continuous families, Murray–von Neumann equivalence, and
+stabilized paths: the values of a norm-continuous family of projections over a preconnected space
+are mutually unitarily equivalent, through unitaries joined to `1`. In a C⋆-algebra without unit,
 applying this in the unitization shows that nearby projections, and the values of a continuous
 family of projections, are Murray–von Neumann equivalent. For matrices over a C⋆-algebra this says
 that matrix projections joined by a path of matrix projections are Murray–von Neumann equivalent,

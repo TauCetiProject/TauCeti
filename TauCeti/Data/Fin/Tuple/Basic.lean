@@ -228,21 +228,40 @@ open scoped Function
 initial tuple and between every initial entry and the appended entry in both orders. -/
 theorem pairwise_snoc_iff {α : Sort*} {r : α → α → Prop} {f : Fin m → α} {x : α} :
     Pairwise (r on snoc f x) ↔ Pairwise (r on f) ∧ (∀ j, r (f j) x) ∧ (∀ j, r x (f j)) := by
-  refine ⟨fun h ↦ ⟨fun i j hij ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩, fun ⟨hf, hfx, hxf⟩ i k ↦ ?_⟩
-  · simpa only [Function.onFun, snoc_castSucc] using h ((castSucc_injective m).ne hij)
-  · simpa only [Function.onFun, snoc_castSucc, snoc_last] using h (castSucc_lt_last j).ne
-  · simpa only [Function.onFun, snoc_castSucc, snoc_last] using h (castSucc_lt_last j).ne'
-  · refine lastCases ?_ (fun i' ↦ ?_) i <;> refine lastCases ?_ (fun k' ↦ ?_) k <;>
-      intro hik <;> simp only [Function.onFun, snoc_last, snoc_castSucc]
-    exacts [(hik rfl).elim, hxf k', hfx i', hf fun h ↦ hik (congrArg castSucc h)]
+  rw [← revPerm.bijective.pairwise_comp_iff (r := (r on snoc f x))]
+  have h : Function.onFun (r on snoc f x) revPerm = (r on cons x (f ∘ rev)) := by
+    funext i j
+    change r ((snoc f x ∘ rev) i) ((snoc f x ∘ rev) j) = _
+    rw [snoc_comp_rev]
+  rw [h, pairwise_fin_succ_iff]
+  simp only [Function.onFun, cons_zero, cons_succ, Function.comp_apply]
+  have hf : Pairwise (fun i j : Fin m ↦ r (f i.rev) (f j.rev)) ↔ Pairwise (r on f) :=
+    revPerm.bijective.pairwise_comp_iff (r := (r on f))
+  have h1 : (∀ i : Fin m, r (f i.rev) x) ↔ ∀ j : Fin m, r (f j) x :=
+    (revPerm.forall_congr_left (p := fun j ↦ r (f j) x)).symm
+  have h2 : (∀ j : Fin m, r x (f j.rev)) ↔ ∀ j : Fin m, r x (f j) :=
+    (revPerm.forall_congr_left (p := fun j ↦ r x (f j))).symm
+  rw [hf, h1, h2]
+  tauto
 
 /-- Extending a tuple by `Fin.snoc` satisfies `Pairwise` on a symmetric relation `r` iff `r` holds
 pairwise on the initial tuple and between every initial entry and the appended entry. -/
 theorem pairwise_snoc_iff_of_isSymm {α : Sort*} {r : α → α → Prop} [Std.Symm r]
     {f : Fin m → α} {x : α} :
     Pairwise (r on snoc f x) ↔ Pairwise (r on f) ∧ ∀ j, r (f j) x := by
-  rw [pairwise_snoc_iff]
-  exact ⟨fun ⟨h₁, h₂, _⟩ ↦ ⟨h₁, h₂⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂, fun j ↦ symm (h₂ j)⟩⟩
+  rw [← revPerm.bijective.pairwise_comp_iff (r := (r on snoc f x))]
+  have h : Function.onFun (r on snoc f x) revPerm = (r on cons x (f ∘ rev)) := by
+    funext i j
+    change r ((snoc f x ∘ rev) i) ((snoc f x ∘ rev) j) = _
+    rw [snoc_comp_rev]
+  rw [h, pairwise_fin_succ_iff_of_isSymm]
+  simp only [Function.onFun, cons_zero, cons_succ, Function.comp_apply]
+  have hf : Pairwise (fun i j : Fin m ↦ r (f i.rev) (f j.rev)) ↔ Pairwise (r on f) :=
+    revPerm.bijective.pairwise_comp_iff (r := (r on f))
+  have h2 : (∀ j : Fin m, r x (f j.rev)) ↔ ∀ j : Fin m, r (f j) x :=
+    (revPerm.forall_congr_left (p := fun j ↦ r x (f j))).symm.trans
+      (forall_congr' fun _ ↦ ⟨fun h ↦ symm h, fun h ↦ symm h⟩)
+  rw [hf, h2, and_comm]
 
 end
 

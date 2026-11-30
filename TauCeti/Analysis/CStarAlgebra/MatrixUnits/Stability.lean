@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import TauCeti.Algebra.Star.MatrixUnits.Basic
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.PartialIsometry.Perturbation
 import TauCeti.Analysis.CStarAlgebra.Projection.Stability
 import TauCeti.Analysis.Normed.Algebra.Star
@@ -27,7 +28,8 @@ and `‖matrixUnitSupport x - 1‖ < δ`).
 
 ## Main results
 
-* `TauCeti.IsApproxMatrixUnitSystem`,
+* `TauCeti.IsApproxMatrixUnitSystem`, `TauCeti.IsApproxMatrixUnitSystem.map`,
+  `TauCeti.norm_matrixUnitSupport_sub_le`,
   `TauCeti.exists_pos_forall_exists_isMatrixUnitSystem_mem_norm_sub_lt`,
   `TauCeti.exists_pos_forall_exists_isMatrixUnitSystem_norm_sub_lt`,
   `TauCeti.exists_pos_forall_exists_isUnitalMatrixUnitSystem_mem_norm_sub_lt`,
@@ -74,6 +76,26 @@ theorem mono [SeminormedAddCommGroup A] [Mul A] [Star A] {δ₁ δ₂ : ℝ} {x 
    fun r i j l ↦ (hx.norm_mul_same_sub_lt r i j l).trans_le h,
    fun r i {_ _} l hjk ↦ (hx.norm_mul_lt_of_ne r i l hjk).trans_le h,
    fun hrs i j k l ↦ (hx.norm_mul_lt_of_block_ne hrs i j k l).trans_le h⟩
+
+/-- A contractive nonunital star homomorphism preserves `δ`-approximate systems of matrix
+units. -/
+theorem map {B F : Type*} [NonUnitalSeminormedRing A] [Star A] [NonUnitalSeminormedRing B] [Star B]
+    [FunLike F A B] [NonUnitalRingHomClass F A B] [StarHomClass F A B] {δ : ℝ}
+    {x : ∀ r : κ, n r → n r → A} (hx : IsApproxMatrixUnitSystem δ x) (φ : F)
+    (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) :
+    IsApproxMatrixUnitSystem δ (fun r i j ↦ φ (x r i j)) where
+  norm_star_sub_lt r i j := by
+    rw [← map_star, ← map_sub]
+    exact (hφ _).trans_lt (hx.norm_star_sub_lt r i j)
+  norm_mul_same_sub_lt r i j l := by
+    rw [← map_mul, ← map_sub]
+    exact (hφ _).trans_lt (hx.norm_mul_same_sub_lt r i j l)
+  norm_mul_lt_of_ne r i {_ _} l hjk := by
+    rw [← map_mul]
+    exact (hφ _).trans_lt (hx.norm_mul_lt_of_ne r i l hjk)
+  norm_mul_lt_of_block_ne hrs i j k l := by
+    rw [← map_mul]
+    exact (hφ _).trans_lt (hx.norm_mul_lt_of_block_ne hrs i j k l)
 /-- Every entry of a `δ`-approximate system of matrix units with `δ ≤ 1 / 2` has norm `< 3`. -/
 theorem norm_lt_three [NonUnitalNormedRing A] [StarRing A] [CStarRing A] {δ : ℝ}
     {x : ∀ r : κ, n r → n r → A} (hx : IsApproxMatrixUnitSystem δ x) (hδ : δ ≤ 1 / 2) (r : κ)
@@ -241,6 +263,14 @@ theorem exists_pos_forall_exists_isMatrixUnitSystem_norm_sub_lt {κ : Type*} (n 
     let ⟨e, _, h⟩ := hδ (𝕜' := ℝ) (s := (⊤ : NonUnitalStarSubalgebra ℝ A))
       (fun _ _ _ ↦ NonUnitalStarAlgebra.mem_top) hx
     ⟨e, h⟩⟩
+/-- The norm difference between the supports of two matrix-unit families is at most the sum of
+the norms of their diagonal differences. -/
+theorem norm_matrixUnitSupport_sub_le {κ A : Type*} {n : κ → Type*} [Fintype κ]
+    [∀ r, Fintype (n r)] [SeminormedAddCommGroup A] (e f : ∀ r : κ, n r → n r → A) :
+    ‖matrixUnitSupport e - matrixUnitSupport f‖ ≤ ∑ r : κ, ∑ i : n r, ‖e r i i - f r i i‖ := by
+  simp only [matrixUnitSupport_def, ← Finset.sum_sub_distrib]
+  exact (norm_sum_le _ _).trans <| Finset.sum_le_sum fun r _ ↦ norm_sum_le _ _
+
 /-- **Uniform norm stability of unital finite matrix-unit systems in closed `𝕜'`-`⋆`-subalgebras**
 (scalar monoid `𝕜'` over `ℝ`): for `ε > 0` and finite `n`, some `δ > 0` (independent of `A, s`)
 puts `δ`-approx systems in `s` with `‖matrixUnitSupport x - 1‖ < δ` within `ε` of a unital one. -/
@@ -262,9 +292,10 @@ theorem exists_pos_forall_exists_isUnitalMatrixUnitSystem_mem_norm_sub_lt {κ : 
     ⟨he, he.isStarProjection_support.isIdempotentElem.eq_one_of_norm_sub_one_lt_one ?_⟩,
     fun r i j ↦ (he_dist r i j).trans_le (min_le_left _ _)⟩
   have hsum_le : ‖matrixUnitSupport e - matrixUnitSupport x‖ ≤ (M : ℝ) * ε' := by
-    simp only [matrixUnitSupport_def, ← Finset.sum_sub_distrib, M, Nat.cast_sum, Finset.sum_mul]
-    exact (norm_sum_le _ _).trans <| Finset.sum_le_sum fun r _ ↦
-      (norm_sum_le _ _).trans <| (Finset.sum_le_sum fun i _ ↦ (he_dist r i i).le).trans (by simp)
+    refine (norm_matrixUnitSupport_sub_le e x).trans ?_
+    simp only [M, Nat.cast_sum, Finset.sum_mul]
+    exact Finset.sum_le_sum fun r _ ↦ (Finset.sum_le_sum fun i _ ↦ (he_dist r i i).le).trans
+      (by simp)
   have hε'_le : 2 * (M + 1 : ℝ) * ε' ≤ 1 := (le_div_iff₀' (by positivity)).mp (min_le_right _ _)
   have hδ_half : min δ₀ (1 / 2) ≤ 1 / 2 := min_le_right _ _
   have hε'_pos : 0 < ε' := by positivity

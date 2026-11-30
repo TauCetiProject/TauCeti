@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import TauCeti.Algebra.Star.MatrixUnits.Hom
 public import TauCeti.Analysis.CStarAlgebra.Unitary.Polar
+import TauCeti.Analysis.CStarAlgebra.MatrixUnits.Stability
 import TauCeti.Analysis.CStarAlgebra.PartialIsometry.Basic
 
 /-!
@@ -19,18 +19,18 @@ close to `1` (feeding AF local structure and approximate intertwining), we polar
 the resulting unitary `u` has `Joined 1 u`, conjugates `e` to `f`, satisfies
 `‖(u : A) - 1‖ ≤ 8 * (∑ r, card (n r)) * δ`, lies in any closed unital `𝕜'`-`⋆`-subalgebra
 containing `e` and `f`, and has scalar part `1` in `Unitization ℂ A`. Entrywise unitary
-conjugacy transfers directly to postcomposition of the induced unital or nonunital `⋆`-algebra
-homomorphisms (including embeddings into a unitization) with `Unitary.conjStarAlgAut`.
+conjugacy transfers to postcomposition of the induced `⋆`-algebra homomorphisms via
+`TauCeti.IsMatrixUnitSystem.conjStarAlgAut_comp_nonUnitalStarAlgHom`,
+`TauCeti.IsMatrixUnitSystem.conjStarAlgAut_comp_inrNonUnitalStarAlgHom_comp_nonUnitalStarAlgHom`,
+and `TauCeti.IsUnitalMatrixUnitSystem.conjStarAlgAut_comp_starAlgHom` in
+`TauCeti.Algebra.Star.MatrixUnits.Hom`.
 
 ## Main results
 
 * `TauCeti.IsMatrixUnitSystem.norm_matrixUnitIntertwiner_sub_one_le`,
   `TauCeti.IsMatrixUnitSystem.exists_unitary_conjugate_mem`,
   `TauCeti.IsMatrixUnitSystem.exists_unitary_conjugate`,
-  `TauCeti.IsMatrixUnitSystem.exists_unitization_unitary_conjugate`,
-  `TauCeti.IsMatrixUnitSystem.conjStarAlgAut_comp_nonUnitalStarAlgHom`,
-  `TauCeti.IsUnitalMatrixUnitSystem.conjStarAlgAut_comp_starAlgHom`,
-  `TauCeti.IsMatrixUnitSystem.conjStarAlgAut_comp_inrNonUnitalStarAlgHom_comp_nonUnitalStarAlgHom`.
+  `TauCeti.IsMatrixUnitSystem.exists_unitization_unitary_conjugate`.
 
 ## References
 
@@ -59,8 +59,9 @@ theorem norm_matrixUnitIntertwiner_sub_one_le {κ A : Type*} {n : κ → Type*} 
     (add_le_add (b := S) (d := S) ?_ ?_).trans_eq (by dsimp [S]; ring)
   · refine (norm_mul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _)
       (he.isStarProjection_support.one_sub.norm_le _)).trans ?_)
-    simp only [matrixUnitSupport_def, ← Finset.sum_sub_distrib, S, Finset.sum_mul]
-    exact (norm_sum_le _ _).trans <| Finset.sum_le_sum fun r _ ↦ (norm_sum_le _ _).trans <|
+    refine (norm_matrixUnitSupport_sub_le e f).trans ?_
+    simp only [S, Finset.sum_mul]
+    exact Finset.sum_le_sum fun r _ ↦
       (Finset.sum_le_sum fun i _ ↦ (norm_sub_rev _ _).le.trans (hdist r i i)).trans (by simp)
   · dsimp [S]; rw [Finset.sum_mul]; refine (norm_sum_le _ _).trans <| Finset.sum_le_sum fun r _ ↦ ?_
     by_cases hcard : Fintype.card (n r) = 0; · simp [hcard]
@@ -71,36 +72,6 @@ theorem norm_matrixUnitIntertwiner_sub_one_le {κ A : Type*} {n : κ → Type*} 
       (norm_sum_le _ _).trans <| Finset.sum_le_sum fun b _ ↦ (norm_mul_le _ _).trans <|
         (mul_le_of_le_one_right (norm_nonneg _) (he.isPartialIsometry r b a).norm_le_one).trans
           (hdist r a b)).trans (by simp)
-
-/-- Entrywise unitary conjugacy `(u : A) * e r i j * star (u : A) = f r i j` transfers to
-postcomposition of `he.nonUnitalStarAlgHom 𝕜` with `Unitary.conjStarAlgAut 𝕜 A u`. -/
-theorem conjStarAlgAut_comp_nonUnitalStarAlgHom {κ A : Type*} {n : κ → Type*} [Fintype κ]
-    [∀ r, Fintype (n r)] [Ring A] [StarRing A] {e f : ∀ r : κ, n r → n r → A}
-    (he : IsMatrixUnitSystem e) (hf : IsMatrixUnitSystem f) (𝕜 : Type*) [CommSemiring 𝕜]
-    [StarRing 𝕜] [Algebra 𝕜 A] [StarModule 𝕜 A] {u : unitary A}
-    (hconj : ∀ r i j, (u : A) * e r i j * star (u : A) = f r i j) :
-    (Unitary.conjStarAlgAut 𝕜 A u).toNonUnitalStarAlgHom.comp (he.nonUnitalStarAlgHom 𝕜) =
-      hf.nonUnitalStarAlgHom 𝕜 := by
-  classical
-  exact (hf.eq_nonUnitalStarAlgHom_iff.mpr fun r i j ↦ by
-    simpa [Unitary.conjStarAlgAut_apply] using hconj r i j)
-
-/-- Entrywise unitary conjugacy in `Unitization 𝕜 A` transfers to postcomposition of
-`(Unitization.inrNonUnitalStarAlgHom 𝕜 A).comp (he.nonUnitalStarAlgHom 𝕜)` with
-`Unitary.conjStarAlgAut 𝕜 (Unitization 𝕜 A) u`. -/
-theorem conjStarAlgAut_comp_inrNonUnitalStarAlgHom_comp_nonUnitalStarAlgHom {κ A : Type*}
-    {n : κ → Type*} [Fintype κ] [∀ r, Fintype (n r)] [NonUnitalRing A] [StarRing A]
-    {e f : ∀ r : κ, n r → n r → A} (he : IsMatrixUnitSystem e) (hf : IsMatrixUnitSystem f)
-    (𝕜 : Type*) [CommRing 𝕜] [StarRing 𝕜] [Module 𝕜 A] [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
-    [StarModule 𝕜 A] {u : unitary (Unitization 𝕜 A)}
-    (hconj : ∀ r i j, (u : Unitization 𝕜 A) * (e r i j : Unitization 𝕜 A) *
-      star (u : Unitization 𝕜 A) = (f r i j : Unitization 𝕜 A)) :
-    (Unitary.conjStarAlgAut 𝕜 (Unitization 𝕜 A) u).toNonUnitalStarAlgHom.comp
-        ((Unitization.inrNonUnitalStarAlgHom 𝕜 A).comp (he.nonUnitalStarAlgHom 𝕜)) =
-      (Unitization.inrNonUnitalStarAlgHom 𝕜 A).comp (hf.nonUnitalStarAlgHom 𝕜) := by
-  classical
-  exact NonUnitalStarAlgHom.ext_piSingle_matrixSingle fun r i j ↦ by
-    simpa [Unitary.conjStarAlgAut_apply] using hconj r i j
 
 section
 variable {κ A : Type*} {n : κ → Type*} [Fintype κ] [∀ r, Fintype (n r)] [CStarAlgebra A]
@@ -171,22 +142,4 @@ theorem exists_unitization_unitary_conjugate {κ A : Type*} {n : κ → Type*} [
       map_matrixUnitIntertwiner]; simp [ι, matrixUnitIntertwiner_def, matrixUnitSupport_def]
   exact ⟨a.polarUnitary, Units.fst_polarUnitary_eq_one ha_fst, h⟩
 end IsMatrixUnitSystem
-
-namespace IsUnitalMatrixUnitSystem
-
-/-- Entrywise unitary conjugacy `(u : A) * e r i j * star (u : A) = f r i j` transfers to
-postcomposition of `he.starAlgHom 𝕜` with `Unitary.conjStarAlgAut 𝕜 A u`. -/
-theorem conjStarAlgAut_comp_starAlgHom {κ A : Type*} {n : κ → Type*} [Fintype κ]
-    [∀ r, Fintype (n r)] [Semiring A] [StarRing A] [∀ r, DecidableEq (n r)]
-    {e f : ∀ r : κ, n r → n r → A} (he : IsUnitalMatrixUnitSystem e)
-    (hf : IsUnitalMatrixUnitSystem f) (𝕜 : Type*) [CommSemiring 𝕜] [StarRing 𝕜]
-    [Algebra 𝕜 A] [StarModule 𝕜 A] {u : unitary A}
-    (hconj : ∀ r i j, (u : A) * e r i j * star (u : A) = f r i j) :
-    (Unitary.conjStarAlgAut 𝕜 A u).toStarAlgHom.comp (he.starAlgHom 𝕜) =
-      hf.starAlgHom 𝕜 := by
-  classical
-  exact hf.eq_starAlgHom_iff.mpr fun r i j ↦ by
-    simpa [Unitary.conjStarAlgAut_apply] using hconj r i j
-
-end IsUnitalMatrixUnitSystem
 end TauCeti

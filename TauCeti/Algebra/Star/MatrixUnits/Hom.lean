@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Unitization
 public import Mathlib.Algebra.Star.Subalgebra
+public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.Algebra.Star.MatrixUnits.Basic
-import Mathlib.Data.Matrix.Basis
+import TauCeti.Data.Matrix.Basis
 
 /-!
 # Matrix-unit systems and star-algebra homomorphisms
@@ -30,6 +32,11 @@ parameterize unital `𝕜`-`⋆`-algebra homomorphisms `(∀ r : κ, Matrix (n r
   `NonUnitalStarAlgHom.nonUnitalStarAlgHom_isMatrixUnitSystem`,
   `StarAlgHom.starAlgHom_isUnitalMatrixUnitSystem`,
   `TauCeti.IsMatrixUnitSystem.nonUnitalStarAlgHom`, `TauCeti.IsUnitalMatrixUnitSystem.starAlgHom`,
+  `TauCeti.IsMatrixUnitSystem.comp_nonUnitalStarAlgHom`,
+  `TauCeti.IsUnitalMatrixUnitSystem.comp_starAlgHom`,
+  `TauCeti.IsMatrixUnitSystem.conjStarAlgAut_comp_nonUnitalStarAlgHom`,
+  `TauCeti.IsMatrixUnitSystem.conjStarAlgAut_comp_inrNonUnitalStarAlgHom_comp_nonUnitalStarAlgHom`,
+  `TauCeti.IsUnitalMatrixUnitSystem.conjStarAlgAut_comp_starAlgHom`,
   `TauCeti.IsMatrixUnitSystem.toSubmodule_range_nonUnitalStarAlgHom`,
   `TauCeti.IsUnitalMatrixUnitSystem.toSubmodule_range_starAlgHom`,
   `TauCeti.IsMatrixUnitSystem.injective_nonUnitalStarAlgHom_iff`,
@@ -79,40 +86,6 @@ theorem _root_.NonUnitalStarAlgHom.isMatrixUnitSystem {𝕜 : Type*} [CommSemiri
     (φ : (∀ r : κ, Matrix (n r) (n r) 𝕜) →⋆ₙₐ[𝕜] R) :
     IsMatrixUnitSystem (fun r (i j : n r) ↦ φ (Pi.single r (Matrix.single i j 1))) :=
   (isMatrixUnitSystem_piSingle_matrixSingle 𝕜).map φ
-
-/-- Two nonunital `𝕜`-`⋆`-algebra homomorphisms from `∀ r : κ, Matrix (n r) (n r) 𝕜` agreeing on
-all standard matrix units `Pi.single r (Matrix.single i j 1)` are equal. -/
-theorem _root_.NonUnitalStarAlgHom.ext_piSingle_matrixSingle {𝕜 : Type*} [CommSemiring 𝕜]
-    [StarRing 𝕜] [NonUnitalSemiring R] [StarRing R] [Module 𝕜 R] [Finite κ]
-    [DecidableEq κ] [∀ r, DecidableEq (n r)]
-    {φ ψ : (∀ r : κ, Matrix (n r) (n r) 𝕜) →⋆ₙₐ[𝕜] R}
-    (h : ∀ r (i j : n r),
-      φ (Pi.single r (Matrix.single i j 1)) = ψ (Pi.single r (Matrix.single i j 1))) :
-    φ = ψ := by
-  have : Fintype κ := Fintype.ofFinite κ
-  ext x
-  have hx : x = ∑ r : κ, ∑ i : n r, ∑ j : n r, x r i j • Pi.single r (Matrix.single i j 1) := by
-    funext s a b
-    simp only [Finset.sum_apply, Matrix.sum_apply, Pi.smul_apply, Matrix.smul_apply, smul_eq_mul]
-    rw [Finset.sum_eq_single_of_mem s (Finset.mem_univ s) fun r _ hrs ↦ by
-      simp_rw [Pi.single_eq_of_ne hrs.symm]; simp]
-    simp_rw [Pi.single_eq_same]
-    rw [Finset.sum_eq_single_of_mem a (Finset.mem_univ a) fun i _ hia ↦ by simp [hia],
-      Finset.sum_eq_single_of_mem b (Finset.mem_univ b) fun j _ hjb ↦ by simp [hjb]]
-    simp
-  rw [hx]; simp only [map_sum, map_smul, h]
-
-/-- Two unital `𝕜`-`⋆`-algebra homomorphisms from `∀ r : κ, Matrix (n r) (n r) 𝕜` agreeing on all
-standard matrix units `Pi.single r (Matrix.single i j 1)` are equal. -/
-theorem _root_.StarAlgHom.ext_piSingle_matrixSingle {𝕜 : Type*} [CommSemiring 𝕜] [StarRing 𝕜]
-    [Semiring R] [StarRing R] [Algebra 𝕜 R] [Finite κ]
-    [DecidableEq κ] [∀ r, DecidableEq (n r)]
-    {φ ψ : (∀ r : κ, Matrix (n r) (n r) 𝕜) →⋆ₐ[𝕜] R}
-    (h : ∀ r (i j : n r),
-      φ (Pi.single r (Matrix.single i j 1)) = ψ (Pi.single r (Matrix.single i j 1))) :
-    φ = ψ :=
-  StarAlgHom.ext fun x ↦ DFunLike.congr_fun (NonUnitalStarAlgHom.ext_piSingle_matrixSingle
-    (φ := φ.toNonUnitalStarAlgHom) (ψ := ψ.toNonUnitalStarAlgHom) h) x
 
 section
 variable [Fintype κ]
@@ -191,6 +164,52 @@ theorem eq_nonUnitalStarAlgHom_iff [NonUnitalSemiring R] [StarRing R] {e : ∀ r
    fun h ↦ NonUnitalStarAlgHom.ext_piSingle_matrixSingle fun r i j ↦
      (h r i j).trans (he.nonUnitalStarAlgHom_piSingle_matrixSingle 𝕜 r i j).symm⟩
 
+/-- Postcomposing `he.nonUnitalStarAlgHom 𝕜` with a nonunital `𝕜`-`⋆`-algebra homomorphism `φ`
+yields the homomorphism induced by the mapped matrix-unit system `fun r i j ↦ φ (e r i j)`. -/
+theorem comp_nonUnitalStarAlgHom [NonUnitalSemiring R] [StarRing R] {e : ∀ r : κ, n r → n r → R}
+    (he : IsMatrixUnitSystem e) (𝕜 : Type*) [CommSemiring 𝕜] [StarRing 𝕜]
+    [Module 𝕜 R] [IsScalarTower 𝕜 R R] [SMulCommClass 𝕜 R R] [StarModule 𝕜 R]
+    {B : Type*} [NonUnitalSemiring B] [StarRing B] [Module 𝕜 B]
+    [IsScalarTower 𝕜 B B] [SMulCommClass 𝕜 B B] [StarModule 𝕜 B]
+    (φ : R →⋆ₙₐ[𝕜] B) :
+    φ.comp (he.nonUnitalStarAlgHom 𝕜) = (he.map φ).nonUnitalStarAlgHom 𝕜 := by
+  classical
+  exact (he.map φ).eq_nonUnitalStarAlgHom_iff.mpr fun r i j ↦ by simp
+
+/-- Entrywise unitary conjugacy `(u : A) * e r i j * star (u : A) = f r i j` transfers to
+postcomposition of `he.nonUnitalStarAlgHom 𝕜` with `Unitary.conjStarAlgAut 𝕜 A u`. -/
+theorem conjStarAlgAut_comp_nonUnitalStarAlgHom {A : Type*} [Ring A] [StarRing A]
+    {e f : ∀ r : κ, n r → n r → A} (he : IsMatrixUnitSystem e) (hf : IsMatrixUnitSystem f)
+    (𝕜 : Type*) [CommSemiring 𝕜] [StarRing 𝕜] [Algebra 𝕜 A] [StarModule 𝕜 A] {u : unitary A}
+    (hconj : ∀ r i j, (u : A) * e r i j * star (u : A) = f r i j) :
+    (Unitary.conjStarAlgAut 𝕜 A u).toNonUnitalStarAlgHom.comp (he.nonUnitalStarAlgHom 𝕜) =
+      hf.nonUnitalStarAlgHom 𝕜 := by
+  rw [he.comp_nonUnitalStarAlgHom 𝕜 (Unitary.conjStarAlgAut 𝕜 A u).toNonUnitalStarAlgHom]
+  have h : (fun r i j ↦ (Unitary.conjStarAlgAut 𝕜 A u).toNonUnitalStarAlgHom (e r i j)) = f := by
+    funext r i j; simpa [Unitary.conjStarAlgAut_apply] using hconj r i j
+  simp only [h]
+
+/-- Entrywise unitary conjugacy in `Unitization 𝕜 A` transfers to postcomposition of
+`(Unitization.inrNonUnitalStarAlgHom 𝕜 A).comp (he.nonUnitalStarAlgHom 𝕜)` with
+`Unitary.conjStarAlgAut 𝕜 (Unitization 𝕜 A) u`. -/
+theorem conjStarAlgAut_comp_inrNonUnitalStarAlgHom_comp_nonUnitalStarAlgHom {A : Type*}
+    [NonUnitalRing A] [StarRing A] {e f : ∀ r : κ, n r → n r → A}
+    (he : IsMatrixUnitSystem e) (hf : IsMatrixUnitSystem f)
+    (𝕜 : Type*) [CommRing 𝕜] [StarRing 𝕜] [Module 𝕜 A] [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
+    [StarModule 𝕜 A] {u : unitary (Unitization 𝕜 A)}
+    (hconj : ∀ r i j, (u : Unitization 𝕜 A) * (e r i j : Unitization 𝕜 A) *
+      star (u : Unitization 𝕜 A) = (f r i j : Unitization 𝕜 A)) :
+    (Unitary.conjStarAlgAut 𝕜 (Unitization 𝕜 A) u).toNonUnitalStarAlgHom.comp
+        ((Unitization.inrNonUnitalStarAlgHom 𝕜 A).comp (he.nonUnitalStarAlgHom 𝕜)) =
+      (Unitization.inrNonUnitalStarAlgHom 𝕜 A).comp (hf.nonUnitalStarAlgHom 𝕜) := by
+  rw [he.comp_nonUnitalStarAlgHom 𝕜 _, hf.comp_nonUnitalStarAlgHom 𝕜 _,
+    (he.map (Unitization.inrNonUnitalStarAlgHom 𝕜 A)).comp_nonUnitalStarAlgHom 𝕜 _]
+  have h : (fun r i j ↦ (Unitary.conjStarAlgAut 𝕜 (Unitization 𝕜 A) u).toNonUnitalStarAlgHom
+      (Unitization.inrNonUnitalStarAlgHom 𝕜 A (e r i j))) =
+      fun r i j ↦ Unitization.inrNonUnitalStarAlgHom 𝕜 A (f r i j) := by
+    funext r i j; simpa [Unitary.conjStarAlgAut_apply] using hconj r i j
+  simp only [h]
+
 /-- The range of `he.nonUnitalStarAlgHom 𝕜` as a `𝕜`-submodule is the span of `{e r i j}`. -/
 theorem toSubmodule_range_nonUnitalStarAlgHom [NonUnitalSemiring R] [StarRing R]
     {e : ∀ r : κ, n r → n r → R} (he : IsMatrixUnitSystem e) (𝕜 : Type*) [CommSemiring 𝕜]
@@ -230,12 +249,8 @@ theorem injective_nonUnitalStarAlgHom_iff {𝕜 : Type*} [Field 𝕜] [StarRing 
       have hsingle : Pi.single r (Matrix.single i i (1 : 𝕜)) * z *
           Pi.single r (Matrix.single j j (1 : 𝕜)) =
           z r i j • Pi.single r (Matrix.single i j (1 : 𝕜)) := by
-        funext s a b
-        by_cases hrs : s = r
-        · subst hrs
-          by_cases hia : a = i <;> by_cases hjb : b = j <;>
-            simp [Matrix.mul_apply, Matrix.single_apply, eq_comm, hia, hjb]
-        · simp [Pi.single_eq_of_ne hrs]
+        rw [← Pi.single_mul_left, ← Pi.single_mul, Matrix.single_mul_mul_single, one_mul, mul_one,
+          Matrix.single_eq_smul_single_one, Pi.single_smul]
       have h1 := congrArg (he.nonUnitalStarAlgHom 𝕜) hsingle
       simpa only [map_mul, map_smul, he.nonUnitalStarAlgHom_piSingle_matrixSingle] using h1
     have hcoeff : x r i j • e r i j = y r i j • e r i j := by
@@ -329,6 +344,30 @@ theorem eq_starAlgHom_iff {𝕜 : Type*} [CommSemiring 𝕜] [StarRing 𝕜] [Se
   ⟨fun h r i j ↦ h ▸ he.starAlgHom_piSingle_matrixSingle r i j,
    fun h ↦ StarAlgHom.ext_piSingle_matrixSingle fun r i j ↦
      (h r i j).trans (he.starAlgHom_piSingle_matrixSingle r i j).symm⟩
+
+/-- Postcomposing `he.starAlgHom 𝕜` with a unital `𝕜`-`⋆`-algebra homomorphism `φ` yields the
+homomorphism induced by the mapped unital matrix-unit system `fun r i j ↦ φ (e r i j)`. -/
+theorem comp_starAlgHom [Semiring R] [StarRing R] [∀ r, DecidableEq (n r)]
+    {e : ∀ r : κ, n r → n r → R} (he : IsUnitalMatrixUnitSystem e) (𝕜 : Type*)
+    [CommSemiring 𝕜] [StarRing 𝕜] [Algebra 𝕜 R] [StarModule 𝕜 R] {B : Type*}
+    [Semiring B] [StarRing B] [Algebra 𝕜 B] [StarModule 𝕜 B] (φ : R →⋆ₐ[𝕜] B) :
+    φ.comp (he.starAlgHom 𝕜) = (he.map φ).starAlgHom 𝕜 := by
+  classical
+  exact (he.map φ).eq_starAlgHom_iff.mpr fun r i j ↦ by simp
+
+/-- Entrywise unitary conjugacy `(u : A) * e r i j * star (u : A) = f r i j` transfers to
+postcomposition of `he.starAlgHom 𝕜` with `Unitary.conjStarAlgAut 𝕜 A u`. -/
+theorem conjStarAlgAut_comp_starAlgHom {A : Type*} [Semiring A] [StarRing A]
+    [∀ r, DecidableEq (n r)] {e f : ∀ r : κ, n r → n r → A} (he : IsUnitalMatrixUnitSystem e)
+    (hf : IsUnitalMatrixUnitSystem f) (𝕜 : Type*) [CommSemiring 𝕜] [StarRing 𝕜]
+    [Algebra 𝕜 A] [StarModule 𝕜 A] {u : unitary A}
+    (hconj : ∀ r i j, (u : A) * e r i j * star (u : A) = f r i j) :
+    (Unitary.conjStarAlgAut 𝕜 A u).toStarAlgHom.comp (he.starAlgHom 𝕜) =
+      hf.starAlgHom 𝕜 := by
+  rw [he.comp_starAlgHom 𝕜 (Unitary.conjStarAlgAut 𝕜 A u).toStarAlgHom]
+  have h : (fun r i j ↦ (Unitary.conjStarAlgAut 𝕜 A u).toStarAlgHom (e r i j)) = f := by
+    funext r i j; simpa [Unitary.conjStarAlgAut_apply] using hconj r i j
+  simp only [h]
 
 /-- The range of `he.starAlgHom 𝕜` as a `𝕜`-submodule is the span of `{e r i j}`. -/
 theorem toSubmodule_range_starAlgHom {𝕜 : Type*} [CommSemiring 𝕜] [StarRing 𝕜] [Semiring R]

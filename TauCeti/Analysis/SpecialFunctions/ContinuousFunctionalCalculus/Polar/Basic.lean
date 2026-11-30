@@ -353,7 +353,9 @@ theorem conjugate_polarUnitary {x y : A}
     Unitary.mul_star_self_of_mem a.polarUnitary.property, mul_one]
 end Units
 end
-/-- `a.polarUnitary` belongs to any closed unital `⋆`-subalgebra containing `(a : A)`. -/
+/-- `a.polarUnitary` belongs to any closed unital `⋆`-subalgebra containing `(a : A)` that is
+closed under real scalar multiplication, directly or via a compatible scalar tower
+(`[SMul ℝ 𝕜'] [IsScalarTower ℝ 𝕜' A]`). -/
 theorem Units.polarUnitary_mem [IsTopologicalRing A] [ContinuousStar A] [StarModule ℝ A]
     {𝕜' S : Type*} [Monoid 𝕜'] [MulAction 𝕜' A] [SetLike S A] [SubringClass S A] [SMul ℝ 𝕜']
     [IsScalarTower ℝ 𝕜' A] [SMulMemClass S 𝕜' A] [StarMemClass S A] {s : S} [IsClosed (s : Set A)]

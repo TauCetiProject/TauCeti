@@ -152,8 +152,8 @@ theorem norm_roundProjection_compress_map_mul_sub_le [DecidableEq n]
       ‖φ (a * b) - φ a * φ b‖ + 2 * ‖φ 1 - φ 1 ^ 2‖ * ‖a‖ * ‖b‖ := by
   have h1 : IsSelfAdjoint (φ 1) := IsSelfAdjoint.of_nonneg (map_nonneg φ zero_le_one)
   have hQ := isStarProjection_roundProjection (φ 1)
-  exact norm_compress_map_mul_sub_le hφ hQ
-    (norm_one_sub_roundProjection_mul_mul_one_sub_le h1 le_rfl hδ) a b
+  simpa only [← sq, norm_sub_rev] using norm_compress_map_mul_sub_le hφ hQ
+    (norm_one_sub_roundProjection_mul_mul_one_sub_le h1 le_rfl (by rwa [← sq, norm_sub_rev])) a b
 
 /-- **A contraction close to the compression keeps the norm defects.** If `Q` is a projection
 with `‖(1 - Q)φ(1)(1 - Q)‖ ≤ ε` and `ψ : A → M_k` is a contraction with `‖ψ(a) - Qφ(a)Q‖ ≤ c‖a‖`
@@ -230,7 +230,7 @@ theorem exists_renormalized_compress [DecidableEq n] {δ : ℝ} (hδ : ‖φ 1 -
   have hψn : ∀ a, ‖ψ a‖ ≤ ‖a‖ := fun a ↦
     (CompletelyPositiveMapClass.norm_apply_le ψ a).trans
       (by rw [hψ1]; exact mul_le_of_le_one_left (norm_nonneg _) hQ.norm_le)
-  have hε := norm_one_sub_roundProjection_mul_mul_one_sub_le hsa hδ hδ4
+  have hε := norm_one_sub_roundProjection_mul_mul_one_sub_le hsa (by rwa [← sq, norm_sub_rev]) hδ4
   refine ⟨ψ, hψ1, fun a ↦ ⟨?_, ?_⟩, hclose, fun a b ↦ ?_⟩
   · simp only [hψ, mul_assoc, hQgx, hQQx]
   · simp only [hψ, mul_assoc, hgQ.eq, hQQx]

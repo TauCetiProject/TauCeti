@@ -10,24 +10,22 @@ public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Project
 public import TauCeti.Topology.Algebra.NonUnitalStarAlgebra
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
-import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Star
-import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Topology.Algebra.Indicator
 
 /-!
 # Rounding an almost-projection
 
 The rounding `Q = χ_{[1/2, ∞)}(h)` of an element `h` of a (not necessarily unital) C⋆-algebra
-(`TauCeti.roundProjection`) is a star projection commuting with `h`. If `‖h * h - h‖ ≤ δ` (or
-`‖h - h²‖ ≤ δ` in a unital Banach algebra), every point `t` of the real (quasi)spectrum of `h`
-has `|t - t²| ≤ δ`, so `t` lies within `2δ` of `0` (when `t < 1/2`) or of `1` (when `t ≥ 1/2`).
+(`TauCeti.roundProjection`) is a star projection commuting with `h`. If `‖h * h - h‖ ≤ δ`, every
+point `t` of the real (quasi)spectrum of `h` has `|t * t - t| ≤ δ`, so `t` lies within `2δ` of
+`0` (when `t < 1/2`) or of `1` (when `t ≥ 1/2`).
 For `δ < 1/4` the (quasi)spectrum therefore avoids `1/2`, the indicator of `[1/2, ∞)` is continuous
 on it, and for self-adjoint `h` we get `‖h - Q‖ ≤ 2δ`, `Q ≠ 0` as soon as `‖h‖ > 2δ`, and (in the
 unital case) `‖(1 - Q)h‖ ≤ 2δ` and `‖(1 - Q)h(1 - Q)‖ ≤ 2δ`, as well as normalizing `h` to `Q` in
 closed corners via `cfcₙ ((Ici (1/2)).indicator (√·)⁻¹) h`.
-The bound `δ < 1/4` is sharp: for `h = id` in `C([0, 1], ℂ)`, `‖h - h²‖ = 1/4` and the rounding is
-the junk value `0`.
+The bound `δ < 1/4` is sharp: for `h = id` in `C([0, 1], ℂ)`, `‖h * h - h‖ = 1/4` and the rounding
+is the junk value `0`.
 
 ## Main declarations
 
@@ -62,7 +60,7 @@ open scoped CStarAlgebra NonUnitalContinuousFunctionalCalculus
 
 namespace TauCeti
 
-private theorem lt_and_abs_le_or_le_and_abs_one_sub_le {t δ : ℝ} (ht : |t - t ^ 2| ≤ δ) :
+private theorem lt_and_abs_le_or_le_and_abs_one_sub_le {t δ : ℝ} (ht : |t * t - t| ≤ δ) :
     (t < 1 / 2 ∧ |t| ≤ 2 * δ) ∨ (1 / 2 ≤ t ∧ |1 - t| ≤ 2 * δ) := by
   rw [abs_le] at ht
   rcases lt_or_ge t (1 / 2) with h | h
@@ -73,20 +71,22 @@ section Banach
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [HasSummableGeomSeries A] {h : A} {δ : ℝ}
 
-/-- **Spectrum of an almost-projection.** If `‖h - h²‖ ≤ δ`, every point `t` of the real spectrum
-of `h` lies within `2δ` of `0`, if `t < 1/2`, or of `1`, if `t ≥ 1/2`. -/
-theorem lt_and_abs_le_or_le_and_abs_one_sub_le_of_mem_spectrum (hδ : ‖h - h ^ 2‖ ≤ δ) {t : ℝ}
+/-- **Spectrum of an almost-projection.** If `‖h * h - h‖ ≤ δ`, every point `t` of the real
+spectrum of `h` lies within `2δ` of `0`, if `t < 1/2`, or of `1`, if `t ≥ 1/2`. -/
+theorem lt_and_abs_le_or_le_and_abs_one_sub_le_of_mem_spectrum (hδ : ‖h * h - h‖ ≤ δ) {t : ℝ}
     (ht : t ∈ spectrum ℝ h) :
     (t < 1 / 2 ∧ |t| ≤ 2 * δ) ∨ (1 / 2 ≤ t ∧ |1 - t| ≤ 2 * δ) := by
   refine lt_and_abs_le_or_le_and_abs_one_sub_le (le_trans ?_ hδ)
-  have hp := spectrum.subset_polynomial_aeval h (Polynomial.X - Polynomial.X ^ 2) ⟨t, ht, rfl⟩
-  simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_pow, map_sub,
-    Polynomial.aeval_X, map_pow] at hp
-  exact quasispectrum.norm_le_norm_of_mem (spectrum_subset_quasispectrum ℝ _ hp)
+  have hp := spectrum.subset_polynomial_aeval h (Polynomial.X * Polynomial.X - Polynomial.X)
+    ⟨t, ht, rfl⟩
+  simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X, map_sub, map_mul,
+    Polynomial.aeval_X] at hp
+  simpa only [Real.norm_eq_abs] using
+    quasispectrum.norm_le_norm_of_mem (spectrum_subset_quasispectrum ℝ _ hp)
 
-/-- If `‖h - h²‖ ≤ δ < 1/4`, the spectrum of `h` avoids `1/2`, so the indicator of `[1/2, ∞)`
+/-- If `‖h * h - h‖ ≤ δ < 1/4`, the spectrum of `h` avoids `1/2`, so the indicator of `[1/2, ∞)`
 defining `TauCeti.roundProjection h` is continuous on it. -/
-theorem continuousOn_roundProjection_indicator (hδ : ‖h - h ^ 2‖ ≤ δ) (hδ4 : δ < 1 / 4) :
+theorem continuousOn_roundProjection_indicator (hδ : ‖h * h - h‖ ≤ δ) (hδ4 : δ < 1 / 4) :
     ContinuousOn ((Set.Ici (1 / 2 : ℝ)).indicator (1 : ℝ → ℝ)) (spectrum ℝ h) := by
   refine continuousOn_const.continuousOn_indicator_of_disjoint_frontier ?_
   rw [frontier_Ici, Set.disjoint_singleton_left]
@@ -172,8 +172,7 @@ of the real quasispectrum of `a` lies within `2δ` of `0` (if `t < 1/2`) or of `
 theorem lt_and_abs_le_or_le_and_abs_one_sub_le_of_mem_quasispectrum (ha : IsSelfAdjoint a)
     {δ : ℝ} (hδ : ‖a * a - a‖ ≤ δ) {t : ℝ} (ht : t ∈ quasispectrum ℝ a) :
     (t < 1 / 2 ∧ |t| ≤ 2 * δ) ∨ (1 / 2 ≤ t ∧ |1 - t| ≤ 2 * δ) :=
-  TauCeti.lt_and_abs_le_or_le_and_abs_one_sub_le <| by
-    simpa only [sq, abs_sub_comm] using (ha.abs_mul_self_sub_le_norm ht).trans hδ
+  TauCeti.lt_and_abs_le_or_le_and_abs_one_sub_le ((ha.abs_mul_self_sub_le_norm ht).trans hδ)
 
 /-- When `IsSelfAdjoint a` and `‖a * a - a‖ < 1 / 4`, `1 / 2 ∉ quasispectrum ℝ a`. -/
 theorem half_notMem_quasispectrum_of_norm_mul_self_sub_lt (ha : IsSelfAdjoint a)
@@ -331,20 +330,9 @@ theorem roundProjection_eq_cfc (h : A) :
   by_cases hh : IsSelfAdjoint h
   · by_cases hc : ContinuousOn f (spectrum ℝ h)
     · have hcq : ContinuousOn f (quasispectrum ℝ h) := by
-        rw [quasispectrum_eq_spectrum_union_zero]
-        intro x hx
-        rcases lt_or_ge x (1 / 2) with hx_lt | hx_ge
-        · have hev : f =ᶠ[nhds x] 0 :=
-            Filter.eventually_of_mem (Iio_mem_nhds hx_lt) fun y hy ↦
-              Set.indicator_of_notMem (not_le.mpr hy) _
-          exact hev.continuousAt.continuousWithinAt
-        · have hx_pos : 0 < x := by linarith
-          have hx_spec : x ∈ spectrum ℝ h :=
-            hx.resolve_right fun hx0 ↦ by rw [hx0] at hx_pos; exact lt_irrefl 0 hx_pos
-          have hsub : (spectrum ℝ h ∪ {0}) ∩ Set.Ioi (0 : ℝ) = spectrum ℝ h ∩ Set.Ioi 0 := by
-            ext y; simp (config := { contextual := true }) [ne_of_gt]
-          exact (continuousWithinAt_inter (isOpen_Ioi.mem_nhds hx_pos)).mp
-            (by rw [hsub]; exact (hc x hx_spec).mono Set.inter_subset_left)
+        rw [quasispectrum_eq_spectrum_union_zero,
+          continuousOn_union_iff_of_isClosed (spectrum.isClosed ℝ h) isClosed_singleton]
+        exact ⟨hc, continuousOn_singleton _ _⟩
       exact cfcₙ_eq_cfc hcq (by simp)
     · have hcq : ¬ ContinuousOn f (quasispectrum ℝ h) :=
         fun hcq ↦ hc (hcq.mono (spectrum_subset_quasispectrum ℝ h))
@@ -352,21 +340,21 @@ theorem roundProjection_eq_cfc (h : A) :
         cfc_apply_of_not_continuousOn _ hc]
   · rw [roundProjection_def, cfcₙ_apply_of_not_predicate _ hh, cfc_apply_of_not_predicate _ hh]
 
-/-- If `h` is self-adjoint with `‖h - h²‖ ≤ δ < 1/4`, then `h` is within `2δ` of `0` off its
+/-- If `h` is self-adjoint with `‖h * h - h‖ ≤ δ < 1/4`, then `h` is within `2δ` of `0` off its
 rounding: `‖(1 - χ_{[1/2, ∞)}(h)) h‖ ≤ 2δ`. -/
-theorem norm_one_sub_roundProjection_mul_le (hh : IsSelfAdjoint h) (hδ : ‖h - h ^ 2‖ ≤ δ)
+theorem norm_one_sub_roundProjection_mul_le (hh : IsSelfAdjoint h) (hδ : ‖h * h - h‖ ≤ δ)
     (hδ4 : δ < 1 / 4) : ‖(1 - roundProjection h) * h‖ ≤ 2 * δ := by
   have hQ := isStarProjection_roundProjection h
   have he : (1 - roundProjection h) * h = (1 - roundProjection h) * (h - roundProjection h) := by
     simp [mul_sub, sub_mul, hQ.isIdempotentElem.eq]
   rw [he]
   exact (norm_mul_le_of_norm_le_one_left hQ.one_sub.norm_le _).trans
-    (hh.norm_sub_roundProjection_le (by rwa [← sq, norm_sub_rev]) hδ4)
+    (hh.norm_sub_roundProjection_le hδ hδ4)
 
-/-- If `h` is self-adjoint with `‖h - h²‖ ≤ δ < 1/4`, then the compression of `h` off its rounding
-is small: `‖(1 - χ_{[1/2, ∞)}(h)) h (1 - χ_{[1/2, ∞)}(h))‖ ≤ 2δ`. -/
+/-- If `h` is self-adjoint with `‖h * h - h‖ ≤ δ < 1/4`, then the compression of `h` off its
+rounding is small: `‖(1 - χ_{[1/2, ∞)}(h)) h (1 - χ_{[1/2, ∞)}(h))‖ ≤ 2δ`. -/
 theorem norm_one_sub_roundProjection_mul_mul_one_sub_le (hh : IsSelfAdjoint h)
-    (hδ : ‖h - h ^ 2‖ ≤ δ) (hδ4 : δ < 1 / 4) :
+    (hδ : ‖h * h - h‖ ≤ δ) (hδ4 : δ < 1 / 4) :
     ‖(1 - roundProjection h) * h * (1 - roundProjection h)‖ ≤ 2 * δ :=
   (norm_mul_le_of_norm_le_one_right (isStarProjection_roundProjection h).one_sub.norm_le _).trans
     (norm_one_sub_roundProjection_mul_le hh hδ hδ4)

@@ -494,8 +494,8 @@ theorem eq_one_of_norm_sub_one_lt_one {R : Type*} [NormedRing R] {e : R}
   sub_eq_zero.mp <| neg_eq_zero.mp <| by
     simpa only [neg_sub] using he.one_sub.eq_zero_of_norm_lt_one (by rwa [norm_sub_rev])
 
-/-- Quadratic idempotency-defect bound for an element `h` absorbing an idempotent `p` on both
-sides (`p * h = h` and `h * p = h`): `‖h * h - h‖ ≤ ‖h - p‖ ^ 2 + ‖h - p‖`. -/
+/-- Quadratic idempotency-defect bound for an element `h` on which an idempotent `p` acts as a
+two-sided identity (`p * h = h` and `h * p = h`): `‖h * h - h‖ ≤ ‖h - p‖ ^ 2 + ‖h - p‖`. -/
 theorem norm_mul_self_sub_le_of_mul_eq {R : Type*} [NonUnitalSeminormedRing R] {p h : R}
     (hp : IsIdempotentElem p) (hph : p * h = h) (hhp : h * p = h) :
     ‖h * h - h‖ ≤ ‖h - p‖ ^ 2 + ‖h - p‖ := by

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.Algebra.Order.Star.Projection
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Unit and unitary norms and compact unitary groups
@@ -26,6 +28,11 @@ finite-dimensional real or complex inner product space are compact.
 ## Main results
 
 * `IsStarProjection.norm_eq_one`: a nonzero star projection of a C⋆-ring has norm `1`.
+* `IsStarProjection.norm_mul_self_sub_le`: idempotency-defect bound `‖x * x - x‖ ≤ 4 * η`
+  within distance `η ≤ 1` of a star projection.
+* `TauCeti.norm_lt_three_of_approx_projection`: uniform norm bound `‖x‖ < 3` for approximate
+  projections with self-adjointness and idempotency defects strictly less than `1`
+  (`‖x - star x‖ < 1` and `‖x * x - x‖ < 1`).
 * `CStarRing.norm_one_le`: `‖1‖ ≤ 1` in any unital C⋆-ring, including the trivial one, where
   Mathlib's `CStarRing.norm_one` (which needs `Nontrivial`) does not apply.
 * `CStarRing.norm_le_one_of_mem_unitary`: a unitary element has norm at most `1`, also in the
@@ -47,6 +54,27 @@ theorem IsStarProjection.norm_eq_one {E : Type*} [NonUnitalNormedRing E] [StarRi
   have h' : ‖e‖ * ‖e‖ = ‖e‖ := by
     rw [← CStarRing.norm_star_mul_self, he.isSelfAdjoint.star_eq, he.isIdempotentElem.eq]
   exact (mul_eq_right₀ (norm_ne_zero_iff.mpr h)).mp h'
+
+/-- **Defect near a projection.** If `‖x - p‖ ≤ η ≤ 1` for a star projection `p` in a
+C⋆-ring, then `‖x * x - x‖ ≤ 4 * η`. -/
+theorem IsStarProjection.norm_mul_self_sub_le {E : Type*} [NonUnitalNormedRing E] [StarRing E]
+    [CStarRing E] {p x : E} (hp : IsStarProjection p) {η : ℝ} (hx : ‖x - p‖ ≤ η)
+    (hη : η ≤ 1) : ‖x * x - x‖ ≤ 4 * η := by
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans hx
+  have h := TauCeti.norm_mul_self_sub_le_of_le (hp.norm_le p) hx
+  rw [hp.isIdempotentElem.eq, sub_self, norm_zero, zero_add] at h
+  nlinarith
+
+/-- Every approximate projection with `‖x - star x‖ < 1` and `‖x * x - x‖ < 1` in a C⋆-ring
+has `‖x‖ < 3`. -/
+theorem TauCeti.norm_lt_three_of_approx_projection {A : Type*} [NonUnitalNormedRing A] [StarRing A]
+    [CStarRing A] {x : A} (hsa : ‖x - star x‖ < 1) (hidem : ‖x * x - x‖ < 1) : ‖x‖ < 3 := by
+  have hdiff : ‖star x * x - x‖ ≤ ‖star x - x‖ * ‖x‖ + ‖x * x - x‖ :=
+    norm_mul_sub_le_right x (star x) x x
+  have hnorm : ‖x‖ * ‖x‖ ≤ ‖x‖ + ‖star x * x - x‖ := by
+    simpa only [CStarRing.norm_star_mul_self] using norm_le_norm_add_norm_sub' (star x * x) x
+  rw [norm_sub_rev (star x) x] at hdiff
+  nlinarith [norm_nonneg x]
 
 namespace CStarRing
 

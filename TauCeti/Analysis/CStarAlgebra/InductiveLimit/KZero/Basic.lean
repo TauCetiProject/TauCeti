@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.InductiveLimit.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.KZero
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RoundProjection
 import TauCeti.Analysis.CStarAlgebra.Matrix.EntryNorm
@@ -173,15 +174,15 @@ private theorem exists_isStarProjection_norm_mapₙₐ_sub_lt_one
           · simp
           · exact norm_add_le_of_le hYP (by rwa [norm_star])
       _ = η := by ring
-  have hdef : ‖φ (X - X * X)‖ ≤ 4 * η := by
+  have hdef : ‖φ (X * X - X)‖ ≤ 4 * η := by
     rw [map_sub, map_mul]
-    exact hP.norm_sub_mul_self_le hXP (by linarith)
+    exact hP.norm_mul_self_sub_le hXP (by linarith)
   -- in a later stage the defect is at most `n² (4 η + ε)`; round there
-  obtain ⟨j, hij, hj⟩ := exists_forall_norm_mapₙₐ_le (f := f) (fun _ : Unit => X - X * X)
+  obtain ⟨j, hij, hj⟩ := exists_forall_norm_mapₙₐ_le (f := f) (fun _ : Unit => X * X - X)
     (c := 4 * η + ε) fun _ => hdef.trans_lt (by linarith)
   set ψ := CStarMatrix.mapₙₐ (n := N) (NonUnitalStarAlgHom.ofClass (f i j hij))
   have hXj : ‖ψ X * ψ X - ψ X‖ ≤ n * n * (4 * η + ε) := by
-    rw [← map_mul, ← map_sub, ← neg_sub X (X * X), map_neg, norm_neg]
+    rw [← map_mul, ← map_sub]
     exact hj ()
   set p := roundProjection (ψ X)
   have hpX : ‖ψ X - p‖ ≤ 2 * (n * n * (4 * η + ε)) :=

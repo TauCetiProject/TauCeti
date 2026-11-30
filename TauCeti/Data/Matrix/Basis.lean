@@ -41,7 +41,9 @@ Two off-diagonal matrix units witness that transposition does not preserve all p
 corresponding matrix unit. For a homomorphism `f` out of `Mₙ(R)`,
 `Matrix.map_single_mul_map_single` says that the images of the matrix units multiply like matrix
 units, and `Matrix.star_map_single` that a `⋆`-homomorphism maps the adjoint `Eⱼᵢ` of `Eᵢⱼ` to the
-adjoint of its image.
+adjoint of its image. `NonUnitalStarAlgHom.ext_piSingle_matrixSingle` and
+`StarAlgHom.ext_piSingle_matrixSingle` give extensionality of `⋆`-algebra homomorphisms from
+finite products of matrix algebras on the standard matrix units `Pi.single r (Matrix.single i j 1)`.
 -/
 
 /-- The product of two matrix units vanishes unless their inner indices agree. -/
@@ -266,4 +268,43 @@ theorem star_map_single [StarRing R] [Star B] [StarHomClass F (Matrix n n R) B] 
   rw [← map_star, star_eq_conjTranspose, conjTranspose_single, star_one]
 end MapSingle
 end Matrix
+
+section PiSingleMatrixSingle
+
+/-- Two nonunital `𝕜`-`⋆`-algebra homomorphisms from `∀ r : κ, Matrix (n r) (n r) 𝕜` agreeing on
+all standard matrix units `Pi.single r (Matrix.single i j 1)` are equal. -/
+theorem NonUnitalStarAlgHom.ext_piSingle_matrixSingle {κ R : Type*} {n : κ → Type*}
+    [∀ r, Fintype (n r)] {𝕜 : Type*} [CommSemiring 𝕜] [StarRing 𝕜] [NonUnitalSemiring R]
+    [StarRing R] [Module 𝕜 R] [Finite κ] [DecidableEq κ] [∀ r, DecidableEq (n r)]
+    {φ ψ : (∀ r : κ, Matrix (n r) (n r) 𝕜) →⋆ₙₐ[𝕜] R}
+    (h : ∀ r (i j : n r),
+      φ (Pi.single r (Matrix.single i j 1)) = ψ (Pi.single r (Matrix.single i j 1))) :
+    φ = ψ := by
+  have : Fintype κ := Fintype.ofFinite κ
+  ext x
+  have hx : x = ∑ r : κ, ∑ i : n r, ∑ j : n r, x r i j • Pi.single r (Matrix.single i j 1) := by
+    calc x = ∑ r : κ, Pi.single r (x r) := (LinearMap.sum_single_apply _ x).symm
+      _ = ∑ r : κ, AddMonoidHom.single (fun r ↦ Matrix (n r) (n r) 𝕜) r
+            (∑ i : n r, ∑ j : n r, x r i j • Matrix.single i j 1) :=
+          Finset.sum_congr rfl fun r _ ↦ by
+            rw [AddMonoidHom.single_apply]
+            conv_lhs => rw [Matrix.matrix_eq_sum_single (x r)]
+            simp_rw [Matrix.smul_single, smul_eq_mul, mul_one]
+      _ = ∑ r : κ, ∑ i : n r, ∑ j : n r, x r i j • Pi.single r (Matrix.single i j 1) := by
+          simp_rw [map_sum, AddMonoidHom.single_apply, Pi.single_smul]
+  rw [hx]; simp only [map_sum, map_smul, h]
+
+/-- Two unital `𝕜`-`⋆`-algebra homomorphisms from `∀ r : κ, Matrix (n r) (n r) 𝕜` agreeing on all
+standard matrix units `Pi.single r (Matrix.single i j 1)` are equal. -/
+theorem StarAlgHom.ext_piSingle_matrixSingle {κ R : Type*} {n : κ → Type*}
+    [∀ r, Fintype (n r)] {𝕜 : Type*} [CommSemiring 𝕜] [StarRing 𝕜] [Semiring R] [StarRing R]
+    [Algebra 𝕜 R] [Finite κ] [DecidableEq κ] [∀ r, DecidableEq (n r)]
+    {φ ψ : (∀ r : κ, Matrix (n r) (n r) 𝕜) →⋆ₐ[𝕜] R}
+    (h : ∀ r (i j : n r),
+      φ (Pi.single r (Matrix.single i j 1)) = ψ (Pi.single r (Matrix.single i j 1))) :
+    φ = ψ :=
+  StarAlgHom.ext fun x ↦ DFunLike.congr_fun (NonUnitalStarAlgHom.ext_piSingle_matrixSingle
+    (φ := φ.toNonUnitalStarAlgHom) (ψ := ψ.toNonUnitalStarAlgHom) h) x
+
+end PiSingleMatrixSingle
 end

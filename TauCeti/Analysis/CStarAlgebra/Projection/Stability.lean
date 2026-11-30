@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Orthogonal
-public import TauCeti.Analysis.CStarAlgebra.Basic
 public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RoundProjection
 import TauCeti.Algebra.Star.Projection.Family
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Star
 import TauCeti.Data.Fin.Tuple.Basic
 
