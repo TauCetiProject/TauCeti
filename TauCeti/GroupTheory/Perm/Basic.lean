@@ -31,7 +31,9 @@ the values of the three-cycle written as a product of two transpositions sharing
 a characterization of permutations with a unique fixed point, functions constant on a permutation
 orbit, the orbit relation of an involution, a positive-power representative of a relation inside a
 periodic orbit, a function whose difference `z ↦ c (σ⁻¹ z) - c z` joins points in the same orbit
-(`Equiv.Perm.SameCycle.exists_comp_symm_sub_eq`, `Equiv.Perm.exists_comp_symm_sub_eq_sum`), a
+(`Equiv.Perm.SameCycle.exists_comp_symm_sub_eq`, `Equiv.Perm.exists_comp_symm_sub_eq_sum`), the
+vanishing sum of such a difference over a finite type and summation by parts along a permutation
+(`Equiv.Perm.sum_comp_symm_sub_eq_zero`, `Equiv.Perm.two_mul_sum_comp_symm_sub_mul_self`), a
 transposition of the only two points of a type forming one cycle on each fibre over a
 subsingleton, a permutation transported along an injection, the combination of two
 permutations transported along injections with disjoint ranges, a fiber-preserving permutation
@@ -383,6 +385,19 @@ theorem sum_tsub_comp_eq_sum_comp_tsub [Fintype α] (f : α → ℕ) :
     simp_rw [Nat.cast_sub_sub_cast_sub]
     rw [Finset.sum_sub_distrib, Equiv.sum_comp σ (fun x ↦ (f x : ℤ)), sub_self]
   omega
+
+/-- For a permutation `σ` of a finite type, the difference `x ↦ c (σ⁻¹ x) - c x` sums to zero. -/
+theorem sum_comp_symm_sub_eq_zero [Fintype α] {M : Type*} [AddCommGroup M] (c : α → M) :
+    ∑ x, (c (σ.symm x) - c x) = 0 := by
+  rw [Finset.sum_sub_distrib, Equiv.sum_comp σ.symm c, sub_self]
+
+/-- Summation by parts along a permutation `σ` of a finite type: twice the pairing of the
+difference `x ↦ c (σ⁻¹ x) - c x` with `c` is minus the sum of the squares of that difference. -/
+theorem two_mul_sum_comp_symm_sub_mul_self [Fintype α] {R : Type*} [CommRing R] (c : α → R) :
+    2 * ∑ x, (c (σ.symm x) - c x) * c x = -∑ x, (c (σ.symm x) - c x) ^ 2 := by
+  rw [Finset.mul_sum, eq_neg_iff_add_eq_zero, ← Finset.sum_add_distrib,
+    ← σ.sum_comp_symm_sub_eq_zero fun x ↦ c x ^ 2]
+  exact Finset.sum_congr rfl fun x _ ↦ by ring
 
 variable {σ} in
 /-- A permutation that fixes every point other than `x` also fixes `x`, and is therefore the

@@ -61,6 +61,7 @@ hyperbolic pairs, and symmetry and invertibility of the split odd orthogonal Gra
 * `LieAlgebra.Orthogonal.mem_so'` and `LieAlgebra.Orthogonal.mem_so'_iff_forall`: membership in
   the indefinite orthogonal Lie algebra is the matrix equation `Xᵀ J = J (-X)`, or entrywise.
 * `LieAlgebra.Orthogonal.diag_eq_zero_of_mem_so'`,
+  `LieAlgebra.Orthogonal.apply_self_of_mem_so'`,
   `LieAlgebra.Orthogonal.apply_inr_inl_of_mem_so'` and
   `LieAlgebra.Orthogonal.apply_inr_inr_of_mem_so'`: entrywise, an element of `𝔰𝔬(p, q)` has zero
   diagonal (without additive torsion), transposed off-diagonal blocks and a skew-symmetric lower
@@ -229,6 +230,11 @@ theorem diag_eq_zero_of_mem_so' [IsAddTorsionFree R] {X : Matrix (p ⊕ q) (p �
   funext a
   have h := (mem_so'_iff_forall X).mp hX a a
   rcases a with a | a <;> simpa [indefiniteDiagonal, self_eq_neg, neg_eq_self] using h
+
+/-- The diagonal entries of an element of `𝔰𝔬(p, q)` vanish when `R` has no additive torsion. -/
+theorem apply_self_of_mem_so' [IsAddTorsionFree R] {X : Matrix (p ⊕ q) (p ⊕ q) R}
+    (hX : X ∈ so' p q R) (a : p ⊕ q) : X a a = 0 :=
+  congrFun (diag_eq_zero_of_mem_so' hX) a
 
 /-- The off-diagonal blocks of an element of `𝔰𝔬(p, q)` are transposes of each other. -/
 theorem apply_inr_inl_of_mem_so' {X : Matrix (p ⊕ q) (p ⊕ q) R} (hX : X ∈ so' p q R) (i : p)

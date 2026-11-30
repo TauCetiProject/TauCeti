@@ -25,7 +25,7 @@ open scoped Bundle ContDiff Manifold NNReal Simplicial Topology
 
 namespace TauCeti.TopCat
 
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun q : M ↦ TangentSpace I q)] [IsRiemannianManifold I M]

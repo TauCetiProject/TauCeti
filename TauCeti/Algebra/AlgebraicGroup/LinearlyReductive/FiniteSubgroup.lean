@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 import Mathlib.Data.ZMod.QuotientGroup
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.CharP
@@ -91,25 +90,10 @@ theorem natCast_card_ne_zero_of_isLinearlyReductive
   have hsmul (γ : Γ) (a : H) :
       γ • a = leftTranslationAlgEquiv ((γ⁻¹ : Γ) : WithConv (H →ₐ[k] k)) a :=
     rfl
-  -- Translation by `γ ≠ 1` fixes no geometric point, so some function has orbit sum `1`.
-  obtain ⟨c, hc⟩ := MulSemiringAction.exists_sum_smul_eq_one
-    (G := Γ) (A := H) fun γ hγ ↦ by
-      by_contra hne
-      obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
-      have := hm
-      let : Field (H ⧸ m) := Ideal.Quotient.field m
-      let x : H →ₐ[k] AlgebraicClosure (H ⧸ m) :=
-        (IsScalarTower.toAlgHom k (H ⧸ m) (AlgebraicClosure (H ⧸ m))).comp
-          (Ideal.Quotient.mkₐ k m)
-      have hfix : x.comp (leftTranslationAlgEquiv
-          ((γ⁻¹ : Γ) : WithConv (H →ₐ[k] k))).toAlgHom = x := AlgHom.ext fun a ↦ by
-        have h : γ • a - a ∈ m := hle (Ideal.subset_span ⟨a, rfl⟩)
-        have h2 : Ideal.Quotient.mk m (γ • a) = Ideal.Quotient.mk m a :=
-          Ideal.Quotient.eq.mpr h
-        rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← hsmul]
-        simp [x, h2]
-      exact hγ <| by simpa using (comp_leftTranslationAlgEquiv_eq_self_iff
-        (algebraMap k (AlgebraicClosure (H ⧸ m))).injective _ x).mp hfix
+  -- Translation by `γ ≠ 1` is free, so some function has orbit sum `1`.
+  obtain ⟨c, hc⟩ := MulSemiringAction.exists_sum_smul_eq_one (G := Γ) (A := H) fun γ hγ ↦ by
+    simpa only [hsmul] using span_range_leftTranslationAlgEquiv_sub_eq_top
+      (g := ((γ⁻¹ : Γ) : WithConv (H →ₐ[k] k))) (by simpa using hγ)
   -- The orbit sum is the regular matrix coefficient of the functional `∑ γ, γ⁻¹`.
   let T : Comodule.Hom k H H H := Comodule.matrixCoefficientHom (M := H)
     (∑ γ : Γ, ((γ⁻¹ : Γ) : WithConv (H →ₐ[k] k)).ofConv.toLinearMap)

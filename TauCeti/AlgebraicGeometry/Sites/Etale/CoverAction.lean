@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.CoverAction
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cover.Action
 
 /-!
 # Automorphisms of a cover act on étale cohomology

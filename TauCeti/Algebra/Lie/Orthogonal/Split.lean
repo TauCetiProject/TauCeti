@@ -35,6 +35,12 @@ combination of the `H_i`, so `𝔞` is maximal abelian in `𝔭`
 a Cartan subalgebra: `𝔞` is a Cartan subalgebra exactly when at most one index lies outside the
 range of `e` (`LieAlgebra.Orthogonal.isCartanSubalgebra_splitCartanSubalgebra_iff`).
 
+More precisely, `𝔪` is `𝔰𝔬` of the indices outside the range of `e`: for an embedding `f : s ↪ q`
+with range the complement of the range of `e`, an element of `𝔪` is skew-symmetric, so it vanishes
+on the upper right block, and commuting with `H_i` it vanishes on the rows `i` and `e i`; it is
+therefore the image of a skew-symmetric matrix on the indices `f l` under the embedding
+`LieAlgebra.Orthogonal.splitCompactHom p f : 𝔰𝔬(s) → 𝔰𝔬(p, q)`.
+
 ## Main results
 
 * `LieAlgebra.Orthogonal.splitCartanSubmodule_le_cartanP`: `𝔞 ⊆ 𝔭`.
@@ -47,6 +53,9 @@ range of `e` (`LieAlgebra.Orthogonal.isCartanSubalgebra_splitCartanSubalgebra_if
   `𝔪 = 0` exactly when at most one index lies outside the range of `e`.
 * `LieAlgebra.Orthogonal.isCartanSubalgebra_splitCartanSubalgebra_iff`: the same criterion for `𝔞`
   to be a Cartan subalgebra.
+* `LieAlgebra.Orthogonal.range_splitCompactHom`: `𝔪 = 𝔰𝔬(s)` for `f : s ↪ q` with range the
+  complement of the range of `e`, through the injective Lie algebra map
+  `LieAlgebra.Orthogonal.splitCompactHom` (`LieAlgebra.Orthogonal.splitCompactHom_injective`).
 * `LieAlgebra.Orthogonal.isCartanSubalgebra_splitCartanSubalgebra_id`,
   `LieAlgebra.Orthogonal.isCartanSubalgebra_splitCartanSubalgebra_castSucc`: `𝔰𝔬(n, n)` and
   `𝔰𝔬(n, n + 1)` are split.
@@ -142,14 +151,15 @@ theorem splitCartanSubmodule_le_cartanP :
 
 variable {e}
 
-/-- The commutation of `X` with `H_i`, entrywise. -/
-private theorem coe_splitCartanElement_mul_apply (i : p) (X : Matrix (p ⊕ q) (p ⊕ q) ℝ)
+/-- The entries of `H_i X`. -/
+theorem coe_splitCartanElement_mul_apply (i : p) (X : Matrix (p ⊕ q) (p ⊕ q) ℝ)
     (a b : p ⊕ q) :
     ((splitCartanElement e i : Matrix (p ⊕ q) (p ⊕ q) ℝ) * X) a b =
       (if a = .inl i then X (.inr (e i)) b else 0) + if a = .inr (e i) then X (.inl i) b else 0 :=
   by simp [add_mul, single_mul_apply]
 
-private theorem mul_coe_splitCartanElement_apply (i : p) (X : Matrix (p ⊕ q) (p ⊕ q) ℝ)
+/-- The entries of `X H_i`. -/
+theorem mul_coe_splitCartanElement_apply (i : p) (X : Matrix (p ⊕ q) (p ⊕ q) ℝ)
     (a b : p ⊕ q) :
     (X * (splitCartanElement e i : Matrix (p ⊕ q) (p ⊕ q) ℝ)) a b =
       (if b = .inr (e i) then X a (.inl i) else 0) + if b = .inl i then X a (.inr (e i)) else 0 :=
@@ -213,7 +223,7 @@ private theorem eq_sum_smul_splitCartanElement_of_apply_inr_inr {X : so' p q ℝ
   have hinl (i i' : p) : (X : Matrix (p ⊕ q) (p ⊕ q) ℝ) (.inl i) (.inl i') = 0 := by
     by_cases hii : i' = i
     · rw [hii]
-      exact congrFun (diag_eq_zero_of_mem_so' X.property) _
+      exact apply_self_of_mem_so' X.property _
     · exact (apply_eq_zero_of_lie_splitCartanElement_eq_zero (hX i) (by simpa using hii)
         Sum.inl_ne_inr).2
   have hinlr (i : p) (j : q) : (X : Matrix (p ⊕ q) (p ⊕ q) ℝ) (.inl i) (.inr j) =
@@ -248,17 +258,17 @@ theorem eq_sum_smul_splitCartanElement
   · obtain ⟨i, rfl⟩ := hj
     by_cases hj' : j' = e i
     · rw [hj']
-      exact congrFun (diag_eq_zero_of_mem_so' hM) _
+      exact apply_self_of_mem_so' hM _
     · exact hrow i j' hj'
   by_cases hj' : j' ∈ Set.range e
   · obtain ⟨i, rfl⟩ := hj'
     rw [apply_inr_inr_of_mem_so' hM, neg_eq_zero]
     by_cases hji : j = e i
     · rw [hji]
-      exact congrFun (diag_eq_zero_of_mem_so' hM) _
+      exact apply_self_of_mem_so' hM _
     · exact hrow i j hji
   rw [hc hj hj']
-  exact congrFun (diag_eq_zero_of_mem_so' hM) _
+  exact apply_self_of_mem_so' hM _
 
 /-- **The centralizer of the `H_i` in `𝔭`.** For every `e`, an element `X` of `𝔭 ⊆ 𝔰𝔬(p, q)`
 commuting with every `H_i` is `∑ᵢ X_(i, e i) H_i`. -/
@@ -407,5 +417,245 @@ theorem isCartanSubalgebra_splitCartanSubalgebra_castSucc {n : ℕ} (hn : 1 ≤ 
       rw [Set.mem_compl_iff, Fin.range_castSucc] at hj hj'
       simp only [Set.mem_ofPred_eq, not_lt] at hj hj'
       exact Fin.ext (by have := j.isLt; have := j'.isLt; omega)
+
+/-! ### `𝔪` is `𝔰𝔬` of the indices outside the range of `e` -/
+
+section Compact
+
+variable {s : Type*} [Fintype s] [DecidableEq s]
+
+variable (p) in
+/-- The `(p ⊕ q)`-indexed matrix with the entries of `M` on the indices `f i` of `q` and zeros
+elsewhere; it lies in `𝔰𝔬(p, q)` when `M` is skew-symmetric (`splitCompactMatrix_mem_so'`). -/
+noncomputable def splitCompactMatrix (f : s ↪ q) (M : Matrix s s ℝ) : Matrix (p ⊕ q) (p ⊕ q) ℝ :=
+  fromBlocks 0 0 0
+    (Matrix.of fun j j' ↦ Function.extend f (fun i ↦ Function.extend f (M i) 0 j') 0 j)
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
+/-- On the indices `f i`, the entries are those of `M`. -/
+@[simp]
+theorem splitCompactMatrix_inr_inr (f : s ↪ q) (M : Matrix s s ℝ) (i j : s) :
+    splitCompactMatrix p f M (.inr (f i)) (.inr (f j)) = M i j := by
+  simp [splitCompactMatrix, f.injective.extend_apply]
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
+/-- The rows of the indices other than the `f i` vanish. -/
+theorem splitCompactMatrix_apply_of_forall_ne_left {f : s ↪ q} (M : Matrix s s ℝ)
+    {a : p ⊕ q} (ha : ∀ i, a ≠ .inr (f i)) (b : p ⊕ q) : splitCompactMatrix p f M a b = 0 := by
+  rcases a with _ | j
+  · rcases b with _ | _ <;> simp [splitCompactMatrix]
+  have hj : j ∉ Set.range f := fun ⟨i, hi⟩ ↦ ha i (by rw [hi])
+  rcases b with _ | _
+  · simp [splitCompactMatrix]
+  · simp [splitCompactMatrix, Function.extend_apply' _ _ _ hj]
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
+/-- The columns of the indices other than the `f i` vanish. -/
+theorem splitCompactMatrix_apply_of_forall_ne_right {f : s ↪ q} (M : Matrix s s ℝ)
+    (a : p ⊕ q) {b : p ⊕ q} (hb : ∀ i, b ≠ .inr (f i)) : splitCompactMatrix p f M a b = 0 := by
+  rcases b with _ | j
+  · rcases a with _ | _ <;> simp [splitCompactMatrix]
+  have hj : j ∉ Set.range f := fun ⟨i, hi⟩ ↦ hb i (by rw [hi])
+  rcases a with _ | j'
+  · simp [splitCompactMatrix]
+  by_cases hj' : j' ∈ Set.range f
+  · obtain ⟨i, rfl⟩ := hj'
+    simp [splitCompactMatrix, Function.extend_apply' _ _ _ hj, f.injective.extend_apply]
+  · simp [splitCompactMatrix, Function.extend_apply' _ _ _ hj']
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
+/-- Two matrices vanishing outside the indices `f i` agree if they agree on them. -/
+private theorem ext_of_forall_ne {f : s ↪ q} {A B : Matrix (p ⊕ q) (p ⊕ q) ℝ}
+    (hA : ∀ a b, ((∀ i, a ≠ .inr (f i)) ∨ ∀ i, b ≠ .inr (f i)) → A a b = 0)
+    (hB : ∀ a b, ((∀ i, a ≠ .inr (f i)) ∨ ∀ i, b ≠ .inr (f i)) → B a b = 0)
+    (h : ∀ i j, A (.inr (f i)) (.inr (f j)) = B (.inr (f i)) (.inr (f j))) : A = B := by
+  refine Matrix.ext fun a b ↦ ?_
+  by_cases ha : ∃ i, a = .inr (f i)
+  · by_cases hb : ∃ j, b = .inr (f j)
+    · obtain ⟨i, rfl⟩ := ha
+      obtain ⟨j, rfl⟩ := hb
+      exact h i j
+    · simp only [not_exists] at hb
+      rw [hA a b (.inr hb), hB a b (.inr hb)]
+  · simp only [not_exists] at ha
+    rw [hA a b (.inl ha), hB a b (.inl ha)]
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
+/-- `splitCompactMatrix` vanishes outside the indices `f i`. -/
+private theorem splitCompactMatrix_apply_of_forall_ne {f : s ↪ q} (M : Matrix s s ℝ)
+    (a b : p ⊕ q) (h : (∀ i, a ≠ .inr (f i)) ∨ ∀ i, b ≠ .inr (f i)) :
+    splitCompactMatrix p f M a b = 0 :=
+  h.elim (fun ha ↦ splitCompactMatrix_apply_of_forall_ne_left M ha b)
+    fun hb ↦ splitCompactMatrix_apply_of_forall_ne_right M a hb
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
+/-- `splitCompactMatrix` is additive. -/
+theorem splitCompactMatrix_add {f : s ↪ q} (M N : Matrix s s ℝ) :
+    splitCompactMatrix p f (M + N) = splitCompactMatrix p f M + splitCompactMatrix p f N :=
+  ext_of_forall_ne (splitCompactMatrix_apply_of_forall_ne _)
+    (fun a b h ↦ by simp [splitCompactMatrix_apply_of_forall_ne _ a b h]) fun _ _ ↦ by simp
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
+/-- `splitCompactMatrix` is homogeneous. -/
+theorem splitCompactMatrix_smul {f : s ↪ q} (c : ℝ) (M : Matrix s s ℝ) :
+    splitCompactMatrix p f (c • M) = c • splitCompactMatrix p f M :=
+  ext_of_forall_ne (splitCompactMatrix_apply_of_forall_ne _)
+    (fun a b h ↦ by simp [splitCompactMatrix_apply_of_forall_ne _ a b h]) fun _ _ ↦ by simp
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
+/-- `splitCompactMatrix` commutes with negation. -/
+theorem splitCompactMatrix_neg {f : s ↪ q} (M : Matrix s s ℝ) :
+    splitCompactMatrix p f (-M) = -splitCompactMatrix p f M :=
+  ext_of_forall_ne (splitCompactMatrix_apply_of_forall_ne _)
+    (fun a b h ↦ by simp [splitCompactMatrix_apply_of_forall_ne _ a b h]) fun _ _ ↦ by simp
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
+/-- `splitCompactMatrix` commutes with subtraction. -/
+theorem splitCompactMatrix_sub {f : s ↪ q} (M N : Matrix s s ℝ) :
+    splitCompactMatrix p f (M - N) = splitCompactMatrix p f M - splitCompactMatrix p f N :=
+  ext_of_forall_ne (splitCompactMatrix_apply_of_forall_ne _)
+    (fun a b h ↦ by simp [splitCompactMatrix_apply_of_forall_ne _ a b h]) fun _ _ ↦ by simp
+
+omit [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Fintype s] [DecidableEq s] in
+/-- `splitCompactMatrix` commutes with transposition. -/
+theorem splitCompactMatrix_transpose {f : s ↪ q} (M : Matrix s s ℝ) :
+    (splitCompactMatrix p f M)ᵀ = splitCompactMatrix p f Mᵀ :=
+  ext_of_forall_ne (fun a b h ↦ splitCompactMatrix_apply_of_forall_ne _ b a h.symm)
+    (splitCompactMatrix_apply_of_forall_ne _) fun _ _ ↦ by simp
+
+omit [DecidableEq p] [DecidableEq q] [DecidableEq s] in
+/-- `splitCompactMatrix` is multiplicative. -/
+theorem splitCompactMatrix_mul {f : s ↪ q} (M N : Matrix s s ℝ) :
+    splitCompactMatrix p f M * splitCompactMatrix p f N = splitCompactMatrix p f (M * N) := by
+  refine ext_of_forall_ne (fun a b h ↦ (Matrix.mul_apply ..).trans <|
+    Finset.sum_eq_zero fun c _ ↦ ?_) (splitCompactMatrix_apply_of_forall_ne _) fun i j ↦ ?_
+  · rcases h with h | h
+    · rw [splitCompactMatrix_apply_of_forall_ne_left M h, zero_mul]
+    · rw [splitCompactMatrix_apply_of_forall_ne_right N c h, mul_zero]
+  rw [Matrix.mul_apply, Fintype.sum_sum_type, splitCompactMatrix_inr_inr, Matrix.mul_apply]
+  simp only [splitCompactMatrix_apply_of_forall_ne_right M _ (fun _ ↦ Sum.inl_ne_inr), zero_mul,
+    Finset.sum_const_zero, zero_add]
+  refine (Fintype.sum_of_injective f f.injective _ _ (fun k hk ↦ ?_) fun l ↦ by simp).symm
+  rw [splitCompactMatrix_apply_of_forall_ne_right M _ fun l hl ↦ hk ⟨l, Sum.inr_injective hl.symm⟩,
+    zero_mul]
+
+/-- The block matrix of a skew-symmetric `M` lies in `𝔰𝔬(p, q)`. -/
+theorem splitCompactMatrix_mem_so' {f : s ↪ q} {M : Matrix s s ℝ}
+    (hM : M ∈ so s ℝ) : splitCompactMatrix p f M ∈ so' p q ℝ := by
+  rw [mem_so] at hM
+  rw [mem_so', splitCompactMatrix_transpose, hM, splitCompactMatrix_neg, splitCompactMatrix,
+    indefiniteDiagonal_eq_fromBlocks]
+  simp [fromBlocks_multiply]
+
+variable (p) in
+/-- The embedding `𝔰𝔬(s) → 𝔰𝔬(p, q)` on the indices `f i` of `q`; for `f` with range the
+complement of the range of `e`, its range is `𝔪 = 𝔤_0 ∩ 𝔨` (`range_splitCompactHom`). -/
+noncomputable def splitCompactHom (f : s ↪ q) : so s ℝ →ₗ⁅ℝ⁆ so' p q ℝ where
+  toFun M := ⟨splitCompactMatrix p f M, splitCompactMatrix_mem_so' M.property⟩
+  map_add' M N := Subtype.ext <| by
+    simp only [AddMemClass.coe_add, splitCompactMatrix_add]
+  map_smul' c M := Subtype.ext <| by
+    simp only [RingHom.id_apply, SetLike.val_smul, splitCompactMatrix_smul]
+  map_lie' {M N} := Subtype.ext <| by
+    simp only [LieSubalgebra.coe_bracket, Ring.lie_def, splitCompactMatrix_sub,
+      splitCompactMatrix_mul]
+
+/-- `splitCompactHom` puts `M` on the indices `f i` of `q`. -/
+@[simp]
+theorem coe_splitCompactHom (f : s ↪ q) (M : so s ℝ) :
+    (splitCompactHom p f M : Matrix (p ⊕ q) (p ⊕ q) ℝ) = splitCompactMatrix p f M :=
+  (rfl)
+
+/-- `splitCompactHom` is injective. -/
+theorem splitCompactHom_injective (f : s ↪ q) : Function.Injective (splitCompactHom p f) := by
+  intro M N h
+  refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
+  simpa using congrFun (congrFun (congrArg Subtype.val h) (.inr (f i))) (.inr (f j))
+
+/-- The image of `splitCompactHom f` commutes with every `H_i` when the ranges of `e` and `f` are
+disjoint. -/
+theorem lie_splitCartanElement_splitCompactHom {f : s ↪ q}
+    (hef : Disjoint (Set.range e) (Set.range f)) (i : p) (M : so s ℝ) :
+    ⁅splitCartanElement e i, splitCompactHom p f M⁆ = 0 := by
+  have hi : ∀ l, Sum.inr (e i) ≠ (.inr (f l) : p ⊕ q) := fun l h ↦
+    Set.disjoint_left.mp hef ⟨i, rfl⟩ ⟨l, (Sum.inr_injective h).symm⟩
+  refine Subtype.ext (Matrix.ext fun a b ↦ ?_)
+  simp only [LieSubalgebra.coe_bracket, Ring.lie_def, Matrix.sub_apply,
+    coe_splitCartanElement_mul_apply, mul_coe_splitCartanElement_apply, coe_splitCompactHom,
+    splitCompactMatrix_apply_of_forall_ne_left _ hi,
+    splitCompactMatrix_apply_of_forall_ne_right _ _ hi,
+    splitCompactMatrix_apply_of_forall_ne_left _ (fun _ ↦ Sum.inl_ne_inr),
+    splitCompactMatrix_apply_of_forall_ne_right _ _ (fun _ ↦ Sum.inl_ne_inr), ite_self, add_zero,
+    sub_zero, ZeroMemClass.coe_zero, Matrix.zero_apply]
+
+omit [Fintype s] [DecidableEq s] in
+/-- An element `X` of `𝔪 = 𝔤_0 ∩ 𝔨` vanishes on the rows outside the indices `f l` of `q` when
+the range of `f` contains the complement of the range of `e`. -/
+private theorem apply_eq_zero_of_lie_splitCartanElement_eq_zero_of_transpose {f : s ↪ q}
+    (hef : (Set.range e)ᶜ ⊆ Set.range f) {X : so' p q ℝ}
+    (hX : ∀ i, ⁅splitCartanElement e i, X⁆ = 0)
+    (hXt : (X : Matrix (p ⊕ q) (p ⊕ q) ℝ)ᵀ = -X) (a : p ⊕ q) (ha : ∀ l, a ≠ .inr (f l))
+    (b : p ⊕ q) : (X : Matrix (p ⊕ q) (p ⊕ q) ℝ) a b = 0 := by
+  have hM := X.property
+  -- the upper right block vanishes, being both symmetric and skew-symmetric
+  have hpq (i : p) (j : q) : (X : Matrix (p ⊕ q) (p ⊕ q) ℝ) (.inl i) (.inr j) = 0 := by
+    have h := congrFun (congrFun hXt (.inr j)) (.inl i)
+    rw [transpose_apply, Matrix.neg_apply, apply_inr_inl_of_mem_so' hM] at h
+    linarith
+  -- the rows `i` and `e i` vanish
+  have hrow (i : p) : (X : Matrix (p ⊕ q) (p ⊕ q) ℝ) (.inl i) b = 0 ∧
+      (X : Matrix (p ⊕ q) (p ⊕ q) ℝ) (.inr (e i)) b = 0 := by
+    by_cases hb1 : b = .inl i
+    · subst hb1
+      exact ⟨apply_self_of_mem_so' hM _, (apply_inr_inl_of_mem_so' hM _ _).trans (hpq _ _)⟩
+    by_cases hb2 : b = .inr (e i)
+    · subst hb2
+      exact ⟨hpq _ _, apply_self_of_mem_so' hM _⟩
+    exact (apply_eq_zero_of_lie_splitCartanElement_eq_zero (hX i) hb1 hb2).symm
+  rcases a with i | j
+  · exact (hrow i).1
+  obtain ⟨i, rfl⟩ : j ∈ Set.range e := by
+    by_contra hj
+    obtain ⟨l, rfl⟩ := hef hj
+    exact ha l rfl
+  exact (hrow i).2
+
+/-- **`𝔪 = 𝔰𝔬(s)`**: when the range of `f` is the complement of the range of `e`, the
+centralizer `𝔪 = 𝔤_0 ∩ 𝔨` of `𝔞` in `𝔨` is the image of `𝔰𝔬(s)` on the indices `f i` of `q`
+(which is `𝔰𝔬(q - p)` when `e` is injective). -/
+theorem range_splitCompactHom {f : s ↪ q} (hef : IsCompl (Set.range e) (Set.range f)) :
+    (splitCompactHom p f).range.toSubmodule =
+      (splitCartanSubmodule e).restrictedRootSpace 0 ⊓
+        ((so' p q ℝ).restrictNegConjTranspose
+          fun _ ↦ conjTranspose_mem_so').toLieHom.fixedSubalgebra.toSubmodule := by
+  ext X
+  simp only [LieSubalgebra.mem_toSubmodule, LieHom.mem_range, Submodule.mem_inf,
+    LieSubalgebra.mem_fixedSubalgebra_restrictNegConjTranspose_iff,
+    conjTranspose_eq_transpose_of_trivial, mem_restrictedRootSpace_zero]
+  constructor
+  · rintro ⟨M, rfl⟩
+    refine ⟨fun ⟨H, hH⟩ ↦ ?_, ?_⟩
+    · obtain ⟨c, rfl⟩ := (mem_splitCartanSubmodule_iff e).mp hH
+      simp [sum_lie, lie_splitCartanElement_splitCompactHom hef.disjoint]
+    · have hM := M.property
+      rw [mem_so] at hM
+      rw [coe_splitCompactHom, splitCompactMatrix_transpose, hM, splitCompactMatrix_neg]
+  · rintro ⟨hX, hXt⟩
+    have hrow := apply_eq_zero_of_lie_splitCartanElement_eq_zero_of_transpose
+      hef.compl_eq.le (fun i ↦ hX ⟨_, splitCartanElement_mem_splitCartanSubmodule e i⟩) hXt
+    let M : so s ℝ :=
+      ⟨Matrix.of fun i j ↦ (X : Matrix (p ⊕ q) (p ⊕ q) ℝ) (.inr (f i)) (.inr (f j)), by
+        rw [mem_so]
+        ext i j
+        exact apply_inr_inr_of_mem_so' X.property _ _⟩
+    refine ⟨M, Subtype.ext (ext_of_forall_ne (splitCompactMatrix_apply_of_forall_ne _)
+      (fun a b h ↦ ?_) fun i j ↦ by simp [M])⟩
+    rcases h with h | h
+    · exact hrow a h b
+    · have h' := congrFun (congrFun hXt b) a
+      rw [transpose_apply, Matrix.neg_apply, hrow b h a] at h'
+      linarith
+
+end Compact
 
 end LieAlgebra.Orthogonal

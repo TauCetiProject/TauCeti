@@ -592,6 +592,21 @@ theorem twistedMorseComplex_hom_ext {C : CochainComplex (ModuleCat.{max v w} R) 
   ext n x
   exact (twistedMorseComplexXEquiv hf hsq n).injective (Subtype.ext (hφψ n x))
 
+/-- The Morse complex with coefficients in `L` vanishes in the cohomological degrees below minus
+the dimension of `M`, since no critical point has Morse index above the dimension. -/
+theorem isZero_twistedMorseComplex_X_of_lt_neg_finrank {n : ℤ}
+    (hn : n < -(Module.finrank ℝ E : ℤ)) :
+    Limits.IsZero ((hX.twistedMorseComplex 𝔬 L hf hsq).X n) := by
+  rw [ModuleCat.isZero_iff_subsingleton]
+  refine ⟨fun x y ↦ (twistedMorseComplexXEquiv hf hsq n).injective
+    (Subtype.ext (funext fun p ↦ ?_))⟩
+  have hp : (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≠ -n := by
+    have : manifoldMorseIndex 𝓘(ℝ, E) f (p : M) ≤ Module.finrank ℝ E :=
+      manifoldMorseIndex_le_finrank
+    omega
+  rw [mem_twistedMorseGrading_iff.1 (twistedMorseComplexXEquiv hf hsq n x).property p hp,
+    mem_twistedMorseGrading_iff.1 (twistedMorseComplexXEquiv hf hsq n y).property p hp]
+
 end Complex
 
 /-! ### Functoriality in the local system -/

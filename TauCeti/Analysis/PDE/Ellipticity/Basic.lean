@@ -1483,3 +1483,16 @@ lemma matrixBilinearForm {s : Set X} {a : X → Matrix n n ℝ} (ha : Continuous
   TauCeti.PDE.continuous_matrixBilinearForm.comp_continuousOn ha
 
 end ContinuousOn
+
+namespace ContinuousWithinAt
+
+variable {n X : Type*} [Fintype n] [TopologicalSpace X]
+
+/-- A principal coefficient field continuous within a set at a point gives a field of principal
+bilinear forms continuous within that set at that point. -/
+lemma matrixBilinearForm {s : Set X} {x : X} {a : X → Matrix n n ℝ}
+    (ha : ContinuousWithinAt a s x) :
+    ContinuousWithinAt (fun y => TauCeti.PDE.matrixBilinearForm (a y)) s x :=
+  TauCeti.PDE.continuous_matrixBilinearForm.continuousAt.comp_continuousWithinAt ha
+
+end ContinuousWithinAt

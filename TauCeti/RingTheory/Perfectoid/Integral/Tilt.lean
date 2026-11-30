@@ -57,6 +57,10 @@ nonzerodivisor hypothesis is made: `A` may have `p`-torsion and zero divisors. T
 * `PreTilt.quotientSpanEquiv`: for `t♯ ∣ p`, the sharp map induces `A♭ ⧸ (t) ≃+* A ⧸ (t♯)`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.associated_untilt_coeff_zero`: for a generator `g` of
   `ker θ`, `(g₀)♯` is a unit multiple of `p`.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_associated_untilt_natCast`: some `t : A♭` has
+  `t♯` a unit multiple of `p`.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.untilt_mem_ringJacobson`: the sharp map sends the
+  Jacobson radical of `A♭` into that of `A`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isAdicComplete_span_coeff_zero`: for a generator `g` of
   `ker θ`, `A♭` is `(g₀)`-adically complete.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span`: every
@@ -261,6 +265,26 @@ theorem associated_untilt_coeff_zero {g : WittVector p (PreTilt A p)}
   associated_untilt_coeff_zero_of_isDistinguished (hg ▸ mem_span_singleton_self g)
     (isDistinguished_of_ker_fontaineTheta_eq_span hg)
 
+/-- **Some sharp is a unit multiple of `p`.** The tilt of an integral perfectoid ring `A` contains
+an element `t` whose sharp `t♯` is associated to `p`; for instance `t = p♭`
+(`associated_untilt_coeff_zero`). -/
+theorem exists_associated_untilt_natCast : ∃ t : PreTilt A p, Associated t.untilt (p : A) :=
+  let ⟨_, _, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
+  ⟨_, associated_untilt_coeff_zero hg⟩
+
+/-- **The sharp map preserves the Jacobson radical.** If `e` lies in the Jacobson radical of the
+tilt of an integral perfectoid ring `A`, then `e♯` lies in the Jacobson radical of `A`. -/
+theorem untilt_mem_ringJacobson {e : PreTilt A p} (he : e ∈ Ring.jacobson (PreTilt A p)) :
+    e.untilt ∈ Ring.jacobson A := by
+  rw [Ring.mem_jacobson_iff]
+  intro y
+  have : IsLocalHom (Ideal.Quotient.mk (span {(p : A)})) :=
+    isLocalHom_of_le_jacobson (IsAdicComplete.le_jacobson _)
+  refine IsUnit.of_map (Ideal.Quotient.mk (span {(p : A)})) _ ?_
+  obtain ⟨y', hy'⟩ := coeff_surjective (p := p) 0 (Ideal.Quotient.mk (span {(p : A)}) y)
+  simpa only [map_add, map_mul, map_one, hy', ← PreTilt.mk_untilt_eq_coeff_zero] using
+    (Ring.mem_jacobson_iff.mp he y').map (PreTilt.coeff 0)
+
 /-- **The tilt is complete for the zeroth Witt coordinate of a generator of `ker θ`.** If `g`
 generates `ker θ`, then `A♭` is `(g₀)`-adically complete and separated: `(g₀)♯` is a unit multiple
 of `p` (`associated_untilt_coeff_zero`; Česnavičius–Scholze, *Purity for flat cohomology*,
@@ -303,10 +327,7 @@ theorem frobeniusModPow_injective {π : A} (h : π ^ p ∣ (p : A)) [IsAdicCompl
   have hϖy : ϖ.untilt ^ p ∣ y ^ p := (pow_dvd_pow_of_dvd hassoc.symm.dvd p).trans hy
   refine hassoc.dvd.trans ?_
   -- Write `y = x♯ + p z`; then `ϖ♯ ^ p ∣ (x ^ p)♯`, so `ϖ ^ p ∣ x ^ p` and `ϖ ∣ x` in `A♭`.
-  obtain ⟨x, hx⟩ := coeff_surjective (p := p) 0 (Ideal.Quotient.mk (span {(p : A)}) y)
-  have hpy : (p : A) ∣ y - x.untilt := by
-    rw [← mem_span_singleton, ← Ideal.Quotient.eq, PreTilt.mk_untilt_eq_coeff_zero]
-    exact hx.symm
+  obtain ⟨x, hpy⟩ := exists_natCast_dvd_sub_untilt (p := p) y
   have hxp : (ϖ ^ p).untilt ∣ (x ^ p).untilt := by
     rw [map_pow, map_pow, ← sub_sub_cancel (y ^ p) (x.untilt ^ p)]
     exact dvd_sub hϖy (hϖp.trans (hpy.trans (sub_dvd_pow_sub_pow _ _ p)))

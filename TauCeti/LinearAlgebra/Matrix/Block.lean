@@ -26,9 +26,13 @@ endomorphism of a finite dependent product.
 Multiplying a matrix indexed by `n × ι` on both sides by block-diagonal matrices multiplies each
 of its blocks on both sides by the corresponding diagonal blocks.
 
+A scalar multiple of a block triangular matrix is block triangular.
+
 On a single diagonal block `{i | b i = a}` of a ranking `b`, the square block of a product of two
 block triangular matrices is the product of their square blocks, and the block diagonal matrix
 with prescribed diagonal blocks on the fibres of `b` is block triangular with those blocks.
+Mathlib's nonsingular inverse `M⁻¹` preserves zero entries from columns in a subset `s` to rows
+outside `s`.
 
 On a set of indices that is down-closed for a ranking `b`, the square block of a product with a
 block lower triangular left factor, or a block upper triangular right factor, is the product of
@@ -47,6 +51,11 @@ segments. In particular, it applies to weight-space blocks of arbitrary dimensio
 A matrix on a finite index type is indecomposable exactly when its transpose is, because reversing
 a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 
+The rectangular identity `Matrix.rectangularIdentity m n R` is the `m × n` matrix with ones on the
+diagonal `i = j` and zeros elsewhere. It is the leading `m × n` block of any square identity matrix
+of size at least `m` and `n`, and its square blocks along matching row and column indices are
+identity matrices.
+
 ## Main results
 
 * `Matrix.toBlocks₁₁_eq_submatrix`, `Matrix.toBlocks₁₂_eq_submatrix`,
@@ -59,11 +68,14 @@ a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 * `Matrix.det_blockDiagonal'`: `(blockDiagonal' M).det = ∏ i, (M i).det`.
 * `Matrix.submatrix_blockDiagonal_mul_mul_blockDiagonal`: the blocks of
   `blockDiagonal d * X * blockDiagonal d'`.
+* `Matrix.BlockTriangular.smul`: `c • M` is block triangular when `M` is.
 * `Matrix.BlockTriangular.toSquareBlock_mul`: on a diagonal block, the product of block
   triangular matrices is the product of their blocks.
 * `Matrix.blockTriangular_reindex_blockDiagonal'` and `Matrix.toSquareBlock_reindex_blockDiagonal'`:
   the block diagonal matrix with the blocks `M a` on the fibres of `b` is block triangular with
   diagonal blocks `M a`.
+* `Matrix.inv_apply_eq_zero_of_notMem_of_mem`: Mathlib's nonsingular inverse preserves a zero block
+  from columns in a subset `s` to rows outside `s`.
 * `Matrix.BlockTriangular.toSquareBlockProp_mul_of_toDual` and
   `Matrix.BlockTriangular.toSquareBlockProp_mul`: square blocks of products on down-closed sets.
 * `Matrix.submatrix_mul_mul_of_isLowerTriangular_of_isUpperTriangular`: rectangular leading
@@ -80,6 +92,11 @@ a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 * `Matrix.forall_isUnit_det_toSquareBlockProp_le_mul_mul_iff`: preservation of the test on
   every leading block.
 * `Matrix.isIndecomposable_transpose`: a matrix is indecomposable exactly when its transpose is.
+* `Matrix.rectangularIdentity`: the `m × n` rectangular identity matrix.
+* `Matrix.submatrix_one_castLE_eq_rectangularIdentity`: the leading `m × n` block of a square
+  identity matrix is the rectangular identity.
+* `Matrix.rectangularIdentity_submatrix_eq_one`: the square blocks of the rectangular identity
+  along matching row and column indices are identity matrices.
 
 ## References
 
@@ -98,6 +115,41 @@ namespace Matrix
 public theorem toBlocks₁₁_eq_submatrix {m n p q α : Type*} (M : Matrix (m ⊕ n) (p ⊕ q) α) :
     M.toBlocks₁₁ = M.submatrix Sum.inl Sum.inl :=
   (rfl)
+
+section RectangularIdentity
+
+variable (m n : ℕ) (R : Type*) [Zero R] [One R]
+
+/-- The `m × n` rectangular identity matrix, with entry `1` at `(i, j)` when `i` and `j` have the
+same value and `0` otherwise. -/
+public def rectangularIdentity : Matrix (Fin m) (Fin n) R :=
+  of fun i j ↦ if i.val = j.val then 1 else 0
+
+variable {m n R}
+
+-- Not `@[simp]`, like `Matrix.one_apply`: unfolding would hide the named point in statements
+-- such as `TauCeti.eval_rectangularLeadingMinorProd_rectangularIdentity`.
+public theorem rectangularIdentity_apply (i : Fin m) (j : Fin n) :
+    rectangularIdentity m n R i j = if i.val = j.val then 1 else 0 :=
+  (rfl)
+
+/-- The leading `m × n` block of a square identity matrix is the rectangular identity. -/
+public theorem submatrix_one_castLE_eq_rectangularIdentity {k : ℕ} (hm : m ≤ k) (hn : n ≤ k) :
+    (1 : Matrix (Fin k) (Fin k) R).submatrix (Fin.castLE hm) (Fin.castLE hn) =
+      rectangularIdentity m n R := by
+  ext i j
+  simp [rectangularIdentity_apply, Matrix.one_apply, Fin.ext_iff]
+
+/-- The square block of the rectangular identity on rows `f` and columns `g` is the identity
+matrix when `f` is injective and `f i`, `g i` have the same value for every `i`. -/
+public theorem rectangularIdentity_submatrix_eq_one {ι : Type*} [DecidableEq ι] {f : ι → Fin m}
+    {g : ι → Fin n} (hf : Function.Injective f) (hfg : ∀ i, (f i).val = (g i).val) :
+    (rectangularIdentity m n R).submatrix f g = 1 := by
+  ext i j
+  simp only [submatrix_apply, rectangularIdentity_apply, Matrix.one_apply, ← hfg j, Fin.val_inj,
+    hf.eq_iff]
+
+end RectangularIdentity
 
 /-- The upper-right block restricts rows along the left injection and columns along the right. -/
 public theorem toBlocks₁₂_eq_submatrix {m n p q α : Type*} (M : Matrix (m ⊕ n) (p ⊕ q) α) :
@@ -179,6 +231,12 @@ public theorem _root_.IsUnit.det_map_toSquareBlockProp {m R S : Type*} [Fintype 
   rw [map_toSquareBlockProp, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
   exact h.map f
 
+/-- A scalar multiple of a block triangular matrix is block triangular. -/
+public protected theorem BlockTriangular.smul {m R S α : Type*} [Zero R] [SMulZeroClass S R]
+    [LT α] {b : m → α} {M : Matrix m m R} (hM : M.BlockTriangular b) (c : S) :
+    (c • M).BlockTriangular b :=
+  fun _ _ h ↦ by rw [Matrix.smul_apply, hM h, smul_zero]
+
 /-! ### Indecomposability -/
 
 /-- A matrix on a finite index type is indecomposable exactly when its transpose is. -/
@@ -251,6 +309,22 @@ public theorem toSquareBlock_reindex_blockDiagonal' [DecidableEq α] [Zero R] {b
     Sigma.subtype_ext ((Equiv.sigmaFiberEquiv_symm_apply_fst b j).trans hj)
       (Equiv.sigmaFiberEquiv_symm_apply_snd_coe b j)
   simp [toSquareBlock_def, h_i, h_j]
+
+/-- If `M` has zero entries from columns in a subset `s` to rows outside `s`, then Mathlib's
+nonsingular inverse `M⁻¹` has the same property. When `M.det` is not a unit, `M⁻¹ = 0` by
+definition of Mathlib's nonsingular inverse, so the conclusion holds trivially. -/
+public theorem inv_apply_eq_zero_of_notMem_of_mem [Fintype m] [DecidableEq m] [CommRing R]
+    (M : Matrix m m R) {s : Set m} (hM : ∀ k l, k ∉ s → l ∈ s → M k l = 0) {i j : m}
+    (hi : i ∉ s) (hj : j ∈ s) : M⁻¹ i j = 0 := by
+  classical
+  by_cases h : IsUnit M.det
+  · have := M.invertibleOfIsUnitDet h
+    let b (k : m) : Bool := decide (k ∉ s)
+    have hb : M.BlockTriangular b := fun k l hlk ↦ by
+      simp only [b, Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_eq, not_not] at hlk
+      exact hM k l hlk.2 hlk.1
+    exact blockTriangular_inv_of_blockTriangular hb (by simp [b, Bool.lt_iff, hi, hj])
+  · rw [nonsing_inv_apply_not_isUnit M h, Matrix.zero_apply]
 
 end DiagonalBlocks
 

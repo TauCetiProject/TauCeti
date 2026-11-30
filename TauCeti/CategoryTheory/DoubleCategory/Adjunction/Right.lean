@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Pasting
 public import TauCeti.CategoryTheory.DoubleCategory.Transport
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Functor
 
@@ -20,7 +20,8 @@ equivalence supplies the strict pastings, including interchange. Taking mates is
 then a strict double isomorphism, fixing objects, paths, and generating arrows.
 
 Horizontal pasting is identified with the usual right-adjoint whiskering formula.
-Vertical pasting is expressed through inverse mates and left-adjoint path squares.
+Vertical pasting uses the usual reversed right-adjoint whiskering formula and the
+right components of the specified-adjunction concatenation comparisons.
 The identity formulas, valid also for empty paths, are expressed directly in the
 ambient bicategory. No strictness assumption on that bicategory is used.
 
@@ -199,8 +200,9 @@ theorem hComp_def {a b c d e f : B} {p : Path a b} {q : Path b c}
     (leftAdjointDoubleCategory.cellEquiv p r l m α)
     (leftAdjointDoubleCategory.cellEquiv q t m n β))
 
-/-- Vertical pasting retains the full evaluated composite adjunctions on the two
-concatenated vertical paths. The right adjoints therefore occur in reverse order. -/
+/-- Vertical pasting is the usual pasting of right-adjoint 2-cells. The comparison
+for each evaluated concatenation uses the reversed order of right adjoints, and
+retains the full specified adjunctions even when a path is empty. -/
 theorem vComp_def {a b c d e f : B} {p : Path a b} {q : Path c d}
     {r : Path e f} {l : @Path B (adjunctionQuiver B) a c}
     {m : @Path B (adjunctionQuiver B) b d} {n : @Path B (adjunctionQuiver B) c e}
@@ -208,11 +210,17 @@ theorem vComp_def {a b c d e f : B} {p : Path a b} {q : Path c d}
     (α : (rightAdjointDoubleCategory B).Cell p q l m)
     (β : (rightAdjointDoubleCategory B).Cell q r n t) :
     (rightAdjointDoubleCategory B).vComp α β =
-      mateEquiv (@Path.comp B (adjunctionQuiver B) _ _ _ l n).evalAdjunction.adj
-        (@Path.comp B (adjunctionQuiver B) _ _ _ m t).evalAdjunction.adj
-        (leftAdjointDoubleCategory.cellEquiv p r _ _
-          ((leftAdjointDoubleCategory B).vComp
-            ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β))) := (rfl)
+      (Adj.rIso (Path.evalAdjunctionComp l n)).hom ▷ p.eval ≫
+        rightAdjointSquare.hcomp α β ≫
+          r.eval ◁ (Adj.rIso (Path.evalAdjunctionComp m t)).inv := by
+  obtain ⟨α, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective α
+  obtain ⟨β, rfl⟩ := (leftAdjointDoubleCategory.mateCellEquiv B).surjective β
+  have h := (matesDoubleIso B).hom.map_vComp α β
+  erw [mates_map, leftAdjointDoubleCategory.cellEquiv_vComp] at h
+  erw [DoubleCategoryStruct.Cell.cast_rfl] at h
+  exact h.symm.trans (Path.mateEquiv_evalAdjunctionComp l m n t
+    (leftAdjointDoubleCategory.cellEquiv p q l m α)
+    (leftAdjointDoubleCategory.cellEquiv q r n t β))
 
 end rightAdjointDoubleCategory
 

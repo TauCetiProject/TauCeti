@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
@@ -92,6 +93,12 @@ For a nonzero real `y` and every real exponent `s`, the extended norm of `|y| ^ 
 exponent; for a negative exponent `y ≠ 0` is needed, since `|0| ^ s = 0` in `ℝ` while
 `‖0‖ₑ ^ s = ∞` in `ℝ≥0∞`.
 
+Two elementary bounds feed interpolation and absorption arguments for `Lᵖ` estimates. For
+`r ≥ 1`, `x ^ (1 - 1 / r) * y ≤ x + y ^ r`, since whichever of `x` and `y ^ r` is larger dominates
+the product; this is a form of Young's inequality with constant one. A pointwise bound
+`‖a‖ ≤ ‖b‖ + ‖c‖` between norms gives `‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)` for `q ≥ 1`,
+which integrates to a triangle inequality for `∫ ‖·‖ᵖ`.
+
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
 ## Main declarations
@@ -142,6 +149,9 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
   finite `x`.
 * `ENNReal.ofReal_mul_inv_two_rpow_div_mul_two_mul`: the Marcinkiewicz constant at height `t / 2`,
   `ofReal (p * 2⁻¹ ^ (1 - p) / (p - 1)) * (2 * A) = ofReal (2 * p * 2 ^ (p - 1) / (p - 1)) * A`.
+* `ENNReal.rpow_one_sub_inv_mul_le_add_rpow`: `x ^ (1 - 1 / r) * y ≤ x + y ^ r` for `r ≥ 1`.
+* `ENNReal.enorm_rpow_le_two_rpow_mul_add_of_norm_le_add`: `‖a‖ ≤ ‖b‖ + ‖c‖` gives
+  `‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)` for `q ≥ 1`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
@@ -496,6 +506,45 @@ theorem ofReal_toReal_mul_rpow {x : ℝ≥0∞} {q : ℝ} (h : q < 0 ∨ x ≠ �
   · simp
   rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx, ENNReal.toReal_rpow,
     ENNReal.ofReal_toReal (ENNReal.rpow_ne_top_of_ne_zero hx₀ hx)]
+
+/-- `x ^ (1 - 1 / r) * y ≤ x + y ^ r` for `r ≥ 1`: whichever of `x` and `y ^ r` is larger
+dominates the product. -/
+theorem rpow_one_sub_inv_mul_le_add_rpow {r : ℝ} (hr : 1 ≤ r) (x y : ℝ≥0∞) :
+    x ^ (1 - r⁻¹) * y ≤ x + y ^ r := by
+  have hr0 : 0 < r := zero_lt_one.trans_le hr
+  have hθ : 0 ≤ 1 - r⁻¹ := sub_nonneg.2 (inv_le_one_of_one_le₀ hr)
+  rcases le_or_gt (y ^ r) x with h | h
+  · have hy : y ≤ x ^ r⁻¹ := by
+      simpa only [ENNReal.rpow_rpow_inv hr0.ne'] using
+        ENNReal.rpow_le_rpow h (inv_nonneg.2 hr0.le)
+    calc x ^ (1 - r⁻¹) * y ≤ x ^ (1 - r⁻¹) * x ^ r⁻¹ := by gcongr
+      _ = x := by
+          rw [← ENNReal.rpow_add_of_nonneg _ _ hθ (inv_nonneg.2 hr0.le), sub_add_cancel,
+            ENNReal.rpow_one]
+      _ ≤ x + y ^ r := le_self_add
+  · have hx : x ^ (1 - r⁻¹) ≤ y ^ (r - 1) := by
+      calc x ^ (1 - r⁻¹) ≤ (y ^ r) ^ (1 - r⁻¹) := ENNReal.rpow_le_rpow h.le hθ
+        _ = y ^ (r - 1) := by
+            rw [← ENNReal.rpow_mul]
+            congr 1
+            field_simp
+    calc x ^ (1 - r⁻¹) * y ≤ y ^ (r - 1) * y := by gcongr
+      _ = y ^ (r - 1) * y ^ (1 : ℝ) := by rw [ENNReal.rpow_one]
+      _ = y ^ r := by
+          rw [← ENNReal.rpow_add_of_nonneg _ _ (by linarith) zero_le_one, sub_add_cancel]
+      _ ≤ x + y ^ r := le_add_self
+
+/-- A bound `‖a‖ ≤ ‖b‖ + ‖c‖` between norms, raised to a power `q ≥ 1` in `ℝ≥0∞`:
+`‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q)`. -/
+theorem enorm_rpow_le_two_rpow_mul_add_of_norm_le_add {E G H : Type*} [SeminormedAddGroup E]
+    [SeminormedAddGroup G] [SeminormedAddGroup H] {a : E} {b : G} {c : H}
+    (h : ‖a‖ ≤ ‖b‖ + ‖c‖) {q : ℝ} (hq : 1 ≤ q) :
+    ‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q) := by
+  have h' : ‖a‖ₑ ≤ ‖b‖ₑ + ‖c‖ₑ := by
+    simpa only [← ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
+      using ENNReal.ofReal_le_ofReal h
+  exact (ENNReal.rpow_le_rpow h' (by linarith)).trans
+    (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq)
 
 end ENNReal
 

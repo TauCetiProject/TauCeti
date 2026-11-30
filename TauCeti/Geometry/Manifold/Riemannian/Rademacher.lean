@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Calculus.Rademacher
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
+import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
+import TauCeti.MeasureTheory.Function.Gluing
+import TauCeti.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
 
 /-!
@@ -17,7 +20,10 @@ normed space, whose extended distance is the Riemannian distance of a continuous
 metric. A map from `M` to a finite-dimensional real normed space that is locally Lipschitz on an
 open set `U` is differentiable at almost every point of `U`: the points of `U` where it is not
 differentiable form a chartwise null set, and so a set of Riemannian volume zero when `M` is
-Lindelöf.
+Lindelöf. In the other direction, a map from a finite-dimensional real normed space into `M`
+that is locally Lipschitz on an open set is differentiable at almost every point of that set for
+any additive Haar measure: near each point it reads, through the chart at its image, as a locally
+Lipschitz map between normed spaces.
 
 Inverses of extended charts are locally Lipschitz into `M` on the interior of their targets
 (`TauCeti.IsRiemannianManifold.exists_lipschitzOnWith_of_contMDiffAt`), so in such a chart the map
@@ -36,6 +42,9 @@ set (`TauCeti.isNullSet_boundary`).
   point of `U` for the Riemannian volume.
 * `LocallyLipschitz.ae_mdifferentiableAt` and `LipschitzWith.ae_mdifferentiableAt`: a locally
   Lipschitz map is differentiable almost everywhere.
+* `LocallyLipschitzOn.ae_restrict_mdifferentiableAt`: in the reverse direction, a map from a
+  finite-dimensional real normed space into `M` that is locally Lipschitz on an open set `O` is
+  differentiable at almost every point of `O`, for any additive Haar measure.
 
 ## References
 
@@ -44,7 +53,7 @@ set (`TauCeti.isNullSet_boundary`).
 
 public section
 
-open Bundle MeasureTheory Metric Set
+open Bundle Filter MeasureTheory Metric Set
 open scoped Manifold NNReal Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -138,3 +147,48 @@ theorem LipschitzWith.ae_mdifferentiableAt [MeasurableSpace M] [BorelSpace M]
     [LindelofSpace M] {K : ℝ≥0} (hf : LipschitzWith K f) :
     ∀ᵐ x ∂TauCeti.riemannianVolume I M, MDifferentiableAt I 𝓘(ℝ, F) f x :=
   hf.locallyLipschitz.ae_mdifferentiableAt
+
+
+namespace TauCeti
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
+
+attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
+  normedSpaceTangentSpaceVectorSpace
+
+/-- **Rademacher's theorem for maps into a Riemannian manifold.** A map from a
+finite-dimensional real normed space into `M` that is locally Lipschitz on an open set `O` is
+differentiable at almost every point of `O`, for any additive Haar measure. -/
+theorem _root_.LocallyLipschitzOn.ae_restrict_mdifferentiableAt {f : F → M} {O : Set F}
+    (hf : LocallyLipschitzOn O f) (hO : IsOpen O) {μ : Measure F} [Measure.IsAddHaarMeasure μ] :
+    ∀ᵐ x ∂μ.restrict O, MDifferentiableAt 𝓘(ℝ, F) I f x := by
+  have hpatch (x : O) :
+      ∃ U : Set F, x.val ∈ U ∧ IsOpen U ∧
+        ∀ᵐ y ∂μ.restrict U, MDifferentiableAt 𝓘(ℝ, F) I f y := by
+    let p := f x
+    let T := trivializationAt E (fun z : M ↦ TangentSpace I z) p
+    obtain ⟨V, hV, hpV, hVlip⟩ :=
+      Manifold.exists_open_lipschitzOnWith_extChartAt_tangentSpace (I := I) p one_lt_two
+    let L := T.continuousLinearMapAt ℝ p
+    have hchartLip : LipschitzOnWith (‖L‖₊ * 2) (extChartAt I p) V := by
+      simpa only [Function.comp_def, L, T, Trivialization.continuousLinearMapAt_symmL _
+        (FiberBundle.mem_baseSet_trivializationAt' p)] using
+        L.lipschitzWith.comp_lipschitzOnWith hVlip
+    let U := O ∩ f ⁻¹' (V ∩ (extChartAt I p).source)
+    have hUopen : IsOpen U :=
+      hf.continuousOn.isOpen_inter_preimage hO (hV.inter (isOpen_extChartAt_source p))
+    have hL : LocallyLipschitzOn U (extChartAt I p ∘ f) :=
+      hchartLip.locallyLipschitzOn.comp (hf.mono inter_subset_left) fun _ hy ↦ hy.2.1
+    refine ⟨U, ⟨x.property, hpV, mem_extChartAt_source (I := I) p⟩, hUopen,
+      (ae_restrict_iff' hUopen.measurableSet).2 ?_⟩
+    filter_upwards [hL.ae_differentiableAt_of_mem (μ := μ) hUopen] with y hyd hyU
+    have hy : f y ∈ (chartAt H p).source := by
+      rw [← extChartAt_source I]
+      exact hyU.2.2
+    exact (mdifferentiableAt_iff_target_of_mem_source hy).2
+      ⟨(hf.continuousOn y hyU.1).continuousAt (hO.mem_nhds hyU.1), (hyd hyU).mdifferentiableAt⟩
+  choose U hxU hU hdiff using hpatch
+  exact ae_restrict_of_subset_iUnion_isOpen hU (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hxU _⟩) hdiff
+
+end TauCeti
