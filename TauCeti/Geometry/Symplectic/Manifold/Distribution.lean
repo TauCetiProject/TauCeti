@@ -99,8 +99,9 @@ def restrictSymplecticForm (σ : SmoothTwoForm I M) (x : M) (L : Submodule ℝ (
 theorem restrictSymplecticForm_apply (σ : SmoothTwoForm I M) (x : M)
     (L : Submodule ℝ (TangentSpace I x)) (h : ((σ.bilinFormAt x).restrict L).Nondegenerate)
     (v w : L) :
-    σ.restrictSymplecticForm x L h v w = σ.eval₂ x (v : TangentSpace I x) (w : TangentSpace I x) :=
-  SmoothForm.bilinFormAt_apply σ x v w
+    σ.restrictSymplecticForm x L h v w =
+      σ.eval₂ x (v : TangentSpace I x) (w : TangentSpace I x) := by
+  simp [restrictSymplecticForm]
 
 /-! ### Smoothness -/
 
