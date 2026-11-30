@@ -66,7 +66,7 @@ namespace TauCeti
 variable {q : ℝ → ℂ} {t : ℝ} {z : ℂ}
 
 /-- `|e^{2i u z}| ≤ 1` for `u ≥ 0` and `Im z ≥ 0`. -/
-private theorem norm_exp_two_I_mul_le_one (hz : 0 ≤ z.im) {u : ℝ} (hu : 0 ≤ u) :
+theorem norm_exp_two_I_mul_le_one (hz : 0 ≤ z.im) {u : ℝ} (hu : 0 ≤ u) :
     ‖exp (2 * I * (u * z))‖ ≤ 1 := by
   rw [norm_exp, Real.exp_le_one_iff]
   simp only [mul_re, re_ofNat, I_re, im_ofNat, I_im, ofReal_re, ofReal_im, mul_im]
