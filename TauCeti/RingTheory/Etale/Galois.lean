@@ -67,11 +67,6 @@ theory, the `Ω`-valued points of a finite product of fields are the points of i
 
 ## Main definitions
 
-* `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi K Ω A`: the splitting
-  `Ω ⊗[K] A ≃ₐ[Ω] ((A →ₐ[K] Ω) → Ω)` for an étale `K`-algebra over a separably closed field `Ω`.
-* `TauCeti.Algebra.IsFiniteSplit.algHomTensorProductEquivPi K Ω A C Ω`: for an `A`-algebra `C`,
-  the induced identification of the `A`-algebra maps `C → A ⊗[K] Ω` with the families of ring maps
-  `C → Ω` extending each point `φ : A →ₐ[K] Ω`.
 * `Algebra.Etale.algHomEquivMulActionHom Ω`: for a separable closure `Ω` of `K` and an étale
   `K`-algebra `B`, the identification of `A →ₐ[K] B` with the `Gal(Ω/K)`-equivariant maps
   `(B →ₐ[K] Ω) → (A →ₐ[K] Ω)`.

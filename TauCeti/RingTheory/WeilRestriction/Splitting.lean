@@ -10,12 +10,13 @@ public import TauCeti.RingTheory.WeilRestriction.Basic
 import TauCeti.Algebra.Algebra.Tower
 
 /-!
-# Splitting of a Weil restriction over a separably closed field
+# Splitting of a Weil restriction over a splitting field
 
-Let `K` be a field, `B` a finite étale `K`-algebra (for instance a finite separable field
-extension `K'/K`), `C` an arbitrary `B`-algebra and `Ω` a separably closed field
-containing `K`. The points of the Weil restriction `Res_{B/K} C` with values in `Ω` are the
-`B`-algebra maps `C → B ⊗[K] Ω` (`WeilRestriction.homEquiv`). Over `Ω` the algebra `B` splits:
+Let `K` be a field, `B` a finite `K`-algebra, `C` an arbitrary `B`-algebra and `Ω` a field
+containing `K` such that `Ω ⊗[K] B` is totally split (`Algebra.IsFiniteSplit`). This applies, for
+example, when `B` is finite étale and `Ω` is separably closed. The points of the Weil restriction
+`Res_{B/K} C` with values in `Ω` are the `B`-algebra maps `C → B ⊗[K] Ω`
+(`WeilRestriction.homEquiv`). Over `Ω` the algebra `B` splits:
 `B ⊗[K] Ω` is the product of copies of `Ω` indexed by the `K`-algebra maps `τ : B → Ω`, through
 `b ⊗ ω ↦ (τ b * ω)_τ`. Hence
 
@@ -32,8 +33,8 @@ factors and applying `σ`. The `τ`-component of the image of a point is `σ` co
 
 Over a separable closure, this splitting compares a Weil restriction with the product of the
 conjugates of `C`, as needed for the dimension, the reductivity and the character lattices of Weil
-restrictions. Over a field an étale algebra is finite; the instance `Module.Finite K B` is
-the one through which the Weil restriction is formed.
+restrictions. The instance `Module.Finite K B` is the one through which the Weil restriction
+is formed.
 
 ## Main declarations
 
@@ -64,12 +65,12 @@ namespace TauCeti.Algebra.WeilRestriction
 open TauCeti.Algebra.IsFiniteSplit
 
 variable (K B C Ω : Type*) [Field K] [CommRing B] [Algebra K B] [Module.Finite K B]
-  [Algebra.Etale K B] [CommRing C] [Algebra B C] [Field Ω]
-  [Algebra K Ω] [IsSepClosed Ω]
+  [CommRing C] [Algebra B C] [Field Ω] [Algebra K Ω]
+  [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] B)]
 
-/-- **Splitting of a Weil restriction.** For a finite étale algebra `B` over a field `K`, a
-`B`-algebra `C` and a separably closed field `Ω` over `K`, the `Ω`-points of the
-Weil restriction `Res_{B/K} C` correspond to the families, indexed by the `K`-algebra maps
+/-- **Splitting of a Weil restriction.** For a finite algebra `B` over a field `K`, a
+`B`-algebra `C` and a field `Ω` over `K` such that `Ω ⊗[K] B` is totally split, the `Ω`-points
+of the Weil restriction `Res_{B/K} C` correspond to the families, indexed by the `K`-algebra maps
 `τ : B → Ω`, of `Ω`-points of `C` over `τ`, that is, of ring maps `C → Ω` extending `τ`. The
 `τ`-component of a point `x` is `homEquiv x` followed by `b ⊗ ω ↦ τ b * ω`
 (`splittingEquiv_apply`). -/
