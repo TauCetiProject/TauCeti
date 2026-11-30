@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.ZMod.Defs
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.LinearCombination
 
@@ -14,16 +15,16 @@ import Mathlib.Tactic.LinearCombination
 # Diagonal residue families modulo eight
 
 The units of `ℤ/8` are `1, 3, 5, 7`, each squaring to `1`. Fix a unit `y`. Suppose two families `dᵢ`
-and `vᵢ` of the same nonzero length `N` have residues in `{y, 5y}` and `{-y, -5y}` respectively.
-Their products and sums agree only when `N ≥ 4`. A unit diagonal of a dyadic form is read modulo `8`
-through its product (the determinant square class) and its sum (the oddity). So this counting
-statement shows that a target diagonal whose entries all have the opposite residue modulo `4` forces
-rank at least four.
+and `vᵢ` of the same length `N` have residues in `{y, 5y}` and `{-y, -5y}` respectively. Their
+products and sums agree only when `4 ∣ N`, so nonempty such families have `N ≥ 4`. A unit
+diagonal of a dyadic form is read modulo `8` through its product (the determinant square class) and
+its sum (the oddity). So this counting statement shows that a target diagonal whose entries all have
+the opposite residue modulo `4` forces rank at least four.
 
 ## Main results
 
-* `ZMod.four_le_card_of_forall_eq_or_eq`: nonempty finite families in `{y, 5y}` and `{-y, -5y}`
-  modulo `8` with the same product and the same sum have at least four members.
+* `ZMod.four_dvd_card_of_forall_eq_or_eq`: finite families in `{y, 5y}` and `{-y, -5y}` modulo
+  `8` with the same product and the same sum have a multiple of four members.
 * `ZMod.add_add_eq_neg_or_eq_neg_five_mul`: the sum of three residues from `{y, 5y}` lies in
   `{-y, -5y}` modulo `8`.
 * `ZMod.four_mul_natCast`: `(4 : ZMod (2 ^ 3)) * k` equals `4` when `k` is odd and `0` when `k`
@@ -34,14 +35,15 @@ public section
 
 namespace ZMod
 
-/-- **The determinant class and oddity of a diagonal determine at least four entries.** Let the
+/-- **The determinant class and oddity of a diagonal force a multiple of four entries.** Let the
 residues `dᵢ` all lie in `{y, 5y}` and the residues `vᵢ` all lie in `{-y, -5y}` modulo `8`, for `i`
-ranging over a nonempty finset `s`. If the two families have the same product and the same sum
-over `s`, then `s` has at least four elements. -/
-theorem four_le_card_of_forall_eq_or_eq {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
+ranging over a finset `s`. If the two families have the same product and the same sum over `s`,
+then the number of elements of `s` is divisible by four; in particular it is at least four when
+`s` is nonempty. -/
+theorem four_dvd_card_of_forall_eq_or_eq {ι : Type*} {s : Finset ι}
     {y : ZMod (2 ^ 3)} (hy : y * y = 1) {d v : ι → ZMod (2 ^ 3)}
     (hd : ∀ i ∈ s, d i = y ∨ d i = 5 * y) (hv : ∀ i ∈ s, v i = -y ∨ v i = -(5 * y))
-    (hP : ∏ i ∈ s, d i = ∏ i ∈ s, v i) (hS : ∑ i ∈ s, d i = ∑ i ∈ s, v i) : 4 ≤ s.card := by
+    (hP : ∏ i ∈ s, d i = ∏ i ∈ s, v i) (hS : ∑ i ∈ s, d i = ∑ i ∈ s, v i) : 4 ∣ s.card := by
   -- A product of factors `1 + e` with `2 e = 0` is `1` plus the sum of the `e`.
   have hprod (e : ι → ZMod (2 ^ 3)) (t : Finset ι) (he : ∀ i ∈ t, 2 * e i = 0) :
       ∏ i ∈ t, (1 + e i) = 1 + ∑ i ∈ t, e i ∧ 2 * ∑ i ∈ t, e i = 0 := by
@@ -83,7 +85,6 @@ theorem four_le_card_of_forall_eq_or_eq {ι : Type*} {s : Finset ι} (hs : s.Non
       push_cast
       linear_combination -this - hE
     have := (ZMod.natCast_eq_zero_iff _ _).mp h2N
-    have := hs.card_pos
     omega
   · -- For odd `#s`, the products force `-(1 + ∑ e) = 1 + ∑ f`, which is impossible.
     rw [hN2.neg_pow, ← hP, neg_mul, hpe] at hpf
