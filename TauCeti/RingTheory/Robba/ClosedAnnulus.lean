@@ -339,9 +339,7 @@ private theorem limit_mem (F : ℕ → ClosedAnnulusRing R r s) (a : ℤ → R)
       _ hw (fun k ↦ (F k : ℤ → R)) a _ hunif
     intro k
     simp_rw [mul_max_of_nonneg _ _ (norm_nonneg _)]
-    simpa only [max_self] using Tendsto.max
-      (laurentConvergesAt_iff.1 (F k).coeff_mem.1)
-      (laurentConvergesAt_iff.1 (F k).coeff_mem.2)
+    exact (F k).coeff_mem.1.tendsto_max_endpoints (F k).coeff_mem.2
   exact ⟨laurentConvergesAt_iff.2 (squeeze_zero
     (fun n ↦ mul_nonneg (norm_nonneg _) (zpow_pos hr.out n).le)
     (fun n ↦ mul_le_mul_of_nonneg_left (le_max_left _ _) (norm_nonneg _)) ha),
@@ -403,10 +401,7 @@ theorem tendsto_truncFinset_atTop (f : ClosedAnnulusRing R r s) :
     Tendsto (truncFinset f) atTop (𝓝 f) := by
   classical
   refine (Metric.tendsto_atTop (u := truncFinset f)).2 fun ε hε ↦ ?_
-  have hF : Tendsto (fun n ↦ max (‖(f : ℤ → R) n‖ * r ^ n)
-      (‖(f : ℤ → R) n‖ * s ^ n)) cofinite (𝓝 0) := by
-    simpa only [max_self] using Tendsto.max
-      (laurentConvergesAt_iff.1 f.coeff_mem.1) (laurentConvergesAt_iff.1 f.coeff_mem.2)
+  have hF := f.coeff_mem.1.tendsto_max_endpoints f.coeff_mem.2
   have hbad := eventually_cofinite.1 (hF.eventually (gt_mem_nhds (half_pos hε)))
   refine ⟨hbad.toFinset, fun S hS ↦ ?_⟩
   rw [dist_eq_norm]
@@ -500,10 +495,8 @@ theorem coe_ofLaurentPolynomial (p : LaurentPolynomial R) :
   | add p q hp hq => simp only [map_add, coe_add, hp, hq, AddMonoidAlgebra.coeff_add,
       Finsupp.coe_add]
   | C_mul_T n c =>
-    rw [map_mul, ofLaurentPolynomial_T, ← LaurentPolynomial.single_eq_C_mul_T,
-      LaurentPolynomial.C_eq_algebraMap, AlgHom.commutes, ← monomial_zero_left,
-      monomial_mul_monomial, zero_add, mul_one, coe_monomial]
-    exact (Finsupp.single_eq_pi_single (a := n) (b := c)).symm
+    rw [map_mul, ← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single]
+    simp [Finsupp.single_eq_pi_single]
 
 /-- The inclusion of Laurent polynomials into the closed annulus is injective. -/
 theorem ofLaurentPolynomial_injective :
@@ -627,7 +620,8 @@ noncomputable def annulusToClosedAnnulus (hrα : r < α) (hαβ : α ≤ β) (h�
       (((f : RobbaRing R) : ℤ → R) ⋆ᵣ₊ ((g : RobbaRing R) : ℤ → R)) n
     rw [Subalgebra.coe_mul, IsConvolutionRing.coe_mul])
   map_zero' := ClosedAnnulusRing.ext (by simp)
-  map_add' _ _ := ClosedAnnulusRing.ext (fun _ ↦ rfl)
+  map_add' f g := ClosedAnnulusRing.ext fun n ↦ by
+    simp only [Subalgebra.coe_add, Submodule.coe_add, ClosedAnnulusRing.coe_add]
   commutes' _ := ClosedAnnulusRing.ext (by simp)
 
 /-- Compact-window restriction preserves the coefficient family of a Robba series. -/
@@ -665,7 +659,8 @@ theorem restrict_comp_annulusToClosedAnnulus {α' β' : ℝ} [Fact (0 < α')] [F
     (ClosedAnnulusRing.restrict (R := R) hαα' hα'β' hβ'β).comp
       (annulusToClosedAnnulus hrα hαβ hβ₁) =
         annulusToClosedAnnulus (hrα.trans_le hαα') hα'β' (hβ'β.trans_lt hβ₁) := by
-  exact AlgHom.ext fun _ ↦ ClosedAnnulusRing.ext fun _ ↦ rfl
+  refine AlgHom.ext fun f ↦ ClosedAnnulusRing.ext fun n ↦ ?_
+  simp only [AlgHom.comp_apply, ClosedAnnulusRing.coe_restrict, coe_annulusToClosedAnnulus]
 
 /-- Restricting an open annular chart to a compact window is injective. -/
 theorem annulusToClosedAnnulus_injective (hrα : r < α) (hαβ : α ≤ β) (hβ₁ : β < 1) :

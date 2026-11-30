@@ -205,7 +205,9 @@ theorem expandHorizontalRepresentation_mulIso {a b c : O} (f : Edge H a b) (g : 
   (rfl)
 
 /-- The representation of an expansion uses the original composition and identity arrows
-in each direction. -/
+in each direction. Its body is exposed so the extracted edge categories compute as the
+original categories in the expansion/extraction comparison. -/
+@[expose]
 def expandRepresentation : D.expand.Representation where
   horizontal := D.expandHorizontalRepresentation
   vertical := D.expand_transpose ▸ D.transpose.expandHorizontalRepresentation
@@ -235,5 +237,9 @@ theorem expandRepresentation_vertical_unit (a : O) :
 theorem expandRepresentation_vertical_mul {a b c : O} (f : Edge V a b) (g : Edge V b c) :
     D.expandRepresentation.vertical.mul f g = edgeComp V f g :=
   (rfl)
+
+/-- The canonical representation of expansion commutes with exchanging the two directions. -/
+theorem expandRepresentation_transpose :
+    D.transpose.expandRepresentation = D.expandRepresentation.transpose := (rfl)
 
 end TauCeti.StrictDoubleCategory
