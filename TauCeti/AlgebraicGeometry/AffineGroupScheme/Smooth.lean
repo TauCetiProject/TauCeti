@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.CategoryTheory.ObjectProperty.Opposite
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 
 /-!
 # Smooth affine group schemes
@@ -48,11 +49,6 @@ namespace TauCeti
 open CategoryTheory AlgebraicGeometry Opposite
 
 universe u
-
-private instance smooth_respectsIso :
-    MorphismProperty.RespectsIso (@Smooth) := by
-  rw [HasRingHomProperty.eq_affineLocally @Smooth]
-  exact affineLocally_respectsIso (@RingHom.Smooth) RingHom.Smooth.respectsIso
 
 /-- The object property on affine group schemes over `Spec S` selecting those whose structural
 morphism is smooth. -/

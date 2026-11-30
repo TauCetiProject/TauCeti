@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Data.Nat.Choose.Bounds
 
@@ -60,6 +61,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   derivatives of order at most `n` of finitely many `C^n` maps on a compact set.
 * `HasCompactSupport.exists_bound_iteratedFDeriv_of_contDiff`: the derivatives of order at most `n`
   of a compactly supported `C^n` map are bounded by one constant.
+* `ContDiffOn.exists_forall_norm_fderiv_le_of_hasCompactSupport`: a map that is `C¹` on an open set
+  `s` and has compact support inside `s` has bounded derivative on `s`.
 * `ContDiff.exists_forall_sum_fderiv_single_sq_le_of_hasCompactSupport_fderiv`: a `C¹` function on
   `ℝ^ι` whose derivative has compact support has bounded squared gradient.
 * `ContDiffAt.exists_ball_bound_iteratedFDeriv`: on some ball around a point where a map is
@@ -111,6 +114,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   is a `C^n` map with bounded derivatives through order `n`.
 * `TauCeti.norm_iteratedFDeriv_smul_le_of_isOpen`: the Leibniz bound for `z ↦ c z • f z` at a
   point of an open set on which both factors are smooth.
+* `TauCeti.norm_iteratedFDeriv_smul_le_of_forall_le`: the Leibniz bound for `z ↦ c z • f z` at a
+  point from bounds on the derivatives of both factors there.
 * `ContDiff.exists_forall_norm_iteratedFDeriv_le_mul_pow_of_eq_pow_smul`: a function
   `h^n • Q (p, h)` with `Q` of class `C^k` has derivatives in `p` through order `k` bounded by
   `C |h|^n`, uniformly for `p` in a compact set and `h` in a bounded interval.
@@ -215,6 +220,14 @@ theorem HasCompactSupport.exists_bound_iteratedFDeriv_of_contDiff {f : E → F} 
     rcases Nat.lt_or_eq_of_le hi with hi | rfl
     · exact (hN i (by omega) y).trans (le_max_left _ _)
     · exact (hC y).trans (le_max_right _ _)
+
+/-- A map `C¹` on an open set `s`, with compact support inside `s`, has bounded derivative
+on `s`. -/
+theorem ContDiffOn.exists_forall_norm_fderiv_le_of_hasCompactSupport {f : E → F} {s : Set E}
+    (hf : ContDiffOn 𝕜 1 f s) (hs : IsOpen s) (hc : HasCompactSupport f) (hfs : tsupport f ⊆ s) :
+    ∃ C, ∀ x ∈ s, ‖fderiv 𝕜 f x‖ ≤ C :=
+  (hf.continuousOn_fderiv_of_isOpen hs le_rfl).exists_forall_norm_le_of_hasCompactSupport hs
+    (hc.fderiv 𝕜) ((tsupport_fderiv_subset 𝕜).trans hfs)
 
 /-- A `C¹` function `u` on `ℝ^ι` whose derivative has compact support has bounded squared gradient
 `∑ᵢ (∂ᵢ u)²`. -/
@@ -688,6 +701,25 @@ theorem norm_iteratedFDeriv_smul_le_of_isOpen {𝕜' : Type*} [NormedField 𝕜'
   rw [iteratedFDerivWithin_of_isOpen k hU hx] at h
   refine h.trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [iteratedFDerivWithin_of_isOpen i hU hx, iteratedFDerivWithin_of_isOpen _ hU hx]
+
+/-- **Leibniz bound from bounds at a point.** If the derivatives of order `i ≤ n` of `c` at `x`
+are bounded by `M i` and those of `f` by a single constant `C`, then the order-`n` derivative of
+`z ↦ c z • f z` at `x` is at most `(∑_{i ≤ n} C(n, i) M i) C`. -/
+theorem norm_iteratedFDeriv_smul_le_of_forall_le {𝕜' : Type*} [NormedField 𝕜']
+    [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F] {c : E → 𝕜'} {f : E → F}
+    {N : ℕ∞ω} (hc : ContDiff 𝕜 N c) (hf : ContDiff 𝕜 N f) (x : E) {n : ℕ} (hn : n ≤ N)
+    {M : ℕ → ℝ} {C : ℝ} (hcM : ∀ i ≤ n, ‖iteratedFDeriv 𝕜 i c x‖ ≤ M i)
+    (hfC : ∀ i ≤ n, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C) :
+    ‖iteratedFDeriv 𝕜 n (fun z ↦ c z • f z) x‖ ≤
+      (∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * M i) * C := by
+  refine (norm_iteratedFDeriv_smul_le hc hf x hn).trans ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  have hi : i ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  have hM := hcM i hi
+  have hM0 : 0 ≤ M i := (norm_nonneg _).trans hM
+  gcongr
+  exact hfC _ (Nat.sub_le n i)
 
 /-- A bound `hⁱ ‖Dⁱ f‖ ≤ B` on the derivatives of order `i ≤ k` of a map `f` forces `0 ≤ B`, by
 its order-zero case. -/

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.Algebra.EuclideanDomain.Int
+import Mathlib.RingTheory.Int.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Data.ZMod.OrderOf
 public import Mathlib.Data.Nat.Totient
@@ -24,6 +24,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/HeckeRing/GL2/Gamma0/`, which need the `Int.gcd` form of the unit
   condition carried by membership of `Δ₀(N)`, and `Int.exists_nonneg_lt_and_dvd_mul_sub` in
   `TauCeti/Data/Int/LinearCongruence.lean`, which needs the other direction.
+* `ZMod.isUnit_intCast_natAbs_iff_isCoprime`: an integer is a unit modulo the absolute
+  value of an integer exactly when those integers are coprime.
 * `ZMod.isUnit_intCast_two_pow_of_odd` — an odd integer is a unit modulo every power
   of two, including the trivial modulus at exponent zero.
 * `ZMod.natAbs_cast` — the absolute value of the integer cast of a residue is its `ZMod.val`, at
@@ -31,9 +33,7 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti.EisensteinSeries.nonempty_gammaSet_iff_coprime_val`.
 * `IsCoprime.exists_int_lifts` — a *pair* of coprime residues mod `d` lifts to a coprime pair
   of integers. Ported from the AINTLIB `LeanModularForms` project
-  (`LeanModularForms/HeckeRIngs/GLn/SL2Surjection.lean`, Chris Birkbeck); its consumers are the
-  strong approximation theorem `Matrix.SpecialLinearGroup.map_intCast_zmod_surjective` in
-  `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Basic.lean`,
+  (`LeanModularForms/HeckeRIngs/GLn/SL2Surjection.lean`, Chris Birkbeck); its consumers include
   `TauCeti.gamma1CuspLabel_surjective` in
   `TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/Gamma1.lean`, and
   `TauCeti.EisensteinSeries.nonempty_gammaSet_intCast_iff` in
@@ -66,6 +66,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   element in `TauCeti/NumberTheory/Cyclotomic/Stickelberger/Smoothing.lean`.
 * `ZMod.unitsMap_unitOfCoprime` — `ZMod.unitsMap` sends the class of `a` modulo `n` to the
   class of `a` modulo a divisor of `n`.
+* `ZMod.unitsMap_neg` — `ZMod.unitsMap` commutes with negation. Its consumer is the signed
+  Frobenius criterion in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean`.
 * `ZMod.unitOfCoprime_mem_ker_unitsMap_iff` — the class of `a` prime to `n` lies in the kernel
   of `ZMod.unitsMap` to a divisor `m` of `n` exactly when `a ≡ 1 (mod m)`. Its consumer is the
   group form of the Jacobi symbol on the class of `1` in
@@ -106,6 +108,14 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 public section
 
 variable {d : ℕ}
+
+/-- An integer is a unit modulo the absolute value of `d` exactly when it is coprime to `d`.
+This includes negative and zero moduli. -/
+theorem ZMod.isUnit_intCast_natAbs_iff_isCoprime (n d : ℤ) :
+    IsUnit (n : ZMod d.natAbs) ↔ IsCoprime n d := by
+  rw [ZMod.isUnit_intCast_iff_isCoprime, isCoprime_comm]
+  simp only [Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast]
+
 
 /-- **An integer is a unit mod `d` exactly when it is coprime to `d`.** The `Int.gcd` form is
 what consumers of `Nat.Coprime` want; `ZMod.isUnit_intCast_iff_isCoprime` states the same
@@ -289,6 +299,11 @@ theorem ZMod.unitsMap_unitOfCoprime {m n : ℕ} (hmn : m ∣ n) {a : ℕ} (ha : 
       ZMod.unitOfCoprime a (ha.coprime_dvd_right hmn) :=
   Units.ext (by rw [ZMod.unitsMap_val, ZMod.coe_unitOfCoprime, ZMod.coe_unitOfCoprime,
     ZMod.cast_natCast hmn])
+
+/-- **Reduction of units commutes with negation.** -/
+theorem ZMod.unitsMap_neg {m n : ℕ} (hmn : m ∣ n) (u : (ZMod n)ˣ) :
+    ZMod.unitsMap hmn (-u) = -ZMod.unitsMap hmn u := by
+  rw [ZMod.unitsMap_def, Units.map_neg]
 
 /-- For `m ∣ n`, the class of a natural number `a` prime to `n` lies in the kernel of the reduction
 `ZMod.unitsMap : (ZMod n)ˣ →* (ZMod m)ˣ` exactly when `a ≡ 1 (mod m)`. -/
