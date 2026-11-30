@@ -72,9 +72,10 @@ noncomputable def regularResidueBasis (hm : maximalIdeal R = Ideal.span {ε}) (h
   have := IsLocalRing.isArtinianRing_of_mul_self_eq_zero hm hε
   indecomposableClassBasis ![FGModuleCat.of R R, residueFG R]
     (Fin.forall_fin_two.mpr
-      ⟨indecomposable_self hm hε hε₀, indecomposable_residueFG hm hε hε₀⟩)
+      ⟨indecomposable_self_of_maximalIdeal_eq_span hm hε hε₀,
+        indecomposable_residueFG_of_maximalIdeal_eq_span hm hε hε₀⟩)
     (fun i j hij ↦ by
-      have h := isEmpty_iso_self_residueFG hm hε hε₀
+      have h := isEmpty_iso_self_residueFG_of_maximalIdeal_eq_span hm hε hε₀
       fin_cases i <;> fin_cases j
       · exact absurd rfl hij
       · exact h
@@ -134,9 +135,10 @@ theorem not_injective_fromSplit_finiteModulesExactStructure
     (h ((fromSplit_of_self_sub_two_nsmul_of_residueFG_eq_zero hm hε hε₀).trans
       (map_zero _).symm))
   rw [map_sub, map_nsmul, map_zero,
-    SplitK0.indecomposableCoordinate_self (indecomposable_self hm hε hε₀),
-    SplitK0.indecomposableCoordinate_eq_zero (indecomposable_residueFG hm hε hε₀)
-      ⟨fun e ↦ (isEmpty_iso_self_residueFG hm hε hε₀).false e.symm⟩] at h₀
+    SplitK0.indecomposableCoordinate_self (indecomposable_self_of_maximalIdeal_eq_span hm hε hε₀),
+    SplitK0.indecomposableCoordinate_eq_zero
+      (indecomposable_residueFG_of_maximalIdeal_eq_span hm hε hε₀)
+      ⟨fun e ↦ (isEmpty_iso_self_residueFG_of_maximalIdeal_eq_span hm hε hε₀).false e.symm⟩] at h₀
   exact absurd h₀ (by decide)
 
 section DualNumber
