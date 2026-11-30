@@ -27,9 +27,7 @@ Separately, uniform equicontinuity of a family `(g_k)` turns a bound `F k p ≤ 
 valid whenever `g_k` moves by at most `η` over distances at most `√(s p)`, into the uniform
 smallness `F k p < ε` for all `k` once `s p` is small enough.
 
-Finally, a family that is eventually uniformly Lipschitz along a filter and converges pointwise on
-a dense set to a limit continuous at `x` converges at `x`
-(`TauCeti.tendsto_of_dense_of_eventually_lipschitz`), the iterates of a `1`-Lipschitz map are
+Finally, the iterates of a `1`-Lipschitz map are
 `1`-Lipschitz, so they form a uniformly equicontinuous family, maps that are Hölder on a set with
 one constant and one positive exponent form a family uniformly equicontinuous on that set, a family
 that is eventually `K`-Lipschitz along a filter `l` upgrades pointwise convergence on `s` to
@@ -44,8 +42,6 @@ family on a totally bounded set upgrades pointwise convergence on that set to un
   equicontinuous.
 * `UniformEquicontinuous.exists_forall_lt_of_le_mul_add_mul`: a bound of the form
   `C (η + s L)` over a uniformly equicontinuous family gives uniform attainment as `s → 0`.
-* `TauCeti.tendsto_of_dense_of_eventually_lipschitz`: pointwise convergence on a dense set extends
-  to every point under an eventual uniform Lipschitz bound.
 * `LipschitzWith.uniformEquicontinuous_iterate`: the iterates of a `1`-Lipschitz map are uniformly
   equicontinuous.
 * `HolderOnWith.uniformEquicontinuousOn`: maps sharing a Hölder constant and a positive exponent on
@@ -174,15 +170,6 @@ theorem tendsto_of_mem_closure_of_lipschitzWith {ι X Y : Type*} [PseudoEMetricS
       fun j ↦ j.property).equicontinuous x).tendsto_of_mem_closure hf
       (fun y hy ↦ (hs y hy).comp tendsto_comap) hx
   rwa [← hmap, tendsto_map'_iff]
-
-/-- If `F : ι → X → Y` is eventually uniformly `K`-Lipschitz along `l`, `g : X → Y` is continuous
-at `x`, and `F i d → g d` along `l` for every `d` in a dense set `D`, then `F i x → g x`. -/
-theorem tendsto_of_dense_of_eventually_lipschitz {ι X Y : Type*} [PseudoMetricSpace X]
-    [PseudoMetricSpace Y] {l : Filter ι} {F : ι → X → Y} {g : X → Y} {D : Set X}
-    (hD : Dense D) {K : ℝ≥0} (hF : ∀ᶠ i in l, LipschitzWith K (F i)) {x : X}
-    (hg : ContinuousAt g x) (hlim : ∀ d ∈ D, Tendsto (fun i => F i d) l (𝓝 (g d))) :
-    Tendsto (fun i => F i x) l (𝓝 (g x)) :=
-  tendsto_of_mem_closure_of_lipschitzWith hF (hg.tendsto.mono_left nhdsWithin_le_nhds) hlim (hD x)
 
 end TauCeti
 

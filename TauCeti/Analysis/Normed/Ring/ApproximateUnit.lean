@@ -40,9 +40,8 @@ We prove:
 * `IsClosed.mem_of_tendsto_mul`: if an eventually norm-bounded filter of elements `e` is a
   two-sided approximate unit for `x` and `e * x * e` eventually lies in a closed set `s`, then
   `x ∈ s`;
-* `TauCeti.tendsto_mul_right_of_dense` and `TauCeti.tendsto_commutator_of_dense`: extending left
-  approximate-unit convergence and commutator convergence from a dense subset for any eventually
-  norm-bounded family.
+* `TauCeti.tendsto_mul_right_of_dense`: extending left approximate-unit convergence from a dense
+  subset for any eventually norm-bounded family.
 
 ## References
 
@@ -237,21 +236,11 @@ theorem tendsto_mul_right_of_dense {ι : Type*} {l : Filter ι} {u : ι → A} {
     (hD : Dense D) (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
     (hlim : ∀ d ∈ D, Tendsto (fun i => u i * d) l (𝓝 d)) (x : A) :
     Tendsto (fun i => u i * x) l (𝓝 x) :=
-  tendsto_of_mem_closure_of_lipschitzWith (F := fun i y => u i * y) (f := id)
-    (TauCeti.eventually_lipschitzWith_mul_left (l := l.map u) (K := ‖C‖₊)
-      (hC.mono fun _ hi => by exact_mod_cast hi.trans (le_abs_self C)))
-    continuousWithinAt_id hlim (hD x)
-
-/-- If `u` is eventually norm-bounded along `l` and `u i * d - d * u i → 0` for every `d` in a
-dense set `D` of a seminormed ring, then `u i * x - x * u i → 0` for every `x`. -/
-theorem tendsto_commutator_of_dense {ι : Type*} {l : Filter ι} {u : ι → A} {D : Set A}
-    (hD : Dense D) (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
-    (hlim : ∀ d ∈ D, Tendsto (fun i => u i * d - d * u i) l (𝓝 0)) (x : A) :
-    Tendsto (fun i => u i * x - x * u i) l (𝓝 0) :=
   tendsto_map'_iff.mp <|
-    TauCeti.tendsto_commutator_of_mem_closure (l := l.map u) (K := ‖C‖₊)
-      (hC.mono fun _ hi => by exact_mod_cast hi.trans (le_abs_self C))
-      (fun d hd => tendsto_map'_iff.mpr (hlim d hd)) (hD x)
+    tendsto_of_mem_closure_of_lipschitzWith (l := l.map u) (F := fun e y => e * y) (f := id)
+      (TauCeti.eventually_lipschitzWith_mul_left (l := l.map u) (K := ‖C‖₊)
+        (eventually_map.mpr <| hC.mono fun _ hi => by exact_mod_cast hi.trans (le_abs_self C)))
+      continuousWithinAt_id (fun d hd => tendsto_map'_iff.mpr (hlim d hd)) (hD x)
 
 end TauCeti
 

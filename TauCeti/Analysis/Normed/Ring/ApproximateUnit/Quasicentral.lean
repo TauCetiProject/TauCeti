@@ -46,11 +46,19 @@ and ambient commutators `e * a - a * e → 0` for every `a : A`.
 * `TwoSidedIdeal.IsQuasicentralApproximateUnit.map_of_continuous`: pushforward along
   continuous, dense-range, nonnegativity-preserving homomorphisms that send contractions to
   contractions.
-* `TwoSidedIdeal.quasicentralSet` and
+* `TwoSidedIdeal.quasicentralSet`, `TwoSidedIdeal.hasBasis_iInf_quasicentralSet`,
+  `TwoSidedIdeal.isQuasicentralApproximateUnit_iInf_quasicentralSet`, and
   `TwoSidedIdeal.exists_isQuasicentralApproximateUnit_iff_forall_finset`: finite-set quasicentral
-  approximation neighborhoods, projection accessors, and the finite-set criterion.
+  approximation neighborhoods, projection accessors, their infimum filter basis, and the
+  finite-set criterion.
 * `TwoSidedIdeal.exists_isQuasicentralApproximateUnit_iff_exists_seq`: characterization of the
   existence of a sequential quasicentral approximate unit in separable spaces.
+
+## References
+
+* William Arveson, *Notes on extensions of C*-algebras*, Duke Math. J. 44 (1977), 329–355.
+* Bruce Blackadar, *Operator Algebras: Theory of C*-Algebras and von Neumann Algebras*,
+  Section II.4.3.
 -/
 
 public section
@@ -443,16 +451,65 @@ theorem quasicentralSet_subset_quasicentralSet (I : TwoSidedIdeal A) {G₁ G₂ 
     fun x hx => ⟨(h4 x (hG hx)).1.trans_le hε, (h4 x (hG hx)).2.trans_le hε⟩,
     fun a ha => (h5 a (hF ha)).trans_le hε⟩
 
+/-- Filter basis for the intersection of principal filters of finite-set quasicentral
+approximation neighborhoods `I.quasicentralSet G F ε` (`ε > 0`). -/
+theorem hasBasis_iInf_quasicentralSet (I : TwoSidedIdeal A) :
+    (⨅ (p : Finset I × Finset A × ℝ) (_ : 0 < p.2.2),
+        𝓟 (I.quasicentralSet p.1 p.2.1 p.2.2)).HasBasis
+      (fun p : Finset I × Finset A × ℝ => 0 < p.2.2)
+      (fun p => I.quasicentralSet p.1 p.2.1 p.2.2) := by
+  classical
+  refine hasBasis_biInf_principal' ?_ ⟨(∅, ∅, 1), zero_lt_one⟩
+  rintro ⟨G₁, F₁, ε₁⟩ hε₁ ⟨G₂, F₂, ε₂⟩ hε₂
+  exact ⟨(G₁ ∪ G₂, F₁ ∪ F₂, min ε₁ ε₂), lt_min hε₁ hε₂,
+    quasicentralSet_subset_quasicentralSet I Finset.subset_union_left
+      Finset.subset_union_left (min_le_left _ _),
+    quasicentralSet_subset_quasicentralSet I Finset.subset_union_right
+      Finset.subset_union_right (min_le_right _ _)⟩
+
+/-- If every finite-set quasicentral approximation neighborhood `I.quasicentralSet G F ε`
+(`ε > 0`) is nonempty, then their infimum filter is a quasicentral approximate unit of `I`. -/
+theorem isQuasicentralApproximateUnit_iInf_quasicentralSet (I : TwoSidedIdeal A)
+    (h : ∀ (G : Finset I) (F : Finset A), ∀ ε > 0, (I.quasicentralSet G F ε).Nonempty) :
+    I.IsQuasicentralApproximateUnit
+      (⨅ (p : Finset I × Finset A × ℝ) (_ : 0 < p.2.2),
+        𝓟 (I.quasicentralSet p.1 p.2.1 p.2.2)) := by
+  have hbasis := I.hasBasis_iInf_quasicentralSet
+  have hne : (⨅ (p : Finset I × Finset A × ℝ) (_ : 0 < p.2.2),
+      𝓟 (I.quasicentralSet p.1 p.2.1 p.2.2)).NeBot :=
+    hbasis.neBot_iff.mpr fun {p} hp => h p.1 p.2.1 p.2.2 hp
+  have hmem (G : Finset I) (F : Finset A) {ε : ℝ} (hε : 0 < ε) :
+      ∀ᶠ e in ⨅ (p : Finset I × Finset A × ℝ) (_ : 0 < p.2.2),
+        𝓟 (I.quasicentralSet p.1 p.2.1 p.2.2), e ∈ I.quasicentralSet G F ε :=
+    hbasis.mem_of_mem (i := (G, F, ε)) hε
+  exact
+    { neBot := hne
+      eventually_mem := (hmem ∅ ∅ zero_lt_one).mono fun _ he => mem_of_mem_quasicentralSet he
+      eventually_nonneg :=
+        (hmem ∅ ∅ zero_lt_one).mono fun _ he => nonneg_of_mem_quasicentralSet he
+      eventually_norm :=
+        (hmem ∅ ∅ zero_lt_one).mono fun _ he => norm_le_one_of_mem_quasicentralSet he
+      tendsto_mul_right := fun {x} hx => Metric.tendsto_nhds.mpr fun _ hε =>
+        (hmem {⟨x, hx⟩} ∅ hε).mono fun _ he => by
+          rw [dist_eq_norm]
+          exact norm_mul_sub_lt_right_of_mem_quasicentralSet he (Finset.mem_singleton_self _)
+      tendsto_mul_left := fun {x} hx => Metric.tendsto_nhds.mpr fun _ hε =>
+        (hmem {⟨x, hx⟩} ∅ hε).mono fun _ he => by
+          rw [dist_eq_norm]
+          exact norm_mul_sub_lt_left_of_mem_quasicentralSet he (Finset.mem_singleton_self _)
+      tendsto_commutator := fun a => Metric.tendsto_nhds.mpr fun _ hε =>
+        (hmem ∅ {a} hε).mono fun _ he => by
+          simpa only [dist_zero_right] using
+            norm_commutator_lt_of_mem_quasicentralSet he (Finset.mem_singleton_self a) }
+
 /-- Finite-set criterion: `I` admits a quasicentral approximate unit iff for every finite subset
-`G` of `I`, every finite subset `F` of `A`, and every `ε > 0`, there exists a single contraction
-`e ∈ I` satisfying `0 ≤ e` in the supplied order that fixes `G` on both sides and commutes with
-`F` with errors strictly less than `ε`. -/
+`G` of `I`, every finite subset `F` of `A`, and every `ε > 0`, the finite-set quasicentral
+approximation neighborhood `I.quasicentralSet G F ε` is nonempty (there exists `e ∈ I` with
+`0 ≤ e` and `‖e‖ ≤ 1` fixing `G` on both sides and commuting with `F` with errors strictly less
+than `ε`). -/
 theorem exists_isQuasicentralApproximateUnit_iff_forall_finset (I : TwoSidedIdeal A) :
     (∃ l : Filter A, I.IsQuasicentralApproximateUnit l) ↔
-      ∀ G : Finset I, ∀ F : Finset A, ∀ ε > 0,
-        ∃ e ∈ I, 0 ≤ e ∧ ‖e‖ ≤ 1 ∧
-          (∀ x ∈ G, ‖e * (x : A) - x‖ < ε ∧ ‖(x : A) * e - x‖ < ε) ∧
-          (∀ a ∈ F, ‖e * a - a * e‖ < ε) := by
+      ∀ (G : Finset I) (F : Finset A), ∀ ε > 0, (I.quasicentralSet G F ε).Nonempty := by
   classical
   constructor
   · rintro ⟨l, hl⟩ G F ε hε
@@ -470,44 +527,11 @@ theorem exists_isQuasicentralApproximateUnit_iff_forall_finset (I : TwoSidedIdea
       F.eventually_all.mpr fun a _ =>
         (Metric.tendsto_nhds.mp (hl.tendsto_commutator a) ε hε).mono fun _ ha => by
           simpa only [dist_zero_right] using ha
-    exact (hl.eventually_mem.and (hl.eventually_nonneg.and
-      (hl.eventually_norm.and (hG.and hF)))).exists
-  · intro h
-    let l : Filter A :=
-      ⨅ (p : Finset I × Finset A × ℝ) (_ : 0 < p.2.2), 𝓟 (I.quasicentralSet p.1 p.2.1 p.2.2)
-    have hbasis : l.HasBasis (fun p : Finset I × Finset A × ℝ => 0 < p.2.2)
-        (fun p => I.quasicentralSet p.1 p.2.1 p.2.2) := by
-      refine hasBasis_biInf_principal' ?_ ⟨(∅, ∅, 1), zero_lt_one⟩
-      rintro ⟨G₁, F₁, ε₁⟩ hε₁ ⟨G₂, F₂, ε₂⟩ hε₂
-      exact ⟨(G₁ ∪ G₂, F₁ ∪ F₂, min ε₁ ε₂), lt_min hε₁ hε₂,
-        quasicentralSet_subset_quasicentralSet I Finset.subset_union_left
-          Finset.subset_union_left (min_le_left _ _),
-        quasicentralSet_subset_quasicentralSet I Finset.subset_union_right
-          Finset.subset_union_right (min_le_right _ _)⟩
-    have hne : l.NeBot := hbasis.neBot_iff.mpr fun {p} hp => h p.1 p.2.1 p.2.2 hp
-    have hmem_set (G : Finset I) (F : Finset A) {ε : ℝ} (hε : 0 < ε) :
-        ∀ᶠ e in l, e ∈ I.quasicentralSet G F ε :=
-      hbasis.mem_of_mem (i := (G, F, ε)) hε
-    refine ⟨l, {
-      neBot := hne
-      eventually_mem :=
-        (hmem_set ∅ ∅ zero_lt_one).mono fun _ he => mem_of_mem_quasicentralSet he
-      eventually_nonneg :=
-        (hmem_set ∅ ∅ zero_lt_one).mono fun _ he => nonneg_of_mem_quasicentralSet he
-      eventually_norm :=
-        (hmem_set ∅ ∅ zero_lt_one).mono fun _ he => norm_le_one_of_mem_quasicentralSet he
-      tendsto_mul_right := fun {x} hx => Metric.tendsto_nhds.mpr fun _ hε =>
-        (hmem_set {⟨x, hx⟩} ∅ hε).mono fun _ he => by
-          rw [dist_eq_norm]
-          exact norm_mul_sub_lt_right_of_mem_quasicentralSet he (Finset.mem_singleton_self _)
-      tendsto_mul_left := fun {x} hx => Metric.tendsto_nhds.mpr fun _ hε =>
-        (hmem_set {⟨x, hx⟩} ∅ hε).mono fun _ he => by
-          rw [dist_eq_norm]
-          exact norm_mul_sub_lt_left_of_mem_quasicentralSet he (Finset.mem_singleton_self _)
-      tendsto_commutator := fun a => Metric.tendsto_nhds.mpr fun _ hε =>
-        (hmem_set ∅ {a} hε).mono fun _ he => by
-          simpa only [dist_zero_right] using
-            norm_commutator_lt_of_mem_quasicentralSet he (Finset.mem_singleton_self a) }⟩
+    obtain ⟨e, heI, he₀, he₁, heG, heF⟩ :=
+      (hl.eventually_mem.and (hl.eventually_nonneg.and
+        (hl.eventually_norm.and (hG.and hF)))).exists
+    exact ⟨e, mem_quasicentralSet_iff.mpr ⟨heI, he₀, he₁, heG, heF⟩⟩
+  · exact fun h => ⟨_, I.isQuasicentralApproximateUnit_iInf_quasicentralSet h⟩
 
 end QuasicentralSet
 
@@ -529,7 +553,7 @@ theorem exists_isQuasicentralApproximateUnit_iff_exists_seq {A : Type*} [NonUnit
   have : Nonempty I := ⟨⟨0, I.zero_mem⟩⟩
   let dI := TopologicalSpace.denseSeq I
   let dA := TopologicalSpace.denseSeq A
-  choose u huI hu₀ hu₁ huG huF using fun n : ℕ =>
+  choose u hu using fun n : ℕ =>
     hfin ((Finset.range n).image dI) ((Finset.range n).image dA) (1 / ((n : ℝ) + 1)) (by positivity)
   have hsI : (I : Set A) ⊆ closure (Set.range fun k => (dI k : A)) := by
     intro x hx
@@ -543,22 +567,24 @@ theorem exists_isQuasicentralApproximateUnit_iff_exists_seq {A : Type*} [NonUnit
     tendsto_sub_nhds_zero_iff.mp <|
       squeeze_zero_norm' ((eventually_gt_atTop k).mono fun n hn => (hf n hn).le)
         (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-  refine ⟨u, fun n => ⟨huI n, hu₀ n, hu₁ n⟩, ?_⟩
+  refine ⟨u, fun n => ⟨mem_of_mem_quasicentralSet (hu n), nonneg_of_mem_quasicentralSet (hu n),
+    norm_le_one_of_mem_quasicentralSet (hu n)⟩, ?_⟩
   have : (atTop.map u).NeBot := atTop_neBot.map u
   refine IsQuasicentralApproximateUnit.of_tendsto_mul_right_of_dense
-    (eventually_map.mpr (Eventually.of_forall huI))
-    (eventually_map.mpr (Eventually.of_forall hu₀))
-    (eventually_map.mpr (Eventually.of_forall hu₁))
+    (eventually_map.mpr (Eventually.of_forall fun n => mem_of_mem_quasicentralSet (hu n)))
+    (eventually_map.mpr (Eventually.of_forall fun n => nonneg_of_mem_quasicentralSet (hu n)))
+    (eventually_map.mpr (Eventually.of_forall fun n => norm_le_one_of_mem_quasicentralSet (hu n)))
     hsI (TopologicalSpace.denseRange_denseSeq A) ?_ ?_
   · rintro _ ⟨k, rfl⟩
     rw [tendsto_map'_iff]
-    exact hdiag k fun n hkn =>
-      (huG n (dI k) (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr hkn, rfl⟩)).1
+    exact hdiag k fun n hkn => norm_mul_sub_lt_right_of_mem_quasicentralSet (hu n)
+      (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr hkn, rfl⟩)
   · rintro _ ⟨k, rfl⟩
     rw [tendsto_map'_iff]
     exact hdiag k fun n hkn => by
       simpa only [Function.comp_def, sub_zero] using
-        huF n (dA k) (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr hkn, rfl⟩)
+        norm_commutator_lt_of_mem_quasicentralSet (hu n)
+          (Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr hkn, rfl⟩)
 
 end Sequential
 

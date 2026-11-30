@@ -17,6 +17,7 @@ import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
 import TauCeti.Analysis.CStarAlgebra.Representation.Ideal
 import TauCeti.Analysis.LocallyConvex.Mazur
 import TauCeti.Analysis.Normed.Ring.ApproximateUnit
+import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
@@ -76,6 +77,8 @@ increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralAppro
 
 ## References
 
+* Charles A. Akemann and Gert K. Pedersen, *Ideal perturbations of elements in C*-algebras*,
+  Math. Scand. 41 (1977), 117–139.
 * William Arveson, *Notes on extensions of C*-algebras*, Duke Math. J. 44 (1977), 329–355,
   Theorem 1.
 * Bruce Blackadar, *Operator Algebras: Theory of C*-Algebras and von Neumann Algebras*,
@@ -391,7 +394,7 @@ instance neBot_quasicentralApproximateUnit : I.quasicentralApproximateUnit.NeBot
 
 /-- Elements of `I.quasicentralApproximateUnit` eventually lie in `I` and are positive
 contractions. -/
-theorem eventually_mem_quasicentralApproximateUnit :
+private theorem eventually_mem_quasicentralApproximateUnit :
     ∀ᶠ e in I.quasicentralApproximateUnit, e ∈ I ∧ 0 ≤ e ∧ ‖e‖ ≤ 1 := by
   refine Filter.mem_of_superset
     (I.hasBasis_quasicentralApproximateUnit.mem_of_mem (i := (⟨0, I.zero_mem, le_rfl, by simp⟩,
@@ -416,7 +419,7 @@ theorem comap_quasicentralApproximateUnit_le :
 
 /-- The pullback of `I.quasicentralApproximateUnit` to `I.toNonUnitalStarSubalgebra` is an
 increasing approximate unit of `I.toNonUnitalStarSubalgebra`. -/
-theorem isIncreasingApproximateUnit_comap_quasicentralApproximateUnit :
+private theorem isIncreasingApproximateUnit_comap_quasicentralApproximateUnit :
     (I.quasicentralApproximateUnit.comap
       ((↑) : I.toNonUnitalStarSubalgebra → A)).IsIncreasingApproximateUnit := by
   have hmem : (I.toNonUnitalStarSubalgebra : Set A) ∈ I.quasicentralApproximateUnit :=
@@ -439,7 +442,7 @@ theorem map_comap_quasicentralApproximateUnit :
   rw [Filter.map_comap, Subtype.range_coe, inf_eq_left.mpr (le_principal_iff.mpr hmem)]
 
 /-- `I.quasicentralApproximateUnit` is a left approximate unit for `I`. -/
-theorem tendsto_mul_right_quasicentralApproximateUnit {a : A} (ha : a ∈ I) :
+private theorem tendsto_mul_right_quasicentralApproximateUnit {a : A} (ha : a ∈ I) :
     Tendsto (fun e => e * a) I.quasicentralApproximateUnit (𝓝 a) := by
   have hS := I.isIncreasingApproximateUnit_comap_quasicentralApproximateUnit.tendsto_mul_right
     ⟨a, I.mem_toNonUnitalStarSubalgebra.mpr ha⟩
@@ -448,7 +451,7 @@ theorem tendsto_mul_right_quasicentralApproximateUnit {a : A} (ha : a ∈ I) :
     simp only [Function.comp_apply, MulMemClass.coe_mul]
 
 /-- `I.quasicentralApproximateUnit` is a right approximate unit for `I`. -/
-theorem tendsto_mul_left_quasicentralApproximateUnit {a : A} (ha : a ∈ I) :
+private theorem tendsto_mul_left_quasicentralApproximateUnit {a : A} (ha : a ∈ I) :
     Tendsto (fun e => a * e) I.quasicentralApproximateUnit (𝓝 a) := by
   have hS := I.isIncreasingApproximateUnit_comap_quasicentralApproximateUnit.tendsto_mul_left
     ⟨a, I.mem_toNonUnitalStarSubalgebra.mpr ha⟩
@@ -458,7 +461,7 @@ theorem tendsto_mul_left_quasicentralApproximateUnit {a : A} (ha : a ∈ I) :
 
 /-- `I.quasicentralApproximateUnit` is quasicentral in `A`: `e * a - a * e → 0` for every
 `a : A`. -/
-theorem tendsto_commutator_quasicentralApproximateUnit (a : A) :
+private theorem tendsto_commutator_quasicentralApproximateUnit (a : A) :
     Tendsto (fun e => e * a - a * e) I.quasicentralApproximateUnit (𝓝 0) := by
   rw [Metric.tendsto_nhds]
   intro ε hε
@@ -519,10 +522,9 @@ theorem exists_isQuasicentralApproximateUnit :
 neighborhood `I.quasicentralSet G F ε` (`ε > 0`) of a closed two-sided ideal `I` in a star-ordered
 C⋆-algebra is nonempty; see `TwoSidedIdeal.mem_quasicentralSet_iff` for the expanded clauses. -/
 theorem quasicentralSet_nonempty (G : Finset I) (F : Finset A) {ε : ℝ} (hε : 0 < ε) :
-    (I.quasicentralSet G F ε).Nonempty := by
-  obtain ⟨e, he⟩ := (exists_isQuasicentralApproximateUnit_iff_forall_finset I).mp
+    (I.quasicentralSet G F ε).Nonempty :=
+  (exists_isQuasicentralApproximateUnit_iff_forall_finset I).mp
     I.exists_isQuasicentralApproximateUnit G F ε hε
-  exact ⟨e, mem_quasicentralSet_iff.mpr he⟩
 
 /-- Inductive step for building a monotone sequential quasicentral approximate unit. -/
 private theorem exists_seq_step (dA : ℕ → A) (dI : ℕ → I.toNonUnitalStarSubalgebra)
@@ -607,16 +609,22 @@ theorem exists_seq_isQuasicentralApproximateUnit [TopologicalSpace.SeparableSpac
         (hS_approx.tendsto_mul_left ⟨a, I.mem_toNonUnitalStarSubalgebra.mpr ha⟩))).congr
       fun n => by simp only [Function.comp_apply, MulMemClass.coe_mul, u]
   -- Extend commutator convergence from `dA` to all of `A`.
-  have hu_comm : ∀ a : A, Tendsto (fun n => u n * a - a * u n) atTop (𝓝 0) :=
-    TauCeti.tendsto_commutator_of_dense hdA (C := 1)
-      (.of_forall fun n => (hu_prop n).2.2.le) <| by
-      rintro _ ⟨k, rfl⟩
-      refine (tendsto_add_atTop_iff_nat 1).mp <|
-        squeeze_zero_norm' ?_
-          (by simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-      filter_upwards [Filter.eventually_ge_atTop k] with m hm
-      simpa only [Nat.cast_add, Nat.cast_one] using
-        (hf_comm m (seq m).val (seq m).property.1 (seq m).property.2 k hm).le
+  have hu_comm : ∀ a : A, Tendsto (fun n => u n * a - a * u n) atTop (𝓝 0) := fun a =>
+    tendsto_map'_iff.mp <|
+      TauCeti.tendsto_commutator_of_mem_closure (l := atTop.map u) (K := 1)
+        (eventually_map.mpr <| Eventually.of_forall fun n => by
+          exact_mod_cast (hu_prop n).2.2.le)
+        (sA := Set.range dA)
+        (by
+          rintro _ ⟨k, rfl⟩
+          rw [tendsto_map'_iff]
+          refine (tendsto_add_atTop_iff_nat 1).mp <|
+            squeeze_zero_norm' ?_
+              (by simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+          filter_upwards [Filter.eventually_ge_atTop k] with m hm
+          simpa only [Function.comp_apply, u, Nat.cast_add, Nat.cast_one] using
+            (hf_comm m (seq m).val (seq m).property.1 (seq m).property.2 k hm).le)
+        (hdA a)
   exact ⟨u, hu_mono, hu_prop, isQuasicentralApproximateUnit_iff.mpr
     ⟨atTop_neBot.map u,
       eventually_map.mpr (Eventually.of_forall fun n =>
