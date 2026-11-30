@@ -13,13 +13,14 @@ public import Mathlib.Analysis.Complex.Basic
 A ball in `ι → ℂ` for the sup norm is a polydisc: each coordinate of a point of `ball 0 r` has
 modulus less than `r`. Taking real parts maps the polydisc `ball c r` into the ball of the same
 radius around the real part of `c` in `ι → ℝ`. When its centre is a real point
-`fun i ↦ (a i : ℂ)`, the real part of a point of the polydisc, viewed as a complex point, lies
-in the polydisc again.
+`fun i ↦ (a i : ℂ)`, which complex conjugation fixes, the real part of a point of the polydisc,
+viewed as a complex point, lies in the polydisc again.
 
 ## Main declarations
 
 * `Complex.pi_norm_div_lt_one_of_mem_ball`: every coordinate of a point of the polydisc
   `ball 0 r` has modulus less than `r`, so dividing it by `r` lands in the unit disc.
+* `Complex.pi_star_ofReal`: complex conjugation fixes the real points of `ι → ℂ`.
 * `Complex.pi_re_mem_ball`: the real part of a point of a polydisc lies in the real ball around
   the real part of its centre.
 * `Complex.pi_ofReal_re_mem_ball`: for a real centre, the real part, viewed as a complex point,
@@ -42,6 +43,12 @@ theorem pi_norm_div_lt_one_of_mem_ball (hz : z ∈ ball 0 r) (i : ι) : ‖z i /
   have hr : 0 < r := pos_of_mem_ball hz
   rw [norm_div, norm_real, Real.norm_of_nonneg hr.le, div_lt_one hr]
   exact (norm_le_pi_norm z i).trans_lt (mem_ball_zero_iff.1 hz)
+
+omit [Fintype ι] in
+/-- Complex conjugation fixes the real points of `ι → ℂ`. -/
+@[simp]
+theorem pi_star_ofReal (a : ι → ℝ) : star (fun i ↦ (a i : ℂ)) = fun i ↦ (a i : ℂ) :=
+  funext fun i ↦ conj_ofReal (a i)
 
 /-- The real part of a point of a polydisc centred at `c` lies in the ball of the same radius
 around the real part of `c`. -/
