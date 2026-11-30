@@ -143,10 +143,8 @@ theorem mono (hB : G.IsWeightedAdjMatrix B) (hGH : G ≤ H) : H.IsWeightedAdjMat
 
 /-- A weighted adjacency matrix vanishes on pairs of vertices of a coclique. -/
 theorem apply_eq_zero_of_isIndepSet (hB : G.IsWeightedAdjMatrix B) {s : Set V}
-    (hs : G.IsIndepSet s) {x y : V} (hx : x ∈ s) (hy : y ∈ s) : B x y = 0 := by
-  obtain rfl | hxy := eq_or_ne x y
-  · exact hB.diag_eq_zero x
-  · exact hB.eq_zero_of_not_adj x y hxy (hs hx hy hxy)
+    (hs : G.IsIndepSet s) {x y : V} (hx : x ∈ s) (hy : y ∈ s) : B x y = 0 :=
+  hB.apply_eq_zero_of_not_adj fun h => hs hx hy h.ne h
 
 end IsWeightedAdjMatrix
 
