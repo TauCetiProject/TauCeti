@@ -72,7 +72,7 @@ between equivalent finite measures.
   `MeasureTheory.tendsto_measure_lintegral_enorm_sq_bdd_mul`, and
   `MeasureTheory.tendsto_measure_lintegral_enorm_add_sq`: inner-measure monotonicity transfer
   and algebraic stability for convergence in measure of slice square lower integrals.
-* `MeasureTheory.tendsto_measure_le_of_eventually_le`: tail-measure convergence transfers
+* `MeasureTheory.tendsto_measure_ge_of_eventually_le`: tail-measure convergence transfers
   along any filter from a dominating family to a family dominated outside exceptional sets of
   vanishing measure.
 * `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_integral_norm_sub_sq`: a sequence converging
@@ -807,7 +807,7 @@ theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Typ
 eventually outside exceptional sets `B k` of vanishing measure, `rate k ≤ δ k` eventually, and
 `μ {x | rate k ≤ F k x} → 0`, then `μ {x | δ k ≤ E k x} → 0`. No measurability of the functions
 or exceptional sets, nor finiteness of `μ`, is required. -/
-theorem tendsto_measure_le_of_eventually_le {α β ι : Type*} {mα : MeasurableSpace α}
+theorem tendsto_measure_ge_of_eventually_le {α β ι : Type*} {mα : MeasurableSpace α}
     {μ : Measure α} [Preorder β] {l : Filter ι}
     {E F : ι → α → β} {rate δ : ι → β} {B : ι → Set α}
     (hδ : ∀ᶠ k in l, rate k ≤ δ k)

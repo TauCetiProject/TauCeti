@@ -339,10 +339,10 @@ theorem IsItoIntegral.exists_elementaryIntegrand_approx [IsFiniteMeasure P]
       (K k).integral W t ω = Finance.simpleGains (τ k) (n k) (a k) W t ω := by
     rw [ElementaryIntegrand.integral_ofTotal]
     exact Finance.simpleGains_congr (fun _ _ ↦ rfl) (fun j hj ↦ ha_eq k ω hω j hj) W t
-  -- Transfer energy and gains convergence via `tendsto_measure_le_of_eventually_le`.
-  refine ⟨K, fun ε hε ↦ MeasureTheory.tendsto_measure_le_of_eventually_le
+  -- Transfer energy and gains convergence via `tendsto_measure_ge_of_eventually_le`.
+  refine ⟨K, fun ε hε ↦ MeasureTheory.tendsto_measure_ge_of_eventually_le
       (.of_forall fun _ ↦ le_rfl) hB (hE ε hε) (.of_forall fun k ω hω ↦ ?_),
-    fun ε hε ↦ MeasureTheory.tendsto_measure_le_of_eventually_le
+    fun ε hε ↦ MeasureTheory.tendsto_measure_ge_of_eventually_le
       (.of_forall fun _ ↦ le_rfl) hB (hG ε hε) (.of_forall fun k ω hω ↦ ?_)⟩
   · simp only [hhold_eq hω, le_rfl]
   · simp only [hgain_eq hω, le_rfl]

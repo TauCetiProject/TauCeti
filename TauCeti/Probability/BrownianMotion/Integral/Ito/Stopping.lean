@@ -27,8 +27,9 @@ integral of `H · 1_{[0, σ]}` (`TauCeti.Probability.IsItoIntegral.stoppedProces
 stopping times `σ ≤ τ`, `stoppedProcess I τ - stoppedProcess I σ` is an Itô integral of
 `H · 1_{(σ, τ]}` (`TauCeti.Probability.IsItoIntegral.ite_Ioc`). Adjacent stochastic intervals
 `(σ, τ]` and `(τ, ρ]` concatenate to `(σ, ρ]` (`TauCeti.Probability.IsItoIntegral.ite_Ioc_add`).
-Stopping along any sequence of measurable random times tending almost surely to `⊤` characterizes
-the Itô integral without requiring monotonicity or the stopping-time property
+Under a finite measure, agreement of the stopped slices along measurable random times tending almost
+surely to `⊤` with Itô integrals of eventually-equal integrands suffices to identify the Itô
+integral, without requiring monotonicity or the stopping-time property
 (`TauCeti.Probability.IsItoIntegral.of_stoppedProcess`).
 
 ## Main results
@@ -345,7 +346,7 @@ theorem IsItoIntegral.of_stoppedProcess [IsFiniteMeasure P]
     ENNReal.tendsto_inv_natCast_add_nhds_zero 1
   refine ⟨n, σ, a, hσ, ha, fun ε hε ↦ ?_, fun ε hε ↦ ?_⟩
   -- Energy branch: on `goodEvent`, `Hseq (m k)` agrees `timeMeasure t`-a.e. with `H`.
-  · refine MeasureTheory.tendsto_measure_le_of_eventually_le
+  · refine MeasureTheory.tendsto_measure_ge_of_eventually_le
       ((hinv.eventually (gt_mem_nhds hε)).mono fun _ h ↦ h.le) hGm' hEk'
       (.of_forall fun k ω hω ↦ ?_)
     have hGω : ω ∈ goodEvent τ Hseq H t (m k) := not_not.mp hω
@@ -362,7 +363,7 @@ theorem IsItoIntegral.of_stoppedProcess [IsFiniteMeasure P]
     have hB : Tendsto (fun k ↦ P (N ∪ (goodEvent τ Hseq H t (m k))ᶜ)) atTop (𝓝 0) :=
       tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hGm' (fun _ ↦ zero_le)
         fun k ↦ (measure_union_le _ _).trans_eq (by rw [hN, zero_add])
-    refine MeasureTheory.tendsto_measure_le_of_eventually_le
+    refine MeasureTheory.tendsto_measure_ge_of_eventually_le
       ((hinv.eventually (gt_mem_nhds hε)).mono fun _ h ↦ h.le) hB hMk'
       (.of_forall fun k ω hω ↦ ?_)
     have hωN : ∀ j, MeasureTheory.stoppedProcess I (τ j) t ω = U j t ω :=
