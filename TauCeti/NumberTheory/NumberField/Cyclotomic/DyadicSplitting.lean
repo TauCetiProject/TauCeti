@@ -9,12 +9,10 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
 public import TauCeti.NumberTheory.NumberField.SplitsCompletely.CMField
-import Mathlib.RingTheory.RamificationInertia.Inertia
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.NumberField.CMField.ResidueField
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Inertia
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Coset
 import TauCeti.Data.ZMod.Units
 
 /-!
@@ -41,47 +39,6 @@ namespace TauCeti.IsCyclotomicExtension.Rat
 variable {N : ℕ} [NeZero N] {L : Type*} [Field L] [NumberField L]
   [_root_.IsCyclotomicExtension {N} ℚ L]
 
-/-- If conjugation fixes the contracted prime in `E`, its action there lifts to a cyclotomic
-exponent reducing to a power of `p` modulo the prime-to-`p` part of the level. -/
-private theorem exists_unitsMap_eq_pow_of_complexConj_smul_eq {p : ℕ} [Fact p.Prime]
-    (E : IntermediateField ℚ L) [IsCMField E] [Normal ℚ E] (Q : Ideal (𝓞 L))
-    [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
-    (hc : complexConj E • Q.under (𝓞 E) = Q.under (𝓞 E)) :
-    ∃ (i : ℕ) (u : (ZMod N)ˣ),
-      ZMod.unitsMap (Nat.ordCompl_dvd N p) u =
-        ZMod.unitOfCoprime p (Nat.coprime_ordCompl (Fact.out : p.Prime) (NeZero.ne N)) ^ i ∧
-      ((galEquivZMod N L).symm u).restrictNormal E = (complexConj E).restrictScalars ℚ := by
-  let P := Q.under (𝓞 E)
-  let V := P.under (𝓞 (maximalRealSubfield E))
-  have hV : V.LiesOver (span {(p : ℤ)}) := ⟨by
-    simp only [V, P, Ideal.under_under, ← Q.over_def (span {(p : ℤ)})]⟩
-  have hbase : (span {(p : ℤ)} : Ideal ℤ) ≠ ⊥ := by
-    exact fun h ↦ (Fact.out : p.Prime).ne_zero (Nat.cast_eq_zero.mp
-      (Ideal.span_singleton_eq_bot.mp h))
-  have hP : P.LiesOver (span {(p : ℤ)}) := ⟨by
-    simp only [P, Ideal.under_under, ← Q.over_def (span {(p : ℤ)})]⟩
-  have : P.IsMaximal := (inferInstance : P.IsPrime).isMaximal
-    (Ideal.ne_bot_of_liesOver_of_ne_bot hbase P)
-  have hconj (x : 𝓞 E) :
-      (complexConj E).restrictScalars ℚ • x = ringOfIntegersComplexConj E x :=
-    RingOfIntegers.ext (by simp)
-  have hc' : complexConj E • P = P := hc
-  have hmap : P.map (ringOfIntegersComplexConj E) = P := by
-    conv_rhs => rw [← hc', ← AlgEquiv.restrictScalars_smul_ideal (R := ℚ),
-      Ideal.pointwise_smul_def]
-    rw [← Ideal.map_coe]
-    exact congrArg (Ideal.map · P) (RingHom.ext fun x ↦ (hconj x).symm)
-  have hpower (x : 𝓞 E) :
-      Ideal.Quotient.mk P ((complexConj E).restrictScalars ℚ • x) =
-        Ideal.Quotient.mk P x ^ (p ^ V.inertiaDeg ℤ) := by
-    rw [hconj, (Ideal.pow_inertiaDeg p V).trans (Ideal.absNorm_apply V)]
-    exact (isArithFrobAt_ringOfIntegersComplexConj P hmap).mk_apply x
-  have heq := image_unitsMap_fiber_eq_setOf_forall_quotient_mk_smul_eq_pow
-    (Nat.ordProj_mul_ordCompl_eq_self N p).symm
-    (Nat.coprime_ordCompl (Fact.out : p.Prime) (NeZero.ne N)) E Q (V.inertiaDeg ℤ)
-  obtain ⟨u, hu, hr⟩ := heq.symm.subset hpower
-  exact ⟨_, u, hu, hr⟩
-
 /-- Suppose `E` contains the real cyclotomic subfield of level `2^(n+1)` and its character group
 contains the lift of a character of level `m` taking the value `-1` at both `-1` and `p`. Then
 the prime below `Q` in the maximal real subfield of `E` splits in `E` whenever `p` is not a sign
@@ -105,7 +62,16 @@ theorem ncard_primesOver_under_eq_two_of_dyadic_of_odd_character
     exact (Fact.out : p.Prime).coprime_iff_not_dvd.mp ((ZMod.isUnit_iff_coprime p m).mp ht)
   rw [Ideal.ncard_primesOver_eq_two_iff_complexConj_notMem_stabilizer, MulAction.mem_stabilizer_iff]
   intro hc
-  obtain ⟨i, u, hu, hres⟩ := exists_unitsMap_eq_pow_of_complexConj_smul_eq (N := N) (p := p) E Q hc
+  -- Conjugation lies in the decomposition group of `Q` in `E`, so it is the restriction of a
+  -- cyclotomic automorphism whose prime-to-`p` part is a power of `p`.
+  have hstab : (complexConj E).restrictScalars ℚ ∈
+      MulAction.stabilizer (E ≃ₐ[ℚ] E) (Q.under (𝓞 E)) := by
+    rwa [MulAction.mem_stabilizer_iff, AlgEquiv.restrictScalars_smul_ideal]
+  obtain ⟨i, hcoset⟩ := Q.exists_mem_frobeniusCoset_of_mem_stabilizer (N := N)
+    (Fact.out : p.Prime) E hstab
+  obtain ⟨u, hu, hres⟩ := (MonoidHom.mem_frobeniusCoset_iff _ _).mp hcoset
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal] at hres
   let σ := (galEquivZMod N L).symm u
   let c := (galEquivZMod N L).symm (-1)
   have hfix : c⁻¹ * σ ∈ E.fixingSubgroup := by
@@ -140,13 +106,7 @@ theorem ncard_primesOver_under_eq_two_of_dyadic_of_odd_character
     rw [ha, ZMod.unitsMap_neg, hv h₂ hpnd] at hs
     rw [Subgroup.mem_zpowers_neg_one_iff]
     simpa only [v, neg_eq_iff_eq_neg, neg_neg, or_comm] using hs
-  have hord : orderOf v ∣ 2 ^ n := by
-    simpa only [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
-      Nat.totient_prime_pow_succ Nat.prime_two, Nat.reduceSub, mul_one] using orderOf_dvd_natCard v
-  obtain ⟨j, hj⟩ := exists_pow_eq_self_of_coprime
-    ((hi.coprime_two_right.pow_right n).coprime_dvd_right hord)
-  have hv' : v ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ) :=
-    hj ▸ Subgroup.pow_mem _ hpow j
+  have hv' := ZMod.mem_of_pow_mem_of_odd _ hi hpow
   exact (by simpa only [Subgroup.mem_zpowers_neg_one_iff, Units.ext_iff, v,
     ZMod.coe_unitOfCoprime, Units.val_one, Units.val_neg, not_or] using hnot :
     v ∉ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ)) hv'

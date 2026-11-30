@@ -111,6 +111,10 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.mul_inv_eq_iff_eq_mul_of_isUnit`: for a unit `a` of `ZMod d`, `b a⁻¹ = c` exactly
   when `b = c a`. Its consumer is the moment identities of the multiplicative energy in
   `TauCeti/NumberTheory/Burgess/MultiplicativeEnergy.lean`.
+* `ZMod.mem_of_pow_mem_of_odd`: a unit modulo `2 ^ (n + 1)` lies in a subgroup as soon as an
+  odd power of it does, since the unit group has order `2 ^ n`. Its consumers are the dyadic
+  sign arguments in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean` and
+  `TauCeti/NumberTheory/NumberField/Cyclotomic/DyadicSplitting.lean`.
 -/
 
 public section
@@ -422,3 +426,15 @@ theorem ZMod.unitsMap_eq_of_zpow_of_unitsMap_eq {p m n : ℕ} (hp : 1 < p)
   have hkj : k = (p ^ n).totient * j + 1 := by omega
   rw [hra, map_zpow, hkj, zpow_add_one, zpow_mul, zpow_natCast, ZMod.pow_totient, one_zpow,
     one_mul]
+
+/-- **Odd powers detect subgroup membership modulo `2 ^ (n + 1)`.** The unit group of
+`ZMod (2 ^ (n + 1))` has order `2 ^ n`, so raising to an odd power is a bijection on it, and a unit
+lies in a subgroup `H` as soon as an odd power of it does. -/
+theorem ZMod.mem_of_pow_mem_of_odd {n i : ℕ} (H : Subgroup (ZMod (2 ^ (n + 1)))ˣ)
+    {v : (ZMod (2 ^ (n + 1)))ˣ} (hi : Odd i) (hv : v ^ i ∈ H) : v ∈ H := by
+  have hord : orderOf v ∣ 2 ^ n := by
+    simpa only [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
+      Nat.totient_prime_pow_succ Nat.prime_two, Nat.reduceSub, mul_one] using orderOf_dvd_natCard v
+  obtain ⟨k, hk⟩ := exists_pow_eq_self_of_coprime
+    ((hi.coprime_two_right.pow_right n).coprime_dvd_right hord)
+  exact hk ▸ H.pow_mem hv k
