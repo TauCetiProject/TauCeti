@@ -188,8 +188,8 @@ theorem blockAverage_rankPart (n : ℕ) (F : HallAlgebra k) (a b : SimilarityCla
 /-- The block average of the unit at two classes is the product of the values of the unit. -/
 theorem blockAverage_one (a b : SimilarityClass k) :
     blockAverage (1 : HallAlgebra k) a b = (1 : HallAlgebra k) a * (1 : HallAlgebra k) b := by
-  have h_one : (1 : HallAlgebra k) = rankPart 0 constOne := rfl
-  rw [h_one, blockAverage_rankPart, blockAverage_constOne, constOne_apply, ← h_one]
+  rw [one_eq_rankPart, blockAverage_rankPart, blockAverage_constOne, constOne_apply,
+    ← one_eq_rankPart]
   simp only [one_apply, Nat.add_eq_zero_iff]
   split_ifs <;> simp_all
 
