@@ -70,8 +70,11 @@ proved for orders `k ≤ 1` in `TauCeti.Geometry.Manifold.Sobolev.LocalMap.Borde
 holomorphic chart changes through their Schwarz reflection, and
 `TauCeti.MemWkpLocMapOnBordered.memWkpLocMapOn_preimage` restricts to the interior. Chart
 independence at orders `k ≥ 2`, for `2 < p < ∞`, is in
-`TauCeti.Geometry.Manifold.Sobolev.LocalMap.Bordered.Atlas.Higher`; the converse of the
-comparison with the interior class at orders `k ≥ 2` remains open.
+`TauCeti.Geometry.Manifold.Sobolev.LocalMap.Bordered.Atlas.Higher`. The restriction to the
+interior holds at every order for `1 ≤ p` and targets modelled on a finite-dimensional real
+normed space, in `TauCeti.Geometry.Manifold.Sobolev.LocalMap.Bordered.Interior`
+(`TauCeti.MemWkpLocMapOnBordered.memWkpLocMapOn_preimage_of_one_le`); at orders `k ≥ 2` it
+remains open for `p < 1` and for infinite-dimensional targets.
 
 ## References
 

@@ -39,7 +39,7 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace ClosedUpperHalfPlane X]
 
 /-- A local Sobolev map up to the boundary restricts to a local Sobolev map of the interior,
 with the same order and exponent, if the portion of its domain in the interior is open and
-`1 ≤ p`. -/
+`1 ≤ p`, for targets modelled on a finite-dimensional real normed space. -/
 theorem MemWkpLocMapOnBordered.memWkpLocMapOn_preimage_of_one_le {s : Set X}
     (hu : MemWkpLocMapOnBordered I p k u s) (hp : 1 ≤ p)
     (hs : IsOpen ((↑) ⁻¹' s : Set (borderedInterior X))) :
@@ -56,7 +56,8 @@ theorem MemWkpLocMapOnBordered.memWkpLocMapOn_preimage_of_one_le {s : Set X}
     hφR hxR hopen (Or.inr hp) (by simp) (by exact_mod_cast le_top)
 
 /-- On an open subset of the interior, the bordered and interior local Sobolev classes agree
-for every order and every `1 ≤ p`. -/
+for every order and every `1 ≤ p`, for targets modelled on a finite-dimensional real normed
+space. -/
 theorem memWkpLocMapOnBordered_image_iff_of_one_le {s : Set (borderedInterior X)}
     (hp : 1 ≤ p) (hs : IsOpen s) :
     MemWkpLocMapOnBordered I p k u ((↑) '' s) ↔ MemWkpLocMapOn I p k (u ∘ (↑)) s := by
@@ -67,7 +68,7 @@ theorem memWkpLocMapOnBordered_image_iff_of_one_le {s : Set (borderedInterior X)
     h.memWkpLocMapOn_preimage_of_one_le hp hopen
 
 /-- On the whole interior, the bordered and interior local Sobolev classes agree for every
-order and every `1 ≤ p`. -/
+order and every `1 ≤ p`, for targets modelled on a finite-dimensional real normed space. -/
 theorem memWkpLocMapOnBordered_borderedInterior_iff_of_one_le (hp : 1 ≤ p) :
     MemWkpLocMapOnBordered I p k u (borderedInterior X) ↔
       MemWkpLocMap I p k (u ∘ ((↑) : borderedInterior X → X)) := by
@@ -75,7 +76,8 @@ theorem memWkpLocMapOnBordered_borderedInterior_iff_of_one_le (hp : 1 ≤ p) :
     (isOpen_univ : IsOpen (univ : Set (borderedInterior X)))
 
 /-- A local Sobolev map on the bordered surface restricts to a local Sobolev map of its
-interior, for every order and every `1 ≤ p`. -/
+interior, for every order and every `1 ≤ p`, for targets modelled on a finite-dimensional real
+normed space. -/
 theorem MemWkpLocMapBordered.memWkpLocMap_of_one_le
     (hu : MemWkpLocMapBordered I p k u) (hp : 1 ≤ p) :
     MemWkpLocMap I p k (u ∘ ((↑) : borderedInterior X → X)) :=
