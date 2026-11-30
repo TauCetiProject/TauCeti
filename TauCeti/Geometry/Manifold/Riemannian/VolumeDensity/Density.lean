@@ -37,8 +37,6 @@ measure (`TauCeti.integral_riemannianVolume_eq_integralDensity`):
   `√(det ⟪vᵢ, vⱼ⟫)`, which is `1` on orthonormal bases.
 * `TauCeti.toDensity_riemannianVolumeForm`: `ρ_g` is the density of the volume form of any
   orientation.
-* `TauCeti.mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame`: the derivative of
-  the inverse chart sends the reindexed standard model basis to the coordinate frame.
 * `TauCeti.inChartAt_riemannianDensity`: in a chart, the coefficient of `ρ_g` is `√(det g)`.
 * `TauCeti.integral_riemannianVolume_eq_integralDensity`: `∫ f d(vol_g) = ∫ f ρ_g` for continuous
   compactly supported `f`.
@@ -92,20 +90,6 @@ theorem riemannianDensity_apply_orthonormal (x : M)
 
 variable [FiniteDimensional ℝ E] [IsManifold I 1 M]
 
-omit [RiemannianBundle fun x : M ↦ TangentSpace I x] in
-/-- In the chart at `α`, the derivative of the inverse chart sends the reindexed standard model
-basis to the coordinate frame. -/
-theorem mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame {ι : Type*}
-    (σ : Fin (finrank ℝ E) ≃ ι) (α : M) {y : E} (hy : y ∈ (extChartAt I α).target) (i : ι) :
-    mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) y ((finBasis ℝ E).reindex σ i) =
-      Riemannian.Tensor.chartLocalFrame (I := I) α (σ.symm i) ((extChartAt I α).symm y) := by
-  have hx : (extChartAt I α).symm y ∈ (chartAt H α).source := by
-    simpa only [extChartAt_source] using (extChartAt I α).map_target hy
-  rw [Riemannian.Tensor.chartLocalFrame_eq_symmL, TangentBundle.symmL_trivializationAt hx,
-    (extChartAt I α).right_inv hy, Module.Basis.reindex_apply]
-  -- The two sides differ only in the base point named in the type of the tangent space.
-  rfl
-
 /-- The Riemannian density is the absolute value of the Riemannian volume form of any
 orientation. -/
 theorem riemannianDensity_apply_eq_abs_riemannianVolumeForm
@@ -138,7 +122,8 @@ theorem inChartAt_riemannianDensity (σ : Fin (finrank ℝ E) ≃ Fin m) (α : M
     simpa only [extChartAt_source] using (extChartAt I α).map_target hy
   have hx' : (extChartAt I α).symm y ∈ (trivializationAt E (TangentSpace I) α).baseSet := by
     rwa [TangentBundle.trivializationAt_baseSet]
-  have hframe := funext (mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame σ α hy)
+  have hframe := funext
+    (Riemannian.Tensor.mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame σ α hy)
   have hbasis : (fun i ↦
         Riemannian.Tensor.chartLocalFrame (I := I) α (σ.symm i) ((extChartAt I α).symm y)) =
       (trivializationAt E (TangentSpace I) α).basisAt ((finBasis ℝ E).reindex σ) hx' :=
