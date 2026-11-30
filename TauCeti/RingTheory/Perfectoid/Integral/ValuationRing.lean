@@ -33,12 +33,15 @@ coordinate `p♭ = ξ₀` has `(p♭)♯` associated to `p`, and `x ↦ x♯` in
   (`TauCeti.Perfectoid.IsIntegralPerfectoid.untilt_eq_zero_iff`).
 
 Together, `A` is a domain, and divisibility in `A` is divisibility of the corresponding elements
-of `A♭`, so it is total.
+of `A♭`, so it is total. The unit multiples of sharps, and hence the totality of divisibility in
+`A`, only use that divisibility in `A♭` is total (`PreValuationRing`), so they need no domain.
 
 ## Main results
 
-* `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_associated_untilt_of_valuationRing_preTilt`: if
-  `A♭` is a valuation ring, every element of `A` is associated to a sharp.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_associated_untilt_of_preValuationRing_preTilt`:
+  if divisibility in `A♭` is total, every element of `A` is associated to a sharp.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.preValuationRing_of_preValuationRing_preTilt`: if
+  divisibility in `A♭` is total, so is divisibility in `A`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isDomain_of_valuationRing_preTilt`,
   `TauCeti.Perfectoid.IsIntegralPerfectoid.valuationRing_of_valuationRing_preTilt`: if `A♭` is a
   valuation ring, so is `A`.
@@ -62,16 +65,15 @@ namespace TauCeti.Perfectoid.IsIntegralPerfectoid
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [IsIntegralPerfectoid p A]
   [Fact ¬IsUnit (p : A)]
 
-section Domain
+section PreValuationRing
 
-variable [IsDomain (PreTilt A p)]
+variable [PreValuationRing (PreTilt A p)]
 
-variable [ValuationRing (PreTilt A p)]
-
-/-- If the tilt is a valuation ring, an element of `A` not divisible by `p` is associated to a
-sharp. -/
+/-- If divisibility in the tilt is total, an element of `A` not divisible by `p` is associated to
+a sharp. -/
 private theorem exists_associated_untilt_of_not_dvd {a : A} (ha : ¬(p : A) ∣ a) :
     ∃ b : PreTilt A p, Associated a b.untilt := by
+  have : Nontrivial (PreTilt A p) := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
   obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
   -- Write `a ≡ b♯` modulo `p` and `p♭ = b e`; then `a = b♯ (1 + e♯ c)` for some `c`.
   obtain ⟨b, c, hc⟩ := exists_natCast_dvd_sub_untilt (p := p) a
@@ -90,9 +92,10 @@ private theorem exists_associated_untilt_of_not_dvd {a : A} (ha : ¬(p : A) ∣ 
   linear_combination c * hv - hc
 
 /-- **Every element is a unit multiple of a sharp** (Česnavičius–Scholze, *Purity for flat
-cohomology*, proof of Proposition 2.1.9). If the tilt of an integral perfectoid ring `A` is a
-valuation ring, then every `a ∈ A` is associated to `b♯` for some `b ∈ A♭`. -/
-theorem exists_associated_untilt_of_valuationRing_preTilt (a : A) :
+cohomology*, proof of Proposition 2.1.9). If divisibility in the tilt of an integral perfectoid
+ring `A` is total (for instance, if the tilt is a valuation ring), then every `a ∈ A` is associated
+to `b♯` for some `b ∈ A♭`. -/
+theorem exists_associated_untilt_of_preValuationRing_preTilt (a : A) :
     ∃ b : PreTilt A p, Associated a b.untilt := by
   obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
   -- By induction on `n`, elements not divisible by `p ^ n` are associated to sharps.
@@ -115,14 +118,32 @@ theorem exists_associated_untilt_of_valuationRing_preTilt (a : A) :
 
 variable (p) in
 include p in
+/-- **Total divisibility descends from the tilt** (Česnavičius–Scholze, *Purity for flat
+cohomology*, proof of Proposition 2.1.9). If `A` is integral perfectoid with `p` not a unit and
+divisibility in its tilt `A♭` is total, then divisibility in `A` is total. -/
+theorem preValuationRing_of_preValuationRing_preTilt : PreValuationRing A :=
+  PreValuationRing.iff_dvd_total.mpr ⟨fun a c ↦ by
+    obtain ⟨b, hb⟩ := exists_associated_untilt_of_preValuationRing_preTilt (p := p) a
+    obtain ⟨d, hd⟩ := exists_associated_untilt_of_preValuationRing_preTilt (p := p) c
+    rw [hb.dvd_iff_dvd_left, hb.dvd_iff_dvd_right, hd.dvd_iff_dvd_left, hd.dvd_iff_dvd_right]
+    exact (ValuationRing.dvd_total b d).imp (map_dvd PreTilt.untilt) (map_dvd PreTilt.untilt)⟩
+
+end PreValuationRing
+
+section Domain
+
+variable [IsDomain (PreTilt A p)] [ValuationRing (PreTilt A p)]
+
+variable (p) in
+include p in
 /-- **An integral perfectoid ring whose tilt is a valuation ring is a domain.** If `A` is integral
 perfectoid with `p` not a unit and its tilt `A♭` is a valuation domain, then `A` is a domain. -/
 theorem isDomain_of_valuationRing_preTilt : IsDomain A := by
   have : Nontrivial A := ⟨⟨(p : A), 1, fun h ↦ (Fact.out : ¬IsUnit (p : A)) (h ▸ isUnit_one)⟩⟩
   have : NoZeroDivisors A := ⟨fun {a c} hac ↦ ?_⟩
   · exact NoZeroDivisors.to_isDomain A
-  obtain ⟨b, hb⟩ := exists_associated_untilt_of_valuationRing_preTilt (p := p) a
-  obtain ⟨d, hd⟩ := exists_associated_untilt_of_valuationRing_preTilt (p := p) c
+  obtain ⟨b, hb⟩ := exists_associated_untilt_of_preValuationRing_preTilt (p := p) a
+  obtain ⟨d, hd⟩ := exists_associated_untilt_of_preValuationRing_preTilt (p := p) c
   have hbd : (b * d).untilt = 0 := by
     rw [map_mul, ← (hb.mul_mul hd).eq_zero_iff, hac]
   rcases mul_eq_zero.mp (untilt_eq_zero_iff.mp hbd) with rfl | rfl
@@ -136,11 +157,7 @@ include p in
 perfectoid with `p` not a unit, `A` is a domain and its tilt `A♭` is a valuation domain, then `A`
 is a valuation ring. -/
 theorem valuationRing_of_valuationRing_preTilt [IsDomain A] : ValuationRing A :=
-  ValuationRing.iff_dvd_total.mpr ⟨fun a c ↦ by
-    obtain ⟨b, hb⟩ := exists_associated_untilt_of_valuationRing_preTilt (p := p) a
-    obtain ⟨d, hd⟩ := exists_associated_untilt_of_valuationRing_preTilt (p := p) c
-    rw [hb.dvd_iff_dvd_left, hb.dvd_iff_dvd_right, hd.dvd_iff_dvd_left, hd.dvd_iff_dvd_right]
-    exact (ValuationRing.dvd_total b d).imp (map_dvd PreTilt.untilt) (map_dvd PreTilt.untilt)⟩
+  { toPreValuationRing := preValuationRing_of_preValuationRing_preTilt p }
 
 end Domain
 
@@ -175,9 +192,9 @@ theorem valueGroupMap_surjective : Function.Surjective (valueGroupMap A p K L) :
   obtain ⟨x, y, hy, rfl⟩ := IsFractionRing.div_surjective (A := A) z
   have hy₀ := nonZeroDivisors.ne_zero hy
   obtain ⟨b, hb⟩ :=
-    IsIntegralPerfectoid.exists_associated_untilt_of_valuationRing_preTilt (p := p) x
+    IsIntegralPerfectoid.exists_associated_untilt_of_preValuationRing_preTilt (p := p) x
   obtain ⟨c, hc⟩ :=
-    IsIntegralPerfectoid.exists_associated_untilt_of_valuationRing_preTilt (p := p) y
+    IsIntegralPerfectoid.exists_associated_untilt_of_preValuationRing_preTilt (p := p) y
   have hc₀ : c.untilt ≠ 0 := fun h ↦ hy₀ (hc.eq_zero_iff.mpr h)
   refine ⟨ValuationRing.valuation (PreTilt A p) K
     (algebraMap (PreTilt A p) K b / algebraMap (PreTilt A p) K c), ?_⟩
