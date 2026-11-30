@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Commensurable
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Topology
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ProjGenLinGroup
 public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!

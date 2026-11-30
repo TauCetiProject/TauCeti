@@ -27,7 +27,7 @@ continuous (`Matrix.GLPos.continuous_toPSL`, in
 `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos`). In even dimension the image is the
 subgroup of classes of positive determinant (`Matrix.ProjGenLinGroup.ker_signDet`), which is open
 because the sign of the determinant is continuous; for `n` nonempty it has index two
-(`Matrix.ProjectiveSpecialLinearGroup.index_range_toPGL_eq_two`). Both results are in the sibling
+(`Matrix.ProjectiveSpecialLinearGroup.index_range_toPGL_eq_two`). Both results are in the algebraic
 module `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.SignDet`. In odd dimension
 the map is a homeomorphism. In dimension two this compares discrete subgroups of the
 orientation-preserving isometry group `PSL(2, ℝ)` of the hyperbolic plane with discrete subgroups
