@@ -32,7 +32,8 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
 * `TauCeti.projLineSetoid`: the equivalence relation on `B × B`, with `projLineSetoid_r`.
 * `TauCeti.projLine`: the functor `CommRingCat.{u} ⥤ Type u`, with `projLine_map_mk`.
 * `TauCeti.projLine.unimodularRow`: chosen row `(1 + u * v, v)` of a point, with
-  `exists_unit_smul_unimodularRow` and `eq_and_eq_of_smul_unimodularRow_eq`.
+  `exists_sub_mul_unimodularRow_eq_one`, `exists_unit_smul_unimodularRow`, and
+  `eq_and_eq_of_smul_unimodularRow_eq`.
 * `TauCeti.projLine.rowUnit`: the transition unit of `unimodularRow` along `f : B ⟶ B'`, with
   `unimodularRow_map`, `eq_rowUnit_of_map_unimodularRow_eq_smul`, `rowUnit_id`, `rowUnit_comp`,
   `isUnit_unimodularRow_map_fst_iff`, and `isUnit_unimodularRow_map_snd_iff`.
@@ -110,6 +111,12 @@ variable {B B' B'' : CommRingCat.{u}}
 /-- The chosen unimodular row `(1 + u * v, v)` of a point `q ∈ projLine.obj B`. -/
 noncomputable def unimodularRow (q : projLine.obj B) : B × B :=
   (1 + q.out.fst * q.out.snd, q.out.snd)
+
+/-- The chosen row `unimodularRow q` is unimodular: there exists `u : B` such that
+`(unimodularRow q).fst - u * (unimodularRow q).snd = 1`. -/
+theorem exists_sub_mul_unimodularRow_eq_one (q : projLine.obj B) :
+    ∃ u : B, (unimodularRow q).fst - u * (unimodularRow q).snd = 1 :=
+  ⟨q.out.fst, by dsimp [unimodularRow]; ring⟩
 
 /-- The row `(1 + u * v, v)` of a pair `x = (u, v)` is a unit multiple of `unimodularRow ⟦x⟧`. -/
 theorem exists_unit_smul_unimodularRow (x : B × B) :
@@ -211,8 +218,9 @@ def affinePt (x : B) : projLine.obj B :=
 
 @[simp]
 theorem map_affinePt (f : B ⟶ B') (x : B) : projLine.map f (affinePt x) = affinePt (f.hom x) := by
-  simp only [affinePt, projLine_map_mk, map_zero]
-  rfl
+  rw [affinePt, affinePt, projLine_map_mk]
+  dsimp only
+  rw [map_zero]
 
 theorem affinePt_injective : Function.Injective (affinePt (B := B)) := by
   intro x y h
@@ -275,10 +283,9 @@ theorem exists_notMem_mem_whiskerLeft_affineChart_sup_inftyChart
   by_cases h1 : (unimodularRow q).fst ∈ m
   · refine ⟨(unimodularRow q).snd, fun h2 ↦ hm ?_, fun A' f hf ↦ ?_⟩
     · refine Ideal.eq_top_of_isUnit_mem m ?_ isUnit_one
-      have hcomb : (1 : g.obj A) = (unimodularRow q).fst - q.out.fst * (unimodularRow q).snd := by
-        dsimp [unimodularRow]; ring
-      rw [hcomb]
-      exact m.sub_mem h1 (m.mul_mem_left q.out.fst h2)
+      obtain ⟨u, hu⟩ := exists_sub_mul_unimodularRow_eq_one q
+      rw [← hu]
+      exact m.sub_mem h1 (m.mul_mem_left u h2)
     · rw [Subfunctor.mem_whiskerLeft_obj_iff]
       exact Or.inr ((isUnit_unimodularRow_map_snd_iff (g.map f) q).mpr hf)
   · refine ⟨(unimodularRow q).fst, h1, fun A' f hf ↦ ?_⟩
