@@ -27,7 +27,7 @@ open scoped ContDiff Distributions Manifold NNReal Simplicial Topology
 
 namespace TauCeti.TopCat
 
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {m n : ℕ}
 
