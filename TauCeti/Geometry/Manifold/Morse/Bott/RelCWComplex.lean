@@ -36,6 +36,8 @@ negative disc bundles at once
 (`TauCeti.IsMorseBottFamily.exists_sublevel_union_iUnion_negativeDiscBundle_deformation`). If every
 `S a` is a CW complex, then `M_{c-ε} ∪ ⋃ a, Θ a (D_ε(i a))` is a CW complex relative to `M_{c-ε}`
 with one `(m + r a)`-cell for each `m`-cell of each `S a`
+(`IsCriticalSubmanifold.exists_relCWComplex_union_iUnion_negativeDiscBundle`). So the sublevel
+`M_{c+ε}` strong deformation retracts onto a CW complex relative to `M_{c-ε}` with these cells
 (`TauCeti.IsMorseBottFamily.exists_relCWComplex_sublevel_deformation`). This is the form of Bott's
 theorem that reads the homotopy type of a Morse–Bott function's sublevels cell by cell, as Milnor's
 theorem does for a Morse function.
@@ -394,12 +396,13 @@ the band `f⁻¹[c - δ, c + δ]` is compact, and index the pieces on the level 
 Then for some `0 < ε ≤ δ` the sublevel `{f ≤ c + ε}` strong deformation retracts onto a CW complex
 `C ⊆ {f ≤ c + ε}` relative to the lower sublevel `{f ≤ c - ε}`, whose `k`-cells correspond to the
 pairs of a piece `a` on the level `c` and an `m`-cell of `S a` with `m + λ a = k`, where `λ a` is
-the index of the piece (`TauCeti.IsMorseBottFamily.index`). The complex is `{f ≤ c - ε}` with the
-negative disc bundles of these pieces attached through Morse–Bott normal forms
-(`IsCriticalSubmanifold.exists_relCWComplex_union_iUnion_negativeDiscBundle`). When every piece is
-a point this is Milnor's cell attachment theorem, with one `λ`-cell for each critical point of
-index `λ` on the level (`TauCeti.IsMorse.exists_relCWComplex_sublevel_deformation`); if `c` is not
-a critical value there are no pieces on the level and no cells. -/
+the index of the piece (`TauCeti.IsMorseBottFamily.index`). The proof builds `C` as
+`{f ≤ c - ε}` with the negative disc bundles of these pieces attached through Morse–Bott normal
+forms, using `IsCriticalSubmanifold.exists_relCWComplex_union_iUnion_negativeDiscBundle`; the
+statement records only the cells of `C`. When every piece is a point this is Milnor's cell
+attachment theorem, with one `λ`-cell for each critical point of index `λ` on the level
+(`TauCeti.IsMorse.exists_relCWComplex_sublevel_deformation`); if `c` is not a critical value there
+are no pieces on the level and no cells. -/
 theorem exists_relCWComplex_sublevel_deformation [T2Space M] [SecondCountableTopology M]
     [∀ a, (J a).Boundaryless] [∀ a, CWComplex (univ : Set (S a))] (h : IsMorseBottFamily i f)
     {c δ : ℝ} (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ))) :
