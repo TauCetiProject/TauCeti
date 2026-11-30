@@ -84,29 +84,6 @@ open Floer Floer.PSSPlane ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- The homotopy of almost complex structures between two paths `μ ↦ J_{1,μ}` and `μ ↦ J_{2,μ}`,
-`((σ, μ), z) ↦ J_{σ,μ}(z)` with `J_{σ,μ}` at `σ` on the path between `J_{1,μ}` and `J_{2,μ}`
-(`TauCeti.Floer.pathAlmostComplex`), is `Cⁿ` along `u` jointly in `(σ, μ)` and the domain point when
-the two paths are. -/
-private theorem contDiffAt_pathAlmostComplex_homotopy {n : ℕ∞} {ω : SymplecticForm V}
-    {J₀ : AlmostComplexStructure V} (h₀ : ω.Compatible J₀)
-    {J₁ J₂ : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V} (hJt₁ : ∀ p y, ω.Tames (J₁ p y))
-    (hJt₂ : ∀ p y, ω.Tames (J₂ p y)) {u : ℝ × ℝ → V}
-    (hJ₁ : ∀ p, ContDiffAt ℝ n
-      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₁ q.1 q.2).toLinearMap.toContinuousLinearMap) (p, u p.2))
-    (hJ₂ : ∀ p, ContDiffAt ℝ n
-      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₂ q.1 q.2).toLinearMap.toContinuousLinearMap) (p, u p.2))
-    (p z : ℝ × ℝ) :
-    ContDiffAt ℝ n (fun q : ((ℝ × ℝ) × (ℝ × ℝ)) × V ↦
-      (pathAlmostComplex h₀ hJt₁ hJt₂ (q.1.1.1, (q.1.1.2, q.1.2)) q.2).toLinearMap
-        |>.toContinuousLinearMap) ((p, z), u z) :=
-  -- The homotopy is the path of structures composed with the reassociation
-  -- `((σ, μ), z) ↦ (σ, (μ, z))`; the ascription elaborates that composite before matching it.
-  ((contDiffAt_pathAlmostComplex h₀ hJt₁ hJt₂ (p := (p.1, (p.2, z))) (hJ₁ (p.2, z))
-    (hJ₂ (p.2, z))).comp ((p, z), u z)
-    (((contDiff_fst.fst.fst.prodMk (contDiff_fst.fst.snd.prodMk contDiff_fst.snd)).prodMk
-      contDiff_snd).contDiffAt) :)
-
 /-- The operators of a PSS plane along the homotopy of almost complex structures between two paths
 of structures with the end values `J_q(t)` are continuous in `(σ, μ)`, and Fredholm where both
 paths are compatible with `ω` along `u` on the disc. -/
@@ -165,7 +142,10 @@ private theorem continuousOn_and_isFredholm_pathAlmostComplex_homotopy
         Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im :=
     funext fun y ↦ (pathAlmostComplex_of_eq h₀ σ
       (congrFun ((hJr₁ μ z hz).trans (hJr₂ μ z hz).symm) y)).trans (congrFun (hJr₁ μ z hz) y)
-  have hJH := contDiffAt_pathAlmostComplex_homotopy h₀ hJt₁ hJt₂ hJ₁ hJ₂
+  have hJH (p z : ℝ × ℝ) : ContDiffAt ℝ 3 (fun q : ((ℝ × ℝ) × (ℝ × ℝ)) × V ↦
+      (pathAlmostComplex h₀ hJt₁ hJt₂ (q.1.1.1, (q.1.1.2, q.1.2)) q.2).toLinearMap
+        |>.toContinuousLinearMap) ((p, z), u z) :=
+    contDiffAt_pathAlmostComplex_comp_prodAssoc h₀ hJt₁ hJt₂ (hJ₁ (p.2, z)) (hJ₂ (p.2, z))
   -- The members at fixed `(σ, μ)` are `C³` along `u`.
   have hJμ (p : ℝ × ℝ) (z : ℝ × ℝ) : ContDiffAt ℝ 3 (fun q : (ℝ × ℝ) × V ↦
       (pathAlmostComplex h₀ hJt₁ hJt₂ (p.1, (p.2, q.1)) q.2).toLinearMap.toContinuousLinearMap)
