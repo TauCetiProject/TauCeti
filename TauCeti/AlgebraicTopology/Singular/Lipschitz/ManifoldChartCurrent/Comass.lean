@@ -59,7 +59,7 @@ theorem simplexChartJacobian_nonneg (σ : (lipschitzSingularSubcomplex M).obj (.
   exact LinearMap.normDet_nonneg _
 
 /-- A chart simplex current evaluates a unit-comass form by at most its integrated Jacobian. -/
-theorem eNorm_simplexChartCurrentWith_apply_le_lintegral_jacobian
+theorem eNorm_simplexChartCurrentWith_apply_le_lintegral_simplexChartJacobian
     {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
     (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source)
     (c : SimplexChartCutoff I σ x) {K : ℝ≥0}

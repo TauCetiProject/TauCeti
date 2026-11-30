@@ -135,8 +135,8 @@ theorem eNorm_simplexChartCurrent_apply_le_lipschitzSimplexVolume_of_lipschitzOn
     ‖simplexChartCurrent (I := I) σ x hx η‖ₑ ≤ lipschitzSimplexVolume σ := by
   let c := (nonempty_simplexChartCutoff (I := I) hx).some
   rw [simplexChartCurrent_eq_with hx hK c]
-  exact (eNorm_simplexChartCurrentWith_apply_le_lintegral_jacobian hx c hK η hη).trans_eq
-    (lintegral_simplexChartJacobian_eq_lipschitzSimplexVolume hx hK)
+  exact (eNorm_simplexChartCurrentWith_apply_le_lintegral_simplexChartJacobian
+    hx c hK η hη).trans_eq (lintegral_simplexChartJacobian_eq_lipschitzSimplexVolume hx hK)
 
 end ExtendedMetric
 
