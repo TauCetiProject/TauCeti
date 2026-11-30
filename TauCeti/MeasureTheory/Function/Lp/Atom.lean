@@ -39,16 +39,18 @@ and `p < ∞`, then `f ∈ Lᵖ(μ; X)` is the sum of its cut-offs to the atoms
 conjugate exponents `p` and `q`, the local densities `x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)` assemble into one
 `X*`-valued density `g ∈ L^q(μ; X*)`: over finitely many atoms the integral pairing with the
 partial density is the functional `f ↦ Φ (1_{⋃ Aᵢ} f)`, so the partial densities have `L^q` norm at
-most `‖Φ‖`, and so does their pointwise limit `g`. Hence, for σ-finite `μ` and every normed space
-`X`, with no Radon–Nikodým condition on `X*`, the integral pairing
-`TauCeti.bochnerDualMap 𝕜 X μ p q : L^q(μ; X*) → Lᵖ(μ; X)*` is onto for `1 ≤ p < ∞`.
-Since it is isometric, it is a linear isometric equivalence. This is the Bochner-space counterpart
-of the constant-fibre case of the duality `ℓᵖ(I; X)* ≃ ℓ^q(I; X*)` given by `lp.strongDualEquiv`.
+most `‖Φ‖`, and so does their pointwise limit `g`. Atoms of infinite measure contribute nothing.
+Hence, for every normed space `X`, with no Radon–Nikodým condition on `X*`, the integral pairing
+`TauCeti.bochnerDualMap 𝕜 X μ p q : L^q(μ; X*) → Lᵖ(μ; X)*` is onto for `1 < p < ∞` on any
+measure space covered almost everywhere by countably many disjoint atoms, and for `p = 1` if `μ`
+is moreover σ-finite. Since it is isometric, it is a linear isometric equivalence. This is the
+Bochner-space counterpart of the constant-fibre case of the duality `ℓᵖ(I; X)* ≃ ℓ^q(I; X*)` given
+by `lp.strongDualEquiv`.
 
 ## Main results
 
 * `TauCeti.exists_bochnerDualMap_eq_of_atoms`: every functional on `Lᵖ(μ; X)` is the integral
-  pairing with a density equal on each atom `Aᵢ` to `x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)`.
+  pairing with a density equal on each finite-measure atom `Aᵢ` to `x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)`.
 * `TauCeti.bochnerDualMap_surjective_of_atoms`: the integral pairing is onto.
 * `TauCeti.bochnerDualEquivOfAtoms`: the linear isometric equivalence `L^q(μ; X*) ≃ₗᵢ Lᵖ(μ; X)*`,
   with the density formula `TauCeti.bochnerDualEquivOfAtoms_symm_ae_eq` for its inverse.
@@ -131,20 +133,51 @@ namespace TauCeti
 variable [RCLike 𝕜] [NormedSpace 𝕜 X] {q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   [q.HolderConjugate p] {ι : Type*} {A : ι → Set S}
 
-/-- **Finitely many atoms.** For finitely many pairwise disjoint atoms `Aᵢ`, `i ∈ F`, of a σ-finite
-measure and a functional `Φ` on `Lᵖ(μ; X)`, the function equal on each `Aᵢ` to the functional
-`x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)` and vanishing elsewhere has `L^q` norm at most `‖Φ‖`. -/
-private theorem eLpNorm_sum_indicator_le [SigmaFinite μ] (hA : ∀ i, μ.IsAtom (A i))
-    (hd : Pairwise (Disjoint on A)) (Φ : StrongDual 𝕜 (Lp X p μ)) (F : Finset ι) :
-    eLpNorm (fun x ↦ ∑ i ∈ F, (A i).indicator (fun _ ↦ (μ.real (A i))⁻¹ •
-      Φ.comp (indicatorConstLpL 𝕜 p (hA i).measurableSet (hA i).measure_ne_top)) x) q μ ≤
+/-- The density of a functional `Φ` on `Lᵖ(μ; X)` on the atom `Aᵢ`: the functional
+`x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)` if `μ(Aᵢ) < ∞`, and `0` on an atom of infinite measure. -/
+private noncomputable def atomDensity (hA : ∀ i, μ.IsAtom (A i))
+    (Φ : StrongDual 𝕜 (Lp X p μ)) (i : ι) : StrongDual 𝕜 X :=
+  if h : μ (A i) = ∞ then 0 else
+    (μ.real (A i))⁻¹ • Φ.comp (indicatorConstLpL 𝕜 p (hA i).measurableSet h)
+
+omit [Fact (1 ≤ q)] [q.HolderConjugate p] in
+private theorem memLp_indicator_atomDensity (hA : ∀ i, μ.IsAtom (A i))
+    (Φ : StrongDual 𝕜 (Lp X p μ)) (i : ι) :
+    MemLp ((A i).indicator fun _ ↦ atomDensity hA Φ i) q μ :=
+  memLp_indicator_const q (hA i).measurableSet.nullMeasurableSet _ <|
+    (em (μ (A i) = ∞)).imp (fun hi ↦ by simp [atomDensity, hi]) id
+
+/-- Integrating `f ∈ Lᵖ(μ; X)` against the density of `Φ` over the atom `Aᵢ` gives
+`Φ (1_{Aᵢ} f)`. On an atom of infinite measure both sides vanish. -/
+private theorem setIntegral_atomDensity (hp : p ≠ ∞) (hA : ∀ i, μ.IsAtom (A i))
+    (Φ : StrongDual 𝕜 (Lp X p μ)) (f : Lp X p μ) (i : ι) :
+    ∫ x in A i, atomDensity hA Φ i (f x) ∂μ =
+      Φ (((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
+        ((A i).indicator f)) := by
+  by_cases hi : μ (A i) = ∞
+  · have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+    have h0 : ((Lp.memLp f).indicator (hA i).measurableSet.nullMeasurableSet).toLp
+        ((A i).indicator f) = 0 :=
+      Lp.eq_zero_iff_ae_eq_zero.2 <| (MemLp.coeFn_toLp _).trans <|
+        indicator_ae_eq_zero_of_restrict_ae_eq_zero (hA i).measurableSet <|
+          (Lp.memLp f).ae_eq_zero_restrict_of_measure_eq_top_of_isAtom hp0 hp hi (hA i)
+    simp [h0, atomDensity, hi]
+  · rw [Φ.apply_toLp_indicator_eq_setIntegral_of_atom (Lp.memLp f) hi (hA i)]
+    simp [atomDensity, hi]
+
+/-- **Finitely many atoms.** For finitely many pairwise disjoint atoms `Aᵢ`, `i ∈ F`, and a
+functional `Φ` on `Lᵖ(μ; X)`, `1 ≤ p < ∞`, the function equal on each `Aᵢ` to the density of `Φ`
+on `Aᵢ` and vanishing elsewhere has `L^q` norm at most `‖Φ‖`, provided that `p ≠ 1` or `μ` is
+σ-finite. -/
+private theorem eLpNorm_sum_indicator_le (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ SigmaFinite μ)
+    (hA : ∀ i, μ.IsAtom (A i)) (hd : Pairwise (Disjoint on A)) (Φ : StrongDual 𝕜 (Lp X p μ))
+    (F : Finset ι) :
+    eLpNorm (fun x ↦ ∑ i ∈ F, (A i).indicator (fun _ ↦ atomDensity hA Φ i) x) q μ ≤
       ENNReal.ofReal ‖Φ‖ := by
-  set c : ι → StrongDual 𝕜 X := fun i ↦ (μ.real (A i))⁻¹ •
-    Φ.comp (indicatorConstLpL 𝕜 p (hA i).measurableSet (hA i).measure_ne_top)
-  set G : Lp (StrongDual 𝕜 X) q μ :=
-    ∑ i ∈ F, indicatorConstLp q (hA i).measurableSet (hA i).measure_ne_top (c i)
+  set c : ι → StrongDual 𝕜 X := atomDensity hA Φ
+  set G : Lp (StrongDual 𝕜 X) q μ := ∑ i ∈ F, (memLp_indicator_atomDensity hA Φ i).toLp _
   have hG : ⇑G =ᵐ[μ] fun x ↦ ∑ i ∈ F, (A i).indicator (fun _ ↦ c i) x :=
-    (Lp.coeFn_finsetSum _ _).trans <| (eventuallyEq_sum fun _ _ ↦ indicatorConstLp_coeFn).trans
+    (Lp.coeFn_finsetSum _ _).trans <| (eventuallyEq_sum fun _ _ ↦ MemLp.coeFn_toLp _).trans
       (.of_forall fun x ↦ Finset.sum_apply x _ _)
   -- the cut-offs `1_{Aᵢ} f` of `f ∈ Lᵖ(μ; X)`
   set h : Lp X p μ → ι → Lp X p μ := fun f i ↦
@@ -153,11 +186,10 @@ private theorem eLpNorm_sum_indicator_le [SigmaFinite μ] (hA : ∀ i, μ.IsAtom
   have hpair (f : Lp X p μ) : bochnerDualMap 𝕜 X μ p q G f = Φ (∑ i ∈ F, h f i) := by
     rw [_root_.map_sum, _root_.map_sum, _root_.sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [bochnerDualMap_apply_of_ae_eq indicatorConstLp_coeFn (ae_eq_refl _),
-      Φ.apply_toLp_indicator_eq_setIntegral_of_atom (Lp.memLp f) (hA i).measure_ne_top (hA i),
-      ← integral_indicator (hA i).measurableSet]
+    rw [bochnerDualMap_apply_of_ae_eq (MemLp.coeFn_toLp _) (ae_eq_refl _),
+      ← setIntegral_atomDensity hp hA Φ f i, ← integral_indicator (hA i).measurableSet]
     congr 1 with x
-    by_cases hx : x ∈ A i <;> simp [hx, c]
+    by_cases hx : x ∈ A i <;> simp [hx]
   -- The cut-offs to disjoint sets add up to a function of norm at most `‖f‖`.
   have hnorm (f : Lp X p μ) : ‖∑ i ∈ F, h f i‖ ≤ ‖f‖ := by
     refine Lp.norm_le_norm_of_ae_le ?_
@@ -171,29 +203,38 @@ private theorem eLpNorm_sum_indicator_le [SigmaFinite μ] (hA : ∀ i, μ.IsAtom
     ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg Φ) fun f ↦ by
       rw [hpair]
       exact (Φ.le_opNorm _).trans (mul_le_mul_of_nonneg_left (hnorm f) (norm_nonneg Φ))
-  rw [← eLpNorm_congr_ae hG, ← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top G), ← Lp.norm_def,
-    ← norm_bochnerDualMap (p := p)]
+  -- The pairing is isometric: for `q < ∞` on any measure space, and for σ-finite `μ` at `q = ∞`.
+  have hiso : ‖bochnerDualMap 𝕜 X μ p q G‖ = ‖G‖ := by
+    rcases hμ with hp1 | _
+    · exact norm_bochnerDualMap_of_ne_top ((ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp1) G
+    · exact norm_bochnerDualMap G
+  rw [← eLpNorm_congr_ae hG, ← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top G), ← Lp.norm_def, ← hiso]
   exact ENNReal.ofReal_le_ofReal hle
 
-/-- **The dual of a Bochner space of an atomic measure**, `1 ≤ p < ∞`. Let `μ` be σ-finite and let
-almost every point lie in one of the pairwise disjoint atoms `Aᵢ`. Every continuous linear
-functional `Φ` on `Lᵖ(μ; X)` is the integral pairing `f ↦ ∫ ⟨f, g⟩ dμ` with some
-`g ∈ L^q(μ; X*)`, `1 / p + 1 / q = 1`, equal on each atom `Aᵢ` to the functional
-`x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)`. No condition on `X` is needed: the density on an atom is a single
-functional. Since the pairing is isometric (`TauCeti.norm_bochnerDualMap`), `‖g‖ = ‖Φ‖`. -/
-theorem exists_bochnerDualMap_eq_of_atoms [SigmaFinite μ] (hp : p ≠ ∞)
+/-- **The dual of a Bochner space of an atomic measure**, `1 ≤ p < ∞`. Let almost every point lie
+in one of countably many pairwise disjoint atoms `Aᵢ`, and let `p ≠ 1` or `μ` be σ-finite. Every
+continuous linear functional `Φ` on `Lᵖ(μ; X)` is the integral pairing `f ↦ ∫ ⟨f, g⟩ dμ` with some
+`g ∈ L^q(μ; X*)`, `1 / p + 1 / q = 1`, equal on each finite-measure atom `Aᵢ` to the functional
+`x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)`. Atoms of infinite measure carry no nonzero `Lᵖ` functions
+(`MeasureTheory.MemLp.ae_eq_zero_restrict_of_measure_eq_top_of_isAtom`), and there `g` may be
+taken to vanish. No condition on `X` is needed: the density on an atom is a single functional.
+Since the pairing is isometric (`TauCeti.norm_bochnerDualMap_of_ne_top`,
+`TauCeti.norm_bochnerDualMap`), `‖g‖ = ‖Φ‖`.
+
+For σ-finite `μ`, countability of the family is automatic: pairwise disjoint sets of positive
+measure are countably many (`MeasureTheory.Measure.countable_meas_pos_of_disjoint_iUnion`). For
+`p ≠ 1` without σ-finiteness it cannot be dropped: on `[0, 1] × {0, 1}` with Lebesgue measure on
+the first copy and counting measure on the second, the pairs `{(t, 0), (t, 1)}` are uncountably
+many disjoint atoms covering the space, but `Lᵖ` contains the diffuse functions on the first
+copy. -/
+theorem exists_bochnerDualMap_eq_of_atoms [Countable ι] (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ SigmaFinite μ)
     (hA : ∀ i, μ.IsAtom (A i)) (hd : Pairwise (Disjoint on A)) (hcov : ∀ᵐ x ∂μ, x ∈ ⋃ i, A i)
     (Φ : StrongDual 𝕜 (Lp X p μ)) :
     ∃ g : Lp (StrongDual 𝕜 X) q μ,
-      (∀ i, ∀ᵐ x ∂μ.restrict (A i), g x = (μ.real (A i))⁻¹ •
-        Φ.comp (indicatorConstLpL 𝕜 p (hA i).measurableSet (hA i).measure_ne_top)) ∧
+      (∀ i (hi : μ (A i) ≠ ∞), ∀ᵐ x ∂μ.restrict (A i), g x = (μ.real (A i))⁻¹ •
+        Φ.comp (indicatorConstLpL 𝕜 p (hA i).measurableSet hi)) ∧
       bochnerDualMap 𝕜 X μ p q g = Φ := by
-  -- Disjoint sets of positive measure for a σ-finite measure are countably many.
-  have : Countable ι := Set.countable_univ_iff.1 <|
-    (countable_meas_pos_of_disjoint_iUnion (fun i ↦ (hA i).measurableSet) hd).mono
-      fun i _ ↦ pos_iff_ne_zero.2 (hA i).measure_ne_zero
-  set c : ι → StrongDual 𝕜 X := fun i ↦ (μ.real (A i))⁻¹ •
-    Φ.comp (indicatorConstLpL 𝕜 p (hA i).measurableSet (hA i).measure_ne_top)
+  set c : ι → StrongDual 𝕜 X := atomDensity hA Φ
   set g : S → StrongDual 𝕜 X := fun x ↦ ∑' i, (A i).indicator (fun _ ↦ c i) x
   have hg_eq (i : ι) (x : S) (hx : x ∈ A i) : g x = c i := by
     refine (tsum_eq_single i fun j hj ↦ ?_).trans (indicator_of_mem hx _)
@@ -213,63 +254,72 @@ theorem exists_bochnerDualMap_eq_of_atoms [SigmaFinite μ] (hp : p ≠ ∞)
   -- `g` is the pointwise limit of its partial sums over finitely many atoms, of norm `≤ ‖Φ‖`.
   have hg_le : eLpNorm g q μ ≤ ENNReal.ofReal ‖Φ‖ :=
     Lp.eLpNorm_le_of_ae_tendsto (u := (atTop : Filter (Finset ι)))
-      (.of_forall (eLpNorm_sum_indicator_le hA hd Φ))
-      (fun F ↦ (memLp_finsetSum F fun i _ ↦ memLp_indicator_const q
-        (hA i).measurableSet.nullMeasurableSet (c i)
-          (.inr (hA i).measure_ne_top)).aestronglyMeasurable)
+      (.of_forall (eLpNorm_sum_indicator_le hp hμ hA hd Φ))
+      (fun F ↦ Finset.aestronglyMeasurable_fun_sum F fun i _ ↦
+        aestronglyMeasurable_const.indicator (hA i).measurableSet)
       hg_meas (.of_forall hsum)
   have hg_mem : MemLp g q μ := hg_le.trans_lt ENNReal.ofReal_lt_top
   -- `Φ f` is the sum over the atoms of `Φ (1_{Aᵢ} f) = ∫_{Aᵢ} g f`.
   have hJ : bochnerDualMap 𝕜 X μ p q (hg_mem.toLp g) = Φ := by
     ext f
     rw [bochnerDualMap_apply_of_ae_eq hg_mem.coeFn_toLp (ae_eq_refl _)]
-    have h₁ := Φ.hasSum_setIntegral_of_atoms hp hA (fun i ↦ (hA i).measure_ne_top) hd hcov f
+    have h₁ := ((Lp.memLp f).hasSum_toLp_indicator hp
+      (fun i ↦ (hA i).measurableSet.nullMeasurableSet) hd hcov).mapL Φ
+    rw [Lp.toLp_coeFn] at h₁
     have h₂ := hasSum_integral_iUnion (fun i ↦ (hA i).measurableSet) hd
       (hg_mem.integrable_apply (Lp.memLp f)).integrableOn
     rw [restrict_eq_self_of_ae_mem hcov] at h₂
-    refine h₂.unique (h₁.congr_fun fun i ↦ setIntegral_congr_fun (hA i).measurableSet fun x hx ↦ ?_)
-    simp [hg_eq i x hx, c]
-  refine ⟨hg_mem.toLp g, fun i ↦ ?_, hJ⟩
+    refine h₂.unique (h₁.congr_fun fun i ↦ ?_)
+    exact (setIntegral_congr_fun (hA i).measurableSet fun x hx ↦ by rw [hg_eq i x hx]).trans
+      (setIntegral_atomDensity hp hA Φ f i)
+  refine ⟨hg_mem.toLp g, fun i hi ↦ ?_, hJ⟩
   filter_upwards [ae_restrict_of_ae hg_mem.coeFn_toLp, ae_restrict_mem (hA i).measurableSet]
     with x hx hxA
   rw [hx, hg_eq i x hxA]
+  simp [c, atomDensity, hi]
 
-/-- **The integral pairing of an atomic measure is onto.** For a σ-finite measure `μ` almost all
-of whose points lie in pairwise disjoint atoms and `1 ≤ p < ∞`, every continuous linear functional
-on `Lᵖ(μ; X)` is the integral pairing with some `g ∈ L^q(μ; X*)`, `1 / p + 1 / q = 1`. -/
-theorem bochnerDualMap_surjective_of_atoms [SigmaFinite μ] (hp : p ≠ ∞)
-    (hA : ∀ i, μ.IsAtom (A i)) (hd : Pairwise (Disjoint on A)) (hcov : ∀ᵐ x ∂μ, x ∈ ⋃ i, A i) :
+/-- **The integral pairing of an atomic measure is onto.** If almost every point lies in one of
+countably many pairwise disjoint atoms, `1 ≤ p < ∞`, and `p ≠ 1` or `μ` is σ-finite, then every
+continuous linear functional on `Lᵖ(μ; X)` is the integral pairing with some `g ∈ L^q(μ; X*)`,
+`1 / p + 1 / q = 1`. -/
+theorem bochnerDualMap_surjective_of_atoms [Countable ι] (hp : p ≠ ∞)
+    (hμ : p ≠ 1 ∨ SigmaFinite μ) (hA : ∀ i, μ.IsAtom (A i)) (hd : Pairwise (Disjoint on A))
+    (hcov : ∀ᵐ x ∂μ, x ∈ ⋃ i, A i) :
     Function.Surjective (bochnerDualMap 𝕜 X μ p q) := fun Φ ↦
-  (exists_bochnerDualMap_eq_of_atoms hp hA hd hcov Φ).imp fun _ ↦ And.right
+  (exists_bochnerDualMap_eq_of_atoms hp hμ hA hd hcov Φ).imp fun _ ↦ And.right
 
 variable (𝕜 X p q) in
-/-- **Duality of Bochner spaces of an atomic measure.** For a σ-finite measure `μ` almost all of
-whose points lie in pairwise disjoint atoms `Aᵢ` and Hölder conjugate exponents `1 ≤ p < ∞`,
-`1 < q ≤ ∞`, the integral pairing is a linear isometric equivalence
-`L^q(μ; X*) ≃ₗᵢ (Lᵖ(μ; X))*`. Its inverse sends `Φ` to the density equal on each atom `Aᵢ` to
-`x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)` (`TauCeti.bochnerDualEquivOfAtoms_symm_ae_eq`). -/
-noncomputable def bochnerDualEquivOfAtoms [SigmaFinite μ] (hp : p ≠ ∞)
+/-- **Duality of Bochner spaces of an atomic measure.** If almost every point lies in one of
+countably many pairwise disjoint atoms `Aᵢ`, `1 ≤ p < ∞` and `1 < q ≤ ∞` are Hölder conjugate, and
+`p ≠ 1` or `μ` is σ-finite, then the integral pairing is a linear isometric equivalence
+`L^q(μ; X*) ≃ₗᵢ (Lᵖ(μ; X))*`. Its inverse sends `Φ` to the density equal on each finite-measure
+atom `Aᵢ` to `x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)` (`TauCeti.bochnerDualEquivOfAtoms_symm_ae_eq`). -/
+noncomputable def bochnerDualEquivOfAtoms [Countable ι] (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ SigmaFinite μ)
     (hA : ∀ i, μ.IsAtom (A i)) (hd : Pairwise (Disjoint on A)) (hcov : ∀ᵐ x ∂μ, x ∈ ⋃ i, A i) :
     Lp (StrongDual 𝕜 X) q μ ≃ₗᵢ[𝕜] StrongDual 𝕜 (Lp X p μ) :=
-  LinearIsometryEquiv.ofSurjective ⟨(bochnerDualMap 𝕜 X μ p q).toLinearMap, norm_bochnerDualMap⟩
-    (bochnerDualMap_surjective_of_atoms hp hA hd hcov)
+  LinearIsometryEquiv.ofSurjective ⟨(bochnerDualMap 𝕜 X μ p q).toLinearMap, fun g ↦ by
+      rcases hμ with hp1 | _
+      · exact norm_bochnerDualMap_of_ne_top
+          ((ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp1) g
+      · exact norm_bochnerDualMap g⟩
+    (bochnerDualMap_surjective_of_atoms hp hμ hA hd hcov)
 
 @[simp]
-theorem bochnerDualEquivOfAtoms_apply [SigmaFinite μ] (hp : p ≠ ∞) (hA : ∀ i, μ.IsAtom (A i))
-    (hd : Pairwise (Disjoint on A)) (hcov : ∀ᵐ x ∂μ, x ∈ ⋃ i, A i) (g : Lp (StrongDual 𝕜 X) q μ) :
-    bochnerDualEquivOfAtoms 𝕜 X p q hp hA hd hcov g = bochnerDualMap 𝕜 X μ p q g :=
+theorem bochnerDualEquivOfAtoms_apply [Countable ι] (hp : p ≠ ∞) (hμ : p ≠ 1 ∨ SigmaFinite μ)
+    (hA : ∀ i, μ.IsAtom (A i)) (hd : Pairwise (Disjoint on A)) (hcov : ∀ᵐ x ∂μ, x ∈ ⋃ i, A i)
+    (g : Lp (StrongDual 𝕜 X) q μ) :
+    bochnerDualEquivOfAtoms 𝕜 X p q hp hμ hA hd hcov g = bochnerDualMap 𝕜 X μ p q g :=
   (rfl)
 
 /-- The density representing a functional `Φ` on the Bochner space of an atomic measure is, on
-each atom `Aᵢ`, the functional `x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)`. -/
-theorem bochnerDualEquivOfAtoms_symm_ae_eq [SigmaFinite μ] (hp : p ≠ ∞)
-    (hA : ∀ i, μ.IsAtom (A i)) (hd : Pairwise (Disjoint on A)) (hcov : ∀ᵐ x ∂μ, x ∈ ⋃ i, A i)
-    (Φ : StrongDual 𝕜 (Lp X p μ)) (i : ι) :
-    ∀ᵐ x ∂μ.restrict (A i), (bochnerDualEquivOfAtoms 𝕜 X p q hp hA hd hcov).symm Φ x =
-      (μ.real (A i))⁻¹ •
-        Φ.comp (indicatorConstLpL 𝕜 p (hA i).measurableSet (hA i).measure_ne_top) := by
-  obtain ⟨g, hg, hgΦ⟩ := exists_bochnerDualMap_eq_of_atoms (q := q) hp hA hd hcov Φ
-  rw [(bochnerDualEquivOfAtoms 𝕜 X p q hp hA hd hcov).symm_apply_eq.2 hgΦ.symm]
-  exact hg i
+each finite-measure atom `Aᵢ`, the functional `x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)`. -/
+theorem bochnerDualEquivOfAtoms_symm_ae_eq [Countable ι] (hp : p ≠ ∞)
+    (hμ : p ≠ 1 ∨ SigmaFinite μ) (hA : ∀ i, μ.IsAtom (A i)) (hd : Pairwise (Disjoint on A))
+    (hcov : ∀ᵐ x ∂μ, x ∈ ⋃ i, A i) (Φ : StrongDual 𝕜 (Lp X p μ)) (i : ι) (hi : μ (A i) ≠ ∞) :
+    ∀ᵐ x ∂μ.restrict (A i), (bochnerDualEquivOfAtoms 𝕜 X p q hp hμ hA hd hcov).symm Φ x =
+      (μ.real (A i))⁻¹ • Φ.comp (indicatorConstLpL 𝕜 p (hA i).measurableSet hi) := by
+  obtain ⟨g, hg, hgΦ⟩ := exists_bochnerDualMap_eq_of_atoms (q := q) hp hμ hA hd hcov Φ
+  rw [(bochnerDualEquivOfAtoms 𝕜 X p q hp hμ hA hd hcov).symm_apply_eq.2 hgΦ.symm]
+  exact hg i hi
 
 end TauCeti
