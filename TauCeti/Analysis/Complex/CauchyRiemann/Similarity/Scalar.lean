@@ -43,7 +43,7 @@ theorem isWeakLinearCauchyRiemannOn_scalar_iff
       ∀ z ∈ Ω, conjWirtingerDeriv f z 1 = a z * f z := by
   have hC : ContinuousOn (C a) Ω :=
     (continuousOn_const.mul ha).smul continuousOn_const
-  change IsWeakCauchyRiemannOn p Ω (fun _ _ ↦ J) (fun z w ↦ -(C a) z w) f ↔ _
+  unfold IsWeakLinearCauchyRiemannOn
   rw [isWeakCauchyRiemannOn_iff_of_contDiffOn hf continuousOn_const
     ((hC.clm_apply hf.continuousOn).neg)]
   refine forall₂_congr fun z _ ↦ ?_
@@ -91,19 +91,6 @@ theorem exists_scalar_exp_similarity_of_conjWirtingerDeriv_apply_one_eq_mul
     simp only [comp_apply, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
     ring
 
-/-- The analytic order of any vector similarity factor agrees with the order obtained
-by normalizing the scalar solution with a continuous integrating potential. -/
-theorem analyticOrderAt_eq_exp_neg_mul_of_eventually_eq_clm_apply
-    {g τ : ℂ → ℂ} {Ψ : ℂ → ℂ →L[ℝ] ℂ}
-    (hg : ContinuousAt g z₀) (hσ : AnalyticAt ℂ (σ g f) z₀)
-    (hΨ : ContinuousAt Ψ z₀) (hunit : IsUnit (Ψ z₀)) (hτ : AnalyticAt ℂ τ z₀)
-    (heq : ∀ᶠ z in 𝓝 z₀, f z = Ψ z (τ z)) :
-    analyticOrderAt τ z₀ = analyticOrderAt (σ g f) z₀ :=
-  analyticOrderAt_eq_of_eventually_eq_clm_apply hΨ hunit hτ heq
-    (hg.cexp.smul continuousAt_const)
-    (ContinuousLinearMap.isUnit_smul_id_of_ne_zero (exp_ne_zero _))
-    hσ (.of_forall fun z ↦ (scalar_similarity_apply g f z).symm)
-
 /-- Applying weak vector similarity to a smooth scalar solution gives a factorization with
 the same analytic order as its scalar exponential normalization. -/
 theorem exists_weak_similarity_of_scalar_with_analyticOrderAt
@@ -129,10 +116,13 @@ theorem exists_weak_similarity_of_scalar_with_analyticOrderAt
       (memWkpLoc_const J) continuousOn_const (fun _ _ ↦ hJ) hC hweak hz₀
   have hz : z₀ ∈ ball z₀ r := mem_ball_self hr
   have hnbhd := isOpen_ball.mem_nhds hz
-  refine ⟨r, hr, hball, Ψ, τ, hΨc, hΨW, hu, hcomm, hτ, hτeq,
-    analyticOrderAt_eq_exp_neg_mul_of_eventually_eq_clm_apply hg hσ
-      ((hΨc z₀ hz).continuousAt hnbhd) (hu z₀ hz)
-      (hτ.analyticOnNhd isOpen_ball z₀ hz) ?_⟩
-  exact eventually_of_mem hnbhd fun z hz ↦ hτeq hz
+  have heq' : ∀ᶠ z in 𝓝 z₀, f z = Ψ z (τ z) :=
+    eventually_of_mem hnbhd fun z hz ↦ hτeq hz
+  exact ⟨r, hr, hball, Ψ, τ, hΨc, hΨW, hu, hcomm, hτ, hτeq,
+    analyticOrderAt_eq_of_eventually_eq_clm_apply ((hΨc z₀ hz).continuousAt hnbhd)
+      (hu z₀ hz) (hτ.analyticOnNhd isOpen_ball z₀ hz) heq'
+      (hg.cexp.smul continuousAt_const)
+      (ContinuousLinearMap.isUnit_smul_id_of_ne_zero (exp_ne_zero _))
+      hσ (.of_forall fun z ↦ (scalar_similarity_apply g f z).symm)⟩
 
 end TauCeti

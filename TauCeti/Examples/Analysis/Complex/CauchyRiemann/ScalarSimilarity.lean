@@ -33,7 +33,7 @@ example : ∃ r > 0, ∃ (Ψ : ℂ → ℂ →L[ℝ] ℂ) (τ : ℂ → ℂ),
     simpa only [f, conjCLE_apply, id_eq] using contDiff_id.mul conjCLE.contDiff.neg.cexp
   have hgeq : (fun z ↦ exp (-g z) * f z) = id := by
     funext z
-    change exp (- -conj z) * (z * exp (-conj z)) = z
+    simp only [f, g, id_eq]
     rw [neg_neg, mul_left_comm, ← exp_add, add_neg_cancel, exp_zero, mul_one]
   have hg : ContinuousAt g 0 := continuous_conj.neg.continuousAt
   have hA : AnalyticAt ℂ (fun z ↦ exp (-g z) * f z) 0 := hgeq ▸ analyticAt_id
