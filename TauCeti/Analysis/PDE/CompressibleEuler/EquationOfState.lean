@@ -21,7 +21,8 @@ A barotropic pressure law is smooth on an open interval of positive densities. A
 entropy-dependent law is smooth on an open set of density–entropy states. Positive
 density derivative gives a smooth sound speed, strictly positive at admissible states. The
 pressure vanishes outside the constitutive domain, so a law is determined by its domain and its
-pressure there. Barotropic laws extend independently of entropy, and restricting a general law
+pressure there; conversely, a pressure formula on a domain gives a law by extending it by zero.
+Barotropic laws extend independently of entropy, and restricting a general law
 to an admissible open density interval at fixed entropy gives a barotropic law.
 
 See Demetrios Christodoulou and Shuang Miao, *Compressible Flow and Euler's Equations*,
@@ -85,10 +86,8 @@ theorem ext {e e' : BarotropicEquationOfState} (hdom : e.domain = e'.domain)
   obtain ⟨d, _, _, _, p, hp₀, _, _⟩ := e
   obtain ⟨d', _, _, _, p', hp₀', _, _⟩ := e'
   obtain rfl : d = d' := hdom
-  obtain rfl : p = p' := funext fun ρ ↦ by
-    by_cases hρ : ρ ∈ d
-    · exact hp hρ
-    · rw [hp₀ ρ hρ, hp₀' ρ hρ]
+  obtain rfl : p = p' := (indicator_eq_self.2 (Function.support_subset_iff'.2 hp₀)).symm.trans
+    ((indicator_congr hp).trans (indicator_eq_self.2 (Function.support_subset_iff'.2 hp₀')))
   rfl
 
 /-- Two barotropic laws are equal exactly when they have the same domain and the same pressure
@@ -96,6 +95,39 @@ on it. -/
 theorem ext_iff {e e' : BarotropicEquationOfState} :
     e = e' ↔ e.domain = e'.domain ∧ EqOn e.pressure e'.pressure e.domain :=
   ⟨fun h ↦ h ▸ ⟨rfl, eqOn_refl _ _⟩, fun h ↦ ext h.1 h.2⟩
+
+attribute [simp] pressure_eq_zero_of_notMem
+
+/-- The barotropic law of a pressure formula that is smooth with positive derivative on an open
+interval of positive densities. The pressure is extended by zero outside the interval. -/
+noncomputable def ofPressureOn (d : Set ℝ) (hd : IsOpen d) (hord : d.OrdConnected)
+    (hsub : d ⊆ Ioi 0) (p : ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d) (hderiv : ∀ ρ ∈ d, 0 < deriv p ρ) :
+    BarotropicEquationOfState where
+  domain := d
+  isOpen_domain := hd
+  ordConnected_domain := hord
+  domain_subset := hsub
+  pressure := d.indicator p
+  pressure_eq_zero_of_notMem _ h := indicator_of_notMem h _
+  contDiffOn_pressure := hp.congr fun _ hρ ↦ indicator_of_mem hρ _
+  deriv_pressure_pos ρ hρ := (hderiv ρ hρ).trans_eq (eqOn_indicator.deriv hd hρ).symm
+
+/-- The law built from a pressure formula on an interval has that interval as its domain. -/
+@[simp] theorem ofPressureOn_domain (d : Set ℝ) (hd : IsOpen d) (hord : d.OrdConnected)
+    (hsub : d ⊆ Ioi 0) (p : ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d) (hderiv : ∀ ρ ∈ d, 0 < deriv p ρ) :
+    (ofPressureOn d hd hord hsub p hp hderiv).domain = d := (rfl)
+
+/-- On its interval, the law built from a pressure formula has that pressure. -/
+@[simp] theorem ofPressureOn_pressure (d : Set ℝ) (hd : IsOpen d) (hord : d.OrdConnected)
+    (hsub : d ⊆ Ioi 0) (p : ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d) (hderiv : ∀ ρ ∈ d, 0 < deriv p ρ)
+    {ρ : ℝ} (hρ : ρ ∈ d) : (ofPressureOn d hd hord hsub p hp hderiv).pressure ρ = p ρ :=
+  indicator_of_mem hρ _
+
+/-- On its interval, the law built from a pressure formula has the derivative of that formula. -/
+@[simp] theorem deriv_ofPressureOn_pressure (d : Set ℝ) (hd : IsOpen d) (hord : d.OrdConnected)
+    (hsub : d ⊆ Ioi 0) (p : ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d) (hderiv : ∀ ρ ∈ d, 0 < deriv p ρ)
+    {ρ : ℝ} (hρ : ρ ∈ d) : deriv (ofPressureOn d hd hord hsub p hp hderiv).pressure ρ = deriv p ρ :=
+  eqOn_indicator.deriv hd hρ
 
 /-- The sound speed determined by the density derivative of pressure. -/
 noncomputable def soundSpeed (e : BarotropicEquationOfState) (ρ : ℝ) : ℝ :=
@@ -143,10 +175,8 @@ theorem ext {e e' : EquationOfState} (hdom : e.domain = e'.domain)
   obtain ⟨d, _, _, p, hp₀, _, _⟩ := e
   obtain ⟨d', _, _, p', hp₀', _, _⟩ := e'
   obtain rfl : d = d' := hdom
-  obtain rfl : p = p' := funext fun z ↦ by
-    by_cases hz : z ∈ d
-    · exact hp hz
-    · rw [hp₀ z hz, hp₀' z hz]
+  obtain rfl : p = p' := (indicator_eq_self.2 (Function.support_subset_iff'.2 hp₀)).symm.trans
+    ((indicator_congr hp).trans (indicator_eq_self.2 (Function.support_subset_iff'.2 hp₀')))
   rfl
 
 /-- Two equations of state are equal exactly when they have the same domain and the same
@@ -155,6 +185,8 @@ theorem ext_iff {e e' : EquationOfState} :
     e = e' ↔ e.domain = e'.domain ∧ EqOn e.pressure e'.pressure e.domain :=
   ⟨fun h ↦ h ▸ ⟨rfl, eqOn_refl _ _⟩, fun h ↦ ext h.1 h.2⟩
 
+attribute [simp] pressure_eq_zero_of_notMem
+
 /-- The derivative of pressure in the density variable with entropy fixed. -/
 noncomputable def densityDerivative (e : EquationOfState) (z : ℝ × ℝ) : ℝ :=
   deriv (fun ρ ↦ e.pressure (ρ, z.2)) z.1
@@ -162,6 +194,53 @@ noncomputable def densityDerivative (e : EquationOfState) (z : ℝ × ℝ) : ℝ
 /-- The density derivative is computed at fixed entropy. -/
 theorem densityDerivative_def (e : EquationOfState) (z : ℝ × ℝ) :
     e.densityDerivative z = deriv (fun ρ ↦ e.pressure (ρ, z.2)) z.1 := (rfl)
+
+/-- The density derivative is strictly positive at admissible states. -/
+theorem densityDerivative_pos (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈ e.domain) :
+    0 < e.densityDerivative z :=
+  e.deriv_density_pos z hz
+
+/-- Extending a pressure by zero outside an open set keeps its density derivative on the set. -/
+private theorem deriv_indicator_density {d : Set (ℝ × ℝ)} (hd : IsOpen d) (p : ℝ × ℝ → ℝ)
+    {z : ℝ × ℝ} (hz : z ∈ d) :
+    deriv (fun ρ ↦ d.indicator p (ρ, z.2)) z.1 = deriv (fun ρ ↦ p (ρ, z.2)) z.1 :=
+  EqOn.deriv (s := (·, z.2) ⁻¹' d) (fun _ hρ ↦ indicator_of_mem (s := d) hρ p)
+    (hd.preimage (Continuous.prodMk_left z.2)) hz
+
+/-- The equation of state of a pressure formula that is smooth with positive density derivative
+on an open set of states with positive density. The pressure is extended by zero outside the
+set. -/
+noncomputable def ofPressureOn (d : Set (ℝ × ℝ)) (hd : IsOpen d) (hsub : d ⊆ Ioi 0 ×ˢ univ)
+    (p : ℝ × ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d)
+    (hderiv : ∀ z ∈ d, 0 < deriv (fun ρ ↦ p (ρ, z.2)) z.1) : EquationOfState where
+  domain := d
+  isOpen_domain := hd
+  domain_subset := hsub
+  pressure := d.indicator p
+  pressure_eq_zero_of_notMem _ h := indicator_of_notMem h _
+  contDiffOn_pressure := hp.congr fun _ hz ↦ indicator_of_mem hz _
+  deriv_density_pos z hz := (hderiv z hz).trans_eq (deriv_indicator_density hd p hz).symm
+
+/-- The law built from a pressure formula on a set has that set as its domain. -/
+@[simp] theorem ofPressureOn_domain (d : Set (ℝ × ℝ)) (hd : IsOpen d) (hsub : d ⊆ Ioi 0 ×ˢ univ)
+    (p : ℝ × ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d)
+    (hderiv : ∀ z ∈ d, 0 < deriv (fun ρ ↦ p (ρ, z.2)) z.1) :
+    (ofPressureOn d hd hsub p hp hderiv).domain = d := (rfl)
+
+/-- On its set, the law built from a pressure formula has that pressure. -/
+@[simp] theorem ofPressureOn_pressure (d : Set (ℝ × ℝ)) (hd : IsOpen d)
+    (hsub : d ⊆ Ioi 0 ×ˢ univ) (p : ℝ × ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d)
+    (hderiv : ∀ z ∈ d, 0 < deriv (fun ρ ↦ p (ρ, z.2)) z.1) {z : ℝ × ℝ} (hz : z ∈ d) :
+    (ofPressureOn d hd hsub p hp hderiv).pressure z = p z :=
+  indicator_of_mem hz _
+
+/-- On its set, the law built from a pressure formula has the density derivative of that
+formula. -/
+@[simp] theorem densityDerivative_ofPressureOn (d : Set (ℝ × ℝ)) (hd : IsOpen d)
+    (hsub : d ⊆ Ioi 0 ×ˢ univ) (p : ℝ × ℝ → ℝ) (hp : ContDiffOn ℝ ∞ p d)
+    (hderiv : ∀ z ∈ d, 0 < deriv (fun ρ ↦ p (ρ, z.2)) z.1) {z : ℝ × ℝ} (hz : z ∈ d) :
+    (ofPressureOn d hd hsub p hp hderiv).densityDerivative z = deriv (fun ρ ↦ p (ρ, z.2)) z.1 :=
+  deriv_indicator_density hd p hz
 
 /-- At every admissible state, the density derivative is the pressure differential applied to
 the density direction. -/
@@ -203,19 +282,12 @@ theorem contDiffOn_soundSpeed (e : EquationOfState) :
 The restricted pressure vanishes outside the interval. -/
 noncomputable def entropySlice (e : EquationOfState) (s : ℝ) (I : Set ℝ)
     (hI : IsOpen I) (hord : I.OrdConnected) (hsub : I ×ˢ {s} ⊆ e.domain) :
-    BarotropicEquationOfState where
-  domain := I
-  isOpen_domain := hI
-  ordConnected_domain := hord
-  domain_subset := fun x hx ↦ by
-    have hx' : (x, s) ∈ e.domain := hsub ⟨hx, mem_singleton s⟩
-    exact (e.domain_subset hx').1
-  pressure := I.indicator fun ρ ↦ e.pressure (ρ, s)
-  pressure_eq_zero_of_notMem _ h := indicator_of_notMem h _
-  contDiffOn_pressure := (e.contDiffOn_pressure.comp (contDiff_prodMk_left s).contDiffOn
-    fun _ hx ↦ hsub ⟨hx, mem_singleton _⟩).congr fun _ hρ ↦ indicator_of_mem hρ _
-  deriv_pressure_pos ρ hρ := (e.deriv_density_pos (ρ, s) (hsub ⟨hρ, mem_singleton _⟩)).trans_eq
-    (eqOn_indicator.deriv hI hρ).symm
+    BarotropicEquationOfState :=
+  .ofPressureOn I hI hord (fun _ hρ ↦ (e.domain_subset (hsub (mk_mem_prod hρ (mem_singleton s)))).1)
+    (fun ρ ↦ e.pressure (ρ, s))
+    (e.contDiffOn_pressure.comp (contDiff_prodMk_left s).contDiffOn
+      fun _ hρ ↦ hsub ⟨hρ, mem_singleton _⟩)
+    fun ρ hρ ↦ e.deriv_density_pos (ρ, s) (hsub ⟨hρ, mem_singleton _⟩)
 
 /-- On its interval, the pressure derivative of an entropy slice is the original density
 derivative. -/
@@ -223,7 +295,7 @@ derivative. -/
 theorem deriv_entropySlice_pressure (e : EquationOfState) (s : ℝ) (I : Set ℝ)
     (hI : IsOpen I) (hord : I.OrdConnected) (hsub : I ×ˢ {s} ⊆ e.domain) {ρ : ℝ} (hρ : ρ ∈ I) :
     deriv (e.entropySlice s I hI hord hsub).pressure ρ = e.densityDerivative (ρ, s) :=
-  eqOn_indicator.deriv hI hρ
+  BarotropicEquationOfState.deriv_ofPressureOn_pressure _ hI _ _ _ _ _ hρ
 
 /-- On its interval, the sound speed of an entropy slice agrees with the original sound
 speed. -/
@@ -249,22 +321,18 @@ theorem BarotropicEquationOfState.soundSpeed_toEquationOfState
 
 namespace BarotropicEquationOfState
 
+/-- The derivative of the power law `k ρ ^ γ`. -/
+private theorem deriv_const_mul_rpow (k γ ρ : ℝ) :
+    deriv (fun r ↦ k * r ^ γ) ρ = k * γ * ρ ^ (γ - 1) := by
+  rw [deriv_const_mul_field, Real.deriv_rpow_const, ← mul_assoc]
+
 /-- The polytropic law `k ρ ^ γ` on positive densities with positive coefficient and exponent.
 The pressure vanishes at nonpositive densities. -/
-noncomputable def polytropic (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) : BarotropicEquationOfState where
-  domain := Ioi 0
-  isOpen_domain := isOpen_Ioi
-  ordConnected_domain := ordConnected_Ioi
-  domain_subset := Subset.rfl
-  pressure := (Ioi 0).indicator fun ρ ↦ k * ρ ^ γ
-  pressure_eq_zero_of_notMem _ h := indicator_of_notMem h _
-  contDiffOn_pressure := (contDiffOn_const.mul
-    (contDiffOn_id.rpow_const_of_ne fun _ (h : _ ∈ Ioi (0 : ℝ)) ↦ h.ne')).congr
-      fun _ hρ ↦ indicator_of_mem hρ _
-  deriv_pressure_pos ρ hρ := by
-    rw [eqOn_indicator.deriv isOpen_Ioi hρ, deriv_const_mul_field, Real.deriv_rpow_const,
-      ← mul_assoc]
-    exact mul_pos (mul_pos hk hγ) (Real.rpow_pos_of_pos hρ _)
+noncomputable def polytropic (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) : BarotropicEquationOfState :=
+  .ofPressureOn (Ioi 0) isOpen_Ioi ordConnected_Ioi Subset.rfl (fun ρ ↦ k * ρ ^ γ)
+    (contDiffOn_const.mul (contDiffOn_id.rpow_const_of_ne fun _ (h : _ ∈ Ioi (0 : ℝ)) ↦ h.ne'))
+    fun ρ hρ ↦ (mul_pos (mul_pos hk hγ) (Real.rpow_pos_of_pos hρ _)).trans_eq
+      (deriv_const_mul_rpow k γ ρ).symm
 
 /-- The polytropic law is defined at every positive density. -/
 @[simp] theorem polytropic_domain (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) :
@@ -273,18 +341,16 @@ noncomputable def polytropic (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) : Barotrop
 /-- At a positive density, the polytropic pressure is the coefficient times the real power of
 the density. -/
 @[simp] theorem polytropic_pressure (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) {ρ : ℝ} (hρ : 0 < ρ) :
-    (polytropic k γ hk hγ).pressure ρ = k * ρ ^ γ := by
-  simp [polytropic, hρ]
+    (polytropic k γ hk hγ).pressure ρ = k * ρ ^ γ :=
+  ofPressureOn_pressure _ _ _ _ _ _ _ hρ
 
 /-- At a positive density, the squared polytropic sound speed is the derivative of the power
 law. -/
 theorem soundSpeed_polytropic_sq {k γ ρ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
     (hρ : 0 < ρ) :
     (polytropic k γ hk hγ).soundSpeed ρ ^ 2 = k * γ * ρ ^ (γ - 1) := by
-  have hp : EqOn (polytropic k γ hk hγ).pressure (fun r ↦ k * r ^ γ) (Ioi 0) :=
-    fun _ hr ↦ polytropic_pressure k γ hk hγ hr
-  rw [soundSpeed_sq _ hρ, hp.deriv isOpen_Ioi hρ, deriv_const_mul_field, Real.deriv_rpow_const,
-    ← mul_assoc]
+  rw [soundSpeed_sq _ hρ, polytropic, deriv_ofPressureOn_pressure _ _ _ _ _ _ _ hρ,
+    deriv_const_mul_rpow]
 
 end BarotropicEquationOfState
 
@@ -341,8 +407,8 @@ namespace EquationOfState
 /-- On its interval, the slice evaluates the original pressure at the fixed entropy. -/
 @[simp] theorem entropySlice_pressure (e : EquationOfState) (s : ℝ) (I : Set ℝ)
     (hI : IsOpen I) (hord : I.OrdConnected) (hsub : I ×ˢ {s} ⊆ e.domain) {ρ : ℝ} (hρ : ρ ∈ I) :
-    (e.entropySlice s I hI hord hsub).pressure ρ = e.pressure (ρ, s) := by
-  simp [entropySlice, hρ]
+    (e.entropySlice s I hI hord hsub).pressure ρ = e.pressure (ρ, s) :=
+  BarotropicEquationOfState.ofPressureOn_pressure _ _ _ _ _ _ _ hρ
 
 /-- The ideal-gas law admits every entropy at a positive density. -/
 @[simp] theorem idealGas_domain (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) :
@@ -355,6 +421,21 @@ entropy. -/
     (idealGas k γ hk hγ).pressure z = k * Real.exp z.2 * z.1 ^ γ :=
   BarotropicEquationOfState.polytropic_pressure _ γ (mul_pos hk (Real.exp_pos _)) hγ hz
 
+/-- On positive densities, the ideal-gas law at entropy `s` is the polytropic law with
+coefficient `k exp s`. -/
+@[simp] theorem entropySlice_idealGas (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) (s : ℝ)
+    (hsub : Ioi 0 ×ˢ {s} ⊆ (idealGas k γ hk hγ).domain) :
+    (idealGas k γ hk hγ).entropySlice s (Ioi 0) isOpen_Ioi ordConnected_Ioi hsub =
+      BarotropicEquationOfState.polytropic (k * Real.exp s) γ (mul_pos hk (Real.exp_pos s)) hγ :=
+  BarotropicEquationOfState.ext rfl fun _ hρ ↦ entropySlice_pressure _ _ _ _ _ _ hρ
+
 end EquationOfState
+
+/-- On its full domain, the entropy slice of an entropy-independent extension is the original
+barotropic law. -/
+@[simp] theorem BarotropicEquationOfState.entropySlice_toEquationOfState
+    (e : BarotropicEquationOfState) (s : ℝ) (hsub : e.domain ×ˢ {s} ⊆ e.toEquationOfState.domain) :
+    e.toEquationOfState.entropySlice s e.domain e.isOpen_domain e.ordConnected_domain hsub = e :=
+  BarotropicEquationOfState.ext rfl fun _ hρ ↦ EquationOfState.entropySlice_pressure _ _ _ _ _ _ hρ
 
 end TauCeti.CompressibleEuler
