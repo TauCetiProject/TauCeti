@@ -50,6 +50,11 @@ which is continuous on `[0, R]`. Against the planar polar weight `r dr` these gi
 integrals behind the unbounded `W^{1,2}` functions `log log (c / ‖z‖)` of the plane: the square
 of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
 
+For a real measure, a finite second moment implies integrability of `log (x² + 1)`.
+For a finite measure, that logarithmic moment suffices for integrability of the regularized
+kernel `log (x² + t²) / 2` at nonzero height. Taking the absolute-value pushforward of a real
+measure preserves integrability and the integral of the real logarithm.
+
 ## Main declarations
 
 * `TauCeti.locallyIntegrable_log_norm_pow`: `x ↦ (log ‖x‖) ^ k` is locally integrable.
@@ -68,6 +73,14 @@ of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
 * `TauCeti.integrableOn_mul_log_log_const_div_sq`,
   `TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`: the planar radial integrands
   `r (log log (c / r))²` and `r (r log (c / r))⁻²` are integrable on `(0, R)`.
+* `MeasureTheory.integrable_log_sq_add_one`: a finite second moment implies integrability of
+  `log (x² + 1)`.
+* `MeasureTheory.integrable_log_sq_add_one_iff_integrable_posLog`: for a finite real measure,
+  integrability of `log (x² + 1)` is equivalent to integrability of `Real.posLog`.
+* `MeasureTheory.integrable_half_log_add_sq`: a finite measure with integrable `log (x² + 1)`
+  integrates the regularized logarithmic kernel at each nonzero height.
+* `MeasureTheory.Measure.integrable_log_map_abs_iff`, `MeasureTheory.Measure.integral_log_map_abs`:
+  integrability and the integral of `Real.log` are invariant under the absolute-value pushforward.
 
 ## References
 
@@ -76,6 +89,97 @@ of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
 -/
 
 public section
+
+namespace MeasureTheory
+
+namespace Measure
+
+/-- Taking the absolute-value pushforward preserves integrability of the real logarithm. -/
+@[simp]
+theorem integrable_log_map_abs_iff (μ : Measure ℝ) :
+    Integrable Real.log (μ.map abs) ↔ Integrable Real.log μ := by
+  have hlog : Real.log ∘ abs = Real.log := funext Real.log_abs
+  rw [integrable_map_measure Real.measurable_log.aestronglyMeasurable
+    continuous_abs.measurable.aemeasurable, hlog]
+
+/-- The logarithmic integral is invariant under the absolute-value pushforward. -/
+@[simp]
+theorem integral_log_map_abs (μ : Measure ℝ) :
+    (∫ x, Real.log x ∂μ.map abs) = ∫ x, Real.log x ∂μ := by
+  simpa only [Function.comp_apply, Real.log_abs] using
+    (integral_map (μ := μ) continuous_abs.measurable.aemeasurable
+      Real.measurable_log.aestronglyMeasurable)
+
+end Measure
+
+variable {μ : Measure ℝ}
+
+/-- A finite second moment implies integrability of the nonnegative logarithm of one plus
+the square. -/
+theorem integrable_log_sq_add_one (h : Integrable (fun x : ℝ ↦ x ^ 2) μ) :
+    Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ := by
+  refine h.mono ((Real.measurable_log.comp (by fun_prop)).aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ ?_)
+  have hpos : 0 < x ^ 2 + 1 := by positivity
+  have hle := Real.log_le_sub_one_of_pos hpos
+  have hnonneg := Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x))
+  rw [Real.norm_of_nonneg hnonneg, Real.norm_of_nonneg (sq_nonneg x)]
+  linarith
+
+variable [IsFiniteMeasure μ]
+
+/-- For a finite real measure, integrability of `log (x² + 1)` is equivalent to integrability
+of the positive part of the logarithm. -/
+theorem integrable_log_sq_add_one_iff_integrable_posLog :
+    Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ ↔ Integrable Real.posLog μ := by
+  constructor
+  · intro h
+    refine h.mono Real.continuous_posLog.aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
+    have hle := Real.posLog_le_log_one_add (sq_nonneg x)
+    rw [Real.posLog_pow, Nat.cast_two, add_comm] at hle
+    rw [Real.norm_of_nonneg Real.posLog_nonneg,
+      Real.norm_of_nonneg (Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x)))]
+    linarith [Real.posLog_nonneg (x := x)]
+  · intro h
+    refine ((h.const_mul 2).add (integrable_const (Real.log 2))).mono
+      ((Real.measurable_log.comp (by fun_prop)).aestronglyMeasurable) (ae_of_all _ fun x ↦ ?_)
+    have hle := Real.log_one_add_le_posLog (x := x ^ 2)
+    rw [Real.posLog_pow, Nat.cast_two, add_comm 1] at hle
+    simp only [Pi.add_apply]
+    rw [Real.norm_of_nonneg (Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x))),
+      Real.norm_of_nonneg
+        (add_nonneg (mul_nonneg zero_le_two Real.posLog_nonneg) (Real.log_nonneg one_le_two))]
+    exact hle
+
+/-- For a finite measure with integrable `log (x² + 1)`, the regularized kernel
+`log (x² + η²) / 2` is integrable at every nonzero height `η`. -/
+theorem integrable_half_log_add_sq (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ)
+    {η : ℝ} (hη : η ≠ 0) :
+    Integrable (fun x ↦ Real.log (x ^ 2 + η ^ 2) / 2) μ := by
+  refine (hlog.add (integrable_const |Real.log (η ^ 2)|)).mono
+    (by fun_prop : Measurable (fun x : ℝ ↦ Real.log (x ^ 2 + η ^ 2) / 2)).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ ?_)
+  have hpos : 0 < x ^ 2 + η ^ 2 := by positivity
+  have hlo := Real.log_le_log (by positivity : 0 < η ^ 2)
+    (le_add_of_nonneg_left (sq_nonneg x) : η ^ 2 ≤ x ^ 2 + η ^ 2)
+  have hhi := Real.log_le_log hpos (y := (x ^ 2 + 1) * max 1 (η ^ 2)) (by
+    calc
+      x ^ 2 + η ^ 2 ≤ x ^ 2 * max 1 (η ^ 2) + max 1 (η ^ 2) :=
+        add_le_add (le_mul_of_one_le_right (sq_nonneg _) (le_max_left _ _)) (le_max_right _ _)
+      _ = _ := by ring)
+  rw [Real.log_mul (by positivity) (by positivity)] at hhi
+  have hmax : Real.log (max 1 (η ^ 2)) ≤ |Real.log (η ^ 2)| := by
+    rcases le_total 1 (η ^ 2) with h | h
+    · rw [max_eq_right h]
+      exact le_abs_self _
+    · simp [max_eq_left h]
+  have hx : 0 ≤ Real.log (x ^ 2 + 1) := Real.log_nonneg (by nlinarith [sq_nonneg x])
+  simp only [Pi.add_apply, Real.norm_eq_abs]
+  rw [abs_of_nonneg (add_nonneg hx (abs_nonneg _))]
+  exact abs_le.mpr ⟨by linarith [neg_abs_le (Real.log (η ^ 2)), abs_nonneg (Real.log (η ^ 2))],
+    by linarith [abs_nonneg (Real.log (η ^ 2))]⟩
+
+end MeasureTheory
 
 namespace TauCeti
 
