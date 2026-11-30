@@ -8,15 +8,20 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 
 /-!
-# Limits of the complex exponential at `Re ζ → +∞`
+# Limits of the complex exponential
 
 As `Re ζ → +∞`, `exp ζ` tends to infinity (Mathlib's `Complex.tendsto_exp_comap_re_atTop`), so
 `exp (-ζ)` tends to `0`. In the logarithmic coordinate `z = exp ζ` this is `z⁻¹ → 0` as
 `z → ∞`.
 
+For small arguments, the quadratic remainder `exp P - 1 - P` is `O(‖P‖²)`. Hence if
+`‖P y‖ ≤ C / y` as `y → +∞`, the scaled remainder `y (exp (P y) - 1 - P y)` tends to `0`.
+
 ## Main results
 
 * `Complex.tendsto_exp_neg_comap_re_atTop`: `exp (-ζ) → 0` as `Re ζ → +∞`.
+* `Complex.tendsto_ofReal_mul_exp_sub_one_sub_self_of_norm_le_div`:
+  `y (exp (P y) - 1 - P y) → 0` as `y → +∞` when `‖P y‖ ≤ C / y` eventually.
 -/
 
 public section
@@ -42,7 +47,6 @@ theorem tendsto_ofReal_mul_exp_sub_one_sub_self_of_norm_le_div {P : ℝ → ℂ}
       mul_le_mul_of_nonneg_left (Complex.norm_exp_sub_one_sub_id_le h₁) hy.le
     _ ≤ y * (C / y) ^ 2 := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hPy 2) hy.le
     _ = _ := by field_simp
-
 
 /-- `exp (-ζ)` tends to `0` as `Re ζ → +∞`. -/
 theorem tendsto_exp_neg_comap_re_atTop :

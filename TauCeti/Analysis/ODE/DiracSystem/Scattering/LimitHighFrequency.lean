@@ -57,7 +57,8 @@ private theorem tendsto_rescaled_riccatiPrimitive (hq : MemLp q 2 (volume.restri
     have hy' : 0 < y := hy
     rw [dist_comm, dist_eq_norm_sub]
     simpa only [f, F, mul_I_im, ofReal_re] using
-      norm_ofReal_im_mul_riccatiPrimitive_sub_le hq ht (z := y * I) (by simpa using hy')
+      norm_ofReal_im_mul_setIntegral_Ioi_sub_intervalIntegral_mul_diracScatteringRiccati_le hq ht
+        (z := y * I) (by simpa using hy')
   have hl : ∀ᶠ t in atTop, Tendsto (F t) atTop (𝓝 (M t)) := by
     filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
     exact tendsto_ofReal_mul_intervalIntegral_mul_diracScatteringRiccati_mul_I

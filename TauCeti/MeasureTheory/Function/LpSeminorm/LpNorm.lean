@@ -41,6 +41,13 @@ strongly measurable function is the integral of `‖f‖ⁿ`
 norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 `MeasureTheory.lpNorm_one_eq_integral_norm`.
 
+Hölder's inequality in `lpNorm` form bounds `‖∫ f g‖` by `lpNorm f p μ * lpNorm g q μ` for
+Hölder-conjugate exponents `p` and `q`
+(`MeasureTheory.MemLp.norm_integral_mul_le_lpNorm_mul_lpNorm`).
+For a finite positive exponent `p` and any measure `ν` on `ℝ`, the `Lᵖ` norm on a right tail
+vanishes in the limit: `lpNorm f p (ν.restrict (Ioi t)) → 0` as `t → +∞`
+(`MeasureTheory.tendsto_lpNorm_restrict_Ioi_atTop`).
+
 For a right-invariant measure on an additive group, translation does not change the `Lᵖ` norm
 (`MeasureTheory.lpNorm_comp_sub_right`).
 

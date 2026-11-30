@@ -176,8 +176,8 @@ theorem one_le_norm_diracScatteringALimit (hq : LocallyIntegrableOn q (Ici 0))
 /-- For `Im z > 0`, multiplying the difference between the infinite and cutoff Riccati
 primitives by `Im z` bounds its norm by the product of the potential's tail and full
 half-line quadratic norms. -/
-theorem norm_ofReal_im_mul_riccatiPrimitive_sub_le {t : ℝ}
-    (hq : MemLp q 2 (volume.restrict (Ici 0))) (ht : 0 ≤ t) (hz : 0 < z.im) :
+theorem norm_ofReal_im_mul_setIntegral_Ioi_sub_intervalIntegral_mul_diracScatteringRiccati_le
+    {t : ℝ} (hq : MemLp q 2 (volume.restrict (Ici 0))) (ht : 0 ≤ t) (hz : 0 < z.im) :
     ‖(z.im : ℂ) * (∫ s in Ioi 0, q s * diracScatteringRiccati q s z) -
       (z.im : ℂ) * ∫ s in (0 : ℝ)..t, q s * diracScatteringRiccati q s z‖ ≤
         lpNorm q 2 (volume.restrict (Ioi t)) * lpNorm q 2 (volume.restrict (Ici 0)) := by
