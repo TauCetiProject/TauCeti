@@ -231,8 +231,8 @@ theorem specOverPointEquivPrimeSpectrum_specMap_comp {Ω' : Type u} [CommRing Ω
       specOverHomEquivAlgHom.symm (g.comp φ) := by
     apply Subtype.ext
     simp only [coe_specOverHomEquivAlgHom_symm_apply, hf]
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    rfl
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, AlgHom.comp_toRingHom,
+      AlgHom.toRingHom_eq_coe]
   simp only [hcomp, ← hφ, specOverPointEquivPrimeSpectrum, Equiv.trans_apply,
     Equiv.apply_symm_apply, algHomEquivPrimeSpectrumOfIsIntegral_comp_left]
 
