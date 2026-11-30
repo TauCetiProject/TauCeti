@@ -156,12 +156,6 @@ private theorem exists_mem_minimalPrimes_under_eq (he : e ≠ 0) {P : Ideal A} [
       Q ∈ (Ideal.span {algebraMap A (standardTameCover A f e) f}).minimalPrimes ∧
         Q.under A = P := by
   have : NeZero e := ⟨he⟩
-  have hmonic := monic_X_pow_sub_C f he
-  have : Nontrivial A := (Ideal.Quotient.mk P).domain_nontrivial
-  have : FaithfulSMul A (standardTameCover A f e) :=
-    (faithfulSMul_iff_algebraMap_injective _ _).mpr
-      (AdjoinRoot.of.injective_of_monic_of_degree_pos hmonic
-        (by rw [degree_X_pow_sub_C (Nat.pos_of_ne_zero he)]; exact_mod_cast Nat.pos_of_ne_zero he))
   obtain ⟨Q, hQ, hQP⟩ := (inferInstance : Nonempty (P.primesOver (standardTameCover A f e)))
   have := Ideal.mem_minimalPrimes_map_of_liesOver hP Q
   rw [Ideal.map_span, Set.image_singleton] at this
