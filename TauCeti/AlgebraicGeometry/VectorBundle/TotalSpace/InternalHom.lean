@@ -178,6 +178,18 @@ theorem totalSpaceDualHomEquiv_apply (E : FiniteLocallyFreeSheaf X) (T : Over X)
   Category.id_comp (totalSpaceIhomHomEquiv E (𝟙_ _) T t ≫
     (Scheme.Modules.pullbackObjUnitIso T.hom).hom)
 
+/-- The linear functional of a point `t : T ⟶ 𝕍(E^∨)` is the uncurried form of the section of
+`q^* E^∨` given by `t`, carried to `𝓗om(q^* E, q^* 𝒪_X)` by the base-change comparison and read
+through the identification `q^* 𝒪_X ≅ 𝒪_T`. -/
+theorem totalSpaceDualHomEquiv_eq_uncurry' (E : FiniteLocallyFreeSheaf X) (T : Over X)
+    (t : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) :
+    totalSpaceDualHomEquiv E T t =
+      uncurry' (totalSpaceHomEquiv (dual E) T t ≫
+          ((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app (𝟙_ X.Modules)) ≫
+        (Scheme.Modules.pullbackObjUnitIso T.hom).hom :=
+  (totalSpaceDualHomEquiv_apply E T t).trans
+    (congrArg (· ≫ _) (totalSpaceIhomHomEquiv_apply E (𝟙_ _) T t))
+
 /-- The point of `𝕍(E^∨)` of a linear functional `φ : q^* E ⟶ 𝒪_T` is the point of the
 internal-Hom bundle of the morphism `q^* E ⟶ q^* 𝒪_X` obtained from `φ`. -/
 theorem totalSpaceDualHomEquiv_symm_apply (E : FiniteLocallyFreeSheaf X) (T : Over X)
@@ -217,13 +229,7 @@ theorem totalSpaceHomEquiv_dual_comp_functional (E : FiniteLocallyFreeSheaf X) {
     totalSpaceHomEquiv (dual E) T e' ≫
         relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual E)) T e =
       totalSpaceHomEquiv E T e ≫ totalSpaceDualHomEquiv E T e' := by
-  have hφ : totalSpaceDualHomEquiv E T e' =
-      uncurry' (totalSpaceHomEquiv (dual E) T e' ≫
-          ((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app (𝟙_ X.Modules)) ≫
-        (Scheme.Modules.pullbackObjUnitIso T.hom).hom :=
-    (totalSpaceDualHomEquiv_apply E T e').trans
-      (congrArg (· ≫ _) (totalSpaceIhomHomEquiv_apply E (𝟙_ _) T e'))
-  rw [hφ, totalSpaceHomEquiv_apply E T e]
+  rw [totalSpaceDualHomEquiv_eq_uncurry', totalSpaceHomEquiv_apply E T e]
   rw [← uncurry'_natural_right, Scheme.Modules.comp_uncurry'_eq_comp_dualHomUnitEquiv_symm,
     Equiv.symm_apply_apply]
   simp only [Category.assoc, IsIso.hom_inv_id_assoc]
@@ -238,12 +244,6 @@ theorem totalSpaceDualHomEquiv_eq_pullback_map_evalIso_hom_comp (E : FiniteLocal
       (Scheme.Modules.pullback T.hom).map (evalIso E).hom.hom ≫
         relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual (dual E)))
           T e' := by
-  have hφ : totalSpaceDualHomEquiv E T e' =
-      uncurry' (totalSpaceHomEquiv (dual E) T e' ≫
-          ((Scheme.Modules.pullback T.hom).ihomComparison E.obj).app (𝟙_ X.Modules)) ≫
-        (Scheme.Modules.pullbackObjUnitIso T.hom).hom :=
-    (totalSpaceDualHomEquiv_apply E T e').trans
-      (congrArg (· ≫ _) (totalSpaceIhomHomEquiv_apply E (𝟙_ _) T e'))
   -- instance search does not see through the abbreviation `dual E` to its underlying sheaf
   have : (dual E).obj.IsLocallyFree := (dual E).property.1
   have : (dual E).obj.IsFinitePresentation := (dual E).property.2
@@ -259,7 +259,8 @@ theorem totalSpaceDualHomEquiv_eq_pullback_map_evalIso_hom_comp (E : FiniteLocal
           (totalSpaceHomEquiv (dual E) T e') := by
     rw [totalSpaceHomEquiv_apply, Equiv.symm_apply_apply, IsIso.hom_inv_id_assoc]
   -- pulled-back biduality followed by evaluation at `s` is the uncurried form of `s`
-  rw [hφ, hR, evalIso_hom_hom, Scheme.Modules.dualHomUnitEquiv_symm_apply]
+  rw [totalSpaceDualHomEquiv_eq_uncurry', hR, evalIso_hom_hom,
+    Scheme.Modules.dualHomUnitEquiv_symm_apply]
   simp only [Category.assoc, ← Scheme.Modules.pullback_η]
   rw [Functor.map_doubleDualMap_comp_ihomComparison_app_assoc, leftUnitor_inv_naturality_assoc,
     whisker_exchange_assoc, id_tensor_pre_app_comp_ev, ← comp_whiskerRight_assoc,
