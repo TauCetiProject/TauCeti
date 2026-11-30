@@ -201,9 +201,13 @@ theorem negativeNormalSpaceSignLocalSystemIso_def
           (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ hV)) :=
   (rfl)
 
-/-- **The negative normal bundles of two fibre metrics are orientable together.** In the setting of
-`negativeNormalSpaceSignLocalSystemIso`, the negative normal bundle relative to `g` is orientable
-if and only if the one relative to `g'` is. -/
+/-- **The negative normal bundles of two fibre metrics are orientable together.** Let `i` be a
+nondegenerate critical submanifold of `f` of constant Morse index `r`, with `f` of class
+`C^{k+2}` along it and `i` of class `C^{k+1}`, and let `g` and `g'` be two `C^k` fibre metrics on
+its normal bundle. Give the negative normal spaces relative to `g` and to `g'` the vector bundle
+structures with model fibre `Fin r → ℝ` from `hasLocalContMDiffSubbundleFrames_negativeNormalSpace`.
+Then the negative normal bundle relative to `g` is orientable if and only if the one relative to
+`g'` is. -/
 theorem nonempty_vectorBundleOrientation_negativeNormalSpace_iff
     (h : i.IsNondegenerateCriticalSubmanifold f) (hk : k + 1 ≤ n)
     (hf : ∀ s, ContMDiffAt I 𝓘(ℝ) (k + 2) f (i s))
