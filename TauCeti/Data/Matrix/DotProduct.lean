@@ -37,6 +37,8 @@ the trace of the rank-one matrix `vecMulVec w v` times `A`.
   integer dot product.
 * `Matrix.intCast_dotProduct_mulVec`: the form of the cast of an integer matrix, at the casts of
   integer vectors, is the cast of the integer value of the form.
+* `Matrix.indicator_one_dotProduct_one`, `Matrix.indicator_one_dotProduct_self`: the
+  characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
   with strictly positive weights vanishes.
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
@@ -48,7 +50,7 @@ the trace of the rank-one matrix `vecMulVec w v` times `A`.
 
 public section
 
-open scoped Matrix
+open scoped Finset Matrix
 
 namespace RingHom
 
@@ -84,6 +86,18 @@ rank-one matrix `vecMulVec v w` times `M`. -/
 theorem dotProduct_mulVec_eq_trace_vecMulVec_mul {R : Type*} [CommSemiring R] (v : n → R)
     (w : m → R) (M : Matrix m n R) : w ⬝ᵥ M *ᵥ v = (vecMulVec v w * M).trace := by
   rw [vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm]
+
+/-- The characteristic vector of a finset `s` pairs with the all-ones vector to `#s`. -/
+theorem indicator_one_dotProduct_one {R : Type*} [NonAssocSemiring R] (s : Finset m) :
+    (s : Set m).indicator 1 ⬝ᵥ (1 : m → R) = #s := by
+  classical
+  simp [dotProduct, Set.indicator_apply]
+
+/-- The characteristic vector of a finset `s` has squared norm `#s`. -/
+theorem indicator_one_dotProduct_self {R : Type*} [NonAssocSemiring R] (s : Finset m) :
+    (s : Set m).indicator 1 ⬝ᵥ (s : Set m).indicator (1 : m → R) = #s := by
+  classical
+  simp [dotProduct, Set.indicator_apply]
 
 end Matrix
 
