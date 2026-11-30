@@ -40,29 +40,32 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Translating an identity-covariance proper complex Gaussian does not increase the mass
-of a Euclidean ball centered at the origin. -/
+/-- Translating a proper complex Gaussian does not increase the mass of a Euclidean ball
+centered at the origin. If `C` is not positive semidefinite, both laws are point masses and the
+bound is immediate. -/
 theorem measureReal_norm_toLp_le_properComplexGaussianMeasure [DecidableEq ι]
-    (a : ι → ℂ) (t : ℝ) :
-    (properComplexGaussianMeasure a 1).real {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} ≤
-      (properComplexGaussianMeasure 0 1).real {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} := by
+    (C : Matrix ι ι ℂ) (a : ι → ℂ) (t : ℝ) :
+    (properComplexGaussianMeasure a C).real {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} ≤
+      (properComplexGaussianMeasure 0 C).real {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} := by
   let e := complexToRealEuclidean ι
-  let C : Set (EuclideanSpace ℝ (ι ⊕ ι)) := closedBall 0 t
-  have he : e.symm ⁻¹' {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} = C := by
+  let B : Set (EuclideanSpace ℝ (ι ⊕ ι)) := closedBall 0 t
+  have he : e.symm ⁻¹' {x | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} = B := by
     ext x
     rw [mem_preimage, mem_ofPred_eq, ← norm_complexToRealEuclidean]
-    simp [C, e]
-  have h := multivariateGaussian_preimage_add_le (complexGaussianRealCovariance (1 : Matrix ι ι ℂ))
-    (C := C) measurableSet_closedBall (convex_closedBall _ _) (by simp [C]) (e a)
+    simp [B, e]
+  have h := multivariateGaussian_preimage_add_le (complexGaussianRealCovariance C)
+    (C := B) measurableSet_closedBall (convex_closedBall _ _) (by simp [B]) (e a)
   have hball : MeasurableSet {x : ι → ℂ | ‖(toLp 2 x : EuclideanSpace ℂ ι)‖ ≤ t} :=
     measurableSet_le (by fun_prop) measurable_const
   rw [properComplexGaussianMeasure_def, properComplexGaussianMeasure_def,
     map_measureReal_apply (by fun_prop) hball, map_measureReal_apply (by fun_prop) hball,
     he, map_zero]
-  have hshift := map_add_smul_multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι))
-    ((posSemidef_complexGaussianRealCovariance_iff (1 : Matrix ι ι ℂ)).mpr
-      Matrix.PosSemidef.one) (e a) 1
-  simp only [one_smul, smul_zero, add_zero, one_pow] at hshift
+  have hshift : (multivariateGaussian 0 (complexGaussianRealCovariance C)).map (e a + ·) =
+      multivariateGaussian (e a) (complexGaussianRealCovariance C) := by
+    by_cases hS : (complexGaussianRealCovariance C).PosSemidef
+    · simpa using map_add_smul_multivariateGaussian 0 hS (e a) 1
+    · simp [multivariateGaussian_of_not_posSemidef _ hS,
+        Measure.map_dirac' (measurable_const_add (e a))]
   rw [← hshift, map_measureReal_apply (by fun_prop) measurableSet_closedBall]
   exact ENNReal.toReal_mono (measure_ne_top _ _) h
 
@@ -127,7 +130,7 @@ theorem measureReal_infDist_toLp_add_le_pi_properComplexGaussianScalar
     ext x
     simp [f, hproj, add_comm]
   rw [← hpre, ← map_measureReal_apply hf (measurableSet_le (by fun_prop) measurable_const), hmap]
-  exact (measureReal_norm_toLp_le_properComplexGaussianMeasure (L *ᵥ a) t).trans
+  exact (measureReal_norm_toLp_le_properComplexGaussianMeasure 1 (L *ᵥ a) t).trans
     (by simpa only [properComplexGaussianMeasure_zero_one_eq_pi, Fintype.card_fin] using
       measureReal_norm_toLp_le_pi_properComplexGaussianScalar (ι := Fin d) t hs)
 
