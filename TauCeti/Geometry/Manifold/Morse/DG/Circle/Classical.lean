@@ -298,9 +298,10 @@ theorem twistedDifferential_circleCos_eq_zero_iff_of_swap (e : (R × R) ≃ₗ[R
   have h := SetLike.ext_iff.1 (ker_sub_one_eq_range_of_swap he) (e (a, b))
   rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at h
   rw [← hab, h, e.symm_apply_apply]
-  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun (hab : a = b) ↦ ⟨a, by rw [← hab]; rfl⟩⟩
-  cases e.injective hc
-  rfl
+  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun (hab : a = b) ↦ ⟨a, by simp [hab]⟩⟩
+  simp only [LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply, LinearMap.id_apply,
+    LinearEquiv.coe_coe, e.injective.eq_iff, Prod.mk.injEq] at hc
+  exact hc.1.symm.trans hc.2
 
 /-- **With a swap of two basis vectors, the boundaries at the minimum are the vectors of coordinate
 sum zero, up to `g`.** Let `t` act on `𝓕 ≅ R²` by exchanging the two coordinates, as for the DG
@@ -319,7 +320,8 @@ theorem exists_twistedDifferential_eq_circleCos_iff_of_swap (e : (R × R) ≃ₗ
           (e.symm (h𝓕.representation g (u circleCosMinCrit))).2 = 0 := by
   rw [hX.exists_twistedDifferential_eq_circleCos_iff hdense hθ hc S h𝓕 hS₁ hS₂ hind hr,
     range_sub_one_eq_ker_of_swap he]
-  rfl
+  simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.add_apply,
+    LinearMap.fst_apply, LinearMap.snd_apply]
 
 end Action
 

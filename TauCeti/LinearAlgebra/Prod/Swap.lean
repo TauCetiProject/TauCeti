@@ -43,9 +43,11 @@ theorem ker_sub_one_eq_range_of_swap (hT : ∀ a b, T (e (a, b)) = e (b, a)) :
     e.injective.eq_iff, Prod.mk.injEq]
   constructor
   · rintro ⟨rfl, -⟩
-    exact ⟨b, rfl⟩
+    exact ⟨b, by simp⟩
   · rintro ⟨c, hc⟩
-    cases e.injective hc
+    simp only [LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
+      LinearMap.id_apply, LinearEquiv.coe_coe, e.injective.eq_iff, Prod.mk.injEq] at hc
+    obtain ⟨rfl, rfl⟩ := hc
     exact ⟨rfl, rfl⟩
 
 /-- **The range of `T - 1` for the swap of two coordinates is the kernel of their sum.** If `T`
