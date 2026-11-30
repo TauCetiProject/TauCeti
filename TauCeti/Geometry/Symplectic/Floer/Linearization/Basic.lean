@@ -19,7 +19,8 @@ The nonlinear operator is `∂s u - X_Ks + J(z,u)(∂t u - X_Kt)`. For the cylin
 `K = H_t dt` and `J_t` independent of `s` it commutes with translations in `s`
 (`floerOperator_comp_sub`). It is quasilinear: it is `∂s u + J(z, u) ∂t u + G(z, u)` for the
 zeroth-order term `G = -X_Ks - J X_Kt` (`floerZerothOrder`,
-`floerOperator_eq_add_floerZerothOrder`). We differentiate it along
+`floerOperator_eq_add_floerZerothOrder`), which is `Cⁿ` in `(z, y)` when `J` is `Cⁿ` and the
+Hamiltonians are `Cⁿ⁺¹` (`contDiff_uncurry_floerZerothOrder`). We differentiate it along
 jointly `C²` families of maps and Hamiltonians and differentiable families of endomorphisms.
 The formula includes the target derivative of `J`, both Hamiltonian linearizations, and the
 independent parameter variations of `K` and `J`. Domain dependence of the coefficients is
@@ -256,6 +257,17 @@ theorem floerOperator_eq_add_floerZerothOrder (ω : SymplecticForm V)
   rw [floerOperator_def, floerZerothOrder_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
     map_sub]
   abel
+
+/-- **Smoothness of the zeroth-order term.** If `J` is `Cⁿ` and the Hamiltonians `K_s` and `K_t`
+are `Cⁿ⁺¹`, jointly in `(z, y)`, then the zeroth-order term `G = -X_Ks - J X_Kt` of the Floer
+operator is `Cⁿ` jointly in `(z, y)`. -/
+theorem contDiff_uncurry_floerZerothOrder (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {n : WithTop ℕ∞} (hJ : ContDiff ℝ n (Function.uncurry J))
+    (hKs : ContDiff ℝ (n + 1) (Function.uncurry Ks))
+    (hKt : ContDiff ℝ (n + 1) (Function.uncurry Kt)) :
+    ContDiff ℝ n (Function.uncurry (ω.floerZerothOrder J Ks Kt)) :=
+  (ω.contDiff_hamiltonianVectorField_uncurry hKs).neg.sub
+    (hJ.clm_apply (ω.contDiff_hamiltonianVectorField_uncurry hKt))
 
 /-- **Translation invariance of the Floer operator.** For the cylindrical datum `K = H_t dt` and a
 structure `J_t` independent of `s`, the Floer operator of the translate `w ↦ f(w - (R, 0))` at `z`
