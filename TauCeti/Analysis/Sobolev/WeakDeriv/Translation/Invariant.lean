@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Distribution.TestFunction.Translation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution
 import TauCeti.MeasureTheory.Function.Lp.Convolution
 
 /-!
@@ -22,12 +21,11 @@ derivative `T f'` in the direction `v` (`TauCeti.HasWeakLineDerivOn.map_of_trans
 Consequently `T` maps functions in `Lᵖ` with a weak derivative in `Lᵖ` to functions in `Lᵠ` with
 a weak derivative in `Lᵠ` (`TauCeti.HasWeakFDerivOn.exists_map_of_translateLp`).
 
-For locally integrable `u` and `u'`, `u'` is the weak derivative of `u` in the direction `v` on the
-whole space exactly when `∂ᵥρ ⋆ u = ρ ⋆ u'` for every smooth compactly supported `ρ`
-(`TauCeti.hasWeakLineDerivOn_top_iff_convolution`), because the value of `ρ ⋆ u` at `x` is the
-pairing of `u` with the test function `t ↦ ρ (x - t)`. The operator `T` commutes with
-convolutions (`ContinuousLinearMap.map_convolutionLp`), so it preserves these identities in `Lᵖ`.
-They hold at every point because both sides are continuous.
+On the whole space, `f'` is the weak derivative of `f` in the direction `v` exactly when
+`∂ᵥρ ⋆ f = ρ ⋆ f'` for every smooth compactly supported `ρ`
+(`TauCeti.hasWeakLineDerivOn_top_iff_convolution`). The operator `T` commutes with convolutions
+(`ContinuousLinearMap.map_convolutionLp`), so it carries these identities from `Lᵖ` to `Lᵠ`. The
+transported identities hold at every point because both sides are continuous.
 
 ## References
 
@@ -39,37 +37,12 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory Set TopologicalSpace ContinuousLinearMap
-open scoped ContDiff Convolution Distributions ENNReal
+open MeasureTheory ContinuousLinearMap
+open scoped ENNReal
 
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] {μ : Measure E} [μ.IsAddHaarMeasure] {v : E}
-
-/-- **Weak derivatives on the whole space through convolutions.** For locally integrable `u` and
-`u'`, `u'` is the weak derivative of `u` in the direction `v` on the whole space exactly when
-`∂ᵥρ ⋆ u = ρ ⋆ u'` for every smooth compactly supported function `ρ`. -/
-theorem hasWeakLineDerivOn_top_iff_convolution [CompleteSpace F] {u u' : E → F}
-    (hu : LocallyIntegrable u μ) (hu' : LocallyIntegrable u' μ) :
-    HasWeakLineDerivOn μ ⊤ u u' v ↔
-      ∀ ρ : E → ℝ, ContDiff ℝ ∞ ρ → HasCompactSupport ρ →
-        (fun x ↦ fderiv ℝ ρ x v) ⋆[lsmul ℝ ℝ, μ] u = ρ ⋆[lsmul ℝ ℝ, μ] u' := by
-  refine ⟨fun h ρ hρ hρc ↦ funext fun x ↦ ?_, fun h ↦ ?_⟩
-  · have := h.integral_lineDeriv_smul_eq_neg_integral_smul
-      (reflectTranslateTestFunction ρ x hρ hρc fun _ _ ↦ Opens.mem_top _)
-    simp only [lineDeriv_reflectTranslateTestFunction, reflectTranslateTestFunction_apply,
-      neg_smul, integral_neg, neg_inj] at this
-    simpa only [convolution_lsmul_swap] using this
-  · refine (hasWeakLineDerivOn_iff (hu.locallyIntegrableOn _) (hu'.locallyIntegrableOn _)).2
-      fun φ hφ hφc _ ↦ ?_
-    -- Evaluate the identity for the reflection `t ↦ φ (0 - t)` at the origin.
-    let ρ : 𝓓((⊤ : Opens E), ℝ) :=
-      reflectTranslateTestFunction φ 0 hφ hφc fun _ _ ↦ Opens.mem_top _
-    have := congrFun (h ρ ρ.contDiff ρ.hasCompactSupport) 0
-    simp only [ρ, convolution_lsmul_swap, fderiv_reflectTranslateTestFunction,
-      reflectTranslateTestFunction_apply, sub_sub_cancel, neg_apply, neg_smul,
-      integral_neg] at this
-    simp only [(hφ.differentiable (by simp) _).lineDeriv_eq_fderiv, ← this, neg_neg]
 
 /-- **Bounded operators that commute with translations commute with weak derivatives.** Let
 `T : Lᵖ → Lᵠ`, `p, q < ∞`, satisfy `T (g(· + a)) = (T g)(· + a)` for every `a`. If `f ∈ Lᵖ` has
