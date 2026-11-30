@@ -9,11 +9,11 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Geometry.Manifold.PartitionOfUnity
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LocallyAEConst
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
 
@@ -72,21 +72,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### Vanishing weak derivative -/
 
-omit [NormedSpace ℝ F] in
-/-- A function that is the limit in `L¹(s)` of constants, on a set `s` of positive measure, is
-almost everywhere constant on `s`: a subsequence of the constants converges almost everywhere. -/
-private theorem exists_ae_eq_const_of_tendsto_setLIntegral {α : Type*} [MeasurableSpace α]
-    {ν : Measure α} {s : Set α} (hs : ν s ≠ 0) {v : α → F}
-    (hv : AEStronglyMeasurable v (ν.restrict s)) {c : ℕ → F}
-    (hc : Tendsto (fun n => ∫⁻ y in s, ‖c n - v y‖ₑ ∂ν) atTop (𝓝 0)) :
-    ∃ c₀ : F, ∀ᵐ y ∂ν.restrict s, v y = c₀ := by
-  obtain ⟨ns, -, hae⟩ := (tendstoInMeasure_of_tendsto_eLpNorm (μ := ν.restrict s)
-    (f := fun n _ => c n) (g := v) one_ne_zero (hc.congr fun n => (eLpNorm_one_eq_lintegral_eNorm
-      (aestronglyMeasurable_const.sub hv)).symm)).exists_seq_tendsto_ae
-  have : (ae (ν.restrict s)).NeBot := ae_restrict_neBot.2 hs
-  obtain ⟨y₀, hy₀⟩ := hae.exists
-  exact ⟨v y₀, hae.mono fun y hy => tendsto_nhds_unique hy hy₀⟩
-
 /-- A map with vanishing weak derivative is almost everywhere constant on every ball whose
 concentric closed ball of twice the radius lies in its domain: its mollifications are constant on
 the ball and converge to it in `L¹`. -/
@@ -128,17 +113,15 @@ private theorem exists_ae_eq_const_ball_of_hasWeakFDerivOn_zero {v : E → F}
       (fun z hz => (hderiv n z hz).differentiableAt.differentiableWithinAt)
       (fun z hz => (hderiv n z hz).fderiv) hy (mem_ball_self hr)
   -- The constants `w n x` converge to `v` in `L¹(ball x r)`.
-  have hL : Tendsto (fun n => ∫⁻ y in ball x r, ‖w n x - v y‖ₑ ∂μ) atTop (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (tendsto_setLIntegral_enorm_normed_convolution_sub hφ hvext.locallyIntegrable
-        (isCompact_closedBall x r)) (fun _ => zero_le) fun n => ?_
-    calc ∫⁻ y in ball x r, ‖w n x - v y‖ₑ ∂μ
-        = ∫⁻ y in ball x r, ‖w n y - (Ω' : Set E).indicator v y‖ₑ ∂μ :=
-          setLIntegral_congr_fun measurableSet_ball fun y hy => by
-            have hyΩ' : y ∈ (Ω' : Set E) := ball_subset_ball (by linarith) hy
-            rw [hconst n y hy, indicator_of_mem hyΩ']
-      _ ≤ _ := lintegral_mono_set ball_subset_closedBall
-  exact exists_ae_eq_const_of_tendsto_setLIntegral (measure_ball_pos μ x hr).ne'
+  have hL : Tendsto (fun n => ∫⁻ y in ball x r, ‖w n x - v y‖ₑ ∂μ) atTop (𝓝 0) :=
+    (tendsto_setLIntegral_enorm_normed_convolution_indicator_sub hφ hvext.locallyIntegrable
+      ((isCompact_closedBall x r).of_isClosed_subset isClosed_closure
+        closure_ball_subset_closedBall)
+      (closure_ball_subset_closedBall.trans (closedBall_subset_ball (by linarith)))).congr
+      fun n => setLIntegral_congr_fun measurableSet_ball fun y hy =>
+        congrArg (‖· - v y‖ₑ) (hconst n y hy)
+  exact exists_ae_eq_const_of_tendsto_lintegral_enorm_sub
+    (Measure.restrict_eq_zero.not.2 (measure_ball_pos μ x hr).ne')
     (hvK.mono_set (ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith)))).1
     hL
 
@@ -157,22 +140,6 @@ theorem HasWeakFDerivOn.exists_ae_eq_const {v : E → F} (hv : HasWeakFDerivOn �
 
 variable [FiniteDimensional ℝ F] {u : E → F} {Du : E → E →L[ℝ] F}
 
-/-- A smooth compactly supported function with values in `[0, 1]` that is `1` exactly on the
-compact set `s` and vanishes on the closed set `t` disjoint from it. -/
-private theorem exists_contDiff_hasCompactSupport_eq_one_iff {s t : Set F} (hs : IsCompact s)
-    (ht : IsClosed t) (hst : Disjoint s t) :
-    ∃ f : F → ℝ, ContDiff ℝ 1 f ∧ HasCompactSupport f ∧ range f ⊆ Icc 0 1 ∧
-      (∀ y, y ∈ s ↔ f y = 1) ∧ ∀ y ∈ t, f y = 0 := by
-  obtain ⟨f, hf, hfr, hfs, hf1⟩ := exists_contDiff_support_eq_eq_one_iff (n := 1)
-    (isOpen_thickening.inter ht.isOpen_compl) hs.isClosed
-    (subset_inter (self_subset_thickening one_pos s) hst.subset_compl_right)
-  refine ⟨f, hf, HasCompactSupport.intro (hs.cthickening (r := 1)) fun y hy => ?_, hfr, hf1,
-    fun y hy => ?_⟩
-  · rw [← Function.notMem_support, hfs]
-    exact fun h => hy (thickening_subset_cthickening 1 s h.1)
-  · rw [← Function.notMem_support, hfs]
-    exact fun h => h.2 hy
-
 /-- **A weakly differentiable map does not jump between separated sets.** Let `u` have a weak
 derivative on a preconnected open set `Ω` and take values almost everywhere in `s ∪ t`, where `s`
 is compact, `t` is closed and `s` and `t` are disjoint. Then `u` takes values almost everywhere in
@@ -181,7 +148,8 @@ theorem HasWeakFDerivOn.ae_mem_or_ae_mem (hu : HasWeakFDerivOn μ Ω u Du)
     (hΩ : IsPreconnected (Ω : Set E)) {s t : Set F} (hs : IsCompact s) (ht : IsClosed t)
     (hst : Disjoint s t) (hmem : ∀ᵐ x ∂μ.restrict Ω, u x ∈ s ∪ t) :
     (∀ᵐ x ∂μ.restrict Ω, u x ∈ s) ∨ ∀ᵐ x ∂μ.restrict Ω, u x ∈ t := by
-  obtain ⟨f, hf, hfc, hfr, hf1, hf0⟩ := exists_contDiff_hasCompactSupport_eq_one_iff hs ht hst
+  obtain ⟨f, hf, hfc, hfr, hf1, hf0⟩ :=
+    hs.exists_contDiff_hasCompactSupport_eq_one_iff (n := 1) ht hst
   obtain ⟨K, hfK⟩ := hf.lipschitzWith_of_hasCompactSupport hfc one_ne_zero
   -- `f` attains its maximum `1` on `s` and its minimum `0` on `t`, so `Df` vanishes there.
   have hDf (y : F) (hy : y ∈ s ∪ t) : fderiv ℝ f y = 0 := by
@@ -246,11 +214,9 @@ theorem HasWeakFDerivOn.exists_ae_mem_connectedComponentIn (hu : HasWeakFDerivOn
   have hSK : ν.support ⊆ K :=
     Measure.support_subset_of_isClosed hK.isClosed ((ae_map_iff hum hK.measurableSet).2 hmem)
   -- The essential range is nonempty, since `μ Ω > 0`.
-  obtain ⟨y, hy⟩ : ν.support.Nonempty := by
-    refine ne_empty_iff_nonempty.1 fun h => (Ω.isOpen.measure_pos μ hΩne).ne' ?_
-    have hν := congrArg (fun m : Measure F => m univ) (Measure.support_eq_empty_iff.1 h)
-    simpa only [ν, Measure.map_apply_of_aemeasurable hum MeasurableSet.univ, preimage_univ,
-      Measure.restrict_apply_univ, FunLike.coe_zero, Pi.zero_apply] using hν
+  obtain ⟨y, hy⟩ : ν.support.Nonempty := ne_empty_iff_nonempty.1 fun h =>
+    (Ω.isOpen.measure_pos μ hΩne).ne' <| Measure.restrict_eq_zero.1 <|
+      (Measure.map_eq_zero_iff hum).1 (Measure.support_eq_empty_iff.1 h)
   refine ⟨y, hSK hy, (ae_of_ae_map hum Measure.support_mem_ae).mono fun x hx => ?_⟩
   exact (hu.isPreconnected_support_map hΩ hK hmem).subset_connectedComponentIn hy hSK hx
 

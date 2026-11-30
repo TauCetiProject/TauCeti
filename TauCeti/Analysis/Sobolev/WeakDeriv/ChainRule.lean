@@ -10,6 +10,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -84,22 +85,6 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
   {Ω : Opens E} {u : E → F} {Du : E → E →L[ℝ] F} {g : F → G} {W : Set F}
 
-/-- Mollifications of the zero extension of `f` from an open set `Ω'` containing `closure V`
-converge to `f` in `L¹(V)`. -/
-private theorem tendsto_setLIntegral_enorm_normed_convolution_indicator_sub {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] {φ : ℕ → ContDiffBump (0 : E)}
-    (hφ : Tendsto (fun n => (φ n).rOut) atTop (𝓝 0)) {Ω' : Set E} {f : E → X}
-    (hf : Integrable (Ω'.indicator f) μ) (V : Opens E) (hVc : IsCompact (closure (V : Set E)))
-    (hVΩ' : closure (V : Set E) ⊆ Ω') :
-    Tendsto (fun n => ∫⁻ x in V,
-      ‖((φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] Ω'.indicator f) x - f x‖ₑ ∂μ) atTop
-      (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (tendsto_setLIntegral_enorm_normed_convolution_sub hφ hf.locallyIntegrable hVc)
-    (fun _ => zero_le) fun n => le_trans (le_of_eq ?_) (lintegral_mono_set subset_closure)
-  exact setLIntegral_congr_fun V.isOpen.measurableSet fun x hx => by
-    rw [indicator_of_mem (hVΩ' (subset_closure hx))]
-
 /-- **Smooth approximation on a relatively compact subset.** On an open set `V` with compact
 closure in `Ω`, a map `u` with weak derivative `Du` is the limit in `L¹(V)` of continuous maps `uₙ`
 that are differentiable on `V` with continuous derivatives `Duₙ` converging to `Du` in `L¹(V)`.
@@ -161,8 +146,10 @@ private theorem exists_smooth_approx_of_isCompact_closure (hu : HasWeakFDerivOn 
       hφ hδ hUC huext.aestronglyMeasurable).congr_right fun x hx => ?_
     simp only [uext, indicator_of_mem (hSΩ' hx)]
   · -- `L¹(V)` convergence of the values and of the derivatives.
-    exact tendsto_setLIntegral_enorm_normed_convolution_indicator_sub hφ huext V hVc hSΩ'
-  · exact tendsto_setLIntegral_enorm_normed_convolution_indicator_sub hφ hDext V hVc hSΩ'
+    exact tendsto_setLIntegral_enorm_normed_convolution_indicator_sub hφ huext.locallyIntegrable
+      hVc hSΩ'
+  · exact tendsto_setLIntegral_enorm_normed_convolution_indicator_sub hφ hDext.locallyIntegrable
+      hVc hSΩ'
 
 variable [CompleteSpace G]
 
@@ -254,74 +241,6 @@ theorem HasWeakFDerivOn.contDiff_comp (hu : HasWeakFDerivOn μ Ω u Du)
     HasWeakFDerivOn μ Ω (fun x => g (u x)) fun x => (fderiv ℝ g (u x)).comp (Du x) :=
   hu.contDiffOn_comp huc isOpen_univ hg.contDiffOn (mapsTo_univ _ _)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace G] in
-/-- The derivative of a `K`-Lipschitz map has operator norm at most `K`. -/
-private theorem enorm_fderiv_le_of_lipschitzWith {K : ℝ≥0} (hgK : LipschitzWith K g) (y : F) :
-    ‖fderiv ℝ g y‖ₑ ≤ K := by
-  rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
-  exact norm_fderiv_le_of_lipschitz ℝ hgK
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace G] in
-/-- The derivative of the composition of a smooth approximation with a Lipschitz `C¹` map is close
-to `Dg(u) ∘ Du`: up to `‖Dg(v) - Dg(u)‖ ‖Du‖`, the error is `K ‖Dv - Du‖`. -/
-private theorem enorm_fderiv_comp_sub_le {K : ℝ≥0} (hgK : LipschitzWith K g) (y z : F)
-    (B' B : E →L[ℝ] F) :
-    ‖(fderiv ℝ g y).comp B' - (fderiv ℝ g z).comp B‖ₑ ≤
-      ‖fderiv ℝ g y - fderiv ℝ g z‖ₑ * ‖B‖ₑ + K * ‖B' - B‖ₑ := by
-  have hsplit : (fderiv ℝ g y).comp B' - (fderiv ℝ g z).comp B =
-      (fderiv ℝ g y - fderiv ℝ g z).comp B + (fderiv ℝ g y).comp (B' - B) := by
-    rw [ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_sub]
-    abel
-  rw [hsplit]
-  refine (eNorm_add_le _ _).trans (add_le_add (ContinuousLinearMap.opENorm_comp_le _ _) ?_)
-  exact (ContinuousLinearMap.opENorm_comp_le _ _).trans
-    (mul_le_mul_left (enorm_fderiv_le_of_lipschitzWith hgK y) _)
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] [CompleteSpace G] in
-/-- **Convergence of the derivatives of compositions.** If `vₖ → u` almost everywhere on `V` and
-`Dₖ → Du` in `L¹(V)`, with `Du` integrable on `V`, then `Dg(vₖ) ∘ Dₖ → Dg(u) ∘ Du` in `L¹(V)` for
-a Lipschitz `C¹` map `g`. The error is dominated by `K ‖Dₖ - Du‖` and by `‖Dg(vₖ) - Dg(u)‖ ‖Du‖`,
-which tends to `0` by dominated convergence. -/
-private theorem tendsto_setLIntegral_enorm_fderiv_comp_sub (hg : ContDiff ℝ 1 g) {K : ℝ≥0}
-    (hgK : LipschitzWith K g) {V : Set E} {v : ℕ → E → F} {D : ℕ → E → E →L[ℝ] F}
-    (hv : ∀ k, AEStronglyMeasurable (v k) (μ.restrict V))
-    (hu : AEStronglyMeasurable u (μ.restrict V)) (hDu : IntegrableOn Du V μ)
-    (hae : ∀ᵐ x ∂μ.restrict V, Tendsto (fun k => v k x) atTop (𝓝 (u x)))
-    (hD : Tendsto (fun k => ∫⁻ x in V, ‖D k x - Du x‖ₑ ∂μ) atTop (𝓝 0)) :
-    Tendsto (fun k => ∫⁻ x in V,
-      ‖(fderiv ℝ g (v k x)).comp (D k x) - (fderiv ℝ g (u x)).comp (Du x)‖ₑ ∂μ) atTop (𝓝 0) := by
-  have hDg : Continuous (fderiv ℝ g) := hg.continuous_fderiv one_ne_zero
-  have hmeas (k : ℕ) : AEMeasurable
-      (fun x => ‖fderiv ℝ g (v k x) - fderiv ℝ g (u x)‖ₑ * ‖Du x‖ₑ) (μ.restrict V) :=
-    ((hDg.comp_aestronglyMeasurable (hv k)).sub (hDg.comp_aestronglyMeasurable hu)).eNorm.mul
-      hDu.aestronglyMeasurable.eNorm
-  refine tendsto_lintegral_zero_of_le_add (μ := μ.restrict V)
-    (g := fun k x => ‖fderiv ℝ g (v k x) - fderiv ℝ g (u x)‖ₑ * ‖Du x‖ₑ)
-    (h := fun k x => K * ‖D k x - Du x‖ₑ)
-    (.of_forall fun k => .of_forall fun x => enorm_fderiv_comp_sub_le hgK _ _ _ _)
-    (.of_forall hmeas) ?_ ?_
-  · have h2K : 2 * (K : ℝ≥0∞) ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.coe_ne_top
-    have hlim := tendsto_lintegral_of_dominated_convergence' (μ := μ.restrict V)
-      (f := fun _ => 0) (fun x => 2 * K * ‖Du x‖ₑ) hmeas
-      (fun k => .of_forall fun x => mul_le_mul_left ?_ _)
-      (by rw [lintegral_const_mul' _ _ h2K]; exact ENNReal.mul_ne_top h2K hDu.hasFiniteIntegral.ne)
-      ?_
-    · simpa only [lintegral_zero] using hlim
-    · -- `‖Dg(y) - Dg(z)‖ ≤ 2K`.
-      calc ‖fderiv ℝ g (v k x) - fderiv ℝ g (u x)‖ₑ
-          ≤ ‖fderiv ℝ g (v k x)‖ₑ + ‖fderiv ℝ g (u x)‖ₑ := eNorm_sub_le
-        _ ≤ K + K := add_le_add (enorm_fderiv_le_of_lipschitzWith hgK _)
-            (enorm_fderiv_le_of_lipschitzWith hgK _)
-        _ = 2 * K := (two_mul _).symm
-    · filter_upwards [hae] with x hx
-      have h := ((hDg.tendsto (u x)).comp hx).sub_const (fderiv ℝ g (u x))
-      rw [sub_self] at h
-      simpa only [Function.comp_apply, zero_mul] using
-        ENNReal.Tendsto.mul_const (continuous_eNorm.tendsto' 0 0 eNorm_zero |>.comp h)
-          (Or.inr eNorm_ne_top)
-  · simpa only [lintegral_const_mul' _ _ ENNReal.coe_ne_top, mul_zero] using
-      ENNReal.Tendsto.const_mul hD (Or.inr ENNReal.coe_ne_top)
-
 /-- The weak chain rule for globally Lipschitz `C¹` maps on an open set with compact closure
 inside the domain. -/
 private theorem hasWeakFDerivOn_comp_of_lipschitzWith_of_isCompact_closure
@@ -336,10 +255,8 @@ private theorem hasWeakFDerivOn_comp_of_lipschitzWith_of_isCompact_closure
   have hDuV : IntegrableOn Du V μ :=
     (hu.locallyIntegrableOn_deriv.integrableOn_compact_subset hVΩ hVc).mono_set subset_closure
   -- A subsequence of the approximations converges almost everywhere on `V`.
-  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_eLpNorm (μ := μ.restrict V) (f := un)
-    (g := u) one_ne_zero
-    (huL.congr fun n => (eLpNorm_one_eq_lintegral_eNorm
-      ((hun n).aestronglyMeasurable.sub huV.aestronglyMeasurable)).symm)).exists_seq_tendsto_ae
+  obtain ⟨ns, hns, hae⟩ := exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub
+    (fun n => (hun n).aestronglyMeasurable) huV.aestronglyMeasurable huL
   have : IsFiniteMeasure (μ.restrict V) := isFiniteMeasure_restrict.2 hVμ
   have happrox (k : ℕ) := hasWeakFDerivOn_comp_of_hasFDerivAt (μ := μ) (hun (ns k)) (hDn (ns k))
     (hderiv (ns k)) isOpen_univ hg.contDiffOn fun _ _ => mem_univ _
@@ -373,10 +290,15 @@ private theorem hasWeakFDerivOn_comp_of_lipschitzWith_of_isCompact_closure
     rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
     refine lintegral_mono fun x => ?_
     simpa only [eDist_eq_eNorm_sub] using hgK.edist_le_mul (un (ns k) x) (u x)
-  · -- The derivatives converge in `L¹(V)`.
-    exact tendsto_setLIntegral_enorm_fderiv_comp_sub hg hgK
-      (fun k => (hun (ns k)).aestronglyMeasurable) huV.aestronglyMeasurable hDuV hae
+  · -- The derivatives converge in `L¹(V)`: `Dg` is continuous and bounded by `K`.
+    have hDg : Continuous (fderiv ℝ g) := hg.continuous_fderiv one_ne_zero
+    refine tendsto_lintegral_enorm_clm_comp_sub (M := K)
+      (fun k => hDg.comp_aestronglyMeasurable (hun (ns k)).aestronglyMeasurable)
+      hDuV.aestronglyMeasurable (fun k => .of_forall fun x => ?_)
+      (hae.mono fun x hx => (hDg.tendsto (u x)).comp hx) hDuV.hasFiniteIntegral.ne
       (hDL.comp hns.tendsto_atTop)
+    rw [← NNReal.coe_le_coe, coe_nnNorm]
+    exact norm_fderiv_le_of_lipschitz ℝ hgK
 
 /-- **The weak chain rule for Lipschitz `C¹` maps.** If `u` has weak derivative `Du` on `Ω` and
 `g` is `C¹` and globally Lipschitz, then `g ∘ u` has weak derivative `x ↦ Dg(u x) ∘ Du x` on `Ω`.

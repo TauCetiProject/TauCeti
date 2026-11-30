@@ -76,6 +76,9 @@ the set where convergence is measured.
   convolutions converge in `L¹`, written with lower Lebesgue integrals.
 * `TauCeti.tendsto_setLIntegral_enorm_normed_convolution_sub`: for a locally integrable function
   these convolutions converge in `L¹(K)` on every compact set `K`.
+* `TauCeti.tendsto_setLIntegral_enorm_normed_convolution_indicator_sub`: mollifying the zero
+  extension of `f` from `U` converges to `f` in `L¹(V)` when `closure V` is compact and inside
+  `U`.
 * `ContinuousLinearMap.tendsto_setLIntegral_enorm_bilin_normedBump_sub`: mollifying both factors
   of a bilinear product of `Lᵖ` and `Lᵠ` functions converges in `L¹(W)` to the product of the
   limits.
@@ -416,6 +419,23 @@ theorem tendsto_setLIntegral_enorm_normed_convolution_sub [CompleteSpace F] {I :
       ((memLp_one_iff_integrable.mpr (hf.integrableOn_isCompact hK.cthickening)).mono_measure
         (Measure.restrict_mono_set mu (thickening_subset_cthickening 1 K))))
     (.of_forall fun _ ↦ zero_le) (.of_forall fun _ ↦ lintegral_eNorm_le_eLpNorm_one)
+
+/-- **Mollifying a zero extension converges on relatively compact subsets.** If the zero extension
+of `f` from `U` is locally integrable, the classical convolutions of that extension with
+normalized smooth bumps whose outer radii tend to zero converge to `f` in `L¹(V)` for every set
+`V` whose closure is compact and contained in `U`. -/
+theorem tendsto_setLIntegral_enorm_normed_convolution_indicator_sub [CompleteSpace F] {I : Type*}
+    {l : Filter I} {phi : I → ContDiffBump (0 : E)}
+    (hphi : Tendsto (fun i ↦ (phi i).rOut) l (nhds 0)) {U : Set E} {f : E → F}
+    (hf : LocallyIntegrable (U.indicator f) mu) {V : Set E} (hVc : IsCompact (closure V))
+    (hVU : closure V ⊆ U) :
+    Tendsto (fun i ↦ ∫⁻ x in V, ‖((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] U.indicator f) x - f x‖ₑ
+      ∂mu) l (nhds 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_setLIntegral_enorm_normed_convolution_sub hphi hf hVc) (fun _ ↦ zero_le)
+    fun i ↦ (lintegral_mono_set subset_closure).trans (le_of_eq ?_)
+  exact setLIntegral_congr_fun isClosed_closure.measurableSet fun x hx ↦ by
+    rw [indicator_of_mem (hVU hx)]
 
 section Bilinear
 
