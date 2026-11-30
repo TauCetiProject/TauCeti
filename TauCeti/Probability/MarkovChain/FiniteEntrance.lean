@@ -65,9 +65,7 @@ private theorem markovChainKernel_forall_notMem_le_lintegral {A : Set S}
         rw [← markovChainKernel_apply]
         exact measure_mono fun w hw k => by simpa using hw (k + n)
     _ = _ := by
-        rw [← Measure.map_apply (measurable_shift_iterate n) hB,
-          Measure.markovChainLaw_map_shift_iterate, Measure.dirac_bind (Kernel.measurable _),
-          Measure.markovChainLaw_eq_comp, Measure.bind_apply hB (Kernel.aemeasurable _)]
+        simp only [markovChainLaw_dirac_preimage_shift_iterate κ n hB x, markovChainKernel_apply]
 
 /-- On a finite state space, if a measurable target is accessible with positive probability
 from every state, then from every starting state the chain almost surely enters it, i.e. the
