@@ -17,7 +17,7 @@ the forward and backward maps of histories and the present projections. If `T` a
 probabilities `μ` and `ν` on standard Borel spaces, it carries the history law of `μ.prod ν` to
 the product of the history laws (`TauCeti.measurePreserving_naturalExtensionProdEquiv`): the
 natural extension of a product is the product of the natural extensions,
-`(T × S)~ ≅ T~ × S~` (ClassicalErgodicTheory §0.7).
+`(T × S)~ ≅ T~ × S~`.
 
 ## Main definitions
 
