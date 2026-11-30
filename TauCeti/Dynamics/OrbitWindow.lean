@@ -10,37 +10,40 @@ public import Mathlib.Dynamics.TopologicalEntropy.DynamicalEntourage
 public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 
 /-!
 # Finite orbit observations
 
 For an action of `M` on `X`, a finite window `F : Finset M` and a label `ξ : X → A`, the
 *orbit label* `TauCeti.orbitLabel F ξ x = (g ↦ ξ (g • x))`, indexed by the subtype `F`, records
-the labels along the window. The *window sum* `TauCeti.orbitSum F f x = ∑ g ∈ F, f (g • x)` adds
+the labels along the window. The *window sum* `TauCeti.windowSum F f x = ∑ g ∈ F, f (g • x)` adds
 an observable along it, and the *orbit entourage*
 `TauCeti.orbitEntourage F U = {(x, y) | ∀ g ∈ F, (g • x, g • y) ∈ U}` asks two orbits to stay
 `U`-close along it. These need no amenability.
 
-Window sums and entourages turn unions of windows into sums and intersections, and for a group
+Window sums and entourages turn unions of windows into sums and intersections, and for a monoid
 action, translating the window on the right by `h` is evaluating at `h • x`. For the action of
 `IterateMulAct T` (`n • x = T^[n] x`) and the window `{0, …, n - 1}`
 (`TauCeti.iterateWindow T n`), they are Mathlib's `birkhoffSum` and `Dynamics.dynEntourage`, and
-the orbit label is the itinerary `x ↦ (ξ (T^[k] x))_(k < n)`.
+the orbit label is the itinerary `TauCeti.iteratedPartitionLabel T ξ n`, reindexed along
+`TauCeti.iterateWindowEquivFin T n : iterateWindow T n ≃ Fin n`.
 
 ## Main definitions
 
-* `TauCeti.orbitLabel F ξ`, `TauCeti.orbitSum F f`, `TauCeti.orbitEntourage F U`.
+* `TauCeti.orbitLabel F ξ`, `TauCeti.windowSum F f`, `TauCeti.orbitEntourage F U`.
 * `TauCeti.iterateWindow T n`: the window `{0, …, n - 1}` of `IterateMulAct T`.
+* `TauCeti.iterateWindowEquivFin T n`: its equivalence with `Fin n`.
 
 ## Main results
 
-* `TauCeti.measurable_orbitLabel`, `TauCeti.measurable_orbitSum`: measurability.
-* `TauCeti.orbitSum_union`, `TauCeti.orbitEntourage_union`: finite-union laws.
-* `TauCeti.orbitSum_map_mulRight`, `TauCeti.orbitEntourage_map_mulRight`,
-  `TauCeti.orbitLabel_map_mulRight`: right translation of the window for group actions.
-* `TauCeti.orbitSum_iterateWindow`, `TauCeti.orbitEntourage_iterateWindow`,
-  `TauCeti.orbitLabel_iterateWindow`: the identifications with `birkhoffSum`, `dynEntourage` and
-  the itinerary.
+* `TauCeti.measurable_orbitLabel`, `TauCeti.measurable_windowSum`: measurability.
+* `TauCeti.windowSum_union`, `TauCeti.orbitEntourage_union`: finite-union laws.
+* `TauCeti.windowSum_map_mulRight`, `TauCeti.orbitEntourage_image_mulRight`,
+  `TauCeti.orbitLabel_image_mulRight`: right translation of the window for monoid actions.
+* `TauCeti.windowSum_iterateWindow`, `TauCeti.orbitEntourage_iterateWindow`,
+  `TauCeti.orbitLabel_iterateWindow_eq`: the identifications with `birkhoffSum`, `dynEntourage`
+  and `iteratedPartitionLabel`.
 -/
 
 public section
@@ -65,11 +68,11 @@ theorem orbitLabel_apply (F : Finset M) (ξ : X → A) (x : X) (g : F) :
   (rfl)
 
 /-- The window sum of `f` along `F`: `x ↦ ∑ g ∈ F, f (g • x)`. -/
-def orbitSum [AddCommMonoid E] (F : Finset M) (f : X → E) (x : X) : E :=
+def windowSum [AddCommMonoid E] (F : Finset M) (f : X → E) (x : X) : E :=
   ∑ g ∈ F, f (g • x)
 
-theorem orbitSum_def [AddCommMonoid E] (F : Finset M) (f : X → E) (x : X) :
-    orbitSum F f x = ∑ g ∈ F, f (g • x) :=
+theorem windowSum_def [AddCommMonoid E] (F : Finset M) (f : X → E) (x : X) :
+    windowSum F f x = ∑ g ∈ F, f (g • x) :=
   (rfl)
 
 /-- The orbit entourage of `U` along `F`: the pairs whose orbits stay `U`-close along `F`. -/
@@ -95,9 +98,9 @@ theorem orbitLabel_empty (ξ η : X → A) (x y : X) :
 
 /-- The empty window gives the window sum `0`. -/
 @[simp]
-theorem orbitSum_empty [AddCommMonoid E] (f : X → E) : orbitSum (∅ : Finset M) f = 0 := by
+theorem windowSum_empty [AddCommMonoid E] (f : X → E) : windowSum (∅ : Finset M) f = 0 := by
   funext _
-  simp [orbitSum]
+  simp [windowSum]
 
 /-- **Check.** A singleton window `{g}` gives the entourage `{(x, y) | (g • x, g • y) ∈ U}`. -/
 theorem orbitEntourage_singleton (g : M) (U : SetRel X X) :
@@ -112,14 +115,14 @@ theorem orbitLabel_singleton (g : M) (ξ : X → A) (x : X) :
 
 /-- A singleton window `{g}` gives the sum `f ∘ (g • ·)`. -/
 @[simp]
-theorem orbitSum_singleton [AddCommMonoid E] (g : M) (f : X → E) :
-    orbitSum {g} f = fun x ↦ f (g • x) := by
+theorem windowSum_singleton [AddCommMonoid E] (g : M) (f : X → E) :
+    windowSum {g} f = fun x ↦ f (g • x) := by
   ext x
-  simp [orbitSum]
+  simp [windowSum]
 
 /-- Window sums add over disjoint unions of windows. -/
-theorem orbitSum_union [AddCommMonoid E] [DecidableEq M] {F G : Finset M} (h : Disjoint F G)
-    (f : X → E) (x : X) : orbitSum (F ∪ G) f x = orbitSum F f x + orbitSum G f x :=
+theorem windowSum_union [AddCommMonoid E] [DecidableEq M] {F G : Finset M} (h : Disjoint F G)
+    (f : X → E) (x : X) : windowSum (F ∪ G) f x = windowSum F f x + windowSum G f x :=
   sum_union h
 
 /-- The orbit entourage of a union of windows is the intersection of their entourages. -/
@@ -156,40 +159,41 @@ theorem measurable_orbitLabel (F : Finset M) {ξ : X → A} (hξ : Measurable ξ
 
 /-- The window sum of a measurable observable along a window of measurable maps is
 measurable. -/
-theorem measurable_orbitSum [AddCommMonoid E] [MeasurableSpace E] [MeasurableAdd₂ E]
+theorem measurable_windowSum [AddCommMonoid E] [MeasurableSpace E] [MeasurableAdd₂ E]
     (F : Finset M) {f : X → E} (hf : Measurable f) (hsmul : ∀ g ∈ F, Measurable (g • · : X → X)) :
-    Measurable (orbitSum F f) :=
+    Measurable (windowSum F f) :=
   Finset.measurable_sum F fun g hg ↦ hf.comp (hsmul g hg)
 
 end Measurable
 
 end SMul
 
-section Group
+section Monoid
 
-variable {G : Type*} [Group G] [MulAction G X]
+variable [Monoid M] [MulAction M X]
 
 /-- **Right translation of a window.** Translating the window on the right by `h` evaluates the
 window sum at `h • x`. -/
-theorem orbitSum_map_mulRight [AddCommMonoid E] (F : Finset G) (h : G) (f : X → E) (x : X) :
-    orbitSum (F.map (Equiv.mulRight h).toEmbedding) f x = orbitSum F f (h • x) := by
-  simp [orbitSum, mul_smul]
+theorem windowSum_map_mulRight [AddCommMonoid E] [IsRightCancelMul M] (F : Finset M) (h : M)
+    (f : X → E) (x : X) :
+    windowSum (F.map (mulRightEmbedding h)) f x = windowSum F f (h • x) := by
+  simp [windowSum, mul_smul]
 
 /-- Translating the window on the right by `h` pulls the orbit entourage back along `h • ·`. -/
-theorem orbitEntourage_map_mulRight (F : Finset G) (h : G) (U : SetRel X X) :
-    orbitEntourage (F.map (Equiv.mulRight h).toEmbedding) U =
-      Prod.map (h • ·) (h • ·) ⁻¹' orbitEntourage F U := by
+theorem orbitEntourage_image_mulRight [DecidableEq M] (F : Finset M) (h : M) (U : SetRel X X) :
+    orbitEntourage (F.image (· * h)) U = Prod.map (h • ·) (h • ·) ⁻¹' orbitEntourage F U := by
   ext ⟨x, y⟩
-  simp only [mem_orbitEntourage, forall_mem_map, Set.mem_preimage, Prod.map_apply]
+  simp only [mem_orbitEntourage, forall_mem_image, Set.mem_preimage, Prod.map_apply]
   simp [mul_smul]
 
 /-- Translating the window on the right by `h` gives the orbit label at `h • x`, reindexed. -/
-theorem orbitLabel_map_mulRight (F : Finset G) (h : G) (ξ : X → A) (x : X) (g : F) :
-    orbitLabel (F.map (Equiv.mulRight h).toEmbedding) ξ x
-        ⟨(g : G) * h, mem_map_of_mem _ g.property⟩ = orbitLabel F ξ (h • x) g := by
+theorem orbitLabel_image_mulRight [DecidableEq M] (F : Finset M) (h : M) (ξ : X → A) (x : X)
+    (g : F) :
+    orbitLabel (F.image (· * h)) ξ x ⟨(g : M) * h, mem_image_of_mem _ g.property⟩ =
+      orbitLabel F ξ (h • x) g := by
   simp [mul_smul]
 
-end Group
+end Monoid
 
 section Iterate
 
@@ -197,7 +201,8 @@ variable (T : X → X)
 
 /-- The window `{0, …, n - 1}` of `IterateMulAct T`. -/
 def iterateWindow (n : ℕ) : Finset (IterateMulAct T) :=
-  (range n).map ⟨IterateMulAct.mk, fun _ _ h ↦ congrArg IterateMulAct.val h⟩
+  (range n).map
+    ⟨IterateMulAct.mk, Function.LeftInverse.injective (g := IterateMulAct.val) fun _ ↦ rfl⟩
 
 @[simp]
 theorem mem_iterateWindow {n : ℕ} {g : IterateMulAct T} : g ∈ iterateWindow T n ↔ g.val < n := by
@@ -208,12 +213,20 @@ theorem mem_iterateWindow {n : ℕ} {g : IterateMulAct T} : g ∈ iterateWindow 
   · intro hg
     exact mem_map.2 ⟨g.val, mem_range.2 hg, rfl⟩
 
+/-- The window `{0, …, n - 1}` of `IterateMulAct T` is equivalent to `Fin n` by `g ↦ g.val`. -/
+@[expose, simps]
+def iterateWindowEquivFin (n : ℕ) : iterateWindow T n ≃ Fin n where
+  toFun g := ⟨(g : IterateMulAct T).val, (mem_iterateWindow T).1 g.property⟩
+  invFun k := ⟨IterateMulAct.mk k, (mem_iterateWindow T).2 k.isLt⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
 /-- Window sums of `IterateMulAct T` along `{0, …, n - 1}` are Birkhoff sums. -/
-theorem orbitSum_iterateWindow [AddCommMonoid E] (f : X → E) (n : ℕ) :
-    orbitSum (iterateWindow T n) f = birkhoffSum T f n := by
+theorem windowSum_iterateWindow [AddCommMonoid E] (f : X → E) (n : ℕ) :
+    windowSum (iterateWindow T n) f = birkhoffSum T f n := by
   ext x
-  simp only [orbitSum, iterateWindow, birkhoffSum, sum_map]
-  rfl
+  simp only [windowSum, iterateWindow, birkhoffSum, sum_map, Function.Embedding.coeFn_mk,
+    IterateMulAct.mk_smul]
 
 /-- Orbit entourages of `IterateMulAct T` along `{0, …, n - 1}` are dynamical entourages. -/
 theorem orbitEntourage_iterateWindow (U : SetRel X X) (n : ℕ) :
@@ -222,16 +235,24 @@ theorem orbitEntourage_iterateWindow (U : SetRel X X) (n : ℕ) :
   rw [mem_orbitEntourage, Dynamics.mem_dynEntourage]
   constructor
   · intro h k hk
-    exact h (IterateMulAct.mk k) ((mem_iterateWindow T).2 hk)
-  · intro h g hg
-    exact h g.val ((mem_iterateWindow T).1 hg)
+    simpa only [IterateMulAct.mk_smul] using h (IterateMulAct.mk k) ((mem_iterateWindow T).2 hk)
+  · rintro h ⟨k⟩ hg
+    simpa only [IterateMulAct.mk_smul] using h k ((mem_iterateWindow T).1 hg)
 
 /-- The orbit label of `IterateMulAct T` along `{0, …, n - 1}` is the itinerary
 `(ξ (T^[k] x))_(k < n)`. -/
 theorem orbitLabel_iterateWindow (ξ : X → A) (n : ℕ) (x : X) (k : ℕ) (hk : k < n) :
     orbitLabel (iterateWindow T n) ξ x ⟨IterateMulAct.mk k, (mem_iterateWindow T).2 hk⟩ =
-      ξ (T^[k] x) :=
-  (rfl)
+      ξ (T^[k] x) := by
+  rw [orbitLabel_apply, IterateMulAct.mk_smul]
+
+/-- The orbit label of `IterateMulAct T` along `{0, …, n - 1}` is the itinerary
+`iteratedPartitionLabel T ξ n`, reindexed along `iterateWindowEquivFin T n`. -/
+theorem orbitLabel_iterateWindow_eq (ξ : X → A) (n : ℕ) (x : X) :
+    orbitLabel (iterateWindow T n) ξ x =
+      iteratedPartitionLabel T ξ n x ∘ iterateWindowEquivFin T n := by
+  funext ⟨⟨k⟩, hk⟩
+  simp [IterateMulAct.mk_smul]
 
 end Iterate
 
