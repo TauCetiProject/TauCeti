@@ -193,7 +193,7 @@ omit [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] in
 `(wordProd P b l)⁻¹`: expressing `-wordProd P b l.reverse • P.root s` both as a non-negative
 combination of simple roots and via `wordProd_smul_sub_root_mem_span` yields coefficient
 `1 + f s = 0` on `P.root s`, impossible in characteristic zero. -/
-private lemma not_mem_inversions_inv_wordProd_of_not_mem (s : b.support) (l : List b.support)
+private lemma notMem_inversions_inv_wordProd_of_notMem (s : b.support) (l : List b.support)
     (hl : s ∉ l) : (s : ι) ∉ inversions P b (wordProd P b l)⁻¹ := by
   classical
   intro hmem
@@ -262,7 +262,7 @@ theorem ncard_inversions_wordProd_eq_length_of_nodup (l : List b.support) (hl : 
   | cons s l ih =>
     rw [List.nodup_cons] at hl
     have ih' := ih hl.2
-    have hnot := not_mem_inversions_inv_wordProd_of_not_mem P b s l hl.1
+    have hnot := notMem_inversions_inv_wordProd_of_notMem P b s l hl.1
     have hlt : (inversions P b (wordProd P b l)).ncard <
         (inversions P b (wordProd P b (s :: l))).ncard := by
       rw [wordProd_cons]
