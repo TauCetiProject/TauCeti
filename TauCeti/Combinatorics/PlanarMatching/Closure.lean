@@ -12,6 +12,7 @@ import all TauCeti.Combinatorics.PlanarMatching.Duality
 import TauCeti.Data.Fin.Basic
 import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 import TauCeti.GroupTheory.Perm.SumCongr
+import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Diagrammatic closures and half-turn circle invariance
@@ -47,21 +48,6 @@ namespace PlanarMatching
 
 section ClosureHelpers
 
-private def sumFinTwoEquivOptionOption (α : Type*) : α ⊕ Fin 2 ≃ Option (Option α) where
-  toFun
-    | .inl i => some (some i)
-    | .inr 0 => none
-    | .inr 1 => some none
-  invFun
-    | some (some i) => .inl i
-    | none => .inr 0
-    | some none => .inr 1
-  left_inv x := by
-    rcases x with i | b
-    · rfl
-    · fin_cases b <;> rfl
-  right_inv x := by rcases x with _ | _ | i <;> rfl
-
 /-- Equivalence splitting `Fin (k + 2)` into the remaining `k` points `Fin k` (embedded via
 `skip a`) and the adjacent pair `{a.castSucc, a.succ}` indexed by `Fin 2`. -/
 private def contractSumEquiv {k : ℕ} (a : Fin (k + 1)) : Fin k ⊕ Fin 2 ≃ Fin (k + 2) :=
@@ -70,22 +56,15 @@ private def contractSumEquiv {k : ℕ} (a : Fin (k + 1)) : Fin k ⊕ Fin 2 ≃ F
 
 private theorem contractSumEquiv_inl {k : ℕ} (a : Fin (k + 1)) (i : Fin k) :
     contractSumEquiv a (.inl i) = skip a i := by
-  change (finSuccEquiv' a.castSucc).symm
-      (Option.map (finSuccEquiv' a).symm (some (some i))) = skip a i
-  simp [skip]
+  simp [contractSumEquiv, skip, -Equiv.optionCongr_symm]
 
 private theorem contractSumEquiv_inr_zero {k : ℕ} (a : Fin (k + 1)) :
     contractSumEquiv a (.inr 0) = a.castSucc := by
-  change (finSuccEquiv' a.castSucc).symm
-      (Option.map (finSuccEquiv' a).symm none) = a.castSucc
-  simp
+  simp [contractSumEquiv, -Equiv.optionCongr_symm]
 
 private theorem contractSumEquiv_inr_one {k : ℕ} (a : Fin (k + 1)) :
     contractSumEquiv a (.inr 1) = a.succ := by
-  change (finSuccEquiv' a.castSucc).symm
-      (Option.map (finSuccEquiv' a).symm (some none)) = a.succ
-  simp only [Option.map_some, finSuccEquiv'_symm_none, finSuccEquiv'_symm_some]
-  exact Fin.succAbove_of_le_castSucc a.castSucc a le_rfl
+  simp [contractSumEquiv, -Equiv.optionCongr_symm, Fin.succAbove_of_le_castSucc]
 
 private theorem revPerm_contractSumEquiv_conj {n : ℕ} (a : Fin (n + n + 1)) (ha : (a : ℕ) = n) :
     (Fin.revPerm : Perm (Fin (n + n + 2))) =

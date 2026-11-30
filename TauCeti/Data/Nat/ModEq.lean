@@ -37,6 +37,7 @@ of its residues `h % p` has fewer than `p` elements.
 * `Nat.exists_forall_not_modEq_iff_card_image_mod_lt`: for `p > 0`, a finite set of natural
   numbers misses a residue class modulo `p` exactly when its residues modulo `p` number fewer
   than `p`.
+* `Nat.add_sub_one_mod`: subtracting one modulo `K` from a nonzero `x < K` equals `x - 1`.
 * `TauCeti.sq_sub_one_eq_four_mul_of_mod_four_eq_three`: for `q ≡ 3 (mod 4)`, factor `q² - 1`
   with the factor `4` made explicit.
 -/
@@ -158,6 +159,11 @@ theorem exists_forall_not_modEq_iff_card_image_mod_lt {p : ℕ} (hp : 0 < p) (H 
     refine ⟨a, fun h hh hmod ↦ hnot (Finset.mem_image.2 ⟨h, hh, ?_⟩)⟩
     rw [← mod_eq_of_lt (Finset.mem_range.1 ha)]
     exact hmod
+
+/-- Subtracting one modulo `K` from a nonzero `x < K` equals `x - 1`. -/
+theorem add_sub_one_mod {K x : ℕ} (hx0 : x ≠ 0) (hx : x < K) :
+    (x + K - 1) % K = x - 1 := by
+  rw [show x + K - 1 = (x - 1) + K by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
 
 end Nat
 

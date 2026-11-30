@@ -61,8 +61,11 @@ namespace TLDiagCat
 
 /-- The right adjoint mate `fᘁ` of `f : X ⟶ Y` has underlying diagram the 180-degree rotation
 `TLDiagram.verticalReflect X.as Y.as (TLDiagram.reflect X.as Y.as f.diagram)`. -/
+@[simp]
 theorem diagram_rightAdjointMate {X Y : TLDiagCat} (f : X ⟶ Y) :
     (fᘁ).diagram = TLDiagram.verticalReflect X.as Y.as (TLDiagram.reflect X.as Y.as f.diagram) := by
+  -- `rfl` discharges the definitional identifications `Xᘁ = X`, `Yᘁ = Y` (`rightDual_eq`) and
+  -- their ambient exact pairings.
   have h : fᘁ = (ρ_ Y).inv ≫
       (Y ◁ (η_ X X ≫ f ▷ X) ≫ (α_ Y Y X).inv ≫ ε_ Y Y ▷ X) ≫ (λ_ X).hom := by
     simp only [rightAdjointMate, MonoidalCategory.whiskerLeft_comp, Category.assoc]
@@ -132,10 +135,7 @@ theorem rightDualTensorIso_eq (X Y : TLDiagCat) :
     eqToHom_trans, diagram_eqToHom_comp, diagram_comp, diagram_eqToHom_comp, diagram_whiskerLeft,
     diagram_whiskerRight, diagram_evaluation, diagram_evaluation,
     TLDiagram.id_tensor_nestedCap_comp_nestedCap, TLDiagram.cast_cast, diagram_evaluation]
-  have hcap : ∀ {a b : ℕ} (h : a = b),
-      TLDiagram.cast (by omega : a + a = b + b) rfl (TLDiagram.nestedCap a) =
-        TLDiagram.nestedCap b := fun h => by subst h; simp
-  exact hcap (Nat.add_comm Y.as X.as)
+  exact TLDiagram.cast_nestedCap (Nat.add_comm Y.as X.as) _
 
 /-- Isolates the definitional identification `(𝟙_ TLDiagCat)ᘁ = of 0` in the ambient unit
 evaluation morphism so `evaluation_zero` applies without a dependent `Hom` index mismatch. -/
@@ -145,6 +145,7 @@ private theorem evaluation_unit_rightDual :
       ε_ (of 0) (of 0) := rfl
 
 /-- The canonical identification `(𝟙_ TLDiagCat)ᘁ ≅ 𝟙_ TLDiagCat` is the identity isomorphism. -/
+@[simp]
 theorem rightDualUnitIso_eq :
     rightDualUnitIso TLDiagCat = Iso.refl (𝟙_ TLDiagCat) := by
   refine Iso.ext

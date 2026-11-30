@@ -21,6 +21,7 @@ public import Mathlib.Order.SuccPred.IntervalSucc
 
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Field.Basic
+import Mathlib.Algebra.Group.Conj
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
@@ -61,10 +62,10 @@ range, so the value is a `dite` rather than a plain application.
   determined by whether the index plus one equals `n`.
 * `Fin.finRotate_pow_self`, `Fin.finRotate_pow_add_inv`: rotating `Fin n` `n` times is the
   identity, and the inverse of `finRotate (n + m) ^ n` is `finRotate (n + m) ^ m`.
-* `Fin.revPerm_mul_finRotate_mul_revPerm`, `Fin.revPerm_mul_finRotate_pow_mul_revPerm`,
-  `Fin.finRotate_pow_mul_revPerm`, `Fin.commute_finRotate_pow_half_revPerm`, and
-  `Fin.finRotate_pow_half_mul_revPerm`: conjugating `finRotate` and its powers by `Fin.revPerm`
-  inverts them, so a half-turn on `Fin (n + n)` commutes with `Fin.revPerm`.
+* `Fin.revPerm_mul_self`, `Fin.revPerm_mul_finRotate_mul_revPerm`,
+  `Fin.revPerm_mul_finRotate_pow_mul_revPerm`, `Fin.finRotate_pow_mul_revPerm`, and
+  `Fin.commute_finRotate_pow_half_revPerm`: conjugating `finRotate` and its powers by
+  `Fin.revPerm` inverts them, so a half-turn on `Fin (n + n)` commutes with `Fin.revPerm`.
 * `Fin.finCongr_finRotate`: transport along an equality of lengths commutes with rotation.
 * `Fin.finRotate_ofNat`: reading natural times modulo `k`, `finRotate k` moves to the next time;
   `Fin.image_range_ofNat_eq_image_univ`: at least `k` consecutive times visit every entry of a
@@ -475,6 +476,7 @@ theorem coe_finRotate_eq_ite {n : ℕ} (i : Fin n) :
     simp [Fin.ext_iff]
 
 /-- Rotating a finite ordinal `n` times is the identity. -/
+@[simp]
 theorem finRotate_pow_self (n : ℕ) : (finRotate n ^ n : Equiv.Perm (Fin n)) = 1 := by
   ext i
   simp [coe_finRotate_pow, Nat.mod_eq_of_lt i.isLt]
@@ -483,6 +485,11 @@ theorem finRotate_pow_self (n : ℕ) : (finRotate n ^ n : Equiv.Perm (Fin n)) = 
 theorem finRotate_pow_add_inv (n m : ℕ) :
     (finRotate (n + m) ^ n : Equiv.Perm (Fin (n + m)))⁻¹ = finRotate (n + m) ^ m := by
   rw [inv_eq_iff_eq_inv, eq_inv_iff_mul_eq_one, ← pow_add, finRotate_pow_self]
+
+/-- Reversing `Fin n` twice is the identity permutation. -/
+theorem revPerm_mul_self (n : ℕ) : (Fin.revPerm : Equiv.Perm (Fin n)) * Fin.revPerm = 1 := by
+  simpa only [Equiv.Perm.inv_def, Fin.revPerm_symm] using
+    mul_inv_cancel (Fin.revPerm : Equiv.Perm (Fin n))
 
 /-- Conjugating `finRotate n` by order reversal gives its inverse. -/
 theorem revPerm_mul_finRotate_mul_revPerm (n : ℕ) :
@@ -494,30 +501,15 @@ theorem revPerm_mul_finRotate_mul_revPerm (n : ℕ) :
 /-- Conjugating a power of `finRotate n` by order reversal gives its inverse. -/
 theorem revPerm_mul_finRotate_pow_mul_revPerm (n k : ℕ) :
     Fin.revPerm * finRotate n ^ k * Fin.revPerm = (finRotate n ^ k)⁻¹ := by
-  have hrev : (Fin.revPerm : Equiv.Perm (Fin n)) * Fin.revPerm = 1 := by
-    ext i
-    simp
-  induction k with
-  | zero => simpa using hrev
-  | succ k ih =>
-    calc Fin.revPerm * finRotate n ^ (k + 1) * Fin.revPerm
-        = Fin.revPerm * (finRotate n ^ k * (Fin.revPerm * Fin.revPerm) * finRotate n) *
-            Fin.revPerm := by rw [pow_succ, hrev, mul_one]
-      _ = (Fin.revPerm * finRotate n ^ k * Fin.revPerm) *
-            (Fin.revPerm * finRotate n * Fin.revPerm) := by simp only [mul_assoc]
-      _ = (finRotate n ^ k)⁻¹ * (finRotate n)⁻¹ := by
-            rw [ih, revPerm_mul_finRotate_mul_revPerm]
-      _ = (finRotate n ^ (k + 1))⁻¹ := by
-            rw [pow_succ', mul_inv_rev]
+  have h := (conj_pow (a := (Fin.revPerm : Equiv.Perm (Fin n))) (b := finRotate n) (i := k)).symm
+  rwa [Equiv.Perm.inv_def, Fin.revPerm_symm, revPerm_mul_finRotate_mul_revPerm, inv_pow] at h
 
 /-- Moving `Fin.revPerm` past a power of `finRotate n` inverts the power. -/
 theorem finRotate_pow_mul_revPerm (n k : ℕ) :
     (finRotate n ^ k : Equiv.Perm (Fin n)) * Fin.revPerm = Fin.revPerm * (finRotate n ^ k)⁻¹ := by
-  have hrev : (Fin.revPerm : Equiv.Perm (Fin n)) * Fin.revPerm = 1 := by
-    ext i
-    simp
   calc (finRotate n ^ k : Equiv.Perm (Fin n)) * Fin.revPerm
-      = (Fin.revPerm * Fin.revPerm) * (finRotate n ^ k * Fin.revPerm) := by rw [hrev, one_mul]
+      = (Fin.revPerm * Fin.revPerm) * (finRotate n ^ k * Fin.revPerm) := by
+          rw [revPerm_mul_self, one_mul]
     _ = Fin.revPerm * (Fin.revPerm * finRotate n ^ k * Fin.revPerm) := by simp only [mul_assoc]
     _ = Fin.revPerm * (finRotate n ^ k)⁻¹ := by rw [revPerm_mul_finRotate_pow_mul_revPerm]
 
@@ -525,12 +517,6 @@ theorem finRotate_pow_mul_revPerm (n k : ℕ) :
 theorem commute_finRotate_pow_half_revPerm (n : ℕ) :
     Commute (finRotate (n + n) ^ n : Equiv.Perm (Fin (n + n))) Fin.revPerm := by
   rw [Commute, SemiconjBy, finRotate_pow_mul_revPerm, finRotate_pow_add_inv]
-
-/-- A half-turn rotation of `Fin (n + n)` commutes with order reversal. -/
-theorem finRotate_pow_half_mul_revPerm (n : ℕ) :
-    (finRotate (n + n) ^ n : Equiv.Perm (Fin (n + n))) * Fin.revPerm =
-      Fin.revPerm * finRotate (n + n) ^ n :=
-  (commute_finRotate_pow_half_revPerm n).eq
 
 /-- Transport along an equality of lengths commutes with cyclic rotation. -/
 theorem finCongr_finRotate {m n : ℕ} (i : Fin m) (h : m = n) :

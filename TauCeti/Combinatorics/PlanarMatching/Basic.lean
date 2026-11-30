@@ -194,9 +194,9 @@ theorem reflect_mul_self (k : ℕ) : reflect k * reflect k = 1 :=
 theorem reflect_mul_rotate_mul_reflect (k : ℕ) :
     reflect k * rotate k * reflect k = (rotate k)⁻¹ := by
   have hrev : (Fin.revPerm.trans ((finRotate k).trans Fin.revPerm) : Perm (Fin k)) =
-      (finRotate k).symm := Equiv.ext fun i => by
-    have := i.neZero
-    simp
+      (finRotate k).symm := by
+    rw [← Equiv.trans_assoc, ← Perm.mul_def, ← Perm.mul_def, ← mul_assoc,
+      Fin.revPerm_mul_finRotate_mul_revPerm, Perm.inv_def]
   refine Equiv.ext fun x => Subtype.ext ?_
   simp [Perm.inv_def, Equiv.trans_assoc, hrev]
 

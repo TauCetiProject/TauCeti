@@ -431,10 +431,9 @@ theorem reflect_id (n : ℕ) : reflect n n (id n) = id n := by
               ext i; simp [Perm.inv_def]
         _ = (finRotate (n + n) ^ n : Perm (Fin (n + n))) * Fin.revPerm *
               (finRotate (n + n) ^ n)⁻¹ := by
-              rw [show (Fin.revPerm : Perm (Fin (n + n))) * Fin.revPerm * Fin.revPerm =
-                Fin.revPerm by ext i; simp]
+              rw [Fin.revPerm_mul_self, one_mul]
         _ = Fin.revPerm * (finRotate (n + n) ^ n) * (finRotate (n + n) ^ n)⁻¹ := by
-              rw [Fin.finRotate_pow_half_mul_revPerm]
+              rw [(Fin.commute_finRotate_pow_half_revPerm n).eq]
         _ = Fin.revPerm := mul_inv_cancel_right _ _
     simpa only [matching_reflect, matching_id, PlanarMatching.coe_rotate_pow_apply,
       PlanarMatching.coe_reflect_apply, PerfectMatching.congr_trans, PerfectMatching.congr_val,
@@ -539,6 +538,11 @@ theorem nestedCap_zero : nestedCap 0 = id 0 := by
   ext : 1
   · exact PlanarMatching.ext fun i => Fin.elim0 i
   · simp
+
+/-- Transporting the nested cap along an equality `hn : n = n'` gives the nested cap on `n'`. -/
+theorem cast_nestedCap {n n' : ℕ} (hn : n = n') (h : n + n = n' + n') :
+    cast h rfl (nestedCap n) = nestedCap n' := by
+  subst hn; simp
 
 /-- Turning the nested cup upside down gives the nested cap. -/
 @[simp]

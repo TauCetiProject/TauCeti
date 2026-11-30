@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.PlanarMatching.Tensor
 import all TauCeti.Combinatorics.PlanarMatching.Glue
 import all TauCeti.Combinatorics.PlanarMatching.Associativity
 import all TauCeti.Combinatorics.PlanarMatching.Tensor
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # Diagram-level duality, nested-arc identities, and mates
@@ -65,10 +66,6 @@ namespace PlanarMatching
 
 section DualityHelpers
 
-private theorem add_sub_one_mod {K x : ℕ} (hx0 : x ≠ 0) (hx : x < K) :
-    (x + K - 1) % K = x - 1 := by
-  rw [show x + K - 1 = (x - 1) + K by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-
 private theorem pv_rotate_eq {K : ℕ} (x : PlanarMatching K) (hK : 0 < K) {q : ℕ} (hq : q < K) :
     pv (rotate K x) q = (pv x ((q + K - 1) % K) + 1) % K := by
   rw [pv_of_lt _ hq, pv_of_lt _ (Nat.mod_lt _ hK)]
@@ -79,7 +76,7 @@ private theorem pv_rotate_eq {K : ℕ} (x : PlanarMatching K) (hK : 0 < K) {q : 
     · subst hq0
       have hm : (0 + K - 1) % K = K - 1 := by rw [Nat.zero_add, Nat.mod_eq_of_lt (by omega)]
       simp only [hm]; split_ifs <;> omega
-    · simp only [add_sub_one_mod hq0 hq]; split_ifs <;> omega
+    · simp only [Nat.add_sub_one_mod hq0 hq]; split_ifs <;> omega
   have h := congrArg Fin.val (rotate_apply_val_apply x ⟨(q + K - 1) % K, Nat.mod_lt _ hK⟩)
   rw [hpre, Fin.coe_finRotate_eq_ite] at h
   rw [h]
@@ -97,14 +94,15 @@ private theorem pv_rotate_symm_eq {K : ℕ} (x : PlanarMatching K) (hK : 0 < K) 
   have hq' : ((q + 1) % K + K - 1) % K = q := by
     by_cases hq1 : q + 1 = K
     · rw [hq1, Nat.mod_self, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]; omega
-    · rw [Nat.mod_eq_of_lt (by omega : q + 1 < K), add_sub_one_mod (by omega) (by omega)]; omega
+    · rw [Nat.mod_eq_of_lt (by omega : q + 1 < K), Nat.add_sub_one_mod (by omega) (by omega)]
+      omega
   rw [hq'] at h
   have hv : pv ((rotate K).symm x) q < K := pv_lt _ hq
   rw [h]
   by_cases hv1 : pv ((rotate K).symm x) q + 1 = K
   · rw [hv1, Nat.mod_self, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]; omega
   · rw [Nat.mod_eq_of_lt (by omega : pv ((rotate K).symm x) q + 1 < K),
-      add_sub_one_mod (by omega) (by omega)]; omega
+      Nat.add_sub_one_mod (by omega) (by omega)]; omega
 
 /-! ### Nested-block contractions and rotations -/
 
@@ -159,20 +157,26 @@ private theorem insFn_of_ge_pv_nested {j K q : ℕ} (hq : j + j + K ≤ q) :
   rw [pv_of_le (nested j) (by omega), ins_of_le (by omega)]
   omega
 
+/-- Partners of the contracted pair `j` and `j + 1` in
+`insFn (j + 1) K (pv (nested (j + 1))) (pv g)`. -/
+private theorem insFn_nested_succ_at {K : ℕ} (hK : 0 < K) (j : ℕ) (g : PlanarMatching K) :
+    insFn (j + 1) K (pv (nested (j + 1))) (pv g) j = j + 1 + K ∧
+    insFn (j + 1) K (pv (nested (j + 1))) (pv g) (j + 1) = j + 1 + pv g 0 := by
+  refine ⟨?_, ?_⟩
+  · simp only [insFn, show j < j + 1 by omega, ↓reduceIte,
+      pv_nested _ (by omega : j < j + 1 + (j + 1))]
+    rw [ins_of_le (by omega)]
+    omega
+  · simp only [insFn, show ¬j + 1 < j + 1 by omega, show j + 1 < j + 1 + K by omega, ↓reduceIte,
+      Nat.sub_self]
+
 /-- Inner-block case (`j ≤ q < j + K`) of `contractFn_insert_nested_left`: contracting the pair at
 `j` rotates the inserted matching `g` backwards by one step (`(rotate K).symm g`). -/
 private theorem contractFn_insert_nested_left_inner {K : ℕ} (hK : 0 < K) (j : ℕ)
     (g : PlanarMatching K) {q : ℕ} (hq₁ : ¬q < j) (hq₂ : q < j + K) :
     contractFn j (insFn (j + 1) K (pv (nested (j + 1))) (pv g)) q =
       insFn j K (pv (nested j)) (pv ((rotate K).symm g)) q := by
-  have h1 : insFn (j + 1) K (pv (nested (j + 1))) (pv g) j = j + 1 + K := by
-    simp only [insFn, show j < j + 1 by omega, ↓reduceIte,
-      pv_nested _ (by omega : j < j + 1 + (j + 1))]
-    rw [ins_of_le (by omega)]
-    omega
-  have h2 : insFn (j + 1) K (pv (nested (j + 1))) (pv g) (j + 1) = j + 1 + pv g 0 := by
-    simp only [insFn, show ¬j + 1 < j + 1 by omega, show j + 1 < j + 1 + K by omega, ↓reduceIte,
-      Nat.sub_self]
+  obtain ⟨h1, h2⟩ := insFn_nested_succ_at hK j g
   have hs : skipN j q ≠ j ∧ skipN j q ≠ j + 1 := by simp only [skipN, hq₁, ↓reduceIte]; omega
   have hqK : q - j < K := by omega
   simp only [contractFn, erasePair_apply, splice_of_ne _ hs.1 hs.2]
@@ -189,7 +193,7 @@ private theorem contractFn_insert_nested_left_inner {K : ℕ} (hK : 0 < K) (j : 
       show j + 1 + K - K = j + 1 by omega, pv_nested _ (by omega : j + 1 < j + 1 + (j + 1)),
       ins_of_lt (by omega), hgm]
     unfold rejoin
-    rw [h1, h2, add_sub_one_mod hgv0' hgv0]
+    rw [h1, h2, Nat.add_sub_one_mod hgv0' hgv0]
     simp only [unskipN]
     split_ifs <;> omega
   · -- `q + 2` lies inside the block `g` at offset `q - j + 1`.
@@ -202,7 +206,7 @@ private theorem contractFn_insert_nested_left_inner {K : ℕ} (hK : 0 < K) (j : 
     by_cases hv0 : pv g (q - j + 1) = 0
     · rw [hv0, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]
       simp only [unskipN]; split_ifs <;> omega
-    · rw [add_sub_one_mod hv0 hgv]
+    · rw [Nat.add_sub_one_mod hv0 hgv]
       simp only [unskipN]; split_ifs <;> omega
 
 /-- Contracting one pair on the left of `nested (j + 1)` wrapped around a nonempty matching `g`
@@ -211,14 +215,7 @@ private theorem contractFn_insert_nested_left {K : ℕ} (hK : 0 < K) (j : ℕ) (
     contractFn j (insFn (j + 1) K (pv (nested (j + 1))) (pv g)) =
       insFn j K (pv (nested j)) (pv ((rotate K).symm g)) ∧
     circleInd j (insFn (j + 1) K (pv (nested (j + 1))) (pv g)) = 0 := by
-  have h1 : insFn (j + 1) K (pv (nested (j + 1))) (pv g) j = j + 1 + K := by
-    simp only [insFn, show j < j + 1 by omega, ↓reduceIte,
-      pv_nested _ (by omega : j < j + 1 + (j + 1))]
-    rw [ins_of_le (by omega)]
-    omega
-  have h2 : insFn (j + 1) K (pv (nested (j + 1))) (pv g) (j + 1) = j + 1 + pv g 0 := by
-    simp only [insFn, show ¬j + 1 < j + 1 by omega, show j + 1 < j + 1 + K by omega, ↓reduceIte,
-      Nat.sub_self]
+  obtain ⟨h1, h2⟩ := insFn_nested_succ_at hK j g
   refine ⟨?_, by simp only [circleInd, h1]; split_ifs <;> omega⟩
   funext q
   by_cases hq₂ : q < j + K
@@ -278,6 +275,38 @@ private theorem glueFn_insert_nested_left {K : ℕ} (hK : 0 < K) :
     rw [h₁, h₂, ih₁, ih₂, pow_succ, Perm.mul_apply]
     exact ⟨rfl, rfl⟩
 
+/-- Reflecting a matching formed by inserting `g` into `nested j` turns it into inserting
+`reflect K g` into `nested j`. -/
+private theorem pv_reflect_insFn_nested {K j : ℕ} (g : PlanarMatching K)
+    (x : PlanarMatching (K + j + (j + 0)))
+    (hpx : pv x = insFn j K (pv (nested j)) (pv g)) :
+    pv (cast (by omega : K + j + (j + 0) = 0 + j + (j + K)) (reflect (K + j + (j + 0)) x)) =
+      insFn j K (pv (nested j)) (pv (reflect K g)) := by
+  funext q
+  by_cases hq : q < 0 + j + (j + K)
+  · rw [pv_cast_eq, pv_reflect _ (by omega : q < K + j + (j + 0)), hpx]
+    by_cases h₁ : q < j
+    · have hsub1 : K + j + (j + 0) - 1 - q ≥ j + K := by omega
+      have hsub2 : K + j + (j + 0) - 1 - q < j + j + K := by omega
+      simp only [insFn, show ¬K + j + (j + 0) - 1 - q < j by omega,
+        show ¬K + j + (j + 0) - 1 - q < j + K by omega, h₁, ite_false, ite_true]
+      rw [insFn_of_gt_pv_nested hsub1 hsub2, insFn_of_lt_pv_nested h₁]
+      omega
+    by_cases h₂ : q < j + K
+    · have hgv := pv_lt g (by omega : K - 1 - (q - j) < K)
+      have hsub : K + j + (j + 0) - 1 - q - j = K - 1 - (q - j) := by omega
+      simp only [insFn, show ¬K + j + (j + 0) - 1 - q < j by omega,
+        show K + j + (j + 0) - 1 - q < j + K by omega, h₁, h₂, ite_false, ite_true, hsub]
+      rw [pv_reflect g (by omega : q - j < K)]
+      omega
+    · have hsub1 : K + j + (j + 0) - 1 - q < j := by omega
+      simp only [insFn, hsub1, h₁, h₂, ite_false, ite_true]
+      rw [insFn_of_lt_pv_nested hsub1, insFn_of_gt_pv_nested (by omega) (by omega)]
+      omega
+  · rw [pv_of_le _ (by omega), insFn,
+      ite_eq_right (by omega : ¬q < j), ite_eq_right (by omega : ¬q < j + K),
+      insFn_of_ge_pv_nested (by omega : j + j + K ≤ q)]
+
 /-- Contracting `j` pairs on the right of `nested j` wrapped around a nonempty matching `g` rotates
 `g` forwards `j` times and closes no circle. -/
 private theorem glueFn_insert_nested_right {K : ℕ} (hK : 0 < K) (j : ℕ) (g : PlanarMatching K) :
@@ -287,35 +316,14 @@ private theorem glueFn_insert_nested_right {K : ℕ} (hK : 0 < K) (j : ℕ) (g :
     cast (by omega) ((cast (by omega) (nested j) : PlanarMatching (j + j)).insertBlock g)
   have hpx : pv x = insFn j K (pv (nested j)) (pv g) := by
     rw [pv_cast_eq, pv_insertBlock, pv_cast_eq]
+  -- Reflect `x` so the right-side contraction becomes a left-side contraction of `reflect K g`.
   set rx : PlanarMatching (0 + j + (j + K)) :=
     cast (by omega) (reflect (K + j + (j + 0)) x)
-  have hprx : pv rx = insFn j K (pv (nested j)) (pv (reflect K g)) := by
-    funext q
-    by_cases hq : q < 0 + j + (j + K)
-    · rw [pv_cast_eq, pv_reflect _ (by omega : q < K + j + (j + 0)), hpx]
-      by_cases h₁ : q < j
-      · have hsub1 : K + j + (j + 0) - 1 - q ≥ j + K := by omega
-        have hsub2 : K + j + (j + 0) - 1 - q < j + j + K := by omega
-        simp only [insFn, show ¬K + j + (j + 0) - 1 - q < j by omega,
-          show ¬K + j + (j + 0) - 1 - q < j + K by omega, h₁, ite_false, ite_true]
-        rw [insFn_of_gt_pv_nested hsub1 hsub2, insFn_of_lt_pv_nested h₁]
-        omega
-      by_cases h₂ : q < j + K
-      · have hgv := pv_lt g (by omega : K - 1 - (q - j) < K)
-        have hsub : K + j + (j + 0) - 1 - q - j = K - 1 - (q - j) := by omega
-        simp only [insFn, show ¬K + j + (j + 0) - 1 - q < j by omega,
-          show K + j + (j + 0) - 1 - q < j + K by omega, h₁, h₂, ite_false, ite_true, hsub]
-        rw [pv_reflect g (by omega : q - j < K)]
-        omega
-      · have hsub1 : K + j + (j + 0) - 1 - q < j := by omega
-        simp only [insFn, hsub1, h₁, h₂, ite_false, ite_true]
-        rw [insFn_of_lt_pv_nested hsub1, insFn_of_gt_pv_nested (by omega) (by omega)]
-        omega
-    · rw [pv_of_le rx (by omega), insFn,
-        ite_eq_right (by omega : ¬q < j), ite_eq_right (by omega : ¬q < j + K),
-        insFn_of_ge_pv_nested (by omega : j + j + K ≤ q)]
+  have hprx := pv_reflect_insFn_nested g x hpx
   obtain ⟨hL₁, hL₂⟩ := glueFn_insert_nested_left hK j (reflect K g)
   rw [← hprx] at hL₁ hL₂
+  -- Reflect the left-side gluing result back via `glueMiddle_reflect` and
+  -- `glueMiddleCircles_reflect`.
   have hgm := glueMiddle_reflect (n := K) (p := 0) j x
   have hgc := glueMiddleCircles_reflect (n := K) (p := 0) j x
   have hgmL : glueMiddle j rx =
@@ -389,19 +397,34 @@ private theorem pv_append_cast_left {k₁ k₂ l : ℕ} (hk : k₁ = k₂)
   simpa using pv_append_cast hk rfl x y
 
 open PlanarMatching in
+/-- Gluing `(nestedCup n).matching` onto `y : PlanarMatching (n + n + p)` contracts the inner
+`n` nested arcs cleanly and reduces the remaining `n` contractions to `glueFn 0 n (pv y)` and
+`glueCircles 0 n (pv y)`. -/
+private theorem glueFn_nestedCup_append {p : ℕ} (n : ℕ) (y : PlanarMatching (n + n + p)) :
+    glueFn 0 (n + n) (pv ((nestedCup n).matching.append y)) = glueFn 0 n (pv y) ∧
+    glueCircles 0 (n + n) (pv ((nestedCup n).matching.append y)) = glueCircles 0 n (pv y) := by
+  have hy_dim : n + n + p = n + (n + p) := by omega
+  have hna := glueFn_nested_append (n := n) (p := n + p) (PlanarMatching.cast hy_dim y)
+  have hcast : pv ((nestedCup n).matching.append y) =
+      pv ((nested n).append (PlanarMatching.cast hy_dim y)) := by
+    rw [matching_nestedCup]
+    exact pv_append_cast_symm (Nat.zero_add (n + n)).symm hy_dim.symm (nested n) y
+  rw [pv_cast_eq] at hna
+  have hadd := glueFn_add 0 n n (pv ((nested n).append (PlanarMatching.cast hy_dim y)))
+  refine ⟨?_, ?_⟩
+  · rw [hcast, hadd.1, Nat.zero_add, hna.1]
+  · rw [hcast, hadd.2, Nat.zero_add n, hna.1, hna.2, Nat.zero_add]
+
+open PlanarMatching in
 /-- **A nested cup followed by a nested cap closes `n` circles.** -/
 theorem nestedCup_comp_nestedCap (n : ℕ) :
     (nestedCup n).comp (nestedCap n) = ⟨PlanarMatching.nested 0, n⟩ := by
   ext : 1
   · exact PlanarMatching.ext fun i => Fin.elim0 i
-  · have hna := glueFn_nested_append (n := n) (p := n) (nested n)
-    have hcast : pv ((nestedCup n).matching.append (nestedCap n).matching) =
-        pv ((nested n).append (nested n)) := by
-      rw [matching_nestedCup, matching_nestedCap]
-      simpa using pv_append_cast (Nat.zero_add (n + n)).symm rfl (nested n) (nested n)
-    have hadd := glueFn_add 0 n n (pv ((nested n).append (nested n)))
+  · have h := (glueFn_nestedCup_append n (nestedCap n).matching).2
     simp only [circles_comp, circles_nestedCup, circles_nestedCap, glueMiddleCircles_eq,
-      Nat.zero_add, Nat.add_zero, hcast, hadd.2, hna.1, hna.2, glueCircles_nested]
+      Nat.zero_add, Nat.add_zero]
+    rw [h, matching_nestedCap, glueCircles_nested]
 
 open PlanarMatching in
 /-- **Bending the bottom boundary up to the right**: composing `nestedCup n` with `f ⊗ id n`
@@ -409,26 +432,15 @@ preserves the matching of `f` (cast to `0 → m + n`) and closes no new circle. 
 theorem nestedCup_comp_tensor_id (f : TLDiagram n m) :
     (nestedCup n).comp (f.tensor (id n)) =
       ⟨PlanarMatching.cast (by omega) f.matching, f.circles⟩ := by
-  have hy_dim : n + n + (m + n) = n + (n + m + n) := by omega
-  have hna := glueFn_nested_append (n := n) (p := n + m + n)
-    (PlanarMatching.cast hy_dim (f.tensor (id n)).matching)
-  have hcast : pv ((nestedCup n).matching.append (f.tensor (id n)).matching) =
-      pv ((nested n).append (PlanarMatching.cast hy_dim (f.tensor (id n)).matching)) := by
-    rw [matching_nestedCup]
-    exact pv_append_cast_symm (Nat.zero_add (n + n)).symm hy_dim.symm (nested n) _
+  have hcup := glueFn_nestedCup_append n (f.tensor (id n)).matching
   have hins := glueFn_insFn_nested_right f.matching
   have hy : pv (f.tensor (id n)).matching = insFn n (n + n) (pv f.matching) (pv (nested n)) := by
     rw [pv_matching_tensor, matching_id]
-  rw [pv_cast_eq] at hna
-  have hadd := glueFn_add 0 n n
-    (pv ((nested n).append (PlanarMatching.cast hy_dim (f.tensor (id n)).matching)))
   ext : 1
   · apply eq_of_pv_eq
-    rw [matching_comp, pv_glueMiddle, hcast, hadd.1, Nat.zero_add, hna.1, hy, hins.1,
-      pv_cast_eq]
-  · simp only [circles_comp, circles_nestedCup, circles_tensor, circles_id, glueMiddleCircles_eq]
-    rw [hcast, hadd.2, Nat.zero_add n, hna.1, hna.2, hy, hins.2]
-    omega
+    rw [matching_comp, pv_glueMiddle, hcup.1, hy, hins.1, pv_cast_eq]
+  · simp only [circles_comp, circles_nestedCup, circles_tensor, circles_id, glueMiddleCircles_eq,
+      hcup.2, hy, hins.2, Nat.zero_add, Nat.add_zero]
 
 /-- **Bending the top boundary down to the right**: composing `f ⊗ id m` with `nestedCap m`
 preserves the matching of `f` (cast to `n + m → 0`) and closes no new circle. -/
@@ -460,28 +472,17 @@ theorem nestedCup_comp_id_tensor (f : TLDiagram n m) :
     ext : 1
     · exact PlanarMatching.ext fun i => Fin.elim0 i
     · simp
-  have hy_dim : n + n + (n + m) = n + (n + n + m) := by omega
-  have hna := glueFn_nested_append (n := n) (p := n + n + m)
-    (PlanarMatching.cast hy_dim ((id n).tensor f).matching)
-  have hcast : pv ((nestedCup n).matching.append ((id n).tensor f).matching) =
-      pv ((nested n).append (PlanarMatching.cast hy_dim ((id n).tensor f).matching)) := by
-    rw [matching_nestedCup]
-    exact pv_append_cast_symm (Nat.zero_add (n + n)).symm hy_dim.symm (nested n) _
-  rw [pv_cast_eq] at hna
+  have hcup := glueFn_nestedCup_append n ((id n).tensor f).matching
   have hrot_step := glueFn_insert_nested_left hpos n f.matching
   have hrot : ((PlanarMatching.rotate (n + m)).symm ^ n) f.matching =
       (PlanarMatching.rotate (n + m) ^ m) f.matching := by
     rw [← Perm.inv_def, inv_pow, PlanarMatching.rotate_pow_add_inv]
-  have hadd := glueFn_add 0 n n
-    (pv ((nested n).append (PlanarMatching.cast hy_dim ((id n).tensor f).matching)))
   ext : 1
   · apply eq_of_pv_eq
-    rw [matching_comp, pv_glueMiddle, hcast, hadd.1, Nat.zero_add, hna.1, pv_matching_tensor,
-      matching_id, hrot_step.1, hrot, pv_cast_eq]
-  · simp only [circles_comp, circles_nestedCup, circles_tensor, circles_id, glueMiddleCircles_eq]
-    rw [hcast, hadd.2, Nat.zero_add n, hna.1, hna.2, pv_matching_tensor, matching_id,
-      hrot_step.2]
-    omega
+    rw [matching_comp, pv_glueMiddle, hcup.1, pv_matching_tensor, matching_id,
+      hrot_step.1, hrot, pv_cast_eq]
+  · simp only [circles_comp, circles_nestedCup, circles_tensor, circles_id, glueMiddleCircles_eq,
+      hcup.2, pv_matching_tensor, matching_id, hrot_step.2, Nat.zero_add, Nat.add_zero]
 
 /-- **Bending the top boundary down to the left**: composing `id m ⊗ f` with `nestedCap m`
 rotates the matching of `f` by `m` steps and closes no new circle. -/

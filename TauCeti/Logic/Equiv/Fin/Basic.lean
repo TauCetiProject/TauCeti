@@ -34,6 +34,7 @@ Finally, `TauCeti.apply_comp_finCycle` iterates a single-step rotation rule (`Fi
 anticyclic functions.
 `TauCeti.homotopyIndexEquiv` splits `Fin (n + 1) × Fin (n + 2)` into off-diagonal, diagonal, and
 superdiagonal pairs.
+`TauCeti.sumFinTwoEquivOptionOption` identifies `α ⊕ Fin 2` with `Option (Option α)`.
 `Fin.option_elim'_comp_finSuccEquiv` recovers a tuple from its first entry and tail.
 -/
 
@@ -263,6 +264,42 @@ def homotopyIndexEquiv (n : ℕ) :
 /-- Superdiagonal action of `homotopyIndexEquiv`. -/
 @[simp] theorem homotopyIndexEquiv_inr_inr (n : ℕ) (k : Fin (n + 1)) :
     homotopyIndexEquiv n (.inr (.inr k)) = (k, k.succ) := (rfl)
+
+/-- Identifying `α ⊕ Fin 2` with `Option (Option α)` by sending `.inl i` to `some (some i)`,
+`.inr 0` to `none`, and `.inr 1` to `some none`. -/
+def sumFinTwoEquivOptionOption (α : Type*) : α ⊕ Fin 2 ≃ Option (Option α) where
+  toFun
+    | .inl i => some (some i)
+    | .inr 0 => none
+    | .inr 1 => some none
+  invFun
+    | some (some i) => .inl i
+    | none => .inr 0
+    | some none => .inr 1
+  left_inv x := by
+    rcases x with i | b
+    · rfl
+    · cases b using Fin.cases with
+      | zero => rfl
+      | succ b => cases b using Fin.cases with
+        | zero => rfl
+        | succ b => exact b.elim0
+  right_inv x := by rcases x with _ | _ | i <;> rfl
+
+/-- Applying `sumFinTwoEquivOptionOption` to `.inl i` gives `some (some i)`. -/
+@[simp]
+theorem sumFinTwoEquivOptionOption_inl (α : Type*) (i : α) :
+    sumFinTwoEquivOptionOption α (.inl i) = some (some i) := (rfl)
+
+/-- Applying `sumFinTwoEquivOptionOption` to `.inr 0` gives `none`. -/
+@[simp]
+theorem sumFinTwoEquivOptionOption_inr_zero (α : Type*) :
+    sumFinTwoEquivOptionOption α (.inr 0) = none := (rfl)
+
+/-- Applying `sumFinTwoEquivOptionOption` to `.inr 1` gives `some none`. -/
+@[simp]
+theorem sumFinTwoEquivOptionOption_inr_one (α : Type*) :
+    sumFinTwoEquivOptionOption α (.inr 1) = some none := (rfl)
 
 end TauCeti
 
