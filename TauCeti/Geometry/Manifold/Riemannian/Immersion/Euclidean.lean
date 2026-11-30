@@ -54,6 +54,9 @@ vector of two basic examples:
 * `TauCeti.immersionSecondFundamentalFormAt_subtypeVal_sphere`: `B_x(v, w) = -⟪v, w⟫ x`.
 * `TauCeti.immersionShapeOperatorAt_subtypeVal_sphere`: `S_ν = -⟪x, ν⟫ id`, and
   `TauCeti.immersionShapeOperatorAt_subtypeVal_sphere_self`: `S_x = -id`.
+* `TauCeti.det_immersionShapeOperatorAt_subtypeVal_sphere_self`,
+  `TauCeti.det_immersionShapeOperatorAt_subtypeVal_sphere_neg`: `det S_x = (-1)ⁿ` and
+  `det S_{-x} = 1`; on `S²` the outward value is `(-1) · (-1) = 1`.
 * `TauCeti.immersionPrincipalCurvatures_subtypeVal_sphere_self` and
   `TauCeti.immersionPrincipalCurvatures_subtypeVal_sphere_neg`: the outward principal curvatures
   are all `-1` and the inward ones are all `1`.
@@ -329,6 +332,33 @@ theorem immersionShapeOperatorAt_subtypeVal_sphere_self (x : sphere (0 : E) 1) :
       ((↑) : sphere (0 : E) 1 → E) x (x : E) = -1 := by
   rw [immersionShapeOperatorAt_subtypeVal_sphere x (x : E),
     inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere x), neg_smul, one_smul]
+
+/-- The determinant of the shape operator of the unit sphere `Sⁿ` in the direction `ν` is
+`(-⟪x, ν⟫)ⁿ`. -/
+theorem det_immersionShapeOperatorAt_subtypeVal_sphere (x : sphere (0 : E) 1)
+    (ν : TangentSpace 𝓘(ℝ, E) (x : E)) :
+    LinearMap.det (immersionShapeOperatorAt (I := 𝓡 n) (leviCivitaConnection 𝓘(ℝ, E) E)
+      ((↑) : sphere (0 : E) 1 → E) x ν) = (-⟪(x : E), ν⟫_ℝ) ^ n := by
+  rw [immersionShapeOperatorAt_subtypeVal_sphere, LinearMap.det_smul, Module.End.one_eq_id,
+    LinearMap.det_id, mul_one]
+  change _ ^ finrank ℝ (EuclideanSpace ℝ (Fin n)) = _
+  rw [finrank_euclideanSpace_fin]
+
+/-- **The outward Gauss–Kronecker curvature of the unit sphere `Sⁿ` is `(-1)ⁿ`**: the
+determinant of `S_x = -id`. For the two-sphere it is `(-1) · (-1) = 1`. -/
+theorem det_immersionShapeOperatorAt_subtypeVal_sphere_self (x : sphere (0 : E) 1) :
+    LinearMap.det (immersionShapeOperatorAt (I := 𝓡 n) (leviCivitaConnection 𝓘(ℝ, E) E)
+      ((↑) : sphere (0 : E) 1 → E) x (x : E)) = (-1) ^ n := by
+  rw [det_immersionShapeOperatorAt_subtypeVal_sphere x (x : E),
+    inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere x)]
+
+/-- **The inward Gauss–Kronecker curvature of the unit sphere is `1`**: the determinant of
+`S_{-x} = id`. -/
+theorem det_immersionShapeOperatorAt_subtypeVal_sphere_neg (x : sphere (0 : E) 1) :
+    LinearMap.det (immersionShapeOperatorAt (I := 𝓡 n) (leviCivitaConnection 𝓘(ℝ, E) E)
+      ((↑) : sphere (0 : E) 1 → E) x (-(x : E))) = 1 := by
+  rw [det_immersionShapeOperatorAt_subtypeVal_sphere x (-(x : E)), inner_neg_right,
+    inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere x), neg_neg, one_pow]
 
 /-- **The principal curvatures of the unit sphere** in the direction `ν` all equal `-⟪x, ν⟫`. -/
 @[simp]

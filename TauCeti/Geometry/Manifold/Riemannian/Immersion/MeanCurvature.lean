@@ -61,6 +61,7 @@ form `B_x : T_xM × T_xM → T_{f x}N` (`TauCeti.immersionSecondFundamentalFormA
   eigenvalues of `S_ν`, and a decreasing diagonalization of `S_ν` computes them.
 * `TauCeti.immersionPrincipalCurvatures_neg`: reversing `ν` negates the principal curvatures and
   reverses their order.
+* `TauCeti.det_immersionShapeOperatorAt`: `det S_ν` is the product of the principal curvatures.
 * `TauCeti.immersionMeanCurvatureVector_eq_sum`: `H = (1 / m) ∑ᵢ B_x(eᵢ, eᵢ)` in any orthonormal
   basis.
 * `TauCeti.immersionMeanCurvatureVector_mem`: `H` is normal.
@@ -244,6 +245,15 @@ theorem trace_immersionShapeOperatorAt (ht : cov.IsTorsionFree) {m : ℕ} (hm : 
     LinearMap.trace ℝ _ (immersionShapeOperatorAt (I := I) cov f x ν) =
       ∑ i, immersionPrincipalCurvatures I f x ht hm ν i :=
   (isSymmetric_immersionShapeOperatorAt ht ν).trace_eq_sum_eigenvalues _
+
+/-- The determinant of the shape operator `S_ν` is the product of the principal curvatures in the
+direction `ν`. For a hypersurface with unit normal `ν` this is the Gauss–Kronecker curvature; for a
+surface in a flat ambient space it is the Gauss curvature. -/
+theorem det_immersionShapeOperatorAt (ht : cov.IsTorsionFree) {m : ℕ} (hm : finrank ℝ E = m)
+    (ν : TangentSpace J (f x)) :
+    LinearMap.det (immersionShapeOperatorAt (I := I) cov f x ν) =
+      ∏ i, immersionPrincipalCurvatures I f x ht hm ν i :=
+  (isSymmetric_immersionShapeOperatorAt ht ν).det_eq_prod_eigenvalues _
 
 /-! ### The mean curvature vector -/
 
