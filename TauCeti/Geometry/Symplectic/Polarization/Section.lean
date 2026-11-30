@@ -23,12 +23,15 @@ vector fields preserve `P`.
 * The condition is tested on local vector fields, but for a smooth distribution it is equivalent to
   the pointwise condition `∇_v s = 0` for every `v ∈ P x`, since each such `v` extends to a local
   smooth field tangent to `P` (`CovariantDerivative.isPolarizedSection_iff_forall_mem`).
-* Polarized differentiable sections are closed under addition, constant scalar multiplication and
-  multiplication by the basic functions of `P` (`CovariantDerivative.IsPolarizedSection.add`,
-  `CovariantDerivative.IsPolarizedSection.const_smul`,
-  `CovariantDerivative.IsPolarizedSection.smul_of_mem_basicFunctions`). On the trivial complex line
-  they are closed under complex scalars when the connection commutes with them
-  (`CovariantDerivative.IsPolarizedSection.complex_const_smul`).
+* Polarized differentiable sections are closed under addition, negation, subtraction, constant
+  scalar multiplication and multiplication by the basic functions of `P`
+  (`CovariantDerivative.IsPolarizedSection.add`, `CovariantDerivative.IsPolarizedSection.neg`,
+  `CovariantDerivative.IsPolarizedSection.sub`, `CovariantDerivative.IsPolarizedSection.const_smul`,
+  `CovariantDerivative.IsPolarizedSection.smul_of_mem_basicFunctions`), so they form a submodule
+  `CovariantDerivative.polarizedSections`. On the trivial complex line they are closed under
+  complex scalars when the connection commutes with them
+  (`CovariantDerivative.IsPolarizedSection.complex_const_smul`), and form the complex vector space
+  `CovariantDerivative.complexPolarizedSections`.
 * **Observables preserve polarized sections.** Let `σ` be nondegenerate, `ℏ ≠ 0`, and let `∇` be
   a connection on the trivial complex line commuting with complex scalars and with curvature
   `R(X, Y) = -(i/ℏ) σ(X, Y)`. If the Hamiltonian vector field of a smooth function `f` preserves
@@ -138,6 +141,11 @@ theorem IsPolarizedSection.const_smul (hs : cov.IsPolarizedSection P s) (hs' : M
   rw [cov.isCovariantDerivativeOnUniv.smul_const a (hs' x), smul_apply,
     hs hU hZ hZP x hx, smul_zero]
 
+/-- The negative of a differentiable polarized section is polarized. -/
+theorem IsPolarizedSection.neg (hs : cov.IsPolarizedSection P s) (hs' : MDiff (T% s)) :
+    cov.IsPolarizedSection P (-s) := by
+  simpa using hs.const_smul hs' (-1)
+
 /-- The product of a basic function of `P` and a differentiable polarized section is polarized:
 `∇_Z (a s) = a ∇_Z s + Z(a) s`, where `Z(a) = 0` for `Z` tangent to `P`. -/
 theorem IsPolarizedSection.smul_of_mem_basicFunctions (hs : cov.IsPolarizedSection P s)
@@ -155,6 +163,25 @@ variable [VectorBundle 𝕜 F V]
 @[simp]
 theorem isPolarizedSection_zero : cov.IsPolarizedSection P 0 :=
   isPolarizedSection_of_forall_mem fun _ _ _ ↦ by simp
+
+/-- The difference of two differentiable polarized sections is polarized. -/
+theorem IsPolarizedSection.sub (hs : cov.IsPolarizedSection P s) (ht : cov.IsPolarizedSection P t)
+    (hs' : MDiff (T% s)) (ht' : MDiff (T% t)) : cov.IsPolarizedSection P (s - t) := by
+  simpa [sub_eq_add_neg] using hs.add (ht.neg ht') hs' (mdifferentiable_neg_section ht')
+
+variable (cov P) in
+/-- The differentiable sections polarized along `P`, as a `𝕜`-submodule of all sections. -/
+def polarizedSections : Submodule 𝕜 (Π x : M, V x) where
+  carrier := {s | MDiff (T% s) ∧ cov.IsPolarizedSection P s}
+  add_mem' hs ht := ⟨mdifferentiable_add_section hs.1 ht.1, hs.2.add ht.2 hs.1 ht.1⟩
+  zero_mem' := ⟨mdifferentiable_zeroSection 𝕜 V, isPolarizedSection_zero⟩
+  smul_mem' a _ hs := ⟨mdifferentiable_smul_const_section hs.1, hs.2.const_smul hs.1 a⟩
+
+/-- A section lies in `polarizedSections` exactly when it is differentiable and polarized. -/
+@[simp]
+theorem mem_polarizedSections_iff :
+    s ∈ cov.polarizedSections P ↔ MDiff (T% s) ∧ cov.IsPolarizedSection P s :=
+  Iff.rfl
 
 end General
 
@@ -176,6 +203,26 @@ theorem _root_.CovariantDerivative.IsPolarizedSection.complex_const_smul
     (c : ℂ) : cov.IsPolarizedSection P (c • s) := by
   intro U hU Z hZ hZP x hx
   rw [hc, Pi.smul_apply, smul_apply, hs hU hZ hZP x hx, smul_zero]
+
+variable (cov P) in
+/-- On the trivial complex line, the differentiable sections polarized along `P` form a complex
+vector space when the connection commutes with complex scalars. -/
+noncomputable def _root_.CovariantDerivative.complexPolarizedSections
+    (hc : ∀ (c : ℂ) (t : M → ℂ), cov (c • t) = c • cov t) : Submodule ℂ (M → ℂ) where
+  toAddSubmonoid := (cov.polarizedSections P).toAddSubmonoid
+  smul_mem' c _ hs := ⟨fun x ↦ Trivial.mdifferentiableAt_section_iff.2
+    (mdifferentiableAt_const.mul (Trivial.mdifferentiableAt_section_iff.1 (hs.1 x)) :
+      MDifferentiableAt I 𝓘(ℝ, ℂ) ((fun _ ↦ c) * _) x),
+    hs.2.complex_const_smul hc c⟩
+
+/-- A function lies in `complexPolarizedSections` exactly when it is differentiable and
+polarized. -/
+@[simp]
+theorem _root_.CovariantDerivative.mem_complexPolarizedSections_iff
+    (hc : ∀ (c : ℂ) (t : M → ℂ), cov (c • t) = c • cov t) :
+    s ∈ cov.complexPolarizedSections P hc ↔
+      MDifferentiable I 𝓘(ℝ, ℂ) s ∧ cov.IsPolarizedSection P s :=
+  and_congr_left' (forall_congr' fun _ ↦ Trivial.mdifferentiableAt_section_iff)
 
 variable [FiniteDimensional ℝ E]
 
