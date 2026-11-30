@@ -8,9 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Module.Projective
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Idempotents
 import Mathlib.RingTheory.Nilpotent.Basic
 import TauCeti.Algebra.Module.Projective.LinearMap
@@ -34,6 +36,8 @@ the reduction map over an `(r)`-adically complete base, without requiring the ke
 
 * `Ideal.endMapQ`: reduction of endomorphisms modulo `I • M`, as a ring homomorphism
   `Module.End R M →+* Module.End R (M ⧸ I • ⊤)`.
+* `Ideal.endMapQuot`: the same reduction over a commutative ring, with values in the
+  endomorphisms of the `R ⧸ I`-module `M ⧸ I • M`.
 
 ## Main results
 
@@ -204,5 +208,40 @@ theorem endMapQ_span_algebraMap_eq_zero_iff (f : Module.End A N) :
       (TauCeti.ker_compRight_mkQ_eq_smul_top_of_projective (R := R) (x := r) N) f)
 
 end Principal
+
+section Residue
+
+variable {R : Type*} [CommRing R] (I : Ideal R) (M : Type*) [AddCommGroup M] [Module R M]
+
+/-- **Reduction of endomorphisms over the residue ring.** Over a commutative ring the reduction
+`Ideal.endMapQ I M f` is `R ⧸ I`-linear, so reduction is a ring homomorphism into the
+endomorphisms of the `R ⧸ I`-module `M ⧸ I • M`. -/
+def endMapQuot : Module.End R M →+* Module.End (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M)) where
+  toFun f := (endMapQ I M f).extendScalarsOfSurjective Ideal.Quotient.mk_surjective
+  map_one' := LinearMap.restrictScalars_injective R (map_one (endMapQ I M))
+  map_mul' f g := LinearMap.restrictScalars_injective R (map_mul (endMapQ I M) f g)
+  map_zero' := LinearMap.restrictScalars_injective R (map_zero (endMapQ I M))
+  map_add' f g := LinearMap.restrictScalars_injective R (map_add (endMapQ I M) f g)
+
+/-- Over `R`, the reduction over the residue ring is `Ideal.endMapQ`. -/
+@[simp]
+theorem restrictScalars_endMapQuot (f : Module.End R M) :
+    (endMapQuot I M f).restrictScalars R = endMapQ I M f :=
+  (rfl)
+
+@[simp]
+theorem endMapQuot_apply (f : Module.End R M) (x : M ⧸ I • (⊤ : Submodule R M)) :
+    endMapQuot I M f x = endMapQ I M f x :=
+  (rfl)
+
+/-- An endomorphism reduces to zero over the residue ring exactly when its image lies in
+`I • M`. -/
+@[simp]
+theorem endMapQuot_eq_zero_iff {f : Module.End R M} :
+    endMapQuot I M f = 0 ↔ LinearMap.range f ≤ I • (⊤ : Submodule R M) := by
+  rw [← mem_ker_endMapQ_iff, RingHom.mem_ker, ← restrictScalars_endMapQuot]
+  exact ⟨fun h => by rw [h]; rfl, fun h => LinearMap.restrictScalars_injective R (h.trans rfl)⟩
+
+end Residue
 
 end Ideal

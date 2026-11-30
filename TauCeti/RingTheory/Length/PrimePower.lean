@@ -43,15 +43,12 @@ theorem range_geom_sum_eq_maximalIdeal_smul [Module.Finite R M] (f : End R M) {n
     (hn : maximalIdeal R = Ideal.span {(n : R)})
     (hf : LinearMap.range (f - 1) ≤ maximalIdeal R ^ 2 • ⊤) :
     LinearMap.range (∑ i ∈ Finset.range n, f ^ i) = maximalIdeal R • ⊤ := by
-  let I := maximalIdeal R
+  set I := maximalIdeal R
   let N : End R M := ∑ i ∈ Finset.range n, f ^ i
-  have hdiff (x : M) : N x - (n : R) • x ∈ I ^ 2 • (⊤ : Submodule R M) := by
-    simpa only [LinearMap.sub_apply, natCast_apply_eq_smul, Nat.cast_smul_eq_nsmul] using
-      f.range_geom_sum_sub_natCast_le (I ^ 2) n hf
-        (LinearMap.mem_range_self (N - (n : End R M)) x)
-  have hnI : I = Ideal.span {(n : R)} := hn
+  have hdiff (x : M) : N x - (n : R) • x ∈ I ^ 2 • (⊤ : Submodule R M) :=
+    f.geom_sum_apply_sub_smul_mem (I ^ 2) n hf x
   have hgen : I • (⊤ : Submodule R M) = LinearMap.range (LinearMap.lsmul R M (n : R)) := by
-    rw [hnI, TauCeti.range_lsmul_eq_smul_top, Submodule.ideal_span_singleton_smul]
+    rw [hn, TauCeti.range_lsmul_eq_smul_top, Submodule.ideal_span_singleton_smul]
   have hle : I ^ 2 • (⊤ : Submodule R M) ≤ I • ⊤ := by
     rw [pow_two, Submodule.mul_smul]
     exact Submodule.smul_le_right
@@ -82,8 +79,8 @@ theorem length_quotient_range_pow_sub_one_le [Module.Finite R M] (f : End R M) {
   let I := maximalIdeal R
   let P := LinearMap.range (f - 1)
   have hP : LinearMap.range (f ^ n - 1) = I • P := by
-    rw [← mul_geom_sum, mul_eq_comp, LinearMap.range_comp,
-      f.range_geom_sum_eq_maximalIdeal_smul hn hf, Submodule.map_smul'', ← LinearMap.range_eq_map]
+    rw [range_pow_sub_one_eq_map_range_geom_sum, f.range_geom_sum_eq_maximalIdeal_smul hn hf,
+      Submodule.map_smul'', ← LinearMap.range_eq_map]
   have hs := I.mapQSMulTop_surjective (f - 1).surjective_rangeRestrict
   rw [hP, TauCeti.length_quotient_smul_eq_length_quotient_smul_top_add, add_comm]
   gcongr
@@ -101,7 +98,7 @@ theorem range_pow_prime_pow_sub_one_le (f : End R M) {p k : ℕ} (hp : p.Prime)
     LinearMap.range (f ^ (p ^ k) - 1) ≤ maximalIdeal R • ⊤ := by
   let I := maximalIdeal R
   let W := M ⧸ I • (⊤ : Submodule R M)
-  let f₀ : End (R ⧸ I) W := reduceModIdeal I f
+  let f₀ : End (R ⧸ I) W := Ideal.endMapQuot I M f
   let : Field (R ⧸ I) := Ideal.Quotient.field I
   have hlen : Module.length (R ⧸ I) W ≤ (p ^ k : ℕ) := by
     rwa [← Module.length_eq_of_surjective (R := R ⧸ I) Ideal.Quotient.mk_surjective (M := W)]
@@ -111,7 +108,7 @@ theorem range_pow_prime_pow_sub_one_le (f : End R M) {p k : ℕ} (hp : p.Prime)
   have : Module.Finite (R ⧸ I) W := inferInstance
   have hnil : IsNilpotent (f₀ - 1) := by
     obtain ⟨a, ha⟩ := hf
-    exact ⟨a, by simpa [f₀] using (reduceModIdeal_eq_zero_iff I _).2 ha⟩
+    exact ⟨a, by simpa [f₀] using (Ideal.endMapQuot_eq_zero_iff I M).2 ha⟩
   have hd : Module.finrank (R ⧸ I) W ≤ p ^ k := by
     rw [Module.length_eq_finrank] at hlen
     exact_mod_cast hlen
@@ -124,7 +121,7 @@ theorem range_pow_prime_pow_sub_one_le (f : End R M) {p k : ℕ} (hp : p.Prime)
       ← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem.mpr hpI, map_zero]
   obtain ⟨u, hu⟩ := (Commute.one_right (f₀ - 1)).exists_add_pow_prime_pow_eq hp k
   have hpow : f₀ ^ (p ^ k) = 1 := by simpa [hp0, hz] using hu
-  exact (reduceModIdeal_eq_zero_iff I _).1 (by simpa [f₀] using sub_eq_zero.mpr hpow)
+  exact (Ideal.endMapQuot_eq_zero_iff I M).1 (by simpa [f₀] using sub_eq_zero.mpr hpow)
 
 /-- For a finite module over a local ring with maximal ideal `(p)`, an endomorphism unipotent
 modulo `p` has cokernel length growing by at most `r` per step along its prime-power iterates, where
@@ -144,8 +141,8 @@ theorem length_quotient_range_pow_prime_pow_sub_one_le [Module.Finite R M]
     obtain ⟨j, hj⟩ := pow_dvd_pow p hmk
     rw [Nat.sub_eq_zero_of_le hmk, Nat.cast_zero, mul_zero, add_zero]
     apply TauCeti.length_quotient_anti
-    rw [hj, pow_mul, ← mul_geom_sum, mul_eq_comp]
-    exact LinearMap.range_comp_le_range _ _
+    rw [hj, pow_mul, range_pow_sub_one_eq_map_range_geom_sum]
+    exact LinearMap.map_le_range
   have hpI : (p : R) ∈ maximalIdeal R := by
     rw [hpR]
     exact Ideal.subset_span (Set.mem_singleton _)
