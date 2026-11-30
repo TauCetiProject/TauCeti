@@ -18,9 +18,9 @@ restrictions of ambient test functions and using their density in half-space Sob
 
 ## Main declaration
 
-* `TauCeti.W1p.halfDiscFlatTrace_restrictL_halfSpace_ae`: in tangential coordinates, the flat
-  trace of a restricted half-space function agrees almost everywhere on the diameter with its
-  half-space trace.
+* `TauCeti.W1p.halfDiscFlatTrace_restrictL_ae_eq_halfSpaceTrace`: the flat trace of a restricted
+  half-space function agrees almost everywhere on the diameter with its half-space trace in
+  tangential coordinates.
 -/
 
 public section
@@ -36,67 +36,47 @@ local notation "X" => WithLp 2 (ℝ × ℝ)
 local notation "H" => normalHalfSpace (E := ℝ) 0
 local notation "W" => W1p (volume : Measure X)
 local notation "I[" r "]" => volume.restrict (Icc (-r) r)
-private def flatTraceMeasure (r : ℝ) : Measure X :=
-  ((μHE[Module.finrank ℝ ℝ] : Measure X).restrict
-    (frontier (halfDisc r : Set X))).restrict (halfDiscFlatSegment r)
-
-private def flatPoint (y : ℝ) : X := WithLp.toLp 2 (0, y)
-
-/-- A model half-disc lies in the open upper half-space. -/
-theorem halfDisc_le_normalHalfSpace (r : ℝ) : halfDisc r ≤ H := by
-  intro x hx
-  exact (mem_normalHalfSpace 0 x).2 (mem_halfDisc.1 hx).2
-
-private theorem flatPoint_measurePreserving (r : ℝ) :
-    MeasurePreserving flatPoint (I[r]) (flatTraceMeasure r) :=
-  ⟨(WithLp.isometry_toLp_prodMk_left 2 (β := ℝ) (0 : ℝ)).continuous.measurable, by
-    rw [flatTraceMeasure, restrict_frontier_restrict_halfDiscFlatSegment,
-      euclideanHausdorffMeasure_restrict_halfDiscFlatSegment]
-    rfl⟩
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {r : ℝ}
 
 /-- Restricting a half-space Sobolev function to a half-disc preserves its flat trace on the
 diameter. The trace is expressed in the tangential Lebesgue coordinate. -/
-theorem W1p.halfDiscFlatTrace_restrictL_halfSpace_ae (hp : p ≠ ⊤) (u : W H p) :
+theorem W1p.halfDiscFlatTrace_restrictL_ae_eq_halfSpaceTrace (hp : p ≠ ⊤) (u : W H p) :
     (fun y ↦ W1p.halfDiscFlatTrace hp r
       (W1p.restrictL (halfDisc_le_normalHalfSpace r) u) (WithLp.toLp 2 (0, y))) =ᵐ[I[r]]
       W1p.halfSpaceTrace hp 0 u := by
-  -- Read the diameter through the same parametrization as the measure-preserving pullback.
-  change (fun y ↦ W1p.halfDiscFlatTrace hp r
-    (W1p.restrictL (halfDisc_le_normalHalfSpace r) u) (flatPoint y)) =ᵐ[I[r]]
-      W1p.halfSpaceTrace hp 0 u
+  have hparam := measurePreserving_toLp_zero_halfDiscFlatSegment r
+  have htrace : MeasurePreserving (fun y : ℝ ↦ WithLp.toLp 2 ((0 : ℝ), y)) (I[r])
+      (((μHE[Module.finrank ℝ ℝ] : Measure X).restrict (frontier (halfDisc r : Set X))).restrict
+        (halfDiscFlatSegment r)) := by
+    rw [restrict_frontier_restrict_halfDiscFlatSegment]
+    exact hparam
   let A : W H p →L[ℝ] Lp ℝ p (I[r]) :=
-    (Lp.compMeasurePreservingₗᵢ ℝ flatPoint (flatPoint_measurePreserving r)).toContinuousLinearMap
+    (Lp.compMeasurePreservingₗᵢ ℝ _ htrace).toContinuousLinearMap
       |>.comp ((W1p.halfDiscFlatTrace hp r).comp (W1p.restrictL (halfDisc_le_normalHalfSpace r)))
   let B : W H p →L[ℝ] Lp ℝ p (I[r]) :=
     (LpToLpRestrictCLM ℝ ℝ ℝ volume p (Icc (-r) r)).comp (W1p.halfSpaceTrace hp 0)
   have hA (v : W H p) : A v =ᵐ[I[r]] fun y ↦ W1p.halfDiscFlatTrace hp r
-      (W1p.restrictL (halfDisc_le_normalHalfSpace r) v) (flatPoint y) :=
-    Lp.coeFn_compMeasurePreserving _ (flatPoint_measurePreserving r)
+      (W1p.restrictL (halfDisc_le_normalHalfSpace r) v) (WithLp.toLp 2 (0, y)) :=
+    Lp.coeFn_compMeasurePreserving _ htrace
   have hB (v : W H p) : B v =ᵐ[I[r]] W1p.halfSpaceTrace hp 0 v :=
     LpToLpRestrictCLM_coeFn ℝ _ _
   have heq : A u = B u := by
     refine (W1p.denseRange_restrictL_ofTestFunctionₗ_normalHalfSpace hp 0).induction_on u
       (isClosed_eq A.continuous B.continuous) ?_
     intro φ
-    let v := W1p.restrictL (le_top : H ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ p φ)
-    change A v = B v
+    set v := W1p.restrictL (le_top : H ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ p φ) with hv_def
     apply Lp.ext
-    refine (hA v).trans ((?_ : _ =ᵐ[I[r]] fun y ↦ φ (flatPoint y)).trans
-      ((?_ : B v =ᵐ[I[r]] fun y ↦ φ (flatPoint y)).symm))
+    refine (hA v).trans ((?_ : _ =ᵐ[I[r]] fun y ↦ φ (WithLp.toLp 2 (0, y))).trans
+      ((?_ : B v =ᵐ[I[r]] fun y ↦ φ (WithLp.toLp 2 (0, y))).symm))
     · have hv : W1p.value (W1p.restrictL (halfDisc_le_normalHalfSpace r) v) =ᵐ[
           volume.restrict (halfDisc r : Set X)] φ := by
-        dsimp only [v]
-        rw [W1p.restrictL_restrictL]
+        rw [hv_def, W1p.restrictL_restrictL]
         exact W1p.value_restrictL_ofTestFunctionₗ_ae _ _
       have hφ := W1p.halfDiscFlatTrace_ae_eq_of_continuousOn hp φ.continuous.continuousOn hv
-      have hm := flatPoint_measurePreserving r
-      rw [flatTraceMeasure, restrict_frontier_restrict_halfDiscFlatSegment] at hm
-      exact hm.quasiMeasurePreserving.ae hφ
+      exact hparam.quasiMeasurePreserving.ae hφ
     · refine (hB v).trans (ae_restrict_of_ae ?_)
-      dsimp only [v]
-      rw [W1p.halfSpaceTrace_restrictL]
+      rw [hv_def, W1p.halfSpaceTrace_restrictL]
       exact W1p.hyperplaneTrace_ofTestFunction_apply_ae hp 0 φ
   have hu := hB u
   rw [← heq] at hu

@@ -421,7 +421,7 @@ theorem W1p.halfDiscFlatTrace_restrictL_ae (hp : p ≠ (∞ : ℝ≥0∞)) (hρr
 private theorem ae_restrict_halfDiscFlatSegment_iff {P : WithLp 2 (ℝ × ℝ) → Prop} :
     (∀ᵐ x ∂(μHE[1] : Measure (WithLp 2 (ℝ × ℝ))).restrict (halfDiscFlatSegment r), P x) ↔
       ∀ᵐ t ∂volume.restrict (Icc (-r) r), P (WithLp.toLp 2 ((0 : ℝ), t)) := by
-  rw [euclideanHausdorffMeasure_restrict_halfDiscFlatSegment,
+  rw [← (measurePreserving_toLp_zero_halfDiscFlatSegment r).map_eq,
     (WithLp.isometry_toLp_prodMk_left 2 (β := ℝ) (0 : ℝ)).isClosedEmbedding.measurableEmbedding
       |>.ae_map_iff]
 
