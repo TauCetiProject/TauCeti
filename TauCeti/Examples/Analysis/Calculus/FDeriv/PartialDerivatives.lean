@@ -10,7 +10,6 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Continuous partial derivatives give `C¹`: checks
@@ -50,7 +49,10 @@ example :
     ext i
     fin_cases i <;> simp
   rw [hv, map_add, map_smul, map_smul, h2 x (Set.mem_univ _) 0, h2 x (Set.mem_univ _) 1]
-  simp
+  simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.cons_val',
+    Matrix.cons_val_fin_one, Matrix.cons_val_zero, smul_eq_mul, Matrix.cons_val_one,
+    PiLp.add_apply, PiLp.smul_apply, PiLp.single_eq_same, mul_one, ne_eq, zero_ne_one,
+    not_false_eq_true, PiLp.single_eq_of_ne, mul_zero, add_zero, one_ne_zero, zero_add]
   ring
 
 /-- The function `x₁ x₂ / (x₁² + x₂²)`, which vanishes at the origin. -/
@@ -80,7 +82,9 @@ example :
         convert hn.div hd (by simpa using hx) using 1
         · funext r
           simp [ratio]
-        · simp
+        · simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.zero_eta,
+            Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.cons_val_zero, one_mul, id_eq,
+            Pi.pow_apply, add_zero, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
           field_simp
           ring
       · have hn := ((hasDerivAt_id (0 : ℝ)).const_add (x 1)).const_mul (x 0)
@@ -88,14 +92,18 @@ example :
         convert hn.div hd (by simpa using hx) using 1
         · funext r
           simp [ratio]
-        · simp
+        · simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.mk_one,
+            Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.cons_val_one, mul_one, id_eq,
+            Pi.pow_apply, add_zero, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
           field_simp
           ring
   · have hdiag : Tendsto (fun t : ℝ ↦ ratio (t • (EuclideanSpace.single 0 1 +
         EuclideanSpace.single 1 1))) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
       refine tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun t ht ↦ ?_)
       have ht' : t ≠ 0 := ht
-      simp [ratio]
+      simp only [one_div, ratio, Fin.isValue, smul_add, PiLp.add_apply, PiLp.smul_apply,
+        PiLp.single_eq_same, smul_eq_mul, mul_one, ne_eq, zero_ne_one, not_false_eq_true,
+        PiLp.single_eq_of_ne, mul_zero, add_zero, one_ne_zero, zero_add]
       field_simp
       norm_num
     have hcont : Tendsto (fun t : ℝ ↦ ratio (t • (EuclideanSpace.single 0 1 +

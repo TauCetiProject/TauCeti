@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 
 /-!
 # Continuous partial derivatives give `C¹`
@@ -57,12 +58,6 @@ namespace TauCeti
 
 variable {ι G : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
-/-- Evaluation of `(ContinuousLinearEquiv.piRing ι).symm c`, the linear map `v ↦ ∑ᵢ vᵢ cᵢ`; Mathlib
-states it only for `LinearEquiv.piRing`. -/
-private theorem piRing_symm_apply (c : ι → G) (v : ι → ℝ) :
-    (ContinuousLinearEquiv.piRing (𝕜 := ℝ) ι).symm c v = ∑ i, v i • c i :=
-  LinearEquiv.piRing_symm_apply (S := ℝ) c v
-
 /-- The step from `z` towards `y` along the coordinates in `S`. -/
 private noncomputable def stepPoint (z y : ι → ℝ) (S : Finset ι) : ι → ℝ :=
   z + ∑ i ∈ S, (y i - z i) • Pi.single i 1
@@ -74,7 +69,8 @@ private theorem norm_stepPoint_add_sub_le {z y : ι → ℝ} {S : Finset ι} {a 
   have hr' : |r| ≤ |y a - z a| := by simpa using abs_sub_left_of_mem_uIcc hr
   have hcoord : (stepPoint z y S + r • Pi.single a 1 - z : ι → ℝ) i =
       (if i ∈ S then y i - z i else 0) + (if i = a then r else 0) := by
-    simp [stepPoint, Finset.sum_apply, Pi.single_apply]
+    simp only [stepPoint, Pi.sub_apply, Pi.add_apply, Finset.sum_apply, Pi.smul_apply,
+      Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
     ring
   have hyz (j : ι) : |y j - z j| ≤ ‖y - z‖ := by
     simpa using norm_le_pi_norm (y - z) j
@@ -85,6 +81,19 @@ private theorem norm_stepPoint_add_sub_le {z y : ι → ℝ} {S : Finset ι} {a 
   · by_cases hiS : i ∈ S
     · simpa [hiS, hia] using hyz i
     · simp [hiS, hia]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A derivative at `0` of `r' ↦ f (P + r v + r' v)` is the derivative at `r` of
+`r' ↦ f (P + r' v)`. -/
+private theorem hasDerivAt_add_smul_of_hasDerivAt_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : E → G} {P v : E} {g : G} {r : ℝ}
+    (h : HasDerivAt (fun r' : ℝ ↦ f (P + r • v + r' • v)) g 0) :
+    HasDerivAt (fun r' : ℝ ↦ f (P + r' • v)) g r := by
+  refine (HasDerivAt.comp_sub_const (f := fun r' : ℝ ↦ f (P + r • v + r' • v)) r r
+    (by rwa [sub_self])).congr_of_eventuallyEq (Eventually.of_forall fun x ↦ ?_)
+  simp only
+  congr 1
+  module
 
 /-- **The telescoping estimate.** If the partial derivatives exist on `ball u δ` and stay within
 `ε` of their values at `u`, then for `y, z ∈ ball u (δ / 3)` the walk from `z` along the
@@ -122,15 +131,7 @@ private theorem norm_sub_sub_sum_le {f : (ι → ℝ) → G} {g : ι → (ι →
         (fun r ↦ f (P + r • Pi.single a 1) - r • g a u)
         (g a (P + r • Pi.single a 1) - g a u) (uIcc 0 d) r := by
       intro r hr
-      have h := hf _ (hmem r hr) a
-      have h3 := (show HasDerivAt (fun r' : ℝ ↦ f (P + r • Pi.single a 1 + r' • Pi.single a 1))
-        (g a (P + r • Pi.single a 1)) (r - r) by rw [sub_self]; exact h).comp_sub_const r r
-      have h2 : HasDerivAt (fun r' ↦ f (P + r' • Pi.single a 1))
-          (g a (P + r • Pi.single a 1)) r := by
-        refine h3.congr_of_eventuallyEq (Eventually.of_forall fun x ↦ ?_)
-        simp only
-        congr 1
-        module
+      have h2 := hasDerivAt_add_smul_of_hasDerivAt_zero (hf _ (hmem r hr) a)
       exact (h2.sub (by simpa using (hasDerivAt_id r).smul_const (g a u))).hasDerivWithinAt
     have hmvt := (convex_uIcc 0 d).norm_image_sub_le_of_norm_hasDerivWithin_le hderiv
       (fun r hr ↦ hg _ (hmem r hr) a) left_mem_uIcc right_mem_uIcc
@@ -177,7 +178,7 @@ theorem hasStrictFDerivAt_of_hasDerivAt_piSingle {f : (ι → ℝ) → G} {g : �
     (fun x hx ↦ hf' x (ball_subset_ball (min_le_left _ _) hx))
     (fun x hx ↦ hg'' x (ball_subset_ball (min_le_right _ _) hx)) hp.1 hp.2 Finset.univ
   rw [stepPoint_univ, Finset.card_univ] at h
-  simp only [piRing_symm_apply, Pi.sub_apply]
+  simp only [ContinuousLinearEquiv.piRing_symm_apply, Pi.sub_apply]
   refine h.trans ?_
   have hcard : (Fintype.card ι : ℝ) * ε ≤ c := by
     rw [mul_div_assoc', div_le_iff₀ (by positivity)]
@@ -206,7 +207,7 @@ theorem contDiffOn_one_of_hasDerivAt_piSingle {f : (ι → ℝ) → G} {g : ι �
   rw [contDiffOn_zero]
   refine ContinuousOn.congr ?_ hfd
   refine continuousOn_clm_apply.mpr fun v ↦ ?_
-  simp only [piRing_symm_apply]
+  simp only [ContinuousLinearEquiv.piRing_symm_apply]
   exact continuousOn_finsetSum _ fun i _ ↦ (hg i).const_smul (v i)
 
 /-! ### Coordinates on a finite-dimensional space -/
@@ -257,19 +258,16 @@ theorem contDiffOn_one_of_hasDerivAt_coord [Finite κ] {f : E → G} {g : κ →
     (hg : ∀ k, ContinuousOn (g k) s) :
     ContDiffOn ℝ 1 f s ∧ ∀ x ∈ s, ∀ k, fderiv ℝ f x (e.symm (Pi.single k 1)) = g k x := by
   have := Fintype.ofFinite κ
-  have hd (x : E) (hx : x ∈ s) := hasStrictFDerivAt_of_hasDerivAt_coord e
-    (eventually_of_mem (hs.mem_nhds hx) hf) fun k ↦ (hg k).continuousAt (hs.mem_nhds hx)
+  have hF := (contDiffOn_one_of_hasDerivAt_piSingle (f := f ∘ e.symm)
+    (g := fun k ↦ g k ∘ e.symm) (hs.preimage e.symm.continuous)
+    (fun x hx k ↦ by simpa only [Function.comp_apply, map_add, map_smul] using hf _ hx k)
+    fun k ↦ (hg k).comp e.symm.continuous.continuousOn (mapsTo_preimage _ _)).1
   refine ⟨?_, fun x hx k ↦ ?_⟩
-  · rw [show (1 : WithTop ℕ∞) = 0 + 1 by simp, contDiffOn_succ_iff_fderiv_of_isOpen hs]
-    refine ⟨fun x hx ↦ (hd x hx).differentiableAt.differentiableWithinAt, by simp, ?_⟩
-    rw [contDiffOn_zero]
-    have : FiniteDimensional ℝ E := e.symm.toLinearEquiv.finiteDimensional
-    refine ContinuousOn.congr ?_ fun x hx ↦ (hd x hx).hasFDerivAt.fderiv
-    refine continuousOn_clm_apply.mpr fun v ↦ ?_
-    simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, piRing_symm_apply]
-    exact continuousOn_finsetSum _ fun k _ ↦ (hg k).const_smul _
-  · rw [(hd x hx).hasFDerivAt.fderiv]
-    simp [piRing_symm_apply, Pi.single_apply]
+  · have := hF.comp e.contDiff.contDiffOn fun x hx ↦ by simpa using hx
+    simpa only [Function.comp_def, ContinuousLinearEquiv.symm_apply_apply] using this
+  · rw [(hasStrictFDerivAt_of_hasDerivAt_coord e (eventually_of_mem (hs.mem_nhds hx) hf)
+      fun k ↦ (hg k).continuousAt (hs.mem_nhds hx)).hasFDerivAt.fderiv]
+    simp [Pi.single_apply]
 
 end Coordinates
 
@@ -300,17 +298,17 @@ theorem contDiffOn_one_of_hasDerivAt_single {f : EuclideanSpace ℝ ι → G}
 
 /-- The coordinates `(t, x) ↦ (t, x₀, …)` of `ℝ × EuclideanSpace ℝ ι`, indexed by `Option ι` with
 `none` the time coordinate. -/
-noncomputable def timeSpaceCoord (ι : Type*) [Fintype ι] :
+private noncomputable def timeSpaceCoord (ι : Type*) [Fintype ι] :
     (ℝ × EuclideanSpace ℝ ι) ≃L[ℝ] (Option ι → ℝ) :=
   ((LinearEquiv.piOptionEquivProd (R := ℝ) (M := fun _ : Option ι ↦ ℝ)).trans
     ((LinearEquiv.refl ℝ ℝ).prodCongr
       (EuclideanSpace.equiv ι ℝ).symm.toLinearEquiv)).symm.toContinuousLinearEquiv
 
-theorem timeSpaceCoord_symm_single_none :
+private theorem timeSpaceCoord_symm_single_none :
     (timeSpaceCoord ι).symm (Pi.single none 1) = (1, 0) := by
   ext <;> simp [timeSpaceCoord, LinearEquiv.piOptionEquivProd]
 
-theorem timeSpaceCoord_symm_single_some (i : ι) :
+private theorem timeSpaceCoord_symm_single_some (i : ι) :
     (timeSpaceCoord ι).symm (Pi.single (some i) 1) = (0, EuclideanSpace.single i (1 : ℝ)) := by
   ext <;> simp [timeSpaceCoord, LinearEquiv.piOptionEquivProd, Pi.single_apply]
 
@@ -342,8 +340,8 @@ theorem contDiffOn_one_of_hasDerivAt_prod_single {f : ℝ × EuclideanSpace ℝ 
   · simpa [timeSpaceCoord_symm_single_none] using h2 p hp none
   · simpa [timeSpaceCoord_symm_single_some] using h2 p hp (some i)
 
-/-- **Conversely, a `C¹` function has continuous partial derivatives**: on an open set where `f`
-is `C¹`, `r ↦ f (x + r eᵢ)` has derivative `fderiv ℝ f x eᵢ` at `0`. -/
+/-- **Conversely, a `C¹` function has partial derivatives** on an open set where it is `C¹`:
+`r ↦ f (x + r eᵢ)` has derivative `fderiv ℝ f x eᵢ` at `0`. -/
 theorem hasDerivAt_single_of_contDiffOn {f : EuclideanSpace ℝ ι → G}
     {s : Set (EuclideanSpace ℝ ι)} (hs : IsOpen s) (hf : ContDiffOn ℝ 1 f s)
     {x : EuclideanSpace ℝ ι} (hx : x ∈ s) (i : ι) :
