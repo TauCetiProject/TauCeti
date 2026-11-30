@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
-public import Mathlib.Algebra.Regular.SMul
 public import TauCeti.LinearAlgebra.Matrix.Determinant.RTT.Basic
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
@@ -61,22 +60,6 @@ theorem eq_gauss_decomposition {K A : Type*} [CommRing K] [Ring A] [Algebra K A]
   conv_lhs => rw [Matrix.eta_fin_two (t v)]
   rw [Matrix.mul_fin_two, Matrix.mul_fin_two, ← hd]
   simp [← mul_assoc, Ring.inverse_mul_cancel_right _ _ h, Ring.mul_inverse_cancel _ h]
-
-/-- At any two spectral parameters, entries in a fixed position of an RTT family commute if
-multiplication by two is injective on the coefficient algebra. -/
-theorem commute_apply_same_entry {K A ι : Type*} [CommRing K] [Ring A] [Algebra K A]
-    {t : K → Matrix ι ι A} (ht : IsRTT t) (h₂ : IsSMulRegular A (2 : K)) (u v : K) (i j : ι) :
-    Commute (t u i j) (t v i j) := by
-  let c := t u i j * t v i j - t v i j * t u i j
-  have hu : (u - v) • c = c := isRTT_iff.mp ht u v i j i j
-  have hv : (u - v) • c = -c := by
-    have h := isRTT_iff.mp ht v u i j i j
-    rw [← neg_sub (t u i j * t v i j), ← neg_sub u v, neg_smul, smul_neg, neg_neg] at h
-    exact h
-  have hc : (2 : K) • c = (2 : K) • (0 : A) := calc
-    _ = (u - v) • c + c := by rw [two_smul, hu]
-    _ = _ := by rw [hv, neg_add_cancel, smul_zero]
-  exact sub_eq_zero.mp (h₂ hc)
 
 /-- The mixed exchange relation between the pivot at `u` and the lower Gauss coordinate at
 `v`. If the pivot at `u` is also a unit, the right-hand side is `d u * (l v - l u)`. -/
