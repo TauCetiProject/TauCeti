@@ -43,3 +43,17 @@ theorem finite_support_indicator_doubleCoset {A G : Type*} [Zero A] [One A] [Gro
   exact ⟨q.out, support_indicator_subset hq, QuotientGroup.out_eq' q⟩
 
 end QuotientGroup
+
+/-- The stabilizer in a subgroup `H` of a coset `g J` of an open subgroup `J` is open in `H`. -/
+theorem OpenSubgroup.isOpen_stabilizer_quotient_mk {G : Type*} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] (J : OpenSubgroup G) (H : Subgroup G)
+    (g : G) : IsOpen (MulAction.stabilizer H (g : G ⧸ J.toSubgroup) : Set H) := by
+  have : DiscreteTopology (G ⧸ J.toSubgroup) := QuotientGroup.discreteTopology J.isOpen
+  have hs : (MulAction.stabilizer H (g : G ⧸ J.toSubgroup) : Set H) =
+      (fun h : H ↦ (((h : G) * g : G) : G ⧸ J.toSubgroup)) ⁻¹' {↑g} := by
+    ext h
+    simp only [SetLike.mem_coe, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
+      MulAction.Quotient.smul_coe, smul_eq_mul, mem_preimage, mem_singleton_iff]
+  rw [hs]
+  exact (isOpen_discrete _).preimage (QuotientGroup.continuous_mk.comp
+    (continuous_subtypeVal.mul_const g))
