@@ -6,19 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.BaseChange
-public import TauCeti.RingTheory.FormalGroup.Deformation.LubinTate
+public import TauCeti.RingTheory.FormalGroup.LazardRing.LubinTateIndex
+public import TauCeti.RingTheory.FormalGroup.LazardRing.Polynomial
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Coboundary
+public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Deformation
 import Mathlib.Algebra.DualNumber
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
+import Mathlib.RingTheory.MvPowerSeries.Evaluation
 import TauCeti.Algebra.DualNumber.Basic
-import TauCeti.RingTheory.FormalGroup.Basic
+import TauCeti.RingTheory.FormalGroup.Deformation.LubinTate
 import TauCeti.RingTheory.FormalGroup.LazardRing.LeadingTerm
-import TauCeti.RingTheory.FormalGroup.LazardRing.Polynomial
-import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
-import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Deformation
 import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Height
-import TauCeti.RingTheory.MvPolynomial.FirstJet
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.MvPowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Ideal.Coeff
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -29,16 +30,21 @@ Following §1 of Lubin and Tate (1966), this file constructs canonical symmetric
 (`FormalGroup.lubinTateCocycle`) with prescribed leading Lazard cocycle over every commutative ring,
 building on the general square-zero deformation cocycle theory in
 `TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Deformation` and the finite-height coboundary
-analysis in `TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Height`.
+analysis in `TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Height`. It also computes the
+deformation cocycle of a square-zero change of Lazard coordinates in terms of the canonical
+cocycles (`FormalGroup.deformationCocycle_map_of_sub_generator_mem`).
 
 ## Main definitions and results
 
-* `FormalGroup.lubinTateCocycle`, `TauCeti.lubinTateIndex`,
+* `FormalGroup.lubinTateCocycle`,
   `FormalGroup.homogeneousComponent_lubinTateCocycle`,
   `FormalGroup.sum_smul_lubinTateCocycle_eq_homDefect_𝔾ₐ_iff`,
   `FormalGroup.IsSymmetricCocycle.existsUnique_sum_smul_lubinTateCocycle_add_homDefect_𝔾ₐ`:
   Lubin–Tate Lemma 1.3, constructing canonical symmetric 2-cocycles in degree `n + 1` via
   `DualNumber LazardRing` and establishing the Lubin–Tate cocycle basis decomposition.
+* `FormalGroup.deformationCocycle_map_of_sub_generator_mem`: expresses the deformation cocycle
+  comparing two square-zero-close homomorphisms out of the Lazard ring as a linear combination of
+  canonical Lubin–Tate cocycles.
 
 ## References
 
@@ -61,30 +67,65 @@ section LubinTateCocycle
 
 open TauCeti.LazardRing
 
+private noncomputable def shiftGeneratorDualEval :
+    MvPowerSeries (Fin (2 - 1)) LazardRing →ₐ[LazardRing] DualNumber LazardRing :=
+  let : UniformSpace LazardRing := ⊥
+  have : DiscreteUniformity LazardRing := ⟨rfl⟩
+  let : UniformSpace (DualNumber LazardRing) := ⊥
+  have : DiscreteUniformity (DualNumber LazardRing) := ⟨rfl⟩
+  have : ContinuousSMul LazardRing (DualNumber LazardRing) := ⟨continuous_of_discreteTopology⟩
+  MvPowerSeries.aeval (R := LazardRing)
+    ⟨fun _ ↦ (DualNumber.isNilpotent_eps (R := LazardRing)).isTopologicallyNilpotent, by simp⟩
+
+private theorem shiftGeneratorDualEval_X (i : Fin (2 - 1)) :
+    shiftGeneratorDualEval (X i) = DualNumber.eps := by
+  let : UniformSpace LazardRing := ⊥
+  have : DiscreteUniformity LazardRing := ⟨rfl⟩
+  let : UniformSpace (DualNumber LazardRing) := ⊥
+  have : DiscreteUniformity (DualNumber LazardRing) := ⟨rfl⟩
+  have : ContinuousSMul LazardRing (DualNumber LazardRing) := ⟨continuous_of_discreteTopology⟩
+  dsimp only [shiftGeneratorDualEval]
+  rw [← MvPolynomial.coe_X]
+  exact (aeval_coe _ (MvPolynomial.X i)).trans (MvPolynomial.aeval_X _ i)
+
 private noncomputable def shiftGeneratorHom (n : ℕ+) : LazardRing →+* DualNumber LazardRing :=
-  ((TrivSqZeroExt.map (LinearMap.proj n)).toRingHom.comp
-    (TauCeti.jetAlgebra generator).toRingHom).comp
-    ((MvPolynomial.map (Int.castRingHom LazardRing)).comp
-      (mvPolynomialEquiv.symm : LazardRing →+* MvPolynomial ℕ+ ℤ))
+  shiftGeneratorDualEval.toRingHom.comp
+    (LazardRing.lift ⟨LazardRing.formalGroup.lubinTateLaw (Nat.succ_lt_succ n.pos) 2,
+      inferInstance⟩)
 
 private theorem shiftGeneratorHom_apply_generator (n m : ℕ+) :
     shiftGeneratorHom n (generator m) =
       algebraMap LazardRing (DualNumber LazardRing) (generator m) +
         if m = n then DualNumber.eps else 0 := by
-  simp only [shiftGeneratorHom, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    mvPolynomialEquiv_symm_generator, MvPolynomial.map_X,
-    jetAlgebra_X, map_add, TrivSqZeroExt.map_inl, TrivSqZeroExt.map_inr, LinearMap.proj_apply,
-    TrivSqZeroExt.algebraMap_eq_inl]
-  congr 1
+  have hlt : lubinTateIndex (Nat.succ_lt_succ n.pos) (0 : Fin (2 - 1)) = n :=
+    PNat.coe_injective (by rw [coe_lubinTateIndex, Fin.val_zero, Nat.zero_add, pow_one,
+      Nat.succ_sub_one])
+  have hlid : LazardRing.lift ⟨LazardRing.formalGroup, inferInstance⟩ =
+      RingHom.id LazardRing := hom_ext (by simp)
+  rw [shiftGeneratorHom, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
   by_cases h : m = n
-  · subst h; simp only [Pi.single_eq_same, ite_true, DualNumber.eps]
-  · simp only [Pi.single_eq_of_ne (Ne.symm h), TrivSqZeroExt.inr_zero, h, ite_false]
+  · subst h
+    have hgen := lift_lubinTateLaw_generator_lubinTateIndex formalGroup (Nat.succ_lt_succ m.pos)
+      (h := 2) 0
+    rw [hlt] at hgen
+    rw [hgen, map_add, hlid, RingHom.id_apply, c_eq_algebraMap, AlgHom.commutes,
+      shiftGeneratorDualEval_X, ite_eq_left rfl]
+  · have hn : ∀ i : Fin (2 - 1), lubinTateIndex (Nat.succ_lt_succ n.pos) i ≠ m := fun i ↦ by
+      rw [Fin.ext (by omega : i.val = (0 : Fin (2 - 1)).val), hlt]; exact Ne.symm h
+    rw [lift_lubinTateLaw_generator_of_forall_ne formalGroup (Nat.succ_lt_succ n.pos) hn,
+      hlid, RingHom.id_apply, c_eq_algebraMap, AlgHom.commutes, ite_eq_right h, _root_.add_zero]
 
 private theorem fst_shiftGeneratorHom (n : ℕ+) (x : LazardRing) :
     (shiftGeneratorHom n x).fst = x := by
-  simp only [shiftGeneratorHom, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    TrivSqZeroExt.fst_map, fst_jetAlgebra, MvPolynomial.eval_map]
-  exact (mvPolynomialEquiv_apply _).symm.trans (mvPolynomialEquiv.apply_symm_apply x)
+  have hcomp :
+      (TrivSqZeroExt.fstHom LazardRing LazardRing LazardRing).toRingHom.comp
+        (shiftGeneratorHom n) = RingHom.id LazardRing :=
+    ringHom_ext fun m ↦ by
+      simp only [RingHom.comp_apply, shiftGeneratorHom_apply_generator, RingHom.id_apply,
+        AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, TrivSqZeroExt.fstHom_apply,
+        TrivSqZeroExt.fst_add, TrivSqZeroExt.algebraMap_eq_inl, TrivSqZeroExt.fst_inl]
+      split_ifs <;> simp
+  exact RingHom.congr_fun hcomp x
 
 private noncomputable def universalShiftSeries (n : ℕ+) : MvPowerSeries (Fin 2) LazardRing :=
   fun d ↦ (shiftGeneratorHom n (coeff d formalGroup.toPowerSeries)).snd
@@ -240,7 +281,7 @@ private theorem homogeneousComponent_lubinTateCocycle_index {R : Type*} [CommRin
     F.homogeneousComponent_lubinTateCocycle (lubinTateIndex hp.one_lt j)
 
 /-- **Linear independence of the canonical Lubin–Tate cocycles modulo coboundaries.** Let `p` be
-a prime and let `[p]_F` have order at least `pʰ`. A linear combination
+a prime and `[p]_F` have order at least `pʰ`. A linear combination
 `∑ j : Fin (h - 1), c j • F.lubinTateCocycle (TauCeti.lubinTateIndex hp.one_lt j.val)` is a
 coboundary `F.homDefect 𝔾ₐ g` if and only if `c = 0`. -/
 theorem sum_smul_lubinTateCocycle_eq_homDefect_𝔾ₐ_iff
@@ -274,6 +315,116 @@ theorem IsSymmetricCocycle.existsUnique_sum_smul_lubinTateCocycle_add_homDefect_
     (fun j ↦ F.le_order_lubinTateCocycle_index hp j.val)
     (fun j ↦ F.homogeneousComponent_lubinTateCocycle_index hp j.val)
     (fun _ ↦ isUnit_one) hΦ₀
+
+private theorem deformationCocycle_map_of_single_generator_mem {A : Type*} [CommRing A]
+    {I : Ideal A} (hI : I * I = ⊥) {φ ψ : LazardRing →+* A} (n : ℕ+)
+    (hagree : ∀ m, m ≠ n → φ (generator m) = ψ (generator m))
+    (hd : φ (generator n) - ψ (generator n) ∈ I) :
+    (formalGroup.map ψ).deformationCocycle (formalGroup.map φ) =
+      (φ (generator n) - ψ (generator n)) • (formalGroup.map ψ).lubinTateCocycle n := by
+  let : Algebra LazardRing A := ψ.toAlgebra
+  let χ : DualNumber LazardRing →+* A :=
+    (DualNumber.lift ⟨(Algebra.ofId LazardRing A, φ (generator n) - ψ (generator n)),
+      Ideal.mul_eq_zero_of_mul_eq_bot hI hd hd, fun _ ↦ Commute.all _ _⟩).toRingHom
+  have hχ_inl : χ.comp (algebraMap LazardRing (DualNumber LazardRing)) = ψ :=
+    RingHom.ext fun x ↦ by
+      simp [χ, RingHom.algebraMap_toAlgebra]
+  have hχ_shift : χ.comp (shiftGeneratorHom n) = φ :=
+    ringHom_ext fun m ↦ by
+      rw [RingHom.comp_apply, shiftGeneratorHom_apply_generator, map_add]
+      by_cases hm : m = n
+      · subst hm
+        rw [ite_eq_left rfl, ← RingHom.comp_apply, hχ_inl]
+        have hε : χ DualNumber.eps = φ (generator m) - ψ (generator m) := by simp [χ]
+        rw [hε, add_sub_cancel]
+      · rw [ite_eq_right hm, map_zero, _root_.add_zero, ← RingHom.comp_apply, hχ_inl, hagree m hm]
+  have hl : LazardRing.lift ⟨formalGroup.map ψ, inferInstance⟩ = ψ := by
+    rw [LazardRing.lift_map,
+      show LazardRing.lift ⟨formalGroup, inferInstance⟩ = RingHom.id _ from hom_ext (by simp),
+      RingHom.comp_id]
+  have hmap := congrArg (MvPowerSeries.map χ) (deformationCocycle_universal_shiftGeneratorHom n)
+  rw [map_deformationCocycle, FormalGroup.map_comp, FormalGroup.map_comp, hχ_inl, hχ_shift,
+    MvPowerSeries.map_smul_ringHom, ← RingHom.comp_apply, ← MvPowerSeries.map_comp, hχ_inl] at hmap
+  simpa [χ, lubinTateCocycle, hl] using hmap
+
+/-- **Deformation cocycle of a square-zero Lazard coordinate perturbation.** If two ring
+homomorphisms `φ, ψ : LazardRing →+* A` agree on all generators outside a finite set `s` and
+differ by elements of a square-zero ideal `I` (`I * I = ⊥`) on `s`, then the deformation cocycle
+of `LazardRing.formalGroup.map φ` relative to `LazardRing.formalGroup.map ψ` is
+`∑ m ∈ s, (φ (generator m) - ψ (generator m)) •`
+`(LazardRing.formalGroup.map ψ).lubinTateCocycle m`. -/
+theorem deformationCocycle_map_of_sub_generator_mem {A : Type*} [CommRing A]
+    {I : Ideal A} (hI : I * I = ⊥) {φ ψ : LazardRing →+* A} (s : Finset ℕ+)
+    (hagree : ∀ m ∉ s, φ (generator m) = ψ (generator m))
+    (hmem : ∀ m ∈ s, φ (generator m) - ψ (generator m) ∈ I) :
+    (formalGroup.map ψ).deformationCocycle (formalGroup.map φ) =
+      ∑ m ∈ s, (φ (generator m) - ψ (generator m)) •
+        (formalGroup.map ψ).lubinTateCocycle m := by
+  classical
+  induction s using Finset.induction_on generalizing φ with
+  | empty =>
+    have hφψ : φ = ψ := ringHom_ext fun m ↦ hagree m (Finset.notMem_empty m)
+    subst hφψ; simp
+  | insert a s ha ih =>
+    let θ : LazardRing →+* A :=
+      homEquiv.symm fun m ↦ if m = a then ψ (generator a) else φ (generator m)
+    have hθ_agree_ψ : ∀ m ∉ s, θ (generator m) = ψ (generator m) := fun m hm ↦ by
+      simp only [θ, homEquiv_symm_apply_generator]
+      split_ifs with hma
+      · rw [hma]
+      · exact hagree m (by simp [hma, hm])
+    have hθ_mem : ∀ m ∈ s, θ (generator m) - ψ (generator m) ∈ I := fun m hm ↦ by
+      have hma : m ≠ a := fun h ↦ ha (h ▸ hm)
+      simpa [θ, hma] using hmem m (Finset.mem_insert_of_mem hm)
+    have hφ_agree_θ : ∀ m, m ≠ a → φ (generator m) = θ (generator m) := fun m hm ↦ by
+      simp [θ, hm]
+    have hφ_diff_a : φ (generator a) - θ (generator a) = φ (generator a) - ψ (generator a) := by
+      simp [θ]
+    have hθψ_coc := ih hθ_agree_ψ hθ_mem
+    have hφθ_coc := deformationCocycle_map_of_single_generator_mem hI a hφ_agree_θ
+      (hφ_diff_a ▸ hmem a (Finset.mem_insert_self a s))
+    rw [hφ_diff_a] at hφθ_coc
+    have hmk_θψ : (Ideal.Quotient.mk I).comp θ = (Ideal.Quotient.mk I).comp ψ :=
+      ringHom_ext fun m ↦ by
+        rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.Quotient.eq]
+        by_cases hms : m ∈ s
+        · exact hθ_mem m hms
+        · rw [hθ_agree_ψ m hms, sub_self]; exact I.zero_mem
+    have hmk_φθ : (Ideal.Quotient.mk I).comp φ = (Ideal.Quotient.mk I).comp θ :=
+      ringHom_ext fun m ↦ by
+        rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.Quotient.eq]
+        by_cases hma : m = a
+        · subst hma; rw [hφ_diff_a]; exact hmem m (Finset.mem_insert_self m s)
+        · rw [hφ_agree_θ m hma, sub_self]; exact I.zero_mem
+    have hθψ_law : ∀ d, coeff d ((formalGroup.map θ).toPowerSeries -
+        (formalGroup.map ψ).toPowerSeries) ∈ I := fun d ↦ by
+      rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, map_sub,
+        ← FormalGroup.map_toPowerSeries, ← FormalGroup.map_toPowerSeries,
+        FormalGroup.map_comp, FormalGroup.map_comp, hmk_θψ, sub_self, map_zero]
+    have hφθ_law : ∀ d, coeff d ((formalGroup.map φ).toPowerSeries -
+        (formalGroup.map θ).toPowerSeries) ∈ I := fun d ↦ by
+      rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, map_sub,
+        ← FormalGroup.map_toPowerSeries, ← FormalGroup.map_toPowerSeries,
+        FormalGroup.map_comp, FormalGroup.map_comp, hmk_φθ, sub_self, map_zero]
+    have hsmul_a :
+        (φ (generator a) - ψ (generator a)) • (formalGroup.map θ).lubinTateCocycle a =
+          (φ (generator a) - ψ (generator a)) • (formalGroup.map ψ).lubinTateCocycle a := by
+      rw [← sub_eq_zero, ← smul_sub, smul_eq_C_mul]
+      refine MvPowerSeries.mul_eq_zero_of_coeff_mem hI
+        (fun d ↦ by
+          by_cases hd : d = 0
+          · subst hd; simpa using hmem a (Finset.mem_insert_self a s)
+          · simp [coeff_C, hd])
+        fun d ↦ ?_
+      have heq : (formalGroup.map θ).map (Ideal.Quotient.mk I) =
+          (formalGroup.map ψ).map (Ideal.Quotient.mk I) := by
+        rw [FormalGroup.map_comp, FormalGroup.map_comp, hmk_θψ]
+      rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, map_sub, map_lubinTateCocycle,
+        map_lubinTateCocycle, lubinTateCocycle_congr heq, sub_self, map_zero]
+    rw [deformationCocycle_trans hI hθψ_law hφθ_law, hθψ_coc, hφθ_coc, hsmul_a,
+      Finset.sum_insert ha, add_comm]
+    congr 1
+    exact Finset.sum_congr rfl fun m hm ↦ by rw [hφ_agree_θ m (fun h ↦ ha (h ▸ hm))]
 
 end LubinTateCocycle
 

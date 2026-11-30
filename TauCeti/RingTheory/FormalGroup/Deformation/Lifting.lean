@@ -63,11 +63,10 @@ theorem map_surjective {q : A →+* B} (hq : π_B.comp q = π_A)
     (hq_surj : Function.Surjective q) :
     Function.Surjective
       (FormalGroupDeformation.map q hq :
-        FormalGroupDeformation π_A F₀ → FormalGroupDeformation π_B F₀) := by
-  intro y
-  induction y using Quotient.inductionOn with | _ G =>
-  obtain ⟨F, rfl⟩ := FormalGroupLift.map_surjective hq hq_surj G
-  exact ⟨⟦F⟧, map_mk q hq F⟩
+        FormalGroupDeformation π_A F₀ → FormalGroupDeformation π_B F₀) :=
+  Function.Surjective.of_comp (g := Quotient.mk'') <| by
+    simpa [Function.comp_def] using
+      Quotient.mk''_surjective.comp (FormalGroupLift.map_surjective hq hq_surj)
 
 /-- Replaces a lift `G₀` whose reduction modulo `q` is deformation-equivalent to `F.map q hq` with
 an equivalent lift `G` having literally the same reduction `G.map q hq = F.map q hq`, whenever

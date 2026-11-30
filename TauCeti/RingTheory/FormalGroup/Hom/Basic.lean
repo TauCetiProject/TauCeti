@@ -127,13 +127,15 @@ theorem homDefect_𝔾ₐ {f : PowerSeries R} :
   ring
 
 /-- `F.homDefect 𝔾ₐ` bundled as an `R`-linear map. -/
-private noncomputable def homDefect𝔾ₐLinearMap (F : FormalGroup R) :
+noncomputable def homDefect𝔾ₐLinearMap (F : FormalGroup R) :
     PowerSeries R →ₗ[R] MvPowerSeries (Fin 2) R :=
   (PowerSeries.substAlgHom (.of_constantCoeff_zero F.zero_constantCoeff)).toLinearMap -
     (PowerSeries.substAlgHom (PowerSeries.HasSubst.X 0)).toLinearMap -
     (PowerSeries.substAlgHom (PowerSeries.HasSubst.X 1)).toLinearMap
 
-private theorem homDefect𝔾ₐLinearMap_apply (F : FormalGroup R) (g : PowerSeries R) :
+/-- Applying `homDefect𝔾ₐLinearMap` computes `F.homDefect 𝔾ₐ`. -/
+@[simp]
+theorem homDefect𝔾ₐLinearMap_apply (F : FormalGroup R) (g : PowerSeries R) :
     F.homDefect𝔾ₐLinearMap g = F.homDefect 𝔾ₐ g := by
   rw [homDefect𝔾ₐLinearMap, LinearMap.sub_apply, LinearMap.sub_apply,
     AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply,

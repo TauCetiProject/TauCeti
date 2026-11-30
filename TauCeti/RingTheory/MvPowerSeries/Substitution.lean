@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.MvPowerSeries.Basic
 -- Proof-only: coefficients of three-variable polynomials, ideal operations, and quotients.
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.MvPolynomial.Fin.Three
-import TauCeti.Data.Fin.VecNotation
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.MvPowerSeries.Ideal.Coeff
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -102,8 +102,6 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   is substitutable.
 * `MvPowerSeries.coeff_subst_mem_span` : the coefficients of `f(a)` lie in the ideal generated
   by the coefficients of `f`.
-* `MvPowerSeries.span_range_coeff_mul_self_eq_bot` : if the coefficients of `G` pairwise multiply
-  to zero, the ideal they span has square zero.
 * `MvPowerSeries.coeff_subst_mem_of_coeff_mem`, `PowerSeries.coeff_subst_mem_of_coeff_mem` : if
   every coefficient of `f` lies in an ideal `I`, then so does every coefficient of `f(a)`.
 * `MvPowerSeries.coeff_subst_sub_subst` : the coefficients of `H(a) - H(b)` are those of `H`
@@ -670,16 +668,6 @@ theorem subst_eq_subst_of_coeff_mem {a b : σ → MvPowerSeries τ O} (ha : HasS
     simp only [map_pow, hmap]
   rw [smul_eq_mul, smul_eq_mul, ← sub_eq_zero, ← mul_sub]
   exact hf d _ hd
-
-/-- If the coefficients of a multivariate power series pairwise multiply to zero, then the ideal
-they generate has square zero. -/
-theorem span_range_coeff_mul_self_eq_bot {σ O : Type*} [CommSemiring O]
-    {G : MvPowerSeries σ O} (hG : ∀ d e, coeff d G * coeff e G = 0) :
-    Ideal.span (Set.range fun d ↦ coeff d G) *
-      Ideal.span (Set.range fun d ↦ coeff d G) = ⊥ := by
-  refine Ideal.span_mul_span_eq_bot_iff.mpr ?_
-  rintro _ ⟨d, rfl⟩ _ ⟨e, rfl⟩
-  exact hG d e
 
 /-- Perturbing the inputs of an `I`-valued series by an `I`-valued family leaves the substitution
 unchanged when `I * I = ⊥`. -/

@@ -31,6 +31,7 @@ by `RingHom.ker π`, then the scalar action of `A` descends to a `k`-module stru
   congruent scalars modulo `J` (or with equal image under `π`) act identically.
 * `Module.IsTorsionBySet.moduleOfSurjective`, `Module.IsTorsionBySet.moduleOfSurjective_smul`,
   `Module.IsTorsionBySet.semilinearMapOfSurjective`,
+  `Module.IsTorsionBySet.semilinearMapOfSurjective_apply`,
   `Module.IsTorsionBySet.semilinearMapOfSurjective_bijective`: descent of scalar multiplication
   along a surjective ring homomorphism `π : A →+* k` and the corresponding `π`-semilinear
   bijective identity map.
@@ -90,26 +91,26 @@ noncomputable def moduleOfSurjective {π : A →+* k}
   letI := hM.module
   Module.compHom M (RingHom.quotientKerEquivOfSurjective hπ).symm.toRingHom
 
+/-- In `hM.moduleOfSurjective hπ`, the descended scalar `π a` acts as `a`. -/
+@[simp]
+theorem moduleOfSurjective_smul {π : A →+* k}
+    (hM : Module.IsTorsionBySet A M (RingHom.ker π)) (hπ : Function.Surjective π)
+    (a : A) (x : M) :
+    letI := hM.moduleOfSurjective hπ
+    π a • x = a • x := by
+  let := hM.module
+  simp [MulAction.compHom_smul_def, RingHom.quotientKerEquivOfSurjective_symm_apply]
+
 /-- The identity on an `A`-module annihilated by `RingHom.ker π`, bundled as a `π`-semilinear map
-into the descended `k`-module `hM.moduleOfSurjective hπ` by transporting `hM.semilinearMap`. -/
+into the descended `k`-module `hM.moduleOfSurjective hπ`. -/
 noncomputable def semilinearMapOfSurjective {π : A →+* k}
     (hM : Module.IsTorsionBySet A M (RingHom.ker π)) (hπ : Function.Surjective π) :
     letI := hM.moduleOfSurjective hπ
     M →ₛₗ[π] M :=
-  letI := hM.module
   letI := hM.moduleOfSurjective hπ
-  let e := RingHom.quotientKerEquivOfSurjective hπ
-  have : RingHomCompTriple (Ideal.Quotient.mk (RingHom.ker π)) e.toRingHom π :=
-    ⟨RingHom.ext fun a ↦ RingHom.quotientKerEquivOfSurjective_apply_mk hπ a⟩
-  let id_e : M →ₛₗ[e.toRingHom] M :=
-    { toFun := id
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun r x ↦ by
-        -- `hM.moduleOfSurjective hπ` is `Module.compHom M e.symm.toRingHom`, so `(e r) • x`
-        -- acts by `e.symm (e r) • x` in `hM.module`.
-        change r • x = e.symm (e r) • x
-        rw [e.symm_apply_apply] }
-  id_e.comp hM.semilinearMap
+  { toFun := id
+    map_add' := fun _ _ ↦ rfl
+    map_smul' := fun a x ↦ (hM.moduleOfSurjective_smul hπ a x).symm }
 
 /-- Evaluating `semilinearMapOfSurjective` returns the input vector. -/
 @[simp]
@@ -123,17 +124,6 @@ theorem semilinearMapOfSurjective_bijective {π : A →+* k}
     Function.Bijective (hM.semilinearMapOfSurjective hπ) :=
   ⟨fun x y h ↦ by simpa [semilinearMapOfSurjective_apply] using h,
     fun y ↦ ⟨y, hM.semilinearMapOfSurjective_apply hπ y⟩⟩
-
-/-- In `hM.moduleOfSurjective hπ`, the descended scalar `π a` acts as `a`. -/
-@[simp]
-theorem moduleOfSurjective_smul {π : A →+* k}
-    (hM : Module.IsTorsionBySet A M (RingHom.ker π)) (hπ : Function.Surjective π)
-    (a : A) (x : M) :
-    letI := hM.moduleOfSurjective hπ
-    π a • x = a • x := by
-  let := hM.moduleOfSurjective hπ
-  simpa only [semilinearMapOfSurjective_apply] using
-    ((hM.semilinearMapOfSurjective hπ).map_smulₛₗ a x).symm
 
 end Surjective
 

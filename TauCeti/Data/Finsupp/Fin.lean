@@ -26,7 +26,6 @@ componentwise comparing two such vectors operates on initial parts and last entr
 such vectors are compared lexicographically by their initial parts first, and then by their last
 entries.
 
-For `Fin 2`, `Finsupp.degree_finTwo` gives `d.degree = d 0 + d 1`.
 Finally, `Finsupp.ext_iff_of_fin_three` says that a finitely supported function on `Fin 3` is
 determined by its values at any three distinct points, in whatever order they are listed.
 -/
@@ -148,10 +147,6 @@ theorem snoc_add_snoc [AddZeroClass M] (s t : Fin n →₀ M) (x y : M) :
     snoc s x + snoc t y = snoc (s + t) (x + y) := by
   ext i
   cases i using Fin.lastCases <;> simp
-
-/-- The total degree of a finitely supported function `d : Fin 2 →₀ ℕ` is `d 0 + d 1`. -/
-theorem degree_finTwo (d : Fin 2 →₀ ℕ) : d.degree = d 0 + d 1 := by
-  simp [Finsupp.degree_eq_sum, Fin.sum_univ_two]
 
 /-- A finitely supported function on `Fin 3` is determined by its values at three distinct
 points `a, b, c`. -/

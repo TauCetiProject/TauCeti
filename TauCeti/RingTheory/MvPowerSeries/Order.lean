@@ -282,6 +282,7 @@ theorem homogeneousComponent_C_of_ne_zero {p : ℕ} (hp : p ≠ 0) (r : R) :
   split_ifs with hd h0 <;> simp_all
 
 /-- Homogeneous component extraction commutes with coefficient ring homomorphisms. -/
+@[simp]
 theorem map_homogeneousComponent {S : Type*} [Semiring S] (φ : R →+* S) (p : ℕ)
     (f : MvPowerSeries σ R) :
     (homogeneousComponent p f).map φ = homogeneousComponent p (f.map φ) := by

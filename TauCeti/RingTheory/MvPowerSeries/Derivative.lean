@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.MvPolynomial.FirstJet
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.RingTheory.MvPowerSeries.Ideal.Coeff
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
@@ -37,7 +38,9 @@ series only; here the substituted series may have any number of variables.
 When a substitutable family `a` is perturbed by a family `h` whose entries pairwise multiply to
 zero, such as series with coefficients in an ideal of square zero, substitution obeys the
 **first-order Taylor formula** `f ∘ (a + h) = f ∘ a + ∑ᵢ hᵢ · (∂ᵢ f ∘ a)`, extending
-`PowerSeries.subst_add_of_sq_eq_zero` to finitely many variables.
+`PowerSeries.subst_add_of_sq_eq_zero` to finitely many variables. If both `f` and `a` are perturbed
+by `Δ` and `δ` with coefficients in a square-zero ideal,
+`(f + Δ)(a + δ) = f(a) + ∑ᵢ δᵢ · (∂ᵢ f)(a) + Δ(a)`.
 
 ## Main results
 
@@ -56,8 +59,9 @@ zero, such as series with coefficients in an ideal of square zero, substitution 
   coefficientwise topology.
 * `MvPowerSeries.pderiv_subst`: the chain rule for substitution into a multivariate power series.
 * `MvPowerSeries.pderiv_substAlgHom`: the chain rule for substitution over a coefficient algebra.
-* `MvPowerSeries.subst_add_of_mul_eq_zero`, `MvPowerSeries.subst_X_add_of_mul_eq_zero`: the
-  first-order Taylor formula for perturbations whose entries pairwise multiply to zero.
+* `MvPowerSeries.subst_add_of_mul_eq_zero`, `MvPowerSeries.subst_X_add_of_mul_eq_zero`,
+  `MvPowerSeries.subst_add_add_of_coeff_mem`: the first-order Taylor formula for perturbations
+  whose entries pairwise multiply to zero or lie in a square-zero ideal.
 * `PowerSeries.pderiv_subst`: the chain rule for substitution of a multivariate power series into
   a one-variable power series.
 -/
@@ -259,6 +263,17 @@ theorem subst_X_add_of_mul_eq_zero [CommRing R] [Fintype σ] {h : σ → MvPower
     (hh : ∀ i j, h i * h j = 0) (f : MvPowerSeries σ R) :
     subst (X + h) f = f + ∑ i, h i * pderiv i f := by
   rw [subst_add_of_mul_eq_zero HasSubst.X hh, subst_self]; simp
+
+/-- **Square-zero first-order Taylor perturbation** for both the substituted series and its
+arguments: if `I * I = ⊥`, `a` can be substituted, and the perturbations `δ` and `Δ` have
+coefficients in `I`, then `(f + Δ)(a + δ) = f(a) + ∑ᵢ δᵢ · (∂ᵢ f)(a) + Δ(a)`. -/
+theorem subst_add_add_of_coeff_mem [CommRing R] [Fintype σ] {I : Ideal R} (hI : I * I = ⊥)
+    {a δ : σ → MvPowerSeries τ R} (ha : HasSubst a) (hδI : ∀ i d, coeff d (δ i) ∈ I)
+    (f : MvPowerSeries σ R) {Δ : MvPowerSeries σ R} (hΔI : ∀ d, coeff d Δ ∈ I) :
+    (f + Δ).subst (a + δ) = f.subst a + ∑ i, δ i * (pderiv i f).subst a + Δ.subst a := by
+  have hh i j := mul_eq_zero_of_coeff_mem hI (hδI i) (hδI j)
+  have haδ : HasSubst (a + δ) := ha.add (.of_sq_eq_zero fun i ↦ by rw [sq, hh])
+  rw [subst_add haδ, subst_add_of_mul_eq_zero ha hh f, subst_add_eq_of_coeff_mem hI ha hδI hΔI]
 
 end MvPowerSeries
 

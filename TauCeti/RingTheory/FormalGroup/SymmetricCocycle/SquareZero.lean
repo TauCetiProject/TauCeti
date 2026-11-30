@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FormalGroup.Basic
-public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Classification
--- Proof-only: symmetry of the coefficients of commutative formal group laws and of symmetric
--- polynomials, coefficients of substitutions into two-variable series, and substitution modulo
--- an ideal annihilated by the coefficients.
-import TauCeti.RingTheory.FormalGroup.Basic
+-- Proof-only: square-zero associativity expansion, symmetry of symmetric polynomials,
+-- coefficients of substitutions into two-variable series, and ideal spanned by coefficients.
+import Mathlib.RingTheory.MvPowerSeries.Derivative
+import TauCeti.RingTheory.FormalGroup.Deformation.Perturbation
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
-import TauCeti.RingTheory.MvPowerSeries.Derivative
-import TauCeti.RingTheory.MvPowerSeries.Ideal
+import TauCeti.RingTheory.MvPowerSeries.Ideal.Coeff
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
@@ -45,8 +43,6 @@ applies to them.
 
 ## Main results
 
-* `FormalGroup.assocDefect_add_eq`: first-order expansion of the associativity defect of
-  `F + Δ` when `Δ` has coefficients in a square-zero ideal.
 * `FormalGroup.subst_add_subst_eq`: if the coefficients of `G = F - X - Y` pairwise multiply to
   zero, then `G` satisfies the additive 2-cocycle identity.
 * `FormalGroup.choose_mul_coeff_eq`: the cocycle identity at the coefficient of `XⁱYʲZᵏ` with
@@ -72,46 +68,6 @@ open MvPowerSeries Finsupp
 variable {A : Type*} [CommRing A]
 
 namespace FormalGroup
-
-/-- First-order expansion of `(F + Δ)((F + Δ)(X₀, X₁), X₂) - (F + Δ)(X₀, (F + Δ)(X₁, X₂))` when `Δ`
-has coefficients in a square-zero ideal `I`. -/
-theorem assocDefect_add_eq {I : Ideal A} (hI : I * I = ⊥) (F : FormalGroup A)
-    (Δ : MvPowerSeries (Fin 2) A) (hΔI : ∀ d, coeff d Δ ∈ I) :
-    let S := F.toPowerSeries + Δ
-    let F₀₁ := F.toPowerSeries.subst ![(X 0 : MvPowerSeries (Fin 3) A), X 1]
-    let F₁₂ := F.toPowerSeries.subst ![(X 1 : MvPowerSeries (Fin 3) A), X 2]
-    S.subst ![S.subst ![X 0, X 1], X 2] - S.subst ![X 0, S.subst ![X 1, X 2]] =
-      Δ.subst ![X 0, X 1] * (pderiv 0 F.toPowerSeries).subst ![F₀₁, X 2] + Δ.subst ![F₀₁, X 2] -
-        Δ.subst ![X 0, F₁₂] -
-        Δ.subst ![X 1, X 2] * (pderiv 1 F.toPowerSeries).subst ![X 0, F₁₂] := by
-  intro S F₀₁ F₁₂
-  have haL : HasSubst ![F₀₁, X 2] := .cons_subst_zero_left 0 1 2 F.zero_constantCoeff
-  have haR : HasSubst ![X 0, F₁₂] := .cons_subst_zero_right 0 1 2 F.zero_constantCoeff
-  set δL : Fin 2 → MvPowerSeries (Fin 3) A := ![Δ.subst ![X 0, X 1], 0]
-  set δR : Fin 2 → MvPowerSeries (Fin 3) A := ![0, Δ.subst ![X 1, X 2]]
-  have hδLI : ∀ s d, coeff d (δL s) ∈ I
-    | 0, d => coeff_subst_mem_of_coeff_mem .X_X hΔI d
-    | 1, _ => by simp [δL]
-  have hδRI : ∀ s d, coeff d (δR s) ∈ I
-    | 0, _ => by simp [δR]
-    | 1, d => coeff_subst_mem_of_coeff_mem .X_X hΔI d
-  have hhL i j := mul_eq_zero_of_coeff_mem hI (hδLI i) (hδLI j)
-  have hhR i j := mul_eq_zero_of_coeff_mem hI (hδRI i) (hδRI j)
-  have heqL : (![S.subst ![X 0, X 1], X 2] : Fin 2 → MvPowerSeries (Fin 3) A) =
-      ![F₀₁, X 2] + δL := by
-    dsimp only [S, F₀₁, δL]; rw [subst_add .X_X, Matrix.vec2_add, _root_.add_zero]
-  have heqR : (![X 0, S.subst ![X 1, X 2]] : Fin 2 → MvPowerSeries (Fin 3) A) =
-      ![X 0, F₁₂] + δR := by
-    dsimp only [S, F₁₂, δR]; rw [subst_add .X_X, Matrix.vec2_add, _root_.add_zero]
-  rw [heqL, heqR, subst_add (haL.add (.of_sq_eq_zero fun i ↦ by rw [sq, hhL])),
-    subst_add (haR.add (.of_sq_eq_zero fun i ↦ by rw [sq, hhR])),
-    subst_add_of_mul_eq_zero haL hhL F.toPowerSeries,
-    subst_add_eq_of_coeff_mem hI haL hδLI hΔI,
-    subst_add_of_mul_eq_zero haR hhR F.toPowerSeries,
-    subst_add_eq_of_coeff_mem hI haR hδRI hΔI, Fin.sum_univ_two, Fin.sum_univ_two, ← F.assoc]
-  simp only [δL, δR, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    zero_mul, _root_.add_zero]
-  ring
 
 /-- Specialization of `FormalGroup.assocDefect_add_eq` to `F := 𝔾ₐ` when the coefficients of `G`
 pairwise multiply to zero, taking the ideal spanned by the coefficients of `G`. -/
@@ -182,7 +138,10 @@ theorem isSymmetricCocycleCoeff_coeff (F : FormalGroup A) [F.IsComm]
       coeff e (F.toPowerSeries - (X 0 + X 1)) = 0) (n : ℕ) :
     TauCeti.IsSymmetricCocycleCoeff n fun i ↦ coeff (single 0 i + single 1 (n - i))
       F.toPowerSeries where
-  symm i hi := by rw [Nat.sub_sub_self hi, F.coeff_comm]
+  symm i hi := by
+    rw [Nat.sub_sub_self hi]
+    conv_lhs => rw [IsComm.comm (F := F)]
+    simp [coeff_subst_X_one_X_zero]
   rel i j k hi hj hk hn := by
     have hk' : n - (i + j) = k := by omega
     have hjk : n - i = j + k := by omega

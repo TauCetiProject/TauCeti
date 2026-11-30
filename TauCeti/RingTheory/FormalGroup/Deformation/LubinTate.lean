@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.LazardRing.LeadingTerm
+public import TauCeti.RingTheory.FormalGroup.LazardRing.LubinTateIndex
 
 /-!
 # The generic Lubin–Tate law
@@ -40,8 +41,6 @@ the construction.
 
 ## Main definitions
 
-* `TauCeti.lubinTateIndex hp i`: the index `p ^ (i + 1) - 1` of the Lazard generator moved by
-  `t_{i+1}`.
 * `FormalGroup.lubinTateLaw F hp h`: the generic Lubin–Tate deformation of `F` over
   `R⟦t₁, …, t_{h-1}⟧`.
 
@@ -69,39 +68,6 @@ public section
 noncomputable section
 
 open MvPowerSeries TauCeti TauCeti.LazardRing
-
-namespace TauCeti
-
-variable {p : ℕ}
-
-/-- The index `p ^ (i + 1) - 1` of the Lazard generator moved by the Lubin–Tate parameter
-`t_{i+1}`. The generator of this index governs the part of degree `p ^ (i + 1)` of a formal group
-law. -/
-def lubinTateIndex (hp : 1 < p) (i : ℕ) : ℕ+ :=
-  ⟨p ^ (i + 1) - 1, Nat.sub_pos_of_lt (Nat.one_lt_pow (Nat.succ_ne_zero i) hp)⟩
-
-theorem coe_lubinTateIndex (hp : 1 < p) (i : ℕ) : (lubinTateIndex hp i : ℕ) = p ^ (i + 1) - 1 :=
-  (rfl)
-
-/-- The degree governed by the generator `lubinTateIndex hp i` is `p ^ (i + 1)`. -/
-theorem coe_lubinTateIndex_add_one (hp : 1 < p) (i : ℕ) :
-    (lubinTateIndex hp i : ℕ) + 1 = p ^ (i + 1) := by
-  rw [coe_lubinTateIndex, Nat.sub_add_cancel (Nat.one_le_pow _ _ (by omega))]
-
-theorem lubinTateIndex_strictMono (hp : 1 < p) : StrictMono (lubinTateIndex hp) := fun i j hij ↦ by
-  rw [← PNat.coe_lt_coe, ← Nat.add_lt_add_iff_right (k := 1), coe_lubinTateIndex_add_one,
-    coe_lubinTateIndex_add_one]
-  exact Nat.pow_lt_pow_right hp (by omega)
-
-@[simp]
-theorem lubinTateIndex_lt_lubinTateIndex_iff (hp : 1 < p) {i j : ℕ} :
-    lubinTateIndex hp i < lubinTateIndex hp j ↔ i < j :=
-  (lubinTateIndex_strictMono hp).lt_iff_lt
-
-theorem lubinTateIndex_injective (hp : 1 < p) : Function.Injective (lubinTateIndex hp) :=
-  (lubinTateIndex_strictMono hp).injective
-
-end TauCeti
 
 namespace FormalGroup
 

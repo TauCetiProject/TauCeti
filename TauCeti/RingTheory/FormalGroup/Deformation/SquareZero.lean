@@ -9,24 +9,22 @@ public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.TrivSqZeroExt.Ideal
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+public import TauCeti.Algebra.TrivSqZeroExt.Ideal
 public import TauCeti.RingTheory.FormalGroup.Deformation.Basic
+public import TauCeti.RingTheory.FormalGroup.Deformation.LubinTate
 public import TauCeti.RingTheory.FormalGroup.Height.Basic
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Deformation
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.LubinTate
 public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.Ideal.Operations
-public import TauCeti.RingTheory.TrivSqZeroExt
 import Mathlib.RingTheory.AdicCompletion.Noetherian
-import Mathlib.RingTheory.DualNumber
 import TauCeti.Algebra.Module.Torsion.Finite
-import TauCeti.Algebra.Module.Torsion.ScalarAction
-import TauCeti.Data.Fin.VecNotation
 import TauCeti.RingTheory.FormalGroup.Deformation.Lifting
-import TauCeti.RingTheory.FormalGroup.Rigidity
-import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Height
+import TauCeti.RingTheory.FormalGroup.Deformation.StarIso
+import TauCeti.RingTheory.FormalGroup.LazardRing.Basic
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.MvPowerSeries.Basic
-import TauCeti.RingTheory.MvPowerSeries.Ideal
+import TauCeti.RingTheory.MvPowerSeries.Ideal.Basis
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Coordinate.Lifting
 
@@ -35,19 +33,25 @@ import TauCeti.RingTheory.PowerSeries.Coordinate.Lifting
 
 Let `F₀` be a commutative formal group law over a field `k` of characteristic `p`, and let
 `q : A →+* B` be a surjective ring homomorphism compatible with `π_A : A →+* k` and `π_B : B →+* k`
-(`π_B.comp q = π_A`). Building on `TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Deformation`
-and `TauCeti.RingTheory.FormalGroup.SymmetricCocycle.LubinTate`, this
-file classifies framed lifts (`TauCeti.FormalGroupLift`) and coordinate-equivalence classes of
-deformations (`TauCeti.FormalGroupDeformation`) across square-zero extensions.
+(`π_B.comp q = π_A`). Building on `TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Deformation`,
+`TauCeti.RingTheory.FormalGroup.SymmetricCocycle.LubinTate`, and
+`TauCeti.RingTheory.FormalGroup.Deformation.LubinTate`, this file classifies framed lifts
+(`TauCeti.FormalGroupLift`) and coordinate-equivalence classes of deformations
+(`TauCeti.FormalGroupDeformation`) across square-zero extensions.
 
 ## Main definitions and results
 
-* `TauCeti.FormalGroupLift.deformByCocycle`, `TauCeti.FormalGroupLift.map_deformByCocycle`,
+* `FormalGroup.deformationCocycle_map_lubinTateLaw`: expresses the deformation cocycle between two
+  square-zero-close specializations of the generic Lubin–Tate law as a linear combination of the
+  canonical Lubin–Tate cocycles.
+* `TauCeti.FormalGroupLift.deformByCocycle`, `TauCeti.FormalGroupLift.deformByCocycle_zero`,
+  `TauCeti.FormalGroupLift.map_deformByCocycle`,
   `TauCeti.FormalGroupLift.deformationCocycleEquiv`: identifies the square-zero fibre of
   `FormalGroupLift.map q hq` with symmetric 2-cocycles without constant term with coefficients in
   `RingHom.ker q`.
 * `TauCeti.FormalGroupLift.deformByLubinTate`,
   `TauCeti.FormalGroupLift.deformationCocycle_deformByLubinTate`,
+  `TauCeti.FormalGroupLift.deformByLubinTate_zero`,
   `TauCeti.FormalGroupLift.map_deformByLubinTate`: explicit framed lifts deformed by the canonical
   Lubin–Tate cocycles.
 * `TauCeti.FormalGroupDeformation.deformByLubinTate`,
@@ -72,6 +76,55 @@ public section
 noncomputable section
 
 open MvPowerSeries FormalGroup
+
+namespace FormalGroup
+
+open TauCeti TauCeti.LazardRing
+
+/-- **Deformation cocycle of a square-zero specialization of the generic Lubin–Tate law.** If
+`g, g' : MvPowerSeries (Fin (h - 1)) R →+* A` agree on constant series (`g.comp C = g'.comp C`) and
+differ by elements of a square-zero ideal `I` (`I * I = ⊥`) on the parameters `X i`, then the
+deformation cocycle of `(F.lubinTateLaw hp h).map g` relative to `(F.lubinTateLaw hp h).map g'`
+is `∑ i : Fin (h - 1), (g (X i) - g' (X i)) • ((F.lubinTateLaw hp h).map g').lubinTateCocycle`
+`(TauCeti.lubinTateIndex hp i)`. -/
+theorem deformationCocycle_map_lubinTateLaw {R A : Type*} [CommRing R] [CommRing A]
+    {F : FormalGroup R} [F.IsComm] {p h : ℕ} (hp : 1 < p) {I : Ideal A} (hI : I * I = ⊥)
+    {g g' : MvPowerSeries (Fin (h - 1)) R →+* A} (hC : g.comp C = g'.comp C)
+    (hmem : ∀ i : Fin (h - 1), g (X i) - g' (X i) ∈ I) :
+    ((F.lubinTateLaw hp h).map g').deformationCocycle ((F.lubinTateLaw hp h).map g) =
+      ∑ i : Fin (h - 1), (g (X i) - g' (X i)) •
+        ((F.lubinTateLaw hp h).map g').lubinTateCocycle (TauCeti.lubinTateIndex hp i) := by
+  classical
+  let φ : LazardRing →+* A := g.comp (LazardRing.lift ⟨F.lubinTateLaw hp h, inferInstance⟩)
+  let ψ : LazardRing →+* A := g'.comp (LazardRing.lift ⟨F.lubinTateLaw hp h, inferInstance⟩)
+  have hlt : LazardRing.formalGroup.map (LazardRing.lift ⟨F.lubinTateLaw hp h, inferInstance⟩) =
+      F.lubinTateLaw hp h := LazardRing.map_lift _
+  have hφ : (F.lubinTateLaw hp h).map g = LazardRing.formalGroup.map φ := by
+    rw [← hlt, FormalGroup.map_comp]
+  have hψ : (F.lubinTateLaw hp h).map g' = LazardRing.formalGroup.map ψ := by
+    rw [← hlt, FormalGroup.map_comp]
+  have hC' : ∀ x, g (C x) = g' (C x) := fun x ↦ RingHom.congr_fun hC x
+  let s : Finset ℕ+ := Finset.univ.image (fun i : Fin (h - 1) ↦ TauCeti.lubinTateIndex hp i)
+  have hagree : ∀ m ∉ s, φ (generator m) = ψ (generator m) := fun m hm ↦ by
+    have hn : ∀ i : Fin (h - 1), TauCeti.lubinTateIndex hp i ≠ m := fun i hi ↦
+      hm (Finset.mem_image.mpr ⟨i, Finset.mem_univ i, hi⟩)
+    simp only [φ, ψ, RingHom.comp_apply, F.lift_lubinTateLaw_generator_of_forall_ne hp hn]
+    exact hC' _
+  have hs_mem : ∀ m ∈ s, φ (generator m) - ψ (generator m) ∈ I := by
+    rintro m hm
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hm
+    simp only [φ, ψ, RingHom.comp_apply, F.lift_lubinTateLaw_generator_lubinTateIndex, map_add,
+      hC' _, add_sub_add_left_eq_sub]
+    exact hmem i
+  conv_lhs => rw [hψ, hφ]
+  rw [FormalGroup.deformationCocycle_map_of_sub_generator_mem hI s hagree hs_mem,
+    Finset.sum_image (fun i _ j _ hij ↦
+      Fin.val_injective (TauCeti.lubinTateIndex_injective hp hij))]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [φ, ψ, RingHom.comp_apply, F.lift_lubinTateLaw_generator_lubinTateIndex, map_add,
+    hC' _, add_sub_add_left_eq_sub, FormalGroup.lubinTateCocycle_congr hψ.symm]
+
+end FormalGroup
 
 namespace TauCeti
 
@@ -98,6 +151,13 @@ theorem formalGroup_deformByCocycle (F : FormalGroupLift π_A F₀) {I : Ideal A
     (hΦI : ∀ d, coeff d Φ ∈ I) :
     (F.deformByCocycle hI hIπ hΦ hΦ₀ hΦI).formalGroup =
       F.formalGroup.deformByCocycle hI hΦ hΦ₀ hΦI := (rfl)
+
+/-- Deforming a framed lift `F` by the zero cocycle leaves `F` unchanged. -/
+@[simp]
+theorem deformByCocycle_zero (F : FormalGroupLift π_A F₀) {I : Ideal A} (hI : I * I = ⊥)
+    (hIπ : I ≤ RingHom.ker π_A) :
+    F.deformByCocycle hI hIπ .zero (map_zero _) (fun _ ↦ by simp) = F :=
+  FormalGroupLift.ext (F.formalGroup.deformByCocycle_zero hI)
 
 /-- Base change along `f : A →+* B'` compatible with reductions transports
 `F.deformByCocycle` to `(F.map f hf).deformByCocycle` for any square-zero ideal
@@ -226,8 +286,8 @@ theorem deformationCocycle_deformByLubinTate (F : FormalGroupLift π_A F₀) {q 
 theorem deformByLubinTate_zero (F : FormalGroupLift π_A F₀) {q : A →+* B}
     (hq : π_B.comp q = π_A) (hker : RingHom.ker q * RingHom.ker q = ⊥)
     (p h : ℕ) [Fact p.Prime] :
-    F.deformByLubinTate hq hker p h 0 = F :=
-  FormalGroupLift.ext (by ext d; simp [deformByLubinTate])
+    F.deformByLubinTate hq hker p h 0 = F := by
+  simp [deformByLubinTate]
 
 /-- Every Lubin–Tate deformation of `F` along `m : Fin (h - 1) → RingHom.ker q` maps to `F.map q hq`
 over `B`. -/
@@ -361,7 +421,7 @@ private theorem sum_smul_lubinTate_eq (hπ_A : Function.Surjective π_A)
       rw [Finset.smul_sum]
       exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm (Function.surjInv _ _), mul_smul]
 
-private theorem isSymmetricCocycle_basisComp (hπ_A : Function.Surjective π_A)
+private theorem isSymmetricCocycle_basisComp
     (hsmul : ∀ (a : A) (y : I), ((π_A a • y : I) : A) = a * y.val)
     {n : ℕ} (b : Module.Basis (Fin n) k I) (F : FormalGroupLift π_A F₀)
     {Φ : MvPowerSeries (Fin 2) A} (hΦ : F.formalGroup.IsSymmetricCocycle Φ)
@@ -370,8 +430,8 @@ private theorem isSymmetricCocycle_basisComp (hπ_A : Function.Surjective π_A)
   refine ⟨?_, ?_⟩
   · have h := basisComp_congr b (hf₁ := coeff_subst_mem_of_coeff_mem .X_X hΦI) (hf₂ := hΦI)
       hΦ.subst_swap i
-    simpa only [basisComp_subst hπ_A hsmul b hΦI .X_X i,
-      ← Function.comp_def (MvPowerSeries.map π_A), Matrix.comp_vec2, map_X] using h
+    simpa only [basisComp_subst hsmul b hΦI .X_X i,
+      ← Function.comp_def (MvPowerSeries.map π_A), MvPowerSeries.map_comp_X_pair] using h
   · have hs1 : HasSubst ![(X 0 : MvPowerSeries (Fin 3) A), X 1] := .X_X
     have hs2 : HasSubst ![F.formalGroup.toPowerSeries.subst
         ![(X 0 : MvPowerSeries (Fin 3) A), X 1], X 2] :=
@@ -388,10 +448,11 @@ private theorem isSymmetricCocycle_basisComp (hπ_A : Function.Surjective π_A)
     have h := basisComp_congr b (hf₁ := hadd hs1 hs2) (hf₂ := hadd hs3 hs4)
       hΦ.subst_add_subst_eq i
     rw [basisComp_add b (hsub hs1) (hsub hs2), basisComp_add b (hsub hs3) (hsub hs4),
-      basisComp_subst hπ_A hsmul b hΦI hs1 i, basisComp_subst hπ_A hsmul b hΦI hs2 i,
-      basisComp_subst hπ_A hsmul b hΦI hs3 i, basisComp_subst hπ_A hsmul b hΦI hs4 i] at h
-    simpa only [← Function.comp_def (MvPowerSeries.map π_A), Matrix.comp_vec2,
-      map_subst hs1, map_subst hs4, map_X, ← FormalGroup.map_toPowerSeries, F.map_eq] using h
+      basisComp_subst hsmul b hΦI hs1 i, basisComp_subst hsmul b hΦI hs2 i,
+      basisComp_subst hsmul b hΦI hs3 i, basisComp_subst hsmul b hΦI hs4 i] at h
+    simpa only [← Function.comp_def (MvPowerSeries.map π_A), MvPowerSeries.map_comp_X_pair,
+      F.formalGroup.map_comp_subst_left π_A, F.formalGroup.map_comp_subst_right π_A,
+      F.map_eq] using h
 
 end IdealBasis
 
@@ -499,7 +560,7 @@ private theorem deformByLubinTate_injective [IsLocalRing B] [IsHausdorff (maxima
 
 /-- Decomposes the `i`-th `k`-basis component of an `I`-valued symmetric 2-cocycle `Φ` over `k`
 into a linear combination of Lubin–Tate cocycles and a coboundary. -/
-private theorem exists_lubinTate_decomp_basisComp (hπ_A : Function.Surjective π_A)
+private theorem exists_lubinTate_decomp_basisComp
     {I : Ideal A} [Module k I]
     (hsmul : ∀ (a : A) (y : I), ((π_A a • y : I) : A) = a * y.val)
     {n : ℕ} (b : Module.Basis (Fin n) k I) {p h : ℕ} [hp : Fact p.Prime] [CharP k p]
@@ -512,11 +573,10 @@ private theorem exists_lubinTate_decomp_basisComp (hπ_A : Function.Surjective �
           ∑ j : Fin (h - 1), c j • F₀.lubinTateCocycle (lubinTateIndex hp.out.one_lt j.val) +
           F₀.homDefect 𝔾ₐ gk := by
   have h0 : constantCoeff (basisComp b hΦI i) = 0 := by
-    have hΦ0' : (⟨coeff 0 Φ, hΦI 0⟩ : I) = 0 :=
-      Subtype.ext (by simp [coeff_zero_eq_constantCoeff_apply, hΦ₀])
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_basisComp, hΦ0', map_zero]
+    have hΦ0' : (⟨constantCoeff Φ, by simpa using hΦI 0⟩ : I) = 0 := Subtype.ext hΦ₀
+    simp [hΦ0']
   obtain ⟨c, ⟨gk, hgk₀, hgk⟩, -⟩ :=
-    (isSymmetricCocycle_basisComp hπ_A hsmul b F hΦ_coc hΦI
+    (isSymmetricCocycle_basisComp hsmul b F hΦ_coc hΦI
       i).existsUnique_sum_smul_lubinTateCocycle_add_homDefect_𝔾ₐ hp.out
       (CharP.cast_eq_zero k p) (F₀.height_eq_natCast_iff.mp hF₀).ge
       (F₀.coeff_nsmulSeries_ne_zero_of_height_eq hF₀).isUnit h0
@@ -538,7 +598,7 @@ private theorem exists_lubinTate_decomp_of_coeff_mem (hπ_A : Function.Surjectiv
   let _ := inst
   -- 2. Decompose each basis component over `k` and lift the coboundary series to `A`.
   choose ck gk hgk₀ hΦk_eq using fun i ↦
-    exists_lubinTate_decomp_basisComp hπ_A hsmul b hF₀ F hΦ_coc hΦ₀ hΦI i
+    exists_lubinTate_decomp_basisComp hsmul b hF₀ F hΦ_coc hΦ₀ hΦI i
   let gA (i : Fin _) : PowerSeries A :=
     liftOfSurjective hπ_A (gk i) -
       PowerSeries.C (PowerSeries.constantCoeff (liftOfSurjective hπ_A (gk i)))

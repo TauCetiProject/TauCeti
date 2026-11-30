@@ -42,7 +42,7 @@ derivative. -/
 theorem derivative_subst_exp (g : PowerSeries R) :
     PowerSeries.derivative (PowerSeries.subst F.exp g) =
       PowerSeries.subst F.exp (F.invariantDerivation g) := by
-  rw [F.invariantDerivation_apply]
+  rw [F.invariantDerivation_apply, F.derivZeroX_def]
   exact PowerSeries.derivative_subst_of_derivative_eq_subst
     (PowerSeries.HasSubst.of_constantCoeff_zero' F.constantCoeff_exp) F.derivative_exp g
 

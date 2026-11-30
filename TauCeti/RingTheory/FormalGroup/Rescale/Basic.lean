@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.FormalGroup.BaseChange
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
-public import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
+public import TauCeti.RingTheory.FormalGroup.InvariantDifferential
 public import TauCeti.RingTheory.GradedAlgebra.Polynomial
 public import TauCeti.RingTheory.MvPowerSeries.Rescale
 -- Proof-only: multiplication series under base change, the coefficients after swapping the
@@ -240,6 +240,14 @@ theorem rescale_𝔾ₘ_toPowerSeries :
   simp only [coeff_rescale, 𝔾ₘ_toPowerSeries, map_add, coeff_smul, hXY, coeff_X, coeff_monomial]
   split_ifs <;> simp_all [Finsupp.degree_single]
 
+/-- **The derivative `F_X(0, T)` of a rescaling**: `(F^s)_X(0, T) = F_X(0, s T)`. -/
+@[simp]
+theorem derivZeroX_rescale :
+    (F.rescale s).derivZeroX = PowerSeries.rescale s F.derivZeroX := by
+  ext n
+  simp [FormalGroup.derivZeroX_def, PowerSeries.coeff_rescale, coeff_subst_zero_X, coeff_pderiv,
+    Finsupp.degree_single]
+
 /-- **The invariant differential of a rescaling**: if `P(T) dT` is the invariant differential of
 `F`, then `P(s T) dT` is that of `F^s`. -/
 @[simp]
@@ -247,12 +255,8 @@ theorem invariantDifferential_rescale :
     (F.rescale s).invariantDifferential = PowerSeries.rescale s F.invariantDifferential := by
   -- `F^s_X(0, T) = F_X(0, s T)`: the coefficient of `Tⁿ` on either side is `sⁿ` times that of
   -- `X Yⁿ` in `F`.
-  have hD : (F.rescale s).derivZeroX = PowerSeries.rescale s F.derivZeroX := by
-    ext n
-    simp [FormalGroup.derivZeroX_def, PowerSeries.coeff_rescale, coeff_subst_zero_X, coeff_pderiv,
-      Finsupp.degree_single]
   have h := congrArg (PowerSeries.rescale s) F.invariantDifferential_mul_derivZeroX
-  rw [map_mul, map_one, ← hD, mul_comm] at h
+  rw [map_mul, map_one, ← derivZeroX_rescale, mul_comm] at h
   exact left_inv_eq_right_inv (F.rescale s).invariantDifferential_mul_derivZeroX h
 
 /-- **Changing coordinates by a homothety is rescaling**: transporting `F` along `X ↦ u X` gives

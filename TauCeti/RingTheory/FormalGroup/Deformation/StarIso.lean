@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.FormalGroup.Rigidity
 -- residue field defined by a local homomorphism to a field.
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # ⋆-isomorphisms of formal group laws
@@ -54,6 +55,9 @@ no nontrivial ⋆-automorphisms.
 * `TauCeti.FormalGroupDeformation.mk_eq_mk_iff_exists_isStarIso`: deformations are lifts modulo
   ⋆-isomorphism.
 * `TauCeti.FormalGroupIso.eq_of_isStarIso`: uniqueness of ⋆-isomorphisms in finite height.
+* `TauCeti.FormalCoordinate.eq_one_of_smul_eq_of_map_eq_one`: coordinate automorphisms reducing to
+  `1` along a surjection onto a field of characteristic `p` that fix a commutative law of finite
+  height equal `1`.
 
 ## References
 
@@ -209,3 +213,41 @@ theorem mk_eq_mk_iff_exists_isStarIso (F G : FormalGroupLift π F₀) :
     simp
 
 end TauCeti.FormalGroupDeformation
+
+namespace TauCeti.FormalCoordinate
+
+open IsLocalRing
+
+/-- **Rigidity of coordinate automorphisms along a residue surjection.** Over an `𝔪`-adically
+Hausdorff local ring `A`, for any surjective ring homomorphism `π : A →+* k` onto a field of
+characteristic `p`, a formal coordinate that reduces to `1` along `π` and fixes a commutative
+formal group law whose reduction along `π` has finite height must equal `1`. -/
+theorem eq_one_of_smul_eq_of_map_eq_one {A k : Type*} [CommRing A] [IsLocalRing A]
+    [IsHausdorff (maximalIdeal A) A] [Field k] {π : A →+* k} (hπ : Function.Surjective π)
+    {F : FormalGroup A} [F.IsComm] {p h : ℕ} [Fact p.Prime] [CharP k p]
+    (hF : (F.map π).height p = h) {φ : FormalCoordinate A}
+    (hφ₁ : FormalCoordinate.map π φ = 1) (hφF : φ • F = F) : φ = 1 := by
+  have : IsLocalHom π := IsLocalHom.of_surjective π hπ
+  let e : FormalGroupIso F F :=
+    { toHom := ⟨φ.toPowerSeries, φ.constantCoeff_toPowerSeries, by
+        have hhom := (FormalGroup.smulIso φ F).toHom.hom
+        rwa [FormalGroup.smulIso_toHom_toPowerSeries, hφF] at hhom⟩
+      invHom := ⟨φ⁻¹.toPowerSeries, φ⁻¹.constantCoeff_toPowerSeries, by
+        have hhom := (FormalGroup.smulIso φ F).invHom.hom
+        rwa [FormalGroup.smulIso_invHom_toPowerSeries, hφF] at hhom⟩
+      left_inv := by
+        simpa only [FormalGroup.smulIso_toHom_toPowerSeries,
+          FormalGroup.smulIso_invHom_toPowerSeries] using (FormalGroup.smulIso φ F).left_inv
+      right_inv := by
+        simpa only [FormalGroup.smulIso_toHom_toPowerSeries,
+          FormalGroup.smulIso_invHom_toPowerSeries] using (FormalGroup.smulIso φ F).right_inv }
+  have : e.IsStarIso π := ⟨by
+    change φ.toPowerSeries.map π = X
+    simpa [FormalCoordinate.toPowerSeries_map, FormalCoordinate.toPowerSeries_one] using
+      congrArg FormalCoordinate.toPowerSeries hφ₁⟩
+  have heq : e = FormalGroupIso.refl F := FormalGroupIso.eq_of_isStarIso π e (.refl F) hF
+  ext n
+  simpa [e, FormalCoordinate.toPowerSeries_one] using
+    congrArg (fun u : FormalGroupIso F F ↦ coeff n u.toHom.toPowerSeries) heq
+
+end TauCeti.FormalCoordinate

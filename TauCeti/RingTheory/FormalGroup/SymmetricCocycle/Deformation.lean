@@ -7,15 +7,13 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.BaseChange
 public import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
-public import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
+public import TauCeti.RingTheory.FormalGroup.InvariantDifferential
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Coboundary
 import Mathlib.RingTheory.PowerSeries.CoeffMulMem
-import TauCeti.Data.Finsupp.Fin
-import TauCeti.RingTheory.FormalGroup.Basic
-import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.SquareZero
+import TauCeti.RingTheory.FormalGroup.Deformation.Perturbation
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.MvPowerSeries.Derivative
-import TauCeti.RingTheory.MvPowerSeries.Ideal
+import TauCeti.RingTheory.MvPowerSeries.Ideal.Coeff
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -32,7 +30,9 @@ infinitesimal coordinate equivalences modulo `I` in terms of coboundaries `F.hom
 ## Main definitions and results
 
 * `FormalGroup.deformationCocycle`, `FormalGroup.deformationCocycle_def`,
-  `FormalGroup.deformByCocycle`, `FormalGroup.map_deformByCocycle`,
+  `FormalGroup.sub_toPowerSeries_eq_mul_deformationCocycle`,
+  `FormalGroup.deformByCocycle`, `FormalGroup.deformByCocycle_zero`,
+  `FormalGroup.map_deformByCocycle`,
   `FormalGroup.map_deformByCocycle_eq`, `FormalGroup.deformationCocycleEquiv`: Lubin–Tate
   Lemma 1.2, identifying commutative formal group laws congruent to `F` modulo `I` with symmetric
   2-cocycles of `F` without constant term with coefficients in `I`, together with
@@ -107,7 +107,7 @@ theorem map_deformationCocycle (f : A →+* B) (F G : FormalGroup A) :
     F.map_invariantDifferential, F.map_toPowerSeries, G.map_toPowerSeries]
 
 /-- Recovering `G - F` from `F.deformationCocycle G` via `F_X(0, F(X, Y))`. -/
-private theorem sub_toPowerSeries_eq_mul_deformationCocycle (F G : FormalGroup A) :
+theorem sub_toPowerSeries_eq_mul_deformationCocycle (F G : FormalGroup A) :
     G.toPowerSeries - F.toPowerSeries =
       PowerSeries.subst F.toPowerSeries F.derivZeroX * F.deformationCocycle G := by
   rw [deformationCocycle, ← mul_assoc, mul_comm (PowerSeries.subst _ F.derivZeroX),
@@ -262,6 +262,12 @@ theorem toPowerSeries_deformByCocycle (F : FormalGroup A) [F.IsComm] {I : Ideal 
     (F.deformByCocycle hI hΦ hΦ₀ hΦI).toPowerSeries =
       F.toPowerSeries + PowerSeries.subst F.toPowerSeries F.derivZeroX * Φ := (rfl)
 
+/-- Deforming `F` by the zero cocycle leaves `F` unchanged. -/
+@[simp]
+theorem deformByCocycle_zero (F : FormalGroup A) [F.IsComm] {I : Ideal A} (hI : I * I = ⊥) :
+    F.deformByCocycle hI .zero (map_zero _) (fun _ ↦ by simp) = F :=
+  FormalGroup.ext (by simp)
+
 /-- A formal group law constructed from a symmetric 2-cocycle is commutative. -/
 instance instIsCommDeformByCocycle (F : FormalGroup A) [F.IsComm] {I : Ideal A} (hI : I * I = ⊥)
     {Φ : MvPowerSeries (Fin 2) A} (hΦ : F.IsSymmetricCocycle Φ) (hΦ₀ : constantCoeff Φ = 0)
@@ -384,21 +390,18 @@ theorem deformationCocycle_smul_eq_homDefect_𝔾ₐ (F : FormalGroup A) [F.IsCo
     ![PowerSeries.subst (X 0) δ, PowerSeries.subst (X 1) δ]
   have hδvI (i : Fin 2) d : coeff d (δv i) ∈ I := by
     fin_cases i <;> exact PowerSeries.coeff_subst_mem_of_coeff_mem (hX _) hφ d
-  have hh i j := mul_eq_zero_of_coeff_mem hI (hδvI i) (hδvI j)
   have harg : (![PowerSeries.subst (X 0) φ.toPowerSeries,
       PowerSeries.subst (X 1) φ.toPowerSeries] : Fin 2 → MvPowerSeries (Fin 2) A) = X + δv := by
     rw [hφeq, PowerSeries.subst_add (hX 0), PowerSeries.subst_add (hX 1),
       PowerSeries.subst_X (hX 0), PowerSeries.subst_X (hX 1), ← Matrix.vec2_add, finTwo_X_eq_X]
-  have hΔsub : Δ.subst (X + δv) = Δ :=
-    (subst_add_eq_of_coeff_mem hI HasSubst.X hδvI (F.coeff_smul_sub_mem hφ)).trans
-      (congrFun subst_self Δ)
   rw [harg, hFsmul, hφeq, PowerSeries.subst_add hF, PowerSeries.subst_X hF,
-    subst_add (HasSubst.X.add (.of_sq_eq_zero fun i ↦ by rw [sq, hh])),
-    subst_X_add_of_mul_eq_zero hh, hΔsub, Fin.sum_univ_two] at hhom
+    subst_add_add_of_coeff_mem hI HasSubst.X hδvI F.toPowerSeries (F.coeff_smul_sub_mem hφ),
+    subst_self, Fin.sum_univ_two] at hhom
   have hΔeq : Δ = PowerSeries.subst F.toPowerSeries δ -
       PowerSeries.subst (X 0) δ * pderiv 0 F.toPowerSeries -
       PowerSeries.subst (X 1) δ * pderiv 1 F.toPowerSeries := by
-    simp only [δv, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at hhom
+    simp only [δv, id_eq, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one] at hhom
     linear_combination -hhom
   rw [deformationCocycle, ← hΔ, hΔeq, homDefect_𝔾ₐ, PowerSeries.subst_mul hF,
     PowerSeries.subst_mul (hX 0), PowerSeries.subst_mul (hX 1),

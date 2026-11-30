@@ -185,4 +185,9 @@ theorem map_smul_ringHom {σ R S : Type*} [Semiring R] [Semiring S] (φ : R →+
     MvPowerSeries.map φ (r • f) = φ r • MvPowerSeries.map φ f := by
   rw [smul_eq_C_mul, map_mul, map_C, ← smul_eq_C_mul]
 
+/-- Mapping coefficients leaves a pair of coordinate indeterminates unchanged. -/
+theorem map_comp_X_pair {σ S : Type*} [Semiring S] (φ : R →+* S) (i j : σ) :
+    MvPowerSeries.map φ ∘ ![(X i : MvPowerSeries σ R), X j] = ![X i, X j] :=
+  funext fun s ↦ Fin.cases (by simp) (fun _ ↦ by simp) s
+
 end MvPowerSeries

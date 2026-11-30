@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Ideal.Int
 import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.Algebra.Algebra.Rat
 import TauCeti.RingTheory.FormalGroup.LazardRing.Polynomial
+import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
 import TauCeti.RingTheory.FormalGroup.Logarithm.InfiniteHeight
 import TauCeti.RingTheory.Localization.Int
 

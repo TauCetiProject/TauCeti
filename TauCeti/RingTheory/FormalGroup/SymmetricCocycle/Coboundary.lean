@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 public import TauCeti.RingTheory.FormalGroup.SymmetricCocycle.Basic
 import TauCeti.Data.Fin.VecNotation
-import TauCeti.Data.Finsupp.Fin
 import TauCeti.RingTheory.FormalGroup.AddInv
 import TauCeti.RingTheory.FormalGroup.Obstruction
 import TauCeti.RingTheory.MvPowerSeries.Basic
@@ -77,6 +76,20 @@ namespace FormalGroup
 
 variable {R : Type*} [CommRing R] (F : FormalGroup R)
 
+/-- Mapping coefficients through `(F(X₀, X₁), X₂)` gives `((F.map φ)(X₀, X₁), X₂)`. -/
+theorem map_comp_subst_left {S : Type*} [CommRing S] (φ : R →+* S) :
+    MvPowerSeries.map φ ∘ ![F.toPowerSeries.subst ![(X 0 : MvPowerSeries (Fin 3) R), X 1], X 2] =
+      ![(F.map φ).toPowerSeries.subst ![X 0, X 1], X 2] := by
+  rw [Matrix.comp_vec2, map_subst .X_X, ← Function.comp_def (MvPowerSeries.map φ),
+    MvPowerSeries.map_comp_X_pair, ← FormalGroup.map_toPowerSeries, map_X]
+
+/-- Mapping coefficients through `(X₀, F(X₁, X₂))` gives `(X₀, (F.map φ)(X₁, X₂))`. -/
+theorem map_comp_subst_right {S : Type*} [CommRing S] (φ : R →+* S) :
+    MvPowerSeries.map φ ∘ ![X 0, F.toPowerSeries.subst ![(X 1 : MvPowerSeries (Fin 3) R), X 2]] =
+      ![X 0, (F.map φ).toPowerSeries.subst ![X 1, X 2]] := by
+  rw [Matrix.comp_vec2, map_X, map_subst .X_X, ← Function.comp_def (MvPowerSeries.map φ),
+    MvPowerSeries.map_comp_X_pair, ← FormalGroup.map_toPowerSeries]
+
 /-- A **symmetric 2-cocycle** of the formal group law `F`, with coefficients in the additive
 group: a power series `Φ(X, Y)` with `Φ(Y, X) = Φ(X, Y)` and
 `Φ(X, Y) + Φ(F(X, Y), Z) = Φ(X, F(Y, Z)) + Φ(Y, Z)`. -/
@@ -140,15 +153,15 @@ theorem map {S : Type*} [CommRing S] (hΦ : F.IsSymmetricCocycle Φ) (φ : R →
     (F.map φ).IsSymmetricCocycle (Φ.map φ) where
   subst_swap := by
     have h := congrArg (MvPowerSeries.map φ) hΦ.subst_swap
-    simpa only [map_subst .X_X, ← Function.comp_def (MvPowerSeries.map φ), Matrix.comp_vec2,
-      map_X] using h
+    simpa only [map_subst .X_X, ← Function.comp_def (MvPowerSeries.map φ),
+      MvPowerSeries.map_comp_X_pair] using h
   subst_add_subst_eq := by
     have h := congrArg (MvPowerSeries.map φ) hΦ.subst_add_subst_eq
     simpa only [map_add, map_subst .X_X,
       map_subst (.cons_subst_zero_left (0 : Fin 3) 1 2 F.zero_constantCoeff),
       map_subst (.cons_subst_zero_right (0 : Fin 3) 1 2 F.zero_constantCoeff),
-      ← Function.comp_def (MvPowerSeries.map φ), Matrix.comp_vec2,
-      map_X, ← FormalGroup.map_toPowerSeries] using h
+      ← Function.comp_def (MvPowerSeries.map φ), MvPowerSeries.map_comp_X_pair,
+      F.map_comp_subst_left φ, F.map_comp_subst_right φ] using h
 
 /-- If `r ↦ c * φ r` is injective, then `c • Φ.map φ` being a symmetric 2-cocycle of `F.map φ`
 implies that `Φ` is a symmetric 2-cocycle of `F`. -/
@@ -156,8 +169,8 @@ theorem of_smul_map_injective {S : Type*} [CommRing S] {φ : R →+* S} {c : S}
     (h : Function.Injective fun r : R ↦ c * φ r)
     (hΦ : (F.map φ).IsSymmetricCocycle (c • Φ.map φ)) : F.IsSymmetricCocycle Φ := by
   have h1 : c • (Φ.subst ![X 1, X 0]).map φ = c • Φ.map φ := by
-    rw [map_subst .X_X, ← Function.comp_def (MvPowerSeries.map φ), Matrix.comp_vec2,
-      map_X, map_X, ← subst_smul .X_X, hΦ.subst_swap]
+    rw [map_subst .X_X, ← Function.comp_def (MvPowerSeries.map φ), MvPowerSeries.map_comp_X_pair,
+      ← subst_smul .X_X, hΦ.subst_swap]
   have h2 : c • (Φ.subst ![(X 0 : MvPowerSeries (Fin 3) R), X 1] +
       Φ.subst ![F.toPowerSeries.subst ![(X 0 : MvPowerSeries (Fin 3) R), X 1], X 2]).map φ =
       c • (Φ.subst ![X 0, F.toPowerSeries.subst ![(X 1 : MvPowerSeries (Fin 3) R), X 2]] +
@@ -165,8 +178,8 @@ theorem of_smul_map_injective {S : Type*} [CommRing S] {φ : R →+* S} {c : S}
     simpa only [map_add, smul_add, map_subst .X_X,
       map_subst (.cons_subst_zero_left (0 : Fin 3) 1 2 F.zero_constantCoeff),
       map_subst (.cons_subst_zero_right (0 : Fin 3) 1 2 F.zero_constantCoeff),
-      ← Function.comp_def (MvPowerSeries.map φ), Matrix.comp_vec2,
-      map_X, ← FormalGroup.map_toPowerSeries, ← subst_smul (.X_X (R := S)),
+      ← Function.comp_def (MvPowerSeries.map φ), MvPowerSeries.map_comp_X_pair,
+      F.map_comp_subst_left φ, F.map_comp_subst_right φ, ← subst_smul (.X_X (R := S)),
       ← subst_smul (.cons_subst_zero_left (0 : Fin 3) 1 2 (F.map φ).zero_constantCoeff),
       ← subst_smul (.cons_subst_zero_right (0 : Fin 3) 1 2 (F.map φ).zero_constantCoeff)] using
       hΦ.subst_add_subst_eq
@@ -227,12 +240,14 @@ order at least `2`. -/
 theorem two_le_order (hΦ : F.IsSymmetricCocycle Φ) (hΦ₀ : constantCoeff Φ = 0) :
     ((2 : ℕ) : ℕ∞) ≤ Φ.order := by
   refine le_order fun d hd ↦ ?_
-  have hdeg : d 0 + d 1 < 2 := by
-    have : d.degree < 2 := by exact_mod_cast hd
-    rwa [Finsupp.degree_finTwo] at this
-  rw [(Finsupp.univ_sum_single d).symm.trans (Fin.sum_univ_two _)]
-  rcases h0 : d 0 with _ | _ | _ <;> rcases h1 : d 1 with _ | _ | _ <;>
-    first | omega | simp [hΦ₀, hΦ.coeff_single_one_eq_zero, hΦ.coeff_single_zero_eq_zero]
+  have hdeg : d.degree < 2 := by exact_mod_cast hd
+  obtain h0 | h1 : d.degree = 0 ∨ d.degree = 1 := by omega
+  · rw [(Finsupp.degree_eq_zero_iff d).mp h0, coeff_zero_eq_constantCoeff_apply, hΦ₀]
+  · obtain ⟨i, rfl⟩ : d ∈ Set.range (fun a : Fin 2 ↦ Finsupp.single a 1) := by
+      rw [Finsupp.range_single_one]; exact h1
+    fin_cases i
+    · exact hΦ.coeff_single_zero_eq_zero one_ne_zero
+    · exact hΦ.coeff_single_one_eq_zero one_ne_zero
 
 /-- A finite sum of symmetric 2-cocycles is a symmetric 2-cocycle. -/
 theorem sum {ι : Type*} {s : Finset ι} {Φ : ι → MvPowerSeries (Fin 2) R}

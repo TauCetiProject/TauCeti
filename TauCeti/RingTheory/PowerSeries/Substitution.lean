@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.PowerSeries.Jet
 -- Proof-only: lowest homogeneous components of powers.
+import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Order
 -- Proof-only: algebra maps out of `R⟦X⟧` agree with `aeval` on polynomials.
 import TauCeti.RingTheory.PowerSeries.Evaluation
@@ -400,26 +401,10 @@ theorem algHom_eq_substAlgHom {σ : R⟦X⟧ →ₐ[R] S⟦X⟧} (hσ : HasSubst
 substitutable series `a` gives `f (a + h) = f (a) + h f' (a)`. -/
 theorem subst_add_of_sq_eq_zero {a h : S⟦X⟧} (ha : HasSubst a) (hh : h ^ 2 = 0) (f : R⟦X⟧) :
     f.subst (a + h) = f.subst a + h * (d⁄dX f).subst a := by
-  -- `g ↦ g (a) + h g' (a)` is an algebra map, multiplicative by the Leibniz rule and `h ^ 2 = 0`,
-  -- and it sends `X` to `a + h`, so it is the substitution of `a + h`.
-  let T : R⟦X⟧ →ₐ[R] S⟦X⟧ :=
-    { toFun g := substAlgHom ha g + h * substAlgHom ha (d⁄dX g)
-      map_one' := by simp
-      map_mul' g₁ g₂ := by
-        simp only [map_mul, Derivation.leibniz, smul_eq_mul, map_add]
-        linear_combination (-(substAlgHom ha (d⁄dX g₁) * substAlgHom ha (d⁄dX g₂))) * hh
-      map_zero' := by simp
-      map_add' g₁ g₂ := by
-        simp only [map_add]
-        ring
-      commutes' r := by
-        simp only [Derivation.map_algebraMap, map_zero, mul_zero, add_zero, AlgHom.commutes] }
-  have hT (g : R⟦X⟧) : T g = g.subst a + h * (d⁄dX g).subst a := by
-    simp [T, coe_substAlgHom]
-  have hTX : T X = a + h := by rw [hT, derivative_X, subst_X ha, subst_one, mul_one]
-  have hσ := congr($(algHom_eq_substAlgHom (σ := T) (hTX ▸ ha.add (.map ⟨2, hh⟩ _))) f)
-  rw [coe_substAlgHom, hTX, hT] at hσ
-  exact hσ.symm
+  have hadd : (fun _ : Unit ↦ a) + (fun _ : Unit ↦ h) = fun _ ↦ a + h := rfl
+  rw [subst_def, subst_def, subst_def, derivative, ← hadd]
+  simpa [Fintype.sum_unique] using MvPowerSeries.subst_add_of_mul_eq_zero
+    (a := fun _ : Unit ↦ a) (h := fun _ : Unit ↦ h) ha.const (fun _ _ ↦ by simpa [sq] using hh) f
 
 /-- The first-order Taylor formula at `X`: substituting a square-zero perturbation `X + h` of
 `X` gives `f (X + h) = f + h f'`. -/
