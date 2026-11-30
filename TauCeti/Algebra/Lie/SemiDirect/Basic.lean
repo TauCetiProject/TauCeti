@@ -505,10 +505,9 @@ def lineHomLift {L' : Type*} [LieRing L'] [LieAlgebra R L']
   map_smul' _ _ := by
     simp only [smul_eq_mk, RingHom.id_apply, map_smul, smul_add, smul_smul, smul_eq_mul]
   map_lie' {v w} := by
-    simp only [lie_lineHom_eq_mk, map_sub, map_add, map_smul, LieHom.map_lie]
-    rw [add_lie, lie_add, lie_add, smul_lie, smul_lie, lie_smul, lie_smul, lie_self,
-      hz, ← lie_skew (f v.left) z, hz]
-    simp only [smul_neg, smul_zero, zero_smul, add_zero, sub_eq_add_neg]
+    have hv : ⁅f v.left, z⁆ = -f (D v.left) := by rw [← lie_skew, hz]
+    simp only [lie_lineHom_eq_mk, map_sub, map_add, map_smul, LieHom.map_lie, add_lie, lie_add,
+      smul_lie, lie_smul, lie_self, hz, hv, smul_neg, smul_zero, zero_smul, add_zero]
     abel
 
 @[simp]

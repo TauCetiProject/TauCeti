@@ -78,15 +78,11 @@ variable {Φ Ψ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) (hΦs : Φ.
 local notation "cΦ" => twoCocycleOfBilinear R L Φ hΦ hΦs
 local notation "cΨ" => twoCocycleOfBilinear R L Ψ hΨ hΨs
 
-private theorem twoCocycleOfBilinear_eq_smul {r : R} (h : Ψ = r • Φ) : cΨ = r • cΦ := by
-  subst h
-  exact twoCocycleOfBilinear_smul R L r Φ hΦ hΦs _ _
-
 /-- Rescaling the level of a residue central extension: if `Ψ = r • Φ`, the Lie algebra morphism
 from the extension of `Φ` to that of `Ψ` which is the identity on currents and multiplies the
 central coordinate by `r`, so that `K ↦ r • K`. -/
 def levelHom {r : R} (h : Ψ = r • Φ) : ofTwoCocycle cΦ →ₗ⁅R⁆ ofTwoCocycle cΨ :=
-  ofTwoCocycle.smulMap cΦ cΨ r (twoCocycleOfBilinear_eq_smul hΦ hΦs hΨ hΨs h)
+  ofTwoCocycle.smulMap cΦ cΨ r (twoCocycleOfBilinear_eq_smul R L hΦ hΦs hΨ hΨs h)
 
 /-- Level rescaling fixes the current coordinate and multiplies the central coordinate by `r`. -/
 @[simp]
@@ -109,7 +105,7 @@ theorem proj_levelHom {r : R} (h : Ψ = r • Φ) (v : ofTwoCocycle cΦ) :
 /-- If `Ψ = u • Φ` for a unit `u`, the residue central extensions of `Φ` and `Ψ` are isomorphic
 by the identity on currents and `K ↦ u • K`. -/
 def levelEquiv {u : Rˣ} (h : Ψ = (u : R) • Φ) : ofTwoCocycle cΦ ≃ₗ⁅R⁆ ofTwoCocycle cΨ :=
-  ofTwoCocycle.smulMapEquiv cΦ cΨ u (twoCocycleOfBilinear_eq_smul hΦ hΦs hΨ hΨs h)
+  ofTwoCocycle.smulMapEquiv cΦ cΨ u (twoCocycleOfBilinear_eq_smul R L hΦ hΦs hΨ hΨs h)
 
 /-- The level isomorphism fixes the current coordinate and multiplies the central coordinate by
 `u`. -/

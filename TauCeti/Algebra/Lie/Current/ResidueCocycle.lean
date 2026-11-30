@@ -326,6 +326,14 @@ theorem twoCocycleOfBilinear_smul (r : R) (Φ : LinearMap.BilinForm R L) (hΦ : 
     twoCocycleOfBilinear R L (r • Φ) hrΦ hrΦs = r • twoCocycleOfBilinear R L Φ hΦ hΦs :=
   Subtype.ext (twoCochainOfBilinear_smul R L r Φ hΦs hrΦs)
 
+/-- If `Ψ = r • Φ`, then the residue 2-cocycle of `Ψ` equals `r` times that of `Φ`. -/
+theorem twoCocycleOfBilinear_eq_smul {r : R} {Φ Ψ : LinearMap.BilinForm R L}
+    (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
+    (hΨ : Ψ.lieInvariant L) (hΨs : Ψ.IsSymm) (h : Ψ = r • Φ) :
+    twoCocycleOfBilinear R L Ψ hΨ hΨs = r • twoCocycleOfBilinear R L Φ hΦ hΦs := by
+  subst h
+  exact twoCocycleOfBilinear_smul R L r Φ hΦ hΦs hΨ hΨs
+
 section Coefficients
 
 variable {Z Z' : Type*} [AddCommGroup Z] [Module R Z] [AddCommGroup Z'] [Module R Z']

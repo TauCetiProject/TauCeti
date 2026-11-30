@@ -45,10 +45,13 @@ and comparisons with extensions whose kernels are themselves abelian Lie algebra
 * `LieAlgebra.ofTwoCocycle.centralElement`: for coefficients the trivial module `R`, the central
   element `K = (0, 1)`, which is nonzero over a nontrivial ring, and in terms of which every
   element is an element of `L` plus a multiple of `K`
-  (`LieAlgebra.ofTwoCocycle.ofProd_eq_add_smul_centralElement`,
-  `LieAlgebra.ofTwoCocycle.mem_ker_proj_comp_iff`,
-  `LieAlgebra.ofTwoCocycle.exists_bracket_sum_pairing_eq_one`), remaining central in
+  (`LieAlgebra.ofTwoCocycle.ofProd_eq_add_smul_centralElement`), remaining central in
   `derivationExtension`;
+* `LieAlgebra.ofTwoCocycle.mem_ker_proj_comp_iff` and
+  `LieAlgebra.ofTwoCocycle.exists_bracket_sum_pairing_eq_one`: for a map
+  `f : G →ₗ⁅R⁆ ofTwoCocycle c` lifting `K` to `cG`, the kernel of `proj c ∘ f` equals `f.ker`
+  up to multiples of `cG`, and when `G` is perfect `cG` is a bracket sum whose cocycle pairing
+  is `1`;
 * `LieAlgebra.Extension.ofTwoCocycleEquiv`: the comparison of an extension with abelian kernel
   and a linear section with the model of Mathlib's native `Extension.twoCocycleOf`.
 
@@ -878,8 +881,7 @@ theorem mem_ker_proj_comp_iff
   have hfst : ((ofProd c).symm (f y)).fst = 0 := by rwa [← proj_apply]
   have hd := ofProd_eq_add_smul_centralElement c
     ((ofProd c).symm (f y)).fst ((ofProd c).symm (f y)).snd
-  rw [Prod.mk.eta, Equiv.apply_symm_apply, hfst, Prod.mk_zero_zero, of_zero c, zero_add] at hd
-  exact hd
+  simpa [hfst, Prod.mk_zero_zero, of_zero] using ((ofProd c).apply_symm_apply (f y)).symm.trans hd
 
 /-- Express a lift `cG` of `centralElement c₀` in a perfect Lie algebra as a bracket sum whose
 `c₀`-pairing is `1`. -/

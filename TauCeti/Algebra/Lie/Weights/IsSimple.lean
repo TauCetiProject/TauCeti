@@ -90,7 +90,6 @@ theorem exists_eq_smul_killingForm_of_isSimple (H : LieSubalgebra K L) [H.IsCart
   have hall : ∀ x : L, f x = c • x :=
     TauCeti.forall_apply_eq_smul_of_apply_eq_smul K L L f (fun h ↦ hv0 (Subtype.ext h)) hfv_eq
   refine ⟨c, LinearMap.ext₂ fun x y ↦ ?_⟩
-  rw [← hf_killing, hall x, map_smul, LinearMap.smul_apply, LinearMap.smul_apply,
-    LinearMap.smul_apply]
+  simp [← hf_killing, hall x]
 
 end LieSubalgebra
