@@ -606,4 +606,12 @@ theorem isRegularValue_transContinuousLinearEquiv_left_iff (e : E ≃L[𝕜] E')
 
 end LocalDiffeomorph
 
+/-- A value is regular for the negative of a vector-valued map exactly when its negative
+is regular for the original map. -/
+@[simp]
+theorem isRegularValue_neg_iff {g : M → E'} {c : E'} :
+    IsRegularValue I 𝓘(𝕜, E') (-g) c ↔ IsRegularValue I 𝓘(𝕜, E') g (-c) := by
+  simpa [Pi.neg_comp] using
+    (ContinuousLinearEquiv.neg 𝕜 : E' ≃L[𝕜] E').comp_isRegularValue_iff (g := g) (z := -c)
+
 end TauCeti
