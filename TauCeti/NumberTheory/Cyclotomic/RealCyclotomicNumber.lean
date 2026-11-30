@@ -28,7 +28,7 @@ is the relative norm
 `c_m^+ = N_{K(ζ_m)/K(ζ_m + ζ_m⁻¹)}(c_m) ∈ K(ζ_m + ζ_m⁻¹)`,
 where `c_m = N_{K(ζ_{mp})/K(ζ_m)}(1 - ζ_{mp})` is the `p`-extended cyclotomic number. Over
 `K = ℚ`, `ℚ(ζ_m)^+ = ℚ(ζ_m + ζ_m⁻¹)` is the maximal real subfield (the ray class field modulo `m`),
-and `c_m^+` is Rubin's `c̃_m` paired with `c̃_{m∞} = c_m`.
+and `c_m^+` is Rubin's `c_m` (written with a tilde) paired with `c_{m∞} = c_m`.
 
 Since `K(ζ_m + ζ_m⁻¹) = K(ζ_m)` when `m ≤ 2`, the relative norm has degree `1` there, so
 `c_m^+ = c_m` (in particular `c_1^+ = p` and `c_2^+ = 1` for odd prime `p`). When `K` is a totally
