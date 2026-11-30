@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.ULift
+public import Mathlib.Data.ZMod.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 public import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 public import TauCeti.Topology.VectorBundle.Orientation.Basic
@@ -113,6 +115,8 @@ stated in degree `finrank ℝ F`, so `isThomClass_thomClass` transports it along
   `thomClassOfModel_neg` that reversing the orientation negates it.
 * `TauCeti.VectorBundleOrientation.exists_isThomClass`: an oriented real vector bundle has a Thom
   class with coefficients in any commutative ring, for a model fibre in any universe.
+* `TauCeti.exists_isThomClass_zmod_two_of_finrank_eq_one`: existence of a degree-one mod-`2`
+  Thom class of a real line bundle, by `TauCeti.exists_isThomClass_of_two_eq_zero`.
 * `TauCeti.VectorBundleOrientation.singularCohomologyMap_fiberThomPairMap_thomClass`: the integral
   Thom class restricts on each fibre to the generator selected by the fibre orientation, read in
   any linear trivialization.
@@ -972,3 +976,30 @@ theorem isThomClass_thomClass :
 end ThomClass
 
 end TauCeti.VectorBundleOrientation
+
+namespace TauCeti
+
+variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type w} [TopologicalSpace (TotalSpace F E)]
+  [∀ b, AddCommMonoid (E b)] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
+  [FiberBundle F E] [VectorBundle ℝ F E]
+
+/-- A real line bundle over an arbitrary base has a class in `H¹(E, E₀; ℤ/2)`
+whose restriction generates the relative cohomology on every fibre. The witness is in degree
+`1`, and `hF` identifies this degree with the index of `IsThomClass`. No orientation is
+required. The coefficient ring is lifted to the universe of the base.
+See Hatcher, *Algebraic Topology*, Theorem 4D.10. -/
+theorem exists_isThomClass_zmod_two_of_finrank_eq_one (hF : finrank ℝ F = 1) :
+    ∃ u : (thomPair F E).singularCohomology (ModuleCat.of (ULift.{w} (ZMod 2)) (ULift (ZMod 2)))
+      (ULift.{w} (ZMod 2)) (ModuleCat.of (ULift.{w} (ZMod 2)) (ULift (ZMod 2))) 1,
+      IsThomClass F E (hF.symm ▸ u) := by
+  let K := ULift.{w} (ZMod 2)
+  have : FiniteDimensional ℝ F := FiniteDimensional.of_finrank_pos (hF.symm ▸ Nat.zero_lt_one)
+  have h₂ : (2 : K) = 0 := CharP.cast_eq_zero K 2
+  let H (n : ℕ) := (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n
+  have h (n : ℕ) (hn : finrank ℝ F = n) : ∃ u : H n, IsThomClass F E (hn.symm ▸ u) := by
+    subst n
+    exact exists_isThomClass_of_two_eq_zero (F := F) (E := E) K h₂
+  exact h 1 hF
+
+end TauCeti
