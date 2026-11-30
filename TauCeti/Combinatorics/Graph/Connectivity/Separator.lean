@@ -17,13 +17,14 @@ forms require every vertex of the first terminal set to be separated from every 
 second; a set-to-set vertex separator may contain terminals.
 
 The definitions permit ambient vertices or edges that are not present in the graph. Intersecting a
-separator with the actual vertex or edge set does not change the deleted graph, once the terminals
-are actual vertices. This convention makes separators behave directly under passage to subgraphs
-while retaining canonical actual separators through the normalization lemmas below.
+separator with the actual vertex or edge set does not change the deleted graph, so normalization
+preserves separation; for two-terminal vertex separators, the reverse implication requires the
+terminals to be actual vertices. This convention makes separators behave directly under passage to
+subgraphs while retaining canonical actual separators through the normalization lemmas below.
 
 The API records enlargement of a separator, restriction to subgraphs, and compatibility with
-vertex and edge deletion. These facts are the common separator interface used by deletion-based
-connectivity and path--separator duality.
+vertex and edge deletion. These facts are intended for deletion-based connectivity and
+path--separator duality arguments.
 
 ## Main definitions
 
@@ -63,25 +64,183 @@ a vertex of `A`. -/
 def IsEdgeSetSeparator (G : Graph α β) (F : Set β) (A B : Set α) : Prop :=
   ∀ a ∈ A, ∀ b ∈ B, ¬(G.deleteEdges F).Reachable a b
 
-@[simp]
 theorem isVertexSeparator_def :
     G.IsVertexSeparator X s t ↔ s ∉ X ∧ t ∉ X ∧ ¬(G.deleteVerts X).Reachable s t :=
   Iff.rfl
 
-@[simp]
 theorem isEdgeSeparator_def :
     G.IsEdgeSeparator F s t ↔ ¬(G.deleteEdges F).Reachable s t :=
   Iff.rfl
 
-@[simp]
 theorem isVertexSetSeparator_def :
     G.IsVertexSetSeparator X A B ↔ ∀ a ∈ A, ∀ b ∈ B, ¬(G.deleteVerts X).Reachable a b :=
   Iff.rfl
 
-@[simp]
 theorem isEdgeSetSeparator_def :
     G.IsEdgeSetSeparator F A B ↔ ∀ a ∈ A, ∀ b ∈ B, ¬(G.deleteEdges F).Reachable a b :=
   Iff.rfl
+
+/-- A vertex separator between two points is a set-to-set separator between their singletons,
+together with the requirement that it avoids the points. -/
+theorem isVertexSeparator_iff_isVertexSetSeparator :
+    G.IsVertexSeparator X s t ↔ s ∉ X ∧ t ∉ X ∧ G.IsVertexSetSeparator X {s} {t} := by
+  simp [IsVertexSeparator, IsVertexSetSeparator]
+
+/-- An edge separator between two points is a set-to-set separator between their singletons. -/
+theorem isEdgeSeparator_iff_isEdgeSetSeparator :
+    G.IsEdgeSeparator F s t ↔ G.IsEdgeSetSeparator F {s} {t} := by
+  simp [IsEdgeSeparator, IsEdgeSetSeparator]
+
+/-- A vertex set separates two terminals exactly when every walk between actual terminals meets
+the separator. -/
+theorem isVertexSeparator_iff_forall_walk :
+    G.IsVertexSeparator X s t ↔ s ∉ X ∧ t ∉ X ∧
+      (s ∈ V(G) → ∀ p : G.Walk s t, ∃ z ∈ p.support, z ∈ X) := by
+  rw [isVertexSeparator_def]
+  constructor
+  · rintro ⟨hsX, htX, h⟩
+    refine ⟨hsX, htX, fun hs p ↦ ?_⟩
+    by_contra hp
+    push Not at hp
+    exact h (reachable_deleteVerts_iff_exists_walk.mpr ⟨p, hs, hp⟩)
+  · rintro ⟨hsX, htX, h⟩
+    refine ⟨hsX, htX, fun hst ↦ ?_⟩
+    obtain ⟨p, hs, hp⟩ := reachable_deleteVerts_iff_exists_walk.mp hst
+    obtain ⟨z, hz, hzX⟩ := h hs p
+    exact hp z hz hzX
+
+/-- An edge set separates two terminals exactly when every walk between actual terminals uses a
+separating edge. -/
+theorem isEdgeSeparator_iff_forall_walk :
+    G.IsEdgeSeparator F s t ↔ s ∈ V(G) → ∀ p : G.Walk s t, ∃ e ∈ p.edges, e ∈ F := by
+  rw [isEdgeSeparator_def]
+  constructor
+  · intro h hs p
+    by_contra hp
+    push Not at hp
+    exact h (reachable_deleteEdges_iff_exists_walk.mpr ⟨hs, p, hp⟩)
+  · intro h hst
+    obtain ⟨hs, p, hp⟩ := reachable_deleteEdges_iff_exists_walk.mp hst
+    obtain ⟨e, he, heF⟩ := h hs p
+    exact hp e he heF
+
+/-- A vertex set separates two terminal sets exactly when every walk from an actual vertex of the
+first set to the second set meets the separator. -/
+theorem isVertexSetSeparator_iff_forall_walk :
+    G.IsVertexSetSeparator X A B ↔ ∀ a ∈ A, ∀ b ∈ B, a ∈ V(G) →
+      ∀ p : G.Walk a b, ∃ z ∈ p.support, z ∈ X := by
+  rw [isVertexSetSeparator_def]
+  constructor
+  · intro h a ha b hb haG p
+    by_contra hp
+    push Not at hp
+    exact h a ha b hb (reachable_deleteVerts_iff_exists_walk.mpr ⟨p, haG, hp⟩)
+  · intro h a ha b hb hab
+    obtain ⟨p, haG, hp⟩ := reachable_deleteVerts_iff_exists_walk.mp hab
+    obtain ⟨z, hz, hzX⟩ := h a ha b hb haG p
+    exact hp z hz hzX
+
+/-- An edge set separates two terminal sets exactly when every walk from an actual vertex of the
+first set to the second set uses a separating edge. -/
+theorem isEdgeSetSeparator_iff_forall_walk :
+    G.IsEdgeSetSeparator F A B ↔ ∀ a ∈ A, ∀ b ∈ B, a ∈ V(G) →
+      ∀ p : G.Walk a b, ∃ e ∈ p.edges, e ∈ F := by
+  rw [isEdgeSetSeparator_def]
+  constructor
+  · intro h a ha b hb haG p
+    by_contra hp
+    push Not at hp
+    exact h a ha b hb (reachable_deleteEdges_iff_exists_walk.mpr ⟨haG, p, hp⟩)
+  · intro h a ha b hb hab
+    obtain ⟨haG, p, hp⟩ := reachable_deleteEdges_iff_exists_walk.mp hab
+    obtain ⟨e, he, heF⟩ := h a ha b hb haG p
+    exact hp e he heF
+
+namespace IsVertexSetSeparator
+
+theorem not_reachable (h : G.IsVertexSetSeparator X A B) (ha : a ∈ A) (hb : b ∈ B) :
+    ¬(G.deleteVerts X).Reachable a b :=
+  h a ha b hb
+
+/-- Enlarging a vertex set-to-set separator still separates. -/
+theorem mono (h : G.IsVertexSetSeparator X A B) (hXY : X ⊆ Y) :
+    G.IsVertexSetSeparator Y A B :=
+  fun _ ha _ hb hab ↦ h.not_reachable ha hb (hab.mono (G.deleteVerts_anti_right hXY))
+
+/-- Restricting either terminal set preserves separation. -/
+theorem anti (h : G.IsVertexSetSeparator X A B) (hA : A' ⊆ A) (hB : B' ⊆ B) :
+    G.IsVertexSetSeparator X A' B' :=
+  fun a ha b hb ↦ h a (hA ha) b (hB hb)
+
+/-- Set-to-set vertex separation is symmetric in the terminal sets. -/
+theorem symm (h : G.IsVertexSetSeparator X A B) : G.IsVertexSetSeparator X B A :=
+  fun _ hb _ ha hba ↦ h.not_reachable ha hb hba.symm
+
+/-- Every actual vertex in both terminal sets belongs to a vertex separator. -/
+theorem inter_subset (h : G.IsVertexSetSeparator X A B) : A ∩ B ∩ V(G) ⊆ X := by
+  rintro v ⟨⟨hvA, hvB⟩, hvG⟩
+  by_contra hvX
+  exact h.not_reachable hvA hvB (Reachable.refl (by simp [hvG, hvX]))
+
+/-- A set-to-set separator in a graph is also one in any subgraph. -/
+theorem of_le (h : G.IsVertexSetSeparator X A B) (hHG : H ≤ G) :
+    H.IsVertexSetSeparator X A B :=
+  fun _ ha _ hb hab ↦ h.not_reachable ha hb (hab.mono (deleteVerts_mono_left hHG X))
+
+/-- Deleting additional vertices preserves set-to-set vertex separation. -/
+theorem deleteVerts (h : G.IsVertexSetSeparator X A B) (Y : Set α) :
+    (G.deleteVerts Y).IsVertexSetSeparator X A B :=
+  h.of_le deleteVerts_le
+
+/-- Deleting edges preserves set-to-set vertex separation. -/
+theorem deleteEdges (h : G.IsVertexSetSeparator X A B) (D : Set β) :
+    (G.deleteEdges D).IsVertexSetSeparator X A B :=
+  h.of_le deleteEdges_le
+
+end IsVertexSetSeparator
+
+namespace IsEdgeSetSeparator
+
+theorem not_reachable (h : G.IsEdgeSetSeparator F A B) (ha : a ∈ A) (hb : b ∈ B) :
+    ¬(G.deleteEdges F).Reachable a b :=
+  h a ha b hb
+
+/-- Enlarging an edge set-to-set separator still separates. -/
+theorem mono (h : G.IsEdgeSetSeparator F A B) (hFD : F ⊆ D) :
+    G.IsEdgeSetSeparator D A B :=
+  fun _ ha _ hb hab ↦ h.not_reachable ha hb (hab.mono (G.deleteEdges_anti_right hFD))
+
+/-- Restricting either terminal set preserves separation. -/
+theorem anti (h : G.IsEdgeSetSeparator F A B) (hA : A' ⊆ A) (hB : B' ⊆ B) :
+    G.IsEdgeSetSeparator F A' B' :=
+  fun a ha b hb ↦ h a (hA ha) b (hB hb)
+
+/-- Set-to-set edge separation is symmetric in the terminal sets. -/
+theorem symm (h : G.IsEdgeSetSeparator F A B) : G.IsEdgeSetSeparator F B A :=
+  fun _ hb _ ha hba ↦ h.not_reachable ha hb hba.symm
+
+/-- Two sets of actual vertices separated by edges are disjoint. -/
+theorem disjoint (h : G.IsEdgeSetSeparator F A B) (hAB : A ∩ B ⊆ V(G)) : Disjoint A B := by
+  rw [Set.disjoint_left]
+  intro v hvA hvB
+  exact h.not_reachable hvA hvB (Reachable.refl (by simpa using hAB ⟨hvA, hvB⟩))
+
+/-- A set-to-set separator in a graph is also one in any subgraph. -/
+theorem of_le (h : G.IsEdgeSetSeparator F A B) (hHG : H ≤ G) :
+    H.IsEdgeSetSeparator F A B :=
+  fun _ ha _ hb hab ↦ h.not_reachable ha hb (hab.mono (deleteEdges_mono_left hHG F))
+
+/-- Deleting vertices preserves set-to-set edge separation. -/
+theorem deleteVerts (h : G.IsEdgeSetSeparator F A B) (Y : Set α) :
+    (G.deleteVerts Y).IsEdgeSetSeparator F A B :=
+  h.of_le deleteVerts_le
+
+/-- Deleting additional edges preserves set-to-set edge separation. -/
+theorem deleteEdges (h : G.IsEdgeSetSeparator F A B) (D : Set β) :
+    (G.deleteEdges D).IsEdgeSetSeparator F A B :=
+  h.of_le deleteEdges_le
+
+end IsEdgeSetSeparator
 
 namespace IsVertexSeparator
 
@@ -101,24 +260,21 @@ theorem ne (h : G.IsVertexSeparator X s t) (hs : s ∈ V(G)) : s ≠ t := by
   exact h.not_reachable (Reachable.refl (by simp [hs, h.left_notMem]))
 
 /-- Vertex separation is symmetric in the terminals. -/
-theorem symm (h : G.IsVertexSeparator X s t) : G.IsVertexSeparator X t s :=
-  ⟨h.right_notMem, h.left_notMem, fun hts ↦ h.not_reachable hts.symm⟩
+theorem symm (h : G.IsVertexSeparator X s t) : G.IsVertexSeparator X t s := by
+  rw [isVertexSeparator_iff_isVertexSetSeparator] at h ⊢
+  exact ⟨h.2.1, h.1, h.2.2.symm⟩
 
 /-- Enlarging a vertex separator still separates, provided the larger set avoids the terminals. -/
 theorem mono (h : G.IsVertexSeparator X s t) (hXY : X ⊆ Y) (hsY : s ∉ Y) (htY : t ∉ Y) :
     G.IsVertexSeparator Y s t := by
-  refine ⟨hsY, htY, fun hst ↦ h.not_reachable ?_⟩
-  obtain ⟨p, hs, hp⟩ := reachable_deleteVerts_iff_exists_walk.mp hst
-  exact reachable_deleteVerts_iff_exists_walk.mpr
-    ⟨p, hs, fun z hz hzX ↦ hp z hz (hXY hzX)⟩
+  rw [isVertexSeparator_iff_isVertexSetSeparator] at h ⊢
+  exact ⟨hsY, htY, h.2.2.mono hXY⟩
 
 /-- A separator in a graph is also a separator in any subgraph. -/
 theorem of_le (h : G.IsVertexSeparator X s t) (hHG : H ≤ G) :
     H.IsVertexSeparator X s t := by
-  refine ⟨h.left_notMem, h.right_notMem, fun hst ↦ h.not_reachable ?_⟩
-  obtain ⟨p, hs, hp⟩ := reachable_deleteVerts_iff_exists_walk.mp hst
-  exact reachable_deleteVerts_iff_exists_walk.mpr
-    ⟨p.mapLe hHG, hHG.vertexSet_mono hs, by simpa using hp⟩
+  rw [isVertexSeparator_iff_isVertexSetSeparator] at h ⊢
+  exact ⟨h.1, h.2.1, h.2.2.of_le hHG⟩
 
 /-- Deleting additional vertices preserves vertex separation. -/
 theorem deleteVerts (h : G.IsVertexSeparator X s t) (Y : Set α) :
@@ -134,28 +290,29 @@ end IsVertexSeparator
 
 namespace IsEdgeSeparator
 
+theorem not_reachable (h : G.IsEdgeSeparator F s t) :
+    ¬(G.deleteEdges F).Reachable s t :=
+  h
+
 /-- Actual terminals separated by edges are distinct. -/
 theorem ne (h : G.IsEdgeSeparator F s t) (hs : s ∈ V(G)) : s ≠ t := by
   rintro rfl
-  exact h (Reachable.refl (by simpa using hs))
+  exact h.not_reachable (Reachable.refl (by simpa using hs))
 
 /-- Edge separation is symmetric in the terminals. -/
 theorem symm (h : G.IsEdgeSeparator F s t) : G.IsEdgeSeparator F t s :=
-  fun hts ↦ h hts.symm
+  isEdgeSeparator_iff_isEdgeSetSeparator.mpr
+    (isEdgeSeparator_iff_isEdgeSetSeparator.mp h).symm
 
 /-- Enlarging an edge separator still separates. -/
-theorem mono (h : G.IsEdgeSeparator F s t) (hFD : F ⊆ D) : G.IsEdgeSeparator D s t := by
-  intro hst
-  obtain ⟨hs, p, hp⟩ := reachable_deleteEdges_iff_exists_walk.mp hst
-  exact h (reachable_deleteEdges_iff_exists_walk.mpr
-    ⟨hs, p, fun e he heF ↦ hp e he (hFD heF)⟩)
+theorem mono (h : G.IsEdgeSeparator F s t) (hFD : F ⊆ D) : G.IsEdgeSeparator D s t :=
+  isEdgeSeparator_iff_isEdgeSetSeparator.mpr
+    ((isEdgeSeparator_iff_isEdgeSetSeparator.mp h).mono hFD)
 
 /-- A separator in a graph is also a separator in any subgraph. -/
-theorem of_le (h : G.IsEdgeSeparator F s t) (hHG : H ≤ G) : H.IsEdgeSeparator F s t := by
-  intro hst
-  obtain ⟨hs, p, hp⟩ := reachable_deleteEdges_iff_exists_walk.mp hst
-  exact h (reachable_deleteEdges_iff_exists_walk.mpr
-    ⟨hHG.vertexSet_mono hs, p.mapLe hHG, by simpa using hp⟩)
+theorem of_le (h : G.IsEdgeSeparator F s t) (hHG : H ≤ G) : H.IsEdgeSeparator F s t :=
+  isEdgeSeparator_iff_isEdgeSetSeparator.mpr
+    ((isEdgeSeparator_iff_isEdgeSetSeparator.mp h).of_le hHG)
 
 /-- Deleting vertices preserves edge separation. -/
 theorem deleteVerts (h : G.IsEdgeSeparator F s t) (Y : Set α) :
@@ -169,110 +326,10 @@ theorem deleteEdges (h : G.IsEdgeSeparator F s t) (D : Set β) :
 
 end IsEdgeSeparator
 
-/-- A vertex separator between two points is a set-to-set separator between their singletons,
-together with the requirement that it avoids the points. -/
-theorem isVertexSeparator_iff_isVertexSetSeparator :
-    G.IsVertexSeparator X s t ↔ s ∉ X ∧ t ∉ X ∧ G.IsVertexSetSeparator X {s} {t} := by
-  simp [IsVertexSeparator, IsVertexSetSeparator]
-
-/-- An edge separator between two points is a set-to-set separator between their singletons. -/
-theorem isEdgeSeparator_iff_isEdgeSetSeparator :
-    G.IsEdgeSeparator F s t ↔ G.IsEdgeSetSeparator F {s} {t} := by
-  simp [IsEdgeSeparator, IsEdgeSetSeparator]
-
-namespace IsVertexSetSeparator
-
-/-- Enlarging a vertex set-to-set separator still separates. -/
-theorem mono (h : G.IsVertexSetSeparator X A B) (hXY : X ⊆ Y) :
-    G.IsVertexSetSeparator Y A B := by
-  intro a ha b hb hab
-  obtain ⟨p, haG, hp⟩ := reachable_deleteVerts_iff_exists_walk.mp hab
-  exact h a ha b hb (reachable_deleteVerts_iff_exists_walk.mpr
-    ⟨p, haG, fun z hz hzX ↦ hp z hz (hXY hzX)⟩)
-
-/-- Restricting either terminal set preserves separation. -/
-theorem antitone (h : G.IsVertexSetSeparator X A B) (hA : A' ⊆ A) (hB : B' ⊆ B) :
-    G.IsVertexSetSeparator X A' B' :=
-  fun a ha b hb ↦ h a (hA ha) b (hB hb)
-
-/-- Set-to-set vertex separation is symmetric in the terminal sets. -/
-theorem symm (h : G.IsVertexSetSeparator X A B) : G.IsVertexSetSeparator X B A :=
-  fun b hb a ha hba ↦ h a ha b hb hba.symm
-
-/-- Every actual vertex in both terminal sets belongs to a vertex separator. -/
-theorem inter_subset (h : G.IsVertexSetSeparator X A B) (hA : A ⊆ V(G)) : A ∩ B ⊆ X := by
-  rintro v ⟨hvA, hvB⟩
-  by_contra hvX
-  exact h v hvA v hvB (Reachable.refl (by simp [hA hvA, hvX]))
-
-/-- A set-to-set separator in a graph is also one in any subgraph. -/
-theorem of_le (h : G.IsVertexSetSeparator X A B) (hHG : H ≤ G) :
-    H.IsVertexSetSeparator X A B := by
-  intro a ha b hb hab
-  obtain ⟨p, haH, hp⟩ := reachable_deleteVerts_iff_exists_walk.mp hab
-  exact h a ha b hb (reachable_deleteVerts_iff_exists_walk.mpr
-    ⟨p.mapLe hHG, hHG.vertexSet_mono haH, by simpa using hp⟩)
-
-/-- Deleting additional vertices preserves set-to-set vertex separation. -/
-theorem deleteVerts (h : G.IsVertexSetSeparator X A B) (Y : Set α) :
-    (G.deleteVerts Y).IsVertexSetSeparator X A B :=
-  h.of_le deleteVerts_le
-
-/-- Deleting edges preserves set-to-set vertex separation. -/
-theorem deleteEdges (h : G.IsVertexSetSeparator X A B) (D : Set β) :
-    (G.deleteEdges D).IsVertexSetSeparator X A B :=
-  h.of_le deleteEdges_le
-
-end IsVertexSetSeparator
-
-namespace IsEdgeSetSeparator
-
-/-- Enlarging an edge set-to-set separator still separates. -/
-theorem mono (h : G.IsEdgeSetSeparator F A B) (hFD : F ⊆ D) :
-    G.IsEdgeSetSeparator D A B := by
-  intro a ha b hb hab
-  obtain ⟨haG, p, hp⟩ := reachable_deleteEdges_iff_exists_walk.mp hab
-  exact h a ha b hb (reachable_deleteEdges_iff_exists_walk.mpr
-    ⟨haG, p, fun e he heF ↦ hp e he (hFD heF)⟩)
-
-/-- Restricting either terminal set preserves separation. -/
-theorem antitone (h : G.IsEdgeSetSeparator F A B) (hA : A' ⊆ A) (hB : B' ⊆ B) :
-    G.IsEdgeSetSeparator F A' B' :=
-  fun a ha b hb ↦ h a (hA ha) b (hB hb)
-
-/-- Set-to-set edge separation is symmetric in the terminal sets. -/
-theorem symm (h : G.IsEdgeSetSeparator F A B) : G.IsEdgeSetSeparator F B A :=
-  fun b hb a ha hba ↦ h a ha b hb hba.symm
-
-/-- Two sets of actual vertices separated by edges are disjoint. -/
-theorem disjoint (h : G.IsEdgeSetSeparator F A B) (hA : A ⊆ V(G)) : Disjoint A B := by
-  rw [Set.disjoint_left]
-  intro v hvA hvB
-  exact h v hvA v hvB (Reachable.refl (by simpa using hA hvA))
-
-/-- A set-to-set separator in a graph is also one in any subgraph. -/
-theorem of_le (h : G.IsEdgeSetSeparator F A B) (hHG : H ≤ G) :
-    H.IsEdgeSetSeparator F A B := by
-  intro a ha b hb hab
-  obtain ⟨haH, p, hp⟩ := reachable_deleteEdges_iff_exists_walk.mp hab
-  exact h a ha b hb (reachable_deleteEdges_iff_exists_walk.mpr
-    ⟨hHG.vertexSet_mono haH, p.mapLe hHG, by simpa using hp⟩)
-
-/-- Deleting vertices preserves set-to-set edge separation. -/
-theorem deleteVerts (h : G.IsEdgeSetSeparator F A B) (Y : Set α) :
-    (G.deleteVerts Y).IsEdgeSetSeparator F A B :=
-  h.of_le deleteVerts_le
-
-/-- Deleting additional edges preserves set-to-set edge separation. -/
-theorem deleteEdges (h : G.IsEdgeSetSeparator F A B) (D : Set β) :
-    (G.deleteEdges D).IsEdgeSetSeparator F A B :=
-  h.of_le deleteEdges_le
-
-end IsEdgeSetSeparator
-
 /-! ### Normalization to actual vertices and edges -/
 
 /-- A vertex separator between actual terminals can be restricted to the actual vertex set. -/
+@[simp]
 theorem isVertexSeparator_inter_vertexSet_iff (hs : s ∈ V(G)) (ht : t ∈ V(G)) :
     G.IsVertexSeparator (X ∩ V(G)) s t ↔ G.IsVertexSeparator X s t := by
   simp only [isVertexSeparator_def, deleteVerts_inter_vertexSet]
@@ -283,33 +340,38 @@ theorem isVertexSeparator_inter_vertexSet_iff (hs : s ∈ V(G)) (ht : t ∈ V(G)
     exact ⟨fun hX ↦ hsX hX.1, fun hX ↦ htX hX.1, h⟩
 
 /-- An edge separator can be restricted to the actual edge set. -/
+@[simp]
 theorem isEdgeSeparator_inter_edgeSet_iff :
     G.IsEdgeSeparator (F ∩ E(G)) s t ↔ G.IsEdgeSeparator F s t := by
   simp only [isEdgeSeparator_def, deleteEdges_inter_edgeSet]
 
 /-- A vertex set-to-set separator can be restricted to the actual vertex set. -/
+@[simp]
 theorem isVertexSetSeparator_inter_vertexSet_iff :
     G.IsVertexSetSeparator (X ∩ V(G)) A B ↔ G.IsVertexSetSeparator X A B := by
   simp only [isVertexSetSeparator_def, deleteVerts_inter_vertexSet]
 
 /-- An edge set-to-set separator can be restricted to the actual edge set. -/
+@[simp]
 theorem isEdgeSetSeparator_inter_edgeSet_iff :
     G.IsEdgeSetSeparator (F ∩ E(G)) A B ↔ G.IsEdgeSetSeparator F A B := by
   simp only [isEdgeSetSeparator_def, deleteEdges_inter_edgeSet]
 
 namespace IsVertexSeparator
 
-/-- Restrict a separator to the actual vertices of a subgraph containing the terminals. -/
-theorem restrict (h : G.IsVertexSeparator X s t) (hHG : H ≤ G)
-    (hs : s ∈ V(H)) (ht : t ∈ V(H)) : H.IsVertexSeparator (X ∩ V(H)) s t :=
-  (isVertexSeparator_inter_vertexSet_iff hs ht).mpr (h.of_le hHG)
+/-- Intersect a separator with the actual vertices of a subgraph. -/
+theorem inter_vertexSet_of_le (h : G.IsVertexSeparator X s t) (hHG : H ≤ G) :
+    H.IsVertexSeparator (X ∩ V(H)) s t := by
+  have h' := h.of_le hHG
+  refine ⟨fun hsX ↦ h'.left_notMem hsX.1, fun htX ↦ h'.right_notMem htX.1, ?_⟩
+  simpa only [deleteVerts_inter_vertexSet] using h'.not_reachable
 
 end IsVertexSeparator
 
 namespace IsEdgeSeparator
 
-/-- Restrict a separator to the actual edges of a subgraph. -/
-theorem restrict (h : G.IsEdgeSeparator F s t) (hHG : H ≤ G) :
+/-- Intersect a separator with the actual edges of a subgraph. -/
+theorem inter_edgeSet_of_le (h : G.IsEdgeSeparator F s t) (hHG : H ≤ G) :
     H.IsEdgeSeparator (F ∩ E(H)) s t :=
   isEdgeSeparator_inter_edgeSet_iff.mpr (h.of_le hHG)
 
@@ -317,8 +379,8 @@ end IsEdgeSeparator
 
 namespace IsVertexSetSeparator
 
-/-- Restrict a set-to-set separator to the actual vertices of a subgraph. -/
-theorem restrict (h : G.IsVertexSetSeparator X A B) (hHG : H ≤ G) :
+/-- Intersect a set-to-set separator with the actual vertices of a subgraph. -/
+theorem inter_vertexSet_of_le (h : G.IsVertexSetSeparator X A B) (hHG : H ≤ G) :
     H.IsVertexSetSeparator (X ∩ V(H)) A B :=
   isVertexSetSeparator_inter_vertexSet_iff.mpr (h.of_le hHG)
 
@@ -326,8 +388,8 @@ end IsVertexSetSeparator
 
 namespace IsEdgeSetSeparator
 
-/-- Restrict a set-to-set separator to the actual edges of a subgraph. -/
-theorem restrict (h : G.IsEdgeSetSeparator F A B) (hHG : H ≤ G) :
+/-- Intersect a set-to-set separator with the actual edges of a subgraph. -/
+theorem inter_edgeSet_of_le (h : G.IsEdgeSetSeparator F A B) (hHG : H ≤ G) :
     H.IsEdgeSetSeparator (F ∩ E(H)) A B :=
   isEdgeSetSeparator_inter_edgeSet_iff.mpr (h.of_le hHG)
 
@@ -336,22 +398,26 @@ end IsEdgeSetSeparator
 /-! ### Compatibility with deletion -/
 
 /-- Separating after prior vertex deletion is equivalent to deleting the union at once. -/
+@[simp]
 theorem isVertexSeparator_deleteVerts_iff (hs : s ∉ Y) (ht : t ∉ Y) :
     (G.deleteVerts Y).IsVertexSeparator X s t ↔ G.IsVertexSeparator (Y ∪ X) s t := by
   simp [IsVertexSeparator, hs, ht]
 
 /-- Separating after prior edge deletion is equivalent to deleting the union at once. -/
+@[simp]
 theorem isEdgeSeparator_deleteEdges_iff :
     (G.deleteEdges D).IsEdgeSeparator F s t ↔ G.IsEdgeSeparator (D ∪ F) s t := by
   simp [IsEdgeSeparator]
 
 /-- Set-to-set vertex separation after prior deletion is separation by the union. -/
+@[simp]
 theorem isVertexSetSeparator_deleteVerts_iff :
     (G.deleteVerts Y).IsVertexSetSeparator X A B ↔
       G.IsVertexSetSeparator (Y ∪ X) A B := by
   simp [IsVertexSetSeparator]
 
 /-- Set-to-set edge separation after prior deletion is separation by the union. -/
+@[simp]
 theorem isEdgeSetSeparator_deleteEdges_iff :
     (G.deleteEdges D).IsEdgeSetSeparator F A B ↔ G.IsEdgeSetSeparator (D ∪ F) A B := by
   simp [IsEdgeSetSeparator]
