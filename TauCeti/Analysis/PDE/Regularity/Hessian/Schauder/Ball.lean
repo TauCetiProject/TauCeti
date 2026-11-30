@@ -20,13 +20,14 @@ import TauCeti.Topology.MetricSpace.Holder
 # Kellogg's theorem on a ball
 
 Let `0 < α < 1` and let `B = ball x₀ R` be a ball in `ℝ^{n+1}`. This file proves Kellogg's theorem
-on `B`: for every `α`-Hölder `f` on `B`, the Dirichlet problem `Δu = f` in `B`, `u = 0` on the
-sphere, has a solution in `C^{2,α}(B)`. In the language of the method of continuity, the Laplacian
-maps the elements of `C^{2,α}(B)` vanishing on `∂B` onto `C^{0,α}(B)`
-(`TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL_of_eq_ball`). Kellogg's theorem on
-every bounded domain with `C^{2,α}` boundary, balls included, is
+on `B` for functions: for every `α`-Hölder `f` on `B`, the Dirichlet problem `Δu = f` in `B`,
+`u = 0` on the sphere, has a solution that is continuous on the closed ball and whose second
+derivative is `α`-Hölder on `B`
+(`TauCeti.PDE.exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two_ball`). Kellogg's
+theorem in `C^{2,α}`, on every bounded domain with `C^{2,α}` boundary, balls included, is
 `TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL`, proved through weak solutions; the
-proof here instead regularizes Perron's solution at the sphere by the Kelvin transform.
+proof here instead regularizes Perron's solution at the sphere by the Kelvin transform, which also
+gives continuity up to the sphere.
 
 Perron's method produces a solution that is only `C²` in `B` and continuous on its closure
 (`TauCeti.PDE.exists_contDiffOn_laplacian_eq_continuousOn_closure_eqOn_frontier`). The content is
@@ -59,8 +60,7 @@ minus the origin, and fixes `e₀`. Composing with the translation by `e₀` giv
 
 Away from the sphere this is the interior regularity. The local Hölder bounds near the points of
 the compact closed ball patch to a Hölder bound on `B`
-(`IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter`), and with the bounds on `u` and `Du` this
-places the Perron solution in `C^{2,α}(B)`.
+(`IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter`).
 
 ## Main declarations
 
@@ -69,8 +69,6 @@ places the Perron solution in `C^{2,α}(B)`.
 * `TauCeti.PDE.exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two_ball`: for
   `α`-Hölder `g` on `B`, the solution of `Δv = g` in `B` vanishing on the sphere has `α`-Hölder
   second derivative on `B`.
-* `TauCeti.CkHolderSpaceOn.surjective_laplacianL_comp_subtypeL_of_eq_ball`: Kellogg's theorem on a
-  ball, in `C^{2,α}(B)`.
 
 ## References
 
@@ -534,50 +532,5 @@ theorem exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two_ball 
   exact hg.congr fun z hz ↦ (hΔ z hz).symm
 
 end PDE
-
-namespace CkHolderSpaceOn
-
-variable {n : ℕ}
-
-local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
-
-/-- **Kellogg's theorem on a ball.** Let `0 < α < 1` and let `Ω` be a ball. Then the Laplacian maps
-the elements of `C^{2,α}(Ω)` vanishing on `∂Ω` onto `C^{0,α}(Ω)`: the Dirichlet problem `Δu = f` in
-`Ω`, `u = 0` on `∂Ω`, has a solution `u ∈ C^{2,α}(Ω)` for every `f ∈ C^{0,α}(Ω)`. -/
-theorem surjective_laplacianL_comp_subtypeL_of_eq_ball {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1)
-    {Ω : TopologicalSpace.Opens E} {x₀ : E} {R : ℝ} (hΩ : (Ω : Set E) = ball x₀ R) :
-    Function.Surjective
-      (laplacianL α Ω ℝ ∘L (vanishingOnFrontierSubmodule 2 α Ω ℝ).subtypeL) := by
-  intro f
-  obtain ⟨g, hgf, hgH, -⟩ := f.exists_holderOnWith_closure_and_norm_le hα
-  obtain ⟨v, hv, hvc, hv0, hΔv, L, hL⟩ :=
-    PDE.exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two_ball hα hα1
-      (hgH.mono (by rw [hΩ]; exact subset_closure))
-  rw [← hΩ] at hv hΔv hL
-  -- Bounds for `v` and its first two derivatives on `Ω`.
-  obtain ⟨M, hM⟩ := hv.exists_norm_iteratedFDeriv_le_of_holderOnWith Ω.isOpen
-    (hΩ ▸ convex_ball _ _) (hΩ ▸ isBounded_ball) hL
-  have hbdd (i : ℕ) (hi : i ≤ 2) : ∃ C, ∀ x : Ω, ‖_root_.iteratedFDeriv ℝ i v x‖ ≤ C :=
-    ⟨M, fun x ↦ hM i hi x x.property⟩
-  set u := ofContDiffOn v hv hbdd ⟨L, HolderWith.restrict_iff.2 hL⟩
-  have hu (y : E) (hy : y ∈ (Ω : Set E)) : u.extend y = v y := by
-    rw [u.extend_apply_of_mem hy]
-    exact ofContDiffOn_apply _ _ _ _ ⟨y, hy⟩
-  -- `u` vanishes on `∂Ω`, since `v` is continuous up to the sphere and zero there.
-  have huX : u ∈ vanishingOnFrontierSubmodule 2 α Ω ℝ := by
-    refine (mem_vanishingOnFrontierSubmodule_iff).2 fun x hx ↦ ?_
-    rw [hΩ, frontier_ball x₀ (ne_of_gt ?_)] at hx
-    · have hxc := hvc x (sphere_subset_closedBall hx)
-      rw [ContinuousWithinAt, hv0 x hx] at hxc
-      refine (hxc.mono_left (nhdsWithin_mono x (hΩ ▸ ball_subset_closedBall))).congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with y hy using (hu y hy).symm
-    · by_contra hR
-      simp [ball_eq_empty.2 (not_lt.1 hR)] at hx
-  refine ⟨⟨u, huX⟩, HolderSpace.ext fun x ↦ ?_⟩
-  simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
-  rw [laplacianL_apply u x (Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds x.property) hu),
-    hΔv x x.property, hgf]
-
-end CkHolderSpaceOn
 
 end TauCeti
