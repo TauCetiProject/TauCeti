@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Subadditive
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.Subadditive
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.SpecialFunctions.Log.SumLogDiv.Sq
 
 /-!
@@ -106,24 +107,6 @@ theorem linearAddLog_add_sub_le (μ : ℝ) {C : ℝ} (hC : 0 ≤ C) (n m : ℕ) 
   push_cast
   linarith [mul_le_mul_of_nonneg_left h hC]
 
-/-- The error `C log (k + 1)` is summable against `k⁻²`. -/
-theorem summable_mul_log_add_one_div_sq (C : ℝ) :
-    Summable fun k : ℕ ↦ C * log (k + 1) / (k : ℝ) ^ 2 := by
-  have h : Summable fun k : ℕ ↦ log (k + 1) / (k : ℝ) ^ 2 := by
-    refine .of_nonneg_of_le (fun k ↦ ?_) (fun k ↦ ?_)
-      (summable_log_div_sq.add ((summable_one_div_nat_pow.2 one_lt_two).mul_left (log 2)))
-    · have : 0 ≤ log ((k : ℝ) + 1) := log_nonneg (by simp)
-      positivity
-    · rcases k.eq_zero_or_pos with rfl | hk
-      · simp
-      · have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-        have hlog : log ((k : ℝ) + 1) ≤ log k + log 2 := by
-          rw [← log_mul (by positivity) two_ne_zero]
-          exact log_le_log (by positivity) (by linarith)
-        calc log ((k : ℝ) + 1) / (k : ℝ) ^ 2 ≤ (log k + log 2) / (k : ℝ) ^ 2 := by gcongr
-          _ = log k / (k : ℝ) ^ 2 + log 2 * (1 / (k : ℝ) ^ 2) := by ring
-  simpa [mul_div_assoc] using h.mul_left C
-
 /-- `linearAddLog μ C n / n` tends to `μ`. -/
 theorem tendsto_linearAddLog_div (μ C : ℝ) :
     Tendsto (fun n : ℕ ↦ linearAddLog μ C n / n) atTop (𝓝 μ) := by
@@ -143,7 +126,8 @@ example (μ : ℝ) {C : ℝ} (hC : 0 ≤ C) :
     ∃ L, Tendsto (fun n : ℕ ↦ linearAddLog μ C n / n) atTop (𝓝 L) :=
   tendsto_div_of_superadditive_error (f := fun k ↦ C * log (k + 1)) (n₀ := 0)
     (fun j k hjk ↦ mul_le_mul_of_nonneg_left (log_le_log (by positivity) (by gcongr)) hC)
-    (summable_mul_log_add_one_div_sq C) (fun n m _ _ _ _ ↦ linearAddLog_add_sub_le μ hC n m)
+    (by simpa [mul_div_assoc] using summable_log_add_one_div_sq.mul_left C)
+    (fun n m _ _ _ _ ↦ linearAddLog_add_sub_le μ hC n m)
     (tendsto_linearAddLog_div μ C).bddAbove_range
 
 /-- For `C > 0` the sequence is not superadditive: `a 2 < a 1 + a 1`, as `log 3 < 2 log 2`. -/
@@ -197,14 +181,8 @@ example {f : ℕ → ℝ} {n₀ : ℕ}
   linarith
 
 /-- `-n log n / n` tends to `-∞`. -/
-theorem tendsto_negMulLog_div : Tendsto (fun n : ℕ ↦ negMulLog n / n) atTop atBot := by
-  have h : Tendsto (fun n : ℕ ↦ -log n) atTop atBot :=
-    tendsto_neg_atTop_atBot.comp (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
-  refine h.congr' ?_
-  filter_upwards [eventually_ne_atTop 0] with n hn
-  have : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  rw [negMulLog]
-  field_simp
+example : Tendsto (fun n : ℕ ↦ negMulLog n / n) atTop atBot :=
+  tendsto_negMulLog_div_atTop_atBot.comp tendsto_natCast_atTop_atTop
 
 /-- No nondecreasing error admissible for `-n log n` is summable against `k⁻²`: otherwise
 `TauCeti.tendsto_div_of_superadditive_error` would give `-log n` a finite limit. -/
@@ -218,6 +196,7 @@ example {f : ℕ → ℝ} {n₀ : ℕ} (hf : Monotone f)
     exact div_nonpos_of_nonpos_of_nonneg (by rw [negMulLog]; linarith) (Nat.cast_nonneg n)⟩
   obtain ⟨L, hL⟩ :=
     tendsto_div_of_superadditive_error (a := fun n : ℕ ↦ negMulLog n) hf hs ha hbdd
-  exact not_tendsto_nhds_of_tendsto_atBot tendsto_negMulLog_div L hL
+  exact not_tendsto_nhds_of_tendsto_atBot
+    (tendsto_negMulLog_div_atTop_atBot.comp tendsto_natCast_atTop_atTop) L hL
 
 end TauCeti.SuperadditiveErrorExamples
