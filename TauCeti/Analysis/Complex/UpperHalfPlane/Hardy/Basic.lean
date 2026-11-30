@@ -10,10 +10,8 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.Analysis.Complex.JensenFormula
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
@@ -31,15 +29,15 @@ upper half-plane `ℂ₊` with
 * `TauCeti.lintegral_rpow_eNorm_le_upperHalfPlaneHardyNorm_rpow`: on every horizontal line
   `Im z = y > 0`, `∫ |F(x + iy)|^p dx ≤ ‖F‖_p^p`.
 * `TauCeti.MemUpperHalfPlaneHardy.rpow_norm_le`: the **point bound**
-  `|F(z)|^p ≤ 2 ‖F‖_p^p / (π Im z)` for `F ∈ H^p(ℂ₊)`, `1 ≤ p < ∞` and `z ∈ ℂ₊`.
+  `|F(z)|^p ≤ 2 ‖F‖_p^p / (π Im z)` for `F ∈ H^p(ℂ₊)`, `0 < p < ∞` and `z ∈ ℂ₊`.
 * `TauCeti.not_memUpperHalfPlaneHardy_const`: a nonzero constant is in no `H^p(ℂ₊)`, `0 < p < ∞`.
 
-The point bound: for `0 < r < Im z`, the mean-value property of the harmonic function `F` on the
-disc `D(z, r)` (`InnerProductSpace.HarmonicOnNhd.setAverage_ball_eq`) and Hölder's bound on an
-average (`TauCeti.enorm_setAverage_rpow_le`) bound `|F(z)|^p` by the mean of `|F|^p` over the
-disc. The disc lies in the strip `|Im w - Im z| < r`, on which Tonelli's theorem bounds the
-integral of `|F|^p` by `2r ‖F‖_p^p` (`TauCeti.setLIntegral_reProdIm_le`). So
-`|F(z)|^p ≤ 2 ‖F‖_p^p / (π r)`; let `r → Im z`.
+The point bound: for `0 < r < Im z`, the sub-mean-value inequality for `|F|^p` on the disc
+`D(z, r)` (`AnalyticOnNhd.norm_rpow_le_setAverage_ball`, valid for every `0 < p` since
+`log |F|` is subharmonic) bounds `|F(z)|^p` by the mean of `|F|^p` over the disc. The disc lies in
+the strip `|Im w - Im z| < r`, on which Tonelli's theorem bounds the integral of `|F|^p` by
+`2r ‖F‖_p^p` (`TauCeti.setLIntegral_reProdIm_le`). So `|F(z)|^p ≤ 2 ‖F‖_p^p / (π r)`; let
+`r → Im z`.
 
 ## References
 
@@ -154,12 +152,11 @@ theorem lintegral_rpow_eNorm_le_upperHalfPlaneHardyNorm_rpow {p : ℝ} (hp : 0 <
 /-! ### The point bound -/
 
 /-- The point bound at a radius: for `0 < r < Im z`, `|F(z)|^p ≤ 2 ‖F‖_p^p / (π r)`. -/
-private theorem rpow_norm_le_of_lt {p : ℝ} (hp : 1 ≤ p)
+private theorem rpow_norm_le_of_lt {p : ℝ} (hp : 0 < p)
     (hF : MemUpperHalfPlaneHardy (ENNReal.ofReal p) F) {z : ℂ} {r : ℝ} (hr : 0 < r)
     (hrz : r < z.im) :
     ‖F z‖ ^ p ≤
       2 * (upperHalfPlaneHardyNorm (ENNReal.ofReal p) F).toReal ^ p / (π * r) := by
-  have hp0 : 0 < p := by linarith
   set H := upperHalfPlaneHardyNorm (ENNReal.ofReal p) F
   -- the closed disc lies in the half-plane, and the open disc in the strip `|Im w - Im z| < r`
   have hball : closedBall z r ⊆ upperHalfPlaneSet := fun w hw ↦ by
@@ -169,40 +166,39 @@ private theorem rpow_norm_le_of_lt {p : ℝ} (hp : 1 ≤ p)
   have hballS : ball z r ⊆ univ ×ℂ Ioo (z.im - r) (z.im + r) := fun w hw ↦ by
     have : |w.im - z.im| < r := (abs_im_le_norm (w - z)).trans_lt (by simpa [dist_eq_norm] using hw)
     exact ⟨trivial, by linarith [abs_lt.1 this], by linarith [abs_lt.1 this]⟩
-  -- the mean-value property
-  have hharm : InnerProductSpace.HarmonicOnNhd F (closedBall z r) := fun w hw ↦
-    (hF.differentiableOn.analyticAt
-      (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds (hball hw))).harmonicAt
-  -- Hölder on the disc, then Tonelli on the strip
-  have h : ‖F z‖ₑ ^ p ≤ (volume (ball z r))⁻¹ * (ENNReal.ofReal (2 * r) * H ^ p) := calc
-    ‖F z‖ₑ ^ p = ‖⨍ w in ball z r, F w‖ₑ ^ p := by
-      rw [InnerProductSpace.HarmonicOnNhd.setAverage_ball_eq hharm hr]
-    _ ≤ (volume (ball z r))⁻¹ * ∫⁻ w in ball z r, ‖F w‖ₑ ^ p := enorm_setAverage_rpow_le hp
-    _ ≤ (volume (ball z r))⁻¹ * ∫⁻ w in univ ×ℂ Ioo (z.im - r) (z.im + r), ‖F w‖ₑ ^ p := by
-      gcongr
-    _ ≤ (volume (ball z r))⁻¹ * (ENNReal.ofReal (2 * r) * H ^ p) := by
-      gcongr
-      refine (setLIntegral_reProdIm_le (C := H ^ p) fun y hy ↦ ?_).trans_eq ?_
-      · rw [Measure.restrict_univ]
-        exact lintegral_rpow_eNorm_le_upperHalfPlaneHardyNorm_rpow hp0 (by linarith [hy.1])
-      · rw [Real.volume_Ioo]
-        ring_nf
-  have hfin : (volume (ball z r))⁻¹ * (ENNReal.ofReal (2 * r) * H ^ p) ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (measure_ball_pos volume z hr).ne')
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-        (ENNReal.rpow_ne_top_of_nonneg hp0.le hF.upperHalfPlaneHardyNorm_lt_top.ne))
-  have := ENNReal.toReal_mono hfin h
-  rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp0.le,
-    ENNReal.toReal_ofReal (by positivity)] at this
-  refine this.trans_eq ?_
-  simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, ← measureReal_def,
-    Complex.volume_real_ball z hr.le, ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 * r),
-    ENNReal.toReal_rpow]
-  field_simp
+  have han : AnalyticOnNhd ℂ F (closedBall z r) := fun w hw ↦
+    hF.differentiableOn.analyticAt (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds (hball hw))
+  -- Tonelli on the strip bounds the integral of `|F|^p` over the disc
+  have hint : ∫ w in ball z r, ‖F w‖ ^ p ≤ 2 * r * H.toReal ^ p := by
+    have hl : ∫⁻ w in ball z r, ‖F w‖ₑ ^ p ≤ ENNReal.ofReal (2 * r) * H ^ p := calc
+      _ ≤ ∫⁻ w in univ ×ℂ Ioo (z.im - r) (z.im + r), ‖F w‖ₑ ^ p := lintegral_mono_set hballS
+      _ ≤ ENNReal.ofReal (2 * r) * H ^ p := by
+        refine (setLIntegral_reProdIm_le (C := H ^ p) fun y hy ↦ ?_).trans_eq ?_
+        · rw [Measure.restrict_univ]
+          exact lintegral_rpow_eNorm_le_upperHalfPlaneHardyNorm_rpow hp (by linarith [hy.1])
+        · rw [Real.volume_Ioo]
+          ring_nf
+    have hfin : ENNReal.ofReal (2 * r) * H ^ p ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+      (ENNReal.rpow_ne_top_of_nonneg hp.le hF.upperHalfPlaneHardyNorm_lt_top.ne)
+    have hm : AEStronglyMeasurable (fun w ↦ ‖F w‖ ^ p) (volume.restrict (ball z r)) :=
+      ((han.continuousOn.mono ball_subset_closedBall).norm.rpow_const
+        fun _ _ ↦ Or.inr hp.le).aestronglyMeasurable measurableSet_ball
+    rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ by positivity) hm]
+    calc _ = (∫⁻ w in ball z r, ‖F w‖ₑ ^ p).toReal := by
+          simp_rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le]
+      _ ≤ (ENNReal.ofReal (2 * r) * H ^ p).toReal := ENNReal.toReal_mono hfin hl
+      _ = 2 * r * H.toReal ^ p := by
+        rw [ENNReal.toReal_mul, ENNReal.toReal_rpow, ENNReal.toReal_ofReal (by positivity)]
+  -- the sub-mean-value inequality for `|F|^p` on the disc
+  have h := han.norm_rpow_le_setAverage_ball hr hp.le
+  rw [setAverage_eq, smul_eq_mul, Complex.volume_real_ball z hr.le] at h
+  calc ‖F z‖ ^ p ≤ (π * r ^ 2)⁻¹ * ∫ w in ball z r, ‖F w‖ ^ p := h
+    _ ≤ (π * r ^ 2)⁻¹ * (2 * r * H.toReal ^ p) := by gcongr
+    _ = 2 * H.toReal ^ p / (π * r) := by field_simp
 
-/-- **The point bound in `H^p(ℂ₊)`.** For `1 ≤ p < ∞`, `F ∈ H^p(ℂ₊)` and `z ∈ ℂ₊`,
+/-- **The point bound in `H^p(ℂ₊)`.** For `0 < p < ∞`, `F ∈ H^p(ℂ₊)` and `z ∈ ℂ₊`,
 `|F(z)|^p ≤ 2 ‖F‖_p^p / (π Im z)`. -/
-theorem MemUpperHalfPlaneHardy.rpow_norm_le {p : ℝ} (hp : 1 ≤ p)
+theorem MemUpperHalfPlaneHardy.rpow_norm_le {p : ℝ} (hp : 0 < p)
     (hF : MemUpperHalfPlaneHardy (ENNReal.ofReal p) F) {z : ℂ} (hz : 0 < z.im) :
     ‖F z‖ ^ p ≤
       2 * (upperHalfPlaneHardyNorm (ENNReal.ofReal p) F).toReal ^ p / (π * z.im) := by
