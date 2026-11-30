@@ -37,7 +37,14 @@ need not solve the Floer equation over the core. Then `D_{u'}` is Fredholm exact
 then with the same index
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_pairOfPants_map`). So the
 Fredholm property and the index of the pair-of-pants operator only depend on the data and the map
-on the ends, and they may be computed for any convenient choice of both over the core.
+on the ends, and they may be computed for any convenient choice of both over the core. Moving the
+map is moving the data: along `u + d` the operator is that along `u` of the data read at the
+target point moved by `d`, with `K_t` corrected by `-ω(∂t d, ·)`
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right`).
+Where `d` vanishes far out on the ends, so does its derivative
+(`TauCeti.SymplecticForm.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord`), and there the
+moved data are the original ones; for `d` of class `C³` the correction is of class `C²`
+(`TauCeti.SymplecticForm.contDiffAt_apply_clm_apply_stdComplexLineImag`).
 
 This is the pair-of-pants counterpart of the invariance under the data for cylinders
 (`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_of_cylindrical_data`), and the proof follows
@@ -541,58 +548,53 @@ open Floer ConformalSobolev
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 omit [FiniteDimensional ℝ V] in
-/-- If two maps agree on `S` beyond the height `R₀` of every end, their difference and its
-derivative vanish at every point of `S` beyond the height `R₀` of some end. -/
-private theorem sub_eq_zero_and_fderiv_sub_eq_zero_of_lt_fst_positiveEndCoord
-    {u u' : ℝ × ℝ → V} {R₀ : ℝ}
-    (huu' : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R₀ ≤ (positiveEndCoord q z).1 → u' z = u z)
+/-- If a map vanishes on `S` beyond the height `R₀` of every end, it vanishes with its derivative
+at every point of `S` beyond the height `R₀` of some end. -/
+theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord {d : ℝ × ℝ → V} {R₀ : ℝ}
+    (hd₀ : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R₀ ≤ (positiveEndCoord q z).1 → d z = 0)
     {q : Puncture} {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
     (hR : R₀ < (positiveEndCoord q z).1) :
-    u' z - u z = 0 ∧ fderiv ℝ (fun w ↦ u' w - u w) z = 0 := by
+    d z = 0 ∧ fderiv ℝ d z = 0 := by
   have hc := continuousAt_fst_positiveEndCoord q
     (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
-  have hev : (fun w ↦ u' w - u w) =ᶠ[𝓝 z] 0 := by
+  have hev : d =ᶠ[𝓝 z] 0 := by
     filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz, hc.eventually (lt_mem_nhds hR)]
       with w hw hwR
-    simp [huu' q w hw hwR.le]
+    exact hd₀ q w hw hwR.le
   exact ⟨hev.eq_of_nhds, by rw [hev.fderiv_eq]; simp⟩
 
-/-- For a `C³` map `d`, the linear functions `ω(∂t d(z), ·)` form a `C²` function of `(z, y)`. -/
-private theorem contDiffAt_apply_fderiv_stdComplexLineImag (ω : SymplecticForm V)
-    {d : ℝ × ℝ → V} {z : ℝ × ℝ} (y : V) (hd : ContDiffAt ℝ 3 d z) :
-    ContDiffAt ℝ 2 (fun p : (ℝ × ℝ) × V ↦ ω (fderiv ℝ d p.1 stdComplexLineImag) p.2) (z, y) := by
-  have hdt : ContDiffAt ℝ 2 ((fun w ↦ fderiv ℝ d w stdComplexLineImag) ∘ Prod.fst) (z, y) :=
-    (((hd.fderiv_right (m := 2) (by norm_num)).clm_apply contDiffAt_const).comp (z, y)
-      contDiffAt_fst)
-  exact ω.contDiffAt_apply_comp hdt contDiffAt_snd
+/-- For a `C²` family `D` of linear maps `ℝ × ℝ → V`, such as the derivatives of a `C³` map, the
+linear functions `ω(D(x) ∂t, ·)` form a `C²` function of `(x, y)`. -/
+theorem contDiffAt_apply_clm_apply_stdComplexLineImag (ω : SymplecticForm V) {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] {D : X → ℝ × ℝ →L[ℝ] V} {x : X} (y : V)
+    (hD : ContDiffAt ℝ 2 D x) :
+    ContDiffAt ℝ 2 (fun p : X × V ↦ ω (D p.1 stdComplexLineImag) p.2) (x, y) :=
+  ω.contDiffAt_apply_comp ((hD.clm_apply contDiffAt_const).comp (x, y) contDiffAt_fst)
+    contDiffAt_snd
 
-/-- Along a map `u'` with `u' - u` of class `C³` on `S`, the pair-of-pants operator is the operator
-along `u` of the data read at the target point moved by `u' - u`, with `K_t` corrected by
-`-ω(∂t (u' - u), ·)`
-(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`). -/
-private theorem floerConformalSobolevOperator_pairOfPants_eq_of_sub (ω : SymplecticForm V)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u u' : ℝ × ℝ → V}
-    (hu : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 u z)
-    (hd : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 3 (fun w ↦ u' w - u w) z)
-    (hKt' : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, u' z)) :
+/-- Along a map `u + d` with `d` differentiable on `S`, the pair-of-pants operator is the operator
+along `u` of the data read at the target point moved by `d`, with `K_t` corrected by
+`-ω(∂t d, ·)`. This is
+`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right` for `C²`
+Hamiltonians `K_t`. -/
+theorem floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right
+    (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {u d : ℝ × ℝ → V} (hu : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 u z)
+    (hd : ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ d z)
+    (hKt : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, u z + d z)) :
     ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u' =
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (fun w ↦ u w + d w) =
       ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J z (y + (u' z - u z))).toLinearMap.toContinuousLinearMap)
-        (fun z y ↦ Ks z (y + (u' z - u z)))
-        (fun z y ↦ Kt z (y + (u' z - u z)) -
-          ω (fderiv ℝ (fun w ↦ u' w - u w) z stdComplexLineImag) y) u := by
-  have hud (z : ℝ × ℝ) : u z + (u' z - u z) = u' z := add_sub_cancel _ _
+        (fun z y ↦ (J z (y + d z)).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ Ks z (y + d z))
+        (fun z y ↦ Kt z (y + d z) - ω (fderiv ℝ d z stdComplexLineImag) y) u := by
   have hKtd (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      ∀ᶠ y in 𝓝 (u z + (u' z - u z)), DifferentiableAt ℝ (Kt z) y := by
-    have h : ContDiffAt ℝ 2 (Kt z) (u z + (u' z - u z)) := by
-      rw [hud]; exact (hKt' z hz).comp (u' z) (contDiffAt_const.prodMk contDiffAt_id)
-    exact (h.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
-  conv_lhs => rw [show u' = fun w ↦ u w + (u' w - u w) from funext fun w ↦ (hud w).symm]
+      ∀ᶠ y in 𝓝 (u z + d z), DifferentiableAt ℝ (Kt z) y :=
+    (((hKt z hz).comp (u z + d z) (contDiffAt_const.prodMk contDiffAt_id)).eventually
+      (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
   exact ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right
     isOpen_thricePuncturedSphereReal.measurableSet _ Ks Kt
-    (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero)
-    (fun z hz ↦ (hd z hz).differentiableAt (by norm_num)) hKtd
+    (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero) hd hKtd
 
 /-- The Fredholm property and the index of the pair-of-pants operator along `u'` and along `u`
 agree, for maps `u` and `u'` equal on the ends. This is
@@ -659,14 +661,13 @@ private theorem isFredholm_iff_and_index_eq_of_pairOfPants_map (ω : SymplecticF
   -- The data read at the moved target point `y + d(z)`, with `K_t` corrected.
   set J' : ℝ × ℝ → V → AlmostComplexStructure V := fun w y ↦ J w (y + d w)
   set Ks' : ℝ × ℝ → V → ℝ := fun w y ↦ Ks w (y + d w)
-  set Kt' : ℝ × ℝ → V → ℝ :=
-    fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y
+  set Kt' : ℝ × ℝ → V → ℝ := fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y
   -- Beyond the height `R₁'` of an end `d` vanishes near `z`: the new data are the original ones.
   set R₁' := max R₁ (max R₀ 0 + 1)
   have hdata (q : Puncture) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
       (hzR : R₁' ≤ (positiveEndCoord q z).1) : J' z = J z ∧ Ks' z = Ks z ∧ Kt' z = Kt z := by
-    obtain ⟨hd₀, hd₁⟩ :=
-      sub_eq_zero_and_fderiv_sub_eq_zero_of_lt_fst_positiveEndCoord (q := q) huu' hz
+    obtain ⟨hd₀, hd₁⟩ := eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord (d := d) (q := q)
+      (fun q z hz hzR ↦ sub_eq_zero.2 (huu' q z hz hzR)) hz
       (by linarith [le_max_left R₀ 0, le_max_right R₁ (max R₀ 0 + 1)])
     refine ⟨funext fun y ↦ ?_, funext fun y ↦ ?_, funext fun y ↦ ?_⟩ <;>
       simp [J', Ks', Kt', d, hd₀, hd₁]
@@ -674,8 +675,7 @@ private theorem isFredholm_iff_and_index_eq_of_pairOfPants_map (ω : SymplecticF
       J' (positiveEndChart q ζ) = Je q ζ.2 := by
     have hpos : 0 < ζ.1 := by linarith [le_max_right R₀ 0, le_max_right R₁ (max R₀ 0 + 1)]
     rw [(hdata q _ (positiveEndChart_mem_thricePuncturedSphereReal hpos)
-      (by rwa [fst_positiveEndCoord_positiveEndChart])).1,
-      hJeq q ζ ((le_max_left _ _).trans hζ)]
+      (by rwa [fst_positiveEndCoord_positiveEndChart])).1, hJeq q ζ ((le_max_left _ _).trans hζ)]
   have hK' (q : Puncture) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
       (hzR : R₁' ≤ (positiveEndCoord q z).1) :
       Ks' z = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
@@ -693,11 +693,13 @@ private theorem isFredholm_iff_and_index_eq_of_pairOfPants_map (ω : SymplecticF
   have hKt'' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
       ContDiffAt ℝ 2 (uncurry Kt') (z, u z) :=
     (ContDiffAt.comp_prodMk_add (by rw [hud]; exact hKt' z hz) ((hd z hz).of_le (by norm_num))).sub
-      (contDiffAt_apply_fderiv_stdComplexLineImag ω (u z) (hd z hz))
+      (contDiffAt_apply_clm_apply_stdComplexLineImag ω _ ((hd z hz).fderiv_right (by norm_num)))
   have hc'' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : ω.Compatible (J' z (u z)) := by
     simpa only [J', hud] using hc' z hz
   -- Along `u` the new data have the operator of the original data along `u'`.
-  rw [floerConformalSobolevOperator_pairOfPants_eq_of_sub ω hu hd hKt']
+  rw [← funext hud, floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right ω (J := J)
+    (Ks := Ks) hu (fun z hz ↦ (hd z hz).differentiableAt (by norm_num))
+    fun z hz ↦ by rw [hud]; exact hKt' z hz]
   exact ⟨(isFredholm_floerConformalSobolevOperator_iff_of_pairOfPants_data ω hH hHs hX hx hnd hJe
       hJex hJeq hJeq' hK hK' hJ hJ'' hKs hKt hKs'' hKt'' hJt (fun z y ↦ hJt z (y + d z)) hc hc''
       hu hF hux hδ).symm,

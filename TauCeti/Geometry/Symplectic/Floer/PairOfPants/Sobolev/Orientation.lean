@@ -58,10 +58,10 @@ be transported along paths of maps. Let `d_i` be families of maps, jointly `C³`
 vanishing far out on the ends, and consider the paths of maps `μ ↦ u + d_i(μ, ·)`, which need not
 solve the Floer equation over the core. Transport along paths of data and maps with the same data
 and the same maps at the endpoints again depends only on the endpoints
-(`detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_map_congr`), and transport
-around a loop of data and maps is trivial
-(`detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_map_eq_map`). Moving the map
-is moving the data
+(`detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_congr`), and
+transport around a loop of data and maps is trivial
+(`detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_eq_map`). Moving the
+map is moving the data
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`): the operator
 along `u + d(μ, ·)` is that along `u` of the data read at the target point moved by `d(μ, z)`, with
 `K_t` corrected by `-ω(∂t d(μ, z), ·)`. These moved data are as regular along `u` as the original
@@ -79,11 +79,11 @@ In the namespace `TauCeti.SymplecticForm`:
   end data depends only on the data at the endpoints.
 * `detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_eq_map`: orientation
   transport around a loop of pair-of-pants data with fixed end data is trivial.
-* `detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_map_congr`: orientation
-  transport of the determinant lines of the pair-of-pants operator along a path of data and maps
-  with fixed end data depends only on the data and the maps at the endpoints.
-* `detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_map_eq_map`: orientation
-  transport around a loop of pair-of-pants data and maps with fixed end data is trivial.
+* `detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_congr`:
+  orientation transport of the determinant lines of the pair-of-pants operator along a path of
+  data and maps with fixed end data depends only on the data and the maps at the endpoints.
+* `detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_eq_map`:
+  orientation transport around a loop of pair-of-pants data and maps with fixed end data is trivial.
 
 ## References
 
@@ -456,15 +456,9 @@ private theorem pairOfPants_moved (ω : SymplecticForm V) {H : Puncture → ℝ 
       (hz : z ∈ thricePuncturedSphereReal) (hzR : R₁' ≤ (positiveEndCoord q z).1) :
       movedAlmostComplex J d (μ, z) = J (μ, z) ∧ movedHamiltonian Ks d (μ, z) = Ks (μ, z) ∧
         movedTimeHamiltonian ω Kt d (μ, z) = Kt (μ, z) := by
-    have hR : R₀ < (positiveEndCoord q z).1 := by
-      linarith [le_max_left R₀ 0, le_max_right R₁ (max R₀ 0 + 1)]
-    have hev : (fun w ↦ d (μ, w)) =ᶠ[𝓝 z] 0 := by
-      filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz,
-        (continuousAt_fst_positiveEndCoord q (ne_endCenter
-          (mem_thricePuncturedSphereReal_iff.1 hz) q)).eventually (lt_mem_nhds hR)] with w hw hwR
-      exact hd₀ μ hμ q w hw hwR.le
-    have hd₁ : fderiv ℝ (fun w ↦ d (μ, w)) z = 0 := by rw [hev.fderiv_eq]; simp
-    have hd₂ : d (μ, z) = 0 := hev.eq_of_nhds
+    obtain ⟨hd₂, hd₁⟩ := eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord
+      (d := fun w ↦ d (μ, w)) (q := q) (hd₀ μ hμ) hz
+      (by linarith [le_max_left R₀ 0, le_max_right R₁ (max R₀ 0 + 1)])
     refine ⟨funext fun y ↦ ?_, funext fun y ↦ ?_, funext fun y ↦ ?_⟩ <;>
       simp [movedAlmostComplex, movedHamiltonian, movedTimeHamiltonian, hd₁, hd₂]
   refine ⟨hdata, fun μ hμ q ζ hζ ↦ ?_, fun μ hμ q z hz hzR ↦ ?_, fun μ hμ z hz ↦ ?_,
@@ -480,23 +474,16 @@ private theorem pairOfPants_moved (ω : SymplecticForm V) {H : Puncture → ℝ 
       ((hd μ hμ z hz).of_le (by norm_num))
   · exact ContDiffAt.comp_prodMk_add (g := uncurry Ks) (hKs μ hμ z hz)
       ((hd μ hμ z hz).of_le (by norm_num))
-  · have hdt : ContDiffAt ℝ 2 ((fun p : ℝ × (ℝ × ℝ) ↦
-        fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) ∘ Prod.fst) ((μ, z), u z) :=
-      (((hd μ hμ z hz).fderiv_slice (m := 2) (by norm_num)).clm_apply contDiffAt_const).comp
-        ((μ, z), u z) contDiffAt_fst
-    exact (ContDiffAt.comp_prodMk_add (g := uncurry Kt) (hKt μ hμ z hz)
-      ((hd μ hμ z hz).of_le (by norm_num))).sub (ω.contDiffAt_apply_comp hdt contDiffAt_snd)
+  · exact (ContDiffAt.comp_prodMk_add (g := uncurry Kt) (hKt μ hμ z hz)
+      ((hd μ hμ z hz).of_le (by norm_num))).sub
+      (contDiffAt_apply_clm_apply_stdComplexLineImag ω (u z)
+        ((hd μ hμ z hz).fderiv_slice (m := 2) (by norm_num)))
   · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
-    have hKtd (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-        ∀ᶠ y in 𝓝 (u z + d (μ, z)), DifferentiableAt ℝ (Kt (μ, z)) y :=
-      (((hKt μ hμ z hz).comp (u z + d (μ, z))
-        (contDiffAt_const.prodMk contDiffAt_id)).eventually (by simp)).mono
-        fun y hy ↦ hy.differentiableAt (by norm_num)
-    exact ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right
-      isOpen_thricePuncturedSphereReal.measurableSet _ (fun z ↦ Ks (μ, z)) (fun z ↦ Kt (μ, z))
-      (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero)
+    exact floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right ω
+      (Kt := fun z ↦ Kt (μ, z)) hu
       (fun z hz ↦ (((hd μ hμ z hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
-        (by norm_num))) hKtd
+        (by norm_num))) fun z hz ↦ (hKt μ hμ z hz).comp (z, u z + d (μ, z))
+        ((contDiffAt_const.prodMk contDiffAt_fst).prodMk contDiffAt_snd)
 
 /-- Where the data of a path read at the moved target point are the original data, a map solving
 the Floer equation of the original data solves that of the moved data. -/
@@ -544,7 +531,7 @@ Moving the map is moving the data
 `u + d(μ, ·)` the operator is that along `u` of the data read at the target point moved by
 `d(μ, z)`, with `K_t` corrected by `-ω(∂t d(μ, z), ·)`. So this is the statement along `u` for
 the two moved paths of data. -/
-theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_map_congr
+theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_congr
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {L : Puncture → ℝ≥0}
     (hX : ∀ q, LipschitzWith (L q)
@@ -658,13 +645,13 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_ma
   simp only [Function.comp_apply, h₁, LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq]
 
 /-- **Orientation transport around a loop of pair-of-pants data and maps is trivial.** Under the
-hypotheses of `detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_map_congr` on
-a single path of data `μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` and maps `μ ↦ u + d(μ, ·)`, with the same
+hypotheses of `detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_congr`
+on a single path of data `μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` and maps `μ ↦ u + d(μ, ·)`, with the same
 data and the same map at `μ = a` and at `μ = b`, transporting an orientation of the determinant
 line of the operator at `a` to `b` along the path is the identification of the determinant lines
 of the equal operators at `a` and at `b`. So the determinant lines of the pair-of-pants operator
 are orientable over every loop of data and maps with fixed end data. -/
-theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_map_eq_map
+theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_eq_map
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {L : Puncture → ℝ≥0}
     (hX : ∀ q, LipschitzWith (L q)
@@ -733,8 +720,8 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_ma
   have hg : ContDiff ℝ ⊤ fun p : ℝ × (ℝ × ℝ) ↦ (a, p.2) := contDiff_const.prodMk contDiff_snd
   have hg' : ContDiff ℝ ⊤ fun p : (ℝ × (ℝ × ℝ)) × V ↦ ((a, p.1.2), p.2) :=
     (contDiff_const.prodMk contDiff_fst.snd).prodMk contDiff_snd
-  have key := detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_map_congr ω hH
-    hHs hX hx hnd hJe hJex (J₂ := fun p ↦ J (a, p.2)) (Ks₂ := fun p ↦ Ks (a, p.2))
+  have key := detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_congr ω
+    hH hHs hX hx hnd hJe hJex (J₂ := fun p ↦ J (a, p.2)) (Ks₂ := fun p ↦ Ks (a, p.2))
     (Kt₂ := fun p ↦ Kt (a, p.2)) (d₂ := fun p ↦ d (a, p.2)) hJeq (fun _ _ ↦ hJeq a ha) hK
     (fun _ _ ↦ hK a ha) hd
     (fun μ _ z hz ↦ ((hd a ha z hz).comp (μ, z) (hg.of_le le_top).contDiffAt :)) hd₀
