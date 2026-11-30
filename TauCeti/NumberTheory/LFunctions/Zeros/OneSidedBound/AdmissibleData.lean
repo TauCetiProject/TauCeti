@@ -27,8 +27,9 @@ auxiliary primes and the level prime. The level window uses the weights of the v
 sparse set (named by `AdmissibleData.placeWeight`) and the product of the chosen auxiliary
 primes. The bounds `AdmissibleData.placeWeight_mem_Icc` and
 `AdmissibleData.mul_b_le_x₁_mul_placeWeight` specialize the two-valued estimates in
-`WeightBounds`. The integral norm witness lives in that tower's CM field, while the auxiliary norm
-witness lives in the quadratic base.
+`WeightBounds`. The cutoff separation gives `AdmissibleData.four_mul_log_x₁_le_log_b`.
+The integral norm witness lives in that tower's CM field, while the auxiliary norm witness
+lives in the quadratic base.
 
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
@@ -177,6 +178,16 @@ theorem mul_b_le_x₁_mul_placeWeight (D : AdmissibleData P vacuumBound x)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : x * D.b ≤ D.x₁ * D.placeWeight σ := by
   rw [D.placeWeight_def]
   exact mul_le_mul_cutoffWeight (σ ∈ D.bPlaces) D.x_le_x₁ D.x₁_dvd_mul_b
+
+/-- The cutoff separation in `D` gives `4 * log x₁ ≤ log b`, independently of the place. -/
+theorem four_mul_log_x₁_le_log_b (D : AdmissibleData P vacuumBound x) :
+    4 * Real.log D.x₁ ≤ Real.log D.b := by
+  have hx₁ : (1 : ℝ) ≤ D.x₁ := by exact_mod_cast D.x₁_pos
+  have hpow : (D.x₁ : ℝ) ^ (10 ^ 6 : ℕ) ≤ D.b := by exact_mod_cast D.pow_x₁_le_b
+  have hlog : (↑(10 ^ 6 : ℕ) : ℝ) * Real.log D.x₁ ≤ Real.log D.b := by
+    simpa only [Real.log_pow] using
+      Real.log_le_log (by positivity : 0 < (D.x₁ : ℝ) ^ (10 ^ 6 : ℕ)) hpow
+  exact (mul_le_mul_of_nonneg_right (by norm_num) (Real.log_nonneg hx₁)).trans hlog
 
 end AdmissibleData
 
