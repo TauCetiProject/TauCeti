@@ -87,20 +87,11 @@ theorem pullbackNormalConeOverIsoTotalSpaceScheme_hom_left_totalSpacePullbackFst
       pullback.fst i.normalConeOver.hom g ≫ hi.normalConeOverIsoTotalSpaceScheme.hom.left := by
   rw [pullbackNormalConeOverIsoTotalSpaceScheme_def, Iso.trans_hom, Iso.symm_hom, Iso.app_inv,
     Functor.mapIso_hom]
-  have hE : ((totalSpaceSchemeBaseChangeIso g).inv.app
-        (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left ≫
-      ((totalSpaceSchemeBaseChangeIso g).hom.app
-        (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left = 𝟙 _ :=
-    ((MorphismProperty.Comma.forget _ _ _ _ _ ⋙ Comma.fst _ _).mapIso
-      ((totalSpaceSchemeBaseChangeIso g).app _)).inv_hom_id
-  have hF : ((totalSpaceSchemeBaseChangeIso g).inv.app
-        (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left ≫
-      (totalSpacePullbackFst g (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left =
-        pullback.fst _ g :=
-    (congrArg _ (totalSpaceSchemeBaseChangeIso_hom_app_left_fst g _).symm).trans
-      ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hE).trans (Category.id_comp _)))
+  -- `rw [Category.assoc]` fails here: `@IsAffineHom` only has type `MorphismProperty Scheme`
+  -- after unfolding, so the goal is not type-correct at implicit transparency.
   exact (Category.assoc _ _ _).trans
-    ((congrArg _ hF).trans (baseChangeAffineSchemeOver_map_left_fst g _))
+    ((congrArg _ (totalSpaceSchemeBaseChangeIso_inv_app_left_totalSpacePullbackFst g _)).trans
+      (baseChangeAffineSchemeOver_map_left_fst g _))
 
 /-- **The normal cone of a base change lies in the pulled-back normal bundle.** For a closed
 regular immersion `i : X ⟶ Y` and a pullback square `h` exhibiting the closed immersion
@@ -163,9 +154,6 @@ instance isClosedImmersion_normalConeToPullbackNormalBundle (hi : i.IsRegularImm
     (h : IsPullback i' g f i) :
     IsClosedImmersion (hi.normalConeToPullbackNormalBundle h) := by
   rw [normalConeToPullbackNormalBundle_def]
-  have : IsIso (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom.left :=
-    Functor.map_isIso (MorphismProperty.Comma.forget _ _ _ _ _ ⋙ Comma.fst _ _)
-      (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom
   -- Instance search fails on the unfolded composite, so both factors are named.
   have hI : IsClosedImmersion (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom.left :=
     inferInstance
