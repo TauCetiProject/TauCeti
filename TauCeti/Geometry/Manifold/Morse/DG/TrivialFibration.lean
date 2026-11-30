@@ -299,6 +299,27 @@ noncomputable def dgMorseHomologyTrivialActionKunnethIso [IsSemisimpleRing R]
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).mapTrivialActionHomologyKunnethIso
       (loopChainAugmentation Y y₀ R) 𝓕.isDGRightModule n).symm
 
+/-- On the summand `Hᵖ(𝓕) ⊗ H^q(𝒦)`, the inverse of `dgMorseHomologyTrivialActionKunnethIso` is the
+cross product followed by the map in homology of
+`TauCeti.TwistingCocycle.mapTrivialActionTensorIso` and of the inverse of
+`dgMorseComplexTrivialActionIso`. -/
+@[reassoc (attr := simp)]
+theorem ι_dgMorseHomologyTrivialActionKunnethIso_inv [IsSemisimpleRing R]
+    (𝓕 : DGLocalSystem.{u} Y y₀ R)
+    (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ R) (α : 𝓕), op a • α = loopChainAugmentation Y y₀ R a • α)
+    (p q n : ℤ) (hpq : p + q = n) :
+    GradedObject.Monoidal.ιTensorObj (fun p ↦ 𝓕.toCochainComplex.homology p)
+        (fun q ↦ ((hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
+          (loopChainAugmentation Y y₀ R)).homology q) p q n hpq ≫
+        (hX.dgMorseHomologyTrivialActionKunnethIso hf hdense hθ hc S 𝓕 h𝓕 n).inv =
+      HomologicalComplex.homologyCross _ _ p q n hpq ≫
+        HomologicalComplex.homologyMap
+          ((hX.barraudCorneaCocycle hf hdense hθ hc S).mapTrivialActionTensorIso
+            (loopChainAugmentation Y y₀ R) 𝓕.isDGRightModule).hom n ≫
+          HomologicalComplex.homologyMap
+            (hX.dgMorseComplexTrivialActionIso hf hdense hθ hc S 𝓕 h𝓕).inv n := by
+  simp [dgMorseHomologyTrivialActionKunnethIso]
+
 /-- **The Künneth theorem for the DG Morse complex of a trivial fibration.** Over a semisimple ring
 `R`, for instance a field, the homology of the DG Morse complex of `f` with coefficients in the DG
 local system `C_*(F')` of the projection `Y × F → Y` is
@@ -318,13 +339,32 @@ noncomputable def dgMorseHomologyFstKunnethIso [IsSemisimpleRing R] (n : ℤ) :
           y₀).toCochainComplex.homology p)
         (fun q ↦ ((hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
           (loopChainAugmentation Y y₀ R)).homology q) n :=
-  @asIso _ _ _ _ (HomologicalComplex.homologyMap ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
-      (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)) n)
-    ((quasiIsoAt_iff_isIso_homologyMap _ n).1
-      ((hX.quasiIso_dgMorseComplexFunctor_map_transportLocalSystemHom hf hdense hθ hc S
-        (MooreLiftingFunction.isTransitive_fst (F := F))).quasiIsoAt n)) ≪≫
+  haveI := hX.quasiIso_dgMorseComplexFunctor_map_transportLocalSystemHom hf hdense hθ hc S
+    (MooreLiftingFunction.isTransitive_fst (F := F))
+  isoOfQuasiIsoAt ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
+      (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)) n ≪≫
     hX.dgMorseHomologyTrivialActionKunnethIso hf hdense hθ hc S _
       (fun a α ↦ op_smul_liftingLocalSystem_fst y₀ a α) n
+
+/-- The inverse of `dgMorseHomologyFstKunnethIso`, followed by the map in homology of transport, is
+the inverse of `dgMorseHomologyTrivialActionKunnethIso` for the chains on the fibre. On the summand
+`Hᵖ(C_*(F)) ⊗ H^q(𝒦)` this is, by `ι_dgMorseHomologyTrivialActionKunnethIso_inv`, the cross product
+followed by the map in homology of `TauCeti.TwistingCocycle.mapTrivialActionTensorIso` and of the
+inverse of `dgMorseComplexTrivialActionIso`. -/
+@[reassoc]
+theorem dgMorseHomologyFstKunnethIso_inv_comp_homologyMap [IsSemisimpleRing R] (n : ℤ) :
+    (hX.dgMorseHomologyFstKunnethIso hf hdense hθ hc S F n).inv ≫
+        HomologicalComplex.homologyMap ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
+          (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)) n =
+      (hX.dgMorseHomologyTrivialActionKunnethIso hf hdense hθ hc S _
+        (fun a α ↦ op_smul_liftingLocalSystem_fst y₀ a α) n).inv := by
+  have := hX.quasiIso_dgMorseComplexFunctor_map_transportLocalSystemHom hf hdense hθ hc S
+    (MooreLiftingFunction.isTransitive_fst (F := F))
+  -- The source of `isoOfQuasiIsoAt` is an object of `dgMorseComplexFunctor`, which is
+  -- `dgMorseComplex` only after unfolding the functor, so `Iso.trans_inv` and
+  -- `isoOfQuasiIsoAt_inv_hom_id` are applied up to that unfolding rather than rewritten with.
+  exact (Category.assoc _ _ _).trans <|
+    (whisker_eq _ (isoOfQuasiIsoAt_inv_hom_id _ n)).trans (Category.comp_id _)
 
 end IsAdaptedPseudoGradient
 
