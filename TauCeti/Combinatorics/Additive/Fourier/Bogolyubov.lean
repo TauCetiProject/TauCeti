@@ -39,27 +39,31 @@ private theorem sum_norm_charSum_pow_four_mul_eq_zero {G : Type*} [AddCommGroup 
   have := Fintype.ofFinite G
   have hexp (ψ : AddChar G ℂ) :
       (‖charSum A ψ‖ : ℂ) ^ 4 * ψ (-x) =
-        ∑ a₁ ∈ A, ∑ a₃ ∈ A, ∑ a₂ ∈ A, ∑ a₄ ∈ A, ψ (a₁ + a₂ - a₃ - a₄ - x) := by
+        ∑ q ∈ (A ×ˢ A) ×ˢ (A ×ˢ A), ψ (q.1.1 + q.2.1 - q.1.2 - q.2.2 - x) := by
     have h4 : (‖charSum A ψ‖ : ℂ) ^ 4 = ((‖charSum A ψ‖ : ℂ) ^ 2) ^ 2 := by ring
-    rw [h4, norm_charSum_sq_eq_sum A ψ, sq]
-    simp only [sum_mul, mul_sum, ← AddChar.map_add_eq_mul]
-    refine sum_congr rfl fun a₁ _ ↦ sum_congr rfl fun a₃ _ ↦
-      sum_congr rfl fun a₂ _ ↦ sum_congr rfl fun a₄ _ ↦ ?_
+    rw [h4, norm_charSum_sq_eq_sum A ψ, sq, sum_product]
+    simp_rw [sum_product]
+    rw [sum_mul, sum_mul]
+    refine sum_congr rfl fun a₁ _ ↦ ?_
+    rw [sum_mul, sum_mul]
+    refine sum_congr rfl fun a₃ _ ↦ ?_
+    rw [mul_sum, sum_mul]
+    refine sum_congr rfl fun a₂ _ ↦ ?_
+    rw [mul_sum, sum_mul]
+    refine sum_congr rfl fun a₄ _ ↦ ?_
+    rw [← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
     congr 1
     abel
   simp_rw [hexp]
-  rw [sum_comm]
-  refine sum_eq_zero fun a₁ ha₁ ↦ ?_
-  rw [sum_comm]
-  refine sum_eq_zero fun a₃ ha₃ ↦ ?_
-  rw [sum_comm]
-  refine sum_eq_zero fun a₂ ha₂ ↦ ?_
-  rw [sum_comm]
-  refine sum_eq_zero fun a₄ ha₄ ↦ ?_
-  rw [AddChar.sum_apply_eq_ite]
-  split_ifs with hzero
-  · exact (hx (sub_eq_zero.mp hzero ▸ sub_mem_sub (sub_mem_sub (add_mem_add ha₁ ha₂) ha₃) ha₄)).elim
-  · rfl
+  rw [sum_sum_addChar_eq_card_mul_card_filter]
+  have hempty : #{q ∈ (A ×ˢ A) ×ˢ (A ×ˢ A) | q.1.1 + q.2.1 - q.1.2 - q.2.2 - x = 0} = 0 := by
+    rw [card_eq_zero, filter_eq_empty_iff]
+    intro q hq hzero
+    obtain ⟨hq1, hq2⟩ := mem_product.mp hq
+    obtain ⟨ha₁, ha₃⟩ := mem_product.mp hq1
+    obtain ⟨ha₂, ha₄⟩ := mem_product.mp hq2
+    exact hx (sub_eq_zero.mp hzero ▸ sub_mem_sub (sub_mem_sub (add_mem_add ha₁ ha₂) ha₃) ha₄)
+  rw [hempty, Nat.cast_zero, mul_zero]
 
 private theorem bohr_rank_lt {G : Type*} [AddCommGroup G] [Fintype G] (A : Finset G)
     (hA : A.Nonempty) (R : Finset (AddChar G ℂ)) (hR0 : (0 : AddChar G ℂ) ∉ R)
@@ -76,15 +80,11 @@ private theorem bohr_rank_lt {G : Type*} [AddCommGroup G] [Fintype G] (A : Finse
       _ ≤ ∑ ψ ∈ univ.erase (0 : AddChar G ℂ), (Fintype.card G : ℝ) * ‖charSum A ψ‖ ^ 2 :=
           sum_le_sum_of_subset_of_nonneg (fun ψ hψ ↦ mem_erase.mpr ⟨fun h ↦ hR0 (h ▸ hψ),
             mem_univ _⟩) fun _ _ _ ↦ by positivity
-      _ < (Fintype.card G : ℝ) * ‖charSum A (0 : AddChar G ℂ)‖ ^ 2 +
-            ∑ ψ ∈ univ.erase (0 : AddChar G ℂ), (Fintype.card G : ℝ) * ‖charSum A ψ‖ ^ 2 := by
-          have h0 : 0 < (Fintype.card G : ℝ) * ‖charSum A (0 : AddChar G ℂ)‖ ^ 2 := by
-            simp only [charSum_zero, Complex.norm_natCast]
-            positivity
+      _ = (Fintype.card G : ℝ) * ((Fintype.card G : ℝ) * #A - (#A : ℝ) ^ 2) := by
+          rw [← mul_sum, sum_erase_zero_norm_charSum_sq]
+      _ < (Fintype.card G : ℝ) ^ 2 * #A := by
+          have h0 : 0 < (Fintype.card G : ℝ) * (#A : ℝ) ^ 2 := by positivity
           linarith
-      _ = (Fintype.card G : ℝ) * ∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 2 := by
-          rw [← mul_sum, ← add_sum_erase _ _ (mem_univ (0 : AddChar G ℂ)), mul_add]
-      _ = (Fintype.card G : ℝ) ^ 2 * #A := by rw [sum_norm_charSum_sq A]; ring
   have hcast : (#R : ℝ) * (#A : ℝ) ^ 2 < (Fintype.card G : ℝ) ^ 2 :=
     lt_of_mul_lt_mul_right (by linarith [hsum]) hApos.le
   exact_mod_cast hcast
@@ -102,7 +102,7 @@ private theorem sum_sdiff_bohr_lower {G : Type*} [AddCommGroup G] [Fintype G] (A
     have hle := hR ψ hψ
     have hre1 : -1 ≤ (ψ x).re := by
       have h := (neg_le_abs (ψ x).re).trans (Complex.abs_re_le_norm (ψ x))
-      simp only [AddChar.norm_apply] at h
+      rw [AddChar.norm_apply] at h
       linarith
     have h1 : -‖charSum A ψ‖ ^ 4 ≤ ‖charSum A ψ‖ ^ 4 * (ψ x).re := by
       nlinarith [pow_nonneg (norm_nonneg (charSum A ψ)) 4]
@@ -110,14 +110,9 @@ private theorem sum_sdiff_bohr_lower {G : Type*} [AddCommGroup G] [Fintype G] (A
         (Fintype.card G : ℝ) * (‖charSum A ψ‖ ^ 4 * (ψ x).re) := by
       nlinarith [Nat.cast_nonneg (α := ℝ) (Fintype.card G)]
     nlinarith [sq_nonneg ‖charSum A ψ‖]
-  have hs := sum_norm_charSum_sq A
-  rw [← add_sum_erase _ _ (mem_univ (0 : AddChar G ℂ))] at hs
-  simp only [charSum_zero, Complex.norm_natCast] at hs
-  have hs' : ∑ ψ ∈ univ.erase (0 : AddChar G ℂ), ‖charSum A ψ‖ ^ 2 =
-      (Fintype.card G : ℝ) * #A - (#A : ℝ) ^ 2 := by linarith
   calc -((Fintype.card G : ℝ) * (#A : ℝ) ^ 4 - (#A : ℝ) ^ 5)
       = -(#A : ℝ) ^ 3 * (∑ ψ ∈ univ.erase (0 : AddChar G ℂ), ‖charSum A ψ‖ ^ 2) := by
-        rw [hs']; ring
+        rw [sum_erase_zero_norm_charSum_sq]; ring
     _ ≤ ∑ ψ ∈ (univ.erase (0 : AddChar G ℂ)) \ R, -(#A : ℝ) ^ 3 * ‖charSum A ψ‖ ^ 2 := by
         simp only [mul_sum, neg_mul, sum_neg_distrib, neg_le_neg_iff]
         exact sum_le_sum_of_subset_of_nonneg sdiff_subset fun _ _ _ ↦ by positivity
@@ -138,11 +133,15 @@ theorem exists_bohr_subset_add_sub {G : Type*} [AddCommGroup G] [Fintype G] [Dec
   intro x hx
   by_contra hnx
   have hre := congrArg Complex.re (sum_norm_charSum_pow_four_mul_eq_zero A hnx)
+  have hre_eq : (∑ ψ : AddChar G ℂ, (‖charSum A ψ‖ : ℂ) ^ 4 * ψ (-x)).re =
+      ∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 4 * (ψ x).re := by
+    rw [Complex.re_sum]
+    refine sum_congr rfl fun ψ _ ↦ ?_
+    rw [← Complex.ofReal_pow, Complex.re_ofReal_mul, AddChar.map_neg_eq_conj, Complex.conj_re]
   have hre' : ∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 4 * (ψ x).re = 0 := by
-    simpa [Complex.re_sum, Complex.mul_re, ← Complex.ofReal_pow,
-      AddChar.map_neg_eq_conj] using hre
+    rw [← hre_eq, hre, Complex.zero_re]
   have h0 : ‖charSum A (0 : AddChar G ℂ)‖ ^ 4 * ((0 : AddChar G ℂ) x).re = (#A : ℝ) ^ 4 := by
-    simp
+    rw [charSum_zero, Complex.norm_natCast, AddChar.zero_apply, Complex.one_re, mul_one]
   have hR_nonneg :
       0 ≤ ∑ ψ ∈ R, (Fintype.card G : ℝ) * (‖charSum A ψ‖ ^ 4 * (ψ x).re) :=
     sum_nonneg fun ψ hψ ↦
@@ -152,7 +151,9 @@ theorem exists_bohr_subset_add_sub {G : Type*} [AddCommGroup G] [Fintype G] [Dec
         (Fintype.card G : ℝ) * (‖charSum A ψ‖ ^ 4 * (ψ x).re) := by
     refine sum_sdiff_bohr_lower A R x fun ψ hψ ↦ ?_
     have hψne : ψ ≠ 0 := (mem_erase.mp (mem_sdiff.mp hψ).1).1
-    simpa [R, hψne] using (mem_sdiff.mp hψ).2
+    have hψnR : ¬(ψ ∈ univ ∧ ψ ≠ 0 ∧ (#A : ℝ) ^ 3 < Fintype.card G * ‖charSum A ψ‖ ^ 2) := by
+      simpa only [R, mem_filter] using (mem_sdiff.mp hψ).2
+    exact not_lt.mp fun hlt ↦ hψnR ⟨mem_univ ψ, hψne, hlt⟩
   have hsplit : (Fintype.card G : ℝ) * ∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 4 * (ψ x).re =
       (Fintype.card G : ℝ) * (#A : ℝ) ^ 4 +
         ∑ ψ ∈ R, (Fintype.card G : ℝ) * (‖charSum A ψ‖ ^ 4 * (ψ x).re) +
