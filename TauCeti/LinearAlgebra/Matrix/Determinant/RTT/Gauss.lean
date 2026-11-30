@@ -29,7 +29,24 @@ public section
 
 open scoped Matrix Ring
 
-namespace TauCeti.IsRTT
+namespace TauCeti
+
+/-- The lower Gauss coordinate `t₁₁(v)⁻¹ t₁₀(v)` of a size-two family, with `Ring.inverse` as
+the inverse, so it is junk (zero) when the pivot `t v 1 1` is not a unit. -/
+noncomputable def lowerGaussTwo {K A : Type*} [Ring A] (t : K → Matrix (Fin 2) (Fin 2) A)
+    (v : K) : A :=
+  (t v 1 1)⁻¹ʳ * t v 1 0
+
+/-- The defining formula for the lower Gauss coordinate. -/
+theorem lowerGaussTwo_def {K A : Type*} [Ring A] (t : K → Matrix (Fin 2) (Fin 2) A) (v : K) :
+    lowerGaussTwo t v = (t v 1 1)⁻¹ʳ * t v 1 0 := (rfl)
+
+/-- At a unit pivot, the pivot times the lower Gauss coordinate is the lower-left entry. -/
+theorem mul_lowerGaussTwo {K A : Type*} [Ring A] {t : K → Matrix (Fin 2) (Fin 2) A} {v : K}
+    (h : IsUnit (t v 1 1)) : t v 1 1 * lowerGaussTwo t v = t v 1 0 :=
+  Ring.mul_inverse_cancel_left _ _ h
+
+namespace IsRTT
 
 /-- The Schur complement at `v`, multiplied on the right by the pivot at `v + 1`, is the
 quantum determinant at `v`. The shifted pivot need not be invertible. -/
@@ -54,46 +71,49 @@ theorem eq_gauss_decomposition {K A : Type*} [CommRing K] [Ring A] [Algebra K A]
     (hnext : IsUnit (t (v + 1) 1 1)) :
     t v = !![1, t v 0 1 * (t v 1 1)⁻¹ʳ; 0, 1] *
       !![quantumDetTwo t v * (t (v + 1) 1 1)⁻¹ʳ, 0; 0, t v 1 1] *
-      !![1, 0; (t v 1 1)⁻¹ʳ * t v 1 0, 1] := by
+      !![1, 0; lowerGaussTwo t v, 1] := by
   have hd := congrArg (· * (t (v + 1) 1 1)⁻¹ʳ) (ht.schurComplement_mul_eq_quantumDetTwo v h)
   rw [Ring.mul_inverse_cancel_right _ _ hnext] at hd
   conv_lhs => rw [Matrix.eta_fin_two (t v)]
   rw [Matrix.mul_fin_two, Matrix.mul_fin_two, ← hd]
-  simp [← mul_assoc, Ring.inverse_mul_cancel_right _ _ h, Ring.mul_inverse_cancel _ h]
+  simp [lowerGaussTwo_def, ← mul_assoc, Ring.inverse_mul_cancel_right _ _ h,
+    Ring.mul_inverse_cancel _ h]
 
-/-- The mixed exchange relation between the pivot at `u` and the lower Gauss coordinate at
-`v`. If the pivot at `u` is also a unit, the right-hand side is `d u * (l v - l u)`. -/
-theorem smul_commutator_lowerGauss {K A : Type*} [CommRing K] [Ring A] [Algebra K A]
+/-- The mixed exchange relation between the pivot `t u 1 1` at `u` and the lower Gauss
+coordinate at `v`. If the pivot at `u` is also a unit, the right-hand side is
+`t u 1 1 * (lowerGaussTwo t v - lowerGaussTwo t u)`. -/
+theorem smul_commutator_pivot_lowerGaussTwo {K A : Type*} [CommRing K] [Ring A] [Algebra K A]
     {t : K → Matrix (Fin 2) (Fin 2) A} (ht : IsRTT t) (u v : K) (hv : IsUnit (t v 1 1)) :
-    let d (w : K) := t w 1 1
-    let l := (d v)⁻¹ʳ * t v 1 0
-    (u - v) • (d u * l - l * d u) = d u * l - t u 1 0 := by
-  intro d l
-  have hl : d v * l = t v 1 0 := Ring.mul_inverse_cancel_left _ _ hv
-  have hd : (u - v) • (d u * d v - d v * d u) = d u * d v - d v * d u :=
+    (u - v) • (t u 1 1 * lowerGaussTwo t v - lowerGaussTwo t v * t u 1 1) =
+      t u 1 1 * lowerGaussTwo t v - t u 1 0 := by
+  set l := lowerGaussTwo t v
+  have hl : t v 1 1 * l = t v 1 0 := mul_lowerGaussTwo hv
+  have hd : (u - v) • (t u 1 1 * t v 1 1 - t v 1 1 * t u 1 1) =
+      t u 1 1 * t v 1 1 - t v 1 1 * t u 1 1 :=
     isRTT_iff.mp ht u v 1 1 1 1
-  have hc : (u - v) • (d u * t v 1 0 - t v 1 0 * d u) = d u * t v 1 0 - d v * t u 1 0 :=
+  have hc : (u - v) • (t u 1 1 * t v 1 0 - t v 1 0 * t u 1 1) =
+      t u 1 1 * t v 1 0 - t v 1 1 * t u 1 0 :=
     isRTT_iff.mp ht u v 1 1 1 0
   apply hv.mul_left_cancel
   calc
-    _ = (u - v) • (d u * t v 1 0 - t v 1 0 * d u) -
-        ((u - v) • (d u * d v - d v * d u)) * l := by
+    _ = (u - v) • (t u 1 1 * t v 1 0 - t v 1 0 * t u 1 1) -
+        ((u - v) • (t u 1 1 * t v 1 1 - t v 1 1 * t u 1 1)) * l := by
       simp only [Algebra.mul_smul_comm, Algebra.smul_mul_assoc, ← smul_sub, ← hl]
       congr 1
       noncomm_ring
     _ = _ := by rw [hd, hc, ← hl]; noncomm_ring
 
-/-- The lower Gauss coordinate `l = t₁₁⁻¹ t₁₀` satisfies the quadratic Drinfeld relation.
-It holds at coincident parameters as well, since the formula does not divide by `u - v`. -/
-theorem smul_commutator_lowerGauss_eq_sq {K A : Type*} [CommRing K] [Ring A] [Algebra K A]
+/-- The lower Gauss coordinate `l = t₁₁⁻¹ t₁₀` satisfies the quadratic Drinfeld relation
+`(u - v) • [l u, l v] = (l u - l v) ^ 2`. It holds at coincident parameters as well, since the
+formula does not divide by `u - v`. -/
+theorem smul_commutator_lowerGaussTwo_eq_sq {K A : Type*} [CommRing K] [Ring A] [Algebra K A]
     {t : K → Matrix (Fin 2) (Fin 2) A} (ht : IsRTT t) (h₂ : IsSMulRegular A (2 : K))
     (u v : K) (hu : IsUnit (t u 1 1)) (hv : IsUnit (t v 1 1)) :
-    let l (w : K) := (t w 1 1)⁻¹ʳ * t w 1 0
-    (u - v) • (l u * l v - l v * l u) = (l u - l v) ^ 2 := by
-  intro l
+    (u - v) • (lowerGaussTwo t u * lowerGaussTwo t v - lowerGaussTwo t v * lowerGaussTwo t u) =
+      (lowerGaussTwo t u - lowerGaussTwo t v) ^ 2 := by
+  let l (w : K) := lowerGaussTwo t w
   let d (w : K) := t w 1 1
-  have hdu (w : K) (hw : IsUnit (d w)) : d w * l w = t w 1 0 :=
-    Ring.mul_inverse_cancel_left _ _ hw
+  have hdu (w : K) (hw : IsUnit (d w)) : d w * l w = t w 1 0 := mul_lowerGaussTwo hw
   have hd : d u * d v = d v * d u := ht.commute_apply_same_entry h₂ u v 1 1
   have hc : (d u * l u) * (d v * l v) = (d v * l v) * (d u * l u) := by
     rw [hdu u hu, hdu v hv]
@@ -101,7 +121,7 @@ theorem smul_commutator_lowerGauss_eq_sq {K A : Type*} [CommRing K] [Ring A] [Al
   have hmixed (s w : K) (hs : IsUnit (d s)) (hw : IsUnit (d w)) :
       (s - w) • (d s * l w - l w * d s) = d s * (l w - l s) := by
     rw [mul_sub, hdu s hs]
-    exact ht.smul_commutator_lowerGauss s w hw
+    exact ht.smul_commutator_pivot_lowerGaussTwo s w hw
   have h₂' : (u - v) • (l u * d v - d v * l u) = d v * (l u - l v) := by
     have h := hmixed v u hv hu
     rw [← neg_sub u v, neg_smul, ← smul_neg, neg_sub] at h
@@ -120,4 +140,6 @@ theorem smul_commutator_lowerGauss_eq_sq {K A : Type*} [CommRing K] [Ring A] [Al
   apply (hu.mul hv).mul_left_cancel
   linear_combination (norm := noncomm_ring) -h₃
 
-end TauCeti.IsRTT
+end IsRTT
+
+end TauCeti
