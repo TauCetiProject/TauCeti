@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
