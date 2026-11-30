@@ -12,8 +12,6 @@ import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Data.Nat.Squarefree
 import TauCeti.NumberTheory.ArithmeticFunction.Wintner
 import TauCeti.NumberTheory.EulerProduct.Squarefree
 import TauCeti.NumberTheory.PrimeFactors.Bounds
@@ -75,9 +73,10 @@ private theorem primeDivisorWeight_of_squarefree (h : ℕ → 𝕜) {d : ℕ} (h
   have hΩ : Ω d = #d.primeFactors := by
     rw [← (cardDistinctFactors_eq_cardFactors_iff_squarefree hd.ne_zero).2 hd,
       cardDistinctFactors_eq_card_primeFactors]
+  -- The two signs `(-1) ^ ω(d)`, from `μ(d)` and from the product of the `-h p`, cancel.
   rw [primeDivisorWeight, pmul_apply, intCoe_apply, prodPrimeFactors_apply hd.ne_zero,
-    moebius_apply_of_squarefree hd, hΩ, prod_neg, Int.cast_pow, Int.cast_neg, Int.cast_one,
-    ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul]
+    moebius_apply_of_squarefree hd, hΩ, prod_neg]
+  simp [← mul_assoc, ← pow_add]
 
 private theorem primeDivisorWeight_of_not_squarefree (h : ℕ → 𝕜) {d : ℕ} (hd : ¬Squarefree d) :
     primeDivisorWeight h d = 0 := by
@@ -213,15 +212,8 @@ theorem exists_norm_sum_Ioc_prod_primeFactors_one_add_pow_sub_le (n : ℕ) (c : 
   · simpa only [add_sub_cancel] using h
   have hp1 : (1 : ℝ) ≤ p := mod_cast hp.one_le
   have hfc : ‖f p‖ ≤ c := (hf p hp).trans (div_le_self hc hp1)
-  have hexp : (1 + ‖f p‖) ^ n ≤ Real.exp (n * ‖f p‖) := by
-    rw [Real.exp_natCast_mul, add_comm]
-    exact pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) n
-  have hnf : 0 ≤ n * ‖f p‖ := by positivity
-  have h1 := abs_exp_sub_one_le_mul_exp_abs (n * ‖f p‖)
-  rw [abs_of_nonneg hnf, abs_of_nonneg (by linarith [Real.add_one_le_exp (n * ‖f p‖)])] at h1
-  calc ‖(1 + f p) ^ n - 1‖ ≤ (1 + ‖f p‖) ^ n - 1 := by
-        simpa only [add_sub_cancel_left] using norm_pow_sub_one_le (1 + f p) n
-    _ ≤ n * ‖f p‖ * Real.exp (n * ‖f p‖) := by linarith
+  calc ‖(1 + f p) ^ n - 1‖ ≤ n * ‖f p‖ * Real.exp (n * ‖f p‖) :=
+        norm_one_add_pow_sub_one_le_mul_exp (f p) n
     _ ≤ n * (c / p) * Real.exp (n * c) := by gcongr; exact hf p hp
     _ = n * c * Real.exp (n * c) / p := by ring
 
