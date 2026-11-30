@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Reflection
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Complex
+import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -26,10 +26,6 @@ open scoped ComplexConjugate ContDiff Manifold TauCeti.ComplexManifold
 namespace TauCeti.Examples.CauchyRiemannReflection
 
 private abbrev stdJ := SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ
-
-private theorem stdJ_apply (z : ℂ) (v : TangentSpace 𝓘(ℝ, ℂ) z) :
-    (stdJ.toEndomorphism z v : ℂ) = (fun w : ℂ ↦ Complex.I * w) v :=
-  SmoothAlmostComplexStructure.ofComplexManifold_apply (E := ℂ) (M := ℂ) z v
 
 private theorem conjReflectionMap_apply (z : TotalSpace ℂ (Bundle.Trivial ℂ ℂ)) :
     bundleReflectionMap ℂ (starRingEnd ℂ) star_involutive
@@ -50,18 +46,15 @@ public def conjReflection :
   base_involutive := star_involutive
   contMDiff_base := (Complex.conjCLE : ℂ →L[ℝ] ℂ).contMDiff
   mfderiv_apply_j z v := by
-    let L := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (starRingEnd ℂ) z
-    let mulI : ℂ → ℂ := fun w ↦ Complex.I * w
-    -- These equalities read the source and target tangent vectors in the model fibre.
-    have hL (w : TangentSpace 𝓘(ℝ, ℂ) z) : (L w : ℂ) = starRingEnd ℂ w :=
-      Complex.mfderiv_conj_apply z w
-    have hI (w : ℂ) : starRingEnd ℂ (mulI w) = -mulI (starRingEnd ℂ w) := by
-      simp only [mulI, map_mul, Complex.conj_I, neg_mul]
-    have h₁ := (hL (stdJ.toEndomorphism z v)).trans
-      (congrArg (fun w : ℂ ↦ starRingEnd ℂ w) (stdJ_apply z v))
-    have h₂ := (hI v).trans (congrArg (fun w : ℂ ↦ -mulI w) (hL v).symm)
-    have h₃ := congrArg (fun w : ℂ ↦ -w) (stdJ_apply (starRingEnd ℂ z) (L v)).symm
-    exact h₁.trans (h₂.trans h₃)
+    have hL (w : ℂ) : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (starRingEnd ℂ) z w = starRingEnd ℂ w :=
+      congrArg (fun L : ℂ →L[ℝ] ℂ ↦ L w) ((Complex.conjCLE : ℂ →L[ℝ] ℂ).mfderiv_eq (x := z))
+    have hJ (w u : ℂ) : stdJ.toEndomorphism w u = Complex.I * u :=
+      SmoothAlmostComplexStructure.ofComplexManifold_apply (E := ℂ) (M := ℂ) w u
+    have hconj (u : ℂ) : starRingEnd ℂ (Complex.I * u) = -(Complex.I * starRingEnd ℂ u) := by
+      rw [map_mul, Complex.conj_I, neg_mul]
+    -- Both sides are `-(I * conj v)`: the left by `hL`, `hJ` and `hconj`, the right by `hJ`, `hL`.
+    exact ((hL _).trans (congrArg (starRingEnd ℂ) (hJ z v))).trans ((hconj v).trans
+      (congrArg Neg.neg ((hJ _ _).trans (congrArg (Complex.I * ·) (hL v))).symm))
   fiberMap _ := (Complex.conjCLE : ℂ →L[ℝ] ℂ)
   fiberMap_smul _ a v := map_mul (starRingEnd ℂ) a v
   lift_involutive z := by
@@ -69,15 +62,16 @@ public def conjReflection :
     obtain ⟨x, v⟩ := z
     exact TotalSpace.ext (star_involutive x) (heq_of_eq (star_involutive (v : ℂ)))
   contMDiff_lift := by
+    -- The base and fibre coordinates, read through the product diffeomorphism.
+    have hprod := (Bundle.Trivial.diffeomorphProd 𝓘(ℝ, ℂ) ℂ ℂ ∞).contMDiff
     have hproj : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) ∞
         (fun z : TotalSpace ℂ (Bundle.Trivial ℂ ℂ) ↦ z.proj) :=
-      Bundle.contMDiff_proj (IB := 𝓘(ℝ, ℂ)) (Bundle.Trivial ℂ ℂ)
+      by simpa only [Function.comp_def, Trivial.diffeomorphProd_apply] using
+        contMDiff_fst.comp hprod
     have hsnd : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ) ∞
         (fun z : TotalSpace ℂ (Bundle.Trivial ℂ ℂ) ↦ z.snd) :=
-      (Bundle.Trivial.contMDiff_mk_iff.1 (contMDiff_id :
-        ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
-          (fun z : TotalSpace ℂ (Bundle.Trivial ℂ ℂ) ↦
-            TotalSpace.mk' ℂ (E := Bundle.Trivial ℂ ℂ) z.proj z.snd))).2
+      by simpa only [Function.comp_def, Trivial.diffeomorphProd_apply] using
+        contMDiff_snd.comp hprod
     have h : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
         (fun z : TotalSpace ℂ (Bundle.Trivial ℂ ℂ) ↦
           TotalSpace.mk' ℂ (E := Bundle.Trivial ℂ ℂ) (starRingEnd ℂ z.proj)
@@ -94,10 +88,11 @@ example :
     _ = starRingEnd ℂ (starRingEnd ℂ
         (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (starRingEnd ℂ) 0 Complex.I : ℂ)) :=
       conjReflection.reflectForm_apply _ _ _
-    _ = conj (conj (conj Complex.I)) :=
-      congrArg (fun w : ℂ ↦ starRingEnd ℂ (starRingEnd ℂ w))
-        (Complex.mfderiv_conj_apply 0 Complex.I)
-    _ = -Complex.I := by rw [Complex.conj_conj, Complex.conj_I]
+    _ = -Complex.I := by
+      have hL : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (starRingEnd ℂ) 0 Complex.I = starRingEnd ℂ Complex.I :=
+        congrArg (fun L : ℂ →L[ℝ] ℂ ↦ L Complex.I)
+          ((Complex.conjCLE : ℂ →L[ℝ] ℂ).mfderiv_eq (x := 0))
+      rw [hL, Complex.conj_conj, Complex.conj_I]
 
 example :
     IsRealCauchyRiemannOperator ℂ stdJ (conjReflection.averageOperator stdJ.dbarFunction) ∧

@@ -129,29 +129,39 @@ private theorem mk_fiberMap_fiberMap (x : M) (v : V (R.base (R.base x))) :
   exact R.lift_involutive _
 
 /-- Reflecting a section twice gives the original section. -/
-theorem reflectSection_involutive : Involutive R.reflectSection := by
-  intro σ
+@[simp]
+theorem reflectSection_reflectSection (σ : ∀ x, V x) :
+    R.reflectSection (R.reflectSection σ) = σ := by
   funext x
   apply TotalSpace.mk_injective (F := F) x
   simp only [reflectSection_apply]
   rw [R.mk_fiberMap_fiberMap]
   exact congrArg (fun y ↦ (⟨y, σ y⟩ : TotalSpace F V)) (R.base_involutive x)
 
-/-- The lifted action on tangent forms is an involution. -/
-theorem reflectForm_involutive : Involutive R.reflectForm := by
+theorem reflectSection_involutive : Involutive R.reflectSection :=
+  R.reflectSection_reflectSection
+
+/-- Reflecting a tangent form twice gives the original form. -/
+@[simp]
+theorem reflectForm_reflectForm (η : ∀ x, TangentSpace I x →L[ℝ] V x) :
+    R.reflectForm (R.reflectForm η) = η := by
   have hbase : R.base ∘ R.base = id := funext R.base_involutive
   have hm := R.contMDiff_base.mdifferentiable (by simp)
   have ht : Involutive (tangentMap I I R.base) := fun p ↦ by
     rw [← tangentMap_comp_at p (hm _) (hm _), hbase, tangentMap_id, id_eq]
-  intro η
   ext x v
   apply TotalSpace.mk_injective (F := F) x
   simp only [reflectForm_apply]
   rw [R.mk_fiberMap_fiberMap]
   have h := congrArg (fun p : TangentBundle I M ↦ (⟨p.proj, η p.proj p.snd⟩ : TotalSpace F V))
     (ht ⟨x, v⟩)
-  unfold tangentMap at h
+  -- The base point and fibre component of `tangentMap` at `⟨y, w⟩` are `R.base y` and
+  -- `mfderiv I I R.base y w`.
+  simp only [tangentMap] at h
   exact h
+
+theorem reflectForm_involutive : Involutive R.reflectForm :=
+  R.reflectForm_reflectForm
 
 /-- Reflection preserves differentiability of sections at the reflected point. -/
 theorem mdifferentiableAt_reflectSection {σ : ∀ x, V x} {x : M}
@@ -168,8 +178,8 @@ theorem contMDiff_reflectSection {n : ℕ∞ω} (hn : n ≤ ∞) {σ : ∀ x, V 
   have h := (R.contMDiff_lift.of_le hn).comp (hσ.comp (R.contMDiff_base.of_le hn))
   simpa only [Function.comp_def, reflectSection_apply, bundleReflectionMap_mk] using h
 
-/-- Reflection preserves type `(0,1)`. The signs from the tangent differential and the
-coefficient lift both enter the calculation. -/
+/-- Reflection preserves type `(0,1)`: a `(0,1)` form at `R.base x` reflects to a `(0,1)` form
+at `x`. -/
 theorem isZeroOneForm_reflectForm {η : ∀ x, TangentSpace I x →L[ℝ] V x} {x : M}
     (hη : j.IsZeroOneForm (η (R.base x))) : j.IsZeroOneForm (R.reflectForm η x) := by
   rw [SmoothAlmostComplexStructure.isZeroOneForm_iff] at hη ⊢
@@ -201,6 +211,14 @@ theorem reflectOperator_apply
     (D : (∀ x, V x) → ∀ x, TangentSpace I x →L[ℝ] V x) (σ : ∀ x, V x) :
     R.reflectOperator D σ = R.reflectForm (D (R.reflectSection σ)) :=
   (rfl)
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+/-- Conjugating an operator by reflection twice gives the original operator. -/
+@[simp]
+theorem reflectOperator_reflectOperator (D : (∀ x, V x) → ∀ x, TangentSpace I x →L[ℝ] V x) :
+    R.reflectOperator (R.reflectOperator D) = D := by
+  funext σ
+  simp only [reflectOperator_apply, reflectSection_reflectSection, reflectForm_reflectForm]
 
 variable {D : (∀ x, V x) → ∀ x, TangentSpace I x →L[ℝ] V x}
 
@@ -302,19 +320,22 @@ theorem averageOperator_apply
     R.averageOperator D σ x = (2⁻¹ : ℝ) • D σ x + (2⁻¹ : ℝ) • R.reflectOperator D σ x :=
   (rfl)
 
+/-- The average as a sum of sections scaled by the constant weight `2⁻¹`. -/
+theorem averageOperator_eq (D : (∀ x, V x) → ∀ x, TangentSpace I x →L[ℝ] V x)
+    (σ : ∀ x, V x) :
+    R.averageOperator D σ =
+      (fun _ : M ↦ (2⁻¹ : ℝ)) • D σ + (fun _ : M ↦ (2⁻¹ : ℝ)) • R.reflectOperator D σ :=
+  (rfl)
+
 /-- The average intertwines the reflection actions on sections and forms. -/
 theorem reflectForm_averageOperator (σ : ∀ x, V x) :
     R.reflectForm (R.averageOperator D σ) = R.averageOperator D (R.reflectSection σ) := by
-  have h (u : ∀ x, V x) : R.averageOperator D u =
-      (fun _ : M ↦ (2⁻¹ : ℝ)) • D u + (fun _ : M ↦ (2⁻¹ : ℝ)) • R.reflectOperator D u := by
-    funext x
-    simpa only [Pi.add_apply, Pi.smul_apply'] using R.averageOperator_apply D u x
-  simp only [h, reflectForm_add, reflectForm_smul, reflectOperator_apply,
-    R.reflectForm_involutive (D (R.reflectSection σ)), R.reflectSection_involutive σ,
-    Function.comp_def]
+  simp only [averageOperator_eq, reflectForm_add, reflectForm_smul, reflectOperator_apply,
+    reflectForm_reflectForm, reflectSection_reflectSection, Function.comp_def]
   exact add_comm _ _
 
-/-- The averaging weights add to one, so the average obeys the Cauchy–Riemann rule. -/
+/-- The average of a real Cauchy–Riemann operator and its reflection is a real Cauchy–Riemann
+operator. -/
 theorem isRealCauchyRiemannOperator_averageOperator [∀ x, IsScalarTower ℝ ℂ (V x)]
     (hD : IsRealCauchyRiemannOperator F j D) :
     IsRealCauchyRiemannOperator F j (R.averageOperator D) := by
@@ -343,9 +364,9 @@ theorem contMDiffCovariantDerivativeOn_averageOperator
       (((R.contMDiffCovariantDerivativeOn_reflectOperator hn hD).contMDiff hσ).const_smul_section
         (a := (2⁻¹ : ℝ)))
 
-/-- Averaging the complex linear part of a real Cauchy–Riemann operator gives a
-complex linear operator commuting with reflection. It takes `C^(n + 1)` sections to
-`C^n` forms whenever the original operator does. The case `n = ∞` is smooth. -/
+/-- If a real Cauchy–Riemann operator taking `C^(n + 1)` sections to `C^n` forms exists, then
+there is a complex linear real Cauchy–Riemann operator with the same regularity that commutes
+with reflection. The case `n = ∞` is smooth. -/
 theorem exists_reflectionInvariant_complexLinear
     [FiniteDimensional ℝ E] [T2Space M] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
     [VectorBundle ℝ F V] [VectorBundle ℂ F V] [ContMDiffVectorBundle ∞ F V I]
