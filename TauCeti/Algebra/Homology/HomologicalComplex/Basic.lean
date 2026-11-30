@@ -83,9 +83,9 @@ cycles of the mapped complex (`CategoryTheory.Functor.mapCyclesIso_hom_comp_map_
 (`CategoryTheory.Functor.mapCyclesIso_inv_comp_cyclesMap_comp_mapCyclesIso_hom_comp_map_iCycles`).
 Exactness of a mapped complex in degree `i` reduces to exactness of the mapped short complex
 `(K.sc i).map F` (`CategoryTheory.Functor.mapHomologicalComplex_obj_exactAt_iff`).
-A functor preserving zero morphisms and the left and right homology of the relevant short
-complexes sends an augmented cochain complex `F ⟶ K⁰ ⟶ K¹ ⟶ ⋯`, exact at `K⁰` and in positive
-degrees, to one with the same properties
+A functor preserving zero morphisms and the left homology of the relevant short complexes, whose
+images have homology, sends an augmented cochain complex `F ⟶ K⁰ ⟶ K¹ ⟶ ⋯`, exact at `K⁰` and in
+positive degrees, to one with the same properties
 (`CochainComplex.map_augmentation_comp_d`, `CochainComplex.map_augmentation_exact` and
 `CochainComplex.map_exactAt_succ`).
 Every morphism between acyclic complexes is a quasi-isomorphism
@@ -586,22 +586,27 @@ lemma quasiIso_of_acyclic {K L : HomologicalComplex C c} (f : K ⟶ L) [∀ i, K
     [∀ i, L.HasHomology i] (hK : K.Acyclic) (hL : L.Acyclic) : QuasiIso f :=
   (quasiIso_iff f).2 fun i ↦ (quasiIsoAt_iff_exactAt f i (hK i)).2 (hL i)
 
-/-- A functor preserving zero morphisms and the left and right homology of the short complex of a
-homological complex in degree `i` preserves exactness of the complex in degree `i`. -/
+/-- A functor preserving zero morphisms and the left homology of the short complex of a
+homological complex in degree `i` preserves exactness of the complex in degree `i`, provided the
+mapped complex has homology there. This is `ShortComplex.Exact.map_of_preservesLeftHomologyOf`
+stated for the mapped complex. -/
 theorem ExactAt.map {D : Type*} [Category* D] [HasZeroMorphisms D]
     {K : HomologicalComplex C c} {i : ι} (hK : K.ExactAt i)
     (F : C ⥤ D) [F.PreservesZeroMorphisms] [F.PreservesLeftHomologyOf (K.sc i)]
-    [F.PreservesRightHomologyOf (K.sc i)] :
+    [((F.mapHomologicalComplex c).obj K).HasHomology i] :
     ((F.mapHomologicalComplex c).obj K).ExactAt i := by
   rw [exactAt_iff] at hK ⊢
-  exact hK.map F
+  -- The short complex of the mapped complex is `(K.sc i).map F` up to unfolding.
+  have : ((K.sc i).map F).HasHomology := ‹_›
+  exact hK.map_of_preservesLeftHomologyOf F
 
-/-- A functor preserving zero morphisms and the left and right homology of the short complexes of
-a homological complex preserves acyclicity of the complex. -/
+/-- A functor preserving zero morphisms and the left homology of the short complexes of a
+homological complex preserves acyclicity of the complex, provided the mapped complex has
+homology. -/
 theorem Acyclic.map {D : Type*} [Category* D] [HasZeroMorphisms D]
     {K : HomologicalComplex C c} (hK : K.Acyclic)
     (F : C ⥤ D) [F.PreservesZeroMorphisms] [∀ i, F.PreservesLeftHomologyOf (K.sc i)]
-    [∀ i, F.PreservesRightHomologyOf (K.sc i)] :
+    [∀ i, ((F.mapHomologicalComplex c).obj K).HasHomology i] :
     ((F.mapHomologicalComplex c).obj K).Acyclic :=
   fun i ↦ (hK i).map F
 
@@ -732,20 +737,25 @@ lemma map_augmentation_comp_d (hι : ι ≫ K.d 0 1 = 0) :
     G.map ι ≫ ((G.mapHomologicalComplex (.up ℕ)).obj K).d 0 1 = 0 := by
   rw [Functor.mapHomologicalComplex_obj_d, ← G.map_comp, hι, G.map_zero]
 
-/-- A functor preserving the left and right homology of `F ⟶ K⁰ ⟶ K¹` keeps it exact. -/
+/-- A functor preserving the left homology of `F ⟶ K⁰ ⟶ K¹` keeps it exact, provided its image
+has homology. -/
 lemma map_augmentation_exact {hι : ι ≫ K.d 0 1 = 0}
     (hι' : (ShortComplex.mk ι (K.d 0 1) hι).Exact)
     [G.PreservesLeftHomologyOf (ShortComplex.mk ι (K.d 0 1) hι)]
-    [G.PreservesRightHomologyOf (ShortComplex.mk ι (K.d 0 1) hι)] :
-    (ShortComplex.mk _ _ (map_augmentation_comp_d G hι)).Exact :=
-  hι'.map G
+    [(ShortComplex.mk _ _ (map_augmentation_comp_d G hι)).HasHomology] :
+    (ShortComplex.mk _ _ (map_augmentation_comp_d G hι)).Exact := by
+  -- The mapped short complex is `ShortComplex.mk ι (K.d 0 1) hι` mapped along `G`, up to unfolding.
+  have : ((ShortComplex.mk ι (K.d 0 1) hι).map G).HasHomology := ‹_›
+  exact hι'.map_of_preservesLeftHomologyOf G
 
-/-- A functor preserving the left and right homology of the short complexes of a cochain complex
-in positive degrees keeps the complex exact in every positive degree. -/
+/-- A functor preserving the left homology of the short complexes of a cochain complex in positive
+degrees keeps the complex exact in every positive degree, provided the mapped complex has homology
+there. -/
 lemma map_exactAt_succ [∀ j, G.PreservesLeftHomologyOf (K.sc (j + 1))]
-    [∀ j, G.PreservesRightHomologyOf (K.sc (j + 1))] (hK : ∀ j, K.ExactAt (j + 1)) (j : ℕ) :
+    [∀ j, ((G.mapHomologicalComplex (.up ℕ)).obj K).HasHomology (j + 1)]
+    (hK : ∀ j, K.ExactAt (j + 1)) (j : ℕ) :
     ((G.mapHomologicalComplex (.up ℕ)).obj K).ExactAt (j + 1) :=
-  (show (K.sc (j + 1)).Exact from hK j).map G
+  (hK j).map G
 
 end CochainComplex
 
