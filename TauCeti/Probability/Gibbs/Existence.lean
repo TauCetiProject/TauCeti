@@ -13,8 +13,8 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 Let `γ` be a quasilocal specification on a subshift `X` of configurations `I → S`, over a
 countable index set and a countable discrete alphabet. For a boundary condition `ω` and finite
-volumes `Λ` growing to all of `I`, the finite-volume Gibbs measures `γ_Λ (· | ω)` have Gibbs
-weak limit points: if `μ` is a weak cluster point, then `μ γ_Δ = μ` for every finite `Δ`,
+volumes `Λ` growing to all of `I`, every weak cluster point of the finite-volume Gibbs measures
+`γ_Λ (· | ω)` is Gibbs: if `μ` is a weak cluster point, then `μ γ_Δ = μ` for every finite `Δ`,
 because `γ_Λ γ_Δ = γ_Λ` once `Δ ⊆ Λ` and each DLR equation on a cylinder event is a weakly
 closed condition (`TauCeti.Specification.isGibbs_of_mapClusterPt`).
 
@@ -93,7 +93,8 @@ theorem isGibbs_of_mapClusterPt [Countable S] (hγ : γ.IsQuasilocal) {ι : Type
     measurable_subtypeVal (MeasurableSet.of_mem_measurableCylinders hA)
   have hc := congrArg (· ((↑) ⁻¹' A)) (γ.bind_bind_kernel_of_subset hi (Measure.dirac ω))
   simp only [Measure.dirac_bind (γ.measurable_kernel _)] at hc
-  rwa [Measure.bind_apply hmeas (γ.measurable_kernel Δ).aemeasurable] at hc
+  rw [Measure.bind_apply hmeas (γ.measurable_kernel Δ).aemeasurable] at hc
+  simpa only [mem_ofPred_eq, Measure.coe_toProbabilityMeasure] using hc
 
 variable [Finite S]
 
@@ -117,9 +118,10 @@ theorem tendsto_toProbabilityMeasure_kernel_of_forall_eq (hγ : γ.IsQuasilocal)
   tendsto_nhds_of_unique_mapClusterPt fun _ hν => huniq _ (isGibbs_of_mapClusterPt hγ hΛ ω hν)
 
 /-- **Uniqueness of the Gibbs measure as boundary insensitivity.** For a quasilocal specification
-on a subshift over a countable index set and a finite alphabet, `μ` is the only Gibbs
-probability measure if and only if, for every boundary condition `ω` and every sequence of finite
-volumes `Λ_n` tending to `I`, `γ_{Λ_n} (C | ω) → μ(C)` for every cylinder event `C`. -/
+on a subshift over a countable index set and a finite alphabet, every Gibbs probability measure
+equals `μ` (on a nonempty subshift: `μ` is the only Gibbs probability measure) if and only if,
+for every boundary condition `ω` and every sequence of finite volumes `Λ_n` tending to `I`,
+`γ_{Λ_n} (C | ω) → μ(C)` for every cylinder event `C`. -/
 theorem isGibbs_unique_iff_tendsto (hγ : γ.IsQuasilocal) (μ : Measure X) :
     (∀ ν : Measure X, IsProbabilityMeasure ν → γ.IsGibbs ν → ν = μ) ↔
       ∀ (ω : X) (Λ : ℕ → Finset I), Tendsto Λ atTop atTop →
@@ -134,11 +136,8 @@ theorem isGibbs_unique_iff_tendsto (hγ : γ.IsQuasilocal) (μ : Measure X) :
       huniq _ inferInstance (isGibbs_of_mapClusterPt hγ hΛ ω hμ₀)
     have hlim := tendsto_toProbabilityMeasure_kernel_of_forall_eq hγ
       (fun ν hν => Subtype.ext ((huniq _ inferInstance hν).trans hμ₀μ.symm)) hΛ ω
-    have hC := (ENNReal.continuous_coe.tendsto _).comp
-      (ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto hlim
-        (isClopen_preimage_cylinder (X := (X : Set (I → S))) s t))
-    simp only [Function.comp_def, ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure,
-      Measure.coe_toProbabilityMeasure, hμ₀μ] at hC
+    have hC := ((Subshift.continuous_measure_preimage_cylinder s t).tendsto _).comp hlim
+    simp only [Function.comp_def, Measure.coe_toProbabilityMeasure, hμ₀μ] at hC
     exact hC
   · obtain ⟨Λ, hΛ⟩ := exists_seq_tendsto (atTop : Filter (Finset I))
     exact hν.eq_of_ae_tendsto Λ fun s t ht => ae_of_all _ fun ω => h ω Λ hΛ s t ht

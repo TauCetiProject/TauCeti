@@ -33,7 +33,8 @@ measures do too (`TauCeti.Specification.isClosed_setOf_mem_gibbsInvariant`).
 The route: a probability measure `μ` is Gibbs iff `∫ γ_Λ (C | ω) dμ(ω) = μ(C)` for every finite
 `Λ` and every cylinder event `C` (`TauCeti.Specification.isGibbs_iff_forall_lintegral_eq`). Both
 sides are weakly continuous in `μ`: the left one because `γ_Λ (C | ·)` is a continuous function
-with values in `[0, 1]`, the right one because the trace of a cylinder event is clopen.
+with values in `[0, 1]`, the right one because the trace of a cylinder event is clopen
+(`TauCeti.Subshift.continuous_measure_preimage_cylinder`).
 
 ## References
 
@@ -51,6 +52,26 @@ open scoped ENNReal NNReal BoundedContinuousFunction
 namespace TauCeti
 
 variable {Γ I S : Type*} [Group Γ] [MulAction Γ I] [TopologicalSpace S] [MeasurableSpace S]
+
+namespace Subshift
+
+variable {X : Subshift Γ I S} [Countable I] [Countable S] [DiscreteTopology S]
+  [DiscreteMeasurableSpace S]
+
+/-- On a subshift over a countable discrete alphabet, the mass `μ(C)` of the trace of a cylinder
+event `C` is a weakly continuous function of the probability measure `μ`. -/
+theorem continuous_measure_preimage_cylinder (s : Finset I) (t : Set (s → S)) :
+    Continuous fun μ : ProbabilityMeasure X =>
+      (μ : Measure X) ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t) := by
+  simp_rw [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
+  refine ENNReal.continuous_coe.comp ?_
+  -- `↥X` is definitionally, though not syntactically, the set subtype `↥(X : Set (I → S))`,
+  -- so the clopen cylinder lemma for subtypes of `I → S` applies with `X` read as a set.
+  exact continuous_iff_continuousAt.2 fun μ =>
+    ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto tendsto_id
+      (isClopen_preimage_cylinder (X := (X : Set (I → S))) s t)
+
+end Subshift
 
 namespace Specification
 
@@ -89,13 +110,7 @@ theorem isClosed_setOf_lintegral_kernel_eq (hγ : γ.IsQuasilocal) (Λ : Finset 
       ∫⁻ ω, γ.kernel Λ ω ((↑) ⁻¹' A) ∂(μ : Measure X) = (μ : Measure X) ((↑) ⁻¹' A)} := by
   refine isClosed_eq (continuous_lintegral_kernel hγ Λ hA) ?_
   obtain ⟨s, t, -, rfl⟩ := (mem_measurableCylinders A).1 hA
-  simp_rw [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
-  refine ENNReal.continuous_coe.comp ?_
-  -- `↥X` is definitionally, though not syntactically, the set subtype `↥(X : Set (I → S))`,
-  -- so the clopen cylinder lemma for subtypes of `I → S` applies with `X` read as a set.
-  exact continuous_iff_continuousAt.2 fun μ =>
-    ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto tendsto_id
-      (isClopen_preimage_cylinder (X := (X : Set (I → S))) s t)
+  exact Subshift.continuous_measure_preimage_cylinder s t
 
 /-- **Gibbs measures are weakly closed.** For a quasilocal specification on a subshift over a
 countable discrete alphabet, the Gibbs probability measures form a weakly closed set. -/
