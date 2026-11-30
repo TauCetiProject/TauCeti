@@ -130,19 +130,12 @@ theorem isFullLattice_dualSubmodule (hB : ∀ v w, B w v = ε • σ (B v w))
   have hσ₂ : Function.Involutive σ := H.map_map_eq_of_nontrivial
   have : IsDomain R := (IsFractionRing.isDomain_iff_isField (R := R) (K := K)).2 (Field.toIsField K)
   have := Module.Finite.of_isFullLattice (A := K) L
-  have hloc := L.isLocalizedModule_subtype_of_span_eq_top (nonZeroDivisors R)
-    (Submodule.IsFullLattice.span_eq_top (A := K))
   -- a basis of `V` inside `L`
-  let b₀ := Module.finBasis K V
-  choose p hp using fun i ↦ hloc.surj (b₀ i)
-  have hunit (i : Fin (finrank K V)) : IsUnit (algebraMap R K ((p i).snd : R)) :=
-    (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (p i).snd.property).isUnit
-  let b := b₀.isUnitSMul hunit
-  have hb (i) : b i ∈ L := by
-    have : b i = ((p i).fst : V) := by
-      rw [Basis.isUnitSMul_apply, algebraMap_smul]
-      exact hp i
-    exact this ▸ (p i).fst.property
+  have hspan : Submodule.span K (L : Set V) = ⊤ := Submodule.IsFullLattice.span_eq_top (A := K)
+  let b := Basis.ofSpan hspan.ge
+  have hb (i) : b i ∈ L := Basis.ofSpan_subset hspan.ge ⟨i, rfl⟩
+  have := Module.Finite.finite_basis b
+  classical
   have : RingHomSurjective σ := ⟨hσ₂.surjective⟩
   choose e he using H.exists_form_apply_eq_ite b.linearIndependent
   have hle : B.dualSubmodule hσ L ≤ Submodule.span R (Set.range e) :=
