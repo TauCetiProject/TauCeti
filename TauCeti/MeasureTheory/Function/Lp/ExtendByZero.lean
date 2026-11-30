@@ -230,6 +230,17 @@ theorem LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ [Fact (1 ≤ p)] (hs
     ((coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs f).filter_mono (ae_mono Measure.restrict_le_self)).trans
       (indicator_ae_eq_restrict hs)
 
+/-- **Extending the restriction to `s` by zero cuts a function off to `s`.** For `f ∈ Lᵖ(μ)`, the
+extension by zero of the restriction of `f` to `s` is the class of `s.indicator f`. -/
+theorem castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
+    (f : Lp F p μ) :
+    castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
+      (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s) (LpToLpRestrictCLM α F 𝕜 μ p s f)) =
+      ((Lp.memLp f).indicator hs).toLp (s.indicator f) :=
+  Lp.ext <| (coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs _).trans <|
+    ((ae_eq_restrict_iff_indicator_ae_eq₀ hs).1 (LpToLpRestrictCLM_coeFn 𝕜 s f)).trans
+      (MemLp.coeFn_toLp _).symm
+
 /-- **A function vanishing off `s` is the extension by zero of its restriction to `s`.** -/
 theorem castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero [Fact (1 ≤ p)]
     (hs : NullMeasurableSet s μ) {f : Lp F p μ} (hf : ∀ᵐ x ∂μ, x ∉ s → f x = 0) :
