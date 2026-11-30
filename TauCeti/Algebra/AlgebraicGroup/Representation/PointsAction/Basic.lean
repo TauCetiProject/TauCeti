@@ -21,6 +21,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # The points action of a comodule, by automorphisms
@@ -78,19 +79,13 @@ extension: the group of points lands in the units of the endomorphism monoid, wi
 inverses provided by the group structure rather than by an antipode computation. -/
 noncomputable def pointsAction :
     WithConv (H →ₐ[R] A) →* ((A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) :=
-  (LinearMap.GeneralLinearGroup.generalLinearEquiv A (A ⊗[R] V)).toMonoidHom.comp
-    (pointsRepresentation V).asGroupHom
+  (pointsRepresentation V).toLinearEquivHom
 
 variable (V) in
 @[simp]
 lemma pointsAction_toLinearMap (g : WithConv (H →ₐ[R] A)) :
     (pointsAction V g : A ⊗[R] V →ₗ[A] A ⊗[R] V) = endOfPoint V g.ofConv := by
-  -- `pointsAction` has no equation lemma to rewrite with; `change` spells out its
-  -- definitional unfolding once, explicitly.
-  change ((LinearMap.GeneralLinearGroup.generalLinearEquiv A (A ⊗[R] V))
-    ((pointsRepresentation V).asGroupHom g) : A ⊗[R] V →ₗ[A] A ⊗[R] V) = _
-  rw [LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
-    Representation.asGroupHom_apply, pointsRepresentation_apply]
+  rw [pointsAction, Representation.toLinearEquivHom_toLinearMap, pointsRepresentation_apply]
 
 universe u v w x y
 

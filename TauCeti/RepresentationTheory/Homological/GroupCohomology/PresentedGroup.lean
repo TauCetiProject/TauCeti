@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.PresentedGroup
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import TauCeti.GroupTheory.PresentedGroup
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # One-cocycles on free groups and presented groups
@@ -72,11 +73,10 @@ private noncomputable def freeAffineHom (v : X → V) : FreeGroup X →* (V ≃�
 
 private theorem linear_freeAffineHom (v : X → V) (w : FreeGroup X) (y : V) :
     (freeAffineHom ρ v w).linear y = ρ w y := by
-  have : AffineEquiv.linearHom.comp (freeAffineHom ρ v) =
-      (LinearMap.GeneralLinearGroup.generalLinearEquiv k V).toMonoidHom.comp ρ.asGroupHom :=
+  have : AffineEquiv.linearHom.comp (freeAffineHom ρ v) = ρ.toLinearEquivHom :=
     FreeGroup.ext_hom _ _ fun x ↦ LinearEquiv.ext fun y ↦ by
       simp only [freeAffineHom, MonoidHom.coe_comp, Function.comp_apply, FreeGroup.lift_apply_of,
-        AffineEquiv.linearHom_apply, MulEquiv.coe_toMonoidHom]
+        AffineEquiv.linearHom_apply, toLinearEquivHom_apply]
       -- Mathlib has no lemmas for the linear parts of `AffineEquiv.trans` and
       -- `LinearEquiv.toAffineEquiv`; by definition they are the composite and the linear
       -- equivalence itself. The `change` unfolds the first and the closing `rfl` the second.

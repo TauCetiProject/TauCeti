@@ -12,6 +12,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Twisted.Finite
 public import TauCeti.GroupTheory.SemidirectProduct
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.Basic
+import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # Gallagher's normalized extension to a semidirect product
@@ -210,20 +211,16 @@ theorem exists_semidirectProduct_extension_det_eq_one
     ∃ ρ' : Representation F (Γ ⋊[φ] A) V,
       (∀ g, ρ' (inl g) = ρ g) ∧ ∀ a, (ρ' (inr a)).det = 1 := by
   obtain ⟨π, hπ, hdet⟩ := exists_monoidHom_intertwines_det_eq_one hscalar hcop htwist
-  let ρΓ : Γ →* (V ≃ₗ[F] V) :=
-    (LinearMap.GeneralLinearGroup.generalLinearEquiv F V).toMonoidHom.comp ρ.asGroupHom
-  have hρΓ (g : Γ) : ((ρΓ g : V ≃ₗ[F] V) : V →ₗ[F] V) = ρ g :=
-    (LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap _).trans (ρ.asGroupHom_apply g)
-  have hρΓx (g : Γ) (x : V) : ρΓ g x = ρ g x := LinearMap.congr_fun (hρΓ g) x
-  refine ⟨LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (lift ρΓ π fun a ↦ ?_),
+  refine ⟨LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp
+    (lift ρ.toLinearEquivHom π fun a ↦ ?_),
     fun g ↦ ?_, fun a ↦ ?_⟩
   · refine MonoidHom.ext fun g ↦ LinearEquiv.ext fun x ↦ ?_
     have := hπ a g ((π a).symm x)
     rw [LinearEquiv.apply_symm_apply] at this
     simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
-      mul_apply_eq_comp, LinearEquiv.coe_inv, hρΓx]
+      mul_apply_eq_comp, LinearEquiv.coe_inv, ρ.toLinearEquivHom_apply]
     exact this.symm
-  · simpa using hρΓ g
+  · simp
   · simpa [← LinearEquiv.coe_det] using congrArg Units.val (hdet a)
 
 /-- **Gallagher's normalized extension.** Let a group `A` act on `Γ` by automorphisms through

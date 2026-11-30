@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
+import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # The tangent representation of an isotropy group
@@ -119,22 +120,21 @@ automorphisms of `T_x M`. -/
 noncomputable def tangentAut
     (hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I I (fun y : M ↦ g • y) x) :
     stabilizer G x →* TangentSpace I x ≃ₗ[𝕜] TangentSpace I x :=
-  (LinearMap.GeneralLinearGroup.generalLinearEquiv 𝕜 (TangentSpace I x)).toMonoidHom.comp
-    (tangentRepresentation hd).toRepresentation.asGroupHom
+  (tangentRepresentation hd).toRepresentation.toLinearEquivHom
 
 @[simp]
 theorem tangentAut_apply
     (hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I I (fun y : M ↦ g • y) x)
     (g : stabilizer G x) (v : TangentSpace I x) :
     tangentAut hd g v = tangentRepresentation hd g v :=
-  (rfl)
+  Representation.toLinearEquivHom_apply _ g v
 
 @[simp]
 theorem tangentAut_symm_apply
     (hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I I (fun y : M ↦ g • y) x)
     (g : stabilizer G x) (v : TangentSpace I x) :
     (tangentAut hd g).symm v = tangentRepresentation hd g⁻¹ v :=
-  (rfl)
+  Representation.toLinearEquivHom_symm_apply _ g v
 
 /-- The invariant vectors of the tangent representation at `x` are the tangent vectors fixed by
 the differential at `x` of every element of the stabilizer of `x`. -/

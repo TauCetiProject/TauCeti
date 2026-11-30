@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.RepresentationTheory.ClassicalGroups.Volume
+import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # The exterior-square action of the four-dimensional special linear group
@@ -146,24 +147,19 @@ theorem spinSixWedgeForm_invariant (g : Matrix.SpecialLinearGroup (Fin 4) K) :
 noncomputable def spinSixSpecialLinearToIsometryGroup :
     Matrix.SpecialLinearGroup (Fin 4) K →*
       (spinSixWedgeForm K).isometryGroup :=
-  ((LinearMap.GeneralLinearGroup.generalLinearEquiv K
-      (⋀[K]^2 (Fin 4 → K))).toMonoidHom.comp
-        ((stdSLRep K 4).exteriorPower 2).asGroupHom).codRestrict
+  ((stdSLRep K 4).exteriorPower 2).toLinearEquivHom.codRestrict
     ((spinSixWedgeForm K).isometryGroup)
     (fun g ↦ by
       rw [LinearMap.BilinForm.mem_isometryGroup]
-      simpa only [MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
-        Representation.asGroupHom_apply,
-        LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap] using
-          spinSixWedgeForm_invariant K g)
+      simpa only [Representation.toLinearEquivHom_toLinearMap] using
+        spinSixWedgeForm_invariant K g)
 
 /-- The isometry-group homomorphism acts through the exterior-square representation. -/
 @[simp]
 theorem spinSixSpecialLinearToIsometryGroup_apply
     (g : Matrix.SpecialLinearGroup (Fin 4) K) (x : ⋀[K]^2 (Fin 4 → K)) :
     (spinSixSpecialLinearToIsometryGroup K g).val x = (stdSLRep K 4).exteriorPower 2 g x := by
-  simp [spinSixSpecialLinearToIsometryGroup,
-    LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv, Representation.asGroupHom_apply]
+  simp [spinSixSpecialLinearToIsometryGroup]
 
 /-! ### Pure-wedge action formulas
 

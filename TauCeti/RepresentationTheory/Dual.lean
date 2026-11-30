@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.PicardGroup.Contraction
+public import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # Invariants of the dual representation
@@ -77,17 +78,13 @@ namespace Representation
 
 /-- The inverse linear automorphism of the dual representation is the transpose of the
 original representation's linear automorphism. -/
-theorem generalLinearEquiv_dual_asGroupHom_symm
+theorem toLinearEquivHom_dual_symm
     {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V] [Module R V]
     (ρ : Representation R G V) (g : G) :
-    ((LinearMap.GeneralLinearGroup.generalLinearEquiv R (Module.Dual R V))
-      (ρ.dual.asGroupHom g)).symm =
-      ((LinearMap.GeneralLinearGroup.generalLinearEquiv R V) (ρ.asGroupHom g)).dualMap := by
-  rw [LinearEquiv.symm_eq_inv, ← map_inv, ← map_inv]
+    (ρ.dual.toLinearEquivHom g).symm = (ρ.toLinearEquivHom g).dualMap := by
   ext φ v
-  simp only [LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,
-    asGroupHom_apply, dual_apply, inv_inv, Module.Dual.transpose_apply,
-    LinearEquiv.dualMap_apply, LinearMap.comp_apply]
+  simp only [toLinearEquivHom_symm_apply, toLinearEquivHom_apply, dual_apply, inv_inv,
+    Module.Dual.transpose_apply, LinearEquiv.dualMap_apply, LinearMap.comp_apply]
 
 /-- The dual of a representation restricted along `f` is the restriction of the dual along `f`. -/
 @[simp]
