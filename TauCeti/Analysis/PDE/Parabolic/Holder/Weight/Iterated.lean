@@ -229,6 +229,7 @@ theorem euclideanWeightedZerothOrderCoeff_sub (hα : α ≤ 1)
 
 /-- Restricting the conjugated first-order coefficient to a smaller slab gives the conjugated
 first-order coefficient of the restricted coefficients. -/
+@[simp]
 theorem restrictL_euclideanWeightedFirstOrderCoeff (hα : α ≤ 1) {t₀' t₁' : ℝ} (h₀ : t₀ ≤ t₀')
     (h₁ : t₁' ≤ t₁) (ht' : t₀' < t₁') (i : ι) :
     restrictL h₀ h₁ ht' (euclideanWeightedFirstOrderCoeff hα a b dℓ i) =
@@ -238,6 +239,7 @@ theorem restrictL_euclideanWeightedFirstOrderCoeff (hα : α ≤ 1) {t₀' t₁'
 
 /-- Restricting the conjugated zeroth-order coefficient to a smaller slab gives the conjugated
 zeroth-order coefficient of the restricted coefficients. -/
+@[simp]
 theorem restrictL_euclideanWeightedZerothOrderCoeff (hα : α ≤ 1) {t₀' t₁' : ℝ} (h₀ : t₀ ≤ t₀')
     (h₁ : t₁' ≤ t₁) (ht' : t₀' < t₁') :
     restrictL h₀ h₁ ht' (euclideanWeightedZerothOrderCoeff hα a b c dℓ d2ℓ) =
