@@ -10,14 +10,17 @@ import TauCeti.NumberTheory.FundamentalDiscriminant
 import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 
 /-!
-# Degrees of cyclic CM hosts
+# Degrees of dyadic host fields
 
-Adjoining the two imaginary quadratic factors to the compositum of a fixed base field
-and a real dyadic cyclotomic layer multiplies the degree by four, provided the three
-cyclotomic levels are pairwise coprime. The resulting field is CM, so its maximal real
-subfield has twice the degree of the base-and-dyadic compositum. This gives the number
-of archimedean places and its dyadic divisibility without needing the exact conductor
-of the host.
+A dyadic host field is a compositum `ℚ_n · M · ℚ(√D₁) · ℚ(√D₂)` of the real dyadic
+cyclotomic layer `ℚ_n = ℚ(ζ + ζ⁻¹)` at level `2 ^ (n + 2)`, a base subfield `M` of a
+cyclotomic field, and two quadratic fields, the second imaginary. Adjoining the two quadratic
+fields, whose conductors are coprime to each other and to the lcm of the base and dyadic
+levels, multiplies the degree by four; the base and dyadic levels need not be coprime. The
+resulting field is CM, so its maximal real subfield has twice the degree of the
+base-and-dyadic compositum. This gives the number of archimedean places and its dyadic
+divisibility without needing the exact conductor of the host. The cyclic hosts
+`E_n(ψ, {q, d})` of the Frobenius-restricted Riesz sums roadmap are a special case.
 
 For the cyclic host setup, see Levent Alpöge's `UpperTheory.Top.IsChiField` in
 `Development/AutomorphicArithmetic/CharacterBoxes/ExistsPageN.lean`.
@@ -30,7 +33,7 @@ open TauCeti.Cyclotomic
 
 namespace TauCeti
 
-/-- For a cyclic host obtained from a base subfield of `ℚ(ζ_f)`, the real dyadic layer
+/-- For the dyadic host field obtained from a base subfield of `ℚ(ζ_f)`, the real dyadic layer
 at level `2 ^ (n + 2)` and two auxiliary quadratic fields (the second imaginary), the real
 degree is twice the degree before adjoining the auxiliary fields. The base and dyadic
 levels need not be coprime to one another. -/
@@ -60,7 +63,7 @@ theorem finrank_maximalRealSubfield_dyadicHost {f : ℕ}
       ℚ ℂ (2 ^ (n + 2)) m ℚ⟮ζ⟯ (complexField m) (Nat.dvd_lcm_left _ _))
   exact add_mem (mem_adjoin_simple_self ℚ ζ) (inv_mem (mem_adjoin_simple_self ℚ ζ))
 
-/-- The real degree of the cyclic host is divisible by `2 ^ (n + 1)`. In particular it is
+/-- The real degree of the dyadic host field is divisible by `2 ^ (n + 1)`. In particular it is
 a multiple of four at every positive layer. -/
 theorem two_pow_dvd_finrank_maximalRealSubfield_dyadicHost {f : ℕ}
     {M : IntermediateField ℚ ℂ} (hM : M ≤ complexField f) {n : ℕ}
