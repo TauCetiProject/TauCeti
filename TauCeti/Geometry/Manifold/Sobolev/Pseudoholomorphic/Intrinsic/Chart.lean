@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Inhomogeneous.Chart
 import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Calculus
 import TauCeti.Geometry.Manifold.Measure.Differentiable
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Chart
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -60,15 +61,15 @@ private theorem equation_iff_eval_frame (a : ℂ ≃L[ℝ] T) (b : U ≃L[ℝ] E
     rw [← b.injective.eq_iff]
     simp only [P, Q, add_apply, ContinuousLinearMap.comp_apply, map_add, map_smul,
       smul_apply, ← ha, hb]
-  change P = Q ↔ _
-  rw [← h₁]
-  refine ⟨fun h ↦ DFunLike.congr_fun h _, fun h ↦ ?_⟩
-  have hI : P (a Complex.I) = Q (a Complex.I) := by rw [ha, hP, hQ, h]
-  ext w
-  obtain ⟨z, rfl⟩ := a.surjective w
-  have hc (A : T →L[ℝ] U) : A (a z) = z.re • A (a 1) + z.im • A (a Complex.I) :=
-    (A.comp a.toContinuousLinearMap).toLinearMap.apply_eq_re_smul_one_add_im_smul_I z
-  rw [hc P, hc Q, h, hI]
+  have hFrame : P = Q ↔ P (a 1) = Q (a 1) := by
+    refine ⟨fun h ↦ DFunLike.congr_fun h _, fun h ↦ ?_⟩
+    have hI : P (a Complex.I) = Q (a Complex.I) := by rw [ha, hP, hQ, h]
+    ext w
+    obtain ⟨z, rfl⟩ := a.surjective w
+    have hc (A : T →L[ℝ] U) : A (a z) = z.re • A (a 1) + z.im • A (a Complex.I) :=
+      (A.comp a.toContinuousLinearMap).toLinearMap.apply_eq_re_smul_one_add_im_smul_I z
+    rw [hc P, hc Q, h, hI]
+  exact hFrame.trans h₁
 
 end Frame
 
@@ -135,43 +136,6 @@ private theorem isNullSet_of_ae_chart_compl (hAs : A ⊆ s) (hs : IsOpen s) (hu 
     exact Or.inr (mem_iUnion₂.2 ⟨b, hb, hzVb, hpre⟩)
   · exact Or.inl ⟨hzW, hzi⟩
 
-omit [IsManifold IX ∞ X] in
-private theorem chartField_apply_mvfderiv (hψ : ψ ∈ IsManifold.maximalAtlas I ∞ M)
-    {z : ℂ} (hy : u ((φ.extend IX).symm z) ∈ ψ.source)
-    (b : TangentSpace I (u ((φ.extend IX).symm z)) ≃L[ℝ] E)
-    (hb : b.toContinuousLinearMap =
-      mfderiv I 𝓘(ℝ, E) (ψ.extend I) (u ((φ.extend IX).symm z))) :
-    let x := (φ.extend IX).symm z
-    let ψE := ψ.extendTrans I (Homeomorph.refl E)
-    ∀ w, b (J.tangentEndomorphism (x, u x) w) =
-      J.chartField φ ψE (IX.symm z) (ψE (u x)) (b w) := by
-  let x := (φ.extend IX).symm z
-  let ψE := ψ.extendTrans I (Homeomorph.refl E)
-  have hy' : u x ∈ ψE.source := by simpa [ψE, x] using hy
-  dsimp only
-  intro w
-  have hψd := ((ψ.contMDiffOn_extendTrans hψ (Ψ := Homeomorph.refl E)
-    contDiff_id).contMDiffAt (ψE.open_source.mem_nhds hy')).mdifferentiableAt (by simp)
-  have hψs := ((ψ.contMDiffOn_extendTrans_symm hψ (Ψ := Homeomorph.refl E)
-    contDiff_id).contMDiffAt (ψE.open_target.mem_nhds (ψE.map_source hy'))).mdifferentiableAt
-      (by simp)
-  have h := DFunLike.congr_fun
-    ((J.freeze x).mfderiv_comp_toEndomorphism ψE hy' hψd hψs) w
-  have hφz : φ.symm (IX.symm z) = x := rfl
-  have hb' : mfderiv I 𝓘(ℝ, E) ψE (u x) = b.toContinuousLinearMap := by
-    rw [show ⇑ψE = ψ.extend I from ψ.coe_extendTrans_refl I]
-    exact hb.symm
-  have hbAt (w : TangentSpace I (u x)) : mfderiv I 𝓘(ℝ, E) ψE (u x) w = b w :=
-    DFunLike.congr_fun hb' w
-  have hFreeze : (J.freeze x).toEndomorphism (u x) = J.tangentEndomorphism (x, u x) :=
-    ContinuousLinearMap.ext fun v ↦ J.freeze_apply x (u x) v
-  rw [hFreeze] at h
-  change mfderiv I 𝓘(ℝ, E) ψE (u x) (J.tangentEndomorphism (x, u x) w) =
-    (J.freeze x).chartPushforward ψE (ψE (u x)) (mfderiv I 𝓘(ℝ, E) ψE (u x) w) at h
-  rw [hbAt, hbAt] at h
-  rw [J.chartField_apply, hφz]
-  exact h
-
 private theorem equation_iff_chartEquation
     (hφ : φ ∈ IsManifold.maximalAtlas IX 1 X) (hψ : ψ ∈ IsManifold.maximalAtlas I ∞ M)
     {z : ℂ} (hz : z ∈ (φ.extend IX).target) (hy : u ((φ.extend IX).symm z) ∈ ψ.source)
@@ -179,10 +143,10 @@ private theorem equation_iff_chartEquation
       j ((φ.extend IX).symm z) (mfderivWithin 𝓘(ℝ, ℂ) IX (φ.extend IX).symm (range IX) z (1 : ℂ))) :
     let x := (φ.extend IX).symm z
     let ψE := ψ.extendTrans I (Homeomorph.refl E)
-    let D := chartTangentHom IX I φ ψ u du z
     du x + (J.tangentEndomorphism (x, u x)).comp ((du x).comp (j.toEndomorphism x)) =
         (2 : ℝ) • ν.val.tangentHom (x, u x) ↔
-      D 1 + J.chartField φ ψE (IX.symm z) (ψE (u x)) (D Complex.I) =
+      chartTangentHom IX I φ ψ u du z 1 +
+        J.chartField φ ψE (IX.symm z) (ψE (u x)) (chartTangentHom IX I φ ψ u du z Complex.I) =
         ν.chartTermExtend φ ψE z (ψE (u x)) := by
   let x := (φ.extend IX).symm z
   let ψE := ψ.extendTrans I (Homeomorph.refl E)
@@ -191,7 +155,6 @@ private theorem equation_iff_chartEquation
     IsManifold.maximalAtlas_subset_of_le (by simp) hψ
   obtain ⟨a, ha⟩ := isInvertible_mfderivWithin_extend_symm hφ hz
   obtain ⟨b, hb⟩ := isInvertible_mfderiv_extend hψ₁ hy
-  have hJ := chartField_apply_mvfderiv (J := J) hψ hy b hb
   have hjSq : ∀ v, j.toEndomorphism x (j.toEndomorphism x v) = -v := j.apply_apply x
   have hν : ∀ v, ν.val.tangentHom (x, u x) (j.toEndomorphism x v) =
       -J.tangentEndomorphism (x, u x) (ν.val.tangentHom (x, u x) v) := ν.tangentHom_apply_j _
@@ -200,24 +163,37 @@ private theorem equation_iff_chartEquation
   have hbMv (w : TangentSpace I (u x)) : mvfderiv I (ψ.extend I) (u x) w = b w := by
     rw [mvfderiv_apply_eq_mfderiv_apply]
     exact DFunLike.congr_fun hb.symm w
+  have haAt (v : ℂ) :
+      mfderivWithin 𝓘(ℝ, ℂ) IX (φ.extend IX).symm (range IX) z v = a v :=
+    DFunLike.congr_fun ha.symm v
   have hD (v : ℂ) : chartTangentHom IX I φ ψ u du z v = b (du x (a v)) := by
     rw [chartTangentHom_apply]
-    change mvfderiv I (ψ.extend I) (u x) (du x
-      (mfderivWithin 𝓘(ℝ, ℂ) IX (φ.extend IX).symm (range IX) z
-        ((NormedSpace.fromTangentSpace z).symm v))) = _
-    rw [NormedSpace.fromTangentSpace_symm_apply, hbMv]
-    exact congrArg (fun w ↦ b (du x w)) (DFunLike.congr_fun ha.symm (v : ℂ))
-  dsimp only
-  change _ ↔ chartTangentHom IX I φ ψ u du z 1 +
-    J.chartField φ ψE (IX.symm z) (ψE (u x)) (chartTangentHom IX I φ ψ u du z Complex.I) =
-      ν.chartTermExtend φ ψE z (ψE (u x))
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      NormedSpace.fromTangentSpace_symm_apply]
+    rw [hbMv]
+    exact congrArg (fun w ↦ b (du x w)) (haAt v)
+  have hψE : ⇑ψE = ψ.extend I := ψ.coe_extendTrans_refl I
+  have hbAt (w : TangentSpace I (u x)) : mvfderiv I ψE (u x) w = b w := by
+    rw [hψE, hbMv]
+  have hψd := ((ψ.contMDiffOn_extendTrans hψ (Ψ := Homeomorph.refl E)
+    contDiff_id).contMDiffAt (ψE.open_source.mem_nhds hy')).mdifferentiableAt (by simp)
+  have hψs := ((ψ.contMDiffOn_extendTrans_symm hψ (Ψ := Homeomorph.refl E)
+    contDiff_id).contMDiffAt (ψE.open_target.mem_nhds (ψE.map_source hy'))).mdifferentiableAt
+      (by simp)
+  have hJ (w : TangentSpace I (u x)) :
+      (b (J.tangentEndomorphism (x, u x) w) : E) =
+        J.chartField φ ψE (IX.symm z) (ψE (u x)) (b w) := by
+    -- The extended source chart applies the inverse model map before the inverse chart.
+    have hx : φ.symm (IX.symm z) = x := (congrFun (φ.extend_coe_symm (I := IX)) z).symm
+    have h := (J.chartField_apply_mvfderiv φ ψE (IX.symm z) hy' hψd hψs w).symm
+    rw [hbAt, hbAt, hx] at h
+    exact h
   have hTerm : ν.chartTermExtend φ ψE z (ψE (u x)) =
       (2 : ℝ) • b (ν.val.tangentHom (x, u x) (a (1 : ℂ))) := by
     rw [ν.chartTermExtend_apply, ψE.left_inv hy']
-    have hψE : ⇑ψE = ψ.extend I := ψ.coe_extendTrans_refl I
     rw [hψE, hbMv]
-    exact congrArg (fun w ↦ (2 : ℝ) • b (ν.val.tangentHom (x, u x) w))
-      (DFunLike.congr_fun ha.symm (1 : ℂ))
+    exact congrArg (fun w ↦ (2 : ℝ) • b (ν.val.tangentHom (x, u x) w)) (haAt 1)
+  dsimp only
   rw [hD, hD, hTerm]
   exact equation_iff_eval_frame a b (j.toEndomorphism x) (J.tangentEndomorphism (x, u x))
     _ (du x) (ν.val.tangentHom (x, u x)) hjSq (J.tangentEndomorphism_apply_apply _) hν haI hJ
@@ -234,12 +210,13 @@ private theorem weakEquation_chart {G : StructureGroupoid HX} {p : ENNReal}
       (J.chartField φ (ψ.extendTrans I (Homeomorph.refl E)) ∘ IX.symm)
       (ν.chartTermExtend φ (ψ.extendTrans I (Homeomorph.refl E)))
       (ψ.extendTrans I (Homeomorph.refl E) ∘ u ∘ (φ.extend IX).symm) := by
-  obtain ⟨hu, du, hdu, heq⟩ := h
+  obtain ⟨hu, du, hdu, heq⟩ := isWeakPseudoholomorphicOnGroupoid_iff.1 h
   rw [ψ.coe_extendTrans_refl]
   apply isWeakCauchyRiemannOn_iff_forall_hasWeakFDerivOn.2
   refine ⟨φ.continuousOn_extend_comp_symm ψ hu.continuousOn Subset.rfl,
     hu.memWkpLoc_chart hφ hψ, fun D hD ↦ ?_⟩
-  have ha := ae_chart_compl_of_isNullSet (ψ := ψ) (u := u) (s := s) heq hφ₁
+  have ha := ae_chart_compl_of_isNullSet (ψ := ψ) (u := u) (s := s)
+    (isCauchyRiemannEquationAEOn_iff.1 heq) hφ₁
   have hD' : ∀ᵐ z ∂volume.restrict (interior (chartDomain IX φ ψ u s)),
       D z = chartTangentHom IX I φ ψ u du z := hD.ae_eq (hdu.hasWeakFDerivOn_chart hφ hψ)
   rw [ae_restrict_iff' isOpen_interior.measurableSet] at ha hD' ⊢
@@ -269,10 +246,11 @@ theorem isWeakPseudoholomorphicOnGroupoid_iff_chartEquation {G : StructureGroupo
             (J.chartField φ (ψ.extendTrans I (Homeomorph.refl E)) ∘ IX.symm)
             (ν.chartTermExtend φ (ψ.extendTrans I (Homeomorph.refl E)))
             (ψ.extendTrans I (Homeomorph.refl E) ∘ u ∘ (φ.extend IX).symm) := by
-  refine ⟨fun h ↦ ⟨h.1, fun φ hφ ψ hψ ↦ weakEquation_chart h hφ (hG hφ) hψ (hj φ hφ)⟩,
+  refine ⟨fun h ↦ ⟨h.memWkpLocMapOn, fun φ hφ ψ hψ ↦
+    weakEquation_chart h hφ (hG hφ) hψ (hj φ hφ)⟩,
     fun ⟨hu, heq⟩ ↦ ?_⟩
   obtain ⟨du, hdu⟩ := hu.exists_hasWeakMFDerivOnGroupoid hG hs
-  refine ⟨hu, du, hdu, ?_⟩
+  refine IsWeakPseudoholomorphicOnGroupoid.intro hu hdu (isCauchyRiemannEquationAEOn_iff.2 ?_)
   refine isNullSet_of_ae_chart_compl (H := H) (fun _ hx ↦ hx.1) hs hu.continuousOn ?_
   intro a b
   let φ := chartAt HX a
