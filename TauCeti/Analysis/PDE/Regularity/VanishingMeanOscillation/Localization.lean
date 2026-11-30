@@ -13,6 +13,7 @@ import TauCeti.Analysis.PDE.Regularity.SmallMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.W1p
 import TauCeti.Analysis.SpecificLimits.Absorption
 import TauCeti.MeasureTheory.Function.Lp.Exhaustion
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
 # Interior `W^{1,p}` estimates below `p = 2` for coefficients of vanishing mean oscillation
@@ -169,13 +170,6 @@ private theorem le_ofReal_mul_add_of_toReal_le {X Gn Un : ℝ≥0∞} (hX : X �
 
 /-! ### `Lᵖ` bookkeeping -/
 
-/-- A function vanishing off `V` has the same `Lᵖ` norm as its indicator of `V`. -/
-private theorem eLpNorm_eq_eLpNorm_indicator_of_forall_notMem {α F : Type*}
-    [MeasurableSpace α] [NormedAddCommGroup F] {μ : Measure α} {g : α → F} {V : Set α}
-    (h : ∀ x ∉ V, g x = 0) (q : ℝ≥0∞) :
-    eLpNorm g q μ = eLpNorm (V.indicator g) q μ := by
-  rw [Set.indicator_eq_self.2 (Function.support_subset_iff'.2 h)]
-
 /-- On a ball `B ⊆ Ω`, the value `u - m` and the gradient `∇u` of `u ∈ H¹(Ω)` lie in `Lᵖ(B)` for
 every `p ≤ 2`. -/
 private theorem memLp_value_sub_const_and_gradient_ball {Ω : Opens E} (u : W1p volume Ω 2)
@@ -292,7 +286,7 @@ private theorem eLpNorm_divergenceDatum_cutoff_le (ha : AEStronglyMeasurable a v
         volume ≤ eLpNorm G q (volume.restrict V) +
         ENNReal.ofReal (Lam * L) * eLpNorm (fun x => W1p.value u x - m) q (volume.restrict V) := by
   -- The datum vanishes off `V`, so it is its own indicator of `V`.
-  refine (eLpNorm_eq_eLpNorm_indicator_of_forall_notMem (V := V) (fun x hx => ?_) q).trans_le
+  refine (eLpNorm_eq_eLpNorm_indicator_of_forall_notMem (s := V) (fun x hx => ?_) q).trans_le
     (eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le ha hbd hV hζ.continuous hζ1
       (ContDiff.continuous_gradient hζ (by simp)) hL hG
       (((Lp.aestronglyMeasurable (W1p.value u)).mono_measure (Measure.restrict_mono hΩ le_rfl)).sub
@@ -309,7 +303,7 @@ private theorem eLpNorm_value_le_of_cutoff {V : Set E} (hV : MeasurableSet V) (h
     eLpNorm (W1p.value v : E → ℝ) p volume ≤
       eLpNorm (fun x => W1p.value u x - m) p (volume.restrict V) := by
   rw [eLpNorm_congr_ae hv1]
-  refine (eLpNorm_eq_eLpNorm_indicator_of_forall_notMem (V := V) (fun x hx => ?_) p).trans_le ?_
+  refine (eLpNorm_eq_eLpNorm_indicator_of_forall_notMem (s := V) (fun x hx => ?_) p).trans_le ?_
   · rw [image_eq_zero_of_notMem_tsupport (notMem_subset hζV hx), zero_mul]
   rw [eLpNorm_indicator_eq_eLpNorm_restrict hV.nullMeasurableSet]
   refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := 1) (f := fun x => ζ x * (W1p.value u x - m))
