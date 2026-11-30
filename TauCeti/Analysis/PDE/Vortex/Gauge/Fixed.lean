@@ -82,6 +82,8 @@ front of the three rows of `linearizedEquation`, and `gaugeFixedAdjoint` is its 
 * `integral_mul_gaugeAdjoint` and `integral_inner_gaugeFixedOperator`: the integration-by-parts
   identities `∫ f d₀* y = ∫ ⟪d₀ f, y⟫` and `∫ ⟪L_x y, η⟫ = ∫ ⟪y, L_x* η⟫`, for `C¹` data with one
   factor compactly supported and any additive Haar measure.
+* `integral_mul_gaugeAdjoint_of_memLp`: the identity `∫ f d₀* y = ∫ ⟪d₀ f, y⟫` without compact
+  support, for differentiable data square integrable together with their first derivatives.
 * `integral_inner_gaugeDirection_eq_zero`: `∫ ⟪d₀ u, y⟫ = 0` when `d₀* y = 0` and `u`, `d₀ u`,
   `y` are square integrable, with no support condition on `u`.
 * `integrable_inner_gaugeFixedAdjoint` and `integral_inner_gaugeFixedAdjoint_eq_zero`: the
@@ -1103,6 +1105,31 @@ private theorem inner_gaugeFixedOperator_eq {x y η : ℂ → EuclideanSpace ℝ
     fderiv_fun_add, fderiv_fun_sub]
   ring
 
+omit [μ.IsAddHaarMeasure] in
+/-- The Green identity for `d₀*` from its divergence terms: `∫ f d₀* y = ∫ ⟪d₀ f, y⟫` for
+differentiable `f` and `y` whose divergence terms `∂₁ (f y₀)` and `∂₂ (f y₁)` are integrable with
+integral zero. -/
+private theorem integral_mul_gaugeAdjoint_of_integral_fderiv_eq_zero
+    {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
+    (hy : Differentiable ℝ y) (hf : Differentiable ℝ f)
+    (hi₀ : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w 0) z 1) μ)
+    (hi₁ : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w 1) z I) μ)
+    (h₀ : ∫ z, fderiv ℝ (fun w ↦ f w * y w 0) z 1 ∂μ = 0)
+    (h₁ : ∫ z, fderiv ℝ (fun w ↦ f w * y w 1) z I ∂μ = 0) :
+    ∫ z, f z * gaugeAdjoint x y z ∂μ = ∫ z, ⟪gaugeDirection x f z, y z⟫ ∂μ := by
+  have h (z : ℂ) : ⟪gaugeDirection x f z, y z⟫ = f z * gaugeAdjoint x y z -
+      fderiv ℝ (fun w ↦ f w * y w 0) z 1 - fderiv ℝ (fun w ↦ f w * y w 1) z I := by
+    rw [mul_gaugeAdjoint_eq (hy z) (hf z)]
+    ring
+  simp_rw [h]
+  by_cases hmain : Integrable (fun z ↦ f z * gaugeAdjoint x y z) μ
+  · rw [integral_sub _ hi₁, integral_sub hmain hi₀, h₀, h₁, sub_zero, sub_zero]
+    exact hmain.sub hi₀
+  · rw [integral_undef hmain, integral_undef]
+    intro hn
+    exact hmain (((hn.add hi₁).add hi₀).congr
+      (ae_of_all _ fun z ↦ by simp only [Pi.add_apply]; ring))
+
 /-- **`d₀*` is the formal adjoint of the infinitesimal gauge action**: `∫ f d₀* y = ∫ ⟪d₀ f, y⟫`
 for a field `x`, a `C¹` variation `y` and a compactly supported `C¹` phase `f`. When `x` is
 not continuous, both integrals may be zero because `f d₀* y` is not integrable. -/
@@ -1116,20 +1143,44 @@ theorem integral_mul_gaugeAdjoint {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f 
   have hint (i : Fin 4) (v : ℂ) : Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w i) z v) μ :=
     (((hg i).continuous_fderiv one_ne_zero).clm_apply
       continuous_const).integrable_of_hasCompactSupport ((hgc i).fderiv_apply (𝕜 := ℝ) v)
-  have h (z : ℂ) : ⟪gaugeDirection x f z, y z⟫ = f z * gaugeAdjoint x y z -
-      fderiv ℝ (fun w ↦ f w * y w 0) z 1 - fderiv ℝ (fun w ↦ f w * y w 1) z I := by
-    rw [mul_gaugeAdjoint_eq (hy.differentiable one_ne_zero z) (hf.differentiable one_ne_zero z)]
-    ring
-  simp_rw [h]
-  by_cases hmain : Integrable (fun z ↦ f z * gaugeAdjoint x y z) μ
-  · rw [integral_sub _ (hint 1 I), integral_sub hmain (hint 0 1),
-      integral_fderiv_apply_eq_zero_of_hasCompactSupport (hg 0) (hgc 0),
-      integral_fderiv_apply_eq_zero_of_hasCompactSupport (hg 1) (hgc 1), sub_zero, sub_zero]
-    exact hmain.sub (hint 0 1)
-  · rw [integral_undef hmain, integral_undef]
-    intro hn
-    exact hmain (((hn.add (hint 1 I)).add (hint 0 1)).congr
-      (ae_of_all _ fun z ↦ by simp only [Pi.add_apply]; ring))
+  exact integral_mul_gaugeAdjoint_of_integral_fderiv_eq_zero (hy.differentiable one_ne_zero)
+    (hf.differentiable one_ne_zero) (hint 0 1) (hint 1 I)
+    (integral_fderiv_apply_eq_zero_of_hasCompactSupport (hg 0) (hgc 0) 1)
+    (integral_fderiv_apply_eq_zero_of_hasCompactSupport (hg 1) (hgc 1) I)
+
+/-- **`d₀*` is the formal adjoint of the infinitesimal gauge action on square-integrable data**:
+`∫ f d₀* y = ∫ ⟪d₀ f, y⟫` for a field `x`, a differentiable phase `f` and a differentiable
+variation `y` which are square integrable together with their first directional derivatives, as
+are the `C¹` elements of `H¹`. Unlike `integral_mul_gaugeAdjoint`, neither factor need have
+compact support. When `x` is unbounded (or not continuous), `f d₀* y` need not be integrable and
+both integrals may be zero; for bounded continuous `x` both sides are genuine integrals. -/
+theorem integral_mul_gaugeAdjoint_of_memLp {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
+    (hy : Differentiable ℝ y) (hf : Differentiable ℝ f) (hy₂ : MemLp y 2 μ)
+    (hdy : ∀ i v, MemLp (fun z ↦ fderiv ℝ (fun w ↦ y w i) z v) 2 μ) (hf₂ : MemLp f 2 μ)
+    (hdf : ∀ v, MemLp (fun z ↦ fderiv ℝ f z v) 2 μ) :
+    ∫ z, f z * gaugeAdjoint x y z ∂μ = ∫ z, ⟪gaugeDirection x f z, y z⟫ ∂μ := by
+  have hyi (i : Fin 4) : Differentiable ℝ fun w ↦ y w i :=
+    ((EuclideanSpace.proj (𝕜 := ℝ) i).differentiable.comp hy :)
+  have hy₂i (i : Fin 4) : MemLp (fun z ↦ y z i) 2 μ :=
+    (EuclideanSpace.proj (𝕜 := ℝ) i).comp_memLp' hy₂
+  -- Each divergence term `∂_v (f yᵢ) = ∂_v f yᵢ + f ∂_v yᵢ` is integrable with integral zero.
+  have hdiv (i : Fin 4) (v : ℂ) :
+      Integrable (fun z ↦ fderiv ℝ (fun w ↦ f w * y w i) z v) μ ∧
+        ∫ z, fderiv ℝ (fun w ↦ f w * y w i) z v ∂μ = 0 := by
+    have h₁ : Integrable (fun z ↦ fderiv ℝ f z v * y z i) μ := (hdf v).integrable_mul (hy₂i i)
+    have h₂ : Integrable (fun z ↦ f z * fderiv ℝ (fun w ↦ y w i) z v) μ :=
+      hf₂.integrable_mul (hdy i v)
+    have hd (z : ℂ) : fderiv ℝ (fun w ↦ f w * y w i) z v =
+        fderiv ℝ f z v * y z i + f z * fderiv ℝ (fun w ↦ y w i) z v := by
+      rw [fderiv_fun_mul (hf z) (hyi i z)]
+      simp only [add_apply, smul_apply, smul_eq_mul]
+      ring
+    simp_rw [hd]
+    refine ⟨h₁.add h₂, ?_⟩
+    rw [integral_add h₁ h₂, integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable h₁ h₂
+      (hf₂.integrable_mul (hy₂i i)) (fun z _ ↦ hf z) (fun z _ ↦ hyi i z), add_neg_cancel]
+  exact integral_mul_gaugeAdjoint_of_integral_fderiv_eq_zero hy hf (hdiv 0 1).1 (hdiv 1 I).1
+    (hdiv 0 1).2 (hdiv 1 I).2
 
 /-- **Infinitesimal gauge transformations are `L²`-orthogonal to the Coulomb slice.** Let `y` be a
 square-integrable `C¹` variation with `d₀* y = 0` at a field `x`, and let `u` be a square-integrable
