@@ -15,9 +15,10 @@ import TauCeti.Algebra.Group.Basic
 # Surjective Lang maps and fixed lifts
 
 The Lang map is written in Mathlib's convention as `MonoidHom.commutatorMap F`, namely
-`t ↦ t / F t`. The left and right defects `x⁻¹ * F x` and `F x * x⁻¹` give equivalent
-surjectivity hypotheses. The left defect also translates fixedness of `x * y * x⁻¹` into a
-twisted conjugation equation for `y`. For fixed `y`, the right defect translates fixedness of
+`t ↦ t / F t`. The right Lang map `x ↦ F x * x⁻¹` is surjective exactly when
+`MonoidHom.commutatorMap F` is surjective.
+The left defect `x⁻¹ * F x` translates fixedness of `x * y * x⁻¹` into a twisted conjugation
+equation for `y`. For fixed `y`, the right defect translates fixedness of
 `x⁻¹ * y * x` into a commutation condition. For commuting endomorphisms, fixedness of the right
 Lang defect for one is equivalent to fixedness of the left Lang defect for the other, with the
 roles of the endomorphisms exchanged. On a commutative group, surjectivity for an iterate of `F`
