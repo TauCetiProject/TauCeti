@@ -31,10 +31,9 @@ open scoped Finset
 
 namespace TauCeti
 
-/-- When the unit box of digit base `B` fits modulo `o`, choose a positive dyadic side
-length `H` that still fits and does not exceed `W`. In the bounded range `W ≤ o`,
-`exists_nat_pow_near` brackets `o / W` between `H ^ n` and `(2 * H) ^ n`;
-for `o < W`, the unit box already gives the required coverage. -/
+/-- Suppose `0 < n`, `1 ≤ W`, `B ^ n ≤ o`, `o ≤ W ^ (n + 1)`, and `B ^ n ≤ W`.
+Then there is a side length `H = 2 ^ k` with `0 < H`, `(B * H) ^ n ≤ o`, `H ≤ W`,
+and the coverage bound `o < W * (2 * H) ^ n`. -/
 theorem exists_dyadic_digit_bound {n B o : ℕ} {W : ℝ} (hn : 0 < n)
     (hW : 1 ≤ W) (hmod : B ^ n ≤ o) (ho : (o : ℝ) ≤ W ^ (n + 1))
     (hbase : (B : ℝ) ^ n ≤ W) :
