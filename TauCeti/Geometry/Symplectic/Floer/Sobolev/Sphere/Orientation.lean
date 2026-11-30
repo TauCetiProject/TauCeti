@@ -86,41 +86,6 @@ open Floer
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {J₀ : AlmostComplexStructure V} {u : ℝ × ℝ → V}
 
-/-- The path of data between two paths of data `(J_i(μ), K_{s,i}(μ), K_{t,i}(μ))`, `i = 1, 2`, read
-as a family in the parameter `(σ, μ)`, is `Cⁿ` (with `Cᵐ` Hamiltonians) wherever both paths are. -/
-private theorem contDiffAt_pathAlmostComplex_pathHamiltonian_homotopy {n m : ℕ∞}
-    {ω : SymplecticForm V} (h₀ : ω.Compatible J₀)
-    {J₁ J₂ : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V} (hJt₁ : ∀ p y, ω.Tames (J₁ p y))
-    (hJt₂ : ∀ p y, ω.Tames (J₂ p y)) {Ks₁ Kt₁ Ks₂ Kt₂ : ℝ × (ℝ × ℝ) → V → ℝ} {p z : ℝ × ℝ} {y : V}
-    (hJ₁ : ContDiffAt ℝ n
-      (fun r : (ℝ × (ℝ × ℝ)) × V ↦ (J₁ r.1 r.2).toLinearMap.toContinuousLinearMap) ((p.2, z), y))
-    (hJ₂ : ContDiffAt ℝ n
-      (fun r : (ℝ × (ℝ × ℝ)) × V ↦ (J₂ r.1 r.2).toLinearMap.toContinuousLinearMap) ((p.2, z), y))
-    (hKs₁ : ContDiffAt ℝ m (uncurry Ks₁) ((p.2, z), y))
-    (hKs₂ : ContDiffAt ℝ m (uncurry Ks₂) ((p.2, z), y))
-    (hKt₁ : ContDiffAt ℝ m (uncurry Kt₁) ((p.2, z), y))
-    (hKt₂ : ContDiffAt ℝ m (uncurry Kt₂) ((p.2, z), y)) :
-    ContDiffAt ℝ n (fun r : ((ℝ × ℝ) × (ℝ × ℝ)) × V ↦ (pathAlmostComplex h₀ hJt₁ hJt₂
-      (r.1.1.1, (r.1.1.2, r.1.2)) r.2).toLinearMap.toContinuousLinearMap) ((p, z), y) ∧
-    ContDiffAt ℝ m (uncurry fun r : (ℝ × ℝ) × (ℝ × ℝ) ↦
-      pathHamiltonian Ks₁ Ks₂ (r.1.1, (r.1.2, r.2))) ((p, z), y) ∧
-    ContDiffAt ℝ m (uncurry fun r : (ℝ × ℝ) × (ℝ × ℝ) ↦
-      pathHamiltonian Kt₁ Kt₂ (r.1.1, (r.1.2, r.2))) ((p, z), y) := by
-  -- Each is the corresponding path, a function of `((σ, (μ, z)), y)`, after reassociation. The
-  -- empty ascriptions `(e :)` elaborate each composite `F ∘ g`, with `g` the map of `hg`, on its
-  -- own first; the result then matches the stated reassociated map because `Function.comp`
-  -- unfolds definitionally.
-  have hg : ContDiffAt ℝ ⊤ (fun r : ((ℝ × ℝ) × (ℝ × ℝ)) × V ↦
-      ((r.1.1.1, (r.1.1.2, r.1.2)), r.2)) ((p, z), y) :=
-    ((contDiff_fst.fst.fst.prodMk (contDiff_fst.fst.snd.prodMk contDiff_fst.snd)).prodMk
-      contDiff_snd).contDiffAt
-  exact ⟨((contDiffAt_pathAlmostComplex h₀ hJt₁ hJt₂ (p := (p.1, (p.2, z))) hJ₁ hJ₂).comp
-      ((p, z), y) (hg.of_le le_top) :),
-    ((contDiffAt_pathHamiltonian (p := (p.1, (p.2, z))) hKs₁ hKs₂).comp ((p, z), y)
-      (hg.of_le le_top) :),
-    ((contDiffAt_pathHamiltonian (p := (p.1, (p.2, z))) hKt₁ hKt₂).comp ((p, z), y)
-      (hg.of_le le_top) :)⟩
-
 /-- The operators on the sphere along the homotopy of data between two paths of data with the
 structure `J₀` and the zero perturbation on `‖w‖ ≥ T` are continuous in `(σ, μ)`, and Fredholm,
 over the parameter rectangle `[[0, 1]] ×ˢ [[a, b]]`. -/
@@ -168,25 +133,28 @@ private theorem continuousOn_and_isFredholm_sphereWeight_homotopy (ω : Symplect
     rw [pathHamiltonian_of_eq p.1
       (funext fun y ↦ (h₁ p.2 hp z hz y).trans (h₂ p.2 hp z hz y).symm), h₁ p.2 hp z hz y]
   -- The homotopy is `C³` (with `C⁴` Hamiltonians) jointly in `(σ, μ)` and along `u`.
-  have hH (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) :=
-    contDiffAt_pathAlmostComplex_pathHamiltonian_homotopy h₀ hJt₁ hJt₂ (hJ₁ p.2 hp z)
-      (hJ₂ p.2 hp z) (hKs₁ p.2 hp z) (hKs₂ p.2 hp z) (hKt₁ p.2 hp z) (hKt₂ p.2 hp z)
+  have hHJ (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) :=
+    contDiffAt_pathAlmostComplex_homotopy h₀ hJt₁ hJt₂ (hJ₁ p.2 hp z) (hJ₂ p.2 hp z)
+  have hHKs (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) :=
+    contDiffAt_pathHamiltonian_homotopy (p := p) (hKs₁ p.2 hp z) (hKs₂ p.2 hp z)
+  have hHKt (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) :=
+    contDiffAt_pathHamiltonian_homotopy (p := p) (hKt₁ p.2 hp z) (hKt₂ p.2 hp z)
   refine ⟨continuousOn_floerConformalSobolevOperator_sphereWeight_family ω (T := T)
       (s := uIcc 0 1 ×ˢ uIcc a b)
       (J := fun r ↦ pathAlmostComplex h₀ hJt₁ hJt₂ (r.1.1, (r.1.2, r.2)))
       (Ks := fun r ↦ pathHamiltonian Ks₁ Ks₂ (r.1.1, (r.1.2, r.2)))
       (Kt := fun r ↦ pathHamiltonian Kt₁ Kt₂ (r.1.1, (r.1.2, r.2)))
       (fun p hp ↦ hJμ p hp.2) (fun p hp ↦ hKμ hKs₀₁ hKs₀₂ p hp.2)
-      (fun p hp ↦ hKμ hKt₀₁ hKt₀₂ p hp.2) (fun p hp z ↦ (hH p hp.2 z).1.of_le (by norm_num))
-      (fun p hp z ↦ (hH p hp.2 z).2.1.of_le (by norm_num))
-      (fun p hp z ↦ (hH p hp.2 z).2.2.of_le (by norm_num)) (hu.of_le (by norm_num)),
+      (fun p hp ↦ hKμ hKt₀₁ hKt₀₂ p hp.2) (fun p hp z ↦ (hHJ p hp.2 z).of_le (by norm_num))
+      (fun p hp z ↦ (hHKs p hp.2 z).of_le (by norm_num))
+      (fun p hp z ↦ (hHKt p hp.2 z).of_le (by norm_num)) (hu.of_le (by norm_num)),
     fun p hp ↦ ?_⟩
   -- Along `u` every member of the homotopy is compatible with `ω`.
   exact ω.isFredholm_floerConformalSobolevOperator_sphereWeight_of_eq_base (hJμ p hp.2)
     (hKμ hKs₀₁ hKs₀₂ p hp.2) (hKμ hKt₀₁ hKt₀₂ p hp.2)
-    (fun z ↦ (hH p hp.2 z).1.comp_prodMap_prodMk_right)
-    (fun z ↦ (hH p hp.2 z).2.1.comp_prodMap_prodMk_right)
-    (fun z ↦ (hH p hp.2 z).2.2.comp_prodMap_prodMk_right) hu
+    (fun z ↦ (hHJ p hp.2 z).comp_prodMap_prodMk_right)
+    (fun z ↦ (hHKs p hp.2 z).comp_prodMap_prodMk_right)
+    (fun z ↦ (hHKt p hp.2 z).comp_prodMap_prodMk_right) hu
     fun z ↦ compatible_pathAlmostComplex h₀ (p := (p.1, (p.2, z))) (hc₁ p.2 hp.2 z) (hc₂ p.2 hp.2 z)
 
 /-- **Orientation transport on the sphere depends only on the endpoints of the path of data.** Let
