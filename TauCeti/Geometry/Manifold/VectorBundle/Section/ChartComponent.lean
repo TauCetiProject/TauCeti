@@ -72,6 +72,12 @@ which carries the Jacobian `|det Dκ⁻¹|` (`TestFunction.pushforwardCLM`), giv
   coefficients.
 * `Bundle.Trivialization.exists_restrictCLM_chartComponent_eq_sum`: the change of chart and frame
   near a point, with globally smooth coefficients.
+* `Bundle.Trivialization.complexChartComponent`: for a bundle with fibre `ℂ`, the complex
+  distribution `S₁ - i Sᵢ` assembled from the components along `1` and `i`. On the extension of a
+  complex test function `f`, `T` is the real part of its pairing with `f`
+  (`Bundle.Trivialization.re_complexPairing_complexChartComponent`), and every component is the
+  real part of a complex multiple of it
+  (`Bundle.Trivialization.chartComponent_eq_mapCLM_smul_complexChartComponent`).
 -/
 
 public section
@@ -438,5 +444,76 @@ theorem isVanishingOn_of_isVanishingOn_chartDistributionCLM
   rw [← chartDistributionCLM_apply_apply, hT _ (by
     rw [TestFunction.postcompCLM_apply]
     exact (tsupport_comp_subset (map_zero _) Φ').trans hΦ'B), zero_apply]
+
+end Bundle.Trivialization
+
+/-! ### The complex component of a functional on a bundle with fibre `ℂ` -/
+
+namespace Bundle.Trivialization
+
+open TauCeti
+
+variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace ℂ V)]
+  [FiberBundle ℂ V] [VectorBundle ℝ ℂ V]
+  [ContMDiffVectorBundle ∞ ℂ V I] [IsManifold I ∞ M]
+  (t : Trivialization ℂ (π ℂ V)) [MemTrivializationAtlas t]
+  (c : OpenPartialHomeomorph M E)
+  (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hct : c.source ⊆ t.baseSet)
+
+/-- The **complex component** of the local representative of a real functional `T` on bundle
+tests of a bundle with fibre `ℂ`, in the chart `c` and the frame `t`: the complex distribution
+`S₁ - i Sᵢ` on the chart target assembled from the components `S₁`, `Sᵢ` of `T` along `1` and `i`.
+On the extension of a complex test function `f`, `T` is the real part of its pairing with `f`
+(`Bundle.Trivialization.re_complexPairing_complexChartComponent`), and the component of `T` along
+`v` is the real part of `v (S₁ - i Sᵢ)`
+(`Bundle.Trivialization.chartComponent_eq_mapCLM_smul_complexChartComponent`). -/
+def complexChartComponent (T : BundleTest I ℂ V →L_c[ℝ] ℝ) : 𝓓'(⟨c.target, c.open_target⟩, ℂ) :=
+  t.chartComponent c hc hct T 1 + (-Complex.I) • t.chartComponent c hc hct T Complex.I
+
+theorem complexChartComponent_def (T : BundleTest I ℂ V →L_c[ℝ] ℝ) :
+    t.complexChartComponent c hc hct T =
+      t.chartComponent c hc hct T 1 + (-Complex.I) • t.chartComponent c hc hct T Complex.I := by
+  rfl
+
+@[simp]
+theorem complexChartComponent_apply (T : BundleTest I ℂ V →L_c[ℝ] ℝ)
+    (φ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) :
+    t.complexChartComponent c hc hct T φ =
+      t.chartComponent c hc hct T 1 φ - Complex.I * t.chartComponent c hc hct T Complex.I φ := by
+  simp only [complexChartComponent, add_apply, smul_apply, smul_eq_mul, neg_mul, sub_eq_add_neg]
+
+/-- A real functional `T` on the extension of a complex test function `f` through the chart and
+the frame is the real part of the pairing of `f` with the complex component of `T`. -/
+theorem re_complexPairing_complexChartComponent (T : BundleTest I ℂ V →L_c[ℝ] ℝ)
+    (f : 𝓓(⟨c.target, c.open_target⟩, ℂ)) :
+    ((t.complexChartComponent c hc hct T).complexPairing f).re = T (t.chartTestCLM c hc hct f) := by
+  -- `f = (re f) • 1 + (im f) • i`.
+  have hf : f = TestFunction.postcompCLM (toSpanSingleton ℝ (1 : ℂ))
+      (TestFunction.postcompCLM (𝕜 := ℝ) reCLM f) +
+      TestFunction.postcompCLM (toSpanSingleton ℝ Complex.I)
+        (TestFunction.postcompCLM (𝕜 := ℝ) imCLM f) := by
+    ext y
+    simp
+  conv_rhs => rw [hf]
+  simp [complexPairing_apply]
+
+/-- Every component of a real functional `T` is the real part of a complex multiple of its complex
+component: the component along `v` is `Re (v (S₁ - i Sᵢ))`. -/
+theorem chartComponent_eq_mapCLM_smul_complexChartComponent (T : BundleTest I ℂ V →L_c[ℝ] ℝ)
+    (v : ℂ) :
+    t.chartComponent c hc hct T v =
+      mapCLM (ofRealCLM ∘L reCLM) (v • t.complexChartComponent c hc hct T) := by
+  ext χ
+  -- `χ v = (re v) (χ • 1) + (im v) (χ • i)`.
+  have hχ : TestFunction.postcompCLM (toSpanSingleton ℝ v) χ =
+      v.re • TestFunction.postcompCLM (toSpanSingleton ℝ (1 : ℂ)) χ +
+        v.im • TestFunction.postcompCLM (toSpanSingleton ℝ Complex.I) χ := by
+    ext y
+    apply Complex.ext <;> simp [mul_comm]
+  simp [hχ]
 
 end Bundle.Trivialization
