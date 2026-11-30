@@ -21,7 +21,7 @@ subgroup of a finite subgroup of `GL_r(K)` in characteristic zero by a constant 
 a single identity satisfied by all finite subgroups of `GL_r(K)`.
 
 The identity fails in `GL₂(𝔽_p)` for every exponent prime to `p`; see
-`Matrix.commute_transvection_pow_fin_two_iff_dvd`.
+`Matrix.commute_transvection_pow_transvection_pow_iff_dvd`.
 
 ## Main results
 
