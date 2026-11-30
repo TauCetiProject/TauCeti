@@ -91,35 +91,16 @@ theorem quasiIso_openCoverSubcomplexSingularBicomplexInclusion_f (p : ℕ)
     (h : ∀ a : Fin (p + 1) → ι, QuasiIso
       (SSet.chainComplexMap (openCoverCechTupleSubcomplex U S a).ι R)) :
     QuasiIso ((openCoverSubcomplexSingularBicomplexInclusion U S R).f p) := by
-  let F := (SSet.chainComplexFunctor C).obj R
-  let B := openCoverSmallAugmentedSingularNerve U
-  let P := S.preimage (B.hom.app (op ⦋p⦌))
-  let i (a : Fin (p + 1) → ι) :
-      TopCat.toSSet.obj (TopCat.of (openCoverTupleIntersection U a)) ⟶ B.left.obj (op ⦋p⦌) :=
-    TopCat.toSSet.map (openCoverCechTupleInclusion U a)
-  let K (a : Fin (p + 1) → ι) := F.obj (openCoverCechTupleSubcomplex U S a).toSSet
-  let L (a : Fin (p + 1) → ι) := F.obj (TopCat.toSSet.obj
-    (TopCat.of (openCoverTupleIntersection U a)))
-  let α : Discrete.functor K ⟶ Discrete.functor L :=
-    Discrete.natTrans (fun a ↦ F.map (openCoverCechTupleSubcomplex U S a.as).ι)
-  let cK := Cofan.mk (F.obj ((B.restrictSubcomplex S).left.obj (op ⦋p⦌)))
-    (fun a ↦ F.map (openCoverCechTupleSubcomplexInclusion U S a))
-  let cL := Cofan.mk (F.obj (B.left.obj (op ⦋p⦌))) (fun a ↦ F.map (i a))
-  have hK : IsColimit cK := isColimitCofanMkObjOfIsColimit F _ _
-    (isColimitOpenCoverCechSubcomplexCofan U S p)
-  have hL : IsColimit cL := isColimitCofanMkObjOfIsColimit F _ _
-    (isColimitOpenCoverTupleSSetCofan U)
-  have ha : (HomologicalComplex.quasiIso C (ComplexShape.down ℕ)).functorCategory _ α := by
-    intro a
-    exact (HomologicalComplex.mem_quasiIso_iff _).mpr (h a.as)
+  let P := S.preimage ((openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌))
+  let α : Discrete.functor (fun a : Fin (p + 1) → ι ↦ (openCoverCechTupleSubcomplex U S a).toSSet) ⟶
+      Discrete.functor (fun a ↦ TopCat.toSSet.obj (TopCat.of (openCoverTupleIntersection U a))) :=
+    Discrete.natTrans (fun a ↦ (openCoverCechTupleSubcomplex U S a.as).ι)
   have hc := MorphismProperty.IsStableUnderColimitsOfShape.condition
-    (W := HomologicalComplex.quasiIso C (ComplexShape.down ℕ))
-    _ _ cK cL hK hL α ha (F.map P.ι)
-    (fun a ↦ by
-      simp only [cK, cL, α, Cofan.mk_ι_app, Discrete.natTrans_app]
-      exact (F.map_comp (openCoverCechTupleSubcomplexInclusion U S a.as) P.ι).symm.trans
-        ((congrArg F.map (SSet.Subcomplex.fromPreimage_ι _ _)).trans
-          (F.map_comp (openCoverCechTupleSubcomplex U S a.as).ι (i a.as))))
+    (W := (HomologicalComplex.quasiIso C (ComplexShape.down ℕ)).inverseImage
+      ((SSet.chainComplexFunctor C).obj R))
+    _ _ _ _ (isColimitOpenCoverCechSubcomplexCofan U S p) (isColimitOpenCoverTupleSSetCofan U)
+    α (fun a ↦ (HomologicalComplex.mem_quasiIso_iff _).mpr (h a.as)) P.ι
+    (fun a ↦ SSet.Subcomplex.fromPreimage_ι _ _)
   rw [openCoverSubcomplexSingularBicomplexInclusion_f]
   exact (HomologicalComplex.mem_quasiIso_iff _).mp hc
 
