@@ -140,51 +140,48 @@ theorem span_range_eq_top_of_span_range_mk_eq_top {ι : Type*} (b : ι → Symme
   rw [← DirectSum.sum_support_decompose (homogeneousSubmodule R M) p]
   exact U.sum_mem fun n _ ↦ key n _ (SetLike.coe_mem _)
 
+/-- **Relations among lifts of an independent family of the coinvariant algebra.** If the images
+of `b i` in the coinvariant algebra `Sym M ⧸ A₊ · Sym M` are linearly independent over `R`, every
+relation `∑ aᵢ bᵢ = 0` with coefficients in the invariants `A` has all `aᵢ ∈ A₊`. Indeed the
+constant terms of the `aᵢ` give a relation among the images of the `b i`. -/
+theorem ker_linearCombination_le_irrelevant_smul_top {ι : Type*} (b : ι → SymmetricAlgebra R M)
+    (hli : LinearIndependent R (Ideal.Quotient.mkₐ R ρ.symmetricAlgebraHilbertIdeal ∘ b)) :
+    LinearMap.ker (Finsupp.linearCombination ρ.symmetricAlgebraInvariants b) ≤
+      (HomogeneousIdeal.irrelevant (homogeneousSubmodule R M)).toIdeal.under
+        ρ.symmetricAlgebraInvariants • ⊤ := by
+  classical
+  intro x hx
+  set ε : SymmetricAlgebra R M →ₐ[R] R := SymmetricAlgebra.algebraMapInv
+  -- The constant terms `ε (x i)` of the coefficients form a relation among the images of `b`.
+  have hc : x.mapRange (fun a : ρ.symmetricAlgebraInvariants ↦ ε a) (by simp) = 0 := by
+    refine linearIndependent_iff.1 hli _ ?_
+    have hx : ∑ i ∈ x.support, (x i : SymmetricAlgebra R M) * b i = 0 := by
+      simpa [Finsupp.linearCombination_apply, Finsupp.sum, Subalgebra.smul_def] using hx
+    have hmem : ∑ i ∈ x.support, ε (x i) • b i -
+        ∑ i ∈ x.support, (x i : SymmetricAlgebra R M) * b i ∈ ρ.symmetricAlgebraHilbertIdeal := by
+      rw [← Finset.sum_sub_distrib]
+      refine Ideal.sum_mem _ fun i _ ↦ ?_
+      rw [Algebra.smul_def, ← sub_mul, ← neg_sub]
+      exact Ideal.mul_mem_right _ _ (neg_mem
+        (ρ.sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal (x i).property))
+    rw [hx, sub_zero] at hmem
+    rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
+    simp only [Finsupp.sum, Function.comp_apply, ← map_smul, ← map_sum]
+    rwa [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+  -- So every coefficient lies in `A₊`.
+  rw [← Finsupp.sum_single x]
+  refine Submodule.finsuppSum_mem _ _ _ _ fun i _ ↦ ?_
+  rw [← mul_one (x i), ← smul_eq_mul, ← Finsupp.smul_single]
+  refine Submodule.smul_mem_smul ?_ Submodule.mem_top
+  rw [Ideal.mem_comap, toIdeal_irrelevant_eq_ker_algebraMapInv, RingHom.mem_ker]
+  simpa using DFunLike.congr_fun hc i
+
 end CommRing
 
 section Field
 
 variable {k G M : Type*} [Field k] [Group G] [Finite G] [AddCommGroup M] [Module k M]
   [FiniteDimensional k M] (ρ : Representation k G M)
-
-/-- **Relations among lifts of an independent family of the coinvariant algebra.** If the images
-of `b i` in the coinvariant algebra `Sym M ⧸ A₊ · Sym M` are linearly independent over `k`, every
-relation `∑ aᵢ bᵢ = 0` with coefficients in the invariants `A` has all `aᵢ ∈ A₊`. Indeed the
-constant terms of the `aᵢ` give a relation among the images of the `b i`. -/
-theorem ker_linearCombination_le_irrelevant_smul_top {ι : Type*} (b : ι → SymmetricAlgebra k M)
-    (hli : LinearIndependent k (Ideal.Quotient.mkₐ k ρ.symmetricAlgebraHilbertIdeal ∘ b)) :
-    LinearMap.ker (Finsupp.linearCombination ρ.symmetricAlgebraInvariants b) ≤
-      (HomogeneousIdeal.irrelevant (homogeneousSubmodule k M)).toIdeal.under
-        ρ.symmetricAlgebraInvariants • ⊤ := by
-  classical
-  set A := ρ.symmetricAlgebraInvariants
-  have := hli.finite
-  have : Fintype ι := Fintype.ofFinite ι
-  intro x hx
-  set ε : SymmetricAlgebra k M →ₐ[k] k := SymmetricAlgebra.algebraMapInv
-  have hε : ∀ a : A, (a : SymmetricAlgebra k M) - algebraMap k _ (ε a) ∈
-      ρ.symmetricAlgebraHilbertIdeal := fun a ↦
-    ρ.sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal a.property
-  have hc : ∀ i, ε (x i) = 0 := by
-    refine Fintype.linearIndependent_iff.1 hli (fun i ↦ ε (x i)) ?_
-    have hx : ∑ i, (x i : SymmetricAlgebra k M) * b i = 0 := by
-      simpa [Finsupp.linearCombination_apply, Finsupp.sum_fintype, Subalgebra.smul_def]
-        using hx
-    have hmem : ∑ i, ε (x i) • b i - ∑ i, (x i : SymmetricAlgebra k M) * b i ∈
-        ρ.symmetricAlgebraHilbertIdeal := by
-      rw [← Finset.sum_sub_distrib]
-      refine Ideal.sum_mem _ fun i _ ↦ ?_
-      rw [Algebra.smul_def, ← sub_mul, ← neg_sub]
-      exact Ideal.mul_mem_right _ _ (neg_mem (hε (x i)))
-    rw [hx, sub_zero] at hmem
-    simp only [Function.comp_apply, ← map_smul, ← map_sum]
-    rwa [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-  have hx : x = ∑ i, x i • Finsupp.single i 1 := by
-    simp [Finsupp.univ_sum_single]
-  rw [hx]
-  refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul ?_ Submodule.mem_top
-  rw [Ideal.mem_comap, toIdeal_irrelevant_eq_ker_algebraMapInv, RingHom.mem_ker]
-  exact hc i
 
 /-- **Homogeneous lifts of a basis of the coinvariant algebra are independent.** For a finite group
 acting on a finite-dimensional space `M` such that `Sym M` is flat over its invariants `A`,
