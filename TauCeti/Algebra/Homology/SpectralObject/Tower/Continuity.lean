@@ -17,7 +17,7 @@ a sequential diagram (`SpectralObject.topDiagram`) with a cocone to `H^{n-1}(q +
 (`SpectralObject.topCocone`). If the canonical map from its colimit to `H^{n-1}(q + 1 ≤ ⊤)` is an
 epimorphism, then the terminal boundaries are the least upper bound of the boundary tower, so the
 infinite boundaries `B_∞(p, q)` exist and equal them
-(`SpectralObject.infiniteBoundaries_eq_terminalBoundaries`).
+(`SpectralObject.infiniteBoundaries_eq_terminalBoundaries_of_epi`).
 
 The proof: `B_{k+2}` is the image under `δ` of `H^{n-1}(q + 1 ≤ q + 1 + k)`, and `δ` from
 `H^{n-1}(q + 1 ≤ ⊤)` restricts to these by naturality, so a subobject containing every `B_r`
@@ -30,11 +30,7 @@ public section
 
 open CategoryTheory Limits ComposableArrows Subobject
 
-namespace CategoryTheory.Abelian.SpectralObject
-
-variable {C : Type*} [Category* C] [Abelian C] (X : SpectralObject C EInt)
-
-local notation "E₂" => coreE₂Cohomological
+namespace TauCeti.EInt
 
 /-- The arrows `q + 1 ≤ q + 1 + k` of `EInt`, as a functor of `k : ℕ`. -/
 @[expose]
@@ -59,6 +55,30 @@ theorem topArrows_map (q : ℤ) {k k' : ℕ} (f : k ⟶ k') :
       (homOfLE (WithBotTop.coe_le_coe.2 (by have := leOfHom f; lia)))
       (Subsingleton.elim _ _) := (rfl)
 
+/-- The arrow `q + 1 ≤ ⊤` of `EInt`. -/
+noncomputable abbrev topArrow (q : ℤ) : ComposableArrows EInt 1 :=
+  mk₁ (homOfLE (le_top : ((q + 1 : ℤ) : EInt) ≤ ⊤))
+
+/-- The morphism of arrows from `q + 1 ≤ q + 1 + k` to `q + 1 ≤ ⊤`. -/
+noncomputable def topArrowsToTop (q : ℤ) (k : ℕ) : (topArrows q).obj k ⟶ topArrow q :=
+  homMk₁ (F := (topArrows q).obj k) (G := topArrow q) (𝟙 _) (homOfLE le_top)
+    (Subsingleton.elim _ _)
+
+/-- The morphisms to `q + 1 ≤ ⊤` are compatible with the transition maps. -/
+theorem topArrows_map_comp_topArrowsToTop (q : ℤ) {k k' : ℕ} (f : k ⟶ k') :
+    (topArrows q).map f ≫ topArrowsToTop q k' = topArrowsToTop q k :=
+  hom_ext₁ (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+
+end TauCeti.EInt
+
+open TauCeti.EInt
+
+namespace CategoryTheory.Abelian.SpectralObject
+
+variable {C : Type*} [Category* C] [Abelian C] (X : SpectralObject C EInt)
+
+local notation "E₂" => coreE₂Cohomological
+
 /-- The sequential diagram `k ↦ H^{n-1}(q + 1 ≤ q + 1 + k)` at the native position `pq`, where
 `q = pq.2` and `n = pq.1 + pq.2`. -/
 @[expose]
@@ -74,20 +94,6 @@ theorem topDiagram_obj (pq : ℤ × ℤ) (k : ℕ) :
 @[simp]
 theorem topDiagram_map (pq : ℤ × ℤ) {k k' : ℕ} (f : k ⟶ k') :
     (X.topDiagram pq).map f = (X.H (pq.1 + pq.2 - 1)).map ((topArrows pq.2).map f) := (rfl)
-
-/-- The arrow `q + 1 ≤ ⊤` of `EInt`. -/
-noncomputable abbrev topArrow (q : ℤ) : ComposableArrows EInt 1 :=
-  mk₁ (homOfLE (le_top : ((q + 1 : ℤ) : EInt) ≤ ⊤))
-
-/-- The morphism of arrows from `q + 1 ≤ q + 1 + k` to `q + 1 ≤ ⊤`. -/
-noncomputable def topArrowsToTop (q : ℤ) (k : ℕ) : (topArrows q).obj k ⟶ topArrow q :=
-  homMk₁ (F := (topArrows q).obj k) (G := topArrow q) (𝟙 _) (homOfLE le_top)
-    (Subsingleton.elim _ _)
-
-/-- The morphisms to `q + 1 ≤ ⊤` are compatible with the transition maps. -/
-theorem topArrows_map_comp_topArrowsToTop (q : ℤ) {k k' : ℕ} (f : k ⟶ k') :
-    (topArrows q).map f ≫ topArrowsToTop q k' = topArrowsToTop q k :=
-  hom_ext₁ (Subsingleton.elim _ _) (Subsingleton.elim _ _)
 
 /-- The cocone of the maps `H^{n-1}(q + 1 ≤ q + 1 + k) ⟶ H^{n-1}(q + 1 ≤ ⊤)`. -/
 @[expose]
@@ -146,7 +152,7 @@ theorem topCocone_ι_app_comp_terminalShortComplex_f (pq : ℤ × ℤ) (k : ℕ)
 /-- **Continuity at `⊤`.** If the canonical map from the colimit of
 `H^{n-1}(q + 1 ≤ q + 1 + k)` to `H^{n-1}(q + 1 ≤ ⊤)` is an epimorphism, the terminal boundaries
 are the least upper bound of the boundary tower at `(p, q)`. -/
-theorem isLUB_terminalBoundaries (pq : ℤ × ℤ) [HasColimit (X.topDiagram pq)]
+theorem isLUB_terminalBoundaries_of_epi (pq : ℤ × ℤ) [HasColimit (X.topDiagram pq)]
     [Epi (colimit.desc (X.topDiagram pq) (X.topCocone pq))] :
     IsLUB (Set.range fun r : {r : ℤ // 2 ≤ r} ↦
       (X.spectralSequence E₂).boundariesSubobject pq r.val r.property)
@@ -181,13 +187,15 @@ theorem isLUB_terminalBoundaries (pq : ℤ × ℤ) [HasColimit (X.topDiagram pq)
 theorem hasInfiniteBoundariesAt_of_epi (pq : ℤ × ℤ) [HasColimit (X.topDiagram pq)]
     [Epi (colimit.desc (X.topDiagram pq) (X.topCocone pq))] :
     (X.spectralSequence E₂).HasInfiniteBoundariesAt pq :=
-  ⟨⟨_, X.isLUB_terminalBoundaries pq⟩⟩
+  ⟨⟨_, X.isLUB_terminalBoundaries_of_epi pq⟩⟩
 
 /-- **Continuity at `⊤` identifies the infinite boundaries with the terminal boundaries.** -/
-theorem infiniteBoundaries_eq_terminalBoundaries (pq : ℤ × ℤ) [HasColimit (X.topDiagram pq)]
+theorem infiniteBoundaries_eq_terminalBoundaries_of_epi (pq : ℤ × ℤ)
+    [HasColimit (X.topDiagram pq)]
     [Epi (colimit.desc (X.topDiagram pq) (X.topCocone pq))]
     [(X.spectralSequence E₂).HasInfiniteBoundariesAt pq] :
     (X.spectralSequence E₂).infiniteBoundaries pq = X.terminalBoundaries pq :=
-  (X.spectralSequence E₂).infiniteBoundaries_eq_of_isLUB pq (X.isLUB_terminalBoundaries pq)
+  (X.spectralSequence E₂).infiniteBoundaries_eq_of_isLUB pq
+    (X.isLUB_terminalBoundaries_of_epi pq)
 
 end CategoryTheory.Abelian.SpectralObject
