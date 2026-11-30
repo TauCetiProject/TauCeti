@@ -48,6 +48,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 
 * `Submodule.cardQuot_eq_relIndex_map_subtype`: for a submodule `N` of a submodule `p`,
   `#(p ⧸ N)` is the index of the image of `N` in `p`.
+* `Submodule.cardQuot_comap_subtype`: the restriction of `N` to `p` has index the index of `N`
+  in `p`.
 * `Submodule.cardQuot_ne_zero`: a submodule with finite quotient has nonzero index.
 * `Submodule.finite_quotient_of_cardQuot_ne_zero`: conversely, a submodule with nonzero index has
   finite quotient.
@@ -74,6 +76,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   proper ideal does not lie in it.
 * `Ideal.finprod_pow_count_eq_absNorm`: for a nonzero ideal `J` of a Dedekind domain `R`, the
   absolute norm equals `∏ᶠ v, (#(R ⧸ v)) ^ count v J`.
+* `Ideal.hasFiniteMulSupport_pow_count`: for a nonzero ideal `J`, every family `v ↦ f v ^ count v J`
+  has finite multiplicative support.
 * `Ideal.zmodAlgEquivQuot`: a quotient by an ideal of prime absolute norm `p` is canonically
   `ZMod p`-algebra isomorphic to `ZMod p`.
 * `Ideal.exists_mem_primesOverFinset_of_mem_normalizedFactors`,
@@ -104,6 +108,17 @@ theorem cardQuot_eq_relIndex_map_subtype {R M : Type*} [Ring R] [AddCommGroup M]
     simp
   rw [cardQuot, ← AddSubgroup.relIndex_top_right, map_toAddSubgroup, ← hp,
     AddSubgroup.relIndex_map_map_of_injective _ _ p.injective_subtype]
+
+/-- The cardinality of the quotient of `p` by the restriction of `N` to `p` is the index of `N`
+in `p`, as additive subgroups of the ambient module. -/
+theorem cardQuot_comap_subtype {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (p N : Submodule R M) :
+    (N.comap p.subtype).cardQuot = N.toAddSubgroup.relIndex p.toAddSubgroup := by
+  rw [cardQuot_eq_relIndex_map_subtype, map_comap_subtype,
+    ← AddSubgroup.inf_relIndex_right N.toAddSubgroup]
+  congr 1
+  ext x
+  simp [and_comm]
 
 /-- A submodule with finite quotient has nonzero index. -/
 theorem cardQuot_ne_zero {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
@@ -255,6 +270,17 @@ theorem finprod_pow_count_eq_absNorm {J : Ideal R} (hJ : J ≠ ⊥) :
   refine finprod_congr fun v ↦ ?_
   simp [IsDedekindDomain.HeightOneSpectrum.maxPowDividing, Ideal.absNorm_of_ne_bot v.ne_bot,
     Submodule.cardQuot_apply]
+
+open _root_.IsDedekindDomain in
+/-- For a nonzero ideal `J` of a Dedekind domain, the family `v ↦ f v ^ count v J` in any monoid has
+finite multiplicative support, since only finitely many `v` divide `J`. This is the support
+condition for `finprod_pow_count_eq_absNorm` and its images under monoid homomorphisms. -/
+theorem hasFiniteMulSupport_pow_count {M : Type*} [Monoid M] (f : HeightOneSpectrum R → M)
+    {J : Ideal R} (hJ : J ≠ ⊥) :
+    Function.HasFiniteMulSupport fun v : HeightOneSpectrum R ↦
+      f v ^ (Associates.mk v.asIdeal).count (Associates.mk J).factors :=
+  (Filter.eventually_cofinite.mp (Associates.finite_factors (by rwa [Ideal.zero_eq_bot]))).subset
+    fun v hv h ↦ hv (by simp only [Int.natCast_eq_zero.mp h, pow_zero])
 
 /-- **Degree-one residue field identification.** A quotient `S ⧸ P` by an ideal `P` of prime
 absolute norm `p` is canonically `ZMod p`-algebra isomorphic to `ZMod p`. -/
