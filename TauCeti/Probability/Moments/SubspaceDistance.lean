@@ -545,13 +545,16 @@ theorem measureReal_infDist_sq_lt_finrank_orthogonal_sub_le_complex
 -- codimension falls more than `ε` below the normalized Hanson–Wright center.
 private lemma infDist_lt_normalized_deviation_complex [DecidableEq ι]
     (hvar : ∀ i, 1 ≤ ∫ ω, ‖Z i ω‖ ^ 2 ∂P) (U : Submodule ℂ (EuclideanSpace ℂ ι)) (z : ι → ℂ)
-    {d : ℕ} (hd0 : 0 < d) (hd : d ≤ Module.finrank ℂ Uᗮ) {ε : ℝ}
+    {d : ℕ} (hd : d ≤ Module.finrank ℂ Uᗮ) {ε : ℝ}
     (hdist : Metric.infDist (WithLp.toLp 2 z) (U : Set _) < (1 - ε) * √d) :
     let B := ((Module.finrank ℂ Uᗮ : ℝ) : ℂ)⁻¹ •
       (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℂ)).symm Uᗮ.starProjection
     ε < ‖star z ⬝ᵥ B *ᵥ z - ∑ i, B i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)‖ := by
   intro B
-  have hdpos : (0 : ℝ) < d := by exact_mod_cast hd0
+  have ha : 0 ≤ Metric.infDist (WithLp.toLp 2 z) (U : Set _) := Metric.infDist_nonneg
+  have hdpos : (0 : ℝ) < d := Nat.cast_pos.mpr (Nat.pos_of_ne_zero fun h ↦ by
+    simp only [h, CharP.cast_eq_zero, sqrt_zero, mul_zero] at hdist
+    exact not_lt.mpr ha hdist)
   have hr : (d : ℝ) ≤ Module.finrank ℂ Uᗮ := by exact_mod_cast hd
   have hrpos : (0 : ℝ) < Module.finrank ℂ Uᗮ := hdpos.trans_le hr
   have hgap := finrank_orthogonal_sub_infDist_sq_le_norm_complex hvar U z
@@ -562,7 +565,6 @@ private lemma infDist_lt_normalized_deviation_complex [DecidableEq ι]
   rcases lt_or_ge ε 0 with hε | hε
   · exact (mul_neg_of_neg_of_pos hε hrpos).trans_le (norm_nonneg _)
   -- Here `0 ≤ ε < 1`, so the squared distance is below `(1 - ε) ^ 2 * d ≤ (1 - ε) * r`.
-  have ha : 0 ≤ Metric.infDist (WithLp.toLp 2 z) (U : Set _) := Metric.infDist_nonneg
   have hroot : 0 ≤ √(d : ℝ) := sqrt_nonneg _
   have hε1 : 0 < 1 - ε := by
     by_contra! h
@@ -634,7 +636,7 @@ theorem measureReal_infDist_lt_one_sub_mul_sqrt_le_of_indepFun_complex
         ∑ i, g (U ω)ᗮ.starProjection i i * ((P[fun ω' ↦ ‖Z i ω'‖ ^ 2] : ℝ) : ℂ)‖} := by
     filter_upwards [hd] with ω hω hdist
     rw [hB]
-    exact infDist_lt_normalized_deviation_complex hvar (U ω) (fun i ↦ Z i ω) hd0 hω hdist
+    exact infDist_lt_normalized_deviation_complex hvar (U ω) (fun i ↦ Z i ω) hω hdist
   simpa only [Measure.real, hmin] using
     (ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae hsub)).trans hbound
 
