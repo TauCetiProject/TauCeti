@@ -56,6 +56,26 @@ namespace TauCeti
 
 /-! ### Sturm-Liouville differential equation on `(0, 1)` -/
 
+private theorem norm_le_one_of_mem_Ioo {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) : ‖a‖ ≤ 1 :=
+  (Real.norm_of_nonneg ha.1.le).trans_le ha.2.le
+
+private theorem abs_one_sub_lt_one_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    |1 - x| < 1 :=
+  abs_lt.mpr ⟨by linarith [hx.2], by linarith [hx.1]⟩
+
+private theorem norm_ofReal_lt_one_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    ‖(x : ℂ)‖ < 1 :=
+  (Complex.norm_real x).trans_lt ((Real.norm_of_nonneg hx.1.le).trans_lt hx.2)
+
+private theorem norm_one_sub_ofReal_lt_one_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    ‖1 - (x : ℂ)‖ < 1 := by
+  simpa only [Complex.ofReal_one, Complex.ofReal_sub] using
+    norm_ofReal_lt_one_of_mem_Ioo ⟨sub_pos.mpr hx.2, sub_lt_self 1 hx.1⟩
+
+private theorem ordinaryHypergeometric_ofReal_self (a c x : ℝ) :
+    ₂F₁ (a : ℂ) (a : ℂ) (c : ℂ) (x : ℂ) = ((₂F₁ a a c x : ℝ) : ℂ) :=
+  (ofReal_ordinaryHypergeometric a a c x).symm
+
 private noncomputable def eulerZeroBalanced (a x : ℝ) : ℝ :=
   ∫ t in (0 : ℝ)..1, t ^ (a - 1) * (1 - t) ^ (a - 1) * (1 - (1 - x) * t) ^ (-a)
 
@@ -65,7 +85,7 @@ private theorem ordinaryHypergeometric_eq_mul_eulerZeroBalanced {a x : ℝ}
       Real.Gamma (2 * a) / Real.Gamma a ^ 2 * eulerZeroBalanced a x := by
   simpa only [eulerZeroBalanced, (by ring : 2 * a - a = a), ← sq] using
     ordinaryHypergeometric_eq_integral (a := a) (b := a) (c := 2 * a) (z := 1 - x)
-      ha (by linarith) (abs_lt.mpr ⟨by linarith [hx.2], by linarith [hx.1]⟩)
+      ha (by linarith) (abs_one_sub_lt_one_of_mem_Ioo hx)
 
 private theorem differentiableAt_and_sturmLiouville_eulerZeroBalanced {a x : ℝ}
     (ha : 0 < a) (hx : x ∈ Ioo (0 : ℝ) 1) :
@@ -84,15 +104,15 @@ private theorem differentiableAt_and_sturmLiouville_eulerZeroBalanced {a x : ℝ
       HasDerivAt (eulerZeroBalanced a) (-γ * deriv (₂F₁ a a (2 * a)) (1 - y)) y :=
     ((((analyticOnNhd_ordinaryHypergeometric ℝ a a (2 * a) (1 - y)
       (mem_ball_zero_iff.mpr (by
-        rw [Real.norm_eq_abs, abs_lt]
-        exact ⟨by linarith [hy.2], by linarith [hy.1]⟩))).differentiableAt.hasDerivAt.comp y
+        rw [Real.norm_eq_abs]
+        exact abs_one_sub_lt_one_of_mem_Ioo hy))).differentiableAt.hasDerivAt.comp y
         ((hasDerivAt_id y).const_sub 1)).const_mul γ).congr_of_eventuallyEq
       (by filter_upwards [Ioo_mem_nhds hy.1 hy.2] with u hu using hE_eq hu)).congr_deriv
         (by ring)
   refine ⟨(hd_at hx).differentiableAt, ?_⟩
   have hsl := hasDerivAt_rpow_mul_one_sub_rpow_deriv_ordinaryHypergeometric a a (2 * a)
     (fun k hk ↦ by linarith [ha, k.cast_nonneg (α := ℝ)])
-    (abs_lt.mpr ⟨by linarith [hx.2], by linarith [hx.1]⟩)
+    (abs_one_sub_lt_one_of_mem_Ioo hx)
     (Or.inl (sub_pos.mpr hx.2).ne')
   have hcomp := (hsl.comp x ((hasDerivAt_id x).const_sub 1)).const_mul (-γ)
   refine (hcomp.congr_of_eventuallyEq ?_).congr_deriv ?_
@@ -144,18 +164,6 @@ private theorem realDigammaCoeff_recurrence {a : ℝ} (ha : 0 < a) (k : ℕ) :
     ((k : ℝ) + a) * ordinaryHypergeometricCoefficient a a 1 k *
       mul_div_cancel₀ 2 (by positivity : (k : ℝ) + a ≠ 0)
 
-private theorem norm_le_one_of_mem_Ioo {a : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1) : ‖a‖ ≤ 1 :=
-  (Real.norm_of_nonneg ha.1.le).trans_le ha.2.le
-
-private theorem norm_ofReal_lt_one_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
-    ‖(x : ℂ)‖ < 1 :=
-  (Complex.norm_real x).trans_lt ((Real.norm_of_nonneg hx.1.le).trans_lt hx.2)
-
-private theorem norm_one_sub_ofReal_lt_one_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
-    ‖1 - (x : ℂ)‖ < 1 := by
-  simpa only [Complex.ofReal_one, Complex.ofReal_sub] using
-    norm_ofReal_lt_one_of_mem_Ioo ⟨sub_pos.mpr hx.2, sub_lt_self 1 hx.1⟩
-
 private theorem ofReal_realDigammaCoeff (a : ℝ) (k : ℕ) :
     (realDigammaCoeff a k : ℂ) =
       ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 k *
@@ -188,6 +196,14 @@ private theorem analyticOnNhd_realV (a : ℝ) :
 
 private noncomputable def frobF (a : ℝ) (s : ℕ) : ℂ := if s = 0 then 1 else -2 * (a : ℂ)
 private noncomputable def frobG (a : ℝ) (s : ℕ) : ℂ := if s = 0 then 0 else -((a : ℂ) ^ 2)
+
+private theorem frobF_zero (a : ℝ) : frobF a 0 = 1 := rfl
+
+private theorem frobF_of_ne_zero {a : ℝ} {n : ℕ} (hn : n ≠ 0) :
+    frobF a n = -2 * (a : ℂ) := by simp only [frobF, hn, ↓reduceIte]
+
+private theorem frobG_of_ne_zero {a : ℝ} {n : ℕ} (hn : n ≠ 0) :
+    frobG a n = -((a : ℂ) ^ 2) := by simp only [frobG, hn, ↓reduceIte]
 
 private theorem hasSum_ite_zero_mul_pow (c₀ c : ℂ) {z : ℂ} (hz1 : ‖z‖ < 1) :
     HasSum (fun s : ℕ ↦ (if s = 0 then c₀ else c) * z ^ s) (c₀ + c * z * (1 - z)⁻¹) := by
@@ -260,26 +276,25 @@ private theorem frob_log_coeff_sum {a : ℝ} (ha : 0 < a) (s : ℕ) :
   simp [G]
 
 private noncomputable def realU2C (a : ℝ) (z : ℂ) : ℂ :=
-  z ^ (0 : ℂ) * (∑' s : ℕ, (realDigammaCoeff a s : ℂ) * z ^ s) +
-    (-1) * (z ^ (0 : ℂ) *
-      (∑' s : ℕ, ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 s * z ^ s) *
-      Complex.log z)
+  (∑' s : ℕ, (realDigammaCoeff a s : ℂ) * z ^ s) -
+    (∑' s : ℕ, ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 s * z ^ s) * Complex.log z
 
+private theorem sum_range_frob_mul (a : ℝ) (c : ℕ → ℂ) (s : ℕ) :
+    ∑ k ∈ Finset.range s, ((0 + (k : ℂ)) * frobF a (s - k) + frobG a (s - k)) * c k =
+      -∑ k ∈ Finset.range s, (2 * (a : ℂ) * k + (a : ℂ) ^ 2) * c k := by
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hne : s - k ≠ 0 := Nat.sub_ne_zero_of_lt (Finset.mem_range.mp hk)
+  rw [frobF_of_ne_zero hne, frobG_of_ne_zero hne]; ring
+
+-- `frob_ha_rec` and `frob_hb_rec` match the Frobenius recurrence hypotheses of
+-- `regularSingular_log_solution` instantiated at `z₀ = 0`, `α₁ = 0`, `α₂ = 0`, `c = -1`, `N = 0`.
 private theorem frob_ha_rec (a : ℝ) (s : ℕ) (_ : 1 ≤ s) :
     ((0 + s) * (0 + s - 1) + frobF a 0 * (0 + s) + frobG a 0) *
         ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 s =
       -∑ k ∈ Finset.range s, ((0 + k) * frobF a (s - k) + frobG a (s - k)) *
         ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 k := by
-  have hsum : ∑ k ∈ Finset.range s, ((0 + (k : ℂ)) * frobF a (s - k) + frobG a (s - k)) *
-        ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 k =
-      -∑ k ∈ Finset.range s, (2 * (a : ℂ) * k + (a : ℂ) ^ 2) *
-        ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 k := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hne : s - k ≠ 0 := Nat.sub_ne_zero_of_lt (Finset.mem_range.mp hk)
-    simp only [frobF, frobG, hne, ↓reduceIte]
-    ring
-  rw [hsum, frob_coeff_sum a s]
+  rw [sum_range_frob_mul, frob_coeff_sum a s]
   simp only [frobF, frobG, ↓reduceIte]
   ring
 
@@ -292,23 +307,15 @@ private theorem frob_hb_rec {a : ℝ} (ha : 0 < a) (s : ℕ) :
             ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 s +
           ∑ k ∈ Finset.range (s + 1),
             frobF a (s - k) * ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 k) := by
-  have h1 : ∑ k ∈ Finset.range s, ((0 + (k : ℂ)) * frobF a (s - k) + frobG a (s - k)) *
-        (realDigammaCoeff a k : ℂ) =
-      -∑ k ∈ Finset.range s, (2 * (a : ℂ) * k + (a : ℂ) ^ 2) * (realDigammaCoeff a k : ℂ) := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hne : s - k ≠ 0 := Nat.sub_ne_zero_of_lt (Finset.mem_range.mp hk)
-    simp only [frobF, frobG, hne, ↓reduceIte]; ring
+  have h1 := sum_range_frob_mul a (fun k ↦ (realDigammaCoeff a k : ℂ)) s
   have h2 : ∑ k ∈ Finset.range (s + 1),
         frobF a (s - k) * ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 k =
       -(∑ k ∈ Finset.range s, (2 * (a : ℂ)) *
           ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 k) +
         ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 s := by
-    rw [Finset.sum_range_succ, Nat.sub_self, ← Finset.sum_neg_distrib]
-    simp only [frobF, ↓reduceIte, one_mul]
+    rw [Finset.sum_range_succ, Nat.sub_self, ← Finset.sum_neg_distrib, frobF_zero, one_mul]
     refine congrArg (· + _) (Finset.sum_congr rfl fun k hk ↦ ?_)
-    have hne : s - k ≠ 0 := Nat.sub_ne_zero_of_lt (Finset.mem_range.mp hk)
-    simp only [hne, ↓reduceIte]; ring
+    rw [frobF_of_ne_zero (Nat.sub_ne_zero_of_lt (Finset.mem_range.mp hk))]; ring
   have hsum := frob_log_coeff_sum ha s
   rw [Finset.sum_sub_distrib] at hsum
   simp only [add_zero] at h1 ⊢
@@ -322,6 +329,7 @@ private theorem realU2C_differentiableOn_and_ode {a : ℝ} (ha : 0 < a) :
         deriv (deriv (realU2C a)) z +
           (1 - (2 * (a : ℂ) + 1) * z) / (z * (1 - z)) * deriv (realU2C a) z +
           -((a : ℂ) ^ 2) / (z * (1 - z)) * realU2C a z = 0 := by
+  -- Instantiate `regularSingular_log_solution` at `z₀ = 0`, `α₁ = 0`, `α₂ = 0`, `c = -1`, `N = 0`.
   obtain ⟨_, hw_diff, hw_ode⟩ := regularSingular_log_solution
     (z₀ := 0) (α₁ := 0) (α₂ := 0) (c := -1) (N := 0) (r := 1)
     (f := fun z ↦ (1 - (2 * (a : ℂ) + 1) * z) / (z * (1 - z)))
@@ -341,7 +349,7 @@ private theorem realU2C_differentiableOn_and_ode {a : ℝ} (ha : 0 < a) :
         (-1) * ((z - 0) ^ (0 : ℂ) *
           (∑' s : ℕ, ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 s * (z - 0) ^ s) *
           Complex.log (z - 0)) = realU2C a z := by
-    simp only [sub_zero, realU2C]
+    simp only [sub_zero, Complex.cpow_zero, one_mul, neg_one_mul, ← sub_eq_add_neg, realU2C]
   have hw_eq : (fun z : ℂ ↦
       (z - 0) ^ (0 : ℂ) * ∑' s : ℕ, (realDigammaCoeff a s : ℂ) * (z - 0) ^ s +
         (-1) * ((z - 0) ^ (0 : ℂ) *
@@ -360,9 +368,9 @@ private theorem realU2C_ofReal_eq {a y : ℝ} (hy : y ∈ Ioo (0 : ℝ) 1) :
     have h := (hasSum_ordinaryHypergeometric (𝔸 := ℂ) (a : ℂ) (a : ℂ) 1
       (norm_ofReal_lt_one_of_mem_Ioo hy)).tsum_eq
     simp only [smul_eq_mul] at h
-    rw [h, ofReal_ordinaryHypergeometric, Complex.ofReal_one]
+    simpa only [Complex.ofReal_one] using h.trans (ordinaryHypergeometric_ofReal_self a 1 y)
   dsimp only [realU2C, realU2]
-  rw [Complex.cpow_zero, one_mul, one_mul, ← ofReal_realV_eq_tsum, hF, ← Complex.ofReal_log hy.1.le]
+  rw [← ofReal_realV_eq_tsum, hF, ← Complex.ofReal_log hy.1.le]
   push_cast; ring
 
 private theorem one_sub_rpow_two_mul_eq {a x : ℝ} (hx : x < 1) :
@@ -495,7 +503,7 @@ private theorem tendsto_realU2_add_log (a : ℝ) :
     have h := congrArg Complex.re
       (zeroBalancedTail_eq_log_mul_add (a : ℂ) (norm_ofReal_lt_one_of_mem_Ioo hx))
     have hF : ordinaryHypergeometric (a : ℂ) (a : ℂ) 1 (x : ℂ) = ((₂F₁ a a 1 x : ℝ) : ℂ) := by
-      simpa only [Complex.ofReal_one] using (ofReal_ordinaryHypergeometric a a 1 x).symm
+      simpa only [Complex.ofReal_one] using ordinaryHypergeometric_ofReal_self a 1 x
     have hrhs :
         -Complex.log (x : ℂ) * (ordinaryHypergeometric (a : ℂ) (a : ℂ) 1 (x : ℂ) - 1) +
           ((∑' k : ℕ, ordinaryHypergeometricCoefficient (a : ℂ) (a : ℂ) 1 k *
@@ -763,9 +771,8 @@ theorem tendsto_ordinaryHypergeometric_one_sub_div_add_log {a : ℝ}
   rw [zeroBalancedSeries_eq_add_zeroBalancedTail (a : ℂ) hxn, hgam] at heq
   have hlhs : ₂F₁ (a : ℂ) (a : ℂ) (2 * (a : ℂ)) (1 - (x : ℂ)) =
       ((₂F₁ a a (2 * a) (1 - x) : ℝ) : ℂ) := by
-    symm
-    simp only [ofReal_ordinaryHypergeometric, Complex.ofReal_mul, Complex.ofReal_ofNat,
-      Complex.ofReal_sub, Complex.ofReal_one]
+    simpa only [Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_sub,
+      Complex.ofReal_one] using ordinaryHypergeometric_ofReal_self a (2 * a) (1 - x)
   rw [hlhs] at heq
   have hdiv := congrArg (fun z : ℂ ↦ (z / (G : ℂ)).re) heq
   rw [← Complex.ofReal_div, Complex.ofReal_re,
