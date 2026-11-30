@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Prod.LocalCoefficient.Bas
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Basic
 public import TauCeti.Algebra.Homology.Semisimple
+import TauCeti.Algebra.Homology.ModuleCat.Tensor
 
 /-!
 # The Künneth theorem for Morse homology with local coefficients
@@ -173,15 +174,6 @@ private theorem toChains_toProd_ιTensorObj_tmul (p q n : ℤ) (h : p + q = n) (
   rw [toProd_ιTensorObj_apply, TensorProduct.lift.tmul]
   exact LinearMap.codRestrict₂_apply _ _ _ _ c d
 
-/-- Morphisms out of the tensor product complex in degree `n` agree once they agree on the tensor
-products `c ⊗ d` of elements of degrees `p` and `q` with `p + q = n`. -/
-private theorem tensor_hom_ext {n : ℤ} {Z : ModuleCat.{w} S} {φ ψ : (𝒦 ⊗ ℒ).X n ⟶ Z}
-    (h : ∀ (p q : ℤ) (hpq : p + q = n) (c : (𝒦).X p) (d : (ℒ).X q),
-      φ.hom ((ιTensorObj 𝒦 ℒ p q n hpq).hom (c ⊗ₜ[S] d)) =
-        ψ.hom ((ιTensorObj 𝒦 ℒ p q n hpq).hom (c ⊗ₜ[S] d))) :
-    φ = ψ :=
-  mapBifunctor.hom_ext fun p q hpq ↦ ModuleCat.hom_ext <| TensorProduct.ext' fun c d ↦ h p q hpq c d
-
 variable (hf) in
 /-- The cohomological degrees `-ind x` of the critical points `x` of `f`, a finite set. -/
 private def degreeSet : Finset ℤ :=
@@ -311,9 +303,10 @@ variable (hXs hYs hf hg 𝔬 𝔬' L K hsqL hsqK) in
 private def degreeIso (n : ℤ) : (𝒦 ⊗ ℒ).X n ≅ (𝒫).X n where
   hom := toProd hXs hYs hf hg 𝔬 𝔬' L K hsqL hsqK n
   inv := fromProd hXs hYs hf hg 𝔬 𝔬' L K hsqL hsqK n
-  hom_inv_id := tensor_hom_ext fun p q h c d ↦ by
-    simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_id, LinearMap.id_apply]
-      using fromProd_toProd_ιTensorObj_tmul p q n h c d
+  -- Applied to `z`, the composite `toProd ≫ fromProd` is `fromProd (toProd z)` and the identity
+  -- `(𝟙 _).hom z` is `z`, both by definition.
+  hom_inv_id := tensorObj_X_hom_ext fun p q h c d ↦
+    fromProd_toProd_ιTensorObj_tmul p q n h c d
   inv_hom_id := by
     have := hf.finite_criticalPoints.to_subtype
     have := hg.finite_criticalPoints.to_subtype
@@ -335,7 +328,7 @@ private def degreeIso (n : ℤ) : (𝒦 ⊗ ℒ).X n ≅ (𝒫).X n where
 private theorem toProd_comm (n : ℤ) :
     toProd hXs hYs hf hg 𝔬 𝔬' L K hsqL hsqK n ≫ (𝒫).d n (n + 1) =
       (𝒦 ⊗ ℒ).d n (n + 1) ≫ toProd hXs hYs hf hg 𝔬 𝔬' L K hsqL hsqK (n + 1) := by
-  refine tensor_hom_ext fun p q h c d ↦ twistedMorseComplexToChains_injective (n + 1) ?_
+  refine tensorObj_X_hom_ext fun p q h c d ↦ twistedMorseComplexToChains_injective (n + 1) ?_
   -- On the product side, the boundary of `c ⊠ d` is `∂ c ⊠ d + ε c ⊠ ∂ d`, and `ε c = (-1) ^ p c`
   -- for `c` of degree `p`. Terms mentioning the product field cannot be rewritten, since its
   -- tangent spaces are those of the product model, so these steps are chained with `Eq.trans`.
