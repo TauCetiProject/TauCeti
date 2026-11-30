@@ -96,6 +96,8 @@ theorem mem_fixedSecondSubgroup (x : Γ) :
     x ∈ fixedSecondSubgroup φ ↔ ∀ e : E, φE e x = x := by
   let := MulDistribMulAction.compHom Γ φE
   exact FixedPoints.mem_subgroup E Γ x
+
+/-- The second factor acts on the first semidirect product through `secondFactorAction`. -/
 local instance secondActionOnProduct : MulDistribMulAction E (Γ ⋊[φP] P) :=
   MulDistribMulAction.compHom _ (secondFactorAction φ)
 
