@@ -34,6 +34,9 @@ lower-order coefficients are bounded:
   counterpart of the estimate near a flat boundary portion
   (`TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_normalHalfSpace`), and such
   charts flatten the boundary of a domain of class `C^{1,1}`;
+* `TauCeti.exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le`: the step
+  shared with other classes of coefficients, which transports an estimate for the equation
+  satisfied by `u ∘ Φ` on the flat side back to `Ω`;
 * `TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_isChangeOfVariables`: the
   same estimate for a change of variables of order two, whose derivative is Lipschitz on compact
   subsets of its domain;
@@ -231,6 +234,114 @@ private theorem norm_lowerOrder_compOfLipschitzFDerivL_restrictL_le
     exact (Lp.norm_eq_lpNorm_of_ae_eq EventuallyEq.rfl).trans_le (lpNorm_le_norm_of_ae_eq_of_le hD
       (value_restrictL_ae inf_le_left 2 u))
 
+/-- The arithmetic combining the estimates in
+`TauCeti.exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le`. -/
+private theorem le_mul_add_add_of_le_add {Y X F G V f g w κ κ' L L' M' C₀ : ℝ} (hκ : 0 ≤ κ)
+    (hκ' : 0 ≤ κ') (hL : 0 ≤ L) (hM' : 0 ≤ M') (hF0 : 0 ≤ F) (hG0 : 0 ≤ G)
+    (hV0 : 0 ≤ V) (hf : 0 ≤ f) (hg : 0 ≤ g) (hw : 0 ≤ w) (hX : X ≤ C₀ * (F + G + V))
+    (hF : F ≤ κ * f) (hG : G ≤ L * (κ * g)) (hV : V ≤ κ * w)
+    (hY : Y ≤ L' ^ 2 * (κ' * X) + M' * (κ' * G)) :
+    Y ≤ (L' ^ 2 * κ' * max C₀ 0 + M' * κ') * (κ * (1 + L)) * (f + g + w) := by
+  have hX' : X ≤ max C₀ 0 * (F + G + V) :=
+    hX.trans (mul_le_mul_of_nonneg_right (le_max_left C₀ 0) (by positivity))
+  have hsum : F + G + V ≤ κ * (1 + L) * (f + g + w) := by
+    nlinarith [mul_nonneg (mul_nonneg hκ hL) hf, mul_nonneg (mul_nonneg hκ hL) hw,
+      mul_nonneg hκ hg]
+  have h1 : L' ^ 2 * (κ' * X) ≤ L' ^ 2 * κ' * max C₀ 0 * (F + G + V) := by
+    have := mul_le_mul_of_nonneg_left hX' (by positivity : 0 ≤ L' ^ 2 * κ')
+    linarith
+  have h2 : M' * (κ' * G) ≤ M' * κ' * (F + G + V) := by
+    have := mul_nonneg (mul_nonneg hM' hκ') (add_nonneg hF0 hV0)
+    nlinarith
+  calc Y ≤ (L' ^ 2 * κ' * max C₀ 0 + M' * κ') * (F + G + V) := by linarith
+    _ ≤ _ := by
+      rw [mul_assoc _ (κ * (1 + L))]
+      exact mul_le_mul_of_nonneg_left hsum (add_nonneg (mul_nonneg (mul_nonneg (sq_nonneg L') hκ')
+        (le_max_right C₀ 0)) (mul_nonneg hM' hκ'))
+
+/-- **A flat estimate transported along a straightening chart.** Let `Φ` and `Ψ` be mutually
+inverse changes of variables of order one between `U'` and `U`, with Lipschitz derivatives and
+`L ≥ 0`, such that `Φ` maps the part of `U'` in an open set `S` onto `Ω ∩ U`, and let `K ⊆ U` be
+compact. Suppose that, with a constant `C₀`, the estimate
+`‖D²v‖_{Lᵖ(S ∩ U' ∩ Ψ(K))} ≤ C₀ (‖g‖ + ‖∇v‖ + ‖v‖)` holds for every `v ∈ W^{2,p}(S ∩ U')` with
+`ψ v ∈ W^{1,p}_0(S ∩ U')` for every smooth `ψ` compactly supported in `U'` that solves the
+equation of `TauCeti.ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_restrictL_eq`, the
+equation satisfied by `u ∘ Φ`, with right-hand side `g ∈ Lᵖ(S ∩ U')` and the right inverses
+`DΨ(Φ x)` of `DΦ(x)`. Then there is a constant `C` such that every `u ∈ W^{2,p}(Ω)` with
+`ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U` and solving
+`tr (A ∘ D²u) + ⟪b, ∇u⟫ + c₀ u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
+`‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)`. -/
+theorem exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le {ι : Type*}
+    [Fintype ι] (e : OrthonormalBasis ι ℝ F) (hp_top : p ≠ ⊤) {S : Opens F} (hL : 0 ≤ L)
+    (hΦ : IsChangeOfVariables 1 U' U Φ L c) (hΦM : LipschitzOnWith M (fderiv ℝ Φ) U')
+    (hΨ : IsChangeOfVariables 1 U U' Ψ L' c') (hΨM : LipschitzOnWith M' (fderiv ℝ Ψ) U)
+    (hΨΦ : LeftInvOn Ψ Φ U') (hΦΨ : RightInvOn Ψ Φ U)
+    (himage : Φ '' ((S : Set F) ∩ U') = (Omega : Set F) ∩ U) {K : Set F} (hK : IsCompact K)
+    (hKU : K ⊆ U) {A : F → F →L[ℝ] F} {b : F → F} {c₀ : F → ℝ} {C₀ : ℝ}
+    (hC₀ : ∀ (v : Wkp mu (S ⊓ U') p 2) (g : Lp ℝ p (mu.restrict (S ⊓ U' : Opens F))),
+      (∀ ψ : F → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U' →
+        ∃ w : W1p0 mu (S ⊓ U') p, W1p.value (w : W1p mu (S ⊓ U') p) =ᵐ[mu.restrict
+          (S ⊓ U' : Opens F)] fun x => ψ x * value 2 v x) →
+      (∀ᵐ x ∂mu.restrict (S ⊓ U' : Opens F),
+        traceCLM ℝ F ((fderiv ℝ Ψ (Φ x) ∘L A (Φ x) ∘L (fderiv ℝ Ψ (Φ x)).adjoint) ∘L
+            iteratedGradient 1 v x) +
+          ⟪fderiv ℝ Ψ (Φ x) (b (Φ x) - ∑ i, fderiv ℝ (fderiv ℝ Φ) x (e i)
+              (fderiv ℝ Ψ (Φ x) ((A (Φ x)).adjoint ((fderiv ℝ Ψ (Φ x)).adjoint (e i))))),
+            iteratedGradient 0 (lowerOrder 1 v) x⟫_ℝ + c₀ (Φ x) * value 2 v x = g x) →
+      lpNorm (iteratedGradient 1 v) p (mu.restrict ((S ⊓ U' : Opens F) ∩ Ψ '' K)) ≤
+        C₀ * (‖g‖ + ‖iteratedGradient 0 (lowerOrder 1 v)‖ + ‖value 2 v‖)) :
+    ∃ C : ℝ, ∀ (u : Wkp mu Omega p 2) (f : Lp ℝ p (mu.restrict Omega)),
+      (∀ ψ : F → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
+        ∃ v : W1p0 mu Omega p,
+          W1p.value (v : W1p mu Omega p) =ᵐ[mu.restrict Omega] fun x => ψ x * value 2 u x) →
+      (∀ᵐ x ∂mu.restrict Omega,
+        traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
+          ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
+      lpNorm (iteratedGradient 1 u) p (mu.restrict ((Omega : Set F) ∩ K)) ≤
+        C * (‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) := by
+  -- Restrict the chart to the flat side `Ω' = S ∩ U'` and the curved side `D = Ω ∩ U`.
+  obtain ⟨hΦ', hΨ'⟩ := hΦ.inf_of_image_eq hΨ hΨΦ himage
+  have hΦM' : LipschitzOnWith M (fderiv ℝ Φ) (S ⊓ U' : Opens F) := hΦM.mono fun x hx => hx.2
+  have hΨM' : LipschitzOnWith M' (fderiv ℝ Ψ) (Omega ⊓ U : Opens F) := hΨM.mono fun y hy => hy.2
+  have hΦΩ : MapsTo Φ (S ⊓ U' : Opens F) Omega := fun x hx => (hΦ'.mapsTo hx).1
+  -- `DΨ(Φ x)` is a right inverse of `DΦ(x)`, by the chain rule for `Φ ∘ Ψ = id` at `Φ x`.
+  have hN : ∀ x ∈ ((S ⊓ U' : Opens F) : Set F),
+      fderiv ℝ Φ x ∘L fderiv ℝ Ψ (Φ x) = ContinuousLinearMap.id ℝ F := fun x hx => by
+    simpa [hΨΦ hx.2] using hΨ.fderiv_comp_fderiv_eq_id hΦ hΦΨ hΨΦ (hΦ.mapsTo hx.2)
+  have hκ : 0 ≤ c⁻¹ ^ (1 / p).toReal := Real.rpow_nonneg (inv_nonneg.2 hΦ.pos.le) _
+  have hκ' : 0 ≤ c'⁻¹ ^ (1 / p).toReal := Real.rpow_nonneg (inv_nonneg.2 hΨ.pos.le) _
+  refine ⟨(L' ^ 2 * c'⁻¹ ^ (1 / p).toReal * max C₀ 0 + M' * c'⁻¹ ^ (1 / p).toReal) *
+    (c⁻¹ ^ (1 / p).toReal * (1 + L)), fun u f hu0 heq => ?_⟩
+  set v := compOfLipschitzFDerivL hΦ' hΦM' hp_top (restrictL inf_le_left 2 u)
+  -- The right-hand side `f ∘ Φ` on the flat side, and the estimate there.
+  have hfΦ : MemLp (fun x => f (Φ x)) p (mu.restrict ((S ⊓ U' : Opens F) : Set F)) :=
+    hΦ'.memLp_comp (S ⊓ U').isOpen.measurableSet subset_rfl hΦΩ (Lp.memLp f)
+  have hv : value 2 v =ᵐ[mu.restrict ((S ⊓ U' : Opens F) : Set F)]
+      fun x => value 2 u (Φ x) := by
+    filter_upwards [value_compOfLipschitzFDerivL_ae hΦ' hΦM' hp_top (restrictL inf_le_left 2 u),
+      hΦ'.ae_comp (value_restrictL_ae inf_le_left 2 u)] with x h1 h2
+    rw [h1, h2]
+  have hest := hC₀ v (hfΦ.toLp _)
+    (hΦ'.exists_w1p0_value_ae_eq_mul_value_of_ae_eq hp_top hΦ.differentiableOn.continuousOn
+      hΦ.mapsTo (hΨ.differentiableOn.continuousOn.mono fun y hy => hy.2) hΨ'.mapsTo
+      (hΨΦ.mono fun x hx => hx.2) hu0 hv)
+    (by
+      filter_upwards [ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_restrictL_eq e hΦ'
+        hΦM' hN hp_top heq, hfΦ.coeFn_toLp] with x h1 h2
+      rwa [h2])
+  -- The three terms on the right of the flat estimate, in terms of `u` and `f`.
+  have hF : ‖hfΦ.toLp _‖ ≤ c⁻¹ ^ (1 / p).toReal * ‖f‖ := by
+    rw [Lp.norm_toLp, toReal_eLpNorm, Lp.norm_def, toReal_eLpNorm]
+    exact hΦ'.lpNorm_comp_le (S ⊓ U').isOpen.measurableSet subset_rfl hΦΩ (Lp.memLp f)
+  -- The lower-order terms of `u ∘ Φ`, bounded on `Ω ∩ U` and then on `Ω`.
+  obtain ⟨hG, hV⟩ := norm_lowerOrder_compOfLipschitzFDerivL_restrictL_le hΦ' hΦM' hp_top hL u
+  -- Back to `Ω`, along `Ψ`.
+  have hlhs := lpNorm_iteratedGradient_inter_le hΨ' hΨM' hp_top hK hKU u _
+    (compOfLipschitzFDerivL_compOfLipschitzFDerivL_of_rightInvOn hΦ' hΦM' hΨ' hΨM'
+      (hΦΨ.mono fun y hy => hy.2) hp_top _)
+  exact le_mul_add_add_of_le_add hκ hκ' hL M'.coe_nonneg (norm_nonneg _) (norm_nonneg _)
+    (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) hest hF hG hV hlhs
+
 end Transport
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -333,31 +444,6 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback (hp : 1 < p) (hp_t
       (norm_fderiv_le_of_lipschitzOn ℝ (U'.isOpen.mem_nhds hxΩ'.2) hΦM)
       (hAΛ _ (hΦmaps hxΩ')) hx
 
-/-- The arithmetic combining the estimates in
-`TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_lipschitzOnWith_fderiv`. -/
-private theorem le_mul_add_add_of_le_add {Y X F G V f g w κ κ' L L' M' C₀ : ℝ} (hκ : 0 ≤ κ)
-    (hκ' : 0 ≤ κ') (hL : 0 ≤ L) (hM' : 0 ≤ M') (hF0 : 0 ≤ F) (hG0 : 0 ≤ G)
-    (hV0 : 0 ≤ V) (hf : 0 ≤ f) (hg : 0 ≤ g) (hw : 0 ≤ w) (hX : X ≤ C₀ * (F + G + V))
-    (hF : F ≤ κ * f) (hG : G ≤ L * (κ * g)) (hV : V ≤ κ * w)
-    (hY : Y ≤ L' ^ 2 * (κ' * X) + M' * (κ' * G)) :
-    Y ≤ (L' ^ 2 * κ' * max C₀ 0 + M' * κ') * (κ * (1 + L)) * (f + g + w) := by
-  have hX' : X ≤ max C₀ 0 * (F + G + V) :=
-    hX.trans (mul_le_mul_of_nonneg_right (le_max_left C₀ 0) (by positivity))
-  have hsum : F + G + V ≤ κ * (1 + L) * (f + g + w) := by
-    nlinarith [mul_nonneg (mul_nonneg hκ hL) hf, mul_nonneg (mul_nonneg hκ hL) hw,
-      mul_nonneg hκ hg]
-  have h1 : L' ^ 2 * (κ' * X) ≤ L' ^ 2 * κ' * max C₀ 0 * (F + G + V) := by
-    have := mul_le_mul_of_nonneg_left hX' (by positivity : 0 ≤ L' ^ 2 * κ')
-    linarith
-  have h2 : M' * (κ' * G) ≤ M' * κ' * (F + G + V) := by
-    have := mul_nonneg (mul_nonneg hM' hκ') (add_nonneg hF0 hV0)
-    nlinarith
-  calc Y ≤ (L' ^ 2 * κ' * max C₀ 0 + M' * κ') * (F + G + V) := by linarith
-    _ ≤ _ := by
-      rw [mul_assoc _ (κ * (1 + L))]
-      exact mul_le_mul_of_nonneg_left hsum (add_nonneg (mul_nonneg (mul_nonneg (sq_nonneg L') hκ')
-        (le_max_right C₀ 0)) (mul_nonneg hM' hκ'))
-
 /-- **The estimate for bounded principal coefficients.** The statement of
 `TauCeti.exists_lpNorm_iteratedGradient_le_of_continuousWithinAt_of_lipschitzOnWith_fderiv`, under
 the additional hypotheses that `A` is bounded on `Ω ∩ U` and that the constant `L` is
@@ -398,58 +484,8 @@ private theorem exists_lpNorm_iteratedGradient_le_of_norm_le (hp : 1 < p) (hp_to
   obtain ⟨C₀, hC₀⟩ := exists_lpNorm_iteratedGradient_le_of_pullback hp hp_top
     (stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))) a hΦ hΦM hΨ hΨΦ hΦΨ himage hK hKU hA hAΛ hcont hell
     hb hbβ hc hcγ
-  -- Restrict the chart to the flat side `Ω' = H ∩ U'` and the curved side `D = Ω ∩ U`.
-  obtain ⟨hΦ', hΨ'⟩ := hΦ.inf_of_image_eq hΨ hΨΦ himage
-  have hΦM' : LipschitzOnWith M (fderiv ℝ Φ)
-      (normalHalfSpace (E := E) a ⊓ U' : Opens (WithLp 2 (ℝ × E))) :=
-    hΦM.mono fun x hx => hx.2
-  have hΨM' : LipschitzOnWith M' (fderiv ℝ Ψ) (Omega ⊓ U : Opens (WithLp 2 (ℝ × E))) :=
-    hΨM.mono fun y hy => hy.2
-  have hΦΩ : MapsTo Φ (normalHalfSpace (E := E) a ⊓ U' : Opens (WithLp 2 (ℝ × E))) Omega :=
-    fun x hx => (hΦ'.mapsTo hx).1
-  -- `DΨ(Φ x)` is a right inverse of `DΦ(x)`, by the chain rule for `Φ ∘ Ψ = id` at `Φ x`.
-  have hN : ∀ x ∈ ((normalHalfSpace (E := E) a ⊓ U' : Opens (WithLp 2 (ℝ × E))) :
-      Set (WithLp 2 (ℝ × E))), fderiv ℝ Φ x ∘L fderiv ℝ Ψ (Φ x) =
-        ContinuousLinearMap.id ℝ (WithLp 2 (ℝ × E)) := fun x hx => by
-    simpa [hΨΦ hx.2] using hΨ.fderiv_comp_fderiv_eq_id hΦ hΦΨ hΨΦ (hΦ.mapsTo hx.2)
-  have hκ : 0 ≤ c⁻¹ ^ (1 / p).toReal := Real.rpow_nonneg (inv_nonneg.2 hΦ.pos.le) _
-  have hκ' : 0 ≤ c'⁻¹ ^ (1 / p).toReal := Real.rpow_nonneg (inv_nonneg.2 hΨ.pos.le) _
-  refine ⟨(L' ^ 2 * c'⁻¹ ^ (1 / p).toReal * max C₀ 0 + M' * c'⁻¹ ^ (1 / p).toReal) *
-    (c⁻¹ ^ (1 / p).toReal * (1 + L)), fun u f hu0 heq => ?_⟩
-  set v := compOfLipschitzFDerivL hΦ' hΦM' hp_top (restrictL inf_le_left 2 u)
-  -- The right-hand side `f ∘ Φ` on the flat side, and the estimate there.
-  have hfΦ : MemLp (fun x => f (Φ x)) p (volume.restrict
-      ((normalHalfSpace (E := E) a ⊓ U' : Opens (WithLp 2 (ℝ × E))) : Set (WithLp 2 (ℝ × E)))) :=
-    hΦ'.memLp_comp (normalHalfSpace (E := E) a ⊓ U').isOpen.measurableSet subset_rfl hΦΩ
-      (Lp.memLp f)
-  have hv : value 2 v =ᵐ[volume.restrict
-      ((normalHalfSpace (E := E) a ⊓ U' : Opens (WithLp 2 (ℝ × E))) : Set (WithLp 2 (ℝ × E)))]
-      fun x => value 2 u (Φ x) := by
-    filter_upwards [value_compOfLipschitzFDerivL_ae hΦ' hΦM' hp_top (restrictL inf_le_left 2 u),
-      hΦ'.ae_comp (value_restrictL_ae inf_le_left 2 u)] with x h1 h2
-    rw [h1, h2]
-  have hest := hC₀ v (hfΦ.toLp _)
-    (hΦ'.exists_w1p0_value_ae_eq_mul_value_of_ae_eq hp_top hΦ.differentiableOn.continuousOn
-      hΦ.mapsTo (hΨ.differentiableOn.continuousOn.mono fun y hy => hy.2) hΨ'.mapsTo
-      (hΨΦ.mono fun x hx => hx.2) hu0 hv)
-    (by
-      filter_upwards [ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_restrictL_eq
-        (stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))) hΦ' hΦM' hN hp_top heq,
-        hfΦ.coeFn_toLp] with x h1 h2
-      rwa [h2])
-  -- The three terms on the right of the flat estimate, in terms of `u` and `f`.
-  have hF : ‖hfΦ.toLp _‖ ≤ c⁻¹ ^ (1 / p).toReal * ‖f‖ := by
-    rw [Lp.norm_toLp, toReal_eLpNorm, Lp.norm_def, toReal_eLpNorm]
-    exact hΦ'.lpNorm_comp_le (normalHalfSpace (E := E) a ⊓ U').isOpen.measurableSet subset_rfl
-      hΦΩ (Lp.memLp f)
-  -- The lower-order terms of `u ∘ Φ`, bounded on `Ω ∩ U` and then on `Ω`.
-  obtain ⟨hG, hV⟩ := norm_lowerOrder_compOfLipschitzFDerivL_restrictL_le hΦ' hΦM' hp_top hL u
-  -- Back to `Ω`, along `Ψ`.
-  have hlhs := lpNorm_iteratedGradient_inter_le hΨ' hΨM' hp_top hK hKU u _
-    (compOfLipschitzFDerivL_compOfLipschitzFDerivL_of_rightInvOn hΦ' hΦM' hΨ' hΨM'
-      (hΦΨ.mono fun y hy => hy.2) hp_top _)
-  exact le_mul_add_add_of_le_add hκ hκ' hL M'.coe_nonneg (norm_nonneg _) (norm_nonneg _)
-    (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) (norm_nonneg _) hest hF hG hV hlhs
+  exact exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le
+    (stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))) hp_top hL hΦ hΦM hΨ hΨM hΨΦ hΦΨ himage hK hKU hC₀
 
 /-- **The Calderón–Zygmund estimate near a boundary portion straightened by a `C^{1,1}` chart.** Let
 `1 < p < ∞`, let `Ω, U, U' ⊆ ℝ × E` be open, and let `Φ` and `Ψ` be mutually inverse changes of
