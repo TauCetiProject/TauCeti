@@ -209,6 +209,7 @@ abbrev proj : PeriodCover θ x → M :=
   UniversalCover.subgroupQuotientProj x
     ((periodHom (θ : RoughForm I M ℝ 1) x).toMultiplicativeRight.ker)
 
+omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- The period-kernel projection is a covering map. -/
 theorem isCoveringMap_proj : IsCoveringMap (proj θ x) := by
   let : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
@@ -234,12 +235,14 @@ instance : T2Space (PeriodCover θ x) := by
   let : SemilocallySimplyConnectedSpace M := I.semilocallySimplyConnectedSpace M
   exact inferInstanceAs (T2Space (UniversalCover.SubgroupQuotient x _))
 
+omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- The projection is a smooth local diffeomorphism for the lifted atlas. -/
 theorem isLocalDiffeomorph_proj : IsLocalDiffeomorph I I ∞ (proj θ x) := by
   let : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
   let : SemilocallySimplyConnectedSpace M := I.semilocallySimplyConnectedSpace M
   exact UniversalCover.isLocalDiffeomorph_subgroupQuotientProj x _
 
+omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- The period-kernel cover is regular over a path-connected base. -/
 theorem isRegular_proj [PreconnectedSpace M] : Deck.IsRegular (proj θ x) := by
   let : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
@@ -258,6 +261,7 @@ def deckEquiv [PreconnectedSpace M] :
   letI : PathConnectedSpace M := I.pathConnectedSpace M
   (UniversalCover.deckSubgroupQuotientProjKerEquivRange x _).trans (MulEquiv.inv _)
 
+omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- A deck transformation represented by `g` has the inverse of the period label of `g`. -/
 @[simp]
 theorem deckEquiv_deckSubgroupQuotientProjEquivOfNormal_mk
@@ -277,6 +281,7 @@ theorem deckEquiv_deckSubgroupQuotientProjEquivOfNormal_mk
     UniversalCover.deckSubgroupQuotientProjKerEquivRange_deckSubgroupQuotientProjEquivOfNormal_mk,
     MulEquiv.inv_apply]
 
+omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- The deck transformation labelled by the period of `g` sends a quotient representative
 `e` to the representative `g⁻¹ • e`, hence prepends the loop `g`. -/
 theorem deckEquiv_symm_period_apply [PreconnectedSpace M]

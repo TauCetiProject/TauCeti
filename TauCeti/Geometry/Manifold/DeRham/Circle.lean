@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Monodromy
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
 public import TauCeti.Geometry.Manifold.Orientation.TopForm
-public import TauCeti.Topology.Circle.Degree
+public import TauCeti.Topology.Circle.Loop
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
@@ -217,25 +217,6 @@ theorem circleAngularForm_ne_zero (z : Circle) : circleAngularForm z ≠ 0 := by
   rw [h] at h1
   simp at h1
 
-/-- The angular form is not exact: its period around the circle is `2π ≠ 0`. -/
-theorem circleAngularClosedForm_notMem_exactForms :
-    (circleAngularClosedForm : SmoothForm (𝓡 1) Circle ℝ 1) ∉ exactForms (𝓡 1) Circle 1 := by
-  intro h
-  have h0 := pathIntegral_eq_zero_of_mem_exactForms h (contMDiff_circleExp (m := 1))
-    (a := 0) (b := 2 * Real.pi) (by rw [Circle.exp_zero, Circle.exp_two_pi])
-  rw [coe_circleAngularClosedForm, pathIntegral_circleAngularForm_circleExp] at h0
-  linarith [Real.pi_pos]
-
-/-- The de Rham class `[dθ]` of the angular form is nonzero in `H¹_dR(S¹)`. -/
-theorem deRhamCohomology.mk_circleAngularClosedForm_ne_zero :
-    deRhamCohomology.mk (𝓡 1) 1 circleAngularClosedForm ≠ 0 := by
-  rw [Ne, deRhamCohomology.mk_eq_zero_iff]
-  exact circleAngularClosedForm_notMem_exactForms
-
-/-- The first de Rham cohomology of the circle is nontrivial. -/
-instance nontrivial_deRhamCohomology_circle_one : Nontrivial (deRhamCohomology (𝓡 1) Circle 1) :=
-  ⟨⟨_, 0, deRhamCohomology.mk_circleAngularClosedForm_ne_zero⟩⟩
-
 /-! ### Local primitives and monodromy integral -/
 
 /-- The angular form `circleAngularForm` has local primitives on `Circle`. -/
@@ -253,7 +234,8 @@ theorem monodromyIntegral_circleAngularForm_expLoop :
     (contMDiff_circleExp (m := 1)).comp
       ((contDiff_const.mul contDiff_id).add contDiff_const).contMDiff
   rw [monodromyIntegral_eq_pathIntegral hasLocalPrimitives_circleAngularForm
-    (isSmoothForm_circleAngularForm.of_le (by simp)) hc (fun t ↦ by simp [c, Circle.expLoop_apply]),
+    (isSmoothForm_circleAngularForm.of_le (by simp)) hc.contMDiffOn
+    (fun t ↦ by simp [c, Circle.expLoop_apply]),
     pathIntegral_comp_mul_add (isSmoothForm_circleAngularForm.of_le (by simp))
       (contMDiff_circleExp (m := 1)) (2 * Real.pi) 0 0 1,
     pathIntegral_circleAngularForm_circleExp]
@@ -266,6 +248,25 @@ theorem not_exists_isPrimitiveOn_circleAngularForm :
   have h0 := monodromyIntegral_eq_sub_of_isPrimitiveOn_univ hg Circle.expLoop
   rw [sub_self, monodromyIntegral_circleAngularForm_expLoop] at h0
   linarith [Real.pi_pos]
+
+/-- The angular form is not exact: it has no global differentiable primitive on `Circle`. -/
+theorem circleAngularClosedForm_notMem_exactForms :
+    (circleAngularClosedForm : SmoothForm (𝓡 1) Circle ℝ 1) ∉ exactForms (𝓡 1) Circle 1 := by
+  intro h
+  obtain ⟨f, hf, hdf⟩ := exists_contMDiff_mextDeriv_eq_of_mem_exactForms (𝓡 1) h
+  exact not_exists_isPrimitiveOn_circleAngularForm
+    ⟨f, isPrimitiveOn_univ_of_mextDeriv_eq (hf.mdifferentiable (by simp))
+      (by simpa [coe_circleAngularClosedForm] using hdf)⟩
+
+/-- The de Rham class `[dθ]` of the angular form is nonzero in `H¹_dR(S¹)`. -/
+theorem deRhamCohomology.mk_circleAngularClosedForm_ne_zero :
+    deRhamCohomology.mk (𝓡 1) 1 circleAngularClosedForm ≠ 0 := by
+  rw [Ne, deRhamCohomology.mk_eq_zero_iff]
+  exact circleAngularClosedForm_notMem_exactForms
+
+/-- The first de Rham cohomology of the circle is nontrivial. -/
+instance nontrivial_deRhamCohomology_circle_one : Nontrivial (deRhamCohomology (𝓡 1) Circle 1) :=
+  ⟨⟨_, 0, deRhamCohomology.mk_circleAngularClosedForm_ne_zero⟩⟩
 
 /-! ### The orientation of the circle and the integral of the angular form -/
 

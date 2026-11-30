@@ -73,16 +73,18 @@ theorem DifferentiableOn.isExactOn_of_isSimplyConnected [CompleteSpace F] {f : �
   hf.isExactOn_of_isSimplyConnected_connectedComponentIn hΩ
     fun _ hz ↦ (hΩc.isPathConnected.isConnected.isPreconnected.connectedComponentIn hz).symm ▸ hΩc
 
-/-- **Morera's theorem on simply connected domains.** A continuous function on a simply connected
-open subset `s ⊆ ℂ` whose rectangle integrals vanish has a complex primitive on `s`. -/
+/-- **Morera's theorem on simply connected domains.** A continuous function with values in a
+complete complex normed space on a simply connected open subset `s ⊆ ℂ`, whose contour integrals
+around rectangles contained in `s` vanish, has a complex primitive on `s`. -/
 theorem Complex.IsConservativeOn.isExactOn_of_isSimplyConnected [CompleteSpace F]
     {f : ℂ → F} {s : Set ℂ} (hf : Complex.IsConservativeOn f s) (hfc : ContinuousOn f s)
     (hs : IsOpen s) (hsc : IsSimplyConnected s) : Complex.IsExactOn f s :=
   ((Complex.isConservativeOn_and_continuousOn_iff_isDifferentiableOn hs).mp
     ⟨hf, hfc⟩).isExactOn_of_isSimplyConnected hs hsc
 
-/-- A continuous function on an open subset `s ⊆ ℂ` whose connected components are simply connected
-and whose rectangle integrals vanish has a complex primitive on `s`. -/
+/-- A continuous function with values in a complete complex normed space on an open subset `s ⊆ ℂ`
+whose connected components are simply connected, and whose contour integrals around rectangles
+contained in `s` vanish, has a complex primitive on `s`. -/
 theorem Complex.IsConservativeOn.isExactOn_of_isSimplyConnected_connectedComponentIn
     [CompleteSpace F] {f : ℂ → F} {s : Set ℂ} (hf : Complex.IsConservativeOn f s)
     (hfc : ContinuousOn f s) (hs : IsOpen s)

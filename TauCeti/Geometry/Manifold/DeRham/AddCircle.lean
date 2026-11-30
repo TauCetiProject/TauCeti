@@ -81,7 +81,7 @@ theorem periodHom_timeForm (x : ℝ) (g : FundamentalGroup (AddCircle p) (x : Ad
   have hsmooth : ContMDiff 𝓘(ℝ) 𝓘(ℝ) 1 fun t : ℝ ↦ ((n * p * t + x : ℝ) : AddCircle p) :=
     (contMDiff_coe p 1).comp (contDiff_const.mul contDiff_id |>.add contDiff_const).contMDiff
   rw [periodHom_ofMul_eq_pathIntegral ((timeForm p).isSmoothForm.of_le (by simp))
-      ((SmoothForm.isClosed_def _).1 (isClosed_timeForm p)) hsmooth
+      ((SmoothForm.isClosed_def _).1 (isClosed_timeForm p)) hsmooth.contMDiffOn
       (fun t ↦ by rw [zsmulLoop_apply, ← coe_zsmul, ← coe_add, zsmul_eq_mul]; ring_nf),
     pathIntegral_comp_mul_add ((timeForm p).isSmoothForm.of_le (by simp))
       ((contMDiff_coe p ∞).of_le (by simp)), pathIntegral_timeForm_coe]

@@ -78,9 +78,11 @@ namespace TauCeti
 
 variable {E H : Type*} {M F : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [CompleteSpace F]
-  {φ ψ : RoughForm I M F 1}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {φ ψ : RoughForm I M F 1}
+
+section C1
+
+variable [IsManifold I 1 M]
 
 variable (φ) in
 /-- The **period homomorphism on singular homology** of a `1`-form `φ`: the integral of `φ` on
@@ -116,21 +118,6 @@ theorem homologyPeriodHom_loopClass {x : M} (γ : Path x x) :
       pathClassIntegral φ (.mk γ) := by
   rw [homologyPeriodHom, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
     AddEquiv.symm_apply_apply, H₁.liftPathClass_loopClass (fun p q ↦ pathClassIntegral_trans p q)]
-
-/-- **Null-homologous loops have zero periods.** Let `c` be a `C¹` curve whose restriction to
-`[a, b]`, reparametrized affinely by `[0, 1]`, is a loop `γ` whose class in `H₁(M; ℤ)` vanishes.
-Then the line integral of a closed `C¹` `1`-form along `c` from `a` to `b` is zero. -/
-theorem pathIntegral_eq_zero_of_loopClass_eq_zero (hφ : IsSmoothForm I 1 φ)
-    (hclosed : mextDeriv φ = 0) {c : ℝ → M} (hc : ContMDiff 𝓘(ℝ, ℝ) I 1 c) {a b : ℝ} {x : M}
-    {γ : Path x x} (hγ : ∀ t : unitInterval, γ t = c ((b - a) * t + a))
-    (h0 : H₁AddEquivHomology ℤ (.of M) (loopClass ℤ (X := .of M) γ) = 0) :
-    pathIntegral φ c a b = 0 := by
-  have hc' : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t : ℝ ↦ c ((b - a) * t + a) :=
-    hc.comp (contMDiff_iff_contDiff.mpr ((contDiff_const.mul contDiff_id).add contDiff_const))
-  have h := pathIntegral_comp_mul_add (hφ.of_le (by norm_num)) hc (b - a) a 0 1
-  rw [mul_zero, zero_add, mul_one, sub_add_cancel, ← pathClassIntegral_mk_eq_pathIntegral hφ
-    hclosed hc' hγ, ← homologyPeriodHom_loopClass, h0, map_zero] at h
-  exact h.symm
 
 /-- **The periods factor through `H₁(M; ℤ)`**: the period of a loop class `g` at any base point is
 the value of `homologyPeriodHom φ` on the Hurewicz class of `g`. -/
@@ -168,19 +155,6 @@ private theorem homologyPeriodHom_eq_of_simplexChain
     refine LinearMap.congr_fun (singularChains_linearMap_ext fun s ↦ ?_) _
     rw [chainsDesc_simplexChain_one, hL]
 
-/-- The periods of a sum of closed `C¹` forms are the sums of their periods. -/
-theorem homologyPeriodHom_add (hφ : IsSmoothForm I 1 φ) (hφc : mextDeriv φ = 0)
-    (hψ : IsSmoothForm I 1 ψ) (hψc : mextDeriv ψ = 0) :
-    homologyPeriodHom (φ + ψ) = homologyPeriodHom φ + homologyPeriodHom ψ :=
-  homologyPeriodHom_eq_of_simplexChain (chainsDesc (fun s ↦ pathClassIntegral φ (.mk (path₁ s))) +
-      chainsDesc (fun s ↦ pathClassIntegral ψ (.mk (path₁ s))))
-    (fun c ↦ by
-      rw [AddMonoidHom.add_apply, homologyPeriodHom_H₁AddEquivHomology_mk,
-        homologyPeriodHom_H₁AddEquivHomology_mk, LinearMap.add_apply])
-    fun s ↦ by
-      rw [LinearMap.add_apply, chainsDesc_simplexChain_one, chainsDesc_simplexChain_one,
-        pathClassIntegral_add hφ hφc hψ hψc]
-
 /-- The periods of a real multiple of a form are the multiples of its periods. -/
 @[simp]
 theorem homologyPeriodHom_smul (a : ℝ) :
@@ -189,21 +163,6 @@ theorem homologyPeriodHom_smul (a : ℝ) :
     (fun c ↦ by
       rw [AddMonoidHom.smul_apply, homologyPeriodHom_H₁AddEquivHomology_mk, LinearMap.smul_apply])
     fun s ↦ by rw [LinearMap.smul_apply, chainsDesc_simplexChain_one, pathClassIntegral_smul]
-
-/-- **The periods on singular homology are natural in the coefficients.** A continuous linear
-map `L` of coefficient spaces carries the periods of a closed `C¹` form `φ` to the periods of the
-form `L ∘ φ`. -/
-theorem homologyPeriodHom_mapCoeff {G : Type} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    [CompleteSpace G] (L : F →L[ℝ] G) (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0) :
-    homologyPeriodHom (RoughForm.mapCoeff L φ) = (L : F →+ G).comp (homologyPeriodHom φ) :=
-  homologyPeriodHom_eq_of_simplexChain
-    ((L : F →+ G).toIntLinearMap ∘ₗ chainsDesc fun s ↦ pathClassIntegral φ (.mk (path₁ s)))
-    (fun c ↦ by
-      rw [AddMonoidHom.comp_apply, homologyPeriodHom_H₁AddEquivHomology_mk, LinearMap.comp_apply,
-        AddMonoidHom.coe_toIntLinearMap])
-    fun s ↦ by
-      rw [LinearMap.comp_apply, chainsDesc_simplexChain_one, AddMonoidHom.coe_toIntLinearMap,
-        pathClassIntegral_mapCoeff L hφ hclosed, AddMonoidHom.coe_ofClass]
 
 /-- The periods of a `1`-form which is not a closed `C¹` form are `0` by convention. -/
 theorem homologyPeriodHom_undef (h : ¬(IsSmoothForm I 1 φ ∧ mextDeriv φ = 0)) :
@@ -217,6 +176,24 @@ theorem homologyPeriodHom_undef (h : ¬(IsSmoothForm I 1 φ ∧ mextDeriv φ = 0
 @[simp]
 theorem homologyPeriodHom_zero : homologyPeriodHom (0 : RoughForm I M F 1) = 0 := by
   simpa using homologyPeriodHom_smul (φ := (0 : RoughForm I M F 1)) 0
+
+/-- Integrals of a form with vanishing periods on singular homology along two paths with the same
+endpoints agree. -/
+private theorem pathClassIntegral_mk_eq_of_homologyPeriodHom_eq_zero
+    (h : homologyPeriodHom φ = 0) {a a' y : M} (e : a = a') (p : Path a y) (q : Path a' y) :
+    pathClassIntegral φ (.mk p) = pathClassIntegral φ (.mk q) := by
+  subst e
+  have hl := homologyPeriodHom_loopClass (φ := φ) (p.trans q.symm)
+  rw [h, AddMonoidHom.zero_apply, Path.Homotopic.Quotient.mk_trans,
+    Path.Homotopic.Quotient.mk_symm, pathClassIntegral_trans, pathClassIntegral_symm,
+    ← sub_eq_add_neg] at hl
+  exact sub_eq_zero.mp hl.symm
+
+end C1
+
+section C2
+
+variable [IsManifold I 2 M]
 
 /-- **Stokes' theorem on singular `1`-chains.** The integral of `dψ` along a singular `1`-chain is
 the evaluation of the `0`-form `ψ` on its boundary. -/
@@ -232,14 +209,31 @@ theorem chainsDesc_pathClassIntegral_mextDeriv {ψ : RoughForm I M F 0} (hψ : I
     rw [toSSetObj₀Equiv_δ_zero, toSSetObj₀Equiv_δ_one, pathClassIntegral_mextDeriv hψ]
     simp [sub_eq_add_neg]
 
+/-- **Exact forms have vanishing periods on singular homology.** The periods of the exterior
+derivative of a `C²` function vanish. -/
+theorem homologyPeriodHom_mextDeriv {ψ : RoughForm I M F 0} (hψ : IsSmoothForm I 2 ψ) :
+    homologyPeriodHom (mextDeriv ψ) = 0 := by
+  refine homology_one_addMonoidHom_ext fun c ↦ ?_
+  rw [homologyPeriodHom_H₁AddEquivHomology_mk, AddMonoidHom.zero_apply,
+    chainsDesc_pathClassIntegral_mextDeriv hψ, LinearMap.comp_apply, mem_cycles₁_iff.1 c.property,
+    map_zero]
+
+/-- Exact smooth real `1`-forms have vanishing periods on singular homology. -/
+theorem homologyPeriodHom_eq_zero_of_mem_exactForms {φ : SmoothForm I M ℝ 1}
+    (hφ : φ ∈ exactForms I M 1) : homologyPeriodHom (φ : RoughForm I M ℝ 1) = 0 := by
+  rw [exactForms_succ, LinearMap.mem_range] at hφ
+  obtain ⟨ψ, rfl⟩ := hφ
+  rw [mextDerivₗ_apply]
+  exact homologyPeriodHom_mextDeriv (ψ.isSmoothForm.of_le (by simp))
+
 /-! ### Naturality under pullback -/
 
 section Naturality
 
 variable {E' H' : Type*} {M' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
-  [FiniteDimensional ℝ E'] [T2Space M'] [IsManifold I' ∞ M'] {θ : RoughForm I' M' F 1}
-  {f : M → M'}
+  [FiniteDimensional ℝ E'] [T2Space M'] [IsManifold I' ∞ M'] [CompleteSpace F]
+  {θ : RoughForm I' M' F 1} {f : M → M'}
 
 /-- **Naturality of the periods on singular homology.** For a closed `C¹` form `θ` and a `C²`
 map `f`, the period of `θ` on the image `f_* c` of a class `c ∈ H₁(M; ℤ)` is the period of the
@@ -270,36 +264,56 @@ theorem homologyPeriodHom_singularHomologyMap (hf : ContMDiff I I' 2 f)
 
 end Naturality
 
+end C2
+
+section Poincare
+
+variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [CompleteSpace F]
+
+/-- **Null-homologous loops have zero periods.** Let `c` be a `C¹` curve whose restriction to
+`[a, b]`, reparametrized affinely by `[0, 1]`, is a loop `γ` whose class in `H₁(M; ℤ)` vanishes.
+Then the line integral of a closed `C¹` `1`-form along `c` from `a` to `b` is zero. -/
+theorem pathIntegral_eq_zero_of_loopClass_eq_zero (hφ : IsSmoothForm I 1 φ)
+    (hclosed : mextDeriv φ = 0) {c : ℝ → M} (hc : ContMDiff 𝓘(ℝ, ℝ) I 1 c) {a b : ℝ} {x : M}
+    {γ : Path x x} (hγ : ∀ t : unitInterval, γ t = c ((b - a) * t + a))
+    (h0 : H₁AddEquivHomology ℤ (.of M) (loopClass ℤ (X := .of M) γ) = 0) :
+    pathIntegral φ c a b = 0 := by
+  have hc' : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t : ℝ ↦ c ((b - a) * t + a) :=
+    hc.comp (contMDiff_iff_contDiff.mpr ((contDiff_const.mul contDiff_id).add contDiff_const))
+  have h := pathIntegral_comp_mul_add (hφ.of_le (by norm_num)) hc (b - a) a 0 1
+  rw [mul_zero, zero_add, mul_one, sub_add_cancel, ← pathClassIntegral_mk_eq_pathIntegral hφ
+    hclosed hc'.contMDiffOn hγ, ← homologyPeriodHom_loopClass, h0, map_zero] at h
+  exact h.symm
+
+/-- The periods of a sum of closed `C¹` forms are the sums of their periods. -/
+theorem homologyPeriodHom_add (hφ : IsSmoothForm I 1 φ) (hφc : mextDeriv φ = 0)
+    (hψ : IsSmoothForm I 1 ψ) (hψc : mextDeriv ψ = 0) :
+    homologyPeriodHom (φ + ψ) = homologyPeriodHom φ + homologyPeriodHom ψ :=
+  homologyPeriodHom_eq_of_simplexChain (chainsDesc (fun s ↦ pathClassIntegral φ (.mk (path₁ s))) +
+      chainsDesc (fun s ↦ pathClassIntegral ψ (.mk (path₁ s))))
+    (fun c ↦ by
+      rw [AddMonoidHom.add_apply, homologyPeriodHom_H₁AddEquivHomology_mk,
+        homologyPeriodHom_H₁AddEquivHomology_mk, LinearMap.add_apply])
+    fun s ↦ by
+      rw [LinearMap.add_apply, chainsDesc_simplexChain_one, chainsDesc_simplexChain_one,
+        pathClassIntegral_add hφ hφc hψ hψc]
+
+/-- **The periods on singular homology are natural in the coefficients.** A continuous linear
+map `L` of coefficient spaces carries the periods of a closed `C¹` form `φ` to the periods of the
+form `L ∘ φ`. -/
+theorem homologyPeriodHom_mapCoeff {G : Type} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (L : F →L[ℝ] G) (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0) :
+    homologyPeriodHom (RoughForm.mapCoeff L φ) = (L : F →+ G).comp (homologyPeriodHom φ) :=
+  homologyPeriodHom_eq_of_simplexChain
+    ((L : F →+ G).toIntLinearMap ∘ₗ chainsDesc fun s ↦ pathClassIntegral φ (.mk (path₁ s)))
+    (fun c ↦ by
+      rw [AddMonoidHom.comp_apply, homologyPeriodHom_H₁AddEquivHomology_mk, LinearMap.comp_apply,
+        AddMonoidHom.coe_toIntLinearMap])
+    fun s ↦ by
+      rw [LinearMap.comp_apply, chainsDesc_simplexChain_one, AddMonoidHom.coe_toIntLinearMap,
+        pathClassIntegral_mapCoeff L hφ hclosed, AddMonoidHom.coe_ofClass]
+
 /-! ### Periods of de Rham classes on singular homology -/
-
-/-- **Exact forms have vanishing periods on singular homology.** The periods of the exterior
-derivative of a `C²` function vanish. -/
-theorem homologyPeriodHom_mextDeriv {ψ : RoughForm I M F 0} (hψ : IsSmoothForm I 2 ψ) :
-    homologyPeriodHom (mextDeriv ψ) = 0 := by
-  refine homology_one_addMonoidHom_ext fun c ↦ ?_
-  rw [homologyPeriodHom_H₁AddEquivHomology_mk, AddMonoidHom.zero_apply,
-    chainsDesc_pathClassIntegral_mextDeriv hψ, LinearMap.comp_apply, mem_cycles₁_iff.1 c.property,
-    map_zero]
-
-/-- Exact smooth real `1`-forms have vanishing periods on singular homology. -/
-theorem homologyPeriodHom_eq_zero_of_mem_exactForms {φ : SmoothForm I M ℝ 1}
-    (hφ : φ ∈ exactForms I M 1) : homologyPeriodHom (φ : RoughForm I M ℝ 1) = 0 := by
-  rw [exactForms_succ, LinearMap.mem_range] at hφ
-  obtain ⟨ψ, rfl⟩ := hφ
-  rw [mextDerivₗ_apply]
-  exact homologyPeriodHom_mextDeriv (ψ.isSmoothForm.of_le (by simp))
-
-/-- Integrals of a form with vanishing periods on singular homology along two paths with the same
-endpoints agree. -/
-private theorem pathClassIntegral_mk_eq_of_homologyPeriodHom_eq_zero
-    (h : homologyPeriodHom φ = 0) {a a' y : M} (e : a = a') (p : Path a y) (q : Path a' y) :
-    pathClassIntegral φ (.mk p) = pathClassIntegral φ (.mk q) := by
-  subst e
-  have hl := homologyPeriodHom_loopClass (φ := φ) (p.trans q.symm)
-  rw [h, AddMonoidHom.zero_apply, Path.Homotopic.Quotient.mk_trans,
-    Path.Homotopic.Quotient.mk_symm, pathClassIntegral_trans, pathClassIntegral_symm,
-    ← sub_eq_add_neg] at hl
-  exact sub_eq_zero.mp hl.symm
 
 /-- **Paths along a local primitive.** If `g` is a primitive of a closed `C¹` `1`-form `φ` on an
 open set containing `x`, then every point `y` near `x` is joined to `x` by a path along which the
@@ -397,5 +411,7 @@ theorem homologyPeriod_injective :
   exact hc
 
 end deRhamCohomology
+
+end Poincare
 
 end TauCeti

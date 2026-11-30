@@ -1138,6 +1138,29 @@ theorem IsSimplyConnected.isPathHomotopyTrivial {U : Set X} (hU : IsSimplyConnec
       (range_subset_iff.1 hp) (range_subset_iff.1 hq)
     ⟨K⟩
 
+/-- A loop in a subset `U` is null-homotopic inside `U` if the connected component of its basepoint
+in `U` is simply connected. -/
+theorem _root_.IsSimplyConnected.homotopic_refl_of_connectedComponentIn
+    {U : Set X} {x : U} (hC : IsSimplyConnected (connectedComponentIn U x)) (γ : Path x x) :
+    γ.Homotopic (Path.refl x) := by
+  let C : Set X := connectedComponentIn U x
+  have hmem (t : I) : (γ t : X) ∈ C :=
+    (isPreconnected_range (continuous_subtypeVal.comp γ.continuous)).subset_connectedComponentIn
+      ⟨0, by simp⟩ (by rintro _ ⟨s, rfl⟩; exact (γ s).property) ⟨t, rfl⟩
+  let xC : C := ⟨x, mem_connectedComponentIn x.property⟩
+  let γC : Path xC xC :=
+    { toFun t := ⟨γ t, hmem t⟩
+      continuous_toFun := (continuous_subtypeVal.comp γ.continuous).subtype_mk hmem
+      source' := Subtype.ext (congrArg (Subtype.val : U → X) γ.source)
+      target' := Subtype.ext (congrArg (Subtype.val : U → X) γ.target) }
+  have : SimplyConnectedSpace C := hC.simplyConnectedSpace
+  have hC_hom : γC.Homotopic (Path.refl xC) := SimplyConnectedSpace.paths_homotopic _ _
+  let f : C(C, U) := ⟨Set.inclusion (connectedComponentIn_subset U x), continuous_inclusion _⟩
+  have h1 : γC.map f.continuous = γ := Path.ext (funext fun _ ↦ Subtype.ext rfl)
+  have h2 : (Path.refl xC).map f.continuous = Path.refl x :=
+    Path.ext (funext fun _ ↦ Subtype.ext rfl)
+  exact h1 ▸ h2 ▸ hC_hom.map f
+
 end IsPathHomotopyTrivial
 
 section Pasting

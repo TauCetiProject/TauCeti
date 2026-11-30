@@ -140,7 +140,7 @@ theorem homologyPeriodHom_fluxForm_loopClass (σ : closedForms J M 2)
     ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hΦ
   rw [homologyPeriodHom_loopClass,
     pathClassIntegral_mk_eq_pathIntegral ((Φ.fluxForm σ.val).isSmoothForm.of_le (by simp))
-      ((mem_closedForms J _).mp hclosed) hc hγ,
+      ((mem_closedForms J _).mp hclosed) hc.contMDiffOn hγ,
     Φ.pathIntegral_fluxForm σ.val fun s _ ↦ hc.mdifferentiableAt one_ne_zero]
 
 end Loop
@@ -354,7 +354,8 @@ theorem period_flux_ofMul_eq_rectangleIntegral [FiniteDimensional ℝ E] [T2Spac
   have hcl := Φ.fluxForm_mem_closedForms
     ((SmoothForm.isClosed_def _).mpr ((mem_closedForms J σ.val).mp σ.property)) hΦ
   rw [flux_def, deRhamCohomology.period_mk, periodHom_ofMul_eq_pathIntegral
-    ((Φ.fluxForm σ.val).isSmoothForm.of_le (by simp)) ((mem_closedForms J _).mp hcl) hc hγ,
+    ((Φ.fluxForm σ.val).isSmoothForm.of_le (by simp)) ((mem_closedForms J _).mp hcl)
+    hc.contMDiffOn hγ,
     pathIntegral_fluxForm_eq_rectangleIntegral Φ σ.val hc]
 
 /-- **Hamiltonian isotopies sweep zero area along loops.** If `φ` is a Hamiltonian isotopy for

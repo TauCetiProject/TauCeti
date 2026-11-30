@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
-public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
+public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 public import TauCeti.Geometry.Manifold.Topology
 public import Mathlib.Topology.Homotopy.Lifting
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -372,32 +372,41 @@ variable [CompleteSpace F]
 a continuous `1`-form `φ` along a `C¹` curve `c` over an interval mapped into the domain of a
 primitive `g` of `φ` is the increment of `g`. The primitive need only be differentiable. -/
 theorem IsPrimitiveOn.pathIntegral_eq_sub (hg : IsPrimitiveOn φ g U) (hφ : IsSmoothForm I 0 φ)
-    {c : ℝ → M} (hc : ContMDiff 𝓘(ℝ, ℝ) I 1 c) {a b : ℝ} (hab : ∀ t ∈ uIcc a b, c t ∈ U) :
+    {a b : ℝ} {c : ℝ → M} (hc : ContMDiffOn 𝓘(ℝ, ℝ) I 1 c (uIcc a b))
+    (hab : ∀ t ∈ uIcc a b, c t ∈ U) :
     pathIntegral φ c a b = g (c b) - g (c a) := by
   rw [pathIntegral_def]
-  refine intervalIntegral.integral_eq_sub_of_hasDerivAt (f := g ∘ c) (fun t ht ↦ ?_)
-    (hφ.intervalIntegrable_apply_curveVelocity hc a b)
-  rw [← hg.mextDeriv_eq _ (hab t ht), mextDeriv_ofFunction,
+  refine intervalIntegral.integral_eq_sub_of_hasDeriv_right (f := g ∘ c)
+    (hg.mdifferentiableOn.continuousOn.comp hc.continuousOn hab) (fun t ht ↦ ?_)
+    (intervalIntegrable_apply_curveVelocity_of_contMDiffOn (fun t _ ↦ hφ.contMDiff (c t)) hc)
+  have ht_icc : uIcc a b ∈ 𝓝 t :=
+    mem_of_superset (isOpen_Ioo.mem_nhds ht) Ioo_subset_Icc_self
+  have ht_mem : t ∈ uIcc a b := mem_of_mem_nhds ht_icc
+  have hct : ContMDiffAt 𝓘(ℝ, ℝ) I 1 c t := (hc t ht_mem).contMDiffAt ht_icc
+  rw [← hg.mextDeriv_eq _ (hab t ht_mem), mextDeriv_ofFunction,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply]
-  exact Manifold.hasDerivAt_comp_curve
-    ((hg.mdifferentiableOn _ (hab t ht)).mdifferentiableAt (hg.isOpen.mem_nhds (hab t ht)))
-    (Manifold.hasMFDerivAt_curveVelocity ((hc t).mdifferentiableAt one_ne_zero))
+  exact (Manifold.hasDerivAt_comp_curve
+    ((hg.mdifferentiableOn _ (hab t ht_mem)).mdifferentiableAt (hg.isOpen.mem_nhds (hab t ht_mem)))
+    (Manifold.hasMFDerivAt_curveVelocity (hct.mdifferentiableAt one_ne_zero))).hasDerivWithinAt
 
 /-- **Paths following smooth curves.** The integral of a continuous `1`-form with local primitives
-along a path which follows a `C¹` curve `c` is the line integral along `c`. -/
+along a path which follows a curve `c` that is `C¹` on `[0, 1]` is the line integral along `c`.
+-/
 theorem monodromyIntegral_eq_pathIntegral
     (hφ : HasLocalPrimitives φ) (hφ₀ : IsSmoothForm I 0 φ)
-    {c : ℝ → M} (hc : ContMDiff 𝓘(ℝ, ℝ) I 1 c) {γ : Path x y} (hγ : ∀ t : unitInterval, γ t = c t) :
+    {c : ℝ → M} (hc : ContMDiffOn 𝓘(ℝ, ℝ) I 1 c (Icc 0 1)) {γ : Path x y}
+    (hγ : ∀ t : unitInterval, γ t = c t) :
     monodromyIntegral φ γ = pathIntegral φ c 0 1 := by
-  have hint := hφ₀.intervalIntegrable_apply_curveVelocity hc
+  have hint := intervalIntegrable_apply_curveVelocity_of_contMDiffOn (a := 0) (b := 1)
+    (fun t _ ↦ hφ₀.contMDiff (c t)) ((uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)).symm ▸ hc)
   -- the lift: follow `γ`, with value the line integral from `0`
   let Γ (t : unitInterval) : PrimitiveSpace φ :=
     PrimitiveSpace.graph φ (fun _ ↦ pathIntegral φ c 0 t) (γ t)
   have hΓ : Continuous Γ := continuous_iff_continuousAt.mpr fun t₀ ↦ by
     obtain ⟨g, U, hxU, hgU⟩ := hasLocalPrimitives_iff.mp hφ (c t₀)
-    -- near `t₀`, the curve stays in `U`, where `φ = dg`
-    obtain ⟨δ, hδ, hball⟩ :=
-      Metric.isOpen_iff.mp (hgU.isOpen.preimage hc.continuous) (t₀ : ℝ) hxU
+    -- near `t₀`, `[0, 1] ∩ c ⁻¹' U` is a neighborhood of `t₀` in `[0, 1]`
+    obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhdsWithin_iff.mp
+      ((hc.continuousOn _ t₀.property) (hgU.isOpen.mem_nhds hxU))
     refine PrimitiveSpace.continuousAt_of_eventually_value_eq
       (by simp only [Γ, PrimitiveSpace.proj_graph]; exact γ.continuous.continuousAt)
       (hgU.add_const (pathIntegral φ c 0 t₀ - g (c t₀)))
@@ -405,13 +414,22 @@ theorem monodromyIntegral_eq_pathIntegral
     filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
       (Metric.ball_mem_nhds (t₀ : ℝ) hδ)] with s hs
     have hsub : uIcc (t₀ : ℝ) s ⊆ c ⁻¹' U := by
-      refine (Set.OrdConnected.uIcc_subset ?_ (Metric.mem_ball_self (x := (t₀ : ℝ)) hδ) hs).trans
-        hball
-      rw [Real.ball_eq_Ioo]
-      exact ordConnected_Ioo
+      have hball_ts : uIcc (t₀ : ℝ) s ⊆ Metric.ball (t₀ : ℝ) δ := by
+        rw [Real.ball_eq_Ioo]
+        exact ordConnected_Ioo.uIcc_subset
+          (by constructor <;> linarith) (by rwa [← Real.ball_eq_Ioo])
+      exact (subset_inter hball_ts
+        (ordConnected_Icc.uIcc_subset t₀.property s.property)).trans hball
+    have hcu : ContMDiffOn 𝓘(ℝ, ℝ) I 1 c (uIcc (t₀ : ℝ) s) :=
+      hc.mono (ordConnected_Icc.uIcc_subset t₀.property s.property)
+    have h0t₀ := hint.mono_set (show uIcc (0 : ℝ) t₀ ⊆ uIcc (0 : ℝ) 1 by
+      rw [uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
+      exact ordConnected_Icc.uIcc_subset (left_mem_Icc.mpr zero_le_one) t₀.property)
+    have ht₀s := hint.mono_set (show uIcc (t₀ : ℝ) s ⊆ uIcc (0 : ℝ) 1 by
+      rw [uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
+      exact ordConnected_Icc.uIcc_subset t₀.property s.property)
     simp only [PrimitiveSpace.value_graph, PrimitiveSpace.proj_graph, Γ, hγ]
-    rw [← pathIntegral_add_adjacent (hint 0 t₀) (hint t₀ s),
-      hgU.pathIntegral_eq_sub hφ₀ hc hsub]
+    rw [← pathIntegral_add_adjacent h0t₀ ht₀s, hgU.pathIntegral_eq_sub hφ₀ hcu hsub]
     abel
   rw [monodromyIntegral_eq_sub hφ hΓ fun t ↦ PrimitiveSpace.proj_graph (γ t)]
   simp [Γ]

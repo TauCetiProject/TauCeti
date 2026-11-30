@@ -98,6 +98,7 @@ def fluxTransgression (θ : RoughForm I M F 1) :
   (homologyPeriodHom θ).comp
     (torusWangSign • (wangδ φ (ModuleCat.of ℤ ℤ) 1).hom.toAddMonoidHom)
 
+omit [FiniteDimensional ℝ E] [T2Space M] [CompleteSpace F] in
 /-- The flux transgression is the period on the mapping-torus boundary. -/
 theorem fluxTransgression_apply
     (A : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
@@ -106,6 +107,7 @@ theorem fluxTransgression_apply
       homologyPeriodHom θ (torusWangSign • (wangδ φ (ModuleCat.of ℤ ℤ) 1).hom A) :=
   (rfl)
 
+omit [FiniteDimensional ℝ E] [T2Space M] [CompleteSpace F] in
 /-- The flux transgression of an exact form vanishes. -/
 theorem fluxTransgression_mextDeriv {ψ : RoughForm I M F 0} (hψ : IsSmoothForm I 2 ψ) :
     fluxTransgression φ (mextDeriv ψ) = 0 :=
@@ -121,6 +123,7 @@ theorem fluxTransgression_add {ψ : RoughForm I M F 1} (hθ : IsSmoothForm I 1 �
     rw [fluxTransgression_apply, homologyPeriodHom_add hθ hθc hψ hψc, AddMonoidHom.add_apply,
       AddMonoidHom.add_apply, fluxTransgression_apply, fluxTransgression_apply]
 
+omit [FiniteDimensional ℝ E] [T2Space M] [CompleteSpace F] in
 /-- The flux transgression of the zero form vanishes. -/
 @[simp]
 theorem fluxTransgression_zero : fluxTransgression φ (0 : RoughForm I M F 1) = 0 :=
@@ -128,6 +131,7 @@ theorem fluxTransgression_zero : fluxTransgression φ (0 : RoughForm I M F 1) = 
     rw [fluxTransgression_apply, homologyPeriodHom_zero, AddMonoidHom.zero_apply,
       AddMonoidHom.zero_apply]
 
+omit [FiniteDimensional ℝ E] [T2Space M] [CompleteSpace F] in
 /-- The flux transgression is homogeneous in the form. -/
 @[simp]
 theorem fluxTransgression_smul (a : ℝ) :

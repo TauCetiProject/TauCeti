@@ -11,17 +11,20 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.SimplyCo
 /-!
 # `1`-forms on simply connected manifolds are exact
 
-On a simply connected manifold every closed `1`-form is the differential of a function
+On a finite-dimensional Hausdorff smooth simply connected manifold, every closed `C^r` `1`-form
+(`1 ≤ r`) with values in a complete space is the exterior derivative of a `C^r` function
 (`TauCeti.exists_mextDeriv_eq_of_simplyConnectedSpace`), so the first de Rham cohomology vanishes
 (`TauCeti.subsingleton_deRhamCohomology_one_of_simplyConnectedSpace`).
 
 The underlying global-primitive theorem for `1`-forms with local primitives
 (`TauCeti.exists_isPrimitiveOn_univ_of_simplyConnectedSpace`) is proved in
 `TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.SimplyConnected` via the monodromy
-integral, and is re-exported here. For closed forms, the local primitives come from the Poincaré
-lemma (`TauCeti.IsSmoothForm.hasLocalPrimitives`), which is where finite dimensionality, the
-Hausdorff property and completeness of the coefficient space are used. Manifolds with boundary or
-corners are included.
+integral under the weaker `C¹` manifold assumption `IsManifold I 1 M` (without finite
+dimensionality, Hausdorff separation, or completeness), and is re-exported here. For closed
+`C^r` forms (`1 ≤ r`), the local primitives come from the Poincaré lemma
+(`TauCeti.IsSmoothForm.hasLocalPrimitives`), which is where finite dimensionality, the Hausdorff
+property and completeness of the coefficient space are used. Manifolds with boundary or corners are
+included.
 
 ## Main declarations
 

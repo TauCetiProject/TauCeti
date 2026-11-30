@@ -56,7 +56,7 @@ theorem homologyPeriodHom_singularHomologyMap_fundamentalClass (hθ : IsSmoothFo
       pathIntegral θ c 0 1 := by
   rw [AddCircle.fundamentalClass_def, ContinuousMap.singularHomologyMap_loopClass,
     homologyPeriodHom_loopClass]
-  refine pathClassIntegral_mk_eq_pathIntegral hθ hclosed hc fun t ↦ ?_
+  refine pathClassIntegral_mk_eq_pathIntegral hθ hclosed hc.contMDiffOn fun t ↦ ?_
   rw [Path.map_coe, Function.comp_apply, AddCircle.zsmulLoop_apply]
   simp [hgc]
 

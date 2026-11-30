@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
+public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 import Mathlib.Analysis.Complex.HasPrimitives
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
+import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.ModelSpace
 
 /-!
 # Local primitives of holomorphic functions and real `1`-forms
@@ -19,9 +20,9 @@ This file connects complex derivatives in `ℂ` with real `1`-form primitives on
 
 * `TauCeti.isPrimitiveOn_toSpanSingleton_iff` -- the correspondence between complex primitives of
   `f` and real `1`-form primitives of `f(z) dz`.
-* `TauCeti.hasLocalPrimitivesOn_toSpanSingleton_iff_differentiableOn` -- a `1`-form
-  `z ↦ (v ↦ v • f z)` has local primitives on an open set `s ⊆ ℂ` if and only if `f` is
-  holomorphic on `s`.
+* `TauCeti.hasLocalPrimitivesOn_toSpanSingleton_iff_differentiableOn` -- for `f` with values in a
+  complete complex normed space, a `1`-form `z ↦ (v ↦ v • f z)` has local primitives on an open
+  set `s ⊆ ℂ` if and only if `f` is holomorphic on `s`.
 -/
 
 public section
