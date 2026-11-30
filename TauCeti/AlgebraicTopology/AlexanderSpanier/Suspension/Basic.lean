@@ -218,10 +218,11 @@ private lemma eq_zero_of_cohomologyMap_endsFst_eq_zero {n : ℕ} {w : cohomology
 
 variable [CompactSpace Y]
 
-/-- Every class of the compact cylinder is pulled back from `Y`, by homotopy invariance for the
-deformation of the cylinder onto its bottom. -/
-private lemma exists_cohomologyMap_fst_eq {n : ℕ} (a : cohomology R (Y × I) Λ n) :
-    ∃ w, (cohomologyMap R Λ ContinuousMap.fst n).hom w = a := by
+/-- Every class of the compact cylinder `Y × I` is pulled back from `Y` along the projection, by
+homotopy invariance for the deformation of the cylinder onto its bottom. -/
+theorem cohomologyMap_fst_surjective (n : ℕ) :
+    Function.Surjective (cohomologyMap R Λ (ContinuousMap.fst : C(Y × I, Y)) n).hom := by
+  intro a
   have hinv : (ContinuousMap.HomotopyEquiv.prodIcc (X := Y) (0 : I)).invFun = ContinuousMap.fst :=
     ContinuousMap.ext (ContinuousMap.HomotopyEquiv.prodIcc_symm_apply 0)
   have h := Iso.hom_inv_id_apply (cohomologyIsoOfHomotopyEquiv R Λ (.prodIcc (X := Y) (0 : I)) n) a
@@ -236,7 +237,7 @@ private lemma injective_connectingHom_topCup (j : ℕ) :
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
   rw [LinearMap.comp_apply] at hv
   obtain ⟨a, ha⟩ := (ShortComplex.moduleCat_exact_iff _).1 (exact_connectingHom R Λ _ j) _ hv
-  obtain ⟨w, rfl⟩ := exists_cohomologyMap_fst_eq a
+  obtain ⟨w, rfl⟩ := cohomologyMap_fst_surjective j a
   rw [cohomologyMap_subtypeVal_cohomologyMap_fst] at ha
   have h₀ := congrArg (cohomologyMap R Λ (endIncl 0 (.inl rfl)) j).hom ha
   have h₁ := congrArg (cohomologyMap R Λ (endIncl 1 (.inr rfl)) j).hom ha
@@ -250,13 +251,9 @@ injective. -/
 private lemma relativeCohomologyMap_cylinder_apply_eq_zero {n : ℕ}
     (z : relativeCohomology R Λ (Set.univ ×ˢ {0, 1} : Set (Y × I)) n) :
     (relativeCohomologyMap R Λ _ n).hom z = 0 := by
-  have hr : (cohomologyMap R Λ (ContinuousMap.subtypeVal (Set.univ ×ˢ {0, 1} : Set (Y × I)))
-      n).hom ((relativeCohomologyMap R Λ _ n).hom z) = 0 := by
-    rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.homologyMap_comp,
-      relativeCochainComplexι_comp_restriction]
-    simp
+  have hr := cohomologyMap_subtypeVal_relativeCohomologyMap_apply_eq_zero R Λ _ z
   generalize (relativeCohomologyMap R Λ _ n).hom z = a at hr ⊢
-  obtain ⟨w, rfl⟩ := exists_cohomologyMap_fst_eq a
+  obtain ⟨w, rfl⟩ := cohomologyMap_fst_surjective n a
   rw [cohomologyMap_subtypeVal_cohomologyMap_fst] at hr
   rw [eq_zero_of_cohomologyMap_endsFst_eq_zero hr, map_zero]
 
