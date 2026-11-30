@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 
 /-!
 # The second fundamental form of an immersion into a level set
@@ -43,7 +44,8 @@ For a regular sublevel `D = {ρ ≤ a}` the inclusion carries the inward unit no
 `-grad ρ / |grad ρ|` (`TauCeti.mfderiv_inwardUnitNormal_scalarRegularSublevel`) and the boundary
 second fundamental form is `II = Hess ρ / |grad ρ|` on the boundary tangent space
 (`TauCeti.boundarySecondFundamentalForm_scalarRegularSublevel_apply`). So for an immersion with
-values in the level set `{ρ = a}` these formulas read `B = II ν_in` and `⟪S_{ν_in} v, w⟫ = II`.
+values in the level set `{ρ = a}` these formulas read `⟪B, ν_in⟫ = II` and
+`⟪S_{ν_in} v, w⟫ = II`, and in codimension one `B = II ν_in`.
 
 ## Main results
 
@@ -100,26 +102,17 @@ theorem inner_immersionSecondFundamentalFormAt_eq_neg_inner
   rw [alongMap_pullback cov f hf1 hY, ContinuousLinearMap.comp_apply] at h
   linarith
 
-omit [FiniteDimensional ℝ E] [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
+omit [FiniteDimensional ℝ E] [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
 /-- The gradient of a function `ρ` which is constant along `f` near `x` is normal to `f` near
 `x`. -/
-theorem eventually_mgradient_mem_orthogonalNormalSpace (hf : ContMDiffAt I J 1 f x)
-    {ρ : N → ℝ} (hρ : ContMDiffAt J 𝓘(ℝ) 1 ρ (f x))
+theorem eventually_mgradient_mem_orthogonalNormalSpace {ρ : N → ℝ}
     (hlevel : ∀ᶠ y in 𝓝 x, ρ (f y) = ρ (f x)) :
     ∀ᶠ y in 𝓝 x, mgradient J ρ (f y) ∈ orthogonalNormalSpace I J f y := by
-  have hf' := (contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hf
-  have hρ' := hf.continuousAt.eventually
-    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hρ)
-  filter_upwards [hf', hρ', hlevel.eventually_nhds] with y hfy hρy hly
-  refine mem_orthogonalNormalSpace_iff.2 fun u ↦ ?_
-  have hconst : (ρ ∘ f) =ᶠ[𝓝 y] fun _ ↦ ρ (f x) := hly
-  have hd : mfderiv I 𝓘(ℝ) (ρ ∘ f) y u = 0 := by
-    rw [hconst.mfderiv_eq, mfderiv_const]
-    rfl
-  rw [mfderiv_comp y (hρy.mdifferentiableAt (by norm_num)) (hfy.mdifferentiableAt (by norm_num)),
-    ContinuousLinearMap.comp_apply] at hd
-  rw [inner_mgradient_right, mvfderiv_apply_eq_mfderiv_apply]
-  exact hd
+  filter_upwards [hlevel.eventually_nhds] with y hly
+  exact mem_orthogonalNormalSpace_iff.2 fun u ↦ by
+    rw [real_inner_comm]
+    exact inner_mgradient_mfderiv_eq_zero_of_eventuallyEq_const y u hly
 
 /-- **The second fundamental form paired with the gradient of a level function.** If `f` is `C²`
 at `x` and takes values in a level set of a `C²` function `ρ` near `x`, then
@@ -132,8 +125,7 @@ theorem inner_immersionSecondFundamentalFormAt_mgradient (hf : ContMDiffAt I J 2
       -hessian J ρ (f x) (mfderiv I J f x v) (mfderiv I J f x w) := by
   rw [inner_immersionSecondFundamentalFormAt_eq_neg_inner
       (isMetricCompatible_leviCivitaConnection J (M := N)) hf (mdifferentiableAt_mgradient hρ)
-      (eventually_mgradient_mem_orthogonalNormalSpace (hf.of_le (by norm_num))
-        (hρ.of_le (by norm_num)) hlevel) v w,
+      (eventually_mgradient_mem_orthogonalNormalSpace hlevel) v w,
     J.hessian_eq_inner_leviCivitaConnection_mgradient]
 
 /-- **The second fundamental form of a hypersurface in a level set.** If the normal space of `f`
@@ -148,8 +140,7 @@ theorem immersionSecondFundamentalFormAt_eq_smul_mgradient (hf : ContMDiffAt I J
       -(hessian J ρ (f x) (mfderiv I J f x v) (mfderiv I J f x w) /
           ‖mgradient J ρ (f x)‖ ^ 2) • mgradient J ρ (f x) := by
   have hmem : mgradient J ρ (f x) ∈ orthogonalNormalSpace I J f x :=
-    (eventually_mgradient_mem_orthogonalNormalSpace (hf.of_le (by norm_num))
-      (hρ.of_le (by norm_num)) hlevel).self_of_nhds
+    (eventually_mgradient_mem_orthogonalNormalSpace hlevel).self_of_nhds
   rw [immersionSecondFundamentalFormAt_eq_inner_div_norm_sq_smul hline hmem hne v w,
     inner_immersionSecondFundamentalFormAt_mgradient hf hρ hlevel v w, neg_div]
 
