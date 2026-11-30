@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
+import TauCeti.Algebra.GroupAction.CosetRepresentation
 import TauCeti.RepresentationTheory.BrauerCharacter.CycleTrace
 
 /-!
@@ -36,28 +37,13 @@ variable {k : Type u} {G : Type v} [Field k] [Group G] {S : Subgroup G}
 
 private abbrev RightCosets (S : Subgroup G) := Quotient (QuotientGroup.rightRel S)
 
-private noncomputable def rightCosetPerm (S : Subgroup G) (g : G) : Equiv.Perm (RightCosets S) :=
-  let e := QuotientGroup.quotientRightRelEquivQuotientLeftRel S
-  e.symm.permCongrHom (MulAction.toPermHom G (G ⧸ S) g⁻¹)
-
-private theorem rightCosetPerm_apply (S : Subgroup G) (g : G) (q : RightCosets S) :
-    rightCosetPerm S g q = Quotient.mk'' (q.out * g) := by
-  let e := QuotientGroup.quotientRightRelEquivQuotientLeftRel S
-  apply e.injective
-  -- The transported permutation acts by left translation after coset inversion.
-  change e (e.symm (g⁻¹ • e q)) = _
-  rw [Equiv.apply_symm_apply,
-    show e q = QuotientGroup.mk q.out⁻¹ from
-      QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply q,
-    MulAction.Quotient.smul_mk, smul_eq_mul,
-    show e (Quotient.mk'' (q.out * g)) = QuotientGroup.mk (q.out * g)⁻¹ from rfl,
-    mul_inv_rev]
-
 private theorem rightCosetPerm_pow (S : Subgroup G) {g : G} {m : ℕ} (h : g ^ m = 1) :
-    rightCosetPerm S g ^ m = 1 := by
-  unfold rightCosetPerm
-  dsimp only
-  rw [← map_pow, ← map_pow, inv_pow, h, inv_one, map_one, map_one]
+    S.rightCosetPerm g ^ m = 1 := by
+  have hp (n : ℕ) : S.rightCosetPerm g ^ n = S.rightCosetPerm (g ^ n) := by
+    induction n with
+    | zero => simp
+    | succ n ih => rw [pow_succ, ih, pow_succ', Subgroup.rightCosetPerm_mul]
+  rw [hp, h, Subgroup.rightCosetPerm_one]
 
 private theorem rightCosetConj_mem_iff (S : Subgroup G) (g : G) (q : RightCosets S) :
     q.out * g * q.out⁻¹ ∈ S ↔ Quotient.mk'' (q.out * g) = q := by
@@ -88,12 +74,15 @@ private theorem brauerCharacter_rightCoset_term
     (hg : p.Coprime (orderOf g)) (q : RightCosets S) :
     let := Classical.decEq (RightCosets S)
     let a := TauCeti.Rep.rightCosetFactor (S := S) (q.out * g)
-    (if rightCosetPerm S g q = q then
+    (if S.rightCosetPerm g q = q then
       ((A.ρ a).charpoly.roots.map (rootsOfUnityLift τ)).sum else 0) =
         Function.indTerm (A.ρ.brauerCharacter p τ) g q.out⁻¹ := by
   classical
   dsimp only
-  rw [rightCosetPerm_apply, Function.indTerm_apply]
+  have hq : S.rightCosetPerm g q = Quotient.mk'' (q.out * g) :=
+    (congrArg (S.rightCosetPerm g) (Quotient.out_eq' q).symm).trans
+      (S.rightCosetPerm_mk g q.out)
+  rw [hq, Function.indTerm_apply]
   simp only [inv_inv]
   by_cases hfix : Quotient.mk'' (q.out * g) = q
   · have hmem := (rightCosetConj_mem_iff S g q).mpr hfix
@@ -124,8 +113,11 @@ theorem ind_brauerCharacter_eq_indClassFun
   let A' (q : RightCosets S) := A.ρ (TauCeti.Rep.rightCosetFactor (S := S) (q.out * g))
   have hgm := orderOf_dvd_iff_pow_eq_one.mp hm
   have hf (x : RightCosets S → A) (q : RightCosets S) :
-      f x q = A' q (x (rightCosetPerm S g q)) := by
-    rw [rightCosetPerm_apply]
+      f x q = A' q (x (S.rightCosetPerm g q)) := by
+    have hq : S.rightCosetPerm g q = Quotient.mk'' (q.out * g) :=
+      (congrArg (S.rightCosetPerm g) (Quotient.out_eq' q).symm).trans
+        (S.rightCosetPerm_mk g q.out)
+    rw [hq]
     have he := congrFun (e.apply_symm_apply x) (Quotient.mk'' (q.out * g))
     exact (TauCeti.Rep.indSubtypeEquivPi_ρ_apply A g (e.symm x) q).trans (congrArg (A' q) he)
   have hpow : f ^ m = 1 := by
@@ -136,7 +128,7 @@ theorem ind_brauerCharacter_eq_indClassFun
   rw [Representation.brauerCharacter_of_coprime p τ _ hg, ← LinearEquiv.charpoly_conj e]
   -- In the right-coset coordinates this is the lifted characteristic-root sum of `f`.
   change (f.charpoly.roots.map (rootsOfUnityLift τ)).sum = _
-  rw [liftedRootsSum_eq_sum_fixed_of_weightedPerm τ (rightCosetPerm S g)
+  rw [liftedRootsSum_eq_sum_fixed_of_weightedPerm τ (S.rightCosetPerm g)
     (rightCosetPerm_pow S hgm) A' f hf hpow]
   let φ := A.ρ.brauerCharacter p τ
   have hφ : φ ∈ ClassFunction L S :=
@@ -145,7 +137,7 @@ theorem ind_brauerCharacter_eq_indClassFun
   · apply Finset.sum_congr rfl
     intro q _
     have hterm := brauerCharacter_rightCoset_term p τ A hg q
-    by_cases h : rightCosetPerm S g q = q <;>
+    by_cases h : S.rightCosetPerm g q = q <;>
       simpa only [h, ite_true, ite_false, A', φ] using hterm
   rw [Subgroup.indClassFun_apply]
   apply Fintype.sum_equiv (QuotientGroup.quotientRightRelEquivQuotientLeftRel S)
