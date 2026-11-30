@@ -9,18 +9,18 @@ public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.Normed.Module.WeakDual
 public import TauCeti.Topology.MetricSpace.SphericallyComplete
 import TauCeti.Analysis.LocallyConvex.WithSeminorms
+import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Analysis.Normed.Module.WeakSpace.Nonarchimedean
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Weakly convergent sequences in nonarchimedean locally convex spaces
 
-Over a spherically complete ultrametric nontrivially normed field `K`, sequential convergence in a
-locally convex `K`-space defined by a family of nonarchimedean seminorms agrees with weak
-sequential convergence: a sequence `u : ℕ → V` converges to `x` if and only if
-`f (u n) → f x` for every continuous linear functional `f : StrongDual K V`
-(`WithSeminorms.tendsto_iff_forall_strongDual_tendsto_of_isNonarchimedean`), equivalently if and
-only if `toWeakSpace K V (u n) → toWeakSpace K V x`
+Over a spherically complete normed field `K`, sequential convergence in a locally convex `K`-space
+defined by a family of nonarchimedean seminorms agrees with weak sequential convergence: a sequence
+`u : ℕ → V` converges to `x` if and only if `f (u n) → f x` for every continuous linear functional
+`f : StrongDual K V` (`WithSeminorms.tendsto_iff_forall_strongDual_tendsto_of_isNonarchimedean`),
+equivalently if and only if `toWeakSpace K V (u n) → toWeakSpace K V x`
 (`WithSeminorms.tendsto_toWeakSpace_iff_of_isNonarchimedean`).
 
 The argument reduces to each continuous nonarchimedean seminorm `q`: endowing `V` with the
@@ -56,6 +56,9 @@ namespace Seminorm
 
 section Helper
 
+-- `Carrier V` is a type synonym for `V` used to equip `V` with the `SeminormedAddCommGroup`
+-- (and hence `TopologicalSpace`) induced by a single seminorm `q` without clashing with the
+-- existing locally convex `TopologicalSpace V` instance.
 private structure Carrier (V : Type*) where
   val : V
 
@@ -80,11 +83,10 @@ end Helper
 
 section Nonarchimedean
 
-variable {K V : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
-  [TauCeti.SphericallyCompleteSpace K]
+variable {K V : Type*} [NormedField K] [TauCeti.SphericallyCompleteSpace K]
   [AddCommGroup V] [Module K V] [TopologicalSpace V] [IsTopologicalAddGroup V]
 
-/-- Over a spherically complete ultrametric field, every continuous nonarchimedean seminorm on a
+/-- Over a spherically complete normed field, every continuous nonarchimedean seminorm on a
 topological vector space sends weakly null sequences to zero. -/
 theorem tendsto_zero_of_forall_strongDual_tendsto_of_isNonarchimedean
     (q : Seminorm K V) (hq_na : IsNonarchimedean q) (hq_cont : Continuous q) {u : ℕ → V}
@@ -93,21 +95,24 @@ theorem tendsto_zero_of_forall_strongDual_tendsto_of_isNonarchimedean
   let e : V ≃ₗ[K] Carrier V := ((carrierAddEquiv V).linearEquiv K).symm
   let q' : Seminorm K (Carrier V) := q.comp e.symm.toLinearMap
   let _ : SeminormedAddCommGroup (Carrier V) := q'.toAddGroupSeminorm.toSeminormedAddCommGroup
-  let _ : NormedSpace K (Carrier V) := ⟨fun a x ↦ (map_smul_eq_mul q' a x).le⟩
+  have hnorm' (x : Carrier V) : ‖x‖ = q' x := q'.norm_toSeminormedAddCommGroup x
+  let _ : NormedSpace K (Carrier V) := ⟨fun a x ↦ by
+    rw [hnorm', hnorm']
+    exact (map_smul_eq_mul q' a x).le⟩
   have _ : IsUltrametricDist (Carrier V) :=
-    IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm fun x y ↦ hq_na x.val y.val
-  have hnorm (x : V) : ‖e x‖ = q x := rfl
+    IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm fun x y ↦ by
+      simpa only [hnorm', q', Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, map_add] using
+        hq_na (e.symm x) (e.symm y)
+  have hnorm (x : V) : ‖e x‖ = q x := by
+    rw [hnorm']
+    simp only [q', Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+  have he_cont : Continuous e := by
+    refine continuous_of_continuousAt_zero e.toLinearMap ?_
+    rw [ContinuousAt, map_zero, tendsto_zero_iff_norm_tendsto_zero]
+    simpa only [LinearEquiv.coe_toLinearMap, hnorm, map_zero] using hq_cont.tendsto 0
+  let eCLM : V →L[K] Carrier V := ⟨e.toLinearMap, he_cont⟩
   have hweak : ∀ f : StrongDual K (Carrier V),
-      Tendsto (fun n ↦ f (e (u n))) atTop (𝓝 0) := fun f ↦ by
-    let g : V →ₗ[K] K := f.toLinearMap.comp e.toLinearMap
-    let f' : StrongDual K V :=
-      { toLinearMap := g
-        cont := by
-          refine continuous_of_continuousAt_zero g ?_
-          rw [ContinuousAt, map_zero, tendsto_zero_iff_norm_tendsto_zero]
-          refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun x ↦ f.le_opNorm (e x)) ?_
-          simpa only [hnorm, map_zero, mul_zero] using (hq_cont.tendsto 0).const_mul ‖f‖ }
-    exact hu f'
+      Tendsto (fun n ↦ f (e (u n))) atTop (𝓝 0) := fun f ↦ hu (f.comp eCLM)
   have hlim : Tendsto (fun n ↦ e (u n)) atTop (𝓝 0) :=
     (TauCeti.tendsto_iff_forall_strongDual_tendsto_of_sphericallyComplete (K := K)).2 fun f ↦ by
       rw [map_zero]
@@ -120,13 +125,12 @@ end Seminorm
 
 namespace WithSeminorms
 
-variable {K V ι : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
-  [TauCeti.SphericallyCompleteSpace K]
+variable {K V ι : Type*} [NormedField K] [TauCeti.SphericallyCompleteSpace K]
   [AddCommGroup V] [Module K V] [TopologicalSpace V] {p : SeminormFamily K V ι}
 
 /-- **Nonarchimedean Schur property for locally convex spaces**: over a spherically complete
-ultrametric field, a sequence in a locally convex space defined by a family of nonarchimedean
-seminorms converges if and only if every continuous linear functional converges along it. -/
+normed field, a sequence in a locally convex space defined by a family of nonarchimedean seminorms
+converges if and only if every continuous linear functional converges along it. -/
 theorem tendsto_iff_forall_strongDual_tendsto_of_isNonarchimedean (hp : WithSeminorms p)
     (hp_na : ∀ i, IsNonarchimedean (p i)) {u : ℕ → V} {x : V} :
     Tendsto u atTop (𝓝 x) ↔ ∀ f : StrongDual K V, Tendsto (fun n ↦ f (u n)) atTop (𝓝 (f x)) := by
@@ -138,9 +142,9 @@ theorem tendsto_iff_forall_strongDual_tendsto_of_isNonarchimedean (hp : WithSemi
     (hp.continuous_seminorm i) fun f ↦ ?_
   simpa only [map_sub, sub_self] using (h f).sub_const (f x)
 
-/-- Over a spherically complete ultrametric field, a sequence in a locally convex space defined by
-a family of nonarchimedean seminorms converges in `WeakSpace K V` if and only if it converges in
-the original topology. -/
+/-- Over a spherically complete normed field, a sequence in a locally convex space defined by a
+family of nonarchimedean seminorms converges in `WeakSpace K V` if and only if it converges in the
+original topology. -/
 theorem tendsto_toWeakSpace_iff_of_isNonarchimedean (hp : WithSeminorms p)
     (hp_na : ∀ i, IsNonarchimedean (p i)) {u : ℕ → V} {x : V} :
     Tendsto (fun n ↦ toWeakSpace K V (u n)) atTop (𝓝 (toWeakSpace K V x)) ↔

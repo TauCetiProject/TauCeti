@@ -59,6 +59,8 @@ corollaries:
   `Submodule.closedComplemented_of_finiteDimensional_of_sphericallyComplete`: contractive
   projections and topological complementation of spherically complete and finite-dimensional
   subspaces.
+* `Submodule.infDist_eq_norm_of_proj_norm_le`: exact distance to a submodule from a contractive
+  projection with `‖(P v : V)‖ < ‖v‖`.
 
 ## References
 
@@ -348,5 +350,36 @@ theorem exists_proj_norm_le_one_of_finiteDimensional_of_sphericallyComplete [IsU
   U.exists_proj_norm_le_one_of_sphericallyComplete
 
 end NormOneProjections
+
+section InfDistProjections
+
+/-- In an ultrapseudometric space, if `P : V →ₗ[K] F` is a contractive linear projection onto a
+submodule `F` and `‖(P v : V)‖ < ‖v‖`, then `Metric.infDist v (F : Set V) = ‖v‖`. -/
+theorem infDist_eq_norm_of_proj_norm_le {K V : Type*} [Semiring K]
+    [SeminormedAddCommGroup V] [Module K V] [IsUltrametricDist V]
+    {F : Submodule K V} (P : V →ₗ[K] F) (hPF : ∀ y : F, P y = y)
+    (hP : ∀ x, ‖(P x : V)‖ ≤ ‖x‖) {v : V} (hPv : ‖(P v : V)‖ < ‖v‖) :
+    Metric.infDist v (F : Set V) = ‖v‖ := by
+  refine le_antisymm ((Metric.infDist_le_dist_of_mem F.zero_mem).trans_eq (dist_zero_right v)) ?_
+  have hne : ‖v‖ ≠ ‖-(P v : V)‖ := by
+    rw [norm_neg]
+    exact hPv.ne'
+  have hdiff_norm : ‖v - (P v : V)‖ = ‖v‖ := by
+    rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hne, norm_neg,
+      max_eq_left hPv.le]
+  refine hdiff_norm.symm.trans_le ((Metric.le_infDist ⟨0, F.zero_mem⟩).2 fun z hz ↦ ?_)
+  have hPz : (P (v - z) : V) = P v - z := by
+    have hadd : P ((v - z) + z) = P (v - z) + P z := P.map_add (v - z) z
+    have hadd' : (P v : V) = (P (v - z) : V) + z := by
+      simpa only [sub_add_cancel, Submodule.coe_add, hPF ⟨z, hz⟩] using congrArg Subtype.val hadd
+    exact eq_sub_of_add_eq hadd'.symm
+  have hrew : v - (P v : V) = (v - z) - (P (v - z) : V) := by
+    rw [hPz]
+    abel
+  rw [hrew, dist_eq_norm, sub_eq_add_neg]
+  exact (IsUltrametricDist.norm_add_le_max (v - z) (-(P (v - z) : V))).trans
+    (max_le le_rfl (by rw [norm_neg]; exact hP (v - z)))
+
+end InfDistProjections
 
 end Submodule
