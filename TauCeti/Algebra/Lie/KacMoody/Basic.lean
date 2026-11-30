@@ -9,6 +9,9 @@ public import Mathlib.Algebra.Lie.Solvable
 public import TauCeti.Algebra.Lie.Presentation.Serre.Quotient
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Basic
 
+import TauCeti.Algebra.Lie.Hom
+import TauCeti.Algebra.Lie.Subalgebra.LieSpan
+
 /-!
 # The Kac–Moody algebra of a realization, by generators and relations
 
@@ -41,6 +44,9 @@ map.
 
 ## Main definitions
 
+* `TauCeti.KacMoody.freeChevalleyInvolution` and `TauCeti.KacMoody.quotientChevalleyInvolution`:
+  the signed generator swap on `FreeLieAlgebra K (Generator I H)` over a commutative ring `K`, and
+  its descent to any quotient by an invariant Lie ideal.
 * `TauCeti.KacMoody.IsAuxRelator` and `TauCeti.KacMoody.IsRelator`: the Cartan-linearity, Chevalley,
   and Serre defining relators in the free Lie algebra.
 * `TauCeti.KacMoody.auxIdeal` and `TauCeti.KacMoody.presentationIdeal`: the Lie ideals of the free
@@ -119,17 +125,111 @@ of its restrictions to the Cartan, raising, and lowering constructors. -/
 theorem range_generator {I H α : Type*} (f : Generator I H → α) :
     Set.range f = Set.range (fun x => f (.cartan x)) ∪
       Set.range (fun i => f (.positive i)) ∪ Set.range (fun i => f (.negative i)) := by
-  ext y
-  simp only [Set.mem_union, Set.mem_range]
-  constructor
-  · rintro ⟨x | i | i, rfl⟩
-    · exact Or.inl (Or.inl ⟨x, rfl⟩)
-    · exact Or.inl (Or.inr ⟨i, rfl⟩)
-    · exact Or.inr ⟨i, rfl⟩
-  · rintro ((⟨x, rfl⟩ | ⟨i, rfl⟩) | ⟨i, rfl⟩)
-    · exact ⟨.cartan x, rfl⟩
-    · exact ⟨.positive i, rfl⟩
-    · exact ⟨.negative i, rfl⟩
+  ext y; simp only [Set.mem_union, Set.mem_range]
+  refine ⟨fun ⟨g, hg⟩ => by cases g with | _ a => simp [← hg], ?_⟩
+  rintro ((⟨x, rfl⟩ | ⟨i, rfl⟩) | ⟨i, rfl⟩) <;> exact ⟨_, rfl⟩
+
+section FreeChevalley
+
+variable (K I H : Type*) [CommRing K]
+
+private noncomputable def chevalleySwap : Generator I H → _root_.FreeLieAlgebra K (Generator I H)
+  | .cartan x => -_root_.FreeLieAlgebra.of K (.cartan x)
+  | .positive i => -_root_.FreeLieAlgebra.of K (.negative i)
+  | .negative i => -_root_.FreeLieAlgebra.of K (.positive i)
+
+/-- The involutive Chevalley automorphism of `FreeLieAlgebra K (Generator I H)`, negating Cartan
+generators and exchanging `eᵢ` with `-fᵢ`. -/
+noncomputable def freeChevalleyInvolution :
+    _root_.FreeLieAlgebra K (Generator I H) ≃ₗ⁅K⁆ _root_.FreeLieAlgebra K (Generator I H) :=
+  let f : _root_.FreeLieAlgebra K (Generator I H) →ₗ⁅K⁆
+      _root_.FreeLieAlgebra K (Generator I H) := _root_.FreeLieAlgebra.lift K (chevalleySwap K I H)
+  have hf : f.comp f = LieHom.id :=
+    _root_.FreeLieAlgebra.hom_ext fun g => by cases g <;> simp [f, chevalleySwap]
+  LieEquiv.ofLieHoms f f hf hf
+
+/-- `TauCeti.KacMoody.freeChevalleyInvolution` negates Cartan generators. -/
+@[simp] theorem freeChevalleyInvolution_of_cartan (x : H) :
+    freeChevalleyInvolution K I H (_root_.FreeLieAlgebra.of K (Generator.cartan x)) =
+      -_root_.FreeLieAlgebra.of K (Generator.cartan x) := by
+  simp [freeChevalleyInvolution, chevalleySwap]
+
+/-- `TauCeti.KacMoody.freeChevalleyInvolution` sends `eᵢ` to `-fᵢ`. -/
+@[simp] theorem freeChevalleyInvolution_of_positive (i : I) :
+    freeChevalleyInvolution K I H (_root_.FreeLieAlgebra.of K (Generator.positive i)) =
+      -_root_.FreeLieAlgebra.of K (Generator.negative i) := by
+  simp [freeChevalleyInvolution, chevalleySwap]
+
+/-- `TauCeti.KacMoody.freeChevalleyInvolution` sends `fᵢ` to `-eᵢ`. -/
+@[simp] theorem freeChevalleyInvolution_of_negative (i : I) :
+    freeChevalleyInvolution K I H (_root_.FreeLieAlgebra.of K (Generator.negative i)) =
+      -_root_.FreeLieAlgebra.of K (Generator.positive i) := by
+  simp [freeChevalleyInvolution, chevalleySwap]
+
+/-- `TauCeti.KacMoody.freeChevalleyInvolution` is its own inverse. -/
+@[simp] theorem freeChevalleyInvolution_symm :
+    (freeChevalleyInvolution K I H).symm = freeChevalleyInvolution K I H :=
+  LieEquiv.symm_ofLieHoms _ _ _ _
+
+/-- Applying `TauCeti.KacMoody.freeChevalleyInvolution` twice is the identity. -/
+@[simp] theorem freeChevalleyInvolution_apply_apply (y : _root_.FreeLieAlgebra K (Generator I H)) :
+    freeChevalleyInvolution K I H (freeChevalleyInvolution K I H y) = y := by
+  simpa using (freeChevalleyInvolution K I H).symm_apply_apply y
+
+/-- `TauCeti.KacMoody.freeChevalleyInvolution` is involutive. -/
+theorem freeChevalleyInvolution_involutive : Function.Involutive (freeChevalleyInvolution K I H) :=
+  freeChevalleyInvolution_apply_apply K I H
+
+section Quotient
+
+variable {K I H} (J : LieIdeal K (_root_.FreeLieAlgebra K (Generator I H)))
+  (hJ : J ≤ J.comap (freeChevalleyInvolution K I H).toLieHom)
+
+/-- The Chevalley involution on any quotient of `FreeLieAlgebra K (Generator I H)` by a Lie ideal
+`J` preserved by `TauCeti.KacMoody.freeChevalleyInvolution`. -/
+noncomputable def quotientChevalleyInvolution :
+    (_root_.FreeLieAlgebra K (Generator I H) ⧸ J) ≃ₗ⁅K⁆
+      (_root_.FreeLieAlgebra K (Generator I H) ⧸ J) :=
+  let f := J.mapQ J (freeChevalleyInvolution K I H).toLieHom hJ
+  have hf : f.comp f = LieHom.id :=
+    TauCeti.FreeLieAlgebra.quotient_hom_ext fun g => by cases g <;> simp [f, LieIdeal.mkQ_apply]
+  LieEquiv.ofLieHoms f f hf hf
+
+/-- `TauCeti.KacMoody.quotientChevalleyInvolution` negates Cartan generator classes. -/
+@[simp] theorem quotientChevalleyInvolution_mk_cartan (x : H) :
+    quotientChevalleyInvolution J hJ
+        (LieSubmodule.Quotient.mk (_root_.FreeLieAlgebra.of K (Generator.cartan x))) =
+      -LieSubmodule.Quotient.mk (_root_.FreeLieAlgebra.of K (Generator.cartan x)) := by
+  simp [quotientChevalleyInvolution]
+
+/-- `TauCeti.KacMoody.quotientChevalleyInvolution` sends `eᵢ` to `-fᵢ`. -/
+@[simp] theorem quotientChevalleyInvolution_mk_positive (i : I) :
+    quotientChevalleyInvolution J hJ
+        (LieSubmodule.Quotient.mk (_root_.FreeLieAlgebra.of K (Generator.positive i))) =
+      -LieSubmodule.Quotient.mk (_root_.FreeLieAlgebra.of K (Generator.negative i)) := by
+  simp [quotientChevalleyInvolution]
+
+/-- `TauCeti.KacMoody.quotientChevalleyInvolution` sends `fᵢ` to `-eᵢ`. -/
+@[simp] theorem quotientChevalleyInvolution_mk_negative (i : I) :
+    quotientChevalleyInvolution J hJ
+        (LieSubmodule.Quotient.mk (_root_.FreeLieAlgebra.of K (Generator.negative i))) =
+      -LieSubmodule.Quotient.mk (_root_.FreeLieAlgebra.of K (Generator.positive i)) := by
+  simp [quotientChevalleyInvolution]
+
+/-- `TauCeti.KacMoody.quotientChevalleyInvolution` is its own inverse. -/
+@[simp] theorem quotientChevalleyInvolution_symm :
+    (quotientChevalleyInvolution J hJ).symm = quotientChevalleyInvolution J hJ :=
+  LieEquiv.symm_ofLieHoms _ _ _ _
+
+/-- Applying `TauCeti.KacMoody.quotientChevalleyInvolution` twice is the identity. -/
+@[simp] theorem quotientChevalleyInvolution_apply_apply
+    (y : _root_.FreeLieAlgebra K (Generator I H) ⧸ J) :
+    quotientChevalleyInvolution J hJ (quotientChevalleyInvolution J hJ y) = y := by
+  simpa using (quotientChevalleyInvolution J hJ).symm_apply_apply y
+
+end Quotient
+
+end FreeChevalley
 
 variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I ℤ}
   (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
@@ -184,9 +284,7 @@ noncomputable def auxIdeal : LieIdeal K (FreeLieAlgebra K (Generator I H)) :=
   LieSubmodule.lieSpan K _ {x | IsAuxRelator R x}
 
 /-- `TauCeti.KacMoody.auxIdeal` is the Lie ideal generated by `TauCeti.KacMoody.IsAuxRelator`. -/
-theorem auxIdeal_def :
-    auxIdeal R = LieSubmodule.lieSpan K _ {x | IsAuxRelator R x} :=
-  (rfl)
+theorem auxIdeal_def : auxIdeal R = LieSubmodule.lieSpan K _ {x | IsAuxRelator R x} := (rfl)
 
 /-- The Lie ideal of the free Lie algebra generated by the defining relators. -/
 noncomputable def presentationIdeal : LieIdeal K (FreeLieAlgebra K (Generator I H)) :=
@@ -195,8 +293,7 @@ noncomputable def presentationIdeal : LieIdeal K (FreeLieAlgebra K (Generator I 
 /-- `TauCeti.KacMoody.presentationIdeal` is the Lie ideal generated by
 `TauCeti.KacMoody.IsRelator`. -/
 theorem presentationIdeal_def :
-    presentationIdeal R = LieSubmodule.lieSpan K _ {x | IsRelator R x} :=
-  (rfl)
+    presentationIdeal R = LieSubmodule.lieSpan K _ {x | IsRelator R x} := (rfl)
 
 /-- Every auxiliary relator is a defining relator, so `auxIdeal R ≤ presentationIdeal R`. -/
 theorem auxIdeal_le_presentationIdeal : auxIdeal R ≤ presentationIdeal R :=
@@ -259,22 +356,16 @@ def generatorMap {L : Type*} [AddCommMonoid L] [Module K L] (φ : H →ₗ[K] L)
   | .negative i => F i
 
 /-- `TauCeti.KacMoody.generatorMap` sends a Cartan generator to `φ x`. -/
-@[simp]
-theorem generatorMap_cartan {L : Type*} [AddCommMonoid L] [Module K L]
-    {φ : H →ₗ[K] L} {E F : I → L} (x : H) :
-    generatorMap φ E F (.cartan x) = φ x := by rfl
+@[simp] theorem generatorMap_cartan {L : Type*} [AddCommMonoid L] [Module K L]
+    {φ : H →ₗ[K] L} {E F : I → L} (x : H) : generatorMap φ E F (.cartan x) = φ x := (rfl)
 
 /-- `TauCeti.KacMoody.generatorMap` sends a raising generator to `E i`. -/
-@[simp]
-theorem generatorMap_positive {L : Type*} [AddCommMonoid L] [Module K L]
-    {φ : H →ₗ[K] L} {E F : I → L} (i : I) :
-    generatorMap φ E F (.positive i) = E i := by rfl
+@[simp] theorem generatorMap_positive {L : Type*} [AddCommMonoid L] [Module K L]
+    {φ : H →ₗ[K] L} {E F : I → L} (i : I) : generatorMap φ E F (.positive i) = E i := (rfl)
 
 /-- `TauCeti.KacMoody.generatorMap` sends a lowering generator to `F i`. -/
-@[simp]
-theorem generatorMap_negative {L : Type*} [AddCommMonoid L] [Module K L]
-    {φ : H →ₗ[K] L} {E F : I → L} (i : I) :
-    generatorMap φ E F (.negative i) = F i := by rfl
+@[simp] theorem generatorMap_negative {L : Type*} [AddCommMonoid L] [Module K L]
+    {φ : H →ₗ[K] L} {E F : I → L} (i : I) : generatorMap φ E F (.negative i) = F i := (rfl)
 
 section QuotientIdeal
 
@@ -311,8 +402,7 @@ theorem satisfiesAuxRelations_quotient (hJ : auxIdeal R ≤ J) :
       (fun i => J.mkQ (FreeLieAlgebra.of K (Generator.positive i)))
       (fun i => J.mkQ (FreeLieAlgebra.of K (Generator.negative i))) where
   lie_cartan_cartan x y := by
-    simpa [quotientCartanElement] using
-      mkQ_eq_zero_of_isAuxRelator R hJ (.lie_cartan_cartan x y)
+    simpa [quotientCartanElement] using mkQ_eq_zero_of_isAuxRelator R hJ (.lie_cartan_cartan x y)
   lie_cartan_positive x j := by
     simpa [quotientCartanElement, sub_eq_zero] using
       mkQ_eq_zero_of_isAuxRelator R hJ (.lie_cartan_positive x j)
@@ -396,93 +486,9 @@ theorem quotient_hom_ext (hJ : auxIdeal R ≤ J)
     (hF : ∀ i, g₁ (J.mkQ (FreeLieAlgebra.of K (Generator.negative i))) =
       g₂ (J.mkQ (FreeLieAlgebra.of K (Generator.negative i)))) : g₁ = g₂ :=
   TauCeti.FreeLieAlgebra.quotient_hom_ext fun
-    | .cartan x => hH x
-    | .positive i => hE i
-    | .negative i => hF i
+    | .cartan x => hH x | .positive i => hE i | .negative i => hF i
 
 end Universal
-
-/-- The Chevalley involution on any quotient of `FreeLieAlgebra K (Generator I H)` by a Lie ideal
-`J ≥ auxIdeal R` stable under negating the Cartan generators and swapping `eᵢ` with `-fᵢ`. -/
-noncomputable def quotientChevalleyInvolution (hJ : auxIdeal R ≤ J)
-    (hker : J ≤ (FreeLieAlgebra.lift K (generatorMap (-quotientCartanElement R hJ)
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.negative i)))
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.positive i))))).ker) :
-    (FreeLieAlgebra K (Generator I H) ⧸ J) ≃ₗ⁅K⁆ (FreeLieAlgebra K (Generator I H) ⧸ J) :=
-  let f := J.liftQ (FreeLieAlgebra.lift K (generatorMap (-quotientCartanElement R hJ)
-    (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.negative i)))
-    (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.positive i))))) hker
-  have hf : f.comp f = LieHom.id :=
-    quotient_hom_ext R hJ
-      (fun x => by simp [f])
-      (fun i => by simp [f])
-      (fun i => by simp [f])
-  { toLieHom := f
-    invFun := f
-    left_inv := DFunLike.congr_fun hf
-    right_inv := DFunLike.congr_fun hf }
-
-/-- `TauCeti.KacMoody.quotientChevalleyInvolution` negates Cartan generator classes. -/
-@[simp]
-theorem quotientChevalleyInvolution_mk_cartan (hJ : auxIdeal R ≤ J)
-    (hker : J ≤ (FreeLieAlgebra.lift K (generatorMap (-quotientCartanElement R hJ)
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.negative i)))
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.positive i))))).ker)
-    (x : H) :
-    quotientChevalleyInvolution R hJ hker
-        (LieSubmodule.Quotient.mk (FreeLieAlgebra.of K (Generator.cartan x)) :
-          FreeLieAlgebra K (Generator I H) ⧸ J) =
-      -(LieSubmodule.Quotient.mk (FreeLieAlgebra.of K (Generator.cartan x)) :
-        FreeLieAlgebra K (Generator I H) ⧸ J) := by
-  simp [quotientChevalleyInvolution]
-
-/-- `TauCeti.KacMoody.quotientChevalleyInvolution` sends `eᵢ` to `-fᵢ`. -/
-@[simp]
-theorem quotientChevalleyInvolution_mk_positive (hJ : auxIdeal R ≤ J)
-    (hker : J ≤ (FreeLieAlgebra.lift K (generatorMap (-quotientCartanElement R hJ)
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.negative i)))
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.positive i))))).ker)
-    (i : I) :
-    quotientChevalleyInvolution R hJ hker
-        (LieSubmodule.Quotient.mk (FreeLieAlgebra.of K (Generator.positive i)) :
-          FreeLieAlgebra K (Generator I H) ⧸ J) =
-      -(LieSubmodule.Quotient.mk (FreeLieAlgebra.of K (Generator.negative i)) :
-        FreeLieAlgebra K (Generator I H) ⧸ J) := by
-  simp [quotientChevalleyInvolution]
-
-/-- `TauCeti.KacMoody.quotientChevalleyInvolution` sends `fᵢ` to `-eᵢ`. -/
-@[simp]
-theorem quotientChevalleyInvolution_mk_negative (hJ : auxIdeal R ≤ J)
-    (hker : J ≤ (FreeLieAlgebra.lift K (generatorMap (-quotientCartanElement R hJ)
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.negative i)))
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.positive i))))).ker)
-    (i : I) :
-    quotientChevalleyInvolution R hJ hker
-        (LieSubmodule.Quotient.mk (FreeLieAlgebra.of K (Generator.negative i)) :
-          FreeLieAlgebra K (Generator I H) ⧸ J) =
-      -(LieSubmodule.Quotient.mk (FreeLieAlgebra.of K (Generator.positive i)) :
-        FreeLieAlgebra K (Generator I H) ⧸ J) := by
-  simp [quotientChevalleyInvolution]
-
-/-- Applying `TauCeti.KacMoody.quotientChevalleyInvolution` twice is the identity. -/
-@[simp]
-theorem quotientChevalleyInvolution_apply_apply (hJ : auxIdeal R ≤ J)
-    (hker : J ≤ (FreeLieAlgebra.lift K (generatorMap (-quotientCartanElement R hJ)
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.negative i)))
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.positive i))))).ker)
-    (y : FreeLieAlgebra K (Generator I H) ⧸ J) :
-    quotientChevalleyInvolution R hJ hker (quotientChevalleyInvolution R hJ hker y) = y :=
-  (quotientChevalleyInvolution R hJ hker).left_inv y
-
-/-- `TauCeti.KacMoody.quotientChevalleyInvolution` is its own inverse. -/
-@[simp]
-theorem quotientChevalleyInvolution_symm (hJ : auxIdeal R ≤ J)
-    (hker : J ≤ (FreeLieAlgebra.lift K (generatorMap (-quotientCartanElement R hJ)
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.negative i)))
-      (-fun i => J.mkQ (FreeLieAlgebra.of K (Generator.positive i))))).ker) :
-    (quotientChevalleyInvolution R hJ hker).symm = quotientChevalleyInvolution R hJ hker :=
-  LieEquiv.ext fun y =>
-    (LieEquiv.symm_apply_eq _).2 (quotientChevalleyInvolution_apply_apply R hJ hker y).symm
 
 end QuotientIdeal
 
@@ -500,18 +506,15 @@ noncomputable def negativeGenerator (i : I) : PresentedLieAlgebra R :=
   presentationMk R (FreeLieAlgebra.of K (Generator.negative i))
 
 /-- The quotient map sends the free Cartan generator of `x` to `TauCeti.KacMoody.cartanElement`. -/
-@[simp]
-theorem presentationMk_of_cartan (x : H) :
+@[simp] theorem presentationMk_of_cartan (x : H) :
     presentationMk R (FreeLieAlgebra.of K (Generator.cartan x)) = cartanElement R x := (rfl)
 
 /-- The quotient map sends the free generator `eᵢ` to `TauCeti.KacMoody.positiveGenerator`. -/
-@[simp]
-theorem presentationMk_of_positive (i : I) :
+@[simp] theorem presentationMk_of_positive (i : I) :
     presentationMk R (FreeLieAlgebra.of K (Generator.positive i)) = positiveGenerator R i := (rfl)
 
 /-- The quotient map sends the free generator `fᵢ` to `TauCeti.KacMoody.negativeGenerator`. -/
-@[simp]
-theorem presentationMk_of_negative (i : I) :
+@[simp] theorem presentationMk_of_negative (i : I) :
     presentationMk R (FreeLieAlgebra.of K (Generator.negative i)) = negativeGenerator R i := (rfl)
 
 /-- The raising subalgebra `n⁺` of `PresentedLieAlgebra R`, generated by the `eᵢ`. -/
@@ -519,74 +522,61 @@ noncomputable def positiveSubalgebra : LieSubalgebra K (PresentedLieAlgebra R) :
   LieSubalgebra.lieSpan K (PresentedLieAlgebra R) (Set.range (positiveGenerator R))
 
 /-- The defining `lieSpan` description of `TauCeti.KacMoody.positiveSubalgebra`. -/
-theorem positiveSubalgebra_def :
-    positiveSubalgebra R =
-      LieSubalgebra.lieSpan K (PresentedLieAlgebra R) (Set.range (positiveGenerator R)) :=
-  (rfl)
+theorem positiveSubalgebra_def : positiveSubalgebra R =
+    LieSubalgebra.lieSpan K (PresentedLieAlgebra R) (Set.range (positiveGenerator R)) := (rfl)
 
 /-- The lowering subalgebra `n⁻` of `PresentedLieAlgebra R`, generated by the `fᵢ`. -/
 noncomputable def negativeSubalgebra : LieSubalgebra K (PresentedLieAlgebra R) :=
   LieSubalgebra.lieSpan K (PresentedLieAlgebra R) (Set.range (negativeGenerator R))
 
 /-- The defining `lieSpan` description of `TauCeti.KacMoody.negativeSubalgebra`. -/
-theorem negativeSubalgebra_def :
-    negativeSubalgebra R =
-      LieSubalgebra.lieSpan K (PresentedLieAlgebra R) (Set.range (negativeGenerator R)) :=
-  (rfl)
+theorem negativeSubalgebra_def : negativeSubalgebra R =
+    LieSubalgebra.lieSpan K (PresentedLieAlgebra R) (Set.range (negativeGenerator R)) := (rfl)
 
 /-- Each raising generator `eᵢ` belongs to `TauCeti.KacMoody.positiveSubalgebra`. -/
-@[simp]
-theorem positiveGenerator_mem_positiveSubalgebra (i : I) :
+@[simp] theorem positiveGenerator_mem_positiveSubalgebra (i : I) :
     positiveGenerator R i ∈ positiveSubalgebra R :=
   LieSubalgebra.subset_lieSpan (Set.mem_range_self i)
 
 /-- Each lowering generator `fᵢ` belongs to `TauCeti.KacMoody.negativeSubalgebra`. -/
-@[simp]
-theorem negativeGenerator_mem_negativeSubalgebra (i : I) :
+@[simp] theorem negativeGenerator_mem_negativeSubalgebra (i : I) :
     negativeGenerator R i ∈ negativeSubalgebra R :=
   LieSubalgebra.subset_lieSpan (Set.mem_range_self i)
 
 /-- The Cartan elements commute. -/
-@[simp]
-theorem lie_cartanElement_cartanElement (x y : H) :
+@[simp] theorem lie_cartanElement_cartanElement (x y : H) :
     ⁅cartanElement R x, cartanElement R y⁆ = 0 :=
   lie_quotientCartanElement_quotientCartanElement R (auxIdeal_le_presentationIdeal R) x y
 
 /-- The raising generator `eⱼ` has weight `αⱼ`. -/
-@[simp]
-theorem lie_cartanElement_positiveGenerator (x : H) (j : I) :
+@[simp] theorem lie_cartanElement_positiveGenerator (x : H) (j : I) :
     ⁅cartanElement R x, positiveGenerator R j⁆ = R.root j x • positiveGenerator R j :=
   lie_quotientCartanElement_mk_positive R (auxIdeal_le_presentationIdeal R) x j
 
 /-- The lowering generator `fⱼ` has weight `-αⱼ`. -/
-@[simp]
-theorem lie_cartanElement_negativeGenerator (x : H) (j : I) :
+@[simp] theorem lie_cartanElement_negativeGenerator (x : H) (j : I) :
     ⁅cartanElement R x, negativeGenerator R j⁆ = -(R.root j x • negativeGenerator R j) :=
   lie_quotientCartanElement_mk_negative R (auxIdeal_le_presentationIdeal R) x j
 
 /-- The bracket of `eᵢ` and `fᵢ` is the simple coroot `hᵢ`. -/
-@[simp]
-theorem lie_positiveGenerator_negativeGenerator_self (i : I) :
+@[simp] theorem lie_positiveGenerator_negativeGenerator_self (i : I) :
     ⁅positiveGenerator R i, negativeGenerator R i⁆ = cartanElement R (R.coroot i) :=
   lie_mk_positive_mk_negative_self R (auxIdeal_le_presentationIdeal R) i
 
 /-- The generators `eᵢ` and `fⱼ` commute for `i ≠ j`. -/
-@[simp]
-theorem lie_positiveGenerator_negativeGenerator_of_ne {i j : I} (hij : i ≠ j) :
+@[simp] theorem lie_positiveGenerator_negativeGenerator_of_ne {i j : I} (hij : i ≠ j) :
     ⁅positiveGenerator R i, negativeGenerator R j⁆ = 0 :=
   lie_mk_positive_mk_negative_of_ne R (auxIdeal_le_presentationIdeal R) hij
 
 /-- Serre's relation `(ad eᵢ) ^ (-Aᵢⱼ) ⁅eᵢ, eⱼ⁆ = 0` on the raising generators. -/
-@[simp]
-theorem ad_pow_lie_positiveGenerator_positiveGenerator (i j : I) :
+@[simp] theorem ad_pow_lie_positiveGenerator_positiveGenerator (i j : I) :
     (ad K (PresentedLieAlgebra R) (positiveGenerator R i) ^ (-A i j).toNat)
       ⁅positiveGenerator R i, positiveGenerator R j⁆ = 0 := by
   have h := presentationMk_eq_zero_of_isRelator R (.serre_positive i j)
   rwa [LieHom.map_ad_pow, LieHom.map_lie] at h
 
 /-- Serre's relation `(ad fᵢ) ^ (-Aᵢⱼ) ⁅fᵢ, fⱼ⁆ = 0` on the lowering generators. -/
-@[simp]
-theorem ad_pow_lie_negativeGenerator_negativeGenerator (i j : I) :
+@[simp] theorem ad_pow_lie_negativeGenerator_negativeGenerator (i j : I) :
     (ad K (PresentedLieAlgebra R) (negativeGenerator R i) ^ (-A i j).toNat)
       ⁅negativeGenerator R i, negativeGenerator R j⁆ = 0 := by
   have h := presentationMk_eq_zero_of_isRelator R (.serre_negative i j)
@@ -639,8 +629,7 @@ theorem SatisfiesAuxRelations.neg_swap {φ : H →ₗ[K] L} {E F : I → L}
   lie_cartan_cartan x y := by simp [h.lie_cartan_cartan]
   lie_cartan_positive x j := by simp [h.lie_cartan_negative]
   lie_cartan_negative x j := by simp [h.lie_cartan_positive]
-  lie_positive_negative_self i := by
-    simp [← lie_skew (F i) (E i), h.lie_positive_negative_self]
+  lie_positive_negative_self i := by simp [← lie_skew (F i) (E i), h.lie_positive_negative_self]
   lie_positive_negative_of_ne i j hij := by
     simp [← lie_skew (F i) (E j), h.lie_positive_negative_of_ne j i hij.symm]
 
@@ -684,12 +673,11 @@ variable {φ : H →ₗ[K] L} {E F : I → L}
 /-- Auxiliary-relation-satisfying data kill every auxiliary relator. -/
 theorem auxIdeal_le_ker_lift_generatorMap (h : SatisfiesAuxRelations R φ E F) :
     auxIdeal R ≤ (FreeLieAlgebra.lift K (generatorMap φ E F)).ker := by
-  rw [auxIdeal_def]
-  refine LieSubmodule.lieSpan_le.mpr fun x hx => ?_
+  rw [auxIdeal_def]; refine LieSubmodule.lieSpan_le.mpr fun x hx => ?_
   rw [SetLike.mem_coe, LieHom.mem_ker]
   induction hx with
-  | cartan_add x y => simp [generatorMap]
-  | cartan_smul c x => simp [generatorMap]
+  | cartan_add _ _ => simp [generatorMap]
+  | cartan_smul _ _ => simp [generatorMap]
   | lie_cartan_cartan x y => simpa [generatorMap] using h.lie_cartan_cartan x y
   | lie_cartan_positive x j => simpa [generatorMap, sub_eq_zero] using h.lie_cartan_positive x j
   | lie_cartan_negative x j =>
@@ -698,6 +686,19 @@ theorem auxIdeal_le_ker_lift_generatorMap (h : SatisfiesAuxRelations R φ E F) :
     simpa [generatorMap, sub_eq_zero] using h.lie_positive_negative_self i
   | lie_positive_negative_of_ne i j hij =>
     simpa [generatorMap] using h.lie_positive_negative_of_ne i j hij
+
+variable (R) in
+/-- `TauCeti.KacMoody.auxIdeal R` is invariant under
+`TauCeti.KacMoody.freeChevalleyInvolution`. -/
+theorem auxIdeal_le_comap_freeChevalleyInvolution :
+    auxIdeal R ≤ (auxIdeal R).comap (freeChevalleyInvolution K I H).toLieHom := by
+  have hcomp : (auxIdeal R).mkQ.comp (freeChevalleyInvolution K I H).toLieHom =
+      FreeLieAlgebra.lift K (generatorMap (-quotientCartanElement R le_rfl)
+        (-fun i => (auxIdeal R).mkQ (FreeLieAlgebra.of K (Generator.negative i)))
+        (-fun i => (auxIdeal R).mkQ (FreeLieAlgebra.of K (Generator.positive i)))) :=
+    _root_.FreeLieAlgebra.hom_ext fun g => by cases g <;> simp
+  have hker := auxIdeal_le_ker_lift_generatorMap (satisfiesAuxRelations_quotient R le_rfl).neg_swap
+  rw [← hcomp] at hker; intro x hx; simpa [LieHom.mem_ker, LieIdeal.mem_comap] using hker hx
 
 /-- The homomorphism out of the auxiliary quotient
 `FreeLieAlgebra K (Generator I H) ⧸ auxIdeal R` determined by data satisfying the auxiliary
@@ -709,26 +710,22 @@ noncomputable def auxLift (h : SatisfiesAuxRelations R φ E F) :
 
 /-- Composing `TauCeti.KacMoody.auxLift` with the quotient map recovers the lift on the free Lie
 algebra. -/
-@[simp]
-theorem auxLift_comp_mkQ (h : SatisfiesAuxRelations R φ E F) :
+@[simp] theorem auxLift_comp_mkQ (h : SatisfiesAuxRelations R φ E F) :
     (auxLift h).comp (auxIdeal R).mkQ = FreeLieAlgebra.lift K (generatorMap φ E F) :=
   (auxIdeal R).liftQ_mkQ _ _
 
 /-- `TauCeti.KacMoody.auxLift` sends the Cartan generator classes along `φ`. -/
-@[simp]
-theorem auxLift_mk_cartan (h : SatisfiesAuxRelations R φ E F) (x : H) :
+@[simp] theorem auxLift_mk_cartan (h : SatisfiesAuxRelations R φ E F) (x : H) :
     auxLift h (LieSubmodule.Quotient.mk (FreeLieAlgebra.of K (Generator.cartan x))) = φ x :=
   (LieIdeal.liftQ_apply _ _ _ _).trans (FreeLieAlgebra.lift_of_apply _ _)
 
 /-- `TauCeti.KacMoody.auxLift` sends the raising generator classes along `E`. -/
-@[simp]
-theorem auxLift_mk_positive (h : SatisfiesAuxRelations R φ E F) (i : I) :
+@[simp] theorem auxLift_mk_positive (h : SatisfiesAuxRelations R φ E F) (i : I) :
     auxLift h (LieSubmodule.Quotient.mk (FreeLieAlgebra.of K (Generator.positive i))) = E i :=
   (LieIdeal.liftQ_apply _ _ _ _).trans (FreeLieAlgebra.lift_of_apply _ _)
 
 /-- `TauCeti.KacMoody.auxLift` sends the lowering generator classes along `F`. -/
-@[simp]
-theorem auxLift_mk_negative (h : SatisfiesAuxRelations R φ E F) (i : I) :
+@[simp] theorem auxLift_mk_negative (h : SatisfiesAuxRelations R φ E F) (i : I) :
     auxLift h (LieSubmodule.Quotient.mk (FreeLieAlgebra.of K (Generator.negative i))) = F i :=
   (LieIdeal.liftQ_apply _ _ _ _).trans (FreeLieAlgebra.lift_of_apply _ _)
 
@@ -739,10 +736,8 @@ theorem presentationIdeal_le_ker_lift_generatorMap (h : SatisfiesRelations R φ 
   rcases hx with ⟨hx⟩ | ⟨i, j⟩ | ⟨i, j⟩
   · exact auxIdeal_le_ker_lift_generatorMap h.toSatisfiesAuxRelations
       (LieSubmodule.subset_lieSpan hx)
-  · rw [SetLike.mem_coe, LieHom.mem_ker]
-    simpa [LieHom.map_ad_pow, generatorMap] using h.serre_positive i j
-  · rw [SetLike.mem_coe, LieHom.mem_ker]
-    simpa [LieHom.map_ad_pow, generatorMap] using h.serre_negative i j
+  · rw [SetLike.mem_coe, LieHom.mem_ker]; simpa [LieHom.map_ad_pow] using h.serre_positive i j
+  · rw [SetLike.mem_coe, LieHom.mem_ker]; simpa [LieHom.map_ad_pow] using h.serre_negative i j
 
 /-- The homomorphism out of the presented algebra determined by data satisfying its relations:
 the universal property of the presentation. -/
@@ -751,26 +746,22 @@ noncomputable def lift (h : SatisfiesRelations R φ E F) : PresentedLieAlgebra R
     (presentationIdeal_le_ker_lift_generatorMap h)
 
 /-- The lift sends the Cartan elements along `φ`. -/
-@[simp]
-theorem lift_cartanElement (h : SatisfiesRelations R φ E F) (x : H) :
+@[simp] theorem lift_cartanElement (h : SatisfiesRelations R φ E F) (x : H) :
     lift h (cartanElement R x) = φ x :=
   (LieIdeal.liftQ_apply _ _ _ _).trans (FreeLieAlgebra.lift_of_apply _ _)
 
 /-- The lift sends `eᵢ` to `E i`. -/
-@[simp]
-theorem lift_positiveGenerator (h : SatisfiesRelations R φ E F) (i : I) :
+@[simp] theorem lift_positiveGenerator (h : SatisfiesRelations R φ E F) (i : I) :
     lift h (positiveGenerator R i) = E i :=
   (LieIdeal.liftQ_apply _ _ _ _).trans (FreeLieAlgebra.lift_of_apply _ _)
 
 /-- The lift sends `fᵢ` to `F i`. -/
-@[simp]
-theorem lift_negativeGenerator (h : SatisfiesRelations R φ E F) (i : I) :
+@[simp] theorem lift_negativeGenerator (h : SatisfiesRelations R φ E F) (i : I) :
     lift h (negativeGenerator R i) = F i :=
   (LieIdeal.liftQ_apply _ _ _ _).trans (FreeLieAlgebra.lift_of_apply _ _)
 
 /-- Two homomorphisms out of the presented algebra agreeing on the generators are equal. -/
-@[ext]
-theorem hom_ext {g₁ g₂ : PresentedLieAlgebra R →ₗ⁅K⁆ L}
+@[ext] theorem hom_ext {g₁ g₂ : PresentedLieAlgebra R →ₗ⁅K⁆ L}
     (hH : ∀ x, g₁ (cartanElement R x) = g₂ (cartanElement R x))
     (hE : ∀ i, g₁ (positiveGenerator R i) = g₂ (positiveGenerator R i))
     (hF : ∀ i, g₁ (negativeGenerator R i) = g₂ (negativeGenerator R i)) : g₁ = g₂ :=
@@ -778,8 +769,7 @@ theorem hom_ext {g₁ g₂ : PresentedLieAlgebra R →ₗ⁅K⁆ L}
 
 /-- Two Lie equivalences out of `TauCeti.KacMoody.PresentedLieAlgebra R` agreeing on the
 generators are equal. -/
-@[ext]
-theorem equiv_ext {e₁ e₂ : PresentedLieAlgebra R ≃ₗ⁅K⁆ L}
+@[ext] theorem equiv_ext {e₁ e₂ : PresentedLieAlgebra R ≃ₗ⁅K⁆ L}
     (hH : ∀ x, e₁ (cartanElement R x) = e₂ (cartanElement R x))
     (hE : ∀ i, e₁ (positiveGenerator R i) = e₂ (positiveGenerator R i))
     (hF : ∀ i, e₁ (negativeGenerator R i) = e₂ (negativeGenerator R i)) : e₁ = e₂ :=
@@ -815,29 +805,39 @@ theorem lift_generators : lift (satisfiesRelations_generators R) = LieHom.id := 
 theorem lift_zero : lift (satisfiesRelations_zero (R := R) (L := L)) = 0 := by
   ext <;> simp
 
+/-- `TauCeti.KacMoody.presentationIdeal R` is invariant under
+`TauCeti.KacMoody.freeChevalleyInvolution`. -/
+theorem presentationIdeal_le_comap_freeChevalleyInvolution :
+    presentationIdeal R ≤ (presentationIdeal R).comap (freeChevalleyInvolution K I H).toLieHom := by
+  have hcomp : (presentationMk R).comp (freeChevalleyInvolution K I H).toLieHom =
+      FreeLieAlgebra.lift K
+        (generatorMap (-cartanElement R) (-negativeGenerator R) (-positiveGenerator R)) :=
+    _root_.FreeLieAlgebra.hom_ext fun g => by cases g <;> simp
+  have hker := presentationIdeal_le_ker_lift_generatorMap (satisfiesRelations_generators R).neg_swap
+  rw [← hcomp] at hker; intro x hx
+  have hx' : (presentationIdeal R).mkQ ((freeChevalleyInvolution K I H).toLieHom x) = 0 := hker hx
+  rwa [LieIdeal.mkQ_eq_zero] at hx'
+
 /-- The **Chevalley involution** of `TauCeti.KacMoody.PresentedLieAlgebra R`: the Lie algebra
 automorphism acting as `-1` on `H` and exchanging `eᵢ` with `-fᵢ`. -/
 noncomputable def chevalleyInvolution : PresentedLieAlgebra R ≃ₗ⁅K⁆ PresentedLieAlgebra R :=
-  quotientChevalleyInvolution R (auxIdeal_le_presentationIdeal R)
-    (presentationIdeal_le_ker_lift_generatorMap (satisfiesRelations_generators R).neg_swap)
+  quotientChevalleyInvolution (presentationIdeal R)
+    (presentationIdeal_le_comap_freeChevalleyInvolution R)
 
 /-- The Chevalley involution negates Cartan elements. -/
-@[simp]
-theorem chevalleyInvolution_cartanElement (x : H) :
+@[simp] theorem chevalleyInvolution_cartanElement (x : H) :
     chevalleyInvolution R (cartanElement R x) = -cartanElement R x :=
-  quotientChevalleyInvolution_mk_cartan R _ _ x
+  quotientChevalleyInvolution_mk_cartan (presentationIdeal R) _ x
 
 /-- The Chevalley involution sends `eᵢ` to `-fᵢ`. -/
-@[simp]
-theorem chevalleyInvolution_positiveGenerator (i : I) :
+@[simp] theorem chevalleyInvolution_positiveGenerator (i : I) :
     chevalleyInvolution R (positiveGenerator R i) = -negativeGenerator R i :=
-  quotientChevalleyInvolution_mk_positive R _ _ i
+  quotientChevalleyInvolution_mk_positive (presentationIdeal R) _ i
 
 /-- The Chevalley involution sends `fᵢ` to `-eᵢ`. -/
-@[simp]
-theorem chevalleyInvolution_negativeGenerator (i : I) :
+@[simp] theorem chevalleyInvolution_negativeGenerator (i : I) :
     chevalleyInvolution R (negativeGenerator R i) = -positiveGenerator R i :=
-  quotientChevalleyInvolution_mk_negative R _ _ i
+  quotientChevalleyInvolution_mk_negative (presentationIdeal R) _ i
 
 variable {R} in
 /-- `TauCeti.KacMoody.chevalleyInvolution` is the unique Lie endomorphism negating `H` and
@@ -850,27 +850,23 @@ theorem eq_chevalleyInvolution {g : PresentedLieAlgebra R →ₗ⁅K⁆ Presente
   hom_ext (by simpa using hH) (by simpa using hE) (by simpa using hF)
 
 /-- Applying the Chevalley involution twice is the identity. -/
-@[simp]
-theorem chevalleyInvolution_chevalleyInvolution (x : PresentedLieAlgebra R) :
+@[simp] theorem chevalleyInvolution_chevalleyInvolution (x : PresentedLieAlgebra R) :
     chevalleyInvolution R (chevalleyInvolution R x) = x :=
-  quotientChevalleyInvolution_apply_apply R _ _ x
+  quotientChevalleyInvolution_apply_apply (presentationIdeal R) _ x
 
 /-- The Chevalley involution is involutive. -/
 theorem chevalleyInvolution_involutive : Function.Involutive (chevalleyInvolution R) :=
   chevalleyInvolution_chevalleyInvolution R
 
 /-- The Chevalley involution is its own inverse. -/
-@[simp]
-theorem chevalleyInvolution_symm : (chevalleyInvolution R).symm = chevalleyInvolution R :=
-  quotientChevalleyInvolution_symm R _ _
+@[simp] theorem chevalleyInvolution_symm : (chevalleyInvolution R).symm = chevalleyInvolution R :=
+  quotientChevalleyInvolution_symm (presentationIdeal R) _
 
 /-- Naturality of the Chevalley involution with respect to `TauCeti.KacMoody.lift`. -/
-@[simp]
-theorem lift_comp_chevalleyInvolution {L : Type*} [LieRing L] [LieAlgebra K L]
+@[simp] theorem lift_comp_chevalleyInvolution {L : Type*} [LieRing L] [LieAlgebra K L]
     {φ : H →ₗ[K] L} {E F : I → L} (h : SatisfiesRelations R φ E F) :
     (lift h).comp (chevalleyInvolution R : PresentedLieAlgebra R →ₗ⁅K⁆ PresentedLieAlgebra R) =
-      lift h.neg_swap := by
-  ext <;> simp
+      lift h.neg_swap := by ext <;> simp
 
 /-- The Cartan elements and the raising and lowering generators generate the presented algebra
 as a Lie algebra. -/
@@ -879,10 +875,8 @@ theorem lieSpan_generators_eq_top :
       Set.range (positiveGenerator R) ∪ Set.range (negativeGenerator R)) = ⊤ := by
   have hrange : Set.range (fun g => presentationMk R (FreeLieAlgebra.of K g)) =
       Set.range (cartanElement R) ∪ Set.range (positiveGenerator R) ∪
-        Set.range (negativeGenerator R) := by
-    rw [range_generator]; rfl
-  rw [← hrange]
-  exact LieIdeal.lieSpan_range_mkQ_of (presentationIdeal R)
+        Set.range (negativeGenerator R) := by rw [range_generator]; rfl
+  rw [← hrange]; exact LieIdeal.lieSpan_range_mkQ_of_eq_top (presentationIdeal R)
 
 /-- A Cartan vector annihilated by every simple root is central in the presented algebra. -/
 theorem cartanElement_mem_center {z : H} (hz : z ∈ R.cartanCenter) :
@@ -892,11 +886,10 @@ theorem cartanElement_mem_center {z : H} (hz : z ∈ R.cartanCenter) :
   have h := lieSpan_le_lieAnnihilator (R := K) (L := PresentedLieAlgebra R)
     (M := PresentedLieAlgebra R)
     (s := Set.range (cartanElement R) ∪ Set.range (positiveGenerator R) ∪
-      Set.range (negativeGenerator R)) (v := cartanElement R z) ?_
-  · rw [lieSpan_generators_eq_top] at h
-    exact fun x => (mem_lieAnnihilator K _).mp (h (LieSubalgebra.mem_top x))
-  rintro _ ((⟨x, rfl⟩ | ⟨i, rfl⟩) | ⟨i, rfl⟩) <;>
-    rw [← lie_skew] <;> simp [hr]
+      Set.range (negativeGenerator R)) (v := cartanElement R z) (by
+      rintro _ ((⟨x, rfl⟩ | ⟨i, rfl⟩) | ⟨i, rfl⟩) <;> rw [← lie_skew] <;> simp [hr])
+  rw [lieSpan_generators_eq_top] at h
+  exact fun x => (mem_lieAnnihilator K _).mp (h (LieSubalgebra.mem_top x))
 
 section CartanInjective
 
@@ -956,22 +949,19 @@ theorem linearIndependent_negativeGenerator :
     LinearIndependent K (negativeGenerator R) := by
   have hcomp :
       ((-LinearMap.id).comp (chevalleyInvolution R).toLinearEquiv.toLinearMap) ∘
-        negativeGenerator R = positiveGenerator R :=
-    funext fun i => by simp
+        negativeGenerator R = positiveGenerator R := funext fun i => by simp
   exact LinearIndependent.of_comp
     ((-LinearMap.id).comp (chevalleyInvolution R).toLinearEquiv.toLinearMap)
     (hcomp ▸ linearIndependent_positiveGenerator hcoroot)
 
 /-- Whenever every simple coroot survives in `TauCeti.KacMoody.PresentedLieAlgebra R`, the
 raising generator map `i ↦ eᵢ` is injective. -/
-theorem positiveGenerator_injective :
-    Function.Injective (positiveGenerator R) :=
+theorem positiveGenerator_injective : Function.Injective (positiveGenerator R) :=
   (linearIndependent_positiveGenerator hcoroot).injective
 
 /-- Whenever every simple coroot survives in `TauCeti.KacMoody.PresentedLieAlgebra R`, the
 lowering generator map `i ↦ fᵢ` is injective. -/
-theorem negativeGenerator_injective :
-    Function.Injective (negativeGenerator R) :=
+theorem negativeGenerator_injective : Function.Injective (negativeGenerator R) :=
   (linearIndependent_negativeGenerator hcoroot).injective
 
 end
@@ -1013,26 +1003,21 @@ noncomputable def positiveQuotientHom :
 
 /-- Composing `TauCeti.KacMoody.positiveQuotientHom` with the quotient map recovers the lift on
 the free Lie algebra. -/
-@[simp]
-theorem positiveQuotientHom_comp_mkQ :
+@[simp] theorem positiveQuotientHom_comp_mkQ :
     (positiveQuotientHom R).comp (serreIdeal K A).mkQ =
-      FreeLieAlgebra.lift K (positiveGenerator R) :=
-  serreIdealLift_comp_mkQ _
+      FreeLieAlgebra.lift K (positiveGenerator R) := serreIdealLift_comp_mkQ _
 
 /-- `TauCeti.KacMoody.positiveQuotientHom` evaluates on a quotient representative as
 `FreeLieAlgebra.lift K (positiveGenerator R)`. -/
-@[simp]
-theorem positiveQuotientHom_mk (x : FreeLieAlgebra K I) :
+@[simp] theorem positiveQuotientHom_mk (x : FreeLieAlgebra K I) :
     positiveQuotientHom R (LieSubmodule.Quotient.mk x) =
-      FreeLieAlgebra.lift K (positiveGenerator R) x :=
-  serreIdealLift_mk _ x
+      FreeLieAlgebra.lift K (positiveGenerator R) x := serreIdealLift_mk _ x
 
 /-- `TauCeti.KacMoody.positiveQuotientHom` sends the quotient class of the `i`-th free generator
 to `eᵢ`. -/
 theorem positiveQuotientHom_mk_of (i : I) :
     positiveQuotientHom R (LieSubmodule.Quotient.mk (FreeLieAlgebra.of K i)) =
-      positiveGenerator R i :=
-  serreIdealLift_mk_of _ i
+      positiveGenerator R i := serreIdealLift_mk_of _ i
 
 /-- The range of `TauCeti.KacMoody.positiveQuotientHom` is `n⁺`. -/
 theorem range_positiveQuotientHom : (positiveQuotientHom R).range = positiveSubalgebra R :=
@@ -1046,26 +1031,21 @@ noncomputable def negativeQuotientHom :
 
 /-- Composing `TauCeti.KacMoody.negativeQuotientHom` with the quotient map recovers the lift on
 the free Lie algebra. -/
-@[simp]
-theorem negativeQuotientHom_comp_mkQ :
+@[simp] theorem negativeQuotientHom_comp_mkQ :
     (negativeQuotientHom R).comp (serreIdeal K A).mkQ =
-      FreeLieAlgebra.lift K (negativeGenerator R) :=
-  serreIdealLift_comp_mkQ _
+      FreeLieAlgebra.lift K (negativeGenerator R) := serreIdealLift_comp_mkQ _
 
 /-- `TauCeti.KacMoody.negativeQuotientHom` evaluates on a quotient representative as
 `FreeLieAlgebra.lift K (negativeGenerator R)`. -/
-@[simp]
-theorem negativeQuotientHom_mk (x : FreeLieAlgebra K I) :
+@[simp] theorem negativeQuotientHom_mk (x : FreeLieAlgebra K I) :
     negativeQuotientHom R (LieSubmodule.Quotient.mk x) =
-      FreeLieAlgebra.lift K (negativeGenerator R) x :=
-  serreIdealLift_mk _ x
+      FreeLieAlgebra.lift K (negativeGenerator R) x := serreIdealLift_mk _ x
 
 /-- `TauCeti.KacMoody.negativeQuotientHom` sends the quotient class of the `i`-th free generator
 to `fᵢ`. -/
 theorem negativeQuotientHom_mk_of (i : I) :
     negativeQuotientHom R (LieSubmodule.Quotient.mk (FreeLieAlgebra.of K i)) =
-      negativeGenerator R i :=
-  serreIdealLift_mk_of _ i
+      negativeGenerator R i := serreIdealLift_mk_of _ i
 
 /-- The range of `TauCeti.KacMoody.negativeQuotientHom` is `n⁻`. -/
 theorem range_negativeQuotientHom : (negativeQuotientHom R).range = negativeSubalgebra R :=
@@ -1098,31 +1078,23 @@ theorem serreHom_serreF (i : I) : serreHom R (serreF K A i) = negativeGenerator 
 
 /-- `TauCeti.KacMoody.serreHom` intertwines `TauCeti.toSerreE` with
 `TauCeti.KacMoody.positiveQuotientHom`. -/
-@[simp]
-theorem serreHom_comp_toSerreE :
+@[simp] theorem serreHom_comp_toSerreE :
     (serreHom R).comp (toSerreE K A) = positiveQuotientHom R :=
-  TauCeti.FreeLieAlgebra.quotient_hom_ext fun i => by
-    rw [LieHom.comp_apply, LieIdeal.mkQ_apply, toSerreE_mk_of,
-      positiveQuotientHom_mk_of, serreHom_serreE]
+  TauCeti.FreeLieAlgebra.quotient_hom_ext fun i => by simp [LieHom.comp_apply, LieIdeal.mkQ_apply]
 
 /-- `TauCeti.KacMoody.serreHom` sends `toSerreE K A x` to `positiveQuotientHom R x`. -/
-@[simp]
-theorem serreHom_toSerreE (x : FreeLieAlgebra K I ⧸ serreIdeal K A) :
+@[simp] theorem serreHom_toSerreE (x : FreeLieAlgebra K I ⧸ serreIdeal K A) :
     serreHom R (toSerreE K A x) = positiveQuotientHom R x :=
   DFunLike.congr_fun (serreHom_comp_toSerreE R) x
 
 /-- `TauCeti.KacMoody.serreHom` intertwines `TauCeti.toSerreF` with
 `TauCeti.KacMoody.negativeQuotientHom`. -/
-@[simp]
-theorem serreHom_comp_toSerreF :
+@[simp] theorem serreHom_comp_toSerreF :
     (serreHom R).comp (toSerreF K A) = negativeQuotientHom R :=
-  TauCeti.FreeLieAlgebra.quotient_hom_ext fun i => by
-    rw [LieHom.comp_apply, LieIdeal.mkQ_apply, toSerreF_mk_of,
-      negativeQuotientHom_mk_of, serreHom_serreF]
+  TauCeti.FreeLieAlgebra.quotient_hom_ext fun i => by simp [LieHom.comp_apply, LieIdeal.mkQ_apply]
 
 /-- `TauCeti.KacMoody.serreHom` sends `toSerreF K A x` to `negativeQuotientHom R x`. -/
-@[simp]
-theorem serreHom_toSerreF (x : FreeLieAlgebra K I ⧸ serreIdeal K A) :
+@[simp] theorem serreHom_toSerreF (x : FreeLieAlgebra K I ⧸ serreIdeal K A) :
     serreHom R (toSerreF K A x) = negativeQuotientHom R x :=
   DFunLike.congr_fun (serreHom_comp_toSerreF R) x
 
@@ -1136,20 +1108,12 @@ theorem range_serreHom : (serreHom R).range = LieSubalgebra.lieSpan K (Presented
 /-- Bracketing with a Cartan element preserves the image of Serre's presentation. -/
 private theorem lie_cartanElement_mem_range_serreHom (x : H) {y : PresentedLieAlgebra R}
     (hy : y ∈ (serreHom R).range) : ⁅cartanElement R x, y⁆ ∈ (serreHom R).range := by
-  rw [range_serreHom] at hy ⊢
-  induction hy using LieSubalgebra.lieSpan_induction with
-  | mem y hy =>
-    rcases hy with ⟨i, rfl⟩ | ⟨i, rfl⟩
-    · rw [lie_cartanElement_positiveGenerator]
-      exact LieSubalgebra.smul_mem _ _ (LieSubalgebra.subset_lieSpan (Or.inl ⟨i, rfl⟩))
-    · rw [lie_cartanElement_negativeGenerator]
-      exact neg_mem (LieSubalgebra.smul_mem _ _ (LieSubalgebra.subset_lieSpan (Or.inr ⟨i, rfl⟩)))
-  | zero => simp
-  | add y z _ _ hy hz => simpa only [lie_add] using add_mem hy hz
-  | smul c y _ hy => simpa only [lie_smul] using LieSubalgebra.smul_mem _ c hy
-  | lie y z hy' hz' hy hz =>
-    rw [leibniz_lie]
-    exact add_mem (LieSubalgebra.lie_mem _ hy hz') (LieSubalgebra.lie_mem _ hy' hz)
+  rw [range_serreHom] at hy ⊢; refine LieSubalgebra.lie_mem_of_mem_lieSpan (fun _ hz => ?_) hy
+  rcases hz with ⟨i, rfl⟩ | ⟨i, rfl⟩
+  · rw [lie_cartanElement_positiveGenerator]
+    exact LieSubalgebra.smul_mem _ _ (LieSubalgebra.subset_lieSpan (Or.inl ⟨i, rfl⟩))
+  · rw [lie_cartanElement_negativeGenerator]
+    exact neg_mem (LieSubalgebra.smul_mem _ _ (LieSubalgebra.subset_lieSpan (Or.inr ⟨i, rfl⟩)))
 
 /-- The bracket of two elements of `𝔤' + H` lies in `𝔤'`, the image of Serre's presentation. -/
 private theorem lie_mem_range_serreHom {x y : PresentedLieAlgebra R}

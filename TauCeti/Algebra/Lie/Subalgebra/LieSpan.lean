@@ -166,18 +166,24 @@ section Module
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
 
-/-- **Stability under generators gives stability under the whole Lie algebra.** If `s` generates
-`L` as a Lie algebra and a submodule `N` of a Lie module is stable under the action of every element
-of `s`, then `N` is stable under the action of every element of `L`. -/
-theorem lie_mem_of_lieSpan_eq_top (hs : lieSpan R L s = ⊤) {N : Submodule R M}
-    (hN : ∀ g ∈ s, ∀ m ∈ N, ⁅g, m⁆ ∈ N) (x : L) {m : M} (hm : m ∈ N) : ⁅x, m⁆ ∈ N := by
-  have hx : x ∈ lieSpan R L s := hs ▸ mem_top x
+/-- **Stability under generators gives stability under their Lie span.** If every element of `s`
+stabilizes a submodule `N` of a Lie module, then every element of `lieSpan R L s` stabilizes `N`. -/
+theorem lie_mem_of_mem_lieSpan_of_forall_lie_mem {N : Submodule R M}
+    (hN : ∀ g ∈ s, ∀ m ∈ N, ⁅g, m⁆ ∈ N) {x : L} (hx : x ∈ lieSpan R L s) {m : M} (hm : m ∈ N) :
+    ⁅x, m⁆ ∈ N := by
   induction hx using lieSpan_induction generalizing m with
   | mem g hg => exact hN g hg m hm
   | zero => rw [zero_lie]; exact N.zero_mem
   | add y z _ _ hy hz => rw [add_lie]; exact N.add_mem (hy hm) (hz hm)
   | smul c y _ hy => rw [smul_lie]; exact N.smul_mem c (hy hm)
   | lie y z _ _ hy hz => rw [lie_lie]; exact N.sub_mem (hy (hz hm)) (hz (hy hm))
+
+/-- **Stability under generators gives stability under the whole Lie algebra.** If `s` generates
+`L` as a Lie algebra and a submodule `N` of a Lie module is stable under the action of every element
+of `s`, then `N` is stable under the action of every element of `L`. -/
+theorem lie_mem_of_lieSpan_eq_top (hs : lieSpan R L s = ⊤) {N : Submodule R M}
+    (hN : ∀ g ∈ s, ∀ m ∈ N, ⁅g, m⁆ ∈ N) (x : L) {m : M} (hm : m ∈ N) : ⁅x, m⁆ ∈ N :=
+  lie_mem_of_mem_lieSpan_of_forall_lie_mem hN (hs ▸ mem_top x) hm
 
 end Module
 

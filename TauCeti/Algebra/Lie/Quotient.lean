@@ -57,7 +57,9 @@ https://github.com/yuma-mizuno-lean/Mei/blob/7f1e4c7714fb020473694755ad8748c8f15
 * `LieIdeal.factor_refl`, `LieIdeal.factor_comp` and `LieIdeal.factor_surjective`: the transitions
   between nested quotients are the identity at equal ideals, compose, and are surjective.
 * `LieIdeal.coe_mkQ`: the linear map underlying `LieIdeal.mkQ` is the quotient map of submodules.
-* `LieSubmodule.Quotient.coe_mk'`: the same for the quotient map of a Lie module.
+* `LieSubmodule.Quotient.coe_mk'`, `LieSubmodule.Quotient.toEnd_mk'`, and
+  `LieSubmodule.Quotient.toEnd_eq_zero_iff`: the quotient map on a Lie module, evaluation of the
+  quotient action on representatives, and vanishing of the quotient action.
 * `LieIdeal.mkQ_comp_incl_surjective_iff`: a Lie subalgebra `P` maps onto `L ⧸ I` exactly when
   `I + P = L`.
 * `LieIdeal.ker_mkQ_comp_incl`: the kernel of `P → L ⧸ I` is the ideal `I ∩ P` of `P`.
@@ -473,5 +475,20 @@ variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup
 /-- The linear map underlying the quotient map of a Lie module is the quotient map of
 submodules. -/
 theorem coe_mk' : (mk' N : M →ₗ[R] M ⧸ N) = N.toSubmodule.mkQ := (rfl)
+
+/-- Evaluating `LieModule.toEnd` on a quotient Lie module applies it to representatives. -/
+theorem toEnd_mk' (x : L) (m : M) :
+    LieModule.toEnd R L (M ⧸ N) x (mk' N m) = mk' N ⁅x, m⁆ :=
+  (rfl)
+
+/-- An element of `L` acts by zero on the quotient `M ⧸ N` exactly when it carries `M` into `N`. -/
+theorem toEnd_eq_zero_iff (x : L) :
+    LieModule.toEnd R L (M ⧸ N) x = 0 ↔ ∀ m : M, ⁅x, m⁆ ∈ N := by
+  refine ⟨fun h m => ?_, fun h => ?_⟩
+  · rw [← mk_eq_zero (N := N), ← toEnd_mk', h, LinearMap.zero_apply]
+  · ext q
+    obtain ⟨m, rfl⟩ := surjective_mk' N q
+    rw [toEnd_mk', LinearMap.zero_apply, mk_eq_zero]
+    exact h m
 
 end LieSubmodule.Quotient

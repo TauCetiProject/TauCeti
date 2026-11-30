@@ -455,8 +455,7 @@ noncomputable def triangularEquiv :
 /-- `TauCeti.KacMoody.triangularEquiv` acts by adding the three components. -/
 @[simp] theorem triangularEquiv_apply
     (p : negativeSubalgebra R × cartanSubalgebra R × positiveSubalgebra R) :
-    triangularEquiv R p = (p.1 : PresentedLieAlgebra R) + p.2.1 + p.2.2 :=
-  (rfl)
+    triangularEquiv R p = (p.1 : PresentedLieAlgebra R) + p.2.1 + p.2.2 := (rfl)
 
 /-- `TauCeti.KacMoody.triangularEquiv.symm` sends an element of `n⁻` to `(x, 0, 0)`. -/
 @[simp] theorem triangularEquiv_symm_coe_negative (x : negativeSubalgebra R) :
@@ -534,23 +533,20 @@ theorem lie_mem_negativeSubalgebra_of_mem_cartanSubalgebra
 
 /-- The projection of `TauCeti.KacMoody.PresentedLieAlgebra R` onto `n⁻` along the triangular
 decomposition. -/
-noncomputable def negativeProjection :
-    PresentedLieAlgebra R →ₗ[K] negativeSubalgebra R :=
+noncomputable def negativeProjection : PresentedLieAlgebra R →ₗ[K] negativeSubalgebra R :=
   (LinearMap.fst K (negativeSubalgebra R) (cartanSubalgebra R × positiveSubalgebra R)).comp
     (triangularEquiv R).symm.toLinearMap
 
 /-- The projection of `TauCeti.KacMoody.PresentedLieAlgebra R` onto `𝔥` along the triangular
 decomposition. -/
-noncomputable def cartanProjection :
-    PresentedLieAlgebra R →ₗ[K] cartanSubalgebra R :=
+noncomputable def cartanProjection : PresentedLieAlgebra R →ₗ[K] cartanSubalgebra R :=
   (LinearMap.fst K (cartanSubalgebra R) (positiveSubalgebra R)).comp
     ((LinearMap.snd K (negativeSubalgebra R) (cartanSubalgebra R × positiveSubalgebra R)).comp
       (triangularEquiv R).symm.toLinearMap)
 
 /-- The projection of `TauCeti.KacMoody.PresentedLieAlgebra R` onto `n⁺` along the triangular
 decomposition. -/
-noncomputable def positiveProjection :
-    PresentedLieAlgebra R →ₗ[K] positiveSubalgebra R :=
+noncomputable def positiveProjection : PresentedLieAlgebra R →ₗ[K] positiveSubalgebra R :=
   (LinearMap.snd K (cartanSubalgebra R) (positiveSubalgebra R)).comp
     ((LinearMap.snd K (negativeSubalgebra R) (cartanSubalgebra R × positiveSubalgebra R)).comp
       (triangularEquiv R).symm.toLinearMap)
@@ -559,12 +555,10 @@ noncomputable def positiveProjection :
 positive projections. -/
 theorem triangularEquiv_symm_apply (z : PresentedLieAlgebra R) :
     (triangularEquiv R).symm z =
-      (negativeProjection R z, cartanProjection R z, positiveProjection R z) :=
-  (rfl)
+      (negativeProjection R z, cartanProjection R z, positiveProjection R z) := (rfl)
 
 @[simp] theorem negativeProjection_positiveGenerator (i : I) :
-    negativeProjection R (positiveGenerator R i) = 0 := by
-  simp [negativeProjection]
+    negativeProjection R (positiveGenerator R i) = 0 := by simp [negativeProjection]
 
 @[simp] theorem negativeProjection_negativeGenerator (i : I) :
     negativeProjection R (negativeGenerator R i) =
@@ -572,12 +566,10 @@ theorem triangularEquiv_symm_apply (z : PresentedLieAlgebra R) :
   simp [negativeProjection]
 
 @[simp] theorem cartanProjection_positiveGenerator (i : I) :
-    cartanProjection R (positiveGenerator R i) = 0 := by
-  simp [cartanProjection]
+    cartanProjection R (positiveGenerator R i) = 0 := by simp [cartanProjection]
 
 @[simp] theorem cartanProjection_negativeGenerator (i : I) :
-    cartanProjection R (negativeGenerator R i) = 0 := by
-  simp [cartanProjection]
+    cartanProjection R (negativeGenerator R i) = 0 := by simp [cartanProjection]
 
 @[simp] theorem positiveProjection_positiveGenerator (i : I) :
     positiveProjection R (positiveGenerator R i) =
@@ -585,57 +577,44 @@ theorem triangularEquiv_symm_apply (z : PresentedLieAlgebra R) :
   simp [positiveProjection]
 
 @[simp] theorem positiveProjection_negativeGenerator (i : I) :
-    positiveProjection R (negativeGenerator R i) = 0 := by
-  simp [positiveProjection]
+    positiveProjection R (negativeGenerator R i) = 0 := by simp [positiveProjection]
 
 @[simp] theorem negativeProjection_coe_negativeSubalgebra (u : negativeSubalgebra R) :
-    negativeProjection R (u : PresentedLieAlgebra R) = u := by
-  simp [negativeProjection]
+    negativeProjection R (u : PresentedLieAlgebra R) = u := by simp [negativeProjection]
 
 @[simp] theorem negativeProjection_coe_cartanSubalgebra (y : cartanSubalgebra R) :
-    negativeProjection R (y : PresentedLieAlgebra R) = 0 := by
-  simp [negativeProjection]
+    negativeProjection R (y : PresentedLieAlgebra R) = 0 := by simp [negativeProjection]
 
 @[simp] theorem negativeProjection_cartanElement (x : H) :
-    negativeProjection R (cartanElement R x) = 0 := by
-  simp [negativeProjection]
+    negativeProjection R (cartanElement R x) = 0 := by simp [negativeProjection]
 
 @[simp] theorem negativeProjection_coe_positiveSubalgebra (w : positiveSubalgebra R) :
-    negativeProjection R (w : PresentedLieAlgebra R) = 0 := by
-  simp [negativeProjection]
+    negativeProjection R (w : PresentedLieAlgebra R) = 0 := by simp [negativeProjection]
 
 @[simp] theorem cartanProjection_coe_negativeSubalgebra (u : negativeSubalgebra R) :
-    cartanProjection R (u : PresentedLieAlgebra R) = 0 := by
-  simp [cartanProjection]
+    cartanProjection R (u : PresentedLieAlgebra R) = 0 := by simp [cartanProjection]
 
 @[simp] theorem cartanProjection_coe_cartanSubalgebra (y : cartanSubalgebra R) :
-    cartanProjection R (y : PresentedLieAlgebra R) = y := by
-  simp [cartanProjection]
+    cartanProjection R (y : PresentedLieAlgebra R) = y := by simp [cartanProjection]
 
 @[simp] theorem cartanProjection_cartanElement (x : H) :
     cartanProjection R (cartanElement R x) =
-      ⟨cartanElement R x, cartanElement_mem_cartanSubalgebra R x⟩ := by
-  simp [cartanProjection]
+      ⟨cartanElement R x, cartanElement_mem_cartanSubalgebra R x⟩ := by simp [cartanProjection]
 
 @[simp] theorem cartanProjection_coe_positiveSubalgebra (w : positiveSubalgebra R) :
-    cartanProjection R (w : PresentedLieAlgebra R) = 0 := by
-  simp [cartanProjection]
+    cartanProjection R (w : PresentedLieAlgebra R) = 0 := by simp [cartanProjection]
 
 @[simp] theorem positiveProjection_coe_negativeSubalgebra (u : negativeSubalgebra R) :
-    positiveProjection R (u : PresentedLieAlgebra R) = 0 := by
-  simp [positiveProjection]
+    positiveProjection R (u : PresentedLieAlgebra R) = 0 := by simp [positiveProjection]
 
 @[simp] theorem positiveProjection_coe_cartanSubalgebra (y : cartanSubalgebra R) :
-    positiveProjection R (y : PresentedLieAlgebra R) = 0 := by
-  simp [positiveProjection]
+    positiveProjection R (y : PresentedLieAlgebra R) = 0 := by simp [positiveProjection]
 
 @[simp] theorem positiveProjection_cartanElement (x : H) :
-    positiveProjection R (cartanElement R x) = 0 := by
-  simp [positiveProjection]
+    positiveProjection R (cartanElement R x) = 0 := by simp [positiveProjection]
 
 @[simp] theorem positiveProjection_coe_positiveSubalgebra (w : positiveSubalgebra R) :
-    positiveProjection R (w : PresentedLieAlgebra R) = w := by
-  simp [positiveProjection]
+    positiveProjection R (w : PresentedLieAlgebra R) = w := by simp [positiveProjection]
 
 /-- Every element of `TauCeti.KacMoody.PresentedLieAlgebra R` is the sum of its negative, Cartan,
 and positive projections. -/
@@ -643,10 +622,7 @@ theorem negativeProjection_add_cartanProjection_add_positiveProjection (z : Pres
     (negativeProjection R z : PresentedLieAlgebra R) +
       (cartanProjection R z : PresentedLieAlgebra R) +
       (positiveProjection R z : PresentedLieAlgebra R) = z := by
-  have h := (triangularEquiv R).apply_symm_apply z
-  rw [triangularEquiv_apply] at h
-  simpa only [negativeProjection, cartanProjection, positiveProjection, LinearMap.comp_apply,
-    LinearMap.fst_apply, LinearMap.snd_apply, LinearEquiv.coe_coe] using h
+  have h := (triangularEquiv R).apply_symm_apply z; rwa [triangularEquiv_apply] at h
 
 /-! ## One-sided Serre quotient identifications, generator independence, and `serreHom_injective` -/
 
@@ -692,47 +668,17 @@ section SerreInjective
 
 variable [DecidableEq I]
 
-private theorem exists_serreHom_eq_triangular (z : Matrix.ToLieAlgebra K A) :
-    ∃ (a b : FreeLieAlgebra K I ⧸ serreIdeal K A) (c : I →₀ K),
-      z = toSerreF K A a + c.sum (fun i r => r • serreH K A i) + toSerreE K A b ∧
-      serreHom R z = negativeQuotientHom R a +
-        cartanElement R (Finsupp.linearCombination K R.coroot c) + positiveQuotientHom R b := by
-  have htop : z ∈ (LieSubalgebra.lieSpan K _ (Set.range (serreF K A))).toSubmodule ⊔
-      Submodule.span K (Set.range (serreH K A)) ⊔
-      (LieSubalgebra.lieSpan K _ (Set.range (serreE K A))).toSubmodule := by
-    rw [lieSpan_serreF_sup_span_serreH_sup_lieSpan_serreE_eq_top K A]; trivial
-  obtain ⟨uh, huh, v, hv, rfl⟩ := Submodule.mem_sup.mp htop
-  obtain ⟨u, hu, h, hh, rfl⟩ := Submodule.mem_sup.mp huh
-  have hrF : (toSerreF K A).range =
-      LieSubalgebra.lieSpan K _ (Set.range (serreF K A)) :=
-    range_toSerreF K A
-  have hrE : (toSerreE K A).range =
-      LieSubalgebra.lieSpan K _ (Set.range (serreE K A)) :=
-    range_toSerreE K A
-  rw [LieSubalgebra.mem_toSubmodule, ← hrF] at hu
-  rw [LieSubalgebra.mem_toSubmodule, ← hrE] at hv
-  rcases hu with ⟨a, rfl⟩
-  rcases hv with ⟨b, rfl⟩
-  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hh
-  refine ⟨a, b, c, rfl, ?_⟩
-  have hserreH : serreHom R (c.sum fun i r => r • serreH K A i) =
-      cartanElement R (Finsupp.linearCombination K R.coroot c) := by
-    simp [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-  have hF : serreHom R (toSerreF K A a) = negativeQuotientHom R a :=
-    DFunLike.congr_fun (serreHom_comp_toSerreF R) a
-  have hE : serreHom R (toSerreE K A b) = positiveQuotientHom R b :=
-    DFunLike.congr_fun (serreHom_comp_toSerreE R) b
-  simp only [LieHom.coe_toLinearMap]
-  rw [map_add, map_add, hF, hserreH, hE]
-
 /-- **Faithfulness of Serre's presentation on the derived subalgebra.** For a generalized Cartan
 matrix `A`, `TauCeti.KacMoody.serreHom R : Matrix.ToLieAlgebra K A →ₗ⁅K⁆ PresentedLieAlgebra R`
 is injective. -/
 theorem serreHom_injective (hA : A.IsGeneralizedCartan) :
     Function.Injective (serreHom R) := by
   refine (injective_iff_map_eq_zero _).mpr fun z hz => ?_
-  obtain ⟨a, b, c, rfl, htri⟩ := exists_serreHom_eq_triangular R z
-  rw [htri] at hz
+  obtain ⟨a, b, c, rfl⟩ := exists_toSerreF_add_sum_serreH_add_toSerreE K A z
+  have hserreH : serreHom R (c.sum fun i r => r • serreH K A i) =
+      cartanElement R (Finsupp.linearCombination K R.coroot c) := by
+    simp [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
+  rw [map_add, map_add, serreHom_toSerreF, hserreH, serreHom_toSerreE] at hz
   obtain ⟨rfl, hc, rfl⟩ := eq_zero_of_quotientTriangular_sum_eq_zero R hA hz
   have hc0 : c = 0 := R.coroot_linearIndependent.finsuppLinearCombination_injective
     (hc.trans (map_zero _).symm)

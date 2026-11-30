@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Free.LowerCentral
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Cofinality
+public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Embedding
 
 /-!
 # Augmentation powers and the lower central series of a free Lie algebra
@@ -41,6 +42,9 @@ Injectivity of `ι` holds whenever `F` is free as an `R`-module
 * `TauCeti.FreeLieAlgebra.lowerCentralQuotientι_injective`: if `ι` is injective, so is the
   induced map `TauCeti.UniversalEnvelopingAlgebra.lowerCentralQuotientι` from
   `F ⧸ lowerCentralSeries c` to `U(F) ⧸ J ^ (c + 1)`.
+* `TauCeti.FreeLieAlgebra.lift_monoidAlgebraOf_injective_of_ι_injective` and
+  `TauCeti.FreeLieAlgebra.lift_monoidAlgebraOf_injective`: injectivity of the free Lie lift
+  sending each generator `s` to `MonoidAlgebra.of R (FreeMonoid S) (.of s)`.
 
 ## Attribution
 
@@ -75,7 +79,7 @@ theorem degreeFiltration_eq_augmentation_pow (k : ℕ) : (𝓕).ideal k = J ^ k 
     (fun n hn => by
       obtain rfl : n = 0 := by simpa using hn
       exact homogeneousSubmodule_zero R S)
-    (_root_.FreeLieAlgebra.of R) (fun _ => 1) (lieSpan_range_of R S)
+    (_root_.FreeLieAlgebra.of R) (fun _ => 1) (lieSpan_range_of_eq_top R S)
     (fun s => by simpa using word_mem_homogeneousSubmodule R (FreeMagma.of s)) (fun _ => by simp) k
 
 /-- An element of the enveloping algebra of a free Lie algebra lies in the `N`-th power of the
@@ -106,5 +110,31 @@ theorem lowerCentralQuotientι_injective
     Function.Injective (UniversalEnvelopingAlgebra.lowerCentralQuotientι R F c) :=
   (UniversalEnvelopingAlgebra.lowerCentralQuotientι_injective_iff R F c).mpr
     (comap_augmentation_pow_ι R S hι c).le
+
+/-- If the canonical map into the enveloping algebra is injective, the Lie homomorphism lifting
+the free generators to single-letter monomials in the free-monoid algebra `R[FreeMonoid S]` is
+injective. -/
+theorem lift_monoidAlgebraOf_injective_of_ι_injective
+    (hι : Function.Injective (_root_.UniversalEnvelopingAlgebra.ι R : F → U)) :
+    Function.Injective
+      (_root_.FreeLieAlgebra.lift R fun s : S => MonoidAlgebra.of R (FreeMonoid S) (.of s)) := by
+  have heq :
+      (_root_.FreeLieAlgebra.lift R fun s : S => MonoidAlgebra.of R (FreeMonoid S) (.of s)) =
+        FreeAlgebra.equivMonoidAlgebraFreeMonoid.toAlgHom.toLieHom.comp
+          ((_root_.FreeLieAlgebra.universalEnvelopingEquivFreeAlgebra R S).toAlgHom.toLieHom.comp
+            (_root_.UniversalEnvelopingAlgebra.ι R : F →ₗ⁅R⁆ U)) :=
+    _root_.FreeLieAlgebra.hom_ext fun s => by simp [FreeAlgebra.equivMonoidAlgebraFreeMonoid]
+  rw [heq]
+  exact FreeAlgebra.equivMonoidAlgebraFreeMonoid.injective.comp
+    ((_root_.FreeLieAlgebra.universalEnvelopingEquivFreeAlgebra R S).injective.comp hι)
+
+/-- When the free Lie algebra is free as an `R`-module (for instance over any field), the Lie
+homomorphism lifting the free generators to single-letter monomials in `R[FreeMonoid S]` is
+injective. -/
+theorem lift_monoidAlgebraOf_injective [Module.Free R F] :
+    Function.Injective
+      (_root_.FreeLieAlgebra.lift R fun s : S => MonoidAlgebra.of R (FreeMonoid S) (.of s)) :=
+  lift_monoidAlgebraOf_injective_of_ι_injective R S
+    (TauCeti.UniversalEnvelopingAlgebra.ι_injective R F)
 
 end TauCeti.FreeLieAlgebra

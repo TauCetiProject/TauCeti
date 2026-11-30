@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Sl2.Basic
+public import TauCeti.Algebra.Lie.Weights.Eigenvector
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.Data.Nat.Factorial.BigOperators
 
@@ -96,6 +97,39 @@ Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`.
 
 public section
 
+namespace TauCeti
+
+section StringCoefficients
+
+variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+  {h e f : L} {y : M} {μ : R}
+
+/-- Lowering a raised lowest-weight vector gives the usual string coefficient, using only the
+bracket identities `⁅e, f⁆ = h`, `⁅h, e⁆ = 2 • e`, `⁅h, y⁆ = μ • y`, and `⁅f, y⁆ = 0`, without
+requiring `IsSl2Triple` or nonvanishing of `y`. -/
+theorem lie_f_pow_succ_toEnd_e
+    (hef : ⁅e, f⁆ = h) (hhe : ⁅h, e⁆ = 2 • e)
+    (hyh : ⁅h, y⁆ = μ • y) (hyf : ⁅f, y⁆ = 0) (n : ℕ) :
+    ⁅f, (LieModule.toEnd R L M e ^ (n + 1)) y⁆ =
+      ((n + 1) * (-μ - n)) • (LieModule.toEnd R L M e ^ n) y := by
+  have hhe' : ⁅h, e⁆ = (2 : R) • e := by simpa [two_smul] using hhe
+  induction n with
+  | zero =>
+    simp [leibniz_lie, ← lie_skew f e, hef, hyh, hyf]
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, LieModule.toEnd_apply_apply, leibniz_lie, ih,
+      ← lie_skew f e, hef, neg_lie, lie_pow_toEnd_eq_smul (R := R) hyh hhe' (n + 1), lie_smul,
+      ← LieModule.toEnd_apply_apply (R := R), ← mul_apply_eq_comp, ← pow_succ',
+      ← neg_smul, ← add_smul]
+    congr 1
+    push_cast
+    ring
+
+end StringCoefficients
+
+end TauCeti
+
 namespace IsSl2Triple
 
 section StringCoefficients
@@ -109,14 +143,8 @@ nonvanishing assumption on the vector. -/
 lemma lie_f_pow_succ_toEnd_e (t : IsSl2Triple h e f)
     (hyh : ⁅h, y⁆ = μ • y) (hyf : ⁅f, y⁆ = 0) (n : ℕ) :
     ⁅f, (LieModule.toEnd R L M e ^ (n + 1)) y⁆ =
-      ((n + 1) * (-μ - n)) • (LieModule.toEnd R L M e ^ n) y := by
-  induction n with
-  | zero =>
-    simp [leibniz_lie, ← lie_skew f e, t.lie_e_f, hyh, hyf]
-  | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, LieModule.toEnd_apply_apply, leibniz_lie, ih]
-    simp [← lie_skew f e, t.lie_e_f, t.lie_h_pow_toEnd_e hyh, lie_e_pow_toEnd_e]
-    module
+      ((n + 1) * (-μ - n)) • (LieModule.toEnd R L M e ^ n) y :=
+  TauCeti.lie_f_pow_succ_toEnd_e t.lie_e_f t.lie_h_e_nsmul hyh hyf n
 
 end StringCoefficients
 

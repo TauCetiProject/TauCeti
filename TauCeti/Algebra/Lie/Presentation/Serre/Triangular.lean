@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Subsemigroup.Pointwise
 public import TauCeti.Algebra.Lie.Presentation.Serre.Integrable
+public import TauCeti.Algebra.Lie.Presentation.Serre.Quotient
 public import TauCeti.Algebra.Lie.Subalgebra.LieSpan
 
 /-!
@@ -72,8 +73,10 @@ representation (`TauCeti/Algebra/Lie/Presentation/Serre/Integrable.lean`) then c
   occur.
 * `TauCeti.IsSerreSystem.iInf_eigenspace_ad_zero_eq_span`: the weight space of `0` is `𝔥`.
 * `TauCeti.lieSpan_serreF_sup_span_serreH_sup_lieSpan_serreE_eq_top`,
+  `TauCeti.exists_toSerreF_add_sum_serreH_add_toSerreE`,
   `TauCeti.iInf_eigenspace_ad_serreH_eq_bot` and `TauCeti.iInf_eigenspace_ad_serreH_zero_eq_span`:
-  the same statements for the Lie algebra presented by Serre's relations.
+  the same statements for the Lie algebra presented by Serre's relations, together with the
+  coordinate triangular expansion of its elements.
 
 ## References
 
@@ -378,6 +381,27 @@ theorem lieSpan_serreF_sup_span_serreH_sup_lieSpan_serreE_eq_top :
       (lieSpan R (Matrix.ToLieAlgebra R CM) (Set.range (serreE R CM))).toSubmodule = ⊤ :=
   (isSerreSystem_serre R CM).lieSpan_F_sup_span_H_sup_lieSpan_E_eq_top
     (lieSpan_serreE_union_serreF_eq_top R CM)
+
+/-- **Coordinate triangular expansion of `Matrix.ToLieAlgebra`.** Every element of the Lie algebra
+presented by Serre's relations is the sum of the image of a one-sided Serre quotient element under
+`TauCeti.toSerreF`, a finite linear combination of the `TauCeti.serreH`, and the image of a
+one-sided Serre quotient element under `TauCeti.toSerreE`. -/
+theorem exists_toSerreF_add_sum_serreH_add_toSerreE (z : Matrix.ToLieAlgebra R CM) :
+    ∃ (a b : FreeLieAlgebra R B ⧸ serreIdeal R CM) (c : B →₀ R),
+      z = toSerreF R CM a + c.sum (fun i r => r • serreH R CM i) + toSerreE R CM b := by
+  have htop : z ∈ (lieSpan R (Matrix.ToLieAlgebra R CM) (Set.range (serreF R CM))).toSubmodule ⊔
+      Submodule.span R (Set.range (serreH R CM)) ⊔
+      (lieSpan R (Matrix.ToLieAlgebra R CM) (Set.range (serreE R CM))).toSubmodule := by
+    rw [lieSpan_serreF_sup_span_serreH_sup_lieSpan_serreE_eq_top R CM]
+    exact Submodule.mem_top
+  obtain ⟨uh, huh, v, hv, rfl⟩ := Submodule.mem_sup.mp htop
+  obtain ⟨u, hu, h, hh, rfl⟩ := Submodule.mem_sup.mp huh
+  rw [LieSubalgebra.mem_toSubmodule, ← range_toSerreF R CM] at hu
+  rw [LieSubalgebra.mem_toSubmodule, ← range_toSerreE R CM] at hv
+  rcases hu with ⟨a, rfl⟩
+  rcases hv with ⟨b, rfl⟩
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hh
+  exact ⟨a, b, c, rfl⟩
 
 /-- Over a field of characteristic zero, the Lie algebra presented by Serre's relations has no
 weights other than `0`, the sums of columns of `CM`, and the sums of negated columns of `CM`. -/
