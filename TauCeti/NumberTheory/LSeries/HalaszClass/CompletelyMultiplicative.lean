@@ -58,15 +58,18 @@ theorem isHalaszCoefficient (hf : f.IsCompletelyMultiplicative) (hbound : ∀ n,
     rw [coe_mk, norm_mul, norm_real, Real.norm_of_nonneg vonMangoldt_nonneg]
     exact mul_le_mul_of_nonneg_right (hbound n) vonMangoldt_nonneg
   summable hs := LSeriesSummable_of_bounded_of_one_lt_re (fun n _ ↦ hbound n) hs
-  summable_coeff hs := LSeriesSummable_mul_vonMangoldt hbound hs
+  summable_coeff hs := LSeriesSummable_mul_vonMangoldt <|
+    (LSeries.abscissaOfAbsConv_le_of_le_const ⟨1, fun n _ ↦ hbound n⟩).trans_lt (mod_cast hs)
   summable_div_log hs := by
     refine LSeriesSummable_of_bounded_of_one_lt_re (m := 1) (fun n _ ↦ ?_) hs
     rw [coe_mk, norm_div, norm_mul, norm_real, norm_real,
       Real.norm_of_nonneg vonMangoldt_nonneg]
     exact div_le_one_of_le₀ ((mul_le_of_le_one_left vonMangoldt_nonneg (hbound n)).trans
       (vonMangoldt_le_log.trans (le_abs_self _))) (abs_nonneg _)
-  eq_exp hs := (hf.LSeries_eq_exp_LSeries hbound hs).symm
-  neg_deriv_div hs := (hf.LSeries_mul_vonMangoldt_eq hbound hs).symm
+  eq_exp hs := (hf.LSeries_eq_exp_LSeries
+    (LSeriesSummable_of_bounded_of_one_lt_re (fun n _ ↦ hbound n) hs)).symm
+  neg_deriv_div hs := (hf.LSeries_mul_vonMangoldt_eq <|
+    (LSeries.abscissaOfAbsConv_le_of_le_const ⟨1, fun n _ ↦ hbound n⟩).trans_lt (mod_cast hs)).symm
 
 /-- **Completely multiplicative functions bounded by one are in `C(1)`.** -/
 theorem halaszCoefficientClass (hf : f.IsCompletelyMultiplicative) (hbound : ∀ n, ‖f n‖ ≤ 1) :
