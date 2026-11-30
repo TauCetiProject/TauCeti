@@ -68,7 +68,7 @@ theorem Iso.eq_gcd_smul_marks_comp (e : G ≃g t.graph) (ht : t.Valid) (hg : t.I
       (TauCeti.AffineDynkinType.sum_toNat_marks_neighborFinset_eq_two_mul ht hg (e i))
   have hprim : univ.gcd δ = 1 := by
     rw [← t.gcd_toNat_marks, ← image_univ_of_surjective e.surjective, gcd_image]
-    rfl
+    simp only [δ, Function.comp_def]
   have hG := e.preconnected_iff.mpr
     (TauCeti.AffineDynkinType.graph_connected ht).preconnected
   have heq := hG.eq_gcd_smul_of_sum_eq_two_mul hmarks hprim ha

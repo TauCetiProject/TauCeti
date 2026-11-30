@@ -100,7 +100,7 @@ theorem mem_weightedDegreeVectors {t : AffineDynkinType} {n : ℕ} {a : Fin t.no
     rw [← h]
     push_cast
     exact sum_le_sum fun i _ ↦
-      le_mul_of_one_le_left (Int.natCast_nonneg _) (Int.add_one_le_of_lt (t.marks_pos i))
+      le_mul_of_one_le_left (Int.natCast_nonneg _) (by have := t.marks_pos i; omega)
   omega
 
 end TauCeti.AffineDynkinType
