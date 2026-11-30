@@ -74,6 +74,8 @@ over `E` into linear factors.
   `∏ (X - βᵢ)` for some family `β` indexed by the index type of `A`.
 * `Matrix.isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero`: `p(A)` is invertible if and only
   if `p` vanishes at none of the numbered characteristic roots in a field where `χ_A` splits.
+* `Matrix.isUnit_aeval_of_mul_eval_pos`: `p(A)` is invertible when, in a preordered field where
+  `χ_A` splits, the values of `p` at the numbered characteristic roots have prescribed signs.
 * `Matrix.isRootEnumeration_rootEnumeration_charpoly_map`,
   `Matrix.injective_rootEnumeration_charpoly_map`: the chosen numbering of the roots of the image
   of `χ_A` in a field where that image splits lists them, and is injective when that image is
@@ -313,6 +315,16 @@ theorem isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero {φ : F →+* K} {A
       (by rwa [charpoly_map]), hroots,
     Multiset.map_map, ← Finset.prod_eq_multiset_prod, Finset.prod_ne_zero_iff]
   simp
+
+/-- If `0 < a i * p^φ(rᵢ)` in a preordered field for some scalars `a i` at the numbered roots
+`rᵢ = Polynomial.rootEnumeration` of the image under `φ` of the characteristic polynomial of `A`
+(for instance, `p^φ` has prescribed signs `a i` there), then `p(A)` is invertible. -/
+theorem isUnit_aeval_of_mul_eval_pos [Preorder K] {φ : F →+* K} {A : Matrix n n F}
+    (hs : (A.charpoly.map φ).Splits) {a : n → K} {p : F[X]}
+    (hη : ∀ i, 0 < a i * (p.map φ).eval ((A.charpoly.map φ).rootEnumeration K n i)) :
+    IsUnit (aeval A p) :=
+  (isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero hs p).2 fun i h0 ↦
+    lt_irrefl (0 : K) (by simpa only [h0, mul_zero] using hη i)
 
 end RootNumbering
 
