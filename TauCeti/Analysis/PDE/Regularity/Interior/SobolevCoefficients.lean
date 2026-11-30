@@ -29,10 +29,13 @@ weak solution of
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = F` in `Ω`, with `F ∈ W^{k,2}(Ω)`,
 
 with no boundary condition on `u` and nothing assumed about `∂Ω`. Then `u ∈ H^{k+2}_loc(Ω)`
-(`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top`). This is
-Gilbarg–Trudinger's Theorem 8.10, whose coefficients are of class `C^{k,1}`, which is
-`W^{k+1,∞}` locally. A coefficient of class `C^{k+1}` on `Ω` lies in `W^{k+1,∞}` on every open set
-with compact closure in `Ω`, so interior `Hᵏ` regularity for coefficients of class `C^{k+1}`
+(`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top`). This is the
+regularity part of Gilbarg–Trudinger's Theorem 8.10, whose coefficients are of class `C^{k,1}`,
+which is `W^{k+1,∞}` locally; the accompanying estimate
+`‖u‖_{W^{k+2,2}(Ω')} ≤ C (‖u‖_{L²(Ω)} + ‖F‖_{W^{k,2}(Ω)})` and the divergence-form lower-order term
+`∂ᵢ(bⁱu)` of that theorem are not treated here. A coefficient of class `C^{k+1}` on `Ω` lies in
+`W^{k+1,∞}` on every open set with compact closure in `Ω`, so interior `Hᵏ` regularity for
+coefficients of class `C^{k+1}`
 (`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_contDiffOn`, Evans, §6.3.1,
 Theorem 2) is a case of this result. At `k = 0` the principal coefficients are in `W^{1,∞}`, so
 locally Lipschitz, and the drift and mass only bounded, which is interior `H²` regularity.
@@ -159,15 +162,6 @@ private theorem integral_lineDeriv_smul_smul_innerSL_gradient_eq {k : ℕ}
   rw [integral_sub hintD hintR, hS.integral_lineDeriv_smul_eq_neg_integral_smul φ]
   simp only [TestFunction.lineDerivOp_apply, sub_neg_eq_add]
 
-omit [mu.IsAddHaarMeasure] in
-/-- Integration against a test function, over `Ω` or over the whole space. -/
-private theorem setIntegral_mul_eq_integral_smul (f : EuclideanSpace ℝ ι → ℝ)
-    (φ : 𝓓(Omega, ℝ)) :
-    ∫ x in Omega, f x * (φ : EuclideanSpace ℝ ι → ℝ) x ∂mu =
-      ∫ x, (φ : EuclideanSpace ℝ ι → ℝ) x • f x ∂mu := by
-  rw [← setIntegral_smul_eq_integral_smul]
-  simp only [smul_eq_mul, mul_comm]
-
 /-- Integration of a sum of Sobolev functions against a test function, term by term. -/
 private theorem integral_smul_value_add_sum_sum {k : ℕ} (φ : 𝓓(Omega, ℝ))
     (G : Wkp mu Omega 2 k) (S : ι → ι → Wkp mu Omega 2 k) :
@@ -203,7 +197,7 @@ private theorem memLp_energyIntegrand_of_continuousOn_of_wkp_top {m : ℕ}
       (Wkp.value m A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j) :
     MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega) := by
   have hmem : ∀ i j, MemLp (fun x => a x i j) ⊤ (mu.restrict Omega) := fun i j =>
-    (Lp.memLp (Wkp.value m (hA i j).choose)).ae_eq (hA i j).choose_spec
+    Wkp.memLp_of_exists_value_ae_eq (hA i j)
   refine memLp_top_of_bound (f := fun x => energyIntegrand (a x) 0 0)
     (aestronglyMeasurable_energyIntegrand (b := fun _ => 0) (c := fun _ => 0)
       (ContinuousOn.aestronglyMeasurable (β := ι → ι → ℝ)
@@ -287,8 +281,13 @@ private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp
     Finset.sum_congr rfl fun j _ => integral_lineDeriv_smul_smul_innerSL_gradient_eq (hA i j)
       (hP j) hd (hR i j) φ]
   simp only [Finset.sum_add_distrib, Finset.sum_neg_distrib]
-  rw [← energyFormH1_ofTestFunctionₗ_eq_sum_sum hcont u (∂_{e} φ), hut (∂_{e} φ),
-    setIntegral_mul_eq_integral_smul, setIntegral_mul_eq_integral_smul]
+  -- Integrals against test functions over `Ω` are integrals over the whole space.
+  have hΩ (f : EuclideanSpace ℝ ι → ℝ) (ψ : 𝓓(Omega, ℝ)) :
+      ∫ x in Omega, f x * (ψ : EuclideanSpace ℝ ι → ℝ) x ∂mu =
+        ∫ x, (ψ : EuclideanSpace ℝ ι → ℝ) x • f x ∂mu := by
+    rw [← setIntegral_smul_eq_integral_smul]
+    simp only [smul_eq_mul, mul_comm]
+  rw [← energyFormH1_ofTestFunctionₗ_eq_sum_sum hcont u (∂_{e} φ), hut (∂_{e} φ), hΩ, hΩ]
   -- `-∫ F ∂ₑφ = ∫ (∂ₑF) φ` is the definition of the weak derivative of `F`.
   have hF := (Wkp.hasWeakLineDerivOn_lineDerivL e k F).integral_lineDeriv_smul_eq_neg_integral_smul
     φ
@@ -321,15 +320,6 @@ theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top
     (fun i j => (hlip i j).continuousOn) hA' hw hu e
 
 /-! ### Moving lower-order terms to the right-hand side -/
-
-/-- A drift whose components agree almost everywhere on `Ω` with elements of `W^{k,∞}(Ω)` is
-essentially bounded on `Ω`. -/
-private theorem memLp_top_of_forall_exists_wkp_top {k : ℕ}
-    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
-    (hb : ∀ i, ∃ B : Wkp mu Omega ∞ k,
-      (Wkp.value k B : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i) :
-    MemLp b ⊤ (mu.restrict Omega) :=
-  memLp_piLp_iff.2 fun i => (Lp.memLp (Wkp.value k (hb i).choose)).ae_eq (hb i).choose_spec
 
 /-- **The forcing of the principal equation inherits the regularity of the solution.** Let the
 coordinates `bᵢ` of the drift and the mass `c` lie in `W^{k,∞}(Ω)`, let the principal energy
@@ -414,26 +404,6 @@ theorem exists_energyFormH1_restrictL_eq_setIntegral
   filter_upwards [Wkp.value_restrictL_ae hWΩ k F] with x hx
   rw [hx]
 
-/-- A function agreeing almost everywhere with an element of `W^{m+1,∞}(Ω)` agrees with one of
-`W^{m,∞}(Ω)`. -/
-private theorem exists_wkp_top_of_succ {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
-    (h : ∃ A : Wkp mu Omega ∞ (m + 1),
-      (Wkp.value (m + 1) A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] f) :
-    ∃ A : Wkp mu Omega ∞ m, (Wkp.value m A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] f :=
-  let ⟨A, hA⟩ := h
-  ⟨Wkp.lowerOrder m A, by rwa [← Wkp.value_succ]⟩
-
-/-- A function agreeing almost everywhere on `Ω` with an element of `W^{m,∞}(Ω)` agrees almost
-everywhere on an open `W ⊆ Ω` with an element of `W^{m,∞}(W)`. -/
-private theorem exists_wkp_top_restrict {W : Opens (EuclideanSpace ℝ ι)} (hWΩ : W ≤ Omega)
-    {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
-    (h : ∃ A : Wkp mu Omega ∞ m,
-      (Wkp.value m A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] f) :
-    ∃ A : Wkp mu W ∞ m, (Wkp.value m A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict W] f :=
-  let ⟨A, hA⟩ := h
-  ⟨Wkp.restrictL hWΩ m A, (Wkp.value_restrictL_ae hWΩ m A).trans
-    (ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hWΩ) hA)⟩
-
 /-- Interior `H^{k+2}` regularity when the entries of `a` are themselves locally Lipschitz on `Ω`,
 as the precise representatives of elements of `W^{k+1,∞}(Ω)` are. -/
 private theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top_of_locallyLipschitzOn
@@ -460,7 +430,8 @@ private theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top_o
     obtain ⟨C, hC⟩ := hc
     obtain ⟨U, hU⟩ := ha.exists_lowerOrder_eq_restrictL_of_locallyLipschitzOn
       (locallyLipschitzOn_matrixBilinearForm_of_forall hlip)
-      (memLp_top_of_forall_exists_wkp_top hb) ((Lp.memLp (Wkp.value 0 C)).ae_eq hC) hu hV hVΩ
+      (memLp_piLp_iff.2 fun i => Wkp.memLp_of_exists_value_ae_eq (hb i))
+      ((Lp.memLp (Wkp.value 0 C)).ae_eq hC) hu hV hVΩ
     exact ⟨U, by rw [Wkp.value_succ, Wkp.value_one, hU]⟩
   | succ k ih =>
     set e := EuclideanSpace.basisFun ι ℝ
@@ -473,24 +444,25 @@ private theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top_o
       fun i j => (hlip i j).mono hWΩ'
     -- By induction, `u ∈ H^{k+2}(W)`, so on `W` it solves the principal equation with data in
     -- `W^{k+1,2}(W)`.
-    obtain ⟨U₂, hU₂⟩ := ih ha hlip (fun i j => exists_wkp_top_of_succ (hA i j))
-      (fun i => exists_wkp_top_of_succ (hb i))
-      (exists_wkp_top_of_succ hc) (F := Wkp.lowerOrder k F)
+    obtain ⟨U₂, hU₂⟩ := ih ha hlip (fun i j => Wkp.exists_value_ae_eq_of_succ (hA i j))
+      (fun i => Wkp.exists_value_ae_eq_of_succ (hb i))
+      (Wkp.exists_value_ae_eq_of_succ hc) (F := Wkp.lowerOrder k F)
       (fun v => by rw [hu v, Wkp.value_succ]) hWc hWΩ₀
     have hcoeffW := haW.memLp_energyIntegrand_zero_zero (mu := mu)
       (ContinuousOn.aestronglyMeasurable (β := ι → ι → ℝ) (continuousOn_pi.2 fun i =>
         continuousOn_pi.2 fun j => (hlipW i j).continuousOn) W.isOpen.measurableSet)
     obtain ⟨G, hG⟩ := exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top hcoeffW (k + 1)
-      (fun i => exists_wkp_top_restrict hWΩ (hb i)) (exists_wkp_top_restrict hWΩ hc) ⟨U₂, hU₂⟩ huW
+      (fun i => Wkp.exists_value_ae_eq_of_le hWΩ (hb i)) (Wkp.exists_value_ae_eq_of_le hWΩ hc)
+      ⟨U₂, hU₂⟩ huW
     -- Each `∂ₗu` solves a principal equation on `W` with data in `W^{k,2}(W)`, so by induction,
     -- with no lower-order terms, it lies in `W^{k+2,2}(V)`.
     have hderiv : ∀ l, ∃ Z : Wkp mu V 2 (k + 2), HasWeakLineDerivOn mu V
         (W1p.value (W1p.restrictL hVΩ' u)) (Wkp.value (k + 2) Z) (e l) := fun l => by
       obtain ⟨d, G', hd, hdG⟩ :=
         exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top k
-          (fun i j => exists_wkp_top_restrict hWΩ (hA i j)) ⟨U₂, hU₂⟩ hG (e l)
+          (fun i j => Wkp.exists_value_ae_eq_of_le hWΩ (hA i j)) ⟨U₂, hU₂⟩ hG (e l)
       obtain ⟨Z, hZ⟩ := ih haW hlipW
-        (fun i j => exists_wkp_top_of_succ (exists_wkp_top_restrict hWΩ (hA i j)))
+        (fun i j => Wkp.exists_value_ae_eq_of_succ (Wkp.exists_value_ae_eq_of_le hWΩ (hA i j)))
         (b := 0) (c := 0) (fun _ => ⟨0, Wkp.value_zero_ae _⟩) ⟨0, Wkp.value_zero_ae _⟩ hdG hV hVW₀
       refine ⟨Z, ((hd.mono hVW).congr_ae ?_).congr_ae_deriv ?_⟩
       · exact ((W1p.value_restrictL_ae hWΩ u).filter_mono

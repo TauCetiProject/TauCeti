@@ -34,8 +34,8 @@ The commutator `∂ᵢ((∂ₑaⁱʲ) ∂ⱼu)` is a distribution in general. On
 derivatives it is the function `∑ᵢⱼ (∂ᵢ∂ₑaⁱʲ ∂ⱼu + ∂ₑaⁱʲ ∂ᵢ∂ⱼu)`, which lies in `L²_loc(Ω)` when
 `u ∈ H²_loc(Ω)`. This computation serves the tangential step of half-space regularity
 (`TauCeti.Analysis.PDE.Regularity.HalfSpace.Basic`). Interior `Hᵏ` regularity is proved in
-`TauCeti.Analysis.PDE.Regularity.SobolevCoefficients` for coefficients in `W^{k+1,∞}`, where
-the derivative `∂ᵢ` falls on the Sobolev product `(∂ₑaⁱʲ) ∂ⱼu` instead
+`TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients` for coefficients in
+`W^{k+1,∞}`, where the derivative `∂ᵢ` falls on the Sobolev product `(∂ₑaⁱʲ) ∂ⱼu` instead
 (`TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top`).
 
 All three statements are identities against test functions and need neither ellipticity, nor
