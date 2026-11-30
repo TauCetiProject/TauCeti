@@ -380,6 +380,16 @@ theorem _root_.ContinuousLinearMap.abs_re_leviForm_toBilinForm_apply_self_le
   rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
   nlinarith [abs_add_le (B v v) (B (I • v) (I • v))]
 
+/-- The diagonal of the real part of the Levi form, `(B, v) ↦ re (L_B(v, v))`, is jointly continuous
+in the continuous real bilinear form `B` and the vector `v`. -/
+theorem continuous_re_leviForm_toBilinForm_apply_self :
+    Continuous fun z : (V →L[ℝ] V →L[ℝ] ℝ) × V ↦ (z.1.toBilinForm.leviForm z.2 z.2).re := by
+  simp only [LinearMap.BilinForm.re_leviForm_apply]
+  have hvI : Continuous fun z : (V →L[ℝ] V →L[ℝ] ℝ) × V ↦ I • z.2 :=
+    continuous_const_smul I |>.comp continuous_snd
+  exact ((continuous_fst.clm_apply continuous_snd).clm_apply continuous_snd).add
+    ((continuous_fst.clm_apply hvI).clm_apply hvI) |>.div_const 4
+
 private theorem re_leviForm_toBilinForm_apply_self_sub (B B' : V →L[ℝ] V →L[ℝ] ℝ) (v : V) :
     (B.toBilinForm.leviForm v v).re - (B'.toBilinForm.leviForm v v).re =
       ((B - B').toBilinForm.leviForm v v).re := by
