@@ -17,9 +17,9 @@ For a compact Riemann surface `X` and an arbitrary list `D` of signed points, th
 number and the first Chern number of the native divisor line `divisorCore D` are both
 `divisorDegree D`. Repeated points contribute once for each occurrence of their sign.
 
-This is the degree side `deg 𝒪(D) = deg D` of the comparison between the index formula
-`ind_ℂ ∂̄_L = deg L + 1 − g` and divisor Riemann–Roch for an arbitrary divisor `D`
-(McDuff–Salamon, Theorem C.1.10).
+This is the degree side `deg 𝒪(D) = deg D` of the comparison between the complex index
+formula `deg L + 1 − g` for the Dolbeault operator of a line `L` and divisor Riemann–Roch for an
+arbitrary divisor `D` (McDuff–Salamon, Theorem C.1.10).
 
 ## References
 
