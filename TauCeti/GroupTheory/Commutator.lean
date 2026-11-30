@@ -13,7 +13,6 @@ public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Tactic.Group
 import Mathlib.Data.Nat.Dist
-import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Commutator formulas and tests on generating sets
@@ -53,9 +52,6 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   normalizing `U`.
 * `QuotientGroup.commute_mk_iff`: two classes in `G ⧸ N` commute exactly when the commutator of
   representatives lies in `N`.
-* `QuotientGroup.mk_mul_pow_eq_of_odd`: for an odd natural number `n`, `((x * y : G) : G ⧸ N) ^ n`
-  splits as `(x : G ⧸ N) ^ n * (y : G ⧸ N) ^ n` when `⁅y, x⁆` commutes with `x` and `y` modulo
-  `N` and `⁅y, x⁆ ^ n ∈ N`.
 * `MonoidHom.commutatorElement_mem_ker_iff`: the images of two elements under a homomorphism
   into a monoid commute exactly when their commutator lies in the kernel.
 * `MonoidHom.commutator_top_ker_comp_le_ker`: if `p` has central kernel, then `φ` kills the
@@ -76,8 +72,6 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   nested commutators deduced from the Hall–Witt identity.
 * `Commute.mul_pow_eq_pow_mul_pow_mul_commutatorElement_pow_choose_two`: the binomial formula
   `(a * b) ^ n = a ^ n * b ^ n * ⁅b, a⁆ ^ (n choose 2)` when `⁅b, a⁆` commutes with `a` and `b`.
-* `Commute.mul_pow_eq_of_odd`: for odd `n`, `(a * b) ^ n = a ^ n * b ^ n` when `⁅b, a⁆` commutes
-  with `a` and `b` and has `n`-th power `1`.
 * `Commute.inv_pow_mul_pow_mul_pow_eq_commutatorElement_pow_mul_pow`: conjugating `b ^ n` by
   `a ^ k` multiplies it by `⁅b, a⁆ ^ (k * n)` when `⁅b, a⁆` commutes with `a` and `b`.
 * `Commute.mul_pow_two_mul_add_one_eq_pow_mul_inv_pow_mul_pow_mul_pow`: under the same
@@ -184,16 +178,6 @@ theorem _root_.Commute.mul_pow_eq_pow_mul_pow_mul_commutatorElement_pow_choose_t
           rw [(hc n (n + 1) n).symm.eq]
       _ = a ^ (n + 1) * b ^ (n + 1) * ⁅b, a⁆ ^ (n + 1).choose 2 := by
           rw [h2, pow_succ' a, pow_add ⁅b, a⁆]; simp only [mul_assoc]
-
-/-- **Odd-power splitting in nilpotency class two**: for an odd natural number `n`, if the
-commutator `⁅b, a⁆` commutes with `a` and `b` and satisfies `⁅b, a⁆ ^ n = 1`, then
-`(a * b) ^ n = a ^ n * b ^ n`. -/
-theorem _root_.Commute.mul_pow_eq_of_odd {a b : G} (ha : Commute a ⁅b, a⁆)
-    (hb : Commute b ⁅b, a⁆) {n : ℕ} (hn : Odd n) (hpow : ⁅b, a⁆ ^ n = 1) :
-    (a * b) ^ n = a ^ n * b ^ n := by
-  obtain ⟨c, hc⟩ := Nat.dvd_choose_two_of_odd hn
-  rw [ha.mul_pow_eq_pow_mul_pow_mul_commutatorElement_pow_choose_two hb n, hc, pow_mul, hpow,
-    one_pow, mul_one]
 
 /-- **Conjugating a power in nilpotency class two**: when the commutator `⁅b, a⁆` commutes with
 `a` and with `b`, for instance when it is central, conjugating `b ^ n` by `a ^ k` multiplies it
@@ -447,21 +431,6 @@ theorem _root_.QuotientGroup.commute_mk_iff [N.Normal] {a b : G} :
     Commute (a : G ⧸ N) (b : G ⧸ N) ↔ ⁅a, b⁆ ∈ N := by
   rw [← QuotientGroup.mk'_apply N a, ← QuotientGroup.mk'_apply N b,
     ← MonoidHom.commutatorElement_mem_ker_iff, QuotientGroup.ker_mk']
-
-/-- For an odd natural number `n`, if the commutator `⁅y, x⁆` commutes with `x` and `y` modulo `N`
-and has `n`-th power in `N`, then
-`((x * y : G) : G ⧸ N) ^ n = (x : G ⧸ N) ^ n * (y : G ⧸ N) ^ n`. -/
-theorem _root_.QuotientGroup.mk_mul_pow_eq_of_odd [N.Normal] {n : ℕ} (hn : Odd n) {x y : G}
-    (hx : ⁅⁅y, x⁆, x⁆ ∈ N) (hy : ⁅⁅y, x⁆, y⁆ ∈ N) (hpow : ⁅y, x⁆ ^ n ∈ N) :
-    ((x * y : G) : G ⧸ N) ^ n = (x : G ⧸ N) ^ n * (y : G ⧸ N) ^ n := by
-  rw [QuotientGroup.mk_mul]
-  have hmk_comm : ⁅(y : G ⧸ N), (x : G ⧸ N)⁆ = ((⁅y, x⁆ : G) : G ⧸ N) :=
-    (map_commutatorElement (QuotientGroup.mk' N) y x).symm
-  exact Commute.mul_pow_eq_of_odd
-    (hmk_comm.symm ▸ (QuotientGroup.commute_mk_iff.mpr hx).symm)
-    (hmk_comm.symm ▸ (QuotientGroup.commute_mk_iff.mpr hy).symm)
-    hn
-    (by rw [hmk_comm, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]; exact hpow)
 
 /-- If `p` has central kernel, then a homomorphism `φ` kills the commutators of arbitrary elements
 with the elements of the kernel of `p ∘ φ`. -/

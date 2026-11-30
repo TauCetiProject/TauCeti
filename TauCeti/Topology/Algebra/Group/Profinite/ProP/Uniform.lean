@@ -33,7 +33,7 @@ first term `λ_1 = Φ(U)` of the lower `p`-series; hence `[U : Uᵖ] = p ^ d`
 every `p`-power operator `π : gr_k(U) → gr_{k+1}(U)` bijective, so every successive index
 `[λ_k : λ_{k+1}]` of the lower `p`-series is `p ^ d` and `[U : U^{p^k}] = p ^ (d * k)`. Conversely
 a topologically finitely generated powerful pro-`p` group with constant successive indices has
-surjective `π` (`TauCeti.IsPowerful.gradedPow_surjective_of_isProP`) between finite graded pieces of
+surjective `π` (`TauCeti.IsPowerful.gradedPow_surjective`) between finite graded pieces of
 equal size, hence injective `π`, so it is torsion-free
 (`TauCeti.IsProP.isMulTorsionFree_of_gradedPow_injective`); thus the predicate agrees with the
 definition of uniformity by constant indices
@@ -316,15 +316,16 @@ theorem IsUniform.to_pLowerCentralSeries (hG : IsUniform p G) (k : ℕ) :
     have := hG.isMulTorsionFree
     Function.Injective.isMulTorsionFree (pLowerCentralSeries p G k).subtype
       (pLowerCentralSeries p G k).subtype_injective
-  isPowerful := hG.isPowerful.to_pLowerCentralSeries hp.out hG.isProP k
+  isPowerful := hG.isPowerful.to_pLowerCentralSeries hp.out hG.isProP
+    hG.isTopologicallyFinitelyGenerated k
 
 /-- **The closed power subgroups `G^{p^n}` of a uniform group are uniform**: they are the terms of
 the lower `p`-series (`TauCeti.IsPowerful.pLowerCentralSeries_eq_closedPowerSubgroup`), which are
 uniform by `TauCeti.IsUniform.to_pLowerCentralSeries`. -/
 theorem IsUniform.to_closedPowerSubgroup_pow (hG : IsUniform p G) (n : ℕ) :
     IsUniform p (closedPowerSubgroup (p ^ n) G) :=
-  hG.isPowerful.pLowerCentralSeries_eq_closedPowerSubgroup hp.out hG.isProP n ▸
-    hG.to_pLowerCentralSeries n
+  hG.isPowerful.pLowerCentralSeries_eq_closedPowerSubgroup hp.out hG.isProP
+    hG.isTopologicallyFinitelyGenerated n ▸ hG.to_pLowerCentralSeries n
 
 /-! ### Constant indices along the lower `p`-series -/
 
@@ -333,8 +334,9 @@ theorem IsUniform.to_closedPowerSubgroup_pow (hG : IsUniform p G) (n : ℕ) :
 theorem IsUniform.gradedPow_bijective (hG : IsUniform p G) (k : ℕ) :
     Function.Bijective (gradedPow p G k) :=
   have := hG.isMulTorsionFree
-  ⟨hG.isPowerful.gradedPow_injective hp.out hG.isProP k,
-    hG.isPowerful.gradedPow_surjective_of_isProP hp.out hG.isProP k⟩
+  ⟨hG.isPowerful.gradedPow_injective hp.out hG.isProP hG.isTopologicallyFinitelyGenerated k,
+    hG.isPowerful.gradedPow_surjective hp.out
+      (hG.isTopologicallyFinitelyGenerated.isOpen_pLowerCentralSeries hp.out _)⟩
 
 /-- In a uniform group, taking the `p`-th power advances membership in the lower
 `p`-series by exactly one term. -/
@@ -386,7 +388,7 @@ noncomputable def IsUniform.powHomeomorph (hG : IsUniform p G) (n : ℕ) :
     have hx : ((1 : G) ^ p)⁻¹ * x ∈ pLowerCentralSeries p G (n + 1) := by
       simpa only [one_pow, inv_one, one_mul] using x.property
     obtain ⟨y, hy, hyx⟩ := hG.isPowerful.exists_pow_eq_of_inv_mul_mem_pLowerCentralSeries_succ
-      hp.out hG.isProP hx
+      hp.out hG.isProP hG.isTopologicallyFinitelyGenerated hx
     exact ⟨⟨y, by simpa only [inv_one, one_mul] using hy⟩, Subtype.ext hyx⟩
   letI : CompactSpace (pLowerCentralSeries p G n) :=
     isCompact_iff_compactSpace.mp (isClosed_pLowerCentralSeries n).isCompact
@@ -432,8 +434,8 @@ theorem IsUniform.index_pLowerCentralSeries (hG : IsUniform p G) (k : ℕ) :
 theorem IsUniform.index_closedPowerSubgroup_pow (hG : IsUniform p G) (k : ℕ) :
     (closedPowerSubgroup (p ^ k) G).index =
       p ^ (topologicalGeneratorRankNat G hG.isTopologicallyFinitelyGenerated * k) := by
-  rw [← hG.isPowerful.pLowerCentralSeries_eq_closedPowerSubgroup hp.out hG.isProP,
-    hG.index_pLowerCentralSeries]
+  rw [← hG.isPowerful.pLowerCentralSeries_eq_closedPowerSubgroup hp.out hG.isProP
+    hG.isTopologicallyFinitelyGenerated, hG.index_pLowerCentralSeries]
 
 /-- Every term `λ_k(G)` of the lower `p`-series of a uniform pro-`p` group `G` has the same
 dimension as `G`. -/
@@ -443,10 +445,13 @@ theorem IsUniform.topologicalGeneratorRankNat_pLowerCentralSeries (hU : IsUnifor
       topologicalGeneratorRankNat G hU.isTopologicallyFinitelyGenerated := by
   apply Nat.pow_right_injective hp.out.two_le
   dsimp only
+  have hmap := hU.isPowerful.map_subtype_pLowerCentralSeries_pLowerCentralSeries hp.out hU.isProP
+    hU.isTopologicallyFinitelyGenerated k
   rw [← (hU.to_pLowerCentralSeries k).index_closedPowerSubgroup,
     (hU.to_pLowerCentralSeries k).isPowerful.closedPowerSubgroup_eq_pLowerCentralSeries_one,
-    hU.isPowerful.pLowerCentralSeries_pLowerCentralSeries_eq_subgroupOf hp.out hU.isProP k 1,
-    ← Subgroup.relIndex, hU.relIndex_pLowerCentralSeries k]
+    ← Subgroup.relIndex_top_right, ← pLowerCentralSeries_zero (p := p),
+    ← Subgroup.relIndex_map_map_of_injective _ _ (Subgroup.subtype_injective _),
+    hmap 1, hmap 0, add_zero, hU.relIndex_pLowerCentralSeries]
 
 /-- Every canonical closed power subgroup `G^{p^k}` of a uniform pro-`p` group `G` has the same
 dimension as `G`. -/
@@ -457,7 +462,8 @@ theorem IsUniform.topologicalGeneratorRankNat_closedPowerSubgroup_pow (hU : IsUn
       topologicalGeneratorRankNat G hU.isTopologicallyFinitelyGenerated := by
   let e : closedPowerSubgroup (p ^ k) G ≃ₜ* pLowerCentralSeries p G k :=
     { toMulEquiv := MulEquiv.subgroupCongr
-        (hU.isPowerful.pLowerCentralSeries_eq_closedPowerSubgroup hp.out hU.isProP k).symm
+        (hU.isPowerful.pLowerCentralSeries_eq_closedPowerSubgroup hp.out hU.isProP
+          hU.isTopologicallyFinitelyGenerated k).symm
       continuous_toFun := continuous_induced_rng.mpr continuous_subtypeVal
       continuous_invFun := continuous_induced_rng.mpr continuous_subtypeVal }
   rw [topologicalGeneratorRankNat_congr e]
@@ -477,7 +483,8 @@ theorem IsProP.isUniform_iff_isPowerful_and_relIndex_eq (hP : IsProP p G)
   · -- Constant indices make the surjections `π` between the finite graded pieces bijective.
     refine hP.isMulTorsionFree_of_gradedPow_injective hp.out fun k ↦ ?_
     have := hfg.finite_gradedPiece hp.out k
-    refine ((hpow.gradedPow_surjective_of_isProP hp.out hP k).bijective_of_nat_card_le ?_).1
+    refine ((hpow.gradedPow_surjective hp.out (hfg.isOpen_pLowerCentralSeries hp.out _))
+      |>.bijective_of_nat_card_le ?_).1
     rw [natCard_gradedPiece, natCard_gradedPiece, hidx, hidx]
 
 /-! ### Uniform terms of the lower `p`-series of a powerful group -/
@@ -497,10 +504,10 @@ theorem IsPowerful.eventually_isUniform_pLowerCentralSeries (hG : IsPowerful p G
   have hconst : ∀ k ≥ Function.argmin a, a k = a (Function.argmin a) := fun k hk ↦
     le_antisymm (ha hk) (Function.argmin_le a k)
   refine Filter.eventually_atTop.mpr ⟨Function.argmin a, fun k hk ↦ ?_⟩
-  have hmap := hG.map_subtype_pLowerCentralSeries_pLowerCentralSeries hp.out hP k
+  have hmap := hG.map_subtype_pLowerCentralSeries_pLowerCentralSeries hp.out hP hfg k
   refine ((hP.subgroup _).isUniform_iff_isPowerful_and_relIndex_eq
     (hfg.of_openSubgroup ⟨_, hfg.isOpen_pLowerCentralSeries hp.out k⟩)).mpr
-    ⟨hG.to_pLowerCentralSeries hp.out hP k, fun j ↦ ?_⟩
+    ⟨hG.to_pLowerCentralSeries hp.out hP hfg k, fun j ↦ ?_⟩
   rw [← Subgroup.relIndex_top_right, ← pLowerCentralSeries_zero,
     ← Subgroup.relIndex_map_map_of_injective _ _ (Subgroup.subtype_injective _),
     ← Subgroup.relIndex_map_map_of_injective _ _ (Subgroup.subtype_injective _),
