@@ -49,8 +49,8 @@ quotients.
 not necessarily associative ring with monotone addition satisfying `c * f k ≤ f (k + 1)` on
 `Finset.Ico M m` (`M ≤ m`).
 
-`TauCeti.sum_mul_le_of_bipartition_gap` bounds `∑ k ∈ S, L k * u k` for a zero-sum signed family
-`L` separated by a gap `δ` between its positive and negative parts `p` and `¬p`.
+`TauCeti.sum_mul_le_of_bipartition_gap` bounds `∑ k ∈ S, L k * u k` for a zero-sum family `L`,
+nonnegative on `p` and nonpositive on `¬p`, when `u` jumps by at least `δ` from `p` to `¬p`.
 -/
 
 public section
