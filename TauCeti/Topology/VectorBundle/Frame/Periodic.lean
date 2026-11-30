@@ -85,12 +85,18 @@ as the fibre over the equal point `γ 0`. -/
 def frameMonodromy : F ≃L[𝕜] F :=
   ((φ 1).trans (fiberCast hγ.symm)).trans (φ 0).symm
 
+/-- The monodromy applied to `v` is `(φ 0)⁻¹ (φ 1 v)`, with `φ 1 v` recast from the fibre over
+`γ 1` to the fibre over `γ 0`. -/
+theorem frameMonodromy_apply (v : F) :
+    frameMonodromy hγ φ v = (φ 0).symm (fiberCast (R := 𝕜) hγ.symm (φ 1 v)) :=
+  (rfl)
+
 /-- The frame at the start, applied to the monodromy, is the frame at the end, as maps to the total
 space. -/
 @[simp]
 theorem mk'_frameMonodromy (v : F) :
     TotalSpace.mk' F (γ 0) (φ 0 (frameMonodromy hγ φ v)) = TotalSpace.mk' F (γ 1) (φ 1 v) := by
-  simp [frameMonodromy, mk_fiberCast]
+  simp [frameMonodromy_apply, mk_fiberCast]
 
 /-- The monodromy is the unique automorphism `M` of the model fibre with `φ 0 ∘ M = φ 1` as maps
 to the total space. -/
@@ -133,7 +139,7 @@ theorem orientationTransport_loop_eq_map_frameMonodromy (o : Orientation ℝ (E 
     orientationTransport_eq_map_frameTransport hι γ hφ, ← Orientation.map_trans]
   congr 2
   ext v
-  simp [frameMonodromy, frameTransport_apply]
+  simp [frameMonodromy_apply, frameTransport_apply]
 
 /-- **The orientation character detects the sign of the monodromy.** For a continuous frame `φ`
 along a loop `γ`, the orientation character of the loop is `1`, that is, transport of orientations
