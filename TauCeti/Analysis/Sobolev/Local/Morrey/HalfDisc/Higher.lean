@@ -93,6 +93,13 @@ theorem MemWkpLoc.exists_continuousOn_ae_eq_of_two_lt_mul_inter_setOf_im_nonneg 
       Complex.measurable_im))] with z hz hzS
   rw [← hz, planarReflection_of_nonneg _ _ hzS.2]
 
+/-- Local `W^{k,p}` functions up to the real axis are locally essentially bounded if `kp > 2`. -/
+theorem MemWkpLoc.memLpLoc_top_of_two_lt_mul_inter_setOf_im_nonneg (hp : 1 ≤ p)
+    (hkp : 2 < (k : ℝ≥0∞) * p) (hu : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k u) :
+    MemLpLoc ⊤ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) u := by
+  obtain ⟨g, hg, hug⟩ := hu.exists_continuousOn_ae_eq_of_two_lt_mul_inter_setOf_im_nonneg hp hkp
+  exact hg.memLpLoc.congr_ae hug.symm
+
 /-- **The local `L^∞` bound for `kp > 2` up to the real axis.** Let `1 ≤ p ≤ ∞` with `2 < k p`
 and let `U` have compact closure contained in `Ω`. There is a constant `C` such that, with
 `U⁺ = U ∩ {0 ≤ im}` and `Ω⁺ = Ω ∩ {0 ≤ im}`, `‖u‖_{L^∞(U⁺)} ≤ C ‖u‖_{W^{k,p}(Ω⁺)}` for every
