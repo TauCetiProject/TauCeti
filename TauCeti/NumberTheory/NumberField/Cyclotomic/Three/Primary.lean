@@ -11,6 +11,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.PID
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.RingTheory.Norm.Congruence
+import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
 /-!
 # Primary elements of the Eisenstein integers
@@ -313,8 +314,10 @@ theorem existsUnique_isPrimaryEisenstein_unit_mul {x : 𝓞 K} (hx : ¬ hζ.toIn
   have hdvd : (3 : 𝓞 K) ∣ ((v * u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) - 1 :=
     hu.three_dvd_sub_one_of_mul (by simpa [← mul_assoc] using hv)
   -- `(ζ - 1) ^ 2 ∣ 3`, so `v * u⁻¹` is congruent to `1` modulo `(ζ - 1) ^ 2`.
+  have hsq : (hζ.toInteger - 1) ^ 2 ∣ (3 : 𝓞 K) := by
+    simpa using hζ.toInteger_isPrimitiveRoot.associated_sub_one_pow_prime.dvd
   rcases IsCyclotomicExtension.Rat.Three.eq_one_or_neg_one_of_unit_of_congruent hζ (v * u⁻¹)
-      ⟨1, by simpa using hζ.toInteger_sub_one_sq_dvd_three.trans hdvd⟩ with h | h
+      ⟨1, by simpa using hsq.trans hdvd⟩ with h | h
   · exact mul_inv_eq_one.mp h
   · have h0 : IsPrimaryEisenstein ((0 : ℤ) : 𝓞 K) := by
       rw [isPrimaryEisenstein_iff]
@@ -371,13 +374,14 @@ has exactly one primary associate. -/
 theorem existsUnique_associated_isPrimaryEisenstein {π : 𝓞 K} (hπ : Prime π)
     (hN : Algebra.norm ℤ π ≠ 3) : ∃! ρ : 𝓞 K, Associated π ρ ∧ IsPrimaryEisenstein ρ := by
   have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
+  have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 3) K (by norm_num)
   have hx : ¬ hζ.toInteger - 1 ∣ π := by
     rintro ⟨c, hc⟩
     have hc' : IsUnit c := (hπ.irreducible.isUnit_or_isUnit hc).resolve_left
       hζ.zeta_sub_one_prime'.not_isUnit
     apply hN
     rw [hc, map_mul, hζ.norm_toInteger_sub_one_of_prime_ne_two' (by decide),
-      ← hc'.unit_spec, hc'.unit.norm_eq_one_of_isCyclotomicExtension_three]
+      ← hc'.unit_spec, hc'.unit.norm_eq_one_of_isTotallyPositive (by simp)]
     norm_num
   obtain ⟨u, hu, huniq⟩ := hζ.existsUnique_isPrimaryEisenstein_unit_mul hx
   refine ⟨u * π, ⟨⟨u, mul_comm _ _⟩, hu⟩, ?_⟩

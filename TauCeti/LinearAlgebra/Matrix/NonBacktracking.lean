@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Data.Matrix.Block
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Abel
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Non-backtracking walk matrices
@@ -39,6 +40,9 @@ of length `k` that does not undo it.
 
 * `Matrix.nonbacktrackingPow_apply` and `Matrix.nonbacktrackingMul_apply`: the entries of
   `nonbacktrackingPow H k` and `nonbacktrackingMul G H k` are sums over non-backtracking walks.
+* `Matrix.nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply`: for a block matrix with zero
+  diagonal blocks, such as the Hermitian dilation of a rectangular matrix, only the walks
+  alternating between the two blocks of indices contribute.
 * `Matrix.nonbacktrackingMul_add_two`: writing `B k` for `nonbacktrackingPow H k` and `G ⋆ B k`
   for `nonbacktrackingMul G H k`, the recursion
   `G ⋆ B (k + 2) = G * B (k + 2) - D_G * B (k + 1) + G' ⋆ B k`, where
@@ -55,6 +59,11 @@ of length `k` that does not undo it.
   covariance matrix*, Ann. Probab. 21 (1993), 1275–1294.
 * N. Alon, I. Benjamini, E. Lubetzky and S. Sodin, *Non-backtracking random walks mix faster*,
   Commun. Contemp. Math. 9 (2007), 585–603.
+* The restriction of the walk sums of `fromBlocks 0 B C 0` to alternating walks follows the closed
+  Tau Ceti pull request [#45943](https://github.com/TauCetiProject/TauCeti/pull/45943). Its parity
+  lemma for nonzero-weight walks and its walk sum for the row block are the antecedents of
+  `Matrix.isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero` and
+  `Matrix.nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply`.
 -/
 
 public section
@@ -286,6 +295,33 @@ theorem nonbacktrackingMul_apply (G H : Matrix ι ι R) (k : ℕ) (i j : ι) :
           ∀ t : Fin (k + 1), (t : ℕ) = 1 → v t ≠ i,
         ∏ t : Fin k, H (v t.castSucc) (v t.succ) := by
   simp [nonbacktrackingMul, nonbacktrackingAux_apply]
+
+section Blocks
+
+variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+  (B : Matrix m n R) (C : Matrix n m R)
+
+/-- **Only alternating walks contribute.** For `H = fromBlocks 0 B C 0` on `m ⊕ n`, entry `(x, y)`
+of `nonbacktrackingPow H k` is the sum over the non-backtracking walks from `x` to `y` that are on
+the side of `x` exactly at even times, since every other walk takes a step of weight zero. For the
+Hermitian dilation of a rectangular matrix and a row `x = Sum.inl a`, these are the walks visiting
+rows at even times and columns at odd times. -/
+theorem nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply (k : ℕ) (x y : m ⊕ n) :
+    nonbacktrackingPow (fromBlocks 0 B C 0) k x y =
+      ∑ w : Fin (k + 1) → m ⊕ n with w 0 = x ∧ w (Fin.last k) = y ∧
+          (∀ s t : Fin (k + 1), (s : ℕ) + 2 = t → w s ≠ w t) ∧
+          ∀ t : Fin (k + 1), ((w t).isLeft = x.isLeft ↔ Even (t : ℕ)),
+        ∏ t : Fin k, fromBlocks 0 B C 0 (w t.castSucc) (w t.succ) := by
+  rw [nonbacktrackingPow_apply, ← sum_filter_of_ne (p := fun w : Fin (k + 1) → m ⊕ n ↦
+    ∀ t : Fin (k + 1), ((w t).isLeft = x.isLeft ↔ Even (t : ℕ))), filter_filter]
+  · simp only [and_assoc]
+  -- A walk of nonzero weight starting at `x` alternates.
+  intro w hw hne t
+  rw [← (mem_filter.1 hw).2.1]
+  exact isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero
+    (fun t h ↦ hne (prod_eq_zero (mem_univ t) h)) t
+
+end Blocks
 
 end Walks
 

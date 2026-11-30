@@ -76,11 +76,15 @@ theorem verticalEvaluation_vComp
           l.edge.evalAdjunction ◁ ((verticalEvaluation B b c).map β).unop ≫
             (Path.evalAdjunctionComp l.edge l'.edge).inv := by
   apply Adj.hom₂_ext
+  -- Evaluation objects are opaque functor applications; erw identifies their
+  -- underlying specified adjunctions before projecting composition and whiskering.
   erw [verticalEvaluation_map_τl, Adj.comp_τl, Adj.comp_τl, Adj.comp_τl,
     Adj.whiskerRight_τl, Adj.whiskerLeft_τl, verticalEvaluation_map_τl,
     verticalEvaluation_map_τl]
   rw [VerticalGlobular.homEquiv_apply, VerticalGlobular.homEquiv_apply,
     VerticalGlobular.homEquiv_apply]
+  -- Vertical globular morphisms are horizontal globular morphisms in the transpose.
+  -- erw reduces that wrapper to expose hCompFunctor.map and then vertical pasting.
   erw [hCompFunctor_map_cell, DoubleCategoryStruct.transpose_hComp]
   exact verticalCellEquiv_vComp α.cell β.cell
 
@@ -137,14 +141,19 @@ theorem verticalEvaluation_vComp
             (Path.evalAdjunctionComp l.edge l'.edge).inv := by
   apply Adj.hom₂_ext
   apply (conjugateEquiv _ _).injective
+  -- Evaluation objects are opaque functor applications; erw identifies their
+  -- underlying specified adjunctions before projecting composition and whiskering.
   erw [Adj.Hom₂.conjugateEquiv_τl, Adj.Hom₂.conjugateEquiv_τl]
   erw [verticalEvaluation_map_τr, Adj.comp_τr, Adj.comp_τr, Adj.comp_τr,
     Adj.whiskerRight_τr, Adj.whiskerLeft_τr, verticalEvaluation_map_τr,
     verticalEvaluation_map_τr]
+  -- Reduce the vertical-globular transpose wrapper to expose the pasted cell.
   erw [hCompFunctor_map_cell, DoubleCategoryStruct.transpose_hComp]
   erw [verticalCellEquiv_vComp]
   simp only [Adj.rIso_hom, Adj.rIso_inv]
   erw [Category.assoc, Category.assoc, whisker_exchange_assoc]
+  -- The transpose cell carrier and Prod.mkHom projections reduce definitionally
+  -- to the original right-adjoint squares α.cell and β.cell.
   rfl
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory
