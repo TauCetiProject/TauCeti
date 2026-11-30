@@ -16,6 +16,14 @@ For a fixed circle-valued character on a subgroup `H`, the extensions trivial on
 finite in number when `H ⊔ N` has finite index. Only the *differences* of the extensions
 factor through the quotient by its normal closure, so the original character may have infinite
 image, as it does for nonzero archimedean weights of Hecke characters.
+
+## References
+
+* The proof abstracts the division-by-a-fixed-character argument in
+  [`New.AutChar.finite_setOf_hasWeight`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/ClassField/HeckeCharacter/Basic.lean#L708-L724)
+  in lsernau/grh-lean (Apache 2.0).
+* For the Hecke character background, see A. Raghuram,
+  [*Notes on the Arithmetic of Hecke L-Functions*](https://arxiv.org/abs/2207.03399), §4.
 -/
 
 public section
