@@ -14,9 +14,10 @@ import TauCeti.AlgebraicGeometry.Scheme.ConstantOnClosed
 /-!
 # Dual graphs under field extension
 
-`CategoryTheory.IsPullback.dualGraphIsoOfIsPullback` identifies the unmarked dual graphs of a
-prestable curve and its scalar extension, using `IdealSheafData.isPullback_blowupMapOfEq_of_flat`
-for the node blowup and flat base change for `H¹`.
+`CategoryTheory.IsPullback.dualGraphIso` identifies the unmarked dual graphs of a prestable curve
+over an algebraically closed field `K` and its scalar extension to a separably closed field `L`,
+using `IdealSheafData.isPullback_blowupMapOfEq_of_flat` for the node blowup and flat base change
+for `H¹`.
 The componentwise invariance in `Scheme.isRationalTail_iff_of_isPullback` and
 `Scheme.isRationalBridge_iff_of_isPullback` uses `DualGraph.Iso.isRationalTail_vertexEquiv_iff`
 and `DualGraph.Iso.isRationalBridge_vertexEquiv_iff`.
@@ -184,7 +185,7 @@ variable [IsAlgClosed K]
 /-- From an algebraically closed field `K` to a separably closed extension `L`, a scalar-extension
 pullback of prestable curves identifies their unmarked dual graphs. The canonical map of blowups
 identifies vertices by preimage, and `g` identifies nodes by image. -/
-def _root_.CategoryTheory.IsPullback.dualGraphIsoOfIsPullback :
+def _root_.CategoryTheory.IsPullback.dualGraphIso :
     (Y.dualGraph (K := L) Empty.elim).Iso (X.dualGraph (K := K) Empty.elim) where
   vertexEquiv := vertexEquivOfIsPullback H (isPullback_blowupMap_singularLocus H)
   edgeEquiv := nodeEquivOfIsPullback H
@@ -199,21 +200,21 @@ def _root_.CategoryTheory.IsPullback.dualGraphIsoOfIsPullback :
           (Y.dualGraph_genus Empty.elim w).symm
   vertexEquiv_marking i := i.elim
 
-/-- The edge map of `dualGraphIsoOfIsPullback` sends a node to its image under `g`. -/
+/-- The edge map of `dualGraphIso` sends a node to its image under `g`. -/
 @[simp]
-theorem _root_.CategoryTheory.IsPullback.dualGraphIsoOfIsPullback_edgeEquiv_apply
+theorem _root_.CategoryTheory.IsPullback.dualGraphIso_edgeEquiv_apply
     (y : (Y.dualGraph (K := L) Empty.elim).Edge) :
-    (X.dualGraphEdgeEquiv Empty.elim (H.dualGraphIsoOfIsPullback.edgeEquiv y) : X) =
+    (X.dualGraphEdgeEquiv Empty.elim (H.dualGraphIso.edgeEquiv y) : X) =
       g (Y.dualGraphEdgeEquiv Empty.elim y) :=
   nodeEquivOfIsPullback_apply H y
 
-/-- The vertex map of `dualGraphIsoOfIsPullback` identifies components of the blowups by
+/-- The vertex map of `dualGraphIso` identifies components of the blowups by
 preimage under the induced map of blowups. -/
 @[simp]
-theorem _root_.CategoryTheory.IsPullback.dualGraphIsoOfIsPullback_vertexEquiv_coe
+theorem _root_.CategoryTheory.IsPullback.dualGraphIso_vertexEquiv_coe
     (w : (Y.dualGraph (K := L) Empty.elim).Vertex) :
     ((X.singularLocus K).blowupMapOfEq (singularLocus_eq_comap_of_isPullback H)) ⁻¹'
-      (X.dualGraphVertexEquiv Empty.elim (H.dualGraphIsoOfIsPullback.vertexEquiv w) : Set _) =
+      (X.dualGraphVertexEquiv Empty.elim (H.dualGraphIso.vertexEquiv w) : Set _) =
         (Y.dualGraphVertexEquiv Empty.elim w : Set _) :=
   ((vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).1 rfl).symm
 
@@ -229,7 +230,7 @@ theorem isRationalTail_iff_of_isPullback
     (Y.dualGraph (K := L) Empty.elim).IsRationalTail w ↔
       (X.dualGraph (K := K) Empty.elim).IsRationalTail v := by
   rw [← (vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).2 hw]
-  exact H.dualGraphIsoOfIsPullback.isRationalTail_vertexEquiv_iff.symm
+  exact H.dualGraphIso.isRationalTail_vertexEquiv_iff.symm
 
 /-- The component given by preimage under the induced map of blowups is a rational bridge
 exactly when the original is. -/
@@ -240,6 +241,6 @@ theorem isRationalBridge_iff_of_isPullback
     (Y.dualGraph (K := L) Empty.elim).IsRationalBridge w ↔
       (X.dualGraph (K := K) Empty.elim).IsRationalBridge v := by
   rw [← (vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).2 hw]
-  exact H.dualGraphIsoOfIsPullback.isRationalBridge_vertexEquiv_iff.symm
+  exact H.dualGraphIso.isRationalBridge_vertexEquiv_iff.symm
 
 end AlgebraicGeometry.Scheme

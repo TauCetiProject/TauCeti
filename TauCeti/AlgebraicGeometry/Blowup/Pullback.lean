@@ -126,6 +126,14 @@ theorem blowupMap_blowupToBase :
     I.blowupMap g ≫ I.blowupToBase = (I.comap g).blowupToBase ≫ g :=
   I.blowupLift_blowupToBase _ _
 
+variable {g} in
+/-- The morphism `IdealSheafData.blowupMapOfEq` with source centre `J` lies over `g`. -/
+@[reassoc (attr := simp)]
+theorem blowupMapOfEq_blowupToBase {J : X'.IdealSheafData} (h : J = I.comap g) :
+    I.blowupMapOfEq h ≫ I.blowupToBase = J.blowupToBase ≫ g := by
+  subst J
+  simp only [blowupMapOfEq_rfl, blowupMap_blowupToBase]
+
 /-- Every morphism `Bl_{I.comap g} X' ⟶ Bl_I X` over `g` is the morphism of blowups. -/
 theorem eq_blowupMap {h : (I.comap g).blowup ⟶ I.blowup}
     (hh : h ≫ I.blowupToBase = (I.comap g).blowupToBase ≫ g) : h = I.blowupMap g :=
