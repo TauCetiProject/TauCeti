@@ -59,6 +59,19 @@ theorem sum_two_log_mul_served_colength_le {X G : ℝ} {s : Finset ℕ}
       rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
       gcongr
 
+/-- The sandwich cost `N² L + L²` is at most `12 R² Z²` when `N ≤ R`, `0 ≤ L ≤ 3 Z`,
+`1 ≤ R` and `1 ≤ Z`. -/
+private theorem sandwichCost_le {N : ℕ} {R Z L : ℝ} (hN : (N : ℝ) ≤ R) (hR : 1 ≤ R)
+    (hZ : 1 ≤ Z) (hL₀ : 0 ≤ L) (hL : L ≤ 3 * Z) :
+    (N : ℝ) ^ 2 * L + L ^ 2 ≤ 12 * (R ^ 2 * Z ^ 2) := by
+  have hZ2 : Z ≤ Z ^ 2 := le_self_pow₀ hZ (by decide)
+  calc
+    _ ≤ R ^ 2 * (3 * Z) + (3 * Z) ^ 2 := by gcongr
+    _ ≤ _ := by
+      have h₁ := mul_le_mul_of_nonneg_left hZ2 (by positivity : (0 : ℝ) ≤ 3 * R ^ 2)
+      have h₂ := le_mul_of_one_le_left (sq_nonneg Z) (one_le_pow₀ hR (n := 2))
+      linarith only [h₁, h₂]
+
 private theorem servedColengthBudget_le {ε x X C : ℝ} (hε : 0 ≤ ε) (hx : 1 ≤ x)
     (hX : 1 ≤ X) (hC : 0 ≤ C) {D P m f N : ℕ} (hP : (P : ℝ) ≤ x ^ D)
     (hm : (m : ℝ) ≤ x ^ D) (hf : (f : ℝ) ≤ x ^ D) (hN : (N : ℝ) ≤ x ^ D)
@@ -85,14 +98,7 @@ private theorem servedColengthBudget_le {ε x X C : ℝ} (hε : 0 ≤ ε) (hx : 
       (hcut.trans (le_mul_of_one_le_left ha₀ (by norm_num : (1 : ℝ) ≤ 2)))
     linarith only [h, log_four_le_two, hZ, hL]
   have hZ2 : Z ≤ Z ^ 2 := le_self_pow₀ hZ (by decide)
-  have hNcost : (N : ℝ) ^ 2 * log (2 * a) + log (2 * a) ^ 2 ≤ 12 * (R ^ 2 * Z ^ 2) := by
-    calc
-      _ ≤ R ^ 2 * (3 * Z) + (3 * Z) ^ 2 := by gcongr
-      _ ≤ _ := by
-        have h3R : 0 ≤ 3 * R ^ 2 := by positivity
-        have h₁ := mul_le_mul_of_nonneg_left hZ2 h3R
-        have h₂ := le_mul_of_one_le_left (sq_nonneg Z) (one_le_pow₀ hR (n := 2))
-        linarith only [h₁, h₂]
+  have hNcost := sandwichCost_le (R := R) hN hR hZ hL₀ hL
   have hdom : 1 ≤ x * Z ^ 2 := one_le_mul_of_one_le_of_one_le hx (one_le_pow₀ hZ)
   have hexp : (4 * D + 3 + 2 * ε : ℝ) = (D : ℝ) * ((4 : ℕ) : ℝ) + 1 +
       (1 + ε) * ((2 : ℕ) : ℝ) := by
