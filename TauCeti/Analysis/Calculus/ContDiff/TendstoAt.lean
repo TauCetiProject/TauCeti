@@ -237,4 +237,20 @@ theorem tendstoLocallyUniformlyOn_iteratedFDeriv_comp {f : ι → F → G} {f₀
     exact hp.contDiffAt (hs.mem_nhds (hgst hpt))
   · filter_upwards [tendsto_snd.eventually hnx] with p hpt using hg.contDiffAt (ht.mem_nhds hpt)
 
+/-- Precomposing with a fixed `C^n` map into an open set preserves both `C^n`
+regularity and locally uniform convergence of the derivatives there. -/
+theorem contDiff_tendstoLocallyUniformly_iteratedFDeriv_comp
+    {s : Set F} (hs : IsOpen s) {f : ι → F → G} {f₀ : F → G} {g : E → F}
+    (hf : ∀ i, ContDiffOn 𝕜 n (f i) s) (hf₀ : ContDiffOn 𝕜 n f₀ s)
+    (hg : ContDiff 𝕜 n g) (hgs : MapsTo g univ s)
+    (hconv : ∀ k : ℕ, (k : ℕ∞) ≤ n → TendstoLocallyUniformlyOn
+      (fun i ↦ iteratedFDeriv 𝕜 k (f i)) (iteratedFDeriv 𝕜 k f₀) l s) :
+    (∀ i, ContDiff 𝕜 n (f i ∘ g)) ∧
+      ∀ k : ℕ, (k : ℕ∞) ≤ n → TendstoLocallyUniformly
+        (fun i ↦ iteratedFDeriv 𝕜 k (f i ∘ g)) (iteratedFDeriv 𝕜 k (f₀ ∘ g)) l := by
+  refine ⟨fun i ↦ (hf i).comp_contDiff hg fun x ↦ hgs (mem_univ x), fun k hk ↦ ?_⟩
+  exact tendstoLocallyUniformlyOn_univ.1
+    (tendstoLocallyUniformlyOn_iteratedFDeriv_comp hs isOpen_univ hgs
+      (Eventually.of_forall hf) hf₀ hg.contDiffOn hconv k hk)
+
 end TauCeti
