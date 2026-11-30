@@ -67,16 +67,14 @@ public theorem tendsto_nhds_iff_tendstoUniformlyOn_frameDerivWord [CompleteSpace
       (u := fun a ↦ B * seminormFamily I π X w.length (u a - v)) ?_
       (.of_forall fun a g hg ↦ ?_)
     · simpa only [mul_zero] using ((tendsto_nhds.1 hu) w.length).const_mul B
-    · rw [dist_eq_norm, ← map_sub, ← Submodule.coe_sub, ← map_sub, ← toSmooth_sub,
-        seminormFamily_apply]
-      exact (hbound g hg _).trans (mul_le_mul_of_nonneg_left
-        (norm_wordAction_le_wordSeminorm X le_rfl _) hB)
+    · have happ := hbound g hg (wordAction I π X w (u a - v).toSmooth)
+      have hle := norm_wordAction_le_wordSeminorm X (k := w.length) (w := w) le_rfl
+        (u a - v).toSmooth
+      simpa only [dist_eq_norm, seminormFamily_apply, toSmooth_sub, map_sub,
+        Submodule.coe_sub] using happ.trans (mul_le_mul_of_nonneg_left hle hB)
   · intro hu
-    refine tendsto_nhds.2 fun k ↦ ?_
-    simp only [seminormFamily_apply, wordSeminorm_apply, toSmooth_sub, map_sub, Submodule.coe_sub]
-    rw [show (0 : ℝ) = ∑ _ : BoundedWord ι k, (0 : ℝ) by simp]
-    refine tendsto_finsetSum _ fun w _ ↦ tendsto_iff_norm_sub_tendsto_zero.1 ?_
-    simpa using tendstoUniformlyOn_singleton_iff_tendsto.1
-      (hu (List.ofFn w.2) {1} isCompact_singleton)
+    apply tendsto_nhds_of_forall_tendsto_wordAction
+    intro w
+    simpa using tendstoUniformlyOn_singleton_iff_tendsto.1 (hu w {1} isCompact_singleton)
 
 end ContRepresentation.LieSmoothSpace

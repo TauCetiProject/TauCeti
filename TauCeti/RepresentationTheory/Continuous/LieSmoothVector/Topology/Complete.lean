@@ -232,12 +232,11 @@ theorem completeSpace_basis [I.Boundaryless] [CompleteSpace V] [Fintype ι]
         (ih ▸ hz w) (by
           simpa only [wordAction_cons, mul_apply_eq_comp, coe_lieSmoothVectorsDerivative_apply]
             using hz (j :: w))
-  refine ⟨ofSmooth ⟨z [], (mem_lieSmoothVectors I π).2 hvs⟩, tendsto_nhds.2 fun k ↦ ?_⟩
-  simp only [seminormFamily_apply, toSmooth_sub, wordSeminorm_apply]
-  rw [show (0 : ℝ) = ∑ _ : BoundedWord ι k, (0 : ℝ) by simp]
-  refine tendsto_finsetSum _ fun bw _ ↦ ?_
-  simp only [map_sub, Submodule.coe_sub, hw]
-  exact tendsto_iff_norm_sub_tendsto_zero.1 (hz _)
+  refine ⟨ofSmooth ⟨z [], (mem_lieSmoothVectors I π).2 hvs⟩,
+    tendsto_nhds_of_forall_tendsto_wordAction fun w ↦ ?_⟩
+  change Tendsto _ _ (𝓝 (wordAction I π b w ⟨z [], (mem_lieSmoothVectors I π).2 hvs⟩ : V))
+  rw [hw]
+  exact hz w
 
 /-- **The smooth vectors are complete.** For a strongly continuous representation of a real Lie
 group on a Banach space and a family `X` of left-invariant derivations spanning the Lie algebra,
