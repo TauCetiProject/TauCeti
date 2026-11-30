@@ -29,6 +29,8 @@ Deleting any vertex leaves each connected component not containing it as a singl
   every vertex is adjacent to another vertex of the component.
 * `SimpleGraph.ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one`: deleting a
   vertex leaves each other connected component intact.
+* `SimpleGraph.connected_iff_forall_transGen_adj`: on at least two vertices, a graph is connected
+  exactly when every vertex reaches every vertex, itself included, by a nonempty chain of edges.
 -/
 
 public section
@@ -132,5 +134,19 @@ theorem connected_of_exists_adj_lt (v₀ : V) (h : ∀ v ≠ v₀, ∃ w < v, G.
       exact (ih w hwv).trans hadj.reachable
 
 end
+
+/-- **Connectedness through nonempty chains of edges.** On a vertex type with at least two
+elements, a graph is connected exactly when every vertex reaches every vertex, itself included,
+by a nonempty chain of edges. In a connected graph a vertex reaches itself through any neighbour,
+which exists because there is a second vertex. -/
+theorem connected_iff_forall_transGen_adj {V : Type*} [Nontrivial V] {G : SimpleGraph V} :
+    G.Connected ↔ ∀ u v, Relation.TransGen G.Adj u v := by
+  refine ⟨fun h u v ↦ ?_, fun h ↦ (connected_iff G).2
+    ⟨fun u v ↦ (reachable_iff_reflTransGen u v).2 (h u v).to_reflTransGen, inferInstance⟩⟩
+  rcases Relation.reflTransGen_iff_eq_or_transGen.1
+    ((reachable_iff_reflTransGen u v).1 (h.preconnected u v)) with rfl | huv
+  · obtain ⟨w, hvw⟩ := h.preconnected.exists_adj_of_nontrivial v
+    exact .head hvw (.single hvw.symm)
+  · exact huv
 
 end SimpleGraph

@@ -154,6 +154,38 @@ theorem ext {D D' : IsotropicSplitting A A₀ p} (hk : D.k = D'.k) (hl : D.l = D
   cases D'
   simp_all
 
+/-! ### Replacing the Gram matrices by equal ones -/
+
+/-- The splitting `D` of `A` over `A₀` viewed as a splitting of Gram matrices `A'` and `A₀'` equal
+to them, with the same frames and core embedding. This lets a splitting built for explicit Gram
+matrices be used where they appear only propositionally, as the Gram matrices of spaces. -/
+def copy {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A) (hA₀ : A₀' = A₀) :
+    IsotropicSplitting A' A₀' p where
+  k := D.k
+  l := D.l
+  ι := D.ι
+  isHermitian := hA ▸ D.isHermitian
+  isUnit_core := hA₀ ▸ D.isUnit_core
+  gram_kk := by rw [hA, D.gram_kk]
+  gram_ll := by rw [hA, D.gram_ll]
+  gram_lk := by rw [hA, D.gram_lk]
+  gram_ιι := by rw [hA, hA₀, D.gram_ιι]
+  gram_ιk := by rw [hA, D.gram_ιk]
+  gram_ιl := by rw [hA, D.gram_ιl]
+  card_eq := D.card_eq
+
+section Copy
+
+variable {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A) (hA₀ : A₀' = A₀)
+
+@[simp] theorem copy_k : (D.copy hA hA₀).k = D.k := (rfl)
+
+@[simp] theorem copy_l : (D.copy hA hA₀).l = D.l := (rfl)
+
+@[simp] theorem copy_ι : (D.copy hA hA₀).ι = D.ι := (rfl)
+
+end Copy
+
 /-! ### The remaining relations and the coordinates -/
 
 /-- `k` and `l` are dual. -/

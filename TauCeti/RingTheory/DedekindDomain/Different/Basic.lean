@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.Different
+public import Mathlib.RingTheory.DedekindDomain.Factorization
 
 /-!
 # The different ideal
@@ -29,7 +30,8 @@ extending the fractional-ideal trace dual and the different ideal along `S →+*
 `S' / R'`. Finally, `FractionalIdeal.dualEquiv` packages `FractionalIdeal.dual` as an involutive
 permutation of the invertible fractional ideals, and
 `FractionalIdeal.trace_mem_range_of_mem_dual_one` records that an element of the trace dual of one
-has its trace in the base ring.
+has its trace in the base ring, and `FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal`
+that its `v`-adic order is minus that of the different.
 -/
 
 public section
@@ -459,6 +461,14 @@ variable {R K} in
 theorem trace_mem_range_of_mem_dual_one {x : L} (hx : x ∈ dual R K (1 : FractionalIdeal S⁰ L)) :
     Algebra.trace K L x ∈ (algebraMap R K).range := by
   simpa using (mem_dual one_ne_zero).1 hx 1 (one_mem_one _)
+
+/-- The `v`-adic order of the trace dual of one (the inverse different) is minus the `v`-adic order
+of the different ideal. -/
+theorem count_dual_one_eq_neg_count_differentIdeal [IsTorsionFree R S]
+    (v : IsDedekindDomain.HeightOneSpectrum S) :
+    count L v (dual R K (1 : FractionalIdeal S⁰ L)) =
+      -count L v (differentIdeal R S : FractionalIdeal S⁰ L) := by
+  rw [coeIdeal_differentIdeal R K L S, count_inv, neg_neg]
 
 section DualEquiv
 

@@ -228,6 +228,10 @@ instance (b : B) : ContinuousSMul ℝ (J.Fiber b) :=
 def coord (b₀ b : B) : F →L[ℝ] F :=
   ContinuousLinearMap.inCoordinates F V F V b₀ b b₀ b (J b)
 
+theorem coord_eq_inCoordinates (b₀ b : B) :
+    J.coord b₀ b = ContinuousLinearMap.inCoordinates F V F V b₀ b b₀ b (J b) :=
+  (rfl)
+
 theorem continuousOn_coord (b₀ : B) :
     ContinuousOn (J.coord b₀) (trivializationAt F V b₀).baseSet := by
   rw [← inter_self (trivializationAt F V b₀).baseSet]
@@ -447,6 +451,23 @@ def fiberMap (b₀ b : B) : V b →L[ℝ] G :=
     ((Ring.inverse (J.complexLinearPart b₀ b)).comp
       ((trivializationAt F V b₀).continuousLinearMapAt ℝ b))
 
+/-- On the base set of the trivialization of `V` at `b₀`, the fibre map of the complex
+trivialization at `b₀` reads a vector in the trivialization of `V` at `b₀`, then applies the inverse
+of `J.complexLinearPart b₀ b` and the identification of `F` with `G`. -/
+theorem fiberMap_apply_of_mem {b₀ b : B} (hb : b ∈ (trivializationAt F V b₀).baseSet) (v : V b) :
+    J.fiberMap G b₀ b v = (J.modelEquiv G b₀).symm
+      (Ring.inverse (J.complexLinearPart b₀ b) (trivializationAt F V b₀ ⟨b, v⟩).2) := by
+  simp only [fiberMap, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hb]
+
+/-- Where `J.complexLinearPart b₀ b` is invertible, the coordinate of a vector in the trivialization
+of `V` at `b₀` is recovered from the fibre map of the complex trivialization at `b₀`. -/
+theorem complexLinearPart_modelEquiv_fiberMap {b₀ b : B} (hb : b ∈ J.unitSet b₀) (v : V b) :
+    J.complexLinearPart b₀ b (J.modelEquiv G b₀ (J.fiberMap G b₀ b v)) =
+      (trivializationAt F V b₀ ⟨b, v⟩).2 := by
+  rw [J.fiberMap_apply_of_mem G (J.unitSet_subset b₀ hb), ContinuousLinearEquiv.apply_symm_apply,
+    J.complexLinearPart_inverse_complexLinearPart_apply hb]
+
 /-- The fibre maps of the complex trivialization at `b₀` carry `J` to multiplication by `i`. -/
 theorem fiberMap_J_apply_eq_I_smul {b₀ b : B} (hb : b ∈ J.unitSet b₀) (v : V b) :
     J.fiberMap G b₀ b (J b v) = Complex.I • J.fiberMap G b₀ b v := by
@@ -602,6 +623,16 @@ instance : FiberBundle G J.Fiber := (J.vectorPrebundle G).toFiberBundle
 /-- `J.Fiber` is a complex vector bundle with model fibre `G`. -/
 instance : VectorBundle ℂ G J.Fiber := (J.vectorPrebundle G).toVectorBundle
 
+/-- The atlas of the induced complex bundle consists of its preferred trivializations. -/
+theorem exists_eq_trivializationAt (e : Trivialization G (π G J.Fiber))
+    [he : MemTrivializationAtlas e] : ∃ b, e = trivializationAt G J.Fiber b := by
+  obtain ⟨p, hp, rfl⟩ := he.out
+  -- The atlas of `J.Fiber` is by definition that of `J.vectorPrebundle G`, whose
+  -- pretrivialization atlas is `range (J.pretrivializationAt G)`.
+  change p ∈ range (J.pretrivializationAt G) at hp
+  obtain ⟨b, rfl⟩ := hp
+  exact ⟨b, rfl⟩
+
 @[simp]
 theorem trivializationAt_apply (b₀ : B) (p : TotalSpace G J.Fiber) :
     trivializationAt G J.Fiber b₀ p = (p.proj, J.fiberMap G b₀ p.proj (J.fiberEquiv p.proj p.snd))
@@ -615,6 +646,26 @@ theorem trivializationAt_symm_apply {b₀ b : B} (hb : b ∈ J.unitSet b₀) (z 
     J.fiberEquiv b ((trivializationAt G J.Fiber b₀).symm b z) =
       (trivializationAt F V b₀).symm b (J.complexLinearPart b₀ b (J.modelEquiv G b₀ z)) :=
   J.pretrivializationAt_symm_apply G hb z
+
+/-- On the overlap of the preferred complex trivializations at `b₀` and `b₁`, the coordinate change
+of `J.Fiber` is the composite of the identification `J.modelEquiv G b₀`, the correction
+`J.complexLinearPart b₀ b` at the source, the coordinate change of `V` between its preferred
+trivializations at `b₀` and `b₁`, the inverse of the correction `J.complexLinearPart b₁ b` at the
+target, and the inverse of the identification `J.modelEquiv G b₁`. -/
+theorem coordChangeL_trivializationAt_apply {b₀ b₁ b : B}
+    (hb : b ∈ J.unitSet b₀ ∩ J.unitSet b₁) (z : G) :
+    (trivializationAt G J.Fiber b₀).coordChangeL ℂ (trivializationAt G J.Fiber b₁) b z =
+      (J.modelEquiv G b₁).symm (Ring.inverse (J.complexLinearPart b₁ b)
+        ((trivializationAt F V b₀).coordChangeL ℝ (trivializationAt F V b₁) b
+          (J.complexLinearPart b₀ b (J.modelEquiv G b₀ z)))) := by
+  have hb' : b ∈ (trivializationAt G J.Fiber b₀).baseSet ∩
+      (trivializationAt G J.Fiber b₁).baseSet := by
+    rwa [baseSet_trivializationAt, baseSet_trivializationAt]
+  have hbV : b ∈ (trivializationAt F V b₀).baseSet ∩ (trivializationAt F V b₁).baseSet :=
+    ⟨J.unitSet_subset b₀ hb.1, J.unitSet_subset b₁ hb.2⟩
+  rw [Trivialization.coordChangeL_apply _ _ hb', trivializationAt_apply,
+    J.trivializationAt_symm_apply G hb.1, J.fiberMap_apply_of_mem G hbV.2,
+    Trivialization.coordChangeL_apply _ _ hbV]
 
 /-- The identity of the fibres, from the total space of `V` to that of `J.Fiber`, is continuous.
 -/
@@ -639,10 +690,8 @@ private theorem continuous_ofTotalSpace :
   refine ((J.modelEquiv G q₀.proj).symm.continuous.continuousAt.comp
     (hA.clm_apply he)).congr_of_eventuallyEq ?_
   filter_upwards [(FiberBundle.continuous_proj F V).continuousAt.preimage_mem_nhds hU] with q hq
-  have hq' : q.proj ∈ (trivializationAt F V q₀.proj).baseSet := J.unitSet_subset _ hq
-  simp only [Function.comp_apply, trivializationAt_apply, fiberMap, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
-    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hq']
+  rw [trivializationAt_apply, ContinuousLinearEquiv.apply_symm_apply,
+    J.fiberMap_apply_of_mem G (J.unitSet_subset _ hq), Function.comp_apply]
 
 /-- `J.Fiber` as a real vector bundle, by restriction of scalars. -/
 local instance : VectorBundle ℝ G J.Fiber := VectorBundle.restrictScalars ℝ ℂ G J.Fiber

@@ -22,12 +22,14 @@ This bound is independent of the endpoints, including when the interval is empty
 vanishing relative boundary for intervals whose lengths tend to infinity.
 
 For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y` form the
-interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`). They are therefore finitely many,
+interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
+`TauCeti.mem_Ioo_neg_ceil_ceil_iff`). They are therefore finitely many,
 and at most `3 Y` of them once `Y ≥ 1`. This is the one-coefficient count behind boxes of integer
 polynomials with real coefficient bounds.
 
 The only integer in the half-open interval `(q - 1, q]` of an ordered ring is `q`
-(`TauCeti.intCast_mem_Ioc_sub_one_iff`), and the cut values `q ↦ q - c` are monotone
+(`TauCeti.intCast_mem_Ioc_sub_one_iff`), the only natural number in `(q, q + 1]` is `q + 1`
+(`TauCeti.natCast_mem_Ioc_intCast_iff`), and the cut values `q ↦ q - c` are monotone
 (`TauCeti.monotone_intCast_sub`).
 -/
 
@@ -81,6 +83,12 @@ theorem intCast_mem_Ioc_sub_one_iff {K : Type*} [Ring K] [LinearOrder K] [IsStri
   rw [Set.mem_Ioc, ← Int.cast_one, ← Int.cast_sub, Int.cast_lt, Int.cast_le]
   omega
 
+/-- **The only natural number in `(q, q + 1]` is `q + 1`**, in any strictly ordered ring. -/
+theorem natCast_mem_Ioc_intCast_iff {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
+    (m : ℕ) (q : ℤ) : (m : K) ∈ Set.Ioc (q : K) ((q + 1 : ℤ) : K) ↔ (m : ℤ) = q + 1 := by
+  rw [Set.mem_Ioc, ← Int.cast_natCast, Int.cast_lt, Int.cast_le]
+  omega
+
 /-- The map `q ↦ q - c` from the integers to an ordered ring is monotone. -/
 theorem monotone_intCast_sub {K : Type*} [Ring K] [PartialOrder K] [IsOrderedRing K] (c : K) :
     Monotone fun q : ℤ ↦ (q : K) - c :=
@@ -90,11 +98,16 @@ section Ring
 
 variable {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
 
+/-- An integer has absolute value less than `Y` exactly when it lies in `(-⌈Y⌉, ⌈Y⌉)`. -/
+theorem mem_Ioo_neg_ceil_ceil_iff {c : ℤ} {Y : K} :
+    c ∈ Finset.Ioo (-⌈Y⌉) ⌈Y⌉ ↔ |(c : K)| < Y := by
+  simp [abs_lt, Int.lt_ceil, neg_lt]
+
 /-- The integers of absolute value less than `Y` are the interval `(-⌈Y⌉, ⌈Y⌉)`. -/
 theorem setOf_abs_intCast_lt_eq_Ioo (Y : K) :
     {c : ℤ | |(c : K)| < Y} = ↑(Finset.Ioo (-⌈Y⌉) ⌈Y⌉) := by
   ext c
-  simp [abs_lt, Int.lt_ceil, neg_lt]
+  rw [Set.mem_ofPred_eq, Finset.mem_coe, mem_Ioo_neg_ceil_ceil_iff]
 
 /-- There are finitely many integers of absolute value less than `Y`. -/
 theorem finite_setOf_abs_intCast_lt (Y : K) : {c : ℤ | |(c : K)| < Y}.Finite := by
