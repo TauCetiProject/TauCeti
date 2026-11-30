@@ -147,6 +147,16 @@ theorem HasProperSupport.of_tsupport_subset {K : X → Y → M} {K' : X → Y �
     HasProperSupport K' :=
   ⟨hK.1.of_tsupport_subset hsub, hK.2.of_tsupport_subset hsub⟩
 
+private theorem exists_tendsto_tsupport_of_tendsto_fst_snd {K : X → Y → M}
+    {𝒰 : Ultrafilter (tsupport (uncurry K))} {x : X} {y : Y}
+    (hx : Tendsto (fun p : tsupport (uncurry K) ↦ p.val.1) 𝒰 (𝓝 x))
+    (hy : Tendsto (fun p : tsupport (uncurry K) ↦ p.val.2) 𝒰 (𝓝 y)) :
+    ∃ p : tsupport (uncurry K), p.val.1 = x ∧ 𝒰.toFilter ≤ 𝓝 p :=
+  have hxy : Tendsto (Subtype.val : tsupport (uncurry K) → X × Y) 𝒰 (𝓝 (x, y)) :=
+    hx.prodMk_nhds hy
+  ⟨⟨(x, y), (isClosed_tsupport _).mem_of_tendsto hxy (univ_mem' Subtype.coe_prop)⟩, rfl,
+    tendsto_subtype_rng.2 hxy⟩
+
 /-- Any kernel whose closed support in `X × Y` is compact has proper input support. No separation
 axiom is needed. -/
 private theorem hasProperInputSupport_of_hasCompactSupport {K : X → Y → M}
@@ -155,12 +165,7 @@ private theorem hasProperInputSupport_of_hasCompactSupport {K : X → Y → M}
   refine ⟨continuous_fst.comp continuous_subtypeVal, fun 𝒰 x hx ↦ ?_⟩
   obtain ⟨q, -, hqu⟩ := hK.ultrafilter_le_nhds (𝒰.map Subtype.val)
     (le_principal_iff.2 (mem_map.2 (univ_mem' Subtype.coe_prop)))
-  have hy : Tendsto (fun p : tsupport (uncurry K) ↦ p.val.2) 𝒰 (𝓝 q.2) :=
-    (continuous_snd.tendsto q).comp hqu
-  have hxy : Tendsto (Subtype.val : tsupport (uncurry K) → X × Y) 𝒰 (𝓝 (x, q.2)) :=
-    hx.prodMk_nhds hy
-  exact ⟨⟨(x, q.2), (isClosed_tsupport _).mem_of_tendsto hxy (univ_mem' Subtype.coe_prop)⟩, rfl,
-    tendsto_subtype_rng.2 hxy⟩
+  exact exists_tendsto_tsupport_of_tendsto_fst_snd hx ((continuous_snd.tendsto q).comp hqu)
 
 /-- A binary kernel with compact joint support `(x, y) ↦ K x y` is properly supported. Project
 onto `TauCeti.HasProperInputSupport` or `TauCeti.HasProperOutputSupport` with
@@ -175,12 +180,8 @@ theorem _root_.HasCompactSupport.hasProperSupport {K : X → Y → M}
       hK.comp_homeomorph (Homeomorph.prodComm Y X)
 
 @[simp]
-theorem hasProperInputSupport_zero : HasProperInputSupport (0 : X → Y → M) := by
-  rw [HasProperInputSupport, isProperMap_iff_ultrafilter]
-  refine ⟨continuous_fst.comp continuous_subtypeVal, fun 𝒰 _ _ ↦ ?_⟩
-  obtain ⟨p, -⟩ := 𝒰.toFilter.nonempty_of_mem univ_mem
-  have h0 : tsupport (uncurry (0 : X → Y → M)) = ∅ := tsupport_zero
-  exact False.elim (notMem_empty p.val (h0 ▸ p.prop))
+theorem hasProperInputSupport_zero : HasProperInputSupport (0 : X → Y → M) :=
+  hasProperInputSupport_of_hasCompactSupport HasCompactSupport.zero
 
 @[simp]
 theorem hasProperOutputSupport_zero : HasProperOutputSupport (0 : X → Y → M) :=
@@ -294,10 +295,7 @@ theorem hasProperInputSupport_iff [WeaklyLocallyCompactSpace X] [T2Space Y] {K :
     mem_map.2 (Filter.mem_of_superset (hx (interior_mem_nhds.2 hxC)) fun p hp ↦
       by_contra fun hyL ↦ hdisj p.prop ⟨hp, hyL⟩)
   obtain ⟨y, -, hy⟩ := hL.ultrafilter_le_nhds _ (le_principal_iff.2 hL_mem)
-  have hxy : Tendsto (Subtype.val : tsupport (uncurry K) → X × Y) 𝒰 (𝓝 (x, y)) :=
-    hx.prodMk_nhds hy
-  exact ⟨⟨(x, y), (isClosed_tsupport _).mem_of_tendsto hxy (univ_mem' Subtype.coe_prop)⟩, rfl,
-    tendsto_subtype_rng.2 hxy⟩
+  exact exists_tendsto_tsupport_of_tendsto_fst_snd hx hy
 
 /-- Characterization of proper output support when `X` is Hausdorff and `Y` is weakly locally
 compact: for every compact `L ⊆ Y`, `K x y` vanishes for `y ∈ L` and `x` outside some compact
@@ -338,14 +336,14 @@ noncompact. -/
 theorem not_hasProperInputSupport_const [Nonempty X] [NoncompactSpace Y] {c : M} (hc : c ≠ 0) :
     ¬HasProperInputSupport fun (_ : X) (_ : Y) ↦ c :=
   not_hasProperInputSupport_of_tsupport_eq_univ
-    (by simpa [uncurry_def] using tsupport_const (Y := X × Y) hc)
+    (by simpa [uncurry_def] using tsupport_eq_univ_of_forall_ne_zero (Y := X × Y) fun _ ↦ hc)
 
 /-- A nonzero constant kernel lacks proper output support when `X` is noncompact and `Y` is
 nonempty. -/
 theorem not_hasProperOutputSupport_const [NoncompactSpace X] [Nonempty Y] {c : M} (hc : c ≠ 0) :
     ¬HasProperOutputSupport fun (_ : X) (_ : Y) ↦ c :=
   not_hasProperOutputSupport_of_tsupport_eq_univ
-    (by simpa [uncurry_def] using tsupport_const (Y := X × Y) hc)
+    (by simpa [uncurry_def] using tsupport_eq_univ_of_forall_ne_zero (Y := X × Y) fun _ ↦ hc)
 
 /-- A nonzero constant kernel is not properly supported when `X` is nonempty and `Y` is
 noncompact. -/
@@ -371,6 +369,15 @@ theorem HasProperSupport.neg {G : Type*} [NegZeroClass G] {K : X → Y → G}
     (hK : HasProperSupport K) : HasProperSupport (-K) :=
   ⟨hK.1.neg, hK.2.neg⟩
 
+private def subtypePreimageHomeomorph {α : Type*} [TopologicalSpace α] {s t : Set α}
+    (h : s ⊆ t) : (((↑) : t → α) ⁻¹' s) ≃ₜ s where
+  toFun p := ⟨p.val.val, p.property⟩
+  invFun p := ⟨⟨p.val, h p.property⟩, p.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun := continuous_subtypeVal.subtypeVal.subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+
 theorem HasProperInputSupport.add {M : Type*} [AddZeroClass M] {K₁ K₂ : X → Y → M}
     (h₁ : HasProperInputSupport K₁) (h₂ : HasProperInputSupport K₂) :
     HasProperInputSupport (K₁ + K₂) := by
@@ -382,23 +389,10 @@ theorem HasProperInputSupport.add {M : Type*} [AddZeroClass M] {K₁ K₂ : X �
   have hcov : s₁ ∪ s₂ = Set.univ := by
     ext ⟨p, hp⟩
     simpa [s₁, s₂, U] using hp
-  let e₁ : s₁ ≃ₜ tsupport (uncurry K₁) :=
-    { toFun := fun p ↦ ⟨p.val.val, p.property⟩
-      invFun := fun p ↦ ⟨⟨p.val, Or.inl p.property⟩, p.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtypeVal.subtypeVal.subtype_mk _
-      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
-  let e₂ : s₂ ≃ₜ tsupport (uncurry K₂) :=
-    { toFun := fun p ↦ ⟨p.val.val, p.property⟩
-      invFun := fun p ↦ ⟨⟨p.val, Or.inr p.property⟩, p.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtypeVal.subtypeVal.subtype_mk _
-      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
   have hunion : IsProperMap fun p : U ↦ p.val.1 :=
     (IsClosed.isProperMap_iff_domRestrict_of_union_eq_univ hs₁ hs₂ hcov).2
-      ⟨h₁.comp e₁.isProperMap, h₂.comp e₂.isProperMap⟩
+      ⟨h₁.comp (subtypePreimageHomeomorph subset_union_left).isProperMap,
+        h₂.comp (subtypePreimageHomeomorph subset_union_right).isProperMap⟩
   have hsub : tsupport (uncurry (K₁ + K₂)) ⊆ U := tsupport_add (uncurry K₁) (uncurry K₂)
   exact hunion.comp (Topology.IsClosedEmbedding.inclusion hsub
     ((isClosed_tsupport _).preimage continuous_subtypeVal)).isProperMap

@@ -69,7 +69,7 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddComm
 
 /-- Localize a symbol `a(x, ξ)` by multiplying its left-quantization amplitude by a smooth
 spatial cutoff `χ(x, y)`, giving the amplitude `(x, y, ξ) ↦ χ(x, y) • a(x, ξ)`. When `χ` is
-supported near the diagonal (in particular, properly supported) and equal to `1` near `y = x`,
+supported near the diagonal (hence properly supported) and equal to `1` near `y = x`,
 this confines the amplitude to a neighborhood of the diagonal without changing its asymptotic
 expansion. -/
 def localizeAmplitude (a : Symbol n V W m) (χ : CoordinateSpace n → CoordinateSpace n → ℝ)

@@ -39,8 +39,6 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.tsupport_subset_of_forall_notMem_eq_zero`: a function vanishing off a closed set `s`
   has topological support in `s`, with multiplicative version
   `TauCeti.mulTSupport_subset_of_forall_notMem_eq_one`.
-* `TauCeti.mulTSupport_const` and `TauCeti.tsupport_const`: the topological support of a
-  non-unit / nonzero constant function is `Set.univ`.
 * `TauCeti.mulTSupport_eq_univ_of_forall_ne_one` and `TauCeti.tsupport_eq_univ_of_forall_ne_zero`:
   the topological support of a function never equal to `1` / `0` is `Set.univ`.
 * `TauCeti.mulTSupport_uncurry_flip` and `TauCeti.tsupport_uncurry_flip`: flipping the arguments
@@ -123,12 +121,6 @@ end Prod
 theorem mulTSupport_subset_of_forall_notMem_eq_one {Y M : Type*} [TopologicalSpace Y] [One M]
     {f : Y → M} {s : Set Y} (hf : ∀ x ∉ s, f x = 1) (hs : IsClosed s) : mulTSupport f ⊆ s :=
   hs.closure_subset_iff.2 (Function.mulSupport_subset_iff'.2 hf)
-
-/-- The topological multiplicative support of a non-unit constant function is the whole space. -/
-@[to_additive /-- The topological support of a nonzero constant function is the whole space. -/]
-theorem mulTSupport_const {Y M : Type*} [TopologicalSpace Y] [One M] {c : M} (hc : c ≠ 1) :
-    mulTSupport (fun _ : Y ↦ c) = Set.univ := by
-  rw [mulTSupport, Function.mulSupport_const hc, closure_univ]
 
 /-- The topological multiplicative support of a function never taking the value `1` is the whole
 space. -/

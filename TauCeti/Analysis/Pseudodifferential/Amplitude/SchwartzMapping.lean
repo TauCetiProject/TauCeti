@@ -58,22 +58,13 @@ def HasProperSupport.quantizeTestFunction {a : Amplitude n V W m} (ha : a.HasPro
     let hsupp := ha.hasProperOutputSupport.hasCompactSupport_quantizeAmplitudeValue
       (TestFunction.hasCompactSupport_toSchwartzMapCLM u)
     let hsmooth := ha.hasProperInputSupport.contDiff_quantizeAmplitudeValue su
-    (hsupp.toSchwartzMap hsmooth).toTestFunction
-      (by
-        rw [funext (HasCompactSupport.toSchwartzMap_toFun hsupp hsmooth)]
-        exact hsupp)
-      (Set.subset_univ _)
-  map_add' u v := by
-    refine TestFunction.ext fun x ↦ ?_
-    simp only [FunLike.coe_add, Pi.add_apply, SchwartzMap.coe_toTestFunction]
-    rw [HasCompactSupport.toSchwartzMap_toFun, map_add,
-      ha.hasProperInputSupport.quantizeAmplitudeValue_add_right,
-      HasCompactSupport.toSchwartzMap_toFun, HasCompactSupport.toSchwartzMap_toFun]
-  map_smul' c u := by
-    refine TestFunction.ext fun x ↦ ?_
-    simp only [FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply, SchwartzMap.coe_toTestFunction]
-    rw [HasCompactSupport.toSchwartzMap_toFun, map_smul, quantizeAmplitudeValue_smul_right,
-      HasCompactSupport.toSchwartzMap_toFun]
+    ⟨quantizeAmplitudeValue a.coefficient su, hsmooth, hsupp, Set.subset_univ _⟩
+  map_add' u v := TestFunction.ext fun x ↦
+    (congrArg (fun s ↦ quantizeAmplitudeValue a.coefficient s x) (map_add _ u v)).trans
+      (ha.hasProperInputSupport.quantizeAmplitudeValue_add_right _ _ x)
+  map_smul' c u := TestFunction.ext fun x ↦
+    (congrArg (fun s ↦ quantizeAmplitudeValue a.coefficient s x) (map_smul _ c u)).trans
+      (quantizeAmplitudeValue_smul_right _ c _ x)
 
 /-- Pointwise evaluation of a properly supported amplitude acting on test functions. -/
 @[simp]
@@ -81,9 +72,8 @@ theorem HasProperSupport.quantizeTestFunction_apply {a : Amplitude n V W m}
     (ha : a.HasProperSupport) (u : 𝓓((⊤ : Opens (CoordinateSpace n)), V))
     (x : CoordinateSpace n) :
     ha.quantizeTestFunction u x =
-      quantizeAmplitudeValue a.coefficient (TestFunction.toSchwartzMapCLM ℂ u) x := by
-  dsimp [HasProperSupport.quantizeTestFunction]
-  rw [SchwartzMap.coe_toTestFunction, HasCompactSupport.toSchwartzMap_toFun]
+      quantizeAmplitudeValue a.coefficient (TestFunction.toSchwartzMapCLM ℂ u) x :=
+  (rfl)
 
 /-- **Properly supported amplitudes preserve `C_c^∞` inside Schwartz space.** Unconditional on
 completeness of `V` and `W`: if `a` is properly supported and `u : 𝓢(ℝⁿ, V)` has compact support,
@@ -95,11 +85,10 @@ theorem HasProperSupport.exists_schwartzMap_quantizeAmplitudeValue
     ∃ v : 𝓢(CoordinateSpace n, W),
       (v : CoordinateSpace n → W) = quantizeAmplitudeValue a.coefficient u ∧
       HasCompactSupport (v : CoordinateSpace n → W) := by
-  let w := ha.quantizeTestFunction (u.toTestFunction hu (Set.subset_univ _))
-  refine ⟨TestFunction.toSchwartzMapCLM ℂ w, funext fun x ↦ ?_,
-    TestFunction.hasCompactSupport_toSchwartzMapCLM w⟩
-  rw [TestFunction.toSchwartzMapCLM_apply, ha.quantizeTestFunction_apply,
-    SchwartzMap.toSchwartzMapCLM_toTestFunction]
+  let hsupp := ha.hasProperOutputSupport.hasCompactSupport_quantizeAmplitudeValue hu
+  let hsmooth := ha.hasProperInputSupport.contDiff_quantizeAmplitudeValue u
+  exact ⟨hsupp.toSchwartzMap hsmooth, funext (HasCompactSupport.toSchwartzMap_toFun _ _),
+    by rwa [funext (HasCompactSupport.toSchwartzMap_toFun _ _)]⟩
 
 end Amplitude
 

@@ -184,14 +184,14 @@ private theorem slice_smulPositions_eq (a : Amplitude n V W m)
   ext x y ξ; simp [coefficient_smulPositions]
 
 @[simp]
-theorem hasProperInputSupport_zero : (0 : Amplitude n V W m).HasProperInputSupport :=
-  hasProperInputSupport_iff_kernel.2 <|
-    (slice_zero_eq (n := n) (V := V) (W := W) (m := m)).symm ▸ TauCeti.hasProperInputSupport_zero
+theorem hasProperInputSupport_zero : (0 : Amplitude n V W m).HasProperInputSupport := by
+  rw [hasProperInputSupport_iff_kernel, slice_zero_eq]
+  exact TauCeti.hasProperInputSupport_zero
 
 @[simp]
-theorem hasProperOutputSupport_zero : (0 : Amplitude n V W m).HasProperOutputSupport :=
-  hasProperOutputSupport_iff_kernel.2 <|
-    (slice_zero_eq (n := n) (V := V) (W := W) (m := m)).symm ▸ TauCeti.hasProperOutputSupport_zero
+theorem hasProperOutputSupport_zero : (0 : Amplitude n V W m).HasProperOutputSupport := by
+  rw [hasProperOutputSupport_iff_kernel, slice_zero_eq]
+  exact TauCeti.hasProperOutputSupport_zero
 
 @[simp]
 theorem hasProperSupport_zero : (0 : Amplitude n V W m).HasProperSupport :=
@@ -199,17 +199,17 @@ theorem hasProperSupport_zero : (0 : Amplitude n V W m).HasProperSupport :=
 
 theorem HasProperInputSupport.add {a b : Amplitude n V W m}
     (ha : a.HasProperInputSupport) (hb : b.HasProperInputSupport) :
-    (a + b).HasProperInputSupport :=
-  hasProperInputSupport_iff_kernel.2 <| (slice_add_eq a b).symm ▸
-    TauCeti.HasProperInputSupport.add (hasProperInputSupport_iff_kernel.1 ha)
-      (hasProperInputSupport_iff_kernel.1 hb)
+    (a + b).HasProperInputSupport := by
+  rw [hasProperInputSupport_iff_kernel, slice_add_eq]
+  exact TauCeti.HasProperInputSupport.add (hasProperInputSupport_iff_kernel.1 ha)
+    (hasProperInputSupport_iff_kernel.1 hb)
 
 theorem HasProperOutputSupport.add {a b : Amplitude n V W m}
     (ha : a.HasProperOutputSupport) (hb : b.HasProperOutputSupport) :
-    (a + b).HasProperOutputSupport :=
-  hasProperOutputSupport_iff_kernel.2 <| (slice_add_eq a b).symm ▸
-    TauCeti.HasProperOutputSupport.add (hasProperOutputSupport_iff_kernel.1 ha)
-      (hasProperOutputSupport_iff_kernel.1 hb)
+    (a + b).HasProperOutputSupport := by
+  rw [hasProperOutputSupport_iff_kernel, slice_add_eq]
+  exact TauCeti.HasProperOutputSupport.add (hasProperOutputSupport_iff_kernel.1 ha)
+    (hasProperOutputSupport_iff_kernel.1 hb)
 
 theorem HasProperSupport.add {a b : Amplitude n V W m}
     (ha : a.HasProperSupport) (hb : b.HasProperSupport) :
@@ -218,14 +218,14 @@ theorem HasProperSupport.add {a b : Amplitude n V W m}
     ha.hasProperOutputSupport.add hb.hasProperOutputSupport⟩
 
 theorem HasProperInputSupport.neg {a : Amplitude n V W m} (ha : a.HasProperInputSupport) :
-    (-a).HasProperInputSupport :=
-  hasProperInputSupport_iff_kernel.2 <| (slice_neg_eq a).symm ▸
-    TauCeti.HasProperInputSupport.neg (hasProperInputSupport_iff_kernel.1 ha)
+    (-a).HasProperInputSupport := by
+  rw [hasProperInputSupport_iff_kernel, slice_neg_eq]
+  exact TauCeti.HasProperInputSupport.neg (hasProperInputSupport_iff_kernel.1 ha)
 
 theorem HasProperOutputSupport.neg {a : Amplitude n V W m} (ha : a.HasProperOutputSupport) :
-    (-a).HasProperOutputSupport :=
-  hasProperOutputSupport_iff_kernel.2 <| (slice_neg_eq a).symm ▸
-    TauCeti.HasProperOutputSupport.neg (hasProperOutputSupport_iff_kernel.1 ha)
+    (-a).HasProperOutputSupport := by
+  rw [hasProperOutputSupport_iff_kernel, slice_neg_eq]
+  exact TauCeti.HasProperOutputSupport.neg (hasProperOutputSupport_iff_kernel.1 ha)
 
 theorem HasProperSupport.neg {a : Amplitude n V W m} (ha : a.HasProperSupport) :
     (-a).HasProperSupport :=
@@ -244,14 +244,16 @@ theorem HasProperSupport.sub {a b : Amplitude n V W m}
     (a - b).HasProperSupport := ha.add hb.neg
 
 theorem HasProperInputSupport.smul {a : Amplitude n V W m} (ha : a.HasProperInputSupport)
-    (c : ℂ) : (c • a).HasProperInputSupport :=
-  hasProperInputSupport_iff_kernel.2 <| (slice_smul_eq c a).symm ▸
-    TauCeti.HasProperInputSupport.smul_left (fun _ _ ↦ c) (hasProperInputSupport_iff_kernel.1 ha)
+    (c : ℂ) : (c • a).HasProperInputSupport := by
+  rw [hasProperInputSupport_iff_kernel, slice_smul_eq]
+  exact TauCeti.HasProperInputSupport.smul_left (fun _ _ ↦ c)
+    (hasProperInputSupport_iff_kernel.1 ha)
 
 theorem HasProperOutputSupport.smul {a : Amplitude n V W m} (ha : a.HasProperOutputSupport)
-    (c : ℂ) : (c • a).HasProperOutputSupport :=
-  hasProperOutputSupport_iff_kernel.2 <| (slice_smul_eq c a).symm ▸
-    TauCeti.HasProperOutputSupport.smul_left (fun _ _ ↦ c) (hasProperOutputSupport_iff_kernel.1 ha)
+    (c : ℂ) : (c • a).HasProperOutputSupport := by
+  rw [hasProperOutputSupport_iff_kernel, slice_smul_eq]
+  exact TauCeti.HasProperOutputSupport.smul_left (fun _ _ ↦ c)
+    (hasProperOutputSupport_iff_kernel.1 ha)
 
 theorem HasProperSupport.smul {a : Amplitude n V W m} (ha : a.HasProperSupport)
     (c : ℂ) : (c • a).HasProperSupport :=
@@ -313,18 +315,18 @@ yields an amplitude with proper input support. -/
 theorem hasProperInputSupport_smulPositions_of_hasProperInputSupport (a : Amplitude n V W m)
     {φ : CoordinateSpace n × CoordinateSpace n → ℂ} (hφ : ContDiff ℝ ∞ φ)
     (hφ_in : TauCeti.HasProperInputSupport fun x y ↦ φ (x, y)) :
-    (a.smulPositions φ hφ).HasProperInputSupport :=
-  hasProperInputSupport_iff_kernel.2 <| (slice_smulPositions_eq a φ hφ).symm ▸
-    hφ_in.smul_right _
+    (a.smulPositions φ hφ).HasProperInputSupport := by
+  rw [hasProperInputSupport_iff_kernel, slice_smulPositions_eq]
+  exact hφ_in.smul_right _
 
 /-- Multiplying any amplitude by a spatial cutoff `φ(x, y)` with `TauCeti.HasProperOutputSupport`
 yields an amplitude with proper output support. -/
 theorem hasProperOutputSupport_smulPositions_of_hasProperOutputSupport (a : Amplitude n V W m)
     {φ : CoordinateSpace n × CoordinateSpace n → ℂ} (hφ : ContDiff ℝ ∞ φ)
     (hφ_out : TauCeti.HasProperOutputSupport fun x y ↦ φ (x, y)) :
-    (a.smulPositions φ hφ).HasProperOutputSupport :=
-  hasProperOutputSupport_iff_kernel.2 <| (slice_smulPositions_eq a φ hφ).symm ▸
-    hφ_out.smul_right _
+    (a.smulPositions φ hφ).HasProperOutputSupport := by
+  rw [hasProperOutputSupport_iff_kernel, slice_smulPositions_eq]
+  exact hφ_out.smul_right _
 
 /-- Multiplying any amplitude by a properly supported spatial cutoff `φ(x, y)` yields a properly
 supported amplitude. -/
@@ -341,10 +343,10 @@ theorem hasProperSupport_smulPositions_of_hasProperSupport (a : Amplitude n V W 
 /-- Multiplying by a smooth function of the positions keeps proper output support. -/
 theorem HasProperOutputSupport.smulPositions {a : Amplitude n V W m} (ha : a.HasProperOutputSupport)
     {φ : CoordinateSpace n × CoordinateSpace n → ℂ} (hφ : ContDiff ℝ ∞ φ) :
-    (a.smulPositions φ hφ).HasProperOutputSupport :=
-  hasProperOutputSupport_iff_kernel.2 <| (slice_smulPositions_eq a φ hφ).symm ▸
-    TauCeti.HasProperOutputSupport.smul_left (fun x y ↦ φ (x, y))
-      (hasProperOutputSupport_iff_kernel.1 ha)
+    (a.smulPositions φ hφ).HasProperOutputSupport := by
+  rw [hasProperOutputSupport_iff_kernel, slice_smulPositions_eq]
+  exact TauCeti.HasProperOutputSupport.smul_left (fun x y ↦ φ (x, y))
+    (hasProperOutputSupport_iff_kernel.1 ha)
 
 /-- Multiplying by a smooth function of the positions keeps proper support. -/
 theorem HasProperSupport.smulPositions {a : Amplitude n V W m} (ha : a.HasProperSupport)
