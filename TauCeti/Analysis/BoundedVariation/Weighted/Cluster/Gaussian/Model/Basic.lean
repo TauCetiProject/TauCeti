@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Basic
 public import TauCeti.Geometry.Euclidean.SimplexTangent
 import TauCeti.Analysis.BoundedVariation.Weighted.Frontier
+import TauCeti.Analysis.Convex.Halfspace
 import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Topology.Order.OrderClosed
@@ -63,44 +64,6 @@ theorem modelCellRay_apply {q : ℕ} (i k : Fin q) :
     (modelCellRay i).val k = (if k = i then (q : ℝ) else 0) - 1 := by
   simp [modelCellRay, PiLp.sub_apply, eq_comm]
 
-/-- The closure of a model cell is the region where its own coordinate attains the maximum. -/
-theorem closure_modelCell {q : ℕ} (i : Fin q) :
-    closure (modelCell q i) = {z | ∀ j, z.val j ≤ z.val i} := by
-  let D : Set (simplexTangent (Fin q)) := {z | ∀ j, z.val j ≤ z.val i}
-  have hclosed : IsClosed D := by
-    have h : D = ⋂ j : Fin q, {z : simplexTangent (Fin q) | z.val j ≤ z.val i} := by
-      ext z
-      simp [D]
-    rw [h]
-    exact isClosed_iInter fun j ↦ isClosed_le
-      ((PiLp.continuous_apply 2 _ j).comp continuous_subtypeVal)
-      ((PiLp.continuous_apply 2 _ i).comp continuous_subtypeVal)
-  have hsub : modelCell q i ⊆ D := by
-    intro z hz
-    dsimp only [D, mem_ofPred_eq]
-    intro j
-    by_cases hji : j = i
-    · rw [hji]
-    · exact ((mem_modelCell.mp hz) j hji).le
-  apply (closure_minimal hsub hclosed).antisymm
-  · intro z hz
-    apply Metric.mem_closure_iff.mpr
-    intro ε hε
-    let v := modelCellRay i
-    let t := ε / (2 * (‖v‖ + 1))
-    have ht : 0 < t := div_pos hε (by positivity)
-    have hq : (0 : ℝ) < q := Nat.cast_pos.mpr (Fin.pos_iff_nonempty.mpr ⟨i⟩)
-    refine ⟨z + t • v, mem_modelCell.mpr ?_, ?_⟩
-    · intro j hji
-      simp only [Submodule.coe_add, Submodule.coe_smul, PiLp.add_apply, PiLp.smul_apply,
-        smul_eq_mul, v, modelCellRay_apply, hji, ite_false, ite_true]
-      have hle : z.val j ≤ z.val i := hz j
-      nlinarith [mul_pos ht hq]
-    · simp only [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg ht.le,
-        t]
-      rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-      nlinarith [mul_nonneg hε.le (norm_nonneg v)]
-
 /-- The model cell with apex `x`. -/
 def translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
     Set (simplexTangent (Fin q)) :=
@@ -153,7 +116,12 @@ theorem inner_modelCellNormal {q : ℕ} (z : simplexTangent (Fin q)) (i j : Fin 
 /-- The normal between a label and itself vanishes. -/
 @[simp]
 theorem modelCellNormal_self {q : ℕ} (i : Fin q) : modelCellNormal i i = 0 :=
-  Subtype.ext (sub_self _)
+  Submodule.coe_eq_zero.mp (by rw [coe_modelCellNormal, sub_self])
+
+/-- Swapping the two labels negates the normal. -/
+@[simp]
+theorem neg_modelCellNormal {q : ℕ} (i j : Fin q) : -modelCellNormal i j = modelCellNormal j i :=
+  Subtype.ext (by simp only [Submodule.coe_neg, coe_modelCellNormal, neg_sub])
 
 /-- The difference of two distinct coordinate unit vectors has length `√2`. -/
 theorem norm_modelCellNormal {q : ℕ} {i j : Fin q} (hij : i ≠ j) :
@@ -161,6 +129,36 @@ theorem norm_modelCellNormal {q : ℕ} {i j : Fin q} (hij : i ≠ j) :
   apply (sq_eq_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).1
   rw [Real.sq_sqrt (by norm_num), ← real_inner_self_eq_norm_sq, inner_modelCellNormal]
   norm_num [modelCellNormal_apply, hij, hij.symm]
+
+/-- The closure of a model cell is the region where its own coordinate attains the maximum. -/
+theorem closure_modelCell {q : ℕ} (i : Fin q) :
+    closure (modelCell q i) = {z | ∀ j, z.val j ≤ z.val i} := by
+  let g (j : {j : Fin q // j ≠ i}) : simplexTangent (Fin q) →ᴬ[ℝ] ℝ :=
+    (innerSL ℝ (modelCellNormal i j.val)).toContinuousAffineMap
+  have hg (j : {j : Fin q // j ≠ i}) (z : simplexTangent (Fin q)) :
+      g j z = z.val j - z.val i := by
+    simp only [g, ContinuousLinearMap.coe_toContinuousAffineMap, innerSL_apply_apply,
+      real_inner_comm, inner_modelCellNormal]
+  have hcell : modelCell q i = univ ∩ {z | ∀ j, g j z < 0} := by
+    ext z
+    simp only [mem_modelCell, univ_inter, mem_ofPred_eq, hg, sub_neg, Subtype.forall]
+  have hq : (0 : ℝ) < q := Nat.cast_pos.mpr (Fin.pos_iff_nonempty.mpr ⟨i⟩)
+  have hne : (univ ∩ {z | ∀ j, g j z < 0}).Nonempty := by
+    refine hcell ▸ ⟨modelCellRay i, mem_modelCell.mpr fun j hji ↦ ?_⟩
+    simp only [modelCellRay_apply, hji, ite_false, ite_true]
+    linarith
+  rw [hcell, convex_univ.closure_inter_setOf_forall_neg isClosed_univ g hne]
+  ext z
+  simp only [univ_inter, mem_ofPred_eq, hg, sub_nonpos, Subtype.forall]
+  exact ⟨fun h j ↦ if hji : j = i then hji ▸ le_rfl else h j hji, fun h j _ ↦ h j⟩
+
+/-- The closure of the model cell with apex `x` is the region where its own translated coordinate
+attains the maximum. -/
+theorem closure_translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
+    closure (translatedModelCell x i) = {z | ∀ j, (z - x).val j ≤ (z - x).val i} := by
+  ext z
+  simp only [translatedModelCell_eq_vadd, closure_vadd, closure_modelCell,
+    mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub, mem_ofPred_eq]
 
 /-- A translated model cell is the finite intersection of the open affine half-spaces
 `{z | ⟪z, e_j - e_i⟫ < ⟪x, e_j - e_i⟫}`, one for each index `j ≠ i`. -/
