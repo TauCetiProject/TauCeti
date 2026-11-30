@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Mackey
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.RingTheory.Artinian.Module
+import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.FieldTheory.Finite.MinpolyOrbit
 import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
@@ -381,24 +382,21 @@ theorem greenCuspidal_comp_algHom [Finite k] (σ : K →ₐ[k] K) (η : K → �
 
 variable [Fintype k]
 
-/-- `z ↦ η (z ^ q ^ i)` is `η` composed with the `i`-th power of the Frobenius. -/
-private theorem comp_pow_card_pow_eq_comp_frobeniusAlgHom_pow (η : K → ℂ) (i : ℕ) :
-    (fun z ↦ η (z ^ Fintype.card k ^ i)) =
-      η ∘ (_root_.FiniteField.frobeniusAlgHom k K ^ i) := by
-  funext z
-  simp [_root_.FiniteField.coe_frobeniusAlgHom]
-
 /-- The eigenvalue sum of `z ↦ η (z ^ q ^ i)` is that of `η`. -/
 theorem eigenvalueSum_comp_pow_card_pow (η : K → ℂ) (i : ℕ) :
     (eigenvalueSum K (fun z ↦ η (z ^ Fintype.card k ^ i)) : HallAlgebra k) =
       eigenvalueSum K η := by
-  rw [comp_pow_card_pow_eq_comp_frobeniusAlgHom_pow, eigenvalueSum_comp_algHom]
+  simpa only [Function.comp_def, TauCeti.FiniteField.frobeniusAlgHom_pow_apply,
+    Nat.card_eq_fintype_card] using
+    eigenvalueSum_comp_algHom K (_root_.FiniteField.frobeniusAlgHom k K ^ i) η
 
 /-- Green's cuspidal function of `z ↦ η (z ^ q ^ i)` is that of `η`. -/
 theorem greenCuspidal_comp_pow_card_pow (η : K → ℂ) (i : ℕ) :
     (greenCuspidal K (fun z ↦ η (z ^ Fintype.card k ^ i)) : HallAlgebra k) =
       greenCuspidal K η := by
-  rw [comp_pow_card_pow_eq_comp_frobeniusAlgHom_pow, greenCuspidal_comp_algHom]
+  simpa only [Function.comp_def, TauCeti.FiniteField.frobeniusAlgHom_pow_apply,
+    Nat.card_eq_fintype_card] using
+    greenCuspidal_comp_algHom K (_root_.FiniteField.frobeniusAlgHom k K ^ i) η
 
 end Frobenius
 
