@@ -32,7 +32,8 @@ More generally, the coordinates along an orthonormal family are independent stan
   `Submodule.preimage_orthogonalProjectionOnto_eq`), has Gaussian measure `γ_F(U)`.
 * `TauCeti.Probability.map_inner_stdGaussian`: the law of `⟪x, ν⟫` is `gaussianReal 0 ‖ν‖²`,
   and `gaussianReal 0 1` for a unit vector (`map_inner_stdGaussian_of_norm_eq_one`).
-* `TauCeti.Probability.stdGaussian_setOf_inner_eq_zero`: hyperplanes through the origin are null.
+* `TauCeti.Probability.stdGaussian_setOf_inner_eq`: affine hyperplanes `{x | ⟪x, ν⟫ = a}` are
+  null.
 * `Orthonormal.map_inner_stdGaussian`: the coordinates `⟪x, e i⟫` along an orthonormal family `e`
   have the standard Gaussian law of `EuclideanSpace ℝ ι`.
 * `TauCeti.Probability.measureReal_stdGaussian_setOf_inner_lt`,
@@ -134,16 +135,16 @@ theorem map_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
   have hν' : ‖ν‖₊ ^ 2 = 1 := by simp [← NNReal.coe_inj, hν]
   rw [map_inner_stdGaussian, hν']
 
-/-- Under the standard Gaussian, a hyperplane `{x | ⟪x, ν⟫ = 0}` orthogonal to a nonzero vector
-`ν` is a null set. -/
-theorem stdGaussian_setOf_inner_eq_zero {ν : E} (hν : ν ≠ 0) :
-    stdGaussian E {x | ⟪x, ν⟫ = 0} = 0 := by
+/-- Under the standard Gaussian, an affine hyperplane `{x | ⟪x, ν⟫ = a}` orthogonal to a nonzero
+vector `ν` is a null set. -/
+theorem stdGaussian_setOf_inner_eq {ν : E} (hν : ν ≠ 0) (a : ℝ) :
+    stdGaussian E {x | ⟪x, ν⟫ = a} = 0 := by
   have : NullSingletonClass (gaussianReal 0 (‖ν‖₊ ^ 2)) :=
     nullSingletonClass_gaussianReal (pow_ne_zero 2 (nnNorm_ne_zero_iff.2 hν))
-  have hset : {x : E | ⟪x, ν⟫ = 0} = (fun x ↦ ⟪x, ν⟫) ⁻¹' {0} := by
+  have hset : {x : E | ⟪x, ν⟫ = a} = (fun x ↦ ⟪x, ν⟫) ⁻¹' {a} := by
     ext
     simp
-  rw [hset, ← Measure.map_apply (by fun_prop) (measurableSet_singleton 0), map_inner_stdGaussian,
+  rw [hset, ← Measure.map_apply (by fun_prop) (measurableSet_singleton a), map_inner_stdGaussian,
     measure_singleton]
 
 /-- **Coordinates along an orthonormal family.** Under the standard Gaussian, the coordinates

@@ -276,25 +276,22 @@ theorem stdGaussian_map_sphereDirection (e : sphere (0 : E) 1) :
     ((measurable_sphereDirection e).prodMk measurable_norm), Measure.map_fst_prod,
     measure_univ, one_smul] at h
 
-/-- **The standard Gaussian measure of a cone.** A measurable set `s` that omits the origin and
-is closed under multiplication by positive scalars has standard Gaussian measure equal to the
+/-- **The standard Gaussian measure of a cone.** In a nontrivial space, a measurable set `s`
+closed under multiplication by positive scalars has standard Gaussian measure equal to the
 uniform measure of its trace on the unit sphere. -/
-theorem stdGaussian_eq_uniformSphereMeasure_of_smul_mem {s : Set E} (hs : MeasurableSet s)
-    (hs₀ : (0 : E) ∉ s) (hsmul : ∀ x ∈ s, ∀ c : ℝ, 0 < c → c • x ∈ s) :
+theorem stdGaussian_eq_uniformSphereMeasure_of_smul_mem [Nontrivial E] {s : Set E}
+    (hs : MeasurableSet s) (hsmul : ∀ x ∈ s, ∀ c : ℝ, 0 < c → c • x ∈ s) :
     stdGaussian E s = uniformSphereMeasure E ((↑) ⁻¹' s) := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · have : s = ∅ := eq_empty_of_forall_notMem fun x hx ↦ hs₀ (Subsingleton.elim x 0 ▸ hx)
-    simp [this]
   obtain ⟨e⟩ : Nonempty (sphere (0 : E) 1) :=
     (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
   have h₀ : stdGaussian E {0} = 0 := by
     rw [stdGaussian_eq_withDensity_norm E]
     exact withDensity_absolutelyContinuous _ _ (measure_singleton 0)
   -- Away from the origin, `x` lies in the cone exactly when its direction does.
-  have hpre : sphereDirection e ⁻¹' ((↑) ⁻¹' s) \ {0} = s := by
+  have hpre : sphereDirection e ⁻¹' ((↑) ⁻¹' s) \ {0} = s \ {0} := by
     ext x
     rcases eq_or_ne x 0 with rfl | hx
-    · simp [hs₀]
+    · simp
     have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
     have hdir : (sphereDirection e x : E) = ‖x‖⁻¹ • x :=
       ((inv_smul_eq_iff₀ hx'.ne').2 (norm_smul_sphereDirection e x).symm).symm
@@ -302,7 +299,7 @@ theorem stdGaussian_eq_uniformSphereMeasure_of_smul_mem {s : Set E} (hs : Measur
     exact ⟨fun h ↦ by simpa [smul_smul, hx'.ne'] using hsmul _ h ‖x‖ hx',
       fun h ↦ hsmul x h _ (inv_pos.2 hx')⟩
   calc stdGaussian E s = stdGaussian E (sphereDirection e ⁻¹' ((↑) ⁻¹' s)) := by
-        conv_lhs => rw [← hpre, measure_sdiff_null h₀]
+        rw [← measure_sdiff_null h₀, ← hpre, measure_sdiff_null h₀]
     _ = uniformSphereMeasure E ((↑) ⁻¹' s) := by
         rw [← Measure.map_apply (measurable_sphereDirection e)
           (hs.preimage measurable_subtypeVal), stdGaussian_map_sphereDirection]

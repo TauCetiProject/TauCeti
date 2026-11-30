@@ -111,7 +111,7 @@ private theorem stdGaussian_euclideanSpace_fin_two_cone {θ : ℝ} (h₀ : 0 ≤
     rw [AddCircle.add_projection_respects_measure (2 * π) (-(π / 2)) hA, hpre]
     refine le_antisymm ((measure_mono hup).trans_eq ?_) (le_of_eq_of_le ?_ (measure_mono hlow))
     all_goals simp
-  rw [stdGaussian_eq_uniformSphereMeasure_of_smul_mem hS (by simp [S]) hcone,
+  rw [stdGaussian_eq_uniformSphereMeasure_of_smul_mem hS hcone,
     ← map_circleSphereHomeomorph_haarAddCircle,
     Measure.map_apply circleSphereHomeomorph.measurable (hS.preimage measurable_subtypeVal),
     ENNReal.ofReal_div_of_pos two_pi_pos,
@@ -172,8 +172,8 @@ theorem stdGaussian_sign_inner_ne {u v : E} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1
   set A₂ := {g : E | ⟪g, v⟫ < 0 ∧ 0 ≤ ⟪g, u⟫}
   set Z := {g : E | ⟪g, u⟫ = 0} ∪ {g : E | ⟪g, v⟫ = 0}
   have hZ : stdGaussian E Z = 0 := measure_union_null
-    (stdGaussian_setOf_inner_eq_zero (norm_ne_zero_iff.1 (hu ▸ one_ne_zero)))
-    (stdGaussian_setOf_inner_eq_zero (norm_ne_zero_iff.1 (hv ▸ one_ne_zero)))
+    (stdGaussian_setOf_inner_eq (norm_ne_zero_iff.1 (hu ▸ one_ne_zero)) 0)
+    (stdGaussian_setOf_inner_eq (norm_ne_zero_iff.1 (hv ▸ one_ne_zero)) 0)
   have hA₂ : MeasurableSet A₂ := by measurability
   have hsub : A₁ ∪ A₂ ⊆ D := by
     rintro g (⟨h₁, h₂⟩ | ⟨h₁, h₂⟩) <;> simp only [D, mem_ofPred_eq, sign_neg h₁]
