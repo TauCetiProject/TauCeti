@@ -76,11 +76,11 @@ which are close to `f x` and `f y` by continuity.
 ## Second-order equations with Cauchy data
 
 A function `a` integrable on `[t₀, T]` solves `a'' = b` with `a(t₀) = a'(t₀) = 0` weakly when
-`∫_{[t₀,T]} θ'' a = ∫_{[t₀,T]} θ b` for every `C²` function `θ` with `θ(T) = θ'(T) = 0`:
+`∫_{[t₀,T]} θ'' a = ∫_{[t₀,T]} θ b` for every smooth `θ` with `θ(T) = θ'(T) = 0`:
 integrating by parts twice, the boundary terms at `T` vanish with `θ`, and those at `t₀` with the
-Cauchy data. Then `a(t) = ∫_{(t₀,t]} (t - s) b(s) ds` almost everywhere. Every continuous `g` is
-`θ''` for the second primitive `θ(t) = ∫_t^T (s - t) g(s) ds`
-(`Continuous.contDiff_two_integral_sub_smul`), and Fubini's theorem on the triangle
+Cauchy data. Then `a(t) = ∫_{(t₀,t]} (t - s) b(s) ds` almost everywhere. Every smooth `g` is
+`θ''` for the smooth second primitive `θ(t) = ∫_t^T (s - t) g(s) ds`
+(`ContDiff.contDiff_integral_sub_smul`), and Fubini's theorem on the triangle
 `t₀ ≤ t ≤ s ≤ T` turns `∫ θ b` into `∫ g A` with `A(s) = ∫_{(t₀,s]} (s - t) b(t) dt`
 (`TauCeti.setIntegral_integral_sub_smul_smul_eq`). So `∫ g (a - A) = 0` for every test function
 `g` on `(t₀, T)`, and the zeroth-order lemma applies.
@@ -597,7 +597,7 @@ integrable on `[t₀, T]`. If
 
 `∫_{[t₀,T]} θ''(t) a(t) dt = ∫_{[t₀,T]} θ(t) b(t) dt`
 
-for every `C²` function `θ` with `θ(T) = θ'(T) = 0`, then for almost every `t ∈ [t₀, T]`,
+for every smooth `θ` with `θ(T) = θ'(T) = 0`, then for almost every `t ∈ [t₀, T]`,
 
 `a(t) = ∫_{(t₀,t]} (t - s) b(s) ds`.
 
@@ -606,7 +606,7 @@ The test functions are not required to vanish near `t₀`: this is what imposes 
 `θ(t₀) a'(t₀) - θ'(t₀) a(t₀)` of the integration by parts. -/
 theorem ae_eq_setIntegral_sub_smul_of_forall_setIntegral_deriv_deriv_smul_eq {a b : ℝ → F}
     {t₀ T : ℝ} (ha : IntegrableOn a (Icc t₀ T)) (hb : IntegrableOn b (Icc t₀ T))
-    (h : ∀ θ : ℝ → ℝ, ContDiff ℝ 2 θ → θ T = 0 → deriv θ T = 0 →
+    (h : ∀ θ : ℝ → ℝ, ContDiff ℝ ∞ θ → θ T = 0 → deriv θ T = 0 →
       ∫ t in Icc t₀ T, deriv (deriv θ) t • a t = ∫ t in Icc t₀ T, θ t • b t) :
     ∀ᵐ t ∂volume.restrict (Icc t₀ T), a t = ∫ s in Ioc t₀ t, (t - s) • b s := by
   set A : ℝ → F := fun t ↦ ∫ s in Ioc t₀ t, (t - s) • b s
@@ -616,7 +616,7 @@ theorem ae_eq_setIntegral_sub_smul_of_forall_setIntegral_deriv_deriv_smul_eq {a 
   have key : ∀ g : ℝ → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ Ioo t₀ T →
       ∫ x, g x • (a x - A x) = 0 := by
     intro g hg _ hgs
-    have hθ := h _ (hg.continuous.contDiff_two_integral_sub_smul T) (by simp)
+    have hθ := h _ ((hg.contDiff_integral_sub_smul T).of_le le_self_add) (by simp)
       (by rw [hg.continuous.deriv_integral_sub_smul]; simp)
     rw [hg.continuous.deriv_integral_sub_smul, funext (hg.continuous.deriv_integral g T),
       setIntegral_integral_sub_smul_smul_eq hg.continuous.integrableOn_Icc hb] at hθ

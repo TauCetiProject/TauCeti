@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
@@ -44,8 +43,8 @@ continuous with values in `L²`.
 
 For solutions obtained as limits in mixed norms, the natural form of the equation is the wave
 equation tested against `θ(t) φ(x)` rather than Taylor's formula. Once the Cauchy data are taken
-into account, this weak formulation with zero Cauchy data reads: for every `C²` function `θ` with
-`θ(T) = θ'(T) = 0`,
+into account, this weak formulation with zero Cauchy data reads: for every smooth function `θ`
+with `θ(T) = θ'(T) = 0`,
 
 `∫_{[0,T]} θ''(t) u(t)(φ) dt = ∫_{[0,T]} θ(t) u(t)(Δφ) dt`,
 
@@ -100,7 +99,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter Topology TemperedDistribution
-open scoped FourierTransform Laplacian SchwartzMap ENNReal
+open scoped ContDiff FourierTransform Laplacian SchwartzMap ENNReal
 
 namespace TauCeti
 
@@ -151,7 +150,10 @@ private theorem ae_norm_apply_le_of_ae_apply_eq {u : ℝ → 𝓢'(E, F)} {T : �
           (ae_of_all _ fun _ ↦ abs_nonneg _)
           (Eventually.of_forall fun _ hx ↦ Ioc_subset_Ioc_right htT.2 hx))
           (mul_nonneg (htT.1.le.trans htT.2) (norm_nonneg _))
-      _ = _ := by simp; ring
+      _ = _ := by
+        simp only [zero_add, Function.iterate_one, pow_one, pow_zero, Nat.factorial_zero,
+          Nat.cast_one, div_one]
+        ring
   | succ k ih =>
     filter_upwards [h φ, ae_restrict_mem measurableSet_Ioc] with t ht htT
     obtain ⟨c, hc⟩ : ∃ c : ℝ,
@@ -186,36 +188,10 @@ private theorem ae_apply_eq_zero_of_hasCompactSupport_fourier {u : ℝ → 𝓢'
       u t φ = ∫ s in Ioc 0 t, (t - s) • u s (Δ φ))
     {φ : 𝓢(E, ℂ)} (hφ : HasCompactSupport ((𝓕 φ : 𝓢(E, ℂ)) : E → ℂ)) :
     ∀ᵐ t ∂volume.restrict (Ioc 0 T), u t φ = 0 := by
-  obtain ⟨C, -, hB⟩ :=
-    exists_norm_toLp_iterate_laplacian_le_of_isVanishingOn_fourier (E := E) (F := ℂ)
-  -- The Fourier transform of `φ` vanishes outside a closed ball.
-  obtain ⟨R, hR, hφR⟩ := exists_pos_isVanishingOn_fourier_compl_closedBall_of_hasCompactSupport hφ
-  set M := ∫ s in Ioc 0 T, |m s|
   -- Iterate the weak formulation and apply Bernstein's inequality to `Δᵏ⁺¹ φ`.
-  have hle : ∀ k : ℕ, ∀ᵐ t ∂volume.restrict (Ioc 0 T), ‖u t φ‖ ≤
-      C * R ^ 2 * T * ‖φ.toLp p volume‖ * M * ((C * R ^ 2 * T * t) ^ k / k.factorial) := by
-    intro k
-    filter_upwards [ae_norm_apply_le_of_ae_apply_eq hm hbound h k φ,
-      ae_restrict_mem measurableSet_Ioc] with t hA htT
-    have hMt : 0 ≤ M * T ^ (k + 1) * t ^ k / k.factorial := by
-      have := pow_nonneg htT.1.le k
-      have := pow_nonneg (htT.1.le.trans htT.2) (k + 1)
-      have : 0 ≤ M := setIntegral_nonneg measurableSet_Ioc fun _ _ ↦ abs_nonneg _
-      positivity
-    have hBk := mul_le_mul_of_nonneg_right (hB (p := p) hR (k + 1) φ hφR) hMt
-    calc ‖u t φ‖ ≤ ‖(Δ^[k + 1] φ : 𝓢(E, ℂ)).toLp p volume‖ *
-          (M * T ^ (k + 1) * t ^ k / k.factorial) := by
-          simpa only [mul_div_assoc, mul_assoc] using hA
-      _ ≤ (C * R ^ 2) ^ (k + 1) * ‖φ.toLp p volume‖ *
-          (M * T ^ (k + 1) * t ^ k / k.factorial) := hBk
-      _ = _ := by ring
-  rw [← ae_all_iff] at hle
-  filter_upwards [hle] with t ht
-  -- The bounds tend to zero, since `xᵏ / k! → 0`.
-  have hlim := (FloorSemiring.tendsto_pow_div_factorial_atTop (C * R ^ 2 * T * t)).const_mul
-    (C * R ^ 2 * T * ‖φ.toLp p volume‖ * M)
-  rw [mul_zero] at hlim
-  exact norm_le_zero_iff.1 (ge_of_tendsto' hlim ht)
+  filter_upwards [ae_all_iff.2 fun k ↦ ae_norm_apply_le_of_ae_apply_eq hm hbound h k φ] with t ht
+  exact eq_zero_of_forall_norm_le_norm_toLp_iterate_laplacian_mul_pow_div_factorial
+    (A := (∫ s in Ioc 0 T, |m s|) * T) (B := T * t) hφ fun k ↦ (ht k).trans_eq (by ring)
 
 /-- **Uniqueness for the wave equation in the sense of distributions, almost everywhere in time.**
 Let `u : ℝ → 𝓢'(E, F)` solve the free wave equation `∂ₜ²u = Δu` with zero Cauchy data in the
@@ -343,8 +319,8 @@ theorem eqOn_zero_of_forall_integral_smul_eq_setIntegral_sub_smul_integral_lapla
 
 /-- **Uniqueness for the Cauchy problem of the wave equation in the sense of distributions.** Let
 `u : ℝ → 𝓢'(E, F)` solve the free wave equation `∂ₜ²u = Δu` with zero Cauchy data
-`u(0) = ∂ₜu(0) = 0` in the weak sense on `[0, T]`: for every Schwartz function `φ` and every `C²`
-function `θ` of time with `θ(T) = θ'(T) = 0`,
+`u(0) = ∂ₜu(0) = 0` in the weak sense on `[0, T]`: for every Schwartz function `φ` and every
+smooth function `θ` of time with `θ(T) = θ'(T) = 0`,
 
 `∫_{[0,T]} θ''(t) u(t)(φ) dt = ∫_{[0,T]} θ(t) u(t)(Δφ) dt`.
 
@@ -358,7 +334,7 @@ theorem ae_apply_eq_zero_of_forall_setIntegral_deriv_deriv_smul_apply_eq [Comple
     (hm : IntegrableOn m (Icc 0 T))
     (hmeas : ∀ φ : 𝓢(E, ℂ), AEStronglyMeasurable (fun t ↦ u t φ) (volume.restrict (Icc 0 T)))
     (hbound : ∀ᵐ s ∂volume.restrict (Icc 0 T), ∀ φ : 𝓢(E, ℂ), ‖u s φ‖ ≤ m s * ‖φ.toLp p‖)
-    (h : ∀ (φ : 𝓢(E, ℂ)) (θ : ℝ → ℝ), ContDiff ℝ 2 θ → θ T = 0 → deriv θ T = 0 →
+    (h : ∀ (φ : 𝓢(E, ℂ)) (θ : ℝ → ℝ), ContDiff ℝ ∞ θ → θ T = 0 → deriv θ T = 0 →
       ∫ t in Icc 0 T, deriv (deriv θ) t • u t φ = ∫ t in Icc 0 T, θ t • u t (Δ φ))
     (φ : 𝓢(E, ℂ)) : ∀ᵐ t ∂volume.restrict (Icc 0 T), u t φ = 0 := by
   have hint (ψ : 𝓢(E, ℂ)) : IntegrableOn (fun t ↦ u t ψ) (Icc 0 T) :=
@@ -377,7 +353,7 @@ theorem ae_apply_eq_zero_of_forall_setIntegral_deriv_deriv_smul_apply_eq [Comple
 /-- **Uniqueness for the Cauchy problem of the wave equation in `L¹_t L^r_x`.** Let `1 ≤ r ≤ ∞`
 and let `u : ℝ → L^r(E, F)` have `s ↦ ‖u(s)‖_r` integrable on `[0, T]`. Suppose that `u` solves the
 free wave equation `∂ₜ²u = Δu` with zero Cauchy data `u(0) = ∂ₜu(0) = 0` in the weak sense on
-`[0, T]`: for every Schwartz function `φ` and every `C²` function `θ` of time with
+`[0, T]`: for every Schwartz function `φ` and every smooth function `θ` of time with
 `θ(T) = θ'(T) = 0`,
 
 `∫_{[0,T]} θ''(t) ∫ φ u(t) dt = ∫_{[0,T]} θ(t) ∫ (Δφ) u(t) dt`,
@@ -391,7 +367,7 @@ theorem ae_integral_smul_eq_zero_of_forall_setIntegral_deriv_deriv_smul_integral
     (hu : IntegrableOn (fun s ↦ ‖u s‖) (Icc 0 T))
     (hmeas : ∀ φ : 𝓢(E, ℂ),
       AEStronglyMeasurable (fun t ↦ ∫ x, φ x • u t x) (volume.restrict (Icc 0 T)))
-    (h : ∀ (φ : 𝓢(E, ℂ)) (θ : ℝ → ℝ), ContDiff ℝ 2 θ → θ T = 0 → deriv θ T = 0 →
+    (h : ∀ (φ : 𝓢(E, ℂ)) (θ : ℝ → ℝ), ContDiff ℝ ∞ θ → θ T = 0 → deriv θ T = 0 →
       ∫ t in Icc 0 T, deriv (deriv θ) t • ∫ x, φ x • u t x =
         ∫ t in Icc 0 T, θ t • ∫ x, (Δ φ) x • u t x)
     (φ : 𝓢(E, ℂ)) : ∀ᵐ t ∂volume.restrict (Icc 0 T), ∫ x, φ x • u t x = 0 := by
