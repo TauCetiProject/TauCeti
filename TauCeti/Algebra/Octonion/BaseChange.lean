@@ -30,48 +30,6 @@ namespace TauCeti.Octonion
 
 open TensorProduct
 
-variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
-
-/-- Apply a coefficient homomorphism to all entries of a Zorn vector matrix. -/
-def map (f : R →+* S) : Octonion R →+* Octonion S where
-  toFun x := ⟨f x.a, f x.b, f ∘ x.v, f ∘ x.w⟩
-  map_zero' := by
-    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;> simp
-  map_one' := by
-    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;> simp
-  map_add' x y := by
-    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;> simp
-  map_mul' x y := by
-    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_)
-    · simp [RingHom.map_dotProduct]
-    · simp [RingHom.map_dotProduct]
-    · fin_cases i <;> simp [cross_apply, Matrix.vecHead, Matrix.vecTail, smul_eq_mul]
-    · fin_cases i <;> simp [cross_apply, Matrix.vecHead, Matrix.vecTail, smul_eq_mul]
-
-@[simp] theorem map_a (f : R →+* S) (x : Octonion R) : (map f x).a = f x.a := (rfl)
-@[simp] theorem map_b (f : R →+* S) (x : Octonion R) : (map f x).b = f x.b := (rfl)
-@[simp] theorem map_v (f : R →+* S) (x : Octonion R) : (map f x).v = f ∘ x.v := (rfl)
-@[simp] theorem map_w (f : R →+* S) (x : Octonion R) : (map f x).w = f ∘ x.w := (rfl)
-
-@[simp] theorem map_id : map (RingHom.id R) = RingHom.id (Octonion R) := by
-  ext x <;> rfl
-
-@[simp] theorem map_comp (f : S →+* T) (g : R →+* S) :
-    map (f.comp g) = (map f).comp (map g) := by
-  ext x <;> rfl
-
-@[simp] theorem map_smul (f : R →+* S) (r : R) (x : Octonion R) :
-    map f (r • x) = f r • map f x := by
-  refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;>
-    simp [smul_eq_mul]
-
-/-- The induced `K`-action on coefficients is compatible with their `A`-action. -/
-instance {K A : Type*} [CommSemiring K] [Semiring A] [Algebra K A] :
-    IsScalarTower K A (Octonion A) where
-  smul_assoc r a x := by
-    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;>
-      simp
-
 variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
 
 /-- The coefficient map associated to an extension of scalars, as an `R`-linear map. -/
@@ -92,7 +50,7 @@ theorem isBaseChange_baseChangeMap : IsBaseChange A (baseChangeMap R A) := by
   have hp := IsBaseChange.prodMap f _ hf
     (IsBaseChange.prodMap f _ hf (IsBaseChange.prodMap _ _ hv hv))
   apply (IsBaseChange.iff_of_equiv_comm (linearEquivProd R R) (linearEquivProd A A) ?_).mpr hp
-  ext x <;> simp [f, baseChangeMap, map]
+  ext x <;> simp [f, baseChangeMap_apply]
 
 /-- The canonical comparison from the base change of the split octonions to split octonions
 with extended coefficients. It is an `A`-linear equivalence that preserves `1` and multiplication
