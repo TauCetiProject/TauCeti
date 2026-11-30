@@ -23,7 +23,8 @@ invariant under multiplication by `i`. Its Hermitian form `H_α(u, v) = α(u, i 
 for every `h`-orthonormal basis `u`: the sum of the eigenvalues of `α` relative to `h` is the trace
 `tr_ω α`, computed on the real frame `(u_k, i u_k)`. The right side is the sum that the
 wedge-product form of the trace identity, `n·α ∧ ω^{n−1} = (tr_ω α)·ω^n`, produces on such a
-frame.
+frame. Since `α ↦ H_α` is real linear on (1,1)-forms, the relative eigenvalues of a combination
+`a α + b β` are the eigenvalues of the operator `a A_α + b A_β`.
 
 ## Main results
 
@@ -34,8 +35,12 @@ frame.
 * `ContinuousAlternatingMap.apply_relEigenvectorBasis_eq_zero`,
   `ContinuousAlternatingMap.apply_relEigenvectorBasis_I_smul`: on the eigenbasis `u` of `H_α`,
   `α(uᵢ, uⱼ) = 0` and `α(uᵢ, i uⱼ) = λᵢ[α] δᵢⱼ`, so `α` is diagonal on the real frame `(uᵢ, i uᵢ)`.
+* `ContinuousAlternatingMap.relEigenvalues_hermitianSesqForm_nonneg`: a positive (1,1)-form,
+  `α(u, i u) ≥ 0`, has nonnegative eigenvalues.
 * `ContinuousAlternatingMap.apply_relEigenvectorBasis_ofComplexModule`: the same diagonal values
   with the complex structure `TauCeti.AlmostComplexStructure.ofComplexModule E` in place of `i`.
+* `TauCeti.AlmostComplexStructure.relEigenvalues_smul_add_smul`: `λ[a α + b β]` are the
+  eigenvalues of `a A_α + b A_β`.
 
 ## References
 
@@ -91,6 +96,16 @@ theorem apply_relEigenvectorBasis_I_smul (hn : finrank ℂ E = n) (i j : Fin n) 
   have h := congrArg Complex.re ((isSymm_hermitianSesqForm hα).apply_relEigenvectorBasis hn i j)
   simpa [hermitianSesqForm_apply, re_hermitianForm, apply_ite] using h
 
+/-- **A positive (1,1)-form has nonnegative eigenvalues.** If `α(u, i u) ≥ 0` for every `u`, the
+eigenvalues of `H_α` relative to the inner product are nonnegative: `λⱼ[α] = α(uⱼ, i uⱼ)` on the
+eigenbasis `u`. -/
+theorem relEigenvalues_hermitianSesqForm_nonneg (hn : finrank ℂ E = n)
+    (hpos : ∀ u : E, 0 ≤ α ![u, I • u]) (j : Fin n) :
+    0 ≤ (isSymm_hermitianSesqForm hα).relEigenvalues hn j := by
+  have h := apply_relEigenvectorBasis_I_smul hα hn j j
+  simp only [↓reduceIte] at h
+  exact h ▸ hpos _
+
 /-- **A (1,1)-form is diagonal on its eigenbasis**, with the complex structure
 `J = TauCeti.AlmostComplexStructure.ofComplexModule E` of multiplication by `i`: on the
 orthonormal eigenbasis `u` of `H_α`, `α(uᵢ, J uⱼ) = λᵢ[α] δᵢⱼ`. -/
@@ -102,3 +117,28 @@ theorem apply_relEigenvectorBasis_ofComplexModule (hn : finrank ℂ E = n) (i j 
   simpa using apply_relEigenvectorBasis_I_smul hα hn i j
 
 end ContinuousAlternatingMap
+
+namespace TauCeti.AlmostComplexStructure
+
+open ContinuousAlternatingMap
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDimensional ℂ E]
+
+/-- **The relative eigenvalues of a combination of (1,1)-forms.** For real (1,1)-forms `α`, `β`
+and real `a`, `b`, the relative eigenvalues `λ[a α + b β]` are the eigenvalues of `a A_α + b A_β`,
+where `A_γ` is the symmetric operator of the Hermitian form `H_γ`. -/
+theorem relEigenvalues_smul_add_smul {n : ℕ} (hn : finrank ℂ E = n) (α β : realOneOneForms E)
+    (a b : ℝ) :
+    (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul (a • α + b • β))).relEigenvalues hn =
+      (((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).isSymmetric_toSesqForm_symm
+          |>.smul (RCLike.conj_ofReal a)).add
+        ((isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).isSymmetric_toSesqForm_symm
+          |>.smul (RCLike.conj_ofReal b))).eigenvalues hn := by
+  rw [LinearMap.IsSymm.relEigenvalues_def]
+  congr 1
+  rw [hermitianSesqForm_add, hermitianSesqForm_smul, hermitianSesqForm_smul, map_add, map_smul,
+    map_smul]
+  -- `IsSymmetric.smul` scales by `algebraMap ℝ ℂ a`; `map_smul` produces the coercion `(a : ℂ)`.
+  simp only [Complex.coe_smul, Complex.coe_algebraMap]
+
+end TauCeti.AlmostComplexStructure
