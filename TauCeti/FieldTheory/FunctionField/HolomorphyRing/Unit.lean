@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.AffineModel.SInteger
 public import TauCeti.FieldTheory.FunctionField.HolomorphyRing.Basic
+public import TauCeti.FieldTheory.FunctionField.RiemannRoch.ClassNumber
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
@@ -41,6 +42,12 @@ are then the `S`-units of `R₀` for the set `S` of the `|T| - 1` primes coming 
   order zero at every place of `S`.
 * `TauCeti.mem_range_unitsMap_holomorphyRing_iff`: the same statement for the units of `𝒪_S`
   viewed in `Fˣ`.
+* `TauCeti.exists_units_holomorphyRing_principal_eq_classNumber_smul`: `h_F · D` is the divisor
+  of a unit of `𝒪_S` for every degree-zero divisor `D` with no coefficient on `S`, where `h_F` is
+  the class number.
+* `TauCeti.exists_units_holomorphyRing_forall_ord_eq`: the units of `𝒪_S` realize every vector
+  of orders at a finite set `T` disjoint from `S` divisible by `h_F · deg P₀`, for a place `P₀`
+  outside `S ∪ T`.
 * `TauCeti.isUnit_holomorphyRing_compl_singleton_iff`: the units of `𝒪_{{P}ᶜ}` are the nonzero
   constants.
 * `TauCeti.fg_units_holomorphyRing_compl`: over a finite constant field, the units of `𝒪_{Tᶜ}`
@@ -98,6 +105,69 @@ theorem mem_range_unitsMap_holomorphyRing_iff {S : Set (Place k F)} {u : Fˣ} :
       fun P hP ↦ (h P hP).ge
     obtain ⟨w, hw⟩ := (isUnit_holomorphyRing_iff (x := ⟨(u : F), hmem⟩) u.ne_zero).mpr h
     exact ⟨w, Units.ext (congrArg Subtype.val hw)⟩
+
+/-! ### Units with prescribed orders -/
+
+section ClassNumber
+
+open AlgebraicGeometry Divisor
+
+/-- **The class number kills the obstruction to being the divisor of a unit.** For a degree-zero
+divisor `D` with no coefficient on a set `S` of places, `h_F · D` is the divisor of a unit of the
+holomorphy ring `𝒪_S`, where `h_F` is the class number of `F / k`.
+
+The statement carries content when `Cl⁰(F)` is finite, for instance over a finite constant field
+(`TauCeti.Divisor.finite_ker_degreeClass`); otherwise `classNumber hF` is the junk value `0`. -/
+theorem exists_units_holomorphyRing_principal_eq_classNumber_smul (hF : IsFunctionField k F)
+    {S : Set (Place k F)} {D : Divisor k F} (hD : degree D = 0)
+    (hDS : ∀ P ∈ S, D.coeff P = 0) :
+    ∃ u : (holomorphyRing S)ˣ,
+      principal hF (Units.map ((holomorphyRing S).val : holomorphyRing S →* F) u) =
+        classNumber hF • D := by
+  -- The class of `D` lies in the finite group `Cl⁰(F)`, of order `h_F`.
+  let c : (degreeClass hF).ker := ⟨(Place.orderSystem hF).divisorClass D, by
+    rw [AddMonoidHom.mem_ker, degreeClass_divisorClass, hD]⟩
+  have hc := congrArg Subtype.val (card_nsmul_eq_zero' (x := c))
+  rw [AddSubgroup.coe_nsmul, AddSubgroup.coe_zero, ← classNumber_def, ← map_nsmul] at hc
+  obtain ⟨z, hz⟩ := (divisorClass_eq_zero_iff hF).mp hc
+  obtain ⟨u, hu⟩ := mem_range_unitsMap_holomorphyRing_iff.mpr fun P hP ↦ by
+    rw [← coeff_principal hF, hz, WeilDivisor.coeff_nsmul, hDS P hP, mul_zero]
+  exact ⟨u, by rw [hu, hz]⟩
+
+/-- **The units of a holomorphy ring realize every order vector divisible by `h_F · deg P₀`.**
+Let `T` be a finite set of places disjoint from a set `S` of places and `P₀` a place in neither.
+For every family of integers `m P` indexed by `T`, some unit of `𝒪_S` has order
+`h_F · deg P₀ · m P` at every `P ∈ T`, where `h_F` is the class number of `F / k`.
+
+The statement carries content when `Cl⁰(F)` is finite, for instance over a finite constant field
+(`TauCeti.Divisor.finite_ker_degreeClass`); otherwise `classNumber hF` is the junk value `0`. -/
+theorem exists_units_holomorphyRing_forall_ord_eq (hF : IsFunctionField k F)
+    {S T : Set (Place k F)} (hT : T.Finite) (hST : Disjoint S T) {P₀ : Place k F}
+    (hP₀S : P₀ ∉ S) (hP₀T : P₀ ∉ T) (m : T → ℤ) :
+    ∃ u : (holomorphyRing S)ˣ, ∀ P : T,
+      P.val.ord ((u : holomorphyRing S) : F) = classNumber hF * P₀.degree * m P := by
+  classical
+  -- The divisor `∑_{P ∈ T} m P · P`, corrected at `P₀` to degree zero.
+  set E : Divisor k F := Finsupp.indicator hT.toFinset fun P hP ↦ m ⟨P, hT.mem_toFinset.mp hP⟩
+  set D : Divisor k F := (P₀.degree : ℤ) • E - degree E • WeilDivisor.ofPoint P₀
+  have hD : degree D = 0 := by
+    rw [degree_sub, degree_zsmul, degree_zsmul, degree_ofPoint, mul_comm, sub_self]
+  have hE (P : T) : E.coeff P = m P := by
+    simp [E, WeilDivisor.coeff, Finsupp.indicator_of_mem (hT.mem_toFinset.mpr P.property)]
+  have hE₀ (P : Place k F) (hP : P ∉ T) : E.coeff P = 0 := by
+    simp [E, WeilDivisor.coeff, Finsupp.indicator_of_notMem (hT.mem_toFinset.not.mpr hP)]
+  have hDcoeff (P : Place k F) (hP : P ≠ P₀) : D.coeff P = P₀.degree * E.coeff P := by
+    simp [D, WeilDivisor.coeff_ofPoint_of_ne hP]
+  obtain ⟨u, hu⟩ := exists_units_holomorphyRing_principal_eq_classNumber_smul hF hD
+    fun P hP ↦ by
+      rw [hDcoeff P (ne_of_mem_of_not_mem hP hP₀S), hE₀ P (hST.notMem_of_mem_left hP), mul_zero]
+  refine ⟨u, fun P ↦ ?_⟩
+  have := congrArg (WeilDivisor.coeff · P.val) hu
+  simp only [coeff_principal, Units.coe_map, MonoidHom.coe_ofClass, Subalgebra.coe_val,
+    WeilDivisor.coeff_nsmul] at this
+  rw [this, hDcoeff P (ne_of_mem_of_not_mem P.property hP₀T), hE, mul_assoc]
+
+end ClassNumber
 
 /-! ### Units of the ring of functions regular away from one place -/
 
