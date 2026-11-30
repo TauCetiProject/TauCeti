@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LocalRing
 public import Mathlib.Geometry.RingedSpace.LocallyRingedSpace
+public import Mathlib.Geometry.RingedSpace.OpenImmersion
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.StalkPullback
 
 /-!
@@ -29,12 +30,16 @@ A complex analytic map `f : X → Y` gives the morphism
 `f` on points and precomposition with `f` on sections; its stalk maps are the pullbacks of germs
 `TauCeti.holomorphicStructureSheaf.stalkPrecomp`, which preserve values and are therefore local.
 It is functorial (`TauCeti.holomorphicStructureSheaf.locallyRingedSpaceHom_id`,
-`TauCeti.holomorphicStructureSheaf.locallyRingedSpaceHom_comp`).
+`TauCeti.holomorphicStructureSheaf.locallyRingedSpaceHom_comp`). An analytic open embedding with
+analytic local inverses gives an open immersion
+(`TauCeti.holomorphicStructureSheaf.isOpenImmersion_locallyRingedSpaceHom`), because the
+local inverses invert its pullbacks of germs
+(`TauCeti.holomorphicStructureSheaf.stalkPullback_bijective`).
 -/
 
 public noncomputable section
 
-open CategoryTheory AlgebraicGeometry TopologicalSpace
+open CategoryTheory AlgebraicGeometry TopologicalSpace Filter Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti.holomorphicStructureSheaf
@@ -120,6 +125,25 @@ theorem locallyRingedSpaceHom_id :
     precomp_apply]
   -- Both sides evaluate `s` at `x`, up to subtype eta.
   rfl
+
+/-- **Analytic open embeddings with analytic local inverses are open immersions.** If `f` is an
+analytic open embedding and, at every point `x`, some map `g` that is analytic near `f x` inverts
+`f` near `x`, then the morphism attached to `f` is an open immersion of locally ringed spaces. -/
+theorem isOpenImmersion_locallyRingedSpaceHom (f : X → Y) (hf : ContMDiff I J ω f)
+    (hfo : IsOpenEmbedding f)
+    (hinv : ∀ x, ∃ g : Y → X, (∀ᶠ y in 𝓝 (f x), ContMDiffAt J I ω g y) ∧
+      ∀ᶠ x' in 𝓝 x, g (f x') = x') :
+    LocallyRingedSpace.IsOpenImmersion (locallyRingedSpaceHom f hf) := by
+  refine LocallyRingedSpace.IsOpenImmersion.of_stalk_iso _ hfo (stalk_iso := fun x ↦ ?_)
+  obtain ⟨g, hg, hgf⟩ := hinv x
+  have hfg : ∀ᶠ y in 𝓝 (f x), f (g y) = y := by
+    filter_upwards [hfo.isOpenMap.image_mem_nhds hgf] with y ⟨x', hx', hy⟩
+    rw [← hy, hx']
+  rw [ConcreteCategory.isIso_iff_bijective]
+  have h : ⇑((locallyRingedSpaceHom f hf).stalkMap x).hom = stalkPrecomp I X f hf x :=
+    funext (stalkMap_locallyRingedSpaceHom_apply f hf x)
+  rw [h, ← stalkPullback_eq_stalkPrecomp]
+  exact stalkPullback_bijective _ hg hgf hfg
 
 variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}

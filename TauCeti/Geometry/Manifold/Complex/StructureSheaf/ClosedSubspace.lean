@@ -55,7 +55,8 @@ stalks are local rings. The criterion `isUnit_quotient_mk_stalkIdeal_iff` uses
   the unit ideal cuts out the empty set.
 * `TauCeti.closedAnalyticSubspace.stalkEquiv_stalkMap_ι`: the stalk maps of the inclusion are the
   quotient maps `𝒪_{X,z} → 𝒪_{X,z} ⧸ J_z`; for the zero ideal they are bijective
-  (`TauCeti.closedAnalyticSubspace.stalkMap_ι_bot_bijective`).
+  (`TauCeti.closedAnalyticSubspace.stalkMap_ι_bot_bijective`), so that it is an open immersion
+  (`TauCeti.closedAnalyticSubspace.isOpenImmersion_ι_bot`).
 * `TauCeti.closedAnalyticSubspace.not_isReduced_stalk_span_sq`: the ideal `(f²)` cuts out a
   nonreduced space wherever the germ of `f` is nonzero.
 * `TauCeti.closedAnalyticSubspace.zeroLocus_span_sq_of_apply_eq` and
@@ -379,13 +380,25 @@ theorem stalkMap_ι_bot_bijective (z : zeroLocus (⊥ : Ideal
   have hmk : Function.Bijective (Ideal.Quotient.mk
       ((holomorphicStructureSheaf I X).presheaf.stalkIdeal ⊥ z.val)) := by
     rw [TopCat.Presheaf.stalkIdeal_bot]
-    exact ⟨(RingHom.injective_iff_ker_eq_bot _).mpr (Ideal.mk_ker),
-      Ideal.Quotient.mk_surjective⟩
+    exact (RingEquiv.quotientBot _).symm.bijective
   have h : ((ι ⊥).stalkMap z).hom = (stalkEquiv ⊥ z).symm.toRingHom.comp
       (Ideal.Quotient.mk _) :=
     RingHom.ext fun s ↦ (stalkEquiv ⊥ z).eq_symm_apply.mpr (stalkEquiv_stalkMap_ι ⊥ z s)
   rw [h]
   exact (stalkEquiv ⊥ z).symm.bijective.comp hmk
+
+/-- For the zero ideal, the inclusion is an open immersion: it is the identity on points, and its
+stalk maps are bijective. -/
+instance isOpenImmersion_ι_bot :
+    LocallyRingedSpace.IsOpenImmersion (ι (⊥ : Ideal
+      ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))) := by
+  refine LocallyRingedSpace.IsOpenImmersion.of_stalk_iso _ ?_ (stalk_iso := fun z ↦
+    (ConcreteCategory.isIso_iff_bijective _).mpr (stalkMap_ι_bot_bijective z))
+  have hopen : IsOpen (zeroLocus (⊥ : Ideal
+      ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))) := by
+    rw [zeroLocus_bot]
+    exact isOpen_univ
+  exact hopen.isOpenEmbedding_subtypeVal
 
 /-! ### Nilpotents survive -/
 
