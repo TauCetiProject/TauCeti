@@ -63,6 +63,9 @@ restricted to an open set between `V` and `Ω` with compact closure in `Ω`
 
 ## Main declarations
 
+* `TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top`: for
+  principal coefficients in `W^{k+2,∞}(Ω)`, `u ∈ H^{k+2}(Ω)` and data in `W^{k+1,2}(Ω)`, each first
+  derivative of a weak solution of the principal equation solves one with data in `W^{k,2}(Ω)`.
 * `TauCeti.PDE.exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top`: for drift and mass in
   `W^{k,∞}(Ω)`, `u ∈ H^{k+1}(Ω)` and data in `W^{k,2}(Ω)`, the forcing of the principal equation
   lies in `W^{k,2}(Ω)`.
@@ -196,7 +199,7 @@ essentially bounded energy density, let `F ∈ W^{k+1,2}(Ω)`, and let `u ∈ H^
 `-∂ᵢ(aⁱʲ ∂ⱼu) = F` against `H¹₀(Ω)`. Then along every direction `e` the derivative
 `∂ₑu ∈ H¹(Ω)` solves `-∂ᵢ(aⁱʲ ∂ⱼ(∂ₑu)) = G` against `H¹₀(Ω)` for some `G ∈ W^{k,2}(Ω)`, namely
 `G = ∂ₑF + ∑ᵢⱼ ∂ᵢ((∂ₑaⁱʲ) ∂ⱼu)`. -/
-private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top
+theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (k : ℕ)
     (hcont : ∀ i j, ContinuousOn (fun x => a x i j) Omega)
     (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega))

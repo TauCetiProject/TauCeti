@@ -53,10 +53,11 @@ from `∂ⱼ(∂ₑu)` onto the test function, so `a(∂ₑu, φ) = -a(u, ∂ₑ
 
 For a variable field the derivative also falls on `a`, and `∂ₑu` solves
 `-∂ᵢ(aⁱʲ ∂ⱼ(∂ₑu)) = ∂ₑf + ∑ᵢⱼ (∂ᵢ∂ₑaⁱʲ ∂ⱼu + ∂ₑaⁱʲ ∂ᵢ∂ⱼu)`
-(`TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_hasWeakLineDerivOn`). When `a` is
-`C^{k+2}` with bounded derivatives on `Ω`, multiplication by its first and second derivatives
-preserves `W^{k,2}(Ω)`, so for `u ∈ H^{k+2}(Ω)` and `f ∈ W^{k+1,2}(Ω)` the right-hand side lies in
-`W^{k,2}(Ω)`
+(`TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_hasWeakLineDerivOn`). When the
+entries of `a` lie in `W^{k+2,∞}(Ω)`, the derivative `∂ᵢ` can instead fall on the Sobolev product
+`∂ₑaⁱʲ ∂ⱼu`, so for `u ∈ H^{k+2}(Ω)` and `f ∈ W^{k+1,2}(Ω)` the right-hand side lies in
+`W^{k,2}(Ω)` (`TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top`).
+Entries of class `C^{k+2}` with bounded derivatives on `Ω` are a case
 (`TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_bddDerivOn`).
 
 ## Regularity
@@ -337,7 +338,9 @@ entries of `a` be of class `C^{k+2}` on `Ω` with derivatives of order at most `
 `Ω`, let `F ∈ W^{k+1,2}(Ω)`, and let `u ∈ H^{k+2}(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = F` against
 `H¹₀(Ω)`. Then along every direction `e` the derivative `∂ₑu ∈ H¹(Ω)` solves
 `-∂ᵢ(aⁱʲ ∂ⱼ(∂ₑu)) = G` against `H¹₀(Ω)` for some `G ∈ W^{k,2}(Ω)`. Neither `Ω` nor
-`closure Ω` need be bounded, and no ellipticity and no boundary condition on `u` is used. -/
+`closure Ω` need be bounded, and no ellipticity and no boundary condition on `u` is used. The
+entries lie in `W^{k+2,∞}(Ω)`, so this is a case of
+`TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top`. -/
 theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_bddDerivOn
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (k : ℕ)
     (ha : ∀ i j, BddDerivOn ℝ (k + 2) (fun x => a x i j) (Omega : Set (EuclideanSpace ℝ ι)))
@@ -350,55 +353,15 @@ theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_bddDerivOn
       HasWeakLineDerivOn mu Omega (W1p.value u) (W1p.value d) e ∧
       ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 d (v : W1p mu Omega 2) =
         ∫ x in Omega, Wkp.value k G x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
-  obtain ⟨w, hw⟩ := hw
-  set b := EuclideanSpace.basisFun ι ℝ
-  have hΩo := Omega.isOpen
-  have haΩ : ∀ i j, ContDiffOn ℝ 2 (fun x => a x i j) Omega := fun i j =>
-    (ha i j).contDiffOn.of_le (by norm_cast; omega)
-  have hcoeff := memLp_energyIntegrand_of_bddDerivOn (mu := mu) ha
-  -- The first and second weak derivatives of `u`, from `u ∈ H^{k+2}(Ω)`.
-  choose D hD using fun j => Wkp.exists_hasWeakLineDerivOn_value (k + 1) w (b j)
-  choose E hE using fun i j => Wkp.exists_hasWeakLineDerivOn_value k (D j) (b i)
-  obtain ⟨De, hDe⟩ := Wkp.exists_hasWeakLineDerivOn_value (k + 1) w e
-  obtain ⟨Fe, hFe⟩ := Wkp.exists_hasWeakLineDerivOn_value k F e
-  rw [hw] at hD hDe
-  have hD' : ∀ j, HasWeakLineDerivOn mu Omega (W1p.value u)
-      (W1p.value (Wkp.firstOrder k (D j))) (b j) := fun j => by
-    rw [Wkp.value_firstOrder]; exact hD j
-  -- The commutator terms `∂ᵢ∂ₑaⁱʲ ∂ⱼu` and `∂ₑaⁱʲ ∂ᵢ∂ⱼu` lie in `W^{k,2}(Ω)`.
-  choose M₁ hM₁ using fun i j => Wkp.exists_value_ae_eq_mul_of_bddDerivOn
-    (((ha i j).fderiv_apply hΩo e).fderiv_apply hΩo (b i)) (Wkp.lowerOrder k (D j))
-  choose M₂ hM₂ using fun i j => Wkp.exists_value_ae_eq_mul_of_bddDerivOn
-    (((ha i j).fderiv_apply hΩo e).of_le (Nat.le_succ k)) (E i j)
-  have hd : HasWeakLineDerivOn mu Omega (W1p.value u) (W1p.value (Wkp.firstOrder k De)) e := by
-    rw [Wkp.value_firstOrder]; exact hDe
-  refine ⟨Wkp.firstOrder k De, Fe + ∑ i, ∑ j, (M₁ i j + M₂ i j), hd, ?_⟩
-  -- The differentiated equation, tested on test functions.
-  have hut := (forall_energyFormH1_eq_setIntegral_iff_forall_testFunction (b := 0) (c := 0)
-    hcoeff _ u).1 hu
-  refine (forall_energyFormH1_eq_setIntegral_iff_forall_testFunction (b := 0) (c := 0)
-    hcoeff _ _).2 fun φ => ?_
-  rw [energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_hasWeakLineDerivOn haΩ hut hd hD' hFe φ]
-  refine integral_congr_ae ?_
-  -- Identify the commutator terms with the values of `M₁` and `M₂`.
-  have hu₁ : ∀ᵐ x ∂mu.restrict Omega, ∀ i j, Wkp.value k (M₁ i j) x =
-      fderiv ℝ (fun y => fderiv ℝ (fun z => a z i j) y e) x (b i) *
-        ⟪W1p.gradient u x, b j⟫_ℝ := by
-    refine Filter.eventually_all.2 fun i => Filter.eventually_all.2 fun j => ?_
-    filter_upwards [hM₁ i j, (hD j).ae_eq ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (b j))]
-      with x h₁ h₂
-    rw [h₁, ← Wkp.value_succ, h₂, innerSL_apply_apply]
-  have hu₂ : ∀ᵐ x ∂mu.restrict Omega, ∀ i j, Wkp.value k (M₂ i j) x =
-      fderiv ℝ (fun y => a y i j) x e *
-        ⟪W1p.gradient (Wkp.firstOrder k (D j)) x, b i⟫_ℝ := by
-    refine Filter.eventually_all.2 fun i => Filter.eventually_all.2 fun j => ?_
-    have h := (W1p.hasWeakFDerivOn (Wkp.firstOrder k (D j))).hasWeakLineDerivOn (b i)
-    rw [Wkp.value_firstOrder] at h
-    filter_upwards [hM₂ i j, (hE i j).ae_eq h] with x h₁ h₂
-    rw [h₁, h₂, innerSL_apply_apply]
-  filter_upwards [Wkp.ae_value_add_sum_eq Fe Finset.univ Finset.univ M₁ M₂
-    (hu₁.mono fun x h i _ j _ ↦ h i j) (hu₂.mono fun x h i _ j _ ↦ h i j)] with x hx
-  rw [hx]
+  refine exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top k
+    (fun i j => (ha i j).contDiffOn.continuousOn) (memLp_energyIntegrand_of_bddDerivOn ha)
+    (fun i j => ?_) hw hu e
+  -- `aⁱʲ = aⁱʲ · 1`, where `1 ∈ W^{k+2,∞}(Ω)` and `aⁱʲ` has bounded derivatives.
+  obtain ⟨one, hone, -⟩ := Wkp.exists_value_ae_eq_const (mu := mu) (Omega := Omega) (k + 2) 1
+  obtain ⟨A, hA⟩ := Wkp.exists_value_ae_eq_mul_of_bddDerivOn (ha i j) one
+  refine ⟨A, ?_⟩
+  filter_upwards [hA, hone] with x h₁ h₂
+  rw [h₁, h₂, mul_one]
 
 /-! ### Moving differentiable lower-order terms to the right-hand side -/
 
