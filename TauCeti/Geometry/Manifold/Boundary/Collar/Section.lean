@@ -118,7 +118,8 @@ variable {EN HN N EM HM M F : Type*}
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℂ F V]
 
-local instance : VectorBundle ℝ F V := VectorBundle.restrictScalars ℝ ℂ F V
+local instance instVectorBundleRealCollarSeamSection : VectorBundle ℝ F V :=
+  VectorBundle.restrictScalars ℝ ℂ F V
 
 variable [ContMDiffVectorBundle ∞ F V IM]
 
@@ -182,7 +183,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalf
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℂ F V]
 
-local instance : VectorBundle ℝ F V := VectorBundle.restrictScalars ℝ ℂ F V
+local instance instVectorBundleRealCollarBoundaryExtension : VectorBundle ℝ F V :=
+  VectorBundle.restrictScalars ℝ ℂ F V
 
 /-- Extend a prescribed nonzero smooth boundary section using a chosen bundle comparison.
 The global section equals the actual transported section at all depths below one positive
