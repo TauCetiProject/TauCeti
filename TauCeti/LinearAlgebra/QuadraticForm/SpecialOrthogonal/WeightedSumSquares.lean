@@ -28,8 +28,8 @@ form with the matrix special orthogonal group in the same coordinates.
   characterizes the resulting subgroup of the general linear group in matrix coordinates.
 * `Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq`: in dimension at least two, a special
   orthogonal matrix carries any vector to any other vector of the same length.
-* `Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg`: in dimension at least
-  two, every vector is reversed by a special orthogonal involution.
+* `TauCeti.Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg`: in dimension
+  at least two, every vector is reversed by a special orthogonal involution.
 -/
 
 public section
@@ -157,8 +157,8 @@ every real vector `x` there is a special orthogonal matrix `g` with `g² = 1` an
 proof takes for `g` a conjugate of the coordinate half-turn reversing two coordinate axes
 (`TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn`); in dimension three this witness is
 the rotation by `π` about an axis orthogonal to `x`, but the statement does not record it. -/
-theorem Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg {ι : Type*}
-    [Fintype ι] [DecidableEq ι] (hι : 2 ≤ Fintype.card ι) (x : ι → ℝ) :
+theorem TauCeti.Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (hι : 2 ≤ Fintype.card ι) (x : ι → ℝ) :
     ∃ g : Matrix.specialOrthogonalGroup ι ℝ, g * g = 1 ∧ (g : Matrix ι ι ℝ) *ᵥ x = -x := by
   obtain ⟨i, j, hij⟩ := Fintype.exists_pair_of_one_lt_card (α := ι) (by omega)
   -- The coordinate half-turn `d` reverses the coordinate axes `i` and `j`.

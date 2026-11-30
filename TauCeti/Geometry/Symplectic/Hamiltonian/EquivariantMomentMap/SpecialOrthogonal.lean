@@ -36,8 +36,8 @@ a moment map for every `m`.
 The defect satisfies the cocycle law `θ(g h) = θ(g) + Ad*_g θ(h)` (`TauCeti.momentDefect_mul`), and
 not the additive law `θ(g h) = θ(g) + θ(h)` of a homomorphism to `𝔤*`. There is a rotation `g`
 with `g² = 1` reversing `m`, `g m = -m`, for instance the rotation by `π` about an axis orthogonal
-to `m` (`Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg`). For it the
-defect is
+to `m` (`TauCeti.Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg`). For
+it the defect is
 `θ(g) = ν_(2 m)` (`momentDefect_momentMap_specialOrthogonalGroup_add_const_of_mulVec_eq_neg`), so
 the cocycle law gives `θ(g²) = ν_(2 m) + ν_(-2 m) = 0 = θ(1)`
 (`momentDefect_momentMap_specialOrthogonalGroup_add_const_mul_self_of_mulVec_eq_neg`), while for
@@ -107,8 +107,8 @@ theorem isEquivariantMomentMap_momentMap_specialOrthogonalGroup_add_const_iff_eq
   simp only [coadjointRepresentation_specialOrthogonalThreeDualEquiv,
     specialOrthogonalThreeDualEquiv.injective.eq_iff]
   refine ⟨fun h ↦ ?_, fun h g ↦ by rw [h, mulVec_zero]⟩
-  obtain ⟨g, -, hg⟩ := exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg
-    (by simp) m
+  obtain ⟨g, -, hg⟩ :=
+    Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg (by simp) m
   rw [h g] at hg
   exact self_eq_neg.1 hg
 
@@ -144,8 +144,8 @@ theorem exists_mul_self_eq_one_and_momentDefect_momentMap_specialOrthogonalGroup
           momentDefect (fun z ↦ momentMap I₃ SO₃ z + specialOrthogonalThreeDualEquiv m) g z ≠
         momentDefect (fun z ↦ momentMap I₃ SO₃ z + specialOrthogonalThreeDualEquiv m)
           (g * g) z := by
-  obtain ⟨g, hgg, hg⟩ := exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg
-    (by simp) m
+  obtain ⟨g, hgg, hg⟩ :=
+    Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg (by simp) m
   refine ⟨g, hgg, ?_⟩
   rw [momentDefect_momentMap_specialOrthogonalGroup_add_const_mul_self_of_mulVec_eq_neg hg,
     momentDefect_momentMap_specialOrthogonalGroup_add_const_of_mulVec_eq_neg hg, ← map_add,
