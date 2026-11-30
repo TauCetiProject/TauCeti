@@ -11,12 +11,12 @@ public import Mathlib.RingTheory.Unramified.Locus
 import Mathlib.RingTheory.LocalRing.Module
 
 /-!
-# Detecting formal unramifiedness on field-valued fibres
+# Detecting formal unramifiedness on fibres
 
 An algebra with finitely generated Kähler differentials (for instance, one essentially of finite
-type) is formally unramified if all its base changes to fields are formally unramified. This
-criterion passes from fibre computations to relative unramifiedness without requiring flatness or
-finite presentation.
+type) is formally unramified if its fibres `κ(p) ⊗[R] S` over all primes `p` are formally
+unramified. This criterion passes from fibre computations to relative unramifiedness without
+requiring flatness or finite presentation.
 
 The proof uses finite generation of Kähler differentials, their base-change equivalence
 `KaehlerDifferential.tensorKaehlerEquivBase`, and the residue-field description of module support
@@ -59,22 +59,30 @@ theorem IsUnramifiedIn.formallyUnramified_fiber {p : Ideal R} [p.IsPrime]
   rw [Ideal.under_def, TensorProduct.algebraMap_eq_includeRight, AlgHom.toRingHom_eq_coe]
 
 /-- An algebra with finitely generated Kähler differentials (for instance, one essentially of
-finite type) is formally unramified if every base change to a field is formally unramified. No
+finite type) is formally unramified if its fibre over every prime is formally unramified. No
 flatness assumption is required. -/
-theorem FormallyUnramified.of_formallyUnramified_baseChange_field [Module.Finite S Ω[S⁄R]]
-    (h : ∀ (K : Type v) [Field K] [Algebra R K],
-      FormallyUnramified K (K ⊗[R] S)) : FormallyUnramified R S := by
+theorem FormallyUnramified.of_formallyUnramified_fiber [Module.Finite S Ω[S⁄R]]
+    (h : ∀ (p : Ideal R) [p.IsPrime], FormallyUnramified p.ResidueField (p.Fiber S)) :
+    FormallyUnramified R S := by
   constructor
   apply (Module.support_eq_empty_iff (R := S) (M := Ω[S⁄R])).mp
   apply Set.eq_empty_iff_forall_notMem.mpr
   intro q
-  let K := q.asIdeal.ResidueField
-  let : Algebra S (K ⊗[R] S) := TensorProduct.rightAlgebra
-  have : FormallyUnramified K (K ⊗[R] S) := h K
-  have : Subsingleton (K ⊗[R] Ω[S⁄R]) :=
-    (KaehlerDifferential.tensorKaehlerEquivBase R K S (K ⊗[R] S)).subsingleton
-  have : Subsingleton (K ⊗[S] Ω[S⁄R]) :=
-    (_root_.TensorProduct.mapOfCompatibleSMul_surjective S R K K Ω[S⁄R]).subsingleton
+  let p := q.asIdeal.under R
+  let : Algebra S (p.Fiber S) := TensorProduct.rightAlgebra
+  -- The fibre over `p` has no Kähler differentials, so neither has `κ(p) ⊗[R] Ω[S⁄R]`.
+  have : Subsingleton (p.ResidueField ⊗[R] Ω[S⁄R]) :=
+    (KaehlerDifferential.tensorKaehlerEquivBase R p.ResidueField S (p.Fiber S)).subsingleton
+  -- Hence neither has its base change `κ(q) ⊗[R] Ω[S⁄R]` along `κ(p) → κ(q)`.
+  let : Algebra p.ResidueField q.asIdeal.ResidueField :=
+    (Ideal.ResidueField.mapₐ p q.asIdeal (Algebra.ofId R S) rfl).toAlgebra
+  have : IsScalarTower R p.ResidueField q.asIdeal.ResidueField := .of_algHom _
+  have : Subsingleton (q.asIdeal.ResidueField ⊗[R] Ω[S⁄R]) :=
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange R p.ResidueField q.asIdeal.ResidueField
+      q.asIdeal.ResidueField Ω[S⁄R]).symm.subsingleton
+  have : Subsingleton (q.asIdeal.ResidueField ⊗[S] Ω[S⁄R]) :=
+    (_root_.TensorProduct.mapOfCompatibleSMul_surjective S R q.asIdeal.ResidueField
+      q.asIdeal.ResidueField Ω[S⁄R]).subsingleton
   rw [Module.mem_support_iff_nontrivial_residueField_tensorProduct]
   exact not_nontrivial_iff_subsingleton.mpr this
 
