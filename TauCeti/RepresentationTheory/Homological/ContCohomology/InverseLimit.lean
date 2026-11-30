@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.TopRep.Limits
 public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
+import TauCeti.Topology.Discrete
 
 /-!
 # Continuous cochains into inverse limits
@@ -31,6 +32,9 @@ The degree functors of the coinduced resolution, packaged as `TopRep.resolutionF
 preserve limits of diagrams whose object type is small in their carrier universe `max v w`,
 the maximum of the group and caller carrier universes, again with no restriction on the
 morphism universe.
+
+For surjective transitions with discrete targets, `continuousCochains_surjective` gives
+surjectivity on continuous inhomogeneous cochains using `TauCeti.exists_continuous_lift`.
 -/
 
 public section
@@ -129,5 +133,18 @@ instance continuousCochainsFunctorCompForget_preservesLimitsOfSize [UnivLE.{w₂
       ((continuousCochainsFunctor R G ⋙ HomologicalComplex.eval _ _ n) ⋙
         forget₂ (TopModuleCat.{v} R) (ModuleCat.{v} R))
     infer_instance
+
+/-- Postcomposition by a surjective continuous coefficient map `p` onto a discrete space
+is surjective on continuous inhomogeneous `n`-cochains, by `TauCeti.exists_continuous_lift`.
+Neither a group structure on `G` nor discreteness of the source coefficients is needed. -/
+theorem continuousCochains_surjective {G M N : Type*} [TopologicalSpace G]
+    [TopologicalSpace M] [TopologicalSpace N] [DiscreteTopology N] (p : C(M, N))
+    (hp : Function.Surjective p) (n : ℕ) :
+    Function.Surjective (fun f : C(Fin n → G, M) ↦ p.comp f) := by
+  intro f
+  obtain ⟨lift, hlift, hcomp⟩ := TauCeti.exists_continuous_lift hp f.continuous
+  let e : C(Fin n → G, M) := ⟨lift, hlift⟩
+  have he : p.comp e = f := ContinuousMap.ext hcomp
+  exact ⟨e, he⟩
 
 end TauCeti.ContinuousCohomology
