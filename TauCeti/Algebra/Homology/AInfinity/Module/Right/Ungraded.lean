@@ -16,6 +16,7 @@ import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
 import TauCeti.LinearAlgebra.Multilinear.CompSplit
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
+import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
 # Ungraded `A∞` right modules over a differential algebra
@@ -508,12 +509,6 @@ theorem act_one_act_zero [CharP R 2] {e : A} (he : d e = 0) (a : Fin 0 → A) (m
   obtain rfl : a = fun _ => e := Subsingleton.elim _ _
   exact (add_eq_zero_iff_eq_of_charTwo R).mp h
 
-/-- Operations of equal arity agree on tuples that agree after the cast of indices. -/
-private theorem act_congr {j k : ℕ} (h : j = k) {u : Fin j → A} {v : Fin k → A}
-    (huv : ∀ l, u l = v (Fin.cast h l)) (m : M) : Mm.act j u m = Mm.act k v m := by
-  subst h
-  rw [show u = v from funext huv]
-
 /-- **The action of a unit on the output of an operation.** For a strictly unital module over a
 ring of characteristic two, with `d (ι s) = 0`,
 `m₂(m_{n+2}(m, a₁, …, aₙ₊₁), ι s) = m_{n+2}(m, a₁, …, aₙ₊₁ ι s)`. This is the relation of length
@@ -531,12 +526,14 @@ theorem IsStrictlyUnital.act_one_act [CharP R 2] (hMm : Mm.IsStrictlyUnital ι) 
   have hcomp : ungradedStasheffComp Mm.act (n + 2) b m =
       Mm.act 1 (fun _ => ι s) (Mm.act (n + 1) a m) := by
     rw [ungradedStasheffComp, Finset.sum_eq_single (⟨n + 1, by omega⟩ : Fin (n + 3))]
-    · rw [act_congr (h := (by simp : n + 2 - ((⟨n + 1, by omega⟩ : Fin (n + 3)) : ℕ) = 1))
-          (v := fun _ => ι s) (fun l => by
+    · rw [multilinearFamily_congr Mm.act
+          (h := (by simp : n + 2 - ((⟨n + 1, by omega⟩ : Fin (n + 3)) : ℕ) = 1))
+          (a := fun _ => ι s) (fun l => by
             have hl := l.isLt
             simp only [Fin.val_mk] at hl
             rw [← hbl]; congr 1; ext; simp; omega),
-        act_congr (h := (rfl : ((⟨n + 1, by omega⟩ : Fin (n + 3)) : ℕ) = n + 1)) (v := a)
+        multilinearFamily_congr Mm.act
+          (h := (rfl : ((⟨n + 1, by omega⟩ : Fin (n + 3)) : ℕ) = n + 1)) (a := a)
           (fun l => by rw [← hbc]; rfl)]
     · intro k _ hk
       have hk' : (k : ℕ) ≠ n + 1 := fun h => hk (Fin.ext h)
