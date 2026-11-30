@@ -58,7 +58,7 @@ open surjective `ℓ`-adic projections `GL2Zhat.proj ℓ` and the join identity
   `TauCeti.GL2Zhat.existsUnique_forall_red_eq`: inverse-limit properties of `GL₂(ℤ̂)`.
 * `TauCeti.GL2Zhat.Gamma_le_Gamma_iff`, `TauCeti.GL2Zhat.Gamma_lcm_eq_inf`,
   `TauCeti.GL2Zhat.Gamma_gcd_eq_sup`: lattice and divisibility laws for `Gamma`.
-* `TauCeti.GL2Zhat.nhds_one_hasBasis_Gamma`, `OpenSubgroup.exists_Gamma_le`: `Gamma n` forms a
+* `TauCeti.GL2Zhat.nhds_one_hasBasis_Gamma`, `OpenSubgroup.exists_gl2Gamma_le`: `Gamma n` forms a
   neighborhood basis of `1` and every open subgroup of `GL₂(ℤ̂)` contains some `Gamma n`.
 * `TauCeti.GL2Zhat.det_red`, `TauCeti.GL2Zhat.det_comp_red`, `TauCeti.GL2Zhat.SL2Zhat_eq_ker_det`:
   determinant compatibility with reduction and kernel description of `SL₂(ℤ̂)`.
@@ -207,11 +207,12 @@ theorem Gamma_le_Gamma_of_dvd {m n : ℕ+} (h : (m : ℕ) ∣ n) : Gamma n ≤ G
 
 /-- Divisibility characterization of inclusions among principal congruence subgroups:
 `Gamma n ≤ Gamma m ↔ m ∣ n`. -/
+@[simp]
 theorem Gamma_le_Gamma_iff {m n : ℕ+} : Gamma n ≤ Gamma m ↔ (m : ℕ) ∣ n := by
   refine ⟨fun h ↦ ?_, Gamma_le_Gamma_of_dvd⟩
   let g : GL2Zhat := GeneralLinearGroup.upperRightHom (n : Additive zHat.{0})
   have hgn : g ∈ Gamma n := by
-    rw [mem_Gamma_iff, red, GeneralLinearGroup.map_upperRightHom, map_natCast,
+    rw [mem_Gamma_iff, red_eq_map, GeneralLinearGroup.map_upperRightHom, map_natCast,
       ZMod.natCast_self, AddChar.map_zero_eq_one]
   have hgm : GeneralLinearGroup.upperRightHom (n : ZMod m) =
       GeneralLinearGroup.upperRightHom (0 : ZMod m) := by
@@ -219,8 +220,8 @@ theorem Gamma_le_Gamma_iff {m n : ℕ+} : Gamma n ≤ Gamma m ↔ (m : ℕ) ∣ 
         = GeneralLinearGroup.upperRightHom (zHat.toZMod m (n : Additive zHat.{0})) :=
             congrArg GeneralLinearGroup.upperRightHom
               (map_natCast (zHat.toZMod m) (n : ℕ)).symm
-      _ = red m g :=
-            (GeneralLinearGroup.map_upperRightHom (zHat.toZMod m) (n : Additive zHat.{0})).symm
+      _ = red m g := by
+            rw [red_eq_map, GeneralLinearGroup.map_upperRightHom]
       _ = 1 := (mem_Gamma_iff m g).mp (h hgn)
       _ = GeneralLinearGroup.upperRightHom (0 : ZMod m) :=
             (AddChar.map_zero_eq_one _).symm
@@ -281,7 +282,7 @@ theorem nhds_one_hasBasis_Gamma :
     (fun n ↦ (Gamma n).isOpen) iInf_Gamma_eq_bot
 
 /-- **Every open subgroup of `GL₂(ℤ̂)` contains a principal congruence subgroup `Gamma n`.** -/
-theorem _root_.OpenSubgroup.exists_Gamma_le (H : OpenSubgroup GL2Zhat) :
+theorem _root_.OpenSubgroup.exists_gl2Gamma_le (H : OpenSubgroup GL2Zhat) :
     ∃ n : ℕ+, Gamma n ≤ H := by
   obtain ⟨n, -, hn⟩ := nhds_one_hasBasis_Gamma.mem_iff.mp H.mem_nhds_one
   exact ⟨n, hn⟩
@@ -436,8 +437,10 @@ theorem Gamma_gcd_eq_sup (m n : ℕ+) :
 
 /-- Two principal congruence subgroups of coprime moduli generate `GL₂(ℤ̂)`. -/
 theorem Gamma_sup_Gamma_eq_top_of_coprime {m n : ℕ+} (h : Nat.Coprime m n) :
-    Gamma m ⊔ Gamma n = ⊤ :=
-  (Gamma_gcd_eq_sup m n).symm.trans ((congrArg Gamma (Subtype.ext h)).trans Gamma_one)
+    Gamma m ⊔ Gamma n = ⊤ := by
+  have hgcd : PNat.gcd m n = 1 :=
+    PNat.coe_inj.mp (by rw [PNat.gcd_coe, PNat.one_coe, h.gcd_eq_one])
+  rw [← Gamma_gcd_eq_sup, hgcd, Gamma_one]
 
 end ProductDecomposition
 

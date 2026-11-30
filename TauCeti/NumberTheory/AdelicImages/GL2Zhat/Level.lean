@@ -19,8 +19,8 @@ Every open subgroup `H` of `GL₂(ℤ̂)` contains some principal congruence sub
 every other modulus `M` with `Gamma M ≤ H`. For every `N : ℕ+`, open subgroups containing `Gamma N`
 correspond order-isomorphically to subgroups of `GL₂(ℤ / N)` (`GL2Zhat.orderIsoLevelSubgroup N`);
 when `Gamma N ≤ H` the index of `H` equals that of its image
-(`OpenSubgroup.index_eq_index_map_red`), and when `Gamma N ≤ H.adjoinNegOne` so does the projective
-index (`OpenSubgroup.projectiveIndex_eq_projectiveIndex_map_red`).
+(`OpenSubgroup.index_eq_index_map_gl2Red`), and when `Gamma N ≤ H.adjoinNegOne` so does the
+projective index (`OpenSubgroup.projectiveIndex_eq_projectiveIndex_map_gl2Red`).
 
 Two further invariants of an open subgroup `H` are its determinant subgroup
 `H.gl2DetSubgroup ≤ ℤ̂ˣ` (open, hence of finite determinant level `H.gl2DetLevel ∣ H.gl2Level`, with
@@ -46,11 +46,12 @@ is an open subgroup of `GL₂(ℤ_ℓ)` with prime-power local level
 
 ## Main results
 
-* `OpenSubgroup.Gamma_le_iff`: `Gamma N ≤ H ↔ H.gl2Level ∣ N`.
+* `OpenSubgroup.gl2Gamma_le_iff`: `Gamma N ≤ H ↔ H.gl2Level ∣ N`.
 * `TauCeti.GL2Zhat.comap_map_red_eq_self_iff`:
   `(H.toSubgroup.map (red N)).comap (red N) = H.toSubgroup ↔ Gamma N ≤ H`.
 * `OpenSubgroup.gl2Level_inf`: `(H₁ ⊓ H₂).gl2Level = Nat.lcm H₁.gl2Level H₂.gl2Level`.
-* `OpenSubgroup.index_eq_index_map_red`, `OpenSubgroup.projectiveIndex_eq_projectiveIndex_map_red`:
+* `OpenSubgroup.index_eq_index_map_gl2Red`,
+  `OpenSubgroup.projectiveIndex_eq_projectiveIndex_map_gl2Red`:
   index and projective index agree with those of the image in `GL₂(ℤ / N)` whenever `Gamma N ≤ H`
   (respectively `Gamma N ≤ H.adjoinNegOne`).
 * `TauCeti.GL2Zhat.index_inf_of_coprime_level`:
@@ -91,28 +92,28 @@ section Level
 /-- The **level** of an open subgroup `H` of `GL₂(ℤ̂)`: the least positive integer `N` such that
 `Gamma N ≤ H`. -/
 noncomputable def _root_.OpenSubgroup.gl2Level (H : OpenSubgroup GL2Zhat) : ℕ :=
-  H.pnatLevel Gamma OpenSubgroup.exists_Gamma_le
+  H.pnatLevel Gamma OpenSubgroup.exists_gl2Gamma_le
 
 /-- The level of an open subgroup of `GL₂(ℤ̂)` is positive. -/
 theorem _root_.OpenSubgroup.gl2Level_pos (H : OpenSubgroup GL2Zhat) : 0 < H.gl2Level :=
-  H.pnatLevel_pos Gamma OpenSubgroup.exists_Gamma_le
+  H.pnatLevel_pos Gamma OpenSubgroup.exists_gl2Gamma_le
 
 /-- The level of an open subgroup of `GL₂(ℤ̂)`, bundled as a positive natural number. -/
 noncomputable def _root_.OpenSubgroup.gl2LevelPNat (H : OpenSubgroup GL2Zhat) : ℕ+ :=
-  H.pnatLevelPNat Gamma OpenSubgroup.exists_Gamma_le
+  H.pnatLevelPNat Gamma OpenSubgroup.exists_gl2Gamma_le
 
 @[simp]
 theorem _root_.OpenSubgroup.coe_gl2LevelPNat (H : OpenSubgroup GL2Zhat) :
     (H.gl2LevelPNat : ℕ) = H.gl2Level :=
-  H.coe_pnatLevelPNat Gamma OpenSubgroup.exists_Gamma_le
+  H.coe_pnatLevelPNat Gamma OpenSubgroup.exists_gl2Gamma_le
 
 /-- Every open subgroup of `GL₂(ℤ̂)` contains `Gamma H.gl2LevelPNat`. -/
 theorem _root_.OpenSubgroup.Gamma_gl2Level_le (H : OpenSubgroup GL2Zhat) :
     Gamma H.gl2LevelPNat ≤ H :=
-  H.apply_pnatLevel_le Gamma OpenSubgroup.exists_Gamma_le
+  H.apply_pnatLevel_le Gamma OpenSubgroup.exists_gl2Gamma_le
 
 /-- `Gamma N ≤ H` if and only if `H.gl2Level` divides `N`. -/
-theorem _root_.OpenSubgroup.Gamma_le_iff (H : OpenSubgroup GL2Zhat) {N : ℕ+} :
+theorem _root_.OpenSubgroup.gl2Gamma_le_iff (H : OpenSubgroup GL2Zhat) {N : ℕ+} :
     Gamma N ≤ H ↔ H.gl2Level ∣ N :=
   OpenSubgroup.apply_le_iff_pnatLevel_dvd (U := H) (fun h ↦ Gamma_le_Gamma_of_dvd h)
     Gamma_gcd_eq_sup
@@ -201,7 +202,7 @@ theorem toSubgroup_orderIsoLevelSubgroup_symm (N : ℕ+)
 
 /-- When `Gamma N ≤ H`, the index of `H` in `GL₂(ℤ̂)` equals the index of its image in
 `GL₂(ℤ / N)`. -/
-theorem _root_.OpenSubgroup.index_eq_index_map_red
+theorem _root_.OpenSubgroup.index_eq_index_map_gl2Red
     (H : OpenSubgroup GL2Zhat) {N : ℕ+} (hN : Gamma N ≤ H) :
     H.toSubgroup.index = (H.toSubgroup.map (red N)).index :=
   (Subgroup.index_map_eq H.toSubgroup (red_surjective N)
@@ -254,11 +255,11 @@ section PlusMinus
 
 /-- When `Gamma N ≤ H.adjoinNegOne`, the projective index of `H` equals the projective index of
 its image in `GL₂(ℤ / N)`. -/
-theorem _root_.OpenSubgroup.projectiveIndex_eq_projectiveIndex_map_red
+theorem _root_.OpenSubgroup.projectiveIndex_eq_projectiveIndex_map_gl2Red
     (H : OpenSubgroup GL2Zhat) {N : ℕ+} (hN : Gamma N ≤ H.adjoinNegOne) :
     H.toSubgroup.projectiveIndex = (H.toSubgroup.map (red N)).projectiveIndex := by
   rw [Subgroup.projectiveIndex_def, Subgroup.projectiveIndex_def, ← H.toSubgroup_adjoinNegOne,
-    H.adjoinNegOne.index_eq_index_map_red hN, H.toSubgroup_adjoinNegOne,
+    H.adjoinNegOne.index_eq_index_map_gl2Red hN, H.toSubgroup_adjoinNegOne,
     Subgroup.map_adjoinNegOne _ (red N) (red_neg N)]
 
 /-- The level of `±H` divides the level of `H`. -/
@@ -454,9 +455,9 @@ section Conjugation
 private theorem gl2Level_conj_dvd (g : GL2Zhat) (H : OpenSubgroup GL2Zhat) :
     (OpenSubgroup.conj g H).gl2Level ∣ H.gl2Level := by
   rw [← H.coe_gl2LevelPNat]
-  refine (OpenSubgroup.Gamma_le_iff _ (N := H.gl2LevelPNat)).mp fun x hx ↦ ?_
+  refine (OpenSubgroup.gl2Gamma_le_iff _ (N := H.gl2LevelPNat)).mp fun x hx ↦ ?_
   rw [OpenSubgroup.mem_conj_iff]
-  exact H.Gamma_gl2Level_le (by simpa [← OpenSubgroup.mem_conj_iff] using hx)
+  exact H.Gamma_gl2Level_le (inv_inv g ▸ (normal_Gamma _).conj_mem x hx g⁻¹)
 
 /-- Conjugation preserves the level of an open subgroup of `GL₂(ℤ̂)`. -/
 @[simp]
