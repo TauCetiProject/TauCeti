@@ -229,6 +229,19 @@ theorem norm_floerConformalJetCoeff_le (ω : SymplecticForm V) (ρ : ℝ × ℝ 
   refine (norm_firstOrderJetCoeff_le _ _).trans_eq ?_
   rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_nonneg (Real.sqrt_nonneg _)]
 
+/-- For the same structures, the coefficient fields on conformal jets of two Hamiltonian
+perturbations differ at `z` by at most `ρ(z)^(-1/2)` times the difference of the zeroth-order
+parts: their principal parts agree. -/
+theorem norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_le (ω : SymplecticForm V)
+    (ρ : ℝ × ℝ → ℝ) (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ)
+    (u : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ‖ω.floerConformalJetCoeff ρ J Ks Kt u z - ω.floerConformalJetCoeff ρ J Ks' Kt' u z‖ ≤
+      (√(ρ z))⁻¹ *
+        ‖ω.floerLinearizationCoeff J Ks Kt u z - ω.floerLinearizationCoeff J Ks' Kt' u z‖ := by
+  rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def]
+  refine (norm_firstOrderJetCoeff_sub_firstOrderJetCoeff_le _ _ _).trans_eq ?_
+  rw [← smul_sub, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_nonneg (Real.sqrt_nonneg _)]
+
 /-- **The coefficient field on conformal jets on an end.** Let `φ` be a chart of an end with
 `J(φ ζ, ·) = J_e(ζ, ·)`, let `C` be the zeroth-order part of `D_u` and let `C_e` be the
 zeroth-order part for end data `K'`, with the structures `J ∘ φ`, along `u ∘ φ`. If `B` bounds the

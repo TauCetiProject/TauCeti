@@ -743,32 +743,32 @@ theorem isZero_fourComponentSphereSpectralSequence_page_X (r : ℤ) (hr : 3 ≤ 
   have := (ModuleCat.mono_iff_injective _).2 hb.1
   have := (ModuleCat.epi_iff_surjective _).2 hb'.2
   have := (ModuleCat.mono_iff_injective _).2 hb'.1
-  have hprev (a b : ℤ × ℤ) (h : a + (2, -1) = b) :
-      (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).prev b = a :=
-    (ComplexShape.up' _).prev_eq' (by simp [ComplexShape.up', ← h])
-  have hnext (a b : ℤ × ℤ) (h : a + (2, -1) = b) :
-      (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).next a = b :=
-    (ComplexShape.up' _).next_eq' (by simp [ComplexShape.up', ← h])
   by_cases h₁ : pq = (-1, 0)
   · subst h₁
-    exact E.isZero_page_X_add_one_of_epi le_rfl (hprev (-3, 1) _ (by norm_num))
-      (hnext _ (1, -1) (by norm_num)) ((hz _ (by norm_num)).eq_of_tgt _ _)
+    exact E.isZero_page_X_add_one_of_epi le_rfl
+      ((ComplexShape.up' _).prev_eq' (j := (-3, 1)) (by norm_num))
+      ((ComplexShape.up' _).next_eq' (j := (1, -1)) (by norm_num))
+      ((hz _ (by norm_num)).eq_of_tgt _ _)
   by_cases h₂ : pq = (-3, 1)
   · subst h₂
-    exact E.isZero_page_X_add_one_of_mono le_rfl (hprev (-5, 2) _ (by norm_num))
-      (hnext _ (-1, 0) (by norm_num))
+    exact E.isZero_page_X_add_one_of_mono le_rfl
+      ((ComplexShape.up' _).prev_eq' (j := (-5, 2)) (by norm_num))
+      ((ComplexShape.up' _).next_eq' (j := (-1, 0)) (by norm_num))
       ((isZero_fourComponentSphereSpectralSequence_page_two_X_of_ne _ (by simp) (by simp)
         (by simp) (by simp) (by simp) (by simp)).eq_of_src _ _)
   by_cases h₃ : pq = (-2, 2)
   · subst h₃
-    exact E.isZero_page_X_add_one_of_epi le_rfl (hprev (-4, 3) _ (by norm_num))
-      (hnext _ (0, 1) (by norm_num))
+    exact E.isZero_page_X_add_one_of_epi le_rfl
+      ((ComplexShape.up' _).prev_eq' (j := (-4, 3)) (by norm_num))
+      ((ComplexShape.up' _).next_eq' (j := (0, 1)) (by norm_num))
       ((isZero_fourComponentSphereSpectralSequence_page_two_X_of_ne _ (by simp) (by simp)
         (by simp) (by simp) (by simp) (by simp)).eq_of_tgt _ _)
   by_cases h₄ : pq = (-4, 3)
   · subst h₄
-    exact E.isZero_page_X_add_one_of_mono le_rfl (hprev (-6, 4) _ (by norm_num))
-      (hnext _ (-2, 2) (by norm_num)) ((hz _ (by norm_num)).eq_of_src _ _)
+    exact E.isZero_page_X_add_one_of_mono le_rfl
+      ((ComplexShape.up' _).prev_eq' (j := (-6, 4)) (by norm_num))
+      ((ComplexShape.up' _).next_eq' (j := (-2, 2)) (by norm_num))
+      ((hz _ (by norm_num)).eq_of_src _ _)
   exact E.isZero_page_X_of_le le_rfl
     (isZero_fourComponentSphereSpectralSequence_page_two_X_of_ne pq h₀ h₁ h₂ h₃ h₄ h₅) 3
     (by norm_num)
