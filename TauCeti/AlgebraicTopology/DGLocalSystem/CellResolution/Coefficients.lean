@@ -69,13 +69,13 @@ on a fibre with the homology of `Sⁿ`, and that right multiplication by `[x]` i
 `H⁰(𝓕)` onto `H⁻ⁿ(𝓕)`. Then the only connecting morphism between nonzero groups, from
 `H^{-(n + 1)}(𝓕[n + 1]) = H⁰(𝓕)` to `H⁻ⁿ(𝓕)`, is an isomorphism, and the Wang sequence leaves
 cohomology only in the degrees `0` and `-(2n + 1)`
-(`TauCeti.isZero_cycleCellCocycle_coefficientCochainComplex_homology_of_bijOn`), as for the
-homology of `S²ⁿ⁺¹`. For `n ≠ 0` it is `H⁰(𝓕)` in degree `0`, through the inclusion of the bottom
-cell (`TauCeti.isIso_homologyMap_cycleCellCocycleCoefficientInl_zero`), and `H⁻ⁿ(𝓕)` in degree
+(`TauCeti.isZero_cycleCellCocycle_coefficientCochainComplex_homology_of_bijOn`). For `n ≠ 0` it
+is `H⁰(𝓕)` in degree `0`, through the inclusion of the bottom cell
+(`TauCeti.isIso_homologyMap_cycleCellCocycleCoefficientInl_zero`), and `H⁻ⁿ(𝓕)` in degree
 `-(2n + 1)`, through the coefficient of the top cell
 (`TauCeti.isIso_homologyMap_cycleCellCocycleCoefficientSnd_neg_two_mul_add_one`). These two need
-no hypothesis on the action. For the Hopf fibration `S³ → S²` this is the computation of
-`H_*(S³)`.
+no hypothesis on the action; together with the vanishing they give, for `n ≠ 0`, the homology of
+`S²ⁿ⁺¹`. For the Hopf fibration `S³ → S²` this is the computation of `H_*(S³)`.
 
 ## Coefficients with zero or trivial action
 
@@ -126,11 +126,14 @@ fibration.
   that multiplication is.
 * `TauCeti.cycleCellCocycle_coefficientCochainComplex_acyclic_iff`: the twisted complex is acyclic
   exactly when right multiplication by the attaching class is bijective on `H(𝓕)`.
-* `TauCeti.isZero_cycleCellCocycle_coefficientCochainComplex_homology_of_bijOn`,
-  `TauCeti.isIso_homologyMap_cycleCellCocycleCoefficientInl_zero`,
-  `TauCeti.isIso_homologyMap_cycleCellCocycleCoefficientSnd_neg_two_mul_add_one`: for
-  coefficients with the cohomology of a sphere `Sⁿ` on which the attaching class acts bijectively,
-  the twisted complex has the cohomology of `S²ⁿ⁺¹`.
+* `TauCeti.isZero_cycleCellCocycle_coefficientCochainComplex_homology_of_bijOn`: for
+  coefficients with cohomology only in the degrees `0` and `-n`, on which the attaching class acts
+  as a bijection `H⁰(𝓕) → H⁻ⁿ(𝓕)`, the twisted complex has no cohomology outside the degrees `0`
+  and `-(2n + 1)`.
+* `TauCeti.isIso_homologyMap_cycleCellCocycleCoefficientInl_zero`,
+  `TauCeti.isIso_homologyMap_cycleCellCocycleCoefficientSnd_neg_two_mul_add_one`: for `n ≠ 0` and
+  such coefficients, its cohomology is `H⁰(𝓕)` in degree `0` and `H⁻ⁿ(𝓕)` in degree `-(2n + 1)`;
+  with the vanishing, the twisted complex has the cohomology of `S²ⁿ⁺¹`.
 * `TauCeti.cycleCellCocycle_m_op_smul_eq_zero`: the cocycle entries act by zero when the
   attaching cycle does.
 * `TauCeti.coe_cycleCellCocycleHomologyEquivOfOpSmulEqZero_apply_fst`,
@@ -542,8 +545,7 @@ private theorem isIso_δ_of_bijOn
 that the cohomology of `𝓕` is concentrated in the degrees `0` and `-n`, and that right
 multiplication by the class of the attaching cycle `x` is a bijection from `H⁰(𝓕)` onto `H⁻ⁿ(𝓕)`.
 Then the twisted complex of `TauCeti.cycleCellCocycle R n x` with coefficients in `𝓕` has no
-cohomology outside the degrees `0` and `-(2n + 1)`: in homological terms, the fibration over
-`Sⁿ⁺¹` whose fibre has the homology of `Sⁿ` has the homology of `S²ⁿ⁺¹`. -/
+cohomology outside the degrees `0` and `-(2n + 1)`. -/
 theorem isZero_cycleCellCocycle_coefficientCochainComplex_homology_of_bijOn
     (hconc : ∀ p : ℤ, p ≠ 0 → p ≠ -(n : ℤ) → 𝓕.isDGRightModule.cohomologyGrading p = ⊥)
     (hbij : Set.BijOn (fun c : 𝓕.isDGRightModule.Cohomology ↦ op xc • c)

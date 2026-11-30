@@ -152,6 +152,35 @@ private theorem op_smul_cohomologyEquiv_point_hopfSphere2 (x₀ : F') (r : k) :
       exact ((𝓗).isDGRightModule.cohomologyAction_mk xc _).trans key)
   exact ((𝓗).isDGRightModule.cohomologyAction_mk xc _).symm.trans (LinearMap.congr_fun hext r)
 
+/-- A point `x₀` of `F'`: the image of a point of `S³` over the pole. -/
+private def hopfFiberPoint : F' :=
+  MooreLiftingFunction.fiberIncl hopfSphere2 (spherePolePoint h)
+    ⟨_, (hopfSphere2_surjective (spherePolePoint h)).choose_spec⟩
+
+/-- `H⁰(𝓗)` is free of rank one on the class of the point `x₀` of `F'`: the linear equivalence
+`r ↦ r • [x₀]` from `k`. -/
+private def hopfCohomologyZeroEquiv : k ≃ₗ[k] (𝓗).isDGRightModule.cohomologyGrading 0 :=
+  LinearEquiv.ofBijective (LinearMap.toSpanSingleton k _ _)
+    (bijective_smul_homologyπ_point_hopfSphere2 k hopfFiberPoint) ≪≫ₗ E' 0 ≪≫ₗ
+    LinearEquiv.ofEq _ _ (by simp)
+
+/-- `H⁻¹(𝓗)` is free of rank one on the class of `x₀ · x`: the linear equivalence `r ↦ r • [x₀ · x]`
+from `k`. -/
+private def hopfCohomologyNegOneEquiv :
+    k ≃ₗ[k] (𝓗).isDGRightModule.cohomologyGrading (-((0 + 1 : ℕ) : ℤ)) :=
+  LinearEquiv.ofBijective (LinearMap.toSpanSingleton k _ _)
+    (bijective_smul_homologyπ_act_sphereAttachingCycle_hopfSphere2 k hopfFiberPoint _
+      (hopfFiberPoint.iCycles_cyclesMap_orbitMap (sphereAttachingCycle h k))) ≪≫ₗ E' 1
+
+/-- The attaching class sends the generator `r • [x₀]` of `H⁰(𝓗)` to the generator `r • [x₀ · x]`
+of `H⁻¹(𝓗)`. -/
+private theorem op_smul_hopfCohomologyZeroEquiv (r : k) :
+    op xc • (hopfCohomologyZeroEquiv (h := h) k r : (𝓗).isDGRightModule.Cohomology) =
+      (hopfCohomologyNegOneEquiv (h := h) k r : (𝓗).isDGRightModule.Cohomology) := by
+  simp only [hopfCohomologyZeroEquiv, hopfCohomologyNegOneEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply]
+  exact op_smul_cohomologyEquiv_point_hopfSphere2 k hopfFiberPoint r
+
 /-- **The attaching class of `S²` acts as a bijection `H⁰(𝓗) → H⁻¹(𝓗)` on the cohomology of the
 DG local system of the Hopf fibration**: right multiplication by the class of the attaching cycle
 `x` of the top cell of `S²` sends the class of a point `x₀` of `F'`, a generator of `H⁰(𝓗) ≅ k`, to
@@ -160,41 +189,21 @@ theorem bijOn_op_smul_cohomologyGrading_hopfSphere2 :
     Set.BijOn (fun c : (𝓗).isDGRightModule.Cohomology ↦ op xc • c)
       ((𝓗).isDGRightModule.cohomologyGrading 0)
       ((𝓗).isDGRightModule.cohomologyGrading (-((0 + 1 : ℕ) : ℤ))) := by
-  obtain ⟨v, hv⟩ := hopfSphere2_surjective (spherePolePoint h)
-  set x₀ := MooreLiftingFunction.fiberIncl hopfSphere2 (spherePolePoint h) ⟨v, hv⟩
-  -- The class `c₀` of the point `x₀` and the class `c₁` of `x₀ · x` generate `H₀(F')` and `H₁(F')`.
-  set c₀ := (HomologicalComplex.homologyπ C' 0).hom ((ChainComplex.cycles₀Iso C').inv
-    (NormalizedCubicalChain.ofCube _ k (SingularCube.point x₀)))
-  set c₁ := (HomologicalComplex.homologyπ C' 1).hom
-    ((HomologicalComplex.cyclesMap ((normalizedCubicalChainComplex k).map
-      (TopCat.ofHom x₀.orbitMap)) 1).hom (sphereAttachingCycle h k))
-  have h₀ : Function.Bijective fun r : k ↦ E' 0 (r • c₀) :=
-    (E' 0).bijective.comp (bijective_smul_homologyπ_point_hopfSphere2 k x₀)
-  have h₁ : Function.Bijective fun r : k ↦ E' 1 (r • c₁) :=
-    (E' 1).bijective.comp (bijective_smul_homologyπ_act_sphereAttachingCycle_hopfSphere2 k x₀ _
-      (x₀.iCycles_cyclesMap_orbitMap (sphereAttachingCycle h k)))
-  have hkey (r : k) : op xc • (E' 0 (r • c₀) : (𝓗).isDGRightModule.Cohomology) = E' 1 (r • c₁) :=
-    op_smul_cohomologyEquiv_point_hopfSphere2 k x₀ r
-  -- Every class of degree `0` is a multiple of the generator.
-  have hG : (𝓗).isDGRightModule.cohomologyGrading (-((0 : ℕ) : ℤ)) =
-      (𝓗).isDGRightModule.cohomologyGrading 0 := by
-    rw [Nat.cast_zero, neg_zero]
-  have hc₀ {c} (hc : c ∈ (𝓗).isDGRightModule.cohomologyGrading 0) :
-      ∃ r : k, (E' 0 (r • c₀) : (𝓗).isDGRightModule.Cohomology) = c := by
-    obtain ⟨r, hr⟩ := h₀.2 ⟨c, hG.symm ▸ hc⟩
-    exact ⟨r, congrArg Subtype.val hr⟩
   refine ⟨fun c hc ↦ ?_, fun c hc c' hc' hcc' ↦ ?_, fun d hd ↦ ?_⟩
-  · obtain ⟨r, rfl⟩ := hc₀ hc
-    exact (congrArg (· ∈ (𝓗).isDGRightModule.cohomologyGrading (-((0 + 1 : ℕ) : ℤ))) (hkey r)).mpr
-      (E' 1 (r • c₁)).property
-  · obtain ⟨r, rfl⟩ := hc₀ hc
-    obtain ⟨r', rfl⟩ := hc₀ hc'
-    simp only [hkey] at hcc'
-    rw [h₁.1 (Subtype.ext hcc')]
-  · obtain ⟨r, hr⟩ := h₁.2 ⟨d, hd⟩
-    refine ⟨E' 0 (r • c₀), ?_, (hkey r).trans (congrArg Subtype.val hr)⟩
-    rw [← hG]
-    exact (E' 0 (r • c₀)).property
+  · obtain ⟨r, hr⟩ := (hopfCohomologyZeroEquiv (h := h) k).surjective ⟨c, hc⟩
+    have := op_smul_hopfCohomologyZeroEquiv (h := h) k r
+    rw [hr] at this
+    exact (congrArg (· ∈ (𝓗).isDGRightModule.cohomologyGrading _) this).mpr
+      (hopfCohomologyNegOneEquiv k r).property
+  · obtain ⟨r, hr⟩ := (hopfCohomologyZeroEquiv (h := h) k).surjective ⟨c, hc⟩
+    obtain ⟨r', hr'⟩ := (hopfCohomologyZeroEquiv (h := h) k).surjective ⟨c', hc'⟩
+    have hrr : r = r' := (hopfCohomologyNegOneEquiv (h := h) k).injective <| Subtype.ext <| by
+      rw [← op_smul_hopfCohomologyZeroEquiv, ← op_smul_hopfCohomologyZeroEquiv, hr, hr']
+      exact hcc'
+    exact congrArg Subtype.val (hr.symm.trans (hrr ▸ hr'))
+  · obtain ⟨r, hr⟩ := (hopfCohomologyNegOneEquiv (h := h) k).surjective ⟨d, hd⟩
+    exact ⟨_, (hopfCohomologyZeroEquiv (h := h) k r).property,
+      (op_smul_hopfCohomologyZeroEquiv k r).trans (congrArg Subtype.val hr)⟩
 
 /-- The twisted complex of Brown's cocycle of `S²` with coefficients in the DG local system of the
 Hopf fibration. -/
@@ -212,26 +221,6 @@ theorem isZero_sphereCellCocycle_hopfSphere2_homology {t : ℤ} (h0 : t ≠ 0) (
     (fun _ ↦ cohomologyGrading_hopfSphere2_eq_bot k) (bijOn_op_smul_cohomologyGrading_hopfSphere2 k)
     h0 (by omega)
 
-/-- `H⁰(𝓗)` is free of rank one, on the class of a point of the fibre. -/
-private theorem nonempty_cohomologyGrading_hopfSphere2_zero_linearEquiv :
-    Nonempty ((𝓗).isDGRightModule.cohomologyGrading 0 ≃ₗ[k] k) := by
-  obtain ⟨v, hv⟩ := hopfSphere2_surjective (spherePolePoint h)
-  have h₀ := bijective_smul_homologyπ_point_hopfSphere2 k
-    (MooreLiftingFunction.fiberIncl hopfSphere2 (spherePolePoint h) ⟨v, hv⟩)
-  exact ⟨LinearEquiv.ofEq _ _ (by simp) ≪≫ₗ (cubicalChainModuleCohomologyEquiv _ _ k 0).symm ≪≫ₗ
-    (LinearEquiv.ofBijective (LinearMap.toSpanSingleton k _ _) h₀).symm⟩
-
-/-- `H⁻¹(𝓗)` is free of rank one, on the class of a point of the fibre acted on by the attaching
-cycle. -/
-private theorem nonempty_cohomologyGrading_hopfSphere2_neg_one_linearEquiv :
-    Nonempty ((𝓗).isDGRightModule.cohomologyGrading (-1) ≃ₗ[k] k) := by
-  obtain ⟨v, hv⟩ := hopfSphere2_surjective (spherePolePoint h)
-  set x₀ := MooreLiftingFunction.fiberIncl hopfSphere2 (spherePolePoint h) ⟨v, hv⟩
-  have h₁ := bijective_smul_homologyπ_act_sphereAttachingCycle_hopfSphere2 k x₀ _
-    (x₀.iCycles_cyclesMap_orbitMap (sphereAttachingCycle h k))
-  exact ⟨LinearEquiv.ofEq _ _ (by simp) ≪≫ₗ (cubicalChainModuleCohomologyEquiv _ _ k 1).symm ≪≫ₗ
-    (LinearEquiv.ofBijective (LinearMap.toSpanSingleton k _ _) h₁).symm⟩
-
 /-- **The twisted homology of `S²` with coefficients in the Hopf fibration is `k` in degree `0`**,
 as `H₀(S³)` is: the inclusion of the bottom cell identifies it with `H⁰(𝓗)`, free of rank one on
 the class of a point of the fibre. -/
@@ -240,11 +229,11 @@ theorem nonempty_sphereCellCocycle_hopfSphere2_homology_zero_linearEquiv :
   have := isIso_homologyMap_cycleCellCocycleCoefficientInl_zero 𝓗 (sphereAttachingChain_mem h k)
     (cubicalChainDifferential_sphereAttachingChain h k) (by omega)
     (fun _ ↦ cohomologyGrading_hopfSphere2_eq_bot k)
-  obtain ⟨e⟩ := nonempty_cohomologyGrading_hopfSphere2_zero_linearEquiv (h := h) k
   exact ⟨(asIso (HomologicalComplex.homologyMap (cycleCellCocycleCoefficientInl 𝓗
       (sphereAttachingChain_mem h k) (cubicalChainDifferential_sphereAttachingChain h k))
         0)).toLinearEquiv.symm ≪≫ₗ
-    shiftedModuleComplexHomologyEquiv.{0, 0, 0, 0} (𝓗).isDGRightModule 0 0 ≪≫ₗ e⟩
+    shiftedModuleComplexHomologyEquiv.{0, 0, 0, 0} (𝓗).isDGRightModule 0 0 ≪≫ₗ
+    (hopfCohomologyZeroEquiv k).symm⟩
 
 /-- **The twisted homology of `S²` with coefficients in the Hopf fibration is `k` in degree `-3`**,
 as `H₃(S³)` is: the coefficient of the top cell identifies it with `H⁻¹(𝓗)`, free of rank one on
@@ -255,12 +244,11 @@ theorem nonempty_sphereCellCocycle_hopfSphere2_homology_neg_three_linearEquiv :
     (sphereAttachingChain_mem h k) (cubicalChainDifferential_sphereAttachingChain h k) (by omega)
     (fun _ ↦ cohomologyGrading_hopfSphere2_eq_bot k)
   rw [show -(2 * ((0 + 1 : ℕ) : ℤ) + 1) = -3 by norm_num] at this
-  obtain ⟨e⟩ := nonempty_cohomologyGrading_hopfSphere2_neg_one_linearEquiv (h := h) k
   exact ⟨(asIso (HomologicalComplex.homologyMap (cycleCellCocycleCoefficientSnd 𝓗
       (sphereAttachingChain_mem h k) (cubicalChainDifferential_sphereAttachingChain h k))
         (-3))).toLinearEquiv ≪≫ₗ
     shiftedModuleComplexHomologyEquiv.{0, 0, 0, 0} (𝓗).isDGRightModule
       (((0 + 1 : ℕ) : ℤ) + 1) (-3) ≪≫ₗ
-    LinearEquiv.ofEq _ _ (by norm_num) ≪≫ₗ e⟩
+    LinearEquiv.ofEq _ _ (by norm_num) ≪≫ₗ (hopfCohomologyNegOneEquiv k).symm⟩
 
 end TauCeti
