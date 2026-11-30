@@ -25,6 +25,8 @@ the patterns of the symmetric powers `Symᵏ ℂⁿ`.
 
 * `TauCeti.GTPattern.apply_zero_eq_prefixSum_of_forall_ne_zero_eq_zero`: a pattern supported on its
   first column with weight `g` has first entry `g₁ + ⋯ + gⱼ` in row `j`.
+* `TauCeti.GTPattern.eq_firstColumn_of_forall_ne_zero_eq_zero`: a pattern supported on its first
+  column with nonnegative weight `g` is `TauCeti.GTPattern.firstColumn g hg`.
 * `TauCeti.GTPattern.rowWeight_firstColumn`, `TauCeti.GTPattern.topRow_firstColumn`: the weight
   and the top row of `TauCeti.GTPattern.firstColumn g hg`.
 -/
@@ -84,6 +86,20 @@ theorem firstColumn_apply (g : Fin n → ℤ) (hg : 0 ≤ g) (i j : ℕ) :
 theorem firstColumn_apply_of_ne_zero (g : Fin n → ℤ) (hg : 0 ≤ g) (i j : ℕ) (hi : i ≠ 0) :
     firstColumn g hg i j = 0 := by
   simp [firstColumn_apply, hi]
+
+/-- **A pattern supported on its first column is the first-column pattern of its weight.** The
+nonnegativity of the weight is a hypothesis: for `n = 1` every pattern is supported on its first
+column, and its weight `P 0 1` may be negative. -/
+theorem eq_firstColumn_of_forall_ne_zero_eq_zero {P : GTPattern n}
+    (hP : ∀ i j, i ≠ 0 → P i j = 0) {g : Fin n → ℤ} (hg : 0 ≤ g) (hw : P.rowWeight = g) :
+    P = firstColumn g hg := by
+  ext i j
+  rcases eq_or_ne i 0 with rfl | hi
+  · rw [firstColumn_apply]
+    rcases le_or_gt j n with hj | hj
+    · rw [ite_eq_left ⟨rfl, hj⟩, apply_zero_eq_prefixSum_of_forall_ne_zero_eq_zero hP hw hj]
+    · rw [ite_eq_right fun h => absurd h.2 hj.not_ge, P.entry_eq_zero_of_lt hj]
+  · rw [hP i j hi, firstColumn_apply_of_ne_zero g hg i j hi]
 
 /-- Row `j ≤ n` of the first-column pattern of `g` sums to `g₁ + ⋯ + gⱼ`. -/
 @[simp]
