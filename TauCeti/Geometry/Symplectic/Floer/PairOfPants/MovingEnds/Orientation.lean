@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fredholm.DeterminantLine.Homotopy
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Fredholm
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 
 /-!
 # Orientation transport on spheres with moving input ends along paths of data
