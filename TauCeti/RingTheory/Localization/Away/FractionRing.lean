@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Localization.LocalizationLocalization
+public import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # The localization away from a non-zero-divisor, inside a fraction ring
@@ -23,8 +23,8 @@ Unlike the prime case, the construction needs the hypothesis that `f` is a non-z
 declarations below are a `def` and theorems about it rather than global instances. A consumer
 installs them locally.
 
-Mathlib's `IsFractionRing.isFractionRing_of_isLocalization`, which would give `isFractionRing`, is
-stated only for commutative rings, so `isFractionRing` follows its proof directly.
+`isFractionRing` applies `TauCeti.IsFractionRing.isFractionRing_of_isLocalization`, the semiring
+version of Mathlib's `IsFractionRing.isFractionRing_of_isLocalization`.
 
 ## Main declarations
 
@@ -60,24 +60,10 @@ theorem isScalarTower_of_isFractionRing (hf : f ∈ nonZeroDivisors R) :
 fraction ring of the localization `R_f` away from a non-zero-divisor `f`. -/
 theorem isFractionRing (hf : f ∈ nonZeroDivisors R) :
     letI := algebraOfIsFractionRing K hf
-    IsFractionRing (Localization.Away f) K := by
-  let := algebraOfIsFractionRing K hf
-  have := isScalarTower_of_isFractionRing K hf
-  have hle := Submonoid.powers_le.mpr hf
-  -- `K` localizes `R_f` at the image of `nonZeroDivisors R`; every non-zero-divisor `x` of `R_f`
-  -- divides an element of that image, the numerator `y` of `x = y / s`.
-  have := IsLocalization.isLocalization_of_submonoid_le (Localization.Away f) K _ _ hle
-  refine IsLocalization.isLocalization_of_is_exists_mul_mem K _ _
-    (IsLocalization.map_nonZeroDivisors_le (.powers f) _) ?_
-  intro ⟨x, hx⟩
-  obtain ⟨⟨y, s⟩, e⟩ := IsLocalization.surj (.powers f) x
-  refine ⟨algebraMap R _ s, y, ?_, by simp [mul_comm, e]⟩
-  rw [SetLike.mem_coe, mem_nonZeroDivisors_iff_right]
-  intro z hz
-  apply (IsLocalization.to_map_eq_zero_iff (Localization.Away f) hle).mp
-  apply mem_nonZeroDivisors_iff_right.mp hx
-  apply (IsLocalization.map_units _ s).mul_left_inj.mp
-  simp [mul_assoc, e, ← map_mul, hz]
+    IsFractionRing (Localization.Away f) K :=
+  letI := algebraOfIsFractionRing K hf
+  haveI := isScalarTower_of_isFractionRing K hf
+  TauCeti.IsFractionRing.isFractionRing_of_isLocalization (.powers f) _ _
 
 end Localization.Away
 
