@@ -173,10 +173,23 @@ theorem induction {p : rationalPDPreEnvelope T J → Prop}
     · rintro _ ⟨a, ha, n, rfl⟩
       exact dpowGen ha n
     · intro t
-      exact algebraMap t
+      convert algebraMap t using 1
+      exact Subtype.ext (Subalgebra.coe_algebraMap _ t).symm
     · intro a b ha hb iha ihb
+      have hadd : (⟨a + b, (rationalPDPreEnvelope_def T J).symm ▸ add_mem ha hb⟩ :
+          rationalPDPreEnvelope T J) =
+          ⟨a, (rationalPDPreEnvelope_def T J).symm ▸ ha⟩ +
+            ⟨b, (rationalPDPreEnvelope_def T J).symm ▸ hb⟩ :=
+        Subtype.ext (Subalgebra.coe_add _ ⟨a, _⟩ ⟨b, _⟩).symm
+      rw [hadd]
       exact add _ _ iha ihb
     · intro a b ha hb iha ihb
+      have hmul : (⟨a * b, (rationalPDPreEnvelope_def T J).symm ▸ mul_mem ha hb⟩ :
+          rationalPDPreEnvelope T J) =
+          ⟨a, (rationalPDPreEnvelope_def T J).symm ▸ ha⟩ *
+            ⟨b, (rationalPDPreEnvelope_def T J).symm ▸ hb⟩ :=
+        Subtype.ext (Subalgebra.coe_mul _ ⟨a, _⟩ ⟨b, _⟩).symm
+      rw [hmul]
       exact mul _ _ iha ihb
   exact hmem x.val x.property
 
@@ -336,8 +349,8 @@ the unique element of `B` whose `n !`-multiple is `h x ^ n`. -/
 theorem AlgHom.nsmul_liftRationalPDPreEnvelope_dpowGen (h : T →ₐ[S] B)
     (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) {x : T} (hx : x ∈ J) (n : ℕ) :
     n ! • h.liftRationalPDPreEnvelope hJ (dpowGen hx n) = h x ^ n := by
-  rw [← map_nsmul, nsmul_eq_mul, factorial_mul_dpowGen, map_pow,
-    h.liftRationalPDPreEnvelope_algebraMap]
+  rw [← map_nsmul]
+  simp [nsmul_eq_mul, factorial_mul_dpowGen]
 
 /-- Any `S`-algebra lift of `h` to `rationalPDPreEnvelope T J` equals
 `AlgHom.liftRationalPDPreEnvelope`. -/

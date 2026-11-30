@@ -71,8 +71,13 @@ private lemma mul_dpowGen_mem_span (u : I → T) (z : T) {y : rationalPDPreEnvel
   have hle : S ≤ S.comap (LinearMap.mulRight B (dpowGen (Set.mem_singleton z) m)) := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨⟨a, n⟩, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulRight_apply, mul_assoc, mul_dpowGen,
-      ← nsmul_eq_mul, mul_smul_comm]
+    simp only [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulRight_apply]
+    have heq : algebraMap T (rationalPDPreEnvelope T {z}) (u a) *
+        dpowGen (Set.mem_singleton z) n * dpowGen (Set.mem_singleton z) m =
+        ((n + m).choose n : ℕ) • (algebraMap T (rationalPDPreEnvelope T {z}) (u a) *
+          dpowGen (Set.mem_singleton z) (n + m)) := by
+      rw [mul_assoc, mul_dpowGen, ← nsmul_eq_mul, mul_smul_comm]
+    rw [heq]
     exact nsmul_mem (Submodule.subset_span (Set.mem_range_self (a, n + m))) _
   exact hle hy
 
@@ -87,9 +92,14 @@ private lemma algebraMap_mem_span_mul_dpowGen (u : I → T) (z : T)
       S.comap (IsScalarTower.toAlgHom B T (rationalPDPreEnvelope T {z})).toLinearMap := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨⟨a, n⟩, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_comap, AlgHom.toLinearMap_apply,
-      IsScalarTower.toAlgHom_apply, map_mul, map_pow,
-      ← factorial_mul_dpowGen (Set.mem_singleton z) n, ← nsmul_eq_mul, mul_smul_comm]
+    simp only [SetLike.mem_coe, Submodule.mem_comap, AlgHom.toLinearMap_apply,
+      IsScalarTower.toAlgHom_apply]
+    have heq : algebraMap T (rationalPDPreEnvelope T {z}) (u a * z ^ n) =
+        n ! • (algebraMap T (rationalPDPreEnvelope T {z}) (u a) *
+          dpowGen (Set.mem_singleton z) n) := by
+      rw [map_mul, map_pow, ← factorial_mul_dpowGen (Set.mem_singleton z) n, ← nsmul_eq_mul,
+        mul_smul_comm]
+    rw [heq]
     exact nsmul_mem (Submodule.subset_span (Set.mem_range_self (a, n))) _
   exact hle (by rw [hspan]; trivial)
 
@@ -108,7 +118,8 @@ theorem span_mul_dpowGen_eq_top (u : I → T) (z : T)
     intro t
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨⟨a, n⟩, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulLeft_apply, ← mul_assoc, ← map_mul]
+    simp only [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulLeft_apply]
+    rw [← mul_assoc, ← map_mul]
     exact mul_dpowGen_mem_span u z (algebraMap_mem_span_mul_dpowGen u z hspan (t * u a)) n
   have h1 : (1 : rationalPDPreEnvelope T {z}) ∈ S := by
     simpa only [map_one] using algebraMap_mem_span_mul_dpowGen u z hspan 1
@@ -133,6 +144,30 @@ theorem span_mul_dpowGen_eq_top (u : I → T) (z : T)
       exact ihb _ (iha s hs)
   simpa only [one_mul] using hmem 1 h1
 
+private lemma linearIndependent_basis_tmul_inv {κ : Type*} [Module.IsTorsionFree ℤ B]
+    (b : Module.Basis κ B T) (d : κ → ℕ) (hd : ∀ j, d j ≠ 0) :
+    LinearIndependent B (fun j : κ => b j ⊗ₜ[ℤ] (d j : ℚ)⁻¹) := by
+  classical
+  refine linearIndependent_iff'.mpr fun s g hg i hi => ?_
+  apply Algebra.TensorProduct.includeLeft_injective (S := ℤ) (A := B) (B := ℚ) Int.cast_injective
+  let f : T ⊗[ℤ] ℚ →ₗ[ℤ] B ⊗[ℤ] ℚ :=
+    TensorProduct.map ((b.coord i).restrictScalars ℤ) LinearMap.id
+  have hcoord := congrArg (fun e : T ⊗[ℤ] ℚ => f e * (d i : B ⊗[ℤ] ℚ)) hg
+  have hsingle : ∀ j ∈ s, f (g j • (b j ⊗ₜ[ℤ] (d j : ℚ)⁻¹)) =
+      if j = i then g j ⊗ₜ[ℤ] (d j : ℚ)⁻¹ else 0 := by
+    intro j _
+    rw [TensorProduct.smul_tmul']
+    refine (TensorProduct.map_tmul ((b.coord i).restrictScalars ℤ)
+      (LinearMap.id (R := ℤ) (M := ℚ)) (g j • b j) (d j : ℚ)⁻¹).trans ?_
+    by_cases hji : j = i <;> simp [hji]
+  rw [map_sum, Finset.sum_congr rfl hsingle] at hcoord
+  simp only [Finset.sum_ite_eq', hi, ↓reduceIte, map_zero, zero_mul] at hcoord
+  have hcancel : (g i ⊗ₜ[ℤ] (d i : ℚ)⁻¹) * (d i : B ⊗[ℤ] ℚ) = g i ⊗ₜ[ℤ] (1 : ℚ) := by
+    rw [mul_comm]
+    exact Algebra.TensorProduct.natCast_mul_tmul_natCast_inv (R := ℤ) (B := ℚ)
+      (Nat.cast_ne_zero.mpr (hd i)) (g i)
+  simpa [Algebra.TensorProduct.includeLeft_apply, hcancel] using hcoord
+
 /-- If `B` is `ℤ`-torsion-free and `T` has a `B`-basis `b (a, n) = u a * z ^ n`, then the
 elements `algebraMap T _ (u a) * dpowGen (Set.mem_singleton z) n` are `B`-linearly independent in
 `rationalPDPreEnvelope T {z}`. -/
@@ -142,32 +177,13 @@ theorem linearIndependent_mul_dpowGen [Module.IsTorsionFree ℤ B]
     LinearIndependent B (fun j : I × ℕ =>
       algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) *
         dpowGen (Set.mem_singleton z) j.snd) := by
-  classical
-  have hcomp : LinearIndependent B (fun j : I × ℕ =>
-      (u j.fst * z ^ j.snd) ⊗ₜ[ℤ] (j.snd ! : ℚ)⁻¹) := by
-    refine linearIndependent_iff'.mpr fun s g hg i hi => ?_
-    apply Algebra.TensorProduct.includeLeft_injective (S := ℤ) (A := B) (B := ℚ) Int.cast_injective
-    let f : T ⊗[ℤ] ℚ →ₗ[ℤ] B ⊗[ℤ] ℚ :=
-      TensorProduct.map ((b.coord i).restrictScalars ℤ) LinearMap.id
-    have hcoord := congrArg (fun e : T ⊗[ℤ] ℚ => f e * (i.snd ! : B ⊗[ℤ] ℚ)) hg
-    have hsingle : ∀ j ∈ s, f (g j • ((u j.fst * z ^ j.snd) ⊗ₜ[ℤ] (j.snd ! : ℚ)⁻¹)) =
-        if j = i then g j ⊗ₜ[ℤ] (j.snd ! : ℚ)⁻¹ else 0 := by
-      intro j _
-      rw [TensorProduct.smul_tmul', ← hb]
-      refine (TensorProduct.map_tmul ((b.coord i).restrictScalars ℤ)
-        (LinearMap.id (R := ℤ) (M := ℚ)) (g j • b j) (j.snd ! : ℚ)⁻¹).trans ?_
-      by_cases hji : j = i <;> simp [hji]
-    rw [map_sum, Finset.sum_congr rfl hsingle] at hcoord
-    simp only [Finset.sum_ite_eq', hi, ↓reduceIte, map_zero, zero_mul] at hcoord
-    have hcancel : (g i ⊗ₜ[ℤ] (i.snd ! : ℚ)⁻¹) * (i.snd ! : B ⊗[ℤ] ℚ) = g i ⊗ₜ[ℤ] (1 : ℚ) := by
-      rw [mul_comm]
-      exact Algebra.TensorProduct.factorial_mul_tmul_factorial_inv (R := ℤ) (B := ℚ) (g i) i.snd
-    simpa [Algebra.TensorProduct.includeLeft_apply, hcancel] using hcoord
   refine LinearIndependent.of_comp ((rationalPDPreEnvelope T {z}).val.restrictScalars B).toLinearMap
     ?_
-  convert hcomp using 1
-  ext j
-  simp [val_dpowGen, Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_mul_tmul]
+  convert linearIndependent_basis_tmul_inv b (fun j => j.snd !) (fun j => Nat.factorial_ne_zero _)
+    using 1
+  ext ⟨a, n⟩
+  simp [hb, val_dpowGen, Algebra.TensorProduct.algebraMap_apply,
+    Algebra.TensorProduct.tmul_mul_tmul]
 
 private lemma span_mul_pow_eq_top (b : Module.Basis (I × ℕ) B T) (u : I → T) (z : T)
     (hb : ∀ (a : I) (n : ℕ), b (a, n) = u a * z ^ n) :
