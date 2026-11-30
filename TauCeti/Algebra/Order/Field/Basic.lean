@@ -600,13 +600,6 @@ theorem div_one_add_mul_le_one_div {α : Type*} [Semifield α] [LinearOrder α]
     mul_comm]
   exact le_add_of_nonneg_left zero_le_one
 
-/-- Every nonempty set in a conditionally complete linearly ordered semifield with positive
-supremum contains an element strictly exceeding half its supremum. -/
-theorem exists_half_lt_csSup {α : Type*} [Semifield α] [ConditionallyCompleteLinearOrder α]
-    [IsStrictOrderedRing α] {s : Set α} (hs : s.Nonempty) (hpos : 0 < sSup s) :
-    ∃ a ∈ s, sSup s / 2 < a :=
-  exists_lt_of_lt_csSup hs (half_lt_self hpos)
-
 end TauCeti
 
 /-- If `w` is bounded above on `K` and every positive `ε` admits a point `z ∈ K` with

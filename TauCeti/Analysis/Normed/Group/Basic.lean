@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.MetricSpace.Bounded
-import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # Basic facts about seminormed groups
@@ -375,7 +374,7 @@ theorem exists_isPeak_of_norm_pos {X E : Type*} [Norm E] {F : X → E}
   obtain ⟨y, hy⟩ := hpos
   have hsup : 0 < ⨆ y : X, ‖F y‖ := hy.trans_le (le_ciSup hbdd y)
   have _ : Nonempty X := ⟨y⟩
-  obtain ⟨_, ⟨x, rfl⟩, hx⟩ := exists_half_lt_csSup (Set.range_nonempty fun y : X ↦ ‖F y‖) hsup
+  obtain ⟨x, hx⟩ := exists_lt_of_lt_ciSup (half_lt_self hsup)
   exact ⟨x, hbdd, hx⟩
 
 /-- Every nonzero bounded function `F : X → E` into a normed additive group has a peak. -/

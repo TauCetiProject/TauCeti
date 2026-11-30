@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecificLimits.Absorption
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 import TauCeti.MeasureTheory.Covering.Vitali
@@ -409,7 +408,7 @@ private theorem exists_stopping_radius {γ : Type*} [LinearOrder γ] {A : ℝ �
   have hS : S.Nonempty := hne
   have hbdd : BddAbove S := ⟨ρm, fun ρ hρ => hρ.2.1⟩
   have hσ : 0 < sSup S := hS.some_mem.1.trans_le (le_csSup hbdd hS.some_mem)
-  obtain ⟨ρ, hρS, hρ⟩ := exists_half_lt_csSup hS hσ
+  obtain ⟨ρ, hρS, hρ⟩ := exists_lt_of_lt_csSup hS (half_lt_self hσ)
   have hmax : ∀ ρ' ∈ S, ρ' < 2 * ρ := fun ρ' hρ' => by linarith [le_csSup hbdd hρ']
   refine ⟨ρ, hρS, fun ρ' h1 h2 => ?_⟩
   rcases le_or_gt ρ' ρm with h3 | h3

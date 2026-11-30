@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
-import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # Point selection with controlled displacement
@@ -54,8 +53,8 @@ theorem exists_point_with_doubling_bound
   have hbound : BddAbove (size '' A) := hbounded.mono (image_mono hAS)
   have hsup : 0 < sSup (size '' A) :=
     hxpos.trans_le (le_csSup hbound (mem_image_of_mem size hxA))
-  obtain ⟨_, ⟨y, hy, rfl⟩, hhalf⟩ :=
-    exists_half_lt_csSup ⟨size x, mem_image_of_mem size hxA⟩ hsup
+  obtain ⟨_, ⟨y, hy, rfl⟩, hhalf⟩ := exists_lt_of_lt_csSup
+    ⟨size x, mem_image_of_mem size hxA⟩ (half_lt_self hsup)
   refine ⟨y, hy.1, hy.2.1, hy.2.2.1, hy.2.2.2, ?_⟩
   intro z hz htz hrz
   by_contra h
