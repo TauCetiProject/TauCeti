@@ -23,6 +23,10 @@ At prime-power levels, the exact formula over `ℚ` comes from
 `IsCyclotomicExtension.Rat.discr_prime_pow_succ`; see Washington, *Introduction to Cyclotomic
 Fields*, 2nd ed., Chapter 2. Monotonicity of the root discriminant in extensions then gives a
 lower bound for any number field containing a primitive root of that order.
+
+At an arbitrary level `n`, Mathlib's `IsCyclotomicExtension.Rat.natAbs_discr` gives the exact
+value `n / ∏ p ^ (1 / (p - 1))` over the prime factors `p` of `n`. The bounds `n` and, at even
+levels, `n / 2` follow from it.
 -/
 
 public section
@@ -72,45 +76,45 @@ end IsPrimitiveRoot
 
 namespace IsCyclotomicExtension
 
+/-- The root discriminant of an `n`-th cyclotomic field over `ℚ` is
+`n / ∏ p ^ (1 / (p - 1))`, the product running over the prime factors `p` of `n`. -/
+theorem Rat.rootDiscr_eq (n : ℕ) [NeZero n] (F : Type*) [Field F] [NumberField F]
+    [IsCyclotomicExtension {n} ℚ F] :
+    rootDiscr F = n / ∏ p ∈ n.primeFactors, (p : ℝ) ^ ((p : ℝ) - 1)⁻¹ := by
+  have hφ : n.totient ≠ 0 := (Nat.totient_pos.mpr (NeZero.pos n)).ne'
+  have hprod : (∏ p ∈ n.primeFactors, p ^ (n.totient / (p - 1)) : ℕ) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun p hp ↦ pow_ne_zero _ (Nat.pos_of_mem_primeFactors hp).ne'
+  rw [rootDiscr_def, Rat.finrank n F, ← Int.natCast_natAbs, Int.cast_natCast,
+    Rat.natAbs_discr (n := n) (K := F),
+    Nat.cast_div (Nat.prod_primeFactors_pow_totient_ediv_dvd n) (by exact_mod_cast hprod),
+    Real.div_rpow (by positivity) (by positivity), Nat.cast_pow,
+    Real.pow_rpow_inv_natCast (Nat.cast_nonneg n) hφ, Nat.cast_prod,
+    ← Real.finsetProd_rpow _ _ (by intros; positivity)]
+  congr 1
+  refine Finset.prod_congr rfl fun p hpn ↦ ?_
+  have hp := Nat.prime_of_mem_primeFactors hpn
+  have hdvd : p - 1 ∣ n.totient :=
+    Nat.totient_prime hp ▸ Nat.totient_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hpn)
+  have hp1 : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by simpa using Nat.cast_sub hp.one_lt.le
+  have hp1' : (p : ℝ) - 1 ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hp.one_lt.ne')
+  rw [Nat.cast_pow, ← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg p),
+    Nat.cast_div hdvd (hp1 ▸ hp1'), hp1]
+  congr 1
+  field_simp
+
+/-- Each factor `p ^ (1 / (p - 1))` in `IsCyclotomicExtension.Rat.rootDiscr_eq` is at least
+one. -/
+private theorem one_le_prime_rpow_inv_sub_one {p : ℕ} (hp : p.Prime) :
+    1 ≤ (p : ℝ) ^ ((p : ℝ) - 1)⁻¹ :=
+  Real.one_le_rpow (by exact_mod_cast hp.one_lt.le)
+    (inv_nonneg.mpr (sub_nonneg.mpr (by exact_mod_cast hp.one_lt.le)))
+
 /-- The root discriminant of an `n`-th cyclotomic field over `ℚ` is at most `n`. -/
 theorem Rat.rootDiscr_le (n : ℕ) [NeZero n] (F : Type*) [Field F] [NumberField F]
     [IsCyclotomicExtension {n} ℚ F] : rootDiscr F ≤ n := by
-  simp only [rootDiscr_def, Rat.finrank n F, ← Int.natCast_natAbs, Int.cast_natCast,
-    Rat.natAbs_discr (n := n) (K := F)]
-  calc
-    _ ≤ ((n : ℝ) ^ n.totient) ^ (n.totient : ℝ)⁻¹ := by
-      refine Real.rpow_le_rpow (by positivity) ?_ (by positivity)
-      exact_mod_cast Nat.div_le_self _ _
-    _ = n := Real.pow_rpow_inv_natCast (Nat.cast_nonneg n)
-      (Nat.totient_pos.mpr (NeZero.pos n)).ne'
-
-/-- The root discriminant of an even-level cyclotomic field over `ℚ` is at most half the
-level. The prime `2` alone contributes the factor of two in the discriminant formula. -/
-theorem Rat.rootDiscr_le_half (n : ℕ) [NeZero n] (F : Type*) [Field F] [NumberField F]
-    [IsCyclotomicExtension {n} ℚ F] (hn : 2 ∣ n) : rootDiscr F ≤ (n : ℝ) / 2 := by
-  have htwo : 2 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, hn, NeZero.ne n⟩
-  have hdvd : 2 ^ n.totient ∣ (∏ p ∈ n.primeFactors, p ^ (n.totient / (p - 1))) := by
-    simpa using Finset.dvd_prod_of_mem (fun p : ℕ ↦ p ^ (n.totient / (p - 1))) htwo
-  have hden : 2 ^ n.totient ≤ ∏ p ∈ n.primeFactors, p ^ (n.totient / (p - 1)) :=
-    Nat.le_of_dvd (Finset.prod_pos fun p hp ↦ pow_pos (Nat.prime_of_mem_primeFactors hp).pos _) hdvd
-  have habs : ((NumberField.discr F).natAbs : ℝ) ≤ ((n : ℝ) / 2) ^ n.totient := by
-    have h : n ^ n.totient / (∏ p ∈ n.primeFactors, p ^ (n.totient / (p - 1))) ≤
-        n ^ n.totient / 2 ^ n.totient :=
-      Nat.div_le_div_left hden (by positivity)
-    rw [Rat.natAbs_discr n F]
-    obtain ⟨m, hm⟩ := hn
-    have heq : n ^ n.totient / 2 ^ n.totient = m ^ n.totient := by
-      rw [show n ^ n.totient = 2 ^ n.totient * m ^ n.totient by rw [← mul_pow, ← hm],
-        Nat.mul_div_cancel_left _ (by positivity)]
-    have hcast : (n : ℝ) / 2 = m := by rw [hm, Nat.cast_mul, Nat.cast_ofNat]; ring
-    rw [heq] at h
-    rw [hcast]
-    exact_mod_cast h
-  rw [rootDiscr_def, Rat.finrank n F, ← Int.natCast_natAbs, Int.cast_natCast]
-  calc
-    _ ≤ (((n : ℝ) / 2) ^ n.totient) ^ (n.totient : ℝ)⁻¹ :=
-      Real.rpow_le_rpow (by positivity) habs (by positivity)
-    _ = _ := Real.pow_rpow_inv_natCast (by positivity) (Nat.totient_pos.mpr (NeZero.pos n)).ne'
+  rw [Rat.rootDiscr_eq n F]
+  exact div_le_self (Nat.cast_nonneg n) (Finset.one_le_prod₀ fun p hp ↦
+    one_le_prime_rpow_inv_sub_one (Nat.prime_of_mem_primeFactors hp))
 
 /-- Adjoining the `n`-th roots of unity to a number field whose discriminant is coprime to `n`
 multiplies the root discriminant by the root discriminant of `ℚ(μₙ)`. -/
@@ -143,5 +147,17 @@ theorem rootDiscr_eq_mul_of_coprime_level (K L : Type*) [Field K] [Field L]
   rw [TauCeti.NumberField.rootDiscr_eq_mul_of_isCoprime_discr htop
     (hζ.isCoprime_discr_adjoin_fieldRange K hcop), ← eB.toRingEquiv.rootDiscr_eq,
     eF.toRingEquiv.rootDiscr_eq, mul_comm]
+
+/-- At an even level `n`, the factor `2 ^ (1 / (2 - 1)) = 2` in
+`IsCyclotomicExtension.Rat.rootDiscr_eq` improves the bound
+`IsCyclotomicExtension.Rat.rootDiscr_le` to `n / 2`. -/
+theorem Rat.rootDiscr_le_half_of_even (n : ℕ) [NeZero n] (F : Type*) [Field F] [NumberField F]
+    [IsCyclotomicExtension {n} ℚ F] (hn : Even n) : rootDiscr F ≤ (n : ℝ) / 2 := by
+  have h₂ : 2 ∈ n.primeFactors := Nat.prime_two.mem_primeFactors' (even_iff_two_dvd.mp hn)
+  rw [Rat.rootDiscr_eq n F, ← Finset.mul_prod_erase _ _ h₂]
+  refine div_le_div_of_nonneg_left (Nat.cast_nonneg n) two_pos ?_
+  norm_num only [Nat.cast_ofNat]
+  exact le_mul_of_one_le_right zero_le_two (Finset.one_le_prod₀ fun p hp ↦
+    one_le_prime_rpow_inv_sub_one (Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hp)))
 
 end IsCyclotomicExtension

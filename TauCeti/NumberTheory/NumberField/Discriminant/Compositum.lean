@@ -8,19 +8,19 @@ module
 public import Mathlib.FieldTheory.LinearDisjoint
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.FieldTheory.IntermediateField.Lift
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
-# Discriminants of composita
+# Root discriminants of composita
 
-For coprime discriminants we also give the absolute-discriminant formula for a compositum
-inside an arbitrary characteristic-zero overfield, without assuming it generates that overfield.
 Taking degree-normalized roots of Mathlib's absolute-discriminant formula
 `NumberField.natAbs_discr_eq_natAbs_discr_pow_mul_natAbs_discr_pow` gives a product
 formula for root discriminants. Coprime discriminants give the linear disjointness
-required by that formula when one of the two fields is Galois.
+required by that formula when one of the two fields is Galois. The linear disjointness
+criterion and the product formulas for intermediate fields apply even in an infinite
+ambient extension of `ℚ`: Mathlib's discriminant theorems are applied inside the compositum.
 -/
 
 public section
@@ -50,57 +50,82 @@ theorem rootDiscr_eq_mul_of_isCoprime_discr {L : Type*} [Field L] [NumberField L
   simp only [← Real.rpow_natCast_mul (abs_nonneg (_ : ℝ))]
   congr 2 <;> field_simp
 
+section Sup
+
+open IntermediateField
+
+variable {L : Type*} [Field L] [CharZero L] {K F : IntermediateField ℚ L}
+  [NumberField K] [NumberField F]
+
+/-- Coprimality of the discriminants is unchanged when the two fields are viewed inside
+another intermediate field containing them. -/
+private theorem isCoprime_discr_restrict {M : IntermediateField ℚ L} [NumberField M]
+    (hK : K ≤ M) (hF : F ≤ M) (hcop : IsCoprime (discr K) (discr F)) :
+    IsCoprime (discr (restrict hK)) (discr (restrict hF)) := by
+  rw [← _root_.NumberField.discr_eq_discr_of_algEquiv K (restrictAlgEquiv hK),
+    ← _root_.NumberField.discr_eq_discr_of_algEquiv F (restrictAlgEquiv hF)]
+  exact hcop
+
+/-- Number fields in a common overfield are linearly disjoint over `ℚ` if the first is Galois
+and their discriminants are coprime. The overfield need not be a number field. -/
+theorem _root_.IntermediateField.linearDisjoint_of_isCoprime_discr
+    (K F : IntermediateField ℚ L) [NumberField K] [NumberField F] [IsGalois ℚ K]
+    (hcop : IsCoprime (discr K) (discr F)) : K.LinearDisjoint F := by
+  let M : IntermediateField ℚ L := K ⊔ F
+  have : NumberField M := _root_.NumberField.of_module_finite ℚ M
+  have hK : K ≤ M := le_sup_left
+  have hF : F ≤ M := le_sup_right
+  have : IsGalois ℚ (restrict hK) := IsGalois.of_algEquiv (restrictAlgEquiv hK)
+  have hld := _root_.NumberField.linearDisjoint_of_isGalois_isCoprime_discr M _ _
+    (isCoprime_discr_restrict hK hF hcop)
+  rw [← lift_restrict hK, ← lift_restrict hF]
+  exact hld.map M.val
+
+/-- The absolute discriminant of a compositum of fields with coprime discriminants is the
+product of the two absolute discriminants raised to the opposite degrees, if the first field
+is Galois over `ℚ`. Only the component fields need to be number fields. -/
+theorem natAbs_discr_sup_of_isCoprime_discr [IsGalois ℚ K]
+    (hcop : IsCoprime (discr K) (discr F)) :
+    haveI : NumberField (K ⊔ F : IntermediateField ℚ L) :=
+      _root_.NumberField.of_module_finite ℚ _
+    (discr (K ⊔ F : IntermediateField ℚ L)).natAbs =
+      (discr K).natAbs ^ finrank ℚ F * (discr F).natAbs ^ finrank ℚ K := by
+  let M : IntermediateField ℚ L := K ⊔ F
+  have : NumberField M := _root_.NumberField.of_module_finite ℚ M
+  have hK : K ≤ M := le_sup_left
+  have hF : F ≤ M := le_sup_right
+  let eK := restrictAlgEquiv hK
+  let eF := restrictAlgEquiv hF
+  have : IsGalois ℚ (restrict hK) := IsGalois.of_algEquiv eK
+  have hc := isCoprime_discr_restrict hK hF hcop
+  have hd := _root_.NumberField.natAbs_discr_eq_natAbs_discr_pow_mul_natAbs_discr_pow M
+    (restrict hK) (restrict hF)
+    (_root_.NumberField.linearDisjoint_of_isGalois_isCoprime_discr M _ _ hc)
+    (restrict_sup_restrict_eq_top K F)
+    (_root_.NumberField.isCoprime_differentIdeal_of_isCoprime_discr M hc)
+  simpa only [← _root_.NumberField.discr_eq_discr_of_algEquiv K eK,
+    ← _root_.NumberField.discr_eq_discr_of_algEquiv F eF,
+    ← eK.toLinearEquiv.finrank_eq, ← eF.toLinearEquiv.finrank_eq] using hd
+
+/-- The root discriminant on the compositum of intermediate fields of coprime discriminants
+is multiplicative if the first field is Galois over `ℚ`. Only the component fields need to be
+number fields. -/
+theorem rootDiscr_sup_eq_mul_of_isCoprime_discr [IsGalois ℚ K]
+    (hcop : IsCoprime (discr K) (discr F)) :
+    haveI : NumberField (K ⊔ F : IntermediateField ℚ L) :=
+      _root_.NumberField.of_module_finite ℚ _
+    rootDiscr (K ⊔ F : IntermediateField ℚ L) = rootDiscr K * rootDiscr F := by
+  let M : IntermediateField ℚ L := K ⊔ F
+  have : NumberField M := _root_.NumberField.of_module_finite ℚ M
+  have hK : K ≤ M := le_sup_left
+  have hF : F ≤ M := le_sup_right
+  let eK := restrictAlgEquiv hK
+  let eF := restrictAlgEquiv hF
+  have : IsGalois ℚ (restrict hK) := IsGalois.of_algEquiv eK
+  rw [eK.toRingEquiv.rootDiscr_eq, eF.toRingEquiv.rootDiscr_eq]
+  exact rootDiscr_eq_mul_of_isCoprime_discr (restrict_sup_restrict_eq_top K F)
+    (isCoprime_discr_restrict hK hF hcop)
+
+end Sup
+
 end TauCeti.NumberField
-
-namespace IntermediateField
-
-open NumberField
-
-/-- Number fields in a common characteristic-zero overfield are linearly disjoint if
-one is Galois over `ℚ` and their discriminants are coprime. The overfield need not be finite. -/
-theorem linearDisjoint_of_isCoprime_discr {L : Type*} [Field L] [CharZero L]
-    (A B : IntermediateField ℚ L) [NumberField A] [NumberField B] [IsGalois ℚ A]
-    (h : IsCoprime (discr A) (discr B)) : A.LinearDisjoint B := by
-  let C : IntermediateField ℚ L := A ⊔ B
-  have : NumberField C := { to_finiteDimensional := finiteDimensional_sup A B }
-  have hA : A ≤ C := le_sup_left
-  have hB : B ≤ C := le_sup_right
-  have : IsGalois ℚ (restrict hA) := IsGalois.of_algEquiv (restrictAlgEquiv hA)
-  have hc : IsCoprime (discr (restrict hA)) (discr (restrict hB)) := by
-    simpa only [← discr_eq_discr_of_algEquiv A (restrictAlgEquiv hA),
-      ← discr_eq_discr_of_algEquiv B (restrictAlgEquiv hB)] using h
-  have hld := NumberField.linearDisjoint_of_isGalois_isCoprime_discr (L := C) _ _ hc
-  rw [← lift_restrict hA, ← lift_restrict hB]
-  exact hld.map C.val
-
-/-- For two number fields in a common overfield with coprime discriminants, one Galois,
-the absolute discriminant of their compositum is the product of the two absolute
- discriminants, each raised to the degree of the other field. -/
-theorem natAbs_discr_sup_eq_of_isCoprime_discr {L : Type*} [Field L] [CharZero L]
-    (A B : IntermediateField ℚ L) [NumberField A] [NumberField B] [IsGalois ℚ A]
-    (h : IsCoprime (discr A) (discr B)) :
-    haveI : NumberField (A ⊔ B : IntermediateField ℚ L) :=
-      { to_finiteDimensional := finiteDimensional_sup A B }
-    (discr (A ⊔ B : IntermediateField ℚ L)).natAbs =
-      (discr A).natAbs ^ finrank ℚ B * (discr B).natAbs ^ finrank ℚ A := by
-  let C : IntermediateField ℚ L := A ⊔ B
-  have : NumberField C := { to_finiteDimensional := finiteDimensional_sup A B }
-  have hA : A ≤ C := le_sup_left
-  have hB : B ≤ C := le_sup_right
-  let A' := restrict hA
-  let B' := restrict hB
-  let eA : A' ≃ₐ[ℚ] A := (restrictAlgEquiv hA).symm
-  let eB : B' ≃ₐ[ℚ] B := (restrictAlgEquiv hB).symm
-  have : IsGalois ℚ A' := IsGalois.of_algEquiv eA.symm
-  have hdA := discr_eq_discr_of_algEquiv A' eA
-  have hdB := discr_eq_discr_of_algEquiv B' eB
-  have hc : IsCoprime (discr A') (discr B') := by simpa only [hdA, hdB] using h
-  have htop : A' ⊔ B' = ⊤ := by
-    rw [← restrict_sup hA hB]
-    exact top_unique fun x _ ↦ (mem_restrict _ x).mpr x.property
-  have hformula := natAbs_discr_eq_natAbs_discr_pow_mul_natAbs_discr_pow C A' B'
-    (linearDisjoint_of_isGalois_isCoprime_discr (L := C) A' B' hc) htop
-    (isCoprime_differentIdeal_of_isCoprime_discr C hc)
-  simpa only [hdA, hdB, eA.toLinearEquiv.finrank_eq, eB.toLinearEquiv.finrank_eq] using hformula
-
-end IntermediateField
