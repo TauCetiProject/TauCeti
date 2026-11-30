@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Casimir
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Basic
 
 /-!
@@ -65,9 +63,6 @@ The two inclusions are proved as follows.
 * `TauCeti.UniversalEnvelopingAlgebra.centerPBWGradedInvariantIso_symbol` and
   `TauCeti.UniversalEnvelopingAlgebra.centerPBWGradedInvariantIso_symm_apply`: the isomorphism is
   the PBW symbol, and its inverse is symmetrization.
-* `TauCeti.UniversalEnvelopingAlgebra.casimirElement_mem_pbwFiltration_two` and
-  `TauCeti.UniversalEnvelopingAlgebra.pbwHomogeneousComponentMap_symmetricCasimir`: the quadratic
-  Casimir element lies in PBW filtration degree two and has symbol `symmetricCasimir`.
 
 ## References
 
@@ -333,42 +328,5 @@ theorem centerPBWGradedInvariantIso_symm_apply [Module.Free R L] (n : ℕ)
   rfl
 
 end Symbol
-
-/-! ### The quadratic Casimir symbol -/
-
-section Casimir
-
-/-- **The Casimir element lies in PBW filtration degree `2`.** -/
-theorem casimirElement_mem_pbwFiltration_two (K L : Type*) [Field K] [LieRing L]
-    [LieAlgebra K L] [FiniteDimensional K L] [LieAlgebra.IsKilling K L] :
-    casimirElement K L ∈ pbwFiltration K L 2 := by
-  rw [casimirElement_eq_sum (Module.finBasis K L)]
-  exact Submodule.sum_mem _ fun i _ ↦
-    mul_mem_pbwFiltration K L (ι_mem_pbwFiltration_one K L _) (ι_mem_pbwFiltration_one K L _)
-
-/-- **The degree-two PBW component map sends `TauCeti.symmetricCasimir` to the degree-two PBW
-class of `TauCeti.casimirElement`.** -/
-theorem pbwHomogeneousComponentMap_symmetricCasimir (K L : Type*) [Field K] [LieRing L]
-    [LieAlgebra K L] [FiniteDimensional K L] [LieAlgebra.IsKilling K L] :
-    pbwHomogeneousComponentMap K L 2
-        ⟨symmetricCasimir K L, symmetricCasimir_mem_homogeneousSubmodule K L⟩ =
-      pbwGradedPieceMk K L 2
-        ⟨casimirElement K L, casimirElement_mem_pbwFiltration_two K L⟩ := by
-  set b := Module.finBasis K L
-  have hp :
-      (⟨symmetricCasimir K L, symmetricCasimir_mem_homogeneousSubmodule K L⟩ :
-          homogeneousSubmodule K L 2) =
-        ∑ i, ⟨_root_.SymmetricAlgebra.ι K L (b i) *
-            _root_.SymmetricAlgebra.ι K L (killingDualBasis b i),
-          SetLike.mul_mem_graded
-            (ι_mem_homogeneousSubmodule K L _) (ι_mem_homogeneousSubmodule K L _)⟩ :=
-    Subtype.ext (by simp only [Submodule.coe_sum, symmetricCasimir_eq_sum b])
-  rw [hp, map_sum]
-  simp_rw [pbwHomogeneousComponentMap_ι_mul_ι]
-  rw [← map_sum (pbwGradedPieceMk K L 2)]
-  exact congrArg (pbwGradedPieceMk K L 2)
-    (Subtype.ext (by simp only [Submodule.coe_sum, casimirElement_eq_sum b]))
-
-end Casimir
 
 end TauCeti.UniversalEnvelopingAlgebra
