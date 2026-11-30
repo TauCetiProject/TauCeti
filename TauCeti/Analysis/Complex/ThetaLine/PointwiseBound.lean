@@ -202,7 +202,8 @@ theorem norm_sq_mul_exp_neg_le_mul_gaussianThetaMass {g : ℕ}
     (hwc.continuousOn.integrableOn_compact b.parallelepiped.isCompact).mono_set
       (ZSpan.fundamentalDomain_subset_parallelepiped b)
   have hmean : w z * volume.real (ball z r) ≤ Real.exp (g : ℝ) * gaussianThetaMass Λ f :=
-    (norm_sq_mul_exp_neg_mul_measureReal_ball_le hf z hA).trans (mul_le_mul_of_nonneg_left
+    (norm_sq_mul_exp_neg_mul_measureReal_ball_le z hf.differentiableOn hf.continuous.continuousOn
+      hA).trans (mul_le_mul_of_nonneg_left
       (setIntegral_ball_le_of_periodic (ZLattice.isAddFundamentalDomain
         (Module.Free.chooseBasis ℤ Λ) volume) hper hw hball hfund hsep) (Real.exp_pos _).le)
   have hvol_pos : 0 < volume.real (ball z r) := by

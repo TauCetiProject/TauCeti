@@ -11,10 +11,10 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Analysis.Complex.LeviForm.MeanValue
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Complex.LeviForm.Laplacian
-import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Gaussian-weighted sub-mean inequality for holomorphic functions
@@ -54,26 +54,30 @@ theorem norm_sq_mul_cexp_neg_inner_add (f : E → ℂ) (z u : E) :
 variable [FiniteDimensional ℂ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
 
-/-- **Gaussian-weighted sub-mean inequality.** For an entire `f`, an additive Haar measure `μ` and
-a bound `‖u - z‖² ≤ A` on the ball `B(z, r)`, the Gaussian squared modulus at the centre satisfies
+/-- **Gaussian-weighted sub-mean inequality.** Suppose `f` is holomorphic on `B(z, r)` and
+continuous on its closure. For an additive Haar measure `μ` and a bound `‖u - z‖² ≤ A` on the ball,
+the Gaussian squared modulus at the centre satisfies
 `‖f z‖² e^{-‖z‖²} μ (B(z, r)) ≤ e^A ∫_{B(z, r)} ‖f u‖² e^{-‖u‖²} dμ`. -/
-theorem norm_sq_mul_exp_neg_mul_measureReal_ball_le {f : E → ℂ} (hf : Differentiable ℂ f)
-    (z : E) {r A : ℝ} (hA : ∀ u ∈ ball z r, ‖u - z‖ ^ 2 ≤ A) :
+theorem norm_sq_mul_exp_neg_mul_measureReal_ball_le {f : E → ℂ} (z : E) {r A : ℝ}
+    (hf : DifferentiableOn ℂ f (ball z r)) (hfc : ContinuousOn f (closedBall z r))
+    (hA : ∀ u ∈ ball z r, ‖u - z‖ ^ 2 ≤ A) :
     ‖f z‖ ^ 2 * Real.exp (-‖z‖ ^ 2) * μ.real (ball z r) ≤
       Real.exp A * ∫ u in ball z r, ‖f u‖ ^ 2 * Real.exp (-‖u‖ ^ 2) ∂μ := by
   let G (u : E) := f u * Complex.exp (-innerSL ℂ z u + (‖z‖ ^ 2 / 2 : ℝ))
-  have hG : Differentiable ℂ G :=
-    hf.mul (Complex.differentiable_exp.comp ((innerSL ℂ z).differentiable.neg.add_const _))
+  have hG : DifferentiableOn ℂ G (ball z r) := by
+    exact DifferentiableOn.mul hf (Complex.differentiable_exp.comp_differentiableOn
+      ((innerSL ℂ z).differentiable.neg.add_const _).differentiableOn)
+  have hGc : ContinuousOn G (closedBall z r) := by fun_prop
   have hmean := mul_norm_sq_le_setIntegral_ball (μ := μ) (x := z) (r := r)
-    hG.differentiableOn hG.continuous.continuousOn
+    hG hGc
   have hz : ‖G z‖ ^ 2 = ‖f z‖ ^ 2 * Real.exp (-‖z‖ ^ 2) := by
     simp only [G]
     rw [norm_sq_mul_cexp_neg_inner_add, sub_self, norm_zero]
     simp
   rw [hz] at hmean
-  have hfc := hf.continuous
-  have hint {φ : E → ℝ} (hφ : Continuous φ) : IntegrableOn φ (ball z r) μ :=
-    (hφ.continuousOn.integrableOn_compact (isCompact_closedBall z r)).mono_set
+  let _ : ProperSpace E := FiniteDimensional.proper ℂ E
+  have hint {φ : E → ℝ} (hφ : ContinuousOn φ (closedBall z r)) : IntegrableOn φ (ball z r) μ :=
+    (hφ.integrableOn_compact (isCompact_closedBall z r)).mono_set
       ball_subset_closedBall
   have hw : IntegrableOn (fun u ↦ ‖f u‖ ^ 2 * Real.exp (-‖u‖ ^ 2)) (ball z r) μ :=
     hint (by fun_prop)
