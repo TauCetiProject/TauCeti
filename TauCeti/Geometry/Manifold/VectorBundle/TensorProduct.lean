@@ -15,8 +15,9 @@ public import TauCeti.Topology.VectorBundle.TensorProduct.Operations
 For `C^n` vector bundles `E₁` and `E₂` over a manifold `B` with finite-dimensional model fibres
 `F₁` and `F₂` over a complete nontrivially normed field `𝕜`, the topological tensor-product vector
 bundle `fun x ↦ E₁ x ⊗[𝕜] E₂ x` is a `C^n` vector bundle (`ContMDiffVectorBundle.tensorProduct`).
-This file also establishes chart and coordinate smoothness criteria, `C^n` regularity of pure
-tensors (`ContMDiffWithinAt.tmul_section`, `ContMDiffSection.tmul`), the `C^n` universal property
+This file also establishes chart and coordinate smoothness criteria, `C^n` regularity and
+differentiability of pure tensors (`ContMDiffWithinAt.tmul_section`,
+`MDifferentiableAt.tmul_section`, `ContMDiffSection.tmul`), the `C^n` universal property
 (`TauCeti.contMDiff_bundleTensorLift_iff`), functoriality, symmetry, and associativity
 diffeomorphisms (`TauCeti.bundleTensorCongrDiffeomorph`, `TauCeti.bundleTensorCommDiffeomorph`,
 `TauCeti.bundleTensorAssocDiffeomorph`), and the dual-tensor-Hom diffeomorphism
@@ -233,6 +234,19 @@ theorem ContMDiff.tmul_section
     ContMDiff IM (IB.prod 𝓘(𝕜, PF₁F₂)) n
       (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) :=
   fun m ↦ (hv m).tmul_section (hw m)
+
+/-- The pointwise pure tensor of two sections along `b` that are differentiable at `x` is
+differentiable at `x`. -/
+theorem MDifferentiableAt.tmul_section
+    (hv : MDifferentiableAt IM (IB.prod 𝓘(𝕜, F₁)) (fun m ↦ TotalSpace.mk' F₁ (b m) (v m)) x)
+    (hw : MDifferentiableAt IM (IB.prod 𝓘(𝕜, F₂)) (fun m ↦ TotalSpace.mk' F₂ (b m) (w m)) x) :
+    MDifferentiableAt IM (IB.prod 𝓘(𝕜, PF₁F₂))
+      (fun m ↦ TotalSpace.mk' PF₁F₂ (E := TE₁E₂) (b m) (v m ⊗ₜ[𝕜] w m)) x := by
+  have hb := ((contMDiffAt_proj E₁ (n := 1)).mdifferentiableAt one_ne_zero).comp x hv
+  have htmul := ((TauCeti.contMDiff_bundleTmul (IB := IB) (n := 1) (F₁ := F₁) (F₂ := F₂)
+    (E₁ := E₁) (E₂ := E₂) (b x)).mdifferentiableAt one_ne_zero).comp x hb
+  simpa only [TauCeti.bundleTmul_apply] using htmul.clm_bundle_apply₂ (F₁ := F₁) (F₂ := F₂)
+    (F₃ := PF₁F₂) (E₁ := E₁) (E₂ := E₂) (E₃ := TE₁E₂) hv hw
 end PureTensorSmooth
 
 namespace TauCeti
