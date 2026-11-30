@@ -50,11 +50,15 @@ theorem diracScatteringABoundary_zero_potential (x : ℝ) :
   simp only [diracScatteringABoundary_def, diracScatteringALimit_zero_potential, inv_one,
     upperHalfPlaneBoundaryFun_const]
 
-private theorem reciprocalTransmission_holomorphic (hq : MemLp q 2 (volume.restrict (Ici 0))) :
+/-- For a potential square-integrable on the positive half-line, reciprocal transmission is
+holomorphic on the upper half-plane. -/
+theorem differentiableOn_inv_diracScatteringALimit (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     DifferentiableOn ℂ (fun z ↦ (diracScatteringALimit q z)⁻¹) upperHalfPlaneSet :=
   (differentiableOn_diracScatteringALimit hq).inv fun z _ ↦ diracScatteringALimit_ne_zero q z
 
-private theorem norm_reciprocalTransmission_le (hq : MemLp q 2 (volume.restrict (Ici 0)))
+/-- For a potential square-integrable on the positive half-line, reciprocal transmission has norm
+at most one on the upper half-plane. -/
+theorem norm_inv_diracScatteringALimit_le_one (hq : MemLp q 2 (volume.restrict (Ici 0)))
     (z : ℂ) (hz : z ∈ upperHalfPlaneSet) : ‖(diracScatteringALimit q z)⁻¹‖ ≤ 1 := by
   rw [norm_inv]
   have hzim : 0 < z.im := hz
@@ -64,18 +68,21 @@ private theorem norm_reciprocalTransmission_le (hq : MemLp q 2 (volume.restrict 
 private theorem ae_reciprocalTransmissionBoundary_ne_zero
     (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     ∀ᵐ x : ℝ, upperHalfPlaneBoundaryFun (fun z ↦ (diracScatteringALimit q z)⁻¹) x ≠ 0 := by
-  exact ae_upperHalfPlaneBoundaryFun_ne_zero (reciprocalTransmission_holomorphic hq)
-    (norm_reciprocalTransmission_le hq)
+  exact ae_upperHalfPlaneBoundaryFun_ne_zero (differentiableOn_inv_diracScatteringALimit hq)
+    (norm_inv_diracScatteringALimit_le_one hq)
     ⟨I, by simp, inv_ne_zero (diracScatteringALimit_ne_zero q I)⟩
 
-/-- Transmission has nonzero boundary values and tends to them through nontangential cones. -/
+/-- For a potential square-integrable on the positive half-line, for almost every `x` the boundary
+transmission at `x` is nonzero and is the limit of the transmission through every nontangential
+cone at `x`. -/
 theorem ae_tendsto_diracScatteringABoundary (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     ∀ᵐ x : ℝ, diracScatteringABoundary q x ≠ 0 ∧
       ∀ α : ℝ, 0 < α → Tendsto (diracScatteringALimit q) (nontangentialFilter α x)
         (𝓝 (diracScatteringABoundary q x)) := by
   filter_upwards [ae_reciprocalTransmissionBoundary_ne_zero hq,
     ae_tendsto_nontangentialFilter_upperHalfPlaneBoundaryFun
-      (reciprocalTransmission_holomorphic hq) (norm_reciprocalTransmission_le hq)] with x hx ht
+      (differentiableOn_inv_diracScatteringALimit hq)
+      (norm_inv_diracScatteringALimit_le_one hq)] with x hx ht
   refine ⟨inv_ne_zero hx, fun α _ ↦ ?_⟩
   simpa only [diracScatteringABoundary, inv_inv] using (ht α).inv₀ hx
 
@@ -83,7 +90,7 @@ theorem ae_tendsto_diracScatteringABoundary (hq : MemLp q 2 (volume.restrict (Ic
 theorem aemeasurable_diracScatteringABoundary (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     AEMeasurable (diracScatteringABoundary q) := by
   have h := aestronglyMeasurable_upperHalfPlaneBoundaryFun
-    (reciprocalTransmission_holomorphic hq) (norm_reciprocalTransmission_le hq)
+    (differentiableOn_inv_diracScatteringALimit hq) (norm_inv_diracScatteringALimit_le_one hq)
   unfold diracScatteringABoundary
   exact measurable_inv.comp_aemeasurable h.aemeasurable
 
