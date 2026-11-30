@@ -17,24 +17,24 @@ minimal norm is a cross norm.
 
 For completely positive functionals `φ : A → ℂ` and `ψ : B → ℂ` (for instance positive
 functionals, `PositiveLinearMap.toCompletelyPositiveMapOfCommCodomain`) the functional
-`φ ⊗ ψ = lidCLM ∘ mapCP φ ψ` on `A ⊗min B` (`TauCeti.MinTensorProduct.tensorFunctional`, built
+`φ ⊗ ψ = lidCLM ∘ mapCP φ ψ` on `A ⊗min B` (`TauCeti.MinTensorProduct.tensorFunctionalCP`, built
 from `TauCeti.MinTensorProduct.mapCP` and `TauCeti.MinTensorProduct.lidCLM`) satisfies
 `(φ ⊗ ψ)(a ⊗ b) = φ a * ψ b` and `‖φ ⊗ ψ‖ = ‖φ‖ ‖ψ‖`
-(`TauCeti.MinTensorProduct.norm_tensorFunctional`): the upper bound is
+(`TauCeti.MinTensorProduct.norm_tensorFunctionalCP`): the upper bound is
 `TauCeti.MinTensorProduct.norm_mapCP_le` and the lower bound is
 `TauCeti.MinTensorProduct.norm_mul_norm_le_of_tmul`. In particular the product of two states has
 norm `1`.
 
 ## Main declarations
 
-* `TauCeti.MinTensorProduct.tensorFunctional`: the tensor product of completely positive
+* `TauCeti.MinTensorProduct.tensorFunctionalCP`: the tensor product of completely positive
   functionals.
 
 ## Main statements
 
 * `TauCeti.MinTensorProduct.norm_mul_norm_le_of_tmul`: `‖f‖ ‖g‖ ≤ ‖Φ‖` when `Φ` restricts to
   `a ⊗ b ↦ f a * g b`.
-* `TauCeti.MinTensorProduct.norm_tensorFunctional`: `‖φ ⊗ ψ‖ = ‖φ‖ ‖ψ‖`.
+* `TauCeti.MinTensorProduct.norm_tensorFunctionalCP`: `‖φ ⊗ ψ‖ = ‖φ‖ ‖ψ‖`.
 
 ## References
 
@@ -85,21 +85,22 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] [Part
   [StarOrderedRing A] [PartialOrder B] [StarOrderedRing B]
 
 /-- **The tensor product of completely positive functionals** `φ : A → ℂ` and `ψ : B → ℂ` on the
-minimal tensor product, `a ⊗ b ↦ φ a * ψ b` (`TauCeti.MinTensorProduct.tensorFunctional_of_tmul`),
-of norm `‖φ‖ ‖ψ‖` (`TauCeti.MinTensorProduct.norm_tensorFunctional`). -/
-def tensorFunctional (φ : A →CP ℂ) (ψ : B →CP ℂ) : MinTensorProduct A B →L[ℂ] ℂ :=
+minimal tensor product, `a ⊗ b ↦ φ a * ψ b`
+(`TauCeti.MinTensorProduct.tensorFunctionalCP_of_tmul`), of norm `‖φ‖ ‖ψ‖`
+(`TauCeti.MinTensorProduct.norm_tensorFunctionalCP`). -/
+def tensorFunctionalCP (φ : A →CP ℂ) (ψ : B →CP ℂ) : MinTensorProduct A B →L[ℂ] ℂ :=
   (lidCLM ℂ).comp (mapCP φ ψ)
 
 /-- `(φ ⊗ ψ)(a ⊗ b) = φ a * ψ b`. -/
 @[simp]
-theorem tensorFunctional_of_tmul (φ : A →CP ℂ) (ψ : B →CP ℂ) (a : A) (b : B) :
-    tensorFunctional φ ψ (of (minCStarTensorNorm A B) (a ⊗ₜ b)) = φ a * ψ b := by
-  simp [tensorFunctional]
+theorem tensorFunctionalCP_of_tmul (φ : A →CP ℂ) (ψ : B →CP ℂ) (a : A) (b : B) :
+    tensorFunctionalCP φ ψ (of (minCStarTensorNorm A B) (a ⊗ₜ b)) = φ a * ψ b := by
+  simp [tensorFunctionalCP]
 
 /-- **`‖φ ⊗ ψ‖ = ‖φ‖ ‖ψ‖`** for completely positive functionals on the minimal tensor
 product. -/
-theorem norm_tensorFunctional (φ : A →CP ℂ) (ψ : B →CP ℂ) :
-    ‖tensorFunctional φ ψ‖ = ‖φ.toContinuousLinearMap‖ * ‖ψ.toContinuousLinearMap‖ :=
+theorem norm_tensorFunctionalCP (φ : A →CP ℂ) (ψ : B →CP ℂ) :
+    ‖tensorFunctionalCP φ ψ‖ = ‖φ.toContinuousLinearMap‖ * ‖ψ.toContinuousLinearMap‖ :=
   le_antisymm (((lidCLM ℂ).opNorm_comp_le _).trans <|
       (mul_le_of_le_one_left (norm_nonneg _) norm_lidCLM_le).trans (norm_mapCP_le φ ψ))
     (norm_mul_norm_le_of_tmul _ _ _ fun a b ↦ by simp)

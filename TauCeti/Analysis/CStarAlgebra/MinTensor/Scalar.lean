@@ -69,6 +69,7 @@ theorem lidCLM_of_tmul (z : ℂ) (b : B) :
   rw [lidCLM_of, TensorProduct.lid_tmul]
 
 /-- `ℂ ⊗min B → B` is isometric. -/
+@[simp]
 theorem norm_lidCLM (u : MinTensorProduct ℂ B) : ‖lidCLM B u‖ = ‖u‖ := by
   induction u using CStarTensorProduct.induction_on with
   | hp => exact isClosed_eq (continuous_norm.comp (lidCLM B).continuous) continuous_norm
@@ -96,8 +97,9 @@ theorem ridCLM_of_tmul (a : A) (z : ℂ) :
   rw [ridCLM_of, TensorProduct.rid_tmul]
 
 /-- `A ⊗min ℂ → A` is isometric. -/
+@[simp]
 theorem norm_ridCLM (u : MinTensorProduct A ℂ) : ‖ridCLM A u‖ = ‖u‖ := by
-  simp [ridCLM, norm_lidCLM]
+  simp [ridCLM]
 
 /-- `ridCLM` is a contraction. -/
 theorem norm_ridCLM_le : ‖ridCLM A‖ ≤ 1 :=
