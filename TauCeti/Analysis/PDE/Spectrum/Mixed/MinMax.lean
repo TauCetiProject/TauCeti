@@ -521,7 +521,7 @@ section Laplacian
 variable [DecidableEq ι]
 
 /-- The mixed form of `-Δ` shifted by `1` is the inner product of `H¹(Ω)`, hence coercive. -/
-private theorem isCoercive_mixedForm_laplacian_one :
+theorem isCoercive_mixedForm_laplacian_one :
     IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ 1) :=
   isCoercive_mixedForm _ (lt_min one_pos one_pos)
