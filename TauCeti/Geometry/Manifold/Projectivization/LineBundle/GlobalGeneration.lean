@@ -23,22 +23,22 @@ components of a genus-zero stable map in the class of a line of `ℂPᵐ⁺¹`.
   chart at `x`, so that the representative of `x` has `x a ≠ 0`. The homogeneous polynomial
   `c X_a ^ k` defines a holomorphic section of `𝒪(k)` (`Projectivization.homogeneousSection`) whose
   coordinate at `x` in the frame of the chart `a` is `c`
-  (`Projectivization.surjective_sectionEval_twistCore`).
+  (`Projectivization.sectionEval_twistCore_surjective`).
 * **Split bundles.** If every twist `k l` is nonnegative, a vector of the fibre of
   `⨁ₗ 𝒪(k l)` at `x` is the value of the sum of the sections of its components placed in the
-  summands (`Projectivization.surjective_sectionEval_twistSumCore`).
+  summands (`Projectivization.sectionEval_twistSumCore_surjective`).
 * **Lines.** Along a line `ℓ' : ℂℙ¹ → ℂPᵐ⁺¹`, the pullback `ℓ'* TℂPᵐ⁺¹` is holomorphically
   `𝒪(2) ⊕ 𝒪(1)ᵐ`
   (`exists_continuousLinearEquiv_pullback_map_tangentSpace_twistSumCore_lineTwist` in the
   namespace `Projectivization`), and global generation passes along isomorphisms of holomorphic
-  bundles (`TauCeti.holomorphicSectionSheaf.surjective_sectionEval_iff_of_linearEquiv`), so
+  bundles (`TauCeti.holomorphicSectionSheaf.sectionEval_surjective_iff_of_linearEquiv`), so
   `ℓ'* TℂPᵐ⁺¹` is globally generated
-  (`Projectivization.surjective_sectionEval_pullback_map_tangentSpace`).
+  (`Projectivization.sectionEval_pullback_map_tangentSpace_surjective`).
 * **Constant maps.** Along a constant map `u : ℂℙⁿ → X`, the pullback `u* V` of a bundle with
   finite-dimensional model fibre is the trivial bundle `⨁ₗ 𝒪(0)`
   (`Projectivization.exists_continuousLinearEquiv_pullback_twistSumCore_zero_of_forall_eq`), hence
-  globally generated (`Projectivization.surjective_sectionEval_pullback_of_forall_eq`); for the
-  tangent bundle, `Projectivization.surjective_sectionEval_pullback_tangentSpace_of_forall_eq`.
+  globally generated (`Projectivization.sectionEval_pullback_surjective_of_forall_eq`); for the
+  tangent bundle, `Projectivization.sectionEval_pullback_tangentSpace_surjective_of_forall_eq`.
 
 On a nodal curve `C` of arithmetic genus zero, with a map `u` that is a line on one component and
 constant on the others, the sheaf `u* TℂPᵐ⁺¹` has `H¹ = 0` on every component
@@ -53,12 +53,12 @@ file are those evaluations.
 
 ## Main results
 
-* `Projectivization.surjective_sectionEval_twistCore`: `𝒪(k)` is globally generated for `k ≥ 0`.
-* `Projectivization.surjective_sectionEval_twistSumCore`: so is `⨁ₗ 𝒪(k l)` when all `k l ≥ 0`.
-* `Projectivization.surjective_sectionEval_pullback_map_tangentSpace`: the pullback of the tangent
+* `Projectivization.sectionEval_twistCore_surjective`: `𝒪(k)` is globally generated for `k ≥ 0`.
+* `Projectivization.sectionEval_twistSumCore_surjective`: so is `⨁ₗ 𝒪(k l)` when all `k l ≥ 0`.
+* `Projectivization.sectionEval_pullback_map_tangentSpace_surjective`: the pullback of the tangent
   bundle of `ℂPᵐ⁺¹` along a line is globally generated.
-* `Projectivization.surjective_sectionEval_pullback_of_forall_eq`,
-  `Projectivization.surjective_sectionEval_pullback_tangentSpace_of_forall_eq`: pullbacks along
+* `Projectivization.sectionEval_pullback_surjective_of_forall_eq`,
+  `Projectivization.sectionEval_pullback_tangentSpace_surjective_of_forall_eq`: pullbacks along
   constant maps are globally generated.
 
 ## References
@@ -82,10 +82,13 @@ variable {n : ℕ}
 /-- **`𝒪(k)` is globally generated for `k ≥ 0`.** At every point `x` of `ℂℙⁿ`, every value of
 the fibre of `𝒪(k)` is taken at `x` by a global holomorphic section: the section of the
 homogeneous polynomial `c X_a ^ k`, for `a` the preferred chart at `x`. -/
-theorem surjective_sectionEval_twistCore {k : ℤ} (hk : 0 ≤ k) (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
+theorem sectionEval_twistCore_surjective {k : ℤ} (hk : 0 ≤ k) (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
     Function.Surjective (holomorphicSectionSheaf.sectionEval 𝓘(ℂ, Fin n → ℂ) ℂ
       (twistCore (𝕜 := ℂ) (n := n) k).Fiber ⊤ x (Opens.mem_top x)) := by
   obtain ⟨d, rfl⟩ := Int.eq_ofNat_of_zero_le hk
+  -- The fibre `(twistCore k).Fiber x` of a vector bundle core is its model fibre `ℂ`, by
+  -- definition of `Fiber`; this identification is used for `c`, for the ascription of the values
+  -- of `homogeneousSection` below and for `hval`.
   intro (c : ℂ)
   set a := (twistCore (𝕜 := ℂ) (n := n) (d : ℤ)).indexAt x
   have hP : (C c * X a ^ d : MvPolynomial (Fin (n + 1)) ℂ).IsHomogeneous d :=
@@ -100,18 +103,20 @@ theorem surjective_sectionEval_twistCore {k : ℤ} (hk : 0 ≤ k) (x : ℙ ℂ (
     rw [homogeneousSection_def, eval_mul, eval_C, eval_pow, eval_X]
     exact mul_div_cancel_right₀ c ha
   rw [holomorphicSectionSheaf.sectionEval_apply]
+  -- `hval` is an equation in `ℂ`, which is the fibre `(twistCore d).Fiber x` by definition.
   exact (holomorphicSectionSheaf.ofContMDiff_apply _ _ _).trans hval
 
 /-- **Split bundles with nonnegative twists are globally generated.** If `k l ≥ 0` for every `l`,
 then at every point `x` of `ℂℙⁿ` every vector of the fibre of `⨁ₗ 𝒪(k l)` is the value at `x` of
 a global holomorphic section. -/
-theorem surjective_sectionEval_twistSumCore {κ : Type} [Fintype κ] {k : κ → ℤ}
+theorem sectionEval_twistSumCore_surjective {κ : Type} [Fintype κ] {k : κ → ℤ}
     (hk : ∀ l, 0 ≤ k l) (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
     Function.Surjective (holomorphicSectionSheaf.sectionEval 𝓘(ℂ, Fin n → ℂ) (κ → ℂ)
       (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber ⊤ x (Opens.mem_top x)) := by
   classical
+  -- The fibre `(twistSumCore k).Fiber x` is its model fibre `κ → ℂ`, by definition of `Fiber`.
   intro (v : κ → ℂ)
-  choose s hs using fun l ↦ surjective_sectionEval_twistCore (n := n) (hk l) x (v l)
+  choose s hs using fun l ↦ sectionEval_twistCore_surjective (n := n) (hk l) x (v l)
   refine ⟨∑ l, (twistSumSectionSingle (n := n) k l).hom.app (op ⊤) (s l), ?_⟩
   rw [map_sum]
   refine (Finset.sum_congr rfl fun l _ ↦ ?_).trans (Finset.univ_sum_single v)
@@ -122,7 +127,7 @@ theorem surjective_sectionEval_twistSumCore {κ : Type} [Fintype κ] {k : κ →
 map `ℂℙ¹ → ℂPᵐ⁺¹` sending `[v]` to `[f v]` for an injective linear map `f : ℂ² → ℂᵐ⁺²`. At every
 point `x` of `ℂℙ¹`, every tangent vector of `ℂPᵐ⁺¹` at `ℓ' x` is the value at `x` of a global
 holomorphic section of the pullback `ℓ'* TℂPᵐ⁺¹`, which is `𝒪(2) ⊕ 𝒪(1)ᵐ`. -/
-theorem surjective_sectionEval_pullback_map_tangentSpace {m : ℕ}
+theorem sectionEval_pullback_map_tangentSpace_surjective {m : ℕ}
     (f : (Fin 2 → ℂ) →ₗ[ℂ] Fin (m + 2) → ℂ) (hf : Function.Injective f)
     (ℓ' : C^ω⟮𝓘(ℂ, Fin 1 → ℂ), ℙ ℂ (Fin 2 → ℂ); 𝓘(ℂ, Fin (m + 1) → ℂ),
       ℙ ℂ (Fin (m + 2) → ℂ)⟯)
@@ -132,9 +137,9 @@ theorem surjective_sectionEval_pullback_map_tangentSpace {m : ℕ}
         (TangentSpace 𝓘(ℂ, Fin (m + 1) → ℂ))) ⊤ x (Opens.mem_top x)) := by
   obtain ⟨e, he⟩ :=
     exists_continuousLinearEquiv_pullback_map_tangentSpace_twistSumCore_lineTwist f hf ℓ' hℓ'
-  refine (holomorphicSectionSheaf.surjective_sectionEval_iff_of_linearEquiv
+  refine (holomorphicSectionSheaf.sectionEval_surjective_iff_of_linearEquiv
     (fun x ↦ (e x).toLinearEquiv) he (contMDiff_bundle_symm e he) (Opens.mem_top x)).2
-    (surjective_sectionEval_twistSumCore (fun l ↦ ?_) x)
+    (sectionEval_twistSumCore_surjective (fun l ↦ ?_) x)
   refine Fin.cases ?_ (fun l ↦ ?_) l
   · rw [lineTwist_zero]
     norm_num
@@ -147,7 +152,7 @@ variable {H : Type*} [TopologicalSpace H] {X : Type} [TopologicalSpace X] [Chart
 finite-dimensional complex model fibre over a complex manifold `X`, and `u : ℂℙⁿ → X` a
 holomorphic map with constant value `c`. At every point `x` of `ℂℙⁿ`, every vector of `V c` is the
 value at `x` of a global holomorphic section of the pullback `u* V`, which is trivial. -/
-theorem surjective_sectionEval_pullback_of_forall_eq
+theorem sectionEval_pullback_surjective_of_forall_eq
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {I : ModelWithCorners ℂ E H}
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
     {V : X → Type} [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [∀ x, TopologicalSpace (V x)]
@@ -158,21 +163,21 @@ theorem surjective_sectionEval_pullback_of_forall_eq
       ((u : ℙ ℂ (Fin (n + 1) → ℂ) → X) *ᵖ V) ⊤ x (Opens.mem_top x)) := by
   obtain ⟨e, he⟩ := exists_continuousLinearEquiv_pullback_twistSumCore_zero_of_forall_eq
     (F := F) (V := V) u hu
-  exact (holomorphicSectionSheaf.surjective_sectionEval_iff_of_linearEquiv
+  exact (holomorphicSectionSheaf.sectionEval_surjective_iff_of_linearEquiv
     (fun x ↦ (e x).toLinearEquiv) he (contMDiff_bundle_symm e he) (Opens.mem_top x)).2
-    (surjective_sectionEval_twistSumCore (fun _ ↦ le_rfl) x)
+    (sectionEval_twistSumCore_surjective (fun _ ↦ le_rfl) x)
 
 /-- **The tangent bundle along a constant map is globally generated.** For a holomorphic map
 `u : ℂℙⁿ → X` with constant value `c` into a complex manifold with finite-dimensional model, at
 every point `x` of `ℂℙⁿ` every tangent vector of `X` at `c` is the value at `x` of a global
 holomorphic section of the pullback `u* TX`. -/
-theorem surjective_sectionEval_pullback_tangentSpace_of_forall_eq
+theorem sectionEval_pullback_tangentSpace_surjective_of_forall_eq
     {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     {I : ModelWithCorners ℂ E H} [IsManifold I 1 X]
     (u : C^ω⟮𝓘(ℂ, Fin n → ℂ), ℙ ℂ (Fin (n + 1) → ℂ); I, X⟯) {c : X} (hu : ∀ x, u x = c)
     (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
     Function.Surjective (holomorphicSectionSheaf.sectionEval 𝓘(ℂ, Fin n → ℂ) E
       ((u : ℙ ℂ (Fin (n + 1) → ℂ) → X) *ᵖ (TangentSpace I)) ⊤ x (Opens.mem_top x)) :=
-  surjective_sectionEval_pullback_of_forall_eq u hu x
+  sectionEval_pullback_surjective_of_forall_eq u hu x
 
 end Projectivization

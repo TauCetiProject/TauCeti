@@ -62,7 +62,7 @@ vector spaces has exactly this underlying presheaf of types, which gives its she
 * `TauCeti.holomorphicSectionSheaf.sum_hom_app_apply` and
   `TauCeti.holomorphicSectionSheaf.comp_hom_app_apply`: finite sums and composites of morphisms of
   sheaves of holomorphic sections act pointwise on values.
-* `TauCeti.holomorphicSectionSheaf.surjective_sectionEval_iff_of_linearEquiv`: isomorphic
+* `TauCeti.holomorphicSectionSheaf.sectionEval_surjective_iff_of_linearEquiv`: isomorphic
   holomorphic vector bundles have sections taking every value at the same points; a bundle whose
   global sections take every value at every point is globally generated.
 * `TauCeti.holomorphicSectionSheaf.prodBiconeIsBilimit`: the sheaf of sections of a direct sum
@@ -540,7 +540,6 @@ theorem isoOfLinearEquiv_inv_app_apply (φ : ∀ x, V₁ x ≃ₗ[ℂ] V₂ x)
 
 /-- Evaluating the image of a section under the morphism induced by a fibrewise linear map `φ`
 applies `φ` to the value of the section. -/
-@[simp]
 theorem sectionEval_homOfLinearMap_app (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
     (hφ : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
       (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (φ v.proj v.snd)))
@@ -551,7 +550,7 @@ theorem sectionEval_homOfLinearMap_app (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
 /-- If the sections of `V₁` over `U` take every value at `x`, and a fibrewise linear map
 `φ : V₁ → V₂` with analytic total-space map is onto at `x`, then the sections of `V₂` over `U`
 take every value at `x`. -/
-theorem surjective_sectionEval_of_homOfLinearMap (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
+theorem sectionEval_surjective_of_homOfLinearMap (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
     (hφ : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
       (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (φ v.proj v.snd)))
     {U : Opens X} {x : X} (hx : x ∈ U) (hφx : Function.Surjective (φ x))
@@ -563,7 +562,7 @@ theorem surjective_sectionEval_of_homOfLinearMap (φ : ∀ x, V₁ x →ₗ[ℂ]
   exact ⟨(homOfLinearMap φ hφ).hom.app (op U) s, sectionEval_homOfLinearMap_app φ hφ U x hx s⟩
 
 /-- Isomorphic holomorphic vector bundles have sections taking every value at the same points. -/
-theorem surjective_sectionEval_iff_of_linearEquiv (φ : ∀ x, V₁ x ≃ₗ[ℂ] V₂ x)
+theorem sectionEval_surjective_iff_of_linearEquiv (φ : ∀ x, V₁ x ≃ₗ[ℂ] V₂ x)
     (hφ : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
       (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (φ v.proj v.snd)))
     (hφ' : ContMDiff (I.prod 𝓘(ℂ, F₂)) (I.prod 𝓘(ℂ, F₁)) ω
@@ -571,8 +570,8 @@ theorem surjective_sectionEval_iff_of_linearEquiv (φ : ∀ x, V₁ x ≃ₗ[ℂ
     {U : Opens X} {x : X} (hx : x ∈ U) :
     Function.Surjective (sectionEval I F₁ V₁ U x hx) ↔
       Function.Surjective (sectionEval I F₂ V₂ U x hx) :=
-  ⟨surjective_sectionEval_of_homOfLinearMap (fun x ↦ (φ x).toLinearMap) hφ hx (φ x).surjective,
-    surjective_sectionEval_of_homOfLinearMap (fun x ↦ (φ x).symm.toLinearMap) hφ' hx
+  ⟨sectionEval_surjective_of_homOfLinearMap (fun x ↦ (φ x).toLinearMap) hφ hx (φ x).surjective,
+    sectionEval_surjective_of_homOfLinearMap (fun x ↦ (φ x).symm.toLinearMap) hφ' hx
       (φ x).symm.surjective⟩
 
 /-! ### The trivial line bundle -/
