@@ -35,6 +35,9 @@ congruent to `1` modulo `P` and to `0` modulo the other maximal ideals containin
 * `FractionalIdeal.exists_coeIdeal_eq_spanSingleton_mul_and_sup_eq_top`: an invertible fractional
   ideal has a nonzero multiple which is an integral ideal coprime to `𝔞`.
 
+The first two results hold for any `R`-algebra `K`; only the last one uses that `K` is the total
+fraction ring of `R`.
+
 ## References
 
 * D. A. Cox, *Primes of the Form x² + ny²*, §7, Corollary 7.17 (orders in quadratic fields).
@@ -47,7 +50,7 @@ public section
 
 namespace FractionalIdeal
 
-variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K] [IsFractionRing R K]
+variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K]
 
 /-- For an invertible fractional ideal `J`, some product `y * x` with `y ∈ J⁻¹` and `x ∈ J` is
 an element of `R` outside a given proper ideal `P`. -/
@@ -60,7 +63,11 @@ theorem exists_mem_inv_exists_mem_mul_notMem (J : (FractionalIdeal R⁰ K)ˣ)
     refine mul_le.mpr fun y hy x hx => ?_
     obtain ⟨r, hr⟩ := (mem_one_iff R⁰).mp (J.inv_mul ▸ mul_mem_mul hy hx)
     exact (mem_coeIdeal R⁰).mpr ⟨r, h y hy x hx r hr, hr⟩
-  exact hP (top_le_iff.mp ((coeIdeal_le_coeIdeal K).mp (by simpa using hle)))
+  -- `1 ∈ J⁻¹ * J ≤ P` gives some `p ∈ P` with the same image as `1`. Taking `y = x = 0` in `h`
+  -- puts every element of the kernel of `algebraMap R K`, such as `1 - p`, into `P`.
+  obtain ⟨p, hp, hp1⟩ := (mem_coeIdeal R⁰).mp (hle (J.inv_mul ▸ one_mem_one R⁰))
+  have hker : 1 - p ∈ P := h 0 (zero_mem _) 0 (zero_mem _) _ (by simp [hp1])
+  exact hP ((Ideal.eq_top_iff_one P).mpr (by simpa using P.add_mem hker hp))
 
 /-- For an invertible fractional ideal `J` and a finite set `S` of maximal ideals, a single
 `a ∈ J⁻¹` has, for each `P ∈ S`, a product `a * x` with `x ∈ J` that is an element of `R` outside
@@ -88,19 +95,19 @@ theorem exists_mem_inv_forall_exists_mem_mul_notMem (J : (FractionalIdeal R⁰ K
   refine ⟨x P, hx P, ?_⟩
   choose t ht using fun Q : S =>
     (mem_one_iff R⁰).mp (J.inv_mul ▸ mul_mem_mul (hy Q) (hx P))
-  have htP : t P = r P := IsFractionRing.injective R K (by rw [ht, hr])
-  -- `algebraMap (∑ e Q * t Q) = ∑ e Q * (y Q * x P) = a * x P`.
-  have hs : algebraMap R K (∑ Q, e Q * t Q) = a * x P := by
-    simp only [map_sum, map_mul, ht, a, Finset.sum_mul, mul_assoc]
-  refine ⟨∑ Q, e Q * t Q, hs, fun hsP => hrP P ?_⟩
   -- `∑ e Q * t Q - t P = ∑ (e Q - δ_{QP}) * t Q` lies in `P`.
   have hsub : ∑ Q, e Q * t Q - t P ∈ (P : Ideal R) := by
     have : ∑ Q, e Q * t Q - t P = ∑ Q, (e Q - (Pi.single Q 1 : S → R) P) * t Q := by
       simp [sub_mul, Pi.single_apply]
     exact this ▸ sum_mem fun Q _ => Ideal.mul_mem_right _ _ (he Q P)
-  simpa [htP] using (P : Ideal R).sub_mem hsP hsub
+  -- `s = ∑ e Q * t Q - t P + r P` maps to `∑ e Q * (y Q * x P) = a * x P`, since `t P` and
+  -- `r P` both map to `y P * x P`, and `s ≡ r P` modulo `P`.
+  refine ⟨∑ Q, e Q * t Q - t P + r P, ?_, fun hsP => hrP P ?_⟩
+  · simp only [map_add, map_sub, map_sum, map_mul, ht, hr, sub_add_cancel, a, Finset.sum_mul,
+      mul_assoc]
+  · simpa using (P : Ideal R).sub_mem hsP hsub
 
-variable [Nontrivial R]
+variable [IsFractionRing R K] [Nontrivial R]
 
 /-- **Coprime representatives.** Let `J` be an invertible fractional ideal of a nontrivial ring
 `R`, and let `𝔞` be an ideal of `R` contained in only finitely many maximal ideals. Then `J` has a
