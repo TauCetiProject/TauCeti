@@ -99,14 +99,13 @@ theorem exists_opens_totalVariationOn_indicator_ne_top (hΩ : Ω.IsLipschitzDoma
       (fun L hL _ ↦ (hΩ.euclideanHausdorffMeasure_frontier_inter_lt_top hL).ne) hK
       (subset_univ K)
 
-/-- **Almost every frontier point of a Lipschitz domain is a reduced-boundary point.** In dimension
-`n ≥ 2`, for every open `U` the part in `U` of the frontier of a Lipschitz domain `Ω` and the
-reduced boundary of `Ω` in `U` agree up to an `Hⁿ⁻¹`-null set. -/
-theorem frontier_inter_ae_eq_reducedBoundary (hn : 2 ≤ finrank ℝ F) (hΩ : Ω.IsLipschitzDomain E)
-    (U : Opens F) :
+/-- **Almost every frontier point of a Lipschitz domain is a reduced-boundary point.** For every
+open `U`, the part in `U` of the frontier of a Lipschitz domain `Ω` and the reduced boundary of `Ω`
+in `U` agree up to an `Hⁿ⁻¹`-null set. -/
+theorem frontier_inter_ae_eq_reducedBoundary (hΩ : Ω.IsLipschitzDomain E) (U : Opens F) :
     (frontier Ω ∩ U : Set F) =ᵐ[μHE[finrank ℝ F - 1]] reducedBoundary μ U Ω := by
   simpa only [hΩ.essentialBoundary_eq_frontier] using
-    essentialBoundary_inter_ae_eq_reducedBoundary hn
+    essentialBoundary_inter_ae_eq_reducedBoundary
       (locallyIntegrableOn_indicator_const (μ := μ)
         hΩ.isOpen.measurableSet.nullMeasurableSet 1)
       fun _ hK _ ↦ hΩ.exists_opens_totalVariationOn_indicator_ne_top hK
@@ -120,7 +119,7 @@ theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter (hn : 2 ≤ finran
   rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hn
       (locallyIntegrableOn_indicator_const hΩ.isOpen.measurableSet.nullMeasurableSet 1)
       fun _ hK _ ↦ hΩ.exists_opens_totalVariationOn_indicator_ne_top hK,
-    ← measure_congr (hΩ.frontier_inter_ae_eq_reducedBoundary hn U)]
+    ← measure_congr (hΩ.frontier_inter_ae_eq_reducedBoundary U)]
 
 /-- **The perimeter of a Lipschitz domain is the Hausdorff measure of its frontier.** In dimension
 `n ≥ 2`, a Lipschitz domain `Ω` has `P(Ω) = Hⁿ⁻¹(frontier Ω)`: its surface area, defined as its
