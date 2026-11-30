@@ -265,7 +265,8 @@ theorem W1p0.tendsto_nhdsWithin_zero_of_norm_fderiv_le {p : ℝ≥0∞} [Fact (1
     {M : ℝ≥0} (hM : ∀ y ∈ (Ω : Set E) ∩ Metric.ball x ρ, ‖fderiv ℝ v y‖ ≤ M) :
     Tendsto v (𝓝[Ω] x) (𝓝 0) := by
   set T : Opens E := Ω ⊓ ⟨Metric.ball x ρ, Metric.isOpen_ball⟩
-  have hT : (T : Set E) = (Ω : Set E) ∩ Metric.ball x ρ := rfl
+  have hT : (T : Set E) = (Ω : Set E) ∩ Metric.ball x ρ := by
+    simp only [T, Opens.coe_inf, Opens.coe_mk]
   have hTΩ : T ≤ Ω := inf_le_left
   -- The weak gradient of `u` is `∇v` on `Ω ∩ B(x, ρ)`, so it is bounded by `M` there.
   have hgrad : ∀ᵐ y ∂μ, y ∈ T → W1p.gradient (u : W1p μ Ω p) y = ∇ v y :=
