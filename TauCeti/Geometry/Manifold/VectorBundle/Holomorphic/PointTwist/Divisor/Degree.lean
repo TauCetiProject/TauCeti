@@ -19,7 +19,15 @@ formulas for the positive and negative twists then gives the signed change in de
 
 For the native divisor line `divisorCore D`, induction on the list of signed points gives
 the evaluation of its first Chern class as `divisorDegree D`. Repeated points contribute
-once for each occurrence of their sign.
+once for each occurrence of their sign. This is the degree calculation for point twists in
+the Riemann–Roch argument for Cauchy–Riemann operators (McDuff–Salamon, Theorem C.1.10).
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Theorem C.1.10.
+* P. Griffiths and J. Harris, *Principles of Algebraic Geometry*, Chapter 1, Section 1
+  (divisors and line bundles).
 -/
 
 public noncomputable section
