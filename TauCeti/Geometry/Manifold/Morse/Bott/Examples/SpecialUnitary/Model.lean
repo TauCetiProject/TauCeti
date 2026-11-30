@@ -19,8 +19,9 @@ poles `-v` and `v`, copies of `SU(2) ≅ S³`, of negative-normal ranks `0` and 
 (`TauCeti.SpecialUnitaryThreeComponent.manifoldMorseIndex_specialUnitaryHeight_eq_rank`). This file
 computes the Bott complex of this function in the finite model in which the chains on each critical
 fibre are replaced by the homology of `S³`: `R × R`, with the vertex in degree `0` and the top cell
-in degree `3` (`TauCeti.sphereCellGrading`). It computes the homology of `SU(3)`, `R` in the
-degrees `0`, `3`, `5` and `8`, by collapse for degree reasons.
+in degree `3` (`TauCeti.sphereCellGrading`). It computes the homology of this model, `R` in the
+degrees `0`, `3`, `5` and `8`, by collapse for degree reasons; this agrees abstractly with the
+singular homology of `SU(3)`.
 
 * **Degree reasons.** For any Bott data on the two fibres with these ranks and chains, every
   boundary and every trajectory correspondence vanishes
@@ -252,9 +253,9 @@ abbrev specialUnitaryThreeChains (k : ℤ) : Submodule R (SpecialUnitaryThreeCom
   (specialUnitaryThree R).totalDegree (fun _ ↦ sphereCellGrading R R R 3) k
 
 /-- **The cells of the model and their total degrees.** A chain of the model has total degree `k`
-exactly when its coefficients vanish on the vertex and the top cell of the low fibre unless
-`k = 0` and `k = 3`, and on those of the high fibre, shifted by the rank `5`, unless `k = 5` and
-`k = 8`. -/
+exactly when its coefficients vanish on the vertex, respectively the top cell, of the low fibre
+unless `k = 0`, respectively `k = 3`, and on those of the high fibre, shifted by the rank `5`,
+unless `k = 5`, respectively `k = 8`. -/
 theorem mem_specialUnitaryThreeChains_iff {k : ℤ} {x : SpecialUnitaryThreeComponent → R × R} :
     x ∈ specialUnitaryThreeChains R k ↔
       (k ≠ 0 → (x lowFiber).1 = 0) ∧ (k ≠ 3 → (x lowFiber).2 = 0) ∧
@@ -283,11 +284,18 @@ theorem eq_zero_of_mem_specialUnitaryThreeChains {k : ℤ} (h₀ : k ≠ 0) (h�
 variable (R) in
 /-- **The Bott complex of the model**: `R` in each of the total degrees `0`, `3` (the vertex and
 the top cell of the low fibre), `5` and `8` (those of the high fibre), and zero elsewhere. Its
-term of degree `k` is `ModuleCat.of R (specialUnitaryThreeChains R k)` by definition
-(`TauCeti.BottChainData.chainComplex_X`). -/
+term of degree `k` is `ModuleCat.of R (specialUnitaryThreeChains R k)`
+(`TauCeti.BottChainData.specialUnitaryThreeComplex_X`). -/
 @[expose] noncomputable def specialUnitaryThreeComplex : ChainComplex (ModuleCat R) ℤ :=
   (specialUnitaryThree R).chainComplex (S := fun _ ↦ sphereCellGrading R R R 3)
     specialUnitaryThree_boundary_mem specialUnitaryThree_pushforward_mem
+
+/-- The term of degree `k` of the Bott complex of the model is the module of chains of total
+degree `k`. -/
+@[simp]
+theorem specialUnitaryThreeComplex_X (k : ℤ) :
+    (specialUnitaryThreeComplex R).X k = ModuleCat.of R (specialUnitaryThreeChains R k) :=
+  (rfl)
 
 /-- **The differentials of the Bott complex of the model vanish.** -/
 @[simp]
@@ -297,7 +305,7 @@ theorem specialUnitaryThreeComplex_d (i j : ℤ) : (specialUnitaryThreeComplex R
     refine Subtype.ext ((chainComplex_d_apply_of_eq_add_one (specialUnitaryThree R) _ _ hij x).trans
       ?_)
     rw [differential_specialUnitaryThree, LinearMap.zero_apply]
-    rfl
+    exact (ZeroMemClass.coe_zero (specialUnitaryThreeChains R j)).symm
   · exact (specialUnitaryThreeComplex R).shape _ _ (by simp only [ComplexShape.down_Rel]; omega)
 
 /-- **Any Bott data of the shape of the model has the Bott complex of the model.** Bott data on the
@@ -362,6 +370,15 @@ theorem specialUnitaryThreeChainsEquiv_apply {k : ℤ} (hk : k = 0 ∨ k = 3 ∨
         ((x : specialUnitaryThreeChains R k).val lowFiber).2 +
         ((x : specialUnitaryThreeChains R k).val highFiber).1 +
         ((x : specialUnitaryThreeChains R k).val highFiber).2 :=
+  (rfl)
+
+/-- The chain of total degree `k ∈ {0, 3, 5, 8}` with coefficient `r` is `r` on the cell of
+degree `k` and zero on the other cells. -/
+@[simp]
+theorem coe_specialUnitaryThreeChainsEquiv_symm_apply {k : ℤ}
+    (hk : k = 0 ∨ k = 3 ∨ k = 5 ∨ k = 8) (r : R) (C : SpecialUnitaryThreeComponent) :
+    ((specialUnitaryThreeChainsEquiv R hk).symm r : specialUnitaryThreeChains R k).val C =
+      (if (C.rank : ℤ) = k then r else 0, if (C.rank : ℤ) + 3 = k then r else 0) :=
   (rfl)
 
 variable (R) in
@@ -444,6 +461,23 @@ theorem isZero_specialUnitaryThree_spectralSequence_page_two_X (pq : ℤ × ℤ)
     fun _ hx ↦ eq_zero_of_mem_specialUnitaryThreeChains (by omega) (by omega) (by omega)
       (by omega) hx
 
+/-- **Of two consecutive total degrees at most one is among `0`, `3`, `5` and `8`**, so at one of
+any two positions whose total degrees differ by one, the first page of a filtration of the model
+vanishes. -/
+theorem isZero_specialUnitaryThree_spectralSequence_page_two_X_or_isZero (pq pq' : ℤ × ℤ)
+    (h : pq.1 + pq.2 + 1 = pq'.1 + pq'.2) :
+    IsZero ((((specialUnitaryThree R).spectralSequence v hv
+      (S := fun _ ↦ sphereCellGrading R R R 3) specialUnitaryThree_boundary_mem
+      specialUnitaryThree_pushforward_mem ha).page 2).X pq) ∨
+    IsZero ((((specialUnitaryThree R).spectralSequence v hv
+      (S := fun _ ↦ sphereCellGrading R R R 3) specialUnitaryThree_boundary_mem
+      specialUnitaryThree_pushforward_mem ha).page 2).X pq') := by
+  by_cases h' : pq.1 + pq.2 = 0 ∨ pq.1 + pq.2 = -3 ∨ pq.1 + pq.2 = -5 ∨ pq.1 + pq.2 = -8
+  · exact Or.inr (isZero_specialUnitaryThree_spectralSequence_page_two_X v hv ha pq'
+      (by omega) (by omega) (by omega) (by omega))
+  · exact Or.inl (isZero_specialUnitaryThree_spectralSequence_page_two_X v hv ha pq
+      (by omega) (by omega) (by omega) (by omega))
+
 /-- **The spectral sequences of the model collapse.** Every differential on every page of the
 spectral sequence of a filtration of the model vanishes: it raises the total degree by one in the
 cohomological indexing, and of two consecutive total degrees at most one is among `0`, `3`, `5`
@@ -453,12 +487,8 @@ theorem specialUnitaryThree_spectralSequence_page_d_eq_zero (r : ℤ) (hr : 2 �
     (((specialUnitaryThree R).spectralSequence v hv
       (S := fun _ ↦ sphereCellGrading R R R 3) specialUnitaryThree_boundary_mem
       specialUnitaryThree_pushforward_mem ha).page r hr).d pq pq' = 0 :=
-  SpectralSequence.page_d_eq_zero_of_isZero_or_isZero _ (fun pq pq' h ↦ by
-    by_cases h' : pq.1 + pq.2 = 0 ∨ pq.1 + pq.2 = -3 ∨ pq.1 + pq.2 = -5 ∨ pq.1 + pq.2 = -8
-    · exact Or.inr (isZero_specialUnitaryThree_spectralSequence_page_two_X v hv ha pq'
-        (by omega) (by omega) (by omega) (by omega))
-    · exact Or.inl (isZero_specialUnitaryThree_spectralSequence_page_two_X v hv ha pq
-        (by omega) (by omega) (by omega) (by omega))) r hr pq pq'
+  SpectralSequence.page_d_eq_zero_of_isZero_or_isZero _
+    (isZero_specialUnitaryThree_spectralSequence_page_two_X_or_isZero v hv ha) r hr pq pq'
 
 /-- **The first page of a filtration of the model survives to every later page**: at every
 position, the object on the page `r ≥ 2` is isomorphic to the object on the first page. -/
@@ -470,12 +500,10 @@ theorem nonempty_specialUnitaryThree_spectralSequence_page_X_iso (r : ℤ) (hr :
         (((specialUnitaryThree R).spectralSequence v hv
           (S := fun _ ↦ sphereCellGrading R R R 3) specialUnitaryThree_boundary_mem
       specialUnitaryThree_pushforward_mem ha).page 2).X pq) :=
-  SpectralSequence.nonempty_page_X_iso_page_two_X_of_isZero_or_isZero _ (fun pq' h ↦ by
-    by_cases h' : pq.1 + pq.2 = 0 ∨ pq.1 + pq.2 = -3 ∨ pq.1 + pq.2 = -5 ∨ pq.1 + pq.2 = -8
-    · exact Or.inr (isZero_specialUnitaryThree_spectralSequence_page_two_X v hv ha pq'
-        (by omega) (by omega) (by omega) (by omega))
-    · exact Or.inl (isZero_specialUnitaryThree_spectralSequence_page_two_X v hv ha pq
-        (by omega) (by omega) (by omega) (by omega))) r hr
+  SpectralSequence.nonempty_page_X_iso_page_two_X_of_isZero_or_isZero _ (fun pq' h ↦ h.elim
+    (isZero_specialUnitaryThree_spectralSequence_page_two_X_or_isZero v hv ha pq pq')
+    fun h ↦ (isZero_specialUnitaryThree_spectralSequence_page_two_X_or_isZero v hv ha pq' pq
+      h).symm) r hr
 
 end SpectralSequence
 
@@ -500,11 +528,13 @@ private theorem mem_specialUnitaryThree_restrict_totalDegree_iff
     {p : SpecialUnitaryThreeComponent → Prop} [DecidablePred p]
     {hp : ∀ C E D, p C → p D → ¬p E →
       (specialUnitaryThree R).pushforward E D ∘ₗ (specialUnitaryThree R).pushforward C E = 0}
-    {q n : ℤ} (hpq : ∀ C, p C ↔ (C.rank : ℤ) = q + 1) {x : SpecialUnitaryThreeComponent → R × R} :
+    {q n : ℤ} (hpq : ∀ C, p C ↔ ((specialUnitaryThree R).rank C : ℤ) = q + 1)
+    {x : SpecialUnitaryThreeComponent → R × R} :
     x ∈ ((specialUnitaryThree R).restrict p hp).totalDegree
         (restrictGrading p fun _ ↦ sphereCellGrading R R R 3) n ↔
       ∀ C : SpecialUnitaryThreeComponent, ((C.rank : ℤ) = q + 1 →
         x C ∈ sphereCellGrading R R R 3 (n - C.rank)) ∧ ((C.rank : ℤ) ≠ q + 1 → x C = 0) := by
+  rw [specialUnitaryThree_rank] at hpq
   rw [mem_totalDegree_iff]
   refine forall_congr' fun C ↦ ?_
   rw [restrict_rank, specialUnitaryThree_rank]
@@ -520,7 +550,7 @@ private theorem specialUnitaryThree_restrict_totalDegree_eq
     {p : SpecialUnitaryThreeComponent → Prop} [DecidablePred p]
     {hp : ∀ C E D, p C → p D → ¬p E →
       (specialUnitaryThree R).pushforward E D ∘ₗ (specialUnitaryThree R).pushforward C E = 0}
-    {q n : ℤ} (hpq : ∀ C, p C ↔ (C.rank : ℤ) = q + 1)
+    {q n : ℤ} (hpq : ∀ C, p C ↔ ((specialUnitaryThree R).rank C : ℤ) = q + 1)
     (hq : (q = -1 ∧ (n = 0 ∨ n = 3)) ∨ (q = 4 ∧ (n = 5 ∨ n = 8))) :
     ((specialUnitaryThree R).restrict p hp).totalDegree
         (restrictGrading p fun _ ↦ sphereCellGrading R R R 3) n =
@@ -537,14 +567,6 @@ private theorem specialUnitaryThree_restrict_totalDegree_eq
       rcases hq with ⟨rfl, rfl | rfl⟩ | ⟨rfl, rfl | rfl⟩ <;>
       simp_all [mem_sphereCellGrading_iff, Prod.ext_iff]
 
-/-- A component of the model lies in the band `Ioc q (q + 1)` of the index filtration exactly when
-its rank is `q + 1`. -/
-private theorem specialUnitaryThree_mem_indexBand_iff (q : ℤ) (C : SpecialUnitaryThreeComponent) :
-    ((specialUnitaryThree R).rank C : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ) ↔
-      (C.rank : ℤ) = q + 1 := by
-  rw [specialUnitaryThree_rank]
-  exact natCast_mem_Ioc_intCast_iff _ _
-
 variable (R) in
 /-- **The four nonzero entries of the first page of the index spectral sequence are `R`.** At
 `(p, q)` with `p + q = -n`, the first page is `R` when `q = -1` and `n ∈ {0, 3}`, the vertex and
@@ -559,7 +581,7 @@ noncomputable def specialUnitaryThreeIndexFirstPageEquiv (pq : ℤ × ℤ) {n : 
     LinearEquiv.ofEq _ (specialUnitaryThreeChains R n)
       (specialUnitaryThree_restrict_totalDegree_eq
         (p := fun C ↦ ((specialUnitaryThree R).rank C : ℝ) ∈ Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ))
-        (specialUnitaryThree_mem_indexBand_iff pq.2) hq) ≪≫ₗ
+        ((specialUnitaryThree R).natCast_rank_mem_indexBand_iff · pq.2) hq) ≪≫ₗ
     specialUnitaryThreeChainsEquiv R (k := n) (by omega)
 
 /-- **The other entries of the first page of the index spectral sequence vanish.** -/
@@ -582,9 +604,9 @@ theorem isZero_specialUnitaryThreeIndexSpectralSequence_page_two_X (pq : ℤ × 
     · exact h₂ hC
   refine @ModuleCat.isZero_of_subsingleton _ _ _ ⟨fun x y ↦ Subtype.ext ?_⟩
   rw [h₀ _ ((mem_specialUnitaryThree_restrict_totalDegree_iff
-      (specialUnitaryThree_mem_indexBand_iff pq.2)).1 x.property),
+      ((specialUnitaryThree R).natCast_rank_mem_indexBand_iff · pq.2)).1 x.property),
     h₀ _ ((mem_specialUnitaryThree_restrict_totalDegree_iff
-      (specialUnitaryThree_mem_indexBand_iff pq.2)).1 y.property)]
+      ((specialUnitaryThree R).natCast_rank_mem_indexBand_iff · pq.2)).1 y.property)]
 
 end Index
 

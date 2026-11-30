@@ -477,26 +477,26 @@ theorem circlePolygonBoundary_comp_circlePolygonPrism_add (k : ℕ) :
 variable {R n}
 
 /-- The cellular boundary lowers the degree by one. -/
-theorem circlePolygonBoundary_mem_circleCellGrading {j : ℤ} {x : (ZMod n → R) × (ZMod n → R)}
-    (hx : x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) j) :
-    circlePolygonBoundary R n x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) (j - 1) := by
-  rw [mem_circleCellGrading_iff] at hx ⊢
+theorem circlePolygonBoundary_mem_sphereCellGrading {j : ℤ} {x : (ZMod n → R) × (ZMod n → R)}
+    (hx : x ∈ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 j) :
+    circlePolygonBoundary R n x ∈ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 (j - 1) := by
+  rw [mem_sphereCellGrading_iff] at hx ⊢
   refine ⟨fun h ↦ ?_, fun _ ↦ by simp⟩
   ext i
   simp [hx.2 (by omega)]
 
 /-- The rotation preserves the degree. -/
-theorem circlePolygonRotation_mem_circleCellGrading (k : ℕ) {j : ℤ}
-    {x : (ZMod n → R) × (ZMod n → R)} (hx : x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) j) :
-    circlePolygonRotation R n k x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) j := by
-  rw [mem_circleCellGrading_iff] at hx ⊢
+theorem circlePolygonRotation_mem_sphereCellGrading (k : ℕ) {j : ℤ}
+    {x : (ZMod n → R) × (ZMod n → R)} (hx : x ∈ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 j) :
+    circlePolygonRotation R n k x ∈ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 j := by
+  rw [mem_sphereCellGrading_iff] at hx ⊢
   exact ⟨fun h ↦ by ext; simp [hx.1 h], fun h ↦ by ext; simp [hx.2 h]⟩
 
 /-- The prism operator raises the degree by one. -/
-theorem circlePolygonPrism_mem_circleCellGrading (k : ℕ) {j : ℤ}
-    {x : (ZMod n → R) × (ZMod n → R)} (hx : x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) j) :
-    circlePolygonPrism R n k x ∈ circleCellGrading R (ZMod n → R) (ZMod n → R) (j + 1) := by
-  rw [mem_circleCellGrading_iff] at hx ⊢
+theorem circlePolygonPrism_mem_sphereCellGrading (k : ℕ) {j : ℤ}
+    {x : (ZMod n → R) × (ZMod n → R)} (hx : x ∈ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 j) :
+    circlePolygonPrism R n k x ∈ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 (j + 1) := by
+  rw [mem_sphereCellGrading_iff] at hx ⊢
   refine ⟨fun _ ↦ by simp, fun h ↦ ?_⟩
   ext i
   simp [hx.1 (by omega)]
@@ -518,10 +518,10 @@ noncomputable abbrev shearedTorusPolygonComplex : ChainComplex (ModuleCat R) ℤ
     (circlePolygonBoundary_comp_circlePolygonBoundary R n)
     (circlePolygonRotation R n k - LinearMap.id)
     (circlePolygonBoundary_comp_circlePolygonRotation_sub_id R n k)
-    (circleCellGrading R (ZMod n → R) (ZMod n → R))
-    (fun _ _ ↦ circlePolygonBoundary_mem_circleCellGrading)
-    (fun _ _ hx ↦ (circleCellGrading R (ZMod n → R) (ZMod n → R) _).sub_mem
-      (circlePolygonRotation_mem_circleCellGrading k hx) hx)
+    (sphereCellGrading R (ZMod n → R) (ZMod n → R) 1)
+    (fun _ _ ↦ circlePolygonBoundary_mem_sphereCellGrading)
+    (fun _ _ hx ↦ (sphereCellGrading R (ZMod n → R) (ZMod n → R) 1 _).sub_mem
+      (circlePolygonRotation_mem_sphereCellGrading k hx) hx)
 
 /-- **The cellular sheared torus is isomorphic to the symmetric one**: the shear by the rotation
 prism, `Φ (x, y) = (x + P y, y)`, is an isomorphism from the cellular Bott complex with
@@ -530,11 +530,11 @@ noncomputable def shearedTorusPolygonComplexIso :
     shearedTorusPolygonComplex R n k ≅
       shearedTorusComplex (circlePolygonBoundary R n)
         (circlePolygonBoundary_comp_circlePolygonBoundary R n) 0 (by simp)
-        (circleCellGrading R (ZMod n → R) (ZMod n → R))
-        (fun _ _ ↦ circlePolygonBoundary_mem_circleCellGrading)
+        (sphereCellGrading R (ZMod n → R) (ZMod n → R) 1)
+        (fun _ _ ↦ circlePolygonBoundary_mem_sphereCellGrading)
         (fun _ _ _ ↦ by simp) :=
   shearedTorusComplexIso _ _ _ _ _ _ _ _ _ _
-    (fun _ _ ↦ circlePolygonPrism_mem_circleCellGrading k)
+    (fun _ _ ↦ circlePolygonPrism_mem_sphereCellGrading k)
     (by rw [circlePolygonBoundary_comp_circlePolygonPrism_add, sub_zero])
 
 /-- The isomorphism of the cellular models is the shear `(x, y) ↦ (x + P y, y)` by the rotation
@@ -545,13 +545,13 @@ theorem shearedTorusPolygonComplexIso_hom_f_apply (j : ℤ)
     (((shearedTorusPolygonComplexIso R n k).hom.f j).hom x :
         (shearedTorus (circlePolygonBoundary R n)
           (circlePolygonBoundary_comp_circlePolygonBoundary R n) 0 (by simp)).totalDegree
-            (fun _ ↦ circleCellGrading R (ZMod n → R) (ZMod n → R)) j).val =
+            (fun _ ↦ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1) j).val =
       shearedTorusShear (circlePolygonPrism R n k)
         (x : (shearedTorus (circlePolygonBoundary R n)
           (circlePolygonBoundary_comp_circlePolygonBoundary R n)
           (circlePolygonRotation R n k - LinearMap.id)
           (circlePolygonBoundary_comp_circlePolygonRotation_sub_id R n k)).totalDegree
-            (fun _ ↦ circleCellGrading R (ZMod n → R) (ZMod n → R)) j).val :=
+            (fun _ ↦ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1) j).val :=
   shearedTorusComplexIso_hom_f_apply ..
 
 /-- The inverse of the isomorphism of the cellular models is the shear `(x, y) ↦ (x - P y, y)` by
@@ -560,13 +560,13 @@ the rotation prism on chains. -/
 theorem shearedTorusPolygonComplexIso_inv_f_apply (j : ℤ)
     (x : (shearedTorus (circlePolygonBoundary R n)
       (circlePolygonBoundary_comp_circlePolygonBoundary R n) 0 (by simp)).totalDegree
-        (fun _ ↦ circleCellGrading R (ZMod n → R) (ZMod n → R)) j) :
+        (fun _ ↦ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1) j) :
     (((shearedTorusPolygonComplexIso R n k).inv.f j).hom x :
         (shearedTorus (circlePolygonBoundary R n)
           (circlePolygonBoundary_comp_circlePolygonBoundary R n)
           (circlePolygonRotation R n k - LinearMap.id)
           (circlePolygonBoundary_comp_circlePolygonRotation_sub_id R n k)).totalDegree
-            (fun _ ↦ circleCellGrading R (ZMod n → R) (ZMod n → R)) j).val =
+            (fun _ ↦ sphereCellGrading R (ZMod n → R) (ZMod n → R) 1) j).val =
       (shearedTorusShear (circlePolygonPrism R n k)).symm x.val :=
   shearedTorusComplexIso_inv_f_apply ..
 
