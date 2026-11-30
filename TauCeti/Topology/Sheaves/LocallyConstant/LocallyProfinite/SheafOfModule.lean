@@ -94,12 +94,11 @@ theorem sheafOfModuleSections.charFn_smul_apply {W : Opens X}
     U.charFn Λ • x.val ⟨U, hU⟩ = x.val ⟨U, hU⟩ :=
   x.property ⟨U, hU⟩ U le_rfl
 
-/-- Restriction compatibility between any two compact open subsets of `W`:
-`1_V • x_U = 1_U • x_V`. -/
-theorem sheafOfModuleSections.charFn_smul_pair_eq {W : Opens X}
+/-- Multiplying `x ⟨U, hU⟩` by `1_V` restricts to `U ⊓ V`. -/
+theorem sheafOfModuleSections.charFn_smul_apply_eq_inf {W : Opens X}
     (x : sheafOfModuleSections X Λ M W) {U V : CompactOpens X}
-    (hU : (U : Set X) ⊆ W) (hV : (V : Set X) ⊆ W) :
-    V.charFn Λ • x.val ⟨U, hU⟩ = U.charFn Λ • x.val ⟨V, hV⟩ := by
+    (hU : (U : Set X) ⊆ W) :
+    V.charFn Λ • x.val ⟨U, hU⟩ = x.val ⟨U ⊓ V, Set.inter_subset_left.trans hU⟩ := by
   calc
     V.charFn Λ • x.val ⟨U, hU⟩ = V.charFn Λ • U.charFn Λ • x.val ⟨U, hU⟩ := by
       rw [sheafOfModuleSections.charFn_smul_apply x U hU]
@@ -107,12 +106,18 @@ theorem sheafOfModuleSections.charFn_smul_pair_eq {W : Opens X}
       rw [← mul_smul, mul_comm, ← CompactOpens.charFn_inf]
     _ = x.val ⟨U ⊓ V, Set.inter_subset_left.trans hU⟩ :=
       x.property ⟨U, hU⟩ (U ⊓ V) inf_le_left
-    _ = (U ⊓ V).charFn Λ • x.val ⟨V, hV⟩ :=
-      (x.property ⟨V, hV⟩ (U ⊓ V) inf_le_right).symm
-    _ = U.charFn Λ • V.charFn Λ • x.val ⟨V, hV⟩ := by
-      rw [CompactOpens.charFn_inf, mul_smul]
-    _ = U.charFn Λ • x.val ⟨V, hV⟩ := by
-      rw [sheafOfModuleSections.charFn_smul_apply x V hV]
+
+/-- Restriction compatibility between any two compact open subsets of `W`:
+`1_V • x_U = 1_U • x_V`. -/
+theorem sheafOfModuleSections.charFn_smul_pair_eq {W : Opens X}
+    (x : sheafOfModuleSections X Λ M W) {U V : CompactOpens X}
+    (hU : (U : Set X) ⊆ W) (hV : (V : Set X) ⊆ W) :
+    V.charFn Λ • x.val ⟨U, hU⟩ = U.charFn Λ • x.val ⟨V, hV⟩ := by
+  have hUV : (⟨U ⊓ V, Set.inter_subset_left.trans hU⟩ :
+      {K : CompactOpens X // (K : Set X) ⊆ W}) =
+      ⟨V ⊓ U, Set.inter_subset_left.trans hV⟩ := Subtype.ext (inf_comm U V)
+  exact (sheafOfModuleSections.charFn_smul_apply_eq_inf x hU).trans
+    ((congrArg x.val hUV).trans (sheafOfModuleSections.charFn_smul_apply_eq_inf x hV).symm)
 
 /-- A section in `sheafOfModuleSections` evaluated at `U` equals the sum of its values over any
 finite disjoint compact open partition of `U`. -/
@@ -171,7 +176,7 @@ theorem sheafOfModulePresheafAddEquiv_smul {W : Opens X} (r : Λ)
 theorem sheafOfModulePresheafAddEquiv_symm_smul {W : Opens X} (r : Λ)
     (x : sheafOfModuleSections X Λ M W) :
     (sheafOfModulePresheafAddEquiv (X := X) (Λ := Λ) (M := M)).symm
-        (algebraMap Λ (LocallyConstant X Λ) r • x) =
+        (LocallyConstant.const X r • x) =
       r • (sheafOfModulePresheafAddEquiv (X := X) (Λ := Λ) (M := M)).symm x :=
   (rfl)
 
@@ -392,6 +397,20 @@ def sheafOfModuleFunctor [TotallyDisconnectedSpace X] :
     ext U hU
     rfl
 
+/-- On objects, `sheafOfModuleFunctor` sends `M` to `sheafOfModule X Λ M`. -/
+@[simp]
+theorem sheafOfModuleFunctor_obj [TotallyDisconnectedSpace X]
+    (M : ModuleCat.{u} (LocallyConstant X Λ)) :
+    (sheafOfModuleFunctor X Λ).obj M = sheafOfModule X Λ M :=
+  (rfl)
+
+/-- On morphisms, `sheafOfModuleFunctor` sends `f` to `sheafOfModuleMap X Λ f`. -/
+@[simp]
+theorem sheafOfModuleFunctor_map [TotallyDisconnectedSpace X]
+    {M N : ModuleCat.{u} (LocallyConstant X Λ)} (f : M ⟶ N) :
+    (sheafOfModuleFunctor X Λ).map f = sheafOfModuleMap X Λ f :=
+  (rfl)
+
 variable {X Λ}
 
 /-- On any compact open `U`, the sections of `F_M` over `U` identify `Λ`-linearly with
@@ -469,8 +488,7 @@ private lemma locallyConstant_smul_sheafOfModule_piece [TotallyDisconnectedSpace
     _ = LocallyConstant.const X r •
         (P.charFn Λ • (sheafOfModulePresheafAddEquiv s).val ⟨P, Set.subset_univ _⟩) := by
       rw [sheafOfModuleSections.charFn_smul_apply (sheafOfModulePresheafAddEquiv s)
-        P (Set.subset_univ _)]
-      rfl
+        P (Set.subset_univ _), LocallyConstant.algebraMap_eq_const, Algebra.algebraMap_self_apply]
     _ = (P.charFn Λ * f) • (sheafOfModulePresheafAddEquiv s).val ⟨P, Set.subset_univ _⟩ := by
       rw [← mul_smul, hfk]
     _ = P.charFn Λ • f • (sheafOfModulePresheafAddEquiv s).val ⟨P, Set.subset_univ _⟩ :=
@@ -515,17 +533,11 @@ def globalSectionsSheafOfModuleEquiv [TotallyDisconnectedSpace X]
       TauCeti.completePart X Λ M where
   toFun s := ⟨fun U ↦ (sheafOfModulePresheafAddEquiv
       (Sheaf.globalSectionsAddEquiv (sheafOfModule X Λ M) s)).val ⟨U, Set.subset_univ _⟩,
-    TauCeti.mem_completePart_iff.mpr fun U V ↦ by
-      let hx := sheafOfModulePresheafAddEquiv
-        (Sheaf.globalSectionsAddEquiv (sheafOfModule X Λ M) s)
-      calc
-        V.charFn Λ • hx.val ⟨U, Set.subset_univ _⟩
-            = V.charFn Λ • U.charFn Λ • hx.val ⟨U, Set.subset_univ _⟩ := by
-          rw [sheafOfModuleSections.charFn_smul_apply hx U (Set.subset_univ _)]
-        _ = (U ⊓ V).charFn Λ • hx.val ⟨U, Set.subset_univ _⟩ := by
-          rw [← mul_smul, mul_comm, ← CompactOpens.charFn_inf]
-        _ = hx.val ⟨U ⊓ V, Set.subset_univ _⟩ :=
-          hx.property ⟨U, Set.subset_univ _⟩ (U ⊓ V) inf_le_left⟩
+    TauCeti.mem_completePart_iff.mpr fun U V ↦
+      sheafOfModuleSections.charFn_smul_apply_eq_inf
+        (sheafOfModulePresheafAddEquiv
+          (Sheaf.globalSectionsAddEquiv (sheafOfModule X Λ M) s))
+        (Set.subset_univ _)⟩
   map_add' _ _ := TauCeti.completePart.ext fun _ ↦ rfl
   map_smul' f s := TauCeti.completePart.ext fun U ↦ by
     simp only [RingHom.id_apply, Submodule.coe_smul, Pi.smul_apply]

@@ -62,4 +62,13 @@ theorem isBasis_range_toOpens_of_locallyCompactSpace [LocallyCompactSpace X]
   have := PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace (X := X)
   isBasis_range_toOpens
 
+/-- In a prespectral space, the compact open sets cover the whole space. -/
+@[simp]
+theorem iSup_toOpens_eq_top [PrespectralSpace X] :
+    ⨆ U : CompactOpens X, U.toOpens = ⊤ := by
+  refine top_le_iff.mp fun x _ ↦ ?_
+  obtain ⟨_, ⟨_, ⟨U, rfl⟩, rfl⟩, hxU, -⟩ :=
+    isBasis_range_toOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+  exact Opens.mem_iSup.mpr ⟨U, hxU⟩
+
 end TopologicalSpace.CompactOpens

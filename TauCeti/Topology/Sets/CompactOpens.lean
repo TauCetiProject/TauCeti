@@ -256,6 +256,17 @@ theorem exists_finite_disjoint_cover [T2Space X] [TotallyDisconnectedSpace X] {�
     obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (hDcov (Set.mem_univ (⟨x, hx⟩ : ↥(U : Set X))))
     exact Set.mem_iUnion₂.mpr ⟨k, Finset.mem_univ k, ⟨⟨x, hx⟩, hk, rfl⟩⟩
 
+/-- In a Hausdorff space, a compact open set and its complement are disjoint as open sets. -/
+theorem disjoint_toOpens_compl [T2Space X] (U : CompactOpens X) :
+    Disjoint U.toOpens U.toClopensᶜ.toOpens :=
+  disjoint_iff.mpr (Opens.ext (Set.inter_compl_self (U : Set X)))
+
+/-- In a Hausdorff space, a compact open set and its complement cover the whole space as open
+sets. -/
+theorem toOpens_sup_compl [T2Space X] (U : CompactOpens X) :
+    U.toOpens ⊔ U.toClopensᶜ.toOpens = ⊤ :=
+  Opens.ext (Set.union_compl_self (U : Set X))
+
 end DisjointCover
 
 section Swap

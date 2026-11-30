@@ -5,14 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Ring.Colimits
-public import Mathlib.Algebra.Category.Ring.FilteredColimits
-public import Mathlib.CategoryTheory.Sites.ConstantSheaf
-public import TauCeti.Topology.Sheaves.Cohomology.Instances
 public import TauCeti.Topology.Sheaves.LocallyConstant.LocallyProfinite.SheafOfModule
-public import TauCeti.Topology.Sheaves.LocallyConstant.Stalks
 
-import TauCeti.Topology.Sheaves.Stalks
+import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.Spectral.Prespectral
 
 /-!
@@ -34,8 +29,9 @@ equivalence between sheaves of `Λ`-modules on `X`, complete `C(X, Λ)`-modules,
   `SheafOfModules (TopCat.locallyConstantRingCatSheaf X Λ)`.
 * **Constant sheaf and compact case:** `TopCat.locallyConstantRingCatSheaf X Λ` and
   `TopCat.locallyConstantModuleSheaf X Λ` identify with the constant sheaves `Λ_X`
-  (`TopCat.locallyConstantRingCatSheafIsoConstantSheaf`,
-  `TopCat.constantSheafModuleCatIsoLocallyConstant`). Under `TopCat.sheafEquivSmoothModules`,
+  (`TopCat.constantSheafRingCatIsoLocallyConstant` and
+  `TopCat.constantSheafModuleCatIsoLocallyConstant` in
+  `TauCeti.Topology.Sheaves.LocallyConstant.Stalks`). Under `TopCat.sheafEquivSmoothModules`,
   `Λ_X` corresponds to the ideal `LocallyConstant.compactlySupportedIdeal X Λ` of compactly
   supported locally constant functions (`TopCat.smoothPartLocallyConstantEquiv`). When `X` is
   compact, `Γ(X, -)` and `F_(-)` give an equivalence
@@ -88,8 +84,8 @@ private def sheafToSheafOfModuleGlobalSectionsApp (F : X.Sheaf (ModuleCat.{u} Λ
     ext U hU
     rw [RingHom.id_apply, sheafOfModulePresheafAddEquiv_smul]
     simp only [AddEquiv.apply_symm_apply, Submodule.coe_smul, Pi.smul_apply, map_smul,
-      Sheaf.globalSectionsAddEquiv_symm_const_smul]
-    rfl
+      Sheaf.globalSectionsAddEquiv_symm_const_smul, LocallyConstant.algebraMap_eq_const,
+      Algebra.algebraMap_self_apply]
 
 omit [TotallyDisconnectedSpace X] in
 private theorem sheafToSheafOfModuleGlobalSectionsApp_apply (F : X.Sheaf (ModuleCat.{u} Λ))
@@ -138,17 +134,18 @@ def sheafToSheafOfModuleGlobalSectionsHom (F : X.Sheaf (ModuleCat.{u} Λ)) :
     F ⟶ sheafOfModule X Λ ((globalSectionsFunctor X Λ).obj F) :=
   ⟨sheafToSheafOfModuleGlobalSectionsPreHom F⟩
 
+/-- Evaluating `sheafToSheafOfModuleGlobalSectionsHom F` on a section `x` over `W` at a compact
+open `U ⊆ W` restricts `x` to `U` and extends by zero to `X`. -/
 @[simp]
-private theorem sheafToSheafOfModuleGlobalSectionsHom_apply
+theorem sheafToSheafOfModuleGlobalSectionsHom_apply
     (F : X.Sheaf (ModuleCat.{u} Λ)) (W : Opens X) (x : F.presheaf.obj (op W))
     (U : CompactOpens X) (hU : (U : Set X) ⊆ W) :
     (sheafOfModulePresheafAddEquiv (X := X) (Λ := Λ) (M := (globalSectionsFunctor X Λ).obj F)
         ((sheafToSheafOfModuleGlobalSectionsHom F).hom.app (op W) x)).val ⟨U, hU⟩ =
       (Sheaf.globalSectionsAddEquiv F).symm
         (Sheaf.extendByZeroToTop F U
-          (F.presheaf.map (homOfLE (SetLike.coe_subset_coe.mp hU)).op x)) := by
-  dsimp only [sheafToSheafOfModuleGlobalSectionsHom, sheafToSheafOfModuleGlobalSectionsPreHom]
-  exact sheafToSheafOfModuleGlobalSectionsApp_apply F W x U hU
+          (F.presheaf.map (homOfLE (SetLike.coe_subset_coe.mp hU)).op x)) :=
+  (rfl)
 
 /-- Natural transformation `id ⟶ Γ(X, -) ⋙ F_{(-)}` giving the unit of
 `TopCat.sheafEquivCompleteModules`. -/
@@ -216,8 +213,10 @@ def sheafToSheafOfModuleGlobalSectionsNatIso [LocallyCompactSpace X] :
       (isIso_sheafToSheafOfModuleGlobalSectionsHom F))
     (fun φ ↦ sheafToSheafOfModuleGlobalSectionsNatTrans.naturality φ)
 
+/-- The `F`-component of `sheafToSheafOfModuleGlobalSectionsNatIso.hom` is
+`sheafToSheafOfModuleGlobalSectionsHom F`. -/
 @[simp]
-private theorem sheafToSheafOfModuleGlobalSectionsNatIso_hom_app [LocallyCompactSpace X]
+theorem sheafToSheafOfModuleGlobalSectionsNatIso_hom_app [LocallyCompactSpace X]
     (F : X.Sheaf (ModuleCat.{u} Λ)) :
     (sheafToSheafOfModuleGlobalSectionsNatIso (X := X) (Λ := Λ)).hom.app F =
       sheafToSheafOfModuleGlobalSectionsHom F :=
@@ -301,9 +300,9 @@ def sheafEquivCompleteModules [LocallyCompactSpace X] :
       ObjectProperty.hom_ext _
         (counit_globalSectionsSheafOfModule_naturality N.property N'.property f.hom))
     fun F ↦ ObjectProperty.hom_ext _ <| by
-      dsimp only [Functor.comp_obj, ObjectProperty.lift, ObjectProperty.isoMk,
-        NatIso.ofComponents, asIso, sheafToSheafOfModuleGlobalSectionsNatIso,
-        sheafToSheafOfModuleGlobalSectionsNatTrans]
+      simp only [ObjectProperty.FullSubcategory.comp_hom,
+        ObjectProperty.FullSubcategory.id_hom, ObjectProperty.lift_obj_obj,
+        sheafToSheafOfModuleGlobalSectionsNatIso_hom_app]
       exact unit_counit_globalSectionsSheafOfModule F (Sheaf.completeModules_globalSections F)
 
 /-- On objects, `(sheafEquivCompleteModules X Λ).functor` has underlying `C(X, Λ)`-module
@@ -339,6 +338,15 @@ theorem sheafEquivCompleteModules_inverse_map [LocallyCompactSpace X]
     (sheafEquivCompleteModules X Λ).inverse.map f = sheafOfModuleMap X Λ f.hom :=
   (rfl)
 
+/-- The unit of `sheafEquivCompleteModules` at `F` is
+`sheafToSheafOfModuleGlobalSectionsHom F`. -/
+@[simp]
+theorem sheafEquivCompleteModules_unitIso_hom_app [LocallyCompactSpace X]
+    (F : X.Sheaf (ModuleCat.{u} Λ)) :
+    (sheafEquivCompleteModules X Λ).unitIso.hom.app F =
+      sheafToSheafOfModuleGlobalSectionsHom F :=
+  (rfl)
+
 /-- Evaluating the unit of `sheafEquivCompleteModules` on a section `x` over `W` at a compact open
 `U ⊆ W` restricts `x` to `U` and extends by zero to `X`. -/
 theorem sheafEquivCompleteModules_unitIso_hom_app_app_apply_coe [LocallyCompactSpace X]
@@ -350,8 +358,7 @@ theorem sheafEquivCompleteModules_unitIso_hom_app_app_apply_coe [LocallyCompactS
       (Sheaf.globalSectionsAddEquiv F).symm
         (Sheaf.extendByZeroToTop F U
           (F.presheaf.map (homOfLE (SetLike.coe_subset_coe.mp hU)).op x)) := by
-  dsimp only [sheafEquivCompleteModules, sheafToSheafOfModuleGlobalSectionsNatIso,
-    sheafToSheafOfModuleGlobalSectionsNatTrans]
+  rw [sheafEquivCompleteModules_unitIso_hom_app]
   exact sheafToSheafOfModuleGlobalSectionsHom_apply F W x U hU
 
 /-- The counit of `sheafEquivCompleteModules` identifies `Γ(X, F_N)` with `N` via
@@ -589,81 +596,6 @@ section LocallyProfiniteConstantAndCompact
 
 variable (X : TopCat.{u}) (Λ : Type u) [CommRing Λ]
 
-private lemma globalSectionsLocallyConstantEquiv_smul (f : LocallyConstant X Λ)
-    (s : (globalSectionsFunctor X Λ).obj (locallyConstantModuleSheaf X Λ)) :
-    (locallyConstantTopRingEquiv X Λ).symm
-        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ) (f • s)) =
-      f * (locallyConstantTopRingEquiv X Λ).symm
-        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ) s) := by
-  let s₀ : LocallyConstant (⊤ : Opens X) Λ :=
-    Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ) s
-  have hsmul :
-      letI := Sheaf.instModuleLocallyConstant (locallyConstantModuleSheaf X Λ) ⊤
-      locallyConstantTopRingEquiv X Λ f •
-          Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ) s =
-        locallyConstantTopRingEquiv X Λ f * s₀ := by
-    refine ((Sheaf.eq_smul_iff (locallyConstantModuleSheaf X Λ)
-      (locallyConstantTopRingEquiv X Λ f)
-      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ) s)
-      (locallyConstantTopRingEquiv X Λ f * s₀)).mpr
-      fun V i r hr ↦ LocallyConstant.ext fun y ↦ ?_).symm
-    let gL : LocallyConstant V Λ := (locallyConstantModulePresheaf X Λ).map i.op
-      (locallyConstantTopRingEquiv X Λ f * s₀)
-    let gR : LocallyConstant V Λ := r • (locallyConstantModulePresheaf X Λ).map i.op
-      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ) s)
-    have hL : gL y =
-        locallyConstantTopRingEquiv X Λ f ⟨y.val, i.le y.property⟩ *
-          s₀ ⟨y.val, i.le y.property⟩ :=
-      rfl
-    have hR : gR y = r * s₀ ⟨y.val, i.le y.property⟩ :=
-      smul_eq_mul r _
-    exact hL.trans ((congrArg (· * _) (hr y)).trans hR.symm)
-  ext x
-  rw [Sheaf.globalSectionsAddEquiv_smul, hsmul, map_mul, RingEquiv.symm_apply_apply]
-
-/-- The global sections of `locallyConstantModuleSheaf X Λ` identify `C(X, Λ)`-linearly with
-`C(X, Λ)` itself. -/
-def globalSectionsLocallyConstantEquiv :
-    (globalSectionsFunctor X Λ).obj (locallyConstantModuleSheaf X Λ) ≃ₗ[LocallyConstant X Λ]
-      LocallyConstant X Λ where
-  toFun s := (locallyConstantTopRingEquiv X Λ).symm
-    (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ) s)
-  map_add' _ _ := map_add _ _ _
-  map_smul' f s := by
-    rw [RingHom.id_apply, smul_eq_mul]
-    exact globalSectionsLocallyConstantEquiv_smul X Λ f s
-  invFun f := (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ)).symm
-    (locallyConstantTopRingEquiv X Λ f)
-  left_inv s := by
-    apply (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ)).injective
-    exact (AddEquiv.apply_symm_apply
-      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ)) _).trans
-      (RingEquiv.apply_symm_apply (locallyConstantTopRingEquiv X Λ) _)
-  right_inv f :=
-    (congrArg (locallyConstantTopRingEquiv X Λ).symm
-      (AddEquiv.apply_symm_apply
-        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ)) _)).trans
-      (RingEquiv.symm_apply_apply (locallyConstantTopRingEquiv X Λ) f)
-
-/-- Evaluating `globalSectionsLocallyConstantEquiv` restricts a global section along
-`(locallyConstantTopRingEquiv X Λ).symm`. -/
-@[simp]
-theorem globalSectionsLocallyConstantEquiv_apply
-    (s : (globalSectionsFunctor X Λ).obj (locallyConstantModuleSheaf X Λ)) :
-    globalSectionsLocallyConstantEquiv X Λ s =
-      (locallyConstantTopRingEquiv X Λ).symm
-        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ) s) :=
-  (rfl)
-
-/-- The inverse of `globalSectionsLocallyConstantEquiv` views `f : C(X, Λ)` as a global section
-of `locallyConstantModuleSheaf X Λ`. -/
-@[simp]
-theorem globalSectionsLocallyConstantEquiv_symm_apply (f : LocallyConstant X Λ) :
-    (globalSectionsLocallyConstantEquiv X Λ).symm f =
-      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X Λ)).symm
-        (locallyConstantTopRingEquiv X Λ f) :=
-  (rfl)
-
 /-- Under the equivalence between sheaves on a locally profinite space `X` and smooth
 `C(X, Λ)`-modules, the constant sheaf `Λ_X` corresponds to the ideal `C_c(X, Λ)` of compactly
 supported locally constant functions. -/
@@ -713,7 +645,7 @@ theorem smoothPartLocallyConstantEquiv_symm_apply_coe [T2Space X]
 
 section CompactSpace
 
-variable [T2Space X] [LocallyCompactSpace X] [TotallyDisconnectedSpace X] [CompactSpace X]
+variable [T2Space X] [TotallyDisconnectedSpace X] [CompactSpace X]
 
 /-- On a profinite space `X`, global sections `Γ(X, -)` and `M ↦ F_M` form an equivalence
 between sheaves of `Λ`-modules on `X` and all `C(X, Λ)`-modules. -/
@@ -730,8 +662,7 @@ def sheafEquivModuleCatOfCompactSpace :
         (TauCeti.completeModules_of_compactSpace M)
         (TauCeti.completeModules_of_compactSpace N) f)
     fun F ↦ by
-      dsimp only [sheafToSheafOfModuleGlobalSectionsNatIso,
-        sheafToSheafOfModuleGlobalSectionsNatTrans, asIso, NatIso.ofComponents]
+      simp only [sheafToSheafOfModuleGlobalSectionsNatIso_hom_app]
       exact unit_counit_globalSectionsSheafOfModule F (TauCeti.completeModules_of_compactSpace _)
 
 /-- On objects, `(sheafEquivModuleCatOfCompactSpace X Λ).functor` is
@@ -765,6 +696,24 @@ theorem sheafEquivModuleCatOfCompactSpace_inverse_map
     (sheafEquivModuleCatOfCompactSpace X Λ).inverse.map f = sheafOfModuleMap X Λ f :=
   (rfl)
 
+/-- The unit of `sheafEquivModuleCatOfCompactSpace` at `F` is
+`sheafToSheafOfModuleGlobalSectionsHom F`. -/
+@[simp]
+theorem sheafEquivModuleCatOfCompactSpace_unitIso_hom_app (F : X.Sheaf (ModuleCat.{u} Λ)) :
+    (sheafEquivModuleCatOfCompactSpace X Λ).unitIso.hom.app F =
+      sheafToSheafOfModuleGlobalSectionsHom F :=
+  (rfl)
+
+/-- The counit of `sheafEquivModuleCatOfCompactSpace` identifies `Γ(X, F_M)` with `M` via
+`globalSectionsSheafOfModuleEquiv` composed with `(TauCeti.toCompletePart)^{-1}`. -/
+theorem sheafEquivModuleCatOfCompactSpace_counitIso_hom_app
+    (M : ModuleCat.{u} (LocallyConstant X Λ)) :
+    (sheafEquivModuleCatOfCompactSpace X Λ).counitIso.hom.app M =
+      ((globalSectionsSheafOfModuleEquiv M).trans
+        (LinearEquiv.ofBijective _
+          (TauCeti.completeModules_of_compactSpace M)).symm).toModuleIso.hom :=
+  (rfl)
+
 end CompactSpace
 
 end LocallyProfiniteConstantAndCompact
@@ -779,7 +728,7 @@ open TopCat
 `C(X, Λ)`-modules. -/
 @[expose]
 def sheafEquivModuleCatOfCompactSpace (X : TopCat.{u}) (Λ : Type u) [CommRing Λ]
-    [T2Space X] [LocallyCompactSpace X] [TotallyDisconnectedSpace X] [CompactSpace X] :
+    [T2Space X] [TotallyDisconnectedSpace X] [CompactSpace X] :
     SheafOfModules.{u} (locallyConstantRingCatSheaf X Λ) ≌
       ModuleCat.{u} (LocallyConstant X Λ) :=
   (TopCat.sheafModuleCatEquivLocallyConstant X Λ).symm.trans
@@ -789,7 +738,7 @@ def sheafEquivModuleCatOfCompactSpace (X : TopCat.{u}) (Λ : Type u) [CommRing �
 sections of `M.restrictToConstants`. -/
 @[simp]
 theorem sheafEquivModuleCatOfCompactSpace_functor_obj (X : TopCat.{u}) (Λ : Type u) [CommRing Λ]
-    [T2Space X] [LocallyCompactSpace X] [TotallyDisconnectedSpace X] [CompactSpace X]
+    [T2Space X] [TotallyDisconnectedSpace X] [CompactSpace X]
     (M : SheafOfModules.{u} (locallyConstantRingCatSheaf X Λ)) :
     (sheafEquivModuleCatOfCompactSpace X Λ).functor.obj M =
       (TopCat.globalSectionsFunctor X Λ).obj
@@ -800,7 +749,7 @@ theorem sheafEquivModuleCatOfCompactSpace_functor_obj (X : TopCat.{u}) (Λ : Typ
 `globalSectionsFunctor` composed with `restrictToConstants`. -/
 @[simp]
 theorem sheafEquivModuleCatOfCompactSpace_functor_map (X : TopCat.{u}) (Λ : Type u) [CommRing Λ]
-    [T2Space X] [LocallyCompactSpace X] [TotallyDisconnectedSpace X] [CompactSpace X]
+    [T2Space X] [TotallyDisconnectedSpace X] [CompactSpace X]
     {M N : SheafOfModules.{u} (locallyConstantRingCatSheaf X Λ)} (f : M ⟶ N) :
     (sheafEquivModuleCatOfCompactSpace X Λ).functor.map f =
       (TopCat.globalSectionsFunctor X Λ).map
@@ -811,7 +760,7 @@ theorem sheafEquivModuleCatOfCompactSpace_functor_map (X : TopCat.{u}) (Λ : Typ
 `(TopCat.sheafOfModule X Λ M).toLocallyConstantModule`. -/
 @[simp]
 theorem sheafEquivModuleCatOfCompactSpace_inverse_obj (X : TopCat.{u}) (Λ : Type u) [CommRing Λ]
-    [T2Space X] [LocallyCompactSpace X] [TotallyDisconnectedSpace X] [CompactSpace X]
+    [T2Space X] [TotallyDisconnectedSpace X] [CompactSpace X]
     (M : ModuleCat.{u} (LocallyConstant X Λ)) :
     (sheafEquivModuleCatOfCompactSpace X Λ).inverse.obj M =
       (TopCat.sheafModuleCatEquivLocallyConstant X Λ).functor.obj
@@ -822,7 +771,7 @@ theorem sheafEquivModuleCatOfCompactSpace_inverse_obj (X : TopCat.{u}) (Λ : Typ
 `toLocallyConstantModule` to `sheafOfModuleMap`. -/
 @[simp]
 theorem sheafEquivModuleCatOfCompactSpace_inverse_map (X : TopCat.{u}) (Λ : Type u) [CommRing Λ]
-    [T2Space X] [LocallyCompactSpace X] [TotallyDisconnectedSpace X] [CompactSpace X]
+    [T2Space X] [TotallyDisconnectedSpace X] [CompactSpace X]
     {M N : ModuleCat.{u} (LocallyConstant X Λ)} (f : M ⟶ N) :
     (sheafEquivModuleCatOfCompactSpace X Λ).inverse.map f =
       (TopCat.sheafModuleCatEquivLocallyConstant X Λ).functor.map

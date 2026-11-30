@@ -234,8 +234,10 @@ def constToLocallyConstantRingCatPresheaf :
 
 /-- Evaluating `constToLocallyConstantRingCatPresheaf` at an open set sends `r` to the constant
 function `r`. -/
+@[simp]
 theorem constToLocallyConstantRingCatPresheaf_app_apply (U : (Opens X)ᵒᵖ) (r : R) :
-    (constToLocallyConstantRingCatPresheaf X R).app U r = LocallyConstant.const U.unop r :=
+    dsimp% ((constToLocallyConstantRingCatPresheaf X R).app U r =
+      LocallyConstant.const U.unop r) :=
   (rfl)
 
 /-- The constant sheaf of rings `R_X` is isomorphic to `locallyConstantRingCatSheaf X R`. -/
@@ -289,8 +291,10 @@ def constToLocallyConstantModulePresheaf :
 
 /-- Evaluating `constToLocallyConstantModulePresheaf` at an open set sends `r` to the constant
 function `r`. -/
+@[simp]
 theorem constToLocallyConstantModulePresheaf_app_apply (U : (Opens X)ᵒᵖ) (r : R) :
-    (constToLocallyConstantModulePresheaf X R).app U r = LocallyConstant.const U.unop r :=
+    dsimp% ((constToLocallyConstantModulePresheaf X R).app U r =
+      LocallyConstant.const U.unop r) :=
   (rfl)
 
 /-- The constant sheaf `(constantSheaf _ (ModuleCat R)).obj (ModuleCat.of R R)` identifies with

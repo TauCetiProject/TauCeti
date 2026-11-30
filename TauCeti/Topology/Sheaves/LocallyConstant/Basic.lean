@@ -39,6 +39,10 @@ through the constant functions. These constructions are inverse to each other.
   `SheafOfModules.forgetToSheafModuleCat` and restriction of scalars along the constant functions.
 * `TopCat.sheafModuleCatEquivLocallyConstant X R`: the equivalence between sheaves of `R`-modules
   on `X` and sheaves of `R_X`-modules.
+* `TopCat.globalSectionsFunctor X R`: the functor taking a sheaf of `R`-modules on `X` to its
+  global sections viewed as a `LocallyConstant X R`-module.
+* `TopCat.globalSectionsLocallyConstantEquiv X R`: the `LocallyConstant X R`-linear
+  identification of global sections of `locallyConstantModuleSheaf X R` with `LocallyConstant X R`.
 
 ## Main results
 
@@ -593,5 +597,180 @@ theorem sheafModuleCatEquivLocallyConstant_counitIso_app
     (sheafModuleCatEquivLocallyConstant X R).counitIso.app M =
       M.restrictToConstantsToLocallyConstantModuleIso :=
   (rfl)
+
+section GlobalSections
+
+/-- Identification of locally constant functions on `X` with locally constant functions on
+`(⊤ : Opens X)`. -/
+def locallyConstantTopRingEquiv :
+    LocallyConstant X R ≃+* LocallyConstant (⊤ : Opens X) R :=
+  (LocallyConstant.congrLeftRingEquiv (Homeomorph.Set.univ X)).symm
+
+@[simp]
+theorem locallyConstantTopRingEquiv_apply (f : LocallyConstant X R) (x : (⊤ : Opens X)) :
+    locallyConstantTopRingEquiv X R f x = f x.val :=
+  (rfl)
+
+@[simp]
+theorem locallyConstantTopRingEquiv_symm_apply (f : LocallyConstant (⊤ : Opens X) R) (x : X) :
+    (locallyConstantTopRingEquiv X R).symm f x = f ⟨x, Opens.mem_top x⟩ :=
+  (rfl)
+
+@[simp]
+theorem locallyConstantTopRingEquiv_const (r : R) :
+    locallyConstantTopRingEquiv X R (LocallyConstant.const X r) =
+      LocallyConstant.const (⊤ : Opens X) r :=
+  LocallyConstant.ext fun _ ↦ rfl
+
+/-- The functor taking a sheaf of `R`-modules on `X` to its global sections viewed as a module
+over `LocallyConstant X R`. -/
+@[expose]
+def globalSectionsFunctor :
+    X.Sheaf (ModuleCat.{u} R) ⥤ ModuleCat.{u} (LocallyConstant X R) where
+  obj F :=
+    letI : Module (LocallyConstant (⊤ : Opens X) R) (F.presheaf.obj (op ⊤)) :=
+      Sheaf.instModuleLocallyConstant F ⊤
+    (ModuleCat.restrictScalars (locallyConstantTopRingEquiv X R).toRingHom).obj
+      (ModuleCat.of (LocallyConstant (⊤ : Opens X) R) (F.presheaf.obj (op ⊤)))
+  map {F G} φ :=
+    letI : Module (LocallyConstant (⊤ : Opens X) R) (F.presheaf.obj (op ⊤)) :=
+      Sheaf.instModuleLocallyConstant F ⊤
+    letI : Module (LocallyConstant (⊤ : Opens X) R) (G.presheaf.obj (op ⊤)) :=
+      Sheaf.instModuleLocallyConstant G ⊤
+    (ModuleCat.restrictScalars (locallyConstantTopRingEquiv X R).toRingHom).map
+      (ModuleCat.ofHom
+        { toFun := φ.hom.app (op ⊤)
+          map_add' := fun _ _ ↦ map_add (φ.hom.app (op ⊤)).hom _ _
+          map_smul' := fun f s ↦ Sheaf.hom_app_smul φ f s })
+  map_id F := by
+    ext s
+    rfl
+  map_comp {F G H} φ ψ := by
+    ext s
+    rfl
+
+namespace Sheaf
+
+variable {X R}
+
+/-- The canonical additive equivalence identifying `(globalSectionsFunctor X R).obj F` with
+`F.presheaf.obj (op ⊤)`. -/
+@[expose]
+def globalSectionsAddEquiv (F : X.Sheaf (ModuleCat.{u} R)) :
+    (globalSectionsFunctor X R).obj F ≃+ F.presheaf.obj (op ⊤) :=
+  AddEquiv.refl _
+
+@[simp]
+theorem globalSectionsAddEquiv_smul (F : X.Sheaf (ModuleCat.{u} R))
+    (f : LocallyConstant X R) (s : (globalSectionsFunctor X R).obj F) :
+    globalSectionsAddEquiv F (f • s) =
+      letI := Sheaf.instModuleLocallyConstant F ⊤
+      locallyConstantTopRingEquiv X R f • globalSectionsAddEquiv F s :=
+  (rfl)
+
+@[simp]
+theorem globalSectionsAddEquiv_symm_smul (F : X.Sheaf (ModuleCat.{u} R))
+    (f : LocallyConstant (⊤ : Opens X) R) (s : F.presheaf.obj (op ⊤)) :
+    letI := Sheaf.instModuleLocallyConstant F ⊤
+    (globalSectionsAddEquiv F).symm (f • s) =
+      (locallyConstantTopRingEquiv X R).symm f • (globalSectionsAddEquiv F).symm s := by
+  apply (globalSectionsAddEquiv F).injective
+  rw [AddEquiv.apply_symm_apply, globalSectionsAddEquiv_smul, AddEquiv.apply_symm_apply,
+    RingEquiv.apply_symm_apply]
+
+@[simp]
+theorem globalSectionsAddEquiv_symm_const_smul (F : X.Sheaf (ModuleCat.{u} R))
+    (r : R) (s : F.presheaf.obj (op ⊤)) :
+    (globalSectionsAddEquiv F).symm (r • s) =
+      LocallyConstant.const X r • (globalSectionsAddEquiv F).symm s := by
+  apply (globalSectionsAddEquiv F).injective
+  rw [AddEquiv.apply_symm_apply, globalSectionsAddEquiv_smul, AddEquiv.apply_symm_apply,
+    locallyConstantTopRingEquiv_const, Sheaf.const_smul]
+
+@[simp]
+theorem globalSectionsAddEquiv_map (F G : X.Sheaf (ModuleCat.{u} R)) (φ : F ⟶ G)
+    (s : (globalSectionsFunctor X R).obj F) :
+    globalSectionsAddEquiv G ((globalSectionsFunctor X R).map φ s) =
+      φ.hom.app (op ⊤) (globalSectionsAddEquiv F s) :=
+  (rfl)
+
+end Sheaf
+
+private lemma globalSectionsLocallyConstantEquiv_smul (f : LocallyConstant X R)
+    (s : (globalSectionsFunctor X R).obj (locallyConstantModuleSheaf X R)) :
+    (locallyConstantTopRingEquiv X R).symm
+        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) (f • s)) =
+      f * (locallyConstantTopRingEquiv X R).symm
+        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s) := by
+  let s₀ : LocallyConstant (⊤ : Opens X) R :=
+    Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s
+  have hsmul :
+      letI := Sheaf.instModuleLocallyConstant (locallyConstantModuleSheaf X R) ⊤
+      locallyConstantTopRingEquiv X R f •
+          Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s =
+        locallyConstantTopRingEquiv X R f * s₀ := by
+    refine ((Sheaf.eq_smul_iff (locallyConstantModuleSheaf X R)
+      (locallyConstantTopRingEquiv X R f)
+      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s)
+      (locallyConstantTopRingEquiv X R f * s₀)).mpr
+      fun V i r hr ↦ LocallyConstant.ext fun y ↦ ?_).symm
+    let gL : LocallyConstant V R := (locallyConstantModulePresheaf X R).map i.op
+      (locallyConstantTopRingEquiv X R f * s₀)
+    let gR : LocallyConstant V R := r • (locallyConstantModulePresheaf X R).map i.op
+      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s)
+    have hL : gL y =
+        locallyConstantTopRingEquiv X R f ⟨y.val, i.le y.property⟩ *
+          s₀ ⟨y.val, i.le y.property⟩ :=
+      rfl
+    have hR : gR y = r * s₀ ⟨y.val, i.le y.property⟩ :=
+      smul_eq_mul r _
+    exact hL.trans ((congrArg (· * _) (hr y)).trans hR.symm)
+  ext x
+  rw [Sheaf.globalSectionsAddEquiv_smul, hsmul, map_mul, RingEquiv.symm_apply_apply]
+
+/-- The global sections of `locallyConstantModuleSheaf X R` identify `C(X, R)`-linearly with
+`C(X, R)` itself. -/
+def globalSectionsLocallyConstantEquiv :
+    (globalSectionsFunctor X R).obj (locallyConstantModuleSheaf X R) ≃ₗ[LocallyConstant X R]
+      LocallyConstant X R where
+  toFun s := (locallyConstantTopRingEquiv X R).symm
+    (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s)
+  map_add' _ _ := map_add _ _ _
+  map_smul' f s := by
+    rw [RingHom.id_apply, smul_eq_mul]
+    exact globalSectionsLocallyConstantEquiv_smul X R f s
+  invFun f := (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R)).symm
+    (locallyConstantTopRingEquiv X R f)
+  left_inv s := by
+    apply (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R)).injective
+    exact (AddEquiv.apply_symm_apply
+      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R)) _).trans
+      (RingEquiv.apply_symm_apply (locallyConstantTopRingEquiv X R) _)
+  right_inv f :=
+    (congrArg (locallyConstantTopRingEquiv X R).symm
+      (AddEquiv.apply_symm_apply
+        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R)) _)).trans
+      (RingEquiv.symm_apply_apply (locallyConstantTopRingEquiv X R) f)
+
+/-- Evaluating `globalSectionsLocallyConstantEquiv` restricts a global section along
+`(locallyConstantTopRingEquiv X R).symm`. -/
+@[simp]
+theorem globalSectionsLocallyConstantEquiv_apply
+    (s : (globalSectionsFunctor X R).obj (locallyConstantModuleSheaf X R)) :
+    globalSectionsLocallyConstantEquiv X R s =
+      (locallyConstantTopRingEquiv X R).symm
+        (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R) s) :=
+  (rfl)
+
+/-- The inverse of `globalSectionsLocallyConstantEquiv` views `f : C(X, R)` as a global section
+of `locallyConstantModuleSheaf X R`. -/
+@[simp]
+theorem globalSectionsLocallyConstantEquiv_symm_apply (f : LocallyConstant X R) :
+    (globalSectionsLocallyConstantEquiv X R).symm f =
+      (Sheaf.globalSectionsAddEquiv (locallyConstantModuleSheaf X R)).symm
+        (locallyConstantTopRingEquiv X R f) :=
+  (rfl)
+
+end GlobalSections
 
 end TopCat

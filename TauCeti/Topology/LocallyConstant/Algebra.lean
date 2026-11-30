@@ -62,6 +62,13 @@ theorem sum_smul_charFn [Fintype X] [DiscreteTopology X] [Semiring Y] (f : Local
 theorem intCast_eq_const [IntCast Y] (n : ℤ) : (n : LocallyConstant X Y) = const X (n : Y) :=
   (rfl)
 
+/-- The canonical ring homomorphism from `R` into `LocallyConstant X Y` sends `r` to the constant
+function `algebraMap R Y r`. -/
+@[simp]
+theorem algebraMap_eq_const {R : Type*} [CommSemiring R] [Semiring Y] [Algebra R Y] (r : R) :
+    algebraMap R (LocallyConstant X Y) r = const X (algebraMap R Y r) :=
+  ext fun _ ↦ by simp [coe_algebraMap]
+
 end LocallyConstant
 
 section FunLeft
