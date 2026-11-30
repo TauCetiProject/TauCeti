@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.NumberTheory.Padics.Complex.TateTwist
-import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.Semilinear
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.LinearIndependent.Restrict
@@ -400,9 +400,7 @@ theorem hasHodgeTateJumps_trivial {ι : Type*} [Fintype ι] (hj : Set.range j �
     rintro _ ⟨l, rfl⟩
     refine Filter.Eventually.of_forall fun g ↦ ?_
     have hval : e i (b l) = if i = l then 1 else 0 := by
-      have h1 : b.semilinearEquivFun γ (e i) l = Pi.single (M := fun _ ↦ ℂ_[p]) i 1 l := by
-        simp [e]
-      simpa only [Module.Basis.semilinearEquivFun_apply, Pi.single_apply, eq_comm] using h1
+      simp [e, Pi.single_apply, eq_comm]
     rw [Representation.trivial_apply, hval]
     split_ifs <;> simp
   simpa only [Multiset.map_const', Finset.card_val, Finset.card_univ] using
