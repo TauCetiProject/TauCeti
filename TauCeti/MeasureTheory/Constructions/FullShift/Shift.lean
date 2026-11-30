@@ -37,6 +37,8 @@ additively `Ergodic.shift_neg`).
   (additively `SymbolicDynamics.FullShift.measurePreserving_shiftEquiv`).
 * `SymbolicDynamics.FullShift.shiftEquiv_one_symm_apply`: the inverse of the two-sided shift.
 * `SymbolicDynamics.FullShift.eval_zero_shiftEquiv_zpow`: evaluation of integer powers at zero.
+* `SymbolicDynamics.FullShift.iSup_comap_shiftEquiv_zpow_apply_zero`: the zeroth coordinates
+  along the integer powers of the two-sided shift generate the product σ-algebra.
 * `Ergodic.mulShift_inv`: the inverse of an ergodic shift is ergodic
   (additively `Ergodic.shift_neg`).
 -/
@@ -97,6 +99,14 @@ theorem eval_zero_shiftEquiv_zpow (x : ℤ → A) (k : ℤ) :
   · simp [Equiv.Perm.coe_pow, shift_iterate]
   · rw [zpow_neg, zpow_natCast, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.inv_def]
     simp [MeasurableEquiv.coe_toEquiv_symm, shift_iterate]
+
+/-- The zeroth coordinates along the integer powers of the two-sided shift generate the product
+σ-algebra on `ℤ → A`: the zeroth coordinate after the `k`th power is the `k`th coordinate. -/
+theorem iSup_comap_shiftEquiv_zpow_apply_zero :
+    ⨆ k : ℤ, MeasurableSpace.comap
+      (fun x : ℤ → A ↦ ((shiftEquiv (A := A) (1 : ℤ)).toEquiv ^ k) x 0) ‹MeasurableSpace A› =
+      MeasurableSpace.pi := by
+  simp only [eval_zero_shiftEquiv_zpow, MeasurableSpace.pi]
 
 /-- **The shift preserves the Bernoulli measure.** On a left-cancellative monoid `G`, the shift by
 `g` reindexes along the injective map `h ↦ g * h`, so it preserves the product `p^{⊗G}`. -/

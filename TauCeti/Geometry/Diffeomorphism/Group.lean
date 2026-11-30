@@ -118,6 +118,18 @@ theorem coe_pow (f : M ≃ₘ^n⟮I, I⟯ M) (j : ℕ) : ⇑(f ^ j) = (⇑f)^[j]
   | zero => rfl
   | succ j ih => rw [pow_succ, coe_mul, ih, Function.iterate_succ]
 
+/-- The inverse of a natural power of a self-diffeomorphism coerces to the iterate of the
+inverse function. -/
+theorem coe_symm_pow (f : M ≃ₘ^n⟮I, I⟯ M) (j : ℕ) : ⇑(f ^ j).symm = (⇑f.symm)^[j] := by
+  rw [← inv_def, ← inv_pow, coe_pow, coe_inv]
+
+/-- A natural power of a self-diffeomorphism maps a set into itself when the diffeomorphism
+does. -/
+theorem mapsTo_pow {f : M ≃ₘ^n⟮I, I⟯ M} {s : Set M} (hf : Set.MapsTo f s s) (j : ℕ) :
+    Set.MapsTo (f ^ j) s s := by
+  rw [coe_pow]
+  exact hf.iterate j
+
 /-- Multiplication of self-diffeomorphisms acts by applying the right factor, then the left. -/
 @[simp]
 theorem mul_apply (f g : M ≃ₘ^n⟮I, I⟯ M) (x : M) : (f * g) x = f (g x) := rfl
