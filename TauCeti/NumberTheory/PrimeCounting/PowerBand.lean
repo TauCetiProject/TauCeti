@@ -27,6 +27,12 @@ open Filter
 
 namespace Finset
 
+/-- The width term `U / L - 1 + P⁻¹` of a band `[L, U]` with `0 < L ≤ U` is nonnegative. -/
+private theorem div_sub_one_add_inv_nonneg {L U : ℝ} (hL : 0 < L) (hLU : L ≤ U) (P : ℕ) :
+    0 ≤ U / L - 1 + (P : ℝ)⁻¹ := by
+  have : 1 ≤ U / L := (one_le_div hL).2 hLU
+  positivity
+
 /-- The reciprocal sum over natural numbers `n ≥ P` whose `k`th powers lie in `[L, U]` is
 bounded by the relative width `U / L - 1` and the weight of one endpoint. -/
 theorem sum_inv_le_of_pow_mem_Icc (s : Finset ℕ) {P k : ℕ} {L U : ℝ}
@@ -34,9 +40,7 @@ theorem sum_inv_le_of_pow_mem_Icc (s : Finset ℕ) {P k : ℕ} {L U : ℝ}
     (hs : ∀ n ∈ s, P ≤ n ∧ (n : ℝ) ^ k ∈ Set.Icc L U) :
     ∑ n ∈ s, (n : ℝ)⁻¹ ≤ U / L - 1 + (P : ℝ)⁻¹ := by
   obtain rfl | h := s.eq_empty_or_nonempty
-  · simp only [sum_empty]
-    have : 1 ≤ U / L := (le_div_iff₀ hL).2 (by simpa using hLU)
-    positivity
+  · simpa only [sum_empty] using div_sub_one_add_inv_nonneg hL hLU P
   let a := s.min' h
   let b := s.max' h
   have ha := hs a (s.min'_mem h)
@@ -49,17 +53,16 @@ theorem sum_inv_le_of_pow_mem_Icc (s : Finset ℕ) {P k : ℕ} {L U : ℝ}
     rw [div_le_div_iff₀ ha0 hL]
     calc
       (b : ℝ) * L ≤ b * (a : ℝ) ^ (j + 1) := mul_le_mul_of_nonneg_left ha.2.1 hb0
-      _ ≤ (b : ℝ) ^ (j + 1) * a := by
-        have hpow : (a : ℝ) ^ j ≤ (b : ℝ) ^ j := by gcongr
-        simpa only [pow_succ, mul_assoc, mul_left_comm, mul_comm] using
-          mul_le_mul_of_nonneg_right hpow (mul_nonneg hb0 ha0.le)
+      _ = b * (a : ℝ) ^ j * a := by ring
+      _ ≤ b * (b : ℝ) ^ j * a := by gcongr
+      _ = (b : ℝ) ^ (j + 1) * a := by ring
       _ ≤ U * a := mul_le_mul_of_nonneg_right hb.2.2 ha0.le
   have hcard : (s.card : ℝ) ≤ (b : ℝ) + 1 - a := by
     have hc := card_le_card (t := Icc a b) fun n hn ↦
       mem_Icc.mpr ⟨s.min'_le n hn, s.le_max' n hn⟩
     rw [Nat.card_Icc] at hc
-    have hc' : (s.card : ℝ) + a ≤ b + 1 := by
-      exact_mod_cast (show s.card + a ≤ b + 1 by omega)
+    have hcN : s.card + a ≤ b + 1 := by omega
+    have hc' : (s.card : ℝ) + a ≤ b + 1 := by exact_mod_cast hcN
     linarith
   calc
     ∑ n ∈ s, (n : ℝ)⁻¹ ≤ s.card • (a : ℝ)⁻¹ :=
@@ -81,9 +84,7 @@ theorem sum_log_div_le_of_exists_pow_mem_Icc (s : Finset ℕ) {P : ℕ} {L U : �
     ∑ n ∈ s, Real.log n / n ≤ Real.log U ^ 2 / Real.log P * (U / L - 1 + (P : ℝ)⁻¹) := by
   classical
   have hlogP : 0 < Real.log (P : ℝ) := Real.log_pos (by exact_mod_cast hP)
-  have hwidth : 0 ≤ U / L - 1 + (P : ℝ)⁻¹ := by
-    have : 1 ≤ U / L := (le_div_iff₀ hL).2 (by simpa using hLU)
-    positivity
+  have hwidth : 0 ≤ U / L - 1 + (P : ℝ)⁻¹ := div_sub_one_add_inv_nonneg hL hLU P
   obtain rfl | ⟨a, ha⟩ := s.eq_empty_or_nonempty
   · rw [sum_empty]
     positivity
@@ -151,10 +152,12 @@ theorem eventually_sum_log_div_le_of_exists_pow_mem_Icc (C : ℝ) {δ c : ℝ}
   obtain rfl | ⟨n, hn⟩ := s.eq_empty_or_nonempty
   · rw [Finset.sum_empty]
     positivity
-  have hρhalf : ρ ≤ 1 / 2 := hρx.trans (inv_le_of_inv_le₀ (by norm_num) (by norm_num; nlinarith))
-  have hP2 : (2 : ℝ) ≤ P := by nlinarith
-  have hP : 1 < P := by exact_mod_cast (show (1 : ℝ) < P by linarith)
-  obtain ⟨hnP, k, hk, hband⟩ := hs n hn
+  have hx2 : (2 : ℝ) ≤ x ^ 2 := by nlinarith
+  have hρhalf : ρ ≤ 1 / 2 := hρx.trans (by rw [one_div]; exact inv_anti₀ (by norm_num) hx2)
+  have hP2 : (2 : ℝ) ≤ P := hx2.trans hPx
+  have hP1 : (1 : ℝ) < P := by linarith
+  have hP : 1 < P := by exact_mod_cast hP1
+  obtain ⟨hnP, k, -, hband⟩ := hs n hn
   have hU : 0 < (1 + ρ) * X := lt_of_lt_of_le (by
     have hn0 : 0 < (n : ℝ) := by exact_mod_cast (zero_lt_one.trans hP).trans_le hnP
     positivity) hband.2
@@ -162,12 +165,13 @@ theorem eventually_sum_log_div_le_of_exists_pow_mem_Icc (C : ℝ) {δ c : ℝ}
   have hLU : (1 - ρ) * X ≤ (1 + ρ) * X := hband.1.trans hband.2
   have hρ : 0 ≤ ρ := by nlinarith [(mul_le_mul_iff_of_pos_right hX0).mp hLU]
   have hL : 0 < (1 - ρ) * X := mul_pos (by linarith) hX0
-  have hlog : Real.log ((1 + ρ) * X) ≤ C * x ^ δ :=
-    (Real.log_le_log hU (show (1 + ρ) * X ≤ 2 * X by gcongr; linarith)).trans hC
+  have hU2 : (1 + ρ) * X ≤ 2 * X := by gcongr; linarith
+  have hlog : Real.log ((1 + ρ) * X) ≤ C * x ^ δ := (Real.log_le_log hU hU2).trans hC
   have hinv : (P : ℝ)⁻¹ ≤ (x ^ 2)⁻¹ := inv_anti₀ (by positivity) hPx
   have hwidth : ((1 + ρ) * X) / ((1 - ρ) * X) - 1 ≤ 4 * ρ := by
     rw [mul_div_mul_right _ _ hX0.ne', sub_le_iff_le_add, div_le_iff₀ (by linarith : 0 < 1 - ρ)]
-    nlinarith [mul_nonneg hρ (show 0 ≤ 1 - 2 * ρ by linarith)]
+    have h2ρ : 0 ≤ 1 - 2 * ρ := by linarith
+    nlinarith [mul_nonneg hρ h2ρ]
   calc
     _ ≤ _ := s.sum_log_div_le_of_exists_pow_mem_Icc hP hL hLU hs
     _ ≤ (C * x ^ δ) ^ 2 / Real.log 2 * (5 * (x ^ 2)⁻¹) := by
@@ -178,19 +182,16 @@ theorem eventually_sum_log_div_le_of_exists_pow_mem_Icc (C : ℝ) {δ c : ℝ}
       apply mul_le_mul
       · gcongr
       · linarith
-      · have := (le_div_iff₀ hL).2 (show 1 * ((1 - ρ) * X) ≤ (1 + ρ) * X by nlinarith)
-        positivity
+      · exact Finset.div_sub_one_add_inv_nonneg hL hLU P
       · exact div_nonneg (sq_nonneg _) hlog2.le
     _ = (5 * C ^ 2 / Real.log 2) * x ^ (2 * δ - 2) := by
       have hr : x ^ (2 * δ - 2) = (x ^ δ) ^ 2 * (x ^ 2)⁻¹ := by
-        rw [sub_eq_add_neg, mul_comm 2 δ, Real.rpow_add hx0,
-          ← Nat.cast_ofNat (R := ℝ) (n := 2), Real.rpow_mul_natCast hx0.le,
-          Real.rpow_neg hx0.le, Real.rpow_natCast]
+        rw [Real.rpow_sub hx0, mul_comm, Real.rpow_mul hx0.le, Real.rpow_two, Real.rpow_two,
+          div_eq_mul_inv]
       rw [hr, mul_pow]
       ring
-    _ ≤ c / x := by
-      rw [Real.rpow_neg_one] at hscale
-      rw [div_mul_eq_mul_div, div_le_iff₀ hc] at hscale
-      simpa only [div_eq_mul_inv, mul_comm] using hscale
+    _ = c * (5 * C ^ 2 / Real.log 2 / c * x ^ (2 * δ - 2)) := by field_simp
+    _ ≤ c * x ^ (-1 : ℝ) := by gcongr
+    _ = c / x := by rw [Real.rpow_neg_one, div_eq_mul_inv]
 
 end TauCeti
