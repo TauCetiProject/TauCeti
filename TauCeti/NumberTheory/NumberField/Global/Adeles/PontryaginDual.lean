@@ -10,11 +10,11 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocalAddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 public import TauCeti.Topology.Algebra.PontryaginDual.MulShift
 
-import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Algebra.Group.AddChar.Prod
 import TauCeti.Analysis.Fourier.Archimedean.PontryaginDual
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.Topology.Algebra.PontryaginDual.Pairing
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite
 import TauCeti.Topology.Algebra.RestrictedProduct.PontryaginDual
 
 /-!
@@ -29,8 +29,9 @@ nontrivial continuous character trivial on `K` in place of `ψ`, since such a ch
 `ψ (a ·)` for some `a ∈ Kˣ`.
 
 * **Infinite adeles.** Read in the mixed space `ℝ^{r₁} × ℂ^{r₂}`, the trace pairing
-  `(x, y) ↦ -Tr_∞ (x y)` is a real bilinear form; it is nondegenerate because `ψ_∞` is
-  primitive, so every continuous character of the finite-dimensional real vector space is
+  `(x, y) ↦ -Tr_∞ (x y)` is the Euclidean pairing `mixedInnerBilin` with its second argument
+  changed by `-traceToEuclidean K` (`infiniteAdeleTrace_mul`), hence a nondegenerate real
+  bilinear form, so every continuous character of the finite-dimensional real vector space is
   `𝐞 (-Tr_∞ (· y))` (`AddChar.pairingDual_surjective`).
 * **Finite adeles.** A continuous character `χ` of the restricted product `𝔸ᶠ = Πʳ_v [K_v, 𝒪_v]`
   is the finite product of its restrictions `χ_v` to the factors, and `χ_v` is trivial on `𝒪_v`
@@ -78,7 +79,7 @@ public section
 noncomputable section
 
 open Function IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
-  NumberField NumberField.mixedEmbedding AddChar TauCeti
+  NumberField NumberField.mixedEmbedding AddChar TauCeti TauCeti.NumberField.mixedEmbedding
 open scoped NumberField.AdeleRing nonZeroDivisors RestrictedProduct
 
 namespace TauCeti.GlobalNumberFields
@@ -104,66 +105,40 @@ theorem isPrimitive_infiniteAdeleAddChar : (infiniteAdeleAddChar K).IsPrimitive 
 
 /-! ### The infinite adeles -/
 
-variable (K) in
-/-- The trace of the infinite adeles, read on the mixed space, as a continuous real linear form. -/
-private def mixedTrace : mixedSpace K →L[ℝ] ℝ :=
-  ((infiniteAdeleTrace K).comp
-    (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm.toAddEquiv.toAddMonoidHom).toRealLinearMap
-    (continuous_infiniteAdeleTrace.comp (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace_symm K))
-
-variable (K) in
-/-- The real bilinear form `(x, y) ↦ -Tr_∞ (x y)` on the mixed space. -/
-private def mixedTraceForm : mixedSpace K →ₗ[ℝ] mixedSpace K →ₗ[ℝ] ℝ :=
-  (LinearMap.mul ℝ (mixedSpace K)).compr₂ (-(mixedTrace K).toLinearMap)
-
-private theorem mixedTraceForm_apply (x : InfiniteAdeleRing K) (y : mixedSpace K) :
-    mixedTraceForm K (InfiniteAdeleRing.ringEquiv_mixedSpace K x) y =
-      -infiniteAdeleTrace K (x * (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm y) := by
-  change -infiniteAdeleTrace K ((InfiniteAdeleRing.ringEquiv_mixedSpace K).symm
-    (InfiniteAdeleRing.ringEquiv_mixedSpace K x * y)) = _
-  rw [map_mul, RingEquiv.symm_apply_apply]
-
 /-- **Every continuous additive character of the infinite adeles is `ψ_∞ (a ·)`.** -/
 theorem exists_eq_infiniteAdeleAddChar_mulShift {χ : AddChar (InfiniteAdeleRing K) Circle}
     (hχ : Continuous χ) : ∃ a, χ = (infiniteAdeleAddChar K).mulShift a := by
-  set Φ := InfiniteAdeleRing.ringEquiv_mixedSpace K
-  have hB : Continuous fun p : mixedSpace K × mixedSpace K ↦ mixedTraceForm K p.1 p.2 := by
-    change Continuous fun p : mixedSpace K × mixedSpace K ↦ -mixedTrace K (p.1 * p.2)
-    exact ((mixedTrace K).continuous.comp continuous_mul).neg
-  -- The form is nondegenerate because `ψ_∞` is primitive.
-  have hinj : Injective (mixedTraceForm K).flip := by
+  set Φ := InfiniteAdeleRing.continuousAddEquivMixedSpace K
+  -- The pairing `(x, y) ↦ -Tr_∞ (x y)` read on the mixed space.
+  set B := (mixedInnerBilin K).compl₂ (-(traceToEuclidean K).toLinearMap)
+  have hB_apply (x y : mixedSpace K) : B x y = -infiniteAdeleTrace K (Φ.symm x * Φ.symm y) := by
+    rw [infiniteAdeleTrace_mul, ContinuousAddEquiv.apply_symm_apply,
+      ContinuousAddEquiv.apply_symm_apply]
+    simp [B]
+  have hB : Continuous fun p : mixedSpace K × mixedSpace K ↦ B p.1 p.2 := by
+    simp_rw [hB_apply]
+    exact (continuous_infiniteAdeleTrace.comp
+      ((Φ.symm.continuous.comp continuous_fst).mul (Φ.symm.continuous.comp continuous_snd))).neg
+  have hinj : Injective B.flip := by
     refine (injective_iff_map_eq_zero _).2 fun y hy ↦ ?_
-    by_contra hne
-    refine isPrimitive_infiniteAdeleAddChar ((map_ne_zero_iff _ Φ.symm.injective).2 hne)
-      (DFunLike.ext _ _ fun x ↦ ?_)
-    have := LinearMap.congr_fun hy (Φ x)
-    rw [LinearMap.flip_apply, mixedTraceForm_apply, LinearMap.zero_apply, neg_eq_zero] at this
-    rw [mulShift_apply, infiniteAdeleAddChar_apply, mul_comm, this, neg_zero,
-      map_zero_eq_one, _root_.one_apply]
+    have hz (u : mixedSpace K) : mixedInner K u 0 = 0 := by rw [← mixedInnerBilin_apply, map_zero]
+    have h0 : -traceToEuclidean K y = 0 := eq_of_forall_mixedInner_eq K (Module.finBasis ℝ _)
+      fun i ↦ by simpa [B, hz] using LinearMap.congr_fun hy (Module.finBasis ℝ _ i)
+    simpa using h0
   obtain ⟨y, hy⟩ := pairingDual_surjective (ψ := Real.fourierChar) Real.continuous_fourierChar hB
     (fun _ ↦ Real.exists_eq_mulShift_fourierChar)
     ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       Subspace.dual_finrank_eq.symm).1 hinj)
-    ((χ.compAddMonoidHom Φ.symm.toAddEquiv.toAddMonoidHom).toPontryaginDual
-      (by exact hχ.comp (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace_symm K)))
+    ((χ.compAddMonoidHom Φ.symm.toAddMonoidHom).toPontryaginDual (hχ.comp Φ.symm.continuous))
   refine ⟨Φ.symm y.toAdd, DFunLike.ext _ _ fun x ↦ ?_⟩
   have := DFunLike.congr_fun hy (.ofAdd (Φ x))
-  rw [← ofAdd_toAdd y, pairingDual_apply_apply] at this
-  change Real.fourierChar (mixedTraceForm K (Φ x) y.toAdd) = χ (Φ.symm (Φ x)) at this
-  rw [RingEquiv.symm_apply_apply, mixedTraceForm_apply] at this
-  rw [← this, mulShift_apply, infiniteAdeleAddChar_apply, mul_comm]
+  rw [← ofAdd_toAdd y, pairingDual_apply_apply, hB_apply, ContinuousAddEquiv.symm_apply_apply]
+    at this
+  rw [mulShift_apply, infiniteAdeleAddChar_apply, mul_comm, this]
+  change χ x = χ (Φ.symm (Φ x))
+  rw [ContinuousAddEquiv.symm_apply_apply]
 
 /-! ### The finite adeles -/
-
-/-- `ψ_f` is the product of the local characters `ψ_v` over all finite places, all but finitely
-many factors being `1`. -/
-theorem finiteAdeleAddChar_eq_finprod (a : FiniteAdeleRing (𝓞 K) K) :
-    finiteAdeleAddChar K a = ∏ᶠ v, adicCompletionAddChar K v (a v) := by
-  have hfin : {v | a v ∉ v.adicCompletionIntegers K}.Finite :=
-    Filter.eventually_cofinite.mp a.property
-  rw [finiteAdeleAddChar_eq_prod a hfin.toFinset fun w hw ↦ by simpa using hw]
-  exact (finprod_eq_prod_of_mulSupport_subset _ fun v hv ↦ hfin.mem_toFinset.2 fun h ↦
-    hv (adicCompletionAddChar_apply_of_mem h)).symm
 
 variable (K) in
 /-- The local integers `𝒪_v`, as a subgroup of `Multiplicative K_v`. -/
@@ -221,7 +196,11 @@ theorem exists_eq_finiteAdeleAddChar_mulShift {χ : AddChar (FiniteAdeleRing (�
     exact Subgroup.mem_pontryaginAnnihilator.mp hv _ hx
   let a' : FiniteAdeleRing (𝓞 K) K := ⟨a, hint⟩
   refine ⟨a', DFunLike.ext _ _ fun y ↦ ?_⟩
-  rw [mulShift_apply, finiteAdeleAddChar_eq_finprod]
+  have hfin : {v | (a' * y) v ∉ v.adicCompletionIntegers K}.Finite :=
+    Filter.eventually_cofinite.mp (a' * y).property
+  rw [mulShift_apply, finiteAdeleAddChar_eq_prod _ hfin.toFinset fun w hw ↦ by simpa using hw,
+    ← finprod_eq_prod_of_mulSupport_subset _ fun v hv ↦ hfin.mem_toFinset.2 fun h ↦
+      hv (adicCompletionAddChar_apply_of_mem h)]
   have hy : χ y = χ' (toMulRestrictedProduct K y) := rfl
   rw [hy]
   rw [← (PontryaginDual.restrictedProductMulEquiv (integersSubgroup K)).symm_apply_apply χ',
@@ -237,22 +216,18 @@ theorem exists_eq_finiteAdeleAddChar_mulShift {χ : AddChar (FiniteAdeleRing (�
 /-- **Every continuous additive character of the adeles is `ψ (a ·)`.** -/
 theorem exists_eq_adeleAddChar_mulShift {χ : AddChar 𝔸[K] Circle} (hχ : Continuous χ) :
     ∃ a, χ = (adeleAddChar K).mulShift a := by
-  obtain ⟨b, hb⟩ := exists_eq_infiniteAdeleAddChar_mulShift
-    (χ := χ.compAddMonoidHom (AddMonoidHom.inl _ _))
-    (hχ.comp (continuous_id.prodMk continuous_const))
-  obtain ⟨c, hc⟩ := exists_eq_finiteAdeleAddChar_mulShift
-    (χ := χ.compAddMonoidHom (AddMonoidHom.inr _ _))
-    (hχ.comp (continuous_const.prodMk continuous_id))
+  let χ' : AddChar (InfiniteAdeleRing K × FiniteAdeleRing (𝓞 K) K) Circle := χ
+  have h1 : ⇑(coprodEquiv.symm χ').1 = fun x ↦ χ (x, 0) := funext (coprodEquiv_symm_apply_fst χ')
+  have h2 : ⇑(coprodEquiv.symm χ').2 = fun x ↦ χ (0, x) := funext (coprodEquiv_symm_apply_snd χ')
+  obtain ⟨b, hb⟩ := exists_eq_infiniteAdeleAddChar_mulShift (χ := (coprodEquiv.symm χ').1)
+    (h1 ▸ hχ.comp (continuous_id.prodMk continuous_const))
+  obtain ⟨c, hc⟩ := exists_eq_finiteAdeleAddChar_mulShift (χ := (coprodEquiv.symm χ').2)
+    (h2 ▸ hχ.comp (continuous_const.prodMk continuous_id))
   refine ⟨(b, c), DFunLike.ext _ _ fun x ↦ ?_⟩
-  have h1 := DFunLike.congr_fun hb x.1
-  have h2 := DFunLike.congr_fun hc x.2
-  simp only [compAddMonoidHom_apply, mulShift_apply] at h1 h2
-  rw [mulShift_apply, adeleAddChar_apply, Prod.fst_mul, Prod.snd_mul, ← h1, ← h2,
-    ← map_add_eq_mul]
-  congr 1
-  refine Prod.ext ?_ ?_
-  · exact (add_zero x.1).symm
-  · exact (zero_add x.2).symm
+  change χ' x = _
+  rw [← coprodEquiv.apply_symm_apply χ', coprodEquiv_apply, hb, hc]
+  simp only [mulShift_apply, adeleAddChar_apply]
+  rfl
 
 /-- **Pontryagin duality of the adeles, as a statement about characters**: every continuous
 additive character of `𝔸` is `ψ (a ·)` for exactly one adele `a`. -/
@@ -327,13 +302,8 @@ theorem forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one {ψ : AddCh
     (∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ * y) = 1) ↔ y ∈ Set.range (algebraMap K 𝔸[K]) := by
   obtain ⟨a, ha, rfl⟩ := exists_ne_zero_eq_adeleAddChar_mulShift_algebraMap hψ h1 hK
   simp only [mulShift_apply, mul_left_comm (algebraMap K 𝔸[K] a)]
-  rw [forall_adeleAddChar_algebraMap_mul_eq_one_iff]
-  constructor
-  · rintro ⟨b, hb⟩
-    exact ⟨a⁻¹ * b, by rw [map_mul, hb, ← mul_assoc, ← map_mul, inv_mul_cancel₀ ha, map_one,
-      one_mul]⟩
-  · rintro ⟨b, rfl⟩
-    exact ⟨a * b, map_mul _ _ _⟩
+  rw [forall_adeleAddChar_algebraMap_mul_eq_one_iff, ← Algebra.smul_def]
+  simpa using ((Algebra.linearMap K 𝔸[K]).range).smul_mem_iff (x := y) ha
 
 variable (K) in
 /-- **Self-duality of the adeles**: `𝔸_K` has a nontrivial continuous character trivial on `K`,
@@ -357,12 +327,10 @@ theorem adeleRing_selfDual :
   have hψ' : Continuous ψ' := ψ.continuous.comp continuous_ofAdd
   have h1' : ψ' ≠ 1 := fun h ↦ h1 (PontryaginDual.ext fun x ↦ DFunLike.congr_fun h x.toAdd)
   obtain ⟨a, ha, hψa⟩ := exists_ne_zero_eq_adeleAddChar_mulShift_algebraMap hψ' h1' hK
-  have hu : IsUnit (algebraMap K 𝔸[K] a) := (Ne.isUnit ha).map _
-  have hprim : ψ'.IsPrimitive := hψa ▸ isPrimitive_adeleAddChar.mulShift_of_isUnit hu
-  have hsurj (χ : AddChar 𝔸[K] Circle) (hχ : Continuous χ) : ∃ b, χ = ψ'.mulShift b :=
-    hψa ▸ exists_eq_mulShift_mulShift_of_isUnit (fun _ ↦ exists_eq_adeleAddChar_mulShift) hu χ hχ
-  exact ⟨(mulShiftContinuousMulEquiv ψ' hψ' hprim hsurj).toHomeomorph,
-    fun x y ↦ mulShiftContinuousMulEquiv_apply_apply hψ' hprim hsurj y x,
-    forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one hψ' h1' hK⟩
+  refine ⟨(Homeomorph.smulOfNeZero a ha).trans (adeleContinuousMulEquiv K).toHomeomorph,
+    fun x y ↦ ?_, forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one hψ' h1' hK⟩
+  change adeleContinuousMulEquiv K (.ofAdd (a • y)) (.ofAdd x) = ψ' (x * y)
+  rw [adeleContinuousMulEquiv_apply_apply, hψa, mulShift_apply, Algebra.smul_def,
+    mul_left_comm]
 
 end TauCeti.GlobalNumberFields

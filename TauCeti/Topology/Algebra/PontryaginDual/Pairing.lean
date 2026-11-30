@@ -20,7 +20,12 @@ import TauCeti.Algebra.Group.AddChar.Basic
 Let `F` be a topological field, `ψ` a nontrivial continuous additive character of `F` with values
 in the unit circle, `V` a topological `F`-vector space and `B : V × V → F` a continuous bilinear
 pairing. Every `y : V` gives the continuous character `x ↦ ψ (B x y)` of `V`; this is the map
-`AddChar.pairingDual ψ B : Multiplicative V →* PontryaginDual (Multiplicative V)`.
+`AddChar.pairingDual ψ B : Multiplicative V →* PontryaginDual (Multiplicative V)`. It is the
+bilinear case of `AddChar.addPairingDual`, defined for any pairing `B : V →+ V →+ R` additive in
+both variables and a character `ψ` of an additive group `R`; when `V` is locally compact and
+σ-compact and `AddChar.addPairingDual` is bijective, it is an isomorphism of topological groups
+(`AddChar.addPairingContinuousMulEquiv`). The ring case `B (x, y) = x y` is in
+`TauCeti.Topology.Algebra.PontryaginDual.MulShift`.
 
 This file reduces the Pontryagin self-duality of `V` to the case `V = F` of the field itself:
 
@@ -46,7 +51,9 @@ as soon as `ψ` is nontrivial (`AddChar.existsUnique_eq_mulShift_of_exists`).
 
 ## Main definitions
 
-* `AddChar.pairingDual`: `y ↦ (x ↦ ψ (B x y))`.
+* `AddChar.addPairingDual`: `y ↦ (x ↦ ψ (B x y))` for a biadditive pairing `B`.
+* `AddChar.addPairingContinuousMulEquiv`: its inverse as a topological isomorphism, when bijective.
+* `AddChar.pairingDual`: `y ↦ (x ↦ ψ (B x y))` for a bilinear pairing `B`.
 * `AddChar.pairingContinuousMulEquiv`: the topological isomorphism of `V` onto its Pontryagin dual.
 * `AddChar.pairingContinuousMulEquivOfModuleTopology`: the same for `V` finite dimensional with its
   module topology.
@@ -81,16 +88,78 @@ theorem existsUnique_eq_mulShift_of_exists {F : Type*} [Field F] {ψ : AddChar F
   obtain ⟨a, rfl⟩ := h
   exact ⟨a, rfl, fun b hb ↦ (to_mulShift_inj_of_isPrimitive (IsPrimitive.of_ne_one h1) hb).symm⟩
 
+section Additive
+
+variable {R V : Type*} [AddCommGroup R] [AddCommGroup V] [TopologicalSpace V]
+  (ψ : AddChar R Circle) (B : V →+ V →+ R)
+
+/-- **The pairing map of a biadditive pairing**: for a pairing `B : V × V → R`, additive in each
+variable, and a character `ψ` of `R` such that `(x, y) ↦ ψ (B x y)` is continuous, the
+homomorphism `y ↦ (x ↦ ψ (B x y))` from `V` to its Pontryagin dual. -/
+def addPairingDual (hB : Continuous fun p : V × V ↦ ψ (B p.1 p.2)) :
+    Multiplicative V →* PontryaginDual (Multiplicative V) where
+  toFun y :=
+    { toFun x := ψ (B x.toAdd y.toAdd)
+      map_one' := by simp
+      map_mul' x x' := by simp [AddChar.map_add_eq_mul]
+      continuous_toFun := hB.comp (continuous_toAdd.prodMk continuous_const) }
+  map_one' := PontryaginDual.ext fun x ↦ show ψ (B x.toAdd 0) = 1 by simp
+  map_mul' y y' := PontryaginDual.ext fun x ↦
+    show ψ (B x.toAdd (y.toAdd + y'.toAdd)) = ψ (B x.toAdd y.toAdd) * ψ (B x.toAdd y'.toAdd) by
+      simp [AddChar.map_add_eq_mul]
+
+@[simp]
+theorem addPairingDual_apply_apply (hB : Continuous fun p : V × V ↦ ψ (B p.1 p.2)) (y x : V) :
+    addPairingDual ψ B hB (.ofAdd y) (.ofAdd x) = ψ (B x y) :=
+  (rfl)
+
+variable {ψ B}
+
+/-- `addPairingDual` is continuous for the compact-open topology on the Pontryagin dual. -/
+theorem continuous_addPairingDual (hB : Continuous fun p : V × V ↦ ψ (B p.1 p.2)) :
+    Continuous (addPairingDual ψ B hB) :=
+  ContinuousMonoidHom.continuous_of_continuous_uncurry _
+    (hB.comp ((continuous_toAdd.comp continuous_snd).prodMk (continuous_toAdd.comp continuous_fst)))
+
+section OpenMapping
+
+variable [IsTopologicalAddGroup V] [LocallyCompactSpace V] [SigmaCompactSpace V]
+
+/-- `Multiplicative V` is definitionally `V`, so it inherits σ-compactness. -/
+local instance : SigmaCompactSpace (Multiplicative V) := ‹SigmaCompactSpace V›
+
+variable (ψ B) in
+/-- **Pontryagin self-duality through a biadditive pairing**: if `V` is locally compact and
+σ-compact and `y ↦ (x ↦ ψ (B x y))` is bijective, it is an isomorphism of topological groups from
+`V` onto its Pontryagin dual. -/
+def addPairingContinuousMulEquiv (hB : Continuous fun p : V × V ↦ ψ (B p.1 p.2))
+    (hbij : Bijective (addPairingDual ψ B hB)) :
+    Multiplicative V ≃ₜ* PontryaginDual (Multiplicative V) :=
+  let e := MulEquiv.ofBijective (addPairingDual ψ B hB) hbij
+  { e with
+    continuous_toFun := continuous_addPairingDual hB
+    continuous_invFun := (Equiv.toHomeomorphOfContinuousOpen e.toEquiv
+      (continuous_addPairingDual hB)
+      ((addPairingDual ψ B hB).isOpenMap_of_sigmaCompact hbij.2
+        (continuous_addPairingDual hB))).symm.continuous }
+
+@[simp]
+theorem addPairingContinuousMulEquiv_apply_apply (hB : Continuous fun p : V × V ↦ ψ (B p.1 p.2))
+    (hbij : Bijective (addPairingDual ψ B hB)) (y x : V) :
+    addPairingContinuousMulEquiv ψ B hB hbij (.ofAdd y) (.ofAdd x) = ψ (B x y) :=
+  (rfl)
+
+end OpenMapping
+
+end Additive
+
 variable {F V : Type*} [Field F] [TopologicalSpace F] [AddCommGroup V] [Module F V]
   [TopologicalSpace V] (ψ : AddChar F Circle) (B : V →ₗ[F] V →ₗ[F] F)
 
 /-- The continuous character `x ↦ ψ (B x y)` of `V`, as an element of the Pontryagin dual. -/
 def pairingCharacter (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2) (y : V) :
-    PontryaginDual (Multiplicative V) where
-  toFun x := ψ (B x.toAdd y)
-  map_one' := by simp
-  map_mul' x x' := by simp [AddChar.map_add_eq_mul]
-  continuous_toFun := hψ.comp (hB.comp (continuous_toAdd.prodMk continuous_const))
+    PontryaginDual (Multiplicative V) :=
+  addPairingDual ψ (LinearMap.toAddMonoidHom'.comp B.toAddMonoidHom) (hψ.comp hB) (.ofAdd y)
 
 @[simp]
 theorem pairingCharacter_apply (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2)
@@ -98,16 +167,10 @@ theorem pairingCharacter_apply (hψ : Continuous ψ) (hB : Continuous fun p : V 
   (rfl)
 
 /-- **The pairing map into the Pontryagin dual**: `y ↦ (x ↦ ψ (B x y))`, as a homomorphism from
-`V` to its Pontryagin dual. -/
+`V` to its Pontryagin dual. This is `addPairingDual` for the bilinear pairing `B`. -/
 def pairingDual (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2) :
-    Multiplicative V →* PontryaginDual (Multiplicative V) where
-  toFun y := pairingCharacter ψ B hψ hB y.toAdd
-  map_one' := PontryaginDual.ext fun x ↦ by
-    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-    simp
-  map_mul' y y' := PontryaginDual.ext fun x ↦ by
-    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-    simp [AddChar.map_add_eq_mul]
+    Multiplicative V →* PontryaginDual (Multiplicative V) :=
+  addPairingDual ψ (LinearMap.toAddMonoidHom'.comp B.toAddMonoidHom) (hψ.comp hB)
 
 @[simp]
 theorem pairingDual_apply_apply (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2)
@@ -118,11 +181,8 @@ variable {ψ B}
 
 /-- `pairingDual` is continuous for the compact-open topology on the Pontryagin dual. -/
 theorem continuous_pairingDual (hψ : Continuous ψ)
-    (hB : Continuous fun p : V × V ↦ B p.1 p.2) : Continuous (pairingDual ψ B hψ hB) := by
-  refine (ContinuousMonoidHom.isInducing_toContinuousMap _ _).continuous_iff.2 ?_
-  refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
-  exact hψ.comp (hB.comp ((continuous_toAdd.comp continuous_snd).prodMk
-    (continuous_toAdd.comp continuous_fst)))
+    (hB : Continuous fun p : V × V ↦ B p.1 p.2) : Continuous (pairingDual ψ B hψ hB) :=
+  continuous_addPairingDual (hψ.comp hB)
 
 /-- **Injectivity of the pairing map.** If `ψ` is nontrivial and `B x y = 0` for every `x` only
 when `y = 0`, then distinct `y` give distinct characters `x ↦ ψ (B x y)`. -/
@@ -204,14 +264,7 @@ locally compact and σ-compact, `y ↦ (x ↦ ψ (B x y))` is an isomorphism of 
 def pairingContinuousMulEquiv (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2)
     (h1 : ψ ≠ 1) (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
     (hB' : Injective B.flip) : Multiplicative V ≃ₜ* PontryaginDual (Multiplicative V) :=
-  have hbij := pairingDual_bijective hψ hB h1 hF hB'
-  let e := MulEquiv.ofBijective (pairingDual ψ B hψ hB) hbij
-  { e with
-    continuous_toFun := continuous_pairingDual hψ hB
-    continuous_invFun := (Equiv.toHomeomorphOfContinuousOpen e.toEquiv
-      (continuous_pairingDual hψ hB)
-      (isOpenMap_pairingDual hψ hB hF ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-        Subspace.dual_finrank_eq.symm).1 hB'))).symm.continuous }
+  addPairingContinuousMulEquiv ψ _ (hψ.comp hB) (pairingDual_bijective hψ hB h1 hF hB')
 
 @[simp]
 theorem pairingContinuousMulEquiv_apply_apply (hψ : Continuous ψ)
