@@ -24,15 +24,15 @@ the zeros of the **family Floer section**
 
 on `X × ℝᴺ`, where `S_c` is the Floer section around `w` of the perturbation `K_s + ∑ cᵢ δKᵢ`
 (`TauCeti.SymplecticForm.floerSection`) and `-X_{δKᵢ}(w)` is read as an element of `Lᵖ`
-(`TauCeti.SymplecticForm.floerVariationTerm`). When `F(w) = 0` its zeros at the parameter `c` are
-the weak solutions `w + ξ` of the Floer equation of the perturbation `K_s + ∑ cᵢ δKᵢ`
-(`TauCeti.SymplecticForm.floerFamilySection_eq_zero_iff`).
+(`TauCeti.SymplecticForm.floerVariationTerm`). When `F(w) = 0` and the functions `-X_{δKᵢ}(w)`
+lie in `Lᵖ`, its zeros at the parameter `c` are the weak solutions `w + ξ` of the Floer equation of
+the perturbation `K_s + ∑ cᵢ δKᵢ` (`TauCeti.SymplecticForm.floerFamilySection_eq_zero_iff`).
 
 **The family section is `C¹`.** Where `K_s` and the `δKᵢ` are differentiable, the Hamiltonian
 vector field is linear in the Hamiltonian, so the zeroth-order term of the Floer operator is affine
 in the parameter, and so is the Floer section: `S_c = S_0 + ∑ cᵢ (Sᵢ - S_0)`, where `Sᵢ` is the
 Floer section of the perturbation `K_s + δKᵢ`
-(`TauCeti.SymplecticForm.floerSection_family_eq`). When the data `K_s` and `K_s + δKᵢ` satisfy
+(`TauCeti.SymplecticForm.floerSection_add_sum_mul`). When the data `K_s` and `K_s + δKᵢ` satisfy
 the hypotheses of `TauCeti.SymplecticForm.contDiff_floerSection`, the family section is therefore
 `C¹` (`TauCeti.SymplecticForm.contDiff_floerFamilySection`). On `W^{1,p}` of the cylinder, for
 `2 < p < ∞`, its strict derivative at `(0, 0)` is the **universal linearized operator**
@@ -41,11 +41,13 @@ linearized Floer operator and of the variation terms
 (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerFamilySection_zero`).
 
 **Local transversality.** Suppose that `D_w` is Fredholm and that its range and the variation
-terms together span `Lᵖ`, as finitely many Hamiltonian variations supported over any nonempty open
-set always do, by
+terms together span `Lᵖ`. Under the hypotheses of
 `exists_finset_subset_hamiltonianVariations_range_floerSobolevOperator_sup_span_eq_top`
-(in the namespace `TauCeti.SymplecticForm`), whose variations are variation terms by
-`TauCeti.SymplecticForm.exists_eq_floerVariationTerm_of_mem_hamiltonianVariations`). Then the
+(in the namespace `TauCeti.SymplecticForm`), namely `J` and `w` of class `C²` with `J² = -1`,
+Hamiltonians `K_s` and `K_t` of class `C³` on the open strip, a bounded jet coefficient, and a
+closed range of finite codimension for `D_w`, finitely many Hamiltonian variations supported over
+a nonempty open set achieve this, and they are variation terms by
+`TauCeti.SymplecticForm.exists_eq_floerVariationTerm_of_mem_hamiltonianVariations`. Then the
 universal operator is onto, and the local parametric Sard–Smale theorem
 `TauCeti.exists_mem_nhds_isNowhereDense_not_surjective_fderiv_comp_inl` applies to the family
 section. When `D_w` has index at most `0`, which is the case of the rigid problems of continuation
@@ -70,7 +72,10 @@ neighbourhoods; neither is treated here.
 
 ## Main results
 
-* `TauCeti.SymplecticForm.floerSection_family_eq`: the Floer section is affine in the parameter.
+* `TauCeti.SymplecticForm.floerSection_add_sum_mul`: the Floer section is affine in the
+  parameter.
+* `TauCeti.SymplecticForm.floerFamilySection_eq_add_sum`: the family section is the variation part
+  plus an affine function of the parameter.
 * `TauCeti.SymplecticForm.contDiff_floerFamilySection`: the family section is `C¹`.
 * `TauCeti.SymplecticForm.floerFamilySection_eq_zero_iff`: its zeros are the weak solutions of the
   perturbed Floer equations.
@@ -99,43 +104,6 @@ namespace TauCeti.SymplecticForm
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {ι : Type*} [Fintype ι]
 
-/-! ### The Hamiltonian vector field of a family of Hamiltonians -/
-
-/-- **The Hamiltonian vector field is linear in the Hamiltonian**: for Hamiltonians differentiable
-at `y`, `X_{F + ∑ cᵢ δFᵢ}(y) = X_F(y) + ∑ cᵢ X_{δFᵢ}(y)`. This is the finite-family form of
-`TauCeti.SymplecticForm.hamiltonianVectorField_const_mul_add_const_mul`. -/
-theorem hamiltonianVectorField_add_sum_mul {F : V → ℝ} {δF : ι → V → ℝ} {y : V} (c : ι → ℝ)
-    (hF : DifferentiableAt ℝ F y) (hδF : ∀ i, DifferentiableAt ℝ (δF i) y) :
-    ω.hamiltonianVectorField (fun y ↦ F y + ∑ i, c i * δF i y) y =
-      ω.hamiltonianVectorField F y + ∑ i, c i • ω.hamiltonianVectorField (δF i) y := by
-  have hd : fderiv ℝ (fun y ↦ F y + ∑ i, c i * δF i y) y =
-      fderiv ℝ F y + ∑ i, c i • fderiv ℝ (δF i) y :=
-    (hF.hasFDerivAt.add (HasFDerivAt.fun_sum fun i _ ↦
-      ((hδF i).hasFDerivAt.const_mul (c i)))).fderiv
-  simp only [hamiltonianVectorField_def, hd, map_add, map_sum, map_smul]
-
-/-- **The zeroth-order term of the Floer operator is affine in the perturbation.** Where `K_s` and
-the variations `δKᵢ` are differentiable, the zeroth-order term `G = -X_{K_s} - J X_{K_t}` of the
-perturbation `K_s + ∑ cᵢ δKᵢ` is `G - ∑ cᵢ X_{δKᵢ}`. -/
-theorem floerZerothOrder_add_sum_mul (J : ℝ × ℝ → V → V →L[ℝ] V) {Ks Kt : ℝ × ℝ → V → ℝ}
-    {δK : ι → ℝ × ℝ → V → ℝ} (c : ι → ℝ) {z : ℝ × ℝ} {y : V}
-    (hKs : DifferentiableAt ℝ (Ks z) y) (hδK : ∀ i, DifferentiableAt ℝ (δK i z) y) :
-    ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt z y =
-      ω.floerZerothOrder J Ks Kt z y - ∑ i, c i • ω.hamiltonianVectorField (δK i z) y := by
-  simp only [floerZerothOrder_def, hamiltonianVectorField_add_sum_mul c hKs hδK]
-  abel
-
-/-- The zeroth-order term of the perturbation `K_s + δK` is `G - X_{δK}`, where `K_s` and `δK` are
-differentiable. -/
-private theorem floerZerothOrder_add (J : ℝ × ℝ → V → V →L[ℝ] V) {Ks Kt δK : ℝ × ℝ → V → ℝ}
-    {z : ℝ × ℝ} {y : V} (hKs : DifferentiableAt ℝ (Ks z) y)
-    (hδK : DifferentiableAt ℝ (δK z) y) :
-    ω.floerZerothOrder J (fun z y ↦ Ks z y + δK z y) Kt z y =
-      ω.floerZerothOrder J Ks Kt z y - ω.hamiltonianVectorField (δK z) y := by
-  have h := ω.floerZerothOrder_add_sum_mul J (δK := fun (_ : Unit) ↦ δK) (fun _ ↦ 1)
-    (Kt := Kt) hKs fun _ ↦ hδK
-  simpa using h
-
 /-! ### The variation terms and the family section -/
 
 section Definitions
@@ -157,6 +125,13 @@ theorem coeFn_floerVariationTerm {δK : ℝ × ℝ → V → ℝ} {w : ℝ × �
     (h : MemLp (fun z ↦ -ω.hamiltonianVectorField (δK z) (w z)) p μ) :
     ω.floerVariationTerm p μ δK w =ᵐ[μ] fun z ↦ -ω.hamiltonianVectorField (δK z) (w z) := by
   simpa only [floerVariationTerm, h, ↓reduceDIte] using h.coeFn_toLp
+
+omit [Fact (1 ≤ p)] in
+/-- A variation term whose function `z ↦ -X_{δK(z)}(w z)` is not in `Lᵖ` is `0`. -/
+theorem floerVariationTerm_of_not_memLp {δK : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
+    (h : ¬ MemLp (fun z ↦ -ω.hamiltonianVectorField (δK z) (w z)) p μ) :
+    ω.floerVariationTerm p μ δK w = 0 := by
+  simp only [floerVariationTerm, h, ↓reduceDIte]
 
 variable (ω) in
 /-- **The family Floer section.** For variations `δKᵢ` of `K_s`, indexed by a finite type `ι`, the
@@ -200,86 +175,73 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure (ℝ × ℝ)}
 
 /-- The zeroth-order term of the perturbation `K_s + ∑ cᵢ δKᵢ` in terms of those of `K_s` and of the
 perturbations `K_s + δKᵢ`: `G_c = G - ∑ cᵢ (G - Gᵢ)`. -/
-private theorem floerZerothOrder_family_eq (hKs : ∀ z y, DifferentiableAt ℝ (Ks z) y)
-    (hδK : ∀ i z y, DifferentiableAt ℝ (δK i z) y) (c : ι → ℝ) :
+private theorem floerZerothOrder_add_sum_mul_eq_sub_sum
+    (hKs : ∀ z y, DifferentiableAt ℝ (Ks z) y) (hδK : ∀ i z y, DifferentiableAt ℝ (δK i z) y)
+    (c : ι → ℝ) :
     ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt = fun z y ↦
       ω.floerZerothOrder J Ks Kt z y - ∑ i, c i • (ω.floerZerothOrder J Ks Kt z y -
         ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z y) := by
   funext z y
-  rw [floerZerothOrder_add_sum_mul J c (hKs z y) fun i ↦ hδK i z y]
+  rw [ω.floerZerothOrder_add_sum_mul J c (hKs z y) fun i ↦ hδK i z y]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [floerZerothOrder_add J (hKs z y) (hδK i z y), sub_sub_cancel]
+  rw [ω.floerZerothOrder_add J (hKs z y) (hδK i z y), sub_sub_cancel]
 
 /-- The zeroth-order term of a perturbation in the family is continuous when those of `K_s` and of
 the perturbations `K_s + δKᵢ` are. -/
-private theorem continuous_floerZerothOrder_family (hKs : ∀ z y, DifferentiableAt ℝ (Ks z) y)
-    (hδK : ∀ i z y, DifferentiableAt ℝ (δK i z) y)
+private theorem continuous_floerZerothOrder_add_sum_mul
+    (hKs : ∀ z y, DifferentiableAt ℝ (Ks z) y) (hδK : ∀ i z y, DifferentiableAt ℝ (δK i z) y)
     (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
     (hGᵢc : ∀ i, Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt)))
     (c : ι → ℝ) :
     Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt)) := by
-  rw [floerZerothOrder_family_eq hKs hδK c]
+  rw [floerZerothOrder_add_sum_mul_eq_sub_sum hKs hδK c]
   exact hGc.sub (continuous_finsetSum _ fun i _ ↦ continuous_const.smul (hGc.sub (hGᵢc i)))
 
-/-- The zeroth-order term of a perturbation in the family is differentiable in `y`, with the
-corresponding combination of derivatives. -/
-private theorem hasFDerivAt_floerZerothOrder_family (hKs : ∀ z y, DifferentiableAt ℝ (Ks z) y)
-    (hδK : ∀ i z y, DifferentiableAt ℝ (δK i z) y)
-    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
-    (hGᵢ : ∀ i z y, HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z)
-      (G'ᵢ i z y) y) (c : ι → ℝ) (z : ℝ × ℝ) (y : V) :
-    HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt z)
-      (G' z y - ∑ i, c i • (G' z y - G'ᵢ i z y)) y := by
-  rw [floerZerothOrder_family_eq hKs hδK c]
-  exact (hG z y).sub (HasFDerivAt.fun_sum fun i _ ↦ ((hG z y).sub (hGᵢ i z y)).const_smul (c i))
-
-/-- The zeroth-order term of a perturbation in the family is Lipschitz in `y`, uniformly in `z`. -/
-private theorem lipschitzWith_floerZerothOrder_family (hKs : ∀ z y, DifferentiableAt ℝ (Ks z) y)
-    (hδK : ∀ i z y, DifferentiableAt ℝ (δK i z) y)
-    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
-    (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hGᵢ : ∀ i z y, HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z)
-      (G'ᵢ i z y) y) (hGᵢ'K : ∀ i z y, ‖G'ᵢ i z y‖ ≤ Lᵢ i) (c : ι → ℝ) (z : ℝ × ℝ) :
+/-- The zeroth-order term of a perturbation in the family is Lipschitz in `y`, uniformly in `z`,
+when those of `K_s` and of the perturbations `K_s + δKᵢ` are. -/
+private theorem lipschitzWith_floerZerothOrder_add_sum_mul
+    (hKs : ∀ z y, DifferentiableAt ℝ (Ks z) y) (hδK : ∀ i z y, DifferentiableAt ℝ (δK i z) y)
+    (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+    (hGᵢL : ∀ i z, LipschitzWith (Lᵢ i) (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z))
+    (c : ι → ℝ) (z : ℝ × ℝ) :
     LipschitzWith (L + ∑ i, ‖c i‖₊ * (L + Lᵢ i))
       (ω.floerZerothOrder J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt z) := by
-  refine lipschitzWith_of_norm_hasFDerivAt_le
-    (hasFDerivAt_floerZerothOrder_family hKs hδK hG hGᵢ c z) fun y ↦ ?_
-  push_cast
-  refine (norm_sub_le _ _).trans (add_le_add (hG'K z y) ((norm_sum_le _ _).trans
-    (Finset.sum_le_sum fun i _ ↦ ?_)))
-  rw [norm_smul]
-  gcongr
-  exact (norm_sub_le _ _).trans (add_le_add (hG'K z y) (hGᵢ'K i z y))
+  have hsum (s : Finset ι) : LipschitzWith (∑ i ∈ s, ‖c i‖₊ * (L + Lᵢ i)) fun y ↦
+      ∑ i ∈ s, c i • (ω.floerZerothOrder J Ks Kt z y -
+        ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z y) := by
+    classical
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+      simp only [Finset.sum_insert ha]
+      exact ((lipschitzWith_smul (c a)).comp ((hGL z).sub (hGᵢL a z))).add ih
+  rw [floerZerothOrder_add_sum_mul_eq_sub_sum hKs hδK c]
+  exact (hGL z).sub (hsum Finset.univ)
 
 /-- **The Floer section is affine in the perturbation.** Let `e` give continuous representatives of
-the values of the elements of `X`, let `∂t w` be bounded, let `J` be bounded and continuous, and
-let `K_s` and the variations `δKᵢ` be differentiable. Let the zeroth-order terms `G` of `K_s` and
-`Gᵢ` of `K_s + δKᵢ` be continuous in `(z, y)` and differentiable in `y` with bounded derivatives.
-Then the Floer section of the perturbation `K_s + ∑ cᵢ δKᵢ` is `S + ∑ cᵢ (Sᵢ - S)`, where `S` and
-`Sᵢ` are the Floer sections of `K_s` and of `K_s + δKᵢ`. -/
-theorem floerSection_family_eq (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+the values of the elements of `X`, let `∂t w` be bounded, let `J` be bounded, continuous and
+Lipschitz in `y`, and let `K_s` and the variations `δKᵢ` be differentiable. Let the zeroth-order
+terms `G` of `K_s` and `Gᵢ` of `K_s + δKᵢ` be continuous in `(z, y)` and Lipschitz in `y`, uniformly
+in `z`. Then the Floer section of the perturbation `K_s + ∑ cᵢ δKᵢ` is `S + ∑ cᵢ (Sᵢ - S)`, where
+`S` and `Sᵢ` are the Floer sections of `K_s` and of `K_s + δKᵢ`. -/
+theorem floerSection_add_sum_mul (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
     (hGᵢc : ∀ i, Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt)))
     (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K : ℝ≥0}
     (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
     (hJL : ∀ z, LipschitzWith K (J z))
     (hKs : ∀ z y, DifferentiableAt ℝ (Ks z) y) (hδK : ∀ i z y, DifferentiableAt ℝ (δK i z) y)
-    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
-    (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hGᵢ : ∀ i z y, HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z)
-      (G'ᵢ i z y) y) (hGᵢ'K : ∀ i z y, ‖G'ᵢ i z y‖ ≤ Lᵢ i) (c : ι → ℝ) (x : X) :
+    (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+    (hGᵢL : ∀ i z, LipschitzWith (Lᵢ i) (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z))
+    (c : ι → ℝ) (x : X) :
     ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w x =
       ω.floerSection e J Ks Kt w x + ∑ i, c i • (ω.floerSection e J
         (fun z y ↦ Ks z y + δK i z y) Kt w x - ω.floerSection e J Ks Kt w x) := by
-  have hGL (z : ℝ × ℝ) : LipschitzWith L (ω.floerZerothOrder J Ks Kt z) :=
-    lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z)
-  have hGᵢL (i : ι) (z : ℝ × ℝ) :
-      LipschitzWith (Lᵢ i) (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z) :=
-    lipschitzWith_of_norm_hasFDerivAt_le (hGᵢ i z) (hGᵢ'K i z)
   have h₀ := floerSection_apply_ae he hJc hGc hw hwB hJC hJL hGL x
-  have hc := floerSection_apply_ae he hJc (continuous_floerZerothOrder_family hKs hδK hGc hGᵢc c)
-    hw hwB hJC hJL (lipschitzWith_floerZerothOrder_family hKs hδK hG hG'K hGᵢ hGᵢ'K c) x
+  have hc := floerSection_apply_ae he hJc
+    (continuous_floerZerothOrder_add_sum_mul hKs hδK hGc hGᵢc c) hw hwB hJC hJL
+    (lipschitzWith_floerZerothOrder_add_sum_mul hKs hδK hGL hGᵢL c) x
   have hᵢ : ∀ i, ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x =ᵐ[μ] fun z ↦
       ((x : Lp (V × V × V) p μ) z).2.1 +
         (J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2) -
@@ -314,9 +276,32 @@ theorem floerSection_family_eq (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V
   filter_upwards [hc, Lp.coeFn_add (ω.floerSection e J Ks Kt w x) (∑ i, c i •
       (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w x - ω.floerSection e J Ks Kt w x)),
     h₀, hsum] with z h₁ h₂ h₃ h₄
-  rw [h₁, h₂, Pi.add_apply, h₃, h₄, floerZerothOrder_family_eq hKs hδK c]
+  rw [h₁, h₂, Pi.add_apply, h₃, h₄, floerZerothOrder_add_sum_mul_eq_sub_sum hKs hδK c]
   simp only [smul_sub, Finset.sum_sub_distrib]
   abel
+
+/-- **The family Floer section is the variation part plus an affine function of the parameter.**
+Under the hypotheses of `TauCeti.SymplecticForm.floerSection_add_sum_mul`, the family section sends
+`(x, c)` to `-∑ cᵢ X_{δKᵢ}(w) + S x + ∑ cᵢ (Sᵢ x - S x)`, where `S` and `Sᵢ` are the Floer sections
+of `K_s` and of `K_s + δKᵢ`. -/
+theorem floerFamilySection_eq_add_sum
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hGᵢc : ∀ i, Continuous (uncurry (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt)))
+    (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJL : ∀ z, LipschitzWith K (J z))
+    (hKs : ∀ z y, DifferentiableAt ℝ (Ks z) y) (hδK : ∀ i z y, DifferentiableAt ℝ (δK i z) y)
+    (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+    (hGᵢL : ∀ i z, LipschitzWith (Lᵢ i)
+      (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z)) :
+    ω.floerFamilySection e J Ks Kt δK w = fun xc ↦
+      ∑ i, xc.2 i • ω.floerVariationTerm p μ (δK i) w + (ω.floerSection e J Ks Kt w xc.1 +
+        ∑ i, xc.2 i • (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w xc.1 -
+          ω.floerSection e J Ks Kt w xc.1)) := by
+  funext xc
+  rw [floerFamilySection, floerSection_add_sum_mul he hJc hGc hGᵢc hw hwB hJC hJL hKs hδK hGL
+    hGᵢL]
 
 /-- **The family Floer section is `C¹`.** Let `e` give continuous representatives of the values of
 the elements of `X`, and let `K_s` and the variations `δKᵢ` be differentiable. If the Floer data
@@ -345,14 +330,9 @@ theorem contDiff_floerFamilySection
   have hS := contDiff_floerSection he hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u
   have hSᵢ (i : ι) := contDiff_floerSection he hJc (hGᵢc i) hJ'c (hGᵢ'c i) hw hwB hJC hJ hJ'K hJ'u
     (hGᵢ i) (hGᵢ'K i) (hGᵢ'u i)
-  have heq : ω.floerFamilySection e J Ks Kt δK w = fun xc ↦
-      ∑ i, xc.2 i • ω.floerVariationTerm p μ (δK i) w + (ω.floerSection e J Ks Kt w xc.1 +
-        ∑ i, xc.2 i • (ω.floerSection e J (fun z y ↦ Ks z y + δK i z y) Kt w xc.1 -
-          ω.floerSection e J Ks Kt w xc.1)) := by
-    funext xc
-    rw [floerFamilySection, floerSection_family_eq he hJc hGc hGᵢc hw hwB hJC hJL hKs hδK hG
-      hG'K hGᵢ hGᵢ'K]
-  rw [heq]
+  rw [floerFamilySection_eq_add_sum he hJc hGc hGᵢc hw hwB hJC hJL hKs hδK
+    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z))
+    (fun i z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGᵢ i z) (hGᵢ'K i z))]
   refine (ContDiff.sum fun i _ ↦ ?_).add ((hS.comp contDiff_fst).add
     (ContDiff.sum fun i _ ↦ ?_))
   · exact (((ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ).contDiff).comp contDiff_snd).smul
@@ -364,7 +344,7 @@ theorem contDiff_floerFamilySection
 give continuous representatives of the values of the elements of `X`, let `∂t w` be bounded, let
 `J` be bounded, continuous and Lipschitz in `y`, let `K_s` and the variations `δKᵢ` be
 differentiable, let the zeroth-order terms of `K_s` and of `K_s + δKᵢ` be continuous in `(z, y)`
-and differentiable in `y` with bounded derivatives, and let the variation terms `-X_{δKᵢ}(w)` lie in
+and Lipschitz in `y`, uniformly in `z`, and let the variation terms `-X_{δKᵢ}(w)` lie in
 `Lᵖ`. If `w` solves the Floer equation, `F(w) = 0` almost everywhere, then `(x, c)` is a zero of
 the family section exactly when `u = w + ξ` is a weak solution of the Floer equation of the
 perturbation `K_s + ∑ cᵢ δKᵢ`, with the weak derivatives `ξ_s`, `ξ_t` of `ξ`. -/
@@ -376,10 +356,9 @@ theorem floerFamilySection_eq_zero_iff
     (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
     (hJL : ∀ z, LipschitzWith K (J z))
     (hKs : ∀ z y, DifferentiableAt ℝ (Ks z) y) (hδK : ∀ i z y, DifferentiableAt ℝ (δK i z) y)
-    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
-    (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
-    (hGᵢ : ∀ i z y, HasFDerivAt (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z)
-      (G'ᵢ i z y) y) (hGᵢ'K : ∀ i z y, ‖G'ᵢ i z y‖ ≤ Lᵢ i)
+    (hGL : ∀ z, LipschitzWith L (ω.floerZerothOrder J Ks Kt z))
+    (hGᵢL : ∀ i z, LipschitzWith (Lᵢ i)
+      (ω.floerZerothOrder J (fun z y ↦ Ks z y + δK i z y) Kt z))
     (hv : ∀ i, MemLp (fun z ↦ -ω.hamiltonianVectorField (δK i z) (w z)) p μ)
     (hF : ω.floerOperator J Ks Kt w =ᵐ[μ] 0) (x : X) (c : ι → ℝ) :
     ω.floerFamilySection e J Ks Kt δK w (x, c) = 0 ↔ ∀ᵐ z ∂μ,
@@ -400,15 +379,17 @@ theorem floerFamilySection_eq_zero_iff
       hall, hF] with z h₁ h₂ h₃
     rw [h₁, Finset.sum_apply]
     simp only [h₂]
-    rw [Pi.zero_apply, floerOperator_def] at h₃
-    rw [floerOperator_def, hamiltonianVectorField_add_sum_mul c (hKs z (w z)) fun i ↦ hδK i z (w z)]
+    rw [Pi.zero_apply, floerOperator_eq_add_floerZerothOrder] at h₃
+    rw [floerOperator_eq_add_floerZerothOrder,
+      ω.floerZerothOrder_add_sum_mul J c (hKs z (w z)) fun i ↦ hδK i z (w z)]
     calc ∑ i, c i • -ω.hamiltonianVectorField (δK i z) (w z)
         = 0 - ∑ i, c i • ω.hamiltonianVectorField (δK i z) (w z) := by
           simp only [smul_neg, Finset.sum_neg_distrib, zero_sub]
       _ = _ := by rw [← h₃]; abel
   rw [floerFamilySection_def]
-  exact add_floerSection_eq_zero_iff he hJc (continuous_floerZerothOrder_family hKs hδK hGc hGᵢc c)
-    hw hwB hJC hJL (lipschitzWith_floerZerothOrder_family hKs hδK hG hG'K hGᵢ hGᵢ'K c) hc x
+  exact add_floerSection_eq_zero_iff he hJc
+    (continuous_floerZerothOrder_add_sum_mul hKs hδK hGc hGᵢc c) hw hwB hJC hJL
+    (lipschitzWith_floerZerothOrder_add_sum_mul hKs hδK hGL hGᵢL c) hc x
 
 end Affine
 
@@ -430,7 +411,8 @@ def floerVariationMap : (ι → ℝ) →L[ℝ] Lp V p stripMeasure :=
   LinearMap.toContinuousLinearMap
     (Fintype.linearCombination ℝ fun i ↦ ω.floerVariationTerm p stripMeasure (δK i) w)
 
-/-- The variation map sends `c` to `∑ cᵢ X_{δKᵢ}(w)` read in `Lᵖ`. -/
+/-- The variation map sends `c` to `-∑ cᵢ X_{δKᵢ}(w)`, the combination `∑ cᵢ` of the variation
+terms, read in `Lᵖ`. -/
 @[simp]
 theorem floerVariationMap_apply (c : ι → ℝ) :
     ω.floerVariationMap p δK w c = ∑ i, c i • ω.floerVariationTerm p stripMeasure (δK i) w := by
@@ -483,8 +465,10 @@ theorem hasStrictFDerivAt_floerFamilySection_zero (hp : 2 < p) (hpt : p ≠ ∞)
   have heq : ω.floerFamilySection (continuousValue p) J Ks Kt δK w = fun xc ↦
       ω.floerVariationMap p δK w xc.2 + (S xc.1 + ∑ i, xc.2 i • (Sᵢ i xc.1 - S xc.1)) := by
     funext xc
-    rw [floerFamilySection, floerVariationMap_apply, floerSection_family_eq he hJc hGc hGᵢc hw hwB
-      hJC hJL hKs hδK hG hG'K hGᵢ hGᵢ'K]
+    rw [floerVariationMap_apply]
+    exact congrFun (floerFamilySection_eq_add_sum he hJc hGc hGᵢc hw hwB hJC hJL hKs hδK
+      (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z))
+      (fun i z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGᵢ i z) (hGᵢ'K i z))) xc
   -- each term `cᵢ • (Sᵢ x - S x)` has derivative `0` at `(0, 0)`, where both factors vanish
   have hterm (i : ι) : HasStrictFDerivAt
       (fun xc : CylinderSobolev.W1p V p × (ι → ℝ) ↦ xc.2 i • (Sᵢ i xc.1 - S xc.1))
@@ -524,10 +508,10 @@ realization `D_w` of the linearized Floer operator along `w` is Fredholm of inde
 that its range and the variation terms `-X_{δKᵢ}(w)` span `Lᵖ`. Then there are a neighbourhood `Q`
 of `(0, 0)` in `W^{1,p} × ℝ^ι` and a nowhere dense set `N` of parameters such that, for every
 parameter `c ∉ N`, the derivative of the family section in the map direction is onto at every zero
-`(x, c)` in `Q`. When `w` solves the Floer equation these zeros are the weak solutions `w + ξ` of
-the Floer equation of the perturbation `K_s + ∑ cᵢ δKᵢ`
-(`TauCeti.SymplecticForm.floerFamilySection_eq_zero_iff`): off a nowhere dense set of parameters,
-all of them near `w` are cut out transversally. -/
+`(x, c)` in `Q`. When `w` solves the Floer equation and the functions `-X_{δKᵢ}(w)` lie in `Lᵖ`,
+these zeros are the weak solutions `w + ξ` of the Floer equation of the perturbation
+`K_s + ∑ cᵢ δKᵢ` (`TauCeti.SymplecticForm.floerFamilySection_eq_zero_iff`): off a nowhere dense
+set of parameters, all of them near `w` are cut out transversally. -/
 theorem exists_mem_nhds_isNowhereDense_not_surjective_floerFamilySection (hp : 2 < p)
     (hpt : p ≠ ∞)
     (hJc : Continuous (uncurry J)) (hGc : Continuous (uncurry (ω.floerZerothOrder J Ks Kt)))
