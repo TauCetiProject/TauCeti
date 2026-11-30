@@ -6,26 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Basic
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.ShortVectors
 import Mathlib.Analysis.Normed.Ring.Int
 
 /-!
 # First minima for definite adelic frames
 
 In a frame of constant sign, the absolute value of a vector's self-pairing at each infinite
-place is the squared Euclidean length of its local coordinates. The self-pairing of a lattice
-vector is integral, so the product formula rules out nonzero lattice vectors of length less
-than one. The truncated first minimum, including at every translate of the frame, is one.
+place is the squared Euclidean length of its local coordinates. Short lattice vectors are
+isotropic, so in a definite frame the only lattice vector of length less than one is zero.
+At every adelic unitary point, distinct lattice vectors therefore have difference of length
+at least one. The truncated first minimum is one, and height factors in growth bounds reduce
+to one.
 
 This is the definite first-minimum bound of `New.Space.one_le_firstMinimum` and
-`New.Space.firstMinimum_move_eq_one` in `Lib/Adelic/Reduction/FirstMinimumShortBases.lean`
+`New.Space.firstMinimum_move_eq_one` in `src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean`
 of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh).
 -/
 
 public section
 
-open IsDedekindDomain Matrix NumberField
+open Matrix NumberField
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -40,36 +42,28 @@ theorem vectorLength_sq_eq_sum_infinitePlace (y : ι → E) :
   rw [V.vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type, Finset.sum_comm]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [← w.norm_embedding_eq, V.embedding_dotProduct_gram_mulVec]
+  let x : EuclideanSpace ℂ ι := WithLp.toLp 2 (fun i ↦ V.archCoords y (i, w))
   have hpair : (∑ i, star (V.archCoords y (i, w)) * ((ε : ℤ) : ℂ) * V.archCoords y (i, w)) =
-      ((ε : ℤ) : ℂ) * ↑(∑ i, ‖V.archCoords y (i, w)‖ ^ 2) := by
-    rw [Complex.ofReal_sum, Finset.mul_sum]
+      ((ε : ℤ) : ℂ) * ↑(‖x‖ ^ 2) := by
+    have hx := x.star_dotProduct_self_eq_norm_sq
+    rw [RCLike.ofReal_eq_complex_ofReal] at hx
+    rw [← hx, dotProduct, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [mul_comm (star _), mul_assoc, Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow]
+    simp only [x, Pi.star_apply]
+    ac_rfl
   have hε : ‖((ε : ℤ) : ℂ)‖ = 1 := by
     rw [Complex.norm_intCast, ← Int.norm_eq_abs, Int.norm_coe_units]
-  rw [hpair, norm_mul, hε, one_mul, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
+  rw [hpair, norm_mul, hε, one_mul, Complex.norm_real, Real.norm_of_nonneg (sq_nonneg ‖x‖)]
+  exact (EuclideanSpace.norm_sq_eq x).symm
 
 /-- A nonzero lattice vector in a definite adelic frame has length at least one. -/
 theorem one_le_vectorLength_of_definite {y : ι → E} (hy : y ∈ V.lattice) (hyn : y ≠ 0) :
     1 ≤ V.vectorLength y := by
-  let a := star y ⬝ᵥ (V.gram *ᵥ y)
-  have hsum : V.vectorLength y ^ 2 = ∑ w : InfinitePlace E, w a :=
-    V.vectorLength_sq_eq_sum_infinitePlace y
   by_contra! hlt
-  have hsq : V.vectorLength y ^ 2 < 1 := by
-    rwa [sq_lt_one_iff_abs_lt_one, abs_of_nonneg (V.vectorLength_nonneg y)]
-  have ha : a = 0 := by
-    apply GlobalNumberFields.eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles
-    · intro w
-      rw [AdeleRing.algebraMap_fst_apply, AbsoluteValue.Completion.norm_coe, WithAbs.ofAbs_toAbs]
-      exact (Finset.single_le_sum (fun v _ ↦ apply_nonneg v a) (Finset.mem_univ w)).trans_lt
-        (hsum ▸ hsq)
-    · exact (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff (R := 𝓞 E) a).mpr
-        ⟨⟨a, V.isIntegral_dotProduct_gram_mulVec hy hy⟩, rfl⟩
-  rw [ha] at hsum
-  exact (pow_pos (V.vectorLength_pos hyn) 2).ne'
-    (by simpa only [map_zero, Finset.sum_const_zero] using hsum)
+  have hsq := V.vectorLength_sq_eq_sum_infinitePlace y
+  rw [V.dotProduct_gram_mulVec_eq_zero_of_vectorLength_lt_one hy hlt,
+    Finset.sum_eq_zero (fun w _ ↦ map_zero w)] at hsq
+  exact (pow_pos (V.vectorLength_pos hyn) 2).ne' hsq
 
 /-- The truncated first minimum of a definite adelic frame is one. -/
 @[simp] theorem firstMinimum_eq_one_of_definite : V.firstMinimum = 1 :=

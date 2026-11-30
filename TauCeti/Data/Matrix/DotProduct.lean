@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
-public import Mathlib.Algebra.Star.Pi
 import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!

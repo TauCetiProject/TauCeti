@@ -75,17 +75,19 @@ theorem infiniteAdelicUnitaryGroup.mem_maxCompact_iff_forall_place {s : ι → �
       ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι (InfiniteAdeleRing E)).map
         (fun x ↦ InfinitePlace.Completion.extensionEmbedding w (x w)) ∈
           unitary (Matrix ι ι ℂ) := by
-  let f (w : InfinitePlace E) : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp
-      (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
-  have hf (w : InfinitePlace E) (x : InfiniteAdeleRing E) : f w (star x) = star (f w x) :=
-    InfiniteAdeleRing.extensionEmbedding_star_apply x w
+  let f := InfiniteAdeleRing.complexEmbedding (E := E)
+  have hf := InfiniteAdeleRing.complexEmbedding_star (E := E)
+  have hfun (w : InfinitePlace E) :
+      (fun x : InfiniteAdeleRing E ↦ InfinitePlace.Completion.extensionEmbedding w (x w)) =
+        ⇑(f w) := funext fun a ↦ (InfiniteAdeleRing.complexEmbedding_apply w a).symm
+  simp_rw [hfun]
   -- An infinite adelic matrix is determined by its images at the infinite places.
   have hinj {A B : Matrix ι ι (InfiniteAdeleRing E)} (h : ∀ w, A.map (f w) = B.map (f w)) :
-      A = B :=
-    Matrix.ext fun i j ↦ funext fun w ↦
-      (InfinitePlace.Completion.isometry_extensionEmbedding w).injective
-        (Matrix.ext_iff.mpr (h w) i j)
+      A = B := by
+    refine Matrix.ext fun i j ↦ funext fun w ↦
+      (InfinitePlace.Completion.isometry_extensionEmbedding w).injective ?_
+    simpa only [Matrix.map_apply, f, InfiniteAdeleRing.complexEmbedding_apply] using
+      Matrix.ext_iff.mpr (h w) i j
   rw [infiniteAdelicUnitaryGroup.mem_maxCompact_iff, mem_unitarySubgroup_iff,
     mem_unitary_units_iff]
   refine ⟨fun hM w ↦ Matrix.map_mem_unitary (f w) (hf w) hM, fun h ↦ ?_⟩
@@ -116,12 +118,10 @@ theorem isCompact_unitarySubgroup_GL_infiniteAdeleRing :
         (isCompact_pi_infinite fun _ ↦ isCompact_closedBall (0 : ℂ) 1)
   apply isCompact_unitarySubgroup_units_iff.mpr
   refine hB.matrix.of_isClosed_subset isClosed_unitary fun M hM i j w ↦ ?_
-  let f : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp
-      (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
-  exact entry_norm_bound_of_unitary
-    (Matrix.map_mem_unitary f (fun x ↦ InfiniteAdeleRing.extensionEmbedding_star_apply x w) hM)
-    i j
+  simpa only [Matrix.map_apply, InfiniteAdeleRing.complexEmbedding_apply] using
+    entry_norm_bound_of_unitary
+      (Matrix.map_mem_unitary (InfiniteAdeleRing.complexEmbedding w)
+        (InfiniteAdeleRing.complexEmbedding_star w) hM) i j
 
 /-- The infinite compact factor is closed in `G_∞(s)`. -/
 theorem infiniteAdelicUnitaryGroup.isClosed_maxCompact (s : ι → ℤˣ) :

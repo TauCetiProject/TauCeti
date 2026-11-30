@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Finite
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
@@ -66,14 +66,13 @@ theorem archCoords_apply (y : ι → E) (i : ι) (w : InfinitePlace E) :
 /-- At an infinite place the embedded Hermitian pairing is the signed Hermitian dot product of
 coordinates in the archimedean frame, obtained by applying the inverse frame matrix. This is the
 pairing calculation in `New.Space.norm_form_le` in
-`Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh).
+`src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh).
 -/
 theorem embedding_dotProduct_gram_mulVec (w : InfinitePlace E) (y z : ι → E) :
     w.embedding (star y ⬝ᵥ (V.gram *ᵥ z)) =
       ∑ i, star (V.archCoords y (i, w)) * ((s i : ℤ) : ℂ) * V.archCoords z (i, w) := by
   let f := algebraMap E (InfiniteAdeleRing E)
-  let e : InfiniteAdeleRing E →+* ℂ := (InfinitePlace.Completion.extensionEmbedding w).comp
-    (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
+  let e := InfiniteAdeleRing.complexEmbedding w
   let g : Matrix ι ι (InfiniteAdeleRing E) := V.frame.1
   let C (x : ι → E) := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ x)
   have hC (x : ι → E) : g *ᵥ C x = f ∘ x := by
@@ -85,16 +84,11 @@ theorem embedding_dotProduct_gram_mulVec (w : InfinitePlace E) (y z : ι → E) 
       star (C y) ⬝ᵥ (diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ C z) := by
     rw [← hC y, ← hC z, ← star_dotProduct_conjTranspose_mul_mul_mulVec,
       ← star_eq_conjTranspose, hframe]
-  have he_apply (x : InfiniteAdeleRing E) :
-      e x = InfinitePlace.Completion.extensionEmbedding w (x w) := rfl
-  have he (x : E) : e (f x) = w.embedding x := by
-    simp [he_apply, f]
-  have he_star (x : InfiniteAdeleRing E) : e (star x) = star (e x) :=
-    InfiniteAdeleRing.extensionEmbedding_star_apply x w
-  rw [← he, hmap, hform, dotProduct, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [Pi.star_apply, mulVec_diagonal, map_mul, map_intCast, he_star, mul_assoc]
-  simp only [archCoords_apply, he_apply, C, f]
+  have he (x : E) : e (f x) = w.embedding x := InfiniteAdeleRing.complexEmbedding_algebraMap w x
+  rw [← he, hmap, hform, e.map_star_dotProduct_mulVec (InfiniteAdeleRing.complexEmbedding_star w),
+    Matrix.diagonal_map (map_zero e), dotProduct]
+  simp only [Pi.star_apply, mulVec_diagonal, Function.comp_apply, map_intCast, archCoords_apply,
+    e, InfiniteAdeleRing.complexEmbedding_apply, C, f, mul_assoc]
 
 /-- The zero vector has zero archimedean coordinates. -/
 @[simp]
@@ -209,7 +203,8 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
       ((↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ p.2) i)
   have hT : Continuous T := by
     fun_prop
-  apply (AdeleRing.finite_preimage_algebraMap_pi ((hB.prod hC).image hT)).subset
+  apply (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact
+    ((hB.prod hC).image hT)).subset
   intro y hy
   let u := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
     (algebraMap E (InfiniteAdeleRing E) ∘ y)
@@ -224,7 +219,8 @@ theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
   have hv_inv : (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *ᵥ v = algebraMap E 𝔸ᶠ[E] ∘ y := by
     simp only [v, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
   funext i
-  rw [Prod.ext_iff, AdeleRing.algebraMap_fst_def, AdeleRing.algebraMap_snd_def]
+  rw [Function.comp_apply, Prod.ext_iff, AdeleRing.algebraMap_fst_def,
+    AdeleRing.algebraMap_snd_def]
   exact ⟨congrFun hu_inv i, congrFun hv_inv i⟩
 
 /-- The first minimum of the rational lattice, truncated at one. In rank zero it is one. -/

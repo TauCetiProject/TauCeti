@@ -191,7 +191,7 @@ theorem mem_finiteLattice_one_iff (y : ι → E) :
   simp only [mem_finiteLattice_iff, mem_lattice_iff, OneMemClass.coe_one, mul_one]
 
 /-- The Hermitian pairing of rational lattice vectors is integral. This is the assertion of
-`New.Space.isIntegral_form` in `Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of
+`New.Space.isIntegral_form` in `src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh).
 -/
 theorem isIntegral_dotProduct_gram_mulVec {y z : ι → E}
