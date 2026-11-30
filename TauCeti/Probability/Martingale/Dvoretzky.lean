@@ -8,6 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.Probability.Process.Filtration
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.Probability.Moments.Chebyshev
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Dvoretzky's inequality and the maxima of arrays
@@ -24,12 +27,14 @@ Taking expectations with a constant `δ` gives
 The proof stops the sum at the predictable time when it first exceeds `δ`: the event
 `B j = {∑_{i ≤ j} p i ≤ δ}` lies in `𝒢 j`, so `P(A j ∩ B j | 𝒢 0) = E[p j 1_{B j} | 𝒢 0]`, the
 union is covered by the events `A j ∩ B j` together with `{∑_{j < N} p j > δ}`, and
-`∑_j p j 1_{B j} ≤ δ`.
+`∑_j p j 1_{B j} ≤ δ` (`TauCeti.sum_range_ite_sum_le_le`). That `B j` lies in `𝒢 j` is
+`TauCeti.MeasureTheory.measurableSet_sum_range_le`.
 
 The application is to an array of square-integrable random variables `X n j`, `j < k n`, with row
 filtrations `ℱ n`, as in the central limit theorems for martingale difference arrays. With
 `A j = {|X n j| > ε}` and the conditional Chebyshev inequality
-`P(|X n j| > ε | ℱ n j) ≤ ε⁻² E[(X n j)² 1{|X n j| > ε} | ℱ n j]`, Dvoretzky's inequality shows
+`P(|X n j| > ε | ℱ n j) ≤ ε⁻² E[(X n j)² 1{|X n j| > ε} | ℱ n j]` summed over the row
+(`TauCeti.sum_condExp_indicator_lt_abs_le`), Dvoretzky's inequality shows
 that the conditional Lindeberg condition forces the row maxima `maxⱼ |X n j|` to tend to `0` in
 probability.
 
@@ -38,8 +43,6 @@ probability.
 * `TauCeti.MeasureTheory.condExp_indicator_biUnion_le`: Dvoretzky's inequality for conditional
   probabilities given `𝒢 0`.
 * `TauCeti.MeasureTheory.measureReal_biUnion_le_add`: its unconditional form for a constant `δ`.
-* `TauCeti.MeasureTheory.condExp_indicator_lt_abs_le`: the conditional Chebyshev inequality
-  `P(|Y| > ε | m) ≤ ε⁻² E[Y² 1{|Y| > ε} | m]`.
 * `TauCeti.MeasureTheory.tendstoInMeasure_sup_nnnorm_of_condExp_lindeberg`: if the conditional
   Lindeberg sums tend to `0` in probability for every `ε > 0`, so do the row maxima.
 
@@ -59,23 +62,8 @@ namespace TauCeti
 
 namespace MeasureTheory
 
-variable {Ω : Type*} {m m₀ : MeasurableSpace Ω} {μ : Measure Ω} {𝒢 : Filtration ℕ m₀}
+variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {𝒢 : Filtration ℕ m₀}
   {A : ℕ → Set Ω} {N : ℕ}
-
-/-- If every partial sum `∑_{i ≤ j} p i` of nonnegative reals is compared with `δ ≥ 0`, the terms
-`p j` whose partial sum up to `j` is at most `δ` add up to at most `δ`. -/
-private lemma sum_range_ite_sum_le_le {p : ℕ → ℝ} {δ : ℝ} (hp : ∀ j, 0 ≤ p j) (hδ : 0 ≤ δ)
-    (N : ℕ) : ∑ j ∈ range N, (if ∑ i ∈ range (j + 1), p i ≤ δ then p j else 0) ≤ δ := by
-  induction N with
-  | zero => simpa using hδ
-  | succ N ih =>
-    rw [sum_range_succ]
-    split_ifs with h
-    · calc _ ≤ ∑ j ∈ range N, p j + p N := by
-            gcongr with j
-            split_ifs <;> linarith [hp j]
-        _ ≤ δ := by rwa [← sum_range_succ]
-    · simpa using ih
 
 /-- The union of the events `A j`, `j < N`, is covered by the events `A j ∩ {∑_{i ≤ j} p i ≤ δ}`
 together with `{δ < ∑_{j < N} p j}`, as soon as the `p j` are nonnegative at the point. -/
@@ -109,22 +97,12 @@ private lemma indicator_biUnion_le_sum_add (A : ℕ → Set Ω) (p : ℕ → Ω 
             ((A j).indicator 1) ω) (fun j _ ↦ hind j) hj
       _ ≤ _ := le_add_of_nonneg_right hC
 
-/-- For a sequence `p` adapted to `𝒢` and an `𝒢 0`-measurable `δ`, the event
-`{∑_{i ≤ j} p i ≤ δ}` lies in `𝒢 j`: stopping when the partial sums first exceed `δ` is
-predictable. -/
-private lemma measurableSet_sum_range_le {p : ℕ → Ω → ℝ} (hp : ∀ j, StronglyMeasurable[𝒢 j] (p j))
-    {δ : Ω → ℝ} (hδm : StronglyMeasurable[𝒢 0] δ) (j : ℕ) :
-    MeasurableSet[𝒢 j] {ω | ∑ i ∈ range (j + 1), p i ω ≤ δ ω} :=
-  measurableSet_le (Finset.measurable_fun_sum _ fun i hi ↦ (hp i).measurable.mono
-      (𝒢.mono (Nat.lt_succ_iff.1 (mem_range.1 hi))) le_rfl)
-    (hδm.measurable.mono (𝒢.mono (Nat.zero_le j)) le_rfl)
-
 /-- For an integrable sequence `p` adapted to `𝒢` with values in `[0, 1]` and a nonnegative
 `𝒢 0`-measurable `δ`, the conditional expectation given `𝒢 0` of the sum stopped before the partial
 sums exceed `δ`, `∑_{j < N} p j 1{∑_{i ≤ j} p i ≤ δ}`, is at most `δ`. -/
 private lemma condExp_sum_indicator_sum_range_le [IsFiniteMeasure μ] {p : ℕ → Ω → ℝ}
     (hp : ∀ j, StronglyMeasurable[𝒢 j] (p j)) (hpint : ∀ j, Integrable (p j) μ)
-    (hp₀ : ∀ᵐ ω ∂μ, ∀ j, 0 ≤ p j ω) (hp₁ : ∀ᵐ ω ∂μ, ∀ j < N, p j ω ≤ 1)
+    (hp₀ : ∀ᵐ ω ∂μ, ∀ j, 0 ≤ p j ω) (hp₁ : ∀ᵐ ω ∂μ, ∀ j ∈ range N, p j ω ≤ 1)
     {δ : Ω → ℝ} (hδm : StronglyMeasurable[𝒢 0] δ) (hδ : 0 ≤ᵐ[μ] δ) :
     μ[∑ j ∈ range N, {ω | ∑ i ∈ range (j + 1), p i ω ≤ δ ω}.indicator (p j) | 𝒢 0] ≤ᵐ[μ] δ := by
   -- The stopped sum is at most `min δ N`, a bounded `𝒢 0`-measurable function.
@@ -146,11 +124,12 @@ private lemma condExp_sum_indicator_sum_range_le [IsFiniteMeasure μ] {p : ℕ �
     · calc _ ≤ ∑ _j ∈ range N, (1 : ℝ) := sum_le_sum fun j hj ↦ by
             rw [Set.indicator_apply]
             split_ifs
-            · exact hω₁ j (mem_range.1 hj)
+            · exact hω₁ j hj
             · exact zero_le_one
         _ = N := by simp
   filter_upwards [condExp_mono (m := 𝒢 0) (integrable_finsetSum' _ fun j _ ↦
-    (hpint j).indicator (𝒢.le j _ (measurableSet_sum_range_le hp hδm j))) hg_int hstopped]
+    (hpint j).indicator (𝒢.le j _ (measurableSet_sum_range_le hp
+      (hδm.mono (𝒢.mono (Nat.zero_le j)))))) hg_int hstopped]
     with ω hω
   rw [condExp_of_stronglyMeasurable (𝒢.le 0) hg_meas hg_int] at hω
   exact hω.trans (min_le_left _ _)
@@ -170,30 +149,27 @@ theorem condExp_indicator_biUnion_le [IsFiniteMeasure μ]
   set B : ℕ → Set Ω := fun j ↦ {ω | ∑ i ∈ range (j + 1), p i ω ≤ δ ω}
   set C : Set Ω := {ω | δ ω < ∑ j ∈ range N, p j ω}
   have hp : ∀ j, StronglyMeasurable[𝒢 j] (p j) := fun j ↦ stronglyMeasurable_condExp
-  have hB : ∀ j, MeasurableSet[𝒢 j] (B j) := measurableSet_sum_range_le hp hδm
-  have hAint : ∀ j < N, Integrable ((A j).indicator (1 : Ω → ℝ)) μ := fun j hj ↦
-    (integrable_const (1 : ℝ)).indicator₀ (hA j hj)
+  have hB : ∀ j, MeasurableSet[𝒢 j] (B j) := fun j ↦
+    measurableSet_sum_range_le hp (hδm.mono (𝒢.mono (Nat.zero_le j)))
+  have hAint : ∀ j ∈ range N, Integrable ((A j).indicator (1 : Ω → ℝ)) μ := fun j hj ↦
+    (integrable_const (1 : ℝ)).indicator₀ (hA j (mem_range.1 hj))
   have hABint : ∀ j ∈ range N, Integrable ((B j).indicator ((A j).indicator (1 : Ω → ℝ))) μ :=
-    fun j hj ↦ (hAint j (mem_range.1 hj)).indicator (𝒢.le j _ (hB j))
+    fun j hj ↦ (hAint j hj).indicator (𝒢.le j _ (hB j))
   have hCint : Integrable (C.indicator (1 : Ω → ℝ)) μ :=
     (integrable_const (1 : ℝ)).indicator (measurableSet_lt (hδm.measurable.mono (𝒢.le 0) le_rfl)
       (Finset.measurable_fun_sum _ fun j _ ↦ (hp j).measurable.mono (𝒢.le j) le_rfl))
   -- Almost everywhere, every `p j` lies in `[0, 1]`.
   have hp₀ : ∀ᵐ ω ∂μ, ∀ j, 0 ≤ p j ω := ae_all_iff.2 fun j ↦
     condExp_nonneg (Filter.Eventually.of_forall fun ω ↦ Set.indicator_nonneg (by simp) ω)
-  have hp₁ : ∀ᵐ ω ∂μ, ∀ j < N, p j ω ≤ 1 := ae_all_iff.2 fun j ↦ by
-    by_cases hj : j < N
-    · filter_upwards [condExp_mono (m := 𝒢 j) (hAint j hj) (integrable_const (1 : ℝ))
-        (Filter.Eventually.of_forall fun ω ↦ Set.indicator_le_self' (by simp) ω)] with ω hω _
-      simpa [condExp_const (𝒢.le j)] using hω
-    · exact Filter.Eventually.of_forall fun ω hj' ↦ absurd hj' hj
+  have hp₁ : ∀ᵐ ω ∂μ, ∀ j ∈ range N, p j ω ≤ 1 := (eventually_all_finset _).2 fun j hj ↦ by
+    filter_upwards [condExp_mono (m := 𝒢 j) (hAint j hj) (integrable_const (1 : ℝ))
+      (Filter.Eventually.of_forall fun ω ↦ Set.indicator_le_self' (by simp) ω)] with ω hω
+    simpa [condExp_const (𝒢.le j)] using hω
   -- `P(A j ∩ B j | 𝒢 0) = E[p j 1_{B j} | 𝒢 0]`, as `B j` lies in `𝒢 j`.
-  have hstep : ∀ᵐ ω ∂μ, ∀ j < N, μ[(B j).indicator ((A j).indicator 1) | 𝒢 0] ω =
-      μ[(B j).indicator (p j) | 𝒢 0] ω := ae_all_iff.2 fun j ↦
-    if hj : j < N then
-      ((condExp_condExp_of_le (𝒢.mono (Nat.zero_le j)) (𝒢.le j)).symm.trans
-        (condExp_congr_ae (condExp_indicator (hAint j hj) (hB j)))).mono fun ω hω _ ↦ hω
-    else Filter.Eventually.of_forall fun ω hj' ↦ absurd hj' hj
+  have hstep : ∀ᵐ ω ∂μ, ∀ j ∈ range N, μ[(B j).indicator ((A j).indicator 1) | 𝒢 0] ω =
+      μ[(B j).indicator (p j) | 𝒢 0] ω := (eventually_all_finset _).2 fun j hj ↦
+    (condExp_condExp_of_le (𝒢.mono (Nat.zero_le j)) (𝒢.le j)).symm.trans
+      (condExp_congr_ae (condExp_indicator (hAint j hj) (hB j)))
   -- Take conditional expectations given `𝒢 0` in the covering of the union by the `A j ∩ B j`
   -- and `C`, and bound the stopped sum by `δ`.
   have hcover : (⋃ j ∈ range N, A j).indicator (1 : Ω → ℝ) ≤ᵐ[μ]
@@ -212,7 +188,7 @@ theorem condExp_indicator_biUnion_le [IsFiniteMeasure μ]
   rw [h₅, Finset.sum_apply] at h₆
   rw [Pi.add_apply]
   refine h₁.trans (add_le_add_left (le_of_eq_of_le ?_ h₆) _)
-  exact sum_congr rfl fun j hj ↦ h₄ j (mem_range.1 hj)
+  exact sum_congr rfl h₄
 
 /-- **Dvoretzky's inequality**, unconditional form. For measurable events `A 0, …, A (N - 1)`, a
 filtration `𝒢` of a probability space and a constant `δ ≥ 0`,
@@ -235,57 +211,23 @@ theorem measureReal_biUnion_le_add [IsProbabilityMeasure μ]
       μ.real (⋃ j ∈ range N, A j) := by
     rw [integral_indicator₀ hU]
     simp
-  rwa [integral_add' (integrable_const δ) integrable_condExp, integral_condExp (𝒢.le 0),
-    integral_condExp (𝒢.le 0), hU1, integral_indicator_one hC,
-    integral_const, probReal_univ, one_smul] at h
+  rw [integral_add' (integrable_const δ) integrable_condExp, integral_condExp (𝒢.le 0),
+    integral_condExp (𝒢.le 0), hU1, integral_indicator_one hC] at h
+  simpa using h
 
 /-! ### The conditional Lindeberg condition controls the maxima -/
 
-/-- **Conditional Chebyshev inequality on the tail.** For a square-integrable `Y`, a σ-algebra `m`
-and `ε > 0`, `P(|Y| > ε | m) ≤ ε⁻² E[Y² 1{|Y| > ε} | m]` almost everywhere. -/
-theorem condExp_indicator_lt_abs_le {Y : Ω → ℝ}
-    (hY : MemLp Y 2 μ) {ε : ℝ} (hε : 0 < ε) :
-    μ[{ω | ε < |Y ω|}.indicator 1 | m] ≤ᵐ[μ]
-      (ε ^ 2)⁻¹ • μ[{ω | ε < |Y ω|}.indicator (fun ω ↦ Y ω ^ 2) | m] := by
-  have hs : NullMeasurableSet {ω | ε < |Y ω|} μ :=
-    aestronglyMeasurable_const.nullMeasurableSet_lt
-      (continuous_abs.comp_aestronglyMeasurable hY.aestronglyMeasurable)
-  have hpt : {ω | ε < |Y ω|}.indicator (1 : Ω → ℝ) ≤
-      (ε ^ 2)⁻¹ • {ω | ε < |Y ω|}.indicator (fun ω ↦ Y ω ^ 2) := fun ω ↦ by
-    by_cases hω : ω ∈ {ω | ε < |Y ω|}
-    · rw [Pi.smul_apply, Set.indicator_of_mem hω, Set.indicator_of_mem hω, Pi.one_apply,
-        smul_eq_mul, le_inv_mul_iff₀ (by positivity), mul_one, ← sq_abs (Y ω)]
-      exact pow_le_pow_left₀ hε.le (le_of_lt hω) 2
-    · simp [Set.indicator_of_notMem hω]
-  -- The bound also shows that the indicator is integrable, without finiteness of `μ`.
-  have hint : Integrable ((ε ^ 2)⁻¹ • {ω | ε < |Y ω|}.indicator (fun ω ↦ Y ω ^ 2)) μ :=
-    (hY.integrable_sq.indicator₀ hs).smul _
-  have hint₁ : Integrable ({ω | ε < |Y ω|}.indicator (1 : Ω → ℝ)) μ :=
-    hint.mono' (aestronglyMeasurable_const.indicator₀ hs) (Eventually.of_forall fun ω ↦ by
-      rw [Real.norm_eq_abs,
-        abs_of_nonneg (Set.indicator_nonneg (f := (1 : Ω → ℝ)) (fun _ _ ↦ zero_le_one) ω)]
-      exact hpt ω)
-  filter_upwards [condExp_mono (m := m) hint₁ hint (Filter.Eventually.of_forall hpt),
-    condExp_smul (m := m) (ε ^ 2)⁻¹ ({ω | ε < |Y ω|}.indicator (fun ω ↦ Y ω ^ 2))]
-    with ω h₁ h₂
-  rwa [h₂] at h₁
-
-/-- If the maximum of `|Y j|`, `j < K`, is at least `ε` and `a < ε`, then some `|Y j|` exceeds `a`.
--/
-private lemma setOf_le_edist_sup_nnnorm_subset {K : ℕ} {Y : ℕ → Ω → ℝ} {ε : ENNReal} {a : ℝ}
-    (ha : 0 ≤ a) (haε : a < ε.toReal) :
-    {ω | ε ≤ edist ((range K).sup fun j ↦ ‖Y j ω‖₊) ((0 : Ω → NNReal) ω)} ⊆
+/-- If the maximum of `|Y j|`, `j < K`, is at least `ε` and `0 ≤ a < ε`, then some `|Y j|`
+exceeds `a`. -/
+private lemma setOf_le_norm_sup_nnnorm_subset {K : ℕ} {Y : ℕ → Ω → ℝ} {ε a : ℝ} (ha : 0 ≤ a)
+    (haε : a < ε) :
+    {ω | ε ≤ ‖(((range K).sup fun j ↦ ‖Y j ω‖₊ : NNReal) : ℝ) - (0 : Ω → ℝ) ω‖} ⊆
       ⋃ j ∈ range K, {ω | a < |Y j ω|} := by
   intro ω hω
-  simp only [Set.mem_ofPred_eq, Pi.zero_apply, edist_nndist, NNReal.nndist_zero_eq_val'] at hω
-  have hlt : a.toNNReal < (range K).sup fun j ↦ ‖Y j ω‖₊ := by
-    rw [← NNReal.coe_lt_coe, Real.coe_toNNReal _ ha]
-    have := ENNReal.toReal_mono ENNReal.coe_ne_top hω
-    rw [ENNReal.coe_toReal] at this
-    exact haε.trans_le this
-  obtain ⟨j, hj, hjlt⟩ := Finset.lt_sup_iff.1 hlt
-  refine Set.mem_iUnion₂.2 ⟨j, hj, ?_⟩
-  rwa [← NNReal.coe_lt_coe, Real.coe_toNNReal _ ha, coe_nnNorm, Real.norm_eq_abs] at hjlt
+  simp only [Set.mem_ofPred_eq, Pi.zero_apply, sub_zero, Real.norm_eq_abs, NNReal.abs_eq] at hω
+  obtain ⟨j, hj, hjlt⟩ :=
+    Finset.lt_sup_iff.1 ((Real.toNNReal_lt_iff_lt_coe ha).2 (haε.trans_le hω))
+  exact Set.mem_iUnion₂.2 ⟨j, hj, by simpa [Real.toNNReal_lt_iff_lt_coe ha] using hjlt⟩
 
 /-- Summing the conditional Chebyshev inequality over a row: the sum of the conditional
 probabilities `P(|Y j| > a | ℱ j)` exceeds `d` only where the conditional Lindeberg sum at level `a`
@@ -296,36 +238,35 @@ private lemma measure_lt_sum_condExp_indicator_le {ℱ : Filtration ℕ m₀}
       μ {ω | ENNReal.ofReal (d * a ^ 2) ≤ edist
         ((∑ j ∈ range K, μ[{ω | a < |Y j ω|}.indicator (fun ω ↦ Y j ω ^ 2) | ℱ j]) ω)
         ((0 : Ω → ℝ) ω)} := by
-  have hcheb := ae_all_iff.2 fun j ↦ (show ∀ᵐ ω ∂μ, j < K → _ from
-    if hj : j < K then
-      (condExp_indicator_lt_abs_le (m := ℱ j) (hY j hj) ha).mono fun ω hω _ ↦ hω
-    else Filter.Eventually.of_forall fun ω hj' ↦ absurd hj' hj)
   refine measure_mono_ae ?_
-  filter_upwards [hcheb] with ω hω hωd
+  filter_upwards [sum_condExp_indicator_lt_abs_le (m := fun j ↦ ℱ j) (s := range K)
+    (fun j hj ↦ hY j (mem_range.1 hj)) ha] with ω hω hωd
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hω
   simp only [Finset.sum_apply, Pi.zero_apply, edist_dist, Real.dist_eq, sub_zero] at hωd ⊢
   refine ENNReal.ofReal_le_ofReal ((le_abs_self _).trans' ?_)
-  have := hωd.trans_le (sum_le_sum fun j hj ↦ hω j (mem_range.1 hj))
-  simp only [Pi.smul_apply, smul_eq_mul] at this
-  rw [← mul_sum, lt_inv_mul_iff₀ (by positivity)] at this
+  have := hωd.trans_le hω
+  rw [lt_inv_mul_iff₀ (by positivity)] at this
   linarith
 
 /-- **The conditional Lindeberg condition controls the maxima.** Let `X` be an array of
 square-integrable random variables on a probability space, with rows `X n 0, …, X n (k n - 1)` and
 row filtrations `ℱ n`. If for every `ε > 0` the conditional Lindeberg sums
 `∑_{j < k n} E[(X n j)² 1{|X n j| > ε} | ℱ n j]` tend to `0` in probability, then so do the row
-maxima `maxⱼ |X n j|`. -/
+maxima `maxⱼ |X n j|`, written as the real number underlying the `ℝ≥0` supremum of the
+`‖X n j‖₊`. -/
 theorem tendstoInMeasure_sup_nnnorm_of_condExp_lindeberg [IsProbabilityMeasure μ]
     {ℱ : ℕ → Filtration ℕ m₀} {k : ℕ → ℕ} {X : ℕ → ℕ → Ω → ℝ}
     (hX : ∀ n, ∀ j < k n, MemLp (X n j) 2 μ)
     (hL : ∀ ε : ℝ, 0 < ε → TendstoInMeasure μ (fun n ↦ ∑ j ∈ range (k n),
       μ[{ω | ε < |X n j ω|}.indicator (fun ω ↦ X n j ω ^ 2) | ℱ n j]) atTop 0) :
-    TendstoInMeasure μ (fun n ω ↦ (range (k n)).sup fun j ↦ ‖X n j ω‖₊) atTop 0 := by
-  refine tendstoInMeasure_of_ne_top fun ε hε hεtop ↦ ?_
-  have hε' := ENNReal.toReal_pos hε.ne' hεtop
+    TendstoInMeasure μ
+      (fun n ω ↦ (((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : NNReal) : ℝ)) atTop 0 := by
+  rw [tendstoInMeasure_iff_norm]
+  intro ε hε
   -- Entries above `a = ε / 2` cover the event that the maximum is at least `ε`, and by Dvoretzky's
   -- inequality the union of these events has probability at most `d + P(∑ⱼ P(|X n j| > a | ℱ n j)
   -- > d)`, where the second term is at most `d` for large `n` by conditional Chebyshev.
-  set a : ℝ := ε.toReal / 2 with ha_def
+  set a : ℝ := ε / 2 with ha_def
   have ha : 0 < a := by positivity
   rw [ENNReal.tendsto_nhds_zero]
   intro η hη
@@ -339,9 +280,9 @@ theorem tendstoInMeasure_sup_nnnorm_of_condExp_lindeberg [IsProbabilityMeasure �
   have hA : ∀ j < k n, NullMeasurableSet {ω | a < |X n j ω|} μ := fun j hj ↦
     aestronglyMeasurable_const.nullMeasurableSet_lt
       (continuous_abs.comp_aestronglyMeasurable (hX n j hj).aestronglyMeasurable)
-  calc μ {ω | ε ≤ edist ((range (k n)).sup fun j ↦ ‖X n j ω‖₊) ((0 : Ω → NNReal) ω)}
+  calc μ {ω | ε ≤ ‖(((range (k n)).sup fun j ↦ ‖X n j ω‖₊ : NNReal) : ℝ) - (0 : Ω → ℝ) ω‖}
       ≤ μ (⋃ j ∈ range (k n), {ω | a < |X n j ω|}) :=
-        measure_mono (setOf_le_edist_sup_nnnorm_subset ha.le (by linarith))
+        measure_mono (setOf_le_norm_sup_nnnorm_subset ha.le (by linarith))
     _ = ENNReal.ofReal (μ.real (⋃ j ∈ range (k n), {ω | a < |X n j ω|})) :=
       (ofReal_measureReal (measure_ne_top _ _)).symm
     _ ≤ ENNReal.ofReal (d + μ.real {ω | d < ∑ j ∈ range (k n),
