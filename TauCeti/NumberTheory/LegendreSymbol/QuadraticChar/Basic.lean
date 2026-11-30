@@ -13,17 +13,17 @@ import TauCeti.NumberTheory.JacobiSum.Basic
 
 Let `F` be a finite field of odd characteristic with quadratic character `χ`. For `a ≠ 0`, the
 value `u = a t²` has `1 + χ(a u)` preimages `t`, by Mathlib's `quadraticChar_card_sqrts`. Hence a
-sum over `t` of a function of `a t²` is a sum over `u` weighted by `1 + χ(a u)`. Similarly the
-quadratic character sums to zero against any nonzero dilation. With `q = #F`, the quadratic
-Jacobi sum `∑ᵤ χ(u (c - u))` is `χ(-1) (q - 1)` at `c = 0` (through
+sum over `t` of a function of `a t²` is a sum over `u` weighted by `1 + χ(a u)`. The quadratic
+character also sums to zero against any dilation or translation, since it is nontrivial (Mathlib's
+`quadraticChar_ne_one`): see `MulChar.sum_apply_mul_eq_zero_of_ne_one` and
+`MulChar.sum_apply_add_eq_zero_of_ne_one`. With `q = #F`, the quadratic Jacobi sum
+`∑ᵤ χ(u (c - u))` is `χ(-1) (q - 1)` at `c = 0` (through
 `MulChar.sum_mul_apply_neg_eq_ite`) and `-χ(-1)` otherwise (through
 `MulChar.sum_mul_apply_sub_eq_mul_jacobiSum` and Mathlib's `jacobiSum_nontrivial_inv`).
 
 ## Main results
 
 * `TauCeti.sum_comp_mul_sq`: `∑ₜ g(a t²) = ∑ᵤ (1 + χ(a u)) • g(u)` for `a ≠ 0`.
-* `TauCeti.sum_quadraticChar_mul`, `TauCeti.sum_quadraticChar_add`: `∑ᵤ χ(a u) = 0` and
-  `∑ᵤ χ(u + a) = 0`.
 * `TauCeti.sum_quadraticChar_sq`: `∑ᵤ χ(u)² = q - 1`.
 * `TauCeti.sum_quadraticChar_mul_sub`: the quadratic Jacobi sum `∑ᵤ χ(u (c - u))` is
   `χ(-1) (q - 1)` at `c = 0` and `-χ(-1)` otherwise.
@@ -52,19 +52,6 @@ theorem sum_comp_mul_sq {M : Type*} [AddCommGroup M] (hF : ringChar F ≠ 2) {a 
   rw [hfib]
   refine Fintype.sum_bijective (a * ·) (mulLeft_bijective₀ a ha) _ _ fun s ↦ ?_
   rw [← mul_assoc, ← sq, map_mul, quadraticChar_sq_one' ha, one_mul, add_comm (1 : ℤ)]
-
-/-- The quadratic character sums to zero against any dilation. -/
-theorem sum_quadraticChar_mul (hF : ringChar F ≠ 2) (a : F) :
-    ∑ u : F, quadraticChar F (a * u) = 0 := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp
-  rw [Fintype.sum_bijective (a * ·) (mulLeft_bijective₀ a ha) _ (quadraticChar F) fun _ ↦ rfl,
-    quadraticChar_sum_zero hF]
-
-/-- The quadratic character sums to zero against any translation. -/
-theorem sum_quadraticChar_add (hF : ringChar F ≠ 2) (a : F) :
-    ∑ u : F, quadraticChar F (u + a) = 0 :=
-  (Equiv.sum_comp (Equiv.addRight a) (quadraticChar F)).trans (quadraticChar_sum_zero hF)
 
 /-- The square of the quadratic character sums to `q - 1`. -/
 theorem sum_quadraticChar_sq : ∑ x : F, quadraticChar F x ^ 2 = Fintype.card F - 1 := by

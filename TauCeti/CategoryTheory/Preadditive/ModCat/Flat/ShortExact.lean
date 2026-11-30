@@ -117,8 +117,6 @@ end
 the middle term is flat if and only if the first term is flat. -/
 theorem _root_.CategoryTheory.ShortComplex.ShortExact.modCat_flat_iff
     {S : ShortComplex (ModCat.{w} C)} (hS : S.ShortExact) [S.X₃.Flat] : S.X₂.Flat ↔ S.X₁.Flat := by
-  let : (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).IsClosedUnderFiniteLimits := {}
-  let : (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).IsClosedUnderFiniteColimits := {}
   have h (X : C) := hS.map_of_exact
     ((additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{w}).obj (op X))
   have hinj (X : C) : Function.Injective (S.f.hom.app (op X)) :=
