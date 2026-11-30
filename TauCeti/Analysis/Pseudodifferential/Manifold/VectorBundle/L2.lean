@@ -374,9 +374,8 @@ Hermitian fibres, that of `E` smooth: its real part `Re ⟪·, ·⟫_ℂ` is a s
 Let `Q : Γ(F) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m ≥ 0` with a
 formal adjoint `P : Γ(E) → Γ(F)`, `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`. If `f ∈ L²(F, μ)` and
 `g ∈ L²(E, μ)` satisfy `⟪f, P u⟫ = ⟪g, u⟫` for every smooth section `u` of `E`, that is `Q f = g`
-weakly, then `f` lies in the Sobolev space `H^m(M; F)`. The proof reads `Q f` in `H^{-m}(M; E)`
-through chart and frame data of `E` that it chooses itself
-(`TauCeti.exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff`). -/
+weakly, then `f` lies in the Sobolev space `H^m(M; F)`. No chart or frame data of `E` is
+assumed; only the Sobolev data of `F` enters the statement. -/
 theorem IsSectionClassicalElliptic.exists_sectionChartSobolevToLpSection_eq_of_forall_inner_eq
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
