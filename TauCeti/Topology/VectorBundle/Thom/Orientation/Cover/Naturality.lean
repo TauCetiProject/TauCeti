@@ -183,12 +183,7 @@ private theorem singularChainsRepMap_coverThomPairMapOfFiberwise_comp_singularCh
         (ComplexShape.embeddingDownNatAdd (finrank ℝ F)) :=
   TopPair.singularChainsRepMap_comp_singularChainsRepCap _ _ _ _ _ _
     (TopCat.ofHom (map (g := ContinuousMap.id B) hι hφ)) (fun g p ↦ map_units_smul hι hφ g.down p)
-    (TopCat.ext fun v ↦ by
-      simp only [ConcreteCategory.comp_apply, TopCat.hom_ofHom]
-      -- `erw`: the points of the Thom pairs are those of the total spaces only up to unfolding
-      -- `TauCeti.thomPair`.
-      erw [thomPairProj_apply, thomPairProj_apply]
-      exact coverThomPairMapOfFiberwise_fst_proj (g := ContinuousMap.id B) hι hφ v) _ hu
+    (coverThomPairMapOfFiberwise_fst_comp_thomPairProj (g := ContinuousMap.id B) hι hφ) _ hu
 
 omit [FiniteDimensional ℝ F] in
 /-- The ambient maps of the projections `(P', P'₀) ⟶ (E', E'₀)` and `(P, P₀) ⟶ (E, E₀)` of the
