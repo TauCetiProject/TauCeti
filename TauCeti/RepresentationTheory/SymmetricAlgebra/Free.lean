@@ -41,7 +41,7 @@ algebra are `|G|`.
 
 * `Representation.span_range_eq_top_of_span_range_mk_eq_top`: homogeneous elements spanning the
   coinvariant algebra generate `Sym M` over its invariants.
-* `Representation.ker_linearCombination_le_irrelevant_smul_top`: a relation among lifts of an
+* `Representation.ker_linearCombination_le_under_irrelevant_smul_top`: a relation among lifts of an
   independent family of the coinvariant algebra has its coefficients in `A₊`.
 * `Representation.linearIndependent_of_linearIndependent_mk`: if `Sym M` is flat over its
   invariants, homogeneous lifts of a basis of the coinvariant algebra are linearly independent
@@ -144,7 +144,8 @@ theorem span_range_eq_top_of_span_range_mk_eq_top {ι : Type*} (b : ι → Symme
 of `b i` in the coinvariant algebra `Sym M ⧸ A₊ · Sym M` are linearly independent over `R`, every
 relation `∑ aᵢ bᵢ = 0` with coefficients in the invariants `A` has all `aᵢ ∈ A₊`. Indeed the
 constant terms of the `aᵢ` give a relation among the images of the `b i`. -/
-theorem ker_linearCombination_le_irrelevant_smul_top {ι : Type*} (b : ι → SymmetricAlgebra R M)
+theorem ker_linearCombination_le_under_irrelevant_smul_top {ι : Type*}
+    (b : ι → SymmetricAlgebra R M)
     (hli : LinearIndependent R (Ideal.Quotient.mkₐ R ρ.symmetricAlgebraHilbertIdeal ∘ b)) :
     LinearMap.ker (Finsupp.linearCombination ρ.symmetricAlgebraInvariants b) ≤
       (HomogeneousIdeal.irrelevant (homogeneousSubmodule R M)).toIdeal.under
@@ -207,7 +208,7 @@ theorem linearIndependent_of_linearIndependent_mk
     rw [← LinearMap.range_eq_top, Finsupp.range_linearCombination]
     exact ρ.span_range_eq_top_of_span_range_mk_eq_top b hb hspan
   -- A relation among the `b i` has its coefficients in `A₊`.
-  have hker : LinearMap.ker f ≤ 𝔪 • ⊤ := ρ.ker_linearCombination_le_irrelevant_smul_top b hli
+  have hker : LinearMap.ker f ≤ 𝔪 • ⊤ := ρ.ker_linearCombination_le_under_irrelevant_smul_top b hli
   -- By flatness, `ker f ⊓ A₊ • A^(ι) = A₊ • ker f`, so `ker f = A₊ • ker f`.
   have hle : LinearMap.ker f ≤ 𝔪 • LinearMap.ker f := by
     have h := LinearMap.ker_inf_smul_top_eq_smul_of_flat (R := A) (M := ι →₀ A)
