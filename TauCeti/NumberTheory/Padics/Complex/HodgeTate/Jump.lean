@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.NumberTheory.Padics.Complex.TateTwist
-import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.Basis.Basic
 
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.LinearAlgebra.LinearIndependent.Restrict

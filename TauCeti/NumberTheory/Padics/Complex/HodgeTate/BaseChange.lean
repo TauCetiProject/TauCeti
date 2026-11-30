@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -66,42 +66,30 @@ noncomputable def hodgeTateMaps.baseChangeEquiv [RingHomCompTriple (algebraMap R
     hodgeTateMaps j ρ' γ' u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ γ u :=
   let hₛ : T →ₛₗ[algebraMap R R'] T' :=
     { toFun := h, map_add' := h.map_add, map_smul' := fun r x ↦ by simp [algebraMap_smul] }
-  let _ : Algebra R' ℂ_[p] := γ'.toAlgebra
-  let _ : Algebra R ℂ_[p] := γ.toAlgebra
-  have _ : IsScalarTower R R' ℂ_[p] :=
-    ⟨fun r r' c ↦ by
-      simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul,
-        RingHomCompTriple.comp_apply (σ₁₂ := algebraMap R R') (σ₂₃ := γ') (σ₁₃ := γ), mul_assoc]⟩
+  let liftMap (f : T →ₛₗ[γ] ℂ_[p]) : T' →ₛₗ[γ'] ℂ_[p] :=
+    let f' : T →ₛₗ[γ'.comp (algebraMap R R')] ℂ_[p] :=
+      (RingHomCompTriple.comp_eq (σ₁₂ := algebraMap R R') (σ₂₃ := γ') (σ₁₃ := γ)).symm ▸ f
+    f'.liftBaseChangeSemilinear.comp hbc.equiv.symm.toLinearMap
+  have hlift_apply (f : T →ₛₗ[γ] ℂ_[p]) (x : T) : liftMap f (h x) = f x := by
+    simp only [liftMap, LinearMap.comp_apply, LinearEquiv.coe_coe, hbc.equiv_symm_apply,
+      LinearMap.liftBaseChangeSemilinear_tmul, map_one, one_smul]
+    cases RingHomCompTriple.comp_eq (σ₁₂ := algebraMap R R') (σ₂₃ := γ') (σ₁₃ := γ)
+    rfl
   let liftHT (f : hodgeTateMaps j ρ γ u) : hodgeTateMaps j ρ' γ' u :=
-    let f₀ : T →ₗ[R] ℂ_[p] :=
-      { toFun := f.val
-        map_add' := f.val.map_add
-        map_smul' := fun r x ↦ by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra] }
-    let F₀ : T' →ₗ[R'] ℂ_[p] := hbc.lift f₀
-    let F : T' →ₛₗ[γ'] ℂ_[p] :=
-      { toFun := F₀
-        map_add' := F₀.map_add
-        map_smul' := fun r x ↦ by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra] }
-    ⟨F, by
+    ⟨liftMap f.val, by
       refine mem_hodgeTateMaps_of_span hbc.span_range_eq_top hγ' ?_
       rintro _ ⟨x, rfl⟩
       filter_upwards [hh x, (mem_hodgeTateMaps.mp f.property) x] with g h_eq hw
-      have hFx : F (h x) = f.val x := hbc.lift_eq f₀ x
-      have hFrho : F (ρ' g (h x)) = f.val (ρ g x) := by
-        rw [← h_eq]
-        exact hbc.lift_eq f₀ (ρ g x)
-      simpa only [hFx, hFrho] using hw⟩
+      have hFrho : liftMap f.val (ρ' g (h x)) = f.val (ρ g x) := by rw [← h_eq, hlift_apply]
+      simpa only [hlift_apply, hFrho] using hw⟩
   { __ := hodgeTateMaps.pull u hₛ hh
     invFun := liftHT
-    left_inv := fun f ↦ Subtype.ext <| LinearMap.ext fun y ↦
-      hbc.inductionOn y
-        (fun x ↦ (hbc.lift_eq _ x).trans
-          (congrArg (fun g : T →ₛₗ[γ] ℂ_[p] ↦ g x) (hodgeTateMaps.pull_apply u hₛ hh f)))
-        (fun r z hz ↦ by rw [map_smulₛₗ, map_smulₛₗ, hz])
-        (fun z₁ z₂ h₁ h₂ ↦ by rw [map_add, map_add, h₁, h₂])
+    left_inv := fun f ↦ Subtype.ext <| LinearMap.ext_on_range hbc.span_range_eq_top fun x ↦
+      (hlift_apply _ x).trans <|
+        congrArg (fun g : T →ₛₗ[γ] ℂ_[p] ↦ g x) (hodgeTateMaps.pull_apply u hₛ hh f)
     right_inv := fun f ↦ Subtype.ext <|
       (hodgeTateMaps.pull_apply u hₛ hh (liftHT f)).trans <|
-        LinearMap.ext fun x ↦ hbc.lift_eq _ x }
+        LinearMap.ext fun x ↦ hlift_apply f.val x }
 
 @[simp]
 theorem hodgeTateMaps.baseChangeEquiv_apply [RingHomCompTriple (algebraMap R R') γ' γ] (u : ℤ)
