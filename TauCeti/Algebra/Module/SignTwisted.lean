@@ -73,8 +73,8 @@ not a square, such as `ℝ`, these maps therefore form a space of even dimension
 operator, the translation is a complex structure commuting with the operator.
 
 For a subgroup `H` of odd index, such as the lattice of a cover of odd degree, there is no such
-splitting, but the dimensions still agree modulo `2` over an ordered real closed field such as
-`ℝ`: the maps of a translation-invariant submodule twisted along `H` by the restriction of `χ`
+splitting, but the dimensions still agree modulo `2` over a real closed field such as `ℝ`:
+the maps of a translation-invariant submodule twisted along `H` by the restriction of `χ`
 have, when finite-dimensional, the dimension of those twisted by `χ` along `G` modulo `2`
 (`TauCeti.finrank_signTwisted_inf_modEq_of_odd_index`). For `g` of odd order `n` modulo `H`, the
 translation by `g`, twisted by the sign of `χ g`, has order `n` on the maps twisted along `H`, and
@@ -409,8 +409,8 @@ theorem signTwisted_zero_domRestrict_ker_domRestrict_ker_inf_eq_bot_iff {ι κ :
 
 For a subgroup `H` of odd index, such as the lattice of a torus cover of odd degree, the maps of a
 translation-invariant submodule twisted along `H` by the restriction of `χ` differ from those
-twisted by `χ` along all of `G` by a space of even dimension, over an ordered real closed field
-such as `ℝ`. For `H ⊔ ℤ g` the twisted translation by `g` has odd order on the maps twisted along
+twisted by `χ` along all of `G` by a space of even dimension, over a real closed field such as
+`ℝ`. For `H ⊔ ℤ g` the twisted translation by `g` has odd order on the maps twisted along
 `H`, and its fixed vectors are the maps twisted along `H ⊔ ℤ g`; induction on the index does the
 rest. -/
 
@@ -441,9 +441,9 @@ private theorem mem_signTwisted_domRestrict_iff_le {H : AddSubgroup G} :
 
 /-- The step `H ≤ H ⊔ ℤ g` for `g` of odd order modulo `H`: the twisted translation by `g` has odd
 order on the maps twisted along `H`, with fixed vectors the maps twisted along `H ⊔ ℤ g`. -/
-private theorem finrank_signTwisted_sup_zmultiples_inf_modEq [LinearOrder K]
-    [IsStrictOrderedRing K] [IsRealClosed K] {S : Submodule K (A → E)}
-    (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S) {H : AddSubgroup G} {g : G} {n : ℕ}
+private theorem finrank_signTwisted_sup_zmultiples_inf_modEq [IsRealClosed K]
+    {S : Submodule K (A → E)} (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S)
+    {H : AddSubgroup G} {g : G} {n : ℕ}
     (hn : Odd n) (hng : n • g ∈ H)
     [FiniteDimensional K ↥(signTwisted K (j.domRestrict H) (χ.domRestrict H) ⊓ S)] :
     finrank K ↥(signTwisted K (j.domRestrict (H ⊔ AddSubgroup.zmultiples g))
@@ -497,12 +497,12 @@ private theorem finrank_signTwisted_sup_zmultiples_inf_modEq [LinearOrder K]
 
 /-- **Twisted maps on a cover of odd degree.** Let `H` be a subgroup of `G` of odd index and `S` a
 submodule of `A → E` invariant under the translations by `j`, such as the solutions of a
-translation-invariant linear equation, over an ordered real closed field `K` such as `ℝ`. If the
-maps of `S` twisted along `H` by the restriction of `χ` form a finite-dimensional space, its
+translation-invariant linear equation, over a real closed field `K` such as `ℝ`. If the maps
+of `S` twisted along `H` by the restriction of `χ` form a finite-dimensional space, its
 dimension is that of the maps of `S` twisted by `χ` along all of `G`, modulo `2`. For the lattice
 `G = Λ` of a torus, `H` is the lattice of a cover of odd degree. -/
-theorem finrank_signTwisted_inf_modEq_of_odd_index [LinearOrder K] [IsStrictOrderedRing K]
-    [IsRealClosed K] {S : Submodule K (A → E)} (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S)
+theorem finrank_signTwisted_inf_modEq_of_odd_index [IsRealClosed K] {S : Submodule K (A → E)}
+    (hS : ∀ g, ∀ v ∈ S, (fun z ↦ v (z + j g)) ∈ S)
     {H : AddSubgroup G} (hH : Odd H.index)
     [FiniteDimensional K ↥(signTwisted K (j.domRestrict H) (χ.domRestrict H) ⊓ S)] :
     finrank K ↥(signTwisted K j χ ⊓ S) ≡
