@@ -318,16 +318,25 @@ theorem natTrans_ext_on_embedding {L G : Mat_ C ⥤ E} [L.Additive] {α β : L �
   simp only [ι_objIsoBiproductEmbedding_inv_assoc, α.naturality, β.naturality, h]
 
 /-- The projection from a one-term matrix to its sole summand is the identity. -/
+@[reassoc]
 theorem isoBiproductEmbedding_hom_π_default (X : C) :
-    let M := (embedding C).obj X
-    M.isoBiproductEmbedding.hom ≫ biproduct.π _ default = 𝟙 M := by
-  dsimp only
+    ((embedding C).obj X).isoBiproductEmbedding.hom ≫ biproduct.π _ default =
+      𝟙 ((embedding C).obj X) := by
   rw [isoBiproductEmbedding_hom_π]
   apply Mat_.hom_ext
   intro i j
   obtain rfl : i = default := Subsingleton.elim _ _
   obtain rfl : j = default := Subsingleton.elim _ _
-  exact (dite_eq_left rfl).trans ((eqToHom_refl _ _).trans (Mat_.id_apply_self _ _).symm)
+  simp only [dite_eq_left rfl, eqToHom_refl]
+  exact (id_apply_self ((embedding C).obj X) default).symm
+
+/-- An additive functor sends the projection onto the sole summand to the identity. -/
+@[reassoc]
+theorem objIsoBiproductEmbedding_hom_π_default (X : C) (L : Mat_ C ⥤ E) [L.Additive] :
+    (((embedding C).obj X).objIsoBiproductEmbedding L).hom ≫ biproduct.π _ default =
+      𝟙 (L.obj ((embedding C).obj X)) := by
+  rw [objIsoBiproductEmbedding_hom_π, isoBiproductEmbedding_hom_π_default]
+  exact L.map_id _
 
 end Biproduct
 
@@ -452,6 +461,47 @@ theorem FullyFaithful.liftToBiproducts_preimage_apply {F : C ⥤ E} [F.Additive]
     hF.liftToBiproducts.preimage f i j = hF.preimage (biproduct.components
       ((F.liftToBiproductsObjIso X).inv ≫ f ≫ (F.liftToBiproductsObjIso Y).hom) i j) := (rfl)
 
+/-- A transformation from the restriction of an additive functor induces a transformation
+to the biproduct lift by applying its components to each summand. -/
+def liftToBiproductsNatTrans (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) [L.Additive]
+    (α : Mat_.embedding C ⋙ L ⟶ F) : L ⟶ F.liftToBiproducts where
+  app X := (X.objIsoBiproductEmbedding L).hom ≫
+    biproduct.map (fun i ↦ α.app (X.X i)) ≫ (F.liftToBiproductsObjIso X).inv
+  naturality X Y f := by
+    apply (cancel_mono (F.liftToBiproductsObjIso Y).hom).1
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id, liftToBiproducts_map,
+      Mat_.objIsoBiproductEmbedding_naturality_assoc, biproduct.matrix_map, biproduct.map_matrix]
+    congr 2
+    funext i j
+    exact α.naturality (f i j)
+
+/-- The transformation to the biproduct lift applies the given transformation to each summand. -/
+theorem liftToBiproductsNatTrans_app (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) [L.Additive]
+    (α : Mat_.embedding C ⋙ L ⟶ F) (X : Mat_ C) :
+    (F.liftToBiproductsNatTrans L α).app X = (X.objIsoBiproductEmbedding L).hom ≫
+      biproduct.map (fun i ↦ α.app (X.X i)) ≫ (F.liftToBiproductsObjIso X).inv :=
+  (rfl)
+
+/-- Restriction of the transformation to the biproduct lift recovers the given transformation. -/
+@[reassoc]
+theorem liftToBiproductsNatTrans_app_embedding (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E)
+    [L.Additive] (α : Mat_.embedding C ⋙ L ⟶ F) (X : C) :
+    (F.liftToBiproductsNatTrans L α).app ((Mat_.embedding C).obj X) ≫
+      F.embeddingLiftToBiproductsIso.hom.app X = α.app X := by
+  simp only [liftToBiproductsNatTrans_app, embeddingLiftToBiproductsIso_hom_app]
+  let M := (Mat_.embedding C).obj X
+  let a (i : M.ι) : L.obj ((Mat_.embedding C).obj (M.X i)) ⟶ F.obj (M.X i) := α.app (M.X i)
+  -- View both endpoints as the default summands so the projection lemmas apply.
+  change (((M.objIsoBiproductEmbedding L).hom ≫ biproduct.map a ≫
+    (F.liftToBiproductsObjIso M).inv) ≫ (F.liftToBiproductsObjIso M).hom ≫
+      biproduct.π (fun i : M.ι ↦ F.obj (M.X i)) default) = a default
+  simp only [Category.assoc, Iso.inv_hom_id_assoc, biproduct.map_π]
+  have h : (M.objIsoBiproductEmbedding L).hom ≫
+      biproduct.π (fun i : M.ι ↦ L.obj ((Mat_.embedding C).obj (M.X i))) default = 𝟙 (L.obj M) :=
+    Mat_.objIsoBiproductEmbedding_hom_π_default X L
+  rw [← Category.assoc, h]
+  exact Category.id_comp _
+
 /-- Compare an additive extension with the biproduct lift using its given restriction
 isomorphism. This is the universe-polymorphic form of `Mat_.liftUnique`. -/
 def liftToBiproductsUnique (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) [L.Additive]
@@ -459,15 +509,9 @@ def liftToBiproductsUnique (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) [L.Addi
   NatIso.ofComponents
     (fun X ↦ X.objIsoBiproductEmbedding L ≪≫ biproduct.mapIso (fun i ↦ α.app (X.X i)) ≪≫
       (F.liftToBiproductsObjIso X).symm)
-    (fun {X Y} f ↦ by
-      apply (cancel_mono (F.liftToBiproductsObjIso Y).hom).1
-      simp only [Iso.trans_hom, Iso.symm_hom, biproduct.mapIso_hom, Category.assoc,
-        Iso.inv_hom_id, Category.comp_id, liftToBiproducts_map,
-        Mat_.objIsoBiproductEmbedding_naturality_assoc]
-      simp only [biproduct.matrix_map, biproduct.map_matrix]
-      congr 2
-      funext i j
-      exact α.hom.naturality (f i j))
+    (fun f ↦ by
+      simpa only [Iso.trans_hom, Iso.symm_hom, biproduct.mapIso_hom, Iso.app_hom,
+        liftToBiproductsNatTrans_app] using (F.liftToBiproductsNatTrans L α.hom).naturality f)
 
 /-- The comparison of extensions applies the given isomorphism to each summand. -/
 @[simp]
@@ -497,20 +541,7 @@ theorem liftToBiproductsUnique_restrict (F : C ⥤ E) [F.Additive] (L : Mat_ C �
       F.embeddingLiftToBiproductsIso = α := by
   apply Iso.ext
   ext X
-  let M := (Mat_.embedding C).obj X
-  have h : M.isoBiproductEmbedding.hom ≫ biproduct.π _ default = 𝟙 M :=
-    Mat_.isoBiproductEmbedding_hom_π_default X
-  simp only [Iso.trans_hom, NatTrans.comp_app, isoWhiskerLeft_hom, whiskerLeft_app,
-    liftToBiproductsUnique_hom_app, embeddingLiftToBiproductsIso_hom_app]
-  let a (i : M.ι) : L.obj ((Mat_.embedding C).obj (M.X i)) ⟶ F.obj (M.X i) :=
-    α.hom.app (M.X i)
-  -- Normalize the composite's endpoints to the sole summand before applying biproduct lemmas.
-  change (((M.objIsoBiproductEmbedding L).hom ≫ biproduct.map a ≫
-    (F.liftToBiproductsObjIso M).inv) ≫ (F.liftToBiproductsObjIso M).hom ≫
-      biproduct.π (fun i : M.ι ↦ F.obj (M.X i)) default) = a default
-  simp only [Category.assoc, Iso.inv_hom_id_assoc, biproduct.map_π,
-    Mat_.objIsoBiproductEmbedding_hom_π_assoc, h]
-  exact (congrArg (· ≫ a default) (L.map_id M)).trans (Category.id_comp _)
+  exact F.liftToBiproductsNatTrans_app_embedding L α.hom X
 
 /-- The comparison of extensions is uniquely determined by the given restriction isomorphism. -/
 theorem eq_liftToBiproductsUnique (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) [L.Additive]
@@ -606,49 +637,39 @@ def embeddingOpCompOpFunctorIso :
 
 variable {E : Type*} [Category* E] [Preadditive E] [HasFiniteBiproducts E]
 
-private def extendNatTrans {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
-    (α : embedding C ⋙ F ⟶ embedding C ⋙ G) : F ⟶ G where
-  app X := (X.objIsoBiproductEmbedding F).hom ≫
-    biproduct.map (fun i ↦ α.app (X.X i)) ≫ (X.objIsoBiproductEmbedding G).inv
-  naturality X Y f := by
-    apply (cancel_mono (Y.objIsoBiproductEmbedding G).hom).1
-    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id,
-      objIsoBiproductEmbedding_naturality_assoc, Iso.inv_hom_id_assoc,
-      objIsoBiproductEmbedding_naturality, biproduct.matrix_map, biproduct.map_matrix]
-    congr 2
-    funext i j
-    exact α.naturality (f i j)
+/-- Extend a natural transformation between the restrictions of two additive functors
+from one-term families to all matrix objects. -/
+def natTransOfEmbedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
+    (α : embedding C ⋙ F ⟶ embedding C ⋙ G) : F ⟶ G :=
+  let H := embedding C ⋙ G
+  H.liftToBiproductsNatTrans F α ≫ (H.liftToBiproductsUnique G (Iso.refl H)).inv
 
-private theorem extendNatTrans_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
+/-- The extended natural transformation agrees with the given one on one-term families. -/
+@[simp]
+theorem natTransOfEmbedding_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
     (α : embedding C ⋙ F ⟶ embedding C ⋙ G) (X : C) :
-    (extendNatTrans α).app ((embedding C).obj X) = α.app X := by
-  let M := (embedding C).obj X
-  let A (L : Mat_ C ⥤ E) (i : M.ι) := L.obj ((embedding C).obj (M.X i))
-  have hπ (L : Mat_ C ⥤ E) [L.Additive] :
-      (M.objIsoBiproductEmbedding L).hom ≫ biproduct.π (A L) default = 𝟙 (L.obj M) :=
-    (objIsoBiproductEmbedding_hom_π M L default).trans
-      ((congrArg L.map (isoBiproductEmbedding_hom_π_default X)).trans (L.map_id M))
-  let e : G.obj M ≅ A G default := M.objIsoBiproductEmbedding G ≪≫ biproductUniqueIso (A G)
-  apply (cancel_mono e.hom).1
-  -- Keep the codomain of the singleton biproduct comparison explicit for the projection lemmas.
-  let a (i : M.ι) : A F i ⟶ A G i := α.app (M.X i)
-  change ((M.objIsoBiproductEmbedding F).hom ≫ biproduct.map a ≫
-    (M.objIsoBiproductEmbedding G).inv) ≫ e.hom = a default ≫ e.hom
-  simp only [e, Iso.trans_hom, Category.assoc, Iso.inv_hom_id_assoc,
-    biproductUniqueIso_hom_eq_π, biproduct.map_π]
-  exact ((Category.assoc _ _ _).symm.trans
-    ((congrArg (· ≫ a default) (hπ F)).trans (Category.id_comp _))).trans
-      ((congrArg (a default ≫ ·) (hπ G)).trans (Category.comp_id _)).symm
+    (natTransOfEmbedding α).app ((embedding C).obj X) = α.app X := by
+  let H := embedding C ⋙ G
+  let e := H.liftToBiproductsUnique G (Iso.refl H)
+  have h : e.hom.app ((embedding C).obj X) ≫ H.embeddingLiftToBiproductsIso.hom.app X = 𝟙 _ :=
+    H.liftToBiproductsNatTrans_app_embedding G (𝟙 H) X
+  have he : e.inv.app ((embedding C).obj X) = H.embeddingLiftToBiproductsIso.hom.app X :=
+    ((e.app ((embedding C).obj X)).hom_comp_eq_id.mp h).symm
+  -- Name the comparison at the target so its inverse can be rewritten by `he`.
+  change (H.liftToBiproductsNatTrans F α).app ((embedding C).obj X) ≫
+    e.inv.app ((embedding C).obj X) = α.app X
+  rw [he]
+  exact H.liftToBiproductsNatTrans_app_embedding F α X
 
 /-- An additive functor on the matrix category is determined by its restriction to the one-term
 families, and every additive functor into a category with finite biproducts extends. -/
 instance : ((embedding C).additiveWhiskeringLeft E).IsEquivalence where
   full := ⟨by
     intro F G α
-    let β := extendNatTrans (F := F.obj) (G := G.obj) α.hom
+    let β := natTransOfEmbedding (F := F.obj) (G := G.obj) α.hom
     refine ⟨ObjectProperty.homMk β, ?_⟩
     ext X
-    exact extendNatTrans_app_embedding (F := F.obj) (G := G.obj) α.hom X⟩
+    exact natTransOfEmbedding_app_embedding (F := F.obj) (G := G.obj) α.hom X⟩
   faithful := ⟨fun {F G} α β h ↦ by
     apply ObjectProperty.hom_ext
     exact natTrans_ext_on_embedding (L := F.obj) (G := G.obj)

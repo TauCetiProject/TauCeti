@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Retract
+import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # Restriction of additive functors
@@ -64,6 +65,20 @@ def _root_.CategoryTheory.NatIso.additiveWhiskeringLeft
       ext X
       exact (f.hom.naturality (e.hom.app X)).symm)
 
+/-- The forward component of the restriction isomorphism is whiskering on the right. -/
+@[simp]
+theorem _root_.CategoryTheory.NatIso.additiveWhiskeringLeft_hom_app_hom
+    {J K : C ⥤ D} [J.Additive] [K.Additive] (e : J ≅ K) (F : D ⥤+ E) :
+    ((NatIso.additiveWhiskeringLeft (E := E) e).hom.app F).hom = whiskerRight e.hom F.obj :=
+  (rfl)
+
+/-- The inverse component of the restriction isomorphism is whiskering on the right. -/
+@[simp]
+theorem _root_.CategoryTheory.NatIso.additiveWhiskeringLeft_inv_app_hom
+    {J K : C ⥤ D} [J.Additive] [K.Additive] (e : J ≅ K) (F : D ⥤+ E) :
+    ((NatIso.additiveWhiskeringLeft (E := E) e).inv.app F).hom = whiskerRight e.inv F.obj :=
+  (rfl)
+
 /-- If every object of the target of a full additive functor `J` is a retract of some `J.obj X`,
 then additivity of a functor out of the target can be tested by precomposing with `J`. -/
 theorem additive_of_full_comp_of_retract (J : C ⥤ D) [J.Full] [J.Additive]
@@ -102,8 +117,10 @@ theorem isEquivalence_additiveWhiskeringLeft_of_retract (J : C ⥤ D) [J.Full] [
 
 /-- Restriction along an additive equivalence is an equivalence of additive functor categories. -/
 instance (J : C ⥤ D) [J.Additive] [J.IsEquivalence] :
-    (J.additiveWhiskeringLeft E).IsEquivalence :=
-  J.isEquivalence_additiveWhiskeringLeft_of_retract
-    (fun X ↦ ⟨_, ⟨(J.objObjPreimageIso X).symm.retract⟩⟩)
+    (J.additiveWhiskeringLeft E).IsEquivalence := by
+  let : J.asEquivalence.functor.Additive := by
+    rw [Functor.asEquivalence_functor]
+    infer_instance
+  exact (J.asEquivalence.additiveCongrLeft (E := E)).isEquivalence_inverse
 
 end CategoryTheory.Functor

@@ -42,6 +42,31 @@ noncomputable def finiteProjectiveModulesEquivProj :
       ModuleCat.isFinitelyGeneratedFunctor_moduleCatEquivModCat_iff, finiteProjectiveModules_iff]
     exact (and_congr (IsProjective.iff_projective (R := A) M).symm Iff.rfl).trans and_comm
 
+/-- On objects the projective comparison is the one-object module equivalence. -/
+@[simp]
+theorem finiteProjectiveModulesEquivProj_functor_obj_obj
+    (P : (finiteProjectiveModules A).FullSubcategory) :
+    ((finiteProjectiveModulesEquivProj A).functor.obj P).obj =
+      (moduleCatEquivModCat A).functor.obj P.obj :=
+  (rfl)
+
+/-- On morphisms the projective comparison acts by the one-object module equivalence. -/
+@[simp]
+theorem finiteProjectiveModulesEquivProj_functor_map_hom
+    {P Q : (finiteProjectiveModules A).FullSubcategory} (f : P ⟶ Q) :
+    ((finiteProjectiveModulesEquivProj A).functor.map f).hom =
+      eqToHom (finiteProjectiveModulesEquivProj_functor_obj_obj A P) ≫
+        (moduleCatEquivModCat A).functor.map f.hom ≫
+          eqToHom (finiteProjectiveModulesEquivProj_functor_obj_obj A Q).symm := by
+  have h : (finiteProjectiveModulesEquivProj A).functor ⋙ (ModCat.proj (SingleObj Aᵐᵒᵖ)).ι =
+      (finiteProjectiveModules A).ι ⋙ (moduleCatEquivModCat A).functor := by
+    rw [finiteProjectiveModulesEquivProj, Equivalence.congrFullSubcategory_functor,
+      ObjectProperty.lift_comp_ι]
+  simpa only [Functor.comp_map, ObjectProperty.ι_map] using
+    ObjectProperty.map_hom_of_comp_ι_eq h f
+      (finiteProjectiveModulesEquivProj_functor_obj_obj A P)
+      (finiteProjectiveModulesEquivProj_functor_obj_obj A Q)
+
 /-- The comparison of finitely generated projectives preserves addition of morphisms. -/
 instance : (finiteProjectiveModulesEquivProj A).functor.Additive := by
   unfold finiteProjectiveModulesEquivProj
@@ -50,10 +75,36 @@ instance : (finiteProjectiveModulesEquivProj A).functor.Additive := by
 /-- Contravariant additive functors on the finitely generated projective left modules of a
 ring `A` are equivalent to left `A`-modules. -/
 noncomputable def modCatFiniteProjectiveModulesEquiv :
-    ModCat.{u} (finiteProjectiveModules A).FullSubcategory ≌ ModuleCat.{u} A := by
+    ModCat.{u} (finiteProjectiveModules A).FullSubcategory ≌ ModuleCat.{u} A :=
   let e := finiteProjectiveModulesEquivProj A
-  letI : e.op.functor.Additive := inferInstanceAs e.functor.op.Additive
-  exact (e.op.additiveCongrLeft (E := AddCommGrpCat.{u})).trans
+  haveI : e.op.functor.Additive := by
+    rw [Equivalence.op_functor]
+    infer_instance
+  (e.op.additiveCongrLeft (E := AddCommGrpCat.{u})).trans
     ((ModCat.modCatProjEquiv (SingleObj Aᵐᵒᵖ)).trans (moduleCatEquivModCat A).symm)
+
+/-- The forward functor restricts along Yoneda in the one-object model and recovers the
+left module from that restriction. -/
+@[simp]
+theorem modCatFiniteProjectiveModulesEquiv_functor_obj
+    (F : ModCat.{u} (finiteProjectiveModules A).FullSubcategory) :
+    (modCatFiniteProjectiveModulesEquiv A).functor.obj F =
+      (moduleCatEquivModCat A).inverse.obj
+        ((Functor.additiveWhiskeringLeft
+          (ModCat.projYoneda (SingleObj Aᵐᵒᵖ) ⋙ (finiteProjectiveModulesEquivProj A).inverse).op
+          AddCommGrpCat.{u}).obj F) := by
+  simp only [modCatFiniteProjectiveModulesEquiv, Equivalence.trans_functor,
+    ModCat.modCatProjEquiv_functor]
+  rfl
+
+/-- The inverse extends a left module along Yoneda in the one-object model and pulls back
+that extension to the finitely generated projective left modules. -/
+@[simp]
+theorem modCatFiniteProjectiveModulesEquiv_inverse_obj_obj (M : ModuleCat.{u} A) :
+    ((modCatFiniteProjectiveModulesEquiv A).inverse.obj M).obj =
+      (finiteProjectiveModulesEquivProj A).functor.op ⋙
+        ((ModCat.modCatProjEquiv (SingleObj Aᵐᵒᵖ)).inverse.obj
+          ((moduleCatEquivModCat A).functor.obj M)).obj :=
+  (rfl)
 
 end TauCeti
