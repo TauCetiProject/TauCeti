@@ -57,8 +57,11 @@ theorem LinearMap.exists_comp_eq_comp_subtype_comap_range {R M N V : Type*} [Rin
   let := Module.addCommMonoidToAddCommGroup R (M := N)
   let := Module.addCommMonoidToAddCommGroup R (M := V)
   let W := (range f).comap ι
+  -- By definition of `W`, `ι` sends every vector of `W` into `range f`.
+  have hW (φ : W) : (ι ∘ₗ W.subtype) φ ∈ range f := by
+    simpa only [W, Submodule.mem_comap, comp_apply, Submodule.subtype_apply] using φ.property
   -- `ι` on `W`, corestricted to `range f`; projecting back to `N` recovers `ι` on `W`.
-  let ιW : W →ₗ[R] range f := (ι ∘ₗ W.subtype).codRestrict _ fun φ ↦ φ.property
+  let ιW : W →ₗ[R] range f := (ι ∘ₗ W.subtype).codRestrict _ hW
   have hιW : (range f).subtype ∘ₗ ιW = ι ∘ₗ W.subtype := subtype_comp_codRestrict _ _ _
   -- Lift `ιW` through the surjection `f.rangeRestrict`, which splits since `M` is semisimple.
   obtain ⟨A, hA⟩ : ∃ A : W →ₗ[R] M, f.rangeRestrict ∘ₗ A = ιW :=

@@ -21,7 +21,7 @@ import TauCeti.LinearAlgebra.Projection
 The bidual `E**` of a normed space is in general much larger than `E`, but its
 finite-dimensional pieces are not: every finite-dimensional subspace of `E**` maps back into `E`
 almost isometrically. Precisely, let `ι : V → E**` be a linear isometry from a finite-dimensional
-normed space, let `G` be a finite-dimensional subspace of the dual `E*`, and let `ε > 0`. Then
+seminormed space, let `G` be a finite-dimensional subspace of the dual `E*`, and let `ε > 0`. Then
 some linear map `T : V → E` satisfies `(1 - ε) ‖v‖ ≤ ‖T v‖ ≤ (1 + ε) ‖v‖`, preserves the pairing
 with `G` (`g (T v) = ι v g` for `g ∈ G`), and inverts the canonical embedding `J : E → E**` on
 `V` (`T v = x` whenever `ι v = J x`). This is the **principle of local reflexivity** of
@@ -40,9 +40,10 @@ particular `E**` is finitely representable in `E`.
 ## Implementation notes
 
 A finite-dimensional subspace `F` of `E**` enters through its inclusion `ι : F → E**`, as in
-the proof of `TauCeti.finitelyRepresentable_doubleDual`; stating the theorem for an isometric
-embedding of an arbitrary finite-dimensional normed space keeps it usable for maps that are not
-literally inclusions.
+the proof of `TauCeti.finitelyRepresentable_doubleDual`; stating the theorem for an isometry
+from an arbitrary finite-dimensional seminormed space keeps it usable for maps that are not
+literally inclusions. Such an isometry factors through the separation quotient of `V`, a normed
+space, so the main argument runs for normed `V`.
 
 Linear maps `T : V → E` are measured by their values
 `(T uᵢ)ᵢ` at a finite net `uᵢ` of the unit sphere of `V`, in the sup-normed product `κ → E`.
@@ -236,15 +237,12 @@ end TauCeti
 namespace LinearIsometry
 
 variable [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
 
-/-- **The principle of local reflexivity.** Let `ι : V → E**` be a linear isometry from a
-finite-dimensional normed space into the bidual of `E`, let `G` be a finite-dimensional subspace
-of the dual of `E`, and let `ε > 0`. Then some continuous linear map `T : V → E` satisfies
-`(1 - ε) ‖v‖ ≤ ‖T v‖ ≤ (1 + ε) ‖v‖`, preserves the pairing with `G` in the sense that
-`g (T v) = ι v g` for `g ∈ G`, and inverts the canonical embedding on `V`: `T v = x` whenever
-`ι v` is the canonical image of `x : E`. -/
-theorem exists_continuousLinearMap_of_doubleDual [FiniteDimensional 𝕜 V]
+/-- The principle of local reflexivity (`LinearIsometry.exists_continuousLinearMap_of_doubleDual`)
+for a normed space `V`, where the finite-dimensional space `V` is proper and linear maps out of it
+are continuous. -/
+private theorem exists_continuousLinearMap_of_doubleDual_of_normedSpace {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
     (ι : V →ₗᵢ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
     (G : Submodule 𝕜 (StrongDual 𝕜 E)) [FiniteDimensional 𝕜 G] {ε : ℝ} (hε : 0 < ε) :
     ∃ T : V →L[𝕜] E, (∀ v, (1 - ε) * ‖v‖ ≤ ‖T v‖ ∧ ‖T v‖ ≤ (1 + ε) * ‖v‖) ∧
@@ -254,12 +252,8 @@ theorem exists_continuousLinearMap_of_doubleDual [FiniteDimensional 𝕜 V]
   have := FiniteDimensional.proper_rclike 𝕜 V
   set δ := min ε 1 / 6 with hδ_def
   have hδ : 0 < δ := by positivity
-  have hδε : 3 * δ ≤ ε := by
-    have := min_le_left ε 1
-    rw [hδ_def]; linarith
-  have hδ1 : δ ≤ 1 / 6 := by
-    have := min_le_right ε 1
-    rw [hδ_def]; linarith
+  have hδε : 3 * δ ≤ ε := by rw [hδ_def]; linarith [min_le_left ε 1]
+  have hδ1 : δ ≤ 1 / 6 := by rw [hδ_def]; linarith [min_le_right ε 1]
   -- A finite `δ`-net `t` of the unit sphere of `V`.
   obtain ⟨t, hts, htf, hcover⟩ := finite_cover_balls_of_compact (isCompact_sphere (0 : V) 1) hδ
   have := htf.to_subtype
@@ -276,7 +270,9 @@ theorem exists_continuousLinearMap_of_doubleDual [FiniteDimensional 𝕜 V]
   let F₀ := (LinearMap.range (J : E →ₗ[𝕜] _)).comap ι.toLinearMap
   obtain ⟨A, hA⟩ := LinearMap.exists_comp_eq_comp_subtype_comap_range
     (N := StrongDual 𝕜 (StrongDual 𝕜 E)) (J : E →ₗ[𝕜] _) ι.toLinearMap
-  replace hA (φ : F₀) : J (A φ) = ι φ := LinearMap.congr_fun hA φ
+  replace hA (φ : F₀) : J (A φ) = ι φ := by
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply, ContinuousLinearMap.coe_coe,
+      LinearIsometry.coe_toLinearMap] using LinearMap.congr_fun hA φ
   have hJ : Function.Injective J := (inclusionInDoubleDualLi 𝕜 (E := E)).injective
   obtain ⟨T', hTA, hTG, hTu⟩ := TauCeti.exists_linearMap_norm_apply_lt ι.toLinearMap G' F₀ A hA
     (fun v : t ↦ (v : V))
@@ -295,16 +291,60 @@ theorem exists_continuousLinearMap_of_doubleDual [FiniteDimensional 𝕜 V]
     calc 1 - δ < ‖ι v (h ⟨v, hv⟩)‖ := hh ⟨v, hv⟩
       _ = ‖h ⟨v, hv⟩ (T v)‖ := by rw [hT, hTG v _ hmem, LinearIsometry.coe_toLinearMap]
       _ ≤ ‖h ⟨v, hv⟩‖ * ‖T v‖ := (h _).le_opNorm _
-      _ ≤ 1 * ‖T v‖ := by gcongr; exact (hh1 _).le
-      _ = ‖T v‖ := one_mul _
+      _ ≤ ‖T v‖ := mul_le_of_le_one_left (norm_nonneg _) (hh1 _).le
   obtain ⟨hTlow, hTup⟩ := T.norm_apply_bounds_of_net hnear hlow
     (fun v hv ↦ by simpa [hT] using hTu ⟨v, hv⟩) hδ1
   refine ⟨T, fun v ↦ ⟨?_, ?_⟩, fun v g hg ↦ hTG v g (Submodule.mem_sup_left hg), ?_⟩
   · exact (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg v)).trans (hTlow v)
   · exact (hTup v).trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg v))
   · intro v x hv
+    have hvF : v ∈ F₀ := Submodule.mem_comap.mpr (LinearMap.mem_range.mpr ⟨x, by
+      rw [ContinuousLinearMap.coe_coe, LinearIsometry.coe_toLinearMap, hv]⟩)
     apply hJ
-    rw [hT, ← hv, hTA ⟨v, x, hv.symm⟩, hA]
+    rw [hT, ← hv, hTA ⟨v, hvF⟩, hA]
+
+variable {V : Type*} [SeminormedAddCommGroup V] [Module 𝕜 V]
+
+/-- **The principle of local reflexivity.** Let `ι : V → E**` be a linear isometry from a
+finite-dimensional seminormed space into the bidual of `E`, let `G` be a finite-dimensional
+subspace of the dual of `E`, and let `ε > 0`. Then some continuous linear map `T : V → E`
+satisfies `(1 - ε) ‖v‖ ≤ ‖T v‖ ≤ (1 + ε) ‖v‖`, preserves the pairing with `G` in the sense that
+`g (T v) = ι v g` for `g ∈ G`, and inverts the canonical embedding on `V`: `T v = x` whenever
+`ι v` is the canonical image of `x : E`.
+
+No `NormedSpace 𝕜 V` instance is assumed: the isometry `ι` makes the seminorm of `V`
+homogeneous. -/
+theorem exists_continuousLinearMap_of_doubleDual [FiniteDimensional 𝕜 V]
+    (ι : V →ₗᵢ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E))
+    (G : Submodule 𝕜 (StrongDual 𝕜 E)) [FiniteDimensional 𝕜 G] {ε : ℝ} (hε : 0 < ε) :
+    ∃ T : V →L[𝕜] E, (∀ v, (1 - ε) * ‖v‖ ≤ ‖T v‖ ∧ ‖T v‖ ≤ (1 + ε) * ‖v‖) ∧
+      (∀ v, ∀ g ∈ G, g (T v) = ι v g) ∧
+      ∀ v x, ι v = inclusionInDoubleDual 𝕜 E x → T v = x := by
+  -- The isometry `ι` makes the seminorm of `V` homogeneous, so `V` is a normed space over `𝕜`.
+  let : NormedSpace 𝕜 V := { ‹Module 𝕜 V› with
+    norm_smul_le c v := by
+      rw [← ι.norm_map, ← ι.norm_map v, ι.map_smul]
+      exact (ι v).opNorm_smul_le c }
+  -- `ι` factors isometrically through the separation quotient of `V`, a normed space.
+  let ιQ' := SeparationQuotient.liftCLM ι.toContinuousLinearMap fun x y h ↦
+    (h.map ι.continuous).eq
+  have hιQ' (v : V) : ιQ' (SeparationQuotient.mk v) = ι v := by
+    rw [← LinearIsometry.coe_toContinuousLinearMap]
+    exact SeparationQuotient.liftCLM_mk ι.toContinuousLinearMap _ v
+  let ιQ : SeparationQuotient V →ₗᵢ[𝕜] StrongDual 𝕜 (StrongDual 𝕜 E) :=
+    ⟨ιQ', SeparationQuotient.surjective_mk.forall.2 fun v ↦ by
+      rw [ContinuousLinearMap.coe_coe, hιQ', ι.norm_map, SeparationQuotient.norm_mk]⟩
+  have hιQ (v : V) : ιQ (SeparationQuotient.mk v) = ι v := by
+    rw [LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe, hιQ']
+  obtain ⟨T, hT, hTG, hTJ⟩ := exists_continuousLinearMap_of_doubleDual_of_normedSpace ιQ G hε
+  refine ⟨T.comp (SeparationQuotient.mkCLM 𝕜 V), fun v ↦ ?_, fun v g hg ↦ ?_, fun v x hv ↦ ?_⟩
+  · rw [ContinuousLinearMap.comp_apply, SeparationQuotient.mkCLM_apply,
+      ← SeparationQuotient.norm_mk v]
+    exact hT (SeparationQuotient.mk v)
+  · rw [ContinuousLinearMap.comp_apply, SeparationQuotient.mkCLM_apply,
+      hTG (SeparationQuotient.mk v) g hg, hιQ]
+  · rw [ContinuousLinearMap.comp_apply, SeparationQuotient.mkCLM_apply]
+    exact hTJ (SeparationQuotient.mk v) x (by rw [hιQ, hv])
 
 /-- **The principle of local reflexivity**, with multiplicative bounds: under the
 hypotheses of `LinearIsometry.exists_continuousLinearMap_of_doubleDual`, some continuous linear
