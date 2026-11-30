@@ -683,17 +683,23 @@ variable {Y H F : Type*} [TopologicalSpace Y] [CompactSpace Y]
 
 include hs hf hjets
 
-/-- **The derivative of an integrated spatial jet.** For a compact family with jointly continuous
-spatial jets, the integral of the `k`-th spatial jet has, at every point of `s`, the derivative
-given by currying the integral of the `(k + 1)`-th spatial jet. -/
-theorem hasFDerivAt_integral_iteratedFDeriv_of_continuous_jets (k : ℕ) {x : H} (hx : x ∈ s) :
+omit hf hjets in
+/-- **The derivative of an integrated spatial jet.** If every slice `f y` is `C^(k+1)` on the open
+set `s` and the `k`-th and `(k + 1)`-th spatial jets are jointly continuous on `Y × s`, then the
+integral of the `k`-th spatial jet has, at every point of `s`, the derivative given by currying the
+integral of the `(k + 1)`-th spatial jet. -/
+theorem hasFDerivAt_integral_iteratedFDeriv_of_continuous_jets (k : ℕ)
+    (hfk : ∀ y, ContDiffOn ℝ (k + 1 : ℕ) (f y) s)
+    (hk : ContinuousOn (fun p : Y × H ↦ iteratedFDeriv ℝ k (f p.1) p.2) (univ ×ˢ s))
+    (hk₁ : ContinuousOn (fun p : Y × H ↦ iteratedFDeriv ℝ (k + 1) (f p.1) p.2) (univ ×ˢ s))
+    {x : H} (hx : x ∈ s) :
     HasFDerivAt (fun z ↦ ∫ y, iteratedFDeriv ℝ k (f y) z ∂μ)
       (∫ y, iteratedFDeriv ℝ (k + 1) (f y) x ∂μ).curryLeft x := by
   have hjet (y : Y) (z : H) (hz : z ∈ s) :
       HasFDerivAt (iteratedFDeriv ℝ k (f y))
         (iteratedFDeriv ℝ (k + 1) (f y) z).curryLeft z :=
-    ((hf y z hz).contDiffAt (hs.mem_nhds hz)).differentiableAt_iteratedFDeriv
-      (ENat.natCast_lt_of_coe_top_le_withTop le_rfl k) |>.hasFDerivAt
+    ((hfk y z hz).contDiffAt (hs.mem_nhds hz)).differentiableAt_iteratedFDeriv
+      (by exact_mod_cast Nat.lt_succ_self k) |>.hasFDerivAt
   let C := (continuousMultilinearCurryLeftEquiv ℝ
     (fun _ : Fin (k + 1) ↦ H) F).toContinuousLinearEquiv
   have hcurry (g : H [×k + 1]→L[ℝ] F) : C g = g.curryLeft := by
@@ -702,10 +708,10 @@ theorem hasFDerivAt_integral_iteratedFDeriv_of_continuous_jets (k : ℕ) {x : H}
       continuousMultilinearCurryLeftEquiv_apply, ContinuousMultilinearMap.curryLeft_apply]
   have hvalue : ContinuousOn (fun p : H × Y ↦ iteratedFDeriv ℝ k (f p.2) p.1)
       (s ×ˢ univ) :=
-    (hjets k).comp continuous_swap.continuousOn (fun _ hp ↦ ⟨hp.2, hp.1⟩)
+    hk.comp continuous_swap.continuousOn (fun _ hp ↦ ⟨hp.2, hp.1⟩)
   have hnext : ContinuousOn (fun p : H × Y ↦ C (iteratedFDeriv ℝ (k + 1) (f p.2) p.1))
       (s ×ˢ univ) :=
-    C.continuous.comp_continuousOn ((hjets (k + 1)).comp continuous_swap.continuousOn
+    C.continuous.comp_continuousOn (hk₁.comp continuous_swap.continuousOn
       (fun _ hp ↦ ⟨hp.2, hp.1⟩))
   have hdiff : ContinuousOn (fun p : H × Y ↦ fderiv ℝ (iteratedFDeriv ℝ k (f p.2)) p.1)
       (s ×ˢ univ) := hnext.congr (fun p hp ↦
@@ -741,8 +747,9 @@ theorem hasFTaylorSeriesUpToOn_integral_of_continuous_jets :
       continuousMultilinearCurryFin0_apply, iteratedFDeriv_zero_apply,
       ContinuousMultilinearMap.curry0_apply] using hcomm.symm
   · intro k _ x hx
-    exact (hasFDerivAt_integral_iteratedFDeriv_of_continuous_jets
-      (μ := μ) hs hf hjets k hx).hasFDerivWithinAt
+    exact (hasFDerivAt_integral_iteratedFDeriv_of_continuous_jets (μ := μ) hs k
+      (fun y ↦ (hf y).of_le (ENat.natCast_lt_of_coe_top_le_withTop le_rfl (k + 1)).le)
+      (hjets k) (hjets (k + 1)) hx).hasFDerivWithinAt
   · intro k _
     apply continuousOn_integral_of_compact_support (k := univ) isCompact_univ
     · exact (hjets k).comp continuous_swap.continuousOn
