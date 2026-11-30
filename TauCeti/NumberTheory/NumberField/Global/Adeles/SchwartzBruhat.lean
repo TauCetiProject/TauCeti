@@ -1,0 +1,352 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteFourier
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfiniteFourier
+
+/-!
+# Adelic Schwartz–Bruhat functions and their Fourier transform
+
+Let `K` be a number field with adeles `𝔸_K = K_∞ × 𝔸_f`. This file defines the adelic
+Schwartz–Bruhat space `S(𝔸_K)` as a space of functions and proves that the adelic Fourier
+transform preserves it, acts factorwise and satisfies Fourier inversion.
+
+`S(𝔸_K)` (`adeleSchwartzBruhat`) is the `ℂ`-span of the pure tensors
+`x ↦ φ (x_∞) 1_{a + L} (x_f)` (`adeleTensor`), with `φ` a Schwartz function on the mixed space
+`ℝ^{r₁} × ℂ^{r₂}` and `a + L` a coset of a compact open subgroup of `𝔸_f`. As a set of functions
+this is the inductive limit, over pairs `L₂ ⊆ L₁` of compact open subgroups, of the Schwartz space
+of `K_∞` tensored with the functions on `L₁ / L₂`; it is also spanned by the tensors `φ ⊗ g` with
+`g ∈ C_c^∞(𝔸_f)` (`adeleSchwartzBruhat_eq_span`). No topology is put on it here.
+
+The transform is `𝓕 f (y) = ∫ ψ (-x y) f (x) dμ_𝔸 (x)` (`adeleFourier`), for the standard character
+`ψ = ψ_∞ ψ_f` of `TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar` and the normalized Haar
+measure `μ_𝔸 = μ_∞ × μ_f` of `TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar`. Since
+`ψ` and `μ_𝔸` are products, `𝓕 (φ ⊗ g) = 𝓕_∞ φ ⊗ 𝓕_f g` (`adeleFourier_adeleTensor`), and the
+results of the two factor files give:
+
+* `𝓕` maps `S(𝔸_K)` to itself (`adeleFourier_mem_adeleSchwartzBruhat`,
+  `adeleSchwartzBruhatFourier`), bijectively (`adeleSchwartzBruhatFourier_bijective`);
+* `𝓕 (𝓕 f) (x) = |d_K| • f (-x)` for `f ∈ S(𝔸_K)` (`adeleFourier_adeleFourier`). The infinite
+  part `μ_∞` is already self-dual and the finite part `μ_f` is `|d_K|^(1/2)` times its self-dual
+  measure, so for the self-dual measure `|d_K|^(-1/2) μ_𝔸` this is `f (-x)`.
+
+The standard character `ψ_std` of the roadmap, with `ψ_ℝ (x) = exp (2πix)`, is `x ↦ ψ (-x)`, so
+`𝓕 f (y) = ∫ f (x) ψ_std (x y) dx` is the transform of the roadmap.
+
+## Main definitions
+
+* `TauCeti.GlobalNumberFields.adeleTensor`: the pure tensor `φ ⊗ g`.
+* `TauCeti.GlobalNumberFields.adeleSchwartzBruhat`: the adelic Schwartz–Bruhat space `S(𝔸_K)`.
+* `TauCeti.GlobalNumberFields.adeleFourier`: the adelic Fourier transform.
+* `TauCeti.GlobalNumberFields.adeleSchwartzBruhatFourier`: the transform as a `ℂ`-linear
+  endomorphism of `S(𝔸_K)`.
+
+## Main results
+
+* `TauCeti.GlobalNumberFields.adeleTensor_mem_adeleSchwartzBruhat`,
+  `TauCeti.GlobalNumberFields.adeleSchwartzBruhat_eq_span`: tensors with test functions on `𝔸_f`
+  are Schwartz–Bruhat, and span `S(𝔸_K)`.
+* `TauCeti.GlobalNumberFields.integrable_of_mem_adeleSchwartzBruhat`: Schwartz–Bruhat functions
+  are integrable.
+* `TauCeti.GlobalNumberFields.adeleFourier_adeleTensor`: the transform acts factorwise.
+* `TauCeti.GlobalNumberFields.adeleFourier_mem_adeleSchwartzBruhat`: it preserves `S(𝔸_K)`.
+* `TauCeti.GlobalNumberFields.adeleFourier_adeleFourier`: Fourier inversion on `S(𝔸_K)`.
+* `TauCeti.GlobalNumberFields.adeleSchwartzBruhatFourier_bijective`: the transform is a linear
+  bijection of `S(𝔸_K)`.
+
+## References
+
+* J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, in J. W. S. Cassels
+  and A. Fröhlich, eds., *Algebraic Number Theory* (1967), §§4.1–4.2.
+* A. Weil, *Basic Number Theory*, Chapter VII, §2.
+* D. Ramakrishnan and R. J. Valenza, *Fourier Analysis on Number Fields*, Graduate Texts in
+  Mathematics 186, Springer, 1999, Chapter 5.
+-/
+
+public section
+noncomputable section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing MeasureTheory NumberField
+  NumberField.mixedEmbedding SchwartzMap Set Function
+open scoped NumberField.AdeleRing nonZeroDivisors
+
+namespace TauCeti.GlobalNumberFields
+
+variable {K : Type*} [Field K] [NumberField K]
+
+local notation "𝔸f" => FiniteAdeleRing (𝓞 K) K
+
+local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
+
+/-! ### Coset indicators -/
+
+/-- The indicator `x ↦ 1_L (x - a)` of a coset `a + L` of an open subgroup is locally constant. -/
+theorem isLocallyConstant_indicator_sub (L : OpenAddSubgroup 𝔸f) (a : 𝔸f) :
+    IsLocallyConstant fun x ↦ (L : Set 𝔸f).indicator (1 : 𝔸f → ℂ) (x - a) := by
+  refine (IsLocallyConstant.iff_exists_open _).mpr fun x ↦
+    ⟨{y | y - x ∈ L}, L.isOpen.preimage (continuous_id.sub continuous_const), by simp,
+      fun y (hy : y - x ∈ L) ↦ ?_⟩
+  have h : y - a ∈ L ↔ x - a ∈ L := by
+    rw [show y - a = (y - x) + (x - a) by abel]
+    exact L.toAddSubgroup.add_mem_cancel_left hy
+  by_cases hx : x - a ∈ L
+  · simp [Set.indicator_of_mem (SetLike.mem_coe.mpr hx), Set.indicator_of_mem
+      (SetLike.mem_coe.mpr (h.mpr hx))]
+  · simp [Set.indicator_of_notMem (mt SetLike.mem_coe.mp hx), Set.indicator_of_notMem
+      (mt SetLike.mem_coe.mp (mt h.mp hx))]
+
+/-- The indicator of a coset `a + L` of a compact subgroup has compact support. -/
+theorem hasCompactSupport_indicator_sub {L : OpenAddSubgroup 𝔸f} (hL : IsCompact (L : Set 𝔸f))
+    (a : 𝔸f) : HasCompactSupport fun x ↦ (L : Set 𝔸f).indicator (1 : 𝔸f → ℂ) (x - a) := by
+  refine HasCompactSupport.of_support_subset_isCompact
+    (hL.image (f := fun x : 𝔸f ↦ x + a) (continuous_id.add continuous_const))
+    fun x hx ↦ ⟨x - a, ?_, sub_add_cancel x a⟩
+  by_contra h
+  exact hx (Set.indicator_of_notMem h _)
+
+/-! ### Pure tensors and the Schwartz–Bruhat space -/
+
+open scoped Classical in
+variable (K) in
+/-- The pure tensor `φ ⊗ g` of a Schwartz function `φ` on the mixed space and a function `g` on the
+finite adeles: `x ↦ φ (x_∞) g (x_f)`, with `x_∞` read in the mixed space through
+`InfiniteAdeleRing.continuousAddEquivMixedSpace`. -/
+def adeleTensor (φ : 𝓢(mixedSpace K, ℂ)) (g : 𝔸f → ℂ) : 𝔸[K] → ℂ :=
+  fun x ↦ φ (eMixed x.1) * g x.2
+
+open scoped Classical in
+theorem adeleTensor_apply (φ : 𝓢(mixedSpace K, ℂ)) (g : 𝔸f → ℂ) (x : 𝔸[K]) :
+    adeleTensor K φ g x = φ (eMixed x.1) * g x.2 :=
+  (rfl)
+
+open scoped Classical in
+variable (K) in
+/-- **The adelic Schwartz–Bruhat space** `S(𝔸_K)`: the `ℂ`-span of the pure tensors
+`x ↦ φ (x_∞) 1_{a + L} (x_f)`, where `φ` is a Schwartz function on the mixed space and `a + L` is
+a coset of a compact open subgroup `L` of the finite adeles. It is the space of functions of the
+inductive limit, over pairs `L₂ ⊆ L₁` of compact open subgroups of `𝔸_f`, of `𝓢(K_∞)` tensored
+with the functions on `L₁ / L₂`; equivalently it is spanned by the tensors `φ ⊗ g` with `g`
+locally constant and compactly supported (`adeleSchwartzBruhat_eq_span`). -/
+def adeleSchwartzBruhat : Submodule ℂ (𝔸[K] → ℂ) :=
+  Submodule.span ℂ {f | ∃ (φ : 𝓢(mixedSpace K, ℂ)) (L : OpenAddSubgroup 𝔸f) (a : 𝔸f),
+    IsCompact (L : Set 𝔸f) ∧ f = adeleTensor K φ fun x ↦ (L : Set 𝔸f).indicator 1 (x - a)}
+
+open scoped Classical in
+/-- The pure tensor of a Schwartz function and the indicator of a coset of a compact open
+subgroup is Schwartz–Bruhat. -/
+theorem adeleTensor_indicator_mem_adeleSchwartzBruhat (φ : 𝓢(mixedSpace K, ℂ))
+    {L : OpenAddSubgroup 𝔸f} (hL : IsCompact (L : Set 𝔸f)) (a : 𝔸f) :
+    adeleTensor K φ (fun x ↦ (L : Set 𝔸f).indicator 1 (x - a)) ∈ adeleSchwartzBruhat K :=
+  Submodule.subset_span ⟨φ, L, a, hL, rfl⟩
+
+open scoped Classical in
+/-- **Pure tensors with a test function are Schwartz–Bruhat.** For `φ` Schwartz on the mixed space
+and `g` locally constant and compactly supported on the finite adeles, `φ ⊗ g ∈ S(𝔸_K)`: `g` is a
+finite combination of indicators of cosets of one adelic ideal `t Ô`. -/
+theorem adeleTensor_mem_adeleSchwartzBruhat (φ : 𝓢(mixedSpace K, ℂ)) {g : 𝔸f → ℂ}
+    (hg : IsLocallyConstant g) (hgc : HasCompactSupport g) :
+    adeleTensor K φ g ∈ adeleSchwartzBruhat K := by
+  obtain ⟨t, s, hs⟩ := exists_eq_sum_indicator_finiteAdelicIdeal hg hgc
+  let L : OpenAddSubgroup 𝔸f :=
+    ⟨(finiteAdelicIdeal (toFractionalIdeal t)).toAddSubgroup, isOpen_finiteAdelicIdeal _⟩
+  have hL : IsCompact (L : Set 𝔸f) := Units.isCompact_finiteAdelicIdeal _
+  have heq : adeleTensor K φ g = ∑ y ∈ s,
+      g y • adeleTensor K φ (fun x ↦ (L : Set 𝔸f).indicator 1 (x - y)) := by
+    ext x
+    simp only [adeleTensor_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hs x.2,
+      Finset.mul_sum]
+    refine Finset.sum_congr rfl fun y _ ↦ ?_
+    by_cases hy : x.2 - y ∈ finiteAdelicIdeal (toFractionalIdeal t)
+    · simp [Set.indicator_of_mem (s := (L : Set 𝔸f)) hy, Set.indicator_of_mem
+        (s := (finiteAdelicIdeal (toFractionalIdeal t) : Set 𝔸f)) hy, mul_comm]
+    · simp [Set.indicator_of_notMem (s := (L : Set 𝔸f)) hy, Set.indicator_of_notMem
+        (s := (finiteAdelicIdeal (toFractionalIdeal t) : Set 𝔸f)) hy]
+  rw [heq]
+  exact Submodule.sum_mem _ fun y _ ↦
+    Submodule.smul_mem _ _ (adeleTensor_indicator_mem_adeleSchwartzBruhat φ hL y)
+
+open scoped Classical in
+/-- **`S(𝔸_K)` is spanned by the tensors with test functions**: the pure tensors `φ ⊗ g` with `φ`
+Schwartz on the mixed space and `g` locally constant and compactly supported on the finite adeles
+span the adelic Schwartz–Bruhat space. -/
+theorem adeleSchwartzBruhat_eq_span :
+    adeleSchwartzBruhat K = Submodule.span ℂ {f | ∃ (φ : 𝓢(mixedSpace K, ℂ)) (g : 𝔸f → ℂ),
+      IsLocallyConstant g ∧ HasCompactSupport g ∧ f = adeleTensor K φ g} := by
+  refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
+  · rintro _ ⟨φ, L, a, hL, rfl⟩
+    exact Submodule.subset_span ⟨φ, _, isLocallyConstant_indicator_sub L a,
+      hasCompactSupport_indicator_sub hL a, rfl⟩
+  · rintro _ ⟨φ, g, hg, hgc, rfl⟩
+    exact adeleTensor_mem_adeleSchwartzBruhat φ hg hgc
+
+/-! ### The adelic Fourier transform -/
+
+variable (K) in
+/-- **The Fourier transform on the adeles**, for the standard character `ψ` of `𝔸_K` and the
+normalized Haar measure `μ_𝔸 = μ_∞ × μ_f` (`adeleHaar`): `𝓕 f (y) = ∫ ψ (-x y) f (x) dμ_𝔸 (x)`.
+It is `VectorFourier.fourierIntegral` for the multiplication pairing. The standard character of
+the roadmap, with `ψ_ℝ (x) = exp (2πix)`, is `ψ_std = ψ (-·)`, so this is
+`f̂ (y) = ∫ f (x) ψ_std (x y) dx`. -/
+def adeleFourier (f : 𝔸[K] → ℂ) : 𝔸[K] → ℂ :=
+  VectorFourier.fourierIntegral (adeleAddChar K) (adeleHaar K) (LinearMap.mul 𝔸[K] 𝔸[K]) f
+
+theorem adeleFourier_apply (f : 𝔸[K] → ℂ) (y : 𝔸[K]) :
+    adeleFourier K f y = ∫ x, adeleAddChar K (-(x * y)) • f x ∂adeleHaar K :=
+  (rfl)
+
+open scoped Classical in
+/-- **The adelic transform acts factorwise**: the transform of `φ ⊗ g` is
+`mixedSchwartzFourier K φ ⊗ finiteAdeleFourier K g`, because `ψ` and `μ_𝔸` are products of their
+infinite and finite parts. No hypothesis on `g` is needed. -/
+theorem adeleFourier_adeleTensor (φ : 𝓢(mixedSpace K, ℂ)) (g : 𝔸f → ℂ) :
+    adeleFourier K (adeleTensor K φ g) =
+      adeleTensor K (mixedSchwartzFourier K φ) (finiteAdeleFourier K g) := by
+  ext y
+  have h (x : 𝔸[K]) : adeleAddChar K (-(x * y)) • adeleTensor K φ g x =
+      (infiniteAdeleAddChar K (-(x.1 * y.1)) • φ (eMixed x.1)) *
+        (finiteAdeleAddChar K (-(x.2 * y.2)) • g x.2) := by
+    rw [adeleAddChar_apply, adeleTensor_apply, show (-(x * y)).1 = -(x.1 * y.1) from rfl,
+      show (-(x * y)).2 = -(x.2 * y.2) from rfl]
+    simp only [Circle.smul_def, Circle.coe_mul, smul_eq_mul]
+    ring
+  rw [adeleFourier_apply, adeleTensor_apply,
+    ← infiniteAdeleFourier_comp_continuousAddEquivMixedSpace, infiniteAdeleFourier_apply,
+    finiteAdeleFourier_apply, adeleHaar_def]
+  simp_rw [h]
+  exact integral_prod_mul (μ := infiniteAdeleHaar K) (ν := finiteAdeleHaar K)
+    (fun x ↦ infiniteAdeleAddChar K (-(x * y.1)) • φ (eMixed x))
+    (fun x ↦ finiteAdeleAddChar K (-(x * y.2)) • g x)
+
+open scoped Classical in
+/-- Adelic Schwartz–Bruhat functions are integrable for the normalized Haar measure. -/
+theorem integrable_of_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) :
+    Integrable f (adeleHaar K) := by
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨φ, L, a, hL, rfl⟩ := hf
+    rw [adeleHaar_def]
+    exact (integrable_comp_continuousAddEquivMixedSpace φ).mul_prod
+      ((isLocallyConstant_indicator_sub L a).continuous.integrable_of_hasCompactSupport
+        (μ := finiteAdeleHaar K) (hasCompactSupport_indicator_sub hL a))
+  | zero => exact integrable_zero _ _ _
+  | add f g _ _ hf hg => exact hf.add hg
+  | smul c f _ hf => exact hf.smul c
+
+/-- The pairing `(x, y) ↦ x y` of the adeles is continuous. -/
+private theorem continuous_mul_adeleRing :
+    Continuous fun p : 𝔸[K] × 𝔸[K] ↦ LinearMap.mul 𝔸[K] 𝔸[K] p.1 p.2 :=
+  continuous_mul
+
+/-- The adelic transform is additive on Schwartz–Bruhat functions. -/
+theorem adeleFourier_add {f g : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K)
+    (hg : g ∈ adeleSchwartzBruhat K) :
+    adeleFourier K (f + g) = adeleFourier K f + adeleFourier K g :=
+  VectorFourier.fourierIntegral_add continuous_adeleAddChar continuous_mul_adeleRing
+    (integrable_of_mem_adeleSchwartzBruhat hf) (integrable_of_mem_adeleSchwartzBruhat hg)
+
+/-- The adelic transform is `ℂ`-homogeneous. -/
+theorem adeleFourier_smul (c : ℂ) (f : 𝔸[K] → ℂ) :
+    adeleFourier K (c • f) = c • adeleFourier K f :=
+  VectorFourier.fourierIntegral_const_smul _ _ _ _ c
+
+/-- The adelic transform of zero is zero. -/
+@[simp]
+theorem adeleFourier_zero : adeleFourier K 0 = 0 := by
+  simpa using adeleFourier_smul (K := K) 0 0
+
+open scoped Classical in
+/-- **The adelic transform preserves `S(𝔸_K)`.** On a generator `φ ⊗ 1_{a + L}` it is
+`mixedSchwartzFourier K φ ⊗ 𝓕_f 1_{a + L}`, and the finite transform of a coset indicator is
+locally constant with compact support. -/
+theorem adeleFourier_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) :
+    adeleFourier K f ∈ adeleSchwartzBruhat K := by
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨φ, L, a, hL, rfl⟩ := hf
+    rw [adeleFourier_adeleTensor]
+    exact adeleTensor_mem_adeleSchwartzBruhat _
+      (isLocallyConstant_finiteAdeleFourier (hasCompactSupport_indicator_sub hL a))
+      (hasCompactSupport_finiteAdeleFourier (isLocallyConstant_indicator_sub L a)
+        (hasCompactSupport_indicator_sub hL a))
+  | zero => simp
+  | add f g hf hg hFf hFg => rw [adeleFourier_add hf hg]; exact add_mem hFf hFg
+  | smul c f _ hFf => rw [adeleFourier_smul]; exact Submodule.smul_mem _ c hFf
+
+variable (K) in
+/-- **The adelic Fourier transform on `S(𝔸_K)`**, as a `ℂ`-linear endomorphism. -/
+def adeleSchwartzBruhatFourier : adeleSchwartzBruhat K →ₗ[ℂ] adeleSchwartzBruhat K where
+  toFun f := ⟨adeleFourier K f, adeleFourier_mem_adeleSchwartzBruhat f.property⟩
+  map_add' f g := Subtype.ext (adeleFourier_add f.property g.property)
+  map_smul' c f := Subtype.ext (adeleFourier_smul (K := K) c (f : 𝔸[K] → ℂ))
+
+@[simp]
+theorem coe_adeleSchwartzBruhatFourier (f : adeleSchwartzBruhat K) :
+    (adeleSchwartzBruhatFourier K f : 𝔸[K] → ℂ) = adeleFourier K f := by
+  simp [adeleSchwartzBruhatFourier]
+
+open scoped Classical in
+/-- **Fourier inversion on `S(𝔸_K)`.** For an adelic Schwartz–Bruhat function `f`,
+`𝓕 (𝓕 f) (x) = |d_K| • f (-x)`. The infinite part `μ_∞` of the normalized measure is self-dual
+(`mixedSchwartzFourier_mixedSchwartzFourier`) and the finite part contributes
+`μ_f(𝔇⁻¹ Ô) = |d_K|` (`finiteAdeleFourier_finiteAdeleFourier`). -/
+theorem adeleFourier_adeleFourier {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) (x : 𝔸[K]) :
+    adeleFourier K (adeleFourier K f) x = |(discr K : ℝ)| • f (-x) := by
+  induction hf using Submodule.span_induction generalizing x with
+  | mem f hf =>
+    obtain ⟨φ, L, a, hL, rfl⟩ := hf
+    rw [adeleFourier_adeleTensor, adeleFourier_adeleTensor, adeleTensor_apply,
+      mixedSchwartzFourier_mixedSchwartzFourier, finiteAdeleFourier_finiteAdeleFourier
+        (isLocallyConstant_indicator_sub L a) (hasCompactSupport_indicator_sub hL a),
+      adeleTensor_apply, ← map_neg, show (-x).1 = -x.1 from rfl, show (-x).2 = -x.2 from rfl,
+      Complex.real_smul, Complex.real_smul]
+    ring
+  | zero => simp
+  | add f g hf hg hFf hFg =>
+    rw [adeleFourier_add hf hg, adeleFourier_add (adeleFourier_mem_adeleSchwartzBruhat hf)
+      (adeleFourier_mem_adeleSchwartzBruhat hg), Pi.add_apply, hFf, hFg, Pi.add_apply, smul_add]
+  | smul c f _ hFf =>
+    rw [adeleFourier_smul, adeleFourier_smul, Pi.smul_apply, hFf, Pi.smul_apply, smul_comm]
+
+open scoped Classical in
+/-- `S(𝔸_K)` is stable under `f ↦ (x ↦ f (-x))`: `φ ⊗ 1_{a + L}` goes to `φ (-·) ⊗ 1_{-a + L}`. -/
+theorem comp_neg_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) :
+    (fun x ↦ f (-x)) ∈ adeleSchwartzBruhat K := by
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨φ, L, a, hL, rfl⟩ := hf
+    convert adeleTensor_indicator_mem_adeleSchwartzBruhat
+      (compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.neg ℝ) φ) hL (-a) using 1
+    ext x
+    have hL' : (-x.2 - a ∈ L) ↔ (x.2 - -a ∈ L) := by
+      rw [show x.2 - -a = -(-x.2 - a) by abel]
+      exact ⟨fun h ↦ neg_mem h, fun h ↦ by simpa only [neg_neg] using neg_mem h⟩
+    simp only [adeleTensor_apply, compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
+      ContinuousLinearEquiv.neg_apply, show (-x).1 = -x.1 from rfl, show (-x).2 = -x.2 from rfl,
+      map_neg, Set.indicator_apply, SetLike.mem_coe, hL', Pi.one_apply]
+  | zero => exact (adeleSchwartzBruhat K).zero_mem
+  | add f g _ _ hf hg => exact add_mem hf hg
+  | smul c f _ hf => exact Submodule.smul_mem _ c hf
+
+/-- **The adelic Fourier transform is a linear bijection of `S(𝔸_K)`.** Its inverse is
+`f ↦ |d_K|⁻¹ • 𝓕 (x ↦ f (-x))`, by Fourier inversion. -/
+theorem adeleSchwartzBruhatFourier_bijective : Bijective (adeleSchwartzBruhatFourier K) := by
+  have hd : ((|(discr K : ℝ)| : ℝ) : ℂ) ≠ 0 := by
+    exact_mod_cast abs_ne_zero.mpr (Int.cast_ne_zero.mpr (discr_ne_zero K))
+  refine ⟨fun f g hfg ↦ Subtype.ext (funext fun x ↦ ?_), fun g ↦ ?_⟩
+  · have h := congrArg (fun h : adeleSchwartzBruhat K ↦ adeleFourier K h (-x)) hfg
+    simp only [coe_adeleSchwartzBruhatFourier, adeleFourier_adeleFourier f.property,
+      adeleFourier_adeleFourier g.property, neg_neg, Complex.real_smul] at h
+    exact mul_left_cancel₀ hd h
+  · have hg := comp_neg_mem_adeleSchwartzBruhat g.property
+    refine ⟨⟨((|(discr K : ℝ)| : ℝ) : ℂ)⁻¹ • adeleFourier K (fun x ↦ (g : 𝔸[K] → ℂ) (-x)),
+      Submodule.smul_mem _ _ (adeleFourier_mem_adeleSchwartzBruhat hg)⟩, Subtype.ext ?_⟩
+    ext x
+    simp only [coe_adeleSchwartzBruhatFourier, adeleFourier_smul, Pi.smul_apply,
+      adeleFourier_adeleFourier hg, neg_neg, Complex.real_smul, smul_eq_mul]
+    field_simp
+
+end TauCeti.GlobalNumberFields
