@@ -43,9 +43,8 @@ theorem ι_mem_degreeFiltration_succ_of_mem_degreeIdeal {k : ℕ} {x : L}
 theorem comap_degreeFiltration_succ_ι (hι : Function.Injective (ι R : L → U)) (k : ℕ) :
     (((𝓕).ideal (k + 1)).restrictScalars R).comap (ι R : L →ₗ⁅R⁆ U).toLinearMap =
       (d.degreeIdeal ℒ k).toSubmodule := by
-  rw [comap_degreeFiltration_ι ℒ d.degree (d.eq_bot_of_degree_neg ℒ) hι (k + 1)]; ext x
-  simp only [DirectSum.mem_degreeTail_iff, LieSubmodule.mem_toSubmodule, d.mem_degreeIdeal_iff ℒ]
-  exact ⟨fun h n hn => h n (by omega), fun h n hn => h n (by omega)⟩
+  rw [comap_degreeFiltration_ι ℒ d.degree (d.eq_bot_of_degree_neg ℒ) hι (k + 1),
+    PositiveDegrees.degreeIdeal_toSubmodule, PositiveDegrees.degreeSubmodule_eq_degreeTail]
 
 /-- The Lie homomorphism from the order-`k` Lie truncation to the order-`k` enveloping quotient. -/
 noncomputable def truncatedLieToU (k : ℕ) : d.truncatedLie ℒ k →ₗ⁅R⁆ U ⧸ (𝓕).ideal (k + 1) :=

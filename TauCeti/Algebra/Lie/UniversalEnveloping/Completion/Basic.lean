@@ -118,71 +118,70 @@ theorem completedLieToU_injective (hι : Function.Injective (ι R : L → U)) :
 
 /-! ### Homogeneous components in `completedEnveloping` -/
 
-private noncomputable def envelopingIdealSubmodule (k : ℕ) : Submodule R U :=
-  ((𝓕).ideal (k + 1)).restrictScalars R
+private theorem toSubmodule_succ_antitone :
+    Antitone (fun k => (𝓕).toSubmodule R (k + 1)) :=
+  fun _ _ h => (𝓕).toSubmodule_antitone R (Nat.add_le_add_right h 1)
 
-local notation "𝔈" => envelopingIdealSubmodule d ℒ
-
-private theorem envelopingIdealSubmodule_antitone : Antitone (𝔈) :=
-  fun _ _ h => (degreeFiltration ℒ d.degree _).antitone (Nat.add_le_add_right h 1)
-
-private theorem envelopingIdealSubmodule_eq_degreeSubmodule (k : ℕ) :
-    𝔈 k = d.degreeSubmodule (homogeneousSubmodule ℒ) k := by
-  ext a; simp only [envelopingIdealSubmodule, Submodule.restrictScalars_mem,
-    mem_degreeFiltration_ideal_iff, d.mem_degreeSubmodule_iff]
-  exact ⟨fun h n hn => h n (by omega), fun h n hn => h n (by omega)⟩
+private theorem toSubmodule_succ_eq_degreeSubmodule (k : ℕ) :
+    (𝓕).toSubmodule R (k + 1) = d.degreeSubmodule (homogeneousSubmodule ℒ) k := by
+  rw [AlgFiltration.toSubmodule_apply, degreeFiltration_ideal,
+    TauCeti.GradedAlgebra.degreeIdeal_restrictScalars,
+    PositiveDegrees.degreeSubmodule_eq_degreeTail]
 
 private noncomputable def envelopingQuotEquiv (k : ℕ) :
-    (ModuleTower.quotients (𝔈) (envelopingIdealSubmodule_antitone d ℒ)).obj (Opposite.op k) ≃ₗ[R]
+    (ModuleTower.quotients (fun k => (𝓕).toSubmodule R (k + 1))
+        (toSubmodule_succ_antitone d ℒ)).obj (Opposite.op k) ≃ₗ[R]
       U ⧸ (𝓕).ideal (k + 1) :=
-  ModuleTower.quotientsLiftEquiv (𝔈) (envelopingIdealSubmodule_antitone d ℒ) k
-    (Ideal.Quotient.mkₐ R ((𝓕).ideal (k + 1))).toLinearMap
-    (by ext a; simp [envelopingIdealSubmodule, Ideal.Quotient.eq_zero_iff_mem])
-    Ideal.Quotient.mk_surjective
+  ((ModuleTower.quotientsObjEquiv _ _ k).trans
+      (Submodule.quotEquivOfEq _ _ ((𝓕).toSubmodule_apply R (k + 1)))).trans
+    (Submodule.Quotient.restrictScalarsEquiv R ((𝓕).ideal (k + 1)))
 
 private theorem envelopingQuotEquiv_π (k : ℕ) (a : U) :
     envelopingQuotEquiv d ℒ k
-        (ModuleTower.quotientsπ (𝔈) (envelopingIdealSubmodule_antitone d ℒ) k a) =
-      Ideal.Quotient.mk ((𝓕).ideal (k + 1)) a :=
-  ModuleTower.quotientsLiftEquiv_quotientsπ _ _ _ _ _ _ a
+        (ModuleTower.quotientsπ _ (toSubmodule_succ_antitone d ℒ) k a) =
+      Ideal.Quotient.mk ((𝓕).ideal (k + 1)) a := by
+  rw [envelopingQuotEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    ModuleTower.quotientsObjEquiv_quotientsπ, Submodule.quotEquivOfEq_mk]
+  exact Submodule.Quotient.restrictScalarsEquiv_mk R ((𝓕).ideal (k + 1)) a
 
 private noncomputable def toModuleCompletion :
-    Û →ₗ[R] (ModuleTower.quotients (𝔈) (envelopingIdealSubmodule_antitone d ℒ)).lim :=
+    Û →ₗ[R] (ModuleTower.quotients (fun k => (𝓕).toSubmodule R (k + 1))
+      (toSubmodule_succ_antitone d ℒ)).lim :=
   (ModuleTower.quotients _ _).limLift (fun k => (envelopingQuotEquiv d ℒ k).symm.toLinearMap.comp
       ((𝓕).projectionₐ (R := R) k).toLinearMap) fun k => by
-    ext u; apply (envelopingQuotEquiv d ℒ k).injective
-    obtain ⟨a, ha⟩ := ModuleTower.quotientsπ_surjective (𝔈) (envelopingIdealSubmodule_antitone d ℒ)
-      (k + 1) ((envelopingQuotEquiv d ℒ (k + 1)).symm ((𝓕).projection (k + 1) u))
-    have hfa : Ideal.Quotient.mk ((𝓕).ideal (k + 1 + 1)) a = (𝓕).projection (k + 1) u := by
-      rw [← envelopingQuotEquiv_π, ha, LinearEquiv.apply_symm_apply]
+    ext u
+    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective ((𝓕).projection (k + 1) u)
+    have hproj : Ideal.Quotient.mk ((𝓕).ideal (k + 1)) a = (𝓕).projection k u := by
+      rw [← AlgFiltration.factor_projection (𝓕) (Nat.le_succ k) u, ← ha,
+        Ideal.Quotient.factor_mk]
     simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, AlgHom.toLinearMap_apply,
-      AlgFiltration.projectionₐ_apply, LinearEquiv.apply_symm_apply]
-    rw [← ModuleTower.transitionOfLE_succ, ← ha, ModuleTower.transitionOfLE_quotientsπ,
-      envelopingQuotEquiv_π, ← AlgFiltration.factor_projection (𝓕) (Nat.le_succ k) u, ← hfa,
-      Ideal.Quotient.factor_mk]
+      AlgFiltration.projectionₐ_apply]
+    rw [← ha, ← envelopingQuotEquiv_π, LinearEquiv.symm_apply_apply,
+      ModuleTower.transition_quotientsπ, ← hproj, ← envelopingQuotEquiv_π,
+      LinearEquiv.symm_apply_apply]
 
 private theorem limπ_toModuleCompletion (k : ℕ) (u : Û) :
-    (ModuleTower.quotients (𝔈) (envelopingIdealSubmodule_antitone d ℒ)).limπ k
+    (ModuleTower.quotients _ (toSubmodule_succ_antitone d ℒ)).limπ k
         (toModuleCompletion d ℒ u) = (envelopingQuotEquiv d ℒ k).symm ((𝓕).projection k u) := by
   rw [toModuleCompletion, ← LinearMap.comp_apply, ModuleTower.limπ_comp_limLift]
   simp [AlgFiltration.projectionₐ_apply]
 
 /-- The `n`-th homogeneous enveloping component of an element of `completedEnveloping`. -/
 noncomputable def envelopingComponent (n : N) : Û →ₗ[R] homogeneousSubmodule ℒ n :=
-  (d.completionComponent (homogeneousSubmodule ℒ) (𝔈) (envelopingIdealSubmodule_antitone d ℒ)
-    (envelopingIdealSubmodule_eq_degreeSubmodule d ℒ) n).comp (toModuleCompletion d ℒ)
+  (d.completionComponent (homogeneousSubmodule ℒ) _ (toSubmodule_succ_antitone d ℒ)
+    (toSubmodule_succ_eq_degreeSubmodule d ℒ) n).comp (toModuleCompletion d ℒ)
 
 /-- Any representative at a cutoff `k ≥ d.degree n` computes `envelopingComponent`. -/
 theorem envelopingComponent_eq_of_representative {n : N} {k : ℕ} (hn : d.degree n ≤ k)
     (u : Û) (a : U) (ha : Ideal.Quotient.mk ((𝓕).ideal (k + 1)) a = (𝓕).projection k u) :
     envelopingComponent d ℒ n u = decompose (homogeneousSubmodule ℒ) a n := by
-  have hrep : (ModuleTower.quotients (𝔈) (envelopingIdealSubmodule_antitone d ℒ)).limπ k
+  have hrep : (ModuleTower.quotients _ (toSubmodule_succ_antitone d ℒ)).limπ k
       (toModuleCompletion d ℒ u) =
-      ModuleTower.quotientsπ _ (envelopingIdealSubmodule_antitone d ℒ) k a := by
+      ModuleTower.quotientsπ _ (toSubmodule_succ_antitone d ℒ) k a := by
     rw [limπ_toModuleCompletion, ← ha, ← envelopingQuotEquiv_π, LinearEquiv.symm_apply_apply]
   rw [envelopingComponent, LinearMap.comp_apply, d.completionComponent_eq_quotientComponent
-    (homogeneousSubmodule ℒ) (𝔈) (envelopingIdealSubmodule_antitone d ℒ)
-    (envelopingIdealSubmodule_eq_degreeSubmodule d ℒ) n k hn, hrep, d.quotientComponent_mk]
+    (homogeneousSubmodule ℒ) _ (toSubmodule_succ_antitone d ℒ)
+    (toSubmodule_succ_eq_degreeSubmodule d ℒ) n k hn, hrep, d.quotientComponent_mk]
 
 /-- `envelopingComponent` recovers the ordinary homogeneous components on `toCompletion`. -/
 @[simp]
@@ -223,8 +222,8 @@ theorem mk_sum_envelopingComponent (k : ℕ) (u : Û) :
         (∑ m ∈ (d.finite_cutoff k).toFinset, (envelopingComponent d ℒ m u : U)) =
       (𝓕).projection k u := by
   have h := congrArg (envelopingQuotEquiv d ℒ k) <| d.projection_eq_sum_completionComponent
-    (homogeneousSubmodule ℒ) (𝔈) (envelopingIdealSubmodule_antitone d ℒ)
-    (envelopingIdealSubmodule_eq_degreeSubmodule d ℒ)
+    (homogeneousSubmodule ℒ) _ (toSubmodule_succ_antitone d ℒ)
+    (toSubmodule_succ_eq_degreeSubmodule d ℒ)
     (fun _ hn => homogeneousSubmodule_eq_bot_of_notMem_monoid ℒ d hn) k (toModuleCompletion d ℒ u)
   rw [limπ_toModuleCompletion, LinearEquiv.apply_symm_apply, envelopingQuotEquiv_π] at h
   exact h.symm

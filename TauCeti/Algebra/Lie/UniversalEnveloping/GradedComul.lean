@@ -151,36 +151,41 @@ private theorem eq_zero_of_forall_map_proj_eq_zero {z : U ⊗[R] U}
   let _ : _root_.DirectSum.Decomposition C :=
     (_root_.DirectSum.IsInternal.tensorProduct 𝒜 𝒜
       (isInternal_homogeneousSubmodule ℒ) (isInternal_homogeneousSubmodule ℒ)).chooseDecomposition
-  have hcomp (w : U ⊗[R] U) (i j : Γ) :
-      (DirectSum.decompose C w (i, j) : U ⊗[R] U) = TensorProduct.map (π i) (π j) w := by
-    induction w using TensorProduct.inductionOn with
-    | add w₁ w₂ h₁ h₂ => simp [map_add, h₁, h₂]
-    | tmul x y =>
-      induction x using _root_.DirectSum.Decomposition.inductionOn 𝒜 with
-      | zero => simp
-      | add x₁ x₂ h₁ h₂ => simp [TensorProduct.add_tmul, map_add, h₁, h₂]
-      | @homogeneous p x =>
-        induction y using _root_.DirectSum.Decomposition.inductionOn 𝒜 with
-        | zero => simp
-        | add y₁ y₂ h₁ h₂ => simp [TensorProduct.tmul_add, map_add, h₁, h₂]
-        | @homogeneous q y =>
-          have hxy : (x : U) ⊗ₜ[R] (y : U) ∈ C (p, q) :=
-            Submodule.apply_mem_map₂ (TensorProduct.mk R U U) x.property y.property
-          by_cases hpq : (p, q) = (i, j)
-          · obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp hpq
-            rw [DirectSum.decompose_of_mem_same C hxy, TensorProduct.map_tmul,
-              TauCeti.GradedAlgebra.proj_of_mem_same x.property,
-              TauCeti.GradedAlgebra.proj_of_mem_same y.property]
-          · rw [DirectSum.decompose_of_mem_ne C hxy hpq, TensorProduct.map_tmul]
-            rcases ne_or_eq p i with hpi | rfl
-            · rw [TauCeti.GradedAlgebra.proj_of_mem_ne x.property hpi, TensorProduct.zero_tmul]
-            · have hqj : q ≠ j := fun h => hpq (Prod.ext rfl h)
-              rw [TauCeti.GradedAlgebra.proj_of_mem_ne y.property hqj, TensorProduct.tmul_zero]
-  apply (DirectSum.decomposeLinearEquiv C).injective
+  have hcomp (i j : Γ) :
+      (C (i, j)).subtype.comp
+          ((_root_.DirectSum.component R (Γ × Γ) (fun p => C p) (i, j)).comp
+            (_root_.DirectSum.decomposeLinearEquiv C).toLinearMap) =
+        TensorProduct.map (π i) (π j) := by
+    refine _root_.DirectSum.decompose_lhom_ext C fun ⟨p, q⟩ => ?_
+    set f := (C (i, j)).subtype.comp
+      ((_root_.DirectSum.component R (Γ × Γ) (fun p => C p) (i, j)).comp
+        (_root_.DirectSum.decomposeLinearEquiv C).toLinearMap)
+    have hle : Submodule.map₂ (TensorProduct.mk R U U) (𝒜 p) (𝒜 q) ≤
+        LinearMap.eqLocus f (TensorProduct.map (π i) (π j)) :=
+      Submodule.map₂_le.2 fun x hx y hy => ?_
+    · exact LinearMap.ext fun ⟨w, hw⟩ => hle hw
+    · have hxy : x ⊗ₜ[R] y ∈ C (p, q) := Submodule.apply_mem_map₂ (TensorProduct.mk R U U) hx hy
+      rw [LinearMap.mem_eqLocus, LinearMap.comp_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_coe, _root_.DirectSum.decomposeLinearEquiv_apply,
+        ← _root_.DirectSum.apply_eq_component, Submodule.coe_subtype,
+        TensorProduct.mk_apply, TensorProduct.map_tmul]
+      by_cases hpq : (p, q) = (i, j)
+      · obtain ⟨rfl, rfl⟩ := Prod.ext_iff.mp hpq
+        rw [_root_.DirectSum.decompose_of_mem_same C hxy,
+          TauCeti.GradedAlgebra.proj_of_mem_same hx, TauCeti.GradedAlgebra.proj_of_mem_same hy]
+      · rw [_root_.DirectSum.decompose_of_mem_ne C hxy hpq]
+        rcases ne_or_eq p i with hpi | rfl
+        · rw [TauCeti.GradedAlgebra.proj_of_mem_ne hx hpi, TensorProduct.zero_tmul]
+        · rw [TauCeti.GradedAlgebra.proj_of_mem_ne hy fun h => hpq (Prod.ext rfl h),
+            TensorProduct.tmul_zero]
+  apply (_root_.DirectSum.decomposeLinearEquiv C).injective
   rw [map_zero, _root_.DirectSum.decomposeLinearEquiv_apply]
   ext ⟨i, j⟩
-  rw [hcomp z i j, hz i j]
-  rfl
+  have hc := LinearMap.congr_fun (hcomp i j) z
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    _root_.DirectSum.decomposeLinearEquiv_apply, ← _root_.DirectSum.apply_eq_component,
+    Submodule.coe_subtype, hz i j] at hc
+  exact hc
 
 /-- **Componentwise primitivity.** If the comultiplication of `a` agrees with
 `1 ⊗ a + a ⊗ 1` in every bidegree `(i, j)` with `i + j = n`, then the degree-`n` component of `a`

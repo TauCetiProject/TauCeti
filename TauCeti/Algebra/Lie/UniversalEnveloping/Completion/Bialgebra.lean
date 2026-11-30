@@ -139,7 +139,8 @@ theorem completedTensorCounit_completedTensor (hneg : ∀ n, d n < 0 → ℒ n =
     completedCounit_of_representative ℒ d hneg x a ha,
     completedCounit_of_representative ℒ d hneg y b hb]
 
-/-- The completed counit is left-invariant under the completed coproduct. -/
+/-- Composing the completed coproduct with the completed tensor counit recovers the completed
+counit. -/
 @[simp]
 theorem completedTensorCounit_completedCoproduct (hneg : ∀ n, d n < 0 → ℒ n = ⊥)
     (x : completedEnveloping ℒ d hneg) :

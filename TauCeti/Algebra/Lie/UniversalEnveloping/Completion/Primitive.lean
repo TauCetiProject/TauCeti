@@ -68,36 +68,17 @@ theorem isCompletedPrimitive_completedLieToU (x : d.completedLie ℒ) :
     AlgFiltration.projection_includeLeftCompletion, AlgFiltration.projection_includeRightCompletion,
     hrep] using congrArg (((𝓕).tensorProduct R 𝓕).projection k) hprim
 
-private theorem isPrimitiveElem_envelopingComponent_of_mem_monoid {u : Û}
-    (hu : IsCompletedPrimitive ℒ d.degree (d.eq_bot_of_degree_neg ℒ) u) {n : N}
-    (hnP : n ∈ d.monoid) : Bialgebra.IsPrimitiveElem R (envelopingComponent d ℒ n u : U) := by
-  classical
-  let k := (d.degree n).toNat
-  let s := (d.finite_cutoff k).toFinset
-  let a : U := ∑ m ∈ s, (envelopingComponent d ℒ m u : U)
-  have hprim := isPrimitiveElem_proj_of_comul_sub_mem ℒ d.degree (d.eq_bot_of_degree_neg ℒ)
-    (hu.comul_sub_mem_tensorProduct_ideal (mk_sum_envelopingComponent d ℒ k u)) (n := n)
-    (by have := Int.self_le_toNat (d.degree n); omega)
-  have hproj : _root_.GradedAlgebra.proj (homogeneousSubmodule ℒ) n a =
-      (envelopingComponent d ℒ n u : U) := by
-    rw [map_sum, Finset.sum_eq_single n]
-    · exact TauCeti.GradedAlgebra.proj_of_mem_same (envelopingComponent d ℒ n u).property
-    · intro m _ hmn
-      exact TauCeti.GradedAlgebra.proj_of_mem_ne (envelopingComponent d ℒ m u).property hmn
-    · intro hns
-      exact (hns (by simp [s, k, hnP])).elim
-  rwa [hproj] at hprim
-
 /-- Every homogeneous enveloping component of a completed primitive element is an ordinary
 primitive element of `U(L)`. -/
 theorem isPrimitiveElem_envelopingComponent {u : Û}
     (hu : IsCompletedPrimitive ℒ d.degree (d.eq_bot_of_degree_neg ℒ) u) (n : N) :
     Bialgebra.IsPrimitiveElem R (envelopingComponent d ℒ n u : U) := by
-  by_cases hnP : n ∈ d.monoid
-  · exact isPrimitiveElem_envelopingComponent_of_mem_monoid d ℒ hu hnP
-  · have hc0 : (envelopingComponent d ℒ n u : U) = 0 := (Submodule.mem_bot R).mp <|
-      homogeneousSubmodule_eq_bot_of_notMem_monoid ℒ d hnP ▸ (envelopingComponent d ℒ n u).property
-    rw [hc0]; exact (Coalgebra.skewPrimitive R (1 : U) 1).zero_mem
+  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective ((𝓕).projection (d.degree n).toNat u)
+  have hprim := isPrimitiveElem_proj_of_comul_sub_mem ℒ d.degree (d.eq_bot_of_degree_neg ℒ)
+    (hu.comul_sub_mem_tensorProduct_ideal ha) (n := n)
+    (by have := Int.self_le_toNat (d.degree n); omega)
+  rwa [_root_.GradedAlgebra.proj_apply,
+    ← envelopingComponent_eq_of_representative d ℒ (Int.self_le_toNat (d.degree n)) u a ha] at hprim
 
 end CommRing
 

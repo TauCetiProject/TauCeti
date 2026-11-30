@@ -45,7 +45,8 @@ variable (d : PositiveDegrees N) (ℒ : N → Submodule R M)
 def degreeSubmodule (k : ℕ) : Submodule R M :=
   DirectSum.degreeTail ℒ d.degree (k + 1)
 
-/-- The degree submodule is the degree tail above `k + 1`. -/
+/-- The degree submodule is the degree tail starting at `k + 1` (equivalently, the sum of pieces
+of degree strictly greater than `k`). -/
 theorem degreeSubmodule_eq_degreeTail (k : ℕ) :
     d.degreeSubmodule ℒ k = DirectSum.degreeTail ℒ d.degree (k + 1) :=
   (rfl)
