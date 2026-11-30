@@ -105,6 +105,11 @@ theorem normalDilation_normalDilation_inv {t : ℝ} (ht : t ≠ 0) (x : E) :
   rw [← ContinuousLinearMap.comp_apply, ← normalDilation_mul, mul_inv_cancel₀ ht,
     normalDilation_one, ContinuousLinearMap.id_apply]
 
+/-- The normal dilation by `t⁻¹` undoes the normal dilation by `t ≠ 0`. -/
+theorem normalDilation_inv_normalDilation {t : ℝ} (ht : t ≠ 0) (x : E) :
+    V.normalDilation t⁻¹ (V.normalDilation t x) = x := by
+  simpa only [inv_inv] using V.normalDilation_normalDilation_inv (inv_ne_zero ht) x
+
 /-- For `t ≠ 0` the normal dilation by `t` is a linear automorphism, with inverse the normal
 dilation by `t⁻¹`. -/
 def normalDilationEquiv {t : ℝ} (ht : t ≠ 0) : E ≃L[ℝ] E :=
