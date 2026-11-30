@@ -7,9 +7,11 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Subcomplex
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
+import Mathlib.CategoryTheory.Adjunction.Evaluation
 import Mathlib.CategoryTheory.Limits.Types.Coproducts
-import Mathlib.CategoryTheory.Limits.Constructions.FiniteProductsOfBinaryProducts
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
+import Mathlib.Data.Set.Restrict
+import Mathlib.Logic.Equiv.Sigma
 
 /-!
 # Subcomplexes of simplicial coproducts
@@ -27,7 +29,7 @@ namespace SSet.Subcomplex
 
 /-- A subcomplex of the point of a coproduct cocone is the coproduct of its preimages
 along the cocone inclusions. -/
-def isColimitCofanOfPreimage {J : Type u} {X : SSet.{u}} {Y : J → SSet.{u}}
+def isColimitCofanOfPreimage {J : Type w} {X : SSet.{u}} {Y : J → SSet.{u}}
     (S : X.Subcomplex) (f : ∀ j, Y j ⟶ X) (h : IsColimit (Cofan.mk X f)) :
     IsColimit (Cofan.mk S.toSSet (fun j ↦ S.fromPreimage (f j))) := by
   apply evaluationJointlyReflectsColimits
@@ -38,19 +40,24 @@ def isColimitCofanOfPreimage {J : Type u} {X : SSet.{u}} {Y : J → SSet.{u}}
     (Cofan.nonempty_isColimit_iff_bijective_fromSigma _).mp
       ⟨(isColimitMapCoconeCofanMkEquiv _ _ _)
         (isColimitOfPreserves ((evaluation _ _).obj n) h)⟩
-  constructor
-  · rintro ⟨i, x⟩ ⟨j, y⟩ e
-    have hv : (⟨i, x.val⟩ : Σ j, (Y j).obj n) = ⟨j, y.val⟩ :=
-      hb.injective (congrArg Subtype.val e)
-    cases congrArg Sigma.fst hv
-    exact congrArg (Sigma.mk i) (Subtype.ext (heq_iff_eq.mp (Sigma.mk.inj hv).right))
-  · intro x
-    obtain ⟨⟨j, y⟩, hy⟩ := hb.surjective x.val
-    have hm : y ∈ (S.preimage (f j)).obj n := by
-      -- The preimage subcomplex imposes the image membership condition at this degree.
-      change (f j).app n y ∈ S.obj n
-      have he : (f j).app n y = x.val := hy
-      exact he.symm ▸ x.property
-    exact ⟨⟨j, ⟨y, hm⟩⟩, Subtype.ext hy⟩
+  let T := (fun z : Σ j, (Y j).obj n ↦ (f z.fst).app n z.snd) ⁻¹' S.obj n
+  have hT : Set.univ.sigma (fun j ↦ Sigma.mk j ⁻¹' T) = T :=
+    Set.univ_sigma_preimage_mk T
+  let e : (Σ j, (S.preimage (f j)).obj n) ≃ T :=
+    (Equiv.sigmaCongrLeft (Equiv.Set.univ J)).symm.trans <|
+      (Equiv.Set.sigma Set.univ (fun j ↦ Sigma.mk j ⁻¹' T)).symm.trans (Set.equivOfEq hT)
+  have he (z : Σ j, (S.preimage (f j)).obj n) : (e z).val = ⟨z.fst, z.snd.val⟩ := by
+    obtain ⟨j, x⟩ := z
+    rfl
+  have hc : (fun z : Σ j, (S.preimage (f j)).obj n ↦
+      (⟨(f z.fst).app n z.snd.val, z.snd.property⟩ : S.obj n)) =
+      (S.obj n).restrictPreimage (fun z : Σ j, (Y j).obj n ↦ (f z.fst).app n z.snd) ∘ e := by
+    funext z
+    exact Subtype.ext (congrArg (fun y : Σ j, (Y j).obj n ↦ (f y.fst).app n y.snd) (he z).symm)
+  -- Evaluation and the cofan map in Type give the subtype-valued function on the left of hc.
+  change Function.Bijective (fun z : Σ j, (S.preimage (f j)).obj n ↦
+    (⟨(f z.fst).app n z.snd.val, z.snd.property⟩ : S.obj n))
+  rw [hc]
+  exact (hb.restrictPreimage (S.obj n)).comp e.bijective
 
 end SSet.Subcomplex

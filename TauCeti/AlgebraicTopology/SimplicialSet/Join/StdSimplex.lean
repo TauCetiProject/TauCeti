@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.Ba
 public import Mathlib.AlgebraicTopology.SimplicialSet.StrictSegal
 public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Basic
-public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex.Basic
 
 /-!
 # Joins of standard simplices

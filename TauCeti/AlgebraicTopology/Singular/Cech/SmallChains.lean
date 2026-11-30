@@ -91,6 +91,32 @@ theorem openCoverSmallAugmentedSingularNerve_hom_app_ι (n : SimplexCategoryᵒ�
       TopCat.toSSet.map (WidePullback.base (fun _ : Fin (n.unop.len + 1) ↦ openCoverMap U)) := by
   simp [openCoverSmallAugmentedSingularNerve]
 
+/-- The augmented singular map from a tuple intersection to the small singular simplices. -/
+abbrev openCoverCechTupleAugmentation {p : ℕ} (a : Fin (p + 1) → ι) :
+    TopCat.toSSet.obj (TopCat.of (openCoverTupleIntersection U a)) ⟶
+      (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).toSSet :=
+  TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫
+    (openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌)
+
+/-- The tuple augmentation followed by the small-simplex inclusion is the ambient inclusion. -/
+@[simp]
+theorem openCoverCechTupleAugmentation_ι {p : ℕ} (a : Fin (p + 1) → ι) :
+    openCoverCechTupleAugmentation U a ≫ (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).ι =
+      TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal _)) := by
+  let b := WidePullback.base (fun _ : Fin (p + 1) ↦ openCoverMap U)
+  let f := (openCoverSmallAugmentedSingularNerve U).hom.app (op ⦋p⦌)
+  let j := (X.smallSingularSubcomplex (fun i ↦ (U i : Set X))).ι
+  -- At `op ⦋p⦌` the base in the augmentation formula is the base indexed by `Fin (p + 1)`.
+  have hbase : f ≫ j = TopCat.toSSet.map b :=
+    openCoverSmallAugmentedSingularNerve_hom_app_ι U (op ⦋p⦌)
+  calc
+    openCoverCechTupleAugmentation U a ≫ j =
+        TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫ (f ≫ j) := Category.assoc _ _ _
+    _ = TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫ TopCat.toSSet.map b :=
+      congrArg (fun g ↦ TopCat.toSSet.map (openCoverCechTupleInclusion U a) ≫ g) hbase
+    _ = TopCat.toSSet.map (openCoverCechTupleInclusion U a ≫ b) := (Functor.map_comp ..).symm
+    _ = _ := congrArg TopCat.toSSet.map (openCoverTupleInclusion_base U a)
+
 /-- A singular simplex is small for a family of open subsets exactly when, as a map out of the
 topological simplex, it lifts along the map from the disjoint union of the family. -/
 theorem mem_smallSingularSubcomplex_iff_exists_comp_openCoverMap {q : ℕ}
