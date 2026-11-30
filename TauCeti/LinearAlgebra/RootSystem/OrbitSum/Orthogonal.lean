@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.SimplyLaced
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Realization
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orthogonal
 import Mathlib.LinearAlgebra.RootSystem.BaseExists
+import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
 # The orthogonal orbit-sum fold of a simply laced root system
@@ -71,6 +72,23 @@ theorem pairwise_isOrthogonal_orbitIndices_of_pairing_eq_zero (σ : P.Aut) {i : 
     have hpair := g.toHom.pairing (i := i) (j := g.indexEquiv.symm v)
     rwa [_root_.Equiv.apply_symm_apply, horth _ hv' hne, hg_idx] at hpair
   exact fun _ hj _ hk hjk ↦ ⟨hp hj hk hjk, hp hk hj hjk.symm⟩
+
+/-- A fixed root's `σ`-orbit is a singleton and hence pairwise orthogonal. -/
+theorem pairwise_isOrthogonal_orbitIndices_of_indexEquiv_eq (σ : P.Aut) {i : ι}
+    (hfix : σ.indexEquiv i = i) : (P.orbitIndices σ i : Set ι).Pairwise P.IsOrthogonal := by
+  rw [P.orbitIndices_eq_singleton_iff.mpr hfix, Finset.coe_singleton]
+  exact Set.pairwise_singleton _ _
+
+/-- A period-two `σ`-orbit with `P.pairing (σ.indexEquiv i) i = 0` is pairwise orthogonal. -/
+theorem pairwise_isOrthogonal_orbitIndices_of_apply_apply (σ : P.Aut) {i : ι}
+    (hinv : σ.indexEquiv (σ.indexEquiv i) = i) (h0 : P.pairing (σ.indexEquiv i) i = 0) :
+    (P.orbitIndices σ i : Set ι).Pairwise P.IsOrthogonal := by
+  classical
+  refine P.pairwise_isOrthogonal_orbitIndices_of_pairing_eq_zero σ fun j hj hne ↦ ?_
+  rw [P.orbitIndices_eq_pair_of_apply_apply hinv, Finset.mem_insert, Finset.mem_singleton] at hj
+  rcases hj with rfl | rfl
+  · exact absurd rfl hne
+  · exact (σ.pairing_indexEquiv_comm_of_apply_apply hinv).trans h0
 
 /-- For a pairwise-orthogonal `σ`-orbit `P.orbitIndices σ r`, `P.coroot' r (P.orbitSum σ r) = 2`. -/
 theorem coroot'_orbitSum_self_of_pairwise (σ : P.Aut) {r : ι}
@@ -256,6 +274,73 @@ theorem pairingIn_orbitSum_of_pairwise [P.IsCrystallographic] (r : ι) {s : ι}
   FaithfulSMul.algebraMap_injective ℤ R <| by
     rw [algebraMap_pairingIn, F.pairing_orbitSum_of_pairwise r hs, map_sum]
     exact Finset.sum_congr rfl fun k _ ↦ (P.algebraMap_pairingIn ℤ k s).symm
+
+/-- In any orbit-sum realization over a characteristic-zero domain, for any pairwise-orthogonal
+orbit `P.orbitIndices σ r`, `reflectionPerm` acts on `P.orbitSum σ i` via
+`P.orthogonalProd (P.orbitIndices σ r) hr`. -/
+theorem reflectionPerm_orbitSum_of_pairwise {r : ι}
+    (hr : (P.orbitIndices σ r : Set ι).Pairwise P.IsOrthogonal) (i : ι) :
+    F.pairing.reflectionPerm ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩
+      ⟨P.orbitSum σ i, P.orbitSum_mem_foldedIndices σ i⟩ =
+      ⟨P.orbitSum σ (P.weylGroupToPerm (P.orthogonalProd (P.orbitIndices σ r) hr) i),
+        P.orbitSum_mem_foldedIndices σ _⟩ :=
+  F.reflectionPerm_orbitSum_of_aut (u := (P.orthogonalProd (P.orbitIndices σ r) hr : P.Aut))
+    (aut_indexEquiv_comm (P.orthogonalProd_orbitIndices_comm_aut σ hr)) rfl
+    fun x ↦ F.coe_reflection_orbitSum_of_pairwise hr x
+
+/-- In any orbit-sum realization over a characteristic-zero domain, at a `σ`-fixed root `r`, the
+folded reflection in `P.orbitSum σ r` restricts `P.reflection r`. -/
+theorem coe_reflection_orbitSum_of_indexEquiv_eq {r : ι} (hfix : σ.indexEquiv r = r)
+    (x : LinearMap.fixedSubmodule σ.weightMap) :
+    (F.pairing.reflection ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩ x : M) =
+      P.reflection r (x : M) := by
+  rw [reflection_apply, Submodule.coe_sub, Submodule.coe_smul, F.coe_root]
+  dsimp only
+  rw [F.coroot'_orbitSum_of_pairwise
+      (P.pairwise_isOrthogonal_orbitIndices_of_indexEquiv_eq σ hfix) x,
+    orbitSum_eq_root_of_indexEquiv_eq hfix, reflection_apply]
+
+/-- In any orbit-sum realization over a characteristic-zero domain, at a `σ`-fixed root `r`,
+`reflectionPerm` acts on `P.orbitSum σ i` by `P.reflectionPerm r`. -/
+theorem reflectionPerm_orbitSum_of_indexEquiv_eq {r : ι} (hfix : σ.indexEquiv r = r) (i : ι) :
+    F.pairing.reflectionPerm ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩
+      ⟨P.orbitSum σ i, P.orbitSum_mem_foldedIndices σ i⟩ =
+      ⟨P.orbitSum σ (P.reflectionPerm r i), P.orbitSum_mem_foldedIndices σ _⟩ :=
+  F.reflectionPerm_orbitSum_of_aut (u := Equiv.reflection P r)
+    (σ.indexEquiv_reflection_comm_of_indexEquiv_eq hfix) rfl
+    fun x ↦ (F.coe_reflection_orbitSum_of_indexEquiv_eq hfix x).trans
+      (Equiv.reflection_weightMap_apply _ _ _).symm
+
+/-- In any orbit-sum realization over a characteristic-zero domain, at an orthogonal period-two
+pair (`σ² r = r` and `P.pairing (σ.indexEquiv r) r = 0`), the folded reflection in `P.orbitSum σ r`
+restricts `P.reflection r ∘ P.reflection (σ.indexEquiv r)`. -/
+theorem coe_reflection_orbitSum_of_pairing_eq_zero {r : ι}
+    (hinv : σ.indexEquiv (σ.indexEquiv r) = r) (h0 : P.pairing (σ.indexEquiv r) r = 0)
+    (x : LinearMap.fixedSubmodule σ.weightMap) :
+    (F.pairing.reflection ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩ x : M) =
+      P.reflection r (P.reflection (σ.indexEquiv r) (x : M)) := by
+  have hne : σ.indexEquiv r ≠ r := fun h ↦ by simp [h] at h0
+  rw [reflection_apply, Submodule.coe_sub, Submodule.coe_smul, F.coe_root]
+  dsimp only
+  rw [F.coroot'_orbitSum_of_pairwise
+      (P.pairwise_isOrthogonal_orbitIndices_of_apply_apply σ hinv h0) x,
+    P.orbitSum_eq_add_of_apply_apply hinv hne,
+    P.reflection_reflection_of_pairing_eq_zero h0 (x : M),
+    P.coroot'_indexEquiv_of_mem_fixedSubmodule σ r x.property, smul_add, sub_sub,
+    add_comm (P.coroot' r (x : M) • P.root (σ.indexEquiv r))]
+
+/-- In any orbit-sum realization over a characteristic-zero domain, at an orthogonal period-two
+pair (`σ² r = r` and `P.pairing (σ.indexEquiv r) r = 0`), `reflectionPerm` acts on `P.orbitSum σ i`
+by `s_r ∘ s_{σ r}`. -/
+theorem reflectionPerm_orbitSum_of_pairing_eq_zero {r : ι}
+    (hinv : σ.indexEquiv (σ.indexEquiv r) = r) (h0 : P.pairing (σ.indexEquiv r) r = 0) (i : ι) :
+    F.pairing.reflectionPerm ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩
+      ⟨P.orbitSum σ i, P.orbitSum_mem_foldedIndices σ i⟩ =
+      ⟨P.orbitSum σ (P.reflectionPerm r (P.reflectionPerm (σ.indexEquiv r) i)),
+        P.orbitSum_mem_foldedIndices σ _⟩ :=
+  F.reflectionPerm_orbitSum_of_aut (u := Equiv.reflection P r * Equiv.reflection P (σ.indexEquiv r))
+    (σ.indexEquiv_reflection_mul_comm_of_pairing_eq_zero hinv h0) rfl
+    fun x ↦ (F.coe_reflection_orbitSum_of_pairing_eq_zero hinv h0 x).trans (by simp)
 
 end Pairwise
 

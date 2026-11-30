@@ -130,12 +130,16 @@ theorem smul_index_eq_indexEquiv (g : Aut P) (i : ι) :
   (rfl)
 
 /-- The index permutation of a product of automorphisms is the composition of their index
-permutations. -/
+permutations.
+
+Not a `simp` lemma: `RootPairing.Equiv.mul_eq_comp`, `RootPairing.Equiv.toHom_comp`, and
+`RootPairing.Hom.comp_indexEquiv_apply` already simplify its left-hand side. -/
 theorem indexEquiv_mul_apply (f g : Aut P) (i : ι) :
     (f * g).indexEquiv i = f.indexEquiv (g.indexEquiv i) :=
   (rfl)
 
 /-- The weight-space map of `RootPairing.Equiv.reflection P i` is `P.reflection i`. -/
+@[simp]
 theorem reflection_weightMap_apply (P : RootPairing ι R M N) (i : ι) (x : M) :
     (reflection P i).weightMap x = P.reflection i x :=
   (rfl)

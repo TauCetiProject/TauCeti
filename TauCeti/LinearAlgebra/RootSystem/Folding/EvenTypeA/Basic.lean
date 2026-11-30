@@ -8,9 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Folding.EvenTypeA.Model
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Realization
-import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.LinearAlgebra.FixedSubmodule
-import TauCeti.LinearAlgebra.RootSystem.Basic
+import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Orthogonal
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 /-!
@@ -18,13 +17,51 @@ import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 For any finite reduced crystallographic root system `P` of Cartan type `A (2 * n)` over a
 characteristic-zero field `K` with base `b`, Bourbaki labelling `e : b.support ≃ Fin (2 * n)`, and
-diagram-reversing automorphism `σ : P.Aut`, `P.foldedIndices σ` forms a reduced crystallographic
-root system `evenTypeAFoldedPairing` with base `Base.evenTypeAFoldedBase`, realization
-`Base.evenTypeAOrbitSumRealization`, equivalence `Base.typeBBaseChangeEquivEvenTypeAFolded`,
-folded coroots/reflections, `Base.forall_two_dvd_pairingIn_evenTypeAFoldedPairing_iff`, chamber
-transport, lifts, and `Base.evenTypeAFoldedEquiv`.
+diagram-reversing automorphism `σ : P.Aut`, the folded orbit-sum pairing
+`RootPairing.evenTypeAFoldedPairing` on `P.foldedIndices σ` and
+`LinearMap.fixedSubmodule σ.weightMap` is a finite reduced crystallographic root system of Cartan
+type `B n` (equivalently `A 1` when `n = 1`) with `2 * n ^ 2` roots. Its base
+`RootPairing.Base.evenTypeAFoldedBase` has simple roots equal to the `σ`-orbit sums of
+`b.support`, and its `k`-th simple coroot restricts `P.coroot' (e.symm k)` scaled by `1` off the
+middle node (`k + 1 < n`) and by `2` at the middle node (`k + 1 = n`).
+
+Mathematically, this realizes the folded system on the `σ`-invariant weight space for
+invariant-weight transport, dominant-chamber preservation, and simple-coroot integrality (via the
+short-root parity criterion and positive lifts to fixed and paired orbits).
+
+## Main definitions
+
+* `RootPairing.Base.evenTypeAFoldedSimpleIndex`: the `k`-th Bourbaki-numbered folded simple root,
+  given by the orbit sum of `e.symm k`.
+* `RootPairing.evenTypeAFoldedPairing`: the folded root system on `P.foldedIndices σ` and
+  `LinearMap.fixedSubmodule σ.weightMap`.
+* `RootPairing.Base.typeBBaseChangeEquivEvenTypeAFolded`: canonical equivalence from
+  `TauCeti.DynkinType.typeBBaseChangeRootSystem K n` to `evenTypeAFoldedPairing`.
+* `RootPairing.Base.evenTypeAFoldedBase`: the folded base of `evenTypeAFoldedPairing`.
+* `RootPairing.Base.evenTypeAOrbitSumRealization`: bundled `OrbitSumRealization` of `(P, b, σ)`.
+
+## Main results
+
+* `RootPairing.natCard_foldedIndices_evenTypeA`: `P.foldedIndices σ` has cardinality `2 * n ^ 2`.
+* `RootPairing.Base.hasCartanType_evenTypeAFoldedBase` and
+  `RootPairing.Base.hasCartanType_evenTypeAFoldedBase_of_eq_one`: `evenTypeAFoldedBase` has Cartan
+  type `B n`, and `A 1` when `n = 1`.
+* `RootPairing.Base.coroot'_evenTypeAFoldedPairing_simpleIndex`,
+  `RootPairing.Base.coroot'_evenTypeAFoldedPairing_simpleIndex_of_lt`, and
+  `RootPairing.Base.coroot'_evenTypeAFoldedPairing_simpleIndex_of_eq`: simple-coroot evaluation on
+  fixed weights scales by `1` off the middle node and by `2` at it.
+* `RootPairing.Base.isPos_evenTypeAFoldedBase_iff`: folded positivity matches orbit sums of
+  `b`-positive roots.
+* `RootPairing.Base.mem_dominantChamber_evenTypeAFoldedPairing_iff` and
+  `RootPairing.Base.mem_openDominantChamber_evenTypeAFoldedPairing_iff`: closed and open dominant
+  chambers of `evenTypeAFoldedPairing` agree with those of `b` on fixed weights.
+* `RootPairing.Base.forall_two_dvd_pairingIn_evenTypeAFoldedPairing_iff`,
+  `RootPairing.Base.exists_fixed_pos_lift_evenTypeAFoldedBase`,
+  `RootPairing.Base.exists_paired_pos_lift_evenTypeAFoldedBase`, and the short-simple lifts: parity
+  characterization of short folded roots and their positive lifts to fixed and period-two orbits.
 
 ## References
+
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, Plates I--II.
 * J. R. Stembridge, *Folding by automorphisms*, note of 20 August 2008, page 1.
 -/
@@ -137,11 +174,6 @@ private noncomputable def evenTypeAIndexEquiv : Fin (2 * n ^ 2) ≃ P.foldedIndi
           exact (congrArg Subtype.val ((evenTypeAWeightEquiv P b σ hσ e he hrev).symm_apply_apply
             ⟨_, _⟩)).trans (mem_foldedIndices.mp hv).choose_spec⟩⟩
 
-private lemma coe_evenTypeAIndexEquiv_apply (k : Fin (2 * n ^ 2)) :
-    ((evenTypeAIndexEquiv P b σ hσ e he hrev k : P.foldedIndices σ) : M) =
-      (((evenTypeAWeightEquiv P b σ hσ e he hrev).symm
-        ((typeBBaseChangeRootSystem K n).root k) : LinearMap.fixedSubmodule σ.weightMap) : M) := rfl
-
 /-- **The folded root system of `(P, b, σ)` of type `A (2 * n)` under diagram reversal.** -/
 noncomputable def evenTypeAFoldedPairing :
     RootPairing (P.foldedIndices σ) K (LinearMap.fixedSubmodule σ.weightMap)
@@ -217,21 +249,6 @@ theorem indexEquiv_indexEquiv_evenTypeA (j : ι) : σ.indexEquiv (σ.indexEquiv 
     indexEquiv_evenTypeAToZeroSumEquiv_comp_aut P b σ hσ e he hrev,
     finDistinctPairsRevSwap_finDistinctPairsRevSwap]
 
-private lemma orbitSum_eq_add_evenTypeA {j : ι} (h : σ.indexEquiv j ≠ j) :
-    P.orbitSum σ j = P.root j + P.root (σ.indexEquiv j) :=
-  P.orbitSum_eq_add_of_apply_apply (indexEquiv_indexEquiv_evenTypeA P b σ hσ e he hrev j) h
-
-private lemma orbitSum_eq_add_of_pairingIn_ne_two_evenTypeA {j : ι}
-    (h : P.pairingIn ℤ (σ.indexEquiv j) j ≠ 2) :
-    P.orbitSum σ j = P.root j + P.root (σ.indexEquiv j) :=
-  orbitSum_eq_add_evenTypeA P b σ hσ e he hrev (P.ne_of_pairingIn_ne_two h)
-
-private lemma pairing_indexEquiv_eq_neg_one_symm_evenTypeA {j : ι}
-    (h : P.pairingIn ℤ (σ.indexEquiv j) j = -1) :
-    P.pairing j (σ.indexEquiv j) = -1 := (σ.pairing_indexEquiv_comm_of_apply_apply
-      (indexEquiv_indexEquiv_evenTypeA P b σ hσ e he hrev j)).trans
-    (P.pairing_eq_neg_one_of_pairingIn_eq_neg_one h)
-
 /-- Every root `j` of even type `A (2 * n)` under diagram reversal is fixed by `σ`, orthogonal to
 `σ.indexEquiv j`, or adjacent with `P.pairingIn ℤ (σ.indexEquiv j) j = -1`. -/
 theorem indexEquiv_eq_self_or_pairingIn_eq_zero_or_neg_one_evenTypeA (j : ι) :
@@ -258,276 +275,6 @@ theorem indexEquiv_eq_self_or_pairingIn_eq_zero_or_neg_one_evenTypeA (j : ι) :
     · exact Or.inr <| P.pairingIn_eq_of_pairing_eq_intCast (by simp [hpair, h2, h1])
     · exact Or.inl <| P.pairingIn_eq_of_pairing_eq_intCast (by simp [hpair, h2, h1])
 
-omit [P.IsRootSystem] [P.IsReduced] b hσ e he hrev in
-private lemma reflection_fixed_eq_preReflection_of_indexEquiv_eq {j : ι}
-    (hfix : σ.indexEquiv j = j) (x : LinearMap.fixedSubmodule σ.weightMap) :
-    P.reflection j (x : M) = (x : M) - ((if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then (2 : K)
-      else 1) * P.coroot' j (x : M)) • P.orbitSum σ j := by
-  rw [ite_eq_right (by rw [hfix, P.pairingIn_same]; decide), one_mul,
-    orbitSum_eq_root_of_indexEquiv_eq hfix, reflection_apply]
-
-private lemma reflection_fixed_eq_preReflection_of_pairingIn_eq_zero {j : ι}
-    (h0 : P.pairingIn ℤ (σ.indexEquiv j) j = 0) (x : LinearMap.fixedSubmodule σ.weightMap) :
-    P.reflection j (P.reflection (σ.indexEquiv j) (x : M)) = (x : M) - ((if P.pairingIn ℤ
-      (σ.indexEquiv j) j = -1 then (2 : K) else 1) * P.coroot' j (x : M)) • P.orbitSum σ j := by
-  rw [ite_eq_right (by rw [h0]; decide), one_mul, orbitSum_eq_add_of_pairingIn_ne_two_evenTypeA
-    P b σ hσ e he hrev (by rw [h0]; decide), P.reflection_reflection_of_pairing_eq_zero
-    (P.pairing_eq_zero_of_pairingIn_eq_zero h0), P.coroot'_indexEquiv_of_mem_fixedSubmodule σ j
-    x.property, smul_add, sub_sub, add_comm (P.coroot' j (x : M) • P.root (σ.indexEquiv j))]
-
-private lemma reflection_fixed_eq_preReflection_of_pairingIn_eq_neg_one {j : ι}
-    (hneg : P.pairingIn ℤ (σ.indexEquiv j) j = -1) (x : LinearMap.fixedSubmodule σ.weightMap) :
-    P.reflection j (P.reflection (σ.indexEquiv j) (P.reflection j (x : M))) = (x : M) -
-      ((if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then (2 : K) else 1) * P.coroot' j (x : M)) •
-        P.orbitSum σ j := by
-  rw [ite_eq_left hneg, orbitSum_eq_add_of_pairingIn_ne_two_evenTypeA P b σ hσ e he hrev
-    (by rw [hneg]; decide), P.reflection_reflection_reflection_of_pairing_eq_neg_one
-    (P.pairing_eq_neg_one_of_pairingIn_eq_neg_one hneg)
-    (pairing_indexEquiv_eq_neg_one_symm_evenTypeA P b σ hσ e he hrev hneg),
-    P.coroot'_indexEquiv_of_mem_fixedSubmodule σ j x.property, add_comm (P.coroot' j (x : M)),
-    add_comm (P.root (σ.indexEquiv j)), ← two_mul]
-
-private lemma exists_aut_comm_eq_preReflection (j : ι) :
-    (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then (2 : K) else 1) *
-        P.coroot' j (P.orbitSum σ j) = 2 ∧ ∃ w : P.Aut,
-      (∀ r, w.indexEquiv (σ.indexEquiv r) = σ.indexEquiv (w.indexEquiv r)) ∧
-      ∀ x : LinearMap.fixedSubmodule σ.weightMap, w.weightMap (x : M) = (x : M) -
-        ((if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then (2 : K) else 1) *
-          P.coroot' j (x : M)) • P.orbitSum σ j := by
-  rcases P.indexEquiv_eq_self_or_pairingIn_eq_zero_or_neg_one_evenTypeA b σ hσ e he hrev j with
-    hfix | h0 | hneg
-  · exact ⟨by rw [ite_eq_right (by rw [hfix, P.pairingIn_same]; decide), one_mul,
-      orbitSum_eq_root_of_indexEquiv_eq hfix, root_coroot'_eq_pairing, pairing_same],
-      Equiv.reflection P j, σ.indexEquiv_reflection_comm_of_indexEquiv_eq hfix, fun x ↦ by
-        rw [Equiv.reflection_weightMap_apply,
-          reflection_fixed_eq_preReflection_of_indexEquiv_eq P σ hfix x]⟩
-  · have h0K := P.pairing_eq_zero_of_pairingIn_eq_zero h0
-    refine ⟨?_, Equiv.reflection P j * Equiv.reflection P (σ.indexEquiv j),
-      σ.indexEquiv_reflection_mul_comm_of_pairing_eq_zero
-        (indexEquiv_indexEquiv_evenTypeA P b σ hσ e he hrev j) h0K, fun x ↦ by
-        simp [Equiv.reflection_weightMap_apply,
-          reflection_fixed_eq_preReflection_of_pairingIn_eq_zero P b σ hσ e he hrev h0 x]⟩
-    rw [ite_eq_right (by rw [h0]; decide), one_mul, orbitSum_eq_add_of_pairingIn_ne_two_evenTypeA P
-      b σ hσ e he hrev (by rw [h0]; decide), map_add, root_coroot'_eq_pairing,
-      root_coroot'_eq_pairing, pairing_same, h0K, add_zero]
-  · have hnegK := P.pairing_eq_neg_one_of_pairingIn_eq_neg_one hneg
-    refine ⟨?_, Equiv.reflection P j * Equiv.reflection P (σ.indexEquiv j) * Equiv.reflection P j,
-      σ.indexEquiv_reflection_braid_comm_of_pairing_eq_neg_one
-        (indexEquiv_indexEquiv_evenTypeA P b σ hσ e he hrev j) hnegK, fun x ↦ by
-        simp [Equiv.reflection_weightMap_apply,
-          reflection_fixed_eq_preReflection_of_pairingIn_eq_neg_one P b σ hσ e he hrev hneg x]⟩
-    rw [ite_eq_left hneg, orbitSum_eq_add_of_pairingIn_ne_two_evenTypeA P b σ hσ e he hrev
-      (by rw [hneg]; decide), map_add, root_coroot'_eq_pairing, root_coroot'_eq_pairing,
-      pairing_same, hnegK]; norm_num
-
-/-- `coroot'` of `evenTypeAFoldedPairing` coincides with its `coroot`. -/
-@[simp] theorem coroot'_evenTypeAFoldedPairing_eq_coroot (v : P.foldedIndices σ) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).coroot' v =
-      (P.evenTypeAFoldedPairing b σ hσ e he hrev).coroot v :=
-  LinearMap.ext fun x ↦ toLinearMap_evenTypeAFoldedPairing P b σ hσ e he hrev x _
-
-/-- Evaluating the folded coroot functional at `v = P.orbitSum σ j` scales `P.coroot' j x` by `2`
-if `P.pairingIn ℤ (σ.indexEquiv j) j = -1` and by `1` otherwise. -/
-theorem coroot'_evenTypeAFoldedPairing {v : P.foldedIndices σ} {j : ι}
-    (hv : P.orbitSum σ j = (v : M)) (x : LinearMap.fixedSubmodule σ.weightMap) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).coroot' v x =
-      (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) * P.coroot' j (x : M) := by
-  let P' := P.evenTypeAFoldedPairing b σ hσ e he hrev; let f : Module.Dual K _ :=
-    (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then (2 : K) else 1) •
-      (P.coroot' j).comp (LinearMap.fixedSubmodule σ.weightMap).subtype
-  obtain ⟨hc2, w, hw_comm, hw_eq⟩ := exists_aut_comm_eq_preReflection P b σ hσ e he hrev j
-  have heq : P'.coroot' v = f := Module.Dual.eq_of_preReflection_mapsTo (Set.finite_range P'.root)
-    IsRootSystem.span_root_eq_top (P'.coroot_root_two v) (P'.mapsTo_reflection_root v)
-    (by simp only [P', f, LinearMap.smul_apply, LinearMap.comp_apply, Submodule.coe_subtype,
-      coe_root_evenTypeAFoldedPairing, smul_eq_mul, ← hv]; exact hc2)
-    (by rintro _ ⟨u, rfl⟩; obtain ⟨i, hi⟩ := mem_foldedIndices.mp u.property
-        refine ⟨⟨P.orbitSum σ (w.indexEquiv i), P.orbitSum_mem_foldedIndices σ _⟩, Subtype.ext ?_⟩
-        have hu := hw_eq (P'.root u); rw [coe_root_evenTypeAFoldedPairing] at hu
-        simp only [P', f, coe_root_evenTypeAFoldedPairing, Module.preReflection_apply,
-          Submodule.coe_sub, Submodule.coe_smul_of_tower, LinearMap.smul_apply,
-          LinearMap.comp_apply, Submodule.coe_subtype, smul_eq_mul, ← hv]
-        rw [← hu, ← hi, weightMap_orbitSum w hw_comm i])
-  exact LinearMap.congr_fun heq x
-
-/-- Evaluating the folded coroot at `v = P.orbitSum σ j` scales `P.coroot' j x` by `2` if
-`P.pairingIn ℤ (σ.indexEquiv j) j = -1` and by `1` otherwise. -/
-theorem coroot_evenTypeAFoldedPairing {v : P.foldedIndices σ} {j : ι}
-    (hv : P.orbitSum σ j = (v : M)) (x : LinearMap.fixedSubmodule σ.weightMap) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).coroot v x =
-      (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) * P.coroot' j (x : M) :=
-  coroot'_evenTypeAFoldedPairing_eq_coroot P b σ hσ e he hrev v ▸
-    coroot'_evenTypeAFoldedPairing P b σ hσ e he hrev hv x
-
-/-- Simp normal form for the folded coroot at `⟨P.orbitSum σ j, h⟩` evaluated on a fixed weight. -/
-@[simp] theorem coroot_evenTypeAFoldedPairing_mk (j : ι) (h : P.orbitSum σ j ∈ P.foldedIndices σ)
-    (x : LinearMap.fixedSubmodule σ.weightMap) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).coroot ⟨P.orbitSum σ j, h⟩ x =
-      (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) * P.coroot' j (x : M) :=
-  coroot_evenTypeAFoldedPairing P b σ hσ e he hrev rfl x
-
-/-- Pairing of folded roots `u` and `v = P.orbitSum σ j` in terms of `P.coroot' j (u : M)`. -/
-theorem pairing_evenTypeAFoldedPairing {u v : P.foldedIndices σ} {j : ι}
-    (hv : P.orbitSum σ j = (v : M)) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).pairing u v =
-      (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) * P.coroot' j (u : M) := by
-  rw [← root_coroot'_eq_pairing, coroot'_evenTypeAFoldedPairing P b σ hσ e he hrev hv,
-    coe_root_evenTypeAFoldedPairing]
-
-/-- Simp normal form for the pairing of `u` with `⟨P.orbitSum σ j, hj⟩`. -/
-@[simp] theorem pairing_evenTypeAFoldedPairing_mk (u : P.foldedIndices σ) (j : ι)
-    (hj : P.orbitSum σ j ∈ P.foldedIndices σ) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).pairing u ⟨P.orbitSum σ j, hj⟩ =
-      (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) * P.coroot' j (u : M) :=
-  pairing_evenTypeAFoldedPairing P b σ hσ e he hrev rfl
-
-/-- Pairing of `u = P.orbitSum σ i` and `v = P.orbitSum σ j` as a scaled `σ`-orbit sum. -/
-theorem pairing_evenTypeAFoldedPairing_eq_mul_sum {u v : P.foldedIndices σ} {i j : ι}
-    (hu : P.orbitSum σ i = (u : M)) (hv : P.orbitSum σ j = (v : M)) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).pairing u v =
-      (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) *
-        ∑ r ∈ P.orbitIndices σ i, P.pairing r j := by
-  rw [pairing_evenTypeAFoldedPairing P b σ hσ e he hrev hv, ← hu, coroot'_orbitSum]
-
-/-- Integer-valued pairing of folded roots `u = P.orbitSum σ i` and `v = P.orbitSum σ j`. -/
-theorem pairingIn_evenTypeAFoldedPairing {u v : P.foldedIndices σ} {i j : ι}
-    (hu : P.orbitSum σ i = (u : M)) (hv : P.orbitSum σ j = (v : M)) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).pairingIn ℤ u v =
-      (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) *
-        ∑ r ∈ P.orbitIndices σ i, P.pairingIn ℤ r j := by
-  refine FaithfulSMul.algebraMap_injective ℤ K ?_
-  rw [algebraMap_pairingIn, pairing_evenTypeAFoldedPairing_eq_mul_sum P b σ hσ e he hrev hu hv,
-    map_mul, map_sum, apply_ite (algebraMap ℤ K)]
-  simp only [map_ofNat, map_one, algebraMap_pairingIn]
-
-/-- Simp normal form for the integer-valued pairing of folded orbit sums. -/
-@[simp] theorem pairingIn_evenTypeAFoldedPairing_mk (i j : ι)
-    (hi : P.orbitSum σ i ∈ P.foldedIndices σ) (hj : P.orbitSum σ j ∈ P.foldedIndices σ) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).pairingIn ℤ
-        ⟨P.orbitSum σ i, hi⟩ ⟨P.orbitSum σ j, hj⟩ =
-      (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) *
-        ∑ r ∈ P.orbitIndices σ i, P.pairingIn ℤ r j :=
-  pairingIn_evenTypeAFoldedPairing P b σ hσ e he hrev rfl rfl
-
-/-- Action of the folded reflection at `v = P.orbitSum σ j` on `x`, coerced to `M`. -/
-theorem coe_reflection_evenTypeAFoldedPairing {v : P.foldedIndices σ} {j : ι}
-    (hv : P.orbitSum σ j = (v : M)) (x : LinearMap.fixedSubmodule σ.weightMap) :
-    (((P.evenTypeAFoldedPairing b σ hσ e he hrev).reflection v x :
-      LinearMap.fixedSubmodule σ.weightMap) : M) =
-      (x : M) - ((if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) *
-        P.coroot' j (x : M)) • (v : M) := by
-  rw [reflection_apply, Submodule.coe_sub, Submodule.coe_smul_of_tower,
-    coe_root_evenTypeAFoldedPairing, coroot'_evenTypeAFoldedPairing P b σ hσ e he hrev hv]
-
-/-- Simp normal form for the coercion of `reflection ⟨P.orbitSum σ j, hj⟩ x` to `M`. -/
-@[simp] theorem coe_reflection_evenTypeAFoldedPairing_mk (j : ι)
-    (hj : P.orbitSum σ j ∈ P.foldedIndices σ) (x : LinearMap.fixedSubmodule σ.weightMap) :
-    (((P.evenTypeAFoldedPairing b σ hσ e he hrev).reflection ⟨P.orbitSum σ j, hj⟩ x :
-      LinearMap.fixedSubmodule σ.weightMap) : M) =
-      (x : M) - ((if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) *
-        P.coroot' j (x : M)) • P.orbitSum σ j :=
-  coe_reflection_evenTypeAFoldedPairing P b σ hσ e he hrev rfl x
-
-/-- At a `σ`-fixed root `j`, the folded reflection restricts `P.reflection j`. -/
-theorem coe_reflection_evenTypeAFoldedPairing_of_indexEquiv_eq {v : P.foldedIndices σ} {j : ι}
-    (hv : P.orbitSum σ j = (v : M)) (hfix : σ.indexEquiv j = j)
-    (x : LinearMap.fixedSubmodule σ.weightMap) :
-    (((P.evenTypeAFoldedPairing b σ hσ e he hrev).reflection v x :
-      LinearMap.fixedSubmodule σ.weightMap) : M) = P.reflection j (x : M) := by
-  rw [coe_reflection_evenTypeAFoldedPairing P b σ hσ e he hrev hv, ← hv,
-    reflection_fixed_eq_preReflection_of_indexEquiv_eq P σ hfix x]
-
-/-- At an orthogonal pair, the folded reflection restricts `P.reflection j ∘ P.reflection (σ j)`. -/
-theorem coe_reflection_evenTypeAFoldedPairing_of_pairingIn_eq_zero {v : P.foldedIndices σ} {j : ι}
-    (hv : P.orbitSum σ j = (v : M)) (h0 : P.pairingIn ℤ (σ.indexEquiv j) j = 0)
-    (x : LinearMap.fixedSubmodule σ.weightMap) :
-    (((P.evenTypeAFoldedPairing b σ hσ e he hrev).reflection v x :
-      LinearMap.fixedSubmodule σ.weightMap) : M) =
-      P.reflection j (P.reflection (σ.indexEquiv j) (x : M)) := by
-  rw [coe_reflection_evenTypeAFoldedPairing P b σ hσ e he hrev hv, ← hv,
-    reflection_fixed_eq_preReflection_of_pairingIn_eq_zero P b σ hσ e he hrev h0 x]
-
-/-- At an adjacent pair, the folded reflection restricts `s_j ∘ s_{σ j} ∘ s_j`. -/
-theorem coe_reflection_evenTypeAFoldedPairing_of_pairingIn_eq_neg_one {v : P.foldedIndices σ}
-    {j : ι} (hv : P.orbitSum σ j = (v : M)) (hneg : P.pairingIn ℤ (σ.indexEquiv j) j = -1)
-    (x : LinearMap.fixedSubmodule σ.weightMap) :
-    (((P.evenTypeAFoldedPairing b σ hσ e he hrev).reflection v x :
-      LinearMap.fixedSubmodule σ.weightMap) : M) =
-      P.reflection j (P.reflection (σ.indexEquiv j) (P.reflection j (x : M))) := by
-  rw [coe_reflection_evenTypeAFoldedPairing P b σ hσ e he hrev hv, ← hv,
-    reflection_fixed_eq_preReflection_of_pairingIn_eq_neg_one P b σ hσ e he hrev hneg x]
-
-/-- Coercion to `M` of `reflectionPerm v w` for `v = P.orbitSum σ j`. -/
-theorem coe_reflectionPerm_evenTypeAFoldedPairing {v : P.foldedIndices σ} {j : ι}
-    (hv : P.orbitSum σ j = (v : M)) (w : P.foldedIndices σ) :
-    (((P.evenTypeAFoldedPairing b σ hσ e he hrev).reflectionPerm v w : P.foldedIndices σ) : M) =
-      (w : M) - ((if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) *
-        P.coroot' j (w : M)) • (v : M) := by
-  rw [← coe_root_evenTypeAFoldedPairing P b σ hσ e he hrev _, root_reflectionPerm,
-    coe_reflection_evenTypeAFoldedPairing P b σ hσ e he hrev hv, coe_root_evenTypeAFoldedPairing]
-
-/-- Simp normal form for the coercion of `reflectionPerm ⟨P.orbitSum σ j, hj⟩ w` to `M`. -/
-@[simp] theorem coe_reflectionPerm_evenTypeAFoldedPairing_mk (j : ι)
-    (hj : P.orbitSum σ j ∈ P.foldedIndices σ) (w : P.foldedIndices σ) :
-    (((P.evenTypeAFoldedPairing b σ hσ e he hrev).reflectionPerm
-        ⟨P.orbitSum σ j, hj⟩ w : P.foldedIndices σ) : M) =
-      (w : M) - ((if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) *
-        P.coroot' j (w : M)) • P.orbitSum σ j :=
-  coe_reflectionPerm_evenTypeAFoldedPairing P b σ hσ e he hrev rfl w
-
-/-- Self-reflection of a folded index negates its coercion in `M`. -/
-@[simp] theorem coe_reflectionPerm_evenTypeAFoldedPairing_self (v : P.foldedIndices σ) :
-    (((P.evenTypeAFoldedPairing b σ hσ e he hrev).reflectionPerm v v : P.foldedIndices σ) : M) =
-      -(v : M) := by
-  rw [← coe_root_evenTypeAFoldedPairing P b σ hσ e he hrev _, root_reflectionPerm,
-    reflection_apply_self, Submodule.coe_neg, coe_root_evenTypeAFoldedPairing]
-
-private lemma reflectionPerm_evenTypeAFoldedPairing_of_aut {v w : P.foldedIndices σ} {i : ι}
-    (u : P.Aut) (hu_comm : ∀ r, u.indexEquiv (σ.indexEquiv r) = σ.indexEquiv (u.indexEquiv r))
-    (hact : ∀ x : LinearMap.fixedSubmodule σ.weightMap, (((P.evenTypeAFoldedPairing b σ hσ e he
-      hrev).reflection v x : LinearMap.fixedSubmodule σ.weightMap) : M) = u.weightMap (x : M))
-    (hw : P.orbitSum σ i = (w : M)) : (P.evenTypeAFoldedPairing b σ hσ e he hrev).reflectionPerm
-      v w = ⟨P.orbitSum σ (u.indexEquiv i), P.orbitSum_mem_foldedIndices σ _⟩ := Subtype.ext <| by
-  rw [← coe_root_evenTypeAFoldedPairing P b σ hσ e he hrev _, root_reflectionPerm, hact,
-    coe_root_evenTypeAFoldedPairing, ← hw, weightMap_orbitSum u hu_comm i]
-
-/-- At a `σ`-fixed root `j`, `reflectionPerm` sends the orbit of `i` to that of `s_j i`. -/
-theorem reflectionPerm_evenTypeAFoldedPairing_of_indexEquiv_eq {v w : P.foldedIndices σ} {i j : ι}
-    (hv : P.orbitSum σ j = (v : M)) (hw : P.orbitSum σ i = (w : M)) (hfix : σ.indexEquiv j = j) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).reflectionPerm v w =
-      ⟨P.orbitSum σ (P.reflectionPerm j i), P.orbitSum_mem_foldedIndices σ _⟩ :=
-  reflectionPerm_evenTypeAFoldedPairing_of_aut P b σ hσ e he hrev (Equiv.reflection P j)
-    (σ.indexEquiv_reflection_comm_of_indexEquiv_eq hfix) (fun x ↦
-      (coe_reflection_evenTypeAFoldedPairing_of_indexEquiv_eq P b σ hσ e he hrev hv hfix x).trans
-        (Equiv.reflection_weightMap_apply _ _ _).symm) hw
-
-/-- At an orthogonal pair, `reflectionPerm` acts on orbits by `s_j ∘ s_{σ j}`. -/
-theorem reflectionPerm_evenTypeAFoldedPairing_of_pairingIn_eq_zero {v w : P.foldedIndices σ}
-    {i j : ι} (hv : P.orbitSum σ j = (v : M)) (hw : P.orbitSum σ i = (w : M))
-    (h0 : P.pairingIn ℤ (σ.indexEquiv j) j = 0) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).reflectionPerm v w =
-      ⟨P.orbitSum σ (P.reflectionPerm j (P.reflectionPerm (σ.indexEquiv j) i)),
-        P.orbitSum_mem_foldedIndices σ _⟩ :=
-  reflectionPerm_evenTypeAFoldedPairing_of_aut P b σ hσ e he hrev
-    (Equiv.reflection P j * Equiv.reflection P (σ.indexEquiv j))
-    (σ.indexEquiv_reflection_mul_comm_of_pairing_eq_zero (indexEquiv_indexEquiv_evenTypeA P b σ hσ
-      e he hrev j) (P.pairing_eq_zero_of_pairingIn_eq_zero h0))
-    (fun x ↦ (coe_reflection_evenTypeAFoldedPairing_of_pairingIn_eq_zero P b σ hσ e he hrev hv
-      h0 x).trans (by simp [Equiv.reflection_weightMap_apply])) hw
-
-/-- At an adjacent pair, `reflectionPerm` acts on orbits by `s_j ∘ s_{σ j} ∘ s_j`. -/
-theorem reflectionPerm_evenTypeAFoldedPairing_of_pairingIn_eq_neg_one {v w : P.foldedIndices σ}
-    {i j : ι} (hv : P.orbitSum σ j = (v : M)) (hw : P.orbitSum σ i = (w : M))
-    (hneg : P.pairingIn ℤ (σ.indexEquiv j) j = -1) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).reflectionPerm v w =
-      ⟨P.orbitSum σ (P.reflectionPerm j (P.reflectionPerm (σ.indexEquiv j)
-          (P.reflectionPerm j i))), P.orbitSum_mem_foldedIndices σ _⟩ :=
-  reflectionPerm_evenTypeAFoldedPairing_of_aut P b σ hσ e he hrev
-    (Equiv.reflection P j * Equiv.reflection P (σ.indexEquiv j) * Equiv.reflection P j)
-    (σ.indexEquiv_reflection_braid_comm_of_pairing_eq_neg_one (indexEquiv_indexEquiv_evenTypeA P b σ
-      hσ e he hrev j) (P.pairing_eq_neg_one_of_pairingIn_eq_neg_one hneg))
-    (fun x ↦ (coe_reflection_evenTypeAFoldedPairing_of_pairingIn_eq_neg_one P b σ hσ e he hrev
-      hv hneg x).trans (by simp [Equiv.reflection_weightMap_apply])) hw
-
 private lemma evenTypeAIndexEquiv_typeBSimpleIndex (k : Fin n) :
     evenTypeAIndexEquiv P b σ hσ e he hrev (typeBSimpleIndex n k) =
       b.evenTypeAFoldedSimpleIndex σ e k := Subtype.ext <| by
@@ -540,7 +287,11 @@ private lemma evenTypeAIndexEquiv_typeBSimpleIndex (k : Fin n) :
     simp only [LinearEquiv.coe_coe, LinearEquiv.fixedSubmoduleCongr_apply, Equiv.weightEquiv_apply]
     rw [Φ.weightMap_orbitSum_of_autCongr (autCongr_evenTypeAToZeroSumEquiv P b σ hσ e he hrev),
       indexEquiv_evenTypeAToZeroSumEquiv_support]; simp [jk]
-  rw [coe_evenTypeAIndexEquiv_apply, Base.coe_evenTypeAFoldedSimpleIndex, ← hΨ, Ψ.symm_apply_apply]
+  change ((Ψ.symm ((typeBBaseChangeRootSystem K n).root (typeBSimpleIndex n k)) :
+    LinearMap.fixedSubmodule σ.weightMap) : M) = _
+  rw [Base.coe_evenTypeAFoldedSimpleIndex, ← hΨ, Ψ.symm_apply_apply]
+
+section BaseConstruction
 
 variable {P}
 
@@ -632,7 +383,7 @@ theorem Base.mem_support_evenTypeAFoldedBase_iff (v : P.foldedIndices σ) :
       ⟨k, Subtype.ext <| by rcases hk with rfl | h <;> simp [*, P.orbitSum_indexEquiv]⟩⟩
 
 /-- **Bundled orbit-sum realization** of `(P, b, σ)` from `evenTypeAFoldedPairing`. -/
-noncomputable def Base.evenTypeAOrbitSumRealization : P.OrbitSumRealization b σ :=
+@[expose] noncomputable def Base.evenTypeAOrbitSumRealization : P.OrbitSumRealization b σ :=
   ⟨P.evenTypeAFoldedPairing b σ hσ e he hrev, b.evenTypeAFoldedBase σ hσ e he hrev,
     inferInstance, inferInstance, inferInstance, toLinearMap_evenTypeAFoldedPairing P b σ hσ e he
     hrev, coe_root_evenTypeAFoldedPairing P b σ hσ e he hrev,
@@ -645,9 +396,54 @@ noncomputable def Base.evenTypeAOrbitSumRealization : P.OrbitSumRealization b σ
 
 /-- The `.base` projection of `evenTypeAOrbitSumRealization` is `evenTypeAFoldedBase`. -/
 @[simp] theorem Base.base_evenTypeAOrbitSumRealization :
-    (b.pairing_evenTypeAOrbitSumRealization σ hσ e he hrev ▸
-        (b.evenTypeAOrbitSumRealization σ hσ e he hrev).base) =
+    ((b.evenTypeAOrbitSumRealization σ hσ e he hrev).base :
+      (P.evenTypeAFoldedPairing b σ hσ e he hrev).Base) =
       b.evenTypeAFoldedBase σ hσ e he hrev := (rfl)
+
+end BaseConstruction
+
+/-- Evaluating the folded coroot functional at `v = P.orbitSum σ j` scales `P.coroot' j x` by `2`
+if `P.pairingIn ℤ (σ.indexEquiv j) j = -1` and by `1` otherwise. -/
+theorem coroot'_evenTypeAFoldedPairing {v : P.foldedIndices σ} {j : ι}
+    (hv : P.orbitSum σ j = (v : M)) (x : LinearMap.fixedSubmodule σ.weightMap) :
+    (P.evenTypeAFoldedPairing b σ hσ e he hrev).coroot' v x =
+      (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) * P.coroot' j (x : M) := by
+  obtain rfl : v = ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ := Subtype.ext hv.symm
+  let F := b.evenTypeAOrbitSumRealization σ hσ e he hrev
+  have hinv := indexEquiv_indexEquiv_evenTypeA P b σ hσ e he hrev j
+  rcases P.indexEquiv_eq_self_or_pairingIn_eq_zero_or_neg_one_evenTypeA b σ hσ e he hrev j with
+    hfix | h0 | hneg
+  · rw [ite_eq_right (by rw [hfix, P.pairingIn_same]; decide), one_mul]
+    exact F.coroot'_orbitSum_of_pairwise
+      (P.pairwise_isOrthogonal_orbitIndices_of_indexEquiv_eq σ hfix) x
+  · rw [ite_eq_right (by rw [h0]; decide), one_mul]
+    exact F.coroot'_orbitSum_of_pairwise
+      (P.pairwise_isOrthogonal_orbitIndices_of_apply_apply σ hinv
+        (P.pairing_eq_zero_of_pairingIn_eq_zero h0)) x
+  · rw [ite_eq_left hneg]
+    exact F.coroot'_orbitSum_of_pairing_eq_neg_one hinv
+      (P.pairing_eq_neg_one_of_pairingIn_eq_neg_one hneg) x
+
+/-- Pairing of folded roots `u` and `v = P.orbitSum σ j` in terms of `P.coroot' j (u : M)`. -/
+theorem pairing_evenTypeAFoldedPairing {u v : P.foldedIndices σ} {j : ι}
+    (hv : P.orbitSum σ j = (v : M)) :
+    (P.evenTypeAFoldedPairing b σ hσ e he hrev).pairing u v =
+      (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) * P.coroot' j (u : M) := by
+  rw [← root_coroot'_eq_pairing, coroot'_evenTypeAFoldedPairing P b σ hσ e he hrev hv,
+    coe_root_evenTypeAFoldedPairing]
+
+/-- Integer-valued pairing of folded roots `u = P.orbitSum σ i` and `v = P.orbitSum σ j`. -/
+theorem pairingIn_evenTypeAFoldedPairing {u v : P.foldedIndices σ} {i j : ι}
+    (hu : P.orbitSum σ i = (u : M)) (hv : P.orbitSum σ j = (v : M)) :
+    (P.evenTypeAFoldedPairing b σ hσ e he hrev).pairingIn ℤ u v =
+      (if P.pairingIn ℤ (σ.indexEquiv j) j = -1 then 2 else 1) *
+        ∑ r ∈ P.orbitIndices σ i, P.pairingIn ℤ r j := by
+  refine FaithfulSMul.algebraMap_injective ℤ K ?_
+  rw [algebraMap_pairingIn, pairing_evenTypeAFoldedPairing P b σ hσ e he hrev hv, ← hu,
+    coroot'_orbitSum, map_mul, map_sum, apply_ite (algebraMap ℤ K)]
+  simp only [map_ofNat, map_one, algebraMap_pairingIn]
+
+variable {P}
 
 /-- The Cartan matrix of `evenTypeAFoldedBase` along `evenTypeAFoldedSimpleEquiv` is `B n`. -/
 @[simp] theorem Base.cartanMatrix_evenTypeAFoldedBase (i j : Fin n) :
@@ -728,17 +524,19 @@ private lemma indexEquiv_ne_and_pairingIn_ne_neg_one_of_dotProduct_eq_four
       singleParityCheckCode K (Fin (2 * n + 1))) : Fin (2 * n + 1) → K) ⬝ᵥ
       (φ.weightMap (P.orbitSum σ r) : Fin (2 * n + 1) → K) = 4) :
     σ.indexEquiv r ≠ r ∧ P.pairingIn ℤ (σ.indexEquiv r) r ≠ -1 := by
-  set q := φ.indexEquiv r; refine ⟨fun hfix ↦ ?_, fun hneg ↦ ?_⟩
+  set q := φ.indexEquiv r
+  have hinv := indexEquiv_indexEquiv_evenTypeA P b σ hσ e he hrev r
+  refine ⟨fun hfix ↦ ?_, fun hneg ↦ ?_⟩
   · rw [φ.weightMap_orbitSum_of_autCongr hφ r, orbitSum_eq_root_of_indexEquiv_eq
       (by rw [← φ.indexEquiv_apply_of_autCongr_eq hφ, hfix]), root_typeAZeroSumRootPairing,
       typeAZeroSumVec_dotProduct_self K q.property] at hdot; norm_num at hdot
-  · rw [orbitSum_eq_add_of_pairingIn_ne_two_evenTypeA P b σ hσ e he hrev (by rw [hneg]; decide),
+  · rw [P.orbitSum_eq_add_of_apply_apply hinv (P.ne_of_pairingIn_ne_two (by rw [hneg]; decide)),
       map_add, Hom.root_weightMap_apply, Hom.root_weightMap_apply] at hdot
+    have hp1 := P.pairing_eq_neg_one_of_pairingIn_eq_neg_one hneg
+    have hp2 := (σ.pairing_indexEquiv_comm_of_apply_apply hinv).trans hp1
     simp only [Submodule.coe_add, add_dotProduct, dotProduct_add,
       root_dotProduct_root_typeAZeroSumRootPairing, pairing_same,
-      φ.toHom.pairing.trans (P.pairing_eq_neg_one_of_pairingIn_eq_neg_one hneg),
-      φ.toHom.pairing.trans (pairing_indexEquiv_eq_neg_one_symm_evenTypeA P b σ hσ e he hrev hneg)]
-      at hdot; norm_num at hdot
+      φ.toHom.pairing.trans hp1, φ.toHom.pairing.trans hp2] at hdot; norm_num at hdot
 
 private lemma not_short_of_mem_long_orbit (φ : P.Equiv (typeAZeroSumRootPairing K (2 * n)))
     (hφ : φ.autCongr σ = typeAZeroSumRevAut K (2 * n)) {v : P.foldedIndices σ}
@@ -754,8 +552,9 @@ private lemma not_short_of_mem_long_orbit (φ : P.Equiv (typeAZeroSumRootPairing
     b σ hσ e he hrev φ hφ (hr.symm ▸ evenTypeABasisVec_signed_add_dotProduct_self K hij hsum)
   have hx_add : φ.weightMap (v : M) = (typeAZeroSumRootPairing K (2 * n)).root q +
       (typeAZeroSumRootPairing K (2 * n)).root ((typeAZeroSumRevAut K (2 * n)).indexEquiv q) := by
-    rw [← hr, orbitSum_eq_add_evenTypeA P b σ hσ e he hrev hne, map_add, Hom.root_weightMap_apply,
-      Hom.root_weightMap_apply, φ.indexEquiv_apply_of_autCongr_eq hφ]
+    rw [← hr, P.orbitSum_eq_add_of_apply_apply
+      (indexEquiv_indexEquiv_evenTypeA P b σ hσ e he hrev r) hne, map_add,
+      Hom.root_weightMap_apply, Hom.root_weightMap_apply, φ.indexEquiv_apply_of_autCongr_eq hφ]
   let w : P.foldedIndices σ := (φ.foldedIndicesCongr hφ).symm ⟨evenTypeABasisVec K n i,
     (evenTypeAFixedShortLift_spec K n i).2.2 ▸ orbitSum_mem_foldedIndices ..⟩
   obtain ⟨z, hz⟩ := hv_short w
@@ -816,7 +615,10 @@ theorem Base.forall_two_dvd_pairingIn_evenTypeAFoldedPairing_iff {v : P.foldedIn
   · rintro ⟨i, hi | hi⟩ w
     · exact two_dvd_pairingIn_of_weightMap_eq b σ hσ e he hrev φ hφ hi w
     · rw [← dvd_neg, ← pairingIn_reflectionPerm_self_right]
-      exact two_dvd_pairingIn_of_weightMap_eq b σ hσ e he hrev φ hφ (i := i) (by simp [hi]) w
+      exact two_dvd_pairingIn_of_weightMap_eq b σ hσ e he hrev φ hφ (i := i)
+        (by rw [← b.pairing_evenTypeAOrbitSumRealization σ hσ e he hrev,
+          (b.evenTypeAOrbitSumRealization σ hσ e he hrev).coe_reflectionPerm_self,
+          map_neg, hi, neg_neg]) w
 
 private lemma exists_pos_lift_of_short {v : P.foldedIndices σ}
     (hv_pos : (b.evenTypeAFoldedBase σ hσ e he hrev).IsPos v)
@@ -843,7 +645,8 @@ private lemma exists_pos_lift_of_short {v : P.foldedIndices σ}
       _).mpr ⟨Φ.indexEquiv.symm (evenTypeAFixedShortLift n i),
         (b.isPos_map_iff Φ _).mp (by simpa [hb_map] using hp_pos),
         (Φ.weightEquiv.injective <| by simp [Φ.weightMap_orbitSum_of_autCongr hφ, hp_sum,
-          hneg]).trans (coe_reflectionPerm_evenTypeAFoldedPairing_self P b σ hσ e he hrev v).symm⟩)
+          hneg]).trans ((b.evenTypeAOrbitSumRealization σ hσ e he hrev).coe_reflectionPerm_self
+            v).symm⟩)
       (reflectionPerm_self_notMem_posRoots P' _ ((mem_posRoots P' _ v).mpr hv_pos))
 
 /-- Every positive short folded root lifts to a `σ`-fixed positive root of `b`. -/
@@ -940,59 +743,5 @@ theorem Base.mem_openDominantChamber_evenTypeAFoldedPairing_iff
     (fun hc ↦ mul_pos_iff_of_pos_left hc) x
 
 end OrderedField
-
-section Functoriality
-
-variable {ι ι₂ K M N M₂ N₂ : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
-  [AddCommGroup N] [Module K N] [AddCommGroup M₂] [Module K M₂] [AddCommGroup N₂] [Module K N₂]
-  {P : RootPairing ι K M N} [Finite ι] [P.IsRootSystem] [P.IsReduced] [P.IsCrystallographic]
-  {P₂ : RootPairing ι₂ K M₂ N₂} [Finite ι₂] [P₂.IsRootSystem] [P₂.IsReduced] [P₂.IsCrystallographic]
-  (b : P.Base) (σ : P.Aut) {n : ℕ} (hσ : ∀ i ∈ b.support, σ.indexEquiv i ∈ b.support)
-  (e : b.support ≃ Fin (2 * n))
-  (he : ∀ i j, b.cartanMatrix i j = (DynkinType.A (2 * n)).cartanMatrix (e i) (e j))
-  (hrev : ∀ i j : b.support, σ.indexEquiv i = j → e j = (e i).rev)
-  (b₂ : P₂.Base) (σ₂ : P₂.Aut) {n₂ : ℕ} (hσ₂ : ∀ i ∈ b₂.support, σ₂.indexEquiv i ∈ b₂.support)
-  (e₂ : b₂.support ≃ Fin (2 * n₂))
-  (he₂ : ∀ i j, b₂.cartanMatrix i j = (DynkinType.A (2 * n₂)).cartanMatrix (e₂ i) (e₂ j))
-  (hrev₂ : ∀ i j : b₂.support, σ₂.indexEquiv i = j → e₂ j = (e₂ i).rev)
-
-/-- Functoriality of the folded root system under intertwining equivalences `φ : P.Equiv P₂`. -/
-noncomputable def Base.evenTypeAFoldedEquiv (φ : P.Equiv P₂) (hφ : φ.autCongr σ = σ₂) :
-    (P.evenTypeAFoldedPairing b σ hσ e he hrev).Equiv
-      (P₂.evenTypeAFoldedPairing b₂ σ₂ hσ₂ e₂ he₂ hrev₂) :=
-  Equiv.mk' _ _ (φ.weightEquiv.fixedSubmoduleCongr <| LinearMap.ext fun x ↦ by
-    have h := Equiv.autCongr_smul φ σ x; rw [hφ] at h; exact h.symm)
-    (φ.foldedIndicesCongr hφ) fun v ↦ Subtype.ext (by simp)
-
-/-- The weight map of `Base.evenTypeAFoldedEquiv` restricts `φ.weightMap` to fixed submodules. -/
-@[simp] theorem Base.coe_weightMap_evenTypeAFoldedEquiv_apply (φ : P.Equiv P₂)
-    (hφ : φ.autCongr σ = σ₂) (x : LinearMap.fixedSubmodule σ.weightMap) :
-    (((b.evenTypeAFoldedEquiv σ hσ e he hrev b₂ σ₂ hσ₂ e₂ he₂ hrev₂ φ hφ).weightMap x :
-      LinearMap.fixedSubmodule σ₂.weightMap) : M₂) = φ.weightMap (x : M) := by
-  simp [Base.evenTypeAFoldedEquiv, Equiv.mk']
-
-/-- The index equivalence of `Base.evenTypeAFoldedEquiv` is `φ.foldedIndicesCongr hφ`. -/
-@[simp] theorem Base.indexEquiv_evenTypeAFoldedEquiv (φ : P.Equiv P₂) (hφ : φ.autCongr σ = σ₂) :
-    (b.evenTypeAFoldedEquiv σ hσ e he hrev b₂ σ₂ hσ₂ e₂ he₂ hrev₂ φ hφ).indexEquiv =
-      φ.foldedIndicesCongr hφ := (rfl)
-
-/-- `Base.evenTypeAFoldedEquiv` transports `evenTypeAFoldedBase` when `φ` sends `b` to `b₂`. -/
-theorem Base.map_evenTypeAFoldedBase (φ : P.Equiv P₂) (hφ : φ.autCongr σ = σ₂)
-    (hb : b.map φ = b₂) :
-    (b.evenTypeAFoldedBase σ hσ e he hrev).map (b.evenTypeAFoldedEquiv σ hσ e he hrev b₂ σ₂
-      hσ₂ e₂ he₂ hrev₂ φ hφ) = b₂.evenTypeAFoldedBase σ₂ hσ₂ e₂ he₂ hrev₂ := by classical
-  ext w; rw [Base.support_map_eq, mem_image]
-  refine ⟨fun ⟨v, hv, hvw⟩ ↦ ?_, fun hw ↦ ?_⟩
-  · obtain ⟨j, hj, hvj⟩ := (b.mem_support_evenTypeAFoldedBase_iff σ hσ e he hrev v).mp hv
-    exact (b₂.mem_support_evenTypeAFoldedBase_iff σ₂ hσ₂ e₂ he₂ hrev₂ _).mpr ⟨φ.indexEquiv j,
-      hb ▸ Base.support_map_eq (b := b) φ ▸ mem_image_of_mem _ hj,
-      by simp [← hvw, ← hvj, φ.weightMap_orbitSum_of_autCongr hφ j]⟩
-  · obtain ⟨j₂, hj₂, hwj⟩ := (b₂.mem_support_evenTypeAFoldedBase_iff σ₂ hσ₂ e₂ he₂ hrev₂ w).mp hw
-    obtain ⟨j, hj, rfl⟩ := by rwa [← hb, Base.support_map_eq, mem_image] at hj₂
-    exact ⟨⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩,
-      (b.mem_support_evenTypeAFoldedBase_iff σ hσ e he hrev _).mpr ⟨j, hj, rfl⟩,
-      Subtype.ext (by simp [← hwj, φ.weightMap_orbitSum_of_autCongr hφ j])⟩
-
-end Functoriality
 
 end RootPairing

@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 public import TauCeti.LinearAlgebra.RootSystem.Map
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
+import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Cone
 
@@ -29,8 +30,12 @@ independent and positively generate all positive orbit sums.
 `LinearMap.fixedSubmodule σ.weightMap` and its linear dual, indexed by `P.foldedIndices σ`, paired
 by evaluation, with orbit-sum roots and simple-orbit base. Over a characteristic-zero domain it is
 unique (`ext`, `Subsingleton`); when `σ` stabilizes `b` over a characteristic-zero ring, positivity
-in `F.base` matches `b`. We also construct `OrbitSumRealization.one` (`equivOne`) and transport
-along intertwining based equivalences (`map`, `mapEquiv`, `equivOfMap`).
+in `F.base` matches `b`. We also construct `OrbitSumRealization.one` (`equivOne`), transport
+along intertwining based equivalences (`map`, `mapEquiv`, `equivOfMap`), and derive per-orbit
+coroot, reflection, pairing, and `reflectionPerm` formulas for adjacent period-two orbits
+(`coroot_orbitSum_of_pairing_eq_neg_one`, `coe_reflection_orbitSum_of_pairing_eq_neg_one`,
+`pairing_orbitSum_of_pairing_eq_neg_one`, `reflectionPerm_orbitSum_of_pairing_eq_neg_one`,
+`reflectionPerm_orbitSum_of_aut`).
 
 The folded integral structures are the invariant parts of the original ones: when `σ` stabilizes
 `b.support`, a `σ`-fixed vector lies in the positive root monoid, respectively the root lattice, of
@@ -276,7 +281,164 @@ theorem orbitSum_mem_support_base {j : ι} (hj : j ∈ b.support) :
     ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ ∈ F.base.support :=
   F.mem_support_base_iff.mpr ⟨j, hj, rfl⟩
 
+/-- Self-reflection of a folded index negates its coercion in `M`. -/
+@[simp] theorem coe_reflectionPerm_self (u : P.foldedIndices σ) :
+    (F.pairing.reflectionPerm u u : M) = -(u : M) := by
+  rw [← F.coe_root, root_reflectionPerm, reflection_apply_self, Submodule.coe_neg, F.coe_root]
+
+/-- An automorphism commuting with `σ` on root indices that realizes the folded reflection at `v`
+on `LinearMap.fixedSubmodule σ.weightMap` acts on `P.orbitSum σ i` by `u.indexEquiv`. -/
+theorem reflectionPerm_orbitSum_of_aut {u : P.Aut}
+    (hu : ∀ r, u.indexEquiv (σ.indexEquiv r) = σ.indexEquiv (u.indexEquiv r))
+    {v w : P.foldedIndices σ} {i : ι} (hw : P.orbitSum σ i = (w : M))
+    (hact : ∀ x : LinearMap.fixedSubmodule σ.weightMap,
+      (F.pairing.reflection v x : M) = u.weightMap (x : M)) :
+    F.pairing.reflectionPerm v w =
+      ⟨P.orbitSum σ (u.indexEquiv i), P.orbitSum_mem_foldedIndices σ _⟩ :=
+  Subtype.ext <| by
+    rw [← F.coe_root, root_reflectionPerm, hact, F.coe_root, ← hw, weightMap_orbitSum u hu i]
+
 end Basic
+
+/-! ### Per-orbit formulas for adjacent period-two orbits -/
+
+section Adjacent
+
+variable {ι R M N : Type*} [CommRing R] [IsDomain R] [CharZero R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {P : RootPairing ι R M N} [Finite ι] {b : P.Base} {σ : P.Aut} (F : P.OrbitSumRealization b σ)
+
+private lemma ne_of_pairing_eq_neg_one {ι R M N : Type*} [CommRing R] [CharZero R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {P : RootPairing ι R M N} {σ : P.Aut} {r : ι} (hneg : P.pairing (σ.indexEquiv r) r = -1) :
+    σ.indexEquiv r ≠ r := fun h ↦ by
+  have h2 : (2 : R) = -1 := by simpa [h] using hneg
+  exact absurd (Nat.cast_eq_zero.mp (show ((3 : ℕ) : R) = 0 by
+    rw [Nat.cast_ofNat]; linear_combination h2)) (by decide)
+
+/-- In any orbit-sum realization over a characteristic-zero domain, for an adjacent period-two
+orbit (`σ² r = r` and `P.pairing (σ.indexEquiv r) r = -1`), the folded coroot of
+`P.orbitSum σ r` is `2 • (P.coroot' r)` restricted to `LinearMap.fixedSubmodule σ.weightMap`. -/
+theorem coroot_orbitSum_of_pairing_eq_neg_one {r : ι}
+    (hinv : σ.indexEquiv (σ.indexEquiv r) = r)
+    (hneg : P.pairing (σ.indexEquiv r) r = -1) :
+    F.pairing.coroot ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩ =
+      (2 : R) • (P.coroot' r).comp (LinearMap.fixedSubmodule σ.weightMap).subtype := by
+  have : Module.IsReflexive R (LinearMap.fixedSubmodule σ.weightMap) :=
+    .of_isPerfPair F.pairing.toLinearMap
+  have hne : σ.indexEquiv r ≠ r := ne_of_pairing_eq_neg_one hneg
+  have hneg' : P.pairing r (σ.indexEquiv r) = -1 :=
+    (σ.pairing_indexEquiv_comm_of_apply_apply hinv).trans hneg
+  set u : P.foldedIndices σ := ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩
+  let g : Module.Dual R (LinearMap.fixedSubmodule σ.weightMap) :=
+    (2 : R) • (P.coroot' r).comp (LinearMap.fixedSubmodule σ.weightMap).subtype
+  have hf₁ : F.pairing.coroot u (F.pairing.root u) = 2 :=
+    (F.toLinearMap_apply _ _).symm.trans (F.pairing.coroot_root_two u)
+  have hf₂ : MapsTo (Module.preReflection (F.pairing.root u) (F.pairing.coroot u))
+      (range F.pairing.root) (range F.pairing.root) := by
+    have heq_fn : ⇑(Module.preReflection (F.pairing.root u) (F.pairing.coroot u)) =
+        ⇑(F.pairing.reflection u) := funext fun x ↦ by
+      rw [Module.preReflection_apply, reflection_apply, F.coroot'_apply]
+    exact heq_fn ▸ F.pairing.mapsTo_reflection_root u
+  have hg₁ : g (F.pairing.root u) = 2 := by
+    rw [LinearMap.smul_apply, LinearMap.comp_apply, Submodule.coe_subtype, F.coe_root]
+    dsimp only [u]
+    rw [P.orbitSum_eq_add_of_apply_apply hinv hne, map_add, root_coroot'_eq_pairing,
+      root_coroot'_eq_pairing, pairing_same, hneg, smul_eq_mul]
+    ring
+  have hg₂ : MapsTo (Module.preReflection (F.pairing.root u) g)
+      (range F.pairing.root) (range F.pairing.root) := by
+    rintro _ ⟨v, rfl⟩
+    obtain ⟨t, ht⟩ := mem_foldedIndices.mp v.property
+    let w : P.Aut :=
+      Equiv.reflection P r * Equiv.reflection P (σ.indexEquiv r) * Equiv.reflection P r
+    have hcomm := σ.indexEquiv_reflection_braid_comm_of_pairing_eq_neg_one hinv hneg
+    refine ⟨⟨P.orbitSum σ (w.indexEquiv t), P.orbitSum_mem_foldedIndices σ _⟩, Subtype.ext ?_⟩
+    rw [F.coe_root, Module.preReflection_apply, Submodule.coe_sub, Submodule.coe_smul,
+      F.coe_root, F.coe_root, LinearMap.smul_apply, LinearMap.comp_apply, Submodule.coe_subtype,
+      F.coe_root]
+    dsimp only [u]
+    rw [← ht, ← weightMap_orbitSum w hcomm t]
+    simp only [w, Equiv.mul_eq_comp, Equiv.toHom_comp, Hom.comp_weightMap_apply,
+      Equiv.reflection_weightMap_apply]
+    rw [P.reflection_reflection_reflection_of_pairing_eq_neg_one hneg hneg' _,
+      P.coroot'_indexEquiv_of_mem_fixedSubmodule σ r (P.orbitSum_mem_fixedSubmodule σ t),
+      ← two_mul, smul_eq_mul, add_comm (P.root (σ.indexEquiv r)),
+      ← P.orbitSum_eq_add_of_apply_apply hinv hne]
+  exact Module.Dual.eq_of_preReflection_mapsTo (finite_range F.pairing.root)
+    IsRootSystem.span_root_eq_top hf₁ hf₂ hg₁ hg₂
+
+/-- In any orbit-sum realization over a characteristic-zero domain, for an adjacent period-two
+orbit (`σ² r = r` and `P.pairing (σ.indexEquiv r) r = -1`), `F.pairing.coroot'` at `P.orbitSum σ r`
+acts as `2 * P.coroot' r`. -/
+theorem coroot'_orbitSum_of_pairing_eq_neg_one {r : ι}
+    (hinv : σ.indexEquiv (σ.indexEquiv r) = r)
+    (hneg : P.pairing (σ.indexEquiv r) r = -1) (x : LinearMap.fixedSubmodule σ.weightMap) :
+    F.pairing.coroot' ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩ x =
+      2 * P.coroot' r (x : M) := by
+  rw [F.coroot'_apply, F.coroot_orbitSum_of_pairing_eq_neg_one hinv hneg, LinearMap.smul_apply,
+    LinearMap.comp_apply, Submodule.coe_subtype, smul_eq_mul]
+
+/-- In any orbit-sum realization over a characteristic-zero domain, for an adjacent period-two
+orbit (`σ² r = r` and `P.pairing (σ.indexEquiv r) r = -1`), the folded reflection in
+`P.orbitSum σ r` acts on fixed weights as `s_r ∘ s_{σ r} ∘ s_r`. -/
+theorem coe_reflection_orbitSum_of_pairing_eq_neg_one {r : ι}
+    (hinv : σ.indexEquiv (σ.indexEquiv r) = r)
+    (hneg : P.pairing (σ.indexEquiv r) r = -1) (x : LinearMap.fixedSubmodule σ.weightMap) :
+    (F.pairing.reflection ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩ x : M) =
+      P.reflection r (P.reflection (σ.indexEquiv r) (P.reflection r (x : M))) := by
+  have hne : σ.indexEquiv r ≠ r := ne_of_pairing_eq_neg_one hneg
+  have hneg' : P.pairing r (σ.indexEquiv r) = -1 :=
+    (σ.pairing_indexEquiv_comm_of_apply_apply hinv).trans hneg
+  rw [reflection_apply, Submodule.coe_sub, Submodule.coe_smul, F.coe_root]
+  dsimp only
+  rw [F.coroot'_orbitSum_of_pairing_eq_neg_one hinv hneg,
+    P.reflection_reflection_reflection_of_pairing_eq_neg_one hneg hneg' _,
+    P.coroot'_indexEquiv_of_mem_fixedSubmodule σ r x.property, ← two_mul,
+    add_comm (P.root (σ.indexEquiv r)), ← P.orbitSum_eq_add_of_apply_apply hinv hne]
+
+/-- In any orbit-sum realization over a characteristic-zero domain, for an adjacent period-two
+orbit at `s`, pairing `P.orbitSum σ r` with the folded coroot of `P.orbitSum σ s` equals
+`2 * ∑ k ∈ P.orbitIndices σ r, P.pairing k s`. -/
+theorem pairing_orbitSum_of_pairing_eq_neg_one (r : ι) {s : ι}
+    (hinv : σ.indexEquiv (σ.indexEquiv s) = s)
+    (hneg : P.pairing (σ.indexEquiv s) s = -1) :
+    F.pairing.pairing ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩
+      ⟨P.orbitSum σ s, P.orbitSum_mem_foldedIndices σ s⟩ =
+      2 * ∑ k ∈ P.orbitIndices σ r, P.pairing k s := by
+  rw [← root_coroot'_eq_pairing, F.coroot'_orbitSum_of_pairing_eq_neg_one hinv hneg,
+    F.root_orbitSum]
+  simp only [orbitSum_def, map_sum, root_coroot'_eq_pairing]
+
+/-- In any orbit-sum realization of a crystallographic root pairing over a characteristic-zero
+domain, for an adjacent period-two orbit at `s`, the folded integer Cartan pairing of
+`P.orbitSum σ r` with `P.orbitSum σ s` equals `2 * ∑ k ∈ P.orbitIndices σ r, P.pairingIn ℤ k s`. -/
+theorem pairingIn_orbitSum_of_pairing_eq_neg_one [P.IsCrystallographic] (r : ι) {s : ι}
+    (hinv : σ.indexEquiv (σ.indexEquiv s) = s)
+    (hneg : P.pairing (σ.indexEquiv s) s = -1) :
+    F.pairing.pairingIn ℤ ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩
+      ⟨P.orbitSum σ s, P.orbitSum_mem_foldedIndices σ s⟩ =
+      2 * ∑ k ∈ P.orbitIndices σ r, P.pairingIn ℤ k s :=
+  FaithfulSMul.algebraMap_injective ℤ R <| by
+    rw [algebraMap_pairingIn, F.pairing_orbitSum_of_pairing_eq_neg_one r hinv hneg, map_mul,
+      map_sum, map_ofNat]
+    exact congrArg (2 * ·) (Finset.sum_congr rfl fun k _ ↦ (P.algebraMap_pairingIn ℤ k s).symm)
+
+/-- In any orbit-sum realization over a characteristic-zero domain, for an adjacent period-two
+orbit at `r`, `reflectionPerm` acts on `P.orbitSum σ i` by `s_r ∘ s_{σ r} ∘ s_r`. -/
+theorem reflectionPerm_orbitSum_of_pairing_eq_neg_one {r : ι}
+    (hinv : σ.indexEquiv (σ.indexEquiv r) = r)
+    (hneg : P.pairing (σ.indexEquiv r) r = -1) (i : ι) :
+    F.pairing.reflectionPerm ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩
+      ⟨P.orbitSum σ i, P.orbitSum_mem_foldedIndices σ i⟩ =
+      ⟨P.orbitSum σ (P.reflectionPerm r (P.reflectionPerm (σ.indexEquiv r)
+          (P.reflectionPerm r i))), P.orbitSum_mem_foldedIndices σ _⟩ :=
+  F.reflectionPerm_orbitSum_of_aut (u := Equiv.reflection P r *
+      Equiv.reflection P (σ.indexEquiv r) * Equiv.reflection P r)
+    (σ.indexEquiv_reflection_braid_comm_of_pairing_eq_neg_one hinv hneg) rfl fun x ↦ by
+      simp [F.coe_reflection_orbitSum_of_pairing_eq_neg_one hinv hneg x]
+
+end Adjacent
 
 /-! ### Uniqueness -/
 
