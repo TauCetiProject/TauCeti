@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
 import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.Geometry.Symplectic.Finrank
 
 /-!
 # The Cauchy–Riemann symbol on a fibre
@@ -69,18 +70,6 @@ theorem zeroOnePartSMulRight_injective (x : M) {ξ : TangentSpace I x →L[ℝ] 
   exact (smul_right_injective (V x) hc)
     ((smul_right_injective (V x) (inv_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0))) he)
 
-/-- A real covector in complex coordinates is determined by its values at `1` and `i`. -/
-private theorem realCovector_eq_zero_of_basisOneI {U : Type*} [AddCommGroup U] [Module ℝ U]
-    (φ : ℂ ≃ₗ[ℝ] U) (ξ : U →ₗ[ℝ] ℝ) (h₁ : ξ (φ 1) = 0)
-    (hi : ξ (φ Complex.I) = 0) : ξ = 0 := by
-  have hcomp : ξ ∘ₗ φ.toLinearMap = 0 := by
-    apply Complex.basisOneI.ext
-    intro i
-    fin_cases i <;> simp [h₁, hi]
-  ext w
-  obtain ⟨z, rfl⟩ := φ.surjective w
-  simpa using DFunLike.congr_fun hcomp z
-
 /-- In real dimension two the tensor projection of a nonzero covector maps the coefficient
 fibre bijectively onto the space of `(0,1)`-forms. This uses no dimension bound on the
 coefficient fibre. -/
@@ -89,19 +78,24 @@ theorem zeroOnePartSMulRight_bijective (hE : finrank ℝ E = 2) (x : M)
     Function.Bijective (j.zeroOnePartSMulRight (V := V) x ξ) := by
   let : FiniteDimensional ℝ E := FiniteDimensional.of_finrank_pos (hE ▸ by decide)
   let K := (-j).almostComplexStructureAt x
-  obtain ⟨φ, hφ⟩ := K.exists_linearEquiv_I_smul (G := ℂ) (by
-    rw [VectorBundle.finrank_eq ℝ E (TangentSpace I) x, hE, finrank_self, mul_one])
+  have hT : finrank ℝ (TangentSpace I x) = 2 := by
+    rw [VectorBundle.finrank_eq ℝ E (TangentSpace I) x, hE]
+  obtain ⟨φ, hφ⟩ := K.exists_linearEquiv_I_smul (G := ℂ) (by rw [hT, finrank_self, mul_one])
   have hφ' (z : ℂ) : φ (Complex.I • z) = -(j x (φ z)) :=
     (hφ z).trans (((-j).almostComplexStructureAt_apply x (φ z)).trans (j.neg_apply x (φ z)))
   set c : ℂ := ⟨ξ (φ 1), ξ (j x (φ 1))⟩ with hc_def
+  -- A nonzero covector on the complex line cannot vanish at both `φ 1` and `j (φ 1)`.
+  have hsq := (j.almostComplexStructureAt x).sq_apply_add_sq_ne_zero_of_finrank_eq_two hT
+    ξ.toLinearMap
+    (fun h ↦ hξ (ContinuousLinearMap.coe_injective
+      (h.trans ContinuousLinearMap.toLinearMap_zero.symm)))
+    (φ.map_ne_zero_iff.2 one_ne_zero)
   have hc : c ≠ 0 := by
     intro hz
     have hr : ξ (φ 1) = 0 := congrArg Complex.re hz
-    have hi' : ξ (j x (φ 1)) = 0 := congrArg Complex.im hz
-    have hi : ξ (φ Complex.I) = 0 := by
-      rw [← mul_one Complex.I, ← smul_eq_mul, hφ', map_neg, hi', neg_zero]
-    have hlinear := realCovector_eq_zero_of_basisOneI φ ξ.toLinearMap hr hi
-    exact hξ (ContinuousLinearMap.ext fun w ↦ DFunLike.congr_fun hlinear w)
+    have hi : ξ (j x (φ 1)) = 0 := congrArg Complex.im hz
+    apply hsq
+    simp [hr, hi]
   refine ⟨j.zeroOnePartSMulRight_injective x hξ, fun η ↦ ?_⟩
   let L := j.zeroOneFormLinearEquiv x φ hφ' (V := V)
   refine ⟨c⁻¹ • ((2 : ℝ) • η.val (φ 1)), L.injective (LinearMap.ext_ring ?_)⟩

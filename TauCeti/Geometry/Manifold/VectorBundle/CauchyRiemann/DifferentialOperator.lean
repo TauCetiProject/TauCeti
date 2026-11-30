@@ -17,6 +17,11 @@ The smooth-section action of a smooth real Cauchy–Riemann operator is a differ
 of order at most one on the actual bundle of `(0,1)`-forms. In the geometric convention its
 principal symbol is `v ↦ (ξ ⊗ v)^{0,1}`. On a surface the symbol is bijective at every nonzero
 real covector.
+
+The total-space topology, fibre-bundle and vector-bundle structures of the `(0,1)`-range, and the
+real vector-bundle structure of `V`, are scoped instances: open
+`TauCeti.IsRealCauchyRiemannOperator` (with `open scoped`) to state results about
+`TauCeti.IsRealCauchyRiemannOperator.differentialOperator`.
 -/
 
 public noncomputable section
@@ -38,7 +43,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, ContinuousSMul ℂ (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℂ F V]
 
-local instance : VectorBundle ℝ F V := VectorBundle.restrictScalars ℝ ℂ F V
+scoped instance : VectorBundle ℝ F V := VectorBundle.restrictScalars ℝ ℂ F V
 
 variable [ContMDiffVectorBundle ∞ F V I]
   {D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x}
@@ -47,15 +52,15 @@ local notation "Z" => (Fin (finrank ℝ E / 2 * finrank ℂ F) → ℂ)
 local notation "W" => (fun x ↦ j.zeroOneFormSubmodule (V := V) x)
 
 /-- The native total-space topology of the smooth `(0,1)`-range. -/
-local instance instZeroOneTopology : TopologicalSpace (TotalSpace Z W) :=
+scoped instance instZeroOneTopology : TopologicalSpace (TotalSpace Z W) :=
   subbundleTopology (E →L[ℝ] F) W
 
 /-- The native smooth frame atlas of the `(0,1)`-range. -/
-local instance instZeroOneFiberBundle : FiberBundle Z W :=
+scoped instance instZeroOneFiberBundle : FiberBundle Z W :=
   j.zeroOneFiberBundle (F := F) (V := V) ∞ le_rfl
 
-local instance : VectorBundle ℂ Z W := j.zeroOneVectorBundle (F := F) (V := V) ∞ le_rfl
-local instance : VectorBundle ℝ Z W := VectorBundle.restrictScalars ℝ ℂ Z W
+scoped instance : VectorBundle ℂ Z W := j.zeroOneVectorBundle (F := F) (V := V) ∞ le_rfl
+scoped instance : VectorBundle ℝ Z W := VectorBundle.restrictScalars ℝ ℂ Z W
 
 /-- Project the smooth covariant derivative to the native `(0,1)`-subbundle. -/
 private def smoothSectionAction (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ)
@@ -84,7 +89,7 @@ def smoothSectionLinearMap (hD : IsRealCauchyRiemannOperator F j D)
     simp only [RingHom.id_apply, ContMDiffSection.coe_smul, Pi.smul_apply,
       smoothSectionAction_apply]
     rw [hD.smul_const c (σ.contMDiff.mdifferentiableAt (by simp))]
-    exact ((j.zeroOnePartToRange (V := V) x).restrictScalars ℝ).map_smul c (D σ x)
+    exact (j.zeroOnePartToRange (V := V) x).map_smul_of_tower c (D σ x)
 
 /-- In each fibre the smooth section action is the projection of the derivative to its range. -/
 theorem smoothSectionLinearMap_apply (hD : IsRealCauchyRiemannOperator F j D)
@@ -123,18 +128,24 @@ def differentialOperator (hD : IsRealCauchyRiemannOperator F j D)
   ⟨hD.smoothSectionLinearMap hDs, mem_differentialOperators_succ_iff.2 fun f ↦
     mem_differentialOperators_zero_iff.2 fun g σ ↦ ContMDiffSection.ext fun x ↦ by
       simp only [ContMDiffSection.smul_apply, hD.smulCommutator_smoothSectionLinearMap_apply]
-      exact ((j.zeroOnePartSMulRight x (mvfderiv I f x)).restrictScalars ℝ).map_smul (g x) (σ x)⟩
+      exact (j.zeroOnePartSMulRight x (mvfderiv I f x)).map_smul_of_tower (g x) (σ x)⟩
+
+/-- The underlying linear map of the bundled operator is the smooth section action. -/
+@[simp]
+theorem differentialOperator_val (hD : IsRealCauchyRiemannOperator F j D)
+    (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ) :
+    (hD.differentialOperator hDs).val = hD.smoothSectionLinearMap hDs :=
+  (rfl)
 
 /-- The operator of order at most one agrees with the underlying real Cauchy–Riemann operator. -/
-@[simp]
 theorem coe_differentialOperator_apply (hD : IsRealCauchyRiemannOperator F j D)
     (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ) (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
-    (((hD.differentialOperator hDs).val σ x : W x) : TangentSpace I x →L[ℝ] V x) = D σ x :=
-  hD.coe_smoothSectionLinearMap_apply hDs σ x
+    (((hD.differentialOperator hDs).val σ x : W x) : TangentSpace I x →L[ℝ] V x) = D σ x := by
+  rw [differentialOperator_val, coe_smoothSectionLinearMap_apply]
 
 variable [T2Space M]
 
-local instance : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
+scoped instance : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
 
 /-- The geometric principal symbol is the native `(0,1)`-projection of `ξ ⊗ v`. -/
 theorem sectionPrincipalSymbol_differentialOperator (hD : IsRealCauchyRiemannOperator F j D)
@@ -145,10 +156,10 @@ theorem sectionPrincipalSymbol_differentialOperator (hD : IsRealCauchyRiemannOpe
   obtain ⟨f, rfl⟩ : ∃ f : C^∞⟮I, M; ℝ⟯, mvfderiv I f x = ξ := ⟨_, mvfderiv_covectorLift hx ξ⟩
   refine LinearMap.ext fun v ↦ ?_
   obtain ⟨σ, rfl⟩ := ContMDiffSection.evalLinearMap_surjective (I := I) (F := F) (V := V) ∞ x v
-  rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv_of_order_one]
-  simpa only [differentialOperator, smulCommutator_apply_apply, ContMDiffSection.coe_sub,
-    Pi.sub_apply, ContMDiffSection.smul_apply, LinearMap.restrictScalars_apply] using
-      hD.smulCommutator_smoothSectionLinearMap_apply hDs f σ x
+  rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv_of_order_one,
+    differentialOperator_val, LinearMap.restrictScalars_apply]
+  simpa only [smulCommutator_apply_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
+    ContMDiffSection.smul_apply] using hD.smulCommutator_smoothSectionLinearMap_apply hDs f σ x
 
 /-- The smooth real Cauchy–Riemann operator is elliptic in real dimension two. -/
 theorem isSectionElliptic_differentialOperator (hD : IsRealCauchyRiemannOperator F j D)
