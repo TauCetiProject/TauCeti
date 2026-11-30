@@ -8,12 +8,28 @@ module
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
 # Counting roots of unity in residue rings
 
 Modulo an odd prime power, cyclicity bounds the number of `e`-th roots of unity by `e`.
 Modulo a power of two, the quotient by `±1` is cyclic, so the bound is `2 * e`.
+
+Each residue class modulo `m` meets a natural interval `[L, U]` in at most `(U - L) / m + 1`
+points. So the integers in `[L, U]` whose residue satisfies a condition with finitely many
+solutions number at most the number of solutions times `(U - L) / m + 1`. In particular this
+bounds the integers in `[L, U]` whose residue modulo `m` is an `e`-th root of unity by the number
+of roots times `(U - L) / m + 1`.
+
+## Main results
+
+* `ZMod.card_rootsOfUnity_prime_pow_le`: modulo a prime power there are at most `2 * e` roots of
+  unity of degree `e > 0`.
+* `ZMod.card_Icc_filter_natCast_le`: the integers in `[L, U]` whose residue modulo `m` satisfies
+  `P` number at most `Nat.card {x // P x} * ((U - L) / m + 1)`.
+* `ZMod.card_Icc_filter_pow_eq_one_le`: the case where `P x` is `x ^ e = 1`, counted by
+  `Nat.card (rootsOfUnity e (ZMod m))`.
 -/
 
 public section
@@ -28,57 +44,35 @@ theorem card_rootsOfUnity_prime_pow_le {p a e : ℕ} (hp : p.Prime) (he : 0 < e)
   have : NeZero (p ^ a) := ⟨pow_ne_zero _ hp.ne_zero⟩
   by_cases h : p = 2
   · subst p
-    let S := rootsOfUnity e (ZMod (2 ^ a))
-    let T := Subgroup.zpowers (-1 : (ZMod (2 ^ a))ˣ)
-    let f := (QuotientGroup.mk' T).comp S.subtype
-    have hT : Nat.card T ≤ 2 := by
-      rw [Nat.card_zpowers]
-      exact Nat.le_of_dvd (by decide) (orderOf_dvd_of_pow_eq_one (by simp :
-        (-1 : (ZMod (2 ^ a))ˣ) ^ 2 = 1))
-    have hker : Nat.card f.ker ≤ Nat.card T := by
-      refine Nat.card_le_card_of_injective (fun x : f.ker ↦ (⟨x.val.val, ?_⟩ : T)) ?_
-      · simpa only [f, MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype,
-          QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] using x.property
-      · intro x y hxy
-        exact Subtype.ext (Subtype.ext (congrArg (fun z : T ↦ z.val) hxy))
-    have hrange : Nat.card f.range ≤ e := by
-      have hle : f.range ≤ (powMonoidHom (α := (ZMod (2 ^ a))ˣ ⧸ T) e).ker := by
-        rintro _ ⟨x, rfl⟩
-        have hx : x.val ^ e = 1 := (mem_rootsOfUnity ..).1 x.property
-        simp only [MonoidHom.mem_ker, powMonoidHom_apply, ← map_pow, f,
-          MonoidHom.comp_apply, Subgroup.coe_subtype, hx, map_one]
-      exact (Nat.card_le_card_of_injective _ (Subgroup.inclusion_injective hle)).trans
-        ((IsCyclic.card_powMonoidHom_ker ((ZMod (2 ^ a))ˣ ⧸ T) e).trans_le
-          (Nat.gcd_le_right _ he))
-    exact (Subgroup.card_ker_mul_card_range f).symm.trans_le
-      (Nat.mul_le_mul (hker.trans hT) hrange)
+    refine (Subgroup.card_le_card_mul_of_forall_pow_eq_one
+      (T := Subgroup.zpowers (-1 : (ZMod (2 ^ a))ˣ)) he
+      fun x hx ↦ (mem_rootsOfUnity ..).1 hx).trans (Nat.mul_le_mul_right e ?_)
+    rw [Nat.card_zpowers]
+    exact Nat.le_of_dvd (by decide) (orderOf_dvd_of_pow_eq_one (by simp :
+      (-1 : (ZMod (2 ^ a))ˣ) ^ 2 = 1))
   · have := isCyclic_units_of_prime_pow p hp h a
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
     simpa only [mem_rootsOfUnity] using
       (IsCyclic.card_pow_eq_one_le (α := (ZMod (p ^ a))ˣ) he).trans
         (Nat.le_mul_of_pos_left e (by decide : 0 < (2 : ℕ)))
 
-/-- In a natural interval `[L, U]`, each `e`-th root of unity modulo `m` accounts for at
-most `(U - L) / m + 1` integers. -/
-theorem card_Icc_filter_pow_eq_one_le {m e L U : ℕ} (he : e ≠ 0) :
-    ((Finset.Icc L U).filter fun n : ℕ ↦ (n : ZMod m) ^ e = 1).card ≤
-      Nat.card (rootsOfUnity e (ZMod m)) * ((U - L) / m + 1) := by
-  classical
-  have : NeZero e := ⟨he⟩
-  have : Finite (rootsOfUnity e (ZMod m)) := by
-    cases m with
-    | zero => exact inferInstanceAs (Finite (rootsOfUnity e ℤ))
-    | succ m => infer_instance
-  let s := (Finset.Icc L U).filter fun n : ℕ ↦ (n : ZMod m) ^ e = 1
-  let f (n : s) : rootsOfUnity e (ZMod m) × Fin ((U - L) / m + 1) :=
-    (rootsOfUnity.mkOfPowEq (n.val : ZMod m) (Finset.mem_filter.mp n.property).2,
+/-- **Residue conditions in an interval.** Let `P` be a condition on residues modulo `m` with
+finitely many solutions. At most `Nat.card {x // P x} * ((U - L) / m + 1)` integers in the natural
+interval `[L, U]` have residue satisfying `P`, since each residue class meets the interval in at
+most `(U - L) / m + 1` points. -/
+theorem card_Icc_filter_natCast_le {m L U : ℕ} (P : ZMod m → Prop) [DecidablePred P]
+    [Finite {x : ZMod m // P x}] :
+    ((Finset.Icc L U).filter fun n : ℕ ↦ P n).card ≤
+      Nat.card {x : ZMod m // P x} * ((U - L) / m + 1) := by
+  let s := (Finset.Icc L U).filter fun n : ℕ ↦ P n
+  let f (n : s) : {x : ZMod m // P x} × Fin ((U - L) / m + 1) :=
+    (⟨n.val, (Finset.mem_filter.mp n.property).2⟩,
       ⟨(n.val - L) / m, Nat.lt_succ_of_le (Nat.div_le_div_right
         (Nat.sub_le_sub_right (Finset.mem_Icc.mp (Finset.mem_filter.mp n.property).1).2 _))⟩)
   have hf : Function.Injective f := by
     intro x y h
     have hdiv : (x.val - L) / m = (y.val - L) / m := congrArg (fun v ↦ v.2.val) h
-    have hres : (x.val : ZMod m) = y.val := congrArg
-      (fun v ↦ ((v.1.val : (ZMod m)ˣ) : ZMod m)) h
+    have hres : (x.val : ZMod m) = y.val := congrArg (fun v ↦ v.1.val) h
     have hx := (Finset.mem_Icc.mp (Finset.mem_filter.mp x.property).1).1
     have hy := (Finset.mem_Icc.mp (Finset.mem_filter.mp y.property).1).1
     have hmod : (x.val - L) % m = (y.val - L) % m :=
@@ -90,5 +84,24 @@ theorem card_Icc_filter_pow_eq_one_le {m e L U : ℕ} (he : e ≠ 0) :
     exact Subtype.ext (by omega)
   simpa only [s, Nat.card_prod, Nat.card_fin, Nat.card_eq_fintype_card (α := ↥s),
     Fintype.card_coe] using Nat.card_le_card_of_injective f hf
+
+/-- In a natural interval `[L, U]`, each `e`-th root of unity modulo `m` accounts for at
+most `(U - L) / m + 1` integers. -/
+theorem card_Icc_filter_pow_eq_one_le {m e L U : ℕ} (he : e ≠ 0) :
+    ((Finset.Icc L U).filter fun n : ℕ ↦ (n : ZMod m) ^ e = 1).card ≤
+      Nat.card (rootsOfUnity e (ZMod m)) * ((U - L) / m + 1) := by
+  have : NeZero e := ⟨he⟩
+  have : Finite (rootsOfUnity e (ZMod m)) := by
+    cases m with
+    | zero => exact inferInstanceAs (Finite (rootsOfUnity e ℤ))
+    | succ m => infer_instance
+  -- A residue with `x ^ e = 1` is a unit, hence a root of unity.
+  let g (x : {x : ZMod m // x ^ e = 1}) : rootsOfUnity e (ZMod m) :=
+    rootsOfUnity.mkOfPowEq x.val x.property
+  have hg : Function.Injective g := fun x y h ↦
+    Subtype.ext (congrArg (fun v : rootsOfUnity e (ZMod m) ↦ ((v.val : (ZMod m)ˣ) : ZMod m)) h)
+  have : Finite {x : ZMod m // x ^ e = 1} := Finite.of_injective g hg
+  exact (card_Icc_filter_natCast_le fun x : ZMod m ↦ x ^ e = 1).trans
+    (Nat.mul_le_mul_right _ (Nat.card_le_card_of_injective g hg))
 
 end ZMod

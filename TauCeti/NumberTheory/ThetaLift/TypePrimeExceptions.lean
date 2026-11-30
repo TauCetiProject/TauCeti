@@ -74,6 +74,22 @@ theorem card_typePrimeExceptions_le (N g : ℕ) : (typePrimeExceptions N g).card
     _ ≤ ∑ _ ∈ Icc 1 N, 3 := sum_le_sum fun e _ ↦ card_typePrimeExceptionsAt_le g e
     _ = 3 * N := by simp [Nat.card_Icc, mul_comm]
 
+/-- The interval `[⌈Y⌉, ⌊2Y⌋]` has length at most `Y`, so dividing its length by a modulus
+`q ≥ Y^(1/4)` leaves at most `Y^(3/4)`. -/
+private theorem dyadic_length_div_le_rpow {Y : ℝ} (hY : 1 ≤ Y) {q : ℕ}
+    (hq : Y ^ (1 / 4 : ℝ) ≤ q) : (((⌊2 * Y⌋₊ - ⌈Y⌉₊) / q : ℕ) : ℝ) ≤ Y ^ (3 / 4 : ℝ) := by
+  have hdiv := Nat.div_mul_le_self (⌊2 * Y⌋₊ - ⌈Y⌉₊) q
+  have hlength : ((⌊2 * Y⌋₊ - ⌈Y⌉₊ : ℕ) : ℝ) ≤ Y := by
+    by_cases h : ⌈Y⌉₊ ≤ ⌊2 * Y⌋₊
+    · rw [Nat.cast_sub h]
+      linarith [Nat.floor_le (by positivity : 0 ≤ 2 * Y), Nat.le_ceil (a := Y)]
+    · simp [Nat.sub_eq_zero_of_le (le_of_not_ge h), show 0 ≤ Y by linarith]
+  have hcast : (((⌊2 * Y⌋₊ - ⌈Y⌉₊) / q : ℕ) : ℝ) * (q : ℝ) ≤
+      (↑(⌊2 * Y⌋₊ - ⌈Y⌉₊ : ℕ) : ℝ) := by exact_mod_cast hdiv
+  apply le_of_mul_le_mul_right ?_ (by positivity : 0 < Y ^ (1 / 4 : ℝ))
+  rw [← Real.rpow_add (by positivity), show (3 / 4 : ℝ) + 1 / 4 = 1 by norm_num, Real.rpow_one]
+  exact (mul_le_mul_of_nonneg_left hq (Nat.cast_nonneg _)).trans (hcast.trans hlength)
+
 /-- At a given exponent, a fixed prime can be exceptional for only a bounded number of bases
 in the dyadic interval. The root count is taken modulo a single prime power for all bases. -/
 private theorem card_filter_mem_typePrimeExceptionsAt_le {Y : ℝ} (hY : 1 ≤ Y) (p e : ℕ) :
@@ -86,6 +102,9 @@ private theorem card_filter_mem_typePrimeExceptionsAt_le {Y : ℝ} (hY : 1 ≤ Y
   · simpa [typePrimeExceptionsAt, Nat.mem_primeFactors, hnp] using
       (show (0 : ℝ) ≤ 2 * e * (Y ^ (3 / 4 : ℝ) + 1) by positivity)
   have hp := not_not.mp hnp
+  -- Take the least power `p ^ a` above the fourth root of `Y ^ e`. Every exceptional base is
+  -- then an `e`-th root of unity modulo `p ^ a`, and each root accounts for at most
+  -- `Y^(3/4) + 1` bases of the interval.
   have hex : ∃ a : ℕ, Y ^ e < ((p ^ a : ℕ) : ℝ) ^ 4 := by
     obtain ⟨a, ha⟩ := pow_unbounded_of_one_lt (Y ^ e) (show (1 : ℝ) < p by exact_mod_cast hp.one_lt)
     refine ⟨a, ha.trans_le ?_⟩
@@ -112,18 +131,7 @@ private theorem card_filter_mem_typePrimeExceptionsAt_le {Y : ℝ} (hY : 1 ≤ Y
     exact mem_filter.mpr ⟨hi, orderOf_dvd_iff_pow_eq_one.mp
       ((ZMod.dvd_pow_sub_one_iff_orderOf_natCast_dvd hg e).mp hdvd)⟩
   have hc := (card_le_card hf).trans (ZMod.card_Icc_filter_pow_eq_one_le (m := p ^ a) he.ne')
-  have hd : (((⌊2 * Y⌋₊ - ⌈Y⌉₊) / (p ^ a) : ℕ) : ℝ) ≤ Y ^ (3 / 4 : ℝ) := by
-    have hdiv := Nat.div_mul_le_self (⌊2 * Y⌋₊ - ⌈Y⌉₊) (p ^ a)
-    have hlength : ((⌊2 * Y⌋₊ - ⌈Y⌉₊ : ℕ) : ℝ) ≤ Y := by
-      by_cases h : ⌈Y⌉₊ ≤ ⌊2 * Y⌋₊
-      · rw [Nat.cast_sub h]
-        linarith [Nat.floor_le (by positivity : 0 ≤ 2 * Y), Nat.le_ceil (a := Y)]
-      · simp [Nat.sub_eq_zero_of_le (le_of_not_ge h), show 0 ≤ Y by linarith]
-    have hcast : (((⌊2 * Y⌋₊ - ⌈Y⌉₊) / (p ^ a) : ℕ) : ℝ) * (↑(p ^ a : ℕ) : ℝ) ≤
-        (↑(⌊2 * Y⌋₊ - ⌈Y⌉₊ : ℕ) : ℝ) := by exact_mod_cast hdiv
-    apply le_of_mul_le_mul_right ?_ (by positivity : 0 < Y ^ (1 / 4 : ℝ))
-    rw [← Real.rpow_add (by positivity), show (3 / 4 : ℝ) + 1 / 4 = 1 by norm_num, Real.rpow_one]
-    exact (mul_le_mul_of_nonneg_left hmod (Nat.cast_nonneg _)).trans (hcast.trans hlength)
+  have hd := dyadic_length_div_le_rpow hY hmod
   refine (Nat.cast_le.mpr (hc.trans (Nat.mul_le_mul_right _
     (ZMod.card_rootsOfUnity_prime_pow_le hp he)))).trans ?_
   push_cast
@@ -182,8 +190,9 @@ theorem card_filter_not_disjoint_typePrimeExceptions_le {Y : ℝ} (hY : 1 ≤ Y)
 
 /-- A supply of at least `Y^(9/10)` candidates in `[Y, 2Y]` contains two distinct bases with
 disjoint type-prime exceptional sets outside any list of fewer than `Y^(9/10) / 2` exclusions,
-provided `20 * N³ < Y^(3/20)`. In particular, a supply of primes gives two such primes. -/
-theorem exists_disjoint_type_prime_exceptions {Y : ℝ} (hY : 1 ≤ Y) {N : ℕ} (hN : 0 < N)
+provided `1 ≤ Y`, `0 < N` and `20 * N³ < Y^(3/20)`. In particular, a supply of primes gives two
+such primes. -/
+theorem exists_disjoint_typePrimeExceptions {Y : ℝ} (hY : 1 ≤ Y) {N : ℕ} (hN : 0 < N)
     {S avoid : Finset ℕ} (hS : S ⊆ Icc ⌈Y⌉₊ ⌊2 * Y⌋₊) (hcard : Y ^ (9 / 10 : ℝ) ≤ (#S : ℝ))
     (havoid : (#avoid : ℝ) < Y ^ (9 / 10 : ℝ) / 2) (hsize : 20 * (N : ℝ) ^ 3 < Y ^ (3 / 20 : ℝ)) :
     ∃ g₀ ∈ S \ avoid, ∃ g₁ ∈ S \ avoid,
