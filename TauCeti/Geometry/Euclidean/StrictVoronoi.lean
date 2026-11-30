@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
+public import TauCeti.Analysis.InnerProductSpace.HalfSpace
 
 /-!
 # Strict Voronoi cells
@@ -96,24 +96,6 @@ end Homothety
 section InnerProduct
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- Comparing distances from two sites is equivalent to a strict affine bisector inequality,
-written relative to an arbitrary basepoint. -/
-theorem norm_sub_lt_norm_sub_iff_inner_sub_lt {x p q c : E} :
-    ‖x - p‖ < ‖x - q‖ ↔ ⟪x - c, q - p⟫ < (‖q - c‖ ^ 2 - ‖p - c‖ ^ 2) / 2 := by
-  have hp : x - p = (x - c) - (p - c) := by abel
-  have hq : x - q = (x - c) - (q - c) := by abel
-  have hqp : q - p = (q - c) - (p - c) := by abel
-  rw [hp, hq, hqp, ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_sq_real (x - c),
-    norm_sub_sq_real (x - c), inner_sub_right (x - c) (q - c)]
-  constructor <;> intro h <;> linarith
-
-/-- Relative to an equidistant centre, the strict Voronoi comparison is a strict affine
-half-space. -/
-theorem norm_sub_lt_norm_sub_iff_inner_sub_neg {x p q c : E}
-    (h : ‖p - c‖ = ‖q - c‖) :
-    ‖x - p‖ < ‖x - q‖ ↔ ⟪x - c, q - p⟫ < 0 := by
-  rw [norm_sub_lt_norm_sub_iff_inner_sub_lt (c := c), h, sub_self, zero_div]
 
 /-- Each strict Voronoi cell is an intersection of strict affine half-spaces, written relative
 to an arbitrary basepoint. -/
