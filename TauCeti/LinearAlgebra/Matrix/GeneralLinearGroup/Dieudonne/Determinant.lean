@@ -70,8 +70,10 @@ determinant.
 * `TauCeti.AlgebraicK1.divisionRingEquiv_ofUnits`: the isomorphism sends the class of `(u)` to the
   class of `u`; `TauCeti.kOne_divisionRing` restates this as an existence statement.
 * `TauCeti.dieudonneDet_diagGL`: the determinant of a diagonal matrix is the product of the classes
-  of its entries.
-* `TauCeti.ker_dieudonneDet`: with at least two indices the kernel is the elementary subgroup.
+  of its entries; `Units.dieudonneDet_scalar` computes it on scalar matrices, and
+  `TauCeti.dieudonneDet_stabilizeGL` shows stabilization preserves the determinant.
+* `TauCeti.ker_dieudonneDet`, `TauCeti.dieudonneDet_eq_one_iff`: with at least two indices the
+  kernel is the elementary subgroup.
 * `TauCeti.dieudonne_determinant`: the Dieudonné determinant theorem, as an existence statement.
 * `TauCeti.elementarySubgroup_le_ker_dieudonneDet`: elementary matrices have determinant one.
 * `TauCeti.exists_mem_elementarySubgroup_eq_mul_diagGL_mulSingle`: every invertible matrix is an
@@ -83,9 +85,10 @@ determinant.
   `n ≥ 2`, except for `GL₂(𝔽₂)`; `TauCeti.elementarySubgroup_le_commutator_of_ne` gives the
   inclusion `Eₙ(D) ≤ [GLₙ(D), GLₙ(D)]` in every size when `D ≠ 𝔽₂`.
 * `TauCeti.dieudonneDet_fromBlocksGL`, `TauCeti.dieudonneDet_eq_mul_of_coe_eq_fromBlocks`: the block
-  diagonal and the Schur complement formulas, with the block triangular special cases
-  `TauCeti.dieudonneDet_eq_mul_of_coe_eq_fromBlocks_zero₂₁` and
-  `TauCeti.dieudonneDet_eq_mul_of_coe_eq_fromBlocks_zero₁₂`.
+  diagonal and the Schur complement formulas, with the block triangular and block-unipotent special
+  cases `TauCeti.dieudonneDet_eq_mul_of_coe_eq_fromBlocks_zero₂₁`,
+  `TauCeti.dieudonneDet_eq_mul_of_coe_eq_fromBlocks_zero₁₂`,
+  `Matrix.dieudonneDet_upperBlockGL`, and `Matrix.dieudonneDet_lowerBlockGL`.
 * `TauCeti.dieudonneDet_permutationGL`: a permutation matrix has the class of its sign.
 * `TauCeti.dieudonneDet_unitsMap_mapMatrix`, `TauCeti.AlgebraicK1.divisionRingEquiv_map`:
   naturality in ring homomorphisms of division rings.
@@ -400,6 +403,12 @@ theorem dieudonneDet_fin_apply {k : ℕ} (g : GL (Fin k) D) :
     dieudonneDet (Fin k) D g = AlgebraicK1.divisionRingEquiv D (AlgebraicK1.mk D k g) := by
   simp [dieudonneDet]
 
+/-- Stabilization `u ↦ u ⊕ 1` preserves the Dieudonné determinant. -/
+@[simp]
+theorem dieudonneDet_stabilizeGL {a b : ℕ} (h : a ≤ b) (u : GL (Fin a) D) :
+    dieudonneDet (Fin b) D (stabilizeGL D h u) = dieudonneDet (Fin a) D u := by
+  simp [dieudonneDet_fin_apply]
+
 /-- On invertible `2 × 2` matrices the Dieudonné determinant is `TauCeti.dieudonneDetFinTwo`. -/
 theorem coe_dieudonneDet_fin_two (g : GL (Fin 2) D) :
     (dieudonneDet (Fin 2) D g : WithZero (Group.Abelianization Dˣ)) = dieudonneDetFinTwo D g := by
@@ -436,6 +445,15 @@ theorem dieudonneDet_diagGL (t : n → Dˣ) :
   rw [← AlgebraicK1.divisionRingEquiv_mkOfFintype, AlgebraicK1.mkOfFintype_diagGL, map_prod]
   simp
 
+/-- A scalar matrix `scalar n u` has Dieudonné determinant
+`Group.Abelianization.of u ^ Fintype.card n`. -/
+@[simp]
+theorem _root_.Units.dieudonneDet_scalar (u : Dˣ) :
+    dieudonneDet n D (Matrix.GeneralLinearGroup.scalar n u) =
+      Group.Abelianization.of u ^ Fintype.card n := by
+  rw [← AlgebraicK1.divisionRingEquiv_mkOfFintype, AlgebraicK1.mkOfFintype_scalar, map_pow,
+    AlgebraicK1.divisionRingEquiv_ofUnits]
+
 /-- The Dieudonné determinant is surjective as soon as there is an index. -/
 theorem dieudonneDet_surjective [Nonempty n] : Function.Surjective (dieudonneDet n D) := by
   intro x
@@ -452,6 +470,12 @@ theorem ker_dieudonneDet (hn : 2 ≤ Fintype.card n) :
   rw [← MonoidHom.mem_ker,
     AlgebraicK1.ker_mk_eq_elementarySubgroup (hasStableRangeLE_one_of_isLocalRing D) hn,
     Equiv.reindexGL_mem_elementarySubgroup_iff]
+
+/-- In rank at least two, an invertible matrix over a division ring has Dieudonné determinant `1`
+if and only if it belongs to the elementary subgroup. -/
+theorem dieudonneDet_eq_one_iff (hn : 2 ≤ Fintype.card n) {g : GL n D} :
+    dieudonneDet n D g = 1 ↔ g ∈ elementarySubgroup n D := by
+  rw [← MonoidHom.mem_ker, ker_dieudonneDet hn]
 
 /-- **The Dieudonné determinant** (Weibel, *The K-book*, III.1.2.4 and Exercise III.1.2): for a
 division ring `D` and at least two indices there is a surjective homomorphism
@@ -603,6 +627,18 @@ theorem dieudonneDet_eq_mul_of_coe_eq_fromBlocks_zero₁₂ {g : GL (m ⊕ n) D}
     {v : GL n D} {Y : Matrix n m D} (hg : (g : Matrix (m ⊕ n) (m ⊕ n) D) = fromBlocks u 0 Y v) :
     dieudonneDet (m ⊕ n) D g = dieudonneDet m D u * dieudonneDet n D v :=
   dieudonneDet_eq_mul_of_coe_eq_fromBlocks hg (by simp)
+
+/-- Every upper block-unipotent matrix has Dieudonné determinant `1`. -/
+@[simp]
+theorem _root_.Matrix.dieudonneDet_upperBlockGL (X : Matrix n m D) :
+    dieudonneDet (n ⊕ m) D (upperBlockGL X) = 1 :=
+  elementarySubgroup_le_ker_dieudonneDet (upperBlockGL_mem_elementarySubgroup X)
+
+/-- Every lower block-unipotent matrix has Dieudonné determinant `1`. -/
+@[simp]
+theorem _root_.Matrix.dieudonneDet_lowerBlockGL (Y : Matrix m n D) :
+    dieudonneDet (n ⊕ m) D (lowerBlockGL Y) = 1 :=
+  elementarySubgroup_le_ker_dieudonneDet (lowerBlockGL_mem_elementarySubgroup Y)
 
 /-! ## Permutation matrices -/
 

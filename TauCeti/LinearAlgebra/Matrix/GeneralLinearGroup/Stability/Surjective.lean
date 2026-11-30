@@ -31,6 +31,8 @@ and unimodular rows into finite rank:
 * `TauCeti.surjective_stability`: Bass's surjective stability theorem for `GL (n ⊕ k) R`.
 * `TauCeti.elementarySubgroup_normal_of_hasStableRangeLE`: normality of `E n R` in `GL n R` for
   `s + 1 ≤ Fintype.card n`.
+* `TauCeti.elementarySubgroup_normal`: normality of `E n D` in `GL n D` over a division ring `D`
+  at every finite matrix size.
 * `TauCeti.HasStableRangeLE.exists_vecMul_elementarySubgroup_eq_single`: transitive action of
   `E m R` on unimodular rows for `s + 1 ≤ Fintype.card m`.
 * `TauCeti.HasStableRangeLE.oneSubVecMulVecGL_mem_elementarySubgroup`: rank-one unipotent matrices
@@ -213,6 +215,18 @@ theorem elementarySubgroup_normal_of_hasStableRangeLE {R n : Type*} [Ring R] [Fi
   have hmem := mul_mem (mul_mem (inv_mem he) (lowerBlockGL_mem_elementarySubgroup
     (Y * (h : Matrix {k : n // k ≠ i} {k : n // k ≠ i} R)))) he
   simpa [← hconj] using (φ.reindexGL_mem_elementarySubgroup_iff).mpr hmem
+
+/-- **The elementary subgroup is normal over a division ring**, already at every finite matrix
+size. -/
+instance elementarySubgroup_normal {n : Type*} [Fintype n] [DecidableEq n]
+    {D : Type*} [DivisionRing D] : (elementarySubgroup n D).Normal := by
+  by_cases hn : 2 ≤ Fintype.card n
+  · exact elementarySubgroup_normal_of_hasStableRangeLE (hasStableRangeLE_one_of_isLocalRing D) hn
+  · have : Subsingleton n := Fintype.card_le_one_iff_subsingleton.mp (by omega)
+    have hbot : elementarySubgroup n D = ⊥ :=
+      le_bot_iff.mp (elementarySubgroup_le_iff.2 fun i j hij _ ↦ absurd (Subsingleton.elim i j) hij)
+    rw [hbot]
+    infer_instance
 
 /-! ## Unimodular orbits and rank-one unipotent matrices -/
 
