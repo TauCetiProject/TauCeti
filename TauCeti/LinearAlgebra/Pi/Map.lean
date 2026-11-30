@@ -9,7 +9,10 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
-# Kernel, range and cokernel of a coordinatewise linear map
+# Coordinatewise linear and semilinear maps
+
+A semilinear map `f : M →ₛₗ[σ] N` acts on function spaces by applying `f` at each coordinate
+(`LinearMap.compLeftSemilinear`).
 
 For a family of linear maps `f i : M i → N i`, the coordinatewise map
 `LinearMap.piMap f : (∀ i, M i) → (∀ i, N i)` acts on each coordinate separately. Its kernel and
@@ -29,6 +32,24 @@ operators.
 public section
 
 namespace LinearMap
+
+/-- Apply a semilinear map at each coordinate of a function, as in `LinearMap.compLeft`
+for linear maps. -/
+def compLeftSemilinear {R S M N : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module S N] {σ : R →+* S}
+    (f : M →ₛₗ[σ] N) (ι : Type*) : (ι → M) →ₛₗ[σ] (ι → N) where
+  __ := f.toAddMonoidHom.compLeft ι
+  toFun x i := f (x i)
+  map_smul' a x := by
+    funext i
+    rw [Pi.smul_apply, Pi.smul_apply, f.map_smulₛₗ]
+
+/-- The coordinatewise semilinear map applies the original map to the selected coordinate. -/
+@[simp]
+theorem compLeftSemilinear_apply {R S M N ι : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module S N] {σ : R →+* S}
+    (f : M →ₛₗ[σ] N) (x : ι → M) (i : ι) :
+    f.compLeftSemilinear ι x i = f (x i) := (rfl)
 
 section Semiring
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Polynomial.MahlerMeasure
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import TauCeti.Algebra.Polynomial.Homogenize
+public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 
 /-!
 # The binary form of a complex polynomial near one of its roots

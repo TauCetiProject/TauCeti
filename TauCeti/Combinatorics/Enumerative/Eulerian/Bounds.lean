@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Eulerian.Basic
+public import TauCeti.Combinatorics.Enumerative.Eulerian
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.Data.Nat.Sqrt
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Data.List.GetD
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -20,19 +20,23 @@ import Mathlib.Tactic.Ring
 /-!
 # Quantitative bounds on Eulerian numbers
 
-This file proves upper and lower bounds on the descent-indexed Eulerian numbers
-`TauCeti.eulerianNumber n q`, following Appendix C (Lemmas C.1–C.5) of Lawrence–Sawin.
+This file proves the quantitative Appendix C bounds (Lemmas C.3–C.5) of Lawrence–Sawin on the
+descent-indexed Eulerian numbers `TauCeti.eulerianNumber n q` defined in
+`TauCeti.Combinatorics.Enumerative.Eulerian` (which already provides Lemmas C.1–C.2:
+`eulerianNumber_le_add_one_pow`, `eulerianNumber_le_factorial`,
+`add_one_pow_le_add_eulerianNumber`, and `sub_le_eulerianNumber`).
 In particular, the specialized quadratic comparisons
 (`TauCeti.two_mul_eulerianNumber_lt_mul_sub_one` and `TauCeti.mul_eulerianNumber_two_lt_sq`) are
 used to rule out candidate exterior-power weight multiplicities in the Lawrence–Sawin
 big-monodromy argument.
 
+## Main definitions
+
+* `TauCeti.eulerianRec`: the computable row-based Pascal recurrence agreeing with
+  `TauCeti.eulerianNumber` (`TauCeti.eulerianNumber_eq_eulerianRec`).
+
 ## Main results
 
-* `TauCeti.eulerianNumber_le_pow`: `eulerianNumber n q ≤ (q + 1) ^ n`.
-* `TauCeti.eulerianNumber_le_factorial`: `eulerianNumber n q ≤ n.factorial`.
-* `TauCeti.pow_sub_mul_pow_le_eulerianNumber`:
-  `((q : ℤ) + 1) ^ n - ((n : ℤ) + 1) * (q : ℤ) ^ n ≤ (eulerianNumber n q : ℤ)`.
 * `TauCeti.one_sub_exp_neg_one_mul_pow_le_eulerianNumber`:
   `(1 - Real.exp (-1)) * ((q : ℝ) + 1) ^ n ≤ eulerianNumber n q` when
   `(q : ℝ) + 1 < n / (Real.log (n + 1) + 1)`.
@@ -45,7 +49,7 @@ big-monodromy argument.
 ## References
 
 * B. Lawrence and W. Sawin, *The Shafarevich conjecture for hypersurfaces in abelian varieties*,
-  Annals of Mathematics 202 (2025), Appendix C, Lemmas C.1–C.5
+  Annals of Mathematics 202 (2025), Appendix C, Lemmas C.3–C.5
   (arXiv:2004.09046v5, PDF pp. 116–118).
 -/
 
@@ -55,66 +59,92 @@ open Finset
 
 namespace TauCeti
 
-/-- Upper power bound on Eulerian numbers: `A(n, q) ≤ (q + 1) ^ n`. -/
-theorem eulerianNumber_le_pow (n q : ℕ) : eulerianNumber n q ≤ (q + 1) ^ n := by
-  rw [pow_eq_sum_eulerianNumber_mul_choose n q]
-  have hmem : q ∈ Finset.range (q + 1) := Finset.mem_range.mpr (Nat.lt_succ_self q)
-  have hle := Finset.single_le_sum (f := fun j => eulerianNumber n j * (n + q - j).choose n)
-    (fun _ _ => Nat.zero_le _) hmem
-  simpa [Nat.add_sub_cancel] using hle
+/-- Computable row-based Pascal recurrence for `eulerianNumber n q`. -/
+@[expose] def eulerianRec (n q : ℕ) : ℕ :=
+  (@Nat.rec (fun _ => List ℕ) [1] (fun _ row =>
+    1 :: List.zipWith (fun k p => (k + 2) * p.1 + (row.length - 1 - k) * p.2)
+      (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)) n).getD q 0
 
-/-- Upper factorial bound on Eulerian numbers: `A(n, q) ≤ n!`. -/
-theorem eulerianNumber_le_factorial (n q : ℕ) : eulerianNumber n q ≤ n.factorial := by
-  simpa [eulerianNumber_def, Fintype.card_perm, Fintype.card_fin] using
-    Finset.card_filter_le (Finset.univ : Finset (Equiv.Perm (Fin n)))
-      (fun σ => σ.descentCount = q)
+private def eulerianRowStep (row : List ℕ) : List ℕ :=
+  1 :: List.zipWith (fun k p => (k + 2) * p.1 + (row.length - 1 - k) * p.2)
+    (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)
 
-/-- Additive form of the lower bound in Lemma C.1:
-`(q + 1) ^ n ≤ eulerianNumber n q + (n + 1) * q ^ n`. -/
-theorem pow_le_eulerianNumber_add_mul_pow (n q : ℕ) :
-    (q + 1) ^ n ≤ eulerianNumber n q + (n + 1) * q ^ n := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · cases q <;> simp
-  cases q with
-  | zero =>
-    rw [zero_add, one_pow, eulerianNumber_zero_right, zero_pow hn.ne', mul_zero, add_zero]
-  | succ p =>
-    have hsub : n + (p + 1) - (p + 1) = n := by omega
-    rw [pow_eq_sum_eulerianNumber_mul_choose n (p + 1), Finset.sum_range_succ,
-      hsub, Nat.choose_self, mul_one, add_comm]
-    refine Nat.add_le_add_left ?_ _
-    rw [pow_eq_sum_eulerianNumber_mul_choose n p, Finset.mul_sum]
-    refine Finset.sum_le_sum fun j hj => ?_
-    have hjp : j ≤ p := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    have hchoose : (n + (p + 1) - j).choose n ≤ (n + 1) * (n + p - j).choose n := by
-      set m : ℕ := n + p - j
-      have hm_eq : n + (p + 1) - j = m + 1 := by omega
-      have hpos : 0 < p - j + 1 := Nat.succ_pos _
-      rw [hm_eq]
-      apply Nat.le_of_mul_le_mul_left _ hpos
-      have hrel : (p - j + 1) * (m + 1).choose n = (m + 1) * m.choose n := by
-        have hsub' : m + 1 - n = p - j + 1 := by omega
-        simpa [hsub', Nat.mul_comm] using (Nat.choose_mul_succ_eq m n).symm
-      rw [hrel]
-      have hmul : m + 1 ≤ (p - j + 1) * (n + 1) := by
-        have : m + 1 = n + (p - j + 1) := by omega
-        rw [this]
-        nlinarith
-      calc
-        (m + 1) * m.choose n ≤ ((p - j + 1) * (n + 1)) * m.choose n :=
-          Nat.mul_le_mul_right _ hmul
-        _ = (p - j + 1) * ((n + 1) * m.choose n) := by ring
-    calc
-      eulerianNumber n j * (n + (p + 1) - j).choose n
-          ≤ eulerianNumber n j * ((n + 1) * (n + p - j).choose n) :=
-        Nat.mul_le_mul_left _ hchoose
-      _ = (n + 1) * (eulerianNumber n j * (n + p - j).choose n) := by ring
+private def eulerianRow (n : ℕ) : List ℕ :=
+  @Nat.rec (fun _ => List ℕ) [1] (fun _ => eulerianRowStep) n
 
-/-- Lower power bound on Eulerian numbers in `ℤ` (Lawrence–Sawin, Lemma C.1):
-`((q : ℤ) + 1) ^ n - ((n : ℤ) + 1) * (q : ℤ) ^ n ≤ (eulerianNumber n q : ℤ)`. -/
-theorem pow_sub_mul_pow_le_eulerianNumber (n q : ℕ) :
-    ((q : ℤ) + 1) ^ n - ((n : ℤ) + 1) * (q : ℤ) ^ n ≤ (eulerianNumber n q : ℤ) :=
-  sub_le_iff_le_add.mpr (by exact_mod_cast pow_le_eulerianNumber_add_mul_pow n q)
+private lemma eulerianRow_succ (n : ℕ) :
+    eulerianRow (n + 1) = eulerianRowStep (eulerianRow n) := rfl
+
+private lemma eulerianRowStep_tail_length (row : List ℕ) :
+    (List.zipWith (fun k p => (k + 2) * p.1 + (row.length - 1 - k) * p.2)
+      (List.range row.length) (List.zip (row.drop 1 ++ [0]) row)).length = row.length := by
+  simp only [List.length_zipWith, List.length_range, List.length_zip, List.length_append,
+    List.length_drop, List.length_singleton]
+  omega
+
+private lemma eulerianRow_length (n : ℕ) : (eulerianRow n).length = n + 1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [eulerianRow_succ, eulerianRowStep, List.length_cons, eulerianRowStep_tail_length, ih]
+
+private lemma list_drop_one_append_zero_getElem (row : List ℕ) {k : ℕ} (hk : k < row.length) :
+    (row.drop 1 ++ [0])[k]'(by
+      simp only [List.length_append, List.length_drop, List.length_singleton]; omega) =
+      row.getD (k + 1) 0 := by
+  rw [List.getD_eq_getElem?_getD]
+  rcases lt_or_ge (k + 1) row.length with hk1 | hk1
+  · have hlt_drop : k < (row.drop 1).length := by simp; omega
+    rw [List.getElem_append_left hlt_drop, List.getElem_drop,
+      List.getElem?_eq_getElem hk1, Option.getD_some]
+    congr 1; omega
+  · rw [List.getElem_append_right (by simp only [List.length_drop]; omega)]
+    simp [List.getElem?_eq_none hk1]
+
+private lemma eulerianRow_succ_getD_succ (n k : ℕ) :
+    (eulerianRow (n + 1)).getD (k + 1) 0 =
+      if k < (eulerianRow n).length then
+        (k + 2) * (eulerianRow n).getD (k + 1) 0 +
+          ((eulerianRow n).length - 1 - k) * (eulerianRow n).getD k 0
+      else 0 := by
+  rw [eulerianRow_succ]
+  set row := eulerianRow n
+  dsimp only [eulerianRowStep]
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_cons_succ]
+  split_ifs with hk
+  · have hk' : k < (List.zipWith _ _ _).length := (eulerianRowStep_tail_length row).symm ▸ hk
+    rw [List.getElem?_eq_getElem hk', Option.getD_some, List.getElem_zipWith]
+    simp only [List.getElem_range, List.getElem_zip]
+    rw [list_drop_one_append_zero_getElem row hk, List.getD_eq_getElem?_getD,
+      List.getElem?_eq_getElem hk, Option.getD_some]
+  · rw [List.getElem?_eq_none (by rw [eulerianRowStep_tail_length]; exact Nat.le_of_not_lt hk),
+      Option.getD_none]
+
+private lemma eulerianRow_getD (n q : ℕ) :
+    (eulerianRow n).getD q 0 = eulerianNumber n q := by
+  induction n generalizing q with
+  | zero => cases q <;> simp [eulerianRow, eulerianNumber_eq_zero_of_sub_one_lt]
+  | succ n ih =>
+    cases q with
+    | zero => simp [eulerianRow, eulerianRowStep]
+    | succ k =>
+      rw [eulerianRow_succ_getD_succ, eulerianRow_length]
+      split_ifs with hk
+      · rw [ih (k + 1), ih k, Nat.add_sub_cancel, eulerianNumber_succ_succ]
+      · exact (eulerianNumber_eq_zero_of_le (by omega) (by omega)).symm
+
+private lemma eulerianRec_eq_eulerianRow_getD (n q : ℕ) :
+    eulerianRec n q = (eulerianRow n).getD q 0 := by
+  refine congrArg (fun l : List ℕ => l.getD q 0) ?_
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [eulerianRow_succ]
+    exact congrArg eulerianRowStep ih
+
+/-- `eulerianNumber` agrees with the computable row-based recurrence `eulerianRec`. -/
+theorem eulerianNumber_eq_eulerianRec (n q : ℕ) : eulerianNumber n q = eulerianRec n q := by
+  rw [eulerianRec_eq_eulerianRow_getD, eulerianRow_getD]
 
 /-- Real lower bound on Eulerian numbers with few descents (Lawrence–Sawin, Lemma C.3):
 for `(q : ℝ) + 1 < n / (Real.log (n + 1) + 1)`,
@@ -122,14 +152,16 @@ for `(q : ℝ) + 1 < n / (Real.log (n + 1) + 1)`,
 theorem one_sub_exp_neg_one_mul_pow_le_eulerianNumber {n q : ℕ}
     (hq : (q : ℝ) + 1 < (n : ℝ) / (Real.log ((n : ℝ) + 1) + 1)) :
     (1 - Real.exp (-1)) * ((q : ℝ) + 1) ^ n ≤ (eulerianNumber n q : ℝ) := by
-  have hc1 : ((q : ℝ) + 1) ^ n ≤ (eulerianNumber n q : ℝ) + ((n : ℝ) + 1) * (q : ℝ) ^ n := by
-    exact_mod_cast pow_le_eulerianNumber_add_mul_pow n q
+  have hc1 : ((q : ℝ) + 1) ^ n ≤ ((n : ℝ) + 1) * (q : ℝ) ^ n + (eulerianNumber n q : ℝ) := by
+    exact_mod_cast add_one_pow_le_add_eulerianNumber n q
   have hkey := mul_pow_lt_exp_neg_one_mul_pow (Nat.cast_nonneg q) hq
   linarith
 
 private lemma eulerianNumber_two_ge_66 {n : ℕ} (hn : 5 ≤ n) : 66 ≤ eulerianNumber n 2 := by
   induction n, hn using Nat.le_induction with
-  | base => simp
+  | base =>
+    rw [eulerianNumber_eq_eulerianRec]
+    decide
   | succ m _hm ih =>
     rw [eulerianNumber_succ_succ]
     calc
@@ -142,16 +174,15 @@ private lemma eulerianNumber_ge_66_of_three_le {n r : ℕ} (hr : 3 ≤ r) (hrn :
   have hn : 5 ≤ n := by omega
   rcases le_or_gt (r - 1) (n / 2) with hle | hgt
   · exact (eulerianNumber_two_ge_66 hn).trans
-      (eulerianNumber_monotoneOn n (Set.mem_Iic.mpr (by omega)) (Set.mem_Iic.mpr hle) (by omega))
-  · have hle' : (n - 1) / 2 ≤ r - 1 := by omega
-    have hsym : eulerianNumber n (n - 3) = eulerianNumber n 2 := by
-      have hsub : n - 1 - (n - 3) = 2 := by omega
-      rw [eulerianNumber_symm (by omega), hsub]
+      (eulerianNumber_le_of_le_of_two_mul_le (by omega) (by omega))
+  · have hsym : eulerianNumber n (n - 3) = eulerianNumber n 2 := by
+      simpa [show n - 1 - 2 = n - 3 by omega] using
+        eulerianNumber_symm (n := n) (q := 2) (by omega)
     calc
       66 ≤ eulerianNumber n 2 := eulerianNumber_two_ge_66 hn
       _ = eulerianNumber n (n - 3) := hsym.symm
       _ ≤ eulerianNumber n (r - 1) :=
-        eulerianNumber_antitoneOn n (Set.mem_Ici.mpr hle') (Set.mem_Ici.mpr (by omega)) (by omega)
+        eulerianNumber_le_of_le_of_le_two_mul_add_two (by omega) (by omega)
 
 /-- For `11 ≤ n`, `27 * eulerianNumber n 2 < eulerianNumber n 1 ^ 2`
 (Lawrence–Sawin, Lemma C.5). -/
@@ -245,7 +276,7 @@ private lemma two_mul_eulerianNumber_lt_of_small_r {n r : ℕ} (hn : 21 ≤ n) (
   have hsq := pow_sq_le_sq_eulerianNumber (by omega : 1 ≤ r) hsmall
   have hup : (eulerianNumber n (3 * r - 2) : ℝ) ≤ (3 * (r : ℝ) - 1) ^ n := by
     have hup_nat : (eulerianNumber n (3 * r - 2) : ℝ) ≤ (((3 * r - 2 : ℕ) : ℝ) + 1) ^ n := by
-      exact_mod_cast eulerianNumber_le_pow n (3 * r - 2)
+      exact_mod_cast eulerianNumber_le_add_one_pow n (3 * r - 2)
     have hr_eq : ((3 * r - 2 : ℕ) : ℝ) + 1 = 3 * (r : ℝ) - 1 := by
       rw [Nat.cast_sub (by omega : 2 ≤ 3 * r)]; push_cast; ring
     exact hup_nat.trans_eq (by rw [hr_eq])
@@ -274,8 +305,7 @@ private lemma two_mul_eulerianNumber_lt_of_large_r {n r : ℕ} (hn : 21 ≤ n) (
   have hr₀_lt := natSqrt_pred_add_one_lt_div_log hn
   have hr₀_le_r : r₀ ≤ r := by exact_mod_cast (hr₀_lt.trans_le hlarge).le
   have hmono : eulerianNumber n (r₀ - 1) ≤ eulerianNumber n (r - 1) :=
-    eulerianNumber_monotoneOn n (Set.mem_Iic.mpr (by omega)) (Set.mem_Iic.mpr (by omega))
-      (by omega)
+    eulerianNumber_le_of_le_of_two_mul_le (by omega) (by omega)
   have hsq_r₀ := pow_sq_le_sq_eulerianNumber (Nat.succ_pos _) hr₀_lt
   have hn_sq : (n : ℝ) ≤ (r₀ : ℝ) ^ 2 := by
     exact_mod_cast Nat.le_sqrt_pred_add_one_sq n

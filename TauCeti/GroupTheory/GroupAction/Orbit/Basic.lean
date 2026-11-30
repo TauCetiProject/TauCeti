@@ -48,6 +48,8 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   explicit witness list `ws : List G`.
 * `MulAction.orbit_eq_of_eq_top`: a subgroup equal to `⊤` has the same orbits as the ambient
   group.
+* `MulAction.orbit_submonoid_mono`, `MulAction.orbit_subgroup_mono`: orbits grow with the
+  acting submonoid or subgroup.
 * `MulAction.minimalPeriod_conj_smul`: minimal periods of actions are invariant under
   simultaneous conjugation of the acting element and translation of the basepoint.
 * `MulAction.orbit_iterateMulAct`: the orbit under `IterateMulAct f` is the forward orbit of `f`.
@@ -114,6 +116,21 @@ theorem orbit_eq_of_eq_top {G α : Type*} [Group G] [MulAction G α] {H : Subgro
     (hH : H = ⊤) (a : α) : orbit H a = orbit G a :=
   Set.Subset.antisymm (orbit_subgroup_subset H a) fun _ ⟨g, hg⟩ ↦
     ⟨⟨g, hH ▸ Subgroup.mem_top g⟩, hg⟩
+
+/-- The orbit of a point under a submonoid lies in its orbit under any larger submonoid. -/
+@[to_additive /-- The orbit of a point under an additive submonoid lies in its orbit under any
+larger additive submonoid. -/]
+theorem orbit_submonoid_mono {M α : Type*} [Monoid M] [MulAction M α] {S T : Submonoid M}
+    (hST : S ≤ T) (a : α) : orbit S a ⊆ orbit T a := by
+  rintro _ ⟨g, rfl⟩
+  exact ⟨⟨g, hST g.property⟩, rfl⟩
+
+/-- The orbit of a point under a subgroup lies in its orbit under any larger subgroup. -/
+@[to_additive /-- The orbit of a point under an additive subgroup lies in its orbit under any
+larger additive subgroup. -/]
+theorem orbit_subgroup_mono {G α : Type*} [Group G] [MulAction G α] {L H : Subgroup G}
+    (hLH : L ≤ H) (a : α) : orbit L a ⊆ orbit H a :=
+  orbit_submonoid_mono (S := L.toSubmonoid) (T := H.toSubmonoid) hLH a
 
 /-- **Conjugation invariance of minimal period.** Conjugating an acting group element by `c`
 and translating the point by `c` preserves the minimal period of the action. -/

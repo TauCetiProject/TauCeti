@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Convex.Contractible
 public import TauCeti.Analysis.Matrix.Cayley
-public import TauCeti.Analysis.Matrix.HermitianSignature.Basic
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Basic
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.LinearAlgebra.Matrix.OfReal

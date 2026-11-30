@@ -76,6 +76,9 @@ range, so the value is a `dite` rather than a plain application.
   the first `m` indices is injective.
 * `Fin.map_partialProd`, `Fin.comp_partialProd`: applying a monoid homomorphism entrywise commutes
   with `Fin.partialProd` (`Fin.map_partialSum` and `Fin.comp_partialSum` for `Fin.partialSum`).
+* `Fin.forall_eq_prod_Iio_iff`, `Fin.forall_eq_sum_Iio_iff`: a family on `Fin k` is the family of
+  partial products (sums) over `Finset.Iio` of `f` exactly when it starts at `1` (`0`) and each
+  step multiplies by (adds) the corresponding value of `f`.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
   product of a tuple in a monoid, split at its first or its last entry.
 * `Fin.castSucc_add_one_of_ne_last`, `Fin.castSucc_sub_one_of_ne_zero`: how `Fin.castSucc`
@@ -122,8 +125,6 @@ range, so the value is a `dite` rather than a plain application.
   embeddings of `Fin n` skipping either of them.
 * `Fin.card_filter_prod_succAbove`: a count of pairs in `Fin (n + 1)` split at a point in each
   coordinate.
-* `Fin.card_filter_univ_adjacent`: counting indices `i : Fin (n + 1)` satisfying a guarded
-  adjacent-pair predicate `P i (i + 1)` by reindexing along `Fin.castSucc`.
 * `Fin.val_orderSucc_of_lt` and `Fin.orderSucc_eq_self_of_not_lt`: the order successor of `Fin n`
   read off the value, below and at the top element.  Mathlib's `Fin.orderSucc_castSucc` and
   `Fin.orderSucc_last` state the same thing in the `castSucc`/`last` normal form; these are the
@@ -162,6 +163,8 @@ range, so the value is a `dite` rather than a plain application.
   read off the value.
 * `TauCeti.sum_ite_val_add`: a sum against the indicator of `b = k + j` picks out the summand at
   `b - j`, or vanishes when there is no such index.
+* `TauCeti.sum_ite_eq_val` and `TauCeti.sum_ite_val_eq`: the case `j = 0`, a sum against the
+  indicator of `b = k` picks out the summand at `b`.
 * `TauCeti.finSigmaFinEquiv_lt_finSigmaFinEquiv_iff`: listing blocks consecutively orders their
   entries lexicographically.
 * `TauCeti.exists_foldl_eq_of_parent`: a decreasing parent table gives paths from its root.
@@ -247,6 +250,16 @@ extreme pair `(0, n)`. -/
 theorem not_castSucc_eq_zero_and_succ_eq_last {n : ℕ} (hn : 2 ≤ n) (i : Fin n) :
     ¬ (i.castSucc = 0 ∧ i.succ = last n) :=
   mt (castSucc_eq_zero_and_succ_eq_last_iff i).1 (by omega)
+
+/-- In `Fin n`, `i + 1 = 0` exactly when `i` is the last index. -/
+theorem add_one_eq_zero_iff {n : ℕ} [NeZero n] (i : Fin n) :
+    i + 1 = 0 ↔ (i : ℕ) + 1 = n := by
+  rw [Fin.ext_iff, Fin.val_add, Fin.val_zero, Fin.val_one']
+  rcases (Nat.succ_le_of_lt i.isLt).lt_or_eq with h | h
+  · rw [Nat.add_mod_mod, Nat.mod_eq_of_lt h]
+    omega
+  · rw [Nat.add_mod_mod, show (i : ℕ) + 1 = n from h, Nat.mod_self]
+    simp
 
 /-- The last index of the initial segment ending at `i` embeds as `i`. -/
 theorem castLE_last {n : ℕ} (i : Fin (n + 1)) :
@@ -403,6 +416,34 @@ theorem prod_univ_eq_prod_castLE_mul {M : Type*} [CommMonoid M] {n : ℕ} (i : F
     ← Finset.insert_Iio, Finset.prod_insert Finset.notMem_Iio_self, mul_comm, ← hIio,
     Finset.prod_map]
   simp only [castLEEmb_apply]
+
+/-- A family on `Fin k` is the family of partial products over `Finset.Iio` of `f` exactly when
+it starts at `1` and each successive term is the previous one times the corresponding value
+of `f`. -/
+@[to_additive /-- A family on `Fin k` is the family of partial sums over `Finset.Iio` of `f`
+exactly when it starts at `0` and each successive term is the previous one plus the
+corresponding value of `f`. -/]
+theorem forall_eq_prod_Iio_iff {M : Type*} [CommMonoid M] {k : ℕ} (s f : Fin k → M) :
+    (∀ i, s i = ∏ l ∈ Finset.Iio i, f l) ↔
+      (∀ i : Fin k, i.val = 0 → s i = 1) ∧
+        ∀ i j : Fin k, j.val = i.val + 1 → s j = s i * f i := by
+  have hzero (i : Fin k) (hi : i.val = 0) : Finset.Iio i = ∅ := by
+    ext l
+    simp [Fin.lt_def, hi]
+  have hprod (i j : Fin k) (hij : j.val = i.val + 1) :
+      ∏ l ∈ Finset.Iio j, f l = (∏ l ∈ Finset.Iio i, f l) * f i := by
+    have hstep : Finset.Iio j = insert i (Finset.Iio i) := by
+      ext l
+      simp only [Finset.mem_Iio, Finset.mem_insert, Fin.lt_def, Fin.ext_iff]
+      omega
+    rw [hstep, Finset.prod_insert Finset.notMem_Iio_self, mul_comm]
+  refine ⟨fun h ↦ ⟨fun i hi ↦ by simp [h i, hzero i hi],
+    fun i j hij ↦ by rw [h i, h j, hprod i j hij]⟩, fun ⟨h0, hs⟩ ↦ ?_⟩
+  rintro ⟨i, hi⟩
+  induction i with
+  | zero => simp [h0 ⟨0, hi⟩ rfl, hzero ⟨0, hi⟩ rfl]
+  | succ i ih =>
+    rw [hs ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl, ih (by omega), hprod ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl]
 
 /-- Conjugating forward rotation of a finite ordinal by reversal gives backward rotation. -/
 @[simp]
@@ -654,33 +695,6 @@ theorem card_filter_prod_succAbove {n : ℕ} (P : Fin (n + 1) × Fin (n + 1) →
   rw [sum_univ_succAbove _ a]
   simp_rw [sum_univ_succAbove _ b]
   rw [Finset.sum_add_distrib, ← add_assoc]
-
-/-- Filtering `Fin (n + 1)` by a guarded adjacent-pair predicate `P i (i + 1)` (excluding the
-last index `Fin.last n`) has the same cardinality as filtering `Fin n` by `P i.castSucc i.succ`.
--/
-theorem card_filter_univ_adjacent {n : ℕ} (P : Fin (n + 1) → Fin (n + 1) → Prop)
-    [DecidableRel P] :
-    (Finset.univ.filter fun i : Fin (n + 1) =>
-      if h : i.val + 1 < n + 1 then P i ⟨i.val + 1, h⟩ else False).card =
-      (Finset.univ.filter fun i : Fin n => P i.castSucc i.succ).card := by
-  have hlast : ¬ (if h : (Fin.last n).val + 1 < n + 1 then
-      P (Fin.last n) ⟨(Fin.last n).val + 1, h⟩ else False) := by
-    simp [Fin.val_last]
-  rw [Fin.univ_castSuccEmb, Finset.filter_cons_of_neg, Finset.filter_map, Finset.card_map]
-  · congr 1
-    refine Finset.filter_congr fun i _ => ?_
-    dsimp only [Function.comp_apply]
-    split_ifs with h
-    · have hsucc : (⟨(castSuccEmb i).val + 1, h⟩ : Fin (n + 1)) = i.succ :=
-        Fin.ext (by simp only [castSuccEmb_apply, val_castSucc, val_succ])
-      rw [hsucc, castSuccEmb_apply]
-    · exact absurd (Nat.add_lt_add_right i.isLt 1) h
-  · exact hlast
-
-/-- `Fin.revPerm` is self-inverse under permutation multiplication. -/
-@[simp]
-theorem revPerm_mul_revPerm {n : ℕ} : (revPerm : Equiv.Perm (Fin n)) * revPerm = 1 := by
-  simpa [Equiv.Perm.inv_def] using mul_inv_cancel (revPerm : Equiv.Perm (Fin n))
 
 /-- Adding one commutes with `Fin.castSucc` away from the last index. -/
 theorem castSucc_add_one_of_ne_last {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ last n) :
@@ -1271,6 +1285,18 @@ theorem sum_ite_val_add {M : Type*} [AddCommMonoid M] {n : ℕ} (f : Fin n → M
     intro k _
     have := k.isLt
     exact ite_eq_right (by omega)
+
+/-- **An indicator of an index value picks out one summand.** Summing `f` over `Fin n` against the
+indicator of `b = k` gives `f` at the index `b` when that is a valid index, and `0` otherwise: the
+case `j = 0` of `TauCeti.sum_ite_val_add`. -/
+theorem sum_ite_eq_val {M : Type*} [AddCommMonoid M] {n : ℕ} (f : Fin n → M) (b : ℕ) :
+    ∑ k : Fin n, (if b = (k : ℕ) then f k else 0) = if h : b < n then f ⟨b, h⟩ else 0 := by
+  simpa using sum_ite_val_add f b 0
+
+/-- `TauCeti.sum_ite_eq_val` with the indicator of `k = b`. -/
+theorem sum_ite_val_eq {M : Type*} [AddCommMonoid M] {n : ℕ} (f : Fin n → M) (b : ℕ) :
+    ∑ k : Fin n, (if (k : ℕ) = b then f k else 0) = if h : b < n then f ⟨b, h⟩ else 0 := by
+  simpa [eq_comm] using sum_ite_eq_val f b
 
 open _root_.Finset in
 /-- Listing blocks of sizes `d 0, …, d (k - 1)` consecutively, `finSigmaFinEquiv` orders the
