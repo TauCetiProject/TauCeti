@@ -47,10 +47,14 @@ local notation "U" => _root_.UniversalEnvelopingAlgebra R L
 families in the finite-order quotient rings. -/
 abbrev envelopingAdicCompletion := (I.envelopingAdicFiltration L).completion
 
+/-- The canonical algebra map into the integral scalar-adic completed enveloping algebra. -/
+abbrev envelopingAdicToCompletionₐ : U →ₐ[R] I.envelopingAdicCompletion L :=
+  I.extendedIdealToCompletionₐ U
+
 /-- Freeness of the Lie algebra and separatedness of the base suffice for the ordinary
 inclusion into the integral completion; finite rank and completeness are not needed. -/
 theorem envelopingAdicToCompletionₐ_injective [Module.Free R L] [IsHausdorff I R] :
-    Function.Injective ((I.envelopingAdicFiltration L).toCompletionₐ (R := R)) := by
+    Function.Injective (I.envelopingAdicToCompletionₐ L) := by
   classical
   let b := Module.Free.chooseBasis R L
   let : LinearOrder (Module.Free.ChooseBasisIndex R L) :=

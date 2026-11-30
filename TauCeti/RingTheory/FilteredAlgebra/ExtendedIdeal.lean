@@ -30,11 +30,23 @@ namespace Ideal
 
 open TauCeti
 
-variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (I : Ideal R)
+variable {R : Type*} [CommRing R] (I : Ideal R)
+
+/-- The canonical extended-ideal completion, on the carrier of compatible families in the
+finite-order quotients of the extended ideal. -/
+abbrev extendedIdealCompletion (A : Type*) [Ring A] [Algebra R A] :=
+  (I.map (algebraMap R A)).algFiltration.completion
+
+/-- The canonical algebra map into the extended-ideal completion. -/
+abbrev extendedIdealToCompletionₐ (A : Type*) [Ring A] [Algebra R A] :
+    A →ₐ[R] I.extendedIdealCompletion A :=
+  (I.map (algebraMap R A)).algFiltration.toCompletionₐ (R := R)
+
+variable {A : Type*} [Ring A] [Algebra R A]
 
 /-- The finite-order projection with target expressed as a power of the extended ideal. -/
 def extendedIdealCompletionProjection (k : ℕ) :
-    (I.map (algebraMap R A)).algFiltration.completion →ₐ[R]
+    I.extendedIdealCompletion A →ₐ[R]
       A ⧸ (I.map (algebraMap R A)) ^ (k + 1) :=
   (Ideal.quotientEquivAlgOfEq R (Ideal.algFiltration_ideal _ (k + 1))).toAlgHom.comp
     ((I.map (algebraMap R A)).algFiltration.projectionₐ (R := R) k)
@@ -42,7 +54,7 @@ def extendedIdealCompletionProjection (k : ℕ) :
 /-- The concrete extended-ideal projection is the filtration projection followed by the
 canonical identification of its quotient ideal. -/
 theorem extendedIdealCompletionProjection_apply (k : ℕ)
-    (x : (I.map (algebraMap R A)).algFiltration.completion) :
+    (x : I.extendedIdealCompletion A) :
     extendedIdealCompletionProjection I k x =
       Ideal.quotientEquivAlgOfEq R (Ideal.algFiltration_ideal _ (k + 1))
       ((I.map (algebraMap R A)).algFiltration.projection k x) := by
@@ -61,21 +73,21 @@ theorem extendedIdealCompletionProjection_toCompletion (k : ℕ) (a : A) :
 /-- Finite-order projections commute with reduction to a smaller order. -/
 @[simp]
 theorem factor_extendedIdealCompletionProjection {k l : ℕ} (h : k ≤ l)
-    (x : (I.map (algebraMap R A)).algFiltration.completion) :
+    (x : I.extendedIdealCompletion A) :
     Ideal.Quotient.factor (Ideal.pow_le_pow_right (Nat.add_le_add_right h 1))
       (extendedIdealCompletionProjection I l x) = extendedIdealCompletionProjection I k x := by
   rw [extendedIdealCompletionProjection_apply, extendedIdealCompletionProjection_apply,
     ← AlgFiltration.factor_projection _ h x]
-  exact (AlgHom.congr_fun (quotientEquivAlgOfEq_comp_factorₐ R
+  exact (quotientEquivAlgOfEq_factor R
     (Ideal.algFiltration_ideal _ (l + 1)) (Ideal.algFiltration_ideal _ (k + 1))
     ((I.map (algebraMap R A)).algFiltration.antitone (Nat.add_le_add_right h 1))
-    (Ideal.pow_le_pow_right (Nat.add_le_add_right h 1)))
+    (Ideal.pow_le_pow_right (Nat.add_le_add_right h 1))
     ((I.map (algebraMap R A)).algFiltration.projection l x)).symm
 
 /-- All finite-order projections determine an element of the extended-ideal completion. -/
 @[ext]
 theorem extendedIdealCompletion_ext
-    {x y : (I.map (algebraMap R A)).algFiltration.completion}
+    {x y : I.extendedIdealCompletion A}
     (h : ∀ k, extendedIdealCompletionProjection I k x =
       extendedIdealCompletionProjection I k y) : x = y := by
   apply (I.map (algebraMap R A)).algFiltration.completion_ext
@@ -94,7 +106,7 @@ theorem extendedIdealCompletionProjection_surjective (k : ℕ) :
 /-- A scalar-adically separated algebra embeds into its extended-ideal completion.
 No finite-generation or completeness hypothesis is needed. -/
 theorem extendedIdealToCompletionₐ_injective_of_isHausdorff [IsHausdorff I A] :
-    Function.Injective ((I.map (algebraMap R A)).algFiltration.toCompletionₐ (R := R)) := by
+    Function.Injective (I.extendedIdealToCompletionₐ A) := by
   apply (RingHom.injective_iff_ker_eq_bot
     ((I.map (algebraMap R A)).algFiltration.toCompletionₐ (R := R)).toRingHom).mpr
   rw [AlgHom.toRingHom_eq_coe, AlgFiltration.coe_toCompletionₐ,
@@ -119,7 +131,7 @@ def extendedIdealCompletionLift
     (hf : ∀ {k l} (h : k ≤ l),
       (Ideal.Quotient.factorₐ R
         (Ideal.pow_le_pow_right (Nat.add_le_add_right h 1))).comp (f l) = f k) :
-    B →ₐ[R] (I.map (algebraMap R A)).algFiltration.completion :=
+    B →ₐ[R] I.extendedIdealCompletion A :=
   (I.map (algebraMap R A)).algFiltration.liftₐ
     (fun k => (Ideal.quotientEquivAlgOfEq R
       (Ideal.algFiltration_ideal (I.map (algebraMap R A)) (k + 1))).symm.toAlgHom.comp (f k))
@@ -146,7 +158,7 @@ theorem extendedIdealCompletionProjection_extendedIdealCompletionLift
 /-- An algebra map with the prescribed native projections is the compatible-family lift. -/
 theorem extendedIdealCompletionLift_unique
     (f : ∀ k, B →ₐ[R] A ⧸ (I.map (algebraMap R A)) ^ (k + 1)) (hf)
-    (g : B →ₐ[R] (I.map (algebraMap R A)).algFiltration.completion)
+    (g : B →ₐ[R] I.extendedIdealCompletion A)
     (hg : ∀ k, (extendedIdealCompletionProjection I k).comp g = f k) :
     g = extendedIdealCompletionLift I f hf := by
   apply AlgHom.ext

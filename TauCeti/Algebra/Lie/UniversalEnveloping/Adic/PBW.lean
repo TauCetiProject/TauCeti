@@ -70,17 +70,11 @@ theorem adicQuotientPBWEquiv_factor {m n : ℕ} (h : m ≤ n)
     (x : U ⧸ (I.map (algebraMap R U)) ^ n) (α : ι →₀ ℕ) :
     adicQuotientPBWEquiv b I m (Ideal.Quotient.factor (Ideal.pow_le_pow_right h) x) α =
       Ideal.Quotient.factor (Ideal.pow_le_pow_right h) (adicQuotientPBWEquiv b I n x α) := by
-  have hfactor :
-      (Ideal.quotientEquivAlgOfEq R (Ideal.map_algebraMap_pow I m).symm)
-          (Ideal.Quotient.factor (Ideal.pow_le_pow_right h) x) =
-        Ideal.Quotient.factor (Ideal.map_mono (Ideal.pow_le_pow_right h))
-          ((Ideal.quotientEquivAlgOfEq R (Ideal.map_algebraMap_pow I n).symm) x) := by
-    exact AlgHom.congr_fun
-      (Ideal.quotientEquivAlgOfEq_comp_factorₐ R
-        (Ideal.map_algebraMap_pow I n).symm (Ideal.map_algebraMap_pow I m).symm
-        (Ideal.pow_le_pow_right h) (Ideal.map_mono (Ideal.pow_le_pow_right h))) x
   simpa only [adicQuotientPBWEquiv, LinearEquiv.trans_apply,
-    AlgEquiv.toLinearEquiv_apply, hfactor] using
+    AlgEquiv.toLinearEquiv_apply,
+    Ideal.quotientEquivAlgOfEq_factor R (Ideal.map_algebraMap_pow I n).symm
+      (Ideal.map_algebraMap_pow I m).symm (Ideal.pow_le_pow_right h)
+      (Ideal.map_mono (Ideal.pow_le_pow_right h))] using
       b.pbwBasis.quotientEquiv_factor (Ideal.pow_le_pow_right h)
         ((Ideal.quotientEquivAlgOfEq R (Ideal.map_algebraMap_pow I n).symm) x) α
 

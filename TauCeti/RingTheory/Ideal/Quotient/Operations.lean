@@ -75,6 +75,16 @@ theorem quotientEquivAlgOfEq_comp_factorₐ (R : Type*) {A : Type*} [CommSemirin
       (Quotient.factorₐ R hIJ').comp (quotientEquivAlgOfEq R hI).toAlgHom := by
   simp only [quotientEquivAlgOfEq_coe_eq_factorₐ, Quotient.factorₐ_comp]
 
+/-- Identifying equal quotient ideals commutes pointwise with reduction. -/
+theorem quotientEquivAlgOfEq_factor (R : Type*) {A : Type*} [CommSemiring R] [Ring A]
+    [Algebra R A] {I J I' J' : Ideal A}
+    [I.IsTwoSided] [J.IsTwoSided] [I'.IsTwoSided] [J'.IsTwoSided]
+    (hI : I = I') (hJ : J = J') (hIJ : I ≤ J) (hIJ' : I' ≤ J') (x : A ⧸ I) :
+    quotientEquivAlgOfEq R hJ (Quotient.factor hIJ x) =
+      Quotient.factor hIJ' (quotientEquivAlgOfEq R hI x) := by
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Quotient.factorₐ_apply] using
+    AlgHom.congr_fun (quotientEquivAlgOfEq_comp_factorₐ R hI hJ hIJ hIJ') x
+
 /-- Iterating the endomorphism induced on a stable quotient commutes with reduction. -/
 @[simp]
 theorem quotientMap_iterate_mk {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided]
