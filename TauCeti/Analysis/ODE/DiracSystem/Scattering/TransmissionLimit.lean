@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -172,5 +173,29 @@ theorem one_le_norm_diracScatteringALimit (hq : LocallyIntegrableOn q (Ici 0))
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
   exact re_intervalIntegral_mul_diracScatteringRiccati_nonneg
     (hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) ht hz
+
+/-- The infinite-time Dirac scattering function tends to one along any path whose imaginary
+part tends to infinity. -/
+theorem tendsto_diracScatteringALimit_of_tendsto_im {q : ℝ → ℂ}
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) {ι : Type*} {l : Filter ι} {z : ι → ℂ}
+    (hz : Tendsto (fun i ↦ (z i).im) l atTop) :
+    Tendsto (fun i ↦ diracScatteringALimit q (z i)) l (𝓝 1) := by
+  let μ := volume.restrict (Ici (0 : ℝ))
+  let C := lpNorm q 2 μ
+  have hb : Tendsto (fun i ↦ C * (C / (z i).im)) l (𝓝 0) := by
+    simpa only [mul_zero] using (tendsto_const_nhds.div_atTop hz (a := C)).const_mul C
+  have hP : Tendsto (fun i ↦ ∫ s in Ioi 0, q s * diracScatteringRiccati q s (z i)) l (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ hb
+    filter_upwards [hz.eventually_gt_atTop (0 : ℝ)] with i hi
+    let r := fun s ↦ diracScatteringRiccati q s (z i)
+    have hr := memLp_diracScatteringRiccati hq hi
+    rw [← integral_Ici_eq_integral_Ioi]
+    calc
+      ‖∫ s, q s * r s ∂μ‖ ≤ ∫ s, ‖q s‖ * ‖r s‖ ∂μ := by
+        simpa only [norm_mul] using (norm_integral_le_integral_norm (fun s ↦ q s * r s) (μ := μ))
+      _ ≤ C * lpNorm r 2 μ := hq.integral_norm_mul_norm_le_lpNorm_mul_lpNorm hr
+      _ ≤ _ := mul_le_mul_of_nonneg_left (lpNorm_diracScatteringRiccati_le hq hi) lpNorm_nonneg
+  have h := continuous_exp.continuousAt.tendsto.comp hP
+  simpa only [Function.comp_def, exp_zero, diracScatteringALimit_def] using h
 
 end TauCeti
