@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 public import TauCeti.Analysis.Sobolev.BesselPotential.ChangeOfVariables
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
@@ -94,12 +95,12 @@ def dilate (hp : 1 < p) (hp_top : p ≠ ∞) (s : ℝ) {c : ℝ} (hc : c ≠ 0) 
         E →L[ℝ] E)).hasTemperateGrowth)
     (by
       rw [ContinuousLinearEquiv.coe_toEquiv]
-      exact fun _ h₁ _ ↦ ⟨_, (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) :
-        E ≃L[ℝ] E).norm_iteratedFDeriv_le h₁⟩)
+      exact fun _ h₁ _ ↦ ⟨_, ((ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) : E ≃L[ℝ] E) :
+        E →L[ℝ] E).norm_iteratedFDeriv_le_norm h₁⟩)
     (by
       rw [ContinuousLinearEquiv.coe_toEquiv_symm]
-      exact fun _ h₁ _ ↦ ⟨_, (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) :
-        E ≃L[ℝ] E).symm.norm_iteratedFDeriv_le h₁⟩)
+      exact fun _ h₁ _ ↦ ⟨_, ((ContinuousLinearEquiv.smulLeft (Units.mk0 c hc) : E ≃L[ℝ] E).symm :
+        E →L[ℝ] E).norm_iteratedFDeriv_le_norm h₁⟩)
 
 variable {hp : 1 < p} {hp_top : p ≠ ∞} {s c : ℝ} {hc : c ≠ 0}
 

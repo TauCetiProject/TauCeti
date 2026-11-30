@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.Sobolev.BesselPotential.OrderInterpolation
@@ -95,20 +96,6 @@ automorphisms of `E`.
 public section
 
 noncomputable section
-
-namespace ContinuousLinearEquiv
-
-/-- The derivatives of order at least `1` of a continuous linear automorphism `A` are bounded by
-`‖A‖`; these are the derivative bounds required of a linear change of variables by the pullbacks
-on `H^{s,p}` (`TemperedDistribution.MemSobolev.compCLM_of_norm_iteratedFDeriv_le_natCeil`,
-`BesselPotentialSpace.compCLE`). -/
-theorem norm_iteratedFDeriv_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (A : E ≃L[ℝ] E) {n : ℕ} (hn : 1 ≤ n) (x : E) :
-    ‖iteratedFDeriv ℝ n A x‖ ≤ ‖(A : E →L[ℝ] E)‖ :=
-  (TauCeti.Wkp.IsChangeOfVariables.continuousLinearEquiv (k := n) (U := ⊤) (V := ⊤) A
-    (Set.mapsTo_univ _ _)).norm_iteratedFDeriv_le n hn le_rfl x trivial
-
-end ContinuousLinearEquiv
 
 namespace TemperedDistribution
 
@@ -324,8 +311,8 @@ theorem comp_continuousLinearEquiv_mem_realSobolevFunctions (hp : 1 < p) (hp_top
   refine mem_realSobolevFunctions_of_ae_eq_ofReal (v := v) ?_ ?_
   · rw [← hv]
     exact hu.compCLM_of_norm_iteratedFDeriv_le_natCeil hp hp_top hΦ hΨ
-      (fun _ h₁ _ ↦ ⟨_, e.norm_iteratedFDeriv_le h₁⟩)
-      (fun _ h₁ _ ↦ ⟨_, e.symm.norm_iteratedFDeriv_le h₁⟩)
+      (fun _ h₁ _ ↦ ⟨_, (e : E →L[ℝ] E).norm_iteratedFDeriv_le_norm h₁⟩)
+      (fun _ h₁ _ ↦ ⟨_, (e.symm : E →L[ℝ] E).norm_iteratedFDeriv_le_norm h₁⟩)
   · have hqmp := Measure.ContinuousLinearMap.quasiMeasurePreserving (volume : Measure E) e
       e.toLinearEquiv.isUnit_det'.ne_zero
     filter_upwards [hvu, hqmp.ae_eq_comp (Complex.ofRealCLM.coeFn_compLp (p := p) u),
