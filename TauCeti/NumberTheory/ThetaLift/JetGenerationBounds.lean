@@ -31,18 +31,19 @@ open scoped NNReal
 
 namespace TauCeti.ThetaLift
 
-private theorem jetGeneration_share_bounds {u R P T γ f m D q : ℝ}
-    (hu : 2 ≤ u) (hR : R ∈ Icc 0 u) (hP : P ∈ Icc 0 u) (hT : T ∈ Icc 0 u)
-    (hγ : γ ∈ Icc 0 u) (hf : f ∈ Icc 0 u) (hm : m ∈ Icc 0 u) (hD : D ∈ Icc 0 (u ^ 9))
+private theorem jetGeneration_share_bounds {u q : ℝ} {R P T γ f m D : ℝ≥0}
+    (hu : 2 ≤ u) (hR : (R : ℝ) ≤ u) (hP : (P : ℝ) ≤ u) (hT : (T : ℝ) ≤ u)
+    (hγ : (γ : ℝ) ≤ u) (hf : (f : ℝ) ≤ u) (hm : (m : ℝ) ≤ u) (hD : (D : ℝ) ≤ u ^ 9)
     (hq : u ^ 64 ≤ q) :
-    let c := R * P * D ^ 2 / q
-    0 ≤ c ∧ c ≤ (u ^ 8)⁻¹ ^ 5 ∧ T * c * γ ≤ 1 ∧ f * m ^ 3 * R ^ 2 * c ≤ 1 / 2 := by
+    let c := (R : ℝ) * P * D ^ 2 / q
+    0 ≤ c ∧ c ≤ (u ^ 8)⁻¹ ^ 5 ∧ (T : ℝ) * c * γ ≤ 1 ∧ (f : ℝ) * m ^ 3 * R ^ 2 * c ≤ 1 / 2 := by
   dsimp only
-  simp only [mem_Icc] at hR hP hT hγ hf hm hD
+  have hR₀ := R.coe_nonneg
+  have hP₀ := P.coe_nonneg
   have hu₀ : 0 < u := by linarith
   have hq₀ : 0 < q := (pow_pos hu₀ _).trans_le hq
   have hnum : R * P * D ^ 2 ≤ u ^ 20 := calc
-    _ ≤ u * u * (u ^ 9) ^ 2 := by gcongr <;> grind
+    _ ≤ u * u * (u ^ 9) ^ 2 := by gcongr
     _ = _ := by ring
   have hc : R * P * D ^ 2 / q ≤ (u ^ 40)⁻¹ := by
     rw [div_le_iff₀ hq₀]
@@ -52,18 +53,17 @@ private theorem jetGeneration_share_bounds {u R P T γ f m D q : ℝ}
       exact (pow_le_pow_right₀ (by linarith : 1 ≤ u) (by norm_num)).trans hq
     exact (le_inv_mul_iff₀ (pow_pos hu₀ _)).mpr (by rwa [mul_comm (u ^ 40)])
   have h₀ : 0 ≤ R * P * D ^ 2 / q := by
-    exact div_nonneg (mul_nonneg (mul_nonneg hR.1 hP.1) (sq_nonneg _)) hq₀.le
+    exact div_nonneg (mul_nonneg (mul_nonneg hR₀ hP₀) (sq_nonneg _)) hq₀.le
   refine ⟨h₀, ?_, ?_, ?_⟩
   · simpa only [← inv_pow, ← pow_mul, Nat.reduceMul] using hc
   · calc
-      _ ≤ u * (u ^ 40)⁻¹ * u := by gcongr <;> grind
+      _ ≤ u * (u ^ 40)⁻¹ * u := by gcongr
       _ = u ^ 2 / u ^ 40 := by ring
       _ ≤ 1 := (div_le_one (pow_pos hu₀ _)).mpr
         (pow_le_pow_right₀ (by linarith) (by norm_num))
   · calc
       _ ≤ u * u ^ 3 * u ^ 2 * (u ^ 40)⁻¹ := by
-        have hm₀ := hm.1
-        gcongr <;> grind
+        gcongr
       _ = u ^ 6 / u ^ 40 := by ring
       _ ≤ 1 / 2 := by
         rw [div_le_div_iff₀ (pow_pos hu₀ _) (by norm_num : (0 : ℝ) < 2)]
@@ -73,14 +73,14 @@ private theorem jetGeneration_share_bounds {u R P T γ f m D q : ℝ}
           _ = u ^ 7 := by ring
           _ ≤ u ^ 40 := pow_le_pow_right₀ (by linarith) (by decide)
 
-private theorem jetGeneration_level_bounds {u R P T γ n f m D Dκ q : ℝ}
-    (hu : 2 ≤ u) (hR : R ∈ Icc 0 u) (hP : P ∈ Icc 0 u) (hT : T ∈ Icc 0 u)
-    (hγ : γ ∈ Icc 0 u) (hn : n ≤ u) (hf : f ∈ Icc 0 u) (hm : m ∈ Icc 0 u)
-    (hD : D ∈ Icc 0 (u ^ 9)) (hDκ : Dκ ≤ u ^ 9) (hq : u ^ 64 ≤ q) :
-    R ^ 4 * P ^ 3 * D ^ 2 ≤ q ∧ T * γ * R * P * D ^ 2 ≤ q ∧
-    (n + 4) * D ≤ q - 2 ∧ 4 * D + 4 ≤ q ∧ 2 * Dκ + 2 < q ∧
-    D * (2 * √(2 * f * m)) < q := by
-  simp only [mem_Icc] at hR hP hT hγ hf hm hD
+private theorem jetGeneration_level_bounds {u n Dκ q : ℝ} {R P T γ f m D : ℝ≥0}
+    (hu : 2 ≤ u) (hR : (R : ℝ) ≤ u) (hP : (P : ℝ) ≤ u) (hT : (T : ℝ) ≤ u)
+    (hγ : (γ : ℝ) ≤ u) (hn : n ≤ u) (hf : (f : ℝ) ≤ u) (hm : (m : ℝ) ≤ u)
+    (hD : (D : ℝ) ≤ u ^ 9) (hDκ : Dκ ≤ u ^ 9) (hq : u ^ 64 ≤ q) :
+    (R : ℝ) ^ 4 * P ^ 3 * D ^ 2 ≤ q ∧ (T : ℝ) * γ * R * P * D ^ 2 ≤ q ∧
+    (n + 4) * D ≤ q - 2 ∧ 4 * (D : ℝ) + 4 ≤ q ∧ 2 * Dκ + 2 < q ∧
+    (D : ℝ) * (2 * √(2 * (f : ℝ) * m)) < q := by
+  have hD₀ := D.coe_nonneg
   have hu₁ : 1 ≤ u := by linarith
   have hu₀ : 0 ≤ u := zero_le_one.trans hu₁
   have hpow {i j : ℕ} (h : i ≤ j) : u ^ i ≤ u ^ j := pow_le_pow_right₀ hu₁ h
@@ -92,7 +92,7 @@ private theorem jetGeneration_level_bounds {u R P T γ n f m D Dκ q : ℝ}
   have hsqrt : √(2 * f * m) ≤ u ^ 2 := by
     refine sqrt_le_iff.mpr ⟨by positivity, ?_⟩
     calc
-      _ ≤ u * u * u := by gcongr <;> grind
+      _ ≤ u * u * u := by gcongr
       _ = u ^ 3 := by ring
       _ ≤ _ := by rw [← pow_mul]; exact hpow (by decide)
   have hu3 := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) hu 3
@@ -104,13 +104,12 @@ private theorem jetGeneration_level_bounds {u R P T γ n f m D Dκ q : ℝ}
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · calc
       _ ≤ u ^ 4 * u ^ 3 * (u ^ 9) ^ 2 := by
-        have hP₀ := hP.1
-        gcongr <;> grind
+        gcongr
       _ = u ^ 25 := by ring
       _ ≤ q := (hpow (by decide)).trans hq
   · calc
       _ ≤ u * u * u * u * (u ^ 9) ^ 2 := by
-        gcongr <;> grind
+        gcongr
       _ = u ^ 22 := by ring
       _ ≤ q := (hpow (by decide)).trans hq
   · calc
@@ -118,28 +117,27 @@ private theorem jetGeneration_level_bounds {u R P T γ n f m D Dκ q : ℝ}
         have hn' : n + 4 ≤ u ^ 3 := by
           nlinarith only [hn, hu, mul_nonneg (sub_nonneg.mpr hu) (sq_nonneg u),
             sq_nonneg (u - 2)]
-        exact mul_le_mul hn' hD.2 hD.1 (pow_nonneg hu₀ _)
+        exact mul_le_mul hn' hD hD₀ (pow_nonneg hu₀ _)
       _ = u ^ 12 := by ring
       _ ≤ q - 2 := by linarith
-  · linarith only [hmargin, hD.2, hmul, hu9]
+  · linarith only [hmargin, hD, hmul, hu9]
   · linarith only [hmargin, hDκ, hmul, hu9]
   · calc
-      _ ≤ u ^ 9 * (u * u ^ 2) := by gcongr; grind
+      _ ≤ u ^ 9 * (u * u ^ 2) := by gcongr
       _ = u ^ 12 := by ring
       _ < q := by linarith
 
-private theorem jetGeneration_aux_bounds {u R P T : ℝ} (hu : 1 ≤ u)
-    (hR : R ∈ Icc 0 u) (hP : P ∈ Icc 0 u) (hT : T ∈ Icc 0 u) :
-    P ^ 3 * T ^ 2 ≤ u ^ 8 ∧ R * P ≤ u ^ 8 := by
-  rcases hP with ⟨hP₀, hPu⟩
-  rcases hT with ⟨hT₀, hTu⟩
+private theorem jetGeneration_aux_bounds {u : ℝ} {R P T : ℝ≥0} (hu : 1 ≤ u)
+    (hR : (R : ℝ) ≤ u) (hPu : (P : ℝ) ≤ u) (hTu : (T : ℝ) ≤ u) :
+    (P : ℝ) ^ 3 * T ^ 2 ≤ u ^ 8 ∧ (R : ℝ) * P ≤ u ^ 8 := by
+  have hP₀ := P.coe_nonneg
   constructor
   · calc
       _ ≤ u ^ 3 * u ^ 2 := by gcongr
       _ = u ^ 5 := by ring
       _ ≤ _ := pow_le_pow_right₀ hu (by decide)
   · calc
-      _ ≤ u * u := mul_le_mul hR.2 hPu hP₀ (zero_le_one.trans hu)
+      _ ≤ u * u := mul_le_mul hR hPu hP₀ (zero_le_one.trans hu)
       _ = u ^ 2 := by ring
       _ ≤ _ := pow_le_pow_right₀ hu (by decide)
 
@@ -197,17 +195,16 @@ theorem eventually_thetaJetGeneration_bounds {ε : ℝ} (hε : 0 < ε) (M d B : 
       _ = _ := by rw [mul_assoc, ← rpow_add hx₀, sub_add_cancel]
   simp only [List.forall_mem_cons] at hparam
   rcases hparam with ⟨hP, hT, hγ, hn, hf, hm, -⟩
-  have widen {z : ℝ≥0} (hz : (z : ℝ) ≤ M * x ^ d) : (z : ℝ) ∈ Icc 0 u :=
-    ⟨z.coe_nonneg, hz.trans hM⟩
+  have widen {z : ℝ≥0} (hz : (z : ℝ) ≤ M * x ^ d) : (z : ℝ) ≤ u := hz.trans hM
   have hDb : M * x ^ d * b ≤ u ^ 9 := calc
     _ ≤ u * b := mul_le_mul_of_nonneg_right hM (exp_pos _).le
     _ = _ := by rw [← hub]; ring
   have hq' : u ^ 64 ≤ q := by simpa only [← hub, ← pow_mul, Nat.reduceMul] using hq
-  have hD' : (D : ℝ) ∈ Icc 0 (u ^ 9) := ⟨D.coe_nonneg, hD.trans hDb⟩
-  obtain ⟨hcover, hdisc⟩ := jetGeneration_aux_bounds (by linarith) hR' (widen hP) (widen hT)
-  refine ⟨hub ▸ hcover, hub ▸ hdisc, ?_, jetGeneration_level_bounds hu hR' (widen hP)
+  have hD' : (D : ℝ) ≤ u ^ 9 := hD.trans hDb
+  obtain ⟨hcover, hdisc⟩ := jetGeneration_aux_bounds (by linarith) hR'.2 (widen hP) (widen hT)
+  refine ⟨hub ▸ hcover, hub ▸ hdisc, ?_, jetGeneration_level_bounds hu hR'.2 (widen hP)
     (widen hT) (widen hγ) (hn.trans hM) (widen hf) (widen hm) hD' (hDκ.trans hDb) hq'⟩
-  simpa only [hub] using jetGeneration_share_bounds hu hR' (widen hP) (widen hT) (widen hγ)
+  simpa only [hub] using jetGeneration_share_bounds hu hR'.2 (widen hP) (widen hT) (widen hγ)
     (widen hf) (widen hm) hD' hq'
 
 end TauCeti.ThetaLift
