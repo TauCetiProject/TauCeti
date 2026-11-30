@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
+import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Lie.Subgroup.Embedded
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -394,6 +395,65 @@ theorem range_eq_convexHull_image_fixedPoints [PreconnectedSpace G]
     (convexHull_min (image_subset_range μ _) (h.convex_range hσ hG))
 
 end Global
+
+/-! ### Restriction to a compact commutative subgroup -/
+
+section Subgroup
+
+open scoped IsMulCommutative
+
+variable {K : Type*} [TopologicalSpace K] [ChartedSpace H K] [Group K] [LieGroup I ∞ K]
+  [T2Space K] [MulAction K M] [ContMDiffSMul I I' ∞ K M] [T2Space M] [CompactSpace M]
+  [ConnectedSpace M]
+  {ν : M → Module.Dual ℝ (GroupLieAlgebra I K)}
+
+/-- **Convexity for a compact commutative subgroup.** Let a Lie group `K`, commutative or not, act
+smoothly on a compact connected symplectic manifold `(M, σ)` without boundary, with moment map `ν`.
+Let `T` be a compact commutative subgroup of `K`, for instance a torus, whose elements preserve
+`σ`, and let `t ⊆ 𝔨` be its Lie algebra. Then the restrictions `(ν x)|_t` of the values of `ν` form
+a convex subset of `t*`: the moment map `x ↦ (ν x)|_t` of the action of `T` has convex image. -/
+theorem convex_range_domRestrict_of_isCompact
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I K I' M) ν) (hσ : σ.IsSymplectic)
+    {T : Subgroup K} [IsMulCommutative T] (hT : IsCompact (T : Set K))
+    (hTσ : ∀ g ∈ T, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {t : Submodule ℝ (GroupLieAlgebra I K)}
+    (ht : t = (Lie.lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := K)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) :
+    Convex ℝ (range fun x ↦ (ν x).domRestrict t) := by
+  subst ht
+  -- `T` is a compact commutative Lie group, by the closed-subgroup theorem, acting on `M`.
+  set F := (Lie.lieSubalgebraOfSubgroup (I := I) T).toSubmodule
+  set d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hT.isClosed
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.finiteDimensional
+  have : ContMDiffSMul 𝓘(ℝ, F) I' ∞ T M := d.contMDiffSMul
+  have : CompactSpace T := isCompact_iff_compactSpace.mp hT
+  have hφ : MDifferentiableAt 𝓘(ℝ, F) I T.subtype 1 :=
+    (d.contMDiff_subtypeVal 1).mdifferentiableAt (by simp)
+  -- The moment map `x ↦ ν x ∘ dι` of `T` has convex image.
+  have hc := (h.comp_monoidHom _ hφ fun _ _ ↦ rfl).convex_range hσ fun g ↦ hTσ g g.property
+  -- The differential `dι : Lie(T) → 𝔨` of the inclusion is a linear isomorphism onto `t`.
+  set L := T.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I
+  have hrange : LinearMap.range L.toLinearMap = F.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := K)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap :=
+    d.range_groupLieAlgebraMap_subtype
+  let Φ := (LinearEquiv.ofInjective L.toLinearMap d.injective_groupLieAlgebraMap_subtype).trans
+    (LinearEquiv.ofEq _ _ hrange)
+  -- Restricting to `t` is precomposing `ν x ∘ dι` with `Φ⁻¹`.
+  have hΦ (x : M) : Φ.symm.dualMap ((ν x).comp L.toLinearMap) = (ν x).domRestrict _ := by
+    ext y
+    obtain ⟨η, rfl⟩ := Φ.surjective y
+    rw [LinearEquiv.dualMap_apply, LinearEquiv.symm_apply_apply, LinearMap.comp_apply,
+      LinearMap.domRestrict_apply, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+      LinearEquiv.ofInjective_apply, ContinuousLinearMap.coe_coe]
+  simpa only [← range_comp, comp_def, LinearEquiv.coe_coe, hΦ] using
+    hc.linear_image Φ.symm.dualMap.toLinearMap
+
+end Subgroup
 
 end SmoothTwoForm.IsMomentMap
 
