@@ -36,14 +36,13 @@ open Matrix Polynomial TauCeti.TypeAHeckeAlgebra
 
 namespace YoungDiagram
 
-/-- At `Q > 0`, the additive content at `(√Q) ^ 2` of a chosen addable cell differs from
+/-- At `Q > 0`, the additive content of a chosen addable cell differs from
 that of every other cell in `μ.addables.erase c.val`. -/
-theorem additiveContent_sq_sqrt_ne_of_mem_erase {μ : YoungDiagram}
-    (c : {c // μ.IsAddable c}) {Q : ℝ} (hQ : 0 < Q) :
+theorem additiveContent_ne_of_mem_erase {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] {μ : YoungDiagram} (c : {c // μ.IsAddable c})
+    {Q : R} (hQ : 0 < Q) :
     ∀ d ∈ μ.addables.erase c.val,
-      additiveContent (Real.sqrt Q ^ 2) (cellContent c.val) ≠
-        additiveContent (Real.sqrt Q ^ 2) (cellContent d) := by
-  rw [Real.sq_sqrt hQ.le]
+      additiveContent Q (cellContent c.val) ≠ additiveContent Q (cellContent d) := by
   intro d hd h
   obtain ⟨hne, hd⟩ := Finset.mem_erase.mp hd
   exact hne (μ.injOn_additiveContent_cellContent hQ c.property
@@ -170,7 +169,8 @@ theorem additiveContentSelectorMatrix_sqrt_mulVec (i : Fin (n + 1)) {μ : YoungD
       additiveContent Q (YoungDiagram.cellContent d) • v) :
     cs.additiveContentSelectorMatrix i c (√Q) *ᵥ v = if c.val = d then v else 0 := by
   refine cs.additiveContentSelectorMatrix_mulVec i c
-    (YoungDiagram.additiveContent_sq_sqrt_ne_of_mem_erase c hQ) hd ?_
+    (by simpa only [Real.sq_sqrt hQ.le] using
+      YoungDiagram.additiveContent_ne_of_mem_erase c hQ) hd ?_
   rwa [Real.sq_sqrt hQ.le]
 
 /-- Over a topological field, the selector is continuous at nonzero parameters where
@@ -202,6 +202,7 @@ theorem continuousOn_additiveContentSelectorMatrix_sqrt (i : Fin (n + 1)) {μ : 
   refine (cs.continuousOn_additiveContentSelectorMatrix_of_separated (K := ℝ) i c).comp
     Real.continuous_sqrt.continuousOn ?_
   intro Q hQ
-  exact ⟨(Real.sqrt_pos.2 hQ).ne', YoungDiagram.additiveContent_sq_sqrt_ne_of_mem_erase c hQ⟩
+  exact ⟨(Real.sqrt_pos.2 hQ).ne', by simpa only [Real.sq_sqrt hQ.le] using
+    YoungDiagram.additiveContent_ne_of_mem_erase c hQ⟩
 
 end CoxeterSystem
