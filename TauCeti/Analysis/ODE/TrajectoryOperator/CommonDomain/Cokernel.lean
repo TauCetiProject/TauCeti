@@ -9,7 +9,6 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.SemiFredholm
 public import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.InnerProductSpace.Lions
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
-import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -51,7 +50,7 @@ some `g ∈ L²(ℝ, H)`. The autonomous operator `D_{-B}` is invertible
 Then `h = D_{-A} w` is orthogonal to every path `ι ∘ u`, and it is removed by a correction in
 `ker ι`: the path `z = B⁻¹ ∘ h` satisfies `⟪B ∘ u, ι ∘ z⟫ = ⟪ι ∘ u, h⟫ = 0` for every `u`, and
 the paths `B ∘ u` are dense in `L²(ℝ, H)` since `B` is onto
-(`TauCeti.WeakDerivStep.denseRange_compLpL_comp_prevL_two`), so `ι ∘ z = 0`. Hence `z`
+(`TauCeti.WeakDerivStep.eq_zero_of_forall_inner_compLpL_prev_eq_zero`), so `ι ∘ z = 0`. Hence `z`
 lies in the graph space, `A z = B z = h` because `A - B` is bounded through `ι`, and
 `w + z` solves `D_{-A} (w + z) = h - A z = 0` with `ι ∘ (w + z) = η`. So the orthogonal complement
 of the range of `D_A` is exactly the image of the kernel of `D_{-A}` under `z ↦ ι ∘ z`
@@ -246,9 +245,8 @@ theorem orthogonal_range_familyDomainTrajectoryOperator_le_map_ker
   have hBz : (e : D →L[ℝ] H).compLpL 2 μ₀ z = h := by
     rw [ContinuousLinearMap.compLpL_compLpL]; simp
   have hιz : ι.compLpL 2 μ₀ z = 0 :=
-    (denseRange_compLpL_comp_prevL_two (ι := ι) (T := (e : D →L[ℝ] H))
-      e.surjective.denseRange).eq_zero_of_inner_right ℝ fun u ↦ by
-      rw [ContinuousLinearMap.comp_apply, prevL_apply, Lp.inner_compLpL_compLpL hSymmB, hBz, hh u]
+    eq_zero_of_forall_inner_compLpL_prev_eq_zero (ι := ι) e.surjective.denseRange fun u ↦ by
+      rw [Lp.inner_compLpL_compLpL hSymmB, hBz, hh u]
   -- So `A z = B z + (A - B) z = D_{-A} w`, the difference `(A - B) z` being bounded by
   -- `c ‖ι ∘ z‖ = 0`, and `z` lies in the graph space with `D_{-A} z = -A z = -D_{-A} w`.
   have hAz : (0 : ℝ → H) =ᵐ[μ₀] fun s ↦ (-h) s - (-AL) s (z s) := by

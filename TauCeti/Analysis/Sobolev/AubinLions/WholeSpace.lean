@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.GraphStep.LocalCompactness
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Normed.Group.CompactSupport
-import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.Order.Filter.AtTopBot
 
 /-!

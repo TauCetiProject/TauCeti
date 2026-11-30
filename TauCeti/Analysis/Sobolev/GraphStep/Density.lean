@@ -7,12 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 -- Private: used only inside proofs.
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-import TauCeti.Analysis.Distribution.TestFunction.Lp
-import TauCeti.Analysis.Sobolev.GraphStep.Coordinates
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.SmoothCutoff
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
 
 /-!
@@ -41,12 +37,6 @@ compactly supported field has its classical derivative as weak derivative
   compactly supported representative are dense.
 * `TauCeti.WeakDerivStep.induction_on_contDiff_hasCompactSupport`: a closed property that holds for
   the fields with a smooth compactly supported representative holds for all fields.
-* `TauCeti.WeakDerivStep.denseRange_compLpL_comp_prevL_two`: on an open set `Ω`, for
-  `ι T : D →L[ℝ] F` with `T` of dense range into a real Hilbert space `F`, the fields `T ∘ u` are
-  dense in `L²(Ω, F)`, where `u` ranges over the `D`-valued `L²` fields for which `ι ∘ u` lies in
-  `W^{1,2}(Ω, F)`. In particular (`TauCeti.WeakDerivStep.denseRange_prevL_two`) the fields of
-  `W^{1,2}(Ω, F)` are dense in `L²(Ω, F)`. The proof pairs an orthogonal field with the fields
-  `x ↦ φ x • a` for test functions `φ` on `Ω`.
 
 ## References
 
@@ -60,7 +50,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory TopologicalSpace Set
-open scoped Convolution ENNReal Topology InnerProductSpace Distributions
+open scoped Convolution ENNReal Topology
 
 namespace TauCeti.WeakDerivStep
 
@@ -174,61 +164,5 @@ theorem induction_on_contDiff_hasCompactSupport (hp : p ≠ ∞)
     (by rintro v ⟨φ, hφ, hφc, hv⟩; exact ih v φ hφ hφc hv) hP u
 
 end Density
-
-section RangeDensity
-
-variable {E F D : Type*} [MeasurableSpace E] [NormedAddCommGroup E]
-  [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
-  [NormedAddCommGroup D] [NormedSpace ℝ D] {mu : Measure E} [mu.IsAddHaarMeasure]
-  {Omega : Opens E}
-
-/-- **The fields `T ∘ u` are dense in `L²(Ω, F)`.** Let `ι T : D →L[ℝ] F`, with `T` of dense range,
-such as `ι` itself when `D` is a dense domain in `F`. The graph space over `ι.compLpL 2` consists
-of the `D`-valued fields `u ∈ L²(Ω, D)` for which `ι ∘ u` lies in `W^{1,2}(Ω, F)`. The images
-`T ∘ u` of these fields are dense in `L²(Ω, F)`. -/
-theorem denseRange_compLpL_comp_prevL_two {ι T : D →L[ℝ] F} (hT : DenseRange T) :
-    DenseRange
-      ((T.compLpL 2 (mu.restrict Omega)).comp (prevL (ι.compLpL 2 (mu.restrict Omega)))) := by
-  set A := (T.compLpL 2 (mu.restrict Omega)).comp (prevL (ι.compLpL 2 (mu.restrict Omega)))
-  suffices Dense ((LinearMap.range A.toLinearMap : Submodule ℝ _) :
-      Set (Lp F 2 (mu.restrict Omega))) by
-    rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe] at this
-  rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
-    Submodule.eq_bot_iff]
-  intro h hh
-  -- Pair `h` with the fields `x ↦ φ x • T a` for test functions `φ` on `Ω` and vectors `a`.
-  have hφ (φ : 𝓓(Omega, ℝ)) : ∫ x, φ x • h x ∂mu.restrict Omega = 0 := by
-    refine hT.eq_zero_of_inner_right ℝ fun a ↦ ?_
-    let u := smulRightBaseW1pL ι a (W1p.ofTestFunctionₗ mu Omega 2 φ)
-    have hu : ⟪T.compLpL 2 (mu.restrict Omega) (prev _ u), h⟫_ℝ = 0 := by
-      rw [real_inner_comm, ← prevL_apply, ← ContinuousLinearMap.comp_apply]
-      exact (Submodule.mem_orthogonal' _ _).1 hh (A u) ⟨u, rfl⟩
-    rw [← integral_inner (φ.integrable_smul_of_memLp (Lp.memLp h)), ← hu, L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [prev_smulRightBaseW1pL_ofTestFunctionₗ_ae_eq (p := 2) ι a φ,
-      T.coeFn_compLpL (prev _ u)] with x hx hTx
-    rw [hTx, hx, map_smul, inner_smul_left, inner_smul_right, conj_trivial]
-  -- A locally integrable function on `Ω` orthogonal to every test function on `Ω` vanishes there.
-  have h0 := Omega.isOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero (μ := mu)
-    (locallyIntegrableOn_of_locallyIntegrable_restrict ((Lp.memLp h).locallyIntegrable one_le_two))
-    fun g hg hgc hgΩ ↦ by
-      rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
-        rw [image_eq_zero_of_notMem_tsupport fun hxg ↦ hx (hgΩ hxg), zero_smul]]
-      exact hφ ⟨g, hg, hgc, hgΩ⟩
-  refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
-  rw [EventuallyEq, ae_restrict_iff' Omega.isOpen.measurableSet]
-  filter_upwards [h0] with x hx hxΩ
-  simp [hx hxΩ]
-
-/-- **The fields of `W^{1,2}(Ω, F)` are dense in `L²(Ω, F)`.** -/
-theorem denseRange_prevL_two :
-    DenseRange (prevL (ContinuousLinearMap.id ℝ (Lp F 2 (mu.restrict Omega)))) := by
-  have h := denseRange_compLpL_comp_prevL_two (mu := mu) (Omega := Omega)
-    (ι := ContinuousLinearMap.id ℝ F) (T := ContinuousLinearMap.id ℝ F)
-    (by rw [ContinuousLinearMap.coe_id']; exact denseRange_id)
-  rwa [ContinuousLinearMap.id_compLpL, ContinuousLinearMap.id_comp] at h
-
-end RangeDensity
 
 end TauCeti.WeakDerivStep
