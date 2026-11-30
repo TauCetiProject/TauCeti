@@ -34,12 +34,13 @@ ambient real dimension.
 
 Conversely, let `E` be a real inner product space with a compatible complex structure. The
 complex-linear extension `⟪v, w⟫_ℂ = ⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v, ·⟫`
-(`Module.Dual.extendRCLike`) is complex-linear in `w` and real-linear in `v`. If multiplication by
-`i` preserves the real inner product, as it does for the real part of a Hermitian metric, then it
-is conjugate-linear in `v` (`TauCeti.extendRCLike_innerₗ_smul_left`) and Hermitian
-(`TauCeti.conj_extendRCLike_innerₗ`): it is the Hermitian form whose real part is the given inner
-product. Whether or not `i` preserves it, a real orthonormal basis `(bᵢ)` expands every
-complex-linear functional as `l y = ½ ∑ᵢ l (bᵢ) ⟪bᵢ, y⟫_ℂ`
+(`Module.Dual.extendRCLike`) is complex-linear in `w` and real-linear in `v`, and its real part is
+`⟪v, w⟫` (`TauCeti.re_extendRCLike_innerₗ`). If multiplication by `i` preserves the real inner
+product, as it does for the real part of a Hermitian metric, then it is conjugate-linear in `v`
+(`TauCeti.extendRCLike_innerₗ_smul_left`) and Hermitian (`TauCeti.conj_extendRCLike_innerₗ`): it
+is the Hermitian form whose real part is the given inner product. Whether or not `i` preserves it,
+a real orthonormal basis `(bᵢ)` expands every complex-linear functional as
+`l y = ½ ∑ᵢ l (bᵢ) ⟪bᵢ, y⟫_ℂ`
 (`OrthonormalBasis.eq_sum_mul_extendRCLike_innerₗ`).
 
 ## Main results
@@ -154,6 +155,13 @@ theorem extendRCLike_innerₗ_apply (v w : E) :
       (⟪v, w⟫_ℝ : ℂ) - Complex.I * (⟪v, Complex.I • w⟫_ℝ : ℂ) := by
   rw [Module.Dual.extendRCLike_apply, innerₗ_apply_apply, innerₗ_apply_apply, RCLike.I_to_complex,
     RCLike.ofReal_eq_complex_ofReal]
+
+/-- The real part of the complex-linear extension `⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v, ·⟫` is the real
+inner product `⟪v, w⟫`. -/
+@[simp]
+theorem re_extendRCLike_innerₗ (v w : E) :
+    (Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w).re = ⟪v, w⟫_ℝ := by
+  rw [← RCLike.re_to_complex, Module.Dual.re_extendRCLike_apply, innerₗ_apply_apply]
 
 /-- If multiplication by `i` preserves a real inner product, then `⟪i v, w⟫ = -⟪v, i w⟫`: the case
 `J = i` of `TauCeti.AlmostComplexStructure.bilinForm_apply_left_eq_neg_apply_right`. -/
