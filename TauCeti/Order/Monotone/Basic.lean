@@ -138,10 +138,9 @@ theorem StrictMono.exists_mem_Ico {M : ℕ → ℕ} (hM : StrictMono M) {n : ℕ
     rcases eq_or_lt_of_le hn with heq | hlt
     · exact ⟨0, hn, heq ▸ hM Nat.zero_lt_one⟩
     · obtain ⟨j, hj₁, hj₂⟩ := ih (Nat.lt_succ_iff.mp hlt)
-      rcases lt_or_eq_of_le (Nat.succ_le_of_lt hj₂) with hlt' | heq
+      rcases lt_or_eq_of_le (Nat.add_one_le_of_lt hj₂) with hlt' | heq
       · exact ⟨j, Nat.le_succ_of_le hj₁, hlt'⟩
-      · exact ⟨j + 1, heq.symm.le,
-          by change n.succ < _; rw [heq]; exact hM (Nat.lt_succ_self (j + 1))⟩
+      · exact ⟨j + 1, heq.symm.le, heq ▸ hM (Nat.lt_succ_self (j + 1))⟩
 
 /-- An antitone surjection of `[a, b]` onto itself sends `b` to `a`. -/
 theorem Antitone.coe_apply_eq_left_of_surjective {α : Type*} [PartialOrder α] {a b : α}

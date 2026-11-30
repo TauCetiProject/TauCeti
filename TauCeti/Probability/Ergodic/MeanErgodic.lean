@@ -26,7 +26,8 @@ composition operator converge in `L²` to this projection. It specializes Mathli
 mean ergodic theorem
 `ContinuousLinearMap.tendsto_birkhoffAverage_orthogonalProjection` to the `L²` composition
 isometry, whose inner products with Birkhoff averages expand as Cesàro sums of correlations
-(`inner_birkhoffAverage_compMeasurePreserving`, `inner_birkhoffAverage_eq_of_fixed`). When `T` is
+(`inner_birkhoffAverage_compMeasurePreserving`), and pairing with an invariant vector recovers the
+original inner product (`inner_birkhoffAverage_eq_of_fixed`). When `T` is
 ergodic on a probability space, `metProjection_eq_const_integral` identifies the projection with
 the constant class of the integral, giving Cesàro convergence of correlations
 `tendsto_cesaro_measureReal_inter_of_ergodic`.

@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Function.L2Space
-public import TauCeti.Analysis.SpecificLimits.Cesaro.Density
 public import TauCeti.Dynamics.Ergodic.Action.Mixing
 public import TauCeti.Dynamics.Ergodic.Factor
+public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.NaturalDensity
 import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Analysis.InnerProductSpace.L2.Star
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
+import TauCeti.Analysis.SpecificLimits.Cesaro.Density
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Const
@@ -421,8 +422,8 @@ private theorem metProjection_indicatorConstLp_prod {X Y : Type*} [MeasurableSpa
     refine Finset.sum_congr rfl fun n _ ↦ (hcorr_eq n).symm
   have heq := tendsto_nhds_unique hleft hright
   rw [inner_sub_right, heq]
-  simp [L2.inner_const_right, integral_indicatorConstLp, measureReal_prod_prod]
-  ring
+  simpa only [L2.inner_const_right, integral_indicatorConstLp, measureReal_prod_prod,
+    smul_eq_mul, mul_one, RCLike.inner_apply, conj_trivial] using by ring
 
 private theorem ergodic_prodMap_of_tendsto_cesaro {X Y : Type*} [MeasurableSpace X]
     [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} [IsProbabilityMeasure μ]

@@ -5,38 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecificLimits.Basic
-public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Density
+public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.NaturalDensity
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Finset.Card
 import TauCeti.Order.Monotone.Basic
 
 /-!
-# Natural density and the Koopman–von Neumann lemma
-
-A subset `J : Set ℕ` has *natural density* `d : ℝ` (`TauCeti.HasNaturalDensity J d`) when it has
-relative density `d` in `Set.univ` for the identity height
-`ArithmeticFamily.ofNat (id : ℕ → ℕ)`. Equivalently (`TauCeti.hasNaturalDensity_iff`), the
-proportion `#(J ∩ range N) / N` converges to `d` as `N → ∞`.
+# The Koopman–von Neumann lemma
 
 For a bounded sequence `a : ℕ → ℝ` with `0 ≤ a n ≤ C`, the Koopman–von Neumann lemma
 (`TauCeti.tendsto_cesaro_iff_exists_hasNaturalDensity_one`) characterizes Cesàro convergence
-`N⁻¹ ∑_{n < N} a n → 0` by the existence of a set `J` of natural density `1` along which
-`a n → 0` (`Tendsto a (atTop ⊓ 𝓟 J) (𝓝 0)`).
-
-## Main definitions
-
-* `TauCeti.HasNaturalDensity`: natural density of a subset of `ℕ`, specializing
-  `ArithmeticFamily.HasDensity`.
+`N⁻¹ ∑_{n < N} a n → 0` by the existence of a set `J` of natural density `1`
+(`TauCeti.HasNaturalDensity`) along which `a n → 0` (`Tendsto a (atTop ⊓ 𝓟 J) (𝓝 0)`).
 
 ## Main results
 
-* `TauCeti.hasNaturalDensity_iff`, `TauCeti.hasNaturalDensity_iff_tendsto_cesaro`: the discrete
-  `Finset.range N` and Cesàro characterizations of natural density on `ℕ`.
-* `TauCeti.HasNaturalDensity.compl`: the complement of a set of natural density `d` has natural
-  density `1 - d`.
-* `TauCeti.HasNaturalDensity.neBot_inf_principal`: sets of positive natural density are cofinally
-  frequent (`(atTop ⊓ 𝓟 J).NeBot`).
+* `TauCeti.exists_hasNaturalDensity_one_tendsto_of_tendsto_cesaro`,
+  `TauCeti.tendsto_cesaro_of_exists_hasNaturalDensity_one`: the forward and backward directions of
+  the Koopman–von Neumann lemma.
 * `TauCeti.tendsto_cesaro_iff_exists_hasNaturalDensity_one`: the Koopman–von Neumann lemma for
   bounded nonnegative sequences, and its centered form
   `TauCeti.tendsto_cesaro_abs_sub_iff_exists_hasNaturalDensity_one`.
@@ -52,61 +39,6 @@ public section
 open Filter Finset Topology
 
 namespace TauCeti
-
-/-! ### Natural density -/
-
-/-- A subset `J : Set ℕ` has *natural density* `d` if it has relative density `d` in `Set.univ`
-with respect to `ArithmeticFamily.ofNat (id : ℕ → ℕ)`. -/
-abbrev HasNaturalDensity (J : Set ℕ) (d : ℝ) : Prop :=
-  (ArithmeticFamily.ofNat (id : ℕ → ℕ)).HasDensity J Set.univ d
-
-open Classical in
-/-- Natural density on `ℕ` is equivalent to convergence of the `Finset.range N` proportion. -/
-theorem hasNaturalDensity_iff (J : Set ℕ) (d : ℝ) :
-    HasNaturalDensity J d ↔
-      Tendsto (fun N : ℕ ↦ ((Finset.range N).filter (· ∈ J)).card / (N : ℝ)) atTop (𝓝 d) := by
-  rw [HasNaturalDensity, ArithmeticFamily.hasDensity_iff_tendsto_ratioLT]
-  have hratio : ∀ X : ℝ, (ArithmeticFamily.ofNat (id : ℕ → ℕ)).ratioLT J Set.univ X =
-      ((Finset.range ⌈X⌉₊).filter (· ∈ J)).card / (⌈X⌉₊ : ℝ) := fun X ↦ by
-    have hcount (S : Set ℕ) : (ArithmeticFamily.ofNat (id : ℕ → ℕ)).countLT S X =
-        ((Finset.range ⌈X⌉₊).filter (· ∈ S)).card := by
-      rw [ArithmeticFamily.countLT_eq_ncard, ← Set.ncard_coe_finset]
-      congr 1
-      ext n
-      simp only [Set.mem_ofPred_eq, ArithmeticFamily.height_ofNat, id_eq, Nat.lt_ceil,
-        Finset.mem_coe, Finset.mem_filter, Finset.mem_range]
-      exact and_comm
-    rw [ArithmeticFamily.ratioLT_apply, hcount (J ∩ Set.univ), Set.inter_univ, hcount Set.univ]
-    simp only [Set.mem_univ, Finset.filter_true, Finset.card_range]
-  rw [funext hratio]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.comp tendsto_nat_ceil_atTop⟩
-  simpa only [Function.comp_def, Nat.ceil_natCast] using h.comp tendsto_natCast_atTop_atTop
-
-open Classical in
-/-- Natural density expressed as a Cesàro mean of the indicator of `J`. -/
-theorem hasNaturalDensity_iff_tendsto_cesaro (J : Set ℕ) (d : ℝ) :
-    HasNaturalDensity J d ↔
-      Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, if n ∈ J then (1 : ℝ) else 0)
-        atTop (𝓝 d) := by
-  simp only [hasNaturalDensity_iff, Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one,
-    Nat.cast_zero, div_eq_inv_mul]
-
-/-- The complement of a set of natural density `d` has natural density `1 - d`. -/
-theorem HasNaturalDensity.compl {J : Set ℕ} {d : ℝ} (h : HasNaturalDensity J d) :
-    HasNaturalDensity Jᶜ (1 - d) := by
-  simpa only [Set.compl_eq_univ_sdiff] using h.sdiff Set.univ_nonempty
-
-/-- A set of positive natural density meets every tail `{n | M ≤ n}` (so `atTop ⊓ 𝓟 J` is
-nontrivial). -/
-theorem HasNaturalDensity.neBot_inf_principal {J : Set ℕ} {d : ℝ}
-    (h : HasNaturalDensity J d) (hd : d ≠ 0) : (atTop ⊓ 𝓟 J).NeBot := by
-  have hinf : J.Infinite := fun hfin ↦
-    hd (h.unique (ArithmeticFamily.hasDensity_zero_of_finite hfin Set.infinite_univ))
-  rw [Filter.inf_principal_neBot_iff]
-  intro s hs
-  obtain ⟨M, hM⟩ := mem_atTop_sets.mp hs
-  obtain ⟨n, hnJ, hMn⟩ := hinf.exists_gt M
-  exact ⟨n, hM n hMn.le, hnJ⟩
 
 /-! ### Koopman–von Neumann lemma -/
 
@@ -256,13 +188,13 @@ private theorem cesaro_sum_le_of_eventually_lt {a : ℕ → ℝ} {C ε : ℝ} (h
           · rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
     _ = (N : ℝ) * ε + (M : ℝ) * C + C * ((Finset.range N).filter (· ∈ Jᶜ)).card := by ring
 
+open Classical in
 /-- **Koopman–von Neumann lemma (backward direction).** For a bounded nonnegative sequence `a`,
 if `a n → 0` along a set `J` of natural density `1`, then the Cesàro means of `a` tend to `0`. -/
 theorem tendsto_cesaro_of_exists_hasNaturalDensity_one {a : ℕ → ℝ} {C : ℝ}
     (ha0 : ∀ n, 0 ≤ a n) (haC : ∀ n, a n ≤ C) {J : Set ℕ} (hJ : HasNaturalDensity J 1)
     (haJ : Tendsto a (atTop ⊓ 𝓟 J) (𝓝 0)) :
     Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n) atTop (𝓝 0) := by
-  classical
   -- Decompose the average into three `< ε / 3` parts: tail on `J`, head `< M`, and `Jᶜ`.
   have hC0 : 0 ≤ C := (ha0 0).trans (haC 0)
   have hJc : HasNaturalDensity Jᶜ 0 := by simpa only [sub_self] using hJ.compl
@@ -295,7 +227,7 @@ theorem tendsto_cesaro_of_exists_hasNaturalDensity_one {a : ℕ → ℝ} {C : �
     C * (((Finset.range N).filter (· ∈ Jᶜ)).card / N)
         ≤ (C + 1) * (((Finset.range N).filter (· ∈ Jᶜ)).card / N) :=
           mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-    _ < (C + 1) * (ε / (3 * (C + 1))) := mul_lt_mul_of_pos_left (by convert hN₁') hC1
+    _ < (C + 1) * (ε / (3 * (C + 1))) := mul_lt_mul_of_pos_left hN₁' hC1
     _ = ε / 3 := by field_simp [hC1.ne']
   linarith
 
