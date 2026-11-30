@@ -390,3 +390,49 @@ theorem sectionFromCoordinates_continuousLinearMapAt (s : ∀ x, V x) {x : M}
 
 
 end Bundle.Trivialization
+
+
+namespace TauCeti
+
+section SectionZeros
+
+variable {M N : Type*} {E : M → Type*} {W : N → Type*}
+  {U : Set M} {V : Set N} {s : ∀ x, E x} {t : ∀ x, W x}
+
+/-- If a fibrewise linear equivalence carries one section to the other, corresponding points
+are zeros of the two sections simultaneously. -/
+theorem sectionZero_iff_of_fiberEquiv {R : Type*} [Semiring R]
+    [∀ x, AddCommMonoid (E x)] [∀ x, Module R (E x)]
+    [∀ x, AddCommMonoid (W x)] [∀ x, Module R (W x)] (e : U ≃ V)
+    (A : ∀ x : U, E x.val ≃ₗ[R] W (e x).val)
+    (h : ∀ x : U, A x (s x.val) = t (e x).val) (x : U) :
+    t (e x).val = 0 ↔ s x.val = 0 := by
+  rw [← h x]
+  exact (A x).map_eq_zero_iff
+
+variable [∀ x, Zero (E x)] [∀ x, Zero (W x)]
+  (e : U ≃ V) (hst : ∀ x : U, t (e x).val = 0 ↔ s x.val = 0)
+  (hU : ∀ x, s x = 0 → x ∈ U) (hV : ∀ x, t x = 0 → x ∈ V)
+
+/-- An equivalence between sets containing the zeros gives an equivalence of the actual zero
+sets when it preserves the zero predicate. -/
+def sectionZeroEquivOfOpenEquiv : {x | s x = 0} ≃ {x | t x = 0} :=
+  (Equiv.subtypeSubtypeEquivSubtype (p := (· ∈ U)) (fun hx ↦ hU _ hx)).symm.trans
+    ((e.subtypeEquiv fun x ↦ (hst x).symm).trans
+      (Equiv.subtypeSubtypeEquivSubtype (p := (· ∈ V)) (fun hy ↦ hV _ hy)))
+
+/-- The forward map on the zero sets has the same base value as the underlying equivalence. -/
+@[simp]
+theorem sectionZeroEquivOfOpenEquiv_apply_coe (x : {x | s x = 0}) :
+    (sectionZeroEquivOfOpenEquiv e hst hU hV x : N) = (e ⟨x, hU x x.property⟩ : N) :=
+  (rfl)
+
+/-- The inverse map on the zero sets has the same base value as the inverse equivalence. -/
+@[simp]
+theorem sectionZeroEquivOfOpenEquiv_symm_apply_coe (y : {x | t x = 0}) :
+    ((sectionZeroEquivOfOpenEquiv e hst hU hV).symm y : M) = (e.symm ⟨y, hV y y.property⟩ : M) :=
+  (rfl)
+
+end SectionZeros
+
+end TauCeti
