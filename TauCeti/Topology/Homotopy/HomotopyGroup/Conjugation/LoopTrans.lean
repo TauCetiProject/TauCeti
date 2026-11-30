@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.HSpace
-public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation
+public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation.Basic
 import TauCeti.Topology.Homotopy.Path
 import TauCeti.Topology.PathSpace.Loop
 
@@ -35,7 +35,7 @@ of `refl ⬝ refl`. This is a genuinely two-dimensional statement, since two pat
 same ends can differ by an element of `π₂(X, y)`. The proof observes that every loop involved runs
 along `p` only: each path of loops is the image under `p : [0, 1] → X` of the same construction for
 the identity path of `[0, 1]`, and there any two paths of loops with the same ends are homotopic,
-through the straight line between them.
+through the straight line between them (`Path.homotopic_of_unitInterval`).
 
 For caps of loops, which are path classes from a loop to the constant loop, these two facts say
 that transporting caps along a path commutes with gluing them along a pair of pants
@@ -206,7 +206,10 @@ theorem map_pathHmul_comp_conjLoopTransHom (p : Path x y) {ℓ₁ ℓ₂ m₁ m�
 section Transfer
 
 /-! Each construction above only depends on the points of the paths it is built from, so it
-commutes with composing all of them with one map `f`. -/
+commutes with composing all of them with one map `f`. Mathlib has no evaluation lemmas for
+`Path.extend` outside `[0, 1]`, for the homotopy `Path.Homotopy.reparam`, or for
+`Path.delayReflRight` and `Path.delayReflLeft`: the transfers through these unfold their
+definitions, which evaluate the given path at one point. -/
 
 variable {Z : Type*} [TopologicalSpace Z] (f : Z → X)
 
@@ -218,12 +221,14 @@ private theorem trans_apply_of_apply {a b c : X} {a' b' c' : Z} {γ : Path a b} 
   exacts [h _, h' _]
 
 private theorem symm_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b} {δ : Path a' b'}
-    (h : ∀ t, γ t = f (δ t)) (t : I) : γ.symm t = f (δ.symm t) :=
-  h _
+    (h : ∀ t, γ t = f (δ t)) (t : I) : γ.symm t = f (δ.symm t) := by
+  rw [symm_apply, symm_apply]
+  exact h _
 
 private theorem refl_apply_of_apply {a : X} {a' : Z} (h : a = f a') (t : I) :
-    refl a t = f (refl a' t) :=
-  h
+    refl a t = f (refl a' t) := by
+  rw [refl_apply, refl_apply]
+  exact h
 
 private theorem extend_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b} {δ : Path a' b'}
     (h : ∀ t, γ t = f (δ t)) (u : ℝ) : γ.extend u = f (δ.extend u) :=
@@ -312,47 +317,23 @@ private theorem conjLoopContraction_apply_eq_apply_id (p : Path x y) (a t : I) :
   exact trans_apply_of_apply p (symm_apply_of_apply p fun _ => rfl)
     (trans_apply_of_apply p (fun _ => rfl) fun _ => rfl) t
 
-/-- Any two paths between the same two loops in `[0, 1]` are homotopic, through the straight
-line between them. -/
-private theorem homotopic_of_unitInterval {c : I} {m₀ m₁ : Ω I c} (A B : Path m₀ m₁) :
-    A.Homotopic B := by
-  have hF : Continuous ↿fun (w : I × I) (t : I) => Set.Icc.convexComb (A w.2 t) (B w.2 t) w.1 :=
-    Set.Icc.continuous_convexComb_prod.comp
-      ((continuous_eval.comp ((A.continuous.comp continuous_fst.snd).prodMk continuous_snd)).prodMk
-        ((continuous_eval.comp ((B.continuous.comp continuous_fst.snd).prodMk
-          continuous_snd)).prodMk continuous_fst.fst))
-  let K := continuousFamily (x₀ := c) (x₁ := c) (fun (w : I × I) (t : I) =>
-    Set.Icc.convexComb (A w.2 t) (B w.2 t) w.1) hF
-    (fun w => by simp [Set.Icc.convexComb_eq]) (fun w => by simp [Set.Icc.convexComb_eq])
-  refine homotopic_of_continuous_square K K.continuous (fun s => ?_) (fun s => ?_) (fun w => ?_)
-    (fun w => ?_) <;> ext t <;> simp [K, Set.Icc.convexComb_zero, Set.Icc.convexComb_one,
-      Set.Icc.convexComb_eq]
+/-- A loop at `y` that is pointwise the image under `p` of a loop in `[0, 1]` is its image under
+the induced map of loop spaces. -/
+private theorem eq_loopMap_of_apply (p : Path x y) {ℓ : Ω X y} {m : Ω I 1}
+    (h : ∀ t, ℓ t = p (m t)) : ℓ = (p : C(I, X)).loopMap p.target m :=
+  Path.ext (funext fun t => (h t).trans (ContinuousMap.loopMap_apply _ _ m t).symm)
 
 /-- Two paths between the same two loops at `y` are homotopic once they are the images under `p`
 of two paths between the same two loops in `[0, 1]`. -/
 private theorem homotopic_of_apply_eq_apply (p : Path x y) {ℓ₀ ℓ₁ : Ω X y} (A B : Path ℓ₀ ℓ₁)
-    {m₀ m₁ : Ω I 1} (A' B' : Path m₀ m₁) (hA : ∀ a t, A a t = p (A' a t))
-    (hB : ∀ a t, B a t = p (B' a t)) : A.Homotopic B := by
+    {m₀ m₁ : Ω I 1} (A' B' : Path m₀ m₁) (hA : ∀ a, A a = (p : C(I, X)).loopMap p.target (A' a))
+    (hB : ∀ a, B a = (p : C(I, X)).loopMap p.target (B' a)) : A.Homotopic B := by
   set Φ := (p : C(I, X)).loopMap p.target
-  obtain rfl : ℓ₀ = Φ m₀ := Path.ext (funext fun t => by
-    rw [← A.source, hA, A'.source, ContinuousMap.loopMap_apply]
-    rfl)
-  obtain rfl : ℓ₁ = Φ m₁ := Path.ext (funext fun t => by
-    rw [← A.target, hA, A'.target, ContinuousMap.loopMap_apply]
-    rfl)
-  obtain rfl : A = A'.map Φ.continuous :=
-    Path.ext (funext fun a => Path.ext (funext fun t => by simp [Φ, hA]))
-  obtain rfl : B = B'.map Φ.continuous :=
-    Path.ext (funext fun a => Path.ext (funext fun t => by simp [Φ, hB]))
+  obtain rfl : ℓ₀ = Φ m₀ := by rw [← A.source, hA, A'.source]
+  obtain rfl : ℓ₁ = Φ m₁ := by rw [← A.target, hA, A'.target]
+  obtain rfl : A = A'.map Φ.continuous := Path.ext (funext hA)
+  obtain rfl : B = B'.map Φ.continuous := Path.ext (funext hB)
   exact (homotopic_of_unitInterval A' B').map Φ
-
-private theorem trans_apply_apply_of_apply (p : Path x y) {ℓ₀ ℓ₁ ℓ₂ : Ω X y} {m₀ m₁ m₂ : Ω I 1}
-    {A : Path ℓ₀ ℓ₁} {B : Path ℓ₁ ℓ₂} {A' : Path m₀ m₁} {B' : Path m₁ m₂}
-    (hA : ∀ a t, A a t = p (A' a t)) (hB : ∀ a t, B a t = p (B' a t)) (a t : I) :
-    (A.trans B) a t = p ((A'.trans B') a t) := by
-  rw [trans_apply, trans_apply]
-  split_ifs
-  exacts [hA _ _, hB _ _]
 
 /-- The constant path at `ℓ`, ending at a loop `ℓ'` equal to `ℓ`. -/
 private def constPath {Y : Type*} [TopologicalSpace Y] {ℓ ℓ' : Y} (h : ℓ = ℓ') : Path ℓ ℓ' :=
@@ -395,14 +376,17 @@ theorem conjLoopTransHom_refl_comp_pathHmul_comp_eqToHom (p : Path x y) :
         HSpace.hmul.continuous).trans (constPath (HSpace.hmul_e_e (X := Ω I 1)))))
     ((constPath (congrArg Path.id.conjLoop (HSpace.hmul_e_e (X := Ω I 0)))).trans
       Path.id.conjLoopContraction) ?_ ?_)
-  · refine trans_apply_apply_of_apply p (fun a t => conjLoopHmulHomotopy_refl_apply p a t)
-      (trans_apply_apply_of_apply p (fun a t => ?_) (fun _ t => ?_))
+  · refine trans_apply_of_apply ((p : C(I, X)).loopMap p.target)
+      (fun a => eq_loopMap_of_apply p (conjLoopHmulHomotopy_refl_apply p a))
+      (trans_apply_of_apply ((p : C(I, X)).loopMap p.target)
+        (fun a => eq_loopMap_of_apply p fun t => ?_) (fun _ => eq_loopMap_of_apply p fun t => ?_))
     · exact trans_apply_of_apply p (conjLoopContraction_apply_eq_apply_id p a)
         (conjLoopContraction_apply_eq_apply_id p a) t
     · exact trans_apply_of_apply p (refl_apply_of_apply p p.target.symm)
         (refl_apply_of_apply p p.target.symm) t
-  · refine trans_apply_apply_of_apply p (fun a t => ?_)
-      (fun a t => conjLoopContraction_apply_eq_apply_id p a t)
+  · refine trans_apply_of_apply ((p : C(I, X)).loopMap p.target)
+      (fun a => eq_loopMap_of_apply p fun t => ?_)
+      (fun a => eq_loopMap_of_apply p (conjLoopContraction_apply_eq_apply_id p a))
     refine (congrArg (fun ℓ : Ω X y => ℓ t) (constPath_apply _ a)).trans ?_
     rw [constPath_apply, conjLoop_apply, conjLoop_apply]
     exact trans_apply_of_apply p (symm_apply_of_apply p fun _ => rfl)

@@ -475,14 +475,16 @@ theorem transport_pantsGlue (p : Path x y)
         (transport p D₁) (transport p D₂) := by
   simp only [transport_def, pantsGlue_def, Functor.map_comp, Category.assoc]
   -- as in `Path.conjLoopTransHom_refl_comp_pathHmul_comp_eqToHom`, the objects of the remaining
-  -- side agree with those of these lemmas only after unfolding the H-space structure of the loop
-  -- space, so `rw` cannot rewrite them and the steps are chained as terms
+  -- side agree with those of `pantsGlue_def` and `HSpace.pathHmul_comp` only after unfolding the
+  -- H-space structure of the loop space, hence `erw`
   erw [pantsGlue_def, HSpace.pathHmul_comp]
-  have h := ((congrArg (_ ≫ ·)
-    (Path.conjLoopTransHom_refl_comp_pathHmul_comp_eqToHom p).symm).trans
-      (Category.assoc _ _ _).symm).trans ((congrArg (· ≫ _)
-        (Path.map_pathHmul_comp_conjLoopTransHom p D₁ D₂)).trans (Category.assoc _ _ _))
-  exact ((congrArg (_ ≫ ·) h).trans
+  rw [← Path.conjLoopTransHom_refl_comp_pathHmul_comp_eqToHom]
+  -- in `(map p.conjLoop).map (pathHmul D₁ D₂) ≫ p.conjLoopTransHom _ _` the middle object is the
+  -- image of `hmul (refl, refl)` on one side and `p.conjLoop (refl ⬝ refl)` on the other, equal
+  -- only after unfolding, so neither `Category.assoc` nor the naturality lemma rewrites there and
+  -- the reassociation around the naturality square is written as a term
+  exact ((congrArg (_ ≫ ·) ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
+    (Path.map_pathHmul_comp_conjLoopTransHom p D₁ D₂)).trans (Category.assoc _ _ _)))).trans
     (congrArg (fun k => _ ≫ _ ≫ k) (Category.assoc _ _ _).symm)).trans (Category.assoc _ _ _).symm
 
 end RawCap
