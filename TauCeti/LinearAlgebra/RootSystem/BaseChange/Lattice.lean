@@ -625,6 +625,23 @@ variable {ι R X Y : Type*} [CommRing R] [AddCommGroup X] [Module R X] [AddCommG
 
 variable (S : Type*) [CommRing S] [Algebra R S] [FaithfulSMul R S]
 
+private theorem range_mk_one_pairing_mem_range :
+    ∀ x ∈ LinearMap.range (TensorProduct.mk R S X 1),
+      ∀ y ∈ LinearMap.range (TensorProduct.mk R S Y 1),
+      (D.baseChange S).toLinearMap x y ∈ (algebraMap R S).range := by
+  rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩; exact ⟨D.toLinearMap x y, by simp⟩
+
+private theorem unitTmul_restrictScalarsRange₂_apply [Free R X] (x : X) (y : Y) :
+    LinearMap.restrictScalarsRange₂ (LinearMap.range (TensorProduct.mk R S X 1)).subtype
+      (LinearMap.range (TensorProduct.mk R S Y 1)).subtype (Algebra.linearMap R S)
+      (FaithfulSMul.algebraMap_injective R S) (D.baseChange S).toLinearMap
+      (fun x y ↦ range_mk_one_pairing_mem_range D S x x.property y y.property)
+      (TensorProduct.unitTmulEquiv R S X x) (TensorProduct.unitTmulEquiv R S Y y) =
+    D.toLinearMap x y := by
+  apply FaithfulSMul.algebraMap_injective R S
+  rw [← Algebra.linearMap_apply]
+  exact (LinearMap.restrictScalarsRange₂_apply _ _ _ _ _ _ _ _).trans (by simp)
+
 /-- **The unit-tensor submodules `1 ⊗ X` and `1 ⊗ Y` form a dual `R`-lattice pair inside
 `D.baseChange S`** for every root pairing `D` with finite free coweight module. -/
 theorem isDualLatticePair_range_mk_one :
@@ -633,15 +650,14 @@ theorem isDualLatticePair_range_mk_one :
   refine
     { range_root_subset := by rintro _ ⟨i, rfl⟩; exact ⟨D.root i, by simp⟩
       range_coroot_subset := by rintro _ ⟨i, rfl⟩; exact ⟨D.coroot i, by simp⟩
-      pairing_mem_range := by rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩; exact ⟨D.toLinearMap x y, by simp⟩
+      pairing_mem_range := range_mk_one_pairing_mem_range D S
       isPerfPair := ?_ }
   have : Free R X := .of_isPerfPair D.toLinearMap
   refine LinearMap.IsPerfPair.congr (p := D.toLinearMap)
     (TensorProduct.unitTmulEquiv R S X).symm (TensorProduct.unitTmulEquiv R S Y).symm _ ?_
-  ext x y; apply FaithfulSMul.algebraMap_injective R S
-  simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, LinearEquiv.symm_symm,
-    ← Algebra.linearMap_apply]
-  exact (LinearMap.restrictScalarsRange₂_apply _ _ _ _ _ _ _ _).trans (by simp)
+  ext x y
+  simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, LinearEquiv.symm_symm]
+  exact unitTmul_restrictScalarsRange₂_apply D S x y
 
 /-- **A root pairing `D` with finite free coweight module is canonically equivalent to the
 restriction of `D.baseChange S` to the unit-tensor lattices `1 ⊗ X` and `1 ⊗ Y`.** -/
@@ -658,10 +674,11 @@ noncomputable def unitTmulRootPairingEquiv :
         ext i; exact (TensorProduct.unitTmulEquiv R S Y).injective (Subtype.ext (by simp))
       bijective_weightMap := (TensorProduct.unitTmulEquiv R S X).bijective
       bijective_coweightMap := (TensorProduct.unitTmulEquiv R S Y).symm.bijective }
-  ext y x; apply FaithfulSMul.algebraMap_injective R S
-  obtain ⟨y₀, hy₀⟩ := y.property
-  have hy : y = TensorProduct.unitTmulEquiv R S Y y₀ := Subtype.ext (by simpa using hy₀.symm)
-  simp [hy]
+  ext y x
+  obtain ⟨y₀, rfl⟩ := (TensorProduct.unitTmulEquiv R S Y).surjective y
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.dualMap_apply,
+    LinearEquiv.symm_apply_apply]
+  exact unitTmul_restrictScalarsRange₂_apply D S x y₀
 
 /-- Coercing `(D.unitTmulRootPairingEquiv S).weightMap x` to `S ⊗[R] X` gives `1 ⊗ₜ[R] x`. -/
 @[simp] theorem coe_unitTmulRootPairingEquiv_weightMap (x : X) :
