@@ -100,7 +100,7 @@ theorem twistTransition_def (k : ℤ) (i j : ι) (x : ℙ 𝕜 (ι → 𝕜)) :
 @[simp]
 theorem twistTransition_mk (k : ℤ) (i j : ι) (v : ι → 𝕜) (hv : v ≠ 0) :
     twistTransition k i j (mk 𝕜 v hv) = (v i / v j) ^ k := by
-  simp only [twistTransition, div_eq_inv_mul, inv_rep_mul_rep_mk]
+  simp only [twistTransition, rep_div_rep_mk]
 
 /-- On the chart `i`, the transition from a chart to itself is the identity. -/
 @[simp]

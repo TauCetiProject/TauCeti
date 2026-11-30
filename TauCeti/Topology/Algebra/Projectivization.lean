@@ -33,7 +33,8 @@ image of a compact sphere and is compact. Second countability passes to `ℙ K V
 quotient map. When `V` has real dimension greater than one, its nonzero vectors form a
 path-connected space, so `ℙ K V` is path-connected; over `ℝ` or `ℂ` the only other nonzero case is
 a real line, whose projectivization is a point. Hence `ℙ 𝕜 V` is path-connected, and in particular
-connected, for every nonzero normed space `V` over `ℝ` or `ℂ`.
+connected, for every nonzero normed space `V` over a normed field `𝕜` that is a normed
+`ℝ`-algebra, such as `ℝ` or `ℂ`.
 
 Finally, over a field with continuous multiplication and inversion, the standard affine charts
 `Projectivization.affineChart i` of `ℙ K (Fin (n + 1) → K)` are homeomorphisms from the open sets
@@ -63,7 +64,7 @@ of projective space.
 * `Projectivization.pathConnectedSpace_of_one_lt_rank`: `ℙ K V` is path-connected when `V` has
   real dimension greater than one, for any division ring `K`.
 * `Projectivization.instPathConnectedSpace`: `ℙ 𝕜 V` is path-connected for a nonzero normed space
-  `V` over `ℝ` or `ℂ`.
+  `V` over a normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`.
 * `Projectivization.isOpen_affineOpen`: the standard affine opens are open, and
   `Projectivization.isPreconnected_affineOpen`: over a preconnected field they are preconnected.
 * `Projectivization.affineOpenPartialHomeomorph`: the standard affine chart as an open partial
@@ -330,12 +331,14 @@ theorem pathConnectedSpace_of_one_lt_rank {K V : Type*} [DivisionRing K] [AddCom
     (fun x ↦ ⟨⟨x.rep, mem_compl_singleton_iff.2 x.rep_ne_zero⟩, x.mk_rep⟩)
     (continuous_mk continuous_subtypeVal _)
 
-variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+variable {𝕜 V : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup V]
+  [NormedSpace 𝕜 V]
 
-/-- **Projective space is path-connected** for a nonzero normed space `V` over `ℝ` or `ℂ`, hence
-connected. In real dimension greater than one this is `pathConnectedSpace_of_one_lt_rank`;
-otherwise `V` is a line and `ℙ 𝕜 V` is a single point. In particular `ℂℙⁿ` and `ℝℙⁿ` are
-connected for every `n`, including the point `n = 0`. -/
+/-- **Projective space is path-connected** for a nonzero normed space `V` over a normed field `𝕜`
+that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`, hence connected. In real dimension greater than
+one this is `pathConnectedSpace_of_one_lt_rank`; otherwise `V` is a real line and `ℙ 𝕜 V` is a
+single point. In particular `ℂℙⁿ` and `ℝℙⁿ` are connected for every `n`, including the point
+`n = 0`. -/
 instance instPathConnectedSpace [Nontrivial V] : PathConnectedSpace (ℙ 𝕜 V) := by
   let _ : NormedSpace ℝ V := .restrictScalars ℝ 𝕜 V
   by_cases h : 1 < Module.rank ℝ V

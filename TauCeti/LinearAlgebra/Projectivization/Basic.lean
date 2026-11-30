@@ -18,8 +18,8 @@ A projective point represented by a tuple can be normalized at any nonzero coord
 The resulting representative has that coordinate equal to `1`, and its other coordinates
 are the corresponding left ratios `(x i)⁻¹ * x j`, that is the ratios `x j / x i` over a field
 (`Projectivization.exists_rep_apply_eq_one_of_ne_zero`). These ratios do not depend on the
-representative (`Projectivization.inv_rep_mul_rep_mk`). This gives affine coordinates without a
-finiteness assumption on the index type.
+representative (`Projectivization.inv_rep_mul_rep_mk`, and `Projectivization.rep_div_rep_mk` over
+a field). This gives affine coordinates without a finiteness assumption on the index type.
 
 Two nonzero vectors give the same point exactly when the first lies on the line spanned by the
 second (`Projectivization.mk_eq_mk_iff_mem_span`), and equal nonzero vectors give the same point
@@ -201,7 +201,8 @@ lemma exists_rep_apply_eq_one_of_ne_zero (x : Projectivization K (ι → K)) {i 
     ∃ (v : ι → K) (hv : v ≠ 0), v i = 1 ∧ (∀ j, v j = (x.rep i)⁻¹ * x.rep j) ∧
       mk K v hv = x := by
   refine ⟨(x.rep i)⁻¹ • x.rep, smul_ne_zero (inv_ne_zero hi) x.rep_ne_zero,
-    inv_mul_cancel₀ hi, fun _ ↦ rfl, ?_⟩
+    by simpa only [Pi.smul_apply, smul_eq_mul] using inv_mul_cancel₀ hi,
+    fun _ ↦ by simp only [Pi.smul_apply, smul_eq_mul], ?_⟩
   conv_rhs => rw [← x.mk_rep]
   exact (mk_eq_mk_iff' K _ _ _ x.rep_ne_zero).mpr ⟨_, rfl⟩
 
@@ -226,6 +227,15 @@ theorem inv_rep_mul_rep_mk (v : ι → K) (hv : v ≠ 0) (i j : ι) :
 end Normalization
 
 variable {K : Type*} [Field K] {ι : Type*}
+
+/-- Over a field, the ratio `v j / v i` of two coordinates does not depend on the representative:
+for the chosen representative of `[v]` it is the ratio of the same coordinates of `v`, including
+the value `0` when `v i` vanishes. Over a division ring only the left ratio is invariant
+(`Projectivization.inv_rep_mul_rep_mk`). -/
+@[simp]
+theorem rep_div_rep_mk (v : ι → K) (hv : v ≠ 0) (i j : ι) :
+    (mk K v hv).rep j / (mk K v hv).rep i = v j / v i := by
+  simp only [div_eq_inv_mul, inv_rep_mul_rep_mk]
 
 /-- Two nonzero coordinate vectors over a field span the same line if and only if all their
 `2 × 2` homogeneous minors vanish. -/
