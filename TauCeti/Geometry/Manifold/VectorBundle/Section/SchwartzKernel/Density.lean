@@ -158,53 +158,55 @@ theorem densityExternalTensorEquiv_symm_densityProd (μ : BundleTest I ℝ (Dens
     densityExternalTensorEquiv.symm (μ.densityProd ν) = μ.externalTensor ν := by
   rw [ContinuousLinearEquiv.symm_apply_eq, densityExternalTensorEquiv_externalTensor]
 
+/-- The product of density tests, as a bilinear map: the bilinear external tensor product
+`TauCeti.BundleTest.externalTensorₗ` followed by `TauCeti.BundleTest.densityExternalTensorEquiv`. -/
+def densityProdₗ :
+    BundleTest I ℝ (DensityBundle I M) →ₗ[ℝ] BundleTest J ℝ (DensityBundle J N) →ₗ[ℝ]
+      BundleTest (I.prod J) ℝ (DensityBundle (I.prod J) (M × N)) :=
+  externalTensorₗ.compr₂ densityExternalTensorEquiv.toLinearMap
+
+@[simp]
+theorem densityProdₗ_apply (μ : BundleTest I ℝ (DensityBundle I M))
+    (ν : BundleTest J ℝ (DensityBundle J N)) :
+    densityProdₗ μ ν = μ.densityProd ν := by
+  rw [densityProdₗ, LinearMap.compr₂_apply, externalTensorₗ_apply, LinearEquiv.coe_coe,
+    ContinuousLinearEquiv.coe_toLinearEquiv, densityExternalTensorEquiv_externalTensor]
+
 /-- The product of density tests with the zero test on the left vanishes. -/
 @[simp]
 theorem zero_densityProd (ν : BundleTest J ℝ (DensityBundle J N)) :
     (0 : BundleTest I ℝ (DensityBundle I M)).densityProd ν = 0 := by
-  rw [densityProd, zero_externalTensor, map_zero]
+  rw [← densityProdₗ_apply, LinearMap.map_zero₂]
 
 /-- The product of density tests with the zero test on the right vanishes. -/
 @[simp]
 theorem densityProd_zero (μ : BundleTest I ℝ (DensityBundle I M)) :
     μ.densityProd (0 : BundleTest J ℝ (DensityBundle J N)) = 0 := by
-  rw [densityProd, externalTensor_zero, map_zero]
+  rw [← densityProdₗ_apply, map_zero]
 
 /-- The product of density tests is additive in its first factor. -/
 theorem add_densityProd (μ μ' : BundleTest I ℝ (DensityBundle I M))
     (ν : BundleTest J ℝ (DensityBundle J N)) :
     (μ + μ').densityProd ν = μ.densityProd ν + μ'.densityProd ν := by
-  rw [densityProd, add_externalTensor, map_add, densityProd, densityProd]
+  simp only [← densityProdₗ_apply, LinearMap.map_add₂]
 
 /-- The product of density tests is additive in its second factor. -/
 theorem densityProd_add (μ : BundleTest I ℝ (DensityBundle I M))
     (ν ν' : BundleTest J ℝ (DensityBundle J N)) :
     μ.densityProd (ν + ν') = μ.densityProd ν + μ.densityProd ν' := by
-  rw [densityProd, externalTensor_add, map_add, densityProd, densityProd]
+  simp only [← densityProdₗ_apply, map_add]
 
 /-- The product of density tests is homogeneous in its first factor. -/
 theorem smul_densityProd (a : ℝ) (μ : BundleTest I ℝ (DensityBundle I M))
     (ν : BundleTest J ℝ (DensityBundle J N)) :
     (a • μ).densityProd ν = a • μ.densityProd ν := by
-  rw [densityProd, smul_externalTensor, map_smul, densityProd]
+  simp only [← densityProdₗ_apply, LinearMap.map_smul₂]
 
 /-- The product of density tests is homogeneous in its second factor. -/
 theorem densityProd_smul (a : ℝ) (μ : BundleTest I ℝ (DensityBundle I M))
     (ν : BundleTest J ℝ (DensityBundle J N)) :
     μ.densityProd (a • ν) = a • μ.densityProd ν := by
-  rw [densityProd, externalTensor_smul, map_smul, densityProd]
-
-/-- The product of density tests, as a bilinear map. -/
-def densityProdₗ :
-    BundleTest I ℝ (DensityBundle I M) →ₗ[ℝ] BundleTest J ℝ (DensityBundle J N) →ₗ[ℝ]
-      BundleTest (I.prod J) ℝ (DensityBundle (I.prod J) (M × N)) :=
-  LinearMap.mk₂ ℝ densityProd add_densityProd smul_densityProd densityProd_add densityProd_smul
-
-@[simp]
-theorem densityProdₗ_apply (μ : BundleTest I ℝ (DensityBundle I M))
-    (ν : BundleTest J ℝ (DensityBundle J N)) :
-    densityProdₗ μ ν = μ.densityProd ν :=
-  (rfl)
+  simp only [← densityProdₗ_apply, map_smul]
 
 variable [I.Boundaryless] [SigmaCompactSpace M] [T2Space M] [J.Boundaryless]
   [SigmaCompactSpace N] [T2Space N]
