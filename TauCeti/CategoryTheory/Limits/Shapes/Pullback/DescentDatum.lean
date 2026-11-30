@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
+public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 import TauCeti.CategoryTheory.Comma.Over
 
@@ -41,6 +42,8 @@ construct.
 ## Main definitions
 
 * `TauCeti.DescentDatum p X`: a descent datum on `X : Over S'` relative to `p : S' ⟶ S`.
+* `TauCeti.DescentDatum.isEquivalenceRelation`: the action and the second projection
+  `S' ×_S X ⟶ X` form an internal equivalence relation on `X`.
 * `TauCeti.DescentDatum.Hom`: a morphism over `S'` intertwining the actions, with `Hom.id`,
   `Hom.comp`, and the inverse `Hom.inv` of a morphism which is an isomorphism over `S'`.
 * `TauCeti.DescentDatum.transport e E`: the descent datum transported from `E` along an
@@ -129,106 +132,61 @@ theorem act_comp_hom_comp {X : Over S'} (D : DescentDatum p X) :
     D.act ≫ X.hom ≫ p = pullback.snd p (X.hom ≫ p) ≫ X.hom ≫ p := by
   rw [D.act_hom_assoc, pullback.condition]
 
-/-- The inverse of an action arrow `(s, x)` goes from `s · x` back to `x`. -/
-noncomputable def invActionArrow {X : Over S'} (D : DescentDatum p X) :
-    pullback p (X.hom ≫ p) ⟶ pullback p (X.hom ≫ p) :=
-  pullback.lift (pullback.snd p (X.hom ≫ p) ≫ X.hom) D.act
-    (by rw [Category.assoc, D.act_comp_hom_comp])
-
-/-- The target of the inverse action arrow is the original source. Acting by `π x` undoes the
-action by `s`: `π x · (s · x) = x`, where `π = X.hom`. So every point `x` of `X` is obtained by
-acting with `π x` on the point `s · x` in the fibre over any `s` with the same image in `S`. -/
+/-- Acting by `π x` undoes the action by `s`: `π x · (s · x) = x`, where `π = X.hom`. So every
+point `x` of `X` is obtained by acting with `π x` on the point `s · x` in the fibre over any `s`
+with the same image in `S`. -/
 @[reassoc (attr := simp)]
-theorem invActionArrow_comp_act {X : Over S'} (D : DescentDatum p X) :
-    D.invActionArrow ≫ D.act = pullback.snd p (X.hom ≫ p) := by
+theorem lift_act_comp_act {X : Over S'} (D : DescentDatum p X) :
+    pullback.lift (pullback.snd p (X.hom ≫ p) ≫ X.hom) D.act
+        (by rw [Category.assoc, D.act_comp_hom_comp]) ≫ D.act =
+      pullback.snd p (X.hom ≫ p) := by
   -- Evaluate the cocycle condition at `(π x, (s, x))`.
   have h := pullback.lift (f := p) (g := pullback.fst p (X.hom ≫ p) ≫ p)
     (pullback.snd p (X.hom ≫ p) ≫ X.hom) (𝟙 _) (by simp [pullback.condition]) ≫= D.act_assoc
   simp only [← Category.assoc] at h
   convert h using 2
-  · exact pullback.hom_ext (by simp [invActionArrow]) (by simp [invActionArrow])
+  · exact pullback.hom_ext (by simp) (by simp)
   · symm
     calc _ = (pullback.snd p (X.hom ≫ p) ≫ pullback.lift X.hom (𝟙 X.left) (by simp)) ≫ D.act := by
           congr 1
           exact pullback.hom_ext (by simp) (by simp)
       _ = _ := by simp
 
-section Composition
+section EquivalenceRelation
 
 variable {X : Over S'} (D : DescentDatum p X)
 
-local notation "A" => pullback p (X.hom ≫ p)
 local notation "a" => D.act
-local notation "r" => pullback.snd p (X.hom ≫ p)
-local notation "l" => pullback.fst p (X.hom ≫ p)
+local notation "pr₂" => pullback.snd p (X.hom ≫ p)
+local notation "pr₁" => pullback.fst p (X.hom ≫ p)
 
-private theorem composeActionArrows_lift_condition :
-    (pullback.fst r a ≫ l) ≫ p = pullback.snd r a ≫ l ≫ p := by
-  rw [Category.assoc, pullback.condition (f := p) (g := X.hom ≫ p), ← Category.assoc,
-    pullback.condition (f := r) (g := a), Category.assoc, D.act_hom_assoc,
-    pullback.condition (f := p) (g := X.hom ≫ p)]
+/-- The action and the second projection `S' ×_S X ⟶ X` form an internal equivalence relation on
+`X`, in which `(s, x)` relates `s · x` to `x`. Reflexivity is the normalisation `π x · x = x`,
+symmetry sends `(s, x)` to `(π x, s · x)` (`lift_act_comp_act`), and transitivity sends a pair of
+arrows `(s₁, s₂ · x)`, `(s₂, x)` to `(s₁, x)` by the cocycle condition. -/
+theorem isEquivalenceRelation : IsEquivalenceRelation a pr₂ := by
+  have hc : pullback.fst pr₂ a ≫ pr₁ ≫ p = pullback.snd pr₂ a ≫ pr₁ ≫ p := by
+    simp only [pullback.condition, pullback.condition_assoc, act_hom_assoc]
+  let t : pullback pr₂ a ⟶ pullback p (X.hom ≫ p) :=
+    pullback.lift (pullback.fst pr₂ a ≫ pr₁) (pullback.snd pr₂ a ≫ pr₂)
+      (by simpa only [Category.assoc, pullback.condition] using hc)
+  have ht : t ≫ a = pullback.fst pr₂ a ≫ a := by
+    -- Evaluate the cocycle condition at the final base point together with the first arrow.
+    have h := pullback.lift (f := p) (g := pr₁ ≫ p) (pullback.fst pr₂ a ≫ pr₁)
+      (pullback.snd pr₂ a) (by simpa only [Category.assoc] using hc) ≫= D.act_assoc
+    simp only [← Category.assoc] at h
+    convert h.symm using 2 <;> apply pullback.hom_ext <;> simp [t, pullback.condition]
+  exact ⟨⟨{ right_cancellation := fun _ f g h₁ h₂ ↦
+              pullback.hom_ext (by simpa using h₁ =≫ X.hom) h₂
+            r := pullback.lift X.hom (𝟙 _) (by simp)
+            s := pullback.lift (pr₂ ≫ X.hom) a (by rw [Category.assoc, D.act_comp_hom_comp])
+            symmetry₁ := D.lift_act_comp_act
+            c := PullbackCone.mk _ _ pullback.condition
+            isLimit := pullbackIsPullback pr₂ a
+            t := t
+            transitivity₁ := ht }⟩⟩
 
-/-- The base point of the inverse action arrow is the projection of its original source. -/
-@[reassoc (attr := simp)]
-theorem invActionArrow_comp_fst : D.invActionArrow ≫ l = r ≫ X.hom :=
-  pullback.lift_fst _ _ _
-
-/-- The source of the inverse action arrow is the original target. -/
-@[reassoc (attr := simp)]
-theorem invActionArrow_comp_snd : D.invActionArrow ≫ r = a :=
-  pullback.lift_snd _ _ _
-
-/-- Taking the inverse of an action arrow twice is the identity. -/
-@[reassoc (attr := simp)]
-theorem invActionArrow_comp_invActionArrow : D.invActionArrow ≫ D.invActionArrow = 𝟙 _ := by
-  apply pullback.hom_ext <;> simp
-
-/-- Inverting action arrows defines an involutive isomorphism of the action pullback. -/
-noncomputable def invActionArrowIso : A ≅ A where
-  hom := D.invActionArrow
-  inv := D.invActionArrow
-  hom_inv_id := D.invActionArrow_comp_invActionArrow
-  inv_hom_id := D.invActionArrow_comp_invActionArrow
-
-/-- The forward map of the inversion isomorphism is the inverse-arrow map. -/
-@[simp]
-theorem invActionArrowIso_hom : D.invActionArrowIso.hom = D.invActionArrow := by
-  unfold invActionArrowIso
-  rfl
-
-/-- The inverse map of the inversion isomorphism is the same inverse-arrow map. -/
-@[simp]
-theorem invActionArrowIso_inv : D.invActionArrowIso.inv = D.invActionArrow := by
-  unfold invActionArrowIso
-  rfl
-
-/-- Composition of two action arrows whose target and source agree. -/
-noncomputable def composeActionArrows : pullback r a ⟶ A :=
-  pullback.lift (pullback.fst r a ≫ l) (pullback.snd r a ≫ r) (by
-    rw [D.composeActionArrows_lift_condition, Category.assoc, pullback.condition])
-
-/-- The first projection of a composite records its final point over the base. -/
-@[reassoc (attr := simp)]
-theorem composeActionArrows_comp_fst :
-    D.composeActionArrows ≫ l = pullback.fst r a ≫ l := pullback.lift_fst _ _ _
-
-/-- The source of a composite is the source of the first action arrow. -/
-@[reassoc (attr := simp)]
-theorem composeActionArrows_comp_snd :
-    D.composeActionArrows ≫ r = pullback.snd r a ≫ r := pullback.lift_snd _ _ _
-
-/-- The target of a composite is the target of the second action arrow. -/
-@[reassoc (attr := simp)]
-theorem composeActionArrows_comp_act :
-    D.composeActionArrows ≫ a = pullback.fst r a ≫ a := by
-  -- Evaluate the cocycle condition at the final base point together with the first arrow.
-  let g : pullback r a ⟶ pullback p (l ≫ p) :=
-    pullback.lift (pullback.fst r a ≫ l) (pullback.snd r a) D.composeActionArrows_lift_condition
-  have h := g ≫= D.act_assoc
-  simp only [← Category.assoc] at h
-  convert h.symm using 2 <;> apply pullback.hom_ext <;> simp [g, pullback.condition]
-
-end Composition
+end EquivalenceRelation
 
 section Hom
 

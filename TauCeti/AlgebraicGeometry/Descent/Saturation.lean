@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Descent.Open
+import TauCeti.CategoryTheory.EquivalenceRelation
 
 /-!
 # Saturating opens of a descent datum
@@ -31,15 +32,12 @@ local notation "r" => pullback.snd p (X.hom ≫ p)
 
 /-- The action map of a descent datum is open if the change of base is universally open. -/
 theorem isOpenMap_act [UniversallyOpen p] : IsOpenMap D.act := by
-  rw [← D.invActionArrow_comp_snd]
-  have h : IsOpenMap D.invActionArrow := by
-    rw [← D.invActionArrowIso_hom, ← Scheme.coe_homeoOfIso]
-    exact (Scheme.homeoOfIso D.invActionArrowIso).isOpenMap
-  exact (Scheme.Hom.isOpenMap r).comp h
+  rw [← D.isEquivalenceRelation.symmetry₂]
+  exact (Scheme.Hom.isOpenMap r).comp D.isEquivalenceRelation.symm.isOpenEmbedding.isOpenMap
 
 /-- The saturation of an open under a descent datum with universally open change of base. -/
 noncomputable def saturation [UniversallyOpen p] (U : X.left.Opens) : X.left.Opens :=
-  ⟨a '' (r ⁻¹' (U : Set X.left)), D.isOpenMap_act _ (U.isOpen.preimage (Scheme.Hom.continuous r))⟩
+  D.isOpenMap_act.functor.obj (r ⁻¹ᵁ U)
 
 /-- The underlying set of the saturation is the image under the action of the arrows whose
 source lies in the open. -/
@@ -70,10 +68,10 @@ theorem isStable_saturation [UniversallyOpen p] (U : X.left.Opens) :
   intro z hz
   obtain ⟨v, hv, hvr⟩ := (D.mem_saturation U _).mp hz
   obtain ⟨w, hw₁, hw₂⟩ := Scheme.Pullback.exists_preimage_pullback z v hvr.symm
-  refine (D.mem_saturation U _).mpr ⟨D.composeActionArrows w, ?_, ?_⟩
-  · rw [← Scheme.Hom.comp_apply, D.composeActionArrows_comp_snd, Scheme.Hom.comp_apply]
+  refine (D.mem_saturation U _).mpr ⟨D.isEquivalenceRelation.trans w, ?_, ?_⟩
+  · rw [← Scheme.Hom.comp_apply, IsEquivalenceRelation.transitivity₂, Scheme.Hom.comp_apply]
     exact (congrArg r hw₂).symm ▸ hv
-  · rw [← Scheme.Hom.comp_apply, D.composeActionArrows_comp_act, Scheme.Hom.comp_apply]
+  · rw [← Scheme.Hom.comp_apply, IsEquivalenceRelation.transitivity₁, Scheme.Hom.comp_apply]
     exact congrArg a hw₁
 
 /-- A stable open contains a saturation exactly when it contains the original open. -/
@@ -100,14 +98,23 @@ theorem saturation_bot [UniversallyOpen p] : D.saturation ⊥ = ⊥ :=
   Opens.ext (by simp)
 
 /-- Saturation commutes with binary unions of opens. -/
+@[simp]
 theorem saturation_sup [UniversallyOpen p] (U V : X.left.Opens) :
     D.saturation (U ⊔ V) = D.saturation U ⊔ D.saturation V :=
   Opens.ext (by simp [Set.preimage_union, Set.image_union])
 
 /-- Saturation commutes with arbitrary unions of opens. -/
+@[simp]
 theorem saturation_iSup [UniversallyOpen p] {ι : Sort*} (U : ι → X.left.Opens) :
     D.saturation (⨆ i, U i) = ⨆ i, D.saturation (U i) :=
   Opens.ext (by simp [Set.preimage_iUnion, Set.image_iUnion])
+
+/-- Saturation commutes with unions of sets of opens. -/
+@[simp]
+theorem saturation_sSup [UniversallyOpen p] (Us : Set X.left.Opens) :
+    D.saturation (sSup Us) = sSup (D.saturation '' Us) := by
+  rw [sSup_eq_iSup, sSup_image]
+  simp only [saturation_iSup]
 
 /-- A stable open is its own saturation. -/
 @[simp]
@@ -116,9 +123,14 @@ theorem saturation_eq_self [UniversallyOpen p] {U : X.left.Opens} (h : D.IsStabl
   le_antisymm ((D.saturation_le_iff h).mpr le_rfl) (D.le_saturation U)
 
 /-- An open is its own saturation exactly when it is stable. -/
+@[simp]
 theorem saturation_eq_self_iff [UniversallyOpen p] {U : X.left.Opens} :
     D.saturation U = U ↔ D.IsStable U :=
   ⟨fun h ↦ h ▸ D.isStable_saturation U, D.saturation_eq_self⟩
+
+/-- Saturation fixes the whole scheme. -/
+theorem saturation_top [UniversallyOpen p] : D.saturation ⊤ = ⊤ :=
+  D.saturation_eq_self D.isStable_top
 
 /-- Saturating an open twice gives the same open as saturating it once. -/
 theorem saturation_saturation [UniversallyOpen p] (U : X.left.Opens) :
@@ -135,6 +147,6 @@ theorem isCompact_saturation [UniversallyOpen p] [QuasiCompact p] (U : X.left.Op
 /-- Saturations of affine opens give a stable open cover. -/
 theorem iSup_saturation_affineOpens_eq_top [UniversallyOpen p] :
     (⨆ U : X.left.affineOpens, D.saturation U.val) = ⊤ := by
-  rw [← saturation_iSup, iSup_affineOpens_eq_top, D.saturation_eq_self D.isStable_top]
+  rw [← saturation_iSup, iSup_affineOpens_eq_top, saturation_top]
 
 end TauCeti.DescentDatum

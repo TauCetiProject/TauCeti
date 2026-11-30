@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.QuasiAffine
 public import TauCeti.AlgebraicGeometry.Descent.Saturation
-public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
 # Stable affine-open saturations of separated locally quasi-finite descent data
@@ -37,14 +37,10 @@ theorem exists_isQuasiAffine_baseChange_hom_isIso_restrict [IsAffine S] [IsAffin
     (hc : IsCompact (U : Set X.left)) :
     ∃ X₀ : Over S, X₀.left.IsQuasiAffine ∧
       ∃ f : Hom (baseChange p X₀) (D.restrict U hU), IsIso f.hom := by
-  let f := U.ι ≫ X.hom
-  -- The open subscheme has the subspace topology, and its structure map is `f`.
-  have hcompact : CompactSpace U := isCompact_iff_compactSpace.mp hc
-  have : CompactSpace (Over.mk f).left := hcompact
-  have : QuasiCompact f := quasiCompact_of_compactSpace f
-  have : IsAffine f.normalization := isAffine_of_isAffineHom f.fromNormalization
-  have : (Over.mk f).left.IsQuasiAffine :=
-    Scheme.IsQuasiAffine.of_isImmersion f.toNormalization
+  have : CompactSpace U.toScheme := isCompact_univ_iff.mp <| by
+    rwa [U.ι.isOpenEmbedding.isEmbedding.isCompact_iff, Set.image_univ, Scheme.Opens.range_ι]
+  have : (Over.mk (U.ι ≫ X.hom)).left.IsQuasiAffine :=
+    Scheme.IsQuasiAffine.of_locallyQuasiFinite (X := U.toScheme) (U.ι ≫ X.hom)
   exact (D.restrict U hU).exists_isQuasiAffine_baseChange_hom_isIso
 
 /-- The restriction of a separated locally quasi-finite descent datum to the saturation of an
