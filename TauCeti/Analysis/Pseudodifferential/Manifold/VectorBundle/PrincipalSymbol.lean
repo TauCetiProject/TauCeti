@@ -109,6 +109,8 @@ pseudodifferential operators between bundles applies to elliptic differential op
 * `TauCeti.classicalPrincipalSymbol_cutoffFrameCoeff_comp_comp_toSpanSingleton`: more generally,
   reading `P` along any smooth section `s` gives an operator with principal symbol
   `χ(x) ℓ(t'ₓ (σ_m(P)(x, ξ) s(x)))`.
+* `TauCeti.exists_sectionEntry_classicalPrincipalSymbol_eq`: a reading `ℓ (σ_r(R)(x, ξ) w)` is
+  the principal symbol of one matrix entry of `R`, chosen uniformly in `r`, `R` and `ξ`.
 * `TauCeti.sectionClassicalPrincipalSymbol_add`, `TauCeti.sectionClassicalPrincipalSymbol_smul`,
   `TauCeti.sectionClassicalPrincipalSymbol_zero`, `TauCeti.sectionClassicalPrincipalSymbol_neg`,
   `TauCeti.sectionClassicalPrincipalSymbol_sub`, `TauCeti.sectionClassicalPrincipalSymbol_sum`:
@@ -510,6 +512,36 @@ private theorem coord_sectionClassicalPrincipalSymbol
         (tsupport_frameCutoff_subset_right (V := V) (W := W) n E F x) ℓ P) x ξ := by
   rw [classicalPrincipalSymbol_sectionEntry hP, frameCutoff_self (V := V) (W := W) n E F x]
   simp
+
+/-- **Reading the principal symbol through one matrix entry.** For a linear functional `ℓ` on
+`F_x` and a vector `w ∈ E_x`, there is one matrix entry of the operators, in the preferred
+trivializations at `x` with cutoffs equal to `1` at `x`, whose principal symbol at `ξ` is
+`ℓ (σ_r(R)(x, ξ) w)` for every order `r`, every classical pseudodifferential operator `R` of
+order `r` and every covector `ξ ∈ T*ₓM`. Its input vector is the coordinate vector of `w` and its
+output functional is `ℓ` read through the trivialization of `F`. -/
+theorem exists_sectionEntry_classicalPrincipalSymbol_eq (x : M) (ℓ : F x →ₗ[ℂ] ℂ) (w : E x) :
+    ∃ (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ (trivializationAt V E x).baseSet)
+      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ (trivializationAt W F x).baseSet)
+      (v : V) (ℓ' : W →L[ℂ] ℂ),
+      ∀ {r : ℝ} {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯},
+        R ∈ sectionClassicalPseudodifferentialOperators r →
+        ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
+          ℓ (sectionClassicalPrincipalSymbol r R x ξ w) = classicalPrincipalSymbol r
+            (sectionEntry (trivializationAt V E x) ψ hψ v (trivializationAt W F x) χ hχ ℓ' R)
+            x ξ := by
+  have hxE := FiberBundle.mem_baseSet_trivializationAt V E x
+  have hxF := FiberBundle.mem_baseSet_trivializationAt W F x
+  refine ⟨_, tsupport_frameCutoff_subset_left (V := V) (W := W) n E F x, _,
+    tsupport_frameCutoff_subset_right (V := V) (W := W) n E F x,
+    (trivializationAt V E x).continuousLinearMapAt ℂ x w,
+    (ℓ ∘ₗ ((trivializationAt W F x).symmL ℂ x : W →ₗ[ℂ] F x)).toContinuousLinearMap,
+    fun hR ξ ↦ ?_⟩
+  rw [← coord_sectionClassicalPrincipalSymbol hR,
+    ← (trivializationAt V E x).symmL_apply (R := ℂ) hxE,
+    (trivializationAt V E x).symmL_continuousLinearMapAt (R := ℂ) hxE]
+  simp only [LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
+    ContinuousLinearMap.coe_coe,
+    (trivializationAt W F x).symmL_continuousLinearMapAt (R := ℂ) hxF]
 
 /-! ### Linearity and order -/
 

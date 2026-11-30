@@ -656,9 +656,7 @@ theorem smulCommutator_mem_classicalPseudodifferentialOperators
     (hP : P ∈ classicalPseudodifferentialOperators m)
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     smulCommutator ℂ g P ∈ classicalPseudodifferentialOperators (m - 1) := by
-  have h : smulCommutator ℂ g P = -⁅LinearMap.mulLeft ℂ g, P⁆ := by
-    rw [smulCommutator_eq_lie, Algebra.lsmul_eq_mulLeft, Ring.lie_def, Ring.lie_def, neg_sub]
-  rw [h]
+  rw [smulCommutator_eq_neg_lie_mulLeft]
   exact neg_mem (lie_mulLeft_mem_classicalPseudodifferentialOperators hP g)
 
 /-- **Square partitions reproduce an operator modulo order `m - 2`.** If `P` is a classical
@@ -806,11 +804,8 @@ theorem classicalPrincipalSymbol_smulCommutator_pow_ofReal
       ext s
       simp only [g, add_smul, add_assoc, add_comm (s • v)]
     -- The commutator with `f` is `-⁅f, ·⁆`, whose principal symbol is a derivative along `df_x`.
-    have hlie (Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) : smulCommutator ℂ (ContMDiffMap.ofReal f) Q =
-        -⁅LinearMap.mulLeft ℂ (ContMDiffMap.ofReal f), Q⁆ := by
-      rw [smulCommutator_eq_lie, Algebra.lsmul_eq_mulLeft, Ring.lie_def, Ring.lie_def, neg_sub]
-    rw [pow_succ', mul_apply_eq_comp, Nat.cast_succ, ← sub_sub, hlie, classicalPrincipalSymbol_neg,
+    rw [pow_succ', mul_apply_eq_comp, Nat.cast_succ, ← sub_sub, smulCommutator_eq_neg_lie_mulLeft,
+      classicalPrincipalSymbol_neg,
       classicalPrincipalSymbol_lie_mulLeft_ofReal
         (smulCommutator_pow_mem_classicalPseudodifferentialOperators hP _ k) f x hξ,
       hd.deriv_eq, deriv_const_mul_field', iteratedDeriv_succ, pow_succ]

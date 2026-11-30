@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Commutator
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
-import TauCeti.Geometry.Manifold.BumpFunction
 
 /-!
 # Commutators of pseudodifferential operators between bundles
@@ -211,37 +210,6 @@ theorem smulCommutator_pow_mem_sectionClassicalPseudodifferentialOperators
 section PrincipalSymbol
 
 variable [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
-
-/-- A linear functional `ℓ` on `F_x`, applied to the principal symbols at `x` of the operators of
-every order on a vector `w ∈ E_x`, is read off from the principal symbols of one matrix entry: the
-entry in the preferred trivializations at `x`, with cutoffs equal to `1` at `x`, the input vector
-the coordinates of `w` and the output functional `ℓ` read through the trivialization of `F`. -/
-private theorem exists_sectionEntry_classicalPrincipalSymbol_eq (x : M) (ℓ : F x →ₗ[ℂ] ℂ)
-    (w : E x) :
-    ∃ (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ (trivializationAt V E x).baseSet)
-      (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ (trivializationAt W F x).baseSet)
-      (v : V) (ℓ' : W →L[ℂ] ℂ),
-      ∀ {r : ℝ} {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯},
-        R ∈ sectionClassicalPseudodifferentialOperators r →
-        ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ,
-          ℓ (sectionClassicalPrincipalSymbol r R x ξ w) = classicalPrincipalSymbol r
-            (sectionEntry (trivializationAt V E x) ψ hψ v (trivializationAt W F x) χ hχ ℓ' R)
-            x ξ := by
-  have hxE := FiberBundle.mem_baseSet_trivializationAt V E x
-  have hxF := FiberBundle.mem_baseSet_trivializationAt W F x
-  obtain ⟨ψ, hψ, hψx⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) ((trivializationAt V E x).open_baseSet.mem_nhds hxE)
-  obtain ⟨χ, hχ, hχx⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) ((trivializationAt W F x).open_baseSet.mem_nhds hxF)
-  refine ⟨ψ, hψ, χ, hχ, (trivializationAt V E x).continuousLinearMapAt ℂ x w,
-    (ℓ ∘ₗ ((trivializationAt W F x).symmL ℂ x : W →ₗ[ℂ] F x)).toContinuousLinearMap,
-    fun hR ξ ↦ ?_⟩
-  rw [classicalPrincipalSymbol_sectionEntry hR, hψx.self_of_nhds, hχx.self_of_nhds,
-    ← (trivializationAt V E x).symmL_apply (R := ℂ) hxE,
-    (trivializationAt V E x).symmL_continuousLinearMapAt (R := ℂ) hxE]
-  simp only [mul_one, Complex.ofReal_one, one_mul, LinearMap.coe_toContinuousLinearMap',
-    LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-    (trivializationAt W F x).symmL_continuousLinearMapAt (R := ℂ) hxF]
 
 /-- **The principal symbol of an iterated commutator with a real function.** For a classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` and a real smooth function `f` on the
