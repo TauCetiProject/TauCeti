@@ -114,12 +114,8 @@ theorem dlog_mem_exteriorPower {n : ℕ} {x : MilnorK R} (hx : x ∈ degree R n)
 /-- **Every differential symbol is closed**: `d (dlog x) = 0` in the de Rham algebra. -/
 @[simp]
 theorem extDeriv_dlog (x : MilnorK R) : KaehlerDeRham.extDeriv A R (dlog A x) = 0 := by
-  have hx : x ∈ Submodule.span ℤ (Set.range (symbol (R := R))) := by
-    rw [span_range_symbol]
-    exact Submodule.mem_top
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨l, rfl⟩ := hx
+  induction x using induction_on_symbol with
+  | symbol l =>
     rw [dlog_symbol]
     induction l with
     | nil => simp
@@ -128,8 +124,8 @@ theorem extDeriv_dlog (x : MilnorK R) : KaehlerDeRham.extDeriv A R (dlog A x) = 
         KaehlerDeRham.extDeriv_units_inv_smul_ι_D, ih]
       simp
   | zero => simp
-  | add x y _ _ hx hy => simp [hx, hy]
-  | smul n x _ hx => rw [map_zsmul, map_zsmul, hx, smul_zero]
+  | add x y hx hy => simp [hx, hy]
+  | zsmul n x hx => rw [map_zsmul, map_zsmul, hx, smul_zero]
 
 /-- **Naturality** of the differential symbol along an `A`-algebra homomorphism `f : R → S`. -/
 theorem map_dlog (f : R →ₐ[A] S) (x : MilnorK R) :
