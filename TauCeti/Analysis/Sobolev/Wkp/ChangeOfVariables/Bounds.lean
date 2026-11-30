@@ -52,6 +52,8 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
   `M`-Lipschitz.
 * `TauCeti.Wkp.iteratedGradient_compL_smul_add_const_ae`: the weak Hessian under a homothety
   `Φ y = R y + a` is `R² D²u ∘ Φ`.
+* `TauCeti.Wkp.value_compL_eq_value_restrictL`: if `w` has value `u ∘ Φ` and `Φ ∘ Ψ = id`, then
+  `w ∘ Ψ` has the value of the restriction of `u`.
 * `TauCeti.Wkp.exists_value_eq_value_restrictL_of_w1pCompL`: if `u ∘ Φ` is `W^{k,p}` near a
   point, then so is `u` near its image.
 * `TauCeti.Wkp.IsChangeOfVariables.exists_w1p0_value_ae_eq_mul_value_of_ae_eq` and
@@ -323,12 +325,25 @@ theorem iteratedGradient_compL_smul_add_const_ae (hp : p ≠ ⊤) {R : ℝ} {a :
     inner_smul_left, inner_smul_right, RCLike.conj_to_real]
   ring
 
+/-- **Undoing a change of variables.** Let `Ψ` be a change of variables of order `k` from `V ⊆ Ω`
+into `U` with `Φ ∘ Ψ = id` on `V`. If the value of `w ∈ W^{k,p}(U)` is `u ∘ Φ` almost everywhere
+on `U`, then the value of `w ∘ Ψ ∈ W^{k,p}(V)` is that of the restriction of `u` to `V`. -/
+theorem value_compL_eq_value_restrictL {Omega : Opens E} {Ψ : E → E} {L' c' : ℝ}
+    (hV : V ≤ Omega) (hΨ : IsChangeOfVariables k V U Ψ L' c') (hΦΨ : RightInvOn Ψ Φ V)
+    {u : W1p mu Omega p} {w : Wkp mu U p k}
+    (hw : value k w =ᵐ[mu.restrict U] fun y => W1p.value u (Φ y)) :
+    value k (compL hΨ w) = W1p.value (W1p.restrictL hV u) := by
+  refine Lp.ext ?_
+  filter_upwards [value_compL_ae hΨ w, hΨ.ae_comp hw, W1p.value_restrictL_ae hV u,
+    ae_restrict_mem V.isOpen.measurableSet] with x h1 h2 h3 hx
+  rw [h1, h2, hΦΨ hx, h3]
+
 /-- **Pushing `W^{k,p}` forward along a change of variables.** Let `Φ` be a change of variables
-from `Ω'` into `D ⊆ Ω`, and `Ψ` one of order `k` from `Ω ∩ V ⊆ D` into `Ω' ∩ V''` with
+from `Ω'` into `D ⊆ Ω`, and `Ψ` one of order `k` from `Ω ∩ V` into `Ω' ∩ V''` with
 `Φ ∘ Ψ = id` on `Ω ∩ V`. If `u ∘ Φ` is the value of an element of `W^{k,p}(Ω' ∩ V'')`, then `u` is
 the value of an element of `W^{k,p}(Ω ∩ V)`. -/
 theorem exists_value_eq_value_restrictL_of_w1pCompL {Omega D V Ω' V'' : Opens E} {Ψ : E → E}
-    {L' c' : ℝ} (hp : p ≠ ⊤) (hD : D ≤ Omega) (hVD : Omega ⊓ V ≤ D)
+    {L' c' : ℝ} (hp : p ≠ ⊤) (hD : D ≤ Omega)
     (hΦ : IsChangeOfVariables 1 Ω' D Φ L c)
     (hΨ : IsChangeOfVariables k (Omega ⊓ V) (Ω' ⊓ V'') Ψ L' c')
     (hΦΨ : RightInvOn Ψ Φ (Omega ⊓ V : Opens E)) {u : W1p mu Omega p}
@@ -336,16 +351,15 @@ theorem exists_value_eq_value_restrictL_of_w1pCompL {Omega D V Ω' V'' : Opens E
     (hw : value k w =
       W1p.value (W1p.restrictL inf_le_left (hΦ.w1pCompL hp (W1p.restrictL hD u)))) :
     ∃ w' : Wkp mu (Omega ⊓ V) p k, value k w' = W1p.value (W1p.restrictL inf_le_left u) := by
-  refine ⟨compL hΨ w, Lp.ext ?_⟩
+  refine ⟨compL hΨ w, value_compL_eq_value_restrictL inf_le_left hΨ hΦΨ ?_⟩
   have hΩ'V : ((Ω' ⊓ V'' : Opens E) : Set E) ⊆ Ω' := fun x hx => hx.1
-  filter_upwards [value_compL_ae hΨ w,
-    hΨ.ae_comp (W1p.value_restrictL_ae (mu := mu) (p := p) inf_le_left _),
-    hΨ.ae_comp (ae_restrict_of_ae_restrict_of_subset hΩ'V
-      (hΦ.value_w1pCompL_ae hp (W1p.restrictL hD u))),
-    ae_restrict_of_ae_restrict_of_subset hVD (W1p.value_restrictL_ae hD u),
-    W1p.value_restrictL_ae (inf_le_left : Omega ⊓ V ≤ Omega) u,
-    ae_restrict_mem (Omega ⊓ V).isOpen.measurableSet] with x h1 h2 h3 h4 h5 hx
-  rw [h1, hw, h2, h3, hΦΨ hx, h4, h5]
+  rw [hw]
+  filter_upwards [W1p.value_restrictL_ae (mu := mu) (p := p) (inf_le_left : Ω' ⊓ V'' ≤ Ω') _,
+    ae_restrict_of_ae_restrict_of_subset hΩ'V
+      (hΦ.value_w1pCompL_ae hp (W1p.restrictL hD u)),
+    ae_restrict_of_ae_restrict_of_subset hΩ'V
+      (hΦ.ae_comp (W1p.value_restrictL_ae hD u))] with x h1 h2 h3
+  rw [h1, h2, h3]
 
 /-- **Zero boundary values along a straightening chart.** Let `Φ` be a change of variables of order
 one from `Ω'` into `Ω ∩ O`, with continuous left inverse `Ψ` mapping `Ω ∩ O` into `Ω'`, and let

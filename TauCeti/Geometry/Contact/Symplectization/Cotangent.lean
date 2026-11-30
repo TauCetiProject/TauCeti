@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Contact.Symplectization.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Lift
 public import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
 
 /-!
@@ -334,11 +335,9 @@ theorem mem_range_symplectizationToCotangent_or_neg_iff {α : SmoothForm I M ℝ
     exact mul_ne_zero hc hv₀ this.symm
   · rintro ⟨hz0, hz⟩
     -- A functional vanishing on `ker α` is a multiple of `α`.
-    have hspan : (z.snd : TangentSpace I z.proj →ₗ[ℝ] ℝ) ∈
-        Submodule.span ℝ (Set.range fun _ : Unit ↦ RoughForm.eval α.val z.proj) :=
-      mem_span_of_iInf_ker_le_ker fun v hv ↦ hz v (by simpa using hv)
-    rw [Set.range_const, Submodule.mem_span_singleton] at hspan
-    obtain ⟨c, hc⟩ := hspan
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
+      (Module.Dual.mem_span_singleton_of_ker_le_ker (f := RoughForm.eval α.val z.proj)
+        (g := (z.snd : TangentSpace I z.proj →ₗ[ℝ] ℝ)) fun v hv ↦ hz v (by simpa using hv))
     have hzc (v : TangentSpace I z.proj) : z.snd v = c * α.val z.proj ![v] := by
       simpa using (LinearMap.congr_fun hc v).symm
     refine ⟨c, fun h0 ↦ hz0 (ContinuousLinearMap.ext fun v ↦ ?_), hzc⟩

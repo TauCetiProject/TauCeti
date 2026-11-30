@@ -23,6 +23,8 @@ the defining predicates.
 * `hasProd_map_ite_mem`, `hasSum_map_ite_mem`: a family supported in a finite set `s` and given
   there by a homomorphism `φ` applied to `f m` has product (sum) `φ (∏ m ∈ s, f m)`
   (`φ (∑ m ∈ s, f m)`).
+* `tprod_subtype_ite`, `tsum_subtype_ite`: restricting a product (sum) over a set `A` by
+  `if p x.val then g x.val else 1` (`0`).
 * `Pairwise.hasProd_mulIndicator_apply_of_mem`, `Pairwise.tprod_mulIndicator_apply_of_mem`
   (additive: `Pairwise.hasSum_indicator_apply_of_mem`, `Pairwise.tsum_indicator_apply_of_mem`):
   over a pairwise disjoint family of sets, at a point of the `i`-th set, the product of the
@@ -63,6 +65,18 @@ theorem hasProd_map_ite_mem {ι α β F : Type*} [CommMonoid α] [CommMonoid β]
       (∏ m ∈ s, φ (if m ∈ s then f m else 1)) L :=
     hasProd_prod_of_ne_finset_one fun m hm ↦ by simp [hm]
   rwa [← map_prod, Finset.prod_ite_mem, Finset.inter_self] at h
+
+/-- Restricting a product over a set `A` by `if p x.val then g x.val else 1` equals the product
+over `{x ∈ A | p x}`. -/
+@[to_additive /-- Restricting a sum over a set `A` by `if p x.val then g x.val else 0` equals the
+sum over `{x ∈ A | p x}`. -/]
+theorem tprod_subtype_ite {α β : Type*} [CommMonoid β] [TopologicalSpace β]
+    (A : Set α) (p : α → Prop) [DecidablePred p] (g : α → β) :
+    (∏' x : A, if p x.val then g x.val else 1) = ∏' x : {x ∈ A | p x}, g x.val := by
+  refine Eq.trans ?_ ((_root_.tprod_subtype {x : A | p x.val} (fun x : A ↦ g x.val)).symm.trans
+    ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ A) p).tprod_eq fun x ↦ g x.val))
+  refine tprod_congr fun x ↦ ?_
+  by_cases h : p x.val <;> simp [Set.mulIndicator, h]
 
 open scoped Pointwise in
 /-- A product over the union of a subgroup `s` and its left coset `g • s`, for `g ∉ s`, is the

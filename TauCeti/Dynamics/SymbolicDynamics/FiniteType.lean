@@ -52,6 +52,9 @@ counts of admissible words differ by at most the factor `card α ^ card α` afte
   are a word of `sftOneSided A`.
 * `TauCeti.card_sftAdmissibleWords`: the admissible words of length `n + 1` number
   `∑ i, (M ^ n *ᵥ 1) i`.
+* `TauCeti.card_sftAdmissibleWords_le_mul_languageCount_of_mem_wordsOf`: if a window of `n + 1`
+  symbols of every admissible word of length `m + 1` is a word of `Y`, then
+  `N(m) ≤ card α ^ (m - n) * L_Y(n + 1)`.
 * `TauCeti.languageCount_sftOneSided_le`,
   `TauCeti.card_sftAdmissibleWords_le_mul_languageCount`: `L(n + 1) ≤ N(n)` and
   `N(n + card α) ≤ card α ^ card α * L(n + 1)` for the language counts `L` and the counts `N` of
@@ -254,26 +257,43 @@ theorem languageCount_sftOneSided_le (A : α → α → Bool) (n : ℕ) :
   refine ncard_le_ncard (fun w hw ↦ ?_) (Finset.finite_toSet _)
   simpa using admissible_of_mem_wordsOf_sftOneSided hw
 
+/-- **Counting through a window.** If, for every admissible word of length `m + 1`, its `n + 1`
+symbols in the positions `j, …, j + n` form a word of `Y`, then the admissible words of length
+`m + 1` are at most `card α ^ (m - n)` times the words of length `n + 1` of `Y`: such a word is this
+window together with its other `m - n` symbols. -/
+theorem card_sftAdmissibleWords_le_mul_languageCount_of_mem_wordsOf {A : α → α → Bool}
+    {Y : Set (ℕ → α)} {n j m : ℕ} (hm : j + n ≤ m)
+    (hY : ∀ w ∈ sftAdmissibleWords A m,
+      (fun i : Fin (n + 1) ↦ w ⟨j + i, by omega⟩) ∈ wordsOf Y (n + 1)) :
+    (sftAdmissibleWords A m).card ≤ Fintype.card α ^ (m - n) * languageCount Y (n + 1) := by
+  let f : (Fin (m + 1) → α) → (Fin (m - n) → α) × (Fin (n + 1) → α) := fun w ↦
+    (fun l ↦ if h : (l : ℕ) < j then w ⟨l, by omega⟩ else w ⟨n + 1 + l, by omega⟩,
+      fun i ↦ w ⟨j + i, by omega⟩)
+  have hf : Function.Injective f := fun w w' h ↦ by
+    simp only [f, Prod.mk.injEq, funext_iff] at h
+    funext i
+    rcases lt_or_ge (i : ℕ) j with hi | hi
+    · simpa [hi] using h.1 ⟨i, by omega⟩
+    rcases lt_or_ge (i : ℕ) (j + n + 1) with hi' | hi'
+    · simpa [show j + (i - j) = i by omega] using h.2 ⟨i - j, by omega⟩
+    · have := h.1 ⟨i - (n + 1), by omega⟩
+      simpa [show ¬ (i : ℕ) - (n + 1) < j by omega, show n + 1 + (i - (n + 1)) = i by omega]
+        using this
+  rw [← ncard_coe_finset, languageCount_def,
+    show Fintype.card α ^ (m - n) = (univ : Set (Fin (m - n) → α)).ncard by simp, ← ncard_prod]
+  exact ncard_le_ncard_of_injOn f (fun w hw ↦ ⟨mem_univ _, hY w hw⟩) hf.injOn
+    ((toFinite _).prod (toFinite _))
+
 /-- **Pruning, counting form.** The admissible words of length `n + card α + 1` are at most
 `card α ^ card α` times the words of length `n + 1` read off `sftOneSided A`: such a word is its
 last `card α` symbols together with its prefix of length `n + 1`, a word of `sftOneSided A`. -/
 theorem card_sftAdmissibleWords_le_mul_languageCount (A : α → α → Bool) (n : ℕ) :
     (sftAdmissibleWords A (n + Fintype.card α)).card ≤
       Fintype.card α ^ Fintype.card α * languageCount (sftOneSided A) (n + 1) := by
-  set c := Fintype.card α
-  let f : (Fin (n + c + 1) → α) → (Fin c → α) × (Fin (n + 1) → α) := fun w ↦
-    (fun j ↦ w ⟨n + 1 + j, by omega⟩, w ∘ Fin.castLE (by omega))
-  have hf : Function.Injective f := fun w w' h ↦ by
-    simp only [f, Prod.mk.injEq, funext_iff, Function.comp_apply] at h
-    funext i
-    rcases lt_or_ge (i : ℕ) (n + 1) with hi | hi
-    · simpa using h.2 ⟨i, hi⟩
-    · simpa [show n + 1 + (i - (n + 1)) = i by omega] using h.1 ⟨i - (n + 1), by omega⟩
-  rw [← ncard_coe_finset, languageCount_def,
-    show c ^ c = (univ : Set (Fin c → α)).ncard by simp [c], ← ncard_prod]
-  refine ncard_le_ncard_of_injOn f (fun w hw ↦ ⟨mem_univ _, ?_⟩) hf.injOn
-    ((toFinite _).prod (toFinite _))
-  exact comp_castLE_mem_wordsOf_sftOneSided_of_admissible le_rfl (by simpa using hw)
+  simpa using card_sftAdmissibleWords_le_mul_languageCount_of_mem_wordsOf (n := n) (j := 0)
+    (m := n + Fintype.card α) (by omega) fun w hw ↦ by
+      simpa [Function.comp_def, Fin.castLE] using
+        comp_castLE_mem_wordsOf_sftOneSided_of_admissible le_rfl (by simpa using hw)
 
 end Admissible
 

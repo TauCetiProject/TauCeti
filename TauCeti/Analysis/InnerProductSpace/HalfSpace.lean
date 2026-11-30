@@ -26,9 +26,11 @@ foot `x - ((⟪x, ν⟫ - c) / ‖ν‖²) ν` of the perpendicular from `x` lie
 (`TauCeti.exists_inner_eq_and_dist_eq`), and every point of that hyperplane lies at distance at
 least `(⟪x, ν⟫ - c) / ‖ν‖` from `x`. For `ν ≠ 0`, the half-space `{x | ⟪x, ν⟫ < c}` is the
 half-space `{x | ⟪x, ‖ν‖⁻¹ • ν⟫ < c / ‖ν‖}` of a unit vector
-(`TauCeti.setOf_inner_lt_eq_smul_inv_norm`). Moving by `c ν` along a unit normal `ν` raises the
-height `⟪·, ν⟫` by `c` (`TauCeti.real_inner_add_smul_self_of_norm_eq_one`), and translating
-`{x | ⟪x, ν⟫ < s}` by any `v` gives `{x | ⟪x, ν⟫ < s + ⟪v, ν⟫}` (`TauCeti.vadd_setOf_inner_lt`).
+(`TauCeti.setOf_inner_lt_eq_smul_inv_norm`), and likewise for the hyperplane
+`{x | ⟪x, ν⟫ = c}` (`TauCeti.setOf_inner_eq_eq_smul_inv_norm`). Moving by `c ν` along a unit
+normal `ν` raises the height `⟪·, ν⟫` by `c` (`TauCeti.real_inner_add_smul_self_of_norm_eq_one`),
+and translating `{x | ⟪x, ν⟫ < s}` by any `v` gives `{x | ⟪x, ν⟫ < s + ⟪v, ν⟫}`
+(`TauCeti.vadd_setOf_inner_lt`).
 If a set `Ω` agrees with the half-space `{x | c < ⟪x, ν⟫}` on a ball and `ν ≠ 0`, every point
 of the hyperplane `{x | ⟪x, ν⟫ = c}` in that ball is a limit of points outside `closure Ω`
 (`TauCeti.mem_closure_compl_closure_of_inter_ball_eq`).
@@ -171,6 +173,15 @@ theorem setOf_inner_lt_eq_smul_inv_norm {E : Type*} [NormedAddCommGroup E]
   ext x
   simp only [Set.mem_ofPred_eq, real_inner_smul_right, lt_div_iff₀ hn]
   field_simp
+
+/-- For a nonzero `ν`, the hyperplane `{x | ⟪x, ν⟫ = c}` is the hyperplane of the unit vector
+`‖ν‖⁻¹ • ν` at level `c / ‖ν‖`. -/
+theorem setOf_inner_eq_eq_smul_inv_norm {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {ν : E} (hν : ν ≠ 0) (c : ℝ) :
+    {x : E | ⟪x, ν⟫_ℝ = c} = {x | ⟪x, ‖ν‖⁻¹ • ν⟫_ℝ = c / ‖ν‖} := by
+  ext x
+  simp only [Set.mem_ofPred_eq, real_inner_smul_right, inv_mul_eq_div]
+  exact (div_left_inj₀ (norm_ne_zero_iff.2 hν)).symm
 
 open Filter Topology in
 /-- A point `z` of the hyperplane `⟪z, ν⟫ = c₀` inside `ball y₀ r` is a limit of points outside
