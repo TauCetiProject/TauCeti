@@ -23,6 +23,12 @@ For families `f` and `y` in seminormed groups with `∑ i, ‖f i‖ * ‖y i‖
 For an absolutely summable sequence `r`, the sum of any injective subfamily `l ↦ r (φ l)` indexed
 at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 (`TauCeti.norm_tsum_comp_le_tsum_norm_add`).
+
+For a function series `∑' i, g i y` bounded uniformly on `U` by a summable sequence `r` outside a
+finite set of indices (`Filter.cofinite`), `∑' i, g i y` splits on `U` into a finite sum over `T`
+plus the tail outside `T` for any `T : Finset α`
+(`TauCeti.tsum_eqOn_sum_add_tsum_subtype_compl_of_eventually`), and in particular for a `T`
+capturing all exceptions to the bound (`TauCeti.exists_finset_tsum_eqOn_add_tail_of_eventually`).
 -/
 
 public section
@@ -61,5 +67,34 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
   refine (norm_tsum_le_tsum_norm hrφ).trans (hrφ.tsum_le_tsum_of_inj _ hinj
     (fun _ _ ↦ norm_nonneg _) (fun l ↦ by rw [Nat.sub_add_cancel (hN l)]) ?_)
   exact (summable_nat_add_iff (f := fun k ↦ ‖r k‖) N).2 hr
+
+/-- Splitting a series on a set `U` along any finite index set `T`, when the terms are bounded
+uniformly on `U` by a summable sequence `r` outside a finite set of indices (`Filter.cofinite`). -/
+theorem tsum_eqOn_sum_add_tsum_subtype_compl_of_eventually
+    {α β E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
+    {g : α → β → E} {U : Set β} {r : α → ℝ} (hr : Summable r)
+    (hbd : ∀ᶠ i in Filter.cofinite, ∀ y ∈ U, ‖g i y‖ ≤ r i) (T : Finset α) :
+    Set.EqOn (fun y ↦ ∑' i, g i y)
+      (fun y ↦ ∑ i ∈ T, g i y + ∑' i : { i // i ∉ T }, g i.val y) U := fun y hy ↦ by
+  refine (Summable.sum_add_tsum_subtype_compl (.of_norm_bounded_eventually hr ?_) T).symm
+  filter_upwards [hbd] with i hi
+  exact hi y hy
+
+/-- Splitting a series on a set `U` with eventual (`Filter.cofinite`) uniform summable bounds
+into a finite prefix over `T : Finset α` plus a tail satisfying the uniform bound for every index
+outside `T`. -/
+theorem exists_finset_tsum_eqOn_add_tail_of_eventually
+    {α β E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
+    {g : α → β → E} {U : Set β} {r : α → ℝ} (hr : Summable r)
+    (hbd : ∀ᶠ i in Filter.cofinite, ∀ y ∈ U, ‖g i y‖ ≤ r i) :
+    ∃ T : Finset α,
+      Set.EqOn (fun y ↦ ∑' i, g i y)
+        (fun y ↦ ∑ i ∈ T, g i y + ∑' i : { i // i ∉ T }, g i.val y) U ∧
+      (Summable fun i : { i // i ∉ T } ↦ r i.val) ∧
+      ∀ i : { i // i ∉ T }, ∀ y ∈ U, ‖g i.val y‖ ≤ r i.val := by
+  classical
+  let T : Finset α := (Filter.eventually_cofinite.1 hbd).toFinset
+  refine ⟨T, tsum_eqOn_sum_add_tsum_subtype_compl_of_eventually hr hbd T, hr.subtype _, fun i ↦ ?_⟩
+  exact not_not.mp (mt (Filter.eventually_cofinite.1 hbd).mem_toFinset.2 i.property)
 
 end TauCeti

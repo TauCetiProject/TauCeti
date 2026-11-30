@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Normed.Group.FunctionSeries
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 
 /-!
 # Series of smooth functions
@@ -182,10 +183,9 @@ private theorem exists_finset_tsum_eqOn_add_tail_of_isOpen
     refine eventually_cofinite.1 ((eventually_all_finset _).2 fun k hk ↦ ?_)
     exact h'f k ((Nat.cast_le.2 (Nat.le_of_lt_succ (Finset.mem_range.1 hk))).trans hm)
   let T : Finset α := hfin.toFinset
-  refine ⟨T, fun x hx ↦ ?_, fun k hk ↦ (hv k (hk.trans hm)).subtype _, fun k i x hx hk ↦ ?_⟩
-  · refine (Summable.sum_add_tsum_subtype_compl ?_ T).symm
-    refine .of_norm_bounded_eventually (hv 0 zero_le) ?_
-    filter_upwards [h'f 0 zero_le] with i hi
+  refine ⟨T, tsum_eqOn_sum_add_tsum_subtype_compl_of_eventually (hv 0 zero_le) ?_ T,
+    fun k hk ↦ (hv k (hk.trans hm)).subtype _, fun k i x hx hk ↦ ?_⟩
+  · filter_upwards [h'f 0 zero_le] with i hi x hx
     simpa only [norm_iteratedFDeriv_zero] using hi x hx
   · have hi : ∀ j ∈ Finset.range (m + 1), ∀ y ∈ s, ‖iteratedFDeriv 𝕜 j (f i.val) y‖ ≤ v j i.val :=
       not_not.mp (mt hfin.mem_toFinset.2 i.property)
@@ -228,11 +228,7 @@ theorem iteratedFDeriv_tsum_apply_of_eventually (hs : IsOpen s) (hf : ∀ i, Con
   rw [(heq.iteratedFDeriv 𝕜 k).self_of_nhds, fun_iteratedFDeriv_add_apply hsum_cd htail_cd,
     iteratedFDeriv_fun_sum_apply fun i _ ↦ (hfk i).contDiffAt (hs.mem_nhds hx),
     iteratedFDeriv_tsum_apply_of_isOpen hs (fun i ↦ hfk i.val) hvt hft le_rfl hx]
-  refine Summable.sum_add_tsum_subtype_compl (f := fun n ↦ iteratedFDeriv 𝕜 k (f n) x)
-    ?_ T
-  refine .of_norm_bounded_eventually (hv k hk) ?_
-  filter_upwards [h'f k hk] with i hi
-  exact hi x hx
+  exact (tsum_eqOn_sum_add_tsum_subtype_compl_of_eventually (hv k hk) (h'f k hk) T hx).symm
 
 end OpenSet
 

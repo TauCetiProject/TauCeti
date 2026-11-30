@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Compactness.LocallyCompact
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 
 /-!
 # Uniform limits of holomorphic maps on a complex normed space
@@ -169,17 +170,9 @@ theorem differentiableOn_tsum_of_eventually [CompleteSpace E] {α : Type*} {g : 
     (hhol : ∀ i, DifferentiableOn ℂ (g i) U)
     (hbd : ∀ᶠ i in Filter.cofinite, ∀ y ∈ U, ‖g i y‖ ≤ r i) :
     DifferentiableOn ℂ (fun y ↦ ∑' i, g i y) U := by
-  classical
-  let T : Finset α := (eventually_cofinite.1 hbd).toFinset
-  have htail_bd : ∀ i : { i // i ∉ T }, ∀ y ∈ U, ‖g i.val y‖ ≤ r i.val := fun i ↦
-    not_not.mp (mt (eventually_cofinite.1 hbd).mem_toFinset.2 i.property)
-  have hsplit : EqOn (fun y ↦ ∑' i, g i y)
-      (fun y ↦ ∑ i ∈ T, g i y + ∑' i : { i // i ∉ T }, g i.val y) U := fun y hy ↦ by
-    refine (Summable.sum_add_tsum_subtype_compl (.of_norm_bounded_eventually hr ?_) T).symm
-    filter_upwards [hbd] with i hi
-    exact hi y hy
+  obtain ⟨T, hsplit, hrt, htail_bd⟩ := exists_finset_tsum_eqOn_add_tail_of_eventually hr hbd
   have htail : DifferentiableOn ℂ (fun y ↦ ∑' i : { i // i ∉ T }, g i.val y) U :=
-    (tendstoUniformlyOn_tsum (hr.subtype _) htail_bd).differentiableOn
+    (tendstoUniformlyOn_tsum hrt htail_bd).differentiableOn
       (.of_forall fun _ ↦ DifferentiableOn.fun_sum fun i _ ↦ hhol i.val) hU
   exact ((DifferentiableOn.fun_sum fun i _ ↦ hhol i).add htail).congr fun y hy ↦ hsplit hy
 
