@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Eigenspace
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
 
 /-!
 # The resolvent of the Laplacian on a closed manifold
@@ -41,6 +42,9 @@ multiplication by `(μ + t)⁻¹` (`TauCeti.Manifold.SobolevH1.resolvent_toLp_of
 * `TauCeti.Manifold.SobolevH1.eq_resolvent`: the solution of the weak equation is unique.
 * `TauCeti.Manifold.SobolevH1.resolvent_toLp_of_mem_weakEigenspace`: the resolvent on weak
   eigenfunctions.
+
+For a smooth metric, the shifted operator `t - Δ` maps smooth functions onto smooth
+functions for `t > 0` (`SobolevH1.exists_smooth_sub_laplaceBeltrami_eq`).
 
 ## References
 
@@ -125,5 +129,33 @@ theorem resolvent_toLp_of_mem_weakEigenspace {t : ℝ} (ht : 0 < t) {μ : ℝ} {
   rw [map_smul, map_smul, smul_apply, inner_smul_left, mem_weakEigenspace_iff.1 hw v, smul_eq_mul,
     RCLike.conj_to_real]
   field_simp
+
+end TauCeti.Manifold.SobolevH1
+
+namespace TauCeti.Manifold.SobolevH1
+
+attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M] [IsManifold I ∞ M]
+  [I.Boundaryless] [T2Space M] [MeasurableSpace M] [BorelSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+local notation "ν" => riemannianVolume I M
+
+/-- The smooth shifted Laplacian `t - Δ` is onto the smooth functions when `t > 0`. -/
+theorem exists_smooth_sub_laplaceBeltrami_eq {t : ℝ} (ht : 0 < t) (f : C^∞⟮I, M; ℝ⟯) :
+    ∃ v : C^∞⟮I, M; ℝ⟯, ∀ x, t * v x - laplaceBeltrami I v x = f x := by
+  let w := resolvent I M ht (toLp (ofSmooth f))
+  have hw (φ : C^∞⟮I, M; ℝ⟯) : dirichletForm w (ofSmooth φ) +
+      ∫ x, t * toLp w x * φ x ∂ν = ∫ x, f x * φ x ∂ν := by
+    have h := dirichletForm_resolvent_add ht (toLp (ofSmooth f)) (ofSmooth φ)
+    rw [inner_toLp_ofSmooth_right, inner_toLp_ofSmooth] at h
+    simpa only [mul_assoc t, integral_const_mul] using h
+  obtain ⟨v, _, hv⟩ := exists_eq_ofSmooth_and_neg_laplaceBeltrami_add_mul_eq_of_dirichletForm_add_eq
+    (V := fun _ ↦ t) contMDiff_const f.contMDiff hw
+  exact ⟨v, fun x ↦ by linarith [hv x]⟩
 
 end TauCeti.Manifold.SobolevH1
