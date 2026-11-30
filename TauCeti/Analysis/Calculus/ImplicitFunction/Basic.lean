@@ -93,8 +93,8 @@ and `h` is as smooth as `f` and `g`.
   `Θ x = L⁻¹ (f x, P (x - a))`, where `L = ContinuousLinearMap.implicitCoordEquiv`, so in suitable
   source coordinates a submersion is a surjective linear map.
 * `ContDiffOn.exists_straightening_of_surjective_fderiv`: in finite dimensions, a `C¹` map with
-  surjective derivative at `x₀` is `Dθ(x₀) ∘ Ψ` for an explicit `C¹` map `Ψ` whose derivative is
-  invertible near `x₀`.
+  surjective derivative at `x₀` is `Dθ(x₀) ∘ Ψ` for a `C¹` map `Ψ` whose derivative is invertible
+  near `x₀`.
 -/
 
 public section
@@ -730,12 +730,11 @@ variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
 
 /-- **Straightening a submersion.** Near a point `x₀` of an open set on which `θ` is `C¹` with
 surjective derivative at `x₀`, `θ = A ∘ Ψ` for the surjective linear map `A = Dθ(x₀)` and a `C¹`
-map `Ψ` with invertible derivative, namely `Ψ x = x + s (θ x - A x)` for the linear section
-`s = ContinuousLinearMap.linearSection` of `A`.
+map `Ψ` with invertible derivative.
 
-Compared with `ContDiffOn.exists_openPartialHomeomorph_eqOn_fderiv_comp`, the map `Ψ` is explicit,
-the identity `A ∘ Ψ = θ` holds everywhere rather than on a neighbourhood, and only the
-invertibility of `DΨ` is recorded, not a local inverse of `Ψ`. -/
+Compared with `ContDiffOn.exists_openPartialHomeomorph_eqOn_fderiv_comp`, the identity
+`A ∘ Ψ = θ` holds everywhere rather than on a neighbourhood, and only the invertibility of `DΨ` is
+recorded, not a local inverse of `Ψ`. -/
 theorem exists_straightening_of_surjective_fderiv {s : Set E} {θ : E → E'}
     (hθ : ContDiffOn ℝ 1 θ s) (hs : IsOpen s) {x₀ : E} (hx₀ : x₀ ∈ s)
     (hA : Function.Surjective (fderiv ℝ θ x₀)) :
