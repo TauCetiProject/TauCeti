@@ -92,9 +92,8 @@ private theorem exists_cutoff_approximation (hu : Integrable u μ) :
   have hv (n : ℕ) : Integrable (χ n * u) μ :=
     hu.bdd_mul (hχ n).continuous.aestronglyMeasurable (.of_forall (hχnorm n))
   -- Dominated convergence controls the discarded L¹ mass.
-  have hlim := tendsto_lintegral_enorm_mul_sub_of_eventually_eq_one (l := atTop) hu
-    (fun n => .of_forall fun x => hχ01 n (mem_range_self x))
-    (fun n => (hχ n).continuous.aestronglyMeasurable)
+  have hlim := tendsto_lintegral_enorm_smul_sub_of_eventually_eq_one (l := atTop)
+    hu.hasFiniteIntegral (.of_forall fun n => .of_forall (hχnorm n))
     (.of_forall fun x => (tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖x‖).mono fun n hn =>
       hχone n (by simpa using hn.trans (by linarith : (n : ℝ) ≤ n + 1)))
   -- The product estimate bounds the additional variation by the L¹ mass times c / (n + 1).
