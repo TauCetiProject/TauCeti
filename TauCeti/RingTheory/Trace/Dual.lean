@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.LinearAlgebra.Dual.Transfer
+import TauCeti.Algebra.Algebra.Frobenius.Basic
 
 /-!
 # Linear forms over a separable extension, through the trace
@@ -45,13 +46,9 @@ namespace Algebra
 instance isPerfPair_mul_compr₂_trace {K L : Type*} [Field K] [Field L] [Algebra K L]
     [FiniteDimensional K L] [Algebra.IsSeparable K L] :
     ((LinearMap.mul K L).compr₂ (trace K L)).IsPerfPair := by
-  have hpair : traceForm K L = (LinearMap.mul K L).compr₂ (trace K L) := by
-    ext x y
-    simp
-  have h := traceForm_nondegenerate K L
-  rw [hpair] at h
-  exact .of_injective (LinearMap.ker_eq_bot.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mp h.1))
-    (LinearMap.ker_eq_bot.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mp h.2))
+  apply LinearMap.IsFrobeniusFunctional.isPerfPair
+  exact .of_left fun x hx => (traceForm_nondegenerate K L).1 x fun y => by
+    simpa using hx y
 
 end Algebra
 
