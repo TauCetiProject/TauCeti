@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering
-import TauCeti.Analysis.ODE.DiracSystem.Scattering.Bound
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
 import TauCeti.Analysis.ODE.DiracSystem.RealPotential
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 import TauCeti.Analysis.ODE.DiracSystem.Norm
@@ -22,7 +22,9 @@ For a potential `q : ℝ → ℂ` and its scattering functions `a = (G_q)₂₂`
 
 * `TauCeti.diracScatteringA_conj_potential`, `TauCeti.diracScatteringB_conj_potential`: for any
   potential `q`, `a_{conj q}(t, -conj z) = conj a_q(t, z)` and
-  `b_{conj q}(t, -conj z) = conj b_q(t, z)`;
+  `b_{conj q}(t, -conj z) = conj b_q(t, z)`, and likewise
+  `TauCeti.diracScatteringRiccati_conj_potential` for the Riccati variable
+  `r_{conj q}(t, -conj z) = conj r_q(t, z)`;
 * `TauCeti.diracScatteringA_neg_conj_of_im_eq_zero`,
   `TauCeti.diracScatteringB_neg_conj_of_im_eq_zero`: hence, for a real potential,
   `a(t, -conj z) = conj a(t, z)` and `b(t, -conj z) = conj b(t, z)`;
@@ -102,6 +104,20 @@ theorem diracScatteringA_conj_potential (hq : IntegrableOn q (Icc 0 t)) (ht : 0 
 theorem diracScatteringB_conj_potential (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (z : ℂ) :
     diracScatteringB (fun s ↦ conj (q s)) t (-conj z) = conj (diracScatteringB q t z) :=
   (diracScattering_conj_potential hq ht z).2
+
+/-- **The conjugate potential.** If `q` is integrable on `[0, t]` with `t ≥ 0`, then the
+Riccati variable satisfies `r_{conj q}(t, -conj z) = conj r_q(t, z)`. -/
+theorem diracScatteringRiccati_conj_potential
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (z : ℂ) :
+    diracScatteringRiccati (fun s ↦ conj (q s)) t (-conj z) =
+      conj (diracScatteringRiccati q t z) := by
+  have hB : diracScatteringB (fun s ↦ conj (q s)) t (conj (-conj z)) =
+      conj (diracScatteringB q t (conj z)) := by
+    simpa only [map_neg, conj_conj] using diracScatteringB_conj_potential hq ht (conj z)
+  rw [diracScatteringRiccati_def, diracScatteringRiccati_def, hB, conj_conj,
+    diracScatteringA_conj_potential hq ht]
+  simp only [map_div₀, map_mul, map_ofNat, conj_I, conj_ofReal, conj_conj, ← exp_conj]
+  ring_nf
 
 /-- A potential real on `[0, t]`, `t ≥ 0`, has the scattering matrix of its conjugate. -/
 private theorem diracScatteringMatrix_conj_of_im_eq_zero (hre : ∀ s ∈ Icc 0 t, (q s).im = 0)

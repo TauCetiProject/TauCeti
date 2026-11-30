@@ -32,18 +32,6 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ} {z : ℂ}
 
-private theorem diracScatteringRiccati_conj_potential
-    {t : ℝ} (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (z : ℂ) :
-    diracScatteringRiccati (fun s ↦ conj (q s)) t (-conj z) =
-      conj (diracScatteringRiccati q t z) := by
-  have hB : diracScatteringB (fun s ↦ conj (q s)) t (conj (-conj z)) =
-      conj (diracScatteringB q t (conj z)) := by
-    simpa only [map_neg, conj_conj] using diracScatteringB_conj_potential hq ht (conj z)
-  rw [diracScatteringRiccati_def, diracScatteringRiccati_def, hB, conj_conj,
-    diracScatteringA_conj_potential hq ht]
-  simp only [map_div₀, map_mul, map_ofNat, conj_I, conj_ofReal, conj_conj, ← exp_conj]
-  ring_nf
-
 /-- Conjugating a locally integrable potential conjugates the infinite scattering function
 at the spectral point reflected across the imaginary axis. -/
 theorem diracScatteringALimit_conj_potential
