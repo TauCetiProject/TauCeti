@@ -58,6 +58,10 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `exists_ne_zero_forall_criticalHessian_nonneg`: at a point with nonzero isotropy algebra some
   nonzero component of the moment map has a positive semidefinite Hessian.
+* `span_setOf_forall_criticalHessian_nonneg`: if the linearized isotropy action at `x` is
+  injective, the members of `𝔤_x` with a positive semidefinite Hessian span `𝔤_x`.
+* `isMinOn_of_forall_criticalHessian_nonneg`: a component `μ^ξ`, `ξ ∈ 𝔤_x`, with a positive
+  semidefinite Hessian at `x` attains its minimum at `x`.
 * `exists_ne_zero_isMinOn_of_isotropy_ne_bot`: a point with nonzero isotropy algebra is a global
   minimum of some nonzero component of the moment map.
 * `isotropy_eq_bot_of_mem_interior_convexHull_range`: over the interior of the moment polytope the
@@ -99,20 +103,34 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [PreconnectedSpace M] [MulAction G M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M]
   {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-/-- **A point with nonzero isotropy algebra has a semidefinite Hessian.** Let a compact commutative
-Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary,
-preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. If the isotropy algebra `𝔤_x` is
-nonzero, then there is a nonzero `ξ ∈ 𝔤_x` such that the Hessian of the component `μ^ξ` at its
-critical point `x` is positive semidefinite. -/
-theorem exists_ne_zero_forall_criticalHessian_nonneg
+/-- **The linear algebra of the isotropy action.** On a compact connected symplectic manifold
+without boundary with a smooth symplectic action of a compact commutative Lie group, with moment
+map `μ` and `dim M ≤ 2 dim G`, the linearized isotropy action `A : 𝔤_x → sp(T_x M, σ_x)` at `x`
+satisfies the hypotheses of `TauCeti.SymplecticForm.exists_ne_zero_forall_apply_apply_nonneg`,
+with the orbit tangent space as the fixed isotropic subspace, and `σ_x(A_ξ v, v)` is the Hessian
+of `μ^ξ` at its critical point `x`. -/
+private theorem exists_isotropyLinearization_data
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
     (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M}
-    (hx : (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x ≠ ⊥) :
-    ∃ ξ ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x, ξ ≠ 0 ∧
-      ∀ v, 0 ≤ criticalHessian 𝓘(ℝ, E') (fun y ↦ μ y ξ) x v v := by
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) (x : M) :
+    ∃ (A : (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x →ₗ[ℝ]
+        Module.End ℝ (TangentSpace 𝓘(ℝ, E') x))
+      (J : AlmostComplexStructure (TangentSpace 𝓘(ℝ, E') x))
+      (W : Submodule ℝ (TangentSpace 𝓘(ℝ, E') x)),
+      (∀ ξ v, A ξ v = isotropyLinearization 𝓘(ℝ, E') x ξ v) ∧
+      (∀ (ξ : (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x) v,
+        criticalHessian 𝓘(ℝ, E') (fun y ↦ μ y ξ) x v v =
+          hσ.isNondegenerate.symplecticFormAt x (A ξ v) v) ∧
+      (hσ.isNondegenerate.symplecticFormAt x).Compatible J ∧
+      (∀ ξ η, Commute (A ξ) (A η)) ∧
+      (∀ ξ, A ξ ∈ skewAdjointLieSubalgebra (hσ.isNondegenerate.symplecticFormAt x).toBilinForm) ∧
+      (∀ ξ, IsComplexLinearMap J J (A ξ)) ∧
+      (hσ.isNondegenerate.symplecticFormAt x).IsIsotropic W ∧ (∀ ξ, ∀ w ∈ W, A ξ w = 0) ∧
+      finrank ℝ (TangentSpace 𝓘(ℝ, E') x) ≤
+        2 * (finrank ℝ W + finrank ℝ ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x))
+    := by
   have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
@@ -136,32 +154,94 @@ theorem exists_ne_zero_forall_criticalHessian_nonneg
   obtain ⟨J, hJ, hA⟩ :=
     hσ.isNondegenerate.exists_compatible_forall_mem_skewAdjointLieSubalgebra_isComplexLinearMap
       (I := I) hσG x
-  have hcomm (ξ η : a.isotropy x) : Commute (A ξ) (A η) := by
-    rw [hAeq, hAeq]
+  refine ⟨A, J, a.orbitTangent x, hAv, fun ξ v ↦ ?_, hJ, fun ξ η ↦ ?_,
+    fun ξ ↦ (hσ.isNondegenerate.isotropySkewAdjoint hσx ξ).property,
+    fun ξ ↦ hAeq ξ ▸ (hA ξ).2, ?_, fun ξ w hw ↦ ?_, ?_⟩
+  -- The Hessian of `μ^ξ` at `x` is `σ_x(A_ξ v, w)`.
+  · rw [h.criticalHessian_apply_eq_eval₂_isotropyLinearization hσ.isNondegenerate, ← hAv]
+    exact (hσ.isNondegenerate.symplecticFormAt_apply x _ v).symm
+  · rw [hAeq, hAeq]
     exact (commute_isotropyLinearization ξ η).map ContinuousLinearMap.toLinearMapRingHom
-  have hAW (ξ : a.isotropy x) (w : TangentSpace 𝓘(ℝ, E') x) (hw : w ∈ a.orbitTangent x) :
-      A ξ w = 0 := by
-    obtain ⟨ζ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).1 hw
+  -- The orbit tangent space is isotropic, of dimension `dim G - dim 𝔤_x`, and killed by `A`.
+  · exact h.isIsotropic_orbitTangent hσ.isNondegenerate
+      (h.momentCocycle_eq_zero_of_isLieAbelian hσ.isClosed x) (x := x)
+  · obtain ⟨ζ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).1 hw
     rw [hAv, ha, InfinitesimalAction.fundamental_apply]
     exact isotropyLinearization_apply_fundamentalVectorField ξ ζ
-  -- The orbit tangent space is isotropic, of dimension `dim G - dim 𝔤_x`.
-  have hW := h.isIsotropic_orbitTangent hσ.isNondegenerate
-    (h.momentCocycle_eq_zero_of_isLieAbelian hσ.isClosed x) (x := x)
-  have hdim' : finrank ℝ (TangentSpace 𝓘(ℝ, E') x) ≤
-      2 * (finrank ℝ (a.orbitTangent x) + finrank ℝ (a.isotropy x)) := by
-    have := a.finrank_orbitTangent_add_finrank_isotropy x
-    rw [finrank_tangentSpace (I := I) (1 : G)] at this
-    rw [finrank_tangentSpace (I := 𝓘(ℝ, E')) x]
+  · have := a.finrank_orbitTangent_add_finrank_isotropy x
+    rw [finrank_tangentSpace (I := I) (1 : G), ha] at this
+    rw [finrank_tangentSpace (I := 𝓘(ℝ, E')) x, ha]
     omega
-  have : Nontrivial (a.isotropy x) :=
+
+/-- **A point with nonzero isotropy algebra has a semidefinite Hessian.** Let a compact commutative
+Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary,
+preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. If the isotropy algebra `𝔤_x` is
+nonzero, then there is a nonzero `ξ ∈ 𝔤_x` such that the Hessian of the component `μ^ξ` at its
+critical point `x` is positive semidefinite. -/
+theorem exists_ne_zero_forall_criticalHessian_nonneg
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M}
+    (hx : (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x ≠ ⊥) :
+    ∃ ξ ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x, ξ ≠ 0 ∧
+      ∀ v, 0 ≤ criticalHessian 𝓘(ℝ, E') (fun y ↦ μ y ξ) x v v := by
+  obtain ⟨A, J, W, -, hH, hJ, hcomm, hskew, hAJ, hW, hAW, hdim'⟩ :=
+    exists_isotropyLinearization_data h hσ hG hdim x
+  have : Nontrivial ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x) :=
     Submodule.nontrivial_iff_ne_bot.2 fun h0 ↦ hx ((LieSubalgebra.toSubmodule_eq_bot _).1 h0)
-  obtain ⟨ξ, hξ0, hξ⟩ := SymplecticForm.exists_ne_zero_forall_apply_apply_nonneg hJ A hcomm
-    (fun ξ ↦ (hσ.isNondegenerate.isotropySkewAdjoint hσx ξ).property)
-    (fun ξ ↦ hAeq ξ ▸ (hA ξ).2) hW hAW hdim'
-  -- The Hessian of `μ^ξ` at `x` is `σ_x(A_ξ v, w)`.
-  refine ⟨ξ, ξ.property, fun h' ↦ hξ0 (Subtype.ext h'), fun v ↦ ?_⟩
-  rw [h.criticalHessian_apply_eq_eval₂_isotropyLinearization hσ.isNondegenerate, ← hAv]
-  exact (hξ v).trans_eq (hσ.isNondegenerate.symplecticFormAt_apply x _ v)
+  obtain ⟨ξ, hξ0, hξ⟩ :=
+    SymplecticForm.exists_ne_zero_forall_apply_apply_nonneg hJ A hcomm hskew hAJ hW hAW hdim'
+  exact ⟨ξ, ξ.property, fun h' ↦ hξ0 (Subtype.ext h'), fun v ↦ (hH ξ v).symm ▸ hξ v⟩
+
+/-- **The isotropy algebra is spanned by its members with semidefinite Hessians.** Let a compact
+commutative Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without
+boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. If the linearized
+isotropy action of `𝔤_x` on `T_x M` is injective, then the `ξ ∈ 𝔤_x` for which the Hessian of
+`μ^ξ` at its critical point `x` is positive semidefinite span `𝔤_x`. -/
+theorem span_setOf_forall_criticalHessian_nonneg
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M}
+    (hinj : Function.Injective (isotropyLinearization (I := I) (G := G) 𝓘(ℝ, E') x)) :
+    Submodule.span ℝ {ξ : (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x |
+      ∀ v, 0 ≤ criticalHessian 𝓘(ℝ, E') (fun y ↦ μ y ξ) x v v} = ⊤ := by
+  obtain ⟨A, J, W, hAv, hH, hJ, hcomm, hskew, hAJ, hW, hAW, hdim'⟩ :=
+    exists_isotropyLinearization_data h hσ hG hdim x
+  have hA : Function.Injective A := fun ξ η hξη ↦ hinj <| ContinuousLinearMap.ext fun v ↦
+    (hAv ξ v).symm.trans ((LinearMap.congr_fun hξη v).trans (hAv η v))
+  simpa only [hH] using
+    SymplecticForm.span_setOf_forall_apply_apply_nonneg hJ hA hcomm hskew hAJ hW hAW hdim'
+
+/-- **A component with a semidefinite Hessian is minimized at its critical point.** Let a compact
+commutative Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without
+boundary, preserving `σ`, with moment map `μ`. If `ξ` lies in the isotropy algebra `𝔤_x` and the
+Hessian of the component `μ^ξ` at its critical point `x` is positive semidefinite, then `μ^ξ`
+attains its minimum at `x`. -/
+theorem isMinOn_of_forall_criticalHessian_nonneg
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {x : M} {ξ : GroupLieAlgebra I G}
+    (hξx : ξ ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x)
+    (hξ : ∀ v, 0 ≤ criticalHessian 𝓘(ℝ, E') (fun y ↦ μ y ξ) x v v) :
+    IsMinOn (fun y ↦ μ y ξ) univ x := by
+  have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
+  -- A positive semidefinite Hessian has Morse index zero, so the local minimum `x` of the
+  -- Morse–Bott function `μ^ξ` is a global minimum.
+  have h0 : manifoldMorseIndex 𝓘(ℝ, E') (fun y ↦ μ y ξ) x = 0 := by
+    rw [manifoldMorseIndex_eq_sigNeg_criticalHessian]
+    refine (QuadraticForm.forall_nonneg_iff_sigNeg_eq_zero _).1 fun v ↦ ?_
+    rw [LinearMap.BilinMap.toQuadraticMap_apply, ContinuousLinearMap.toBilinForm_apply]
+    exact hξ v
+  exact h.isMinOn_of_manifoldMorseIndex_eq_zero hσ.isNondegenerate
+    (SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq (I := I) hG)
+    ((h.mem_criticalPoints_iff_mem_isotropy (hσ.isNondegenerate.nondegenerate_bilinFormAt x) _).2
+      hξx) h0
 
 /-- **A point with nonzero isotropy algebra is a minimum of a moment map component.** Let a compact
 commutative Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)`
@@ -178,17 +258,7 @@ theorem exists_ne_zero_isMinOn_of_isotropy_ne_bot
     ∃ ξ ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x, ξ ≠ 0 ∧
       IsMinOn (fun y ↦ μ y ξ) univ x := by
   obtain ⟨ξ, hξx, hξ0, hξ⟩ := h.exists_ne_zero_forall_criticalHessian_nonneg hσ hG hdim hx
-  -- A positive semidefinite Hessian has Morse index zero, so the local minimum `x` of the
-  -- Morse–Bott function `μ^ξ` is a global minimum.
-  have h0 : manifoldMorseIndex 𝓘(ℝ, E') (fun y ↦ μ y ξ) x = 0 := by
-    rw [manifoldMorseIndex_eq_sigNeg_criticalHessian]
-    refine (QuadraticForm.forall_nonneg_iff_sigNeg_eq_zero _).1 fun v ↦ ?_
-    rw [LinearMap.BilinMap.toQuadraticMap_apply, ContinuousLinearMap.toBilinForm_apply]
-    exact hξ v
-  exact ⟨ξ, hξx, hξ0, h.isMinOn_of_manifoldMorseIndex_eq_zero hσ.isNondegenerate
-    (SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq (I := I) hG)
-    ((h.mem_criticalPoints_iff_mem_isotropy (hσ.isNondegenerate.nondegenerate_bilinFormAt x) _).2
-      hξx) h0⟩
+  exact ⟨ξ, hξx, hξ0, h.isMinOn_of_forall_criticalHessian_nonneg hσ hG hξx hξ⟩
 
 /-- **The action is locally free over the interior of the moment polytope.** Let a compact
 commutative Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without
