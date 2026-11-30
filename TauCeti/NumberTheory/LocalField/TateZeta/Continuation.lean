@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.Uniformizer
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
@@ -116,7 +117,7 @@ theorem differentiable_localZetaIntegral_of_forall_valuationShell (ν : Measure 
     [ν.IsHaarMeasure] (ω : Kˣ →ₜ* ℂˣ) {g : K → ℂ} (hg : Continuous g) {a b : ℤ}
     (hgab : ∀ n, n < a ∨ b ≤ n → ∀ x ∈ valuationShell K n, g x = 0) :
     Differentiable ℂ (𝔷[ν] ω g) := by
-  have hq : (Nat.card 𝓀[K] : ℂ) ≠ 0 := natCard_residueField_ne_zero
+  have hq : (Nat.card 𝓀[K] : ℂ) ≠ 0 := natCard_residueField_ne_zero K
   rw [show 𝔷[ν] ω g = fun s ↦ _ from funext
     (localZetaIntegral_eq_sum_of_forall_valuationShell ν ω hg hgab)]
   refine Differentiable.fun_sum fun n _ ↦ (Differentiable.zpow ?_ (Or.inl fun s ↦ ?_)).const_mul _
@@ -195,7 +196,7 @@ theorem exists_differentiable_eqOn_mul_localZetaIntegral_of_unramified (ν : Mea
       EqOn (fun s ↦ (1 - ω ϖ * (Nat.card 𝓀[K] : ℂ) ^ (-s)) * 𝔷[ν] ω f s) P
         {s | 0 < s.re + characterExponent K ω} := by
   obtain ⟨P, hP, hfP⟩ := exists_differentiable_localZetaIntegral_eq_add ν ω hf hfc
-  have hq : (Nat.card 𝓀[K] : ℂ) ≠ 0 := natCard_residueField_ne_zero
+  have hq : (Nat.card 𝓀[K] : ℂ) ≠ 0 := natCard_residueField_ne_zero K
   refine ⟨fun s ↦ (1 - ω ϖ * (Nat.card 𝓀[K] : ℂ) ^ (-s)) * P s +
       f 0 * ν.real (unitFiltration K 0 : Set Kˣ), ?_, fun s hs ↦ ?_⟩
   · exact ((differentiable_const _).sub ((differentiable_neg.const_cpow (Or.inl hq)).const_mul
