@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Data.Nat.Find
-public import TauCeti.Analysis.Real.LocalPowerBounds
 import Mathlib.Order.Nat
 import Mathlib.Tactic.Positivity
+import TauCeti.Analysis.Real.LocalPowerBounds
 
 /-!
 # Geometric rejection of trial steps
