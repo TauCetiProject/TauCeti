@@ -39,7 +39,7 @@ such families passing through a common composable pair, with one tangent vector 
 * **Units are isotropic.** Since `1_x ≫ 1_x = 1_x`, `u^* Ω = 2 u^* Ω`, so `u^* Ω = 0`
   (`TauCeti.SmoothTwoForm.IsMultiplicative.mpullback_unit_eq_zero`).
 * **Inversion is anti-symplectic.** Since `a ≫ a⁻¹ = 1_(s a)`, `i^* Ω = -Ω`
-  (`TauCeti.SmoothTwoForm.IsMultiplicative.mpullback_inverse`).
+  (`TauCeti.SmoothTwoForm.IsMultiplicative.mpullback_inverse_eq_neg`).
 * **Source and target fibres are `Ω`-orthogonal.** For `v ∈ ker ds_g` and `w ∈ ker dt_g`,
   `Ω(v, w) = 0` (`TauCeti.SmoothTwoForm.IsMultiplicative.eval₂_eq_zero_of_mem_ker`). Write
   `x = s(g)`. The source fibre through `g` is mapped into `Γ⁽²⁾` by `k ↦ (1_x, k)`, the target fibre
@@ -281,7 +281,7 @@ theorem eval₂_mfderiv_of_comp_eq (hΩ : Ω.IsMultiplicative I) {F G X : Type*}
 
 /-- **The unit section is isotropic** for a multiplicative two-form:
 `Ω(du v, du w) = 0`, because `1_x ≫ 1_x = 1_x`. -/
-theorem eval₂_mfderiv_unit (hΩ : Ω.IsMultiplicative I) (x : C) (v w : TangentSpace I x) :
+theorem eval₂_mfderiv_unit_eq_zero (hΩ : Ω.IsMultiplicative I) (x : C) (v w : TangentSpace I x) :
     Ω.eval₂ ⟨x, x, 𝟙 x⟩ (mfderiv I J (fun y : C ↦ (⟨y, y, 𝟙 y⟩ : Quiver.Total C)) x v)
       (mfderiv I J (fun y : C ↦ (⟨y, y, 𝟙 y⟩ : Quiver.Total C)) x w) = 0 := by
   have hu : ContMDiff I J 1 fun y : C ↦ (⟨y, y, 𝟙 y⟩ : Quiver.Total C) :=
@@ -296,12 +296,12 @@ theorem mpullback_unit_eq_zero (hΩ : Ω.IsMultiplicative I) :
       (IsLieGroupoid.contMDiff_unit (I := I) (J := J) (C := C)) Ω = 0 := by
   rw [SmoothBundleForm.ext_eval₂_iff]
   intro x v w
-  rw [SmoothForm.eval₂_mpullback, hΩ.eval₂_mfderiv_unit]
+  rw [SmoothForm.eval₂_mpullback, hΩ.eval₂_mfderiv_unit_eq_zero]
   simp
 
 /-- **Inversion is anti-symplectic** for a multiplicative two-form:
 `Ω(di v, di w) = -Ω(v, w)`, because `a ≫ a⁻¹ = 1_(s a)` and the unit section is isotropic. -/
-theorem eval₂_mfderiv_inverse (hΩ : Ω.IsMultiplicative I) (a : Quiver.Total C)
+theorem eval₂_mfderiv_inverse_eq_neg (hΩ : Ω.IsMultiplicative I) (a : Quiver.Total C)
     (v w : TangentSpace J a) :
     Ω.eval₂ ⟨a.right, a.left, inv a.hom⟩
         (mfderiv J J (fun b : Quiver.Total C ↦ (⟨b.right, b.left, inv b.hom⟩ : Quiver.Total C))
@@ -321,18 +321,19 @@ theorem eval₂_mfderiv_inverse (hΩ : Ω.IsMultiplicative I) (a : Quiver.Total 
   -- The left side is the unit section pulled back along the source projection, which vanishes.
   have hc : (fun b : Quiver.Total C ↦ (⟨b.left, b.left, 𝟙 b.left⟩ : Quiver.Total C)) =
       (fun y : C ↦ (⟨y, y, 𝟙 y⟩ : Quiver.Total C)) ∘ Quiver.Total.left := rfl
-  rw [hc, mfderiv_comp_apply a hu hs, mfderiv_comp_apply a hu hs, hΩ.eval₂_mfderiv_unit] at h
+  rw [hc, mfderiv_comp_apply a hu hs, mfderiv_comp_apply a hu hs,
+    hΩ.eval₂_mfderiv_unit_eq_zero] at h
   simp only [mfderiv_id, ContinuousLinearMap.id_apply, id_eq] at h
   linarith
 
 /-- **Inversion is anti-symplectic** for a multiplicative two-form: `i^* Ω = -Ω`. -/
-theorem mpullback_inverse (hΩ : Ω.IsMultiplicative I) :
+theorem mpullback_inverse_eq_neg (hΩ : Ω.IsMultiplicative I) :
     SmoothForm.mpullback
       (fun b : Quiver.Total C ↦ (⟨b.right, b.left, inv b.hom⟩ : Quiver.Total C))
       (IsLieGroupoid.contMDiff_inverse (I := I) (J := J) (C := C)) Ω = -Ω := by
   rw [SmoothBundleForm.ext_eval₂_iff]
   intro a v w
-  rw [SmoothForm.eval₂_mpullback, hΩ.eval₂_mfderiv_inverse, SmoothBundleForm.eval₂_neg]
+  rw [SmoothForm.eval₂_mpullback, hΩ.eval₂_mfderiv_inverse_eq_neg, SmoothBundleForm.eval₂_neg]
 
 /-- **Source and target fibres are `Ω`-orthogonal** for a multiplicative two-form: if
 `ds_g v = 0` and `dt_g w = 0`, then `Ω(v, w) = 0`. -/
