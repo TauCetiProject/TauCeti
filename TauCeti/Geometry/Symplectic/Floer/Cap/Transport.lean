@@ -36,7 +36,8 @@ reparametrization `Path.conjLoopTransPath p q γ` of the conjugated loop
 (`TauCeti.Floer.RawCap.transport_trans`, `TauCeti.Floer.SphericalCapClass.transport_trans`), by
 the compatibility of the contractions of conjugated constant loops with concatenation. So caps
 transported along two consecutive seams, such as the seam of a cylinder glued into an end followed
-by a seam of a pair of pants, are the caps transported along the concatenated seam.
+by a seam of a pair of pants, are, after gluing along the reparametrization
+`Path.conjLoopTransPath`, the caps transported along the concatenated seam.
 
 Transport is natural for gluing homotopies of loops
 (`TauCeti.Floer.SphericalCapClass.transport_glue`). Together with the equivariance of gluing along

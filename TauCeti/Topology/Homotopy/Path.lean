@@ -424,10 +424,8 @@ theorem homotopic_of_forall_apply_eq {Y : Type*} [TopologicalSpace Y] {g : C(Y, 
     continuousFamily (fun r t => g (K r t)) hK (fun r => by simp [hc]) (fun r => by simp [hd])
   refine homotopic_of_continuous_square K' K'.continuous (fun s => ?_) (fun s => ?_)
     (fun r => ?_) (fun r => ?_) <;> ext t <;> simp only [K', continuousFamily_apply]
-  · rw [hP, K.apply_zero]
-    rfl
-  · rw [hQ, K.apply_one]
-    rfl
+  · rw [hP, K.apply_zero, coe_toContinuousMap]
+  · rw [hQ, K.apply_one, coe_toContinuousMap]
   · rw [K.source, ← P'.source, hP, P.source]
   · rw [K.target, ← P'.target, hP, P.target]
 

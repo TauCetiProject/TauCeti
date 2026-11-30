@@ -497,8 +497,10 @@ theorem conjLoopTransPath_apply_apply (p : Path x y) (q : Path y z) (ℓ : Ω X 
   have h : conjLoopTransPath p q ℓ s =
       (Homotopy.reparam ((p.trans q).conjLoop ℓ) conjLoopTransReparam
         continuous_conjLoopTransReparam conjLoopTransReparam_zero
-        conjLoopTransReparam_one).eval s :=
-    reparamHomotopy_apply _ _ _ _ s _
+        conjLoopTransReparam_one).eval s := by
+    rw [conjLoopTransPath, ContinuousMap.Homotopy.evalAt_apply, conjLoopTransHomotopy,
+      ContinuousMap.Homotopy.cast_apply, ContinuousMap.Homotopy.compContinuousMap_apply,
+      reparamHomotopy_apply]
   rw [h]
   exact Homotopy.reparam_apply ((p.trans q).conjLoop ℓ) continuous_conjLoopTransReparam
     conjLoopTransReparam_zero conjLoopTransReparam_one (s, t)
@@ -590,6 +592,12 @@ theorem mk_conjLoopTransPath_comp_map_mk_conjLoopContraction_comp (p : Path x y)
   have hpq : ∀ t, p.trans q t = f ((ι₁.trans ι₂) t) :=
     rel_trans_apply_trans_apply (R := fun x' y' => x' = f y') hp hq
   have hx : ∀ t, refl x t = f (refl 0 t) := fun _ => by simp [f]
+  -- Composition in the fundamental groupoid is `Homotopic.Quotient.trans`
+  -- (`FundamentalGroupoid.comp_eq`) and `FundamentalGroupoid.map` acts by `Homotopic.Quotient.map`
+  -- (`FundamentalGroupoid.map_map`); on representatives these are `Path.trans` and `Path.map`
+  -- (`Homotopic.Quotient.mk_trans`, `Homotopic.Quotient.mk_map`). All four hold by `rfl`, so both
+  -- sides are definitionally classes of paths and `Quotient.sound` applies. Rewriting with them
+  -- fails, since the objects in the types of the morphisms are only definitionally equal.
   refine Quotient.sound (homotopic_of_forall_apply_eq (g := f)
     (SimplyConnectedSpace.paths_homotopic
       ((conjLoopTransPath ι₁ ι₂ (refl 0)).trans
