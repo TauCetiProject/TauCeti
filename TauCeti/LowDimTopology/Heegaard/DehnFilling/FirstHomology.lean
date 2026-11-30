@@ -260,9 +260,6 @@ def circleProdSphereFirstHomologyEquiv :
     ((singularChains ℤ).obj
       (TopCat.of (Circle × Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))).homology 1 ≃ₗ[ℤ]
       ℤ :=
-  haveI : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
-  letI := chartedSpaceProd (EuclideanSpace ℝ (Fin 1)) (EuclideanSpace ℝ (Fin 2)) Circle
-    (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
   -- For `p = 0` the target is `ZMod 0`, identified with `ℤ` through the cast `ZMod 0 → ℤ`.
   (unknotZeroDehnFilling.unknotFirstHomologyEquivZMod
     (E := EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2)) (by simp)
@@ -280,9 +277,6 @@ theorem circleProdSphereFirstHomologyEquiv_singularHomologyMap_torusClass (c d :
     circleProdSphereFirstHomologyEquiv
         (singularHomologyMap ℤ 1 unknotZeroDehnFilling.unknotBoundaryTorusMap (torusClass c d)) =
       c := by
-  have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
-  let := chartedSpaceProd (EuclideanSpace ℝ (Fin 1)) (EuclideanSpace ℝ (Fin 2)) Circle
-    (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
   rw [circleProdSphereFirstHomologyEquiv, LinearEquiv.trans_apply,
     DehnFilling.unknotFirstHomologyEquivZMod_singularHomologyMap_torusClass]
   simp
