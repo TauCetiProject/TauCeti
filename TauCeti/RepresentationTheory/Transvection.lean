@@ -8,27 +8,28 @@ module
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.RepresentationTheory.Invariants
+import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.LinearAlgebra.Transvection.Basic
 
 /-!
 # Representations by transvections
 
-An additive character, written as `χ : G →* Multiplicative k`, gives the representation
-`σ (x, y) = (x + y * (χ σ).toAdd, y)`. For a nontrivial character its invariant space is the
-first coordinate line and has dimension one. This supplies the character-independent linear
-algebra for tame monodromy.
+An additive homomorphism `a` from a monoid `G` to a `k`-module `H`, written as
+`a : G →* Multiplicative H`, gives the transvection representation
+`MonoidHom.transvectionRepresentation k a` of `G` on `H × k`,
+`σ (v, t) = (v + t • (a σ).toAdd, t)`. It is unipotent, it is an extension of the trivial
+representation `k` by the trivial representation `H`, and it splits exactly when `a = 0`. For a
+nonzero `a` and a torsion-free `H` its invariant space is `H × 0`; for `H = k` this is the
+one-dimensional invariant line used by tame monodromy.
 
-More generally, an additive homomorphism `a` from a group `G` to a module `H` gives the
-representation `TauCeti.transvectionRep k a` of `G` on `H × k`, by the transvections
-`(v, t) ↦ (v + t • a γ, t)`, valued in linear automorphisms. For `H = k` it is the transvection
-representation above. It is unipotent, it is an extension of the trivial representation `k` by
-the trivial representation `H`, and it splits exactly when `a = 0`. When `a ≠ 0` and `H` is
-torsion-free it has infinite image. If an automorphism `α` of `G` is matched by a linear
-automorphism `β` of `H` with `a ∘ α = β ∘ a`, conjugation by `β × 1` carries `transvectionRep a`
-to `transvectionRep a ∘ α`.
+For a group `G`, `TauCeti.transvectionRep k a` is the same representation valued in linear
+automorphisms. When `a ≠ 0` and `H` is torsion-free it has infinite image. If an automorphism `α`
+of `G` is matched by a linear automorphism `β` of `H` with `a ∘ α = β ∘ a`, conjugation by
+`β × 1` carries `transvectionRep a` to `transvectionRep a ∘ α`.
 
 ## Main results
 
+* `MonoidHom.invariants_transvectionRepresentation`: for nonzero `a` the invariants are `H × 0`.
 * `TauCeti.transvectionRep_comp_eq_conj`: matched automorphisms act on `transvectionRep a` by
   conjugation.
 * `TauCeti.exists_transvectionRep_fixed_iff`: an invariant complement to `H` exists only for
@@ -42,15 +43,18 @@ noncomputable section
 
 namespace MonoidHom
 
-variable {k G : Type*}
+variable {k H G : Type*}
 
 section CommSemiring
 
-variable [CommSemiring k] [Monoid G] (χ : G →* Multiplicative k)
+variable [CommSemiring k] [AddCommMonoid H] [Module k H] [Monoid G] (a : G →* Multiplicative H)
 
-/-- The two-dimensional transvection representation attached to an additive character. -/
-def transvectionRepresentation : Representation k G (k × k) where
-  toFun σ := LinearMap.transvection (LinearMap.snd _ _ _) ((χ σ).toAdd, 0)
+variable (k) in
+/-- **The transvection representation** `σ (v, t) = (v + t • (a σ).toAdd, t)` of `G` on `H × k`
+attached to an additive homomorphism `a` from `G` to `H`: the transvection of `H × k` for the
+second coordinate and the vector `((a σ).toAdd, 0)`. -/
+def transvectionRepresentation : Representation k G (H × k) where
+  toFun σ := LinearMap.transvection (LinearMap.snd k H k) ((a σ).toAdd, 0)
   map_one' := by
     apply LinearMap.ext
     rintro ⟨x, y⟩
@@ -60,20 +64,20 @@ def transvectionRepresentation : Representation k G (k × k) where
     congr 1
     simp
 
-/-- The coordinate formula for the representation attached to a character. -/
+/-- The coordinate formula for the transvection representation. -/
 @[simp]
-theorem transvectionRepresentation_apply (σ : G) (v : k × k) :
-    transvectionRepresentation χ σ v = (v.1 + v.2 * (χ σ).toAdd, v.2) := by
+theorem transvectionRepresentation_apply (σ : G) (v : H × k) :
+    transvectionRepresentation k a σ v = (v.1 + v.2 • (a σ).toAdd, v.2) := by
   rcases v with ⟨x, y⟩
-  simp [transvectionRepresentation, LinearMap.transvection.apply, smul_eq_mul]
+  simp [transvectionRepresentation, LinearMap.transvection.apply]
 
-/-- The transvection representation is trivial exactly when its character is trivial. -/
+/-- The transvection representation is trivial exactly when `a` is trivial. -/
 @[simp]
-theorem transvectionRepresentation_eq_one_iff : transvectionRepresentation χ = 1 ↔ χ = 1 := by
+theorem transvectionRepresentation_eq_one_iff : transvectionRepresentation k a = 1 ↔ a = 1 := by
   constructor
   · intro h
     ext σ
-    have hv := congrArg (fun ρ : Representation k G (k × k) ↦ (ρ σ (0, 1)).1) h
+    have hv := congrArg (fun ρ : Representation k G (H × k) ↦ (ρ σ (0, 1)).1) h
     simpa using hv
   · rintro rfl
     apply MonoidHom.ext
@@ -86,39 +90,47 @@ end CommSemiring
 
 section CommRing
 
-variable [CommRing k] [NoZeroDivisors k] [Group G] (χ : G →* Multiplicative k)
+variable [CommRing k] [AddCommGroup H] [Module k H]
 
-/-- For a nontrivial character, fixed vectors have vanishing second coordinate. -/
-theorem mem_invariants_transvectionRepresentation_iff (hχ : χ ≠ 1) (v : k × k) :
-    v ∈ (transvectionRepresentation χ).invariants ↔ v.2 = 0 := by
+/-- The transvection representation is unipotent: each `transvectionRepresentation k a σ - 1`
+squares to zero. -/
+theorem transvectionRepresentation_sub_one_sq [Monoid G] (a : G →* Multiplicative H) (σ : G) :
+    (transvectionRepresentation k a σ - 1) ^ 2 = 0 := by
+  ext p <;> simp [sq]
+
+variable [Group G] (a : G →* Multiplicative H) [NoZeroSMulDivisors k H]
+
+/-- For nonzero `a`, fixed vectors have vanishing second coordinate. -/
+theorem mem_invariants_transvectionRepresentation_iff (ha : a ≠ 1) (v : H × k) :
+    v ∈ (transvectionRepresentation k a).invariants ↔ v.2 = 0 := by
   constructor
   · intro hv
-    obtain ⟨σ, hσ⟩ := DFunLike.ne_iff.mp hχ
-    have hnonzero : (χ σ).toAdd ≠ 0 := by simpa using hσ
+    obtain ⟨σ, hσ⟩ := DFunLike.ne_iff.mp ha
+    have hnonzero : (a σ).toAdd ≠ 0 := by simpa using hσ
     have h := congrArg Prod.fst (hv σ)
     simp only [transvectionRepresentation_apply] at h
-    exact (mul_eq_zero.mp (add_eq_left.mp h)).resolve_right hnonzero
+    exact (eq_zero_or_eq_zero_of_smul_eq_zero (add_eq_left.mp h)).resolve_right hnonzero
   · intro hv σ
     apply Prod.ext <;> simp [hv]
 
-/-- The invariant space for a nontrivial character is the first coordinate line. -/
+/-- The invariant space for nonzero `a` is the first coordinate summand `H × 0`. -/
 @[simp]
-theorem invariants_transvectionRepresentation (hχ : χ ≠ 1) :
-    (transvectionRepresentation χ).invariants = LinearMap.ker (LinearMap.snd k k k) := by
+theorem invariants_transvectionRepresentation (ha : a ≠ 1) :
+    (transvectionRepresentation k a).invariants = LinearMap.ker (LinearMap.snd k H k) := by
   ext v
-  simp [mem_invariants_transvectionRepresentation_iff χ hχ]
+  simp [mem_invariants_transvectionRepresentation_iff a ha]
 
 end CommRing
 
 section Field
 
-variable [Field k] [Group G] (χ : G →* Multiplicative k)
+variable [Field k] [AddCommGroup H] [Module k H] [Group G] (a : G →* Multiplicative H)
 
-/-- A nontrivial character gives a one-dimensional invariant space. -/
-theorem finrank_invariants_transvectionRepresentation (hχ : χ ≠ 1) :
-    Module.finrank k (transvectionRepresentation χ).invariants = 1 := by
-  rw [invariants_transvectionRepresentation χ hχ, LinearMap.ker_snd,
-    LinearMap.finrank_range_of_inj LinearMap.inl_injective, Module.finrank_self]
+/-- For nonzero `a`, the invariant space has the dimension of `H`. -/
+theorem finrank_invariants_transvectionRepresentation (ha : a ≠ 1) :
+    Module.finrank k (transvectionRepresentation k a).invariants = Module.finrank k H := by
+  rw [invariants_transvectionRepresentation a ha, LinearMap.ker_snd,
+    LinearMap.finrank_range_of_inj LinearMap.inl_injective]
 
 end Field
 
@@ -126,39 +138,38 @@ end MonoidHom
 
 namespace TauCeti
 
+open MonoidHom
+
 section TransvectionRep
 
-variable {k H G : Type*} [Ring k] [AddCommGroup H] [Module k H] [Group G]
+variable {k H G : Type*} [CommRing k] [AddCommGroup H] [Module k H] [Group G]
   (a : G →* Multiplicative H)
 
 variable (k) in
-/-- **The transvection representation** `γ ↦ ((v, t) ↦ (v + t • a γ, t))` of an additive
-homomorphism `a` from `G` to `H`: the transvection of `H × k` for the second coordinate and the
-vector `(a γ, 0)`. -/
-def transvectionRep : G →* ((H × k) ≃ₗ[k] (H × k)) where
-  toFun γ := LinearEquiv.transvection (f := LinearMap.snd k H k)
-    (v := (Multiplicative.toAdd (a γ), 0)) (LinearMap.snd_apply _)
-  map_one' := by simp [LinearEquiv.one_eq_refl]
-  map_mul' x y := by
-    rw [LinearEquiv.mul_eq_trans, LinearEquiv.transvection.trans_of_left_eq
-      (LinearMap.snd_apply _) (LinearMap.snd_apply _) (by simp)]
-    congr 2 <;> simp
+/-- **The transvection representation** `γ ↦ ((v, t) ↦ (v + t • a γ, t))` of a group `G` on
+`H × k`, valued in linear automorphisms: `MonoidHom.transvectionRepresentation k a` viewed as a
+homomorphism into the general linear group. -/
+def transvectionRep : G →* ((H × k) ≃ₗ[k] (H × k)) :=
+  (LinearMap.GeneralLinearGroup.generalLinearEquiv k (H × k)).toMonoidHom.comp
+    (transvectionRepresentation k a).asGroupHom
+
+/-- The underlying endomorphisms of `transvectionRep k a` are those of
+`MonoidHom.transvectionRepresentation k a`. -/
+@[simp]
+theorem coe_transvectionRep (γ : G) :
+    (transvectionRep k a γ : Module.End k (H × k)) = transvectionRepresentation k a γ :=
+  LinearMap.ext fun _ ↦ rfl
 
 @[simp]
 theorem transvectionRep_apply (γ : G) (p : H × k) :
-    transvectionRep k a γ p = (p.1 + p.2 • Multiplicative.toAdd (a γ), p.2) := by
-  ext <;> simp [transvectionRep, LinearMap.transvection.apply]
+    transvectionRep k a γ p = (p.1 + p.2 • Multiplicative.toAdd (a γ), p.2) :=
+  (LinearMap.congr_fun (coe_transvectionRep a γ) p).trans (transvectionRepresentation_apply a γ p)
 
 @[simp]
 theorem transvectionRep_symm_apply (γ : G) (p : H × k) :
     (transvectionRep k a γ).symm p = (p.1 - p.2 • Multiplicative.toAdd (a γ), p.2) := by
   rw [LinearEquiv.symm_apply_eq]
   ext <;> simp
-
-/-- The transvection representation is unipotent: `(transvectionRep a γ - 1) ^ 2 = 0`. -/
-theorem transvectionRep_sub_one_sq (γ : G) :
-    ((transvectionRep k a γ : Module.End k (H × k)) - 1) ^ 2 = 0 := by
-  ext p <;> simp [sq]
 
 /-- If `β` matches the automorphism `α` of `G` on `H`, conjugation by `β × 1` carries
 `transvectionRep a` to `transvectionRep a ∘ α`. -/
@@ -202,12 +213,5 @@ theorem infinite_range_transvectionRep [Module.IsTorsionFree ℤ H] (ha : a ≠ 
   exact hx ((isRegular_iff_ne_zero.2 (sub_ne_zero.2 hmn')).smul_eq_zero_iff_right.1 h')
 
 end TransvectionRep
-
-/-- For `H = k` and a character `χ`, the transvection representation is the transvection
-representation `MonoidHom.transvectionRepresentation χ`, valued in endomorphisms. -/
-theorem coe_transvectionRep_eq_transvectionRepresentation {k G : Type*} [CommRing k] [Group G]
-    (χ : G →* Multiplicative k) (σ : G) :
-    (transvectionRep k χ σ : Module.End k (k × k)) = χ.transvectionRepresentation σ := by
-  ext <;> simp [smul_eq_mul]
 
 end TauCeti
