@@ -325,8 +325,7 @@ theorem untilt_eq_zero_iff {x : PreTilt A p} : x.untilt = 0 ↔ x = 0 := by
       rw [pow_succ']
       exact mul_dvd_mul_left t (ih z hz)
   have := isAdicComplete_span_coeff_zero hg
-  exact congrFun (eq_zero_of_forall_pow_dvd (ι := Unit) t (x := fun _ ↦ x)
-    fun n _ ↦ hpow n x hx) ()
+  exact IsHausdorff.eq_zero_of_forall_pow_dvd t fun n ↦ hpow n x hx
 
 /-- If the tilt of an integral perfectoid ring `A` is a domain, then `x♯ ≠ 0` if and only if
 `x ≠ 0`. -/

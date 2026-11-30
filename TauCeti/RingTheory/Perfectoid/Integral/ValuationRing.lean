@@ -72,9 +72,7 @@ variable [ValuationRing (PreTilt A p)]
 sharp. -/
 private theorem exists_associated_untilt_of_not_dvd {a : A} (ha : ¬(p : A) ∣ a) :
     ∃ b : PreTilt A p, Associated a b.untilt := by
-  obtain ⟨g, -, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
-  have ht := associated_untilt_coeff_zero hg
-  set t := g.coeff 0
+  obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
   -- Write `a ≡ b♯` modulo `p` and `p♭ = b e`; then `a = b♯ (1 + e♯ c)` for some `c`.
   obtain ⟨b, hb⟩ := coeff_surjective (p := p) 0 (Ideal.Quotient.mk (span {(p : A)}) a)
   obtain ⟨c, hc⟩ : (p : A) ∣ a - b.untilt := by
@@ -99,8 +97,7 @@ cohomology*, proof of Proposition 2.1.9). If the tilt of an integral perfectoid 
 valuation ring, then every `a ∈ A` is associated to `b♯` for some `b ∈ A♭`. -/
 theorem exists_associated_untilt_of_valuationRing_preTilt (a : A) :
     ∃ b : PreTilt A p, Associated a b.untilt := by
-  obtain ⟨g, -, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
-  have ht := associated_untilt_coeff_zero hg
+  obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
   -- By induction on `n`, elements not divisible by `p ^ n` are associated to sharps.
   have key (n : ℕ) : ∀ a : A, ¬(p : A) ^ n ∣ a → ∃ b : PreTilt A p, Associated a b.untilt := by
     induction n with
@@ -110,11 +107,10 @@ theorem exists_associated_untilt_of_valuationRing_preTilt (a : A) :
       by_cases hp : (p : A) ∣ a
       · obtain ⟨a', rfl⟩ := hp
         obtain ⟨b, hb⟩ := ih a' fun h ↦ ha (by rw [pow_succ']; exact mul_dvd_mul_left _ h)
-        exact ⟨g.coeff 0 * b, by rw [map_mul]; exact ht.symm.mul_mul hb⟩
+        exact ⟨t * b, by rw [map_mul]; exact ht.symm.mul_mul hb⟩
       · exact exists_associated_untilt_of_not_dvd hp
   by_cases h : ∀ n, (p : A) ^ n ∣ a
-  · have ha : a = 0 := congrFun (eq_zero_of_forall_pow_dvd (ι := Unit) (p : A)
-      (x := fun _ ↦ a) fun n _ ↦ h n) ()
+  · have ha : a = 0 := IsHausdorff.eq_zero_of_forall_pow_dvd (p : A) h
     exact ⟨0, by rw [ha, PreTilt.untilt_zero]⟩
   · push Not at h
     obtain ⟨n, hn⟩ := h
@@ -173,9 +169,9 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [IsIntegralPerfectoid
   [Algebra (PreTilt A p) K] [IsFractionRing (PreTilt A p) K] [Field L] [Algebra A L]
   [IsFractionRing A L]
 
-/-- **The value groups of an integral perfectoid valuation ring and of its tilt agree**
-(Česnavičius–Scholze, *Purity for flat cohomology*, Proposition 2.1.9 and its proof). The sharp map
-on value groups `Frac(A♭)ˣ / (A♭)ˣ → Frac(A)ˣ / Aˣ` is surjective. -/
+/-- **The sharp map on value groups is surjective** for an integral perfectoid valuation ring
+(Česnavičius–Scholze, *Purity for flat cohomology*, Proposition 2.1.9 and its proof): the map
+`Frac(A♭)ˣ / (A♭)ˣ → Frac(A)ˣ / Aˣ` is surjective. -/
 theorem valueGroupMap_surjective : Function.Surjective (valueGroupMap A p K L) := by
   intro a
   obtain ⟨z, rfl⟩ := ValuationRing.valuation_surjective a
