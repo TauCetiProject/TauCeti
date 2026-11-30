@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -342,7 +343,6 @@ theorem contDiffAt_sectionCoord_comp_extChartAt_symm {n : ℕ∞ω} [ContMDiffVe
   have h := (contMDiffWithinAt_sectionCoord_iff γ W (s := Set.univ) hγ.contMDiffWithinAt hx).2
     hW.contMDiffWithinAt
   rw [contMDiffWithinAt_univ] at h
-  exact (h.comp z ((contMDiffOn_extChartAt_symm p z hz).contMDiffAt
-    ((isOpen_extChartAt_target p).mem_nhds hz))).contDiffAt
+  exact h.contDiffAt_comp_extChartAt_symm_of_mem_target hz
 
 end TauCeti.Manifold

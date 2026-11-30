@@ -34,7 +34,8 @@ one-form, including through critical points of the curve.
 ## Main results
 
 * `TauCeti.manifoldCauchyRiemannLinearization`: the linearization, with its chart formula
-  `TauCeti.manifoldCauchyRiemannLinearization_def` and its real linearity.
+  `TauCeti.manifoldCauchyRiemannLinearization_def`, its real homogeneity, and its additivity on
+  sections that are `C^1` at the point.
 * `TauCeti.isComplexAntilinear_manifoldCauchyRiemannLinearization`: for a curve into a
   boundaryless target that is pseudoholomorphic at `x`, its value at `x` is complex antilinear.
 * `TauCeti.normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoordChange_comp`:
