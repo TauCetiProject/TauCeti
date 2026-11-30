@@ -38,22 +38,20 @@ example (k : Type*) [CommRing k] [CharP k p] [PerfectRing k p] :
     frobenius p (WittVector p k) = WittVector.frobenius :=
   frobenius_wittVector
 
-/-- The reduction of `(ℤ_[p], (p))` is `ZMod p`, through the reduction map
-`PadicInt.toZMod`. -/
-noncomputable def reductionEquiv : ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal ≃+* ZMod p :=
-  (Ideal.quotEquivOfEq (by
-    rw [Prism.padicInt_ideal, PadicInt.ker_toZMod, PadicInt.maximalIdeal_eq_span_p])).trans
-    (RingHom.quotientKerEquivOfSurjective fun x ↦ by
-      obtain ⟨n, rfl⟩ := ZMod.natCast_zmod_surjective x
-      exact ⟨n, map_natCast _ n⟩)
+/-- The reduction of `(ℤ_[p], (p))` is `ZMod p`, through the reduction map `PadicInt.toZMod`. -/
+example : ∃ e : ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal ≃+* ZMod p,
+    ∀ x, e (Ideal.Quotient.mk _ x) = PadicInt.toZMod x :=
+  ⟨(Ideal.quotEquivOfEq (by rw [Prism.padicInt_ideal, PadicInt.maximalIdeal_eq_span_p])).trans
+    PadicInt.residueField, fun _ ↦ by rw [PadicInt.toZMod_eq_residueField_comp_residue]; rfl⟩
 
 /-- In the reduction of `(ℤ_[p], (p))`, `p = 0`. -/
-theorem natCast_eq_zero : (p : ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal) = 0 := by
+example : (p : ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal) = 0 := by
   rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem, Prism.padicInt_ideal]
   exact Ideal.mem_span_singleton_self _
 
 /-- The reduction of `(ℤ_[p], (p))` has exactly `p` elements. -/
-theorem card_reduction : Nat.card (ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal) = p := by
-  rw [Nat.card_congr (reductionEquiv p).toEquiv, Nat.card_zmod]
+example : Nat.card (ℤ_[p] ⧸ (Prism.padicInt (p := p)).ideal) = p := by
+  rw [Prism.padicInt_ideal, ← PadicInt.maximalIdeal_eq_span_p]
+  exact (Nat.card_congr PadicInt.residueField.toEquiv).trans (Nat.card_zmod p)
 
 end TauCeti.CrystallinePrismChecks
