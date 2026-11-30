@@ -9,9 +9,8 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Solvability
 import TauCeti.Analysis.Holder.C2HolderBoundary.Ball
 import TauCeti.Analysis.Holder.FaaDiBruno
 import TauCeti.Analysis.Holder.Jet.Bounds
-import TauCeti.Analysis.Holder.Leibniz
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Kelvin
-import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ApplyEq
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.PDE.Perron.Poisson
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.FlatBoundary.Basic
 import TauCeti.Geometry.Euclidean.Inversion
@@ -58,8 +57,9 @@ onto `C^{0,α}(B)`
   `D²v` is `α`-Hölder above the hyperplane near the origin.
 * **Back to `u`.** The Kelvin transform is an involution, so near `ξ` the function `u` is the
   product of the smooth factor `‖x - p‖^{1-n}` with `v` composed with a smooth map. The chain rule
-  for second derivatives (`TauCeti.holderOnWith_fderiv_fderiv_comp`) and Leibniz's rule
-  (`ContinuousLinearMap.holderOnWith_iteratedFDeriv_comp₂`) make `D²u` `α`-Hölder on `B` near `ξ`.
+  for second derivatives and Leibniz's rule
+  (`TauCeti.exists_holderOnWith_iteratedFDeriv_two_mul_comp`) make `D²u` `α`-Hölder on `B`
+  near `ξ`.
 * **Gluing.** The local bounds near the points of the compact set `closure B` give a global
   Hölder bound on `B` (`IsCompact.exists_holderOnWith_and_norm_le_of_subset`), and `u` defines an
   element of `C^{2,α}(B)` vanishing on `∂B` whose Laplacian is `f`.
@@ -91,143 +91,33 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-! ### The geometry of a ball under inversion -/
+/-! ### The rotated Kelvin chart -/
 
-/-- The inversion in the unit sphere about the origin is `z ↦ z / ‖z‖²`. -/
-private theorem inversion_zero_one_eq (z : E) : inversion (0 : E) 1 z = (‖z‖ ^ 2)⁻¹ • z := by
-  simp [inversion]
-
-/-- **The image of a sphere through the centre of inversion.** Let `‖a‖ = R`, so that the sphere of
-radius `R` about `c` passes through `c - a`. For `z ≠ 0`, the point `c - a + z / ‖z‖²` satisfies
-`dist (c - a + z / ‖z‖²) c ^ 2 - R² = ‖z‖⁻² (1 - 2 ⟪z, a⟫)`. -/
-private theorem dist_inversion_add_sub_sq {c a : E} {R : ℝ} (ha : ‖a‖ = R) {z : E} (hz : z ≠ 0) :
-    dist (inversion 0 1 z + (c - a)) c ^ 2 - R ^ 2 = (‖z‖ ^ 2)⁻¹ * (1 - 2 * ⟪z, a⟫) := by
-  have hz' : ‖z‖ ≠ 0 := norm_ne_zero_iff.2 hz
-  rw [dist_eq_norm, show inversion 0 1 z + (c - a) - c = inversion 0 1 z - a by abel, ← ha,
-    inversion_zero_one_eq, norm_sub_sq_real, norm_smul, inner_smul_left, Real.norm_eq_abs,
-    abs_of_pos (by positivity)]
+/-- In the rotated coordinates, the hyperplane `{y | y 0 = 0}` is carried to
+`{z | ⟪z, a⟫ = 1/2}` by `y ↦ Q y + (2R²)⁻¹ a`. -/
+private theorem inner_add_smul_eq {a : E} {R : ℝ} (hR : 0 < R) (ha : ‖a‖ = R) {Q : E ≃ₗᵢ[ℝ] E}
+    (hQ : ∀ y, ⟪Q y, a⟫ = R * y 0) (y : E) :
+    ⟪Q y + (2 * R ^ 2)⁻¹ • a, a⟫ = R * y 0 + 1 / 2 := by
+  rw [inner_add_left, hQ, inner_smul_left, real_inner_self_eq_norm_sq, ha]
   simp only [RCLike.conj_to_real]
   field_simp
-  ring
 
-/-- The inversion in the unit sphere about the origin, followed by the translation by `c - a`,
-carries the closed half-space `{⟪z, a⟫ ≥ 1/2}` into the closed ball of radius `R = ‖a‖` about `c`,
-the open half-space into the ball and the boundary hyperplane into the sphere. -/
-private theorem inversion_add_sub_mem {c a : E} {R : ℝ} (hR : 0 < R) (ha : ‖a‖ = R) {z : E}
-    (hz : 1 / 2 ≤ ⟪z, a⟫) :
-    z ≠ 0 ∧ inversion 0 1 z + (c - a) ∈ closedBall c R ∧
-      (1 / 2 < ⟪z, a⟫ → inversion 0 1 z + (c - a) ∈ ball c R) ∧
-      (⟪z, a⟫ = 1 / 2 → inversion 0 1 z + (c - a) ∈ sphere c R) := by
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    rw [inner_zero_left] at hz
-    norm_num at hz
-  have h := dist_inversion_add_sub_sq (c := c) ha hz0
-  have hpos : 0 < (‖z‖ ^ 2)⁻¹ := inv_pos.2 (pow_pos (norm_pos_iff.2 hz0) 2)
-  refine ⟨hz0, mem_closedBall.2 ((sq_le_sq₀ dist_nonneg hR.le).1 ?_), fun h' ↦
-    mem_ball.2 ((sq_lt_sq₀ dist_nonneg hR.le).1 ?_), fun h' ↦
-    mem_sphere.2 ((sq_eq_sq₀ dist_nonneg hR.le).1 ?_)⟩
-  · nlinarith [mul_nonneg hpos.le (by linarith : 0 ≤ 2 * ⟪z, a⟫ - 1)]
-  · nlinarith [mul_pos hpos (by linarith : 0 < 2 * ⟪z, a⟫ - 1)]
-  · rw [h'] at h
-    linarith
-
-/-- The point `c - a` of the sphere of radius `R = ‖a‖` about `c` lies outside the ball. -/
-private theorem ne_sub_of_mem_ball {c a : E} {R : ℝ} (ha : ‖a‖ = R) {x : E} (hx : x ∈ ball c R) :
-    x ≠ c - a := by
-  rintro rfl
-  rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, ha] at hx
-  exact lt_irrefl _ hx
-
-/-- Conversely, the inversion about `c - a` carries the ball of radius `R = ‖a‖` about `c` into
-the open half-space `{⟪z, a⟫ > 1/2}`. -/
-private theorem one_half_lt_inner_inversion {c a : E} {R : ℝ} (ha : ‖a‖ = R) {x : E}
-    (hx : x ∈ ball c R) : 1 / 2 < ⟪inversion 0 1 (x - (c - a)), a⟫ := by
-  have hz : inversion (0 : E) 1 (x - (c - a)) ≠ 0 := by
-    rw [← norm_ne_zero_iff, norm_inversion_zero_one]
-    exact inv_ne_zero (norm_ne_zero_iff.2 (sub_ne_zero.2 (ne_sub_of_mem_ball ha hx)))
-  have h := dist_inversion_add_sub_sq (c := c) ha hz
-  rw [inversion_inversion (0 : E) one_ne_zero, sub_add_cancel] at h
-  have hpos : 0 < (‖inversion (0 : E) 1 (x - (c - a))‖ ^ 2)⁻¹ :=
-    inv_pos.2 (pow_pos (norm_pos_iff.2 hz) 2)
-  have h2 : dist x c ^ 2 < R ^ 2 :=
-    (sq_lt_sq₀ dist_nonneg (dist_nonneg.trans (mem_ball.1 hx).le)).2 (mem_ball.1 hx)
-  by_contra hcon
-  nlinarith [mul_nonneg hpos.le (by linarith : 0 ≤ 1 - 2 * ⟪inversion (0 : E) 1 (x - (c - a)), a⟫)]
-
-/-- There is a linear isometry `Q` of `ℝ^{n+1}` carrying the first coordinate to the direction of
-`a`: `⟪Q y, a⟫ = ‖a‖ y 0`. -/
-private theorem exists_linearIsometryEquiv_inner_eq (a : E) :
-    ∃ Q : E ≃ₗᵢ[ℝ] E, ∀ y, ⟪Q y, a⟫ = ‖a‖ * y 0 := by
-  obtain ⟨Q, hQ⟩ := exists_linearIsometryEquiv_apply_eq rfl
-    (v := ‖a‖ • EuclideanSpace.single (0 : Fin (n + 1)) (1 : ℝ)) (w := a) (by simp [norm_smul])
-  refine ⟨Q, fun y ↦ ?_⟩
-  conv_lhs => rw [← hQ, LinearIsometryEquiv.inner_map_map, inner_smul_right,
-    EuclideanSpace.inner_single_right]
-  simp
-
-/-! ### Hölder second derivatives through a smooth change of variables -/
-
-/-- **Hölder second derivatives through a smooth change of variables and a smooth factor.** Let
-`v` be `C²` on a bounded convex open set `H₀` with `α`-Hölder second derivative there, and let `χ`
-and `φ` be `C³` on an open set `U` containing the closure of a bounded convex open set `S`, with
-`χ` mapping `S` into `H₀`. Then `x ↦ φ x * v (χ x)` has `α`-Hölder second derivative on `S`. -/
-private theorem exists_holderOnWith_iteratedFDeriv_two_mul_comp {v φ : E → ℝ} {χ : E → E}
-    {H₀ S U : Set E} {K α : ℝ≥0} (hα : α ≤ 1) (hH₀ : IsOpen H₀) (hH₀c : Convex ℝ H₀)
-    (hH₀b : Bornology.IsBounded H₀) (hv : ContDiffOn ℝ 2 v H₀)
-    (hvH : HolderOnWith K α (iteratedFDeriv ℝ 2 v) H₀) (hS : IsOpen S) (hSc : Convex ℝ S)
-    (hSb : Bornology.IsBounded S) (hU : IsOpen U) (hSU : closure S ⊆ U)
-    (hχ : ContDiffOn ℝ 3 χ U) (hφ : ContDiffOn ℝ 3 φ U) (hmaps : MapsTo χ S H₀) :
-    ∃ L : ℝ≥0, HolderOnWith L α (iteratedFDeriv ℝ 2 fun x ↦ φ x * v (χ x)) S := by
-  have hK := hSb.isCompact_closure
-  -- The bounds on `v` and its derivatives on `H₀`.
-  obtain ⟨N, hN⟩ := hv.exists_bound_iteratedFDeriv_of_holderOnWith hH₀ hH₀c hH₀b hvH
-  have hvH' (j : ℕ) (hj : j ≤ 2) := hv.holderOnWith_iteratedFDeriv_of_le hH₀ hH₀c hj hα hN hvH
-  -- The bounds on `χ` and its derivatives on `S`; `χ` is Lipschitz there.
-  obtain ⟨Mχ, Hχ, hMχ, hHχ⟩ :=
-    hχ.exists_bound_and_holderOnWith_iteratedFDeriv_of_isCompact (k := 2) hU hα hK hSU
-  obtain ⟨-, Lχ, -, hLχ⟩ :=
-    hχ.exists_bound_and_holderOnWith_iteratedFDeriv_of_isCompact (k := 2) hU le_rfl hK hSU
-  have hχL : HolderOnWith Lχ 1 χ S :=
-    (holderOnWith_iteratedFDeriv_zero_iff.1 (hLχ 0 (by norm_num))).mono subset_closure
-  -- The second derivative of `v ∘ χ` is Hölder on `S`, by the chain rule.
-  have hw : ContDiffOn ℝ 2 (v ∘ χ) S :=
-    hv.comp ((hχ.of_le (by norm_num)).mono (subset_closure.trans hSU)) hmaps
-  have hv1 : HolderOnWith (K + 3 * N) α (fderiv ℝ v) H₀ :=
-    holderOnWith_iteratedFDeriv_one_iff.1 (hvH' 1 (by norm_num))
-  have hv2 : HolderOnWith (K + 3 * N) α (fderiv ℝ (fderiv ℝ v)) H₀ :=
-    holderOnWith_iteratedFDeriv_one_iff.1 (holderOnWith_iteratedFDeriv_succ_iff.1 (hvH' 2 le_rfl))
-  have hc1 := hv1.comp hχL hmaps
-  have hc2 := hv2.comp hχL hmaps
-  rw [mul_one] at hc1 hc2
-  have hD2 := holderOnWith_fderiv_fderiv_comp (g := v) (τ := χ) (s := S) (α := α)
-      (N₁ := N) (N₂ := N) (G₁ := Mχ) (G₂ := Mχ)
-      (fun z hz ↦ hv.contDiffAt (hH₀.mem_nhds (hmaps hz)))
-      (fun z hz ↦ (hχ.contDiffAt (hU.mem_nhds (hSU (subset_closure hz)))).of_le (by norm_num))
-      (fun z hz ↦ by simpa only [norm_iteratedFDeriv_one] using hN 1 (by norm_num) _ (hmaps hz))
-      (fun z hz ↦ by
-        rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
-        exact hN 2 le_rfl _ (hmaps hz))
-      (fun z hz ↦ by
-        simpa only [norm_iteratedFDeriv_one] using hMχ 1 (by norm_num) z (subset_closure hz))
-      (fun z hz ↦ by
-        rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
-        exact hMχ 2 le_rfl z (subset_closure hz))
-      hc1 hc2
-      ((holderOnWith_iteratedFDeriv_one_iff.1 (hHχ 1 (by norm_num))).mono subset_closure)
-      ((holderOnWith_iteratedFDeriv_one_iff.1
-        (holderOnWith_iteratedFDeriv_succ_iff.1 (hHχ 2 le_rfl))).mono subset_closure)
-  have hD2' := holderOnWith_iteratedFDeriv_succ_iff.2 (holderOnWith_iteratedFDeriv_one_iff.2 hD2)
-  obtain ⟨Nw, hNw⟩ := hw.exists_bound_iteratedFDeriv_of_holderOnWith hS hSc hSb hD2'
-  -- The bounds on `φ` and its derivatives on `S`, and Leibniz's rule.
-  obtain ⟨Mφ, Hφ, hMφ, hHφ⟩ :=
-    hφ.exists_bound_and_holderOnWith_iteratedFDeriv_of_isCompact (k := 2) hU hα hK hSU
-  have h := (ContinuousLinearMap.mul ℝ ℝ).holderOnWith_iteratedFDeriv_comp₂ (k := 2)
-    ((hφ.of_le (by norm_num)).mono (subset_closure.trans hSU)) hw hS
-    (fun j hj x hx ↦ hMφ j hj x (subset_closure hx)) hNw
-    (fun j hj ↦ (hHφ j hj).mono subset_closure)
-    (fun j hj ↦ hw.holderOnWith_iteratedFDeriv_of_le hS hSc hj hα hNw hD2')
-  exact ⟨_, by simpa using h⟩
+/-- The rotated Kelvin chart `y ↦ ι(Q y + (2R²)⁻¹ a) + (c - a)`, `ι` the inversion in the unit
+sphere about the origin, is defined on the closed half-space `{y | 0 ≤ y 0}`: there
+`Q y + (2R²)⁻¹ a ≠ 0`. It maps that half-space into the closed ball of radius `R = ‖a‖` about `c`,
+the open half-space into the ball and the hyperplane `{y | y 0 = 0}` into the sphere. -/
+private theorem kelvinChart_mem {c a : E} {R : ℝ} (hR : 0 < R) (ha : ‖a‖ = R)
+    {Q : E ≃ₗᵢ[ℝ] E} (hQ : ∀ y, ⟪Q y, a⟫ = R * y 0) {y : E} (hy : 0 ≤ y 0) :
+    Q y + (2 * R ^ 2)⁻¹ • a ≠ 0 ∧
+      inversion 0 1 (Q y + (2 * R ^ 2)⁻¹ • a) + (c - a) ∈ closedBall c R ∧
+      (0 < y 0 → inversion 0 1 (Q y + (2 * R ^ 2)⁻¹ • a) + (c - a) ∈ ball c R) ∧
+      (y 0 = 0 → inversion 0 1 (Q y + (2 * R ^ 2)⁻¹ • a) + (c - a) ∈ sphere c R) := by
+  have h := inner_add_smul_eq hR ha hQ y
+  refine ⟨fun h0 ↦ ?_, inversion_zero_one_add_sub_mem_closedBall ha (by rw [h]; nlinarith),
+    fun hy' ↦ inversion_zero_one_add_sub_mem_ball ha (by rw [h]; nlinarith),
+    fun hy' ↦ inversion_zero_one_add_sub_mem_sphere ha (by rw [h, hy']; ring)⟩
+  rw [h0, inner_zero_left] at h
+  nlinarith
 
 /-! ### The Kelvin transform at a boundary point -/
 
@@ -247,15 +137,6 @@ private theorem laplacian_kelvinTransform_comp {u : E → ℝ} {p b : E} (Q : E 
   beta_reduce
   rw [laplacian_kelvinTransform hy hw, laplacian_comp_add_right, smul_eq_mul]
 
-/-- In the rotated coordinates, the hyperplane `{y | y 0 = 0}` is carried to
-`{z | ⟪z, a⟫ = 1/2}` by `y ↦ Q y + (2R²)⁻¹ a`. -/
-private theorem inner_add_smul_eq {a : E} {R : ℝ} (hR : 0 < R) (ha : ‖a‖ = R) {Q : E ≃ₗᵢ[ℝ] E}
-    (hQ : ∀ y, ⟪Q y, a⟫ = R * y 0) (y : E) :
-    ⟪Q y + (2 * R ^ 2)⁻¹ • a, a⟫ = R * y 0 + 1 / 2 := by
-  rw [inner_add_left, hQ, inner_smul_left, real_inner_self_eq_norm_sq, ha]
-  simp only [RCLike.conj_to_real]
-  field_simp
-
 /-- **The Laplacian of the Kelvin transform at a boundary point is Hölder.** Let `‖a‖ = R`, so that
 `c - a` lies on the sphere of radius `R` about `c`, and let `Q` rotate the first coordinate to the
 direction of `a`. If `Δu = f` in the ball for a bounded `α`-Hölder `f`, then the Laplacian of the
@@ -269,11 +150,10 @@ private theorem exists_holderOnWith_laplacian_kelvinTransform {α : ℝ≥0} (h�
     ∃ T ∈ 𝓝 y₀, ∃ K' : ℝ≥0, HolderOnWith K' α
       (Δ fun y ↦ kelvinTransform (fun z ↦ u (z + (c - a))) (Q y + (2 * R ^ 2)⁻¹ • a))
       (T ∩ {z | 0 < z 0}) := by
+  have hm {y : E} (hy : 0 ≤ y 0) := kelvinChart_mem (c := c) hR ha hQ hy
   set b : E := (2 * R ^ 2)⁻¹ • a
-  have hm {y : E} (hy : 0 ≤ y 0) := inversion_add_sub_mem (c := c) hR ha (z := Q y + b)
-    (by rw [inner_add_smul_eq hR ha hQ]; nlinarith)
   have hball {y : E} (hy : 0 < y 0) : inversion 0 1 (Q y + b) + (c - a) ∈ ball c R :=
-    (hm hy.le).2.2.1 (by rw [inner_add_smul_eq hR ha hQ]; nlinarith)
+    (hm hy.le).2.2.1 hy
   have hz := (hm hy₀).1
   have hQc : ContDiffAt ℝ 1 (fun y : E ↦ Q y + b) y₀ :=
     (Q.contDiff.add contDiff_const).contDiffAt
@@ -299,7 +179,7 @@ private theorem exists_holderOnWith_laplacian_kelvinTransform {α : ℝ≥0} (h�
     fun y hy ↦ hfb _ (hball hy.2)).congr fun y hy ↦ ?_⟩
   rw [laplacian_kelvinTransform_comp Q (hm hy.2.le).1
     (hu.contDiffAt (isOpen_ball.mem_nhds (hball hy.2))), hΔ _ (hball hy.2)]
-  rfl
+  simp only [Function.comp_apply, smul_eq_mul]
 
 /-- **Regularity of the Kelvin transform up to the flat boundary.** Under the hypotheses of
 `exists_holderOnWith_laplacian_kelvinTransform`, if moreover `u` is continuous on the closed ball
@@ -316,11 +196,10 @@ private theorem kelvinTransform_regularity {α : ℝ≥0} (hα : 0 < α) (hα1 :
       (iteratedFDeriv ℝ 2
         fun y ↦ kelvinTransform (fun z ↦ u (z + (c - a))) (Q y + (2 * R ^ 2)⁻¹ • a))
       (T ∩ {y | 0 < y 0}) := by
+  have hm {y : E} (hy : 0 ≤ y 0) := kelvinChart_mem (c := c) hR ha hQ hy
   set b : E := (2 * R ^ 2)⁻¹ • a
-  have hm {y : E} (hy : 0 ≤ y 0) := inversion_add_sub_mem (c := c) hR ha (z := Q y + b)
-    (by rw [inner_add_smul_eq hR ha hQ]; nlinarith)
   have hball {y : E} (hy : 0 < y 0) : inversion 0 1 (Q y + b) + (c - a) ∈ ball c R :=
-    (hm hy.le).2.2.1 (by rw [inner_add_smul_eq hR ha hQ]; nlinarith)
+    (hm hy.le).2.2.1 hy
   -- The Kelvin transform is `‖Q y + b‖^{2-N} u(Ψ y)`.
   have hv : (fun y ↦ kelvinTransform (fun z ↦ u (z + (c - a))) (Q y + b)) = fun y ↦
       ‖Q y + b‖ ^ (2 - (Module.finrank ℝ E : ℝ)) * u (inversion 0 1 (Q y + b) + (c - a)) := by
@@ -349,8 +228,7 @@ private theorem kelvinTransform_regularity {α : ℝ≥0} (hα : 0 < α) (hα1 :
     hα hα1 isOpen_univ (hvC.mono inter_subset_right) hvc (fun y _ hy ↦ ?_)
     (fun y _ hy ↦ exists_holderOnWith_laplacian_kelvinTransform hα1.le hR ha hQ hu hΔ hf hfb hy)
     (mem_univ (0 : E)) (by simp)⟩
-  rw [congrFun hv y, h0 _ ((hm hy.ge).2.2.2 (by rw [inner_add_smul_eq hR ha hQ, hy]; ring)),
-    mul_zero]
+  rw [congrFun hv y, h0 _ ((hm hy.ge).2.2.2 hy), mul_zero]
 
 /-- **The Kelvin transform is an involution.** Away from the pole `p`, the function `u` is
 recovered from its Kelvin transform `v(y) = K[u(· + p)](Q y + b)` about `p`, read in the
@@ -371,7 +249,7 @@ private theorem kelvinChart_symm_apply {c a : E} {R : ℝ} (hR : 0 < R) (ha : �
     Q.symm (inversion 0 1 (c + a - (c - a)) - (2 * R ^ 2)⁻¹ • a) = 0 ∧
       ∀ x ∈ ball c R, 0 < (Q.symm (inversion 0 1 (x - (c - a)) - (2 * R ^ 2)⁻¹ • a)) 0 := by
   refine ⟨?_, fun x hx ↦ ?_⟩
-  · rw [show c + a - (c - a) = (2 : ℝ) • a by rw [two_smul]; abel, inversion_zero_one_eq,
+  · rw [show c + a - (c - a) = (2 : ℝ) • a by rw [two_smul]; abel, inversion_zero_one,
       norm_smul, ha, smul_smul]
     convert Q.symm.map_zero using 2
     rw [sub_eq_zero]
@@ -380,7 +258,7 @@ private theorem kelvinChart_symm_apply {c a : E} {R : ℝ} (hR : 0 < R) (ha : �
     field_simp
   · have h := inner_add_smul_eq hR ha hQ (Q.symm (inversion 0 1 (x - (c - a)) - (2 * R ^ 2)⁻¹ • a))
     rw [LinearIsometryEquiv.apply_symm_apply, sub_add_cancel] at h
-    nlinarith [one_half_lt_inner_inversion ha hx]
+    nlinarith [one_half_lt_inner_inversion_zero_one_sub_sub ha hx]
 
 /-- **`C^{2,α}` regularity at the boundary of a ball.** Let `0 < α < 1` and let `u` be `C²` in the
 ball `B(c, R)`, continuous on the closed ball and zero on the sphere, with `Δu = f` in the ball for
@@ -397,8 +275,11 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_ball_inter_ball {α : ℝ
   set a := ξ - c with ha_def
   have ha : ‖a‖ = R := by rw [ha_def, ← dist_eq_norm]; exact hξ
   have hξa : ξ = c + a := by rw [ha_def, add_sub_cancel]
-  obtain ⟨Q, hQ⟩ := exists_linearIsometryEquiv_inner_eq a
-  rw [ha] at hQ
+  have hd := (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := n + 1)).symm
+  obtain ⟨e, he⟩ := exists_linearIsometryEquiv_inner_eq_norm_mul_eval a (finCongr hd 0)
+  obtain ⟨Q, hQ⟩ : ∃ Q : E ≃ₗᵢ[ℝ] E, ∀ y, ⟪Q y, a⟫ = R * y 0 :=
+    ⟨(LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (finCongr hd)).trans e.symm, fun y ↦ by
+      rw [real_inner_comm, he, ha]; simp⟩
   obtain ⟨hvC, T₁, hT₁, K₁, hK₁⟩ := kelvinTransform_regularity hα hα1 hR ha hQ hu huc h0 hΔ hf hfb
   obtain ⟨r, hr, hrT⟩ := Metric.mem_nhds_iff.1 hT₁
   -- Back to `u`: `u = φ · (v ∘ χ)` away from `c - a`, with `χ` and `φ` smooth there.
@@ -417,9 +298,7 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_ball_inter_ball {α : ℝ
     rw [dist_eq_norm, hξa, show c + a - (c - a) = (2 : ℝ) • a by rw [two_smul]; abel, norm_smul,
       ha]
     norm_num
-  have hξp : ξ ∈ ({c - a}ᶜ : Set E) := fun h ↦ by
-    rw [mem_singleton_iff.1 h, dist_self] at hpξ
-    linarith
+  have hξp : ξ ∈ ({c - a}ᶜ : Set E) := fun h ↦ by simp [mem_singleton_iff.1 h, hR.ne'] at hpξ
   obtain ⟨ρ₀, hρ₀, hρ₀χ⟩ := Metric.mem_nhds_iff.1 ((hχs.contDiffAt
     (isOpen_compl_singleton.mem_nhds hξp)).continuousAt.preimage_mem_nhds
       (by rw [hξa, hχξ]; exact ball_mem_nhds 0 hr))
@@ -438,8 +317,9 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_ball_inter_ball {α : ℝ
     (fun x hx ↦ hSp x ((closure_mono inter_subset_left).trans closure_ball_subset_closedBall hx))
     hχs hφs fun x hx ↦ ⟨hρ₀χ (ball_subset_ball (min_le_left _ _) hx.1), hχpos x hx.2⟩
   refine ⟨min ρ₀ R, lt_min hρ₀ hR, L, hL.congr fun x hx ↦ ?_⟩
-  exact ((eventuallyEq_of_mem (isOpen_compl_singleton.mem_nhds (ne_sub_of_mem_ball ha hx.2))
-    fun y hy ↦ (eq_mul_kelvinTransform Q hy).symm).iteratedFDeriv ℝ 2).eq_of_nhds
+  exact ((eventuallyEq_of_mem
+    (isOpen_compl_singleton.mem_nhds (hSp x (ball_subset_closedBall hx.1))) fun y hy ↦
+    (eq_mul_kelvinTransform Q hy).symm).iteratedFDeriv ℝ 2).eq_of_nhds
 
 end PDE
 

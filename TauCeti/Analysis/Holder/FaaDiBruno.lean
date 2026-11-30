@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.IsBigO
+import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.Holder.Leibniz
 import TauCeti.Analysis.Normed.Operator.Holder
 
 /-!
@@ -50,7 +52,12 @@ At order two there is also a bound on an arbitrary set `s`, with an explicit con
 `D²(g ∘ τ)(z) = D²g(τ z)(Dτ z ·, Dτ z ·) + Dg(τ z) ∘ D²τ(z)`, the second derivative of `g ∘ τ` is
 `α`-Hölder on `s` as soon as `Dg ∘ τ`, `D²g ∘ τ`, `Dτ` and `D²τ` are bounded and `α`-Hölder there.
 Unlike the local statements, `s` need not be open or a neighbourhood of a point, so the bound
-holds up to the boundary of a domain on which `g` is only `C²` in the interior.
+holds up to the boundary of a domain on which `g` is only `C²` in the interior. Combined with
+Leibniz's rule, a product `x ↦ φ x * v (χ x)` of a `C³` factor `φ` with a function `v` of class
+`C^{2,α}` on a bounded convex open set, composed with a `C³` map `χ`, has `α`-Hölder second
+derivative on any bounded convex open set whose closure lies where `χ` and `φ` are `C³`
+(`TauCeti.exists_holderOnWith_iteratedFDeriv_two_mul_comp`). This is how `C^{2,α}` regularity is
+transferred through a smooth change of variables and a smooth weight, as for a Kelvin transform.
 -/
 
 public section
@@ -275,5 +282,67 @@ theorem holderOnWith_fderiv_fderiv_comp {N₁ N₂ G₁ G₂ H₁ H₂ K₁ K₂
   have h₁ := ContinuousLinearMap.holderOnWith_bilinearComp hH₂ hK₁ hK₁ hN₂ hG₁ hG₁
   have h₂ := ContinuousLinearMap.holderOnWith_compL_comp hH₁ hK₂ hN₁ hG₂
   exact (h₁.add h₂).congr fun z hz ↦ (fderiv_fderiv_comp (hg z hz) (hτ z hz)).symm
+
+/-- **Hölder second derivatives through a smooth change of variables and a smooth factor.** Let
+`v` be `C²` on a bounded convex open set `H₀` with `α`-Hölder second derivative there, and let `χ`
+and `φ` be `C³` on an open set `U` containing the closure of a bounded convex open set `S`, with
+`χ` mapping `S` into `H₀`. Then `x ↦ φ x * v (χ x)` has `α`-Hölder second derivative on `S`. -/
+theorem exists_holderOnWith_iteratedFDeriv_two_mul_comp {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [ProperSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {v : F → ℝ}
+    {φ : E → ℝ} {χ : E → F} {H₀ : Set F} {S U : Set E} {K α : ℝ≥0} (hα : α ≤ 1)
+    (hH₀ : IsOpen H₀) (hH₀c : Convex ℝ H₀) (hH₀b : Bornology.IsBounded H₀)
+    (hv : ContDiffOn ℝ 2 v H₀) (hvH : HolderOnWith K α (iteratedFDeriv ℝ 2 v) H₀) (hS : IsOpen S)
+    (hSc : Convex ℝ S) (hSb : Bornology.IsBounded S) (hU : IsOpen U) (hSU : closure S ⊆ U)
+    (hχ : ContDiffOn ℝ 3 χ U) (hφ : ContDiffOn ℝ 3 φ U) (hmaps : MapsTo χ S H₀) :
+    ∃ L : ℝ≥0, HolderOnWith L α (iteratedFDeriv ℝ 2 fun x ↦ φ x * v (χ x)) S := by
+  have hK := hSb.isCompact_closure
+  -- The bounds on `v` and its derivatives on `H₀`.
+  obtain ⟨N, hN⟩ := hv.exists_bound_iteratedFDeriv_of_holderOnWith hH₀ hH₀c hH₀b hvH
+  have hvH' (j : ℕ) (hj : j ≤ 2) := hv.holderOnWith_iteratedFDeriv_of_le hH₀ hH₀c hj hα hN hvH
+  -- The bounds on `χ` and its derivatives on `S`; `χ` is Lipschitz there.
+  obtain ⟨Mχ, Hχ, hMχ, hHχ⟩ :=
+    hχ.exists_bound_and_holderOnWith_iteratedFDeriv_of_isCompact (k := 2) hU hα hK hSU
+  obtain ⟨-, Lχ, -, hLχ⟩ :=
+    hχ.exists_bound_and_holderOnWith_iteratedFDeriv_of_isCompact (k := 2) hU le_rfl hK hSU
+  have hχL : HolderOnWith Lχ 1 χ S :=
+    (holderOnWith_iteratedFDeriv_zero_iff.1 (hLχ 0 (by norm_num))).mono subset_closure
+  -- The second derivative of `v ∘ χ` is Hölder on `S`, by the chain rule.
+  have hw : ContDiffOn ℝ 2 (v ∘ χ) S :=
+    hv.comp ((hχ.of_le (by norm_num)).mono (subset_closure.trans hSU)) hmaps
+  have hv1 : HolderOnWith (K + 3 * N) α (fderiv ℝ v) H₀ :=
+    holderOnWith_iteratedFDeriv_one_iff.1 (hvH' 1 (by norm_num))
+  have hv2 : HolderOnWith (K + 3 * N) α (fderiv ℝ (fderiv ℝ v)) H₀ :=
+    holderOnWith_iteratedFDeriv_one_iff.1 (holderOnWith_iteratedFDeriv_succ_iff.1 (hvH' 2 le_rfl))
+  have hc1 := hv1.comp hχL hmaps
+  have hc2 := hv2.comp hχL hmaps
+  rw [mul_one] at hc1 hc2
+  have hD2 := holderOnWith_fderiv_fderiv_comp (g := v) (τ := χ) (s := S) (α := α)
+      (N₁ := N) (N₂ := N) (G₁ := Mχ) (G₂ := Mχ)
+      (fun z hz ↦ hv.contDiffAt (hH₀.mem_nhds (hmaps hz)))
+      (fun z hz ↦ (hχ.contDiffAt (hU.mem_nhds (hSU (subset_closure hz)))).of_le (by norm_num))
+      (fun z hz ↦ by simpa only [norm_iteratedFDeriv_one] using hN 1 (by norm_num) _ (hmaps hz))
+      (fun z hz ↦ by
+        rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
+        exact hN 2 le_rfl _ (hmaps hz))
+      (fun z hz ↦ by
+        simpa only [norm_iteratedFDeriv_one] using hMχ 1 (by norm_num) z (subset_closure hz))
+      (fun z hz ↦ by
+        rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
+        exact hMχ 2 le_rfl z (subset_closure hz))
+      hc1 hc2
+      ((holderOnWith_iteratedFDeriv_one_iff.1 (hHχ 1 (by norm_num))).mono subset_closure)
+      ((holderOnWith_iteratedFDeriv_one_iff.1
+        (holderOnWith_iteratedFDeriv_succ_iff.1 (hHχ 2 le_rfl))).mono subset_closure)
+  have hD2' := holderOnWith_iteratedFDeriv_succ_iff.2 (holderOnWith_iteratedFDeriv_one_iff.2 hD2)
+  obtain ⟨Nw, hNw⟩ := hw.exists_bound_iteratedFDeriv_of_holderOnWith hS hSc hSb hD2'
+  -- The bounds on `φ` and its derivatives on `S`, and Leibniz's rule.
+  obtain ⟨Mφ, Hφ, hMφ, hHφ⟩ :=
+    hφ.exists_bound_and_holderOnWith_iteratedFDeriv_of_isCompact (k := 2) hU hα hK hSU
+  have h := (ContinuousLinearMap.mul ℝ ℝ).holderOnWith_iteratedFDeriv_comp₂ (k := 2)
+    ((hφ.of_le (by norm_num)).mono (subset_closure.trans hSU)) hw hS
+    (fun j hj x hx ↦ hMφ j hj x (subset_closure hx)) hNw
+    (fun j hj ↦ (hHφ j hj).mono subset_closure)
+    (fun j hj ↦ hw.holderOnWith_iteratedFDeriv_of_le hS hSc hj hα hNw hD2')
+  exact ⟨_, by simpa using h⟩
 
 end TauCeti

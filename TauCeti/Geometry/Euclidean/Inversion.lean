@@ -55,6 +55,15 @@ of one orientation class give an oriented atlas.
 * `EuclideanGeometry.inv_lt_norm_inversion_iff`, `EuclideanGeometry.norm_inversion_lt_inv_iff`:
   the inversion about the origin in the unit sphere exchanges the regions `‖v‖ < r` and
   `r⁻¹ < ‖w‖`.
+* `EuclideanGeometry.inversion_zero_one`: the inversion about the origin in the unit sphere is
+  `z ↦ z / ‖z‖²`.
+* `EuclideanGeometry.dist_inversion_zero_one_add_sub_sq`,
+  `EuclideanGeometry.inversion_zero_one_add_sub_mem_ball`,
+  `EuclideanGeometry.one_half_lt_inner_inversion_zero_one_sub_sub`: the inversion about a point
+  `c - a` of the sphere of radius `‖a‖` about `c` exchanges the ball with the half-space
+  `{z | 1/2 < ⟪z, a⟫}` (translated by `c - a`), and carries the sphere minus `c - a` onto the
+  hyperplane `{z | ⟪z, a⟫ = 1/2}` (`EuclideanGeometry.inversion_zero_one_add_sub_mem_sphere`,
+  `EuclideanGeometry.inversion_zero_one_add_sub_mem_closedBall`).
 * `EuclideanGeometry.inner_fderiv_inversion`: inversion is conformal, its derivative scales inner
   products by `(R / dist x c) ^ 4`.
 * `EuclideanGeometry.inner_fderiv_inversion_div_dist_sq`: inversion preserves the cylinder metric
@@ -69,7 +78,7 @@ of one orientation class give an oriented atlas.
 public section
 
 open EuclideanGeometry
-open scoped ComplexConjugate ContDiff
+open scoped ComplexConjugate ContDiff RealInnerProductSpace
 
 namespace EuclideanGeometry
 
@@ -149,6 +158,81 @@ theorem norm_inversion_lt_inv_iff {V : Type*} [NormedAddCommGroup V] [InnerProdu
     {r : ℝ} (hr : 0 < r) {v : V} (hv : v ≠ 0) :
     ‖inversion (0 : V) 1 v‖ < r⁻¹ ↔ r < ‖v‖ := by
   rw [norm_inversion_zero_one, inv_lt_inv₀ (norm_pos_iff.2 hv) hr]
+
+/-- The inversion about the origin in the unit sphere is `z ↦ z / ‖z‖²`. -/
+theorem inversion_zero_one {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] (z : V) :
+    inversion (0 : V) 1 z = (‖z‖ ^ 2)⁻¹ • z := by
+  simp [inversion]
+
+section SphereThroughCentre
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {c a z : V} {R : ℝ}
+
+/-- **The image of a sphere through the centre of inversion.** Let `‖a‖ = R`, so that the sphere
+of radius `R` about `c` passes through `c - a`. For every `z`, the point `c - a + z / ‖z‖²`
+satisfies `dist (c - a + z / ‖z‖²) c ^ 2 - R² = ‖z‖⁻² (1 - 2 ⟪z, a⟫)`. -/
+theorem dist_inversion_zero_one_add_sub_sq (ha : ‖a‖ = R) (z : V) :
+    dist (inversion 0 1 z + (c - a)) c ^ 2 - R ^ 2 = (‖z‖ ^ 2)⁻¹ * (1 - 2 * ⟪z, a⟫) := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp [ha]
+  have hz' : ‖z‖ ≠ 0 := norm_ne_zero_iff.2 hz
+  rw [dist_eq_norm, show inversion 0 1 z + (c - a) - c = inversion 0 1 z - a by abel, ← ha,
+    inversion_zero_one, norm_sub_sq_real, norm_smul, inner_smul_left, Real.norm_eq_abs,
+    abs_of_pos (by positivity)]
+  simp only [RCLike.conj_to_real]
+  field_simp
+  ring
+
+/-- The inversion about the origin in the unit sphere, followed by the translation by `c - a`,
+carries the closed half-space `{z | 1/2 ≤ ⟪z, a⟫}` into the closed ball of radius `R = ‖a‖`
+about `c`. -/
+theorem inversion_zero_one_add_sub_mem_closedBall (ha : ‖a‖ = R) (hz : 1 / 2 ≤ ⟪z, a⟫) :
+    inversion 0 1 z + (c - a) ∈ Metric.closedBall c R := by
+  have h := dist_inversion_zero_one_add_sub_sq (c := c) ha z
+  rw [Metric.mem_closedBall, ← sq_le_sq₀ dist_nonneg (ha ▸ norm_nonneg a)]
+  nlinarith [mul_nonneg (inv_nonneg.2 (sq_nonneg ‖z‖)) (by linarith : 0 ≤ 2 * ⟪z, a⟫ - 1)]
+
+/-- The inversion about the origin in the unit sphere, followed by the translation by `c - a`,
+carries the open half-space `{z | 1/2 < ⟪z, a⟫}` into the ball of radius `R = ‖a‖` about `c`. -/
+theorem inversion_zero_one_add_sub_mem_ball (ha : ‖a‖ = R) (hz : 1 / 2 < ⟪z, a⟫) :
+    inversion 0 1 z + (c - a) ∈ Metric.ball c R := by
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    rw [inner_zero_left] at hz
+    norm_num at hz
+  have h := dist_inversion_zero_one_add_sub_sq (c := c) ha z
+  rw [Metric.mem_ball, ← sq_lt_sq₀ dist_nonneg (ha ▸ norm_nonneg a)]
+  nlinarith [mul_pos (inv_pos.2 (pow_pos (norm_pos_iff.2 hz0) 2))
+    (by linarith : 0 < 2 * ⟪z, a⟫ - 1)]
+
+/-- The inversion about the origin in the unit sphere, followed by the translation by `c - a`,
+carries the hyperplane `{z | ⟪z, a⟫ = 1/2}` into the sphere of radius `R = ‖a‖` about `c`. -/
+theorem inversion_zero_one_add_sub_mem_sphere (ha : ‖a‖ = R) (hz : ⟪z, a⟫ = 1 / 2) :
+    inversion 0 1 z + (c - a) ∈ Metric.sphere c R := by
+  have h := dist_inversion_zero_one_add_sub_sq (c := c) ha z
+  rw [hz] at h
+  rw [Metric.mem_sphere, ← sq_eq_sq₀ dist_nonneg (ha ▸ norm_nonneg a)]
+  linarith
+
+/-- Conversely, the inversion about the point `c - a` of the sphere of radius `R = ‖a‖` about `c`
+carries the ball into the open half-space `{z | 1/2 < ⟪z, a⟫}`. -/
+theorem one_half_lt_inner_inversion_zero_one_sub_sub (ha : ‖a‖ = R) {x : V}
+    (hx : x ∈ Metric.ball c R) : 1 / 2 < ⟪inversion 0 1 (x - (c - a)), a⟫ := by
+  have hxa : x - (c - a) ≠ 0 := sub_ne_zero.2 fun h ↦ (Metric.mem_ball.1 hx).ne <| by
+    rw [h, dist_eq_norm, sub_sub_cancel_left, norm_neg, ha]
+  have hz : inversion (0 : V) 1 (x - (c - a)) ≠ 0 := by
+    rw [← norm_ne_zero_iff, norm_inversion_zero_one]
+    exact inv_ne_zero (norm_ne_zero_iff.2 hxa)
+  have h := dist_inversion_zero_one_add_sub_sq (c := c) ha (inversion 0 1 (x - (c - a)))
+  rw [inversion_inversion (0 : V) one_ne_zero, sub_add_cancel] at h
+  have hpos : 0 < (‖inversion (0 : V) 1 (x - (c - a))‖ ^ 2)⁻¹ :=
+    inv_pos.2 (pow_pos (norm_pos_iff.2 hz) 2)
+  have h2 : dist x c ^ 2 < R ^ 2 :=
+    (sq_lt_sq₀ dist_nonneg (dist_nonneg.trans (Metric.mem_ball.1 hx).le)).2 (Metric.mem_ball.1 hx)
+  by_contra hcon
+  nlinarith [mul_nonneg hpos.le (by linarith : 0 ≤ 1 - 2 * ⟪inversion (0 : V) 1 (x - (c - a)), a⟫)]
+
+end SphereThroughCentre
 
 /-- **Inversion is conformal**: its derivative at `x` multiplies inner products by
 `(R / dist x c) ^ 4`. At the centre both sides vanish. -/
