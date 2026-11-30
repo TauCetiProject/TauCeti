@@ -26,7 +26,7 @@ variable {R : Type*} [CommRing R] [Nontrivial R]
 /-- `[X]` is a regular sequence in `R[X]`: `X` is a nonzerodivisor and not a unit. -/
 theorem isRegular_singleton_X : IsRegular R[X] [(X : R[X])] := by
   rw [isRegular_iff, isWeaklyRegular_singleton_iff]
-  refine ⟨isRegular_X.left, ?_⟩
+  refine ⟨isRegular_X.left.isSMulRegular, ?_⟩
   -- `R[X] ⧸ (X)` is nonzero because `X` is not a unit.
   simpa [eq_comm, Ideal.span_singleton_eq_top] using not_isUnit_X
 
