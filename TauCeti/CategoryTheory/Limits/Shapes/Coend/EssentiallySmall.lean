@@ -197,6 +197,17 @@ lemma ι_coendWhiskerEquivalenceIso_hom (F : Jᵒᵖ ⥤ J ⥤ D) (e : K ≌ J)
     (colimit.isColimit _)).comp_coconePointUniqueUpToIso_hom (colimit.isColimit _)
       (.right (e.functor.obj k))
 
+/-- The inverse coend comparison sends the leg at the image of `k` to the restricted leg at
+`k`. -/
+@[reassoc (attr := simp)]
+lemma ι_coendWhiskerEquivalenceIso_inv (F : Jᵒᵖ ⥤ J ⥤ D) (e : K ≌ J)
+    [HasCoend ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).obj F)]
+    [HasCoend F] (k : K) :
+    coend.ι F (e.functor.obj k) ≫ (F.coendWhiskerEquivalenceIso e).inv =
+      coend.ι ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).obj F) k :=
+  ((F.coendWhiskerEquivalenceIso e).eq_comp_inv.mpr
+    (F.ι_coendWhiskerEquivalenceIso_hom e k)).symm
+
 /-- The comparison of coends along an equivalence is natural in the diagram. -/
 @[reassoc]
 lemma coendWhiskerEquivalenceIso_hom_naturality {F F' : Jᵒᵖ ⥤ J ⥤ D} (α : F ⟶ F') (e : K ≌ J)
@@ -208,5 +219,18 @@ lemma coendWhiskerEquivalenceIso_hom_naturality {F F' : Jᵒᵖ ⥤ J ⥤ D} (α
         (F'.coendWhiskerEquivalenceIso e).hom =
       (F.coendWhiskerEquivalenceIso e).hom ≫ coend.map α :=
   coend.hom_ext fun k ↦ by simp
+
+/-- The inverse of the comparison of coends along an equivalence is natural in the diagram. -/
+@[reassoc]
+lemma coendWhiskerEquivalenceIso_inv_naturality {F F' : Jᵒᵖ ⥤ J ⥤ D} (α : F ⟶ F') (e : K ≌ J)
+    [HasCoend ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).obj F)]
+    [HasCoend F]
+    [HasCoend ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).obj F')]
+    [HasCoend F'] :
+    coend.map α ≫ (F'.coendWhiskerEquivalenceIso e).inv =
+      (F.coendWhiskerEquivalenceIso e).inv ≫
+        coend.map ((((Functor.whiskeringLeft₂ D).obj e.functor.op).obj e.functor).map α) := by
+  rw [Iso.comp_inv_eq, Category.assoc, coendWhiskerEquivalenceIso_hom_naturality,
+    Iso.inv_hom_id_assoc]
 
 end CategoryTheory.Functor
