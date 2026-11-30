@@ -122,7 +122,7 @@ theorem Function.Even.exists_contDiff_apply_sq_eq {k : ℕ} {e : ℝ → F} (hev
         · ext x
           simp
         · rw [hdiv x, hGD x]
-          simp [smul_smul]
+          simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, Pi.smul_apply, smul_smul]
           module
       have hconst := is_const_of_deriv_eq_zero (fun x ↦ (hφ x).differentiableAt)
         (fun x ↦ (hφ x).deriv) x 0
