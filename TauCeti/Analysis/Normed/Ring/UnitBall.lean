@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Ring.MulUnit
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # The open-ball ideal and Neumann estimates in ultrametric normed rings
@@ -24,8 +25,8 @@ norm, `ε` is nilpotent of norm one), which is why the ideal is described by the
 If `R` is moreover a normed ring in which geometric series converge (for instance a complete
 one), the inverse of `1 - x` for `‖x‖ < 1` is controlled exactly by the ultrametric inequality:
 `‖(1 - x)⁻¹‖ = 1` and `‖(1 - x)⁻¹ - 1‖ = ‖x‖`. Consequently elements of `R⁰` within distance
-less than one of `1` are units of `R⁰`, the ideal `R⁰⁰` lies in the Jacobson radical of `R⁰`
-when `R` is commutative, and units of the reduction `R⁰ ⧸ R⁰⁰` lift to units of `R⁰`. When the
+less than one of `1` are units of `R⁰`, the ideal `R⁰⁰` lies in the Jacobson radical of `R⁰`,
+and, when `R` is commutative, units of the reduction `R⁰ ⧸ R⁰⁰` lift to units of `R⁰`. When the
 norm of `R` is multiplicative, the units of `R⁰` are exactly the units of `R` of norm one. For an
 ultrametric normed field `K` the ring `K⁰` is local with maximal ideal `K⁰⁰`, so its reduction
 is the residue field. These are the facts about the unit ball that underlie reduction arguments
@@ -51,7 +52,7 @@ the valuation ring of a nonarchimedean field.
   Neumann estimates `‖(1 - x)⁻¹‖ = 1` and `‖(1 - x)⁻¹ - 1‖ = ‖x‖` for `‖x‖ < 1`.
 * `TauCeti.isUnit_unitClosedBall_of_norm_sub_one_lt`: perturbations of one are units of the
   unit ball.
-* `TauCeti.unitBallIdeal_le_jacobson_bot`: the open-ball ideal lies in the Jacobson radical of
+* `TauCeti.unitBallIdeal_le_jacobson`: the open-ball ideal lies in the Jacobson radical of
   the unit ball, so the reduction map is a local homomorphism
   (`TauCeti.isLocalHom_quotientMk_unitBallIdeal`).
 * `TauCeti.isUnit_unitClosedBall_iff`: for a multiplicative norm, the units of the unit ball are
@@ -197,30 +198,37 @@ end Neumann
 
 section Jacobson
 
-variable (R : Type*) [NormedCommRing R] [NormOneClass R] [HasSummableGeomSeries R]
+variable (R : Type*) [NormedRing R] [NormOneClass R] [HasSummableGeomSeries R]
   [IsUltrametricDist R]
 
-/-- **The open-ball ideal lies in the Jacobson radical of the unit ball.** In a commutative
-normed ring with `‖1‖ = 1`, convergent geometric series and an ultrametric norm, every element
-`x` of norm less than one makes `x * y + 1` a unit of the unit ball for each `y` in it. -/
-theorem unitBallIdeal_le_jacobson_bot : unitBallIdeal R ≤ Ideal.jacobson ⊥ := by
+/-- **The open-ball ideal lies in the Jacobson radical of the unit ball.** In a normed ring with
+`‖1‖ = 1`, convergent geometric series and an ultrametric norm, every element `x` of norm less
+than one makes `1 + x * y` a unit of the unit ball for each `y` in it. -/
+theorem unitBallIdeal_le_jacobson :
+    unitBallIdeal R ≤ Ring.jacobson (Subring.unitClosedBall R) := by
   intro x hx
-  rw [Ideal.jacobson_bot]
-  refine Ring.mem_jacobson_iff.mpr fun y ↦ isUnit_unitClosedBall_of_norm_sub_one_lt ?_
+  refine Ring.mem_jacobson_iff_isUnit_one_add_mul_right.mpr fun y ↦
+    isUnit_unitClosedBall_of_norm_sub_one_lt ?_
   rw [mem_unitBallIdeal] at hx
   simpa using (norm_mul_le (x : R) y).trans_lt
     ((mul_le_of_le_one_right (norm_nonneg _) (Subring.mem_unitClosedBall.mp y.property)).trans_lt
         hx)
+
+end Jacobson
+
+section JacobsonComm
+
+variable (R : Type*) [NormedCommRing R] [NormOneClass R] [HasSummableGeomSeries R]
+  [IsUltrametricDist R]
 
 /-- **Unit lifting.** The reduction map from the unit ball to its quotient by the open-ball ideal
 is a local homomorphism: an element of the unit ball whose reduction is a unit is itself a unit
 of the unit ball. -/
 instance isLocalHom_quotientMk_unitBallIdeal :
     IsLocalHom (Ideal.Quotient.mk (unitBallIdeal R)) :=
-  _root_.isLocalHom_of_le_jacobson (by
-    simpa only [Ideal.jacobson_bot] using unitBallIdeal_le_jacobson_bot R)
+  _root_.isLocalHom_of_le_jacobson (unitBallIdeal_le_jacobson R)
 
-end Jacobson
+end JacobsonComm
 
 section NormMulClass
 
