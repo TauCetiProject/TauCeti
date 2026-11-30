@@ -140,10 +140,12 @@ theorem gradientPairing_add_right (v : M → ℂ) {u w : M → ℂ} {x : M}
     gradientPairing I v (u + w) x = gradientPairing I v u x + gradientPairing I v w x := by
   have hre : mgradient I (fun y ↦ ((u + w) y).re) x =
       mgradient I (fun y ↦ (u y).re) x + mgradient I (fun y ↦ (w y).re) x := by
-    simp only [Pi.add_apply, Complex.add_re, mgradient_def, mvfderiv_fun_add hu.re hw.re, map_add]
+    simp only [Pi.add_apply, Complex.add_re]
+    exact mgradient_add_apply hu.re hw.re
   have him : mgradient I (fun y ↦ ((u + w) y).im) x =
       mgradient I (fun y ↦ (u y).im) x + mgradient I (fun y ↦ (w y).im) x := by
-    simp only [Pi.add_apply, Complex.add_im, mgradient_def, mvfderiv_fun_add hu.im hw.im, map_add]
+    simp only [Pi.add_apply, Complex.add_im]
+    exact mgradient_add_apply hu.im hw.im
   apply Complex.ext <;> simp only [re_gradientPairing, im_gradientPairing, Complex.add_re,
     Complex.add_im, hre, him, inner_add_right] <;> ring
 
@@ -154,15 +156,13 @@ theorem gradientPairing_smul_right (v : M → ℂ) (c : ℂ) {u : M → ℂ} {x 
     gradientPairing I v (c • u) x = c * gradientPairing I v u x := by
   have hre : mgradient I (fun y ↦ ((c • u) y).re) x =
       c.re • mgradient I (fun y ↦ (u y).re) x - c.im • mgradient I (fun y ↦ (u y).im) x := by
-    rw [Complex.re_comp_smul, mgradient_def,
-      mvfderiv_add (hu.re.const_smul _) (hu.im.const_smul _), map_add, ← mgradient_def,
-      ← mgradient_def, mgradient_smul, mgradient_smul]
+    rw [Complex.re_comp_smul, mgradient_add_apply (hu.re.const_smul _) (hu.im.const_smul _),
+      mgradient_smul, mgradient_smul]
     simp [sub_eq_add_neg]
   have him : mgradient I (fun y ↦ ((c • u) y).im) x =
       c.re • mgradient I (fun y ↦ (u y).im) x + c.im • mgradient I (fun y ↦ (u y).re) x := by
-    rw [Complex.im_comp_smul, mgradient_def,
-      mvfderiv_add (hu.im.const_smul _) (hu.re.const_smul _), map_add, ← mgradient_def,
-      ← mgradient_def, mgradient_smul, mgradient_smul]
+    rw [Complex.im_comp_smul, mgradient_add_apply (hu.im.const_smul _) (hu.re.const_smul _),
+      mgradient_smul, mgradient_smul]
     simp
   apply Complex.ext <;> simp only [re_gradientPairing, im_gradientPairing, Complex.mul_re,
     Complex.mul_im, hre, him, inner_add_right, inner_sub_right, inner_smul_right] <;> ring
