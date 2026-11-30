@@ -36,7 +36,7 @@ local system `ℤ[π⁻¹ x]`, and localization commutes with this change of coe
 the complement of the fibre `p⁻¹(b)`, the twisted homology of `M` with coefficients in `ℤ[π⁻¹ x]`
 is the relative singular homology of `(M', M' ∖ π⁻¹(p⁻¹(b)))`, compatibly with the absolute
 comparison (`IsCoveringMap.singularHomologyπ_comp_singularPairHomologyPermutationIso_hom`,
-`IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_singularHomologyπ_ne_zero`). So the
+`IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_signHomologyToCover`). So the
 localization of `[M]_or` at `b` vanishes only if the image of `[M']` in
 `Hₙ₊₁(M', M' ∖ π⁻¹(p⁻¹(b)); ℤ)` does, and then so does its further image in the local homology
 `Hₙ₊₁(M', M' ∖ {x}; ℤ)` at a point `x` over `p⁻¹(b)`. That image is the local orientation of `M'`
@@ -71,14 +71,13 @@ variable {E M : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   [TopologicalSpace M] [T2Space M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) 1 M] {n : ℕ}
   (hE : finrank ℝ E = n + 1) [CompactSpace M]
 
-/-- The image of the fundamental class `[M']` of the orientation cover in the relative homology
-`Hₙ₊₁(M', M' ∖ π⁻¹(p⁻¹(b)); ℤ)` is nonzero for a map `p : M → N` and a point `b` in its range: its
-further image in the local homology at a point of the cover over `p⁻¹(b)` is a local
-orientation. -/
-private theorem singularHomologyπ_coverFundamentalClass_ne_zero {N : Type*} (p : M → N) {b : N}
+/-- The fundamental class `[M']` of the orientation cover lives over the fundamental class at `b`
+for `p ∘ π`, for a map `p : M → N` and a point `b` in its range: its image in the local homology at
+a point of the cover over `p⁻¹(b)` is a local orientation. -/
+private theorem livesOverFundamentalClass_coverFundamentalClass {N : Type*} (p : M → N) {b : N}
     (hb : b ∈ Set.range p) :
-    ((TopPair.ofSubset (projHom (E := E) M ⁻¹' (p ⁻¹' {b})ᶜ)).singularHomologyπ
-      (ModuleCat.of ℤ ℤ) (n + 1)).hom (coverFundamentalClass M hE) ≠ 0 := by
+    LivesOverFundamentalClass (ModuleCat.of ℤ ℤ) (p ∘ projHom (E := E) M) b
+      (coverFundamentalClass M hE) := by
   obtain ⟨a, rfl⟩ := hb
   obtain ⟨x, hx⟩ := VectorBundleOrientationCover.surjective_proj (F := E)
     (E := (TangentSpace 𝓘(ℝ, E) : M → Type)) (Fintype.card_fin _) a
@@ -87,17 +86,10 @@ private theorem singularHomologyπ_coverFundamentalClass_ne_zero {N : Type*} (p 
     rw [coverFundamentalClass_def, uliftIntHomologyIso_hom]
     exact (isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso _).2
       ((homologicalOrientation hE).isFundamentalClass_fundamentalClass hE)
-  have hloc := hfund.singularHomologyToLocalHomology_ne_zero hE x
-  intro h
-  apply hloc
-  -- The point `x` lies in the fibre over `p⁻¹(b)`, so the local image at `x` factors through the
-  -- relative class over the complement of the fibre.
-  have hx' : ({x} : Set (OrientationCover 𝓘(ℝ, E) M)) ⊆ projHom (E := E) M ⁻¹' (p ⁻¹' {p a}) :=
-    Set.singleton_subset_iff.2 (congrArg p hx)
-  rw [singularHomologyToLocalHomology_eq_singularHomologyπ]
-  exact (singularHomologyπ_localHomologyRestriction_apply _ hx' _ _).symm.trans
-    ((congrArg (localHomologyRestriction (ModuleCat.of ℤ ℤ) hx' (n + 1)).hom h).trans
-      (map_zero _))
+  -- The point `x` lies in the fibre over `p⁻¹(b)`, where the local orientation is nonzero.
+  rw [← hx]
+  exact .of_singularHomologyToLocalHomology_ne_zero _
+    (hfund.singularHomologyToLocalHomology_ne_zero hE x)
 
 /-- **The twisted fundamental class lives over the fundamental class along any map**: for a map
 `p : M → N` and a point `b` in its range, the localization
@@ -108,12 +100,12 @@ theorem livesOverFundamentalClass_twistedFundamentalClass {N : Type*} (p : M →
     ((isCoveringMap_projHom E M).signLocalSystem ℤ _
       VectorBundleOrientationCover.proj_comp_deck).LivesOverFundamentalClass p b
         (twistedFundamentalClass M hE) :=
-  (isCoveringMap_projHom E M).livesOverFundamentalClass_signLocalSystem_of_singularHomologyπ_ne_zero
+  (isCoveringMap_projHom E M).livesOverFundamentalClass_signLocalSystem_of_signHomologyToCover
     ℤ p b VectorBundleOrientationCover.proj_comp_deck (finite_preimage_projHom M) <| by
       -- Read on the cover, the twisted fundamental class is `[M']`.
       rw [IsCoveringMap.signHomologyToCover_def, ModuleCat.comp_apply,
         singularHomologyPermutationIso_inv_twistedFundamentalClass]
-      exact singularHomologyπ_coverFundamentalClass_ne_zero hE p hb
+      exact livesOverFundamentalClass_coverFundamentalClass hE p hb
 
 /-- **The twisted fundamental class lives over the fundamental class at every point**: the
 localization `Hₙ₊₁(M; o(TM)) → Hₙ₊₁(M, M ∖ {b}; o(TM))` sends the orientation-twisted fundamental

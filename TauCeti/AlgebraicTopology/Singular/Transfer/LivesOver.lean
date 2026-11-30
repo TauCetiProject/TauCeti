@@ -21,26 +21,25 @@ singular homology of `E` (`IsCoveringMap.singularHomologyPermutationIso`), and r
 complement of a set `A ⊆ B` it is the relative homology of `(E, p⁻¹ A)`
 (`IsCoveringMap.singularPairHomologyPermutationIso`), compatibly with the maps from absolute to
 relative homology. So `β` lives over the fundamental class at `b` exactly when its reading on the
-cover has a nonzero image in `Hₖ(E, E ∖ p⁻¹(q⁻¹(b)); R)`
+cover lives over the fundamental class at `b` for `q ∘ p` (`TauCeti.LivesOverFundamentalClass`),
+that is has a nonzero image in `Hₖ(E, E ∖ p⁻¹(q⁻¹(b)); R)`
 (`IsCoveringMap.livesOverFundamentalClass_permutationLocalSystem_iff`).
 
 For an involution `σ` of `E` over `B`, a class of `B` twisted by the sign local system of `σ` is
 read on the cover through the permutation local system
 (`IsCoveringMap.signHomologyToCover`). Localization commutes with this change of coefficients, so
-the class lives over the fundamental class at `b` as soon as its reading on the cover has a nonzero
-image in `Hₖ(E, E ∖ p⁻¹(q⁻¹(b)); R)`
-(`IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_singularHomologyπ_ne_zero`). This is
+the class lives over the fundamental class at `b` as soon as its reading on the cover does for
+`q ∘ p`
+(`IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_signHomologyToCover`). This is
 how the twisted top class of a nonorientable manifold is seen to live over its fundamental class:
 on the cover it becomes an untwisted class, detected by local homology at a single point over `b`.
 
 ## Main results
 
 * `IsCoveringMap.livesOverFundamentalClass_permutationLocalSystem_iff`: a class with permutation
-  coefficients lives over the fundamental class exactly when its reading on the cover is nonzero
-  relative to the complement of the fibre.
-* `IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_singularHomologyπ_ne_zero`: a class
-  with sign coefficients lives over the fundamental class when its reading on the cover is nonzero
-  relative to the complement of the fibre.
+  coefficients lives over the fundamental class exactly when its reading on the cover does.
+* `IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_signHomologyToCover`: a class
+  with sign coefficients lives over the fundamental class when its reading on the cover does.
 
 ## References
 
@@ -65,13 +64,14 @@ variable {E B : TopCat.{u}} {p : E ⟶ B} (hp : IsCoveringMap p) (R : Type u) [R
 
 /-- **Living over the fundamental class with permutation coefficients, read on the cover.** For a
 covering map `p : E ⟶ B` and a map `q : B → M`, a class `β ∈ Hₖ(B; R[p⁻¹ x])` lives over the
-fundamental class at `b` exactly when the corresponding class of `Hₖ(E; R)` has a nonzero image
-in the relative homology `Hₖ(E, E ∖ p⁻¹(q⁻¹(b)); R)`. -/
+fundamental class at `b` exactly when the corresponding class of `Hₖ(E; R)` lives over the
+fundamental class at `b` for `q ∘ p`, that is has a nonzero image in the relative homology
+`Hₖ(E, E ∖ p⁻¹(q⁻¹(b)); R)`. -/
 theorem livesOverFundamentalClass_permutationLocalSystem_iff {k : ℕ}
     (β : twistedHomology (hp.permutationLocalSystem R) k) :
     (hp.permutationLocalSystem R).LivesOverFundamentalClass q b β ↔
-      ((TopPair.ofSubset (p ⁻¹' (q ⁻¹' {b})ᶜ)).singularHomologyπ (ModuleCat.of R R) k).hom
-        ((hp.singularHomologyPermutationIso R k).inv.hom β) ≠ 0 := by
+      TauCeti.LivesOverFundamentalClass (ModuleCat.of R R) (q ∘ p) b
+        ((hp.singularHomologyPermutationIso R k).inv.hom β) := by
   -- The localization of `β` is the relative comparison applied to the relative image on the
   -- cover, and the relative comparison is injective.
   have hβ : (hp.singularHomologyPermutationIso R k).hom.hom
@@ -89,7 +89,7 @@ theorem livesOverFundamentalClass_permutationLocalSystem_iff {k : ℕ}
     (congrArg _ hβ.symm).trans (congrArg (fun φ ↦ φ.hom ((hp.singularHomologyPermutationIso R
       k).inv.hom β)) (hp.singularHomologyπ_comp_singularPairHomologyPermutationIso_hom R
         (q ⁻¹' {b})ᶜ k)).symm
-  rw [livesOverFundamentalClass_iff, h]
+  rw [livesOverFundamentalClass_iff, h, TauCeti.livesOverFundamentalClass_iff]
   exact (hp.singularPairHomologyPermutationIso R (q ⁻¹' {b})ᶜ k).toLinearEquiv.map_ne_zero_iff
 
 variable {σ : C(E, E)} (hσ : ⇑p ∘ ⇑σ = ⇑p) (hfin : ∀ b, Finite (p ⁻¹' {b}))
@@ -97,12 +97,12 @@ variable {σ : C(E, E)} (hσ : ⇑p ∘ ⇑σ = ⇑p) (hfin : ∀ b, Finite (p �
 /-- **A class with sign coefficients lives over the fundamental class if its reading on the cover
 does.** For a covering map `p : E ⟶ B` with finite fibres, an involution `σ` over `B` and a map
 `q : B → M`, a class `α ∈ Hₖ(B; sign)` lives over the fundamental class at `b` as soon as its
-reading `IsCoveringMap.signHomologyToCover` on the cover has a nonzero image in the relative
-homology `Hₖ(E, E ∖ p⁻¹(q⁻¹(b)); R)`. -/
-theorem livesOverFundamentalClass_signLocalSystem_of_singularHomologyπ_ne_zero {k : ℕ}
+reading `IsCoveringMap.signHomologyToCover` on the cover lives over the fundamental class at `b`
+for `q ∘ p`, that is has a nonzero image in the relative homology `Hₖ(E, E ∖ p⁻¹(q⁻¹(b)); R)`. -/
+theorem livesOverFundamentalClass_signLocalSystem_of_signHomologyToCover {k : ℕ}
     {α : twistedHomology (hp.signLocalSystem R σ hσ) k}
-    (h : ((TopPair.ofSubset (p ⁻¹' (q ⁻¹' {b})ᶜ)).singularHomologyπ (ModuleCat.of R R) k).hom
-      ((hp.signHomologyToCover R hσ hfin k).hom α) ≠ 0) :
+    (h : TauCeti.LivesOverFundamentalClass (ModuleCat.of R R) (q ∘ p) b
+      ((hp.signHomologyToCover R hσ hfin k).hom α)) :
     (hp.signLocalSystem R σ hσ).LivesOverFundamentalClass q b α :=
   LivesOverFundamentalClass.of_twistedHomologyCoefficientMap
     (hp.signLocalSystemToPermutation R hσ hfin)

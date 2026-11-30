@@ -62,7 +62,7 @@ to a nonzero class
 (`TauCeti.RealProjectiveSpace.livesOverFundamentalClass_localHomologySystem_of_ne_zero`), in the
 sense of `TauCeti.LocalCoefficientSystem.LivesOverFundamentalClass`. With sign coefficients this
 is read on the cover
-(`IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_singularHomologyπ_ne_zero`): a nonzero
+(`IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_signHomologyToCover`): a nonzero
 sign class is a nonzero class of `H_N(Sᴺ)`, and the local homology of the sphere at a point over
 `x` detects it (`TauCeti.RealProjectiveSpace.livesOverFundamentalClass_of_ne_zero`).
 
@@ -321,18 +321,13 @@ theorem livesOverFundamentalClass_of_ne_zero (h2 : IsRightRegular (2 : R)) (hN :
     rw [twistedHomologyTopLinearEquivOfEven_apply, h, LinearEquiv.map_zero]
     exact map_zero _
   obtain ⟨e, rfl⟩ := mk_surjective N b
-  refine IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_singularHomologyπ_ne_zero
-    (isCoveringMap_coverHom N) R id _ _ (finite_preimage_coverHom N) fun h ↦ hγ ?_
-  -- Restricting further to the point `e` over `b` gives the local homology of `Sᴺ` at `e`, which
-  -- detects the top homology of the sphere.
-  refine singularHomologyToLocalHomology_injective (ModuleCat.of R R)
-    (E := EuclideanSpace ℝ (Fin N)) finrank_euclideanSpace_fin e ?_
-  have he : ({e} : Set (sphere (0 : EuclideanSpace ℝ (Fin (N + 1))) 1)) ⊆
-      coverHom N ⁻¹' (id ⁻¹' {mk N e}) :=
-    Set.singleton_subset_iff.2 (Set.mem_singleton_iff.2 (coverHom_apply N e))
-  rw [singularHomologyToLocalHomology_eq_singularHomologyπ, map_zero]
-  exact (singularHomologyπ_localHomologyRestriction_apply _ he _ _).symm.trans
-    ((congrArg (localHomologyRestriction (ModuleCat.of R R) he N).hom h).trans (map_zero _))
+  refine IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_signHomologyToCover
+    (isCoveringMap_coverHom N) R id _ _ (finite_preimage_coverHom N) ?_
+  -- The local homology of `Sᴺ` at the point `e` over `b` detects the top homology of the sphere.
+  rw [← coverHom_apply N e]
+  exact .of_singularHomologyToLocalHomology_ne_zero _ fun h ↦ hγ <|
+    singularHomologyToLocalHomology_injective (ModuleCat.of R R) (E := EuclideanSpace ℝ (Fin N))
+      finrank_euclideanSpace_fin e (h.trans (map_zero _).symm)
 
 /-- **A nonzero class of `ℝPᴺ` with orientation coefficients lives over the fundamental class at
 every point**, for even `N > 0`. On the manifold `ℙ ℝ (Fin (N + 1) → ℝ)`, with coefficients in its
