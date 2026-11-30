@@ -7,8 +7,8 @@ module
 
 public import TauCeti.InformationTheory.Coding.Binary.Golay.Basic
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
+public import TauCeti.InformationTheory.Coding.MinimumDistance.SpherePacking
 public import TauCeti.InformationTheory.Coding.ParityExtension
-public import TauCeti.InformationTheory.Hamming.SpherePacking
 
 /-!
 # The binary Golay code of length twenty-three
@@ -16,7 +16,9 @@ public import TauCeti.InformationTheory.Hamming.SpherePacking
 Deleting one coordinate from the extended binary Golay code leaves the binary Golay code with
 parameters `[23, 12, 7]`. The dimension is unchanged because the extended code has minimum
 distance eight, and the minimum distance drops by exactly one because every coordinate is met
-by an octad, whose restriction is then a codeword of weight seven.
+by an octad, whose restriction is then a codeword of weight seven. The sphere-packing equality
+`4096 · V_2(23, 3) = 2^23` makes every punctured binary Golay code perfect of radius three
+(`TauCeti.BinaryGolay.isPerfect_punctureAt_code`), unlike the extended length-24 code.
 
 All weights of the extended code are even, so restoring the parity coordinate recovers it: the
 parity extension of a punctured Golay code is the extended Golay code with its coordinates
@@ -81,17 +83,11 @@ theorem isPermutationEquivalent_parityExtension_punctureAt_code :
 /-- Every punctured binary Golay code of length twenty-three is perfect of radius three. -/
 @[simp]
 theorem isPerfect_punctureAt_code :
-    IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) 3 := by
-  have hsep : ∀ x ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)),
-      ∀ y ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)),
-        x ≠ y → 2 * 3 < hammingDist x y := by
-    intro x hx y hy hxy
-    have hd := Set.hammingMinDist_le hx hy hxy
-    rw [hammingMinDist_punctureAt_code] at hd
-    omega
-  rw [← natCard_mul_hammingBallVolume_eq_iff _ 3 hsep, SetLike.coe_sort_coe,
-    natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin, Fintype.card_unique,
-    Nat.card_zmod]
+    Set.IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) 3 := by
+  rw [← natCard_mul_hammingBallVolume_eq_iff_of_lt_hammingMinDist
+      (by rw [hammingMinDist_punctureAt_code]; norm_num),
+    SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
+    Fintype.card_unique, Nat.card_zmod]
   simp only [Nat.hammingBallVolume_def]
   decide
 
@@ -99,7 +95,7 @@ theorem isPerfect_punctureAt_code :
 
 /-- The extended binary Golay code of length `24` is not perfect of radius `3`:
 `4096 · V_2(24, 3) = 4096 · 2325 < 2^24`. -/
-example : ¬ IsPerfect (code : Set (Fin 24 → ZMod 2)) 3 := by
+example : ¬ Set.IsPerfect (code : Set (Fin 24 → ZMod 2)) 3 := by
   intro h
   have heq := h.natCard_mul_hammingBallVolume_eq
   rw [SetLike.coe_sort_coe, natCard_code, Fintype.card_fin, Nat.card_zmod] at heq

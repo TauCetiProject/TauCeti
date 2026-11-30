@@ -19,14 +19,17 @@ is chosen by the set of `i` coordinates where it differs, and at each of them by
 
 ## Main results
 
-* `Nat.hammingBallVolume q n t`: the volume `V_q(n, t)`, with its values at radius zero, at length
-  zero and for alphabets of at most one letter, and the step from radius `t` to radius `t + 1`.
+* `Nat.hammingBallVolume q n t`: the volume `V_q(n, t)`, with its values at radius zero, radius
+  one, at length zero and for alphabets of at most one letter, and the step from radius `t` to
+  radius `t + 1`.
 * `Nat.hammingBallVolume_eq_pow_of_le`: for `q ≥ 1` and `t ≥ n` the volume is `q^n`.
 * `TauCeti.card_filter_filter_ne_eq`: exactly `∏ j ∈ s, (|β j| - 1)` words of `∀ j, β j` differ
   from `x` exactly on `s`.
 * `TauCeti.card_filter_hammingDist_eq`: exactly `(n choose i) (q - 1)^i` words are at distance
   `i` from `x`.
 * `TauCeti.card_hammingBall`: exactly `V_q(n, t)` words are at distance at most `t` from `x`.
+* `TauCeti.pairwise_disjoint_hammingBalls`: closed Hamming balls of radius `t` centred at words
+  pairwise at distance more than `2 t` are pairwise disjoint.
 
 ## References
 
@@ -54,6 +57,11 @@ theorem hammingBallVolume_def (q n t : ℕ) :
 @[simp]
 theorem hammingBallVolume_zero (q n : ℕ) : hammingBallVolume q n 0 = 1 := by
   simp [hammingBallVolume_def]
+
+/-- The Hamming ball of radius `1` contains the centre and `n * (q - 1)` words at distance `1`. -/
+@[simp]
+theorem hammingBallVolume_one (q n : ℕ) : hammingBallVolume q n 1 = 1 + n * (q - 1) := by
+  simp [hammingBallVolume_def, sum_range_succ]
 
 /-- Increasing the radius from `t` to `t + 1` adds the `(n choose (t + 1)) (q - 1)^(t + 1)`
 words at distance exactly `t + 1`. -/
@@ -130,6 +138,22 @@ theorem card_hammingBall (x : ι → α) (t : ℕ) :
   rw [Nat.hammingBallVolume_def, ← sum_congr rfl fun i _ ↦ card_filter_hammingDist_eq x i,
     sum_card_fiberwise_eq_card_filter]
   simp only [mem_range, Nat.lt_succ_iff]
+
+/-- Closed Hamming balls of radius `t` centred at words pairwise at distance more than `2 t`
+are pairwise disjoint. -/
+theorem pairwise_disjoint_hammingBalls {β : ι → Type*} [∀ j, Fintype (β j)]
+    [∀ j, DecidableEq (β j)] {C : Set (∀ j, β j)} {t : ℕ}
+    (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
+    C.PairwiseDisjoint fun x ↦ Finset.univ.filter fun y : ∀ j, β j ↦ hammingDist x y ≤ t := by
+  intro x hx y hy hxy
+  dsimp only [Function.onFun]
+  rw [Finset.disjoint_left]
+  intro z hzx hzy
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hzx hzy
+  have hlt := hC x hx y hy hxy
+  have htri := hammingDist_triangle x z y
+  rw [hammingDist_comm z y] at htri
+  omega
 
 /-! ### Checks -/
 

@@ -7,13 +7,13 @@ module
 
 public import TauCeti.InformationTheory.Coding.GeneratorParityCheck
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
+public import TauCeti.InformationTheory.Coding.MinimumDistance.SpherePacking
 public import TauCeti.InformationTheory.Coding.Weight.Divisibility
 public import TauCeti.InformationTheory.Coding.Weight.Enumerator
-public import TauCeti.InformationTheory.Hamming.SpherePacking
 public import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
-# The extended ternary Golay code
+# The extended and punctured ternary Golay codes
 
 The extended ternary Golay code is the row space of the systematic matrix `[I₆ | A]`
 over `ZMod 3` displayed below. Its first six coordinates recover the message, and the same
@@ -23,6 +23,11 @@ Every weight is divisible by three, and its homogeneous enumerator is
 `X^12 + 264 X^6 Y^6 + 440 X^3 Y^9 + 24 Y^12`.
 Self-duality and divisibility of the weights by three provide the code data for constructing
 quadratic-isotropic Lagrangian subgroups over the standard `A₂` discriminant alphabet.
+
+Puncturing one coordinate gives the `[11,6,5]` ternary Golay code of length 11, dimension 6,
+729 words, and minimum distance 5 (since every coordinate is met by a codeword of weight 6).
+Because `729 · V_3(11, 2) = 3^11`, every punctured ternary Golay code is perfect of radius 2
+(`TauCeti.TernaryGolay.isPerfect_punctureAt_code`).
 
 The matrix convention and code are those of Huffman and Pless,
 *Fundamentals of Error-Correcting Codes* (2003), §1.9 and Chapter 9.
@@ -271,17 +276,11 @@ theorem hammingMinDist_punctureAt_code (i : Fin 12) :
 /-- Every punctured ternary Golay code of length eleven is perfect of radius two. -/
 @[simp]
 theorem isPerfect_punctureAt_code (i : Fin 12) :
-    IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)) 2 := by
-  have hsep : ∀ x ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)),
-      ∀ y ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)),
-        x ≠ y → 2 * 2 < hammingDist x y := by
-    intro x hx y hy hxy
-    have hd := Set.hammingMinDist_le hx hy hxy
-    rw [hammingMinDist_punctureAt_code] at hd
-    omega
-  rw [← natCard_mul_hammingBallVolume_eq_iff _ 2 hsep, SetLike.coe_sort_coe,
-    natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin, Fintype.card_unique,
-    Nat.card_zmod]
+    Set.IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)) 2 := by
+  rw [← natCard_mul_hammingBallVolume_eq_iff_of_lt_hammingMinDist
+      (by rw [hammingMinDist_punctureAt_code]; norm_num),
+    SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
+    Fintype.card_unique, Nat.card_zmod]
   simp only [Nat.hammingBallVolume_def]
   decide
 
