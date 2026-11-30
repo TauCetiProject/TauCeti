@@ -7,6 +7,9 @@ module
 
 public import TauCeti.RingTheory.FilteredAlgebra.Algebra
 public import TauCeti.RingTheory.Ideal.Extended
+public import Mathlib.RingTheory.AdicCompletion.Basic
+
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Completion along an extended ideal
@@ -15,14 +18,17 @@ For an ideal `I` of a commutative scalar ring and a possibly noncommutative alge
 the completion of the extended ideal has finite-order algebra projections to the native
 quotients `A ⧸ (I.map (algebraMap R A)) ^ (k + 1)`. These projections are surjective,
 commute with reduction, and determine completed elements. Compatible algebra maps into
-these power quotients lift uniquely to the completion.
+these power quotients lift uniquely to the completion. Scalar-adic separatedness makes the
+canonical map injective, without finite-generation or completeness assumptions.
 -/
 
 public section
 
 noncomputable section
 
-namespace TauCeti
+namespace Ideal
+
+open TauCeti
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (I : Ideal R)
 
@@ -60,13 +66,11 @@ theorem factor_extendedIdealCompletionProjection {k l : ℕ} (h : k ≤ l)
       (extendedIdealCompletionProjection I l x) = extendedIdealCompletionProjection I k x := by
   rw [extendedIdealCompletionProjection_apply, extendedIdealCompletionProjection_apply,
     ← AlgFiltration.factor_projection _ h x]
-  have he (n : ℕ) :
-      ⇑(Ideal.quotientEquivAlgOfEq R
-        (Ideal.algFiltration_ideal (I.map (algebraMap R A)) (n + 1))) =
-      ⇑(Ideal.Quotient.factor
-        (Ideal.algFiltration_ideal (I.map (algebraMap R A)) (n + 1)).le) :=
-    congrArg DFunLike.coe (Ideal.quotientEquivAlgOfEq_coe_eq_factor R _)
-  rw [he, he, Ideal.Quotient.factor_comp_apply, Ideal.Quotient.factor_comp_apply]
+  exact (AlgHom.congr_fun (quotientEquivAlgOfEq_comp_factorₐ R
+    (Ideal.algFiltration_ideal _ (l + 1)) (Ideal.algFiltration_ideal _ (k + 1))
+    ((I.map (algebraMap R A)).algFiltration.antitone (Nat.add_le_add_right h 1))
+    (Ideal.pow_le_pow_right (Nat.add_le_add_right h 1)))
+    ((I.map (algebraMap R A)).algFiltration.projection l x)).symm
 
 /-- All finite-order projections determine an element of the extended-ideal completion. -/
 @[ext]
@@ -87,6 +91,26 @@ theorem extendedIdealCompletionProjection_surjective (k : ℕ) :
   exact ⟨(I.map (algebraMap R A)).algFiltration.toCompletion a,
     extendedIdealCompletionProjection_toCompletion I k a⟩
 
+/-- A scalar-adically separated algebra embeds into its extended-ideal completion.
+No finite-generation or completeness hypothesis is needed. -/
+theorem extendedIdealToCompletionₐ_injective_of_isHausdorff [IsHausdorff I A] :
+    Function.Injective ((I.map (algebraMap R A)).algFiltration.toCompletionₐ (R := R)) := by
+  apply (RingHom.injective_iff_ker_eq_bot
+    ((I.map (algebraMap R A)).algFiltration.toCompletionₐ (R := R)).toRingHom).mpr
+  rw [AlgHom.toRingHom_eq_coe, AlgFiltration.coe_toCompletionₐ,
+    AlgFiltration.ker_toCompletion]
+  ext a
+  rw [Submodule.mem_iInf, Submodule.mem_bot]
+  constructor
+  · intro ha
+    apply IsHausdorff.haus' (I := I)
+    intro n
+    apply SModEq.zero.mpr
+    rw [Ideal.pow_smul_top_eq_restrictScalars_map_pow]
+    simpa only [Ideal.algFiltration_ideal, Submodule.restrictScalars_mem] using ha n
+  · rintro rfl n
+    exact zero_mem _
+
 variable {B : Type*} [Semiring B] [Algebra R B]
 
 /-- Lift compatible algebra maps into the native extended-ideal power quotients. -/
@@ -97,40 +121,27 @@ def extendedIdealCompletionLift
         (Ideal.pow_le_pow_right (Nat.add_le_add_right h 1))).comp (f l) = f k) :
     B →ₐ[R] (I.map (algebraMap R A)).algFiltration.completion :=
   (I.map (algebraMap R A)).algFiltration.liftₐ
-    (fun k => (Ideal.Quotient.factorₐ R
-      (Ideal.algFiltration_ideal (I.map (algebraMap R A)) (k + 1)).symm.le).comp (f k))
+    (fun k => (Ideal.quotientEquivAlgOfEq R
+      (Ideal.algFiltration_ideal (I.map (algebraMap R A)) (k + 1))).symm.toAlgHom.comp (f k))
     (by
       intro k l h
-      ext x
-      change Ideal.Quotient.factor
-          ((I.map (algebraMap R A)).algFiltration.antitone (Nat.add_le_add_right h 1))
-          (Ideal.Quotient.factor
-            (Ideal.algFiltration_ideal (I.map (algebraMap R A)) (l + 1)).symm.le (f l x)) =
-        Ideal.Quotient.factor
-          (Ideal.algFiltration_ideal (I.map (algebraMap R A)) (k + 1)).symm.le (f k x)
-      have hx := AlgHom.congr_fun (hf h) x
-      change Ideal.Quotient.factor
-        (Ideal.pow_le_pow_right (Nat.add_le_add_right h 1)) (f l x) = f k x at hx
-      rw [← hx, Ideal.Quotient.factor_comp_apply, Ideal.Quotient.factor_comp_apply])
+      simp only [Ideal.quotientEquivAlgOfEq_symm]
+      rw [← AlgHom.comp_assoc,
+        ← quotientEquivAlgOfEq_comp_factorₐ R
+          (Ideal.algFiltration_ideal _ (l + 1)).symm
+          (Ideal.algFiltration_ideal _ (k + 1)).symm
+          (Ideal.pow_le_pow_right (Nat.add_le_add_right h 1))
+          ((I.map (algebraMap R A)).algFiltration.antitone
+            (Nat.add_le_add_right h 1)), AlgHom.comp_assoc, hf h])
 
 /-- The native projections of the lift are precisely the prescribed algebra maps. -/
 @[simp]
-theorem extendedIdealCompletionLift_projection
+theorem extendedIdealCompletionProjection_extendedIdealCompletionLift
     (f : ∀ k, B →ₐ[R] A ⧸ (I.map (algebraMap R A)) ^ (k + 1)) (hf) (k : ℕ) (x : B) :
     extendedIdealCompletionProjection I k (extendedIdealCompletionLift I f hf x) = f k x := by
   rw [extendedIdealCompletionProjection_apply, extendedIdealCompletionLift,
     AlgFiltration.projection_liftₐ]
-  have he :
-      ⇑(Ideal.quotientEquivAlgOfEq R
-        (Ideal.algFiltration_ideal (I.map (algebraMap R A)) (k + 1))) =
-      ⇑(Ideal.Quotient.factor
-        (Ideal.algFiltration_ideal (I.map (algebraMap R A)) (k + 1)).le) :=
-    congrArg DFunLike.coe (Ideal.quotientEquivAlgOfEq_coe_eq_factor R _)
-  rw [he]
-  change Ideal.Quotient.factor _
-    (Ideal.Quotient.factor
-      (Ideal.algFiltration_ideal (I.map (algebraMap R A)) (k + 1)).symm.le (f k x)) = _
-  rw [Ideal.Quotient.factor_comp_apply, Ideal.Quotient.factor_eq, RingHom.id_apply]
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
 
 /-- An algebra map with the prescribed native projections is the compatible-family lift. -/
 theorem extendedIdealCompletionLift_unique
@@ -142,7 +153,7 @@ theorem extendedIdealCompletionLift_unique
   intro x
   apply extendedIdealCompletion_ext I
   intro k
-  rw [extendedIdealCompletionLift_projection]
+  rw [extendedIdealCompletionProjection_extendedIdealCompletionLift]
   exact AlgHom.congr_fun (hg k) x
 
-end TauCeti
+end Ideal

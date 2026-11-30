@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.UniversalEnveloping.AdicFiltration
-public import TauCeti.RingTheory.AdicCompletion.Filtered
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Adic.PBW
+public import TauCeti.RingTheory.FilteredAlgebra.ExtendedIdeal
 
 import TauCeti.RingTheory.AdicCompletion.Finite
 
 /-!
 # Integral adic completion of a universal enveloping algebra
 
-For an ideal `I` of the scalar ring, `adicCompletion I L` is the integral inverse limit of
+For an ideal `I` of the scalar ring, `I.envelopingAdicCompletion L` is the integral inverse limit of
 `U(L) / Iⁿ U(L)`. In particular `I = Ideal.span {π}` gives the integral scalar-adic
 completed enveloping `R`-algebra of a Lie lattice. The positive-order quotient convention
 of `AlgFiltration` retains
@@ -34,7 +34,7 @@ separated and the Lie algebra is free, without finite-rank or noetherian hypothe
 
 public section
 
-namespace TauCeti.UniversalEnvelopingAlgebra
+namespace Ideal
 
 universe u v
 
@@ -45,18 +45,18 @@ local notation "U" => _root_.UniversalEnvelopingAlgebra R L
 
 /-- The integral scalar-adic completed enveloping algebra, on the carrier of compatible
 families in the finite-order quotient rings. -/
-abbrev adicCompletion := (scalarAdicFiltration I L).completion
+abbrev envelopingAdicCompletion := (I.envelopingAdicFiltration L).completion
 
 /-- Freeness of the Lie algebra and separatedness of the base suffice for the ordinary
 inclusion into the integral completion; finite rank and completeness are not needed. -/
-theorem toCompletionₐ_injective [Module.Free R L] [IsHausdorff I R] :
-    Function.Injective ((scalarAdicFiltration I L).toCompletionₐ (R := R)) := by
+theorem envelopingAdicToCompletionₐ_injective [Module.Free R L] [IsHausdorff I R] :
+    Function.Injective ((I.envelopingAdicFiltration L).toCompletionₐ (R := R)) := by
   classical
   let b := Module.Free.chooseBasis R L
   let : LinearOrder (Module.Free.ChooseBasisIndex R L) :=
     IsWellOrder.linearOrder WellOrderingRel
   let : Module.Free R U := Module.Free.of_basis b.pbwBasis
   let : IsHausdorff I U := IsHausdorff.of_free I U
-  exact TauCeti.extendedIdealToCompletionₐ_injective_of_isHausdorff I
+  exact I.extendedIdealToCompletionₐ_injective_of_isHausdorff
 
-end TauCeti.UniversalEnvelopingAlgebra
+end Ideal

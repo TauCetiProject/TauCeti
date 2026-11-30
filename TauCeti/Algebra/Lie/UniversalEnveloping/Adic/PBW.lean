@@ -5,47 +5,38 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Adic.Filtration
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basis
-public import TauCeti.RingTheory.FilteredAlgebra.Basic
-public import TauCeti.RingTheory.Ideal.Extended
 
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
-# Scalar-adic filtration and finite PBW quotients
+# Finite PBW quotients of the scalar-adic filtration
 
-For an ideal `I` of the scalar ring, `scalarAdicFiltration I L` filters the universal
-enveloping algebra by powers of the extended scalar ideal. Membership is coefficientwise
-divisibility in the PBW basis, and `adicQuotientPBWEquiv` identifies each finite-order
-quotient with finitely supported PBW coordinates in `R / Iⁿ`. Reduction between orders
-reduces each scalar coefficient.
-
-These constructions need neither a completion nor finite-rank or noetherian hypotheses.
+Membership in `I.envelopingAdicFiltration L` is coefficientwise divisibility in the PBW
+basis. `Module.Basis.adicQuotientPBWEquiv` identifies each finite-order quotient with
+finitely supported PBW coordinates in `R / Iⁿ`. Reduction between orders reduces each
+scalar coefficient. These constructions need neither a completion nor finite-rank or
+noetherian hypotheses.
 -/
 
 public section
 
-namespace TauCeti.UniversalEnvelopingAlgebra
+namespace Module.Basis
 
 universe u v w
 
-variable {R : Type u} [CommRing R] (I : Ideal R) (L : Type v)
-  [LieRing L] [LieAlgebra R L]
+variable {R : Type u} {L : Type v} {ι : Type w} [CommRing R] [LieRing L]
+  [LieAlgebra R L] [LinearOrder ι] (b : Module.Basis ι R L) (I : Ideal R)
 
-local notation "U" => _root_.UniversalEnvelopingAlgebra R L
-
-/-- The scalar-adic filtration of the enveloping algebra, by powers of the central
-extended scalar ideal. -/
-abbrev scalarAdicFiltration : TauCeti.AlgFiltration U :=
-  (I.map (algebraMap R U)).algFiltration
-
-variable {L} {ι : Type w} [LinearOrder ι] (b : Module.Basis ι R L)
+local notation "U" => UniversalEnvelopingAlgebra R L
 
 /-- Divisibility by `Iⁿ` in the enveloping algebra is scalar divisibility of every PBW
 coefficient, on the actual two-sided ideal used in the finite-order quotients. -/
-theorem mem_scalarAdicFiltration_ideal_iff_pbwBasis_repr (n : ℕ) (x : U) :
-    x ∈ (scalarAdicFiltration I L).ideal n ↔
+theorem mem_envelopingAdicFiltration_ideal_iff_pbwBasis_repr (n : ℕ) (x : U) :
+    x ∈ (I.envelopingAdicFiltration L).ideal n ↔
       ∀ α, b.pbwBasis.repr x α ∈ I ^ n := by
   rw [Ideal.algFiltration_ideal, ← Submodule.restrictScalars_mem R,
     ← Ideal.pow_smul_top_eq_restrictScalars_map_pow, b.pbwBasis.mem_smul_top_iff]
@@ -61,7 +52,7 @@ noncomputable def adicQuotientPBWEquiv (n : ℕ) :
 /-- The finite-order quotient equivalence computes on every ordinary enveloping element. -/
 @[simp]
 theorem adicQuotientPBWEquiv_mk (n : ℕ) (x : U) (α : ι →₀ ℕ) :
-    adicQuotientPBWEquiv I b n (Ideal.Quotient.mk ((I.map (algebraMap R U)) ^ n) x) α =
+    adicQuotientPBWEquiv b I n (Ideal.Quotient.mk ((I.map (algebraMap R U)) ^ n) x) α =
       Ideal.Quotient.mk (I ^ n) (b.pbwBasis.repr x α) := by
   simp [adicQuotientPBWEquiv]
 
@@ -69,7 +60,7 @@ theorem adicQuotientPBWEquiv_mk (n : ℕ) (x : U) (α : ι →₀ ℕ) :
 multiple of the ordered PBW monomial. -/
 @[simp↓]
 theorem adicQuotientPBWEquiv_symm_single_mk (n : ℕ) (α : ι →₀ ℕ) (r : R) :
-    (adicQuotientPBWEquiv I b n).symm (Finsupp.single α (Ideal.Quotient.mk (I ^ n) r)) =
+    (adicQuotientPBWEquiv b I n).symm (Finsupp.single α (Ideal.Quotient.mk (I ^ n) r)) =
       Ideal.Quotient.mk _ (r • b.pbwBasis α) := by
   simp [adicQuotientPBWEquiv, ← AlgEquiv.toLinearEquiv_symm]
 
@@ -77,22 +68,20 @@ theorem adicQuotientPBWEquiv_symm_single_mk (n : ℕ) (α : ι →₀ ℕ) (r : 
 @[simp]
 theorem adicQuotientPBWEquiv_factor {m n : ℕ} (h : m ≤ n)
     (x : U ⧸ (I.map (algebraMap R U)) ^ n) (α : ι →₀ ℕ) :
-    adicQuotientPBWEquiv I b m (Ideal.Quotient.factor (Ideal.pow_le_pow_right h) x) α =
-      Ideal.Quotient.factor (Ideal.pow_le_pow_right h) (adicQuotientPBWEquiv I b n x α) := by
+    adicQuotientPBWEquiv b I m (Ideal.Quotient.factor (Ideal.pow_le_pow_right h) x) α =
+      Ideal.Quotient.factor (Ideal.pow_le_pow_right h) (adicQuotientPBWEquiv b I n x α) := by
   have hfactor :
       (Ideal.quotientEquivAlgOfEq R (Ideal.map_algebraMap_pow I m).symm)
           (Ideal.Quotient.factor (Ideal.pow_le_pow_right h) x) =
         Ideal.Quotient.factor (Ideal.map_mono (Ideal.pow_le_pow_right h))
           ((Ideal.quotientEquivAlgOfEq R (Ideal.map_algebraMap_pow I n).symm) x) := by
-    have hpow (k : ℕ) :
-        (Ideal.quotientEquivAlgOfEq R (Ideal.map_algebraMap_pow (A := U) I k).symm :
-          _ → _) = Ideal.Quotient.factor (le_of_eq (Ideal.map_algebraMap_pow I k).symm) :=
-      congrArg DFunLike.coe (Ideal.quotientEquivAlgOfEq_coe_eq_factor R
-        (Ideal.map_algebraMap_pow I k).symm)
-    rw [hpow m, hpow n, Ideal.Quotient.factor_comp_apply, Ideal.Quotient.factor_comp_apply]
+    exact AlgHom.congr_fun
+      (Ideal.quotientEquivAlgOfEq_comp_factorₐ R
+        (Ideal.map_algebraMap_pow I n).symm (Ideal.map_algebraMap_pow I m).symm
+        (Ideal.pow_le_pow_right h) (Ideal.map_mono (Ideal.pow_le_pow_right h))) x
   simpa only [adicQuotientPBWEquiv, LinearEquiv.trans_apply,
     AlgEquiv.toLinearEquiv_apply, hfactor] using
       b.pbwBasis.quotientEquiv_factor (Ideal.pow_le_pow_right h)
         ((Ideal.quotientEquivAlgOfEq R (Ideal.map_algebraMap_pow I n).symm) x) α
 
-end TauCeti.UniversalEnvelopingAlgebra
+end Module.Basis

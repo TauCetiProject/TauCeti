@@ -7,7 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
-public import Mathlib.RingTheory.TensorProduct.Quotient
+public import Mathlib.LinearAlgebra.TensorProduct.Quotient
+public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Submodule.Quotient
@@ -156,7 +157,8 @@ theorem quotient_repr_mk (b : Basis ι R A) (J : Ideal R) (x : A) (i : ι) :
 @[simp]
 theorem quotient_apply (b : Basis ι R A) (J : Ideal R) (i : ι) :
     b.quotient J i = Ideal.Quotient.mk _ (b i) := by
-  change (b.quotientEquiv J).symm (Finsupp.single i 1) = _
+  simp only [quotient, Basis.coe_ofRepr, LinearEquiv.extendScalarsOfSurjective_symm,
+    LinearEquiv.extendScalarsOfSurjective_apply]
   simpa only [map_one, one_smul] using b.quotientEquiv_symm_single_mk J i (1 : R)
 
 end Quotient
