@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Unimodular
 public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 
-import Mathlib.Algebra.Ring.Fin
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -286,6 +285,33 @@ theorem RingEquiv.isUnimodular_comp_iff {R S ι : Type*} [Semiring R] [Semiring 
   simp only [LinearMap.comp_apply, hinverse, LinearEquiv.coe_coe,
     RingEquiv.toSemilinearEquiv_apply, e.map_eq_one_iff]
 
+-- Restrict a witness to a ring factor by extending rows by zero before applying the functional,
+-- then projecting its value to the same factor.
+private theorem TauCeti.Module.isUnimodular_comp_of_factor {R S ι : Type*}
+    [Semiring R] [Semiring S]
+    (proj : S →+* R) (insert : R →+ S) (hproj : ∀ a, proj (insert a) = a)
+    (hmul : ∀ a x, insert (a * proj x) = insert a * x)
+    {w : ι → S} (hw : Module.IsUnimodular S w) : Module.IsUnimodular R (proj ∘ w) := by
+  obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp hw
+  have hsmul (a : R) (v : ι → S) :
+      insert ∘ (a • (proj ∘ v)) = insert a • v :=
+    funext fun i ↦ hmul a (v i)
+  let restrict := proj.toAddMonoidHom.comp (f.toAddMonoidHom.comp (insert.compLeft ι))
+  have hrestrict (v : ι → R) : restrict v = proj (f (insert ∘ v)) := by
+    have hinsert : (insert.compLeft ι) v = insert ∘ v :=
+      funext fun i ↦ AddMonoidHom.compLeft_apply insert ι v i
+    simp [restrict, hinsert]
+  have hrestrict_smul (a : R) (v : ι → S) :
+      restrict (a • (proj ∘ v)) = a * proj (f v) := by
+    rw [hrestrict, hsmul, map_smul]
+    simp only [smul_eq_mul, map_mul, hproj]
+  have hlinear (a : R) (v : ι → R) : restrict (a • v) = a • restrict v := by
+    have hv : proj ∘ (insert ∘ v) = v := funext fun i ↦ hproj (v i)
+    simpa only [hv, ← hrestrict, smul_eq_mul] using hrestrict_smul a (insert ∘ v)
+  have hvalue : restrict (proj ∘ w) = 1 := by
+    simpa only [one_smul, hf, map_one, one_mul] using hrestrict_smul 1 w
+  exact Module.isUnimodular_iff.mpr ⟨{ toAddHom := restrict, map_smul' := hlinear }, hvalue⟩
+
 /-- A row over a family of semirings is unimodular exactly when its projection to every
 factor is unimodular. -/
 @[simp]
@@ -294,34 +320,13 @@ theorem TauCeti.Module.isUnimodular_pi_pi_iff {ι κ : Type*} {B : κ → Type*}
     {v : ι → ∀ k, B k} :
     Module.IsUnimodular (∀ k, B k) v ↔ ∀ k, Module.IsUnimodular (B k) (fun i ↦ v i k) := by
   classical
-  rw [Module.isUnimodular_iff]
   constructor
-  · rintro ⟨f, hf⟩ k
-    -- Restrict the functional to vectors supported in the `k`th ring factor.
-    let insert := (AddMonoidHom.single B k).compLeft ι
-    have hinsert (w : ι → B k) (i : ι) : insert w i k = w i := by
-      simp [insert, AddMonoidHom.compLeft_apply]
-    have hsingle (a : B k) (w : ι → ∀ j, B j) :
-        insert (a • fun i ↦ w i k) = (Pi.single k a : ∀ j, B j) • w :=
-      funext fun i ↦ Pi.single_mul_left (f := w i) a
-    let restrict := (Pi.evalAddMonoidHom B k).comp (f.toAddMonoidHom.comp insert)
-    have hrestrict (w : ι → B k) : restrict w = f (insert w) k := by
-      simp only [restrict, AddMonoidHom.comp_apply, Pi.evalAddMonoidHom_apply,
-        LinearMap.toAddMonoidHom_coe]
-    have hsmul (a : B k) (w : ι → B k) : restrict (a • w) = a • restrict w := by
-      have hw : insert (a • w) = (Pi.single k a : ∀ j, B j) • insert w := by
-        simpa only [hinsert] using hsingle a (insert w)
-      rw [hrestrict, hrestrict, hw, map_smul, smul_eq_mul, Pi.mul_apply, Pi.single_eq_same]
-      rfl
-    have hw : insert (fun i ↦ v i k) = (Pi.single k 1 : ∀ j, B j) • v := by
-      simpa only [one_smul] using hsingle 1 v
-    have hvalue : restrict (fun i ↦ v i k) = 1 := by
-      rw [hrestrict, hw, map_smul, hf, smul_eq_mul, Pi.mul_apply, Pi.single_eq_same,
-        Pi.one_apply, mul_one]
-    exact Module.isUnimodular_iff.mpr ⟨{ toAddHom := restrict, map_smul' := hsmul }, hvalue⟩
+  · intro hv k
+    exact isUnimodular_comp_of_factor (Pi.evalRingHom B k) (AddMonoidHom.single B k)
+      (fun a ↦ Pi.single_eq_same k a) (fun a x ↦ Pi.single_mul_left (f := x) a) hv
   · intro h
     choose f hf using fun k ↦ Module.isUnimodular_iff.mp (h k)
-    exact ⟨{
+    exact Module.isUnimodular_iff.mpr ⟨{
       toAddHom := AddMonoidHom.pi fun k ↦
         (f k).toAddMonoidHom.comp ((Pi.evalAddMonoidHom B k).compLeft ι)
       map_smul' := fun a w ↦ funext fun k ↦ (f k).map_smul (a k) (fun i ↦ w i k) },
@@ -334,20 +339,20 @@ theorem TauCeti.Module.isUnimodular_pi_prod_iff {R : Type u} {S : Type v} {ι : 
     [Semiring R] [Semiring S] {w : ι → R × S} :
     Module.IsUnimodular (R × S) w ↔
       Module.IsUnimodular R (Prod.fst ∘ w) ∧ Module.IsUnimodular S (Prod.snd ∘ w) := by
-  let B : Fin 2 → Type (max u v) := Fin.cons (ULift.{v} R) (fun _ ↦ ULift.{u} S)
-  let (k : Fin 2) : Semiring (B k) := Fin.cases (inferInstance : Semiring (ULift.{v} R))
-    (fun _ ↦ (inferInstance : Semiring (ULift.{u} S))) k
-  let e := (RingEquiv.piFinTwo B).trans (RingEquiv.prodCongr ULift.ringEquiv ULift.ringEquiv)
-  -- At each coordinate the local family and its semiring instance reduce to the
-  -- corresponding lifted factor. The inverse equivalence inserts its components there.
-  have hzero : (fun i ↦ e.symm (w i) 0) = (fun i ↦ ULift.up (w i).1) := rfl
-  have hone : (fun i ↦ e.symm (w i) 1) = (fun i ↦ ULift.up (w i).2) := rfl
-  rw [← e.symm.isUnimodular_comp_iff, isUnimodular_pi_pi_iff, Fin.forall_fin_two]
-  exact and_congr
-    ((congrArg (Module.IsUnimodular (B 0)) hzero).to_iff.trans
-      (ULift.ringEquiv : ULift.{v} R ≃+* R).isUnimodular_comp_iff.symm)
-    ((congrArg (Module.IsUnimodular (B 1)) hone).to_iff.trans
-      (ULift.ringEquiv : ULift.{u} S ≃+* S).isUnimodular_comp_iff.symm)
+  constructor
+  · intro hw
+    exact ⟨isUnimodular_comp_of_factor (RingHom.fst R S) (AddMonoidHom.inl R S)
+        (fun a ↦ by simp) (fun a x ↦ by simp [Prod.ext_iff]) hw,
+      isUnimodular_comp_of_factor (RingHom.snd R S) (AddMonoidHom.inr R S)
+        (fun a ↦ by simp) (fun a x ↦ by simp [Prod.ext_iff]) hw⟩
+  · rintro ⟨hR, hS⟩
+    obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp hR
+    obtain ⟨g, hg⟩ := Module.isUnimodular_iff.mp hS
+    refine Module.isUnimodular_iff.mpr ⟨{
+      toAddHom := (f.toAddMonoidHom.comp ((AddMonoidHom.fst R S).compLeft ι)).prod
+        (g.toAddMonoidHom.comp ((AddMonoidHom.snd R S).compLeft ι))
+      map_smul' := fun a x ↦ Prod.ext (f.map_smul a.1 (Prod.fst ∘ x))
+        (g.map_smul a.2 (Prod.snd ∘ x)) }, Prod.ext hf hg⟩
 
 namespace TauCeti
 

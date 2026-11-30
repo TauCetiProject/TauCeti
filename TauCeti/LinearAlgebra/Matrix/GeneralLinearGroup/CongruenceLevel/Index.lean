@@ -105,6 +105,14 @@ theorem GL2K0.finiteIndex_iff : (GL2K0 I).FiniteIndex ↔ Finite (A ⧸ I) := by
     have := (GL2K1.finiteIndex_iff I).mpr h
     exact Subgroup.finiteIndex_of_le (GL2K1.le_GL2K0 I)
 
+/-- A finite quotient ring gives `K₁(I)` finite index. -/
+instance GL2K1.instFiniteIndex [Finite (A ⧸ I)] : (GL2K1 I).FiniteIndex :=
+  (GL2K1.finiteIndex_iff I).mpr ‹Finite (A ⧸ I)›
+
+/-- A finite quotient ring gives `K₀(I)` finite index. -/
+instance GL2K0.instFiniteIndex [Finite (A ⧸ I)] : (GL2K0 I).FiniteIndex :=
+  (GL2K0.finiteIndex_iff I).mpr ‹Finite (A ⧸ I)›
+
 /-- The index of `K₁(I)` is the product of the factor indices under a finite product decomposition
 of `A ⧸ I`. If the quotient ring is infinite, some factor is infinite and both sides are zero. -/
 theorem GL2K1.index_eq_prod_of_quotientEquivPi {ι : Type*} [Fintype ι]
