@@ -20,6 +20,7 @@ Gumbel cdf.
 
 The comparison theorem for `generalizedExtremeValueMap` records the inverse relation used both by
 the cdf here and by quantiles of the law.
+The event-probability formulas apply the cdf to any random variable with this law.
 
 ## References
 
@@ -157,6 +158,30 @@ theorem cdf_generalizedExtremeValueMeasure_zero (hs : 0 < s) (m x : ℝ) :
     cdf (generalizedExtremeValueMeasure m s 0) x =
       exp (-exp (-((x - m) / s))) := by
   rw [generalizedExtremeValueMeasure_zero, cdf_gumbelMeasure_eq hs]
+
+/-- A random variable with positive-scale, nonzero-shape generalized extreme-value law has the
+corresponding piecewise cumulative probability. -/
+theorem measureReal_le_of_hasLaw_generalizedExtremeValueMeasure
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+    (hs : 0 < s) (hξ : ξ ≠ 0) (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P)
+    (x : ℝ) :
+    P.real {ω | X ω ≤ x} =
+      if 0 < 1 + ξ * ((x - m) / s) then
+        exp (-((1 + ξ * ((x - m) / s)) ^ (-1 / ξ)))
+      else if 0 < ξ then 0 else 1 := by
+  let _ := isProbabilityMeasure_generalizedExtremeValueMeasure hs m ξ
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, cdf_generalizedExtremeValueMeasure_eq hs hξ]
+
+/-- A random variable with positive-scale, zero-shape generalized extreme-value law has the
+Gumbel cumulative probability. -/
+theorem measureReal_le_of_hasLaw_generalizedExtremeValueMeasure_zero
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+    (hs : 0 < s) (hX : HasLaw X (generalizedExtremeValueMeasure m s 0) P) (x : ℝ) :
+    P.real {ω | X ω ≤ x} = exp (-exp (-((x - m) / s))) := by
+  let _ := isProbabilityMeasure_generalizedExtremeValueMeasure hs m 0
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, cdf_generalizedExtremeValueMeasure_zero hs]
 
 /-- The cdf of a generalized extreme-value law is strictly increasing on its closed support. At
 shape zero the support is the whole line. -/
