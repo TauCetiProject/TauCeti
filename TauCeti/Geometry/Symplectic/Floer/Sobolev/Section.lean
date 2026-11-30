@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Analysis.Sobolev.QuasilinearSection.Newton
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 
 /-!
@@ -124,6 +125,10 @@ Floer cylinders, where `w` is a pre-glued map and `c = F(w)` its error.
 * `TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerSection_eq_zero`,
   `TauCeti.SymplecticForm.eq_of_add_floerSection_eq_zero`: existence and uniqueness of zeros of the
   Floer section plus a small constant, in the range of a right inverse of `D_w`.
+* `TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerSection_of_mul_norm_le`: a right
+  inverse `Q` of `D_w` gives a right inverse of norm at most `2 ‖Q‖` of the derivative of the Floer
+  section at every point of a ball around `0` whose radius depends only on `‖Q‖` and the bounds on
+  the coefficients.
 
 ## References
 
@@ -505,6 +510,45 @@ theorem eq_of_add_floerSection_eq_zero (hp : 2 < p) (hpt : p ≠ ∞)
   exact eq_of_add_quasilinearSection_eq_zero (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c
     hw (aestronglyMeasurable_fderiv_apply w) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ hr hx hy hxQ hxc
     hyQ hyc
+
+/-- **The derivative of the Floer section is onto near the reference map.** Under the hypotheses
+of `TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerSection_eq_zero`, let `Q` be a right
+inverse of the Sobolev realization `D_w` of the linearized Floer operator along `w` on `W^{1,p}` of
+the cylinder. At every `x ∈ W^{1,p}` with `2 ‖Q‖ Λ ‖x‖ ≤ 1`, where `Λ = ‖e‖ (2 K + M B + N)` with
+`e` the Sobolev embedding, the derivative of the Floer section around `w` has a bounded linear right
+inverse of norm at most `2 ‖Q‖`. In particular every zero of the Floer section in that ball is a
+regular zero. -/
+theorem exists_rightInverse_fderiv_floerSection_of_mul_norm_le (hp : 2 < p) (hpt : p ≠ ∞)
+    (hJc : Continuous (Function.uncurry J))
+    (hGc : Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)))
+    (hJ'c : Continuous (Function.uncurry J')) (hG'c : Continuous (Function.uncurry G'))
+    (hw : AEStronglyMeasurable w stripMeasure) {B C : ℝ} {K L M N : ℝ≥0}
+    (hwB : ∀ z, ‖fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJ : ∀ z y, HasFDerivAt (J z) (J' z y) y) (hJ'K : ∀ z y, ‖J' z y‖ ≤ K)
+    (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hKs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
+    (hKt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
+    {Q : Lp V p stripMeasure →L[ℝ] W1p V p}
+    (hQ : (ω.floerSobolevOperator p J Ks Kt w).comp Q = ContinuousLinearMap.id ℝ _) {x : W1p V p}
+    (hx : 2 * ‖Q‖ * (‖continuousValue (V := V) p‖ * (2 * K + M * B + N)) * ‖x‖ ≤ 1) :
+    ∃ Q' : Lp V p stripMeasure →L[ℝ] W1p V p,
+      (fderiv ℝ (ω.floerSection (continuousValue p) J Ks Kt w) x).comp Q' =
+        ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ 2 * ‖Q‖ := by
+  rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
+    hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
+  -- `J` is `K`-Lipschitz in `y`, as its derivative is bounded by `K`.
+  have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
+    lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJ z y).differentiableAt) fun y ↦ by
+      rw [(hJ z y).fderiv]
+      exact NNReal.coe_le_coe.1 (hJ'K z y)
+  rw [(hasStrictFDerivAt_floerSection (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB
+    hJC hJ hJ'K (LipschitzWith.uniformEquicontinuous J' M hJ'L) hG hG'K
+    (LipschitzWith.uniformEquicontinuous G' N hG'L) x).hasFDerivAt.fderiv]
+  exact exists_rightInverse_quasilinearLinearization_of_mul_norm_le hJc hJ'c hG'c hw
+    (aestronglyMeasurable_fderiv_apply w) hwB hJC hJL hJ'K hJ'L hG'K hG'L hQ
+    (by rwa [← two_mul])
 
 end Linearization
 

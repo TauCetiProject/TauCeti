@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.QuadraticCorrection
 public import TauCeti.Analysis.Sobolev.QuasilinearSection
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
@@ -34,7 +35,12 @@ for Lipschitz constants `K` of `A`, `M` of `A'` and `N` of `G'`, a bound `K'` on
 `B` on `b` (`TauCeti.norm_quasilinearLinearization_sub_le`). The coefficients enter through their
 values at `w + ξ₀` and `w + ξ₁`, which are uniformly within `‖e‖ ‖x₀ - x₁‖` of each other, and the
 weak derivative `ξ₀_t`, which enters the zeroth-order term of `D_{x₀}`, differs from `ξ₁_t` by at
-most `‖x₀ - x₁‖` in `Lᵖ`. In particular `D_x` is within `‖e‖ (K + K' + M B + N) ‖x‖` of `D₀`.
+most `‖x₀ - x₁‖` in `Lᵖ`. In particular `D_x` is within `‖e‖ (K + K' + M B + N) ‖x‖` of `D₀`, so
+a right inverse `Q` of `D₀` corrects, by a Neumann series, to a right inverse of `D_x` of norm at
+most `2 ‖Q‖` wherever `2 ‖Q‖ ‖e‖ (K + K' + M B + N) ‖x‖ ≤ 1`
+(`TauCeti.exists_rightInverse_quasilinearLinearization_of_mul_norm_le`): surjectivity of the
+linearization, with a bounded right inverse, persists on a ball around the reference map whose
+radius depends only on these constants and on `‖Q‖`.
 
 **The Newton step.** By the quadratic mean value inequality this Lipschitz bound turns the
 remainder `S x - D₀ x` into a quadratic one, which is what the contraction argument of
@@ -174,6 +180,37 @@ theorem norm_quasilinearLinearization_sub_le (hAc : Continuous (Function.uncurry
       (((e h).norm_coe_le_norm z).trans (e.le_opNorm h))
   · simp only [Submodule.norm_coe]
     ring
+
+/-- **Right inverses of the linearization persist near the base point.** Under the hypotheses of
+`TauCeti.norm_quasilinearLinearization_sub_le`, with `V` complete, let `Q` be a right inverse of the
+linearization `D₀` of the quasilinear section at `0`. At every `x ∈ X` with
+`2 ‖Q‖ ‖e‖ (K + K' + M B + N) ‖x‖ ≤ 1` the linearization `D_x` has a bounded linear right inverse
+of norm at most `2 ‖Q‖`. When `D_x` is the derivative of the section, this makes every zero in that
+ball a regular zero. -/
+theorem exists_rightInverse_quasilinearLinearization_of_mul_norm_le [CompleteSpace V]
+    (hAc : Continuous (Function.uncurry A)) (hA'c : Continuous (Function.uncurry A'))
+    (hG'c : Continuous (Function.uncurry G')) (hw : AEStronglyMeasurable w μ)
+    (hb : AEStronglyMeasurable b μ) (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C)
+    (hAL : ∀ z, LipschitzWith K (A z)) (hA'K : ∀ z y, ‖A' z y‖ ≤ K')
+    (hA'L : ∀ z, LipschitzWith M (A' z)) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    (hG'L : ∀ z, LipschitzWith N (G' z)) {Q : Lp V p μ →L[ℝ] X}
+    (hQ : (quasilinearLinearization e A A' G' w b 0).comp Q = ContinuousLinearMap.id ℝ _) {x : X}
+    (hx : 2 * ‖Q‖ * (‖e‖ * (K + K' + M * B + N)) * ‖x‖ ≤ 1) :
+    ∃ Q' : Lp V p μ →L[ℝ] X,
+      (quasilinearLinearization e A A' G' w b x).comp Q' = ContinuousLinearMap.id ℝ _ ∧
+        ‖Q'‖ ≤ 2 * ‖Q‖ := by
+  refine (quasilinearLinearization e A A' G' w b x).exists_rightInverse_of_norm_comp_sub_id_le_half
+    Q ?_
+  -- `D_x Q - id = (D_x - D₀) Q`, and `‖D_x - D₀‖ ≤ ‖e‖ (K + K' + M B + N) ‖x‖`.
+  have hd := norm_quasilinearLinearization_sub_le (e := e) hAc hA'c hG'c hw hb hbB hAC hAL hA'K
+    hA'L hG'K hG'L x 0
+  rw [norm_zero, mul_zero, add_zero, sub_zero] at hd
+  rw [← hQ, ← ContinuousLinearMap.sub_comp]
+  calc _ ≤ ‖quasilinearLinearization e A A' G' w b x - quasilinearLinearization e A A' G' w b 0‖ *
+        ‖Q‖ := ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ ‖e‖ * (K + K' + M * B + N) * ‖x‖ * ‖Q‖ := by gcongr
+    _ = 2 * ‖Q‖ * (‖e‖ * (K + K' + M * B + N)) * ‖x‖ / 2 := by ring
+    _ ≤ 1 / 2 := by gcongr
 
 /-! ### Zeros near an approximate solution -/
 
