@@ -70,16 +70,17 @@ theorem mem_fareySeq : x ∈ fareySeq n ↔ 0 ≤ x ∧ x ≤ 1 ∧ x.den ≤ n 
   simp only [fareySeq, mem_biUnion, mem_Icc, mem_image, mem_range]
   constructor
   · rintro ⟨k, ⟨hk1, hkn⟩, h, hh, rfl⟩
-    have hk0 : (0 : ℚ) < k := by exact_mod_cast hk1
+    have hkpos : 0 < k := Nat.lt_of_succ_le hk1
+    have hk0 : (0 : ℚ) < k := Nat.cast_pos.2 hkpos
     refine ⟨div_nonneg (Nat.cast_nonneg h) (Nat.cast_nonneg k),
       (div_le_one hk0).2 (by exact_mod_cast Nat.lt_succ_iff.1 hh), ?_⟩
     have hdvd : ((h : ℚ) / k).den ∣ k :=
-      (Rat.den_dvd_iff_exists_eq_intCast_div (Nat.one_le_iff_ne_zero.mp hk1)).2
+      (Rat.den_dvd_iff_exists_eq_intCast_div hkpos.ne').2
         ⟨(h : ℤ), by rw [Int.cast_natCast]⟩
-    exact (Nat.le_of_dvd hk1 hdvd).trans hkn
+    exact (Nat.le_of_dvd hkpos hdvd).trans hkn
   · rintro ⟨h0, h1, hden⟩
     obtain ⟨hle, hdiv⟩ := natAbs_num_le_den_and_div_eq h0 h1
-    exact ⟨x.den, ⟨x.den_pos, hden⟩, x.num.natAbs, Nat.lt_succ_iff.2 hle, hdiv⟩
+    exact ⟨x.den, ⟨Nat.succ_le_of_lt x.den_pos, hden⟩, x.num.natAbs, Nat.lt_succ_iff.2 hle, hdiv⟩
 
 /-- `F_0` is empty. -/
 @[simp]
