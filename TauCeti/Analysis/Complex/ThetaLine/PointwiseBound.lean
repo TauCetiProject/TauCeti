@@ -51,6 +51,19 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 namespace TauCeti
 
+/-- Translation by vectors of a lattice `Λ` preserves volume. Mathlib provides this for the
+additive subgroup `Λ.toAddSubgroup`; the translation action of the submodule `Λ` is the same
+action, since both act through the coercion to `EuclideanSpace ℂ (Fin g)`. -/
+private instance vaddInvariantMeasure_volume {g : ℕ} (Λ : Submodule ℤ (EuclideanSpace ℂ (Fin g))) :
+    VAddInvariantMeasure Λ (EuclideanSpace ℂ (Fin g)) volume :=
+  inferInstanceAs (VAddInvariantMeasure Λ.toAddSubgroup (EuclideanSpace ℂ (Fin g)) volume)
+
+/-- `ℂ^g` has real dimension `2 * g`. -/
+private theorem finrank_real_euclideanSpace_complex (g : ℕ) :
+    Module.finrank ℝ (EuclideanSpace ℂ (Fin g)) = 2 * g := by
+  rw [finrank_real_of_complex]
+  simp
+
 /-- The Gaussian mass of a theta function on the quotient by `Λ`, computed by integrating its
 Gaussian squared modulus over a fundamental parallelepiped for ambient Euclidean volume. For a
 periodic Gaussian squared modulus this is the unnormalized quotient integral. -/
@@ -81,8 +94,6 @@ theorem gaussianThetaMass_eq_setIntegral {g : ℕ} (Λ : Submodule ℤ (Euclidea
     (hper : ∀ γ : Λ, Function.Periodic (fun u ↦ ‖f u‖ ^ 2 * Real.exp (-‖u‖ ^ 2)) ↑γ)
     {s : Set (EuclideanSpace ℂ (Fin g))} (hs : IsAddFundamentalDomain Λ s volume) :
     gaussianThetaMass Λ f = ∫ u in s, ‖f u‖ ^ 2 * Real.exp (-‖u‖ ^ 2) := by
-  let : VAddInvariantMeasure Λ (EuclideanSpace ℂ (Fin g)) volume :=
-    inferInstanceAs (VAddInvariantMeasure Λ.toAddSubgroup (EuclideanSpace ℂ (Fin g)) volume)
   refine (ZLattice.isAddFundamentalDomain (Module.Free.chooseBasis ℤ Λ) volume).setIntegral_eq hs
     fun γ u ↦ ?_
   simp only [Submodule.vadd_def, vadd_eq_add]
@@ -118,8 +129,6 @@ private theorem setIntegral_ball_le_of_periodic {g : ℕ}
     (hball : IntegrableOn w (ball z r)) (hsw : IntegrableOn w s)
     (hsep : ∀ γ : Λ, γ ≠ 0 → 2 * r ≤ ‖(γ : EuclideanSpace ℂ (Fin g))‖) :
     (∫ u in ball z r, w u) ≤ ∫ u in s, w u := by
-  let : VAddInvariantMeasure Λ (EuclideanSpace ℂ (Fin g)) volume :=
-    inferInstanceAs (VAddInvariantMeasure Λ.toAddSubgroup (EuclideanSpace ℂ (Fin g)) volume)
   have htrans (γ : Λ) : γ +ᵥ ball z r = ball ((γ : EuclideanSpace ℂ (Fin g)) + z) r :=
     Metric.vadd_ball (γ : EuclideanSpace ℂ (Fin g)) z r
   have hd : Pairwise fun γ μ : Λ ↦ AEDisjoint volume (γ +ᵥ ball z r) (μ +ᵥ ball z r) := by
@@ -142,10 +151,9 @@ exponential factor to the ball volume is at most `(4e (1 + g/h))^g`. -/
 private theorem exp_div_volume_real_ball_le {g : ℕ} (z : EuclideanSpace ℂ (Fin g)) {h r : ℝ}
     (hh : 0 < h) (hr : 0 < r) (hr_sq : r ^ 2 = min (max 1 (g : ℝ)) (h / 4)) :
     Real.exp (g : ℝ) / volume.real (ball z r) ≤ (4 * Real.exp 1 * (1 + (g : ℝ) / h)) ^ g := by
-  have hπ : 1 ≤ Real.pi := (by norm_num : (1 : ℝ) ≤ 2).trans Real.two_le_pi
   have hratio : (g : ℝ) / (Real.pi * r ^ 2) ≤ 4 * (1 + (g : ℝ) / h) := calc
-    _ ≤ (g : ℝ) / r ^ 2 := div_le_div_of_nonneg_left (Nat.cast_nonneg g) (by positivity) (by
-      simpa only [one_mul] using mul_le_mul_of_nonneg_right hπ (sq_nonneg r))
+    _ ≤ (g : ℝ) / r ^ 2 := div_le_div_of_nonneg_left (Nat.cast_nonneg g) (by positivity)
+      (le_mul_of_one_le_left (sq_nonneg r) (by linarith [Real.two_le_pi]))
     _ ≤ _ := by
       rw [hr_sq, min_def]
       split
@@ -156,10 +164,8 @@ private theorem exp_div_volume_real_ball_le {g : ℕ} (z : EuclideanSpace ℂ (F
         calc
           _ = 4 * ((g : ℝ) / h) := by ring
           _ ≤ _ := by linarith
-  have hdim : Module.finrank ℝ (EuclideanSpace ℂ (Fin g)) = 2 * g := by
-    rw [finrank_real_of_complex]
-    simp
-  rw [volume_real_ball_of_finrank_eq_two_mul hdim z hr, div_div_eq_mul_div]
+  rw [volume_real_ball_of_finrank_eq_two_mul (finrank_real_euclideanSpace_complex g) z hr,
+    div_div_eq_mul_div]
   calc
     _ ≤ Real.exp (g : ℝ) * (g : ℝ) ^ g / (Real.pi * r ^ 2) ^ g := by
       gcongr
@@ -173,7 +179,7 @@ private theorem exp_div_volume_real_ball_le {g : ℕ} (z : EuclideanSpace ℂ (F
 
 /-- A theta function's Gaussian squared modulus is bounded by its Gaussian mass on the lattice
 quotient times `(4e (1 + g/h))^g`, where every nonzero vector of `Λ` has squared norm at least
-`πh`. The quotient measure has total mass equal to the lattice covolume. -/
+`πh`. See `gaussianThetaMass_eq_integral` for the normalization of the mass. -/
 theorem norm_sq_mul_exp_neg_le_mul_gaussianThetaMass {g : ℕ}
     (Λ : Submodule ℤ (EuclideanSpace ℂ (Fin g))) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
     {f : EuclideanSpace ℂ (Fin g) → ℂ} (hf : Differentiable ℂ f)
@@ -188,12 +194,11 @@ theorem norm_sq_mul_exp_neg_le_mul_gaussianThetaMass {g : ℕ}
     lt_min (zero_lt_one.trans_le (le_max_left _ _)) (by positivity)
   have hr : 0 < r := Real.sqrt_pos.2 hr₀
   have hr_sq : r ^ 2 = min (max 1 (g : ℝ)) (h / 4) := Real.sq_sqrt hr₀.le
-  have hπ : 1 ≤ Real.pi := (by norm_num : (1 : ℝ) ≤ 2).trans Real.two_le_pi
   have hsep (γ : Λ) (hγ : γ ≠ 0) : 2 * r ≤ ‖(γ : EuclideanSpace ℂ (Fin g))‖ := by
     have hr₁ : (2 * r) ^ 2 ≤ h := by
       rw [mul_pow, hr_sq]
       linarith [min_le_right (max 1 (g : ℝ)) (h / 4)]
-    have hhπ : h ≤ Real.pi * h := by simpa using mul_le_mul_of_nonneg_right hπ hh.le
+    have hhπ : h ≤ Real.pi * h := le_mul_of_one_le_left hh.le (by linarith [Real.two_le_pi])
     exact (sq_le_sq₀ (by positivity) (norm_nonneg _)).mp (hr₁.trans (hhπ.trans (hΛ γ hγ)))
   have hA : ∀ u ∈ ball z r, ‖u - z‖ ^ 2 ≤ (g : ℝ) := by
     intro u hu
@@ -221,10 +226,7 @@ theorem norm_sq_mul_exp_neg_le_mul_gaussianThetaMass {g : ℕ}
       (setIntegral_ball_le_of_periodic (ZLattice.isAddFundamentalDomain
         (Module.Free.chooseBasis ℤ Λ) volume) hper hw hball hfund hsep) (Real.exp_pos _).le)
   have hvol_pos : 0 < volume.real (ball z r) := by
-    have hdim : Module.finrank ℝ (EuclideanSpace ℂ (Fin g)) = 2 * g := by
-      rw [finrank_real_of_complex]
-      simp
-    rw [volume_real_ball_of_finrank_eq_two_mul hdim z hr]
+    rw [volume_real_ball_of_finrank_eq_two_mul (finrank_real_euclideanSpace_complex g) z hr]
     positivity
   calc w z ≤ (Real.exp (g : ℝ) / volume.real (ball z r)) * gaussianThetaMass Λ f := by
         rw [div_mul_eq_mul_div]
