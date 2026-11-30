@@ -50,8 +50,9 @@ series. This file proves the four facts that make the series useful.
 * **Lifted sums and the root-power identity.** For a finite field extension `E / F` of degree `n`,
   each monic irreducible `P` of degree `d ∣ n` has `d` roots in `E` and equals the minimal
   polynomial of each of them, so `S_n(λ) = ∑_{α ∈ E} λ(minpoly F α) ^ (n / deg(minpoly F α))`
-  (`TauCeti.Polynomial.extensionSum`). When `L(λ, T) = ∏ i, (1 - ω_i T)`, comparing logarithmic
-  derivatives gives `S_n(λ) = -∑ i, ω_i ^ n` and `extensionSum E λ = -∑ i, ω_i ^ [E : F]`.
+  (`TauCeti.Polynomial.extensionSum`). When `λ` is multiplicative on monic polynomials and
+  `L(λ, T) = ∏ i, (1 - ω_i T)`, comparing logarithmic derivatives gives `S_n(λ) = -∑ i, ω_i ^ n`
+  and `extensionSum E λ = -∑ i, ω_i ^ [E : F]`.
 
 Multiplicativity on monic polynomials and the identities for a single Euler factor hold over every
 semiring `F`, with values in a monoid or a semiring `R`; the derivative identities need `R`
@@ -84,7 +85,8 @@ on the values of `λ` on monic polynomials. The Euler product and the logarithmi
   coefficients of an Euler factor, its constant coefficient `1`, the equation that it satisfies,
   and its value `(1 - λ(P) T ^ deg P)⁻¹` over a field.
 * `TauCeti.Polynomial.coeff_lSeries_eq_sum_monicOfCoeff`, `TauCeti.Polynomial.coeff_lSeries`,
-  `TauCeti.Polynomial.constantCoeff_lSeries`: the coefficients of `L(λ, T)`, and its constant
+  `TauCeti.Polynomial.coeff_one_lSeries`, `TauCeti.Polynomial.constantCoeff_lSeries`: the
+  coefficients of `L(λ, T)`, its degree-`1` coefficient `∑ a, λ (X - C a)`, and its constant
   coefficient `λ 1`, which is `1` for multiplicative `λ`.
 * `TauCeti.Polynomial.lSeriesPowerSum_eq_sum_divisors`: `S_n(λ)` as a sum over the divisors `e` of
   `n` and the monic irreducibles of degree `e`.
@@ -376,6 +378,19 @@ theorem exists_degree_lt_coe_eq_lSeries (lam : F[X] → R) {d₀ : ℕ}
 
 end LSeries
 
+/-- The degree-`1` coefficient of `L(λ, T)` is `∑ a : F, λ (X - C a)`. -/
+theorem coeff_one_lSeries {F R : Type*} [CommRing F] [Fintype F] [Semiring R] (lam : F[X] → R) :
+    PowerSeries.coeff 1 (lSeries lam) = ∑ a : F, lam (X - C a) := by
+  rw [coeff_lSeries_eq_sum_monicOfCoeff, ← (Equiv.funUnique (Fin 1) F).symm.sum_comp]
+  refine Fintype.sum_equiv (Equiv.neg F) _ _ fun a ↦ ?_
+  congr 1
+  rcases subsingleton_or_nontrivial F with hF | hF
+  · exact Subsingleton.elim _ _
+  · rw [Equiv.neg_apply, ← monicOfCoeff_coeff (monic_X_sub_C (-a)) (natDegree_X_sub_C (-a))]
+    congr 1
+    ext i
+    simp [Fin.eq_zero i]
+
 /-! ### The power sums -/
 
 section PowerSum
@@ -620,14 +635,7 @@ theorem extensionSum_self [Fintype F] {R : Type*} [Semiring R] (lam : F[X] → R
 theorem extensionSum_self_eq_coeff_one [Finite F] {R : Type*} [Semiring R] (lam : F[X] → R) :
     extensionSum F lam = PowerSeries.coeff 1 (lSeries lam) := by
   have := Fintype.ofFinite F
-  rw [extensionSum_self, coeff_lSeries_eq_sum_monicOfCoeff,
-    ← (Equiv.funUnique (Fin 1) F).symm.sum_comp fun c ↦ lam (monicOfCoeff c)]
-  refine Fintype.sum_equiv (Equiv.neg F) _ _ fun α ↦ ?_
-  congr 1
-  rw [← monicOfCoeff_coeff (monic_X_sub_C α) (natDegree_X_sub_C α)]
-  congr 1
-  ext i
-  simp [Fin.eq_zero i]
+  rw [extensionSum_self, coeff_one_lSeries]
 
 /-- **Lifted sums equal `L`-series power sums.** For a finite extension `E / F` of finite fields,
 `S_{[E:F]}(λ) = ∑_{α ∈ E} λ(minpoly F α) ^ ([E : F] / deg(minpoly F α))`. -/
@@ -669,8 +677,9 @@ theorem lSeriesPowerSum_eq_extensionSum [Finite F] (E : Type*) [Field E] [Finite
     ← Set.ncard_eq_toFinset_card _ (finite_orbit F α₀), ← Nat.card_coe_set_eq,
     natCard_orbit_eq_natDegree_minpoly F α₀, nsmul_eq_mul]
 
-/-- **The root-power identity for `lSeriesPowerSum`.** If `L(λ, T) = ∏ i, (1 - ω_i T)` over a
-commutative ring `R`, then `S_n(λ) = -∑ i, ω_i ^ n` for every `n ≠ 0`. -/
+/-- **The root-power identity for `lSeriesPowerSum`.** If `λ` is multiplicative on monic
+polynomials and `L(λ, T) = ∏ i, (1 - ω_i T)` over a commutative ring `R`, then
+`S_n(λ) = -∑ i, ω_i ^ n` for every `n ≠ 0`. -/
 theorem lSeriesPowerSum_eq_neg_sum_pow [Finite F] {R : Type*} [CommRing R] {lam : F[X] → R}
     (hlam : IsMonicMultiplicative lam) {ι : Type*} [Fintype ι] (ω : ι → R)
     (hL : lSeries lam = ∏ i : ι, (1 - PowerSeries.C (ω i) * PowerSeries.X))
@@ -708,8 +717,9 @@ theorem lSeriesPowerSum_eq_neg_sum_pow [Finite F] {R : Type*} [CommRing R] {lam 
     s, Multiset.map_map, Function.comp_def, ← Finset.sum_eq_multiset_sum] at hcoeff
   exact hcoeff
 
-/-- **The root-power identity.** If `L(λ, T) = ∏ i, (1 - ω_i T)` over a commutative ring `R`,
-then `extensionSum E lam = -∑ i, ω_i ^ [E : F]` for every finite extension `E / F`. -/
+/-- **The root-power identity.** If `λ` is multiplicative on monic polynomials and
+`L(λ, T) = ∏ i, (1 - ω_i T)` over a commutative ring `R`, then
+`extensionSum E lam = -∑ i, ω_i ^ [E : F]` for every finite extension `E / F`. -/
 theorem extensionSum_eq_neg_sum_pow [Finite F] (E : Type*) [Field E] [Finite E] [Algebra F E]
     {R : Type*} [CommRing R] {lam : F[X] → R} (hlam : IsMonicMultiplicative lam)
     {ι : Type*} [Fintype ι] (ω : ι → R)
