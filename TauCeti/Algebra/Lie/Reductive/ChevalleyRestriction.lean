@@ -56,7 +56,10 @@ and any nondegenerate bilinear form on `z(L)`.
 
 ## References
 
-* J. Dixmier, *Enveloping Algebras*, AMS GSM 11 (1996), §1.6, for reductive Lie algebras.
+* J. Dixmier, *Enveloping Algebras*, AMS GSM 11 (1996), §1.6, for reductive Lie algebras, and
+  §7.3, for Chevalley's restriction theorem.
+* J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, GTM 9, §23.1, for
+  Chevalley's restriction theorem in the semisimple case.
 -/
 
 public section
