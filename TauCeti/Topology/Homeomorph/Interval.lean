@@ -27,34 +27,27 @@ open Set
 
 namespace TauCeti
 
-/-- Restriction of `affineHomeomorph Real.pi (-(Real.pi / 2)) Real.pi_ne_zero` to `(0, 1)`. -/
-private noncomputable def iooZeroOneHomeomorphPiHalf :
-    Ioo (0 : ℝ) 1 ≃ₜ Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
-  (Homeomorph.image (affineHomeomorph Real.pi (-(Real.pi / 2)) Real.pi_ne_zero)
-    (Ioo (0 : ℝ) 1)).trans <| Homeomorph.setCongr <| by
+/-- Orientation-preserving order isomorphism `(0, 1) ≃o (-π/2, π/2)` given by `t ↦ π(t - 1/2)`. -/
+noncomputable def iooZeroOneOrderIsoPiHalf :
+    Ioo (0 : ℝ) 1 ≃o Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
+  (StrictMonoOn.orderIso (affineHomeomorph Real.pi (-(Real.pi / 2)) Real.pi_ne_zero)
+    (Ioo (0 : ℝ) 1) (fun _ _ _ _ h => by simp [Real.pi_pos, h])).trans <|
+    Set.orderIsoOfEq _ _ <| by
       rw [affineHomeomorph_image_Ioo (h := Real.pi_pos)]
       congr 1 <;> ring
 
-/-- Orientation-preserving order isomorphism `(0, 1) ≃o (-π/2, π/2)` given by `t ↦ π(t - 1/2)`. -/
-noncomputable def iooZeroOneOrderIsoPiHalf :
-    Ioo (0 : ℝ) 1 ≃o Ioo (-(Real.pi / 2)) (Real.pi / 2) where
-  toEquiv := iooZeroOneHomeomorphPiHalf.toEquiv
-  map_rel_iff' {x y} := by
-    change affineHomeomorph Real.pi (-(Real.pi / 2)) Real.pi_ne_zero (x : ℝ) ≤
-        affineHomeomorph Real.pi (-(Real.pi / 2)) Real.pi_ne_zero (y : ℝ) ↔
-      (x : ℝ) ≤ (y : ℝ)
-    simp [Real.pi_pos]
-
 @[simp] theorem coe_iooZeroOneOrderIsoPiHalf (x : Ioo (0 : ℝ) 1) :
     (iooZeroOneOrderIsoPiHalf x : ℝ) = Real.pi * ((x : ℝ) - 2⁻¹) := by
-  change (affineHomeomorph Real.pi (-(Real.pi / 2)) Real.pi_ne_zero (x : ℝ)) = _
+  change affineHomeomorph Real.pi (-(Real.pi / 2)) Real.pi_ne_zero (x : ℝ) = _
   simp; ring
 
 @[simp] theorem coe_iooZeroOneOrderIsoPiHalf_symm (y : Ioo (-(Real.pi / 2)) (Real.pi / 2)) :
     (iooZeroOneOrderIsoPiHalf.symm y : ℝ) = (y : ℝ) / Real.pi + 2⁻¹ := by
-  change (affineHomeomorph Real.pi (-(Real.pi / 2)) Real.pi_ne_zero).symm (y : ℝ) = _
-  simp [affineHomeomorph_symm_apply]
-  field_simp [Real.pi_ne_zero]
+  have hy := coe_iooZeroOneOrderIsoPiHalf (iooZeroOneOrderIsoPiHalf.symm y)
+  simp only [OrderIso.apply_symm_apply] at hy
+  have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
+  field_simp
+  linarith
 
 /-- Orientation-preserving homeomorphism `(0, 1) ≃ₜ ℝ` given by `t ↦ tan(π(t - 1/2))`. -/
 noncomputable def iooZeroOneHomeomorphReal : Ioo (0 : ℝ) 1 ≃ₜ ℝ :=

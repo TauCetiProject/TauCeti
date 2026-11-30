@@ -24,14 +24,17 @@ the supremum product norm `‖(a, f)‖ = max ‖a‖ ‖f‖` (Blackadar, *Oper
 * `TauCeti.MappingCone.lift` and `TauCeti.MappingCone.map`: pullback universal property and
   functoriality for commuting squares of `⋆`-homomorphisms.
 * `TauCeti.MappingCone.inr`, `TauCeti.MappingCone.equivKerFstHom`,
-  `TauCeti.MappingCone.fstHom_surjective`, and `TauCeti.MappingCone.quotientKerFstHomEquiv`:
-  the mapping cone exact sequence `0 → CStarSuspension B → MappingCone φ → A → 0`.
+  `TauCeti.MappingCone.fstHom_surjective`, `TauCeti.MappingCone.quotientKerFstHomEquiv`,
+  `TauCeti.MappingCone.map_comp_inr`, and `TauCeti.MappingCone.fstHom_comp_map`: the mapping cone
+  exact sequence `0 → CStarSuspension B → MappingCone φ → A → 0`, together with naturality of the
+  kernel inclusion (`map_comp_inr`) and first projection (`fstHom_comp_map`).
 * `TauCeti.MappingCone.sectionCLM` and `TauCeti.MappingCone.sectionCP`: the isometric completely
   positive linear section `a ↦ (a, t ↦ t • φ a)` of `fstHom φ`, together with
   `TauCeti.MappingCone.sectionCLM_map_mul_eq_iff` showing that it preserves multiplication on a pair
   `(a, b)` if and only if `φ (a * b) = 0`.
 * `TauCeti.MappingCone.idEquivCone`, `TauCeti.MappingCone.isContractibleCStarAlgebra_id`,
-  `TauCeti.MappingCone.zeroEquivProd`,
+  `TauCeti.MappingCone.zeroEquivProd`, `TauCeti.MappingCone.not_isContractibleCStarAlgebra_zero`,
+  `TauCeti.MappingCone.isEmpty_starHomotopyEquiv_id_zero`,
   `TauCeti.MappingCone.not_isContractibleCStarAlgebra_zero_of_unital_of_nontrivial`,
   and `TauCeti.MappingCone.isEmpty_starHomotopyEquiv_id_zero_of_unital_of_nontrivial`: special
   cases `φ = id` and `φ = 0`.
@@ -263,6 +266,8 @@ theorem snd_map_apply (φ : A →⋆ₙₐ[ℂ] B) (ψ : C →⋆ₙₐ[ℂ] D) 
     (hsq : ψ.comp α = β.comp φ) (x : MappingCone φ) :
     (map φ ψ α β hsq x).snd = CStarCone.map β x.snd := (rfl)
 
+/-- Naturality of the first projection `fstHom` with respect to a commuting square of input
+homomorphisms. -/
 @[simp]
 theorem fstHom_comp_map (φ : A →⋆ₙₐ[ℂ] B) (ψ : C →⋆ₙₐ[ℂ] D) (α : A →⋆ₙₐ[ℂ] C) (β : B →⋆ₙₐ[ℂ] D)
     (hsq : ψ.comp α = β.comp φ) : (fstHom ψ).comp (map φ ψ α β hsq) = α.comp (fstHom φ) := (rfl)
@@ -296,7 +301,9 @@ section ExactSequence
 variable {A B C D : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
   [NonUnitalCStarAlgebra C] [NonUnitalCStarAlgebra D]
 
-/-- Isometric `⋆`-homomorphism `CStarSuspension B →⋆ₙₐ[ℂ] MappingCone φ` sending `g` to `(0, g)`. -/
+/-- Isometric `⋆`-homomorphism `CStarSuspension B →⋆ₙₐ[ℂ] MappingCone φ` sending `g` to
+`(0, CStarSuspension.toCone g)`, where `CStarSuspension.toCone` extends `g` to `CStarCone B` by
+setting its value at `1` to `0`. -/
 def inr (φ : A →⋆ₙₐ[ℂ] B) : CStarSuspension B →⋆ₙₐ[ℂ] MappingCone φ :=
   lift φ 0 CStarSuspension.toCone (by ext g; simp)
 
@@ -307,6 +314,8 @@ def inr (φ : A →⋆ₙₐ[ℂ] B) : CStarSuspension B →⋆ₙₐ[ℂ] Mappi
 
 @[simp] theorem fstHom_comp_inr (φ : A →⋆ₙₐ[ℂ] B) : (fstHom φ).comp (inr φ) = 0 := (rfl)
 
+/-- Naturality of the kernel inclusion `inr` with respect to a commuting square of input
+homomorphisms. -/
 theorem map_comp_inr {φ : A →⋆ₙₐ[ℂ] B} {ψ : C →⋆ₙₐ[ℂ] D} {α : A →⋆ₙₐ[ℂ] C} {β : B →⋆ₙₐ[ℂ] D}
     (hsq : ψ.comp α = β.comp φ) :
     (map φ ψ α β hsq).comp (inr φ) = (inr ψ).comp (CStarSuspension.map β) := by
@@ -325,13 +334,13 @@ theorem isometry_inr (φ : A →⋆ₙₐ[ℂ] B) : Isometry (inr φ) :=
 def equivKerFstHom (φ : A →⋆ₙₐ[ℂ] B) :
     CStarSuspension B ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (fstHom φ) where
   toFun g := ⟨inr φ g, by simp [TwoSidedIdeal.mem_ker]⟩
-  invFun x := CStarSuspension.ofConeEqZero x.val.snd <| by
+  invFun x := CStarSuspension.ofConeOfZeroAtOne x.val.snd <| by
     have hx : x.val.fst = 0 := (TwoSidedIdeal.mem_ker (fstHom φ)).mp x.property
     rw [← CStarCone.evalOne_apply, ← x.val.eq_evalOne, hx, map_zero]
-  left_inv g := CStarSuspension.ofConeEqZero_toCone g
+  left_inv g := CStarSuspension.ofConeOfZeroAtOne_toCone g
   right_inv x := by
     have hx : x.val.fst = 0 := (TwoSidedIdeal.mem_ker (fstHom φ)).mp x.property
-    exact Subtype.ext (ext hx.symm (CStarSuspension.toCone_ofConeEqZero _ _))
+    exact Subtype.ext (ext hx.symm (CStarSuspension.toCone_ofConeOfZeroAtOne _ _))
   map_mul' g₁ g₂ := Subtype.ext (map_mul (inr φ) g₁ g₂)
   map_add' g₁ g₂ := Subtype.ext (map_add (inr φ) g₁ g₂)
   map_smul' c g := Subtype.ext (map_smul (inr φ) c g)
@@ -343,7 +352,7 @@ def equivKerFstHom (φ : A →⋆ₙₐ[ℂ] B) :
 @[simp] theorem equivKerFstHom_symm_apply (φ : A →⋆ₙₐ[ℂ] B) (x : TwoSidedIdeal.ker (fstHom φ))
     (t : Ioo (0 : ℝ) 1) :
     (equivKerFstHom φ).symm x t = (x : MappingCone φ).snd (Set.inclusion Ioo_subset_Ioc_self t) :=
-  CStarSuspension.ofConeEqZero_apply x.val.snd _ t
+  CStarSuspension.ofConeOfZeroAtOne_apply x.val.snd _ t
 
 /-- The range of `inr φ` is the kernel of the first projection `fstHom φ : MappingCone φ →⋆ₙₐ[ℂ] A`.
 -/
@@ -408,7 +417,7 @@ def quotientKerFstHomEquiv (φ : A →⋆ₙₐ[ℂ] B) :
 /-- Square-root cone element `t ↦ √t • b` in `CStarCone B`, used to factor `sectionCLM` on
 positive matrices `star R * R`. -/
 private def sqrtCone (b : B) : CStarCone B :=
-  CStarCone.ofUnitIntervalMapEqZero
+  CStarCone.ofUnitIntervalMapOfZeroAtZero
     ⟨fun t : I => Real.sqrt (t : ℝ) • b,
       (Real.continuous_sqrt.comp continuous_subtypeVal).smul continuous_const⟩
     (by simp)
@@ -512,11 +521,11 @@ theorem isContractibleCStarAlgebra_id (A : Type*) [NonUnitalCStarAlgebra A] :
 /-- The mapping cone of `0 : A →⋆ₙₐ[ℂ] B` splits as `A × CStarSuspension B`. -/
 def zeroEquivProd (A B : Type*) [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B] :
     MappingCone (0 : A →⋆ₙₐ[ℂ] B) ≃⋆ₐ[ℂ] A × CStarSuspension B where
-  toFun x := (x.fst, CStarSuspension.ofConeEqZero x.snd <| by
+  toFun x := (x.fst, CStarSuspension.ofConeOfZeroAtOne x.snd <| by
     rw [← CStarCone.evalOne_apply, ← x.eq_evalOne]; simp)
   invFun p := mk 0 p.1 (CStarSuspension.toCone p.2) (by simp)
-  left_inv x := ext rfl (CStarSuspension.toCone_ofConeEqZero _ _)
-  right_inv p := Prod.ext rfl (CStarSuspension.ofConeEqZero_toCone p.2)
+  left_inv x := ext rfl (CStarSuspension.toCone_ofConeOfZeroAtOne _ _)
+  right_inv p := Prod.ext rfl (CStarSuspension.ofConeOfZeroAtOne_toCone p.2)
   map_mul' _ _ := Prod.ext rfl (by ext t; simp)
   map_add' _ _ := Prod.ext rfl (by ext t; simp)
   map_smul' _ _ := Prod.ext rfl (by ext t; simp)
@@ -525,7 +534,7 @@ def zeroEquivProd (A B : Type*) [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra
 @[simp]
 theorem zeroEquivProd_apply (A B : Type*) [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
     (x : MappingCone (0 : A →⋆ₙₐ[ℂ] B)) :
-    zeroEquivProd A B x = (x.fst, CStarSuspension.ofConeEqZero x.snd (by
+    zeroEquivProd A B x = (x.fst, CStarSuspension.ofConeOfZeroAtOne x.snd (by
       rw [← CStarCone.evalOne_apply, ← x.eq_evalOne]; simp)) := (rfl)
 
 @[simp] theorem fst_zeroEquivProd_symm_apply (A B : Type*) [NonUnitalCStarAlgebra A]
@@ -536,26 +545,51 @@ theorem zeroEquivProd_apply (A B : Type*) [NonUnitalCStarAlgebra A] [NonUnitalCS
     [NonUnitalCStarAlgebra B] (p : A × CStarSuspension B) :
     ((zeroEquivProd A B).symm p).snd = CStarSuspension.toCone p.2 := (rfl)
 
-/-- When `A` is a nontrivial unital C⋆-algebra, `MappingCone (0 : A →⋆ₙₐ[ℂ] B)` contains the
-nonzero projection `(1, 0)` and is therefore not contractible. -/
-theorem not_isContractibleCStarAlgebra_zero_of_unital_of_nontrivial (A B : Type*) [CStarAlgebra A]
-    [Nontrivial A] [NonUnitalCStarAlgebra B] :
+/-- When `A` is not contractible, `MappingCone (0 : A →⋆ₙₐ[ℂ] B)` is not contractible, since
+any contraction of `A × CStarSuspension B` restricts via `inl` and `fst` to a contraction of
+`A`. -/
+theorem not_isContractibleCStarAlgebra_zero {A B : Type*} [NonUnitalCStarAlgebra A]
+    [NonUnitalCStarAlgebra B] (hA : ¬IsContractibleCStarAlgebra A) :
     ¬IsContractibleCStarAlgebra (MappingCone (0 : A →⋆ₙₐ[ℂ] B)) := by
   intro h
-  have hprod : IsContractibleCStarAlgebra (A × CStarSuspension B) :=
-    (IsContractibleCStarAlgebra.iff_of_starAlgEquiv (zeroEquivProd A B)).mp h
-  have hidem : IsIdempotentElem ((1 : A), (0 : CStarSuspension B)) := by
-    rw [IsIdempotentElem]; ext <;> simp
-  exact one_ne_zero (congrArg Prod.fst (hprod.eq_zero_of_isIdempotentElem hidem))
+  obtain ⟨H⟩ := (IsContractibleCStarAlgebra.iff_of_starAlgEquiv (zeroEquivProd A B)).mp h
+  have hid :
+      (NonUnitalStarAlgHom.fst ℂ A (CStarSuspension B)).comp
+        ((NonUnitalStarAlgHom.id ℂ (A × CStarSuspension B)).comp
+          (NonUnitalStarAlgHom.inl ℂ A (CStarSuspension B))) = .id ℂ A := by
+    ext a; simp
+  have hzero :
+      (NonUnitalStarAlgHom.fst ℂ A (CStarSuspension B)).comp
+        ((0 : A × CStarSuspension B →⋆ₙₐ[ℂ] A × CStarSuspension B).comp
+          (NonUnitalStarAlgHom.inl ℂ A (CStarSuspension B))) = 0 := by
+    ext a; simp
+  exact hA ⟨hid ▸ hzero ▸
+    (H.compRight (NonUnitalStarAlgHom.inl ℂ A (CStarSuspension B))).compLeft
+      (NonUnitalStarAlgHom.fst ℂ A (CStarSuspension B))
+      (map_continuous (NonUnitalStarAlgHom.fst ℂ A (CStarSuspension B)))⟩
+
+/-- For any noncontractible C⋆-algebra `A` and any C⋆-algebra `B`, `MappingCone (.id ℂ A)` and
+`MappingCone (0 : A →⋆ₙₐ[ℂ] B)` are not `⋆`-homotopy equivalent. -/
+theorem isEmpty_starHomotopyEquiv_id_zero {A B : Type*} [NonUnitalCStarAlgebra A]
+    [NonUnitalCStarAlgebra B] (hA : ¬IsContractibleCStarAlgebra A) :
+    IsEmpty (StarHomotopyEquiv (MappingCone (.id ℂ A)) (MappingCone (0 : A →⋆ₙₐ[ℂ] B))) :=
+  ⟨fun e => not_isContractibleCStarAlgebra_zero hA
+    ((IsContractibleCStarAlgebra.iff_of_starHomotopyEquiv e).mp
+      (isContractibleCStarAlgebra_id A))⟩
+
+/-- When `A` is a nontrivial unital C⋆-algebra, `MappingCone (0 : A →⋆ₙₐ[ℂ] B)` is not
+contractible. -/
+theorem not_isContractibleCStarAlgebra_zero_of_unital_of_nontrivial (A B : Type*) [CStarAlgebra A]
+    [Nontrivial A] [NonUnitalCStarAlgebra B] :
+    ¬IsContractibleCStarAlgebra (MappingCone (0 : A →⋆ₙₐ[ℂ] B)) :=
+  not_isContractibleCStarAlgebra_zero IsContractibleCStarAlgebra.not_of_unital_of_nontrivial
 
 /-- For any nontrivial unital C⋆-algebra `A` and any non-unital C⋆-algebra `B`,
 `MappingCone (.id ℂ A)` and `MappingCone (0 : A →⋆ₙₐ[ℂ] B)` are not `⋆`-homotopy equivalent. -/
 theorem isEmpty_starHomotopyEquiv_id_zero_of_unital_of_nontrivial (A B : Type*) [CStarAlgebra A]
     [Nontrivial A] [NonUnitalCStarAlgebra B] :
     IsEmpty (StarHomotopyEquiv (MappingCone (.id ℂ A)) (MappingCone (0 : A →⋆ₙₐ[ℂ] B))) :=
-  ⟨fun e => not_isContractibleCStarAlgebra_zero_of_unital_of_nontrivial A B
-    ((IsContractibleCStarAlgebra.iff_of_starHomotopyEquiv e).mp
-      (isContractibleCStarAlgebra_id A))⟩
+  isEmpty_starHomotopyEquiv_id_zero IsContractibleCStarAlgebra.not_of_unital_of_nontrivial
 
 end SpecialCases
 

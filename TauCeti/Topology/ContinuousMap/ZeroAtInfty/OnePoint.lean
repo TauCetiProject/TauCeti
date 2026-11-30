@@ -115,7 +115,7 @@ theorem tendsto_restrict_complSingleton_cocompact [TopologicalSpace β] (F : C(K
 continuous function vanishing at infinity. -/
 def restrictComplSingleton [TopologicalSpace β] [Zero β] (F : C(K, β)) {x₀ : K} (hF : F x₀ = 0) :
     C₀({x : K // x ≠ x₀}, β) :=
-  ZeroAtInftyContinuousMap.restrictOfEqZero Topology.IsEmbedding.subtypeVal
+  ZeroAtInftyContinuousMap.restrictOfZeroOnComplRange Topology.IsEmbedding.subtypeVal
     (ZeroAtInftyContinuousMap.ContinuousMap.liftZeroAtInfty F) fun y hy ↦ by
       have hyx : y = x₀ := by_contra fun h ↦ hy ⟨⟨y, h⟩, rfl⟩
       simpa [hyx] using hF
@@ -143,7 +143,8 @@ norm. -/
 theorem norm_restrictComplSingleton {E : Type*} [SeminormedAddCommGroup E] (F : C(K, E))
     {x₀ : K} (hF : F x₀ = 0) :
     ‖F.restrictComplSingleton hF‖ = ‖F‖ := by
-  rw [restrictComplSingleton, ZeroAtInftyContinuousMap.norm_restrictOfEqZero, norm_liftZeroAtInfty]
+  rw [restrictComplSingleton, ZeroAtInftyContinuousMap.norm_restrictOfZeroOnComplRange,
+    norm_liftZeroAtInfty]
 
 end Compact
 
@@ -210,7 +211,7 @@ theorem restrictComplSingleton_extendZero [CompactSpace K] [TopologicalSpace β]
   have h : ContinuousMap.liftZeroAtInfty g.extendZero =
       extendByZero (TauCeti.isOpenEmbedding_complSingleton x₀) g := ext fun _ ↦ rfl
   simpa only [ContinuousMap.restrictComplSingleton, h] using
-    restrictOfEqZero_extendByZero (TauCeti.isOpenEmbedding_complSingleton x₀) g
+    restrictOfZeroOnComplRange_extendByZero (TauCeti.isOpenEmbedding_complSingleton x₀) g
 
 /-- Extending the restriction of `F : C(K, β)` with `F x₀ = 0` by zero recovers `F`. -/
 @[simp]
@@ -218,7 +219,7 @@ theorem extendZero_restrictComplSingleton [CompactSpace K] [TopologicalSpace β]
     {F : C(K, β)} {x₀ : K} (hF : F x₀ = 0) :
     (F.restrictComplSingleton hF).extendZero = F :=
   congrArg toContinuousMap <|
-    extendByZero_restrictOfEqZero (TauCeti.isOpenEmbedding_complSingleton x₀)
+    extendByZero_restrictOfZeroOnComplRange (TauCeti.isOpenEmbedding_complSingleton x₀)
       (ContinuousMap.liftZeroAtInfty F) _
 
 /-- Extension by zero from `{x : K // x ≠ x₀}` to `K` is injective. -/

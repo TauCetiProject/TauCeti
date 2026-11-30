@@ -108,31 +108,31 @@ extension by zero identifies `C₀(X, A)` with `TwoSidedIdeal.ker (evalNonUnital
 -/
 noncomputable def equivKerEvalOfRangeComplSingleton (A : Type*) [NonUnitalCStarAlgebra A]
     (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ range e ↔ y = y₀) :
-    C₀(X, A) ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀) where
-  toFun f := ⟨extendByZero he f, by
-    rw [TwoSidedIdeal.mem_ker, evalNonUnitalStarAlgHom_apply]
-    exact extendByZero_apply_of_notMem he f ((hcompl y₀).mpr rfl)⟩
-  invFun g := restrictOfEqZero he.isEmbedding (g : C₀(Y, A)) fun y hy => by
-    rw [(hcompl y).mp hy]
-    have hg := (TwoSidedIdeal.mem_ker (evalNonUnitalStarAlgHom ℂ A y₀)).mp g.property
-    rwa [evalNonUnitalStarAlgHom_apply] at hg
-  left_inv f := restrictOfEqZero_extendByZero he f
-  right_inv g := Subtype.ext (extendByZero_restrictOfEqZero he (g : C₀(Y, A)) _)
-  map_mul' f₁ f₂ := Subtype.ext (extendByZero_mul he f₁ f₂)
-  map_add' f₁ f₂ := Subtype.ext (extendByZero_add he f₁ f₂)
-  map_smul' c f := Subtype.ext (extendByZero_smul he c f)
-  map_star' f := Subtype.ext (extendByZero_star he f)
+    C₀(X, A) ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀) :=
+  (extendByZeroStarAlgEquiv ℂ A he).trans
+    { toFun g := ⟨g.val, (TwoSidedIdeal.mem_ker _).mpr <| by
+        simpa using mem_zeroOnComplRangeSubalgebra.mp g.property y₀ ((hcompl y₀).mpr rfl)⟩
+      invFun g := ⟨g.val, mem_zeroOnComplRangeSubalgebra.mpr fun y hy => by
+        simpa [(hcompl y).mp hy] using
+          (TwoSidedIdeal.mem_ker (evalNonUnitalStarAlgHom ℂ A y₀)).mp g.property⟩
+      left_inv _ := rfl
+      right_inv _ := rfl
+      map_mul' _ _ := rfl
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      map_star' _ := rfl }
 
 @[simp] theorem coe_equivKerEvalOfRangeComplSingleton_apply {A : Type*} [NonUnitalCStarAlgebra A]
     (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ range e ↔ y = y₀) (f : C₀(X, A)) :
     ((equivKerEvalOfRangeComplSingleton A he hcompl f :
-      TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀)) : C₀(Y, A)) = extendByZero he f := (rfl)
+      TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀)) : C₀(Y, A)) = extendByZero he f := by
+  simp [equivKerEvalOfRangeComplSingleton]
 
 @[simp] theorem equivKerEvalOfRangeComplSingleton_symm_apply {A : Type*} [NonUnitalCStarAlgebra A]
     (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ range e ↔ y = y₀)
     (g : TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀)) (x : X) :
     (equivKerEvalOfRangeComplSingleton A he hcompl).symm g x = (g : C₀(Y, A)) (e x) :=
-  restrictOfEqZero_apply he.isEmbedding (g : C₀(Y, A)) _ x
+  extendByZeroStarAlgEquiv_symm_apply he _ x
 
 end KerEval
 

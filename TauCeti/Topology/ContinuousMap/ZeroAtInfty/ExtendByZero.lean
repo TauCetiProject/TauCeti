@@ -16,14 +16,14 @@ infinity `f : C₀(X, R)` extends by `0` outside `Set.range e` to a continuous f
 infinity `ZeroAtInftyContinuousMap.extendByZero he f : C₀(Y, R)`. In the opposite direction, for any
 topological embedding `e : X → Y` (with no separation assumption on `Y`), restricting a function
 `g : C₀(Y, R)` that vanishes outside `Set.range e` along `e` produces a function
-`ZeroAtInftyContinuousMap.restrictOfEqZero he g hg : C₀(X, R)`.
+`ZeroAtInftyContinuousMap.restrictOfZeroOnComplRange he g hg : C₀(X, R)`.
 
-Together these operations give a bijection between `C₀(X, R)` and the subset
-`{g : C₀(Y, R) | ∀ y ∉ Set.range e, g y = 0}` of functions vanishing outside `Set.range e`; when `R`
-is a pointed pseudometric space, this identification is an isometry (and preserves the supremum
-norm when `R` is a seminormed additive commutative group). Key instances are the inclusions of open
-intervals `(0, 1) ↪ (0, 1] ↪ [0, 1]`, which identify the suspension and cone of a normed or
-C⋆-algebra with the endpoint-vanishing ideals of the cone and path algebras.
+For an open embedding into an `R₁` space, together these operations give a bijection between
+`C₀(X, R)` and the subset `{g : C₀(Y, R) | ∀ y ∉ Set.range e, g y = 0}` of functions vanishing
+outside `Set.range e`; when `R` is a pointed pseudometric space, this identification is an isometry
+(and preserves the supremum norm when `R` is a seminormed additive commutative group). Key instances
+are the inclusions of open intervals `(0, 1) ↪ (0, 1] ↪ [0, 1]`, which identify the suspension and
+cone of a normed or C⋆-algebra with the endpoint-vanishing ideals of the cone and path algebras.
 
 ## Main declarations
 
@@ -34,13 +34,13 @@ C⋆-algebra with the endpoint-vanishing ideals of the cone and path algebras.
 * `ZeroAtInftyContinuousMap.isometry_extendByZero` and `ZeroAtInftyContinuousMap.norm_extendByZero`:
   extension by zero is an isometry for pointed pseudometric codomains and preserves the supremum
   norm for seminormed additive commutative group codomains.
-* `ZeroAtInftyContinuousMap.restrictOfEqZero`,
-  `ZeroAtInftyContinuousMap.isometry_restrictOfEqZero`,
-  `ZeroAtInftyContinuousMap.continuous_restrictOfEqZero`, and
-  `ZeroAtInftyContinuousMap.norm_restrictOfEqZero`: restrict `g : C₀(Y, R)` vanishing outside
-  `Set.range e` along an embedding `e : X → Y` to `C₀(X, R)`, isometrically (and continuously in
-  families) for pointed pseudometric codomains and norm-preservingly for seminormed additive
-  commutative group codomains.
+* `ZeroAtInftyContinuousMap.restrictOfZeroOnComplRange`,
+  `ZeroAtInftyContinuousMap.isometry_restrictOfZeroOnComplRange`,
+  `ZeroAtInftyContinuousMap.continuous_restrictOfZeroOnComplRange`, and
+  `ZeroAtInftyContinuousMap.norm_restrictOfZeroOnComplRange`: restrict `g : C₀(Y, R)` vanishing
+  outside `Set.range e` along an embedding `e : X → Y` to `C₀(X, R)`, isometrically (and
+  continuously in families) for pointed pseudometric codomains and norm-preservingly for seminormed
+  additive commutative group codomains.
 * `ZeroAtInftyContinuousMap.range_extendByZero`: the range of `extendByZero he` is
   `{g : C₀(Y, R) | ∀ y ∉ Set.range e, g y = 0}`.
 -/
@@ -142,8 +142,8 @@ variable [Zero R] {e : X → Y}
 
 /-- Restrict `g : C₀(Y, R)` vanishing outside `Set.range e` along an embedding `e : X → Y` to
 `C₀(X, R)`. -/
-def restrictOfEqZero (he : IsEmbedding e) (g : C₀(Y, R)) (hg : ∀ y ∉ range e, g y = 0) :
-    C₀(X, R) where
+def restrictOfZeroOnComplRange (he : IsEmbedding e) (g : C₀(Y, R))
+    (hg : ∀ y ∉ range e, g y = 0) : C₀(X, R) where
   toFun x := g (e x)
   continuous_toFun := g.continuous.comp he.continuous
   zero_at_infty' := (nhds_basis_opens (0 : R)).tendsto_right_iff.mpr fun V ⟨hV0, hVopen⟩ => by
@@ -157,20 +157,22 @@ def restrictOfEqZero (he : IsEmbedding e) (g : C₀(Y, R)) (hg : ∀ y ∉ range
       he.isCompact_iff.mpr (by rwa [image_preimage_eq_of_subset hC_range]),
       fun _ hx => not_not.mp hx⟩
 
-@[simp] theorem restrictOfEqZero_apply (he : IsEmbedding e) (g : C₀(Y, R))
-    (hg : ∀ y ∉ range e, g y = 0) (x : X) : restrictOfEqZero he g hg x = g (e x) := (rfl)
+@[simp] theorem restrictOfZeroOnComplRange_apply (he : IsEmbedding e) (g : C₀(Y, R))
+    (hg : ∀ y ∉ range e, g y = 0) (x : X) :
+    restrictOfZeroOnComplRange he g hg x = g (e x) := (rfl)
 
-@[simp] theorem restrictOfEqZero_zero (he : IsEmbedding e) :
-    restrictOfEqZero he (0 : C₀(Y, R)) (fun _ _ => rfl) = 0 := ext fun _ => rfl
+@[simp] theorem restrictOfZeroOnComplRange_zero (he : IsEmbedding e) :
+    restrictOfZeroOnComplRange he (0 : C₀(Y, R)) (fun _ _ => rfl) = 0 := ext fun _ => rfl
 
 @[simp]
-theorem restrictOfEqZero_extendByZero [R1Space Y] (he : IsOpenEmbedding e) (f : C₀(X, R)) :
-    restrictOfEqZero he.isEmbedding (extendByZero he f)
+theorem restrictOfZeroOnComplRange_extendByZero [R1Space Y] (he : IsOpenEmbedding e)
+    (f : C₀(X, R)) :
+    restrictOfZeroOnComplRange he.isEmbedding (extendByZero he f)
       (fun _ hy => extendByZero_apply_of_notMem he f hy) = f := ext (extendByZero_apply he f)
 
-@[simp] theorem extendByZero_restrictOfEqZero [R1Space Y] (he : IsOpenEmbedding e) (g : C₀(Y, R))
-    (hg : ∀ y ∉ range e, g y = 0) :
-    extendByZero he (restrictOfEqZero he.isEmbedding g hg) = g :=
+@[simp] theorem extendByZero_restrictOfZeroOnComplRange [R1Space Y] (he : IsOpenEmbedding e)
+    (g : C₀(Y, R)) (hg : ∀ y ∉ range e, g y = 0) :
+    extendByZero he (restrictOfZeroOnComplRange he.isEmbedding g hg) = g :=
   eq_of_apply_eq_of_zero_on_compl_range e (fun _ => by simp)
     (fun _ => extendByZero_apply_of_notMem he _) hg
 
@@ -180,7 +182,8 @@ restriction along the embedding `he.isEmbedding`). -/
 theorem range_extendByZero [R1Space Y] (he : IsOpenEmbedding e) :
     range (extendByZero (R := R) he) = {g : C₀(Y, R) | ∀ y ∉ range e, g y = 0} :=
   Set.ext fun g => ⟨fun ⟨f, hf⟩ _ hy => hf ▸ extendByZero_apply_of_notMem he f hy,
-    fun hg => ⟨restrictOfEqZero he.isEmbedding g hg, extendByZero_restrictOfEqZero he g hg⟩⟩
+    fun hg => ⟨restrictOfZeroOnComplRange he.isEmbedding g hg,
+      extendByZero_restrictOfZeroOnComplRange he g hg⟩⟩
 
 end Restrict
 
@@ -188,40 +191,45 @@ section RestrictAlgebraic
 
 variable {e : X → Y}
 
-@[simp] theorem restrictOfEqZero_add [AddZeroClass R] [ContinuousAdd R] (he : IsEmbedding e)
-    (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0) (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
-    restrictOfEqZero he (g₁ + g₂) (fun y hy => by simp [hg₁ y hy, hg₂ y hy]) =
-      restrictOfEqZero he g₁ hg₁ + restrictOfEqZero he g₂ hg₂ :=
+@[simp] theorem restrictOfZeroOnComplRange_add [AddZeroClass R] [ContinuousAdd R]
+    (he : IsEmbedding e) (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0)
+    (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
+    restrictOfZeroOnComplRange he (g₁ + g₂) (fun y hy => by simp [hg₁ y hy, hg₂ y hy]) =
+      restrictOfZeroOnComplRange he g₁ hg₁ + restrictOfZeroOnComplRange he g₂ hg₂ :=
   ext fun _ => rfl
 
-@[simp] theorem restrictOfEqZero_neg [AddGroup R] [IsTopologicalAddGroup R] (he : IsEmbedding e)
-    (g : C₀(Y, R)) (hg : ∀ y ∉ range e, g y = 0) :
-    restrictOfEqZero he (-g) (fun y hy => by simp [hg y hy]) = -restrictOfEqZero he g hg :=
+@[simp] theorem restrictOfZeroOnComplRange_neg [AddGroup R] [IsTopologicalAddGroup R]
+    (he : IsEmbedding e) (g : C₀(Y, R)) (hg : ∀ y ∉ range e, g y = 0) :
+    restrictOfZeroOnComplRange he (-g) (fun y hy => by simp [hg y hy]) =
+      -restrictOfZeroOnComplRange he g hg :=
   ext fun _ => rfl
 
-@[simp] theorem restrictOfEqZero_sub [AddGroup R] [IsTopologicalAddGroup R] (he : IsEmbedding e)
-    (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0) (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
-    restrictOfEqZero he (g₁ - g₂) (fun y hy => by simp [hg₁ y hy, hg₂ y hy]) =
-      restrictOfEqZero he g₁ hg₁ - restrictOfEqZero he g₂ hg₂ :=
+@[simp] theorem restrictOfZeroOnComplRange_sub [AddGroup R] [IsTopologicalAddGroup R]
+    (he : IsEmbedding e) (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0)
+    (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
+    restrictOfZeroOnComplRange he (g₁ - g₂) (fun y hy => by simp [hg₁ y hy, hg₂ y hy]) =
+      restrictOfZeroOnComplRange he g₁ hg₁ - restrictOfZeroOnComplRange he g₂ hg₂ :=
   ext fun _ => rfl
 
-@[simp] theorem restrictOfEqZero_mul [MulZeroClass R] [ContinuousMul R] (he : IsEmbedding e)
-    (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0) (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
-    restrictOfEqZero he (g₁ * g₂) (fun y hy => by simp [hg₁ y hy, hg₂ y hy]) =
-      restrictOfEqZero he g₁ hg₁ * restrictOfEqZero he g₂ hg₂ :=
+@[simp] theorem restrictOfZeroOnComplRange_mul [MulZeroClass R] [ContinuousMul R]
+    (he : IsEmbedding e) (g₁ g₂ : C₀(Y, R)) (hg₁ : ∀ y ∉ range e, g₁ y = 0)
+    (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
+    restrictOfZeroOnComplRange he (g₁ * g₂) (fun y hy => by simp [hg₁ y hy, hg₂ y hy]) =
+      restrictOfZeroOnComplRange he g₁ hg₁ * restrictOfZeroOnComplRange he g₂ hg₂ :=
   ext fun _ => rfl
 
 @[simp]
-theorem restrictOfEqZero_smul {S : Type*} [Zero R] [SMulZeroClass S R] [ContinuousConstSMul S R]
-    (he : IsEmbedding e) (c : S) (g : C₀(Y, R)) (hg : ∀ y ∉ range e, g y = 0) :
-    restrictOfEqZero he (c • g) (fun y hy => by simp [hg y hy]) =
-      c • restrictOfEqZero he g hg :=
+theorem restrictOfZeroOnComplRange_smul {S : Type*} [Zero R] [SMulZeroClass S R]
+    [ContinuousConstSMul S R] (he : IsEmbedding e) (c : S) (g : C₀(Y, R))
+    (hg : ∀ y ∉ range e, g y = 0) :
+    restrictOfZeroOnComplRange he (c • g) (fun y hy => by simp [hg y hy]) =
+      c • restrictOfZeroOnComplRange he g hg :=
   ext fun _ => rfl
 
-@[simp] theorem restrictOfEqZero_star [AddMonoid R] [StarAddMonoid R] [ContinuousStar R]
+@[simp] theorem restrictOfZeroOnComplRange_star [AddMonoid R] [StarAddMonoid R] [ContinuousStar R]
     (he : IsEmbedding e) (g : C₀(Y, R)) (hg : ∀ y ∉ range e, g y = 0) :
-    restrictOfEqZero he (star g) (fun y hy => by simp [hg y hy]) =
-      star (restrictOfEqZero he g hg) :=
+    restrictOfZeroOnComplRange he (star g) (fun y hy => by simp [hg y hy]) =
+      star (restrictOfZeroOnComplRange he g hg) :=
   ext fun _ => rfl
 
 end RestrictAlgebraic
@@ -272,62 +280,55 @@ section PseudoMetric
 variable {X Y β : Type*} [TopologicalSpace X] [TopologicalSpace Y] [PseudoMetricSpace β] [Zero β]
   {e : X → Y}
 
-/-- Extension by zero along an open embedding `e : X → Y` into an `R₁` space preserves the sup
-distance and is therefore an isometry `C₀(X, β) → C₀(Y, β)`. -/
-theorem isometry_extendByZero [R1Space Y] (he : IsOpenEmbedding e) :
-    Isometry (extendByZero (R := β) he) :=
-  Isometry.of_dist_eq fun f g => by
-    refine le_antisymm ?_ ?_
-    · rw [← dist_toBCF_eq_dist]
-      refine (BoundedContinuousFunction.dist_le dist_nonneg).mpr fun y => ?_
-      by_cases hy : y ∈ range e
-      · obtain ⟨x, rfl⟩ := hy
-        simpa only [toBCF_apply, extendByZero_apply, ← dist_toBCF_eq_dist] using
-          BoundedContinuousFunction.dist_coe_le_dist (f := f.toBCF) (g := g.toBCF) x
-      · simp [hy, dist_nonneg]
-    · rw [← dist_toBCF_eq_dist]
-      refine (BoundedContinuousFunction.dist_le dist_nonneg).mpr fun x => ?_
-      simpa only [toBCF_apply, extendByZero_apply, ← dist_toBCF_eq_dist] using
-        BoundedContinuousFunction.dist_coe_le_dist
-          (f := (extendByZero he f).toBCF) (g := (extendByZero he g).toBCF) (e x)
-
-@[simp] theorem toBCF_restrictOfEqZero (he : IsEmbedding e) (g : C₀(Y, β))
+@[simp] theorem toBCF_restrictOfZeroOnComplRange (he : IsEmbedding e) (g : C₀(Y, β))
     (hg : ∀ y ∉ range e, g y = 0) :
-    (restrictOfEqZero he g hg).toBCF = g.toBCF.compContinuous ⟨e, he.continuous⟩ := (rfl)
+    (restrictOfZeroOnComplRange he g hg).toBCF = g.toBCF.compContinuous ⟨e, he.continuous⟩ := (rfl)
 
 /-- Restricting two functions in `C₀(Y, β)` vanishing outside `Set.range e` along an embedding `e`
 does not increase the supremum distance. -/
-theorem dist_restrictOfEqZero_le (he : IsEmbedding e) (g₁ g₂ : C₀(Y, β))
+theorem dist_restrictOfZeroOnComplRange_le (he : IsEmbedding e) (g₁ g₂ : C₀(Y, β))
     (hg₁ : ∀ y ∉ range e, g₁ y = 0) (hg₂ : ∀ y ∉ range e, g₂ y = 0) :
-    dist (restrictOfEqZero he g₁ hg₁) (restrictOfEqZero he g₂ hg₂) ≤ dist g₁ g₂ := by
-  rw [← dist_toBCF_eq_dist, ← dist_toBCF_eq_dist, toBCF_restrictOfEqZero, toBCF_restrictOfEqZero]
+    dist (restrictOfZeroOnComplRange he g₁ hg₁) (restrictOfZeroOnComplRange he g₂ hg₂) ≤
+      dist g₁ g₂ := by
+  rw [← dist_toBCF_eq_dist, ← dist_toBCF_eq_dist, toBCF_restrictOfZeroOnComplRange,
+    toBCF_restrictOfZeroOnComplRange]
   simpa using (BoundedContinuousFunction.lipschitz_compContinuous ⟨e, he.continuous⟩).dist_le_mul
     g₁.toBCF g₂.toBCF
 
 /-- Restriction along a topological embedding `e : X → Y` on the subtype of functions in `C₀(Y, β)`
 vanishing outside `Set.range e` preserves the supremum distance and is therefore an isometry. -/
-theorem isometry_restrictOfEqZero (he : IsEmbedding e) :
+theorem isometry_restrictOfZeroOnComplRange (he : IsEmbedding e) :
     Isometry (fun g : {g : C₀(Y, β) | ∀ y ∉ range e, g y = 0} =>
-      restrictOfEqZero he g.val g.property) :=
+      restrictOfZeroOnComplRange he g.val g.property) :=
   Isometry.of_dist_eq fun g₁ g₂ => le_antisymm
-    (dist_restrictOfEqZero_le he g₁.val g₂.val g₁.property g₂.property)
+    (dist_restrictOfZeroOnComplRange_le he g₁.val g₂.val g₁.property g₂.property)
     (by
       rw [← dist_toBCF_eq_dist]
       refine (BoundedContinuousFunction.dist_le dist_nonneg).mpr fun y => ?_
       by_cases hy : y ∈ range e
       · obtain ⟨x, rfl⟩ := hy
-        simpa only [toBCF_apply, restrictOfEqZero_apply, ← dist_toBCF_eq_dist] using
+        simpa only [toBCF_apply, restrictOfZeroOnComplRange_apply, ← dist_toBCF_eq_dist] using
           BoundedContinuousFunction.dist_coe_le_dist
-            (f := (restrictOfEqZero he g₁.val g₁.property).toBCF)
-            (g := (restrictOfEqZero he g₂.val g₂.property).toBCF) x
+            (f := (restrictOfZeroOnComplRange he g₁.val g₁.property).toBCF)
+            (g := (restrictOfZeroOnComplRange he g₂.val g₂.property).toBCF) x
       · simp [g₁.property y hy, g₂.property y hy, dist_nonneg])
+
+/-- Extension by zero along an open embedding `e : X → Y` into an `R₁` space preserves the sup
+distance and is therefore an isometry `C₀(X, β) → C₀(Y, β)`. -/
+theorem isometry_extendByZero [R1Space Y] (he : IsOpenEmbedding e) :
+    Isometry (extendByZero (R := β) he) :=
+  Isometry.of_dist_eq fun f g => by
+    have h := (isometry_restrictOfZeroOnComplRange (β := β) he.isEmbedding).dist_eq
+      ⟨extendByZero he f, fun _ => extendByZero_apply_of_notMem he f⟩
+      ⟨extendByZero he g, fun _ => extendByZero_apply_of_notMem he g⟩
+    simpa only [restrictOfZeroOnComplRange_extendByZero, Subtype.dist_eq] using h.symm
 
 /-- A continuous family `G : ι → C₀(Y, β)` vanishing outside `Set.range e` restricts continuously
 to `C₀(X, β)` along an embedding `e : X → Y`. -/
-theorem continuous_restrictOfEqZero {ι : Type*} [TopologicalSpace ι] (he : IsEmbedding e)
+theorem continuous_restrictOfZeroOnComplRange {ι : Type*} [TopologicalSpace ι] (he : IsEmbedding e)
     {G : ι → C₀(Y, β)} (hG_cont : Continuous G) (hG : ∀ i y, y ∉ range e → G i y = 0) :
-    Continuous fun i => restrictOfEqZero he (G i) (hG i) :=
-  (isometry_restrictOfEqZero he).continuous.comp (hG_cont.subtype_mk hG)
+    Continuous fun i => restrictOfZeroOnComplRange he (G i) (hG i) :=
+  (isometry_restrictOfZeroOnComplRange he).continuous.comp (hG_cont.subtype_mk hG)
 
 end PseudoMetric
 
@@ -346,11 +347,12 @@ supremum norm. -/
 outside `Set.range e` preserves the supremum norm (without requiring `e` to be open or `Y` to be
 `R₁`). -/
 @[simp]
-theorem norm_restrictOfEqZero (he : IsEmbedding e) (g : C₀(Y, E)) (hg : ∀ y ∉ range e, g y = 0) :
-    ‖restrictOfEqZero he g hg‖ = ‖g‖ := by
-  rw [← dist_zero_right, ← restrictOfEqZero_zero he]
+theorem norm_restrictOfZeroOnComplRange (he : IsEmbedding e) (g : C₀(Y, E))
+    (hg : ∀ y ∉ range e, g y = 0) :
+    ‖restrictOfZeroOnComplRange he g hg‖ = ‖g‖ := by
+  rw [← dist_zero_right, ← restrictOfZeroOnComplRange_zero he]
   simpa [Subtype.dist_eq, dist_zero_right] using
-    (isometry_restrictOfEqZero (β := E) he).dist_eq ⟨g, hg⟩ ⟨0, fun _ _ => rfl⟩
+    (isometry_restrictOfZeroOnComplRange (β := E) he).dist_eq ⟨g, hg⟩ ⟨0, fun _ _ => rfl⟩
 
 end Normed
 
