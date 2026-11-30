@@ -154,22 +154,31 @@ theorem constOne_apply (c : SimilarityClass k) : (constOne : HallAlgebra k) c = 
 
 /-- The rank-`n` part `A|_n` of `A` as a `ℂ`-linear projection: equal to `A` on the classes of
 size `n` and to `0` on the others. -/
-def rankPart (n : ℕ) : HallAlgebra k →ₗ[ℂ] HallAlgebra k where
-  toFun F c := if c.dim = n then F c else 0
-  map_add' F H := by ext c; by_cases h : c.dim = n <;> simp [h]
-  map_smul' a F := by ext c; by_cases h : c.dim = n <;> simp [h]
+def rankPart (n : ℕ) : HallAlgebra k →ₗ[ℂ] HallAlgebra k :=
+  LinearMap.mulLeft ℂ (fun c : SimilarityClass k ↦ if c.dim = n then (1 : ℂ) else 0)
 
 /-- The value of `A|_n` at a class. -/
 @[simp]
 theorem rankPart_apply (n : ℕ) (F : HallAlgebra k) (c : SimilarityClass k) :
-    rankPart n F c = if c.dim = n then F c else 0 :=
-  (rfl)
+    rankPart n F c = if c.dim = n then F c else 0 := by
+  rw [rankPart, LinearMap.mulLeft_apply, Pi.mul_apply]
+  by_cases hc : c.dim = n
+  · simp only [hc, ↓reduceIte, one_mul]
+  · simp only [hc, ↓reduceIte, zero_mul]
 
 /-- Composing two rank projections gives the same projection when the ranks coincide and `0`
 otherwise. -/
 theorem rankPart_rankPart (m n : ℕ) (F : HallAlgebra k) :
     rankPart m (rankPart n F) = if m = n then rankPart n F else 0 := by
-  split_ifs with h <;> ext c <;> by_cases hc : c.dim = n <;> simp_all [rankPart_apply, eq_comm]
+  have h_ind (r : ℕ) (G : HallAlgebra k) :
+      rankPart r G = (SimilarityClass.dim ⁻¹' {r}).indicator G :=
+    ext fun c ↦ by simp [rankPart_apply, Set.indicator]
+  rw [h_ind m, h_ind n, Set.indicator_indicator]
+  split_ifs with h
+  · subst h
+    rw [Set.inter_self, ← h_ind]
+  · rw [((Set.disjoint_singleton.mpr h).preimage SimilarityClass.dim).inter_eq, Set.indicator_empty]
+    rfl
 
 /-- Applying `rankPart n` twice is the same as applying it once. -/
 @[simp]
@@ -183,14 +192,28 @@ theorem rankPart_rankPart_of_ne {m n : ℕ} (h : m ≠ n) (F : HallAlgebra k) :
     rankPart m (rankPart n F) = 0 := by
   simp [rankPart_rankPart, h]
 
+/-- An element is fixed by `rankPart n` if and only if it vanishes off the classes of size `n`. -/
+theorem rankPart_eq_self_iff (n : ℕ) (F : HallAlgebra k) :
+    rankPart n F = F ↔ ∀ c : SimilarityClass k, c.dim ≠ n → F c = 0 := by
+  constructor
+  · intro h c hc
+    rw [← h]
+    simp [rankPart_apply, hc]
+  · intro h
+    ext c
+    by_cases hc : c.dim = n
+    · simp [rankPart_apply, hc]
+    · simp [rankPart_apply, hc, h c hc]
+
 /-- The unit of the Hall algebra: the indicator of the classes of size `0`. -/
 instance : One (HallAlgebra k) :=
   ⟨rankPart 0 constOne⟩
 
 /-- The unit `1` is the indicator of the classes of size `0`. -/
 @[simp]
-theorem one_apply (c : SimilarityClass k) : (1 : HallAlgebra k) c = if c.dim = 0 then 1 else 0 :=
-  rankPart_apply 0 constOne c
+theorem one_apply (c : SimilarityClass k) : (1 : HallAlgebra k) c = if c.dim = 0 then 1 else 0 := by
+  have h_one : (1 : HallAlgebra k) = rankPart 0 constOne := rfl
+  rw [h_one, rankPart_apply, constOne_apply]
 
 /-- The value of `A` at the class of `g`, as a class function on `GL_n(k)`. -/
 noncomputable def toClassFunction (F : HallAlgebra k) (n : Type*) [Fintype n] [DecidableEq n] :
@@ -207,6 +230,13 @@ noncomputable def toClassFunction (F : HallAlgebra k) (n : Type*) [Fintype n] [D
 theorem toClassFunction_apply (F : HallAlgebra k) {n : Type*} [Fintype n] [DecidableEq n]
     (g : GL n k) : (F.toClassFunction n).val g = F (ofEnd (Matrix.toLin' (g : Matrix n n k))) :=
   (rfl)
+
+/-- Restricting `A|_{|ι|}` to `GL ι k` agrees with restricting `A` to `GL ι k`. -/
+@[simp]
+theorem toClassFunction_rankPart (F : HallAlgebra k) (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    (rankPart (Fintype.card ι) F).toClassFunction ι = F.toClassFunction ι := by
+  ext g
+  simp [toClassFunction_apply, rankPart_apply, dim_ofEnd, Module.finrank_fintype_fun_eq_card]
 
 /-! ### The product -/
 
@@ -277,6 +307,22 @@ theorem mul_apply_eq_zero_of_dim_lt {F H : HallAlgebra k} {m n : ℕ}
   rcases lt_or_ge (finrank k W) m with h_lt | h_ge
   · rw [hF _ (by simpa using h_lt), zero_mul]
   · rw [hH _ (by simp; omega), mul_zero]
+
+/-- The induction product of a rank-`m` element and a rank-`n` element is supported in rank
+`m + n`. -/
+@[simp]
+theorem rankPart_mul_rankPart (m n : ℕ) (F H : HallAlgebra k) :
+    rankPart (m + n) (rankPart m F * rankPart n H) = rankPart m F * rankPart n H := by
+  rw [rankPart_eq_self_iff]
+  intro c hc
+  rw [← ofEnd_rep c, mul_ofEnd]
+  refine finsum_eq_zero_of_forall_eq_zero fun W ↦ ?_
+  have h_dims := (W : Submodule k (Fin c.dim → k)).finrank_quotient_add_finrank
+  rw [finrank_fin_fun] at h_dims
+  by_cases hm : finrank k W = m
+  · have hn : finrank k ((Fin c.dim → k) ⧸ (W : Submodule k (Fin c.dim → k))) ≠ n := by omega
+    simp [rankPart_apply, hn]
+  · simp [rankPart_apply, hm]
 
 /-- The value of `A ∗ A′` at a class `c` only depends on the values of `A′` at classes of size at
 most `c.dim`. -/

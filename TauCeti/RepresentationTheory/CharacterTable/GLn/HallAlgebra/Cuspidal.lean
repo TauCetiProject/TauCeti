@@ -180,7 +180,7 @@ theorem blockAverage_moebius (c : SimilarityClass k) :
   refine ext_ofEnd fun _ x ↦ ?_
   have := Fintype.ofFinite x.invtSubmodule
   have h_mackey := blockAverage_mul x y moebius constOne
-  rw [moebius_mul_constOne, blockAverage_one_ofEnd, finsum_eq_sum_of_fintype] at h_mackey
+  rw [moebius_mul_constOne, blockAverage_one, finsum_eq_sum_of_fintype] at h_mackey
   simp only [blockAverage_constOne] at h_mackey
   rw [mul_ofEnd_eq_sum, mul_ofEnd_eq_sum]
   simp only [F, F', constOne_apply, mul_one, smul_mul_assoc, smul_apply,

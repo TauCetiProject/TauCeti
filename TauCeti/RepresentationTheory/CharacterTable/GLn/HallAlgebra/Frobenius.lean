@@ -336,9 +336,7 @@ private theorem rankInner_prod_rankPart_insert (F : ι → HallAlgebra k) {m : �
       simp only [toClassFunction_apply]
       rw [ofEnd_diagBlock_assemble hb _ (hm a ha).ne]
   rw [Finset.prod_insert hm', h_s, toClassFunction_apply X, ofEnd_assemble,
-    diagBlock_assemble_self]
-  simp only [toClassFunction_apply, rankPart_apply, dim_ofEnd,
-    Module.finrank_fintype_fun_eq_card, ↓reduceIte, map_mul]
+    diagBlock_assemble_self, toClassFunction_rankPart, map_mul]
   ring
 
 /-- Frobenius reciprocity for the restriction to `GL n k` of an element `X` of the Hall algebra. -/
