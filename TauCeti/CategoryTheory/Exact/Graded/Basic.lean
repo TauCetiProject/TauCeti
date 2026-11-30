@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Exact.Equivalence
-public import TauCeti.CategoryTheory.Linear.LinearFunctor
 import TauCeti.CategoryTheory.EqToHom
 
 /-!

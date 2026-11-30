@@ -418,26 +418,6 @@ variable {D : Type*} [Category* D] [Preadditive D]
 variable (e : C ≌ D) (k : Type*) [Ring k] [Linear k C] [Linear k D]
   [e.functor.Additive] [e.functor.Linear k]
 
-/-- The morphism map of a linear equivalence carries the radical onto the radical. -/
-private theorem jacobsonRadicalSubmodule_map_homLinearEquiv (X Y : C) :
-    (jacobsonRadicalSubmodule k X Y).map (e.functor.homLinearEquiv k X Y).toLinearMap =
-      jacobsonRadicalSubmodule k (e.functor.obj X) (e.functor.obj Y) := by
-  ext f
-  rw [Submodule.mem_map_equiv, mem_jacobsonRadicalSubmodule, mem_jacobsonRadicalSubmodule,
-    ← e.functor.map_mem_jacobsonRadical_iff]
-  simp only [Functor.homLinearEquiv_symm_apply, Functor.map_preimage]
-
-/-- The morphism map of a linear equivalence carries the square of the radical onto the square
-of the radical, by `CategoryTheory.Equivalence.jacobsonRadicalIdeal_pow_comap` at power two. -/
-private theorem jacobsonRadicalSqSubmodule_map_homLinearEquiv (X Y : C) :
-    (jacobsonRadicalSqSubmodule k X Y).map (e.functor.homLinearEquiv k X Y).toLinearMap =
-      jacobsonRadicalSqSubmodule k (e.functor.obj X) (e.functor.obj Y) := by
-  ext f
-  rw [Submodule.mem_map_equiv, mem_jacobsonRadicalSqSubmodule, mem_jacobsonRadicalSqSubmodule,
-    ← jacobsonRadicalIdeal_sq_hom, ← jacobsonRadicalIdeal_sq_hom,
-    ← e.jacobsonRadicalIdeal_pow_comap 2, MorphismIdeal.mem_comap_hom]
-  simp only [Functor.homLinearEquiv_symm_apply, Functor.map_preimage]
-
 /-- An additive, `k`-linear equivalence of categories induces a linear equivalence on spaces of
 irreducible morphisms. Its action is induced by mapping the radical morphisms that represent the
 classes.
@@ -452,8 +432,8 @@ noncomputable def _root_.CategoryTheory.Equivalence.irreducibleMorphismSpaceEqui
     irreducibleMorphismSpace k X Y ≃ₗ[k]
       irreducibleMorphismSpace k (e.functor.obj X) (e.functor.obj Y) :=
   irreducibleMorphismSpaceEquivOfHomEquiv k (e.functor.homLinearEquiv k X Y)
-    (jacobsonRadicalSubmodule_map_homLinearEquiv e k X Y)
-    (jacobsonRadicalSqSubmodule_map_homLinearEquiv e k X Y)
+    (Functor.jacobsonRadicalSubmodule_map_homLinearEquiv k e.functor X Y)
+    (Equivalence.jacobsonRadicalSqSubmodule_map_homLinearEquiv k e X Y)
 
 /-- On a radical morphism class the induced equivalence is given by the functor's morphism map. -/
 @[simp]

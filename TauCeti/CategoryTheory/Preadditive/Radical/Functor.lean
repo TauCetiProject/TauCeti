@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Equivalence
+public import TauCeti.CategoryTheory.Linear.FullyFaithful
 
 /-!
 # The radical under fully faithful functors and equivalences
@@ -72,5 +73,36 @@ theorem Equivalence.jacobsonRadicalIdeal_pow_comap (e : C ≌ D) [e.functor.Addi
   | succ n ih =>
     rw [pow_succ, pow_succ, MorphismIdeal.comap_mul_of_equivalence, ih,
       e.functor.jacobsonRadicalIdeal_comap]
+
+section Linear
+
+variable (k : Type*) [Ring k] [CategoryTheory.Linear k C] [CategoryTheory.Linear k D]
+
+/-- **A fully faithful linear functor carries the radical onto the radical**, on each space of
+morphisms. -/
+@[simp]
+theorem Functor.jacobsonRadicalSubmodule_map_homLinearEquiv (F : C ⥤ D) [F.Additive]
+    [F.Linear k] [F.Full] [F.Faithful] (X Y : C) :
+    (jacobsonRadicalSubmodule k X Y).map (F.homLinearEquiv k X Y).toLinearMap =
+      jacobsonRadicalSubmodule k (F.obj X) (F.obj Y) := by
+  ext f
+  rw [Submodule.mem_map_equiv, mem_jacobsonRadicalSubmodule, mem_jacobsonRadicalSubmodule,
+    ← F.map_mem_jacobsonRadical_iff]
+  simp only [Functor.homLinearEquiv_symm_apply, Functor.map_preimage]
+
+/-- **A linear equivalence carries the square of the radical onto the square of the radical**,
+by `CategoryTheory.Equivalence.jacobsonRadicalIdeal_pow_comap` at power two. -/
+@[simp]
+theorem Equivalence.jacobsonRadicalSqSubmodule_map_homLinearEquiv (e : C ≌ D)
+    [e.functor.Additive] [e.functor.Linear k] (X Y : C) :
+    (jacobsonRadicalSqSubmodule k X Y).map (e.functor.homLinearEquiv k X Y).toLinearMap =
+      jacobsonRadicalSqSubmodule k (e.functor.obj X) (e.functor.obj Y) := by
+  ext f
+  rw [Submodule.mem_map_equiv, mem_jacobsonRadicalSqSubmodule, mem_jacobsonRadicalSqSubmodule,
+    ← jacobsonRadicalIdeal_sq_hom, ← jacobsonRadicalIdeal_sq_hom,
+    ← e.jacobsonRadicalIdeal_pow_comap 2, MorphismIdeal.mem_comap_hom]
+  simp only [Functor.homLinearEquiv_symm_apply, Functor.map_preimage]
+
+end Linear
 
 end CategoryTheory
