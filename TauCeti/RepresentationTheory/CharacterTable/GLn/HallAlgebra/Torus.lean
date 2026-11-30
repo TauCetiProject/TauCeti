@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.RingTheory.Jacobson.FiniteType
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.AdjoinRoot
