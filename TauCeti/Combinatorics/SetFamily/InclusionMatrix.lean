@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 
 /-!
-# The inclusion matrices of `j`-sets against `k`-sets have full row rank
+# The inclusion matrices of `j`-sets against `k`-sets have full row rank when `j + k ≤ n`
 
 For `j ≤ k`, the inclusion matrix `W_(j,k)` of a finite set has a row for each `j`-element subset
 `T`, a column for each `k`-element subset `A`, and entry `1` when `T ⊆ A`, `0` otherwise. The row
@@ -22,8 +22,9 @@ of `T` is the real vector `T.containsVec k`, the indicator of the `k`-element su
 
 The spans `U_0 ⊆ U_1 ⊆ ⋯ ⊆ U_k` are nested and `U_k` is the whole space of functions on the
 `k`-element subsets. This filtration of the functions on the `k`-element subsets, with
-`dim U_j = C(n, j)` for `2k ≤ n`, is the starting point of the spectral analysis of the Johnson
-scheme `J(n, k)`, whose eigenspaces are the orthogonal complements of `U_(j - 1)` in `U_j`.
+`dim U_j = C(n, j)` for `j + k ≤ n` (in particular for every `j ≤ k` when `2k ≤ n`), is the
+starting point of the spectral analysis of the Johnson scheme `J(n, k)`, whose eigenspaces are the
+orthogonal complements of `U_(j - 1)` in `U_j`.
 
 The proof of linear independence is by induction on `j`. A function `f` on the `j + 1`-element
 subsets whose sums over the subsets of every `k`-element set vanish is unchanged when one element
@@ -38,11 +39,12 @@ because a `k`-element set has `C(k, j + 1) ≠ 0` subsets of size `j + 1`.
 * `Finset.eq_zero_of_forall_sum_powersetCard_eq_zero`: the vanishing form of Gottlieb's theorem,
   for values in a torsion-free additive group.
 * `Finset.containsVec`: the indicator of the `k`-element subsets containing a set `T`.
+* `Finset.containsVec_mul`: the pointwise product of two indicators is the indicator for the union.
 * `Finset.linearIndependent_containsVec`, `Finset.finrank_span_range_containsVec`: for `j ≤ k`
   and `j + k ≤ n`, the vectors `T.containsVec k` with `#T = j` are linearly independent and span a
   space of dimension `C(n, j)`.
 * `Finset.sum_containsVec_insert`, `Finset.span_range_containsVec_mono`: the spans are nested.
-* `Finset.span_range_containsVec_self`: the vectors `T.containsVec k` with `#T = k` span
+* `Finset.span_range_containsVec_self_eq_top`: the vectors `T.containsVec k` with `#T = k` span
   everything.
 
 ## References
@@ -72,11 +74,7 @@ theorem apply_eq_apply_of_forall_insert_eq_insert {β : Type*} {s : Finset α} {
     rw [card_eq_zero, sdiff_eq_empty_iff_subset] at h
     rw [eq_of_subset_of_card_le h (by omega)]
   | succ m ih =>
-    have hcard : #(T' \ T) = #(T \ T') := by
-      have h1 := card_sdiff_add_card_inter T T'
-      have h2 := card_sdiff_add_card_inter T' T
-      rw [inter_comm] at h2
-      omega
+    have hcard : #(T' \ T) = #(T \ T') := card_sdiff_eq_card_sdiff_iff.2 (hT'r.trans hTr.symm)
     obtain ⟨x, hx⟩ : (T \ T').Nonempty := by rw [← card_pos, h]; omega
     obtain ⟨y, hy⟩ : (T' \ T).Nonempty := by rw [← card_pos, hcard, h]; omega
     rw [mem_sdiff] at hx hy
@@ -89,16 +87,8 @@ theorem apply_eq_apply_of_forall_insert_eq_insert {β : Type*} {s : Finset α} {
       _ = g T' := by
         refine ih (insert_subset (hT' hy.1) ((erase_subset _ _).trans hT))
           (by rw [card_insert_of_notMem hyR, hR]) ?_
-        have : insert y (T.erase x) \ T' = (T \ T').erase x := by
-          ext z
-          simp only [mem_sdiff, mem_insert, mem_erase]
-          constructor
-          · rintro ⟨rfl | ⟨hzx, hzT⟩, hzT'⟩
-            · exact absurd hy.1 hzT'
-            · exact ⟨hzx, hzT, hzT'⟩
-          · rintro ⟨hzx, hzT, hzT'⟩
-            exact ⟨Or.inr ⟨hzx, hzT⟩, hzT'⟩
-        rw [this, card_erase_of_mem (mem_sdiff.2 hx), h, Nat.add_sub_cancel]
+        rw [insert_sdiff_of_mem _ hy.1, erase_sdiff_comm, card_erase_of_mem (mem_sdiff.2 hx), h,
+          Nat.add_sub_cancel]
 
 omit [DecidableEq α] in
 /-- **Gottlieb's theorem**, vanishing form. Let `j ≤ k` and `j + k ≤ #s`, and let `f` be a
@@ -187,6 +177,13 @@ theorem containsVec_eq_single_of_card_eq {T : Finset α} {k : ℕ} (hT : #T = k)
   refine if_congr ⟨fun h => Subtype.ext (eq_of_subset_of_card_le h (by rw [A.property, hT])).symm,
     fun h => h ▸ Subset.rfl⟩ rfl rfl
 
+/-- The pointwise product of the indicators of the `k`-element sets containing `T` and of those
+containing `T'` is the indicator of the `k`-element sets containing `T ∪ T'`. -/
+theorem containsVec_mul (T T' : Finset α) (k : ℕ) :
+    T.containsVec k * T'.containsVec k = (T ∪ T').containsVec k := by
+  ext A
+  simp only [Pi.mul_apply, containsVec_apply, union_subset_iff, ite_zero_mul_ite_zero, mul_one]
+
 variable [Fintype α]
 
 /-- **Gottlieb's theorem.** For `j ≤ k` and `j + k ≤ n`, the indicators `T.containsVec k` of the
@@ -270,7 +267,7 @@ theorem span_range_containsVec_mono [Finite α] {i j k : ℕ} (hij : i ≤ j) (h
 omit [Fintype α] in
 /-- The indicators `T.containsVec k` of the `k`-element subsets `T` are the standard basis of the
 functions on the `k`-element subsets, so they span everything. -/
-theorem span_range_containsVec_self [Finite α] (k : ℕ) :
+theorem span_range_containsVec_self_eq_top [Finite α] (k : ℕ) :
     Submodule.span ℝ (Set.range fun T : {T : Finset α // #T = k} => T.val.containsVec k) = ⊤ := by
   have := Fintype.ofFinite α
   have : (fun T : {T : Finset α // #T = k} => T.val.containsVec k) =
