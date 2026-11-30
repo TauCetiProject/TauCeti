@@ -71,7 +71,7 @@ private theorem exists_forall_eq_one_of_continuous {χ : AddChar K Circle} (hχ 
   obtain ⟨n, -, hn⟩ := (hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_iff.1
     (setOf_eq_one_mem_nhds_zero hχ)
   exact ⟨max n k, le_max_right _ _, fun x hx ↦
-    hn (antitone_leAddSubgroup_uniformizer_zpow K (le_max_left n k) hx)⟩
+    hn (leAddSubgroup_uniformizer_zpow_antitone K (le_max_left n k) hx)⟩
 
 /-- **Local form of the duality.** Let `ψ` be a nontrivial continuous character and `χ` a
 continuous character of `K`. On every fractional ideal `H = P ^ k`, `χ` agrees with `ψ (· y)` for
@@ -98,7 +98,7 @@ theorem exists_forall_mem_eq_mul_of_continuous (hψ : Continuous ψ) (h1 : ψ �
       ((continuous_sub_right x).tendsto' x 0 (sub_self x)).eventually
         ((hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem (i := n) trivial)
     filter_upwards [hmem] with z hz
-    have hu : z - x ∈ H := antitone_leAddSubgroup_uniformizer_zpow K hkn hz
+    have hu : z - x ∈ H := leAddSubgroup_uniformizer_zpow_antitone K hkn hz
     rw [show z = x + (z - x) by abel, htrans _ hu, hn _ hz, Circle.coe_one, one_mul]
   have hcs : HasCompactSupport f :=
     HasCompactSupport.intro (isCompact_leAddSubgroup K _) fun x hx ↦ indicator_of_notMem hx _
@@ -128,7 +128,7 @@ theorem exists_eq_mulShift_of_continuous (hψ : Continuous ψ) (h1 : ψ ≠ 1)
   -- Candidates working on `P ^ (-m)`, inside the compact annihilator of `P ^ n`.
   let C : ℕ → Set K := fun m ↦ P (-ψ.conductorExponent - n) ∩
     ⋂ x ∈ P (-(m : ℤ)), {y | χ x = ψ (x * y)}
-  have hPn (m : ℕ) : P n ⊆ P (-(m : ℤ)) := antitone_leAddSubgroup_uniformizer_zpow K (by omega)
+  have hPn (m : ℕ) : P n ⊆ P (-(m : ℤ)) := leAddSubgroup_uniformizer_zpow_antitone K (by omega)
   have hann (m : ℕ) {y : K} (hy : ∀ x ∈ P (-(m : ℤ)), χ x = ψ (x * y)) :
       y ∈ P (-ψ.conductorExponent - n) := by
     have h := characterAnnihilator_leAddSubgroup (setOf_eq_one_mem_nhds_zero hψ) h1 n
@@ -143,13 +143,13 @@ theorem exists_eq_mulShift_of_continuous (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     isClosed_biInter fun x _ ↦ isClosed_eq continuous_const (hψ.comp (by fun_prop))
   have hcl (m : ℕ) : IsClosed (C m) := (isCompact_leAddSubgroup K _).isClosed.inter (hcl' m)
   have hdec (m : ℕ) : C (m + 1) ⊆ C m := fun y hy ↦ ⟨hy.1, mem_iInter₂.2 fun x hx ↦
-    mem_iInter₂.1 hy.2 x (antitone_leAddSubgroup_uniformizer_zpow K (by omega) hx)⟩
+    mem_iInter₂.1 hy.2 x (leAddSubgroup_uniformizer_zpow_antitone K (by omega) hx)⟩
   obtain ⟨a, ha⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed C hdec hne
     ((isCompact_leAddSubgroup K _).inter_right (hcl' 0)) hcl
   refine ⟨a, DFunLike.ext _ _ fun x ↦ ?_⟩
   obtain ⟨k, hk⟩ := (isCompact_singleton (x := x)).exists_subset_setOf_valuation_le_uniformizer_zpow
   have hx : x ∈ P (-((-k).toNat : ℤ)) :=
-    antitone_leAddSubgroup_uniformizer_zpow K (by omega) (hk rfl)
+    leAddSubgroup_uniformizer_zpow_antitone K (by omega) (hk rfl)
   rw [mulShift_apply, mul_comm]
   exact mem_iInter₂.1 (mem_iInter.1 ha (-k).toNat).2 x hx
 
