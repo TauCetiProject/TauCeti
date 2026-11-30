@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.PresentedGroup
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import TauCeti.GroupTheory.PresentedGroup
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
-import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # One-cocycles on free groups and presented groups
@@ -68,22 +67,25 @@ variable (ρ : Representation k (FreeGroup X) V)
 generator `x` to `y ↦ ρ x y + v x`. -/
 private noncomputable def freeAffineHom (v : X → V) : FreeGroup X →* (V ≃ᵃ[k] V) :=
   FreeGroup.lift fun x ↦
-    (ρ.toLinearEquivHom (FreeGroup.of x)).toAffineEquiv.trans (AffineEquiv.constVAdd k V (v x))
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv k V
+      (ρ.asGroupHom (FreeGroup.of x))).toAffineEquiv.trans (AffineEquiv.constVAdd k V (v x))
 
 private theorem linear_freeAffineHom (v : X → V) (w : FreeGroup X) (y : V) :
     (freeAffineHom ρ v w).linear y = ρ w y := by
-  have : AffineEquiv.linearHom.comp (freeAffineHom ρ v) = ρ.toLinearEquivHom :=
+  have : AffineEquiv.linearHom.comp (freeAffineHom ρ v) =
+      (LinearMap.GeneralLinearGroup.generalLinearEquiv k V).toMonoidHom.comp ρ.asGroupHom :=
     FreeGroup.ext_hom _ _ fun x ↦ LinearEquiv.ext fun y ↦ by
       simp only [freeAffineHom, MonoidHom.coe_comp, Function.comp_apply, FreeGroup.lift_apply_of,
-        AffineEquiv.linearHom_apply, toLinearEquivHom_apply]
+        AffineEquiv.linearHom_apply, MulEquiv.coe_toMonoidHom]
       -- Mathlib has no lemmas for the linear parts of `AffineEquiv.trans` and
       -- `LinearEquiv.toAffineEquiv`; by definition they are the composite and the linear
-      -- equivalence itself. The `change` unfolds the first and the closing `exact` the second.
-      change ((ρ.toLinearEquivHom (FreeGroup.of x)).toAffineEquiv.linear.trans
-        (AffineEquiv.constVAdd k V (v x)).linear) y = _
+      -- equivalence itself. The `change` unfolds the first and the closing `rfl` the second.
+      change ((LinearMap.GeneralLinearGroup.generalLinearEquiv k V
+        (ρ.asGroupHom (FreeGroup.of x))).toAffineEquiv.linear.trans
+          (AffineEquiv.constVAdd k V (v x)).linear) y = _
       rw [AffineEquiv.linear_constVAdd, LinearEquiv.trans_refl]
-      exact toLinearEquivHom_apply ρ _ y
-  simpa using congrArg (fun φ ↦ (φ w : V ≃ₗ[k] V) y) this
+      rfl
+  simpa [asGroupHom_apply] using congrArg (fun φ ↦ (φ w : V ≃ₗ[k] V) y) this
 
 /-- **The free cocycle with prescribed values on the generators.** On the free group `F(X)`, the
 unique one-cocycle `c` for `ρ` with `c (of x) = v x` (`Representation.freeCocycle_of`). -/

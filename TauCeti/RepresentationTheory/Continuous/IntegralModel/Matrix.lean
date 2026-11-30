@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Basic
 public import TauCeti.Topology.Algebra.Group.Units
-public import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # The matrix form of an integral model
@@ -70,15 +69,17 @@ variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {O : Type*} [CommRing O]
 automorphism of `V`, maps the lattice of `Λ` onto itself. -/
 def toStabilizer (Λ : IntegralModel O ρ) :
     Γ →* MulAction.stabilizer (V ≃ₗ[E] V) (Λ.lattice : Set V) :=
-  ρ.toRepresentation.toLinearEquivHom.codRestrict _ fun g =>
+  ((LinearMap.GeneralLinearGroup.generalLinearEquiv E V).toMonoidHom.comp
+    ρ.toRepresentation.asGroupHom).codRestrict _ fun g =>
       TauCeti.mem_stabilizer_set_iff_mapsTo.mpr
-        ⟨fun x hx => by simpa using Λ.stable g x hx, fun x hx => by
-          simpa [← map_inv, LinearEquiv.smul_def] using Λ.stable g⁻¹ x hx⟩
+        ⟨fun x hx => Λ.stable g x hx, fun x hx => by
+          simpa [← map_inv, LinearEquiv.smul_def, Representation.asGroupHom_apply] using
+            Λ.stable g⁻¹ x hx⟩
 
 @[simp]
 theorem coe_toStabilizer_apply (Λ : IntegralModel O ρ) (g : Γ) (x : V) :
     (Λ.toStabilizer g : V ≃ₗ[E] V) x = ρ g x :=
-  Representation.toLinearEquivHom_apply _ g x
+  (rfl)
 
 /-- Restricting `ρ g` from the stabilizer to a free lattice gives the restricted action. -/
 @[simp]

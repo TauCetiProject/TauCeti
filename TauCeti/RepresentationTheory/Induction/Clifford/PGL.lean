@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.ProjectiveExtension
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.PGL.Basic
-public import TauCeti.RepresentationTheory.OfGL
+public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # The canonical projective extension to the inertia group
@@ -107,7 +107,8 @@ theorem inertiaToPGL_apply_of_intertwines (g : inertia A) (T : A ≃ₗ[k] A)
 @[simp]
 theorem inertiaToPGL_inclusion (n : N) :
     inertiaToPGL A hScalar b (Subgroup.inclusion (le_inertia A) n) =
-      Matrix.ProjGenLinGroup.mk (b.toGL (toLinearEquivHom A.ρ n)) :=
+      Matrix.ProjGenLinGroup.mk
+        (b.toGL (LinearMap.GeneralLinearGroup.generalLinearEquiv k A (A.ρ.toHomUnits n))) :=
   inertiaToPGL_apply_of_intertwines A hScalar b _ _ fun m x ↦ by
     simpa using Representation.apply_conjNormal_coe A.ρ n m x
 
@@ -115,15 +116,18 @@ theorem inertiaToPGL_inclusion (n : N) :
 `N`. -/
 theorem inertiaToPGL_comp_inclusion :
     (inertiaToPGL A hScalar b).comp (Subgroup.inclusion (le_inertia A)) =
-      Matrix.ProjGenLinGroup.mk.comp (b.toGL.toMonoidHom.comp (toLinearEquivHom A.ρ)) :=
+      Matrix.ProjGenLinGroup.mk.comp (b.toGL.toMonoidHom.comp
+        ((LinearMap.GeneralLinearGroup.generalLinearEquiv k A).toMonoidHom.comp A.ρ.toHomUnits)) :=
   MonoidHom.ext (inertiaToPGL_inclusion A hScalar b)
 
 /-- The canonical projective extension implements the conjugation action of the inertia group
 on the classes of the operators of `N`. -/
 theorem inertiaToPGL_mul_mul_inv (g : inertia A) (n : N) :
-    inertiaToPGL A hScalar b g * Matrix.ProjGenLinGroup.mk (b.toGL (toLinearEquivHom A.ρ n)) *
+    inertiaToPGL A hScalar b g * Matrix.ProjGenLinGroup.mk
+        (b.toGL (LinearMap.GeneralLinearGroup.generalLinearEquiv k A (A.ρ.toHomUnits n))) *
         (inertiaToPGL A hScalar b g)⁻¹ =
-      Matrix.ProjGenLinGroup.mk (b.toGL (toLinearEquivHom A.ρ (MulAut.conjNormal (g : G) n))) := by
+      Matrix.ProjGenLinGroup.mk (b.toGL (LinearMap.GeneralLinearGroup.generalLinearEquiv k A
+        (A.ρ.toHomUnits (MulAut.conjNormal (g : G) n)))) := by
   obtain ⟨T, hT⟩ := mem_inertia_iff_exists_linearEquiv.mp g.property
   rw [inertiaToPGL_apply_of_intertwines A hScalar b g T hT]
   simp only [← map_inv, ← map_mul]

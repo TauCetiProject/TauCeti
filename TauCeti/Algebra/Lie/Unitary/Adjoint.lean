@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Lie.Unitary.Special
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Projective
 import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
-import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # Metric, orientation and kernel of the adjoint representations of `U(n)`
@@ -113,21 +112,19 @@ orientation from those of `𝔰𝔲(n)`. -/
 noncomputable def specialUnitaryAdjointHom :
     unitaryGroup ι ℂ →*
       LinearMap.BilinForm.specialIsometryGroup (specialUnitaryLieAlgebra ι).reTraceForm :=
-  (specialUnitaryAdjointRepresentation ι).toLinearEquivHom.codRestrict _ fun U ↦
+  ((LinearMap.GeneralLinearGroup.generalLinearEquiv ℝ _).toMonoidHom.comp
+    (specialUnitaryAdjointRepresentation ι).asGroupHom).codRestrict _ fun U ↦
     LinearMap.BilinForm.mem_specialIsometryGroup_iff.mpr
-      ⟨LinearMap.BilinForm.mem_isometryGroup.mpr <| by
-          rw [Representation.toLinearEquivHom_toLinearMap]
-          exact isIsometry_reTraceForm_specialUnitaryAdjointRepresentation U,
-        Units.ext <| by
-          rw [LinearEquiv.coe_det, Representation.toLinearEquivHom_toLinearMap]
-          exact det_specialUnitaryAdjointRepresentation U⟩
+      ⟨LinearMap.BilinForm.mem_isometryGroup.mpr
+        (isIsometry_reTraceForm_specialUnitaryAdjointRepresentation U),
+        Units.ext <| (LinearEquiv.coe_det _).trans (det_specialUnitaryAdjointRepresentation U)⟩
 
 /-- The rotation `specialUnitaryAdjointHom ι U` acts as `Ad_U`. -/
 @[simp]
 theorem specialUnitaryAdjointHom_apply (U : unitaryGroup ι ℂ) (X : specialUnitaryLieAlgebra ι) :
     (specialUnitaryAdjointHom ι U : specialUnitaryLieAlgebra ι ≃ₗ[ℝ] specialUnitaryLieAlgebra ι) X =
       specialUnitaryAdjointRepresentation ι U X :=
-  Representation.toLinearEquivHom_apply _ U X
+  (rfl)
 
 /-! ### The kernel -/
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.Extension.Basic
-import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # Splittings of the Clifford extension
@@ -100,13 +99,14 @@ theorem representationOfSplitting_comp (s : (groupExtension A).Splitting) :
 private noncomputable def implementerHom (σ : Representation k (inertia A) A)
     (hσ : σ.comp (Subgroup.inclusion (le_inertia A)) = A.ρ) :
     inertia A →* implementers A :=
-  (MonoidHom.id _).prod (Representation.toLinearEquivHom σ) |>.codRestrict (implementers A)
-    (fun t => by
-      rw [mem_implementers_iff]
-      intro n x
-      have hn : Subgroup.inclusion (le_inertia A) (MulAut.conjNormal (t : G) n) =
-          t * Subgroup.inclusion (le_inertia A) n * t⁻¹ := Subtype.ext rfl
-      simp [← hσ, hn, map_mul])
+  let r : inertia A →* (A ≃ₗ[k] A) :=
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv k A).toMonoidHom.comp σ.toHomUnits
+  (MonoidHom.id _).prod r |>.codRestrict (implementers A) (fun t => by
+    rw [mem_implementers_iff]
+    intro n x
+    have hn : Subgroup.inclusion (le_inertia A) (MulAut.conjNormal (t : G) n) =
+        t * Subgroup.inclusion (le_inertia A) n * t⁻¹ := Subtype.ext rfl
+    simp [r, ← hσ, hn, map_mul])
 
 private theorem implementerHom_diagonal (σ : Representation k (inertia A) A)
     (hσ : σ.comp (Subgroup.inclusion (le_inertia A)) = A.ρ) (n : N) :

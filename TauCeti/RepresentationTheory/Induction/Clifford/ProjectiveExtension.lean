@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Induction.Inertia
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.Basic
 public import TauCeti.RepresentationTheory.FDRep.Scalar
-import TauCeti.RepresentationTheory.OfGL
+import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Projective extension to the inertia group
@@ -74,8 +74,9 @@ theorem exists_isProjectiveRep_inertia_restrict_eq :
       (∀ (g : inertia A) (n : N) (x : A),
         ρ g (A.ρ n x) = A.ρ (MulAut.conjNormal (g : G) n) (ρ g x)) := by
   classical
-  let r := Representation.toLinearEquivHom A.ρ
-  have hr (n : N) (x : A) : r n x = A.ρ n x := Representation.toLinearEquivHom_apply A.ρ n x
+  let r : N →* (A ≃ₗ[k] A) :=
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv k A).toMonoidHom.comp A.ρ.toHomUnits
+  have hr (n : N) (x : A) : r n x = A.ρ n x := by simp [r]
   choose a ha using fun g : inertia A ↦ mem_inertia_iff_exists_linearEquiv.mp g.property
   let ρ (g : inertia A) : A ≃ₗ[k] A :=
     if h : (g : G) ∈ N then r ⟨g, h⟩ else a g

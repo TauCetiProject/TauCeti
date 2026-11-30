@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.Algebra.GroupAction.Trivial
 public import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.Basic
-public import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # A projective representation lifts to a linear representation of a central extension
@@ -296,31 +295,35 @@ theorem isProjectiveRep_of_representation_canonicalSection
     (hπ : ∀ a : kˣ, π (FactorSet.inl α a) = (a : k) • LinearMap.id)
     (hρ : ∀ g : G, (ρ g : V →ₗ[k] V) = π (α.canonicalSection g)) :
     IsProjectiveRep ρ (Function.curry ⇑α) := by
-  have hρ' : ρ = fun g ↦ π.toLinearEquivHom (α.canonicalSection g) :=
+  set π' := (LinearMap.GeneralLinearGroup.generalLinearEquiv k V).toMonoidHom.comp π.asGroupHom
+    with hπ'def
+  have hπ'apply (x : α.Extension) (v : V) : π' x v = π x v := by
+    simp [hπ'def, Representation.asGroupHom_apply]
+  have hρ' : ρ = fun g ↦ π' (α.canonicalSection g) :=
     funext fun g ↦ LinearEquiv.ext fun v ↦ by
-      rw [Representation.toLinearEquivHom_apply, ← LinearEquiv.coe_coe, hρ]
+      rw [hπ'apply, ← LinearEquiv.coe_coe, hρ]
   rw [hρ']
-  exact isProjectiveRep_comp_canonicalSection htriv π.toLinearEquivHom fun a ↦
+  exact isProjectiveRep_comp_canonicalSection htriv π' fun a ↦
     LinearEquiv.ext fun v ↦ by
-      rw [Representation.toLinearEquivHom_apply, hπ a, LinearEquiv.smulOfUnit_apply]
+      rw [hπ'apply, hπ a, LinearEquiv.smulOfUnit_apply]
       simp
 
 /-- **A linear representation of the extension `E_α`, restricted along the canonical section**, as
 the family of linear automorphisms of `V` that a projective representation asks for: a
-`Representation` records only linear maps, and `Representation.toLinearEquivHom` promotes its
-values back to automorphisms. When the central copy of `kˣ` acts by its own scalars this family is
-a projective representation with factor set `α`, by
-`TauCeti.isProjectiveRep_restrictCanonicalSection`. -/
+`Representation` records only linear maps, and `Representation.asGroupHom` together with
+`LinearMap.GeneralLinearGroup.generalLinearEquiv` promotes its values back to automorphisms. When
+the central copy of `kˣ` acts by its own scalars this family is a projective representation with
+factor set `α`, by `TauCeti.isProjectiveRep_restrictCanonicalSection`. -/
 def FactorSet.restrictCanonicalSection (α : FactorSet G kˣ) (π : Representation k α.Extension V)
     (g : G) : V ≃ₗ[k] V :=
-  π.toLinearEquivHom (α.canonicalSection g)
+  LinearMap.GeneralLinearGroup.generalLinearEquiv k V (π.asGroupHom (α.canonicalSection g))
 
 /-- The restriction along the canonical section acts as the representation does at `⟨1, g⟩`. -/
 @[simp]
 theorem FactorSet.restrictCanonicalSection_apply (α : FactorSet G kˣ)
     (π : Representation k α.Extension V) (g : G) (v : V) :
     α.restrictCanonicalSection π g v = π (α.canonicalSection g) v :=
-  π.toLinearEquivHom_apply _ v
+  (rfl)
 
 /-- **Restricting an ordinary `Representation k E_α V` along the canonical section gives a
 projective representation with factor set `α`**, as soon as the central copy of `kˣ` acts by its own
@@ -330,8 +333,7 @@ theorem isProjectiveRep_restrictCanonicalSection (htriv : ∀ (g : G) (a : kˣ),
     (π : Representation k α.Extension V)
     (hπ : ∀ a : kˣ, π (FactorSet.inl α a) = (a : k) • LinearMap.id) :
     IsProjectiveRep (α.restrictCanonicalSection π) (Function.curry ⇑α) :=
-  isProjectiveRep_of_representation_canonicalSection htriv π hπ fun _ ↦
-    π.toLinearEquivHom_toLinearMap _
+  isProjectiveRep_of_representation_canonicalSection htriv π hπ fun _ ↦ LinearMap.ext fun _ ↦ (rfl)
 
 variable (k V)
 

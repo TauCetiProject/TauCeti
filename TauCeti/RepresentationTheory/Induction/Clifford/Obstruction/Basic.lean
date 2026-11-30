@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.ProjectiveExtension
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.SchurMultiplier
-import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # The Clifford obstruction
@@ -190,8 +189,10 @@ private theorem exists_linearEquiv_inertia_apply_mul_inclusion :
   obtain ⟨m, hm⟩ : ∃ m : inertia A → N, ∀ t, (m t : G) = (((s t)⁻¹ * t : inertia A) : G) :=
     ⟨fun t ↦ ⟨_, Subgroup.mem_subgroupOf.1 (hs t)⟩, fun _ ↦ rfl⟩
   -- The new extension acts on `tN` through its representative: `ρ t = ρ₀ (s t) ∘ A (m t)`.
+  let r : N →* (A ≃ₗ[k] A) :=
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv k A).toMonoidHom.comp A.ρ.toHomUnits
   obtain ⟨ρ, hρ⟩ : ∃ ρ : inertia A → A ≃ₗ[k] A, ∀ t x, ρ t x = ρ₀ (s t) (A.ρ (m t) x) :=
-    ⟨fun t ↦ (Representation.toLinearEquivHom A.ρ (m t)).trans (ρ₀ (s t)), fun t x ↦ by simp⟩
+    ⟨fun t ↦ (r (m t)).trans (ρ₀ (s t)), fun t x ↦ by simp [r]⟩
   have hρ1 : ρ 1 = 1 := by
     refine LinearEquiv.ext fun x ↦ ?_
     have hs1 : ((s 1 : inertia A) : G) ∈ N := Subgroup.mem_subgroupOf.1 (by simpa using hs 1)
@@ -364,7 +365,8 @@ theorem cliffordObstruction_eq_zero_iff :
     ext n y
     simp [mk_inclusion_eq_one, hx1, h.apply_inclusion]
   · rintro ⟨σ, hσ⟩
-    let π := Representation.toLinearEquivHom σ
+    let π : inertia A →* (A ≃ₗ[k] A) :=
+      (LinearMap.GeneralLinearGroup.generalLinearEquiv k A).toMonoidHom.comp σ.toHomUnits
     have hπ : IsProjectiveInertiaExtension A π 1 :=
       ⟨IsProjectiveRep.of_monoidHom π, fun n x ↦ by simp [π, ← hσ]⟩
     have htriv : hπ.factorSet = FactorSet.trivial _ _ := FactorSet.ext fun _ ↦ by simp

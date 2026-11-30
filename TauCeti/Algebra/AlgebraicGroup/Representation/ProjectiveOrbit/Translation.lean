@@ -139,7 +139,8 @@ noncomputable def projectivePointTranslation (g : WithConv (H →ₐ[R] R)) :
     Proj (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M)) ≅
       Proj (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M)) :=
   Proj.symmetricAlgebraMapIso R
-    (Representation.toLinearEquivHom (basePointsRepresentation (R := R) (H := H) M) g).dualMap
+    ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+      (Representation.asGroupHom (basePointsRepresentation (R := R) (H := H) M) g)).dualMap
 
 /-- The action of base-valued group points on projective space, obtained from the
 contragredient representation. Install it locally to select this action. -/
@@ -148,7 +149,8 @@ noncomputable def projectivePointMulAction :
     MulAction (WithConv (H →ₐ[R] R))
       (Proj (SymmetricAlgebra.homogeneousSubmodule R (Module.Dual R M))) :=
   Proj.symmetricAlgebraMulAction R
-    (Representation.dual (basePointsRepresentation (R := R) (H := H) M)).toLinearEquivHom
+    ((LinearMap.GeneralLinearGroup.generalLinearEquiv R (Module.Dual R M)).toMonoidHom.comp
+      (Representation.dual (basePointsRepresentation (R := R) (H := H) M)).asGroupHom)
 
 /-- The selected projective action is the underlying map of projective translation. -/
 theorem projectivePoint_smul_def (g : WithConv (H →ₐ[R] R))
@@ -159,7 +161,7 @@ theorem projectivePoint_smul_def (g : WithConv (H →ₐ[R] R))
   rw [Proj.symmetricAlgebra_smul_def, projectivePointTranslation]
   exact congrArg (fun e : Module.Dual R M ≃ₗ[R] Module.Dual R M ↦
     (Proj.symmetricAlgebraMapIso R e).hom x)
-    (Representation.toLinearEquivHom_dual_symm (basePointsRepresentation M) g)
+    (Representation.generalLinearEquiv_dual_asGroupHom_symm (basePointsRepresentation M) g)
 
 /-- Every translation of the selected projective point action is continuous. -/
 theorem projectivePointMulAction_continuousConstSMul :
@@ -199,12 +201,17 @@ theorem projectivePointTranslation_hom (g : WithConv (H →ₐ[R] R)) :
       Proj.map (SymmetricAlgebra.gradedMap R (basePointsRepresentation M g).dualMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _ (by
           simpa only [Function.Surjective, SymmetricAlgebra.gradedMap_apply,
-            LinearEquiv.dualMap, Representation.toLinearEquivHom_toLinearMap] using
+            LinearEquiv.dualMap,
+            LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
+            Representation.asGroupHom_apply] using
             SymmetricAlgebra.map_surjective R _
-              (Representation.toLinearEquivHom
-                (basePointsRepresentation M) g).dualMap.surjective)) := by
+              ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+                (Representation.asGroupHom
+                  (basePointsRepresentation M) g)).dualMap.surjective)) := by
   rw [projectivePointTranslation, Proj.symmetricAlgebraMapIso_hom]
-  simp only [LinearEquiv.dualMap, Representation.toLinearEquivHom_toLinearMap]
+  simp only [LinearEquiv.dualMap,
+    LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
+    Representation.asGroupHom_apply]
 
 /-- The inverse projective translation is the projective map induced by the dual
 linear map of the inverse point action. -/
@@ -214,10 +221,13 @@ theorem projectivePointTranslation_inv (g : WithConv (H →ₐ[R] R)) :
       Proj.map (SymmetricAlgebra.gradedMap R (basePointsRepresentation M g⁻¹).dualMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _ (by
           simpa only [Function.Surjective, SymmetricAlgebra.gradedMap_apply,
-            LinearEquiv.dualMap, Representation.toLinearEquivHom_toLinearMap] using
+            LinearEquiv.dualMap,
+            LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
+            Representation.asGroupHom_apply] using
             SymmetricAlgebra.map_surjective R _
-              (Representation.toLinearEquivHom
-                (basePointsRepresentation M) g⁻¹).dualMap.surjective)) := by
+              ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+                (Representation.asGroupHom
+                  (basePointsRepresentation M) g⁻¹)).dualMap.surjective)) := by
   simpa only [projectivePointTranslation_inv_eq_symm, Iso.symm_hom] using
     projectivePointTranslation_hom (M := M) g⁻¹
 

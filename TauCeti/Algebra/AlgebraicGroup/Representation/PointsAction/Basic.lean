@@ -21,7 +21,6 @@ import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Unimodular
-import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # The points action of a comodule, by automorphisms
@@ -79,13 +78,19 @@ extension: the group of points lands in the units of the endomorphism monoid, wi
 inverses provided by the group structure rather than by an antipode computation. -/
 noncomputable def pointsAction :
     WithConv (H →ₐ[R] A) →* ((A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) :=
-  (pointsRepresentation V).toLinearEquivHom
+  (LinearMap.GeneralLinearGroup.generalLinearEquiv A (A ⊗[R] V)).toMonoidHom.comp
+    (pointsRepresentation V).asGroupHom
 
 variable (V) in
 @[simp]
 lemma pointsAction_toLinearMap (g : WithConv (H →ₐ[R] A)) :
     (pointsAction V g : A ⊗[R] V →ₗ[A] A ⊗[R] V) = endOfPoint V g.ofConv := by
-  rw [pointsAction, Representation.toLinearEquivHom_toLinearMap, pointsRepresentation_apply]
+  -- `pointsAction` has no equation lemma to rewrite with; `change` spells out its
+  -- definitional unfolding once, explicitly.
+  change ((LinearMap.GeneralLinearGroup.generalLinearEquiv A (A ⊗[R] V))
+    ((pointsRepresentation V).asGroupHom g) : A ⊗[R] V →ₗ[A] A ⊗[R] V) = _
+  rw [LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
+    Representation.asGroupHom_apply, pointsRepresentation_apply]
 
 universe u v w x y
 
@@ -138,8 +143,10 @@ theorem isUnimodular_basePointsRepresentation_iff
     (g : WithConv (H →ₐ[R] R)) (m : M) :
     Module.IsUnimodular R (basePointsRepresentation (H := H) M g m) ↔
       Module.IsUnimodular R m := by
-  simpa using (Representation.toLinearEquivHom
-    (basePointsRepresentation (R := R) (H := H) M) g).isUnimodular_apply_iff (m := m)
+  simpa [Representation.asGroupHom_apply] using
+    ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+      (Representation.asGroupHom
+        (basePointsRepresentation (R := R) (H := H) M) g)).isUnimodular_apply_iff (m := m)
 
 /-- A base-valued point acts on a vector of group-like weight `c` by the scalar `g c`. -/
 theorem basePointsRepresentation_apply_of_mem_weightSpace (g : WithConv (H →ₐ[R] R))
