@@ -19,7 +19,9 @@ on applying `Hom(Y, -)`, this is equivalent to the first map lying in the radica
 criterion tests left minimality of the first map using `Hom(-, Y)`.
 
 The underlying criterion for `p : F.obj Y ⟶ T` tests the endomorphisms of `Y` killed by
-`F.map (-) ≫ p`, where `F` is additive. It also applies to representable projective covers.
+`F.map (-) ≫ p`, where `F` is additive. It generalizes the proof of
+`TauCeti.isRepresentableProjectiveCover_iff` for representable projective covers from the Yoneda
+embedding to an arbitrary additive functor.
 
 The kernel and cokernel forms apply to conflations in an exact category.
 
@@ -53,16 +55,20 @@ theorem _root_.CategoryTheory.Functor.isIso_of_map_comp_eq_self_iff_forall_mem_j
     have ha := hrad (𝟙 Y - b) (by simp [sub_comp, hb])
     simpa using mem_jacobsonRadical_iff_isIso_id_sub_comp_right.mp ha (𝟙 Y)
 
+/-- A morphism is right minimal exactly when the endomorphisms it kills by postcomposition
+lie in the radical. -/
+theorem _root_.Quiver.Hom.right_minimal_iff_forall_mem_jacobsonRadical (g : Y ⟶ Z) :
+    (∀ b : Y ⟶ Y, b ≫ g = g → IsIso b) ↔
+      ∀ a : Y ⟶ Y, a ≫ g = 0 → a ∈ jacobsonRadical Y Y := by
+  simpa only [Functor.id_map] using
+    (𝟭 C).isIso_of_map_comp_eq_self_iff_forall_mem_jacobsonRadical g
+
 /-- If `Hom(Y, X) ⟶ Hom(Y, Y) ⟶ Hom(Y, Z)` is exact, then `g` is right minimal
 exactly when `f` lies in the radical. -/
 theorem _root_.Function.Exact.right_minimal_iff_mem_jacobsonRadical
     (h : Function.Exact (fun a : Y ⟶ X ↦ a ≫ f) (fun b : Y ⟶ Y ↦ b ≫ g)) :
     (∀ b : Y ⟶ Y, b ≫ g = g → IsIso b) ↔ f ∈ jacobsonRadical X Y := by
-  have hmin : (∀ b : Y ⟶ Y, b ≫ g = g → IsIso b) ↔
-      ∀ a : Y ⟶ Y, a ≫ g = 0 → a ∈ jacobsonRadical Y Y := by
-    simpa only [Functor.id_map] using
-      (𝟭 C).isIso_of_map_comp_eq_self_iff_forall_mem_jacobsonRadical g
-  rw [hmin]
+  rw [g.right_minimal_iff_forall_mem_jacobsonRadical]
   constructor
   · intro hrad
     refine mem_jacobsonRadical_iff_isIso_id_sub_comp_left.mpr fun a ↦ ?_

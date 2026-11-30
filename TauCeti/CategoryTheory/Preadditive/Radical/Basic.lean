@@ -209,6 +209,7 @@ theorem mem_jacobsonRadical_iff_isIso_id_sub_comp_left {X Y : C} {f : X ⟶ Y} :
     fun hf g => (isIso_id_sub_comp_comm f g).2 (hf g)⟩
 
 /-- A morphism in the opposite category lies in the radical exactly when its unop does. -/
+@[simp]
 theorem mem_jacobsonRadical_iff_unop {X Y : Cᵒᵖ} {f : X ⟶ Y} :
     f ∈ jacobsonRadical X Y ↔ f.unop ∈ jacobsonRadical Y.unop X.unop := by
   rw [mem_jacobsonRadical_iff_isIso_id_sub_comp_left,
