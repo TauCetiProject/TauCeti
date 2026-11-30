@@ -45,12 +45,7 @@ example : zigzagHalfQuarter.swap.hodgeVector = [1, 1] := by
         Multiset.map_singleton]
       rw [neg_coe_eq_coe (b := 3 / 4) (by norm_num), neg_coe_eq_coe (b := 1 / 4) (by norm_num)]
       exact Multiset.pair_comm _ _
-  rw [Parameters.hodgeVector_swap_of_neg_eq hneg]
-  have hrec := recordedHeights_zigzagHalfQuarter
-  obtain ⟨hmin, _, hw⟩ := zigzagHalfQuarter.minHeight_maxHeight_weight_of_recordedHeights
-    (m := -1) (M := 0) (by simp [hrec]) (by simp [hrec]) (by simp [hrec]) (by simp [hrec])
-  have hw1 : zigzagHalfQuarter.weight = 1 := by rw [hw]; omega
-  simp [Parameters.hodgeVector_def, hw1, List.range_succ, Parameters.hodgeNumber_def, hmin, hrec]
+  rw [Parameters.hodgeVector_swap_of_neg_eq hneg, hodgeVector_zigzagHalfQuarter]
 
 /-- An asymmetric pair `α = {1/4, 1/4, 1/2}`, `β = {1/3, 2/3, 1}` with non-palindromic
 Hodge vector `(1, 2)`. -/

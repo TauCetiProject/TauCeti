@@ -99,15 +99,12 @@ example : twoTwoFour.degree = 2 ∧ twoTwoFour.weight = 1 ∧ twoTwoFour.hodgeVe
   have hdeg : twoTwoFour.degree = 2 := by
     rw [← CyclotomicData.sum_map_totient_A, twoTwoFour_A]
     simp [Multiset.insert_eq_cons]
-  have hrec : twoTwoFour.toParameters.recordedHeights = {-1, 0} := by
-    rw [twoTwoFour_toParameters]
-    exact recordedHeights_zigzagHalfQuarter
-  obtain ⟨hmin, _, hw0⟩ := twoTwoFour.toParameters.minHeight_maxHeight_weight_of_recordedHeights
-    (m := -1) (M := 0) (by simp [hrec]) (by simp [hrec]) (by simp [hrec]) (by simp [hrec])
-  have hw : twoTwoFour.weight = 1 := by rw [CyclotomicData.weight_def, hw0]; omega
+  have hmin : twoTwoFour.toParameters.minHeight = -1 := by
+    rw [twoTwoFour_toParameters, minHeight_zigzagHalfQuarter]
+  have hw : twoTwoFour.weight = 1 := by
+    rw [CyclotomicData.weight_def, twoTwoFour_toParameters, weight_zigzagHalfQuarter]
   have hv : twoTwoFour.hodgeVector = [1, 1] := by
-    simp [CyclotomicData.hodgeVector_def, Parameters.hodgeVector_def, ← CyclotomicData.weight_def,
-      hw, List.range_succ, Parameters.hodgeNumber_def, hmin, hrec]
+    rw [CyclotomicData.hodgeVector_def, twoTwoFour_toParameters, hodgeVector_zigzagHalfQuarter]
   have hmA : twoTwoFour.multOneA = 0 := by simp [← CyclotomicData.count_one_A, twoTwoFour_A]
   have hmB : twoTwoFour.multOneB = 0 := by simp [← CyclotomicData.count_one_B, twoTwoFour_B]
   have hA1 : 1 ∉ twoTwoFour.A := by simp [twoTwoFour_A]

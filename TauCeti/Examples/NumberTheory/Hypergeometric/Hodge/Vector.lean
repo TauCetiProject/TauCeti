@@ -53,9 +53,20 @@ theorem recordedHeights_zigzagHalfQuarter : zigzagHalfQuarter.recordedHeights = 
   rw [Parameters.recordedHeights_def, zigzagHalfQuarter_α]
   simp [hZ]
 
-example : zigzagHalfQuarter.minHeight = -1 ∧ zigzagHalfQuarter.weight = 1 ∧
-    zigzagHalfQuarter.hodgeVector = [1, 1] :=
-  weight_hodgeVector_of_recordedHeights (by simpa using recordedHeights_zigzagHalfQuarter)
+/-- The minimum recorded height of `zigzagHalfQuarter` is `-1`. -/
+theorem minHeight_zigzagHalfQuarter : zigzagHalfQuarter.minHeight = -1 :=
+  (weight_hodgeVector_of_recordedHeights (m := -1)
+    (by simpa using recordedHeights_zigzagHalfQuarter)).1
+
+/-- The weight of `zigzagHalfQuarter` is `1`. -/
+theorem weight_zigzagHalfQuarter : zigzagHalfQuarter.weight = 1 :=
+  (weight_hodgeVector_of_recordedHeights (m := -1)
+    (by simpa using recordedHeights_zigzagHalfQuarter)).2.1
+
+/-- The Hodge vector of `zigzagHalfQuarter` is `[1, 1]`. -/
+theorem hodgeVector_zigzagHalfQuarter : zigzagHalfQuarter.hodgeVector = [1, 1] :=
+  (weight_hodgeVector_of_recordedHeights (m := -1)
+    (by simpa using recordedHeights_zigzagHalfQuarter)).2.2
 
 -- For a pair of degree `0` the weight is `0` and the Hodge vector is `(0)`.
 example (P : Parameters) (hP : P.degree = 0) : P.weight = 0 ∧ P.hodgeVector = [0] :=

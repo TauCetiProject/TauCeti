@@ -177,6 +177,14 @@ theorem rep0_neg (x : AddCircle (1 : ℚ)) : rep0 (-x) = 1 - rep x := by
   refine rep0_eq_iff.2 ⟨⟨by linarith [rep_le_one x], by linarith [rep_pos x]⟩, ?_⟩
   rw [AddCircle.coe_sub, AddCircle.coe_period, coe_rep, zero_sub]
 
+/-- The number of classes with representative at most that of `a` is the number with smaller
+representative plus the multiplicity of `a`. -/
+theorem card_filter_rep_le (s : Multiset (AddCircle (1 : ℚ))) (a : AddCircle (1 : ℚ)) :
+    (s.filter fun c ↦ rep c ≤ rep a).card = (s.filter fun c ↦ rep c < rep a).card + s.count a := by
+  have h (c : AddCircle (1 : ℚ)) : ¬(rep c < rep a ∧ a = c) := fun ⟨h, hc⟩ ↦ (hc ▸ h).false
+  rw [Multiset.count_eq_card_filter_eq, ← Multiset.card_add, Multiset.filter_add_filter]
+  simp [le_iff_lt_or_eq, rep_inj, eq_comm, h]
+
 /-- The classes `x ≠ 0` with `rep a ≤ rep x` (counted through `rep (-x) ≤ 1 - rep a`),
 the classes with `rep x < rep a`, and the copies of `0` partition `s`. -/
 theorem card_filter_map_neg_rep_le_add_card_filter_rep_lt_add_count_zero

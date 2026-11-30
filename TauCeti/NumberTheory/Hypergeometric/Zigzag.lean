@@ -255,14 +255,6 @@ noncomputable def blockStart (a : AddCircle (1 : ℚ)) : ℕ :=
 theorem blockStart_def (a : AddCircle (1 : ℚ)) :
     P.blockStart a = ((P.α + P.β).filter fun c ↦ rep c < rep a).card := (rfl)
 
-/-- The number of classes with representative at most that of `a` is the number with smaller
-representative plus the multiplicity of `a`. -/
-theorem card_filter_rep_le (s : Multiset (AddCircle (1 : ℚ))) (a : AddCircle (1 : ℚ)) :
-    (s.filter fun c ↦ rep c ≤ rep a).card = (s.filter fun c ↦ rep c < rep a).card + s.count a := by
-  have h (c : AddCircle (1 : ℚ)) : ¬(rep c < rep a ∧ a = c) := fun ⟨h, hc⟩ ↦ (hc ▸ h).false
-  rw [Multiset.count_eq_card_filter_eq, ← Multiset.card_add, Multiset.filter_add_filter]
-  simp [le_iff_lt_or_eq, rep_inj, eq_comm, h]
-
 /-- The block of a class `a`: the `c` entries of `sortedReps` from position `blockStart a` on,
 with `c` the multiplicity of `a` in `α + β`, all equal `rep a`. -/
 theorem take_count_drop_blockStart (a : AddCircle (1 : ℚ)) :
