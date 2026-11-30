@@ -48,6 +48,8 @@ group, it is moreover equivariant, `g • ξ_V(v) = (Ad_g ξ)_V(g • v)`
   bilinear map acts infinitesimally by skew maps.
 * `TauCeti.inner_smul_smul_of_isIsometricSMul`: an isometric linear action preserves the inner
   product.
+* `TauCeti.isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul`: the same, for the inner
+  product as a continuous real bilinear map.
 * `TauCeti.inner_fundamentalLinearMap_left`: an isometric linear action acts infinitesimally by
   skew-adjoint maps.
 * `TauCeti.smul_fundamentalLinearMap`: equivariance of the infinitesimal action under `Ad`.
@@ -231,6 +233,17 @@ theorem inner_smul_smul_of_isIsometricSMul {𝕜 V M : Type*} [RCLike 𝕜] [Nor
     (isometry_smul V g).norm_map_of_map_zero (smul_zero g) v
   exact (LinearMap.norm_map_iff_inner_map_map _).mp hnorm u w
 
+/-- **Isometric linear actions preserve the real bilinear inner product.** The inner product of a
+real or complex inner product space, as a continuous `ℝ`-bilinear map, is invariant under an action
+by isometries commuting with the scalars. This is the invariance hypothesis taken by
+`ContinuousLinearMap.apply_fundamentalLinearMap_left` and `TauCeti.AssociatedBundle.bilinMap_mk`. -/
+theorem isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul {𝕜 V M : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [NormedSpace ℝ V] [IsScalarTower ℝ 𝕜 V]
+    [DistribSMul M V] [SMulCommClass M 𝕜 V] [IsIsometricSMul M V] (g : M) (u w : V) :
+    (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := V)).toContinuousLinearMap (g • u) (g • w) =
+      (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := V)).toContinuousLinearMap u w := by
+  simpa using inner_smul_smul_of_isIsometricSMul g u w
+
 section Inner
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -248,7 +261,7 @@ theorem inner_fundamentalLinearMap_left (ξ : GroupLieAlgebra I G) (u w : V) :
     inner 𝕜 (fundamentalLinearMap I G V ξ u) w = -inner 𝕜 u (fundamentalLinearMap I G V ξ w) := by
   simpa using (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := V)).toContinuousLinearMap
     |>.apply_fundamentalLinearMap_left
-      (fun g u w ↦ by simpa using inner_smul_smul_of_isIsometricSMul g u w) ξ u w
+      isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul ξ u w
 
 end Inner
 

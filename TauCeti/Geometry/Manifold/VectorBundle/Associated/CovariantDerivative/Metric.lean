@@ -46,6 +46,8 @@ infinitesimal action of the Lie algebra (`ContinuousLinearMap.apply_fundamentalL
 
 * `TauCeti.AssociatedBundle.mvfderiv_bilinMap_eq`: the induced covariant derivative satisfies the
   Leibniz rule for every invariant continuous bilinear map.
+* `TauCeti.AssociatedBundle.inner_eq_bilinMap`: the invariant fibre metric is the fibre map
+  induced by the inner product of `F`.
 * `TauCeti.AssociatedBundle.mvfderiv_inner_eq`: the induced covariant derivative is compatible
   with the real or Hermitian invariant fibre metric.
 * `TauCeti.AssociatedBundle.isMetricCompatible_covariantDerivative`: for a real invariant fibre
@@ -140,9 +142,21 @@ section RCLike
 
 variable {𝕜 : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F]
-  [FiniteDimensional ℝ F]
-  [DistribMulAction G F] [SMulCommClass G ℝ F] [SMulCommClass G 𝕜 F] [ContinuousSMul G F]
-  [IsIsometricSMul G F] [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F]
+  [DistribMulAction G F] [SMulCommClass G 𝕜 F] [ContinuousSMul G F] [IsIsometricSMul G F]
+
+/-- **The invariant fibre metric is an induced fibre map.** For an isometric linear action of `G`
+on the real or complex inner product space `F`, the fibre inner product of `P ×_G F` is the fibre
+map (`TauCeti.AssociatedBundle.bilinMap`) induced by the inner product of `F`, viewed as a
+continuous `ℝ`-bilinear map. -/
+theorem inner_eq_bilinMap {b : B} (v w : AssociatedBundle G P F b) :
+    ⟪v, w⟫_𝕜 =
+      bilinMap G P (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := F)).toContinuousLinearMap b v w := by
+  obtain ⟨p, v, rfl⟩ := exists_mk v
+  obtain ⟨w, rfl⟩ := (mk_bijective (G := G) (F := F) p).2 w
+  rw [inner_mk, bilinMap_mk isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul,
+    IsBoundedBilinearMap.toContinuousLinearMap_apply]
+
+variable [FiniteDimensional ℝ F] [SMulCommClass G ℝ F] [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F]
 
 /-- **Induced connections are metric.** For a connection form `A` and an isometric linear action
 of `G` on the real or complex inner product space `F`, the covariant derivative induced by `A` on
@@ -157,16 +171,8 @@ theorem mvfderiv_inner_eq {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) 
     (v : TangentSpace IB x) :
     mvfderiv IB (fun y ↦ ⟪σ y, τ y⟫_𝕜) x v =
       ⟪covariantDerivative A σ x v, τ x⟫_𝕜 + ⟪σ x, covariantDerivative A τ x v⟫_𝕜 := by
-  set β := (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := F)).toContinuousLinearMap
-  have hβ : ∀ (g : G) (u w : F), β (g • u) (g • w) = β u w := fun g u w ↦ by
-    simpa [β] using inner_smul_smul_of_isIsometricSMul g u w
-  -- The fibre inner product is the fibre map induced by the `ℝ`-bilinear inner product of `F`.
-  have hinner (y : B) (a b : AssociatedBundle G P F y) : ⟪a, b⟫_𝕜 = bilinMap G P β y a b := by
-    obtain ⟨p, a, rfl⟩ := exists_mk a
-    obtain ⟨b, rfl⟩ := (mk_bijective (G := G) (F := F) p).2 b
-    rw [inner_mk, bilinMap_mk hβ, IsBoundedBilinearMap.toContinuousLinearMap_apply]
-  simp only [hinner]
-  exact mvfderiv_bilinMap_eq hβ hA hσ hτ v
+  simp only [inner_eq_bilinMap]
+  exact mvfderiv_bilinMap_eq isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul hA hσ hτ v
 
 end RCLike
 
