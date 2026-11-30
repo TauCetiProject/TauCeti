@@ -38,9 +38,9 @@ namespace TauCeti
 open ClassFunction
 
 /-- A norm-one virtual character on a generator coset of a normal subgroup of prime index agrees
-on the coset with a sign times an irreducible extension. The quotient twist used to absorb the
-cyclotomic phase does not change the irreducible character on the subgroup. The same signed
-extension computes every pairing with a stable virtual character modulo the index. -/
+on the coset with a sign times an irreducible extension: there are a representation `V` whose
+restriction to `N` is irreducible and a sign `s = ±1` with `X = s • χ_V` on `x N`. The same
+signed extension computes every pairing with a stable virtual character modulo the index. -/
 theorem exists_signed_extension_eq_on_coset_of_norm_eq_one {G : Type} [Group G]
     {N : Subgroup G} [N.Normal] [Fintype N] (hp : N.index.Prime) {x : G} (hx : x ∉ N)
     {X : ClassFunction ℂ G} (hX : X.val ∈ virtualCharacters ℂ G)
