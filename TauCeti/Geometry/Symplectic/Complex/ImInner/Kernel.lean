@@ -180,13 +180,12 @@ theorem exists_continuous_map_range_inr_eq_ker_of_isLagrangian (hB : Continuous 
     have h : 2 * finrank ℝ (B y).ker = finrank ℝ G := (hker y).two_mul_finrank
     rw [Module.finrank_prod, ← h, finrank_ker_eq_of_isLagrangian (hsurj y) (hker y)]
     ring
-  let A : Y → (F × F) ≃L[ℝ] G := fun y ↦ (LinearEquiv.ofBijective (A₀ y : F × F →ₗ[ℝ] G)
-    ⟨hA₀inj y, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (hdim y)).1
-      (hA₀inj y)⟩).toContinuousLinearEquiv
+  let A : Y → (F × F) ≃L[ℝ] G := fun y ↦
+    ((A₀ y : F × F →ₗ[ℝ] G).linearEquivOfInjective (hA₀inj y) (hdim y)).toContinuousLinearEquiv
   -- `A y` is `A₀ y`, made into an equivalence.
   have hA (y : Y) (v : F × F) : A y v = A₀ y v := by
-    rw [LinearEquiv.coe_toContinuousLinearEquiv']
-    exact LinearEquiv.ofBijective_apply _ _
+    rw [LinearEquiv.coe_toContinuousLinearEquiv', LinearMap.linearEquivOfInjective_apply,
+      ContinuousLinearMap.coe_coe]
   refine ⟨A, hA₀c.congr fun y ↦ (ContinuousLinearMap.ext (hA y)).symm,
     fun y v w ↦ by rw [hA, hA, hA₀ω], fun y ↦ ?_⟩
   -- `A y` carries `(0, b)` to `i R y b = i i w = -w` for `w ∈ Λ y`, and both sides have the

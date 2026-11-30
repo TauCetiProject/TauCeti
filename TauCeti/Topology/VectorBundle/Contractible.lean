@@ -268,7 +268,8 @@ theorem continuous_symm_apply_of_continuous_frame [CompleteSpace 𝕜] [FiniteDi
   rw [hcoord hy, ContinuousLinearMap.ringInverse_equiv, ContinuousLinearMap.inverse_equiv,
     ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_trans_apply]
   -- The coordinate `(e (s y)).2` is `s y` read through `e` on the fibre over `f y`.
-  exact congrArg (φ y).symm ((e.continuousLinearEquivAt 𝕜 (f y) hy).symm_apply_apply (s y)).symm
+  rw [← e.continuousLinearEquivAt_apply' (R := 𝕜) _ (e.mem_source.2 hy),
+    ContinuousLinearEquiv.symm_apply_apply]
 
 /-- Two continuous frames with the model fibre `F` as their source differ by a continuous family
 of automorphisms of `F`; `TauCeti.continuous_trans_symm_of_continuous_frame` allows any source. -/
