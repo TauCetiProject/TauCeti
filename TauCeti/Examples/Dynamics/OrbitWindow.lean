@@ -29,11 +29,7 @@ entropy `n log 2`. -/
 theorem countablePartitionEntropy_orbitLabel_iterateWindow_fairBernoulli (n : ℕ) :
     countablePartitionEntropy fairBernoulli (orbitLabel (iterateWindow (shift Bool) n) coordZero) =
       ENNReal.ofReal (n * log 2) := by
-  set e := iterateWindowEquivFin (shift Bool) n
-  have hlabel : orbitLabel (iterateWindow (shift Bool) n) coordZero =
-      (fun w : Fin n → Bool ↦ w ∘ e) ∘ iteratedPartitionLabel (shift Bool) coordZero n :=
-    funext fun x ↦ orbitLabel_iterateWindow (shift Bool) coordZero n x
-  rw [hlabel, countablePartitionEntropy_comp_of_injective _ e.surjective.injective_comp_right,
+  rw [countablePartitionEntropy_orbitLabel_iterateWindow,
     countablePartitionEntropy_iteratedPartitionLabel_fairBernoulli]
 
 /-- **Check.** For the fair Bernoulli shift, the orbit label of the coordinate label along the
