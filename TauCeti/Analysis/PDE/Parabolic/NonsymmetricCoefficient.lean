@@ -101,15 +101,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
 
-/-- The symmetric part `x ↦ (a x + (a x)ᵀ) / 2` of an almost everywhere strongly measurable
-coefficient field is almost everywhere strongly measurable. -/
-private theorem _root_.MeasureTheory.AEStronglyMeasurable.coefficientSymmetricPart {n X : Type*}
-    [MeasurableSpace X] {μ : Measure X} {a : X → Matrix n n ℝ} (ha : AEStronglyMeasurable a μ) :
-    AEStronglyMeasurable (fun x => coefficientSymmetricPart (a x)) μ := by
-  simp_rw [coefficientSymmetricPart_def]
-  exact ((continuous_id.add continuous_id.matrix_transpose).const_smul
-    (1 / 2 : ℝ)).comp_aestronglyMeasurable ha
-
 section TimeIndependent
 
 variable {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -372,28 +363,13 @@ private theorem exists_energyFormH1_eq_coefficientSymmetricPart_of_lipschitz {L 
   filter_upwards [heq, ae_restrict_mem measurableSet_Ioo, hb.prodMk_left, hc.prodMk_left, hb_bound,
     hc_bound] with t hequ ht hbt hct hbt' hct' v
   have htI : t ∈ Icc t₀ t₁ := Ioo_subset_Icc_self ht
-  have hcoeff : MemLp (fun x => energyIntegrand (coefficientSymmetricPart (a t x)) (b t x) (c t x))
-      ⊤ (mu.restrict Omega) :=
-    memLp_energyIntegrand_of_bounds (hell t htI).upper_nonneg (hS t htI) hbt hct
-      (fun x hx => (hell t htI).coefficientSymmetricPart.upper_bound hx) hbt' hct'
-  have hKb : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
-      ‖matrixBilinearForm (a t x - coefficientSymmetricPart (a t x))‖ ≤ Lam + Lam := fun x hx => by
-    rw [matrixBilinearForm_sub]
-    exact (norm_sub_le (matrixBilinearForm (a t x))
-      (matrixBilinearForm (coefficientSymmetricPart (a t x)))).trans
-      (add_le_add ((hell t htI).opNorm_matrixBilinearForm_le hx)
-        ((hell t htI).coefficientSymmetricPart.opNorm_matrixBilinearForm_le hx))
-  have haSK : a t = (fun x => coefficientSymmetricPart (a t x)) +
-      fun x => a t x - coefficientSymmetricPart (a t x) :=
-    funext fun x => by simp
+  obtain ⟨g₀, -, -, hg₀, hform₀⟩ := exists_energyFormH1_eq_coefficientSymmetricPart (hS t htI)
+    (hell t htI) (hN t htI) hbt hct hbt' hct'
+  have hbg : b t + g₀ =ᵐ[mu.restrict Omega] (b + g) t :=
+    (hgdiv t htI).mono fun x hx => by ext i; simp [hg₀, hx i]
   rw [← hequ v]
   congr 1
-  conv_rhs => rw [haSK]
-  exact (energyFormH1_add_eq_of_transpose_eq_neg hcoeff
-    (fun i j =>
-      (lipschitzOnWith_apply_apply_of_matrixBilinearForm (hN t htI) i j).locallyLipschitzOn)
-    (fun x _ => transpose_sub_coefficientSymmetricPart_eq_neg (a t x)) (hgdiv t htI) hKb
-    (ae_restrict_of_forall_mem Omega.isOpen.measurableSet (hgbound t htI)) (u t) v).symm
+  exact ((hform₀ (u t) v).trans (energyFormH1_congr_ae .rfl hbg .rfl _ _)).symm
 
 /-- **Time regularity for the parabolic Dirichlet problem with a time-dependent nonsymmetric
 principal coefficient** (Evans, §7.1.3, Theorem 5). Let

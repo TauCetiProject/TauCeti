@@ -27,9 +27,9 @@ For a family `K : α → ℝⁿ → Matrix ι ι ℝ` of matrix fields depending
 time, the row divergences of the fields `K t` should depend measurably on `(t, x)` jointly.
 Mathlib's `measurable_fderiv_with_param` gives this when `K` is jointly continuous; here `K` is only
 assumed jointly measurable. The row divergence is then replaced by the limit of the difference
-quotients `(n + 1) (Kᵢⱼ(t, x + eⱼ / (n + 1)) - Kᵢⱼ(t, x))`, where it exists, which is jointly
+quotients `(n + 1) • (Kᵢⱼ(t, x + eⱼ / (n + 1)) - Kᵢⱼ(t, x))`, where it exists, which is jointly
 measurable (`MeasureTheory.StronglyMeasurable.limUnder`) and is the row divergence wherever `K t` is
-differentiable (`DifferentiableAt.tendsto_natCast_add_one_mul_sub`).
+differentiable (`DifferentiableAt.tendsto_natCast_add_one_smul_sub`).
 
 ## Main results
 
@@ -106,12 +106,12 @@ theorem exists_stronglyMeasurable_uncurry_eq_sum_fderiv {α : Type*} [Measurable
   classical
   -- The difference quotients of the entries in the coordinate directions.
   set q : ι → ι → ℕ → α × EuclideanSpace ℝ ι → ℝ := fun i j n p ↦
-    ((n : ℝ) + 1) * (K p.1 (p.2 + ((n : ℝ) + 1)⁻¹ • EuclideanSpace.single j 1) i j - K p.1 p.2 i j)
+    ((n : ℝ) + 1) • (K p.1 (p.2 + ((n : ℝ) + 1)⁻¹ • EuclideanSpace.single j 1) i j - K p.1 p.2 i j)
   have hq (i j : ι) (n : ℕ) : StronglyMeasurable (q i j n) := by
     have hshift : Measurable fun p : α × EuclideanSpace ℝ ι ↦
         (p.1, p.2 + ((n : ℝ) + 1)⁻¹ • EuclideanSpace.single j (1 : ℝ)) :=
       measurable_fst.prodMk (measurable_snd.add_const _)
-    exact ((((hK i j).comp hshift).sub (hK i j)).const_mul _).stronglyMeasurable
+    exact ((((hK i j).comp hshift).sub (hK i j)).const_smul ((n : ℝ) + 1)).stronglyMeasurable
   -- Their limits where they converge, and `0` elsewhere.
   set G : ι → ι → α × EuclideanSpace ℝ ι → ℝ := fun i j ↦
     {p | ∃ c, Tendsto (q i j · p) atTop (𝓝 c)}.piecewise (fun p ↦ limUnder atTop (q i j · p)) 0
@@ -128,19 +128,18 @@ theorem exists_stronglyMeasurable_uncurry_eq_sum_fderiv {α : Type*} [Measurable
       Finset.measurable_fun_sum _ fun j _ ↦ (hG i j).measurable)).stronglyMeasurable
   · -- At a point of differentiability the difference quotients converge to the partial derivatives.
     exact fun t x hdiff i ↦ Finset.sum_congr rfl fun j _ ↦
-      hGlim ((hdiff i j).tendsto_natCast_add_one_mul_sub _)
+      hGlim ((hdiff i j).tendsto_natCast_add_one_smul_sub _)
   · -- Near a point where the entries are `L`-Lipschitz, the difference quotients are bounded by
     -- `L`.
     intro t x L s hs hKL
     have hentry (i j : ι) : ‖G i j (t, x)‖ ≤ L := by
-      rw [Real.norm_eq_abs]
       by_cases hconv : ∃ c, Tendsto (q i j · (t, x)) atTop (𝓝 c)
       · obtain ⟨c, hc⟩ := hconv
         rw [hGlim hc]
-        exact (hKL i j).abs_le_of_tendsto_natCast_add_one_mul_sub hs (by simp) hc
+        simpa using (hKL i j).norm_le_of_tendsto_natCast_add_one_smul_sub hs hc
       · have hp : (t, x) ∉ {p | ∃ c, Tendsto (q i j · p) atTop (𝓝 c)} := hconv
         have hG0 : G i j (t, x) = 0 := Set.piecewise_eq_of_notMem _ _ _ hp
-        rw [hG0, abs_zero]
+        rw [hG0, norm_zero]
         exact L.coe_nonneg
     exact norm_le_of_eq_sum_of_norm_le (fun i ↦ rfl) hentry
 
