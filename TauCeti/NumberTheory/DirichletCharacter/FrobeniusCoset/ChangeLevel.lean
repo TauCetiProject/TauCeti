@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset
 
-import TauCeti.Data.ZMod.ExactDivisor.Reduction
+import TauCeti.Data.ZMod.ExactDivisor
 import TauCeti.Data.ZMod.Units
 
 /-!
@@ -29,15 +29,8 @@ variable {M N : ℕ} [NeZero N] {G : Type*} [Group G]
 @[simp] theorem cyclotomicInertia_comp_unitsMap (f : (ZMod M)ˣ →* G) (hMN : M ∣ N) (p : ℕ) :
     (f.comp (ZMod.unitsMap hMN)).cyclotomicInertia p = f.cyclotomicInertia p := by
   ext g
-  simp only [mem_cyclotomicInertia_iff, MonoidHom.comp_apply]
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    have h := (ZMod.exists_unitsMap_eq_and_eq_ordCompl_iff hMN p _ 1).mp ⟨w, rfl, hw⟩
-    exact ⟨_, h.trans (map_one _), rfl⟩
-  · rintro ⟨u, hu, rfl⟩
-    obtain ⟨w, hw, hw'⟩ := (ZMod.exists_unitsMap_eq_and_eq_ordCompl_iff hMN p u 1).mpr
-      (hu.trans (map_one _).symm)
-    exact ⟨w, hw', congrArg f hw⟩
+  simp only [mem_cyclotomicInertia_iff, MonoidHom.comp_apply,
+    ZMod.exists_comp_unitsMap_fiber_iff hMN p f 1, map_one]
 
 variable [NeZero M]
 
@@ -46,19 +39,8 @@ variable [NeZero M]
     {p : ℕ} (hp : p.Prime) (i : ℕ) :
     (f.comp (ZMod.unitsMap hMN)).frobeniusCoset hp i = f.frobeniusCoset hp i := by
   ext g
-  simp only [mem_frobeniusCoset_iff, MonoidHom.comp_apply]
-  let v := ZMod.unitOfCoprime p (Nat.coprime_ordCompl hp (NeZero.ne N)) ^ i
-  have hv : ZMod.unitsMap (Nat.ordCompl_dvd_ordCompl_of_dvd hMN p) v =
-      ZMod.unitOfCoprime p (Nat.coprime_ordCompl hp (NeZero.ne M)) ^ i := by
-    simp only [v, map_pow, ZMod.unitsMap_unitOfCoprime]
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    have h := (ZMod.exists_unitsMap_eq_and_eq_ordCompl_iff hMN p _ v).mp ⟨w, rfl, hw⟩
-    exact ⟨_, h.trans hv, rfl⟩
-  · rintro ⟨u, hu, rfl⟩
-    obtain ⟨w, hw, hw'⟩ := (ZMod.exists_unitsMap_eq_and_eq_ordCompl_iff hMN p u v).mpr
-      (hu.trans hv.symm)
-    exact ⟨w, hw', congrArg f hw⟩
+  simp only [mem_frobeniusCoset_iff, MonoidHom.comp_apply, ZMod.exists_comp_unitsMap_fiber_iff,
+    map_pow, ZMod.unitsMap_unitOfCoprime]
 
 /-- Pullback along reduction preserves the natural-number-indexed Frobenius cosets. -/
 @[simp] theorem primePowerFrobeniusCoset_comp_unitsMap (f : (ZMod M)ˣ →* G) (hMN : M ∣ N)
