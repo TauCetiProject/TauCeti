@@ -68,8 +68,6 @@ theorem torusCauchyRiemannSobolevL_zero_eq_dbarFunction
   funext σ x
   apply ContinuousLinearMap.ext
   intro v
-  change torusCauchyRiemannOperator Λ (fun _ ↦ 0) (fun _ ↦ 0) σ x (v : ℂ) =
-    (j).dbarFunction σ x v
   refine (torusCauchyRiemannOperator_apply (ν := fun _ ↦ 0) (μ := fun _ ↦ 0) σ x
     (v : ℂ)).trans ?_
   simp only [zero_mul, add_zero]

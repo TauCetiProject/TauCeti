@@ -96,24 +96,26 @@ private def coefficientLp (A : LineAtlas) : SobolevSection (coefficientAtlas A) 
 
 private theorem coefficient_apply_one (x : Torus) :
     coefficient x 1 = conjugateForm x := by
-  change multiplication x 1 = torusConjForm lattice x
-  rw [multiplication_apply, one_smul]
+  rw [coefficient, ContMDiffSection.coeFn_mk, multiplication_apply, one_smul,
+    conjugateForm, ContMDiffSection.coeFn_mk]
 
 private theorem coefficientLp_ne_zero (A : LineAtlas) : coefficientLp A ≠ 0 := by
   intro h
   have he : coefficient = 0 :=
     (SobolevSection.ofContMDiffSection_injective (coefficientAtlas A) volume p₃ 0)
       (h.trans (map_zero _).symm)
-  have hv := congrArg (fun s : Cₛ^0⟮IR; HomModel, Hom⟯ ↦ s origin (1 : ℂ) (1 : ℂ)) he
-  change coefficient origin (1 : ℂ) (1 : ℂ) = 0 at hv
-  rw [coefficient_apply_one] at hv
-  have h1 : conjugateForm origin (1 : ℂ) = 1 := by
-    change torusConjForm lattice origin (1 : ℂ) = 1
-    simp
-  exact one_ne_zero (h1.symm.trans hv)
+  have hv := congrArg (fun s : Cₛ^0⟮IR; HomModel, Hom⟯ ↦ s origin (1 : ℂ)) he
+  have hzero : conjugateForm origin = 0 := by
+    simpa only [coefficient_apply_one, ContMDiffSection.coe_zero, Pi.zero_apply, zero_apply]
+      using hv
+  have hone : conjugateForm origin (1 : ℂ) = 1 := by
+    rw [conjugateForm, ContMDiffSection.coeFn_mk, torusConjForm_apply, map_one]
+  let v : TangentSpace IR origin := (1 : ℂ)
+  have hvalue := congrArg (fun f : Form origin ↦ f v) hzero
+  exact one_ne_zero ((hone.symm.trans hvalue).trans
+    (zero_apply (F := Form origin) v))
 
-/-- The native trivial Dolbeault index on the square torus is zero. -/
-public theorem index_dbarFunction_sobolevL_eq_zero
+example
     (A : FiniteBundleAtlas ℂ Torus ℂ (Trivial Torus ℂ)) {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (((j).isRealCauchyRiemannOperator_dbarFunction (F := ℂ)).sobolevL A
