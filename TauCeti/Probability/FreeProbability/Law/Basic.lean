@@ -349,23 +349,13 @@ theorem law_algebraMap (c : ℝ) :
   rw [cfc_algebraMap, Algebra.algebraMap_eq_smul_one, ← Complex.coe_smul]
   simp [h1.1, h1re, mul_comm]
 
-/-- For a state (`φ 1 = 1`), the law of `algebraMap ℝ A c` is the Dirac mass at `c`. -/
-theorem law_algebraMap_of_apply_one (hφ : φ 1 = 1) (c : ℝ) :
-    law φ (algebraMap ℝ A c) = Measure.dirac c := by simp [hφ]
-
 /-- The law of `0` is `(φ 1).re` times the Dirac mass at `0`. -/
 @[simp] theorem law_zero : law φ (0 : A) = ENNReal.ofReal (φ 1).re • Measure.dirac 0 := by
   simpa using law_algebraMap φ 0
 
-/-- For a state (`φ 1 = 1`), the law of `0` is the Dirac mass at `0`. -/
-theorem law_zero_of_apply_one (hφ : φ 1 = 1) : law φ (0 : A) = Measure.dirac 0 := by simp [hφ]
-
 /-- The law of `1` is `(φ 1).re` times the Dirac mass at `1`. -/
 @[simp] theorem law_one : law φ (1 : A) = ENNReal.ofReal (φ 1).re • Measure.dirac 1 := by
   simpa using law_algebraMap φ 1
-
-/-- For a state (`φ 1 = 1`), the law of `1` is the Dirac mass at `1`. -/
-theorem law_one_of_apply_one (hφ : φ 1 = 1) : law φ (1 : A) = Measure.dirac 1 := by simp [hφ]
 
 /-- Negating an element reflects its law, including the non-selfadjoint case where both are `0`. -/
 @[simp]

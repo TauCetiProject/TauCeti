@@ -265,7 +265,7 @@ theorem IsFreelyIndependentElements.law_sum {φ : A →ₚ[ℂ] ℂ} {a : ι →
     φ.law (∑ i ∈ s, a i) = s.fold Measure.freeConv (Measure.dirac 0) (fun i => φ.law (a i)) := by
   classical
   induction s using Finset.induction_on with
-  | empty => rw [sum_empty, Finset.fold_empty, φ.law_zero_of_apply_one hφ]
+  | empty => rw [sum_empty, Finset.fold_empty]; simp [hφ]
   | @insert i s hi ih =>
       let f : ι → Bool := fun j => decide (j = i)
       rw [sum_insert hi, Finset.fold_insert hi,

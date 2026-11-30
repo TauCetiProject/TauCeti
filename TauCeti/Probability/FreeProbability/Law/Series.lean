@@ -9,7 +9,6 @@ public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.FreeProbability.Cumulant.Series
 public import TauCeti.Probability.FreeProbability.Law.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.FreeProbability.Law.Realization
 import TauCeti.Probability.Moments.CompactDeterminacy
 
@@ -59,7 +58,6 @@ R-series equals its variance.
   `MeasureTheory.Measure.rSeries_dirac`,
   `MeasureTheory.Measure.freeCumulant_dirac`,
   `MeasureTheory.Measure.rSeries_map_affine`,
-  `MeasureTheory.Measure.freeCumulant_one_map_affine`,
   `MeasureTheory.Measure.freeCumulant_map_affine`: characterization, coefficient, special-value,
   zero-measure, Dirac, constant-word, and affine transport formulas for
   `MeasureTheory.Measure.freeCumulant` and `MeasureTheory.Measure.rSeries`.
@@ -344,14 +342,6 @@ theorem rSeries_map_affine {μ : Measure ℝ} [IsProbabilityMeasure μ]
   simp only [← Complex.ofRealHom_eq_coe, PowerSeries.rescale_map, Algebra.smul_def,
     PowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, map_add, map_mul,
     PowerSeries.map_C]
-
-/-- Under `x ↦ a + b * x`, the first free cumulant (mean) transforms by
-`κ₁(μ.map (a + b * ·)) = a + b * κ₁(μ)`. -/
-theorem freeCumulant_one_map_affine {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hμ : Integrable (id : ℝ → ℝ) μ) (a b : ℝ) :
-    (μ.map fun x => a + b * x).freeCumulant 1 = a + b * μ.freeCumulant 1 := by
-  simpa only [freeCumulant_one] using
-    TauCeti.Probability.integral_id_map_affine (a := a) (b := b) hμ
 
 /-- For `n ≥ 2`, pushing a compactly supported probability measure `μ` forward by `x ↦ a + b * x`
 scales its `n`-th free cumulant by `b ^ n`. -/

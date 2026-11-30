@@ -352,8 +352,7 @@ theorem freeConv_dirac (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : IsCom
     fin_cases i
     · exact absurd rfl hi
     · exact ⟨c, by simp [IsScalarTower.algebraMap_apply ℝ ℂ A, Complex.coe_algebraMap]⟩
-  have hdirac : law φ (algebraMap ℝ A c) = dirac c := by
-    simpa [map_const, hlaw] using law_smul_add_algebraMap φ (ha ()) 0 c
+  have hdirac : law φ (algebraMap ℝ A c) = dirac c := by simp [hφ]
   have htrans : law φ (a () + algebraMap ℝ A c) = μ.map (· + c) := by
     simpa [hlaw] using law_smul_add_algebraMap φ (ha ()) 1 c
   simpa [hlaw, hdirac, htrans] using
