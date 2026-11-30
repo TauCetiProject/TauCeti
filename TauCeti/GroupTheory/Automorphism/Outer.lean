@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Equiv.Opposite
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.GroupTheory.Subgroup.Center
 public import TauCeti.Algebra.Group.End
+public import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # The outer automorphism group of a group
@@ -162,6 +163,16 @@ theorem congr_trans (e : G ≃* H) (f : H ≃* K) : congr (e.trans f) = (congr e
   obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective φ
   simp
 
+/-- Transport of outer automorphisms along an inner automorphism is the identity. -/
+@[simp]
+theorem congr_conj (g : G) : congr (MulAut.conj g) = MulEquiv.refl (OuterAut G) := by
+  ext a
+  obtain ⟨f, rfl⟩ := QuotientGroup.mk_surjective a
+  have hf : MulAut.congr (MulAut.conj g) f = MulAut.conj g * f * (MulAut.conj g)⁻¹ :=
+    MulEquiv.ext fun _ ↦ rfl
+  rw [congr_mk, hf, MulEquiv.refl_apply]
+  simp
+
 /-- Inversion `Gᵐᵒᵖ ≃* G`, `op g ↦ g⁻¹`, identifies the outer automorphism group of the opposite
 group with that of `G`; it sends the class of `MulEquiv.op φ` to the class of `φ`. -/
 theorem congr_symm_inv'_mk_op (φ : MulAut G) :
@@ -187,3 +198,26 @@ theorem mulEquivOfIsMulCommutative_symm_apply [IsMulCommutative G] (φ : MulAut 
 end OuterAut
 
 end TauCeti
+
+namespace MonoidHom
+
+namespace ConjugacyClass
+
+variable {G K : Type*} [Group G] [Group K]
+
+/-- The pullback action descends to the outer automorphism group. -/
+instance : MulAction (TauCeti.OuterAut G) (ConjugacyClass G K) :=
+  MulAction.ofEndHom <| QuotientGroup.lift _
+    (MulAction.toEndHom (M := MulAut G) (α := ConjugacyClass G K)) <| by
+      rintro _ ⟨g, rfl⟩
+      exact funext (conj_smul g)
+
+/-- Passing to the outer class preserves the action on conjugacy classes. -/
+@[simp]
+theorem outerAut_coe_smul (φ : MulAut G) (c : ConjugacyClass G K) :
+    (φ : TauCeti.OuterAut G) • c = φ • c := by
+  rfl
+
+end ConjugacyClass
+
+end MonoidHom
