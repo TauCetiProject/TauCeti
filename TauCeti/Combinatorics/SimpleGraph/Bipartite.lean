@@ -84,9 +84,13 @@ vertex.
   around a cycle, so an endomorphism of a cycle preserves the colours exactly when it moves `0` an
   even number of steps, and exchanges them exactly when it moves `0` an odd number of steps.
 * `SimpleGraph.CompleteBipartiteGraph.bicoloring_inl`,
-  `SimpleGraph.CompleteBipartiteGraph.bicoloring_inr`, `SimpleGraph.ediam_completeBipartiteGraph`,
-  `SimpleGraph.egirth_completeBipartiteGraph`: evaluation of `CompleteBipartiteGraph.bicoloring`
-  and extended diameter and girth of complete bipartite graphs.
+  `SimpleGraph.CompleteBipartiteGraph.bicoloring_inr`,
+  `SimpleGraph.completeBipartiteGraph_neighborFinset_inl`,
+  `SimpleGraph.completeBipartiteGraph_neighborFinset_inr`,
+  `SimpleGraph.completeBipartiteGraph_degree_inl`, `SimpleGraph.completeBipartiteGraph_degree_inr`,
+  `SimpleGraph.ediam_completeBipartiteGraph`, `SimpleGraph.egirth_completeBipartiteGraph`:
+  evaluation of `CompleteBipartiteGraph.bicoloring`, neighbour finsets and degrees, and extended
+  diameter and girth of complete bipartite graphs.
 -/
 
 public section
@@ -480,6 +484,40 @@ theorem CompleteBipartiteGraph.bicoloring_inl (α β : Type*) (a : α) :
 @[simp]
 theorem CompleteBipartiteGraph.bicoloring_inr (α β : Type*) (b : β) :
     CompleteBipartiteGraph.bicoloring α β (.inr b) = true := rfl
+
+/-- The neighbour finset of a left vertex in `completeBipartiteGraph α β` is the image of `univ`
+under `Sum.inr`. -/
+@[simp]
+theorem completeBipartiteGraph_neighborFinset_inl {α β : Type*} [Fintype β] (a : α)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inl a))] :
+    (completeBipartiteGraph α β).neighborFinset (.inl a) =
+      Finset.univ.map ⟨Sum.inr, Sum.inr_injective⟩ := by
+  ext (a' | b) <;> simp
+
+/-- The neighbour finset of a right vertex in `completeBipartiteGraph α β` is the image of `univ`
+under `Sum.inl`. -/
+@[simp]
+theorem completeBipartiteGraph_neighborFinset_inr {α β : Type*} [Fintype α] (b : β)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inr b))] :
+    (completeBipartiteGraph α β).neighborFinset (.inr b) =
+      Finset.univ.map ⟨Sum.inl, Sum.inl_injective⟩ := by
+  ext (a | b') <;> simp
+
+/-- The degree of a left vertex in `completeBipartiteGraph α β` is `Fintype.card β`. -/
+@[simp]
+theorem completeBipartiteGraph_degree_inl {α β : Type*} [Fintype β] (a : α)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inl a))] :
+    (completeBipartiteGraph α β).degree (.inl a) = Fintype.card β := by
+  rw [← card_neighborFinset_eq_degree, completeBipartiteGraph_neighborFinset_inl,
+    Finset.card_map, Finset.card_univ]
+
+/-- The degree of a right vertex in `completeBipartiteGraph α β` is `Fintype.card α`. -/
+@[simp]
+theorem completeBipartiteGraph_degree_inr {α β : Type*} [Fintype α] (b : β)
+    [Fintype ((completeBipartiteGraph α β).neighborSet (.inr b))] :
+    (completeBipartiteGraph α β).degree (.inr b) = Fintype.card α := by
+  rw [← card_neighborFinset_eq_degree, completeBipartiteGraph_neighborFinset_inr,
+    Finset.card_map, Finset.card_univ]
 
 /-- A complete bipartite graph with at least two vertices on the left and at least one on the right
 has extended diameter `2`. -/

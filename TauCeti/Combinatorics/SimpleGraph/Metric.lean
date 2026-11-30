@@ -22,6 +22,8 @@ complementing `Mathlib.Combinatorics.SimpleGraph.Metric`.
   cannot visit `w`.
 * `SimpleGraph.dist_eq_two_iff`: characterization of distance `2` via distinctness, non-adjacency,
   and having a common neighbour.
+* `SimpleGraph.Walk.isPath_cons_cons_nil`, `SimpleGraph.Walk.isPath_cons_cons_cons_nil`:
+  path criteria for two-step and three-step walks.
 -/
 
 public section
@@ -53,6 +55,17 @@ theorem Walk.notMem_support_of_length_lt_dist {u v w : V} (p : G.Walk u v)
   have hle := Walk.length_takeUntil_le_length p hw
   have hdist : G.dist u w ≤ (p.takeUntil w hw).length := SimpleGraph.dist_le _
   omega
+
+/-- A two-step walk `u - v - w` with `u ≠ w` is a path. -/
+theorem Walk.isPath_cons_cons_nil {u v w : V} {h₁ : G.Adj u v} {h₂ : G.Adj v w} (h : u ≠ w) :
+    (Walk.cons h₁ (Walk.cons h₂ Walk.nil)).IsPath := by
+  simp [Walk.cons_isPath_iff, h₁.ne, h₂.ne, h]
+
+/-- A three-step walk `u - v - w - z` with `u ≠ w`, `u ≠ z`, and `v ≠ z` is a path. -/
+theorem Walk.isPath_cons_cons_cons_nil {u v w z : V} {h₁ : G.Adj u v} {h₂ : G.Adj v w}
+    {h₃ : G.Adj w z} (huw : u ≠ w) (huz : u ≠ z) (hvz : v ≠ z) :
+    (Walk.cons h₁ (Walk.cons h₂ (Walk.cons h₃ Walk.nil))).IsPath := by
+  simp [Walk.cons_isPath_iff, h₁.ne, h₂.ne, h₃.ne, huw, huz, hvz]
 
 /-- Two vertices in a graph are at distance `2` iff they are distinct, non-adjacent, and have a
 common neighbour. -/
