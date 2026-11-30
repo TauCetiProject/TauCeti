@@ -80,14 +80,14 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- **The frontier of the positivity region lies in the prescribed coordinate hyperplanes.** The
 region is the finite intersection of the open half spaces `0 < x.1 w`, so this is the instance of
-`TauCeti.frontier_iInter_lt_subset` for the coordinates of the infinite part of `𝔪`. -/
+`TauCeti.frontier_iInter_lt_subset_iUnion_eq` for the coordinates of the infinite part of `𝔪`. -/
 theorem frontier_posRegion_subset (𝔪 : Modulus K) :
     frontier (posRegion 𝔪) ⊆ ⋃ w ∈ 𝔪.infinitePart, {x : mixedSpace K | x.1 w = 0} := by
   have h : posRegion 𝔪 = ⋂ w : 𝔪.infinitePart, {x : mixedSpace K | 0 < x.1 w.val} := by
     ext x
     simp
   rw [h, ← Finset.set_biUnion_coe, Set.biUnion_eq_iUnion]
-  exact (TauCeti.frontier_iInter_lt_subset (f := fun _ _ ↦ 0)
+  exact (TauCeti.frontier_iInter_lt_subset_iUnion_eq (f := fun _ _ ↦ 0)
     (g := fun (w : 𝔪.infinitePart) (x : mixedSpace K) ↦ x.1 w.val) (fun _ ↦ continuous_const)
     fun w ↦ (continuous_apply w.val).comp continuous_fst).trans
     (Set.iUnion_mono fun _ _ hx ↦ hx.symm)

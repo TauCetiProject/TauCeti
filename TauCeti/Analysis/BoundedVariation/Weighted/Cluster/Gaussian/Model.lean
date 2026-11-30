@@ -140,7 +140,7 @@ private theorem volume_compl_iUnion_translatedModelCell {q : ℕ} (hq : 0 < q)
     measure_iUnion_null fun i ↦ measure_iUnion_null fun j ↦
       Measure.addHaar_setOf_inner_eq volume (modelCellNormal_ne_zero j.property) _
   intro z hz
-  let : Nonempty (Fin q) := Fin.pos_iff_nonempty.mp hq
+  have : Nonempty (Fin q) := Fin.pos_iff_nonempty.mp hq
   obtain ⟨i, _, hi⟩ :=
     Finset.exists_max_image Finset.univ (z - x).val Finset.univ_nonempty
   have hfail : ¬ ∀ j : Fin q, j ≠ i → (z - x).val j < (z - x).val i := by
@@ -150,6 +150,7 @@ private theorem volume_compl_iUnion_translatedModelCell {q : ℕ} (hq : 0 < q)
   obtain ⟨j, hji, hj⟩ := hfail
   refine mem_iUnion.2 ⟨i, mem_iUnion.2 ⟨⟨j, hji⟩, ?_⟩⟩
   have heq := (hi j (Finset.mem_univ _)).antisymm hj
+  simp only [Submodule.coe_sub, PiLp.sub_apply] at heq
   simp only [H, mem_ofPred_eq, inner_modelCellNormal]
   exact sub_eq_sub_iff_sub_eq_sub.mp heq
 
@@ -175,7 +176,7 @@ theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
   refine (weightedPerimeter_le_setLIntegral_frontier_inter
     contDiff_gaussianWeight hn ⊤ _).trans_lt ?_
   simp only [Opens.coe_top, inter_univ]
-  refine (lintegral_mono_set (frontier_iInter_lt_subset (fun _ ↦ by fun_prop)
+  refine (lintegral_mono_set (frontier_iInter_lt_subset_iUnion_eq (fun _ ↦ by fun_prop)
     fun _ ↦ continuous_const)).trans_lt ?_
   refine (lintegral_iUnion_le _ _).trans_lt ?_
   rw [tsum_fintype]
