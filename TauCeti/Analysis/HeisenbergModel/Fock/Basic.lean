@@ -389,8 +389,7 @@ theorem continuous_negBlock_det :
 theorem measurePreserving_smul (g : unitaryGroup ε) :
     MeasurePreserving (g • · : (ι → ℂ) → ι → ℂ) (measure ι) (measure ι) := by
   have h_norm : ‖((g : GL ι ℂ) : Matrix ι ι ℂ).det‖ = 1 :=
-    CStarRing.norm_of_mem_unitary
-      (det_mem_unitary_of_mem_unitaryGroupOf isUnit_signMatrix g.property)
+    norm_det_eq_one_of_mem_unitaryGroupOf isUnit_signMatrix g.property
   refine ⟨(continuous_const.matrix_mulVec continuous_id).measurable, ?_⟩
   rw [funext (smul_def g), map_mulVec_addHaar_eq_smul fun h ↦ by simp [h] at h_norm]
   simp [h_norm]
@@ -558,8 +557,7 @@ private theorem det_cocycleMatrix (g h : unitaryGroup ε) :
   set k : unitaryGroup ε := g * h
   have h_det_k : conj (((k : GL ι ℂ) : Matrix ι ι ℂ)).det * (((k : GL ι ℂ) : Matrix ι ι ℂ)).det =
       1 := by
-    rw [conj_mul', CStarRing.norm_of_mem_unitary
-      (det_mem_unitary_of_mem_unitaryGroupOf isUnit_signMatrix k.property)]
+    rw [conj_mul', norm_det_eq_one_of_mem_unitaryGroupOf isUnit_signMatrix k.property]
     simp
   have h_middle : posProj ε - (posProj ε - 1) * 1 = 1 := by simp
   rw [cocycleMatrix_eq_mul, det_mul, det_mul, det_conjTranspose, det_fromBlocks_zero₂₁,

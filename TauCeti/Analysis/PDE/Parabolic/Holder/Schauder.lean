@@ -107,36 +107,6 @@ private local instance instHessianSpace :
     NormedSpace ℝ (EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) :=
   inferInstance
 
-/-! ### Freezing the coefficients at a point -/
-
-section Freezing
-
-variable {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-
-/-- Freezing the coefficients at `p`: the operator `∂ₜ - aⁱʲ(p) ∂ᵢ∂ⱼ` with the principal
-coefficients frozen at `p` and no lower-order terms is `P` plus the principal error
-`(a - a(p))·D²` plus the lower-order part of `P`. -/
-private theorem euclideanParabolicOperatorL_const_apply_eq (hα : α ≤ 1)
-    (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
-    (p : slab (E := EuclideanSpace ℝ ι) t₀ t₁)
-    (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht) :
-    euclideanParabolicOperatorL hα (fun i j ↦ HolderSpace.const (a i j p)) 0 0 w =
-      euclideanParabolicOperatorL hα a b c w +
-        spatialOperatorL hα (euclideanSecondOrderCoeff a -
-          HolderSpace.const (euclideanSecondOrderCoeff a p)) 0 0 w +
-        spatialOperatorL hα 0 (euclideanFirstOrderCoeff b) (euclideanZerothOrderCoeff c) w := by
-  ext q
-  simp only [euclideanParabolicOperatorL_apply, HolderSpace.add_apply, spatialOperatorL_apply,
-    HolderSpace.sub_apply, HolderSpace.const_apply, HolderSpace.zero_apply, Pi.zero_apply,
-    _root_.sub_apply, _root_.zero_apply, euclideanSecondOrderCoeff_apply,
-    euclideanFirstOrderCoeff_apply, euclideanZerothOrderCoeff_apply, zero_mul,
-    Finset.sum_const_zero]
-  ring
-
-end Freezing
-
 /-! ### Localization by cutoffs -/
 
 section Cutoff
@@ -248,7 +218,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add_of_forall_lt_dist (hα₀
   -- The constant-coefficient estimate for the operator frozen at `p`.
   have h₀ := hconst (Matrix.of fun i j ↦ a i j p) (ha p) (ha' p) T hT w
   simp only [Matrix.of_apply] at h₀
-  rw [euclideanParabolicOperatorL_const_apply_eq hα₁.le a b c p w] at h₀
+  rw [euclideanParabolicOperatorL_const_apply_eq_add hα₁.le a b c p w] at h₀
   have hTC : C₀ * (1 + T) ≤ Ct := by
     rw [hCt]
     gcongr
