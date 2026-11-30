@@ -184,17 +184,14 @@ theorem operator_self (f : A ⟶ D) (x : B) :
   simp only [inChartCoordinates_apply, A.indexAt_eq, D.indexAt_eq, coordChange_self,
     ContinuousLinearMap.id_apply]
 
-/-- A map from `E.core.TotalSpace` into the total space of a fibre bundle `V` covering the
-identity of `B` whose fibre coordinate in each preferred trivialization over its chart domain is a
-fixed continuous linear map `L` of the chart coordinate in `E` is continuous. -/
-theorem continuous_of_localTriv_snd {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace 𝕜 F] {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
-    [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
-    (E : FiniteRankBundleCore 𝕜 B) (f : E.core.TotalSpace → TotalSpace F V)
+/-- A map `E.core.TotalSpace → TotalSpace F V` covering `id` whose fibre coordinate in each
+`trivializationAt` over `E.core.baseSet b` is `L` applied to `E.core.localTriv b` is continuous. -/
+theorem continuous_of_localTriv_snd {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {V : B → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
+    [FiberBundle F V] (E : FiniteRankBundleCore 𝕜 B) (f : E.core.TotalSpace → TotalSpace F V)
     (hf_proj : ∀ p, (f p).proj = p.proj) (L : (Fin E.rank → 𝕜) →L[𝕜] F)
     (hL : ∀ (b : B) (p : E.core.TotalSpace), p.proj ∈ E.core.baseSet b →
-      (trivializationAt F V b (f p)).2 = L ((E.core.localTriv b p).2)) :
-    Continuous f := by
+      (trivializationAt F V b (f p)).2 = L ((E.core.localTriv b p).2)) : Continuous f := by
   refine continuous_iff_continuousAt.2 fun p₀ ↦ (FiberBundle.continuousAt_totalSpace _ _).2 ?_
   rw [hf_proj p₀]
   refine ⟨((FiberBundle.continuous_proj _ _).congr fun p ↦ (hf_proj p).symm).continuousAt, ?_⟩
@@ -202,21 +199,16 @@ theorem continuous_of_localTriv_snd {F : Type*} [NormedAddCommGroup F]
     ((E.core.mem_localTriv_source p₀.proj p₀).2 (E.mem_baseSet_self p₀.proj))
   refine (L.continuous.continuousAt.comp
     (((E.core.localTriv p₀.proj).continuousOn.continuousAt hU).snd)).congr_of_eventuallyEq ?_
-  filter_upwards [hU] with q hq
-  exact hL p₀.proj q ((E.core.mem_localTriv_source p₀.proj q).1 hq)
+  filter_upwards [hU] with q hq; exact hL p₀.proj q ((E.core.mem_localTriv_source p₀.proj q).1 hq)
 
-/-- A map from the total space of a fibre bundle `V` into `E.core.TotalSpace` covering the
-identity of `B` whose chart coordinate in `E` at each base point over its trivialization domain is
-a fixed continuous linear map `L` of the fibre coordinate in the preferred trivialization of `V` is
-continuous. -/
-theorem continuous_of_trivializationAt_snd {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace 𝕜 F] {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
-    [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
-    (E : FiniteRankBundleCore 𝕜 B) (f : TotalSpace F V → E.core.TotalSpace)
+/-- A map `TotalSpace F V → E.core.TotalSpace` covering `id` whose `E.core.localTriv b`
+coordinate over `(trivializationAt F V b).baseSet` is `L` of `trivializationAt` is continuous. -/
+theorem continuous_of_trivializationAt_snd {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {V : B → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
+    [FiberBundle F V] (E : FiniteRankBundleCore 𝕜 B) (f : TotalSpace F V → E.core.TotalSpace)
     (hf_proj : ∀ p, (f p).proj = p.proj) (L : F →L[𝕜] (Fin E.rank → 𝕜))
     (hL : ∀ (b : B) (p : TotalSpace F V), p.proj ∈ (trivializationAt F V b).baseSet →
-      (E.core.localTriv b (f p)).2 = L ((trivializationAt F V b p).2)) :
-    Continuous f := by
+      (E.core.localTriv b (f p)).2 = L ((trivializationAt F V b p).2)) : Continuous f := by
   refine continuous_iff_continuousAt.2 fun p₀ ↦ (FiberBundle.continuousAt_totalSpace _ _).2 ?_
   rw [hf_proj p₀, E.trivializationAt_core]
   refine ⟨((FiberBundle.continuous_proj _ _).congr fun p ↦ (hf_proj p).symm).continuousAt, ?_⟩
@@ -224,8 +216,7 @@ theorem continuous_of_trivializationAt_snd {F : Type*} [NormedAddCommGroup F]
     (FiberBundle.mem_trivializationAt_proj_source (x := p₀))
   refine (L.continuous.continuousAt.comp
     (((trivializationAt F V p₀.proj).continuousOn.continuousAt hU).snd)).congr_of_eventuallyEq ?_
-  filter_upwards [hU] with q hq
-  exact hL p₀.proj q ((trivializationAt F V p₀.proj).mem_source.1 hq)
+  filter_upwards [hU] with q hq; exact hL p₀.proj q ((trivializationAt F V p₀.proj).mem_source.1 hq)
 
 /-- Pointwise addition of coordinate bundle maps makes the category preadditive. -/
 instance : Preadditive (FiniteRankBundleCore 𝕜 B) where
@@ -379,9 +370,7 @@ instance : HasZeroObject (FiniteRankBundleCore 𝕜 B) :=
   ⟨⟨trivial 𝕜 B 0, isZero_trivial_zero⟩⟩
 
 section OfLinearEquiv
-
 universe w z
-
 variable {F : Type w} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- Present a vector bundle `V` with model fibre `F` as a point-indexed finite-rank core by
@@ -389,9 +378,8 @@ conjugating its preferred chart transitions through `e : F ≃L[𝕜] (Fin r →
 -- Expose the rank projection so dependent coordinate spaces reduce to `Fin r → 𝕜`.
 @[expose, implicit_reducible]
 noncomputable def ofLinearEquiv {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜)) (V : B → Type z)
-    [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)]
-    [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-    [FiberBundle F V] [VectorBundle 𝕜 F V] :
+    [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+    [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle 𝕜 F V] :
     FiniteRankBundleCore 𝕜 B where
   rank := r
   core := (pointIndexedCore 𝕜 F V).congrModel e
@@ -400,11 +388,9 @@ noncomputable def ofLinearEquiv {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜)) (V
       (pointIndexedCore_indexAt 𝕜 F V x)
 
 section Basic
-
 variable {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜)) (V : B → Type z)
-  [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)]
-  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle 𝕜 F V]
+  [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle 𝕜 F V]
 
 @[simp] theorem rank_ofLinearEquiv : (ofLinearEquiv e V).rank = r := (rfl)
 
@@ -422,10 +408,8 @@ theorem baseSet_ofLinearEquiv (b : B) :
   (VectorBundleCore.coordChange_congrModel _ _ _ _ _).trans
     (congrArg (e.arrowCongr e) (pointIndexedCore_coordChange 𝕜 F V b c x))
 
-/-- The continuous linear equivalence identifying the reconstructed fibre of `ofLinearEquiv e V` at
-`x` with `V x`, via `e.symm` followed by the inverse of `trivializationAt F V x`. -/
-noncomputable def ofLinearEquivFiberEquiv (x : B) :
-    (ofLinearEquiv e V).core.Fiber x ≃L[𝕜] V x :=
+/-- Fibre equivalence identifying `(ofLinearEquiv e V).core.Fiber x` with `V x`. -/
+noncomputable def ofLinearEquivFiberEquiv (x : B) : (ofLinearEquiv e V).core.Fiber x ≃L[𝕜] V x :=
   e.symm.trans (VectorBundle.continuousLinearEquivAt 𝕜 F V x).symm
 
 @[simp] theorem ofLinearEquivFiberEquiv_apply (x : B) (u : Fin r → 𝕜) :
@@ -434,8 +418,8 @@ noncomputable def ofLinearEquivFiberEquiv (x : B) :
 @[simp] theorem ofLinearEquivFiberEquiv_symm_apply (x : B) (v : V x) :
     (ofLinearEquivFiberEquiv e V x).symm v = e ((trivializationAt F V x ⟨x, v⟩).2) := (rfl)
 
-/-- The reconstructed total space of `ofLinearEquiv e V` is homeomorphic to `TotalSpace F V` over
-the identity of `B`, acting on each fibre by `ofLinearEquivFiberEquiv e V`. -/
+/-- Homeomorphism identifying `(ofLinearEquiv e V).core.TotalSpace` with `TotalSpace F V` over
+`id`, acting fibrewise via `ofLinearEquivFiberEquiv e V`. -/
 noncomputable def ofLinearEquivTotalSpaceHomeomorph :
     (ofLinearEquiv e V).core.TotalSpace ≃ₜ TotalSpace F V :=
   ((pointIndexedCore 𝕜 F V).congrModelHomeomorph e).symm.trans (pointIndexedCoreHomeomorph 𝕜 F V)
@@ -457,8 +441,8 @@ noncomputable def ofLinearEquivTotalSpaceHomeomorph :
     pointIndexedCoreHomeomorph_symm_apply, VectorBundleCore.congrModelHomeomorph_apply,
     pointIndexedCoreFiberEquiv_symm_apply, ofLinearEquivFiberEquiv_symm_apply]
 
-/-- Over `b`'s chart domain, `ofLinearEquivTotalSpaceHomeomorph` intertwines the core chart at `b`
-with `trivializationAt F V b` through `e.symm` on the fibre coordinate. -/
+/-- Over `b`'s chart domain, `ofLinearEquivTotalSpaceHomeomorph` sends core chart coordinates to
+`trivializationAt F V b` coordinates via `e.symm`. -/
 theorem trivializationAt_ofLinearEquivTotalSpaceHomeomorph (b : B)
     (p : (ofLinearEquiv e V).core.TotalSpace) (hp : p.proj ∈ (trivializationAt F V b).baseSet) :
     (trivializationAt F V b) (ofLinearEquivTotalSpaceHomeomorph e V p) =
@@ -470,12 +454,12 @@ theorem trivializationAt_ofLinearEquivTotalSpaceHomeomorph (b : B)
     ((pointIndexedCore 𝕜 F V).localTriv_congrModel_congrModelHomeomorph e b
       (((pointIndexedCore 𝕜 F V).congrModelHomeomorph e).symm p))
   rw [Homeomorph.apply_symm_apply, VectorBundleCore.congrModelHomeomorph_symm_apply] at h
-  dsimp only at h
-  rw [e.symm_apply_apply] at h
+  dsimp only at h; rw [e.symm_apply_apply] at h
   exact Prod.ext rfl h.symm
 
-/-- Over `b`'s chart domain, `(ofLinearEquivTotalSpaceHomeomorph e V).symm` sends the
-trivialization coordinate in `V` to its `e`-image in `(ofLinearEquiv e V).core.localTriv b`. -/
+/-- Over `b`'s chart domain, `(ofLinearEquivTotalSpaceHomeomorph e V).symm` sends
+`trivializationAt F V b` coordinates to their `e`-image in `(ofLinearEquiv e V).core.localTriv b`.
+-/
 theorem localTriv_ofLinearEquivTotalSpaceHomeomorph_symm (b : B)
     (q : TotalSpace F V) (hq : q.proj ∈ (trivializationAt F V b).baseSet) :
     ((ofLinearEquiv e V).core.localTriv b ((ofLinearEquivTotalSpaceHomeomorph e V).symm q)).2 =
@@ -488,7 +472,6 @@ theorem localTriv_ofLinearEquivTotalSpaceHomeomorph_symm (b : B)
   exact (e.apply_symm_apply _).symm.trans htriv.symm
 
 end Basic
-
 end OfLinearEquiv
 
 /-- The bundle map whose coordinate matrix is the same operator `T` at every point, from a core
@@ -768,11 +751,10 @@ variable {n : ℕ} {F₀ F₁ : Type*} [NormedAddCommGroup F₀] [NormedSpace �
     TotalSpace.mk' F₁ (E := E₁) p.proj (Φ p.proj p.snd))
 /-- Continuous fibrewise continuous linear equivalences induce an iso of `ofLinearEquiv` cores. -/
 noncomputable def ofLinearEquivIso : ofLinearEquiv c₀ E₀ ≅ ofLinearEquiv c₁ E₁ :=
-  let h₀ := ofLinearEquivTotalSpaceHomeomorph c₀ E₀
-  let h₁ := ofLinearEquivTotalSpaceHomeomorph c₁ E₁
   isoOfContinuousEquiv (fun x ↦ (ofLinearEquivFiberEquiv c₀ E₀ x).trans
       ((Φ x).trans (ofLinearEquivFiberEquiv c₁ E₁ x).symm)) <|
-    (h₁.symm.continuous.comp (hΦ.comp h₀.continuous)).congr fun p ↦ by
+    ((ofLinearEquivTotalSpaceHomeomorph c₁ E₁).symm.continuous.comp
+      (hΦ.comp (ofLinearEquivTotalSpaceHomeomorph c₀ E₀).continuous)).congr fun p ↦ by
       rw [Function.comp_apply, Function.comp_apply, ofLinearEquivTotalSpaceHomeomorph_apply,
         ofLinearEquivTotalSpaceHomeomorph_symm_apply, TotalSpace.mk']
       exact congrArg (TotalSpace.mk p.proj)
@@ -781,13 +763,13 @@ noncomputable def ofLinearEquivIso : ofLinearEquiv c₀ E₀ ≅ ofLinearEquiv c
 @[simp] theorem fiberMap_ofLinearEquivIso_hom (x : B) :
     (ofLinearEquivIso c₀ c₁ Φ hΦ).hom.fiberMap x = ContinuousLinearEquiv.toContinuousLinearMap
       ((ofLinearEquivFiberEquiv c₀ E₀ x).trans
-        ((Φ x).trans (ofLinearEquivFiberEquiv c₁ E₁ x).symm)) := by
-  rw [ofLinearEquivIso]; exact fiberMap_isoOfContinuousEquiv_hom _ _ x
+        ((Φ x).trans (ofLinearEquivFiberEquiv c₁ E₁ x).symm)) :=
+  fiberMap_isoOfContinuousEquiv_hom _ _ x
 @[simp] theorem fiberMap_ofLinearEquivIso_inv (x : B) :
     (ofLinearEquivIso c₀ c₁ Φ hΦ).inv.fiberMap x = ContinuousLinearEquiv.toContinuousLinearMap
       ((ofLinearEquivFiberEquiv c₀ E₀ x).trans
-        ((Φ x).trans (ofLinearEquivFiberEquiv c₁ E₁ x).symm)).symm := by
-  rw [ofLinearEquivIso]; exact fiberMap_isoOfContinuousEquiv_inv _ _ x
+        ((Φ x).trans (ofLinearEquivFiberEquiv c₁ E₁ x).symm)).symm :=
+  fiberMap_isoOfContinuousEquiv_inv _ _ x
 end OfLinearEquivIso
 end Isomorphisms
 
@@ -795,13 +777,11 @@ end Isomorphisms
 theorem exists_continuousLinearEquiv_of_ofLinearEquiv_iso {n : ℕ}
     {F₀ F₁ : Type*} [NormedAddCommGroup F₀] [NormedSpace 𝕜 F₀]
     [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
-    (c₀ : F₀ ≃L[𝕜] (Fin n → 𝕜)) (c₁ : F₁ ≃L[𝕜] (Fin n → 𝕜))
-    {E₀ E₁ : B → Type*}
+    (c₀ : F₀ ≃L[𝕜] (Fin n → 𝕜)) (c₁ : F₁ ≃L[𝕜] (Fin n → 𝕜)) {E₀ E₁ : B → Type*}
     [∀ x, AddCommMonoid (E₀ x)] [∀ x, Module 𝕜 (E₀ x)] [∀ x, TopologicalSpace (E₀ x)]
-    [TopologicalSpace (TotalSpace F₀ E₀)] [FiberBundle F₀ E₀]
-    [VectorBundle 𝕜 F₀ E₀] [∀ x, AddCommMonoid (E₁ x)] [∀ x, Module 𝕜 (E₁ x)]
-    [∀ x, TopologicalSpace (E₁ x)] [TopologicalSpace (TotalSpace F₁ E₁)]
-    [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁]
+    [TopologicalSpace (TotalSpace F₀ E₀)] [FiberBundle F₀ E₀] [VectorBundle 𝕜 F₀ E₀]
+    [∀ x, AddCommMonoid (E₁ x)] [∀ x, Module 𝕜 (E₁ x)] [∀ x, TopologicalSpace (E₁ x)]
+    [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁]
     (β : ofLinearEquiv c₀ E₀ ≅ ofLinearEquiv c₁ E₁) :
     ∃ Φ : ∀ x, E₀ x ≃L[𝕜] E₁ x, Continuous fun p : TotalSpace F₀ E₀ ↦
       TotalSpace.mk' F₁ (E := E₁) p.proj (Φ p.proj p.snd) := by
