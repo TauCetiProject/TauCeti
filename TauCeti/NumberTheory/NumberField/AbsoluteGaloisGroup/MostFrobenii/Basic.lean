@@ -31,10 +31,11 @@ The filter is first built for any type `D` of data with maps `place : D → P` t
 properties, the passage from cofinitely many places
 (`TauCeti.GaloisRep.tendsto_place_mostFrobeniiOf`), the transport along an open embedding
 (`TauCeti.GaloisRep.eventually_mostFrobeniiOf_of_isOpenEmbedding`), the abstract density
-implication (`Filter.Eventually.dense_of_mostFrobeniiOf`), and scalar convergence and uniqueness
-along the localized filter (`TauCeti.GaloisRep.tendsto_mostFrobeniiOf_inf_comap_of_approx`,
-`TauCeti.GaloisRep.eq_of_mostFrobeniiOf_approx`) are proved; the number-field statements
-specialise these.
+implication (`Filter.Eventually.dense_of_mostFrobeniiOf`), and general filter convergence from
+fiberwise approximation (`TauCeti.GaloisRep.tendsto_of_tendsto_map_nhds`) are proved; the
+number-field statements specialise these. Here *fiberwise approximation* of `c : H → α` by
+`a : D → α` along a filter `l` through `j : H → G` means that for each neighborhood `U` of `0`,
+eventually `c z - a y ∈ U` for every `z : H` with `j z = frob y`.
 
 Nothing here shows that the filter is proper: without Chebotarev's density theorem it may be `⊥`,
 for instance when there are no Frobenius data at all. Density of the Frobenius elements of a member,
@@ -55,13 +56,14 @@ and properness of `mostFrobeniiAt F g`, are not proved in this file.
   place satisfies any given cofinite predicate, then any property holding for `frob` along
   `mostFrobeniiOf place frob` holds on a dense subset.
 * `TauCeti.GaloisRep.mem_mostFrobenii_iff`: membership in `mostFrobenii F`, unfolded.
-* `TauCeti.GaloisRep.tendsto_mostFrobeniiOf_inf_comap_of_approx`,
-  `TauCeti.GaloisRep.eq_of_mostFrobeniiOf_approx`: scalar convergence and uniqueness along the
-  abstract localized filter `mostFrobeniiOf place frob ⊓ comap frob (𝓝 (j x))`.
+* `TauCeti.GaloisRep.tendsto_of_tendsto_map_nhds`: convergence `Tendsto a l (𝓝 (c x))` along an
+  arbitrary filter `l` when `Tendsto frob l (map j (𝓝 x))`, `c` is continuous at `x`, and `a`
+  satisfies the fiberwise approximation condition along `l`.
 * `TauCeti.GaloisRep.mostFrobeniiAt_le_mostFrobenii`,
   `TauCeti.GaloisRep.tendsto_frob_mostFrobeniiAt`,
   `TauCeti.GaloisRep.tendsto_mostFrobeniiAt_of_approx`: most Frobenii at `g` is finer than most
-  Frobenii, along it the Frobenius element tends to `g`, and place-indexed approximations converge.
+  Frobenii, along it the Frobenius element tends to `g`, and fiberwise approximations along
+  `mostFrobeniiAt F (j x)` converge when `j` sends neighborhoods of `x` to neighborhoods of `j x`.
 * `TauCeti.GaloisRep.eventually_mostFrobenii`: a property of all but finitely many finite places
   of `F` holds at the place of most Frobenius data.
 * `TauCeti.GaloisRep.eventually_mostFrobenii_of_isOpenEmbedding`: for an open embedding
@@ -160,50 +162,29 @@ theorem _root_.Filter.Eventually.dense_of_mostFrobeniiOf
   obtain ⟨x, hx_good, hx_mem⟩ := h_hit hO hO_ne h_cof
   exact ⟨frob x, hOV hx_mem, hx_good x rfl hx_mem⟩
 
-/-- If `j : H → G` maps neighborhoods of `x` to neighborhoods of `j x`, `c : H → α` is continuous
-at `x` into a topological additive group, and `a : P → α` approximates `c` in every neighborhood of
-`0` along `mostFrobeniiOf place frob`, then `y ↦ a (place y)` tends to `c x` along the localized
-filter `mostFrobeniiOf place frob ⊓ comap frob (𝓝 (j x))`. -/
-theorem tendsto_mostFrobeniiOf_inf_comap_of_approx {H α : Type*} [TopologicalSpace H]
+end Abstract
+
+/-- If `Tendsto frob l (map j (𝓝 x))`, `c : H → α` is continuous at `x` into a topological additive
+group, and for each neighborhood `U` of `0` eventually `c z - a y ∈ U` along `l` for every `z : H`
+with `j z = frob y`, then `a` tends to `c x` along `l`. -/
+theorem tendsto_of_tendsto_map_nhds {D G H α : Type*} [TopologicalSpace H]
     [AddGroup α] [TopologicalSpace α] [IsTopologicalAddGroup α]
-    {j : H → G} {x : H} (hj : ∀ s ∈ 𝓝 x, j '' s ∈ 𝓝 (j x))
-    {c : H → α} (hc : ContinuousAt c x) {a : P → α}
-    (h_approx : ∀ U ∈ 𝓝 (0 : α), ∀ᶠ y : D in mostFrobeniiOf place frob,
-      ∀ z : H, j z = frob y → c z - a (place y) ∈ U) :
-    Tendsto (fun y : D ↦ a (place y)) (mostFrobeniiOf place frob ⊓ comap frob (𝓝 (j x)))
-      (𝓝 (c x)) := by
+    {l : Filter D} {frob : D → G} {j : H → G} {x : H}
+    (hfrob : Tendsto frob l (map j (𝓝 x))) {c : H → α} (hc : ContinuousAt c x) {a : D → α}
+    (h_approx : ∀ U ∈ 𝓝 (0 : α), ∀ᶠ y : D in l, ∀ z : H, j z = frob y → c z - a y ∈ U) :
+    Tendsto a l (𝓝 (c x)) := by
   rw [Filter.tendsto_def]
   intro V hV
   have hsub : ContinuousAt (fun p : α × α ↦ -p.snd + p.fst) (c x, 0) :=
     ((continuous_neg.comp continuous_snd).add continuous_fst).continuousAt
   rw [ContinuousAt, neg_zero, zero_add] at hsub
   obtain ⟨W, hW, U, hU, hWU⟩ := mem_nhds_prod_iff.mp (hsub hV)
-  have h_nhds : j '' (c ⁻¹' W) ∈ 𝓝 (j x) := hj (c ⁻¹' W) (hc hW)
-  filter_upwards [mem_inf_of_left (h_approx U hU),
-    mem_inf_of_right (preimage_mem_comap h_nhds)] with y h_close ⟨z, hz, hzy⟩
-  have h_mem : -(c z - a (place y)) + c z ∈ V :=
+  have h_frob_mem : ∀ᶠ y : D in l, ∃ z ∈ c ⁻¹' W, j z = frob y :=
+    hfrob (Filter.image_mem_map (hc hW))
+  filter_upwards [h_approx U hU, h_frob_mem] with y h_close ⟨z, hz, hzy⟩
+  have h_mem : -(c z - a y) + c z ∈ V :=
     hWU (Set.mk_mem_prod (Set.mem_preimage.mp hz) (h_close z hzy))
   rwa [neg_sub, sub_add_cancel] at h_mem
-
-/-- If the localized filter `mostFrobeniiOf place frob ⊓ comap frob (𝓝 (j x))` is proper, then two
-maps into a Hausdorff topological additive group that are locally open-approximated by the same
-place-indexed family `a` agree whenever `j x = j' x'`. -/
-theorem eq_of_mostFrobeniiOf_approx {H H' α : Type*} [TopologicalSpace H]
-    [TopologicalSpace H'] [AddGroup α] [TopologicalSpace α] [IsTopologicalAddGroup α]
-    [T2Space α] {j : H → G} {j' : H' → G} {x : H} {x' : H'}
-    [NeBot (mostFrobeniiOf place frob ⊓ comap frob (𝓝 (j x)))]
-    (hj : ∀ s ∈ 𝓝 x, j '' s ∈ 𝓝 (j x)) (hj' : ∀ s ∈ 𝓝 x', j' '' s ∈ 𝓝 (j' x'))
-    {c : H → α} (hc : ContinuousAt c x) {c' : H' → α} (hc' : ContinuousAt c' x')
-    {a : P → α}
-    (h : ∀ U ∈ 𝓝 (0 : α), ∀ᶠ y : D in mostFrobeniiOf place frob,
-      ∀ z : H, j z = frob y → c z - a (place y) ∈ U)
-    (h' : ∀ U ∈ 𝓝 (0 : α), ∀ᶠ y : D in mostFrobeniiOf place frob,
-      ∀ z : H', j' z = frob y → c' z - a (place y) ∈ U)
-    (hxx' : j x = j' x') : c x = c' x' :=
-  tendsto_nhds_unique (tendsto_mostFrobeniiOf_inf_comap_of_approx hj hc h)
-    (hxx' ▸ tendsto_mostFrobeniiOf_inf_comap_of_approx hj' hc' h')
-
-end Abstract
 
 /-! ### Frobenius data over a field -/
 
@@ -271,20 +252,22 @@ theorem tendsto_frob_mostFrobeniiAt (g : Field.absoluteGaloisGroup F) :
   exact tendsto_comap.mono_left inf_le_right
 
 /-- If `j : H → G_F` maps neighborhoods of `x` to neighborhoods of `j x`, `c : H → α` is continuous
-at `x` into a topological additive group, and `a : HeightOneSpectrum (𝓞 F) → α` approximates `c`
-in every neighborhood of `0` along `mostFrobenii F`, then `y ↦ a y.place` tends to `c x` along
+at `x` into a topological additive group, and `a : FrobeniusDatum F → α` satisfies the fiberwise
+approximation condition along `mostFrobeniiAt F (j x)` (for each neighborhood `U` of `0`,
+eventually `c z - a y ∈ U` for every `z : H` with `j z = y.frob`), then `a` tends to `c x` along
 `mostFrobeniiAt F (j x)`. -/
 theorem tendsto_mostFrobeniiAt_of_approx {H α : Type*} [TopologicalSpace H]
     [AddGroup α] [TopologicalSpace α] [IsTopologicalAddGroup α]
     {j : H → Field.absoluteGaloisGroup F} {x : H}
     (hj : ∀ s ∈ 𝓝 x, j '' s ∈ 𝓝 (j x)) {c : H → α} (hc : ContinuousAt c x)
-    {a : HeightOneSpectrum (𝓞 F) → α}
-    (h_approx : ∀ U ∈ 𝓝 (0 : α), ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
-      ∀ z : H, j z = y.frob → c z - a y.place ∈ U) :
-    Tendsto (fun y : FrobeniusDatum F ↦ a y.place) (mostFrobeniiAt F (j x)) (𝓝 (c x)) := by
-  rw [mostFrobeniiAt_def, mostFrobenii_def]
-  rw [mostFrobenii_def] at h_approx
-  exact tendsto_mostFrobeniiOf_inf_comap_of_approx hj hc h_approx
+    {a : FrobeniusDatum F → α}
+    (h_approx : ∀ U ∈ 𝓝 (0 : α), ∀ᶠ y : FrobeniusDatum F in mostFrobeniiAt F (j x),
+      ∀ z : H, j z = y.frob → c z - a y ∈ U) :
+    Tendsto a (mostFrobeniiAt F (j x)) (𝓝 (c x)) :=
+  tendsto_of_tendsto_map_nhds
+    ((tendsto_frob_mostFrobeniiAt (j x)).mono_right fun _ hs ↦
+      Filter.mem_of_superset (hj _ (Filter.mem_map.mp hs)) (Set.image_preimage_subset _ _))
+    hc h_approx
 
 /-- A set `X` of Frobenius data contains most Frobenii if and only if every nonempty open
 `V ⊆ G_F` contains a nonempty open `O` such that, for all but finitely many finite places `w`,
