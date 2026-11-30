@@ -7,15 +7,15 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser
 public import TauCeti.Geometry.Manifold.DifferentialForm.Average
-public import TauCeti.Geometry.Manifold.GroupAction.Restrict
-public import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.Diffeomorph.Extend
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.GroupAction.InvariantCutoff
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
+import TauCeti.Geometry.Manifold.GroupAction.Restrict
 import TauCeti.Geometry.Symplectic.Manifold.Opens
 import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # The equivariant relative Moser theorem
@@ -170,27 +170,6 @@ theorem exists_equivariant_diffeomorph_fix_eventually_mpullback_eq {σ₀ σ₁ 
 
 variable (G IG) in
 include IG in
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsTopologicalGroup G] [T2Space G]
-  [IsManifold IG ∞ G] in
-/-- The restriction of an invariant two-form to the largest invariant open subset of an open set
-is invariant. -/
-theorem mpullback_smul_mpullback_subtype_val_invariantCore [ContinuousSMul G M] (W : Opens M)
-    {σ : SmoothTwoForm I M} (hσ : ∀ a : G, mpullback I I (a • ·) σ.val = σ.val) (a : G) :
-    mpullback I I (a • ·) (SmoothForm.mpullback (Subtype.val : W.invariantCore G → M)
-      contMDiff_subtypeVal σ).val =
-      (SmoothForm.mpullback (Subtype.val : W.invariantCore G → M) contMDiff_subtypeVal σ).val := by
-  have hcomp : (Subtype.val : W.invariantCore G → M) ∘ (a • ·) = (a • ·) ∘ Subtype.val :=
-    funext (Opens.coe_smul_invariantCore W a)
-  have hval : MDifferentiable I I (Subtype.val : W.invariantCore G → M) :=
-    (contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero
-  have hdM : MDifferentiable I I fun x : M ↦ a • x :=
-    ContMDiffSMul.mdifferentiable_const_smul (I := IG) (n := ∞) (by simp) a
-  have hdU : MDifferentiable I I fun x : W.invariantCore G ↦ a • x :=
-    ContMDiffSMul.mdifferentiable_const_smul (I := IG) (n := ∞) (by simp) a
-  rw [SmoothForm.coe_mpullback, ← mpullback_comp hdU hval, hcomp, mpullback_comp hval hdM, hσ]
-
-variable (G IG) in
-include IG in
 /-- Moser's argument on the largest invariant open subset `U` of an open set `W`, with a primitive
 defined only on `U`: the compactly supported equivariant diffeomorphism of `U` given by the
 equivariant relative Moser theorem extends by the identity to an equivariant diffeomorphism of
@@ -214,11 +193,16 @@ private theorem exists_equivariant_diffeomorph_of_opens [ContinuousSMul G M] (W 
   let U := W.invariantCore G
   let res := SmoothForm.mpullback (I := I) (I' := I) (F := ℝ) (k := 2) (Subtype.val : U → M)
     contMDiff_subtypeVal
+  -- The restrictions of invariant forms to `U` are invariant.
+  have := ContMDiffSMul.contMDiffConstSMul IG (I' := I) (G := G) (M := M) (n := ∞)
+  have := ContMDiffSMul.contMDiffConstSMul IG (I' := I) (G := G) (M := U) (n := ∞)
   obtain ⟨Ψ, hΨK, ⟨C, hC, hΨC⟩, hΨ, hΨ1, hΨG⟩ :=
     exists_equivariant_diffeomorph_fix_eventually_mpullback_eq G IG (σ₀ := res σ₀)
       (σ₁ := res σ₁) (h₀.mpullback _ _) (h₁.mpullback _ _)
-      (mpullback_smul_mpullback_subtype_val_invariantCore G IG W hG₀)
-      (mpullback_smul_mpullback_subtype_val_invariantCore G IG W hG₁)
+      (fun a ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul _
+        (Opens.coe_smul_invariantCore W a) (hG₀ a))
+      (fun a ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul _
+        (Opens.coe_smul_invariantCore W a) (hG₁ a))
       isOpen_univ (fun x _ ↦ by rw [← map_sub, SmoothForm.coe_mpullback, hβ]) hK hKG
       (subset_univ _) hβK fun x hx s hs ↦ by
         rw [← map_sub, ← map_smul, ← map_add]

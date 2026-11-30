@@ -201,24 +201,25 @@ theorem exists_diffeomorph_opens_comp_eq_of_mpullback_eq {θ : SmoothTwoForm I M
   have hU₀ : U₀ ≤ W := Subtype.coe_image_subset (W : Set M) _
   have hU₀A (x : W) : (x : M) ∈ U₀ ↔ x ∈ A :=
     ⟨fun ⟨y, hy, h⟩ ↦ Subtype.ext h ▸ hy, fun hx ↦ ⟨x, hx, rfl⟩⟩
+  have hιval : Subtype.val ∘ Opens.inclusion hU₀ = Subtype.val := Set.val_comp_inclusion hU₀
   have hι : ContMDiff I I ∞ (Opens.inclusion hU₀) := contMDiff_inclusion hU₀
+  have hιx (x : W) (h : (x : M) ∈ U₀) : Opens.inclusion hU₀ ⟨x, h⟩ = x :=
+    Subtype.ext (congrFun hιval _)
   obtain ⟨U₁, φ, hφ⟩ := Ψ.exists_diffeomorph_opens_comp_eq hWΨ Θ hU₀
   refine ⟨U₀, hU₀, U₁, φ, hU₀A, hφ, fun x h hx ↦ ⟨?_, fun hx1 v ↦ ?_⟩, ?_⟩
-  · have hιx : Opens.inclusion hU₀ ⟨x, h⟩ = x := rfl
-    rw [← Function.comp_apply (f := Subtype.val), hφ, Function.comp_apply, Function.comp_apply,
-      Function.comp_apply, hιx, hx]
+  · rw [← Function.comp_apply (f := Subtype.val), hφ, Function.comp_apply, Function.comp_apply,
+      Function.comp_apply, hιx x h, hx]
   · -- By the chain rule, `dφ = dΨ ∘ dΘ ∘ dι`, where `dΘ` and `dι` are identities at `x`.
-    have hιx : Opens.inclusion hU₀ ⟨x, h⟩ = x := rfl
     rw [← Manifold.mfderiv_subtype_val_comp_apply, hφ,
       mfderiv_comp_apply _ (hΨW.mdifferentiableAt (by simp))
         ((Θ.contMDiff.comp hι).mdifferentiableAt (by simp)),
       mfderiv_comp_apply _ (Θ.contMDiff.mdifferentiableAt (by simp))
         (hι.mdifferentiableAt (by simp)),
-      Manifold.mfderiv_comp_subtype_val_apply, Manifold.mfderiv_inclusion_apply, hιx, hx1]
+      Manifold.mfderiv_comp_subtype_val_apply, Manifold.mfderiv_inclusion_apply, hιx x h, hx1]
     -- The base point `Θ (ι ⟨x, _⟩)` is `x` only propositionally; `mfderiv_congr_point`
     -- compares the differentials of `Ψ` at the two points as maps of model spaces.
     have hpt : (((Θ ∘ Opens.inclusion hU₀) ⟨x, h⟩ : W) : M) = x := by
-      rw [Function.comp_apply, hιx, hx]
+      rw [Function.comp_apply, hιx x h, hx]
     exact DFunLike.congr_fun (mfderiv_congr_point (I := I) (I' := K) (f := Ψ) hpt) v
   · -- On `U₀`, the pullback by `φ` is the pullback along `ι` of the pullback by `Θ` of `Ψ^* σ`.
     rw [SmoothForm.mpullback_mpullback_of_comp_eq φ.contMDiff contMDiff_subtypeVal
@@ -227,8 +228,8 @@ theorem exists_diffeomorph_opens_comp_eq_of_mpullback_eq {θ : SmoothTwoForm I M
     rw [SmoothForm.mpullback_apply _ hι, hAΘ _ ((hU₀A _).1 z.property),
       SmoothForm.coe_mpullback_subtype_val_apply, SmoothForm.coe_mpullback_subtype_val_apply]
     simp only [Manifold.mfderiv_inclusion_apply]
-    -- The base point `ι z` of `W` is `z` in `M` by definition.
-    rfl
+    -- The base point `ι z` of `W` is `z` in `M`, by `hιval`.
+    exact congrArg (fun x : M ↦ θ.val x v) (congrFun hιval z)
 
 /-- **Correcting a partial diffeomorphism to pull `σ` back to `θ` near `f(Q)`.** Let `θ` and `σ`
 be closed two-forms on `M` and `N`, with `M` boundaryless, Hausdorff and second countable, let

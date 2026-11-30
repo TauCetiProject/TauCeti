@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.PrescribedDerivative
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Equivariant
 import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Symplectic.Manifold.Opens
@@ -124,20 +125,14 @@ private theorem exists_equivariant_diffeomorph_invariantCore_eventually_mpullbac
         (mfderiv I K Ψ (f q) v) (mfderiv I K Ψ (f q) w) :=
     eval₂_mpullback_comp_subtype_val hΨW σ _ v w
   -- Both forms are invariant on `W`: `θ` is, and `Ψ` commutes with the action.
-  have hθWG : ∀ a : G, mpullback I I (a • ·) θW.val = θW.val :=
-    mpullback_smul_mpullback_subtype_val_invariantCore G IG _ hθG
-  have hσWG (a : G) : mpullback I I (a • ·) σW.val = σW.val := by
-    have hcomp : (Ψ ∘ (Subtype.val : W → M)) ∘ (a • ·) = (a • ·) ∘ Ψ ∘ Subtype.val :=
-      funext fun z ↦ by
-        simp only [Function.comp_apply]
-        exact hΨG a z (hWΨ z.property) (hWΨ (Opens.smul_mem_invariantCore z.property a))
-    have hdW : MDifferentiable I I fun x : W ↦ a • x :=
-      ContMDiffSMul.mdifferentiable_const_smul (I := IG) (n := ∞) (by simp) a
-    have hdN : MDifferentiable K K fun y : N ↦ a • y :=
-      ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) a
-    have hΨd : MDifferentiable I K (Ψ ∘ (Subtype.val : W → M)) := hΨW.mdifferentiable (by simp)
-    rw [SmoothForm.coe_mpullback, ← mpullback_comp hdW hΨd, hcomp, mpullback_comp hΨd hdN,
-      hσG]
+  have := ContMDiffSMul.contMDiffConstSMul IG (I' := I) (G := G) (M := M) (n := ∞)
+  have := ContMDiffSMul.contMDiffConstSMul IG (I' := I) (G := G) (M := W) (n := ∞)
+  have hθWG (a : G) : mpullback I I (a • ·) θW.val = θW.val :=
+    SmoothForm.mpullback_smul_mpullback_of_map_smul _ (Opens.coe_smul_invariantCore _ a) (hθG a)
+  have hσWG (a : G) : mpullback I I (a • ·) σW.val = σW.val :=
+    SmoothForm.mpullback_smul_mpullback_of_map_smul hΨW (fun z ↦ by
+      rw [Function.comp_apply, Function.comp_apply, Opens.coe_smul_invariantCore]
+      exact hΨG a z (hWΨ z.property) (hWΨ (Opens.smul_mem_invariantCore z.property a))) (hσG a)
   -- The image of `f` in `W` is invariant, the forms agree along it, and `θW` is nondegenerate.
   have hfWG (a : G) (q : Q) : a • fW q ∈ range fW := by
     obtain ⟨q', hq'⟩ := hfG a q
