@@ -183,7 +183,7 @@ theorem HasLaw.ae_pos_residualSumSquares_gaussianSample
   have hdf : (0 : ℝ) < (Fintype.card ι - 1 : ℕ) := Nat.cast_pos.mpr (by omega)
   have hSS := hX.residualSumSquares_div_gaussianSample hv
   have hpos := (hSS.ae_iff (measurableSet_setOfPred.mp measurableSet_Ioi)).2
-    (ae_pos_chiSquaredMeasure hdf)
+    (TauCeti.Probability.ae_pos_chiSquaredMeasure hdf)
   have hv' : (0 : ℝ) < v := by exact_mod_cast hv
   exact hpos.mono fun _ h ↦ (div_pos_iff_of_pos_right hv').mp h
 
