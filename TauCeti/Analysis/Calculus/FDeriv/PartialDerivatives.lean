@@ -43,8 +43,10 @@ stay close to `u`.
   `fderiv ℝ f x eᵢ = gᵢ(x)`.
 * `TauCeti.contDiffOn_one_of_hasDerivAt_prod_single`: the same on `ℝ × EuclideanSpace ℝ ι`, with
   the time partial derivative added.
-* `TauCeti.hasDerivAt_single_of_contDiffOn` and `TauCeti.continuousOn_fderiv_single_of_contDiffOn`:
-  conversely, a `C¹` function on an open set has continuous partial derivatives there.
+* `TauCeti.hasDerivAt_single_of_differentiableAt` and
+  `TauCeti.continuousOn_fderiv_single_of_contDiffOn`: conversely, a function differentiable at a
+  point has partial derivatives there, and a `C¹` function on an open set has continuous partial
+  derivatives there.
 
 ## References
 
@@ -328,14 +330,16 @@ theorem contDiffOn_one_of_hasDerivAt_prod_single {f : ℝ × EuclideanSpace ℝ 
   · simpa [timeSpaceCoord_symm_single_none] using h2 p hp none
   · simpa [timeSpaceCoord_symm_single_some] using h2 p hp (some i)
 
-/-- **Conversely, a `C¹` function has partial derivatives** on an open set where it is `C¹`:
-`r ↦ f (x + r eᵢ)` has derivative `fderiv ℝ f x eᵢ` at `0`. -/
-theorem hasDerivAt_single_of_contDiffOn {f : EuclideanSpace ℝ ι → G}
-    {s : Set (EuclideanSpace ℝ ι)} (hs : IsOpen s) (hf : ContDiffOn ℝ 1 f s)
-    {x : EuclideanSpace ℝ ι} (hx : x ∈ s) (i : ι) :
+omit [Fintype ι] in
+/-- **Conversely, a differentiable function has partial derivatives**: if `f` is differentiable
+at `x`, then `r ↦ f (x + r eᵢ)` has derivative `fderiv ℝ f x eᵢ` at `0`. This applies in
+particular at every point of an open set where `f` is `C¹`. -/
+theorem hasDerivAt_single_of_differentiableAt [Finite ι] {f : EuclideanSpace ℝ ι → G}
+    {x : EuclideanSpace ℝ ι} (hf : DifferentiableAt ℝ f x) (i : ι) :
     HasDerivAt (fun r : ℝ ↦ f (x + r • EuclideanSpace.single i 1))
-      (fderiv ℝ f x (EuclideanSpace.single i 1)) 0 :=
-  ((hf.contDiffAt (hs.mem_nhds hx)).differentiableAt one_ne_zero).hasFDerivAt.hasLineDerivAt _
+      (fderiv ℝ f x (EuclideanSpace.single i 1)) 0 := by
+  have := Fintype.ofFinite ι
+  exact hf.hasFDerivAt.hasLineDerivAt _
 
 /-- **Conversely, the partial derivatives of a `C¹` function are continuous** on an open set
 where it is `C¹`. -/
