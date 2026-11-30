@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import Mathlib.GroupTheory.Perm.Closure
 public import Mathlib.GroupTheory.Perm.Fin
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
@@ -60,6 +61,19 @@ def elementaryNielsenSubgroup : Subgroup (MulAut (FreeGroup α)) :=
   Subgroup.closure (Set.range (permAut (α := α)) ∪ Set.range (invertAut (α := α)) ∪
     {φ | ∃ (a b : α) (hab : a ≠ b), nielsenMul a b hab 1 = φ})
 
+/-- The elementary Nielsen subgroup lies in `H` if and only if every permutation automorphism,
+every inversion of a basis element and every transvection `x_a ↦ x_a x_b` does. -/
+theorem elementaryNielsenSubgroup_le_iff {H : Subgroup (MulAut (FreeGroup α))} :
+    elementaryNielsenSubgroup α ≤ H ↔ (∀ σ, permAut σ ∈ H) ∧ (∀ a, invertAut a ∈ H) ∧
+      ∀ (a b : α) (hab : a ≠ b), nielsenMul a b hab 1 ∈ H := by
+  simp only [elementaryNielsenSubgroup, Subgroup.closure_le, Set.union_subset_iff,
+    Set.range_subset_iff, Set.ofPred_subset, SetLike.mem_coe]
+  constructor
+  · rintro ⟨⟨hσ, ha⟩, hab⟩
+    exact ⟨hσ, ha, fun a b h ↦ hab _ ⟨a, b, h, rfl⟩⟩
+  · rintro ⟨hσ, ha, hab⟩
+    exact ⟨⟨hσ, ha⟩, fun _ ⟨a, b, h, e⟩ ↦ e ▸ hab a b h⟩
+
 /-- Permutation automorphisms are elementary. -/
 theorem permAut_mem_elementaryNielsenSubgroup (σ : Equiv.Perm α) :
     permAut σ ∈ elementaryNielsenSubgroup α :=
@@ -90,6 +104,13 @@ noncomputable def nielsenGenerators (n : ℕ) : Set (MulAut (FreeGroup (Fin (n +
   {permAut (finRotate (n + 2)), permAut (Equiv.swap 0 1), invertAut 0,
     nielsenMul 0 1 zero_ne_one 1}
 
+/-- The four Nielsen generators are the cyclic shift, the transposition of `x₀` and `x₁`, the
+inversion of `x₀` and the transvection `x₀ ↦ x₀ x₁`. -/
+theorem mem_nielsenGenerators_iff {φ : MulAut (FreeGroup (Fin (n + 2)))} :
+    φ ∈ nielsenGenerators n ↔ φ = permAut (finRotate (n + 2)) ∨ φ = permAut (Equiv.swap 0 1) ∨
+      φ = invertAut 0 ∨ φ = nielsenMul 0 1 zero_ne_one 1 :=
+  Iff.rfl
+
 /-- The cyclic shift and the transposition of the first two basis elements generate all
 permutation automorphisms. -/
 theorem permAut_mem_closure_nielsenGenerators (σ : Equiv.Perm (Fin (n + 2))) :
@@ -106,17 +127,6 @@ theorem permAut_mem_closure_nielsenGenerators (σ : Equiv.Perm (Fin (n + 2))) :
   · exact Or.inl rfl
   · refine Or.inr (Or.inl ?_)
     rw [finRotate_apply_zero]
-
-/-- A permutation of `Fin (n + 2)` sending `0` and `1` to two given distinct indices. -/
-private theorem exists_perm_apply_zero_apply_one {a b : Fin (n + 2)} (hab : a ≠ b) :
-    ∃ σ : Equiv.Perm (Fin (n + 2)), σ 0 = a ∧ σ 1 = b := by
-  set τ := Equiv.swap (0 : Fin (n + 2)) a
-  have hb : τ b ≠ 0 := fun h ↦ hab (by
-    rw [← Equiv.swap_apply_self 0 a b, h, Equiv.swap_apply_left])
-  refine ⟨τ * Equiv.swap 1 (τ b), ?_, ?_⟩
-  · rw [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne zero_ne_one hb.symm,
-      Equiv.swap_apply_left]
-  · rw [Equiv.Perm.mul_apply, Equiv.swap_apply_left, Equiv.swap_apply_self]
 
 /-- **Four Nielsen generators.** The cyclic shift, the transposition of `x₀` and `x₁`, the
 inversion of `x₀` and the transvection `x₀ ↦ x₀ x₁` generate the elementary Nielsen subgroup of
@@ -138,11 +148,10 @@ theorem closure_nielsenGenerators_eq :
     · exact permAut_mem_closure_nielsenGenerators σ
     · have h := hconj (Equiv.swap 0 a) (Subgroup.subset_closure (Or.inr (Or.inr (Or.inl rfl))))
       rwa [permAut_mul_invertAut_mul_inv, Equiv.swap_apply_left] at h
-    · obtain ⟨σ, h0, h1⟩ := exists_perm_apply_zero_apply_one hab
+    · obtain ⟨σ, rfl, rfl⟩ := MulAction.is_two_pretransitive_iff.mp
+        (Equiv.Perm.isMultiplyPretransitive _ 2) zero_ne_one hab
       have h := hconj σ (Subgroup.subset_closure (Or.inr (Or.inr (Or.inr rfl))))
-      rw [permAut_mul_nielsenMul_mul_inv] at h
-      convert h using 2
-      simp [h0, h1]
+      rwa [permAut_mul_nielsenMul_mul_inv] at h
 
 end Fin
 

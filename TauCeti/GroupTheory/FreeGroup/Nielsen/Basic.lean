@@ -135,11 +135,6 @@ open _root_.FreeGroup
 
 variable {α : Type u}
 
-/-- Two automorphisms of a free group agree when they agree on the basis. -/
-@[ext]
-theorem mulAut_ext {φ ψ : MulAut (FreeGroup α)} (h : ∀ a, φ (of a) = ψ (of a)) : φ = ψ :=
-  MulEquiv.toMonoidHom_injective (FreeGroup.ext_hom _ _ h)
-
 /-- The transvection with exponent zero is the identity. -/
 @[simp] theorem nielsenMul_zero {a b : α} (hab : a ≠ b) : nielsenMul a b hab 0 = 1 := by
   ext c
@@ -167,7 +162,7 @@ theorem nielsenMul_eq_zpow {a b : α} (hab : a ≠ b) (n : ℤ) :
     rw [zpow_sub_one, ← ih, eq_mul_inv_iff_mul_eq, ← nielsenMul_add, sub_add_cancel]
 
 /-- The permutation automorphisms `x_a ↦ x_{σ a}` of a free group. -/
-@[expose] def permAut : Equiv.Perm α →* MulAut (FreeGroup α) where
+def permAut : Equiv.Perm α →* MulAut (FreeGroup α) where
   toFun σ := freeGroupCongr σ
   map_one' := freeGroupCongr_refl
   map_mul' σ τ := (freeGroupCongr_trans τ σ).symm
@@ -175,7 +170,7 @@ theorem nielsenMul_eq_zpow {a b : α} (hab : a ≠ b) (n : ℤ) :
 /-- The permutation automorphism of `σ` is `FreeGroup.freeGroupCongr σ`, by definition of
 `permAut`. -/
 theorem permAut_apply (σ : Equiv.Perm α) : permAut σ = freeGroupCongr σ :=
-  rfl
+  (rfl)
 
 /-- A permutation automorphism permutes the basis. -/
 @[simp]
@@ -260,8 +255,8 @@ variable {G : Type*} [Group G] (t : α → G)
 /-- Precomposition with a permutation automorphism reindexes the tuple. -/
 theorem lift_comp_permAut (σ : Equiv.Perm α) :
     (FreeGroup.lift t).comp (permAut σ).toMonoidHom = FreeGroup.lift (t ∘ σ) := by
-  rw [permAut_apply]
-  exact lift_comp_map t σ
+  rw [permAut_apply, show (freeGroupCongr σ).toMonoidHom = map σ from
+    MonoidHom.ext (freeGroupCongr_apply σ), lift_comp_map]
 
 /-- Precomposition with an inversion inverts one entry of the tuple. -/
 theorem lift_comp_invertAut [DecidableEq α] (a : α) :
