@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 public import Mathlib.RingTheory.Jacobson.Ring
 public import TauCeti.RingTheory.Ideal.Height
 
+import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.KrullDimension.Basic
+
 /-!
 # Inverting an element of the Jacobson radical of a Noetherian ring
 
@@ -46,9 +49,9 @@ dimension at most one by `TauCeti.krullDimLE_one_of_mem_of_ne_bot`. Every prime 
 
 public section
 
-namespace TauCeti
-
 open Ideal
+
+namespace TauCeti
 
 variable {R : Type*} [CommRing R]
 
