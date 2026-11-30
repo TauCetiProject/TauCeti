@@ -58,7 +58,8 @@ map is multiplication by `p`, is exact (`Ideal.exact_mulLeft_mkₐ_span_singleto
 A linear endomorphism commuting with multiplication by each element of a set `s` induces an
 endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap_of_map_mul`).
 Left scalar multiplication on a residue class is multiplication of representatives
-(`Ideal.Quotient.smul_mk`).
+(`Ideal.Quotient.smul_mk`). In a zero-cancellative commutative ring, `g * b` vanishes modulo
+`(a * b)` exactly when `a ∣ g` (`Ideal.Quotient.mk_span_singleton_mul_eq_zero_iff`).
 -/
 
 public section
@@ -226,6 +227,13 @@ end CommRing
 theorem Quotient.smul_mk {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided] (r s : R) :
     r • Quotient.mk I s = Quotient.mk I (r * s) := by
   rw [← Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul, Quotient.mk_eq_mk]
+
+/-- In a zero-cancellative commutative ring, the class of `g * b` modulo `(a * b)` vanishes if and
+only if `a ∣ g`, when `b ≠ 0`. -/
+theorem Quotient.mk_span_singleton_mul_eq_zero_iff {R : Type*} [CommRing R] [IsCancelMulZero R]
+    {a b : R} (hb : b ≠ 0) (g : R) :
+    Ideal.Quotient.mk (span {a * b}) (g * b) = 0 ↔ a ∣ g := by
+  rw [Quotient.eq_zero_iff_mem, mem_span_singleton, mul_dvd_mul_iff_right hb]
 
 /-- For an element `p` of a commutative `R`-algebra `B`, the sequence `B → B → B ⧸ (p)`, whose
 first map is multiplication by `p`, is exact. -/

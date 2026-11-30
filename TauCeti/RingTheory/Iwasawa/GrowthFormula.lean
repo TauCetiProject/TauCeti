@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Iwasawa.LambdaInvariant
 public import TauCeti.RingTheory.Iwasawa.MuInvariant
 
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.Data.Nat.Pow
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Iwasawa.Cyclotomic.Growth
@@ -367,25 +368,6 @@ theorem exists_eventually_natCard_quotSMulTop_growthTransition_eq {e : ℕ} (he 
   push_cast
   ring
 
-omit [IsDomain O] [IsDiscreteValuationRing O] [IsAdicComplete (maximalIdeal O) O]
-  [Finite (ResidueField O)] [Module.Finite O⟦X⟧ M] [Fact p.Prime] in
-private theorem nonneg_and_natCard_eq_pow_of_cast_eq_zpow {α : Type*} {b : ℕ} {m : ℤ}
-    (hb : 1 < b) (hcard : (Nat.card α : ℚ) = (b : ℚ) ^ m) :
-    0 ≤ m ∧ Nat.card α = b ^ m.toNat := by
-  have hq : (1 : ℚ) < b := by exact_mod_cast hb
-  have hge1 : (1 : ℚ) ≤ (b : ℚ) ^ m := by
-    rw [← hcard]
-    rcases Nat.eq_zero_or_pos (Nat.card α) with h0 | hpos
-    · exfalso
-      rw [h0, Nat.cast_zero] at hcard
-      exact (zpow_ne_zero _ (by positivity)) hcard.symm
-    · exact_mod_cast hpos
-  have hnn : 0 ≤ m := by
-    by_contra hlt
-    exact ((zpow_lt_one_iff_right₀ hq).mpr (not_le.mp hlt)).not_ge hge1
-  refine ⟨hnn, Nat.cast_injective (R := ℚ) ?_⟩
-  rw [hcard, Nat.cast_pow, ← zpow_natCast, Int.toNat_of_nonneg hnn]
-
 /-- **Iwasawa's growth formula (natural-number cardinality form).** Let `O` be a complete discrete
 valuation ring with finite residue field of cardinality `q`, in which `(p) = 𝔪 ^ e` for a prime `p`
 and some `e > 0`, and let `M` be a finitely generated `O⟦X⟧`-module with Iwasawa invariants
@@ -404,7 +386,7 @@ theorem exists_natCard_quotSMulTop_growthTransition {e : ℕ} (he : 0 < e)
   obtain ⟨N, hN⟩ := eventually_atTop.mp hν
   refine ⟨ν, N, fun k hk ↦ ?_⟩
   have hq : 1 < Nat.card (ResidueField O) := Finite.one_lt_card
-  simpa using nonneg_and_natCard_eq_pow_of_cast_eq_zpow hq (hN k hk)
+  simpa using Nat.nonneg_and_eq_pow_toNat_of_cast_eq_zpow hq (hN k hk)
 
 /-- **Iwasawa's growth formula for residue degree `f` (natural-number cardinality form).** Under
 the hypotheses of `exists_natCard_quotSMulTop_growthTransition`, if the residue field of `O` has

@@ -144,10 +144,11 @@ variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   [IsAdicComplete (maximalIdeal O) O] [Finite (ResidueField O)]
   {M : Type*} [AddCommGroup M] [Module O⟦X⟧ M] [Module.Finite O⟦X⟧ M]
 
-/-- **Resultant criterion for finite transition quotients.** For a finitely generated torsion
-`O⟦X⟧`-module `M` (with no characteristic assumption on `O` and no primality assumption on `p`),
-the quotients `M ⧸ ν_{n₀, n} M` are finite for every `n` if and only if
-`Res(F_M, Φ_{p ^ j}(X + 1)) ≠ 0` for all `j ≥ n₀`. -/
+/-- **Resultant criterion for finite transition quotients.** Let `O` be a complete discrete
+valuation ring with finite residue field (with no characteristic assumption on `O` and no primality
+assumption on `p`). For a finitely generated torsion `O⟦X⟧`-module `M`, the quotients
+`M ⧸ ν_{n₀, n} M` are finite for every `n` if and only if `Res(F_M, Φ_{p ^ j}(X + 1)) ≠ 0` for all
+`j ≥ n₀`. -/
 theorem finite_quotSMulTop_growthTransition_iff_resultant_charPoly_ne_zero {p : ℕ}
     (hM : Module.IsTorsion O⟦X⟧ M) (n₀ : ℕ) :
     (∀ n, Finite (QuotSMulTop (growthTransition p O n₀ n : O⟦X⟧) M)) ↔
@@ -164,8 +165,9 @@ theorem finite_quotSMulTop_growthTransition_iff_resultant_charPoly_ne_zero {p : 
   simp_rw [hiff, Finset.prod_ne_zero_iff, Finset.mem_Icc]
   exact ⟨fun h j hj ↦ h j j ⟨hj, le_rfl⟩, fun h n j hj ↦ h j hj.1⟩
 
-/-- **Resultant criterion for the delta submodule.** When `p` is prime and `(p : O) ≠ 0`, for a
-finitely generated `O⟦X⟧`-module `M`, `(∏_{j < n₀} ν_{j,j}) • M_δ` is finite if and only if
+/-- **Resultant criterion for the delta submodule.** Let `O` be a complete discrete valuation ring
+with finite residue field, and let `p` be a prime with `(p : O) ≠ 0`. For a finitely generated
+`O⟦X⟧`-module `M`, `(∏_{j < n₀} ν_{j,j}) • M_δ` is finite if and only if
 `Res(F_M, Φ_{p ^ j}(X + 1)) ≠ 0` for all `j ≥ n₀`. -/
 theorem finite_prod_growthTransition_smul_deltaSubmodule_iff_resultant_charPoly_ne_zero
     {p : ℕ} (hp : p.Prime) (hp0 : (p : O) ≠ 0) (n₀ : ℕ) :
@@ -223,8 +225,9 @@ theorem finite_quotSMulTop_growthTransition_iff {p : ℕ} (hp : p.Prime) (hp0 : 
   exact (finite_prod_growthTransition_smul_deltaSubmodule_iff_resultant_charPoly_ne_zero
     hp hp0 n₀).symm
 
-/-- At `n₀ = 0`, for a prime `p` with `(p : O) ≠ 0` and a finitely generated torsion
-`O⟦X⟧`-module `M`, `M ⧸ ω_n M` is finite for every `n` iff the delta submodule `M_δ` is finite. -/
+/-- At `n₀ = 0`, over a complete discrete valuation ring `O` with finite residue field, for a
+prime `p` with `(p : O) ≠ 0` and a finitely generated torsion `O⟦X⟧`-module `M`, `M ⧸ ω_n M` is
+finite for every `n` iff the delta submodule `M_δ` is finite. -/
 theorem finite_quotSMulTop_one_add_X_pow_sub_one_iff {p : ℕ} (hp : p.Prime) (hp0 : (p : O) ≠ 0)
     (hM : Module.IsTorsion O⟦X⟧ M) :
     (∀ n, Finite (QuotSMulTop ((1 + X) ^ p ^ n - 1 : O⟦X⟧) M)) ↔
@@ -232,8 +235,9 @@ theorem finite_quotSMulTop_one_add_X_pow_sub_one_iff {p : ℕ} (hp : p.Prime) (h
   simpa only [coe_growthTransition_zero p O hp, Finset.range_zero, Finset.prod_empty,
     Polynomial.coe_one, one_smul] using finite_quotSMulTop_growthTransition_iff hp hp0 hM 0
 
-/-- At `n₀ = m + 1`, for a prime `p` with `(p : O) ≠ 0` and a finitely generated torsion
-`O⟦X⟧`-module `M`, `M ⧸ ν_{m + 1, n} M` is finite for every `n` iff `ω_m • M_δ` is finite. -/
+/-- At `n₀ = m + 1`, over a complete discrete valuation ring `O` with finite residue field, for a
+prime `p` with `(p : O) ≠ 0` and a finitely generated torsion `O⟦X⟧`-module `M`,
+`M ⧸ ν_{m + 1, n} M` is finite for every `n` iff `ω_m • M_δ` is finite. -/
 theorem finite_quotSMulTop_growthTransition_succ_iff {p : ℕ} (hp : p.Prime) (hp0 : (p : O) ≠ 0)
     (hM : Module.IsTorsion O⟦X⟧ M) (m : ℕ) :
     (∀ n, Finite (QuotSMulTop (growthTransition p O (m + 1) n : O⟦X⟧) M)) ↔
@@ -336,6 +340,14 @@ end TorsionGrowthFormula
 
 section Examples
 
+private theorem smul_top_quotient_span_X_eq_bot {R : Type*} [CommRing R] {f : R⟦X⟧}
+    (hf : PowerSeries.constantCoeff f = 0) :
+    f • (⊤ : Submodule R⟦X⟧ (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)})) = ⊥ := by
+  rw [Ideal.Quotient.smul_top, Submodule.span_singleton_eq_bot]
+  change Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧)}) f = 0
+  rw [← (PowerSeries.quotientSpanXAlgEquiv R).injective.eq_iff,
+    PowerSeries.quotientSpanXAlgEquiv_mk, map_zero, hf]
+
 -- 1. Equal characteristic breaks the cyclotomic cutoff (`(p : O) = 0`).
 example (p : ℕ) [Fact p.Prime] :
     let M := ((ZMod p)⟦X⟧)⟦X⟧ ⧸ Ideal.span {(X : ((ZMod p)⟦X⟧)⟦X⟧)}
@@ -346,25 +358,20 @@ example (p : ℕ) [Fact p.Prime] :
   have hp : p.Prime := Fact.out
   have : CharP (ZMod p)⟦X⟧ p :=
     charP_of_injective_ringHom (Function.LeftInverse.injective (constantCoeff_C (R := ZMod p))) p
-  have hX : (X : ((ZMod p)⟦X⟧)⟦X⟧) •
-      (⊤ : Submodule ((ZMod p)⟦X⟧)⟦X⟧ (((ZMod p)⟦X⟧)⟦X⟧ ⧸ Ideal.span {(X : ((ZMod p)⟦X⟧)⟦X⟧)})) =
-      ⊥ := by
-    rw [Ideal.Quotient.smul_top, Submodule.span_singleton_eq_bot, Submodule.Quotient.mk_eq_zero]
-    exact Ideal.mem_span_singleton_self _
   refine ⟨?_, ?_⟩
   · have hω : ((1 + X) ^ p ^ 0 - 1 : ((ZMod p)⟦X⟧)⟦X⟧) = X := by simp
     rw [hω]
-    exact eq_bot_iff.mpr ((smul_mono_right _ le_top).trans_eq hX)
+    exact eq_bot_iff.mpr
+      ((smul_mono_right _ le_top).trans_eq (smul_top_quotient_span_X_eq_bot constantCoeff_X))
   · -- In char `p`, `ν_{1, 1} = Φ_p(X + 1) = X ^ (p - 1)` kills `M`, so `M ⧸ ν_{1, 1} M ≃ M`.
     have hν : (growthTransition p (ZMod p)⟦X⟧ 1 1 : ((ZMod p)⟦X⟧)⟦X⟧) = X ^ (p - 1) := by
       rw [growthTransition_self, Polynomial.cyclotomic_prime_pow_comp_X_add_one_eq_X_pow,
         pow_one, Nat.totient_prime hp, Polynomial.coe_pow, Polynomial.coe_X]
     have hsmul : (growthTransition p (ZMod p)⟦X⟧ 1 1 : ((ZMod p)⟦X⟧)⟦X⟧) •
         (⊤ : Submodule ((ZMod p)⟦X⟧)⟦X⟧
-          (((ZMod p)⟦X⟧)⟦X⟧ ⧸ Ideal.span {(X : ((ZMod p)⟦X⟧)⟦X⟧)})) = ⊥ := by
-      rw [hν, Ideal.Quotient.smul_top, Submodule.span_singleton_eq_bot,
-        Submodule.Quotient.mk_eq_zero, Ideal.mem_span_singleton]
-      exact dvd_pow_self _ (Nat.sub_pos_of_lt hp.one_lt).ne'
+          (((ZMod p)⟦X⟧)⟦X⟧ ⧸ Ideal.span {(X : ((ZMod p)⟦X⟧)⟦X⟧)})) = ⊥ :=
+      hν ▸ smul_top_quotient_span_X_eq_bot
+        (by rw [map_pow, constantCoeff_X, zero_pow (Nat.sub_pos_of_lt hp.one_lt).ne'])
     have hO : Infinite (ZMod p)⟦X⟧ := TauCeti.IsDiscreteValuationRing.infinite
     have hM : Infinite (((ZMod p)⟦X⟧)⟦X⟧ ⧸ Ideal.span {(X : ((ZMod p)⟦X⟧)⟦X⟧)}) := by
       let : Algebra (ZMod p)⟦X⟧ ((ZMod p)⟦X⟧)⟦X⟧ := MvPowerSeries.instAlgebra
@@ -437,13 +444,9 @@ example (p : ℕ) [Fact p.Prime] (k : ℕ) :
   dsimp only [M]
   refine ⟨?_, ?_⟩
   · have hsmul : (growthTransition p ℤ_[p] 0 k : ℤ_[p]⟦X⟧) •
-        (⊤ : Submodule ℤ_[p]⟦X⟧ (ℤ_[p]⟦X⟧ ⧸ Ideal.span {(X : ℤ_[p]⟦X⟧)})) = ⊥ := by
-      rw [Ideal.Quotient.smul_top, Submodule.span_singleton_eq_bot, Submodule.Quotient.mk_eq_zero,
-        Ideal.mem_span_singleton]
-      have hX : (Polynomial.X : ℤ_[p][X]) ∣ (1 + Polynomial.X) ^ p ^ k - 1 := by
-        rw [Polynomial.X_dvd_iff, Polynomial.coeff_sub, Polynomial.coeff_zero_eq_eval_zero]
-        simp
-      simpa [growthTransition_zero_left] using map_dvd Polynomial.coeToPowerSeries.ringHom hX
+        (⊤ : Submodule ℤ_[p]⟦X⟧ (ℤ_[p]⟦X⟧ ⧸ Ideal.span {(X : ℤ_[p]⟦X⟧)})) = ⊥ :=
+      smul_top_quotient_span_X_eq_bot
+        (by rw [Polynomial.constantCoeff_coe]; exact coeff_zero_growthTransition_zero p ℤ_[p] k)
     exact (Equiv.infinite_iff ((Submodule.quotEquivOfEqBot _ hsmul).toEquiv.trans
       (PowerSeries.quotientSpanXAlgEquiv ℤ_[p]).toEquiv)).mpr
       TauCeti.IsDiscreteValuationRing.infinite

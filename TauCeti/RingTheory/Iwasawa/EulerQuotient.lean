@@ -43,7 +43,7 @@ on `M`, and the formula reads `#M_{Γ_n} / #M^{Γ_n} = q ^ (μ pⁿ) · #(O ⧸ 
 identity at each finite level and depends on `F_M`, not only on `μ` and the `λ`-invariant. No
 assumption on the characteristic of `O` is needed.
 
-The proof passes through a pseudo-isomorphism onto an elementary module
+The proof passes through a pseudo-isomorphism to an elementary module
 `Λʳ × ∏ᵢ Λ ⧸ (ϖ ^ mᵢ) × ∏ⱼ Λ ⧸ (Fⱼ ^ nⱼ)` (`TauCeti.Iwasawa.exists_isPseudoIsomorphism_elementary`),
 which preserves the Euler quotient and the finiteness of `M ⧸ GM` and of `M[G]`
 (`TauCeti.Iwasawa.IsPseudoIsomorphism.natCard_quotSMulTop_div_natCard_torsionBy_eq`), and computes

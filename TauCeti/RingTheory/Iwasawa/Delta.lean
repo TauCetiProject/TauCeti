@@ -12,8 +12,11 @@ public import TauCeti.RingTheory.Iwasawa.PseudoIsomorphism
 public import TauCeti.RingTheory.Polynomial.Distinguished
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
 
+import Mathlib.RingTheory.OrderOfVanishing.Basic
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.GroupTheory.Index.Exact
+import TauCeti.LinearAlgebra.LinearMap.Cardinality
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.PowerSeries.OneAddXPow
 import TauCeti.RingTheory.PowerSeries.Weierstrass.HeightOne
@@ -24,10 +27,12 @@ import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 # The cyclotomic delta submodule
 
 For a module `M` over `O⟦X⟧`, its delta submodule is the increasing union of the kernels of
-`ωₙ = (1 + X) ^ (p ^ n) - 1`. Linear maps preserve this submodule, injective maps reflect it, and
-linear maps with finite kernel and cokernel (in particular pseudo-isomorphisms over a local
-noetherian `O` with finite residue field when `O⟦X⟧` has Krull dimension `2`) preserve the
-finiteness of scalar multiples `a • M_δ`.
+`ωₙ = (1 + X) ^ (p ^ n) - 1`. Linear maps restrict to the delta submodules
+(`LinearMap.deltaSubmoduleMap`), injective maps reflect them, and linear maps with finite kernel
+and cokernel (in particular pseudo-isomorphisms over a local noetherian `O` with finite residue
+field when `O⟦X⟧` has Krull dimension `2`) preserve the finiteness of scalar multiples `a • M_δ`;
+moreover, when the target is noetherian, a pseudo-isomorphism restricts to a pseudo-isomorphism
+between the delta submodules (`IsPseudoIsomorphism.deltaSubmoduleMap`).
 On a vertical block `O⟦X⟧ ⧸ (ϖ ^ m)` over a domain with prime `ϖ` and `p ≠ 0`, the delta
 submodule vanishes.
 
@@ -52,7 +57,8 @@ submodule equals that cyclic submodule (`deltaSubmodule_quotient_span_pow_of_dvd
 (`deltaSubmoduleQuotientSpanPowEquiv`). Over a
 local noetherian ring `O` with finite residue field and `dim O⟦X⟧ = 2`, pseudo-isomorphisms
 preserve the finiteness of `r • M_δ` for every scalar `r`
-(`IsPseudoIsomorphism.finite_smul_deltaSubmodule_iff`).
+(`IsPseudoIsomorphism.finite_smul_deltaSubmodule_iff`) and induce pseudo-isomorphisms on delta
+submodules when the target is noetherian (`IsPseudoIsomorphism.deltaSubmoduleMap`).
 
 ## References
 
@@ -243,16 +249,6 @@ theorem deltaSubmodule_quotient_span_pow_of_dvd {O : Type*} [CommRing O] [IsDoma
   · rw [← torsionBy_one_add_X_pow_sub_one_quotient_span_pow hp hp0 hF hprime hn hj le_rfl]
     exact torsionBy_le_deltaSubmodule p O _ j
 
-private theorem mk_mul_pow_sub_one_eq_zero_iff {O : Type*} [CommRing O] [IsDomain O]
-    {I : Ideal O} [IsAdicComplete I O] {F : O[X]} (hF : F.IsDistinguishedAt I)
-    (hprime : Prime F) {n : ℕ} (hn : n ≠ 0) (g : O⟦X⟧) :
-    Ideal.Quotient.mk (Ideal.span {((F ^ n : O[X]) : O⟦X⟧)}) (g * (F : O⟦X⟧) ^ (n - 1)) = 0 ↔
-      (F : O⟦X⟧) ∣ g := by
-  have hprimeF' : Prime (F : O⟦X⟧) := hF.prime_coe_iff.mpr hprime
-  rw [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton, Polynomial.coe_pow,
-    ← pow_sub_one_mul hn (F : O⟦X⟧), mul_comm g,
-    mul_dvd_mul_iff_left (pow_ne_zero _ hprimeF'.ne_zero)]
-
 /-- For a prime `p` with `(p : O) ≠ 0` and a prime polynomial `F` distinguished at `I` over an
 `I`-adically complete domain `O`, if `F ∣ Φ_{p ^ j}(X + 1)` and `n ≠ 0`, multiplication by
 `F ^ (n - 1)` induces an `O⟦X⟧`-linear equivalence from `O⟦X⟧ ⧸ (F)` onto the delta submodule of
@@ -263,28 +259,38 @@ def deltaSubmoduleQuotientSpanPowEquiv {O : Type*} [CommRing O] [IsDomain O]
     (hj : F ∣ (Polynomial.cyclotomic (p ^ j) O).comp (Polynomial.X + 1)) :
     (O⟦X⟧ ⧸ Ideal.span {(F : O⟦X⟧)}) ≃ₗ[O⟦X⟧]
       deltaSubmodule p O (O⟦X⟧ ⧸ Ideal.span {((F ^ n : O[X]) : O⟦X⟧)}) := by
-  let J : Ideal O⟦X⟧ := Ideal.span {((F ^ n : O[X]) : O⟦X⟧)}
-  let gen : O⟦X⟧ ⧸ J := Ideal.Quotient.mk J ((F : O⟦X⟧) ^ (n - 1))
-  have hgen : gen ∈ deltaSubmodule p O (O⟦X⟧ ⧸ J) := by
+  have hprimeF' : Prime (F : O⟦X⟧) := hF.prime_coe_iff.mpr hprime
+  have h_eq :
+      (F : O⟦X⟧) ^ (n - 1) • Ideal.span {(F : O⟦X⟧)} =
+        Ideal.span {((F ^ n : O[X]) : O⟦X⟧)} := by
+    rw [Submodule.smul_span, Set.smul_set_singleton, smul_eq_mul, pow_sub_one_mul hn,
+      Polynomial.coe_pow]
+  let φ :
+      (O⟦X⟧ ⧸ Ideal.span {(F : O⟦X⟧)}) →ₗ[O⟦X⟧]
+        (O⟦X⟧ ⧸ Ideal.span {((F ^ n : O[X]) : O⟦X⟧)}) :=
+    (Submodule.quotEquivOfEq _ _ h_eq).toLinearMap ∘ₗ
+      Ideal.mulQuot ((F : O⟦X⟧) ^ (n - 1)) (Ideal.span {(F : O⟦X⟧)})
+  have hφ_inj : Function.Injective φ := by
+    rw [LinearMap.coe_comp]
+    exact (Submodule.quotEquivOfEq _ _ h_eq).injective.comp
+      (Ideal.mulQuot_injective _ (mem_nonZeroDivisors_of_ne_zero (pow_ne_zero _ hprimeF'.ne_zero)))
+  have hφ_mk (g : O⟦X⟧) :
+      φ (Ideal.Quotient.mk (Ideal.span {(F : O⟦X⟧)}) g) =
+        Ideal.Quotient.mk (Ideal.span {((F ^ n : O[X]) : O⟦X⟧)}) (g * (F : O⟦X⟧) ^ (n - 1)) := by
+    dsimp only [φ]
+    rw [mul_comm]
+    rfl
+  have hrange : LinearMap.range φ =
+      deltaSubmodule p O (O⟦X⟧ ⧸ Ideal.span {((F ^ n : O[X]) : O⟦X⟧)}) := by
     rw [deltaSubmodule_quotient_span_pow_of_dvd hp hp0 hF hprime hn hj]
-    exact Submodule.subset_span (Set.mem_singleton gen)
-  let φ : O⟦X⟧ →ₗ[O⟦X⟧] deltaSubmodule p O (O⟦X⟧ ⧸ J) :=
-    (LinearMap.toSpanSingleton O⟦X⟧ (O⟦X⟧ ⧸ J) gen).codRestrict _ fun g ↦
-      Submodule.smul_mem _ g hgen
-  have hker : LinearMap.ker φ = Ideal.span {(F : O⟦X⟧)} := by
-    ext g
-    simp only [LinearMap.mem_ker, φ, LinearMap.codRestrict_apply, LinearMap.toSpanSingleton_apply,
-      Subtype.ext_iff, ZeroMemClass.coe_zero, ← Ideal.Quotient.mk_eq_mk,
-      ← Submodule.Quotient.mk_smul, smul_eq_mul, Ideal.mem_span_singleton, gen]
-    exact mk_mul_pow_sub_one_eq_zero_iff hF hprime hn g
-  exact LinearEquiv.ofBijective ((Ideal.span {(F : O⟦X⟧)}).liftQ φ hker.ge)
-    ⟨(LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ hker.le)), by
-      rw [← LinearMap.range_eq_top, Submodule.range_liftQ, LinearMap.range_eq_top]
-      rintro ⟨x, hx⟩
-      rw [deltaSubmodule_quotient_span_pow_of_dvd hp hp0 hF hprime hn hj,
-        Submodule.mem_span_singleton] at hx
-      obtain ⟨g, rfl⟩ := hx
-      exact ⟨g, rfl⟩⟩
+    refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
+    · rintro _ ⟨x, rfl⟩
+      obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective x
+      rw [hφ_mk, ← Ideal.Quotient.smul_mk]
+      exact Submodule.smul_mem _ g (Submodule.subset_span (Set.mem_singleton _))
+    · exact Set.singleton_subset_iff.mpr
+        ⟨Ideal.Quotient.mk _ 1, by rw [hφ_mk, one_mul]⟩
+  exact (LinearEquiv.ofInjective φ hφ_inj).trans (LinearEquiv.ofEq _ _ hrange)
 
 /-- `deltaSubmoduleQuotientSpanPowEquiv` sends the class of `g` modulo `F` to the class of
 `g * F ^ (n - 1)` modulo `F ^ n`. -/
@@ -297,10 +303,8 @@ theorem deltaSubmoduleQuotientSpanPowEquiv_mk {O : Type*} [CommRing O] [IsDomain
       (Ideal.Quotient.mk (Ideal.span {(F : O⟦X⟧)}) g) :
         O⟦X⟧ ⧸ Ideal.span {((F ^ n : O[X]) : O⟦X⟧)}) =
       Ideal.Quotient.mk (Ideal.span {((F ^ n : O[X]) : O⟦X⟧)}) (g * (F : O⟦X⟧) ^ (n - 1)) := by
-  rw [deltaSubmoduleQuotientSpanPowEquiv]
-  simp only [LinearEquiv.ofBijective_apply, ← Ideal.Quotient.mk_eq_mk, Submodule.liftQ_apply,
-    LinearMap.codRestrict_apply, LinearMap.toSpanSingleton_apply, ← Submodule.Quotient.mk_smul,
-    smul_eq_mul]
+  rw [mul_comm]
+  rfl
 
 /-- For a prime `p` and a prime polynomial `F` distinguished at `I` over an `I`-adically complete
 domain `O`, when `F` divides no shifted cyclotomic polynomial `Φ_{p ^ j}(X + 1)`, the delta
@@ -321,16 +325,6 @@ theorem deltaSubmodule_quotient_span_pow_eq_bot_of_not_dvd {O : Type*} [CommRing
   obtain ⟨i, -, hi⟩ := (Prime.dvd_finsetProd_iff hprime _).mp hdvd
   exact hndvd i hi
 
-private theorem smul_span_mk_pow_sub_one_eq_bot_iff {O : Type*} [CommRing O] [IsDomain O]
-    {I : Ideal O} [IsAdicComplete I O] {F : O[X]} (hF : F.IsDistinguishedAt I)
-    (hprime : Prime F) {n : ℕ} (hn : n ≠ 0) (g : O[X]) :
-    (g : O⟦X⟧) • Submodule.span O⟦X⟧
-        {Ideal.Quotient.mk (Ideal.span {((F ^ n : O[X]) : O⟦X⟧)}) ((F : O⟦X⟧) ^ (n - 1))} = ⊥ ↔
-      F ∣ g := by
-  rw [Submodule.smul_span, Set.smul_set_singleton, Submodule.span_singleton_eq_bot,
-    ← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, Ideal.Quotient.mk_eq_mk, smul_eq_mul,
-    mk_mul_pow_sub_one_eq_zero_iff hF hprime hn, hF.coe_dvd_coe_iff]
-
 /-- For a prime `p` with `(p : O) ≠ 0` and a prime distinguished polynomial `F` over an infinite
 `I`-adically complete domain `O`, the cyclotomic-torsion computation on a horizontal block
 `O⟦X⟧ ⧸ (F ^ n)` (`n ≠ 0`): `g • M_δ` is finite iff every shifted cyclotomic factor divisible by
@@ -345,8 +339,13 @@ theorem finite_smul_deltaSubmodule_quotient_span_pow_iff {O : Type*} [CommRing O
   rw [((hF.pow n).isWeierstrassFactorizationAt).finite_submodule_iff_eq_bot]
   by_cases hex : ∃ j, F ∣ (Polynomial.cyclotomic (p ^ j) O).comp (Polynomial.X + 1)
   · obtain ⟨j, hj⟩ := hex
+    have hpow : ((F ^ n : O[X]) : O⟦X⟧) = (F : O⟦X⟧) * (F : O⟦X⟧) ^ (n - 1) := by
+      rw [Polynomial.coe_pow, mul_pow_sub_one hn]
+    have hb : ((F : O⟦X⟧) ^ (n - 1)) ≠ 0 := by simp [hprime.ne_zero]
     rw [deltaSubmodule_quotient_span_pow_of_dvd hp hp0 hF hprime hn hj,
-      smul_span_mk_pow_sub_one_eq_bot_iff hF hprime hn]
+      Submodule.smul_span, Set.smul_set_singleton, Submodule.span_singleton_eq_bot,
+      Ideal.Quotient.smul_mk]
+    rw [hpow, Ideal.Quotient.mk_span_singleton_mul_eq_zero_iff hb, hF.coe_dvd_coe_iff]
     exact ⟨fun h _ _ ↦ h, fun h ↦ h j hj⟩
   · push Not at hex
     rw [deltaSubmodule_quotient_span_pow_eq_bot_of_not_dvd hp hF hprime n hex,
@@ -378,6 +377,27 @@ theorem comap_deltaSubmodule_of_injective (f : M →ₗ[O⟦X⟧] N) (hf : Funct
   ext x
   simp only [Submodule.mem_comap, mem_deltaSubmodule]
   exact exists_congr fun n ↦ by rw [← map_smul, ← map_zero f, hf.eq_iff]
+
+/-- The linear map between cyclotomic delta submodules induced by `f : M →ₗ[O⟦X⟧] N`. -/
+def deltaSubmoduleMap (f : M →ₗ[O⟦X⟧] N) (p : ℕ) :
+    deltaSubmodule p O M →ₗ[O⟦X⟧] deltaSubmodule p O N :=
+  f.restrict fun _ hx ↦ f.map_deltaSubmodule_le p ⟨_, hx, rfl⟩
+
+/-- Coercion of `f.deltaSubmoduleMap p x` back to `N` is `f x`. -/
+@[simp]
+theorem coe_deltaSubmoduleMap (f : M →ₗ[O⟦X⟧] N) (p : ℕ) (x : deltaSubmodule p O M) :
+    (f.deltaSubmoduleMap p x : N) = f x := by rfl
+
+/-- The identity linear map induces the identity on the delta submodule. -/
+@[simp]
+theorem deltaSubmoduleMap_id (p : ℕ) :
+    (LinearMap.id : M →ₗ[O⟦X⟧] M).deltaSubmoduleMap p = LinearMap.id := by rfl
+
+/-- Taking `deltaSubmoduleMap` respects composition of linear maps. -/
+@[simp]
+theorem deltaSubmoduleMap_comp {P : Type*} [AddCommGroup P] [Module O⟦X⟧ P]
+    (g : N →ₗ[O⟦X⟧] P) (f : M →ₗ[O⟦X⟧] N) (p : ℕ) :
+    (g ∘ₗ f).deltaSubmoduleMap p = g.deltaSubmoduleMap p ∘ₗ f.deltaSubmoduleMap p := by rfl
 
 end LinearMap
 
@@ -426,13 +446,9 @@ theorem finite_smul_deltaSubmodule_of_finite_ker {p : ℕ} {O M N : Type*} [Comm
     rw [Submodule.mem_smul_pointwise_iff_exists] at hx ⊢
     rcases hx with ⟨y, hy, rfl⟩
     exact ⟨f y, f.map_deltaSubmodule_le p ⟨y, hy, rfl⟩, (map_smul f a y).symm⟩
-  let g := f.restrict hmap
-  have : Finite (LinearMap.ker g) := by
-    refine Finite.of_injective (fun x : LinearMap.ker g ↦
-      (⟨x.val.val, congrArg Subtype.val x.property⟩ : LinearMap.ker f)) ?_
-    intro x y hxy
-    exact Subtype.ext (Subtype.ext (Subtype.mk.inj hxy))
-  exact (LinearMap.exact_subtype_ker_map g).finite
+  have : Finite (LinearMap.ker f) := hker
+  have : Finite (LinearMap.ker (f.restrict hmap)) := f.finite_ker_restrict hmap
+  exact (LinearMap.exact_subtype_ker_map (f.restrict hmap)).finite
 
 /-- A surjective linear map with finite kernel preserves the finiteness of
 `a • deltaSubmodule p O _`. -/
@@ -527,6 +543,62 @@ theorem IsPseudoIsomorphism.finite_smul_deltaSubmodule_iff {p : ℕ} {O M N : Ty
     Finite ↥(a • deltaSubmodule p O M) ↔ Finite ↥(a • deltaSubmodule p O N) := by
   obtain ⟨hker, hcoker⟩ := (isPseudoIsomorphism_iff_finite hdim).mp hf
   exact finite_smul_deltaSubmodule_iff_of_finite_ker_of_finite_coker hker hcoker a
+
+/-- Over a local noetherian coefficient ring `O` with finite residue field such that `O⟦X⟧` has
+Krull dimension `2`, a pseudo-isomorphism into a noetherian `O⟦X⟧`-module restricts to a
+pseudo-isomorphism between the cyclotomic delta submodules. -/
+theorem IsPseudoIsomorphism.deltaSubmoduleMap {p : ℕ} {O M N : Type*} [CommRing O]
+    [IsLocalRing O] [IsNoetherianRing O] [Finite (IsLocalRing.ResidueField O)]
+    (hdim : ringKrullDim O⟦X⟧ = 2) [AddCommGroup M] [Module O⟦X⟧ M] [AddCommGroup N]
+    [Module O⟦X⟧ N] [IsNoetherian O⟦X⟧ N] {f : M →ₗ[O⟦X⟧] N} (hf : IsPseudoIsomorphism f) :
+    IsPseudoIsomorphism (f.deltaSubmoduleMap p) := by
+  obtain ⟨hker, hcoker⟩ := (isPseudoIsomorphism_iff_finite hdim).mp hf
+  refine (isPseudoIsomorphism_iff_finite hdim).mpr ⟨f.finite_ker_restrict _, ?_⟩
+  obtain ⟨m₀, hm₀⟩ := exists_deltaSubmodule_eq_torsionBy p O N
+  set ω : O⟦X⟧ := (1 + X) ^ p ^ m₀ - 1
+  set S : Submodule O⟦X⟧ N := deltaSubmodule p O N
+  set P : Submodule O⟦X⟧ M := S.comap f
+  let fP : P →ₗ[O⟦X⟧] S := f.restrict fun _ hx ↦ hx
+  set R : Submodule O⟦X⟧ S := LinearMap.range (f.deltaSubmoduleMap p)
+  -- `ψ : P → ker f`, `x ↦ ω • x` has finite range, and its kernel lies in `M_δ`, where `f`
+  -- maps into `R`; exactness of `P ⧸ ker ψ → S ⧸ R → N ⧸ range f` yields finiteness of `S ⧸ R`.
+  let ψ : P →ₗ[O⟦X⟧] LinearMap.ker f :=
+    ((LinearMap.lsmul O⟦X⟧ M ω).comp P.subtype).codRestrict _ fun x ↦ by
+      rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.subtype_apply,
+        LinearMap.lsmul_apply, map_smul, ← mem_torsionBy_iff (R := O⟦X⟧), ← hm₀]
+      exact x.property
+  have hle : LinearMap.ker ψ ≤ LinearMap.ker (R.mkQ ∘ₗ fP) := by
+    intro x hx
+    rw [LinearMap.mem_ker] at hx ⊢
+    have hωx : ω • (x : M) = 0 := congrArg Subtype.val hx
+    have hxδ : (x : M) ∈ deltaSubmodule p O M := (mem_deltaSubmodule p O M _).mpr ⟨m₀, hωx⟩
+    rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact ⟨⟨x, hxδ⟩, rfl⟩
+  let q : (P ⧸ LinearMap.ker ψ) →ₗ[O⟦X⟧] (↥S ⧸ R) :=
+    (LinearMap.ker ψ).liftQ (R.mkQ ∘ₗ fP) hle
+  let π : (↥S ⧸ R) →ₗ[O⟦X⟧] (N ⧸ LinearMap.range f) :=
+    Submodule.mapQ _ _ S.subtype (by rintro _ ⟨x, rfl⟩; exact ⟨x, rfl⟩)
+  have hexact : Function.Exact q π := fun y ↦ by
+    obtain ⟨s, rfl⟩ := Submodule.mkQ_surjective R y
+    simp only [π, q, Submodule.mkQ_apply, Submodule.mapQ_apply,
+      Submodule.Quotient.mk_eq_zero, Set.mem_range]
+    constructor
+    · rintro ⟨m, hm⟩
+      refine ⟨(LinearMap.ker ψ).mkQ ⟨m, by simp [P, hm]⟩, ?_⟩
+      simp only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.liftQ_apply]
+      exact congrArg Submodule.Quotient.mk (Subtype.ext hm)
+    · rintro ⟨z, hz⟩
+      obtain ⟨⟨m, hm⟩, rfl⟩ := Submodule.mkQ_surjective (LinearMap.ker ψ) z
+      rw [Submodule.mkQ_apply, Submodule.liftQ_apply, LinearMap.comp_apply,
+        Submodule.mkQ_apply, Submodule.Quotient.eq] at hz
+      obtain ⟨x, hx⟩ := hz
+      have hfx : f x = f m - s := congrArg Subtype.val hx
+      exact ⟨m - x, by rw [map_sub, hfx, sub_sub_cancel]; rfl⟩
+  have : Finite (LinearMap.ker f) := hker
+  have : Finite (N ⧸ LinearMap.range f) := hcoker
+  have : Finite (P ⧸ LinearMap.ker ψ) :=
+    Finite.of_equiv _ ψ.quotKerEquivRange.symm.toEquiv
+  exact hexact.finite
 
 end Transport
 
