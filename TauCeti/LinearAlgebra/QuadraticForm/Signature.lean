@@ -29,8 +29,11 @@ orthogonal family of vectors of positive (or negative) square bounds the corresp
 quotienting a quadratic form by its radical preserves both indices, and that multiplication by a
 positive scalar preserves both indices while multiplication by a negative scalar exchanges them; a
 form which a linear automorphism negates has equal indices.
-Finally, both indices are additive under orthogonal products, and an orthogonal family of vectors
-of positive (negative) square has at most as many members as the positive (negative) index.
+Finally, both indices are additive under orthogonal products and over complementary
+polar-orthogonal subspaces (in particular over `W` and `W^⊥` when a reflexive bilinear form is
+nondegenerate on `W`), restriction to a subspace of codimension `c` lowers each index by at most
+`c`, and an orthogonal family of vectors of positive (negative) square has at most as many members
+as the positive (negative) index.
 
 ## Main results
 
@@ -82,6 +85,16 @@ of positive (negative) square has at most as many members as the positive (negat
 * `QuadraticForm.sigNeg_eq_finrank_of_injective`: the same for a form which is negative definite
   and nonnegative on the preimages, under an injective map, of two independent subspaces of its
   range whose dimensions add up to `dim M`.
+* `QuadraticForm.sigPos_le_sigPos_restrict_add` and `QuadraticForm.sigNeg_le_sigNeg_restrict_add`:
+  restriction to a subspace of codimension `c` lowers each index of inertia by at most `c`.
+* `QuadraticForm.sigPos_eq_add_of_isCompl` and `QuadraticForm.sigNeg_eq_add_of_isCompl`: the
+  indices of inertia are additive over two complementary polar-orthogonal subspaces.
+* `LinearMap.BilinForm.sigPos_toQuadraticMap_eq_add_restrict_orthogonal` and
+  `LinearMap.BilinForm.sigNeg_toQuadraticMap_eq_add_restrict_orthogonal`: for a reflexive form
+  nondegenerate on `W`, the indices of inertia of `W` and `W^⊥` add up.
+* `LinearMap.BilinForm.sigPos_sigNeg_restrict_span_of_neg` and
+  `LinearMap.BilinForm.sigPos_sigNeg_restrict_span_of_pos`: the indices of inertia of a line
+  spanned by a vector of negative or positive square.
 * `LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho` and
   `LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho`: an orthogonal family of
   vectors of positive (negative) square has at most `sigPos` (`sigNeg`) members.
@@ -281,6 +294,33 @@ theorem sigNeg_restrict_le (Q : _root_.QuadraticForm K M) (W : Subspace K M) :
     simp only [QuadraticMap.restrict_apply, neg_apply]
   simpa only [hneg, sigPos_neg] using sigPos_restrict_le (-Q) W
 
+omit [IsStrictOrderedRing K] in
+/-- Restricting a quadratic form to a subspace `W` lowers its positive index by at most the
+codimension of `W`. -/
+theorem sigPos_le_sigPos_restrict_add (Q : _root_.QuadraticForm K M) (W : Submodule K M) :
+    sigPos Q ≤ sigPos (Q.restrict W) + (Module.finrank K M - Module.finrank K W) := by
+  obtain ⟨P, hPdim, hP⟩ := exists_finrank_eq_sigPos_and_posDef Q
+  have hdim := Submodule.finrank_sup_add_finrank_inf_eq P W
+  have hsup := Submodule.finrank_le (P ⊔ W)
+  have hWM := Submodule.finrank_le W
+  have hpos : ((Q.restrict W).restrict (P.comap W.subtype)).PosDef := fun x hx ↦
+    hP ⟨(x : W), x.property⟩ fun h ↦ hx (by ext; simpa using congrArg Subtype.val h)
+  have hle := le_sigPos_of_posDef (Q.restrict W) hpos
+  have hfin : Module.finrank K (P.comap W.subtype) = Module.finrank K ↥(P ⊓ W) := by
+    rw [inf_comm, ← Submodule.map_comap_subtype W P]
+    exact (Submodule.equivMapOfInjective W.subtype W.injective_subtype _).finrank_eq
+  omega
+
+omit [IsStrictOrderedRing K] in
+/-- Restricting a quadratic form to a subspace `W` lowers its negative index by at most the
+codimension of `W`. -/
+theorem sigNeg_le_sigNeg_restrict_add (Q : _root_.QuadraticForm K M) (W : Submodule K M) :
+    sigNeg Q ≤ sigNeg (Q.restrict W) + (Module.finrank K M - Module.finrank K W) := by
+  have hneg : (-Q).restrict W = -(Q.restrict W) := by
+    ext x
+    simp only [QuadraticMap.restrict_apply, neg_apply]
+  simpa only [hneg, sigPos_neg] using sigPos_le_sigPos_restrict_add (-Q) W
+
 /-- A finite family of pairwise orthogonal vectors on which a quadratic form is positive spans a
 positive-definite subspace, so its size is at most the positive index of inertia. -/
 theorem card_le_sigPos_of_isOrthoᵢ {ι : Type*} [Fintype ι] {Q : _root_.QuadraticForm K M}
@@ -378,6 +418,30 @@ theorem sigNeg_prod (Q : _root_.QuadraticForm K M) (Q' : _root_.QuadraticForm K 
     ext p
     simp only [QuadraticMap.prod_apply, neg_apply, neg_add]
   rw [← sigPos_neg, ← hneg, sigPos_prod, sigPos_neg, sigPos_neg]
+
+omit [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K M] in
+/-- Along `A × B ≃ M`, a quadratic form for which the complementary subspaces `A` and `B` are
+polar-orthogonal is the orthogonal sum of its restrictions. -/
+theorem equivalent_prod_restrict_of_isCompl (Q : _root_.QuadraticForm K M) {A B : Submodule K M}
+    (hAB : IsCompl A B) (horth : ∀ a ∈ A, ∀ c ∈ B, polar Q a c = 0) :
+    ((Q.restrict A).prod (Q.restrict B)).Equivalent Q :=
+  ⟨{ Submodule.prodEquivOfIsCompl A B hAB with
+      map_app' := fun p ↦ by
+        simp [QuadraticMap.map_add Q, horth _ p.fst.property _ p.snd.property] }⟩
+
+/-- The positive index of a quadratic form is the sum of those of its restrictions to two
+complementary polar-orthogonal subspaces. -/
+theorem sigPos_eq_add_of_isCompl (Q : _root_.QuadraticForm K M) {A B : Submodule K M}
+    (hAB : IsCompl A B) (horth : ∀ a ∈ A, ∀ c ∈ B, polar Q a c = 0) :
+    sigPos Q = sigPos (Q.restrict A) + sigPos (Q.restrict B) := by
+  rw [← (equivalent_prod_restrict_of_isCompl Q hAB horth).sigPos_eq, sigPos_prod]
+
+/-- The negative index of a quadratic form is the sum of those of its restrictions to two
+complementary polar-orthogonal subspaces. -/
+theorem sigNeg_eq_add_of_isCompl (Q : _root_.QuadraticForm K M) {A B : Submodule K M}
+    (hAB : IsCompl A B) (horth : ∀ a ∈ A, ∀ c ∈ B, polar Q a c = 0) :
+    sigNeg Q = sigNeg (Q.restrict A) + sigNeg (Q.restrict B) := by
+  rw [← (equivalent_prod_restrict_of_isCompl Q hAB horth).sigNeg_eq, sigNeg_prod]
 
 end Prod
 
@@ -655,6 +719,60 @@ theorem card_le_sigNeg_toQuadraticMap_of_iIsOrtho {ι : Type*} [Fintype ι]
     (iIsOrtho_def.mpr fun i j hij ↦ by simp [iIsOrtho_def.mp hv i j hij])
     fun i ↦ by simpa using hneg i
   rwa [LinearMap.BilinMap.toQuadraticMap_neg, sigPos_neg] at h
+
+/-- For a reflexive form whose restriction to `W` is nondegenerate, the positive indices of `W`
+and of `W^⊥` add up to that of the whole space. -/
+theorem sigPos_toQuadraticMap_eq_add_restrict_orthogonal {B : LinearMap.BilinForm K M}
+    (hB : B.IsRefl) {W : Submodule K M} (hW : (B.restrict W).Nondegenerate) :
+    _root_.sigPos B.toQuadraticMap = _root_.sigPos (B.restrict W).toQuadraticMap +
+      _root_.sigPos (B.restrict (B.orthogonal W)).toQuadraticMap :=
+  QuadraticForm.sigPos_eq_add_of_isCompl _ (B.isCompl_orthogonal_of_restrict_nondegenerate hB hW)
+    fun _ ha _ hc ↦ hB.polar_toQuadraticMap_eq_zero_of_mem_orthogonal ha hc
+
+/-- For a reflexive form whose restriction to `W` is nondegenerate, the negative indices of `W`
+and of `W^⊥` add up to that of the whole space. -/
+theorem sigNeg_toQuadraticMap_eq_add_restrict_orthogonal {B : LinearMap.BilinForm K M}
+    (hB : B.IsRefl) {W : Submodule K M} (hW : (B.restrict W).Nondegenerate) :
+    _root_.sigNeg B.toQuadraticMap = _root_.sigNeg (B.restrict W).toQuadraticMap +
+      _root_.sigNeg (B.restrict (B.orthogonal W)).toQuadraticMap :=
+  QuadraticForm.sigNeg_eq_add_of_isCompl _ (B.isCompl_orthogonal_of_restrict_nondegenerate hB hW)
+    fun _ ha _ hc ↦ hB.polar_toQuadraticMap_eq_zero_of_mem_orthogonal ha hc
+
+omit [FiniteDimensional K M] in
+/-- On the line spanned by a vector of negative square, the positive index vanishes and the
+negative index is one. -/
+theorem sigPos_sigNeg_restrict_span_of_neg {B : LinearMap.BilinForm K M} {x : M}
+    (hx : B x x < 0) :
+    _root_.sigPos (B.restrict (K ∙ x)).toQuadraticMap = 0 ∧
+      _root_.sigNeg (B.restrict (K ∙ x)).toQuadraticMap = 1 := by
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    simp at hx
+  have hrank : Module.finrank K (K ∙ x) = 1 := finrank_span_singleton hx0
+  refine ⟨(QuadraticForm.forall_nonpos_iff_sigPos_eq_zero _).mp fun ⟨y, hy⟩ ↦ ?_, ?_⟩
+  · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hy
+    simp only [LinearMap.BilinMap.toQuadraticMap_apply, restrict_apply, domRestrict_apply,
+      map_smul, LinearMap.smul_apply, smul_eq_mul, ← mul_assoc]
+    exact mul_nonpos_of_nonneg_of_nonpos (mul_self_nonneg c) hx.le
+  · refine le_antisymm ?_ ?_
+    · rw [← sigPos_neg]
+      exact (sigPos_le_finrank _).trans hrank.le
+    · simpa using card_le_sigNeg_toQuadraticMap_of_iIsOrtho (B.restrict (K ∙ x))
+        (v := fun _ : Unit ↦ ⟨x, Submodule.mem_span_singleton_self x⟩)
+        (iIsOrtho_def.mpr fun i j hij ↦ absurd (Subsingleton.elim i j) hij) fun _ ↦ hx
+
+omit [FiniteDimensional K M] in
+/-- On the line spanned by a vector of positive square, the positive index is one and the
+negative index vanishes. -/
+theorem sigPos_sigNeg_restrict_span_of_pos {B : LinearMap.BilinForm K M} {x : M}
+    (hx : 0 < B x x) :
+    _root_.sigPos (B.restrict (K ∙ x)).toQuadraticMap = 1 ∧
+      _root_.sigNeg (B.restrict (K ∙ x)).toQuadraticMap = 0 := by
+  have hneg : ((-B).restrict (K ∙ x)).toQuadraticMap = -(B.restrict (K ∙ x)).toQuadraticMap := by
+    ext
+    simp
+  have h := sigPos_sigNeg_restrict_span_of_neg (B := -B) (x := x) (by simpa using hx)
+  rwa [hneg, sigPos_neg, sigNeg_neg, and_comm] at h
 
 /-- The quadratic form of a symmetric bilinear form is positive-definite if and only if the
 kernel of the bilinear form and the negative index of the quadratic form both vanish. -/

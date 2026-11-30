@@ -51,9 +51,8 @@ example :
       have h0 := congrFun h 0
       have h1 := congrFun h 1
       exact ⟨by simpa using h0, by simpa using h1⟩
-    have := finrank_span_eq_card hli
-    rwa [Fintype.card_fin, Matrix.range_cons, Matrix.range_cons, Matrix.range_empty,
-      Set.union_empty, Set.singleton_union] at this
+    have h := finrank_span_eq_card hli
+    rwa [Matrix.range_cons_cons_empty, Fintype.card_fin] at h
 
 private theorem isSymm_diagForm {n : ℕ} (w : Fin n → ℝ) : (diagForm w).IsSymm :=
   ⟨fun u v ↦ by
@@ -106,7 +105,7 @@ example :
   have hsq : diagForm ![-1, 1, 1] (Pi.single 1 1) (Pi.single 1 1) = 1 := by
     simp [diagForm_apply, Fin.sum_univ_three]
   obtain ⟨hp, hn⟩ := sigPos_sigNeg_restrict_ker_of_pos nondegenerate_diagForm_three
-    (isSymm_diagForm _) (ξ := LinearMap.proj 1) (by rw [hsharp, hsq]; exact one_pos)
+    (isSymm_diagForm _).isRefl (ξ := LinearMap.proj 1) (by rw [hsharp, hsq]; exact one_pos)
   obtain ⟨hp3, hn3⟩ := sigPos_sigNeg_diagForm_three
   exact ⟨hsharp, hsq, by rw [hp, hp3], by rw [hn, hn3]⟩
 
@@ -128,7 +127,7 @@ example :
   have hsq : diagForm ![-1, 1, 1] (-Pi.single 0 1) (-Pi.single 0 1) = -1 := by
     simp [diagForm_apply, Fin.sum_univ_three]
   obtain ⟨hp, hn⟩ := sigPos_sigNeg_restrict_ker_of_neg nondegenerate_diagForm_three
-    (isSymm_diagForm _) (ξ := LinearMap.proj 0) (by rw [hsharp, hsq]; norm_num)
+    (isSymm_diagForm _).isRefl (ξ := LinearMap.proj 0) (by rw [hsharp, hsq]; norm_num)
   obtain ⟨hp3, hn3⟩ := sigPos_sigNeg_diagForm_three
   exact ⟨hsharp, hsq, by rw [hp, hp3], by rw [hn, hn3]⟩
 
@@ -146,14 +145,10 @@ example :
       forall_apply_eq_imp_iff, diagForm_apply, Fin.sum_univ_two]
     constructor
     · intro h
-      have h1 := h 1
-      simp at h1
+      have h1 : v 1 = v 0 := by linarith [by simpa using h 1]
       refine ⟨v 0, ?_⟩
       ext i
-      fin_cases i
-      · simp
-      · simp
-        linarith
+      fin_cases i <;> simp [h1]
     · rintro ⟨c, rfl⟩ a
       simp
   have hone : finrank ℝ (ℝ ∙ (![1, 1] : Fin 2 → ℝ)) = 1 :=
