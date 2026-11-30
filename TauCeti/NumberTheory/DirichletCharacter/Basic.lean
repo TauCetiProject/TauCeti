@@ -285,12 +285,12 @@ theorem exists_alt_unit_in_coset_with_char_separation {R : Type*} [CommMonoidWit
     by rw [map_mul, Ne, mul_eq_left]; exact hv_chi'⟩
 
 /-- If `χ ψ` is primitive, then the convolution `∑_x χ(x) ψ(t - x)` vanishes at every nonunit
-`t`. The values lie in any commutative semiring in which nonzero factors cancel. A unit
-`u ≡ 1` modulo `N / gcd(t, N)` fixes `t`, so the convolution at `t` is `(χ ψ)(u)` times itself,
-and primitivity gives such a `u` with `(χ ψ)(u) ≠ 1`. -/
+`t`. The values lie in any commutative semiring in which nonzero factors cancel. -/
 theorem sum_mul_apply_sub_eq_zero_of_isPrimitive {R : Type*} [CommSemiring R]
     [IsCancelMulZero R] {N : ℕ} [NeZero N] {χ ψ : DirichletCharacter R N}
     (h : (χ * ψ).IsPrimitive) {t : ZMod N} (ht : ¬IsUnit t) : ∑ x, χ x * ψ (t - x) = 0 := by
+  -- A unit `u ≡ 1` modulo `N / gcd(t, N)` fixes `t`, so the convolution at `t` is `(χ ψ)(u)`
+  -- times itself, and primitivity gives such a `u` with `(χ ψ)(u) ≠ 1`.
   set g := t.val.gcd N
   have hg : g ∣ N := Nat.gcd_dvd_right _ _
   have hd : N / g ∣ N := Nat.div_dvd_of_dvd hg

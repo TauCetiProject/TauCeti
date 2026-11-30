@@ -16,9 +16,9 @@ import TauCeti.NumberTheory.JacobiSum.Basic
 For Dirichlet characters `χ` and `ψ` modulo `N`, Mathlib's `jacobiSum χ ψ` is
 `J(χ, ψ) = ∑_r χ(r) ψ(1 - r)`. Over a finite field, Mathlib relates it to Gauss sums by
 `g(χ ψ) J(χ, ψ) = g(χ) g(ψ)` when `χ ψ ≠ 1` (`jacobiSum_mul_nontrivial`), and by
-`J(χ, ψ) = g(χ) g(ψ) / g(χ ψ)` for a primitive additive character
-(`jacobiSum_eq_gaussSum_mul_gaussSum_div_gaussSum`). This file proves the same two relations
-modulo every positive `N` when `χ ψ` is primitive.
+`J(χ, ψ) = g(χ) g(ψ) / g(χ ψ)` when also the additive character is primitive and `#F` is nonzero
+in the values (`jacobiSum_eq_gaussSum_mul_gaussSum_div_gaussSum`). This file proves the same two
+relations modulo every positive `N` when `χ ψ` is primitive.
 
 The product of the Gauss sums is `∑_t e(t) ∑_x χ(x) ψ(t - x)`. At a unit `t`, the inner sum is
 `(χ ψ)(t) J(χ, ψ)` (`MulChar.sum_mul_apply_sub_eq_mul_jacobiSum`). At a nonunit `t`, the inner
