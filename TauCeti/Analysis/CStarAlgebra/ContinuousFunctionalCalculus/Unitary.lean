@@ -37,6 +37,8 @@ by an action on the circle, such as the rotation C⋆-algebras.
 * `Circle.starAlgHom_ext`: unital ⋆-homomorphisms out of `C(S¹, ℂ)` agreeing on the coordinate
   are equal.
 * `Unitary.circleStarAlgHom_coordinate`: `Unitary.circleStarAlgHom u` sends the coordinate to `u`.
+* `Unitary.circleStarAlgHom_apply`: `Unitary.circleStarAlgHom u f` is `cfc g u` for any extension
+  `g : ℂ → ℂ` of `f`.
 * `Unitary.eq_circleStarAlgHom_iff`: it is the only such ⋆-homomorphism.
 
 ## References
@@ -56,7 +58,11 @@ namespace Circle
 
 /-- **Continuous unital ⋆-homomorphisms out of `C(S¹, ℂ)` are determined by their value on the
 coordinate function** `z ↦ z`, which with its adjoint generates a dense ⋆-subalgebra by the
-Stone–Weierstrass theorem. -/
+Stone–Weierstrass theorem.
+
+The proof is adapted from Mathlib's `ContinuousMap.starAlgHom_ext_map_X`
+(`Mathlib.Topology.ContinuousMap.StoneWeierstrass`), with the Stone–Weierstrass theorem for the
+coordinate in place of the density of polynomial functions. -/
 theorem starAlgHom_ext {A : Type*} [Ring A] [StarRing A] [Algebra ℂ A] [TopologicalSpace A]
     [T2Space A] {φ ψ : C(Circle, ℂ) →⋆ₐ[ℂ] A} (hφ : Continuous φ) (hψ : Continuous ψ)
     (h : φ coordinate = ψ coordinate) : φ = ψ := by
@@ -99,6 +105,21 @@ theorem circleStarAlgHom_coordinate (u : unitary A) :
   convert cfcHom_id (isStarNormal_of_mem_unitary u.property)
   ext
   simp [coe_spectrumToCircle_apply]
+
+/-- The continuous functional calculus of a unitary on the circle sends `f` to `g(u)` for any
+function `g : ℂ → ℂ` extending `f`. -/
+theorem circleStarAlgHom_apply (u : unitary A) (f : C(Circle, ℂ)) {g : ℂ → ℂ}
+    (hg : ∀ z : Circle, g z = f z) : circleStarAlgHom u f = cfc g (u : A) := by
+  have hu := isStarNormal_of_mem_unitary u.property
+  have hcont : ContinuousOn g (spectrum ℂ (u : A)) := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    convert (f.comp (spectrumToCircle u)).continuous using 1
+    ext z
+    exact hg (spectrumToCircle u z)
+  rw [cfc_apply g (u : A) hu hcont, circleStarAlgHom, StarAlgHom.comp_apply]
+  congr 1
+  ext z
+  exact (hg (spectrumToCircle u z)).symm
 
 /-- **The universal property of `C(S¹, ℂ)`**: the continuous functional calculus of `u` is the
 only unital ⋆-homomorphism `C(S¹, ℂ) → A` sending the coordinate function to `u`. -/

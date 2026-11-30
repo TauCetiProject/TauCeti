@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.ContinuousMap
 public import TauCeti.Analysis.CStarAlgebra.Action.CrossedProduct.Discrete
 public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
+import TauCeti.Algebra.Group.Action.SemiconjBy
 
 /-!
 # The rotation C⋆-algebras
@@ -78,8 +79,12 @@ private def angleHom (θ : ℝ) : ContinuousMonoidHom (Multiplicative ℤ) (Mult
 
 private theorem toAdd_angleHom (θ : ℝ) (n : Multiplicative ℤ) :
     (angleHom θ n).toAdd = -(2 * π * θ) * n.toAdd := by
-  rw [mul_comm, ← zsmul_eq_mul]
-  rfl
+  -- `angleHom θ` is a structure literal, which no Mathlib lemma evaluates, so unfold it to its
+  -- underlying monoid homomorphism and evaluate that with the `toMultiplicative` and
+  -- `zmultiplesHom` lemmas.
+  change (AddMonoidHom.toMultiplicative (zmultiplesHom ℝ (-(2 * π * θ))) n).toAdd = _
+  rw [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, Function.comp_apply, toAdd_ofAdd,
+    zmultiplesHom_apply, zsmul_eq_mul, mul_comm]
 
 /-- The action of `ℤ` on `C(S¹, ℂ)` by **rotation through the angle `2πθ`**: the integer `n`
 sends `f` to `z ↦ f (exp(2πiθ n) z)`. It is the pullback of the rotation action of the real line
@@ -180,40 +185,37 @@ structure UnitaryPair (θ : ℝ) (B : Type*) [CStarAlgebra B] where
   /-- The relation `U V = exp(2πiθ) V U`. -/
   snd_mul_fst : (snd : B) * fst = (𝐞 θ : ℂ) • (fst * snd)
 
-/-- Commutation up to scalars is multiplicative in the commuting element. -/
-private theorem mul_mul_eq_smul {X Y V : B} {a b : ℂ} (hX : X * V = a • (V * X))
-    (hY : Y * V = b • (V * Y)) : X * Y * V = (a * b) • (V * (X * Y)) := by
-  rw [mul_assoc, hY, mul_smul_comm, ← mul_assoc, hX, smul_mul_assoc, smul_smul, mul_comm b,
-    mul_assoc]
+/-- The relation `U V = exp(2πiθ) V U` for `U⁻¹ = U⋆`: `U⁻¹ V = exp(-2πiθ) V U⁻¹`, obtained by
+conjugating `V U = exp(-2πiθ) U V` by `U⋆`. -/
+private theorem inv_snd_mul_fst (p : UnitaryPair θ B) :
+    ((p.snd⁻¹ : unitary B) : B) * p.fst = (𝐞 (-θ) : ℂ) • (p.fst * (p.snd⁻¹ : unitary B)) := by
+  have hVU : (p.fst : B) * p.snd = (𝐞 (-θ) : ℂ) • ((p.snd : B) * p.fst) := by
+    rw [p.snd_mul_fst, smul_smul, ← Circle.coe_mul, ← AddChar.map_add_eq_mul, neg_add_cancel,
+      AddChar.map_zero_eq_one, Circle.coe_one, one_smul]
+  calc ((p.snd⁻¹ : unitary B) : B) * p.fst
+      = star (p.snd : B) * (p.fst * p.snd) * star (p.snd : B) := by
+        rw [← Unitary.star_eq_inv, Unitary.coe_star, mul_assoc, mul_assoc,
+          Unitary.mul_star_self_of_mem p.snd.property, mul_one]
+    _ = (𝐞 (-θ) : ℂ) • (p.fst * (p.snd⁻¹ : unitary B)) := by
+        rw [hVU, mul_smul_comm, smul_mul_assoc, ← mul_assoc,
+          Unitary.star_mul_self_of_mem p.snd.property, one_mul,
+          ← Unitary.star_eq_inv, Unitary.coe_star]
 
 /-- The relation `U V = exp(2πiθ) V U` propagates to the powers of `U`:
 `Uⁿ V = exp(2πiθ n) V Uⁿ`. -/
 private theorem zpow_mul_eq_smul (p : UnitaryPair θ B) (n : ℤ) :
     ((p.snd ^ n : unitary B) : B) * p.fst =
       (𝐞 (n * θ) : ℂ) • (p.fst * (p.snd ^ n : unitary B)) := by
-  -- The relation for `U⁻¹ = U⋆`, obtained by conjugating the relation for `U` by `U⋆`.
-  have hinv : ((p.snd⁻¹ : unitary B) : B) * p.fst =
-      (𝐞 (-θ) : ℂ) • (p.fst * (p.snd⁻¹ : unitary B)) := by
-    have hVU : (p.fst : B) * p.snd = (𝐞 (-θ) : ℂ) • ((p.snd : B) * p.fst) := by
-      rw [p.snd_mul_fst, smul_smul, ← Circle.coe_mul, ← AddChar.map_add_eq_mul, neg_add_cancel,
-        AddChar.map_zero_eq_one, Circle.coe_one, one_smul]
-    calc ((p.snd⁻¹ : unitary B) : B) * p.fst
-        = star (p.snd : B) * (p.fst * p.snd) * star (p.snd : B) := by
-          rw [← Unitary.star_eq_inv, Unitary.coe_star, mul_assoc, mul_assoc,
-            Unitary.mul_star_self_of_mem p.snd.property, mul_one]
-      _ = (𝐞 (-θ) : ℂ) • (p.fst * (p.snd⁻¹ : unitary B)) := by
-          rw [hVU, mul_smul_comm, smul_mul_assoc, ← mul_assoc,
-            Unitary.star_mul_self_of_mem p.snd.property, one_mul,
-            ← Unitary.star_eq_inv, Unitary.coe_star]
   induction n using Int.induction_on with
   | zero => simp
   | succ n ih =>
-    rw [zpow_add_one, Submonoid.coe_mul, mul_mul_eq_smul ih p.snd_mul_fst, ← Circle.coe_mul,
-      ← AddChar.map_add_eq_mul]
+    rw [zpow_add_one, Submonoid.coe_mul, mul_mul_eq_smul_of_mul_eq_smul_left ih p.snd_mul_fst,
+      ← Circle.coe_mul, ← AddChar.map_add_eq_mul]
     push_cast
     ring_nf
   | pred n ih =>
-    rw [zpow_sub_one, Submonoid.coe_mul, mul_mul_eq_smul ih hinv, ← Circle.coe_mul,
+    rw [zpow_sub_one, Submonoid.coe_mul,
+      mul_mul_eq_smul_of_mul_eq_smul_left ih (inv_snd_mul_fst p), ← Circle.coe_mul,
       ← AddChar.map_add_eq_mul]
     push_cast
     ring_nf
