@@ -8,9 +8,9 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Formula
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.NumberTheory.Harmonic.Bounds
@@ -33,15 +33,6 @@ open Complex Filter MeasureTheory Set Topology
 open scoped Real ArithmeticFunction
 
 namespace TauCeti
-
-private theorem hasDerivAt_perronIntegrand {x c : ℝ} (hx : x ≠ 0) (hc : c ≠ 0) (t : ℝ) :
-    HasDerivAt (fun y ↦ perronIntegrand y c t)
-      ((x : ℂ) ^ ((c : ℂ) + t * I - 1)) x := by
-  have hs : (c : ℂ) + t * I ≠ 0 := fun h ↦ hc (by simpa using congrArg Complex.re h)
-  simp_rw [perronIntegrand_def]
-  simpa [sub_add_cancel] using
-    (hasDerivAt_ofReal_cpow_const' (r := (c : ℂ) + t * I - 1) hx
-      (by rwa [ne_eq, sub_eq_neg_self]))
 
 /-- The derivative in the cutoff cancels the denominator `s` of the Perron integrand. -/
 theorem hasDerivAt_truncatedPerronKernel {x c : ℝ} (hx : 0 < x) (hc : c ≠ 0) (T : ℝ) :
@@ -68,7 +59,8 @@ theorem hasDerivAt_truncatedPerronKernel {x c : ℝ} (hx : 0 < x) (hc : c ≠ 0)
     simpa [F', norm_cpow_eq_rpow_re_of_pos hy', Real.norm_of_nonneg (Real.rpow_nonneg hy'.le _)]
       using hM y hy
   · exact .of_forall fun t _ y hy ↦
-      hasDerivAt_perronIntegrand ((half_pos hx).trans_le hy.1).ne' hc t
+      hasDerivAt_perronIntegrand ((half_pos hx).trans_le hy.1).ne'
+        (Complex.ofReal_add_mul_I_ne_zero hc t)
 
 private theorem perron_budget_nonneg {T u D : ℝ} (hD : |T| ≤ D ∨ 1 ≤ D * |u|) : 0 ≤ D := by
   rcases hD with hT | hu
@@ -262,12 +254,23 @@ private theorem perron_increment_term_le {f : ℕ → ℂ} {m n : ℕ} {x y T A 
     rw [perronCutoffWeight, ite_eq_right he, ite_eq_right (fun h ↦ hnear (Finset.mem_Icc.mp
       (Finset.mem_sdiff.mp h).1).2), add_zero, add_zero, mul_comm w]
 
-private theorem summable_perronCutoffWeight (m : ℕ) (A : ℝ) :
-    Summable (perronCutoffWeight m A) := by
-  refine summable_of_ne_finset_zero (s := {m, m + 1} ∪ Finset.Icc 1 (2 * (m + 1))) fun n hn ↦ ?_
-  simp only [Finset.mem_union, not_or] at hn
-  rw [perronCutoffWeight, ite_eq_right hn.1,
-    ite_eq_right (fun h ↦ hn.2 (Finset.mem_sdiff.mp h).1), add_zero]
+private theorem hasSum_perronCutoffWeight (m : ℕ) (A : ℝ) :
+    HasSum (perronCutoffWeight m A)
+      (6 * A + A * ∑ n ∈ Finset.Icc 1 (2 * (m + 1)) \ ({m, m + 1} : Finset ℕ),
+        ((m - n : ℕ) + (n - (m + 1) : ℕ) : ℝ)⁻¹) := by
+  set s := Finset.Icc 1 (2 * (m + 1)) \ ({m, m + 1} : Finset ℕ) with hsdef
+  have hsum : HasSum (perronCutoffWeight m A)
+      (∑ n ∈ ({m, m + 1} : Finset ℕ) ∪ s, perronCutoffWeight m A n) := by
+    apply hasSum_sum_of_ne_finset_zero
+    intro n hn
+    simp only [Finset.mem_union, not_or] at hn
+    simp [perronCutoffWeight, ← hsdef, hn.1, hn.2]
+  convert hsum using 1
+  have hne : m ≠ m + 1 := by omega
+  simp only [perronCutoffWeight, ← hsdef, Finset.sum_add_distrib, Finset.sum_ite_mem,
+    Finset.union_inter_cancel_left, Finset.union_inter_cancel_right, Finset.sum_const,
+    Finset.card_pair hne, two_nsmul, ← Finset.mul_sum]
+  ring
 
 private theorem tsum_cutoff_weights_le {m : ℕ} {A : ℝ}
     (hA : 1 ≤ A) (hlogA : Real.log (2 * (m + 1)) ≤ A) :
@@ -281,19 +284,7 @@ private theorem tsum_cutoff_weights_le {m : ℕ} {A : ℝ}
     refine (harmonic_le_one_add_log _).trans ?_
     push_cast
     linarith
-  have hweights : (∑' n, perronCutoffWeight m A n) =
-      6 * A + A * ∑ n ∈ s, ((m - n : ℕ) + (n - (m + 1) : ℕ) : ℝ)⁻¹ := by
-    have hzero (n : ℕ) (hn : n ∉ ({m, m + 1} : Finset ℕ) ∪ s) :
-        perronCutoffWeight m A n = 0 := by
-      simp only [Finset.mem_union, not_or] at hn
-      simp [perronCutoffWeight, ← hsdef, hn.1, hn.2]
-    rw [tsum_eq_sum hzero]
-    have hne : m ≠ m + 1 := by omega
-    simp only [perronCutoffWeight, ← hsdef, Finset.sum_add_distrib, Finset.sum_ite_mem,
-      Finset.union_inter_cancel_left, Finset.union_inter_cancel_right, Finset.sum_const,
-      Finset.card_pair hne, two_nsmul, ← Finset.mul_sum]
-    ring
-  rw [hweights]
+  rw [(hasSum_perronCutoffWeight m A).tsum_eq, ← hsdef]
   have hA₀ : 0 ≤ A := zero_le_one.trans hA
   have hB := mul_le_mul_of_nonneg_left (hb.trans (mul_le_mul_of_nonneg_left hH (by norm_num))) hA₀
   nlinarith only [hB, mul_nonneg hA₀ (sub_nonneg.mpr hA)]
@@ -340,7 +331,7 @@ theorem exists_norm_truncatedPerron_LSeries_sub_le_on_Icc_natCast_add_one :
       (summable_mul_truncatedPerronKernel_div hy'.le hcp hsf)]
   have hT' : |T| ≤ (m : ℝ) + 2 := by rwa [abs_of_nonneg hT]
   have hdom (n : ℕ) := perron_increment_term_le hm hx hy hlogA hT' (hf n)
-  have hE := summable_perronCutoffWeight m A
+  have hE := (hasSum_perronCutoffWeight m A).summable
   have hsum := ((hw.mul_left 3).add hE).mul_left (Real.exp 1) |>.mul_right |x - y|
   have hnorm := Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hdom hsum
   refine (norm_tsum_le_tsum_norm hnorm).trans ((hnorm.tsum_le_tsum hdom hsum).trans ?_)
