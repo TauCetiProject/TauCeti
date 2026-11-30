@@ -860,8 +860,8 @@ theorem existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le {p : ℝ
     exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_of_w1p (n := n) hp
       hp_top lam Lam
   obtain ⟨_, δ₂, hδ₂, hreg⟩ :=
-    exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le (n := n) hp
-      hp_top lam Lam
+    exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le (n := n)
+      (ENNReal.one_lt_two.trans hp) hp_top lam Lam
   refine ⟨C, min δ₁ δ₂, lt_min hδ₁ hδ₂, fun {a r₀ κ} hr₀ hκ ham hell hη G f hG hf => ?_⟩
   have hκ0 : 0 < κ := (by positivity : (0 : ℝ) < 16 / r₀ ^ 2).trans_le hκ
   have hbd (x : E) : ‖matrixBilinearForm (a x)‖ ≤ Lam :=
