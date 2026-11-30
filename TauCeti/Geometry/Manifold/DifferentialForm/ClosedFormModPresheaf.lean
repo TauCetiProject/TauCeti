@@ -239,7 +239,7 @@ theorem primitiveCochain_mem_cocycles₁ :
   refine Subtype.ext (funext fun y ↦ ?_)
   have h0 : SmoothForm.degreeOneEquiv (α k - α j) y - SmoothForm.degreeOneEquiv (α k - α i) y +
       SmoothForm.degreeOneEquiv (α j - α i) y = 0 := by
-    simp only [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply]
+    simp only [SmoothForm.degreeOneEquiv_sub_apply]
     abel
   -- Pointwise, the alternating sum of the classes is the class of the alternating sum `h0`.
   simp only [closedFormModPresheaf_add_apply, closedFormModPresheaf_sub_apply,
@@ -275,7 +275,7 @@ theorem exists_d₀₁_eq_primitiveCochain_sub {α' : ι → SmoothForm J B ℝ 
   refine Subtype.ext (funext fun (y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)) ↦ ?_)
   have h0 : SmoothForm.degreeOneEquiv (α' j - α j) y - SmoothForm.degreeOneEquiv (α' i - α i) y =
       SmoothForm.degreeOneEquiv (α' j - α' i) y - SmoothForm.degreeOneEquiv (α j - α i) y := by
-    simp only [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply]
+    simp only [SmoothForm.degreeOneEquiv_sub_apply]
     abel
   rw [closedFormModPresheaf_d₀₁_apply]
   simp only [Pi.sub_apply, closedFormModPresheaf_sub_apply, primitiveCochain_apply, b,
