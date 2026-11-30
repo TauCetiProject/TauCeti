@@ -5,7 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Chebyshev.Mertens
+public import TauCeti.NumberTheory.Chebyshev.Mertens.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
@@ -59,18 +59,6 @@ theorem sum_two_log_mul_served_colength_le {X G : ℝ} {s : Finset ℕ}
       rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
       gcongr
 
-private theorem log_two_mul_scale_le {ε x : ℝ} (hε : 0 ≤ ε) (hx : 1 ≤ x) :
-    log (2 * (x * exp (x ^ ε))) ≤ 3 * x ^ (1 + ε) := by
-  have hx₀ : 0 < x := zero_lt_one.trans_le hx
-  have hy := one_le_rpow hx hε
-  rw [log_mul two_ne_zero (by positivity), log_mul hx₀.ne' (exp_pos _).ne', log_exp,
-    rpow_add hx₀, rpow_one]
-  linarith only [log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2),
-    log_le_sub_one_of_pos hx₀,
-    le_mul_of_one_le_right (zero_le_one.trans hx) hy,
-    le_mul_of_one_le_left (zero_le_one.trans hy) hx,
-    one_le_mul_of_one_le_of_one_le hx hy]
-
 private theorem servedColengthBudget_le {ε x X C : ℝ} (hε : 0 ≤ ε) (hx : 1 ≤ x)
     (hX : 1 ≤ X) (hC : 0 ≤ C) {D P m f N : ℕ} (hP : (P : ℝ) ≤ x ^ D)
     (hm : (m : ℝ) ≤ x ^ D) (hf : (f : ℝ) ≤ x ^ D) (hN : (N : ℝ) ≤ x ^ D)
@@ -87,26 +75,31 @@ private theorem servedColengthBudget_le {ε x X C : ℝ} (hε : 0 ≤ ε) (hx : 
   have hR : 1 ≤ R := one_le_pow₀ hx
   have hZ : 1 ≤ Z := one_le_rpow hx (by linarith)
   have hb : 0 < b := exp_pos _
-  have hL : log (2 * a) ≤ 3 * Z := log_two_mul_scale_le hε hx
-  have hL₀ : 0 ≤ log (2 * a) := log_nonneg <|
-    (show (1 : ℝ) ≤ 2 * X by linarith).trans (mul_le_mul_of_nonneg_left hcut (by norm_num))
+  have hL : log (2 * a) ≤ 3 * Z := log_two_mul_mul_exp_rpow_le hε hx
+  have h2X : (1 : ℝ) ≤ 2 * X := by linarith
+  have hL₀ : 0 ≤ log (2 * a) :=
+    log_nonneg (h2X.trans (mul_le_mul_of_nonneg_left hcut (by norm_num)))
+  have ha₀ : 0 ≤ a := by positivity
   have hlogX : log X + (log 4 + 4) ≤ 9 * Z := by
     have h := log_le_log (zero_lt_one.trans_le hX)
-      (hcut.trans (le_mul_of_one_le_left (show 0 ≤ a by positivity) (by norm_num : (1 : ℝ) ≤ 2)))
+      (hcut.trans (le_mul_of_one_le_left ha₀ (by norm_num : (1 : ℝ) ≤ 2)))
     linarith only [h, log_four_le_two, hZ, hL]
   have hZ2 : Z ≤ Z ^ 2 := le_self_pow₀ hZ (by decide)
   have hNcost : (N : ℝ) ^ 2 * log (2 * a) + log (2 * a) ^ 2 ≤ 12 * (R ^ 2 * Z ^ 2) := by
     calc
       _ ≤ R ^ 2 * (3 * Z) + (3 * Z) ^ 2 := by gcongr
       _ ≤ _ := by
-        have h₁ := mul_le_mul_of_nonneg_left hZ2 (show 0 ≤ 3 * R ^ 2 by positivity)
+        have h3R : 0 ≤ 3 * R ^ 2 := by positivity
+        have h₁ := mul_le_mul_of_nonneg_left hZ2 h3R
         have h₂ := le_mul_of_one_le_left (sq_nonneg Z) (one_le_pow₀ hR (n := 2))
         linarith only [h₁, h₂]
   have hdom : 1 ≤ x * Z ^ 2 := one_le_mul_of_one_le_of_one_le hx (one_le_pow₀ hZ)
+  have hexp : (4 * D + 3 + 2 * ε : ℝ) = (D : ℝ) * ((4 : ℕ) : ℝ) + 1 +
+      (1 + ε) * ((2 : ℕ) : ℝ) := by
+    push_cast
+    ring
   have hbudget : x ^ (4 * D + 3 + 2 * ε : ℝ) = R ^ 4 * x * Z ^ 2 := by
-    rw [show (4 * D + 3 + 2 * ε : ℝ) = (D : ℝ) * ((4 : ℕ) : ℝ) + 1 +
-        (1 + ε) * ((2 : ℕ) : ℝ) by push_cast; ring,
-      rpow_add hx₀, rpow_add hx₀, rpow_one, rpow_mul_natCast hx₀.le,
+    rw [hexp, rpow_add hx₀, rpow_add hx₀, rpow_one, rpow_mul_natCast hx₀.le,
       rpow_mul_natCast hx₀.le, rpow_natCast]
   have hlogX₀ : 0 ≤ log X + (log 4 + 4) :=
     add_nonneg (log_nonneg hX) (by positivity)
@@ -123,8 +116,9 @@ private theorem servedColengthBudget_le {ε x X C : ℝ} (hε : 0 ≤ ε) (hx : 
         rw [mul_assoc (R ^ 4) x]
         exact mul_le_mul_of_nonneg_right (hR4.trans (le_mul_of_one_le_right (by positivity) hdom))
           hb.le
+      have hC2 : 0 ≤ 2 * C := by positivity
       linarith only [mul_le_mul_of_nonneg_left h₁ (by norm_num : (0 : ℝ) ≤ 72),
-        mul_le_mul_of_nonneg_left h₂ (show 0 ≤ 2 * C by positivity)]
+        mul_le_mul_of_nonneg_left h₂ hC2]
 
 /-- At the scale `a = x * b`, `b = exp (x ^ ε)`, the served colength fits in `b²`.
 The gross gain per prime is at most `4 * P * m * a / p`, for `P` tops and `m` lifts.
@@ -160,9 +154,11 @@ theorem eventually_sum_log_mul_served_colength_le_sq {ε : ℝ} (hε : 0 < ε) (
   have hX : 1 ≤ X := by
     have hp' := Nat.prime_of_mem_primesLE (hs hp)
     have hpX := (Nat.le_floor_iff' hp'.ne_zero).mp (Nat.le_of_mem_primesLE (hs hp))
-    exact (show (1 : ℝ) ≤ p by exact_mod_cast hp'.one_lt.le).trans hpX
-  have hL : 0 ≤ log (2 * a) := log_nonneg <|
-    (show (1 : ℝ) ≤ 2 * X by linarith).trans (mul_le_mul_of_nonneg_left hcut (by norm_num))
+    have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast hp'.one_lt.le
+    exact hp1.trans hpX
+  have h2X : (1 : ℝ) ≤ 2 * X := by linarith
+  have hL : 0 ≤ log (2 * a) :=
+    log_nonneg (h2X.trans (mul_le_mul_of_nonneg_left hcut (by norm_num)))
   have hloss' : (∑ p ∈ s, log p * loss p) ≤
       C₀ * m * (P * b + f * X * ((N : ℝ) ^ 2 * log (2 * a) + log (2 * a) ^ 2)) := by
     refine hloss.trans ?_
@@ -176,8 +172,9 @@ theorem eventually_sum_log_mul_served_colength_le_sq {ε : ℝ} (hε : 0 < ε) (
       linarith only [hloss']
     _ ≤ (72 + 26 * C₀) * x ^ E * b := servedColengthBudget_le hε.le hx hX hC₀ hP hm hf hN hcut
     _ ≤ b ^ 2 := by
+      have hE₀ : 0 ≤ (72 + 26 * C₀) * x ^ E := by positivity
       have h : (72 + 26 * C₀) * x ^ E ≤ b := by
-        simpa only [Real.norm_of_nonneg (show 0 ≤ (72 + 26 * C₀) * x ^ E by positivity),
+        simpa only [Real.norm_of_nonneg hE₀,
           Real.norm_of_nonneg (exp_nonneg _)] using hscale
       rw [sq]
       exact mul_le_mul_of_nonneg_right h (exp_nonneg _)
