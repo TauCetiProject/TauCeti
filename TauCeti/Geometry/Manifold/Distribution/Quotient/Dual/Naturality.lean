@@ -96,9 +96,7 @@ theorem annihilatorSpaceEquivDualQuotient_annihilatorPullback_apply {n : WithTop
       annihilatorSpaceEquivDualQuotient J D' (f x) p (hf.mfderivQuotientEquiv hn hD.symm a) := by
   induction a using Submodule.Quotient.induction_on with
   | H v =>
-    rw [annihilatorSpaceEquivDualQuotient_apply_mk, mfderivQuotientEquiv_mk,
-      annihilatorSpaceEquivDualQuotient_apply_mk, coe_annihilatorPullback_apply,
-      ContinuousLinearMap.comp_apply]
+    simp
 
 /-- **The identification `D⁰ ≅ (TM ⧸ D)*` commutes with pushforward.** Let `f` be a local
 diffeomorphism at `x` with `D x` the preimage of `D' (f x)` under `df_x`. A covector `q ∈ D⁰_x`
@@ -129,14 +127,20 @@ theorem annihilatorSpaceEquivDualQuotient_annihilatorPullback_subtype_val
   refine DFunLike.ext _ _ fun a ↦ ?_
   induction a using Submodule.Quotient.induction_on with
   | H v =>
-    -- The normal spaces of `D` and of its restriction agree only up to unfolding, so the two
-    -- evaluations are rewritten separately.
-    exact ((annihilatorSpaceEquivDualQuotient_apply_mk _ v).trans
-      ((DFunLike.congr_fun (hf.coe_annihilatorPullback_apply hn _ p) v).trans
-        ((ContinuousLinearMap.comp_apply _ _ v).trans
-          (congrArg (p : TangentSpace I (x : M) →L[ℝ] ℝ)
-            (Manifold.mfderiv_subtype_val_apply x v))))).trans
-      (annihilatorSpaceEquivDualQuotient_apply_mk p v).symm
+    -- `v` lies in `TangentSpace I x` for `x : U`, which is `TangentSpace I (x : M)` only after
+    -- unfolding `TangentSpace`. The goal mixes the two, so it is not type-correct at the
+    -- transparency used by `rw` and `simp`, and each step is a lemma applied as a term. The fibres
+    -- are identified in the fourth step, where `Manifold.mfderiv_subtype_val_apply` reads `v` as a
+    -- tangent vector of `M`, and in the last, where the functional given by `p` is evaluated on it.
+    calc _ = (hf.annihilatorPullback hn (Submodule.comap_mfderiv_subtype_val _) p :
+          TangentSpace I x →L[ℝ] ℝ) v := annihilatorSpaceEquivDualQuotient_apply_mk _ v
+      _ = ((p : TangentSpace I (x : M) →L[ℝ] ℝ) ∘L mfderiv I I Subtype.val x) v :=
+        DFunLike.congr_fun (hf.coe_annihilatorPullback_apply hn _ p) v
+      _ = (p : TangentSpace I (x : M) →L[ℝ] ℝ) (mfderiv I I Subtype.val x v) :=
+        ContinuousLinearMap.comp_apply _ _ v
+      _ = (p : TangentSpace I (x : M) →L[ℝ] ℝ) v :=
+        congrArg _ (Manifold.mfderiv_subtype_val_apply x v)
+      _ = _ := (annihilatorSpaceEquivDualQuotient_apply_mk p v).symm
 
 end IsLocalDiffeomorphAt
 
