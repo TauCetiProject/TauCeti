@@ -34,8 +34,7 @@ defect groups contain `D` and lie in those of `B`.
 ## Main results
 
 * `TauCeti.IsInducedBlock.isDefectGroup_of_normalizer_le`: if `N_G(D) ≤ H`, `b` is a block of
-  `k[H]` with defect group `D` and `b^G = B`, then `D` is a defect group of `B`;
-  `TauCeti.IsInducedBlock.isDefectGroup_of_normalizer` is the case `H = N_G(D)`.
+  `k[H]` with defect group `D` and `b^G = B`, then `D` is a defect group of `B`.
 * `TauCeti.IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_of_normalizer_le`: such a `b`
   with a central character induces a block, which has defect group `D`.
 * `TauCeti.IsInducedBlock.eq_of_isDefectGroup_of_normalizer_le`: block induction is injective on
@@ -50,8 +49,10 @@ defect groups contain `D` and lie in those of `B`.
   `TauCeti.brauerCorrespondence_symm_apply_eq_iff`.
 * `TauCeti.blockInductionEquiv`: over an algebraically closed field, for `N_G(D) ≤ H ≤ G`, block
   induction is a bijection between the blocks of `k[H]` and of `k[G]` with defect group `D`
-  (Sambale, Theorem 1.12, p. 16), with `TauCeti.blockInductionEquiv_apply_eq_iff` and
-  `TauCeti.blockInductionEquiv_refl`;
+  (Sambale, Theorem 1.12, p. 16), with `TauCeti.isInducedBlock_blockInductionEquiv_apply`,
+  `TauCeti.isInducedBlock_blockInductionEquiv_symm_apply`,
+  `TauCeti.blockInductionEquiv_apply_eq_iff` and
+  `TauCeti.blockInductionEquiv_normalizer_eq_brauerCorrespondence_symm`;
   `TauCeti.IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_subgroupOf` is its surjectivity.
 
 ## References
@@ -191,54 +192,6 @@ theorem IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_of_normalizer_le {
   obtain ⟨B, hB⟩ := hb.exists_isInducedBlock hφ hD hC
   exact ⟨B, hB, hB.isDefectGroup_of_normalizer_le hNH hD⟩
 
-/-- **Block induction from the normalizer keeps the defect group**, a step of Brauer's first main
-theorem (Webb, Theorem 12.6.4, p. 250; Martínez, Theorem 4.10, p. 27). Let `k` be a field of
-characteristic `p`, `D` a subgroup of `G` and `b` a block of `k[N_G(D)]` with defect group `D`.
-If `b^G = B`, then `D` is a defect group of `B`. -/
-theorem IsInducedBlock.isDefectGroup_of_normalizer
-    {b : Subalgebra.center k (MonoidAlgebra k (Subgroup.normalizer (D : Set G)))}
-    {B : Subalgebra.center k (MonoidAlgebra k G)}
-    (h : IsInducedBlock k (Subgroup.normalizer (D : Set G)).subtype
-      (Subgroup.normalizer (D : Set G)).subtype_injective b B)
-    (hD : IsDefectGroup k p (b : MonoidAlgebra k (Subgroup.normalizer (D : Set G)))
-      (D.subgroupOf (Subgroup.normalizer (D : Set G)))) :
-    IsDefectGroup k p (B : MonoidAlgebra k G) D :=
-  h.isDefectGroup_of_normalizer_le le_rfl hD
-
-/-- **Block induction from the normalizer is injective on blocks with defect group `D`**, a step
-of Brauer's first main theorem (Webb, Theorem 12.6.4, p. 250; Martínez, Theorem 4.10, p. 27). Let
-`k` be a field of characteristic `p` and `b`, `b'` blocks of `k[N_G(D)]` with defect group `D`. If
-`b^G = b'^G`, then `b = b'`. -/
-theorem IsInducedBlock.eq_of_isDefectGroup_normalizer
-    {b b' : Subalgebra.center k (MonoidAlgebra k (Subgroup.normalizer (D : Set G)))}
-    {B : Subalgebra.center k (MonoidAlgebra k G)}
-    (h : IsInducedBlock k (Subgroup.normalizer (D : Set G)).subtype
-      (Subgroup.normalizer (D : Set G)).subtype_injective b B)
-    (h' : IsInducedBlock k (Subgroup.normalizer (D : Set G)).subtype
-      (Subgroup.normalizer (D : Set G)).subtype_injective b' B)
-    (hD : IsDefectGroup k p (b : MonoidAlgebra k (Subgroup.normalizer (D : Set G)))
-      (D.subgroupOf (Subgroup.normalizer (D : Set G))))
-    (hD' : IsDefectGroup k p (b' : MonoidAlgebra k (Subgroup.normalizer (D : Set G)))
-      (D.subgroupOf (Subgroup.normalizer (D : Set G)))) :
-    b = b' :=
-  h.eq_of_isDefectGroup_of_normalizer_le le_rfl h' hD hD'
-
-/-- **Blocks of the normalizer with defect group `D` induce blocks with defect group `D`.** Let
-`k` be a field of characteristic `p` and `b` a block of `k[N_G(D)]` with defect group `D` and a
-character `φ : Z(k[N_G(D)]) → k`, `φ(e_b) = 1` (automatic over an algebraically closed field).
-Then `b^G` is defined, and `D` is a defect group of `b^G`. -/
-theorem IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_of_normalizer
-    {b : Subalgebra.center k (MonoidAlgebra k (Subgroup.normalizer (D : Set G)))}
-    (hb : IsBlockIdempotent b)
-    {φ : Subalgebra.center k (MonoidAlgebra k (Subgroup.normalizer (D : Set G))) →ₐ[k] k}
-    (hφ : φ b = 1)
-    (hD : IsDefectGroup k p (b : MonoidAlgebra k (Subgroup.normalizer (D : Set G)))
-      (D.subgroupOf (Subgroup.normalizer (D : Set G)))) :
-    ∃ B, IsInducedBlock k (Subgroup.normalizer (D : Set G)).subtype
-      (Subgroup.normalizer (D : Set G)).subtype_injective b B ∧
-      IsDefectGroup k p (B : MonoidAlgebra k G) D :=
-  hb.exists_isInducedBlock_isDefectGroup_of_normalizer_le le_rfl hφ hD
-
 /-- **The Brauer correspondent is a block with defect group `D`** (Webb, Theorem 12.6.4, p. 250;
 Martínez, Theorem 4.10, p. 27). Over an algebraically closed field `k` of characteristic `p`, let
 `B` be a block of `k[G]` with defect group `D`. Then `Br_D(e_B)` is the block idempotent `e_b` of
@@ -275,7 +228,7 @@ theorem IsBlockIdempotent.exists_isInducedBlock_brauerCorrespondent_eq [IsAlgClo
   rw [hsum, Finset.sum_eq_single_of_mem i (Finset.mem_filter.2 ⟨Finset.mem_univ _, hi⟩)]
   intro j hj hji
   have hj' := (Finset.mem_filter.1 hj).2
-  have heq := hj'.eq_of_isDefectGroup_normalizer hi (hDb j hj') (hDb i hi)
+  have heq := hj'.eq_of_isDefectGroup_of_normalizer_le le_rfl hi (hDb j hj') (hDb i hi)
   have h0 : e j * e i = 0 := he.ortho hji
   rw [heq, (hbl i).isIdempotentElem.eq] at h0
   exact absurd h0 (hbl i).ne_zero
@@ -295,7 +248,7 @@ theorem IsBlockIdempotent.isInducedBlock_iff_brauerCorrespondent_eq [IsAlgClosed
         b := by
   obtain ⟨b₀, h₀, hD₀, hbr⟩ := hB.exists_isInducedBlock_brauerCorrespondent_eq hD
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [hbr, h₀.eq_of_isDefectGroup_normalizer h hD₀ hDb]
+  · rw [hbr, h₀.eq_of_isDefectGroup_of_normalizer_le le_rfl h hD₀ hDb]
   · rwa [← Subtype.ext (hbr.symm.trans h)]
 
 section Correspondence
@@ -332,33 +285,29 @@ private theorem coe_correspondentBlock {B : Subalgebra.center k (MonoidAlgebra k
         (B : MonoidAlgebra k G) :=
   (hB.exists_isInducedBlock_brauerCorrespondent_eq hD).choose_spec.2.2.symm
 
-/-- The block `b^G` of `k[G]` induced by a block `b` of `k[N_G(D)]` with defect group `D`, chosen
-from `IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_of_normalizer`. -/
-private noncomputable def inducedBlock
-    {b : Subalgebra.center k (MonoidAlgebra k (Subgroup.normalizer (D : Set G)))}
-    (hb : IsBlockIdempotent b)
-    (hD : IsDefectGroup k p (b : MonoidAlgebra k (Subgroup.normalizer (D : Set G)))
-      (D.subgroupOf (Subgroup.normalizer (D : Set G)))) :
+/-- The block `b^G` of `k[G]` induced by a block `b` of `k[H]` with defect group `D`, for
+`N_G(D) ≤ H`, chosen from `IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_of_normalizer_le`.
+-/
+private noncomputable def inducedBlock {H : Subgroup G}
+    (hNH : Subgroup.normalizer (D : Set G) ≤ H) {b : Subalgebra.center k (MonoidAlgebra k H)}
+    (hb : IsBlockIdempotent b) (hD : IsDefectGroup k p (b : MonoidAlgebra k H) (D.subgroupOf H)) :
     Subalgebra.center k (MonoidAlgebra k G) :=
-  (hb.exists_isInducedBlock_isDefectGroup_of_normalizer hb.centralCharacter_self hD).choose
+  (hb.exists_isInducedBlock_isDefectGroup_of_normalizer_le hNH hb.centralCharacter_self hD).choose
 
-private theorem isInducedBlock_inducedBlock
-    {b : Subalgebra.center k (MonoidAlgebra k (Subgroup.normalizer (D : Set G)))}
-    (hb : IsBlockIdempotent b)
-    (hD : IsDefectGroup k p (b : MonoidAlgebra k (Subgroup.normalizer (D : Set G)))
-      (D.subgroupOf (Subgroup.normalizer (D : Set G)))) :
-    IsInducedBlock k (Subgroup.normalizer (D : Set G)).subtype
-      (Subgroup.normalizer (D : Set G)).subtype_injective b (inducedBlock hb hD) :=
-  (hb.exists_isInducedBlock_isDefectGroup_of_normalizer hb.centralCharacter_self hD).choose_spec.1
+private theorem isInducedBlock_inducedBlock {H : Subgroup G}
+    (hNH : Subgroup.normalizer (D : Set G) ≤ H) {b : Subalgebra.center k (MonoidAlgebra k H)}
+    (hb : IsBlockIdempotent b) (hD : IsDefectGroup k p (b : MonoidAlgebra k H) (D.subgroupOf H)) :
+    IsInducedBlock k H.subtype H.subtype_injective b (inducedBlock hNH hb hD) :=
+  (hb.exists_isInducedBlock_isDefectGroup_of_normalizer_le hNH hb.centralCharacter_self
+    hD).choose_spec.1
 
-private theorem isDefectGroup_inducedBlock
-    {b : Subalgebra.center k (MonoidAlgebra k (Subgroup.normalizer (D : Set G)))}
-    (hb : IsBlockIdempotent b)
-    (hD : IsDefectGroup k p (b : MonoidAlgebra k (Subgroup.normalizer (D : Set G)))
-      (D.subgroupOf (Subgroup.normalizer (D : Set G)))) :
-    IsDefectGroup k p ((inducedBlock hb hD : Subalgebra.center k (MonoidAlgebra k G)) :
+private theorem isDefectGroup_inducedBlock {H : Subgroup G}
+    (hNH : Subgroup.normalizer (D : Set G) ≤ H) {b : Subalgebra.center k (MonoidAlgebra k H)}
+    (hb : IsBlockIdempotent b) (hD : IsDefectGroup k p (b : MonoidAlgebra k H) (D.subgroupOf H)) :
+    IsDefectGroup k p ((inducedBlock hNH hb hD : Subalgebra.center k (MonoidAlgebra k G)) :
       MonoidAlgebra k G) D :=
-  (hb.exists_isInducedBlock_isDefectGroup_of_normalizer hb.centralCharacter_self hD).choose_spec.2
+  (hb.exists_isInducedBlock_isDefectGroup_of_normalizer_le hNH hb.centralCharacter_self
+    hD).choose_spec.2
 
 variable (k p D) in
 /-- **Brauer's first main theorem**, the Brauer correspondence (Webb, Theorem 12.6.4, p. 250;
@@ -374,18 +323,19 @@ noncomputable def brauerCorrespondence :
   toFun B := ⟨correspondentBlock B.property.1 B.property.2,
     (isInducedBlock_correspondentBlock B.property.1 B.property.2).isBlockIdempotent_left,
     isDefectGroup_correspondentBlock B.property.1 B.property.2⟩
-  invFun b := ⟨inducedBlock b.property.1 b.property.2,
-    (isInducedBlock_inducedBlock b.property.1 b.property.2).isBlockIdempotent_right,
-    isDefectGroup_inducedBlock b.property.1 b.property.2⟩
+  invFun b := ⟨inducedBlock le_rfl b.property.1 b.property.2,
+    (isInducedBlock_inducedBlock le_rfl b.property.1 b.property.2).isBlockIdempotent_right,
+    isDefectGroup_inducedBlock le_rfl b.property.1 b.property.2⟩
   left_inv B := by
     have h := isInducedBlock_correspondentBlock B.property.1 B.property.2
-    exact Subtype.ext <| (isInducedBlock_inducedBlock h.isBlockIdempotent_left
+    exact Subtype.ext <| (isInducedBlock_inducedBlock le_rfl h.isBlockIdempotent_left
       (isDefectGroup_correspondentBlock _ _)).unique h
   right_inv b := by
-    have h := isInducedBlock_inducedBlock b.property.1 b.property.2
-    have hB := isDefectGroup_inducedBlock b.property.1 b.property.2
+    have h := isInducedBlock_inducedBlock le_rfl b.property.1 b.property.2
+    have hB := isDefectGroup_inducedBlock le_rfl b.property.1 b.property.2
     exact Subtype.ext <| (isInducedBlock_correspondentBlock h.isBlockIdempotent_right
-      hB).eq_of_isDefectGroup_normalizer h (isDefectGroup_correspondentBlock _ _) b.property.2
+      hB).eq_of_isDefectGroup_of_normalizer_le le_rfl h (isDefectGroup_correspondentBlock _ _)
+      b.property.2
 
 /-- `brauerCorrespondence` sends a block `B` with defect group `D` to its Brauer correspondent:
 `e_b = Br_D(e_B)`. -/
@@ -418,7 +368,7 @@ theorem isInducedBlock_brauerCorrespondence_symm_apply
           (D : Set G))) (D.subgroupOf (Subgroup.normalizer (D : Set G)))}) :
     IsInducedBlock k (Subgroup.normalizer (D : Set G)).subtype
       (Subgroup.normalizer (D : Set G)).subtype_injective b ((brauerCorrespondence k p D).symm b) :=
-  isInducedBlock_inducedBlock b.property.1 b.property.2
+  isInducedBlock_inducedBlock le_rfl b.property.1 b.property.2
 
 /-- The Brauer correspondent of `B` is the block `b` with defect group `D` such that `b^G = B`. -/
 theorem brauerCorrespondence_apply_eq_iff
@@ -431,8 +381,9 @@ theorem brauerCorrespondence_apply_eq_iff
       IsInducedBlock k (Subgroup.normalizer (D : Set G)).subtype
         (Subgroup.normalizer (D : Set G)).subtype_injective b B := by
   refine ⟨fun h ↦ h ▸ isInducedBlock_brauerCorrespondence_apply B, fun h ↦ ?_⟩
-  refine Subtype.ext <| (isInducedBlock_brauerCorrespondence_apply B).eq_of_isDefectGroup_normalizer
-    h (brauerCorrespondence k p D B).property.2 b.property.2
+  exact Subtype.ext <| (isInducedBlock_brauerCorrespondence_apply B)
+    |>.eq_of_isDefectGroup_of_normalizer_le le_rfl h (brauerCorrespondence k p D B).property.2
+      b.property.2
 
 /-- Block induction `b ↦ b^G` inverts the Brauer correspondence:
 `(brauerCorrespondence k p D).symm b = B` exactly when `b^G = B`. -/
@@ -488,14 +439,18 @@ theorem IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_subgroupOf
   -- The Brauer correspondent `c` of `B`, a block of `k[N_G(D)]` with defect group `D`, `c^G = B`.
   obtain ⟨c, hc, hDc, -⟩ := hB.exists_isInducedBlock_brauerCorrespondent_eq hD
   -- `c` induces a block `b` of `k[H]` along `N_G(D) ≤ H`, and `b^G = B` in stages.
+  have hDmap : (D.subgroupOf (Subgroup.normalizer (D : Set G))).map (Subgroup.inclusion hNH) =
+      D.subgroupOf H := by
+    ext x
+    exact ⟨fun ⟨_, hy, hyx⟩ ↦ hyx ▸ hy, fun hx ↦ ⟨⟨x, Subgroup.le_normalizer hx⟩, hx, rfl⟩⟩
   have hC : Subgroup.centralizer (((D.subgroupOf (Subgroup.normalizer (D : Set G))).map
       (Subgroup.inclusion hNH) : Subgroup H) : Set H) ≤ (Subgroup.inclusion hNH).range := by
+    rw [hDmap]
     intro x hx
     refine ⟨⟨x, Subgroup.centralizer_le_normalizer (D : Set G)
       (Subgroup.mem_centralizer_iff.2 ?_)⟩, rfl⟩
     intro d hd
-    exact congrArg Subtype.val <| Subgroup.mem_centralizer_iff.1 hx ⟨d, hDH hd⟩
-      ⟨⟨d, Subgroup.le_normalizer hd⟩, Subgroup.mem_subgroupOf.2 hd, rfl⟩
+    exact congrArg Subtype.val <| Subgroup.mem_centralizer_iff.1 hx ⟨d, hDH hd⟩ hd
   have hcb := hc.isBlockIdempotent_left
   obtain ⟨b, hb⟩ := hcb.exists_isInducedBlock (hf := Subgroup.inclusion_injective hNH)
     hcb.centralCharacter_self hDc hC
@@ -506,64 +461,41 @@ theorem IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_subgroupOf
   obtain ⟨E', hE', hDE'⟩ := hb.exists_isDefectGroup_le hDc
   obtain ⟨E, hE, hE'E⟩ := hbB.exists_isDefectGroup_le hE'
   obtain ⟨g, rfl⟩ := hB.isDefectGroup_conj hD hE
-  have hDE' : D ≤ E'.map H.subtype := fun d hd ↦
-    ⟨⟨d, hDH hd⟩, hDE' ⟨⟨d, Subgroup.le_normalizer hd⟩, Subgroup.mem_subgroupOf.2 hd, rfl⟩, rfl⟩
-  have hDE : D = MulAut.conj g • D := Subgroup.eq_of_le_of_card_ge (hDE'.trans hE'E)
-    (Nat.card_congr (Subgroup.equivSMul (MulAut.conj g) D).toEquiv.symm).le
+  rw [hDmap] at hDE'
+  have hDE' : D ≤ E'.map H.subtype := fun d hd ↦ ⟨⟨d, hDH hd⟩, hDE' hd, rfl⟩
+  have hDE : D = MulAut.conj g • D :=
+    Subgroup.eq_of_le_of_card_ge (hDE'.trans hE'E) (card_conj_smul_eq g D).le
   have hmap : E'.map H.subtype = D := le_antisymm (hE'E.trans hDE.symm.le) hDE'
   rwa [← hmap, Subgroup.subgroupOf, Subgroup.comap_map_eq_self_of_injective H.subtype_injective]
-
-/-- The block `b^G` of `k[G]` induced by a block `b` of `k[H]` with defect group `D`, for
-`N_G(D) ≤ H`, chosen from `IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_of_normalizer_le`.
--/
-private noncomputable def inducedBlockOfLE (hNH : Subgroup.normalizer (D : Set G) ≤ H)
-    {b : Subalgebra.center k (MonoidAlgebra k H)} (hb : IsBlockIdempotent b)
-    (hD : IsDefectGroup k p (b : MonoidAlgebra k H) (D.subgroupOf H)) :
-    Subalgebra.center k (MonoidAlgebra k G) :=
-  (hb.exists_isInducedBlock_isDefectGroup_of_normalizer_le hNH hb.centralCharacter_self hD).choose
-
-private theorem isInducedBlock_inducedBlockOfLE (hNH : Subgroup.normalizer (D : Set G) ≤ H)
-    {b : Subalgebra.center k (MonoidAlgebra k H)} (hb : IsBlockIdempotent b)
-    (hD : IsDefectGroup k p (b : MonoidAlgebra k H) (D.subgroupOf H)) :
-    IsInducedBlock k H.subtype H.subtype_injective b (inducedBlockOfLE hNH hb hD) :=
-  (hb.exists_isInducedBlock_isDefectGroup_of_normalizer_le hNH hb.centralCharacter_self
-    hD).choose_spec.1
-
-private theorem isDefectGroup_inducedBlockOfLE (hNH : Subgroup.normalizer (D : Set G) ≤ H)
-    {b : Subalgebra.center k (MonoidAlgebra k H)} (hb : IsBlockIdempotent b)
-    (hD : IsDefectGroup k p (b : MonoidAlgebra k H) (D.subgroupOf H)) :
-    IsDefectGroup k p ((inducedBlockOfLE hNH hb hD : Subalgebra.center k (MonoidAlgebra k G)) :
-      MonoidAlgebra k G) D :=
-  (hb.exists_isInducedBlock_isDefectGroup_of_normalizer_le hNH hb.centralCharacter_self
-    hD).choose_spec.2
 
 variable (k p) in
 /-- **Block induction from a subgroup containing the normalizer** (Sambale, Theorem 1.12, p. 16).
 Over an algebraically closed field `k` of characteristic `p`, for a subgroup `D` and
 `N_G(D) ≤ H ≤ G`, block induction `b ↦ b^G` is a bijection from the blocks of `k[H]` with defect
 group `D` onto the blocks of `k[G]` with defect group `D`. For `H = N_G(D)` it is the inverse of
-the Brauer correspondence (`TauCeti.blockInductionEquiv_refl`). -/
+the Brauer correspondence
+(`TauCeti.blockInductionEquiv_normalizer_eq_brauerCorrespondence_symm`). -/
 noncomputable def blockInductionEquiv (hNH : Subgroup.normalizer (D : Set G) ≤ H) :
     {b : Subalgebra.center k (MonoidAlgebra k H) //
         IsBlockIdempotent b ∧ IsDefectGroup k p (b : MonoidAlgebra k H) (D.subgroupOf H)} ≃
       {B : Subalgebra.center k (MonoidAlgebra k G) //
         IsBlockIdempotent B ∧ IsDefectGroup k p (B : MonoidAlgebra k G) D} :=
   Equiv.ofBijective
-    (fun b ↦ ⟨inducedBlockOfLE hNH b.property.1 b.property.2,
-      (isInducedBlock_inducedBlockOfLE hNH b.property.1 b.property.2).isBlockIdempotent_right,
-      isDefectGroup_inducedBlockOfLE hNH b.property.1 b.property.2⟩)
+    (fun b ↦ ⟨inducedBlock hNH b.property.1 b.property.2,
+      (isInducedBlock_inducedBlock hNH b.property.1 b.property.2).isBlockIdempotent_right,
+      isDefectGroup_inducedBlock hNH b.property.1 b.property.2⟩)
     ⟨fun b b' h ↦ by
-      have h' := isInducedBlock_inducedBlockOfLE hNH b'.property.1 b'.property.2
-      have h : inducedBlockOfLE hNH b.property.1 b.property.2 =
-          inducedBlockOfLE hNH b'.property.1 b'.property.2 := congrArg Subtype.val h
+      have h' := isInducedBlock_inducedBlock hNH b'.property.1 b'.property.2
+      have h : inducedBlock hNH b.property.1 b.property.2 =
+          inducedBlock hNH b'.property.1 b'.property.2 := congrArg Subtype.val h
       rw [← h] at h'
-      exact Subtype.ext <| (isInducedBlock_inducedBlockOfLE hNH b.property.1
+      exact Subtype.ext <| (isInducedBlock_inducedBlock hNH b.property.1
         b.property.2).eq_of_isDefectGroup_of_normalizer_le hNH h' b.property.2 b'.property.2,
       fun B ↦ by
         obtain ⟨b, hb, hD⟩ :=
           B.property.1.exists_isInducedBlock_isDefectGroup_subgroupOf hNH B.property.2
         exact ⟨⟨b, hb.isBlockIdempotent_left, hD⟩, Subtype.ext <|
-          (isInducedBlock_inducedBlockOfLE hNH hb.isBlockIdempotent_left hD).unique hb⟩⟩
+          (isInducedBlock_inducedBlock hNH hb.isBlockIdempotent_left hD).unique hb⟩⟩
 
 /-- `blockInductionEquiv` is block induction: `b^G = blockInductionEquiv k p hNH b`. -/
 @[simp]
@@ -571,7 +503,7 @@ theorem isInducedBlock_blockInductionEquiv_apply (hNH : Subgroup.normalizer (D :
     (b : {b : Subalgebra.center k (MonoidAlgebra k H) //
         IsBlockIdempotent b ∧ IsDefectGroup k p (b : MonoidAlgebra k H) (D.subgroupOf H)}) :
     IsInducedBlock k H.subtype H.subtype_injective b (blockInductionEquiv k p hNH b) :=
-  isInducedBlock_inducedBlockOfLE hNH b.property.1 b.property.2
+  isInducedBlock_inducedBlock hNH b.property.1 b.property.2
 
 /-- `blockInductionEquiv k p hNH b = B` exactly when `b^G = B`. -/
 theorem blockInductionEquiv_apply_eq_iff (hNH : Subgroup.normalizer (D : Set G) ≤ H)
@@ -593,8 +525,17 @@ theorem blockInductionEquiv_symm_apply_eq_iff (hNH : Subgroup.normalizer (D : Se
       IsInducedBlock k H.subtype H.subtype_injective b B := by
   rw [Equiv.symm_apply_eq, eq_comm, blockInductionEquiv_apply_eq_iff]
 
+/-- The inverse of `blockInductionEquiv` is inverse block induction:
+`(blockInductionEquiv k p hNH).symm B` induces `B`. -/
+@[simp]
+theorem isInducedBlock_blockInductionEquiv_symm_apply (hNH : Subgroup.normalizer (D : Set G) ≤ H)
+    (B : {B : Subalgebra.center k (MonoidAlgebra k G) //
+        IsBlockIdempotent B ∧ IsDefectGroup k p (B : MonoidAlgebra k G) D}) :
+    IsInducedBlock k H.subtype H.subtype_injective ((blockInductionEquiv k p hNH).symm B) B :=
+  (blockInductionEquiv_symm_apply_eq_iff hNH).1 rfl
+
 /-- For `H = N_G(D)`, block induction inverts the Brauer correspondence. -/
-theorem blockInductionEquiv_refl :
+theorem blockInductionEquiv_normalizer_eq_brauerCorrespondence_symm :
     blockInductionEquiv k p (le_refl (Subgroup.normalizer (D : Set G))) =
       (brauerCorrespondence k p D).symm :=
   Equiv.ext fun b ↦ (blockInductionEquiv_apply_eq_iff _).2
