@@ -86,11 +86,6 @@ theorem harmonicAt_iff : N.HarmonicAt f x ↔ ∑ y, N.cond x y * f y = N.weight
 
 variable {N}
 
-/-- Negating a potential preserves harmonicity. -/
-theorem HarmonicAt.neg (hf : N.HarmonicAt f x) : N.HarmonicAt (-f) x := by
-  unfold HarmonicAt at *
-  exact (N.netInwardCurrent x).ker.neg_mem hf
-
 /-- The sum of two potentials harmonic at a vertex is harmonic there. -/
 theorem HarmonicAt.add {g : V → ℝ} (hf : N.HarmonicAt f x) (hg : N.HarmonicAt g x) :
     N.HarmonicAt (f + g) x := by
@@ -107,11 +102,6 @@ theorem HarmonicAt.sub {g : V → ℝ} (hf : N.HarmonicAt f x) (hg : N.HarmonicA
 theorem HarmonicAt.const_smul (hf : N.HarmonicAt f x) (c : ℝ) : N.HarmonicAt (c • f) x := by
   unfold HarmonicAt at *
   exact (N.netInwardCurrent x).ker.smul_mem c hf
-
-/-- Adding a constant to a harmonic potential preserves harmonicity. -/
-theorem HarmonicAt.add_const (hf : N.HarmonicAt f x) (c : ℝ) :
-    N.HarmonicAt (fun y => f y + c) x :=
-  hf.add (N.harmonicAt_const c x)
 
 /-- At a harmonic vertex where no neighbour has a larger value, all neighbours have the same
 value as the vertex. -/
@@ -161,7 +151,7 @@ theorem apply_eq_of_eqOn_of_harmonicAt {B : Set V} {g : V → ℝ} (x : V)
   have hdiff v hxv hv := (hf v hxv hv).sub (hg v hxv hv)
   obtain ⟨b, hb, hxb, hupper⟩ := N.exists_mem_le_of_harmonicAt x hB hdiff
   obtain ⟨c, hc, hxc, hlower⟩ :=
-    N.exists_mem_le_of_harmonicAt x hB (fun v hxv hv => (hdiff v hxv hv).neg)
+    N.exists_mem_le_of_harmonicAt x hB (fun v hxv hv => N.harmonicAt_neg_iff.mpr (hdiff v hxv hv))
   exact le_antisymm (by simpa [Pi.sub_apply, hfg ⟨hb, hxb⟩] using hupper)
     (by simpa [Pi.sub_apply, hfg ⟨hc, hxc⟩] using hlower)
 
