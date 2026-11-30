@@ -46,11 +46,10 @@ dimension, with the model form chosen as the symplectic form `⟪J₀ ·, ·⟫`
 normalization `J₀` of a symplectic form on `W` (`TauCeti.AlmostComplexStructure.symplecticForm`,
 `TauCeti.SymplecticForm.polarComplexStructure`), gives Darboux charts into `W` whose constant form
 `form₀` has the inner product of `W` as compatible metric, `form₀(v, J₀ w) = ⟪v, w⟫`
-(`IsSymplectic.exists_compatibleDarbouxChart`). These are the constant data with which the
-estimates for pseudoholomorphic curves in a symplectic vector space are stated, such as the
-isoperimetric and neck estimates of
-`TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Neck`; in such a chart they apply to curves in
-`M`.
+(`IsSymplectic.exists_compatibleDarbouxChart`). These charts supply the constant data
+`(form₀, J₀)`, with the compatibility `form₀(v, J₀ w) = ⟪v, w⟫`, that the estimates for
+pseudoholomorphic curves in a symplectic vector space take as hypotheses, such as the
+isoperimetric and neck estimates of `TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Neck`.
 
 The proof reads `form` in the preferred extended chart at `x₀` on the interior of its target,
 applies the centred flat Moser–Darboux theorem
@@ -376,11 +375,7 @@ finite-dimensional real inner product space of the dimension of the model space 
 interior point `x₀` of `(M, form)` there are a smooth partial diffeomorphism `chart` into `W` with
 `x₀ ∈ chart.source` and `chart x₀ = 0`, a constant symplectic form `form₀` on `W` whose pullback by
 `mvfderiv I chart` equals `form` on `chart.source`, and a constant almost complex structure `J₀` on
-`W` whose compatible metric is the inner product of `W`: `form₀(v, J₀ w) = ⟪v, w⟫`.
-
-The structure `J₀` is the polar normalization of a model symplectic form transported to `W`
-(`TauCeti.SymplecticForm.polarComplexStructure`), which is orthogonal, and `form₀` is its
-symplectic form `⟪J₀ ·, ·⟫` (`TauCeti.AlmostComplexStructure.symplecticForm`). -/
+`W` whose compatible metric is the inner product of `W`: `form₀(v, J₀ w) = ⟪v, w⟫`. -/
 theorem IsSymplectic.exists_compatibleDarbouxChart_of_isInteriorPoint {W : Type*}
     [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
     (hW : Module.finrank ℝ W = Module.finrank ℝ E) {form : SmoothTwoForm I M}
