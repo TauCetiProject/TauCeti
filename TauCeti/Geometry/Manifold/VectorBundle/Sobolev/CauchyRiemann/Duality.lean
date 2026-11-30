@@ -11,7 +11,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint.Difference
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.PartitionOfUnity
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Gram
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChartHaar
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.Haar
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SemiFredholm
