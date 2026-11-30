@@ -33,6 +33,9 @@ divided by the temperature and `ν` is the product of the two marginals.
 
 * `TauCeti.integrable_llr_of_ae_le`: for finite measures `μ ≪ ν`, the log-likelihood ratio
   `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
+* `TauCeti.ae_llr_le_log_of_le_smul`, `TauCeti.klDiv_ne_top_of_le_smul`: for `μ ≤ c • ν` with
+  `1 ≤ c`, the log-likelihood ratio is at most `log c`, and for finite measures the relative
+  entropy `klDiv μ ν` is finite.
 * `TauCeti.klDiv_le_ofReal_log_of_le_smul`: for probability measures with `μ ≤ c • ν`, the
   relative entropy `klDiv μ ν` is at most `log c`.
 * `TauCeti.klDiv_tilted_neg_add_ofReal_neg_log`: the change-of-reference identity
@@ -65,20 +68,13 @@ theorem integrable_llr_of_ae_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμν
   rw [Pi.sub_apply, ← hx, Pi.inv_apply, ENNReal.toReal_inv]
   exact one_sub_inv_le_log_of_pos (ENNReal.toReal_pos hpos.ne' hlt.ne)
 
-/-- **Relative entropy of a dominated law.** If the probability measure `μ` is at most `c • ν`
-for a probability measure `ν`, then `dμ/dν ≤ c`, so `klDiv μ ν ≤ log c`. For instance each
-component of a uniform mixture of `M` laws has divergence at most `log M` from the mixture. -/
-theorem klDiv_le_ofReal_log_of_le_smul [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {c : ℝ≥0} (h : μ ≤ c • ν) : klDiv μ ν ≤ ENNReal.ofReal (log c) := by
+/-- If `μ ≤ c • ν` with `1 ≤ c`, then `dμ/dν ≤ c`, so the log-likelihood ratio `llr μ ν` is at
+most `log c` almost everywhere for `μ`. -/
+theorem ae_llr_le_log_of_le_smul [IsFiniteMeasure μ] [SigmaFinite ν] {c : ℝ≥0} (hc : 1 ≤ c)
+    (h : μ ≤ c • ν) : ∀ᵐ x ∂μ, llr μ ν x ≤ log c := by
   have hle (s : Set α) : μ s ≤ c * ν s := by simpa using h s
   have hac : μ ≪ ν := fun s hs ↦ by simpa [hs] using hle s
-  have hc : (1 : ℝ) ≤ c := by
-    have h1 := hle Set.univ
-    simp only [measure_univ, mul_one] at h1
-    exact_mod_cast ENNReal.one_le_coe_iff.1 h1
-  have hc0 : (c : ℝ≥0∞) ≠ 0 := by
-    have : (0 : ℝ) < c := by linarith
-    exact_mod_cast this.ne'
+  have hc0 : (c : ℝ≥0∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hc).ne'
   have hinv : ((c : ℝ≥0∞)⁻¹ • μ) ≤ ν := fun s ↦ by
     rw [smul_apply, smul_eq_mul, ENNReal.inv_mul_le_iff hc0 ENNReal.coe_ne_top]
     exact hle s
@@ -88,13 +84,32 @@ theorem klDiv_le_ofReal_log_of_le_smul [IsProbabilityMeasure μ] [IsProbabilityM
       Measure.rnDeriv_smul_left_of_ne_top μ ν (ENNReal.inv_ne_top.2 hc0)] with x h1 h2
     rw [h2, Pi.smul_apply, smul_eq_mul, ENNReal.inv_mul_le_iff hc0 ENNReal.coe_ne_top] at h1
     simpa using h1
-  have hllr : ∀ᵐ x ∂μ, llr μ ν x ≤ log c := by
-    filter_upwards [hrn] with x hx
-    simp only [llr_def]
-    rcases (ENNReal.toReal_nonneg (a := μ.rnDeriv ν x)).eq_or_lt with h0 | h0
-    · rw [← h0, log_zero]
-      exact log_nonneg hc
-    · exact log_le_log h0 (by simpa using ENNReal.toReal_mono ENNReal.coe_ne_top hx)
+  filter_upwards [hrn] with x hx
+  simp only [llr_def]
+  rcases (ENNReal.toReal_nonneg (a := μ.rnDeriv ν x)).eq_or_lt with h0 | h0
+  · rw [← h0, log_zero]
+    exact log_nonneg (by exact_mod_cast hc)
+  · exact log_le_log h0 (by simpa using ENNReal.toReal_mono ENNReal.coe_ne_top hx)
+
+/-- **Finiteness of the relative entropy of a dominated law.** If the finite measure `μ` is at
+most `c • ν` for a finite measure `ν` and some `c ≥ 1`, then `klDiv μ ν` is finite. -/
+theorem klDiv_ne_top_of_le_smul [IsFiniteMeasure μ] [IsFiniteMeasure ν] {c : ℝ≥0} (hc : 1 ≤ c)
+    (h : μ ≤ c • ν) : klDiv μ ν ≠ ∞ := by
+  have hac : μ ≪ ν := fun s hs ↦ by simpa [hs] using h s
+  exact klDiv_ne_top hac
+    (integrable_llr_of_ae_le hac (integrable_const (log c)) (ae_llr_le_log_of_le_smul hc h))
+
+/-- **Relative entropy of a dominated law.** If the probability measure `μ` is at most `c • ν`
+for a probability measure `ν`, then `dμ/dν ≤ c`, so `klDiv μ ν ≤ log c`. For instance each
+component of a uniform mixture of `M` laws has divergence at most `log M` from the mixture. -/
+theorem klDiv_le_ofReal_log_of_le_smul [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {c : ℝ≥0} (h : μ ≤ c • ν) : klDiv μ ν ≤ ENNReal.ofReal (log c) := by
+  have hac : μ ≪ ν := fun s hs ↦ by simpa [hs] using h s
+  have hc : 1 ≤ c := by
+    have h1 := h Set.univ
+    simp only [measure_univ, smul_apply, ENNReal.smul_def, smul_eq_mul, mul_one] at h1
+    exact_mod_cast h1
+  have hllr := ae_llr_le_log_of_le_smul hc h
   have hint := integrable_llr_of_ae_le hac (integrable_const (log c)) hllr
   rw [klDiv_of_ac_of_integrable hac hint]
   refine ENNReal.ofReal_le_ofReal ?_

@@ -18,9 +18,12 @@ import TauCeti.Statistics.Minimax.ReductionToTesting
 # Fano's method
 
 For `M` laws `P : Fin M → Measure X`, the uniform mixture is `Pbar = M⁻¹ ∑ j, P j`
-(`TauCeti.uniformMixture`), and the mutual information between a uniform index `J` and an
-observation drawn from `P J` is `M⁻¹ ∑ j, klDiv (P j) Pbar` (`TauCeti.mutualInfoUniform`). Since
-`P j ≤ M • Pbar`, each divergence is at most `log M`, so the mutual information is finite.
+(`TauCeti.uniformMixture`), and `TauCeti.mutualInfoUniform P` is the average divergence
+`M⁻¹ ∑ j, klDiv (P j) Pbar`. When `M > 0` and every `P j` is a probability measure, this is the
+mutual information between an index `J` uniform on `Fin M` and an observation with conditional
+law `P J` given `J`; for other finite measures it is only an average divergence, and for the
+empty family (`M = 0`) it is `0`. Since `P j ≤ M • Pbar`, each divergence is finite for finite
+measures and at most `log M` for probability measures.
 
 **Fano's inequality** bounds below the error of every test, randomized or not: for `M ≥ 2` and
 every Markov kernel `ψ : Kernel X (Fin M)`, the average error `M⁻¹ ∑ j, (ψ ∘ₘ P j).real {j}ᶜ` is
@@ -44,13 +47,16 @@ parameters by at least `s`.
 ## Main definitions
 
 * `TauCeti.uniformMixture`: the uniform mixture of finitely many measures.
-* `TauCeti.mutualInfoUniform`: the mutual information between a uniform index and the
+* `TauCeti.mutualInfoUniform`: the average divergence from the uniform mixture, which for
+  `M > 0` probability laws is the mutual information between a uniform index and the
   observation.
 
 ## Main results
 
 * `TauCeti.integrable_uniformMixture_iff`, `TauCeti.integral_uniformMixture`: integration against
   a uniform mixture.
+* `TauCeti.klDiv_uniformMixture_ne_top`, `TauCeti.mutualInfoUniform_ne_top`: for finite
+  measures each divergence from the mixture, and hence their average, is finite.
 * `TauCeti.klDiv_uniformMixture_le_log`, `TauCeti.mutualInfoUniform_le_log`: each divergence
   from the mixture, and hence the mutual information, is at most `log M`.
 * `TauCeti.inv_mul_sum_klDiv_eq`: the compensation identity.
@@ -93,8 +99,10 @@ measure. -/
 noncomputable def uniformMixture {M : ℕ} (P : Fin M → Measure X) : Measure X :=
   (M : ℝ≥0∞)⁻¹ • ∑ j, P j
 
-/-- The mutual information `M⁻¹ ∑ j, klDiv (P j) Pbar` between an index `J` uniform on `Fin M`
-and an observation with conditional law `P J`, where `Pbar` is the uniform mixture. -/
+/-- The average divergence `M⁻¹ ∑ j, klDiv (P j) Pbar` of the measures `P j` from their uniform
+mixture `Pbar`. When `M > 0` and every `P j` is a probability measure, it is the mutual
+information between an index `J` uniform on `Fin M` and an observation with conditional law `P J`
+given `J`. Outside that case it is only an average divergence; for `M = 0` it is `0`. -/
 noncomputable def mutualInfoUniform {M : ℕ} (P : Fin M → Measure X) : ℝ≥0∞ :=
   (M : ℝ≥0∞)⁻¹ * ∑ j, klDiv (P j) (uniformMixture P)
 
@@ -118,6 +126,15 @@ theorem uniformMixture_const [NeZero M] (μ : Measure X) :
   ext s -
   rw [uniformMixture_apply, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
     ← mul_assoc, ENNReal.inv_mul_cancel (NeZero.ne _) (ENNReal.natCast_ne_top M), one_mul]
+
+/-- A uniform mixture of finite measures is a finite measure. -/
+instance [∀ j, IsFiniteMeasure (P j)] : IsFiniteMeasure (uniformMixture P) := by
+  refine ⟨?_⟩
+  rw [uniformMixture_apply]
+  rcases Nat.eq_zero_or_pos M with rfl | hM
+  · simp
+  exact ENNReal.mul_lt_top (ENNReal.inv_lt_top.2 (by exact_mod_cast hM))
+    (ENNReal.sum_lt_top.2 fun j _ ↦ measure_lt_top (P j) _)
 
 /-- A uniform mixture of probability measures is a probability measure. -/
 instance [NeZero M] [∀ j, IsProbabilityMeasure (P j)] :
@@ -166,6 +183,28 @@ theorem mutualInfoUniform_def :
     mutualInfoUniform P = (M : ℝ≥0∞)⁻¹ * ∑ j, klDiv (P j) (uniformMixture P) := by
   rw [mutualInfoUniform]
 
+/-- Each component of a uniform mixture of finite measures has finite divergence from the
+mixture. -/
+theorem klDiv_uniformMixture_ne_top [∀ j, IsFiniteMeasure (P j)] (j : Fin M) :
+    klDiv (P j) (uniformMixture P) ≠ ∞ :=
+  klDiv_ne_top_of_le_smul (by exact_mod_cast (Fin.pos j)) (le_smul_uniformMixture P j)
+
+/-- The average divergence of finitely many finite measures from their uniform mixture, in
+particular the mutual information of finitely many probability measures, is finite. -/
+theorem mutualInfoUniform_ne_top [∀ j, IsFiniteMeasure (P j)] : mutualInfoUniform P ≠ ∞ := by
+  rcases Nat.eq_zero_or_pos M with rfl | hM
+  · simp [mutualInfoUniform_def]
+  rw [mutualInfoUniform_def]
+  exact ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (by exact_mod_cast hM.ne'))
+    (ENNReal.sum_ne_top.2 fun j _ ↦ klDiv_uniformMixture_ne_top P j)
+
+/-- The real average divergence from the mixture is the mean of the real divergences. -/
+theorem toReal_mutualInfoUniform [∀ j, IsFiniteMeasure (P j)] :
+    (mutualInfoUniform P).toReal = (M : ℝ)⁻¹ * ∑ j, (klDiv (P j) (uniformMixture P)).toReal := by
+  rw [mutualInfoUniform_def, ENNReal.toReal_mul,
+    ENNReal.toReal_sum fun j _ ↦ klDiv_uniformMixture_ne_top P j, ENNReal.toReal_inv,
+    ENNReal.toReal_natCast]
+
 variable [∀ j, IsProbabilityMeasure (P j)]
 
 /-- Each component of a uniform mixture of `M` probability measures has divergence at most
@@ -186,17 +225,6 @@ theorem mutualInfoUniform_le_log : mutualInfoUniform P ≤ ENNReal.ofReal (log M
     _ = ENNReal.ofReal (log M) := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc,
           ENNReal.inv_mul_cancel (by exact_mod_cast hM.ne') (ENNReal.natCast_ne_top M), one_mul]
-
-/-- The mutual information of finitely many probability measures is finite. -/
-theorem mutualInfoUniform_ne_top : mutualInfoUniform P ≠ ∞ :=
-  ne_top_of_le_ne_top ENNReal.ofReal_ne_top (mutualInfoUniform_le_log P)
-
-/-- The real mutual information is the mean of the real divergences from the mixture. -/
-theorem toReal_mutualInfoUniform :
-    (mutualInfoUniform P).toReal = (M : ℝ)⁻¹ * ∑ j, (klDiv (P j) (uniformMixture P)).toReal := by
-  rw [mutualInfoUniform_def, ENNReal.toReal_mul, ENNReal.toReal_sum fun j _ ↦
-    ne_top_of_le_ne_top ENNReal.ofReal_ne_top (klDiv_uniformMixture_le_log P j),
-    ENNReal.toReal_inv, ENNReal.toReal_natCast]
 
 /-- Copies of one σ-finite measure carry no information about the index. -/
 @[simp]
