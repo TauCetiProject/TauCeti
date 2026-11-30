@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.VectorMeasure.WithDensity
 public import TauCeti.MeasureTheory.VectorMeasure.Decomposition.RadonNikodym
 import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
@@ -32,11 +31,9 @@ its restriction to a measurable set, and to every σ-finite measure `ν ≪ μ` 
 decomposition with respect to `μ` (for instance when `μ` is also σ-finite). Equivalent σ-finite
 measures therefore give the same property. It is also transported backwards along a
 measure-preserving map whose preimages exhaust the measurable sets of its source up to null
-sets. For a Banach space it holds with respect to `μ` exactly when it holds with respect to the
-restrictions of `μ` to the pieces of a countable measurable cover, and it holds with respect to
-every σ-finite measure carried by a countable set of points of a space with measurable singletons:
-the density at a point `x` of positive mass is `m {x} / μ {x}`. Scalar targets have it for every
-σ-finite measure, by the scalar Radon–Nikodým theorem.
+sets. The property is local: it holds for `μ` exactly when it holds for the restrictions of `μ`
+to the pieces of a countable measurable cover, because densities on the pieces glue. Scalar
+targets have it for every σ-finite measure, by the scalar Radon–Nikodým theorem.
 
 For closed subspaces, the density of the pushed-forward measure takes values in the subspace almost
 everywhere, because its image in the quotient has vanishing set integrals. For an absolutely
@@ -52,6 +49,8 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
 * `ContinuousLinearEquiv.hasRNPWith_iff`: invariance under continuous linear equivalences.
 * `TauCeti.HasRNPWith.submodule`: inheritance by closed subspaces.
 * `TauCeti.HasRNPWith.restrict`: passage to the restriction to a measurable set.
+* `TauCeti.hasRNPWith_iff_forall_restrict`: locality along a countable measurable cover.
+* `TauCeti.hasRNPWith_zero`: every space has the property with respect to the zero measure.
 * `TauCeti.HasRNPWith.of_measurePreserving_of_ae_eq_preimage`: transport along a
   measure-preserving map whose preimages exhaust the measurable sets of its source up to null
   sets.
@@ -62,11 +61,6 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
 * `TauCeti.HasRNPWith.mono_ac`: passage to an absolutely continuous σ-finite measure with a
   Lebesgue decomposition.
 * `TauCeti.hasRNPWith_congr_ac`: equivalent σ-finite measures give the same property.
-* `TauCeti.hasRNPWith_iff_forall_restrict`: for a Banach space, the property with respect to `μ`
-  is the property with respect to the restrictions of `μ` to the pieces of a countable measurable
-  cover.
-* `TauCeti.hasRNPWith_of_countable_of_ae_mem`: every Banach space has the property with respect to
-  a σ-finite measure carried by a countable set of points.
 * `TauCeti.hasRNPWith_rclike`: real and complex scalars have the property for σ-finite measures.
 
 ## References
@@ -219,6 +213,39 @@ theorem HasRNPWith.restrict (h : HasRNPWith X μ) {A : Set S} (hA : MeasurableSe
     withDensityᵥ_apply hf (hB.diff hA.compl), withDensityᵥ_apply hf.restrict hB,
     Measure.restrict_restrict hB, sdiff_compl]
 
+/-- Every normed space has the Radon–Nikodým property with respect to the zero measure: the only
+vector measure whose variation vanishes is the zero measure. -/
+@[simp]
+theorem hasRNPWith_zero : HasRNPWith X (0 : Measure S) := by
+  refine hasRNPWith_def.2 fun m _ hac => ⟨0, integrable_zero _ _ _, ?_⟩
+  rw [Measure.absolutelyContinuous_zero_iff] at hac
+  rw [VectorMeasure.variation_eq_zero.1 hac, withDensityᵥ_zero]
+
+/-- **Locality of the Radon–Nikodým property.** For a countable measurable cover `T` of the space,
+the Radon–Nikodým property with respect to `μ` holds exactly when it holds with respect to each
+restriction `μ.restrict (T n)`. -/
+theorem hasRNPWith_iff_forall_restrict {T : ℕ → Set S} (hT : ∀ n, MeasurableSet (T n))
+    (hcover : ⋃ n, T n = univ) : HasRNPWith X μ ↔ ∀ n, HasRNPWith X (μ.restrict (T n)) := by
+  refine ⟨fun h n => h.restrict (hT n), fun h => hasRNPWith_def.2 fun m _ hac => ?_⟩
+  have hden (n : ℕ) : ∃ f : S → X, Integrable f (μ.restrict (T n)) ∧
+      m.restrict (T n) = (μ.restrict (T n)).withDensityᵥ f :=
+    (h n).exists_density _ (by rw [VectorMeasure.variation_restrict (hT n)]; exact hac.restrict _)
+  choose f hf hmf using hden
+  by_cases hX : CompleteSpace X
+  · exact VectorMeasure.exists_integrable_eq_withDensityᵥ_of_restrict hT hcover hmf
+  -- In an incomplete space every integral vanishes, so `m` vanishes on every measurable subset of
+  -- a piece, and hence everywhere by countable additivity.
+  refine ⟨0, integrable_zero _ _ _, ?_⟩
+  ext B hB
+  set D := disjointed fun n => B ∩ T n
+  have hD (n : ℕ) : MeasurableSet (D n) := .disjointed (fun k => hB.inter (hT k)) n
+  have hDT (n : ℕ) : D n ⊆ T n := (disjointed_subset _ n).trans inter_subset_right
+  rw [withDensityᵥ_zero, zero_apply, ← inter_univ B, ← hcover, inter_iUnion, ← iUnion_disjointed,
+    m.of_disjoint_iUnion hD (disjoint_disjointed _)]
+  refine (tsum_congr fun n => ?_).trans tsum_zero
+  rw [← VectorMeasure.restrict_eq_self m (hT n) (hD n) (hDT n), hmf n,
+    withDensityᵥ_apply (hf n) (hD n), integral_of_not_completeSpace hX]
+
 /-- **Transport of the Radon–Nikodým property along a measure-preserving map.** Let
 `F : (S, μ) → (T, ν)` be measure preserving, and suppose that every measurable set of `S` agrees
 `μ`-almost everywhere with the preimage of a measurable set of `T`. Then the Radon–Nikodým property
@@ -316,80 +343,6 @@ theorem HasRNPWith.mono_ac [SigmaFinite ν] [ν.HaveLebesgueDecomposition μ]
 theorem hasRNPWith_congr_ac [SigmaFinite μ] [SigmaFinite ν] (hμν : μ ≪ ν) (hνμ : ν ≪ μ) :
     HasRNPWith X μ ↔ HasRNPWith X ν :=
   ⟨fun h => h.mono_ac hνμ, fun h => h.mono_ac hμν⟩
-
-/-- **Gluing.** Let the measurable sets `s n` cover `S`. A Banach space has the Radon–Nikodým
-property with respect to `μ` exactly when it has the Radon–Nikodým property with respect to each
-restriction `μ.restrict (s n)`. No σ-finiteness is needed. -/
-theorem hasRNPWith_iff_forall_restrict [CompleteSpace X] {s : ℕ → Set S}
-    (hs : ∀ n, MeasurableSet (s n)) (hcover : ⋃ n, s n = univ) :
-    HasRNPWith X μ ↔ ∀ n, HasRNPWith X (μ.restrict (s n)) := by
-  refine ⟨fun h n => h.restrict (hs n), fun h => hasRNPWith_def.2 fun m _ hac => ?_⟩
-  -- The restriction of `m` to `s n` has a density with respect to `μ.restrict (s n)`.
-  have hdens (n : ℕ) : ∃ f : S → X, Integrable f (μ.restrict (s n)) ∧
-      m.restrict (s n) = (μ.restrict (s n)).withDensityᵥ f := by
-    have : IsFiniteMeasure (m.restrict (s n)).variation := by
-      rw [VectorMeasure.variation_restrict (hs n)]
-      infer_instance
-    exact (h n).exists_density _ (by
-      rw [VectorMeasure.variation_restrict (hs n)]
-      exact hac.restrict (s n))
-  choose f _ hf using hdens
-  exact VectorMeasure.exists_integrable_eq_withDensityᵥ_of_restrict hs hcover hf
-
-/-- Every Banach space has the Radon–Nikodým property with respect to a σ-finite measure `μ`
-carried by a countable set `C` of points of a space with measurable singletons. The density of a
-vector measure `m` takes the value `(μ {x}).toReal⁻¹ • m {x}` at each point `x`. -/
-theorem hasRNPWith_of_countable_of_ae_mem [CompleteSpace X] [MeasurableSingletonClass S]
-    [SigmaFinite μ] {C : Set S} (hC : C.Countable) (hμC : ∀ᵐ x ∂μ, x ∈ C) :
-    HasRNPWith X μ := by
-  have := hC.to_subtype
-  refine hasRNPWith_def.2 fun m _ hac => ?_
-  have hfin (x : S) : μ {x} ≠ ∞ :=
-    ((measure_mono (singleton_subset_iff.2 (mem_spanningSetsIndex μ x))).trans_lt
-      (measure_spanningSets_lt_top μ _)).ne
-  set f : S → X := fun x => (μ {x}).toReal⁻¹ • m {x}
-  -- The density recovers the value of `m` at every point; at a null point both sides vanish.
-  have hf (x : S) : (μ {x}).toReal • f x = m {x} := by
-    rcases eq_or_ne (μ {x}) 0 with h0 | h0
-    · rw [h0, ENNReal.toReal_zero, zero_smul, eq_comm, ← eNorm_eq_zero, ← nonpos_iff_eq_zero,
-        ← hac h0]
-      exact VectorMeasure.eNorm_measure_le_variation m _
-    · exact smul_inv_smul₀ (ENNReal.toReal_ne_zero.2 ⟨h0, hfin x⟩) _
-  -- On the countable set `C`, the measure `μ` is a sum of point masses.
-  have hCc : μ Cᶜ = 0 := mem_ae_iff.1 hμC
-  have hμ : μ = Measure.sum fun x : C => μ {(x : S)} • Measure.dirac (x : S) := by
-    conv_lhs => rw [← Measure.restrict_eq_self_of_ae_mem hμC, ← iUnion_of_singleton_coe C,
-      Measure.restrict_iUnion (fun x y hxy => disjoint_singleton.2 (Subtype.val_injective.ne hxy))
-        fun _ => measurableSet_singleton _]
-    simp_rw [Measure.restrict_singleton]
-  -- The point masses of `m` are summable, being bounded by the variation of `m`.
-  have hsum : ∑' x : C, ‖m {(x : S)}‖ₑ ≠ ∞ := by
-    refine ne_top_of_le_ne_top (measure_ne_top m.variation C) ?_
-    calc ∑' x : C, ‖m {(x : S)}‖ₑ ≤ ∑' x : C, m.variation {(x : S)} :=
-          tsum_le_tsum fun x => VectorMeasure.eNorm_measure_le_variation m _
-      _ = m.variation C := by
-          rw [← measure_iUnion (fun x y hxy => disjoint_singleton.2 (Subtype.val_injective.ne hxy))
-            fun _ => measurableSet_singleton _, iUnion_of_singleton_coe]
-  have hfi : Integrable f μ := by
-    rw [hμ]
-    refine integrable_sum_dirac (fun x => hfin x) ?_
-    have hnorm : (fun x : C => (μ {(x : S)}).toReal * ‖f x‖) = fun x : C => ‖m {(x : S)}‖ₑ.toReal :=
-      funext fun x => by
-        rw [toReal_eNorm, ← hf x, norm_smul (μ {(x : S)}).toReal (f x),
-          Real.norm_of_nonneg ENNReal.toReal_nonneg]
-    exact hnorm ▸ ENNReal.summable_toReal hsum
-  refine ⟨f, hfi, VectorMeasure.ext fun B hB => ?_⟩
-  -- Both sides only see `B ∩ C`, a countable disjoint union of singletons.
-  have hBC : (B ∩ C).Countable := hC.mono inter_subset_right
-  have := hBC.to_subtype
-  rw [withDensityᵥ_apply hfi hB, ← VectorMeasure.apply_sdiff_of_variation_eq_zero hB
-      hC.measurableSet.compl (hac hCc), Set.sdiff_compl,
-    ← setIntegral_congr_set (inter_ae_eq_left_of_ae_eq_univ (ae_eq_univ.2 hCc)),
-    setIntegral_countable f hBC hfi.integrableOn]
-  simp_rw [measureReal_def, hf]
-  conv_lhs => rw [← iUnion_of_singleton_coe (B ∩ C)]
-  exact VectorMeasure.of_disjoint_iUnion (fun _ => measurableSet_singleton _)
-    fun x y hxy => disjoint_singleton.2 (Subtype.val_injective.ne hxy)
 
 /-- The Radon–Nikodým property is inherited by closed subspaces. -/
 theorem HasRNP.submodule (h : HasRNP X) (E : Submodule ℝ X) (hE : IsClosed (E : Set X)) :

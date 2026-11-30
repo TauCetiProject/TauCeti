@@ -508,6 +508,37 @@ theorem exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top
     ← e.sum_inner_mul_inner (b x) (W1p.gradient u x)]
   simp only [h₅, h₄, h₆, e, EuclideanSpace.inner_basisFun_real, mul_comm]
 
+/-- The lower-order terms `⟪b, ∇u⟫ + c u` of `u ∈ H^{k+1}(Ω)`, for coefficients of class `Cᵏ` on a
+neighbourhood of the compact set `closure Ω`, lie in `W^{k,2}(Ω)`. -/
+theorem exists_wkp_value_ae_eq_inner_gradient_add_mul
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
+    {U : Set (EuclideanSpace ℝ ι)} (hU : IsOpen U)
+    (hΩ : IsCompact (closure (Omega : Set (EuclideanSpace ℝ ι))))
+    (hΩU : closure (Omega : Set (EuclideanSpace ℝ ι)) ⊆ U) (k : ℕ)
+    (hb : ContDiffOn ℝ k b U) (hc : ContDiffOn ℝ k c U) {u : W1p mu Omega 2}
+    (w : Wkp mu Omega 2 (k + 1)) (hw : Wkp.value (k + 1) w = W1p.value u) :
+    ∃ G : Wkp mu Omega 2 k, (Wkp.value k G : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
+      fun x ↦ ⟪b x, W1p.gradient u x⟫_ℝ + c x * W1p.value u x := by
+  set e := EuclideanSpace.basisFun ι ℝ
+  choose D hD using fun i ↦ Wkp.exists_hasWeakLineDerivOn_value k w (e i)
+  rw [hw] at hD
+  choose M hM using fun i ↦ Wkp.exists_value_ae_eq_mul_of_contDiffOn hU.uniqueDiffOn hΩ hΩU k
+    (hb.inner ℝ (contDiffOn_const (c := e i))) (D i)
+  obtain ⟨N, hN⟩ := Wkp.exists_value_ae_eq_mul_of_contDiffOn hU.uniqueDiffOn hΩ hΩU
+    k hc (Wkp.lowerOrder k w)
+  refine ⟨∑ i, M i + N, ?_⟩
+  have hDi : ∀ᵐ x ∂mu.restrict Omega, ∀ i, Wkp.value k (D i) x = ⟪e i, W1p.gradient u x⟫_ℝ :=
+    Filter.eventually_all.2 fun i ↦ by
+      filter_upwards [(hD i).ae_eq ((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (e i))] with x hx
+      rw [hx, innerSL_apply_apply, real_inner_comm]
+  have hMi : ∀ᵐ x ∂mu.restrict Omega, ∀ i, Wkp.value k (M i) x = ⟪b x, e i⟫_ℝ *
+      Wkp.value k (D i) x := Filter.eventually_all.2 hM
+  have hval : Wkp.value k (Wkp.lowerOrder k w) = W1p.value u := by rw [← Wkp.value_succ, hw]
+  rw [Wkp.value_add]
+  filter_upwards [Lp.coeFn_add (Wkp.value k (∑ i, M i)) (Wkp.value k N),
+    Wkp.value_finsetSum_ae k Finset.univ M, hDi, hMi, hN] with x h₁ h₂ h₃ h₄ h₅
+  simp only [h₁, Pi.add_apply, h₂, h₅, hval, h₄, h₃, e.sum_inner_mul_inner]
+
 /-- **The forcing of the principal equation inherits the regularity of the solution.** Let the
 drift `b` and the mass `c` be of class `Cᵏ` on an open set `U`, let `Ω` have compact closure
 contained in `U`, let the principal energy density of `a` be essentially bounded on `Ω`, let

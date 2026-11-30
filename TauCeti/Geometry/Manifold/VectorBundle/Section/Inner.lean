@@ -45,6 +45,8 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
 * `ContMDiffSection.innerSection`: pairing with a fixed section, linear over the smooth functions.
 * `ContMDiffSection.complexInnerSection`: the complex pairing with a fixed section of a complex
   bundle, complex-linear.
+* `ContMDiffSection.complexInnerSection_smul_function_of_normedAlgebra`: it is linear over the
+  complex-valued `C^n` functions.
 * `ContMDiffSection.integrable_inner`: the pointwise inner product of two sections, one of which
   has compact support, is integrable; `ContMDiff.integrable_inner_bundle` is its form for sections
   given as functions; `ContMDiffSection.integrable_complexInnerSection` is its form for the complex
@@ -205,6 +207,14 @@ noncomputable def complexInnerSection (s : Cₛ^n⟮I; F, V⟯) :
 theorem complexInnerSection_apply (s r : Cₛ^n⟮I; F, V⟯) (x : M) :
     complexInnerSection s r x = Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s x)) (r x) :=
   (rfl)
+
+/-- The complex pairing with a fixed section is linear over the complex-valued `C^n` functions:
+`⟪s, f r⟫_ℂ = f ⟪s, r⟫_ℂ`. -/
+theorem complexInnerSection_smul_function_of_normedAlgebra (s : Cₛ^n⟮I; F, V⟯)
+    (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (r : Cₛ^n⟮I; F, V⟯) :
+    complexInnerSection s (f • r) = f * complexInnerSection s r := by
+  ext x
+  simp [smul_apply_of_normedAlgebra]
 
 /-- The complex pairing `x ↦ ⟪s x, r x⟫_ℂ` of two sections of a complex bundle, one of which has
 compact support, is integrable for a measure that is finite on compact sets. -/
