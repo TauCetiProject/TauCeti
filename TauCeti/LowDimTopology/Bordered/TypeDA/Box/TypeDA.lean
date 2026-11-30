@@ -21,8 +21,9 @@ associativity with differential right `B`-modules and with type `D` structures.
 As for `P ⊠ N` in `TauCeti.LowDimTopology.Bordered.TypeDA.Basic`, the tensor product in `P ⊠ Q` is
 taken over `R` on all the generator pairs `y ⊗ z`: the elementary tensors whose idempotents over `A`
 do not match are among the generators of `P ⊠ Q`, while they vanish in the tensor product over the
-idempotents. That tensor product over the idempotents, the bimodule of the glued manifold, is not
-built in this file.
+idempotents. That tensor product over the idempotents, the bimodule of the glued manifold, is the
+restriction `TauCeti.TypeDAStructure.boxTensorTypeDA` of `P ⊠ Q` to the generators with matching
+idempotents, in `TauCeti.LowDimTopology.Bordered.TypeDA.Box.Tensor`.
 
 On the generators `y ⊗ z`, written `(y, z)`, the operation `δ¹(y ⊗ z, c₁, …, cₙ)` of `P ⊠ Q` cuts
 `c₁, …, cₙ` into `k` consecutive, possibly empty, blocks, applies the operations of `Q` to `z` and

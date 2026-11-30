@@ -25,13 +25,15 @@ off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (e�
 (`Matrix.submatrix_mul_mul_submatrix`), and shows that the `n × m` matrix of an injection
 `f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
-(`Matrix.submatrix_mul_submatrix_eq_one`).
+(`Matrix.submatrix_mul_submatrix_eq_one`). Restricting to fixed rows and columns is linear
+(`Matrix.submatrixLinearMap`).
 
 For the Cartan matrix of a Dynkin diagram these permutations are the diagram symmetries.
 
 ## Main definitions
 
 * `TauCeti.matrixSymmetryGroup`: the group of permutations preserving a given square matrix.
+* `Matrix.submatrixLinearMap`: `Matrix.submatrix` with fixed reindexings, as a linear map.
 -/
 
 public section
@@ -113,5 +115,19 @@ theorem submatrix_mul_submatrix_eq_one {l m n α : Type*} [Fintype n] [Decidable
     [DecidableEq m] [NonAssocSemiring α] {T : Matrix m n α} {v : Matrix n m α} {e : l → m}
     (he : Function.Injective e) (hT : T * v = 1) : T.submatrix e id * v.submatrix id e = 1 := by
   rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hT, submatrix_one _ he]
+
+/-- `Matrix.submatrix` with fixed reindexings `r` of the rows and `c` of the columns, as an
+`R`-linear map. -/
+def submatrixLinearMap (R : Type*) {l m n o α : Type*} [Semiring R] [AddCommMonoid α]
+    [Module R α] (r : l → m) (c : o → n) : Matrix m n α →ₗ[R] Matrix l o α where
+  toFun A := A.submatrix r c
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem submatrixLinearMap_apply (R : Type*) {l m n o α : Type*} [Semiring R] [AddCommMonoid α]
+    [Module R α] (r : l → m) (c : o → n) (A : Matrix m n α) :
+    submatrixLinearMap R r c A = A.submatrix r c :=
+  (rfl)
 
 end Matrix
