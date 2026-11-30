@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 
 /-!
@@ -82,19 +83,6 @@ private theorem norm_stepPoint_add_sub_le {z y : ι → ℝ} {S : Finset ι} {a 
     · simpa [hiS, hia] using hyz i
     · simp [hiS, hia]
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- A derivative at `0` of `r' ↦ f (P + r v + r' v)` is the derivative at `r` of
-`r' ↦ f (P + r' v)`. -/
-private theorem hasDerivAt_add_smul_of_hasDerivAt_zero {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : E → G} {P v : E} {g : G} {r : ℝ}
-    (h : HasDerivAt (fun r' : ℝ ↦ f (P + r • v + r' • v)) g 0) :
-    HasDerivAt (fun r' : ℝ ↦ f (P + r' • v)) g r := by
-  refine (HasDerivAt.comp_sub_const (f := fun r' : ℝ ↦ f (P + r • v + r' • v)) r r
-    (by rwa [sub_self])).congr_of_eventuallyEq (Eventually.of_forall fun x ↦ ?_)
-  simp only
-  congr 1
-  module
-
 /-- **The telescoping estimate.** If the partial derivatives exist on `ball u δ` and stay within
 `ε` of their values at `u`, then for `y, z ∈ ball u (δ / 3)` the walk from `z` along the
 coordinates in `S` changes `f` by `∑_{i ∈ S} (yᵢ - zᵢ) gᵢ(u)` up to `#S ε ‖y - z‖`. -/
@@ -131,7 +119,7 @@ private theorem norm_sub_sub_sum_le {f : (ι → ℝ) → G} {g : ι → (ι →
         (fun r ↦ f (P + r • Pi.single a 1) - r • g a u)
         (g a (P + r • Pi.single a 1) - g a u) (uIcc 0 d) r := by
       intro r hr
-      have h2 := hasDerivAt_add_smul_of_hasDerivAt_zero (hf _ (hmem r hr) a)
+      have h2 := HasLineDerivAt.hasDerivAt_add_smul (hf _ (hmem r hr) a)
       exact (h2.sub (by simpa using (hasDerivAt_id r).smul_const (g a u))).hasDerivWithinAt
     have hmvt := (convex_uIcc 0 d).norm_image_sub_le_of_norm_hasDerivWithin_le hderiv
       (fun r hr ↦ hg _ (hmem r hr) a) left_mem_uIcc right_mem_uIcc

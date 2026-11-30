@@ -49,11 +49,7 @@ example :
     ext i
     fin_cases i <;> simp
   rw [hv, map_add, map_smul, map_smul, h2 x (Set.mem_univ _) 0, h2 x (Set.mem_univ _) 1]
-  simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.cons_val',
-    Matrix.cons_val_fin_one, Matrix.cons_val_zero, smul_eq_mul, Matrix.cons_val_one,
-    PiLp.add_apply, PiLp.smul_apply, PiLp.single_eq_same, mul_one, ne_eq, zero_ne_one,
-    not_false_eq_true, PiLp.single_eq_of_ne, mul_zero, add_zero, one_ne_zero, zero_add]
-  ring
+  simp [mul_comm]
 
 /-- The function `x₁ x₂ / (x₁² + x₂²)`, which vanishes at the origin. -/
 def ratio (x : EuclideanSpace ℝ (Fin 2)) : ℝ := x 0 * x 1 / (x 0 ^ 2 + x 1 ^ 2)
@@ -76,36 +72,31 @@ example :
         fin_cases i <;> simp [ratio, h0, h1]
       rw [this]
       fin_cases i <;> simpa [h0, h1] using hasDerivAt_const (0 : ℝ) (0 : ℝ)
-    · fin_cases i
-      · have hn := ((hasDerivAt_id (0 : ℝ)).const_add (x 0)).mul_const (x 1)
-        have hd := (((hasDerivAt_id (0 : ℝ)).const_add (x 0)).pow 2).add_const (x 1 ^ 2)
+    · -- The quotient rule; the target derivative is the formula reduced over `x₁² + x₂²`.
+      fin_cases i
+      · change HasDerivAt _ (x 1 * (x 1 ^ 2 - x 0 ^ 2) / (x 0 ^ 2 + x 1 ^ 2) ^ 2) 0
+        have hn : HasDerivAt (fun r : ℝ ↦ (x 0 + r) * x 1) (x 1) 0 := by
+          simpa using ((hasDerivAt_id (0 : ℝ)).const_add (x 0)).mul_const (x 1)
+        have hd : HasDerivAt (fun r : ℝ ↦ (x 0 + r) ^ 2 + x 1 ^ 2) (2 * x 0) 0 := by
+          simpa using (((hasDerivAt_id (0 : ℝ)).const_add (x 0)).pow 2).add_const (x 1 ^ 2)
         convert hn.div hd (by simpa using hx) using 1
         · funext r
           simp [ratio]
-        · simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.zero_eta,
-            Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.cons_val_zero, one_mul, id_eq,
-            Pi.pow_apply, add_zero, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
-          field_simp
-          ring
-      · have hn := ((hasDerivAt_id (0 : ℝ)).const_add (x 1)).const_mul (x 0)
-        have hd := (((hasDerivAt_id (0 : ℝ)).const_add (x 1)).pow 2).const_add (x 0 ^ 2)
+        · ring
+      · change HasDerivAt _ (x 0 * (x 0 ^ 2 - x 1 ^ 2) / (x 0 ^ 2 + x 1 ^ 2) ^ 2) 0
+        have hn : HasDerivAt (fun r : ℝ ↦ x 0 * (x 1 + r)) (x 0) 0 := by
+          simpa using ((hasDerivAt_id (0 : ℝ)).const_add (x 1)).const_mul (x 0)
+        have hd : HasDerivAt (fun r : ℝ ↦ x 0 ^ 2 + (x 1 + r) ^ 2) (2 * x 1) 0 := by
+          simpa using (((hasDerivAt_id (0 : ℝ)).const_add (x 1)).pow 2).const_add (x 0 ^ 2)
         convert hn.div hd (by simpa using hx) using 1
         · funext r
           simp [ratio]
-        · simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.mk_one,
-            Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.cons_val_one, mul_one, id_eq,
-            Pi.pow_apply, add_zero, Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
-          field_simp
-          ring
+        · ring
   · have hdiag : Tendsto (fun t : ℝ ↦ ratio (t • (EuclideanSpace.single 0 1 +
         EuclideanSpace.single 1 1))) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
       refine tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun t ht ↦ ?_)
       have ht' : t ≠ 0 := ht
-      simp only [one_div, ratio, Fin.isValue, smul_add, PiLp.add_apply, PiLp.smul_apply,
-        PiLp.single_eq_same, smul_eq_mul, mul_one, ne_eq, zero_ne_one, not_false_eq_true,
-        PiLp.single_eq_of_ne, mul_zero, add_zero, one_ne_zero, zero_add]
-      field_simp
-      norm_num
+      simp [ratio, ← two_mul, ← sq, div_mul_cancel_right₀, ht']
     have hcont : Tendsto (fun t : ℝ ↦ ratio (t • (EuclideanSpace.single 0 1 +
         EuclideanSpace.single 1 1))) (𝓝[≠] 0) (𝓝 (ratio 0)) := by
       refine h.tendsto.comp (tendsto_nhdsWithin_of_tendsto_nhds ?_)
