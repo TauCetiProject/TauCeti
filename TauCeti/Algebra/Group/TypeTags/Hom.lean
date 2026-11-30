@@ -24,11 +24,25 @@ which Mathlib's duality theory for finite abelian groups states its results, wit
   `(M →+ N) ≃ (Multiplicative M →* (Multiplicative N)ˣ)`, with the evaluation lemmas
   `AddMonoidHom.toMultiplicativeUnits_apply_apply` and
   `AddMonoidHom.toMultiplicativeUnits_symm_apply_apply`.
+
+## Main results
+
+* `AddMonoidHom.toMultiplicativeLeftAddEquiv_apply`: applying
+  `AddMonoidHom.toMultiplicativeLeftAddEquiv` evaluates to `Additive.ofMul` of
+  `AddMonoidHom.toMultiplicativeLeft`.
+* `AddMonoidHom.map_ofMul_conj`: an additive character of a group with values in a commutative
+  monoid is invariant under conjugation.
+* `MonoidHom.toAdditive_surjective_iff`: a monoid homomorphism read additively, through
+  `MonoidHom.toAdditive`, is surjective exactly when the homomorphism is.
+* `MonoidHom.toAdditive_comp`: viewing a composite of monoid homomorphisms additively gives the
+  composite of their additive homomorphisms.
 -/
 
 public section
 
 namespace AddMonoidHom
+
+section
 
 variable {M N : Type*} [AddZeroClass M] [AddGroup N]
 
@@ -53,4 +67,40 @@ theorem toMultiplicativeUnits_symm_apply_apply (φ : Multiplicative M →* (Mult
       Multiplicative.toAdd (φ (Multiplicative.ofAdd x) : Multiplicative N) :=
   (rfl)
 
+end
+
+/-- Applying `AddMonoidHom.toMultiplicativeLeftAddEquiv` is `AddMonoidHom.toMultiplicativeLeft`
+followed by `Additive.ofMul`. -/
+@[simp]
+theorem toMultiplicativeLeftAddEquiv_apply {M N : Type*} [AddMonoid M] [CommMonoid N]
+    (f : M →+ Additive N) :
+    toMultiplicativeLeftAddEquiv f = Additive.ofMul (toMultiplicativeLeft f) :=
+  (rfl)
+
+/-- **Characters are invariant under conjugation**: an additive character `Additive G →+ A` of a
+group `G` with values in a commutative monoid takes the same value at `g * x * g⁻¹` and at `x`. -/
+theorem map_ofMul_conj {G A : Type*} [Group G] [AddCommMonoid A] (φ : Additive G →+ A)
+    (g x : G) : φ (Additive.ofMul (g * x * g⁻¹)) = φ (Additive.ofMul x) := by
+  -- `φ (g x g⁻¹) = φ g + φ x + φ g⁻¹ = φ x + φ (g g⁻¹)`
+  rw [ofMul_mul, ofMul_mul, map_add, map_add, add_right_comm, ← map_add, ← ofMul_mul]
+  simp
+
 end AddMonoidHom
+
+namespace MonoidHom
+
+/-- A monoid homomorphism read additively, through `MonoidHom.toAdditive`, is surjective exactly
+when the homomorphism is. -/
+theorem toAdditive_surjective_iff {α β : Type*} [MulOneClass α] [MulOneClass β] {f : α →* β} :
+    Function.Surjective f.toAdditive ↔ Function.Surjective f := by
+  rw [coe_toAdditive, Equiv.comp_surjective, Equiv.surjective_comp]
+
+/-- Viewing a composite of monoid homomorphisms additively gives the composite of their additive
+homomorphisms. -/
+@[simp]
+theorem toAdditive_comp {α β γ : Type*} [MulOneClass α] [MulOneClass β] [MulOneClass γ]
+    (g : β →* γ) (f : α →* β) :
+    (g.comp f).toAdditive = g.toAdditive.comp f.toAdditive :=
+  AddMonoidHom.ext fun _ ↦ rfl
+
+end MonoidHom

@@ -112,7 +112,7 @@ theorem exists_analyticOnNhd_ordered_real_roots_of_persistent_collisions [Fintyp
     rw [eq_rootMultiplicity_map (algebraMap ℝ ℂ).injective,
       eq_rootMultiplicity_map (algebraMap ℝ ℂ).injective (f (e i) b₀),
       Complex.coe_algebraMap, hb.1 (e i), hfr.self_of_nhds.1 (e i)]
-    exact hmb (e i).val (Finset.mem_univ _)
+    exact hmb (e i).val (Finset.mem_univ_val _)
   obtain ⟨U, hU, hopen, hbU⟩ := eventually_nhds_iff.1
     (Filter.Eventually.and (hV.mem_nhds hbV) (hF.and (hfr.and hm)))
   refine ⟨k, fun i ↦ f (e i), U, hopen, hbU,
