@@ -9,15 +9,16 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Analysis.Calculus.GraphFlattening.Direction
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Group.Prod
 
 /-!
 # The shear along a direction preserves volume
 
-For a continuous function `γ` on a finite-dimensional real normed space `E`, invariant under
+For a measurable function `γ` on a finite-dimensional real normed space `E`, invariant under
 translation along a vector `ν`, the shear `TauCeti.shearAlong γ ν z = z + γ z • ν` is a bijection
 of `E` whose inverse is the shear by `-γ`, and it preserves every additive Haar measure
-(`TauCeti.measurePreserving_shearAlong`). No differentiability of `γ` is needed: in linear
-coordinates `E ≃ E' × ℝ` sending `ν` to `(0, 1)`, the shear is the skew product
+(`TauCeti.measurePreserving_shearAlong`). No differentiability or continuity of `γ` is needed: in
+linear coordinates `E ≃ E' × ℝ` sending `ν` to `(0, 1)`, the shear is the skew product
 `(x, t) ↦ (x, t + γ' x)`, which translates each line parallel to `ν`, and Lebesgue measure on each
 such line is translation invariant. For a unit vector `ν` in an inner product space the shear
 therefore maps the measure on the half-space `{0 < ⟪y, ν⟫}` to the measure on the region
@@ -42,15 +43,18 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {γ : E → ℝ} {ν : E}
 
-/-- **The shear along a direction preserves volume.** If `γ` is continuous and invariant under
+/-- **The shear along a direction preserves volume.** If `γ` is measurable and invariant under
 translation along `ν`, the shear `z ↦ z + γ z • ν` preserves every additive Haar measure. -/
 theorem measurePreserving_shearAlong (μ : Measure E) [μ.IsAddHaarMeasure]
-    (hγ : Continuous γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) :
+    (hγ : Measurable γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) :
     MeasurePreserving (shearAlong γ ν) μ μ := by
   rcases eq_or_ne ν 0 with rfl | hν
   · have h : shearAlong γ 0 = id := funext fun z => by simp [shearAlong_def]
     exact h ▸ MeasurePreserving.id μ
-  -- Linear coordinates `L : E ≃ E' × ℝ` in which `ν` is the last basis vector `(0, 1)`.
+  -- Linear coordinates `L : E ≃ E' × ℝ` in which `ν` is the last basis vector `(0, 1)`. This
+  -- construction follows Mathlib's
+  -- `integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable`
+  -- (`Mathlib/Analysis/Calculus/LineDeriv/IntegrationByParts.lean`).
   have : Nontrivial E := nontrivial_iff.2 ⟨ν, 0, hν⟩
   let E' := Fin (finrank ℝ E - 1) → ℝ
   obtain ⟨L, hL⟩ : ∃ L : E ≃L[ℝ] (E' × ℝ), L ν = (0, 1) := by
@@ -62,7 +66,7 @@ theorem measurePreserving_shearAlong (μ : Measure E) [μ.IsAddHaarMeasure]
     exact ⟨L₀.trans M, by simp [hM]⟩
   -- In these coordinates the shear is the skew product `S (x, t) = (x, t + g x)`.
   let g : E' → ℝ := fun x => γ (L.symm (x, 0))
-  have hg : Continuous g := hγ.comp (L.symm.continuous.comp (Continuous.prodMk_left 0))
+  have hg : Measurable g := hγ.comp (L.symm.continuous.comp (Continuous.prodMk_left 0)).measurable
   have hshear (z : E) : shearAlong γ ν z = L.symm ((L z).1, (L z).2 + g (L z).1) := by
     have hz : z = L.symm ((L z).1, 0) + (L z).2 • ν := by
       rw [← L.symm_apply_apply ν, hL, ← map_smul, ← map_add]
@@ -75,9 +79,8 @@ theorem measurePreserving_shearAlong (μ : Measure E) [μ.IsAddHaarMeasure]
   -- The skew product preserves the Haar measure `L_* μ`, a multiple of Lebesgue measure.
   have hS : MeasurePreserving (fun p : E' × ℝ => (p.1, p.2 + g p.1)) (μ.map L) (μ.map L) := by
     rw [isAddLeftInvariant_eq_smul (μ.map L) ((volume : Measure E').prod (volume : Measure ℝ))]
-    exact ((MeasurePreserving.id _).skew_product (g := fun x t => t + g x)
-      (continuous_snd.add (hg.comp continuous_fst)).measurable
-      (.of_forall fun x => (measurePreserving_add_right volume (g x)).map_eq)).smul_measure _
+    simpa using (measurePreserving_skew_add_right (volume : Measure E') (volume : Measure ℝ) 0
+      hg).smul_measure _
   have hL' : MeasurePreserving L μ (μ.map L) := ⟨L.continuous.measurable, rfl⟩
   have hLs : MeasurePreserving L.symm (μ.map L) μ :=
     ⟨L.symm.continuous.measurable, by
@@ -86,18 +89,18 @@ theorem measurePreserving_shearAlong (μ : Measure E) [μ.IsAddHaarMeasure]
   convert hLs.comp (hS.comp hL') using 1
   exact funext hshear
 
-/-- **The shear flattens the measure above a graph.** For a unit vector `ν` and a continuous `γ`
+/-- **The shear flattens the measure above a graph.** For a unit vector `ν` and a measurable `γ`
 invariant along `ν`, the shear `shearAlong γ ν` maps an additive Haar measure restricted to the
 half-space `{0 < ⟪y, ν⟫}` to its restriction to the region `{γ x < ⟪x, ν⟫}` above the graph of
 `γ`. -/
 theorem measurePreserving_shearAlong_restrict {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {γ : E → ℝ} {ν : E} (μ : Measure E) [μ.IsAddHaarMeasure] (hν : ‖ν‖ = 1)
-    (hγ : Continuous γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) :
+    (hγ : Measurable γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) :
     MeasurePreserving (shearAlong γ ν) (μ.restrict {y | 0 < ⟪y, ν⟫_ℝ})
       (μ.restrict {x | γ x < ⟪x, ν⟫_ℝ}) := by
   rw [← preimage_shearAlong_setOf_lt_inner hν hγν]
   exact (measurePreserving_shearAlong μ hγ hγν).restrict_preimage
-    (measurableSet_lt hγ.measurable (continuous_id.inner continuous_const).measurable)
+    (measurableSet_lt hγ (continuous_id.inner continuous_const).measurable)
 
 end TauCeti
