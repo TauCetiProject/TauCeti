@@ -10,7 +10,6 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjS
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -349,18 +348,5 @@ theorem PosDef.exists_generalLinearGroup_mul_transpose_eq [DecidableEq ι]
     rw [← hsq, Matrix.det_mul, h, mul_zero] at hpos
     exact lt_irrefl 0 hpos
   exact ⟨Matrix.GeneralLinearGroup.mkOfDetNeZero _ hdet, by simpa [htr] using hsq⟩
-
-/-- Conjugating a real diagonal matrix `diagonal (fun k ↦ (d k : 𝕜))` by
-`diagonal (fun k ↦ (√(q k) : 𝕜))` scales each diagonal entry by `q k` when `0 ≤ q k`. -/
-theorem conjTranspose_diagonal_sqrt_mul_diagonal_mul_diagonal_sqrt [DecidableEq ι] {d q : ι → ℝ}
-    (hq : ∀ k, 0 ≤ q k) :
-    (diagonal fun k ↦ (√(q k) : 𝕜))ᴴ * diagonal (fun k ↦ (d k : 𝕜)) *
-        diagonal (fun k ↦ (√(q k) : 𝕜)) = diagonal fun k ↦ (d k : 𝕜) * (q k : 𝕜) := by
-  have hS_conj : (diagonal fun k ↦ (√(q k) : 𝕜))ᴴ = diagonal fun k ↦ (√(q k) : 𝕜) :=
-    (Matrix.isHermitian_diagonal_ofReal (𝕜 := 𝕜) fun k ↦ √(q k)).eq
-  rw [hS_conj, diagonal_mul_diagonal, diagonal_mul_diagonal]
-  congr 1
-  ext k
-  rw [mul_comm (√(q k) : 𝕜), mul_assoc, ← RCLike.ofReal_mul, Real.mul_self_sqrt (hq k)]
 
 end Matrix

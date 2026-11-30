@@ -16,7 +16,6 @@ import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 import TauCeti.Algebra.Order.Ring.Units
 import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.Matrix.DotProduct
-import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Data.Finset.Basic
