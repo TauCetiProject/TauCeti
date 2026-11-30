@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Rescaling
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Varying
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -229,11 +230,7 @@ theorem eventually_norm_conjWirtingerDeriv_fst_le {K : Set (ℂ × N)} (hK : IsC
     have h2 := ha (u x) hxK
     rw [dist_eq_norm'] at h2
     exact h1.trans_lt h2
-  have him : 0 < (normalDilation J a (u x) (1, 0)).1.im := by
-    have h := (Complex.abs_im_le_norm ((normalDilation J a (u x) (1, 0)).1 - I)).trans_lt
-      (hb.trans_le (min_le_right _ _))
-    rw [Complex.sub_im, Complex.I_im] at h
-    linarith [neg_abs_le ((normalDilation J a (u x) (1, 0)).1.im - 1)]
+  have him := im_pos_of_norm_sub_I_lt_one (hb.trans_le (min_le_right _ _))
   exact (norm_conjWirtingerDeriv_fst_le hu hCR hsq hV him).trans
     (mul_le_mul_of_nonneg_right (hb.le.trans (min_le_left _ _)) (norm_nonneg _))
 
@@ -282,20 +279,12 @@ theorem norm_conjWirtingerDeriv_fst_sub_I_div_two_mul_le (hu : DifferentiableAt 
         mul_le_mul_of_nonneg_left hd (by positivity)
     _ = ‖b - I‖ ^ 2 / 2 * ‖c‖ := by ring
 
-/-- A value within distance `L r` of `i`, with `r ≤ 1 / (2 (|L| + 1))`, lies in the upper half
-plane. -/
-private theorem im_pos_of_norm_sub_I_le_mul {b : ℂ} {L r : ℝ} (hb : ‖b - I‖ ≤ L * r) (hr : 0 ≤ r)
-    (hrL : r ≤ 1 / (2 * (|L| + 1))) : 0 < b.im := by
-  have hLr : L * r < 1 := by
-    have h1 : L * r ≤ |L| * (1 / (2 * (|L| + 1))) :=
-      mul_le_mul (le_abs_self L) hrL hr (abs_nonneg L)
-    have h2 : |L| * (1 / (2 * (|L| + 1))) < 1 := by
-      rw [mul_one_div, div_lt_one (by positivity)]
-      linarith [abs_nonneg L]
-    exact h1.trans_lt h2
-  have h := (Complex.abs_im_le_norm (b - I)).trans_lt (hb.trans_lt hLr)
-  rw [Complex.sub_im, Complex.I_im] at h
-  linarith [neg_abs_le (b.im - 1)]
+/-- Evaluating at the unit base vector `(1, 0)` and projecting to the base does not increase
+norms. -/
+private theorem norm_fst_apply_one_zero_le (T : ℂ × N →L[ℝ] ℂ × N) : ‖(T (1, 0)).1‖ ≤ ‖T‖ :=
+  calc ‖(T (1, 0)).1‖ ≤ ‖T (1, 0)‖ := norm_fst_le _
+    _ ≤ ‖T‖ * ‖((1, 0) : ℂ × N)‖ := T.le_opNorm _
+    _ = ‖T‖ := by rw [Prod.norm_mk, norm_one, norm_zero, max_eq_left zero_le_one, mul_one]
 
 /-- **The base structure is Lipschitz in the normal variable.** If `J` is `C¹` along the zero
 section over a compact set `K` of base points, with base structure `i` there, then `J_E(z, ξ) 1` is
@@ -309,12 +298,10 @@ private theorem exists_pos_forall_norm_fst_apply_sub_I_le {K : Set ℂ} (hK : Is
   refine ⟨δ, hδ, L, fun z hz ξ hξ ↦ ?_⟩
   have h := hL z hz ξ (by simpa using hξ)
   simp only [Function.curry_apply, sub_zero] at h
-  -- Evaluating at the unit vector `(1, 0)` and projecting to the base does not increase norms.
   calc ‖(J (z, ξ) (1, 0)).1 - I‖ = ‖((J (z, ξ) - J (z, 0)) (1, 0)).1‖ := by
         rw [sub_apply, Prod.fst_sub, hJ₀ z hz]
-    _ ≤ ‖J (z, ξ) - J (z, 0)‖ * ‖((1, 0) : ℂ × N)‖ :=
-        (norm_fst_le _).trans ((J (z, ξ) - J (z, 0)).le_opNorm _)
-    _ ≤ L * ‖ξ‖ := by simpa using h
+    _ ≤ ‖J (z, ξ) - J (z, 0)‖ := norm_fst_apply_one_zero_le _
+    _ ≤ L * ‖ξ‖ := h
 
 /-- **The base structure to first order in the normal variable.** If `J` is `C²` along the zero
 section over a compact set `K` of base points, then
@@ -331,13 +318,11 @@ private theorem exists_pos_forall_norm_fst_apply_sub_sub_fderiv_le {K : Set ℂ}
   have h := hL z hz ξ 0 hξ (by simpa using hδ.le)
   have hcurry : Function.curry J z = fun W ↦ J (z, W) := funext fun W ↦ Function.curry_apply J z W
   simp only [hcurry, zero_add, sub_zero, norm_zero, max_eq_left (norm_nonneg ξ)] at h
-  -- Evaluating at the unit vector `(1, 0)` and projecting to the base does not increase norms.
   calc ‖(J (z, ξ) (1, 0)).1 - (J (z, 0) (1, 0)).1 -
           (fderiv ℝ (fun W ↦ J (z, W)) 0 ξ (1, 0)).1‖ =
         ‖((J (z, ξ) - J (z, 0) - fderiv ℝ (fun W ↦ J (z, W)) 0 ξ) (1, 0)).1‖ := by
         simp only [sub_apply, Prod.fst_sub]
-    _ ≤ ‖J (z, ξ) - J (z, 0) - fderiv ℝ (fun W ↦ J (z, W)) 0 ξ‖ * ‖((1, 0) : ℂ × N)‖ :=
-        (norm_fst_le _).trans (ContinuousLinearMap.le_opNorm _ _)
+    _ ≤ ‖J (z, ξ) - J (z, 0) - fderiv ℝ (fun W ↦ J (z, W)) 0 ξ‖ := norm_fst_apply_one_zero_le _
     _ ≤ L * ‖ξ‖ ^ 2 := by simpa [sq, mul_assoc] using h
 
 /-- **Quasiregularity of the projections, linearly in the normal distance.** Let `J` be `C¹` along
@@ -363,8 +348,12 @@ theorem _root_.IsCompact.exists_pos_forall_norm_conjWirtingerDeriv_fst_le {K : S
   have hb : (normalDilation J a (u x) (1, 0)).1 = (J ((u x).1, a • (u x).2) (1, 0)).1 := by
     simp
   have hβ := hL _ hz _ (hξ.trans (min_le_left _ _))
+  have hLξ : L * ‖a • (u x).2‖ < 1 := by
+    have h := hξ.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h
+    nlinarith [le_abs_self L, norm_nonneg (a • (u x).2)]
   have him : 0 < (normalDilation J a (u x) (1, 0)).1.im :=
-    im_pos_of_norm_sub_I_le_mul (hb ▸ hβ) (norm_nonneg _) (hξ.trans (min_le_right _ _))
+    im_pos_of_norm_sub_I_lt_one ((hb ▸ hβ).trans_lt hLξ)
   exact (norm_conjWirtingerDeriv_fst_le hu hCR hsq hV him).trans
     (mul_le_mul_of_nonneg_right (hb ▸ hβ) (norm_nonneg _))
 
@@ -407,8 +396,11 @@ theorem _root_.IsCompact.exists_pos_forall_norm_conjWirtingerDeriv_fst_sub_le {K
   have hβ : ‖b - I‖ ≤ L₁ * ‖ξ‖ := hb ▸ hL₁ _ hz _ hξ₁
   have hr : ‖b - I - β₁‖ ≤ L₂ * ‖ξ‖ ^ 2 := by
     simpa [hb, hJ₀ _ hz] using hL₂ _ hz _ hξ₂
-  have him : 0 < b.im :=
-    im_pos_of_norm_sub_I_le_mul hβ (norm_nonneg _) (hξ.trans (min_le_right _ _))
+  have hLξ : L₁ * ‖ξ‖ < 1 := by
+    have h := hξ.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h
+    nlinarith [le_abs_self L₁, norm_nonneg ξ]
+  have him : 0 < b.im := im_pos_of_norm_sub_I_lt_one (hβ.trans_lt hLξ)
   -- Split the error into the quadratic error of the linearized equation and the second-order
   -- Taylor remainder of the base structure.
   have hlin := norm_conjWirtingerDeriv_fst_sub_I_div_two_mul_le hu hCR hsq hV him
