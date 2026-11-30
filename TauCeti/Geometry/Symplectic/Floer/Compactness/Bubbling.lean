@@ -89,10 +89,10 @@ bounded on compact subsets of an open set `S`, converging on `S` through `e`, co
 `C¹` solution of the Floer equation on `S`
 (`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn`), which applies
 on domains such as a pair of pants once the bubbling points are found by other means. The Floer
-data may also depend on a parameter `p` of a finite-dimensional space, as along the
-one-parameter families of data behind the identities of the pair-of-pants product: if the
-solutions `uₙ` are taken for parameters `pₙ` in a compact set converging to `p₀`, the limit solves
-the Floer equation for the data at `p₀`
+data may also depend on a parameter `p` of a finite-dimensional space, as along the families of
+data behind the identities of the pair-of-pants product and the core perturbations of its
+transversality: if the solutions `uₙ` are taken for parameters `pₙ` in a compact set converging to
+`p₀`, the limit solves the Floer equation for the data at `p₀`
 (`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric`).
 The statement for fixed data is its case of a constant family.
 
@@ -650,9 +650,10 @@ and pointwise in `M`. Then
   the open set of points of `S` at which `v` lies in the source of the chart at `α`;
 * `v` solves the Floer equation on `S` for the limiting data `(J_{p₀}, K_{s,p₀}, K_{t,p₀})`.
 
-This is the regularity statement for the one-parameter families of Floer data along which the
-pair-of-pants product is compared with itself, such as the input-exchange family. The statement is
-local, so `S` need not lie in a compact window. -/
+This is the regularity statement for families of Floer data over a finite-dimensional parameter
+space, such as the input-exchange family along which the pair-of-pants product is compared with
+itself and the core perturbations of its transversality. The statement is local, so `S` need not
+lie in a compact window. -/
 theorem IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric
     {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
