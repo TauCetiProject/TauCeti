@@ -39,9 +39,10 @@ with `K' = TauCeti.Wkp.compLBound 2 j L c`
 (`Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le_of_tsupport_subset`).
 
 The larger cutoff `χ` on the right is needed: a chart distorts the boxes, so the box about `x`
-is carried into a box about `Φ x` of a size controlled by `K`. When `2j > dim E`, the equivalence
-of cutoffs `Submodule.exists_uniformlyLocalMixedSemiclassicalSobolevNorm_le_mul` returns to any
-other nonzero cutoff.
+is carried into a box about `Φ x` of a size controlled by `K`. For real-valued fields with
+`2j > dim E`, the equivalence of cutoffs
+`Submodule.exists_uniformlyLocalMixedSemiclassicalSobolevNorm_le_mul` returns to any other nonzero
+compactly supported cutoff of class `Cʲ`.
 
 When the hypotheses hold on all of `E`, no support condition is needed
 (`Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le`), and with a controlled right
@@ -53,8 +54,6 @@ dilations and is its own chart in the rescaled coordinate
 
 ## Main results
 
-* `Submodule.pow_mul_norm_mixedIteratedFDeriv_comp_normalDilation_inv_sub_le`: the scaled mixed
-  derivatives of the profile `η (N_{h⁻¹} (· - x))` are bounded by the derivatives of `η`.
 * `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le_of_tsupport_subset`: the change of
   tube chart for fields supported in the dilated image of the chart domain.
 * `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le_of_fiberwise_linear`: the change
@@ -99,26 +98,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (V : Submodule ℝ E)
   [V.HasOrthogonalProjection] {j : ℕ} {h L c R B : ℝ} {K : ℝ≥0} {η χ : E → ℝ} {f : E → F}
   {Φ Φ' : E → E} {U : Opens E}
-
-/-- **The profile of a localization has mixed semiclassical bounds.** For `h > 0` and a function
-`η` whose derivatives through order `j` are bounded by `B`, the profile
-`y ↦ η (N_{h⁻¹} (y - x))` of the localization about any centre `x` satisfies
-`h ^ (n - a) ‖∂^{a, n - a} (η (N_{h⁻¹} (· - x)))‖ ≤ B` for `a ≤ n ≤ j`: each normal derivative
-of the profile carries a factor `h⁻¹`, which the weight `h` cancels. -/
-theorem pow_mul_norm_mixedIteratedFDeriv_comp_normalDilation_inv_sub_le {G : Type*}
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {η : E → G} (hh : 0 < h)
-    (hB : ∀ n ≤ j, ∀ y, ‖iteratedFDeriv ℝ n η y‖ ≤ B) (x : E) :
-    ∀ n ≤ j, ∀ a ≤ n, ∀ y, h ^ (n - a) *
-      ‖V.mixedIteratedFDeriv n a (fun y ↦ η (V.normalDilation h⁻¹ (y - x))) y‖ ≤ B := by
-  intro n hn a _ y
-  have hcomp : (fun y ↦ η (V.normalDilation h⁻¹ (y - x))) =
-      fun y ↦ (η ∘ V.normalDilation h⁻¹) (y - x) := rfl
-  rw [hcomp, mixedIteratedFDeriv_comp_sub,
-    V.mixedIteratedFDeriv_comp_normalDilation_of_ne_zero n a η (inv_ne_zero hh.ne')]
-  simp only [Pi.smul_apply, comp_apply, norm_smul, norm_pow,
-    Real.norm_of_nonneg (inv_nonneg.2 hh.le)]
-  rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hh.ne', one_pow, one_mul]
-  exact (V.norm_mixedIteratedFDeriv_le n a η _).trans (hB n hn _)
 
 /-- **The localizations agree with those of a pulled-back localization.** If the localization of
 `f ∘ Φ` about `x` does not vanish at `y₀`, then on the box about `x` the function `f ∘ Φ` agrees
@@ -315,25 +294,23 @@ theorem uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le (hη : ContDiff ℝ 
           V.uniformlyLocalMixedSemiclassicalSobolevNorm j h χ f :=
   V.uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le_of_tsupport_subset hη hηR hηB hχ hχc hχ1
     hf hh hΦ' hK.lipschitzOnWith (fun x _ ↦ hconj x)
-    (V.tsupport_subset_normalDilation_image_top hh.ne' _) hb
+    ((subset_univ _).trans (V.normalDilation_image_top hh.ne').superset) hb
 
-/-- **Equivalence of the uniformly local mixed norms under a change of tube chart.** Let `Φ` be a
-chart with `Φ ∘ N_h = N_h ∘ Φ'`, where `Φ'` is a change of variables of the whole space of order
-`j`, and let `Ψ` be a right inverse of `Φ` (`Φ (Ψ y) = y`), read in the rescaled normal coordinate
-as a `K`-Lipschitz change of variables `Ψ'` of the whole space with constants `L` and `c`. For
-cutoffs `η` and `χ` as in
-`Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le_of_tsupport_subset` and `f` of class
-`Cʲ` such that the `χ`-localizations of `f ∘ Φ` are bounded above, the `η`-localizations of `f` are
-bounded above and `‖f‖_{j,h,V,η} ≤ (j + 1)² 8ʲ B ((j + 1) K' 2ʲ) ‖f ∘ Φ‖_{j,h,V,χ}` with
+/-- **Equivalence of the uniformly local mixed norms under a change of tube chart.** Let `Ψ` be a
+right inverse of a map `Φ` (`Φ (Ψ y) = y`), read in the rescaled normal coordinate
+(`Ψ ∘ N_h = N_h ∘ Ψ'`) as a `K`-Lipschitz change of variables `Ψ'` of the whole space with
+constants `L` and `c`. For cutoffs `η` and `χ` as in
+`Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le_of_tsupport_subset` and `f` such
+that `f ∘ Φ` is of class `Cʲ` with `χ`-localizations bounded above, the `η`-localizations of `f`
+are bounded above and `‖f‖_{j,h,V,η} ≤ (j + 1)² 8ʲ B ((j + 1) K' 2ʲ) ‖f ∘ Φ‖_{j,h,V,χ}` with
 `K' = TauCeti.Wkp.compLBound 2 j L c`. Together with
 `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le`, the uniformly local mixed norms of
 `f` and `f ∘ Φ` are equivalent up to a change of cutoff, with constants independent of `h`. -/
 theorem uniformlyLocalMixedSemiclassicalSobolevNorm_le_mul_comp
-    {Ψ Ψ' : E → E} {L' c' : ℝ} (hη : ContDiff ℝ j η) (hηR : support η ⊆ closedBall 0 R)
+    {Ψ Ψ' : E → E} (hη : ContDiff ℝ j η) (hηR : support η ⊆ closedBall 0 R)
     (hηB : ∀ n ≤ j, ∀ y, ‖iteratedFDeriv ℝ n η y‖ ≤ B)
     (hχ : ContDiff ℝ j χ) (hχc : HasCompactSupport χ) (hχ1 : EqOn χ 1 (closedBall 0 (2 * K * R)))
-    (hf : ContDiff ℝ j f) (hh : 0 < h) (hΦ' : TauCeti.Wkp.IsChangeOfVariables j ⊤ ⊤ Φ' L' c')
-    (hconj : ∀ x, Φ (V.normalDilation h x) = V.normalDilation h (Φ' x))
+    (hfΦ : ContDiff ℝ j (f ∘ Φ)) (hh : 0 < h)
     (hΨ' : TauCeti.Wkp.IsChangeOfVariables j ⊤ ⊤ Ψ' L c) (hK : LipschitzWith K Ψ')
     (hconj' : ∀ x, Ψ (V.normalDilation h x) = V.normalDilation h (Ψ' x))
     (hΦΨ : RightInverse Ψ Φ)
@@ -345,8 +322,6 @@ theorem uniformlyLocalMixedSemiclassicalSobolevNorm_le_mul_comp
         (j + 1) ^ 2 * 8 ^ j * B * ((j + 1) * TauCeti.Wkp.compLBound 2 j L c * 2 ^ j) *
           V.uniformlyLocalMixedSemiclassicalSobolevNorm j h χ (f ∘ Φ) := by
   have hfΦΨ : (f ∘ Φ) ∘ Ψ = f := funext fun y ↦ congrArg f (hΦΨ y)
-  have hfΦ := V.contDiff_comp_of_tsupport_subset_normalDilation_image hf hh.ne' hΦ'.contDiffOn
-    (fun x _ ↦ hconj x) (V.tsupport_subset_normalDilation_image_top hh.ne' _)
   have hle := V.uniformlyLocalMixedSemiclassicalSobolevNorm_comp_le hη hηR hηB hχ hχc hχ1 hfΦ hh
     hΨ' hK hconj' hb
   rwa [hfΦΨ] at hle
