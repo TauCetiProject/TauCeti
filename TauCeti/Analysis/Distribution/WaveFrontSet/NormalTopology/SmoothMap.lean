@@ -95,9 +95,9 @@ private theorem differentiableAt_of_mem (hf : ContDiffOn ℝ ∞ f Ω) {x : E} (
 
 /-- The displacement `(x, y) ↦ (0, f x)` of the shear is continuous where `x ∈ Ω`. -/
 private theorem continuousOn_shearDisp (hf : ContinuousOn f Ω) :
-    ContinuousOn (fun p : WithLp 2 (E × E') ↦ inrL2 ℝ E E' (f p.fst))
-      ((inlL2 ℝ E E' ∘L fstL 2 ℝ E E').range ∩ fstL 2 ℝ E E' ⁻¹' Ω) :=
-  (inrL2 ℝ E E').continuous.comp_continuousOn
+    ContinuousOn (fun p : WithLp 2 (E × E') ↦ inrL 2 ℝ E E' (f p.fst))
+      ((inlL 2 ℝ E E' ∘L fstL 2 ℝ E E').range ∩ fstL 2 ℝ E E' ⁻¹' Ω) :=
+  (inrL 2 ℝ E E').continuous.comp_continuousOn
     (hf.comp (fstL 2 ℝ E E').continuous.continuousOn fun _ hp ↦ hp.2)
 
 /-- The shear `Φ (x, y) = (x, f x + y)` over `Ω`, with inverse `(x, z) ↦ (x, z - f x)`: the inverse
@@ -105,12 +105,12 @@ of the chart straightening the graph of `x ↦ (0, f x)` over the range `E × {0
 `(x, y) ↦ (x, 0)`. It factors the submersion `g (x, y) = f x + y` as `g = π ∘ Φ`. -/
 private def shear (hf : ContinuousOn f Ω) :
     OpenPartialHomeomorph (WithLp 2 (E × E')) (WithLp 2 (E × E')) :=
-  ((inlL2 ℝ E E' ∘L fstL 2 ℝ E E').projectionGraphChart (fun p ↦ inrL2 ℝ E E' (f p.fst))
+  ((inlL 2 ℝ E E' ∘L fstL 2 ℝ E E').projectionGraphChart (fun p ↦ inrL 2 ℝ E E' (f p.fst))
     (Ω.isOpen.preimage (fstL 2 ℝ E E').continuous) (continuousOn_shearDisp hf)
     fun _ _ ↦ by simp).symm
 
 private theorem shear_apply (hf : ContinuousOn f Ω) (p : WithLp 2 (E × E')) :
-    shear hf p = p + inrL2 ℝ E E' (f p.fst) := by
+    shear hf p = p + inrL 2 ℝ E E' (f p.fst) := by
   simp [shear]
 
 private theorem mem_shear_source {hf : ContinuousOn f Ω} {p : WithLp 2 (E × E')} :
@@ -124,8 +124,8 @@ private theorem mem_shear_target {hf : ContinuousOn f Ω} {p : WithLp 2 (E × E'
 /-- The displacement `(x, y) ↦ (0, f x)` is smooth at points with `x ∈ Ω`. -/
 private theorem contDiffAt_shearDisp (hf : ContDiffOn ℝ ∞ f Ω) {p : WithLp 2 (E × E')}
     (hp : p.fst ∈ Ω) :
-    ContDiffAt ℝ ∞ (fun q : WithLp 2 (E × E') ↦ inrL2 ℝ E E' (f q.fst)) p :=
-  (inrL2 ℝ E E').contDiff.contDiffAt.comp p
+    ContDiffAt ℝ ∞ (fun q : WithLp 2 (E × E') ↦ inrL 2 ℝ E E' (f q.fst)) p :=
+  (inrL 2 ℝ E E').contDiff.contDiffAt.comp p
     ((hf.contDiffAt (Ω.isOpen.mem_nhds hp)).comp p (fstL 2 ℝ E E').contDiff.contDiffAt)
 
 private theorem contDiffOn_shear (hf : ContDiffOn ℝ ∞ f Ω) :
@@ -142,18 +142,18 @@ private theorem contDiffOn_shear_symm (hf : ContDiffOn ℝ ∞ f Ω) :
 private theorem hasFDerivAt_shear (hf : ContDiffOn ℝ ∞ f Ω) {p : WithLp 2 (E × E')}
     (hp : p.fst ∈ Ω) :
     HasFDerivAt (shear hf.continuousOn)
-      (ContinuousLinearMap.id ℝ _ + inrL2 ℝ E E' ∘L fderiv ℝ f p.fst ∘L fstL 2 ℝ E E') p := by
-  have hfd : HasFDerivAt f (fderiv ℝ f p.fst) ((inlL2 ℝ E E' ∘L fstL 2 ℝ E E') p).fst := by
+      (ContinuousLinearMap.id ℝ _ + inrL 2 ℝ E E' ∘L fderiv ℝ f p.fst ∘L fstL 2 ℝ E E') p := by
+  have hfd : HasFDerivAt f (fderiv ℝ f p.fst) ((inlL 2 ℝ E E' ∘L fstL 2 ℝ E E') p).fst := by
     simpa using (differentiableAt_of_mem hf hp).hasFDerivAt
-  have hg : HasFDerivAt (fun q : WithLp 2 (E × E') ↦ inrL2 ℝ E E' (f q.fst))
-      (inrL2 ℝ E E' ∘L fderiv ℝ f p.fst ∘L fstL 2 ℝ E E') ((inlL2 ℝ E E' ∘L fstL 2 ℝ E E') p) :=
-    (inrL2 ℝ E E').hasFDerivAt.comp _ (hfd.comp _ (fstL 2 ℝ E E').hasFDerivAt)
-  exact ((inlL2 ℝ E E' ∘L fstL 2 ℝ E E').hasFDerivAt_projectionGraphChart_symm _ _ _ _
+  have hg : HasFDerivAt (fun q : WithLp 2 (E × E') ↦ inrL 2 ℝ E E' (f q.fst))
+      (inrL 2 ℝ E E' ∘L fderiv ℝ f p.fst ∘L fstL 2 ℝ E E') ((inlL 2 ℝ E E' ∘L fstL 2 ℝ E E') p) :=
+    (inrL 2 ℝ E E').hasFDerivAt.comp _ (hfd.comp _ (fstL 2 ℝ E E').hasFDerivAt)
+  exact ((inlL 2 ℝ E E' ∘L fstL 2 ℝ E E').hasFDerivAt_projectionGraphChart_symm _ _ _ _
     hg).congr_fderiv (by ext; simp)
 
 private theorem surjective_fderiv_shear (hf : ContDiffOn ℝ ∞ f Ω) {p : WithLp 2 (E × E')}
     (hp : p.fst ∈ Ω) : Surjective (fderiv ℝ (shear hf.continuousOn) p) := fun w ↦
-  ⟨w - inrL2 ℝ E E' (fderiv ℝ f p.fst w.fst), by
+  ⟨w - inrL 2 ℝ E E' (fderiv ℝ f p.fst w.fst), by
     rw [(hasFDerivAt_shear hf hp).fderiv]
     simp⟩
 

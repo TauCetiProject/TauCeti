@@ -96,7 +96,7 @@ Taubes measures the fields near a pseudoholomorphic curve, at the scale `h = (2r
   uniformly local norms.
 * `Submodule.mixedSemiclassicalSobolevNorm_hyperplane_le`: the trace estimate for the mixed norms of
   a tube, uniformly in `h`, across a normal or a horizontal coordinate.
-* `Submodule.mixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL2`,
+* `Submodule.mixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL`,
   `Submodule.mixedSemiclassicalSobolevNorm_hyperplane_le_comap_sndₗ`: the tangent and normal
   cases with the normal subspaces expressed through the coordinate embedding and projection.
 * `Submodule.mixedSemiclassicalSobolevNorm_localization_hyperplane_le`: centre by centre, the
@@ -104,7 +104,7 @@ Taubes measures the fields near a pseudoholomorphic curve, at the scale `h = (2r
   about `(a, x)`.
 * `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le`: the trace estimate for the
   uniformly local mixed norms of a tube, uniformly in `h`, with its tangent and normal cases
-  `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL2` and
+  `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL` and
   `Submodule.uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le_comap_sndₗ`.
 
 ## References
@@ -279,12 +279,12 @@ coordinate of `ℝ × E` is a tangent direction. For `h > 0` and `u` compactly s
 `Cʲ⁺¹` on `ℝ × E`, the restriction of `u` to the hyperplane `{a} × E` satisfies
 `‖u(a, ·)‖_{j,h,V} ≤ (j + 1) 2ʲ⁺² ‖u‖_{j+1,h,V}`. The constant is independent of `h`, `a` and
 `u`. -/
-theorem mixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL2 {u : WithLp 2 (ℝ × E) → F}
+theorem mixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL {u : WithLp 2 (ℝ × E) → F}
     (hu : ContDiff ℝ (j + 1) u) (hsupp : HasCompactSupport u) (hh : 0 < h) (a : ℝ) :
     V.mixedSemiclassicalSobolevNorm j h (fun y ↦ u (WithLp.toLp 2 (a, y))) ≤
       (j + 1) * 2 ^ (j + 2) *
-        (V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).mixedSemiclassicalSobolevNorm (j + 1) h u := by
-  simpa only [← V.map_inrL2_eq_comap_bot_prod] using
+        (V.map (WithLp.inrL 2 ℝ ℝ E).toLinearMap).mixedSemiclassicalSobolevNorm (j + 1) h u := by
+  simpa only [← V.map_inrL_eq_comap_bot_prod] using
     V.mixedSemiclassicalSobolevNorm_hyperplane_le ⊥ hu hsupp hh a
 
 /-- **The trace on a normal hyperplane, uniformly in the scale.** Let `V` be a subspace of `E`,
@@ -382,21 +382,21 @@ of `ℝ × E` through the vectors `(0, v)`, `v ∈ V`, so that the first coordin
 `h > 0`, a compactly supported cutoff `η` of class `Cʲ⁺¹` and `f` of class `Cʲ⁺¹` whose
 localizations at order `j + 1` are bounded above,
 `‖f(a, ·)‖_{j,h,V,η(0, ·)} ≤ (j + 1) 2ʲ⁺² ‖f‖_{j+1,h,V,η}`. -/
-theorem uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL2
+theorem uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le_map_inrL
     (hη : ContDiff ℝ (j + 1) η) (hηc : HasCompactSupport η) (hf : ContDiff ℝ (j + 1) f)
     (hh : 0 < h)
     (hb : BddAbove (Set.range fun z ↦
-      (V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).mixedSemiclassicalSobolevNorm (j + 1) h fun y ↦
-        η ((V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).normalDilation h⁻¹ (y - z)) • f y))
+      (V.map (WithLp.inrL 2 ℝ ℝ E).toLinearMap).mixedSemiclassicalSobolevNorm (j + 1) h fun y ↦
+        η ((V.map (WithLp.inrL 2 ℝ ℝ E).toLinearMap).normalDilation h⁻¹ (y - z)) • f y))
     (a : ℝ) :
     V.uniformlyLocalMixedSemiclassicalSobolevNorm j h (fun y : E ↦ η (WithLp.toLp 2 (0, y)))
         (fun y ↦ f (WithLp.toLp 2 (a, y))) ≤
       (j + 1) * 2 ^ (j + 2) *
-        (V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).uniformlyLocalMixedSemiclassicalSobolevNorm
+        (V.map (WithLp.inrL 2 ℝ ℝ E).toLinearMap).uniformlyLocalMixedSemiclassicalSobolevNorm
           (j + 1) h η f := by
-  simpa only [← V.map_inrL2_eq_comap_bot_prod] using
+  simpa only [← V.map_inrL_eq_comap_bot_prod] using
     V.uniformlyLocalMixedSemiclassicalSobolevNorm_hyperplane_le ⊥ hη hηc hf hh
-      (by simpa only [← V.map_inrL2_eq_comap_bot_prod] using hb) a
+      (by simpa only [← V.map_inrL_eq_comap_bot_prod] using hb) a
 
 /-- **The uniformly local trace on a normal hyperplane.** With `V` read as part of the normal
 directions of `ℝ × E` through the vectors `(s, v)`, `v ∈ V`, so that the first coordinate is

@@ -74,7 +74,9 @@ linear maps is identified with the product of their sources.
 * `TauCeti.isBounded_range_toLp` — `Set.range (fun i ↦ WithLp.toLp p (f i, g i))` is bounded if
   and only if `Set.range f` and `Set.range g` are bounded.
 * `TauCeti.toLp_prodMk_eq_add` — `x ↦ (f x, u x)` is `x ↦ ι₁ (f x) + ι₂ (u x)`.
-* `WithLp.inlL`, `WithLp.inrL` — the inclusions of the two factors into `WithLp p (α × β)`.
+* `WithLp.inlL`, `WithLp.inrL` — the inclusions of the two factors into `WithLp p (α × β)`, right
+  inverses of the projections `WithLp.fstL` and `WithLp.sndL` (`WithLp.fstL_comp_inlL`,
+  `WithLp.sndL_comp_inrL`).
 * `ContinuousLinearMap.withLpProd_ext` — continuous linear maps on `WithLp p (α × β)` agreeing on
   both factors are equal.
 * `ContinuousLinearMap.withLpProdMap` — the block sum `f ⊕ g` on `WithLp p (α × β)`.
@@ -342,6 +344,14 @@ theorem inlL_apply (x : α) : inlL p 𝕜 α β x = toLp p (x, 0) :=
 @[simp]
 theorem inrL_apply (y : β) : inrL p 𝕜 α β y = toLp p (0, y) :=
   (rfl)
+
+@[simp] theorem fstL_comp_inlL : fstL p 𝕜 α β ∘L inlL p 𝕜 α β = 1 := by ext; simp
+
+@[simp] theorem sndL_comp_inrL : sndL p 𝕜 α β ∘L inrL p 𝕜 α β = 1 := by ext; simp
+
+@[simp] theorem fstL_comp_inrL : fstL p 𝕜 α β ∘L inrL p 𝕜 α β = 0 := by ext; simp
+
+@[simp] theorem sndL_comp_inlL : sndL p 𝕜 α β ∘L inlL p 𝕜 α β = 0 := by ext; simp
 
 end Inclusions
 

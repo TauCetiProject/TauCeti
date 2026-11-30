@@ -418,16 +418,16 @@ theorem notMem_waveFrontSet_pullback_inl {W : Opens (WithLp 2 (E × D))}
   intro x hx η _ hmem
   obtain ⟨hxW, ζ, hζ, hadj⟩ := mem_covectorPullback.1 (waveFrontSet_pullback_subset hF hFW hS hmem)
   refine h x hx ζ (by simpa [hgF hx] using hζ) ?_
-  -- `g = F ∘ ι` near `x` for the inclusion `ι = inlL2`, whose transpose is the first projection.
-  have hFι : (fun x ↦ F (toLp 2 (x, (0 : D)))) = F ∘ inlL2 ℝ E D := by
+  -- `g = F ∘ ι` near `x` for the inclusion `ι = inlL 2`, whose transpose is the first projection.
+  have hFι : (fun x ↦ F (toLp 2 (x, (0 : D)))) = F ∘ inlL 2 ℝ E D := by
     ext
     simp
-  have hFx : DifferentiableAt ℝ F (inlL2 ℝ E D x) := by
+  have hFx : DifferentiableAt ℝ F (inlL 2 ℝ E D x) := by
     simpa using (hF.differentiableOn (by simp) _ hxW).differentiableAt (W.isOpen.mem_nhds hxW)
   simp only at hadj
   rw [(eventuallyEq_of_mem (U.isOpen.mem_nhds hx) hgF).fderiv_eq, hFι,
-    fderiv_comp x hFx (inlL2 ℝ E D).differentiableAt]
-  simp [ContinuousLinearMap.adjoint_comp, adjoint_inlL2, hadj]
+    fderiv_comp x hFx (inlL 2 ℝ E D).differentiableAt]
+  simp [ContinuousLinearMap.adjoint_comp, adjoint_inlL, hadj]
 
 /-- **Restricting a pullback to `E × {0}`** (Hörmander I, Theorem 8.2.4). Let `F` be smooth from
 an open set `W` of `E × D` into `Ω'`, with `U × {0} ⊆ W`, and let `g = (x ↦ F (x, 0))` on `U`. If
