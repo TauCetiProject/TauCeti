@@ -186,10 +186,12 @@ theorem factorsThrough_div_iff_forall_mem_ker_unitsMap {R : Type*} [CommMonoidWi
     (χ / ψ).FactorsThrough d ↔ ∀ u ∈ (ZMod.unitsMap hd).ker, χ u = ψ u := by
   rw [factorsThrough_iff_ker_unitsMap hd]
   refine forall₂_congr fun u _ ↦ ?_
-  have hψ : IsUnit (ψ u) := by simpa only [MulChar.coe_toUnitHom] using (ψ.toUnitHom u).isUnit
-  rw [MonoidHom.mem_ker, ← Units.val_eq_one, MulChar.coe_toUnitHom, div_eq_mul_inv,
-    MulChar.coeToFun_mul, Pi.mul_apply, MulChar.inv_apply_eq_inv, ← hψ.mul_left_inj, mul_assoc,
-    Ring.inverse_mul_cancel _ hψ, mul_one, one_mul]
+  -- Work in the unit group, where `(χ / ψ) u = χ u / ψ u`.
+  have h : (χ / ψ).toUnitHom u = χ.toUnitHom u / ψ.toUnitHom u := by
+    simp only [MulChar.toUnitHom_eq, ← MulChar.mulEquivToUnitHom_apply, map_div,
+      MonoidHom.div_apply]
+  rw [MonoidHom.mem_ker, h, div_eq_one, Units.ext_iff, MulChar.coe_toUnitHom,
+    MulChar.coe_toUnitHom]
 
 /-- **A primitivity criterion at a prime-power level.** A character of level `p ^ k` taking
 different values on two level-units congruent modulo `p ^ (k - 1)` cannot factor through a proper
