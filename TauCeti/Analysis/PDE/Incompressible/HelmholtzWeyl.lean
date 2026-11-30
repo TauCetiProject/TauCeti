@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Liouville
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 import TauCeti.Analysis.Sobolev.D1p0.Wasserstein
+import TauCeti.MeasureTheory.Function.Lp.Subsingleton
 
 /-!
 # The Helmholtz–Weyl decomposition on `L²`
@@ -131,7 +132,7 @@ by Weyl's lemma, and a square integrable harmonic function on the whole space is
 theorem eq_zero_of_mem_solenoidalLp_of_mem_curlFreeLp {u : Lp E 2 μ}
     (hs : u ∈ solenoidalLp E 2 μ) (hc : u ∈ curlFreeLp μ) : u = 0 := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · exact Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _)
+  · exact Subsingleton.elim _ _
   obtain ⟨h, hh, hae⟩ := (weaklyHarmonicOn_of_mem_curlFreeLp hs hc).exists_harmonicOnNhd_ae_eq
   rw [Opens.coe_top, Measure.restrict_univ] at hae
   have h0 : h = 0 := eq_zero_of_memLp_of_laplacian_eq_smul (μ := μ) (V := 0)

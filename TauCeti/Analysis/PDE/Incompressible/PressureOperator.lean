@@ -19,6 +19,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Function.Lp.Subsingleton
 
 /-!
 # The pressure operator
@@ -107,7 +108,8 @@ private def realRieszTransform₂ (v w : E) :
 
 private theorem realRieszTransform₂_apply (v w : E) (f : Lp ℝ 2 (volume : Measure E)) :
     realRieszTransform₂ v w f = Complex.reCLM.compLp
-      (rieszTransform ℂ v (rieszTransform ℂ w (Complex.ofRealCLM.compLp f))) := rfl
+      (rieszTransform ℂ v (rieszTransform ℂ w (Complex.ofRealCLM.compLp f))) := by
+  simp [realRieszTransform₂]
 
 variable {ι : Type*} [Fintype ι]
 
@@ -149,7 +151,7 @@ private theorem exists_eLpNorm_pressureOperatorTwo_le (b : OrthonormalBasis ι �
       eLpNorm (pressureOperatorTwo b F) p volume ≤ C * eLpNorm F p volume := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · refine ⟨0, fun F ↦ ?_⟩
-    have hF : F = 0 := Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _)
+    have hF : F = 0 := Subsingleton.elim _ _
     rw [hF, map_zero, eLpNorm_congr_ae (Lp.coeFn_zero ℝ 2 volume), eLpNorm_zero]
     exact zero_le
   obtain ⟨C, hC⟩ := exists_eLpNorm_realRieszTransform₂_le (E := E) hp₁ hp
@@ -299,8 +301,8 @@ theorem pressureOperator_ae_eq {q : ℝ≥0∞} [Fact (1 ≤ q)] (hp₁ : 1 < p)
     {G : Lp (E →L[ℝ] E) q (volume : Measure E)} (hFG : F =ᵐ[volume] G) :
     pressureOperator hp₁ hp F =ᵐ[volume] pressureOperator hq₁ hq G := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · have hF : F = 0 := Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _)
-    have hG : G = 0 := Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _)
+  · have hF : F = 0 := Subsingleton.elim _ _
+    have hG : G = 0 := Subsingleton.elim _ _
     rw [hF, hG, map_zero, map_zero]
     exact (Lp.coeFn_zero _ _ _).trans (Lp.coeFn_zero _ _ _).symm
   refine (ae_eq_pressureOperator_iff hq₁ hq G Fact.out hp (Lp.memLp _)).2 fun φ ↦ ?_
@@ -350,7 +352,7 @@ private theorem pressureOperator_two_eq (b : OrthonormalBasis ι ℝ E) :
     pressureOperator ENNReal.one_lt_two ENNReal.ofNat_ne_top = pressureOperatorTwo b := by
   refine ContinuousLinearMap.ext fun F ↦ ?_
   rcases subsingleton_or_nontrivial E with hE | hE
-  · have hF : F = 0 := Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _)
+  · have hF : F = 0 := Subsingleton.elim _ _
     rw [hF, map_zero, map_zero]
   refine (Lp.ext ((ae_eq_pressureOperator_iff ENNReal.one_lt_two ENNReal.ofNat_ne_top F one_le_two
     ENNReal.ofNat_ne_top (Lp.memLp _)).2 fun φ ↦ ?_)).symm

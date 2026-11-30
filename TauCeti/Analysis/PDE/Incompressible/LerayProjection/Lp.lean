@@ -15,6 +15,8 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Function.Lp.Subsingleton
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 
 /-!
 # The Leray projection on `Lᵖ`
@@ -115,19 +117,11 @@ theorem innerSL_compLp_lerayProjectionLp (hp₁ : 1 < p) (hp : p ≠ ∞) (v : E
   have h : (innerSL ℝ v).compLpL p volume (lerayProjectionLp hp₁ hp u) =
       (innerSL ℝ v).compLpL p volume u + T v := by
     rw [hT, lerayProjectionLp]
-    simp only [add_apply, sum_apply, map_add, map_sum,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ ↦ Lp.ext ?_
-    let g := T (b i)
-    filter_upwards [(innerSL ℝ v).coeFn_compLpL
-        ((ContinuousLinearMap.toSpanSingleton ℝ (b i)).compLpL p volume g),
-      (ContinuousLinearMap.toSpanSingleton ℝ (b i)).coeFn_compLpL g,
-      Lp.coeFn_smul ⟪b i, v⟫ g] with x h₁ h₂ h₃
-    refine h₁.trans (Eq.trans ?_ h₃.symm)
-    rw [h₂]
-    simp [real_inner_comm, mul_comm]
-  exact h
+    simp only [add_apply, sum_apply, map_add, map_sum, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.id_apply, ContinuousLinearMap.compLpL_toSpanSingleton,
+      innerSL_apply_apply, real_inner_comm v]
+    simp [T, b]
+  simpa only [ContinuousLinearMap.compLpL_apply, T, LinearMap.coe_mk, AddHom.coe_mk] using h
 
 /-- The Leray projection on `Lᵖ` is bounded, with `‖ℙ‖ ≤ 1 + d ‖Π‖`. Here `d` is the dimension of
 `E`, and `‖Π‖` is the operator norm of the pressure operator on `Lᵖ`, which depends only on `E`
@@ -169,19 +163,12 @@ private theorem inner_lerayProjectionLp_ae_eq (hp₁ : 1 < p) (hp : p ≠ ∞) (
   rw [innerSL_apply_apply] at h₁ h₂
   rw [← h₁, innerSL_compLp_lerayProjectionLp, h₃, Pi.add_apply, h₂]
 
-/-- Two fields in Lebesgue spaces agree if all their components do. -/
-private theorem ae_eq_of_forall_inner_ae_eq {f g : E → E}
-    (h : ∀ v, (fun x ↦ ⟪v, f x⟫) =ᵐ[volume] fun x ↦ ⟪v, g x⟫) : f =ᵐ[volume] g := by
-  refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_forall_inner (𝕜 := ℝ) fun v ↦ ?_)
-  filter_upwards [h v] with x hx
-  simp [inner_sub_right, hx]
-
 /-- **The Leray projection does not depend on the exponent**: if `u ∈ Lᵖ ∩ L^q`, then the Leray
 projections on `Lᵖ` and on `L^q` send `u` to the same field. -/
 theorem lerayProjectionLp_ae_eq (hp₁ : 1 < p) (hp : p ≠ ∞) (hq₁ : 1 < q) (hq : q ≠ ∞)
     {u : Lp E p (volume : Measure E)} {v : Lp E q (volume : Measure E)} (huv : u =ᵐ[volume] v) :
     lerayProjectionLp hp₁ hp u =ᵐ[volume] lerayProjectionLp hq₁ hq v := by
-  refine ae_eq_of_forall_inner_ae_eq fun w ↦ ?_
+  refine ae_eq_of_forall_inner (𝕜 := ℝ) fun w ↦ ?_
   let L : E →L[ℝ] E →L[ℝ] E := rankOne ℝ w
   have hL : L.compLp u =ᵐ[volume] L.compLp v := by
     filter_upwards [L.coeFn_compLp u, L.coeFn_compLp v, huv] with x h₁ h₂ h₃
@@ -197,8 +184,8 @@ private theorem lerayProjectionLp_of_mem_solenoidalLp (hp₁ : 1 < p) (hp : p �
     {u : Lp E p (volume : Measure E)} (hu : u ∈ solenoidalLp E p volume) :
     lerayProjectionLp hp₁ hp u = u := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · exact Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _)
-  refine Lp.ext (ae_eq_of_forall_inner_ae_eq fun v ↦ ?_)
+  · exact Subsingleton.elim _ _
+  refine Lp.ext (ae_eq_of_forall_inner (𝕜 := ℝ) fun v ↦ ?_)
   have h0 := (ae_eq_pressureOperator_rankOne_iff hp₁ hp v u one_le_two ENNReal.ofNat_ne_top
     (q := fun _ ↦ 0) MemLp.zero).2 fun φ ↦ by
       simp only [mul_zero, integral_zero,
@@ -212,8 +199,8 @@ theorem HasWeakFDerivOn.lerayProjectionLp_eq_zero (hp₁ : 1 < p) (hp : p ≠ �
     (hπ : HasWeakFDerivOn volume ⊤ π fun x ↦ innerSL ℝ (w x)) :
     lerayProjectionLp hp₁ hp w = 0 := by
   rcases subsingleton_or_nontrivial E with hE | hE
-  · exact Lp.ext (.of_forall fun _ ↦ Subsingleton.elim _ _)
-  refine Lp.ext (ae_eq_of_forall_inner_ae_eq fun v ↦ ?_)
+  · exact Subsingleton.elim _ _
+  refine Lp.ext (ae_eq_of_forall_inner (𝕜 := ℝ) fun v ↦ ?_)
   have h0 := (ae_eq_pressureOperator_rankOne_iff hp₁ hp v w Fact.out hp
     (q := fun x ↦ -⟪v, w x⟫) ((Lp.memLp w).const_inner v).neg).2 fun φ ↦ by
       have h₁ := (hπ.hasWeakLineDerivOn v).integral_lineDeriv_smul_eq_neg_integral_smul
