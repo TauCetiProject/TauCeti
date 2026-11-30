@@ -137,20 +137,20 @@ theorem cpow_add (ν μ : ℂ) : cpow (ν + μ) = (cpow ν).pmul (cpow μ) := by
 
 /-- The twist of an arithmetic function `f` by `n ^ ν` has the value `f n * n ^ ν` at every `n`,
 including `n = 0`, where `f` vanishes. -/
-theorem pmul_cpow_apply (f : ArithmeticFunction ℂ) (ν : ℂ) (n : ℕ) :
+theorem _root_.ArithmeticFunction.pmul_cpow_apply (f : ArithmeticFunction ℂ) (ν : ℂ) (n : ℕ) :
     f.pmul (cpow ν) n = f n * (n : ℂ) ^ ν := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · rw [pmul_apply, cpow_apply ν hn]
 
 /-- The twist of an arithmetic function `f` by `n ^ ν`, as a function. -/
-theorem coe_pmul_cpow (f : ArithmeticFunction ℂ) (ν : ℂ) :
+theorem _root_.ArithmeticFunction.coe_pmul_cpow (f : ArithmeticFunction ℂ) (ν : ℂ) :
     ⇑(f.pmul (cpow ν)) = fun n : ℕ ↦ f n * (n : ℂ) ^ ν :=
-  funext (pmul_cpow_apply f ν)
+  funext (ArithmeticFunction.pmul_cpow_apply f ν)
 
 /-- Twisting by `n ^ ν` and then by `n ^ (-ν)` returns the original arithmetic function. -/
 @[simp]
-theorem pmul_cpow_pmul_cpow_neg (f : ArithmeticFunction ℂ) (ν : ℂ) :
+theorem _root_.ArithmeticFunction.pmul_cpow_pmul_cpow_neg (f : ArithmeticFunction ℂ) (ν : ℂ) :
     (f.pmul (cpow ν)).pmul (cpow (-ν)) = f := by
   rw [pmul_assoc, ← cpow_add, add_neg_cancel, cpow_zero, pmul_zeta]
 
