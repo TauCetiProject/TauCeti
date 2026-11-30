@@ -131,7 +131,7 @@ private theorem exists_isNoetherian_pow_le_fg (hts : algebraMap B D t * algebraM
     M i j, ⟨h_le, ?_⟩, Submodule.fg_span (toFinite _), by simpa using h_mul k j i (-k)⟩
   simp only [M, ← Submodule.span_union, ← Set.union_mul, ← Set.image_union]
   exact Submodule.span_mono (Set.mul_subset_mul_right (Set.image_mono
-    (Set.Icc_subset_Icc_union_Icc_union_Icc i j k)))
+    (Set.Icc_subset_Icc_union_Icc_union_Icc i j (-k) k)))
 
 /-- Lift a pair of idempotents `x : B` and `y : C` modulo `I` whose cross-differences in `D` are
 divisible by `ϖ ∈ I` to a single element `k : A` congruent to `x` and `y` modulo `I`. -/

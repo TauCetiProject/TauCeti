@@ -183,6 +183,8 @@ theorem exists_mem_extendedIdeal_dvd [PreValuationRing D] (J : Ideal D)
   exact ⟨toRingHom B d, Ideal.mem_map_of_mem _ hd, hdx⟩
 
 /-- The functor `B ↦ B / J B` on `absolutelyIntegrallyClosedSubrings γ`, ordered by inclusion. -/
+-- Exposed so `obj` is definitionally visible in `quotientFunctor_map` without `eqToHom` under
+-- Lean's `module` system.
 @[expose]
 def quotientFunctor (J : Ideal D) (γ : D →+* K) :
     absolutelyIntegrallyClosedSubrings γ ⥤ CommRingCat where
@@ -346,6 +348,12 @@ theorem coe_adjoinChartGen [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrin
     (adjoinChartGen B s : K) = s :=
   (rfl)
 
+/-- Every subring `B` sits inside `adjoinChart B s`. -/
+theorem le_adjoinChart [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ) (s : K) :
+    B ≤ adjoinChart B s :=
+  fun x hx ↦ (_root_.integralClosure (Algebra.adjoin B.val {s}) K).algebraMap_mem
+    (algebraMap B.val _ ⟨x, hx⟩)
+
 /-- An integrally closed subring `U` of `K` contains `adjoinChart B s` if and only if it contains
 `B` and `s`. -/
 theorem adjoinChart_val_le_iff [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ) (s : K)
@@ -375,12 +383,18 @@ theorem overlapChart_val [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings
         K).toSubring :=
   (rfl)
 
+/-- Every subring `B` sits inside `overlapChart B ht`. -/
+theorem le_overlapChart [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ) {t : K}
+    (ht : t ≠ 0) :
+    B ≤ overlapChart B ht :=
+  fun x hx ↦ (_root_.integralClosure _ K).algebraMap_mem (algebraMap B.val _ ⟨x, hx⟩)
+
 /-- The left chart `adjoinChart B t` sits inside `overlapChart B ht`. -/
 theorem adjoinChart_le_overlapChart [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ)
     {t : K} (ht : t ≠ 0) :
     adjoinChart B t ≤ overlapChart B ht :=
   Subring.integralClosure_adjoin_toSubring_le_iff.mpr
-    ⟨fun x hx ↦ (_root_.integralClosure _ K).algebraMap_mem (algebraMap B.val _ ⟨x, hx⟩),
+    ⟨le_overlapChart B ht,
       (_root_.integralClosure _ K).algebraMap_mem
         (⟨Units.mk0 t ht, Algebra.subset_adjoin (Set.mem_insert _ _)⟩ :
           Algebra.adjoin B.val {(Units.mk0 t ht : K), (((Units.mk0 t ht)⁻¹ : Kˣ) : K)})⟩
@@ -390,7 +404,7 @@ theorem adjoinChart_inv_le_overlapChart [IsAlgClosed K] (B : absolutelyIntegrall
     {t : K} (ht : t ≠ 0) :
     adjoinChart B t⁻¹ ≤ overlapChart B ht :=
   Subring.integralClosure_adjoin_toSubring_le_iff.mpr
-    ⟨fun x hx ↦ (_root_.integralClosure _ K).algebraMap_mem (algebraMap B.val _ ⟨x, hx⟩),
+    ⟨le_overlapChart B ht,
       (_root_.integralClosure _ K).algebraMap_mem
         (⟨((Units.mk0 t ht)⁻¹ : Kˣ), Algebra.subset_adjoin (Set.mem_insert_of_mem _ rfl)⟩ :
           Algebra.adjoin B.val {(Units.mk0 t ht : K), (((Units.mk0 t ht)⁻¹ : Kˣ) : K)})⟩
@@ -484,11 +498,8 @@ theorem isSplitting_adjoinChart [IsAlgClosed K] (B : absolutelyIntegrallyClosedS
     (ht : t ∉ B.val) (ht_inv : t⁻¹ ∉ B.val) :
     IsSplitting B (adjoinChart B t) (adjoinChart B t⁻¹)
       (overlapChart B (TauCeti.ne_zero_of_notMem ht)) := by
-  have hlt : ∀ {s : K}, s ∉ B.val → B < adjoinChart B s := fun {s} hs ↦ by
-    rw [← Subtype.coe_lt_coe, lt_iff_le_not_ge]
-    refine ⟨fun x hx ↦ (_root_.integralClosure _ K).algebraMap_mem (algebraMap B.val _ ⟨x, hx⟩),
-      fun hle ↦ hs (hle ((_root_.integralClosure _ K).algebraMap_mem
-        (⟨s, Algebra.self_mem_adjoin_singleton B.val s⟩ : Algebra.adjoin B.val {s})))⟩
+  have hlt : ∀ {s : K}, s ∉ B.val → B < adjoinChart B s := fun {s} hs ↦
+    lt_iff_le_not_ge.mpr ⟨le_adjoinChart B s, fun hle ↦ hs (hle (adjoinChartGen B s).property)⟩
   refine ⟨hlt ht, hlt ht_inv, overlapChart_val_eq_sup B (TauCeti.ne_zero_of_notMem ht),
     fun V hV ↦ ?_⟩
   have : IsIntegrallyClosedIn V.toSubring K := inferInstanceAs (IsIntegrallyClosedIn V K)
@@ -498,6 +509,8 @@ theorem isSplitting_adjoinChart [IsAlgClosed K] (B : absolutelyIntegrallyClosedS
 
 /-- The functor `B ↦ LocallyConstant (Spec (B / J B)) Λ` on
 `absolutelyIntegrallyClosedSubrings γ`. -/
+-- Exposed so `obj` is definitionally visible in `locallyConstantFunctor_map_apply` without
+-- `eqToHom` under Lean's `module` system.
 @[expose]
 def locallyConstantFunctor (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommGroup Λ] :
     absolutelyIntegrallyClosedSubrings γ ⥤ AddCommGrpCat where

@@ -49,6 +49,8 @@ universe u v
 
 /-- The canonical Mayer–Vietoris short complex `F a ⟶ F b₁ × F b₂ ⟶ F c` for a functor
 `F : P ⥤ AddCommGrpCat` from a preorder `P` and `a ≤ b₁ ≤ c`, `a ≤ b₂ ≤ c`. -/
+-- Exposed so `X₁`, `X₂`, `X₃` are definitionally visible in `mayerVietorisShortComplex_f_apply`
+-- and `mayerVietorisShortComplex_g_apply` without `eqToHom` under Lean's `module` system.
 @[expose]
 def mayerVietorisShortComplex {P : Type v} [Preorder P] (F : P ⥤ AddCommGrpCat.{u})
     {a b₁ b₂ c : P} (l₁ : a ≤ b₁) (l₂ : a ≤ b₂) (h₁ : b₁ ≤ c) (h₂ : b₂ ≤ c) :
