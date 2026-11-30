@@ -471,6 +471,9 @@ private theorem exact_moduleCatEquivModCatFreeIso_iff {m n : ℕ} {M : ModuleCat
       (moduleCatEquivModCatFreeIso A (Fin n)).inv ≫
         ((moduleCatEquivModCat A).functor.map p).hom = 0) :
     (ShortComplex.mk _ _ h').Exact ↔ LinearMap.range f.hom = LinearMap.ker p.hom := by
+  -- These restate global instances in the local context. Without them, instance search inside the
+  -- `rw [← ShortComplex.exact_map_iff_of_faithful _ _]` step below fails and the rewrite does not
+  -- find its pattern.
   have : (additiveFunctor (SingleObj Aᵐᵒᵖ)ᵒᵖ AddCommGrpCat.{u}).IsClosedUnderFiniteLimits :=
     inferInstance
   have : (additiveFunctor (SingleObj Aᵐᵒᵖ)ᵒᵖ AddCommGrpCat.{u}).IsClosedUnderFiniteColimits :=
