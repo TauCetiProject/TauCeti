@@ -106,7 +106,7 @@ noncomputable def localClosedPoint : Spec (.of (ResidueField R)) ⟶ Spec R :=
   Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
 
 /-- The closed-point morphism is the spectrum map induced by the residue map. -/
-theorem localClosedPoint_def :
+theorem localClosedPoint_eq_spec_map_algebraMap :
     localClosedPoint R = Spec.map (CommRingCat.ofHom (algebraMap R (ResidueField R))) := by
   rw [localClosedPoint, ResidueField.algebraMap_eq]
 
