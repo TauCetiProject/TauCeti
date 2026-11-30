@@ -60,7 +60,9 @@ properties depend only on this structure:
   `ContinuousLinearMap.IsSpectralProjection.range_pow_eq_ker`,
   `ContinuousLinearMap.IsSpectralProjection.isTopCompl_ker_range_pow`,
   `ContinuousLinearMap.IsSpectralProjection.range_eq_ker_spectral`,
-  `ContinuousLinearMap.IsSpectralProjection.range_spectral_eq_ker`: stabilised kernel–range
+  `ContinuousLinearMap.IsSpectralProjection.range_spectral_eq_ker`,
+  `ContinuousLinearMap.IsSpectralProjection.isTopCompl_ker_range_spectral`,
+  `ContinuousLinearMap.IsSpectralProjection.isClosed_range_spectral`: stabilised kernel–range
   topological splitting (including order-one forms directly in terms of `C`).
 * `ContinuousLinearMap.IsSpectralProjection.unique`: uniqueness of spectral projections.
 * `ContinuousLinearMap.IsSpectralProjection.semiconj`,
@@ -347,11 +349,22 @@ theorem range_spectral_eq_ker (hE : IsSpectralProjection u C 1 E) :
     LinearMap.range (C : M →ₗ[R] M) = LinearMap.ker (E : M →ₗ[R] M) := by
   simpa only [pow_one] using hE.range_pow_eq_ker le_rfl
 
+/-- **`ker C` and `range C` are topological complements** for an order-one spectral projection. -/
+theorem isTopCompl_ker_range_spectral (hE : IsSpectralProjection u C 1 E) :
+    (LinearMap.ker (C : M →ₗ[R] M)).IsTopCompl (LinearMap.range (C : M →ₗ[R] M)) := by
+  simpa only [pow_one] using hE.isTopCompl_ker_range_pow le_rfl
+
 /-- Every stabilised range of `C` is closed whenever `M` is `T₁` (in particular, normed). -/
 theorem isClosed_range_pow [T1Space M] (hE : IsSpectralProjection u C h E) (hn : h ≤ n) :
     IsClosed (LinearMap.range ((C ^ n : M →L[R] M) : M →ₗ[R] M) : Set M) := by
   rw [hE.range_pow_eq_ker hn]
   exact E.isClosed_ker
+
+/-- The range of `C` for an order-one spectral projection is closed whenever `M` is `T₁`
+(in particular, normed). -/
+theorem isClosed_range_spectral [T1Space M] (hE : IsSpectralProjection u C 1 E) :
+    IsClosed (LinearMap.range (C : M →ₗ[R] M) : Set M) := by
+  simpa only [pow_one] using hE.isClosed_range_pow le_rfl
 
 /-- The spectral operator `C` as a continuous linear automorphism of the complementary summand
 `ker E`, identified with every stabilised range by `range_pow_eq_ker`. Its inverse is the

@@ -156,6 +156,13 @@ theorem toLinearMap_aeval (u : M →L[R] M) (p : Polynomial R) :
     Polynomial.map_aeval_eq_aeval_map (ψ := toLinearMapRingHom)
       (φ := RingHom.id R) (by ext x; rfl) p u
 
+/-- Scaling a polynomial by a unit of the coefficient ring preserves the kernel of its evaluation
+at a continuous linear endomorphism. -/
+theorem ker_toLinearMap_aeval_units_smul (u : M →L[R] M) (c : Rˣ) (P : Polynomial R) :
+    LinearMap.ker (Polynomial.aeval u (c • P)).toLinearMap =
+      LinearMap.ker (Polynomial.aeval u P).toLinearMap := by
+  rw [Units.smul_def, map_smul, toLinearMap_smul, ← Units.smul_def, LinearMap.ker_units_smul]
+
 end ContinuousLinearMap
 
 namespace Function.Semiconj
@@ -236,29 +243,29 @@ noncomputable def kerAevalEquivOfRetract {i : M →L[R] N} {r : N →L[R] M}
     LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) P : N →L[R] N) : N →ₗ[R] N) ≃L[R]
       LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M) :=
   have hQ0 : (hP.unit⁻¹ • P).coeff 0 = 1 := by simp [Units.smul_def, smul_eq_mul]
-  have hkerN :
-      LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) P : N →L[R] N) : N →ₗ[R] N) =
-        LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) (hP.unit⁻¹ • P) : N →L[R] N) :
-          N →ₗ[R] N) := by
-    rw [Units.smul_def, map_smul, toLinearMap_smul, ← Units.smul_def, LinearMap.ker_units_smul]
-  have hkerM :
-      LinearMap.ker ((Polynomial.aeval u (hP.unit⁻¹ • P) : M →L[R] M) : M →ₗ[R] M) =
-        LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M) := by
-    rw [Units.smul_def, map_smul, toLinearMap_smul, ← Units.smul_def, LinearMap.ker_units_smul]
-  { toLinearEquiv :=
-      ((LinearEquiv.ofEq _ _
-          (hkerN.trans (congrArg LinearMap.ker
-            (toLinearMap_aeval_comp_comp_eq_splitEnd hri u hQ0)))).trans
-        (LinearMap.kerSplitEndEquiv r.toLinearMap i.toLinearMap
-          ((toLinearMap_comp r i).symm.trans (ContinuousLinearMap.coe_eq_id.mpr hri))
-          ((Polynomial.aeval u (hP.unit⁻¹ • P) : M →L[R] M) : M →ₗ[R] M))).trans
-        (LinearEquiv.ofEq _ _ hkerM)
-    continuous_toFun := continuous_induced_rng.2 <|
-      (r.continuous.comp continuous_subtypeVal).congr fun x ↦ by
-        simp [LinearMap.coe_kerSplitEndEquiv_apply]
-    continuous_invFun := continuous_induced_rng.2 <|
-      (i.continuous.comp continuous_subtypeVal).congr fun x ↦ by
-        simp [LinearMap.coe_kerSplitEndEquiv_symm_apply] }
+  let e :=
+    ((LinearEquiv.ofEq _ _
+        ((ker_toLinearMap_aeval_units_smul (i.comp (u.comp r)) hP.unit⁻¹ P).symm.trans
+          (congrArg LinearMap.ker (toLinearMap_aeval_comp_comp_eq_splitEnd hri u hQ0)))).trans
+      (LinearMap.kerSplitEndEquiv r.toLinearMap i.toLinearMap
+        ((toLinearMap_comp r i).symm.trans (ContinuousLinearMap.coe_eq_id.mpr hri))
+        ((Polynomial.aeval u (hP.unit⁻¹ • P) : M →L[R] M) : M →ₗ[R] M))).trans
+      (LinearEquiv.ofEq _ _ (ker_toLinearMap_aeval_units_smul u hP.unit⁻¹ P))
+  have he (x) : (e x : M) = r x := by simp [e, LinearMap.coe_kerSplitEndEquiv_apply]
+  have he_symm (y) : (e.symm y : N) = i y := by
+    simp [e, LinearMap.coe_kerSplitEndEquiv_symm_apply]
+  have hr : ∀ x ∈ LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) P : N →L[R] N) :
+      N →ₗ[R] N), r x ∈ LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M) :=
+    fun x hx ↦ he ⟨x, hx⟩ ▸ (e ⟨x, hx⟩).property
+  have hi : ∀ y ∈ LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M),
+      i y ∈ LinearMap.ker ((Polynomial.aeval (i.comp (u.comp r)) P : N →L[R] N) :
+        N →ₗ[R] N) :=
+    fun y hy ↦ he_symm ⟨y, hy⟩ ▸ (e.symm ⟨y, hy⟩).property
+  ContinuousLinearEquiv.ofContinuousLinearMap (r.restrict hr) (i.restrict hi)
+    (ContinuousLinearMap.ext fun y ↦ Subtype.ext (by simpa using DFunLike.congr_fun hri (y : M)))
+    (ContinuousLinearMap.ext fun x ↦ Subtype.ext <| by
+      have hx := congrArg Subtype.val (e.symm_apply_apply x)
+      rwa [he_symm, he] at hx)
 
 /-- The forward map of `kerAevalEquivOfRetract` applies the retraction `r`. -/
 @[simp]
@@ -274,7 +281,6 @@ theorem coe_kerAevalEquivOfRetract_symm_apply {i : M →L[R] N} {r : N →L[R] M
     (hri : r.comp i = .id R M) (u : M →L[R] M) {P : Polynomial R} (hP : IsUnit (P.coeff 0))
     (x : LinearMap.ker ((Polynomial.aeval u P : M →L[R] M) : M →ₗ[R] M)) :
     ((kerAevalEquivOfRetract hri u hP).symm x : N) = i x := by
-  rw [← ContinuousLinearEquiv.coe_symm_toLinearEquiv]
   simp [kerAevalEquivOfRetract]
 
 end ContinuousLinearMap

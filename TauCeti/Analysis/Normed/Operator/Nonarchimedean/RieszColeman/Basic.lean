@@ -34,7 +34,8 @@ decomposition
 
 into `u`-stable submodules (`ContinuousLinearMap.IsSpectralProjection.range_eq_ker_spectral`,
 `ContinuousLinearMap.IsSpectralProjection.range_spectral_eq_ker`,
-`ContinuousLinearMap.IsSpectralProjection.isTopCompl_ker_range_pow`), on which
+`ContinuousLinearMap.IsSpectralProjection.isTopCompl_ker_range_spectral`,
+`ContinuousLinearMap.IsSpectralProjection.isClosed_range_spectral`), on which
 `Q*(u)` vanishes on the first summand and restricts to a continuous linear automorphism of the
 second (`ContinuousLinearMap.IsSpectralProjection.equivKer`). Such a projection is unique
 (`ContinuousLinearMap.IsSpectralProjection.unique`); for `Q = 1` it is zero
@@ -204,19 +205,20 @@ theorem mapsTo_range_aeval (hE : IsRieszColemanProjection u Q E) (P : R[X]) :
 /-- Scaling `Q` by a unit scalar preserves Riesz–Coleman projections. -/
 theorem C_mul (hE : IsRieszColemanProjection u Q E) {c : R} (hc : IsUnit c) :
     IsRieszColemanProjection u (Polynomial.C c * Q) E := by
-  rw [isRieszColemanProjection_def, Polynomial.aeval_C_mul_reverse u hc Q,
-    ← hc.unit_spec, ← Units.smul_def]
-  exact hE.toIsSpectralProjection.units_smul_spectral hc.unit
+  rcases hc with ⟨c, rfl⟩
+  rw [isRieszColemanProjection_def, Polynomial.aeval_C_units_mul_reverse]
+  exact hE.toIsSpectralProjection.units_smul_spectral c
 
 /-- Rescaling `Q` by a unit scalar `c` scales the complementary inverse by `Ring.inverse c`. -/
 theorem inverse_C_mul (hE : IsRieszColemanProjection u Q E) {c : R} (hc : IsUnit c) :
     (hE.C_mul hc).toIsSpectralProjection.inverse =
       Ring.inverse c • hE.toIsSpectralProjection.inverse := by
-  rw [(hE.C_mul hc).toIsSpectralProjection.inverse_congr
-      (hE.toIsSpectralProjection.units_smul_spectral hc.unit)
-      (by rw [Polynomial.aeval_C_mul_reverse u hc Q, Units.smul_def, hc.unit_spec]),
-    hE.toIsSpectralProjection.inverse_units_smul_spectral hc.unit,
-    Units.smul_def, ← Ring.inverse_unit hc.unit, hc.unit_spec]
+  rcases hc with ⟨c, rfl⟩
+  rw [(hE.C_mul c.isUnit).toIsSpectralProjection.inverse_congr
+      (hE.toIsSpectralProjection.units_smul_spectral c)
+      (Polynomial.aeval_C_units_mul_reverse u c Q),
+    hE.toIsSpectralProjection.inverse_units_smul_spectral c,
+    Ring.inverse_unit, Units.smul_def]
 
 end IsRieszColemanProjection
 
@@ -225,9 +227,9 @@ end IsRieszColemanProjection
 theorem isRieszColemanProjection_C_mul_iff {u E : M →L[R] M} {Q : R[X]} {c : R}
     (hc : IsUnit c) :
     IsRieszColemanProjection u (Polynomial.C c * Q) E ↔ IsRieszColemanProjection u Q E := by
+  rcases hc with ⟨c, rfl⟩
   rw [isRieszColemanProjection_def, isRieszColemanProjection_def,
-    Polynomial.aeval_C_mul_reverse u hc Q, ← hc.unit_spec, ← Units.smul_def,
-    IsSpectralProjection.units_smul_spectral_iff]
+    Polynomial.aeval_C_units_mul_reverse, IsSpectralProjection.units_smul_spectral_iff]
 
 namespace IsRieszColemanProjection
 
@@ -456,15 +458,18 @@ noncomputable def IsRieszColemanProjection.rangeEquivOfRetract (hri : r.comp i =
     {E : M →L[R] M} {E' : N →L[R] N} (hE : IsRieszColemanProjection u Q E)
     (hE' : IsRieszColemanProjection (i.comp (u.comp r)) Q E')
     (hQ : IsUnit Q.leadingCoeff) : E.range ≃L[R] E'.range :=
-  { toLinearEquiv :=
-      (ContinuousLinearMap.rangeEquivOfRetract E hri).trans
-        (LinearEquiv.ofEq _ _ (congrArg LinearMap.range
-          (LinearMap.ext fun y ↦ by simp [← hE.comp_comp_eq_of_retract hri hE' hQ])))
-    continuous_toFun := continuous_induced_rng.2 <|
-      (i.continuous.comp continuous_subtypeVal).congr fun x ↦ by simp
-    continuous_invFun := continuous_induced_rng.2 <|
-      (r.continuous.comp continuous_subtypeVal).congr fun y ↦ by
-        simp [LinearEquiv.ofEq_symm] }
+  have hri' (x : M) : r (i x) = x := by simpa using DFunLike.congr_fun hri x
+  have hcomp : i.comp (E.comp r) = E' := hE.comp_comp_eq_of_retract hri hE' hQ
+  have hi : ∀ x ∈ E.range, i x ∈ E'.range :=
+    fun _ ⟨x₀, hx₀⟩ ↦ ⟨i x₀, by rw [← hcomp, ← hx₀]; simp [hri']⟩
+  have hr : ∀ y ∈ E'.range, r y ∈ E.range :=
+    fun _ ⟨y₀, hy₀⟩ ↦ ⟨r y₀, by rw [← hy₀, ← hcomp]; simp [hri']⟩
+  ContinuousLinearEquiv.ofContinuousLinearMap (i.restrict hi) (r.restrict hr)
+    (ContinuousLinearMap.ext fun ⟨_, ⟨y₀, rfl⟩⟩ ↦ Subtype.ext <| by
+      simp only [comp_apply, id_apply, coe_restrict_apply]
+      rw [← hcomp]
+      simp [hri'])
+    (ContinuousLinearMap.ext fun ⟨x, _⟩ ↦ Subtype.ext (hri' x))
 
 /-- The retract range equivalence `rangeEquivOfRetract` acts in the forward direction by `i`. -/
 @[simp]
@@ -482,7 +487,6 @@ theorem IsRieszColemanProjection.coe_rangeEquivOfRetract_symm_apply (hri : r.com
     (hE' : IsRieszColemanProjection (i.comp (u.comp r)) Q E')
     (hQ : IsUnit Q.leadingCoeff) (y : E'.range) :
     (((hE.rangeEquivOfRetract hri hE' hQ).symm y : M)) = r y := by
-  rw [← ContinuousLinearEquiv.coe_symm_toLinearEquiv]
   simp [rangeEquivOfRetract]
 
 end Retract

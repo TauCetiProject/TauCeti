@@ -50,8 +50,8 @@ factors with nonzero roots is again such a product in the reciprocal roots
 (`Polynomial.reverse_C_mul_prod_X_sub_C`), unit-scalar multiplication preserves the leading-
 coefficient-normalised reversal (`Polynomial.C_inverse_leadingCoeff_mul_reverse_C_mul`),
 evaluating a unit-rescaled reversal in an algebra scales the evaluation
-(`Polynomial.aeval_C_mul_reverse`), and evaluating the reversal of a degree-zero polynomial in an
-algebra yields the image of its leading coefficient
+(`Polynomial.aeval_C_mul_reverse`, `Polynomial.aeval_C_units_mul_reverse`), and evaluating the
+reversal of a degree-zero polynomial in an algebra yields the image of its leading coefficient
 (`Polynomial.aeval_reverse_eq_algebraMap_leadingCoeff`,
 `Polynomial.isUnit_aeval_reverse_of_natDegree_eq_zero`). Reflection at a degree bound stays within
 that bound, also after a coefficient map, and its coefficient at the bound is the constant
@@ -266,6 +266,13 @@ theorem aeval_C_mul_reverse [CommSemiring R] {A : Type*} [Semiring A] [Algebra R
     (x : A) {a : R} (ha : IsUnit a) (p : R[X]) :
     aeval x (C a * p).reverse = a • aeval x p.reverse := by
   rw [reverse_C_mul_of_isUnit ha, map_mul, aeval_C, Algebra.smul_def]
+
+/-- Evaluating the reversal of a `Units`-scalar multiple `C (c : R) * p` in an `R`-algebra scales
+the evaluation of `p.reverse` by `c : Rˣ`. -/
+theorem aeval_C_units_mul_reverse [CommSemiring R] {A : Type*} [Semiring A] [Algebra R A]
+    (x : A) (c : Rˣ) (p : R[X]) :
+    aeval x (C (c : R) * p).reverse = c • aeval x p.reverse := by
+  rw [aeval_C_mul_reverse x c.isUnit p, Units.smul_def]
 
 /-- Evaluating the reversal of a degree-zero polynomial in an `R`-algebra yields the image of its
 leading coefficient. -/
