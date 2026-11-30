@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Azumaya.Matrix
 public import TauCeti.Analysis.CStarAlgebra.GNS.ProductRepresentation
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Norm
-import Mathlib.Algebra.Azumaya.Basic
+import TauCeti.Analysis.CStarAlgebra.Matrix.Azumaya
 
 /-!
 # The bimodule identification `M_k ⊗ M_kᵒᵖ ≅ B(L²(M_k, tr_k))`
@@ -22,8 +21,8 @@ representation `a ⊗ bᵒᵖ ↦ ([c] ↦ [a c b])` of `A ⊗ Aᵐᵒᵖ` is th
 is bijective, for instance when `A` is Azumaya over `ℂ`
 (`PositiveLinearMap.gnsProductNonUnitalStarAlgHom_bijective`).
 
-For `A = M_k` and the normalized trace `tr_k`, Mathlib's `IsAzumaya.matrix` applies (`k = 0` is
-trivial):
+For `A = M_k` and the normalized trace `tr_k`, `AlgHom.mulLeftRight ℂ M_k` is bijective
+(`CStarMatrix.mulLeftRight_bijective`):
 
 * `CStarMatrix.normalizedTraceBimoduleEquiv`: the star isomorphism
   `M_k ⊗ M_kᵒᵖ ≃⋆ₐ[ℂ] B(L²(M_k, tr_k))`, `x ⊗ yᵒᵖ ↦ (z ↦ x z y)`;
@@ -54,17 +53,6 @@ open PositiveLinearMap
 
 variable (n : Type*) [Fintype n] [DecidableEq n]
 
-/-- `x ⊗ yᵒᵖ ↦ (z ↦ x z y)` is a bijection `M_k ⊗ M_kᵒᵖ → End(M_k)`. -/
-theorem mulLeftRight_bijective :
-    Function.Bijective (AlgHom.mulLeftRight ℂ (CStarMatrix n n ℂ)) := by
-  cases isEmpty_or_nonempty n
-  · -- `M_0 = 0`, so this is a map between zero spaces.
-    have : Subsingleton (CStarMatrix n n ℂ) := ofMatrix.symm.subsingleton
-    exact ⟨Function.injective_of_subsingleton _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
-  · have := IsAzumaya.matrix ℂ n
-    have := IsAzumaya.of_AlgEquiv ℂ _ _ (ofMatrixStarAlgEquiv (n := n) (A := ℂ)).toAlgEquiv
-    exact IsAzumaya.AlgHom.mulLeftRight_bij ℂ _
-
 /-- **The bimodule identification** `M_k ⊗ M_kᵒᵖ ≃⋆ₐ[ℂ] B(L²(M_k, tr_k))`: the
 product representation `x ⊗ yᵒᵖ ↦ ([z] ↦ [x z y])` of the normalized trace on its GNS space. -/
 def normalizedTraceBimoduleEquiv :
@@ -78,7 +66,7 @@ def normalizedTraceBimoduleEquiv :
       rw [coe_gnsProductStarAlgHom]
       exact gnsProductNonUnitalStarAlgHom_bijective _ normalizedTraceMap_mul_comm
         (fun _ h ↦ normalizedTrace_star_mul_self_eq_zero_iff.1 (by simpa using h))
-        (mulLeftRight_bijective n))
+        (mulLeftRight_bijective ℂ n))
 
 variable {n}
 
