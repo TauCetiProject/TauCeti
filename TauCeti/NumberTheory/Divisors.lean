@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.Sigma
 public import Mathlib.Data.PNat.Defs
 public import Mathlib.NumberTheory.Divisors
 import Mathlib.Algebra.GCDMonoid.Nat
+import Mathlib.Data.Finset.NatDivisors
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.Order.Ring.GeomSum
 import Mathlib.Data.Fintype.BigOperators
@@ -49,6 +50,9 @@ by their sum and by a positive square discriminant.
 `Nat.card_divisors_le_two_mul_sqrt` bounds the number of divisors of `n` by `2 * Nat.sqrt n`,
 pairing each divisor `d > √n` with `n / d`.
 
+`Nat.card_divisors_mul_le` is the submultiplicativity `τ(a b) ≤ τ(a) τ(b)` of the number of
+divisors, for all `a` and `b`.
+
 `Nat.le_div_two_of_mem_properDivisors` bounds a proper divisor of `n` by `n / 2`. Hence
 `Nat.pow_sub_two_mul_pow_div_two_le_of_le_sum_divisors`: if `q ^ n ≤ 1 + ∑_{d ∣ n} f d` and
 `f d ≤ q ^ d` for the proper divisors `d`, then `q ^ n - 2 q ^ (n / 2) ≤ f n` with the subtraction
@@ -61,6 +65,9 @@ product over the divisors of `1, …, N` by divisor: `d` occurs `N / d` times.
 
 For radical `P`, `Nat.pairwiseDisjoint_divisors_pow_filter_dvd` states that the families of
 divisors of `d ^ M` divisible by `d` are pairwise disjoint as `d` ranges over the divisors of `P`.
+
+`Nat.divisorsAntidiagonal_prime_pow` identifies the factor pairs of a prime power `p ^ k` with the
+image of `Finset.antidiagonal k` under `(i, j) ↦ (p ^ i, p ^ j)`.
 
 For coprime `m` and `n`, `Nat.Coprime.divisors_filter_pow_dvd_mul` splits the divisors `d` of
 `m * n` with `d ^ k ∣ m * n` as products of the corresponding divisors of `m` and of `n`.
@@ -188,12 +195,33 @@ theorem injOn_add_divisorsAntidiagonal_filter_lt (n : ℕ) :
   · exact Prod.ext (by omega) (by omega)
   · omega
 
+/-- The factor pairs of a prime power `p ^ k` are the pairs `(p ^ i, p ^ j)` with `i + j = k`. -/
+theorem divisorsAntidiagonal_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    letI ι : ℕ ↪ ℕ := ⟨(p ^ ·), Nat.pow_right_injective hp.one_lt⟩
+    (p ^ k).divisorsAntidiagonal = (Finset.antidiagonal k).map (.prodMap ι ι) := by
+  refine Finset.Subset.antisymm (fun ⟨a, b⟩ hab ↦ ?_)
+    (Nat.antidiagonal_map_subset_divisorsAntidiagonal_pow hp.one_lt k)
+  obtain ⟨hmul, -⟩ := Nat.mem_divisorsAntidiagonal.mp hab
+  obtain ⟨i, -, rfl⟩ := (Nat.dvd_prime_pow hp).mp (Dvd.intro b hmul)
+  obtain ⟨j, -, rfl⟩ := (Nat.dvd_prime_pow hp).mp (Dvd.intro_left (p ^ i) hmul)
+  rw [← pow_add] at hmul
+  exact Finset.mem_map.mpr ⟨(i, j),
+    Finset.mem_antidiagonal.mpr (Nat.pow_right_injective hp.one_lt hmul), rfl⟩
+
 /-- A proper divisor of `n` is at most `n / 2`. -/
 theorem le_div_two_of_mem_properDivisors {n d : ℕ} (hd : d ∈ n.properDivisors) :
     d ≤ n / 2 := by
   obtain ⟨k, hk, rfl⟩ :=
     (mem_properDivisors_iff_exists (Nat.ne_zero_of_lt (one_lt_of_mem_properDivisors hd))).mp hd
   exact (Nat.le_div_iff_mul_le two_pos).mpr (Nat.mul_le_mul_left d hk)
+
+open Finset in
+/-- The number of divisors is submultiplicative: `τ(a b) ≤ τ(a) τ(b)` for all `a` and `b`, coprime
+or not. For coprime arguments this is Mathlib's equality `Nat.Coprime.card_divisors_mul`. -/
+theorem card_divisors_mul_le (a b : ℕ) : #(a * b).divisors ≤ #a.divisors * #b.divisors := by
+  -- Every divisor of `a b` is a product of a divisor of `a` and a divisor of `b`.
+  rw [Nat.divisors_mul]
+  exact card_mul_le
 
 open Finset in
 /-- A natural number `n` has at most `2 * Nat.sqrt n` divisors: every divisor `d` of `n` with
