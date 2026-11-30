@@ -260,21 +260,23 @@ theorem mfderivMk_smul_smul {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) {c : 𝕜}
       simp only [hy, ↓reduceDIte]
       rw [mk_eq_mk_iff']
       exact ⟨c⁻¹, inv_smul_smul₀ hc y⟩)
-  exact (DFunLike.congr_fun (h.mfderiv.symm.trans (hasMFDerivAt_mk hv).mfderiv) w :)
+  -- Evaluate both derivatives at `w`. The left side is then `mfderivMk (c • v) (c • w)` by the
+  -- definitions of composition, scalar multiples and the identity of continuous linear maps
+  -- (`ContinuousLinearMap.comp_apply` and its relatives hold by `rfl`). They cannot be rewritten
+  -- with here: the composite goes through the tangent space of `𝕜ⁿ⁺¹` at `v`, whose module
+  -- structure is that of `𝕜ⁿ⁺¹` only definitionally.
+  exact DFunLike.congr_fun (h.mfderiv.symm.trans (hasMFDerivAt_mk hv).mfderiv) w
 
 /-- Rescaling `v ≠ 0` by `c ≠ 0` does not change the image of a subspace under the derivative of
 the projection `w ↦ [w]` at `v`. -/
 theorem map_mfderivMk_smul {v : Fin (n + 1) → 𝕜} (hv : v ≠ 0) {c : 𝕜} (hc : c ≠ 0)
     (s : Submodule 𝕜 (Fin (n + 1) → 𝕜)) :
     s.map (mfderivMk (c • v)).toLinearMap = s.map (mfderivMk v).toLinearMap := by
-  ext y
-  simp only [Submodule.mem_map, ContinuousLinearMap.coe_coe]
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    refine ⟨c⁻¹ • w, s.smul_mem _ hw, ?_⟩
-    rw [← mfderivMk_smul_smul hv hc, smul_inv_smul₀ hc]
-  · rintro ⟨w, hw, rfl⟩
-    exact ⟨c • w, s.smul_mem _ hw, mfderivMk_smul_smul hv hc w⟩
+  have h : (mfderivMk (c • v)).toLinearMap = c⁻¹ • (mfderivMk v).toLinearMap :=
+    LinearMap.ext fun w ↦ by
+      rw [LinearMap.smul_apply, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe,
+        ← mfderivMk_smul_smul hv hc, ← map_smul, inv_smul_smul₀ hc]
+  rw [h, Submodule.map_smul _ s _ (inv_ne_zero hc)]
 
 /-! ### Maps given in homogeneous coordinates -/
 

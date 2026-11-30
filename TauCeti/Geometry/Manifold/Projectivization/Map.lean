@@ -244,16 +244,14 @@ theorem range_mfderiv_map (f : (Fin (m + 1) → 𝕜) →ₗ[𝕜] Fin (n + 1) �
     rintro rfl
     exact (map_ne_zero_iff f hf).2 hv (by rw [← hc, zero_smul])
   rw [← map_mfderivMk_smul hu hc0, hc]
-  -- The tangent spaces of projective space are its model space `𝕜ⁿ`; `Submodule.mem_map` is
-  -- applied with the linear map made explicit so that membership is read in `𝕜ⁿ`.
-  refine Submodule.ext fun (y : Fin n → 𝕜) ↦ ⟨?_, ?_⟩
-  · rintro ⟨X, rfl⟩
-    obtain ⟨w, rfl⟩ := surjective_mfderivMk hv X
-    exact (Submodule.mem_map (f := (mfderivMk (f v)).toLinearMap)).2
-      ⟨f w, LinearMap.mem_range_self f w, (mfderiv_map_mfderivMk f hf hv w).symm⟩
-  · intro hy
-    obtain ⟨_, ⟨w, rfl⟩, rfl⟩ := (Submodule.mem_map (f := (mfderivMk (f v)).toLinearMap)).1 hy
-    exact ⟨mfderivMk v w, mfderiv_map_mfderivMk f hf hv w⟩
+  have h : (mfderiv 𝓘(𝕜, Fin m → 𝕜) 𝓘(𝕜, Fin n → 𝕜) (map f hf) (mk 𝕜 v hv)).toLinearMap ∘ₗ
+      (mfderivMk v).toLinearMap = (mfderivMk (f v)).toLinearMap ∘ₗ f :=
+    LinearMap.ext (mfderiv_map_mfderivMk f hf hv)
+  rw [← LinearMap.range_comp, ← h]
+  -- Not a rewrite: the codomain of `mfderivMk v` is the tangent space at `[v]` only
+  -- definitionally, so the rewrite motive would not typecheck.
+  exact (LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.2 (surjective_mfderivMk hv))).symm
 
 /-! ### Diffeomorphisms induced by linear equivalences -/
 
