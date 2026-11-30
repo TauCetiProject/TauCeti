@@ -25,10 +25,8 @@ transformation.
 
 ## Main definitions
 
-* `specialOrthogonalGroupProdLastInclusion`: extend a special orthogonal transformation by the
-  identity on the square line.
-* `specialOrthogonalGroupProdLastInclusionToStabilizer`: the same extension, codrestricted to the
-  last-vector stabilizer.
+* `specialOrthogonalGroupProdLastInclusionToStabilizer`: extend a special orthogonal
+  transformation by the identity on the square line, codrestricted to the last-vector stabilizer.
 * `specialOrthogonalGroupProdLastStabilizer`: the subgroup fixing `(0, 1)`.
 * `specialOrthogonalGroupEquivProdLastStabilizer`: the extension-restriction equivalence between
   `SO(Q)` and that stabilizer.
@@ -48,29 +46,6 @@ noncomputable section
 
 variable {R : Type u} [CommRing R]
   {M : Type v} [AddCommGroup M] [Module R M]
-
-/-- Extend a special orthogonal transformation by the identity on the square line. -/
-def specialOrthogonalGroupProdLastInclusion (Q : QuadraticForm R M)
-    [Module.Free R M] [Module.Finite R M] :
-    specialOrthogonalGroup Q →* specialOrthogonalGroup
-      (Q.prod (QuadraticMap.sq (R := R) (A := R))) :=
-  specialOrthogonalGroupProdInl Q (QuadraticMap.sq (R := R) (A := R))
-
-/-- Extending a special orthogonal transformation acts componentwise and fixes the square-line
-coordinate. -/
-@[simp]
-theorem specialOrthogonalGroupProdLastInclusion_apply (Q : QuadraticForm R M)
-    [Module.Free R M] [Module.Finite R M] (f : specialOrthogonalGroup Q) (x : M × R) :
-    ((specialOrthogonalGroupProdLastInclusion Q f :
-      specialOrthogonalGroup _) : (M × R) ≃ₗ[R] (M × R)) x =
-      ((f : M ≃ₗ[R] M) x.1, x.2) :=
-  specialOrthogonalGroupProdInl_apply Q (QuadraticMap.sq (R := R) (A := R)) f x
-
-/-- Extension by the identity on the square line is injective. -/
-theorem specialOrthogonalGroupProdLastInclusion_injective (Q : QuadraticForm R M)
-    [Module.Free R M] [Module.Finite R M] :
-    Function.Injective (specialOrthogonalGroupProdLastInclusion Q) :=
-  specialOrthogonalGroupProdInl_injective Q (QuadraticMap.sq (R := R) (A := R))
 
 /-- The stabilizer of the last basis vector `(0, 1)` in the special orthogonal group of
 `Q.prod QuadraticMap.sq`. -/
@@ -122,7 +97,7 @@ stabilizer. -/
 def specialOrthogonalGroupProdLastInclusionToStabilizer
     (Q : QuadraticForm R M) [Module.Free R M] [Module.Finite R M] :
     specialOrthogonalGroup Q →* specialOrthogonalGroupProdLastStabilizer Q :=
-  (specialOrthogonalGroupProdLastInclusion Q).codRestrict _
+  (specialOrthogonalGroupProdInl Q (QuadraticMap.sq (R := R) (A := R))).codRestrict _
     (fun f => by simp)
 
 /-- The stabilizer-valued identity extension acts componentwise. -/
@@ -131,8 +106,8 @@ theorem specialOrthogonalGroupProdLastInclusionToStabilizer_apply
     (Q : QuadraticForm R M) [Module.Free R M] [Module.Finite R M]
     (f : specialOrthogonalGroup Q) (x : M × R) :
     (specialOrthogonalGroupProdLastInclusionToStabilizer Q f).val.val x =
-      ((f : M ≃ₗ[R] M) x.1, x.2) := by
-  exact specialOrthogonalGroupProdLastInclusion_apply Q f x
+      ((f : M ≃ₗ[R] M) x.1, x.2) :=
+  specialOrthogonalGroupProdInl_apply Q (QuadraticMap.sq (R := R) (A := R)) f x
 
 /-- Extension by the identity identifies `SO(Q)` with the last-vector stabilizer in
 `SO(Q.prod QuadraticMap.sq)`.
@@ -144,7 +119,8 @@ def specialOrthogonalGroupEquivProdLastStabilizer
     [Module.Free R M] [Module.Finite R M] :
     specialOrthogonalGroup Q ≃* specialOrthogonalGroupProdLastStabilizer Q :=
   MulEquiv.ofBijective (specialOrthogonalGroupProdLastInclusionToStabilizer Q)
-    ⟨fun f₁ f₂ h => specialOrthogonalGroupProdLastInclusion_injective Q (congrArg Subtype.val h),
+    ⟨fun f₁ f₂ h => specialOrthogonalGroupProdInl_injective Q
+        (QuadraticMap.sq (R := R) (A := R)) (congrArg Subtype.val h),
       fun g => by
         have hinvariant := specialOrthogonalGroupProdLastStabilizer_apply_snd Q h2 g
         have hfix : ∀ r : R, (g.val : (M × R) ≃ₗ[R] M × R) (0, r) = (0, r) := fun r => by
