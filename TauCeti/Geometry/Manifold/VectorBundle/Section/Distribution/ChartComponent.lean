@@ -99,38 +99,23 @@ theorem coordChangeL_trivializationAt_dualDensity {α α' x : M}
       |(tangentCoordChange I α α' x).det| •
         v.comp ((trivializationAt G W α).coordChangeL ℝ (trivializationAt G W α') x :
           G →L[ℝ] G) := by
-  rw [hom_trivializationAt_baseSet, hom_trivializationAt_baseSet] at hx
-  -- The model covector `v` is read in the frame at `α'` from the map `L`.
-  set L : W x →L[ℝ] DensityBundle I M x :=
-    ((trivializationAt ℝ (DensityBundle I M) α').symmL ℝ x).comp
-      (v.comp ((trivializationAt G W α').continuousLinearMapAt ℝ x))
-  have hL : (trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α'
-      ⟨x, L⟩).2 = v := by
-    rw [hom_trivializationAt, Trivialization.continuousLinearMap_apply]
-    ext g
-    simp [L, Trivialization.continuousLinearMapAt_symmL _ hx.1.2,
-      ← Trivialization.coe_continuousLinearEquivAt_eq _ hx.1.1,
-      ← Trivialization.symm_continuousLinearEquivAt_eq _ hx.1.1,
-      Trivialization.apply_mk_symm _ hx.1.1]
-  conv_lhs => rw [← hL]
-  rw [Trivialization.coordChangeL_apply _ _ ⟨hx.1, hx.2⟩,
-    Trivialization.symm_apply_apply_mk _ (by rw [hom_trivializationAt_baseSet]; exact hx.1),
-    hom_trivializationAt, Trivialization.continuousLinearMap_apply]
+  have hxW := hx
+  rw [hom_trivializationAt_baseSet, hom_trivializationAt_baseSet] at hxW
+  have hxD : x ∈ (chartAt H α').source ∩ (chartAt H α).source := by
+    rw [← DensityBundle.baseSet_trivializationAt (I := I),
+      ← DensityBundle.baseSet_trivializationAt (I := I)]
+    exact ⟨hxW.1.2, hxW.2.2⟩
+  -- Read in the frames at `α`, the covector `v` given in the frames at `α'` is conjugated by the
+  -- frame changes of `W` and of the density line.
+  rw [Trivialization.coordChangeL_apply _ _ hx, hom_trivializationAt_apply,
+    ContinuousLinearMap.inCoordinates_eq_coordChangeL_comp (x₁ := α') (y₁ := α') _ hxW.2.1
+      hxW.1.1 hxW.2.2 hxW.1.2]
+  -- In the frames at `α'`, the point given by `v` in those frames reads as `v`.
+  have hv := congrArg Prod.snd (Trivialization.apply_mk_symm _ hx.1 v)
+  simp only [hom_trivializationAt_apply] at hv
+  rw [hv, DensityBundle.coordChangeL_trivializationAt hxD]
   ext w
-  simp only [L, ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearEquiv.coe_coe]
-  rw [Trivialization.coordChangeL_apply _ _ ⟨hx.2.1, hx.1.1⟩,
-    Trivialization.symmL_apply _ hx.2.1, Trivialization.symmL_apply _ hx.1.2,
-    Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hx.1.1,
-    Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hx.2.2]
-  -- The density frames change by the absolute determinant of the tangent transition.
-  have hden (r : ℝ) : ((trivializationAt ℝ (DensityBundle I M) α)
-      ⟨x, (trivializationAt ℝ (DensityBundle I M) α').symm x r⟩).2 =
-        |(tangentCoordChange I α α' x).det| * r := by
-    rw [← Trivialization.coordChangeL_apply (R := ℝ) _ _ ⟨hx.1.2, hx.2.2⟩]
-    have hxc := hx
-    simp only [DensityBundle.baseSet_trivializationAt] at hxc
-    exact congrArg (· r) (DensityBundle.coordChangeL_trivializationAt (I := I) ⟨hxc.1.2, hxc.2.2⟩)
-  rw [hden, smul_eq_mul]
+  simp
 
 end CoordChange
 
