@@ -57,10 +57,15 @@ at most `|x - Re e| ^ s`.
   `TauCeti.integrableOn_norm_sub_rpow_ball`: translation equivalence and integrability after
   translation.
 * `TauCeti.integral_norm_sub_rpow_ball`: the exact integral with any centre.
+* `TauCeti.integrableOn_norm_sub_inv_ball`, `TauCeti.integral_norm_sub_inv_ball`: integrability
+  and the exact integral of `‖x - y‖⁻¹` over a ball centred at `x`, in dimension at least two.
+* `TauCeti.integrableOn_annulus_norm_sub_rpow`: every power of the distance to the centre is
+  integrable on an annulus.
 * `TauCeti.integral_annulus_norm_rpow_neg_finrank`,
   `TauCeti.integral_annulus_norm_sub_rpow_neg_finrank`: at the critical exponent `s = -d`, the
   integral over the annulus `a < ‖x‖ < b` is `d * μ.real (ball 0 1) * log (b / a)`, with any
-  centre.
+  centre; `TauCeti.integral_annulus_norm_sub_pow_finrank_inv` is the form with the natural power
+  `(‖x - y‖ ^ d)⁻¹`.
 * `TauCeti.locallyIntegrable_norm_sub_rpow`: local integrability after translation.
 * `TauCeti.setLIntegral_closedBall_enorm_sub_rpow`: the lower integral with any centre, over a
   closed ball.
@@ -351,6 +356,36 @@ theorem integral_norm_sub_rpow_ball {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ
     simp [norm_neg]
   rw [hfun, integral_norm_rpow_ball hs hR]
 
+/-- In dimension at least two, the kernel `y ↦ ‖x - y‖⁻¹` is integrable on every ball centred
+at `x`. -/
+theorem integrableOn_norm_sub_inv_ball (hd : 1 < Module.finrank ℝ E) (x : E) {R : ℝ} :
+    IntegrableOn (fun y : E => ‖x - y‖⁻¹) (ball x R) mu := by
+  have hs : -(Module.finrank ℝ E : ℝ) < -1 := neg_lt_neg (by exact_mod_cast hd)
+  simpa only [Real.rpow_neg_one] using integrableOn_norm_sub_rpow_ball (mu := mu) hs x (R := R)
+
+/-- In dimension `d ≥ 2`, the integral of `‖x - y‖⁻¹` over the ball of radius `R` centred at `x`
+is `d * μ.real (ball 0 1) * (R ^ (d - 1) / (d - 1))`. -/
+theorem integral_norm_sub_inv_ball (hd : 1 < Module.finrank ℝ E) {R : ℝ} (hR : 0 ≤ R) (x : E) :
+    ∫ y in ball x R, ‖x - y‖⁻¹ ∂mu =
+      (Module.finrank ℝ E : ℝ) * mu.real (ball (0 : E) 1) *
+        (R ^ (Module.finrank ℝ E - 1) / ((Module.finrank ℝ E : ℝ) - 1)) := by
+  have hs : -(Module.finrank ℝ E : ℝ) < -1 := neg_lt_neg (by exact_mod_cast hd)
+  have h := integral_norm_sub_rpow_ball (mu := mu) hs hR x
+  simp only [Real.rpow_neg_one, ← sub_eq_add_neg] at h
+  rw [h, ← Real.rpow_natCast, Nat.cast_sub hd.le, Nat.cast_one]
+
+/-- Every real power of the distance to `x` is integrable on the open annulus `a < ‖x - y‖ < b`
+around `x` with inner radius `a > 0`. -/
+theorem integrableOn_annulus_norm_sub_rpow (s : ℝ) (x : E) {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    IntegrableOn (fun y : E => ‖x - y‖ ^ s) (ball x b \ closedBall x a) mu := by
+  have hcont : ContinuousOn (fun y : E => ‖x - y‖ ^ s) (closedBall x b \ ball x a) := by
+    refine (by fun_prop : Continuous fun y : E => ‖x - y‖).continuousOn.rpow_const
+      fun y hy => Or.inl ?_
+    have hy : a ≤ ‖x - y‖ := by simpa [dist_eq_norm, norm_sub_rev] using hy.2
+    exact (ha.trans_le hy).ne'
+  exact (hcont.integrableOn_compact ((isCompact_closedBall x b).diff isOpen_ball)).mono_set
+    (sdiff_subset_sdiff ball_subset_closedBall ball_subset_closedBall)
+
 /-- The integral of the critical kernel `x ↦ ‖x‖ ^ (-dim E)` over the open annulus
 `a < ‖x‖ < b` is logarithmic in the ratio of the radii:
 `∫ x in ball 0 b \ closedBall 0 a, ‖x‖ ^ (-d) ∂μ = d * μ.real (ball 0 1) * log (b / a)`. -/
@@ -406,6 +441,16 @@ theorem integral_annulus_norm_sub_rpow_neg_finrank (x : E) {a b : ℝ} (ha : 0 <
     funext z
     simp [norm_neg]
   rw [hfun, integral_annulus_norm_rpow_neg_finrank ha hab]
+
+/-- The integral of the critical kernel over an annulus, with the kernel written as the inverse
+of a natural power:
+`∫ y in ball x b \ closedBall x a, (‖x - y‖ ^ d)⁻¹ ∂μ = d * μ.real (ball 0 1) * log (b / a)`. -/
+theorem integral_annulus_norm_sub_pow_finrank_inv (x : E) {a b : ℝ} (ha : 0 < a)
+    (hab : a ≤ b) :
+    ∫ y in ball x b \ closedBall x a, (‖x - y‖ ^ Module.finrank ℝ E)⁻¹ ∂mu =
+      (Module.finrank ℝ E : ℝ) * mu.real (ball (0 : E) 1) * Real.log (b / a) := by
+  simpa only [Real.rpow_neg (norm_nonneg _), Real.rpow_natCast] using
+    integral_annulus_norm_sub_rpow_neg_finrank (mu := mu) x ha hab
 
 /-- The integral of `‖x - x₀‖ ^ 2` over the ball of radius `R` about `x₀` in dimension `n` is
 `n / (n + 2) * R ^ 2` times the measure of the ball. -/

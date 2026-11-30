@@ -10,8 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.TwoDim
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Integral.NormRpow
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The planar Biot–Savart law for bounded integrable vorticity
@@ -24,7 +24,8 @@ field of a scalar vorticity `ω` is `u = K ⋆ ω`, where
 is the Biot–Savart kernel (`Orientation.biotSavartKernel`). On `EuclideanSpace ℝ (Fin 2)`,
 oriented by its standard basis, `J (x₁, x₂) = (-x₂, x₁)`, so `K x = x^⊥ / (2π ‖x‖²)`. The kernel
 has size `‖K x‖ = 1 / (2π ‖x‖)`, and since `x ↦ x / ‖x‖²` is the inversion in the unit circle,
-two values of it differ by exactly `‖K x - K y‖ = ‖x - y‖ / (2π ‖x‖ ‖y‖)`.
+its values at two points `x ≠ 0` and `y ≠ 0` differ by exactly
+`‖K x - K y‖ = ‖x - y‖ / (2π ‖x‖ ‖y‖)`.
 
 For a vorticity `ω ∈ L¹ ∩ L^∞`, with `A = ∫ |ω|` and `|ω| ≤ M` almost everywhere, this file
 proves:
@@ -101,9 +102,9 @@ theorem norm_biotSavartKernel (x : E) : ‖o.biotSavartKernel x‖ = (2 * π * �
     Real.norm_of_nonneg (by positivity)]
   field_simp
 
-/-- Two values of the Biot–Savart kernel differ by exactly
-`‖K x - K y‖ = ‖x - y‖ / (2π ‖x‖ ‖y‖)`, since `x ↦ x / ‖x‖²` is the inversion in the unit
-circle. -/
+/-- For `x ≠ 0` and `y ≠ 0`, the values of the Biot–Savart kernel at `x` and `y` differ by
+exactly `‖K x - K y‖ = ‖x - y‖ / (2π ‖x‖ ‖y‖)`, since `x ↦ x / ‖x‖²` is the inversion in the
+unit circle. -/
 theorem norm_biotSavartKernel_sub_biotSavartKernel {x y : E} (hx : x ≠ 0) (hy : y ≠ 0) :
     ‖o.biotSavartKernel x - o.biotSavartKernel y‖ = ‖x - y‖ / (2 * π * (‖x‖ * ‖y‖)) := by
   have h := dist_div_norm_sq_smul hx hy 1
@@ -130,70 +131,6 @@ private lemma norm_biotSavartKernel_sub_le {a b : E} (hab : a ≠ b)
   gcongr ‖a - b‖ / ?_
   nlinarith [mul_le_mul_of_nonneg_left hb (by positivity : 0 ≤ π * ‖a‖)]
 
-/-! ### Radial integrals in the plane -/
-
-omit [Fact (Module.finrank ℝ E = 2)] in
-private lemma finrank_eq_two' [h : Fact (Module.finrank ℝ E = 2)] :
-    (Module.finrank ℝ E : ℝ) = 2 := by
-  rw [h.out]
-  norm_num
-
-omit [Fact (Module.finrank ℝ E = 2)] in
-private lemma nontrivial' [h : Fact (Module.finrank ℝ E = 2)] : Nontrivial E :=
-  Module.nontrivial_of_finrank_eq_succ h.out
-
-attribute [local instance] nontrivial'
-
-section Radial
-
-variable [MeasurableSpace E] [BorelSpace E]
-
-/-- The unit disc of a Euclidean plane has area `π`. -/
-private lemma volume_real_ball_zero_one : volume.real (ball (0 : E) 1) = π := by
-  have hk : Module.finrank ℝ E = 2 * 1 := (Fact.out : Module.finrank ℝ E = 2)
-  rw [measureReal_def, InnerProductSpace.volume_ball_of_dim_even hk]
-  simp [pi_nonneg]
-
-/-- In the plane, `∫ y in ball x R, 1 / ‖x - y‖ = 2π R`. -/
-private lemma integral_ball_norm_sub_inv (x : E) {R : ℝ} (hR : 0 ≤ R) :
-    ∫ y in ball x R, ‖x - y‖⁻¹ = 2 * π * R := by
-  have h := TauCeti.integral_norm_sub_rpow_ball (mu := (volume : Measure E)) (s := -1)
-    (by rw [finrank_eq_two']; norm_num) hR x
-  simp only [Real.rpow_neg_one, finrank_eq_two', volume_real_ball_zero_one] at h
-  rw [h]
-  norm_num
-
-private lemma integrableOn_ball_norm_sub_inv (x : E) (R : ℝ) :
-    IntegrableOn (fun y ↦ ‖x - y‖⁻¹) (ball x R) := by
-  have h := TauCeti.integrableOn_norm_sub_rpow_ball (mu := (volume : Measure E)) (s := -1)
-    (by rw [finrank_eq_two']; norm_num) x (R := R)
-  simpa only [Real.rpow_neg_one] using h
-
-/-- The kernel `1 / ‖x - z‖²` is integrable on the annulus `a < ‖x - z‖ < b` around `x`. -/
-private lemma integrableOn_annulus_norm_sub_sq_inv (x : E) {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    IntegrableOn (fun z ↦ (‖x - z‖ ^ 2)⁻¹) (ball x b \ closedBall x a) := by
-  refine Measure.integrableOn_of_bounded (M := (a ^ 2)⁻¹)
-    ((measure_mono sdiff_subset).trans_lt measure_ball_lt_top).ne
-    (by fun_prop) ?_
-  refine (ae_restrict_iff' (measurableSet_ball.diff measurableSet_closedBall)).2
-    (ae_of_all _ fun z hz ↦ ?_)
-  have hz : a < ‖x - z‖ := by
-    rw [← dist_eq_norm, dist_comm]
-    exact not_le.1 hz.2
-  rw [Real.norm_of_nonneg (by positivity)]
-  gcongr
-
-/-- In the plane, `∫ z in ball x b \ closedBall x a, 1 / ‖x - z‖² = 2π log (b / a)`. -/
-private lemma integral_annulus_norm_sub_sq_inv (x : E) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    ∫ z in ball x b \ closedBall x a, (‖x - z‖ ^ 2)⁻¹ = 2 * π * Real.log (b / a) := by
-  have h := TauCeti.integral_annulus_norm_sub_rpow_neg_finrank (mu := (volume : Measure E)) x ha
-    hab
-  simp only [finrank_eq_two', volume_real_ball_zero_one, Real.rpow_neg (norm_nonneg _),
-    Real.rpow_two] at h
-  exact h
-
-end Radial
-
 /-! ### The velocity of a bounded integrable vorticity -/
 
 section Velocity
@@ -210,7 +147,10 @@ private lemma integrableOn_ball_smul_biotSavartKernel (hω : Integrable ω)
     (hM : ∀ᵐ y, ‖ω y‖ ≤ M) (x : E) {R : ℝ} (hR : 0 ≤ R) :
     IntegrableOn (fun t ↦ ω t • o.biotSavartKernel (x - t)) (ball x R) ∧
       ∫ t in ball x R, ‖ω t • o.biotSavartKernel (x - t)‖ ≤ M * R := by
-  have hg := ((integrableOn_ball_norm_sub_inv x R).const_mul (M * (2 * π)⁻¹))
+  have hfin : Module.finrank ℝ E = 2 := Fact.out
+  have hd : 1 < Module.finrank ℝ E := by rw [hfin]; exact one_lt_two
+  have hg := (TauCeti.integrableOn_norm_sub_inv_ball (mu := volume) hd x (R := R)).const_mul
+    (M * (2 * π)⁻¹)
   have hle : ∀ᵐ t ∂volume.restrict (ball x R),
       ‖ω t • o.biotSavartKernel (x - t)‖ ≤ M * (2 * π)⁻¹ * ‖x - t‖⁻¹ :=
     ae_restrict_of_ae <| hM.mono fun t ht ↦ by
@@ -222,7 +162,9 @@ private lemma integrableOn_ball_smul_biotSavartKernel (hω : Integrable ω)
   calc ∫ t in ball x R, ‖ω t • o.biotSavartKernel (x - t)‖
       ≤ ∫ t in ball x R, M * (2 * π)⁻¹ * ‖x - t‖⁻¹ := integral_mono_ae hF.norm hg hle
     _ = M * R := by
-      rw [integral_const_mul, integral_ball_norm_sub_inv x hR]
+      rw [integral_const_mul, TauCeti.integral_norm_sub_inv_ball hd hR x, hfin,
+        TauCeti.volume_real_ball_of_finrank_eq_two hfin 0 zero_le_one]
+      norm_num
       field_simp
 
 /-- Away from the pole the integrand is integrable, with
@@ -251,24 +193,21 @@ private lemma integrableOn_compl_ball_smul_biotSavartKernel (hω : Integrable ω
         setIntegral_le_integral hg (ae_of_all _ fun t ↦ by positivity)
     _ = (2 * π * R)⁻¹ * ∫ t, ‖ω t‖ := integral_const_mul _ _
 
-private lemma integrable_smul_biotSavartKernel (hω : Integrable ω) (hM : ∀ᵐ y, ‖ω y‖ ≤ M)
-    (x : E) : Integrable (fun t ↦ ω t • o.biotSavartKernel (x - t)) := by
-  have h := (o.integrableOn_ball_smul_biotSavartKernel hω hM x zero_le_one).1.union
-    (o.integrableOn_compl_ball_smul_biotSavartKernel hω x one_pos).1
-  rwa [union_compl_self, integrableOn_univ] at h
-
 /-- **The Biot–Savart integral converges absolutely.** For a vorticity `ω ∈ L¹ ∩ L^∞`, the
 integral `(K ⋆ ω)(x) = ∫ ω y • K (x - y) dy` converges absolutely at every point `x`. -/
 theorem convolutionExistsAt_biotSavartKernel (hω : Integrable ω) (hM : ∀ᵐ y, ‖ω y‖ ≤ M)
     (x : E) : ConvolutionExistsAt ω o.biotSavartKernel x (lsmul ℝ ℝ) volume := by
-  simpa [ConvolutionExistsAt] using o.integrable_smul_biotSavartKernel hω hM x
+  have h := (o.integrableOn_ball_smul_biotSavartKernel hω hM x zero_le_one).1.union
+    (o.integrableOn_compl_ball_smul_biotSavartKernel hω x one_pos).1
+  rw [union_compl_self, integrableOn_univ] at h
+  simpa [ConvolutionExistsAt] using h
 
 /-- The velocity of a vorticity `ω ∈ L¹ ∩ L^∞` with `|ω| ≤ M` is bounded at every point by
 `M R + (2π R)⁻¹ ∫ |ω|`, for every radius `R > 0`. -/
 private lemma norm_convolution_biotSavartKernel_le_add (hω : Integrable ω)
     (hM : ∀ᵐ y, ‖ω y‖ ≤ M) (x : E) {R : ℝ} (hR : 0 < R) :
     ‖(ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x‖ ≤ M * R + (2 * π * R)⁻¹ * ∫ t, ‖ω t‖ := by
-  have hF := o.integrable_smul_biotSavartKernel hω hM x
+  have hF := (o.convolutionExistsAt_biotSavartKernel hω hM x).integrable
   rw [convolution_lsmul]
   calc ‖∫ t, ω t • o.biotSavartKernel (x - t)‖
       ≤ ∫ t, ‖ω t • o.biotSavartKernel (x - t)‖ := norm_integral_le_integral_norm _
@@ -329,8 +268,8 @@ private lemma integral_closedBall_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ
         ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
       7 * M * dist x y := by
   have hr : 0 < dist x y := dist_pos.2 hxy
-  have hFx := o.integrable_smul_biotSavartKernel hω hM x
-  have hFy := o.integrable_smul_biotSavartKernel hω hM y
+  have hFx := (o.convolutionExistsAt_biotSavartKernel hω hM x).integrable
+  have hFy := (o.convolutionExistsAt_biotSavartKernel hω hM y).integrable
   obtain ⟨hx3, hx3'⟩ := o.integrableOn_ball_smul_biotSavartKernel hω hM x (R := 3 * dist x y)
     (by positivity)
   obtain ⟨hy4, hy4'⟩ := o.integrableOn_ball_smul_biotSavartKernel hω hM y (R := 4 * dist x y)
@@ -382,10 +321,16 @@ private lemma integral_annulus_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ y,
         ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
       2 * M * dist x y * Real.log (ρ / (2 * dist x y)) := by
   have hr : 0 < dist x y := dist_pos.2 hxy
-  have hF := (o.integrable_smul_biotSavartKernel hω hM x).sub
-    (o.integrable_smul_biotSavartKernel hω hM y)
-  have hg := (integrableOn_annulus_norm_sub_sq_inv x (by positivity : 0 < 2 * dist x y) ρ).const_mul
-    (M * (dist x y / π))
+  have hF := (o.convolutionExistsAt_biotSavartKernel hω hM x).integrable.sub
+    (o.convolutionExistsAt_biotSavartKernel hω hM y).integrable
+  have hfin : Module.finrank ℝ E = 2 := Fact.out
+  have hg := TauCeti.integrableOn_annulus_norm_sub_rpow (mu := volume) (-2) x
+    (by positivity : 0 < 2 * dist x y) ρ
+  simp only [Real.rpow_neg (norm_nonneg _), Real.rpow_two] at hg
+  replace hg := hg.const_mul (M * (dist x y / π))
+  have hint := TauCeti.integral_annulus_norm_sub_pow_finrank_inv (mu := volume) x
+    (by positivity : 0 < 2 * dist x y) hρ
+  rw [hfin, TauCeti.volume_real_ball_of_finrank_eq_two hfin 0 zero_le_one] at hint
   have hle : ∀ᵐ z ∂volume.restrict (ball x ρ \ closedBall x (2 * dist x y)),
       ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
         M * (dist x y / π) * (‖x - z‖ ^ 2)⁻¹ := by
@@ -399,7 +344,8 @@ private lemma integral_annulus_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ y,
       ≤ ∫ z in ball x ρ \ closedBall x (2 * dist x y), M * (dist x y / π) * (‖x - z‖ ^ 2)⁻¹ :=
         integral_mono_ae hF.norm.integrableOn hg hle
     _ = 2 * M * dist x y * Real.log (ρ / (2 * dist x y)) := by
-      rw [integral_const_mul, integral_annulus_norm_sub_sq_inv x (by positivity) hρ]
+      rw [integral_const_mul, hint]
+      push_cast
       field_simp
 
 /-- Far from `x`, where `‖x - z‖ ≥ max 1 (2r)` with `r = dist x y`, the integral is at most
@@ -409,8 +355,8 @@ private lemma integral_far_norm_sub_le (hω : Integrable ω) (hM : ∀ᵐ y, ‖
     ∫ z in (closedBall x (2 * dist x y))ᶜ \ ball x ρ,
         ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
       dist x y / π * ∫ z, ‖ω z‖ := by
-  have hF := (o.integrable_smul_biotSavartKernel hω hM x).sub
-    (o.integrable_smul_biotSavartKernel hω hM y)
+  have hF := (o.convolutionExistsAt_biotSavartKernel hω hM x).integrable.sub
+    (o.convolutionExistsAt_biotSavartKernel hω hM y).integrable
   have hg := hω.norm.const_mul (dist x y / π)
   have hle : ∀ᵐ z ∂volume.restrict ((closedBall x (2 * dist x y))ᶜ \ ball x ρ),
       ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ ≤
@@ -467,8 +413,8 @@ private lemma integral_norm_smul_sub_smul_le (hω : Integrable ω) (hM : ∀ᵐ 
   set ρ := max 1 (2 * r)
   have hF : Integrable fun z ↦
       ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ :=
-    ((o.integrable_smul_biotSavartKernel hω hM x).sub
-      (o.integrable_smul_biotSavartKernel hω hM y)).norm
+    ((o.convolutionExistsAt_biotSavartKernel hω hM x).integrable.sub
+      (o.convolutionExistsAt_biotSavartKernel hω hM y).integrable).norm
   have hset : (closedBall x (2 * r))ᶜ ∩ ball x ρ = ball x ρ \ closedBall x (2 * r) := by
     rw [inter_comm, sdiff_eq]
   rw [← integral_add_compl measurableSet_closedBall hF,
@@ -500,9 +446,10 @@ theorem norm_convolution_biotSavartKernel_sub_le (hω : Integrable ω) (hM : ∀
   have hπ : r / π ≤ r := div_le_self hr.le (by linarith [Real.two_le_pi])
   calc ‖(ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x - (ω ⋆[lsmul ℝ ℝ] o.biotSavartKernel) y‖
       = ‖∫ z, (ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z))‖ := by
-        rw [convolution_lsmul, convolution_lsmul,
-          integral_sub (o.integrable_smul_biotSavartKernel hω hM x)
-            (o.integrable_smul_biotSavartKernel hω hM y)]
+        rw [convolution_def, convolution_def,
+          ← integral_sub (o.convolutionExistsAt_biotSavartKernel hω hM x).integrable
+            (o.convolutionExistsAt_biotSavartKernel hω hM y).integrable]
+        simp only [lsmul_apply]
     _ ≤ ∫ z, ‖ω z • o.biotSavartKernel (x - z) - ω z • o.biotSavartKernel (y - z)‖ :=
         norm_integral_le_integral_norm _
     _ ≤ 7 * M * r + (2 * M * r * log⁺ r⁻¹ + r / π * A) :=
