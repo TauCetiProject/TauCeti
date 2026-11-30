@@ -450,9 +450,8 @@ theorem coeff_orbitZeta_closedOrbitHomologyClass_eq_zero_of_coe_eq_smul
 include hφ hA hxd hd hmin hrep in
 /-- **Unimodular `1 - A`.** Under the hypotheses of
 `TauCeti.SmoothMappingTorus.orbitZeta_closedOrbitHomologyClass_eq_of_coe_eq_smul`, if moreover
-`det (1 - A) = ±1`, as for Arnold's cat map, then `ℤⁱ / (1 - A) ℤⁱ` is trivial, every closed
-orbit of period `n` has class `n • [γ₀]`, and the orbit zeta function indexed by `H₁(Y_φ; ℤ)` is the
-univariate zeta function `ζ_A = exp (∑_{n ≥ 1} det (1 - Aⁿ) tⁿ / n)` at `t = e^[γ₀]`. -/
+`det (1 - A) = ±1`, as for Arnold's cat map, then the orbit zeta function indexed by `H₁(Y_φ; ℤ)`
+is the univariate zeta function `ζ_A = exp (∑_{n ≥ 1} det (1 - Aⁿ) tⁿ / n)` at `t = e^[γ₀]`. -/
 theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one
     (hdet : (1 - (A : Matrix ι ι ℤ)).det.natAbs = 1) :
     orbitZeta K (timePeriodHom φ) (fun i ↦ closedOrbitHomologyClass (hxd i))
