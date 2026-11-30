@@ -91,7 +91,7 @@ example (g : DihedralGroup 3) :
 /-- **The trivial group**: its only automorphism fixes its one irreducible character, as it fixes
 its one conjugacy class. -/
 example (σ : MulAut Unit) : Nat.card (fixedBy (irreducibleCharacters ℂ Unit) σ) = 1 := by
-  have : Subsingleton (ConjClasses Unit) := Quot.Subsingleton
+  have : Subsingleton (ConjClasses Unit) := ConjClasses.mk_surjective.subsingleton
   rw [natCard_fixedBy_irreducibleCharacters_eq_natCard_fixedBy_conjClasses,
     Nat.card_eq_one_iff_exists]
   exact ⟨⟨ConjClasses.mk (), Subsingleton.elim _ _⟩, fun _ => Subsingleton.elim _ _⟩
