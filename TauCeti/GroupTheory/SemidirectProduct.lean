@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
+public import TauCeti.Algebra.Group.End
 
 /-!
 # Semidirect products and multiplication of normalizing subgroups
@@ -438,8 +439,7 @@ def secondFactorAction : E →* MulAut (Γ ⋊[φ.comp (inl P E)] P) where
     · simp
   map_mul' e f := by
     ext x
-    · simp only [SemidirectProduct.congr_apply_left, comp_apply, inr_apply, MulAut.mul_apply]
-      rw [← MulAut.mul_apply, ← map_mul, Prod.mk_mul_mk, one_mul]
+    · simp [← map_mul_apply]
     · simp
 
 /-- `MonoidHom.secondFactorAction` acts on the `Γ`-coordinate through the product action. -/
@@ -468,9 +468,7 @@ def prodActionMulEquiv :
   right_inv _ := rfl
   map_mul' x y := by
     apply SemidirectProduct.ext
-    · simp only [SemidirectProduct.mul_left, secondFactorAction_apply_left, comp_apply,
-        inl_apply]
-      rw [← MulAut.mul_apply, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+    · simp [← map_mul_apply]
     · simp
 
 /-- `MonoidHom.prodActionMulEquiv` keeps the `Γ`-coordinate. -/
