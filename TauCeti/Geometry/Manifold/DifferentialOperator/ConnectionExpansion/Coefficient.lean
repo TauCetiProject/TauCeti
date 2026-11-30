@@ -105,6 +105,25 @@ private def leadingCoefficientMap
   map_add' θ θ' := ContMDiffSection.ext fun x ↦ by simp
   map_smul' f θ := ContMDiffSection.ext fun x ↦ by simp
 
+@[simp]
+private theorem leadingCoefficientMap_apply
+    (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
+    (θ : Cₛ^∞⟮I; ContinuousMultilinearMap ℝ (fun _ : Fin m ↦ E) F,
+        fun x ↦ ContinuousMultilinearMap ℝ (fun _ : Fin m ↦ TangentSpace I x) (V x)⟯) (x : M) :
+    leadingCoefficientMap P θ x =
+      sectionLeadingCoefficient I BoundarylessManifold.isInteriorPoint P (θ x) :=
+  rfl
+
+/-- The bundle map `A_m`, of order zero, composed with `∇ᵐ`, of order at most `m`, has order at
+most `0 + m`. -/
+private theorem comp_leadingCoefficientMap_mem_differentialOperators
+    (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    (leadingCoefficientMap P).restrictScalars ℝ ∘ₗ iteratedCovariantDerivativeLinearMap covT cov m ∈
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ (0 + m) :=
+  comp_mem_differentialOperators
+    (LinearMap.restrictScalars_mem_differentialOperators_zero (leadingCoefficientMap P))
+    (iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov m)
+
 /-- **The leading part of an operator relative to connections**: the operator `σ ↦ A_m(∇ᵐσ)` on
 smooth sections, where `A_m` is the leading coefficient `TauCeti.sectionLeadingCoefficient` of an
 operator `P : Γ(V) → Γ(W)` of order at most `m`, and `∇ᵐσ` is the `m`-th iterated covariant
@@ -115,23 +134,29 @@ def leadingPart (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I
     Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯ :=
   (leadingCoefficientMap P).restrictScalars ℝ ∘ₗ iteratedCovariantDerivativeLinearMap covT cov m
 
+private theorem leadingPart_eq_comp
+    (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
+    cov.leadingPart covT P =
+      (leadingCoefficientMap P).restrictScalars ℝ ∘ₗ
+        iteratedCovariantDerivativeLinearMap covT cov m :=
+  rfl
+
 @[simp]
 theorem leadingPart_apply
     (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
     (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
     cov.leadingPart covT P σ x = sectionLeadingCoefficient I BoundarylessManifold.isInteriorPoint P
       (iteratedCovariantDerivative covT cov m σ x) := by
-  rw [← iteratedCovariantDerivativeLinearMap_apply]
-  rfl
+  simp [leadingPart_eq_comp, iteratedCovariantDerivativeLinearMap_apply]
 
 /-- **The leading part has order at most `m`.** -/
 theorem leadingPart_mem_differentialOperators
     (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) :
     cov.leadingPart covT P ∈
-      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m :=
-  differentialOperators_mono (zero_add m).le (comp_mem_differentialOperators
-    (LinearMap.restrictScalars_mem_differentialOperators_zero (leadingCoefficientMap P))
-    (iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov m))
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m := by
+  rw [leadingPart_eq_comp]
+  exact differentialOperators_mono (zero_add m).le
+    (comp_leadingCoefficientMap_mem_differentialOperators cov covT P)
 
 /-- **The principal symbol of the leading part is that of the operator**:
 `σ(A_m ∘ ∇ᵐ)(ξ) v = A_m(ξ ⊗ ⋯ ⊗ ξ ⊗ v) = σ(P)(ξ) v`. -/
@@ -149,11 +174,11 @@ theorem sectionPrincipalSymbol_leadingPart {x : M} (hx : I.IsInteriorPoint x)
   dsimp only at h
   have hA : smoothSectionFiberMap x (leadingCoefficientMap P) =
       sectionLeadingCoefficient I BoundarylessManifold.isInteriorPoint P :=
-    (smoothSectionFiberMap_eq_iff x _ _).2 fun θ ↦ (rfl)
+    (smoothSectionFiberMap_eq_iff x _ _).2 fun θ ↦ leadingCoefficientMap_apply P θ x
   ext v
-  rw [sectionPrincipalSymbol_congr hx (zero_add m).symm (P' := ⟨_, comp_mem_differentialOperators
-    (LinearMap.restrictScalars_mem_differentialOperators_zero (leadingCoefficientMap P))
-    (iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov m)⟩) (rfl), h,
+  rw [sectionPrincipalSymbol_congr hx (zero_add m).symm
+    (P' := ⟨_, comp_leadingCoefficientMap_mem_differentialOperators cov covT P⟩)
+    (leadingPart_eq_comp cov covT P), h,
     LinearMap.comp_apply, sectionPrincipalSymbol_restrictScalars, hA,
     sectionPrincipalSymbol_iteratedCovariantDerivativeLinearMap,
     sectionLeadingCoefficient_mkPiRing_compContinuousLinearMap_const]
@@ -212,7 +237,7 @@ of order at most `m`, the fibrewise linear maps `A_{j,x} : Mult^j(T_xM, V_x) →
 coefficient `TauCeti.sectionLeadingCoefficient` of `P`
 (`CovariantDerivative.expansionCoefficient_self`), the coefficients `A_j` with `j < m` are those of
 the lower-order remainder `P - A_m ∘ ∇ᵐ` (`CovariantDerivative.expansionCoefficient_of_ne`), and
-`A_j = 0` for `j > m` (`CovariantDerivative.expansionCoefficient_of_lt`). -/
+`A_j = 0` for `j > m` (`CovariantDerivative.expansionCoefficient_eq_zero_of_lt`). -/
 def expansionCoefficient : {m : ℕ} →
     differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m → (j : ℕ) → (x : M) →
       ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace I x) (V x) →ₗ[ℝ] W x
@@ -240,7 +265,7 @@ theorem expansionCoefficient_of_ne
   simp [expansionCoefficient, Function.update_of_ne hj]
 
 /-- The coefficients of the expansion of an operator of order at most `m` vanish above order `m`. -/
-theorem expansionCoefficient_of_lt
+theorem expansionCoefficient_eq_zero_of_lt
     (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m) {j : ℕ}
     (hj : m < j) :
     cov.expansionCoefficient covT P j = 0 := by
@@ -263,7 +288,7 @@ theorem contMDiff_expansionCoefficient
   | zero =>
     rcases eq_or_ne j 0 with rfl | hj
     · simpa using contMDiff_sectionLeadingCoefficient P hθ
-    · simpa [expansionCoefficient_of_lt cov covT P (Nat.pos_of_ne_zero hj)] using
+    · simpa [expansionCoefficient_eq_zero_of_lt cov covT P (Nat.pos_of_ne_zero hj)] using
         (0 : Cₛ^∞⟮I; F', W⟯).contMDiff
   | succ m ih =>
     rcases eq_or_ne j (m + 1) with rfl | hj
