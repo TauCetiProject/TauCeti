@@ -114,12 +114,12 @@ theorem linearDual_d_linearDualXEquiv_symm_eq_sum {p : ℤ} {κ : Type*} [Fintyp
   apply (linearDualXEquiv K h').injective
   rw [Units.smul_def, map_zsmul, map_sum]
   simp only [map_smul, LinearEquiv.apply_symm_apply]
-  rw [show ∑ j, f ((K.d (p - 1) p).hom (b j)) • b.coord j = f ∘ₗ (K.d (p - 1) p).hom from
-    b.sum_dual_apply_smul_coord (f ∘ₗ (K.d (p - 1) p).hom)]
+  have hsum := b.sum_dual_apply_smul_coord (f ∘ₗ (K.d (p - 1) p).hom)
+  simp only [LinearMap.comp_apply] at hsum
+  rw [hsum]
   ext x
   rw [linearDualXEquiv_d_apply (add_neg_cancel p) h', LinearEquiv.apply_symm_apply,
-    Units.smul_def]
-  rfl
+    Units.smul_def, LinearMap.smul_apply, LinearMap.comp_apply]
 
 /-- Precomposition by a morphism `φ : K ⟶ L` acts on the dual complexes by the transpose of `φ`. -/
 theorem linearDualXEquiv_linearHomComplexPrecomp_f_apply (φ : K ⟶ L) {p n : ℤ} (h : p + n = 0)

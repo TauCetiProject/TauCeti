@@ -245,13 +245,12 @@ lemma δ_curry (w : Cochain (K ⊗ L) M n) (m : ℤ) : δ n m w.curry = (δ n m 
   dsimp only [linearHomComplex_X]
   rw [Cochain.add_v, zsmul_linearHomComplex_v,
     δ_v (p + n) q (by omega) _ a b hab (b - 1) (a + 1) (by omega) rfl]
-  have hd := congr(ModuleCat.Hom.hom
-    $(ιTensorObj_tensor_d' K L (rfl : p + a = p + a) rfl rfl rfl) (x ⊗ₜ y))
-  simp only [ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply,
-    Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply,
-    ModuleCat.MonoidalCategory.whiskerRight_apply,
-    ModuleCat.MonoidalCategory.whiskerLeft_apply] at hd ⊢
-  rw [hd, curry_v_hom_apply_v_hom_apply _ _ _ _ _ (rfl : p + a = p + a),
+  have hd := d_ιTensorObj_tmul K L (rfl : p + a = p + a) (ComplexShape.up_mk _ _ rfl)
+    (ComplexShape.up_mk _ _ rfl) (by omega : p + 1 + a = p + a + 1)
+    (by omega : p + (a + 1) = p + a + 1) x y
+  simp only [ComplexShape.ε_up_ℤ, ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply,
+    LinearMap.comp_apply, Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply] at hd ⊢
+  rw [tensor_d, hd, curry_v_hom_apply_v_hom_apply _ _ _ _ _ (rfl : p + a = p + a),
     curry_v_hom_apply_v_hom_apply _ _ _ _ _ (by omega : p + (a + 1) = p + a + 1),
     curry_v_hom_apply_v_hom_apply _ _ _ _ _ (by omega : p + 1 + a = p + a + 1),
     map_add, map_zsmul, smul_add, smul_smul, ← Units.val_mul, ← Int.negOnePow_add,
