@@ -53,8 +53,7 @@ reciprocity yields `dim(Center C) = (dim C)²`.
   simple multiplicities of induced objects;
 * `forgetInductionAdjunction_unit_app_comp_inductionForgetAdjunction_counit_app`:
   the pivot-free averaging identity in `Center C`;
-* `CategoryTheory.Center.isSplitMono_forgetInductionAdjunction_unit_app`,
-  `CategoryTheory.Center.isSplitMono_forgetInductionAdjunction_unit_of_globalDim_ne_zero`, and
+* `CategoryTheory.Center.isSplitMono_forgetInductionAdjunction_unit_app` and
   `CategoryTheory.Center.isSplitEpi_inductionForgetAdjunction_counit_app`: the unit of the right
   adjunction is a split monomorphism and the counit of the left adjunction is a split epimorphism
   when the global dimension is nonzero;
@@ -127,22 +126,21 @@ private theorem dim_inductionObj (X : C) (d : C → (𝟙_ C ⟶ 𝟙_ C))
     _ = (d T.repr ≫ d T.reprᘁ) ≫ d X := by rw [scalar_comm (d X) (d T.reprᘁ), Category.assoc]
     _ = d X ≫ (leftDim T.repr ≫ rightDim T.repr) := by rw [hd_dual, scalar_comm]
 
-variable (k : Type w) [Field k] [IsAlgClosed k] [MonoidalPreadditive C] [Linear k C]
-  [MonoidalLinear k C] [Simple (𝟙_ C)] [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)]
+variable {R : Type w} [CommSemiring R] [MonoidalPreadditive C] [Linear R C] [MonoidalLinear R C]
 
-include k in
-/-- The left pivotal dimension of `inductionObj X` is `leftDim X` composed with `globalDim C`. -/
-theorem leftDim_inductionObj (X : C) :
+/-- The left pivotal dimension of `inductionObj X` is `leftDim X` composed with `globalDim C`,
+whenever scalars from `R` surject onto `End (𝟙_ C)`. -/
+theorem leftDim_inductionObj (h : Function.Surjective (algebraMap R (End (𝟙_ C)))) (X : C) :
     leftDim (inductionObj X) = leftDim X ≫ globalDim C :=
   dim_inductionObj X leftDim leftDim_biproduct
-    (leftDim_tensor_eq_comp_of_simple k) fun T ↦ by rw [leftDim_rightDual]
+    (leftDim_tensor_eq_comp_of_surjective h) fun T ↦ by rw [leftDim_rightDual]
 
-include k in
-/-- The right pivotal dimension of `inductionObj X` is `rightDim X` composed with `globalDim C`. -/
-theorem rightDim_inductionObj (X : C) :
+/-- The right pivotal dimension of `inductionObj X` is `rightDim X` composed with `globalDim C`,
+whenever scalars from `R` surject onto `End (𝟙_ C)`. -/
+theorem rightDim_inductionObj (h : Function.Surjective (algebraMap R (End (𝟙_ C)))) (X : C) :
     rightDim (inductionObj X) = rightDim X ≫ globalDim C :=
   dim_inductionObj X rightDim rightDim_biproduct
-    (rightDim_tensor_eq_comp_of_simple k) fun T ↦ by rw [rightDim_rightDual, scalar_comm]
+    (rightDim_tensor_eq_comp_of_surjective h) fun T ↦ by rw [rightDim_rightDual, scalar_comm]
 
 end InductionObjDim
 
@@ -291,14 +289,6 @@ theorem isFiniteSemisimpleCategory_of_globalDim_ne_zero (hdim : globalDim C ≠ 
   isFiniteSemisimpleCategory_of_normGlobalDim_ne_zero k (fun S ↦ pivotalIsoApp S.repr)
     (normGlobalDim_pivotalIsoApp_ne_zero k hdim)
 
-/-- When `globalDim C ≠ 0`, each component of the unit of `forgetInductionAdjunction` is a split
-monomorphism in `Center C`, retracted by `(dim C)⁻¹ • (inductionForgetAdjunction k C).counit`. -/
-theorem isSplitMono_forgetInductionAdjunction_unit_of_globalDim_ne_zero
-    (hdim : globalDim C ≠ 0) (Z : Center C) :
-    IsSplitMono ((forgetInductionAdjunction k C).unit.app Z) :=
-  isSplitMono_forgetInductionAdjunction_unit_app k (fun S ↦ pivotalIsoApp S.repr)
-    (normGlobalDim_pivotalIsoApp_ne_zero k hdim) Z
-
 include k in
 /-- **Finiteness of simple classes in the Drinfeld centre (nondegenerate global dimension)**: if
 `globalDim C ≠ 0`, then `Center C` has finitely many simple isomorphism classes. -/
@@ -311,13 +301,15 @@ theorem finite_simpleClasses_of_globalDim_ne_zero (hdim : globalDim C ≠ 0) :
 `(induction k C).obj X`, read in `C`, is `globalDim C ≫ leftDim X`. -/
 theorem leftDim_induction_obj_f (X : C) :
     (leftDim ((induction k C).obj X)).f = globalDim C ≫ leftDim X := by
-  rw [leftDim_f, induction_obj, inductionCenterObj_fst, leftDim_inductionObj k X, scalar_comm]
+  rw [leftDim_f, induction_obj, inductionCenterObj_fst,
+    leftDim_inductionObj (bijective_algebraMap_end_of_simple k (𝟙_ C)).surjective X, scalar_comm]
 
 /-- In a pivotal fusion category `C` over an algebraically closed field `k`, the right dimension of
 `(induction k C).obj X`, read in `C`, is `globalDim C ≫ rightDim X`. -/
 theorem rightDim_induction_obj_f (X : C) :
     (rightDim ((induction k C).obj X)).f = globalDim C ≫ rightDim X := by
-  rw [rightDim_f, induction_obj, inductionCenterObj_fst, rightDim_inductionObj k X, scalar_comm]
+  rw [rightDim_f, induction_obj, inductionCenterObj_fst,
+    rightDim_inductionObj (bijective_algebraMap_end_of_simple k (𝟙_ C)).surjective X, scalar_comm]
 
 omit [IsFiniteSemisimpleCategory C] [Fintype (SimpleClasses C)] in
 private theorem leftDimChar_center_of
