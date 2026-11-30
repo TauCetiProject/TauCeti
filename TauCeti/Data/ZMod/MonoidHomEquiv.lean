@@ -210,12 +210,11 @@ theorem injective_zmod_three_prod_iff {G : Type*} [MulOneClass G]
   have hp : ∀ p : ZMod 3 × ZMod 3, p = 0 ∨ p = (1, 0) ∨ p = -(1, 0) ∨ p = (0, 1) ∨
       p = -(0, 1) ∨ p = (1, 1) ∨ p = -(1, 1) ∨ p = (-1, 1) ∨ p = -(-1, 1) := by
     decide
-  have hneg (p : ZMod 3 × ZMod 3) (h : ψ (.ofAdd (-p)) = 1) : ψ (.ofAdd p) = 1 := by
-    have hmul := map_mul ψ (.ofAdd p) (.ofAdd (-p))
-    rwa [← ofAdd_add, add_neg_cancel, ofAdd_zero, map_one, h, mul_one, eq_comm] at hmul
   obtain ⟨p, rfl⟩ : ∃ p, Multiplicative.ofAdd p = z := ⟨z.toAdd, rfl⟩
   rcases hp p with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact ofAdd_zero
-  all_goals first | contradiction | exact absurd (hneg _ hz) ‹_›
+  all_goals first
+    | contradiction
+    | rw [ofAdd_neg, ← MonoidHom.mem_ker, inv_mem_iff, MonoidHom.mem_ker] at hz; contradiction
 
 end TauCeti
