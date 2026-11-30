@@ -12,9 +12,10 @@ import TauCeti.MeasureTheory.Function.Lp.Restriction
 /-!
 # Real-potential symmetry of the infinite Dirac scattering function
 
-Conjugating a complex square-integrable potential reflects its infinite transmission across the
-imaginary axis and conjugates its values. For almost-everywhere real potentials this gives
-reflection symmetry, and the transmission on the positive imaginary axis is real and at least one.
+Conjugating a locally integrable potential reflects the infinite scattering function across
+the imaginary axis and conjugates its values. Almost-everywhere real potentials therefore give
+reflection symmetry and real values on the imaginary axis. For a square-integrable potential,
+the real value is at least one on the positive imaginary axis.
 
 ## References
 
@@ -31,40 +32,50 @@ namespace TauCeti
 
 variable {q : ℝ → ℂ} {z : ℂ}
 
-/-- Conjugating the potential sends the infinite scattering function at the reflected
-spectral point to the conjugate value. -/
+private theorem diracScatteringRiccati_conj_potential
+    {t : ℝ} (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (z : ℂ) :
+    diracScatteringRiccati (fun s ↦ conj (q s)) t (-conj z) =
+      conj (diracScatteringRiccati q t z) := by
+  have hB : diracScatteringB (fun s ↦ conj (q s)) t (conj (-conj z)) =
+      conj (diracScatteringB q t (conj z)) := by
+    simpa only [map_neg, conj_conj] using diracScatteringB_conj_potential hq ht (conj z)
+  rw [diracScatteringRiccati_def, diracScatteringRiccati_def, hB, conj_conj,
+    diracScatteringA_conj_potential hq ht]
+  simp only [map_div₀, map_mul, map_ofNat, conj_I, conj_ofReal, conj_conj, ← exp_conj]
+  ring_nf
+
+/-- Conjugating a locally integrable potential conjugates the infinite scattering function
+at the spectral point reflected across the imaginary axis. -/
 theorem diracScatteringALimit_conj_potential
-    (hq : MemLp q 2 (volume.restrict (Ici 0))) (hz : 0 < z.im) :
+    (hq : LocallyIntegrableOn q (Ici 0)) (z : ℂ) :
     diracScatteringALimit (fun s ↦ conj (q s)) (-conj z) = conj (diracScatteringALimit q z) := by
-  have hqc : MemLp (fun s ↦ conj (q s)) 2 (volume.restrict (Ici 0)) :=
-    hq.congr_norm (continuous_conj.comp_aestronglyMeasurable hq.aestronglyMeasurable)
-      (.of_forall fun s ↦ (norm_conj (q s)).symm)
-  have hzc : 0 < (-conj z).im := by simpa only [neg_im, conj_im, neg_neg] using hz
-  apply diracScatteringALimit_eq_of_tendsto hqc hzc
-  apply (continuous_conj.continuousAt.tendsto.comp (tendsto_diracScatteringA hq hz)).congr'
-  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-  exact (diracScatteringA_conj_potential (hq.integrableOn_Icc_of_Ici one_le_two) ht z).symm
+  rw [diracScatteringALimit_def, diracScatteringALimit_def, ← exp_conj, ← integral_conj]
+  apply congrArg Complex.exp
+  apply setIntegral_congr_fun measurableSet_Ioi
+  intro t ht
+  have hqi : IntegrableOn q (Icc 0 t) :=
+    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+  simpa only [map_mul] using
+    congrArg (conj (q t) * ·) (diracScatteringRiccati_conj_potential hqi (mem_Ioi.mp ht).le z)
 
 /-- A potential that is real almost everywhere gives reflection symmetry of its infinite
-scattering function across the positive imaginary axis. -/
+scattering function across the imaginary axis. -/
 theorem diracScatteringALimit_neg_conj_of_ae_im_eq_zero
-    (hq : MemLp q 2 (volume.restrict (Ici 0)))
-    (hre : ∀ᵐ s ∂volume.restrict (Ici 0), (q s).im = 0) (hz : 0 < z.im) :
+    (hq : LocallyIntegrableOn q (Ici 0))
+    (hre : ∀ᵐ s ∂volume.restrict (Ici 0), (q s).im = 0) (z : ℂ) :
     diracScatteringALimit q (-conj z) = conj (diracScatteringALimit q z) := by
   have hc : q =ᵐ[volume.restrict (Ici 0)] fun s ↦ conj (q s) :=
     hre.mono fun _ hs ↦ (conj_eq_iff_im.mpr hs).symm
   exact (diracScatteringALimit_congr_ae hc (-conj z)).trans
-    (diracScatteringALimit_conj_potential hq hz)
+    (diracScatteringALimit_conj_potential hq z)
 
 /-- The infinite transmission of an almost-everywhere real potential has zero imaginary part
-on the positive imaginary axis. -/
+on the imaginary axis. -/
 theorem im_diracScatteringALimit_I_mul
-    (hq : MemLp q 2 (volume.restrict (Ici 0)))
-    (hre : ∀ᵐ s ∂volume.restrict (Ici 0), (q s).im = 0)
-    {y : ℝ} (hy : 0 < y) :
+    (hq : LocallyIntegrableOn q (Ici 0))
+    (hre : ∀ᵐ s ∂volume.restrict (Ici 0), (q s).im = 0) (y : ℝ) :
     (diracScatteringALimit q (I * y)).im = 0 := by
-  have hz : 0 < (I * (y : ℂ)).im := by simpa [mul_comm I] using hy
-  have hs := diracScatteringALimit_neg_conj_of_ae_im_eq_zero hq hre hz
+  have hs := diracScatteringALimit_neg_conj_of_ae_im_eq_zero hq hre (I * y)
   rw [map_mul, conj_I, conj_ofReal, neg_mul, neg_neg] at hs
   exact conj_eq_iff_im.mp hs.symm
 
@@ -76,7 +87,7 @@ theorem one_le_re_diracScatteringALimit_I_mul
     {y : ℝ} (hy : 0 < y) :
     1 ≤ (diracScatteringALimit q (I * y)).re := by
   have hz : 0 < (I * (y : ℂ)).im := by simpa [mul_comm I] using hy
-  have him := im_diracScatteringALimit_I_mul hq hre hy
+  have him := im_diracScatteringALimit_I_mul (hq.locallyIntegrableOn one_le_two) hre y
   let p : ℝ → ℂ := fun s ↦ (q s).re
   have he : q =ᵐ[volume.restrict (Ici 0)] p :=
     hre.mono fun s hs ↦ Complex.ext (by simp [p]) (by simpa [p] using hs)

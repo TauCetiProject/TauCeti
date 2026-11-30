@@ -162,9 +162,7 @@ theorem diracScatteringALimit_congr_ae {p : ℝ → ℂ}
     filter_upwards [he'] with s hs hst
     rw [uIoc_of_le htn] at hst
     exact hs (mem_Ici.mpr (mem_Ioc.mp hst).1.le)
-  rw [ht (mem_Ici.mpr htn), diracScatteringRiccati_def, diracScatteringRiccati_def,
-    diracScatteringA_def, diracScatteringA_def, diracScatteringB_def, diracScatteringB_def,
-    diracScatteringMatrix_congr_ae htloc z, diracScatteringMatrix_congr_ae htloc (conj z)]
+  rw [ht (mem_Ici.mpr htn), diracScatteringRiccati_congr_ae htloc z]
 
 /-- If the potential vanishes almost everywhere after time `T ≥ 0`, then in the closed upper
 half-plane the infinite-time transmission coefficient is the transmission coefficient at

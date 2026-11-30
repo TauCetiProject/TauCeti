@@ -408,6 +408,18 @@ theorem diracScatteringMatrix_congr_ae {q' : ℝ → ℂ} (h : ∀ᵐ u, u ∈ �
   filter_upwards [h] with u hu hmem
   simp [diracScatteringCoeff_def, hu hmem]
 
+/-- Finite transmission depends only on the almost-everywhere potential between the endpoints. -/
+theorem diracScatteringA_congr_ae {q' : ℝ → ℂ}
+    (h : ∀ᵐ u, u ∈ Ι 0 t → q u = q' u) (z : ℂ) :
+    diracScatteringA q t z = diracScatteringA q' t z := by
+  simp only [diracScatteringA_def, diracScatteringMatrix_congr_ae h z]
+
+/-- The finite scattering numerator depends only on the almost-everywhere potential. -/
+theorem diracScatteringB_congr_ae {q' : ℝ → ℂ}
+    (h : ∀ᵐ u, u ∈ Ι 0 t → q u = q' u) (z : ℂ) :
+    diracScatteringB q t z = diracScatteringB q' t z := by
+  simp only [diracScatteringB_def, diracScatteringMatrix_congr_ae h z]
+
 /-- **Truncation.** The scattering matrix of `q` up to time `t ≥ 0` is that of the truncation
 `1_{[0, t]} q`, which is locally integrable on `[0, ∞)` when `q` is integrable on `[0, t]`. -/
 theorem diracScatteringMatrix_indicator (ht : 0 ≤ t) (z : ℂ) :
