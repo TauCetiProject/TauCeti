@@ -73,24 +73,8 @@ theorem exists_primeCountAP_ge_of_relative_error {c C : ℝ} (hc : 0 < c) :
       (Nat.cast_nonneg _)
   replace hμ := le_of_not_gt hμ
   have hmain : μ * x / (2 * q.totient * log x) ≤ E := by
-    have hnum : μ * x / (2 * log x) ≤ TauCeti.Real.logIntegral x -
-        w * TauCeti.Real.logIntegral (x ^ β) := by
-      dsimp only [μ]
-      split_ifs with hw₀
-      · have hβ' : β ≤ 1 := by
-          have hm : 0 ≤ min 1 ((1 - β) * log x) := by simpa only [μ, ite_eq_left hw₀] using hμ
-          exact sub_nonneg.mp (nonneg_of_mul_nonneg_left (le_min_iff.mp hm).2 hlog)
-        convert TauCeti.Real.mul_min_one_le_logIntegral_sub_mul_logIntegral_rpow
-          hx₁ hβ' hβx hw using 1
-        ring
-      · have hw' : w ≤ 0 := le_of_not_gt hw₀
-        calc
-          _ ≤ (x - 2) / log x := by
-            rw [one_mul, ← div_div]
-            exact div_le_div_of_nonneg_right (by linarith) hlog.le
-          _ ≤ TauCeti.Real.logIntegral x := TauCeti.Real.le_logIntegral (by linarith)
-          _ ≤ _ := by
-            linarith [mul_nonpos_of_nonpos_of_nonneg hw' (TauCeti.Real.logIntegral_nonneg hβx)]
+    have hnum :=
+      TauCeti.Real.ite_mul_div_le_logIntegral_sub_mul_logIntegral_rpow hx₄ hβx hw hμ
     convert div_le_div_of_nonneg_right hnum hφ.le using 1; ring
   have hE : 0 ≤ E := (by positivity : 0 ≤ μ * x / (2 * q.totient * log x)).trans hmain
   have h := (neg_le_neg (hrel.trans (mul_le_mul_of_nonneg_right herr hE))).trans
