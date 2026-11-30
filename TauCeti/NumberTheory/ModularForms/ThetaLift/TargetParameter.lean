@@ -171,6 +171,7 @@ theorem two_mul_le_targetParameter_sub {k κ g i j : ℕ}
       _ = _ := by ring
 
 /-- On the tail, the offset from a negative lift centre is an odd multiple of the half-gap. -/
+@[simp↓]
 theorem targetParameter_add_liftWeight_of_le_succ {k i : ℕ} (κ g j : ℕ)
     (hi : k ≤ i + 1) :
     targetParameter k κ g i + (κ + (2 * (j : ℤ) + 1) * g) =
