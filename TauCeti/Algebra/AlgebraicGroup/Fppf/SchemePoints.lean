@@ -25,6 +25,8 @@ convolution points of `H` to `(CommAlgCat.pointsSheaf Y).obj`.
   convolution points of `H` and the fppf sheaf of points of `Spec H` over `Spec R`.
 * `CommHopfAlgCat.specPointsHomEquiv`: equivalence between `R`-scheme morphisms `Spec H ⟶ Y` and
   natural transformations `HopfAlgebra.pointsPresheaf H ⋙ uliftFunctor ⟶ (pointsSheaf Y).obj`.
+* `CommHopfAlgCat.over_hom_ext_of_spec`: extensionality for `R`-scheme morphisms along affine
+  points.
 * `CommHopfAlgCat.over_hom_ext_of_mapMulEquiv`: extensionality for `R`-scheme morphisms
   `Spec H ⟶ Y` along `Spec.mapMulEquiv` on convolution points.
 
@@ -133,6 +135,17 @@ morphisms. -/
     (specPointsHomEquiv H Z).symm (α ≫ ((CommAlgCat.pointsSheafFunctor R).map f).hom) =
       (specPointsHomEquiv H Y).symm α ≫ f :=
   (specPointsHomEquiv H Z).injective <| by simp
+
+omit H in
+/-- Two morphisms of schemes over `Spec R` are equal when they agree on all affine points, that is,
+after precomposition with every morphism `Spec A ⟶ W` over `Spec R`. -/
+theorem over_hom_ext_of_spec {W Y : Over (Spec (CommRingCat.of R))} {f₁ f₂ : W ⟶ Y}
+    (h : ∀ (A : CommAlgCat.{u} R)
+      (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ W), p ≫ f₁ = p ≫ f₂) :
+    f₁ = f₂ := by
+  apply (CommAlgCat.pointsSheafFunctor R).map_injective
+  ext A ⟨p⟩
+  exact congrArg ULift.up (h A.unop.unop p)
 
 omit H in
 /-- Two `R`-scheme morphisms `Spec H ⟶ Y` are equal when they agree after precomposition with
