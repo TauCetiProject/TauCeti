@@ -32,6 +32,11 @@ over `X'` (Fulton, *Intersection Theory*, §6.1). For a regular immersion, `C_X 
 bundle and this is the embedding of the normal cone into the pulled-back normal bundle used by
 refined Gysin maps.
 
+For flat `f`, pullback of modules along `f` preserves the inclusions `Iⁿ ⟶ 𝒪_Y`, so the Rees
+comparison is an isomorphism (`IdealSheafData.isIso_reesAlgebraPullbackHom`), and so are the
+comparison of normal cone algebras and `C_{X'} Y' ⟶ X' ×_X C_X Y`
+(`isIso_normalConeToPullback`): normal cones commute with flat base change.
+
 Normal cones in Tau Ceti are defined for immersions through the closed immersion `i.liftCoborder`
 into the open `i.coborderRange`; for a closed immersion this open is all of `Y`
 (`coborderRange_eq_top`), and the comparison is stated for closed immersions.
@@ -50,6 +55,8 @@ into the open `i.coborderRange`; for a closed immersion this open is all of `Y`
 * `AlgebraicGeometry.Scheme.Hom.normalConeToPullback h`: the morphism of normal cones
   `C_{X'} Y' ⟶ X' ×_X C_X Y`, over `X'` (`normalConeToPullback_snd`), with
   `isClosedImmersion_normalConeToPullback`: it is a closed immersion.
+* `AlgebraicGeometry.Scheme.Hom.isIso_normalConeToPullback`: for flat `f` it is an isomorphism,
+  so normal cones commute with flat base change.
 
 ## References
 
@@ -116,6 +123,14 @@ instance epi_reesAlgebraPullbackHomOfIsPullback_hom_hom_hom (h : IsPullback j' g
   rw [reesAlgebraPullbackHomOfIsPullback_def]
   simp only [ObjectProperty.FullSubcategory.comp_hom, CommMon.comp_hom,
     GradedObject.categoryOfGradedObjects_comp]
+  infer_instance
+
+/-- For a flat `fU`, the comparison `reesAlgebraPullbackHomOfIsPullback h` is an isomorphism: the
+Rees algebra comparison is (`IdealSheafData.isIso_reesAlgebraPullbackHom`), and the other factors
+are isomorphisms. -/
+instance isIso_reesAlgebraPullbackHomOfIsPullback (h : IsPullback j' g fU j) [Flat fU] :
+    IsIso (reesAlgebraPullbackHomOfIsPullback h) := by
+  rw [reesAlgebraPullbackHomOfIsPullback_def]
   infer_instance
 
 end Rees
@@ -233,6 +248,39 @@ instance isClosedImmersion_normalConeToPullback (h : IsPullback i' g f i) :
         g).isoPullback.hom :=
     inferInstance
   exact @IsClosedImmersion.comp _ _ _ _ _ this hI
+
+section Flat
+
+variable [Flat f]
+
+/-- Along a flat morphism the comparison of normal cone algebras is an isomorphism. -/
+instance isIso_normalConeAlgebraPullbackHom (h : IsPullback i' g f i) :
+    IsIso (normalConeAlgebraPullbackHom h) := by
+  have : Flat (coborderRangeMap i i' f) := by
+    rw [coborderRangeMap_def]
+    infer_instance
+  rw [normalConeAlgebraPullbackHom_def]
+  infer_instance
+
+/-- Along a flat morphism the comparison of the underlying quasi-coherent algebras of the normal
+cone algebras is an isomorphism. -/
+instance isIso_normalConeQuasicoherentAlgebraPullbackHom (h : IsPullback i' g f i) :
+    IsIso (normalConeQuasicoherentAlgebraPullbackHom h) := by
+  rw [normalConeQuasicoherentAlgebraPullbackHom_def]
+  infer_instance
+
+/-- **Normal cones commute with flat base change.** For a pullback square of closed immersions
+along a flat morphism `f : Y' ⟶ Y`, the closed immersion `C_{X'} Y' ⟶ X' ×_X C_X Y` is an
+isomorphism. -/
+instance isIso_normalConeToPullback (h : IsPullback i' g f i) :
+    IsIso (normalConeToPullback h) := by
+  rw [normalConeToPullback_def]
+  have : IsIso (normalConeQuasicoherentAlgebraPullbackHom h).hom :=
+    Functor.map_isIso (ObjectProperty.ι _) (normalConeQuasicoherentAlgebraPullbackHom h)
+  -- Instance search fails on the unfolded composite, so both factors are named.
+  exact @IsIso.comp_isIso _ _ _ _ _ _ _ (CommMon.isIso_relativeSpecMap _) (Iso.isIso_hom _)
+
+end Flat
 
 end ClosedImmersion
 

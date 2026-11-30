@@ -158,6 +158,13 @@ lemma _root_.CategoryTheory.CommMon.relativeSpecMap_comp (f : A ⟶ B) (g : B �
     _ = ιC ≫ (CommMon.relativeSpecMap g ≫ CommMon.relativeSpecMap f) :=
       (CommMon.relativeSpecCover_f_relativeSpecMap_assoc g U _).symm
 
+/-- The relative spectrum of an isomorphism of algebras is an isomorphism. -/
+instance _root_.CategoryTheory.CommMon.isIso_relativeSpecMap (f : A ⟶ B) [IsIso f] :
+    IsIso (CommMon.relativeSpecMap f) :=
+  ⟨CommMon.relativeSpecMap (inv f), by
+    rw [← CommMon.relativeSpecMap_comp, IsIso.inv_hom_id, CommMon.relativeSpecMap_id], by
+    rw [← CommMon.relativeSpecMap_comp, IsIso.hom_inv_id, CommMon.relativeSpecMap_id]⟩
+
 namespace AlgebraicGeometry
 
 /-- Quasi-coherent commutative algebras on a scheme, with algebra morphisms. -/
