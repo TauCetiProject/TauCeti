@@ -41,7 +41,8 @@ the correspondences `F` and `G` exactly when `∂ P + P ∂ = F - G`
 minus sign of the shifted boundary `-∂ y` on `C₁` is what turns the difference into `∂ P + P ∂`.
 For `G = 0` this is the comparison of the sheared torus with the symmetric one,
 `D₀ (x, y) = (∂ x, -∂ y)`, and a cycle `y` of `C₁` lifts to the cycle `Φ⁻¹ (0, y) = (-P y, y)`
-of the sheared complex (`TauCeti.BottChainData.differential_shearedTorus_vecCons_neg`).
+of the sheared complex
+(`TauCeti.BottChainData.differential_shearedTorus_vecCons_neg_eq_zero`).
 If `N` is graded so that `∂` lowers the degree by one, `F` and `G` preserve it and `P` raises it by
 one, `Φ` preserves the total degree, so it is an isomorphism of Bott chain complexes
 (`TauCeti.BottChainData.shearedTorusComplexIso`).
@@ -248,31 +249,28 @@ theorem differential_shearedTorusShear_iff :
   constructor
   · intro h
     ext y
-    have hy := congrFun (h ![0, y]) 0
-    simp only [differential_shearedTorus_apply_zero, shearedTorusShear_apply_zero,
-      shearedTorusShear_apply_one, differential_shearedTorus_apply_one, Matrix.cons_val_zero,
-      Matrix.cons_val_one, map_zero, zero_add, map_neg] at hy
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sub_apply]
-    rw [← sub_eq_zero] at hy ⊢
-    convert hy using 1
+    -- the `C₀`-component of `D_G (Φ (0, y)) = Φ (D_F (0, y))` is `∂ P y + G y = F y - P ∂ y`
+    have hy : boundary (P y) + G y = F y + -P (boundary y) := by
+      simpa using congrFun (h ![0, y]) 0
+    rw [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+      eq_sub_iff_add_eq, ← eq_add_neg_iff_add_eq.1 hy]
     abel
   · intro h x
-    have hy := LinearMap.congr_fun h (x 1)
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sub_apply] at hy
-    refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-    · simp only [differential_shearedTorus_apply_zero, shearedTorusShear_apply_zero,
-        shearedTorusShear_apply_one, map_add, differential_shearedTorus_apply_one, map_neg]
-      rw [← sub_eq_zero] at hy ⊢
-      convert hy using 1
-      abel
-    · simp only [differential_shearedTorus_apply_one, shearedTorusShear_apply_one]
+    -- `(∂ P + P ∂) y = (F - G) y` for `y = x 1`, in the form `∂ P y + P ∂ y + G y = F y`
+    have hy : boundary (P (x 1)) + P (boundary (x 1)) + G (x 1) = F (x 1) :=
+      eq_sub_iff_add_eq.1 (LinearMap.congr_fun h (x 1))
+    refine funext (Fin.forall_fin_two.2 ⟨?_, by simp⟩)
+    simp only [differential_shearedTorus_apply_zero, shearedTorusShear_apply_zero,
+      shearedTorusShear_apply_one, map_add, differential_shearedTorus_apply_one, map_neg, ← hy]
+    abel
 
 /-- **A cycle of the maximum circle lifts as `(-P y, y)`**: if `∂ y = 0` and `∂ P + P ∂ = F`, then
 `(-P y, y)` is a cycle of the Bott differential `D (x, y) = (∂ x + F y, -∂ y)`. It is the inverse
 shear of the cycle `(0, y)` of the symmetric differential
 (`TauCeti.BottChainData.shearedTorusShear_symm_vecCons_zero`). -/
-theorem differential_shearedTorus_vecCons_neg (hP : boundary ∘ₗ P + P ∘ₗ boundary = F) {y : N}
-    (hy : boundary y = 0) : (shearedTorus boundary hboundary F hF).differential ![-P y, y] = 0 := by
+theorem differential_shearedTorus_vecCons_neg_eq_zero (hP : boundary ∘ₗ P + P ∘ₗ boundary = F)
+    {y : N} (hy : boundary y = 0) :
+    (shearedTorus boundary hboundary F hF).differential ![-P y, y] = 0 := by
   have h := LinearMap.congr_fun hP y
   simp only [LinearMap.add_apply, LinearMap.comp_apply, hy, map_zero, add_zero] at h
   refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
@@ -313,11 +311,19 @@ variable (hboundaryS : ∀ j, ∀ x ∈ S j, boundary x ∈ S (j - 1)) (hFS : �
 
 /-- **The Bott chain complex of the model** for a grading `S` of the chains in which the boundary
 lowers the degree by one and `F` preserves it. Its term of degree `k` is the module of chains of
-total degree `k` by definition (`TauCeti.BottChainData.chainComplex_X`). -/
+total degree `k` (`TauCeti.BottChainData.shearedTorusComplex_X`). -/
 @[expose] noncomputable def shearedTorusComplex : ChainComplex (ModuleCat R) ℤ :=
   (shearedTorus boundary hboundary F hF).chainComplex (S := fun _ ↦ S)
     (fun _ j x hx ↦ by simpa only [shearedTorus_boundary] using hboundaryS j x hx)
     (shearedTorus_pushforward_mem hboundary hF hFS)
+
+/-- The term of degree `k` of the Bott complex of the model is the module of chains of total
+degree `k`. -/
+@[simp]
+theorem shearedTorusComplex_X (k : ℤ) :
+    (shearedTorusComplex boundary hboundary F hF S hboundaryS hFS).X k =
+      ModuleCat.of R ((shearedTorus boundary hboundary F hF).totalDegree (fun _ ↦ S) k) :=
+  (rfl)
 
 /-- The differential of the Bott complex of the model is the Bott differential. -/
 @[simp]
@@ -330,43 +336,27 @@ theorem shearedTorusComplex_d_apply (j : ℤ)
 
 variable {P : N →ₗ[R] N} (hPS : ∀ j, ∀ x ∈ S j, P x ∈ S (j + 1))
 
-/-- The shear on the chains of total degree `k`. -/
-private noncomputable def shearedTorusShearTotalDegree (k : ℤ) :
-    (shearedTorus boundary hboundary F hF).totalDegree (fun _ ↦ S) k ≃ₗ[R]
-      (shearedTorus boundary hboundary G hG).totalDegree (fun _ ↦ S) k :=
-  (shearedTorusShear P).ofSubmodules _ _ (by
-    ext x
-    have hP : x 1 ∈ S (k - 1) → P (x 1) ∈ S k := fun h ↦ by
-      simpa using hPS _ _ h
-    rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap, mem_totalDegree_shearedTorus_iff,
-      mem_totalDegree_shearedTorus_iff]
-    simp only [LinearEquiv.coe_coe, shearedTorusShear_symm_apply_zero,
-      shearedTorusShear_symm_apply_one]
-    constructor
-    · rintro ⟨h0, h1⟩
-      exact ⟨by simpa using (S k).add_mem h0 (hP h1), h1⟩
-    · rintro ⟨h0, h1⟩
-      exact ⟨(S k).sub_mem h0 (hP h1), h1⟩)
-
 /-- **The sheared torus is isomorphic to the symmetric one.** If `∂ P + P ∂ = F - G` and `P` raises
 the degree by one, the shear `Φ (x, y) = (x + P y, y)` is an isomorphism from the Bott chain
 complex of the correspondence `F` to that of `G`. -/
 noncomputable def shearedTorusComplexIso (hP : boundary ∘ₗ P + P ∘ₗ boundary = F - G) :
     shearedTorusComplex boundary hboundary F hF S hboundaryS hFS ≅
       shearedTorusComplex boundary hboundary G hG S hboundaryS hGS :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun k ↦ (shearedTorusShearTotalDegree boundary hboundary F G hF hG S hPS k).toModuleIso) <| by
-    rintro _ k rfl
-    ext x : 2
-    refine Subtype.ext ?_
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-    -- The terms of `shearedTorusComplex` are the total-degree pieces only by definition, so the
-    -- differentials are evaluated through `shearedTorusComplex_d_apply` on the underlying chains,
-    -- on which the shear of the total-degree pieces is `shearedTorusShear P`.
-    exact (shearedTorusComplex_d_apply boundary hboundary G hG S hboundaryS hGS k _).trans
-      (((differential_shearedTorusShear_iff P boundary hboundary F G hF hG).2 hP x.val).trans
-        (congrArg (shearedTorusShear P)
-          (shearedTorusComplex_d_apply boundary hboundary F hF S hboundaryS hFS k x).symm))
+  chainComplexIsoOfLinearEquiv _ _ _ _ _ _ (shearedTorusShear P)
+    (fun k ↦ by
+      ext x
+      have hP : x 1 ∈ S (k - 1) → P (x 1) ∈ S k := fun h ↦ by
+        simpa using hPS _ _ h
+      rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap,
+        mem_totalDegree_shearedTorus_iff, mem_totalDegree_shearedTorus_iff]
+      simp only [LinearEquiv.coe_coe, shearedTorusShear_symm_apply_zero,
+        shearedTorusShear_symm_apply_one]
+      constructor
+      · rintro ⟨h0, h1⟩
+        exact ⟨by simpa using (S k).add_mem h0 (hP h1), h1⟩
+      · rintro ⟨h0, h1⟩
+        exact ⟨(S k).sub_mem h0 (hP h1), h1⟩)
+    ((differential_shearedTorusShear_iff P boundary hboundary F G hF hG).2 hP)
 
 /-- The isomorphism `Φ` is the shear `(x, y) ↦ (x + P y, y)` on chains. -/
 @[simp]
@@ -375,7 +365,7 @@ theorem shearedTorusComplexIso_hom_f_apply (hP : boundary ∘ₗ P + P ∘ₗ bo
     (((shearedTorusComplexIso boundary hboundary F G hF hG S hboundaryS hFS hGS hPS hP).hom.f
         k).hom x : (shearedTorus boundary hboundary G hG).totalDegree (fun _ ↦ S) k).val =
       shearedTorusShear P x.val :=
-  (rfl)
+  chainComplexIsoOfLinearEquiv_hom_f_apply _ _ _ _ _ _ _ _ _ k x
 
 /-- The inverse of `Φ` is the shear `(x, y) ↦ (x - P y, y)` on chains. -/
 @[simp]
@@ -384,7 +374,7 @@ theorem shearedTorusComplexIso_inv_f_apply (hP : boundary ∘ₗ P + P ∘ₗ bo
     (((shearedTorusComplexIso boundary hboundary F G hF hG S hboundaryS hFS hGS hPS hP).inv.f
         k).hom x : (shearedTorus boundary hboundary F hF).totalDegree (fun _ ↦ S) k).val =
       (shearedTorusShear P).symm x.val :=
-  (rfl)
+  chainComplexIsoOfLinearEquiv_inv_f_apply _ _ _ _ _ _ _ _ _ k x
 
 end Complex
 
@@ -462,6 +452,13 @@ theorem circlePolygonBoundary_comp_circlePolygonRotation (k : ℕ) :
       circlePolygonRotation R n k ∘ₗ circlePolygonBoundary R n :=
   LinearMap.ext fun x ↦ by ext i <;> simp [sub_right_comm]
 
+/-- The correspondence `(R_A)_* - id` of the sheared torus on cellular chains is a chain map. -/
+theorem circlePolygonBoundary_comp_circlePolygonRotation_sub_id (k : ℕ) :
+    circlePolygonBoundary R n ∘ₗ (circlePolygonRotation R n k - LinearMap.id) =
+      (circlePolygonRotation R n k - LinearMap.id) ∘ₗ circlePolygonBoundary R n := by
+  rw [LinearMap.comp_sub, LinearMap.sub_comp, circlePolygonBoundary_comp_circlePolygonRotation,
+    LinearMap.comp_id, LinearMap.id_comp]
+
 /-- **The rotation is the identity only for a full turn**: over a nontrivial ring, the rotation by
 `k` of the `n` steps is the identity on cellular chains exactly when `k ≡ 0 (mod n)`. -/
 theorem circlePolygonRotation_eq_id_iff [Nontrivial R] (k : ℕ) :
@@ -471,12 +468,11 @@ theorem circlePolygonRotation_eq_id_iff [Nontrivial R] (k : ℕ) :
   by_contra hk
   simp [Pi.single_apply, hk] at hx
 
-/-- The telescoping sum `∑_{m < k} (v (i - m - 1) - v (i - m)) = v (i - k) - v i`. -/
+/-- The telescoping sum `∑_{m < k} v (i - m - 1) - ∑_{m < k} v (i - m) = v (i - k) - v i`. -/
 private theorem sum_range_sub_sub_one (v : ZMod n → R) (i : ZMod n) (k : ℕ) :
-    ∑ m ∈ Finset.range k, (v (i - m - 1) - v (i - m)) = v (i - k) - v i := by
-  have h := Finset.sum_range_sub (fun m : ℕ ↦ v (i - m)) k
-  simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, sub_zero, sub_add_eq_sub_sub] at h
-  exact h
+    ∑ m ∈ Finset.range k, v (i - m - 1) - ∑ m ∈ Finset.range k, v (i - m) = v (i - k) - v i := by
+  rw [← Finset.sum_sub_distrib]
+  simpa [sub_sub] using Finset.sum_range_sub (fun m : ℕ ↦ v (i - m)) k
 
 /-- **The prism identity** `∂ P + P ∂ = (R_A)_* - id` for the rotation homotopy on the cellular
 chains of the circle. On a vertex, `∂ P v_i = v_{i + k} - v_i` and `P ∂ v_i = 0`; on an edge,
@@ -486,14 +482,10 @@ theorem circlePolygonBoundary_comp_circlePolygonPrism_add (k : ℕ) :
         circlePolygonPrism R n k ∘ₗ circlePolygonBoundary R n =
       circlePolygonRotation R n k - LinearMap.id := by
   refine LinearMap.ext fun x ↦ Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_)
-  · simp only [LinearMap.add_apply, LinearMap.comp_apply, circlePolygonPrism_apply,
-      circlePolygonBoundary_apply, LinearMap.sub_apply, circlePolygonRotation_apply,
-      LinearMap.id_apply, Prod.fst_add, Prod.fst_sub, Pi.add_apply, Pi.sub_apply, Pi.zero_apply,
-      add_zero, ← sum_range_sub_sub_one R n x.1 i k, ← Finset.sum_sub_distrib, sub_right_comm]
-  · simp only [LinearMap.add_apply, LinearMap.comp_apply, circlePolygonPrism_apply,
-      circlePolygonBoundary_apply, LinearMap.sub_apply, circlePolygonRotation_apply,
-      LinearMap.id_apply, Prod.snd_add, Prod.snd_sub, Pi.add_apply, Pi.sub_apply, Pi.zero_apply,
-      zero_add, ← sum_range_sub_sub_one R n x.2 i k]
+  · -- on the vertices, `P ∂ x = 0` and `∂ P x` is the telescoping sum of the vertex coefficients
+    simp [sub_right_comm _ (1 : ZMod n), sum_range_sub_sub_one]
+  · -- on the edges, `∂ P x = 0` and `P ∂ x` is the telescoping sum of the edge coefficients
+    simp [sum_range_sub_sub_one]
 
 variable {R n}
 
@@ -529,13 +521,6 @@ end CirclePolygon
 namespace BottChainData
 
 variable (R : Type*) [Ring R] (n k : ℕ)
-
-/-- The correspondence `(R_A)_* - id` of the sheared torus on cellular chains is a chain map. -/
-theorem circlePolygonBoundary_comp_circlePolygonRotation_sub_id :
-    circlePolygonBoundary R n ∘ₗ (circlePolygonRotation R n k - LinearMap.id) =
-      (circlePolygonRotation R n k - LinearMap.id) ∘ₗ circlePolygonBoundary R n := by
-  rw [LinearMap.comp_sub, LinearMap.sub_comp, circlePolygonBoundary_comp_circlePolygonRotation,
-    LinearMap.comp_id, LinearMap.id_comp]
 
 /-- **The cellular Bott complex of the sheared torus** for the rotation `R_A` by `A = 2πk/n`: the
 Bott complex of `cos θ` on the torus with the cellular chains of the circle with `n` vertices on
@@ -578,7 +563,23 @@ theorem shearedTorusPolygonComplexIso_hom_f_apply (j : ℤ)
           (circlePolygonRotation R n k - LinearMap.id)
           (circlePolygonBoundary_comp_circlePolygonRotation_sub_id R n k)).totalDegree
             (fun _ ↦ circlePolygonGrading R n) j).val :=
-  (rfl)
+  shearedTorusComplexIso_hom_f_apply ..
+
+/-- The inverse of the isomorphism of the cellular models is the shear `(x, y) ↦ (x - P y, y)` by
+the rotation prism on chains. -/
+@[simp]
+theorem shearedTorusPolygonComplexIso_inv_f_apply (j : ℤ)
+    (x : (shearedTorus (circlePolygonBoundary R n)
+      (circlePolygonBoundary_comp_circlePolygonBoundary R n) 0 (by simp)).totalDegree
+        (fun _ ↦ circlePolygonGrading R n) j) :
+    (((shearedTorusPolygonComplexIso R n k).inv.f j).hom x :
+        (shearedTorus (circlePolygonBoundary R n)
+          (circlePolygonBoundary_comp_circlePolygonBoundary R n)
+          (circlePolygonRotation R n k - LinearMap.id)
+          (circlePolygonBoundary_comp_circlePolygonRotation_sub_id R n k)).totalDegree
+            (fun _ ↦ circlePolygonGrading R n) j).val =
+      (shearedTorusShear (circlePolygonPrism R n k)).symm x.val :=
+  shearedTorusComplexIso_inv_f_apply ..
 
 end BottChainData
 
