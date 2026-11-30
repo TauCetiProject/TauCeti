@@ -26,7 +26,9 @@ derivative give a Hölder bound for every exponent at most one. Thus local `C^{k
 separate Hölder hypothesis only at their top derivative
 (`ContDiffOn.holderOnWith_iteratedFDeriv_of_le`); on a convex set of small diameter `r` the
 Hölder constant of a lower derivative field is `O(r^(1-α))`
-(`ContDiffOn.holderOnWith_iteratedFDeriv_of_lt_of_dist_le`). On the whole space, a uniform bound
+(`ContDiffOn.holderOnWith_iteratedFDeriv_of_lt_of_dist_le`), and on a bounded convex open set a
+Hölder top derivative bounds every derivative field through its order
+(`ContDiffOn.exists_norm_iteratedFDeriv_le_of_holderOnWith`). On the whole space, a uniform bound
 on the next derivative makes a derivative field Lipschitz
 (`ContDiff.lipschitzWith_iteratedFDeriv`).
 Currying preserves these bounds exactly. On an open set that need not be convex, a `C^1` map is
@@ -119,6 +121,29 @@ theorem _root_.ContDiffOn.holderOnWith_iteratedFDeriv_of_le {k j : ℕ} {s : Set
     have hconstant : M + 2 * M = 3 * M := by ring
     rw [hconstant] at hlow
     exact hlow.mono_const le_add_self
+
+/-- On a bounded convex open set, a `C^k` map whose `k`-th derivative is `α`-Hölder has all its
+derivatives through order `k` bounded by one constant. -/
+theorem _root_.ContDiffOn.exists_norm_iteratedFDeriv_le_of_holderOnWith {k : ℕ} {s : Set E}
+    {f : E → F} {H α : ℝ≥0} (hf : ContDiffOn ℝ k f s) (hs : IsOpen s) (hconv : Convex ℝ s)
+    (hsb : Bornology.IsBounded s) (hH : HolderOnWith H α (iteratedFDeriv ℝ k f) s) :
+    ∃ M : ℝ≥0, ∀ i ≤ k, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M := by
+  -- A bound for the `i`-th derivative is a bounded image.
+  have hb {i : ℕ} (h : Bornology.IsBounded (iteratedFDeriv ℝ i f '' s)) :
+      ∃ M : ℝ≥0, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M := by
+    obtain ⟨C, hC⟩ := h.exists_norm_le
+    exact ⟨C.toNNReal, fun x hx ↦ (hC _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)⟩
+  -- Downwards from order `k`, each derivative field is Lipschitz, hence bounded, on `s`.
+  have hbi (i : ℕ) (hi : i ≤ k) : ∃ M : ℝ≥0, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M := by
+    induction hi using Nat.decreasingInduction with
+    | self => exact hb (hH.isBounded_image hsb)
+    | of_succ i hik ih =>
+      obtain ⟨M, hM⟩ := ih
+      exact hb ((hf.lipschitzOnWith_iteratedFDeriv hs hconv hik hM).holderOnWith.isBounded_image
+        hsb)
+  choose! M hM using hbi
+  refine ⟨∑ i ∈ Finset.range (k + 1), M i, fun i hi x hx ↦ (hM i hi x hx).trans ?_⟩
+  exact_mod_cast Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_range.2 (by omega))
 
 /-- Every derivative field through order `k` of a `C^{k+1}` map whose derivatives through order
 `k + 1` are bounded by `N` everywhere is `α`-Hölder with constant `3 N`. -/

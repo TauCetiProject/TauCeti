@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Factorization.Induction
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 public import TauCeti.Data.Nat.Factorization.OddExponentPart
+import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
 
 /-!
 # Jacobi symbols over a residue class modulo a multiple of `8`
@@ -60,11 +61,10 @@ theorem jacobiSym_mul_jacobiSym_eq_of_modEq_eight {s q q' : ℕ} (hq : Odd q)
   | prime p hp =>
     rcases hp.eq_two_or_odd' with rfl | hpo
     · -- `J(2 | q) = χ₈ q` depends on `q` modulo `8`, and `J(q | 2) = 1` for odd `q`.
-      have h2 : ∀ r : ℕ, Odd r → jacobiSym r 2 = 1 := fun r hr => by
-        rw [jacobiSym.mod_left, Nat.cast_ofNat, Int.odd_iff.1 (hr.natCast (R := ℤ)),
-          jacobiSym.one_left]
       rw [Nat.cast_ofNat, jacobiSym.at_two hq, jacobiSym.at_two hq',
-        (ZMod.natCast_eq_natCast_iff _ _ _).2 hqq', h2 q hq, h2 q' hq']
+        (ZMod.natCast_eq_natCast_iff _ _ _).2 hqq', TauCeti.jacobiSym_two_right,
+        TauCeti.jacobiSym_two_right, ite_eq_right (Int.not_even_iff_odd.2 (hq.natCast (R := ℤ))),
+        ite_eq_right (Int.not_even_iff_odd.2 (hq'.natCast (R := ℤ)))]
     · -- Reciprocity: `J(p | q) J(q | p) = J(χ₄ q | p)`, and `χ₄ q` depends on `q` modulo `4`.
       have hgcd : ∀ r : ℕ, p.Coprime r → (r : ℤ).gcd p = 1 := fun r hr => by
         rw [Int.gcd_natCast_natCast]

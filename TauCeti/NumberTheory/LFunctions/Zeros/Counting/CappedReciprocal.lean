@@ -1,0 +1,94 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.NumberTheory.Harmonic.Defs
+import Mathlib.Algebra.Order.Floor.Semiring
+
+/-!
+# Capped reciprocal weights and height bands
+
+Split each absolute-height band into positive and negative ordinates. An upper bound on the
+mass in each band bounds the sum weighted by `min 1 ‖ρ‖⁻¹` in terms of a harmonic number.
+-/
+
+public section
+
+open Complex
+open scoped Nat
+
+namespace TauCeti
+
+private theorem min_one_inv_norm_le_two_div_floor_add_one (ρ : ℂ) :
+    min 1 ‖ρ‖⁻¹ ≤ 2 / (⌊|ρ.im|⌋₊ + 1 : ℝ) := by
+  let k := ⌊|ρ.im|⌋₊
+  have hk : (k : ℝ) ≤ ‖ρ‖ := (Nat.floor_le (abs_nonneg _)).trans (abs_im_le_norm _)
+  rcases Nat.eq_zero_or_pos k with hz | hp
+  · have hf : ⌊|ρ.im|⌋₊ = 0 := hz
+    exact (min_le_left _ _).trans (by norm_num [hf])
+  have hk' : 0 < (k : ℝ) := Nat.cast_pos.mpr hp
+  calc
+    min 1 ‖ρ‖⁻¹ ≤ (k : ℝ)⁻¹ := (min_le_right ..).trans (inv_anti₀ hk' hk)
+    _ ≤ 2 / ((k : ℝ) + 1) := by
+      rw [inv_eq_one_div, div_le_div_iff₀ hk' (by positivity)]
+      have : (1 : ℝ) ≤ k := by exact_mod_cast hp
+      linarith
+
+/-- A uniform mass bound `B` on each of the first `K` absolute-height bands gives a
+`2 * B * harmonic K` bound on the sum with capped reciprocal norm weights. -/
+theorem sum_mul_min_inv_norm_le_harmonic (m : ℂ → ℝ) {S : Finset ℂ} {K : ℕ} {B : ℝ}
+    (hm : ∀ ρ ∈ S, 0 ≤ m ρ) (hS : ∀ ρ ∈ S, ⌊|ρ.im|⌋₊ < K)
+    (hcount : ∀ k < K, ∑ ρ ∈ S with ⌊|ρ.im|⌋₊ = k, m ρ ≤ B) :
+    ∑ ρ ∈ S, m ρ * min 1 ‖ρ‖⁻¹ ≤ 2 * B * (harmonic K : ℝ) := by
+  let k (ρ : ℂ) := ⌊|ρ.im|⌋₊
+  have hmaps : ∀ ρ ∈ S, k ρ ∈ Finset.range K := fun ρ hρ ↦ Finset.mem_range.mpr (hS ρ hρ)
+  calc
+    ∑ ρ ∈ S, m ρ * min 1 ‖ρ‖⁻¹ ≤ ∑ ρ ∈ S, m ρ * (2 / (k ρ + 1 : ℝ)) :=
+      Finset.sum_le_sum fun ρ hρ ↦ mul_le_mul_of_nonneg_left
+        (min_one_inv_norm_le_two_div_floor_add_one ρ) (hm ρ hρ)
+    _ = ∑ j ∈ Finset.range K, ∑ ρ ∈ S with k ρ = j, m ρ * (2 / (k ρ + 1 : ℝ)) :=
+      (Finset.sum_fiberwise_of_maps_to hmaps _).symm
+    _ ≤ ∑ j ∈ Finset.range K, 2 * B * ((j : ℝ) + 1)⁻¹ := by
+      refine Finset.sum_le_sum fun j hj ↦ ?_
+      have heq (ρ : ℂ) (hρ : ρ ∈ S.filter (fun ρ ↦ k ρ = j)) :
+          m ρ * (2 / (k ρ + 1 : ℝ)) = m ρ * (2 / (j + 1 : ℝ)) := by
+        rw [(Finset.mem_filter.mp hρ).2]
+      rw [Finset.sum_congr rfl heq, ← Finset.sum_mul]
+      simpa only [div_eq_mul_inv, mul_left_comm B 2, mul_assoc] using
+        mul_le_mul_of_nonneg_right (hcount j (Finset.mem_range.mp hj))
+          (by positivity : 0 ≤ 2 / (j + 1 : ℝ))
+    _ = _ := by simp [harmonic, Finset.mul_sum]
+
+/-- The mass in the absolute-height band `k ≤ |Im ρ| < k + 1` is bounded by the sum
+of the budgets for the signed bands of radius one about `k` and `-k`. The two pieces
+are disjoint even at `k = 0`. -/
+theorem sum_filter_floor_abs_im_eq_le_of_band_le (m : ℂ → ℝ) {S : Finset ℂ} {k : ℕ} {B : ℝ → ℝ}
+    (hband : ∀ t : ℝ, |t| = k → ∀ V ⊆ S,
+      (∀ ρ ∈ V, |ρ.im - t| ≤ 1) → ∑ ρ ∈ V, m ρ ≤ B t) :
+    ∑ ρ ∈ S with ⌊|ρ.im|⌋₊ = k, m ρ ≤ B k + B (-k : ℝ) := by
+  let V := S.filter fun ρ ↦ ⌊|ρ.im|⌋₊ = k
+  have hb (ρ : ℂ) (hρ : ρ ∈ V) : (k : ℝ) ≤ |ρ.im| ∧ |ρ.im| < (k : ℝ) + 1 := by
+    have he := (Finset.mem_filter.mp hρ).2
+    exact ⟨he ▸ Nat.floor_le (abs_nonneg _), he ▸ Nat.lt_floor_add_one _⟩
+  have hplus := hband k (Nat.abs_cast k) (V.filter fun ρ ↦ 0 ≤ ρ.im)
+    (Finset.filter_subset _ _ |>.trans (Finset.filter_subset _ _)) (by
+      intro ρ hρ
+      obtain ⟨hρ, hpos⟩ := Finset.mem_filter.mp hρ
+      have h := hb ρ hρ
+      rw [abs_of_nonneg hpos] at h
+      exact abs_le.mpr ⟨by linarith [h.1], by linarith [h.2]⟩)
+  have hminus := hband (-(k : ℝ)) (by simp) (V.filter fun ρ ↦ ¬ 0 ≤ ρ.im)
+    (Finset.filter_subset _ _ |>.trans (Finset.filter_subset _ _)) (by
+      intro ρ hρ
+      obtain ⟨hρ, hneg⟩ := Finset.mem_filter.mp hρ
+      have h := hb ρ hρ
+      rw [abs_of_neg (lt_of_not_ge hneg)] at h
+      exact abs_le.mpr ⟨by linarith [h.2], by linarith [h.1]⟩)
+  rw [← Finset.sum_filter_add_sum_filter_not V (fun ρ ↦ 0 ≤ ρ.im) m]
+  exact add_le_add hplus hminus
+
+end TauCeti
