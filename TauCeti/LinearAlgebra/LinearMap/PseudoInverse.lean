@@ -49,9 +49,13 @@ in particular to linear maps of vector spaces over a division ring.
 This packages Mathlib's `IsSemisimpleModule.lifting_property`, applied to the surjection
 `f.rangeRestrict : M → range f` and to the corestriction of `ι` to `range f` on that subspace. -/
 theorem LinearMap.exists_comp_eq_comp_subtype_comap_range {R M N V : Type*} [Ring R]
-    [AddCommGroup M] [Module R M] [IsSemisimpleModule R M] [AddCommGroup N] [Module R N]
-    [AddCommGroup V] [Module R V] (f : M →ₗ[R] N) (ι : V →ₗ[R] N) :
+    [AddCommGroup M] [Module R M] [IsSemisimpleModule R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid V] [Module R V] (f : M →ₗ[R] N) (ι : V →ₗ[R] N) :
     ∃ A : (range f).comap ι →ₗ[R] M, f ∘ₗ A = ι ∘ₗ ((range f).comap ι).subtype := by
+  -- A module over a ring is an additive group, as `lifting_property` needs for its target and
+  -- source; the negation `(-1 : R) • x` extends the given additive monoid structure.
+  let := Module.addCommMonoidToAddCommGroup R (M := N)
+  let := Module.addCommMonoidToAddCommGroup R (M := V)
   let W := (range f).comap ι
   -- `ι` on `W`, corestricted to `range f`; projecting back to `N` recovers `ι` on `W`.
   let ιW : W →ₗ[R] range f := (ι ∘ₗ W.subtype).codRestrict _ fun φ ↦ φ.property
