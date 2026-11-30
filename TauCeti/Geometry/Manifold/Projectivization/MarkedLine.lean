@@ -275,12 +275,11 @@ theorem markedLineIntersectionMap_mk (A : (Fin 2 → 𝕜) →ₗ[𝕜] Fin (n +
       markedPointsMFDeriv (markedLine φ v w) A + ((y : Fin n → 𝕜), 0, 0) :=
   (rfl)
 
-/-- **The evaluation of marked lines meets `H × {p} × {q}` transversally in one point.** At the
-line through `[v]` and `[w]` marked at its point on `ker φ`, for `v` and `w` linearly independent
-and off `ker φ`, the intersection map `([A], y) ↦ D A + (y, 0, 0)` is bijective. Surjectivity is
-`TauCeti.range_markedPointsMFDeriv_markedLine_sup_eq_top`, and injectivity is
-`TauCeti.comap_markedPointsMFDeriv_markedLine`: a variation sent into `T_h H × 0 × 0` is a multiple
-of the marked line, which vanishes in the quotient. -/
+/-- **The linearized intersection map at the marked line is bijective.** At the line through `[v]`
+and `[w]` marked at its point on `ker φ`, for `v` and `w` linearly independent and off `ker φ`, the
+intersection map `([A], y) ↦ D A + (y, 0, 0)` on the tangent model `(Hom(𝕜², 𝕜ⁿ⁺¹) ⧸ 𝕜 A₀) × T_h H`
+is bijective. This is the linear form of a transverse, isolated intersection with
+`H × {p} × {q}` at `[A₀]`. -/
 theorem bijective_markedLineIntersectionMap (hvw : LinearIndependent 𝕜 ![v, w]) (hv : φ v ≠ 0)
     (hw : φ w ≠ 0) : Bijective (markedLineIntersectionMap φ v w) := by
   refine ⟨?_, fun z ↦ ?_⟩
@@ -297,12 +296,12 @@ theorem bijective_markedLineIntersectionMap (hvw : LinearIndependent 𝕜 ![v, w
     rw [map_smul, markedPointsMFDeriv_self, smul_zero, zero_add] at h
     have hy : (y : Fin n → 𝕜) = 0 := congrArg Prod.fst h
     simp [(Submodule.Quotient.mk_eq_zero _).2 hA, ZeroMemClass.coe_eq_zero.1 hy]
-  · obtain ⟨_, ⟨A, rfl⟩, y, hy, rfl⟩ :=
+  · obtain ⟨_, ⟨A, rfl⟩, ⟨y₁, y₂⟩, hy, rfl⟩ :=
       mem_sup.1 (range_markedPointsMFDeriv_markedLine_sup_eq_top hvw hv hw ▸ mem_top (x := z))
-    obtain ⟨hy₁, hy₂⟩ := mem_prod.1 hy
-    refine ⟨(Submodule.Quotient.mk A, ⟨y.1, hy₁⟩), ?_⟩
-    rw [markedLineIntersectionMap_mk]
-    exact congrArg _ (Prod.ext rfl ((mem_bot 𝕜).1 hy₂).symm)
+    obtain ⟨hy₁, hy₂ : y₂ ∈ ⊥⟩ := mem_prod.1 hy
+    rw [(mem_bot 𝕜).1 hy₂]
+    refine ⟨(Submodule.Quotient.mk A, ⟨y₁, hy₁⟩), ?_⟩
+    simp
 
 /-- **The intersection isomorphism at the marked line**: the intersection map
 `TauCeti.markedLineIntersectionMap` as a linear equivalence, from the tangent space at `[A₀]` of
@@ -328,11 +327,9 @@ variable {φ : Dual ℂ (Fin (n + 1) → ℂ)} {v w : Fin (n + 1) → ℂ}
 marked lines at `[A₀]`, the tangent space `T_h H` of the hyperplane and each tangent space of
 `ℙⁿ` by their complex orientations (`TauCeti.complexOrientation`). The intersection isomorphism
 `(Hom(ℂ², ℂⁿ⁺¹) ⧸ ℂ A₀) × T_h H ≃ T_h ℙⁿ × T_p ℙⁿ × T_q ℙⁿ` carries the product orientation of its
-source, the marked lines before the hyperplane, to the product orientation of its target. So the
-transverse intersection point of the evaluation with `H × {p} × {q}` is positive for the complex
-orientations: the isomorphism is complex linear (`LinearEquiv.map_complexOrientation`), and the
-product of complex orientations is the complex orientation of the product
-(`TauCeti.prod_complexOrientation`). -/
+source, the marked lines before the hyperplane, to the product orientation of its target: the
+intersection has sign `+1` at the linear level. Relating this to the evaluation map on the space of
+marked lines and to the Gromov–Witten orientation is not formalized. -/
 theorem map_markedLineIntersectionEquiv_prod_complexOrientation
     (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0) :
     Orientation.map _ ((markedLineIntersectionEquiv hvw hv hw).restrictScalars ℝ)
@@ -349,13 +346,8 @@ theorem map_markedLineIntersectionEquiv_prod_complexOrientation
           ((complexOrientation (Fin n → ℂ)).prod (complexOrientation (Fin n → ℂ))
             finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
           finrank_real_eq_two_mul_finrank_complex
-          (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
-  rw [prod_complexOrientation (E := _ ⧸ _), Orientation.map_reindex,
-    LinearEquiv.map_complexOrientation, ← Orientation.reindex_trans,
-    prod_complexOrientation (E := Fin n → ℂ) (F := Fin n → ℂ),
-    Orientation.prod_reindex_finCongr_right, prod_complexOrientation, ← Orientation.reindex_trans,
-    ← Orientation.reindex_trans]
-  congr 1
+          (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) :=
+  (markedLineIntersectionEquiv hvw hv hw).map_prod_prod_complexOrientation
 
 end Complex
 
