@@ -18,7 +18,8 @@ and `Fᗮ` has the product law. This is the form in which Fubini over `Fᗮ` is 
 
 In one dimension: the coordinate `⟪x, ν⟫` along a vector `ν` has law `gaussianReal 0 ‖ν‖²`
 under `stdGaussian E`, so for a unit vector `ν` the half-space `{x | ⟪x, ν⟫ < s}` has measure
-`Φ(s) = cdf (gaussianReal 0 1) s`.
+`Φ(s) = cdf (gaussianReal 0 1) s`, and for `ν ≠ 0` the hyperplane `{x | ⟪x, ν⟫ = 0}` is null.
+More generally, the coordinates along an orthonormal family are independent standard Gaussians.
 
 ## Main declarations
 
@@ -31,6 +32,10 @@ under `stdGaussian E`, so for a unit vector `ν` the half-space `{x | ⟪x, ν�
   `Submodule.preimage_orthogonalProjectionOnto_eq`), has Gaussian measure `γ_F(U)`.
 * `TauCeti.Probability.map_inner_stdGaussian`: the law of `⟪x, ν⟫` is `gaussianReal 0 ‖ν‖²`,
   and `gaussianReal 0 1` for a unit vector (`map_inner_stdGaussian_of_norm_eq_one`).
+* `TauCeti.Probability.stdGaussian_setOf_inner_eq`: affine hyperplanes `{x | ⟪x, ν⟫ = a}` are
+  null.
+* `Orthonormal.map_inner_stdGaussian`: the coordinates `⟪x, e i⟫` along an orthonormal family `e`
+  have the standard Gaussian law of `EuclideanSpace ℝ ι`.
 * `TauCeti.Probability.measureReal_stdGaussian_setOf_inner_lt`,
   `TauCeti.Probability.measureReal_stdGaussian_setOf_inner_le`: for a unit vector `ν`, the open
   and the closed half-spaces `{x | ⟪x, ν⟫ < s}` and `{x | ⟪x, ν⟫ ≤ s}` have measure `Φ(s)`.
@@ -129,6 +134,37 @@ theorem map_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
     (stdGaussian E).map (fun x ↦ ⟪x, ν⟫) = gaussianReal 0 1 := by
   have hν' : ‖ν‖₊ ^ 2 = 1 := by simp [← NNReal.coe_inj, hν]
   rw [map_inner_stdGaussian, hν']
+
+/-- Under the standard Gaussian, an affine hyperplane `{x | ⟪x, ν⟫ = a}` orthogonal to a nonzero
+vector `ν` is a null set. -/
+theorem stdGaussian_setOf_inner_eq {ν : E} (hν : ν ≠ 0) (a : ℝ) :
+    stdGaussian E {x | ⟪x, ν⟫ = a} = 0 := by
+  have : NullSingletonClass (gaussianReal 0 (‖ν‖₊ ^ 2)) :=
+    nullSingletonClass_gaussianReal (pow_ne_zero 2 (nnNorm_ne_zero_iff.2 hν))
+  have hset : {x : E | ⟪x, ν⟫ = a} = (fun x ↦ ⟪x, ν⟫) ⁻¹' {a} := by
+    ext
+    simp
+  rw [hset, ← Measure.map_apply (by fun_prop) (measurableSet_singleton a), map_inner_stdGaussian,
+    measure_singleton]
+
+/-- **Coordinates along an orthonormal family.** Under the standard Gaussian, the coordinates
+`⟪x, e i⟫` along an orthonormal family `e` are independent standard Gaussians: the vector of
+coordinates has the standard Gaussian law of `EuclideanSpace ℝ ι`. -/
+theorem _root_.Orthonormal.map_inner_stdGaussian {ι : Type*} [Fintype ι] {e : ι → E}
+    (he : Orthonormal ℝ e) :
+    (stdGaussian E).map (fun x ↦ WithLp.toLp 2 fun i ↦ ⟪x, e i⟫) =
+      stdGaussian (EuclideanSpace ℝ ι) := by
+  have hinner (x : E) (t : EuclideanSpace ℝ ι) :
+      ⟪WithLp.toLp 2 (fun i ↦ ⟪x, e i⟫), t⟫ = ⟪x, ∑ i, t i • e i⟫ := by
+    simp [PiLp.inner_apply, inner_sum, real_inner_smul_right, mul_comm]
+  have hnorm (t : EuclideanSpace ℝ ι) : ‖∑ i, t i • e i‖ = ‖t‖ := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+      he.inner_sum, EuclideanSpace.norm_sq_eq]
+    simp [sq]
+  apply Measure.ext_of_charFun
+  funext t
+  rw [charFun_apply, integral_map (by fun_prop) (by fun_prop), charFun_stdGaussian]
+  simp_rw [hinner, ← charFun_apply, charFun_stdGaussian, hnorm]
 
 /-- **Gaussian measure of a closed half-space.** For a unit vector `ν` and a real `s`, the
 standard Gaussian measure of `{x | ⟪x, ν⟫ ≤ s}` is `Φ(s)`, the standard normal distribution
