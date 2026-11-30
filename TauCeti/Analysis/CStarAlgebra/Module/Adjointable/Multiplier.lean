@@ -516,7 +516,7 @@ theorem induced_multiplierStrictStarAlgEquiv_eq_induced_pointwiseConvergenceCLM_
   obtain ⟨C, hC⟩ := hs.subset_closedBall 0
   have hC' : ∀ T : s, ‖(T : AdjointableMap A E E)‖ ≤ C := fun T ↦ by
     simpa [Metric.mem_closedBall, dist_zero_right] using hC T.property
-  refine TopologicalSpace.induced_eq_induced_of_tendsto_iff _ _ fun {l T₀} ↦ ?_
+  refine induced_eq_induced_of_tendsto_iff _ _ fun {l T₀} ↦ ?_
   rw [Prod.tendsto_iff, PointwiseConvergenceCLM.tendsto_iff_forall_tendsto,
     PointwiseConvergenceCLM.tendsto_iff_forall_tendsto]
   exact tendsto_multiplierStrictStarAlgEquiv_iff_of_eventually_norm_le

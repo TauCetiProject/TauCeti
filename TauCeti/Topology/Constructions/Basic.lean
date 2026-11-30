@@ -39,7 +39,7 @@ subtype-topology convergence API for continuous maps on subtypes.
 * `Topology.IsQuotientMap.of_comp_eq_comp`: quotient maps are stable under pullback along a
   continuous injection when the pulled-back inclusion is a closed map, as for the restriction of a
   quotient map to the preimage of a closed set.
-* `TopologicalSpace.induced_eq_induced_of_tendsto_iff`: two induced topologies agree when
+* `TauCeti.induced_eq_induced_of_tendsto_iff`: two induced topologies agree when
   convergence of filters to points agrees.
 -/
 
@@ -307,9 +307,11 @@ theorem Topology.IsQuotientMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalS
   rw [← hji.preimage_image s]
   exact hjs.preimage hj
 
+namespace TauCeti
+
 /-- Two topologies induced by maps `σ : s → α` and `τ : s → β` coincide whenever convergence of
 filters on `s` to points under `σ` and `τ` are equivalent. -/
-theorem TopologicalSpace.induced_eq_induced_of_tendsto_iff {s α β : Type*}
+theorem induced_eq_induced_of_tendsto_iff {s α β : Type*}
     [TopologicalSpace α] [TopologicalSpace β] (σ : s → α) (τ : s → β)
     (hiff : ∀ {l : Filter s} {x : s},
       Filter.Tendsto σ l (𝓝 (σ x)) ↔ Filter.Tendsto τ l (𝓝 (τ x))) :
@@ -319,3 +321,5 @@ theorem TopologicalSpace.induced_eq_induced_of_tendsto_iff {s α β : Type*}
   exact le_antisymm
     (Filter.tendsto_iff_comap.mp (hiff.mp Filter.tendsto_comap))
     (Filter.tendsto_iff_comap.mp (hiff.mpr Filter.tendsto_comap))
+
+end TauCeti
