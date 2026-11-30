@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Homogeneous
+import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Section
 
@@ -254,12 +255,7 @@ theorem exists_leftInvariantMetric (hmn : m + 1 ≤ n) :
     ∃ g : ContMDiffRiemannianMetric I m E (fun x : G ↦ TangentSpace I x),
       ∀ (h x : G) (u v : TangentSpace I x),
         g.inner (h * x) (mfderiv I I (h * ·) x u) (mfderiv I I (h * ·) x v) = g.inner x u v := by
-  let e : TangentSpace I (1 : G) ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
-    ContinuousLinearEquiv.ofFinrankEq (by
-      -- The tangent fibre is modelled on E by definition. Compute its finrank in the
-      -- model before choosing an equivalence to Euclidean space.
-      change Module.finrank ℝ E = Module.finrank ℝ (EuclideanSpace ℝ (Fin (Module.finrank ℝ E)))
-      rw [finrank_euclideanSpace_fin])
+  let e := toEuclidean (E := TangentSpace I (1 : G))
   -- The bilinear composition requires the fibre's uniform structure to be normable.
   -- Its model-space instance applies because TangentSpace I 1 has the structure of E.
   let : IsNormableSpace ℝ (TangentSpace I (1 : G)) := inferInstanceAs (IsNormableSpace ℝ E)
