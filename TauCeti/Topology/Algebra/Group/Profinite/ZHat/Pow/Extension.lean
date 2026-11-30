@@ -71,11 +71,8 @@ theorem exists_hom_gen_of_isOfFinOrder {M : Type v} [Monoid M] [TopologicalSpace
     {a : M} (ha : IsOfFinOrder a) : ∃ ψ : zHat.{u} →ₜ* M, ψ gen = a := by
   have : Finite (Subgroup.zpowers ha.unit) := (Units.isOfFinOrder_val.1 ha).finite_zpowers
   let val : Mˣ →ₜ* M := ⟨Units.coeHom M, Units.continuous_val⟩
-  refine ⟨(val.comp (ContinuousMonoidHom.subgroupSubtype _)).comp
-    (lift ⟨ha.unit, Subgroup.mem_zpowers _⟩), ?_⟩
-  simp only [ContinuousMonoidHom.comp_toFun, lift_gen, ContinuousMonoidHom.subgroupSubtype_apply]
-  -- `val` applies `Units.val`, and the underlying element of `ha.unit` is `a`.
-  exact ha.val_unit
+  exact ha.val_unit ▸ exists_hom_gen_map (val.comp (ContinuousMonoidHom.subgroupSubtype _))
+    ⟨lift ⟨ha.unit, Subgroup.mem_zpowers _⟩, lift_gen _⟩
 
 section NormedDivisionRing
 

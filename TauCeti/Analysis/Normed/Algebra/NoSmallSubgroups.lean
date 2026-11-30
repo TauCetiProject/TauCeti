@@ -149,9 +149,8 @@ theorem isOfFinOrder_apply_of_compactSpace_of_totallyDisconnectedSpace
   have := χ.ker.quotient_finite_of_isOpen
     χ.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
   have : χ.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  have hg := χ.ker.pow_index_mem g
-  rw [MonoidHom.mem_ker, coe_toMonoidHom, MonoidHom.coe_ofClass, map_pow, Units.ext_iff,
-    Units.val_pow_eq_pow_val, Units.val_one, hχ] at hg
+  have hg : f g ^ χ.ker.index = 1 := by
+    simpa [Units.ext_iff, hχ] using χ.ker.pow_index_mem g
   exact isOfFinOrder_iff_pow_eq_one.2
     ⟨_, Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero, hg⟩
 
