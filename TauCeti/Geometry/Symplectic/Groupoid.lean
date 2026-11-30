@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Groupoid.Examples
 public import TauCeti.Geometry.Manifold.Groupoid.Fibers
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Basic
-public import TauCeti.Geometry.Symplectic.Manifold.Prod
+public import TauCeti.Geometry.Symplectic.Manifold.TwistedProd
 
 /-!
 # Multiplicative two-forms and symplectic groupoids
@@ -24,7 +24,8 @@ Let `Γ ⇉ M` be a Lie groupoid (`TauCeti.IsLieGroupoid I J C`, with objects `C
 A **symplectic groupoid** (`TauCeti.SmoothTwoForm.IsSymplecticGroupoid`) is a Lie groupoid with a
 multiplicative symplectic form. The cotangent groupoids, among them the cotangent groupoid
 `T*G ⇉ 𝔤*` of a Lie group, and the pair groupoids of symplectic manifolds are the basic examples;
-symplectic groupoids integrate Poisson manifolds and act on the targets of moment maps.
+symplectic groupoids integrate Poisson manifolds and act on symplectic manifolds through moment
+maps to the base.
 
 This file develops the consequences of multiplicativity that need no Poisson structure on the base.
 Pointwise, multiplicativity says that `Ω(dm ξ, dm η) = Ω(dpr₁ ξ, dpr₁ η) + Ω(dpr₂ ξ, dpr₂ η)` for
@@ -65,11 +66,12 @@ For every two-form `ω` on the base, `t^* ω - s^* ω` is multiplicative
 (`TauCeti.SmoothTwoForm.isMultiplicative_mpullback_right_sub_mpullback_left`), since `m` is
 followed by `t` as `pr₂` is and by `s` as `pr₁` is, and `t ∘ pr₁ = s ∘ pr₂` on `Γ⁽²⁾`. On the pair
 groupoid of a symplectic manifold `(M, ω)`, with arrows identified with `M × M` in
-`(target, source)` coordinates, this is `pr₁^* ω - pr₂^* ω`, which is symplectic: the pair
-groupoid of a symplectic manifold is a symplectic groupoid
-(`TauCeti.PairGroupoid.isSymplecticGroupoid_mpullback_arrowDiffeomorph_prod`). By contrast, the unit
-groupoid of a nonempty manifold of positive dimension, whose arrows are its objects, carries no
-nondegenerate multiplicative form
+`(target, source)` coordinates, this is the twisted product `pr₁^* ω - pr₂^* ω`
+(`TauCeti.SmoothTwoForm.twistedProd`), which is symplectic: the pair groupoid of a symplectic
+manifold is a symplectic groupoid
+(`TauCeti.PairGroupoid.isSymplecticGroupoid_mpullback_arrowDiffeomorph_twistedProd`). By contrast,
+the unit groupoid of a nonempty manifold of positive dimension, whose arrows are its objects,
+carries no nondegenerate multiplicative form
 (`TauCeti.UnitGroupoid.not_isNondegenerate_of_isMultiplicative`).
 
 ## Main definitions
@@ -170,7 +172,36 @@ theorem isMultiplicative_iff :
   rw [IsMultiplicative, SmoothBundleForm.ext_eval₂_iff]
   simp only [SmoothBundleForm.eval₂_add, SmoothForm.eval₂_mpullback]
 
+/-- The zero two-form is multiplicative. -/
+@[simp]
+theorem isMultiplicative_zero : (0 : SmoothTwoForm J (Quiver.Total C)).IsMultiplicative I := by
+  simp only [IsMultiplicative, map_zero, add_zero]
+
 namespace IsMultiplicative
+
+variable {Ω' : SmoothTwoForm J (Quiver.Total C)}
+
+/-- The sum of two multiplicative two-forms is multiplicative. -/
+protected theorem add (hΩ : Ω.IsMultiplicative I) (hΩ' : Ω'.IsMultiplicative I) :
+    (Ω + Ω').IsMultiplicative I := by
+  simp only [IsMultiplicative, map_add] at hΩ hΩ' ⊢
+  rw [hΩ, hΩ']
+  abel
+
+/-- A real multiple of a multiplicative two-form is multiplicative. -/
+protected theorem smul (c : ℝ) (hΩ : Ω.IsMultiplicative I) : (c • Ω).IsMultiplicative I := by
+  simp only [IsMultiplicative, map_smul] at hΩ ⊢
+  rw [hΩ, smul_add]
+
+/-- The negative of a multiplicative two-form is multiplicative. -/
+protected theorem neg (hΩ : Ω.IsMultiplicative I) : (-Ω).IsMultiplicative I := by
+  simp only [IsMultiplicative, map_neg] at hΩ ⊢
+  rw [hΩ, neg_add]
+
+/-- The difference of two multiplicative two-forms is multiplicative. -/
+protected theorem sub (hΩ : Ω.IsMultiplicative I) (hΩ' : Ω'.IsMultiplicative I) :
+    (Ω - Ω').IsMultiplicative I := by
+  simpa only [sub_eq_add_neg] using hΩ.add hΩ'.neg
 
 /-- **Multiplicativity along two families of composable pairs.** Let `a₁ ≫ b₁ = c₁` and
 `a₂ ≫ b₂ = c₂` for `C¹` maps into the arrows of a Lie groupoid, defined on two manifolds, and let
@@ -272,8 +303,8 @@ theorem eval₂_mfderiv_inverse (hΩ : Ω.IsMultiplicative I) (a : Quiver.Total 
   -- The left side is the unit section pulled back along the source projection, which vanishes.
   have hc : (fun b : Quiver.Total C ↦ (⟨b.left, b.left, 𝟙 b.left⟩ : Quiver.Total C)) =
       (fun y : C ↦ (⟨y, y, 𝟙 y⟩ : Quiver.Total C)) ∘ Quiver.Total.left := rfl
-  rw [hc, mfderiv_comp_apply a hu hs, mfderiv_comp_apply a hu hs, hΩ.eval₂_mfderiv_unit,
-    mfderiv_id, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply, id] at h
+  rw [hc, mfderiv_comp_apply a hu hs, mfderiv_comp_apply a hu hs, hΩ.eval₂_mfderiv_unit] at h
+  simp only [mfderiv_id, ContinuousLinearMap.id_apply, id_eq] at h
   linarith
 
 /-- **Inversion is anti-symplectic** for a multiplicative two-form: `i^* Ω = -Ω`. -/
@@ -328,11 +359,27 @@ theorem eval₂_eq_zero_of_mem_ker (hΩ : Ω.IsMultiplicative I) (g : Quiver.Tot
       exact Quiver.Total.unit_comp (C := C) ⟨g.left, x₂, f⟩)
     (fun h ↦ (IsLieGroupoid.coe_leftMulDiffeomorph_apply I J g h).symm) (x₁ := k₀) (x₂ := h₀)
     rfl rfl v' a'
-  rwa [mfderiv_comp_apply h₀ ((hT' (L h₀)).mdifferentiableAt (by simp))
-      (L.mdifferentiable (by simp) h₀), mfderiv_const, mfderiv_const, zero_apply, zero_apply,
-    SmoothBundleForm.eval₂_zero_left, SmoothBundleForm.eval₂_zero_right, add_zero] at key
+  rw [mfderiv_comp_apply h₀ ((hT' (L h₀)).mdifferentiableAt (by simp))
+      (L.mdifferentiable (by simp) h₀)] at key
+  simp only [mfderiv_const, zero_apply, SmoothBundleForm.eval₂_zero_left,
+    SmoothBundleForm.eval₂_zero_right, add_zero] at key
+  exact key
 
 /-! ### Nondegenerate multiplicative forms -/
+
+/-- The source kernel `ker ds_g` has dimension `dim Γ - dim M`. -/
+private theorem finrank_ker_mfderiv_left_add (g : Quiver.Total C) :
+    finrank ℝ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) g).ker + finrank ℝ E =
+      finrank ℝ E' :=
+  (isRegularPoint_iff.2 (IsLieGroupoid.surjective_mfderiv_source I J C g))
+    |>.finrank_ker_mfderiv_add_finrank
+
+/-- The target kernel `ker dt_g` has dimension `dim Γ - dim M`. -/
+private theorem finrank_ker_mfderiv_right_add (g : Quiver.Total C) :
+    finrank ℝ (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) g).ker + finrank ℝ E =
+      finrank ℝ E' :=
+  (isRegularPoint_iff.2 (IsLieGroupoid.surjective_mfderiv_target I J C g))
+    |>.finrank_ker_mfderiv_add_finrank
 
 section Nondegenerate
 
@@ -353,10 +400,8 @@ theorem ker_mfderiv_right_le_orthogonal (g : Quiver.Total C) :
 source kernel, of dimension `dim M`, so `dim Γ ≤ 2 dim M`. -/
 private theorem finrank_le_two_mul_finrank (g : Quiver.Total C) :
     finrank ℝ E' ≤ 2 * finrank ℝ E := by
-  have hs := (isRegularPoint_iff.2 (IsLieGroupoid.surjective_mfderiv_source I J C g))
-    |>.finrank_ker_mfderiv_add_finrank
-  have ht := (isRegularPoint_iff.2 (IsLieGroupoid.surjective_mfderiv_target I J C g))
-    |>.finrank_ker_mfderiv_add_finrank
+  have hs := finrank_ker_mfderiv_left_add (I := I) (J := J) g
+  have ht := finrank_ker_mfderiv_right_add (I := I) (J := J) g
   have := Submodule.finrank_mono (hΩ.ker_mfderiv_right_le_orthogonal hnd g)
   rw [SymplecticForm.finrank_orthogonal, finrank_tangentSpace] at this
   omega
@@ -381,10 +426,8 @@ theorem ker_mfderiv_right_eq_orthogonal (g : Quiver.Total C) :
       (hnd.symplecticFormAt g).orthogonal
         (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) g).ker := by
   have : Nonempty C := ⟨g.left⟩
-  have hs := (isRegularPoint_iff.2 (IsLieGroupoid.surjective_mfderiv_source I J C g))
-    |>.finrank_ker_mfderiv_add_finrank
-  have ht := (isRegularPoint_iff.2 (IsLieGroupoid.surjective_mfderiv_target I J C g))
-    |>.finrank_ker_mfderiv_add_finrank
+  have hs := finrank_ker_mfderiv_left_add (I := I) (J := J) g
+  have ht := finrank_ker_mfderiv_right_add (I := I) (J := J) g
   have hdim := hΩ.finrank_eq_two_mul hnd
   refine Submodule.eq_of_le_of_finrank_eq (hΩ.ker_mfderiv_right_le_orthogonal hnd g) ?_
   rw [SymplecticForm.finrank_orthogonal, finrank_tangentSpace]
@@ -470,26 +513,25 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [SecondCountableTopology M]
 
 /-- **The pair groupoid of a symplectic manifold is a symplectic groupoid.** For a symplectic form
-`σ` on `M`, the two-form `pr₁^* σ - pr₂^* σ` on the arrows `M × M`, in `(target, source)`
+`σ` on `M`, the twisted product `pr₁^* σ - pr₂^* σ` on the arrows `M × M`, in `(target, source)`
 coordinates, of the pair groupoid of `M` is multiplicative and symplectic. -/
-theorem isSymplecticGroupoid_mpullback_arrowDiffeomorph_prod {σ : SmoothTwoForm I M}
+theorem isSymplecticGroupoid_mpullback_arrowDiffeomorph_twistedProd {σ : SmoothTwoForm I M}
     (hσ : σ.IsSymplectic) :
     SmoothTwoForm.IsSymplecticGroupoid
       (SmoothForm.mpullback (arrowDiffeomorph I ∞ M) (arrowDiffeomorph I ∞ M).contMDiff
-        (SmoothTwoForm.prod σ (-σ))) I where
+        (SmoothTwoForm.twistedProd σ σ)) I where
   isSymplectic := ((arrowDiffeomorph I ∞ M).isLocalDiffeomorph.isSymplectic_mpullback_iff
-    (arrowDiffeomorph I ∞ M).surjective).2
-      (hσ.prod ⟨hσ.isClosed.neg, hσ.isNondegenerate.neg⟩)
+    (arrowDiffeomorph I ∞ M).surjective).2 (hσ.twistedProd hσ)
   isMultiplicative := by
     -- In `(target, source)` coordinates, the form is `t^* σ - s^* σ` for `σ` read on the objects.
     have ho := (objectDiffeomorph I ∞ M).contMDiff
-    rw [SmoothTwoForm.prod_def, map_add, map_neg, map_neg,
+    rw [SmoothTwoForm.twistedProd_def, map_sub,
       SmoothForm.mpullback_mpullback_of_comp_eq (arrowDiffeomorph I ∞ M).contMDiff contMDiff_fst
         (IsLieGroupoid.contMDiff_target I (I.prod I) (Codiscrete M)) ho
         (funext fun a ↦ by simp),
       SmoothForm.mpullback_mpullback_of_comp_eq (arrowDiffeomorph I ∞ M).contMDiff contMDiff_snd
         (IsLieGroupoid.contMDiff_source I (I.prod I) (Codiscrete M)) ho
-        (funext fun a ↦ by simp), ← sub_eq_add_neg]
+        (funext fun a ↦ by simp)]
     exact SmoothTwoForm.isMultiplicative_mpullback_right_sub_mpullback_left _
 
 end PairGroupoid
