@@ -37,8 +37,8 @@ theorem spectrum_fromBlocks_zero₂₁ (A : Matrix m m S) (B : Matrix m n S) (D 
   ext x
   have h : algebraMap R (Matrix (m ⊕ n) (m ⊕ n) S) x - fromBlocks A B 0 D =
       fromBlocks (algebraMap R _ x - A) (-B) 0 (algebraMap R _ x - D) := by
-    simp only [Algebra.algebraMap_eq_smul_one, ← fromBlocks_one, fromBlocks_smul, smul_zero]
-    ext (i | i) (j | j) <;> simp
+    simp only [Algebra.algebraMap_eq_smul_one, ← fromBlocks_one, fromBlocks_smul, smul_zero,
+      sub_eq_add_neg, fromBlocks_neg, fromBlocks_add, neg_zero, zero_add, add_zero]
   simp only [spectrum.mem_iff, Set.mem_union, h, isUnit_fromBlocks_zero₂₁, not_and_or]
 
 end Matrix

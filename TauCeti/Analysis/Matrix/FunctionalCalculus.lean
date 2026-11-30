@@ -194,15 +194,13 @@ theorem cfc_fromBlocks_zero₁₂_zero₂₁ {m : Type*} [Fintype m] [DecidableE
     (by simp [fromBlocks_mul_fromRows, fromRows_mul]) f
   have h₂ := hM.cfc_mul_eq_mul_cfc hD (V := fromRows 0 1)
     (by simp [fromBlocks_mul_fromRows, fromRows_mul]) f
-  ext (i | i) (j | j)
-  · simpa [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] using
-      congrFun (congrFun h₁ (.inl i)) j
-  · simpa [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] using
-      congrFun (congrFun h₂ (.inl i)) j
-  · simpa [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] using
-      congrFun (congrFun h₁ (.inr i)) j
-  · simpa [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] using
-      congrFun (congrFun h₂ (.inr i)) j
+  -- The two inclusions are the two column groups of the identity.
+  calc cfc f (fromBlocks A 0 0 D)
+      = cfc f (fromBlocks A 0 0 D) * fromCols (fromRows 1 0) (fromRows 0 1) := by
+        rw [fromCols_fromRows_eq_fromBlocks, fromBlocks_one, mul_one]
+    _ = fromBlocks (cfc f A) 0 0 (cfc f D) := by
+        rw [mul_fromCols, h₁, h₂, fromRows_mul, fromRows_mul, Matrix.one_mul, Matrix.one_mul,
+          Matrix.zero_mul, Matrix.zero_mul, fromCols_fromRows_eq_fromBlocks]
 
 /-- For symmetric `C` and positive `ε`, `(C² + ε I)⁻¹ C` is the functional calculus of
 `x ↦ x / (x² + ε)` at `C`, including when `C` is singular. -/

@@ -28,7 +28,8 @@ Reindexing rows and columns along one equivalence preserves and reflects the Loe
 ## Main statements
 
 * `Matrix.instCompactIccSpace`: the Loewner order on `Matrix n n 𝕜` has compact closed intervals.
-* `Matrix.reindex_le_reindex_iff`: `reindex e e A ≤ reindex e e B ↔ A ≤ B`.
+* `Matrix.submatrix_le_submatrix_iff`: `A.submatrix e e ≤ B.submatrix e e ↔ A ≤ B` for an
+  equivalence `e`.
 -/
 
 public section
@@ -68,9 +69,12 @@ instance instCompactIccSpace : CompactIccSpace (Matrix n n 𝕜) where
 
 omit [Finite n] in
 /-- Reindexing rows and columns along one equivalence preserves and reflects the Loewner order. -/
-theorem reindex_le_reindex_iff {m : Type*} (e : m ≃ n) {A B : Matrix m m 𝕜} :
-    reindex e e A ≤ reindex e e B ↔ A ≤ B :=
-  -- The difference of the reindexed matrices is the reindexed difference, by definition.
-  posSemidef_submatrix_equiv (M := B - A) e.symm
+@[simp]
+theorem submatrix_le_submatrix_iff {m : Type*} (e : m ≃ n) {A B : Matrix n n 𝕜} :
+    A.submatrix e e ≤ B.submatrix e e ↔ A ≤ B := by
+  have h : (B - A).submatrix e e = B.submatrix e e - A.submatrix e e := by
+    rw [submatrix_sub, Pi.sub_apply, Pi.sub_apply]
+  rw [le_iff, le_iff, ← h]
+  exact posSemidef_submatrix_equiv e
 
 end Matrix

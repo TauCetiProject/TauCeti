@@ -32,6 +32,8 @@ calculus `cfc f A`; since the spectrum of a matrix is finite, every `f` is conti
 
 ## Main results
 
+* `TauCeti.isOperatorConcaveOn_iff_forall_le_cfc`: operator concavity is the reversed convexity
+  inequality at every matrix size.
 * `TauCeti.IsOperatorMonotoneOn.cfc_le_cfc`,
   `TauCeti.IsOperatorConvexOn.cfc_one_sub_smul_add_smul_le` and
   `TauCeti.IsOperatorConcaveOn.le_cfc_one_sub_smul_add_smul`: the operator notions apply to
@@ -134,11 +136,12 @@ private theorem cfc_le_cfc_of_card_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hAB : A ≤ B) : cfc f A ≤ cfc f B := by
   -- Reindex along `ι ≃ Fin n`: an algebra isomorphism, so it keeps the spectra.
   let e : ι ≃ Fin n := Fintype.equivFinOfCardEq hι
-  rw [← reindex_le_reindex_iff e, ← cfc_reindex, ← cfc_reindex]
+  rw [← submatrix_le_submatrix_iff e.symm, ← reindex_apply, ← reindex_apply, ← cfc_reindex,
+    ← cfc_reindex]
   exact hf (hA.submatrix _) (hB.submatrix _)
     ((AlgEquiv.spectrum_eq (reindexAlgEquiv ℝ ℂ e) A).trans_subset hAI)
     ((AlgEquiv.spectrum_eq (reindexAlgEquiv ℝ ℂ e) B).trans_subset hBI)
-    ((reindex_le_reindex_iff e).2 hAB)
+    (by rwa [reindex_apply, reindex_apply, submatrix_le_submatrix_iff])
 
 /-- Matrix monotonicity on `I` implies matrix monotonicity on every subset of `I`. -/
 theorem mono (hf : IsMatrixMonotoneOn n f I) (hJI : J ⊆ I) : IsMatrixMonotoneOn n f J :=
@@ -358,6 +361,11 @@ theorem isOperatorMonotoneOn_const (c : ℝ) (I : Set ℝ) : IsOperatorMonotoneO
 theorem isOperatorMonotoneOn_id (I : Set ℝ) : IsOperatorMonotoneOn id I :=
   fun n ↦ isMatrixMonotoneOn_id n I
 
+/-- Every function is operator monotone on the empty set. -/
+@[simp]
+theorem isOperatorMonotoneOn_empty (f : ℝ → ℝ) : IsOperatorMonotoneOn f ∅ :=
+  fun n ↦ isMatrixMonotoneOn_empty n f
+
 /-- **Pointwise limits.** A pointwise limit on `I`, along a nontrivial filter (for instance a
 sequence along `atTop`), of operator monotone functions on `I` is operator monotone on `I`. -/
 theorem isOperatorMonotoneOn_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {F : ι → ℝ → ℝ}
@@ -381,8 +389,10 @@ private theorem cfc_one_sub_smul_add_smul_le_of_card_eq {ι : Type*} [Fintype ι
   let e : ι ≃ Fin n := Fintype.equivFinOfCardEq hι
   have hlin : ∀ X Y : Matrix ι ι ℂ,
       reindex e e ((1 - t) • X + t • Y) = (1 - t) • reindex e e X + t • reindex e e Y :=
-    fun X Y ↦ by ext; simp
-  rw [← reindex_le_reindex_iff e, ← cfc_reindex, hlin, hlin, ← cfc_reindex, ← cfc_reindex]
+    fun X Y ↦ by
+      rw [← coe_reindexLinearEquiv ℝ ℂ, map_add, map_smul, map_smul]
+  rw [← submatrix_le_submatrix_iff e.symm, ← reindex_apply, ← reindex_apply, ← cfc_reindex,
+    hlin, hlin, ← cfc_reindex, ← cfc_reindex]
   exact hf (hA.submatrix _) (hB.submatrix _)
     ((AlgEquiv.spectrum_eq (reindexAlgEquiv ℝ ℂ e) A).trans_subset hAI)
     ((AlgEquiv.spectrum_eq (reindexAlgEquiv ℝ ℂ e) B).trans_subset hBI) ht
@@ -431,7 +441,7 @@ theorem isMatrixConvexOn_one_iff (hI : Convex ℝ I) : IsMatrixConvexOn 1 f I �
   have hlin : ∀ s u v : ℝ, (1 - s) • algebraMap ℝ (Matrix (Fin 1) (Fin 1) ℂ) u +
       s • algebraMap ℝ _ v = algebraMap ℝ _ ((1 - s) • u + s • v) := by
     intro s u v
-    simp only [Algebra.algebraMap_eq_smul_one, smul_smul, add_smul, smul_eq_mul]
+    simp only [← Algebra.linearMap_apply, map_add, map_smul]
   refine ⟨fun hf ↦ ⟨hI, fun a ha b hb s r hs hr hsr ↦ ?_⟩, fun hf A B hA hB hAI hBI t ht ↦ ?_⟩
   · obtain rfl : s = 1 - r := eq_sub_of_add_eq hsr
     have h := hf (A := algebraMap ℝ _ a) (B := algebraMap ℝ _ b)
@@ -573,6 +583,16 @@ theorem isOperatorConvexOn_const (c : ℝ) (I : Set ℝ) : IsOperatorConvexOn (f
 theorem isOperatorConvexOn_id (I : Set ℝ) : IsOperatorConvexOn id I :=
   fun n ↦ isMatrixConvexOn_id n I
 
+/-- Every function is operator convex on the empty set. -/
+@[simp]
+theorem isOperatorConvexOn_empty (f : ℝ → ℝ) : IsOperatorConvexOn f ∅ :=
+  fun n ↦ isMatrixConvexOn_empty n f
+
+/-- Every function is operator concave on the empty set. -/
+@[simp]
+theorem isOperatorConcaveOn_empty (f : ℝ → ℝ) : IsOperatorConcaveOn f ∅ :=
+  isOperatorConvexOn_empty _
+
 /-! ### Operator concave functions -/
 
 /-- `-f` is operator convex on `I` exactly when `f` is operator concave on `I`. -/
@@ -626,6 +646,18 @@ theorem smul {c : ℝ} (hc : 0 ≤ c) (hf : IsOperatorConcaveOn f I) :
   exact IsOperatorConvexOn.smul hc hf
 
 end IsOperatorConcaveOn
+
+/-- Operator concavity is the reversed convexity inequality
+`(1 - t) • cfc f A + t • cfc f B ≤ cfc f ((1 - t) • A + t • B)` for Hermitian `n × n` matrices
+with spectra in `I`, `t ∈ [0, 1]` and every `n`. -/
+theorem isOperatorConcaveOn_iff_forall_le_cfc :
+    IsOperatorConcaveOn f I ↔ ∀ n ⦃A B : Matrix (Fin n) (Fin n) ℂ⦄, A.IsHermitian →
+      B.IsHermitian → spectrum ℝ A ⊆ I → spectrum ℝ B ⊆ I → ∀ ⦃t : ℝ⦄, t ∈ Icc (0 : ℝ) 1 →
+        (1 - t) • cfc f A + t • cfc f B ≤ cfc f ((1 - t) • A + t • B) := by
+  refine ⟨fun hf n A B hA hB hAI hBI t ht ↦ hf.le_cfc_one_sub_smul_add_smul hA hB hAI hBI ht,
+    fun hf n A B hA hB hAI hBI t ht ↦ ?_⟩
+  rw [cfc_neg, cfc_neg, cfc_neg, smul_neg, smul_neg, ← neg_add, neg_le_neg_iff]
+  exact hf n hA hB hAI hBI ht
 
 /-- Constant functions are operator concave on every set. -/
 @[simp]
