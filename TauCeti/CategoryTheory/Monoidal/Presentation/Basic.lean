@@ -866,7 +866,8 @@ theorem mapSubstCompLiftIso_comp
     (Substitution.toFunctorCompLiftIso_comp σ τ fo fc)) X).trans <| by
     conv_lhs => simp [-Substitution.toFunctor_obj]
     conv_rhs => simp [-Substitution.toFunctor_obj, -lift_obj]
-    exact TauCeti.eqToHom_comp_eqToHom_comp_eq _ _ _ _ _ _
+    exact ((eqToHom_trans_assoc _ _ _).trans (eqToHom_trans _ _)).trans
+      ((eqToHom_trans_assoc _ _ _).trans (eqToHom_trans _ _)).symm
 
 end Pullback
 

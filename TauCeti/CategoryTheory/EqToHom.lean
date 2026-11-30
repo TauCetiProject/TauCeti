@@ -20,10 +20,6 @@ and avoid exposing the definitional equality of the objects being transported.
 
 * `TauCeti.eqToHom_self_comp`: transporting along an equality of an object with itself, which may
   only be definitional, leaves a composite unchanged.
-* `TauCeti.eqToHom_comp_eqToHom`, `TauCeti.eqToHom_comp_eqToHom_comp`,
-  `TauCeti.eqToHom_comp_eqToHom_eq`, and `TauCeti.eqToHom_comp_eqToHom_comp_eq`: composing
-  `eqToHom` transports agrees with transporting directly or along another factorization, even when
-  endpoints or intermediate objects are only definitionally equal.
 * `TauCeti.eqToHom_conjugate_cancel`: transporting a morphism and then transporting it back leaves
   it unchanged.
 * `TauCeti.eqToHom_conj_comp_eqToHom`: merging `eqToHom` transports on opposite sides of a
@@ -70,40 +66,6 @@ between objects that are definitionally equal but not syntactically equal, so th
 `eqToHom_refl` does not apply. -/
 theorem eqToHom_self_comp {C : Type*} [Category* C] {Y Z : C} (h : Y = Y) (f : Y ⟶ Z) :
     eqToHom h ≫ f = f := by simp
-
-/-- Composing two `eqToHom` transports equals the direct `eqToHom` transport. This applies when
-the endpoints or intermediate object are only definitionally equal, so `eqToHom_trans` fails to
-rewrite under `simp`. -/
-theorem eqToHom_comp_eqToHom {C : Type*} [Category* C] {X Y Z : C}
-    (p : X = Y) (q : Y = Z) (r : X = Z) :
-    eqToHom p ≫ eqToHom q = eqToHom r := by
-  subst p q
-  simp
-
-/-- Composing three `eqToHom` transports equals the direct `eqToHom` transport. This applies when
-the endpoints or intermediate objects are only definitionally equal, so `eqToHom_trans` fails to
-rewrite under `simp`. -/
-theorem eqToHom_comp_eqToHom_comp {C : Type*} [Category* C] {W X Y Z : C}
-    (p : W = X) (q : X = Y) (r : Y = Z) (s : W = Z) :
-    eqToHom p ≫ eqToHom q ≫ eqToHom r = eqToHom s := by
-  subst p q r
-  simp
-
-/-- Two composites of two `eqToHom` transports between definitionally equal endpoints are equal. -/
-theorem eqToHom_comp_eqToHom_eq {C : Type*} [Category* C] {X Y Y' Z : C}
-    (p₁ : X = Y) (p₂ : Y = Z) (q₁ : X = Y') (q₂ : Y' = Z) :
-    eqToHom p₁ ≫ eqToHom p₂ = eqToHom q₁ ≫ eqToHom q₂ := by
-  subst p₁ p₂ q₁
-  simp
-
-/-- Two composites of three `eqToHom` transports between definitionally equal endpoints are
-equal. -/
-theorem eqToHom_comp_eqToHom_comp_eq {C : Type*} [Category* C] {W X X' Y Y' Z : C}
-    (p₁ : W = X) (p₂ : X = Y) (p₃ : Y = Z)
-    (q₁ : W = X') (q₂ : X' = Y') (q₃ : Y' = Z) :
-    eqToHom p₁ ≫ eqToHom p₂ ≫ eqToHom p₃ = eqToHom q₁ ≫ eqToHom q₂ ≫ eqToHom q₃ := by
-  subst p₁ p₂ p₃ q₁ q₂
-  simp
 
 /-- Transporting a morphism along object equalities and then back leaves it unchanged. -/
 theorem eqToHom_conjugate_cancel {C : Type*} [Category* C] {X X' Y Y' : C}

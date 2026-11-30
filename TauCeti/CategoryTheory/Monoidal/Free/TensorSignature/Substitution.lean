@@ -55,10 +55,9 @@ groupoid (`Substitution.pullback`) naturally with respect to extension
   `TauCeti.TensorSignature.FreeMonoidal.Hom.subst_subst`: raw expression substitution and its
   identity and composition laws.
 * `TauCeti.TensorSignature.Hom.toSubstitution`, `TauCeti.TensorSignature.Hom.toFunctor`,
-  `TauCeti.TensorSignature.Hom.toFunctor_injective`, `TauCeti.TensorSignature.Hom.toFunctorIdIso`,
-  and `TauCeti.TensorSignature.Hom.toFunctorCompIso`: faithful functorial embedding of signature
-  morphisms into substitutions and induced strong monoidal functors between free monoidal
-  categories, with unit and associativity coherence laws.
+  and `TauCeti.TensorSignature.Hom.toFunctor_injective`: faithful functorial embedding of
+  signature morphisms into substitutions and induced strong monoidal functors between free
+  monoidal categories.
 * `TauCeti.TensorSignature.Substitution.toFunctor`,
   `TauCeti.TensorSignature.Substitution.toFunctor_id`,
   `TauCeti.TensorSignature.Substitution.toFunctor_comp`,
@@ -943,7 +942,7 @@ private lemma toFunctorCompLiftIso_id_rhs_hom_app (fo : S.Obj → D)
     (fun X ↦ by
       rw [Iso.trans_hom, NatTrans.comp_app, Iso.symm_hom, toFunctorCompLiftIso_inv_app,
         toFunctorCompLiftIso_id_rhs_hom_app]
-      exact TauCeti.eqToHom_comp_eqToHom _ _ _)
+      exact eqToHom_trans _ _)
     g
 
 private theorem pullbackIdIso_naturality {I J : Interpretation S D} (α : I ⟶ J) (a : S.Obj) :
@@ -1000,7 +999,7 @@ private lemma toFunctorCompLiftIso_comp_rhs_hom_app {U : TensorSignature.{u₄, 
     Functor.whiskerRight_app, Functor.associator_hom_app, Functor.isoWhiskerLeft_hom,
     Functor.whiskerLeft_app, toFunctorCompIso_hom_app, toFunctorCompLiftIso_hom_app,
     Functor.comp_obj, eqToHom_map, Category.id_comp]
-  exact TauCeti.eqToHom_comp_eqToHom_comp _ _ _ _
+  exact (eqToHom_trans_assoc _ _ _).trans (eqToHom_trans _ _)
 
 /-- Pulling back a coupon interpretation `(fo, fc)` along a composite substitution `σ.comp τ`
 agrees with pulling back along `τ` and then along `σ`, up to `eqToHom` transports along
@@ -1022,7 +1021,7 @@ agrees with pulling back along `τ` and then along `σ`, up to `eqToHom` transpo
     (fun X ↦ by
       rw [Iso.trans_hom, NatTrans.comp_app, Iso.symm_hom, toFunctorCompLiftIso_inv_app,
         toFunctorCompLiftIso_comp_rhs_hom_app]
-      exact TauCeti.eqToHom_comp_eqToHom _ _ _)
+      exact eqToHom_trans _ _)
     g
 
 private theorem pullbackCompIso_naturality {U : TensorSignature.{u₄, v₄}}
@@ -1086,7 +1085,7 @@ theorem pullbackCompIso_id_left (σ : Substitution S T) :
     Interpretation.comp_iso, Category.comp_id]
   rw [pullbackCompIso_hom_app_iso, pullbackIdIso_hom_app_iso, eqToIso.hom, eqToIso.hom,
     pullback_eqToIso_hom_app_iso (id_comp σ) I a]
-  exact TauCeti.eqToHom_comp_eqToHom _ _ _
+  exact eqToHom_trans _ _
 
 variable (D) in
 /-- Right unit coherence for `Substitution.pullback`: composing `pullbackCompIso D σ (id T)` with
@@ -1101,7 +1100,7 @@ theorem pullbackCompIso_id_right (σ : Substitution S T) :
   rw [pullbackCompIso_hom_app_iso, eqToIso.hom,
     pullback_map_eqToIso_hom σ (pullbackIdIso_hom_app_iso I) a,
     pullback_eqToIso_hom_app_iso (comp_id σ) I a]
-  exact TauCeti.eqToHom_comp_eqToHom _ _ _
+  exact eqToHom_trans _ _
 
 variable (D) in
 /-- Associativity coherence (pentagon) for `Substitution.pullbackCompIso` in contravariant
@@ -1121,10 +1120,7 @@ theorem pullbackCompIso_assoc {U : TensorSignature.{u₄, v₄}} {V : TensorSign
     pullback_eqToIso_hom_app_iso (comp_assoc σ τ ρ) I a, pullbackCompIso_hom_app_iso,
     pullback_map_eqToIso_hom σ (pullbackCompIso_hom_app_iso τ ρ I) a, eqToIso.hom, eqToIso.hom,
     eqToIso.hom]
-  exact (TauCeti.eqToHom_comp_eqToHom _ _
-      ((congrFun (comp_pullbackObj (σ.comp τ) ρ I.obj) a).trans
-        (congrFun (comp_pullbackObj σ τ (ρ.pullbackObj I.obj)) a))).trans
-    (TauCeti.eqToHom_comp_eqToHom_comp _ _ _ _).symm
+  exact (eqToHom_trans _ _).trans ((eqToHom_trans_assoc _ _ _).trans (eqToHom_trans _ _)).symm
 
 private theorem extension_map_eqToIso_hom {I J : Interpretation S D}
     {α : I ⟶ J} {h : ∀ a, I.obj a = J.obj a} (hα : ∀ a, α.iso a = eqToIso (h a))
@@ -1146,7 +1142,7 @@ theorem toFunctorCompLiftIso_id (fo : S.Obj → D)
   exact (congrArg₂ (· ≫ ·)
     (toFunctorCompLiftIso_hom_app (id S) fo fc X)
     (extension_map_eqToIso_hom (pullbackIdIso_hom_app_iso ⟨fo, fc⟩) X)).trans <|
-    (TauCeti.eqToHom_comp_eqToHom _ _ _).trans (toFunctorCompLiftIso_id_rhs_hom_app fo fc X).symm
+    (eqToHom_trans _ _).trans (toFunctorCompLiftIso_id_rhs_hom_app fo fc X).symm
 
 /-- Compatibility of `Substitution.toFunctorCompLiftIso` with successive pullback along a composite
 substitution `σ.comp τ`. -/
@@ -1164,7 +1160,7 @@ theorem toFunctorCompLiftIso_comp {U : TensorSignature.{u₄, v₄}} (σ : Subst
   exact (congrArg₂ (· ≫ ·)
     (toFunctorCompLiftIso_hom_app (σ.comp τ) fo fc X)
     (extension_map_eqToIso_hom (pullbackCompIso_hom_app_iso σ τ ⟨fo, fc⟩) X)).trans <|
-    (TauCeti.eqToHom_comp_eqToHom _ _ _).trans
+    (eqToHom_trans _ _).trans
       (toFunctorCompLiftIso_comp_rhs_hom_app σ τ fo fc X).symm
 
 end Pullback
@@ -1230,101 +1226,6 @@ theorem toFunctor_injective {S : TensorSignature.{u₁, v₁}} {T : TensorSignat
 
 @[simp] theorem toFunctor_inj {S : TensorSignature.{u₁, v₁}} {T : TensorSignature.{u₂, v₂}}
     {φ ψ : Hom S T} : φ.toFunctor = ψ.toFunctor ↔ φ = ψ := toFunctor_injective.eq_iff
-
-/-- The strong monoidal functor induced by `Hom.id S` agrees on objects with the identity
-functor. -/
-theorem toFunctor_id_obj (S : TensorSignature.{u, v}) (X : S.FreeMonoidal) :
-    (Hom.id S).toFunctor.obj X = X := by
-  rw [toFunctor, toSubstitution_id]
-  exact Substitution.toFunctor_id_obj S X
-
-/-- The strong monoidal functor induced by `φ.comp ψ` agrees on objects with the composite functor
-`φ.toFunctor ⋙ ψ.toFunctor`. -/
-theorem toFunctor_comp_obj {S : TensorSignature.{u₁, v₁}} {T : TensorSignature.{u₂, v₂}}
-    {U : TensorSignature.{u₃, v₃}} (φ : Hom S T) (ψ : Hom T U) (X : S.FreeMonoidal) :
-    (φ.comp ψ).toFunctor.obj X = (φ.toFunctor ⋙ ψ.toFunctor).obj X := by
-  rw [toFunctor, toSubstitution_comp]
-  exact Substitution.toFunctor_comp_obj φ.toSubstitution ψ.toSubstitution X
-
-/-- The strong monoidal functor induced by the identity signature morphism `Hom.id S` is monoidally
-naturally isomorphic to `𝟭 S.FreeMonoidal`. -/
-def toFunctorIdIso (S : TensorSignature.{u, v}) : (Hom.id S).toFunctor ≅ 𝟭 S.FreeMonoidal :=
-  eqToIso (congrArg Substitution.toFunctor (toSubstitution_id S)) ≪≫ Substitution.toFunctorIdIso S
-
-instance (S : TensorSignature.{u, v}) : NatTrans.IsMonoidal (toFunctorIdIso S).hom :=
-  have := Substitution.isMonoidal_eqToIso_toFunctor_hom (toSubstitution_id S)
-  inferInstanceAs (NatTrans.IsMonoidal (_ ≫ _))
-
-@[simp] theorem toFunctorIdIso_hom_app (S : TensorSignature.{u, v}) (X : S.FreeMonoidal) :
-    (toFunctorIdIso S).hom.app X = eqToHom (toFunctor_id_obj S X) := by
-  rw [toFunctorIdIso, Iso.trans_hom, NatTrans.comp_app, eqToIso.hom, eqToHom_app,
-    Substitution.toFunctorIdIso_hom_app, eqToHom_trans]
-
-@[simp] theorem toFunctorIdIso_inv_app (S : TensorSignature.{u, v}) (X : S.FreeMonoidal) :
-    (toFunctorIdIso S).inv.app X = eqToHom (toFunctor_id_obj S X).symm :=
-  NatIso.inv_app_eqToHom _ _ (toFunctorIdIso_hom_app S X)
-
-/-- The strong monoidal functor induced by a composite signature morphism `φ.comp ψ` is monoidally
-naturally isomorphic to `φ.toFunctor ⋙ ψ.toFunctor`. -/
-def toFunctorCompIso {S : TensorSignature.{u₁, v₁}} {T : TensorSignature.{u₂, v₂}}
-    {U : TensorSignature.{u₃, v₃}} (φ : Hom S T) (ψ : Hom T U) :
-    (φ.comp ψ).toFunctor ≅ φ.toFunctor ⋙ ψ.toFunctor :=
-  eqToIso (congrArg Substitution.toFunctor (toSubstitution_comp φ ψ)) ≪≫
-    Substitution.toFunctorCompIso φ.toSubstitution ψ.toSubstitution
-
-instance {S : TensorSignature.{u₁, v₁}} {T : TensorSignature.{u₂, v₂}}
-    {U : TensorSignature.{u₃, v₃}} (φ : Hom S T) (ψ : Hom T U) :
-    NatTrans.IsMonoidal (toFunctorCompIso φ ψ).hom :=
-  have := Substitution.isMonoidal_eqToIso_toFunctor_hom (toSubstitution_comp φ ψ)
-  inferInstanceAs (NatTrans.IsMonoidal (_ ≫ _))
-
-@[simp] theorem toFunctorCompIso_hom_app {S : TensorSignature.{u₁, v₁}}
-    {T : TensorSignature.{u₂, v₂}} {U : TensorSignature.{u₃, v₃}} (φ : Hom S T) (ψ : Hom T U)
-    (X : S.FreeMonoidal) :
-    (toFunctorCompIso φ ψ).hom.app X = eqToHom (toFunctor_comp_obj φ ψ X) := by
-  rw [toFunctorCompIso, Iso.trans_hom, NatTrans.comp_app, eqToIso.hom, eqToHom_app,
-    Substitution.toFunctorCompIso_hom_app, eqToHom_trans]
-
-@[simp] theorem toFunctorCompIso_inv_app {S : TensorSignature.{u₁, v₁}}
-    {T : TensorSignature.{u₂, v₂}} {U : TensorSignature.{u₃, v₃}} (φ : Hom S T) (ψ : Hom T U)
-    (X : S.FreeMonoidal) :
-    (toFunctorCompIso φ ψ).inv.app X = eqToHom (toFunctor_comp_obj φ ψ X).symm :=
-  NatIso.inv_app_eqToHom _ _ (toFunctorCompIso_hom_app φ ψ X)
-
-/-- Left unit coherence for `Hom.toFunctor`: composing `toFunctorCompIso (Hom.id S) φ` with
-`toFunctorIdIso S` agrees with `Hom.id_comp φ`. -/
-theorem toFunctorCompIso_id_left {S : TensorSignature.{u₁, v₁}} {T : TensorSignature.{u₂, v₂}}
-    (φ : Hom S T) :
-    toFunctorCompIso (Hom.id S) φ ≪≫ Functor.isoWhiskerRight (toFunctorIdIso S) φ.toFunctor ≪≫
-        Functor.leftUnitor φ.toFunctor = eqToIso (congrArg toFunctor (Hom.id_comp φ)) :=
-  NatIso.whiskerRight_leftUnitor_eq_eqToIso_of_hom_app_eqToHom _ _ _
-    (fun X ↦ ⟨_, toFunctorCompIso_hom_app _ _ X⟩)
-    (fun X ↦ ⟨_, toFunctorIdIso_hom_app _ X⟩)
-
-/-- Right unit coherence for `Hom.toFunctor`: composing `toFunctorCompIso φ (Hom.id T)` with
-`toFunctorIdIso T` agrees with `Hom.comp_id φ`. -/
-theorem toFunctorCompIso_id_right {S : TensorSignature.{u₁, v₁}} {T : TensorSignature.{u₂, v₂}}
-    (φ : Hom S T) :
-    toFunctorCompIso φ (Hom.id T) ≪≫ Functor.isoWhiskerLeft φ.toFunctor (toFunctorIdIso T) ≪≫
-        Functor.rightUnitor φ.toFunctor = eqToIso (congrArg toFunctor (Hom.comp_id φ)) :=
-  NatIso.whiskerLeft_rightUnitor_eq_eqToIso_of_hom_app_eqToHom _ _ _
-    (fun X ↦ ⟨_, toFunctorCompIso_hom_app _ _ X⟩)
-    (fun X ↦ ⟨_, toFunctorIdIso_hom_app _ X⟩)
-
-/-- Associativity coherence (pentagon) for `Hom.toFunctorCompIso`. -/
-theorem toFunctorCompIso_assoc {S : TensorSignature.{u₁, v₁}} {T : TensorSignature.{u₂, v₂}}
-    {U : TensorSignature.{u₃, v₃}} {V : TensorSignature.{u₄, v₄}}
-    (φ : Hom S T) (ψ : Hom T U) (θ : Hom U V) :
-    toFunctorCompIso (φ.comp ψ) θ ≪≫
-        Functor.isoWhiskerRight (toFunctorCompIso φ ψ) θ.toFunctor ≪≫
-        Functor.associator φ.toFunctor ψ.toFunctor θ.toFunctor =
-      eqToIso (congrArg toFunctor (Hom.comp_assoc φ ψ θ)) ≪≫ toFunctorCompIso φ (ψ.comp θ) ≪≫
-        Functor.isoWhiskerLeft φ.toFunctor (toFunctorCompIso ψ θ) :=
-  NatIso.whiskerRight_associator_eq_whiskerLeft_of_hom_app_eqToHom _ _ _ _ _
-    (fun X ↦ ⟨_, toFunctorCompIso_hom_app _ _ X⟩)
-    (fun X ↦ ⟨_, toFunctorCompIso_hom_app _ _ X⟩)
-    (fun X ↦ ⟨_, toFunctorCompIso_hom_app _ _ X⟩)
-    (fun X ↦ ⟨_, toFunctorCompIso_hom_app _ _ X⟩)
 
 end Hom
 
