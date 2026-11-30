@@ -116,7 +116,9 @@ theorem ramificationIdx_restrict_sup_of_isGalois (E₁ E₂ : IntermediateField 
           (Subtype.val_injective : Function.Injective (Subtype.val : ramificationGroup F Q 1 → _)))
       have hN : Nat.card N = 1 := by
         rw [Subgroup.card_eq_one, Subgroup.subgroupOf_eq_bot]
-        rw [ramificationGroup_one_eq_bot F Q]
+        rw [ramificationGroup_def, Nat.cast_one,
+          IsLocalRing.ramificationGroup_one_eq_bot_of_charZero (Q.integers.decompositionSubgroup F)
+            Q.integers]
         exact disjoint_bot_left
       simp [hN]
   exact Subgroup.index_inf_eq_lcm_of_isCyclic_quotient N hcop _
