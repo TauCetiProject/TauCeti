@@ -287,10 +287,11 @@ theorem flowOf_expCoverForm_inner_snd {a c z ζ : ℂ} (hζ : exp ζ = z) (p : �
 
 /-! ### The square around the puncture -/
 
-/-- `log (-1 - I) = log (1 + I) - π I`, the case `z = 1 + I` of `Complex.log_neg_of_im_pos`. -/
+/-- `log (-1 - I) = log (1 + I) - π I`, the case `z = 1 + I` of
+`Complex.log_neg_eq_log_sub_pi_mul_I_iff`. -/
 private theorem log_neg_one_sub_I : log (-1 - I) = log (1 + I) - π * I := by
   rw [show (-1 - I : ℂ) = -(1 + I) by ring]
-  exact log_neg_of_im_pos (by simp)
+  exact log_neg_eq_log_sub_pi_mul_I_iff.2 (Or.inl (by simp))
 
 /-- **Moving by `2` in `q₁`, then by `2` in `q₂`.** From a point `(ζ, p)` over the corner `-1 - I`,
 the flow of `p₁ = ⟪1, p⟫` for time `2` and then the flow of `p₂ = ⟪I, p⟫` for time `2` are defined,
