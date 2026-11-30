@@ -230,60 +230,6 @@ theorem exists_mapOfEq {C : Set X} [CWComplex C] [PathConnectedSpace C] {x₀ : 
   exists_mapOfEq_of_isClosed (hasHomotopyExtensionProperty_singleton (notMem_empty _))
     isClosed_singleton hY φ
 
-/-- **Pointed maps out of a path-connected Hausdorff space with a CW structure on `univ` realize
-every `π₁`-homomorphism (Hatcher, Proposition 1B.9, existence).** -/
-theorem exists_mapOfEq_of_cwComplex [CWComplex (univ : Set X)] [PathConnectedSpace X]
-    {x₀ : X} {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀))
-    (φ : FundamentalGroup X x₀ →* FundamentalGroup Y y₀) :
-    ∃ (f : C(X, Y)) (hf : f x₀ = y₀), mapOfEq f hf = φ :=
-  exists_mapOfEq_of_isClosed (hasHomotopyExtensionProperty_singleton_of_cwComplex x₀)
-    isClosed_singleton hY φ
-
-/-- **Pointed homotopy classification of maps out of a CW complex on `univ` (Hatcher, Proposition
-1B.9, pointed form).** -/
-def pointedHomotopyEquivMonoidHomOfCWComplex [CWComplex (univ : Set X)] [PathConnectedSpace X]
-    (x₀ : X) {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀)) :
-    Quotient (pointedHomotopySetoid x₀ y₀) ≃
-      (FundamentalGroup X x₀ →* FundamentalGroup Y y₀) :=
-  Equiv.ofBijective
-    (Quotient.lift (fun f : {f : C(X, Y) // f x₀ = y₀} ↦ mapOfEq f.val f.property)
-      fun f g h ↦ mapOfEq_eq_of_homotopicRel f.property g.property
-        (mem_singleton x₀) (pointedHomotopySetoid_iff.1 h))
-    ⟨Quotient.ind₂ fun f g hfg ↦ Quotient.sound
-        (pointedHomotopySetoid_iff.2
-          (homotopicRel_of_mapOfEq_eq_of_cwComplex hY f.property g.property hfg)),
-      fun φ ↦ by
-        obtain ⟨f, hf, hfφ⟩ := exists_mapOfEq_of_cwComplex hY φ
-        exact ⟨⟦⟨f, hf⟩⟧, hfφ⟩⟩
-
-@[simp]
-theorem pointedHomotopyEquivMonoidHomOfCWComplex_mk [CWComplex (univ : Set X)]
-    [PathConnectedSpace X] (x₀ : X) {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀))
-    (f : {f : C(X, Y) // f x₀ = y₀}) :
-    pointedHomotopyEquivMonoidHomOfCWComplex x₀ hY ⟦f⟧ = mapOfEq f.val f.property := by
-  unfold pointedHomotopyEquivMonoidHomOfCWComplex
-  rfl
-
-/-- **Pointed homotopy classification of maps into an aspherical space (Hatcher, Proposition 1B.9,
-pointed form).** For a path-connected Hausdorff CW complex `C` with base point `x₀` and a based
-space `(Y, y₀)` with `πₙ(Y, y₀) = 0` for `n ≥ 2`, sending a pointed map `(C, x₀) → (Y, y₀)` to its
-induced homomorphism on `π₁` is a bijection from pointed homotopy classes to
-`π₁(C, x₀) →* π₁(Y, y₀)`. -/
-def pointedHomotopyEquivMonoidHom {C : Set X} [CWComplex C] [PathConnectedSpace C]
-    (x₀ : C) {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀)) :
-    Quotient (pointedHomotopySetoid x₀ y₀) ≃
-      (FundamentalGroup C x₀ →* FundamentalGroup Y y₀) :=
-  letI := cwComplexUniv C
-  pointedHomotopyEquivMonoidHomOfCWComplex x₀ hY
-
-@[simp]
-theorem pointedHomotopyEquivMonoidHom_mk {C : Set X} [CWComplex C] [PathConnectedSpace C]
-    (x₀ : C) {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀))
-    (f : {f : C(C, Y) // f x₀ = y₀}) :
-    pointedHomotopyEquivMonoidHom x₀ hY ⟦f⟧ = mapOfEq f.val f.property := by
-  let _ := cwComplexUniv C
-  exact pointedHomotopyEquivMonoidHomOfCWComplex_mk x₀ hY f
-
 end CW
 
 /-- Any well-pointed path-connected space `X` of CW type admits pointed maps to and from a
@@ -346,14 +292,14 @@ theorem HasHomotopyExtensionProperty.homotopicRel_of_mapOfEq_eq_of_subsingleton_
   exact ((hleft.comp_continuousMap f).symm.trans hpre).trans (hleft.comp_continuousMap g)
 
 open CategoryTheory in
-private theorem fundamentalGroupFunctor_map_bijective_of {X Y : BasedTopologicalSpace.{u}}
-    (h_inj : ∀ {f g : C(X.carrier, Y.carrier)} (hf : f X.basepoint = Y.basepoint)
-      (hg : g X.basepoint = Y.basepoint),
-      mapOfEq f hf = mapOfEq g hg → f.HomotopicRel g {X.basepoint})
-    (h_surj : ∀ φ : FundamentalGroup X.carrier X.basepoint →*
-        FundamentalGroup Y.carrier Y.basepoint,
-      ∃ (f : C(X.carrier, Y.carrier)) (hf : f X.basepoint = Y.basepoint),
-        mapOfEq f hf = φ) :
+/-- **Pointed maps out of a well-pointed path-connected CW space are classified by `π₁` (Hatcher,
+Proposition 1B.9).** If the homotopy groups of `Y` at its base point vanish from degree `2` on,
+then sending a pointed homotopy class `X ⟶ Y` in `PointedHomotopyCat` to its induced homomorphism
+on fundamental groups is bijective. -/
+theorem HasHomotopyExtensionProperty.fundamentalGroupFunctor_map_bijective
+    {X Y : BasedTopologicalSpace.{u}} [CWType X.carrier] [PathConnectedSpace X.carrier]
+    (hX : HasHomotopyExtensionProperty ({X.basepoint} : Set X.carrier))
+    (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y.carrier Y.basepoint)) :
     Function.Bijective (PointedHomotopyCat.fundamentalGroupFunctor.map
       (X := PointedHomotopyCat.quotient.obj X)
       (Y := PointedHomotopyCat.quotient.obj Y)) := by
@@ -366,12 +312,72 @@ private theorem fundamentalGroupFunctor_map_bijective_of {X Y : BasedTopological
     have h' := congrArg GrpCat.Hom.hom hab
     rw [BasedTopologicalSpace.fundamentalGroupFunctor_map_hom,
       BasedTopologicalSpace.fundamentalGroupFunctor_map_hom] at h'
-    exact h_inj f.map_basepoint g.map_basepoint h'
-  · obtain ⟨f, hf, hfψ⟩ := h_surj ψ.hom
+    exact hX.homotopicRel_of_mapOfEq_eq_of_subsingleton_homotopyGroup hY
+      f.map_basepoint g.map_basepoint h'
+  · obtain ⟨f, hf, hfψ⟩ := hX.exists_mapOfEq_of_subsingleton_homotopyGroup hY ψ.hom
     exact ⟨PointedHomotopyCat.quotient.map ⟨f, hf⟩, GrpCat.hom_ext <|
       (congrArg GrpCat.Hom.hom
         (PointedHomotopyCat.fundamentalGroupFunctor_map_quotient_map _)).trans
         ((BasedTopologicalSpace.fundamentalGroupFunctor_map_hom _).trans hfψ)⟩
+
+section CWUniv
+
+variable {X : Type u} [TopologicalSpace X] [T2Space X]
+variable {Y : Type v} [TopologicalSpace Y]
+
+/-- **Pointed maps out of a path-connected Hausdorff space with a CW structure on `univ` realize
+every `π₁`-homomorphism (Hatcher, Proposition 1B.9, existence).** -/
+theorem exists_mapOfEq_of_cwComplex [CWComplex (univ : Set X)] [PathConnectedSpace X]
+    {x₀ : X} {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀))
+    (φ : FundamentalGroup X x₀ →* FundamentalGroup Y y₀) :
+    ∃ (f : C(X, Y)) (hf : f x₀ = y₀), mapOfEq f hf = φ :=
+  (hasHomotopyExtensionProperty_singleton_of_cwComplex
+    x₀).exists_mapOfEq_of_subsingleton_homotopyGroup hY φ
+
+/-- **Pointed homotopy classification of maps out of a CW complex on `univ` (Hatcher, Proposition
+1B.9, pointed form).** -/
+def pointedHomotopyEquivMonoidHomOfCWComplex [CWComplex (univ : Set X)] [PathConnectedSpace X]
+    (x₀ : X) {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀)) :
+    Quotient (pointedHomotopySetoid x₀ y₀) ≃
+      (FundamentalGroup X x₀ →* FundamentalGroup Y y₀) :=
+  Equiv.ofBijective
+    (Quotient.lift (fun f : {f : C(X, Y) // f x₀ = y₀} ↦ mapOfEq f.val f.property)
+      fun f g h ↦ mapOfEq_eq_of_homotopicRel f.property g.property
+        (mem_singleton x₀) (pointedHomotopySetoid_iff.1 h))
+    ⟨Quotient.ind₂ fun f g hfg ↦ Quotient.sound
+        (pointedHomotopySetoid_iff.2
+          (homotopicRel_of_mapOfEq_eq_of_cwComplex hY f.property g.property hfg)),
+      fun φ ↦ by
+        obtain ⟨f, hf, hfφ⟩ := exists_mapOfEq_of_cwComplex hY φ
+        exact ⟨⟦⟨f, hf⟩⟧, hfφ⟩⟩
+
+@[simp]
+theorem pointedHomotopyEquivMonoidHomOfCWComplex_mk [CWComplex (univ : Set X)]
+    [PathConnectedSpace X] (x₀ : X) {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀))
+    (f : {f : C(X, Y) // f x₀ = y₀}) :
+    pointedHomotopyEquivMonoidHomOfCWComplex x₀ hY ⟦f⟧ = mapOfEq f.val f.property := by
+  unfold pointedHomotopyEquivMonoidHomOfCWComplex
+  rfl
+
+/-- **Pointed homotopy classification of maps into an aspherical space (Hatcher, Proposition 1B.9,
+pointed form).** For a path-connected Hausdorff CW complex `C` with base point `x₀` and a based
+space `(Y, y₀)` with `πₙ(Y, y₀) = 0` for `n ≥ 2`, sending a pointed map `(C, x₀) → (Y, y₀)` to its
+induced homomorphism on `π₁` is a bijection from pointed homotopy classes to
+`π₁(C, x₀) →* π₁(Y, y₀)`. -/
+def pointedHomotopyEquivMonoidHom {C : Set X} [CWComplex C] [PathConnectedSpace C]
+    (x₀ : C) {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀)) :
+    Quotient (pointedHomotopySetoid x₀ y₀) ≃
+      (FundamentalGroup C x₀ →* FundamentalGroup Y y₀) :=
+  letI := cwComplexUniv C
+  pointedHomotopyEquivMonoidHomOfCWComplex x₀ hY
+
+@[simp]
+theorem pointedHomotopyEquivMonoidHom_mk {C : Set X} [CWComplex C] [PathConnectedSpace C]
+    (x₀ : C) {y₀ : Y} (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀))
+    (f : {f : C(C, Y) // f x₀ = y₀}) :
+    pointedHomotopyEquivMonoidHom x₀ hY ⟦f⟧ = mapOfEq f.val f.property := by
+  let _ := cwComplexUniv C
+  exact pointedHomotopyEquivMonoidHomOfCWComplex_mk x₀ hY f
 
 open CategoryTheory in
 /-- **Pointed maps out of a path-connected Hausdorff CW complex are classified by `π₁` (Hatcher,
@@ -385,25 +391,10 @@ theorem fundamentalGroupFunctor_map_bijective_of_cwComplex
     Function.Bijective (PointedHomotopyCat.fundamentalGroupFunctor.map
       (X := PointedHomotopyCat.quotient.obj X)
       (Y := PointedHomotopyCat.quotient.obj Y)) :=
-  fundamentalGroupFunctor_map_bijective_of
-    (fun hf hg hfg ↦ homotopicRel_of_mapOfEq_eq_of_cwComplex hY hf hg hfg)
-    (fun φ ↦ exists_mapOfEq_of_cwComplex hY φ)
+  (hasHomotopyExtensionProperty_singleton_of_cwComplex
+    X.basepoint).fundamentalGroupFunctor_map_bijective hY
 
-open CategoryTheory in
-/-- **Pointed maps out of a well-pointed path-connected CW space are classified by `π₁` (Hatcher,
-Proposition 1B.9).** If the homotopy groups of `Y` at its base point vanish from degree `2` on,
-then sending a pointed homotopy class `X ⟶ Y` in `PointedHomotopyCat` to its induced homomorphism
-on fundamental groups is bijective. -/
-theorem HasHomotopyExtensionProperty.fundamentalGroupFunctor_map_bijective
-    {X Y : BasedTopologicalSpace.{u}} [CWType X.carrier] [PathConnectedSpace X.carrier]
-    (hX : HasHomotopyExtensionProperty ({X.basepoint} : Set X.carrier))
-    (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y.carrier Y.basepoint)) :
-    Function.Bijective (PointedHomotopyCat.fundamentalGroupFunctor.map
-      (X := PointedHomotopyCat.quotient.obj X)
-      (Y := PointedHomotopyCat.quotient.obj Y)) :=
-  fundamentalGroupFunctor_map_bijective_of
-    (fun hf hg hfg ↦ hX.homotopicRel_of_mapOfEq_eq_of_subsingleton_homotopyGroup hY hf hg hfg)
-    (fun φ ↦ hX.exists_mapOfEq_of_subsingleton_homotopyGroup hY φ)
+end CWUniv
 
 /-! ### Unbased homotopy classification via conjugacy classes of homomorphisms -/
 

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.Functoriality
 public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.Basic
 import TauCeti.AlgebraicTopology.ClassifyingSpace.MapsToAspherical
 import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.HomotopyEquiv
+import TauCeti.Topology.Homotopy.Extension.CWComplex
 
 /-!
 # The classifying space as a functor to the pointed homotopy category
@@ -325,8 +326,8 @@ def cellularClassifyingSpacePointedHomotopyIso {G : GrpCat.{u}}
     PointedHomotopyCat.quotient.obj (cellularClassifyingSpaceBased R) ≅
       classifyingSpaceHomotopyFunctor.obj G :=
   PointedHomotopyCat.isoOfHomotopyEquiv
-    (hasHomotopyExtensionProperty_cellularClassifyingSpaceBasepoint R)
-    (hasHomotopyExtensionProperty_classifyingSpaceBasepoint G)
+    (hasHomotopyExtensionProperty_singleton_of_cwComplex (cellularClassifyingSpaceBasepoint R))
+    (hasHomotopyExtensionProperty_singleton_of_cwComplex (classifyingSpaceBasepoint G))
     (cellularHomotopyEquivClassifyingSpace R e)
     (cellularHomotopyEquivClassifyingSpace_toFun_basepoint R e)
 

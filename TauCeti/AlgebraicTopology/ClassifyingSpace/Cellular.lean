@@ -10,12 +10,10 @@ public import TauCeti.AlgebraicTopology.EilenbergMacLane.Homotopic
 public import TauCeti.AlgebraicTopology.Homotopy.KillHomotopyGroups
 public import TauCeti.Topology.CWComplex.Abstract.TwoCellAttachment
 public import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
-public import TauCeti.Topology.Homotopy.Extension.Basic
 
 import Mathlib.GroupTheory.Presentation
 import TauCeti.AlgebraicTopology.Homotopy.Whitehead
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
-import TauCeti.Topology.Homotopy.Extension.CWComplex
 
 /-!
 # The cellular classifying space of a presented group
@@ -55,8 +53,7 @@ killing the higher homotopy groups have dimension at least `3`. In particular it
 the theory of classical CW complexes, such as Whitehead's theorem, applies to it, and, as a
 Hausdorff CW complex, it is delta-generated and hence locally path-connected
 (`TauCeti.instDeltaGeneratedSpaceOfCWComplexUniv`). Its only `0`-cell is the base point
-(`TauCeti.skeletonLT_one_cellularClassifyingSpace`), making it well-pointed
-(`TauCeti.hasHomotopyExtensionProperty_cellularClassifyingSpaceBasepoint`), and as a path-connected
+(`TauCeti.skeletonLT_one_cellularClassifyingSpace`), and as a path-connected
 Hausdorff CW complex (`TauCeti.instPathConnectedSpaceCellularClassifyingSpace`), pointed maps
 realizing a homomorphism of fundamental groups are unique up to homotopy relative to the base point
 (`TauCeti.homotopicRel_of_mapOfEq_eq_of_cwComplex`). If the presentation complex is already
@@ -87,8 +84,7 @@ presentation complex is a homotopy equivalence
   of the cellular classifying space to that of a space with vanishing higher homotopy groups is
   induced by a pointed map.
 * `TauCeti.instCWComplexCellularClassifyingSpace`: the cellular classifying space is a CW complex,
-  with a single `0`-cell at its base point (`TauCeti.skeletonLT_one_cellularClassifyingSpace`),
-  making it well-pointed (`TauCeti.hasHomotopyExtensionProperty_cellularClassifyingSpaceBasepoint`).
+  with a single `0`-cell at its base point (`TauCeti.skeletonLT_one_cellularClassifyingSpace`).
 
 ## References
 
@@ -244,13 +240,6 @@ theorem skeletonLT_one_cellularClassifyingSpace :
     (skeletonLT (univ : Set (cellularClassifyingSpace R)) 1 : Set (cellularClassifyingSpace R)) =
       {cellularClassifyingSpaceBasepoint R} := by
   simp [skeletonLT_one_eq_insert]
-
-/-- **The cellular classifying space is well-pointed.** Its base point lies in a Hausdorff CW
-complex, so it has the homotopy extension property. -/
-theorem hasHomotopyExtensionProperty_cellularClassifyingSpaceBasepoint :
-    HasHomotopyExtensionProperty
-      ({cellularClassifyingSpaceBasepoint R} : Set (cellularClassifyingSpace R)) :=
-  hasHomotopyExtensionProperty_singleton_of_cwComplex (cellularClassifyingSpaceBasepoint R)
 
 variable {R}
 

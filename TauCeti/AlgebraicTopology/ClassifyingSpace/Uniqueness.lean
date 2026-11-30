@@ -15,6 +15,7 @@ import TauCeti.AlgebraicTopology.ClassifyingSpace.MapsToAspherical
 import TauCeti.AlgebraicTopology.EilenbergMacLane.Homotopic
 import TauCeti.AlgebraicTopology.EilenbergMacLane.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Basic
+import TauCeti.Topology.Homotopy.Extension.CWComplex
 
 /-!
 # Uniqueness of `K(G, 1)` spaces of CW type
@@ -92,6 +93,8 @@ for abelian `G`, which need not have CW type.
   complexes whose forward map sends `x` to `y` and induces `φ`.
 * `TauCeti.IsAspherical.exists_basedHomotopyEquiv_classifyingSpace`: based homotopy equivalence of
   an aspherical Hausdorff CW complex with `classifyingSpace G`.
+* `TauCeti.IsAspherical.eq_pointedHomotopyCatIsoClassifyingSpace_of_fundamentalGroupFunctor_map_eq`:
+  uniqueness of `IsAspherical.pointedHomotopyCatIsoClassifyingSpace`.
 
 ## References
 
@@ -294,7 +297,9 @@ theorem IsAspherical.exists_basedHomotopyEquiv_classifyingSpace {G : Type v} [Gr
   rw [heφ, MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply, MulEquiv.apply_symm_apply]
 
 /-- **Every well-pointed `K(G, 1)` of CW type is canonically isomorphic in `PointedHomotopyCat` to
-Milnor's classifying space `classifyingSpace G`.** -/
+Milnor's classifying space `classifyingSpace G`.** This isomorphism is unique
+(`TauCeti.IsAspherical.eq_pointedHomotopyCatIsoClassifyingSpace_of_fundamentalGroupFunctor_map_eq`).
+-/
 noncomputable def IsAspherical.pointedHomotopyCatIsoClassifyingSpace {G : Type u} [Group G]
     {X : BasedTopologicalSpace.{u}} [CWType X.carrier] (hX : IsAspherical X.carrier X.basepoint)
     (hX_hep : HasHomotopyExtensionProperty ({X.basepoint} : Set X.carrier))
@@ -303,7 +308,7 @@ noncomputable def IsAspherical.pointedHomotopyCatIsoClassifyingSpace {G : Type u
       PointedHomotopyCat.quotient.obj (classifyingSpaceFunctor.obj (GrpCat.of G)) :=
   hX.pointedHomotopyCatIso (Y := classifyingSpaceFunctor.obj (GrpCat.of G))
     (isEilenbergMacLaneSpaceOne_classifyingSpace G).isAspherical hX_hep
-    (hasHomotopyExtensionProperty_classifyingSpaceBasepoint G)
+    (hasHomotopyExtensionProperty_singleton_of_cwComplex (classifyingSpaceBasepoint G))
     (eX.trans (classifyingSpaceFundamentalGroupMulEquiv G).symm)
 
 /-- The forward morphism of `IsAspherical.pointedHomotopyCatIsoClassifyingSpace` realizes `eX`
@@ -320,7 +325,7 @@ theorem IsAspherical.fundamentalGroupFunctor_map_pointedHomotopyCatIsoClassifyin
   hX.fundamentalGroupFunctor_map_pointedHomotopyCatIso_hom
     (Y := classifyingSpaceFunctor.obj (GrpCat.of G))
     (isEilenbergMacLaneSpaceOne_classifyingSpace G).isAspherical hX_hep
-    (hasHomotopyExtensionProperty_classifyingSpaceBasepoint G)
+    (hasHomotopyExtensionProperty_singleton_of_cwComplex (classifyingSpaceBasepoint G))
     (eX.trans (classifyingSpaceFundamentalGroupMulEquiv G).symm)
 
 /-- The inverse morphism of `IsAspherical.pointedHomotopyCatIsoClassifyingSpace` realizes `eX⁻¹`
@@ -337,7 +342,26 @@ theorem IsAspherical.fundamentalGroupFunctor_map_pointedHomotopyCatIsoClassifyin
   hX.fundamentalGroupFunctor_map_pointedHomotopyCatIso_inv
     (Y := classifyingSpaceFunctor.obj (GrpCat.of G))
     (isEilenbergMacLaneSpaceOne_classifyingSpace G).isAspherical hX_hep
-    (hasHomotopyExtensionProperty_classifyingSpaceBasepoint G)
+    (hasHomotopyExtensionProperty_singleton_of_cwComplex (classifyingSpaceBasepoint G))
     (eX.trans (classifyingSpaceFundamentalGroupMulEquiv G).symm)
+
+/-- **Uniqueness of the pointed isomorphism with Milnor's classifying space.** Every isomorphism in
+`PointedHomotopyCat` from a well-pointed `K(G, 1)` of CW type to `classifyingSpace G` realizing
+`eX` on `π₁` agrees with `IsAspherical.pointedHomotopyCatIsoClassifyingSpace`. -/
+theorem IsAspherical.eq_pointedHomotopyCatIsoClassifyingSpace_of_fundamentalGroupFunctor_map_eq
+    {G : Type u} [Group G] {X : BasedTopologicalSpace.{u}} [CWType X.carrier]
+    (hX : IsAspherical X.carrier X.basepoint)
+    (hX_hep : HasHomotopyExtensionProperty ({X.basepoint} : Set X.carrier))
+    (eX : FundamentalGroup X.carrier X.basepoint ≃* G)
+    {e : PointedHomotopyCat.quotient.obj X ≅
+      PointedHomotopyCat.quotient.obj (classifyingSpaceFunctor.obj (GrpCat.of G))}
+    (he : PointedHomotopyCat.fundamentalGroupFunctor.map e.hom =
+      GrpCat.ofHom (eX.trans (classifyingSpaceFundamentalGroupMulEquiv G).symm).toMonoidHom) :
+    e = hX.pointedHomotopyCatIsoClassifyingSpace hX_hep eX :=
+  hX.eq_pointedHomotopyCatIso_of_fundamentalGroupFunctor_map_eq
+    (Y := classifyingSpaceFunctor.obj (GrpCat.of G))
+    (isEilenbergMacLaneSpaceOne_classifyingSpace G).isAspherical hX_hep
+    (hasHomotopyExtensionProperty_singleton_of_cwComplex (classifyingSpaceBasepoint G))
+    (eX.trans (classifyingSpaceFundamentalGroupMulEquiv G).symm) he
 
 end TauCeti
