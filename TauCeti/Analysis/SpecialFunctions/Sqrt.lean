@@ -18,8 +18,8 @@ import TauCeti.Analysis.Real.Sqrt
 This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t - s| ^ ((1 + γ) / 2)` for
 `0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
 `x ↦ β x + √(x² + p)`, `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`,
-that `1 / √(1 + f²)` is as smooth as `f`, that `t ↦ √(1 + t²)` is smooth and `t ↦ δ √(1 + t²)`
-has slope at most `|δ|`, that the radial
+that `1 / √(1 + f²)` is as smooth as `f`, that `t ↦ √(1 + t²)` is smooth with explicit first
+two derivatives and `t ↦ δ √(1 + t²)` has slope at most `|δ|`, that the radial
 profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)` is `C^k`, and the
 Gaussian normalization `√(4 / π) = 2 / √π`. The elementary square-root bounds, identities and
 limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt`.
@@ -35,6 +35,8 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
   `t ↦ ψ (√t) / (√t) ^ n` is `C^k`.
 * `Real.hasDerivAt_sqrt_sq_add`, `Real.hasDerivAt_mul_add_sqrt_sq_add`: the derivatives of
   `x ↦ √(x² + p)` and `x ↦ β x + √(x² + p)` wherever `t² + p ≠ 0`.
+* `Real.hasDerivAt_sqrt_one_add_sq`, `Real.iter_deriv_two_sqrt_one_add_sq`: the first and second
+  derivatives `x / √(1 + x²)` and `(1 + x²)^{-3/2}` of `x ↦ √(1 + x²)`.
 * `Real.hasDerivAt_add_sqrt_sq_add`: the substitution `t ↦ t + √(t² + p)` has an explicit
   derivative wherever `t² + p > 0`.
 * `Real.hasDerivAt_div_mul_add_sqrt_sq_add`: the function `y ↦ α / (β y + √(y² + c))` has an
@@ -144,6 +146,23 @@ theorem hasDerivAt_sqrt_sq_add {p : ℝ} (t : ℝ) (h : t ^ 2 + p ≠ 0) :
     HasDerivAt (fun x : ℝ ↦ √(x ^ 2 + p)) (t / √(t ^ 2 + p)) t :=
   (((hasDerivAt_pow 2 t).add_const p).sqrt h).congr_deriv
     (by norm_num [mul_div_mul_left _ _ (two_ne_zero' ℝ)])
+
+/-- The derivative of `x ↦ √(1 + x²)` is `x / √(1 + x²)`. -/
+theorem hasDerivAt_sqrt_one_add_sq (x : ℝ) :
+    HasDerivAt (fun x : ℝ ↦ √(1 + x ^ 2)) (x / √(1 + x ^ 2)) x := by
+  simpa only [add_comm] using hasDerivAt_sqrt_sq_add (p := 1) x (by positivity)
+
+/-- The second derivative of `x ↦ √(1 + x²)` is `(1 + x²)^{-3/2}`. -/
+theorem iter_deriv_two_sqrt_one_add_sq (x : ℝ) :
+    deriv^[2] (fun x : ℝ ↦ √(1 + x ^ 2)) x = (√(1 + x ^ 2) ^ 3)⁻¹ := by
+  have hd : deriv (fun x : ℝ ↦ √(1 + x ^ 2)) = fun x ↦ x / √(1 + x ^ 2) :=
+    funext fun x ↦ (hasDerivAt_sqrt_one_add_sq x).deriv
+  have hpos : 0 < √(1 + x ^ 2) := sqrt_pos.2 (by positivity)
+  have h := (hasDerivAt_id' x).fun_div (hasDerivAt_sqrt_one_add_sq x) hpos.ne'
+  rw [Function.iterate_succ_apply, Function.iterate_one, hd, h.deriv]
+  have hs : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := sq_sqrt (by positivity)
+  field_simp
+  linear_combination hs
 
 /-- The derivative of `x ↦ β x + √(x² + p)` at a point `t` where `t² + p ≠ 0`. -/
 theorem hasDerivAt_mul_add_sqrt_sq_add (β : ℝ) {p : ℝ} (t : ℝ) (h : t ^ 2 + p ≠ 0) :

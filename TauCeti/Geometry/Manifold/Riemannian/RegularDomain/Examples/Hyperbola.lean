@@ -24,8 +24,8 @@ regular domain whose boundary is the hyperbola branch. Since `w'(x) = x / √(1 
 * the boundary is strictly convex at every point
   (`TauCeti.isStrictlyConvexBoundary_graphEpigraph_sqrt_one_add_sq`);
 * but there is no `c > 0` with `II ≥ c h` on the whole boundary
-  (`TauCeti.not_exists_pos_mul_boundaryInducedForm_le_graphEpigraph_sqrt_one_add_sq`), since the
-  curvature tends to `0` as `|x| → ∞`.
+  (`TauCeti.not_exists_pos_mul_le_boundarySecondFundamentalForm_graphEpigraph_sqrt_one_add_sq`),
+  since the curvature tends to `0` as `|x| → ∞`.
 
 So the uniform bound for a compact strictly convex boundary
 (`TauCeti.IsStrictlyConvexBoundary.exists_pos_le_boundaryPrincipalCurvatures`) needs the
@@ -45,31 +45,13 @@ namespace TauCeti
 /-- The Euclidean plane. -/
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
-/-- The derivative of `x ↦ √(1 + x²)` is `x / √(1 + x²)`. -/
-theorem hasDerivAt_sqrt_one_add_sq (x : ℝ) :
-    HasDerivAt (fun x : ℝ ↦ √(1 + x ^ 2)) (x / √(1 + x ^ 2)) x := by
-  simpa only [add_comm] using Real.hasDerivAt_sqrt_sq_add (p := 1) x (by positivity)
-
-/-- The second derivative of `x ↦ √(1 + x²)` is `(1 + x²)^{-3/2}`. -/
-theorem iterate_deriv_two_sqrt_one_add_sq (x : ℝ) :
-    deriv^[2] (fun x : ℝ ↦ √(1 + x ^ 2)) x = (√(1 + x ^ 2) ^ 3)⁻¹ := by
-  have hd : deriv (fun x : ℝ ↦ √(1 + x ^ 2)) = fun x ↦ x / √(1 + x ^ 2) :=
-    funext fun x ↦ (hasDerivAt_sqrt_one_add_sq x).deriv
-  have hpos : 0 < √(1 + x ^ 2) := Real.sqrt_pos.2 (by positivity)
-  have h := (hasDerivAt_id' x).div (hasDerivAt_sqrt_one_add_sq x) hpos.ne'
-  rw [Function.iterate_succ_apply, Function.iterate_one, hd,
-    show (fun x : ℝ ↦ x / √(1 + x ^ 2)) = (fun x ↦ x) / fun x ↦ √(1 + x ^ 2) from rfl, h.deriv]
-  have hs : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := Real.sq_sqrt (by positivity)
-  field_simp
-  linear_combination hs
-
 /-- The curvature `w'' / (1 + w'²)^{3/2}` of the graph of `w(x) = √(1 + x²)` at `x` is
 `(1 + 2x²)^{-3/2}`. -/
 theorem curvature_sqrt_one_add_sq (x : ℝ) :
     deriv^[2] (fun x : ℝ ↦ √(1 + x ^ 2)) x /
         √(1 + deriv (fun x : ℝ ↦ √(1 + x ^ 2)) x ^ 2) ^ 3 =
       (√(1 + 2 * x ^ 2) ^ 3)⁻¹ := by
-  rw [iterate_deriv_two_sqrt_one_add_sq, (hasDerivAt_sqrt_one_add_sq x).deriv]
+  rw [Real.iter_deriv_two_sqrt_one_add_sq, (Real.hasDerivAt_sqrt_one_add_sq x).deriv]
   have hpos : 0 < √(1 + x ^ 2) := Real.sqrt_pos.2 (by positivity)
   have hs : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := Real.sq_sqrt (by positivity)
   have ht : √(1 + (x / √(1 + x ^ 2)) ^ 2) = √(1 + 2 * x ^ 2) / √(1 + x ^ 2) := by
@@ -126,13 +108,13 @@ theorem isStrictlyConvexBoundary_graphEpigraph_sqrt_one_add_sq :
   let := graphEpigraphRiemannianBundle Real.contDiff_sqrt_one_add_sq
   have := isContMDiffRiemannianBundle_graphEpigraph Real.contDiff_sqrt_one_add_sq
   refine isStrictlyConvexBoundary_iff.2 fun q ↦ ?_
-  rw [isStrictlyConvexAt_graphEpigraph_iff, iterate_deriv_two_sqrt_one_add_sq]
+  rw [isStrictlyConvexAt_graphEpigraph_iff, Real.iter_deriv_two_sqrt_one_add_sq]
   positivity
 
 /-- **No uniform convexity bound on the hyperbola branch.** Although the boundary of
 `{y ≥ √(1 + x²)}` is strictly convex everywhere, there is no `c > 0` with `II_q(u, u) ≥ c h_q(u, u)`
 for all `q` and `u`: the curvature `(1 + 2x²)^{-3/2}` tends to `0` as `|x| → ∞`. -/
-theorem not_exists_pos_mul_boundaryInducedForm_le_graphEpigraph_sqrt_one_add_sq :
+theorem not_exists_pos_mul_le_boundarySecondFundamentalForm_graphEpigraph_sqrt_one_add_sq :
     letI := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
     haveI := isManifold_graphEpigraph Real.contDiff_sqrt_one_add_sq
     letI := graphEpigraphRiemannianBundle Real.contDiff_sqrt_one_add_sq
@@ -165,12 +147,7 @@ theorem not_exists_pos_mul_boundaryInducedForm_le_graphEpigraph_sqrt_one_add_sq 
     simp
   let q : (𝓡∂ (1 + 1)).boundary (graphEpigraph fun x : ℝ ↦ √(1 + x ^ 2)) := ⟨⟨_, hmem⟩, hbd⟩
   let u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) q := EuclideanSpace.single 0 1
-  have hu : u ≠ 0 := by
-    have hu' : (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 1)) ≠ 0 := by
-      intro h0
-      have h1 := congrArg (fun v : EuclideanSpace ℝ (Fin 1) ↦ v 0) h0
-      simp at h1
-    exact hu'
+  have hu : u ≠ 0 := (PiLp.single_eq_zero_iff 2 0).not.2 one_ne_zero
   have hle := h q u
   rw [boundarySecondFundamentalForm_graphEpigraph_sqrt_one_add_sq q, LinearMap.smul_apply,
     LinearMap.smul_apply, smul_eq_mul] at hle
@@ -178,38 +155,26 @@ theorem not_exists_pos_mul_boundaryInducedForm_le_graphEpigraph_sqrt_one_add_sq 
   rw [hq0] at hle
   exact absurd (le_of_mul_le_mul_right hle (boundaryInducedForm_self_pos q hu)) (not_le.2 hκ)
 
-/-- A region above a graph whose boundary is strictly convex without a uniform convexity bound
-has a non-compact boundary. -/
-private theorem not_compactSpace_boundary_graphEpigraph {w : ℝ → ℝ} (hw : ContDiff ℝ ∞ w) :
-    letI := graphEpigraphChartedSpace hw
-    haveI := isManifold_graphEpigraph hw
-    letI := graphEpigraphRiemannianBundle hw
-    haveI := isContMDiffRiemannianBundle_graphEpigraph hw
-    IsStrictlyConvexBoundary 1 (graphEpigraph w) →
-    (¬∃ c > 0, ∀ (q : (𝓡∂ (1 + 1)).boundary (graphEpigraph w))
-      (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) q),
-      c * boundaryInducedForm q u u ≤ boundarySecondFundamentalForm q u u) →
-    ¬CompactSpace ((𝓡∂ (1 + 1)).boundary (graphEpigraph w)) := by
-  let := graphEpigraphChartedSpace hw
-  have : IsManifold (𝓡∂ (1 + 1)) ∞ (graphEpigraph w) := isManifold_graphEpigraph hw
-  let := graphEpigraphRiemannianBundle hw
-  have := isContMDiffRiemannianBundle_graphEpigraph hw
-  intro hconv hbound hK
-  have : IsContMDiffRiemannianBundle (𝓡∂ (1 + 1)) 1 (EuclideanSpace ℝ (Fin (1 + 1)))
-      (fun p : graphEpigraph w ↦ TangentSpace (𝓡∂ (1 + 1)) p) :=
-    .of_le (n := ∞) (by simp)
-  have : IsManifold (𝓡∂ (1 + 1)) 2 (graphEpigraph w) := .of_le (n := ∞) (by simp)
-  exact hbound
-    hconv.exists_pos_mul_boundaryInducedForm_le_boundarySecondFundamentalForm
-
 /-- **The hyperbola branch is not compact**, as the uniform convexity bound for compact strictly
 convex boundaries shows: the boundary of `{y ≥ √(1 + x²)}` is strictly convex, without a uniform
 bound. -/
 theorem not_compactSpace_boundary_graphEpigraph_sqrt_one_add_sq :
     letI := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
-    ¬CompactSpace ((𝓡∂ (1 + 1)).boundary (graphEpigraph fun x : ℝ ↦ √(1 + x ^ 2))) :=
-  not_compactSpace_boundary_graphEpigraph Real.contDiff_sqrt_one_add_sq
-    isStrictlyConvexBoundary_graphEpigraph_sqrt_one_add_sq
-    not_exists_pos_mul_boundaryInducedForm_le_graphEpigraph_sqrt_one_add_sq
+    ¬CompactSpace ((𝓡∂ (1 + 1)).boundary (graphEpigraph fun x : ℝ ↦ √(1 + x ^ 2))) := by
+  let := graphEpigraphChartedSpace Real.contDiff_sqrt_one_add_sq
+  have : IsManifold (𝓡∂ (1 + 1)) ∞ (graphEpigraph fun x : ℝ ↦ √(1 + x ^ 2)) :=
+    isManifold_graphEpigraph Real.contDiff_sqrt_one_add_sq
+  let := graphEpigraphRiemannianBundle Real.contDiff_sqrt_one_add_sq
+  have := isContMDiffRiemannianBundle_graphEpigraph Real.contDiff_sqrt_one_add_sq
+  have hconv := isStrictlyConvexBoundary_graphEpigraph_sqrt_one_add_sq
+  -- The exponent is typed so that the bundle's topology is found before numerals are defaulted.
+  have : IsContMDiffRiemannianBundle (𝓡∂ (1 + 1)) 1 (EuclideanSpace ℝ (Fin (1 + 1)))
+      (fun p : graphEpigraph (fun x : ℝ ↦ √(1 + x ^ (2 : ℕ))) ↦ TangentSpace (𝓡∂ (1 + 1)) p) :=
+    .of_le (n := ∞) (by simp)
+  have : IsManifold (𝓡∂ (1 + 1)) 2 (graphEpigraph fun x : ℝ ↦ √(1 + x ^ 2)) :=
+    .of_le (n := ∞) (by simp)
+  intro hK
+  exact not_exists_pos_mul_le_boundarySecondFundamentalForm_graphEpigraph_sqrt_one_add_sq
+    hconv.exists_pos_mul_boundaryInducedForm_le_boundarySecondFundamentalForm
 
 end TauCeti
