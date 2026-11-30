@@ -34,11 +34,12 @@ the polynomial content of the differentiation formula (DLMF 18.9.16)
 the inductive step of the Rodrigues formula for the Jacobi polynomials.
 
 Both proofs are termwise computations in the products `(X - 1)^i (X + 1)^k` of the defining sum,
-and both reduce to the coefficient identities `Polynomial.jacobiCoeff_mul_left` and
-`Polynomial.jacobiCoeff_mul_right`. For the derivative formula, the derivative of a combination of
-the products of total degree `n + 1` is re-expanded in the products of total degree `n` by
-`Polynomial.derivative_sum_smul_X_add_C_pow_mul_X_add_C_pow`, and the resulting coefficient
-identity is the sum of the two coefficient identities.
+and both reduce to the coefficient identities
+`Polynomial.jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_snd` and
+`Polynomial.jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_fst`. For the derivative formula, the
+derivative of a combination of the products of total degree `n + 1` is re-expanded in the products
+of total degree `n` by `Polynomial.derivative_sum_smul_X_add_C_pow_mul_X_add_C_pow`, and the
+resulting coefficient identity is the sum of the two coefficient identities.
 
 The proof of the raising relation expands both sides in these products, indexed by the
 antidiagonal `i + k = n`. Multiplying by `(X - 1) (X + 1)` turns the derivative of
@@ -50,7 +51,8 @@ coefficient identity for each half.
 
 * `Polynomial.derivative_jacobi`: the derivative of the polynomial of index `n + 1` is a scalar
   multiple of the polynomial of index `n` with both parameters raised by one. It is a `simp`
-  lemma: derivatives of Jacobi polynomials of positive index are rewritten to Jacobi polynomials.
+  lemma: it rewrites the derivative of a Jacobi polynomial whose index is a successor `n + 1` to
+  that scalar multiple. An index that is only known to be positive is not matched.
 * `Polynomial.X_sub_one_mul_X_add_one_mul_derivative_jacobi_add_one`: the raising relation.
 
 ## References
@@ -71,12 +73,14 @@ variable {R : Type*} [CommRing R] [Algebra ℚ R]
 /-! ### The derivative -/
 
 /-- The coefficient identity behind `Polynomial.derivative_jacobi`: the sum of
-`Polynomial.jacobiCoeff_mul_right` and `Polynomial.jacobiCoeff_mul_left` at the indices `(m, k)`. -/
+`Polynomial.jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_fst` and
+`Polynomial.jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_snd` at the indices `(m, k)`. -/
 private lemma derivative_jacobi_coeff (α β : R) (m k : ℕ) :
     ((m : R) + 1) * jacobiCoeff α β (m + 1) k + ((k : R) + 1) * jacobiCoeff α β m (k + 1) =
       ((m + k : ℕ) + α + β + 2) * jacobiCoeff (α + 1) (β + 1) m k := by
   push_cast
-  linear_combination -jacobiCoeff_mul_right α β m k - jacobiCoeff_mul_left α β m k
+  linear_combination -jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_fst α β m k -
+    jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_snd α β m k
 
 /-- The derivative of the Jacobi polynomial of index `n + 1` is a scalar multiple of the Jacobi
 polynomial of index `n` with both parameters raised by one:
@@ -92,7 +96,7 @@ theorem derivative_jacobi (α β : R) (n : ℕ) :
   -- One factor `1 / 2` of the normalization `1 / 2 ^ (n + 1)` stays in front.
   have h2 : (1 : ℚ) / 2 ^ (n + 1) = 1 / 2 * (1 / 2 ^ n) := by ring
   -- Expand the derivative in the shifted powers of index `n`.
-  rw [jacobi_eq_smul_sum_jacobiCoeff, jacobi_eq_smul_sum_jacobiCoeff, derivative_smul, hd]
+  rw [jacobi_def, jacobi_def, derivative_smul, hd]
   -- Collect the scalars; what remains is a termwise comparison of coefficients.
   rw [mul_smul_comm, smul_smul, ← smul_eq_C_mul, h2]
   congr 1
@@ -112,7 +116,7 @@ private noncomputable def jacobiSum (α β : R) (n : ℕ) : R[X] :=
 
 private theorem jacobi_eq_smul_jacobiSum (α β : R) (n : ℕ) :
     jacobi α β n = ((1 : ℚ) / 2 ^ n) • jacobiSum α β n := by
-  rw [jacobi_eq_smul_sum_jacobiCoeff, jacobiSum, ← Nat.sum_antidiagonal_swap,
+  rw [jacobi_def, jacobiSum, ← Nat.sum_antidiagonal_swap,
     Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   simp only [Prod.swap_prod_mk, smul_eq_C_mul]
 
@@ -150,8 +154,8 @@ private theorem raising_jacobiSum (α β : R) (n : ℕ) :
   simp only [Nat.cast_zero, zero_mul, map_zero, zero_add, ← sum_add_distrib]
   refine sum_congr rfl fun p _ => ?_
   have hd := X_sub_one_mul_X_add_one_mul_derivative_pow_mul_pow (R := R) p.1 p.2
-  have hl := congrArg C (jacobiCoeff_mul_left α β p.1 p.2)
-  have hr := congrArg C (jacobiCoeff_mul_right α β p.1 p.2)
+  have hl := congrArg C (jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_snd α β p.1 p.2)
+  have hr := congrArg C (jacobiCoeff_mul_eq_mul_jacobiCoeff_succ_fst α β p.1 p.2)
   simp only [derivative_C_mul, map_mul, map_add, map_one, map_natCast, Nat.cast_add,
     Nat.cast_one] at hd hl hr ⊢
   linear_combination C (jacobiCoeff (α + 1) (β + 1) p.1 p.2) * hd +
