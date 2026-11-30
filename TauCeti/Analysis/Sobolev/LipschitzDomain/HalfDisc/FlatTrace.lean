@@ -479,16 +479,16 @@ theorem W1p.restrictL_mem_halfDiscFlatTraceZeroSubmodule (hp : p ≠ (∞ : ℝ�
 /-- A zero-boundary-value Sobolev function on the upper half-space has zero flat trace after
 restriction to a half-disc. -/
 theorem W1p.restrictL_mem_halfDiscFlatTraceZeroSubmodule_of_mem_w1p0Submodule
-    (hp : p ≠ ∞) (hle : halfDisc r ≤ normalHalfSpace (E := ℝ) 0)
-    {u : W1p volume (normalHalfSpace (E := ℝ) 0) p}
+    (hp : p ≠ ∞) {u : W1p volume (normalHalfSpace (E := ℝ) 0) p}
     (hu : u ∈ w1p0Submodule volume (normalHalfSpace (E := ℝ) 0) p) :
-    W1p.restrictL hle u ∈ W1p.halfDiscFlatTraceZeroSubmodule hp r := by
+    W1p.restrictL (halfDisc_le_normalHalfSpace r) u ∈ W1p.halfDiscFlatTraceZeroSubmodule hp r := by
   refine w1p0Submodule_subset_of_isClosed
     ((W1p.isClosed_halfDiscFlatTraceZeroSubmodule hp r).preimage
-      (W1p.restrictL hle).continuous) (fun φ => Set.mem_preimage.2 ?_) hu
+      (W1p.restrictL (halfDisc_le_normalHalfSpace r)).continuous)
+    (fun φ => Set.mem_preimage.2 ?_) hu
   apply (W1p.mem_halfDiscFlatTraceZeroSubmodule_iff_halfDiscFlatTrace_ae_eq_zero hp).2
   have hTr := W1p.halfDiscFlatTrace_ae_eq_of_continuousOn hp φ.continuous.continuousOn
-    (W1p.value_restrictL_ofTestFunctionₗ_ae hle φ)
+    (W1p.value_restrictL_ofTestFunctionₗ_ae (halfDisc_le_normalHalfSpace r) φ)
   filter_upwards [hTr, ae_restrict_mem (measurableSet_halfDiscFlatSegment r)] with w hw hwS
   rw [hw]
   exact image_eq_zero_of_notMem_tsupport fun hs =>

@@ -87,19 +87,18 @@ theorem MemWkpLoc.hasZeroRealAxisTrace_of_odd {Ω : Opens ℂ} {f : ℂ → ℝ}
   have hv := W1p.value_normalReflectionOddPart_ae 0 a
   have hvodd := W1p.value_normalReflectionOddPart_normalReflection_ae 0 a
   let H := normalHalfSpace (E := ℝ) 0
-  have hle : halfDisc r ≤ H := fun y hy => (mem_normalHalfSpace 0 y).2 (mem_halfDisc.1 hy).2
   let vH : W1p volume H p := W1p.restrictL le_top v
   have hvH : vH ∈ w1p0Submodule volume H p :=
     W1p.restrictL_mem_w1p0Submodule_normalHalfSpace_of_odd hp 0 v hvodd
-  refine ⟨W1p.restrictL hle vH,
-    W1p.restrictL_mem_halfDiscFlatTraceZeroSubmodule_of_mem_w1p0Submodule hp hle hvH, ?_⟩
+  refine ⟨W1p.restrictL (halfDisc_le_normalHalfSpace r) vH,
+    W1p.restrictL_mem_halfDiscFlatTraceZeroSubmodule_of_mem_w1p0Submodule hp hvH, ?_⟩
   have h2 := W1p.value_restrictL_ae (le_top : H ≤ ⊤) v
   have hw2 : ∀ᵐ y ∂(volume : Measure Plane), e y ∈ closedBall x r → W1p.value a y = f (e y) := by
     filter_upwards [ha, e.measurePreserving.quasiMeasurePreserving.ae hmatch] with y hy hwy hyK
     exact hy.trans (hwy hyK)
   have hw3 := hρ.quasiMeasurePreserving.ae hw2
-  filter_upwards [W1p.value_restrictL_ae hle vH,
-    h2.filter_mono (ae_mono (Measure.restrict_mono_set _ hle)),
+  filter_upwards [W1p.value_restrictL_ae (halfDisc_le_normalHalfSpace r) vH,
+    h2.filter_mono (ae_mono (Measure.restrict_mono_set _ (halfDisc_le_normalHalfSpace r))),
     ae_restrict_of_ae hv, ae_restrict_of_ae hw2, ae_restrict_of_ae hw3,
     ae_restrict_mem (halfDisc r).isOpen.measurableSet] with y h₁ h₂ h₃ h₄ h₅ hy
   have hyK : e y ∈ closedBall x r :=

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HalfPlane.Reflection
 public import TauCeti.Analysis.Sobolev.Local.Trace.OddReflection
-import TauCeti.Analysis.Complex.Wirtinger.RealBoundary.Reflection
 
 /-!
 # Recovery of the real-axis boundary trace from the reflected equation
