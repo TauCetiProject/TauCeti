@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Analytic.Order
+public import TauCeti.Analysis.Analytic.Order
 public import TauCeti.Geometry.Manifold.Complex.Chart
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.Complex.Analytic
@@ -30,28 +30,25 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+variable {X : Type*} [TopologicalSpace X]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-  {E : X → Type*} [∀ z, AddCommGroup (E z)] [∀ z, Module ℂ (E z)]
-  [∀ z, TopologicalSpace (E z)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+  {E : X → Type*} [TopologicalSpace (TotalSpace F E)]
 
 /-- The scalar reading of a line-bundle section in a base chart and a bundle trivialization. -/
-@[expose]
 def scalarSectionChartReading (c : OpenPartialHomeomorph X ℂ) (t : Trivialization F (π F E))
     (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) (z : ℂ) : ℂ :=
   q (t (TotalSpace.mk' F (c.symm z) (σ (c.symm z)))).2
 
-private theorem analyticAt_comp_symm_of_contMDiffAt {c : OpenPartialHomeomorph X ℂ}
-    (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X) {x : X} (hx : x ∈ c.source)
-    {f : X → ℂ} (hf : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) 1 f x) :
-    AnalyticAt ℂ (f ∘ c.symm) (c x) := by
-  rw [Complex.analyticAt_iff_eventually_differentiableAt]
-  filter_upwards [c.open_target.mem_nhds (c.map_source hx), (c.tendsto_symm hx).eventually
-    ((contMDiffAt_iff_eventually_mdifferentiableAt one_ne_zero).1 hf)] with z hz hfz
-  exact mdifferentiableAt_iff_differentiableAt.1
-    (hfz.comp z (mdifferentiableAt_symm_of_mem_maximalAtlas hc hz))
+/-- The scalar chart reading evaluates the section over the inverse chart point. -/
+@[simp]
+theorem scalarSectionChartReading_apply (c : OpenPartialHomeomorph X ℂ)
+    (t : Trivialization F (π F E)) (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) (z : ℂ) :
+    scalarSectionChartReading c t q σ z =
+      q (t (TotalSpace.mk' F (c.symm z) (σ (c.symm z)))).2 := (rfl)
 
-variable {c c' : OpenPartialHomeomorph X ℂ}
+variable [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
+  [∀ z, AddCommGroup (E z)] [∀ z, Module ℂ (E z)] [∀ z, TopologicalSpace (E z)] [FiberBundle F E]
+  {c c' : OpenPartialHomeomorph X ℂ}
   {t t' : Trivialization F (π F E)}
 
 /-- A holomorphic bundle section has an analytic scalar reading in any compatible chart
@@ -65,11 +62,34 @@ theorem analyticAt_scalarSectionChartReading [VectorBundle ℂ F E]
     (hσ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) 1
       (fun z ↦ TotalSpace.mk' F z (σ z)) x) :
     AnalyticAt ℂ (scalarSectionChartReading c t q σ) (c x) := by
-  exact analyticAt_comp_symm_of_contMDiffAt hc hx
-    (q.contDiff.contDiffAt.comp_contMDiffAt
-      ((t.contMDiffAt_section_iff_of_mem_maximalAtlas ht hxt).1 hσ))
+  have h := q.contDiff.contDiffAt.comp_contMDiffAt
+    ((t.contMDiffAt_section_iff_of_mem_maximalAtlas ht hxt).1 hσ)
+  exact analyticAt_comp_symm hc hx
+    ((contMDiffAt_iff_eventually_mdifferentiableAt one_ne_zero).1 h)
 
 variable [t.IsLinear ℂ] [t'.IsLinear ℂ]
+
+omit [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] in
+/-- Changing the base chart composes the reading with its transition. Changing the line
+frame multiplies the scalar reading by the actual scalar frame change on the overlap. -/
+theorem scalarSectionChartReading_eventuallyEq_scalarCoordChange_mul {x : X}
+    (hx : x ∈ c.source) (hx' : x ∈ c'.source) (hxt : x ∈ t.baseSet) (hxt' : x ∈ t'.baseSet)
+    (q q' : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) :
+    scalarSectionChartReading c' t' q' σ =ᶠ[𝓝 (c' x)] fun z ↦
+      t.scalarCoordChange t' q q' (c'.symm z) *
+        scalarSectionChartReading c t q σ (c (c'.symm z)) := by
+  filter_upwards [c'.tendsto_symm hx' (((c.open_source.inter t.open_baseSet).inter
+    t'.open_baseSet).mem_nhds ⟨⟨hx, hxt⟩, hxt'⟩)] with z hz
+  have hcz : c.symm (c (c'.symm z)) = c'.symm z := c.left_inv hz.1.1
+  have hread : scalarSectionChartReading c t q σ (c (c'.symm z)) =
+      q (t (TotalSpace.mk' F (c'.symm z) (σ (c'.symm z)))).2 :=
+    (scalarSectionChartReading_apply _ _ _ _ _).trans
+      (congrArg (fun y ↦ q (t (TotalSpace.mk' F y (σ y))).2) hcz)
+  rw [hread]
+  simpa only [scalarSectionChartReading_apply,
+    Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ hz.1.2,
+    Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ hz.2] using
+    (t.scalarCoordChange_mul_coordinate t' q q' hz.1.2 hz.2 (σ (c'.symm z))).symm
 
 /-- Changing the holomorphic base chart and the holomorphic line frame preserves the extended
 analytic order of a section. The model identifications with `ℂ` may also be chosen separately. -/
@@ -90,34 +110,16 @@ theorem analyticOrderAt_scalarSectionChartReading_eq {x : X}
   have hg : AnalyticAt ℂ g (c' x) := analyticAt_symm_trans hc' hc hx' hx
   have hg' : deriv g (c' x) ≠ 0 := deriv_symm_trans_ne_zero hc' hc hx' hx
   have hgx : g (c' x) = c x := congrArg c (c'.left_inv hx')
-  have ha : AnalyticAt ℂ a (c' x) := analyticAt_comp_symm_of_contMDiffAt hc' hx'
-    ((t.contMDiffOn_scalarCoordChange t' q q' ht ht').contMDiffAt
-      ((t.open_baseSet.inter t'.open_baseSet).mem_nhds ⟨hxt, hxt'⟩))
+  have hscalar := (t.contMDiffOn_scalarCoordChange t' q q' ht ht').contMDiffAt
+    ((t.open_baseSet.inter t'.open_baseSet).mem_nhds ⟨hxt, hxt'⟩)
+  have ha : AnalyticAt ℂ a (c' x) := analyticAt_comp_symm hc' hx'
+    ((contMDiffAt_iff_eventually_mdifferentiableAt one_ne_zero).1 hscalar)
   have ha₀ : a (c' x) ≠ 0 := by
     simpa only [a, Function.comp_apply, c'.left_inv hx'] using
       t.scalarCoordChange_ne_zero t' q q' x
-  have heq : scalarSectionChartReading c' t' q' σ =ᶠ[𝓝 (c' x)] fun z ↦ a z * f z := by
-    filter_upwards [c'.tendsto_symm hx' (((c.open_source.inter t.open_baseSet).inter
-      t'.open_baseSet).mem_nhds ⟨⟨hx, hxt⟩, hxt'⟩)] with z hz
-    have hcz : c.symm (c (c'.symm z)) = c'.symm z := c.left_inv hz.1.1
-    have hfz : f z = q (t (TotalSpace.mk' F (c'.symm z) (σ (c'.symm z)))).2 :=
-      congrArg (fun y ↦ q (t (TotalSpace.mk' F y (σ y))).2) hcz
-    rw [hfz]
-    simpa only [scalarSectionChartReading, a, Function.comp_apply,
-      Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ hz.1.2,
-      Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ hz.2] using
-      (t.scalarCoordChange_mul_coordinate t' q q' hz.1.2 hz.2 (σ (c'.symm z))).symm
-  rw [analyticOrderAt_congr heq]
-  have hmul : analyticOrderAt (fun z ↦ a z * f z) (c' x) = analyticOrderAt f (c' x) := by
-    by_cases hf : AnalyticAt ℂ f (c' x)
-    · rw [analyticOrderAt_fun_mul ha hf, ha.analyticOrderAt_eq_zero.2 ha₀, zero_add]
-    · have hprod : ¬ AnalyticAt ℂ (fun z ↦ a z * f z) (c' x) := by
-        intro h
-        apply hf
-        refine ((ha.inv ha₀).fun_mul h).congr ?_
-        filter_upwards [ha.continuousAt.eventually_ne ha₀] with z hz
-        exact inv_mul_cancel_left₀ hz _
-      rw [analyticOrderAt_of_not_analyticAt hprod, analyticOrderAt_of_not_analyticAt hf]
-  rw [hmul, analyticOrderAt_comp_of_deriv_ne_zero hg hg', hgx]
+  have heq : scalarSectionChartReading c' t' q' σ =ᶠ[𝓝 (c' x)] fun z ↦ a z * f z :=
+    scalarSectionChartReading_eventuallyEq_scalarCoordChange_mul hx hx' hxt hxt' q q' σ
+  rw [analyticOrderAt_congr heq, ha.analyticOrderAt_fun_mul_of_ne_zero ha₀ f,
+    analyticOrderAt_comp_of_deriv_ne_zero hg hg', hgx]
 
 end TauCeti

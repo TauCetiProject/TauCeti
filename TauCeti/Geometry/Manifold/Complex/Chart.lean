@@ -46,7 +46,8 @@ holomorphic, and that a homeomorphism from an open subset of a complex curve ont
   `TauCeti.analyticAt_chartAt_comp_comp_chartAt_symm` is the case of the preferred charts.
 * `TauCeti.mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero`: the derivative of
   a map vanishes exactly when the derivative of its representative in the preferred charts does.
-* `TauCeti.analyticAt_comp_chartAt_symm`: a function to a complete complex normed space that is
+* `TauCeti.analyticAt_comp_symm` and `TauCeti.analyticAt_comp_chartAt_symm`: a function
+  to a complete complex normed space that is
   holomorphic near `x` has an analytic representative in the preferred chart at `x`.
 * `IsHomeomorph.mdifferentiable_symm` and `Homeomorph.mdifferentiable_symm`: the inverse of a
   holomorphic homeomorphism between complex curves is holomorphic.
@@ -158,17 +159,26 @@ theorem analyticAt_chartAt_comp_comp_chartAt_symm
   analyticAt_chart_comp_comp_symm (chart_mem_maximalAtlas x) (chart_mem_maximalAtlas (f x))
     (mem_chart_source ℂ x) (mem_chart_source ℂ (f x)) hf
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A function to a complete complex normed space that is holomorphic near `x` has an analytic
+representative in any holomorphic chart about `x`. -/
+theorem analyticAt_comp_symm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {e : OpenPartialHomeomorph X ℂ}
+    (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) (hx : x ∈ e.source)
+    {g : X → E} (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E) g y) :
+    AnalyticAt ℂ (g ∘ e.symm) (e x) := by
+  rw [Complex.analyticAt_iff_eventually_differentiableAt]
+  filter_upwards [e.open_target.mem_nhds (e.map_source hx), (e.tendsto_symm hx).eventually hg]
+    with z hz hgz
+  exact mdifferentiableAt_iff_differentiableAt.1
+    (hgz.comp z (mdifferentiableAt_symm_of_mem_maximalAtlas he hz))
+
 /-- A function to a complete complex normed space that is holomorphic near `x` has an analytic
 representative in the preferred chart at `x`. -/
 theorem analyticAt_comp_chartAt_symm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] {g : X → E} (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E) g y) :
-    AnalyticAt ℂ (g ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) := by
-  have hcx := mem_chart_source ℂ x
-  rw [Complex.analyticAt_iff_eventually_differentiableAt]
-  filter_upwards [(chartAt ℂ x).open_target.mem_nhds ((chartAt ℂ x).map_source hcx),
-    ((chartAt ℂ x).tendsto_symm hcx).eventually hg] with z hz hgz
-  exact mdifferentiableAt_iff_differentiableAt.1
-    (hgz.comp z (mdifferentiableAt_atlas_symm (chart_mem_atlas ℂ x) hz))
+    AnalyticAt ℂ (g ∘ (chartAt ℂ x).symm) (chartAt ℂ x x) :=
+  analyticAt_comp_symm (chart_mem_maximalAtlas x) (mem_chart_source ℂ x) hg
 
 end PreferredCharts
 
