@@ -145,6 +145,16 @@ theorem HasRNPWith.exists_apply_eq_integral_smul [SigmaFinite μ] (h : HasRNPWit
   filter_upwards [LpToLpRestrictCLM_coeFn 𝕜 (D n) φ, ae_restrict_mem (hD n)] with x hx hxD
   rw [hx, hg n hxD]
 
+/-- A density representing the integration operator `m.integralL1CLM` of a vector measure `m` with
+`|m| ≤ C μ` computes `m` on every measurable set of finite measure: `m t = ∫_t g dμ`. -/
+private theorem apply_eq_setIntegral_of_integralL1CLM_eq {m : VectorMeasure S X} {C : ℝ≥0}
+    (hm : m.variation ≤ C • μ) {g : S → X}
+    (hg : ∀ φ : Lp 𝕜 1 μ, m.integralL1CLM 𝕜 hm φ = ∫ x, φ x • g x ∂μ) {t : Set S}
+    (ht : MeasurableSet t) (hμt : μ t ≠ ∞) :
+    m t = ∫ x in t, g x ∂μ := by
+  rw [← integral_indicatorConstLp_one_smul (𝕜 := 𝕜) (p := 1) ht hμt, ← hg,
+    VectorMeasure.integralL1CLM_indicatorConstLp, one_smul]
+
 /-- A vector measure `m` of finite variation with `|m| ≪ μ` has a density with respect to a
 σ-finite measure `μ` if every bounded operator on scalar `L¹(μ)` is represented by an essentially
 bounded density. -/
@@ -170,12 +180,13 @@ private theorem hasRNPWith_of_forall_exists_apply_eq_integral_smul [SigmaFinite 
   have hgi : IntegrableOn (g n) (U n) μ := ((hg n).restrict (U n)).integrable le_top
   ext t ht
   have htU : MeasurableSet (t ∩ U n) := ht.inter (hU n)
-  have hμtU : μ (t ∩ U n) ≠ ∞ := measure_inter_ne_top_of_right_ne_top (hμU n).ne
-  rw [withDensityᵥ_apply hgi ht, Measure.restrict_restrict ht,
-    ← integral_indicatorConstLp_one_smul (𝕜 := 𝕜) (p := 1) htU hμtU, ← hTg n,
-    VectorMeasure.integralL1CLM_indicatorConstLp, one_smul,
-    VectorMeasure.restrict_apply _ (hU n) ht, VectorMeasure.restrict_apply _ (hU n) htU,
-    inter_assoc, inter_self]
+  calc m.restrict (U n) t = m.restrict (U n) (t ∩ U n) := by
+        rw [VectorMeasure.restrict_apply _ (hU n) ht, VectorMeasure.restrict_apply _ (hU n) htU,
+          inter_assoc, inter_self]
+    _ = ∫ x in t ∩ U n, g n x ∂μ := apply_eq_setIntegral_of_integralL1CLM_eq (hb n) (hTg n) htU
+        (measure_inter_ne_top_of_right_ne_top (hμU n).ne)
+    _ = (μ.restrict (U n)).withDensityᵥ (g n) t := by
+        rw [withDensityᵥ_apply hgi ht, Measure.restrict_restrict ht]
 
 variable (𝕜) in
 /-- **Representable operators and the Radon–Nikodým property.** For a σ-finite measure `μ`, a
