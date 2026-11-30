@@ -87,18 +87,6 @@ private theorem isUnit_shiftedForm_zero [CompleteSpace V] :
     IsUnit (continuousLinearMapOfBilin (shiftedForm j q 0)) :=
   isUnit_continuousLinearMapOfBilin_shiftedForm j hc le_rfl fun u ↦ by simpa using hcoercive u
 
-/-- The operator of a coercive form has nonnegative quadratic form. -/
-private theorem re_inner_closedFormOperator_nonneg (x : (closedFormOperator j hj hdense q).domain) :
-    0 ≤ RCLike.re ⟪closedFormOperator j hj hdense q x, (x : H)⟫_ℂ := by
-  simpa using mul_norm_sq_le_re_inner_closedFormOperator j hj hdense q (γ := 0)
-    (fun u ↦ by simpa using (mul_nonneg hc.le (sq_nonneg ‖u‖)).trans (hcoercive u)) x
-
-/-- A coercive form has no nonzero isotropic vectors. -/
-private theorem eq_zero_of_apply_self_eq_zero {u : V} (hu : q u u = 0) : u = 0 := by
-  have h0 : c * ‖u‖ ^ 2 ≤ 0 := by simpa [hu] using hcoercive u
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-    (le_antisymm (nonpos_of_mul_nonpos_right h0 hc) (sq_nonneg _)))
-
 variable [CompleteSpace V] [CompleteSpace H]
   (hA : IsSelfAdjoint (closedFormOperator j hj hdense q))
   (h : (closedFormOperator j hj hdense q).HasCompactResolvent)
@@ -110,7 +98,8 @@ private theorem negPow_half_negPow_half_apply (f : H) :
     (closedFormOperator j hj hdense q).negPow hA h (1 / 2)
         ((closedFormOperator j hj hdense q).negPow hA h (1 / 2) f) =
       j (formSolutionMap (shiftedForm j q 0) (isUnit_shiftedForm_zero hc hcoercive) j f) := by
-  have hpos := re_inner_closedFormOperator_nonneg (hj := hj) (hdense := hdense) hc hcoercive
+  have hpos := re_inner_closedFormOperator_nonneg j hj hdense q
+    (re_apply_self_nonneg_of_coercive q hc.le hcoercive)
   have hunit := isUnit_shiftedForm_zero (j := j) hc hcoercive
   have hmem := formSolutionOperator_shiftedForm_mem_domain j hj hdense q hunit f
   -- `x = j (S f)` lies in the domain of `A` with `A x = f`, so `A⁻¹ f = x`.
@@ -123,8 +112,7 @@ private theorem negPow_half_negPow_half_apply (f : H) :
           (closedFormOperator j hj hdense q ⟨_, hmem⟩) := by rw [hAx]
     _ = j (formSolutionMap (shiftedForm j q 0) hunit j f) := by
         rw [(closedFormOperator j hj hdense q).greenOperator_apply_apply_of_ker_eq_bot hA h
-          (ker_closedFormOperator_eq_bot j hj hdense q fun _ ↦
-            eq_zero_of_apply_self_eq_zero hc hcoercive)]
+          (ker_closedFormOperator_eq_bot_of_coercive j hj hdense q hc hcoercive)]
         exact formSolutionOperator_apply _ _ _ _
 
 /-- The square root `A^{-1/2}` of the inverse represents the form on the range of the solution
@@ -155,13 +143,10 @@ private theorem exists_negPow_half_comp_eq :
   have hS : DenseRange S := denseRange_formSolutionMap _ _ hj
   -- `‖K f‖ ≤ √‖q‖ ‖S f‖`, since `‖K f‖ ^ 2 = re (q (S f) (S f)) ≤ ‖q‖ ‖S f‖ ^ 2`.
   have hbound (f : H) : ‖K f‖ ≤ √‖q‖ * ‖S f‖ := by
-    have hsq : ‖K f‖ ^ 2 ≤ ‖q‖ * ‖S f‖ ^ 2 := by
-      rw [← inner_self_eq_norm_sq (𝕜 := ℂ), inner_negPow_half_apply hc hcoercive hA h, sq,
-        ← mul_assoc]
-      exact (RCLike.re_le_norm _).trans (q.le_opNorm₂ _ _)
-    rw [← Real.sqrt_sq (norm_nonneg (K f)), ← Real.sqrt_sq (norm_nonneg (S f)),
-      ← Real.sqrt_mul (norm_nonneg q)]
-    exact Real.sqrt_le_sqrt hsq
+    refine le_of_sq_le_sq ?_ (by positivity)
+    rw [mul_pow, Real.sq_sqrt (norm_nonneg q), ← inner_self_eq_norm_sq (𝕜 := ℂ),
+      inner_negPow_half_apply hc hcoercive hA h, sq, ← mul_assoc]
+    exact (RCLike.re_le_norm _).trans (q.le_opNorm₂ _ _)
   set F := (K : H →ₗ[ℂ] H).extendOfNorm (S : H →ₗ[ℂ] V)
   have hFS (f : H) : F (S f) = K f :=
     LinearMap.extendOfNorm_eq (f := (K : H →ₗ[ℂ] H)) (e := (S : H →ₗ[ℂ] V)) hS
@@ -187,12 +172,13 @@ theorem domain_posPow_half_closedFormOperator :
     ((closedFormOperator j hj hdense q).posPow hA h (1 / 2)).domain =
       LinearMap.range (j : V →ₗ[ℂ] H) := by
   obtain ⟨F, hKF, hF, hKrange⟩ := exists_negPow_half_comp_eq hc hcoercive hA h
-  have hpos := re_inner_closedFormOperator_nonneg (hj := hj) (hdense := hdense) hc hcoercive
-  have hker := ker_closedFormOperator_eq_bot j hj hdense q fun _ ↦
-    eq_zero_of_apply_self_eq_zero hc hcoercive
   -- The range of `F` contains that of `A^{-1/2}`, which is the dense domain of `A^{1/2}`.
   have hdenseF : Dense (Set.range F) := by
-    refine ((isSelfAdjoint_posPow (hA := hA) (h := h) hpos hker (1 / 2)).dense_domain).mono ?_
+    refine ((isSelfAdjoint_posPow (hA := hA) (h := h)
+      (re_inner_closedFormOperator_nonneg j hj hdense q
+        (re_apply_self_nonneg_of_coercive q hc.le hcoercive))
+      (ker_closedFormOperator_eq_bot_of_coercive j hj hdense q hc hcoercive)
+      (1 / 2)).dense_domain).mono ?_
     intro x hx
     rw [SetLike.mem_coe, posPow_domain] at hx
     obtain ⟨g, rfl⟩ := hx
@@ -201,12 +187,10 @@ theorem domain_posPow_half_closedFormOperator :
   refine le_antisymm (fun x ⟨y, hy⟩ ↦ ?_) fun x ⟨v, hv⟩ ↦ ⟨F v, (hKF v).trans hv⟩
   -- `F` is bounded below, `c ‖v‖ ^ 2 ≤ ‖F v‖ ^ 2`, so its range is closed.
   have hbelow (v : V) : ‖v‖ ≤ (√c)⁻¹.toNNReal * ‖F v‖ := by
-    have hsq : c * ‖v‖ ^ 2 ≤ ‖F v‖ ^ 2 := by
-      rw [← inner_self_eq_norm_sq (𝕜 := ℂ) (F v), hF]
-      exact hcoercive v
-    rw [Real.coe_toNNReal _ (by positivity), le_inv_mul_iff₀ (by positivity),
-      ← Real.sqrt_sq (norm_nonneg v), ← Real.sqrt_sq (norm_nonneg (F v)), ← Real.sqrt_mul hc.le]
-    exact Real.sqrt_le_sqrt hsq
+    rw [Real.coe_toNNReal _ (by positivity), le_inv_mul_iff₀ (by positivity)]
+    refine le_of_sq_le_sq ?_ (norm_nonneg _)
+    rw [mul_pow, Real.sq_sqrt hc.le, ← inner_self_eq_norm_sq (𝕜 := ℂ) (F v), hF]
+    exact hcoercive v
   have hclosed : IsClosed (Set.range F) :=
     (F.antilipschitz_of_bound hbelow).isClosed_range F.uniformContinuous
   obtain ⟨v, hv⟩ := (hclosed.closure_eq ▸ hdenseF.closure_eq) ▸ Set.mem_univ y
@@ -229,13 +213,13 @@ theorem inner_posPow_half_closedFormOperator (u v : V)
     ⟪(closedFormOperator j hj hdense q).posPow hA h (1 / 2) ⟨j u, hu⟩,
         (closedFormOperator j hj hdense q).posPow hA h (1 / 2) ⟨j v, hv⟩⟫_ℂ = q u v := by
   obtain ⟨F, hKF, hF, -⟩ := exists_negPow_half_comp_eq hc hcoercive hA h
-  have hpos := re_inner_closedFormOperator_nonneg (hj := hj) (hdense := hdense) hc hcoercive
-  have hker := ker_closedFormOperator_eq_bot j hj hdense q fun _ ↦
-    eq_zero_of_apply_self_eq_zero hc hcoercive
   -- `A^{1/2} (j w) = F w`, since `A^{-1/2} (F w) = j w`.
   have hB (w : V) (hw) :
       (closedFormOperator j hj hdense q).posPow hA h (1 / 2) ⟨j w, hw⟩ = F w :=
-    (posPow_apply_eq_iff hpos hker _ _ _).2 (hKF w).symm
+    (posPow_apply_eq_iff
+      (re_inner_closedFormOperator_nonneg j hj hdense q
+        (re_apply_self_nonneg_of_coercive q hc.le hcoercive))
+      (ker_closedFormOperator_eq_bot_of_coercive j hj hdense q hc hcoercive) _ _ _).2 (hKF w).symm
   rw [hB u hu, hB v hv, hF]
 
 end ContinuousLinearMap
