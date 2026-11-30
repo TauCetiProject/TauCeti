@@ -21,52 +21,37 @@ open scoped ENNReal Interval SetRel
 
 namespace Flow
 
-variable {X : Type*} [PseudoMetricSpace X] {g : Flow ℝ X}
+variable {X : Type*} [TopologicalSpace X] {g : Flow ℝ X}
 
-/-- The orbit integral over adjacent intervals is the sum of the two block
-integrals, with the second block based at the cut time. -/
-theorem intervalIntegral_add_flow_blocks (g : Flow ℝ X) (F : C(X, ℝ)) (a b : ℝ) (x : X) :
-    (∫ t in 0..(a + b), F (g t x)) =
-      (∫ t in 0..a, F (g t x)) + ∫ t in 0..b, F (g t (g a x)) := by
-  have hshift : (∫ t in 0..b, F (g t (g a x))) = ∫ t in a..(a + b), F (g t x) := by
-    simp_rw [← g.map_add]
-    rw [intervalIntegral.integral_comp_add_right (fun t ↦ F (g t x)), zero_add, add_comm b]
-  rw [hshift, intervalIntegral.integral_add_adjacent_intervals
-    (intervalIntegrable_comp_flow g F x _ _) (intervalIntegrable_comp_flow g F x _ _)]
-
-private theorem flowBowenEntourage_of_block_codes {r a b : ℝ}
+private theorem flowBowenEntourage_of_block_codes {V : SetRel X X} {a b : ℝ}
     {x y u v : X}
-    (hx : (x, u) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ r} a)
-    (hy : (y, u) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ r} a)
-    (hx' : (g a x, v) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ r} b)
-    (hy' : (g a y, v) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ r} b) :
-    (x, y) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ 2 * r} (a + b) := by
+    (hx : (x, u) ∈ g.flowBowenEntourage V a) (hy : (y, u) ∈ g.flowBowenEntourage V a)
+    (hx' : (g a x, v) ∈ g.flowBowenEntourage V b)
+    (hy' : (g a y, v) ∈ g.flowBowenEntourage V b) :
+    (x, y) ∈ g.flowBowenEntourage (V ○ V.inv) (a + b) := by
   rw [g.mem_flowBowenEntourage_iff]
   intro t ht
   by_cases hta : t ≤ a
-  · have h₁ := (g.mem_flowBowenEntourage_iff.1 hx) t ⟨ht.1, hta⟩
-    have h₂ := (g.mem_flowBowenEntourage_iff.1 hy) t ⟨ht.1, hta⟩
-    exact (dist_triangle_right _ _ (g t u)).trans (by change dist _ _ ≤ r at h₁ h₂; linarith)
+  · exact SetRel.prodMk_mem_comp ((g.mem_flowBowenEntourage_iff.1 hx) t ⟨ht.1, hta⟩)
+      ((g.mem_flowBowenEntourage_iff.1 hy) t ⟨ht.1, hta⟩)
   · have hmem : t - a ∈ Icc 0 b := ⟨by linarith, by linarith [ht.2]⟩
     have h₁ := (g.mem_flowBowenEntourage_iff.1 hx') (t - a) hmem
     have h₂ := (g.mem_flowBowenEntourage_iff.1 hy') (t - a) hmem
-    change dist (g (t - a) (g a x)) (g (t - a) v) ≤ r at h₁
-    change dist (g (t - a) (g a y)) (g (t - a) v) ≤ r at h₂
     rw [← g.map_add, sub_add_cancel] at h₁ h₂
-    exact (dist_triangle_right _ _ (g (t - a) v)).trans (by linarith)
+    exact SetRel.prodMk_mem_comp h₁ h₂
 
-/-- Two finite radius-r orbit covers bound the radius-2r Bowen pressure sum
-at the combined horizon. The constants bound the one-sided orbit-integral
-distortion for the respective blocks. -/
+/-- Two finite orbit covers at scale `V` bound the Bowen pressure sum at scale `V ○ V.inv`
+for the combined horizon. The constants bound the one-sided orbit-integral distortion for the
+respective blocks. -/
 theorem flowPressureNetSum_le_block_product (g : Flow ℝ X) (F : C(X, ℝ))
-    {a b r K L : ℝ} (hr : 0 ≤ r) (E D : Finset X)
-    (hE : ∀ x : X, ∃ y ∈ E, (x, y) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ r} a)
-    (hD : ∀ x : X, ∃ y ∈ D, (x, y) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ r} b)
-    (hK : ∀ x y : X, (x, y) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ r} a →
+    {V : SetRel X X} {a b K L : ℝ} (E D : Finset X)
+    (hE : ∀ x : X, ∃ y ∈ E, (x, y) ∈ g.flowBowenEntourage V a)
+    (hD : ∀ x : X, ∃ y ∈ D, (x, y) ∈ g.flowBowenEntourage V b)
+    (hK : ∀ x y : X, (x, y) ∈ g.flowBowenEntourage V a →
       (∫ t in 0..a, F (g t x)) ≤ (∫ t in 0..a, F (g t y)) + K)
-    (hL : ∀ x y : X, (x, y) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ r} b →
+    (hL : ∀ x y : X, (x, y) ∈ g.flowBowenEntourage V b →
       (∫ t in 0..b, F (g t x)) ≤ (∫ t in 0..b, F (g t y)) + L) :
-    g.flowPressureNetSum F {p | dist p.1 p.2 ≤ 2 * r} (a + b) ≤
+    g.flowPressureNetSum F (V ○ V.inv) (a + b) ≤
       ENNReal.ofReal (Real.exp (K + L)) *
         ((∑ x ∈ E, ENNReal.ofReal (Real.exp (∫ t in 0..a, F (g t x)))) *
           (∑ y ∈ D, ENNReal.ofReal (Real.exp (∫ t in 0..b, F (g t y))))) := by
@@ -84,8 +69,8 @@ theorem flowPressureNetSum_le_block_product (g : Flow ℝ X) (F : C(X, ℝ))
     have h₂ : d (g a x) = d (g a y) := congrArg Prod.snd he
     have hxy := flowBowenEntourage_of_block_codes (hclose x) (h₁ ▸ hclose y)
       (hclose' (g a x)) (h₂ ▸ hclose' (g a y))
-    have hyy : (y, y) ∈ g.flowBowenEntourage {p | dist p.1 p.2 ≤ 2 * r} (a + b) :=
-      g.mem_flowBowenEntourage_iff.2 fun t _ ↦ by simpa using (mul_nonneg two_pos.le hr)
+    have hyy := flowBowenEntourage_of_block_codes (hclose y) (hclose y)
+      (hclose' (g a y)) (hclose' (g a y))
     exact Set.disjoint_left.1 (hS hx hy hn) hxy hyy
   have hbound (x : X) :
       ENNReal.ofReal (Real.exp (∫ t in 0..(a + b), F (g t x))) ≤
@@ -93,7 +78,7 @@ theorem flowPressureNetSum_le_block_product (g : Flow ℝ X) (F : C(X, ℝ))
     simp only [A, B, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
     apply ENNReal.ofReal_le_ofReal
     apply Real.exp_le_exp.2
-    rw [g.intervalIntegral_add_flow_blocks F a b x]
+    rw [intervalIntegral_comp_flow_add g F a b x]
     linarith [hK _ _ (hclose x), hL _ _ (hclose' (g a x))]
   calc
     _ ≤ ∑ x ∈ S, ENNReal.ofReal (Real.exp (K + L)) * (A (c x) * B (d (g a x))) :=
@@ -104,8 +89,8 @@ theorem flowPressureNetSum_le_block_product (g : Flow ℝ X) (F : C(X, ℝ))
             exact Finset.mem_product.2 ⟨hc x, hd (g a x)⟩)
         (fun _ _ ↦ le_rfl) (fun _ _ _ ↦ zero_le)
     _ = _ := by
-      change _ = ENNReal.ofReal (Real.exp (K + L)) * ((∑ x ∈ E, A x) * ∑ y ∈ D, B y)
-      rw [← Finset.mul_sum, Finset.sum_product E D (fun p ↦ A p.1 * B p.2), Finset.sum_mul]
+      simp only [A, B]
+      rw [Finset.sum_product, Finset.sum_mul_sum, Finset.mul_sum]
       simp_rw [Finset.mul_sum]
 
 end Flow
