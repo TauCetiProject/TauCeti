@@ -139,11 +139,13 @@ theorem existsUnique_strictKernelMap_pullback {a₁ : A₁.strictKernel n}
       GeneralLinearGroup.map (g.hom.left.hom : A₂.obj.left →+* B.obj.left) a₂.val := by
     simpa only [coe_strictKernelMap_apply] using congrArg Subtype.val h
   let e := RingHom.pullbackGLEquiv f.hom.left.hom.toRingHom g.hom.left.hom.toRingHom n
-  let b : GL n (P).obj.left := e.symm ⟨(a₁.val, a₂.val), hab⟩
+  let pair := Subtype.mk (a₁.val, a₂.val)
+    ((mem_pullbackGLEquiv_eqLocus f g (a₁.val, a₂.val)).mpr hab)
+  let b : GL n (P).obj.left := e.symm pair
   have hb₁ : GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) b =
-      a₁.val := map_pullbackFst_pullbackGLEquiv_symm f g hg ⟨(a₁.val, a₂.val), hab⟩
+      a₁.val := map_pullbackFst_pullbackGLEquiv_symm f g hg pair
   have hb₂ : GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) b =
-      a₂.val := map_pullbackSnd_pullbackGLEquiv_symm f g hg ⟨(a₁.val, a₂.val), hab⟩
+      a₂.val := map_pullbackSnd_pullbackGLEquiv_symm f g hg pair
   have hb : b ∈ (P).strictKernel n :=
     (map_mem_strictKernel_iff p₁).mp (hb₁.symm ▸ a₁.property)
   refine ⟨⟨b, hb⟩, ⟨Subtype.ext ((coe_strictKernelMap_apply p₁ _).trans hb₁),

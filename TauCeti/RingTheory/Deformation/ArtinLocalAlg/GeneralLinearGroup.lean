@@ -33,6 +33,17 @@ local notation "p₂" => pullbackSnd f g hg
 local notation "fRing" => (f.hom.left.hom : A₁.obj.left →+* B.obj.left)
 local notation "gRing" => (g.hom.left.hom : A₂.obj.left →+* B.obj.left)
 
+/-- A pair belongs to the compatible-pair subgroup of `RingHom.pullbackGLEquiv` exactly when
+its images under the coefficient general linear group maps agree. -/
+theorem mem_pullbackGLEquiv_eqLocus (a : GL n A₁.obj.left × GL n A₂.obj.left) :
+    a ∈ ((Units.map ((fRing).mapMatrix (m := n)).toMonoidHom).comp
+        (MonoidHom.fst (GL n A₁.obj.left) (GL n A₂.obj.left))).eqLocus
+      ((Units.map ((gRing).mapMatrix (m := n)).toMonoidHom).comp
+        (MonoidHom.snd (GL n A₁.obj.left) (GL n A₂.obj.left))) ↔
+      GeneralLinearGroup.map fRing a.1 = GeneralLinearGroup.map gRing a.2 := by
+  rw [GeneralLinearGroup.map.eq_def fRing, GeneralLinearGroup.map.eq_def gRing]
+  exact MonoidHom.mem_eqLocusM
+
 /-- The first coefficient projection of a glued invertible matrix is its first component. -/
 @[simp]
 theorem map_pullbackFst_pullbackGLEquiv_symm
