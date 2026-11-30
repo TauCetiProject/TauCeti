@@ -7,11 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Cap
 public import TauCeti.Topology.VectorBundle.Thom.Sign.FiberwiseEquiv
-import all TauCeti.Topology.Category.TopPair
-import all TauCeti.Topology.VectorBundle.EulerClass
-import all TauCeti.Topology.VectorBundle.Thom.FiberwiseEquiv
-import all TauCeti.Topology.VectorBundle.Thom.Sign.FiberwiseEquiv
-import all TauCeti.Topology.VectorBundle.Thom.Sign.LocalSystem
 
 /-!
 # The homology Thom map with coefficients in the orientation system
@@ -70,8 +65,6 @@ Morse–Bott critical submanifold for two choices of data, such as two fibre met
 
 * `TauCeti.twistedHomologyThomMap`: the homology Thom map `x ↦ π_*(x ⌢ u)` with coefficients in a
   local system `L` on the base twisted by the orientation system, `R`-linear in `u`.
-* `TauCeti.thomPairPullbackIsoOfFiberwise`: the isomorphism `Φ^*π^*L ≅ π'^*L` for the map of Thom
-  pairs `Φ` of a fibrewise isomorphism.
 
 ## Main results
 
@@ -160,44 +153,6 @@ variable {E' : B → Type w} [TopologicalSpace (TotalSpace F E')] [∀ b, AddCom
   {φ : ∀ b, E' b ≃L[ℝ] E b}
   (hφ : Continuous fun v : TotalSpace F E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
 
-omit [FiniteDimensional ℝ F] in
-variable (R) in
-/-- The map of Thom pairs `Φ` of a fibrewise isomorphism lies over the identity of `B`, so for a
-local system `L` on `B` the pull-backs `Φ^*π^*L` and `π'^*L` to the total space of `E'` are
-isomorphic (`TauCeti.LocalCoefficientSystem.pullbackCompIso`). -/
-def thomPairPullbackIsoOfFiberwise (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B)) :
-    (LocalCoefficientSystem.pullback
-        (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).obj
-        ((LocalCoefficientSystem.pullback
-          (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).obj L) ≅
-      (LocalCoefficientSystem.pullback
-        (TopCat.ofHom ⟨π F E', FiberBundle.continuous_proj F E'⟩).hom).obj L :=
-  ((LocalCoefficientSystem.pullbackCompIso
-      (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom
-      (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).app L).symm ≪≫
-    eqToIso (congrArg (fun f ↦ (LocalCoefficientSystem.pullback f).obj L)
-      (ContinuousMap.ext fun v ↦ congrArg TotalSpace.proj
-        (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ v) :
-        (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom.comp
-          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom =
-        (TopCat.ofHom ⟨π F E', FiberBundle.continuous_proj F E'⟩).hom))
-
-omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] [VectorBundle ℝ F E] [VectorBundle ℝ F E'] in
-/-- `TauCeti.thomPairPullbackIsoOfFiberwise` is the identification `Φ^*π^*L ≅ (π ∘ Φ)^*L` followed
-by the transport along `π ∘ Φ = π'`. -/
-theorem thomPairPullbackIsoOfFiberwise_hom (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B)) :
-    (thomPairPullbackIsoOfFiberwise R hφ L).hom =
-      (LocalCoefficientSystem.pullbackCompIso
-          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom
-          (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).inv.app L ≫
-        eqToHom (congrArg (fun f ↦ (LocalCoefficientSystem.pullback f).obj L)
-          (ContinuousMap.ext fun v ↦ congrArg TotalSpace.proj
-            (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hφ v) :
-            (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom.comp
-              (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom =
-            (TopCat.ofHom ⟨π F E', FiberBundle.continuous_proj F E'⟩).hom)) :=
-  (rfl)
-
 variable (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B))
 
 /-- The copairing `L ⟶ o(E) ⊗ (o(E) ⊗ L)` through which `TauCeti.twistedHomologyThomMap` reads its
@@ -264,6 +219,50 @@ private theorem twistedPushforwardCap_comp_signLocalSystemIsoOfFiberwise {n p m 
     CategoryTheory.Functor.map_id, TopPair.twistedHomologyCoefficientMap_id,
     Category.id_comp] at this
 
+/-- Read through `π' = Φ ≫ π`, the inverse of `TauCeti.thomPairSignLocalSystemIsoOfFiberwise` is the
+pull-back along `Φ ≫ π` of the inverse of `o(E) ≅ o(E')`, followed by the identification
+`(π ∘ Φ)^*o(E) ≅ Φ^*π^*o(E)`, as morphisms of coefficient systems on the total space of `E'`. -/
+private theorem eqToHom_comp_thomPairSignLocalSystemIsoOfFiberwise_inv
+    (hp : TopCat.ofHom ⟨π F E', FiberBundle.continuous_proj F E'⟩ =
+      TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ) ≫
+        TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩) :
+    CategoryStruct.comp (obj := LocalCoefficientSystem.{w, w, w} R (thomPair F E').fst)
+        (eqToHom (congrArg (fun q : (thomPair F E').fst ⟶ TopCat.of B ↦
+          (LocalCoefficientSystem.pullback q.hom).obj (signLocalSystem F E' R hι)) hp.symm))
+        (CategoryStruct.comp (obj := LocalCoefficientSystem.{w, w, w} R (thomPair F E').fst)
+          (eqToHom (thomPairSignLocalSystem_def (E := E') hι).symm)
+          (thomPairSignLocalSystemIsoOfFiberwise R hι hφ).inv) =
+      (LocalCoefficientSystem.pullback
+          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ) ≫
+            TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).map
+          (signLocalSystemIsoOfFiberwise R hι hι hφ).inv ≫
+        (LocalCoefficientSystem.pullbackCompIso
+          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom
+          (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).hom.app
+          (signLocalSystem F E R hι) ≫
+        (LocalCoefficientSystem.pullback
+          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).map
+          (eqToHom (thomPairSignLocalSystem_def (E := E) hι).symm) := by
+  -- Both sides pull back the inverse of `o(E) ≅ o(E')`, along `π'` and along `Φ ≫ π = π'`
+  -- (`Functor.congr_hom`); the remaining factors are transports.
+  rw [thomPairSignLocalSystemIsoOfFiberwise_inv, thomPairPullbackIsoOfFiberwise_inv,
+    Functor.congr_hom (congrArg (fun q : (thomPair F E').fst ⟶ TopCat.of B ↦
+      LocalCoefficientSystem.pullback (R := R) q.hom) hp.symm)
+      (signLocalSystemIsoOfFiberwise R hι hι hφ).inv]
+  -- What remains is a comparison of composites of transports `eqToHom`. `rw` and `simp` cannot
+  -- reassociate them in place: `Φ` is `thomPairMapOfFiberwise` over `ContinuousMap.id B`, whose
+  -- argument `φ` has the expected type only after unfolding `ContinuousMap.id`, so the rewritten
+  -- goal is not type-correct at reducible transparency. The general statement `key` is applied
+  -- instead.
+  have key {a b c d e f g h : LocalCoefficientSystem.{w, w, w} R (thomPair F E').fst}
+      (p₁ : a = b) (p₂ : b = c) (p₃ : c = d) (M : d ⟶ e) (p₄ q₄ : e = f) (N : f ⟶ g)
+      (Y : g ⟶ h) (q₁ : a = d) :
+      eqToHom p₁ ≫ eqToHom p₂ ≫ ((eqToHom p₃ ≫ M) ≫ eqToHom p₄ ≫ N) ≫ Y =
+        eqToHom q₁ ≫ M ≫ eqToHom q₄ ≫ N ≫ Y := by
+    subst p₁ p₂ p₃ p₄
+    simp
+  exact key _ _ _ _ _ _ _ _ _
+
 /-- The two ways of reading the pull-back `Φ^*u` of a class `u ∈ Hⁿ(E, E₀; π^*o(E), R)` as a class
 with coefficients in `(π ∘ Φ)^*o(E')` agree: through `TauCeti.thomPairSignLocalSystemIsoOfFiberwise`
 and `π' = π ∘ Φ`, or through `Φ^*π^*o(E) ≅ (π ∘ Φ)^*o(E)` and `o(E) ≅ o(E')`. -/
@@ -300,45 +299,30 @@ private theorem twistedCohomologyCoefficientMap_thomPairSignLocalSystemIsoOfFibe
               (signLocalSystem F E R hι)) n
             ((thomPair F E).twistedCohomologyCoefficientMap R (ModuleCat.of R R)
               (eqToHom (thomPairSignLocalSystem_def hι).symm) n u))) := by
-  -- The two composite coefficient changes agree, fibre by fibre: every transport in them is an
-  -- identity once `thomPairMapOfFiberwise`, `thomPairSignLocalSystem` and
-  -- `thomPairSignLocalSystemIsoOfFiberwise` are unfolded (`import all`), and both apply the
-  -- component of `o(E) ≅ o(E')` at the base point. The composites are formed in the coefficient
+  -- The two composite coefficient changes agree
+  -- (`eqToHom_comp_thomPairSignLocalSystemIsoOfFiberwise_inv`). They are formed in the coefficient
   -- systems on `(thomPair F E').fst`, so that `twistedCohomologyCoefficientMap_comp` applies.
-  have hΘ : (thomPair F E').twistedCohomologyCoefficientMap R (ModuleCat.of R R)
-      (CategoryStruct.comp (obj := LocalCoefficientSystem.{w, w, w} R (thomPair F E').fst)
-        (eqToHom (congrArg (fun q : (thomPair F E').fst ⟶ TopCat.of B ↦
-          (LocalCoefficientSystem.pullback q.hom).obj (signLocalSystem F E' R hι)) hp.symm))
-        (CategoryStruct.comp (obj := LocalCoefficientSystem.{w, w, w} R (thomPair F E').fst)
-          (eqToHom (thomPairSignLocalSystem_def (E := E') hι).symm)
-          (thomPairSignLocalSystemIsoOfFiberwise R hι hφ).inv)) n =
-    (thomPair F E').twistedCohomologyCoefficientMap R (ModuleCat.of R R)
-      ((LocalCoefficientSystem.pullback
-          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ) ≫
-            TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).map
-          (signLocalSystemIsoOfFiberwise R hι hι hφ).inv ≫
-        (LocalCoefficientSystem.pullbackCompIso
-          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom
-          (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).hom.app
-          (signLocalSystem F E R hι) ≫
-        (LocalCoefficientSystem.pullback
-          (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)).hom).map
-          (eqToHom (thomPairSignLocalSystem_def (E := E) hι).symm)) n :=
-    congrArg (fun η ↦ (thomPair F E').twistedCohomologyCoefficientMap R (ModuleCat.of R R) η n)
-      (NatTrans.ext (funext fun _ ↦ rfl))
+  have hcl := ConcreteCategory.congr_hom (congrArg (fun η ↦
+      (thomPair F E').twistedCohomologyCoefficientMap R (ModuleCat.of R R) η n)
+      (eqToHom_comp_thomPairSignLocalSystemIsoOfFiberwise_inv hι hφ hp))
+    (TopPair.twistedCohomologyMap R (ModuleCat.of R R)
+      (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ) (thomPairSignLocalSystem F E R hι) n u)
   have hnat := ConcreteCategory.congr_hom (TopPair.twistedCohomologyMap_naturality R
     (ModuleCat.of R R) (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)
-    (thomPairSignLocalSystem F E R hι) (eqToHom (thomPairSignLocalSystem_def hι).symm) n) u
-  have hcl := ConcreteCategory.congr_hom hΘ (TopPair.twistedCohomologyMap R (ModuleCat.of R R)
-    (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ) (thomPairSignLocalSystem F E R hι) n u)
-  simp only [TopPair.twistedCohomologyCoefficientMap_comp, ConcreteCategory.comp_apply] at hnat hcl
-  -- `erw`: the inner composite passes through `thomPairSignLocalSystem F E' R hι`, a coefficient
-  -- system on `TopCat.of (TotalSpace F E')`, which is `(thomPair F E').fst` only after unfolding
-  -- `thomPair`, so `simp` does not split it.
-  erw [TopPair.twistedCohomologyCoefficientMap_comp (thomPair F E') R (ModuleCat.of R R)
-    (eqToHom (thomPairSignLocalSystem_def (E := E') hι).symm)
-    (thomPairSignLocalSystemIsoOfFiberwise R hι hφ).inv] at hcl
-  erw [hnat]
+    ((LocalCoefficientSystem.pullback
+      (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).obj (signLocalSystem F E R hι))
+    (eqToHom (thomPairSignLocalSystem_def hι).symm) n) u
+  -- The inner composite passes through `thomPairSignLocalSystem F E' R hι`, a coefficient system
+  -- on `TopCat.of (TotalSpace F E')`, which `simp` does not split as a system on
+  -- `(thomPair F E').fst`; it is split by `hsplit` instead.
+  have hsplit := ConcreteCategory.congr_hom (TopPair.twistedCohomologyCoefficientMap_comp
+    (thomPair F E') R (ModuleCat.of R R) (eqToHom (thomPairSignLocalSystem_def (E := E') hι).symm)
+    (thomPairSignLocalSystemIsoOfFiberwise R hι hφ).inv n)
+    (TopPair.twistedCohomologyMap R (ModuleCat.of R R)
+      (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ) (thomPairSignLocalSystem F E R hι) n u)
+  simp only [TopPair.twistedCohomologyCoefficientMap_comp, ConcreteCategory.comp_apply]
+    at hnat hcl hsplit
+  rw [← hsplit, hnat]
   exact hcl
 
 /-- **Naturality of the homology Thom map with orientation-twisted coefficients.** Let
@@ -389,11 +373,13 @@ theorem twistedHomologyThomMap_thomPairMapOfFiberwise {n p m : ℕ} (h : n + p =
         (eqToHom (thomPairSignLocalSystem_def hι).symm) n u),
     twistedPushforwardCap_comp_signLocalSystemIsoOfFiberwise hι hφ L h,
     ← TopPair.twistedHomologyCoefficientMap_comp_assoc]
-  -- The coefficient changes of the sources agree up to identity transports
-  -- (`thomPairPullbackIsoOfFiberwise_hom`), which `congr` closes by unfolding them; it remains to
-  -- compare the classes.
-  congr 2
-  exact twistedCohomologyCoefficientMap_thomPairSignLocalSystemIsoOfFiberwise_inv hι hφ hp u
+  -- Compare the classes, then the coefficient changes of the sources: these differ by the
+  -- transport along `π ∘ Φ = Φ ≫ π`, an identity.
+  rw [twistedCohomologyCoefficientMap_thomPairSignLocalSystemIsoOfFiberwise_inv hι hφ hp u,
+    thomPairPullbackIsoOfFiberwise_hom]
+  refine congrArg (fun f ↦ (thomPair F E').twistedHomologyCoefficientMap f m ≫ _) ?_
+  exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
+    ((eqToHom_trans _ _).trans (eqToHom_refl _ _))).trans (Category.comp_id _))
 
 /-- **Naturality of the homology Thom map of the Thom class with orientation-twisted coefficients.**
 For a fibrewise isomorphism `φ b : E'_b ≃ E_b` with continuous total-space map, map of Thom pairs
