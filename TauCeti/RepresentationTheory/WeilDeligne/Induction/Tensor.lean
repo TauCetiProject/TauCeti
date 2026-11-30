@@ -199,14 +199,14 @@ variable [TopologicalSpace W] [SeparatelyContinuousMul W] [S.FiniteIndex]
 omit [DecidableRel (QuotientGroup.rightRel S)] in
 /-- **The induced parameter on the tensor model.** For a subgroup `S ≤ W` of finite index whose
 inclusion is open, the raw Weil–Deligne parameter on Mathlib's induced representation
-`Representation.ind S.subtype r'`, with monodromy `indVN`. Its kernel is open because the
-comparison `Representation.indCoindEquiv` with the function model has the same kernel. -/
+`Representation.ind S.subtype r'`, with monodromy `indVN`. -/
 def indTensor (f : ℕ) (hf : ∀ w : S, (deg (S.subtype w)).toAdd = f * (degS w).toAdd)
     (hq : (q : E) ≠ 0) (hι : IsOpenMap S.subtype)
     (D' : WeilDeligneParameter E S V' degS (q ^ f)) :
     WeilDeligneParameter E W (IndV S.subtype D'.r) deg q where
   r := Representation.ind S.subtype D'.r
   isOpen_ker := by
+    -- The comparison with the function model has the same kernel.
     let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
     rw [(indCoindEquiv D'.r).ker_eq]
     exact isOpen_ker_coind hι D'.r D'.isOpen_ker

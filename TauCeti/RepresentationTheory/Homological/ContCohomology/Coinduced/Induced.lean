@@ -21,8 +21,9 @@ The underlying carrier is Mathlib's `Representation.IndV`, and the representatio
 `Representation.indCoindEquiv`, which packages Amelia Livingston's comparison maps
 `Rep.indToCoind` and `Rep.coindToInd` from `Mathlib.RepresentationTheory.FiniteIndex`; it does
 not introduce another algebraic induction model. The coefficient universe contains both the group
-and ring universes, as required by the pinned finite-index comparison. The group and ring
-universes remain independent, while the coefficient carrier may lie in any larger universe.
+and ring universes, as required by the categorical comparisons `Rep.indCoindIso` and
+`Rep.indCoindNatIso` used in the later lemmas. The group and ring universes remain independent,
+while the coefficient carrier may lie in any larger universe.
 -/
 
 public section
