@@ -37,6 +37,10 @@ which every `α`-circle and every `β`-circle meets the other family of curves, 
 image of the relative cycles of `α ∪ β` in `H₁(Σ, ∂Σ) / ⟨[αᵢ], [βⱼ]⟩`; that identification, and
 its comparison with the homology of `Y`, are geometric and are not formalized here.
 
+The construction adapts the closed-diagram formalization: the chains, `CurveHomology` and `ε`
+follow `TauCeti.LowDimTopology.Heegaard.CurveHomology`, and the `ε`-classes follow
+`TauCeti.LowDimTopology.Heegaard.Summand`.
+
 ## Main definitions
 
 * `TauCeti.BorderedHeegaardRegionSystem.arcBoundary`: the boundary at the intersection points of a
