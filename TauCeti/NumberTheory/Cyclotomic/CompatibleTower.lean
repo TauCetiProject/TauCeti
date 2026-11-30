@@ -385,6 +385,14 @@ abbrev realFieldAlgebra {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n) :
     Algebra (T.realField K m) (T.realField K n) :=
   (inclusion (T.realField_le K h)).toAlgebra
 
+/-- The algebra map from `K(ζ_m + ζ_m⁻¹)` to `K(ζ_n + ζ_n⁻¹)` commutes with coercions to `Ω`. -/
+@[simp]
+theorem algebraMap_realFieldAlgebra_apply {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n)
+    (x : T.realField K m) :
+    letI := T.realFieldAlgebra K h
+    (algebraMap (T.realField K m) (T.realField K n) x : Ω) = x :=
+  (rfl)
+
 theorem isScalarTower_realFieldAlgebra {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n) :
     letI := T.realFieldAlgebra K h
     IsScalarTower K (T.realField K m) (T.realField K n) :=
@@ -403,6 +411,24 @@ theorem algebraMap_realField_field_apply (m : ℕ) [NeZero m] (x : T.realField K
   (rfl)
 
 instance (m : ℕ) [NeZero m] : IsScalarTower K (T.realField K m) (T.field K m) :=
+  IsScalarTower.of_algebraMap_eq' rfl
+
+/-- For `m ∣ n`, `K(ζ_m + ζ_m⁻¹) → K(ζ_n + ζ_n⁻¹) → K(ζ_n)` forms a scalar tower. -/
+theorem isScalarTower_realFieldAlgebra_field {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n) :
+    letI := T.realFieldAlgebra K h
+    letI := (inclusion ((T.realField_le K h).trans (T.realField_le_field K n))).toAlgebra
+    IsScalarTower (T.realField K m) (T.realField K n) (T.field K n) :=
+  letI := T.realFieldAlgebra K h
+  letI := (inclusion ((T.realField_le K h).trans (T.realField_le_field K n))).toAlgebra
+  IsScalarTower.of_algebraMap_eq' rfl
+
+/-- For `m ∣ n`, `K(ζ_m + ζ_m⁻¹) → K(ζ_m) → K(ζ_n)` forms a scalar tower. -/
+theorem isScalarTower_realField_fieldAlgebra {m n : ℕ} [NeZero m] [NeZero n] (h : m ∣ n) :
+    letI := T.fieldAlgebra K h
+    letI := (inclusion ((T.realField_le K h).trans (T.realField_le_field K n))).toAlgebra
+    IsScalarTower (T.realField K m) (T.field K m) (T.field K n) :=
+  letI := T.fieldAlgebra K h
+  letI := (inclusion ((T.realField_le K h).trans (T.realField_le_field K n))).toAlgebra
   IsScalarTower.of_algebraMap_eq' rfl
 
 instance (m : ℕ) [NeZero m] : FiniteDimensional K (T.realField K m) :=

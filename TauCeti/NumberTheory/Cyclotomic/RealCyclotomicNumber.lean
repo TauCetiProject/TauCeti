@@ -185,10 +185,8 @@ private theorem norm_realField_mul_eq_norm_field {ℓ : ℕ} [NeZero ℓ] :
     (inclusion ((T.realField_le K (dvd_mul_right m ℓ)).trans
       (T.realField_le_field K (m * ℓ)))).toAlgebra
   let _ : Algebra (T.field K m) (T.field K (m * ℓ)) := T.fieldAlgebra K (dvd_mul_right m ℓ)
-  have _ : IsScalarTower (T.realField K m) (T.realField K (m * ℓ)) (T.field K (m * ℓ)) :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  have _ : IsScalarTower (T.realField K m) (T.field K m) (T.field K (m * ℓ)) :=
-    IsScalarTower.of_algebraMap_eq' rfl
+  have _ := T.isScalarTower_realFieldAlgebra_field K (dvd_mul_right m ℓ)
+  have _ := T.isScalarTower_realField_fieldAlgebra K (dvd_mul_right m ℓ)
   rw [realExtendedCyclotomicNumber_def, Algebra.norm_norm, Algebra.norm_norm]
 
 /-- **Auxiliary-prime norm relation for `c^+` when `ℓ ∣ mp`**:

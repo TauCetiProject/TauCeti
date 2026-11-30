@@ -84,8 +84,7 @@ theorem algebraMap_realExtendedCyclotomicNumber_of_two_lt (hm : 2 < m) :
     (T.extendedCyclotomicNumber K p m)
   rw [realExtendedCyclotomicNumber_def, hnorm, RingEquiv.refl_apply,
     ← IsCMField.algebraMap_norm_eq_mul_complexConj, ← T.coe_realFieldEquivMaximalRealSubfield,
-    RingEquiv.apply_symm_apply]
-  rfl
+    RingEquiv.apply_symm_apply, Subfield.algebraMap_ofSubfield, Subfield.subtype_apply]
 
 /-- **`c_m^+ = φ(c_m) * star (φ(c_m))` under every complex embedding of `K(ζ_m)`** for
 `m > 2`, over a totally real number field `K`. -/
