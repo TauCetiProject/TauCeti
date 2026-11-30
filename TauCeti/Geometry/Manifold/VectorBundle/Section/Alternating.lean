@@ -1049,6 +1049,35 @@ theorem restrictContinuousAlternatingLinearMap_apply (U : TopologicalSpace.Opens
   rw [restrictLinearMap_apply]
   exact ContMDiffSection.restrict_apply φ U x
 
+/-- Restricting a scalar-function multiple of an alternating section restricts both the function
+and the section. -/
+@[simp]
+theorem restrictContinuousAlternatingLinearMap_smul_function
+    (U : TopologicalSpace.Opens M) {ι : Type*} [Fintype ι]
+    (f : C^n⟮I, M; 𝕜⟯)
+    (φ : Cₛ^n⟮I; F [⋀^ι]→L[𝕜] G, fun x ↦ V x [⋀^ι]→L[𝕜] G⟯) :
+    restrictContinuousAlternatingLinearMap I F n V G U ι (f • φ) =
+      f.comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) •
+        restrictContinuousAlternatingLinearMap I F n V G U ι φ := by
+  ext x
+  simp only [restrictContinuousAlternatingLinearMap_apply, smul_apply]
+  exact rfl
+
+/-- Evaluating a restricted scalar alternating section on restricted sections agrees with
+precomposing the original evaluation by the open inclusion. -/
+@[simp]
+theorem evalAlternating_restrictContinuousAlternatingLinearMap
+    (U : TopologicalSpace.Opens M) {ι : Type*} [Fintype ι]
+    (φ : Cₛ^n⟮I; F [⋀^ι]→L[𝕜] 𝕜, fun x ↦ V x [⋀^ι]→L[𝕜] 𝕜⟯)
+    (s : ι → Cₛ^n⟮I; F, V⟯) :
+    dsimp% only [ContinuousMap.coe_mk]
+      ((restrictContinuousAlternatingLinearMap I F n V 𝕜 U ι φ).evalAlternating
+          (fun i ↦ (s i).restrict U) =
+        (φ.evalAlternating s).comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)) := by
+  ext y
+  simp only [evalAlternating_apply, restrictContinuousAlternatingLinearMap_apply]
+  exact congrArg (φ (y : M)) (funext fun i ↦ restrict_apply (s i) U y)
+
 /-- Restricting a contraction with a section `a` restricts the alternating section and the
 contracting section. -/
 @[simp]

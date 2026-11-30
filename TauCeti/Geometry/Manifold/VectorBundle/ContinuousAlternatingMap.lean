@@ -39,9 +39,9 @@ Given a `C^n` fibrewise bilinear pairing of target bundles, the fibrewise paired
 alternating-bundle sections on an arbitrary source vector bundle is again `C^n`
 (`ContMDiffWithinAt.pairedWedge_bundle`, `ContMDiffOn.pairedWedge_bundle`,
 `ContMDiffAt.pairedWedge_bundle`), computed in coordinates by
-`ContinuousAlternatingMap.inCoordinates_pairedWedge`. For a pullback along a map `g` that is `C^n`
-at `x₀`, `TauCeti.contMDiffAt_pullbackContinuousAlternating_iff` identifies pointwise `C^n`
-regularity of a family into `g *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)` with that into
+`ContinuousAlternatingMap.inCoordinates_pairedWedge`. For a pullback along a continuous map `g`
+that is `C^n` at `x₀`, `TauCeti.contMDiffAt_pullbackContinuousAlternating_iff` identifies pointwise
+`C^n` regularity of a family into `g *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)` with that into
 `fun y ↦ (g *ᵖ V) y [⋀^ι]→L[𝕜] G`. On trivial domain bundles with constant codomain `F₂`,
 constant alternating maps define `C^n` sections both for arbitrary normed fibres
 (`TauCeti.contMDiff_const_continuousAlternatingMap_trivial`) and, over a complete field `𝕜`, for

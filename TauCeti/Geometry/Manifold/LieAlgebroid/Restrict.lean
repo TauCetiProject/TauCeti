@@ -271,14 +271,9 @@ theorem anchorDeriv_apply_eq_restrict_anchorDeriv_apply {x : U}
     {f : C^∞⟮I, M; ℝ⟯} {g : C^∞⟮I, U; ℝ⟯}
     (hfg : (g : U → ℝ) =ᶠ[𝓝 x] (f : M → ℝ) ∘ (Subtype.val : U → M)) :
     A.anchorDeriv a f (x : M) = (A.restrict U).anchorDeriv b g x := by
-  have hanc : (A.restrict U).anchor x (b x) = A.anchor (x : M) (a (x : M)) :=
-    (A.restrict_anchor_apply U x (b x)).trans <|
-      (Manifold.tangentSpaceOpenEquiv_symm_apply x _).trans <|
-        congrArg (A.anchor (x : M)) hab.symm
-  rw [anchorDeriv_apply, anchorDeriv_apply, hfg.mvfderiv_eq, hanc,
-    ← Manifold.mvfderiv_comp_subtype_val (f : M → ℝ) x]
-  -- `TangentSpace I (x : M)` and `TangentSpace I x` are both definitionally the model space `E`.
-  rfl
+  rw [anchorDeriv_apply, anchorDeriv_apply, hfg.mvfderiv_eq, A.restrict_anchor_apply U x (b x),
+    ← hab, mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
+    Manifold.mfderiv_comp_subtype_val_apply, Manifold.tangentSpaceOpenEquiv_symm_apply]
 
 /-- The bracket of two sections over `U` at a point `x` is the bracket at `x` of any two global
 sections agreeing with them near `x`. -/

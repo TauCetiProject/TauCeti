@@ -150,9 +150,10 @@ theorem trivializationAt_continuousAlternatingMap_apply_snd (x₀ : B) {x : B}
   ext v
   simp [trivializationAt_continuousAlternatingMap_apply, ContinuousAlternatingMap.inCoordinates]
 
-/-- Reading a continuous alternating fibre map on a pullback bundle `(g : N → B) *ᵖ V` in the
-trivialization at `x₀` agrees with reading it in the trivialization of the original alternating-map
-bundle at `g x₀`. -/
+/-- For a continuous map `g` and alternating maps valued in a fixed normed space `F`, reading a
+continuous alternating fibre map on the pullback bundle `(g : N → B) *ᵖ V` in the trivialization at
+`x₀` agrees with reading it in the trivialization of the original alternating-map bundle at
+`g x₀`. -/
 theorem trivializationAt_pullbackContinuousAlternating_snd {N K : Type*} [TopologicalSpace N]
     [FunLike K N B] [ContinuousMapClass K N B] (g : K) {x₀ x : N}
     (φx : ((g : N → B) *ᵖ V) x [⋀^ι]→L[𝕜] F) :
