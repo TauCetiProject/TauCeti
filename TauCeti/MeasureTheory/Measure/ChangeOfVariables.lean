@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # Densities of pushforwards under an injective change of variables
@@ -36,6 +38,12 @@ this file derives the consequences for pushforwards of measures `μ` restricted 
   finite there), integrals of a function `Φ` with `Φ 0 = 0` of the
   density of the pushforward are integrals over `S`:
   `∫ Φ (d(T₊ (μ|S))/dσ) dσ = ∫_S J x * Φ (dμ/dρ (x) / J x) dρ`.
+* If `T` is measurable on `S` and each measurable `s ⊆ S` has image of `σ`-measure
+  `∫⁻ x in s, J x ∂ρ`, then `T` pushes `ρ` restricted to `S` with density `J` forward to `σ`
+  restricted to `T '' S`. When moreover `T` restricts to a measurable embedding of `S` and `J` is
+  almost everywhere measurable and finite on `S`, lower integrals, integrability and Bochner
+  integrals over `T '' S` against `σ` are computed on `S` against `ρ` weighted by `J`, for
+  arbitrary integrands.
 
 ## Main statements
 
@@ -44,7 +52,13 @@ this file derives the consequences for pushforwards of measures `μ` restricted 
 * `MeasureTheory.Measure.restrict_eq_withDensity_indicator_rnDeriv_map_restrict`: the Jacobian
   equation, as an identity of measures;
 * `MeasureTheory.Measure.lintegral_comp_rnDeriv_map_restrict`: integrals of functions of the
-  density of the pushforward, as integrals over the source.
+  density of the pushforward, as integrals over the source;
+* `MeasureTheory.Measure.map_withDensity_eq_restrict_image`: the pushforward of the weighted
+  source measure, from the measures of images of measurable subsets;
+* `MeasureTheory.setLIntegral_image_eq_of_map_withDensity`,
+  `MeasureTheory.integrableOn_image_iff_of_map_withDensity`,
+  `MeasureTheory.setIntegral_image_eq_of_map_withDensity`: lower integrals, integrability and
+  Bochner integrals over the image, as weighted quantities on the source.
 -/
 
 public section
@@ -193,4 +207,81 @@ theorem lintegral_comp_rnDeriv_map_restrict [SigmaFinite ρ] [SigmaFinite σ] {T
         exact hcov S hSm subset_rfl _
     _ = _ := lintegral_congr_ae hJac
 
+/-- If `T` is measurable on a measurable set `S` and every measurable `s ⊆ S` has image of
+`σ`-measure `∫⁻ x in s, J x ∂ρ`, then `T` pushes `ρ` restricted to `S` with density `J` forward to
+`σ` restricted to `T '' S`. -/
+theorem map_withDensity_eq_restrict_image [SFinite ρ] {T : X → Y} {S : Set X} {J : X → ℝ≥0∞}
+    (hSm : MeasurableSet S) (hT : Measurable (S.domRestrict T))
+    (hcov : ∀ s, MeasurableSet s → s ⊆ S → σ (T '' s) = ∫⁻ x in s, J x ∂ρ) :
+    ((ρ.restrict S).withDensity J).map T = σ.restrict (T '' S) := by
+  have hTa : AEMeasurable T ((ρ.restrict S).withDensity J) :=
+    ((aemeasurable_restrict_iff_comap_subtype hSm).2 hT.aemeasurable).mono_ac
+      (withDensity_absolutelyContinuous _ _)
+  ext A hA
+  have hpre : MeasurableSet (T ⁻¹' A ∩ S) := by
+    rw [inter_comm, ← Subtype.image_preimage_coe]
+    exact hSm.subtype_image (hT hA)
+  rw [map_apply_of_aemeasurable hTa hA, withDensity_apply', restrict_restrict' hSm,
+    restrict_apply hA, ← image_preimage_inter]
+  exact (hcov _ hpre inter_subset_right).symm
+
 end MeasureTheory.Measure
+
+namespace MeasureTheory
+
+open Set
+open scoped ENNReal
+
+variable {X Y G : Type*} [MeasurableSpace X] [MeasurableSpace Y] [NormedAddCommGroup G]
+  [NormedSpace ℝ G] {ρ : Measure X} {σ : Measure Y} {T : X → Y} {S : Set X} {J : X → ℝ≥0∞}
+
+/-- A map restricting to a measurable embedding of `S` and pushing `ρ` restricted to `S` with
+density `J` forward to `σ` restricted to `T '' S` identifies that restriction with the pushforward
+of the subtype pullback of `ρ` with density `J`. -/
+private theorem map_domRestrict_comap_withDensity (hSm : MeasurableSet S)
+    (hT : MeasurableEmbedding (S.domRestrict T))
+    (hmap : ((ρ.restrict S).withDensity J).map T = σ.restrict (T '' S)) :
+    ((ρ.withDensity J).comap ((↑) : S → X)).map (S.domRestrict T) = σ.restrict (T '' S) := by
+  rw [Measure.map_domRestrict_comap_subtypeVal _ hSm
+    ((aemeasurable_restrict_iff_comap_subtype hSm).2 hT.measurable.aemeasurable),
+    restrict_withDensity hSm, hmap]
+
+/-- If `T` restricts to a measurable embedding of a measurable set `S` and pushes `ρ` restricted to
+`S` with an almost everywhere measurable and finite density `J` forward to `σ` restricted to
+`T '' S`, then lower integrals over `T '' S` against `σ` are integrals over `S` against `ρ` weighted
+by `J`. The integrand need not be measurable. -/
+theorem setLIntegral_image_eq_of_map_withDensity (hSm : MeasurableSet S)
+    (hT : MeasurableEmbedding (S.domRestrict T)) (hJ : AEMeasurable J (ρ.restrict S))
+    (hJ_lt : ∀ᵐ x ∂ρ.restrict S, J x < ∞)
+    (hmap : ((ρ.restrict S).withDensity J).map T = σ.restrict (T '' S)) (g : Y → ℝ≥0∞) :
+    ∫⁻ y in T '' S, g y ∂σ = ∫⁻ x in S, J x * g (T x) ∂ρ := by
+  rw [← map_domRestrict_comap_withDensity hSm hT hmap, hT.lintegral_map]
+  exact (lintegral_subtype_comap hSm fun x ↦ g (T x)).trans
+    (setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ ρ hJ _ hSm hJ_lt)
+
+/-- Under the hypotheses of `setLIntegral_image_eq_of_map_withDensity`, a function is integrable
+on `T '' S` against `σ` if and only if its pullback weighted by `J` is integrable on `S` against
+`ρ`. -/
+theorem integrableOn_image_iff_of_map_withDensity (hSm : MeasurableSet S)
+    (hT : MeasurableEmbedding (S.domRestrict T)) (hJ : AEMeasurable J (ρ.restrict S))
+    (hJ_lt : ∀ᵐ x ∂ρ.restrict S, J x < ∞)
+    (hmap : ((ρ.restrict S).withDensity J).map T = σ.restrict (T '' S)) (g : Y → G) :
+    IntegrableOn g (T '' S) σ ↔ IntegrableOn (fun x ↦ (J x).toReal • g (T x)) S ρ := by
+  rw [IntegrableOn, ← map_domRestrict_comap_withDensity hSm hT hmap, hT.integrable_map_iff,
+    Set.domRestrict_eq, ← Function.comp_assoc, ← integrableOn_iff_comap_subtypeVal hSm,
+    IntegrableOn, restrict_withDensity hSm, integrable_withDensity_iff_integrable_smul₀' hJ hJ_lt]
+  rfl
+
+/-- Under the hypotheses of `setLIntegral_image_eq_of_map_withDensity`, Bochner integrals over
+`T '' S` against `σ` are integrals over `S` against `ρ` weighted by `J`. The integrand need not be
+measurable or integrable. -/
+theorem setIntegral_image_eq_of_map_withDensity (hSm : MeasurableSet S)
+    (hT : MeasurableEmbedding (S.domRestrict T)) (hJ : AEMeasurable J (ρ.restrict S))
+    (hJ_lt : ∀ᵐ x ∂ρ.restrict S, J x < ∞)
+    (hmap : ((ρ.restrict S).withDensity J).map T = σ.restrict (T '' S)) (g : Y → G) :
+    ∫ y in T '' S, g y ∂σ = ∫ x in S, (J x).toReal • g (T x) ∂ρ := by
+  rw [← map_domRestrict_comap_withDensity hSm hT hmap, hT.integral_map]
+  exact (integral_subtype_comap hSm fun x ↦ g (T x)).trans
+    (setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hJ hJ_lt _ hSm)
+
+end MeasureTheory
