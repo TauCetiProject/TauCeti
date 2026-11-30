@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomMatrix.Wigner.Basic
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 import TauCeti.Analysis.Matrix.SpectralMeasure.ResolventStability
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.RandomMatrix.SpectralMeasure.Diagonal
 
@@ -87,10 +88,7 @@ theorem integral_norm_resolventTransform_wignerMatrix_sub_wignerMatrix_zero_le
     simpa only [Real.norm_eq_abs, sq_abs] using
       (memLp_two_iff_integrable_sq_norm (hη i i.isLt).aestronglyMeasurable).mp (hη i i.isLt)
   have hSi : Integrable S P := (integrable_finsetSum _ fun i _ ↦ hi i).const_mul _
-  have he : MemLp (fun ω ↦ Real.sqrt (S ω)) 2 P := by
-    refine (memLp_two_iff_integrable_sq_norm
-      (Real.continuous_sqrt.comp_aestronglyMeasurable hSi.aestronglyMeasurable)).mpr ?_
-    simpa only [Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (hS _)] using hSi
+  have he : MemLp (fun ω ↦ √(S ω)) 2 P := hSi.memLp_two_sqrt
   have ha := (aemeasurable_wignerMatrix hξ (fun i hi ↦ (hη i hi).aemeasurable))
     |>.integrable_resolventTransform_spectralMeasure
     (fun ω ↦ wignerMatrix_isHermitian ξ η ω (n + 1)) hz
