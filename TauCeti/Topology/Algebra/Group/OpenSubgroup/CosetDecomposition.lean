@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
-public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.Algebra.Group.AddSubgroup.Support
 
@@ -26,9 +25,7 @@ grh-lean (https://github.com/lsernau/grh-lean), commit
 of the image in the discrete coset space.
 
 The coset indicators `x ↦ 1_H (x - a)` themselves are locally constant
-(`OpenAddSubgroup.isLocallyConstant_indicator_sub`), and a translate `x ↦ 1_s (x - a)` of the
-indicator of a compact set, in particular of a compact subgroup, has compact support
-(`IsCompact.hasCompactSupport_indicator_sub`).
+(`OpenAddSubgroup.isLocallyConstant_indicator_sub`).
 -/
 
 public section
@@ -108,13 +105,3 @@ end Indicator
 
 end OpenAddSubgroup
 
-/-- The indicator of a compact set `s`, translated by `a`, has compact support: the support of
-`x ↦ s.indicator f (x - a)` lies in the compact set `s + a`. -/
-theorem IsCompact.hasCompactSupport_indicator_sub {G M : Type*} [AddGroup G] [TopologicalSpace G]
-    [IsTopologicalAddGroup G] [Zero M] {s : Set G} (hs : IsCompact s) (f : G → M) (a : G) :
-    HasCompactSupport fun x ↦ s.indicator f (x - a) := by
-  refine HasCompactSupport.of_support_subset_isCompact
-    (hs.image (f := fun x : G ↦ x + a) (continuous_id.add continuous_const))
-    fun x hx ↦ ⟨x - a, ?_, sub_add_cancel x a⟩
-  by_contra h
-  exact hx (Set.indicator_of_notMem h _)

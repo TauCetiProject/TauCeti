@@ -154,22 +154,9 @@ theorem finiteAdeleHaar_finiteAdelicIdeal_mk0 {N : Ideal (𝓞 K)} (hN : N ≠ �
     finiteAdeleHaar K
         (finiteAdelicIdeal (FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩)) =
       (Ideal.absNorm N : ENNReal)⁻¹ := by
-  set I := FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN⟩
   have _ : Finite (𝓞 K ⧸ N) := Ring.HasFiniteQuotients.finiteQuotient hN
-  have himage : ((↑) : integralAdeles (𝓞 K) K → 𝔸f) ''
-      (completedIdeal K N : Set (integralAdeles (𝓞 K) K)) = finiteAdelicIdeal I := by
-    ext x
-    refine ⟨?_, fun hx ↦ ?_⟩
-    · rintro ⟨y, hy, rfl⟩
-      exact coe_mem_finiteAdelicIdeal_of_mem_completedIdeal hN hy
-    · obtain ⟨t, ht⟩ := toFractionalIdeal_surjective I
-      have hxt := (mem_finiteAdelicIdeal_iff t ht).mp hx
-      have htO := coe_mem_integralAdeles_of_toFractionalIdeal_eq hN ht
-      have hxO : x ∈ integralAdeles (𝓞 K) K := by
-        simpa [← mul_assoc] using mul_mem htO hxt
-      exact ⟨⟨x, hxO⟩, (coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN ⟨x, hxO⟩).mp hx, rfl⟩
   have h := natCard_mul_measure_image_completedIdeal (finiteAdeleHaar K) hN
-  rw [himage, finiteAdeleHaar_integralAdeles, ← Submodule.cardQuot_apply,
+  rw [image_coe_completedIdeal hN, finiteAdeleHaar_integralAdeles, ← Submodule.cardQuot_apply,
     ← Ideal.absNorm_apply] at h
   exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm] at h)
 

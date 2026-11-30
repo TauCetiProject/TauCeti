@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Finite
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Adelic Schwartz–Bruhat functions and their Fourier transform

@@ -118,11 +118,6 @@ private theorem toFractionalIdeal_mul_inv {d t : 𝔸fˣ}
       toFractionalIdeal (d * t⁻¹) := by
   rw [map_mul, map_inv, hd]
 
-/-- The pairing `(x, y) ↦ ψ_f (x y)` is continuous. -/
-theorem continuous_finiteAdeleAddChar_mul :
-    Continuous fun p : 𝔸f × 𝔸f ↦ finiteAdeleAddChar K (LinearMap.mul 𝔸f 𝔸f p.1 p.2) :=
-  continuous_finiteAdeleAddChar.comp continuous_mul
-
 /-- **The annihilator of an open subgroup is compact.** An open subgroup contains an adelic
 ideal `t Ô`, whose annihilator `𝔇⁻¹ t⁻¹ Ô` is compact. -/
 theorem isCompact_characterAnnihilator_finiteAdeleAddChar_of_isOpen {U : AddSubgroup 𝔸f}
