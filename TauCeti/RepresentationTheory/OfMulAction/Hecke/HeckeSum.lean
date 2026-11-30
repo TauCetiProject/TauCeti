@@ -146,7 +146,7 @@ theorem heckeSum_mk_heckeTestMap_single_one_of_normal [U.Normal] (g : G)
   -- `(a g b)⁻¹ = g⁻¹ (g b⁻¹ g⁻¹) a⁻¹` with `g b⁻¹ g⁻¹, a⁻¹ ∈ U` fixing `v`.
   have hmem : ((Quotient.out D : (⊤ : Submonoid G)) : G) ∈ doubleCoset g U U := by
     rw [← HeckeCoset.rep_def]
-    simpa [D] using HeckeCoset.rep_mem D
+    exact HeckeCoset.rep_mk_mem_doubleCoset (H₁ := U) (H₂ := U) ⟨g, Submonoid.mem_top g⟩
   obtain ⟨a, ha, b, hb, hab⟩ := mem_doubleCoset.1 hmem
   have hv (u : G) (hu : u ∈ U) : ρ u v = v := v.property ⟨u, hu⟩
   rw [hab, show (a * g * b)⁻¹ = g⁻¹ * ((g * b⁻¹ * g⁻¹) * a⁻¹) by group, map_mul, map_mul,
