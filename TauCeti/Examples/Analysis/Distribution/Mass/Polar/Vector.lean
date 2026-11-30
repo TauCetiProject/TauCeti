@@ -33,8 +33,9 @@ Three families of examples:
   (`massMeasure_integralInner_sub_self`), while the mass measures of its two terms add up to
   `2 |u| μ` (`massMeasure_integralInner_add_massMeasure_integralInner_neg`). On `ℝ²`, for
   `L(X) = ∫₀¹ X¹(t, 0) dt - ∫₀¹ X¹(t, 0) dt` (`integralInner_segmentMeasure_apply`) this is
-  `‖L‖ = 0` (`massMeasure_segment_sub_self`) against twice the arclength measure of
-  `[0, 1] × {0}` (`massMeasure_segment_add_massMeasure_neg`).
+  `‖L‖ = 0` (`massMeasure_integralInner_segmentMeasure_sub_self`) against twice the arclength
+  measure of `[0, 1] × {0}`
+  (`massMeasure_integralInner_segmentMeasure_add_massMeasure_integralInner_neg`).
 -/
 
 @[expose] public section
@@ -256,14 +257,14 @@ theorem integralInner_segmentMeasure_apply (φ : 𝓓^{n}((⊤ : Opens (Euclidea
 
 /-- **The cancelling pair on `[0, 1] × {0}`.** On `ℝ²`, the functional
 `L(X) = ∫₀¹ X¹(t, 0) dt - ∫₀¹ X¹(t, 0) dt` is zero, so `‖L‖ = 0`. -/
-theorem massMeasure_segment_sub_self :
+theorem massMeasure_integralInner_segmentMeasure_sub_self :
     massMeasure (integralInner n segmentMeasure (EuclideanSpace.single (0 : Fin 2) (1 : ℝ)) -
       integralInner n segmentMeasure (EuclideanSpace.single 0 1)) = 0 :=
   massMeasure_integralInner_sub_self _ _
 
 /-- Adding the mass measures of the two terms of the cancelling pair on `[0, 1] × {0}` would give
 twice the arclength measure of the segment instead, a nonzero measure. -/
-theorem massMeasure_segment_add_massMeasure_neg :
+theorem massMeasure_integralInner_segmentMeasure_add_massMeasure_integralInner_neg :
     massMeasure (integralInner n segmentMeasure (EuclideanSpace.single (0 : Fin 2) (1 : ℝ))) +
       massMeasure (integralInner n segmentMeasure (-EuclideanSpace.single (0 : Fin 2) (1 : ℝ))) =
       (2 : ℝ≥0) • segmentMeasure := by
