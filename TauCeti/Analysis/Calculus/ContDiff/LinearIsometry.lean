@@ -28,22 +28,6 @@ variable {𝕜 D E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- For finite orders and `∞`, a closed linear isometric inclusion reflects smoothness.
-No completeness assumption is needed. -/
-theorem LinearIsometry.comp_contDiff_iff (i : E →ₗᵢ[𝕜] F)
-    (hi : IsClosed (range i)) {f : D → E} {n : ℕ∞} :
-    ContDiff 𝕜 n (i ∘ f) ↔ ContDiff 𝕜 n f := by
-  constructor
-  · rintro ⟨q, hq⟩
-    -- Closedness keeps all Taylor derivatives in the range; the lifting lemma
-    -- reconstructs a Taylor derivative series for f.
-    apply i.exists_hasFTaylorSeriesUpTo_of_comp hq
-    intro m hm x v
-    exact hq.apply_mem_of_range_subset (S := i.toLinearMap.range) hi
-      (by rintro _ ⟨y, rfl⟩; exact ⟨f y, rfl⟩) m hm x v
-  · intro h
-    exact i.contDiff.comp h
-
 /-- A closed linear isometric inclusion reflects finite-order and infinite-order smoothness
 on sets of unique differentiability. -/
 theorem LinearIsometry.comp_contDiffOn_iff (i : E →ₗᵢ[𝕜] F)
@@ -58,6 +42,14 @@ theorem LinearIsometry.comp_contDiffOn_iff (i : E →ₗᵢ[𝕜] F)
     exact hp.contDiffOn
   · intro hf
     exact i.contDiff.comp_contDiffOn hf
+
+/-- For finite orders and `∞`, a closed linear isometric inclusion reflects smoothness.
+No completeness assumption is needed. -/
+theorem LinearIsometry.comp_contDiff_iff (i : E →ₗᵢ[𝕜] F)
+    (hi : IsClosed (range i)) {f : D → E} {n : ℕ∞} :
+    ContDiff 𝕜 n (i ∘ f) ↔ ContDiff 𝕜 n f := by
+  simpa only [contDiffOn_univ] using
+    i.comp_contDiffOn_iff (f := f) (n := n) hi uniqueDiffOn_univ
 
 /-- Smoothness on a set of unique differentiability is reflected by inclusion into an ambient
 normed space for maps with values in a closed submodule. -/

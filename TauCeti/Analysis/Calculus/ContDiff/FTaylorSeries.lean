@@ -254,6 +254,7 @@ theorem LinearIsometry.exists_hasFTaylorSeriesUpToOn_of_comp (i : E →ₗᵢ[�
       EqOn (J m ∘ (p · m)) (q · m) s := by
     intro x hx
     ext v
+    -- Evaluation of postcomposition applies the isometry to the evaluated coefficient.
     change i (p x m v) = q x m v
     have h : (m : WithTop ℕ∞) ≤ n ∧ x ∈ s := ⟨hm, hx⟩
     simp only [p, dite_eq_left h, ContinuousLinearMap.compContinuousMultilinearMap_coe,
@@ -265,6 +266,7 @@ theorem LinearIsometry.exists_hasFTaylorSeriesUpToOn_of_comp (i : E →ₗᵢ[�
   · intro x hx
     apply i.injective
     rw [ContinuousMultilinearMap.curry0_apply]
+    -- At order zero the same postcomposition can be read before evaluating the empty tuple.
     change (J 0 (p x 0)) 0 = (i ∘ f) x
     calc
       _ = q x 0 0 := DFunLike.congr_fun (hJp 0 (by simp) hx) 0
