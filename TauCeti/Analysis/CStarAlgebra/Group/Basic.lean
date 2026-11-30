@@ -413,7 +413,7 @@ instance instStarOrderedRingReducedGroupCStarAlgebra :
 /-- Pulling back `reducedGroupCStarAlgebraTrace Γ` along
 `(reducedGroupCStarAlgebraEquivOfApply hlam).symm` computes the vector state at `lp.single 2 1 1`.
 -/
-theorem reducedGroupCStarAlgebraTrace_symm_equivOfApply [DecidableEq Γ]
+theorem reducedGroupCStarAlgebraTrace_reducedGroupCStarAlgebraEquivOfApply_symm [DecidableEq Γ]
     {lam : Γ → (lp (fun _ : Γ ↦ ℂ) 2 →L[ℂ] lp (fun _ : Γ ↦ ℂ) 2)}
     (hlam : ∀ g ξ h, lam g ξ h = ξ (g⁻¹ * h)) (x : generatedCStarAlgebra ℂ lam) :
     reducedGroupCStarAlgebraTrace Γ ((reducedGroupCStarAlgebraEquivOfApply hlam).symm x) =

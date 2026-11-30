@@ -468,7 +468,8 @@ theorem reducedFreeGroup_trace_unique {ι : Type*} [DecidableEq ι] (a b : ι) (
       (FreeGroup.hasPowersProperty_of_ne hab) ψ
       (by simp [ψ, heCLM, hone]) (fun u v ↦ by simp [ψ, heCLM, htrace]) (e.symm x)
   have hφx : φ x = ψ (e.symm x) := by simp [ψ, heCLM]
-  exact hφx.trans (hψ.trans (reducedGroupCStarAlgebraTrace_symm_equivOfApply hlam x))
+  exact hφx.trans
+    (hψ.trans (reducedGroupCStarAlgebraTrace_reducedGroupCStarAlgebraEquivOfApply_symm hlam x))
 
 end SimplicityAndUniqueTrace
 
