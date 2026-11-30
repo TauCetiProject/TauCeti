@@ -33,8 +33,8 @@ variable {L₀ L₁ : Submodule ℝ E}
 
 /-- The determinant of the second conjugation composed after the reference conjugation is the
 relative Maslov phase from the reference subspace to the second subspace. -/
-theorem det_conjugationEquiv_comp (h₀ : IsMaximalTotallyReal J L₀)
-    (h₁ : IsMaximalTotallyReal J L₁) :
+theorem det_conjugationEquiv_comp_conjugationEquiv_eq_maslovPhase
+    (h₀ : IsMaximalTotallyReal J L₀) (h₁ : IsMaximalTotallyReal J L₁) :
     LinearMap.det ((h₁.conjugationEquiv : E →ₗ⋆[ℂ] E) ∘ₛₗ
       (h₀.conjugationEquiv : E →ₗ⋆[ℂ] E)) = h₀.maslovPhase h₁ := by
   obtain ⟨A, hA⟩ := h₀.exists_linearEquiv_map_eq h₁
@@ -58,20 +58,21 @@ theorem det_conjugationEquiv_comp (h₀ : IsMaximalTotallyReal J L₀)
     Complex.star_def, map_inv₀, div_eq_mul_inv]
 
 /-- The determinant for the reverse composition is the inverse of the forward phase. -/
-theorem det_conjugationEquiv_comp_rev (h₀ : IsMaximalTotallyReal J L₀)
-    (h₁ : IsMaximalTotallyReal J L₁) :
+theorem det_conjugationEquiv_comp_conjugationEquiv_eq_inv_maslovPhase
+    (h₀ : IsMaximalTotallyReal J L₀) (h₁ : IsMaximalTotallyReal J L₁) :
     LinearMap.det ((h₀.conjugationEquiv : E →ₗ⋆[ℂ] E) ∘ₛₗ
       (h₁.conjugationEquiv : E →ₗ⋆[ℂ] E)) = (h₀.maslovPhase h₁)⁻¹ :=
-  (h₁.det_conjugationEquiv_comp h₀).trans (h₀.maslovPhase_symm h₁)
+  (h₁.det_conjugationEquiv_comp_conjugationEquiv_eq_maslovPhase h₀).trans (h₀.maslovPhase_symm h₁)
 
 /-- The reverse composition has the conjugate of the forward determinant. -/
-theorem det_conjugationEquiv_comp_rev_eq_conj (h₀ : IsMaximalTotallyReal J L₀)
-    (h₁ : IsMaximalTotallyReal J L₁) :
+theorem det_conjugationEquiv_comp_conjugationEquiv_eq_conj
+    (h₀ : IsMaximalTotallyReal J L₀) (h₁ : IsMaximalTotallyReal J L₁) :
     LinearMap.det ((h₀.conjugationEquiv : E →ₗ⋆[ℂ] E) ∘ₛₗ
       (h₁.conjugationEquiv : E →ₗ⋆[ℂ] E)) =
       conj (LinearMap.det ((h₁.conjugationEquiv : E →ₗ⋆[ℂ] E) ∘ₛₗ
         (h₀.conjugationEquiv : E →ₗ⋆[ℂ] E))) := by
-  rw [h₀.det_conjugationEquiv_comp_rev h₁, h₀.det_conjugationEquiv_comp h₁]
+  rw [h₀.det_conjugationEquiv_comp_conjugationEquiv_eq_inv_maslovPhase h₁,
+    h₀.det_conjugationEquiv_comp_conjugationEquiv_eq_maslovPhase h₁]
   exact Complex.inv_eq_conj (h₀.norm_maslovPhase h₁)
 
 end IsMaximalTotallyReal
@@ -83,13 +84,13 @@ local notation "J" => LinearMap.restrictScalars ℝ (LinearMap.lsmul ℂ E Compl
 
 /-- For two real inclusions with maximal totally real ranges, the composite of their actual
 canonical involutions has determinant the relative Maslov phase of the ranges. -/
-theorem _root_.LinearMap.det_conjugationOfMaximalTotallyReal_comp
+theorem _root_.LinearMap.det_conjugationOfMaximalTotallyReal_comp_conjugationOfMaximalTotallyReal
     (f₀ : W₀ →ₗ[ℝ] E) (hf₀ : Function.Injective f₀) (h₀ : IsMaximalTotallyReal J f₀.range)
     (f₁ : W₁ →ₗ[ℝ] E) (hf₁ : Function.Injective f₁) (h₁ : IsMaximalTotallyReal J f₁.range) :
     LinearMap.det (f₁.conjugationOfMaximalTotallyReal hf₁ h₁ ∘ₛₗ
       f₀.conjugationOfMaximalTotallyReal hf₀ h₀) = h₀.maslovPhase h₁ := by
   rw [← IsMaximalTotallyReal.toLinearMap_conjugationEquiv_range f₀ hf₀ h₀,
     ← IsMaximalTotallyReal.toLinearMap_conjugationEquiv_range f₁ hf₁ h₁]
-  exact h₀.det_conjugationEquiv_comp h₁
+  exact h₀.det_conjugationEquiv_comp_conjugationEquiv_eq_maslovPhase h₁
 
 end TauCeti

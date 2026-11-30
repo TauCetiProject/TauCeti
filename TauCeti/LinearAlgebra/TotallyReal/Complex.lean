@@ -376,21 +376,11 @@ theorem conjugationEquiv_apply (v : E) :
 theorem conjugationEquiv_symm : hL.conjugationEquiv.symm = hL.conjugationEquiv :=
   LinearEquiv.ext fun _ ↦ rfl
 
-/-- The fixed vectors of the canonical conjugation are precisely the real subspace. -/
-@[simp↓]
-theorem conjugationEquiv_apply_eq_self_iff (v : E) : hL.conjugationEquiv v = v ↔ v ∈ L := by
-  rw [conjugationEquiv_apply, LinearMap.conjugationOfMaximalTotallyReal_eq_self_iff,
-    Submodule.range_subtype]
-
+/-- The canonical conjugation fixes the vectors of the real subspace. -/
 @[simp↓]
 theorem conjugationEquiv_apply_of_mem {v : E} (hv : v ∈ L) : hL.conjugationEquiv v = v :=
-  (hL.conjugationEquiv_apply_eq_self_iff v).2 hv
-
-@[simp↓]
-theorem conjugationEquiv_conjugationEquiv (v : E) :
-    hL.conjugationEquiv (hL.conjugationEquiv v) = v := by
-  simp only [conjugationEquiv_apply,
-    LinearMap.conjugationOfMaximalTotallyReal_conjugationOfMaximalTotallyReal]
+  (L.subtype.conjugationOfMaximalTotallyReal_eq_self_iff L.subtype_injective hL.range_subtype v).2
+    (by simpa using hv)
 
 omit hL in
 /-- The subspace conjugation is the canonical map obtained from any injective real presentation
