@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 public import TauCeti.RepresentationTheory.Continuous.Unitary.HilbertSum
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
-import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # Kazhdan pairs and universe independence for relative property (T)
@@ -121,10 +120,7 @@ theorem IsKazhdanPair.mono_subgroup {Λ K : Subgroup Γ} {F : Finset Γ} {δ : �
     K.IsKazhdanPair.{u} F δ := by
   refine (isKazhdanPair_def K F δ).mpr fun H _ _ _ ρ hρ hξ ↦ ?_
   obtain ⟨v, hv0, hv⟩ := (isKazhdanPair_def Λ F δ).mp h H ρ hρ hξ
-  have hres : (ρ.restrict Λ.subtype).restrict (Subgroup.inclusion hK) = ρ.restrict K.subtype :=
-    DFunLike.ext _ _ fun g ↦ by simp [restrict_apply]
-  exact ⟨v, hv0, hres ▸ (ρ.restrict Λ.subtype).invariants_le_invariants_restrict
-    (Subgroup.inclusion hK) hv⟩
+  exact ⟨v, hv0, ρ.invariants_restrict_antitone hK hv⟩
 
 /-- Pushing forward along a group homomorphism carries Kazhdan pairs to the image subgroup. -/
 theorem IsKazhdanPair.map {G' : Type w} [Group G'] [DecidableEq G'] {Λ : Subgroup Γ}
@@ -135,8 +131,7 @@ theorem IsKazhdanPair.map {G' : Type w} [Group G'] [DecidableEq G'] {Λ : Subgro
   obtain ⟨v, hv0, hv⟩ := (isKazhdanPair_def Λ F δ).mp h H (ρ.restrict f) (hρ.restrict f)
     ⟨ξ, hξ, fun g hg ↦ by
       simpa only [restrict_apply_apply] using hF (f g) (Finset.mem_image_of_mem f hg)⟩
-  change v ∈ Representation.invariants ((ρ.toRepresentation.comp f).comp Λ.subtype) at hv
-  rw [Representation.invariants_comp_comp_subtype ρ.toRepresentation f Λ] at hv
+  rw [invariants_restrict_restrict_subtype] at hv
   exact ⟨v, hv0, hv⟩
 
 /-- Kazhdan pairs are preserved and reflected by group isomorphisms. -/

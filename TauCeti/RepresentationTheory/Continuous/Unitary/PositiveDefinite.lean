@@ -224,6 +224,22 @@ theorem norm_gnsRepresentation_gnsVector_one_sub_lt (h1 : φ 1 = 1) {g : G} {δ 
   rw [hφ.gnsRepresentation_gnsVector_one, norm_sub_rev]
   exact hφ.norm_gnsVector_sub_lt h1 hδ (by simpa using hg)
 
+/-- A uniformly bounded family of continuous semilinear maps on the GNS space that converges to `0`
+on all GNS vectors converges to `0` everywhere. -/
+private theorem tendsto_apply_of_tendsto_gnsVector {ι 𝕜₂ Y : Type*} [NontriviallyNormedField 𝕜₂]
+    {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ] [NormedAddCommGroup Y] [NormedSpace 𝕜₂ Y]
+    {l : Filter ι} {f : ι → hφ.gnsSpace →SL[σ] Y} {C : ℝ}
+    (hbound : ∀ᶠ i in l, ‖f i‖ ≤ C)
+    (hgen : ∀ a : G, Tendsto (fun i ↦ f i (hφ.gnsVector a)) l (𝓝 0)) (z : hφ.gnsSpace) :
+    Tendsto (fun i ↦ f i z) l (𝓝 0) := by
+  refine ContinuousLinearMap.tendsto_apply_of_dense (g := 0) hφ.dense_span_range_gnsVector
+    hbound (fun u hu ↦ ?_) z
+  induction hu using Submodule.span_induction with
+  | mem _ hu => obtain ⟨a, rfl⟩ := hu; exact hgen a
+  | zero => simpa using tendsto_const_nhds
+  | add _ _ _ _ h₁ h₂ => simpa using h₁.add h₂
+  | smul c _ _ h => simpa [map_smulₛₗ] using h.const_smul (σ c)
+
 /-- If all double translates `i ↦ φ (a⁻¹ * s i * b)` converge to `0` along a filter `l`, then
 every matrix coefficient `i ↦ ⟪x, π (s i) y⟫` of the GNS representation `π` converges to `0` along
 `l`. -/
@@ -231,23 +247,10 @@ theorem tendsto_inner_gnsRepresentation_of_tendsto_mul {ι : Type*} {l : Filter 
     (hs : ∀ a b : G, Tendsto (fun i ↦ φ (a⁻¹ * s i * b)) l (𝓝 0)) (x y : hφ.gnsSpace) :
     Tendsto (fun i ↦ ⟪x, hφ.gnsRepresentation (s i) y⟫_𝕜) l (𝓝 0) := by
   have hπ := hφ.isUnitary_gnsRepresentation
-  -- Extend convergence to `0` from the GNS generators to the whole space via density.
-  have tendsto_dense_span {σ : 𝕜 →+* 𝕜} [RingHomIsometric σ]
-      {f : ι → hφ.gnsSpace →SL[σ] 𝕜} {C : ℝ}
-      (hbound : ∀ᶠ i in l, ‖f i‖ ≤ C)
-      (hgen : ∀ a : G, Tendsto (fun i ↦ f i (hφ.gnsVector a)) l (𝓝 0)) (z : hφ.gnsSpace) :
-      Tendsto (fun i ↦ f i z) l (𝓝 0) := by
-    refine ContinuousLinearMap.tendsto_apply_of_dense (g := 0) hφ.dense_span_range_gnsVector
-      hbound (fun u hu ↦ ?_) z
-    induction hu using Submodule.span_induction with
-    | mem _ hu => obtain ⟨a, rfl⟩ := hu; exact hgen a
-    | zero => simpa using tendsto_const_nhds
-    | add _ _ _ _ h₁ h₂ => simpa using h₁.add h₂
-    | smul c _ _ h => simpa [map_smulₛₗ] using h.const_mul (σ c)
   have hgen_right (b : G) :
       Tendsto (fun i ↦ ⟪x, hφ.gnsRepresentation (s i) (hφ.gnsVector b)⟫_𝕜) l (𝓝 0) := by
     simpa only [innerSLFlip_apply_apply] using
-      tendsto_dense_span
+      hφ.tendsto_apply_of_tendsto_gnsVector
         (f := fun i ↦ innerSLFlip 𝕜 (hφ.gnsRepresentation (s i) (hφ.gnsVector b)))
         (C := ‖hφ.gnsVector b‖)
         (Eventually.of_forall fun i ↦
@@ -257,7 +260,7 @@ theorem tendsto_inner_gnsRepresentation_of_tendsto_mul {ι : Type*} {l : Filter 
           simpa only [innerSLFlip_apply_apply, gnsRepresentation_gnsVector, inner_gnsVector,
             mul_assoc] using hs a b) x
   simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using
-    tendsto_dense_span
+    hφ.tendsto_apply_of_tendsto_gnsVector
       (f := fun i ↦ (innerSL 𝕜 x).comp (hφ.gnsRepresentation (s i)))
       (Eventually.of_forall fun i ↦ (ContinuousLinearMap.opNorm_comp_le _ _).trans <| by
         simpa using mul_le_of_le_one_right (norm_nonneg x) (hπ.norm_le_one (s i)))

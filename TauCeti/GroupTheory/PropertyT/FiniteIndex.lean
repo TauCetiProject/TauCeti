@@ -93,14 +93,8 @@ private theorem relativePropertyT_of_exists_invariant_norm_sub_quarter {K Λ : S
   obtain ⟨v, hvK, hvξ⟩ := hF₁ V ρ hρ ξ hξ fun g hg ↦
     (hξF g (Finset.mem_union_left _ hg)).trans_le (min_le_left _ _)
   have hvK' : v ∈ ((ρ.restrict Λ.subtype).restrict (K.subgroupOf Λ).subtype).invariants := by
-    have hres : (ρ.restrict K.subtype).restrict (Λ.subtype.subgroupComap K) =
-        (ρ.restrict Λ.subtype).restrict (K.comap Λ.subtype).subtype :=
-      DFunLike.ext _ _ fun g ↦ by
-        rw [restrict_apply, restrict_apply, restrict_apply, restrict_apply]
-        exact congrArg ρ (MonoidHom.subgroupComap_apply_coe Λ.subtype K g)
-    dsimp only [Subgroup.subgroupOf]
-    exact hres ▸ (ρ.restrict K.subtype).invariants_le_invariants_restrict
-      (Λ.subtype.subgroupComap K) hvK
+    rw [invariants_restrict_restrict_subtype, Subgroup.subgroupOf_map_subtype]
+    exact ρ.invariants_restrict_antitone inf_le_left hvK
   have hmove (q : Q) : ‖ρ.restrict Λ.subtype q.out v - v‖ < 3 / 4 := by
     have hq : ‖ρ (q.out : Γ) ξ - ξ‖ < 1 / 4 :=
       (hξF _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ q)))).trans_le

@@ -26,10 +26,15 @@ on each vector unchanged.
   `ρ' g ∘ T ∘ ρ g⁻¹ = S`.
 * `ContRepresentation.apply_inr_apply_inl`: in a representation of a semidirect product
   `N ⋊[φ] K`, the operator of `k : K` intertwines the action of `n : N` with that of `φ k n`.
+* `ContRepresentation.restrict_restrict`: restricting successively along two homomorphisms equals
+  restricting along their composition.
 * `ContRepresentation.isClosed_invariants`: the invariants of a representation on a Hausdorff
   space are closed, hence complete in a complete ambient space.
 * `ContRepresentation.mem_invariants_restrict`: membership in the invariants of `π|_S` in terms
   of elements of `S`.
+* `ContRepresentation.invariants_restrict_antitone`,
+  `ContRepresentation.invariants_restrict_restrict_subtype`: monotonicity of subgroup invariants
+  and invariants of a subgroup after restriction along a homomorphism.
 * `ContRepresentation.invariants_restrict_bot`, `ContRepresentation.invariants_restrict_top`:
   the invariants of the trivial and whole-group restrictions.
 * `ContRepresentation.apply_mem_invariants_restrict`: for a normal subgroup `S`, the invariants
@@ -95,6 +100,14 @@ theorem apply_inr_apply_inl {R N K V : Type*} [Ring R] [Group N] [Group K] [AddC
   rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, inl_aut,
     map_inv, inv_mul_cancel_right]
 
+/-- Restricting a continuous representation successively along two monoid homomorphisms equals
+restricting along their composition. -/
+theorem restrict_restrict {R G H K V : Type*} [Ring R] [Monoid G] [Monoid H] [Monoid K]
+    [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
+    (π : ContRepresentation R G V) (f : H →* G) (g : K →* H) :
+    (π.restrict f).restrict g = π.restrict (f.comp g) :=
+  rfl
+
 section Closed
 
 variable {R G V : Type*} [Ring R] [Monoid G] [AddCommGroup V] [Module R V]
@@ -130,6 +143,22 @@ variable {R G V : Type*} [Ring R] [Group G] [AddCommGroup V] [TopologicalSpace V
 theorem mem_invariants_restrict {π : ContRepresentation R G V} {S : Subgroup G} {v : V} :
     v ∈ (π.restrict S.subtype).invariants ↔ ∀ s ∈ S, π s v = v := by
   simp [mem_invariants]
+
+/-- Invariants under a subgroup shrink as the subgroup grows. -/
+theorem invariants_restrict_antitone (π : ContRepresentation R G V) :
+    Antitone fun S : Subgroup G ↦ (π.restrict S.subtype).invariants := by
+  intro K Λ hK
+  simpa only [restrict_restrict, Subgroup.subtype_comp_inclusion] using
+    (π.restrict Λ.subtype).invariants_le_invariants_restrict (Subgroup.inclusion hK)
+
+/-- Invariants under a subgroup after restriction along a homomorphism equal the invariants under
+the image subgroup. -/
+theorem invariants_restrict_restrict_subtype {H : Type*} [Group H]
+    (π : ContRepresentation R G V) (f : H →* G) (U : Subgroup H) :
+    ((π.restrict f).restrict U.subtype).invariants =
+      (π.restrict (U.map f).subtype).invariants := by
+  ext v
+  simp
 
 /-- The trivial subgroup fixes everything. -/
 @[simp]
