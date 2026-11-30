@@ -434,47 +434,18 @@ theorem isZero_twoCapSphereSpectralSequence_page_X (r : ℤ) (hr : 3 ≤ r) (pq 
       (isZero_twoCapSphereSpectralSequence_page_two_X pq h₁ h₃ h₂) 3 (by norm_num)
 
 variable (R) in
-/-- The coefficient of `N` of an element of the kernel of the first differential at the poles. -/
-private noncomputable def twoCapSphereKerCoeff :
-    LinearMap.ker (((twoCapSphereSpectralSequence R).page 2).d (-3, 1) (-1, 0)).hom →ₗ[R] R :=
-  LinearMap.fst R R R ∘ₗ (twoCapSpherePolesEquiv R).toLinearMap ∘ₗ Submodule.subtype _
-
-private theorem twoCapSphereKerCoeff_surjective : Function.Surjective (twoCapSphereKerCoeff R) :=
-  fun a ↦ ⟨⟨(twoCapSpherePolesEquiv R).symm (a, -a), LinearMap.mem_ker.2
-    ((twoCapSphereSpectralSequence_page_two_d_eq_zero_iff _).2 (by simp))⟩, by
-      simp [twoCapSphereKerCoeff]⟩
-
-/-- The coefficient of `N` vanishes only at `0` on the kernel of the first differential, and
-nothing enters the poles. -/
-private theorem twoCapSphereKerCoeff_eq_zero_iff
-    (z : LinearMap.ker (((twoCapSphereSpectralSequence R).page 2 le_rfl).d (-3, 1) (-1, 0)).hom) :
-    twoCapSphereKerCoeff R z = 0 ↔
-      (z : ((twoCapSphereSpectralSequence R).page 2 le_rfl).X (-3, 1)) ∈
-        LinearMap.range
-          (((twoCapSphereSpectralSequence R).page 2 le_rfl).d (-5, 2) (-3, 1)).hom := by
-  have h₀ : ((twoCapSphereSpectralSequence R).page 2).d (-5, 2) (-3, 1) = 0 :=
-    (isZero_twoCapSphereSpectralSequence_page_two_X (-5, 2) (by simp) (by simp)
-      (by simp)).eq_of_src _ _
-  rw [h₀, ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot]
-  have hz := (twoCapSphereSpectralSequence_page_two_d_eq_zero_iff (R := R) z.val).1
-    (LinearMap.mem_ker.1 z.property)
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [twoCapSphereKerCoeff, h]⟩
-  rw [twoCapSphereKerCoeff, LinearMap.comp_apply, LinearMap.comp_apply] at h
-  rw [← (twoCapSpherePolesEquiv R).map_eq_zero_iff]
-  simp only [LinearEquiv.coe_coe, Submodule.subtype_apply, LinearMap.fst_apply] at h
-  exact Prod.ext h (by simpa [h] using hz)
-
-variable (R) in
 /-- **`E²_(1,1) = R` for the two-cap model**: the second page (numbered `3`) at the poles is the
 kernel of the first differential, the multiples of `N - S`, identified with `R` by the coefficient
 of `N`. -/
 noncomputable def twoCapSpherePolesPageThreeEquiv :
     ((twoCapSphereSpectralSequence R).page 3).X (-3, 1) ≃ₗ[R] R :=
   ((twoCapSphereSpectralSequence R).iso 2 3 (-3, 1)).symm.toLinearEquiv ≪≫ₗ
-    ((twoCapSphereSpectralSequence R).page 2).homologyLinearEquivOfSurjective
+    ((twoCapSphereSpectralSequence R).page 2).homologyLinearEquivOfAddEqZero
       ((ComplexShape.up' _).next_eq' (by norm_num))
-      ((ComplexShape.up' _).prev_eq' (by norm_num)) (twoCapSphereKerCoeff R)
-      twoCapSphereKerCoeff_surjective twoCapSphereKerCoeff_eq_zero_iff
+      ((ComplexShape.up' _).prev_eq' (by norm_num))
+      (twoCapSpherePolesEquiv R) twoCapSphereSpectralSequence_page_two_d_eq_zero_iff
+      ((isZero_twoCapSphereSpectralSequence_page_two_X (-5, 2) (by simp) (by simp)
+        (by simp)).eq_of_src _ _)
 
 /-- The identification of the second page of the two-cap model at the poles with `R` sends the
 class of an element of the kernel of the first differential to its coefficient of `N`. -/
@@ -484,7 +455,7 @@ theorem twoCapSpherePolesPageThreeEquiv_iso_hom
     twoCapSpherePolesPageThreeEquiv R (((twoCapSphereSpectralSequence R).iso 2 3 (-3, 1)).hom.hom
       (((twoCapSphereSpectralSequence R).page 2).moduleCatKerHomologyClass
         ((ComplexShape.up' _).next_eq' (by norm_num)) z)) = (twoCapSpherePolesEquiv R z).1 := by
-  simp [twoCapSpherePolesPageThreeEquiv, twoCapSphereKerCoeff]
+  simp [twoCapSpherePolesPageThreeEquiv]
 
 variable (R) in
 /-- **The poles from the second page on.** On every page `r ≥ 3` the object of the two-cap model at
