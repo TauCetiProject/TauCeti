@@ -34,9 +34,6 @@ homomorphism on `K₁(CircleRing k)` is not injective.
 ## Main results
 
 * `TauCeti.CircleRing.evalGL_stabilizeGL_rotation`: the loop of `M ⊕ 1` is the rotation loop.
-* `TauCeti.CircleRing.stabilizeGL_rotation_notMem_elementarySubgroup`: no identity
-  stabilization of `M` over `ℝ` is elementary.
-* `TauCeti.CircleRing.mk_rotation_ne_one`: the class of `M` in `K₁(CircleRing ℝ)` is nontrivial.
 * `TauCeti.circle_rotation_not_stably_elementary`: the class of `CircleRing.rotation` in
   `TauCeti.AlgebraicK1 (CircleRing k)` is nontrivial when `k` admits `k →+* ℝ`.
 * `TauCeti.stabilizeGL_circleRing_rotation_notMem_elementarySubgroup`: no identity stabilization of
@@ -76,7 +73,7 @@ theorem evalGL_stabilizeGL_rotation {k : ℕ} (hk : 2 ≤ k) :
 stabilization `!![x, -y; y, x] ⊕ 1` of size `k` over the real circle is not a product of
 elementary matrices: its loop on the unit circle is the rotation loop, which is not
 nullhomotopic relative to the base point, while the loop of an elementary matrix is. -/
-theorem stabilizeGL_rotation_notMem_elementarySubgroup {k : ℕ} (hk : 2 ≤ k) :
+private theorem stabilizeGL_rotation_notMem_elementarySubgroup {k : ℕ} (hk : 2 ≤ k) :
     stabilizeGL (CircleRing ℝ) hk (SpecialLinearGroup.toGL rotation) ∉
       elementarySubgroup (Fin k) (CircleRing ℝ) := by
   intro h
@@ -87,7 +84,7 @@ theorem stabilizeGL_rotation_notMem_elementarySubgroup {k : ℕ} (hk : 2 ≤ k) 
 
 /-- **The rotation matrix has nontrivial class in `K₁`.** The class of `!![x, -y; y, x]` in
 algebraic `K₁` of the real circle is not `1`: no identity stabilization of it is elementary. -/
-theorem mk_rotation_ne_one :
+private theorem mk_rotation_ne_one :
     AlgebraicK1.mk (CircleRing ℝ) 2 (SpecialLinearGroup.toGL rotation) ≠ 1 := by
   rw [Ne, AlgebraicK1.mk_eq_one_iff]
   rintro ⟨k, hk, h⟩

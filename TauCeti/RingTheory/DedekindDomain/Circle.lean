@@ -157,6 +157,13 @@ inverse to each other. -/
 theorem y_sq : (y : CircleRing k) ^ 2 = (1 - x) * (1 + x) := by
   linear_combination (x_sq_add_y_sq (k := k))
 
+/-- For `ε` with `ε² = 1`, `(1 + εx)(1 - εx) = y²` in `CircleRing k`. -/
+theorem one_add_smul_x_mul_one_sub_smul_x {ε : k} (hε : ε ^ 2 = 1) :
+    (1 + ε • x : CircleRing k) * (1 - ε • x) = y ^ 2 := by
+  have hεA : algebraMap k (CircleRing k) ε ^ 2 = 1 := by rw [← map_pow, hε, map_one]
+  rw [Algebra.smul_def ε (x : CircleRing k)]
+  linear_combination -x_sq_add_y_sq (k := k) - x ^ 2 * hεA
+
 /-- **The rotation matrix** `!![x, -y; y, x]` over the circle, which has determinant
 `x² + y² = 1`. Over `k = ℝ`, evaluated at a point `z` of the unit circle it is the rotation of
 the plane by `z`. -/
@@ -525,12 +532,6 @@ theorem stereographicEquiv_symm_invSelf (hε : ε ^ 2 = 1) (h2 : IsUnit (2 : k))
     simpa only [h2.unit_spec, map_ofNat] using
       algebraMap_mul_invSelf_mul_inv_mul_algebraMap
         (S := Localization.Away (1 + ε • x : CircleRing k)) (1 + ε • x : CircleRing k) h2.unit
-
-private theorem one_add_smul_x_mul_one_sub_smul_x (hε : ε ^ 2 = 1) :
-    (1 + ε • x : CircleRing k) * (1 - ε • x) = y ^ 2 := by
-  have hεA : algebraMap k (CircleRing k) ε ^ 2 = 1 := algebraMap_sq_eq_one hε
-  rw [Algebra.smul_def ε (x : CircleRing k)]
-  linear_combination -x_sq_add_y_sq (k := k) - x ^ 2 * hεA
 
 /-- In the overlap `(CircleRing k)[y⁻¹]`, `1 + εx` is a unit whenever `ε² = 1`. -/
 theorem isUnit_one_add_smul_x_away_y (hε : ε ^ 2 = 1) :
