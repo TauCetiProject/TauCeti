@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.KrullDimension.Integral
 public import TauCeti.RingTheory.KrullDimension.Quotient
 import Mathlib.RingTheory.Ideal.UFD
 import Mathlib.RingTheory.KrullDimension.Regular
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.KrullDimension.Basic
 
@@ -308,7 +309,7 @@ theorem exists_algebraicIndependent_of_le_ringKrullDim {A : Type*} [CommRing A] 
     exact_mod_cast Order.length_le_coheight_head
   rw [ringKrullDim_eq_toNat_trdeg k (A ⧸ Q)] at hQ
   have hs' : Algebra.adjoin k (Ideal.Quotient.mkₐ k Q '' s) = ⊤ := by
-    rw [Algebra.adjoin_image, hs, Algebra.map_top, AlgHom.range_eq_top]
+    rw [Algebra.adjoin_image_eq_range _ hs, AlgHom.range_eq_top]
     exact Ideal.Quotient.mkₐ_surjective k Q
   -- Every `a` is the image of `⟨a, _⟩` under the inclusion `algebraMap` of `⊤ = adjoin k s'`.
   have : Algebra.IsAlgebraic (Algebra.adjoin k (Ideal.Quotient.mkₐ k Q '' s)) (A ⧸ Q) :=
