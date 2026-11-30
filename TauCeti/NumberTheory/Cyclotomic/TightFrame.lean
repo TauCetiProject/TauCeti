@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.Analysis.Polynomial.L1Norm
 import Mathlib.Algebra.Field.GeomSum
+import TauCeti.RingTheory.Polynomial.Cyclotomic.TraceDualBounds
 
 /-!
 # Tight frames from powers of a root of unity
@@ -18,8 +21,14 @@ base field, form a tight frame. Repeating the powers repeats the frame bound. In
 repeating them `n` times and dividing by `n` gives a resolution of the identity. This is the
 normalization used to pull back the Hermitian forms of theta functions along the frame.
 
+`TauCeti.cyclotomic_corrected_frame_length_le` bounds the squared-coefficient sum with
+its real-part correction using the pointwise estimate for scaled trace-dual coefficients.
+
 The cyclotomic frame is the one in `New.Parameters.isTightFrame_pow` of lsernau/grh-lean
-(`grh/src/New/Derivatives/Vacuum/TightFrames.lean`, commit `72fead1`).
+(`grh/src/New/Derivatives/Vacuum/TightFrames.lean`). The length estimate follows
+`New.Data.le_b_of_eq_dualResolutionFactor` (`grh/src/New/Derivatives/Vacuum/ShortVectors.lean`).
+Both references are to revision `72fead1`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 open Matrix
@@ -96,3 +105,38 @@ theorem conjTranspose_mul_self_embeddingsMatrix_repeat_pow_div [Field E] [Algebr
   rw [hc, one_smul]
 
 end PowerBasis
+
+namespace TauCeti
+
+open Polynomial
+
+/-- Bound the sum of squared norms of the scaled cyclotomic quotient coefficients divided by
+the derivative evaluations, with the real-part correction `2 * a.re`. The family `z` lies on
+the unit circle. This bounds the corrected frame length when `z` gives the embedding images of
+the primitive root and `a` is the common trace-dual scaling, as in
+`New.Data.le_b_of_eq_dualResolutionFactor`. -/
+theorem cyclotomic_corrected_frame_length_le {ι : Type*} [Fintype ι] {n m : ℕ}
+    (h : m.primeFactors ⊆ n.primeFactors) (z : ι → ℂ) (hz : ∀ t, ‖z t‖ = 1) (a : ℂ) :
+    (n * m : ℕ) * (1 + ∑ t, ∑ i : Fin (n * m).totient,
+      ‖a * (cyclotomic (n * m) ℂ /ₘ (X - C (z t))).coeff i /
+        (cyclotomic (n * m) ℂ).derivative.eval (z t)‖ ^ 2) + 2 * a.re ≤
+      (n * m : ℕ) * (1 + (n * m).totient * ∑ t,
+        (‖a‖ * (cyclotomic n ℂ).l1Norm / (m * ‖(cyclotomic n ℂ).derivative.eval (z t ^ m)‖)) ^ 2) +
+      2 * ‖a‖ := by
+  have hs :
+      (∑ t, ∑ i : Fin (n * m).totient,
+        ‖a * (cyclotomic (n * m) ℂ /ₘ (X - C (z t))).coeff i /
+          (cyclotomic (n * m) ℂ).derivative.eval (z t)‖ ^ 2) ≤
+      (n * m).totient * ∑ t,
+        (‖a‖ * (cyclotomic n ℂ).l1Norm /
+          (m * ‖(cyclotomic n ℂ).derivative.eval (z t ^ m)‖)) ^ 2 := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun t _ ↦ ?_
+    simpa only [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using
+      (Finset.sum_le_card_nsmul Finset.univ _ _ fun (i : Fin (n * m).totient) _ ↦
+        pow_le_pow_left₀ (norm_nonneg _)
+          (norm_mul_coeff_cyclotomic_mul_divByMonic_X_sub_C_div_eval_derivative_le h (hz t) a i) 2)
+  gcongr
+  exact Complex.re_le_norm a
+
+end TauCeti

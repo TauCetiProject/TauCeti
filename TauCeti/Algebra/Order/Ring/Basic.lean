@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.GroupWithZero.Basic
+import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -19,7 +20,8 @@ also locally integrable.
 
 In an ordered semiring, for `s, t ≥ 0` and `i + j ≤ M`, the product `(1 + s) ^ i (1 + t) ^ j` is
 at most `(1 + s + t) ^ M`. This combines polynomial weights in two variables into one, as in
-decay estimates in `1 + ‖ξ‖ + ‖m‖`.
+decay estimates in `1 + ‖ξ‖ + ‖m‖`. Also `(n : α) * b` is nonnegative as soon as `0 < n → 0 ≤ b`
+(`TauCeti.natCast_mul_nonneg`).
 
 In an ordered semiring, `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for `0 ≤ a ≤ 1`. With subtraction this
 reads `(1 + a) ^ n ≤ 1 + (2 ^ n - 1) a`; over the reals the right side is the chord of
@@ -33,6 +35,7 @@ Bernoulli's inequality `1 + n a ≤ (1 + a) ^ n`.
   `s, t ≥ 0` and `i + j ≤ M`.
 * `TauCeti.one_add_pow_add_le_one_add_two_pow_mul`: `(1 + a) ^ n + a ≤ 1 + 2 ^ n a` for
   `0 ≤ a ≤ 1`.
+* `TauCeti.natCast_mul_nonneg`: `0 ≤ (n : α) * b` when `0 < n → 0 ≤ b`.
 -/
 
 public section
@@ -79,5 +82,13 @@ theorem one_add_pow_add_le_one_add_two_pow_mul {α : Type*} [Semiring α] [Parti
       _ = 1 + 2 ^ (n + 1) * a := by
           simp only [pow_succ, mul_two, add_mul]
           ac_rfl
+
+/-- In an ordered semiring, `(n : α) * b` is nonnegative whenever `0 ≤ b` holds for positive
+`n`. -/
+theorem natCast_mul_nonneg {α : Type*} [Semiring α] [PartialOrder α] [IsOrderedRing α]
+    {n : ℕ} {b : α} (hb : 0 < n → 0 ≤ b) : 0 ≤ (n : α) * b := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  · exact mul_nonneg (Nat.cast_nonneg _) (hb hn)
 
 end TauCeti
