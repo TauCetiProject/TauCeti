@@ -128,9 +128,7 @@ def fixedSubgroupPowEnd : Monoid.End (fixedSubgroup (F ^ n)) :=
     induction k with
     | zero => simp
     | succ k ih =>
-      rw [pow_succ', pow_succ']
-      change (F.fixedSubgroupPowEnd n ((F.fixedSubgroupPowEnd n ^ k) a) : G) = F ((F ^ k) a)
-      rw [coe_fixedSubgroupPowEnd_apply, ih]
+      simp only [pow_succ', coe_mul, Function.comp_apply, coe_fixedSubgroupPowEnd_apply, ih]
   ext a
   exact (h n a).trans a.property
 

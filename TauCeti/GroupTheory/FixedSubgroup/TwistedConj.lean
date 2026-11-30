@@ -28,7 +28,7 @@ variable {G : Type*} [Group G] (F : Monoid.End G) (d : ℕ)
 local notation "Gₙ" => fixedSubgroup ((F ^ d : Monoid.End G) : G →* G)
 
 /-- The twisted action on the `F^d`-fixed subgroup, read in the ambient group. -/
-theorem coe_fixedSubgroupPowEnd_twistedConjAction_smul (y δ : Gₙ) :
+@[simp] theorem coe_fixedSubgroupPowEnd_twistedConjAction_smul (y δ : Gₙ) :
     letI := (F.fixedSubgroupPowEnd d).twistedConjAction.toSMul
     (↑(y • δ) : G) = (y : G) * δ * (F y)⁻¹ := by
   rw [twistedConjAction_smul (F.fixedSubgroupPowEnd d : Gₙ →* Gₙ) y δ]
