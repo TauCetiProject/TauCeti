@@ -115,6 +115,21 @@ theorem signTwisted_comp_of_surjective {f : G' →+ G} (hf : Function.Surjective
   obtain ⟨g', rfl⟩ := hf g
   exact hv g' z
 
+/-- **Periodic maps along the image of a subgroup.** For a subgroup `H` of `G` and `j : G →+ B`, the
+maps periodic along the image `j(H)`, read as a subgroup of `B`, are the maps periodic along the
+restriction of `j` to `H`. For the subgroup `ker ι` of a lattice `Λ ⊆ ℂ` these are the maps on the
+double cover `ℂ ⧸ j(ker ι)`. -/
+theorem signTwisted_subtype_map_zero {B : Type*} [AddCommGroup B] (j : G →+ B)
+    (H : AddSubgroup G) :
+    (signTwisted R (H.map j).subtype 0 : Submodule R (B → E)) =
+      signTwisted R (j.domRestrict H) 0 := by
+  have hf : Function.Surjective ((j.domRestrict H).codRestrict (H.map j) fun h ↦
+      AddSubgroup.mem_map_of_mem j h.property) := by
+    rintro ⟨_, h, hh, rfl⟩
+    exact ⟨⟨h, hh⟩, rfl⟩
+  rw [← signTwisted_comp_of_surjective hf, AddMonoidHom.zero_comp]
+  rfl
+
 /-- Restricting the lattice to a subgroup `H` keeps twisted maps twisted, by the restriction of the
 sign character. -/
 theorem signTwisted_le_signTwisted_domRestrict (H : AddSubgroup G) :

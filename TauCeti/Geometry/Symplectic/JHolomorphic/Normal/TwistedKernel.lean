@@ -49,9 +49,9 @@ Every other sign character `φ` of `ker ι` has `φ (ω₀ + ω₀) = 1` for `ι
 `-1` on the solutions twisted by `φ` (`TauCeti.signTwistedTranslate_mul_self`). So these solutions
 carry a complex structure and form a real space of even dimension
 (`TauCeti.even_finrank_signTwisted_domRestrict_ker_inf_cauchyRiemannKernel`; an
-infinite-dimensional space has `finrank` zero). Once the Fredholm realization is in place, the
-kernels of these twisted operators of the double cover would therefore jump only by even
-dimensions; that consequence is not proved here.
+infinite-dimensional space has `finrank` zero). For the Fredholm realizations on the double cover
+the kernels are therefore of even dimension
+(`TauCeti.even_finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker`).
 
 ## References
 
