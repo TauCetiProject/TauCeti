@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.TwoBody.CollisionTime
-public import TauCeti.Dynamics.HardSphere.Scattering
 public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.InnerProductSpace.Reflection
@@ -21,7 +20,9 @@ trajectory through a grazing contact.
 ## References
 
 * I. Gallagher, L. Saint-Raymond and B. Texier, *From Newton to Boltzmann: Hard Spheres and
-  Short-range Potentials*, §2.1, free flights and post-collisional velocity.
+  Short-range Potentials*, §§2.2 and 4.1, post-collisional velocity and the right-continuous flow.
+* T. Bodineau, I. Gallagher, L. Saint-Raymond and S. Simonella,
+  *Statistical dynamics of a hard sphere gas*, §1.1.
 -/
 
 public section
@@ -35,24 +36,6 @@ namespace TauCeti.HardSphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- At nonzero radius the reflection has the usual unit-normal impulse formula. -/
-theorem relativeReflection_apply_of_norm {ε : ℝ} {q : E} (hε : 0 < ε) (hq : ‖q‖ = ε)
-    (u : E) :
-    (ℝ ∙ q)ᗮ.reflection u = u - (2 * inner ℝ u (ε⁻¹ • q)) • (ε⁻¹ • q) := by
-  rw [TauCeti.reflection_orthogonal_singleton_apply_div_norm_sq, hq,
-    real_inner_smul_right, smul_smul, real_inner_comm q u]
-  congr 2
-  field_simp
-
-/-- Pair scattering induces the hyperplane reflection on the relative velocity. -/
-theorem scatter_sub_eq_relativeReflection {ε : ℝ} {q : E} (hε : 0 < ε) (hq : ‖q‖ = ε)
-    (v w : E) :
-    (scatter (ε⁻¹ • q) (v, w)).1 - (scatter (ε⁻¹ • q) (v, w)).2 =
-      (ℝ ∙ q)ᗮ.reflection (v - w) := by
-  rw [scatter_apply, relativeReflection_apply_of_norm hε hq]
-  simp only [mul_smul, two_smul]
-  abel
-
 /-- The nongrazing first contact occurs by time `s`. -/
 def HasCollisionBy (ε s : ℝ) (a u : E) : Prop :=
   inner ℝ a u < 0 ∧ 0 < collisionDiscriminant ε a u ∧ collisionTime ε a u ≤ s
@@ -61,6 +44,10 @@ def HasCollisionBy (ε s : ℝ) (a u : E) : Prop :=
 theorem hasCollisionBy_iff (ε s : ℝ) (a u : E) :
     HasCollisionBy ε s a u ↔
       inner ℝ a u < 0 ∧ 0 < collisionDiscriminant ε a u ∧ collisionTime ε a u ≤ s := .rfl
+
+/-- The velocity of a nongrazing collision is nonzero. -/
+theorem HasCollisionBy.ne_zero {ε s : ℝ} {a u : E} (h : HasCollisionBy ε s a u) : u ≠ 0 :=
+  TauCeti.ne_zero_of_inner_lt_zero h.1
 
 /-- Evolve a relative position and velocity, reading the outgoing velocity at the collision. -/
 def twoBodyMap (ε s : ℝ) (a u : E) : E × E := by
@@ -94,8 +81,8 @@ theorem norm_twoBodyMap_snd (ε s : ℝ) (a u : E) : ‖(twoBodyMap ε s a u).2�
     exact LinearIsometryEquiv.norm_map _ _
   · rw [twoBodyMap_of_not_hasCollisionBy h]
 
-/-- Being strictly inside the collision sphere at a nonnegative free-flight time forces a
-nongrazing collision before that time. -/
+/-- Starting outside the collision sphere, being strictly inside it at a nonnegative free-flight
+time `s` forces a nongrazing collision by time `s`. -/
 theorem hasCollisionBy_of_norm_lt {ε s : ℝ} {a u : E} (ha : ε ≤ ‖a‖)
     (hs : 0 ≤ s) (h : ‖a + s • u‖ < ε) : HasCollisionBy ε s a u := by
   have happ : inner ℝ a u < 0 := by
@@ -103,7 +90,7 @@ theorem hasCollisionBy_of_norm_lt {ε s : ℝ} {a u : E} (ha : ε ≤ ‖a‖)
     have hz : (0 : ℝ) ∈ Ici 0 := mem_Ici.mpr le_rfl
     have hm := monotoneOn_norm_add_smul_of_inner_nonneg hn hz hs hs
     exact h.not_ge (ha.trans (by simpa only [zero_smul, add_zero] using hm))
-  have hu : u ≠ 0 := fun hu ↦ by simp [hu] at happ
+  have hu : u ≠ 0 := TauCeti.ne_zero_of_inner_lt_zero happ
   have hsq : ‖a + s • u‖ ^ 2 - ε ^ 2 < 0 :=
     sub_neg.mpr (pow_lt_pow_left₀ h (norm_nonneg _) (by decide))
   have hneg := mul_neg_of_pos_of_neg (sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu)) hsq
@@ -116,18 +103,28 @@ theorem hasCollisionBy_of_norm_lt {ε s : ℝ} {a u : E} (ha : ε ≤ ‖a‖)
   have htime := lt_of_mul_lt_mul_right (lt_of_add_lt_add_left hsqrt) (sq_nonneg ‖u‖)
   exact ⟨happ, hD, htime.le⟩
 
+/-- Reflection of the incoming velocity at a nongrazing contact has positive radial component. -/
+theorem inner_collisionTime_reflection_pos {ε : ℝ} {a u : E} (hu : u ≠ 0)
+    (hD : 0 < collisionDiscriminant ε a u) :
+    0 < inner ℝ (a + collisionTime ε a u • u)
+      ((ℝ ∙ (a + collisionTime ε a u • u))ᗮ.reflection u) := by
+  rw [TauCeti.inner_reflection_orthogonal_singleton]
+  exact neg_pos.mpr ((inner_collisionTime_velocity_lt_zero_iff hu).2 hD)
+
 /-- The two-body map cannot take a separated initial pair inside the collision sphere. -/
 theorem le_norm_twoBodyMap_fst {ε s : ℝ} {a u : E}
-    (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖) (hs : 0 ≤ s) : ε ≤ ‖(twoBodyMap ε s a u).1‖ := by
+    (ha : ε ≤ ‖a‖) (hs : 0 ≤ s) : ε ≤ ‖(twoBodyMap ε s a u).1‖ := by
+  by_cases hε : 0 ≤ ε
+  swap
+  · exact (le_of_not_ge hε).trans (norm_nonneg _)
   by_cases h : HasCollisionBy ε s a u
   · rw [twoBodyMap_of_hasCollisionBy h]
-    obtain ⟨happ, hD, ht⟩ := (hasCollisionBy_iff ε s a u).1 h
+    obtain ⟨_, hD, ht⟩ := (hasCollisionBy_iff ε s a u).1 h
     let q := a + collisionTime ε a u • u
-    have hu : u ≠ 0 := fun hu ↦ by simp [hu] at happ
+    have hu : u ≠ 0 := h.ne_zero
     have hq : ‖q‖ = ε := norm_collisionTime hε hu hD.le
-    have hout : 0 ≤ inner ℝ q ((ℝ ∙ q)ᗮ.reflection u) := by
-      rw [TauCeti.inner_reflection_orthogonal_singleton]
-      exact neg_nonneg.mpr (inner_collisionTime_velocity_lt_zero_iff hu |>.2 hD).le
+    have hout : 0 ≤ inner ℝ q ((ℝ ∙ q)ᗮ.reflection u) :=
+      (inner_collisionTime_reflection_pos hu hD).le
     have hzero : (0 : ℝ) ∈ Ici 0 := mem_Ici.mpr le_rfl
     have hmono := monotoneOn_norm_add_smul_of_inner_nonneg hout hzero
       (mem_Ici.mpr (sub_nonneg.mpr ht)) (sub_nonneg.mpr ht)
@@ -135,47 +132,24 @@ theorem le_norm_twoBodyMap_fst {ε s : ℝ} {a u : E}
   · rw [twoBodyMap_of_not_hasCollisionBy h]
     exact le_of_not_gt fun hn ↦ h (hasCollisionBy_of_norm_lt ha hs hn)
 
-/-- An incoming pair on the collision sphere has smaller-root time zero. -/
-theorem collisionTime_eq_zero_at_contact {ε : ℝ} {q u : E}
-    (hq : ‖q‖ = ε) (hi : inner ℝ q u < 0) : collisionTime ε q u = 0 := by
-  rw [collisionTime_def, collisionDiscriminant_def, hq, sub_self, mul_zero, sub_zero,
-    Real.sqrt_sq_eq_abs, abs_of_neg hi, sub_self, zero_div]
-
 /-- On the hard-core region the map scatters at time zero exactly at incoming contacts. -/
 theorem hasCollisionBy_zero_iff {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖) :
     HasCollisionBy ε 0 a u ↔ ‖a‖ = ε ∧ inner ℝ a u < 0 := by
   rw [hasCollisionBy_iff]
   constructor
   · rintro ⟨hi, hD, ht⟩
-    have hu : u ≠ 0 := fun hu ↦ by simp [hu] at hi
+    have hu : u ≠ 0 := TauCeti.ne_zero_of_inner_lt_zero hi
     have hzero : collisionTime ε a u = 0 := le_antisymm ht (collisionTime_nonneg hε ha hi.le)
     have hnorm := norm_collisionTime hε hu hD.le
     simpa only [hzero, zero_smul, add_zero] using And.intro hnorm hi
   · rintro ⟨hn, hi⟩
-    have hD : 0 < collisionDiscriminant ε a u := by
-      rw [collisionDiscriminant_def, hn, sub_self, mul_zero, sub_zero]
-      exact sq_pos_of_ne_zero hi.ne
-    exact ⟨hi, hD, (collisionTime_eq_zero_at_contact hn hi).le⟩
+    exact ⟨hi, collisionDiscriminant_pos_of_norm_eq hn hi,
+      (collisionTime_eq_zero_of_norm_eq hn hi).le⟩
 
-/-- At time zero a separated, non-incoming state is unchanged. -/
+/-- With no incoming contact by time zero, the two-body map leaves the state unchanged. -/
 theorem twoBodyMap_zero {ε : ℝ} {a u : E}
     (h : ¬ HasCollisionBy ε 0 a u) : twoBodyMap ε 0 a u = (a, u) := by
   rw [twoBodyMap_of_not_hasCollisionBy h, zero_smul, add_zero]
-
-/-- The discriminant is unchanged by moving the time origin along a free flight. -/
-theorem collisionDiscriminant_add_smul (ε t : ℝ) (a u : E) :
-    collisionDiscriminant ε (a + t • u) u = collisionDiscriminant ε a u := by
-  rw [collisionDiscriminant_def, collisionDiscriminant_def, inner_add_smul_self_right,
-    norm_add_smul_sq_real_inner]
-  ring
-
-/-- Changing the time origin along the free flight shifts its smaller-root formula. -/
-theorem collisionTime_add_smul (ε t : ℝ) (a : E) {u : E} (hu : u ≠ 0) :
-    collisionTime ε (a + t • u) u = collisionTime ε a u - t := by
-  rw [collisionTime_def, collisionTime_def, collisionDiscriminant_add_smul,
-    inner_add_smul_self_right]
-  field_simp [norm_ne_zero_iff.2 hu]
-  ring
 
 private theorem hasCollisionBy_shift_iff {ε s r : ℝ} {a u : E} (hs : 0 ≤ s)
     (h₀ : ¬ HasCollisionBy ε s a u) :
@@ -210,11 +184,8 @@ theorem twoBodyMap_add {ε s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (a u : E) :
     let t := collisionTime ε a u
     let q := a + t • u
     let w := (ℝ ∙ q)ᗮ.reflection u
-    have hu : u ≠ 0 := fun hu ↦ by simp [hu] at hi
-    have hout : 0 ≤ inner ℝ q w := by
-      dsimp only [w]
-      rw [TauCeti.inner_reflection_orthogonal_singleton]
-      exact neg_nonneg.2 ((inner_collisionTime_velocity_lt_zero_iff hu).2 hD).le
+    have hu : u ≠ 0 := h.ne_zero
+    have hout : 0 ≤ inner ℝ q w := (inner_collisionTime_reflection_pos hu hD).le
     have hn : ¬ HasCollisionBy ε r (q + (s - t) • w) w := by
       intro hc
       have hh := hc.1
@@ -228,9 +199,7 @@ theorem twoBodyMap_add {ε s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r) (a u : E) :
     have he := hasCollisionBy_shift_iff (r := r) hs h
     by_cases h' : HasCollisionBy ε (s + r) a u
     · rw [twoBodyMap_of_hasCollisionBy h', twoBodyMap_of_hasCollisionBy (he.2 h')]
-      have hu : u ≠ 0 := fun hu ↦ by
-        have hc := h'.1
-        simp [hu] at hc
+      have hu : u ≠ 0 := h'.ne_zero
       rw [collisionTime_add_smul _ _ _ hu]
       have hpos : a + s • u + (collisionTime ε a u - s) • u =
           a + collisionTime ε a u • u := by module

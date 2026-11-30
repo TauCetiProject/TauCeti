@@ -15,6 +15,13 @@ import TauCeti.Analysis.InnerProductSpace.Reflection
 Negating the final velocity reverses the two-body trajectory from an initially strictly
 separated state. An outgoing flight reverses to an incoming flight with the same contact point;
 the orthogonal reflection then recovers the negated original velocity.
+
+## References
+
+* I. Gallagher, L. Saint-Raymond and B. Texier, *From Newton to Boltzmann: Hard Spheres and
+  Short-range Potentials*, §4.1.
+* T. Bodineau, I. Gallagher, L. Saint-Raymond and S. Simonella,
+  *Statistical dynamics of a hard sphere gas*, §1.1.
 -/
 
 public section
@@ -25,16 +32,12 @@ namespace TauCeti.HardSphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-private theorem collisionDiscriminant_neg_velocity (ε : ℝ) (a u : E) :
-    collisionDiscriminant ε a (-u) = collisionDiscriminant ε a u := by
-  rw [collisionDiscriminant_def, collisionDiscriminant_def, inner_neg_right, norm_neg, neg_sq]
-
 private theorem not_hasCollisionBy_reverse_free {ε s : ℝ} {a u : E}
     (hε : 0 ≤ ε) (ha : ε < ‖a‖) (hs : 0 ≤ s) (hf : ¬ HasCollisionBy ε s a u) :
     ¬ HasCollisionBy ε s (a + s • u) (-u) := by
   intro h
   obtain ⟨hi, hD, ht⟩ := (hasCollisionBy_iff ε s (a + s • u) (-u)).1 h
-  have huNeg : -u ≠ 0 := fun hu ↦ by simp [hu] at hi
+  have huNeg : -u ≠ 0 := h.ne_zero
   have hu : u ≠ 0 := neg_ne_zero.mp huNeg
   have hp : 0 < ‖u‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu)
   have hb : ε ≤ ‖a + s • u‖ :=
@@ -69,30 +72,21 @@ private theorem not_hasCollisionBy_reverse_free {ε s : ℝ} {a u : E}
     nlinarith only [hd, hsqrt]
   exact hf ((hasCollisionBy_iff ε s a u).2 ⟨hHi, hD, htime'⟩)
 
-private theorem reverse_from_collision {ε s : ℝ} {a u : E}
-    (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖) (h : HasCollisionBy ε s a u) :
-    twoBodyMap ε s (twoBodyMap ε s a u).1 (-(twoBodyMap ε s a u).2) = (a, -u) := by
-  obtain ⟨hi, hD, ht⟩ := (hasCollisionBy_iff ε s a u).1 h
-  let t := collisionTime ε a u
-  let q := a + t • u
+/-- Retracing a free outgoing leg returns to the contact with the reversed incoming velocity. -/
+private theorem reverse_to_contact {ε d : ℝ} {q u : E} (hq : ‖q‖ = ε)
+    (hout : 0 < inner ℝ q ((ℝ ∙ q)ᗮ.reflection u)) (hd : 0 ≤ d) :
+    let w := (ℝ ∙ q)ᗮ.reflection u
+    twoBodyMap ε d (q + d • w) (-w) = (q, -u) := by
   let w := (ℝ ∙ q)ᗮ.reflection u
-  let d := s - t
   let b := q + d • w
-  have ht₀ : 0 ≤ t := collisionTime_nonneg hε ha hi.le
-  have hd : 0 ≤ d := sub_nonneg.2 ht
-  have hu : u ≠ 0 := fun hu ↦ by simp [hu] at hi
-  have hq : ‖q‖ = ε := norm_collisionTime hε hu hD.le
-  have hqu : inner ℝ q u < 0 := (inner_collisionTime_velocity_lt_zero_iff hu).2 hD
   have hqw : inner ℝ q (-w) < 0 := by
-    dsimp only [w]
-    simpa only [inner_neg_right, TauCeti.inner_reflection_orthogonal_singleton, neg_neg] using hqu
-  have hwn : -w ≠ 0 := fun hw ↦ by simp [hw] at hqw
+    rw [inner_neg_right]
+    exact neg_lt_zero.mpr hout
+  have hwn : -w ≠ 0 := TauCeti.ne_zero_of_inner_lt_zero hqw
   have hpr : b = q + (-d) • (-w) := by simp [b]
-  have hrD : 0 < collisionDiscriminant ε q (-w) := by
-    rw [collisionDiscriminant_def, hq, sub_self, mul_zero, sub_zero]
-    exact sq_pos_of_ne_zero hqw.ne
+  have hrD := collisionDiscriminant_pos_of_norm_eq hq hqw
   have hrTime : collisionTime ε b (-w) = d := by
-    rw [hpr, collisionTime_add_smul _ _ _ hwn, collisionTime_eq_zero_at_contact hq hqw]
+    rw [hpr, collisionTime_add_smul _ _ _ hwn, collisionTime_eq_zero_of_norm_eq hq hqw]
     exact zero_sub (-d) |>.trans (neg_neg d)
   have hhit : HasCollisionBy ε d b (-w) := (hasCollisionBy_iff ε d b (-w)).2 ⟨by
     rw [hpr, inner_add_smul_self_right]
@@ -104,17 +98,35 @@ private theorem reverse_from_collision {ε s : ℝ} {a u : E}
   have hwd : (ℝ ∙ q)ᗮ.reflection (-w) = -u := by
     dsimp only [w]
     rw [map_neg, Submodule.reflection_reflection]
-  have hreverse : twoBodyMap ε d b (-w) = (q, -u) := by
-    rw [twoBodyMap_of_hasCollisionBy hhit, hrTime]
-    dsimp only
-    rw [hq', hwd, sub_self, zero_smul, add_zero]
+  -- The endpoint in the statement is the free outgoing position abbreviated by `b`.
+  change twoBodyMap ε d b (-w) = (q, -u)
+  rw [twoBodyMap_of_hasCollisionBy hhit, hrTime]
+  dsimp only
+  rw [hq', hwd, sub_self, zero_smul, add_zero]
+
+private theorem reverse_from_collision {ε s : ℝ} {a u : E}
+    (hε : 0 ≤ ε) (ha : ε ≤ ‖a‖) (h : HasCollisionBy ε s a u) :
+    twoBodyMap ε s (twoBodyMap ε s a u).1 (-(twoBodyMap ε s a u).2) = (a, -u) := by
+  obtain ⟨hi, hD, ht⟩ := (hasCollisionBy_iff ε s a u).1 h
+  let t := collisionTime ε a u
+  let q := a + t • u
+  let w := (ℝ ∙ q)ᗮ.reflection u
+  let d := s - t
+  let b := q + d • w
+  have ht₀ : 0 ≤ t := collisionTime_nonneg hε ha hi.le
+  have hd : 0 ≤ d := sub_nonneg.2 ht
+  have hu : u ≠ 0 := h.ne_zero
+  have hq : ‖q‖ = ε := norm_collisionTime hε hu hD.le
+  have hqu : inner ℝ q u < 0 := (inner_collisionTime_velocity_lt_zero_iff hu).2 hD
+  have hout : 0 < inner ℝ q w := inner_collisionTime_reflection_pos hu hD
+  have hreverse := reverse_to_contact hq hout hd
   have hfree : ¬ HasCollisionBy ε t q (-u) := by
     intro hh
     have hinner := ((hasCollisionBy_iff ε t q (-u)).1 hh).1
     rw [inner_neg_right] at hinner
     linarith
   have hsum : d + t = s := sub_add_cancel _ _
-  -- Read the positions and velocities of the explicit outgoing branch.
+  -- The projections of the explicit outgoing pair fold to the local abbreviations `b` and `w`.
   rw [twoBodyMap_of_hasCollisionBy h]
   change twoBodyMap ε s b (-w) = (a, -u)
   rw [← hsum, twoBodyMap_add hd ht₀, hreverse]
@@ -125,7 +137,7 @@ private theorem reverse_from_collision {ε s : ℝ} {a u : E}
   module
 
 /-- Reversing the final velocity retraces the two-body trajectory from a strictly separated
-initial pair. The reflected branch also handles a final position exactly at collision. -/
+initial pair, including when the final position lies on the collision sphere. -/
 theorem twoBodyMap_reverse {ε s : ℝ} {a u : E}
     (hε : 0 ≤ ε) (ha : ε < ‖a‖) (hs : 0 ≤ s) :
     twoBodyMap ε s (twoBodyMap ε s a u).1 (-(twoBodyMap ε s a u).2) = (a, -u) := by

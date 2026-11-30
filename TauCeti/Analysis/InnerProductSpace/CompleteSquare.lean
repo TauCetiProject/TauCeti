@@ -126,6 +126,11 @@ theorem inner_add_smul_self_right (a u : F) (t : ℝ) :
     inner ℝ (a + t • u) u = inner ℝ a u + t * ‖u‖ ^ 2 := by
   rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
 
+/-- A negative real inner product forces the second vector to be nonzero. -/
+theorem ne_zero_of_inner_lt_zero {a u : F} (h : inner ℝ a u < 0) : u ≠ 0 := by
+  rintro rfl
+  simp at h
+
 /-- The norm along an affine line is nondecreasing for nonnegative parameters when the
 inner product of the starting point and the direction is nonnegative. -/
 theorem monotoneOn_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner ℝ a u) :

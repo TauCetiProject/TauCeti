@@ -150,4 +150,43 @@ theorem contDiffOn_collisionTime {n : WithTop ℕ∞} (ε : ℝ) :
   simp only [collisionTime_def]
   exact h.contDiffWithinAt
 
+/-- At contact, the reduced discriminant is the square of the radial inner product. -/
+theorem collisionDiscriminant_eq_inner_sq_of_norm_eq {ε : ℝ} {q u : E}
+    (hq : ‖q‖ = ε) : collisionDiscriminant ε q u = inner ℝ q u ^ 2 := by
+  rw [collisionDiscriminant_def, hq, sub_self, mul_zero, sub_zero]
+
+/-- An incoming contact has a positive reduced discriminant. -/
+theorem collisionDiscriminant_pos_of_norm_eq {ε : ℝ} {q u : E}
+    (hq : ‖q‖ = ε) (hi : inner ℝ q u < 0) : 0 < collisionDiscriminant ε q u := by
+  rw [collisionDiscriminant_eq_inner_sq_of_norm_eq hq]
+  exact sq_pos_of_ne_zero hi.ne
+
+/-- An incoming pair on the collision sphere has smaller-root time zero. -/
+theorem collisionTime_eq_zero_of_norm_eq {ε : ℝ} {q u : E}
+    (hq : ‖q‖ = ε) (hi : inner ℝ q u < 0) : collisionTime ε q u = 0 := by
+  rw [collisionTime_def, collisionDiscriminant_eq_inner_sq_of_norm_eq hq,
+    Real.sqrt_sq_eq_abs, abs_of_neg hi, sub_self, zero_div]
+
+/-- The discriminant is unchanged by moving the time origin along a free flight. -/
+@[simp]
+theorem collisionDiscriminant_add_smul (ε t : ℝ) (a u : E) :
+    collisionDiscriminant ε (a + t • u) u = collisionDiscriminant ε a u := by
+  rw [collisionDiscriminant_def, collisionDiscriminant_def, inner_add_smul_self_right,
+    norm_add_smul_sq_real_inner]
+  ring
+
+/-- Changing the time origin along the free flight shifts its smaller-root formula. -/
+theorem collisionTime_add_smul (ε t : ℝ) (a : E) {u : E} (hu : u ≠ 0) :
+    collisionTime ε (a + t • u) u = collisionTime ε a u - t := by
+  rw [collisionTime_def, collisionTime_def, collisionDiscriminant_add_smul,
+    inner_add_smul_self_right]
+  field_simp [norm_ne_zero_iff.2 hu]
+  ring
+
+/-- Negating velocity does not change the reduced discriminant. -/
+@[simp]
+theorem collisionDiscriminant_neg_velocity (ε : ℝ) (a u : E) :
+    collisionDiscriminant ε a (-u) = collisionDiscriminant ε a u := by
+  rw [collisionDiscriminant_def, collisionDiscriminant_def, inner_neg_right, norm_neg, neg_sq]
+
 end TauCeti.HardSphere
