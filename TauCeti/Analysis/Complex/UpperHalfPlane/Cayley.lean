@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5, OpenAI gpt-6.1-sol
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Topology.Algebra.Module.Determinant
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.LogDeriv
@@ -673,6 +674,7 @@ theorem hasDerivAt_mul_I_sub_div_add_I (ζ : ℂ) {w : ℂ} (hw : w + I ≠ 0) :
     HasDerivAt (fun w : ℂ ↦ ζ * (I - w) / (w + I)) (-(2 * I * ζ) / (w + I) ^ 2) w := by
   convert ((hasDerivAt_const w ζ).mul ((hasDerivAt_const w I).sub (hasDerivAt_id' w))).div
     ((hasDerivAt_id' w).add_const I) hw using 1
+  simp only [Pi.mul_apply, Pi.sub_apply]
   ring
 
 /-- For `ζ ≠ 0`, the real Jacobian of `w ↦ ζ (i - w) / (w + i)` does not vanish away from its

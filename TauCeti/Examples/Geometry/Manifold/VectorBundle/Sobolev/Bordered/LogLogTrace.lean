@@ -103,7 +103,7 @@ private theorem exists_chartWkp (A : Atlas) (i : Fin A.n) (m : Fin (Module.finra
   refine ⟨v, hv.trans ?_⟩
   filter_upwards [ae_restrict_mem (A.halfImage i).isOpen.measurableSet] with z hz
   rw [A.halfSectionChartData_coord_of_mem logLogTraceSection hz, eq_inverseCayley_halfCoord A hz]
-  simp only [LinearMap.coe_toContinuousLinearMap', Function.comp_apply]
+  simp only [LinearMap.coe_toContinuousLinearMap', f, ζ]
 
 /-- The log-log section is represented in `W^{1,2}` on every finite atlas of the closed disc. -/
 theorem exists_borderedSobolevSection_logLogTraceSection (A : Atlas) :
@@ -142,12 +142,14 @@ private theorem tendsTo_logLog_halfCoord (A : Atlas) {i : Fin A.n} (hi : discOne
   let f : ℂ → ℂ := fun w ↦ ζ * (I - w) / (w + I)
   have hp : w + I ≠ 0 := TauCeti.add_I_ne_zero_of_im_nonneg hw
   have hv : f w = 1 := by
+    simp only [f, ζ]
     rw [← coe_chartSymm_eq_inverseCayley A i hw, closedUpperHalfPlaneModel_symm_coe,
       (A.chart i).left_inv (A.dom_subset_chart_source i hi)]
     simp only [discOne, CenteredClosedDisc.coe_mk]
   have hmaps : Tendsto f (𝓝[(A.halfImage i : Set ℂ)] w) (𝓝[ball 0 1] 1) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have hc := (TauCeti.contDiffAt_mul_I_sub_div_add_I (n := 0) ζ hp).continuousAt
+    · have hc : ContinuousAt f w :=
+        (TauCeti.contDiffAt_mul_I_sub_div_add_I (n := 0) ζ hp).continuousAt
       exact (hv ▸ hc.tendsto).mono_left nhdsWithin_le_nhds
     · exact eventually_nhdsWithin_of_forall fun z hz ↦ inverseCayley_mem_ball_of_halfImage A hz
   refine (tendsto_logLogTraceExample.comp hmaps).congr' ?_

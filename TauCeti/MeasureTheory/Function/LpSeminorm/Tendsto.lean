@@ -130,7 +130,8 @@ theorem not_memLp_top_of_tendsto_nhdsWithin_atTop {X : Type*} [TopologicalSpace 
   have hM : M < (⊤ : ℝ≥0∞) := by
     have htop := h.eLpNorm_lt_top
     rw [eLpNorm_exponent_top] at htop
-    exact htop
+    · exact htop
+    · exact h.aestronglyMeasurable
   have hbound : ∀ᵐ z ∂μ, z ∈ D → ‖f z‖ₑ ≤ M :=
     (ae_restrict_iff' hD.measurableSet).1 ae_le_eLpNormEssSup
   obtain ⟨U, hU, hbU, hsub⟩ := mem_nhdsWithin.1 (hf (eventually_gt_atTop M.toReal))
