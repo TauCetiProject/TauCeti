@@ -44,9 +44,12 @@ parametric item of `Ω` to its segment; and every solution `U` of `Ω` is `U' �
 at `U'`, being the word of `U` at that item letter by letter. The branches are data of the cover
 and only the automorphisms `σᵢ` depend on the solution, as in the fundamental sequences of the
 source; the values of the parameters are fixed words in the items of `T j`, whatever the `σᵢ`
-(Theorem 5 (3)). Conversely, a composite along `B j` is an `F(A)`-homomorphism of coordinate
-groups, so composing with it turns every solution of the group equation of `T j` into a solution
-of the group equation of `Ω`, with the same values of the parameters (Theorem 5 (2)).
+(Theorem 5 (3)). These words are reduced as written at the solution `U'` given for `U`, where they
+spell the words of `U`; this is the form of Theorem 5 (3) that the cut equations of Theorem 8 use.
+At other solutions of `T j` they may cancel, for instance when `T j` splits a parameter into two
+free items. Conversely, a composite along `B j` is an `F(A)`-homomorphism of coordinate groups,
+so composing with it turns every solution of the group equation of `T j` into a solution of the
+group equation of `Ω`, with the same values of the parameters (Theorem 5 (2)).
 
 A parametric generalised equation covers itself, and covers compose: if the members of a cover of
 `Ω` have covers, the composite family covers `Ω`. Gluing decomposition trees at the leaves whose
@@ -224,7 +227,8 @@ parametric item of `T j` lying in the segment of exactly one parametric item of 
 composite along the branch `B j` sends each parametric item of `Ω` to its segment; and every
 solution `U` of `Ω` is the composite of a solution `U'` of some `T j` with a composite along
 `B j`, the segment of each parametric item evaluated at `U'` being the word of `U` at that item
-letter by letter. -/
+letter by letter, so reduced as written; at the other solutions of `T j` the segments may
+cancel. -/
 structure IsParamCover (Ω : ParamGenEq A) {n : ℕ} (T : Fin n → ParamGenEq A)
     (B : ∀ j, Branch Ω (T j)) (bd : ∀ j, Fin (Ω.numItems + 1) → Fin ((T j).numItems + 1)) :
     Prop where
@@ -557,7 +561,8 @@ private theorem isParamCover_yEqX : yEqX.IsParamCover (n := 1) (fun _ => onePara
     exact ⟨1, ⟨yEqX.isParamItem_iff.2 rfl, by decide, by decide⟩,
       fun k hk => eq_one_of_isParamItem_yEqX hk.1⟩
   · obtain rfl := eq_one_of_isParamItem_yEqX hk
-    -- The boundary map sends the boundaries `1` and `2` of `h₁` to `0` and `1`.
+    -- The boundary map sends the boundaries `1` and `2` of `h₁` to `0` and `1`. This holds by
+    -- evaluating `![0, 0, 1]`, which `rw` does not do, so `change` states it for `hseg`.
     change _ = oneParam.wordElem (oneParam.segment 0 1 true)
     rw [h, apply_item_of_mem_activeAut hσ hk, hΨ, hπ,
       apply_item_of_mem_activeAut hτ (oneParam.isParamItem_iff.2 rfl), hseg,
