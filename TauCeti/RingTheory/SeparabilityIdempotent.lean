@@ -81,9 +81,6 @@ variable (R : Type*) [CommSemiring R] {ι : Type*} [Fintype ι] [DecidableEq ι]
 theorem isSeparabilityIdempotent_matrix_sum_single (r : ι) :
     IsSeparabilityIdempotent R (Matrix ι ι R)
       (∑ j, Matrix.single j r (1 : R) ⊗ₜ[R] Matrix.single r j (1 : R)) := by
-  -- A matrix unit with entry `c` is `c` times the matrix unit with entry `1`.
-  have hsingle (i k : ι) (c : R) : Matrix.single i k c = c • Matrix.single i k (1 : R) := by
-    rw [Matrix.smul_single, smul_eq_mul, mul_one]
   refine ⟨?_, fun a ↦ ?_⟩
   · simp only [map_sum, LinearMap.mul'_apply, Matrix.single_mul_single_same, mul_one]
     exact Matrix.sum_single_one
@@ -93,7 +90,8 @@ theorem isSeparabilityIdempotent_matrix_sum_single (r : ι) :
       Matrix.single_mul_single_same, mul_one, sum_tmul, tmul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [hsingle j r (a j l), hsingle r l (a j l), smul_tmul]
+    rw [Matrix.single_eq_smul_single_one j r (a j l), Matrix.single_eq_smul_single_one r l (a j l),
+      smul_tmul]
 
 end Matrix
 
