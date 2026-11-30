@@ -47,7 +47,9 @@ In degree zero, a cochain is a function `X → M`, locally zero only when it is 
 coboundary `(x₀, x₁) ↦ ψ(x₁) - ψ(x₀)` is locally zero exactly when `ψ` is locally constant. So
 `H⁰(X; M)` is the module of locally constant functions `X → M`
 (`TauCeti.AlexanderSpanier.cohomologyZeroIso`), naturally in `X`
-(`TauCeti.AlexanderSpanier.cohomologyMap_zero_comp_cohomologyZeroIso_hom`). Locally constant
+(`TauCeti.AlexanderSpanier.cohomologyMap_zero_comp_cohomologyZeroIso_hom`, and
+`TauCeti.AlexanderSpanier.cohomologyMap_cohomologyZeroIso_inv_apply` for the class of a locally
+constant function). Locally constant
 functions are constant on connected components, whereas the degree-zero singular cohomology
 consists of the functions constant on path components.
 
@@ -573,6 +575,18 @@ lemma cohomologyMap_zero_comp_cohomologyZeroIso_hom {Y : Type u} [TopologicalSpa
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
   simp only [cohomologyZeroIso_inv, Category.assoc, HomologicalComplex.homologyπ_naturality,
     reassoc_of% h]
+
+variable {R X M} in
+/-- Pulling back along a continuous map `f` the class in `H⁰(X; M)` of a locally constant function
+`ψ` gives the class of `ψ ∘ f`. -/
+lemma cohomologyMap_cohomologyZeroIso_inv_apply {Y : Type u} [TopologicalSpace Y] (f : C(Y, X))
+    (ψ : LocallyConstant X M) :
+    (cohomologyMap R M f 0).hom ((cohomologyZeroIso R X M).inv.hom ψ) =
+      (cohomologyZeroIso R Y M).inv.hom (ψ.comap f) := by
+  apply (ModuleCat.mono_iff_injective (cohomologyZeroIso R Y M).hom).1 inferInstance
+  rw [← ConcreteCategory.comp_apply, cohomologyMap_zero_comp_cohomologyZeroIso_hom,
+    ConcreteCategory.comp_apply, Iso.inv_hom_id_apply, Iso.inv_hom_id_apply]
+  rfl
 
 end DegreeZero
 
