@@ -21,6 +21,14 @@ provided the number of small prime divisors of the common residue modulus is at 
 for some `a < 1/2`. The off-diagonal loss is tracked separately in terms of the available
 Jacobi-symbol cancellation.
 
+Both theorems are unconditional inequalities: as in `TauCeti.sum_norm_sq_jacobiSym_le`, which
+they specialise to the weights `Λ(n) min(1, y/n)`, the cancellation of `∑ q ∈ P, J(q | s)` over
+the short moduli `s` is a parameter `η` of the statement, and the bound holds for every finite
+set `P` and every `η` that bounds it. They do not assert that the primes of a residue class
+have this cancellation. Combined with a proof that the primes `q ≡ a₀ (mod m₀)` in `(√U, U]` do
+(with one exceptional modulus, `η = Y ^ (-(K + 1))`), the window form gives the mean-square bound
+over those primes.
+
 The application of the algebraic mean-square inequality follows the quadratic-twist argument
 of L. Alpöge's formal proof of the Dirichlet Riemann hypothesis,
 <https://github.com/leanprover-community/riemann-hypothesis>.
@@ -113,7 +121,9 @@ private theorem exceptional_vonMangoldt_mass_sq_le {y a D R : ℝ} (hy : 4 ≤ y
 /-- Weighted quadratic-twist mean square on a residue class, with one exceptional short
 modulus allowed. The coefficient of `y log y` depends only on the prime-divisor count exponent
 `a`. The second term records the cancellation loss explicitly, so this estimate does not
-require any particular relation between the truncation `N` and the scale `y`. -/
+require any particular relation between the truncation `N` and the scale `y`. The hypothesis on
+the character sums is the one of `TauCeti.sum_norm_sq_jacobiSym_le`; the estimate holds for every
+`η ≥ 0` that bounds them. -/
 theorem exists_sum_norm_sq_jacobiSym_vonMangoldt_le {a : ℝ} (ha : a < 1 / 2) :
     ∃ C > (0 : ℝ), ∀ {m b N sStar : ℕ} {P : Finset ℕ} {κ : ℕ → ℂ} {y η : ℝ},
       8 ∣ m → Odd b → 4 ≤ y → 0 ≤ η →
@@ -165,7 +175,9 @@ theorem exists_sum_norm_sq_jacobiSym_vonMangoldt_le {a : ℝ} (ha : a < 1 / 2) :
 
 /-- The `O(y log y)` mean-square bound throughout `Y ≤ y ≤ Y ^ K`, when the orthogonality loss is
 at most `Y ^ (-(K + 1))` and the truncation is at most `Y ^ L`. The condition
-`8 L² ≤ √Y` absorbs the loss with an absolute constant. -/
+`8 L² ≤ √Y` absorbs the loss with an absolute constant. The cancellation over the short moduli is
+a hypothesis on `P`; for the primes of a residue class it is the content of a separate estimate
+for Jacobi symbols over primes in progressions, with one exceptional modulus `sStar`. -/
 theorem exists_sum_norm_sq_jacobiSym_vonMangoldt_le_of_window {a : ℝ} (ha : a < 1 / 2) :
     ∃ C > (0 : ℝ), ∀ {m b N sStar : ℕ} {P : Finset ℕ} {κ : ℕ → ℂ} {Y y K L : ℝ},
       8 ∣ m → Odd b → 4 ≤ Y → Y ≤ y → y ≤ Y ^ K → (N : ℝ) ≤ Y ^ L → 8 * L ^ 2 ≤ √Y →
