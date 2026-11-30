@@ -34,17 +34,20 @@ back along `chart` recovers the restriction of `form`.
 
 Because any two symplectic forms on `E` are continuous-linearly symplectomorphic
 (`TauCeti.SymplecticForm.exists_isSymplectomorphism`), the model symplectic form `form₀` on `E` may
-be prescribed arbitrarily (`IsSymplectic.exists_darbouxChart_of_symplecticForm`). Composing instead
+be prescribed arbitrarily, and the chart may take values in any finite-dimensional real normed space
+`W` of the dimension of `E`, pulling back any prescribed `form₀ : SymplecticForm W`
+(`IsSymplectic.exists_darbouxChart_of_symplecticForm`,
+`IsSymplectic.exists_darbouxChart_of_symplecticForm_of_finrank_eq`). Composing instead
 with a Darboux-basis isomorphism to `EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)` produces
 standard Euclidean Darboux coordinates pulling `TauCeti.stdSymplecticForm` back to `form`
 (`IsSymplectic.exists_standardDarbouxChart`), and using a basis adapted to a nonzero vector
 straightens any prescribed nonzero tangent vector at `x₀` to `(0, EuclideanSpace.single 0 1)` or
 `(EuclideanSpace.single 0 1, 0)`.
 
-Composing instead with a linear isomorphism onto any real inner product space `W` of the same
-dimension, with the model form chosen as the symplectic form `⟪J₀ ·, ·⟫` of the polar
-normalization `J₀` of a symplectic form on `W` (`TauCeti.AlmostComplexStructure.symplecticForm`,
-`TauCeti.SymplecticForm.polarComplexStructure`), gives Darboux charts into `W` whose constant form
+When `W` is a real inner product space, prescribing the model form as the symplectic form
+`⟪J₀ ·, ·⟫` of the polar normalization `J₀` of a symplectic form on `W`
+(`TauCeti.AlmostComplexStructure.symplecticForm`, `TauCeti.SymplecticForm.polarComplexStructure`)
+gives Darboux charts into `W` whose constant form
 `form₀` has the inner product of `W` as compatible metric, `form₀(v, J₀ w) = ⟪v, w⟫`
 (`IsSymplectic.exists_compatibleDarbouxChart`). These charts supply the constant data
 `(form₀, J₀)`, with the compatibility `form₀(v, J₀ w) = ⟪v, w⟫`, that the estimates for
@@ -85,6 +88,9 @@ form is nondegenerate at `x₀`
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_darbouxChart_of_symplecticForm_of_isInteriorPoint` and
   `TauCeti.SmoothTwoForm.IsSymplectic.exists_darbouxChart_of_symplecticForm`: Darboux charts pulling
   back any prescribed `form₀ : SymplecticForm E`.
+* `TauCeti.SmoothTwoForm.IsSymplectic.exists_darbouxChart_of_symplecticForm_of_finrank_eq` and its
+  `_of_isInteriorPoint` counterpart: Darboux charts into any finite-dimensional real normed space
+  `W` of the dimension of `E`, pulling back any prescribed `form₀ : SymplecticForm W`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_compatibleDarbouxChart_of_isInteriorPoint` and
   `TauCeti.SmoothTwoForm.IsSymplectic.exists_compatibleDarbouxChart`: Darboux charts into a real
   inner product space `W` whose constant form has the inner product as compatible metric.
@@ -354,6 +360,25 @@ theorem IsSymplectic.exists_darbouxChart_of_isInteriorPoint
   exists_darbouxChart_of_nondegenerate_of_isInteriorPoint hform.isClosed
     (hform.isNondegenerate.nondegenerate_bilinFormAt x₀) hx₀
 
+/-- **Darboux's theorem for a prescribed model symplectic form on a space of the same dimension, at
+an interior point.** Let `W` be a finite-dimensional real normed space of the dimension of the model
+space `E`. Around any interior point `x₀` of `(M, form)` and for any chosen symplectic form `form₀`
+on `W`, there is a centered smooth partial diffeomorphism into `W` pulling `form₀` back to
+`form`. -/
+theorem IsSymplectic.exists_darbouxChart_of_symplecticForm_of_finrank_eq_of_isInteriorPoint
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+    (hW : Module.finrank ℝ W = Module.finrank ℝ E) {form : SmoothTwoForm I M}
+    (hform : form.IsSymplectic) (form₀ : SymplecticForm W) {x₀ : M} (hx₀ : I.IsInteriorPoint x₀) :
+    ∃ chart : PartialDiffeomorph I 𝓘(ℝ, W) M W ∞,
+      x₀ ∈ chart.source ∧ chart x₀ = 0 ∧
+      ∀ x ∈ chart.source, ∀ v w : TangentSpace I x,
+        form.eval₂ x v w = form₀ (mvfderiv I chart x v) (mvfderiv I chart x w) := by
+  obtain ⟨chart₁, ω₁, hx₀₁, h0₁, hchart₁⟩ := hform.exists_darbouxChart_of_isInteriorPoint hx₀
+  obtain ⟨e, he⟩ := ω₁.exists_isSymplectomorphism form₀ hW.symm
+  obtain ⟨hx₀', h0', -, hpull⟩ :=
+    trans_toDiffeomorph_darboux hx₀₁ h0₁ hchart₁ e.toContinuousLinearEquiv he
+  exact ⟨_, hx₀', h0', hpull⟩
+
 /-- **Darboux's theorem for a prescribed model symplectic form at an interior point.** Around any
 interior point `x₀` of `(M, form)` and for any chosen symplectic form `form₀` on `E`, there is a
 centered smooth partial diffeomorphism pulling `form₀` back to `form`. -/
@@ -363,12 +388,8 @@ theorem IsSymplectic.exists_darbouxChart_of_symplecticForm_of_isInteriorPoint
     ∃ chart : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞,
       x₀ ∈ chart.source ∧ chart x₀ = 0 ∧
       ∀ x ∈ chart.source, ∀ v w : TangentSpace I x,
-        form.eval₂ x v w = form₀ (mvfderiv I chart x v) (mvfderiv I chart x w) := by
-  obtain ⟨chart₁, ω₁, hx₀₁, h0₁, hchart₁⟩ := hform.exists_darbouxChart_of_isInteriorPoint hx₀
-  obtain ⟨e, he⟩ := ω₁.exists_isSymplectomorphism form₀ rfl
-  obtain ⟨hx₀', h0', -, hpull⟩ :=
-    trans_toDiffeomorph_darboux hx₀₁ h0₁ hchart₁ e.toContinuousLinearEquiv he
-  exact ⟨_, hx₀', h0', hpull⟩
+        form.eval₂ x v w = form₀ (mvfderiv I chart x v) (mvfderiv I chart x w) :=
+  hform.exists_darbouxChart_of_symplecticForm_of_finrank_eq_of_isInteriorPoint rfl form₀ hx₀
 
 /-- **Darboux charts compatible with an inner product, at an interior point.** Let `W` be a
 finite-dimensional real inner product space of the dimension of the model space `E`. Around any
@@ -387,18 +408,17 @@ theorem IsSymplectic.exists_compatibleDarbouxChart_of_isInteriorPoint {W : Type*
         form.eval₂ x v w = form₀ (mvfderiv I chart x v) (mvfderiv I chart x w) := by
   -- An orthogonal complex structure on `W`: the polar normalization of a model symplectic form.
   obtain ⟨-, ω₁, -, -, -⟩ := hform.exists_darbouxChart_of_isInteriorPoint hx₀
-  let f : E ≃L[ℝ] W := (LinearEquiv.ofFinrankEq E W hW.symm).toContinuousLinearEquiv
-  set ω₂ := ω₁.transport f.toLinearEquiv
+  let f : E ≃ₗ[ℝ] W := LinearEquiv.ofFinrankEq E W hW.symm
+  set ω₂ := ω₁.transport f
   set J₀ := ω₂.polarComplexStructure
-  set form₀ := J₀.symplecticForm ω₂.inner_polarComplexStructure_apply_apply
-  -- A Darboux chart into `E` for `form₀` read through `f`, followed by `f`.
+  have hJ₀ := ω₂.inner_polarComplexStructure_apply_apply
   obtain ⟨chart, hx₀', h0, hchart⟩ :=
-    hform.exists_darbouxChart_of_symplecticForm_of_isInteriorPoint
-      (form₀.transport f.toLinearEquiv.symm) hx₀
-  obtain ⟨hx₀'', h0', -, hpull⟩ := trans_toDiffeomorph_darboux hx₀' h0 hchart f
-    (SymplecticForm.isSymplectomorphism_iff_transport_eq.2
-      (form₀.transport_transport_symm f.toLinearEquiv))
-  exact ⟨_, form₀, J₀, J₀.symplecticForm_associatedBilinForm_apply _, hx₀'', h0', hpull⟩
+    hform.exists_darbouxChart_of_symplecticForm_of_finrank_eq_of_isInteriorPoint hW
+      (J₀.symplecticForm hJ₀) hx₀
+  -- The metric `ω(·, J₀ ·)` of `ω = ⟪J₀ ·, ·⟫` is the inner product.
+  refine ⟨chart, J₀.symplecticForm hJ₀, J₀, fun v w ↦ ?_, hx₀', h0, hchart⟩
+  rw [← SymplecticForm.associatedBilinForm_apply]
+  exact J₀.symplecticForm_associatedBilinForm_apply hJ₀ v w
 
 /-- **Standard Euclidean Darboux coordinates at an interior point.** Around any interior point `x₀`
 of `(M, form)`, there are `n : ℕ` and a smooth partial diffeomorphism onto an open neighborhood of
@@ -509,6 +529,22 @@ theorem IsSymplectic.exists_darbouxChart
       ∀ x ∈ chart.source, ∀ v w : TangentSpace I x,
         form.eval₂ x v w = form₀ (mvfderiv I chart x v) (mvfderiv I chart x w) :=
   hform.exists_darbouxChart_of_isInteriorPoint BoundarylessManifold.isInteriorPoint
+
+/-- **Darboux's theorem for a prescribed model symplectic form on a space of the same dimension.**
+Let `W` be a finite-dimensional real normed space of the dimension of the model space `E`. Around
+every point `x₀` of a boundaryless symplectic manifold `(M, form)` and for any symplectic form
+`form₀` on `W`, there is a centered smooth partial diffeomorphism into `W` pulling `form₀` back to
+`form`. -/
+theorem IsSymplectic.exists_darbouxChart_of_symplecticForm_of_finrank_eq {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+    (hW : Module.finrank ℝ W = Module.finrank ℝ E) {form : SmoothTwoForm I M}
+    (hform : form.IsSymplectic) (form₀ : SymplecticForm W) (x₀ : M) :
+    ∃ chart : PartialDiffeomorph I 𝓘(ℝ, W) M W ∞,
+      x₀ ∈ chart.source ∧ chart x₀ = 0 ∧
+      ∀ x ∈ chart.source, ∀ v w : TangentSpace I x,
+        form.eval₂ x v w = form₀ (mvfderiv I chart x v) (mvfderiv I chart x w) :=
+  hform.exists_darbouxChart_of_symplecticForm_of_finrank_eq_of_isInteriorPoint hW form₀
+    BoundarylessManifold.isInteriorPoint
 
 /-- **Darboux's theorem for a prescribed model symplectic form.** Around every point `x₀` of a
 finite-dimensional boundaryless symplectic manifold `(M, form)` and for any symplectic form `form₀`
