@@ -154,8 +154,8 @@ theorem homologyZeroLinearEquivOfIsConcentratedInDegreeZero_homologyπ
     RowFiniteTwistingCocycle.homologyZeroLinearEquivOfIsConcentratedInDegreeZero_homologyπ,
     Submodule.quotEquivOfEq_mk, ← ConcreteCategory.comp_apply, HomologicalComplex.cyclesMap_i,
     ConcreteCategory.comp_apply,
-    coefficientCochainComplexXEquiv_twistedCochainComplexIsoToRowFinite_hom_f_apply]
-  rfl
+    coefficientCochainComplexXEquiv_twistedCochainComplexIsoToRowFinite_hom_f_apply,
+    Finsupp.linearEquivFunOnFinite_symm_apply]
 
 /-- The equivalence `homologyNegOneLinearEquivOfIsConcentratedInDegreeZero` sends the class of a
 cycle to its value at `p`. -/
@@ -172,8 +172,8 @@ theorem coe_homologyNegOneLinearEquivOfIsConcentratedInDegreeZero_homologyπ
     LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     RowFiniteTwistingCocycle.coe_homologyNegOneLinearEquivOfIsConcentratedInDegreeZero_homologyπ,
     ← ConcreteCategory.comp_apply, HomologicalComplex.cyclesMap_i, ConcreteCategory.comp_apply,
-    coefficientCochainComplexXEquiv_twistedCochainComplexIsoToRowFinite_hom_f_apply]
-  rfl
+    coefficientCochainComplexXEquiv_twistedCochainComplexIsoToRowFinite_hom_f_apply,
+    Finsupp.linearEquivFunOnFinite_symm_apply]
 
 /-- On two generators of indices `1` and `0`, with coefficients concentrated in degree zero, the
 homology of the twisted complex vanishes outside degrees `0` and `-1`. -/

@@ -270,6 +270,7 @@ noncomputable def circleCosHomologyNegOneLinearEquiv :
 /-- The equivalence `circleCosHomologyZeroLinearEquiv` sends the class of a cycle to the class of
 `r⁻¹ g v`, where `v` is the value of the cycle at the minimum and `g` is the class of the loop
 traced by `θ` along the upper half-circle. -/
+@[simp]
 theorem circleCosHomologyZeroLinearEquiv_homologyπ
     (z : ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
       𝓕.differential 𝓕.isDGRightModule).cycles 0) :
@@ -293,6 +294,7 @@ theorem circleCosHomologyZeroLinearEquiv_homologyπ
 
 /-- The equivalence `circleCosHomologyNegOneLinearEquiv` sends the class of a cycle to its value at
 the maximum. -/
+@[simp]
 theorem coe_circleCosHomologyNegOneLinearEquiv_homologyπ
     (z : ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
       𝓕.differential 𝓕.isDGRightModule).cycles (-1)) :
