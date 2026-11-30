@@ -13,10 +13,10 @@ import TauCeti.CategoryTheory.Subobject.Image
 
 Let `X` be a spectral object indexed by `EInt` and `(p, q)` a native position of the recipe
 `coreE₂Cohomological`, with `n = p + q`. The objects `H^{n-1}(q + 1 ≤ q + 1 + k)`, `k : ℕ`, form
-a sequential diagram (`SpectralObject.topDiagram`) with a cocone to `H^{n-1}(q + 1 ≤ ⊤)`
-(`SpectralObject.topCocone`). If the canonical map from its colimit to `H^{n-1}(q + 1 ≤ ⊤)` is an
-epimorphism, then the terminal boundaries are the least upper bound of the boundary tower, so the
-infinite boundaries `B_∞(p, q)` exist and equal them
+a sequential diagram (`SpectralObject.terminalTopDiagram`) with a cocone to
+`H^{n-1}(q + 1 ≤ ⊤)` (`SpectralObject.terminalTopCocone`). If the canonical map from its colimit
+to `H^{n-1}(q + 1 ≤ ⊤)` is an epimorphism, then the terminal boundaries are the least upper bound
+of the boundary tower, so the infinite boundaries `B_∞(p, q)` exist and equal them
 (`SpectralObject.infiniteBoundaries_eq_terminalBoundaries_of_epi`).
 
 The proof: `B_{k+2}` is the image under `δ` of `H^{n-1}(q + 1 ≤ q + 1 + k)`, and `δ` from
@@ -82,117 +82,122 @@ local notation "E₂" => coreE₂Cohomological
 /-- The sequential diagram `k ↦ H^{n-1}(q + 1 ≤ q + 1 + k)` at the native position `pq`, where
 `q = pq.2` and `n = pq.1 + pq.2`. -/
 @[expose]
-noncomputable def topDiagram (pq : ℤ × ℤ) : ℕ ⥤ C :=
+noncomputable def terminalTopDiagram (pq : ℤ × ℤ) : ℕ ⥤ C :=
   topArrows pq.2 ⋙ X.H (pq.1 + pq.2 - 1)
 
 /-- The `k`th term of the diagram is `H^{n-1}` of the `k`th arrow of `topArrows`. -/
 @[simp]
-theorem topDiagram_obj (pq : ℤ × ℤ) (k : ℕ) :
-    (X.topDiagram pq).obj k = (X.H (pq.1 + pq.2 - 1)).obj ((topArrows pq.2).obj k) := (rfl)
+theorem terminalTopDiagram_obj (pq : ℤ × ℤ) (k : ℕ) :
+    (X.terminalTopDiagram pq).obj k = (X.H (pq.1 + pq.2 - 1)).obj ((topArrows pq.2).obj k) := (rfl)
 
 /-- The transition maps of the diagram are `H^{n-1}` of those of `topArrows`. -/
 @[simp]
-theorem topDiagram_map (pq : ℤ × ℤ) {k k' : ℕ} (f : k ⟶ k') :
-    (X.topDiagram pq).map f = (X.H (pq.1 + pq.2 - 1)).map ((topArrows pq.2).map f) := (rfl)
+theorem terminalTopDiagram_map (pq : ℤ × ℤ) {k k' : ℕ} (f : k ⟶ k') :
+    (X.terminalTopDiagram pq).map f = (X.H (pq.1 + pq.2 - 1)).map ((topArrows pq.2).map f) := (rfl)
 
 /-- The cocone of the maps `H^{n-1}(q + 1 ≤ q + 1 + k) ⟶ H^{n-1}(q + 1 ≤ ⊤)`. -/
 @[expose]
-noncomputable def topCocone (pq : ℤ × ℤ) : Cocone (X.topDiagram pq) :=
+noncomputable def terminalTopCocone (pq : ℤ × ℤ) : Cocone (X.terminalTopDiagram pq) :=
   Cocone.mk ((X.H (pq.1 + pq.2 - 1)).obj (topArrow pq.2))
     { app k := (X.H (pq.1 + pq.2 - 1)).map (topArrowsToTop pq.2 k)
       naturality {k k'} f := by
-        dsimp only [topDiagram, Functor.comp_map, Functor.const_obj_map]
+        dsimp only [terminalTopDiagram, Functor.comp_map, Functor.const_obj_map]
         rw [← Functor.map_comp, topArrows_map_comp_topArrowsToTop]
         exact (Category.comp_id _).symm }
 
 /-- The cone point is `H^{n-1}(q + 1 ≤ ⊤)`. -/
-theorem topCocone_pt (pq : ℤ × ℤ) :
-    (X.topCocone pq).pt = (X.H (pq.1 + pq.2 - 1)).obj (topArrow pq.2) := (rfl)
+@[simp]
+theorem terminalTopCocone_pt (pq : ℤ × ℤ) :
+    (X.terminalTopCocone pq).pt = (X.H (pq.1 + pq.2 - 1)).obj (topArrow pq.2) := (rfl)
 
 /-- The leg of the cocone at `k`. -/
-theorem topCocone_ι_app (pq : ℤ × ℤ) (k : ℕ) :
-    (X.topCocone pq).ι.app k = (X.H (pq.1 + pq.2 - 1)).map (topArrowsToTop pq.2 k) := (rfl)
+@[simp]
+theorem terminalTopCocone_ι_app (pq : ℤ × ℤ) (k : ℕ) :
+    (X.terminalTopCocone pq).ι.app k = (X.H (pq.1 + pq.2 - 1)).map (topArrowsToTop pq.2 k) := (rfl)
 
 /-- The boundary map `δ : H^{n-1}(q + 1 ≤ q + 1 + k) ⟶ E_2(p, q)` whose image is `B_{k+2}`. -/
-noncomputable def boundaryMap (pq : ℤ × ℤ) (k : ℕ) :
-    (X.topDiagram pq).obj k ⟶ ((X.spectralSequence E₂).page 2).X pq :=
+noncomputable def towerBoundaryMap (pq : ℤ × ℤ) (k : ℕ) :
+    (X.terminalTopDiagram pq).obj k ⟶ ((X.spectralSequence E₂).page 2).X pq :=
   X.δ (homOfLE (coe_le_coe_add_one pq.2))
       (homOfLE (WithBotTop.coe_le_coe.2 (by lia : pq.2 + 1 ≤ pq.2 + 1 + k)))
       (pq.1 + pq.2 - 1) (pq.1 + pq.2) ≫ (X.terminalMiddleIso pq).inv
 
 /-- The boundary map is `δ` followed by the identification with the `E_2` page. -/
-theorem boundaryMap_eq (pq : ℤ × ℤ) (k : ℕ) :
-    X.boundaryMap pq k = X.δ (homOfLE (coe_le_coe_add_one pq.2))
+theorem towerBoundaryMap_eq (pq : ℤ × ℤ) (k : ℕ) :
+    X.towerBoundaryMap pq k = X.δ (homOfLE (coe_le_coe_add_one pq.2))
       (homOfLE (WithBotTop.coe_le_coe.2 (by lia : pq.2 + 1 ≤ pq.2 + 1 + k)))
       (pq.1 + pq.2 - 1) (pq.1 + pq.2) ≫ (X.terminalMiddleIso pq).inv := (rfl)
 
 /-- The boundaries `B_{k+2}(p, q)` are the image of the boundary map. -/
-theorem boundariesSubobject_eq_imageSubobject_boundaryMap (pq : ℤ × ℤ) (k : ℕ) :
+theorem boundariesSubobject_eq_imageSubobject_towerBoundaryMap (pq : ℤ × ℤ) (k : ℕ) :
     (X.spectralSequence E₂).boundariesSubobject pq ((k : ℤ) + 2) (by lia) =
-      imageSubobject (X.boundaryMap pq k) := by
+      imageSubobject (X.towerBoundaryMap pq k) := by
   rw [X.boundariesSubobject_spectralSequence_eq_imageSubobject_δ E₂ pq _ _ (pq.2 : EInt)
     ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 + k : ℤ) : EInt) rfl rfl (congrArg _ (by lia))
-    (pq.1 + pq.2) rfl, boundaryMap_eq, terminalMiddleIso_eq]
-  -- The two images differ only in the implicit source object, `(X.topDiagram pq).obj k`
-  -- against `(X.H _).obj (mk₁ _)`, which agree by `topDiagram_obj` and `topArrows_obj`.
+    (pq.1 + pq.2) rfl, towerBoundaryMap_eq, terminalMiddleIso_eq]
+  -- The two images differ only in the implicit source object, `(X.terminalTopDiagram pq).obj k`
+  -- against `(X.H _).obj (mk₁ _)`, which agree by `terminalTopDiagram_obj` and `topArrows_obj`.
   rfl
 
 /-- The terminal boundary map restricts to the boundary maps, by naturality of `δ`. -/
-theorem topCocone_ι_app_comp_terminalShortComplex_f (pq : ℤ × ℤ) (k : ℕ) :
-    (X.topCocone pq).ι.app k ≫ (X.terminalShortComplex pq).f ≫ (X.terminalMiddleIso pq).inv =
-      X.boundaryMap pq k := by
+@[reassoc]
+theorem terminalTopCocone_ι_app_comp_terminalShortComplex_f (pq : ℤ × ℤ) (k : ℕ) :
+    (X.terminalTopCocone pq).ι.app k ≫ (X.terminalShortComplex pq).f ≫
+        (X.terminalMiddleIso pq).inv =
+      X.towerBoundaryMap pq k := by
   have hnat := X.δ_naturality (homOfLE (coe_le_coe_add_one pq.2))
     (homOfLE (WithBotTop.coe_le_coe.2 (by lia : pq.2 + 1 ≤ pq.2 + 1 + k)))
     (homOfLE (coe_le_coe_add_one pq.2)) (homOfLE le_top) (𝟙 _) (topArrowsToTop pq.2 k)
     (pq.1 + pq.2 - 1) (pq.1 + pq.2) (Subsingleton.elim _ _) (by lia)
   rw [Functor.map_id, Category.comp_id] at hnat
-  rw [topCocone_ι_app, terminalShortComplex_f, boundaryMap_eq]
+  rw [terminalTopCocone_ι_app, terminalShortComplex_f, towerBoundaryMap_eq]
   exact (reassoc_of% hnat) _
 
 /-- **Continuity at `⊤`.** If the canonical map from the colimit of
 `H^{n-1}(q + 1 ≤ q + 1 + k)` to `H^{n-1}(q + 1 ≤ ⊤)` is an epimorphism, the terminal boundaries
 are the least upper bound of the boundary tower at `(p, q)`. -/
-theorem isLUB_terminalBoundaries_of_epi (pq : ℤ × ℤ) [HasColimit (X.topDiagram pq)]
-    [Epi (colimit.desc (X.topDiagram pq) (X.topCocone pq))] :
+theorem isLUB_terminalBoundaries_of_epi (pq : ℤ × ℤ)
+    [HasColimit (X.terminalTopDiagram pq)]
+    [Epi (colimit.desc (X.terminalTopDiagram pq) (X.terminalTopCocone pq))] :
     IsLUB (Set.range fun r : {r : ℤ // 2 ≤ r} ↦
       (X.spectralSequence E₂).boundariesSubobject pq r.val r.property)
       (X.terminalBoundaries pq) := by
   refine ⟨?_, fun U hU ↦ ?_⟩
   · rintro _ ⟨r, rfl⟩
     exact X.boundariesSubobject_le_terminalBoundaries pq r.val r.property
-  have hk (k : ℕ) : U.Factors (X.boundaryMap pq k) := by
+  have hk (k : ℕ) : U.Factors (X.towerBoundaryMap pq k) := by
     refine Subobject.factors_of_le _ ?_ ((Subobject.factors_iff _ _).2
       ⟨_, imageSubobject_arrow_comp _⟩)
-    rw [← boundariesSubobject_eq_imageSubobject_boundaryMap]
+    rw [← boundariesSubobject_eq_imageSubobject_towerBoundaryMap]
     exact hU ⟨⟨(k : ℤ) + 2, by lia⟩, rfl⟩
   -- The factorizations of the boundary maps through `U` form a cocone.
-  let c : Cocone (X.topDiagram pq) := Cocone.mk U
+  let c : Cocone (X.terminalTopDiagram pq) := Cocone.mk U
     { app k := U.factorThru _ (hk k)
       naturality {k k'} f := by
         simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.comp_id]
         rw [← cancel_mono U.arrow]
         simp only [Category.assoc, Subobject.factorThru_arrow]
-        rw [← X.topCocone_ι_app_comp_terminalShortComplex_f pq k,
-          ← X.topCocone_ι_app_comp_terminalShortComplex_f pq k']
-        exact (X.topCocone pq).w_assoc f _ }
+        rw [← X.terminalTopCocone_ι_app_comp_terminalShortComplex_f pq k,
+          ← X.terminalTopCocone_ι_app_comp_terminalShortComplex_f pq k']
+        exact (X.terminalTopCocone pq).w_assoc f _ }
   rw [terminalBoundaries_eq_imageSubobject]
   refine (le_of_eq (imageSubobject_comp_eq_of_epi
-    (colimit.desc (X.topDiagram pq) (X.topCocone pq)) _).symm).trans ?_
+    (colimit.desc (X.terminalTopDiagram pq) (X.terminalTopCocone pq)) _).symm).trans ?_
   refine imageSubobject_le _ (colimit.desc _ c) (colimit.hom_ext fun k ↦ ?_)
   simp only [colimit.ι_desc_assoc, c, Subobject.factorThru_arrow]
-  exact (X.topCocone_ι_app_comp_terminalShortComplex_f pq k).symm.trans
+  exact (X.terminalTopCocone_ι_app_comp_terminalShortComplex_f pq k).symm.trans
     (colimit.ι_desc_assoc _ _ _).symm
 
 /-- Under continuity at `⊤`, the boundary tower has a least upper bound. -/
-theorem hasInfiniteBoundariesAt_of_epi (pq : ℤ × ℤ) [HasColimit (X.topDiagram pq)]
-    [Epi (colimit.desc (X.topDiagram pq) (X.topCocone pq))] :
+theorem hasInfiniteBoundariesAt_of_epi (pq : ℤ × ℤ) [HasColimit (X.terminalTopDiagram pq)]
+    [Epi (colimit.desc (X.terminalTopDiagram pq) (X.terminalTopCocone pq))] :
     (X.spectralSequence E₂).HasInfiniteBoundariesAt pq :=
   ⟨⟨_, X.isLUB_terminalBoundaries_of_epi pq⟩⟩
 
 /-- **Continuity at `⊤` identifies the infinite boundaries with the terminal boundaries.** -/
 theorem infiniteBoundaries_eq_terminalBoundaries_of_epi (pq : ℤ × ℤ)
-    [HasColimit (X.topDiagram pq)]
-    [Epi (colimit.desc (X.topDiagram pq) (X.topCocone pq))]
+    [HasColimit (X.terminalTopDiagram pq)]
+    [Epi (colimit.desc (X.terminalTopDiagram pq) (X.terminalTopCocone pq))]
     [(X.spectralSequence E₂).HasInfiniteBoundariesAt pq] :
     (X.spectralSequence E₂).infiniteBoundaries pq = X.terminalBoundaries pq :=
   (X.spectralSequence E₂).infiniteBoundaries_eq_of_isLUB pq
