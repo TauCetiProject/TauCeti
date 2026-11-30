@@ -58,8 +58,10 @@ example : ePlus.coeff (-1) = 1 / 2 ∧ eMinus.coeff (-1) = -1 / 2 ∧
     Nat.card_eq_fintype_card, Fintype.card_units_int]
   norm_num
 
-instance (χ : ℤˣ →* ℚ_[2]ˣ) :
-    ((Representation.ofLinearCharacter χ).baseChange (AlgebraicClosure ℚ_[2])).IsIrreducible :=
+/-- The base change of a linear character to any field extension is still a line, hence
+irreducible. -/
+instance {G k L : Type*} [Monoid G] [Field k] [Field L] [Algebra k L] (χ : G →* kˣ) :
+    ((Representation.ofLinearCharacter χ).baseChange L).IsIrreducible :=
   Representation.isIrreducible_of_finrank_eq_one _ (by simp)
 
 /-- The base changes of the trivial and sign characters to `ℚ₂^alg` are not isomorphic: their
@@ -88,13 +90,8 @@ example : ePlus + eMinus = 1 := by
   have hcard : Nat.card (ConjClasses ℤˣ) = 2 := by
     rw [Nat.card_congr ConjClasses.mkEquiv.symm]
     simp [Fintype.card_units_int]
-  have (i : Fin 2) : ((![Representation.ofLinearCharacter 1,
-      Representation.ofLinearCharacter signCharacter] i : Representation ℚ_[2] ℤˣ ℚ_[2]).baseChange
-        (AlgebraicClosure ℚ_[2])).IsIrreducible :=
-    Representation.isIrreducible_of_finrank_eq_one _ (by simp)
   have h := sum_primitiveCentralIdempotent_of_baseChange (AlgebraicClosure ℚ_[2])
-    (![Representation.ofLinearCharacter 1, Representation.ofLinearCharacter signCharacter] :
-      Fin 2 → Representation ℚ_[2] ℤˣ ℚ_[2])
+    (fun i : Fin 2 ↦ Representation.ofLinearCharacter (![1, signCharacter] i))
     (by
       intro i j hij
       fin_cases i <;> fin_cases j
@@ -130,7 +127,7 @@ variable {K : Type*} [Field K] {ζ : K} (hζ : IsPrimitiveRoot ζ 3)
 unity `ζ`, where `r = ofAdd 1`. -/
 noncomputable abbrev cubeCharacter (j : ℕ) : Multiplicative (ZMod 3) →* Kˣ :=
   MulEquiv.zmodCoordChar (.refl _) (ζ := (hζ.isUnit (by norm_num)).unit ^ j) (by
-    rw [← pow_mul, mul_comm, pow_mul, (hζ.isUnit_unit (by norm_num)).pow_eq_one, one_pow])
+    rw [pow_right_comm, (hζ.isUnit_unit (by norm_num)).pow_eq_one, one_pow])
 
 /-- `|C₃| = 3` is invertible in a field containing a primitive cube root of unity. -/
 noncomputable abbrev invertibleNatCardCyclicThree :
@@ -146,20 +143,11 @@ theorem primitiveCentralIdempotent_cubeCharacter (j : ℕ) :
         MonoidAlgebra.single (Multiplicative.ofAdd 2) (ζ ^ (2 * j))⁻¹) := by
   ext g
   obtain ⟨m, rfl⟩ : ∃ m : ZMod 3, Multiplicative.ofAdd m = g := ⟨g.toAdd, rfl⟩
-  have h20 : (2 : ZMod 3) ≠ 0 := by decide
-  have h21 : (2 : ZMod 3) ≠ 1 := by decide
-  have hm : (1 : Multiplicative (ZMod 3)) ≠ Multiplicative.ofAdd 2 := by decide
   obtain rfl | rfl | rfl : m = 0 ∨ m = 1 ∨ m = 2 := by revert m; decide
   all_goals
-    rw [primitiveCentralIdempotent_coeff, Representation.char_ofLinearCharacter,
-      Representation.char_ofLinearCharacter, map_inv, Units.val_inv_eq_inv_val]
-    simp [MonoidAlgebra.coeff_single, Nat.card_eq_fintype_card, ZMod.card, h20, h21,
-      h21.symm, ZMod.val_one_eq_one_mod, ZMod.val_two_eq_two_mod, hm, ← pow_mul, mul_comm j 2]
-
-instance isIrreducible_baseChange_cubeCharacter (j : ℕ) :
-    ((Representation.ofLinearCharacter (cubeCharacter hζ j)).baseChange
-      (AlgebraicClosure K)).IsIrreducible :=
-  Representation.isIrreducible_of_finrank_eq_one _ (by simp)
+    simp +decide [primitiveCentralIdempotent_coeff, Representation.char_ofLinearCharacter, map_inv,
+      MonoidAlgebra.coeff_single, Nat.card_eq_fintype_card, ZMod.card, ZMod.val_one_eq_one_mod,
+      ZMod.val_two_eq_two_mod, ← pow_mul, mul_comm j 2]
 
 /-- For `i ≠ j` in `{0, 1, 2}` the characters `r ↦ ζ ^ i` and `r ↦ ζ ^ j` stay non-isomorphic over
 an algebraic closure: they differ at `r`. -/
