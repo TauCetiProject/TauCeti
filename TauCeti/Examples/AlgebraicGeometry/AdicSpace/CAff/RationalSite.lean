@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.AlgebraicGeometry.AdicSpace.CAff.AffineLine
+import TauCeti.AlgebraicGeometry.AdicSpace.CAff.Emptiness
 import TauCeti.AlgebraicGeometry.AdicSpace.CAff.StructurePresheaf
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.PadicInt
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Rational.OpenMapping
@@ -239,6 +240,7 @@ example (p : ℕ) [Fact p.Prime] :
       simpa only [Finset.coe_empty, Ideal.span_empty, Submodule.bot_coe] using hcovZp.isOpen_span ()
     exact _root_.PadicInt.not_isOpen_singleton_zero hopen_emp
   · exact ratTopology.pullback_stable ψ.op
-      (generate_rationalCoverPresieve_mem_ratTopology hcovZ.isOpen_span hcovZ.iUnion_eq_univ)
+      ((generate_rationalCoverPresieve_mem_ratTopology_iff hcovZ.isOpen_span).mpr
+        hcovZ.iUnion_eq_univ)
 
 end TauCeti.CAff

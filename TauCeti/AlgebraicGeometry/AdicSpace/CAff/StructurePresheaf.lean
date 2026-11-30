@@ -8,11 +8,12 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.CAff.Rational.Site
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.SheafForEveryPresentation
 
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.OpenEmbedding
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.GlobalSections
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.IsSheafFor
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.OpenImmersion
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Rational.OpenMapping
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Transport
+import TauCeti.CategoryTheory.Sites.IsSheafFor
 
 /-!
 # Comparison between site-theoretic rational sheafiness and `Spa` structure presheaves
@@ -292,7 +293,8 @@ theorem isSheafFor_globalSections_rationalCoverPresieve_iff (Y : CAff.{u}) {ι :
     isPullback_rationalLocalizationRestrict (hT i) (hT j) (hT' i j) (hinter i j)
   have : (Presieve.ofArrows (fun i ↦ op (Y.rationalLocalization (T i) (s i) (hT i)))
       fun i ↦ (Y.rationalLocalizationHom (T i) (s i) (hT i)).op).HasPairwisePullbacks :=
-    ⟨by rintro _ _ _ ⟨i⟩ _ ⟨j⟩; exact (hpull i j).hasPullback⟩
+    hasPairwisePullbacks_ofArrows_of_isRationalLocalization
+      fun i ↦ isRationalLocalization_rationalLocalizationHom Y (T i) (s i) (hT i)
   -- Stage 2: transport pullback compatibility in `CAff.globalSections` to restriction
   -- compatibility in `presentationLimitPresheaf`.
   have hcompat_iff (x : ∀ i, presentationLimit (P := P) Y.pair.plus (U i)) :

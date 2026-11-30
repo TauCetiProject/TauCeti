@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.CategoryTheory.Sites.Sieves.Presieve
 public import TauCeti.AlgebraicGeometry.AdicSpace.CAff.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.PresentationIndependence
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Pair
 
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+import TauCeti.AlgebraicGeometry.AdicSpace.CAff.Emptiness
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.OpenEmbedding
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.PlusComparison
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 import TauCeti.Topology.Algebra.Ring.Ideal
 
 /-!
@@ -39,11 +42,15 @@ composition, and base-change pullback APIs.
 
 ## Main results
 
+* `TauCeti.CAff.isRationalLocalization_iff_of_rationalSubset_eq`: transferring
+  `IsRationalLocalization` between open-span presentations of the same rational subset.
 * `TauCeti.CAff.IsRationalLocalization.lift`, `TauCeti.CAff.IsRationalLocalization.hom_ext`,
   `TauCeti.CAff.IsRationalLocalization.epi`, `TauCeti.CAff.IsRationalLocalization.restrict`,
-  `TauCeti.CAff.IsRationalLocalization.iso`, and `TauCeti.CAff.IsRationalLocalization.isPullback`:
-  universal factorization, epimorphism property, restriction maps, canonical isomorphism, and
-  intersection pullbacks for arbitrary rational localizations.
+  `TauCeti.CAff.IsRationalLocalization.iso`, `TauCeti.CAff.IsRationalLocalization.isPullback`,
+  `TauCeti.CAff.IsRationalLocalization.hasPullback`, and
+  `TauCeti.CAff.hasPairwisePullbacks_ofArrows_of_isRationalLocalization`: universal factorization,
+  epimorphism property, restriction maps, canonical isomorphism, and intersection pullbacks for
+  arbitrary rational localizations and families thereof.
 * `TauCeti.CAff.isRationalLocalization_rationalLocalizationHom`: the canonical morphism
   `X ⟶ X.rationalLocalization T s hT` satisfies `IsRationalLocalization` (Wedhorn Lemma 8.1
   upgraded to Huber pairs via `comap_mem_spa_completedPlusSubring`).
@@ -92,6 +99,19 @@ structure IsRationalLocalization {X Y : CAff.{u}} (φ : X ⟶ Y)
     (∀ w : ValuationSpectrum.spa Z.pair.plus,
       (ψ.spaComap w).val ∈ rationalSubset X.pair.plus T s) →
     ∃! χ : Y ⟶ Z, φ ≫ χ = ψ
+
+/-- Being a rational localization depends only on the rational subset `R(T/s)` once both numerator
+spans are open. -/
+theorem isRationalLocalization_iff_of_rationalSubset_eq {X Y : CAff.{u}} (φ : X ⟶ Y)
+    {T₁ T₂ : Finset X.ring} {s₁ s₂ : X.ring}
+    (hT₁ : IsOpen (Ideal.span (T₁ : Set X.ring) : Set X.ring))
+    (hT₂ : IsOpen (Ideal.span (T₂ : Set X.ring) : Set X.ring))
+    (heq : rationalSubset X.pair.plus T₁ s₁ = rationalSubset X.pair.plus T₂ s₂) :
+    IsRationalLocalization φ T₁ s₁ ↔ IsRationalLocalization φ T₂ s₂ :=
+  ⟨fun h ↦ ⟨hT₂, fun w ↦ heq ▸ h.mapsTo_spaComap w,
+      fun _ ψ hψ ↦ h.existsUnique_factorization ψ fun w ↦ heq ▸ hψ w⟩,
+   fun h ↦ ⟨hT₁, fun w ↦ heq.symm ▸ h.mapsTo_spaComap w,
+      fun _ ψ hψ ↦ h.existsUnique_factorization ψ fun w ↦ heq.symm ▸ hψ w⟩⟩
 
 namespace IsRationalLocalization
 
@@ -874,7 +894,43 @@ theorem isPullback_baseChange {X Y X' Y' : CAff.{u}} {φ : X ⟶ X'} {φ' : Y �
     · rw [← op_comp, Quiver.Hom.unop_op, hφ'.fac]
       rfl
 
+/-- Any two rational localizations of the same `X : CAff` admit a pullback in `CAffᵒᵖ`,
+constructed as the canonical rational localization of their intersection. -/
+theorem hasPullback {X Y₁ Y₂ : CAff.{u}} {φ₁ : X ⟶ Y₁} {φ₂ : X ⟶ Y₂}
+    {T₁ : Finset X.ring} {s₁ : X.ring} {T₂ : Finset X.ring} {s₂ : X.ring}
+    (h₁ : IsRationalLocalization φ₁ T₁ s₁) (h₂ : IsRationalLocalization φ₂ T₂ s₂) :
+    Limits.HasPullback φ₁.op φ₂.op := by
+  obtain ⟨T', s', hT', hinter_pre⟩ := mem_spaRationalFamily_iff.mp <|
+    inter_mem_spaRationalFamily
+      (mem_spaRationalFamily_iff (Aplus := X.pair.plus).mpr ⟨T₁, s₁, h₁.isOpen_span, rfl⟩)
+      (mem_spaRationalFamily_iff (Aplus := X.pair.plus).mpr ⟨T₂, s₂, h₂.isOpen_span, rfl⟩)
+  have hinter : rationalSubset X.pair.plus T' s' =
+      rationalSubset X.pair.plus T₁ s₁ ∩ rationalSubset X.pair.plus T₂ s₂ := by
+    ext v
+    refine ⟨fun hv ↦ ?_, fun ⟨hv₁, hv₂⟩ ↦ ?_⟩
+    · have hv' : (⟨v, rationalSubset_subset_spa X.pair.plus T' s' hv⟩ :
+          ValuationSpectrum.spa X.pair.plus) ∈ Subtype.val ⁻¹' rationalSubset X.pair.plus T' s' :=
+        hv
+      rw [← hinter_pre] at hv'
+      exact hv'
+    · have hv' : (⟨v, rationalSubset_subset_spa X.pair.plus T₁ s₁ hv₁⟩ :
+          ValuationSpectrum.spa X.pair.plus) ∈
+          Subtype.val ⁻¹' rationalSubset X.pair.plus T₁ s₁ ∩
+            Subtype.val ⁻¹' rationalSubset X.pair.plus T₂ s₂ := ⟨hv₁, hv₂⟩
+      rw [hinter_pre] at hv'
+      exact hv'
+  exact (h₁.isPullback h₂ (isRationalLocalization_rationalLocalizationHom X T' s' hT')
+    hinter).hasPullback
+
 end IsRationalLocalization
+
+/-- Any family of rational localizations `(φ i : X ⟶ Y i)` of the same `X : CAff` admits
+pairwise pullbacks in `CAffᵒᵖ`. -/
+theorem hasPairwisePullbacks_ofArrows_of_isRationalLocalization {X : CAff.{u}} {ι : Type*}
+    {Y : ι → CAff.{u}} {φ : ∀ i, X ⟶ Y i} {T : ι → Finset X.ring} {s : ι → X.ring}
+    (hφ : ∀ i, IsRationalLocalization (φ i) (T i) (s i)) :
+    (Presieve.ofArrows (fun i ↦ op (Y i)) fun i ↦ (φ i).op).HasPairwisePullbacks :=
+  ⟨by rintro _ _ _ ⟨i⟩ _ ⟨j⟩; exact (hφ i).hasPullback (hφ j)⟩
 
 open scoped Classical in
 /-- Canonical comparison morphism between canonical rational localizations induced by a morphism

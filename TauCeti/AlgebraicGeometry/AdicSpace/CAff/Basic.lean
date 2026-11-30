@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Category.Ring.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.HuberPair
 
 import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
 import TauCeti.RingTheory.Huber.RingOfDefinition
 
 /-!
@@ -260,13 +259,6 @@ theorem spa_obj (X : CAff.{u}) :
 theorem coe_spa_map {X Y : CAff.{u}} (f : X ⟶ Y) :
     ⇑(spa.map f.op) = f.spaComap :=
   (rfl)
-
-/-- **Wedhorn Proposition 7.52 in `CAff`**: the adic spectrum of a complete Hausdorff Huber pair
-`X : CAff` is empty if and only if `X.ring` is trivial. -/
-theorem isEmpty_spa_iff (X : CAff.{u}) :
-    IsEmpty (spa.obj (op X)) ↔ Subsingleton X.ring := by
-  rw [spa_obj, Set.isEmpty_coe_sort,
-    spa_eq_empty_iff_subsingleton X.pair.plus X.pair.isRingOfIntegralElements]
 
 /-! ### The global-ring presheaves on `CAffᵒᵖ` -/
 
