@@ -11,6 +11,7 @@ import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.ProperAction
+import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
 # Transverse slices of Lie group actions
@@ -159,9 +160,9 @@ theorem surjective_mfderiv_smul_slice_of_surjective_one [LieGroup I 1 G]
 /-- **Shrinking a transverse slice of a proper action.** If the slice map `(g, s) ↦ g • σ s` is a
 `C^n` local diffeomorphism at `(1, s₀)` and `σ s₀` has trivial stabilizer under a proper action of
 `G`, then on some open neighbourhood `U` of `s₀` the slice map is both injective and a `C^n` local
-diffeomorphism on the whole tube `G × U`, assuming multiplication in `G` is continuous and
-left translations on `G` and the action by each fixed group element on `M` are `C^n`. -/
-theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω} [ContinuousMul G]
+diffeomorphism on the whole tube `G × U`, assuming left translations on `G` and the action by each
+fixed group element on `M` are `C^n`. -/
+theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω}
     [ContMDiffConstSMul I n G G] [ContMDiffConstSMul I' n G M] [ProperSMul G M]
     (h : IsLocalDiffeomorphAt (I.prod J) I' n (fun p : G × S ↦ p.1 • σ p.2) (1, s₀))
     (hfree : MulAction.stabilizer G (σ s₀) = ⊥) :
@@ -169,8 +170,14 @@ theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω} [Con
       InjOn (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U) ∧
       IsLocalDiffeomorphOn (I.prod J) I' n (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U) := by
   let : MulAction G (G × S) := Prod.leftMulAction G S
+  have hmul : Continuous (fun p : G × G ↦ p.1 * p.2) := by
+    apply (ProperSMul.isClosedEmbedding_smul_const hfree).isEmbedding.continuous_iff.mpr
+    have hcomp : (fun g : G ↦ g • σ s₀) ∘ (fun p : G × G ↦ p.1 * p.2) =
+        fun p ↦ p.1 • (p.2 • σ s₀) := funext fun p ↦ mul_smul p.1 p.2 (σ s₀)
+    rw [hcomp]
+    exact continuous_fst.smul (continuous_snd.smul continuous_const)
   let : ContinuousSMul G (G × S) :=
-    ⟨(continuous_fst.mul continuous_snd.fst).prodMk continuous_snd.snd⟩
+    ⟨(hmul.comp (continuous_fst.prodMk continuous_snd.fst)).prodMk continuous_snd.snd⟩
   let : ContMDiffConstSMul (I.prod J) n G (G × S) :=
     ⟨fun g ↦ ((contMDiff_const_smul g).comp contMDiff_fst).prodMk contMDiff_snd⟩
   let f : G × S → M := fun p ↦ p.1 • σ p.2
@@ -183,22 +190,20 @@ theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω} [Con
   obtain ⟨T, V, e, hsT, -, hT, -, he⟩ :=
     h.exists_diffeomorph_opens_of_le_stabilizer hequiv hstab
   let U := (fun s : S ↦ ((1 : G), s)) ⁻¹' (T : Set (G × S))
-  have hU : IsOpen U := T.isOpen.preimage (continuous_const.prodMk continuous_id)
   have hsub : (univ ×ˢ U : Set (G × S)) ⊆ T := by
     rintro ⟨g, s⟩ ⟨-, hs⟩
-    have hg : g • ((1 : G), s) ∈ (T : Set (G × S)) := hT g hs
-    simpa only [Prod.leftMulAction_smul, mul_one] using hg
-  refine ⟨U, hU, hsT, ?_, ?_⟩
-  · intro p hp q hq hpq
-    exact congrArg Subtype.val (e.injective (Subtype.ext
-      ((he ⟨p, hsub hp⟩).trans (hpq.trans (he ⟨q, hsub hq⟩).symm))))
-  · intro p
-    let u : T := ⟨p, hsub p.property⟩
-    have heq : f ∘ ((↑) : T → G × S) = ((↑) : V → M) ∘ e :=
-      funext fun t ↦ (he t).symm
-    refine (TauCeti.isLocalDiffeomorph_subtype_val u).comp_iff_right.mp ?_
+    simpa only [Prod.leftMulAction_smul, mul_one] using hT g hs
+  have heq : f ∘ ((↑) : T → G × S) = ((↑) : V → M) ∘ e := funext fun t ↦ (he t).symm
+  have hinj : Injective (f ∘ ((↑) : T → G × S)) := by
     rw [heq]
-    exact (e.isLocalDiffeomorph u).comp (hg := TauCeti.isLocalDiffeomorph_subtype_val (e u))
+    exact Subtype.val_injective.comp e.injective
+  refine ⟨U, T.isOpen.preimage (continuous_const.prodMk continuous_id), hsT,
+    (Set.injOn_iff_injective.mpr hinj).mono hsub, ?_⟩
+  intro p
+  let u : T := ⟨p, hsub p.property⟩
+  refine (TauCeti.isLocalDiffeomorph_subtype_val u).comp_iff_right.mp ?_
+  rw [heq]
+  exact (e.isLocalDiffeomorph u).comp (hg := TauCeti.isLocalDiffeomorph_subtype_val (e u))
 end Differential
 
 section Real
