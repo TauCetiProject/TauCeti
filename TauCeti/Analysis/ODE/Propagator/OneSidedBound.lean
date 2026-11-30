@@ -9,7 +9,6 @@ public import TauCeti.Analysis.ODE.Propagator
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
 # One-sided growth bounds for linear ODEs and propagators

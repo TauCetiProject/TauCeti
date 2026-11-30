@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Semigroups.GrowthBound
 public import TauCeti.Analysis.Semigroups.CauchyProblem.Uniqueness
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Evolution families and mild solutions
@@ -297,29 +298,28 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- **Scalar linear parts.** For a locally integrable function `a : ℝ → ℝ`,
 `U t s = exp (∫ r in s..t, a r) • 1` is an evolution family on any real normed space. -/
 theorem isEvolutionFamily_exp_integral_smul_one {a : ℝ → ℝ} (ha : LocallyIntegrable a) :
-    IsEvolutionFamily (fun t s ↦ Real.exp (∫ r in s..t, a r) • (1 : E →L[ℝ] E)) where
-  apply_self t := by simp
-  comp s r t _ _ := by
-    have ha_int (u w : ℝ) : IntervalIntegrable a volume u w :=
-      (ha.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
-    ext v
-    simp only [ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.one_def,
-      ContinuousLinearMap.id_apply, smul_smul, ← Real.exp_add,
-      add_comm (∫ u in r..t, a u) (∫ u in s..r, a u),
-      intervalIntegral.integral_add_adjacent_intervals (ha_int s r) (ha_int r t)]
-  continuousOn v := by
-    have ha_int (u w : ℝ) : IntervalIntegrable a volume u w :=
-      (ha.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
-    have hprim : Continuous fun t : ℝ ↦ ∫ r in (0 : ℝ)..t, a r :=
-      intervalIntegral.continuous_primitive ha_int 0
-    have hint : Continuous fun p : ℝ × ℝ ↦ ∫ r in p.2..p.1, a r := by
-      have heq : (fun p : ℝ × ℝ ↦ ∫ r in p.2..p.1, a r) =
-          fun p : ℝ × ℝ ↦ (∫ r in (0 : ℝ)..p.1, a r) - ∫ r in (0 : ℝ)..p.2, a r := by
-        ext p
-        exact (intervalIntegral.integral_interval_sub_left (ha_int 0 p.1) (ha_int 0 p.2)).symm
-      rw [heq]
-      exact (hprim.comp continuous_fst).sub (hprim.comp continuous_snd)
-    exact ((hint.rexp.smul continuous_const).clm_apply continuous_const).continuousOn
+    IsEvolutionFamily (fun t s ↦ Real.exp (∫ r in s..t, a r) • (1 : E →L[ℝ] E)) := by
+  have ha_int (u w : ℝ) : IntervalIntegrable a volume u w :=
+    (ha.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
+  refine
+    { apply_self := fun t ↦ by simp
+      comp := fun s r t _ _ ↦ by
+        ext v
+        simp only [ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.one_def,
+          ContinuousLinearMap.id_apply, smul_smul, ← Real.exp_add,
+          add_comm (∫ u in r..t, a u) (∫ u in s..r, a u),
+          intervalIntegral.integral_add_adjacent_intervals (ha_int s r) (ha_int r t)]
+      continuousOn := fun v ↦ by
+        have hprim : Continuous fun t : ℝ ↦ ∫ r in (0 : ℝ)..t, a r :=
+          intervalIntegral.continuous_primitive ha_int 0
+        have hint : Continuous fun p : ℝ × ℝ ↦ ∫ r in p.2..p.1, a r := by
+          have heq : (fun p : ℝ × ℝ ↦ ∫ r in p.2..p.1, a r) =
+              fun p : ℝ × ℝ ↦ (∫ r in (0 : ℝ)..p.1, a r) - ∫ r in (0 : ℝ)..p.2, a r := by
+            ext p
+            exact (intervalIntegral.integral_interval_sub_left (ha_int 0 p.1) (ha_int 0 p.2)).symm
+          rw [heq]
+          exact (hprim.comp continuous_fst).sub (hprim.comp continuous_snd)
+        exact ((hint.rexp.smul continuous_const).clm_apply continuous_const).continuousOn }
 
 /-- **Growth bound for scalar linear parts.** If `a : ℝ → ℝ` is locally integrable and `a r ≤ ω`
 for all `r`, then `U t s = exp (∫ r in s..t, a r) • 1` has growth bound `(ω, 1)`. -/
@@ -357,21 +357,8 @@ theorem isEvolutionFamily_propagator {P : ℝ → E →L[ℝ] E} (hP : LocallyIn
     have hPI : IntegrableOn P (Icc s t) := hP.integrableOn_isCompact isCompact_Icc
     exact propagator_comp_propagator hPI ⟨hsr, hrt⟩ ⟨le_rfl, hsr.trans hrt⟩
       ⟨hsr.trans hrt, le_rfl⟩
-  continuousOn v := by
-    have hcont : Continuous fun p : ℝ × ℝ ↦ propagator P p.1 p.2 := by
-      refine continuous_iff_continuousAt.2 fun p ↦ ?_
-      have hPI : IntegrableOn P (Icc (min p.1 p.2 - 1) (max p.1 p.2 + 1)) :=
-        hP.integrableOn_isCompact isCompact_Icc
-      have h1 : min p.1 p.2 - 1 < p.1 := by linarith [min_le_left p.1 p.2]
-      have h2 : p.1 < max p.1 p.2 + 1 := by linarith [le_max_left p.1 p.2]
-      have h3 : min p.1 p.2 - 1 < p.2 := by linarith [min_le_right p.1 p.2]
-      have h4 : p.2 < max p.1 p.2 + 1 := by linarith [le_max_right p.1 p.2]
-      have hnhds : Icc (min p.1 p.2 - 1) (max p.1 p.2 + 1) ×ˢ
-          Icc (min p.1 p.2 - 1) (max p.1 p.2 + 1) ∈ 𝓝 p := by
-        rw [nhds_prod_eq]
-        exact Filter.prod_mem_prod (Icc_mem_nhds h1 h2) (Icc_mem_nhds h3 h4)
-      exact (continuousOn_propagator hPI).continuousAt hnhds
-    exact (hcont.clm_apply continuous_const).continuousOn
+  continuousOn v :=
+    ((continuous_propagator_of_locallyIntegrable hP).clm_apply continuous_const).continuousOn
 
 /-- **Growth bound from uniform norm bound on the linear part.** If `P` is locally integrable and
 `‖P r‖ ≤ ω` for all `r`, then `TauCeti.propagator P` has growth bound `(ω, 1)`. -/
@@ -391,24 +378,6 @@ theorem hasGrowthBound_propagator_of_norm_le {P : ℝ → E →L[ℝ] E} (hP : L
       abs_of_nonneg (mul_nonneg (sub_nonneg.mpr hst) hω0), mul_comm (t - s) ω] at hnorm
     simpa only [one_mul] using hnorm
 
-/-- Fundamental theorem of calculus on `[a, c]` for a curve differentiable within `[a, c]` with
-integrable derivative. -/
-private theorem eq_add_integral_of_hasDerivWithinAt_Icc {x f : ℝ → E} {a c s r : ℝ}
-    (hf : IntegrableOn f (Icc a c))
-    (hx : ∀ u ∈ Icc a c, HasDerivWithinAt x (f u) (Icc a c) u)
-    (hs : s ∈ Icc a c) (hr : r ∈ Icc a c) :
-    x r = x s + ∫ u in s..r, f u := by
-  have hx_cont : ContinuousOn x (Icc a c) := fun u hu ↦ (hx u hu).continuousWithinAt
-  have hsub : uIcc s r ⊆ Icc a c := uIcc_subset_Icc hs hr
-  have hint : IntervalIntegrable f volume s r := (hf.mono_set hsub).intervalIntegrable
-  have hderiv : ∀ u ∈ Ioo (min s r) (max s r), HasDerivWithinAt x (f u) (Ioi u) u := by
-    intro u hu
-    have hau : a < u := (le_min hs.1 hr.1).trans_lt hu.1
-    have huc : u < c := hu.2.trans_le (max_le hs.2 hr.2)
-    exact ((hx u ⟨hau.le, huc.le⟩).hasDerivAt (Icc_mem_nhds hau huc)).hasDerivWithinAt
-  exact eq_add_of_sub_eq'
-    (intervalIntegral.integral_eq_sub_of_hasDeriv_right (hx_cont.mono hsub) hderiv hint).symm
-
 /-- **Differentiable solutions are mild solutions.** If `P` and `r ↦ b r • F r (x r)` are
 integrable on `[a, c]` (in particular, continuous there) and `x` satisfies
 `HasDerivWithinAt x (P r (x r) + b r • F r (x r)) (Icc a c) r` for all `r ∈ [a, c]`, then `x` is
@@ -424,7 +393,9 @@ theorem isMildSolutionOn_propagator_of_hasDerivWithinAt {P : ℝ → E →L[ℝ]
   intro s t has hst htc
   have hint_eq : ∀ r ∈ Icc a c,
       x r = x s + ∫ u in s..r, (P u (x u) + b u • F u (x u)) := fun r hr ↦
-    eq_add_integral_of_hasDerivWithinAt_Icc (hPx.add hbF) hx ⟨has, hst.trans htc⟩ hr
+    eq_add_of_sub_eq' (TauCeti.intervalIntegral.integral_eq_sub_of_hasDerivWithinAt_Icc hx
+      ⟨has, hst.trans htc⟩ hr
+      (((hPx.add hbF).mono_set (uIcc_subset_Icc ⟨has, hst.trans htc⟩ hr)).intervalIntegrable)).symm
   have hvoc := eq_propagator_apply_add_integral hP hbF
     ⟨has, hst.trans htc⟩ ⟨has.trans hst, htc⟩ hx_cont hint_eq
   refine hvoc.trans (congrArg (propagator P t s (x s) + ·) ?_)
@@ -489,20 +460,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 `U t s = exp ((t - s) • A)` is an evolution family. -/
 theorem isEvolutionFamily_exp_smul (A : E →L[ℝ] E) :
     IsEvolutionFamily (fun t s ↦ exp ((t - s) • A)) := by
-  have h : (fun t s ↦ exp ((t - s) • A)) = propagator (fun _ ↦ A) := by
-    ext t s v
-    simp [propagator_const]
-  rw [h]
+  rw [← propagator_const_eq_exp_smul]
   exact isEvolutionFamily_propagator (locallyIntegrable_const A)
 
 /-- **Growth bound for constant linear parts.** On a Banach space,
 `U t s = exp ((t - s) • A)` has growth bound `(‖A‖, 1)`. -/
 theorem hasGrowthBound_exp_smul (A : E →L[ℝ] E) :
     HasGrowthBound (fun t s ↦ exp ((t - s) • A)) ‖A‖ 1 := by
-  have h : (fun t s ↦ exp ((t - s) • A)) = propagator (fun _ ↦ A) := by
-    ext t s v
-    simp [propagator_const]
-  rw [h]
+  rw [← propagator_const_eq_exp_smul]
   exact hasGrowthBound_propagator_of_norm_le (locallyIntegrable_const A) fun _ ↦ le_rfl
 
 end Constant

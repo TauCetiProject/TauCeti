@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.ExponentialIntegrator.EvolutionFamily
+public import TauCeti.Analysis.ODE.EvolutionFamily
 public import TauCeti.Analysis.ODE.Propagator.OneSidedBound
 public import TauCeti.Analysis.Semigroups.Dissipative.Hilbert
 
@@ -67,10 +67,7 @@ theorem hasGrowthBound_propagator_of_inner_le {P : ℝ → H →L[ℝ] H} (hP : 
 theorem hasGrowthBound_exp_smul_of_inner_le {A : H →L[ℝ] H} {ω : ℝ}
     (hA : ∀ v, ⟪A v, v⟫_ℝ ≤ ω * ‖v‖ ^ 2) :
     HasGrowthBound (fun t s ↦ exp ((t - s) • A)) ω 1 := by
-  have h : (fun t s ↦ exp ((t - s) • A)) = propagator (fun _ ↦ A) := by
-    ext t s v
-    simp [propagator_const]
-  rw [h]
+  rw [← propagator_const_eq_exp_smul]
   exact hasGrowthBound_propagator_of_inner_le continuous_const fun _ v ↦ hA v
 
 /-- A dissipative bounded operator `A : H →L[ℝ] H` on a real Hilbert space generates a contraction

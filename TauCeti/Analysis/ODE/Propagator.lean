@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Caratheodory
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
@@ -44,8 +45,9 @@ so that `N_P(t, s) y` is the value at `t` of the Carathéodory solution of `x' =
   `‖N_P(t, s)‖ ≤ exp |∫ r in s..t, ‖P r‖|` and `‖N_P(t, s) - 1‖ ≤ exp |∫ r in s..t, ‖P r‖| - 1`.
 * `TauCeti.norm_propagator_le_of_norm_le`: a domination `‖P r‖ ≤ m r` between `s` and `t` gives
   `‖N_P(t, s)‖ ≤ exp |∫ r in s..t, m r|`.
-* `TauCeti.continuousOn_propagator`: `(t, s) ↦ N_P(t, s)` is continuous on `[a, b]²` in the
-  operator norm.
+* `TauCeti.continuousOn_propagator` and `TauCeti.continuous_propagator_of_locallyIntegrable`:
+  `(t, s) ↦ N_P(t, s)` is continuous on `[a, b]²` (and globally on `ℝ²` when `P` is locally
+  integrable) in the operator norm.
 * `TauCeti.absolutelyContinuousOnInterval_propagator_left`,
   `TauCeti.ae_hasDerivAt_propagator_left`: `t ↦ N_P(t, s)` is absolutely continuous, with
   derivative `P(t) N_P(t, s)` at almost every `t`.
@@ -61,8 +63,8 @@ so that `N_P(t, s) y` is the value at `t` of the Carathéodory solution of `x' =
   `‖N_{P'}(t, s) - N_P(t, s)‖ ≤ ‖P' - P‖₁ exp (‖P'‖₁ + ‖P‖₁)` with `L¹` norms over the interval
   between `s` and `t`, so `L¹` convergence of coefficients gives uniform convergence of
   propagators on `[a, b]²`.
-* `TauCeti.propagator_const`, `TauCeti.propagator_zero`: for a constant coefficient `A`,
-  `N_P(t, s) = exp ((t - s) • A)`; for `P = 0`, `N_P(t, s) = 1`.
+* `TauCeti.propagator_const`, `TauCeti.propagator_const_eq_exp_smul`, `TauCeti.propagator_zero`:
+  for a constant coefficient `A`, `N_P(t, s) = exp ((t - s) • A)`; for `P = 0`, `N_P(t, s) = 1`.
 * `TauCeti.propagator_const_eq_cosh_add_sinh`: for a constant coefficient `A` with `A² = a²`,
   `a ≠ 0` real, `N_P(t, s) = cosh((t - s) a) + (sinh((t - s) a) / a) A`.
 * `TauCeti.propagator_mul_mul`: for mutually inverse operators `C` and `C'`, the propagator of
@@ -84,6 +86,7 @@ only through `P`: the integrals are over `ℝ`, so `E` carries compatible real a
 public section
 
 open MeasureTheory Set intervalIntegral Real
+open scoped Topology
 
 namespace TauCeti
 
@@ -341,6 +344,23 @@ theorem continuousOn_propagator (hP : IntegrableOn P (Icc a b)) :
     ((continuousOn_propagator_right hP ha).comp continuousOn_snd
       (fun q (hq : q ∈ Icc a b ×ˢ Icc a b) ↦ hq.2) p hp)
 
+/-- **Global joint continuity of the propagator.** If `P` is locally integrable on `ℝ`, then
+`(t, s) ↦ N_P(t, s)` is continuous on `ℝ × ℝ` in the operator norm. -/
+theorem continuous_propagator_of_locallyIntegrable (hP : LocallyIntegrable P) :
+    Continuous fun p : ℝ × ℝ ↦ propagator P p.1 p.2 := by
+  refine continuous_iff_continuousAt.2 fun p ↦ ?_
+  have hPI : IntegrableOn P (Icc (min p.1 p.2 - 1) (max p.1 p.2 + 1)) :=
+    hP.integrableOn_isCompact isCompact_Icc
+  have hnhds : Icc (min p.1 p.2 - 1) (max p.1 p.2 + 1) ×ˢ
+      Icc (min p.1 p.2 - 1) (max p.1 p.2 + 1) ∈ 𝓝 p := by
+    rw [nhds_prod_eq]
+    exact Filter.prod_mem_prod
+      (Icc_mem_nhds ((sub_one_lt _).trans_le (min_le_left p.1 p.2))
+        ((le_max_left p.1 p.2).trans_lt (lt_add_one _)))
+      (Icc_mem_nhds ((sub_one_lt _).trans_le (min_le_right p.1 p.2))
+        ((le_max_right p.1 p.2).trans_lt (lt_add_one _)))
+  exact (continuousOn_propagator hPI).continuousAt hnhds
+
 /-- **Differentiable solutions.** If `P` is integrable on `[a, b]`, `X s = 1` and `X` has
 derivative `P r ∘L X r` at every `r ∈ [a, b]`, then `N_P(t, s) = X t` for `s, t ∈ [a, b]`. -/
 theorem propagator_eq_of_hasDerivAt (hP : IntegrableOn P (Icc a b)) (hs : s ∈ Icc a b)
@@ -366,6 +386,12 @@ theorem propagator_const (A : E →L[𝕜] E) (t s : ℝ) :
   have h := ((hasDerivAt_exp_smul_const' (𝕂 := 𝕜) A ((r - s : ℝ) : 𝕜)).hasFDerivAt.restrictScalars
     ℝ).comp_hasDerivAt r hg
   simpa [Function.comp_def, ContinuousLinearMap.mul_def] using h
+
+/-- **Constant real coefficients.** Function-level form of `TauCeti.propagator_const` over `ℝ`. -/
+theorem propagator_const_eq_exp_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (A : E →L[ℝ] E) :
+    propagator (fun _ ↦ A) = fun t s ↦ NormedSpace.exp ((t - s) • A) :=
+  funext₂ fun t s ↦ by simp [propagator_const]
 
 /-- **Constant coefficients squaring to a positive scalar.** If `A² = a²` with `a ≠ 0` real,
 then `N_P(t, s) = cosh((t - s) a) + (sinh((t - s) a) / a) A` for the constant coefficient `A`. -/

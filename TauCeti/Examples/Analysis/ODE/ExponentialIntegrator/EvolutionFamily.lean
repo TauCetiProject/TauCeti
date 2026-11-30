@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Notation
-public import TauCeti.Analysis.ODE.ExponentialIntegrator.OneSidedGrowth
+public import TauCeti.Analysis.ODE.EvolutionFamily.OneSidedGrowth
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Tactic.FinCases
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
@@ -154,25 +154,25 @@ theorem hasGrowthBound_jordanOp :
 theorem norm_exp_two_jordanOp_le : ‖exp ((2 : ℝ) • jordanOp)‖ ≤ Real.exp 1 := by
   simpa using norm_exp_smul_le_of_inner_le inner_jordanOp_le (by norm_num : (0 : ℝ) ≤ 2)
 
+/-- `jordanOp` is nilpotent of index `2`. -/
+theorem jordanOp_sq : jordanOp ^ 2 = 0 := by
+  rw [jordanOp, sq, ← map_mul]
+  have hm : !![(0 : ℝ), 1; 0, 0] * !![0, 1; 0, 0] = 0 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  rw [hm, map_zero]
+
 /-- Although `jordanOp` has eigenvalues `0`, `‖exp (2 • jordanOp) e₁‖ = √5 > 1`, so the growth
 bound `(0, 1)` fails. -/
 theorem not_hasGrowthBound_jordanOp_zero :
     ¬ HasGrowthBound (fun t s ↦ exp ((t - s) • jordanOp)) 0 1 := by
   intro hg
-  have hsq : jordanOp ^ 2 = 0 := by
-    rw [jordanOp, sq, ← map_mul]
-    have hm : !![(0 : ℝ), 1; 0, 0] * !![0, 1; 0, 0] = 0 := by
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp
-    rw [hm, map_zero]
   have hexp : exp ((2 : ℝ) • jordanOp) = 1 + (2 : ℝ) • jordanOp := by
     have h2sq : ((2 : ℝ) • jordanOp) ^ 2 = 0 := by
+      rw [sq, ContinuousLinearMap.mul_def, ContinuousLinearMap.smul_comp,
+        ContinuousLinearMap.comp_smul, ← ContinuousLinearMap.mul_def, ← sq, jordanOp_sq]
       ext v
-      have hvv : jordanOp (jordanOp v) = 0 := by
-        have hv := congrArg
-          (fun T : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2) ↦ T v) hsq
-        simpa [sq] using hv
-      simp [sq, hvv]
+      simp
     rw [exp_eq_one_add_of_sq_eq_zero ℝ h2sq]
   let e₁ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![0, 1]
   have he₁_norm : ‖e₁‖ = 1 := by
