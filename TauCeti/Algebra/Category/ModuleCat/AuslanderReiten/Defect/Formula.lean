@@ -205,9 +205,16 @@ theorem stableDefectFormula_inv_app (X : FinitelyPresentedStableModule.{u, max u
               (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := Q) X).symm :=
     Iso.ext <| by
       rw [Iso.app_hom, stableDefectFormula_hom_app]
+      -- The homs of `eqToIso`, `toModuleIso` and `mapIso` of a symmetric iso are by definition
+      -- the factors of `stableDefectFormula_hom_app`. `Iso.trans_hom` splits the chain, but
+      -- `eqToIso.hom` and `Functor.mapIso_hom` do not fire on the last two factors: as in
+      -- `stableDefectFormulaApp_hom_comp`, their objects are values of composite functors.
       rfl
   rw [← Iso.app_inv, h]
   simp only [Iso.trans_inv, Category.assoc]
+  -- As above, the inverses of `eqToIso`, `mapIso` and a symmetric iso are by definition the
+  -- stated factors; the cancellation lemmas `Iso.inv_hom_id_map_assoc` and
+  -- `Functor.map_comp_assoc` do not match for the same reason.
   rfl
 
 section SequenceNaturality
