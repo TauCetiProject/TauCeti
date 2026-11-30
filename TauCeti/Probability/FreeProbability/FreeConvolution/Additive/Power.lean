@@ -414,7 +414,7 @@ theorem freeConvPow_add (μ : Measure ℝ) (m n : ℕ) :
       rw [Nat.add_succ, freeConvPow_succ, freeConvPow_succ, ih, freeConv_assoc]
 
 /-- Free convolution powers of a Dirac mass add its atom `n` times. -/
-@[simp] theorem freeConvPow_dirac (a : ℝ) (n : ℕ) :
+@[simp] theorem dirac_freeConvPow (a : ℝ) (n : ℕ) :
     (Measure.dirac a).freeConvPow n = Measure.dirac (n • a) := by
   induction n with
   | zero => simp
