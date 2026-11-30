@@ -21,6 +21,8 @@ by Lean/Mathlib's infinite-cardinality convention):
   `(Γ₁(N) ⧸ Γ(N)) ≃* Multiplicative (ZMod N)`, `(Gamma N).relIndex (Gamma1 N) = N` (`0` for
   infinite index at `N = 0`), and `(Gamma N).index = Nat.card (ZMod N) * (Gamma1 N).index`.
 * Prime-factorization formula for `(Gamma N).index` (`index_Gamma_eq_prod_factorization`).
+* Powers deepen the level: `γ ∈ Γ(a)` and `d ∣ a` give `γ ^ d ∈ Γ(d a)` (`pow_mem_Gamma_mul`), and
+  iterating, `γ ∈ Γ(N c)` gives `γ ^ (N ^ k) ∈ Γ(N ^ (k + 1) c)` (`pow_pow_mem_Gamma_pow_mul`).
 * Order obstructions in `SL₂(ℤ)`: if `Γ(N) ≤ Δ`, then
   `Nat.card (SL(2, ℤ) ⧸ Δ.normalCore) ∣ Nat.card SL(2, ZMod N)`, via the canonical surjective
   reduction `CongruenceSubgroup.slZModToQuotientNormalCore` (finite-order divisibility for
@@ -129,6 +131,55 @@ theorem index_Gamma_eq_prod_factorization {N : ℕ} (hN : N ≠ 0) :
   have hk : 1 ≤ N.factorization p := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp)
   rw [← Matrix.natCard_SL_zmod_pow (by omega),
     TauCeti.natCard_SL_fin_two_zmod_prime_pow hp' hk]
+
+/-! ### Powers of matrices of `Γ(a)` -/
+
+/-- **Powers deepen the level.** If `γ ≡ 1 mod a` and `d ∣ a`, then `γ ^ d ≡ 1 mod d a`. In
+particular `Γ(a) ⧸ Γ(d a)` has exponent dividing `d`. -/
+theorem pow_mem_Gamma_mul {a d : ℕ} (hd : d ∣ a) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma a) :
+    γ ^ d ∈ Gamma (d * a) := by
+  have hdvd : ∀ i j,
+      (a : ℤ) ∣ (γ : Matrix (Fin 2) (Fin 2) ℤ) i j - (1 : Matrix (Fin 2) (Fin 2) ℤ) i j := by
+    obtain ⟨h00, h01, h10, h11⟩ := mem_Gamma_iff_dvd.mp hγ
+    intro i j
+    fin_cases i <;> fin_cases j <;> simpa
+  choose X hX using hdvd
+  set E : Matrix (Fin 2) (Fin 2) (ZMod (d * a)) :=
+    (a : ZMod (d * a)) • (Matrix.of X).map (Int.castRingHom _) with hE
+  -- modulo `d a`, `γ = 1 + E` with `E² = 0` and `d E = 0`, so `γ ^ d = 1 + d E = 1`
+  have hγE :
+      (Int.castRingHom (ZMod (d * a))).mapMatrix (γ : Matrix (Fin 2) (Fin 2) ℤ) = 1 + E := by
+    ext i j
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, eq_intCast, hE, Matrix.add_apply,
+      Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
+    rw [eq_add_of_sub_eq' (hX i j)]
+    rcases eq_or_ne i j with rfl | h <;> simp [*]
+  have hEE : E * E = 0 := by
+    rw [hE, smul_mul_smul_comm, ← Nat.cast_mul,
+      (ZMod.natCast_eq_zero_iff _ _).mpr (Nat.mul_dvd_mul_right hd a), zero_smul]
+  have hdE : d • E = 0 := by
+    rw [hE, ← Nat.cast_smul_eq_nsmul (ZMod (d * a)), smul_smul, ← Nat.cast_mul,
+      ZMod.natCast_self, zero_smul]
+  have hpow : ∀ n : ℕ, (1 + E) ^ n = 1 + n • E := fun n ↦ by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ, ih, mul_add, add_mul, add_mul, one_mul, mul_one, one_mul, smul_mul_assoc, hEE,
+        smul_zero, add_zero, succ_nsmul]
+      abel
+  refine Gamma_mem'.mpr (Subtype.ext ?_)
+  rw [Matrix.SpecialLinearGroup.map_apply_coe, Matrix.SpecialLinearGroup.coe_pow,
+    ← RingHom.mapMatrix_apply, map_pow, hγE, hpow, hdE, add_zero,
+    Matrix.SpecialLinearGroup.coe_one]
+
+/-- Iterating `pow_mem_Gamma_mul`: if `γ ≡ 1 mod N c`, then `γ ^ (N ^ k) ≡ 1 mod N ^ (k + 1) c`. -/
+theorem pow_pow_mem_Gamma_pow_mul {N c : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma (N * c)) (k : ℕ) :
+    γ ^ N ^ k ∈ Gamma (N ^ (k + 1) * c) := by
+  induction k with
+  | zero => simpa using hγ
+  | succ k ih =>
+    have h := pow_mem_Gamma_mul (Dvd.dvd.mul_right (dvd_pow_self N k.succ_ne_zero) c) ih
+    rwa [← pow_mul, ← pow_succ, ← mul_assoc, ← pow_succ'] at h
 
 /-! ### Order obstructions in `SL₂(ℤ)` -/
 
