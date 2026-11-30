@@ -19,9 +19,12 @@ weights are its midpoints. The base row is a descending block of letters ending 
 followed by the negatives of the primed nodes. We compute its gap criterion, and verify the
 bounds needed for the rational row construction and multiplicity comparison.
 
-The row and bounds follow L. Alpöge's `GlobalTheory.Mem.HostFrames.hostHyp_of_gaps` and
+The row and bounds follow Levent Alpöge's `GlobalTheory.Mem.HostFrames.hostHyp_of_gaps` and
 `GlobalTheory.Mem.HostFrames.hostHyp_frames_ev` in
-`Development/AbelianVarietyTheory/Proofs/IwasawaDecomposition/StandardLatticesDiagonal.lean`.
+[`StandardLatticesDiagonal.lean`][alpoege-rh] of his formalization of the Riemann hypothesis
+(<https://github.com/leanprover-community/riemann-hypothesis>).
+
+[alpoege-rh]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Development/AbelianVarietyTheory/Proofs/IwasawaDecomposition/StandardLatticesDiagonal.lean
 -/
 
 public section
