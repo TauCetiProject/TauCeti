@@ -237,6 +237,22 @@ the complex element. -/
     · exact absurd (heq.trans (complexOrder_eq_bot_iff.mpr rfl)) (complexOrder_ne_bot h₁ hD₁)
   · exact (complexOrder_eq_bot_iff.mp (heq.symm.trans (complexOrder_eq_bot_iff.mpr rfl))).symm
 
+/-- If `complexOrder D₁ ⊆ complexOrder D₂`, then `D₁ = k² D₂` for an integer `k`: comparing
+imaginary parts in `complexGenerator D₁ = m + k · complexGenerator D₂` gives
+`√(-D₁) = k √(-D₂)`. -/
+theorem exists_eq_sq_mul_of_complexOrder_le {D₁ D₂ : ℤ} {hD₁0 : D₁ ≤ 0}
+    {hD₁ : D₁ % 4 = 0 ∨ D₁ % 4 = 1} {hD₂0 : D₂ ≤ 0} {hD₂ : D₂ % 4 = 0 ∨ D₂ % 4 = 1}
+    (h : complexOrder D₁ hD₁0 hD₁ ≤ complexOrder D₂ hD₂0 hD₂) : ∃ k : ℤ, D₁ = k ^ 2 * D₂ := by
+  obtain ⟨m, k, hmk⟩ := (mem_complexOrder_iff D₂ hD₂0 hD₂).mp
+    (h (complexGenerator_mem_complexOrder D₁ hD₁0 hD₁))
+  have him := congrArg Complex.im hmk
+  simp only [im_complexGenerator, add_im, intCast_im, mul_im, intCast_re, zero_mul,
+    add_zero, zero_add] at him
+  have hsq := congrArg (· ^ 2) him
+  simp only [div_pow, mul_pow, Real.sq_sqrt (neg_nonneg.mpr (Int.cast_nonpos.mpr hD₁0)),
+    Real.sq_sqrt (neg_nonneg.mpr (Int.cast_nonpos.mpr hD₂0))] at hsq
+  exact ⟨k, by exact_mod_cast (by linarith : (D₁ : ℝ) = (k : ℝ) ^ 2 * D₂)⟩
+
 /-- `complexGenerator (f² D)` differs from `f · complexGenerator D` by `((f² - f) D) / 2`. -/
 theorem complexGenerator_sq_mul (D : ℤ) (f : ℕ) :
     complexGenerator ((f : ℤ) ^ 2 * D) =

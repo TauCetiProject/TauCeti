@@ -45,7 +45,11 @@ All three conditions depend only on the lattice of the period pair
 * `PeriodPair.IsCMLattice.pow_four_eq_one`: for `d ≡ 7 mod 8`, if `c Λ_C = Λ_D` for two CM
   lattices `C` and `D`, then `c⁴ = 1`.
 * `PeriodPair.complexOrder_le_leftOrder_of_cmOmega_mul_mem`: a lattice stable under `ω` is a
-  module over the embedded quadratic order `TauCeti.QuadraticOrder.complexOrder (-d)`.
+  module over the embedded quadratic order `TauCeti.QuadraticOrder.complexOrder (-d)`, which
+  contains `ω` for `d ≡ 3 mod 4` (`TauCeti.cmOmega_mem_complexOrder`).
+
+The ideal classes of these lattices are in
+`TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Ideal`.
 
 ## References
 
@@ -109,6 +113,17 @@ theorem cmOmega_eq_complexGenerator_add :
   rw [cmOmega, QuadraticOrder.complexGenerator_def]
   push_cast
   rw [neg_neg]
+  ring
+
+/-- For `d ≡ 3 mod 4`, `ω` lies in the embedded order `ℤ[(-d + √-d) / 2]` of discriminant `-d`. -/
+theorem cmOmega_mem_complexOrder (hd : d % 4 = 3) (hn : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1) :
+    cmOmega d ∈
+      QuadraticOrder.complexOrder (-d) (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)) hn := by
+  obtain ⟨j, hj⟩ : ∃ j : ℕ, d + 1 = 2 * j := ⟨(d + 1) / 2, by omega⟩
+  refine (QuadraticOrder.mem_complexOrder_iff _ _ _).mpr ⟨j, 1, ?_⟩
+  have hj' : ((d : ℂ) + 1) = 2 * j := by exact_mod_cast hj
+  rw [cmOmega_eq_complexGenerator_add, hj']
+  push_cast
   ring
 
 end TauCeti
