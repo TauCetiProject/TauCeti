@@ -218,15 +218,12 @@ abelianization (`3`, `4`, or `2` in `ZMod 6`). -/
 theorem abelianization_of_ne_one_of_isOfFinOrder {g : PSL(2, ℤ)} (hg : IsOfFinOrder g)
     (hne : g ≠ 1) : Group.Abelianization.of g ≠ 1 := by
   intro hab
-  have hzero : psl2zAbelianizationAddEquiv (.ofMul (Group.Abelianization.of g)) = 0 := by simp [hab]
+  have h1 : abelianizationMulEquiv (Group.Abelianization.of g) = 1 := by simp [hab]
   rcases isOfFinOrder_iff_eq_one_or_isConj.mp hg with rfl | hc | hc | hc
   · exact hne rfl
-  · have heq := isConj_iff_eq.mp (Group.Abelianization.of.map_isConj hc)
-    exact absurd (by simpa [heq] using hzero) (by decide : (3 : ZMod 6) ≠ 0)
-  · have heq := isConj_iff_eq.mp (Group.Abelianization.of.map_isConj hc)
-    exact absurd (by simpa [heq] using hzero) (by decide : (4 : ZMod 6) ≠ 0)
-  · have heq := isConj_iff_eq.mp (Group.Abelianization.of.map_isConj hc)
-    exact absurd (by simpa [heq, two_nsmul] using hzero) (by decide : (4 + 4 : ZMod 6) ≠ 0)
+  all_goals
+    have heq := isConj_iff_eq.mp (Group.Abelianization.of.map_isConj hc)
+    simp +decide [heq, ← ofAdd_nsmul] at h1
 
 /-- **The commutator subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.** Together with
 `index_commutator`, this shows the divisibility bound `6 ∣ Γ'.index`

@@ -204,8 +204,10 @@ theorem natCard_abelianization : Nat.card (Group.Abelianization PSL(2, ℤ)) = 6
 
 /-- The commutator subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` has index `6` in `PSL(2, ℤ)`. -/
 @[simp]
-theorem index_commutator : (commutator PSL(2, ℤ)).index = 6 :=
-  natCard_abelianization
+theorem index_commutator : (commutator PSL(2, ℤ)).index = 6 := by
+  rw [← Group.Abelianization.ker_of PSL(2, ℤ), Subgroup.index_ker,
+    MonoidHom.range_eq_top_of_surjective _ (Group.Abelianization.surjective_of PSL(2, ℤ)),
+    Subgroup.card_top, natCard_abelianization]
 
 /-! ### The abelianization of `SL(2, ℤ)` -/
 
