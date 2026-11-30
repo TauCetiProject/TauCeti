@@ -7,11 +7,10 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Data.ZMod.Pow
+import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
 # Primitive additive characters
@@ -29,7 +28,9 @@ The shift of a primitive character by `a` is trivial only for `a = 0`, by defini
 primitivity. A primitive character stays primitive under a shift by a unit, and on a finite ring
 these are the only primitive shifts: Mathlib's `AddChar.not_isPrimitive_mulShift` rules out the
 nonunits. This is what identifies the primitive characters among the shifts of one primitive
-character.
+character. With values in a domain, Dedekind's bound on the number of characters shows that every
+character of a finite ring is a shift of a primitive one, so the primitive characters are exactly
+the shifts by units.
 
 For Mathlib's character `AddChar.zmodChar n hζ : i ↦ ζ ^ i` of `ZMod n`, this file also records
 that its order, as a monoid hom out of `Multiplicative (ZMod n)`, is the order of `ζ`.
@@ -45,10 +46,13 @@ that its order, as a monoid hom out of `Multiplicative (ZMod n)`, is the order o
 * `AddChar.IsPrimitive.mulShift`: the shift of a primitive character by a unit is primitive.
 * `AddChar.IsPrimitive.isPrimitive_mulShift_iff`: on a finite ring, the shift of a primitive
   character by `a` is primitive if and only if `a` is a unit.
+* `AddChar.IsPrimitive.existsUnique_units_mulShift_eq_of_isDomain`: on a finite ring, a primitive
+  character with values in a domain is the shift of any other primitive character by a unique
+  unit.
 * `AddChar.IsPrimitive.natCast_ne_zero`: the level of a primitive additive character of `ZMod n`
   with values in a domain is nonzero in that domain.
 * `AddChar.IsPrimitive.natCast_card_ne_zero`: the cardinality of a finite field with a primitive
-  additive character with values in a domain is nonzero in that domain.
+  additive character with values in a reduced ring is nonzero in that ring.
 * `AddChar.sum_units_mul_eq_neg_one`: a nontrivial additive character of a finite field sums to
   `-1` over the nonzero elements, even after multiplication by a unit. This is the punctured form
   of Mathlib's `AddChar.sum_eq_zero_of_ne_one`, reindexed by `Fˣ`, which is the shape character
@@ -87,6 +91,22 @@ theorem IsPrimitive.isPrimitive_mulShift_iff [Finite R] (hψ : ψ.IsPrimitive) {
 
 end Shift
 
+/-- **Every primitive additive character of a finite ring with values in a domain is the shift
+of a given primitive character by a unique unit.** The shifts `a ↦ ψ.mulShift a` are pairwise
+distinct, and by Dedekind's bound `TauCeti.natCard_monoidHom_le` there are at most `#R` additive
+characters, so every character is a shift, and a primitive one is a shift by a unit. For
+`RCLike` values this is `AddChar.IsPrimitive.existsUnique_units_mulShift_eq`. -/
+theorem IsPrimitive.existsUnique_units_mulShift_eq_of_isDomain {R R' : Type*} [CommRing R]
+    [Finite R] [CommRing R'] [IsDomain R'] {ψ φ : AddChar R R'} (hψ : ψ.IsPrimitive)
+    (hφ : φ.IsPrimitive) : ∃! u : Rˣ, ψ.mulShift u = φ := by
+  have hinj := to_mulShift_inj_of_isPrimitive hψ
+  have hinj' := toMonoidHomEquiv.injective.comp (hinj.comp Multiplicative.toAdd.injective)
+  obtain ⟨a, ha⟩ := (TauCeti.bijective_of_injective_to_monoidHom
+    (ι := MonoidHom.id R') Function.injective_id hinj').2 (toMonoidHomEquiv φ)
+  replace ha : ψ.mulShift a.toAdd = φ := toMonoidHomEquiv.injective ha
+  have hu : IsUnit a.toAdd := hψ.isPrimitive_mulShift_iff.1 (ha ▸ hφ)
+  exact ⟨hu.unit, ha, fun u hu' ↦ Units.ext (hinj (hu'.trans ha.symm))⟩
+
 /-- The character `i ↦ ζ ^ i` of `ZMod n` (`AddChar.zmodChar`), as a monoid hom out of
 `Multiplicative (ZMod n)`, has the same order as `ζ`. -/
 theorem orderOf_toMonoidHom_zmodChar {C : Type*} [CommMonoid C] {n : ℕ} [NeZero n] {ζ : C}
@@ -117,15 +137,19 @@ theorem IsPrimitive.natCast_ne_zero {S : Type*} [CommRing S] [IsDomain S] {n : �
   exact hroot.neZero'.out
 
 /-- The cardinality of a finite field `F` with a primitive additive character with values in a
-domain `S` is nonzero in `S`: if `p = 0` in `S`, `p` the characteristic of `F`, then every value
-`ψ x` satisfies `(ψ x - 1) ^ p = ψ x ^ p - 1 = 0`, so `ψ` is trivial. -/
+reduced ring `S` is nonzero in `S`: if `p = 0` in `S`, `p` the characteristic of `F`, then every
+value `ψ x` satisfies `(ψ x - 1) ^ p = ψ x ^ p - 1 = 0`, so `ψ` is trivial. -/
 theorem IsPrimitive.natCast_card_ne_zero {F S : Type*} [Field F] [Fintype F] [CommRing S]
-    [IsDomain S] {ψ : AddChar F S} (hψ : ψ.IsPrimitive) : (Fintype.card F : S) ≠ 0 := by
+    [IsReduced S] {ψ : AddChar F S} (hψ : ψ.IsPrimitive) : (Fintype.card F : S) ≠ 0 := by
   intro h
   obtain ⟨n, hp, hn⟩ := FiniteField.card F (ringChar F)
   have hp0 : (ringChar F : S) = 0 := by
     rw [hn, Nat.cast_pow] at h
-    exact (pow_eq_zero_iff (n := (n : ℕ)) n.ne_zero).1 h
+    exact IsReduced.eq_zero _ ⟨n, h⟩
+  have : Nontrivial S := by
+    by_contra hS
+    rw [not_nontrivial_iff_subsingleton] at hS
+    exact hψ.ne_one (DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _)
   have : CharP S (ringChar F) := (CharP.charP_iff_prime_eq_zero hp).2 hp0
   have : Fact (ringChar F).Prime := ⟨hp⟩
   refine hψ.ne_one ?_
@@ -133,7 +157,7 @@ theorem IsPrimitive.natCast_card_ne_zero {F S : Type*} [Field F] [Fintype F] [Co
   have h1 : (ψ x - 1) ^ ringChar F = 0 := by
     rw [sub_pow_char, one_pow, ψ.pow_char_eq_one (ringChar F), sub_self]
   rw [_root_.one_apply]
-  exact sub_eq_zero.1 ((pow_eq_zero_iff hp.ne_zero).1 h1)
+  exact sub_eq_zero.1 (IsReduced.eq_zero _ ⟨_, h1⟩)
 
 /-- A nontrivial additive character of a finite field sums to `-1` over the units, even after
 multiplication by a fixed unit. This is the punctured form of `AddChar.sum_eq_zero_of_ne_one`. -/

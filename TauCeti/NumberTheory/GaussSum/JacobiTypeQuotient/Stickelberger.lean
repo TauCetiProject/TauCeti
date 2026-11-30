@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Rat.Floor
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Basic
+public import TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Order
 import TauCeti.Data.Nat.Digits
 import TauCeti.NumberTheory.AddCharacter.Trace
 import TauCeti.NumberTheory.GaussSum.Basic
@@ -21,9 +21,10 @@ import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 Let `p` be a prime and `ψ(x) = ζ ^ x` an additive character of `𝔽_p`. For a prime `P` above `p`
 such that `ζ - 1` is a uniformizer at `P`, that is `ord_P(ζ - 1) = 1`, let `ω` be the Teichmüller
 character of `𝔽_p` for `P`, so that `ω(x)` reduces to `x` modulo `P`. Write `⟨x⟩ = x - ⌊x⌋` for the
-fractional part and `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋` (`TauCeti.jacobiTypeQuotientOrder`), a function
-of `x` modulo `ℤ`. Stickelberger's theorem gives the order of the Jacobi-type quotient
-`J_c(ω⁻ᵃ, ψ)` of `TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Basic` at `P`: with
+fractional part and `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋` (`TauCeti.jacobiTypeQuotientOrder`, in
+`TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Order`), a function of `x` modulo `ℤ`.
+Stickelberger's theorem gives the order of the Jacobi-type quotient `J_c(ω⁻ᵃ, ψ)` of
+`TauCeti.NumberTheory.GaussSum.JacobiTypeQuotient.Basic` at `P`: with
 `x = a / (p - 1)`, it is `(p - 1) · m_c(x)` in the normalisation `ord_P(ζ - 1) = 1`, and `m_c(x)`
 in the normalisation `ord_P(p) = 1`. In Lean's multiplicative notation, where the valuations
 `v` and `w` take values in `ℤᵐ⁰` and `v x = exp (-ord_P(x))`, the second statement reads
@@ -32,13 +33,8 @@ Dedekind domain containing the values. The formula depends on `P` through `ω`: 
 `P'` above `p`, with `ζ - 1` a uniformizer at `P'`, it holds for the Teichmüller character of
 `P'`, and it transports from there to the places lying over `P'`.
 
-## Main definitions
-
-* `TauCeti.jacobiTypeQuotientOrder c x`: the number `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`.
-
 ## Main results
 
-* `TauCeti.jacobiTypeQuotientOrder_add_intCast`: `m_c(x + n) = m_c(x)` for every integer `n`.
 * `TauCeti.valuation_gaussSumPowDiv_inv_pow`: Stickelberger's valuation of `j_c(ω⁻ᵃ, ψ)` above
   `p`, over any finite field of characteristic `p`, through base-`p` digit sums.
 * `TauCeti.valuation_jacobiTypeQuotient_inv_pow`: over `𝔽_p`, the order of `J_c(ω⁻ᵃ, ψ)` at `P`
@@ -63,24 +59,6 @@ public section
 open AddChar MulChar
 
 namespace TauCeti
-
-/-- The number `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`, where `⟨x⟩ = x - ⌊x⌋` is the fractional part. It
-depends only on `x` modulo `ℤ`, and for `x = a / (p - 1)` it is the order of `J_c(ω⁻ᵃ, ψ)` at the
-Teichmüller prime, normalised by `ord_P(p) = 1`
-(`TauCeti.valuation_jacobiTypeQuotient_inv_pow_eq_zpow`). -/
-def jacobiTypeQuotientOrder (c : ℕ) (x : ℚ) : ℤ :=
-  ⌊(c : ℚ) * Int.fract x⌋ - ⌊(c : ℚ) * Int.fract (-x)⌋
-
-theorem jacobiTypeQuotientOrder_def (c : ℕ) (x : ℚ) :
-    jacobiTypeQuotientOrder c x = ⌊(c : ℚ) * Int.fract x⌋ - ⌊(c : ℚ) * Int.fract (-x)⌋ := by
-  unfold jacobiTypeQuotientOrder; rfl
-
-/-- `m_c(x)` depends only on `x` modulo `ℤ`. -/
-@[simp]
-theorem jacobiTypeQuotientOrder_add_intCast (c : ℕ) (x : ℚ) (n : ℤ) :
-    jacobiTypeQuotientOrder c (x + n) = jacobiTypeQuotientOrder c x := by
-  rw [jacobiTypeQuotientOrder_def, jacobiTypeQuotientOrder_def, Int.fract_add_intCast, neg_add,
-    ← Int.cast_neg, Int.fract_add_intCast]
 
 open IsDedekindDomain
 
@@ -115,11 +93,13 @@ theorem valuation_gaussSumPowDiv_inv_pow {F : Type*} [Field F] [Fintype F] [Alge
   classical
   have hpow : (ω⁻¹ ^ a) ^ c = ω⁻¹ ^ (c * a % (Fintype.card F - 1)) := by
     rw [← pow_mul, mul_comm a c, ← pow_eq_pow_mod _ ω⁻¹.pow_card_sub_one_eq_one]
-  rw [gaussSumPowDiv_ringHomComp, hpow, map_div₀, map_pow,
-    HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.valuation_of_algebraMap,
-    intValuation_gaussSum_inv_pow hω hψ hζ ha,
-    intValuation_gaussSum_inv_pow hω hψ hζ (Nat.mod_lt _ (by omega)), ← WithZero.exp_nsmul,
-    ← WithZero.exp_sub]
+  -- Stickelberger's valuations of the numerator and the denominator
+  have hca : c * a % (Fintype.card F - 1) < Fintype.card F - 1 := Nat.mod_lt _ (by omega)
+  have hnum := intValuation_gaussSum_inv_pow hω hψ hζ ha
+  have hden := intValuation_gaussSum_inv_pow hω hψ hζ hca
+  rw [gaussSumPowDiv_ringHomComp, hpow]
+  simp only [map_div₀, map_pow, HeightOneSpectrum.valuation_of_algebraMap, hnum, hden,
+    ← WithZero.exp_nsmul, ← WithZero.exp_sub]
   congr 1
   push_cast
   ring
@@ -138,9 +118,10 @@ private theorem valuation_gaussSumPowDiv_inv_pow_of_lt {f : ZMod p →+* R ⧸ v
   have hcard : Fintype.card (ZMod p) - 1 = p - 1 := by rw [ZMod.card]
   have hψ' (x : ZMod p) : ψ x = ζ ^ (Algebra.trace (ZMod p) (ZMod p) x).val := by
     rw [Algebra.trace_self_apply, hψ]
-  rw [valuation_gaussSumPowDiv_inv_pow hω hψ' hζ c (hcard ▸ ha), hcard,
-    Nat.sum_digits_of_lt (by omega), Nat.sum_digits_of_lt ((Nat.mod_lt _ (by omega)).trans
-      (by omega))]
+  have hsa : (Nat.digits p a).sum = a := Nat.sum_digits_of_lt (by omega)
+  have hsca : (Nat.digits p (c * a % (p - 1))).sum = c * a % (p - 1) :=
+    Nat.sum_digits_of_lt ((Nat.mod_lt _ (by omega)).trans (by omega))
+  rw [valuation_gaussSumPowDiv_inv_pow hω hψ' hζ c (hcard ▸ ha), hcard, hsa, hsca]
   have h : ((p - 1 : ℕ) : ℤ) * ((c * a / (p - 1) : ℕ) : ℤ) + ((c * a % (p - 1) : ℕ) : ℤ) =
       c * a := by
     exact_mod_cast Nat.div_add_mod (c * a) (p - 1)
@@ -166,21 +147,13 @@ private theorem valuation_jacobiTypeQuotient_inv_pow_of_lt {f : ZMod p →+* R �
     refine inv_eq_of_mul_eq_one_right ?_
     rw [← pow_add, pow_eq_pow_mod _ hord, ha', Nat.add_mod_mod, Nat.add_sub_cancel' ha.le,
       Nat.mod_self, pow_zero]
-  -- the fractional parts of `± a / n` are `a / n` and `a' / n`
-  have hfr : Int.fract ((a : ℚ) / n) = (a : ℚ) / n := by
-    rw [Int.fract_div_natCast_eq_div_natCast_mod, Nat.mod_eq_of_lt ha]
-  have hfr' : Int.fract (-((a : ℚ) / n)) = (a' : ℚ) / n := by
-    have h : -((a : ℚ) / n) = ((n - a : ℕ) : ℚ) / n - 1 := by
-      rw [Nat.cast_sub ha.le]
-      field_simp
-      ring
-    rw [h, Int.fract_sub_one, Int.fract_div_natCast_eq_div_natCast_mod]
-  have hfloor (b : ℕ) : ⌊(c : ℚ) * ((b : ℚ) / n)⌋ = ((c * b / n : ℕ) : ℤ) := by
-    rw [← mul_div_assoc, ← Nat.cast_mul, Rat.floor_natCast_div_natCast, Int.natCast_div]
+  -- `m_c(a / n)` is the difference of the quotients for `a` and its complementary residue `a'`
+  have hm : jacobiTypeQuotientOrder c ((a : ℚ) / n) =
+      ((c * a / n : ℕ) : ℤ) - ((c * a' / n : ℕ) : ℤ) := by
+    rw [jacobiTypeQuotientOrder_natCast_div_natCast, Nat.mod_eq_of_lt ha]
   rw [jacobiTypeQuotient_def, map_div₀, MulChar.ringHomComp_inv, hinv,
     valuation_gaussSumPowDiv_inv_pow_of_lt hω hψ hζ c ha,
-    valuation_gaussSumPowDiv_inv_pow_of_lt hω hψ hζ c (Nat.mod_lt _ hn0), ← WithZero.exp_sub,
-    jacobiTypeQuotientOrder_def, hfr, hfr', hfloor, hfloor]
+    valuation_gaussSumPowDiv_inv_pow_of_lt hω hψ hζ c (Nat.mod_lt _ hn0), ← WithZero.exp_sub, hm]
   congr 1
   ring
 
@@ -200,10 +173,11 @@ theorem valuation_jacobiTypeQuotient_inv_pow {f : ZMod p →+* R ⧸ v.asIdeal}
   have hn0 : 0 < n := by have := (Fact.out : p.Prime).two_le; omega
   have hord : ω⁻¹ ^ n = 1 := by simpa only [ZMod.card] using ω⁻¹.pow_card_sub_one_eq_one
   -- Both sides only depend on `a` modulo `n`.
-  have hx : (a : ℚ) / n = ((a % n : ℕ) : ℚ) / n + ((a / n : ℕ) : ℤ) := by
-    rw [Int.cast_natCast, div_add' _ _ _ (by exact_mod_cast hn0.ne')]
-    exact_mod_cast congrArg (fun m : ℕ ↦ (m : ℚ) / n) (Nat.mod_add_div' a n).symm
-  rw [pow_eq_pow_mod a hord, hx, jacobiTypeQuotientOrder_add_intCast]
+  have hm : jacobiTypeQuotientOrder c ((a : ℚ) / n) =
+      jacobiTypeQuotientOrder c (((a % n : ℕ) : ℚ) / n) := by
+    rw [jacobiTypeQuotientOrder_natCast_div_natCast, jacobiTypeQuotientOrder_natCast_div_natCast,
+      Nat.mod_mod]
+  rw [pow_eq_pow_mod a hord, hm]
   exact valuation_jacobiTypeQuotient_inv_pow_of_lt hω hψ hζ c (Nat.mod_lt _ hn0)
 
 /-- **The order of `J_c` above `p`, normalised by `ord_v(p) = 1`.** Under the hypotheses of
@@ -261,10 +235,9 @@ theorem valuation_jacobiTypeQuotient_inv_pow_eq_zpow_of_liesOver {B L : Type*} [
     rw [map_jacobiTypeQuotient]
     congr 1 <;> ext <;> simp [← IsScalarTower.algebraMap_apply]
   have hp : (p : L) = algebraMap (FractionRing R) L p := (map_natCast _ p).symm
-  rw [hJ, hp, ← HeightOneSpectrum.valuation_liesOver L v w,
-    ← HeightOneSpectrum.valuation_liesOver L v w,
+  simp only [hJ, hp, ← HeightOneSpectrum.valuation_liesOver L v w,
     valuation_jacobiTypeQuotient_inv_pow_eq_zpow hω hψ hζ c a]
   -- `(v(p) ^ m) ^ e = (v(p) ^ e) ^ m`.
-  rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
+  simp only [← zpow_natCast, ← zpow_mul, mul_comm]
 
 end TauCeti
