@@ -38,10 +38,10 @@ With `m = -‖V‖` and `M = ‖V‖`, the lower and upper ends of the spectral 
   spectral support of `A + V`.
 * `IsSelfAdjoint.spectralPVM_proj_Ioi_eq_zero_of_perturb_bounded`: lower bound on the top of the
   spectral support of `A + V`.
-* `IsSelfAdjoint.spectralPVM_proj_Iio_perturb_bounded_eq_zero_of_norm`,
-  `IsSelfAdjoint.spectralPVM_proj_Iio_eq_zero_of_perturb_bounded_of_norm`,
-  `IsSelfAdjoint.spectralPVM_proj_Ioi_perturb_bounded_eq_zero_of_norm`,
-  `IsSelfAdjoint.spectralPVM_proj_Ioi_eq_zero_of_perturb_bounded_of_norm`: the bounds with `±‖V‖`.
+* `IsSelfAdjoint.spectralPVM_proj_Iio_sub_norm_perturb_bounded_eq_zero`,
+  `IsSelfAdjoint.spectralPVM_proj_Iio_sub_norm_eq_zero_of_perturb_bounded`,
+  `IsSelfAdjoint.spectralPVM_proj_Ioi_add_norm_perturb_bounded_eq_zero`,
+  `IsSelfAdjoint.spectralPVM_proj_Ioi_add_norm_eq_zero_of_perturb_bounded`: the bounds with `±‖V‖`.
 -/
 
 public section
@@ -130,7 +130,7 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_eq_zero_of_perturb_bounded
 /-- **Lower bound on the bottom of the spectral support up to `‖V‖`.** If the spectral measure
 of a self-adjoint `A` vanishes on `(-∞, γ)`, then that of `A + V` vanishes on `(-∞, γ - ‖V‖)` for
 every bounded self-adjoint `V`. -/
-theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_perturb_bounded_eq_zero_of_norm
+theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_sub_norm_perturb_bounded_eq_zero
     (hA : IsSelfAdjoint A) (hV : IsSelfAdjoint V) {γ : ℝ}
     (hAγ : (A.spectralPVM hA).proj (Set.Iio γ) measurableSet_Iio = 0) :
     ((V.toLinearMap +ᵥ A).spectralPVM (isSelfAdjoint_perturb_bounded hA hV)).proj
@@ -143,7 +143,7 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_perturb_bounded_eq_zero_of_nor
 /-- **Upper bound on the bottom of the spectral support up to `‖V‖`.** If the spectral measure of
 `A + V` vanishes on `(-∞, γ)`, for a self-adjoint `A` and a bounded self-adjoint `V`, then that of
 `A` vanishes on `(-∞, γ - ‖V‖)`. -/
-theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_eq_zero_of_perturb_bounded_of_norm
+theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_sub_norm_eq_zero_of_perturb_bounded
     (hA : IsSelfAdjoint A) (hV : IsSelfAdjoint V) {γ : ℝ}
     (hAVγ : ((V.toLinearMap +ᵥ A).spectralPVM (isSelfAdjoint_perturb_bounded hA hV)).proj
       (Set.Iio γ) measurableSet_Iio = 0) :
@@ -154,7 +154,7 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Iio_eq_zero_of_perturb_bounded_of_
 /-- **Upper bound on the top of the spectral support up to `‖V‖`.** If the spectral measure of a
 self-adjoint `A` vanishes on `(γ, ∞)`, then that of `A + V` vanishes on `(γ + ‖V‖, ∞)` for every
 bounded self-adjoint `V`. -/
-theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_perturb_bounded_eq_zero_of_norm
+theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_add_norm_perturb_bounded_eq_zero
     (hA : IsSelfAdjoint A) (hV : IsSelfAdjoint V) {γ : ℝ}
     (hAγ : (A.spectralPVM hA).proj (Set.Ioi γ) measurableSet_Ioi = 0) :
     ((V.toLinearMap +ᵥ A).spectralPVM (isSelfAdjoint_perturb_bounded hA hV)).proj
@@ -165,7 +165,7 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_perturb_bounded_eq_zero_of_nor
 /-- **Lower bound on the top of the spectral support up to `‖V‖`.** If the spectral measure of
 `A + V` vanishes on `(γ, ∞)`, for a self-adjoint `A` and a bounded self-adjoint `V`, then that of
 `A` vanishes on `(γ + ‖V‖, ∞)`. -/
-theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_eq_zero_of_perturb_bounded_of_norm
+theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_add_norm_eq_zero_of_perturb_bounded
     (hA : IsSelfAdjoint A) (hV : IsSelfAdjoint V) {γ : ℝ}
     (hAVγ : ((V.toLinearMap +ᵥ A).spectralPVM (isSelfAdjoint_perturb_bounded hA hV)).proj
       (Set.Ioi γ) measurableSet_Ioi = 0) :
