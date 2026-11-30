@@ -15,6 +15,11 @@ The group action on the space of smooth vectors is jointly continuous for the wo
 seminorm topology whenever the original action is jointly continuous. Adjoint
 covariance reduces each word derivative of a translate to a translate of a word
 with continuously varying Lie algebra entries.
+
+## References
+
+* J. Bernstein, B. Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*,
+  Israel J. Math. 199 (2014), §2.1.
 -/
 
 open scoped ContDiff Manifold
