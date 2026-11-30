@@ -28,11 +28,6 @@ is extended by zero off `s`.
 The hypothesis `p > 1` is needed: for counting measure on an uncountable set `I`, the functional
 `f ↦ ∑ i, f i` on `L¹ = ℓ¹(I)` is carried by no countable set.
 
-## Implementation notes
-
-The carrying set maximizes the norm `‖Φ ∘ 1_s‖` over the measurable sets `s` with `μ.restrict s`
-σ-finite.
-
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
@@ -181,9 +176,13 @@ theorem exists_sigmaFinite_comp_indicatorMultiplication_eq (hp1 : 1 < p) (hp : p
       Measure.sigmaFinite_of_le (μ.restrict t) (Measure.restrict_mono sdiff_subset le_rfl)
     have hlt := norm_comp_indicatorMultiplication_lt_union hp1 hp Φ hs₀ htd disjoint_sdiff_right h
     exact hlt.not_ge (hmax ▸ le_csSup hVbdd ⟨_, hs₀.union htd, inferInstance, rfl⟩)
+  have hf : Lp.indicatorMultiplication 𝕜 p (hs₀.union ht) f = f :=
+    Lp.indicatorMultiplication_eq_iff.2 <| ae_of_all _ fun x ↦ by
+      by_cases hxt : x ∈ t
+      · simp [hxt]
+      · simp [hxt, hft x hxt]
   rw [comp_apply]
-  conv_rhs => rw [← Lp.indicatorMultiplication_add_indicatorMultiplication_diff (𝕜 := 𝕜) hs₀ ht
-    (ae_of_all _ hft)]
+  conv_rhs => rw [← hf, ← Lp.indicatorMultiplication_add_indicatorMultiplication_diff hs₀ ht]
   rw [map_add, hzero, add_zero]
 
 /-- **Duality of Bochner spaces reduces to σ-finite measures.** Let `1 < p < ∞` and let `q` be

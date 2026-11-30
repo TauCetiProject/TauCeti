@@ -41,14 +41,13 @@ Multiplication by the indicator of a measurable set `s` is the operator
 `MeasureTheory.Lp.indicatorMultiplication 𝕜 p hs` on `Lp E p μ`, built from the class of `1_s` in
 scalar `L∞`. It acts as `f ↦ 1_s f` almost everywhere (`indicatorMultiplication_ae`,
 `indicatorMultiplication_eq_iff`), it is the identity for `univ`, zero for `∅` and composes by
-intersection (`indicatorMultiplication_comp_indicatorMultiplication`), a function vanishing off
-`t` splits as `1_s f + 1_{t \ s} f`
-(`indicatorMultiplication_add_indicatorMultiplication_diff`), it is a contraction
-(`norm_indicatorMultiplication_le`), so restricting an operator to a smaller set does not
-increase its norm (`norm_comp_indicatorMultiplication_le_of_subset`), the `Lʳ` seminorm of
-`1_s f` is that of `f` on `s` (`eLpNorm_indicatorMultiplication`), the `p`-th powers of the
-`Lᵖ` norms add over disjoint sets for `p < ∞` (`norm_indicatorMultiplication_add_rpow_of_disjoint`),
-and it is self-adjoint on `L²`
+intersection (`indicatorMultiplication_comp_indicatorMultiplication`), it splits as
+`1_{s ∪ t} f = 1_s f + 1_{t \ s} f` (`indicatorMultiplication_add_indicatorMultiplication_diff`),
+it is a contraction (`norm_indicatorMultiplication_le`), so restricting an operator to a smaller
+set does not increase its norm (`norm_comp_indicatorMultiplication_le_of_subset`), the `Lʳ`
+seminorm of `1_s f` is that of `f` on `s` (`eLpNorm_indicatorMultiplication`), the `p`-th
+powers of the `Lᵖ` norms add over disjoint sets for `p < ∞`
+(`norm_indicatorMultiplication_add_rpow_of_disjoint`), and it is self-adjoint on `L²`
 (`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`).
 
 Compare `MeasureTheory.Lp.multiplicationOperator` and `BoundedContinuousFunction.mulLp`.
@@ -273,21 +272,19 @@ theorem indicatorMultiplication_comp_indicatorMultiplication {t : Set α} (hs : 
   rw [hst, ← Set.indicator_indicator]
   by_cases hxs : x ∈ s <;> simp [hxs, hx]
 
-/-- If `f` vanishes almost everywhere off `t`, then `f` is the sum of its parts `1_s f` in `s` and
-`1_{t \ s} f` in `t \ s`. -/
+/-- Every `f` splits on `s ∪ t` as the sum of its parts `1_s f` in `s` and `1_{t \ s} f` in
+`t \ s`. -/
 theorem indicatorMultiplication_add_indicatorMultiplication_diff {t : Set α}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) {f : Lp E p μ} (hft : ∀ᵐ x ∂μ, x ∉ t → f x = 0) :
-    indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p (ht.diff hs) f = f := by
+    (hs : MeasurableSet s) (ht : MeasurableSet t) (f : Lp E p μ) :
+    indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p (ht.diff hs) f =
+      indicatorMultiplication 𝕜 p (hs.union ht) f := by
   refine Lp.ext ?_
   filter_upwards [Lp.coeFn_add (indicatorMultiplication 𝕜 p hs f)
     (indicatorMultiplication 𝕜 p (ht.diff hs) f), indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
-    indicatorMultiplication_ae (𝕜 := 𝕜) (ht.diff hs) f, hft] with x h h₀ h₁ hx₀
-  rw [h, Pi.add_apply, h₀, h₁]
-  by_cases hx : x ∈ s
-  · simp [hx]
-  · by_cases hxt : x ∈ t
-    · simp [hx, hxt]
-    · simp [hx, hxt, hx₀ hxt]
+    indicatorMultiplication_ae (𝕜 := 𝕜) (ht.diff hs) f,
+    indicatorMultiplication_ae (𝕜 := 𝕜) (hs.union ht) f] with x h h₀ h₁ h₂
+  rw [h, Pi.add_apply, h₀, h₁, h₂]
+  by_cases hx : x ∈ s <;> by_cases hxt : x ∈ t <;> simp [hx, hxt]
 
 /-- Applying `indicatorMultiplication` does not increase the `Lᵖ` norm. -/
 theorem norm_indicatorMultiplication_apply_le (hs : MeasurableSet s) (f : Lp E p μ) :
