@@ -68,10 +68,10 @@ the map is moving the data
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`): the operator
 along `u + d(μ, ·)` is that along `u` of the data read at the target point moved by `d(μ, z)`, with
 `K_t` corrected by `-ω(∂t d(μ, z), ·)`. These moved data are `C³` along `u`, with `C⁴`
-Hamiltonians, because `d` is `C⁵`, and they are `J₀` and the zero perturbation beyond the radius
-`R₀ + 1`, where `d` vanishes with its derivative. So the two paths of operators are paths of
-operators along `u` for the moved paths of data, and transport along paths of operators which agree
-on the interval of transport agrees
+Hamiltonians, because `d` is `C⁵`. If the data are `J₀` and the zero perturbation on `‖w‖ ≥ T`,
+then so are the moved data on `‖w‖ ≥ max T (R₀ + 1)`, since `d` vanishes with its derivative there.
+So the two paths of operators are paths of operators along `u` for the moved paths of data, and
+transport along paths of operators which agree on the interval of transport agrees
 (`TauCeti.detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn`).
 
 ## Main results
@@ -410,14 +410,7 @@ operators `D_{u + d_i(μ, ·)}` from `W^{1,2}` of the sphere to `L²` are contin
 Fredholm on `[[a, b]]`. Then transporting an orientation of the determinant line of the operator at
 `a` to `b` along the first path, and along the second path, gives the same orientation of the
 determinant line of the operator at `b`, once the determinant lines of the equal operators of the
-two paths at `a` and at `b` are identified by `LinearMap.detLineCongrOfEq`.
-
-Moving the map is moving the data
-(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`): along
-`u + d(μ, ·)` the operator is that along `u` of the data read at the target point moved by
-`d(μ, z)`, with `K_t` corrected by `-ω(∂t d(μ, z), ·)`. So this is
-`detLineOrientationTransport_floerConformalSobolevOperator_sphereWeight_congr` along `u` for the
-two moved paths of data. -/
+two paths at `a` and at `b` are identified by `LinearMap.detLineCongrOfEq`. -/
 theorem detLineOrientationTransport_floerConformalSobolevOperator_sphereWeight_fun_add_congr
     (ω : SymplecticForm V) {J₀ : AlmostComplexStructure V}
     {J₁ J₂ : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V}
