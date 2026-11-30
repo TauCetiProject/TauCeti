@@ -86,23 +86,21 @@ theorem primeCountAP_sub_eq_thetaAP_div_log_add_integral (q : ℕ) (a : ZMod q) 
 
 /-- **Exact error identity.** If `A` and `B` are primitives of the same density before and
 after division by `log`, the error `π(x; q, a) - B x` is the error at `u` plus the boundary terms
-and the integral of the Chebyshev error `θ(t; q, a) - A t` against `1 / (t log² t)`. -/
+and the integral of the Chebyshev error `θ(t; q, a) - A t` against `1 / (t log² t)`. The cutoffs
+may come in either order. -/
 theorem primeCountAP_sub_eq_of_thetaAP (q : ℕ) (a : ZMod q) {A B D : ℝ → ℝ} {u x : ℝ}
-    (hu : 1 < u) (hux : u ≤ x) (hAc : ContinuousOn A (Set.Icc u x))
-    (hBc : ContinuousOn B (Set.Icc u x)) (hA : ∀ t ∈ Set.Ioo u x, HasDerivAt A (D t) t)
-    (hB : ∀ t ∈ Set.Ioo u x, HasDerivAt B (D t / log t) t) :
+    (hu : 1 < u) (hx : 1 < x) (hAc : ContinuousOn A (uIcc u x))
+    (hBc : ContinuousOn B (uIcc u x)) (hA : ∀ t ∈ Ioo (min u x) (max u x), HasDerivAt A (D t) t)
+    (hB : ∀ t ∈ Ioo (min u x) (max u x), HasDerivAt B (D t / log t) t) :
     (primeCountAP q a x : ℝ) - B x = (primeCountAP q a u - B u) +
       (thetaAP q a x - A x) / log x - (thetaAP q a u - A u) / log u +
         ∫ t in u..x, (thetaAP q a t - A t) / (t * log t ^ 2) := by
-  rw [← uIcc_of_le hux] at hAc hBc
-  have hsub := TauCeti.Real.sub_eq_div_log_sub_add_integral hu (hu.trans_le hux) hAc hBc
-    (by simpa only [min_eq_left hux, max_eq_right hux] using hA)
-    (by simpa only [min_eq_left hux, max_eq_right hux] using hB)
+  have hsub := TauCeti.Real.sub_eq_div_log_sub_add_integral hu hx hAc hBc hA hB
   have hθ := primeCountAP_sub_eq_thetaAP_div_log_add_integral q a u x
   simp_rw [sub_div]
   rw [intervalIntegral.integral_sub
-    (intervalIntegrable_div_mul_log_sq hu (hu.trans_le hux) (thetaAP_mono q a).intervalIntegrable)
-    (intervalIntegrable_div_mul_log_sq hu (hu.trans_le hux) hAc.intervalIntegrable)]
+    (intervalIntegrable_div_mul_log_sq hu hx (thetaAP_mono q a).intervalIntegrable)
+    (intervalIntegrable_div_mul_log_sq hu hx hAc.intervalIntegrable)]
   linarith
 
 /-- Transfer a Chebyshev error majorized by `ε A + δ` to an error for the prime count.
@@ -131,7 +129,9 @@ theorem abs_primeCountAP_sub_le_of_thetaAP (q : ℕ) (a : ZMod q) {A B D : ℝ �
     (fun t ht ↦ by
       simpa only [mul_div_assoc] using
         (hB t (by simpa only [min_eq_left hux, max_eq_right hux] using ht)).const_mul ε)
-  have hdiff := primeCountAP_sub_eq_of_thetaAP q a hu hux hAc hBc hA hB
+  have hdiff := primeCountAP_sub_eq_of_thetaAP q a hu (hu.trans_le hux) hAc' hBc'
+    (by simpa only [min_eq_left hux, max_eq_right hux] using hA)
+    (by simpa only [min_eq_left hux, max_eq_right hux] using hB)
   have hi : |∫ t in u..x, E t / (t * log t ^ 2)| ≤ ∫ t in u..x, G t / (t * log t ^ 2) := by
     refine (intervalIntegral.abs_integral_le_integral_abs hux).trans ?_
     refine intervalIntegral.integral_mono_on hux
