@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart
 
 import Mathlib.RingTheory.PowerSeries.Order
 import Mathlib.RingTheory.WittVector.Domain
+import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # Injectivity and power-series isomorphism for the ring of a chart
@@ -82,8 +83,8 @@ theorem seriesMap_injective (hp : (p : A) ≠ 0) : Function.Injective c.seriesMa
       (constantCoeff F.divXPowOrder) = 0 := by
     have h1 := congrArg (WittVector.map res) (c.seriesMap_eq_const_add_z_mul F.divXPowOrder)
     rw [hG, map_zero, map_add, map_mul, hres_z, zero_mul, add_zero] at h1
-    ext k
-    simpa [map_coeff] using congrArg (fun w : WittVector p _ ↦ w.coeff k) h1.symm
+    rw [WittVector.map_comp, RingHom.comp_apply]
+    exact h1.symm
   exact constantCoeff_divXPowOrder_eq_zero_iff.mp
     (hres_const (hconst.trans (map_zero _).symm))
 
