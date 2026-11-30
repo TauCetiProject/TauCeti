@@ -31,7 +31,9 @@ the values of the three-cycle written as a product of two transpositions sharing
 a characterization of permutations with a unique fixed point, functions constant on a permutation
 orbit, the orbit relation of an involution, a positive-power representative of a relation inside a
 periodic orbit, a function whose difference `z ↦ c (σ⁻¹ z) - c z` joins points in the same orbit
-(`Equiv.Perm.SameCycle.exists_comp_symm_sub_eq`, `Equiv.Perm.exists_comp_symm_sub_eq_sum`), a
+(`Equiv.Perm.SameCycle.exists_comp_symm_sub_eq`, `Equiv.Perm.exists_comp_symm_sub_eq_sum`), the
+vanishing sum of such a difference over a finite type and summation by parts along a permutation
+(`Equiv.Perm.sum_comp_symm_sub_eq_zero`, `Equiv.Perm.two_mul_sum_comp_symm_sub_mul_self`), a
 transposition of the only two points of a type forming one cycle on each fibre over a
 subsingleton, a permutation transported along an injection, the combination of two
 permutations transported along injections with disjoint ranges, a fiber-preserving permutation
@@ -45,7 +47,9 @@ correction by a power of a cycle for a permutation commuting with it. The set of
 cycle through `x` has `Function.minimalPeriod σ x` elements, counted by `Set.ncard`
 (`Equiv.Perm.ncard_setOf_sameCycle`, and `Equiv.Perm.minimalPeriod_eq_natCard_of_forall_sameCycle`
 for a single cycle through every point). Points over distinct classes of the cycle quotient are
-distinct (`Equiv.Perm.ne_of_sameCycle_out`), every such class is nonempty
+distinct (`Equiv.Perm.ne_of_sameCycle_out`), the representatives `Quotient.out` of the
+`⟨σ⟩`-orbits pick exactly one point on every cycle
+(`Equiv.Perm.existsUnique_sameCycle_orbitRel_out`), every such class is nonempty
 (`Equiv.Perm.card_sameCycle_out_pos`), and precomposing with `σ` does not change a sum over a
 `σ`-orbit (`Equiv.Perm.sum_filter_sameCycle_comp`). It also identifies functions invariant under a
 permutation with functions on its cycle quotient (`TauCeti.invariantColouringEquiv`). Finally, right
@@ -215,6 +219,21 @@ theorem sameCycle_iff_mem_orbit_zpowers {x y : α} :
     obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.mp g.property
     exact ⟨i, by rw [hi]; exact hg⟩
 
+/-- A point lies in the `⟨σ⟩`-orbit `ω` exactly when it lies on the cycle of `ω.out`. -/
+theorem sameCycle_orbitRel_out_iff {x : α}
+    {ω : MulAction.orbitRel.Quotient (Subgroup.zpowers σ) α} :
+    σ.SameCycle ω.out x ↔
+      (Quotient.mk'' x : MulAction.orbitRel.Quotient (Subgroup.zpowers σ) α) = ω := by
+  rw [σ.sameCycle_iff_mem_orbit_zpowers, ← MulAction.orbitRel_apply, ← Quotient.eq'',
+    Quotient.out_eq']
+
+/-- The representatives `Quotient.out` of the `⟨σ⟩`-orbits pick exactly one point on every
+cycle of `σ`. -/
+theorem existsUnique_sameCycle_orbitRel_out (x : α) :
+    ∃! ω : MulAction.orbitRel.Quotient (Subgroup.zpowers σ) α, σ.SameCycle ω.out x :=
+  ⟨Quotient.mk'' x, σ.sameCycle_orbitRel_out_iff.mpr rfl,
+    fun _ h ↦ (σ.sameCycle_orbitRel_out_iff.mp h).symm⟩
+
 /-- The number `Set.ncard {y | σ.SameCycle x y}` of points on the cycle of `σ` through `x` is
 `Function.minimalPeriod σ x`; a fixed point is a cycle of length one. If the cycle is infinite, then
 both sides are `0`. -/
@@ -366,6 +385,19 @@ theorem sum_tsub_comp_eq_sum_comp_tsub [Fintype α] (f : α → ℕ) :
     simp_rw [Nat.cast_sub_sub_cast_sub]
     rw [Finset.sum_sub_distrib, Equiv.sum_comp σ (fun x ↦ (f x : ℤ)), sub_self]
   omega
+
+/-- For a permutation `σ` of a finite type, the difference `x ↦ c (σ⁻¹ x) - c x` sums to zero. -/
+theorem sum_comp_symm_sub_eq_zero [Fintype α] {M : Type*} [AddCommGroup M] (c : α → M) :
+    ∑ x, (c (σ.symm x) - c x) = 0 := by
+  rw [Finset.sum_sub_distrib, Equiv.sum_comp σ.symm c, sub_self]
+
+/-- Summation by parts along a permutation `σ` of a finite type: twice the pairing of the
+difference `x ↦ c (σ⁻¹ x) - c x` with `c` is minus the sum of the squares of that difference. -/
+theorem two_mul_sum_comp_symm_sub_mul_self [Fintype α] {R : Type*} [CommRing R] (c : α → R) :
+    2 * ∑ x, (c (σ.symm x) - c x) * c x = -∑ x, (c (σ.symm x) - c x) ^ 2 := by
+  rw [Finset.mul_sum, eq_neg_iff_add_eq_zero, ← Finset.sum_add_distrib,
+    ← σ.sum_comp_symm_sub_eq_zero fun x ↦ c x ^ 2]
+  exact Finset.sum_congr rfl fun x _ ↦ by ring
 
 variable {σ} in
 /-- A permutation that fixes every point other than `x` also fixes `x`, and is therefore the
