@@ -87,14 +87,14 @@ theorem isIntegral_neg_add_div_two {Q : BinaryQuadraticForm ℤ} {ω : K}
 
 /-- The **coefficient generator** `(-b + ω)/2` of a form `Q = [a, b, c]` of discriminant `ω²`, as
 an algebraic integer of `K`. -/
-@[expose] noncomputable def coeffGen {Q : BinaryQuadraticForm ℤ} {ω : K}
+noncomputable def coeffGen {Q : BinaryQuadraticForm ℤ} {ω : K}
     (hω : ω ^ 2 = (Q.discrim : K)) : 𝓞 K :=
   ⟨(-(Q.b : K) + ω) / 2, isIntegral_neg_add_div_two hω⟩
 
 /-- The coefficient generator is `(-b + ω)/2` in `K`. -/
 @[simp] theorem coe_coeffGen {Q : BinaryQuadraticForm ℤ} {ω : K} (hω : ω ^ 2 = (Q.discrim : K)) :
     (coeffGen hω : K) = (-(Q.b : K) + ω) / 2 :=
-  rfl
+  (rfl)
 
 /-- The coefficient generator `β` of `Q = [a, b, c]` satisfies `β² + bβ + ac = 0`. -/
 theorem coeffGen_sq_add_mul_add_mul {Q : BinaryQuadraticForm ℤ} {ω : K}
