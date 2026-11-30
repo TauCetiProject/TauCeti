@@ -155,12 +155,11 @@ theorem map_comap (f : P →o Q) (H : PFilter Q) (hne : ∃ p, f p ∈ H)
     (hdir : H.PreimageDirected f)
     (hloc : ∀ q ∈ H, ∃ p, f p ∈ H ∧ f p ≤ q) :
     (H.comap f hne hdir).map f = H := by
-  ext q
-  refine ⟨fun hq ↦ ?_, fun hqH ↦ ?_⟩
+  refine SetLike.ext fun q ↦ ⟨fun hq ↦ ?_, fun hqH ↦ ?_⟩
   · obtain ⟨p, hpH, hpq⟩ := (mem_map_iff _ _ _).1 hq
-    exact H.mem_of_le hpq hpH
+    exact H.mem_of_le hpq ((mem_comap_iff f H hne hdir p).1 hpH)
   · obtain ⟨p, hpH, hpq⟩ := hloc q hqH
-    exact (mem_map_iff _ _ _).2 ⟨p, hpH, hpq⟩
+    exact (mem_map_iff _ _ _).2 ⟨p, (mem_comap_iff f H hne hdir p).2 hpH, hpq⟩
 
 /-- Pushing forward along `f` and pulling back along `f` recovers `G` when `f` reflects membership
 in `G.map f`. -/
@@ -168,7 +167,8 @@ theorem comap_map (f : P →o Q) (G : PFilter P) (hne : ∃ p, f p ∈ G.map f)
     (hdir : (G.map f).PreimageDirected f)
     (hpre : ∀ p, f p ∈ G.map f → p ∈ G) :
     (G.map f).comap f hne hdir = G := by
-  ext p
+  refine SetLike.ext fun p ↦ ?_
+  rw [mem_comap_iff]
   exact ⟨fun hp ↦ hpre p hp, fun hpG ↦ (mem_map_iff _ _ _).2 ⟨p, hpG, le_rfl⟩⟩
 
 end MapComap
@@ -212,6 +212,7 @@ theorem mem_extendIic_self {p₀ : P} (H : PFilter (Set.Iic p₀)) :
   (mem_extendIic_iff H p₀).2 ⟨a, haH, a.property⟩
 
 /-- Extending a filter on `Set.Iic p₀` to `P` and restricting back below `p₀` recovers `H`. -/
+@[simp]
 theorem restrictIic_extendIic {p₀ : P} (H : PFilter (Set.Iic p₀)) :
     H.extendIic.restrictIic H.mem_extendIic_self = H :=
   comap_map (OrderHom.Subtype.val (· ≤ p₀)) H _ _ fun a ha ↦ by
@@ -220,6 +221,7 @@ theorem restrictIic_extendIic {p₀ : P} (H : PFilter (Set.Iic p₀)) :
 
 /-- Restricting a filter `G` containing `p₀` to `Set.Iic p₀` and extending back to `P` recovers
 `G`. -/
+@[simp]
 theorem extendIic_restrictIic {p₀ : P} (G : PFilter P) (hp₀ : p₀ ∈ G) :
     (G.restrictIic hp₀).extendIic = G :=
   map_comap (OrderHom.Subtype.val (· ≤ p₀)) G _ _ fun q hqG ↦
@@ -234,7 +236,10 @@ namespace OrderIso
 
 variable {P : Type u} {Q : Type v} {R : Type w} [Preorder P] [Preorder Q] [Preorder R]
 
-private theorem mem_map_orderIso (e : P ≃o Q) (G : Order.PFilter P) (q : Q) :
+/-- Membership in the pushforward filter `G.map e.toOrderEmbedding.toOrderHom` reduces to
+membership of `e.symm q` in `G`. -/
+@[simp 1100]
+theorem mem_map_orderIso (e : P ≃o Q) (G : Order.PFilter P) (q : Q) :
     q ∈ G.map e.toOrderEmbedding.toOrderHom ↔ e.symm q ∈ G :=
   ⟨fun h ↦ let ⟨_, hpG, hpq⟩ := (Order.PFilter.mem_map_iff _ _ _).1 h
     G.mem_of_le (e.le_symm_apply.2 hpq) hpG,
@@ -244,12 +249,10 @@ private theorem mem_map_orderIso (e : P ≃o Q) (G : Order.PFilter P) (q : Q) :
 def mapPFilter (e : P ≃o Q) : Order.PFilter P ≃o Order.PFilter Q where
   toFun G := G.map e.toOrderEmbedding.toOrderHom
   invFun H := H.map e.symm.toOrderEmbedding.toOrderHom
-  left_inv G := SetLike.coe_injective <| Set.ext fun p ↦ by
-    rw [SetLike.mem_coe, SetLike.mem_coe, mem_map_orderIso, mem_map_orderIso,
-      e.symm_symm, e.symm_apply_apply]
-  right_inv H := SetLike.coe_injective <| Set.ext fun q ↦ by
-    rw [SetLike.mem_coe, SetLike.mem_coe, mem_map_orderIso, mem_map_orderIso,
-      e.symm_symm, e.apply_symm_apply]
+  left_inv G := SetLike.ext fun p ↦ by
+    simp only [mem_map_orderIso, e.symm_symm, e.symm_apply_apply]
+  right_inv H := SetLike.ext fun q ↦ by
+    simp only [mem_map_orderIso, e.symm_symm, e.apply_symm_apply]
   map_rel_iff' {G₁ G₂} := by
     refine ⟨fun h p hp ↦ ?_, fun h q hq ↦ ?_⟩
     · have hp' : e p ∈ G₂.map e.toOrderEmbedding.toOrderHom :=
@@ -279,11 +282,9 @@ theorem coe_mapPFilter (e : P ≃o Q) (G : Order.PFilter P) :
 /-- The inverse of `e.mapPFilter` is `e.symm.mapPFilter`. -/
 @[simp]
 theorem mapPFilter_symm (e : P ≃o Q) : e.mapPFilter.symm = e.symm.mapPFilter := by
-  refine RelIso.ext fun H ↦ e.mapPFilter.injective ?_
-  rw [e.mapPFilter.apply_symm_apply, mapPFilter_apply, mapPFilter_apply, Order.PFilter.map_map]
-  have hcomp : e.toOrderEmbedding.toOrderHom.comp e.symm.toOrderEmbedding.toOrderHom =
-      OrderHom.id := OrderHom.ext _ _ (funext e.apply_symm_apply)
-  rw [hcomp, Order.PFilter.map_id]
+  refine RelIso.ext fun H ↦ e.mapPFilter.injective (SetLike.ext fun q ↦ ?_)
+  rw [e.mapPFilter.apply_symm_apply, mem_mapPFilter_iff, mem_mapPFilter_iff,
+    e.symm_symm, e.apply_symm_apply]
 
 /-- `mapPFilter` sends `OrderIso.refl` to `OrderIso.refl`. -/
 @[simp]

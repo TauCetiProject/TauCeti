@@ -31,11 +31,12 @@ convention that smaller conditions are stronger (`q ≤ p` means `q` extends `p`
   some member of `A`, equivalently when its downward closure `(lowerClosure A : Set P)` is dense
   (`TauCeti.Forcing.isPredense_iff_isCoinitial_lowerClosure`).
 * **Filters and genericity.** A forcing filter is `Order.PFilter P`. Genericity relative to a
-  family of tests `𝒟 : Set (Set P)` (`TauCeti.Forcing.GenericFor 𝒟 G`) enjoys monotonicity,
-  transport under refinements and filter `map`/`comap`, and the countable Rasiowa–Sikorski
-  existence theorem through any condition (`TauCeti.Forcing.genericFilterOfCountable`,
-  `TauCeti.Forcing.exists_genericFor`), derived from Mathlib's `Order.idealOfCofinals` in `Pᵒᵈ`
-  via `IsCoinitial.toCofinal`.
+  family of tests `𝒟 : Set (Set P)` (`TauCeti.Forcing.GenericFor 𝒟 G`) passes to subfamilies
+  (`TauCeti.Forcing.GenericFor.mono`), transports under refinements and filter `map`/`comap`, and
+  satisfies the countable Rasiowa–Sikorski existence theorem: for any countable family of dense
+  (coinitial) tests and any starting condition `p`, there exists a generic filter containing `p`
+  (`TauCeti.Forcing.genericFilterOfCountable`, `TauCeti.Forcing.exists_genericFor`), derived from
+  Mathlib's `Order.idealOfCofinals` in `Pᵒᵈ` via `IsCoinitial.toCofinal`.
 * **Incompatibility antichains.** A maximal `Compatible`-antichain is a predense
   `Compatible`-antichain (`TauCeti.Forcing.isMaxAntichain_compatible_iff`). Every dense set
   contains a maximal `Compatible`-antichain (`TauCeti.Forcing.exists_isMaxAntichain_subset`),
@@ -96,15 +97,19 @@ theorem compatible_of_le [Preorder P] {p q : P} (h : p ≤ q) : Compatible p q :
 theorem compatible_of_ge [Preorder P] {p q : P} (h : q ≤ p) : Compatible p q :=
   ⟨q, h, le_rfl⟩
 
+/-- Weakening both compatible conditions preserves compatibility (under the convention that
+smaller conditions are stronger). -/
 theorem Compatible.mono [Preorder P] {p₁ p₂ q₁ q₂ : P} (h : Compatible p₁ q₁)
     (hp : p₁ ≤ p₂) (hq : q₁ ≤ q₂) : Compatible p₂ q₂ :=
   let ⟨r, hrp, hrq⟩ := h
   ⟨r, hrp.trans hp, hrq.trans hq⟩
 
+/-- Weakening the left compatible condition preserves compatibility. -/
 theorem Compatible.mono_left [Preorder P] {p₁ p₂ q : P} (h : Compatible p₁ q)
     (hp : p₁ ≤ p₂) : Compatible p₂ q :=
   h.mono hp le_rfl
 
+/-- Weakening the right compatible condition preserves compatibility. -/
 theorem Compatible.mono_right [Preorder P] {p q₁ q₂ : P} (h : Compatible p q₁)
     (hq : q₁ ≤ q₂) : Compatible p q₂ :=
   h.mono le_rfl hq
@@ -160,7 +165,8 @@ theorem IsPredense.nonempty [LE P] [Nonempty P] {A : Set P} (hA : IsPredense A) 
 theorem isPredense_empty_iff [LE P] : IsPredense (∅ : Set P) ↔ IsEmpty P :=
   ⟨fun h ↦ ⟨fun p ↦ by simpa [IsPredense] using h p⟩, fun _ p ↦ isEmptyElim p⟩
 
-theorem IsPredense.of_isCoinitial [Preorder P] {A : Set P} (h : IsCoinitial A) :
+/-- Every dense (coinitial) set is predense. -/
+theorem _root_.IsCoinitial.isPredense [Preorder P] {A : Set P} (h : IsCoinitial A) :
     IsPredense A := fun p ↦
   let ⟨q, hq, hqp⟩ := h p
   ⟨q, hq, compatible_of_ge hqp⟩
@@ -173,7 +179,7 @@ theorem IsPredense.isCoinitial_of_isLowerSet [LE P] {A : Set P} (hA : IsPredense
 
 theorem isPredense_iff_isCoinitial_of_isLowerSet [Preorder P] {A : Set P} (hL : IsLowerSet A) :
     IsPredense A ↔ IsCoinitial A :=
-  ⟨fun h ↦ h.isCoinitial_of_isLowerSet hL, IsPredense.of_isCoinitial⟩
+  ⟨fun h ↦ h.isCoinitial_of_isLowerSet hL, IsCoinitial.isPredense⟩
 
 /-- A set `A` is locally predense on `s` if and only if `lowerClosure A` is coinitial for `s`. -/
 theorem isPredenseFor_iff_isCoinitialFor_lowerClosure [Preorder P] {s A : Set P} :
@@ -210,6 +216,8 @@ theorem genericFor_iff {𝒟 : Set (Set P)} {G : Order.PFilter P} :
 theorem genericFor_empty {G : Order.PFilter P} : GenericFor ∅ G :=
   fun _ h ↦ h.elim
 
+/-- Genericity passes to subfamilies of tests: if `G` is `𝒟₂`-generic and `𝒟₁ ⊆ 𝒟₂`, then `G`
+is `𝒟₁`-generic. -/
 theorem GenericFor.mono {𝒟₁ 𝒟₂ : Set (Set P)} {G : Order.PFilter P}
     (hG : GenericFor 𝒟₂ G) (h : 𝒟₁ ⊆ 𝒟₂) : GenericFor 𝒟₁ G :=
   fun D hD ↦ hG D (h hD)
@@ -328,7 +336,7 @@ theorem isMaxAntichain_compatible_iff (A : Set P) :
   · by_cases hp : p ∈ A
     · exact ⟨p, hp, Compatible.refl p⟩
     · by_contra! hincomp
-      exact hp (hA.mem_of_forall_not_of_maximal (subset_univ A)
+      exact hp (hA.mem_of_maximal_of_forall_not (subset_univ A)
         (fun _ _ hB hAB ↦ hmax hB hAB) (mem_univ p) hincomp)
   · refine Subset.antisymm hAB fun p hpB ↦ ?_
     obtain ⟨q, hqA, hpq⟩ := hpred p
@@ -343,7 +351,7 @@ theorem exists_isMaxAntichain_subset {D : Set P} (hD : IsCoinitial D) :
   refine ⟨A, hAD, (isMaxAntichain_compatible_iff A).2 ⟨hA, fun p ↦ ?_⟩⟩
   obtain ⟨d, hdD, hdp⟩ := hD p
   by_contra! hincomp
-  have hdA : d ∈ A := hA.mem_of_forall_not_of_maximal hAD hmax hdD
+  have hdA : d ∈ A := hA.mem_of_maximal_of_forall_not hAD hmax hdD
     fun q hq hcomp ↦ hincomp q hq (hcomp.mono_left hdp)
   exact hincomp d hdA (compatible_of_ge hdp)
 

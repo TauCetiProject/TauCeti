@@ -100,7 +100,7 @@ variable {P : Type*} [Preorder P]
 
 /-- The intersection of a locally coinitial lower set with another locally coinitial set on a
 lower set `u` is locally coinitial on `u`. -/
-theorem inter_of_isLowerSet_left {u s t : Set P} (hu : IsLowerSet u) (hs : IsCoinitialFor u s)
+theorem inter_of_isLowerSet_left {u s t : Set P} (hs : IsCoinitialFor u s) (hu : IsLowerSet u)
     (hsL : IsLowerSet s) (ht : IsCoinitialFor u t) : IsCoinitialFor u (s ∩ t) := by
   intro q hqu
   obtain ⟨r, hrs, hrq⟩ := hs hqu
@@ -133,7 +133,7 @@ variable {s t : Set P}
 theorem inter_of_isLowerSet_left (hs : IsCoinitial s) (hsL : IsLowerSet s) (ht : IsCoinitial t) :
     IsCoinitial (s ∩ t) :=
   TauCeti.isCoinitialFor_univ_iff.1 <|
-    IsCoinitialFor.inter_of_isLowerSet_left isLowerSet_univ (hs.isCoinitialFor univ) hsL
+    (hs.isCoinitialFor univ).inter_of_isLowerSet_left isLowerSet_univ hsL
       (ht.isCoinitialFor univ)
 
 /-- The intersection of a coinitial set and a coinitial lower set is coinitial. -/

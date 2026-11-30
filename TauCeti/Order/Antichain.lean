@@ -18,7 +18,7 @@ is symmetric.
 
 ## Main results
 
-* `IsAntichain.mem_of_forall_not_of_maximal`: if `A` is maximal among `r`-antichains contained
+* `IsAntichain.mem_of_maximal_of_forall_not`: if `A` is maximal among `r`-antichains contained
   in `D` for a symmetric relation `r`, then any `d ∈ D` unrelated to all members of `A` belongs
   to `A`.
 * `IsAntichain.exists_maximal_isAntichain_subset_of_subset`: every `r`-antichain contained in `D`
@@ -39,7 +39,7 @@ variable {α : Type*} {r : α → α → Prop}
 
 /-- If `A` is maximal among `r`-antichains contained in `D` for a symmetric relation `r`, then
 any `d ∈ D` that is `r`-unrelated to every member of `A` already belongs to `A`. -/
-theorem mem_of_forall_not_of_maximal [Std.Symm r] {D A : Set α} {d : α}
+theorem mem_of_maximal_of_forall_not [Std.Symm r] {D A : Set α} {d : α}
     (hA : IsAntichain r A) (hAD : A ⊆ D)
     (hmax : ∀ ⦃B⦄, B ⊆ D → IsAntichain r B → A ⊆ B → A = B)
     (hdD : d ∈ D) (hnot : ∀ q ∈ A, ¬ r d q) : d ∈ A := by
