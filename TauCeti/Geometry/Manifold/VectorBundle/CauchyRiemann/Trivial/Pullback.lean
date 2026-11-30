@@ -55,7 +55,7 @@ variable {E M F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 /-- In an inverse holomorphic chart, the conjugate Wirtinger derivative at `z` is the native
 Cauchy–Riemann derivative evaluated on the vector carried back by the derivative of the chart
 inverse. -/
-theorem conjWirtingerDeriv_comp_symm_of_mem_maximalAtlas
+theorem conjWirtingerDeriv_comp_symm_of_mem_maximalAtlas_apply
     {n : ℕ∞ω} (hn : n ≠ 0) {e : OpenPartialHomeomorph M E}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ, E) n M) {z : E} (hz : z ∈ e.target)
     (hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) f (e.symm z)) (v : E) :
@@ -68,17 +68,17 @@ theorem conjWirtingerDeriv_comp_symm_of_mem_maximalAtlas
     isPseudoholomorphicAt_ofComplexManifold_iff.2 hsymm
   rw [← dbarFunction_ofComplexManifold_self_apply,
     dbarFunction_comp_of_isPseudoholomorphicAt hhol hf]
-  rfl
+  exact ContinuousLinearMap.comp_apply _ _ (show TangentSpace 𝓘(ℝ, E) z from v)
 
 /-- In the preferred inverse holomorphic chart, the native Cauchy–Riemann derivative has the
 conjugate Wirtinger normalization. -/
-theorem conjWirtingerDeriv_comp_chartAt_symm (x : M) {z : E}
+theorem conjWirtingerDeriv_comp_chartAt_symm_apply (x : M) {z : E}
     (hz : z ∈ (chartAt E x).target)
     (hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) f ((chartAt E x).symm z)) (v : E) :
     conjWirtingerDeriv (f ∘ (chartAt E x).symm) z v =
       (ofComplexManifold E M).dbarFunction f ((chartAt E x).symm z)
         (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (chartAt E x).symm z v) :=
-  conjWirtingerDeriv_comp_symm_of_mem_maximalAtlas (n := ∞) (by simp)
+  conjWirtingerDeriv_comp_symm_of_mem_maximalAtlas_apply (n := ∞) (by simp)
     (IsManifold.chart_mem_maximalAtlas x) hz hf v
 
 end TauCeti
