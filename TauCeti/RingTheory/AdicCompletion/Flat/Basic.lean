@@ -52,7 +52,7 @@ namespace AdicCompletion
 /-- An adic completion along an ideal in the Jacobson radical is faithfully flat once it is
 flat, for instance over a Noetherian ring. -/
 theorem faithfullyFlat_of_le_jacobson {S : Type*} [CommRing S] {J : Ideal S}
-    [Module.Flat S (AdicCompletion J S)] (hJ : J ≤ (⊥ : Ideal S).jacobson) :
+    [Module.Flat S (AdicCompletion J S)] (hJ : J ≤ Ring.jacobson S) :
     Module.FaithfullyFlat S (AdicCompletion J S) :=
   .of_le_jacobson_of_algHom ((Ideal.pow_le_self one_ne_zero).trans hJ) (evalₐ J 1)
 
@@ -62,7 +62,7 @@ variable (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
 /-- The maximal-ideal completion of a Noetherian local ring is faithfully flat over it. -/
 instance faithfullyFlat_of_isLocalRing :
     Module.FaithfullyFlat S (AdicCompletion (IsLocalRing.maximalIdeal S) S) :=
-  faithfullyFlat_of_le_jacobson (IsLocalRing.maximalIdeal_le_jacobson ⊥)
+  faithfullyFlat_of_le_jacobson (IsLocalRing.ringJacobson_eq_maximalIdeal S).ge
 
 /-- Completing a Noetherian local target detects flatness over any base ring.
 The base is unchanged, and need not be local or Noetherian. -/

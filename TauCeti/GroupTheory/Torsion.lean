@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Algebra.Group.Equiv.TypeTags
+import Mathlib.GroupTheory.Perm.Cycle.Type
 
 /-!
 # The torsion subgroup under a product decomposition
@@ -64,10 +65,10 @@ Unlike a bound on the exponent, the condition is elementwise: for prime `p`,
 * `IsAddPGroup.isAddTorsion`: a `p`-primary torsion group is torsion when `p ≠ 0`.
 * `TauCeti.exists_mem_primaryComponent_apply_eq`: for prime `p`, a `p`-primary image of an element
   of finite order is already the image of a `p`-primary element.
-* `AddCommGroup.primaryComponent_prod`: the `p`-primary component of a product is the product of
-  the `p`-primary components.
 * `IsAddPGroup.primaryComponent_eq_bot`: a `p`-primary torsion group has trivial `q`-primary
   component for every prime `q ≠ p`.
+* `TauCeti.AddCommGroup.prime_dvd_natCard_torsion_iff`: a prime `p` divides the order of a finite
+  torsion subgroup exactly when some nonzero element is killed by `p`.
 * `MonoidHom.map_mem_primaryComponent`: homomorphisms preserve `p`-primary components.
 -/
 
@@ -281,20 +282,6 @@ theorem exists_mem_primaryComponent_apply_eq {M N : Type*} [AddCommMonoid M] [Ad
   · rw [smul_comm (p ^ b) a, smul_smul (p ^ b) c, ← hord, addOrderOf_nsmul_eq_zero, smul_zero]
   · simpa only [map_nsmul] using ha
 
-/-- **Primary components of a product.** An element of `M × N` is killed by a power of `p` exactly
-when both of its coordinates are, so the `p`-primary component of `M × N` is the product of the
-`p`-primary components of `M` and `N`. -/
-theorem _root_.AddCommGroup.primaryComponent_prod (M N : Type*) [AddCommGroup M]
-    [AddCommGroup N] (p : ℕ) :
-    AddCommGroup.primaryComponent (M × N) p =
-      (AddCommGroup.primaryComponent M p).prod (AddCommGroup.primaryComponent N p) := by
-  ext x
-  simp only [AddSubgroup.mem_prod, AddCommGroup.mem_primaryComponent, Prod.ext_iff,
-    Prod.smul_fst, Prod.smul_snd, Prod.fst_zero, Prod.snd_zero]
-  refine ⟨fun ⟨k, h₁, h₂⟩ ↦ ⟨⟨k, h₁⟩, ⟨k, h₂⟩⟩, fun ⟨⟨k, hk⟩, ⟨l, hl⟩⟩ ↦ ⟨k + l, ?_, ?_⟩⟩
-  · rw [pow_add, mul_comm, ← smul_smul, hk, smul_zero]
-  · rw [pow_add, ← smul_smul, hl, smul_zero]
-
 /-- **A `p`-group has no `q`-primary elements** for a prime `q ≠ p`: an element killed by powers of
 both primes has order dividing two coprime numbers. -/
 theorem _root_.IsAddPGroup.primaryComponent_eq_bot {M : Type*} [AddCommGroup M]
@@ -307,6 +294,25 @@ theorem _root_.IsAddPGroup.primaryComponent_eq_bot {M : Type*} [AddCommGroup M]
   rw [← AddMonoid.addOrderOf_eq_one_iff]
   exact Nat.eq_one_of_dvd_coprimes (Nat.coprime_pow_primes k l hp hq hpq)
     (addOrderOf_dvd_of_nsmul_eq_zero hk) (addOrderOf_dvd_of_nsmul_eq_zero hl)
+
+/-- **Cauchy's theorem for the torsion subgroup.** For a prime `p` and an abelian group whose
+torsion subgroup is finite, `p` divides the order of the torsion subgroup exactly when some
+nonzero element is killed by `p`. -/
+theorem AddCommGroup.prime_dvd_natCard_torsion_iff [Finite (AddCommGroup.torsion M)]
+    (hp : p.Prime) : p ∣ Nat.card (AddCommGroup.torsion M) ↔ ∃ g : M, g ≠ 0 ∧ p • g = 0 := by
+  have := Fact.mk hp
+  refine ⟨fun hdvd ↦ ?_, fun ⟨g, hg0, hg⟩ ↦ ?_⟩
+  · obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card' p hdvd
+    rw [← AddSubgroup.addOrderOf_coe] at hx
+    refine ⟨x, fun hx0 ↦ ?_, hx ▸ addOrderOf_nsmul_eq_zero _⟩
+    rw [hx0, addOrderOf_zero] at hx
+    exact hp.one_lt.ne hx
+  · let x : AddCommGroup.torsion M := ⟨g, (AddCommGroup.mem_torsion g).mpr
+      (isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨p, hp.pos, hg⟩)⟩
+    have hx : addOrderOf x = p := by
+      rw [AddSubgroup.addOrderOf_mk]
+      exact addOrderOf_eq_prime hg hg0
+    exact hx ▸ addOrderOf_dvd_natCard x
 
 end TauCeti
 

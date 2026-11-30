@@ -383,6 +383,17 @@ theorem unipotentPart_eq_semisimplePart_inv_mul (g : GeneralLinearGroup K V) :
   rw [semisimplePart_mul_unipotentPart]
   simp
 
+/-- The unipotent part of a power is the corresponding power of the unipotent part. -/
+@[simp]
+theorem unipotentPart_zpow (g : GeneralLinearGroup K V) (m : ℤ) :
+    unipotentPart (g ^ m) = unipotentPart g ^ m := by
+  symm
+  apply congrArg Prod.snd
+    ((eq_jordanDecomposition_iff (g ^ m) (semisimplePart g ^ m) (unipotentPart g ^ m)).2 ?_)
+  refine ⟨(isSemisimple_semisimplePart g).zpow m, (isUnipotent_unipotentPart g).zpow m,
+    (commute_semisimplePart_unipotentPart g).zpow_zpow m m, ?_⟩
+  rw [← (commute_semisimplePart_unipotentPart g).mul_zpow, semisimplePart_mul_unipotentPart]
+
 /-- A binary operation preserving multiplication, semisimplicity, and unipotence preserves the
 multiplicative Jordan decomposition. -/
 theorem jordanDecomposition_map₂

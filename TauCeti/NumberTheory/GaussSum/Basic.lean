@@ -12,14 +12,16 @@ public import Mathlib.NumberTheory.GaussSum
 public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.Algebra.CharP.Quotient
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Gauss sums over finite fields and finite rings
 
 This file extends Mathlib's theory of Gauss sums `g(χ, ψ)` in `Mathlib.NumberTheory.GaussSum`:
-pushing a Gauss sum along a ring homomorphism of the coefficients (`MulChar.gaussSum_ringHomComp`,
-the counterpart of `jacobiSum_ringHomComp`) and four properties over finite fields and rings of
-prime characteristic.
+writing a Gauss sum as a sum over the units (`MulChar.gaussSum_eq_sum_units`), pushing it along a
+ring homomorphism of the coefficients (`MulChar.gaussSum_ringHomComp`, the counterpart of
+`jacobiSum_ringHomComp`), and four properties over finite fields and rings of prime
+characteristic.
 
 Let `χ` be a nontrivial multiplicative character and `ψ` a primitive additive character, both
 with complex values. Mathlib's `gaussSum_mul_gaussSum_eq_card` computes
@@ -49,6 +51,8 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
 
 ## Main results
 
+* `MulChar.gaussSum_eq_sum_units`: `g(χ, ψ) = ∑_{x ∈ Rˣ} χ(x) ψ(x)`, as `χ` vanishes off the
+  units.
 * `TauCeti.norm_gaussSum_of_mul_gaussSum_inv_eq`: `‖g(χ, ψ)‖ = √n` when
   `g(χ, ψ) g(χ⁻¹, ψ⁻¹) = n`.
 * `TauCeti.norm_gaussSum`: `‖g(χ, ψ)‖ = √#F`.
@@ -58,6 +62,9 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
   of products of one-variable factors `ψ(±xᵢ) χᵢ(xᵢ)` is a product of Gauss sums.
 * `MulChar.gaussSum_mulShift_eq_zero_of_mul_sub_one_eq_zero`: the Gauss sum against a shift
   `x ↦ ψ (b * x)` vanishes if `b * (u - 1) = 0` for a unit `u` with `χ u ≠ 1`.
+* `MulChar.gaussSum_mulShift_eq_inv_mul_gaussSum`: `g(χ, x ↦ ψ (b * x)) = χ⁻¹ b * g(χ, ψ)` for
+  every `b` when the characters take values in an integral domain and `χ` is primitive, that is,
+  nontrivial on some unit `1 + c * a` for each `a ≠ 0`.
 * `MulChar.sum_gaussSum_mulShift`: the sum over all shift parameters factors as
   `(∑ x, χ x) * ∑ a, ψ a`.
 * `MulChar.gaussSum_mulShift_eq_ite`: over a finite field the usual shift formula extends
@@ -247,6 +254,12 @@ end TauCeti
 
 namespace MulChar
 
+/-- **A Gauss sum over the units.** `g(χ, ψ) = ∑_{x ∈ Rˣ} χ(x) ψ(x)`: the terms off the units
+vanish because `χ` does (`MulChar.sum_mul_eq_sum_units`). -/
+theorem gaussSum_eq_sum_units {R R' : Type*} [CommRing R] [Fintype R] [Fintype Rˣ] [CommRing R']
+    (χ : MulChar R R') (ψ : AddChar R R') : gaussSum χ ψ = ∑ x : Rˣ, χ x * ψ x := by
+  rw [gaussSum, sum_mul_eq_sum_units]
+
 /-- Summing a Gauss sum over all shifts of its additive character gives the product of
 the two character sums. In particular the result vanishes when the coefficient ring `S`
 is a domain and either character is nontrivial. -/
@@ -280,6 +293,28 @@ theorem gaussSum_mulShift_eq_zero_of_mul_sub_one_eq_zero {R : Type*} [CommRing R
   rw [AddChar.mulShift_mulShift, hb] at h
   by_contra hne
   exact hu ((mul_eq_right₀ hne).mp h)
+
+/-- **Shifted Gauss sums of a primitive character.** Let `χ` be a multiplicative character of
+the finite ring `R`, with values in an integral domain `R'`, that is primitive in the sense that
+for every `a ≠ 0` some unit `1 + c * a` has `χ (1 + c * a) ≠ 1`, and `ψ` an additive character
+of `R` with values in `R'`. Then `g(χ, x ↦ ψ (b * x)) = χ⁻¹ b * g(χ, ψ)` for every `b`: for a unit
+`b` this is `gaussSum_mulShift_eq`, and for a nonunit `b` both sides vanish. This is the
+hypothesis of `TauCeti.norm_gaussSum_of_forall_mulShift`; for Dirichlet characters it is
+Mathlib's `gaussSum_mulShift_of_isPrimitive`. -/
+theorem gaussSum_mulShift_eq_inv_mul_gaussSum {R : Type*} [CommRing R] [Fintype R]
+    {R' : Type*} [CommRing R'] [IsDomain R'] {χ : MulChar R R'}
+    (hχ : ∀ a : R, a ≠ 0 → ∃ c : R, IsUnit (1 + c * a) ∧ χ (1 + c * a) ≠ 1)
+    (ψ : AddChar R R') (b : R) : gaussSum χ (ψ.mulShift b) = χ⁻¹ b * gaussSum χ ψ := by
+  by_cases hb : IsUnit b
+  · simpa using gaussSum_mulShift_eq χ ψ hb.unit
+  · -- a nonunit of a finite ring is a zero divisor
+    obtain ⟨a, hba, ha⟩ : ∃ a : R, b * a = 0 ∧ a ≠ 0 := by
+      by_contra! h
+      exact hb (isLeftRegular_iff_right_eq_zero_of_mul.mpr h).isUnit_of_finite
+    obtain ⟨c, hc, hχc⟩ := hχ a ha
+    rw [χ⁻¹.map_nonunit hb, zero_mul]
+    refine gaussSum_mulShift_eq_zero_of_mul_sub_one_eq_zero χ ψ (u := hc.unit) ?_ (by simpa)
+    rw [hc.unit_spec, add_sub_cancel_left, mul_left_comm, hba, mul_zero]
 
 /-- Pushing a multiplicative and an additive character along a ring homomorphism `f` of the
 coefficients pushes their Gauss sum along `f`: `g(f ∘ χ, f ∘ ψ) = f (g(χ, ψ))`. This is the
