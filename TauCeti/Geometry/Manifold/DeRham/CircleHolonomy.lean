@@ -131,13 +131,8 @@ theorem quotientCircleHolonomy_mk (c : deRhamCohomology I M 1) :
 
 /-- **A class modulo `2π H¹(M; ℤ)` is determined by its holonomy.** -/
 theorem quotientCircleHolonomy_injective :
-    Function.Injective (quotientCircleHolonomy I M) := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  induction x using QuotientAddGroup.induction_on with
-  | H c =>
-    rwa [quotientCircleHolonomy_mk, ← AddMonoidHom.mem_ker, ker_circleHolonomy,
-      ← QuotientAddGroup.eq_zero_iff] at hx
+    Function.Injective (quotientCircleHolonomy I M) :=
+  (QuotientAddGroup.injective_lift_iff _ _ _).2 (ker_circleHolonomy I M).symm
 
 /-! ### The lattice `2π H¹(M; ℤ)` -/
 
