@@ -196,7 +196,7 @@ theorem continuousOn_additiveContentSelectorMatrix_of_separated [TopologicalSpac
 /-- Evaluated at `√Q`, the Lagrange selector is continuous on `Q > 0`,
 including at `Q = 1`. The formula uses no division by `Q - 1`. -/
 @[fun_prop]
-theorem continuousOn_additiveContentSelectorMatrix (i : Fin (n + 1)) {μ : YoungDiagram}
+theorem continuousOn_additiveContentSelectorMatrix_sqrt (i : Fin (n + 1)) {μ : YoungDiagram}
     (c : {c // μ.IsAddable c}) :
     ContinuousOn (fun Q : ℝ => cs.additiveContentSelectorMatrix i c (√Q)) (Set.Ioi 0) := by
   refine (cs.continuousOn_additiveContentSelectorMatrix_of_separated (K := ℝ) i c).comp
