@@ -30,12 +30,74 @@ Writing `q` for the residue cardinality and `ν` for the conductor exponent, the
 have volume `q^(-nν/2)` and the integral square matrices have volume `q^(-n²ν/2)`. These are the
 normalizations of the test functions in the equal-rank Rankin–Selberg and Godement–Jacquet
 integrals. The same product volume calculation applies to rectangular matrices.
+
+The coordinate boxes `TauCeti.coordinateBox K ι m = (P ^ m)^ι`, where
+`P ^ m = {a | valuation K a ≤ uniformizer K ^ m}`, are compact open subgroups of `ι → K` that
+form a neighbourhood basis of `0` and exhaust the compact sets.
 -/
 
 public section
 
 open MeasureTheory Measure Filter Topology ValuativeRel TauCeti Function Set LocallyConstant
 open scoped ENNReal
+
+namespace TauCeti
+
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] {ι : Type*}
+
+variable (K ι) in
+/-- The **coordinate box** `(P ^ m)^ι` of the vectors in `ι → K` whose coordinates all lie in
+`P ^ m = {a | valuation K a ≤ uniformizer K ^ m}`, as an additive subgroup. -/
+noncomputable def coordinateBox (m : ℤ) : AddSubgroup (ι → K) :=
+  AddSubgroup.pi univ fun _ ↦ (valuation K).leAddSubgroup (uniformizer K ^ m)
+
+/-- The coordinate box `(P ^ m)^ι` is the product of copies of `P ^ m`. -/
+theorem coe_coordinateBox (m : ℤ) :
+    (coordinateBox K ι m : Set (ι → K)) =
+      univ.pi fun _ ↦ {a : K | valuation K a ≤ uniformizer K ^ m} := by
+  simp [coordinateBox, AddSubgroup.coe_pi, Valuation.coe_leAddSubgroup]
+
+/-- Membership in a coordinate box, coordinate by coordinate. -/
+@[simp]
+theorem mem_coordinateBox {m : ℤ} {x : ι → K} :
+    x ∈ coordinateBox K ι m ↔ ∀ i, valuation K (x i) ≤ uniformizer K ^ m := by
+  simp [coordinateBox, AddSubgroup.mem_pi, Valuation.mem_leAddSubgroup_iff]
+
+/-- Coordinate boxes shrink as the level grows. -/
+theorem coordinateBox_anti : Antitone (coordinateBox K ι) :=
+  fun _ _ h _ hx ↦ mem_coordinateBox.mpr fun i ↦ (mem_coordinateBox.mp hx i).trans
+    (zpow_le_zpow_right_of_le_one₀ uniformizer_pos uniformizer_lt_one.le h)
+
+variable (K ι) in
+/-- On a finite index type the coordinate boxes form a neighbourhood basis of `0`. -/
+theorem hasBasis_nhds_zero_coordinateBox [Finite ι] :
+    (𝓝 (0 : ι → K)).HasBasis (fun _ : ℤ ↦ True) fun m ↦ (coordinateBox K ι m : Set (ι → K)) := by
+  simp_rw [coe_coordinateBox]
+  rw [nhds_pi]
+  exact (hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).pi_self_of_finite
+
+/-- On a finite index type a coordinate box is open. -/
+theorem isOpen_coordinateBox [Finite ι] (m : ℤ) : IsOpen (coordinateBox K ι m : Set (ι → K)) :=
+  (coordinateBox K ι m).isOpen_of_mem_nhds
+    ((hasBasis_nhds_zero_coordinateBox K ι).mem_of_mem (i := m) trivial)
+
+/-- A coordinate box is compact. -/
+theorem isCompact_coordinateBox (m : ℤ) : IsCompact (coordinateBox K ι m : Set (ι → K)) := by
+  rw [coe_coordinateBox]
+  exact isCompact_univ_pi fun _ ↦ by
+    simpa [Valuation.coe_leAddSubgroup] using isCompact_leAddSubgroup K (uniformizer K ^ m)
+
+/-- On a finite index type every compact set lies in some coordinate box. -/
+theorem _root_.IsCompact.exists_subset_coordinateBox [Finite ι] {s : Set (ι → K)}
+    (hs : IsCompact s) : ∃ m : ℤ, s ⊆ coordinateBox K ι m := by
+  choose n hn using fun i : ι ↦
+    (hs.image (continuous_apply i)).exists_subset_setOf_valuation_le_uniformizer_zpow
+  obtain ⟨m, hm⟩ := Finite.exists_ge n
+  exact ⟨m, fun x hx ↦ mem_coordinateBox.mpr fun i ↦ (hn i (mem_image_of_mem _ hx)).trans
+    (zpow_le_zpow_right_of_le_one₀ uniformizer_pos uniformizer_lt_one.le (hm i))⟩
+
+end TauCeti
 
 namespace AddChar
 
@@ -77,6 +139,13 @@ theorem map_pi_selfDualMeasure_matrix_integer (r s : Type*) [Fintype r] [Fintype
   congr 1
   push_cast
   ring
+
+/-- The product of the scalar self-dual measures gives the coordinate box `(P ^ m)^ι` the volume
+of `P ^ m` raised to the number of coordinates. -/
+theorem pi_selfDualMeasure_coordinateBox (ι : Type*) [Fintype ι] (m : ℤ) :
+    (Measure.pi fun _ : ι ↦ ψ.selfDualMeasure) (coordinateBox K ι m) =
+      ψ.selfDualMeasure {x | valuation K x ≤ uniformizer K ^ m} ^ Fintype.card ι := by
+  simp [coe_coordinateBox, Measure.pi_pi]
 
 end Volume
 
@@ -128,18 +197,13 @@ theorem fourierIntegral_fourierIntegral_dotProductBilin {ι : Type*} [Fintype ι
     VectorFourier.fourierIntegral ψ μ (dotProductBilin K K)
       (VectorFourier.fourierIntegral ψ μ (dotProductBilin K K) ⇑(f : LocallyConstant (ι → K) E)) x =
         (f : LocallyConstant (ι → K) E) (-x) := by
-  let U (m : ℤ) := (valuation K).leAddSubgroup (uniformizer K ^ m)
   refine inversion_of_coordinate_boxes _ _ (LinearMap.BilinForm.isSymm_iff_flip.mp
-    isSymm_dotProductBilin) (continuous_fst.dotProduct continuous_snd) hψ
-    (fun m ↦ AddSubgroup.pi univ fun _ ↦ U m) ?_ ?_ (Fintype.card ι) ?_ f x
-  · rw [nhds_pi]
-    exact (hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).pi_self_of_finite
-  · intro m
-    ext y
-    simpa [AddSubgroup.mem_characterAnnihilator, AddSubgroup.mem_pi, U] using
-      forall_dotProduct_eq_one_iff_forall_valuation_le (setOf_eq_one_mem_nhds_zero hψ) h1 m y
-  · intro m
-    simp [AddSubgroup.coe_pi, Measure.pi_pi, U, Valuation.coe_leAddSubgroup]
+    isSymm_dotProductBilin) (continuous_fst.dotProduct continuous_snd) hψ (coordinateBox K ι)
+    (hasBasis_nhds_zero_coordinateBox K ι) (fun m ↦ ?_) (Fintype.card ι)
+    (pi_selfDualMeasure_coordinateBox ψ ι) f x
+  ext y
+  simpa [AddSubgroup.mem_characterAnnihilator] using
+    forall_dotProduct_eq_one_iff_forall_valuation_le (setOf_eq_one_mem_nhds_zero hψ) h1 m y
 
 /-- Fourier inversion on square matrices for the trace pairing and the product of the scalar
 self-dual measures on their entries. -/

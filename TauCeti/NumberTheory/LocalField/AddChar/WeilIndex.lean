@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
-public import Mathlib.LinearAlgebra.QuadraticForm.Basis
 public import TauCeti.Analysis.Fourier.QuadraticCharacter
 public import TauCeti.NumberTheory.LocalField.AddChar.CoordinateSpace
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.Order.Filter.Pi
+import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 
 /-!
 # The Weil index of a quadratic form over a nonarchimedean local field
@@ -47,7 +46,6 @@ This file treats nonarchimedean `K` only. The distributional characterization ab
 
 ## Main results
 
-* `QuadraticMap.continuous_of_finite`: a quadratic form on `K^ι` is continuous.
 * `AddChar.exists_quadraticGaussIntegral_eq`: the Gauss integrals are eventually constant.
 * `AddChar.exists_weilIndex_eq`: `γ_ψ(Q) = |det B_Q|^{1/2} G_m` for all small enough `m`.
 * `AddChar.weilIndex_of_isEmpty`: in dimension zero, `γ_ψ(Q) = 1`.
@@ -64,73 +62,10 @@ public section
 open MeasureTheory Measure Filter Topology ValuativeRel TauCeti Function Set LinearMap Matrix
 open scoped ENNReal NNReal
 
-namespace QuadraticMap
-
-variable {K : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] {ι : Type*}
-  [Finite ι]
-
-/-- A quadratic form on `K^ι` is continuous for the product topology: it is `x ↦ x · A x` for a
-matrix `A`. -/
-theorem continuous_of_finite (Q : QuadraticMap K (ι → K) K) : Continuous Q := by
-  classical
-  have := Fintype.ofFinite ι
-  let : LinearOrder ι := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
-  let A := LinearMap.BilinForm.toMatrix' (Q.toBilin (Pi.basisFun K ι))
-  have hQ : ∀ x, Q x = x ⬝ᵥ A *ᵥ x := fun x ↦ by
-    rw [← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
-    conv_lhs => rw [← toQuadraticMap_toBilin Q (Pi.basisFun K ι)]
-    rfl
-  simp_rw [funext hQ]
-  exact continuous_id.dotProduct (continuous_const.matrix_mulVec continuous_id)
-
-end QuadraticMap
-
 namespace AddChar
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {ι : Type*}
-
-section Box
-
-/-- The box `(P ^ m)^ι` as an additive subgroup. -/
-private noncomputable abbrev box (ι : Type*) (m : ℤ) : AddSubgroup (ι → K) :=
-  AddSubgroup.pi univ fun _ : ι ↦ (valuation K).leAddSubgroup (uniformizer K ^ m)
-
-private theorem coe_box (m : ℤ) :
-    ((box (K := K) ι m : AddSubgroup (ι → K)) : Set (ι → K)) =
-      Set.univ.pi fun _ : ι ↦ {a : K | valuation K a ≤ uniformizer K ^ m} := by
-  simp [AddSubgroup.coe_pi, Valuation.coe_leAddSubgroup]
-
-private theorem mem_box {m : ℤ} {x : ι → K} :
-    x ∈ box (K := K) ι m ↔ ∀ i, valuation K (x i) ≤ uniformizer K ^ m := by
-  simp [AddSubgroup.mem_pi, Valuation.mem_leAddSubgroup_iff]
-
-private theorem box_anti {m m' : ℤ} (h : m ≤ m') : box (K := K) ι m' ≤ box ι m :=
-  fun _ hx ↦ mem_box.mpr fun i ↦ (mem_box.mp hx i).trans
-    (zpow_le_zpow_right_of_le_one₀ uniformizer_pos uniformizer_lt_one.le h)
-
-private theorem isOpen_box [Finite ι] (m : ℤ) : IsOpen ((box (K := K) ι m : Set (ι → K))) := by
-  rw [coe_box]
-  refine isOpen_set_pi finite_univ fun _ _ ↦ ?_
-  rw [← Valuation.coe_leAddSubgroup]
-  exact ((valuation K).leAddSubgroup (uniformizer K ^ m)).isOpen_of_mem_nhds
-    ((hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem (i := m) trivial)
-
-private theorem isCompact_box (m : ℤ) : IsCompact ((box (K := K) ι m : Set (ι → K))) := by
-  rw [coe_box]
-  exact isCompact_univ_pi fun _ ↦ by
-    simpa [Valuation.coe_leAddSubgroup] using isCompact_leAddSubgroup K (uniformizer K ^ m)
-
-/-- Every compact subset of `K^ι` lies in some box `(P ^ m)^ι`. -/
-private theorem exists_subset_box [Finite ι] {s : Set (ι → K)} (hs : IsCompact s) :
-    ∃ m : ℤ, s ⊆ box (K := K) ι m := by
-  choose n hn using fun i : ι ↦
-    (hs.image (continuous_apply i)).exists_subset_setOf_valuation_le_uniformizer_zpow
-  obtain ⟨m, hm⟩ := Finite.exists_ge n
-  exact ⟨m, fun x hx ↦ mem_box.mpr fun i ↦ (hn i (mem_image_of_mem _ hx)).trans
-    (zpow_le_zpow_right_of_le_one₀ uniformizer_pos uniformizer_lt_one.le (hm i))⟩
-
-end Box
 
 variable [MeasurableSpace K] [BorelSpace K] (ψ : AddChar K Circle) [Fintype ι]
   (Q : QuadraticForm K (ι → K))
@@ -142,13 +77,12 @@ noncomputable def quadraticGaussIntegral (m : ℤ) : ℂ :=
   ∫ x in Set.univ.pi fun _ : ι ↦ {a : K | valuation K a ≤ uniformizer K ^ m},
     (ψ (Q x) : ℂ) ∂Measure.pi fun _ : ι ↦ ψ.selfDualMeasure
 
-private theorem measure_box_ne_zero (m : ℤ) :
-    (Measure.pi fun _ : ι ↦ ψ.selfDualMeasure) (box (K := K) ι m) ≠ 0 := by
-  rw [coe_box, Measure.pi_pi, Finset.prod_ne_zero_iff]
-  intro i _
-  rw [selfDualMeasure_setOf_valuation_le_uniformizer_zpow]
-  exact (ENNReal.rpow_pos (by exact_mod_cast natCard_residueField_pos (K := K))
-    (ENNReal.natCast_ne_top _)).ne'
+/-- Unfolding `AddChar.quadraticGaussIntegral`. -/
+theorem quadraticGaussIntegral_def (m : ℤ) :
+    ψ.quadraticGaussIntegral Q m =
+      ∫ x in Set.univ.pi fun _ : ι ↦ {a : K | valuation K a ≤ uniformizer K ^ m},
+        (ψ (Q x) : ℂ) ∂Measure.pi fun _ : ι ↦ ψ.selfDualMeasure :=
+  (rfl)
 
 variable {ψ Q}
 
@@ -160,40 +94,37 @@ theorem exists_quadraticGaussIntegral_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     ∃ m₀ : ℤ, ∀ m ≤ m₀, ψ.quadraticGaussIntegral Q m = ψ.quadraticGaussIntegral Q m₀ := by
   classical
   have h0 := setOf_eq_one_mem_nhds_zero hψ
-  have hQc := QuadraticMap.continuous_of_finite Q
+  have hQc := QuadraticMap.continuous Q
   -- `ψ ∘ Q` is trivial on a small box `M`.
-  have hbasis : (𝓝 (0 : ι → K)).HasBasis (fun _ : ℤ ↦ True)
-      (fun m ↦ (box (K := K) ι m : Set (ι → K))) := by
-    simp_rw [coe_box]
-    rw [nhds_pi]
-    exact (hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).pi_self_of_finite
-  obtain ⟨k, -, hk⟩ := hbasis.mem_iff.mp (hQc.continuousAt.preimage_mem_nhds
-    (by rwa [QuadraticMap.map_zero]) : Q ⁻¹' {a | ψ a = 1} ∈ 𝓝 (0 : ι → K))
+  obtain ⟨k, -, hk⟩ := (hasBasis_nhds_zero_coordinateBox K ι).mem_iff.mp
+    (hQc.continuousAt.preimage_mem_nhds (by rwa [QuadraticMap.map_zero]) :
+      Q ⁻¹' {a | ψ a = 1} ∈ 𝓝 (0 : ι → K))
   -- The annihilator of `M` is compact, hence inside a box.
   set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
   have hA : IsUnit A.det := isUnit_iff_ne_zero.mpr <| by
     rwa [← Matrix.nondegenerate_iff_det_ne_zero, LinearMap.BilinForm.nondegenerate_toMatrix'_iff]
   have hpolar : ∀ u w, QuadraticMap.polarBilin Q u w = u ⬝ᵥ A *ᵥ w := fun u w ↦ by
     rw [← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
-  have hann : ((box (K := K) ι k).characterAnnihilator ψ (QuadraticMap.polarBilin Q) :
-      Set (ι → K)) ⊆ (fun y ↦ A⁻¹ *ᵥ y) '' (box (K := K) ι (-ψ.conductorExponent - k)) := by
+  have hann : ((coordinateBox K ι k).characterAnnihilator ψ (QuadraticMap.polarBilin Q) :
+      Set (ι → K)) ⊆ (fun y ↦ A⁻¹ *ᵥ y) '' (coordinateBox K ι (-ψ.conductorExponent - k)) := by
     intro w hw
     refine ⟨A *ᵥ w, ?_, by simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hA]⟩
     have hw' := AddSubgroup.mem_characterAnnihilator.mp hw
-    simp only [SetLike.mem_coe, AddSubgroup.mem_pi, mem_univ, forall_const,
-      Valuation.mem_leAddSubgroup_iff]
+    simp only [SetLike.mem_coe, mem_coordinateBox]
     refine (forall_dotProduct_eq_one_iff_forall_valuation_le h0 h1 k (A *ᵥ w)).mp fun u hu ↦ ?_
     rw [← hpolar]
-    exact hw' u (by simpa [AddSubgroup.mem_pi, Valuation.mem_leAddSubgroup_iff] using hu)
-  obtain ⟨n, hn⟩ := exists_subset_box (K := K) (ι := ι) ((isCompact_box _).image
-    (Continuous.matrix_mulVec (continuous_const (y := A⁻¹)) continuous_id))
+    exact hw' u (mem_coordinateBox.mpr hu)
+  obtain ⟨n, hn⟩ := ((isCompact_coordinateBox (K := K) (ι := ι) _).image
+    ((continuous_const (y := A⁻¹)).matrix_mulVec continuous_id)).exists_subset_coordinateBox
   refine ⟨min k n, fun m hm ↦ ?_⟩
-  simp only [quadraticGaussIntegral, ← coe_box]
-  exact QuadraticMap.setIntegral_char_eq_of_le ψ Q _ (isOpen_box k).measurableSet
-    (isOpen_box _).measurableSet (isOpen_box m).measurableSet (box_anti (min_le_left _ _))
-    (box_anti hm) (fun x hx ↦ hk hx)
-    (fun w hw ↦ box_anti (min_le_right _ _) (hn (hann hw))) (measure_box_ne_zero ψ k)
-    (isCompact_box m).measure_ne_top
+  rw [quadraticGaussIntegral_def, quadraticGaussIntegral_def, ← coe_coordinateBox,
+    ← coe_coordinateBox]
+  exact QuadraticMap.setIntegral_char_eq_of_le ψ Q _ (isOpen_coordinateBox k).measurableSet
+    (isOpen_coordinateBox _).measurableSet (isOpen_coordinateBox m).measurableSet
+    (coordinateBox_anti (min_le_left _ _)) (coordinateBox_anti hm) (fun x hx ↦ hk hx)
+    (fun w hw ↦ coordinateBox_anti (min_le_right _ _) (hn (hann hw)))
+    ((isOpen_coordinateBox k).measure_ne_zero _ ⟨0, zero_mem _⟩)
+    (isCompact_coordinateBox m).measure_ne_top
     (continuous_subtypeVal.comp (hψ.comp hQc)).measurable
 
 variable (ψ Q) [DecidableEq ι]
@@ -208,6 +139,13 @@ noncomputable def weilIndex : ℂ :=
       ℝ) : ℂ) *
     limUnder atTop fun n : ℕ ↦ ψ.quadraticGaussIntegral Q (-n)
 
+/-- Unfolding `AddChar.weilIndex`. -/
+theorem weilIndex_def :
+    ψ.weilIndex Q =
+      (√(normalizedAbsoluteValue K (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)).det :
+        ℝ) : ℂ) * limUnder atTop fun n : ℕ ↦ ψ.quadraticGaussIntegral Q (-n) :=
+  (rfl)
+
 variable {ψ Q}
 
 /-- The Weil index is `|det B_Q|^{1/2} ∫_{(P ^ m)^ι} ψ (Q x) dx` for every small enough `m`. -/
@@ -219,59 +157,24 @@ theorem exists_weilIndex_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1)
         ψ.quadraticGaussIntegral Q m := by
   obtain ⟨m₀, hm₀⟩ := exists_quadraticGaussIntegral_eq hψ h1 hQ
   refine ⟨m₀, fun m hm ↦ ?_⟩
-  rw [weilIndex, hm₀ m hm]
+  rw [weilIndex_def, hm₀ m hm]
   congr 1
   refine Tendsto.limUnder_eq (tendsto_const_nhds.congr' ?_)
   filter_upwards [eventually_ge_atTop m₀.natAbs] with n hn
   exact (hm₀ _ (by omega)).symm
 
 /-- In dimension zero the Weil index is `1`. -/
+@[simp]
 theorem weilIndex_of_isEmpty [IsEmpty ι] : ψ.weilIndex Q = 1 := by
   have hG : ∀ m, ψ.quadraticGaussIntegral Q m = 1 := fun m ↦ by
     have hx : ∀ x : ι → K, (ψ (Q x) : ℂ) = 1 := fun x ↦ by
       rw [Subsingleton.elim x 0, QuadraticMap.map_zero, AddChar.map_zero_eq_one, Circle.coe_one]
-    simp only [quadraticGaussIntegral, hx, setIntegral_const, Measure.pi_of_empty (x := 0),
+    simp only [quadraticGaussIntegral_def, hx, setIntegral_const, Measure.pi_of_empty (x := 0),
       dirac_apply_of_mem (mem_univ_pi.mpr isEmptyElim),
       ENNReal.toReal_one, one_smul, measureReal_def]
-  simp only [weilIndex, hG, Matrix.det_isEmpty, map_one, NNRat.cast_one, Real.sqrt_one,
+  simp only [weilIndex_def, hG, Matrix.det_isEmpty, map_one, NNRat.cast_one, Real.sqrt_one,
     Complex.ofReal_one, one_mul]
   exact tendsto_const_nhds.limUnder_eq
-
-
-/-- The integral of `y ↦ ψ (x * y)` over `P ^ m` is the volume of `P ^ m` when `x` lies in the
-annihilator `P ^ (-ν - m)`, and zero otherwise. -/
-private theorem setIntegral_char_mul (hψ : Continuous ψ) (h1 : ψ ≠ 1) (m : ℤ) (x : K) :
-    ∫ y in {a : K | valuation K a ≤ uniformizer K ^ m}, (ψ (x * y) : ℂ) ∂ψ.selfDualMeasure =
-      {a : K | valuation K a ≤ uniformizer K ^ (-ψ.conductorExponent - m)}.indicator
-        (fun _ ↦ ψ.selfDualMeasure.real {a : K | valuation K a ≤ uniformizer K ^ m}) x := by
-  set U := (valuation K).leAddSubgroup (uniformizer K ^ m)
-  have hU : MeasurableSet (U : Set K) :=
-    (U.isOpen_of_mem_nhds ((hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem
-      (i := m) trivial)).measurableSet
-  have h := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup ψ ψ.selfDualMeasure
-    (LinearMap.mul K K) hU (1 : ℂ)) (-x)
-  rw [characterAnnihilator_leAddSubgroup (setOf_eq_one_mem_nhds_zero hψ) h1] at h
-  simp only [VectorFourier.fourierIntegral, LinearMap.mul_apply', mul_neg, neg_neg,
-    Circle.smul_def, smul_eq_mul] at h
-  set T := (valuation K).leAddSubgroup (uniformizer K ^ (-ψ.conductorExponent - m))
-  have hS : {a : K | valuation K a ≤ uniformizer K ^ m} = (U : Set K) := by
-    simp [U, Valuation.coe_leAddSubgroup]
-  have hT : {a : K | valuation K a ≤ uniformizer K ^ (-ψ.conductorExponent - m)} =
-      (T : Set K) := by
-    simp [T, Valuation.coe_leAddSubgroup]
-  rw [hS, hT, ← integral_indicator hU]
-  have hind : ∀ a : K, ((U : Set K).indicator (fun y ↦ (ψ (x * y) : ℂ)) a) =
-      (ψ (a * x) : ℂ) * (U : Set K).indicator (fun _ ↦ (1 : ℂ)) a := fun a ↦ by
-    by_cases ha : a ∈ (U : Set K)
-    · rw [indicator_of_mem ha, indicator_of_mem ha, mul_one, mul_comm]
-    · rw [indicator_of_notMem ha, indicator_of_notMem ha, mul_zero]
-  rw [integral_congr_ae (Eventually.of_forall hind), h]
-  by_cases hx : x ∈ (T : Set K)
-  · rw [indicator_of_mem (show -x ∈ (T : Set K) from T.neg_mem hx), indicator_of_mem hx]
-    simp
-  · rw [indicator_of_notMem (show -x ∉ (T : Set K) from fun h ↦ hx (by simpa using T.neg_mem h)),
-      indicator_of_notMem hx]
-    simp
 
 /-- For `2m ≤ -ν(ψ)` the Gauss integral of the hyperbolic plane `(x, y) ↦ x y` over
 `P ^ m × P ^ m` is `vol(P ^ m) vol(P ^ (-ν - m)) = 1`. -/
@@ -284,23 +187,23 @@ private theorem quadraticGaussIntegral_proj_zero_one (hψ : Continuous ψ) (h1 :
     simp only [T, S, mem_ofPred_eq] at ha ⊢
     exact ha.trans (zpow_le_zpow_right_of_le_one₀ uniformizer_pos uniformizer_lt_one.le
       (by omega))
-  have hTm : MeasurableSet T :=
-    (((valuation K).leAddSubgroup (uniformizer K ^ (-ψ.conductorExponent - m))).isOpen_of_mem_nhds
-      ((hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem
-        (i := -ψ.conductorExponent - m) trivial)).measurableSet
+  have hTm : MeasurableSet T := by
+    simpa [T, Valuation.coe_leAddSubgroup] using (isCompact_leAddSubgroup K
+      (uniformizer K ^ (-ψ.conductorExponent - m))).isClosed.measurableSet
   have hpre : (Set.univ.pi fun _ : Fin 2 ↦ S) = MeasurableEquiv.finTwoArrow ⁻¹' (S ×ˢ S) := by
     ext x
     simp [Fin.forall_fin_two]
   have hSfin : ψ.selfDualMeasure S ≠ ∞ := by
     simpa [S] using (isCompact_leAddSubgroup K (uniformizer K ^ m)).measure_ne_top
-  rw [quadraticGaussIntegral, hpre]
+  rw [quadraticGaussIntegral_def, hpre]
   have h2 := (measurePreserving_finTwoArrow ψ.selfDualMeasure).setIntegral_preimage_emb
     MeasurableEquiv.finTwoArrow.measurableEmbedding (fun p : K × K ↦ (ψ (p.1 * p.2) : ℂ)) (S ×ˢ S)
+  simp only [MeasurableEquiv.finTwoArrow, MeasurableEquiv.piFinTwo_apply] at h2
   simp only [QuadraticMap.proj_apply, Fin.isValue]
-  refine (Eq.trans (by rfl) h2).trans ?_
+  refine h2.trans ?_
   have hinner : ∀ x, ∫ y in S, (ψ (x * y) : ℂ) ∂ψ.selfDualMeasure =
       T.indicator (fun _ ↦ ((ψ.selfDualMeasure.real S : ℝ) : ℂ)) x := fun x ↦ by
-    refine (setIntegral_char_mul hψ h1 m x).trans ?_
+    refine (setIntegral_apply_mul_eq_indicator hψ h1 m x).trans ?_
     by_cases hx : x ∈ T
     · rw [indicator_of_mem hx, indicator_of_mem hx]
     · rw [indicator_of_notMem hx, indicator_of_notMem hx, Complex.ofReal_zero]
