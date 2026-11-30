@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
 public import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -49,6 +50,9 @@ bounded domain are the Dirichlet problem with boundary values in `H¹(Ω)`,
 * `UniformlyEllipticOn.lintegral_enorm_gradient_sq_le_of_forall_energyFormH1_eq_divergence`:
   the energy estimate `∫_Ω ‖∇u‖² ≤ ∫_Ω (‖F‖/λ)²` for the `H¹₀(Ω)` solution of
   `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`.
+* `TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_two_le_of_mem_w1p0Submodule`: the same
+  estimate `‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} / λ` for `u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G`
+  against test functions.
 * `TauCeti.PDE.exists_harmonicOnNhd_ae_eq_of_forall_energyFormH1_eq_zero`: a function of `H¹(Ω)`
   that solves `Δw = 0` weakly agrees almost everywhere with a harmonic function.
 * `TauCeti.PDE.W1p.exists_harmonicOnNhd_ae_eq_gradient`: so does its weak gradient, since the
@@ -178,6 +182,39 @@ theorem UniformlyEllipticOn.lintegral_enorm_gradient_sq_le_of_forall_energyFormH
     _ = eLpNorm (fun x => ‖F x‖ₑ / ENNReal.ofReal lam) 2 (mu.restrict Omega) := by
         rw [ENNReal.ofReal_div_of_pos hlam, Lp.norm_toLp, ENNReal.ofReal_toReal hF.eLpNorm_ne_top,
           eLpNorm_enorm_div_const two_ne_zero hF.aestronglyMeasurable]
+
+/-- **The energy estimate for a divergence datum, tested against test functions.** Let `a` be
+measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, and let `G ∈ L²(Ω; ℝⁿ)`. Every
+`u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, that is
+`∫_Ω ⟨a ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩` for every test function `φ`, satisfies
+`‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} / λ`. -/
+theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_of_mem_w1p0Submodule [DecidableEq ι]
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {u : W1p mu Omega 2}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hu0 : u ∈ w1p0Submodule mu Omega 2)
+    (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu)
+    (hG : MemLp G 2 (mu.restrict Omega)) :
+    eLpNorm (W1p.gradient u) 2 (mu.restrict Omega) ≤
+      eLpNorm G 2 (mu.restrict Omega) / ENNReal.ofReal lam := by
+  -- The weak equation holds against all of `H¹₀(Ω)`.
+  have hueq (v : W1p0 mu Omega 2) : energyFormH1 a 0 0 (⟨u, hu0⟩ : W1p0 mu Omega 2)
+      (v : W1p mu Omega 2) =
+        -∫ x in Omega, ⟪(-G) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
+    have h' := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl
+      (memLp_energyIntegrand_zero_zero_of_norm_le h.upper_nonneg ha
+        fun x hx => h.opNorm_matrixBilinearForm_le hx)
+      (u := u) (f := 0) (fun φ => by simp [hu φ]) hG MemLp.zero v
+    rw [W1p.restrictL_self] at h'
+    simpa using h'
+  have hE := h.lintegral_enorm_gradient_sq_le_of_forall_energyFormH1_eq_divergence ha hG.neg hueq
+  have hsq : ∀ {f : EuclideanSpace ℝ ι → ENNReal}, AEMeasurable f (mu.restrict Omega) →
+      ∫⁻ x in Omega, f x ^ (2 : ℝ) ∂mu = eLpNorm f 2 (mu.restrict Omega) ^ (2 : ℝ) := fun hf => by
+    simpa using (eLpNorm_rpow_eq_lintegral two_ne_zero ENNReal.ofNat_ne_top hf).symm
+  rwa [hsq (Lp.aestronglyMeasurable _).eNorm, hsq (hG.neg.aestronglyMeasurable.eNorm.div_const _),
+    ENNReal.rpow_le_rpow_iff two_pos, eLpNorm_eNorm _ (Lp.aestronglyMeasurable _),
+    eLpNorm_enorm_div_const two_ne_zero hG.neg.aestronglyMeasurable, eLpNorm_neg] at hE
 
 /-- **Weakly harmonic Sobolev functions are harmonic.** If `w ∈ H¹(Ω)` solves `Δw = 0` weakly,
 in the sense that `∫_Ω ⟨∇w, ∇φ⟩ = 0` for every test function `φ` on `Ω`, then `w` agrees almost

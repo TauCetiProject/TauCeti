@@ -16,6 +16,7 @@ import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.CategoryTheory.Filtered.Final
 import Mathlib.RepresentationTheory.Rep.Iso
+import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
@@ -212,9 +213,7 @@ projection up to the unit `#G`, so the two have the same image. -/
 @[simp]
 theorem range_norm_eq_invariants : LinearMap.range ρ.norm = ρ.invariants := by
   rw [← ρ.isProj_averageMap.range, averageMap_eq_invOf_card_smul_norm]
-  refine le_antisymm ?_ (LinearMap.range_smul_le_range _ _)
-  convert LinearMap.range_smul_le_range (⅟(Fintype.card G : k) • ρ.norm) (Fintype.card G : k)
-  rw [smul_smul, mul_invOf_self, one_smul]
+  exact (ρ.norm.range_smul_of_isUnit (isUnit_of_invertible (⅟(Fintype.card G : k)))).symm
 
 end Representation
 

@@ -61,6 +61,8 @@ equivalence of complex vector spaces is real-linear.
   there.
 * `TauCeti.inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero`: in a field with
   involution, `b + star b + c = 0` implies `b⁻¹ + star b⁻¹ + b⁻¹ star b⁻¹ c = 0`, also at `b = 0`.
+* `TauCeti.star_eq_div_of_star_mul_self_eq`: in a division ring with involution,
+  `star z * z = a` implies `star z = a / z`, also at `z = 0`.
 * `LinearEquiv.restrictScalarsₛₗ`: a star-linear equivalence over `S` is `R`-linear when `R` acts
   on `S` with trivial star.
 * `Units.star_neg`: in a star ring, `star (-u) = -star u` for a unit `u`; in particular `star`
@@ -264,6 +266,14 @@ theorem inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero {K : Type*} [Fi
   · simp
   have h0' : star b ≠ 0 := star_ne_zero.mpr h0
   rw [inv_add_inv h0 h0', div_eq_inv_mul, mul_inv, ← mul_add, h, mul_zero]
+
+/-- In a division ring with involution, if `star z * z = a`, then `star z = a / z`; this also holds
+at `z = 0`, where `a / z = 0`. -/
+theorem star_eq_div_of_star_mul_self_eq {K : Type*} [DivisionRing K] [StarRing K] {z a : K}
+    (h : star z * z = a) : star z = a / z := by
+  rcases eq_or_ne z 0 with rfl | h0
+  · rw [star_zero, div_zero]
+  · rw [eq_div_iff h0, h]
 
 end TauCeti
 
