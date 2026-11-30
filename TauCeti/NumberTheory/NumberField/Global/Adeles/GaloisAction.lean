@@ -384,22 +384,19 @@ theorem finiteAdeleGaloisAction_apply (σ : L ≃ₐ[K] L) (a : FiniteAdeleRing 
     finiteAdeleGaloisAction K L σ a = finiteAdeleEquiv L L σ.toRingEquiv a :=
   (rfl)
 
-/-- The bundled Galois action on finite adeles is transport along the underlying ring
-automorphism. -/
-theorem finiteAdeleGaloisAction_eq (σ : L ≃ₐ[K] L) :
-    finiteAdeleGaloisAction K L σ = finiteAdeleEquiv L L σ.toRingEquiv :=
-  (rfl)
-
-/-- Transport of finite adeles along a power of a field automorphism is the corresponding power of
-the transport equivalence. Adapted from `New.adeleMap_gal_pow` in
+/-- A power of finite-adele transport along a field automorphism equals transport along the
+corresponding power of the automorphism. Adapted from `New.adeleMap_gal_pow` in
 `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 @[simp]
 theorem finiteAdeleEquiv_pow (σ : L ≃+* L) (i : ℕ) :
-    finiteAdeleEquiv L L (σ ^ i) = (finiteAdeleEquiv L L σ) ^ i := by
-  have h := map_pow (finiteAdeleGaloisAction ℚ L) σ.toRatAlgEquiv i
-  simpa only [finiteAdeleGaloisAction_eq, AlgEquiv.toRingEquiv_pow,
-    RingEquiv.toRingEquiv_toRatAlgEquiv] using h
+    (finiteAdeleEquiv L L σ) ^ i = finiteAdeleEquiv L L (σ ^ i) := by
+  have hbase : finiteAdeleGaloisAction ℚ L σ.toRatAlgEquiv = finiteAdeleEquiv L L σ :=
+    RingEquiv.ext fun a ↦ by rw [finiteAdeleGaloisAction_apply, RingEquiv.toRingEquiv_toRatAlgEquiv]
+  rw [← hbase, ← map_pow]
+  exact RingEquiv.ext fun a ↦ by
+    rw [finiteAdeleGaloisAction_apply, AlgEquiv.toRingEquiv_pow,
+      RingEquiv.toRingEquiv_toRatAlgEquiv]
 
 /-- The Galois action on finite adeles extends the action on the diagonally embedded number
 field. -/
