@@ -36,8 +36,9 @@ null vector only if both indices are positive; over `ℝ` the converse holds for
 
 * `LinearMap.BilinForm.isCausal_iff`: a vector is causal iff it is nonzero of nonpositive square.
 * `LinearMap.BilinForm.isSpacelike_iff_not_isCausal`: spacelike and causal are complementary.
-* `LinearMap.BilinForm.isTimelike_smul_iff` and its companions: over a linearly ordered field the
-  causal character of a vector is that of every nonzero multiple.
+* `LinearMap.BilinForm.isTimelike_smul_iff` and its companions: over a linearly ordered ring
+  acting without zero divisors, the causal character of a vector is that of every nonzero
+  multiple.
 * `LinearMap.BilinForm.isTimelike_neg_iff` and its companions: negating the form exchanges
   timelike and nonzero spacelike vectors and keeps null vectors, for any order on the ring
   compatible with addition.
@@ -103,23 +104,32 @@ theorem isCausal_iff_or : b.IsCausal v ↔ b.IsTimelike v ∨ b.IsNull v := Iff.
 theorem isSpacelike_iff : b.IsSpacelike v ↔ 0 < b v v ∨ v = 0 := Iff.rfl
 
 /-- A timelike vector is nonzero. -/
+@[grind →]
 theorem IsTimelike.ne_zero (h : b.IsTimelike v) : v ≠ 0 := by
   rintro rfl
   simp [IsTimelike] at h
 
 omit [PartialOrder R] in
 /-- A null vector is nonzero. -/
+@[grind →]
 theorem IsNull.ne_zero (h : b.IsNull v) : v ≠ 0 := h.2
 
 /-- A causal vector is nonzero. -/
+@[grind →]
 theorem IsCausal.ne_zero (h : b.IsCausal v) : v ≠ 0 :=
   h.elim IsTimelike.ne_zero IsNull.ne_zero
 
 /-- A timelike vector is causal. -/
+@[grind →]
 theorem IsTimelike.isCausal (h : b.IsTimelike v) : b.IsCausal v := Or.inl h
 
 /-- A null vector is causal. -/
+@[grind →]
 theorem IsNull.isCausal (h : b.IsNull v) : b.IsCausal v := Or.inr h
+
+/-- A timelike vector is not null. -/
+theorem IsTimelike.not_isNull (h : b.IsTimelike v) : ¬b.IsNull v :=
+  fun hn ↦ h.ne.symm hn.1.symm
 
 variable (b) in
 /-- The zero vector is spacelike. -/
@@ -173,6 +183,20 @@ theorem isTimelike_iff_toQuadraticMap : b.IsTimelike v ↔ b.toQuadraticMap v < 
   rw [BilinMap.toQuadraticMap_apply, IsTimelike]
 
 omit [PartialOrder R] in
+/-- Null vectors are read off the associated quadratic form. -/
+theorem isNull_iff_toQuadraticMap : b.IsNull v ↔ b.toQuadraticMap v = 0 ∧ v ≠ 0 := by
+  rw [BilinMap.toQuadraticMap_apply, IsNull]
+
+/-- Causal vectors are read off the associated quadratic form. -/
+theorem isCausal_iff_toQuadraticMap :
+    b.IsCausal v ↔ b.toQuadraticMap v < 0 ∨ b.toQuadraticMap v = 0 ∧ v ≠ 0 := by
+  rw [IsCausal, isTimelike_iff_toQuadraticMap, isNull_iff_toQuadraticMap]
+
+/-- Spacelike vectors are read off the associated quadratic form. -/
+theorem isSpacelike_iff_toQuadraticMap : b.IsSpacelike v ↔ 0 < b.toQuadraticMap v ∨ v = 0 := by
+  rw [BilinMap.toQuadraticMap_apply, IsSpacelike]
+
+omit [PartialOrder R] in
 /-- Negating the form keeps the null vectors. -/
 @[simp]
 theorem isNull_neg_iff : (-b).IsNull v ↔ b.IsNull v := by
@@ -211,6 +235,7 @@ variable {R M : Type*} [CommRing R] [LinearOrder R] [AddCommGroup M] [Module R M
   {b : LinearMap.BilinForm R M} {v : M}
 
 /-- A vector is causal iff it is nonzero and has nonpositive square. -/
+@[grind =]
 theorem isCausal_iff : b.IsCausal v ↔ b v v ≤ 0 ∧ v ≠ 0 := by
   refine ⟨fun h ↦ ⟨h.elim (fun h ↦ h.le) (fun h ↦ h.1.le), h.ne_zero⟩, fun ⟨hle, hv⟩ ↦ ?_⟩
   rcases hle.lt_or_eq with h | h
@@ -218,8 +243,9 @@ theorem isCausal_iff : b.IsCausal v ↔ b v v ≤ 0 ∧ v ≠ 0 := by
   · exact Or.inr ⟨h, hv⟩
 
 /-- A vector is spacelike iff it is not causal. -/
+@[grind =]
 theorem isSpacelike_iff_not_isCausal : b.IsSpacelike v ↔ ¬b.IsCausal v := by
-  grind [isCausal_iff, IsSpacelike]
+  grind [IsSpacelike]
 
 /-- Every vector is causal or spacelike. -/
 theorem isCausal_or_isSpacelike (b : LinearMap.BilinForm R M) (v : M) :
@@ -231,12 +257,20 @@ theorem isCausal_or_isSpacelike (b : LinearMap.BilinForm R M) (v : M) :
 theorem IsCausal.not_isSpacelike (h : b.IsCausal v) : ¬b.IsSpacelike v :=
   fun hs ↦ isSpacelike_iff_not_isCausal.mp hs h
 
+/-- No timelike vector is spacelike. -/
+theorem IsTimelike.not_isSpacelike (h : b.IsTimelike v) : ¬b.IsSpacelike v :=
+  h.isCausal.not_isSpacelike
+
+/-- No null vector is spacelike. -/
+theorem IsNull.not_isSpacelike (h : b.IsNull v) : ¬b.IsSpacelike v :=
+  h.isCausal.not_isSpacelike
+
 end LinearOrder
 
-section Field
+section StrictOrderedRing
 
-variable {K M : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
-  [Module K M] {b : LinearMap.BilinForm K M} {v : M} {c : K}
+variable {R M : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
+  [Module R M] {b : LinearMap.BilinForm R M} {v : M} {c : R}
 
 /-- A nonzero multiple of a timelike vector is timelike. -/
 theorem isTimelike_smul_iff (hc : c ≠ 0) : b.IsTimelike (c • v) ↔ b.IsTimelike v := by
@@ -245,16 +279,25 @@ theorem isTimelike_smul_iff (hc : c ≠ 0) : b.IsTimelike (c • v) ↔ b.IsTime
   exact ⟨fun h ↦ by nlinarith, fun h ↦ mul_neg_of_pos_of_neg hcc h⟩
 
 /-- A nonzero multiple of a null vector is null. -/
-theorem isNull_smul_iff (hc : c ≠ 0) : b.IsNull (c • v) ↔ b.IsNull v := by
+theorem isNull_smul_iff [NoZeroSMulDivisors R M] (hc : c ≠ 0) : b.IsNull (c • v) ↔ b.IsNull v := by
   simp [IsNull, hc]
 
 /-- A nonzero multiple of a causal vector is causal. -/
-theorem isCausal_smul_iff (hc : c ≠ 0) : b.IsCausal (c • v) ↔ b.IsCausal v := by
+theorem isCausal_smul_iff [NoZeroSMulDivisors R M] (hc : c ≠ 0) :
+    b.IsCausal (c • v) ↔ b.IsCausal v := by
   rw [IsCausal, IsCausal, isTimelike_smul_iff hc, isNull_smul_iff hc]
 
 /-- A nonzero multiple of a spacelike vector is spacelike. -/
-theorem isSpacelike_smul_iff (hc : c ≠ 0) : b.IsSpacelike (c • v) ↔ b.IsSpacelike v := by
+theorem isSpacelike_smul_iff [NoZeroSMulDivisors R M] (hc : c ≠ 0) :
+    b.IsSpacelike (c • v) ↔ b.IsSpacelike v := by
   rw [isSpacelike_iff_not_isCausal, isSpacelike_iff_not_isCausal, isCausal_smul_iff hc]
+
+end StrictOrderedRing
+
+section Field
+
+variable {K M : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
+  [Module K M] {b : LinearMap.BilinForm K M} {v : M}
 
 variable [FiniteDimensional K M]
 
@@ -339,13 +382,11 @@ when both its indices of inertia are positive: such a form is isotropic exactly 
 indefinite. -/
 theorem exists_isNull_iff_of_isSymm_of_nondegenerate (hb : b.IsSymm) (hnd : b.Nondegenerate) :
     (∃ v, b.IsNull v) ↔ 0 < sigNeg b.toQuadraticMap ∧ 0 < sigPos b.toQuadraticMap := by
-  have hrad : b.toQuadraticMap.radical = ⊥ := by
-    rw [radical_eq_ker_associated, associated_left_inverse ℝ fun x y ↦ hb.eq x y,
-      ← LinearMap.separatingLeft_iff_ker_eq_bot]
-    exact hnd.1
+  have hrad : b.toQuadraticMap.radical = ⊥ :=
+    (b.radical_toQuadraticMap hb).trans hnd.ker_eq_bot
   have h := QuadraticForm.anisotropic_iff_sigNeg_eq_zero_or_sigPos_eq_zero hrad
-  rw [anisotropic_toQuadraticMap_iff] at h
-  simp only [IsNull, Nat.pos_iff_ne_zero, ← not_or, ← h, not_forall, exists_prop]
+  simp only [isNull_iff_toQuadraticMap, Nat.pos_iff_ne_zero, ← not_or, ← h, Anisotropic,
+    not_forall, exists_prop]
 
 end Real
 
