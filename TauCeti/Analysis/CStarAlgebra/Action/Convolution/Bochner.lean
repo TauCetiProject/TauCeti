@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.L1
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.MeasureTheory.Function.Lp.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 import TauCeti.MeasureTheory.Group.Convolution.Fubini
 import TauCeti.MeasureTheory.Group.Measure
@@ -91,26 +91,6 @@ private theorem eNorm_partial_sum_le_tsum {u φ : ℕ → C_c(G, A)}
     ‖φ n x‖ₑ ≤ ∑' i, ‖u i x‖ₑ := by
   rw [← hsum n, CompactlySupportedContinuousMap.coe_sum, Finset.sum_apply]
   exact (eNorm_sum_le _ _).trans (sum_le_tsum (Finset.range (n + 1)))
-
-omit [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [BorelSpace G]
-  [NonUnitalCStarAlgebra A] [IsFiniteMeasureOnCompacts μ] [μ.InnerRegularCompactLTTop]
-  [μ.IsMulLeftInvariant] in
-/-- Identify an `L¹` limit `F` with the `L¹` class of a pointwise a.e. limit `h_lim` of integrable
-functions `h n` whose `L¹` classes converge to `F`. -/
-private theorem integrable_and_eq_toL1_of_tendsto {E : Type*} [NormedAddCommGroup E]
-    {h : ℕ → G → E} {h_lim : G → E} {F : Lp E 1 μ}
-    (hh_int : ∀ n, Integrable (h n) μ)
-    (hL1 : Tendsto (fun n => (hh_int n).toL1 (h n)) atTop (𝓝 F))
-    (hae : ∀ᵐ s ∂μ, Tendsto (fun n => h n s) atTop (𝓝 (h_lim s))) :
-    ∃ hh : Integrable h_lim μ, F = hh.toL1 h_lim := by
-  obtain ⟨ns, hns, hns_ae⟩ :=
-    ((tendstoInMeasure_of_tendsto_Lp hL1).congr_left fun n =>
-      (hh_int n).coeFn_toL1).exists_seq_tendsto_ae
-  have h_eq : (F : G → E) =ᵐ[μ] h_lim := by
-    filter_upwards [hns_ae, hae] with s hs_lim hlim_s
-    exact tendsto_nhds_unique hs_lim (hlim_s.comp hns.tendsto_atTop)
-  have hh : Integrable h_lim μ := (L1.integrable_coeFn F).congr h_eq
-  exact ⟨hh, Lp.ext (h_eq.trans hh.coeFn_toL1.symm)⟩
 
 omit [LocallyCompactSpace G] [μ.InnerRegularCompactLTTop] in
 /-- Measurability and finite `L¹` integral of the convolved majorant for telescopic `C_c(G, A)`
