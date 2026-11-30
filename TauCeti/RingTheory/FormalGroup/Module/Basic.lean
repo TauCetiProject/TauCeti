@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.ZSMul
+import TauCeti.RingTheory.FormalGroup.Basic
 import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
 
 /-!
@@ -43,6 +44,7 @@ coefficient), and neither is additivity in `a`; both are part of the definition.
   additive; consequently `[0] = 0` (`TauCeti.FormalModule.act_zero`), `[-a]` is the formal inverse
   of `[a]` (`TauCeti.FormalModule.act_neg`), and the integers act by integer multiplication
   (`TauCeti.FormalModule.act_intCast`).
+* `TauCeti.FormalModule.exists_act_sub_act_eq_mul`: `[a] - [b]` is `[a - b]` times a unit.
 
 ## References
 
@@ -171,6 +173,16 @@ theorem act_intCast (n : ℤ) : (ρ.act n).toPowerSeries = F.zsmulSeries n := by
 @[simp]
 theorem act_natCast (n : ℕ) : (ρ.act n).toPowerSeries = F.nsmulSeries n := by
   simpa using ρ.act_intCast n
+
+/-- `[a] - [b]` is `[a - b]` times a unit: since `F(x, y) - y` is `x` times a unit and
+`[a] = F([a - b], [b])`. -/
+theorem exists_act_sub_act_eq_mul (a b : A) :
+    ∃ u : PowerSeries R, IsUnit u ∧
+      (ρ.act a).toPowerSeries - (ρ.act b).toPowerSeries = (ρ.act (a - b)).toPowerSeries * u := by
+  obtain ⟨u, hu, h⟩ := F.exists_subst_sub_eq_mul (ρ.act (a - b)).zero_constantCoeff
+    (ρ.act b).zero_constantCoeff
+  refine ⟨u, MvPowerSeries.isUnit_iff_constantCoeff.mpr (by simp [hu]), ?_⟩
+  rw [← h, ← ρ.act_add, sub_add_cancel]
 
 /-- `[-1]` is the formal inverse. -/
 @[simp]

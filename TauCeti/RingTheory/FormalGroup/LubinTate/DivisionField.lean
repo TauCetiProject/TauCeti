@@ -11,11 +11,11 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
 public import TauCeti.RingTheory.FormalGroup.LubinTate.PrimitiveDivisionPolynomial
+public import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.RingTheory.FormalGroup.Basic
-import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 
 /-!
 # Lubin–Tate division fields
@@ -49,6 +49,10 @@ degree and splitting statement of Lubin and Tate's Theorem 2. For `K = ℚ_p` an
 ## Main results
 
 * `TauCeti.IsLubinTatePolynomial.finrank_adjoin_eq`: the degree of a primitive root.
+* `TauCeti.IsLubinTatePolynomial.formalModule_act_pow`: `[π ^ k]_f` is the `k`-th iterate of `f`.
+* `TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_formalModule_act`,
+  `TauCeti.IsLubinTatePolynomial.aevalRoot_formalModule_act_mul`: `[a]_f` maps roots of the
+  `m`-th iterate to roots, and `[a b]_f(s) = [a]_f([b]_f(s))`.
 * `TauCeti.IsLubinTatePolynomial.mem_adjoin_of_aeval_iterate_eq_zero`: a primitive root
   generates all roots of the iterate.
 * `TauCeti.finrank_adjoin_primitive_lubinTate_root`: both statements over a nonarchimedean local
@@ -203,70 +207,65 @@ private theorem aeval_zero_iterate (hf : IsLubinTatePolynomial π q f) (n : ℕ)
 variable (hπ : Irreducible π) (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f)
 include hπ hf
 
-/-- The action of `a` on the Lubin–Tate formal module of `f`, as a power series. -/
-private def act (a : O) : PowerSeries O :=
-  ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries
-
-private theorem constantCoeff_act (a : O) : PowerSeries.constantCoeff (act hπ hf a) = 0 :=
-  ((hf.isLubinTateSeries.formalModule hπ).act a).zero_constantCoeff
-
-private theorem hasSubst_act (a : O) : PowerSeries.HasSubst (act hπ hf a) :=
-  ((hf.isLubinTateSeries.formalModule hπ).act a).hasSubst
-
 private theorem act_mul (a b : O) :
-    act hπ hf (a * b) = (act hπ hf a).subst (act hπ hf b) := by
-  simp [act, FormalModule.act_mul]
+    ((hf.isLubinTateSeries.formalModule hπ).act (a * b)).toPowerSeries =
+      ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries.subst
+        ((hf.isLubinTateSeries.formalModule hπ).act b).toPowerSeries := by
+  rw [FormalModule.act_mul, FormalGroupHom.comp_toPowerSeries]
 
 /-- `[π ^ k]_f` is the `k`-th iterate of `f`. -/
-private theorem act_pow (k : ℕ) : act hπ hf (π ^ k) = ((f.comp^[k] X : O[X]) : PowerSeries O) := by
+theorem formalModule_act_pow (k : ℕ) :
+    ((hf.isLubinTateSeries.formalModule hπ).act (π ^ k)).toPowerSeries =
+      ((f.comp^[k] X : O[X]) : PowerSeries O) := by
   induction k with
-  | zero => simp [act]
+  | zero => simp
   | succ k ih =>
     have hk : PowerSeries.HasSubst ((f.comp^[k] X : O[X]) : PowerSeries O) :=
       .of_constantCoeff_zero' (by simp [coeff_zero_eq_eval_zero, hf.eval_zero_iterate])
-    rw [pow_succ', act_mul, ih, act, IsLubinTateSeries.formalModule_act_uniformizer,
+    rw [pow_succ', act_mul hπ hf, ih, IsLubinTateSeries.formalModule_act_uniformizer,
       PowerSeries.subst_coe hk, Function.iterate_succ_apply', comp_eq_aeval]
     simpa [coeToPowerSeries.algHom_apply] using
       aeval_algHom_apply (coeToPowerSeries.algHom (R := O) O) (f.comp^[k] X) f
 
-/-- `[a]_f - [b]_f` is `[a - b]_f` times a unit: `F_f(X, Y) - Y` is `X` times a unit. -/
-private theorem exists_act_sub_act (a b : O) :
-    ∃ u : PowerSeries O, IsUnit u ∧ act hπ hf a - act hπ hf b = act hπ hf (a - b) * u := by
-  obtain ⟨u, hu, h⟩ := (hf.isLubinTateSeries.formalGroup hπ).exists_subst_sub_eq_mul
-    (constantCoeff_act hπ hf (a - b)) (constantCoeff_act hπ hf b)
-  refine ⟨u, MvPowerSeries.isUnit_iff_constantCoeff.mpr (by simp [hu]), ?_⟩
-  rw [← h, act, act, act, ← (hf.isLubinTateSeries.formalModule hπ).act_add, sub_add_cancel]
-
 variable [IsAdicComplete (maximalIdeal O) O] {m : ℕ}
 
 /-- `[a]_f` maps roots of the `m`-th iterate to roots of the `m`-th iterate. -/
-private theorem aeval_aevalRoot_act {s : B} (hs : aeval s (f.comp^[m] X) = 0) (a : O) :
-    aeval ((hf.isDistinguishedAt_iterate m).aevalRoot hs (act hπ hf a)) (f.comp^[m] X) = 0 := by
-  rw [Polynomial.IsDistinguishedAt.aeval_aevalRoot _ _ _ (hasSubst_act hπ hf a),
-    ← act_pow hπ hf,
-    ← act_mul, mul_comm, act_mul, Polynomial.IsDistinguishedAt.aevalRoot_subst _ _
-      (hasSubst_act hπ hf _) (by rw [act_pow, Polynomial.IsDistinguishedAt.aevalRoot_coe, hs,
+theorem aeval_aevalRoot_formalModule_act {s : B} (hs : aeval s (f.comp^[m] X) = 0) (a : O) :
+    aeval ((hf.isDistinguishedAt_iterate m).aevalRoot hs
+      ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries) (f.comp^[m] X) = 0 := by
+  set ρ := hf.isLubinTateSeries.formalModule hπ
+  rw [Polynomial.IsDistinguishedAt.aeval_aevalRoot _ _ _ (ρ.act a).hasSubst,
+    ← formalModule_act_pow hπ hf, ← act_mul hπ hf, mul_comm, act_mul hπ hf,
+    Polynomial.IsDistinguishedAt.aevalRoot_subst _ _ (ρ.act _).hasSubst (by
+      rw [formalModule_act_pow hπ hf, Polynomial.IsDistinguishedAt.aevalRoot_coe, hs,
         aeval_zero_iterate hf])]
   exact (hf.isDistinguishedAt_iterate m).aevalRoot_eq_zero _
-    (by rw [act_pow, Polynomial.IsDistinguishedAt.aevalRoot_coe, hs]) (constantCoeff_act hπ hf a)
+    (by rw [formalModule_act_pow hπ hf, Polynomial.IsDistinguishedAt.aevalRoot_coe, hs])
+    (ρ.act a).zero_constantCoeff
 
-/-- Evaluating `[a b]_f` at a root `s` is evaluating `[a]_f` at `[b]_f(s)`. -/
-private theorem aevalRoot_act_mul {s : B} (hs : aeval s (f.comp^[m] X) = 0) (a b : O) :
-    (hf.isDistinguishedAt_iterate m).aevalRoot hs (act hπ hf (a * b)) =
-      (hf.isDistinguishedAt_iterate m).aevalRoot (aeval_aevalRoot_act hπ hf hs b)
-        (act hπ hf a) := by
-  rw [act_mul, Polynomial.IsDistinguishedAt.aevalRoot_subst _ _ (hasSubst_act hπ hf b)]
+/-- Evaluating `[a b]_f` at a root `s` of the `m`-th iterate is evaluating `[a]_f` at `[b]_f(s)`.
+-/
+theorem aevalRoot_formalModule_act_mul {s : B} (hs : aeval s (f.comp^[m] X) = 0) (a b : O) :
+    (hf.isDistinguishedAt_iterate m).aevalRoot hs
+        ((hf.isLubinTateSeries.formalModule hπ).act (a * b)).toPowerSeries =
+      (hf.isDistinguishedAt_iterate m).aevalRoot (aeval_aevalRoot_formalModule_act hπ hf hs b)
+        ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries := by
+  rw [act_mul hπ hf, Polynomial.IsDistinguishedAt.aevalRoot_subst _ _
+    ((hf.isLubinTateSeries.formalModule hπ).act b).hasSubst]
 
 /-- If `t` is a root of the `m`-th iterate but not of the `(m - 1)`-st, then `[a]_f(t)` determines
 `a` modulo `π ^ m`. -/
 private theorem sub_mem_of_aevalRoot_act_eq [IsDomain B] {t : B}
     (ht : aeval t (f.comp^[m] X) = 0) (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) {a b : O}
-    (hab : (hf.isDistinguishedAt_iterate m).aevalRoot ht (act hπ hf a) =
-      (hf.isDistinguishedAt_iterate m).aevalRoot ht (act hπ hf b)) :
+    (hab : (hf.isDistinguishedAt_iterate m).aevalRoot ht
+        ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries =
+      (hf.isDistinguishedAt_iterate m).aevalRoot ht
+        ((hf.isLubinTateSeries.formalModule hπ).act b).toPowerSeries) :
     a - b ∈ Ideal.span {π ^ m} := by
   set H := hf.isDistinguishedAt_iterate m
-  obtain ⟨u, hu, h⟩ := exists_act_sub_act hπ hf a b
-  have h₀ : H.aevalRoot ht (act hπ hf (a - b)) = 0 := by
+  set ρ := hf.isLubinTateSeries.formalModule hπ
+  obtain ⟨u, hu, h⟩ := ρ.exists_act_sub_act_eq_mul a b
+  have h₀ : H.aevalRoot ht (ρ.act (a - b)).toPowerSeries = 0 := by
     have h' := congrArg (H.aevalRoot ht) h
     rw [map_sub, hab, sub_self, map_mul, eq_comm] at h'
     exact (mul_eq_zero.mp h').resolve_right (hu.map _).ne_zero
@@ -278,13 +277,13 @@ private theorem sub_mem_of_aevalRoot_act_eq [IsDomain B] {t : B}
     exact hmem (Ideal.mem_span_singleton.mpr
       (by rw [hck]; exact (pow_dvd_pow π (not_lt.mp hk)).mul_left _))
   have hπk : aeval t (f.comp^[k] X) = 0 := by
-    rw [← H.aevalRoot_coe ht, ← act_pow hπ hf, show π ^ k = ↑c⁻¹ * (a - b) by
-      rw [hck, ← mul_assoc, Units.inv_mul, one_mul], aevalRoot_act_mul]
-    exact H.aevalRoot_eq_zero _ h₀ (constantCoeff_act hπ hf _)
+    rw [← H.aevalRoot_coe ht, ← formalModule_act_pow hπ hf, show π ^ k = ↑c⁻¹ * (a - b) by
+      rw [hck, ← mul_assoc, Units.inv_mul, one_mul], aevalRoot_formalModule_act_mul hπ hf]
+    exact H.aevalRoot_eq_zero _ h₀ (ρ.act _).zero_constantCoeff
   apply ht'
   rw [show m - 1 = m - 1 - k + k by omega, Function.iterate_add_apply, aeval_def,
     iterate_comp_eval₂, ← aeval_def, hπk]
-  exact Function.iterate_fixed (by simp [eval₂_at_zero, hf.coeff_zero]) _
+  simpa only [aeval_def, iterate_comp_eval₂, eval₂_X] using aeval_zero_iterate (B := B) hf _
 
 /-- **A primitive Lubin–Tate root generates all roots of the iterate.** Let `O` be a complete
 discrete valuation ring with uniformizer `π` and residue field of cardinality `q`, and `f` a
@@ -304,7 +303,8 @@ theorem mem_adjoin_of_aeval_iterate_eq_zero [IsDomain B] {t : B}
   let := Fintype.ofFinite (O ⧸ Ideal.span {π ^ m})
   -- The orbit map `x ↦ [x]_f(t)` on `O ⧸ (π ^ m)`, through a choice of representatives.
   let φ : O ⧸ Ideal.span {π ^ m} → B := fun x ↦
-    H.aevalRoot ht (act hπ hf (Function.surjInv Ideal.Quotient.mk_surjective x))
+    H.aevalRoot ht ((hf.isLubinTateSeries.formalModule hπ).act
+      (Function.surjInv Ideal.Quotient.mk_surjective x)).toPowerSeries
   have hφ : Function.Injective φ := fun x y hxy ↦ by
     rw [← Function.surjInv_eq Ideal.Quotient.mk_surjective x,
       ← Function.surjInv_eq Ideal.Quotient.mk_surjective y]
@@ -316,15 +316,15 @@ theorem mem_adjoin_of_aeval_iterate_eq_zero [IsDomain B] {t : B}
   have himage : Finset.univ.image φ = R := by
     refine Finset.eq_of_subset_of_card_le (fun r hr ↦ ?_) ?_
     · obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hr
-      exact hmem (aeval_aevalRoot_act hπ hf ht _)
+      exact hmem (aeval_aevalRoot_formalModule_act hπ hf ht _)
     · rw [Finset.card_image_of_injective _ hφ, Finset.card_univ, ← Nat.card_eq_fintype_card, hI]
       calc R.card ≤ _ := Multiset.toFinset_card_le _
         _ ≤ _ := card_roots' _
         _ ≤ (f.comp^[m] X).natDegree := natDegree_map_le
         _ = _ := (hf.isMonicOfDegree_iterate m).natDegree_eq
   obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp (himage ▸ hmem hs)
-  obtain ⟨p, hp⟩ := H.exists_aevalRoot_eq_aeval ht
-    (act hπ hf (Function.surjInv Ideal.Quotient.mk_surjective x))
+  obtain ⟨p, hp⟩ := H.exists_aevalRoot_eq_aeval ht ((hf.isLubinTateSeries.formalModule hπ).act
+    (Function.surjInv Ideal.Quotient.mk_surjective x)).toPowerSeries
   have hx : φ x = aeval t p := hp
   rw [hx]
   exact aeval_mem_adjoin_singleton O t
