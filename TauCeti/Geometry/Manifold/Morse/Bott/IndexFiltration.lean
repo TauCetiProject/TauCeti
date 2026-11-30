@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
+public import TauCeti.Data.Int.Interval
 
 /-!
 # The index filtration of the Bott complex
@@ -77,12 +78,13 @@ noncomputable abbrev indexSpectralSequence :=
   B.spectralSequence (fun C ↦ (B.rank C : ℝ)) (B.pushforward_eq_zero_of_natCast_rank_le hrank)
     hboundary hpushforward (a := fun q : ℤ ↦ (q : ℝ)) Int.cast_mono
 
-/-- A natural number lies in the band `Ioc q (q + 1)` of the index filtration exactly when it
-is `q + 1`. -/
-private theorem natCast_mem_Ioc_intCast_iff (m : ℕ) (q : ℤ) :
-    (m : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ) ↔ (m : ℤ) = q + 1 := by
-  rw [mem_Ioc, show (m : ℝ) = ((m : ℤ) : ℝ) by norm_cast, Int.cast_lt, Int.cast_le]
-  lia
+/-- Components in the same band `Ioc q (q + 1)` of the index filtration have the same rank. -/
+theorem natCast_rank_eq_of_mem_Ioc {q : ℤ} {C D : ι}
+    (hC : (B.rank C : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ))
+    (hD : (B.rank D : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ)) :
+    (B.rank C : ℝ) = B.rank D := by
+  rw [natCast_mem_Ioc_intCast_iff] at hC hD
+  exact_mod_cast hC.trans hD.symm
 
 /-- **The first page of the index spectral sequence.** The object at `(p, q)` on the first page
 (numbered `2`, as in `CochainComplex.spectralSequence`), with `p + q = -n`, is the direct sum
@@ -95,13 +97,11 @@ noncomputable def indexSpectralSequenceFirstPageXIso [DecidableEq ι] (pq : ℤ 
       ⨁ fun C : {C // (B.rank C : ℤ) = pq.2 + 1} ↦ (ModuleCat.uliftFunctor R).obj
         ((B.componentChains hboundary C.val).homology (n - B.rank C.val)) :=
   B.spectralSequenceFirstPageXIsoBiproduct _ _ hboundary hpushforward Int.cast_mono pq n hn
-      (fun C D hC hD ↦ by
-        rw [natCast_mem_Ioc_intCast_iff] at hC hD
-        exact_mod_cast hC.trans hD.symm) ≪≫
+      (fun _ _ ↦ B.natCast_rank_eq_of_mem_Ioc) ≪≫
     biproduct.whiskerEquiv
       (g := fun C : {C // (B.rank C : ℤ) = pq.2 + 1} ↦ (ModuleCat.uliftFunctor R).obj
         ((B.componentChains hboundary C.val).homology (n - B.rank C.val)))
-      (Equiv.subtypeEquivRight fun C ↦ natCast_mem_Ioc_intCast_iff (B.rank C) pq.2)
+      (Equiv.subtypeEquivRight fun _ ↦ natCast_mem_Ioc_intCast_iff)
       fun _ ↦ Iso.refl _
 
 /-- The identification of the first page of the index spectral sequence is that of the
@@ -112,17 +112,11 @@ theorem indexSpectralSequenceFirstPageXIso_def [DecidableEq ι] (pq : ℤ × ℤ
     (hn : pq.1 + pq.2 = -n) :
     B.indexSpectralSequenceFirstPageXIso hboundary hpushforward hrank pq n hn =
       B.spectralSequenceFirstPageXIsoBiproduct _ _ hboundary hpushforward Int.cast_mono pq n hn
-          (fun C D hC hD ↦ by
-            simp only [mem_Ioc] at hC hD
-            norm_cast at hC hD ⊢
-            lia) ≪≫
+          (fun _ _ ↦ B.natCast_rank_eq_of_mem_Ioc) ≪≫
         biproduct.whiskerEquiv
           (g := fun C : {C // (B.rank C : ℤ) = pq.2 + 1} ↦ (ModuleCat.uliftFunctor R).obj
             ((B.componentChains hboundary C.val).homology (n - B.rank C.val)))
-          (Equiv.subtypeEquivRight fun C ↦ by
-            rw [mem_Ioc]
-            norm_cast
-            lia)
+          (Equiv.subtypeEquivRight fun _ ↦ natCast_mem_Ioc_intCast_iff)
           fun _ ↦ Iso.refl _ :=
   (rfl)
 

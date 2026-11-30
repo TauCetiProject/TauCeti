@@ -46,7 +46,6 @@ two are joined by a second differential computed from the correspondences betwee
 
 ## Main definitions
 
-* `TauCeti.BottChainData.filtrationCokernelIsoOfLE`: the quotient of two stages as a band complex.
 * `TauCeti.BottChainData.toSpectralSequencePageX`: the representatives of the pages by the
   homology of bands.
 
@@ -86,64 +85,7 @@ variable {R : Type*} [Ring R] {ι : Type*} {M : ι → Type*} [∀ C, AddCommGro
 
 variable {a : ℤ → ℝ} (ha : Monotone a)
 
-/-! ### The quotients of two stages -/
-
-/-- The stage `m` of the critical-value filtration, as an object of the functor of the filtration,
-is the regraded Bott complex of the components with value at most `a m`. -/
-private noncomputable abbrev stageIso (m : ℤ) :=
-  CochainComplex.filtrationFunctorObjIsoOfEqMk _
-    (B.monotone_filtration v hv hboundary hpushforward ha)
-    (B.filtrationι v hv hboundary hpushforward (a m))
-    (B.filtration_eq_mk v hv hboundary hpushforward a m)
-
-/-- Under `stageIso`, the transition maps of the functor of the filtration are the inclusions of
-sublevel complexes. -/
-@[reassoc]
-private theorem filtrationFunctor_map_comp_stageIso_hom {i j : ℤ} (hij : i ≤ j) :
-    (CochainComplex.filtrationFunctor _ (B.monotone_filtration v hv hboundary hpushforward ha)).map
-        (eIntHomOfLE hij) ≫ (B.stageIso v hv hboundary hpushforward ha j).hom =
-      (B.stageIso v hv hboundary hpushforward ha i).hom ≫
-        restrictionMap (B.sublevelInclusion v hv hboundary hpushforward (ha hij))
-          ComplexShape.embeddingUpIntDownInt := by
-  rw [← cancel_mono (B.filtrationι v hv hboundary hpushforward (a j))]
-  simp only [Category.assoc, CochainComplex.filtrationFunctorObjIsoOfEqMk_hom_comp,
-    restrictionMap_sublevelInclusion_comp_filtrationι,
-    CochainComplex.filtrationFunctor_map_comp_arrow]
-
-/-- **The quotient of two stages of the critical-value filtration is a band complex.** For `i ≤ j`,
-the quotient of the stage `a j` of the filtration by the stage `a i`, as the cokernel of a
-transition map of the functor `CochainComplex.filtrationFunctor` of the filtration, is the
-regraded Bott complex of the components with value in `Ioc (a i) (a j)`. The isomorphism is
-induced by restricting chains to the band. -/
-noncomputable def filtrationCokernelIsoOfLE {i j : ℤ} (hij : i ≤ j) :
-    cokernel ((CochainComplex.filtrationFunctor _
-        (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij)) ≅
-      (B.complexOn v hv hboundary hpushforward (Ioc (a i) (a j))).restriction
-        ComplexShape.embeddingUpIntDownInt :=
-  cokernel.mapIso _ _ (B.stageIso v hv hboundary hpushforward ha i)
-      (B.stageIso v hv hboundary hpushforward ha j)
-      (B.filtrationFunctor_map_comp_stageIso_hom v hv hboundary hpushforward ha hij) ≪≫
-    (colimit.isColimit _).coconePointUniqueUpToIso
-      ((B.bandSequence_shortExact v hv hboundary hpushforward (ha hij)).restriction
-        ComplexShape.embeddingUpIntDownInt).gIsCokernel
-
-/-- The identification of the quotient of two stages with the band complex restricts chains to the
-band: under the identification of the stage `a j` with the sublevel chains, the cokernel projection
-is the restriction to the band `Ioc (a i) (a j)`. -/
-@[reassoc (attr := simp)]
-theorem π_filtrationCokernelIsoOfLE_hom {i j : ℤ} (hij : i ≤ j) :
-    cokernel.π _ ≫ (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hij).hom =
-      (CochainComplex.filtrationFunctorObjIsoOfEqMk _
-          (B.monotone_filtration v hv hboundary hpushforward ha)
-          (B.filtrationι v hv hboundary hpushforward (a j))
-          (B.filtration_eq_mk v hv hboundary hpushforward a j)).hom ≫
-        restrictionMap (B.bandSequence v hv hboundary hpushforward (ha hij)).g
-          ComplexShape.embeddingUpIntDownInt := by
-  rw [filtrationCokernelIsoOfLE, Iso.trans_hom, ← Category.assoc, cokernel.mapIso_hom,
-    cokernel.π_desc, Category.assoc]
-  congr 1
-  exact IsColimit.comp_coconePointUniqueUpToIso_hom (colimit.isColimit _) _
-    WalkingParallelPair.one
+/-! ### The connecting maps of three stages -/
 
 /-- The stage `a i` restricts to zero on the bands above `a i`. -/
 private theorem filtrationFunctor_map_comp_map_comp_stageIso_hom_comp_eq_zero {i j k : ℤ}
@@ -201,17 +143,17 @@ sequence `G_j/G_i → G_k/G_i → G_k/G_j` of quotients of stages is the connect
 sequence of the two adjacent bands `Ioc (a i) (a j)` and `Ioc (a j) (a k)`
 (`TauCeti.BottChainData.adjacentBandSequence`), regraded along `n ↦ -n`. -/
 theorem cokernelCompSequence_δ_comp_homologyMap_filtrationCokernelIsoOfLE_hom {i j k : ℤ}
-    (hij : i ≤ j) (hjk : j ≤ k) (m : ℤ) :
+    (hij : i ≤ j) (hjk : j ≤ k) (m m' : ℤ) (hm : m + 1 = m') :
     (cokernelCompSequence_shortExact
         ((CochainComplex.filtrationFunctor _
           (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij))
         ((CochainComplex.filtrationFunctor _
           (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hjk))).δ
-          m (m + 1) rfl ≫
-        homologyMap (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hij).hom (m + 1) =
+          m m' hm ≫
+        homologyMap (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hij).hom m' =
       homologyMap (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hjk).hom m ≫
         ((B.adjacentBandSequence_shortExact v hv hboundary hpushforward (ha hij)
-          (ha hjk)).restriction ComplexShape.embeddingUpIntDownInt).δ m (m + 1) (by simp) :=
+          (ha hjk)).restriction ComplexShape.embeddingUpIntDownInt).δ m m' hm :=
   HomologicalComplex.HomologySequence.δ_naturality
     (S₁ := cokernelCompSequence
       ((CochainComplex.filtrationFunctor _
@@ -241,7 +183,7 @@ theorem cokernelCompSequence_δ_comp_homologyMap_filtrationCokernelIsoOfLE_hom {
         exact B.stageIso_hom_comp_adjacentBandSequence_g v hv hboundary hpushforward ha hij hjk }
     (cokernelCompSequence_shortExact _ _)
     ((B.adjacentBandSequence_shortExact v hv hboundary hpushforward _ _).restriction _)
-    m (m + 1) rfl
+    m m' hm
 
 /-! ### Stages with the same components -/
 
@@ -266,17 +208,10 @@ theorem filtration_eq_of_forall_notMem_Ioc {i j : ℤ} (hij : a i ≤ a j)
 theorem isIso_filtrationFunctor_map {i j : ℤ} (hij : i ≤ j)
     (h : ∀ C, v C ∉ Ioc (a i) (a j)) :
     IsIso ((CochainComplex.filtrationFunctor _
-      (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij)) := by
-  have hmap := CochainComplex.filtrationFunctor_map_comp_objIso_hom _
-    (B.monotone_filtration v hv hboundary hpushforward ha) (eIntHomOfLE hij)
-  rw [← Iso.eq_comp_inv] at hmap
-  rw [hmap]
-  have : IsIso (Subobject.ofLE _ _ (CochainComplex.monotone_filtrationEInt _
-      (B.monotone_filtration v hv hboundary hpushforward ha) (leOfHom (eIntHomOfLE hij)))) :=
-    (Subobject.isoOfEq _ _ (by
-      rw [CochainComplex.filtrationEInt_coe, CochainComplex.filtrationEInt_coe]
-      exact B.filtration_eq_of_forall_notMem_Ioc v hv hboundary hpushforward (ha hij) h)).isIso_hom
-  infer_instance
+      (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij)) :=
+  CochainComplex.isIso_filtrationFunctor_map_of_eq _ _ (eIntHomOfLE hij) (by
+    rw [CochainComplex.filtrationEInt_coe, CochainComplex.filtrationEInt_coe]
+    exact B.filtration_eq_of_forall_notMem_Ioc v hv hboundary hpushforward (ha hij) h)
 
 /-! ### The pages through representatives -/
 
@@ -327,7 +262,7 @@ theorem toSpectralSequencePageX_comp_page_d (r : ℤ) (hr : 2 ≤ r) (p q p' q' 
   have hd := CochainComplex.toSpectralSequencePageX_d (CochainComplex.filtrationFunctor _
     (B.monotone_filtration v hv hboundary hpushforward ha)) r hr p q i₀ i₁ i₂ h₀ h₁ h₂ (p + q) rfl
   have hδ := B.cokernelCompSequence_δ_comp_homologyMap_filtrationCokernelIsoOfLE_hom v hv hboundary
-    hpushforward ha (show i₀ ≤ i₁ by lia) (show i₁ ≤ i₂ by lia) (p + q)
+    hpushforward ha (show i₀ ≤ i₁ by lia) (show i₁ ≤ i₂ by lia) (p + q) (p + q + 1) rfl
   have hres := ShortComplex.ShortExact.restriction_δ_comp_restrictionHomologyIso_hom
       (B.adjacentBandSequence_shortExact v hv hboundary hpushforward (ha (show i₀ ≤ i₁ by lia))
         (ha (show i₁ ≤ i₂ by lia))) ComplexShape.embeddingUpIntDownInt (p + q - 1) (p + q)
@@ -367,7 +302,8 @@ theorem isIso_toSpectralSequencePageX (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
     rw [CochainComplex.toSpectralSequencePageX_fromSpectralSequencePageX]
     have := isIso_cokernel_map_of_isPushout (IsPushout.of_vert_isIso ⟨by
       simp only [← Functor.map_comp]
-      rfl⟩ : IsPushout ((CochainComplex.filtrationFunctor _
+      -- `EInt` is a preorder, so its two composites `i₀ ⟶ q + r - 1` agree
+      exact congrArg _ (Subsingleton.elim _ _)⟩ : IsPushout ((CochainComplex.filtrationFunctor _
         (B.monotone_filtration v hv hboundary hpushforward ha)).map
           (eIntHomOfLE (show i₀ ≤ i₂ by lia)))
       ((CochainComplex.filtrationFunctor _

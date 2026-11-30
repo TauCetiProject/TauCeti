@@ -1017,37 +1017,54 @@ theorem filtration_eq_top {q : ℤ} (hq : ∀ C, v C ≤ a q) :
 
 variable (ha : Monotone a)
 
-/-- **The graded pieces of the critical-value filtration are the band complexes.** The quotient of
-the stage `a (q + 1)` of the filtration by the stage `a q`, as the cokernel of a transition map of
-the functor `CochainComplex.filtrationFunctor` of the filtration, is the regraded Bott complex of
-the components with value in `Ioc (a q) (a (q + 1))`. The isomorphism is induced by restricting
-chains to the band. -/
-noncomputable def filtrationCokernelIso (q : ℤ) :
+/-- The stage `m` of the critical-value filtration, as an object of the functor of the filtration,
+is the regraded Bott complex of the components with value at most `a m`. -/
+noncomputable abbrev stageIso (m : ℤ) :=
+  CochainComplex.filtrationFunctorObjIsoOfEqMk _
+    (B.monotone_filtration v hv hboundary hpushforward ha)
+    (B.filtrationι v hv hboundary hpushforward (a m))
+    (B.filtration_eq_mk v hv hboundary hpushforward a m)
+
+/-- Under `TauCeti.BottChainData.stageIso`, the transition maps of the functor of the filtration are
+the inclusions of sublevel complexes. -/
+@[reassoc]
+theorem filtrationFunctor_map_comp_stageIso_hom {i j : ℤ} (hij : i ≤ j) :
+    (CochainComplex.filtrationFunctor _ (B.monotone_filtration v hv hboundary hpushforward ha)).map
+        (eIntHomOfLE hij) ≫ (B.stageIso v hv hboundary hpushforward ha j).hom =
+      (B.stageIso v hv hboundary hpushforward ha i).hom ≫
+        restrictionMap (B.sublevelInclusion v hv hboundary hpushforward (ha hij))
+          ComplexShape.embeddingUpIntDownInt :=
+  CochainComplex.filtrationFunctor_map_comp_objIsoOfEqMk_hom _ _ _
+    (B.filtration_eq_mk v hv hboundary hpushforward a) hij _
+    (B.restrictionMap_sublevelInclusion_comp_filtrationι v hv hboundary hpushforward _)
+
+/-- **The quotient of two stages of the critical-value filtration is a band complex.** For `i ≤ j`,
+the quotient of the stage `a j` of the filtration by the stage `a i`, as the cokernel of a
+transition map of the functor `CochainComplex.filtrationFunctor` of the filtration, is the
+regraded Bott complex of the components with value in `Ioc (a i) (a j)`. The isomorphism is
+induced by restricting chains to the band. For `j = i + 1` these are the graded pieces of the
+filtration. -/
+noncomputable def filtrationCokernelIsoOfLE {i j : ℤ} (hij : i ≤ j) :
     cokernel ((CochainComplex.filtrationFunctor _
-        (B.monotone_filtration v hv hboundary hpushforward ha)).map
-        (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : q = q) rfl))) ≅
-      (B.complexOn v hv hboundary hpushforward (Ioc (a q) (a (q + 1)))).restriction
+        (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij)) ≅
+      (B.complexOn v hv hboundary hpushforward (Ioc (a i) (a j))).restriction
         ComplexShape.embeddingUpIntDownInt :=
   CochainComplex.cokernelFiltrationFunctorMapIsoOfIsColimit _ _
     (fun q ↦ B.filtrationι v hv hboundary hpushforward (a q))
-    (B.filtration_eq_mk v hv hboundary hpushforward a) q _
-    (B.restrictionMap_sublevelInclusion_comp_filtrationι v hv hboundary hpushforward
-      (ha (Int.le_add_one le_rfl))) _ _
-    ((B.bandSequence_shortExact v hv hboundary hpushforward
-      (ha (Int.le_add_one le_rfl))).restriction ComplexShape.embeddingUpIntDownInt).gIsCokernel
+    (B.filtration_eq_mk v hv hboundary hpushforward a) hij _
+    (B.restrictionMap_sublevelInclusion_comp_filtrationι v hv hboundary hpushforward (ha hij)) _ _
+    ((B.bandSequence_shortExact v hv hboundary hpushforward (ha hij)).restriction
+      ComplexShape.embeddingUpIntDownInt).gIsCokernel
 
-/-- The identification of the graded piece of the critical-value filtration with the band complex
-restricts chains to the band: under the identification of the stage `a (q + 1)` with the sublevel
-chains, the cokernel projection is the restriction to the band `Ioc (a q) (a (q + 1))`. -/
+/-- The identification of the quotient of two stages with the band complex restricts chains to the
+band: under the identification of the stage `a j` with the sublevel chains, the cokernel projection
+is the restriction to the band `Ioc (a i) (a j)`. -/
 @[reassoc (attr := simp)]
-theorem π_filtrationCokernelIso_hom (q : ℤ) :
-    cokernel.π _ ≫ (B.filtrationCokernelIso v hv hboundary hpushforward ha q).hom =
-      (CochainComplex.filtrationFunctorObjIsoOfEqMk _
-          (B.monotone_filtration v hv hboundary hpushforward ha)
-          (B.filtrationι v hv hboundary hpushforward (a (q + 1)))
-          (B.filtration_eq_mk v hv hboundary hpushforward a (q + 1))).hom ≫
-        restrictionMap (B.bandSequence v hv hboundary hpushforward
-          (ha (Int.le_add_one le_rfl : q ≤ q + 1))).g ComplexShape.embeddingUpIntDownInt :=
+theorem π_filtrationCokernelIsoOfLE_hom {i j : ℤ} (hij : i ≤ j) :
+    cokernel.π _ ≫ (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hij).hom =
+      (B.stageIso v hv hboundary hpushforward ha j).hom ≫
+        restrictionMap (B.bandSequence v hv hboundary hpushforward (ha hij)).g
+          ComplexShape.embeddingUpIntDownInt :=
   CochainComplex.π_cokernelFiltrationFunctorMapIsoOfIsColimit_hom _ _ _ _ _ _ _ _ _ _
 
 /-- **The critical-value spectral sequence of the Bott complex.** For monotone cut values
@@ -1066,7 +1083,8 @@ noncomputable def spectralSequenceFirstPageXIso (pq : ℤ × ℤ) (n : ℤ) (hn 
     ((B.spectralSequence v hv hboundary hpushforward ha).page 2).X pq ≅
       (B.complexOn v hv hboundary hpushforward (Ioc (a pq.2) (a (pq.2 + 1)))).homology n :=
   CochainComplex.spectralSequenceFirstPageXIsoCokernel _ pq pq.2 (pq.2 + 1) rfl rfl _ rfl ≪≫
-    (homologyFunctor _ _ _).mapIso (B.filtrationCokernelIso v hv hboundary hpushforward ha pq.2) ≪≫
+    (homologyFunctor _ _ _).mapIso (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha
+      (Int.le_add_one le_rfl : pq.2 ≤ pq.2 + 1)) ≪≫
     HomologicalComplex.restrictionHomologyIso _ _ (pq.1 + pq.2 - 1) (pq.1 + pq.2)
       (pq.1 + pq.2 + 1) (by simp) (by simp) (i' := n + 1) (k' := n - 1) (by simp; omega)
       (by simp; omega) (by simp; omega) (by simp) (by simp)
@@ -1074,13 +1092,14 @@ noncomputable def spectralSequenceFirstPageXIso (pq : ℤ × ℤ) (n : ℤ) (hn 
 /-- The identification of the first page of the critical-value spectral sequence with the homology
 of a band is that of the first page of a filtered complex with the homology of its graded piece
 (`CochainComplex.spectralSequenceFirstPageXIsoCokernel`), followed by the identification of the
-graded piece with the band complex (`TauCeti.BottChainData.filtrationCokernelIso`) and the
+graded piece with the band complex (`TauCeti.BottChainData.filtrationCokernelIsoOfLE`) and the
 regrading along `n ↦ -n`. -/
 theorem spectralSequenceFirstPageXIso_def (pq : ℤ × ℤ) (n : ℤ) (hn : pq.1 + pq.2 = -n) :
     B.spectralSequenceFirstPageXIso v hv hboundary hpushforward ha pq n hn =
       CochainComplex.spectralSequenceFirstPageXIsoCokernel _ pq pq.2 (pq.2 + 1) rfl rfl _ rfl ≪≫
         (homologyFunctor _ _ _).mapIso
-          (B.filtrationCokernelIso v hv hboundary hpushforward ha pq.2) ≪≫
+          (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha
+            (Int.le_add_one le_rfl : pq.2 ≤ pq.2 + 1)) ≪≫
         HomologicalComplex.restrictionHomologyIso _ _ (pq.1 + pq.2 - 1) (pq.1 + pq.2)
           (pq.1 + pq.2 + 1) (by simp) (by simp) (i' := n + 1) (k' := n - 1) (by simp; omega)
           (by simp; omega) (by simp; omega) (by simp) (by simp) :=
