@@ -37,7 +37,9 @@ prescribed neighbourhood of its base point
 value, cut off by a smooth bump function. More generally, any section that is `C^n` (`n ≤ ∞`) on a
 neighbourhood `U` of a compact set `K` extends to a global compactly supported `C^n` section
 agreeing with it near `K` and supported in `U`
-(`ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset`); on functions supported in `K`
+(`ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset`). In a fixed bundle
+trivialization one can prescribe the coordinate function near `K`
+(`Bundle.Trivialization.exists_contMDiffSection_snd_eventuallyEq`). On functions supported in `K`
 acting fibrewise, a section may therefore be replaced by one with compact support
 (`IsCompact.exists_isCompact_tsupport_forall_smul_eq`). In the same way, a `C^n`
 section over an open subset, multiplied by a `C^n` function with compact closed support in that
@@ -506,6 +508,24 @@ theorem exists_eventuallyEq_isCompact_tsupport_subset {K U : Set M} (hK : IsComp
   exact ⟨s', hσ1.mono fun x hx ↦ by simp [s', hx],
     hσc.isCompact.of_isClosed_subset s'.isClosed_tsupport hs'σ,
     hs'σ.trans (hσU.trans interior_subset)⟩
+
+/-- A `C^n` coordinate function on an open neighbourhood `U` of a compact set `K` in a
+bundle trivialization is realized by a global `C^n` section near `K`. Its closed support is
+compact and contained in `U`. -/
+theorem _root_.Bundle.Trivialization.exists_contMDiffSection_snd_eventuallyEq
+    [ContMDiffVectorBundle n F V I] (t : Trivialization F (π F V)) [MemTrivializationAtlas t]
+    {K U : Set M} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (hUt : U ⊆ t.baseSet)
+    {g : M → F} (hg : ContMDiffOn I 𝓘(ℝ, F) n g U) :
+    ∃ s : Cₛ^n⟮I; F, V⟯, IsCompact s.tsupport ∧ s.tsupport ⊆ U ∧
+      (fun z ↦ (t ⟨z, s z⟩).2) =ᶠ[𝓝ˢ K] g := by
+  have hUK : U ∈ 𝓝ˢ K := eventually_nhdsSet_iff_forall.2 fun x hx ↦ hU.mem_nhds (hKU hx)
+  have hs : ContMDiffOn I (I.prod 𝓘(ℝ, F)) n (T% fun z ↦ t.symm z (g z)) U := by
+    refine (t.contMDiffOn_section_iff hU hUt).2 (hg.congr fun z hz ↦ ?_)
+    rw [t.apply_mk_symm (hUt hz)]
+  obtain ⟨s, heq, hc, hsub⟩ := exists_eventuallyEq_isCompact_tsupport_subset hK hUK hs
+  refine ⟨s, hc, hsub, ?_⟩
+  filter_upwards [heq, hUK] with z hz hzU
+  rw [hz, t.apply_mk_symm (hUt hzU)]
 
 /-- A `C^n` section `s` (`n ≤ ∞`) of a vector bundle over an open subset `U` agrees near any
 compact subset `K` of `U` with a global compactly supported `C^n` section whose closed support lies
