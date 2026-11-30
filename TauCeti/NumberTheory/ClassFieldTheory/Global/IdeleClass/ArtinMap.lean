@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.FieldArtinMap
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Reciprocity
-public import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.NormSubgroup
+public import TauCeti.NumberTheory.ClassFieldTheory.GlobalExistence.NormLimitation
 import TauCeti.GroupTheory.Abelianization.Basic
 
 /-!
@@ -17,8 +17,8 @@ For a number field `K`, `absoluteGlobalArtinMap` maps the idele class group `C_K
 topological abelianization of the absolute Galois group. It specializes
 `ClassFormation.absoluteArtinMap` to the global class formation. Its finite restrictions
 recover `globalArtinMap` and, for abelian extensions, `ideleClassArtinMap`.
-The finite restriction equation `abelianizationRestrictNormalHom_comp_absoluteGlobalArtinMap`
-characterizes the map by `eq_absoluteGlobalArtinMap_of_forall_abelianizationRestrictNormalHom`.
+The finite restriction equation `decompositionRestrict_comp_absoluteGlobalArtinMap`
+characterizes the map by `eq_absoluteGlobalArtinMap_of_forall_decompositionRestrict`.
 `OpenSubgroup.exists_absoluteGlobalArtinMap_mem_iff` identifies open subgroup preimages with
 global norm subgroups using `ClassFormation.exists_absoluteArtinMap_mem_iff`. Its kernel corollary
 `OpenNormalSubgroup.exists_ker_mk'_comp_absoluteGlobalArtinMap_eq` and
@@ -46,18 +46,22 @@ def absoluteGlobalArtinMap (K : Type) [Field K] [NumberField K] :
     (MonoidHom.toAdditive.symm
       ((globalClassFormation K).absoluteArtinMap.comp (globalGroundEquiv K).toAddMonoidHom))
 
--- Do not put this expansion in simp. It hides the absolute symbol from the restriction API.
 /-- The absolute global Artin symbol is the symbol of the global class formation, transported
 from the separable closure to Mathlib's algebraic closure. -/
+@[simp]
 theorem absoluteGlobalArtinMap_apply (K : Type) [Field K] [NumberField K]
     (c : IdeleClassGroup (𝓞 K) K) :
     absoluteGlobalArtinMap K c =
       (absoluteGaloisGroupRestrictEquiv K).symm.topologicalAbelianizationCongr
-        ((globalClassFormation K).absoluteArtinMap (globalGroundEquiv K (.ofMul c))).toMul := (rfl)
+        ((globalClassFormation K).absoluteArtinMap (globalGroundEquiv K (.ofMul c))).toMul := by
+  rw [absoluteGlobalArtinMap, MonoidHom.comp_apply, MonoidHom.toAdditive_symm_apply_apply]
+  simp only [ContinuousMulEquiv.toMulEquiv_eq_coe, MulEquiv.toMonoidHom_eq_coe,
+    AddMonoidHom.comp_apply, AddEquiv.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+    MonoidHom.coe_ofClass, ContinuousMulEquiv.coe_toMulEquiv]
 
 /-- On the separable-closure model of `G_K^ab`, the absolute global Artin symbol is the
 symbol of the global class formation. -/
-@[simp]
+@[simp↓]
 theorem topologicalAbelianizationCongr_absoluteGlobalArtinMap (K : Type) [Field K] [NumberField K]
     (c : IdeleClassGroup (𝓞 K) K) :
     (absoluteGaloisGroupRestrictEquiv K).topologicalAbelianizationCongr
@@ -79,27 +83,31 @@ theorem absoluteGlobalArtinMap_mem_iff_mem_comap {K : Type}
             (absoluteGaloisGroupRestrictEquiv K).symm.topologicalAbelianizationCongr) := by
   rw [OpenSubgroup.mem_comap, MonoidHom.coe_ofClass, absoluteGlobalArtinMap_apply]
 
--- Use this existence theorem to choose a layer, not as a simp rule for membership.
-/-- The preimage of any open subgroup of `G_K^ab` is the norm subgroup of a finite Galois layer. -/
+/-- The preimage of any open subgroup of `G_K^ab` is the norm subgroup of a finite abelian
+layer, obtained by global norm limitation. This is not `@[simp]`: it chooses a layer,
+rather than rewriting a membership test. -/
 theorem _root_.OpenSubgroup.exists_absoluteGlobalArtinMap_mem_iff {K : Type}
     [Field K] [NumberField K] (U : OpenSubgroup (Field.absoluteGaloisGroupAbelianization K)) :
-    ∃ V : OpenNormalSubgroup (AbsoluteGaloisGroup K), ∀ c : IdeleClassGroup (𝓞 K) K,
-      absoluteGlobalArtinMap K c ∈ U ↔ c ∈ globalNormSubgroup K V := by
+    ∃ V : OpenNormalSubgroup (AbsoluteGaloisGroup K), V.IsAbelianClassFieldLayer ∧
+      ∀ c : IdeleClassGroup (𝓞 K) K, absoluteGlobalArtinMap K c ∈ U ↔
+        c ∈ globalNormSubgroup K V := by
   let e := (absoluteGaloisGroupRestrictEquiv K).symm.topologicalAbelianizationCongr
   obtain ⟨V, hV⟩ := (globalClassFormation K).exists_absoluteArtinMap_mem_iff
     (U.comap (↑e) (map_continuous e))
-  exact ⟨V, fun c ↦ absoluteGlobalArtinMap_mem_iff_mem_comap.trans
-    ((hV (globalGroundEquiv K (.ofMul c))).trans mem_globalNormSubgroup_iff.symm)⟩
+  refine ⟨V.maximalAbelianLayer, V.isAbelianClassFieldLayer_maximalAbelianLayer, fun c ↦ ?_⟩
+  rw [globalNormSubgroup_maximalAbelianLayer]
+  exact absoluteGlobalArtinMap_mem_iff_mem_comap.trans
+    ((hV (globalGroundEquiv K (.ofMul c))).trans mem_globalNormSubgroup_iff.symm)
 
 /-- The kernel of the absolute global Artin map modulo an open normal subgroup of `G_K^ab`
-is the norm subgroup of a finite Galois layer. -/
+is the norm subgroup of a finite abelian layer. -/
 theorem _root_.OpenNormalSubgroup.exists_ker_mk'_comp_absoluteGlobalArtinMap_eq {K : Type}
     [Field K] [NumberField K] (U : OpenNormalSubgroup (Field.absoluteGaloisGroupAbelianization K)) :
-    ∃ V : OpenNormalSubgroup (AbsoluteGaloisGroup K),
+    ∃ V : OpenNormalSubgroup (AbsoluteGaloisGroup K), V.IsAbelianClassFieldLayer ∧
       ((QuotientGroup.mk' U.toSubgroup).comp (absoluteGlobalArtinMap K)).ker =
         globalNormSubgroup K V := by
-  obtain ⟨V, hV⟩ := U.toOpenSubgroup.exists_absoluteGlobalArtinMap_mem_iff
-  refine ⟨V, Subgroup.ext fun c ↦ ?_⟩
+  obtain ⟨V, hab, hV⟩ := U.toOpenSubgroup.exists_absoluteGlobalArtinMap_mem_iff
+  refine ⟨V, hab, Subgroup.ext fun c ↦ ?_⟩
   rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
   exact hV c
 
@@ -108,7 +116,7 @@ variable (K : Type) [Field K] [NumberField K]
 /-- The absolute global Artin map of a number field is continuous. -/
 theorem continuous_absoluteGlobalArtinMap : Continuous (absoluteGlobalArtinMap K) := by
   refine continuous_iff_forall_continuous_mk.mpr fun U ↦ ?_
-  obtain ⟨V, hV⟩ := U.exists_ker_mk'_comp_absoluteGlobalArtinMap_eq
+  obtain ⟨V, _, hV⟩ := U.exists_ker_mk'_comp_absoluteGlobalArtinMap_eq
   let f := (QuotientGroup.mk' U.toSubgroup).comp (absoluteGlobalArtinMap K)
   have hopen : IsOpen (f.ker : Set (IdeleClassGroup (𝓞 K) K)) :=
     hV ▸ isOpen_globalNormSubgroup K V
@@ -133,29 +141,25 @@ variable (L : Type*) [Field L] [NumberField L] [Algebra K L]
 
 /-- The restriction of the absolute global Artin map to a finite Galois extension of number
 fields is the finite global Artin map, with both maps written additively. -/
-@[simp]
-theorem abelianizationRestrictNormalHom_comp_absoluteGlobalArtinMap [IsGalois K L]
+theorem decompositionRestrict_comp_absoluteGlobalArtinMap [IsGalois K L]
     (ι : L →ₐ[K] SeparableClosure K) :
-    ι.abelianizationRestrictNormalHom.comp (MonoidHom.toAdditive (absoluteGlobalArtinMap K)) =
-      globalArtinMap K L ι := by
+    (MonoidHom.toAdditive (decompositionRestrict K K L)).comp
+      (MonoidHom.toAdditive (absoluteGlobalArtinMap K)) = globalArtinMap K L ι := by
   refine AddMonoidHom.ext fun c ↦ ?_
   obtain ⟨c, rfl⟩ := Additive.ofMul.surjective c
-  -- Compare on the separable-closure model, where the formation restriction equation applies.
-  rw [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
-    ι.abelianizationRestrictNormalHom_apply, topologicalAbelianizationCongr_absoluteGlobalArtinMap,
-    ofMul_toMul, ClassFormation.abelianizationRestrict_absoluteArtinMap, globalArtinMap_apply,
-    globalArtinEquiv_mk]
+  rw [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply (absoluteGlobalArtinMap K),
+    toMul_ofMul]
+  simp only [decompositionRestrict_ofMul ι, topologicalAbelianizationCongr_absoluteGlobalArtinMap,
+    ofMul_toMul, globalArtinMap_apply, globalArtinEquiv_mk]
+  rw [ClassFormation.abelianizationRestrict_absoluteArtinMap]
 
-/-- Restricting the absolute global Artin symbol of an idele class `c` gives its finite
-global Artin symbol. -/
+/-- The bundled finite restriction of the absolute global Artin map, written with the
+canonical choice `IsSepClosed.lift` of embedding so that it can be used by `simp`. -/
 @[simp]
-theorem abelianizationRestrictNormalHom_absoluteGlobalArtinMap_apply [IsGalois K L]
-    (ι : L →ₐ[K] SeparableClosure K) (c : IdeleClassGroup (𝓞 K) K) :
-    ι.abelianizationRestrictNormalHom (.ofMul (absoluteGlobalArtinMap K c)) =
-      globalArtinMap K L ι (.ofMul c) := by
-  simpa only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul] using
-    DFunLike.congr_fun (abelianizationRestrictNormalHom_comp_absoluteGlobalArtinMap K L ι)
-      (Additive.ofMul c)
+theorem decompositionRestrict_comp_absoluteGlobalArtinMap_lift [IsGalois K L] :
+    (MonoidHom.toAdditive (decompositionRestrict K K L)).comp
+      (MonoidHom.toAdditive (absoluteGlobalArtinMap K)) = globalArtinMap K L IsSepClosed.lift :=
+  decompositionRestrict_comp_absoluteGlobalArtinMap K L IsSepClosed.lift
 
 /-- Restricting a representative of an absolute global Artin symbol to a finite Galois extension
 gives the finite Artin symbol in the abelianization of its Galois group. -/
@@ -166,11 +170,12 @@ theorem globalArtinMap_eq_of_mk_eq_absoluteGlobalArtinMap [IsGalois K L]
     globalArtinMap K L ι (.ofMul c) =
       .ofMul (Group.Abelianization.of
         (ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K g))) := by
-  rw [← abelianizationRestrictNormalHom_absoluteGlobalArtinMap_apply K L ι, ← hg,
-    ι.abelianizationRestrictNormalHom_ofMul_mk]
+  rw [← decompositionRestrict_comp_absoluteGlobalArtinMap K L ι]
+  simp only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul, ← hg,
+    decompositionRestrict_mk_eq_restrictNormalHom_separableClosure ι]
 
-/-- Over a finite abelian extension, the restriction of an absolute global Artin symbol is the
-finite Artin symbol in the Galois group itself. -/
+/-- If `g` represents the absolute global Artin symbol of the idele class `c`, restricting
+`g` along `ι` to the finite abelian extension `L/K` gives the Artin symbol in `Gal(L/K)`. -/
 theorem ideleClassArtinMap_eq_of_mk_eq_absoluteGlobalArtinMap [IsAbelianGalois K L]
     (ι : L →ₐ[K] SeparableClosure K) {c : IdeleClassGroup (𝓞 K) K} {g : Field.absoluteGaloisGroup K}
     (hg : (g : Field.absoluteGaloisGroupAbelianization K) = absoluteGlobalArtinMap K c) :
@@ -182,23 +187,26 @@ theorem ideleClassArtinMap_eq_of_mk_eq_absoluteGlobalArtinMap [IsAbelianGalois K
 end Finite
 
 /-- A homomorphism from `C_K` to `G_K^ab` is the absolute global Artin map if its restriction
-to every finite Galois layer is the finite global Artin map. -/
-theorem eq_absoluteGlobalArtinMap_of_forall_abelianizationRestrictNormalHom
+to every finite abelian extension agrees with the finite global Artin map. -/
+theorem eq_absoluteGlobalArtinMap_of_forall_decompositionRestrict
     {φ : IdeleClassGroup (𝓞 K) K →* Field.absoluteGaloisGroupAbelianization K}
-    (hφ : ∀ (L : Type) [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
+    (hφ : ∀ (L : Type) [Field L] [NumberField L] [Algebra K L] [IsAbelianGalois K L]
       (ι : L →ₐ[K] SeparableClosure K),
-      ι.abelianizationRestrictNormalHom.comp (MonoidHom.toAdditive φ) = globalArtinMap K L ι) :
+      (MonoidHom.toAdditive (decompositionRestrict K K L)).comp (MonoidHom.toAdditive φ) =
+        globalArtinMap K L ι) :
     φ = absoluteGlobalArtinMap K := by
   refine MonoidHom.ext fun c ↦ ?_
   apply (absoluteGaloisGroupRestrictEquiv K).topologicalAbelianizationCongr.injective
-  refine Additive.ofMul.injective (NormalLayer.eq_of_forall_abelianizationRestrict_eq fun V ↦ ?_)
+  refine Additive.ofMul.injective
+    (NormalLayer.eq_of_forall_abelianLayer_restrict_eq fun V hV ↦ ?_)
   let ι := (classField K V).val
+  let _ : IsAbelianGalois K (classField K V) := isAbelianGalois_classField_iff.mpr hV
   have h := DFunLike.congr_fun ((hφ (classField K V) ι).trans
-    (abelianizationRestrictNormalHom_comp_absoluteGlobalArtinMap K (classField K V) ι).symm)
+    (decompositionRestrict_comp_absoluteGlobalArtinMap K (classField K V) ι).symm)
     (Additive.ofMul c)
-  simp only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
-    AlgHom.abelianizationRestrictNormalHom_apply] at h
+  simp only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul] at h
   rw [← fixingOpenNormalSubgroup_classField V]
-  exact (MulEquiv.toAdditive (layerGalEquiv ι).abelianizationCongr).injective h
-
+  apply (MulEquiv.toAdditive (layerGalEquiv ι).abelianizationCongr).injective
+  rw [← decompositionRestrict_ofMul ι, ← decompositionRestrict_ofMul ι]
+  simpa only [MonoidHom.toAdditive_apply_apply, toMul_ofMul] using h
 end TauCeti.ClassFieldTheory
