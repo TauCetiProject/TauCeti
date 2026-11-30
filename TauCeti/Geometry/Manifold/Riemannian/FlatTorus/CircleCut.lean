@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Circle
 public import TauCeti.Topology.MetricSpace.CyclicDistanceCut
 public import Mathlib.Topology.Connected.PathConnected
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Data.Fin.Basic
-import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Distance
 
 /-!
 # The distance cuts of the flat circle and their winding numbers
@@ -18,13 +17,14 @@ import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Distance
 The free loop space of a compact Riemannian manifold `Q` is approximated by Abouzaid's distance
 cuts `𝓛ⁿQ = {q ∈ Qⁿ⁺¹ | d(qᵢ, qᵢ₋₁) ≤ δᵢ}` (`TauCeti.cyclicDistanceCut`), the vertices of closed
 broken geodesics. This file determines the path components of these cuts for the flat circle
-`S¹ = ℝ / ℤ` (`TauCeti.FlatTorus 1`), when every cut-off is less than `1 / 2`.
+`S¹ = ℝ / ℤ` (`TauCeti.FlatTorus 1`), when every cut-off is nonnegative and less than
+`1 / 2`.
 
 Write `π : ℝ → S¹` for the projection (`TauCeti.FlatTorus.circleMk`). Since the distance of `S¹`
 is the distance of `ℝ` up to translations by integers
-(`TauCeti.FlatTorus.exists_mk_eq_and_dist_eq`), a tuple `q` of the cut lifts to a tuple `y` of
-reals with `π ∘ y = q`, each `yᵢ` within `δᵢ` of the preceding `yᵢ₋₁` for `i ≠ 0`, and `y₀ + k`
-within `δ₀` of the last `yₙ` for some integer `k`: the lifts of winding number `k`
+(`TauCeti.FlatTorus.exists_circleMk_eq_and_abs_sub_eq`), a tuple `q` of the cut lifts to a tuple
+`y` of reals with `π ∘ y = q`, each `yᵢ` within `δᵢ` of the preceding `yᵢ₋₁` for `i ≠ 0`, and
+`y₀ + k` within `δ₀` of the last `yₙ` for some integer `k`: the lifts of winding number `k`
 (`TauCeti.FlatTorus.cyclicDistanceCutLifts`). The integer `k` is the total displacement of the
 closed polygon through `q`, its **winding number**
 (`TauCeti.FlatTorus.cyclicDistanceCutWinding`). When every `δᵢ < 1 / 2` it does not depend on the
@@ -34,21 +34,20 @@ lifts of `q` differ by an integer of absolute value less than `1`
 
 The lifts of winding number `k` form a convex set, so the tuples of winding number `k` are joined
 in the cut. Conversely, the tuples of winding number `k` form the image of a compact set of lifts,
-normalized by `y₀ ∈ [0, 1]`, so the winding number is continuous on the cut. The winding number
-`k` occurs exactly when `|k| ≤ ∑ᵢ δᵢ`, the integers reachable by `n + 1` steps of lengths `δᵢ`.
-Hence:
+normalized by `y₀ ∈ [0, 1]`, so the winding number is continuous on the cut. When every `δᵢ` is
+moreover nonnegative, the winding number `k` occurs exactly when `|k| ≤ ∑ᵢ δᵢ`, the integers
+reachable by `n + 1` steps of lengths `δᵢ`. Hence, when `0 ≤ δᵢ < 1 / 2` for every `i`:
 
 * two tuples of the cut are joined in the cut exactly when they have the same winding number
-  (`TauCeti.FlatTorus.joinedIn_cyclicDistanceCut_iff`);
+  (`TauCeti.FlatTorus.joinedIn_cyclicDistanceCut_iff`, which needs only `δᵢ < 1 / 2`);
 * the path components of the cut correspond to the integers `k` with `|k| ≤ ∑ᵢ δᵢ`
   (`TauCeti.FlatTorus.cyclicDistanceCutZerothHomotopyEquiv`).
 
-So when `∑ᵢ δᵢ < 1`, for instance with a single vertex, the only winding number is `0` and the cut
-has a single path component.
+So when moreover `∑ᵢ δᵢ < 1`, for instance with a single vertex, the only winding number is `0`
+and the cut has a single path component.
 
 ## Main definitions
 
-* `TauCeti.FlatTorus.circleMk`: the projection `ℝ → ℝ / ℤ` onto the flat circle.
 * `TauCeti.FlatTorus.cyclicDistanceCutLifts δ k`: the tuples of reals lifting tuples of the cut,
   with winding number `k`.
 * `TauCeti.FlatTorus.cyclicDistanceCutWinding δ`: the winding number of a tuple of the cut.
@@ -60,8 +59,8 @@ has a single path component.
 * `TauCeti.FlatTorus.continuous_cyclicDistanceCutWinding`: it is continuous on the cut.
 * `TauCeti.FlatTorus.joinedIn_cyclicDistanceCut_iff`: two tuples of the cut are joined in the cut
   exactly when they have the same winding number.
-* `TauCeti.FlatTorus.exists_cyclicDistanceCutWinding_eq_iff`: the winding number `k` occurs
-  exactly when `|k| ≤ ∑ᵢ δᵢ`.
+* `TauCeti.FlatTorus.exists_cyclicDistanceCutWinding_eq_iff`: for nonnegative cut-offs, the
+  winding number `k` occurs exactly when `|k| ≤ ∑ᵢ δᵢ`.
 * `TauCeti.FlatTorus.cyclicDistanceCutZerothHomotopyEquiv`: the path components of the cut are
   indexed by these integers.
 
@@ -81,68 +80,6 @@ open Function Metric Set
 
 namespace TauCeti.FlatTorus
 
-/-! ### The projection onto the flat circle -/
-
-/-- The projection `ℝ → ℝ / ℤ` onto the flat circle. -/
-def circleMk (t : ℝ) : FlatTorus 1 :=
-  mk (EuclideanSpace.single 0 t)
-
-theorem circleMk_def (t : ℝ) : circleMk t = mk (EuclideanSpace.single 0 t) :=
-  (rfl)
-
-theorem continuous_circleMk : Continuous circleMk :=
-  continuous_mk.comp (Isometry.of_dist_eq fun s t ↦
-    PiLp.dist_single_same 2 (fun _ : Fin 1 ↦ ℝ) 0 s t).continuous
-
-/-- Every vector of `ℝ¹` is a multiple of the unit vector. -/
-private theorem single_apply_zero (x : EuclideanSpace ℝ (Fin 1)) :
-    EuclideanSpace.single 0 (x 0) = x := by
-  ext i
-  rw [Subsingleton.elim i 0]
-  simp
-
-theorem circleMk_surjective : Surjective circleMk := fun b ↦ by
-  obtain ⟨x, rfl⟩ := mk_surjective b
-  exact ⟨x 0, congrArg mk (single_apply_zero x)⟩
-
-/-- Two reals have the same image in the flat circle exactly when they differ by an integer. -/
-theorem circleMk_eq_circleMk_iff {s t : ℝ} : circleMk s = circleMk t ↔ ∃ k : ℤ, s = t + k := by
-  rw [circleMk, circleMk, mk_eq_mk_iff, ← PiLp.single_sub, mem_lattice_iff]
-  constructor
-  · rintro h
-    obtain ⟨k, hk⟩ := h 0
-    exact ⟨k, by simpa [sub_eq_iff_eq_add'] using hk⟩
-  · rintro ⟨k, rfl⟩ i
-    exact ⟨k, by rw [Subsingleton.elim i 0]; simp⟩
-
-@[simp]
-theorem circleMk_add_intCast (t : ℝ) (k : ℤ) : circleMk (t + k) = circleMk t :=
-  circleMk_eq_circleMk_iff.2 ⟨k, rfl⟩
-
-@[simp]
-theorem circleMk_sub_intCast (t : ℝ) (k : ℤ) : circleMk (t - k) = circleMk t := by
-  rw [sub_eq_add_neg, ← Int.cast_neg, circleMk_add_intCast]
-
-/-- The projection onto the flat circle does not increase distances. -/
-theorem dist_circleMk_circleMk_le (s t : ℝ) : dist (circleMk s) (circleMk t) ≤ |s - t| := by
-  simpa [circleMk, Real.dist_eq] using dist_mk_mk_le (EuclideanSpace.single (0 : Fin 1) s)
-    (EuclideanSpace.single (0 : Fin 1) t)
-
-/-- **The distance of the flat circle is attained by lifts.** Every point `b` of the flat circle
-lifts to a real `s` at distance `d(π t, b)` from `t`. -/
-theorem exists_circleMk_eq_and_abs_sub_eq (t : ℝ) (b : FlatTorus 1) :
-    ∃ s : ℝ, circleMk s = b ∧ |s - t| = dist (circleMk t) b := by
-  obtain ⟨u, rfl⟩ := circleMk_surjective b
-  obtain ⟨z, hz, htz⟩ := exists_mk_eq_and_dist_eq (EuclideanSpace.single (0 : Fin 1) t)
-    (EuclideanSpace.single (0 : Fin 1) u)
-  refine ⟨z 0, ?_, ?_⟩
-  · rw [circleMk, single_apply_zero]
-    exact hz
-  · have hz' : dist (EuclideanSpace.single (0 : Fin 1) t) z = |z 0 - t| := by
-      conv_lhs => rw [← single_apply_zero z]
-      rw [PiLp.dist_single_same, Real.dist_eq, abs_sub_comm]
-    exact hz'.symm.trans htz
-
 /-! ### Lifts of tuples of the cut -/
 
 variable {m : ℕ} (δ : Fin (m + 1) → ℝ)
@@ -160,6 +97,27 @@ theorem mem_cyclicDistanceCutLifts {k : ℤ} {y : Fin (m + 1) → ℝ} :
     y ∈ cyclicDistanceCutLifts δ k ↔
       ∀ i, |y i - y (i - 1) + if i = 0 then (k : ℝ) else 0| ≤ δ i :=
   Iff.rfl
+
+/-- Membership in the lifts of winding number `k`, step by step: the closing step
+`|y₀ - yₙ + k| ≤ δ₀` and the steps `|y_{j+1} - y_j| ≤ δ_{j+1}`. -/
+theorem mem_cyclicDistanceCutLifts_iff_zero_and_succ {k : ℤ} {y : Fin (m + 1) → ℝ} :
+    y ∈ cyclicDistanceCutLifts δ k ↔
+      |y 0 - y (Fin.last m) + k| ≤ δ 0 ∧ ∀ j : Fin m, |y j.succ - y j.castSucc| ≤ δ j.succ := by
+  simp only [mem_cyclicDistanceCutLifts, Fin.forall_fin_succ, ↓reduceIte, Fin.zero_sub_one_eq_last,
+    Fin.succ_ne_zero, add_zero, Fin.succ_sub_one_eq_castSucc]
+
+/-- The difference of a lift of winding number `k` with cut-offs `δ` from a lift of winding number
+`k'` with cut-offs `δ'` is a lift of winding number `k' - k` with cut-offs `δ' + δ`. -/
+theorem sub_mem_cyclicDistanceCutLifts {δ' : Fin (m + 1) → ℝ} {k k' : ℤ}
+    {y y' : Fin (m + 1) → ℝ} (hy : y ∈ cyclicDistanceCutLifts δ k)
+    (hy' : y' ∈ cyclicDistanceCutLifts δ' k') :
+    y' - y ∈ cyclicDistanceCutLifts (δ' + δ) (k' - k) := fun i ↦ by
+  have h : (y' - y) i - (y' - y) (i - 1) + (if i = 0 then ((k' - k : ℤ) : ℝ) else 0) =
+      (y' i - y' (i - 1) + if i = 0 then (k' : ℝ) else 0) -
+        (y i - y (i - 1) + if i = 0 then (k : ℝ) else 0) := by
+    split_ifs <;> push_cast [Pi.sub_apply] <;> ring
+  rw [h, Pi.add_apply]
+  exact (abs_sub _ _).trans (add_le_add (hy' i) (hy i))
 
 variable (δ) in
 theorem convex_cyclicDistanceCutLifts (k : ℤ) : Convex ℝ (cyclicDistanceCutLifts δ k) := by
@@ -219,20 +177,15 @@ theorem exists_mem_cyclicDistanceCutLifts {q : Fin (m + 1) → FlatTorus 1}
   -- The closing step lands on a lift of `q₀`, which is `y₀ + k` for an integer `k`.
   obtain ⟨k, hk⟩ := circleMk_eq_circleMk_iff.1
     ((hg (y (Fin.last m)) (q 0)).trans (congrFun hyq 0).symm)
-  refine ⟨k, y, fun i ↦ ?_, hyq⟩
-  induction i using Fin.cases with
-  | zero =>
-    have h := mem_cyclicDistanceCut.1 hq 0
+  refine ⟨k, y, mem_cyclicDistanceCutLifts_iff_zero_and_succ.2 ⟨?_, fun j ↦ ?_⟩, hyq⟩
+  · have h := mem_cyclicDistanceCut.1 hq 0
     rw [Fin.zero_sub_one_eq_last, dist_comm, ← congrFun hyq (Fin.last m), comp_apply,
       ← hgd (y (Fin.last m)) (q 0), hk] at h
-    rw [ite_eq_left rfl, Fin.zero_sub_one_eq_last]
     convert h using 2
     ring
-  | succ j =>
-    have h := mem_cyclicDistanceCut.1 hq j.succ
+  · have h := mem_cyclicDistanceCut.1 hq j.succ
     rw [Fin.succ_sub_one_eq_castSucc, dist_comm, ← congrFun hyq j.castSucc, comp_apply] at h
-    rwa [ite_eq_right (Fin.succ_ne_zero j), add_zero, Fin.succ_sub_one_eq_castSucc, hysucc,
-      hgd]
+    rwa [hysucc, hgd]
 
 /-- **The winding number of a lift is determined by the tuple it lifts**, when every cut-off is
 less than `1 / 2`. -/
@@ -241,31 +194,26 @@ theorem eq_of_circleMk_comp_eq (hδ : ∀ i, δ i < 1 / 2) {k k' : ℤ} {y y' : 
     (h : circleMk ∘ y = circleMk ∘ y') : k = k' := by
   -- The two lifts differ by integers `nᵢ`.
   choose n hn using fun i ↦ circleMk_eq_circleMk_iff.1 (congrFun h i).symm
-  -- The displacements differ by the integers `nᵢ - nᵢ₋₁ (+ k' - k)`, of absolute value `< 1`.
-  have hN (i : Fin (m + 1)) : n i - n (i - 1) + (if i = 0 then k' - k else 0) = 0 := by
-    have hcast : (((n i - n (i - 1) + if i = 0 then k' - k else 0 : ℤ)) : ℝ) =
-        (y' i - y' (i - 1) + if i = 0 then (k' : ℝ) else 0) -
-          (y i - y (i - 1) + if i = 0 then (k : ℝ) else 0) := by
-      rw [hn i, hn (i - 1)]
-      split_ifs <;> push_cast <;> ring
-    have hlt : |((n i - n (i - 1) + if i = 0 then k' - k else 0 : ℤ) : ℝ)| < 1 := by
-      rw [hcast]
-      linarith [abs_sub _ _ |>.trans_eq (add_comm _ _) |>.trans (add_le_add (hy i) (hy' i)),
-        hδ i]
-    rw [← Int.cast_abs, ← Int.cast_one, Int.cast_lt] at hlt
-    exact Int.abs_lt_one_iff.1 hlt
+  -- They form a lift of winding number `k' - k` with cut-offs `2 δᵢ < 1`, whose steps are
+  -- integers of absolute value `< 1`, so vanish.
+  have hyn : y' - y = fun i ↦ (n i : ℝ) := funext fun i ↦ by rw [Pi.sub_apply, hn i]; ring
+  have hmem := sub_mem_cyclicDistanceCutLifts hy hy'
+  rw [hyn, mem_cyclicDistanceCutLifts_iff_zero_and_succ] at hmem
+  have hzero {z : ℤ} {i : Fin (m + 1)} (hz : |(z : ℝ)| ≤ (δ + δ) i) : z = 0 := by
+    have hz1 : |(z : ℝ)| < 1 := by
+      rw [Pi.add_apply] at hz
+      linarith [hδ i]
+    exact Int.abs_lt_one_iff.1 (by exact_mod_cast hz1)
   -- So all the `nᵢ` are equal, and the closing step gives `k = k'`.
   have hn0 (i : Fin (m + 1)) : n i = n 0 := by
     induction i using Fin.induction with
     | zero => rfl
     | succ j ih =>
-      have := hN j.succ
-      rw [ite_eq_right (Fin.succ_ne_zero j), add_zero, Fin.succ_sub_one_eq_castSucc,
-        sub_eq_zero] at this
-      rw [this, ih]
-  have := hN 0
-  rw [ite_eq_left rfl, hn0 (0 - 1), sub_self, zero_add, sub_eq_zero] at this
-  exact this.symm
+      have := hzero (z := n j.succ - n j.castSucc) (by exact_mod_cast hmem.2 j)
+      omega
+  have := hzero (z := n 0 - n (Fin.last m) + (k' - k)) (by exact_mod_cast hmem.1)
+  have := hn0 (Fin.last m)
+  omega
 
 /-- The winding number of a lift is bounded by the sum of the cut-offs: it is the sum of the
 displacements `yᵢ - yᵢ₋₁ (+ k)`, of absolute values at most `δᵢ`. -/
@@ -290,8 +238,7 @@ private theorem abs_sub_zero_le_of_mem_cyclicDistanceCutLifts {k : ℤ} {y : Fin
   induction i using Fin.induction with
   | zero => simp
   | succ j ih =>
-    have hj := hy j.succ
-    rw [ite_eq_right (Fin.succ_ne_zero j), add_zero, Fin.succ_sub_one_eq_castSucc] at hj
+    have hj := (mem_cyclicDistanceCutLifts_iff_zero_and_succ.1 hy).2 j
     calc |y j.succ - y 0| ≤ |y j.succ - y j.castSucc| + |y j.castSucc - y 0| :=
           abs_sub_le _ _ _
       _ ≤ ∑ j, |δ j| + (j.castSucc : ℕ) * ∑ j, |δ j| := add_le_add (hj.trans (hB _)) ih
@@ -317,8 +264,7 @@ private theorem isClosed_image_cyclicDistanceCutLifts (k : ℤ) :
     have h0 : |y 0| ≤ 1 := abs_le.2 ⟨by linarith [hy.2.1], hy.2.2⟩
     linarith [abs_sub_abs_le_abs_sub (y i) (y 0),
       abs_sub_zero_le_of_mem_cyclicDistanceCutLifts hy.1 i]
-  have hcont : Continuous fun y : Fin (m + 1) → ℝ ↦ circleMk ∘ y :=
-    continuous_pi fun i ↦ continuous_circleMk.comp (continuous_apply i)
+  have hcont : Continuous fun y : Fin (m + 1) → ℝ ↦ circleMk ∘ y := by fun_prop
   convert (hK.image hcont).isClosed using 1
   refine Subset.antisymm ?_ (image_mono inter_subset_left)
   -- Translating a lift by the integer `-⌊y₀⌋` moves its first vertex into `[0, 1]`.
@@ -407,44 +353,40 @@ theorem joinedIn_cyclicDistanceCut_iff (hδ : ∀ i, δ i < 1 / 2) {q q' : Fin (
     simp only at hy'q
     rw [← hy'q]
     refine (((convex_cyclicDistanceCutLifts δ _).isPathConnected ⟨y, hy⟩).joinedIn y hy y'
-      hy').map (f := (circleMk ∘ ·))
-      (continuous_pi fun i ↦ continuous_circleMk.comp (continuous_apply i)).continuousOn
-      |>.mono ?_
+      hy').map (f := (circleMk ∘ ·)) (by fun_prop) |>.mono ?_
     rintro _ ⟨z, hz, rfl⟩
     exact circleMk_comp_mem_cyclicDistanceCut hz
 
 /-! ### The winding numbers that occur -/
 
-/-- The partial sums `∑_{0 < l ≤ i} δ_l` step by `δᵢ`, closing up with `∑ δ`. -/
-private theorem partialSum_sub_partialSum (i : Fin (m + 1)) :
-    ((∑ l, if 0 < l ∧ l ≤ i then δ l else 0) -
-        ∑ l, if 0 < l ∧ l ≤ i - 1 then δ l else 0) + (if i = 0 then ∑ l, δ l else 0) = δ i := by
-  induction i using Fin.cases with
-  | zero =>
-    have h0 : (∑ l : Fin (m + 1), if 0 < l ∧ l ≤ 0 then δ l else 0) = 0 :=
-      Finset.sum_eq_zero fun l _ ↦ ite_eq_right fun h ↦ lt_irrefl _ (h.1.trans_le h.2)
-    have hlast : (∑ l : Fin (m + 1), if 0 < l ∧ l ≤ Fin.last m then δ l else 0) =
-        ∑ l, δ l - δ 0 := by
-      rw [Fin.sum_univ_succ, Fin.sum_univ_succ (f := δ)]
-      simp [Fin.succ_pos, Fin.le_last]
-    rw [Fin.zero_sub_one_eq_last, ite_eq_left rfl, h0, hlast]
-    ring
-  | succ j =>
-    rw [ite_eq_right (Fin.succ_ne_zero j), add_zero, Fin.succ_sub_one_eq_castSucc,
-      ← Finset.sum_sub_distrib]
-    have hδj : δ j.succ = ∑ l, if l = j.succ then δ l else 0 := by simp
-    rw [hδj]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    by_cases hl : l = j.succ
-    · have hj : ¬ j.succ ≤ j.castSucc := by
-        simp only [Fin.le_iff_val_le_val, Fin.val_succ, Fin.val_castSucc]
-        omega
-      simp [hl, Fin.succ_pos, hj]
-    · have hj : l ≤ j.succ ↔ l ≤ j.castSucc := by
-        simp only [Fin.le_iff_val_le_val, Fin.val_succ, Fin.val_castSucc]
-        simp only [Fin.ext_iff, Fin.val_succ] at hl
-        omega
-      simp [hl, hj]
+/-- The partial sums `∑_{0 < l ≤ i} δ_l` vanish at `0`. -/
+private theorem partialSum_zero : (∑ l : Fin (m + 1), if 0 < l ∧ l ≤ 0 then δ l else 0) = 0 :=
+  Finset.sum_eq_zero fun _ _ ↦ ite_eq_right fun h ↦ lt_irrefl _ (h.1.trans_le h.2)
+
+/-- The partial sums `∑_{0 < l ≤ i} δ_l` end at `∑ δ - δ₀`. -/
+private theorem partialSum_last :
+    (∑ l : Fin (m + 1), if 0 < l ∧ l ≤ Fin.last m then δ l else 0) = ∑ l, δ l - δ 0 := by
+  rw [Fin.sum_univ_succ, Fin.sum_univ_succ (f := δ)]
+  simp [Fin.succ_pos, Fin.le_last]
+
+/-- The partial sums `∑_{0 < l ≤ i} δ_l` step by `δᵢ`. -/
+private theorem partialSum_succ_sub_partialSum_castSucc (j : Fin m) :
+    ((∑ l, if 0 < l ∧ l ≤ j.succ then δ l else 0) -
+        ∑ l, if 0 < l ∧ l ≤ j.castSucc then δ l else 0) = δ j.succ := by
+  rw [← Finset.sum_sub_distrib]
+  have hδj : δ j.succ = ∑ l, if l = j.succ then δ l else 0 := by simp
+  rw [hδj]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  by_cases hl : l = j.succ
+  · have hj : ¬ j.succ ≤ j.castSucc := by
+      simp only [Fin.le_iff_val_le_val, Fin.val_succ, Fin.val_castSucc]
+      omega
+    simp [hl, Fin.succ_pos, hj]
+  · have hj : l ≤ j.succ ↔ l ≤ j.castSucc := by
+      simp only [Fin.le_iff_val_le_val, Fin.val_succ, Fin.val_castSucc]
+      simp only [Fin.ext_iff, Fin.val_succ] at hl
+      omega
+    simp [hl, hj]
 
 /-- **The winding numbers that occur** are the integers `k` with `|k| ≤ ∑ᵢ δᵢ`, when the cut-offs
 are nonnegative and less than `1 / 2`. -/
@@ -453,25 +395,29 @@ theorem exists_cyclicDistanceCutWinding_eq_iff (hδ0 : ∀ i, 0 ≤ δ i) (hδ :
     (∃ q : cyclicDistanceCut (X := FlatTorus 1) δ, cyclicDistanceCutWinding q = k) ↔
       |(k : ℝ)| ≤ ∑ i, δ i := by
   refine ⟨fun ⟨q, hq⟩ ↦ hq ▸ abs_cyclicDistanceCutWinding_le q, fun hk ↦ ?_⟩
-  -- Every step of the lift is the fraction `k / ∑ δ` of its cut-off.
-  set S := ∑ i, δ i with hSdef
-  let y : Fin (m + 1) → ℝ := fun i ↦ k / S * ∑ l, if 0 < l ∧ l ≤ i then δ l else 0
+  -- Every step of the lift is the fraction `k / ∑ δ` of its cut-off, of absolute value `≤ 1`.
+  have hS : 0 ≤ ∑ i, δ i := Finset.sum_nonneg fun i _ ↦ hδ0 i
+  have hkS : |(k : ℝ) / ∑ i, δ i| ≤ 1 := by
+    rw [abs_div, abs_of_nonneg hS]
+    exact div_le_one_of_le₀ hk hS
+  have hstep (i : Fin (m + 1)) : |(k : ℝ) / (∑ i, δ i) * δ i| ≤ δ i := by
+    rw [abs_mul, abs_of_nonneg (hδ0 i)]
+    exact mul_le_of_le_one_left (hδ0 i) hkS
+  -- If `∑ δ = 0`, then `k = 0`, so `k / ∑ δ * ∑ δ = k` in every case.
+  have hkSS : (k : ℝ) / (∑ i, δ i) * ∑ i, δ i = k := by
+    rcases hS.eq_or_lt with hS0 | hS0
+    · have hk0 : (k : ℝ) = 0 := abs_nonpos_iff.1 (hS0 ▸ hk)
+      rw [hk0, zero_div, zero_mul]
+    · exact div_mul_cancel₀ _ hS0.ne'
+  let y : Fin (m + 1) → ℝ := fun i ↦ k / (∑ i, δ i) * ∑ l, if 0 < l ∧ l ≤ i then δ l else 0
   have hy : y ∈ cyclicDistanceCutLifts δ k := by
-    intro i
-    rcases (Finset.sum_nonneg fun i _ ↦ hδ0 i : 0 ≤ S).eq_or_lt with hS | hS
-    · -- If `∑ δ = 0`, then `k = 0` and the lift is constant.
-      have hk0 : (k : ℝ) = 0 := abs_nonpos_iff.1 (hS ▸ hk)
-      simp only [y, hk0, zero_div, zero_mul, sub_self, ite_self, add_zero, abs_zero]
-      exact hδ0 i
-    · have hstep : y i - y (i - 1) + (if i = 0 then (k : ℝ) else 0) = k / S * δ i := by
-        have hS0 : S ≠ 0 := hS.ne'
-        rw [← partialSum_sub_partialSum (δ := δ) i, ← hSdef]
-        simp only [y]
-        split_ifs
-        · field_simp
-        · ring
-      rw [hstep, abs_mul, abs_div, abs_of_pos hS, abs_of_nonneg (hδ0 i)]
-      exact mul_le_of_le_one_left (hδ0 i) ((div_le_one hS).2 hk)
+    refine mem_cyclicDistanceCutLifts_iff_zero_and_succ.2 ⟨?_, fun j ↦ ?_⟩
+    · convert hstep 0 using 2
+      simp only [y, partialSum_zero, partialSum_last]
+      linear_combination -hkSS
+    · convert hstep j.succ using 2
+      simp only [y]
+      rw [← mul_sub, partialSum_succ_sub_partialSum_castSucc]
   exact ⟨⟨_, circleMk_comp_mem_cyclicDistanceCut hy⟩,
     (cyclicDistanceCutWinding_eq_iff hδ).2 ⟨y, hy, rfl⟩⟩
 
