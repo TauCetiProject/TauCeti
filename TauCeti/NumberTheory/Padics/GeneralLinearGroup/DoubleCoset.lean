@@ -55,16 +55,27 @@ theorem natCard_mackeySubgroup_dvd_card_GL_zmod (hp : Odd p)
   exact Subgroup.card_dvd_of_injective _ hinj
 
 /-- A sublevel `J ≤ K` reducing to the identity at one odd prime has trivial class stabilizers.
-The local field projection must be faithful on `Γ`, and the stabilizer at the integral
-level `K` must be torsion. -/
+The local field projection must be faithful on `Γ` and agree on `K` with the integral
+projection after scalar extension. Only the level-side stabilizer `J ∩ g⁻¹Γg` must be torsion. -/
 theorem mackeySubgroup_eq_bot_of_padic_reduction (hp : Odd p)
     {J : Subgroup G} (hle : J ≤ K) (π : G →* GL n ℚ_[p]) (hπ : Set.InjOn π Γ)
     (ρ : K →* GL n ℤ_[p]) (hρ : (map (algebraMap ℤ_[p] ℚ_[p])).comp ρ = π.domRestrict K)
-    (hS : IsMulTorsion (mackeySubgroup g⁻¹ Γ K))
+    (hS : IsMulTorsion (mackeySubgroup g⁻¹ Γ J))
     (hred : J.subgroupOf K ≤ ((map PadicInt.toZMod).comp ρ).ker) :
     mackeySubgroup g J Γ = ⊥ := by
   have := isMulTorsionFree_ker_map_toZMod (n := n) hp
-  have hinj := injective_comp_mackeyToK_of_isMulTorsionFree_ker hπ hρ (map PadicInt.toZMod) hS
-  exact mackeySubgroup_eq_bot_of_le_ker hle (by simpa only [MonoidHom.comp_assoc] using hinj) hred
+  let ρJ := ρ.comp (Subgroup.inclusion hle)
+  have hρJ : (map (algebraMap ℤ_[p] ℚ_[p])).comp ρJ = π.domRestrict J := by
+    apply MonoidHom.ext
+    intro x
+    simpa only [ρJ, MonoidHom.comp_apply, MonoidHom.domRestrict_apply, Subgroup.coe_inclusion]
+      using DFunLike.congr_fun hρ (Subgroup.inclusion hle x)
+  have hinj := injective_comp_mackeyToK_of_isMulTorsionFree_ker hπ hρJ (map PadicInt.toZMod) hS
+  refine mackeySubgroup_eq_bot_of_le_ker le_rfl (r := (map PadicInt.toZMod).comp ρJ)
+    (by simpa only [MonoidHom.comp_assoc] using hinj) ?_
+  intro x _
+  have hx : Subgroup.inclusion hle x ∈ J.subgroupOf K := by
+    simpa only [Subgroup.mem_subgroupOf, Subgroup.coe_inclusion] using x.property
+  simpa only [ρJ, MonoidHom.mem_ker, MonoidHom.comp_apply] using hred hx
 
 end TauCeti

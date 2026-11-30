@@ -22,7 +22,7 @@ public section
 
 namespace TauCeti
 
-variable {G A B C : Type*} [Group G] [MulOneClass A] [Group B] [Group C]
+variable {G A B C : Type*} [Group G] [MulOneClass A] [Group B] [MulOneClass C]
   {Γ K : Subgroup G} {g : G}
 
 /-- Reduction is injective on a torsion double-coset stabilizer if the local projection `π` is
@@ -45,13 +45,12 @@ theorem injective_comp_mackeyToK_of_isMulTorsionFree_ker
       simp only [map_mul, ← hfπ s, ← hfπ t, hst]
     exact Subtype.ext ((MulAut.conj g).injective (by
       simpa only [MulAut.conj_apply] using hπ hs ht he))
-  have htorsion : IsMulTorsion f.range := by
-    rintro ⟨_, s, rfl⟩
-    exact Submonoid.isOfFinOrder_coe.mp (f.isOfFinOrder (hS s))
-  have hr : Set.InjOn r f.range :=
-    Set.injOn_iff_injective.mpr (r.injective_domRestrict_of_isMulTorsion htorsion)
-  intro s t h
-  exact hf (hr ⟨s, rfl⟩ ⟨t, rfl⟩ h)
+  refine (injective_iff_map_eq_one (r.comp f)).mpr fun s hs ↦ hf ?_
+  have hker : f s ∈ r.ker := MonoidHom.mem_ker.mpr (by
+    simpa only [MonoidHom.comp_apply] using hs)
+  have hfin : IsOfFinOrder (⟨f s, hker⟩ : r.ker) :=
+    Submonoid.isOfFinOrder_coe.mp (f.isOfFinOrder (hS s))
+  simpa only [map_one, Subgroup.coe_one] using congrArg Subtype.val hfin.eq_one'
 
 /-- If a reduction `r` of `K` is injective on the level-side stabilizer `K ∩ g⁻¹Γg`,
 then any sublevel `J ≤ K` in its kernel has trivial stabilizer `Γ ∩ gJg⁻¹`. -/
