@@ -71,6 +71,13 @@ theorem hammingMinDist_le {x y : ∀ i, β i} (hx : x ∈ C) (hy : y ∈ C) (hxy
   rw [hammingMinDist_def]
   exact Nat.sInf_le ⟨x, hx, y, hy, hxy, rfl⟩
 
+/-- Distinct codewords lie at distance strictly greater than any strict lower bound on the
+minimum distance. -/
+theorem lt_hammingDist_of_lt_hammingMinDist {d : ℕ} (hd : d < hammingMinDist C)
+    {x y : ∀ i, β i} (hx : x ∈ C) (hy : y ∈ C) (hxy : x ≠ y) :
+    d < hammingDist x y :=
+  hd.trans_le (hammingMinDist_le hx hy hxy)
+
 /-- Every code with two distinct words attains its minimum distance. -/
 theorem exists_hammingDist_eq_hammingMinDist (hC : C.Nontrivial) :
     ∃ x ∈ C, ∃ y ∈ C, x ≠ y ∧ hammingDist x y = hammingMinDist C := by

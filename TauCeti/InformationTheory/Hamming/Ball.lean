@@ -55,6 +55,12 @@ theorem hammingBallVolume_def (q n t : ℕ) :
 theorem hammingBallVolume_zero (q n : ℕ) : hammingBallVolume q n 0 = 1 := by
   simp [hammingBallVolume_def]
 
+/-- The Hamming ball of radius `1` contains the centre and the `n * (q - 1)` words at distance
+one. -/
+@[simp]
+theorem hammingBallVolume_one (q n : ℕ) : hammingBallVolume q n 1 = 1 + n * (q - 1) := by
+  simp [hammingBallVolume_def, sum_range_succ]
+
 /-- Increasing the radius from `t` to `t + 1` adds the `(n choose (t + 1)) (q - 1)^(t + 1)`
 words at distance exactly `t + 1`. -/
 theorem hammingBallVolume_succ (q n t : ℕ) :

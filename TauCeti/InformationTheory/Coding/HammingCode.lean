@@ -36,7 +36,8 @@ Hamming code is perfect of radius `1`.
 
 ## Main results
 
-* `TauCeti.card_hammingPoint`: there are `∑ i ∈ Finset.range r, Nat.card F ^ i` Hamming points.
+* `TauCeti.HammingPoint.natCard_hammingPoint`: there are `∑ i ∈ Finset.range r, Nat.card F ^ i`
+  Hamming points.
 * `TauCeti.rank_hammingParityCheckMatrix`: the parity-check matrix has rank `r`.
 * `TauCeti.finrank_hammingCode_add`: `Module.finrank F (hammingCode F r) + r = n`.
 * `TauCeti.three_le_hammingNorm_of_mem_hammingCode`: every nonzero word has weight at least `3`.
@@ -85,18 +86,11 @@ theorem coe_mk (v : Fin r → F) (hv : ∃ i : Fin r, v i = 1 ∧ ∀ j : Fin r,
 theorem coe_injective : Function.Injective (fun p : HammingPoint F r ↦ (p : Fin r → F)) :=
   DFunLike.coe_injective
 
-/-- Every Hamming point has some coordinate equal to `1` with all earlier coordinates `0`. -/
-theorem first_eq_one (p : HammingPoint F r) :
-    ∃ i : Fin r, p i = 1 ∧ ∀ j : Fin r, j < i → p j = 0 :=
-  p.exists_first_one
-
 /-- Every Hamming point is a nonzero vector when `1 ≠ 0` in `F`. -/
 theorem ne_zero [NeZero (1 : F)] (p : HammingPoint F r) : (p : Fin r → F) ≠ 0 := by
   intro h
-  obtain ⟨i, hi, -⟩ := p.first_eq_one
-  have hc := congrFun h i
-  rw [Pi.zero_apply, hi] at hc
-  exact one_ne_zero hc
+  obtain ⟨i, hi, -⟩ := p.exists_first_one
+  exact one_ne_zero (hi.symm.trans (congrFun h i))
 
 /-- The `i`-th standard basis vector as a Hamming point. -/
 noncomputable def single (F : Type*) [Zero F] [One F] {r : ℕ}
@@ -109,13 +103,22 @@ noncomputable def single (F : Type*) [Zero F] [One F] {r : ℕ}
 theorem coe_single (i : Fin r) :
     (single F i : Fin r → F) = Pi.single i (1 : F) := (rfl)
 
+/-- Distinct coordinate indices give distinct standard basis Hamming points when `1 ≠ 0` in
+`F`. -/
+theorem single_injective [NeZero (1 : F)] :
+    Function.Injective (single F (r := r)) := fun i j h ↦ by
+  by_contra hne
+  have hc := DFunLike.congr_fun h i
+  simp only [coe_single, Pi.single_eq_same, Pi.single_eq_of_ne hne] at hc
+  exact one_ne_zero hc
+
 /-- No two distinct Hamming points are scalar multiples of each other when left multiplication by
 nonzero scalars is cancellative. -/
 theorem eq_of_smul_eq_smul {F : Type*} [MulZeroOneClass F] [IsLeftCancelMulZero F]
     {p q : HammingPoint F r} {a b : F} (ha : a ≠ 0)
     (h : a • (p : Fin r → F) = b • (q : Fin r → F)) : p = q := by
-  obtain ⟨i, hi1, hi0⟩ := p.first_eq_one
-  obtain ⟨j, hj1, hj0⟩ := q.first_eq_one
+  obtain ⟨i, (hi1 : p i = 1), (hi0 : ∀ k, k < i → p k = 0)⟩ := p.exists_first_one
+  obtain ⟨j, (hj1 : q j = 1), (hj0 : ∀ k, k < j → q k = 0)⟩ := q.exists_first_one
   have hb : b ≠ 0 := by
     intro hb0
     have hc := congrFun h i
@@ -162,12 +165,12 @@ private lemma sigmaToFun_spec {F : Type*} [Zero F] [One F] {r : ℕ}
 
 private noncomputable def equivSigma (F : Type*) [Zero F] [One F] [NeZero (1 : F)] (r : ℕ) :
     HammingPoint F r ≃ Σ i : Fin r, {j : Fin r // i < j} → F where
-  toFun p := ⟨Classical.choose p.first_eq_one, fun j ↦ p j.val⟩
+  toFun p := ⟨Classical.choose p.exists_first_one, fun j ↦ p j.val⟩
   invFun x := ⟨sigmaToFun x, ⟨x.1, sigmaToFun_spec x⟩⟩
   left_inv p := by
-    obtain ⟨hp1, hp0⟩ := Classical.choose_spec p.first_eq_one
+    obtain ⟨hp1, hp0⟩ := Classical.choose_spec p.exists_first_one
     ext j
-    rcases lt_trichotomy (Classical.choose p.first_eq_one) j with hlt | rfl | hgt
+    rcases lt_trichotomy (Classical.choose p.exists_first_one) j with hlt | rfl | hgt
     · simp [sigmaToFun, hlt]
     · simp only [coe_mk, sigmaToFun, lt_self_iff_false, ↓reduceDIte, ↓reduceIte]
       exact hp1.symm
@@ -177,18 +180,18 @@ private noncomputable def equivSigma (F : Type*) [Zero F] [One F] [NeZero (1 : F
     rcases x with ⟨i, f⟩
     dsimp only
     let p : HammingPoint F r := ⟨sigmaToFun ⟨i, f⟩, ⟨i, sigmaToFun_spec ⟨i, f⟩⟩⟩
-    obtain ⟨hp1, hp0⟩ := Classical.choose_spec p.first_eq_one
-    have hi : Classical.choose p.first_eq_one = i := by
+    obtain ⟨hp1, hp0⟩ := Classical.choose_spec p.exists_first_one
+    have hi : Classical.choose p.exists_first_one = i := by
       refine le_antisymm (not_lt.mp fun hgt ↦ ?_) (not_lt.mp fun hlt ↦ ?_)
       · have h0 := hp0 i hgt
-        simp only [p, coe_mk] at h0
+        simp only [p] at h0
         rw [(sigmaToFun_spec ⟨i, f⟩).1] at h0
         exact one_ne_zero h0
       · have h0 := (sigmaToFun_spec ⟨i, f⟩).2 _ hlt
-        simp only [p, coe_mk] at hp1
+        simp only [p] at hp1
         rw [hp1] at h0
         exact one_ne_zero h0
-    set i' := Classical.choose p.first_eq_one
+    set i' := Classical.choose p.exists_first_one
     clear_value i'
     subst hi
     refine Sigma.ext rfl (heq_of_eq ?_)
@@ -204,7 +207,7 @@ private def finSubEquivSubtypeLt (r : ℕ) (i : Fin r) :
 
 /-- There are `1 + q + ⋯ + q^(r - 1)` Hamming points of dimension `r` over a finite field of
 size `q` (more generally whenever `1 ≠ 0` in a finite type). -/
-theorem card_hammingPoint (F : Type*) [Zero F] [One F] [NeZero (1 : F)] [Finite F] (r : ℕ) :
+theorem natCard_hammingPoint (F : Type*) [Zero F] [One F] [NeZero (1 : F)] [Finite F] (r : ℕ) :
     Nat.card (HammingPoint F r) = ∑ i ∈ Finset.range r, Nat.card F ^ i := by
   classical
   have hcard := Nat.card_congr (equivSigma F r)
@@ -218,10 +221,10 @@ theorem card_hammingPoint (F : Type*) [Zero F] [One F] [NeZero (1 : F)] [Finite 
   exact Finset.sum_range_reflect (fun k ↦ Nat.card F ^ k) r
 
 /-- The identity `(q - 1) · n + 1 = q^r` for the number `n` of Hamming points of dimension `r`. -/
-theorem card_sub_one_mul_card_hammingPoint_add_one (F : Type*) [Zero F] [One F]
+theorem natCard_sub_one_mul_natCard_hammingPoint_add_one (F : Type*) [Zero F] [One F]
     [NeZero (1 : F)] [Finite F] (r : ℕ) :
     (Nat.card F - 1) * Nat.card (HammingPoint F r) + 1 = Nat.card F ^ r := by
-  rw [card_hammingPoint, mul_comm, geom_sum_mul_of_one_le Nat.card_pos,
+  rw [natCard_hammingPoint, mul_comm, geom_sum_mul_of_one_le Nat.card_pos,
     Nat.sub_add_cancel (one_le_pow₀ Nat.card_pos)]
 
 end Cardinality
@@ -235,6 +238,12 @@ section Code
 def hammingParityCheckMatrix (F : Type*) [Zero F] [One F] (r : ℕ) :
     Matrix (Fin r) (HammingPoint F r) F :=
   Matrix.of fun i p ↦ p i
+
+/-- The `(i, p)` entry of the Hamming parity-check matrix is the `i`-th coordinate of `p`. -/
+@[simp]
+theorem hammingParityCheckMatrix_apply {F : Type*} [Zero F] [One F] {r : ℕ}
+    (i : Fin r) (p : HammingPoint F r) :
+    hammingParityCheckMatrix F r i p = p i := (rfl)
 
 variable (F : Type*) [Field F]
 
@@ -255,7 +264,7 @@ vanishes: `∑ p, x p • p = 0`. -/
 theorem mem_hammingCode_iff [Finite F] {r : ℕ} {x : HammingPoint F r → F} :
     x ∈ hammingCode F r ↔ ∑ p : HammingPoint F r, x p • (p : Fin r → F) = 0 := by
   rw [hammingCode_def, Matrix.mem_checkedBy_iff]
-  simp only [funext_iff, Matrix.mulVec, dotProduct, hammingParityCheckMatrix, Matrix.of_apply,
+  simp only [funext_iff, Matrix.mulVec, dotProduct, hammingParityCheckMatrix_apply,
     Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, mul_comm]
 
 /-- The parity-check matrix of the Hamming code has full row rank `r`. -/
@@ -276,7 +285,7 @@ theorem rank_hammingParityCheckMatrix (r : ℕ) :
       rw [hsmul]
       refine Submodule.smul_mem _ (v i) (Submodule.subset_span ⟨HammingPoint.single F i, ?_⟩)
       ext j
-      simp [hammingParityCheckMatrix]
+      simp
     rw [htop, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
 
 /-- The dimension of the Hamming code plus `r` equals its length. -/
@@ -284,13 +293,9 @@ theorem finrank_hammingCode_add [Finite F] (r : ℕ) :
     Module.finrank F (hammingCode F r) + r = Nat.card (HammingPoint F r) := by
   rw [hammingCode_def, Matrix.finrank_checkedBy, rank_hammingParityCheckMatrix,
     Nat.card_eq_fintype_card]
-  have hinj : Function.Injective (HammingPoint.single F (r := r)) := fun i j h ↦ by
-    have hc := congrFun (congrArg (fun p : HammingPoint F r ↦ (p : Fin r → F)) h) i
-    by_contra hne
-    simp only [HammingPoint.coe_single, Pi.single_eq_same, Pi.single_eq_of_ne hne] at hc
-    exact one_ne_zero hc
   have hle : r ≤ Fintype.card (HammingPoint F r) := by
-    simpa only [Fintype.card_fin] using Fintype.card_le_of_injective _ hinj
+    simpa only [Fintype.card_fin] using
+      Fintype.card_le_of_injective _ (HammingPoint.single_injective (F := F) (r := r))
   omega
 
 /-- Every nonzero word of a Hamming code has weight at least `3`. -/
@@ -306,13 +311,9 @@ theorem three_le_hammingNorm_of_mem_hammingCode [Finite F] [DecidableEq F] {r : 
     have hxp : x p = 0 := by simpa [s] using hp
     simp [hxp]
   by_contra! hlt
+  have hpos : 0 < s.card := by simpa only [s, hammingNorm] using hammingNorm_pos_iff.mpr hx0
   have hcards : s.card ≤ 2 := by simpa only [s, hammingNorm, Nat.lt_succ_iff] using hlt
   interval_cases hs : s.card
-  · exact hx0 (funext fun p ↦ by
-      by_contra hne
-      have hp : p ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_univ p, hne⟩
-      rw [Finset.card_eq_zero.mp hs] at hp
-      exact Finset.notMem_empty p hp)
   · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp hs
     rw [hp, Finset.sum_singleton] at hsum
     have hps : p ∈ s := by rw [hp]; exact Finset.mem_singleton_self p
@@ -338,8 +339,7 @@ private lemma exists_mem_hammingCode_hammingNorm_eq_three [Finite F] [DecidableE
         simp [Pi.single_eq_of_ne hi01.ne], fun j hj ↦ by
         simp [Fin.ne_of_lt hj, Fin.ne_of_lt (lt_trans hj hi01)]⟩ }
   let x : HammingPoint F r → F := Pi.single p₀ 1 + Pi.single p₁ 1 - Pi.single p₀₁ 1
-  have hp01 : p₀ ≠ p₁ := fun h ↦ by
-    have := DFunLike.congr_fun h i₀; simp [p₀, p₁, hi01.ne] at this
+  have hp01 : p₀ ≠ p₁ := (HammingPoint.single_injective (F := F)).ne hi01.ne
   have hp001 : p₀ ≠ p₀₁ := fun h ↦ by
     have := DFunLike.congr_fun h i₁; simp [p₀, p₀₁, hi01.ne'] at this
   have hp101 : p₁ ≠ p₀₁ := fun h ↦ by
@@ -394,10 +394,8 @@ theorem isPerfect_hammingCode (F : Type*) [Field F] [Finite F] [DecidableEq F] (
   rw [← natCard_mul_hammingBallVolume_eq_iff _ 1 hsep]
   have hvol : (Nat.card F).hammingBallVolume (Fintype.card (HammingPoint F r)) 1 =
       Nat.card F ^ r := by
-    rw [Nat.hammingBallVolume_def, Finset.sum_range_succ, Finset.sum_range_one,
-      Nat.choose_zero_right, pow_zero, mul_one, Nat.choose_one_right, pow_one,
-      ← Nat.card_eq_fintype_card (α := HammingPoint F r), add_comm, mul_comm,
-      HammingPoint.card_sub_one_mul_card_hammingPoint_add_one]
+    rw [Nat.hammingBallVolume_one, ← Nat.card_eq_fintype_card (α := HammingPoint F r),
+      add_comm, mul_comm, HammingPoint.natCard_sub_one_mul_natCard_hammingPoint_add_one]
   have hdim := finrank_hammingCode_add (F := F) r
   rw [SetLike.coe_sort_coe, Module.natCard_eq_pow_finrank (K := F), hvol, ← pow_add, hdim,
     Nat.card_eq_fintype_card (α := HammingPoint F r)]
@@ -417,7 +415,7 @@ example :
           (Nat.card (ZMod 2)).hammingBallVolume (Fintype.card (HammingPoint (ZMod 2) 3)) 1 = 128 ∧
       IsPerfect (hammingCode (ZMod 2) 3 : Set (HammingPoint (ZMod 2) 3 → ZMod 2)) 1 := by
   have hcard : Nat.card (HammingPoint (ZMod 2) 3) = 7 := by
-    rw [HammingPoint.card_hammingPoint, Nat.card_zmod]
+    rw [HammingPoint.natCard_hammingPoint, Nat.card_zmod]
     decide
   have hdim : Module.finrank (ZMod 2) (hammingCode (ZMod 2) 3) = 4 := by
     have h := finrank_hammingCode_add (F := ZMod 2) 3
@@ -443,7 +441,7 @@ example :
           (Nat.card (ZMod 3)).hammingBallVolume (Fintype.card (HammingPoint (ZMod 3) 2)) 1 = 81 ∧
       IsPerfect (hammingCode (ZMod 3) 2 : Set (HammingPoint (ZMod 3) 2 → ZMod 3)) 1 := by
   have hcard : Nat.card (HammingPoint (ZMod 3) 2) = 4 := by
-    rw [HammingPoint.card_hammingPoint, Nat.card_zmod]
+    rw [HammingPoint.natCard_hammingPoint, Nat.card_zmod]
     decide
   have hdim : Module.finrank (ZMod 3) (hammingCode (ZMod 3) 2) = 2 := by
     have h := finrank_hammingCode_add (F := ZMod 3) 2
@@ -481,24 +479,20 @@ example :
     rw [Submodule.mem_toAddSubgroup, Matrix.mem_checkedBy_iff] at hy
     set s := Finset.univ.filter fun v ↦ y v ≠ 0
     by_contra! hlt
+    have hpos : 0 < s.card := by simpa only [s, hammingNorm] using hammingNorm_pos_iff.mpr hy0
     have hs1 : s.card ≤ 1 := by simpa only [s, hammingNorm, Nat.lt_succ_iff] using hlt
-    interval_cases hs : s.card
-    · exact hy0 (funext fun v ↦ by
-        by_contra hnv
-        have hv : v ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_univ v, hnv⟩
-        rw [Finset.card_eq_zero.mp hs] at hv
-        exact Finset.notMem_empty v hv)
-    · obtain ⟨v, hv⟩ := Finset.card_eq_one.mp hs
-      have hvs : v ∈ s := by rw [hv]; exact Finset.mem_singleton_self v
-      have hyv : y v ≠ 0 := (Finset.mem_filter.mp hvs).2
-      apply hcol0 v
-      ext i
-      have hi := congrFun hy i
-      simp only [Matrix.mulVec, dotProduct, H, Matrix.of_apply, Pi.zero_apply] at hi
-      rw [← Finset.sum_subset (Finset.subset_univ s) (fun w _ hw ↦ by
-        have hzw : y w = 0 := by simpa [s] using hw
-        simp [hzw]), hv, Finset.sum_singleton, mul_eq_zero] at hi
-      exact hi.resolve_right hyv
+    have hs : s.card = 1 := by omega
+    obtain ⟨v, hv⟩ := Finset.card_eq_one.mp hs
+    have hvs : v ∈ s := by rw [hv]; exact Finset.mem_singleton_self v
+    have hyv : y v ≠ 0 := (Finset.mem_filter.mp hvs).2
+    apply hcol0 v
+    ext i
+    have hi := congrFun hy i
+    simp only [Matrix.mulVec, dotProduct, H, Matrix.of_apply, Pi.zero_apply] at hi
+    rw [← Finset.sum_subset (Finset.subset_univ s) (fun w _ hw ↦ by
+      have hzw : y w = 0 := by simpa [s] using hw
+      simp [hzw]), hv, Finset.sum_singleton, mul_eq_zero] at hi
+    exact hi.resolve_right hyv
   omega
 
 /-- For `r = 1`, there is one Hamming point, the code is zero (with minimum distance `0`),
@@ -509,7 +503,7 @@ example (F : Type*) [Field F] [Finite F] [DecidableEq F] :
       Set.hammingMinDist (hammingCode F 1 : Set (HammingPoint F 1 → F)) = 0 ∧
       IsPerfect (hammingCode F 1 : Set (HammingPoint F 1 → F)) 1 := by
   have hcard : Nat.card (HammingPoint F 1) = 1 := by
-    rw [HammingPoint.card_hammingPoint]
+    rw [HammingPoint.natCard_hammingPoint]
     simp
   have hdim : Module.finrank F (hammingCode F 1) = 0 := by
     have h := finrank_hammingCode_add (F := F) 1

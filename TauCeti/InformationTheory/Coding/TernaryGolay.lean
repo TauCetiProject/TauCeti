@@ -24,6 +24,11 @@ Every weight is divisible by three, and its homogeneous enumerator is
 Self-duality and divisibility of the weights by three provide the code data for constructing
 quadratic-isotropic Lagrangian subgroups over the standard `A₂` discriminant alphabet.
 
+Every coordinate is met by a codeword of weight six
+(`exists_mem_code_hammingNorm_eq_six_and_apply_ne_zero`), so deleting any coordinate leaves the
+`[11, 6, 5]` ternary Golay code. It has `729` words and is perfect of radius `2`, because
+`3^6 · V_3(11, 2) = 3^11` makes the sphere-packing bound an equality.
+
 The matrix convention and code are those of Huffman and Pless,
 *Fundamentals of Error-Correcting Codes* (2003), §1.9 and Chapter 9.
 -/
@@ -272,16 +277,11 @@ theorem hammingMinDist_punctureAt_code (i : Fin 12) :
 @[simp]
 theorem isPerfect_punctureAt_code (i : Fin 12) :
     IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)) 2 := by
-  have hsep : ∀ x ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)),
-      ∀ y ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)),
-        x ≠ y → 2 * 2 < hammingDist x y := by
-    intro x hx y hy hxy
-    have hd := Set.hammingMinDist_le hx hy hxy
-    rw [hammingMinDist_punctureAt_code] at hd
-    omega
-  rw [← natCard_mul_hammingBallVolume_eq_iff _ 2 hsep, SetLike.coe_sort_coe,
-    natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin, Fintype.card_unique,
-    Nat.card_zmod]
+  rw [← natCard_mul_hammingBallVolume_eq_iff _ 2 (fun _ hx _ hy hxy ↦
+      Set.lt_hammingDist_of_lt_hammingMinDist
+        (by rw [hammingMinDist_punctureAt_code]; decide) hx hy hxy),
+    SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
+    Fintype.card_unique, Nat.card_zmod]
   simp only [Nat.hammingBallVolume_def]
   decide
 

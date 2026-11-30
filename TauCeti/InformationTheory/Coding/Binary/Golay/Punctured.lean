@@ -21,7 +21,8 @@ by an octad, whose restriction is then a codeword of weight seven.
 All weights of the extended code are even, so restoring the parity coordinate recovers it: the
 parity extension of a punctured Golay code is the extended Golay code with its coordinates
 relabelled, hence permutation equivalent to it. This is the exact sense in which the length-23
-code determines the length-24 one.
+code determines the length-24 one. The `[23, 12, 7]` code is also perfect of radius `3`, because
+`2^12 · V_2(23, 3) = 2^23` makes the sphere-packing bound an equality.
 
 The conventions are those of Huffman and Pless, *Fundamentals of Error-Correcting Codes*,
 §1.5 and Chapter 9.
@@ -82,16 +83,11 @@ theorem isPermutationEquivalent_parityExtension_punctureAt_code :
 @[simp]
 theorem isPerfect_punctureAt_code :
     IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) 3 := by
-  have hsep : ∀ x ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)),
-      ∀ y ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)),
-        x ≠ y → 2 * 3 < hammingDist x y := by
-    intro x hx y hy hxy
-    have hd := Set.hammingMinDist_le hx hy hxy
-    rw [hammingMinDist_punctureAt_code] at hd
-    omega
-  rw [← natCard_mul_hammingBallVolume_eq_iff _ 3 hsep, SetLike.coe_sort_coe,
-    natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin, Fintype.card_unique,
-    Nat.card_zmod]
+  rw [← natCard_mul_hammingBallVolume_eq_iff _ 3 (fun _ hx _ hy hxy ↦
+      Set.lt_hammingDist_of_lt_hammingMinDist
+        (by rw [hammingMinDist_punctureAt_code]; decide) hx hy hxy),
+    SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
+    Fintype.card_unique, Nat.card_zmod]
   simp only [Nat.hammingBallVolume_def]
   decide
 

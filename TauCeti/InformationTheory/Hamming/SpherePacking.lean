@@ -153,46 +153,31 @@ private theorem card_biUnion_hammingBall [DecidableEq ι] [Fintype α]
   simp_rw [card_hammingBall]
   rw [Finset.sum_const, smul_eq_mul]
 
-/-- **The sphere-packing (Hamming) bound** for a set of words: if distinct words of `C` lie at
-Hamming distance more than `2 t`, then `|C| · V_q(n, t) ≤ q^n`. -/
-theorem natCard_mul_hammingBallVolume_le [Finite α] (C : Set (ι → α)) (t : ℕ)
+/-- **The sphere-packing (Hamming) bound** for a finite code: if distinct words of `C` lie at
+Hamming distance more than `2 t`, then `#C · V_q(n, t) ≤ q^n`. -/
+theorem card_mul_hammingBallVolume_le [Fintype α] (C : Finset (ι → α)) (t : ℕ)
     (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
-    Nat.card C * (Nat.card α).hammingBallVolume (Fintype.card ι) t ≤
-      Nat.card α ^ Fintype.card ι := by
+    #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t ≤
+      Fintype.card α ^ Fintype.card ι := by
   classical
-  cases nonempty_fintype α
-  let C₀ : Finset (ι → α) := C.toFinite.toFinset
-  have hcard : Nat.card C = C₀.card := by
-    rw [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card C C.toFinite]
-  have hsep : ∀ x ∈ C₀, ∀ y ∈ C₀, x ≠ y → 2 * t < hammingDist x y := by
-    simpa only [C₀, Set.Finite.mem_toFinset] using hC
-  rw [hcard, Nat.card_eq_fintype_card, ← card_biUnion_hammingBall C₀ t hsep,
-    ← Fintype.card_fun, ← Finset.card_univ]
+  rw [← card_biUnion_hammingBall C t hC, ← Fintype.card_fun, ← Finset.card_univ]
   exact Finset.card_le_univ _
 
-/-- Equality holds in the sphere-packing bound for a set of words if and only if the code is
+/-- Equality holds in the sphere-packing bound for a finite code if and only if the code is
 perfect of radius `t`. -/
-theorem natCard_mul_hammingBallVolume_eq_iff [Finite α] (C : Set (ι → α)) (t : ℕ)
+theorem card_mul_hammingBallVolume_eq_iff [Fintype α] (C : Finset (ι → α)) (t : ℕ)
     (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
-    Nat.card C * (Nat.card α).hammingBallVolume (Fintype.card ι) t =
-        Nat.card α ^ Fintype.card ι ↔ IsPerfect C t := by
+    #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t =
+        Fintype.card α ^ Fintype.card ι ↔ IsPerfect (C : Set (ι → α)) t := by
   classical
-  cases nonempty_fintype α
-  let C₀ : Finset (ι → α) := C.toFinite.toFinset
-  have hcard : Nat.card C = C₀.card := by
-    rw [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card C C.toFinite]
-  have hsep : ∀ x ∈ C₀, ∀ y ∈ C₀, x ≠ y → 2 * t < hammingDist x y := by
-    simpa only [C₀, Set.Finite.mem_toFinset] using hC
   let B : Finset (ι → α) :=
-    C₀.biUnion fun x ↦ Finset.univ.filter fun y : ι → α ↦ hammingDist x y ≤ t
-  have hB : B.card = C₀.card * (Fintype.card α).hammingBallVolume (Fintype.card ι) t :=
-    card_biUnion_hammingBall C₀ t hsep
-  rw [hcard, Nat.card_eq_fintype_card, ← hB, ← Fintype.card_fun,
-    Finset.card_eq_iff_eq_univ B, Finset.eq_univ_iff_forall]
+    C.biUnion fun x ↦ Finset.univ.filter fun y : ι → α ↦ hammingDist x y ≤ t
+  have hB : B.card = C.card * (Fintype.card α).hammingBallVolume (Fintype.card ι) t :=
+    card_biUnion_hammingBall C t hC
+  rw [← hB, ← Fintype.card_fun, Finset.card_eq_iff_eq_univ B, Finset.eq_univ_iff_forall]
   constructor
   · intro h y
-    obtain ⟨c, hcC₀, hcy⟩ := Finset.mem_biUnion.mp (h y)
-    have hcC : c ∈ C := (Set.Finite.mem_toFinset _).mp hcC₀
+    obtain ⟨c, hcC, hcy⟩ := Finset.mem_biUnion.mp (h y)
     have hcy' : hammingDist y c ≤ t := by
       rw [hammingDist_comm]
       exact (Finset.mem_filter.mp hcy).2
@@ -204,35 +189,9 @@ theorem natCard_mul_hammingBallVolume_eq_iff [Finite α] (C : Set (ι → α)) (
     exact absurd hlt (by linarith [hc'y, hcy', htri])
   · intro hp y
     obtain ⟨c, hcC, hcy⟩ := hp.exists_hammingDist_le y
-    refine Finset.mem_biUnion.mpr ⟨c, (Set.Finite.mem_toFinset _).mpr hcC, ?_⟩
+    refine Finset.mem_biUnion.mpr ⟨c, hcC, ?_⟩
     rw [Finset.mem_filter, hammingDist_comm]
     exact ⟨Finset.mem_univ y, hcy⟩
-
-/-- A perfect code of radius `t` attains equality in the sphere-packing bound. -/
-theorem IsPerfect.natCard_mul_hammingBallVolume_eq [Finite α] {C : Set (ι → α)} {t : ℕ}
-    (hC : IsPerfect C t) :
-    Nat.card C * (Nat.card α).hammingBallVolume (Fintype.card ι) t =
-      Nat.card α ^ Fintype.card ι :=
-  (natCard_mul_hammingBallVolume_eq_iff C t fun _ hx _ hy hxy ↦
-    hC.lt_hammingDist hx hy hxy).mpr hC
-
-/-- **The sphere-packing (Hamming) bound** for a finite code: if distinct words of `C` lie at
-Hamming distance more than `2 t`, then `#C · V_q(n, t) ≤ q^n`. -/
-theorem card_mul_hammingBallVolume_le [Fintype α] (C : Finset (ι → α)) (t : ℕ)
-    (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
-    #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t ≤
-      Fintype.card α ^ Fintype.card ι := by
-  have h := natCard_mul_hammingBallVolume_le (C : Set (ι → α)) t hC
-  simpa only [Nat.card_eq_fintype_card, Finset.coe_sort_coe, Fintype.card_coe] using h
-
-/-- Equality holds in the sphere-packing bound for a finite code if and only if the code is
-perfect of radius `t`. -/
-theorem card_mul_hammingBallVolume_eq_iff [Fintype α] (C : Finset (ι → α)) (t : ℕ)
-    (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
-    #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t =
-        Fintype.card α ^ Fintype.card ι ↔ IsPerfect (C : Set (ι → α)) t := by
-  have h := natCard_mul_hammingBallVolume_eq_iff (C : Set (ι → α)) t hC
-  simpa only [Nat.card_eq_fintype_card, Finset.coe_sort_coe, Fintype.card_coe] using h
 
 /-- A finite perfect code of radius `t` attains equality in the sphere-packing bound. -/
 theorem IsPerfect.card_mul_hammingBallVolume_eq [Fintype α] {C : Finset (ι → α)} {t : ℕ}
@@ -240,6 +199,34 @@ theorem IsPerfect.card_mul_hammingBallVolume_eq [Fintype α] {C : Finset (ι →
     #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t =
       Fintype.card α ^ Fintype.card ι :=
   (card_mul_hammingBallVolume_eq_iff C t fun _ hx _ hy hxy ↦
+    hC.lt_hammingDist hx hy hxy).mpr hC
+
+/-- **The sphere-packing (Hamming) bound** for a set of words: if distinct words of `C` lie at
+Hamming distance more than `2 t`, then `|C| · V_q(n, t) ≤ q^n`. -/
+theorem natCard_mul_hammingBallVolume_le [Finite α] (C : Set (ι → α)) (t : ℕ)
+    (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
+    Nat.card C * (Nat.card α).hammingBallVolume (Fintype.card ι) t ≤
+      Nat.card α ^ Fintype.card ι := by
+  cases nonempty_fintype α
+  simpa [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card C C.toFinite, Nat.card_eq_fintype_card]
+    using card_mul_hammingBallVolume_le C.toFinite.toFinset t (by simpa using hC)
+
+/-- Equality holds in the sphere-packing bound for a set of words if and only if the code is
+perfect of radius `t`. -/
+theorem natCard_mul_hammingBallVolume_eq_iff [Finite α] (C : Set (ι → α)) (t : ℕ)
+    (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
+    Nat.card C * (Nat.card α).hammingBallVolume (Fintype.card ι) t =
+        Nat.card α ^ Fintype.card ι ↔ IsPerfect C t := by
+  cases nonempty_fintype α
+  simpa [Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card C C.toFinite, Nat.card_eq_fintype_card]
+    using card_mul_hammingBallVolume_eq_iff C.toFinite.toFinset t (by simpa using hC)
+
+/-- A perfect code of radius `t` attains equality in the sphere-packing bound. -/
+theorem IsPerfect.natCard_mul_hammingBallVolume_eq [Finite α] {C : Set (ι → α)} {t : ℕ}
+    (hC : IsPerfect C t) :
+    Nat.card C * (Nat.card α).hammingBallVolume (Fintype.card ι) t =
+      Nat.card α ^ Fintype.card ι :=
+  (natCard_mul_hammingBallVolume_eq_iff C t fun _ hx _ hy hxy ↦
     hC.lt_hammingDist hx hy hxy).mpr hC
 
 end SpherePacking
