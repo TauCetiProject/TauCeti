@@ -91,7 +91,7 @@ theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent
   have hμp := EuclideanSpace.euclideanHausdorffMeasure_eq_volume p
   have hb := (EuclideanSpace.basisFun (Fin p) ℝ).orthonormal
   -- The signed fibre counts of `f` and of its Lipschitz extension `g` agree almost everywhere.
-  have hae := hf.signedFiberCount_ae_eq_of_eqOn (volume_fullSimplex_diff_interior p) hfg
+  have hae := signedFiberCount_ae_eq_of_eqOn (volume_fullSimplex_diff_interior p) hfg
   have hgi := hg.lipschitzOnWith.integrable_signedFiberCount hs hvol
   rw [lipschitzPushforward_congr (hfg.mono (dsupport_simplexCurrent_subset _)),
     lipschitzPushforward_simplexCurrent_top_eq_frameCurrent_of_lipschitzWith hg]

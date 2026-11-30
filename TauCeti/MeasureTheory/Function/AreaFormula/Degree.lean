@@ -45,13 +45,15 @@ integrable. The second half is that `N⁺(y) - N⁻(y) = deg f` at every regular
 regular value by Sard's theorem (`MeasureTheory.addHaar_image_eq_zero_of_det_fderivWithin_eq_zero`).
 
 The formula also holds for a proper map `f : U → V` between open subsets of `E`, with `V`
-preconnected, which agrees on `U` with a map `φ : E → E` that is `C¹` on `U`, and a continuous `g`
-compactly supported in `V`:
+preconnected, which agrees on `U` with a map `φ : E → E` differentiable on `U`, and an almost
+everywhere strongly measurable `g` supported in `V` with `det Dφ • g ∘ φ` integrable on `U`:
 
 `∫_U det Dφ(x) • g (φ x) dx = deg f • ∫ g(y) dy`,
 
 where `deg f` is the degree of `f` for the orientations of `U` and `V` restricted from that of `E`
 (`TauCeti.HomologicalOrientation.integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral`).
+When `φ` is `C¹` on `U` and `g` is continuous with compact support in `V`, the integrability is
+automatic (`integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral_of_hasCompactSupport`).
 For a proper `C¹` self-map `θ` of an open disc `D` in the plane this is `∫_D θ^* β = deg θ ∫_D β`
 for compactly supported two-forms `β` on `D`. The proof applies the signed area formula on `U`
 (`TauCeti.setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul`), with the degree of
@@ -66,6 +68,8 @@ for compactly supported two-forms `β` on `D`. The proof applies the signed area
   the degree formula for continuous compactly supported functions.
 * `TauCeti.HomologicalOrientation.integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral`:
   the degree formula for maps between open subsets.
+* `integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral_of_hasCompactSupport`: the degree
+  formula for maps between open subsets and continuous compactly supported functions.
 
 ## References
 
@@ -138,25 +142,61 @@ theorem integral_det_fderiv_smul_comp_eq_degree_smul_integral_of_hasCompactSuppo
 /-- **The degree formula for integrals over open subsets.** Let `o` be an orientation of the
 finite-dimensional real inner product space `E`, let `U` and `V` be open subsets of `E`, oriented
 by restricting `o`, with `V` preconnected, and let `f : U → V` be a proper map agreeing on `U`
-with a map `φ : E → E` that is `C¹` on `U`. For every continuous compactly supported
-`g : E → F` whose support lies in `V`,
+with a map `φ : E → E` differentiable on `U`. For every almost everywhere strongly measurable
+`g : E → F` whose support lies in `V` such that `det Dφ(x) • g (φ x)` is integrable on `U`,
+
+`∫_U det Dφ(x) • g (φ x) dx = deg f • ∫ g(y) dy`,
+
+where `deg f` is the degree of `f : U → V`. -/
+theorem integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral
+    (o : HomologicalOrientation E E n) (hE : finrank ℝ E = n) {U V : TopologicalSpace.Opens E}
+    [PreconnectedSpace V] {f : C(U, V)} (hp : IsProperMap f) {φ : E → E}
+    (hφ : ∀ z : U, φ z = f z) (hφd : DifferentiableOn ℝ φ U) {g : E → F}
+    (hg : AEStronglyMeasurable g volume) (hgV : support g ⊆ V)
+    (hint : IntegrableOn (fun x ↦ (fderiv ℝ φ x).det • g (φ x)) U) :
+    ∫ x in U, (fderiv ℝ φ x).det • g (φ x) =
+      (o.comap U.isOpenEmbedding').degree (o.comap V.isOpenEmbedding') hE f • ∫ y, g y := by
+  classical
+  have hd : ∀ x ∈ (U : Set E), HasFDerivAt φ (fderiv ℝ φ x) x := fun x hx ↦
+    ((hφd x hx).differentiableAt (U.isOpen.mem_nhds hx)).hasFDerivAt
+  -- By Sard's theorem almost every point is a regular value of `φ` on `U`.
+  have hsard : ∀ᵐ y, ∀ x ∈ (U : Set E), φ x = y → (fderiv ℝ φ x).det ≠ 0 := by
+    have h0 := addHaar_image_eq_zero_of_det_fderivWithin_eq_zero (μ := volume) (f := φ)
+      (s := (U : Set E) ∩ {x | (fderiv ℝ φ x).det = 0})
+      (fun x hx ↦ (hd x hx.1).hasFDerivWithinAt) fun x hx ↦ hx.2
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with y hy x hx hxy hJx
+    exact hy ⟨x, ⟨hx, hJx⟩, hxy⟩
+  rw [setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul U.isOpen.measurableSet
+    hg hint, ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
+  -- At a regular value in `V`, the signed fibre count of `U` is the degree.
+  refine integral_congr_ae (hsard.mono fun y hy ↦ ?_)
+  by_cases hgy : g y = 0
+  · simp [hgy]
+  have hyV : y ∈ (V : Set E) := hgV hgy
+  dsimp only
+  rw [signedFiberCount_def, o.degree_comap_eq_ncard_sub_ncard hE hp hφ (f' := fderiv ℝ φ)
+    (y := ⟨y, hyV⟩) (fun x _ ↦ hd x x.property)
+      fun x hx ↦ hy x x.property ((hφ x).trans (congrArg Subtype.val hx))]
+
+/-- **The degree formula for integrals of compactly supported functions over open subsets.** Let
+`o` be an orientation of the finite-dimensional real inner product space `E`, let `U` and `V` be
+open subsets of `E`, oriented by restricting `o`, with `V` preconnected, and let `f : U → V` be a
+proper map agreeing on `U` with a map `φ : E → E` that is `C¹` on `U`. For every continuous
+compactly supported `g : E → F` whose support lies in `V`,
 
 `∫_U det Dφ(x) • g (φ x) dx = deg f • ∫ g(y) dy`,
 
 where `deg f` is the degree of `f : U → V`. For an open disc `U = V = D` in the plane and a two-form
 `β = b dy₁ ∧ dy₂` compactly supported in `D`, this is `∫_D θ^* β = deg θ ∫_D β` for a proper `C¹`
 self-map `θ` of `D`. -/
-theorem integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral
+theorem integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral_of_hasCompactSupport
     (o : HomologicalOrientation E E n) (hE : finrank ℝ E = n) {U V : TopologicalSpace.Opens E}
     [PreconnectedSpace V] {f : C(U, V)} (hp : IsProperMap f) {φ : E → E}
     (hφ : ∀ z : U, φ z = f z) (hφd : ContDiffOn ℝ 1 φ U) {g : E → F} (hg : Continuous g)
     (hgc : HasCompactSupport g) (hgV : tsupport g ⊆ V) :
     ∫ x in U, (fderiv ℝ φ x).det • g (φ x) =
       (o.comap U.isOpenEmbedding').degree (o.comap V.isOpenEmbedding') hE f • ∫ y, g y := by
-  classical
   have hs : IsOpen (U : Set E) := U.isOpen
-  have hd : ∀ x ∈ (U : Set E), HasFDerivAt φ (fderiv ℝ φ x) x := fun x hx ↦
-    ((hφd.differentiableOn one_ne_zero x hx).differentiableAt (hs.mem_nhds hx)).hasFDerivAt
   have hJ : ContinuousOn (fun x ↦ (fderiv ℝ φ x).det) U :=
     ContinuousLinearMap.continuous_det.comp_continuousOn
       (hφd.continuousOn_fderiv_of_isOpen hs le_rfl)
@@ -169,32 +209,16 @@ theorem integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral
   have hCs : Subtype.val '' (f ⁻¹' (Subtype.val ⁻¹' tsupport g)) ⊆ U := by
     rintro _ ⟨z, -, rfl⟩
     exact z.property
-  have hint : IntegrableOn (fun x ↦ (fderiv ℝ φ x).det • g (φ x)) U :=
-    (((hJ.smul (hg.comp_continuousOn hφd.continuousOn)).mono hCs).integrableOn_compact'
-      hC hC.measurableSet).of_forall_sdiff_eq_zero hs.measurableSet fun x hx ↦ by
-        by_cases hgx : g (φ x) = 0
-        · simp [hgx]
-        · refine absurd ⟨⟨x, hx.1⟩, ?_, rfl⟩ hx.2
-          rw [mem_preimage, mem_preimage, ← hφ]
-          exact subset_tsupport g hgx
-  -- By Sard's theorem almost every point is a regular value of `φ` on `U`.
-  have hsard : ∀ᵐ y, ∀ x ∈ (U : Set E), φ x = y → (fderiv ℝ φ x).det ≠ 0 := by
-    have h0 := addHaar_image_eq_zero_of_det_fderivWithin_eq_zero (μ := volume) (f := φ)
-      (s := (U : Set E) ∩ {x | (fderiv ℝ φ x).det = 0})
-      (fun x hx ↦ (hd x hx.1).hasFDerivWithinAt) fun x hx ↦ hx.2
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with y hy x hx hxy hJx
-    exact hy ⟨x, ⟨hx, hJx⟩, hxy⟩
-  rw [setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul hs.measurableSet
-    hg.aestronglyMeasurable hint, ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
-  -- At a regular value in `V`, the signed fibre count of `U` is the degree.
-  refine integral_congr_ae (hsard.mono fun y hy ↦ ?_)
-  by_cases hgy : g y = 0
-  · simp [hgy]
-  have hyV : y ∈ (V : Set E) := hgV (subset_tsupport g hgy)
-  dsimp only
-  rw [signedFiberCount_def, o.degree_comap_eq_ncard_sub_ncard hE hp hφ (f' := fderiv ℝ φ)
-    (y := ⟨y, hyV⟩) (fun x _ ↦ hd x x.property)
-      fun x hx ↦ hy x x.property ((hφ x).trans (congrArg Subtype.val hx))]
+  refine o.integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral hE hp hφ
+    (hφd.differentiableOn one_ne_zero) hg.aestronglyMeasurable
+    ((subset_tsupport g).trans hgV) ?_
+  exact (((hJ.smul (hg.comp_continuousOn hφd.continuousOn)).mono hCs).integrableOn_compact'
+    hC hC.measurableSet).of_forall_sdiff_eq_zero hs.measurableSet fun x hx ↦ by
+      by_cases hgx : g (φ x) = 0
+      · simp [hgx]
+      · refine absurd ⟨⟨x, hx.1⟩, ?_, rfl⟩ hx.2
+        rw [mem_preimage, mem_preimage, ← hφ]
+        exact subset_tsupport g hgx
 
 end HomologicalOrientation
 
