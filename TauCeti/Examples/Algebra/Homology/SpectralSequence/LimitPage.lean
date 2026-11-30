@@ -88,9 +88,7 @@ example (X : κ → C) (s : ℤ) (hs : r₀ ≤ s) (pq : κ) :
 
 /-- The zero spectral sequence has `IsZero (limitPage pq)`. -/
 example (pq : κ) : IsZero ((graded c r₀ (fun _ : κ ↦ (0 : C))).limitPage pq) :=
-  IsZero.of_iso (isZero_zero C)
-    ((graded c r₀ (fun _ : κ ↦ (0 : C))).limitPageIsoPageX pq r₀ le_rfl
-      ((degeneratesAt_graded c r₀ (fun _ : κ ↦ (0 : C))).stabilisesAt pq))
+  (graded c r₀ _).isZero_limitPage_of_isZero_page_X pq r₀ le_rfl (isZero_zero C)
 
 end Graded
 
@@ -227,11 +225,10 @@ instance hasLimitPageAt_timesTwoPage2 (pq : ℕ × ℕ) : timesTwoPage2.HasLimit
     (degeneratesAt_timesTwoPage2_three.stabilisesAt pq)
 
 lemma isZero_limitPage_timesTwoPage2_zero_one : IsZero (timesTwoPage2.limitPage (0, 1)) := by
-  have hst := degeneratesAt_timesTwoPage2_three.stabilisesAt (0, 1)
   have h3 : IsZero ((timesTwoPage2.page 3 (by norm_num)).X (0, 1)) := by
     rw [timesTwoPage2_page, timesTwoPage_of_ne (by norm_num)]
     exact isZero_page3Obj pair_ne
-  exact h3.of_iso (timesTwoPage2.limitPageIsoPageX (0, 1) 3 (by norm_num) hst)
+  exact timesTwoPage2.isZero_limitPage_of_isZero_page_X (0, 1) 3 (by norm_num) h3
 
 /-- At `(2, 0)`, the limit page of `timesTwoPage2` is isomorphic to `cokernel (×2)`. -/
 def targetCokIsoLimitPage : targetCok ≅ timesTwoPage2.limitPage (2, 0) :=
@@ -279,10 +276,8 @@ example :
     rw [filteredTimesTwo.isZero_page_X_iff ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num)]
     rw [hZ] at hBZ ⊢
     exact le_antisymm hBZ bot_le
-  have hst : filteredTimesTwo.StabilisesAt ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num) :=
-    filteredTimesTwo.stabilisesAt_of_isZero_page_X ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num) hX
-  refine ⟨hX, hst, fun {_} ↦ hX.of_iso (filteredTimesTwo.limitPageIsoPageX ((1 : ℤ), (-1 : ℤ))
-    3 (by norm_num) hst)⟩
+  exact ⟨hX, filteredTimesTwo.stabilisesAt_of_isZero_page_X ((1 : ℤ), (-1 : ℤ)) 3 (by norm_num) hX,
+    fun {_} ↦ filteredTimesTwo.isZero_limitPage_of_isZero_page_X _ 3 (by norm_num) hX⟩
 
 end FilteredTimesTwo
 

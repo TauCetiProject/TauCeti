@@ -271,28 +271,6 @@ lemma boundariesSubobject_eq_preimage_fromPage (s : ℤ) (hs : r₀ ≤ s) (r : 
       (E.pagePresentation pq s hs).preimage ((E.fromPage s hs).boundariesSubobject pq r hsr) :=
   congrArg SubquotientPresentation.B (E.pagePresentation_eq_comp_fromPage pq s hs r hsr)
 
-/-- Under the order isomorphism of the page-`s` presentation, the rebased cycles at page `r ≥ s`
-correspond to `Z_r(pq)` in `[B_s(pq), Z_s(pq)]`. -/
-lemma orderIso_fromPage_cyclesSubobject (s : ℤ) (hs : r₀ ≤ s) (r : ℤ) (hsr : s ≤ r) :
-    (E.pagePresentation pq s hs).orderIso ((E.fromPage s hs).cyclesSubobject pq r hsr) =
-      ⟨E.cyclesSubobject pq r (hs.trans hsr),
-        (E.pagePresentation_B pq s hs).symm ▸
-          E.boundariesSubobject_le_cyclesSubobject pq s r hs (hs.trans hsr),
-        (E.pagePresentation_Z pq s hs).symm ▸ E.cyclesSubobject_anti pq hs hsr⟩ :=
-  Subtype.ext ((SubquotientPresentation.coe_orderIso_apply _ _).trans
-    (E.cyclesSubobject_eq_preimage_fromPage pq s hs r hsr).symm)
-
-/-- Under the order isomorphism of the page-`s` presentation, the rebased boundaries at page `r ≥ s`
-correspond to `B_r(pq)` in `[B_s(pq), Z_s(pq)]`. -/
-lemma orderIso_fromPage_boundariesSubobject (s : ℤ) (hs : r₀ ≤ s) (r : ℤ) (hsr : s ≤ r) :
-    (E.pagePresentation pq s hs).orderIso ((E.fromPage s hs).boundariesSubobject pq r hsr) =
-      ⟨E.boundariesSubobject pq r (hs.trans hsr),
-        (E.pagePresentation_B pq s hs).symm ▸ E.boundariesSubobject_mono pq hs hsr,
-        (E.pagePresentation_Z pq s hs).symm ▸
-          E.boundariesSubobject_le_cyclesSubobject pq r s (hs.trans hsr) hs⟩ :=
-  Subtype.ext ((SubquotientPresentation.coe_orderIso_apply _ _).trans
-    (E.boundariesSubobject_eq_preimage_fromPage pq s hs r hsr).symm)
-
 end Tower
 
 section Naturality
