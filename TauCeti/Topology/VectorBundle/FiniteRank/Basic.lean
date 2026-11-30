@@ -773,6 +773,8 @@ theorem ofLinearEquivIso_injective {Φ₁ Φ₂ : ∀ x, E₀ x ≃L[𝕜] E₁ 
   funext x; ext v
   have hx := congrArg (fun γ ↦ γ.hom.fiberMap x ((ofLinearEquivFiberEquiv c₀ E₀ x).symm v)) h
   rw [fiberMap_ofLinearEquivIso_hom, fiberMap_ofLinearEquivIso_hom] at hx
+  -- `fiberMap_ofLinearEquivIso_hom` coerces across the `VectorBundleCore.Fiber` alias, which
+  -- prevents `ContinuousLinearEquiv.coe_coe` from matching; `change` normalizes the coercion.
   change ((ofLinearEquivFiberEquiv c₀ E₀ x).trans
       ((Φ₁ x).trans (ofLinearEquivFiberEquiv c₁ E₁ x).symm))
       ((ofLinearEquivFiberEquiv c₀ E₀ x).symm v) =
@@ -822,6 +824,7 @@ theorem exists_continuousLinearEquiv_of_ofLinearEquiv_iso {n : ℕ}
           p.snd).symm
   refine ⟨Φ, hΦ, Iso.ext <| hom_ext fun x ↦ ContinuousLinearMap.ext fun w ↦ ?_⟩
   rw [fiberMap_ofLinearEquivIso_hom]
+  -- Normalize the `VectorBundleCore.Fiber` and `ofLinearEquiv.rank` aliases before `simp`.
   change ((e₀ x).trans ((Φ x).trans (e₁ x).symm)) w = β.hom.fiberMap x w
   simp only [Φ, f, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.coe_coe,
     ContinuousLinearEquiv.coe_ofContinuousLinearMap, ContinuousLinearMap.comp_apply,

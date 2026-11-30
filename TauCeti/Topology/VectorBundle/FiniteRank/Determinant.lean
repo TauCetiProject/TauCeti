@@ -121,7 +121,10 @@ private theorem fiberMap_exteriorPower_top_zero {r : ℕ} {A D : FiniteRankBundl
         exteriorPowerTopScalar A hA w) (fun _ _ f w ↦ ?_) hA hD f w
   simp [exteriorPowerTopScalar, fiberMap_exteriorPower_map,
     ContinuousLinearMap.exteriorPowerCoords_self,
-    normalizedFiberMap_eq_of_heq f rfl rfl x _ HEq.rfl]; rfl
+    normalizedFiberMap_eq_of_heq f rfl rfl x _ HEq.rfl]
+  -- `((exteriorPower 𝕜 B r).obj _).rank = r.choose r` definitionally (`rank_exteriorPower_obj`),
+  -- preventing `smul_apply` from matching `w`'s type directly.
+  rfl
 /-- On scalar coordinates, `detMap r f hA hD` multiplies by `(normalizedFiberMap f hA hD x).det`. -/
 theorem detScalarEquiv_fiberMap_detMap (r : ℕ) {A D : FiniteRankBundleCore 𝕜 B} (f : A ⟶ D)
     (hA : A.rank = r) (hD : D.rank = r) (x : B) (u : Fin A.det.rank → 𝕜) : detScalarEquiv D
@@ -235,7 +238,7 @@ theorem pullbackMap_detIso_inv (r : ℕ) {A D : FiniteRankBundleCore 𝕜 B} (e 
     (hA : A.rank = r) (hD : D.rank = r) (f : C(X, B)) :
     pullbackMap (detIso r e hA hD).inv f = eqToHom (pullback_det D f) ≫
       (detIso r ((pullbackFunctor f).mapIso e) hA hD).inv ≫ eqToHom (pullback_det A f).symm := by
-  simp only [detIso_inv, pullbackMap_detMap]; rfl
+  simp only [detIso_inv, Functor.mapIso_inv, pullbackMap_detMap]
 /-- Pulling back commutes with `detIso` as an isomorphism via `pullback_det`. -/
 theorem pullbackFunctor_mapIso_detIso (r : ℕ) {A D : FiniteRankBundleCore 𝕜 B} (e : A ≅ D)
     (hA : A.rank = r) (hD : D.rank = r) (f : C(X, B)) :

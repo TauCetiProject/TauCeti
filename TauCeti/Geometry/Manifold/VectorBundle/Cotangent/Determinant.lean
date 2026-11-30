@@ -571,7 +571,10 @@ theorem cotangentDetBundleCanonicalEquiv_ofLinearEquivDetFiberEquiv
         Trivialization.continuousLinearMapAt_symmL _ (mem_baseSet_trivializationAt E
           (TangentSpace I) x), Basis.dualCoords_equivFunL_symm_apply]
       simp [Pi.single_apply, Matrix.one_apply, eq_comm]
-    rw [hmat, Matrix.det_one, mul_one]; dsimp only [V, cotangentCore]; rfl
+    rw [hmat, Matrix.det_one, mul_one]
+    -- `u` has type `(ofLinearEquiv …).det.core.Fiber x`; `FiniteRankBundleCore.det` is unexposed
+    -- and `VectorBundleCore.Fiber` is an alias, preventing `rw [← cotangentCore_def]`.
+    dsimp only [V, cotangentCore]; rfl
   refine (CanonicalBundle.eq_smul_coordForm (b := b) (mem_chart_source H x) _).trans ?_
   rw [CanonicalBundle.trivializationAt_apply_snd_basis, heval,
     ← cotangentDetCanonicalFiberEquiv_apply b x u]
