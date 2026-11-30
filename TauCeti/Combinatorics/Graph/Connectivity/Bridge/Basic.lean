@@ -30,14 +30,20 @@ cut, `Graph.IsBridge`.  This file characterizes bridges through edge-labelled wa
 
 Consequently loops are never bridges, and neither is an edge having a distinct parallel edge.
 
-Deleting an edge joining `x` and `y` affects only the connected component containing them:
-`Graph.IsLink.reachable_iff_reachable_deleteEdges_or` shows that this component splits into the
-components of `x` and of `y` in the deletion, which are distinct exactly when the edge is a
-bridge, and `Graph.IsLink.reachable_deleteEdges_iff_of_not_reachable` that reachability elsewhere
-is unchanged.  Counting components, `Graph.isBridge_iff_componentCount_deleteEdges_eq_add_one`
-shows that, when there are finitely many components, an edge is a bridge exactly when deleting it
-increases the number of connected components by one; deleting any other edge leaves the number
-unchanged (`Graph.componentCount_deleteEdges_of_not_isBridge`).  Collecting the bridges into
+Deleting an edge joining `x` and `y` affects only the connected component containing them.
+`Graph.deleteEdgeComponentMap` maps the components after deletion to the original components and
+`Graph.deleteEdgeComponentMap_surjective` shows that it is surjective.  The fibre over the
+component of the ends consists exactly of their two components after deletion
+(`Graph.IsLink.deleteEdgeComponentMap_eq_iff`), which are distinct exactly when the edge is a
+bridge (`Graph.IsLink.isBridge_iff_connectedComponentOf_deleteEdges_ne`).  The supporting lemma
+`Graph.IsLink.reachable_iff_reachable_deleteEdges_or` gives the corresponding reachability
+alternative, while `Graph.IsLink.reachable_deleteEdges_iff_of_not_reachable` shows that
+reachability elsewhere is unchanged.  This component-splitting characterization follows R.
+Diestel, *Graph Theory*, 5th ed., Graduate Texts in Mathematics 173, Springer, 2017, Section 1.4.
+Counting components, `Graph.isBridge_iff_componentCount_deleteEdges_eq_add_one` shows that, when
+there are finitely many components, an edge is a bridge exactly when deleting it increases the
+number of connected components by one; deleting any other edge leaves the number unchanged
+(`Graph.componentCount_deleteEdges_of_not_isBridge`).  Collecting the bridges into
 `Graph.bridgeSet`, `Graph.componentCount_deleteEdges_of_subset_bridgeSet_of_finite` shows that,
 with finitely many components, deleting a finite set of bridges adds one component per deleted
 bridge.  With finitely many actual vertices, `G` has finitely many bridges
@@ -157,15 +163,8 @@ theorem deleteEdgeComponentMap_connectedComponentOf (G : Graph α β) (e : β) (
 /-- Deleting one edge does not remove any connected component: every original component is the
 image of a component after deletion. -/
 theorem deleteEdgeComponentMap_surjective (G : Graph α β) (e : β) :
-    Function.Surjective (G.deleteEdgeComponentMap e) := by
-  intro C
-  obtain ⟨z, hzC⟩ := C.property.nonempty
-  have hzG : z ∈ V(G) := C.property.le.vertexSet_mono hzC
-  have hz : z ∈ V(G.deleteEdges {e}) := by simpa using hzG
-  refine ⟨(G.deleteEdges {e}).connectedComponentOf z hz, ?_⟩
-  rw [deleteEdgeComponentMap_connectedComponentOf]
-  exact ConnectedComponent.eq_of_mem_of_mem
-    (mem_vertexSet_connectedComponentOf_self hzG) hzC
+    Function.Surjective (G.deleteEdgeComponentMap e) :=
+  ConnectedComponent.mapOfLE_surjective (G.deleteEdges_isSpanningSubgraph {e})
 
 /-- The components after deleting an edge that map to the original component of its ends are
 exactly the components containing the two ends. They may coincide when the edge is not a bridge. -/
@@ -180,26 +179,16 @@ theorem IsLink.deleteEdgeComponentMap_eq_iff (h : G.IsLink e x y)
   · intro hC
     obtain ⟨z, hzC⟩ := C.property.nonempty
     have hz : z ∈ V(G.deleteEdges {e}) := C.property.le.vertexSet_mono hzC
-    have hxz : G.Reachable x z := by
-      apply Reachable.symm
-      rw [← connectedComponentOf_eq_connectedComponentOf_iff
-        (deleteEdges_le.vertexSet_mono hz) h.left_mem]
-      calc
-        G.connectedComponentOf z (deleteEdges_le.vertexSet_mono hz) =
-            G.deleteEdgeComponentMap e
-              ((G.deleteEdges {e}).connectedComponentOf z hz) :=
-          (deleteEdgeComponentMap_connectedComponentOf G e z hz).symm
-        _ = G.deleteEdgeComponentMap e C :=
-          congrArg (G.deleteEdgeComponentMap e) (C.eq_connectedComponentOf hzC).symm
-        _ = G.connectedComponentOf x h.left_mem := hC
+    have hxz : G.Reachable x z :=
+      (mem_vertexSet_connectedComponentOf_iff h.left_mem).mp
+        (hC ▸ C.mem_vertexSet_mapOfLE deleteEdges_le hzC)
+    rw [C.eq_connectedComponentOf hzC]
     rcases h.reachable_iff_reachable_deleteEdges_or.mp hxz with hxz | hyz
     · left
-      rw [C.eq_connectedComponentOf hzC,
-        connectedComponentOf_eq_connectedComponentOf_iff hz hx]
+      rw [connectedComponentOf_eq_connectedComponentOf_iff hz hx]
       exact hxz.symm
     · right
-      rw [C.eq_connectedComponentOf hzC,
-        connectedComponentOf_eq_connectedComponentOf_iff hz hy]
+      rw [connectedComponentOf_eq_connectedComponentOf_iff hz hy]
       exact hyz.symm
   · rintro (rfl | rfl)
     · exact deleteEdgeComponentMap_connectedComponentOf G e x hx
