@@ -190,7 +190,8 @@ theorem exists_simpleHolding_simpleGains_eq_sum [OrderBot ι] {mΩ : MeasurableS
 
 /-- The sum of two simple strategies on nondecreasing grids is one simple strategy on a strictly
 increasing common grid starting at the bottom time, with heights still chosen at the left endpoints
-of their intervals. Holdings and gains against every price path are added. -/
+of their intervals and bounded pointwise by the sum of the original absolute heights. Holdings and
+gains against every price path are added. -/
 theorem exists_simpleHolding_simpleGains_eq_add [OrderBot ι] {mΩ : MeasurableSpace Ω}
     (ℱ : Filtration ι mΩ) {τ σ : ℕ → ι} {n m : ℕ} {a b : ℕ → Ω → ℝ}
     (hτ : MonotoneOn τ (Set.Iic n)) (hσ : MonotoneOn σ (Set.Iic m))
@@ -199,16 +200,18 @@ theorem exists_simpleHolding_simpleGains_eq_add [OrderBot ι] {mΩ : MeasurableS
     ∃ (N : ℕ) (ρ : ℕ → ι) (c : ℕ → Ω → ℝ),
       ρ 0 = ⊥ ∧ StrictMonoOn ρ (Set.Iic N) ∧
       (∀ j < N, StronglyMeasurable[ℱ (ρ j)] (c j)) ∧
+      (∀ j < N, ∀ ω, ‖c j ω‖ ≤ (∑ i ∈ range n, ‖a i ω‖) + ∑ i ∈ range m, ‖b i ω‖) ∧
       (∀ t ω, simpleHolding ρ N c t ω = simpleHolding τ n a t ω + simpleHolding σ m b t ω) ∧
       ∀ (X : ι → Ω → ℝ) t ω, simpleGains ρ N c X t ω =
         simpleGains τ n a X t ω + simpleGains σ m b X t ω := by
-  obtain ⟨N, ρ, c, hρ₀, hρ, -, -, hc, -, -, hhold, hgain⟩ :=
+  obtain ⟨N, ρ, c, hρ₀, hρ, -, -, hc, -, hbdd, hhold, hgain⟩ :=
     exists_simpleHolding_simpleGains_eq_sum ℱ ((range n).disjSum (range m)) (Sum.elim τ σ)
       (Sum.elim (fun j ↦ τ (j + 1)) fun j ↦ σ (j + 1)) (Sum.elim a b) (by
       rintro (j | j) hj <;> simp only [inl_mem_disjSum, inr_mem_disjSum, mem_range] at hj
       · exact ha j hj
       · exact hb j hj)
-  refine ⟨N, ρ, c, hρ₀, hρ, fun j _ ↦ hc j, fun t ω ↦ ?_, fun X t ω ↦ ?_⟩
+  refine ⟨N, ρ, c, hρ₀, hρ, fun j _ ↦ hc j, fun j hj ω ↦ ?_, fun t ω ↦ ?_, fun X t ω ↦ ?_⟩
+  · simpa only [sum_disjSum, Sum.elim_inl, Sum.elim_inr] using hbdd j hj ω
   · rw [hhold, sum_disjSum, simpleHolding_def, simpleHolding_def]
     simp only [Sum.elim_inl, Sum.elim_inr]
   · rw [hgain, sum_disjSum, simpleGains_def, simpleGains_def]
@@ -219,7 +222,8 @@ theorem exists_simpleHolding_simpleGains_eq_add [OrderBot ι] {mΩ : MeasurableS
 
 /-- The difference of two simple strategies on nondecreasing grids is one simple strategy on a
 strictly increasing common grid starting at the bottom time, with heights still chosen at the left
-endpoints of their intervals. Holdings and gains against every price path are subtracted. -/
+endpoints of their intervals and bounded pointwise by the sum of the original absolute heights.
+Holdings and gains against every price path are subtracted. -/
 theorem exists_simpleHolding_simpleGains_eq_sub [OrderBot ι] {mΩ : MeasurableSpace Ω}
     (ℱ : Filtration ι mΩ) {τ σ : ℕ → ι} {n m : ℕ} {a b : ℕ → Ω → ℝ}
     (hτ : MonotoneOn τ (Set.Iic n)) (hσ : MonotoneOn σ (Set.Iic m))
@@ -228,12 +232,15 @@ theorem exists_simpleHolding_simpleGains_eq_sub [OrderBot ι] {mΩ : MeasurableS
     ∃ (N : ℕ) (ρ : ℕ → ι) (c : ℕ → Ω → ℝ),
       ρ 0 = ⊥ ∧ StrictMonoOn ρ (Set.Iic N) ∧
       (∀ j < N, StronglyMeasurable[ℱ (ρ j)] (c j)) ∧
+      (∀ j < N, ∀ ω, ‖c j ω‖ ≤ (∑ i ∈ range n, ‖a i ω‖) + ∑ i ∈ range m, ‖b i ω‖) ∧
       (∀ t ω, simpleHolding ρ N c t ω = simpleHolding τ n a t ω - simpleHolding σ m b t ω) ∧
       ∀ (X : ι → Ω → ℝ) t ω, simpleGains ρ N c X t ω =
         simpleGains τ n a X t ω - simpleGains σ m b X t ω := by
-  obtain ⟨N, ρ, c, hρ₀, hρ, hc, hhold, hgain⟩ := exists_simpleHolding_simpleGains_eq_add ℱ hτ hσ
-    ha (b := (-1 : ℝ) • b) fun j hj ↦ (hb j hj).const_mul (-1)
-  refine ⟨N, ρ, c, hρ₀, hρ, hc, fun t ω ↦ ?_, fun X t ω ↦ ?_⟩
+  obtain ⟨N, ρ, c, hρ₀, hρ, hc, hbdd, hhold, hgain⟩ :=
+    exists_simpleHolding_simpleGains_eq_add ℱ hτ hσ
+      ha (b := (-1 : ℝ) • b) fun j hj ↦ (hb j hj).const_mul (-1)
+  refine ⟨N, ρ, c, hρ₀, hρ, hc, fun j hj ω ↦ ?_, fun t ω ↦ ?_, fun X t ω ↦ ?_⟩
+  · simpa [norm_neg] using hbdd j hj ω
   · rw [hhold t ω, simpleHolding_smul, neg_one_mul, ← sub_eq_add_neg]
   · rw [hgain X t ω, simpleGains_smul, neg_one_mul, ← sub_eq_add_neg]
 

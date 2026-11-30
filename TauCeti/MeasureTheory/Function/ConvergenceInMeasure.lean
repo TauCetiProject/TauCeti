@@ -73,6 +73,8 @@ between equivalent finite measures.
   in mean square has an almost everywhere convergent subsequence.
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
   `φ x (f n x) ≤ c n`, for continuous `φ x`, pass to the limit in mean square.
+* `MeasureTheory.tendsto_measure_of_subset_union`: an event covered by two events of vanishing
+  measure has vanishing measure, along any filter and on varying spaces.
 * `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event covered by finitely many
   events of vanishing measure has vanishing measure, along any filter and on varying spaces.
 * `Topology.IsInducing.tendsto_measure_notMem_nhds_iff`: convergence in measure to a constant
@@ -674,6 +676,21 @@ theorem TendstoInMeasure.mul [Zero R] [Mul R] [PseudoMetricSpace R] [IsBoundedSM
 
 end Algebra
 
+/-- **A binary union bound along a filter.** If `A i ⊆ S i ∪ B i` for all `i` and both `P i (S i)`
+and `P i (B i)` tend to zero along `l`, then `P i (A i)` tends to zero. The sample spaces and
+measures may vary with the index, and no measurability is needed because the statement uses
+outer measures. -/
+theorem tendsto_measure_of_subset_union {ι : Type*} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {P : (i : ι) → Measure (Ω i)} {l : Filter ι}
+    {A S B : (i : ι) → Set (Ω i)}
+    (hS : Tendsto (fun i ↦ P i (S i)) l (𝓝 0))
+    (hB : Tendsto (fun i ↦ P i (B i)) l (𝓝 0))
+    (hsub : ∀ i, A i ⊆ S i ∪ B i) :
+    Tendsto (fun i ↦ P i (A i)) l (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa only [add_zero] using hS.add hB) (fun _ ↦ zero_le) fun i ↦
+      (measure_mono (hsub i)).trans (measure_union_le _ _)
+
 /-- On a finite measure space, fixed-threshold tail convergence to `0` of measurable `ℝ≥0∞`-valued
 errors transfers along any countably generated filter to another measurable error family that is
 dominated by it eventually in the filter for almost every sample point. -/
@@ -693,10 +710,8 @@ theorem tendsto_measure_ge_of_ae_eventually_le {α ι : Type*} {mα : Measurable
         simp only [B, Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false,
           not_and, not_not]
         exact fun hεE ↦ hεE.trans hi)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa only [add_zero] using hlim.add hB) (fun _ ↦ zero_le) fun i ↦
-    (measure_mono fun x hx ↦ by simp only [B, Set.mem_union, Set.mem_sdiff]; tauto).trans
-      (measure_union_le _ _)
+  exact tendsto_measure_of_subset_union hlim hB fun i x hx ↦ by
+    simp only [B, Set.mem_union, Set.mem_sdiff]; tauto
 
 /-- Monotonicity in the inner measure transfers convergence to `0` in `ν`-measure of lower
 integrals `y ↦ ∫⁻ x, f i x y ∂μ₂` to any dominated inner measure `μ₁ ≤ μ₂`, with no

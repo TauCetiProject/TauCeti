@@ -114,8 +114,9 @@ theorem simpleGains_simpleGains (hτ : MonotoneOn τ (Set.Iic n)) (t : ι) (ω :
 
 /-- The product of two simple holdings with heights chosen at the left endpoints of their
 intervals is one simple holding on a strictly increasing common grid starting at the bottom
-time, again with heights chosen at the left endpoints. Against every price path, its gains are
-the gains of the holding `(ρ, b)` against the gains of the holding `(τ, a)`. -/
+time, again with heights chosen at the left endpoints and bounded pointwise by the product of
+the sums of the original absolute heights. Against every price path, its gains are the gains of
+the holding `(ρ, b)` against the gains of the holding `(τ, a)`. -/
 theorem exists_simpleHolding_simpleGains_eq_mul [OrderBot ι] {mΩ : MeasurableSpace Ω}
     (ℱ : Filtration ι mΩ) (hτ : MonotoneOn τ (Set.Iic n))
     (hρ : MonotoneOn ρ (Set.Iic m))
@@ -124,17 +125,20 @@ theorem exists_simpleHolding_simpleGains_eq_mul [OrderBot ι] {mΩ : MeasurableS
     ∃ (N : ℕ) (σ : ℕ → ι) (c : ℕ → Ω → ℝ),
       σ 0 = ⊥ ∧ StrictMonoOn σ (Set.Iic N) ∧
       (∀ j < N, StronglyMeasurable[ℱ (σ j)] (c j)) ∧
+      (∀ j < N, ∀ ω, ‖c j ω‖ ≤ (∑ k ∈ range m, ‖b k ω‖) * ∑ i ∈ range n, ‖a i ω‖) ∧
       (∀ t ω, simpleHolding σ N c t ω = simpleHolding ρ m b t ω * simpleHolding τ n a t ω) ∧
       ∀ (X : ι → Ω → ℝ) t ω,
         simpleGains σ N c X t ω = simpleGains ρ m b (simpleGains τ n a X) t ω := by
-  obtain ⟨N, σ, c, hσ₀, hσ, -, -, hc, -, -, hhold, hgain⟩ :=
+  obtain ⟨N, σ, c, hσ₀, hσ, -, -, hc, -, hbdd, hhold, hgain⟩ :=
     exists_simpleHolding_simpleGains_eq_sum ℱ
       (range m ×ˢ range n) (fun p ↦ max (τ p.2) (ρ p.1))
       (fun p ↦ min (τ (p.2 + 1)) (ρ (p.1 + 1))) (fun p ω ↦ b p.1 ω * a p.2 ω) fun p hp ↦ by
         obtain ⟨hj, hi⟩ := mem_product.mp hp
         exact ((hb p.1 (mem_range.mp hj)).mono (ℱ.mono (le_max_right _ _))).mul
           ((ha p.2 (mem_range.mp hi)).mono (ℱ.mono (le_max_left _ _)))
-  refine ⟨N, σ, c, hσ₀, hσ, fun j _ ↦ hc j, fun t ω ↦ ?_, fun X t ω ↦ ?_⟩
+  refine ⟨N, σ, c, hσ₀, hσ, fun j _ ↦ hc j, fun j hj ω ↦ ?_, fun t ω ↦ ?_, fun X t ω ↦ ?_⟩
+  · refine (hbdd j hj ω).trans_eq ?_
+    simp_rw [norm_mul, sum_product, ← sum_mul_sum]
   · rw [hhold, simpleHolding_mul_eq_sum, sum_product]
   · rw [hgain, simpleGains_simpleGains_eq_sum hτ hρ, sum_product]
 

@@ -91,7 +91,7 @@ theorem IsItoIntegral.simpleGains (hW : IsFilteredPreBrownianReal ℱ W P)
     let := hW.toIsPreBrownianReal.hasLaw_eval 0 |>.isProbabilityMeasure
     obtain ⟨m, σ, b, hσ, hb, hbH, -⟩ := hI.exists_approx t
     -- Multiply each approximant of `H` by `K` on a common grid.
-    choose N ρ c _ hρ hc hhold hgain using fun k ↦
+    choose N ρ c _ hρ hc _ hhold hgain using fun k ↦
       Finance.exists_simpleHolding_simpleGains_eq_mul ℱ (hσ k) hτ (hb k) ha
     refine ⟨N, ρ, c, fun k ↦ (hρ k).monotoneOn, hc, fun ε hε ↦ ?_, ?_⟩
     · -- The square errors are multiplied by a finite random factor.
@@ -113,6 +113,16 @@ theorem IsItoIntegral.simpleGains (hW : IsFilteredPreBrownianReal ℱ W P)
       rw [show Finance.simpleGains τ n a I t = _ from funext (Finance.simpleGains_def τ n a I t)]
       refine hconv.congr_left fun k ↦ ae_of_all _ fun ω ↦ ?_
       rw [hgain, Finance.simpleGains_def]
+
+/-- **Substitution for canonical elementary integrands.** Against a pre-Brownian motion relative
+to the filtration, if `I` is an Itô integral of `H`, then the elementary integral `E.integral I` of
+a canonical `ElementaryIntegrand` `E` is an Itô integral of `E.toProcess * H`. -/
+theorem IsItoIntegral.elementaryIntegrand (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) (E : ElementaryIntegrand ℱ) :
+    IsItoIntegral ℱ P W (fun t ω ↦ E.toProcess t ω * H t ω) (E.integral I) := by
+  obtain ⟨n, τ, a, hτ, ha, -, hhold, hgain⟩ := E.exists_simpleHolding_eq
+  rw [hhold, hgain I]
+  exact hI.simpleGains hW hτ ha
 
 /-- **Multiplier rule.** Against a pre-Brownian motion relative to the filtration, if `I` is an
 Itô integral of `H`, `s ≤ u` and `ξ` is measurable at time `s`, then the process
