@@ -369,6 +369,11 @@ theorem homProEquiv_apply (f : proGroupProfiniteCompletion G ⟶ H) :
   Pro.hom_ext fun N ↦ by
     rw [homProEquiv_comp_π, Category.assoc, toProMap_π, unit_comp_toProConstMap]
 
+/-- `homProEquiv` is natural in the profinite target. -/
+theorem homProEquiv_comp {H' : ProfiniteGrp.{u}} (f : proGroupProfiniteCompletion G ⟶ H)
+    (g : H ⟶ H') : homProEquiv G H' (f ≫ g) = homProEquiv G H f ≫ toProMap g := by
+  rw [homProEquiv_apply, homProEquiv_apply, toProMap_comp, Category.assoc]
+
 /-- Continuous homomorphisms out of the profinite completion are determined by their composites
 with the unit. -/
 theorem hom_ext_unit {f f' : proGroupProfiniteCompletion G ⟶ H}
@@ -415,6 +420,11 @@ theorem homConstEquiv_map_comp (f : Pro.mk G ⟶ Pro.mk G')
     homConstEquiv G A (map f ≫ φ) = f ≫ homConstEquiv G' A φ := by
   rw [← unit_comp_toProConstMap, ← toProMap_comp_toProConstMap, unit_comp_toProMap_map_assoc,
     unit_comp_toProConstMap]
+
+/-- Under `homProEquiv`, precomposition with `map f` is precomposition with `f`. -/
+theorem homProEquiv_map_comp (f : Pro.mk G ⟶ Pro.mk G') (φ : proGroupProfiniteCompletion G' ⟶ H) :
+    homProEquiv G H (map f ≫ φ) = f ≫ homProEquiv G' H φ := by
+  rw [homProEquiv_apply, homProEquiv_apply, toProMap_comp, unit_comp_toProMap_map_assoc]
 
 /-- On the pro-morphism induced by a natural transformation `α : G ⟶ G'` of diagrams over the same
 index category, `map` is the limit of the completions of the components of `α`. -/
