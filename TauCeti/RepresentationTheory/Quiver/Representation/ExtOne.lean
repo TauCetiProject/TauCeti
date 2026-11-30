@@ -50,7 +50,10 @@ arrow term through the differential.
 * `TauCeti.PathAlgebra.standardPresentation`: the standard presentation of a `kQ`-module in its
   own universe, short exact with projective middle term;
   `TauCeti.PathAlgebra.standardPresentationHomEquiv` identifies maps out of its kernel term with
-  arrow-map families.
+  arrow-map families. `TauCeti.PathAlgebra.standardPresentationX₁Equiv` and
+  `TauCeti.PathAlgebra.smallStandardVertexTermEquiv` identify its kernel and middle terms with the
+  arrow and vertex terms of the standard resolution, intertwining its maps with the differential
+  and the augmentation.
 * `TauCeti.PathAlgebra.homDifferentialCokerEquivExt`: for `kQ`-modules `X` and `N`, the cokernel of
   the Hom differential between the representations they carry is `k`-linearly `Ext¹(X, N)`.
 * `TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt`: for representations `M` and `N`, the
@@ -59,6 +62,9 @@ arrow term through the differential.
 
 ## Main results
 
+* `TauCeti.PathAlgebra.standardPresentationHomEquiv_apply`: the arrow maps of a map out of the
+  kernel term of the standard presentation are those of the corresponding map out of the arrow
+  term of the standard resolution.
 * `TauCeti.PathAlgebra.standardArrowTermHomEquiv_comp_standardDifferential_apply`: over any
   commutative ring, precomposition with the differential of the standard resolution sends a family
   of vertex maps `(fᵥ)` to the arrowwise defects `N(b) fᵢ - fⱼ X(b)`;
@@ -705,6 +711,78 @@ theorem homDifferentialCokerEquivExt_homDifferentialCokerMap (X : ModuleCat.{t} 
       homDifferentialCokerEquivExt_mk_standardPresentationHomEquiv,
       homDifferentialCokerEquivExt_mk_standardPresentationHomEquiv,
       ← homCokernelEquivExt_naturality, HomCokernel.map_mk]
+
+end PathAlgebra
+
+namespace PathAlgebra
+
+/-! ### The standard presentation in terms of the standard resolution
+
+These identifications hold for any enumeration of the vertices. -/
+
+open scoped ModuleCat
+
+variable {k : Type u} [Field k] {Q : Type v} [Quiver.{w} Q] [Fintype Q]
+  [Small.{t} (pathAlgebra k Q)]
+
+/-- The path algebra, in this file. -/
+local notation "𝒜" => pathAlgebra k Q
+
+variable (k Q) in
+/-- The small model of the vertex term of the standard resolution is the vertex term. Any
+enumeration of the vertices may be used to form the vertex term, which does not depend on it. -/
+noncomputable def smallStandardVertexTermEquiv (X : ModuleCat.{t} 𝒜) :
+    smallStandardVertexTerm k Q X ≃ₗ[𝒜] standardVertexTerm k Q X :=
+  (@vertexTermShrinkEquiv k Q _ (Fintype.ofFinite Q) _ _ X).trans
+    (LinearEquiv.ofEq _ _ (by rw [Subsingleton.elim (Fintype.ofFinite Q) ‹_›]))
+
+variable (k Q) in
+/-- The kernel term of the standard presentation is the arrow term of the standard resolution;
+the inclusion of the kernel term is the differential
+(`TauCeti.PathAlgebra.smallStandardVertexTermEquiv_standardPresentation_f`). -/
+noncomputable def standardPresentationX₁Equiv (X : ModuleCat.{t} 𝒜) :
+    (standardPresentation k Q X).X₁ ≃ₗ[𝒜] standardArrowTerm k Q X :=
+  (@arrowTermEquivKer k Q _ (Fintype.ofFinite Q) _ _ X).symm.trans
+    (LinearEquiv.ofEq _ _ (by rw [Subsingleton.elim (Fintype.ofFinite Q) ‹_›]))
+
+/-- The augmentation on the small model of the vertex term is the augmentation of the standard
+resolution. -/
+theorem standardAugmentation_smallStandardVertexTermEquiv (X : ModuleCat.{t} 𝒜)
+    (x : smallStandardVertexTerm k Q X) :
+    standardAugmentation k Q X (smallStandardVertexTermEquiv k Q X x) =
+      smallStandardAugmentation k Q X x := by
+  have hQ : Finite Q := Finite.of_fintype Q
+  obtain rfl : ‹Fintype Q› = @Fintype.ofFinite Q hQ := Subsingleton.elim _ _
+  let := @Fintype.ofFinite Q hQ
+  rfl
+
+/-- The inclusion of the kernel term of the standard presentation is the differential of the
+standard resolution. -/
+theorem smallStandardVertexTermEquiv_standardPresentation_f (X : ModuleCat.{t} 𝒜)
+    (x : (standardPresentation k Q X).X₁) :
+    smallStandardVertexTermEquiv k Q X ((standardPresentation k Q X).f.hom x) =
+      standardDifferential k Q X (standardPresentationX₁Equiv k Q X x) := by
+  have hQ : Finite Q := Finite.of_fintype Q
+  obtain rfl : ‹Fintype Q› = @Fintype.ofFinite Q hQ := Subsingleton.elim _ _
+  let := @Fintype.ofFinite Q hQ
+  obtain ⟨y, rfl⟩ := (arrowTermEquivKer X).surjective x
+  change vertexTermShrinkEquiv k Q X (arrowTermEquivKer X y : (vertexTermShrink k Q X : Type t)) =
+    standardDifferential k Q X ((arrowTermEquivKer X).symm (arrowTermEquivKer X y))
+  rw [coe_arrowTermEquivKer_apply, LinearEquiv.symm_apply_apply, shrinkDifferential,
+    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+
+/-- **The arrow maps of a map out of the kernel term of the standard presentation** are those of
+the corresponding map out of the arrow term of the standard resolution
+(`TauCeti.PathAlgebra.coe_standardArrowTermHomEquiv_apply`): `m ↦ g (eⱼ ⊗ m)` at each arrow
+`b : i ⟶ j`. -/
+theorem standardPresentationHomEquiv_apply (X N : ModuleCat.{t} 𝒜)
+    (g : (standardPresentation k Q X).X₁ ⟶ N) :
+    standardPresentationHomEquiv k Q X N g = standardArrowTermHomEquiv k Q X N
+      (g.hom ∘ₗ (standardPresentationX₁Equiv k Q X).symm.toLinearMap) := by
+  have hQ : Finite Q := Finite.of_fintype Q
+  obtain rfl : ‹Fintype Q› = @Fintype.ofFinite Q hQ := Subsingleton.elim _ _
+  let := @Fintype.ofFinite Q hQ
+  exact kerHomEquiv_apply X N g
 
 end PathAlgebra
 
