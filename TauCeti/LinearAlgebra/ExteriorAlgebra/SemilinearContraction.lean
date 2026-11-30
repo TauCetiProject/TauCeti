@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basic
+import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 
@@ -26,16 +27,18 @@ semilinearContraction φ y + semilinearContraction φ x * semilinearMap (snd ∘
 
 ## Main definitions and results
 
-* `TauCeti.ExteriorAlgebra.ringHom_ext`: a ring homomorphism out of `ExteriorAlgebra R M` is
-  determined by its values on scalars and degree-one generators.
 * `TauCeti.ExteriorAlgebra.semilinearMap`, `TauCeti.ExteriorAlgebra.semilinearMap_algebraMap`,
   `TauCeti.ExteriorAlgebra.semilinearMap_ι`, `TauCeti.ExteriorAlgebra.semilinearMap_smul`,
-  `TauCeti.ExteriorAlgebra.map_semilinearMap`,
+  `TauCeti.ExteriorAlgebra.semilinearMap_id`, `TauCeti.ExteriorAlgebra.semilinearMap_comp`,
+  `TauCeti.ExteriorAlgebra.semilinearMap_comp_apply`, `TauCeti.ExteriorAlgebra.map_semilinearMap`,
   `TauCeti.ExteriorAlgebra.algebraMapInv_semilinearMap`: semilinear functoriality of
-  `ExteriorAlgebra` and its compatibility with linear maps and `algebraMapInv`.
+  `ExteriorAlgebra` and its compatibility with identity, composition, linear maps, and
+  `algebraMapInv`.
 * `TauCeti.ExteriorAlgebra.semilinearContraction`,
   `TauCeti.ExteriorAlgebra.semilinearContraction_apply`,
   `TauCeti.ExteriorAlgebra.semilinearContraction_one`,
+  `TauCeti.ExteriorAlgebra.semilinearContraction_algebraMap`,
+  `TauCeti.ExteriorAlgebra.semilinearContraction_ι`,
   `TauCeti.ExteriorAlgebra.semilinearContraction_ι_mul`,
   `TauCeti.ExteriorAlgebra.semilinearContraction_mul`: semilinear contraction on exterior algebras
   and its graded Leibniz rule.
@@ -58,21 +61,6 @@ universe u₁ u₂ u₃ v₁ v₂ v₃
 
 namespace TauCeti.ExteriorAlgebra
 
-section RingHomExt
-
-variable {R : Type u₁} {M : Type v₁} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- A ring homomorphism out of an exterior algebra is determined by its values on scalars and on
-the degree-one generators `ExteriorAlgebra.ι R v`. -/
-theorem ringHom_ext {S : Type u₃} [Semiring S] {f g : _root_.ExteriorAlgebra R M →+* S}
-    (h_scalar : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
-    (h_gen : ∀ v : M, f (_root_.ExteriorAlgebra.ι R v) = g (_root_.ExteriorAlgebra.ι R v)) :
-    f = g := by
-  refine RingHom.ext fun x ↦ ?_
-  induction x using _root_.ExteriorAlgebra.induction <;> simp_all
-
-end RingHomExt
-
 section Semilinear
 
 variable {R : Type u₁} {R' : Type u₂} {M : Type v₁} {M' : Type v₂}
@@ -92,6 +80,7 @@ noncomputable def semilinearMap (f : M →ₛₗ[a] M') :
 @[simp]
 theorem semilinearMap_algebraMap (f : M →ₛₗ[a] M') (r : R) :
     semilinearMap f (algebraMap R _ r) = algebraMap R' _ (a r) := by
+  -- Under Algebra.compHom _ a, lgebraMap R _ r is  r embedded into the target.
   let : Algebra R (_root_.ExteriorAlgebra R' M') := Algebra.compHom _ a
   exact (_root_.ExteriorAlgebra.lift R _).commutes r
 
@@ -105,8 +94,24 @@ theorem semilinearMap_ι (f : M →ₛₗ[a] M') (v : M) :
 @[simp]
 theorem semilinearMap_smul (f : M →ₛₗ[a] M') (r : R) (x : _root_.ExteriorAlgebra R M) :
     semilinearMap f (r • x) = a r • semilinearMap f x := by
-  let : Algebra R (_root_.ExteriorAlgebra R' M') := Algebra.compHom _ a
-  exact map_smul (_root_.ExteriorAlgebra.lift R _) r x
+  rw [Algebra.smul_def, map_mul, semilinearMap_algebraMap, ← Algebra.smul_def]
+
+/-- Composition law for `semilinearMap` on two composable semilinear maps. -/
+theorem semilinearMap_comp {R'' : Type u₃} {M'' : Type v₃} [CommRing R''] [AddCommGroup M'']
+    [Module R'' M''] {b : R' →+* R''} {c : R →+* R''} [RingHomCompTriple a b c]
+    (g : M' →ₛₗ[b] M'') (f : M →ₛₗ[a] M') :
+    semilinearMap (g ∘ₛₗ f) = (semilinearMap g).comp (semilinearMap f) :=
+  CliffordAlgebra.ringHom_ext
+    (fun r ↦ by simp [RingHomCompTriple.comp_apply (σ₁₂ := a) (σ₂₃ := b) (σ₁₃ := c)])
+    (fun v ↦ by simp [_root_.ExteriorAlgebra.ι])
+
+/-- Applied composition law for `semilinearMap`. -/
+@[simp]
+theorem semilinearMap_comp_apply {R'' : Type u₃} {M'' : Type v₃} [CommRing R''] [AddCommGroup M'']
+    [Module R'' M''] {b : R' →+* R''} {c : R →+* R''} [RingHomCompTriple a b c]
+    (g : M' →ₛₗ[b] M'') (f : M →ₛₗ[a] M') (x : _root_.ExteriorAlgebra R M) :
+    semilinearMap (g ∘ₛₗ f) x = semilinearMap g (semilinearMap f x) :=
+  DFunLike.congr_fun (semilinearMap_comp g f) x
 
 /-- Postcomposing `semilinearMap f` with `ExteriorAlgebra.map g` gives `semilinearMap (g ∘ₛₗ f)`. -/
 @[simp]
@@ -115,7 +120,8 @@ theorem map_semilinearMap {M'' : Type v₃} [AddCommGroup M''] [Module R' M'']
     _root_.ExteriorAlgebra.map g (semilinearMap f x) = semilinearMap (g ∘ₛₗ f) x := by
   have h : (_root_.ExteriorAlgebra.map g).toRingHom.comp (semilinearMap f) =
       semilinearMap (g ∘ₛₗ f) :=
-    ringHom_ext (fun _ ↦ by simp) (fun _ ↦ by simp)
+    CliffordAlgebra.ringHom_ext (fun _ ↦ by simp)
+      (fun _ ↦ by simp [_root_.ExteriorAlgebra.ι])
   exact DFunLike.congr_fun h x
 
 /-- `semilinearMap f` acts on the scalar (degree-zero) component via `a`. -/
@@ -126,7 +132,8 @@ theorem algebraMapInv_semilinearMap (f : M →ₛₗ[a] M') (x : _root_.Exterior
   have h : (_root_.ExteriorAlgebra.algebraMapInv (R := R') (M := M')).toRingHom.comp
         (semilinearMap f) =
       a.comp (_root_.ExteriorAlgebra.algebraMapInv (R := R) (M := M)).toRingHom :=
-    ringHom_ext (fun _ ↦ by simp) (fun _ ↦ by simp [_root_.ExteriorAlgebra.algebraMapInv])
+    CliffordAlgebra.ringHom_ext (fun _ ↦ by simp)
+      (fun _ ↦ by simp [_root_.ExteriorAlgebra.ι, _root_.ExteriorAlgebra.algebraMapInv])
   exact DFunLike.congr_fun h x
 
 /-- Contraction attached to a semilinear map `φ : M →ₛₗ[a] R' × M'`: apply `semilinearMap φ`
@@ -153,6 +160,12 @@ theorem semilinearContraction_one (φ : M →ₛₗ[a] R' × M') :
     semilinearContraction φ 1 = 0 := by
   simp [semilinearContraction_apply]
 
+/-- Contraction vanishes on scalars `algebraMap R _ r`. -/
+@[simp]
+theorem semilinearContraction_algebraMap (φ : M →ₛₗ[a] R' × M') (r : R) :
+    semilinearContraction φ (algebraMap R _ r) = 0 := by
+  rw [Algebra.algebraMap_eq_smul_one, map_smulₛₗ, semilinearContraction_one, smul_zero]
+
 /-- Contraction on a product `ι R m * x` extracts the scalar component `(φ m).fst` and shifts the
 contraction past `ι R' (φ m).snd` with a minus sign. -/
 @[simp]
@@ -162,6 +175,13 @@ theorem semilinearContraction_ι_mul (φ : M →ₛₗ[a] R' × M') (m : M)
       (φ m).fst • semilinearMap (LinearMap.snd R' R' M' ∘ₛₗ φ) x -
         _root_.ExteriorAlgebra.ι R' (φ m).snd * semilinearContraction φ x := by
   simp [semilinearContraction_apply, contractLeft_ι_mul]
+
+/-- Contraction on a single generator `ι R m` extracts the scalar component `(φ m).fst`. -/
+@[simp]
+theorem semilinearContraction_ι (φ : M →ₛₗ[a] R' × M') (m : M) :
+    semilinearContraction φ (_root_.ExteriorAlgebra.ι R m) = algebraMap R' _ (φ m).fst := by
+  rw [← mul_one (_root_.ExteriorAlgebra.ι R m), semilinearContraction_ι_mul, map_one,
+    semilinearContraction_one, mul_zero, sub_zero, Algebra.algebraMap_eq_smul_one]
 
 /-- The graded Leibniz rule for `semilinearContraction φ` along the ring homomorphism
 `semilinearMap (LinearMap.snd R' R' M' ∘ₛₗ φ)`. -/
@@ -173,5 +193,17 @@ theorem semilinearContraction_mul (φ : M →ₛₗ[a] R' × M') (x y : _root_.E
     _root_.ExteriorAlgebra.map_involute, map_semilinearMap, add_comm]
 
 end Semilinear
+
+section Id
+
+variable {R : Type u₁} {M : Type v₁} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The identity linear map induces the identity ring homomorphism on `ExteriorAlgebra R M`. -/
+@[simp]
+theorem semilinearMap_id :
+    semilinearMap (LinearMap.id : M →ₗ[R] M) = RingHom.id (_root_.ExteriorAlgebra R M) :=
+  CliffordAlgebra.ringHom_ext (fun _ ↦ by simp) (fun _ ↦ by simp [_root_.ExteriorAlgebra.ι])
+
+end Id
 
 end TauCeti.ExteriorAlgebra
