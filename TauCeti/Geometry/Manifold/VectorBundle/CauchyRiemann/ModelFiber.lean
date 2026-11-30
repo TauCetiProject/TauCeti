@@ -41,7 +41,6 @@ theorem ofModelFiberContinuousLinearEquiv (hD : IsRealCauchyRiemannOperator F j 
     IsRealCauchyRiemannOperator G j D := by
   let : FiberBundle G V := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
   let : VectorBundle ℝ G V := VectorBundle.ofModelFiberContinuousLinearEquiv F L hi
-  change IsRealCauchyRiemannOperator G j D
   refine ⟨hD.isZeroOneForm, ?_, ?_⟩
   · intro a b x ha hb
     exact hD.add ((mdifferentiableAt_modelFiber_section_iff L hi).mp ha)

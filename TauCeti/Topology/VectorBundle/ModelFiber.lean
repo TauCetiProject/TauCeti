@@ -71,7 +71,54 @@ theorem coordChangeL_transModelFiber (t₁ t₂ : Trivialization F (π F E)) [t�
     simp
   · simp [coordChangeL, hb]
 
+
 end Bundle.Trivialization
+
+namespace Bundle.Trivialization
+
+variable {𝕜 B F G : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {E : B → Type*} [∀ b, AddCommMonoid (E b)] [∀ b, Module 𝕜 (E b)]
+  [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
+  [TopologicalSpace (TotalSpace G E)] [FiberBundle F E] [FiberBundle G E]
+
+/-- Changing the model fibre postcomposes the forward fibre coordinate map with `L`,
+including its zero extension off the trivialization's base set. -/
+theorem continuousLinearMapAt_transModelFiber (t : Trivialization F (π F E)) [t.IsLinear 𝕜]
+    (L : F ≃L[𝕜] G)
+    (hi : IsInducing fun p : TotalSpace G E ↦ TotalSpace.mk' F p.proj p.snd) (b : B) :
+    (t.transModelFiber L.toHomeomorph hi).continuousLinearMapAt 𝕜 b =
+      L.toContinuousLinearMap.comp (t.continuousLinearMapAt 𝕜 b) := by
+  classical
+  ext v
+  by_cases hb : b ∈ t.baseSet
+  · rw [continuousLinearMapAt_apply_of_mem _ _ (by simpa using hb),
+      ContinuousLinearMap.comp_apply, continuousLinearMapAt_apply_of_mem _ _ hb]
+    simp only [transModelFiber_apply, ContinuousLinearEquiv.coe_toHomeomorph,
+      ContinuousLinearEquiv.coe_coe]
+  · simp only [continuousLinearMapAt_apply, coe_linearMapAt, transModelFiber_baseSet, hb,
+      ite_false, ContinuousLinearMap.comp_apply, map_zero]
+
+end Bundle.Trivialization
+
+namespace FiberBundle
+
+variable {𝕜 B F G : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {E : B → Type*} [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
+  [TopologicalSpace (TotalSpace G E)] [FiberBundle F E]
+  (L : F ≃L[𝕜] G) (hi : IsInducing fun p : TotalSpace G E ↦ TotalSpace.mk' F p.proj p.snd)
+
+/-- The preferred fibre coordinate in the changed model is the original one read through `L`. -/
+theorem trivializationAt_ofModelFiberContinuousLinearEquiv_snd
+    (b : B) (p : TotalSpace G E) :
+    letI : FiberBundle G E := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
+    (trivializationAt G E b p).2 = L (trivializationAt F E b ⟨p.proj, p.snd⟩).2 := by
+  let : FiberBundle G E := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
+  simp only [FiberBundle.trivializationAt_ofModelFiberHomeomorph,
+    Trivialization.transModelFiber_apply, ContinuousLinearEquiv.coe_toHomeomorph]
+
+end FiberBundle
 
 section Transport
 
