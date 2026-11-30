@@ -152,20 +152,11 @@ theorem strictAnti_flow_of_mem_unstableSet_inter_stableSet
 theorem mem_Ioo_of_mem_unstableSet_inter_stableSet
     (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
     f y ∈ Ioo (f b) (f a) := by
-  have hf := hX.mdifferentiable
-  have hanti := hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy
-  -- Compare `y` with its images at times `1` and `-1`, which lie on the same trajectory.
-  have hb : f b ≤ f (hX.flow 1 y) := Flow.le_of_mem_stableSet_of_antitone
-    ((Flow.apply_mem_stableSet_iff _ 1).2 hy.2) hf.continuous.continuousAt
-    (hX.antitone_flow _)
-  have ha : f (hX.flow (-1) y) ≤ f a := Flow.le_of_mem_unstableSet_of_antitone
-    ((Flow.apply_mem_unstableSet_iff _ (-1)).2 hy.1) hf.continuous.continuousAt
-    (hX.antitone_flow _)
-  have h₁ : f (hX.flow 1 y) < f y := by
-    simpa only [Flow.map_zero_apply] using hanti zero_lt_one
-  have h₂ : f y < f (hX.flow (-1) y) := by
-    simpa only [Flow.map_zero_apply] using hanti (neg_lt_zero.2 zero_lt_one)
-  exact ⟨hb.trans_lt h₁, h₂.trans_le ha⟩
+  -- This is the Morse–Bott statement for the disjoint pieces `{a}` and `{b}`.
+  have hB := hX.isBottAdaptedPseudoGradient
+  exact hB.mem_Ioo_of_mem_biUnion_unstableSet_inter_biUnion_stableSet
+    (fun _ hp ↦ by rw [mem_singleton_iff.1 hp]) (fun _ hq ↦ by rw [mem_singleton_iff.1 hq])
+    (Set.disjoint_singleton.2 hab) (by simpa [hX.isBottAdaptedPseudoGradient_flow] using hy)
 
 /-- **A trajectory down by one index ends below a separating level.** If every critical value of
 `f` below `f a` lies below `c`, then the ends of a trajectory from `a` to a critical point `b` with
@@ -328,7 +319,7 @@ theorem bijOn_flow_levelCrossingTime_midpoint
     BijOn (fun z ↦ hX.flow (Flow.levelCrossingTime hX.flow f c z) z)
       ((hX.flow.unstableSet a ∩ hX.flow.stableSet b) ∩ {z | f z = (f a + f b) / 2})
       ((hX.flow.unstableSet a ∩ hX.flow.stableSet b) ∩ {z | f z = c}) :=
-  Flow.bijOn_flow_levelCrossingTime
+  Flow.bijOn_flow_levelCrossingTime (hX.flow.isInvariant_unstableSet_inter_stableSet a b)
     (fun _ hy ↦ hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy)
     (fun _ hy ↦ (hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet hab
       hy).exists)
