@@ -144,13 +144,13 @@ their indices differ. -/
 @[simp]
 theorem coprime_sylvester_sylvester_iff {i j : ℕ} :
     (sylvester i).Coprime (sylvester j) ↔ i ≠ j := by
-  -- For `i < j` the earlier term divides the predecessor of the later one, which is coprime to
-  -- the later one.
+  -- For `i < j` the term `s i` divides the product in `s j = s 0 * ⋯ * s (j - 1) + 1`, so it is
+  -- coprime to `s j`.
   have hp : Pairwise (Function.onFun Nat.Coprime sylvester) :=
-    (Std.Symm.pairwise_on sylvester).2 fun i j hij ↦
-      Nat.Coprime.of_dvd_left (sylvester_dvd_sylvester_sub_one hij)
-        ((Nat.coprime_self_sub_right (Nat.le_of_succ_le (two_le_sylvester j))).2
-          (by simp)).symm
+    (Std.Symm.pairwise_on sylvester).2 fun i j hij ↦ by
+      rw [sylvester_eq_prod_add_one j]
+      exact (Nat.coprime_add_iff_right (dvd_prod_of_mem sylvester (mem_range.2 hij))).2
+        (Nat.coprime_one_right _)
   refine ⟨fun h hij ↦ ?_, fun h ↦ hp h⟩
   rw [hij, Nat.coprime_self] at h
   have := two_le_sylvester j
