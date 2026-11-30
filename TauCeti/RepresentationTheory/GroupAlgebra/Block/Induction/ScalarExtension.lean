@@ -22,12 +22,6 @@ with `f_*` (`TauCeti.centerComapDomain_centerMapRingHom`), and the images of the
 if `(f_* b)^G = B'` over `k'`, then `z ↦ λ_b(z_H)` is multiplicative after applying the injective
 `f`, so it is the central character of a block `e_B` of `k[G]` with `b^G = B` and `f_* B = B'`.
 
-Over a field `k` that splits `H` (every simple finite-dimensional representation has a
-one-dimensional endomorphism space) every block of `k[H]` has a central character
-(`TauCeti.IsBlockIdempotent.exists_algHom_apply_eq_one_of_scalarSchur`), so block induction is
-unchanged by scalar extension and the induced pairs of blocks of `k'[H]` and `k'[G]` are the images
-of those over `k`.
-
 ## Main results
 
 * `TauCeti.IsInducedBlock.centerMapRingHom`: `b^G = B` over `k` gives `(f_* b)^G = f_* B` over
@@ -36,10 +30,6 @@ of those over `k`.
   character over `k`, every `(f_* b)^G` over `k'` is the image of `b^G` over `k`.
 * `TauCeti.isInducedBlock_centerMapRingHom_iff`: the converse of the first, for blocks `b` with
   central characters.
-* `TauCeti.isInducedBlock_centerMapRingHom_iff_of_scalarSchur`: over a field splitting `H`, block
-  induction is unchanged by scalar extension.
-* `TauCeti.isInducedBlock_iff_exists_centerMapRingHom_of_scalarSchur`: over a field splitting `H`,
-  block induction over `k'` is the image of block induction over `k`.
 
 ## References
 
@@ -48,8 +38,6 @@ of those over `k`.
 -/
 
 public section
-
-open CategoryTheory
 
 namespace TauCeti
 
@@ -134,42 +122,6 @@ theorem isInducedBlock_centerMapRingHom_iff (f : k →+* k')
   obtain ⟨B₀, h₀, hB₀⟩ := h'.exists_isInducedBlock_centerMapRingHom_eq f hb hφ
   have : B₀ = B := MonoidAlgebra.centerMapRingHom_injective G f.injective hB₀
   rwa [this] at h₀
-
-/-- **Block induction over a splitting field is unchanged by scalar extension.** Let `k` split `H`
-(every simple finite-dimensional representation has a one-dimensional endomorphism space) and
-`f : k →+* k'` a homomorphism of fields. For a block `e_b` of `k[H]` and `B` in `Z(k[G])`,
-`b^G = B` over `k` exactly when `(f_* b)^G = f_* B` over `k'`. -/
-theorem isInducedBlock_centerMapRingHom_iff_of_scalarSchur
-    (hkH : ∀ V : FDRep k H, Simple V → Module.finrank k (V ⟶ V) = 1) (f : k →+* k')
-    {b : Subalgebra.center k (MonoidAlgebra k H)} {B : Subalgebra.center k (MonoidAlgebra k G)}
-    (hb : IsBlockIdempotent b) :
-    IsInducedBlock k' ι hι (MonoidAlgebra.centerMapRingHom H f b)
-        (MonoidAlgebra.centerMapRingHom G f B) ↔
-      IsInducedBlock k ι hι b B := by
-  have : Finite H := Finite.of_injective ι hι
-  obtain ⟨φ, hφ⟩ := hb.exists_algHom_apply_eq_one_of_scalarSchur hkH
-  exact isInducedBlock_centerMapRingHom_iff f hb hφ
-
-/-- **Block induction over an extension of a splitting field comes from `k`.** Let `k` split `H`
-and `f : k →+* k'` a homomorphism of fields. Blocks `e_{b'}` of `k'[H]` and `e_{B'}` of `k'[G]`
-satisfy `b'^G = B'` exactly when they are the images of blocks `e_b` of `k[H]` and `e_B` of `k[G]`
-with `b^G = B`. -/
-theorem isInducedBlock_iff_exists_centerMapRingHom_of_scalarSchur
-    (hkH : ∀ V : FDRep k H, Simple V → Module.finrank k (V ⟶ V) = 1) (f : k →+* k')
-    {b' : Subalgebra.center k' (MonoidAlgebra k' H)}
-    {B' : Subalgebra.center k' (MonoidAlgebra k' G)} :
-    IsInducedBlock k' ι hι b' B' ↔
-      ∃ b B, IsInducedBlock k ι hι b B ∧ MonoidAlgebra.centerMapRingHom H f b = b' ∧
-        MonoidAlgebra.centerMapRingHom G f B = B' := by
-  have : Finite H := Finite.of_injective ι hι
-  refine ⟨fun h' => ?_, ?_⟩
-  · obtain ⟨b, hb, rfl⟩ :=
-      exists_isBlockIdempotent_centerMapRingHom_eq_of_scalarSchur hkH f h'.isBlockIdempotent_left
-    obtain ⟨φ, hφ⟩ := hb.exists_algHom_apply_eq_one_of_scalarSchur hkH
-    obtain ⟨B, h, rfl⟩ := h'.exists_isInducedBlock_centerMapRingHom_eq f hb hφ
-    exact ⟨b, B, h, rfl, rfl⟩
-  · rintro ⟨b, B, h, rfl, rfl⟩
-    exact h.centerMapRingHom f
 
 end ScalarExtension
 
