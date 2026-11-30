@@ -43,6 +43,9 @@ Barban–Davenport–Halberstam theorems bound.
 
 ## Main results
 
+* `Finset.sum_filter_coprime_sum_filter_modEq`: for `q ≠ 0` and a finite set `s` of natural
+  numbers, the sums of `f` over the progressions `n ≡ a (mod q)` in `s`, summed over the reduced
+  residues `0 ≤ a < q`, give the sum of `f` over the `n ∈ s` prime to `q`.
 * `ArithmeticFunction.arithmeticDiscrepancy_of_ne_zero`,
   `ArithmeticFunction.arithmeticDiscrepancy_eq_sum_filter_zmod_sub`: the defining
   formula at a nonzero modulus, with the progression given by an integer congruence or by
@@ -70,6 +73,31 @@ Barban–Davenport–Halberstam theorems bound.
 public section
 
 open Finset
+
+/-- **Reduced residues partition the integers prime to the modulus.** For `q ≠ 0` and a finite
+set `s` of natural numbers, summing over the residues `0 ≤ a < q` prime to `q` the sums of `f`
+over the `n ∈ s` with `n ≡ a (mod q)` gives the sum of `f` over the `n ∈ s` prime to `q`: each
+such `n` lies in the progression of exactly one reduced residue, `n % q`. -/
+theorem Finset.sum_filter_coprime_sum_filter_modEq {M : Type*} [AddCommMonoid M] (s : Finset ℕ)
+    (f : ℕ → M) {q : ℕ} (hq : q ≠ 0) :
+    ∑ a ∈ (range q).filter (fun a : ℕ ↦ a.Coprime q),
+        ∑ n ∈ s.filter (fun n : ℕ ↦ (n : ℤ) ≡ (a : ℤ) [ZMOD q]), f n =
+      ∑ n ∈ s.filter (fun n : ℕ ↦ n.Coprime q), f n := by
+  have hfib := sum_fiberwise_of_maps_to (s := s.filter fun n : ℕ ↦ n.Coprime q)
+    (t := (range q).filter fun a : ℕ ↦ a.Coprime q) (g := fun n ↦ n % q) (fun n hn ↦ mem_filter.2
+      ⟨mem_range.2 (Nat.mod_lt n (Nat.pos_of_ne_zero hq)),
+        (Nat.gcd_rec q n).symm.trans (Nat.coprime_comm.1 (mem_filter.1 hn).2)⟩) f
+  rw [← hfib]
+  refine sum_congr rfl fun a ha ↦ ?_
+  obtain ⟨haq, hacop⟩ := mem_filter.1 ha
+  congr 1
+  ext n
+  simp only [mem_filter]
+  refine ⟨fun ⟨hI, hz⟩ ↦ ?_, fun ⟨⟨hI, _⟩, hmod⟩ ↦ ⟨hI, Int.natCast_modEq_iff.2 ?_⟩⟩
+  · have hna : n ≡ a [MOD q] := Int.natCast_modEq_iff.1 hz
+    refine ⟨⟨hI, hna.gcd_eq.trans hacop⟩, ?_⟩
+    rwa [Nat.ModEq, Nat.mod_eq_of_lt (mem_range.1 haq)] at hna
+  · rw [Nat.ModEq, hmod, Nat.mod_eq_of_lt (mem_range.1 haq)]
 
 namespace ArithmeticFunction
 
@@ -189,31 +217,10 @@ theorem sum_arithmeticDiscrepancy_eq_zero_of_totient_ne_zero (f : ArithmeticFunc
     simp at hφ
   have hcard : #((range q).filter fun a : ℕ ↦ a.Coprime q) = q.totient := by
     rw [Nat.totient_eq_card_coprime, filter_congr fun a _ ↦ Nat.coprime_comm]
-  -- Each `n` prime to `q` lies in the progression of exactly one reduced residue, `n % q`.
-  have hfib := sum_fiberwise_of_maps_to (s := (Icc 1 ⌊x⌋₊).filter fun n : ℕ ↦ n.Coprime q)
-    (t := (range q).filter fun a : ℕ ↦ a.Coprime q) (g := fun n ↦ n % q) (fun n hn ↦ mem_filter.2
-      ⟨mem_range.2 (Nat.mod_lt n (Nat.pos_of_ne_zero hq)),
-        (Nat.gcd_rec q n).symm.trans (Nat.coprime_comm.1 (mem_filter.1 hn).2)⟩)
-    fun n ↦ f n
-  have hfilter (a : ℕ) (ha : a ∈ (range q).filter fun a : ℕ ↦ a.Coprime q) :
-      ((Icc 1 ⌊x⌋₊).filter fun n : ℕ ↦ n.Coprime q).filter (fun n ↦ n % q = a) =
-        (Icc 1 ⌊x⌋₊).filter fun n : ℕ ↦ (n : ℤ) ≡ (a : ℤ) [ZMOD q] := by
-    obtain ⟨haq, hacop⟩ := mem_filter.1 ha
-    ext n
-    simp only [mem_filter]
-    refine ⟨fun ⟨⟨hI, _⟩, hmod⟩ ↦ ⟨hI, Int.natCast_modEq_iff.2 ?_⟩, fun ⟨hI, hz⟩ ↦ ?_⟩
-    · rw [Nat.ModEq, hmod, Nat.mod_eq_of_lt (mem_range.1 haq)]
-    · have hna : n ≡ a [MOD q] := Int.natCast_modEq_iff.1 hz
-      refine ⟨⟨hI, hna.gcd_eq.trans hacop⟩, ?_⟩
-      rwa [Nat.ModEq, Nat.mod_eq_of_lt (mem_range.1 haq)] at hna
-  have hsum : ∑ a ∈ (range q).filter (fun a : ℕ ↦ a.Coprime q),
-      ∑ n ∈ (Icc 1 ⌊x⌋₊).filter (fun n : ℕ ↦ (n : ℤ) ≡ (a : ℤ) [ZMOD q]), f n =
-      ∑ n ∈ (Icc 1 ⌊x⌋₊).filter (fun n : ℕ ↦ n.Coprime q), f n := by
-    rw [← hfib]
-    exact sum_congr rfl fun a ha ↦ by rw [hfilter a ha]
   simp only [arithmeticDiscrepancy_of_ne_zero _ _ hq, sum_sub_distrib, sum_const, hcard,
     nsmul_eq_mul]
-  rw [hsum, mul_inv_cancel_left₀ hφ, sub_self]
+  rw [(Icc 1 ⌊x⌋₊).sum_filter_coprime_sum_filter_modEq (fun n ↦ f n) hq,
+    mul_inv_cancel_left₀ hφ, sub_self]
 
 /-- In characteristic zero, the sum of `D_f(x; q, a)` over the residues `0 ≤ a < q` prime to `q`
 is `0`, for every modulus `q`. -/
@@ -246,14 +253,13 @@ theorem arithmeticDiscrepancy_eq_sum_dirichletCharacter (f : ArithmeticFunction 
       rw [← map_mul, ZMod.inv_mul_of_unit _ hunit, map_one])).symm
   -- Orthogonality: the full sum over the characters is `φ(q)` times the sum over the progression.
   have hall : ∑ χ : DirichletCharacter ℂ q, starRingEnd ℂ (χ a) * ∑ n ∈ Icc 1 ⌊x⌋₊, f n * χ n =
-      (q.totient : ℂ) * ∑ n ∈ (Icc 1 ⌊x⌋₊).filter (fun n : ℕ ↦ (n : ℤ) ≡ a [ZMOD q]), f n := by
+      (q.totient : ℂ) *
+        ∑ n ∈ (Icc 1 ⌊x⌋₊).filter (fun n : ℕ ↦ (n : ZMod q) = (a : ZMod q)), f n := by
     simp_rw [hstar, mul_sum, mul_left_comm _ (f _)]
     rw [sum_comm]
     simp_rw [← mul_sum, DirichletCharacter.sum_char_inv_mul_char_eq ℂ hunit, mul_ite, mul_zero]
     rw [← sum_filter, mul_sum]
-    refine sum_congr (filter_congr fun n _ ↦ ?_) fun _ _ ↦ mul_comm _ _
-    rw [← Int.cast_natCast (R := ZMod q) n, ZMod.intCast_eq_intCast_iff]
-    exact ⟨fun h ↦ h.symm, fun h ↦ h.symm⟩
+    exact sum_congr (filter_congr fun n _ ↦ eq_comm) fun _ _ ↦ mul_comm _ _
   -- The principal character contributes the sum over the integers prime to `q`.
   have hone : starRingEnd ℂ ((1 : DirichletCharacter ℂ q) a) *
       ∑ n ∈ Icc 1 ⌊x⌋₊, f n * (1 : DirichletCharacter ℂ q) n =
@@ -264,7 +270,8 @@ theorem arithmeticDiscrepancy_eq_sum_dirichletCharacter (f : ArithmeticFunction 
     · rw [MulChar.one_apply ((ZMod.isUnit_iff_coprime n q).2 hn), mul_one, ite_eq_left hn]
     · rw [MulChar.map_nonunit _ (mt (ZMod.isUnit_iff_coprime n q).1 hn), mul_zero,
         ite_eq_right hn]
-  rw [arithmeticDiscrepancy_of_ne_zero _ _ hq, filter_ne', sum_erase_eq_sub (mem_univ _), hall,
+  rw [arithmeticDiscrepancy_eq_sum_filter_zmod_sub _ _ hq, filter_ne',
+    sum_erase_eq_sub (mem_univ _), hall,
     hone, mul_sub, inv_mul_cancel_left₀ hφ]
 
 /-! ### Examples -/
