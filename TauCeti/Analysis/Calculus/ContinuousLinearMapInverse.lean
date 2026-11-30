@@ -382,6 +382,14 @@ theorem ContDiff.inverse {f : X → R} (hf : ContDiff 𝕜 n f) (hfu : ∀ x, Is
     ContDiff 𝕜 n (fun y => Ring.inverse (f y)) :=
   contDiff_iff_contDiffAt.2 fun x => hf.contDiffAt.inverse (hfu x)
 
+/-- The ring inverse is `C^n` on a set where the family is `C^n` and takes unit values. -/
+theorem ContDiffOn.inverse {f : X → R} {s : Set X} (hf : ContDiffOn 𝕜 n f s)
+    (hfu : ∀ x ∈ s, IsUnit (f x)) : ContDiffOn 𝕜 n (fun x ↦ Ring.inverse (f x)) s := by
+  intro x hx
+  have hinv : ContDiffAt 𝕜 n Ring.inverse (f x) :=
+    (hfu x hx).unit_spec ▸ contDiffAt_ringInverse 𝕜 (hfu x hx).unit
+  exact hinv.comp_contDiffWithinAt x (hf x hx)
+
 /-- All derivatives of the ring inverse of an affine pencil at a unit value, with the
 noncommutative product order preserved. No invertibility away from the evaluation point is
 required. -/

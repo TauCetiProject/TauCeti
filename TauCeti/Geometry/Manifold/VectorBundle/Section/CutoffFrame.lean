@@ -64,9 +64,11 @@ and a cutoff `ψ` with compact support in the chart target give the **chart cut-
 `x ↦ t⁻¹ₓ (ψ(e x) u(e x))` (`Bundle.Trivialization.chartCutoffSection`), on which chart
 compressions of operators between bundles are evaluated. In terms of cut-off frames, it is the sum
 of the cut-off frame sections `ρ t⁻¹ bᵢ` with the pulled back coefficients `(ψ bᵢ*(u)) ∘ e`
-(`Bundle.Trivialization.chartCutoffSection_eq_sum`). Likewise, a section `u` multiplied by a
-function `Ψ` is the sum of the cut-off frame sections `ρ t⁻¹ bᵢ` with the coefficients
-`Ψ · ρ bᵢ*(t u)`, when `ρ = 1` wherever `Ψ ≠ 0`
+(`Bundle.Trivialization.chartCutoffSection_eq_sum`). The extension of a real test function `φ`
+times a vector `v` is the complex pullback of `φ` times the cut-off frame section `ρ t⁻¹ v`
+(`Bundle.Trivialization.chartTestSection_postcompCLM_toSpanSingleton`). Likewise, a section `u`
+multiplied by a function `Ψ` is the sum of the cut-off frame sections `ρ t⁻¹ bᵢ` with the
+coefficients `Ψ · ρ bᵢ*(t u)`, when `ρ = 1` wherever `Ψ ≠ 0`
 (`Bundle.Trivialization.smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection`).
 
 On a compact manifold, finitely many chart cutoffs `ψᵢ` whose pullbacks add up to `1` can be
@@ -502,6 +504,38 @@ theorem chartCutoffSection_postcompCLM_toSpanSingleton (ψ : 𝓓(⟨e.target, e
     simp [← smul_assoc, Complex.real_smul]
   · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx,
       e.complexCutoffPullback_apply_of_notMem he _ _ hx]
+
+/-- **A chart test along a vector as a section with a complex coefficient.** Let `χ` be a cutoff
+on the chart target equal to `1` on the support of a real test function `φ`, `u` a Schwartz
+function equal to `φ` on the chart target, and `ρ` a real smooth function on `M`, supported in the
+base set of `t`, which equals `1` on `e⁻¹(supp χ)`. Then the extension of `φ v` through `e` and `t`
+is the complex pullback `(χ u) ∘ e` times the cut-off frame section `ρ t⁻¹ v`. -/
+theorem chartTestSection_postcompCLM_toSpanSingleton (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    {φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχφ : ∀ y ∈ tsupport φ, χ y = 1) {u : 𝓢(EM, ℂ)}
+    (hu : ∀ z ∈ e.target, u z = φ z) (v : F) (ρ : C^∞⟮𝓘(ℝ, EM), M; ℝ⟯)
+    (hρ : tsupport ρ ⊆ t.baseSet) (hρχ : ∀ y ∈ tsupport χ, ρ (e.symm y) = 1) :
+    (t.chartTestSection (n := ⊤) e (contMDiffOn_of_mem_maximalAtlas he) hE
+      (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ)).val =
+      e.complexCutoffPullback he χ (ContMDiffMap.ofContDiff u (u.smooth ⊤)) •
+        t.cutoffFrameSection ρ hρ v := by
+  -- The test function `φ v` is `χ` times the Schwartz function `u v`, since `χ = 1` on the
+  -- support of `φ` and `u = φ` on the chart target.
+  have hφ : TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) φ =
+      χ.smulSchwartzMap (u.postcompCLM (ContinuousLinearMap.toSpanSingleton ℂ v)) := by
+    ext y
+    simp only [TestFunction.postcompCLM_apply, Function.comp_apply,
+      ContinuousLinearMap.toSpanSingleton_apply, TestFunction.smulSchwartzMap_apply,
+      SchwartzMap.postcompCLM_apply]
+    by_cases hy : y ∈ tsupport φ
+    · rw [hχφ y hy, one_smul, hu y (φ.tsupport_subset hy), Complex.coe_smul]
+    rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
+    by_cases hye : y ∈ e.target
+    · rw [hu y hye, image_eq_zero_of_notMem_tsupport hy, Complex.ofReal_zero, zero_smul,
+        smul_zero]
+    · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hye (χ.tsupport_subset h), zero_smul]
+  -- So the extension is the chart cut-off section of `u v` by `χ`.
+  rw [hφ, ← chartCutoffSection.eq_1]
+  exact t.chartCutoffSection_postcompCLM_toSpanSingleton he hE χ u v ρ hρ hρχ
 
 end ChartCutoff
 
