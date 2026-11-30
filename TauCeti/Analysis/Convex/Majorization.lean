@@ -73,8 +73,10 @@ compared by their Ky Fan sums, every symmetric gauge of them is compared at once
   values of the coordinates.
 * `Seminorm.IsSymmetricGauge.ext_of_antitone`: symmetric gauges are determined by their values
   on nonincreasing nonnegative tuples.
-* `TauCeti.weaklyMajorizes_iff_isWeaklyMajorizedBy`: on antitone nonnegative tuples,
-  `IsWeaklyMajorizedBy` is the weak majorization `TauCeti.WeaklyMajorizes` by largest subset sums.
+* `TauCeti.IsWeaklyMajorizedBy.weaklyMajorizes`: `IsWeaklyMajorizedBy` implies the weak
+  majorization `TauCeti.WeaklyMajorizes` by largest subset sums;
+  `TauCeti.weaklyMajorizes_iff_isWeaklyMajorizedBy`: on antitone nonnegative tuples, the two
+  agree.
 
 ## References
 
@@ -758,12 +760,18 @@ theorem IsWeaklyMajorizedBy.apply_le {n : ℕ} {x y : Fin n → ℝ} (h : IsWeak
     {p : Seminorm ℝ (Fin n → ℝ)} (hp : p.IsSymmetricGauge) : p x ≤ p y :=
   hp.apply_le_of_prefixSum_le h.antitone_left h.nonneg_left h.prefixSum_le
 
+/-- `IsWeaklyMajorizedBy` implies weak majorization by largest subset sums
+(`TauCeti.WeaklyMajorizes`). -/
+theorem IsWeaklyMajorizedBy.weaklyMajorizes {n : ℕ} {x y : Fin n → ℝ}
+    (h : IsWeaklyMajorizedBy x y) : WeaklyMajorizes x y :=
+  (weaklyMajorizes_iff_prefixSum_of_antitone h.antitone_left h.antitone_right).mpr h.prefixSum_le
+
 /-- On antitone nonnegative tuples, weak majorization by largest subset sums
 (`TauCeti.WeaklyMajorizes`) is `IsWeaklyMajorizedBy`. -/
 theorem weaklyMajorizes_iff_isWeaklyMajorizedBy {n : ℕ} {x y : Fin n → ℝ} (hx : Antitone x)
     (hy : Antitone y) (hx0 : 0 ≤ x) (hy0 : 0 ≤ y) :
-    WeaklyMajorizes x y ↔ IsWeaklyMajorizedBy x y := by
-  rw [weaklyMajorizes_iff_prefixSum_of_antitone hx hy]
-  exact ⟨fun h ↦ ⟨hx, hy, hx0, hy0, h⟩, fun h ↦ h.prefixSum_le⟩
+    WeaklyMajorizes x y ↔ IsWeaklyMajorizedBy x y :=
+  ⟨fun h ↦ ⟨hx, hy, hx0, hy0, (weaklyMajorizes_iff_prefixSum_of_antitone hx hy).mp h⟩,
+    IsWeaklyMajorizedBy.weaklyMajorizes⟩
 
 end TauCeti

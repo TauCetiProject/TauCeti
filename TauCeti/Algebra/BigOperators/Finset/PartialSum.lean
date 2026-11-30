@@ -292,7 +292,10 @@ theorem prefixSum_le_of_sum_le [Preorder M] [IsOrderedCancelAddMonoid M] {k : �
   exact le_of_add_le_add_right (hsum.trans (add_le_add le_rfl htail))
 
 /-- The sum of an antitone tuple over a set of indices is at most its prefix sum of the same
-length. -/
+length.
+
+Adapted from `sum_le_sumInitial_of_antitone` in `CKMA/Analysis/Convex/Majorization.lean` of the
+lean-CKMA project. -/
 theorem _root_.Antitone.sum_le_prefixSum [Preorder M] [IsOrderedAddMonoid M] {f : Fin n → M}
     (hf : Antitone f) (s : Finset (Fin n)) : ∑ i ∈ s, f i ≤ prefixSum #s f := by
   have hk : #s ≤ n := by simpa using s.card_le_univ

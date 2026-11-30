@@ -11,7 +11,7 @@ public import Mathlib.Data.Finset.Powerset
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Fintype.Fin
-import TauCeti.Data.Fin.Tuple.Sort
+import TauCeti.Data.Finset.Max
 
 /-!
 # Largest subset sums
@@ -33,7 +33,8 @@ prefix sum of length `i` of the decreasing rearrangement `x ∘ Tuple.sortDesc x
   `TauCeti.exists_sum_eq_maxSubsetSum`: `maxSubsetSum i a` is the maximum of the sums of `a`
   over the subsets of size `i`.
 * `TauCeti.maxSubsetSum_of_val_eq_zero`, `TauCeti.maxSubsetSum_of_val_eq_one`,
-  `TauCeti.maxSubsetSum_const`: the values at sizes `0` and `1`, and on constant vectors.
+  `TauCeti.maxSubsetSum_const`, `TauCeti.maxSubsetSum_zero`: the values at sizes `0` and `1`, and
+  on constant vectors.
 * `TauCeti.maxSubsetSum_comp_equiv`, `TauCeti.maxSubsetSum_comp_perm`: invariance under
   reindexing.
 * `TauCeti.maxSubsetSum_smul`: `maxSubsetSum i` is positively homogeneous.
@@ -129,6 +130,11 @@ theorem maxSubsetSum_const (i : Fin (Fintype.card ι)) (c : M) :
   obtain ⟨s, hs, h⟩ := exists_sum_eq_maxSubsetSum i fun _ ↦ c
   rw [← h, sum_const, hs]
 
+/-- The largest sum of `i` coordinates of the zero vector is `0`. -/
+@[simp]
+theorem maxSubsetSum_zero (i : Fin (Fintype.card ι)) : maxSubsetSum i (0 : ι → M) = 0 :=
+  (maxSubsetSum_const i 0).trans (nsmul_zero _)
+
 /-- Largest subset sums are invariant under reindexing along an equivalence `e : κ ≃ ι`; the
 size `i` is transported along `Fintype.card κ = Fintype.card ι`. -/
 theorem maxSubsetSum_comp_equiv (e : κ ≃ ι) (i : Fin (Fintype.card ι)) (a : ι → M) :
@@ -212,7 +218,9 @@ theorem maxSubsetSum_add_le (i : Fin (Fintype.card ι)) (a b : ι → M) :
 theorem nsmul_sum_le_card_nsmul_maxSubsetSum (i : Fin (Fintype.card ι)) (a : ι → M) :
     (i : ℕ) • ∑ j, a j ≤ Fintype.card ι • maxSubsetSum i a := by
   classical
-  obtain ⟨T, hT, hsep⟩ := Finset.exists_card_eq_forall_notMem_le i a
+  -- A set `T` of `i` indices carrying the largest coordinates of `a`.
+  obtain ⟨T, -, hT, hsep⟩ := univ.exists_subset_card_eq_forall_le (β := Mᵒᵈ)
+    (fun j ↦ OrderDual.toDual (a j)) (n := i) (by simp)
   refine le_trans ?_ (nsmul_le_nsmul_right (sum_le_maxSubsetSum hT) _)
   rcases T.eq_empty_or_nonempty with rfl | hTne
   · simp [← hT]
@@ -221,7 +229,8 @@ theorem nsmul_sum_le_card_nsmul_maxSubsetSum (i : Fin (Fintype.card ι)) (a : ι
   have hin : (i : ℕ) • m ≤ ∑ k ∈ T, a k := hT ▸ card_nsmul_le_sum T a m fun k hk ↦ inf'_le a hk
   have hout : ∑ j ∈ Tᶜ, a j ≤ (Fintype.card ι - i) • m := by
     rw [← hT, ← card_compl]
-    exact sum_le_card_nsmul Tᶜ a m fun j hj ↦ le_inf' hTne a (hsep j (mem_compl.mp hj))
+    exact sum_le_card_nsmul Tᶜ a m fun j hj ↦
+      le_inf' hTne a fun k hk ↦ hsep k hk j (mem_univ j) (mem_compl.mp hj)
   have hn : Fintype.card ι = (Fintype.card ι - i) + i := (Nat.sub_add_cancel i.isLt.le).symm
   calc (i : ℕ) • ∑ j, a j = (i : ℕ) • ∑ k ∈ T, a k + (i : ℕ) • ∑ j ∈ Tᶜ, a j := by
         rw [← sum_add_sum_compl T, nsmul_add]
