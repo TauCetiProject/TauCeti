@@ -59,13 +59,13 @@ Unlike a bound on the exponent, the condition is elementwise: for prime `p`,
   makes the `p`-primary component trivial.
 * `AddEquiv.primaryComponent_eq_bot_iff`: an additive equivalence preserves the triviality of
   the `p`-primary component.
-* `TauCeti.AddCommGroup.pow_nsmul_eq_zero_of_mem_primaryComponent`: a `p`-primary element killed
-  by `p ^ N * m`, with `m` prime to `p`, is killed by `p ^ N`.
+* `TauCeti.AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent`: a `p`-primary element
+  killed by `p ^ N * m`, with `m` prime to `p`, is killed by `p ^ N`.
 * `IsAddPGroup.isAddTorsion`: a `p`-primary torsion group is torsion when `p ≠ 0`.
-* `TauCeti.exists_mem_primaryComponent_apply_eq`: for prime `p`, a `p`-primary image of an element
-  of finite order is already the image of a `p`-primary element.
+* `TauCeti.exists_mem_primaryComponent_apply_eq`: a `p`-primary image of an element of finite
+  order is already the image of a `p`-primary element.
 * `IsAddPGroup.primaryComponent_eq_bot`: a `p`-primary torsion group has trivial `q`-primary
-  component for every prime `q ≠ p`.
+  component for every `q` coprime to `p`.
 -/
 
 public section
@@ -243,11 +243,11 @@ theorem _root_.AddEquiv.primaryComponent_eq_bot_iff {N : Type*} [AddCommGroup N]
     ← map_nsmul, map_eq_zero_iff e e.injective]
 
 /-- A `p`-primary element killed by `p ^ N * m`, with `m` prime to `p`, is killed by `p ^ N`.
-Here `p` need not be prime. -/
-theorem AddCommGroup.pow_nsmul_eq_zero_of_mem_primaryComponent {N m : ℕ} (hm : p.Coprime m)
-    {x : M} (hA : (p ^ N * m) • x = 0) (hx : x ∈ AddCommGroup.primaryComponent M p) :
-    p ^ N • x = 0 := by
-  obtain ⟨k, hk⟩ := AddCommGroup.mem_primaryComponent.mp hx
+Here `p` need not be prime, and the ambient monoid need not be a group. -/
+theorem AddCommMonoid.pow_nsmul_eq_zero_of_mem_primaryComponent {M : Type*} [AddCommMonoid M]
+    {N m : ℕ} (hm : p.Coprime m) {x : M} (hA : (p ^ N * m) • x = 0)
+    (hx : x ∈ AddCommMonoid.primaryComponent M p) : p ^ N • x = 0 := by
+  obtain ⟨k, hk⟩ := AddCommMonoid.mem_primaryComponent.mp hx
   have hcop : (addOrderOf x).Coprime m :=
     Nat.Coprime.coprime_dvd_left (addOrderOf_dvd_of_nsmul_eq_zero hk) (hm.pow_left k)
   exact addOrderOf_dvd_iff_nsmul_eq_zero.mp
@@ -259,36 +259,50 @@ every `m`. -/
 theorem _root_.IsAddPGroup.isAddTorsion {M : Type*} [AddGroup M] (h : IsAddPGroup p M)
     (hp : p ≠ 0) : IsAddTorsion M := fun m ↦ h.isOfFinAddOrder hp m
 
-/-- **A `p`-primary image of an element of finite order has a `p`-primary preimage.** For prime
-`p`, a homomorphism `f` of additive commutative monoids and an element `m` of finite order with
-`f m` in the `p`-primary component, some element of the `p`-primary component has the same image. -/
+/-- **A `p`-primary image of an element of finite order has a `p`-primary preimage.** For a
+homomorphism `f` of additive commutative monoids and an element `m` of finite order with `f m` in
+the `p`-primary component, some element of the `p`-primary component has the same image. Here `p`
+need not be prime: the order of `m` splits as `a * c` with `a ∣ p ^ addOrderOf m` and `c` prime to
+`p`, and a multiple of `c • m` is the preimage. -/
 theorem exists_mem_primaryComponent_apply_eq {M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
     {F : Type*} [FunLike F M N] [AddMonoidHomClass F M N]
-    (f : F) (hp : p.Prime) {m : M} (hm : IsOfFinAddOrder m)
+    (f : F) {m : M} (hm : IsOfFinAddOrder m)
     (hfm : f m ∈ AddCommMonoid.primaryComponent N p) :
     ∃ m' ∈ AddCommMonoid.primaryComponent M p, f m' = f m := by
   obtain ⟨k, hk⟩ := hfm
-  obtain ⟨b, c, hc, hord⟩ :=
-    Nat.exists_eq_pow_mul_and_not_dvd hm.addOrderOf_pos.ne' p hp.ne_one
+  obtain ⟨a, c, hac, hap, hcp⟩ :
+      ∃ a c, addOrderOf m = a * c ∧ a ∣ p ^ addOrderOf m ∧ c.Coprime p := by
+    have hn := hm.addOrderOf_pos
+    generalize addOrderOf m = n at hn ⊢
+    have hg : 0 < n.gcd (p ^ n) := Nat.gcd_pos_of_pos_left _ hn
+    refine ⟨n.gcd (p ^ n), n / n.gcd (p ^ n), (Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)).symm,
+      Nat.gcd_dvd_right _ _, Nat.coprime_of_dvd fun q hq hqc hqp ↦ ?_⟩
+    -- A prime `q ∣ p` dividing `n / gcd n (p ^ n)` would force `q ^ n ∣ n`.
+    have hpn : p ^ n = n.gcd (p ^ n) * (p ^ n / n.gcd (p ^ n)) :=
+      (Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)).symm
+    have hqn : q ^ n ∣ n.gcd (p ^ n) :=
+      (((Nat.coprime_div_gcd_div_gcd hg).coprime_dvd_left hqc).pow_left n).dvd_of_dvd_mul_right
+        ((pow_dvd_pow_of_dvd hqp n).trans (dvd_of_eq hpn))
+    exact (Nat.lt_pow_self hq.one_lt).not_ge (Nat.le_of_dvd hn (hqn.trans (Nat.gcd_dvd_left _ _)))
   have hcop : c.Coprime (addOrderOf (f m)) :=
-    (((hp.coprime_iff_not_dvd.2 hc).symm).pow_right k).of_dvd_right
-      (addOrderOf_dvd_of_nsmul_eq_zero hk)
-  obtain ⟨a, ha⟩ := exists_nsmul_eq_self_of_coprime hcop
-  refine ⟨a • c • m, ⟨b, ?_⟩, ?_⟩
-  · rw [smul_comm (p ^ b) a, smul_smul (p ^ b) c, ← hord, addOrderOf_nsmul_eq_zero, smul_zero]
-  · simpa only [map_nsmul] using ha
+    (hcp.pow_right k).of_dvd_right (addOrderOf_dvd_of_nsmul_eq_zero hk)
+  obtain ⟨b, hb⟩ := exists_nsmul_eq_self_of_coprime hcop
+  refine ⟨b • c • m, ⟨addOrderOf m, ?_⟩, by simpa only [map_nsmul] using hb⟩
+  rw [smul_comm _ b, smul_smul (p ^ _) c, addOrderOf_dvd_iff_nsmul_eq_zero.mp
+    ((dvd_of_eq hac).trans (mul_dvd_mul_right hap c)), smul_zero]
 
-/-- **A `p`-group has no `q`-primary elements** for a prime `q ≠ p`: an element killed by powers of
-both primes has order dividing two coprime numbers. -/
+/-- **A `p`-group has no `q`-primary elements** for `q` coprime to `p`, for instance a prime
+`q ≠ p` when `p` is prime: an element killed by a power of `p` and by a power of `q` has order
+dividing two coprime numbers. -/
 theorem _root_.IsAddPGroup.primaryComponent_eq_bot {M : Type*} [AddCommGroup M]
-    (h : IsAddPGroup p M) {q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) :
+    (h : IsAddPGroup p M) {q : ℕ} (hpq : p.Coprime q) :
     AddCommGroup.primaryComponent M q = ⊥ := by
   rw [AddSubgroup.eq_bot_iff_forall]
   intro x hx
   obtain ⟨k, hk⟩ := h x
   obtain ⟨l, hl⟩ := AddCommGroup.mem_primaryComponent.mp hx
   rw [← AddMonoid.addOrderOf_eq_one_iff]
-  exact Nat.eq_one_of_dvd_coprimes (Nat.coprime_pow_primes k l hp hq hpq)
+  exact Nat.eq_one_of_dvd_coprimes (hpq.pow k l)
     (addOrderOf_dvd_of_nsmul_eq_zero hk) (addOrderOf_dvd_of_nsmul_eq_zero hl)
 
 end TauCeti

@@ -54,7 +54,8 @@ For finitely generated `𝔞`, the quotient `N ⧸ Γ_𝔞(N)` has no `𝔞`-pow
   `p`-power torsion, the `p`-power torsion of `N` is that of `M`;
 * `TauCeti.injOn_pPowerTorsion_of_exact`, `TauCeti.surjOn_pPowerTorsion_of_exact`: for `p` prime,
   in an exact sequence `Z → M → N → P` whose outer terms have no `p`-power torsion and whose terms
-  `Z` and `M` are torsion, `M → N` is a bijection of `p`-power torsion;
+  `Z` and `M` are torsion, `M → N` is a bijection of `p`-power torsion (surjectivity needs neither
+  `Z` nor primality);
 * `Ideal.primaryComponent_directSum_eq_top`: direct sums of ideal-power torsion modules are torsion;
 * `Ideal.primaryComponent_quotient_pow_eq_top`: `R / Iⁿ` is `I`-power torsion;
 * `Ideal.primaryComponent_primaryComponent_eq_top`: `Γ_𝔞(N)` is `𝔞`-power torsion;
@@ -165,11 +166,11 @@ theorem injOn_pPowerTorsion_of_exact [AddCommGroup M] [Module A M]
     (addOrderOf_dvd_of_nsmul_eq_zero hk)
 
 /-- **The `p`-power torsion is surjective along an exact sequence** `M → N → P` whose first term is
-torsion and whose last term has no `p`-power torsion, for `p` prime: every `p`-power torsion
-element of `N` is the image of a `p`-power torsion element of `M`. All three modules may be
-additive commutative monoids. -/
+torsion and whose last term has no `p`-power torsion: every `p`-power torsion element of `N` is
+the image of a `p`-power torsion element of `M`. Here `p` need not be prime, and all three modules
+may be additive commutative monoids. -/
 theorem surjOn_pPowerTorsion_of_exact [AddCommMonoid M] [Module A M]
-    [AddCommMonoid N] [Module A N] [Fact p.Prime]
+    [AddCommMonoid N] [Module A N]
     {φ : M →ₗ[A] N} {χ : N →ₗ[A] P}
     (hφχ : Function.Exact φ χ) (hMt : IsAddTorsion M) (hP : pPowerTorsion p A P = ⊥) :
     Set.SurjOn φ (pPowerTorsion p A M) (pPowerTorsion p A N) := by
@@ -177,7 +178,7 @@ theorem surjOn_pPowerTorsion_of_exact [AddCommMonoid M] [Module A M]
   have hχ : χ y ∈ pPowerTorsion p A P := mapsTo_pPowerTorsion χ ⟨k, hk⟩
   rw [hP, Submodule.mem_bot] at hχ
   obtain ⟨x, rfl⟩ := (hφχ y).mp hχ
-  exact exists_mem_primaryComponent_apply_eq φ Fact.out (hMt x) ⟨k, hk⟩
+  exact exists_mem_primaryComponent_apply_eq φ (hMt x) ⟨k, hk⟩
 
 end Exact
 

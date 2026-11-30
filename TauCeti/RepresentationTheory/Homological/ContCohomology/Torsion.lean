@@ -207,9 +207,9 @@ variable {p : ℕ} {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGro
   {C : Type u} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
 
 /-- **Exactness at `Hⁿ⁺¹(G, B)` on `p`-primary components.** For a short exact sequence
-`0 → A → B → C → 0` of discrete modules over a compact group and a prime `p`, if the `p`-primary
+`0 → A → B → C → 0` of discrete modules over a compact group and any `p`, if the `p`-primary
 components of `Hⁿ⁺¹(G, A)` and `Hⁿ⁺¹(G, C)` vanish, so does that of `Hⁿ⁺¹(G, B)`. -/
-theorem primaryComponent_middle_eq_bot (S : DiscreteShortExact G A B C) (hp : p.Prime) {n : ℕ}
+theorem primaryComponent_middle_eq_bot (S : DiscreteShortExact G A B C) {n : ℕ}
     (hA : AddCommGroup.primaryComponent
       (continuousCohomology (n + 1) (ofDiscreteModule ℤ G A)) p = ⊥)
     (hC : AddCommGroup.primaryComponent
@@ -227,7 +227,7 @@ theorem primaryComponent_middle_eq_bot (S : DiscreteShortExact G A B C) (hp : p.
   obtain ⟨a, rfl⟩ := (S.longExact_exact₂ (n + 1) x).1 hπx
   -- `a` may be replaced by a `p`-primary class with the same image, and that class vanishes
   obtain ⟨a', ha', hia'⟩ := exists_mem_primaryComponent_apply_eq
-    (coeffMap (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant) (n + 1)).hom hp
+    (coeffMap (ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant) (n + 1)).hom
     (isAddTorsion_continuousCohomology n a) (by
       simpa only [← AddCommGroup.primaryComponent_toAddSubmonoid,
         AddSubgroup.mem_toAddSubmonoid] using hx)
@@ -236,9 +236,9 @@ theorem primaryComponent_middle_eq_bot (S : DiscreteShortExact G A B C) (hp : p.
   rw [← hia', ha', _root_.map_zero]
 
 /-- **Exactness at `Hⁿ⁺¹(G, C)` on `p`-primary components.** For a short exact sequence
-`0 → A → B → C → 0` of discrete modules over a compact group and a prime `p`, if the `p`-primary
+`0 → A → B → C → 0` of discrete modules over a compact group and any `p`, if the `p`-primary
 components of `Hⁿ⁺¹(G, B)` and `Hⁿ⁺²(G, A)` vanish, so does that of `Hⁿ⁺¹(G, C)`. -/
-theorem primaryComponent_right_eq_bot (S : DiscreteShortExact G A B C) (hp : p.Prime) {n : ℕ}
+theorem primaryComponent_right_eq_bot (S : DiscreteShortExact G A B C) {n : ℕ}
     (hB : AddCommGroup.primaryComponent
       (continuousCohomology (n + 1) (ofDiscreteModule ℤ G B)) p = ⊥)
     (hA : AddCommGroup.primaryComponent
@@ -255,7 +255,7 @@ theorem primaryComponent_right_eq_bot (S : DiscreteShortExact G A B C) (hp : p.P
   obtain ⟨b, rfl⟩ := (S.longExact_exact₃ (n + 1) x).1 hδx
   -- `b` may be replaced by a `p`-primary class with the same image, and that class vanishes
   obtain ⟨b', hb', hb'x⟩ := exists_mem_primaryComponent_apply_eq
-    (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) (n + 1)).hom hp
+    (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) (n + 1)).hom
     (isAddTorsion_continuousCohomology n b) (by
       simpa only [← AddCommGroup.primaryComponent_toAddSubmonoid,
         AddSubgroup.mem_toAddSubmonoid] using hx)

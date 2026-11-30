@@ -269,7 +269,8 @@ theorem primaryComponent_toFiniteQuadraticModule_eq_top (g : NikulinGenerator) {
 theorem primaryComponent_toFiniteQuadraticModule_eq_bot (g : NikulinGenerator) {p : ℕ}
     (hp : p.Prime) (hgp : g.prime ≠ p) :
     AddCommGroup.primaryComponent g.toFiniteQuadraticModule p = ⊥ :=
-  g.isAddPGroup_toFiniteQuadraticModule.primaryComponent_eq_bot g.prime_prime hp hgp
+  g.isAddPGroup_toFiniteQuadraticModule.primaryComponent_eq_bot
+    ((Nat.coprime_primes g.prime_prime hp).2 hgp)
 
 /-- The minimal lattice rank (`1` for cyclic generators, `2` for `u` and `v`). For an admissible
 generator (`IsAdmissible`), this is both the rank of the standard minimal-rank `p`-adic lattice
