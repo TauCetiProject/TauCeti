@@ -25,6 +25,25 @@ namespace TauCeti.HardSphere.FlatPositionSpace
 variable {d : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
   [BorelSpace X] [flat : FlatPositionSpace d X]
 
+/-- The short lift, extended by zero outside the injectivity ball, is measurable. -/
+theorem measurable_shortLift :
+    Measurable (FlatPositionSpace.shortLift (d := d) : X → EuclideanSpace ℝ (Fin d)) := by
+  classical
+  have hs : (Metric.eball (0 : X) (FlatPositionSpace.radius d X)).piecewise
+      (FlatPositionSpace.shortLift (d := d)) (fun _ ↦ 0) =
+      (FlatPositionSpace.shortLift (d := d) : X → EuclideanSpace ℝ (Fin d)) := by
+    funext x
+    by_cases hx : x ∈ Metric.eball (0 : X) (FlatPositionSpace.radius d X)
+    · simp [Set.piecewise_eq_of_mem, hx]
+    · rw [Set.piecewise_eq_of_notMem _ _ _ hx]
+      symm
+      apply FlatPositionSpace.shortLift_eq_zero_of_radius_le
+      simpa only [Metric.mem_eball, edist_zero_right, not_lt] using hx
+  rw [← hs]
+  exact FlatPositionSpace.continuousOn_shortLift.measurable_piecewise continuousOn_const
+    Metric.isOpen_eball.measurableSet
+
+
 /-- Balls up to the injectivity radius have the volume of the corresponding Euclidean ball. -/
 theorem volume_eball_eq (x : X) {r : ℝ≥0∞} (hr : r ≤ radius d X) :
     volume (Metric.eball x r) = volume (Metric.eball (0 : EuclideanSpace ℝ (Fin d)) r) := by

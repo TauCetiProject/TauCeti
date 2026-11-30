@@ -60,4 +60,17 @@ theorem contactNormal_add (ε : ℝ) (x y a : X) :
     contactNormal d ε x y = ε⁻¹ • (x - y) := by
   rw [contactNormal, shortLift_euclidean]
 
+/-- At a contact outside the positive injectivity-radius regime, the extended contact normal
+vanishes. -/
+theorem contactNormal_eq_zero_of_invalid {ε : ℝ} {x y : X} (hdist : dist x y = ε)
+    (h : ¬ (0 < ε ∧ ENNReal.ofReal ε < FlatPositionSpace.radius d X)) :
+    contactNormal d ε x y = 0 := by
+  by_cases hε : 0 < ε
+  · have hn : FlatPositionSpace.radius d X ≤ ‖x - y‖ₑ := by
+      rw [← ofReal_norm, ← dist_eq_norm, hdist]
+      exact le_of_not_gt fun hρ ↦ h ⟨hε, hρ⟩
+    rw [contactNormal_def, FlatPositionSpace.shortLift_eq_zero_of_radius_le hn, smul_zero]
+  · have he : ε = 0 := le_antisymm (le_of_not_gt hε) (hdist ▸ dist_nonneg)
+    simp [he, contactNormal_def]
+
 end TauCeti.HardSphere

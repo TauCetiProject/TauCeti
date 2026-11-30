@@ -61,33 +61,6 @@ def contactScatter (d : ℕ) [FlatPositionSpace d X] (ε : ℝ)
   simp only [isContactMatching_iff]
   rw [contactPairs_contactScatter]
 
-omit [ProperSpace X] [MeasureSpace X] [BorelSpace X] [FlatPositionSpace d X] in
-private theorem contact_partner_unique {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
-    (hm : IsContactMatching ε Z) {i j k : Fin N}
-    (hj : s(i, j) ∈ contactPairs ε Z) (hk : s(i, k) ∈ contactPairs ε Z) : j = k := by
-  have hp : (s(i, j) : Sym2 (Fin N)) = s(i, k) := by
-    by_contra h
-    have hm' := (isContactMatching_iff ε Z).mp hm
-    exact hm' hj hk h i (by simp) (by simp)
-  rcases Sym2.eq_iff.mp hp with ⟨_, h⟩ | ⟨h₁, h₂⟩
-  · exact h
-  · exact h₂.trans h₁
-
-omit [ProperSpace X] [MeasureSpace X] [BorelSpace X] [FlatPositionSpace d X] in
-private theorem contactMatching_iff_partner_unique {ε : ℝ}
-    {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} :
-    IsContactMatching ε Z ↔ ∀ i j k : Fin N, s(i, j) ∈ contactPairs ε Z →
-      s(i, k) ∈ contactPairs ε Z → j = k := by
-  constructor
-  · intro hm i j k
-    exact contact_partner_unique hm
-  · intro h
-    apply (isContactMatching_iff ε Z).mpr
-    intro p hp q hq hpq i hp_i hq_i
-    obtain ⟨j, rfl⟩ := Sym2.mem_iff_exists.mp hp_i
-    obtain ⟨k, rfl⟩ := Sym2.mem_iff_exists.mp hq_i
-    exact hpq (congrArg (fun l ↦ s(i, l)) (h i j k hp hq))
-
 theorem contactScatter_eq_of_not_isContactMatching {ε : ℝ}
     {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (h : ¬ IsContactMatching ε Z) :
     contactScatter d ε Z = Z := by
@@ -100,6 +73,7 @@ theorem contactScatter_snd_of_no_partner {ε : ℝ} {Z : Fin N → X × Euclidea
   classical
   by_cases h : IsContactMatching ε Z <;> simp [contactScatter, h, hi]
 
+/-- At a matched contact, a particle's scattered velocity is its coordinate of the pair rule. -/
 theorem contactScatter_snd_of_partner {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
     (hm : IsContactMatching ε Z) {i j : Fin N} (hj : s(i, j) ∈ contactPairs ε Z) :
     (contactScatter d ε Z i).2 =
@@ -110,6 +84,7 @@ theorem contactScatter_snd_of_partner {ε : ℝ} {Z : Fin N → X × EuclideanSp
     hkj (contact_partner_unique hm hk hj))) (by simp), ite_eq_left hj]
   abel
 
+/-- The two velocities at a matched contact agree with the oriented pair scattering rule. -/
 theorem contactScatter_pair_of_partner {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
     (hm : IsContactMatching ε Z) {i j : Fin N} (hj : s(i, j) ∈ contactPairs ε Z) :
     ((contactScatter d ε Z i).2, (contactScatter d ε Z j).2) =
@@ -121,17 +96,6 @@ theorem contactScatter_pair_of_partner {ε : ℝ} {Z : Fin N → X × EuclideanS
     (contactNormal d ε (Z i).1 (Z j).1) ((Z i).2, (Z j).2))
   simp only [Prod.fst_swap] at hswap
   exact Prod.ext rfl hswap
-
-private theorem contactNormal_eq_zero_of_invalid {ε : ℝ} {x y : X} (hdist : dist x y = ε)
-    (h : ¬ (0 < ε ∧ ENNReal.ofReal ε < FlatPositionSpace.radius d X)) :
-    contactNormal d ε x y = 0 := by
-  by_cases hε : 0 < ε
-  · have hn : FlatPositionSpace.radius d X ≤ ‖x - y‖ₑ := by
-      rw [← ofReal_norm, ← dist_eq_norm, hdist]
-      exact le_of_not_gt fun hρ ↦ h ⟨hε, hρ⟩
-    rw [contactNormal_def, FlatPositionSpace.shortLift_eq_zero_of_radius_le hn, smul_zero]
-  · have he : ε = 0 := le_antisymm (le_of_not_gt hε) (hdist ▸ dist_nonneg)
-    simp [he, contactNormal_def]
 
 private theorem scatter_contactNormal_scatter {ε : ℝ} {x y : X} (hdist : dist x y = ε)
     (p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d)) :
@@ -166,11 +130,42 @@ theorem contactScatter_involutive (ε : ℝ) :
 def negateVelocities (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     Fin N → X × EuclideanSpace ℝ (Fin d) := fun i ↦ ((Z i).1, -(Z i).2)
 
+omit [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X] [BorelSpace X]
+  [FlatPositionSpace d X] in
+/-- Velocity negation is computed coordinatewise. -/
+theorem negateVelocities_def (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    negateVelocities Z = fun i ↦ ((Z i).fst, -(Z i).snd) := (rfl)
+
+omit [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X] [BorelSpace X]
+  [FlatPositionSpace d X] in
+/-- Negating velocities leaves each position fixed. -/
+@[simp] theorem negateVelocities_fst (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i : Fin N) :
+    (negateVelocities Z i).fst = (Z i).fst := (rfl)
+
+omit [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X] [BorelSpace X]
+  [FlatPositionSpace d X] in
+/-- Velocity negation takes each velocity to its additive inverse. -/
+@[simp] theorem negateVelocities_snd (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i : Fin N) :
+    (negateVelocities Z i).snd = -(Z i).snd := (rfl)
+
 /-- Contact time reversal scatters and then reverses the velocities. -/
 def reversal (d : ℕ) [FlatPositionSpace d X] (ε : ℝ)
     (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     Fin N → X × EuclideanSpace ℝ (Fin d) :=
   negateVelocities (contactScatter d ε Z)
+
+/-- Time reversal is velocity negation after contact scattering. -/
+theorem reversal_def (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    reversal d ε Z = negateVelocities (contactScatter d ε Z) := (rfl)
+
+/-- Contact time reversal leaves each position fixed. -/
+@[simp] theorem reversal_fst (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i : Fin N) :
+    (reversal d ε Z i).fst = (Z i).fst := by
+  rw [reversal_def, negateVelocities_fst, contactScatter_fst]
+
+/-- Contact time reversal negates each scattered velocity. -/
+@[simp] theorem reversal_snd (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i : Fin N) :
+    (reversal d ε Z i).snd = -(contactScatter d ε Z i).snd := (rfl)
 
 omit [ProperSpace X] [MeasureSpace X] [BorelSpace X] [FlatPositionSpace d X] in
 @[simp] theorem contactPairs_negateVelocities (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
@@ -179,6 +174,7 @@ omit [ProperSpace X] [MeasureSpace X] [BorelSpace X] [FlatPositionSpace d X] in
   induction q using Sym2.ind with
   | h i j => simp [negateVelocities]
 
+/-- Simultaneous contact scattering commutes with negation of all velocities. -/
 theorem contactScatter_negateVelocities (ε : ℝ)
     (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     contactScatter d ε (negateVelocities Z) = negateVelocities (contactScatter d ε Z) := by
@@ -228,37 +224,38 @@ private theorem signedContact_matching {ε sign : ℝ} {i j : Fin N}
   rw [(mem_signedContact_iff.mp hZ).2.1]
   exact Set.pairwise_singleton _ _
 
-/-- For genuine unit-normal contacts, scattering reverses the normal relative velocity. -/
-theorem normalVelocity_contactScatter {ε : ℝ} (hε : 0 < ε)
-    (hρ : ENNReal.ofReal ε < FlatPositionSpace.radius d X)
+/-- Scattering reverses the normal relative velocity at a matched contact. Outside the
+positive injectivity-radius regime the normal velocity is zero on both sides. -/
+theorem normalVelocity_contactScatter {ε : ℝ}
     {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (hm : IsContactMatching ε Z)
     {i j : Fin N} (hij : s(i, j) ∈ contactPairs ε Z) :
     normalVelocity d ε (contactScatter d ε Z) i j = -normalVelocity d ε Z i j := by
   let ν := contactNormal d ε (Z i).1 (Z j).1
-  have hν : ‖ν‖ = 1 := norm_contactNormal hε hρ (mk_mem_contactPairs.mp hij).2
   have hpair := contactScatter_pair_of_partner hm hij
   have hf : (contactScatter d ε Z i).2 =
       (scatter ν ((Z i).2, (Z j).2)).1 := congrArg Prod.fst hpair
   have hs : (contactScatter d ε Z j).2 =
       (scatter ν ((Z i).2, (Z j).2)).2 := congrArg Prod.snd hpair
   rw [normalVelocity_def, contactScatter_fst, contactScatter_fst, hf, hs, normalVelocity_def]
-  exact scatter_inner_sub ν hν ((Z i).2, (Z j).2)
+  have hdist := (mk_mem_contactPairs.mp hij).right
+  by_cases h : 0 < ε ∧ ENNReal.ofReal ε < FlatPositionSpace.radius d X
+  · exact scatter_inner_sub ν (norm_contactNormal h.left h.right hdist) ((Z i).2, (Z j).2)
+  · have hz := contactNormal_eq_zero_of_invalid (d := d) hdist h
+    simp [ν, hz]
 
 /-- Scattering maps any signed single-contact piece to the opposite piece. -/
-theorem mapsTo_contactScatter_signedContact {ε : ℝ} (hε : 0 < ε)
-    (hρ : ENNReal.ofReal ε < FlatPositionSpace.radius d X) (sign : ℝ) (i j : Fin N) :
+theorem mapsTo_contactScatter_signedContact {ε : ℝ} (sign : ℝ) (i j : Fin N) :
     MapsTo (contactScatter d ε) (signedContact (X := X) d ε sign i j)
       (signedContact d ε (-sign) i j) := by
   intro Z hz
   obtain ⟨hweak, hsingle, hsign⟩ := mem_signedContact_iff.mp hz
   have hmem : s(i, j) ∈ contactPairs ε Z := hsingle ▸ mem_singleton _
   rw [mem_signedContact_iff, contactScatter_mem_hardCoreSet_iff, contactPairs_contactScatter,
-    normalVelocity_contactScatter hε hρ (signedContact_matching hz) hmem, neg_mul_neg]
+    normalVelocity_contactScatter (signedContact_matching hz) hmem, neg_mul_neg]
   exact ⟨hweak, hsingle, hsign⟩
 
 /-- Time reversal preserves the sign of every signed single-contact piece. -/
-theorem mapsTo_reversal_signedContact {ε : ℝ} (hε : 0 < ε)
-    (hρ : ENNReal.ofReal ε < FlatPositionSpace.radius d X) (sign : ℝ) (i j : Fin N) :
+theorem mapsTo_reversal_signedContact {ε : ℝ} (sign : ℝ) (i j : Fin N) :
     MapsTo (reversal d ε) (signedContact (X := X) d ε sign i j)
       (signedContact d ε sign i j) := by
   intro Z hz
@@ -271,58 +268,7 @@ theorem mapsTo_reversal_signedContact {ε : ℝ} (hε : 0 < ε)
       normalVelocity d ε (negateVelocities W) i j = -normalVelocity d ε W i j := by
     simp only [normalVelocity_def, negateVelocities, neg_sub_neg, ← neg_sub (W i).2 (W j).2,
       inner_neg_left]
-  rwa [hneg, normalVelocity_contactScatter hε hρ (signedContact_matching hz) hmem, neg_neg]
-
-
-omit [FlatPositionSpace d X] in
-private theorem measurableSet_isContactPair (ε : ℝ) (i j : Fin N) :
-    MeasurableSet {Z : Fin N → X × EuclideanSpace ℝ (Fin d) | s(i, j) ∈ contactPairs ε Z} := by
-  by_cases hne : i ≠ j
-  · have hd : Continuous fun Z : Fin N → X × EuclideanSpace ℝ (Fin d) ↦
-        dist (Z i).1 (Z j).1 := by fun_prop
-    simpa [mk_mem_contactPairs, hne] using
-      (isClosed_eq hd (continuous_const (y := ε))).measurableSet
-  · simp [mk_mem_contactPairs, hne]
-
-omit [FlatPositionSpace d X] in
-private theorem measurableSet_isContactMatching (ε : ℝ) :
-    MeasurableSet {Z : Fin N → X × EuclideanSpace ℝ (Fin d) | IsContactMatching ε Z} := by
-  have h (i j k : Fin N) : MeasurableSet {Z : Fin N → X × EuclideanSpace ℝ (Fin d) |
-      s(i, j) ∈ contactPairs ε Z → s(i, k) ∈ contactPairs ε Z → j = k} := by
-    by_cases he : j = k
-    · simp [he]
-    · have hi := (measurableSet_isContactPair (X := X) (d := d) ε i j).inter
-        (measurableSet_isContactPair (X := X) (d := d) ε i k)
-      convert hi.compl using 1
-      ext Z
-      simp only [mem_ofPred_eq, mem_compl_iff, mem_inter_iff, he]
-      tauto
-  have hset : {Z : Fin N → X × EuclideanSpace ℝ (Fin d) | IsContactMatching ε Z} =
-      ⋂ i : Fin N, ⋂ j : Fin N, ⋂ k : Fin N, {Z | s(i, j) ∈ contactPairs ε Z →
-        s(i, k) ∈ contactPairs ε Z → j = k} := by
-    ext Z
-    simpa only [Set.mem_iInter, Set.mem_ofPred_eq] using
-      (contactMatching_iff_partner_unique (Z := Z) (ε := ε))
-  rw [hset]
-  exact MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun j ↦
-    MeasurableSet.iInter fun k ↦ h i j k
-
-private theorem measurable_shortLift :
-    Measurable (FlatPositionSpace.shortLift (d := d) : X → EuclideanSpace ℝ (Fin d)) := by
-  classical
-  have hs : (Metric.eball (0 : X) (FlatPositionSpace.radius d X)).piecewise
-      (FlatPositionSpace.shortLift (d := d)) (fun _ ↦ 0) =
-      (FlatPositionSpace.shortLift (d := d) : X → EuclideanSpace ℝ (Fin d)) := by
-    funext x
-    by_cases hx : x ∈ Metric.eball (0 : X) (FlatPositionSpace.radius d X)
-    · simp [Set.piecewise_eq_of_mem, hx]
-    · rw [Set.piecewise_eq_of_notMem _ _ _ hx]
-      symm
-      apply FlatPositionSpace.shortLift_eq_zero_of_radius_le
-      simpa only [Metric.mem_eball, edist_zero_right, not_lt] using hx
-  rw [← hs]
-  exact FlatPositionSpace.continuousOn_shortLift.measurable_piecewise continuousOn_const
-    Metric.isOpen_eball.measurableSet
+  rwa [hneg, normalVelocity_contactScatter (signedContact_matching hz) hmem, neg_neg]
 
 
 /-- Scattering commutes with relabelling the particles. -/
@@ -378,7 +324,7 @@ theorem measurable_contactScatter (ε : ℝ) :
     have hd : Continuous fun Z : Fin N → X × EuclideanSpace ℝ (Fin d) ↦
         (Z i).1 - (Z j).1 := by fun_prop
     have hc : Measurable (fun _ : Fin N → X × EuclideanSpace ℝ (Fin d) ↦ ε⁻¹) := measurable_const
-    exact hc.smul ((measurable_shortLift (d := d)).comp hd.measurable)
+    exact hc.smul ((FlatPositionSpace.measurable_shortLift (d := d)).comp hd.measurable)
   have hterm (i j : Fin N) :
       Measurable fun Z : Fin N → X × EuclideanSpace ℝ (Fin d) ↦
         if s(i, j) ∈ contactPairs ε Z then

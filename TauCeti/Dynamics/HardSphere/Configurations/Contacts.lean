@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Sym.Sym2
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import TauCeti.Dynamics.HardSphere.Configurations
 
 /-!
@@ -20,7 +21,7 @@ public section
 
 namespace TauCeti.HardSphere
 
-open _root_.HardSphere Set
+open _root_.HardSphere MeasureTheory Set
 
 variable {X V : Type*} [PseudoMetricSpace X] {N : ℕ}
 
@@ -88,5 +89,71 @@ theorem isContactMatching_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X �
     (h : contactPairs ε Z = ∅) : IsContactMatching ε Z := by
   rw [IsContactMatching, h]
   exact Set.pairwise_empty _
+
+/-- A particle in a contact matching has at most one partner. -/
+theorem contact_partner_unique {ε : ℝ} {Z : Fin N → X × V}
+    (hm : IsContactMatching ε Z) {i j k : Fin N}
+    (hj : s(i, j) ∈ contactPairs ε Z) (hk : s(i, k) ∈ contactPairs ε Z) : j = k := by
+  have hp : (s(i, j) : Sym2 (Fin N)) = s(i, k) := by
+    by_contra h
+    have hm' := (isContactMatching_iff ε Z).mp hm
+    exact hm' hj hk h i (by simp) (by simp)
+  rcases Sym2.eq_iff.mp hp with ⟨_, h⟩ | ⟨h₁, h₂⟩
+  · exact h
+  · exact h₂.trans h₁
+
+/-- Contact matching is equivalent to uniqueness of each particle's contact partner. -/
+theorem contactMatching_iff_partner_unique {ε : ℝ}
+    {Z : Fin N → X × V} :
+    IsContactMatching ε Z ↔ ∀ i j k : Fin N, s(i, j) ∈ contactPairs ε Z →
+      s(i, k) ∈ contactPairs ε Z → j = k := by
+  constructor
+  · intro hm i j k
+    exact contact_partner_unique hm
+  · intro h
+    apply (isContactMatching_iff ε Z).mpr
+    intro p hp q hq hpq i hp_i hq_i
+    obtain ⟨j, rfl⟩ := Sym2.mem_iff_exists.mp hp_i
+    obtain ⟨k, rfl⟩ := Sym2.mem_iff_exists.mp hq_i
+    exact hpq (congrArg (fun l ↦ s(i, l)) (h i j k hp hq))
+
+section Measurability
+
+variable [SecondCountableTopology X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  [MeasurableSpace V]
+
+/-- The phases having a specified unordered contact pair form a measurable set. -/
+theorem measurableSet_isContactPair (ε : ℝ) (i j : Fin N) :
+    MeasurableSet {Z : Fin N → X × V | s(i, j) ∈ contactPairs ε Z} := by
+  by_cases hne : i ≠ j
+  · have hd : Measurable fun Z : Fin N → X × V ↦ dist (Z i).fst (Z j).fst :=
+      ((measurable_pi_apply i).fst).dist (measurable_pi_apply j).fst
+    simpa [mk_mem_contactPairs, hne] using measurableSet_eq_fun hd measurable_const
+  · simp [mk_mem_contactPairs, hne]
+
+/-- The phases whose contacts form a matching are measurable. -/
+theorem measurableSet_isContactMatching (ε : ℝ) :
+    MeasurableSet {Z : Fin N → X × V | IsContactMatching ε Z} := by
+  have h (i j k : Fin N) : MeasurableSet {Z : Fin N → X × V |
+      s(i, j) ∈ contactPairs ε Z → s(i, k) ∈ contactPairs ε Z → j = k} := by
+    by_cases he : j = k
+    · simp [he]
+    · have hi := (measurableSet_isContactPair (X := X) (V := V) ε i j).inter
+        (measurableSet_isContactPair (X := X) (V := V) ε i k)
+      convert hi.compl using 1
+      ext Z
+      simp only [mem_ofPred_eq, mem_compl_iff, mem_inter_iff, he]
+      tauto
+  have hset : {Z : Fin N → X × V | IsContactMatching ε Z} =
+      ⋂ i : Fin N, ⋂ j : Fin N, ⋂ k : Fin N, {Z | s(i, j) ∈ contactPairs ε Z →
+        s(i, k) ∈ contactPairs ε Z → j = k} := by
+    ext Z
+    simpa only [Set.mem_iInter, Set.mem_ofPred_eq] using
+      (contactMatching_iff_partner_unique (Z := Z) (ε := ε))
+  rw [hset]
+  exact MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun j ↦
+    MeasurableSet.iInter fun k ↦ h i j k
+
+end Measurability
 
 end TauCeti.HardSphere
