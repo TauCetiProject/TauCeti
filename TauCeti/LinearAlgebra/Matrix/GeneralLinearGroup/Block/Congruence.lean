@@ -159,15 +159,21 @@ theorem blockTriangularGroup_le_blockCongruenceSubgroup :
 
 namespace BlockCongruenceSubgroup
 
+/-- For `K ≤ J`, the reduction modulo `J` of an element of `P_lev(⊤, K)` is block upper triangular
+for `lev`. -/
+theorem blockTriangular_map_mk (hKJ : K ≤ J) {g : GL m R}
+    (hg : g ∈ blockCongruenceSubgroup lev ⊤ K) :
+    ((g : Matrix m m R).map (Ideal.Quotient.mk J)).BlockTriangular lev := fun i j h ↦ by
+  simpa [Ideal.Quotient.eq_zero_iff_mem] using
+    hKJ ((mem_blockCongruenceSubgroup_iff_of_le le_top).mp hg |>.1 h)
+
 /-- For `K ≤ J`, reduction modulo `J` maps `P_lev(⊤, K)` into the block triangular matrices over
 `R ⧸ J`. -/
 private theorem map_mem_blockTriangularGroup (hKJ : K ≤ J)
     (g : blockCongruenceSubgroup lev ⊤ K) :
     GeneralLinearGroup.map (Ideal.Quotient.mk J) (g : GL m R) ∈
-      blockTriangularGroup (R ⧸ J) lev := by
-  have hg := (mem_blockCongruenceSubgroup_iff_of_le le_top).mp g.property
-  exact mem_blockTriangularGroup_iff.mpr fun i j h ↦ by
-    simpa [Ideal.Quotient.eq_zero_iff_mem] using hKJ (hg.1 h)
+      blockTriangularGroup (R ⧸ J) lev :=
+  mem_blockTriangularGroup_iff.mpr (blockTriangular_map_mk hKJ g.property)
 
 variable (lev) in
 /-- The **diagonal blocks modulo `J`** of an element of `P_lev(⊤, K)`, for `K ≤ J`: the projection
@@ -279,8 +285,7 @@ theorem exists_blockUDL (hK : K ≤ Ring.jacobson R) {q : GL m R}
   have := isLocalHom_of_le_jacobson hK
   set f := (Ideal.Quotient.mk K).mapMatrix (m := m)
   -- Modulo `K`, `q` is block upper triangular for `lev`, with unit determinant.
-  have hqK : (f q).BlockTriangular lev := fun i j hij ↦ by
-    simpa [f, Ideal.Quotient.eq_zero_iff_mem] using (mem_blockCongruenceSubgroup_iff.mp hq).1 hij
+  have hqK : (f q).BlockTriangular lev := blockTriangular_map_mk le_rfl hq
   have hqdet : IsUnit (f q).det := by
     rw [← RingHom.map_det]
     exact (isUnits_det_units q).map _

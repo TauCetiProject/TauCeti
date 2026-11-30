@@ -60,7 +60,7 @@ diagonal matrix `diag(1, 3)` is not in the positive parahoric monoid of the maxi
 example :
     diagGL ![1, ϖ₃] ∉ positiveParahoricMonoid (id : Fin 2 → Fin 2) (maximalIdeal ℤ_[3]) ϖ₃ := by
   intro hg
-  have hπ : algebraMap ℤ_[3] ℚ_[3] 3 = (ϖ₃ : ℚ_[3]) := by simp; norm_cast
+  have hπ : algebraMap ℤ_[3] ℚ_[3] 3 = (ϖ₃ : ℚ_[3]) := map_ofNat _ 3
   obtain ⟨c, h, heq, hunit⟩ := exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid
     (ringJacobson_eq_maximalIdeal (R := ℤ_[3])).ge hπ hg (i₀ := 1) fun i ↦ Fin.le_last i
   have h₀ := congrFun (congrFun heq 0) 0

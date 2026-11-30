@@ -10,18 +10,20 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
 -- `TauCeti.diagGL` and conjugation by diagonal matrices.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+-- `TauCeti.commute_diagonal_of_apply_eq_zero`.
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Block-central cocharacters and the positive parahoric monoid
 
 Let `O` be a commutative ring, `L` a commutative `O`-algebra, `b : I → β` a ranking of the indices
-of square matrices that splits them into consecutive blocks, `K` an ideal of `O`, and `ϖ` a unit
-of `L`. A function `a : β → ℤ` is a **block-central cocharacter**: its value at `ϖ` is the
-diagonal matrix `ν_a(ϖ)` with entry `ϖ ^ a (b i)` in row `i` (`TauCeti.blockCocharacter b ϖ a`).
-Evaluation sends sums to products, and the cocharacters commute with the block diagonal Levi
-subgroup. The **positive** cocharacters are the antitone ones, `a₁ ≥ a₂ ≥ ⋯` along the blocks:
-for these, conjugation by `ν_a(ϖ)` contracts the block upper unitriangular matrices, and
-conjugation by `ν_a(ϖ)⁻¹` contracts the block lower ones.
+of square matrices that groups them into blocks `{i | b i = c}`, ordered by `β`, `K` an ideal of
+`O`, and `ϖ` a unit of `L`. A function `a : β → ℤ` is a **block-central cocharacter**: its value
+at `ϖ` is the diagonal matrix `ν_a(ϖ)` with entry `ϖ ^ a (b i)` in row `i`
+(`TauCeti.blockCocharacter b ϖ a`). Evaluation sends sums to products, and the cocharacters
+commute with the block diagonal Levi subgroup. The **positive** cocharacters are the antitone
+ones, `a₁ ≥ a₂ ≥ ⋯` along the blocks: for these, conjugation by `ν_a(ϖ)` contracts the block upper
+unitriangular matrices, and conjugation by `ν_a(ϖ)⁻¹` contracts the block lower ones.
 
 Write `𝒬 = P_b(⊤, K) ⊆ GL_I(O)` for the parahoric of block upper triangular matrices modulo `K`
 (`TauCeti.blockCongruenceSubgroup b ⊤ K`). The **positive parahoric monoid**
@@ -95,6 +97,16 @@ def blockCocharacter (ϖ : Lˣ) (a : β → ℤ) : GL I L :=
 
 variable {b}
 
+/-- Unfolds `TauCeti.blockCocharacter` to `TauCeti.diagGL`. -/
+theorem blockCocharacter_def (ϖ : Lˣ) (a : β → ℤ) :
+    blockCocharacter b ϖ a = diagGL fun i ↦ ϖ ^ a (b i) := by
+  rfl
+
+/-- The matrix underlying `ν_a(ϖ)` is the diagonal matrix with entries `ϖ ^ a (b i)`. -/
+theorem coe_blockCocharacter (ϖ : Lˣ) (a : β → ℤ) :
+    (blockCocharacter b ϖ a : Matrix I I L) = diagonal fun i ↦ ((ϖ ^ a (b i) : Lˣ) : L) :=
+  diagGL_coe _
+
 @[simp]
 theorem blockCocharacter_apply (ϖ : Lˣ) (a : β → ℤ) (i j : I) :
     blockCocharacter b ϖ a i j = if i = j then ((ϖ ^ a (b i) : Lˣ) : L) else 0 :=
@@ -125,20 +137,15 @@ theorem blockCocharacter_const (ϖ : Lˣ) (c : ℤ) :
 theorem blockCocharacter_mul_mul_inv_apply (ϖ : Lˣ) (a : β → ℤ) (M : Matrix I I L) (i j : I) :
     ((blockCocharacter b ϖ a : Matrix I I L) * M * ((blockCocharacter b ϖ a)⁻¹ : GL I L)) i j =
       ((ϖ ^ (a (b i) - a (b j)) : Lˣ) : L) * M i j := by
-  rw [← blockCocharacter_neg, blockCocharacter, blockCocharacter, diagGL_coe, diagGL_coe,
-    mul_diagonal, diagonal_mul, Pi.neg_apply, _root_.zpow_neg, _root_.zpow_sub, Units.val_mul,
-    mul_right_comm]
+  simp [← blockCocharacter_neg, coe_blockCocharacter, _root_.zpow_sub, mul_right_comm]
 
 /-- Block-central cocharacters commute with the block diagonal Levi subgroup. -/
 theorem commute_blockCocharacter {g : GL I L} (hg : g ∈ leviSubgroup b L) (ϖ : Lˣ)
     (a : β → ℤ) : Commute (blockCocharacter b ϖ a) g := by
   rw [mem_leviSubgroup] at hg
-  ext i j
-  simp only [Units.val_mul, Matrix.mul_apply, blockCocharacter_apply, ite_mul, zero_mul,
-    Finset.sum_ite_eq, Finset.mem_univ, ite_true, mul_ite, mul_zero, Finset.sum_ite_eq']
-  by_cases h : b i = b j
-  · rw [h, mul_comm]
-  · rw [hg i j h, zero_mul, mul_zero]
+  refine Units.ext ?_
+  rw [Units.val_mul, Units.val_mul, coe_blockCocharacter]
+  exact commute_diagonal_of_apply_eq_zero (fun i j h ↦ hg i j fun e ↦ h (by rw [e])) |>.eq
 
 end Cocharacter
 
@@ -160,6 +167,16 @@ def positiveParahoricMonoid (ϖ : Lˣ) : Submonoid (GL I L) :=
         GeneralLinearGroup.map (algebraMap O L) q₂ = g}
 
 variable {b K}
+
+/-- Unfolds `TauCeti.positiveParahoricMonoid` to the submonoid closure of the double cosets
+`𝒬 ν_a(ϖ) 𝒬` with `a` antitone, without the hypotheses of
+`TauCeti.mem_positiveParahoricMonoid_iff`. -/
+theorem positiveParahoricMonoid_def (ϖ : Lˣ) :
+    positiveParahoricMonoid b K ϖ = Submonoid.closure {g | ∃ q₁ ∈ blockCongruenceSubgroup b ⊤ K,
+      ∃ q₂ ∈ blockCongruenceSubgroup b ⊤ K, ∃ a : β → ℤ, Antitone a ∧
+        GeneralLinearGroup.map (algebraMap O L) q₁ * blockCocharacter b ϖ a *
+          GeneralLinearGroup.map (algebraMap O L) q₂ = g} := by
+  rfl
 
 /-- The double coset `𝒬 ν_a(ϖ) 𝒬` of a positive cocharacter lies in the positive parahoric
 monoid. -/
@@ -299,8 +316,7 @@ theorem coe_positiveParahoricMonoid (hK : K ≤ Ring.jacobson O) {π : O} {ϖ : 
 /-- **The last block of an element of the positive parahoric monoid.** If `K` lies in the Jacobson
 radical, `ϖ` is the image of `π ∈ O` and the index `i₀` lies in the last block, then an element
 `g` of the positive parahoric monoid is `ϖ ^ c • h` for an integer `c` and an integral matrix `h`
-whose last diagonal block is invertible modulo `K`. In `𝒬 ν_a(ϖ) 𝒬`, `c` is the exponent of `a`
-on the last block. -/
+whose last diagonal block is invertible modulo `K`. -/
 theorem exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid (hK : K ≤ Ring.jacobson O)
     {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ) {g : GL I L}
     (hg : g ∈ positiveParahoricMonoid b K ϖ) {i₀ : I} (hi₀ : ∀ i, b i ≤ b i₀) :
@@ -317,24 +333,21 @@ theorem exists_eq_zpow_smul_map_of_mem_positiveParahoricMonoid (hK : K ≤ Ring.
       obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr (ha (hi₀ i)))
       by_cases hij : i = j
       · subst hij
-        simp only [Matrix.smul_apply, map_apply, D, diagonal_apply_eq, blockCocharacter_apply,
-          ite_true, hn, Int.toNat_natCast, map_pow, hπ, smul_eq_mul]
-        rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, ← _root_.zpow_add, ← hn,
-          add_sub_cancel]
+        have h : ϖ ^ a (b i₀) * ϖ ^ n = ϖ ^ a (b i) := by
+          rw [← zpow_natCast, ← _root_.zpow_add, ← hn, add_sub_cancel]
+        simp [D, hn, hπ, ← h]
       · simp [D, hij]
     rw [Units.val_mul, Units.val_mul, ← hD, Matrix.mul_smul, Matrix.smul_mul, Matrix.map_mul,
-      Matrix.map_mul]
-    rfl
+      Matrix.map_mul, GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply]
   · -- Modulo `K` all three factors are block upper triangular, and the last block is up-closed,
     -- so the last block of the product is the product of the last blocks, that of `D` being `1`.
     set f := Ideal.Quotient.mk K
     have hq : ∀ q ∈ blockCongruenceSubgroup b ⊤ K,
-        ((q : Matrix I I O).map f).BlockTriangular b := fun q hq i j hij ↦ by
-      simpa [f, Ideal.Quotient.eq_zero_iff_mem] using
-        (mem_blockCongruenceSubgroup_iff.mp hq).1 hij
-    have hdet : ∀ q : GL I O, IsUnit ((q : Matrix I I O).map f).det := fun q ↦ by
-      rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
-      exact (isUnits_det_units q).map _
+        ((q : Matrix I I O).map f).BlockTriangular b := fun _ ↦
+      BlockCongruenceSubgroup.blockTriangular_map_mk le_rfl
+    have hdet (q : GL I O) : IsUnit ((q : Matrix I I O).map f).det := by
+      rw [← GeneralLinearGroup.val_map_apply]
+      exact isUnits_det_units _
     have hD : (D.map f).BlockTriangular b := fun i j hij ↦ by
       simp [D, diagonal_apply_ne _ (ne_of_apply_ne b hij.ne')]
     have hp : ∀ ⦃i j⦄, toDual (b j) ≤ toDual (b i) → b i = b i₀ → b j = b i₀ :=
