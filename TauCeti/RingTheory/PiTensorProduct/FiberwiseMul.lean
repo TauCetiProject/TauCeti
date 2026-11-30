@@ -165,6 +165,25 @@ theorem fiberwiseMul_tprod_eq_tprod_prod (f : σ → τ) (x : σ → B) :
   funext j
   simp [Finset.prod_apply, Finset.prod_filter, Pi.mulSingle_apply, eq_comm]
 
+/-- The map along the injection omitting slot `j` inserts a unit in that slot of a pure tensor. -/
+theorem insertUnit_tprod {n : ℕ} (j : Fin (n + 2)) (a : Fin (n + 1) → B) :
+    (PiTensorProduct.fiberwiseMul (R := R) (A := fun _ : Fin (n + 2) ↦ B) j.succAbove)
+        (PiTensorProduct.tprod R a) =
+      PiTensorProduct.tprod R (j.insertNth 1 a) := by
+  rw [PiTensorProduct.fiberwiseMul_tprod_eq_tprod_prod]
+  congr 1
+  funext i
+  refine Fin.succAboveCases j ?_ (fun k ↦ ?_) i
+  · have he : (Finset.univ.filter fun k : Fin (n + 1) ↦ j.succAbove k = j) = ∅ :=
+      Finset.filter_eq_empty_iff.mpr fun k _ ↦ Fin.succAbove_ne _ _
+    rw [he, Finset.prod_empty, Fin.insertNth_apply_same]
+  · have he : (Finset.univ.filter fun l : Fin (n + 1) ↦ j.succAbove l = j.succAbove k) =
+        {k} := by
+      ext l
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+      exact Fin.succAbove_right_injective.eq_iff
+    rw [he, Finset.prod_singleton, Fin.insertNth_apply_succAbove]
+
 /-- Along a bijection, `PiTensorProduct.fiberwiseMul` is the reindexing equivalence. -/
 theorem toLinearMap_fiberwiseMul_equiv (e : σ ≃ τ) :
     (fiberwiseMul (R := R) (A := fun _ ↦ B) e).toLinearMap =

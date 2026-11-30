@@ -56,6 +56,7 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
   cancellative ring acting on `N` without torsion, a similitude is determined by its action.
 * `LinearMap.similitudeMultiplier_surjective_of_eq_zero`: for the zero form every unit is a
   multiplier.
+* `LinearMap.neg_mem_isometryGroup`: negation is an isometry of every form.
 
 For a bilinear form `B : LinearMap.BilinForm R M`, the module
 `TauCeti.LinearAlgebra.BilinearForm.Isometry` develops an API for `B.isometryGroup` specific to
@@ -250,5 +251,11 @@ variable {B} in
 @[simp]
 theorem mem_skewAdjointAddSubgroup_iff {X : M →ₗ[R] M} :
     X ∈ B.skewAdjointAddSubgroup ↔ ∀ x y, B (X x) y = -B x (X y) := Iff.rfl
+
+/-! ### Negation -/
+
+/-- Negation `x ↦ -x` is an isometry of every sesquilinear form. -/
+theorem neg_mem_isometryGroup : LinearEquiv.neg R ∈ B.isometryGroup :=
+  mem_isometryGroup_iff.mpr fun x y ↦ by simp
 
 end LinearMap
