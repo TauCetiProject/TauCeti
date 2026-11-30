@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import TauCeti.Topology.Homotopy.Isotopy.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Data.Set.Function
 import TauCeti.Topology.Homotopy.Isotopy.Push
 import TauCeti.Topology.Homotopy.Isotopy.Restrict
 import TauCeti.Topology.Homotopy.Isotopy.Extend
@@ -66,16 +67,19 @@ theorem exists_final_eq_of_mem_nhds
   · rintro _ ⟨y, hy, rfl⟩
     exact hWV (hBW hy).2
   obtain ⟨Φ, hΦp, hfix⟩ := exists_final_eq_of_mem_ball hq.2
-  let Φt := Φ.restrict e.target (Φ.apply_mem_iff_of_fixed_outside hBt hfix)
-  obtain ⟨Ψ, hΨ, hΨfix⟩ := exists_extend_of_isOpenEmbedding hj hK.isClosed hKr Φt fun t y hy ↦ by
+  let Φt := Φ.restrict e.target fun t ↦
+    (Φ.isHomeomorph_apply t).injective.apply_mem_iff_of_eq_self (hfix t) hBt
+  obtain ⟨Ψ, hΨ, hΨfix⟩ := hj.exists_ambientIsotopy_extend hK.isClosed hKr Φt fun t y hy ↦ by
     apply Subtype.ext
     rw [AmbientIsotopy.coe_restrict_apply]
     exact hfix t y (fun hB ↦ hy ⟨y, hB, (hj_apply y).symm⟩)
   refine ⟨Ψ, ?_, hΨfix⟩
   let y : e.target := ⟨e p, e.map_source ep⟩
   have hy : j y = p := (hj_apply y).trans (e.left_inv ep)
-  rw [← hy, AmbientIsotopy.final_apply, hΨ, hj_apply, AmbientIsotopy.coe_restrict_apply,
-    ← AmbientIsotopy.final_apply, hΦp]
-  exact e.left_inv hq.1
+  -- Read through the chart, the extended isotopy ends where the radial push does.
+  have hΨp : Ψ.final p = e.symm (Φ.final (e p)) := by
+    conv_lhs => rw [← hy]
+    rw [final_apply, hΨ, hj_apply, coe_restrict_apply, final_apply]
+  exact hΨp.trans (hΦp ▸ e.left_inv hq.1)
 
 end TauCeti.AmbientIsotopy
