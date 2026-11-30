@@ -270,6 +270,8 @@ namespace LinearMap
 
 private theorem continuous_of_isClosed_graph_of_t0 [T0Space E] (f : E →ₗ[R] F)
     (hg : IsClosed (f.graph : Set (E × F))) : Continuous f := by
+  -- `Submodule.addCommGroup` requires `[Ring R]`, so use `AddSubgroup` for the uniform group
+  -- instances and pull back the `[Semiring R]` module structure via `Subtype.val_injective.module`.
   let G : AddSubgroup (E × F) :=
     { f.graph.toAddSubmonoid with
       neg_mem' := fun {p} hp ↦ (f.mem_graph_iff (-p)).mpr <| by
@@ -279,34 +281,18 @@ private theorem continuous_of_isClosed_graph_of_t0 [T0Space E] (f : E →ₗ[R] 
   have : FirstCountableTopology G := Topology.IsEmbedding.subtypeVal.firstCountableTopology
   have : (𝓤 E).IsCountablyGenerated := IsUniformAddGroup.uniformity_countably_generated
   let : SMul R G := ⟨fun r p ↦ ⟨r • p.val, f.graph.smul_mem r p.property⟩⟩
-  let : DistribMulAction R G :=
-    { one_smul := fun p ↦ Subtype.ext (one_smul R p.val)
-      mul_smul := fun r₁ r₂ p ↦ Subtype.ext (mul_smul r₁ r₂ p.val)
-      smul_zero := fun r ↦ Subtype.ext (smul_zero r)
-      smul_add := fun r p₁ p₂ ↦ Subtype.ext (smul_add r p₁.val p₂.val) }
-  let : MulActionWithZero R G :=
-    { ‹DistribMulAction R G› with
-      zero_smul := fun p ↦ Subtype.ext (zero_smul R p.val) }
-  let π : G →+[R] E :=
+  let : Module R G := Subtype.val_injective.module R G.subtype (fun _ _ ↦ rfl)
+  have : ContinuousSMul R G := ⟨(continuous_fst.smul continuous_snd.subtypeVal).subtype_mk _⟩
+  let φ : G ≃ₗ[R] E :=
     { toFun := fun p ↦ p.val.1
-      map_zero' := rfl
+      invFun := fun x ↦ ⟨(x, f x), rfl⟩
+      left_inv := fun ⟨⟨x, y⟩, hy⟩ ↦
+        Subtype.ext <| Prod.ext rfl ((f.mem_graph_iff (x, y)).mp hy).symm
+      right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
-  have hcont : Continuous π := continuous_subtypeVal.fst
-  have hopen : IsOpenMap π :=
-    TauCeti.HasZeroSequenceOfUnits.isOpenMap π (fun x ↦ ⟨⟨(x, f x), rfl⟩, rfl⟩) hcont.continuousAt
-      fun p ↦ ((continuous_id.smul continuous_const).subtype_mk
-        (fun a ↦ f.graph.smul_mem a p.property)).continuousAt
-  have hinv : Continuous (fun x : E ↦ (⟨(x, f x), rfl⟩ : G)) := by
-    refine continuous_def.mpr fun U hU ↦ ?_
-    convert hopen U hU
-    ext x
-    refine ⟨fun hx ↦ ⟨⟨(x, f x), rfl⟩, hx, rfl⟩, ?_⟩
-    rintro ⟨⟨⟨x', y'⟩, hy'⟩, hp, rfl⟩
-    have hy_eq : y' = f x' := (f.mem_graph_iff (x', y')).mp hy'
-    subst hy_eq
-    exact hp
-  exact continuous_subtypeVal.snd.comp hinv
+  have hφ : Continuous φ.symm := φ.continuous_symm_of_isUniformAddGroup continuous_subtypeVal.fst
+  exact (continuous_subtypeVal.comp hφ).snd
 
 -- Adapted from `LinearMap.continuous_of_isClosed_graph` in
 -- `Mathlib/Analysis/Normed/Operator/Banach.lean`.
