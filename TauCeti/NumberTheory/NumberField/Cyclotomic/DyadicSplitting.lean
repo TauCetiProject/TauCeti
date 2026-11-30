@@ -5,110 +5,117 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
-public import TauCeti.NumberTheory.NumberField.SplitsCompletely.CMField
-import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Coset
-import TauCeti.Data.ZMod.Units
+public import TauCeti.NumberTheory.Cyclotomic.Tower
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
+import TauCeti.Data.ZMod.OrderOf
+import TauCeti.NumberTheory.Cyclotomic.Adjoin
+import TauCeti.RingTheory.Ideal.Contraction
+import TauCeti.RingTheory.Ideal.PrimesOver
 
 /-!
-# A dyadic criterion for splitting in CM cyclotomic subfields
+# Prime counts in dyadic cyclotomic fields
 
-An odd character taking the value `-1` at a prime `p` forces any Frobenius power representing
-complex conjugation to have odd exponent. If the field also contains the real cyclotomic
-subfield at a dyadic level, such a power cannot represent conjugation unless `p` is a sign at
-that dyadic level. This argument permits ramification at `p` in the CM field.
-
-For the cyclic-host splitting argument see Levent Alpöge's formalization of the Riemann
-hypothesis for Dirichlet L-functions, `UpperTheory.Top.IsChiField` in
-`Development/AutomorphicArithmetic/CharacterBoxes/ExistsPageN.lean`
-(<https://github.com/leanprover-community/riemann-hypothesis>).
+For a prime `q ≡ 3 mod 4`, the number of primes above `q` in `ℚ(μ_(2^m))` stabilizes
+at `2^(v₂(q + 1) - 1)` once `m ≥ v₂(q + 1) + 1`. The finite-level formula combines
+`ZMod.orderOf_natCast_two_pow_of_mod_four_eq_three` with the cyclotomic splitting law
+(L. C. Washington, *Introduction to Cyclotomic Fields*, Theorem 2.13).
+Contraction identifies the primes of the full tower with those at any stable layer.
 -/
 
 public section
 
-open NumberField NumberField.IsCMField Ideal IntermediateField _root_.IsCyclotomicExtension.Rat
-open scoped Pointwise
+open Ideal NumberField
+open scoped NumberField
 
-namespace TauCeti.IsCyclotomicExtension.Rat
+namespace TauCeti.NumberField
 
-variable {N : ℕ} [NeZero N] {L : Type*} [Field L] [NumberField L]
-  [_root_.IsCyclotomicExtension {N} ℚ L]
+/-- At level `2^m`, the number of primes above `q ≡ 3 mod 4` is `2^(min (m-2) (v₂(q+1)-1))`,
+where the subtractions are in `ℕ`. The count stabilizes when `m ≥ v₂(q+1) + 1`. -/
+theorem ncard_primesOver_two_pow_of_mod_four_eq_three {K : Type*} [Field K] [CharZero K]
+    {m q : ℕ} [IsCyclotomicExtension {2 ^ m} ℚ K] [Fact q.Prime] (hq : q % 4 = 3) :
+    (primesOver (span {(q : ℤ)}) (𝓞 K)).ncard = 2 ^ min (m - 2) (multiplicity 2 (q + 1) - 1) := by
+  have : NumberField K := IsCyclotomicExtension.numberField {2 ^ m} ℚ K
+  have hp : q.Prime := Fact.out
+  have hn : ¬q ∣ 2 ^ m := by
+    intro hd
+    have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow hd)
+    omega
+  have hcount := ncard_primesOver_mul_orderOf_eq_totient (K := K) q hn
+  rcases m with _ | _ | m
+  · have hq' : (q : ZMod 1) = 1 := Subsingleton.elim _ _
+    simpa [hq'] using hcount
+  · have hq' : (q : ZMod 2) = 1 := by
+      rw [← ZMod.natCast_mod]
+      have : q % 2 = 1 := by omega
+      simp [this]
+    simpa [hq'] using hcount
+  rw [ZMod.orderOf_natCast_two_pow_of_mod_four_eq_three hq (by omega),
+    Nat.totient_prime_pow_succ Nat.prime_two] at hcount
+  simp only [Nat.reduceSub, mul_one] at hcount
+  have hv : 1 ≤ multiplicity 2 (q + 1) :=
+    (Nat.pow_dvd_iff_le_multiplicity (by decide : (2 : ℕ) ≠ 1) (Nat.succ_ne_zero q)).mp
+      (by norm_num; omega)
+  have hexp : min m (multiplicity 2 (q + 1) - 1) +
+      max 1 (m + 2 - multiplicity 2 (q + 1)) = m + 1 := by omega
+  apply Nat.eq_of_mul_eq_mul_right (by positivity : 0 < 2 ^ max 1 (m + 2 - multiplicity 2 (q + 1)))
+  have hsub : m + 1 + 1 - 2 = m := by omega
+  rw [hsub, ← pow_add, hexp, hcount]
 
-/-- Suppose `E` contains the real cyclotomic subfield of level `2^(n+1)` and its character group
-contains the lift of a character of level `m` taking the value `-1` at both `-1` and `p`. Then
-the prime below `Q` in the maximal real subfield of `E` splits in `E` whenever `p` is not a sign
-modulo `2^(n+1)`. The prime `p` need not be prime to the ambient cyclotomic level. -/
-theorem ncard_primesOver_under_eq_two_of_dyadic_of_odd_character
-    {n m p : ℕ} [Fact p.Prime] (h₂ : 2 ^ (n + 1) ∣ N) (hm : m ∣ N)
-    (hp₂ : p ≠ 2) (E : IntermediateField ℚ L)
-    (hE : realCyclotomicSubfield h₂ ≤ E) (χ : DirichletCharacter ℂ m)
-    (hχ : let := _root_.IsCyclotomicExtension.isAbelianGalois {N} ℚ L
-      χ.changeLevel hm ∈ intermediateFieldEquivSubgroupChar N L ℂ E)
-    (hodd : χ (-1) = -1) (hpχ : χ p = -1)
-    (hnot : (p : ZMod (2 ^ (n + 1))) ≠ 1 ∧ (p : ZMod (2 ^ (n + 1))) ≠ -1)
-    (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})] :
-    (((Q.under (𝓞 E)).under (𝓞 (maximalRealSubfield E))).primesOver (𝓞 E)).ncard = 2 := by
-  let := _root_.IsCyclotomicExtension.isAbelianGalois {N} ℚ L
-  have : IsCMField E :=
-    isCMField_of_mem_intermediateFieldEquivSubgroupChar_of_not_even N L ℂ E hχ (by
-      rw [DirichletCharacter.Even, DirichletCharacter.changeLevel_apply_neg_one, hodd]; norm_num)
-  have hpm : ¬ p ∣ m := by
-    have ht : IsUnit (p : ZMod m) := MulChar.apply_ne_zero_iff.mp (by rw [hpχ]; norm_num)
-    exact (Fact.out : p.Prime).coprime_iff_not_dvd.mp ((ZMod.isUnit_iff_coprime p m).mp ht)
-  rw [Ideal.ncard_primesOver_eq_two_iff_complexConj_notMem_stabilizer, MulAction.mem_stabilizer_iff]
-  intro hc
-  -- Conjugation lies in the decomposition group of `Q` in `E`, so it is the restriction of a
-  -- cyclotomic automorphism whose prime-to-`p` part is a power of `p`.
-  have hstab : (complexConj E).restrictScalars ℚ ∈
-      MulAction.stabilizer (E ≃ₐ[ℚ] E) (Q.under (𝓞 E)) := by
-    rwa [MulAction.mem_stabilizer_iff, AlgEquiv.restrictScalars_smul_ideal]
-  obtain ⟨i, hcoset⟩ := Q.exists_mem_frobeniusCoset_of_mem_stabilizer (N := N)
-    (Fact.out : p.Prime) E hstab
-  obtain ⟨u, hu, hres⟩ := (MonoidHom.mem_frobeniusCoset_iff _ _).mp hcoset
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal] at hres
-  let σ := (galEquivZMod N L).symm u
-  let c := (galEquivZMod N L).symm (-1)
-  have hfix : c⁻¹ * σ ∈ E.fixingSubgroup := by
-    rw [← E.restrictNormalHom_ker, MonoidHom.mem_ker, map_mul, map_inv]
-    simp only [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, c,
-      restrictNormal_galEquivZMod_symm_neg_one, σ, hres, inv_mul_cancel]
-  have hv {r : ℕ} (hr : r ∣ N) (hpr : ¬ p ∣ r) :
-      ZMod.unitsMap hr u =
-        ZMod.unitOfCoprime p ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hpr) ^ i := by
-    have hd := Nat.dvd_ordCompl_of_dvd_not_dvd hr hpr
-    have hh := congrArg (ZMod.unitsMap hd) hu
-    rwa [← MonoidHom.comp_apply, ZMod.unitsMap_comp, map_pow, ZMod.unitsMap_unitOfCoprime] at hh
-  have ha : galEquivZMod N L (c⁻¹ * σ) = -u := by
-    simp [c, σ]
-  -- The lifted character takes the value `χ(-p^i) = -(-1)^i` on the fixing element `c⁻¹σ`.
-  have hval : χ.changeLevel hm ((-u : (ZMod N)ˣ) : ZMod N) = -(-1) ^ i := by
-    -- Reduce to level `m`, where `-u` becomes `-p^i`.
-    rw [DirichletCharacter.changeLevel_eq_cast_of_dvd, ← ZMod.unitsMap_val hm,
-      ZMod.unitsMap_neg, hv hm hpm, Units.val_neg, Units.val_pow_eq_pow_val,
-      ZMod.coe_unitOfCoprime]
-    rw [neg_eq_neg_one_mul ((p : ZMod m) ^ i), map_mul, map_pow, hodd, hpχ, neg_one_mul]
-  have hi : Odd i := by
-    have ht := (mem_intermediateFieldEquivSubgroupChar_iff N L ℂ E _).mp hχ _ hfix
-    rw [ha, hval, neg_eq_iff_eq_neg] at ht
-    exact (neg_one_pow_eq_neg_one_iff_odd (by norm_num : (-1 : ℂ) ≠ 1)).mp ht
-  have hs := (realCyclotomicSubfield_le_iff h₂ E).mp hE _ hfix
-  have hpnd : ¬ p ∣ 2 ^ (n + 1) := fun hd ↦ hp₂
-    ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp
-      ((Fact.out : p.Prime).dvd_of_dvd_pow hd))
-  let v := ZMod.unitOfCoprime p ((Fact.out : p.Prime).coprime_iff_not_dvd.mpr hpnd)
-  have hpow : v ^ i ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ) := by
-    rw [ha, ZMod.unitsMap_neg, hv h₂ hpnd] at hs
-    rw [Subgroup.mem_zpowers_neg_one_iff]
-    simpa only [v, neg_eq_iff_eq_neg, neg_neg, or_comm] using hs
-  have hv' := ZMod.mem_of_pow_mem_of_odd _ hi hpow
-  exact (by simpa only [Subgroup.mem_zpowers_neg_one_iff, Units.ext_iff, v,
-    ZMod.coe_unitOfCoprime, Units.val_one, Units.val_neg, not_or] using hnot :
-    v ∉ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ)) hv'
+/-- The number of prime ideals above `q ≡ 3 mod 4` in the ring of integers of the full
+cyclotomic extension `ℚ(μ_(2^∞))` is `2^(v₂(q+1)-1)`. -/
+theorem ncard_primesOver_cyclotomicTower_two_of_mod_four_eq_three {L : Type*} [Field L]
+    [Algebra ℚ L] [∀ n : ℕ, HasEnoughRootsOfUnity L (2 ^ n)] {q : ℕ} [Fact q.Prime]
+    (hq : q % 4 = 3) :
+    (primesOver (span {(q : ℤ)}) (𝓞 (cyclotomicTower 2 ℚ L))).ncard =
+      2 ^ (multiplicity 2 (q + 1) - 1) := by
+  let E := cyclotomicTower 2 ℚ L
+  let F (n : ℕ) := IntermediateField.adjoin ℚ {x : L | x ^ 2 ^ n = 1}
+  let _ (n : ℕ) : Algebra ℚ (F n) := (F n).algebra'
+  let _ : Algebra ℚ E := E.algebra'
+  let f (n : ℕ) : F n →+* E :=
+    (IntermediateField.inclusion (K := ℚ) (L := L) (E := F n) (F := E)
+      (adjoin_pow_eq_one_le_cyclotomicTower 2 ℚ L n)).toRingHom
+  let g (n : ℕ) : 𝓞 (F n) →ₐ[ℤ] 𝓞 E := (RingOfIntegers.mapRingHom (f n)).toIntAlgHom
+  -- Use the images of the rings of integers as actual subalgebras of the full tower's integers.
+  let S (n : ℕ) := (g n).range
+  have hg_coe (n : ℕ) (y : 𝓞 (F n)) : (((g n y : 𝓞 E) : E) : L) = ((y : F n) : L) := by
+    simp [g, f, RingOfIntegers.mapRingHom_apply, IntermediateField.coe_inclusion]
+  have hmem (n : ℕ) (x : 𝓞 E) : x ∈ S n ↔ ((x : E) : L) ∈ F n := by
+    constructor
+    · rintro ⟨y, rfl⟩
+      rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hg_coe]
+      exact (y : F n).property
+    · intro hx
+      let y : F n := ⟨((x : E) : L), hx⟩
+      have hy : IsIntegral ℤ y :=
+        (isIntegral_algHom_iff (IsScalarTower.toAlgHom ℤ (F n) L) Subtype.val_injective).mp
+          (x.isIntegral_coe.map (IsScalarTower.toAlgHom ℤ E L))
+      exact ⟨⟨y, hy⟩, RingOfIntegers.ext (Subtype.ext (hg_coe n ⟨y, hy⟩))⟩
+  have hmono : Monotone S := fun i j hij x hx ↦
+    (hmem j x).2 (monotone_adjoin_pow_eq_one 2 ℚ L hij ((hmem i x).1 hx))
+  have hcover (x : 𝓞 E) : ∃ n, x ∈ S n := by
+    obtain ⟨n, hn⟩ := mem_cyclotomicTower_iff.mp (x : E).property
+    exact ⟨n, (hmem n x).2 hn⟩
+  let n₀ := multiplicity 2 (q + 1) + 1
+  let p : Ideal ℤ := span {(q : ℤ)}
+  have hcard (n : ℕ) (hn : n₀ ≤ n) : (p.primesOver (S n)).ncard =
+      2 ^ (multiplicity 2 (q + 1) - 1) := by
+    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (2 ^ n)
+    have hcyc : IsCyclotomicExtension {2 ^ n} ℚ (F n) :=
+      hζ.isCyclotomicExtension_adjoin_nth_roots (K := ℚ)
+    -- The finite-layer count is stated with the canonical rational algebra, not the inclusion.
+    have hcyc' : @IsCyclotomicExtension {2 ^ n} ℚ (F n) _ _ DivisionRing.toRatAlgebra := by
+      rw [Subsingleton.elim (DivisionRing.toRatAlgebra : Algebra ℚ (F n)) (F n).algebra']
+      exact hcyc
+    have hg : Function.Injective (g n) := fun x y h ↦ RingOfIntegers.ext <| Subtype.ext <| by
+      rw [← hg_coe, ← hg_coe, h]
+    rw [Ideal.ncard_primesOver_congr (AlgEquiv.ofInjective (g n) hg),
+      @ncard_primesOver_two_pow_of_mod_four_eq_three (F n) _ _ n q hcyc' _ hq,
+      min_eq_right (by omega)]
+  refine (p.bijOn_under_primesOver_of_stable_ncard S hmono hcover n₀ ?_).ncard_eq.trans
+    (hcard n₀ le_rfl)
+  intro n hn
+  exact ⟨Set.finite_of_ncard_ne_zero (hcard n hn ▸ by positivity),
+    (hcard n hn).trans (hcard n₀ le_rfl).symm⟩
 
-end TauCeti.IsCyclotomicExtension.Rat
+end TauCeti.NumberField

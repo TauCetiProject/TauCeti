@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.FrobeniusRiesz.AdmissiblePair
 public import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Char
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.DyadicSplitting
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.CMDyadicSplitting
 
 /-!
 # Splitting above the second auxiliary prime

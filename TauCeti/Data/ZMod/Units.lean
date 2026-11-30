@@ -114,7 +114,7 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.mem_of_pow_mem_of_odd`: a unit modulo `2 ^ (n + 1)` lies in a subgroup as soon as an
   odd power of it does, since the unit group has order `2 ^ n`. Its consumers are the dyadic
   sign arguments in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean` and
-  `TauCeti/NumberTheory/NumberField/Cyclotomic/DyadicSplitting.lean`.
+  `TauCeti/NumberTheory/NumberField/Cyclotomic/CMDyadicSplitting.lean`.
 -/
 
 public section
