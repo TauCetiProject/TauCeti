@@ -48,7 +48,7 @@ local instance : CharP K 2 :=
 statements with `ε = -1` and `σ = id`. -/
 theorem mulForm_skew (v w : K) : mulForm w v = ((-1 : ℤˣ) • RingHom.id K (mulForm v w)) := by
   simp only [mulForm, LinearMap.mul_apply', RingHom.id_apply, Units.neg_smul, one_smul]
-  rw [neg_eq_neg_one_mul, CharTwo.neg_one_eq_one, one_mul, mul_comm]
+  rw [CharTwo.neg_eq, mul_comm]
 
 /-- `H(x, y) = x y` is nondegenerate. -/
 theorem mulForm_separatingLeft : (mulForm : K →ₗ[K] K →ₗ[K] K).SeparatingLeft := fun x hx ↦ by
