@@ -18,7 +18,8 @@ functionals characterize the integral by ordinary scalar Bochner integrals, and 
 seminorms satisfy the integral triangle inequality.
 
 This integrates compactly supported continuous test functions with values in a complete
-locally convex space, such as the orbit maps of a representation on such a space.
+locally convex space, such as `y ↦ a y • π y v` for a compactly supported scalar function `a` and
+the orbit map `y ↦ π y v` of a representation `π` on such a space.
 -/
 
 public section
@@ -177,6 +178,41 @@ fixed compact carrier. -/
   have h : (c • f).restrict K = c • f.restrict K := by ext; simp
   simp only [compactSetIntegral_def, h, compactIntegral_smul]
 
+/-- The integral of zero on a fixed compact carrier is zero. -/
+@[simp] theorem compactSetIntegral_zero {K : Set X} (hK : IsCompact K) :
+    (0 : C(X, E)).compactSetIntegral μ K hK = 0 := by
+  let : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have h : (0 : C(X, E)).restrict K = 0 := by ext; simp
+  simp only [compactSetIntegral_def, h, compactIntegral_zero]
+
+/-- The integral on a fixed compact carrier commutes with negation. -/
+@[simp] theorem compactSetIntegral_neg (f : C(X, E)) {K : Set X} (hK : IsCompact K) :
+    (-f).compactSetIntegral μ K hK = -f.compactSetIntegral μ K hK := by
+  let : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have h : (-f).restrict K = -f.restrict K := by ext; simp
+  simp only [compactSetIntegral_def, h, compactIntegral_neg]
+
+/-- The integral on a fixed compact carrier commutes with subtraction. -/
+@[simp] theorem compactSetIntegral_sub (f g : C(X, E)) {K : Set X} (hK : IsCompact K) :
+    (f - g).compactSetIntegral μ K hK =
+      f.compactSetIntegral μ K hK - g.compactSetIntegral μ K hK := by
+  let : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have h : (f - g).restrict K = f.restrict K - g.restrict K := by ext; simp
+  simp only [compactSetIntegral_def, h, compactIntegral_sub]
+
+omit [T2Space E] in
+/-- A compatible continuous linear map to a Hausdorff uniform module commutes with integration
+on a fixed compact carrier. -/
+@[simp] theorem _root_.ContinuousLinearMap.compactSetIntegral_comp_comm
+    {𝕜 F : Type*} [Semiring 𝕜] [Module 𝕜 E] [AddCommGroup F] [Module ℝ F] [Module 𝕜 F]
+    [LinearMap.CompatibleSMul E F ℝ 𝕜] [UniformSpace F] [T2Space F]
+    (L : E →L[𝕜] F) (f : C(X, E)) {K : Set X} (hK : IsCompact K) :
+    ((L : C(E, F)).comp f).compactSetIntegral μ K hK = L (f.compactSetIntegral μ K hK) := by
+  let : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have h : ((L : C(E, F)).comp f).restrict K = (L : C(E, F)).comp (f.restrict K) := by
+    ext; simp
+  simp only [compactSetIntegral_def, h, L.compactIntegral_comp_comm]
+
 /-- The compact-support integral of zero is zero. -/
 @[simp] theorem compactSupportIntegral_zero :
     (0 : C(X, E)).compactSupportIntegral μ HasCompactSupport.zero = 0 :=
@@ -223,12 +259,9 @@ with compact-support integration. -/
       L (f.compactSupportIntegral μ hf) := by
   have hs : tsupport ((L : C(E, F)).comp f) ⊆ tsupport f :=
     tsupport_comp_subset (f := (f : X → E)) (g := L) (map_zero L)
-  have h : ((L : C(E, F)).comp f).restrict (tsupport f) =
-      (L : C(E, F)).comp (f.restrict (tsupport f)) := by ext; simp
-  let : CompactSpace (tsupport f) := isCompact_iff_compactSpace.1 hf
   rw [← compactSetIntegral_eq_compactSupportIntegral μ _ hf.isCompact
-    (isClosed_tsupport _).measurableSet hs]
-  simp only [compactSupportIntegral_def, compactSetIntegral_def, h, L.compactIntegral_comp_comm]
+    (isClosed_tsupport _).measurableSet hs, compactSupportIntegral_def,
+    L.compactSetIntegral_comp_comm μ]
 
 /-- Scalar multiplication by a compatible continuous action commutes with integration. -/
 @[simp] theorem compactSupportIntegral_smul {R : Type*} [Monoid R] [DistribMulAction R E]
