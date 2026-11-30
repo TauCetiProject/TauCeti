@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Circle.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.CircleResolution
 public import TauCeti.Algebra.Homology.DG.Algebra.KoszulTwist
 public import TauCeti.Algebra.Homology.DG.Twisted.Complex
-public import TauCeti.AlgebraicTopology.DGLocalSystem.CellResolution.Homology
+public import TauCeti.Algebra.Homology.DG.Twisted.Augmentation
 
 /-!
 # DG Morse homology of the circle with coefficients in its loop chains
@@ -152,8 +152,8 @@ theorem twistedDifferential_single_circleCosMinCrit_one :
     twistedDifferential (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m
       (cubicalChainGrading (MooreLoopSpace Y y₀) R)
       (cubicalChainDifferential (MooreLoopSpace Y y₀) R) (Pi.single circleCosMinCrit 1) = 0 :=
-  TwistingCocycle.twistedDifferential_single_one_of_forall_eq_or_eq _
-    eq_circleCosMaxCrit_or_eq_circleCosMinCrit hind
+  TwistingCocycle.twistedDifferential_single_one_of_forall_eq_or_eq (loopChain_isDGAlgebra Y y₀ R)
+    _ eq_circleCosMaxCrit_or_eq_circleCosMinCrit hind
 
 end Differential
 
@@ -200,7 +200,8 @@ theorem loopChainAugmentation_twistedDifferential_circleCos
       (twistedDifferential (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m
         (cubicalChainGrading (MooreLoopSpace Y y₀) R)
         (cubicalChainDifferential (MooreLoopSpace Y y₀) R) v circleCosMinCrit) = 0 :=
-  TwistingCocycle.loopChainAugmentation_twistedDifferential_apply_of_forall_eq_or_eq _
+  TwistingCocycle.augmentation_twistedDifferential_apply_of_forall_eq_or_eq
+    (loopChainAugmentation Y y₀ R) _
     eq_circleCosMaxCrit_or_eq_circleCosMinCrit
     (hX.loopChainAugmentation_barraudCorneaCocycle_m_circleCos hdense hθ hc S hS₁ hS₂) v
 
