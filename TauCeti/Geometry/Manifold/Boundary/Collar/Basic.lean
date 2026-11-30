@@ -32,6 +32,9 @@ proved here.
   the normal coordinate in coordinate zero.
 * `EuclideanHalfSpace.collarDiffeomorph`: the same identification as a diffeomorphism of manifolds
   with corners.
+* `TauCeti.euclideanHalfSpaceOneHomeomorphNNReal`: the one-dimensional half-space as `ℝ≥0`.
+* `TauCeti.euclideanHalfSpaceHomeomorphProd`: the inverse collar identification as a homeomorphism
+  `EuclideanHalfSpace (n + 1) ≃ₜ ℝⁿ × ℝ≥0`, with the normal coordinate in `ℝ≥0`.
 
 ## Main results
 
@@ -295,3 +298,74 @@ theorem exists_continuousLinearEquiv_image_range_prod (n : ℕ) :
   simp [collarAmbientEquiv_symm_apply_snd_apply_zero]
 
 end TauCeti.EuclideanHalfSpace
+
+/-! ### The normal coordinate in `ℝ≥0` -/
+
+namespace TauCeti
+
+open scoped NNReal
+
+/-- The one-dimensional Euclidean half-space is the closed half-line `ℝ≥0`, through its only
+coordinate. -/
+def euclideanHalfSpaceOneHomeomorphNNReal : EuclideanHalfSpace 1 ≃ₜ ℝ≥0 where
+  toFun x := ⟨x.val 0, x.property⟩
+  invFun t := ⟨WithLp.toLp 2 fun _ ↦ (t : ℝ), t.property⟩
+  left_inv x := Subtype.ext (PiLp.ext fun i ↦ by rw [Fin.fin_one_eq_zero i]; rfl)
+  right_inv _ := (rfl)
+  continuous_toFun :=
+    Continuous.subtype_mk ((PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal) _
+  continuous_invFun := Continuous.subtype_mk
+    ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun _ ↦ NNReal.continuous_coe)) _
+
+/-- `TauCeti.euclideanHalfSpaceOneHomeomorphNNReal` reads off the only coordinate. -/
+@[simp]
+theorem coe_euclideanHalfSpaceOneHomeomorphNNReal_apply (x : EuclideanHalfSpace 1) :
+    (euclideanHalfSpaceOneHomeomorphNNReal x : ℝ) = x.val 0 :=
+  (rfl)
+
+/-- The only coordinate of the inverse of `TauCeti.euclideanHalfSpaceOneHomeomorphNNReal` is the
+given nonnegative real number. -/
+@[simp]
+theorem euclideanHalfSpaceOneHomeomorphNNReal_symm_apply_zero (t : ℝ≥0) :
+    (euclideanHalfSpaceOneHomeomorphNNReal.symm t).val 0 = t :=
+  (rfl)
+
+/-- The Euclidean half-space `EuclideanHalfSpace (n + 1)` as the product of the boundary hyperplane
+`ℝⁿ` and the nonnegative normal coordinate: the inverse of the collar identification
+`TauCeti.EuclideanHalfSpace.collarDiffeomorph`, with its normal factor read in `ℝ≥0` through
+`TauCeti.euclideanHalfSpaceOneHomeomorphNNReal`. -/
+def euclideanHalfSpaceHomeomorphProd (n : ℕ) :
+    EuclideanHalfSpace (n + 1) ≃ₜ EuclideanSpace ℝ (Fin n) × ℝ≥0 :=
+  (EuclideanHalfSpace.collarDiffeomorph (k := 0) n).toHomeomorph.symm.trans
+    ((Homeomorph.refl _).prodCongr euclideanHalfSpaceOneHomeomorphNNReal)
+
+/-- The first factor of `TauCeti.euclideanHalfSpaceHomeomorphProd` deletes the normal
+coordinate. -/
+@[simp]
+theorem euclideanHalfSpaceHomeomorphProd_fst {n : ℕ} (x : EuclideanHalfSpace (n + 1)) :
+    (euclideanHalfSpaceHomeomorphProd n x).1 = euclideanHalfSpaceBoundaryProj n x.val := by
+  simp [euclideanHalfSpaceHomeomorphProd, EuclideanHalfSpace.boundaryProj_coe]
+
+/-- The `ℝ≥0` factor of `TauCeti.euclideanHalfSpaceHomeomorphProd` is the normal coordinate. -/
+@[simp]
+theorem coe_euclideanHalfSpaceHomeomorphProd_snd {n : ℕ} (x : EuclideanHalfSpace (n + 1)) :
+    ((euclideanHalfSpaceHomeomorphProd n x).2 : ℝ) = x.val 0 := by
+  simp [euclideanHalfSpaceHomeomorphProd]
+
+/-- The normal coordinate of the inverse of `TauCeti.euclideanHalfSpaceHomeomorphProd` is the
+`ℝ≥0` factor. -/
+@[simp]
+theorem euclideanHalfSpaceHomeomorphProd_symm_apply_zero {n : ℕ}
+    (p : EuclideanSpace ℝ (Fin n) × ℝ≥0) :
+    ((euclideanHalfSpaceHomeomorphProd n).symm p).val 0 = p.2 := by
+  simp [euclideanHalfSpaceHomeomorphProd]
+
+/-- The boundary coordinates of the inverse of `TauCeti.euclideanHalfSpaceHomeomorphProd` are the
+first factor. -/
+@[simp]
+theorem euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceHomeomorphProd_symm_apply {n : ℕ}
+    (p : EuclideanSpace ℝ (Fin n) × ℝ≥0) :
+    euclideanHalfSpaceBoundaryProj n ((euclideanHalfSpaceHomeomorphProd n).symm p).val = p.1 := by
+  rw [← euclideanHalfSpaceHomeomorphProd_fst, Homeomorph.apply_symm_apply]
+
+end TauCeti
