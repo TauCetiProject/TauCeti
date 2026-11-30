@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.Extend
 public import TauCeti.Algebra.Homology.Embedding.DownNatAdd
+public import TauCeti.Algebra.Homology.Embedding.MapExtend
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.EquivariantMap
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Resolution
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Rep.Ihom
-import TauCeti.Algebra.Homology.Embedding.MapExtend
 
 /-!
 # The singular chains twisted by a character
@@ -43,6 +43,8 @@ untwisted ones are.
 * `TauCeti.map_extendMap_map_singularChainsRepMap_comp_singularChainsRepTwistExtendForget₂Iso_hom`:
   forgetting the action, the twisted and shifted equivariant chain map is the shifted singular
   chain map.
+* `TauCeti.singularChainsRepTwist_hom_ext`: maps out of the twisted chains are determined by their
+  values on the tensors of scalars and simplices.
 * `TauCeti.projective_tensorLeft_singularChainsRep_X`: the twisted singular chains of a free
   `G`-space are projective representations.
 
@@ -56,6 +58,7 @@ public section
 noncomputable section
 
 open CategoryTheory MonoidalCategory
+open scoped Simplicial
 
 universe u
 
@@ -110,6 +113,18 @@ def singularChainsRepTwistExtendForget₂Iso (n : ℕ) :
     ((ComplexShape.embeddingDownNatAdd n).extendFunctor _).mapIso
       (singularChainsRepTwistForget₂Iso k Y χ)
 
+/-- `TauCeti.singularChainsRepTwistExtendForget₂Iso` is the commutation of the forgetful functor
+with the shift, followed by the shift of `TauCeti.singularChainsRepTwistForget₂Iso`. -/
+theorem singularChainsRepTwistExtendForget₂Iso_hom (n : ℕ) :
+    (singularChainsRepTwistExtendForget₂Iso k Y χ n).hom =
+      (HomologicalComplex.mapExtendIso (forget₂ (Rep.{u} k G) (ModuleCat.{u} k))
+          (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
+            (singularChainsRep k Y G)) (ComplexShape.embeddingDownNatAdd n)).hom ≫
+        HomologicalComplex.extendMap (singularChainsRepTwistForget₂Iso k Y χ).hom
+          (ComplexShape.embeddingDownNatAdd n) := by
+  rw [singularChainsRepTwistExtendForget₂Iso, Iso.trans_hom, Functor.mapIso_hom,
+    ComplexShape.Embedding.extendFunctor_map]
+
 /-- In degree `q + n`, `TauCeti.singularChainsRepTwistExtendForget₂Iso` is
 `TauCeti.singularChainsRepTwistForget₂Iso` in degree `q`, up to the identifications of the
 terms of both shifted complexes. -/
@@ -127,6 +142,20 @@ theorem singularChainsRepTwistExtendForget₂Iso_hom_f (n q : ℕ) :
     Functor.mapIso_hom, ComplexShape.Embedding.extendFunctor_map,
     HomologicalComplex.extendMap_f _ _ (ComplexShape.embeddingDownNatAdd_f n q), Category.assoc,
     Iso.inv_hom_id_assoc]
+
+variable (k Y) in
+/-- **Extensionality for the twisted singular chains.** Linear maps out of the singular chains of
+`Y` twisted by `χ`, with the action forgotten, agree when they agree on the tensors `a ⊗ σ` of
+scalars and simplices. -/
+theorem singularChainsRepTwist_hom_ext (q : ℕ) {T : ModuleCat.{u} k}
+    {f g : (forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).obj
+      ((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).obj
+        ((singularChainsRep k Y G).X q)) ⟶ T}
+    (h : ∀ (a : k) (σ : (TopCat.toSSet.obj Y) _⦋q⦌),
+      f.hom (a ⊗ₜ[k] simplexChain σ (1 : k)) = g.hom (a ⊗ₜ[k] simplexChain σ (1 : k))) :
+    f = g :=
+  ModuleCat.hom_ext (TensorProduct.ext (LinearMap.ext fun a ↦
+    singularChains_linearMap_ext fun σ ↦ h a σ))
 
 end Monoid
 
