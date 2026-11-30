@@ -31,7 +31,7 @@ rigidifications and their combinatorial counterparts.
 This file proves that each of the three maps is **bijective**, and packages each as an
 equivalence. At the numbered level injectivity is the statement that a numbered cover is
 determined by its numbered monodromy
-(`TauCeti.connectedFiberNumberedCoverIso_iff_permCongrHom_comp_monodromyPerm_eq`), together with
+(`TauCeti.connectedFiberNumberedCoverIso_iff_monodromyRepresentation_eq`), together with
 the fact that `periph0` and `periph1` generate `π₁(U, b)`, so that the triple determines the
 monodromy representation (`TauCeti.ThricePuncturedSphere.permutationTriple_injective`).
 Surjectivity is the realisation of every connected triple by a cover: since `π₁(U, b)` is free on
@@ -116,9 +116,10 @@ isomorphic**, by an isomorphism preserving every label. -/
 theorem connectedTriple_eq_connectedTriple_iff
     {c c' : ConnectedFiberNumberedCover (X := TopCat.of ThricePuncturedSphere) basePt n} :
     c.connectedTriple = c'.connectedTriple ↔ ConnectedFiberNumberedCoverIso c c' := by
-  rw [connectedFiberNumberedCoverIso_iff_permCongrHom_comp_monodromyPerm_eq, Subtype.ext_iff,
+  rw [connectedFiberNumberedCoverIso_iff_monodromyRepresentation_eq, Subtype.ext_iff,
     coe_connectedTriple, coe_connectedTriple, IsCoveringMap.monodromyTriple_def,
-    IsCoveringMap.monodromyTriple_def, permutationTriple_injective.eq_iff]
+    IsCoveringMap.monodromyTriple_def, ← monodromyRepresentation_def, ← monodromyRepresentation_def,
+    permutationTriple_injective.eq_iff]
 
 end ConnectedFiberNumberedCover
 

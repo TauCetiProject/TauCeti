@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.FundamentalGroupAction
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.Fiber.Transport
 import Mathlib.Algebra.Group.Action.TransferInstance
--- `monodromyRepresentation_def` unfolds `Equiv.permutationRepresentation`.
+-- `monodromyRepresentation_def` rewrites with `Equiv.permutationRepresentation.eq_def`.
 import all TauCeti.Algebra.GroupAction.PermutationRepresentation
 import TauCeti.Topology.Covering.Clopen
 import TauCeti.AlgebraicTopology.UniversalCover.Deck.Connected.Basic
@@ -111,7 +111,7 @@ Relabelling the fibre conjugates the induced permutations.
   `TauCeti.ConnectedCoverClass.basepointChange`: moving the basepoint, with
   `TauCeti.ConnectedFiberNumberedCover.monodromyRepresentation_basepointChange` computing
   the numbered monodromy of the moved cover.
-* `TauCeti.connectedFiberNumberedCoverIso_iff_permCongrHom_comp_monodromyPerm_eq`: two numbered
+* `TauCeti.connectedFiberNumberedCoverIso_iff_monodromyRepresentation_eq`: two numbered
   covers are isomorphic exactly when their numbered monodromy representations agree.
 * `TauCeti.ConnectedFiberNumberedCover.exists_monodromyRepresentation_eq`: over a
   semilocally simply connected base, every transitive representation on `Fin n` is the numbered
@@ -802,12 +802,13 @@ noncomputable def monodromyRepresentation (c : ConnectedFiberNumberedCover x n) 
   c.ν.permutationRepresentation
 
 /-- The numbered monodromy is the monodromy permutation transported along the numbering; this is
-the form used by the classification theorems of this file. -/
+the form in which the proofs of this file compute with it. -/
 theorem monodromyRepresentation_def (c : ConnectedFiberNumberedCover x n) :
     c.monodromyRepresentation =
       c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm x) := by
+  let _ := c.cover.isCoveringMap_proj.fundamentalGroupMulAction x
   unfold monodromyRepresentation
-  rfl
+  rw [Equiv.permutationRepresentation.eq_def, c.cover.isCoveringMap_proj.toPermHom_eq_monodromyPerm]
 
 /-- A loop `g` sends the label `i` to the label of the monodromy image of the point labelled `i`. -/
 @[simp]
@@ -944,10 +945,11 @@ end BasepointChange
 /-- **Isomorphic numbered covers have the same numbered monodromy.** A label-preserving
 isomorphism of covers identifies their monodromy representations `π₁(X, x) →* Equiv.Perm (Fin n)`
 read through the numberings; this direction needs no hypothesis on the base. -/
-theorem ConnectedFiberNumberedCoverIso.permCongrHom_comp_monodromyPerm_eq
+theorem ConnectedFiberNumberedCoverIso.monodromyRepresentation_eq
     {c c' : ConnectedFiberNumberedCover x n} (h : ConnectedFiberNumberedCoverIso c c') :
-    c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm x) =
-      c'.ν.permCongrHom.toMonoidHom.comp (c'.cover.isCoveringMap_proj.monodromyPerm x) := by
+    c.monodromyRepresentation = c'.monodromyRepresentation := by
+  rw [ConnectedFiberNumberedCover.monodromyRepresentation_def,
+    ConnectedFiberNumberedCover.monodromyRepresentation_def]
   obtain ⟨f, hf⟩ := connectedFiberNumberedCoverIso_def.1 h
   refine (c.cover.isCoveringMap_proj.permutationRepresentation_eq_of_fiberMap
     c'.cover.isCoveringMap_proj x c.ν c'.ν f.hom.hom.left.hom
@@ -965,11 +967,12 @@ variable [PathConnectedSpace X] [LocallyPathConnectedSpace X]
 locally path-connected base, if the monodromy representations `π₁(X, x) →* Equiv.Perm (Fin n)` of
 two numbered covers, read through their numberings, agree, then some isomorphism of the covers
 preserves every label. -/
-theorem ConnectedFiberNumberedCoverIso.of_permCongrHom_comp_monodromyPerm_eq
+theorem ConnectedFiberNumberedCoverIso.of_monodromyRepresentation_eq
     {c c' : ConnectedFiberNumberedCover x n}
-    (h : c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm x) =
-      c'.ν.permCongrHom.toMonoidHom.comp (c'.cover.isCoveringMap_proj.monodromyPerm x)) :
+    (h : c.monodromyRepresentation = c'.monodromyRepresentation) :
     ConnectedFiberNumberedCoverIso c c' := by
+  rw [ConnectedFiberNumberedCover.monodromyRepresentation_def,
+    ConnectedFiberNumberedCover.monodromyRepresentation_def] at h
   -- The relabelling `c.ν.trans c'.ν.symm` of fibres is `π₁(X, x)`-equivariant; the fibre-action
   -- functor is fully faithful, so it is the fibre map of an isomorphism of covers.
   have hcomm : ∀ (γ : FundamentalGroup X x) e,
@@ -999,13 +1002,11 @@ theorem ConnectedFiberNumberedCoverIso.of_permCongrHom_comp_monodromyPerm_eq
 locally path-connected base, two numbered covers are isomorphic, by an isomorphism preserving every
 label, exactly when their monodromy representations `π₁(X, x) →* Equiv.Perm (Fin n)`, read through
 the numberings, agree. -/
-theorem connectedFiberNumberedCoverIso_iff_permCongrHom_comp_monodromyPerm_eq
+theorem connectedFiberNumberedCoverIso_iff_monodromyRepresentation_eq
     {c c' : ConnectedFiberNumberedCover x n} :
-    ConnectedFiberNumberedCoverIso c c' ↔
-      c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm x) =
-        c'.ν.permCongrHom.toMonoidHom.comp (c'.cover.isCoveringMap_proj.monodromyPerm x) :=
-  ⟨ConnectedFiberNumberedCoverIso.permCongrHom_comp_monodromyPerm_eq,
-    ConnectedFiberNumberedCoverIso.of_permCongrHom_comp_monodromyPerm_eq⟩
+    ConnectedFiberNumberedCoverIso c c' ↔ c.monodromyRepresentation = c'.monodromyRepresentation :=
+  ⟨ConnectedFiberNumberedCoverIso.monodromyRepresentation_eq,
+    ConnectedFiberNumberedCoverIso.of_monodromyRepresentation_eq⟩
 
 end Monodromy
 
@@ -1047,13 +1048,11 @@ namespace ConnectedFiberNumberedCoverClass
 
 /-- The numbered monodromy of an isomorphism class of numbered covers: isomorphic numbered covers
 have the same numbered monodromy
-(`TauCeti.ConnectedFiberNumberedCoverIso.permCongrHom_comp_monodromyPerm_eq`). -/
+(`TauCeti.ConnectedFiberNumberedCoverIso.monodromyRepresentation_eq`). -/
 noncomputable def monodromyRepresentation :
     ConnectedFiberNumberedCoverClass x n → (FundamentalGroup X x →* Perm (Fin n)) :=
-  lift ConnectedFiberNumberedCover.monodromyRepresentation fun c c' h => by
-    rw [ConnectedFiberNumberedCover.monodromyRepresentation_def,
-      ConnectedFiberNumberedCover.monodromyRepresentation_def]
-    exact h.permCongrHom_comp_monodromyPerm_eq
+  lift ConnectedFiberNumberedCover.monodromyRepresentation fun _ _ h =>
+    h.monodromyRepresentation_eq
 
 /-- The numbered monodromy of the class of a numbered cover is the numbered monodromy of that
 cover. -/
@@ -1074,16 +1073,14 @@ theorem monodromyRepresentation_smul (τ : Perm (Fin n)) (C : ConnectedFiberNumb
 
 /-- **A class of numbered covers is determined by its numbered monodromy**, over a path-connected,
 locally path-connected base
-(`TauCeti.ConnectedFiberNumberedCoverIso.of_permCongrHom_comp_monodromyPerm_eq`). -/
+(`TauCeti.ConnectedFiberNumberedCoverIso.of_monodromyRepresentation_eq`). -/
 theorem monodromyRepresentation_injective [PathConnectedSpace X] [LocallyPathConnectedSpace X] :
     Function.Injective (monodromyRepresentation (x := x) (n := n)) := by
   intro C D h
   obtain ⟨c, rfl⟩ := mk_surjective C
   obtain ⟨d, rfl⟩ := mk_surjective D
-  rw [monodromyRepresentation_mk, monodromyRepresentation_mk,
-    ConnectedFiberNumberedCover.monodromyRepresentation_def,
-    ConnectedFiberNumberedCover.monodromyRepresentation_def] at h
-  exact mk_eq_mk_iff.2 (ConnectedFiberNumberedCoverIso.of_permCongrHom_comp_monodromyPerm_eq h)
+  rw [monodromyRepresentation_mk, monodromyRepresentation_mk] at h
+  exact mk_eq_mk_iff.2 (ConnectedFiberNumberedCoverIso.of_monodromyRepresentation_eq h)
 
 end ConnectedFiberNumberedCoverClass
 
@@ -1149,16 +1146,15 @@ theorem range_deckPerm [PathConnectedSpace X] [LocallyPathConnectedSpace X] :
     -- label-preserving isomorphism from the cover to its relabelling, that is, by a deck
     -- transformation.
     intro hτ
-    have h : c.ν.permCongrHom.toMonoidHom.comp (c.cover.isCoveringMap_proj.monodromyPerm x) =
-        (τ⁻¹ • c).ν.permCongrHom.toMonoidHom.comp
-          ((τ⁻¹ • c).cover.isCoveringMap_proj.monodromyPerm x) := by
+    have h : c.monodromyRepresentation = (τ⁻¹ • c).monodromyRepresentation := by
+      rw [monodromyRepresentation_def, monodromyRepresentation_def]
       refine MonoidHom.ext fun γ => Equiv.ext fun i => ?_
       have hci := DFunLike.congr_fun (Subgroup.mem_centralizer_iff.1 hτ _ ⟨γ, rfl⟩) i
       simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, permCongrHom_coe,
         permCongr_apply, Perm.mul_apply, smul_ν, symm_trans_apply, Perm.inv_def, symm_symm,
         trans_apply] at hci ⊢
       rw [hci, symm_apply_apply]
-    obtain ⟨f, hf⟩ := ConnectedFiberNumberedCoverIso.of_permCongrHom_comp_monodromyPerm_eq h
+    obtain ⟨f, hf⟩ := ConnectedFiberNumberedCoverIso.of_monodromyRepresentation_eq h
     refine ⟨⟨coverHomeomorph f, deck.mem_iff.2 (funext (proj_coverHomeomorph f))⟩, ?_⟩
     refine Equiv.ext fun i => ?_
     rw [deckPerm_apply, ← c.ν.apply_symm_apply (τ i)]
