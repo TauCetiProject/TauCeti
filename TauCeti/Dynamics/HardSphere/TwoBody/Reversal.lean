@@ -37,39 +37,15 @@ private theorem not_hasCollisionBy_reverse_free {ε s : ℝ} {a u : E}
   intro h
   obtain ⟨hi, hD, ht⟩ := (hasCollisionBy_iff ε s (a + s • u) (-u)).1 h
   have huNeg : -u ≠ 0 := h.ne_zero
-  have hu : u ≠ 0 := neg_ne_zero.mp huNeg
-  have hp : 0 < ‖u‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu)
   have hb : ε ≤ ‖a + s • u‖ :=
     le_of_not_gt fun h ↦ hf (hasCollisionBy_of_norm_lt ha.le hs h)
   have hnonneg := collisionTime_nonneg hε hb hi.le
   have hpos : (a + s • u) = a + (-s) • (-u) := by simp
   rw [hpos, collisionDiscriminant_add_smul, collisionDiscriminant_neg_velocity] at hD
-  have htime :
-      collisionTime ε (a + s • u) (-u) =
-        (inner ℝ a u - Real.sqrt (collisionDiscriminant ε a u)) / ‖u‖ ^ 2 + s := by
-    rw [hpos, collisionTime_add_smul _ _ _ huNeg, collisionTime_def,
-      collisionDiscriminant_neg_velocity, inner_neg_right, neg_neg, norm_neg, sub_neg_eq_add]
-  rw [htime] at ht hnonneg
-  have hHi : inner ℝ a u < 0 := by
-    have hle : (inner ℝ a u - Real.sqrt (collisionDiscriminant ε a u)) / ‖u‖ ^ 2 ≤ 0 := by
-      linarith
-    have hcomp := (div_le_iff₀ hp).1 hle
-    rw [zero_mul] at hcomp
-    by_contra! h
-    have hsq : collisionDiscriminant ε a u < inner ℝ a u ^ 2 := by
-      rw [collisionDiscriminant_def]
-      exact sub_lt_self _ (mul_pos hp (sub_pos.2 (pow_lt_pow_left₀ ha hε (by decide))))
-    have hsqrt := (Real.sqrt_lt hD.le h).2 hsq
-    linarith
-  have htime' : collisionTime ε a u ≤ s := by
-    have hsqrt := Real.sqrt_nonneg (collisionDiscriminant ε a u)
-    rw [collisionTime_def]
-    have hdelay : -s ≤
-        (inner ℝ a u - Real.sqrt (collisionDiscriminant ε a u)) / ‖u‖ ^ 2 := by linarith
-    have hd := (le_div_iff₀ hp).1 hdelay
-    apply (div_le_iff₀ hp).2
-    nlinarith only [hd, hsqrt]
-  exact hf ((hasCollisionBy_iff ε s a u).2 ⟨hHi, hD, htime'⟩)
+  rw [hpos, collisionTime_add_smul _ _ _ huNeg, sub_neg_eq_add] at ht hnonneg
+  exact hf ((hasCollisionBy_iff ε s a u).2
+    ⟨inner_neg_of_collisionTime_neg_velocity_nonpos hε ha hD (by linarith), hD,
+      by linarith [collisionTime_le_neg_collisionTime_neg_velocity ε a u]⟩)
 
 /-- Retracing a free outgoing leg returns to the contact with the reversed incoming velocity. -/
 private theorem reverse_to_contact {ε d : ℝ} {q u : E} (hq : ‖q‖ = ε)

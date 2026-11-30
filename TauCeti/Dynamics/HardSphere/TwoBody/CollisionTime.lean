@@ -96,18 +96,32 @@ theorem collisionTime_le_of_norm_eq {ε : ℝ} {a u : E} (hu : u ≠ 0)
   exact le_of_mul_le_mul_right (le_of_add_le_add_left hlow)
     (sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu))
 
+/-- Strictly inside the collision sphere, the squared radial inner product is smaller than the
+reduced discriminant. -/
+theorem inner_add_smul_sq_lt_collisionDiscriminant {ε : ℝ} {a u : E} (hu : u ≠ 0)
+    {s : ℝ} (hs : ‖a + s • u‖ < ε) :
+    inner ℝ (a + s • u) u ^ 2 < collisionDiscriminant ε a u := by
+  have hin : ‖u‖ ^ 2 * (‖a + s • u‖ ^ 2 - ε ^ 2) < 0 :=
+    mul_neg_of_pos_of_neg (sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu))
+      (sub_neg.mpr (pow_lt_pow_left₀ hs (norm_nonneg _) two_ne_zero))
+  rw [norm_sq_sub_radius_sq_mul_velocity_sq] at hin
+  exact sub_neg.mp hin
+
+/-- A free flight that is strictly inside the collision sphere at some time has a positive
+reduced discriminant. -/
+theorem collisionDiscriminant_pos_of_norm_add_smul_lt {ε : ℝ} {a u : E} (hu : u ≠ 0)
+    {s : ℝ} (hs : ‖a + s • u‖ < ε) : 0 < collisionDiscriminant ε a u :=
+  (sq_nonneg _).trans_lt (inner_add_smul_sq_lt_collisionDiscriminant hu hs)
+
 /-- A time at which the pair is strictly inside the collision sphere comes strictly after the
 smaller-root formula. -/
 theorem collisionTime_lt_of_norm_add_smul_lt {ε : ℝ} {a u : E} (hu : u ≠ 0)
     {s : ℝ} (hs : ‖a + s • u‖ < ε) :
     collisionTime ε a u < s := by
   have hp : 0 < ‖u‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu)
-  have hin : ‖u‖ ^ 2 * (‖a + s • u‖ ^ 2 - ε ^ 2) < 0 :=
-    mul_neg_of_pos_of_neg hp (sub_neg.mpr (pow_lt_pow_left₀ hs (norm_nonneg _) two_ne_zero))
-  rw [norm_sq_sub_radius_sq_mul_velocity_sq] at hin
   -- At time `s` the radial inner product exceeds its value `-√D` at the smaller root.
   have hlow : -Real.sqrt (collisionDiscriminant ε a u) < inner ℝ (a + s • u) u :=
-    Real.neg_sqrt_lt_of_sq_lt (sub_neg.mp hin)
+    Real.neg_sqrt_lt_of_sq_lt (inner_add_smul_sq_lt_collisionDiscriminant hu hs)
   rw [← inner_collisionTime_velocity ε a hu, inner_add_smul_self_right,
     inner_add_smul_self_right] at hlow
   exact lt_of_mul_lt_mul_right (lt_of_add_lt_add_left hlow) hp.le
@@ -198,5 +212,33 @@ theorem collisionTime_add_smul (ε t : ℝ) (a : E) {u : E} (hu : u ≠ 0) :
 theorem collisionDiscriminant_neg_velocity (ε : ℝ) (a u : E) :
     collisionDiscriminant ε a (-u) = collisionDiscriminant ε a u := by
   rw [collisionDiscriminant_def, collisionDiscriminant_def, inner_neg_right, norm_neg, neg_sq]
+
+/-- With negated velocity, the smaller-root formula is the negated larger root. -/
+theorem collisionTime_neg_velocity (ε : ℝ) (a u : E) :
+    collisionTime ε a (-u) =
+      (inner ℝ a u - Real.sqrt (collisionDiscriminant ε a u)) / ‖u‖ ^ 2 := by
+  rw [collisionTime_def, collisionDiscriminant_neg_velocity, inner_neg_right, neg_neg, norm_neg]
+
+/-- The smaller-root formula lies below the larger root, the negated formula for the negated
+velocity. -/
+theorem collisionTime_le_neg_collisionTime_neg_velocity (ε : ℝ) (a u : E) :
+    collisionTime ε a u ≤ -collisionTime ε a (-u) := by
+  rw [collisionTime_neg_velocity, collisionTime_def, ← neg_div]
+  gcongr
+  linarith [Real.sqrt_nonneg (collisionDiscriminant ε a u)]
+
+/-- For a strictly separated pair with positive reduced discriminant, a nonpositive larger root
+forces the pair to be approaching. -/
+theorem inner_neg_of_collisionTime_neg_velocity_nonpos {ε : ℝ} {a u : E} (hε : 0 ≤ ε)
+    (ha : ε < ‖a‖) (hD : 0 < collisionDiscriminant ε a u)
+    (h : collisionTime ε a (-u) ≤ 0) : inner ℝ a u < 0 := by
+  have hu : u ≠ 0 := fun he ↦ by simp [collisionDiscriminant_def, he] at hD
+  have hp : 0 < ‖u‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu)
+  rw [collisionTime_neg_velocity, div_le_iff₀ hp, zero_mul, sub_nonpos] at h
+  by_contra! hn
+  have hsq : collisionDiscriminant ε a u < inner ℝ a u ^ 2 := by
+    rw [collisionDiscriminant_def]
+    exact sub_lt_self _ (mul_pos hp (sub_pos.2 (pow_lt_pow_left₀ ha hε two_ne_zero)))
+  exact h.not_gt ((Real.sqrt_lt hD.le hn).2 hsq)
 
 end TauCeti.HardSphere

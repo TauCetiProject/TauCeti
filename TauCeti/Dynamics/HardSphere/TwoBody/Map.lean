@@ -88,14 +88,8 @@ theorem hasCollisionBy_of_norm_lt {ε s : ℝ} {a u : E} (ha : ε ≤ ‖a‖)
     by_contra! hn
     exact h.not_ge (ha.trans (norm_le_norm_add_smul_of_inner_nonneg hn hs))
   have hu : u ≠ 0 := TauCeti.ne_zero_of_inner_ne_zero happ.ne
-  have hneg : ‖u‖ ^ 2 * (‖a + s • u‖ ^ 2 - ε ^ 2) < 0 :=
-    mul_neg_of_pos_of_neg (sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu))
-      (sub_neg.mpr (pow_lt_pow_left₀ h (norm_nonneg _) two_ne_zero))
-  -- The discriminant is unchanged along the flight, and is positive inside the sphere.
-  have hD : 0 < collisionDiscriminant ε a u := by
-    rw [← collisionDiscriminant_add_smul ε s, collisionDiscriminant_def]
-    linarith [sq_nonneg (inner ℝ (a + s • u) u)]
-  exact ⟨happ, hD, (collisionTime_lt_of_norm_add_smul_lt hu h).le⟩
+  exact ⟨happ, collisionDiscriminant_pos_of_norm_add_smul_lt hu h,
+    (collisionTime_lt_of_norm_add_smul_lt hu h).le⟩
 
 /-- Reflection of the incoming velocity at a nongrazing contact has positive radial component. -/
 theorem inner_collisionTime_reflection_pos {ε : ℝ} {a u : E} (hu : u ≠ 0)
