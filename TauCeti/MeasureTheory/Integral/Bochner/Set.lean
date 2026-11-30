@@ -33,7 +33,8 @@ continuous square-integrable function `h` with `∫ conj (h x) * h x = 0` vanish
 measure positive on nonempty open sets.
 It also bounds the integral over a measurable set `S` by integrals over unions with disjoint sets,
 that a pointwise bound `m ≤ K σ` on `[a, a + K]` gives `m ≤ ∫_a^{a+K} σ`, that a pointwise
-bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` integrates to the same bound for the integrals, and turns a bound
+bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` integrates to the same bound for the integrals, also when `g₂` is
+only controlled through its lower integral, and turns a bound
 on the Lebesgue integral of a nonnegative function into integrability and a bound on its Bochner
 integral. Finally, the set integrals of two integrable functions over any set differ by at most
 their `L¹` distance.
@@ -54,6 +55,8 @@ their `L¹` distance.
   `m ≤ ∫_a^{a+K} σ`.
 * `TauCeti.setIntegral_le_mul_add_mul_of_le`: a pointwise bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` on a
   measurable set integrates to `∫_s f ≤ c₁ ∫_s g₁ + c₂ ∫_s g₂`.
+* `TauCeti.integral_le_mul_add_mul_of_lintegral_ofReal_le`: a pointwise bound
+  `0 ≤ f ≤ c₁ g₁ + c₂ g₂` with `∫⁻ g₂ ≤ E` integrates to `∫ f ≤ c₁ ∫ g₁ + c₂ E`.
 * `TauCeti.setIntegral_sq_le_of_support_subset_closedBall`: a function bounded by `K` on a closed
   ball `B` and vanishing off it has `∫_s ψ² ≤ K² |B|` over every set `s`.
 * `TauCeti.integral_norm_le_of_forall_compl_eq_zero`: a function bounded by `K` on a set `s` of
@@ -61,6 +64,7 @@ their `L¹` distance.
 * `TauCeti.integral_eq_setIntegral_of_ae_eq_indicator`: if `f₀` is almost everywhere the zero
   extension `1_s f` and `Φ x 0 = 0`, then `∫ Φ x (f₀ x) = ∫_s Φ x (f x)`.
 * `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
+  `TauCeti.integral_indicatorConstLp_one_smul` is the same for the `Lᵖ` class `𝟙_s`.
 * `TauCeti.integral_mul_eq_setIntegral_sub_mul`: if `h` vanishes off `B` and has integral zero,
   then `∫ h φ = ∫_B (φ - c) h` for every constant `c`.
 * `TauCeti.setIntegral_le_setIntegral_add_setIntegral`: if nonnegative `f` and `g` agree off a
@@ -261,6 +265,33 @@ theorem setIntegral_le_mul_add_mul_of_le {α : Type*} [MeasurableSpace α] {μ :
   exact integral_mono_of_nonneg (ae_restrict_of_forall_mem hs hf)
     ((hg₁.const_mul c₁).add (hg₂.const_mul c₂)) (ae_restrict_of_forall_mem hs h)
 
+/-- **Integrating a bound whose second part is only controlled in lower integral.** If
+`0 ≤ f ≤ c₁ g₁ + c₂ g₂` with `f` and `0 ≤ g₁` integrable and `c₁, c₂ ≥ 0`, and the lower integral
+of `g₂` is at most `E ≥ 0`, then `∫ f ≤ c₁ ∫ g₁ + c₂ E`. No integrability of `g₂` is needed. -/
+theorem integral_le_mul_add_mul_of_lintegral_ofReal_le {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f g₁ g₂ : α → ℝ} {c₁ c₂ E : ℝ} (hc₁ : 0 ≤ c₁) (hc₂ : 0 ≤ c₂)
+    (hf : Integrable f μ) (hg₁ : Integrable g₁ μ) (hf0 : ∀ x, 0 ≤ f x) (hg₁0 : ∀ x, 0 ≤ g₁ x)
+    (h : ∀ x, f x ≤ c₁ * g₁ x + c₂ * g₂ x) (hE0 : 0 ≤ E)
+    (hE : ∫⁻ x, ENNReal.ofReal (g₂ x) ∂μ ≤ ENNReal.ofReal E) :
+    ∫ x, f x ∂μ ≤ c₁ * (∫ x, g₁ x ∂μ) + c₂ * E := by
+  have hI : 0 ≤ c₁ * ∫ x, g₁ x ∂μ := mul_nonneg hc₁ (integral_nonneg hg₁0)
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hf0) hf.aestronglyMeasurable]
+  refine ENNReal.toReal_le_of_le_ofReal (add_nonneg hI (mul_nonneg hc₂ hE0)) ?_
+  calc ∫⁻ x, ENNReal.ofReal (f x) ∂μ
+      ≤ ∫⁻ x, (ENNReal.ofReal (c₁ * g₁ x) + ENNReal.ofReal c₂ * ENNReal.ofReal (g₂ x)) ∂μ := by
+        refine lintegral_mono fun x ↦ (ENNReal.ofReal_le_ofReal (h x)).trans ?_
+        rw [← ENNReal.ofReal_mul hc₂]
+        exact ENNReal.ofReal_add_le
+    _ = ENNReal.ofReal (c₁ * ∫ x, g₁ x ∂μ) +
+          ENNReal.ofReal c₂ * ∫⁻ x, ENNReal.ofReal (g₂ x) ∂μ := by
+        rw [lintegral_add_left' (hg₁.aemeasurable.const_mul c₁).ennreal_ofReal,
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← integral_const_mul,
+          ofReal_integral_eq_lintegral_ofReal (hg₁.const_mul c₁)
+            (ae_of_all _ fun x ↦ mul_nonneg hc₁ (hg₁0 x))]
+    _ ≤ ENNReal.ofReal (c₁ * ∫ x, g₁ x ∂μ) + ENNReal.ofReal c₂ * ENNReal.ofReal E := by gcongr
+    _ = ENNReal.ofReal (c₁ * (∫ x, g₁ x ∂μ) + c₂ * E) := by
+        rw [← ENNReal.ofReal_mul hc₂, ENNReal.ofReal_add hI (mul_nonneg hc₂ hE0)]
+
 open Metric in
 /-- A function bounded by `K` on a closed ball and vanishing off it has `∫_s ψ² ≤ K² |B|` over
 every set `s`, where `B` is the closed ball. -/
@@ -309,13 +340,26 @@ theorem integral_eq_setIntegral_of_ae_eq_indicator {X E G : Type*} [MeasurableSp
   refine integral_congr_ae (h.mono fun x hx => ?_)
   by_cases hx' : x ∈ s <;> simp [hx, hx', hΦ]
 
-/-- Integrating against the indicator of a measurable set is integrating over that set:
-`∫ 1_s • f = ∫_s f`. -/
-theorem integral_indicator_one_smul {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {μ : Measure α} {f : α → E} {s : Set α} (hs : MeasurableSet s) :
-    ∫ x, s.indicator (fun _ ↦ (1 : ℝ)) x • f x ∂μ = ∫ x in s, f x ∂μ := by
+/-- Integrating against the indicator of a measurable set, with values in any scalars acting on
+the target, is integrating over that set: `∫ 1_s • f = ∫_s f`. -/
+theorem integral_indicator_one_smul {α 𝕜 E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MonoidWithZero 𝕜] [MulActionWithZero 𝕜 E] {μ : Measure α} {f : α → E}
+    {s : Set α} (hs : MeasurableSet s) :
+    ∫ x, s.indicator (fun _ ↦ (1 : 𝕜)) x • f x ∂μ = ∫ x in s, f x ∂μ := by
   simp_rw [← indicator_smul_apply_left, one_smul]
   exact integral_indicator hs
+
+/-- Integrating against the `Lᵖ` indicator class of a measurable set of finite measure is
+integrating over that set: `∫ 𝟙_s • f = ∫_s f`. -/
+theorem integral_indicatorConstLp_one_smul {α 𝕜 E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedRing 𝕜] [Module 𝕜 E] {μ : Measure α}
+    {p : ℝ≥0∞} {f : α → E} {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
+    ∫ x, indicatorConstLp p hs hμs (1 : 𝕜) x • f x ∂μ = ∫ x in s, f x ∂μ := by
+  rw [← integral_indicator_one_smul (𝕜 := 𝕜) hs]
+  refine integral_congr_ae ?_
+  filter_upwards [indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := (1 : 𝕜))]
+    with x hx
+  rw [hx]
 
 /-- If `h` vanishes off `B` and has integral zero, its pairing with `φ` only sees `φ - c` on `B`,
 for any constant `c`: `∫ h φ = ∫_B (φ - c) h`. -/
