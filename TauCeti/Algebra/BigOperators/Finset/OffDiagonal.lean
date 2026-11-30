@@ -10,7 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.Group.Even
 
 /-!
-# Off-diagonal sums of symmetric and antisymmetric functions
+# Off-diagonal sums and products
 
 The off-diagonal sum of `f : α → α → M` over a finite set `s` is
 `∑ i ∈ s, ∑ j ∈ s.erase i, f i j`: every ordered pair of distinct elements of `s` contributes
@@ -19,6 +19,9 @@ whole sum is even; this is `Finset.even_sum_sum_erase`, proved by induction on `
 antisymmetric the two contributions cancel, so the whole sum vanishes; this is
 `Finset.sum_sum_erase_eq_zero`, proved by pairing each ordered pair with its transpose. If the
 diagonal terms vanish too, then so does the full double sum (`Finset.sum_sum_eq_zero_of_diag`).
+A function equal to `1` on the diagonal has the same product over the off-diagonal pairs of `s`
+as over `s ×ˢ s` (`Finset.prod_offDiag_eq_prod_product`), since the two index sets differ only by
+the diagonal.
 
 ## Main results
 
@@ -28,6 +31,9 @@ diagonal terms vanish too, then so does the full double sum (`Finset.sum_sum_eq_
   set vanishes.
 * `Finset.sum_sum_eq_zero_of_diag`: the full double sum of an antisymmetric function vanishing on
   the diagonal vanishes.
+* `Finset.prod_offDiag_eq_prod_product`: a function equal to `1` on the diagonal has the same
+  product over the off-diagonal pairs as over `s ×ˢ s` (`Finset.sum_offDiag_eq_sum_product`
+  additively).
 -/
 
 public section
@@ -84,5 +90,21 @@ theorem sum_sum_eq_zero_of_diag {α M : Type*} [AddCommMonoid M] {f : α → α 
   classical
   rw [← s.sum_sum_erase_eq_zero hf]
   exact sum_congr rfl fun i hi ↦ by rw [← add_sum_erase s _ hi, hdiag i hi, zero_add]
+
+/-- A function equal to `1` on the diagonal of `s` has the same product over the off-diagonal
+pairs of `s` as over `s ×ˢ s`. -/
+@[to_additive /-- A function vanishing on the diagonal of `s` has the same sum over the
+off-diagonal pairs of `s` as over `s ×ˢ s`. -/]
+theorem prod_offDiag_eq_prod_product {ι M : Type*} [CommMonoid M] (s : Finset ι)
+    {f : ι × ι → M} (hf : ∀ a ∈ s, f (a, a) = 1) :
+    ∏ p ∈ s.offDiag, f p = ∏ p ∈ s ×ˢ s, f p := by
+  classical
+  refine prod_subset_one_on_sdiff (fun p hp ↦ ?_) (fun p hp ↦ ?_) fun _ _ ↦ rfl
+  · obtain ⟨h₁, h₂, -⟩ := mem_offDiag.1 hp
+    exact mem_product.2 ⟨h₁, h₂⟩
+  · rw [product_sdiff_offDiag, mem_diag] at hp
+    obtain ⟨a, b⟩ := p
+    obtain ⟨ha, rfl : a = b⟩ := hp
+    exact hf a ha
 
 end Finset
