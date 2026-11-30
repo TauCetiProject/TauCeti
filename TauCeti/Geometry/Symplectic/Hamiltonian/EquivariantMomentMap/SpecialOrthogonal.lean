@@ -34,9 +34,10 @@ independent of the point `z` (`momentDefect_momentMap_specialOrthogonalGroup_add
 a moment map for every `m`.
 
 The defect satisfies the cocycle law `θ(g h) = θ(g) + Ad*_g θ(h)` (`TauCeti.momentDefect_mul`), and
-not the additive law `θ(g h) = θ(g) + θ(h)` of a homomorphism to `𝔤*`. A half-turn `g`, the
-rotation by `π` about an axis orthogonal to `m`, reverses `m`, `g m = -m`, and satisfies `g² = 1`
-(`Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg`). For it the defect is
+not the additive law `θ(g h) = θ(g) + θ(h)` of a homomorphism to `𝔤*`. There is a rotation `g`
+with `g² = 1` reversing `m`, `g m = -m`, for instance the rotation by `π` about an axis orthogonal
+to `m` (`Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg`). For it the
+defect is
 `θ(g) = ν_(2 m)` (`momentDefect_momentMap_specialOrthogonalGroup_add_const_of_mulVec_eq_neg`), so
 the cocycle law gives `θ(g²) = ν_(2 m) + ν_(-2 m) = 0 = θ(1)`
 (`momentDefect_momentMap_specialOrthogonalGroup_add_const_mul_self_of_mulVec_eq_neg`), while for
@@ -131,10 +132,11 @@ theorem momentDefect_momentMap_specialOrthogonalGroup_add_const_mul_self_of_mulV
   rw [momentDefect_momentMap_specialOrthogonalGroup_add_const, Submonoid.coe_mul, ← mulVec_mulVec,
     hg, mulVec_neg, hg, neg_neg, sub_self, map_zero]
 
-/-- **The defect of a shifted angular momentum is not additive.** For `m ≠ 0`, the half-turn `g`
-about an axis orthogonal to `m` satisfies `g² = 1`, and the shifted angular momentum `μ + ν_m` has
-`θ(g) + θ(g) = ν_(4 m) ≠ 0 = θ(g²)`: the defect obeys the cocycle law
-`θ(g h) = θ(g) + Ad*_g θ(h)` and not the additive law `θ(g h) = θ(g) + θ(h)`. -/
+/-- **The defect of a shifted angular momentum is not additive.** For `m ≠ 0`, there is a rotation
+`g` with `g² = 1` for which the shifted angular momentum `μ + ν_m` has `θ(g) + θ(g) ≠ θ(g²)`: the
+defect obeys the cocycle law `θ(g h) = θ(g) + Ad*_g θ(h)` and not the additive law
+`θ(g h) = θ(g) + θ(h)`. The witness is a rotation reversing `m`, such as the half-turn about an
+axis orthogonal to `m`, for which `θ(g) + θ(g) = ν_(4 m) ≠ 0 = θ(g²)`. -/
 theorem exists_mul_self_eq_one_and_momentDefect_momentMap_specialOrthogonalGroup_add_const_add_ne
     {m : Fin 3 → ℝ} (hm : m ≠ 0) (z : T*ℝ³) :
     ∃ g : SO₃, g * g = 1 ∧

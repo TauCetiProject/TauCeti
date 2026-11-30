@@ -29,8 +29,7 @@ form with the matrix special orthogonal group in the same coordinates.
 * `Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq`: in dimension at least two, a special
   orthogonal matrix carries any vector to any other vector of the same length.
 * `Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg`: in dimension at least
-  two, every vector is reversed by a special orthogonal involution, a half-turn conjugate to a
-  coordinate half-turn.
+  two, every vector is reversed by a special orthogonal involution.
 -/
 
 public section
@@ -153,11 +152,11 @@ theorem Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq {ι : Type*} [Fintype
     ← TauCeti.QuadraticMap.matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply,
     MulEquiv.apply_symm_apply, hg]
 
-/-- **Every vector is reversed by a half-turn**: in dimension at least two, for every real vector
-`x` there is a special orthogonal matrix `g` with `g² = 1` and `g x = -x`. It is conjugate to the
-coordinate half-turn reversing two coordinate axes
-(`TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn`); in dimension three it is the rotation
-by `π` about an axis orthogonal to `x`. -/
+/-- **Every vector is reversed by a special orthogonal involution**: in dimension at least two, for
+every real vector `x` there is a special orthogonal matrix `g` with `g² = 1` and `g x = -x`. The
+proof takes for `g` a conjugate of the coordinate half-turn reversing two coordinate axes
+(`TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn`); in dimension three this witness is
+the rotation by `π` about an axis orthogonal to `x`, but the statement does not record it. -/
 theorem Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg {ι : Type*}
     [Fintype ι] [DecidableEq ι] (hι : 2 ≤ Fintype.card ι) (x : ι → ℝ) :
     ∃ g : Matrix.specialOrthogonalGroup ι ℝ, g * g = 1 ∧ (g : Matrix ι ι ℝ) *ᵥ x = -x := by
