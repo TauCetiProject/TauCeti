@@ -47,7 +47,7 @@ The cardinality hypothesis cannot be dropped: over `𝔽₃` the pre-Bloch group
 
 * `TauCeti.preBlochInvSymbol_mul_ringInverse`: `⟨y/x⟩ = ⟨y⟩ - ⟨x⟩` for an admissible pair.
 * `TauCeti.two_nsmul_preBlochInvSymbol`, `TauCeti.preBlochInvSymbol_mul`: for `|F| ≥ 4`,
-  `2 • ⟨x⟩ = 0` and `⟨x y⟩ = ⟨x⟩ + ⟨y⟩`.
+  `2 • ⟨x⟩ = 0` and, for nonzero `x, y`, `⟨x y⟩ = ⟨x⟩ + ⟨y⟩`.
 * `TauCeti.preBlochInvSymbol_neg_one_mem_blochGroup`: `⟨-1⟩ ∈ B(A)` for every commutative ring.
 * `TauCeti.preBlochInvSymbol_mem_blochGroup_iff`: `⟨u⟩ ∈ B(F)` exactly when `u ∧ (-u) = 0`.
 * `TauCeti.blochC_eq`: `c = [x] + [1 - x]` for every `x ∉ {0, 1}`, and
@@ -83,8 +83,8 @@ section CommRing
 variable {A B : Type*} [CommRing A] [CommRing B]
 
 /-- The *inversion symbol* `⟨x⟩ = [x] + [x⁻¹]` in the pre-Bloch group of a commutative ring. It
-vanishes off the exceptional units. Over a field with at least four elements it is additive in
-`x` (`TauCeti.preBlochInvSymbol_mul`) and killed by two
+vanishes off the exceptional units. Over a field with at least four elements it is additive on
+nonzero elements (`TauCeti.preBlochInvSymbol_mul`) and killed by two
 (`TauCeti.two_nsmul_preBlochInvSymbol`). -/
 noncomputable def preBlochInvSymbol (x : A) : preBloch A :=
   preBlochSymbol x + preBlochSymbol x⁻¹ʳ
@@ -387,7 +387,8 @@ theorem two_nsmul_blochC_of_sq_sub_add_one (hF : 4 ≤ ENat.card F) {ζ : F}
 
 /-- Over a field containing both a square root of `-1` and a root of `t² - t + 1`, the universal
 torsion class vanishes. -/
-theorem blochC_eq_zero {i ζ : F} (hi : i ^ 2 = -1) (hζ : ζ ^ 2 - ζ + 1 = 0) : blochC F = 0 := by
+theorem blochC_eq_zero_of_sq_eq_neg_one_of_sq_sub_add_one {i ζ : F} (hi : i ^ 2 = -1)
+    (hζ : ζ ^ 2 - ζ + 1 = 0) : blochC F = 0 := by
   -- `c` is killed by both two and three.
   obtain ⟨hζ0, hζ1⟩ := ne_zero_and_ne_one_of_sq_sub_add_one hζ
   have hF := four_le_enatCard_of_sq_eq_neg_one hi hζ0 hζ1
