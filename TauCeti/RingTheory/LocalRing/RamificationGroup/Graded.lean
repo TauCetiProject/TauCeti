@@ -44,7 +44,7 @@ propagation uses `TauCeti.IsLocalRing.mem_inertia_of_forall_mem_maximalIdeal` an
 `TauCeti.IsLocalRing.smul_sub_mem_maximalIdeal_pow_succ_of_uniformizer` from
 `TauCeti/RingTheory/LocalRing/Inertia.lean`; and the Sylow API (`ramificationGroupOneSylow`,
 `natCard_ramificationGroup_one`,
-`ramificationGroup_one_eq_bot_iff_not_dvd_natCard_ramificationGroup_zero`) generalizes
+`ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero`) generalizes
 `TauCeti/NumberTheory/LocalField/UnitFiltration/RamificationGroup.lean`. The discrete valuation
 ring theory (the tame character, positive-depth residue coordinates, and conjugation equivariance)
 lives in `TauCeti/RingTheory/DiscreteValuationRing/RamificationGroup.lean`.
@@ -84,7 +84,7 @@ lives in `TauCeti/RingTheory/DiscreteValuationRing/RamificationGroup.lean`.
   extension, membership of `σ ∈ G_0` in `G_n` is decided at a generator of the maximal ideal.
 * `TauCeti.IsLocalRing.eq_ramificationGroupOneSylow`,
   `TauCeti.IsLocalRing.natCard_ramificationGroup_one`, and
-  `TauCeti.IsLocalRing.ramificationGroup_one_eq_bot_iff_not_dvd_natCard_ramificationGroup_zero`:
+  `TauCeti.IsLocalRing.ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero`:
   `G_1` is the unique Sylow `p`-subgroup of `G_0`, has order equal to the `p`-part of `#G_0`, and
   vanishes iff `p ∤ #G_0`.
 
@@ -473,7 +473,7 @@ theorem natCard_ramificationGroup_one (p : ℕ) [Fact p.Prime] [CharP (ResidueFi
 /-- **Wild inertia is trivial if and only if `p` does not divide `#G_0`**, for a faithful action
 on a Noetherian local ring `S` with finite `G_0` in prime residue characteristic `p` when
 `[G_0 : G_1]` is prime to `p`. -/
-theorem ramificationGroup_one_eq_bot_iff_not_dvd_natCard_ramificationGroup_zero (p : ℕ)
+theorem ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero (p : ℕ)
     [Fact p.Prime] [CharP (ResidueField S) p]
     (hp : ¬ p ∣ ((ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0)).index) :
     ramificationGroup G S 1 = ⊥ ↔ ¬ p ∣ Nat.card (ramificationGroup G S 0) := by
