@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.Algebra.GroupWithZero.Action.Regular
+import Mathlib.Tactic.Ring
 
 /-!
 # The fraction `t/s` in an away localisation
@@ -667,3 +670,22 @@ theorem isScalarTower_awayMap {A : Type*} [CommSemiring A] (B : Type*) [CommSemi
     exact IsScalarTower.algebraMap_apply A B _ a
 
 end Localization
+
+namespace IsLocalization.Away
+
+/-- In a localization `D` of `B` away from `t` with `algebraMap B D t = τ : Dˣ`, every element
+`x : D` becomes integral over `B` (i.e. lies in the range of `algebraMap B D`) after multiplying by
+`τ ^ j` for all sufficiently large `j : ℤ`. -/
+theorem eventually_zpow_mul_isInteger {B D : Type*} [CommRing B] [CommRing D] [Algebra B D]
+    (t : B) [IsLocalization.Away t D] (τ : Dˣ) (hτ : algebraMap B D t = τ) (x : D) :
+    ∀ᶠ j : ℤ in Filter.atTop, IsLocalization.IsInteger B (((τ ^ j : Dˣ) : D) * x) := by
+  obtain ⟨n, a, ha⟩ : ∃ (n : ℕ) (a : B), x * algebraMap B D t ^ n = algebraMap B D a :=
+    IsLocalization.Away.surj t x
+  filter_upwards [Filter.mem_atTop (n : ℤ)] with j hj
+  obtain ⟨m, rfl⟩ : ∃ m : ℕ, (n : ℤ) + m = j := Int.le.dest hj
+  refine ⟨a * t ^ m, ?_⟩
+  simp only [map_mul, map_pow, hτ, zpow_add, zpow_natCast, Units.val_mul, Units.val_pow_eq_pow_val]
+  rw [← ha, hτ]
+  ring
+
+end IsLocalization.Away

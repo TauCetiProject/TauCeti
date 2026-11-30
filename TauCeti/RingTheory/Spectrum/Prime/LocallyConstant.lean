@@ -241,4 +241,22 @@ instance projective_smul_top_fiberIdempotent {M : Type*} [AddCommMonoid M] [Modu
     Module.Projective R ↥(fiberIdempotent hf a • (⊤ : Submodule R M)) :=
   (isIdempotentElem_fiberIdempotent hf a).projective_smul_top
 
+/-- If `mk J x - algebraMap A (R' ⧸ J) ζ ^ m` lies in `p.comap (quotientMap J K)`, then the
+residue-field image of `algebraMap R' (D ⧸ K) x` at `p` equals the `m`-th power of the image of
+`ζ`. -/
+theorem algebraMap_residueField_eq_pow_of_sub_mem {A R' D : Type*} [CommRing A] [CommRing R']
+    [CommRing D] [Algebra A R'] [Algebra A D] [Algebra R' D] [IsScalarTower A R' D]
+    {J : Ideal R'} {K : Ideal D} (hJK : J ≤ K.comap (algebraMap R' D))
+    {ζ : A} {x : R'} {m : ℕ} {p : PrimeSpectrum (D ⧸ K)}
+    (hmem : Ideal.Quotient.mk J x - algebraMap A (R' ⧸ J) ζ ^ m ∈
+      (p.comap (J.quotientMap K (algebraMap R' D) hJK)).asIdeal) :
+    algebraMap (D ⧸ K) p.asIdeal.ResidueField (algebraMap R' (D ⧸ K) x) =
+      algebraMap (D ⧸ K) p.asIdeal.ResidueField (algebraMap A (D ⧸ K) ζ) ^ m := by
+  have h0 := p.asIdeal.algebraMap_residueField_eq_zero.mpr hmem
+  rw [map_sub, map_pow, map_sub, map_pow, sub_eq_zero] at h0
+  rw [Ideal.quotientMap_mk, IsScalarTower.algebraMap_apply A R' (R' ⧸ J),
+    Ideal.Quotient.algebraMap_eq, Ideal.quotientMap_mk, ← IsScalarTower.algebraMap_apply A R' D]
+    at h0
+  simpa only [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply] using h0
+
 end PrimeSpectrum

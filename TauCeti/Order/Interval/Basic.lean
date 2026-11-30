@@ -24,3 +24,17 @@ instance decidableMem {α : Type*} [Preorder α] {a : α} {s : NonemptyInterval 
   decidable_of_iff' (s.fst ≤ a ∧ a ≤ s.snd) mem_def
 
 end NonemptyInterval
+
+namespace Set
+
+/-- Any closed interval `[i, j]` is covered by `[k, j] ∪ [i, -k] ∪ [-k, k]`. -/
+theorem Icc_subset_Icc_union_Icc_union_Icc {α : Type*} [Neg α] [LinearOrder α] (i j k : α) :
+    Icc i j ⊆ Icc k j ∪ Icc i (-k) ∪ Icc (-k) k := by
+  intro x hx
+  by_cases h1 : k ≤ x
+  · exact Or.inl (Or.inl ⟨h1, hx.2⟩)
+  · by_cases h2 : x ≤ -k
+    · exact Or.inl (Or.inr ⟨hx.1, h2⟩)
+    · exact Or.inr ⟨le_of_not_ge h2, le_of_not_ge h1⟩
+
+end Set

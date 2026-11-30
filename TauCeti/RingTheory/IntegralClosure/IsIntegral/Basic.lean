@@ -414,3 +414,20 @@ theorem Subalgebra.isUnit_iff_isUnit_val_of_isIntegral {O B : Type*} [CommRing O
         (algebraMap_isIntegral_iff.mpr (inferInstance : Algebra.IsIntegral O B))
   have : IsLocalHom (A.val : A →+* B) := hint.isLocalHom Subtype.val_injective
   exact (isUnit_map_iff (A.val : A →+* B) y).symm
+
+open scoped Pointwise in
+/-- For a finite set `G` of elements of a commutative `R`-algebra `D` that are integral over `R`,
+there is a finite set `S : Finset D` whose `R`-span contains `insert 1 G` and `S * S`. -/
+theorem Algebra.exists_finset_subset_span_of_isIntegral {R D : Type*} [CommRing R] [CommRing D]
+    [Algebra R D] (G : Set D) [Finite G] (hD : ∀ g ∈ G, IsIntegral R g) :
+    ∃ S : Finset D, insert 1 G ∪ (S : Set D) * (S : Set D) ⊆ ↑(Submodule.span R (S : Set D)) := by
+  classical
+  obtain ⟨S, hS⟩ : (Algebra.adjoin R G).toSubmodule.FG := fg_adjoin_of_finite G.toFinite hD
+  refine ⟨S, ?_⟩
+  have hS_sub : (S : Set D) ⊆ (Algebra.adjoin R G).toSubmodule := by
+    rw [← hS]
+    exact Submodule.subset_span
+  rw [hS]
+  refine Set.union_subset (Set.insert_subset (Algebra.adjoin R G).one_mem Algebra.subset_adjoin) ?_
+  rintro _ ⟨a, ha, b, hb, rfl⟩
+  exact (Algebra.adjoin R G).mul_mem (hS_sub ha) (hS_sub hb)
