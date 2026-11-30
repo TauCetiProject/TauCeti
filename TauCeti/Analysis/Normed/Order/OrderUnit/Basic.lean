@@ -59,7 +59,7 @@ of an order-unit space in `TauCeti.Analysis.Normed.Order.OrderUnit.Completion`.
   `TauCeti.IsArchimedeanOrderUnit.normedSpace`: the normed space structure of the order-unit
   norm.
 * `TauCeti.IsOrderUnitNorm e`: a given norm is the order-unit norm of `e`.
-* `TauCeti.IsOrderUnitNorm.linearIsometryEquivOfLEIff`: unital linear order isomorphisms
+* `TauCeti.IsOrderUnitNorm.linearIsometryEquivOfMapLEIff`: unital linear order isomorphisms
   as linear isometry equivalences.
 
 ## Main results
@@ -471,25 +471,25 @@ variable {F : Type*} [SeminormedAddCommGroup F] [Module ℝ F] [PartialOrder F]
 
 /-- A unital linear order isomorphism between order-unit spaces is automatically a linear
 isometry equivalence. -/
-def linearIsometryEquivOfLEIff {e : E} {f : F} (he : IsOrderUnitNorm e) (hf : IsOrderUnitNorm f)
+def linearIsometryEquivOfMapLEIff {e : E} {f : F} (he : IsOrderUnitNorm e) (hf : IsOrderUnitNorm f)
     (T : E ≃ₗ[ℝ] F) (hTe : T e = f) (hT : ∀ a b : E, T a ≤ T b ↔ a ≤ b) : E ≃ₗᵢ[ℝ] F where
   toLinearEquiv := T
   norm_map' := he.norm_map hf T.toLinearMap hTe hT
 
-/-- Evaluating `linearIsometryEquivOfLEIff` agrees with the underlying linear equivalence. -/
+/-- Evaluating `linearIsometryEquivOfMapLEIff` agrees with the underlying linear equivalence. -/
 @[simp]
-theorem linearIsometryEquivOfLEIff_apply {e : E} {f : F} (he : IsOrderUnitNorm e)
+theorem linearIsometryEquivOfMapLEIff_apply {e : E} {f : F} (he : IsOrderUnitNorm e)
     (hf : IsOrderUnitNorm f) (T : E ≃ₗ[ℝ] F) (hTe : T e = f)
     (hT : ∀ a b : E, T a ≤ T b ↔ a ≤ b) (a : E) :
-    he.linearIsometryEquivOfLEIff hf T hTe hT a = T a :=
+    he.linearIsometryEquivOfMapLEIff hf T hTe hT a = T a :=
   (rfl)
 
-/-- Evaluating the inverse of `linearIsometryEquivOfLEIff` agrees with `T.symm`. -/
+/-- Evaluating the inverse of `linearIsometryEquivOfMapLEIff` agrees with `T.symm`. -/
 @[simp]
-theorem linearIsometryEquivOfLEIff_symm_apply {e : E} {f : F} (he : IsOrderUnitNorm e)
+theorem linearIsometryEquivOfMapLEIff_symm_apply {e : E} {f : F} (he : IsOrderUnitNorm e)
     (hf : IsOrderUnitNorm f) (T : E ≃ₗ[ℝ] F) (hTe : T e = f)
     (hT : ∀ a b : E, T a ≤ T b ↔ a ≤ b) (b : F) :
-    (he.linearIsometryEquivOfLEIff hf T hTe hT).symm b = T.symm b :=
+    (he.linearIsometryEquivOfMapLEIff hf T hTe hT).symm b = T.symm b :=
   (rfl)
 
 /-- Transport of `IsOrderUnitNorm` back along a linear isometric order embedding. -/

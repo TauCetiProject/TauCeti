@@ -66,7 +66,7 @@ C⋆-algebra, normalized by the norm rather than by a unit, is `TauCeti.stateSpa
   points.
 * `TauCeti.IsOrderUnitNorm.norm_le_iff_forall_mem_stateSpace`,
   `TauCeti.IsOrderUnitNorm.norm_eq_iSup_states`: the norm is the supremum of `|φ a|` over states.
-* `TauCeti.OrderUnit.stateSpace_one_real`: the unique state of `(ℝ, 1)`.
+* `TauCeti.OrderUnit.stateSpace_real_one`: the unique state of `(ℝ, 1)`.
 
 ## References
 
@@ -324,7 +324,7 @@ end IsOrderUnitNorm
 namespace OrderUnit
 
 /-- The only state of `(ℝ, 1)` is the identity functional. -/
-theorem stateSpace_one_real :
+theorem stateSpace_real_one :
     stateSpace (1 : ℝ) = {StrongDual.toWeakDual (ContinuousLinearMap.id ℝ ℝ)} := by
   ext φ
   rw [mem_stateSpace_iff, mem_singleton_iff]
