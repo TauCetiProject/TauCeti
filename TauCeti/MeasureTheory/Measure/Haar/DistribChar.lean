@@ -54,6 +54,9 @@ through a group homomorphism evaluates the original character at the image eleme
   module of a nonzero real, resp. complex, scalar acting on a finite-dimensional space `E` is
   `|a| ^ dim_ℝ E`.
 
+* `MeasureTheory.Measure.map_smul_eq_self_iff_distribHaarChar_eq_one`: the character-one criterion
+  for preserving a regular additive Haar measure.
+
 ## References
 
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, §2.2.
@@ -203,5 +206,17 @@ theorem distribHaarChar_complex_eq [NormedSpace ℂ E] [FiniteDimensional ℂ E]
     pow_right_comm]
 
 end Archimedean
+
+open Measure in
+/-- The action of `g` preserves a regular additive Haar measure exactly when the distributive Haar
+character of `g` is `1`. -/
+theorem Measure.map_smul_eq_self_iff_distribHaarChar_eq_one (g : G) :
+    μ.map (g • ·) = μ ↔ distribHaarChar A g = 1 := by
+  rw [map_smul_eq_inv_distribHaarChar_smul]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, inv_one, one_smul]⟩
+  have h1 : addHaarScalarFactor ((distribHaarChar A g)⁻¹ • μ) μ = addHaarScalarFactor μ μ := by
+    simp only [h]
+  rw [addHaarScalarFactor_smul, addHaarScalarFactor_self, smul_eq_mul, mul_one] at h1
+  exact inv_eq_one.mp h1
 
 end MeasureTheory

@@ -73,6 +73,19 @@ section CommSemiring
 variable {K : Type u} {V : Type v} {W : Type w}
 variable [CommSemiring K] [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
 
+/-- Iterating a conjugated product acts componentwise in the product coordinates. -/
+theorem _root_.LinearEquiv.pow_apply_conj_prodMap {M : Type*} [AddCommMonoid M] [Module K M]
+    (e : (V × W) ≃ₗ[K] M) (f : Module.End K V) (g : Module.End K W) (n : ℕ) (x : V × W) :
+    (e.conj (f.prodMap g) ^ n) (e x) = e ((f ^ n) x.1, (g ^ n) x.2) := by
+  have hp := (e.conjRingEquiv.map_pow (f.prodMap g) n).symm
+  have hc : e.conjRingEquiv (f.prodMap g) = e.conj (f.prodMap g) := by
+    ext x
+    simp only [LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.conj_apply_apply]
+  rw [hc, Module.End.prodMap_pow] at hp
+  simpa only [LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.conj_apply_apply,
+    e.symm_apply_apply, LinearMap.prodMap_apply] using
+    congrArg (fun a : Module.End K M ↦ a (e x)) hp
+
 /-- Evaluating a polynomial at a componentwise product of endomorphisms is the componentwise
 product of the evaluations. -/
 private theorem _root_.Module.End.aeval_prodMap (f : Module.End K V) (g : Module.End K W)

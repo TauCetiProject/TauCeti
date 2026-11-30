@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Submodule.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
@@ -147,5 +148,17 @@ place-by-place unfolding `IsDedekindDomain.FiniteAdeleRing.mem_integralAdeles` a
 theorem indicatorOne_mem_integralAdeles (S : Set (HeightOneSpectrum R)) :
     indicatorOne (K := K) S ∈ integralAdeles R K :=
   mulIndicator_mem_integralAdeles.2 fun _ _ ↦ zero_mem _
+
+/-- **Membership splits along a set of places.** A vector of a module over the finite adeles lies
+in a submodule over the integral finite adeles if and only if its part `e_S • y` at the places of
+`S` and its part `e_{Sᶜ} • y` away from `S` do. -/
+theorem mem_iff_indicatorOne_smul_mem_and_indicatorOne_compl_smul_mem
+    {M : Type*} [AddCommMonoid M] [Module (FiniteAdeleRing R K) M]
+    (S : Set (HeightOneSpectrum R)) {L : Submodule (integralAdeles R K) M} {y : M} :
+    y ∈ L ↔ indicatorOne (K := K) S • y ∈ L ∧ indicatorOne (K := K) Sᶜ • y ∈ L := by
+  simpa only [Subalgebra.smul_def, Subalgebra.coe_sub, Subalgebra.coe_one,
+    one_sub_indicatorOne] using
+    L.mem_iff_smul_mem_and_one_sub_smul_mem
+      (⟨_, indicatorOne_mem_integralAdeles S⟩ : integralAdeles R K)
 
 end IsDedekindDomain.FiniteAdeleRing

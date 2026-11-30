@@ -136,6 +136,10 @@ groups, is divisible by `2!/2 · 4!/2 ⋯ (2n - 2)!/2`, with the monic even poly
   pairwise distinct nodes `βᵢ` of a field and arbitrary weights `cᵢ`, each weighted power
   `c_k β_k ^ n` is a fixed linear combination, with coefficients the column `k` of the inverse
   Vandermonde matrix, of the `d` consecutive moments `∑ᵢ cᵢ βᵢ ^ (n + j)`, `j < d`.
+* `Finset.apply_eq_of_forall_sum_pow_succ_mul_eq`: **power sums determine weights.** Weightings
+  of a finite set of scalars of a domain with the same power sums in all positive degrees agree
+  at the nonzero scalars; in characteristic zero, this is how traces of powers of an operator
+  determine the dimensions of its generalized eigenspaces of nonzero eigenvalue.
 -/
 
 public section
@@ -535,3 +539,27 @@ theorem mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add {K : Type*} [Field K]
   exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
 
 end TauCeti
+
+namespace Finset
+
+/-- **Power sums over a finite set of scalars determine the weights of the nonzero scalars.** If
+two weightings `f` and `g` of a finite set `s` of elements of a domain `M` have the same weighted
+power sums `∑ μ ∈ s, μ ^ k * f μ` in every positive degree `k`, then they agree at every nonzero
+`μ ∈ s`. Distinct scalars have linearly independent sequences of powers
+(`TauCeti.exists_lt_card_sum_mul_pow_ne_zero`). The weight of `0` is invisible in positive
+degrees. -/
+theorem apply_eq_of_forall_sum_pow_succ_mul_eq {M : Type*} [CommRing M] [IsDomain M]
+    (s : Finset M) {f g : M → M}
+    (h : ∀ l : ℕ, ∑ μ ∈ s, μ ^ (l + 1) * f μ = ∑ μ ∈ s, μ ^ (l + 1) * g μ) {μ : M}
+    (hμ : μ ∈ s) (hμ₀ : μ ≠ 0) : f μ = g μ := by
+  by_contra hne
+  obtain ⟨l, -, hl⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero
+    (θ := id) (w := fun ν ↦ ν * (f ν - g ν)) (fun _ _ _ _ h ↦ h)
+    ⟨μ, hμ, mul_ne_zero hμ₀ (sub_ne_zero.mpr hne)⟩
+  apply hl
+  have hn := sub_eq_zero.mpr (h l)
+  rw [← Finset.sum_sub_distrib] at hn
+  rw [← hn]
+  exact Finset.sum_congr rfl fun ν _ ↦ by dsimp; ring
+
+end Finset
