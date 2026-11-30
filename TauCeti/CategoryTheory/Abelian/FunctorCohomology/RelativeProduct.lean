@@ -130,16 +130,20 @@ lemma freeProdToTensor_naturality {X X' Y Y' : C ⥤ Type w} (f : X ⟶ X') (g :
     rw [hm, freeProdToTensor_app_of, h₁, h₂]
   exact hlhs.trans hrhs.symm
 
+private noncomputable def freeProdToTensorAddEquiv (X Y : C ⥤ Type w) (c : C) :
+    FreeAddCommGroup (X.obj c × Y.obj c) ≃+
+      FreeAddCommGroup (X.obj c) ⊗[ℤ] FreeAddCommGroup (Y.obj c) :=
+  (FreeAddCommGroup.equivFinsupp (X.obj c × Y.obj c)).trans
+    ((finsuppTensorFinsupp' ℤ (X.obj c) (Y.obj c)).symm.toAddEquiv.trans
+      (TensorProduct.congr
+        (FreeAddCommGroup.equivFinsupp (X.obj c)).symm.toIntLinearEquiv
+        (FreeAddCommGroup.equivFinsupp (Y.obj c)).symm.toIntLinearEquiv).toAddEquiv)
+
 private noncomputable def freeProdToTensorObjIso (X Y : C ⥤ Type w) (c : C) :
     ((X ⨯ Y) ⋙ AddCommGrpCat.free).obj c ≅
       (((T).obj (X ⋙ AddCommGrpCat.free)).obj (Y ⋙ AddCommGrpCat.free)).obj c :=
   AddCommGrpCat.free.mapIso ((FunctorToTypes.binaryProductIso X Y).app c) ≪≫
-    AddEquiv.toAddCommGrpIso
-      ((FreeAddCommGroup.equivFinsupp (X.obj c × Y.obj c)).trans
-        ((finsuppTensorFinsupp' ℤ (X.obj c) (Y.obj c)).symm.toAddEquiv.trans
-          (TensorProduct.congr
-            (FreeAddCommGroup.equivFinsupp (X.obj c)).symm.toIntLinearEquiv
-            (FreeAddCommGroup.equivFinsupp (Y.obj c)).symm.toIntLinearEquiv).toAddEquiv))
+    AddEquiv.toAddCommGrpIso (freeProdToTensorAddEquiv X Y c)
 
 private lemma freeProdToTensorObjIso_hom (X Y : C ⥤ Type w) (c : C) :
     (freeProdToTensorObjIso X Y c).hom = (freeProdToTensor X Y).app c :=
@@ -152,29 +156,36 @@ private lemma freeProdToTensorObjIso_hom (X Y : C ⥤ Type w) (c : C) :
         (prod.snd : X ⨯ Y ⟶ Y).app c p := by
       simpa [-FunctorToTypes.binaryProductIso_hom_comp_snd] using ConcreteCategory.congr_hom
         (congr_app (FunctorToTypes.binaryProductIso_hom_comp_snd X Y) c) p
-    have h0 : FreeAddCommGroup.equivFinsupp (X.obj c × Y.obj c)
-        (FreeAddCommGroup.map ((FunctorToTypes.binaryProductIso X Y).hom.app c)
-          (FreeAddCommGroup.of p)) =
-        Finsupp.single ((FunctorToTypes.binaryProductIso X Y).hom.app c p) 1 := by
-      rw [FreeAddCommGroup.map_of_apply]; exact FreeAddCommGroup.toFinsupp_of _
-    have h := (congrArg (fun z ↦ TensorProduct.congr
-      (FreeAddCommGroup.equivFinsupp (X.obj c)).symm.toIntLinearEquiv
-      (FreeAddCommGroup.equivFinsupp (Y.obj c)).symm.toIntLinearEquiv
-      ((finsuppTensorFinsupp' ℤ (X.obj c) (Y.obj c)).symm z)) h0).trans
-      (congrArg (TensorProduct.congr
-        (FreeAddCommGroup.equivFinsupp (X.obj c)).symm.toIntLinearEquiv
-        (FreeAddCommGroup.equivFinsupp (Y.obj c)).symm.toIntLinearEquiv)
-        (finsuppTensorFinsupp'_symm_single_eq_single_one_tmul ℤ (X.obj c) (Y.obj c)
-          ((FunctorToTypes.binaryProductIso X Y).hom.app c p) 1))
-    have h1 : (FreeAddCommGroup.equivFinsupp (X.obj c)).symm
-        (Finsupp.single ((prod.fst : X ⨯ Y ⟶ X).app c p) 1) =
-        FreeAddCommGroup.of ((prod.fst : X ⨯ Y ⟶ X).app c p) := by simp
-    have h2 : (FreeAddCommGroup.equivFinsupp (Y.obj c)).symm
-        (Finsupp.single ((prod.snd : X ⨯ Y ⟶ Y).app c p) 1) =
-        FreeAddCommGroup.of ((prod.snd : X ⨯ Y ⟶ Y).app c p) := by simp
-    rw [TensorProduct.congr_tmul, AddEquiv.coe_toIntLinearEquiv,
-      AddEquiv.coe_toIntLinearEquiv, hfst, hsnd, h1, h2] at h
-    exact h
+    have hstep : (freeProdToTensorObjIso X Y c).hom (FreeAddCommGroup.of p) =
+        (AddEquiv.toAddCommGrpIso (freeProdToTensorAddEquiv X Y c) :
+          _ ≅ (((T).obj (X ⋙ AddCommGrpCat.free)).obj (Y ⋙ AddCommGrpCat.free)).obj c).hom
+          ((AddCommGrpCat.free.mapIso ((FunctorToTypes.binaryProductIso X Y).app c)).hom
+            (FreeAddCommGroup.of p)) := by
+      dsimp only [freeProdToTensorObjIso, Iso.trans_hom]
+      exact ConcreteCategory.comp_apply _ _ _
+    have heval : (AddEquiv.toAddCommGrpIso (freeProdToTensorAddEquiv X Y c) :
+          _ ≅ (((T).obj (X ⋙ AddCommGrpCat.free)).obj (Y ⋙ AddCommGrpCat.free)).obj c).hom
+          ((AddCommGrpCat.free.mapIso ((FunctorToTypes.binaryProductIso X Y).app c)).hom
+            (FreeAddCommGroup.of p)) =
+        FreeAddCommGroup.of ((prod.fst : X ⨯ Y ⟶ X).app c p) ⊗ₜ[ℤ]
+          FreeAddCommGroup.of ((prod.snd : X ⨯ Y ⟶ Y).app c p) := by
+      have hm : (AddCommGrpCat.free.mapIso ((FunctorToTypes.binaryProductIso X Y).app c)).hom
+          (FreeAddCommGroup.of p) =
+          FreeAddCommGroup.of ((FunctorToTypes.binaryProductIso X Y).hom.app c p) :=
+        FreeAddCommGroup.map_of_apply p
+      have heq : (freeProdToTensorAddEquiv X Y c)
+          (FreeAddCommGroup.of ((FunctorToTypes.binaryProductIso X Y).hom.app c p)) =
+          FreeAddCommGroup.of ((prod.fst : X ⨯ Y ⟶ X).app c p) ⊗ₜ[ℤ]
+            FreeAddCommGroup.of ((prod.snd : X ⨯ Y ⟶ Y).app c p) := by
+        let q : X.obj c × Y.obj c := (FunctorToTypes.binaryProductIso X Y).hom.app c p
+        have h0 : FreeAddCommGroup.equivFinsupp (X.obj c × Y.obj c) (FreeAddCommGroup.of q) =
+            Finsupp.single q 1 := FreeAddCommGroup.toFinsupp_of q
+        simp only [freeProdToTensorAddEquiv, AddEquiv.trans_apply]
+        rw [h0]
+        simp [finsuppTensorFinsupp'_symm_single_eq_single_one_tmul]
+        simp [q, hfst, hsnd]
+      exact (congrArg _ hm).trans heq
+    exact (hstep.trans heval).trans (freeProdToTensor_app_of X Y c p).symm
 
 /-- The natural isomorphism `ℤ[X × Y] ≅ ℤ[X] ⊗ ℤ[Y]`, built objectwise from
 `FunctorToTypes.binaryProductIso`, `FreeAddCommGroup.equivFinsupp`, and `finsuppTensorFinsupp'`. -/
@@ -197,22 +208,47 @@ lemma freeProdToTensorIso_inv_app_tmul (X Y : C ⥤ Type w) (c : C) (x : X.obj c
     (freeProdToTensorIso X Y).inv.app c
       (FreeAddCommGroup.of x ⊗ₜ[ℤ] FreeAddCommGroup.of y) =
       FreeAddCommGroup.of ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y)) := by
-  have hx : FreeAddCommGroup.equivFinsupp (X.obj c) (FreeAddCommGroup.of x) =
-      Finsupp.single x 1 := FreeAddCommGroup.toFinsupp_of x
-  have hy : FreeAddCommGroup.equivFinsupp (Y.obj c) (FreeAddCommGroup.of y) =
-      Finsupp.single y 1 := FreeAddCommGroup.toFinsupp_of y
-  have h := finsuppTensorFinsupp'_single_tmul_single ℤ (X.obj c) (Y.obj c) x y 1 1
-  have h1 : (FreeAddCommGroup.equivFinsupp (X.obj c × Y.obj c)).symm
-      (Finsupp.single (x, y) (1 * 1)) = FreeAddCommGroup.of (x, y) := by simp
-  have h' : FreeAddCommGroup.map ((FunctorToTypes.binaryProductIso X Y).inv.app c)
-      ((FreeAddCommGroup.equivFinsupp (X.obj c × Y.obj c)).symm
-        ((finsuppTensorFinsupp' ℤ (X.obj c) (Y.obj c))
-          (FreeAddCommGroup.equivFinsupp (X.obj c) (FreeAddCommGroup.of x) ⊗ₜ[ℤ]
-            FreeAddCommGroup.equivFinsupp (Y.obj c) (FreeAddCommGroup.of y)))) =
+  have hp : (FunctorToTypes.binaryProductIso X Y).hom.app c
+      ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y)) = (x, y) := by
+    have h := ConcreteCategory.congr_hom
+      (congr_app (FunctorToTypes.binaryProductIso X Y).inv_hom_id c)
+      ((x, y) : (FunctorToTypes.prod X Y).obj c)
+    rw [NatTrans.comp_app, NatTrans.id_app] at h
+    exact h
+  have hfst : (prod.fst : X ⨯ Y ⟶ X).app c
+      ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y)) = x := by
+    have h : ((FunctorToTypes.binaryProductIso X Y).hom.app c
+        ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y))).fst =
+        (prod.fst : X ⨯ Y ⟶ X).app c
+          ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y)) := by
+      simpa [-FunctorToTypes.binaryProductIso_hom_comp_fst] using ConcreteCategory.congr_hom
+        (congr_app (FunctorToTypes.binaryProductIso_hom_comp_fst X Y) c)
+        ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y))
+    rw [← h, hp]
+  have hsnd : (prod.snd : X ⨯ Y ⟶ Y).app c
+      ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y)) = y := by
+    have h : ((FunctorToTypes.binaryProductIso X Y).hom.app c
+        ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y))).snd =
+        (prod.snd : X ⨯ Y ⟶ Y).app c
+          ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y)) := by
+      simpa [-FunctorToTypes.binaryProductIso_hom_comp_snd] using ConcreteCategory.congr_hom
+        (congr_app (FunctorToTypes.binaryProductIso_hom_comp_snd X Y) c)
+        ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y))
+    rw [← h, hp]
+  have hhom : (freeProdToTensorIso X Y).hom.app c
+      (FreeAddCommGroup.of ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y))) =
+      FreeAddCommGroup.of x ⊗ₜ[ℤ] FreeAddCommGroup.of y := by
+    rw [freeProdToTensorIso_hom, freeProdToTensor_app_of, hfst, hsnd]
+  have hinv : (freeProdToTensorIso X Y).inv.app c
+      ((freeProdToTensorIso X Y).hom.app c
+        (FreeAddCommGroup.of ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y)))) =
       FreeAddCommGroup.of ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y)) := by
-    rw [hx, hy, h, h1]
-    exact FreeAddCommGroup.map_of_apply (x, y)
-  exact h'
+    let q : ((X ⨯ Y) ⋙ AddCommGrpCat.free).obj c :=
+      FreeAddCommGroup.of ((FunctorToTypes.binaryProductIso X Y).inv.app c (x, y))
+    have h := ConcreteCategory.congr_hom (congr_app (freeProdToTensorIso X Y).hom_inv_id c) q
+    simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.id_app,
+      ConcreteCategory.id_apply] using h
+  exact (congrArg ((freeProdToTensorIso X Y).inv.app c) hhom.symm).trans hinv
 
 /-- The natural morphism `ℤ[X × Y] ⟶ ℤ[X] ⊗ ℤ[Y]` is an isomorphism. -/
 instance isIso_freeProdToTensor (X Y : C ⥤ Type w) : IsIso (freeProdToTensor X Y) := by
@@ -310,8 +346,24 @@ lemma relFreeProdToTensor_app_of {V X : C ⥤ Type w} (U : Subfunctor V) (W : Su
       ((cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app c
         (FreeAddCommGroup.of ((prod.fst : V ⨯ X ⟶ V).app c p))) ⊗ₜ[ℤ]
       ((cokernel.π (Functor.whiskerRight W.ι AddCommGrpCat.free)).app c
-        (FreeAddCommGroup.of ((prod.snd : V ⨯ X ⟶ X).app c p))) :=
-  ConcreteCategory.congr_hom (congr_app (π_relFreeProdToTensor U W) c) (FreeAddCommGroup.of p)
+        (FreeAddCommGroup.of ((prod.snd : V ⨯ X ⟶ X).app c p))) := by
+  have h := ConcreteCategory.congr_hom (congr_app (π_relFreeProdToTensor U W) c)
+    (FreeAddCommGroup.of p)
+  have h' : (((T).obj (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free))).map
+        (cokernel.π (Functor.whiskerRight W.ι AddCommGrpCat.free))).app c
+      ((((T).map (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))).app
+          (X ⋙ AddCommGrpCat.free)).app c
+        ((Functor.freeProdToTensor V X).app c (FreeAddCommGroup.of p))) =
+      ((cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app c
+        (FreeAddCommGroup.of ((prod.fst : V ⨯ X ⟶ V).app c p))) ⊗ₜ[ℤ]
+      ((cokernel.π (Functor.whiskerRight W.ι AddCommGrpCat.free)).app c
+        (FreeAddCommGroup.of ((prod.snd : V ⨯ X ⟶ X).app c p))) := by
+    rw [Functor.freeProdToTensor_app_of]
+    exact tensor_map_app_tmul (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))
+      (cokernel.π (Functor.whiskerRight W.ι AddCommGrpCat.free)) c
+      (FreeAddCommGroup.of ((prod.fst : V ⨯ X ⟶ V).app c p))
+      (FreeAddCommGroup.of ((prod.snd : V ⨯ X ⟶ X).app c p))
+  exact h.trans h'
 
 end Subfunctor
 
