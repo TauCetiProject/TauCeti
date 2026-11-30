@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.Embedding.RestrictionHomology
 public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 public import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Homology.Embedding.Restriction.Basic
+public import TauCeti.Algebra.Homology.Embedding.Restriction.Basic
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homology
 
 /-!
@@ -43,7 +43,10 @@ of the regraded complex is the homology of `K` in degree `n - k`.
 * `ChainComplex.regradeEquivalence`: the equivalence of categories
   `ChainComplex C ℤ ≌ CochainComplex C ℤ` given by `C^k = K_(n-k)` and `d_C = d_K`.
 * `ChainComplex.regradeIsoOfEq`: the regradings by two equal integers `n = n'` are isomorphic,
-  through the identifications `K_(n-k) = K_(n'-k)`.
+  through the identifications `K_(n-k) = K_(n'-k)`; two of them compose to one
+  (`regradeIsoOfEq_hom_comp_regradeIsoOfEq_hom`), and for an object placed in chain degree `0` they
+  relate its identifications with the object placed in cochain degree `0`
+  (`restrictionSingleIso_hom_comp_restrictionSingleIso_inv`).
 * `ChainComplex.regradeSingleIso`: an object placed in chain degree `n` regrades by `n` to the
   same object placed in cochain degree `0`.
 * `ChainComplex.regradeHomologyIso`: the homology of the regraded complex in degree `k` is the
@@ -202,6 +205,15 @@ theorem regradeIsoOfEq_hom_naturality {n n' : ℤ} (h : n = n') {K L : ChainComp
   ext k
   exact XIsoOfEq_hom_naturality φ (show n - k = n' - k by rw [h])
 
+/-- Two successive identifications `regradeIsoOfEq` compose to one. -/
+@[reassoc (attr := simp)]
+theorem regradeIsoOfEq_hom_comp_regradeIsoOfEq_hom {n n' n'' : ℤ} (h : n = n') (h' : n' = n'')
+    (K : ChainComplex C ℤ) :
+    (regradeIsoOfEq h K).hom ≫ (regradeIsoOfEq h' K).hom =
+      (regradeIsoOfEq (h.trans h') K).hom := by
+  subst h h'
+  simp
+
 instance (K : ChainComplex C ℤ) (k : ℤ) [K.HasHomology (n - k)] :
     (K.restriction (embeddingUpIntDownIntSub n)).HasHomology k :=
   restriction.hasHomology K _ (k - 1) k (k + 1) (by simp) (by simp)
@@ -281,6 +293,12 @@ noncomputable def regradeSingleIso (n : ℤ) (X : C) :
       (single C (up ℤ) 0).obj X :=
   restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 n (sub_zero n)
 
+/-- `ChainComplex.regradeSingleIso` is `HomologicalComplex.restrictionSingleIso` for the embedding
+`k ↦ n - k`. -/
+theorem regradeSingleIso_def (n : ℤ) (X : C) :
+    regradeSingleIso n X = restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 n (sub_zero n) :=
+  (rfl)
+
 /-- In cochain degree `0`, `ChainComplex.regradeSingleIso` is the identification of both terms
 with `X`. -/
 @[simp]
@@ -298,6 +316,25 @@ theorem regradeSingleIso_inv_f_zero (n : ℤ) (X : C) :
       (singleObjXSelf (up ℤ) 0 X).hom ≫
         (singleObjXIsoOfEq (down ℤ) n X (n - 0) (by omega)).inv :=
   restrictionSingleIso_inv_f _ X 0 n _
+
+/-- An object `X` placed in chain degree `0` regrades by any `n = 0` to `X` placed in cochain
+degree `0`, and for `n = n'` the two identifications differ by `regradeIsoOfEq`. -/
+theorem restrictionSingleIso_hom_comp_restrictionSingleIso_inv {n n' : ℤ} (h : n = n') (X : C)
+    (hn : n - 0 = 0) (hn' : n' - 0 = 0) :
+    (restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 0 hn).hom ≫
+        (restrictionSingleIso (embeddingUpIntDownIntSub n') X 0 0 hn').inv =
+      (regradeIsoOfEq h ((single C (down ℤ) 0).obj X)).hom := by
+  subst h
+  simp
+
+/-- The inverse form of `ChainComplex.restrictionSingleIso_hom_comp_restrictionSingleIso_inv`. -/
+theorem restrictionSingleIso_inv_comp_regradeIsoOfEq_hom {n n' : ℤ} (h : n = n') (X : C)
+    (hn : n - 0 = 0) (hn' : n' - 0 = 0) :
+    (restrictionSingleIso (embeddingUpIntDownIntSub n) X 0 0 hn).inv ≫
+        (regradeIsoOfEq h ((single C (down ℤ) 0).obj X)).hom =
+      (restrictionSingleIso (embeddingUpIntDownIntSub n') X 0 0 hn').inv := by
+  subst h
+  simp
 
 end Single
 
