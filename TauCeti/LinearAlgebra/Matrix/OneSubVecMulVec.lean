@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # The matrices `1 - u ⊗ v`
@@ -210,15 +211,13 @@ theorem det_toSquareBlockProp_diagonal_sub_smul_vecMulVec (d v w : n → R) (c :
   let w_P : {i // P i} → R := fun i ↦ w i * d i
   have hblk : (diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toSquareBlockProp P =
       J_P * (1 + (-c) • vecMulVec v_P w_P) := by
-    rw [Matrix.mul_add, Matrix.mul_one, mul_smul_comm]
+    rw [Matrix.mul_add, Matrix.mul_one, mul_smul_comm, neg_smul, ← sub_eq_add_neg,
+      Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.mul_vecMulVec]
+    simp only [Matrix.toSquareBlockProp_eq_submatrix, Matrix.submatrix_sub, Matrix.submatrix_smul,
+      Pi.sub_apply, Pi.smul_apply, Matrix.submatrix_diagonal d Subtype.val Subtype.val_injective]
+    congr 2
     ext i j
-    simp only [toSquareBlockProp_def, Matrix.of_apply, Matrix.sub_apply, Matrix.add_apply,
-      Matrix.smul_apply, smul_eq_mul, Matrix.mul_diagonal, Matrix.diagonal_mul, vecMulVec_apply,
-      J_P, v_P, w_P]
-    by_cases hij : i = j
-    · subst hij; simp only [diagonal_apply_eq]; ring
-    · have hij' : (i : n) ≠ (j : n) := fun h ↦ hij (Subtype.ext h)
-      simp only [diagonal_apply_ne _ hij, diagonal_apply_ne _ hij']; ring
+    simp [J_P, v_P, w_P, Matrix.mulVec_diagonal, Matrix.vecMul_diagonal, vecMulVec_apply]
   have hdot : w_P ⬝ᵥ v_P = ∑ l ∈ Finset.univ.filter P, w l * d l * v l := by
     simp only [w_P, v_P, dotProduct,
       Finset.sum_subtype (Finset.univ.filter P) (fun _ ↦ Finset.mem_filter_univ _)]

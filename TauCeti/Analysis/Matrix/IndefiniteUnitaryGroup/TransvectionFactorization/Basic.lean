@@ -9,17 +9,16 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
-import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 import TauCeti.Algebra.Order.Ring.Units
+import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
-import TauCeti.Data.Finset.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.LDU
@@ -115,20 +114,24 @@ private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {
         (Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d).eq
     have h := Matrix.transpose_map_unitaryTransvection_mul_mul (v := v) (Q := J)
       (σ := starRingEnd ℂ) starRingEnd_self_apply hJ (-t)
-    have hstar : (starRingEnd ℂ) ∘ v = star v := funext fun i ↦ starRingEnd_apply (v i)
     have hrank : vecMulVec (J *ᵥ v) (star v ᵥ* J) = J * vecMulVec v (star v) * J := by
       rw [← mul_vecMulVec, ← vecMulVec_mul, Matrix.mul_assoc]
     have hcoeff : -t + star (-t) = -((2 * t.re : ℝ) : ℂ) := by
       rw [star_neg, ← neg_add, ← starRingEnd_apply, Complex.add_conj]
-    simpa only [Matrix.transpose_map_starRingEnd, hstar, one_mul, starRingEnd_apply, hrank, hv,
-      mul_zero, add_zero, hcoeff, neg_smul, ← sub_eq_add_neg] using h
+    simpa only [Matrix.transpose_map_starRingEnd, TauCeti.starRingEnd_comp_eq_star, one_mul,
+      starRingEnd_apply, hrank, hv, mul_zero, add_zero, hcoeff, neg_smul, ← sub_eq_add_neg] using h
   rw [hG_eq, Matrix.det_toSquareBlockProp_diagonal_sub_smul_vecMulVec]
   have hsum : ∑ l ∈ Finset.univ.filter P, star v l * (d l : ℂ) * v l =
       ((∑ l ∈ Finset.univ.filter P, d l * ‖v l‖ ^ 2 : ℝ) : ℂ) := by
-    simp only [Complex.ofReal_sum, Complex.ofReal_mul]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [Pi.star_apply, mul_right_comm, RCLike.star_def, RCLike.conj_mul, mul_comm]
-    simp only [Complex.ofReal_pow, Complex.coe_algebraMap]
+    have hquad := Matrix.star_dotProduct_diagonal_mulVec
+      (d := fun i : {i // P i} ↦ (d i : ℂ)) (v := fun i : {i // P i} ↦ v i)
+    simp only [dotProduct, Matrix.mulVec_diagonal, Pi.star_apply, ← mul_assoc] at hquad
+    rw [Finset.sum_subtype (Finset.univ.filter P) (fun _ ↦ Finset.mem_filter_univ _)
+        (fun l ↦ star v l * (d l : ℂ) * v l),
+      Complex.ofReal_sum,
+      Finset.sum_subtype (Finset.univ.filter P) (fun _ ↦ Finset.mem_filter_univ _)
+        (fun l ↦ ((d l * ‖v l‖ ^ 2 : ℝ) : ℂ))]
+    simpa only [Complex.ofReal_mul, Complex.coe_algebraMap, Pi.star_apply] using hquad
   rw [hsum]
   push_cast
   ring
@@ -174,8 +177,18 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
     (p := fun j ↦ o j < o k) (fun _ _ hji hi ↦ hji.trans_lt hi)
   rw [← hLDU, det_toSquareBlockProp_gram_unitaryTransvection hv] at hdet_le hdet_lt
   have hrel := hD.det_toSquareBlockProp_le_eq_mul_lt ho k
-  rw [← hdet_le, ← hdet_lt,
-    Finset.prod_subtype_le_eq_mul_prod_subtype_lt ho (fun j ↦ (d j : ℂ)) k] at hrel
+  have hprod_split :
+      (∏ j : {j // o j ≤ o k}, (d j : ℂ)) =
+        (d k : ℂ) * ∏ j : {j // o j < o k}, (d j : ℂ) := by
+    let _ : LinearOrder n := LinearOrder.lift' o ho
+    let _ : LocallyFiniteOrderBot n :=
+      LocallyFiniteOrderBot.ofIic' n (fun a ↦ Finset.univ.filter (· ≤ a)) (fun _ _ ↦ by simp)
+    have hle : (∏ j : {j // o j ≤ o k}, (d j : ℂ)) = ∏ j ∈ Finset.Iic k, (d j : ℂ) :=
+      (Finset.prod_subtype (Finset.Iic k) (fun _ ↦ Finset.mem_Iic) (fun j ↦ (d j : ℂ))).symm
+    have hlt : (∏ j : {j // o j < o k}, (d j : ℂ)) = ∏ j ∈ Finset.Iio k, (d j : ℂ) :=
+      (Finset.prod_subtype (Finset.Iio k) (fun _ ↦ Finset.mem_Iio) (fun j ↦ (d j : ℂ))).symm
+    rw [hle, hlt, ← Finset.mul_prod_Iio_eq_prod_Iic]
+  rw [← hdet_le, ← hdet_lt, hprod_split] at hrel
   have hDkk : D k k * ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k),
         d l * ‖v l‖ ^ 2 : ℝ) : ℂ) =
       (d k : ℂ) * ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k),
@@ -277,6 +290,19 @@ private theorem log_character_bound_of_nonpos {s : n → ℤˣ} {u : n → ℤ} 
   have hprod : 0 ≤ (B - 2⁻¹) * η := mul_nonneg (sub_nonneg.mpr hB₂) hη
   linarith
 
+/-- For a balanced (`∑ k, f k = 0`), sign-coherent (`0 ≤ s k * f k`) family `f : n → ℝ`,
+twice the sum over the `+1` indices equals the `L¹` norm `∑ k, |f k|`. -/
+private theorem two_mul_sum_filter_pos_eq_sum_abs {s : n → ℤˣ} {f : n → ℝ}
+    (hsum : ∑ k : n, f k = 0) (hsign : ∀ k : n, 0 ≤ (s k : ℝ) * f k) :
+    2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), f k = ∑ k : n, |f k| := by
+  have hbal := Finset.two_nsmul_sum_max_eq_sum_abs Finset.univ f hsum
+  have hmax : ∑ k : n, max (f k) 0 = ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), f k := by
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have hs := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hsign k)
+    split_ifs with hsk <;> [exact max_eq_left (hs.1 hsk); exact max_eq_right (hs.2 hsk)]
+  rwa [hmax, two_nsmul, ← two_mul] at hbal
+
 /-- The `0 ≤ τ` branch of `log_character_bound_of_sign_weight`, using
 `Finset.abs_sum_le_sum_abs`. -/
 private theorem log_character_bound_of_nonneg {s : n → ℤˣ} {u : n → ℤ} {B η y : ℝ} {L : n → ℝ}
@@ -286,14 +312,8 @@ private theorem log_character_bound_of_nonneg {s : n → ℤˣ} {u : n → ℤ} 
     (hlog_ge : Real.log y - 2 * η ≤ Real.log (y - η)) (hy : 1 ≤ y) :
     (∑ k : n, L k * u k) / 2 ≤ 2 * (B * η) - Real.log y * 2⁻¹ := by
   have habs_L : ∑ k : n, |L k| = -(2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) := by
-    have hbal := Finset.two_nsmul_sum_max_eq_sum_abs Finset.univ (fun k ↦ -L k)
-      (by simp only [Finset.sum_neg_distrib, hsum_all, neg_zero])
-    have hmax : ∑ k : n, max (-L k) 0 = ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), -L k := by
-      rw [Finset.sum_filter]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hs := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (x := -L k) (by linarith [hsign k])
-      split_ifs with hsk <;> [exact max_eq_left (hs.1 hsk); exact max_eq_right (hs.2 hsk)]
-    rw [hmax, two_nsmul, ← two_mul] at hbal
+    have hbal := two_mul_sum_filter_pos_eq_sum_abs (s := s) (f := fun k ↦ -L k)
+      (by simp only [Finset.sum_neg_distrib, hsum_all, neg_zero]) (fun k ↦ by linarith [hsign k])
     simpa only [abs_neg, Finset.sum_neg_distrib, mul_neg] using hbal.symm
   have hbound :
       ∑ k : n, L k * u k ≤ -(2 * B * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) :=
@@ -334,7 +354,16 @@ private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → 
   have hdiff (k : n) :
       (1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l) -
         (1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l) = -(τ * x k) := by
-    rw [filter_le_eq_insert_filter_lt ho_inj k, Finset.sum_insert (by simp)]; ring
+    let _ : LinearOrder n := LinearOrder.lift' o ho_inj
+    let _ : LocallyFiniteOrderBot n :=
+      LocallyFiniteOrderBot.ofIic' n (fun a ↦ Finset.univ.filter (· ≤ a)) (fun _ _ ↦ by simp)
+    have hle_iff (a b : n) : a ≤ b ↔ o a ≤ o b := Iff.rfl
+    have hlt_iff (a b : n) : a < b ↔ o a < o b := Iff.rfl
+    have hsplit : Finset.univ.filter (fun l ↦ o l ≤ o k) =
+        insert k (Finset.univ.filter fun l ↦ o l < o k) := by
+      simp_rw [← hle_iff, ← hlt_iff, Finset.filter_ge_eq_Iic, Finset.filter_gt_eq_Iio]
+      exact (Finset.insert_Iio k).symm
+    rw [hsplit, Finset.sum_insert (by simp)]; ring
   have hsum_all : ∑ k : n, L k = 0 := by
     simpa only [L, hsum_x, mul_zero, sub_zero, Real.log_one] using
       sum_sub_sum_filter_le_filter_lt (fun r : ℝ ↦ Real.log (1 - τ * r)) ho_inj x Finset.univ
@@ -426,15 +455,8 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
   have hsum_x : ∑ k : n, x k = 0 := by
     simpa only [← hx] using
       sum_mul_norm_sq_eq_zero_of_isotropic (d := d) (by simpa [hd_def] using hv)
-  have hsum_pos_eq : 2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = ∑ k : n, ‖v k‖ ^ 2 := by
-    have hbal := Finset.two_nsmul_sum_max_eq_sum_abs Finset.univ x hsum_x
-    have hmax : ∑ k : n, max (x k) 0 = ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k := by
-      rw [Finset.sum_filter]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hs := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k)
-      split_ifs with hsk <;> [exact max_eq_left (hs.1 hsk); exact max_eq_right (hs.2 hsk)]
-    rw [hmax, two_nsmul, ← two_mul] at hbal
-    exact hbal.trans (Finset.sum_congr rfl fun k _ ↦ by
+  have hsum_pos_eq : 2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = ∑ k : n, ‖v k‖ ^ 2 :=
+    (two_mul_sum_filter_pos_eq_sum_abs hsum_x hx_sign).trans (Finset.sum_congr rfl fun k _ ↦ by
       rcases Int.units_eq_one_or (s k) with h | h <;> simp [hx, hd_def, h])
   have hpos_eq : 1 - 2 * t.re * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = y - η := by
     rw [← hsum_pos_eq] at ht; linarith

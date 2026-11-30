@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
-import TauCeti.Data.Finset.Basic
 
 /-!
 # Filtered products
@@ -42,9 +41,6 @@ level `m ≥ 1`.
   gated by `p` over `s` raises it to (or scales it by) `#{i ∈ s | p i}`.
 * `Finset.prod_ite_eq_pow_card_mul`, `Finset.sum_ite_eq_card_nsmul_add`: a two-valued product or
   sum counts a baseline at every index and a correction at the indices satisfying the predicate.
-* `Finset.prod_subtype_le_eq_mul_prod_subtype_lt`: for an injective ranking `o` into a linear
-  order, splitting a product over `{j // o j ≤ o k}` as `f k` times the product over
-  `{j // o j < o k}`.
 -/
 
 public section
@@ -172,18 +168,5 @@ theorem prod_prod_filter_eq_prod_pow_card {ι κ M : Type*} [CommMonoid M] (s : 
   simpa only [bipartiteAbove, bipartiteBelow, prod_const] using
     prod_prod_bipartiteAbove_eq_prod_prod_bipartiteBelow (s := s) (t := t)
       (r := fun k i ↦ p i k) fun _ i ↦ f i
-
-/-- For an injective map `o : n → α` into a linear order and `f : n → M` into a commutative
-monoid, the product of `f` over `{j // o j ≤ o k}` splits as `f k` times the product over
-`{j // o j < o k}`. -/
-theorem prod_subtype_le_eq_mul_prod_subtype_lt {n α M : Type*} [Fintype n]
-    [LinearOrder α] [CommMonoid M] {o : n → α} (ho : Function.Injective o) (f : n → M) (k : n) :
-    (∏ j : {j // o j ≤ o k}, f j) = f k * ∏ j : {j // o j < o k}, f j := by
-  classical
-  rw [← Finset.prod_subtype (f := f) (Finset.univ.filter fun j : n ↦ o j ≤ o k)
-      (fun _ ↦ Finset.mem_filter_univ _),
-    Finset.filter_le_eq_insert_filter_lt ho k, Finset.prod_insert (by simp),
-    Finset.prod_subtype (f := f) (Finset.univ.filter fun j : n ↦ o j < o k)
-      (fun _ ↦ Finset.mem_filter_univ _)]
 
 end Finset

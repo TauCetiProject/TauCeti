@@ -14,7 +14,6 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Data.Fin.Rev
 import Mathlib.Tactic.Abel
-import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Fintype.Sort
 
 /-!
@@ -133,6 +132,8 @@ theorem sum_sub_sum_filter_le_filter_lt {ι α G : Type*} [Fintype ι]
       F (∑ k ∈ T, x k) - F 0 := by
   classical
   let _ : LinearOrder ι := LinearOrder.lift' o ho
+  let _ : LocallyFiniteOrderBot ι :=
+    LocallyFiniteOrderBot.ofIic' ι (fun k ↦ Finset.univ.filter (· ≤ k)) (fun _ _ ↦ by simp)
   -- Under `LinearOrder.lift' o ho`, `≤` and `<` on `ι` are `o · ≤ o ·` and `o · < o ·`.
   have hlt_iff (a b : ι) : a < b ↔ o a < o b := Iff.rfl
   have hle_iff (a b : ι) : a ≤ b ↔ o a ≤ o b := Iff.rfl
@@ -146,8 +147,11 @@ theorem sum_sub_sum_filter_le_filter_lt {ι α G : Type*} [Fintype ι]
     exact (hlt_iff l k).symm.trans e.lt_iff_lt.symm
   have hle_eq (k : ι) :
       ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l = prefixSum ((e k).val + 1) y := by
-    rw [prefixSum_succ (e k).isLt, ← hlt_eq k, Finset.filter_le_eq_insert_filter_lt ho k,
-      Finset.sum_insert (by simp), add_comm]
+    have hsplit : Finset.univ.filter (fun l ↦ o l ≤ o k) =
+        insert k (Finset.univ.filter fun l ↦ o l < o k) := by
+      simp_rw [← hle_iff, ← hlt_iff, Finset.filter_ge_eq_Iic, Finset.filter_gt_eq_Iio]
+      exact (Finset.insert_Iio k).symm
+    rw [prefixSum_succ (e k).isLt, ← hlt_eq k, hsplit, Finset.sum_insert (by simp), add_comm]
     simp [y]
   have hT_down : ∀ a b : ι, a ≤ b → b ∈ T → a ∈ T := fun a b hab hb ↦
     by_contra fun ha ↦ ((hle_iff a b).mp hab |>.trans_lt (hT a ha b hb)).false

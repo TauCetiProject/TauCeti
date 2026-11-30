@@ -235,16 +235,6 @@ theorem filter_ne_product_nonempty {α : Type*} {s t : Finset α} [DecidableEq �
   obtain ⟨x, hx, hxy⟩ := exists_mem_ne hs y
   exact ⟨(x, y), mem_filter.2 ⟨mem_product.2 ⟨hx, hy⟩, hxy⟩⟩
 
-/-- For an injective map `o : n → α` into a linear order, the closed initial segment
-`{j | o j ≤ o k}` is `insert k {j | o j < o k}`. -/
-theorem filter_le_eq_insert_filter_lt {n α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α]
-    {o : n → α} (ho : Function.Injective o) (k : n) :
-    Finset.univ.filter (fun j : n ↦ o j ≤ o k) =
-      insert k (Finset.univ.filter fun j : n ↦ o j < o k) := by
-  ext j
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, le_iff_lt_or_eq,
-    ho.eq_iff, or_comm]
-
 /-- A rectangle `X ×ˢ Y` of disjoint sets, with sides carrying an `ε`-fraction of the sides of a
 block `A ×ˢ B`, carries an `ε²`-fraction of the ordered distinct pairs of the block. -/
 theorem sq_mul_card_filter_ne_product_le {α R : Type*} [DecidableEq α] [Semiring R]
