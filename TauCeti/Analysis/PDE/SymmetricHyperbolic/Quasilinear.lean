@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Data.Set.Function
 
 /-!
 # Quasilinear symmetric hyperbolic systems
@@ -70,14 +71,6 @@ namespace QuasilinearSystem
 
 variable {n N : ℕ} (Q : QuasilinearSystem n N)
 
-/-- Functions that agree on `s` and both vanish off `s` are equal. -/
-private theorem eq_of_eqOn_of_notMem {α β : Type*} [Zero β] {s : Set α} {f g : α → β}
-    (hfg : EqOn f g s) (hf : ∀ u ∉ s, f u = 0) (hg : ∀ u ∉ s, g u = 0) : f = g :=
-  funext fun u ↦ by
-    by_cases hu : u ∈ s
-    · exact hfg hu
-    · rw [hf u hu, hg u hu]
-
 /-- Two systems are equal when they have the same admissible states and their coefficients and
 sources agree on those states. -/
 @[ext (iff := false)]
@@ -86,13 +79,13 @@ theorem ext {Q Q' : QuasilinearSystem n N} (hdomain : Q.domain = Q'.domain)
     (hspace : ∀ i, EqOn (Q.spaceCoefficient i) (Q'.spaceCoefficient i) Q.domain)
     (hsource : EqOn Q.source Q'.source Q.domain) : Q = Q' := by
   have hA : Q.timeCoefficient = Q'.timeCoefficient :=
-    eq_of_eqOn_of_notMem htime Q.timeCoefficient_of_notMem
+    htime.eq_of_notMem Q.timeCoefficient_of_notMem
       fun u hu ↦ Q'.timeCoefficient_of_notMem u (hdomain ▸ hu)
   have hB : Q.spaceCoefficient = Q'.spaceCoefficient := funext fun i ↦
-    eq_of_eqOn_of_notMem (hspace i) (Q.spaceCoefficient_of_notMem i)
+    (hspace i).eq_of_notMem (Q.spaceCoefficient_of_notMem i)
       fun u hu ↦ Q'.spaceCoefficient_of_notMem i u (hdomain ▸ hu)
   have hF : Q.source = Q'.source :=
-    eq_of_eqOn_of_notMem hsource Q.source_of_notMem
+    hsource.eq_of_notMem Q.source_of_notMem
       fun u hu ↦ Q'.source_of_notMem u (hdomain ▸ hu)
   cases Q
   cases Q'

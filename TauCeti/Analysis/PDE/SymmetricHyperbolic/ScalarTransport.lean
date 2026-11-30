@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Quasilinear
-import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Algebra.Order.Star.Real
 
 /-!
 # Scalar transport as a symmetric hyperbolic system
@@ -29,6 +29,7 @@ namespace QuasilinearSystem
 
 /-- The scalar transport equation `∂ₜu + a ∂ₓu = 0` as a quasilinear symmetric hyperbolic
 system on all states. -/
+@[expose, simps]
 noncomputable def scalarTransport (a : ℝ) : QuasilinearSystem 1 1 where
   domain := univ
   isOpen_domain := isOpen_univ
@@ -52,7 +53,7 @@ theorem scalarTransport_symbol (a : ℝ) (U : EuclideanSpace ℝ (Fin 1))
       (1, 0) + a • (0, EuclideanSpace.single 0 1) := by
     ext <;> simp
   rw [h, map_add, map_smul, symbol_apply]
-  simp [scalarTransport, smul_smul, add_smul, mul_comm]
+  simp [smul_smul, add_smul, mul_comm]
 
 /-- The travelling field `u(t, x) = x - a t` solves scalar transport classically everywhere. -/
 theorem scalarTransport_isClassicalSolution (a : ℝ) :
@@ -69,7 +70,7 @@ theorem scalarTransport_isClassicalSolution (a : ℝ) :
   · rw [fderivWithin_univ, hL, L.fderiv]
     ext i
     fin_cases i
-    simp [L, scalarTransport]
+    simp [L]
 
 /-- Every positive-speed round cone centered at the transport speed dominates scalar transport. -/
 theorem scalarTransport_dominates (a : ℝ) (U : EuclideanSpace ℝ (Fin 1)) {c : ℝ} (hc : 0 < c) :
