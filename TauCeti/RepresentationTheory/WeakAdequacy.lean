@@ -55,9 +55,8 @@ conjugation representation `Representation.linHom ρ ρ`.
 * `Representation.semisimpleTraceAnnihilator_le_ker_trace`: `U` consists of trace-zero
   endomorphisms; `Representation.semisimpleTraceAnnihilator_eq_ker_trace`: for a trivial
   representation it is all of them.
-* `Representation.isSemisimple_conj_iff`: conjugates of semisimple elements of the image are
-  semisimple; hence `Representation.semisimpleTraceAnnihilator_mem_invtSubmodule`: `U` is a
-  subrepresentation of the conjugation representation on `End V`.
+* `Representation.semisimpleTraceAnnihilator_mem_invtSubmodule`: `U` is a subrepresentation of the
+  conjugation representation on `End V`.
 * `Representation.semisimpleTraceAnnihilator_eq_bot_iff`: `U = 0` if and only if the semisimple
   elements of the image span `End V`.
 * `Representation.mem_semisimpleTraceAnnihilator_iff_forall_trace_scalarOn_mul`: over an
@@ -108,14 +107,10 @@ theorem mem_semisimpleTraceAnnihilator {w : End K V} :
   rw [← IsConcreteLE.le_iff, Submodule.span_le, Set.image_subset_iff]
   simp [Set.subset_def]
 
-omit [Monoid G] in
-private theorem isSemisimple_one : End.IsSemisimple (1 : End K V) :=
-  End.one_eq_id (R := K) (M := V) ▸ End.isSemisimple_id
-
 /-- The trace annihilator consists of trace-zero endomorphisms, since `ρ 1 = 1` is semisimple. -/
 theorem semisimpleTraceAnnihilator_le_ker_trace :
     ρ.semisimpleTraceAnnihilator ≤ ker (trace K V) := fun w hw ↦ by
-  simpa using mem_semisimpleTraceAnnihilator.mp hw 1 (by rw [map_one]; exact isSemisimple_one)
+  simpa using mem_semisimpleTraceAnnihilator.mp hw 1 (by rw [map_one]; exact End.isSemisimple_id)
 
 /-- For a trivial representation, such as `Representation.trivial`, the trace annihilator is the
 space of all trace-zero endomorphisms. -/
@@ -123,7 +118,7 @@ space of all trace-zero endomorphisms. -/
 theorem semisimpleTraceAnnihilator_eq_ker_trace [ρ.IsTrivial] :
     ρ.semisimpleTraceAnnihilator = ker (trace K V) := by
   ext w
-  simp [isTrivial_def ρ, ← End.one_eq_id, isSemisimple_one]
+  simp [isTrivial_def ρ, End.isSemisimple_id, End.mul_eq_comp]
 
 variable [FiniteDimensional K V]
 
@@ -169,12 +164,6 @@ section Group
 variable {K G V : Type*} [Field K] [Group G] [AddCommGroup V] [Module K V]
   (ρ : Representation K G V)
 
-/-- A conjugate of a semisimple element of the image of `ρ` is semisimple. -/
-theorem isSemisimple_conj_iff (g h : G) :
-    End.IsSemisimple (ρ (g * h * g⁻¹)) ↔ End.IsSemisimple (ρ h) := by
-  simpa only [← map_mul, ← map_inv, GeneralLinearGroup.isSemisimple_def, asGroupHom_apply] using
-    GeneralLinearGroup.isSemisimple_conj_iff (ρ.asGroupHom h) (ρ.asGroupHom g)
-
 /-- The trace annihilator is stable under the conjugation action of `G` on `End V`: a conjugate
 of a semisimple endomorphism is semisimple. -/
 theorem semisimpleTraceAnnihilator_mem_invtSubmodule :
@@ -182,7 +171,10 @@ theorem semisimpleTraceAnnihilator_mem_invtSubmodule :
   refine (linHom ρ ρ).mem_invtSubmodule.mpr fun g w hw ↦ ?_
   rw [Submodule.mem_comap, mem_semisimpleTraceAnnihilator] at *
   intro h hh
-  have key := hw (g⁻¹ * h * g⁻¹⁻¹) ((ρ.isSemisimple_conj_iff g⁻¹ h).mpr hh)
+  have hconj : End.IsSemisimple (ρ (g⁻¹ * h * g⁻¹⁻¹)) ↔ End.IsSemisimple (ρ h) := by
+    simpa only [← map_mul, ← map_inv, GeneralLinearGroup.isSemisimple_def, asGroupHom_apply] using
+      GeneralLinearGroup.isSemisimple_conj_iff (ρ.asGroupHom h) (ρ.asGroupHom g⁻¹)
+  have key := hw (g⁻¹ * h * g⁻¹⁻¹) (hconj.mpr hh)
   rw [inv_inv, map_mul ρ, map_mul ρ] at key
   rw [linHom_apply, ← End.mul_eq_comp, ← End.mul_eq_comp, ← mul_assoc, ← mul_assoc,
     trace_mul_comm]
