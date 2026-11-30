@@ -71,10 +71,10 @@ those of `Completion (ConvolutionAlgebra α μ)` across `CompactlySupportedL1.co
   adapt the scalar group-convolution formalization `MeasureTheory.Lp.convolutionL` and
   `MeasureTheory.Lp.convolutionL_toL1_ae_eq` in
   `TauCeti.MeasureTheory.Function.Lp.GroupConvolution`. On locally compact Hausdorff groups with a
-  regular Haar measure, `CStarAction.coeFn_convolutionL1With` and `CStarAction.coeFn_convolutionL1`
-  (with their representative-independent and `toL1` variants) identify these operations almost
-  everywhere with the pointwise convolution integrals. On locally compact `G`, `completionEquivL1`
-  intertwines multiplication in the completion with `convolutionL1`.
+  regular Haar measure, `CStarAction.coeFn_convolutionL1With` and
+  `CStarAction.coeFn_convolutionL1With_of_ae_eq` (with their `toL1` variants) identify
+  `convolutionL1With` almost everywhere with the pointwise convolution integrals. On locally compact
+  `G`, `completionEquivL1` intertwines multiplication in the completion with `convolutionL1`.
 * `CStarAction.twistedInvolutionL1`: the twisted involution on `Lp A 1 μ` as a conjugate-linear
   isometric equivalence, anti-multiplicative for `convolutionL1`, and represented almost everywhere
   by `s ↦ (Measure.modularCharacter s : ℝ) • α s (star (f s⁻¹))` for a regular Haar measure.
@@ -1262,16 +1262,6 @@ theorem convolutionL1With_toL1_ae_eq
       ∫ r, M r (r⁻¹ * s) (f₀ r * α r (g₀ (r⁻¹ * s))) ∂μ :=
   α.coeFn_convolutionL1With_of_ae_eq M hM_cont hM_norm hf₀.coeFn_toL1 hg₀.coeFn_toL1
 
-/-- **Pointwise representation of `CStarAction.convolutionL1` on regular Haar groups.**
-On a locally compact Hausdorff group with a regular Haar measure `μ`, for `f, g : Lp A 1 μ`,
-`α.convolutionL1 μ f g` agrees `μ`-almost everywhere with the pointwise twisted convolution
-integral `s ↦ ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ`. -/
-theorem coeFn_convolutionL1 (f g : Lp A 1 μ) :
-    α.convolutionL1 μ f g =ᵐ[μ] fun s => ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ := by
-  simpa [convolutionL1With_id] using
-    α.coeFn_convolutionL1With (fun _ _ => .id ℂ A) (fun _ => continuous_const)
-      (fun _ _ => ContinuousLinearMap.norm_id_le) f g
-
 /-- Representative-independent almost-everywhere formula for `CStarAction.convolutionL1` against a
 regular Haar measure on a locally compact Hausdorff group. -/
 theorem coeFn_convolutionL1_of_ae_eq {f₀ g₀ : G → A} {f g : Lp A 1 μ}
@@ -1280,15 +1270,6 @@ theorem coeFn_convolutionL1_of_ae_eq {f₀ g₀ : G → A} {f g : Lp A 1 μ}
   simpa [convolutionL1With_id] using
     α.coeFn_convolutionL1With_of_ae_eq (fun _ _ => .id ℂ A) (fun _ => continuous_const)
       (fun _ _ => ContinuousLinearMap.norm_id_le) hf₀ hg₀
-
-/-- Almost-everywhere formula for `CStarAction.convolutionL1` applied to the `L¹` classes of two
-integrable functions `f₀` and `g₀` against a regular Haar measure on a locally compact Hausdorff
-group. -/
-theorem convolutionL1_toL1_ae_eq {f₀ g₀ : G → A} (hf₀ : Integrable f₀ μ)
-    (hg₀ : Integrable g₀ μ) :
-    α.convolutionL1 μ (hf₀.toL1 f₀) (hg₀.toL1 g₀) =ᵐ[μ] fun s =>
-      ∫ r, f₀ r * α r (g₀ (r⁻¹ * s)) ∂μ :=
-  α.coeFn_convolutionL1_of_ae_eq hf₀.coeFn_toL1 hg₀.coeFn_toL1
 
 end PointwiseConvolution
 
