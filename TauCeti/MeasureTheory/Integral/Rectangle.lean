@@ -425,30 +425,31 @@ theorem setLIntegral_univ_prod_Icc_neg_one_two_le {g : ℝ × ℝ → ℝ≥0∞
         rw [setLIntegral_univ_prod_Icc_add_one_eq _ hm₁, setLIntegral_univ_prod_Icc_add_one_eq _ h₁]
         ring
 
-/-- For a function of period one in `t`, the `L²` norm over `ℝ × [-1, 2]` is at most twice the
-`L²` norm over the strip `ℝ × [0, 1]`. -/
+/-- For a function of period one in `t` and `1 ≤ p < ∞`, the `Lᵖ` norm over `ℝ × [-1, 2]` is at
+most three times the `Lᵖ` norm over the strip `ℝ × [0, 1]`. -/
 theorem eLpNorm_restrict_univ_prod_Icc_neg_one_two_le {F : Type*} [NormedAddCommGroup F]
-    {f : ℝ × ℝ → F}
+    {f : ℝ × ℝ → F} {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
     (hfm : AEStronglyMeasurable f volume) (hf : ∀ s t, f (s, t + 1) = f (s, t)) :
-    eLpNorm f 2 (volume.restrict (univ ×ˢ Icc (-1) 2)) ≤
-      2 * eLpNorm f 2 (volume.restrict (univ ×ˢ Icc 0 1)) := by
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hfm.restrict,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hfm.restrict]
-  have h := setLIntegral_univ_prod_Icc_neg_one_two_le (g := fun z ↦ ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal)
+    eLpNorm f p (volume.restrict (univ ×ˢ Icc (-1) 2)) ≤
+      3 * eLpNorm f p (volume.restrict (univ ×ˢ Icc 0 1)) := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hp1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp' hp
+  have hexp : 0 ≤ 1 / p.toReal := by positivity
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hfm.restrict,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hfm.restrict]
+  have h := setLIntegral_univ_prod_Icc_neg_one_two_le (g := fun z ↦ ‖f z‖ₑ ^ p.toReal)
     fun s t ↦ by simp only [hf]
-  calc (∫⁻ z in univ ×ˢ Icc (-1) 2, ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal) ^ (1 / (2 : ℝ≥0∞).toReal)
-      ≤ (3 * ∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal) ^ (1 / (2 : ℝ≥0∞).toReal) :=
-        ENNReal.rpow_le_rpow h (by norm_num)
-    _ = 3 ^ (1 / (2 : ℝ≥0∞).toReal) *
-          (∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal) ^ (1 / (2 : ℝ≥0∞).toReal) :=
-        ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)
-    _ ≤ 2 * (∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ (2 : ℝ≥0∞).toReal) ^ (1 / (2 : ℝ≥0∞).toReal) := by
+  calc (∫⁻ z in univ ×ˢ Icc (-1) 2, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal)
+      ≤ (3 * ∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal) :=
+        ENNReal.rpow_le_rpow h hexp
+    _ = 3 ^ (1 / p.toReal) * (∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal) :=
+        ENNReal.mul_rpow_of_nonneg _ _ hexp
+    _ ≤ 3 * (∫⁻ z in univ ×ˢ Icc 0 1, ‖f z‖ₑ ^ p.toReal) ^ (1 / p.toReal) := by
         gcongr
-        calc (3 : ℝ≥0∞) ^ (1 / (2 : ℝ≥0∞).toReal) ≤ 4 ^ (1 / (2 : ℝ≥0∞).toReal) :=
-              ENNReal.rpow_le_rpow (by norm_num) (by norm_num)
-          _ = 2 := by
-              rw [show (4 : ℝ≥0∞) = 2 ^ (2 : ℝ) by norm_num, ← ENNReal.rpow_mul]
-              norm_num
+        calc (3 : ℝ≥0∞) ^ (1 / p.toReal) ≤ 3 ^ (1 : ℝ) :=
+              ENNReal.rpow_le_rpow_of_exponent_le (by norm_num)
+                ((div_le_one (by linarith)).2 hp1)
+          _ = 3 := ENNReal.rpow_one 3
 
 omit [NormedSpace ℝ E] in
 /-- A continuous function `ξ : ℝ × ℝ → E` of period one in the second coordinate whose `L²` norm
