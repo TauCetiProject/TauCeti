@@ -297,9 +297,9 @@ theorem nonempty_unique_algHom_of_isNeighbourhood [HenselianRing S J] {C : CommA
     (hC : IsNeighbourhood J C) : Nonempty (Unique (C →ₐ[S] S)) := by
   obtain ⟨hEt, hbij⟩ := (isNeighbourhood_iff J C).mp hC
   obtain ⟨σ⟩ := nonempty_algHom_of_bijective_reducedMap J hbij
-  have hJ : J.map (algebraMap S S) ≤ Ideal.jacobson ⊥ := by
+  have hJ : J.map (algebraMap S S) ≤ Ring.jacobson S := by
     rw [Algebra.algebraMap_self, Ideal.map_id]
-    simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (I := J))
+    exact HenselianRing.jac
   exact ⟨{ default := σ, uniq := fun _ ↦ hC.algHom_ext hJ }⟩
 
 end TauCeti.Henselization
