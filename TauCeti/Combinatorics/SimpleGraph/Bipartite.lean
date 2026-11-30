@@ -326,9 +326,9 @@ private theorem apply_add_natCast_eq_iff_even (c : (cycleGraph (n + 2)).Coloring
   -- The colours of the first `m + 1` nodes from `v` alternate, as consecutive nodes are adjacent.
   have h := Fin.apply_eq_apply_zero_iff_even (b := fun t : Fin (m + 1) ↦ c (v + (t : ℕ)))
     (fun t ↦ by
-      have hne := c.valid (show (cycleGraph (n + 2)).Adj (v + (t : ℕ)) (v + (t : ℕ) + 1) by
-        simp [cycleGraph_adj])
-      simpa [add_assoc] using hne) (Fin.last m)
+      have hadj : (cycleGraph (n + 2)).Adj (v + (t : ℕ)) (v + (t : ℕ) + 1) := by
+        simp [cycleGraph_adj]
+      simpa [add_assoc] using c.valid hadj) (Fin.last m)
   simpa using h
 
 /-- **Colours along a cycle alternate**: in a two-colouring of a cycle graph, moving `k` steps
