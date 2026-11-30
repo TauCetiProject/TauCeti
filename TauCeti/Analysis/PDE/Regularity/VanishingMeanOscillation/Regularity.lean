@@ -76,6 +76,9 @@ what a duality argument for exponents `1 < p < 2` needs: there the adjoint probl
   regularity, `2 < p < ∞`, for coefficients of small mean oscillation below a radius.
 * `TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_memVMO`: the same for coefficients of
   vanishing mean oscillation, below a radius depending on the coefficients.
+* `TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_norm_sub_le`: the same on a ball where
+  the coefficients are uniformly close to a constant elliptic matrix, as they are near a point of
+  continuity.
 
 ## References
 
@@ -764,6 +767,114 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_memVMO {p : ℝ≥0∞} (hp
       ENNReal.ofReal δ := (hsub ⟨by positivity, by linarith⟩).le
   exact hmain (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
     hbmo.locallyIntegrable.aestronglyMeasurable) hell hη hR le_rfl hball u G hu hG
+
+/-- A coefficient field within `δ ≤ λ / 2` of a matrix `A`, uniformly elliptic with constants
+`λ, Λ`, is uniformly elliptic with constants `λ / 2, Λ + λ / 2`, and its VMO modulus is at most
+`4 δ` at every scale. -/
+private theorem uniformlyEllipticOn_and_vmoModulus_le_of_norm_sub_le
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {δ : ℝ}
+    (hA : UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ (Fin (n + 1)) => A) lam Lam)
+    (hδ : 0 ≤ δ) (hδlam : δ ≤ lam / 2) (ham : AEStronglyMeasurable a volume)
+    (haA : ∀ x, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ) (r : ℝ) :
+    UniformlyEllipticOn univ a (lam / 2) (Lam + lam / 2) ∧
+      vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r ≤ ENNReal.ofReal (4 * δ) := by
+  refine ⟨?_, ?_⟩
+  · have h' := hA.add_bounded (b := fun y => a y - A) hδ
+      (hδlam.trans_lt (half_lt_self hA.pos)) fun y _ η ξ => by
+        rw [← matrixBilinearForm_apply, matrixBilinearForm_sub]
+        exact ((matrixBilinearForm (a y) - matrixBilinearForm A).le_opNorm₂ η ξ).trans
+          (by gcongr; exact haA y)
+    exact (h'.congr fun y _ => (add_sub_cancel A (a y)).symm).mono_constants
+      (half_pos hA.pos) (by linarith) (by linarith)
+  · refine (vmoModulus_le_of_forall_dist_lt (ε := 2 * δ)
+      (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.2 ham) fun x y _ => ?_).trans_eq ?_
+    · rw [← sub_sub_sub_cancel_right _ _ (toEuclideanCLM (𝕜 := ℝ) A), two_mul]
+      refine (norm_sub_le _ _).trans (add_le_add ?_ ?_) <;>
+        rw [← norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub] <;> exact haA _
+    · rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
+      ring_nf
+
+/-- **Interior `W^{1,p}` regularity near an elliptic matrix.** Let `2 < p < ∞` and `0 < λ ≤ Λ`.
+There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the following
+property. Let `B(x₀, ρ) ⊆ Ω`, let `A` be a constant matrix, uniformly elliptic with constants
+`λ, Λ` and not necessarily symmetric, and let `a` be measurable on `B(x₀, ρ)` with bilinear form
+within `δ` of that of `A`, in operator norm, there. If `u ∈ H¹(Ω)` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G`
+weakly in `Ω` and `G ∈ Lᵖ(B(x₀, ρ))`, then `∇u ∈ Lᵖ(B(x₀, ρ/2))` and
+
+`‖∇u‖_{Lᵖ(B(x₀, ρ/2))} ≤ C (‖G‖_{Lᵖ(B(x₀, ρ))} + |B(x₀, ρ)|^(1/p - 1/2) ‖∇u‖_{L²(B(x₀, ρ))})`.
+
+Nothing is assumed about `a` off the ball. For coefficients continuous at `x₀`, `A` can be
+`a(x₀)` and `ρ` small. The coefficient equal to `a` on the ball and to `A` elsewhere is within `δ`
+of `A` everywhere, so it is uniformly elliptic and its mean oscillation is small at every scale,
+and `TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le` applies to the
+restriction of `u` to the ball. -/
+theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_norm_sub_le {p : ℝ≥0∞} (hp : 2 < p)
+    (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {ρ : ℝ}
+        {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+        {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
+        0 < ρ → ball x₀ ρ ⊆ Ω → AEStronglyMeasurable a (volume.restrict (ball x₀ ρ)) →
+        UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ (Fin (n + 1)) => A) lam Lam →
+        (∀ x ∈ ball x₀ ρ, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ) →
+        ∀ (u : W1p volume Ω 2)
+          (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))),
+          (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+            ∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) →
+          MemLp G p (volume.restrict (ball x₀ ρ)) →
+          MemLp (W1p.gradient u) p (volume.restrict (ball x₀ (ρ / 2))) ∧
+            eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ (ρ / 2))) ≤
+              C * (eLpNorm G p (volume.restrict (ball x₀ ρ)) +
+                volume (ball x₀ ρ) ^ (p.toReal⁻¹ - 2⁻¹) *
+                  eLpNorm (W1p.gradient u) 2 (volume.restrict (ball x₀ ρ))) := by
+  -- Without `0 < λ` there is no elliptic matrix `A`, and the statement is vacuous.
+  rcases le_or_gt lam 0 with hlam | hlam
+  · exact ⟨0, 1, one_pos, fun _ _ _ hA => absurd hA.pos hlam.not_gt⟩
+  obtain ⟨C, δ₀, hδ₀, h⟩ :=
+    exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le (n := n) hp hp_top (lam / 2)
+      (Lam + lam / 2)
+  set δ := min (δ₀ / 4) (lam / 2)
+  have hδ : 0 < δ := lt_min (by positivity) (by positivity)
+  refine ⟨C, δ, hδ, ?_⟩
+  intro Ω x₀ ρ a A hρ hball ham hA haA u G hu hGp
+  classical
+  let B : Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball x₀ ρ, isOpen_ball⟩
+  have hBΩ : B ≤ Ω := hball
+  have : IsFiniteMeasure (volume.restrict (ball x₀ ρ)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  -- The coefficient equal to `a` on the ball and to `A` elsewhere is within `δ` of `A`.
+  set a' := (ball x₀ ρ).piecewise a (fun _ => A) with ha'def
+  have ha'A (y : EuclideanSpace ℝ (Fin (n + 1))) :
+      ‖matrixBilinearForm (a' y) - matrixBilinearForm A‖ ≤ δ := by
+    by_cases hy : y ∈ ball x₀ ρ
+    · rw [ha'def, piecewise_eq_of_mem _ _ _ hy]
+      exact haA y hy
+    · rw [ha'def, piecewise_eq_of_notMem _ _ _ hy]
+      refine ContinuousLinearMap.opNorm_le_bound₂ _ hδ.le fun η ξ => ?_
+      simp only [FunLike.coe_sub, Pi.sub_apply, sub_self, zero_apply, norm_zero]
+      positivity
+  have ha'm : AEStronglyMeasurable a' volume :=
+    ham.piecewise measurableSet_ball.nullMeasurableSet aestronglyMeasurable_const
+  -- It is uniformly elliptic, and its mean oscillation is at most `4 δ ≤ δ₀` at every scale.
+  obtain ⟨hell, hη⟩ := uniformlyEllipticOn_and_vmoModulus_le_of_norm_sub_le hA hδ.le
+    (min_le_right _ _) ha'm ha'A (4 * ρ)
+  -- The restriction of `u` to the ball solves the equation with `a'`.
+  have hu' := forall_energyFormH1_restrictL_eq_of_eqOn hBΩ
+    (fun x hx => piecewise_eq_of_mem _ _ _ hx : EqOn a' a (ball x₀ ρ))
+    (by linarith [hA.upper_nonneg] : (0 : ℝ) ≤ Lam + δ) ham
+    (fun x hx => hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) (haA x hx))
+    hu (hGp.mono_exponent hp.le)
+  obtain ⟨hmem, hmain⟩ := h ha'm hell
+    (hη.trans (ENNReal.ofReal_le_ofReal (by linarith [min_le_left (δ₀ / 4) (lam / 2)])))
+    (Ω := B) (x₀ := x₀) hρ le_rfl subset_rfl (W1p.restrictL hBΩ u) G hu' hGp
+  -- On the ball the gradient of the restriction is that of `u`.
+  have hg' : W1p.gradient (W1p.restrictL hBΩ u) =ᵐ[volume.restrict (ball x₀ ρ)] W1p.gradient u :=
+    W1p.gradient_restrictL_ae hBΩ u
+  have hg'' : W1p.gradient (W1p.restrictL hBΩ u) =ᵐ[volume.restrict (ball x₀ (ρ / 2))]
+      W1p.gradient u := ae_restrict_of_ae_restrict_of_subset (ball_subset_ball (by linarith)) hg'
+  rw [eLpNorm_congr_ae hg'', eLpNorm_congr_ae hg'] at hmain
+  exact ⟨hmem.ae_eq hg'', hmain⟩
 
 end Main
 
