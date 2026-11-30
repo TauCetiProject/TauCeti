@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # A first-order estimate for weak Cauchy–Riemann systems
@@ -134,25 +135,6 @@ private theorem norm_crExpression_le {A : ℂ → F →L[ℝ] F} {δ : ℝ≥0} 
       add_le_add h1 ((hAt _).trans (mul_le_mul_of_nonneg_left hI (by positivity)))
     _ = (2 + (δ : ℝ)) * ‖D z‖ := by ring
 
-/-- A compact subset of an open set has an open neighbourhood with a uniform margin. -/
-private theorem exists_open_with_margin {U K : Set ℂ} (hK : IsCompact K) (hU : IsOpen U)
-    (hKU : K ⊆ U) :
-    ∃ V : Set ℂ, IsOpen V ∧ K ⊆ V ∧ V ⊆ U ∧
-      ∃ ε > 0, ∀ z ∈ V, closedBall z ε ⊆ U := by
-  obtain ⟨ε, hε, hεU⟩ := hK.exists_cthickening_subset_open hU hKU
-  let V := thickening (ε / 2) K
-  have hVo : IsOpen V := isOpen_thickening
-  have hKV : K ⊆ V := self_subset_thickening (half_pos hε) K
-  have hball (z : ℂ) (hz : z ∈ V) : closedBall z (ε / 2) ⊆ U := by
-    obtain ⟨x, hx, hxz⟩ := mem_thickening_iff.1 hz
-    intro w hw
-    apply hεU
-    apply thickening_subset_cthickening
-    exact mem_thickening_iff.2 ⟨x, hx, (dist_triangle w z x).trans_lt
-      (by rw [mem_closedBall] at hw; linarith)⟩
-  have hVU : V ⊆ U := fun z hz ↦ hball z hz (mem_closedBall_self (half_pos hε).le)
-  exact ⟨V, hVo, hKV, hVU, ε / 2, half_pos hε, hball⟩
-
 omit [CompleteSpace F] in
 private theorem eLpNorm_half_smul_le (g : ℂ → F) (p : ℝ≥0∞) (μ : Measure ℂ) :
     eLpNorm ((2 : ℂ)⁻¹ • g) p μ ≤ eLpNorm g p μ := by
@@ -160,6 +142,21 @@ private theorem eLpNorm_half_smul_le (g : ℂ → F) (p : ℝ≥0∞) (μ : Meas
   apply mul_le_of_le_one_left'
   rw [← ofReal_norm ((2 : ℂ)⁻¹), norm_inv, Complex.norm_two]
   norm_num
+
+omit [CompleteSpace F] in
+private theorem tendsto_eLpNorm_sub_crExpression {p : ℝ≥0∞} {μ : Measure ℂ}
+    {A : ℂ → F →L[ℝ] F} {D : ℂ → ℂ →L[ℝ] F} {E : ℕ → ℂ → ℂ →L[ℝ] F} {δ : ℝ≥0}
+    (hE : ∀ n, AEStronglyMeasurable (crExpression A (E n - D)) μ)
+    (hbound : ∀ n, ∀ᵐ z ∂μ, ‖crExpression A (E n - D) z‖ ≤ (2 + (δ : ℝ)) * ‖(E n - D) z‖)
+    (hDlim : Tendsto (fun n ↦ eLpNorm (E n - D) p μ) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ eLpNorm (crExpression A (E n) - crExpression A D) p μ) atTop (𝓝 0) := by
+  have hlim := ENNReal.Tendsto.const_mul hDlim
+    (a := ENNReal.ofReal (2 + (δ : ℝ))) (Or.inr ENNReal.ofReal_ne_top)
+  rw [mul_zero] at hlim
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
+    (fun _ ↦ zero_le) fun n ↦ ?_
+  rw [← crExpression_sub]
+  exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hE n) (hbound n) _
 
 /-- Interior estimate for the strong Sobolev reading of `∂ₛu + A ∂ₜu = f`. The coefficient is a
 measurable family of real-linear maps within a fixed distance of multiplication by `I`.
@@ -179,7 +176,12 @@ theorem exists_eLpNorm_weakFDeriv_le_of_near_I_smul {p : ℝ≥0∞} (hp : 1 < p
     exists_eLpNorm_fderiv_le_of_norm_sub_I_smul_le (F := F) hp hp_top
   let : Fact (1 ≤ p) := ⟨hp.le⟩
   refine ⟨δ, hδ, fun U K hK hKU ↦ ?_⟩
-  obtain ⟨V, hVo, hKV, hVU, ε, hε, hball⟩ := exists_open_with_margin hK U.isOpen hKU
+  obtain ⟨ε, hε, hmargin⟩ := hK.exists_forall_closedBall_subset_of_isOpen U.isOpen hKU
+  let V := thickening ε K
+  have hVo : IsOpen V := isOpen_thickening
+  have hKV : K ⊆ V := self_subset_thickening hε K
+  have hball (z : ℂ) (hz : z ∈ V) := hmargin z (thickening_subset_cthickening ε K hz)
+  have hVU : V ⊆ U := fun z hz ↦ hball z hz (mem_closedBall_self hε.le)
   obtain ⟨C, hC⟩ := hEstimate hVo hK hKV 0
   refine ⟨C, fun u f D A hD hu hDp hA hAδ heq ↦ ?_⟩
   let μ := (volume : Measure ℂ).restrict V
@@ -198,16 +200,9 @@ theorem exists_eLpNorm_weakFDeriv_le_of_near_I_smul {p : ℝ≥0∞} (hp : 1 < p
     (ae_restrict_mem hVo.measurableSet).mono fun z hz ↦ norm_crExpression_le (ha z hz) E
   have hmem (E : ℂ → ℂ →L[ℝ] F) (hE : MemLp E p μ) : MemLp (crExpression A E) p μ :=
     hE.of_le_mul (aestronglyMeasurable_crExpression hAV hE.aestronglyMeasurable) (hnorm E)
-  have hflim : Tendsto (fun n ↦ eLpNorm (crExpression A (fderiv ℝ (v n)) -
-      crExpression A D) p μ) atTop (𝓝 0) := by
-    have hlim := ENNReal.Tendsto.const_mul hDlim
-      (a := ENNReal.ofReal (2 + (δ : ℝ))) (Or.inr ENNReal.ofReal_ne_top)
-    rw [mul_zero] at hlim
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
-      (fun _ ↦ zero_le) fun n ↦ ?_
-    rw [← crExpression_sub]
-    exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-      (hmem _ ((hvLp n).2.sub (hDp.mono_measure hμ))).aestronglyMeasurable (hnorm _) _
+  have hflim := tendsto_eLpNorm_sub_crExpression
+    (fun n ↦ (hmem _ ((hvLp n).2.sub (hDp.mono_measure hμ))).aestronglyMeasurable)
+    (fun n ↦ hnorm (fderiv ℝ (v n) - D)) hDlim
   have he (n : ℕ) : eLpNorm (fderiv ℝ (v n)) p (volume.restrict K) ≤
       C * (eLpNorm (crExpression A (fderiv ℝ (v n))) p μ + eLpNorm (v n) p μ) := by
     refine (hC (v n) A 0 (hv n).contDiffOn ha (by simp)).trans ?_

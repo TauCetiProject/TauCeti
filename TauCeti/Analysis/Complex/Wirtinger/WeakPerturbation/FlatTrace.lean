@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Wirtinger.WeakPerturbation.RealBoundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.HalfDisc.Complex
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.HalfDisc.FlatTrace
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Sobolev.Local.Reflection
@@ -141,13 +142,6 @@ private theorem exists_imaginary_zeroExtension {p : ℝ≥0∞} [Fact (1 ≤ p)]
   · rw [indicator_of_mem (hd.2 him), indicator_of_mem him, hψz, one_mul, e.symm_apply_apply]
   · rw [indicator_of_notMem (mt hd.1 him), indicator_of_notMem him]
 
-/-- Conjugation preserves every disc centered on the real axis. -/
-private theorem conj_mem_ball {x z : ℂ} {r : ℝ} (hx : x.im = 0) (hz : z ∈ ball x r) :
-    conj z ∈ ball x r := by
-  have h : conj x = x := Complex.ext (by simp) (by simp [hx])
-  rw [mem_ball, ← h]
-  exact (conjLIE.isometry.dist_eq z x).trans_lt (mem_ball.1 hz)
-
 /-- Conjugation preserves volume restricted to a disc with real centre. -/
 private theorem conj_measurePreserving_restrict_ball {x : ℂ} (hx : x.im = 0) (ρ : ℝ) :
     MeasurePreserving (conjLIE : ℂ → ℂ)
@@ -155,7 +149,8 @@ private theorem conj_measurePreserving_restrict_ball {x : ℂ} (hx : x.im = 0) (
   have hpre : (conjLIE : ℂ → ℂ) ⁻¹' ball x ρ = ball x ρ := by
     ext z
     change conj z ∈ ball x ρ ↔ z ∈ ball x ρ
-    exact ⟨fun hz ↦ by simpa using conj_mem_ball hx hz, conj_mem_ball hx⟩
+    exact ⟨fun hz ↦ by simpa using conj_mem_ball_of_im_eq_zero hx hz,
+      conj_mem_ball_of_im_eq_zero hx⟩
   have hmp := conjLIE.measurePreserving.restrict_preimage_emb
     conjLIE.toHomeomorph.measurableEmbedding (ball x ρ)
   rwa [hpre] at hmp
@@ -212,7 +207,7 @@ theorem hasWeakFDerivOn_conjReflection_of_zeroFlatTrace {p : ℝ≥0∞} [Fact (
         ((ContinuousLinearMap.compL ℝ ℂ ℂ ℂ).flip (conjCLE : ℂ →L[ℝ] ℂ))) D) := by
   obtain ⟨w, Dw, hDw, hw⟩ := exists_imaginary_zeroExtension hp hx hρr hr v hv htrace
   let U : Opens ℂ := ⟨ball x ρ, isOpen_ball⟩
-  have hU (z : ℂ) (hz : z ∈ U) : conj z ∈ U := conj_mem_ball hx hz
+  have hU (z : ℂ) (hz : z ∈ U) : conj z ∈ U := conj_mem_ball_of_im_eq_zero hx hz
   have hsub : U.upperHalf ≤ upperHalfDisc x r := Opens.upperHalf_mono
     (ball_subset_ball hρr.le)
   have hD' := hD.mono hsub
@@ -280,7 +275,7 @@ theorem exists_eLpNorm_weakFDeriv_halfDisc_le_of_zeroFlatTrace {p : ℝ≥0∞} 
   refine ⟨δ, hδ, fun x hx s r hsr hr ↦ ?_⟩
   obtain ⟨ρ, hsρ, hρr⟩ := exists_between hsr
   let U : Opens ℂ := ⟨ball x ρ, isOpen_ball⟩
-  have hU : ∀ z ∈ U, conj z ∈ U := fun _ ↦ conj_mem_ball hx
+  have hU : ∀ z ∈ U, conj z ∈ U := fun _ ↦ conj_mem_ball_of_im_eq_zero hx
   obtain ⟨C, hC⟩ := hEstimate hU (isCompact_closedBall x s) (closedBall_subset_ball hsρ)
   refine ⟨C, fun u f D A v hD hu hf hDp hA hAδ heq hv ht ↦ ?_⟩
   have hsub : U.upperHalf ≤ upperHalfDisc x r := Opens.upperHalf_mono (ball_subset_ball hρr.le)
