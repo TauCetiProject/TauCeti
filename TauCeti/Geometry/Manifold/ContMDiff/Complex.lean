@@ -28,7 +28,7 @@ public section
 open scoped ContDiff Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
 /-- The real part of a complex function is `C^n` at a point where the function is. -/
@@ -44,12 +44,12 @@ theorem ContMDiffAt.im {n : ℕ∞ω} {u : M → ℂ} {x : M} (hu : ContMDiffAt 
 /-- The real part of a `C^n` complex function is `C^n`. -/
 theorem ContMDiff.re {n : ℕ∞ω} {u : M → ℂ} (hu : ContMDiff I 𝓘(ℝ, ℂ) n u) :
     ContMDiff I 𝓘(ℝ) n (fun y ↦ (u y).re) :=
-  fun x ↦ (hu x).re I
+  fun x ↦ (hu x).re
 
 /-- The imaginary part of a `C^n` complex function is `C^n`. -/
 theorem ContMDiff.im {n : ℕ∞ω} {u : M → ℂ} (hu : ContMDiff I 𝓘(ℝ, ℂ) n u) :
     ContMDiff I 𝓘(ℝ) n (fun y ↦ (u y).im) :=
-  fun x ↦ (hu x).im I
+  fun x ↦ (hu x).im
 
 /-- The real part of a complex function is differentiable at a point where the function is. -/
 theorem MDifferentiableAt.re {u : M → ℂ} {x : M} (hu : MDifferentiableAt I 𝓘(ℝ, ℂ) u x) :
@@ -65,9 +65,9 @@ theorem MDifferentiableAt.im {u : M → ℂ} {x : M} (hu : MDifferentiableAt I �
 /-- The real part of a differentiable complex function is differentiable. -/
 theorem MDifferentiable.re {u : M → ℂ} (hu : MDifferentiable I 𝓘(ℝ, ℂ) u) :
     MDifferentiable I 𝓘(ℝ) (fun y ↦ (u y).re) :=
-  fun x ↦ (hu x).re I
+  fun x ↦ (hu x).re
 
 /-- The imaginary part of a differentiable complex function is differentiable. -/
 theorem MDifferentiable.im {u : M → ℂ} (hu : MDifferentiable I 𝓘(ℝ, ℂ) u) :
     MDifferentiable I 𝓘(ℝ) (fun y ↦ (u y).im) :=
-  fun x ↦ (hu x).im I
+  fun x ↦ (hu x).im
