@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
-import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 
 /-!
 # Kullback–Leibler divergence in terms of the reciprocal density
@@ -23,29 +23,7 @@ open scoped ENNReal
 
 namespace InformationTheory
 
-variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-
-omit [IsFiniteMeasure μ] in
-private theorem ac_of_ae_pos_reverse_rnDeriv
-    (h : ∀ᵐ x ∂μ, 0 < (ν.rnDeriv μ x).toReal) : μ ≪ ν := by
-  refine (withDensity_inv_same (Measure.measurable_rnDeriv ν μ) ?_ (Measure.rnDeriv_ne_top _ _)
-    ).symm.absolutelyContinuous.trans ?_
-  · filter_upwards [h] with x hx
-    exact fun he ↦ by simp [he] at hx
-  · exact (withDensity_absolutelyContinuous _ _).trans
-      ((Measure.withDensity_rnDeriv_le ν μ).absolutelyContinuous)
-
-private theorem ae_pos_reverse_rnDeriv_of_ac (h : μ ≪ ν) :
-    ∀ᵐ x ∂μ, 0 < (ν.rnDeriv μ x).toReal := by
-  filter_upwards [Measure.rnDeriv_pos' h, Measure.rnDeriv_ne_top ν μ] with x hx htop
-  exact ENNReal.toReal_pos hx.ne' htop
-
-private theorem llr_ae_eq_neg_log_reverse_rnDeriv (h : μ ≪ ν) :
-    llr μ ν =ᵐ[μ] fun x ↦ -Real.log (ν.rnDeriv μ x).toReal := by
-  filter_upwards [Measure.inv_rnDeriv' h] with x hx
-  simp only [Pi.inv_apply] at hx
-  simp only [llr_def, ← hx, ENNReal.toReal_inv, Real.log_inv]
+variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} [SigmaFinite μ] [SigmaFinite ν]
 
 /-- The finite value of the divergence in terms of the density of `ν` relative to `μ`.
 The singular part of `ν` contributes to its total mass. -/
@@ -54,8 +32,10 @@ theorem klDiv_of_ae_pos_reverse_rnDeriv
     (hlog : Integrable (fun x ↦ Real.log (ν.rnDeriv μ x).toReal) μ) :
     klDiv μ ν = ENNReal.ofReal (ν.real univ - μ.real univ -
       ∫ x, Real.log (ν.rnDeriv μ x).toReal ∂μ) := by
-  have hac := ac_of_ae_pos_reverse_rnDeriv hpos
-  have hllr := llr_ae_eq_neg_log_reverse_rnDeriv hac
+  have hac : μ ≪ ν := Measure.absolutelyContinuous_iff_ae_rnDeriv_pos.2 <| by
+    filter_upwards [hpos] with x hx using ENNReal.toReal_pos_iff.1 hx |>.1
+  have hllr : llr μ ν =ᵐ[μ] fun x ↦ -Real.log (ν.rnDeriv μ x).toReal :=
+    (neg_llr hac).mono fun _ hx ↦ neg_eq_iff_eq_neg.1 hx
   rw [klDiv_of_ac_of_integrable hac (hlog.neg.congr hllr.symm),
     integral_congr_ae hllr, integral_neg]
   congr 1
@@ -75,9 +55,10 @@ theorem klDiv_eq_top_iff_reverse_rnDeriv :
     by_cases hac : μ ≪ ν
     · apply klDiv_of_not_integrable
       intro hllr
-      have hneg := hllr.congr (llr_ae_eq_neg_log_reverse_rnDeriv hac)
-      refine h ⟨ae_pos_reverse_rnDeriv_of_ac hac, hneg.neg.congr (.of_forall fun x ↦ ?_)⟩
-      simp
+      refine h ⟨?_, (hllr.neg.congr (neg_llr hac)).congr (.of_forall fun _ ↦ rfl)⟩
+      filter_upwards [Measure.absolutelyContinuous_iff_ae_rnDeriv_pos.1 hac,
+        Measure.rnDeriv_ne_top ν μ] with x hx htop
+      exact ENNReal.toReal_pos hx.ne' htop
     · exact klDiv_of_not_ac hac
 
 end InformationTheory
