@@ -9,10 +9,12 @@ public import Mathlib.Data.PNat.Basic
 public import Mathlib.GroupTheory.Divisible
 
 import Mathlib.Algebra.Category.Grp.Injective
-import Mathlib.Data.Rat.Cast.CharZero
 
 /-!
-# Divisibility on `Additive` and compatible root families
+# Divisible subgroups and compatible root families
+
+`AddSubgroup.IsDivisible` expresses divisibility of a subgroup without choosing division
+operations.
 
 An `ℕ`-rootable monoid `G` becomes an `ℕ`-divisible additive monoid under `Additive G`:
 `Additive.instDivisibleByNat` transfers `RootableBy G ℕ` to `DivisibleBy (Additive G) ℕ`.
@@ -29,6 +31,7 @@ vanishing on `S` and sending `d` to `c`.
 
 ## Main definitions
 
+* `AddSubgroup.IsDivisible`: a subgroup in which multiplication by every `n ≠ 0` is surjective.
 * `Additive.instDivisibleByNat`: transfers `RootableBy G ℕ` on a monoid `G` to
   `DivisibleBy (Additive G) ℕ`.
 
@@ -47,6 +50,63 @@ vanishing on `S` and sending `d` to `c`.
 -/
 
 public section
+
+open Function
+
+namespace AddSubgroup
+
+section AddGroup
+
+variable {A B : Type*} [AddGroup A] [AddGroup B]
+
+/-- An additive subgroup `D` is **divisible** if every element of `D` is an `n`-fold multiple of
+an element of `D` for every `n ≠ 0`. -/
+def IsDivisible (D : AddSubgroup A) : Prop :=
+  ∀ n : ℕ, n ≠ 0 → ∀ x ∈ D, ∃ y ∈ D, n • y = x
+
+theorem isDivisible_def {D : AddSubgroup A} :
+    D.IsDivisible ↔ ∀ n : ℕ, n ≠ 0 → ∀ x ∈ D, ∃ y ∈ D, n • y = x :=
+  Iff.rfl
+
+/-- A subgroup is divisible exactly when multiplication by every `n ≠ 0` is surjective on it. -/
+theorem isDivisible_iff_surjective_nsmul {D : AddSubgroup A} :
+    D.IsDivisible ↔ ∀ n : ℕ, n ≠ 0 → Surjective fun y : D ↦ n • y := by
+  refine ⟨fun hD n hn x ↦ ?_, fun hD n hn x hx ↦ ?_⟩
+  · obtain ⟨y, hy, hyx⟩ := hD n hn x x.property
+    exact ⟨⟨y, hy⟩, Subtype.ext hyx⟩
+  · obtain ⟨y, hy⟩ := hD n hn ⟨x, hx⟩
+    exact ⟨y, y.property, congrArg Subtype.val hy⟩
+
+/-- A subgroup is divisible exactly when it carries a Mathlib `DivisibleBy _ ℕ` structure. -/
+theorem isDivisible_iff_nonempty_divisibleBy {D : AddSubgroup A} :
+    D.IsDivisible ↔ Nonempty (DivisibleBy D ℕ) := by
+  rw [isDivisible_iff_surjective_nsmul]
+  exact ⟨fun h ↦ ⟨divisibleByOfSMulRightSurj D ℕ fun hn ↦ h _ hn⟩,
+    fun ⟨_⟩ _ hn ↦ DivisibleBy.surjective_smul D ℕ hn⟩
+
+/-- The whole group is divisible exactly when multiplication by every `n ≠ 0` is surjective. -/
+theorem isDivisible_top_iff :
+    (⊤ : AddSubgroup A).IsDivisible ↔ ∀ n : ℕ, n ≠ 0 → Surjective fun x : A ↦ n • x :=
+  ⟨fun h n hn x ↦ (h n hn x trivial).imp fun _ hy ↦ hy.2,
+    fun h n hn x _ ↦ (h n hn x).imp fun _ hy ↦ ⟨trivial, hy⟩⟩
+
+@[simp]
+theorem isDivisible_bot : (⊥ : AddSubgroup A).IsDivisible := fun _ _ x hx ↦
+  ⟨0, zero_mem _, by rw [(mem_bot).1 hx, smul_zero]⟩
+
+namespace IsDivisible
+
+/-- The image of a divisible subgroup under an additive homomorphism is divisible. -/
+theorem map {D : AddSubgroup A} (hD : D.IsDivisible) (f : A →+ B) : (D.map f).IsDivisible := by
+  rintro n hn _ ⟨x, hx, rfl⟩
+  obtain ⟨y, hy, rfl⟩ := hD n hn x hx
+  exact ⟨f y, mem_map_of_mem f hy, (map_nsmul f n y).symm⟩
+
+end IsDivisible
+
+end AddGroup
+
+end AddSubgroup
 
 namespace Additive
 

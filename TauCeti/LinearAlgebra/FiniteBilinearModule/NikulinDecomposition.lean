@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.FiniteBilinearModule.Dyadic.SmallRelations
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.GaussSum
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Primary.Component
 import TauCeti.Algebra.Group.Primary.Generators
-import TauCeti.GroupTheory.Torsion
+import TauCeti.GroupTheory.Torsion.Basic
 
 /-!
 # Generator decompositions of finite quadratic modules
