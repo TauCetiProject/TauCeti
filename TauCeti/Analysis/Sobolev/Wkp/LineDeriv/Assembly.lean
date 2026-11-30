@@ -100,11 +100,7 @@ theorem exists_value_eq_and_norm_le_of_forall_hasWeakLineDerivOn
       ‖iteratedGradient k w‖ ≤ (Fintype.card ι : ℝ) ^ k * ∑ i, ‖d i‖ ∧
       ‖w‖ ≤ ‖u‖ + (∑ j ∈ Finset.range (k + 1), (Fintype.card ι : ℝ) ^ j) *
         ∑ i, ‖d i‖ := by
-  obtain ⟨w, hw⟩ := exists_value_eq_of_forall_hasWeakLineDerivOn b u k fun i => ⟨d i, hd i⟩
-  have heq (i : ι) : lineDerivL (b i) k w = d i := by
-    apply lineDerivL_eq_of_hasWeakLineDerivOn
-    rw [hw]
-    exact hd i
+  obtain ⟨w, hw, heq⟩ := exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn b u k d hd
   refine ⟨w, hw, ?_, ?_⟩
   · simpa only [heq] using norm_iteratedGradient_le_sum_norm_lineDerivL b k w
   · simpa only [heq, hw] using norm_le_norm_value_add_sum_norm_lineDerivL b k w
