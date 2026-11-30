@@ -127,13 +127,13 @@ theorem IsRationalCompletion.congr_pairOfDefinition (h : IsRationalCompletion P 
       (_ : @IsTopologicalRing S u.toTopologicalSpace _) (φ : A →+* @Completion S u) : Prop :=
     ∃ e : Completion S ≃+* B,
       Continuous e ∧ Continuous e.symm ∧ e.toRingHom.comp φ = algebraMap A B
-  have hF : F (P.locUniformSpace T s S hden) (P.isUniformAddGroup_locUniformSpace T s S hden)
-        (P.isTopologicalRing_locUniformSpace T s S hden) (P.toCompletionLoc T s S hden) =
-      F (P'.locUniformSpace T s S hden') (P'.isUniformAddGroup_locUniformSpace T s S hden')
-        (P'.isTopologicalRing_locUniformSpace T s S hden') (P'.toCompletionLoc T s S hden') := by
+  exact (show F (P.locUniformSpace T s S hden) (P.isUniformAddGroup_locUniformSpace T s S hden)
+      (P.isTopologicalRing_locUniformSpace T s S hden) (P.toCompletionLoc T s S hden) =
+    F (P'.locUniformSpace T s S hden') (P'.isUniformAddGroup_locUniformSpace T s S hden')
+      (P'.isTopologicalRing_locUniformSpace T s S hden') (P'.toCompletionLoc T s S hden') by
     have _ := PairOfDefinition.locUniformSpace_congr_pairOfDefinition P P' T s S hden hden'
-    have _ := PairOfDefinition.toCompletionLoc_heq_pairOfDefinition P P' T s S hden hden'; congr!
-  exact hF.mp h
+    have _ := PairOfDefinition.toCompletionLoc_heq_pairOfDefinition P P' T s S hden hden'
+    congr!).mp h
 /-- Equivalence form of `IsRationalCompletion.congr_pairOfDefinition`. -/
 theorem isRationalCompletion_congr_pairOfDefinition (P P' : PairOfDefinition A) (T : Finset A)
     (s : A) (hT : IsOpen (Ideal.span (T : Set A) : Set A))
@@ -187,11 +187,11 @@ theorem IsRationalCompletion.ringHom_ext_of_continuous (h : IsRationalCompletion
     {C : Type*} [Semiring C] [TopologicalSpace C] [T2Space C] {f g : B →+* C} (hf : Continuous f)
     (hg : Continuous g) (hfg : f.comp (algebraMap A B) = g.comp (algebraMap A B)) : f = g := by
   obtain ⟨e, he, -⟩ := h
-  have hfe := P.completion_locTopology_ringHom_ext_of_continuous T s (Localization.Away s)
-    (P.hasDenominatorPower_of_isOpen_span T s _ hT) (f.comp e.toRingHom) (g.comp e.toRingHom)
-    (hf.comp he) (hg.comp he) (RingHom.ext fun a ↦ by
-      simpa [← algebraMap_ratLoc, e.commutes] using RingHom.congr_fun hfg a)
-  exact RingHom.ext fun x ↦ by simpa using congrArg (· (e.symm x)) hfe
+  exact RingHom.ext fun x ↦ by
+    simpa using congrArg (· (e.symm x)) (P.completion_locTopology_ringHom_ext_of_continuous T s
+      (Localization.Away s) (P.hasDenominatorPower_of_isOpen_span T s _ hT) (f.comp e.toRingHom)
+      (g.comp e.toRingHom) (hf.comp he) (hg.comp he) (RingHom.ext fun a ↦ by
+        simpa [← algebraMap_ratLoc, e.commutes] using RingHom.congr_fun hfg a))
 /-- Two continuous `A`-algebra homomorphisms out of a model of `A⟨T/s⟩` into a Hausdorff
 `A`-algebra are equal. -/
 theorem IsRationalCompletion.algHom_ext_of_continuous (h : IsRationalCompletion P T s hT B)
@@ -262,9 +262,8 @@ theorem IsRationalCompletion.existsUnique_continuous_algHom_of_refines
   have hpow : ∀ t ∈ T, IsPowerBounded (algebraMap A (ratLoc P T' s' hden') t * ↑hu.unit⁻¹) := by
     intro t ht; rcases hTT' t ht with rfl | ht'
     · rw [IsUnit.mul_val_inv]; exact isPowerBounded_one
-    · have hinv : (↑hu.unit⁻¹ : ratLoc P T' s' hden') = ↑hu₀.unit⁻¹ := congrArg
-        (fun u : (ratLoc P T' s' hden')ˣ ↦ (↑u⁻¹ : ratLoc P T' s' hden'))
-        (Units.ext (by simp [algebraMap_ratLoc]))
+    · have hinv : (↑hu.unit⁻¹ : ratLoc P T' s' hden') = ↑hu₀.unit⁻¹ := by
+        congr 2; exact Units.ext (RingHom.congr_fun (algebraMap_ratLoc P T' s' hden') s)
       rw [hinv, algebraMap_ratLoc]; exact P.isPowerBounded_toCompletionLoc_mul_unit_inv T' s' _
         hden' hs' hu₀ (Finset.mem_coe.mpr ht')
   obtain ⟨g, hg, -⟩ := h.existsUnique_continuous_algHom

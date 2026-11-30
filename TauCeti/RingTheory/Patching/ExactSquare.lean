@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.RingTheory.Localization.Away.MayerVietoris
+import TauCeti.RingTheory.Subring.Basic
 
 /-!
 # Exact squares of commutative rings
@@ -128,23 +129,18 @@ theorem ExactSquare.existsUnique_of_exact (h : ExactSquare R R₁ R₂ L) {a₁ 
 
 section Lift
 variable {T : Type*} [Semiring T]
-private noncomputable def ExactSquare.prodRangeEquiv (h : ExactSquare R R₁ R₂ L) :
-    R ≃+* ((algebraMap R R₁).prod (algebraMap R R₂)).range :=
-  let ι := (algebraMap R R₁).prod (algebraMap R R₂)
-  RingEquiv.ofBijective ι.rangeRestrict
-    ⟨ι.injective_codRestrict.mpr h.injective, ι.rangeRestrict_surjective⟩
 /-- Pullback universal property of an exact square: lift compatible `f₁ : T →+* R₁` and
 `f₂ : T →+* R₂` along `R → R₁ × R₂`. -/
 noncomputable def ExactSquare.lift (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
     (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) : T →+* R :=
-  h.prodRangeEquiv.symm.toRingHom.comp ((f₁.prod f₂).codRestrict _ fun t ↦
-    (h.exact (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t)))
+  (RingEquiv.ofInjective ((algebraMap R R₁).prod (algebraMap R R₂)) h.injective).symm.toRingHom.comp
+    ((f₁.prod f₂).codRestrict _ fun t ↦
+      (h.exact (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t)))
 private theorem ExactSquare.prod_lift (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁) (f₂ : T →+* R₂)
     (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) (t : T) :
     (algebraMap R R₁ (h.lift f₁ f₂ hf t), algebraMap R R₂ (h.lift f₁ f₂ hf t)) =
       (f₁ t, f₂ t) :=
-  congrArg Subtype.val (h.prodRangeEquiv.apply_symm_apply ((f₁.prod f₂).codRestrict _ (fun t ↦
-    (h.exact (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t))) t))
+  RingEquiv.apply_ofInjective_symm ((algebraMap R R₁).prod (algebraMap R R₂)) h.injective _
 @[simp] theorem ExactSquare.algebraMap_lift_left (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
     (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) (t : T) :
     algebraMap R R₁ (h.lift f₁ f₂ hf t) = f₁ t := congrArg Prod.fst (h.prod_lift f₁ f₂ hf t)
@@ -381,3 +377,4 @@ theorem exact_patchingDiagonal_patchingDifference :
 end ExactSquare
 
 end TauCeti
+end

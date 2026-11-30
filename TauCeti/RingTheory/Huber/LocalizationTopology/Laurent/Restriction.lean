@@ -32,8 +32,10 @@ algebra, and scalar-tower API, and specializes them to the canonical `ratLoc` mo
   `existsUnique_continuous_algHom_laurentRight`, `continuous_laurentLeftAlgHom`,
   `continuous_laurentRightAlgHom`, `isScalarTower_laurentLeft`, and `isScalarTower_laurentRight`.
 * `TauCeti.Huber.continuous_laurentLeftAlgHom`, `continuous_laurentRightAlgHom`,
-  `laurentLeftAlgHom_coe`, `laurentRightAlgHom_coe`, `isScalarTower_laurentLeft`, and
-  `isScalarTower_laurentRight`.
+  `laurentLeftAlgHom_coe`, `laurentRightAlgHom_coe`,
+  `IsRationalCompletion.ratLocEquiv_laurentLeftAlgHom`,
+  `IsRationalCompletion.ratLocEquiv_laurentRightAlgHom`,
+  `isScalarTower_laurentLeft`, and `isScalarTower_laurentRight`.
 -/
 
 public section
@@ -77,7 +79,8 @@ noncomputable def IsRationalCompletion.laurentLeftAlgHom
 /-- `IsRationalCompletion.laurentLeftAlgHom` is continuous. -/
 theorem IsRationalCompletion.continuous_laurentLeftAlgHom
     (h₁ : IsRationalCompletion P {f, 1} 1 hT₁ B₁)
-    (h₁₂ : IsRationalCompletion P {f * f, 1} f hT₁₂ B₁₂) : Continuous (h₁.laurentLeftAlgHom h₁₂) :=
+    (h₁₂ : IsRationalCompletion P {f * f, 1} f hT₁₂ B₁₂) :
+    Continuous (h₁.laurentLeftAlgHom h₁₂) :=
   (h₁.existsUnique_continuous_algHom_laurentLeft h₁₂).choose_spec.1
 /-- Canonical `B₁`-algebra structure on `B₁₂` induced by
 `IsRationalCompletion.laurentLeftAlgHom`. -/
@@ -150,122 +153,128 @@ intertwines the two canonical maps from `Localization.Away f`. -/
     h₂.laurentRightAlgHom h₁₂ (h₂.localizationAlgHom x) = h₁₂.localizationAlgHom x :=
   h₂.map_localizationAlgHom h₁₂ (RingHom.ext (h₂.laurentRightAlgHom h₁₂).commutes) x
 end Models
+section RatLoc
+variable (P : PairOfDefinition A) (f : A)
+  {hden₁ : P.HasDenominatorPower ({f, 1} : Finset A) 1 (Localization.Away (1 : A))}
+  {hden₂ : P.HasDenominatorPower ({1} : Finset A) f (Localization.Away f)}
+  {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)}
+private theorem isRatLoc₁ (hden₁) : IsRationalCompletion P {f, 1} 1
+    (isOpen_span_of_one_mem (by simp)) (ratLoc P {f, 1} 1 hden₁) := isRationalCompletion_ratLoc ..
+omit [DecidableEq A] in
+private theorem isRatLoc₂ (hden₂) : IsRationalCompletion P {1} f
+    (isOpen_span_of_one_mem (by simp)) (ratLoc P {1} f hden₂) := isRationalCompletion_ratLoc ..
+private theorem isRatLoc₁₂ (hden₁₂) : IsRationalCompletion P {f * f, 1} f
+    (isOpen_span_of_one_mem (by simp)) (ratLoc P {f * f, 1} f hden₁₂) :=
+  isRationalCompletion_ratLoc ..
 /-- Canonical continuous `A`-algebra transition map `A⟨{f, 1}/1⟩ →ₐ[A] A⟨{f², 1}/f⟩` between
 `ratLoc` models. -/
-noncomputable def laurentLeftAlgHom (P : PairOfDefinition A) (f : A)
-    {hden₁ : P.HasDenominatorPower ({f, 1} : Finset A) 1 (Localization.Away (1 : A))}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+noncomputable def laurentLeftAlgHom :
     ratLoc P {f, 1} 1 hden₁ →ₐ[A] ratLoc P {f * f, 1} f hden₁₂ :=
-  (isRationalCompletion_ratLoc P {f, 1} 1 (isOpen_span_of_one_mem (by simp))).laurentLeftAlgHom
-    (isRationalCompletion_ratLoc P {f * f, 1} f (isOpen_span_of_one_mem (by simp)))
+  (isRatLoc₁ P f hden₁).laurentLeftAlgHom (isRatLoc₁₂ P f hden₁₂)
 /-- `laurentLeftAlgHom` is continuous. -/
-theorem continuous_laurentLeftAlgHom (P : PairOfDefinition A) (f : A)
-    {hden₁ : P.HasDenominatorPower ({f, 1} : Finset A) 1 (Localization.Away (1 : A))}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+theorem continuous_laurentLeftAlgHom :
     Continuous (laurentLeftAlgHom P f (hden₁ := hden₁) (hden₁₂ := hden₁₂)) :=
-  (isRationalCompletion_ratLoc P {f, 1} 1
-    (isOpen_span_of_one_mem (by simp))).continuous_laurentLeftAlgHom _
+  (isRatLoc₁ P f hden₁).continuous_laurentLeftAlgHom (isRatLoc₁₂ P f hden₁₂)
 /-- On the dense image of `A₁`, `laurentLeftAlgHom` sends `1` to `f / f`. -/
-@[simp] theorem laurentLeftAlgHom_coe (P : PairOfDefinition A) (f : A)
-    {hden₁ : P.HasDenominatorPower ({f, 1} : Finset A) 1 (Localization.Away (1 : A))}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)}
-    (x : Localization.Away (1 : A)) :
+@[simp] theorem laurentLeftAlgHom_coe (x : Localization.Away (1 : A)) :
     laurentLeftAlgHom P f (hden₁ := hden₁) (hden₁₂ := hden₁₂)
         (@Completion.coe' _ (P.locUniformSpace _ 1 _ hden₁) x) =
       @Completion.coe' _ (P.locUniformSpace _ f _ hden₁₂) (IsLocalization.Away.lift (1 : A)
         (IsLocalization.Away.isUnit_of_dvd f ⟨f, (one_mul f).symm⟩) x) := by
   simpa only [laurentLeftAlgHom, localizationAlgHom_ratLoc] using
-    (isRationalCompletion_ratLoc P {f, 1} 1
-      (isOpen_span_of_one_mem (by simp))).laurentLeftAlgHom_localizationAlgHom
-      (isRationalCompletion_ratLoc P {f * f, 1} f (isOpen_span_of_one_mem (by simp))) x
+    (isRatLoc₁ P f hden₁).laurentLeftAlgHom_localizationAlgHom (isRatLoc₁₂ P f hden₁₂) x
 /-- Canonical continuous `A`-algebra transition map `A⟨{1}/f⟩ →ₐ[A] A⟨{f², 1}/f⟩` between `ratLoc`
 models. -/
-noncomputable def laurentRightAlgHom (P : PairOfDefinition A) (f : A)
-    {hden₂ : P.HasDenominatorPower ({1} : Finset A) f (Localization.Away f)}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+noncomputable def laurentRightAlgHom :
     ratLoc P {1} f hden₂ →ₐ[A] ratLoc P {f * f, 1} f hden₁₂ :=
-  (isRationalCompletion_ratLoc P {1} f (isOpen_span_of_one_mem (by simp))).laurentRightAlgHom
-    (isRationalCompletion_ratLoc P {f * f, 1} f (isOpen_span_of_one_mem (by simp)))
+  (isRatLoc₂ P f hden₂).laurentRightAlgHom (isRatLoc₁₂ P f hden₁₂)
 /-- `laurentRightAlgHom` is continuous. -/
-theorem continuous_laurentRightAlgHom (P : PairOfDefinition A) (f : A)
-    {hden₂ : P.HasDenominatorPower ({1} : Finset A) f (Localization.Away f)}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+theorem continuous_laurentRightAlgHom :
     Continuous (laurentRightAlgHom P f (hden₂ := hden₂) (hden₁₂ := hden₁₂)) :=
-  (isRationalCompletion_ratLoc P {1} f
-    (isOpen_span_of_one_mem (by simp))).continuous_laurentRightAlgHom _
+  (isRatLoc₂ P f hden₂).continuous_laurentRightAlgHom (isRatLoc₁₂ P f hden₁₂)
 /-- On the dense image of `A_f`, `laurentRightAlgHom` fixes each fraction elementwise. -/
-@[simp] theorem laurentRightAlgHom_coe (P : PairOfDefinition A) (f : A)
-    {hden₂ : P.HasDenominatorPower ({1} : Finset A) f (Localization.Away f)}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)}
-    (x : Localization.Away f) :
+@[simp] theorem laurentRightAlgHom_coe (x : Localization.Away f) :
     laurentRightAlgHom P f (hden₂ := hden₂) (hden₁₂ := hden₁₂)
         (@Completion.coe' _ (P.locUniformSpace _ f _ hden₂) x) =
       @Completion.coe' _ (P.locUniformSpace _ f _ hden₁₂) x := by
   simpa only [laurentRightAlgHom, localizationAlgHom_ratLoc] using
-    (isRationalCompletion_ratLoc P {1} f
-      (isOpen_span_of_one_mem (by simp))).laurentRightAlgHom_localizationAlgHom
-      (isRationalCompletion_ratLoc P {f * f, 1} f (isOpen_span_of_one_mem (by simp))) x
+    (isRatLoc₂ P f hden₂).laurentRightAlgHom_localizationAlgHom (isRatLoc₁₂ P f hden₁₂) x
 /-- Canonical `A⟨{f, 1}/1⟩`-algebra structure on `A⟨{f², 1}/f⟩` induced by `laurentLeftAlgHom`. -/
-@[instance_reducible] noncomputable def laurentLeftAlgebra (P : PairOfDefinition A) (f : A)
-    {hden₁ : P.HasDenominatorPower ({f, 1} : Finset A) 1 (Localization.Away (1 : A))}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+@[instance_reducible] noncomputable def laurentLeftAlgebra :
     Algebra (ratLoc P {f, 1} 1 hden₁) (ratLoc P {f * f, 1} f hden₁₂) :=
-  (isRationalCompletion_ratLoc P {f, 1} 1 (isOpen_span_of_one_mem (by simp))).laurentLeftAlgebra
-    (isRationalCompletion_ratLoc P {f * f, 1} f (isOpen_span_of_one_mem (by simp)))
+  (isRatLoc₁ P f hden₁).laurentLeftAlgebra (isRatLoc₁₂ P f hden₁₂)
 scoped[TauCeti.Huber.Laurent] attribute [instance] TauCeti.Huber.laurentLeftAlgebra
 /-- Canonical `A⟨{1}/f⟩`-algebra structure on `A⟨{f², 1}/f⟩` induced by `laurentRightAlgHom`. -/
-@[instance_reducible] noncomputable def laurentRightAlgebra (P : PairOfDefinition A) (f : A)
-    {hden₂ : P.HasDenominatorPower ({1} : Finset A) f (Localization.Away f)}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+@[instance_reducible] noncomputable def laurentRightAlgebra :
     Algebra (ratLoc P {1} f hden₂) (ratLoc P {f * f, 1} f hden₁₂) :=
-  (isRationalCompletion_ratLoc P {1} f (isOpen_span_of_one_mem (by simp))).laurentRightAlgebra
-    (isRationalCompletion_ratLoc P {f * f, 1} f (isOpen_span_of_one_mem (by simp)))
+  (isRatLoc₂ P f hden₂).laurentRightAlgebra (isRatLoc₁₂ P f hden₁₂)
 scoped[TauCeti.Huber.Laurent] attribute [instance] TauCeti.Huber.laurentRightAlgebra
 section ScopedAPI
 open scoped TauCeti.Huber.Laurent
 /-- The structure map of `laurentLeftAlgebra` is `laurentLeftAlgHom`. -/
-@[simp] theorem algebraMap_laurentLeftAlgebra (P : PairOfDefinition A) (f : A)
-    {hden₁ : P.HasDenominatorPower ({f, 1} : Finset A) 1 (Localization.Away (1 : A))}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+@[simp] theorem algebraMap_laurentLeftAlgebra :
     algebraMap (ratLoc P {f, 1} 1 hden₁) (ratLoc P {f * f, 1} f hden₁₂) =
       (laurentLeftAlgHom P f (hden₁ := hden₁) (hden₁₂ := hden₁₂)).toRingHom := by rfl
 /-- The structure map of `laurentRightAlgebra` is `laurentRightAlgHom`. -/
-@[simp] theorem algebraMap_laurentRightAlgebra (P : PairOfDefinition A) (f : A)
-    {hden₂ : P.HasDenominatorPower ({1} : Finset A) f (Localization.Away f)}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+@[simp] theorem algebraMap_laurentRightAlgebra :
     algebraMap (ratLoc P {1} f hden₂) (ratLoc P {f * f, 1} f hden₁₂) =
       (laurentRightAlgHom P f (hden₂ := hden₂) (hden₁₂ := hden₁₂)).toRingHom := by rfl
 /-- The structure map of `laurentLeftAlgebra` is continuous. -/
-theorem continuous_algebraMap_laurentLeftAlgebra (P : PairOfDefinition A) (f : A)
-    {hden₁ : P.HasDenominatorPower ({f, 1} : Finset A) 1 (Localization.Away (1 : A))}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+theorem continuous_algebraMap_laurentLeftAlgebra :
     Continuous (algebraMap (ratLoc P {f, 1} 1 hden₁) (ratLoc P {f * f, 1} f hden₁₂)) :=
   continuous_laurentLeftAlgHom P f
 /-- The structure map of `laurentRightAlgebra` is continuous. -/
-theorem continuous_algebraMap_laurentRightAlgebra (P : PairOfDefinition A) (f : A)
-    {hden₂ : P.HasDenominatorPower ({1} : Finset A) f (Localization.Away f)}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+theorem continuous_algebraMap_laurentRightAlgebra :
     Continuous (algebraMap (ratLoc P {1} f hden₂) (ratLoc P {f * f, 1} f hden₁₂)) :=
   continuous_laurentRightAlgHom P f
 /-- `laurentLeftAlgebra` makes `A → A⟨{f, 1}/1⟩ → A⟨{f², 1}/f⟩` a scalar tower. -/
-theorem isScalarTower_laurentLeft (P : PairOfDefinition A) (f : A)
-    {hden₁ : P.HasDenominatorPower ({f, 1} : Finset A) 1 (Localization.Away (1 : A))}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+theorem isScalarTower_laurentLeft :
     IsScalarTower A (ratLoc P {f, 1} 1 hden₁) (ratLoc P {f * f, 1} f hden₁₂) :=
-  (isRationalCompletion_ratLoc P {f, 1} 1
-    (isOpen_span_of_one_mem (by simp))).isScalarTower_laurentLeft
-    (isRationalCompletion_ratLoc P {f * f, 1} f (isOpen_span_of_one_mem (by simp)))
+  (isRatLoc₁ P f hden₁).isScalarTower_laurentLeft (isRatLoc₁₂ P f hden₁₂)
 scoped[TauCeti.Huber.Laurent] attribute [instance] TauCeti.Huber.isScalarTower_laurentLeft
 /-- `laurentRightAlgebra` makes `A → A⟨{1}/f⟩ → A⟨{f², 1}/f⟩` a scalar tower. -/
-theorem isScalarTower_laurentRight (P : PairOfDefinition A) (f : A)
-    {hden₂ : P.HasDenominatorPower ({1} : Finset A) f (Localization.Away f)}
-    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)} :
+theorem isScalarTower_laurentRight :
     IsScalarTower A (ratLoc P {1} f hden₂) (ratLoc P {f * f, 1} f hden₁₂) :=
-  (isRationalCompletion_ratLoc P {1} f
-    (isOpen_span_of_one_mem (by simp))).isScalarTower_laurentRight
-    (isRationalCompletion_ratLoc P {f * f, 1} f (isOpen_span_of_one_mem (by simp)))
+  (isRatLoc₂ P f hden₂).isScalarTower_laurentRight (isRatLoc₁₂ P f hden₁₂)
 scoped[TauCeti.Huber.Laurent] attribute [instance] TauCeti.Huber.isScalarTower_laurentRight
 end ScopedAPI
+end RatLoc
+/-- `IsRationalCompletion.ratLocEquiv` intertwines `laurentLeftAlgHom` with
+`IsRationalCompletion.laurentLeftAlgHom`. -/
+theorem IsRationalCompletion.ratLocEquiv_laurentLeftAlgHom
+    {B₁ : Type*} [CommRing B₁] [TopologicalSpace B₁] [Algebra A B₁]
+    {hT₁ : IsOpen (Ideal.span (({f, 1} : Finset A) : Set A) : Set A)}
+    (h₁ : IsRationalCompletion P {f, 1} 1 hT₁ B₁)
+    (h₁₂ : IsRationalCompletion P {f * f, 1} f hT₁₂ B₁₂)
+    {hden₁ : P.HasDenominatorPower ({f, 1} : Finset A) 1 (Localization.Away (1 : A))}
+    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)}
+    (x : ratLoc P {f, 1} 1 hden₁) :
+    h₁₂.ratLocEquiv (Huber.laurentLeftAlgHom P f (hden₁ := hden₁) (hden₁₂ := hden₁₂) x) =
+      h₁.laurentLeftAlgHom h₁₂ (h₁.ratLocEquiv x) :=
+  have _ := h₁₂.t2Space
+  AlgHom.congr_fun ((isRatLoc₁ P f hden₁).algHom_ext_of_continuous
+    (f := h₁₂.ratLocEquiv.toAlgHom.comp (Huber.laurentLeftAlgHom P f))
+    (g := (h₁.laurentLeftAlgHom h₁₂).comp h₁.ratLocEquiv.toAlgHom)
+    (h₁₂.continuous_ratLocEquiv.comp (Huber.continuous_laurentLeftAlgHom P f))
+    ((h₁.continuous_laurentLeftAlgHom h₁₂).comp h₁.continuous_ratLocEquiv)) x
+/-- `IsRationalCompletion.ratLocEquiv` intertwines `laurentRightAlgHom` with
+`IsRationalCompletion.laurentRightAlgHom`. -/
+theorem IsRationalCompletion.ratLocEquiv_laurentRightAlgHom
+    {B₂ : Type*} [CommRing B₂] [TopologicalSpace B₂] [Algebra A B₂]
+    {hT₂ : IsOpen (Ideal.span (({1} : Finset A) : Set A) : Set A)}
+    (h₂ : IsRationalCompletion P {1} f hT₂ B₂)
+    (h₁₂ : IsRationalCompletion P {f * f, 1} f hT₁₂ B₁₂)
+    {hden₂ : P.HasDenominatorPower ({1} : Finset A) f (Localization.Away f)}
+    {hden₁₂ : P.HasDenominatorPower ({f * f, 1} : Finset A) f (Localization.Away f)}
+    (x : ratLoc P {1} f hden₂) :
+    h₁₂.ratLocEquiv (Huber.laurentRightAlgHom P f (hden₂ := hden₂) (hden₁₂ := hden₁₂) x) =
+      h₂.laurentRightAlgHom h₁₂ (h₂.ratLocEquiv x) :=
+  have _ := h₁₂.t2Space
+  AlgHom.congr_fun ((isRatLoc₂ P f hden₂).algHom_ext_of_continuous
+    (f := h₁₂.ratLocEquiv.toAlgHom.comp (Huber.laurentRightAlgHom P f))
+    (g := (h₂.laurentRightAlgHom h₁₂).comp h₂.ratLocEquiv.toAlgHom)
+    (h₁₂.continuous_ratLocEquiv.comp (Huber.continuous_laurentRightAlgHom P f))
+    ((h₂.continuous_laurentRightAlgHom h₁₂).comp h₂.continuous_ratLocEquiv)) x
 end LaurentTransition
 end TauCeti.Huber
 end

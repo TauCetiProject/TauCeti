@@ -390,9 +390,9 @@ variable {B : Type*} [CommRing B] [TopologicalSpace B] [Algebra A B]
 any model `B` of `A⟨T/s⟩`. -/
 noncomputable def rationalSectionRingEquiv :
     presentationLimit (P := P) Aplus (spaBasicOpen Aplus T s) ≃+* B :=
-  (((forget₂ TopCommRingCat CommRingCat).mapIso
-      (rationalSectionTopIso P hAplus T s hT)).commRingCatIsoToRingEquiv).trans
-    hB.ratLocEquiv.toRingEquiv
+  ((forget₂ TopCommRingCat CommRingCat).mapIso
+    (rationalSectionTopIso P hAplus T s hT)).commRingCatIsoToRingEquiv.trans
+      hB.ratLocEquiv.toRingEquiv
 /-- Explicit evaluation formula for `rationalSectionRingEquiv`. -/
 theorem rationalSectionRingEquiv_apply
     (z : presentationLimit (P := P) Aplus (spaBasicOpen Aplus T s)) :
@@ -422,8 +422,7 @@ private theorem eqToHom_homOfRationalSubsetSubset_apply
         ((eqToHom (completionLocObj_obj P p.num p.den _ p.hasDenominatorPower)).val w) := by
   have heq := congrArg (fun φ : (TopCommRingCat.isCompleteSeparated.ι ⋙
       forget₂ TopCommRingCat CommRingCat).obj p.completionLocObj ⟶ _ ↦ φ w)
-    (map_homOfRationalSubsetSubset_comp_completionLocObjCommRingCatIso_hom
-      (P := P) (Aplus := Aplus) hAplus hsub)
+    (map_homOfRationalSubsetSubset_comp_completionLocObjCommRingCatIso_hom hAplus hsub)
   simp only [Presentation.completionLocObjCommRingCatIso_hom] at heq; exact heq
 private theorem ratLocEquiv_comp_ringHomOfRationalSubsetSubset
     (P : PairOfDefinition A) {Aplus : Subring A}
@@ -435,10 +434,9 @@ private theorem ratLocEquiv_comp_ringHomOfRationalSubsetSubset
     [CommRing B'] [TopologicalSpace B'] [Algebra A B'] [Algebra B B'] [IsScalarTower A B B']
     (hB : IsRationalCompletion P T s hT B) (hB' : IsRationalCompletion P T' s' hT' B')
     (hc : Continuous (algebraMap B B')) :
-    hB'.ratLocEquiv.toRingHom.comp
-        (ringHomOfRationalSubsetSubset P Aplus hAplus T s (Localization.Away s)
-          (P.hasDenominatorPower_of_isOpen_span T s _ hT)
-          T' s' (Localization.Away s') (P.hasDenominatorPower_of_isOpen_span T' s' _ hT') hsub) =
+    hB'.ratLocEquiv.toRingHom.comp (ringHomOfRationalSubsetSubset P Aplus hAplus T s
+        (Localization.Away s) (P.hasDenominatorPower_of_isOpen_span T s _ hT) T' s'
+        (Localization.Away s') (P.hasDenominatorPower_of_isOpen_span T' s' _ hT') hsub) =
       (algebraMap B B').comp hB.ratLocEquiv.toRingHom := by
   have : T2Space B' := hB'.t2Space
   let hden := P.hasDenominatorPower_of_isOpen_span T s (Localization.Away s) hT
@@ -447,11 +445,10 @@ private theorem ratLocEquiv_comp_ringHomOfRationalSubsetSubset
     (hB'.continuous_ratLocEquiv.comp
       (continuous_ringHomOfRationalSubsetSubset P Aplus hAplus T s _ hden T' s' _ hden' hsub))
     (hc.comp hB.continuous_ratLocEquiv) (RingHom.ext fun r ↦ ?_)
-  have hσr := RingHom.congr_fun
-    (ringHomOfRationalSubsetSubset_comp_toCompletionLoc P Aplus hAplus T s _ hden T' s' _ hden'
-      hsub) r; simp only [RingHom.comp_apply] at hσr
+  have hσr := RingHom.congr_fun (ringHomOfRationalSubsetSubset_comp_toCompletionLoc P Aplus hAplus
+    T s _ hden T' s' _ hden' hsub) r
   simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-    AlgEquiv.coe_toRingEquiv]
+    AlgEquiv.coe_toRingEquiv] at hσr ⊢
   rw [hB.ratLocEquiv.commutes r, algebraMap_ratLoc, hσr, ← algebraMap_ratLoc,
     hB'.ratLocEquiv.commutes r, IsScalarTower.algebraMap_apply A B B']
 /-- Under `rationalSectionRingEquiv`, restriction along an inclusion of rational opens agrees with

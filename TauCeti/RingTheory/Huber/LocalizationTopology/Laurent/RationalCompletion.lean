@@ -98,11 +98,11 @@ theorem IsRationalCompletion.surjective_sub_laurent
       rw [Subsingleton.elim i 0, Fin.coe_succEmb, Fin.succ_zero_eq_one']
       exact left_inv_eq_right_inv (by rw [mul_comm]; exact hmul₂) hmul₁₂
   have hrel : π₁₂ (1 - weightedX _ isWeightFamily_one_weight 0 *
-      weightedX _ isWeightFamily_one_weight 1) = 0 := by
-    rw [map_sub, map_one, map_mul, hX₀, hmul₁₂, sub_self]
-  intro y; obtain ⟨x₁, x₂, h⟩ := exists_sub_eq_of_surjective_of_map_laurentRelation_eq_zero
-    (modelEvalHom_surjective_overlap P f hT₁₂ h₁₂.ratLocEquiv) hρ₁ hρ₂ hrel y
-  exact ⟨(x₁, x₂), h⟩
+      weightedX _ isWeightFamily_one_weight 1) = 0 := by simp [hX₀, hmul₁₂]
+  exact fun y ↦ by
+    obtain ⟨x₁, x₂, h⟩ := exists_sub_eq_of_surjective_of_map_laurentRelation_eq_zero
+      (modelEvalHom_surjective_overlap P f hT₁₂ h₁₂.ratLocEquiv) hρ₁ hρ₂ hrel y
+    exact ⟨(x₁, x₂), h⟩
 /-- Scalar-tower form of `IsRationalCompletion.surjective_sub_laurent`, for `[Algebra B₁ B₁₂]`
 and `[Algebra B₂ B₁₂]`. -/
 theorem IsRationalCompletion.surjective_algebraMap_sub_laurent

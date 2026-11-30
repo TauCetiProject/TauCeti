@@ -32,15 +32,12 @@ example (p : ℕ) [Fact p.Prime] : GlueingSquare ℚ_[p] ℚ_[p] ℚ_[p] ℚ_[p]
 
 section Padic
 variable (p : ℕ) [Fact p.Prime]
-
 /-- Degenerate check: replacing the right-hand branch by `PUnit` yields a glueing square. -/
 example : GlueingSquare ℚ_[p] ℚ_[p] PUnit PUnit := GlueingSquare.of_subsingleton_right
-
 /-- Non-example (diagonal failure): `R₁ = R₂ = ℚ_[p]` mapping diagonally to `ℚ_[p] × ℚ_[p]`. -/
 example : ¬ GlueingSquare ℚ_[p] ℚ_[p] ℚ_[p] (ℚ_[p] × ℚ_[p]) := fun h ↦
   let ⟨⟨_, _⟩, hab⟩ := h.surjective (1, 0)
   one_ne_zero ((congrArg Prod.fst hab).symm.trans (congrArg Prod.snd hab))
-
 /-- Flat module recovery on `GlueingSquare.id ℚ_[p]` for `ℚ_[p] × ℚ_[p]`. -/
 noncomputable example : (ℚ_[p] × ℚ_[p]) ≃ₗ[ℚ_[p]]
     (GlueingDatum.ofModule ℚ_[p] ℚ_[p] ℚ_[p] ℚ_[p] (ℚ_[p] × ℚ_[p])).sections ℚ_[p] :=

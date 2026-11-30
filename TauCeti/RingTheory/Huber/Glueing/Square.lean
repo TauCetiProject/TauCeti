@@ -165,9 +165,8 @@ theorem GlueingSquare.congr {L₁ L₂ L₁₂ : Type*} [CommRing L₁] [CommRin
     continuous_algebraMap₁₁₂ := hmap₁ ▸ he₁₂.comp (h.continuous_algebraMap₁₁₂.comp he₁_symm)
     continuous_algebraMap₂₁₂ := hmap₂ ▸ he₁₂.comp (h.continuous_algebraMap₂₁₂.comp he₂_symm)
     isInducing := hι ▸ (H₁.prodCongr H₂).isInducing.comp h.isInducing
-    isStrictMap_sub := by
-      rw [hδ, Homeomorph.comp_isStrictMap_iff, Homeomorph.isStrictMap_comp_iff]
-      exact h.isStrictMap_sub
+    isStrictMap_sub := hδ ▸ ((Homeomorph.comp_isStrictMap_iff _).mpr <|
+      (Homeomorph.isStrictMap_comp_iff _).mpr h.isStrictMap_sub)
     denseRange_algebraMap₂₁₂ := hmap₂ ▸ H₁₂.surjective.denseRange.comp
       (h.denseRange_algebraMap₂₁₂.comp H₂.symm.surjective.denseRange
         h.continuous_algebraMap₂₁₂) he₁₂
@@ -211,10 +210,9 @@ theorem GlueingSquare.of_exact (hc₁ : Continuous (algebraMap R R₁))
   let δ : (R₁ × R₂) →ₗ[R] R₁₂ :=
     (IsScalarTower.toAlgHom R R₁ R₁₂).toLinearMap.comp (LinearMap.fst R R₁ R₂) -
       (IsScalarTower.toAlgHom R R₂ R₁₂).toLinearMap.comp (LinearMap.snd R R₁ R₂)
-  have hclosed : IsClosed (ι.range : Set (R₁ × R₂)) := by
-    rw [show (ι.range : Set _) = Set.range fun r ↦ (algebraMap R R₁ r, algebraMap R R₂ r) from rfl,
-      h.range_algebraMap_prod]
-    exact isClosed_eq (hc₁₁₂.comp continuous_fst) (hc₂₁₂.comp continuous_snd)
+  have hclosed : IsClosed (ι.range : Set (R₁ × R₂)) := show IsClosed (Set.range fun r ↦
+      (algebraMap R R₁ r, algebraMap R R₂ r)) from h.range_algebraMap_prod ▸
+    isClosed_eq (hc₁₁₂.comp continuous_fst) (hc₂₁₂.comp continuous_snd)
   exact {
     toExactSquare := h, continuous_algebraMap₁₁₂ := hc₁₁₂, continuous_algebraMap₂₁₂ := hc₂₁₂,
     isInducing := (Topology.isEmbedding_iff_isStrictMap_injective.mpr

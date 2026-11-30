@@ -66,8 +66,8 @@ private theorem existsUnique_presentationLimit_laurent {R : Type*} [CommRing R] 
   have hx' : (presentationLimitMap (P := P) (inf_le_left : U true ⊓ U false ≤ U true)).hom.val
         x₁' =
       (presentationLimitMap (P := P) (inf_le_right : U true ⊓ U false ≤ U false)).hom.val x₂ := by
-    have hinf : spaBasicOpen Aplus {f, 1} 1 ⊓ spaBasicOpen Aplus {1} f = U true ⊓ U false := by
-      rw [hU₁]; rfl
+    have hinf : spaBasicOpen Aplus {f, 1} 1 ⊓ spaBasicOpen Aplus {1} f = U true ⊓ U false :=
+      congrArg (· ⊓ spaBasicOpen Aplus {1} f) hU₁
     simpa only [x₁', presentationLimitMap_apply_presentationLimitMap_apply] using
       congrArg (presentationLimitMap (P := P) hinf.ge).hom.val hx
   obtain ⟨a, ha, hu⟩ := (isSheafFor_ofArrows_iff_existsUnique_presentationLimitMap P
@@ -114,18 +114,15 @@ private theorem presentationLimitMap_laurentInf_eq {Aplus : Subring R}
         (inf_le_right : spaBasicOpen Aplus {f, 1} 1 ⊓ spaBasicOpen Aplus {1} f ≤ _)).hom.val
       ((rationalSectionRingEquiv P hAplus {1} f hT₂ h₂).symm y₂) := by
   have hEq := spaBasicOpen_mul_self_one_eq_inf Aplus f
-  set e₁ := rationalSectionRingEquiv P hAplus {f, 1} 1 hT₁ h₁
-  set e₂ := rationalSectionRingEquiv P hAplus {1} f hT₂ h₂
-  set e₁₂ := rationalSectionRingEquiv P hAplus {f * f, 1} f hT₁₂ h₁₂
   have hInv : Function.LeftInverse (presentationLimitMap (P := P) hEq.ge).hom.val
       (presentationLimitMap (P := P) hEq.le).hom.val := fun z ↦ by
     rw [presentationLimitMap_apply_presentationLimitMap_apply, presentationLimitMap_refl]; rfl
-  refine hInv.injective (e₁₂.injective ?_)
+  refine hInv.injective ((rationalSectionRingEquiv P hAplus {f * f, 1} f hT₁₂ h₁₂).injective ?_)
   rw [presentationLimitMap_apply_presentationLimitMap_apply,
     presentationLimitMap_apply_presentationLimitMap_apply,
     rationalSectionRingEquiv_map_le P hAplus hT₁ hT₁₂ (hEq.le.trans inf_le_left) h₁ h₁₂ hc₁,
     rationalSectionRingEquiv_map_le P hAplus hT₂ hT₁₂ (hEq.le.trans inf_le_right) h₂ h₁₂ hc₂,
-    e₁.apply_symm_apply, e₂.apply_symm_apply, hy]
+    RingEquiv.apply_symm_apply, RingEquiv.apply_symm_apply, hy]
 
 /-- Over a complete Hausdorff Huber ring `R` with `IsSheafyForEveryPresentation Aplus`, the simple
 Laurent sequence `0 → R → R₁ × R₂ → R₁₂` is injective on `R` and exact in the middle. -/

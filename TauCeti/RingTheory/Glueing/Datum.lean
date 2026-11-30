@@ -29,7 +29,9 @@ flat `R`-module, `GlueingDatum.equivSectionsOfModule` recovers `N` from `Glueing
   `TauCeti.GlueingDatum.sectionsEquivPatchingData`, and
   `TauCeti.GlueingDatum.sectionsOfModuleEquivPatchedModule`.
 * `TauCeti.GlueingDatum.diff`, `sections`, `sectionsEquivSymm`, `fst`, `snd`, `lift`,
-  `baseChangeFst`, `baseChangeSnd`, `ofModule`, `toSectionsOfModule`, and `equivSectionsOfModule`.
+  `baseChangeFst`, `baseChangeSnd`, `ofModule`, `toSectionsOfModule`,
+  `ofModule_diff_eq_patchingDifference`, `subtype_comp_toSectionsOfModule`, and
+  `equivSectionsOfModule`.
 
 ## References
 
@@ -248,10 +250,10 @@ noncomputable def GlueingDatum.sectionsEquivPatchedModule (D : GlueingDatum R₁
     simp only [LinearEquiv.coe_coe, patchedTransition_tmul]
     rw [x.property, LinearEquiv.symm_apply_apply, BalancedExtension.tensorProductEquiv_symm_tmul]⟩
   invFun x := ⟨(x.fst, x.snd), by
-    have hx := congrArg (D.ψ₂ ∘ BalancedExtension.tensorProductEquiv R₂ R₁₂ M₂) x.apply_one_tmul_fst
     simpa only [mem_sections_iff, Function.comp_apply, LinearEquiv.coe_coe,
       patchedTransition_tmul, LinearEquiv.apply_symm_apply,
-      BalancedExtension.tensorProductEquiv_tmul] using hx⟩
+      BalancedExtension.tensorProductEquiv_tmul] using
+      congrArg (D.ψ₂ ∘ BalancedExtension.tensorProductEquiv R₂ R₁₂ M₂) x.apply_one_tmul_fst⟩
   map_add' _ _ := rfl; left_inv _ := rfl; right_inv _ := rfl
   map_smul' r x := PatchedModule.ext (algebraMap_smul R₁ r x.val.1).symm
     (algebraMap_smul R₂ r x.val.2).symm
@@ -281,8 +283,7 @@ theorem GlueingDatum.compareFst_sectionsEquivPatchedModule (D : GlueingDatum R�
     PatchedModule.compareFst (GlueingDatum.commSq R R₁ R₂ R₁₂) D.patchedTransition.toLinearMap
         ((BalancedExtension.tensorProductEquiv R R₁ _).symm
           (AlgebraTensorModule.congr (LinearEquiv.refl R₁ R₁) (D.sectionsEquivPatchedModule R) x)) =
-      D.baseChangeFst R x := by
-  induction x using TensorProduct.inductionOn with
+      D.baseChangeFst R x := by induction x using TensorProduct.inductionOn with
   | tmul _ _ => simp | add _ _ hx hy => simp only [map_add, hx, hy]
 /-- `PatchedModule.compareSnd` commutes with `D.baseChangeSnd` along `sectionsEquivPatchedModule`
 and `BalancedExtension.tensorProductEquiv`. -/
@@ -291,8 +292,7 @@ theorem GlueingDatum.compareSnd_sectionsEquivPatchedModule (D : GlueingDatum R�
     PatchedModule.compareSnd (GlueingDatum.commSq R R₁ R₂ R₁₂) D.patchedTransition.toLinearMap
         ((BalancedExtension.tensorProductEquiv R R₂ _).symm
           (AlgebraTensorModule.congr (LinearEquiv.refl R₂ R₂) (D.sectionsEquivPatchedModule R) x)) =
-      D.baseChangeSnd R x := by
-  induction x using TensorProduct.inductionOn with
+      D.baseChangeSnd R x := by induction x using TensorProduct.inductionOn with
   | tmul _ _ => simp | add _ _ hx hy => simp only [map_add, hx, hy]
 /-- `D.baseChangeFst` commutes with `PatchedModule.compareFst` along
 `BalancedExtension.tensorProductEquiv` and `sectionsEquivPatchedModule.symm`. -/
@@ -492,17 +492,20 @@ theorem GlueingDatum.snd_sectionsOfModuleEquivPatchedModule_symm
     GlueingDatum.sectionsOfModuleEquivPatchedModule R₁ R₂ R₁₂ R N
         (GlueingDatum.toSectionsOfModule R₁ R₂ R₁₂ R N n) =
       toPatchedModule (GlueingDatum.commSq R R₁ R₂ R₁₂) N n := PatchedModule.ext (by simp) (by simp)
-private theorem ofModule_sub_eq_patchingDifference (z : (R₁ ⊗[R] N) × (R₂ ⊗[R] N)) :
-    (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).ψ₁ (1 ⊗ₜ z.1) -
-      (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).ψ₂ (1 ⊗ₜ z.2) =
-    patchingDifference R R₁ R₂ R₁₂ N z := by
-  rcases z with ⟨z₁, z₂⟩; rw [patchingDifference_apply]; congr 1
-  · induction z₁ using TensorProduct.inductionOn with
-    | tmul => simp [Algebra.algebraMap_eq_smul_one]
-    | add _ _ hx hy => simp only [tmul_add, map_add, hx, hy]
-  · induction z₂ using TensorProduct.inductionOn with
-    | tmul => simp [Algebra.algebraMap_eq_smul_one]
-    | add _ _ hx hy => simp only [tmul_add, map_add, hx, hy]
+/-- The difference map of `GlueingDatum.ofModule` agrees with `patchingDifference`. -/
+theorem GlueingDatum.ofModule_diff_eq_patchingDifference :
+    (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).diff R = patchingDifference R R₁ R₂ R₁₂ N :=
+  LinearMap.prod_ext
+    (TensorProduct.ext' fun _ _ ↦ by
+      simp [patchingDifference_apply, Algebra.algebraMap_eq_smul_one])
+    (TensorProduct.ext' fun _ _ ↦ by
+      simp [patchingDifference_apply, Algebra.algebraMap_eq_smul_one])
+/-- Composing the section inclusion with `GlueingDatum.toSectionsOfModule` gives
+`patchingDiagonal`. -/
+theorem GlueingDatum.subtype_comp_toSectionsOfModule :
+    ((GlueingDatum.ofModule R₁ R₂ R₁₂ R N).sections R).subtype ∘ₗ
+      GlueingDatum.toSectionsOfModule R₁ R₂ R₁₂ R N = patchingDiagonal R R₁ R₂ N := by
+  ext n <;> simp
 section Exact
 variable (h : ExactSquare R R₁ R₂ R₁₂)
 section Flat
@@ -512,13 +515,14 @@ include h
 `GlueingDatum.toSectionsOfModule` is bijective. -/
 theorem GlueingDatum.bijective_toSectionsOfModule_of_flat :
     Function.Bijective (GlueingDatum.toSectionsOfModule R₁ R₂ R₁₂ R N) := by
-  refine ⟨fun n₁ n₂ hn ↦ h.injective_patchingDiagonal N (by
-      simpa only [patchingDiagonal_apply, GlueingDatum.coe_toSectionsOfModule_apply] using
-        congrArg Subtype.val hn), fun ⟨z, hz⟩ ↦ ?_⟩
-  obtain ⟨n, hn⟩ := (h.exact_patchingDiagonal_patchingDifference N z).mp
-    (by rw [← ofModule_sub_eq_patchingDifference, sub_eq_zero]; exact hz)
-  exact ⟨n, Subtype.ext (by
-    simpa only [patchingDiagonal_apply, GlueingDatum.coe_toSectionsOfModule_apply] using hn)⟩
+  have hinj := h.injective_patchingDiagonal N
+  rw [← GlueingDatum.subtype_comp_toSectionsOfModule (R₁₂ := R₁₂), LinearMap.coe_comp] at hinj
+  refine ⟨hinj.of_comp, fun ⟨z, hz⟩ ↦ ?_⟩
+  obtain ⟨n, hn⟩ := (h.exact_patchingDiagonal_patchingDifference N z).mp <| by
+    simpa [← GlueingDatum.ofModule_diff_eq_patchingDifference] using
+      LinearMap.mem_ker.mp ((GlueingDatum.sections_eq_ker _).le hz)
+  rw [← GlueingDatum.subtype_comp_toSectionsOfModule (R₁₂ := R₁₂)] at hn
+  exact ⟨n, Subtype.ext hn⟩
 /-- For a flat `R`-module `N` over an exact square `0 → R → R₁ × R₂ → R₁₂`, the sections of
 `GlueingDatum.ofModule R₁ R₂ R₁₂ R N` are canonically `R`-linearly isomorphic to `N`. -/
 noncomputable def GlueingDatum.equivSectionsOfModule :
@@ -537,8 +541,7 @@ theorem GlueingDatum.sectionsOfModuleEquivPatchedModule_equivSectionsOfModule
         (GlueingDatum.equivSectionsOfModule h n) =
       patchedModuleEquiv (GlueingDatum.commSq R R₁ R₂ R₁₂)
         (fun _ _ ha ↦ h.existsUnique_of_exact ha) N n := by
-  rw [patchedModuleEquiv_apply, equivSectionsOfModule_apply,
-    sectionsOfModuleEquivPatchedModule_toSectionsOfModule]
+  simp [patchedModuleEquiv_apply]
 end Exact
 end OfModule
 end GlueingDatum

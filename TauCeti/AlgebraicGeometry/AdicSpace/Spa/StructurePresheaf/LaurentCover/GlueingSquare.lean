@@ -64,16 +64,15 @@ private theorem isScalarTower_and_continuous_toAlgebra_ratLocEquiv
         ((algebraMap B B').comp hB.ratLocEquiv.toRingHom)).toAlgebra
     IsScalarTower R (ratLoc P T s (P.hasDenominatorPower_of_isOpen_span T s _ hT))
         (ratLoc P T' s' (P.hasDenominatorPower_of_isOpen_span T' s' _ hT')) ∧
-      Continuous (algebraMap (ratLoc P T s (P.hasDenominatorPower_of_isOpen_span T s _ hT))
-        (ratLoc P T' s' (P.hasDenominatorPower_of_isOpen_span T' s' _ hT'))) := by
+    Continuous (algebraMap (ratLoc P T s (P.hasDenominatorPower_of_isOpen_span T s _ hT))
+      (ratLoc P T' s' (P.hasDenominatorPower_of_isOpen_span T' s' _ hT'))) := by
   let _ : Algebra _ _ := (hB'.ratLocEquiv.symm.toRingHom.comp
     ((algebraMap B B').comp hB.ratLocEquiv.toRingHom)).toAlgebra
-  exact ⟨IsScalarTower.of_algebraMap_eq fun r ↦ by
+  refine ⟨IsScalarTower.of_algebraMap_eq fun r ↦ by
       simp [RingHom.algebraMap_toAlgebra, AlgEquiv.commutes,
         ← IsScalarTower.algebraMap_apply R B B'],
     by rw [RingHom.algebraMap_toAlgebra]
        exact hB'.continuous_ratLocEquiv_symm.comp (hc.comp hB.continuous_ratLocEquiv)⟩
-
 /-- A simple Laurent cover `{|f| ≤ 1}`, `{|f| ≥ 1}` of a complete Hausdorff Tate ring `R` with
 `IsSheafyForEveryPresentation Aplus` forms a `GlueingSquare` (Kedlaya–Liu, §2.4, Theorem 2.4.23). -/
 theorem GlueingSquare.of_simpleLaurent [IsTateRing R] {Aplus : Subring R}
@@ -106,7 +105,6 @@ theorem GlueingSquare.of_simpleLaurent [IsTateRing R] {Aplus : Subring R}
     h₂.ratLocEquiv h₂.continuous_ratLocEquiv h₂.continuous_ratLocEquiv_symm
     h₁₂.ratLocEquiv.toRingEquiv h₁₂.continuous_ratLocEquiv h₁₂.continuous_ratLocEquiv_symm
     (fun _ ↦ h₁₂.ratLocEquiv.apply_symm_apply _) (fun _ ↦ h₁₂.ratLocEquiv.apply_symm_apply _)
-
 /-- Convenience form of `GlueingSquare.of_simpleLaurent` for any sheafy complete Hausdorff Tate
 ring `R`, using the canonical Huber pair `(R, R°)`. -/
 theorem GlueingSquare.of_simpleLaurent_of_isSheafyRing [IsTateRing R] (hs : IsSheafyRing R)
@@ -117,7 +115,6 @@ theorem GlueingSquare.of_simpleLaurent_of_isSheafyRing [IsTateRing R] (hs : IsSh
   GlueingSquare.of_simpleLaurent (hs.isSheafyForEveryPresentation
     (Pair.powerBounded R).isRingOfIntegralElements) h₁ h₂ h₁₂ hc₁ hc₂
 end Main
-
 section RatLoc
 open scoped TauCeti.Huber.Laurent in
 /-- Canonical `GlueingSquare` on `R⟨{f, 1}/1⟩`, `R⟨{1}/f⟩`, and `R⟨{f², 1}/f⟩`, with overlap
