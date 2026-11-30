@@ -33,8 +33,15 @@ namespace CategoryTheory.ProjectiveResolution
 
 variable {A B D : Type*} [Category A] [Abelian A]
   [Category B] [Abelian B] [Category D] [Abelian D]
-  (T : A ⥤ B ⥤ D) [T.Additive] [∀ X, (T.obj X).Additive]
+  (T : A ⥤ B ⥤ D) [∀ X, (T.obj X).Additive] [∀ Y, (T.flip.obj Y).Additive]
   {X X' : A} {Y Y' : B} (P : ProjectiveResolution X) (Q : ProjectiveResolution Y) (n : ℕ)
+
+local instance : T.Additive where
+  map_add := by
+    intro U V f g
+    apply NatTrans.ext
+    funext Y
+    exact (T.flip.obj Y).map_add
 
 section DeriveSecond
 
@@ -45,10 +52,6 @@ private theorem quasiIso_augmentation :
     QuasiIso (mapBifunctorAugmentation T P.π Q.complex) := by
   apply quasiIso_mapBifunctorAugmentation
   intro q
-  have : (T.flip.obj (Q.complex.X q)).Additive := by
-    constructor
-    intro U V f g
-    simp [Functor.flip_obj_map]
   have := hT (Q.complex.X q) (Q.projective q)
   exact quasiIso_map_of_preservesHomology P.π (T.flip.obj (Q.complex.X q))
 
@@ -82,26 +85,23 @@ theorem totalToLeftDerivedIso_hom_naturality
     homologyMap (mapBifunctorMap f g T (.down ℕ)) n ≫ (totalToLeftDerivedIso T P' Q' n hT).hom =
       (totalToLeftDerivedIso T P Q n hT).hom ≫
         (NatTrans.leftDerived (T.map a) n).app Y ≫ ((T.obj X').leftDerived n).map b := by
-  rw [← cancel_mono (Q'.isoLeftDerivedObj (T.obj X') n).hom, assoc,
-    totalToLeftDerivedIso_hom_comp_isoLeftDerivedObj_hom, assoc, assoc,
+  rw [← cancel_mono (Q'.isoLeftDerivedObj (T.obj X') n).hom]
+  simp [assoc, ← homologyMap_comp,
     isoLeftDerivedObj_hom_naturality b Q Q' g hg (T.obj X') n,
     leftDerived_app_comp_isoLeftDerivedObj_hom_assoc,
-    totalToLeftDerivedIso_hom_comp_isoLeftDerivedObj_hom_assoc]
-  simpa only [homologyMap_comp, Functor.comp_map, homologyFunctor_map] using
-    congrArg (fun m ↦ homologyMap m n)
-      (mapBifunctorAugmentation_naturality T P.π Q.complex f g a hf)
+    mapBifunctorAugmentation_naturality T P.π Q.complex f g a hf]
 
 end DeriveSecond
 
 section Balance
 
 variable [HasProjectiveResolutions A] [HasProjectiveResolutions B]
-  [∀ Y, (T.flip.obj Y).Additive]
   (h₁ : ∀ Y : B, Projective Y → (T.flip.obj Y).PreservesHomology)
   (h₂ : ∀ X : A, Projective X → (T.obj X).PreservesHomology)
 
-local instance : T.flip.Additive where
-  map_add := by aesop_cat
+local instance (X : A) : (T.flip.flip.obj X).Additive := by
+  rw [Functor.flip_flip]
+  infer_instance
 
 /-- For a biadditive bifunctor exact in either argument when the other is projective, the two
 partial left derived functors agree. This comparison uses any two projective resolutions. -/
@@ -128,21 +128,16 @@ theorem leftDerivedBalanceIso_hom_naturality
   have h₂' := totalToLeftDerivedIso_hom_naturality T.flip Q P n
     (fun X hX ↦ by simpa only [Functor.flip_flip] using h₂ X hX) Q' P' b a g f
     (lift_commutes_zero b Q Q') (lift_commutes_zero a P P')
-  have hflip := congrArg (fun m ↦ homologyMap m n)
-    (mapBifunctorFlipIso_hom_naturality f g T (.down ℕ))
+  have hflip : mapBifunctorMap f g T (.down ℕ) ≫
+      (mapBifunctorFlipIso P'.complex Q'.complex T (.down ℕ)).inv =
+    (mapBifunctorFlipIso P.complex Q.complex T (.down ℕ)).inv ≫
+      mapBifunctorMap g f T.flip (.down ℕ) := by
+    rw [Iso.eq_inv_comp, ← assoc, Iso.comp_inv_eq]
+    exact (mapBifunctorFlipIso_hom_naturality f g T (.down ℕ)).symm
+  have hflip' := congrArg (fun m ↦ homologyMap m n) hflip
+  simp only [homologyMap_comp] at hflip'
   rw [← cancel_epi (totalToLeftDerivedIso T P Q n h₁).hom]
-  simp only [leftDerivedBalanceIso, Iso.trans_hom, Iso.symm_hom, assoc, Iso.hom_inv_id_assoc]
-  rw [← reassoc_of% h₁', Iso.hom_inv_id_assoc, ← h₂']
-  simp only [homologyMapIso, Iso.symm_hom]
-  simp only [homologyMap_comp] at hflip
-  rw [← cancel_epi (homologyMapIso (mapBifunctorFlipIso P.complex Q.complex T (.down ℕ)) n).hom]
-  simp only [homologyMapIso_hom]
-  rw [← reassoc_of% hflip]
-  have hcancel {U : A} {V : B} (R : ProjectiveResolution U) (S : ProjectiveResolution V) :
-      homologyMap (mapBifunctorFlipIso R.complex S.complex T (.down ℕ)).hom n ≫
-        homologyMap (mapBifunctorFlipIso R.complex S.complex T (.down ℕ)).inv n = 𝟙 _ :=
-    (homologyMapIso (mapBifunctorFlipIso R.complex S.complex T (.down ℕ)) n).hom_inv_id
-  simp only [reassoc_of% hcancel P Q, reassoc_of% hcancel P' Q']
+  simp [leftDerivedBalanceIso, ← reassoc_of% h₁', ← h₂', reassoc_of% hflip']
 
 end Balance
 
