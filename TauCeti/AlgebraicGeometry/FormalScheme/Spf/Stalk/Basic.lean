@@ -231,22 +231,14 @@ noncomputable def localizationToStalk :
     Localization.AtPrime (p : PrimeSpectrum A).asIdeal →+* (Spf A).presheaf.stalk p :=
   (colimitIso p).hom.hom.comp (fromLocalization p)
 
-/-- The map `A_𝔭 → O_{Spf A, p}` sends `a ∈ A` to the germ at `p` of the section over any basic
-open neighbourhood `D(f)` of `p` given by the image of `a` in `A_{f}`. Since `A_𝔭` is a
-localisation of `A`, this determines the map. -/
-theorem localizationToStalk_algebraMap (f : BasicNeighbourhood p) (a : A) :
-    localizationToStalk p (algebraMap A _ a) =
-      (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)
-        ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1
-          f.elem).inv (algebraMap A (CompletedAway A f.elem) a)) := by
-  rw [localizationToStalk, RingHom.comp_apply, ← RingHom.comp_apply (fromLocalization p),
-    fromLocalization_comp_algebraMap, ← leg_algebraMap p f]
-  exact ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p _ _ f) _
-
 /-- The canonical ring homomorphism `A →+* 𝒪_{Spf A, p}` sending `a ∈ A` to the germ at `p` of the
 corresponding global section of `Spf A`. -/
 noncomputable def toStalk : A →+* (Spf A).presheaf.stalk p :=
   ((topSectionsIso A).inv ≫ (Spf A).presheaf.germ ⊤ p trivial).hom
+
+private theorem toStalk_apply (a : A) :
+    toStalk p a = (Spf A).presheaf.germ ⊤ p trivial ((topSectionsIso A).inv a) := by
+  rw [toStalk, CommRingCat.hom_comp, RingHom.comp_apply]
 
 /-- Defining formula for `toStalk p`: the germ at `p` of the global section corresponding to
 `a ∈ A`. -/
@@ -255,7 +247,7 @@ theorem toStalk_def (a : A) :
       have := (IsAdicRing.ideal_spec A).2.1.isAdicComplete
       (Spf A).presheaf.germ ⊤ p trivial
         ((globalSectionsIso (IsAdicRing.ideal_spec A).2.1).inv a) := by
-  rw [toStalk, topSectionsIso_def]
+  rw [toStalk_apply, topSectionsIso_def]
   rfl
 
 /-- On any basic open neighbourhood `D(f)` of `p`, `toStalk p a` is the germ at `p` of the image
@@ -268,6 +260,7 @@ theorem toStalk_eq_germ (f : BasicNeighbourhood p) (a : A) :
   have hgerm := TopCat.Presheaf.germ_res_apply (Spf A).presheaf
     (homOfLE (le_top : basicOpen f.elem ≤ ⊤)) p (mem_basicOpen.mpr f.notMem)
     ((topSectionsIso A).inv a)
+  rw [toStalk_apply]
   exact ((congrArg ((Spf A).presheaf.germ (basicOpen f.elem) p
     (mem_basicOpen.mpr f.notMem)) hres).trans hgerm).symm
 
@@ -278,11 +271,17 @@ noncomputable def completedAwayToStalk (f : BasicNeighbourhood p) :
     CompletedAway A f.elem →+* (Spf A).presheaf.stalk p :=
   (colimitIso p).hom.hom.comp (leg p f)
 
+private theorem completedAwayToStalk_apply (f : BasicNeighbourhood p)
+    (x : CompletedAway A f.elem) :
+    completedAwayToStalk p f x = (colimitIso p).hom (leg p f x) :=
+  rfl
+
 /-- On elements of `A`, `completedAwayToStalk p f` agrees with `toStalk p`. -/
 @[simp]
 theorem completedAwayToStalk_algebraMap (f : BasicNeighbourhood p) (a : A) :
-    completedAwayToStalk p f (algebraMap A (CompletedAway A f.elem) a) = toStalk p a :=
-  (ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p _ _ f) _).trans
+    completedAwayToStalk p f (algebraMap A (CompletedAway A f.elem) a) = toStalk p a := by
+  rw [completedAwayToStalk_apply]
+  exact (ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p _ _ f) _).trans
     (toStalk_eq_germ p f a).symm
 
 /-- The composite `A → A_{f} → 𝒪_{Spf A, p}` is `toStalk p`. -/
@@ -297,8 +296,9 @@ theorem exists_completedAway_rep (s : (Spf A).presheaf.stalk p) :
     ∃ (f : BasicNeighbourhood p) (x : CompletedAway A f.elem),
       completedAwayToStalk p f x = s := by
   obtain ⟨f, x, hx⟩ := exists_leg_eq p ((colimitIso p).inv s)
-  exact ⟨f, x, (congrArg (colimitIso p).hom hx).trans
-    (ConcreteCategory.congr_hom (colimitIso p).inv_hom_id s)⟩
+  refine ⟨f, x, ?_⟩
+  rw [completedAwayToStalk_apply, hx]
+  exact ConcreteCategory.congr_hom (colimitIso p).inv_hom_id s
 
 /-- Every element of `A ∖ 𝔭` maps to a unit in the stalk `𝒪_{Spf A, p}`. -/
 theorem isUnit_toStalk {a : A} (ha : a ∉ (p : PrimeSpectrum A).asIdeal) :
@@ -311,7 +311,10 @@ theorem isUnit_toStalk {a : A} (ha : a ∉ (p : PrimeSpectrum A).asIdeal) :
 theorem localizationToStalk_algebraMap_eq_toStalk (a : A) :
     localizationToStalk p (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) a) =
       toStalk p a := by
-  rw [localizationToStalk_algebraMap p ⊥ a, toStalk_eq_germ p ⊥ a]
+  rw [localizationToStalk, RingHom.comp_apply, ← RingHom.comp_apply (fromLocalization p),
+    fromLocalization_comp_algebraMap, toColimit, RingHom.comp_apply]
+  exact (ConcreteCategory.congr_hom (completedNeighbourhoodColimitIso_germ p _ _ ⊥) _).trans
+    (toStalk_eq_germ p ⊥ a).symm
 
 /-- The composite `A → A_𝔭 → 𝒪_{Spf A, p}` is `toStalk p`. -/
 @[simp]
@@ -320,6 +323,16 @@ theorem localizationToStalk_comp_algebraMap :
         (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)) =
       toStalk p :=
   RingHom.ext (localizationToStalk_algebraMap_eq_toStalk p)
+
+/-- The map `A_𝔭 → O_{Spf A, p}` sends `a ∈ A` to the germ at `p` of the section over any basic
+open neighbourhood `D(f)` of `p` given by the image of `a` in `A_{f}`. Since `A_𝔭` is a
+localisation of `A`, this determines the map. -/
+theorem localizationToStalk_algebraMap (f : BasicNeighbourhood p) (a : A) :
+    localizationToStalk p (algebraMap A _ a) =
+      (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)
+        ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1
+          f.elem).inv (algebraMap A (CompletedAway A f.elem) a)) := by
+  rw [localizationToStalk_algebraMap_eq_toStalk, toStalk_eq_germ p f a]
 
 /-- Through the identification of the stalk with `colim_{f ∉ 𝔭} A_{f}`, `localizationToStalk p`
 sends an element of `A_f` (`f ∉ 𝔭`) to its image from the completed localisation `A_{f}`. -/

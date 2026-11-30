@@ -55,11 +55,9 @@ private theorem quotientMapPowBijective_map_ideal {R S : Type*} [CommRing R] [Co
     (h : ∀ {J : Ideal A}, IsOpen (J : Set A) →
       ∀ {H : J.map φ ≤ (J.map ψ).comap g}, Function.Bijective (Ideal.quotientMap (J.map ψ) g H)) :
     g.QuotientMapPowBijective ((IsAdicRing.ideal A).map φ) := fun n _ ↦
-  g.quotientMap_bijective_congr rfl (Ideal.map_pow _ _ _)
-    (by rw [Ideal.map_map, hcomp, Ideal.map_pow])
-    (h ((isAdic_iff.mp (IsAdicRing.ideal_spec A).2.1).1 n)
-      (H := (by rw [Ideal.map_map, hcomp] : ((IsAdicRing.ideal A ^ n).map φ).map g = _) ▸
-        Ideal.le_comap_map))
+  (RingHom.quotientMap_map_pow_bijective_iff g hcomp (IsAdicRing.ideal A) n
+    (H₁ := by rw [← hcomp, ← Ideal.map_map]; exact Ideal.le_comap_map)).mp
+    (h ((isAdic_iff.mp (IsAdicRing.ideal_spec A).2.1).1 n))
 
 /-- The canonical isomorphism between the maximal-ideal-adic completions of `A_𝔭` and
 `𝒪_{Spf A, p}`. -/

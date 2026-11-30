@@ -212,8 +212,7 @@ instance isLocalHom_algebraMap_quotient_map_quotient (J : Ideal R) :
 `R ⧸ J →+* R ⧸ I` is a local homomorphism. -/
 theorem isLocalHom_factor {R : Type*} [CommRing R] [IsLocalRing R] {J I : Ideal R}
     (hJI : J ≤ I) (hI : I ≠ ⊤) : IsLocalHom (factor hJI) :=
-  have : Nontrivial (R ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr (ne_top_of_le_ne_top hI hJI)
-  have : IsLocalRing (R ⧸ J) := .of_surjective' _ mk_surjective
+  have : IsLocalRing (R ⧸ J) := TauCeti.isLocalRing_quotient (ne_top_of_le_ne_top hI hJI)
   have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
   .of_surjective _ (factor_surjective hJI)
 
@@ -252,7 +251,8 @@ namespace RingHom
 abbrev QuotientMapPowBijective {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     (J : Ideal R) : Prop :=
   ∀ n : ℕ, 1 ≤ n →
-    Function.Bijective (Ideal.quotientMap (J.map f ^ n) f (J.pow_le_comap_map_pow f n))
+    Function.Bijective (Ideal.quotientMap (J.map f ^ n) f
+      (Ideal.pow_le_comap_pow_of_le_comap f Ideal.le_comap_map n))
 
 section LocalRing
 
@@ -267,12 +267,11 @@ theorem map_maximalIdeal_eq_of_quotientMap_bijective (f : R →+* S) {J : Ideal 
     (hbij : Function.Bijective (Ideal.quotientMap (J.map f) f H)) :
     (maximalIdeal R).map f = maximalIdeal S := by
   let e : R ⧸ J ≃+* S ⧸ J.map f := RingEquiv.ofBijective _ hbij
-  have : Nontrivial (R ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr
-    (lt_of_le_of_lt hJ (maximalIdeal.isMaximal R).lt_top).ne
-  have : IsLocalRing (R ⧸ J) := .of_surjective' _ Ideal.Quotient.mk_surjective
-  have : Nontrivial (S ⧸ J.map f) := e.injective.nontrivial
-  have hJS : J.map f ≤ maximalIdeal S := le_maximalIdeal (Ideal.Quotient.nontrivial_iff.mp ‹_›)
-  have : IsLocalRing (S ⧸ J.map f) := .of_surjective' _ Ideal.Quotient.mk_surjective
+  have : IsLocalRing (R ⧸ J) :=
+    TauCeti.isLocalRing_quotient (lt_of_le_of_lt hJ (maximalIdeal.isMaximal R).lt_top).ne
+  have hJS_ne : J.map f ≠ ⊤ := Ideal.Quotient.nontrivial_iff.mp e.injective.nontrivial
+  have hJS : J.map f ≤ maximalIdeal S := le_maximalIdeal hJS_ne
+  have : IsLocalRing (S ⧸ J.map f) := TauCeti.isLocalRing_quotient hJS_ne
   have he : (e : R ⧸ J →+* S ⧸ J.map f) = Ideal.quotientMap (J.map f) f H :=
     RingHom.ext fun _ ↦ RingEquiv.ofBijective_apply _ hbij _
   have heq : ((maximalIdeal R).map (Ideal.Quotient.mk J)).map (e : R ⧸ J →+* S ⧸ J.map f) =
@@ -309,11 +308,7 @@ theorem quotientMap_maximalIdeal_pow_bijective (f : R →+* S) {K : Ideal R} {n 
     {Hm : maximalIdeal R ^ n ≤ (maximalIdeal S ^ n).comap f} :
     Function.Bijective (Ideal.quotientMap (maximalIdeal S ^ n) f Hm) := by
   rcases n with _ | n
-  · have : Subsingleton (R ⧸ maximalIdeal R ^ 0) :=
-      Ideal.Quotient.subsingleton_iff.mpr (by rw [pow_zero, Ideal.one_eq_top])
-    have : Subsingleton (S ⧸ maximalIdeal S ^ 0) :=
-      Ideal.Quotient.subsingleton_iff.mpr (by rw [pow_zero, Ideal.one_eq_top])
-    exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+  · exact f.quotientMap_pow_zero_bijective _ _
   · have hm := f.map_maximalIdeal_eq_of_quotientMap_bijective
       (hK.trans (Ideal.pow_le_self (Nat.succ_ne_zero n))) hbij
     exact f.quotientMap_bijective_congr rfl rfl (by rw [Ideal.map_pow, hm])

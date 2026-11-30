@@ -45,9 +45,11 @@ element of `S` is congruent modulo `J` to an image under `f`
 `R ⧸ I → S ⧸ J` is surjective. If `R ⧸ K → S ⧸ K S` is bijective then `R ⧸ J → S ⧸ J S` is
 bijective for every ideal `J ≥ K` (`RingHom.quotientMap_bijective_of_le`), bijectivity transports
 along equal homomorphisms and source and target ideals (`RingHom.quotientMap_bijective_congr`),
-and bijectivity modulo zero ideals implies bijectivity of the underlying homomorphism
-(`RingHom.bijective_of_quotientMap_bot_bijective`). Pushing an ideal into `R ⧸ K` and then along
-`Ideal.quotientMap` agrees with pushing along `f` and then into `S ⧸ L`
+and along a commuting triangle between mapped ideal powers and powers of mapped ideals
+(`RingHom.quotientMap_map_pow_bijective_iff`), quotients modulo zero powers are always bijective
+(`RingHom.quotientMap_pow_zero_bijective`), and bijectivity modulo zero ideals implies bijectivity
+of the underlying homomorphism (`RingHom.bijective_of_quotientMap_bot_bijective`). Pushing an ideal
+into `R ⧸ K` and then along `Ideal.quotientMap` agrees with pushing along `f` and then into `S ⧸ L`
 (`Ideal.map_quotientMap_map_mk`).
 
 An action of a monoid by ring automorphisms preserving a two-sided ideal `I` descends to an action
@@ -324,10 +326,6 @@ namespace RingHom
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
-private theorem quotQuotMk_apply {T : Type*} [CommRing T] (I J : Ideal T) (x : T) :
-    DoubleQuot.quotQuotMk I J x = Ideal.Quotient.mk _ (Ideal.Quotient.mk I x) := by
-  rw [DoubleQuot.quotQuotMk, RingHom.comp_apply]
-
 /-- If `R ⧸ K → S ⧸ K S` is bijective, then `R ⧸ J → S ⧸ J S` is bijective for every ideal
 `J ≥ K`: passing to a further quotient by `J` preserves the isomorphism. -/
 theorem quotientMap_bijective_of_le (f : R →+* S) {K J : Ideal R}
@@ -347,10 +345,10 @@ theorem quotientMap_bijective_of_le (f : R →+* S) {K J : Ideal R}
   have hcomp : ⇑(Ideal.quotientMap (J.map f) f HJ) = e' := by
     ext x
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
-    dsimp only [e', RingEquiv.trans_apply]
-    rw [DoubleQuot.quotQuotEquivQuotOfLE_symm_mk, quotQuotMk_apply, Ideal.quotientEquiv_mk,
-      RingEquiv.ofBijective_apply, Ideal.quotientMap_mk, Ideal.quotientMap_mk, ← quotQuotMk_apply]
-    exact (DoubleQuot.quotQuotEquivQuotOfLE_quotQuotMk (f r) (Ideal.map_mono hKJ)).symm
+    apply (DoubleQuot.quotQuotEquivQuotOfLE (Ideal.map_mono hKJ)).symm.injective
+    simp only [e', e, RingEquiv.trans_apply, RingEquiv.symm_apply_apply,
+      DoubleQuot.quotQuotEquivQuotOfLE_symm_mk, DoubleQuot.quotQuotMk, RingHom.comp_apply,
+      Ideal.quotientEquiv_mk, RingEquiv.ofBijective_apply, Ideal.quotientMap_mk]
   exact hcomp ▸ e'.bijective
 
 /-- Bijectivity of `Ideal.quotientMap` is preserved under rewriting equal homomorphisms and source
@@ -361,6 +359,31 @@ theorem quotientMap_bijective_congr (f₁ : R →+* S) {f₂ : R →+* S}
     (h : Function.Bijective (Ideal.quotientMap J₁ f₁ H₁)) :
     Function.Bijective (Ideal.quotientMap J₂ f₂ H₂) := by
   subst hf hI hJ; exact h
+
+/-- Transport bijectivity of `Ideal.quotientMap` along a commuting triangle `g.comp φ = ψ`
+between quotients by mapped ideal powers `(I ^ n).map φ`, `(I ^ n).map ψ` and quotients by
+powers of mapped ideals `I.map φ ^ n`, `(I.map φ).map g ^ n`. -/
+theorem quotientMap_map_pow_bijective_iff {A : Type*} [CommRing A] {φ : A →+* R} (g : R →+* S)
+    {ψ : A →+* S} (hcomp : g.comp φ = ψ) (I : Ideal A) (n : ℕ)
+    {H₁ : (I ^ n).map φ ≤ ((I ^ n).map ψ).comap g}
+    {H₂ : I.map φ ^ n ≤ (((I.map φ).map g) ^ n).comap g} :
+    Function.Bijective (Ideal.quotientMap ((I ^ n).map ψ) g H₁) ↔
+      Function.Bijective (Ideal.quotientMap (((I.map φ).map g) ^ n) g H₂) :=
+  ⟨fun h ↦ g.quotientMap_bijective_congr rfl (Ideal.map_pow _ _ _)
+      (by rw [← Ideal.map_pow, ← Ideal.map_pow, Ideal.map_map, hcomp]) h,
+   fun h ↦ g.quotientMap_bijective_congr rfl (Ideal.map_pow _ _ _).symm
+      (by rw [← Ideal.map_pow, ← Ideal.map_pow, Ideal.map_map, hcomp]) h⟩
+
+/-- For any ring homomorphism `f : R →+* S` and ideals `I` and `J`, the induced map modulo zero
+powers `R ⧸ I ^ 0 → S ⧸ J ^ 0` is bijective, since both quotients are trivial. -/
+theorem quotientMap_pow_zero_bijective (f : R →+* S) (I : Ideal R) (J : Ideal S)
+    {H : I ^ 0 ≤ (J ^ 0).comap f} :
+    Function.Bijective (Ideal.quotientMap (J ^ 0) f H) :=
+  have : Subsingleton (R ⧸ I ^ 0) :=
+    Ideal.Quotient.subsingleton_iff.mpr (by rw [pow_zero, Ideal.one_eq_top])
+  have : Subsingleton (S ⧸ J ^ 0) :=
+    Ideal.Quotient.subsingleton_iff.mpr (by rw [pow_zero, Ideal.one_eq_top])
+  Function.bijective_of_subsingleton' _
 
 /-- If `Ideal.quotientMap` along `f : R →+* S` modulo zero ideals is bijective, then `f` itself is
 bijective. -/

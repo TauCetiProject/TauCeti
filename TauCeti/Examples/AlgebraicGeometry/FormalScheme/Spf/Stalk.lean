@@ -60,9 +60,7 @@ local instance padicPowerSeriesIsAdicRing : IsAdicRing ℤ_[p]⟦X⟧ :=
 
 /-- The unique closed point of `Spf ℤ_[p]⟦X⟧`. -/
 def padicPowerSeriesClosedPoint : carrier ℤ_[p]⟦X⟧ :=
-  ⟨⟨maximalIdeal ℤ_[p]⟦X⟧, inferInstance⟩,
-    mem_carrier_of_isMaximal (I := maximalIdeal ℤ_[p]⟦X⟧) rfl (IsAdicComplete.le_jacobson _)
-      (maximalIdeal.isMaximal ℤ_[p]⟦X⟧)⟩
+  pointOfIsMaximal (maximalIdeal ℤ_[p]⟦X⟧)
 
 /-- `Spf ℤ_[p]⟦X⟧` has a single underlying point. -/
 example : Subsingleton (carrier ℤ_[p]⟦X⟧) :=
@@ -134,11 +132,12 @@ variable (k : Type*) [Field k]
 local instance discretePolyTopology : TopologicalSpace k[X] := ⊥
 local instance discretePolyDiscrete : DiscreteTopology k[X] := ⟨rfl⟩
 
+local instance : (Ideal.span {Polynomial.X} : Ideal k[X]).IsMaximal :=
+  PrincipalIdealRing.isMaximal_of_irreducible Polynomial.irreducible_X
+
 /-- The closed point `(X)` of discrete `Spf k[X]`. -/
 def polyOrigin : carrier k[X] :=
-  ⟨⟨Ideal.span {Polynomial.X}, (PrincipalIdealRing.isMaximal_of_irreducible
-      (Polynomial.irreducible_X (R := k))).isPrime⟩,
-    (mem_carrier_iff_le (is_bot_adic_iff.mpr inferInstance)).mpr bot_le⟩
+  pointOfIsMaximal (Ideal.span {Polynomial.X})
 
 /-- The non-closed generic point `(0)` of discrete `Spf k[X]`. -/
 def polyGeneric : carrier k[X] :=

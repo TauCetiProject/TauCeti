@@ -642,7 +642,7 @@ theorem algebraMap_bijective_of_isUnit {A : Type*} [CommRing A] [TopologicalSpac
     [IsTopologicalRing A] [IsAdicRing A] {f : A} (hf : IsUnit f) :
     Function.Bijective (algebraMap A (CompletedAway A f)) := by
   let eAway : A ≃ₐ[A] Localization.Away f :=
-    IsLocalization.atUnits A (Submonoid.powers f) fun _ ⟨n, hn⟩ ↦ hn ▸ hf.pow n
+    IsLocalization.atUnit A (Localization.Away f) f hf
   have he : (eAway.toRingEquiv : A →+* Localization.Away f) = algebraMap A _ :=
     RingHom.ext eAway.commutes
   have : IsAdicComplete ((IsAdicRing.ideal A).map (algebraMap A (Localization.Away f)))
