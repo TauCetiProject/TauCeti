@@ -34,12 +34,10 @@ every `k : ℕ`,
 domain of `A^k` is the Sobolev space `H^{k m}(M)`
 (`TauCeti.IsClassicalElliptic.mem_domain_posPow_natCast_iff`). The extension of `P^k` is an
 isomorphism `H^t(M) → H^{t - k m}(M)` for every real `t`
-(`TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective`); for `t = k m` it is inverse,
-through `H⁰(M) = L²(M, μ)`, to `G^k` for the Green operator `G = A⁻¹`. This needs only that `A`
-is self-adjoint with compact resolvent and injective, and under positivity `G^k = A^{-k}`
-(`LinearPMap.negPow_natCast`). More generally, the extension of `P^k` to
-`H^t(M) → H^{t - k m}(M)` is bijective for every `k` and `t` as soon as that of `P` to
-`H^s(M) → H^{s - m}(M)` is bijective for one `s`
+(`TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective`). This needs only that `A` is
+self-adjoint with compact resolvent and injective, not that it is positive. More generally, the
+extension of `P^k` to `H^t(M) → H^{t - k m}(M)` is bijective for every `k` and `t` as soon as
+that of `P` to `H^s(M) → H^{s - m}(M)` is bijective for one `s`
 (`TauCeti.IsClassicalElliptic.chartSobolevExtension_pow_bijective_of_bijective`): invertibility of
 an elliptic operator does not depend on the Sobolev order
 (`TauCeti.IsClassicalElliptic.chartSobolevExtension_bijective_of_bijective`), and the extension of
@@ -255,10 +253,10 @@ include hA h in
 elliptic classical pseudodifferential operator of order `m ≥ 0` whose realization `A` in
 `L²(M, μ)`, with domain `H^m(M)`, is self-adjoint with compact resolvent and injective. Then for
 every `k : ℕ` and every real `t` the extension of `P^k` to `H^t(M) → H^{t - k m}(M)` is bijective.
-For `t = k m`, read in `L²(M, μ)` through `H⁰(M) = L²(M, μ)`, its inverse is `G^k` for the Green
-operator `G = A⁻¹` (`LinearPMap.greenOperator`); when `A` is moreover positive, this is the
-spectral power `A^{-k}` (`LinearPMap.negPow_natCast`), and `A^k` is the realization of `P^k`
-(`TauCeti.IsClassicalElliptic.posPow_natCast_eq_chartSobolevRealization_pow`). -/
+No positivity is assumed. When `A` is moreover positive, the realization of `P^k` with domain
+`H^{k m}(M)` is the spectral power `A^k`
+(`TauCeti.IsClassicalElliptic.posPow_natCast_eq_chartSobolevRealization_pow`), defined as the
+inverse of `A^{-k}` (`LinearPMap.posPow`, `LinearPMap.negPow`). -/
 theorem IsClassicalElliptic.chartSobolevExtension_pow_bijective (k : ℕ) (t : ℝ) :
     Function.Bijective (chartSobolevExtension hc ψ hc ψ (P ^ k) t (t - k * m)) :=
   hPe.chartSobolevExtension_pow_bijective_of_bijective hc ψ hψ (s := m)
