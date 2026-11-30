@@ -66,11 +66,13 @@ the Tate algebra `T = R{X/1}` and carries the restricted Gauss norm.
   coefficients at any set of exponents, and by
   `TauCeti.Dagger.eventually_isRestricted_forall_norm_coeff_mul_pow_lt` at every radius close
   enough to `1`.
-* `TauCeti.Dagger.isUnit_washnitzerAlgebra_iff` and
-  `TauCeti.Dagger.washnitzerAlgebra.isUnit_toTate_iff`: over an ultrametric field an
-  overconvergent series is a unit of `W` iff it is a unit of the Tate algebra, iff its constant
-  coefficient is nonzero and strictly dominates all others, so `toTate` is a local homomorphism
-  (`TauCeti.Dagger.washnitzerAlgebra.isLocalHom_toTate`). In Gauss norm form,
+* `TauCeti.Dagger.isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff` and
+  `TauCeti.Dagger.washnitzerAlgebra.isUnit_toTate_iff`: over an ultrametric normed ring with
+  multiplicative norm an overconvergent series is a unit of `W` iff it is a unit of the Tate
+  algebra, iff its constant coefficient is a unit and strictly dominates all others, so
+  `toTate` is a local homomorphism (`TauCeti.Dagger.washnitzerAlgebra.isLocalHom_toTate`).
+  Over a field, `TauCeti.Dagger.isUnit_washnitzerAlgebra_iff` asks only for a nonzero constant
+  coefficient. In Gauss norm form,
   `TauCeti.Dagger.isUnit_washnitzerAlgebra_iff_norm_sub_lt` reads `|f - f(0)| < |f(0)|`.
   Consequently `1 + c • f` is a unit for all scalars `c` near `0`
   (`TauCeti.Dagger.washnitzerAlgebra.eventually_isUnit_one_add_smul`).
@@ -516,36 +518,38 @@ end NontriviallyNormedField
 
 section Units
 
-variable {σ K : Type*} [NormedField K] [IsUltrametricDist K]
+section NormMulClass
 
-/-- The constant coefficient of a unit of the Tate algebra over an ultrametric normed field
-strictly dominates every other coefficient. -/
-private theorem norm_coeff_lt_of_isUnit_toTate {f : washnitzerAlgebra σ K}
-    (hf : IsUnit (washnitzerAlgebra.toTate σ K f)) {t : σ →₀ ℕ} (ht : t ≠ 0) :
-    ‖coeff t (f : MvPowerSeries σ K)‖ < ‖constantCoeff (f : MvPowerSeries σ K)‖ := by
+variable {σ R : Type*} [NormedCommRing R] [IsUltrametricDist R] [NormMulClass R]
+
+/-- The constant coefficient of a unit of the Tate algebra over an ultrametric normed ring with
+multiplicative norm strictly dominates every other coefficient. -/
+private theorem norm_coeff_lt_of_isUnit_toTate [Nontrivial R] {f : washnitzerAlgebra σ R}
+    (hf : IsUnit (washnitzerAlgebra.toTate σ R f)) {t : σ →₀ ℕ} (ht : t ≠ 0) :
+    ‖coeff t (f : MvPowerSeries σ R)‖ < ‖constantCoeff (f : MvPowerSeries σ R)‖ := by
   simpa using MvPowerSeries.norm_coeff_mul_prod_lt_of_isUnit hf ht
 
-/-- The constant coefficient of a unit of the Tate algebra is nonzero. -/
-private theorem constantCoeff_ne_zero_of_isUnit_toTate {f : washnitzerAlgebra σ K}
-    (hf : IsUnit (washnitzerAlgebra.toTate σ K f)) :
-    constantCoeff (f : MvPowerSeries σ K) ≠ 0 :=
-  (hf.map (constantCoeff.comp
-    (IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ))).subtype)).ne_zero
+omit [NormMulClass R] in
+/-- The constant coefficient of a unit of the Tate algebra is a unit. -/
+private theorem isUnit_constantCoeff_of_isUnit_toTate {f : washnitzerAlgebra σ R}
+    (hf : IsUnit (washnitzerAlgebra.toTate σ R f)) :
+    IsUnit (constantCoeff (f : MvPowerSeries σ R)) :=
+  hf.map (constantCoeff.comp (IsRestricted.subring (R := R) (fun _ : σ ↦ (1 : ℝ))).subtype)
 
-/-- **Units of the Monsky–Washnitzer algebra.** Over an ultrametric normed field, an
-overconvergent series is a unit of `W` iff its constant coefficient is nonzero and strictly
-dominates the norm of every other coefficient. -/
-theorem isUnit_washnitzerAlgebra_iff (f : washnitzerAlgebra σ K) :
-    IsUnit f ↔ constantCoeff (f : MvPowerSeries σ K) ≠ 0 ∧
-      ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ K)‖ < ‖constantCoeff (f : MvPowerSeries σ K)‖ := by
-  refine ⟨fun hf ↦ ⟨constantCoeff_ne_zero_of_isUnit_toTate (hf.map _),
+/-- **Units of the Monsky–Washnitzer algebra.** Over an ultrametric normed commutative ring with
+multiplicative norm, an overconvergent series is a unit of `W` iff its constant coefficient is a
+unit and strictly dominates the norm of every other coefficient. -/
+theorem isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff [Nontrivial R]
+    (f : washnitzerAlgebra σ R) :
+    IsUnit f ↔ IsUnit (constantCoeff (f : MvPowerSeries σ R)) ∧
+      ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ R)‖ < ‖constantCoeff (f : MvPowerSeries σ R)‖ := by
+  refine ⟨fun hf ↦ ⟨isUnit_constantCoeff_of_isUnit_toTate (hf.map _),
     fun t ht ↦ norm_coeff_lt_of_isUnit_toTate (hf.map _) ht⟩, ?_⟩
   classical
-  intro hf0
-  have hsub := (forall_norm_coeff_sub_C_lt_iff (f : MvPowerSeries σ K)).2 hf0
-  obtain ⟨h0, -⟩ := hf0
-  set a := constantCoeff (f : MvPowerSeries σ K)
-  have hmem : (f : MvPowerSeries σ K) - C a ∈ washnitzerAlgebra σ K :=
+  rintro ⟨h0, hlt⟩
+  have hsub := (forall_norm_coeff_sub_C_lt_iff (f : MvPowerSeries σ R)).2 ⟨h0.ne_zero, hlt⟩
+  set a := constantCoeff (f : MvPowerSeries σ R)
+  have hmem : (f : MvPowerSeries σ R) - C a ∈ washnitzerAlgebra σ R :=
     sub_mem f.property (C_mem_washnitzerAlgebra a)
   obtain ⟨ρ, hρ, hsubρ, hρt⟩ := exists_isRestricted_forall_norm_coeff_mul_pow_lt hmem hsub
   obtain ⟨ρ', hρ', hf⟩ := f.property
@@ -553,10 +557,10 @@ theorem isUnit_washnitzerAlgebra_iff (f : washnitzerAlgebra σ K) :
   -- unit criterion, and its inverse there is again overconvergent.
   have hm1 : 1 < min ρ ρ' := lt_min hρ hρ'
   have : Fact (0 < min ρ ρ') := ⟨zero_lt_one.trans hm1⟩
-  let g : IsRestricted.subring (R := K) (fun _ : σ ↦ min ρ ρ') :=
+  let g : IsRestricted.subring (R := R) (fun _ : σ ↦ min ρ ρ') :=
     ⟨f, (isRestricted_min_of_one_lt hρ hρ' hsubρ hf).2⟩
   have hg : IsUnit g := by
-    refine (isUnit_iff_constantCoeff_ne_zero_and_norm_coeff_mul_prod_lt g).2
+    refine (isUnit_iff_isUnit_constantCoeff_and_norm_coeff_mul_prod_lt g).2
       ⟨h0, fun t ht ↦ ?_⟩
     have := hρt t
     simp only [map_sub, coeff_C, ht, ↓reduceIte, sub_zero] at this
@@ -565,7 +569,7 @@ theorem isUnit_washnitzerAlgebra_iff (f : washnitzerAlgebra σ K) :
       (pow_le_pow_left₀ (zero_lt_one.trans hm1).le (min_le_left _ _) _)
       (norm_nonneg _)).trans_lt this
   obtain ⟨u, hu⟩ := hg
-  let v : IsRestricted.subring (R := K) (fun _ : σ ↦ min ρ ρ') := ↑u⁻¹
+  let v : IsRestricted.subring (R := R) (fun _ : σ ↦ min ρ ρ') := ↑u⁻¹
   refine ⟨⟨f, ⟨v, min ρ ρ', hm1, v.property⟩, ?_, ?_⟩, rfl⟩
   · exact Subtype.ext (by simpa [hu, g, v] using congrArg Subtype.val u.mul_inv)
   · exact Subtype.ext (by simpa [hu, g, v] using congrArg Subtype.val u.inv_mul)
@@ -573,15 +577,33 @@ theorem isUnit_washnitzerAlgebra_iff (f : washnitzerAlgebra σ K) :
 /-- An overconvergent series is a unit of the Tate algebra iff it is a unit of the
 Monsky–Washnitzer algebra: the Tate-algebra inverse of an overconvergent series, when it exists, is
 overconvergent. -/
-theorem washnitzerAlgebra.isUnit_toTate_iff (f : washnitzerAlgebra σ K) :
-    IsUnit (washnitzerAlgebra.toTate σ K f) ↔ IsUnit f :=
-  ⟨fun hf ↦ (isUnit_washnitzerAlgebra_iff f).2 ⟨constantCoeff_ne_zero_of_isUnit_toTate hf,
-    fun _ ht ↦ norm_coeff_lt_of_isUnit_toTate hf ht⟩, fun hf ↦ hf.map _⟩
+theorem washnitzerAlgebra.isUnit_toTate_iff (f : washnitzerAlgebra σ R) :
+    IsUnit (washnitzerAlgebra.toTate σ R f) ↔ IsUnit f := by
+  refine ⟨fun hf ↦ ?_, fun hf ↦ hf.map _⟩
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · -- Over the zero ring every series is zero, hence a unit.
+    have : Subsingleton (washnitzerAlgebra σ R) :=
+      ⟨fun x y ↦ Subtype.ext (MvPowerSeries.ext fun _ ↦ Subsingleton.elim _ _)⟩
+    exact isUnit_of_subsingleton f
+  exact (isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff f).2
+    ⟨isUnit_constantCoeff_of_isUnit_toTate hf, fun _ ht ↦ norm_coeff_lt_of_isUnit_toTate hf ht⟩
 
 /-- The inclusion of the Monsky–Washnitzer algebra into the Tate algebra is a local
 homomorphism. -/
-instance washnitzerAlgebra.isLocalHom_toTate : IsLocalHom (washnitzerAlgebra.toTate σ K) :=
+instance washnitzerAlgebra.isLocalHom_toTate : IsLocalHom (washnitzerAlgebra.toTate σ R) :=
   ⟨fun f ↦ (washnitzerAlgebra.isUnit_toTate_iff f).1⟩
+
+end NormMulClass
+
+variable {σ K : Type*} [NormedField K] [IsUltrametricDist K]
+
+/-- **Units of the Monsky–Washnitzer algebra over a field.** Over an ultrametric normed field, an
+overconvergent series is a unit of `W` iff its constant coefficient is nonzero and strictly
+dominates the norm of every other coefficient. -/
+theorem isUnit_washnitzerAlgebra_iff (f : washnitzerAlgebra σ K) :
+    IsUnit f ↔ constantCoeff (f : MvPowerSeries σ K) ≠ 0 ∧
+      ∀ t ≠ 0, ‖coeff t (f : MvPowerSeries σ K)‖ < ‖constantCoeff (f : MvPowerSeries σ K)‖ := by
+  rw [isUnit_washnitzerAlgebra_iff_isUnit_constantCoeff, isUnit_iff_ne_zero]
 
 /-- **The unit criterion in Gauss norm form.** An overconvergent series `f` is a unit of `W` iff
 `|f - f(0)| < |f(0)|` for the Gauss norm of the Tate algebra. -/

@@ -486,18 +486,17 @@ theorem exists_algEquiv_isDistinguished_isUnit {K : Type*} [NormedField K] [IsUl
   obtain ⟨e, h⟩ := exists_algEquiv_forall_isDistinguished_isUnit (fun _ : Unit ↦ f) fun _ ↦ hf
   exact ⟨e, h ()⟩
 
-section Field
+section DivisionRing
 
-variable {K : Type*} [NormedField K] [IsUltrametricDist K]
+variable {K : Type*} [NormedDivisionRing K] [IsUltrametricDist K]
 
-/-- A series over a ring of restricted series is distinguished of degree `s` at radius `r > 0`,
+/-- A series over a ring of restricted series is distinguished of degree `s` at radius `r`,
 with a unit coefficient in degree `s`, when the constant term `a` of that coefficient strictly
 dominates: the other weighted coefficient norms of the coefficient in degree `s` are below `‖a‖`,
 and those of the coefficient in every other degree `m`, multiplied by `r ^ m`, are below
 `‖a‖ r ^ s`. -/
 theorem isDistinguished_isUnit_of_norm_coeff_lt {c : σ → ℝ} [∀ i, Fact (0 < c i)]
-    {r : ℝ} (hr : 0 < r) {s : ℕ} {G : PowerSeries (IsRestricted.subring (R := K) c)}
-    (h0 : constantCoeff (↑(PowerSeries.coeff s G) : MvPowerSeries σ K) ≠ 0)
+    {r : ℝ} {s : ℕ} {G : PowerSeries (IsRestricted.subring (R := K) c)}
     (hs : ∀ t ≠ 0, ‖coeff t (↑(PowerSeries.coeff s G) : MvPowerSeries σ K)‖ * t.prod (c · ^ ·) <
       ‖constantCoeff (↑(PowerSeries.coeff s G) : MvPowerSeries σ K)‖)
     (hm : ∀ m ≠ s, ∀ t, ‖coeff t (↑(PowerSeries.coeff m G) : MvPowerSeries σ K)‖ *
@@ -505,12 +504,20 @@ theorem isDistinguished_isUnit_of_norm_coeff_lt {c : σ → ℝ} [∀ i, Fact (0
         r ^ s) :
     PowerSeries.IsDistinguished r s G ∧ IsUnit (PowerSeries.coeff s G) := by
   set N := ‖constantCoeff (↑(PowerSeries.coeff s G) : MvPowerSeries σ K)‖
+  -- The bound in the even degree `2 (s + 1) ≠ s` makes `N r ^ s` positive, whatever the sign of
+  -- `r`, so the constant term in degree `s` is nonzero.
+  have hNs : 0 < N * r ^ s :=
+    (mul_nonneg (mul_nonneg (norm_nonneg _) (prod_pow_pos (c := c) 0).le)
+      (pow_mul r 2 (s + 1) ▸ pow_nonneg (sq_nonneg r) _)).trans_lt (hm (2 * (s + 1)) (by omega) 0)
+  have h0 : constantCoeff (↑(PowerSeries.coeff s G) : MvPowerSeries σ K) ≠ 0 :=
+    norm_ne_zero_iff.1 (left_ne_zero_of_mul hNs.ne')
   have hGs : ‖PowerSeries.coeff s G‖ = N :=
     norm_eq_norm_constantCoeff_of_norm_coeff_mul_prod_le fun t ht ↦ (hs t ht).le
   have hGm (m : ℕ) (hm' : m ≠ s) : ‖PowerSeries.coeff m G‖ * r ^ m < N * r ^ s := by
-    have hrm : 0 < r ^ m := pow_pos hr _
-    rw [← lt_div_iff₀ hrm, MvPowerSeries.norm_lt_iff]
-    exact fun t ↦ (lt_div_iff₀ hrm).2 (hm m hm' t)
+    rcases lt_or_ge 0 (r ^ m) with hrm | hrm
+    · rw [← lt_div_iff₀ hrm, MvPowerSeries.norm_lt_iff]
+      exact fun t ↦ (lt_div_iff₀ hrm).2 (hm m hm' t)
+    · exact (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hrm).trans_lt hNs
   have hgauss : G.gaussNorm norm r = N * r ^ s := by
     rw [TauCeti.PowerSeries.gaussNorm_eq_of_forall_le fun m ↦ ?_, hGs]
     rcases eq_or_ne m s with rfl | hm'
@@ -519,6 +526,6 @@ theorem isDistinguished_isUnit_of_norm_coeff_lt {c : σ → ℝ} [∀ i, Fact (0
   exact ⟨⟨by rw [hGs, hgauss], fun m hm' ↦ hgauss ▸ hGm m hm'.ne'⟩,
     (isUnit_iff_constantCoeff_ne_zero_and_norm_coeff_mul_prod_lt _).2 ⟨h0, hs⟩⟩
 
-end Field
+end DivisionRing
 
 end TauCeti.MvPowerSeries

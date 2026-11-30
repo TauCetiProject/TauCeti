@@ -357,8 +357,8 @@ theorem exists_isDistinguished_isUnit_of_isDistinguished_one {g : washnitzerAlge
     exact mul_pow_mul_pow_lt_of_ne (w := fun u ↦ ‖coeff u (g : MvPowerSeries (Option σ) K)‖)
       (fun _ ↦ norm_nonneg _) hm hN hρ0 hr hρ₂ (min_le_left _ _) (min_le_left _ _) hρr
       (fun u hu ↦ hρ₁S u (Or.inl hu)) (fun u hu ↦ hρ₂S u hu) t
-  obtain ⟨hd, hunit⟩ := MvPowerSeries.isDistinguished_isUnit_of_norm_coeff_lt (zero_lt_one.trans hr)
-    (by rw [hGs0]; exact norm_pos_iff.1 hN) (by rw [hGs0]; exact hs) (by rw [hGs0]; exact hm)
+  obtain ⟨hd, hunit⟩ := MvPowerSeries.isDistinguished_isUnit_of_norm_coeff_lt
+    (by rw [hGs0]; exact hs) (by rw [hGs0]; exact hm)
   exact ⟨ρ, this, r, hρ, hρr, min_le_right _ _,
     isRestricted_of_le hgρ₁ (fun _ ↦ (zero_lt_one.trans hr).le) fun _ ↦ min_le_left _ _, G, hG,
     hd, hunit⟩
