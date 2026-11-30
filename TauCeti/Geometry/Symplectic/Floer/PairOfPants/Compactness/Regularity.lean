@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 import TauCeti.Geometry.Symplectic.Floer.Chart
-import TauCeti.Topology.Order.Compact
 
 /-!
 # The limit of Floer pairs of pants in a closed manifold is a Floer solution
@@ -33,8 +32,10 @@ together with the eventual local bounds, the energy densities along the subseque
 uniformly bounded on every compact subset of `S \ Z`
 (`IsCompact.exists_forall_le_of_eventually_nhds`). Bounded energy densities bound the
 derivatives of the solutions in the charts of `M`, so the elliptic `C¹` convergence theorem for
-the coordinate Floer equation applies near every point of `S \ Z`
-(`SmoothTwoForm.IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn`).
+the coordinate Floer equation applies near every point of `S \ Z`. Both steps are the case of a
+constant family of data of a theorem over converging parameters, in the namespace
+`SmoothTwoForm.IsNondegenerate`,
+`contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric`.
 Since the convergence off `Z` was obtained on all of `S` at once, with one quantum `δ` of energy
 for the windows of the core and of the ends, no new bubbling point appears in this step.
 
@@ -152,27 +153,25 @@ theorem
   refine ⟨δ, hδ, fun u x A hu hfl hx hE hA htop ↦ ?_⟩
   obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, hconv, hpt⟩ :=
     h0 (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hE hA htop
-  have hSZ : IsOpen (S \ ↑Z) := hS.sdiff Z.finite_toSet.isClosed
-  -- The energy densities are continuous, so their eventual bounds are bounds along the whole
-  -- subsequence.
-  have hbd' (L : Set (ℝ × ℝ)) (hL : IsCompact L) (hLZ : L ⊆ S \ ↑Z) :
-      ∃ A', ∀ n, ∀ y ∈ L, ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
-        (u (φ n)) y ≤ A' := by
-    exact hL.exists_forall_le_of_eventually_nhds (fun n ↦
-      (ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hS
-        ((hu (φ n)).of_le (by norm_cast)) (fun α ↦ (hX 1 α).continuousOn)
-        fun α ↦ (hX Complex.I α).continuousOn).mono (hLZ.trans sdiff_subset))
-      fun y hy ↦ hbd y (hLZ hy)
-  -- Off the bubbling points, the limit is a `C¹` Floer solution.
-  obtain ⟨hvC1, hdconv, hvfl⟩ := hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
-    hSZ isCompact_univ (fun α _ ↦ (hJ α).mono (prod_mono sdiff_subset subset_rfl))
-    (fun α _ ↦ (hX 1 α).mono (prod_mono sdiff_subset subset_rfl))
-    (fun α _ ↦ (hX Complex.I α).mono (prod_mono sdiff_subset subset_rfl))
-    he.continuous.continuousOn he_inj.injOn (fun z hz ↦ hJt z hz.1)
-    (fun n ↦ (hu (φ n)).mono sdiff_subset) (fun _ ↦ mapsTo_univ _ _)
-    (fun n z hz ↦ hfl (φ n) z hz.1) hbd' hv (mapsTo_univ _ _) hconv hpt
+  -- Off the bubbling points, the limit is a `C¹` Floer solution, and the energy densities are
+  -- bounded on compact sets along the whole subsequence: the case of the constant family over `ℝ`.
+  have hT (α : M) : MapsTo (fun q : (ℝ × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
+      ((univ ×ˢ S) ×ˢ (extChartAt I α).target) (S ×ˢ (extChartAt I α).target) :=
+    fun q hq ↦ ⟨hq.1.2, hq.2⟩
+  obtain ⟨hvC1, hdconv, hvfl, hbd'⟩ :=
+    hω.contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric
+      (J := fun _ : ℝ ↦ J)
+      (Ks := fun _ z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (Kt := fun _ z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+      (hS.sdiff Z.finite_toSet.isClosed) isCompact_univ (isOpen_univ.prod hS) (C := univ)
+      (prod_mono subset_rfl sdiff_subset)
+      (fun α _ ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) (hT α))
+      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hX 1 α) (hT α))
+      (fun α ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hX Complex.I α) (hT α))
+      he.continuous.continuousOn he_inj.injOn (fun _ _ z hz ↦ hJt z hz.1) (p := fun _ ↦ 0)
+      (fun _ ↦ mem_univ _) (mem_univ 0) tendsto_const_nhds
+      (fun n ↦ (hu (φ n)).mono sdiff_subset) (fun _ ↦ mapsTo_univ _ _)
+      (fun n z hz ↦ hfl (φ n) z hz.1) hbd hv (mapsTo_univ _ _) hconv hpt
   exact ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd', hvC1, hconv, hpt, fun α ↦ hdconv α (mem_univ α),
     hvfl⟩
 

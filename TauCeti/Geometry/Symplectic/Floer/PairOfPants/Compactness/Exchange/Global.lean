@@ -43,8 +43,9 @@ over `S` exceeds the topological energy by at most `B₀ + B₁ + B_∞`
 
 The structures `J_c` are taken cylindrical beyond some height `T₀` on each end, in the end chart
 of an input end and in the end chart recentred at `c` of the output end, with end structures
-independent of `c`. The bubbles at the points of `Z`, the regularity of the limit and the Floer
-cylinders breaking off along the three ends are not treated here.
+independent of `c`. For smooth solutions the limit is a `C¹` solution for the limit parameter, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Regularity`. The bubbles at the
+points of `Z` and the Floer cylinders breaking off along the three ends are not treated here.
 
 ## Main results
 
