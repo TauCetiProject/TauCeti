@@ -51,7 +51,9 @@ connected family of such operators Fredholmness and the index propagate from a s
   `s`: if one member is Fredholm, every member is
   (`ContinuousOn.isFredholm_of_isPreconnected`), since by the previous point the Fredholm members
   form a relatively clopen subset of `s`. The index, locally constant on Fredholm operators, is
-  then constant on `s` as well (`ContinuousOn.index_eq_of_isPreconnected`).
+  then constant on `s` as well (`ContinuousOn.index_eq_of_isPreconnected`). Over a preconnected
+  parameter space, any two members are thus Fredholm together
+  (`Continuous.isFredholm_iff_of_preconnectedSpace`).
 
 With the connected-family statement, the Fredholm property of an elliptic operator can be
 obtained from semi-Fredholm estimates without proving the regularity of weak cokernel elements:
@@ -239,5 +241,21 @@ theorem ContinuousOn.isFredholm_of_isPreconnected {𝕜 E F X : Type*} [RCLike �
     filter_upwards [(hT y hy).eventually (eventually_nhds_isFredholm_iff (hrange y hy))] with z hz
     simp [hz]
   simpa [h₀] using hs.constant hφ hx hx₀
+
+open ContinuousLinearMap in
+/-- **Fredholmness over a preconnected parameter space.** Let `T x` be operators from a Banach
+space to a Hilbert space with closed range and finite-dimensional kernel, depending continuously on
+`x` in a preconnected space. Then `T x` is Fredholm if and only if `T y` is. By
+`Continuous.index_eq_of_preconnectedSpace` they then have the same index. -/
+theorem Continuous.isFredholm_iff_of_preconnectedSpace {𝕜 E F X : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F] [TopologicalSpace X]
+    [PreconnectedSpace X] {T : X → E →L[𝕜] F} (hT : Continuous T)
+    (hker : ∀ x, FiniteDimensional 𝕜 (T x).ker) (hrange : ∀ x, IsClosed ((T x).range : Set F))
+    (x y : X) : IsFredholm (T x) ↔ IsFredholm (T y) :=
+  have h (x y : X) (hx : IsFredholm (T x)) : IsFredholm (T y) :=
+    hT.continuousOn.isFredholm_of_isPreconnected (fun x _ ↦ hker x) (fun x _ ↦ hrange x)
+      isPreconnected_univ (Set.mem_univ x) hx (Set.mem_univ y)
+  ⟨h x y, h y x⟩
 
 end
