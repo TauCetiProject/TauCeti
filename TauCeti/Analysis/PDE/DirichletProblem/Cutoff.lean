@@ -24,8 +24,7 @@ No regularity of `a` beyond measurability is needed, and `η` need not be compac
 
 * `TauCeti.PDE.energyFormH1_contDiffSMul_eq_setIntegral`: the equation of `η w`, as one integral.
 * `TauCeti.PDE.aestronglyMeasurable_cutoffData`: the data `f` and `G` are measurable.
-* `TauCeti.PDE.energyFormH1_contDiffSMul_eq_add`: the equation of `η w` in the form `f - div G`,
-  when `f` and `G` are essentially bounded on a set of finite measure.
+* `TauCeti.PDE.energyFormH1_contDiffSMul_eq_add`: the equation of `η w` in the form `f - div G`.
 -/
 
 public section
@@ -97,21 +96,17 @@ theorem aestronglyMeasurable_cutoffData {Omega : Opens (EuclideanSpace ℝ ι)}
     (InnerProductSpace.toDual ℝ _).symm.continuous.comp_aestronglyMeasurable
       ((Lp.aestronglyMeasurable (W1p.value w)).smul hflux)⟩
 
-/-- **A cutoff of a weak solution, with bounded data.** In the setting of
-`TauCeti.PDE.energyFormH1_contDiffSMul_eq_setIntegral`, on a set of finite measure, if the flux
-`⟪∇η, a ∇w⟫` and the field `w a ∇η` are essentially bounded, then `η w` solves
-`-∂ᵢ(aⁱʲ ∂ⱼ(η w)) = f - div G` against `H¹₀(Ω)` with `f = -⟪∇η, a ∇w⟫` and `G = w a ∇η`. -/
+/-- **A cutoff of a weak solution, as `f - div G`.** In the setting of
+`TauCeti.PDE.energyFormH1_contDiffSMul_eq_setIntegral`, `η w` solves
+`-∂ᵢ(aⁱʲ ∂ⱼ(η w)) = f - div G` against `H¹₀(Ω)` with `f = -⟪∇η, a ∇w⟫` and `G = w a ∇η`, both
+pairings with a test function being integrable. -/
 theorem energyFormH1_contDiffSMul_eq_add {Omega : Opens (EuclideanSpace ℝ ι)}
-    (hfin : mu Omega ≠ ∞) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) {w : W1p mu Omega 2}
     (hw : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 w (v : W1p mu Omega 2) = 0)
     {η : EuclideanSpace ℝ ι → ℝ} (hη : ContDiff ℝ (⊤ : ℕ∞) η) {N : ℝ} (hN : 0 ≤ N)
-    (hηN : ∀ x ∈ Omega, |η x| ≤ N) (hgradN : ∀ x ∈ Omega, ‖∇ η x‖ ≤ N) {c : ℝ}
-    (hfb : ∀ᵐ x ∂mu.restrict Omega,
-      ‖-matrixBilinearForm (a x) (∇ η x) (W1p.gradient w x)‖ ≤ c)
-    (hGb : ∀ᵐ x ∂mu.restrict Omega, ‖(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm
-      (W1p.value w x • matrixBilinearForm (a x)ᵀ (∇ η x))‖ ≤ c)
+    (hηN : ∀ x ∈ Omega, |η x| ≤ N) (hgradN : ∀ x ∈ Omega, ‖∇ η x‖ ≤ N)
     (φ : W1p0 mu Omega 2) :
     energyFormH1 a 0 0 (W1p.contDiffSMul η hη hN hηN hgradN w) (φ : W1p mu Omega 2) =
       ∫ x in Omega, -matrixBilinearForm (a x) (∇ η x) (W1p.gradient w x) *
@@ -119,21 +114,39 @@ theorem energyFormH1_contDiffSMul_eq_add {Omega : Opens (EuclideanSpace ℝ ι)}
         ∫ x in Omega, ⟪(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm
           (W1p.value w x • matrixBilinearForm (a x)ᵀ (∇ η x)),
             W1p.gradient (φ : W1p mu Omega 2) x⟫_ℝ ∂mu := by
-  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
-    isFiniteMeasure_restrict.2 hfin
   obtain ⟨hfm, hGm⟩ := aestronglyMeasurable_cutoffData ha w hη
-  have hfm' : AEStronglyMeasurable (fun x => -matrixBilinearForm (a x) (∇ η x)
-      (W1p.gradient w x)) (mu.restrict Omega) := hfm.neg
-  rw [energyFormH1_contDiffSMul_eq_setIntegral h ha hw hη hN hηN hgradN φ, ← integral_add
-    (((Lp.memLp (W1p.value (φ : W1p mu Omega 2))).integrable one_le_two).bdd_mul hfm' hfb)
-    ((((Lp.memLp (W1p.gradient (φ : W1p mu Omega 2))).integrable one_le_two).norm.const_mul
-      c).mono' (hGm.inner (Lp.aestronglyMeasurable _)) ?_)]
-  · refine integral_congr_ae (ae_of_all _ fun x => ?_)
-    simp only [InnerProductSpace.toDual_symm_apply, smul_apply, smul_eq_mul,
-      matrixBilinearForm_transpose_apply]
-  · filter_upwards [hGb] with x hx
-    rw [Real.norm_eq_abs]
-    exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
+  -- Both data are bounded by `Λ N` times an `L²` function, so their pairings are integrable.
+  have hB : ∀ x ∈ Omega, ‖matrixBilinearForm (a x)‖ * ‖∇ η x‖ ≤ Lam * N ∧
+      ‖matrixBilinearForm (a x)ᵀ‖ * ‖∇ η x‖ ≤ Lam * N := fun x hx =>
+    ⟨mul_le_mul (h.opNorm_matrixBilinearForm_le hx) (hgradN x hx) (norm_nonneg _) h.upper_nonneg,
+      mul_le_mul (h.transpose.opNorm_matrixBilinearForm_le hx) (hgradN x hx) (norm_nonneg _)
+        h.upper_nonneg⟩
+  have hf : Integrable (fun x => -matrixBilinearForm (a x) (∇ η x) (W1p.gradient w x) *
+      W1p.value (φ : W1p mu Omega 2) x) (mu.restrict Omega) := by
+    refine (((Lp.memLp (W1p.gradient w)).norm.integrable_mul
+      (Lp.memLp (W1p.value (φ : W1p mu Omega 2))).norm).const_mul (Lam * N)).mono'
+      (hfm.neg.mul (Lp.aestronglyMeasurable _)) ?_
+    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+    rw [Pi.mul_apply, norm_mul, norm_neg, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (((matrixBilinearForm (a x)).le_opNorm₂ _ _).trans
+      (mul_le_mul_of_nonneg_right (hB x hx).1 (norm_nonneg _))) (norm_nonneg _)
+  have hG : Integrable (fun x => ⟪(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm
+      (W1p.value w x • matrixBilinearForm (a x)ᵀ (∇ η x)),
+        W1p.gradient (φ : W1p mu Omega 2) x⟫_ℝ) (mu.restrict Omega) := by
+    refine (((Lp.memLp (W1p.value w)).norm.integrable_mul
+      (Lp.memLp (W1p.gradient (φ : W1p mu Omega 2))).norm).const_mul (Lam * N)).mono'
+      (hGm.inner (Lp.aestronglyMeasurable _)) ?_
+    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+    refine (norm_inner_le_norm _ _).trans ?_
+    have hGx : ‖matrixBilinearForm (a x)ᵀ (∇ η x)‖ ≤ Lam * N :=
+      ((matrixBilinearForm (a x)ᵀ).le_opNorm (∇ η x)).trans (hB x hx).2
+    rw [Pi.mul_apply, LinearIsometryEquiv.norm_map, norm_smul]
+    nlinarith [mul_nonneg (norm_nonneg (W1p.value w x))
+      (norm_nonneg (W1p.gradient (φ : W1p mu Omega 2) x))]
+  rw [energyFormH1_contDiffSMul_eq_setIntegral h ha hw hη hN hηN hgradN φ, ← integral_add hf hG]
+  refine integral_congr_ae (ae_of_all _ fun x => ?_)
+  simp only [InnerProductSpace.toDual_symm_apply, smul_apply, smul_eq_mul,
+    matrixBilinearForm_transpose_apply]
 
 end PDE
 

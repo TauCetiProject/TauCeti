@@ -286,9 +286,9 @@ private theorem exists_forall_energyFormH1_contDiffSMul_cylCutoff_eq {μ Lam ρ 
     exact ((matrixBilinearForm _).le_opNorm _).trans (mul_le_mul
       (ha.transpose.opNorm_matrixBilinearForm_le hx2) (hgradN x) (norm_nonneg _) (by positivity))
   obtain ⟨hfm, hGm⟩ := aestronglyMeasurable_cutoffData ham w hη
-  exact ⟨_, _, c, hfm.neg, hGm, hfb, hGb, energyFormH1_contDiffSMul_eq_add
-    hb.measure_lt_top.ne ha ham (energyFormH1_smul_cylindricalMeyersCoefficient_eq_zero hμ0 Lam w
-      hw) hη hN hηN (fun x _ => hgradN x) hfb hGb⟩
+  exact ⟨_, _, c, hfm.neg, hGm, hfb, hGb, energyFormH1_contDiffSMul_eq_add ha ham
+    (energyFormH1_smul_cylindricalMeyersCoefficient_eq_zero hμ0 Lam w hw) hη hN hηN
+    (fun x _ => hgradN x)⟩
 
 /-- The arithmetic of conjugate exponents behind the lower range: if `1/p + 1/q = 1` and
 `q (1 - μ) < 2`, then `2 < p (1 + μ)`. -/
