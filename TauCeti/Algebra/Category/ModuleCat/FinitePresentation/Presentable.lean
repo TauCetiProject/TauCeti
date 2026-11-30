@@ -9,11 +9,10 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.CategoryTheory.Presentable.Finite
 
-import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Algebra.Category.ModuleCat.Ulift
 import Mathlib.Algebra.Ring.Shrink
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
-import TauCeti.Algebra.Module.FinitePresentation
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.CategoryTheory.Preadditive.ModCat.Presentable
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 
@@ -35,31 +34,6 @@ open CategoryTheory Limits Opposite TauCeti
 
 namespace ModuleCat
 
-/-- Finite presentation descends along restriction of scalars by a surjective ring
-homomorphism. -/
-private theorem finitePresentation_of_restrictScalars {R S : Type*} [Ring R] [Ring S]
-    (f : R →+* S) (hf : Function.Surjective f) (M : ModuleCat.{v} S)
-    [Module.FinitePresentation R ((restrictScalars f).obj M)] :
-    Module.FinitePresentation S M := by
-  let : Module R S := Module.compHom S f
-  have : IsScalarTower R S S := ⟨fun r s s' ↦ mul_assoc (f r) s s'⟩
-  have : IsScalarTower R S ((restrictScalars f).obj M) :=
-    ⟨fun r s m ↦ mul_smul (f r) s (show M from m)⟩
-  let g : R →ₗ[R] S := { toFun := f, map_add' := map_add f, map_smul' := map_mul f }
-  have : Module.Finite R S := .of_surjective g hf
-  exact .of_restrictScalars_finitePresentation R S ((restrictScalars f).obj M)
-
-/-- Finite presentation is invariant under restriction of scalars along a ring isomorphism. -/
-private theorem finitePresentation_restrictScalars_iff {R S : Type*} [Ring R] [Ring S]
-    (e : R ≃+* S) (M : ModuleCat.{v} S) :
-    Module.FinitePresentation R ((restrictScalars e.toRingHom).obj M) ↔
-      Module.FinitePresentation S M := by
-  refine ⟨fun _ ↦ finitePresentation_of_restrictScalars e.toRingHom e.surjective M, fun _ ↦ ?_⟩
-  have : Module.FinitePresentation S
-      ((restrictScalars e.symm.toRingHom).obj ((restrictScalars e.toRingHom).obj M)) :=
-    .of_equiv (M := M) ((restrictScalarsEquivalenceOfRingEquiv e).unitIso.app M).toLinearEquiv
-  exact finitePresentation_of_restrictScalars e.symm.toRingHom e.symm.surjective _
-
 /-- The comparison for a ring in the universe of its modules. -/
 private theorem finitePresentation_iff_isFinitelyPresentable_self {A : Type u} [Ring A]
     (M : ModuleCat.{u} A) :
@@ -77,7 +51,7 @@ theorem finitePresentation_iff_isFinitelyPresentable {A : Type u} [Ring A] [Smal
     Module.FinitePresentation A M ↔ IsFinitelyPresentable.{v} M := by
   have := Cardinal.fact_isRegular_aleph0.{v}
   let e := Shrink.ringEquiv.{v} A
-  exact (finitePresentation_restrictScalars_iff e M).symm.trans
+  exact (e.finitePresentation_restrictScalars_iff M).symm.trans
     ((finitePresentation_iff_isFinitelyPresentable_self _).trans
       (isCardinalPresentable_iff_of_isEquivalence M Cardinal.aleph0 (restrictScalars e.toRingHom)))
 

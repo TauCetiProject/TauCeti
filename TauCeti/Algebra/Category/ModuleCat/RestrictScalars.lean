@@ -9,17 +9,20 @@ public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Projective
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
 
+import TauCeti.Algebra.Module.FinitePresentation
+
 /-!
-# Semilinear maps, finite generation and projectivity under restriction of scalars
+# Semilinear maps, finiteness and projectivity under restriction of scalars
 
 Restriction of scalars along a ring homomorphism `f : R →+* S` keeps the underlying abelian
 group of a module and only changes which ring acts on it. This file records when the two
-finiteness properties defining `K₀(proj R)` and `G₀(mod R)` survive it. It also restricts a
-semilinear map along compatible coefficient maps to a linear map, or a linear equivalence
-when the original map is bijective.
+properties defining `K₀(proj R)` and `G₀(mod R)` survive it, and how finite presentation
+behaves under restriction. It also restricts a semilinear map along compatible coefficient
+maps to a linear map, or a linear equivalence when the original map is bijective.
 
 * Along a **surjective** ring homomorphism, finite generation is preserved and reflected: every
   scalar of `S` is the image of a scalar of `R`, so the `S`-span and the `R`-span of a set
@@ -75,6 +78,10 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   full.
 * `RingHom.isFG_restrictScalars_of_finite`: finite generation is preserved by restriction of
   scalars along a ring homomorphism `f : R →+* S` making `S` a finitely generated `R`-module.
+* `RingHom.finitePresentation_of_restrictScalars`: restriction along a surjective ring map
+  reflects finite presentation.
+* `RingEquiv.finitePresentation_restrictScalars_iff`: restriction along a ring isomorphism
+  preserves and reflects finite presentation.
 * `RingHom.projective_restrictScalars_of_projective`: projectivity is preserved by restriction of
   scalars along a ring homomorphism `f : R →+* S` making `S` a projective `R`-module.
 * `RingEquiv.projective_restrictScalars_iff`: projectivity is invariant under restriction of
@@ -118,6 +125,21 @@ theorem finite_restrictScalars_iff (f : R →+* S) (hf : Function.Surjective f)
   haveI : RingHomSurjective f := ⟨hf⟩
   LinearMap.finite_iff_of_bijective (f.restrictScalarsSemilinearMap M)
     Function.bijective_id
+
+/-- If an `S`-module is finitely presented after restricting scalars along a surjective ring
+homomorphism `f : R →+* S`, then it is finitely presented over `S`. -/
+theorem finitePresentation_of_restrictScalars (f : R →+* S) (hf : Function.Surjective f)
+    (M : ModuleCat.{v} S) [Module.FinitePresentation R ((ModuleCat.restrictScalars f).obj M)] :
+    Module.FinitePresentation S M := by
+  let : Module R S := Module.compHom S f
+  have : IsScalarTower R S S := SMul.comp.isScalarTower (f : R →* S)
+  have : IsScalarTower R S ((ModuleCat.restrictScalars f).obj M) := by
+    refine ⟨fun r s m ↦ ?_⟩
+    -- Restriction keeps the carrier and the S-action, and lets r act by f r.
+    rw [ModuleCat.restrictScalars.smul_def, RingHom.toModule_smul, mul_smul]
+    rfl
+  have : Module.Finite R S := .of_surjective (Module.compHom.toLinearMap f) hf
+  exact .of_restrictScalars_finitePresentation R S ((ModuleCat.restrictScalars f).obj M)
 
 /-- **Restriction of scalars along a surjective ring homomorphism is full.** An `R`-linear map
 between `S`-modules with scalars restricted along a surjective `f : R →+* S` is `S`-linear, since
@@ -205,6 +227,18 @@ theorem finiteModulesRestrictScalars_obj_obj {R S : Type u} [Ring R] [Ring S] (f
 end RingHom
 
 namespace RingEquiv
+
+/-- Finite presentation is invariant under restriction of scalars along a ring isomorphism. -/
+theorem finitePresentation_restrictScalars_iff (e : R ≃+* S) (M : ModuleCat.{v} S) :
+    Module.FinitePresentation R ((ModuleCat.restrictScalars e.toRingHom).obj M) ↔
+      Module.FinitePresentation S M := by
+  refine ⟨fun _ ↦ e.toRingHom.finitePresentation_of_restrictScalars e.surjective M, fun _ ↦ ?_⟩
+  have : Module.FinitePresentation S
+      ((ModuleCat.restrictScalars e.symm.toRingHom).obj
+        ((ModuleCat.restrictScalars e.toRingHom).obj M)) :=
+    .of_equiv (M := M)
+      ((ModuleCat.restrictScalarsEquivalenceOfRingEquiv e).unitIso.app M).toLinearEquiv
+  exact e.symm.toRingHom.finitePresentation_of_restrictScalars e.symm.surjective _
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 /-- The identity map of an `S`-module `M`, as an `e`-semilinear equivalence from `M` with scalars
