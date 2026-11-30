@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Young
 
 /-!
@@ -40,27 +40,14 @@ theorem HasCompactSupport.eLpNorm_fderiv_convolution_left_le {g : G → E'}
     eLpNorm (fderiv ℝ (f ⋆[L, μ] g)) p μ ≤
       ‖L‖ₑ * eLpNorm (fderiv ℝ f) 1 μ * eLpNorm g p μ := by
   have hloc : LocallyIntegrable g μ := hg.locallyIntegrable hp
-  -- The derivative falls on `f`, and is bounded pointwise by the convolution of the norms.
-  have hpt (x : G) : ‖fderiv ℝ (f ⋆[L, μ] g) x‖ₑ ≤
-      ‖L‖ₑ * ‖∫⁻ t, ‖fderiv ℝ f t‖ₑ * ‖g (x - t)‖ₑ ∂μ‖ₑ := by
-    rw [eNorm_eq_self]
-    refine opENorm_le_bound _ fun v ↦ ?_
-    rw [hfc.fderiv_convolution_left_apply L hf hloc]
-    refine (enorm_convolution_le_lintegral L μ x).trans ?_
-    rw [mul_assoc, ← lintegral_mul_const' _ _ eNorm_ne_top]
-    simp_rw [mul_right_comm _ _ ‖v‖ₑ]
-    gcongr
-    exact le_opENorm _ _
-  have hdf := (hf.continuous_fderiv one_ne_zero).aestronglyMeasurable (μ := μ)
-  calc eLpNorm (fderiv ℝ (f ⋆[L, μ] g)) p μ
-      ≤ ‖L‖ₑ * eLpNorm (fun x ↦ ∫⁻ t, ‖fderiv ℝ f t‖ₑ * ‖g (x - t)‖ₑ ∂μ) p μ :=
-        eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p
-          ((hfc.contDiff_convolution_left L hf hloc).continuous_fderiv
-            one_ne_zero).aestronglyMeasurable (.of_forall hpt)
-    _ ≤ ‖L‖ₑ * (eLpNorm (fderiv ℝ f) 1 μ * eLpNorm g p μ) := by
-        gcongr
-        exact eLpNorm_lintegral_convolution_le hdf hg.aestronglyMeasurable hp
-    _ = ‖L‖ₑ * eLpNorm (fderiv ℝ f) 1 μ * eLpNorm g p μ := (mul_assoc _ _ _).symm
+  -- The derivative falls on `f`, so this is Young's inequality for the kernel `Df`.
+  have hfderiv : fderiv ℝ (f ⋆[L, μ] g) = fderiv ℝ f ⋆[L.precompL G, μ] g :=
+    funext fun x ↦ (hfc.hasFDerivAt_convolution_left L hf hloc x).fderiv
+  rw [hfderiv]
+  refine (eLpNorm_convolution_le (L.precompL G)
+    (hf.continuous_fderiv one_ne_zero).aestronglyMeasurable hg.aestronglyMeasurable hp).trans ?_
+  gcongr
+  exact eNorm_le_iff_norm_le.2 (norm_precompL_le G L)
 
 /-- **Convolution with a compactly supported `C¹` kernel is bounded from `Lᵖ` to functions with
 derivative in `Lᵖ`.** For `1 ≤ p ≤ ∞` there is a finite constant `K`, depending only on `L`, `f`
