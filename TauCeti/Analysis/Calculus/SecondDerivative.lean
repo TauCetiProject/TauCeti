@@ -85,6 +85,7 @@ Morse-theoretic definitions that use them.
 * `TauCeti.eventually_fderiv_ne`: where the second derivative is invertible, the differential
   avoids any prescribed value on a punctured neighbourhood of the point.
 * `TauCeti.fderiv_fderiv_comp_apply`: the second-order chain rule for `C²` maps.
+* `TauCeti.fderiv_fderiv_comp`: the second-order chain rule as an identity of bilinear maps.
 * `TauCeti.fderiv_fderiv_comp_apply_of_fderiv_eq_zero`: for `C²` maps, where the differential of
   the outer function vanishes, the second derivative of a composition is the pullback of the
   second derivative along the differential of the inner function.
@@ -302,6 +303,18 @@ theorem fderiv_fderiv_comp_apply {f : E → G} {φ : F → E} {b : F}
     filter_upwards [h1, h2] with y hy1 hy2 using fderiv_comp (x := y) hy2 hy1
   rw [((hA.clm_comp hφ1).congr_of_eventuallyEq hev).fderiv]
   simp [add_comm]
+
+/-- **The second-order chain rule, as an identity of bilinear maps.** If `f` is `C²` at `φ b` and
+`φ` is `C²` at `b`, then `D²(f ∘ φ)(b) = D²f(φ b)(Dφ b, Dφ b) + Df(φ b) ∘ D²φ(b)`. -/
+theorem fderiv_fderiv_comp {f : E → G} {φ : F → E} {b : F}
+    (hf : ContDiffAt 𝕜 2 f (φ b)) (hφ : ContDiffAt 𝕜 2 φ b) :
+    fderiv 𝕜 (fderiv 𝕜 (f ∘ φ)) b =
+      (fderiv 𝕜 (fderiv 𝕜 f) (φ b)).bilinearComp (fderiv 𝕜 φ b) (fderiv 𝕜 φ b) +
+        (ContinuousLinearMap.compL 𝕜 F E G (fderiv 𝕜 f (φ b))).comp
+          (fderiv 𝕜 (fderiv 𝕜 φ) b) := by
+  ext v w
+  rw [fderiv_fderiv_comp_apply hf hφ]
+  simp
 
 /-- **The second derivative at a critical point is a bilinear form pullback.** If `f` is `C²` at
 `φ b`, `φ` is `C²` at `b`, and the differential of `f` vanishes at `φ b`, then the second
